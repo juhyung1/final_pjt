@@ -1,0 +1,32 @@
+# 비밀값
+.env
+.env.local
+**/application-local.yml
+
+# Backend
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+*.log
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.classpath
+.project
+.settings/
+.factorypath
+.sts4-cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 수집 원본 캐시(커밋하지 않음, data/ 의 정리된 CSV만 커밋)
+data/raw/

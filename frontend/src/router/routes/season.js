@@ -1,0 +1,5 @@
+// 팀원1
+export default [
+  { path: '/map', name: 'map', component: () => import('@/views/season/SeasonMapView.vue'), meta: { title: '제철 지도' } },
+  { path: '/ingredients/:id', name: 'ingredient', component: () => import('@/views/PlaceholderView.vue'), meta: { title: '식재료 상세' } },
+]

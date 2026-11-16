@@ -1,0 +1,14 @@
+# 복사해서 application-local.yml 로 쓰세요 (커밋하지 않음)
+# 환경 변수 대신 여기에 개인 값을 둘 수 있다.
+spring:
+  datasource:
+    username: jecheol
+    password: jecheol-local-pw
+
+app:
+  jwt:
+    secret: my-own-local-secret-at-least-32-bytes-long-please
+  external:
+    public-data-api-key:
+    foodsafety-api-key:
+    ai-api-key:
