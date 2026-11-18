@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jecheol.recipe.mapper.MyRecipeMapper">
+
+    <select id="countByOwner" resultType="long">
+        SELECT COUNT(*) FROM recipes WHERE type = 'PERSONAL' AND owner_id = #{ownerId}
+    </select>
+
+    <select id="findPageByOwner" resultType="com.jecheol.recipe.dto.MyRecipeSummary">
+        SELECT recipe_id, title, image_url, source_recipe_id, updated_at
+          FROM recipes
+         WHERE type = 'PERSONAL' AND owner_id = #{ownerId}
+         ORDER BY updated_at DESC, recipe_id DESC
+         LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="findOwned" resultType="com.jecheol.recipe.dto.RecipeRow">
+        SELECT recipe_id, type, owner_id, source_recipe_id, title, cook_method, dish_type,
+               servings_text, image_url, source_url, tip, mapping_complete
+          FROM recipes
+         WHERE recipe_id = #{recipeId} AND type = 'PERSONAL' AND owner_id = #{ownerId}
+    </select>
+
+    <!-- 원본이 공개 레시피이거나 내 레시피일 때만 1행 복사된다(0행이면 서비스가 404) -->
+    <insert id="copyRecipe" useGeneratedKeys="true" keyProperty="w.recipeId" keyColumn="recipe_id">
+        INSERT INTO recipes (type, owner_id, source_recipe_id, title, cook_method, dish_type,
+                             servings_text, image_url, source_url, parts_raw, tip, mapping_complete)
+        SELECT 'PERSONAL', #{w.ownerId}, r.recipe_id, r.title, r.cook_method, r.dish_type,
+               r.servings_text, r.image_url, r.source_url, r.parts_raw, r.tip, r.mapping_complete
+          FROM recipes r
+         WHERE r.recipe_id = #{w.sourceRecipeId}
+           AND (r.type = 'PUBLIC' OR r.owner_id = #{w.ownerId})
+    </insert>
+
+    <insert id="copyLines">
+        INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section)
+        SELECT #{newId}, line_no, name_raw, amount_text, ingredient_id, is_required, section
+          FROM recipe_ingredients
+         WHERE recipe_id = #{sourceId}
+    </insert>
+
+    <insert id="copySteps">
+        INSERT INTO recipe_steps (recipe_id, step_no, description, image_url)
+        SELECT #{newId}, step_no, description, image_url
+          FROM recipe_steps
+         WHERE recipe_id = #{sourceId}
+    </insert>
+
+    <insert id="insertRecipe" useGeneratedKeys="true" keyProperty="w.recipeId" keyColumn="recipe_id">
+        INSERT INTO recipes (type, owner_id, title, servings_text, image_url, tip, mapping_complete)
+        VALUES ('PERSONAL', #{w.ownerId}, #{w.title}, #{w.servingsText}, #{w.imageUrl}, #{w.tip}, #{w.mappingComplete})
+    </insert>
+
+    <!-- 조리법·요리 종류·원문 링크는 폼에 없어 유지한다. 재료·단계만 바뀌어도 수정 시각이 바뀌도록 직접 갱신 -->
+    <update id="updateRecipe">
+        UPDATE recipes
+           SET title = #{w.title},
+               servings_text = #{w.servingsText},
+               image_url = #{w.imageUrl},
+               tip = #{w.tip},
+               mapping_complete = #{w.mappingComplete},
+               updated_at = CURRENT_TIMESTAMP
+         WHERE recipe_id = #{w.recipeId} AND type = 'PERSONAL' AND owner_id = #{w.ownerId}
+    </update>
+
+    <delete id="deleteLines">
+        DELETE FROM recipe_ingredients WHERE recipe_id = #{recipeId}
+    </delete>
+
+    <delete id="deleteSteps">
+        DELETE FROM recipe_steps WHERE recipe_id = #{recipeId}
+    </delete>
+
+    <insert id="insertLines">
+        INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section)
+        VALUES
+        <foreach collection="lines" item="l" separator=",">
+            (#{recipeId}, #{l.lineNo}, #{l.nameRaw}, #{l.amountText}, #{l.ingredientId}, #{l.required}, #{l.section})
+        </foreach>
+    </insert>
+
+    <insert id="insertSteps">
+        INSERT INTO recipe_steps (recipe_id, step_no, description, image_url)
+        VALUES
+        <foreach collection="steps" item="s" separator=",">
+            (#{recipeId}, #{s.stepNo}, #{s.description}, #{s.imageUrl})
+        </foreach>
+    </insert>
+
+    <delete id="deleteOwned">
+        DELETE FROM recipes WHERE recipe_id = #{recipeId} AND type = 'PERSONAL' AND owner_id = #{ownerId}
+    </delete>
+
+    <select id="findIngredientNames" resultType="com.jecheol.recipe.dto.IngredientNameRow">
+        SELECT name, ingredient_id FROM ingredients
+        UNION ALL
+        SELECT alias AS name, ingredient_id FROM ingredient_aliases
+    </select>
+
+    <select id="countIngredients" resultType="int">
+        SELECT COUNT(*) FROM ingredients WHERE ingredient_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+</mapper>
