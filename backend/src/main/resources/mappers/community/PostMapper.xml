@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jecheol.community.mapper.PostMapper">
+
+    <sql id="summaryColumns">
+        p.post_id, p.category, p.title, p.user_id, u.nickname, u.status AS user_status,
+        p.challenge_id, c.title AS challenge_title,
+        (SELECT COUNT(*) FROM comments cm WHERE cm.post_id = p.post_id) AS comment_count,
+        p.created_at
+    </sql>
+
+    <sql id="categoryFilter">
+        <if test="category != null">AND p.category = #{category}</if>
+        <if test="authorId != null">AND p.user_id = #{authorId}</if>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM posts p WHERE 1 = 1 <include refid="categoryFilter"/>
+    </select>
+
+    <select id="findPage" resultType="com.jecheol.community.dto.PostSummaryRow">
+        SELECT <include refid="summaryColumns"/>
+          FROM posts p
+          JOIN users u ON u.user_id = p.user_id
+          LEFT JOIN challenges c ON c.challenge_id = p.challenge_id
+         WHERE 1 = 1 <include refid="categoryFilter"/>
+         ORDER BY p.created_at DESC, p.post_id DESC
+         LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="findById" resultType="com.jecheol.community.dto.PostDetailRow">
+        SELECT <include refid="summaryColumns"/>, p.content, p.updated_at
+          FROM posts p
+          JOIN users u ON u.user_id = p.user_id
+          LEFT JOIN challenges c ON c.challenge_id = p.challenge_id
+         WHERE p.post_id = #{postId}
+    </select>
+
+    <select id="findAuthorId" resultType="long">
+        SELECT user_id FROM posts WHERE post_id = #{postId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="w.postId" keyColumn="post_id">
+        INSERT INTO posts (user_id, challenge_id, category, title, content)
+        VALUES (#{w.userId}, #{w.challengeId}, #{w.category}, #{w.title}, #{w.content})
+    </insert>
+
+    <update id="update">
+        UPDATE posts
+           SET <if test="title != null">title = #{title},</if>
+               <if test="content != null">content = #{content},</if>
+               updated_at = CURRENT_TIMESTAMP
+         WHERE post_id = #{postId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM posts WHERE post_id = #{postId}
+    </delete>
+
+</mapper>
