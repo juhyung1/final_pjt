@@ -54,7 +54,7 @@ erDiagram
 | 규칙 | 설계 |
 |---|---|
 | 같은 재료·월 중복 금지 | ingredient_months 복합 PK |
-| 수집 재실행 시 중복 없음 | source_fdmt_sn, source_rcp_seq UNIQUE + upsert |
+| 수집 재실행 시 중복 없음 | ingredients.source_fdmt_sn, recipes(source_type, source_key) UNIQUE |
 | 공공 원본과 사본 독립 | 복사 시 recipes·재료·단계 행을 새로 생성, source_recipe_id만 연결 |
 | PUBLIC은 소유자 없음, PERSONAL은 소유자 필수 | recipes CHECK |
 | 미매핑 레시피는 부족 수 null | mapping_complete = FALSE |

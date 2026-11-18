@@ -1,7 +1,8 @@
 -- =========================================================
 -- 개발·검산용 시드 (실제 공공데이터 아님)
 -- 계획서 4장 '검산용 시드'와 같은 ID를 사용한다.
--- 실제 데이터는 수집 기능(import 프로필)으로 적재한다.
+-- 실제 데이터는 seed-data.sql (data/scripts/build_seed_sql.py로 생성)로 적재한다.
+-- 두 파일은 같은 DB에 함께 넣지 않는다: 검산은 schema → dev-seed, 실사용은 schema → dev-users → seed-data.
 -- =========================================================
 USE jecheol;
 
@@ -42,12 +43,12 @@ INSERT INTO ingredient_regions (ingredient_id, region_id, source_url, base_year)
  (10, 2, 'https://example.org/area/2', 2025);
 
 -- 레시피 101·102 (기본 추천 검산), 201~203 (AI 검산)
-INSERT INTO recipes (recipe_id, type, source_rcp_seq, title, mapping_complete) VALUES
- (101, 'PUBLIC', 'DEV-101', '예시 연근조림', TRUE),
- (102, 'PUBLIC', 'DEV-102', '예시 연근전',   TRUE),
- (201, 'PUBLIC', 'DEV-201', '예시 연근두부부침', TRUE),
- (202, 'PUBLIC', 'DEV-202', '예시 연근볶음', TRUE),
- (203, 'PUBLIC', 'DEV-203', '예시 겨울두부국', TRUE);
+INSERT INTO recipes (recipe_id, type, title, mapping_complete) VALUES
+ (101, 'PUBLIC', '예시 연근조림', TRUE),
+ (102, 'PUBLIC', '예시 연근전',   TRUE),
+ (201, 'PUBLIC', '예시 연근두부부침', TRUE),
+ (202, 'PUBLIC', '예시 연근볶음', TRUE),
+ (203, 'PUBLIC', '예시 겨울두부국', TRUE);
 INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required) VALUES
  (101, 1, '연근', '200g', 10, TRUE), (101, 2, '간장', '2큰술', 30, TRUE), (101, 3, '설탕', '1큰술', 31, TRUE),
  (102, 1, '연근', '150g', 10, TRUE), (102, 2, '달걀', '1개', 20, TRUE),   (102, 3, '밀가루', '3큰술', 32, TRUE),

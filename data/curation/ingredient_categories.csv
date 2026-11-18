@@ -1,0 +1,324 @@
+ingredient_name,category,source,national_match
+곶감,과일류,NATIONAL,곶감
+더덕,채소류,NATIONAL,더덕
+만두,김치·절임·가공,MANUAL,
+오곡,곡류,MANUAL,
+우리밀,곡류,MANUAL,
+장아찌,김치·절임·가공,MANUAL,
+찹쌀,곡류,NATIONAL,찹쌀
+토란대,채소류,NATIONAL,토란대
+한라봉,과일류,NATIONAL,한라봉
+가래떡,곡류,MANUAL,
+건과일,과일류,MANUAL,
+건대추,과일류,MANUAL,
+고사리,채소류,NATIONAL,고사리
+깻잎,채소류,MANUAL,
+대두,두류,MANUAL,
+딸기,과일류,NATIONAL,딸기
+봄동,채소류,NATIONAL,봄동
+시래기,채소류,MANUAL,
+요거트,우유류,MANUAL,
+우엉,채소류,NATIONAL,우엉
+조,곡류,NATIONAL,조
+견과류,견과 및 종실류,MANUAL,
+냉이,채소류,NATIONAL,냉이
+당면(전분식품),감자 및 전분류,NATIONAL,당면
+목이버섯,버섯류,NATIONAL,목이버섯
+묵은나물,채소류,MANUAL,
+방울토마토,채소류,NATIONAL,방울토마토
+보리,곡류,NATIONAL,보리
+새싹,채소류,MANUAL,
+양배추,채소류,NATIONAL,양배추
+움파,채소류,MANUAL,
+풋마늘,채소류,NATIONAL,풋마늘
+녹두,두류,NATIONAL,녹두
+달래,채소류,NATIONAL,달래
+돼지고기(수제 소시지),육류,NATIONAL,돼지고기
+머위순,채소류,MANUAL,
+미나리,채소류,NATIONAL,미나리
+발효생햄,육류,MANUAL,
+식용꽃,채소류,MANUAL,
+쑥,채소류,NATIONAL,쑥
+흑미,곡류,MANUAL,
+귀리,곡류,NATIONAL,귀리
+두릅,채소류,NATIONAL,두릅
+두부,두류,MANUAL,
+마늘,채소류,NATIONAL,마늘
+상추,채소류,NATIONAL,상추
+수수,곡류,NATIONAL,수수
+스트링치즈,우유류,MANUAL,
+시금치,채소류,NATIONAL,시금치
+오이,채소류,NATIONAL,오이
+죽순,채소류,NATIONAL,죽순
+참외,과일류,NATIONAL,참외
+토마토,채소류,NATIONAL,토마토
+가지,채소류,NATIONAL,가지
+감자,감자 및 전분류,NATIONAL,감자
+강낭콩,두류,NATIONAL,강낭콩
+곤드레,채소류,MANUAL,
+달걀,난류,NATIONAL,달걀
+닭고기,육류,NATIONAL,닭고기
+리코타치즈,우유류,MANUAL,
+산딸기,과일류,NATIONAL,산딸기
+양파,채소류,NATIONAL,양파
+오디,과일류,NATIONAL,오디
+오리고기,육류,NATIONAL,오리고기
+보리쌀,곡류,MANUAL,
+복숭아,과일류,NATIONAL,복숭아
+수박,과일류,NATIONAL,수박
+애호박,채소류,NATIONAL,애호박
+열무,채소류,NATIONAL,열무
+옥수수,곡류,NATIONAL,옥수수
+우유,우유류,NATIONAL,우유
+인삼(수삼),채소류,MANUAL,인삼
+콩나물,채소류,NATIONAL,콩나물
+고구마순,채소류,MANUAL,
+고추,채소류,NATIONAL,고추
+닭가슴살/닭안심,육류,MANUAL,
+들깨,견과 및 종실류,MANUAL,들깨
+멜론,과일류,NATIONAL,멜론
+블루베리,과일류,NATIONAL,블루베리
+연근,채소류,NATIONAL,연근
+참나물,채소류,NATIONAL,참나물
+포도,과일류,NATIONAL,포도
+풋콩/껍질콩,두류,MANUAL,
+기장,곡류,NATIONAL,기장
+무화과,과일류,NATIONAL,무화과
+배,과일류,NATIONAL,배
+소고기,육류,NATIONAL,소고기
+율무,곡류,NATIONAL,율무
+자두,과일류,NATIONAL,자두
+토란,감자 및 전분류,NATIONAL,토란
+팽이버섯,버섯류,NATIONAL,팽이버섯
+표고버섯,버섯류,NATIONAL,표고버섯
+검은콩,두류,MANUAL,
+고춧잎,채소류,NATIONAL,고춧잎
+도라지,채소류,NATIONAL,도라지
+사과,과일류,NATIONAL,사과
+새송이,버섯류,MANUAL,
+쌀,곡류,MANUAL,쌀
+참다래,과일류,MANUAL,
+파김치,김치·절임·가공,MANUAL,
+현미,곡류,MANUAL,현미
+호박,채소류,NATIONAL,호박
+감,과일류,NATIONAL,감
+늙은 호박,채소류,MANUAL,
+단호박,채소류,NATIONAL,단호박
+대추,과일류,NATIONAL,대추
+돼지고기,육류,NATIONAL,돼지고기
+메밀,곡류,NATIONAL,메밀
+무,채소류,NATIONAL,무
+배추,채소류,NATIONAL,배추
+유자,과일류,NATIONAL,유자
+잣,견과 및 종실류,NATIONAL,잣
+고구마,감자 및 전분류,NATIONAL,고구마
+귤,과일류,NATIONAL,귤
+도토리,견과 및 종실류,NATIONAL,도토리
+동부,두류,NATIONAL,동부
+동치미,김치·절임·가공,MANUAL,
+모과,과일류,NATIONAL,모과
+밤,견과 및 종실류,NATIONAL,밤
+브로콜리,채소류,NATIONAL,브로콜리
+생강,채소류,NATIONAL,생강
+석류,과일류,NATIONAL,석류
+팥,두류,NATIONAL,팥
+소금,조미료류,NATIONAL,소금
+간장,조미료류,NATIONAL,간장
+설탕,당류,NATIONAL,설탕
+후추,조미료류,NATIONAL,후추
+파,채소류,NATIONAL,파
+식용유,유지류,MANUAL,
+참기름,유지류,NATIONAL,참기름
+물,음료·주류·기타,MANUAL,
+참깨,견과 및 종실류,NATIONAL,참깨
+식초,조미료류,MANUAL,
+고춧가루,조미료류,NATIONAL,고춧가루
+당근,채소류,NATIONAL,당근
+밀가루,곡류,MANUAL,
+맛술,조미료류,MANUAL,
+청주,음료·주류·기타,MANUAL,
+올리고당,당류,MANUAL,
+올리브유,유지류,NATIONAL,올리브유
+고추장,조미료류,MANUAL,
+다시마,해조류,NATIONAL,다시마
+국간장,조미료류,MANUAL,
+매실청,당류,MANUAL,
+꿀,당류,NATIONAL,꿀
+파프리카,채소류,MANUAL,파프리카
+전분,감자 및 전분류,NATIONAL,전분
+된장,조미료류,NATIONAL,된장
+피망,채소류,NATIONAL,피망
+레몬즙,과일류,MANUAL,
+새우,어패류 및 기타 수산물,NATIONAL,새우
+버터,우유류,MANUAL,
+부추,채소류,NATIONAL,부추
+호두,견과 및 종실류,NATIONAL,호두
+멸치,어패류 및 기타 수산물,NATIONAL,멸치
+물엿,당류,MANUAL,
+마요네즈,조미료류,MANUAL,
+액젓,어패류 및 기타 수산물,MANUAL,
+굴소스,조미료류,MANUAL,
+케첩,조미료류,MANUAL,
+밥,곡류,MANUAL,
+빵가루,곡류,MANUAL,
+조청,당류,MANUAL,
+모차렐라치즈,우유류,MANUAL,
+연겨자,조미료류,MANUAL,
+들기름,유지류,NATIONAL,들기름
+아몬드,견과 및 종실류,NATIONAL,아몬드
+느타리버섯,버섯류,NATIONAL,느타리버섯
+부침가루,곡류,MANUAL,
+파슬리가루,조미료류,MANUAL,
+새우젓,어패류 및 기타 수산물,MANUAL,
+튀김가루,곡류,MANUAL,
+양상추,채소류,MANUAL,
+양송이버섯,버섯류,NATIONAL,양송이버섯
+김,해조류,NATIONAL,김
+베이킹파우더,조미료류,MANUAL,
+파르메산 치즈가루,우유류,MANUAL,
+땅콩,견과 및 종실류,NATIONAL,땅콩
+호박씨,견과 및 종실류,NATIONAL,호박씨
+치커리,채소류,NATIONAL,치커리
+어린잎채소,채소류,MANUAL,
+김치,김치·절임·가공,MANUAL,
+피자치즈,우유류,MANUAL,
+베이킹소다,조미료류,MANUAL,
+은행,견과 및 종실류,NATIONAL,은행
+발사믹식초,조미료류,MANUAL,
+흑설탕,당류,NATIONAL,흑설탕
+생크림,우유류,MANUAL,
+카레가루,조미료류,MANUAL,
+검은깨,견과 및 종실류,MANUAL,
+고추기름,유지류,MANUAL,
+비트,채소류,NATIONAL,비트
+두유,두류,MANUAL,
+계핏가루,조미료류,MANUAL,
+베이컨,육류,MANUAL,
+바나나,과일류,NATIONAL,바나나
+연유,우유류,MANUAL,
+레몬,과일류,NATIONAL,레몬
+얼음,음료·주류·기타,MANUAL,
+토르티야,곡류,MANUAL,
+차조,곡류,NATIONAL,차조
+포도씨유,유지류,NATIONAL,포도씨유
+씨겨자,조미료류,MANUAL,
+슬라이스 치즈,우유류,MANUAL,
+완두콩,두류,MANUAL,
+파인애플,과일류,NATIONAL,파인애플
+탄산수,음료·주류·기타,MANUAL,
+숙주,채소류,MANUAL,
+오징어,어패류 및 기타 수산물,NATIONAL,오징어
+이스트,조미료류,MANUAL,
+묵은지,김치·절임·가공,MANUAL,
+치자,조미료류,MANUAL,
+체다치즈,우유류,MANUAL,
+청경,채소류,MANUAL,
+땅콩버터,견과 및 종실류,MANUAL,
+라이스페이퍼,곡류,MANUAL,
+맛살,어패류 및 기타 수산물,MANUAL,
+소시지,육류,MANUAL,
+굴,어패류 및 기타 수산물,NATIONAL,굴
+식빵,곡류,MANUAL,
+콩,두류,MANUAL,
+크림치즈,우유류,MANUAL,
+쑥갓,채소류,NATIONAL,쑥갓
+고추냉이,채소류,NATIONAL,고추냉이
+슈가파우더,당류,MANUAL,
+전복,어패류 및 기타 수산물,NATIONAL,전복
+딸기잼,당류,MANUAL,
+월계수잎,조미료류,MANUAL,
+바지락,어패류 및 기타 수산물,NATIONAL,바지락
+애플민트,채소류,MANUAL,
+열무김치,김치·절임·가공,MANUAL,
+토마토소스,조미료류,MANUAL,
+소면,곡류,NATIONAL,소면
+만두피,곡류,MANUAL,
+크랜베리,과일류,NATIONAL,크랜베리
+삼치,어패류 및 기타 수산물,NATIONAL,삼치
+쌈장,조미료류,MANUAL,
+연어,어패류 및 기타 수산물,NATIONAL,연어
+건포도,과일류,MANUAL,
+서리태,두류,NATIONAL,서리태
+샐러리,채소류,MANUAL,
+가다랑어포,어패류 및 기타 수산물,MANUAL,
+두반장,조미료류,MANUAL,
+취나물,채소류,NATIONAL,취나물
+아스파라거스,채소류,NATIONAL,아스파라거스
+돈가스소스,조미료류,MANUAL,
+무순,채소류,NATIONAL,무순
+현미식초,조미료류,MANUAL,
+블랙 올리브,과일류,MANUAL,
+미숫가루,곡류,NATIONAL,미숫가루
+흰살생선,어패류 및 기타 수산물,MANUAL,
+메추리알,난류,NATIONAL,메추리알
+황설탕,당류,NATIONAL,황설탕
+레드와인,음료·주류·기타,MANUAL,
+무말랭이,채소류,NATIONAL,무말랭이
+문어,어패류 및 기타 수산물,NATIONAL,문어
+허브가루,조미료류,MANUAL,
+홍합,어패류 및 기타 수산물,NATIONAL,홍합
+해바라기씨,견과 및 종실류,NATIONAL,해바라기씨
+낙지,어패류 및 기타 수산물,NATIONAL,낙지
+연잎,채소류,MANUAL,
+생강술,음료·주류·기타,MANUAL,
+황태,어패류 및 기타 수산물,MANUAL,
+조랭이떡,곡류,MANUAL,
+바게트,곡류,MANUAL,
+오트밀,곡류,MANUAL,
+건크랜베리,과일류,MANUAL,
+통밀쿠키,곡류,MANUAL,
+메밀국수,곡류,MANUAL,
+치킨스톡,조미료류,MANUAL,
+한천,해조류,MANUAL,
+주꾸미,어패류 및 기타 수산물,NATIONAL,주꾸미
+슬라이스햄,육류,MANUAL,
+바질,채소류,NATIONAL,바질
+피클,김치·절임·가공,MANUAL,
+팥앙금,두류,MANUAL,
+오렌지,과일류,NATIONAL,오렌지
+핫소스,조미료류,MANUAL,
+햄,육류,MANUAL,
+명란젓,어패류 및 기타 수산물,MANUAL,
+아보카도,과일류,NATIONAL,아보카도
+머스터드,조미료류,MANUAL,
+우동면,곡류,MANUAL,
+오미자청,당류,MANUAL,
+당근즙,채소류,MANUAL,
+파슬리,채소류,MANUAL,파슬리
+모과청,당류,MANUAL,
+통조림 참치,어패류 및 기타 수산물,MANUAL,
+겨자소스,조미료류,MANUAL,
+오이지,김치·절임·가공,MANUAL,
+겨자잎,채소류,MANUAL,
+자색무순,채소류,MANUAL,
+꽁치,어패류 및 기타 수산물,NATIONAL,꽁치
+백년초가루,과일류,MANUAL,
+생강시럽,조미료류,MANUAL,
+대구,어패류 및 기타 수산물,NATIONAL,대구
+호박오가리,채소류,MANUAL,
+딸기칩,과일류,MANUAL,
+건블루베리,과일류,MANUAL,
+그레놀라,곡류,MANUAL,
+게,어패류 및 기타 수산물,NATIONAL,게
+라디치오,채소류,MANUAL,
+비타민,채소류,MANUAL,
+감자 수제비,곡류,MANUAL,
+페투치네,곡류,MANUAL,
+부순 크래커,곡류,MANUAL,
+꼬막,어패류 및 기타 수산물,NATIONAL,꼬막
+진미,어패류 및 기타 수산물,MANUAL,
+엿기름가루,곡류,MANUAL,
+사과식초,조미료류,MANUAL,
+백설기,곡류,MANUAL,
+카놀라유,유지류,MANUAL,
+딸기식초,조미료류,MANUAL,
+콜라비 말랭이,채소류,MANUAL,
+컬리플라워,채소류,MANUAL,
+케이퍼,채소류,MANUAL,
+사각초콜릿,당류,MANUAL,
+초코볼,당류,MANUAL,
+백앙금,두류,MANUAL,
+모둠해물,어패류 및 기타 수산물,MANUAL,
+보리밥,곡류,NATIONAL,보리밥
+건메밀면,곡류,MANUAL,
+사각유부,두류,MANUAL,
