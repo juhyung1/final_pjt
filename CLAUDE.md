@@ -1,0 +1,51 @@
+# 제철 한 상 — 작업 안내 (Claude Code용)
+
+SSAFY 16기 최종 관통 프로젝트(2인). 제철 식재료 지도 → 레시피 추천 → 내 레시피북 → 챌린지·커뮤니티.
+기획·설계 문서: claude.ai 프로젝트 "최종관통프로젝트"의 문서와 `docs/` (api-contract.md, erd.md, conventions.md).
+
+## 작업 위치
+- 작업 폴더는 `C:\ssafy\pjt` 하나만 쓴다. 다운로드 폴더·`~/.m2` 등은 작업 경로로 쓰지 않는다.
+- 2026-11-19까지 노트북에서 작업 → 이후 데스크톱으로 이전(아래 '데스크톱 이전' 참고).
+- 구조: `backend/`(Spring Boot 3.5, Java 17, MyBatis) · `frontend/`(Vue 3 + Vite) · `db/` · `data/` · `docs/`
+
+## 실행
+- DB: MySQL **8.4**. (노트북은 서비스 MYSQL84를 쓰고, 같이 깔린 MySQL 26.7(MYSQL267)은 켜지 않음)
+  - 앱 계정은 `application.yml` 기본값(jecheol). DB를 새로 만들 때: `db/schema.sql` → `db/dev-users.sql` → `db/seed-data.sql` (root로 실행). 예시 챌린지가 필요하면 `db/dev-challenges.sql`도
+  - 개발 계정: admin / member1 / member2 (비밀번호는 `db/dev-seed.sql` 주석)
+- 백엔드: STS에서 Run As → Spring Boot App (8080). 테스트: Run As → JUnit Test 또는 `mvn test`
+- 프론트: `cd frontend && npm run dev` (5173, /api는 8080으로 프록시. `API_PROXY_TARGET` 환경변수로 바꿀 수 있음). 키는 레포 루트 `.env`(`VITE_KAKAO_MAP_JS_KEY`, 커밋 금지)
+
+## 규칙
+- 아직 커밋·push 하지 않는다(사용자가 GitLab 경로를 알려 준 뒤 진행). 커밋 메시지 형식: `feat|fix|docs|refactor|test|chore: 요약 (#이슈)`
+- 비밀값(.env, application-local.yml, .local/)은 커밋하지 않는다.
+- 기능 하나를 끝내면 노션 "제철 한 상 — 최종 관통 프로젝트" > 할 일 DB에 작업 내용을 기록한다(회의 내용은 사용자가 말할 때만).
+- API를 바꾸면 `docs/api-contract.md`도 함께 고친다. 패키지 구조는 기능별 controller / service / mapper / dto (season, member 참고).
+- 응답·설명은 한국어로.
+
+## 데이터
+- 원본은 `data/raw/`(커밋 안 함), 정리본은 `data/processed/`, 사람이 고치는 큐레이션은 `data/curation/`.
+- 시드 다시 만들기: `data/README.md`의 두 줄 명령 (`parse_foodmonth.py` → `build_seed_sql.py`).
+
+## 진행 상황 (2026-11-19)
+- 완료: 공공데이터 수집·적재(재료 323, 레시피 617, 산지 31종 76곳, 알레르기 19), 제철 지도(카카오맵 핀·지역 선택), 로그인·회원가입(JWT, 내 정보·알레르기 설정·탈퇴), 재료 상세·자동완성(MAP-03), 레시피 목록·상세·보유 재료 추천·알레르기 판정(REC-01·ALL-01), 내 레시피북(복사·작성·수정·삭제), 챌린지(목록·상세·운영자 등록/삭제·참여·달성도·인증 후기 목록), 커뮤니티(게시판 자유/후기·글쓰기·수정·삭제·댓글, 챌린지 인증 후기 쓰기), 팔로우·공개 프로필(/members/:id, 팔로워·팔로잉 목록)
+- 테스트: 2026-11-19 전체 28개 통과(JwtProvider·UserControllerSecurity·SeasonController·SeasonAssembler·AllergyJudge·RecipeRanker·ChallengeStatus). 커뮤니티·팔로우는 아직 테스트 없음(API는 실제 DB로 수동 확인)
+- 확인 남음: Access 만료 후 화면 자동 재발급, 재료 상세·레시피·레시피북·챌린지·커뮤니티·프로필 화면 브라우저 확인(노트북에서는 브라우저 확장 미연결로 빌드만 통과)
+- 다음 할 일: ① 화면 브라우저 점검 ② 커뮤니티·팔로우 테스트 추가 ③ AI 레시피 검색(계약 6장, 모델·키 미정 — 사용자가 정해야 진행) ④ GitLab 경로 받으면 기능별로 나눠 커밋
+- 검토할 것: 물·소금·식용유 같은 기본 재료도 '부족'으로 셈(계획서대로 둠), 가공식품 재료 61개가 알레르기 UNREVIEWED라 알레르기 설정한 회원은 레시피가 많이 빠짐
+- 미결정: 팀원1·2 배정, 배포 환경(11/27 첫 배포 전)
+
+## 구현하며 정한 것 (계약서에 반영됨, 이어서 작업할 때 참고)
+- 알레르기 판정(ALL-01, `recipe/service/AllergyJudge`): 재료 줄 전체 확인 → 내 알레르기와 연결된 재료 CONTAINS, 아니면 재료 미연결 줄·UNREVIEWED 재료가 있으면 NEEDS_CHECK, 아니면 NO_MATCH. 목록은 CONTAINS·NEEDS_CHECK 제외, 상세는 이유 표시. 알레르기 미설정 회원은 필터 없음
+- 보유 재료 추천(REC-01, `RecipeRanker`): 필수 재료 중 없는 것 수(표시명 기준 중복 제거) 오름차순, 재료 매핑이 불완전한 레시피는 뒤로. 보유 재료는 브라우저 localStorage(최대 50개)
+- 내 레시피북: 공개 레시피를 복사(INSERT…SELECT)하거나 직접 작성. 재료 ID 없이 이름만 오면 표준명·별칭과 공백 뺀 정확 일치로 연결. 남의 개인 레시피는 403 대신 404
+- 챌린지: 상태는 한국 날짜로 계산(시작·종료일 당일 ONGOING). 달성도 = 참여 이후·기간 내 연결 후기의 서로 다른 날짜 수(조회 시 계산). 참여는 ONGOING일 때만
+- 커뮤니티: challengeId가 있으면 category REVIEW 강제, 없는 챌린지 400 → 진행 중 아님 409 → 미참여 409 순서로 검사. 수정은 작성자만, 삭제는 작성자+운영자. 게시글 목록에 `authorId` 필터
+- 팔로우: 자기 자신 400, 없는·탈퇴 회원 404, 중복 팔로우·언팔로우는 204. 수·목록은 탈퇴하지 않은 회원만, 탈퇴 회원 프로필은 "탈퇴 회원"으로 200
+- 공통 타입 `MemberSummary`(member/dto), `PostSummary`(community/dto)는 여러 기능에서 같이 씀
+
+## 데스크톱 이전 (2026-11-19 노트북 → 데스크톱)
+- 커밋은 뼈대 1개뿐이고 원격 저장소가 없다 → 노트북의 `C:\ssafy\pjt` 폴더를 통째로 복사(같은 경로 권장). `frontend/node_modules`, `backend/target`, `.metadata`는 빼고 데스크톱에서 다시 생성
+- git에 없는 파일도 함께 옮긴다: `.env`(비밀값 — 메신저·노션에 붙여 넣지 말 것), `.local/mysql-init.sql`, `data/raw/`(시드 재생성 때만 필요)
+- 데스크톱 준비: JDK 17, Node, STS, MySQL 8.4 설치 → DB 생성(위 '실행' 순서, 예시 챌린지 포함) → STS Import(Existing Maven Project) → 서버 실행·JUnit 28개 통과 확인 → `npm install` → `npm run dev` → admin/member1/member2 로그인 확인
+- 노트북 DB에는 확인용 데이터를 남기지 않았으므로(게시글·팔로우·챌린지 참여 0건, 예시 챌린지 3개만) 스크립트로 새로 만들면 같은 상태
+- 노트북의 Claude 메모리(~/.claude)는 따라오지 않는다. 필요한 내용은 이 파일과 노션 할 일 DB('데스크톱 환경 이전 (인수인계)' 항목)에 있음
