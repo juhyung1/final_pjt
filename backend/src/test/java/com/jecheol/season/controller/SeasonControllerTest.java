@@ -1,6 +1,8 @@
 package com.jecheol.season.controller;
 
+import com.jecheol.global.security.JwtProvider;
 import com.jecheol.global.security.SecurityConfig;
+import com.jecheol.member.mapper.MemberMapper;
 import com.jecheol.season.dto.SeasonResponse;
 import com.jecheol.season.service.SeasonService;
 import org.junit.jupiter.api.Test;
@@ -19,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** 공개 접근, 월 범위 검증, 공통 오류 형식 확인. */
 @WebMvcTest(SeasonController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, JwtProvider.class})
 class SeasonControllerTest {
 
     @Autowired
@@ -27,6 +29,10 @@ class SeasonControllerTest {
 
     @MockitoBean
     SeasonService seasonService;
+
+    @MockitoBean
+    MemberMapper memberMapper; // JWT 필터가 사용자 조회에 쓴다
+
 
     @Test
     void 비로그인도_조회할_수_있다() throws Exception {

@@ -1,25 +1,34 @@
 <script setup>
 /**
- * MAP-01 예시 화면 (팀원1이 이어서 구현).
+ * MAP-01·02 제철 지도
  * - 첫 접속: 한국 현재 월, URL ?month= 이 유효하면 그 값 (링크 공유·뒤로 가기)
  * - 이전/다음은 12월↔1월 순환
  * - 빠르게 월을 바꿔도 마지막 선택 월의 응답만 반영 (AbortController)
- * TODO(팀원1): 카카오맵 마커(VITE_KAKAO_MAP_JS_KEY), 지역 선택 유지(?region=), 재료 상세 링크
+ * - 지역 핀 선택은 ?region= 으로 유지: 월을 바꿔도 그 지역을 계속 본다. '전국 보기'로 해제
+ * - 카카오맵 키가 없거나 SDK를 못 불러오면 지역 목록으로 대체
  */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getSeasons } from '@/api/seasonApi'
+import SeasonKakaoMap from '@/components/season/SeasonKakaoMap.vue'
+import { KAKAO_MAP_ERROR } from '@/utils/kakaoMap'
 import { currentKstMonth, parseMonth, shiftMonth } from '@/utils/month'
 
 const route = useRoute()
 const router = useRouter()
 
 const month = computed(() => parseMonth(route.query.month) ?? currentKstMonth())
+const regionId = computed(() => {
+  const n = Number(route.query.region)
+  return Number.isInteger(n) && n > 0 ? n : null
+})
+
 const ingredients = ref([])
 const loading = ref(false)
 const errorMessage = ref('')
+const mapUnavailable = ref('') // '' = 지도 사용 가능, 그 외 KAKAO_MAP_ERROR 값
 
-// 지역별 마커 데이터: regionId 하나에 품목 여러 개
+// 지역별 핀 데이터: regionId 하나에 품목 여러 개
 const markers = computed(() => {
   const byRegion = new Map()
   for (const ing of ingredients.value) {
@@ -28,8 +37,28 @@ const markers = computed(() => {
       byRegion.get(r.regionId).items.push(ing.name)
     }
   }
-  return [...byRegion.values()]
+  return [...byRegion.values()].sort((a, b) => a.sido.localeCompare(b.sido) || a.sigungu.localeCompare(b.sigungu))
 })
+
+// 선택 지역 이름: 이번 달 핀에 없더라도(그 달엔 산지 재료가 없음) 마지막으로 본 이름을 유지
+const lastRegion = ref(null)
+const selectedMarker = computed(() => markers.value.find((m) => m.regionId === regionId.value) ?? null)
+watch(selectedMarker, (m) => {
+  if (m) lastRegion.value = { regionId: m.regionId, sido: m.sido, sigungu: m.sigungu }
+})
+const selectedRegion = computed(() => {
+  if (regionId.value == null) return null
+  return selectedMarker.value ?? (lastRegion.value?.regionId === regionId.value ? lastRegion.value : null)
+})
+
+const visibleIngredients = computed(() => {
+  if (regionId.value == null) return ingredients.value
+  return ingredients.value.filter((ing) => ing.regions.some((r) => r.regionId === regionId.value))
+})
+
+function regionSourceOf(ing) {
+  return ing.regions.find((r) => r.regionId === regionId.value)?.sourceUrl
+}
 
 let controller = null
 
@@ -56,6 +85,13 @@ function go(delta) {
 function pick(e) {
   router.push({ query: { ...route.query, month: Number(e.target.value) } })
 }
+function selectRegion(id) {
+  router.push({ query: { ...route.query, region: id === regionId.value ? undefined : id } })
+}
+function showAll() {
+  const { region, ...rest } = route.query
+  router.push({ query: rest })
+}
 
 watch(month, load, { immediate: true })
 onBeforeUnmount(() => controller?.abort())
@@ -64,7 +100,7 @@ onBeforeUnmount(() => controller?.abort())
 <template>
   <section>
     <div class="toolbar">
-      <h1>{{ month }}월의 식재료와 대표 산지</h1>
+      <h1>{{ month }}월의 제철 식재료와 대표 산지</h1>
       <div class="month-nav">
         <button type="button" aria-label="이전 달" @click="go(-1)">‹</button>
         <select :value="month" aria-label="월 선택" @change="pick">
@@ -75,30 +111,77 @@ onBeforeUnmount(() => controller?.abort())
     </div>
 
     <div class="layout">
-      <div class="map-placeholder" role="img" aria-label="지도 영역">
-        <p><strong>지도 영역</strong> (카카오맵 연동 예정)</p>
-        <ul class="marker-list">
-          <li v-for="mk in markers" :key="mk.regionId">
-            📍 {{ mk.sido }} {{ mk.sigungu }} — {{ mk.items.join(', ') }}
-          </li>
-        </ul>
-        <p v-if="!loading && markers.length === 0" class="muted">이 달에는 산지가 확인된 재료가 없습니다.</p>
+      <div class="map-area">
+        <SeasonKakaoMap
+          v-if="!mapUnavailable"
+          :markers="markers"
+          :selected-region-id="regionId"
+          @select="selectRegion"
+          @unavailable="mapUnavailable = $event"
+        />
+
+        <div v-else class="map-fallback">
+          <p class="muted">
+            <template v-if="mapUnavailable === KAKAO_MAP_ERROR.NO_KEY">
+              카카오맵 키(<code>VITE_KAKAO_MAP_JS_KEY</code>)가 없어 산지를 목록으로 보여 줍니다.
+            </template>
+            <template v-else>지도를 불러오지 못해 산지를 목록으로 보여 줍니다.</template>
+          </p>
+          <ul class="region-list">
+            <li v-for="mk in markers" :key="mk.regionId">
+              <button
+                type="button"
+                class="region-btn"
+                :class="{ 'is-selected': mk.regionId === regionId }"
+                :aria-pressed="mk.regionId === regionId"
+                @click="selectRegion(mk.regionId)"
+              >
+                📍 {{ mk.sido }} {{ mk.sigungu }} <span class="muted">— {{ mk.items.join(', ') }}</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <p v-if="!loading && markers.length === 0" class="muted">이 달에는 산지가 확인된 재료가 없습니다. 오른쪽 전국 목록을 확인하세요.</p>
       </div>
 
       <div class="list">
-        <h2>전국 목록 <span class="muted">({{ ingredients.length }})</span></h2>
+        <div class="list-head">
+          <h2>
+            <template v-if="regionId">{{ selectedRegion ? `${selectedRegion.sido} ${selectedRegion.sigungu}` : '선택한 지역' }}</template>
+            <template v-else>전국 목록</template>
+            <span class="muted">({{ visibleIngredients.length }})</span>
+          </h2>
+          <button v-if="regionId" type="button" @click="showAll">전국 보기</button>
+        </div>
+
         <p v-if="loading" class="muted">불러오는 중…</p>
         <p v-else-if="errorMessage" class="error">{{ errorMessage }}</p>
         <p v-else-if="ingredients.length === 0" class="muted">{{ month }}월에 소개된 식재료가 없습니다.</p>
+        <p v-else-if="visibleIngredients.length === 0" class="muted">
+          이 지역은 {{ month }}월에 산지 근거가 있는 재료가 없습니다.
+        </p>
         <ul v-else class="cards">
-          <li v-for="ing in ingredients" :key="ing.ingredientId" class="card">
+          <li v-for="ing in visibleIngredients" :key="ing.ingredientId" class="card">
             <RouterLink :to="{ name: 'ingredient', params: { id: ing.ingredientId } }">{{ ing.name }}</RouterLink>
-            <span class="muted">{{ ing.category }}</span>
-            <span class="muted">{{ ing.regions.length ? `산지 ${ing.regions.length}곳` : '산지 미확인' }}</span>
+            <span v-if="ing.category" class="muted">{{ ing.category }}</span>
+            <a v-if="regionId && regionSourceOf(ing)" :href="regionSourceOf(ing)" target="_blank" rel="noopener" class="muted">
+              산지 근거
+            </a>
+            <span v-else-if="!regionId" class="muted">{{ ing.regions.length ? `산지 ${ing.regions.length}곳` : '산지 미확인' }}</span>
           </li>
         </ul>
       </div>
     </div>
+
+    <footer class="sources muted">
+      출처: 제철·레시피
+      <a href="https://www.data.go.kr/data/15168024/openapi.do" target="_blank" rel="noopener">농촌진흥청 이달의 식재료</a>,
+      <a href="https://www.data.go.kr/data/15151241/fileData.do" target="_blank" rel="noopener">제철농식품 정보</a> ·
+      산지 <a href="https://www.data.go.kr/data/3055334/fileData.do" target="_blank" rel="noopener">지리적표시 등록</a>,
+      <a href="https://www.data.go.kr/data/15151063/fileData.do" target="_blank" rel="noopener">채소류 주산지 통계</a> ·
+      좌표 통계청 SGIS 행정경계 가공(<a href="https://github.com/vuski/admdongkor" target="_blank" rel="noopener">vuski/admdongkor</a>, CC BY 4.0)
+    </footer>
   </section>
 </template>
 
@@ -125,16 +208,44 @@ onBeforeUnmount(() => controller?.abort())
     grid-template-columns: 1fr;
   }
 }
-.map-placeholder {
-  min-height: 360px;
+.map-area {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.map-fallback {
+  min-height: 420px;
   padding: 1rem;
   border: 1px dashed var(--line);
   border-radius: 12px;
   background: var(--surface-2);
 }
-.marker-list {
-  padding-left: 0;
+.region-list {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
   list-style: none;
+}
+.region-btn {
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.region-btn:hover,
+.region-btn.is-selected {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 .cards {
   display: grid;
@@ -150,5 +261,9 @@ onBeforeUnmount(() => controller?.abort())
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
+}
+.sources {
+  margin-top: 1.5rem;
+  font-size: 0.8rem;
 }
 </style>
