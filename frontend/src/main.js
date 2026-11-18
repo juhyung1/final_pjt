@@ -5,6 +5,7 @@ import router from './router'
 import { fetchCsrf, setAuthFailureHandler } from './api/http'
 import { useAuthStore } from './stores/auth'
 import './assets/main.css'
+import './assets/form.css'
 
 const app = createApp(App)
 const pinia = createPinia()

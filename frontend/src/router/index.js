@@ -21,7 +21,7 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
-// meta.requiresAuth: 로그인 필요, meta.requiresAdmin: 운영자 전용
+// meta.requiresAuth: 로그인 필요, meta.requiresAdmin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
   if (!auth.restored) await auth.restore()
@@ -30,6 +30,9 @@ router.beforeEach(async (to) => {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.meta.requiresAdmin && !auth.isAdmin) {
+    return { name: 'map' }
+  }
+  if (to.meta.guestOnly && auth.isLoggedIn) {
     return { name: 'map' }
   }
   return true

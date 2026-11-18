@@ -25,7 +25,7 @@ async function onLogout() {
     <nav class="nav nav--me" aria-label="개인 메뉴">
       <template v-if="auth.isLoggedIn">
         <RouterLink to="/me/recipes">내 레시피북</RouterLink>
-        <RouterLink to="/me">내 정보</RouterLink>
+        <RouterLink to="/me">{{ auth.user.nickname }}님</RouterLink>
         <button type="button" class="link-button" @click="onLogout">로그아웃</button>
       </template>
       <template v-else>
