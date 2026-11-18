@@ -1,8 +1,6 @@
-// 운영·상세: 팀원1 / 참여·달성도: 팀원2
-const Placeholder = () => import('@/views/PlaceholderView.vue')
-
+// 챌린지 (docs/api-contract.md 7장) — 운영·상세·참여·달성도
 export default [
-  { path: '/challenges', name: 'challenges', component: Placeholder, meta: { title: '챌린지' } },
-  { path: '/challenges/new', name: 'challenge-new', component: Placeholder, meta: { title: '챌린지 등록', requiresAdmin: true } },
-  { path: '/challenges/:id', name: 'challenge', component: Placeholder, meta: { title: '챌린지 상세' } },
+  { path: '/challenges', name: 'challenges', component: () => import('@/views/challenge/ChallengeListView.vue'), meta: { title: '챌린지' } },
+  { path: '/challenges/new', name: 'challenge-new', component: () => import('@/views/challenge/ChallengeFormView.vue'), meta: { title: '챌린지 등록', requiresAdmin: true } },
+  { path: '/challenges/:id', name: 'challenge', component: () => import('@/views/challenge/ChallengeDetailView.vue'), meta: { title: '챌린지 상세' } },
 ]
