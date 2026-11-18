@@ -3,6 +3,7 @@ package com.jecheol.global.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jecheol.global.error.ErrorCode;
 import com.jecheol.global.error.ErrorResponse;
+import com.jecheol.member.mapper.MemberMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
@@ -14,6 +15,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
@@ -21,21 +23,22 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 인증·인가 뼈대. 설계: docs/api-contract.md 1장, 프로젝트 문서 '인증-설계-JWT'.
- *
- * TODO(팀원2):
- *  1) JwtProvider — access/refresh 발급·검증 (app.jwt.*)
- *  2) JwtAuthenticationFilter — access_token 쿠키 → users 조회(status=ACTIVE, token_version 일치) → SecurityContext
- *     등록 위치: .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
- *  3) /api/auth/login·refresh·logout 컨트롤러
+ * 인증·인가 설정. 설계: docs/api-contract.md 1장, 프로젝트 문서 '인증-설계-JWT'.
+ * - JwtProvider: access/refresh 발급·검증 (app.jwt.*)
+ * - JwtAuthenticationFilter: access_token 쿠키 → users 조회(ACTIVE, token_version 일치) → SecurityContext
+ * - 로그인·재발급·로그아웃: member.controller.AuthController
  */
 @Configuration
 public class SecurityConfig {
 
     private final ObjectMapper objectMapper;
+    private final JwtProvider jwtProvider;
+    private final MemberMapper memberMapper;
 
-    public SecurityConfig(ObjectMapper objectMapper) {
+    public SecurityConfig(ObjectMapper objectMapper, JwtProvider jwtProvider, MemberMapper memberMapper) {
         this.objectMapper = objectMapper;
+        this.jwtProvider = jwtProvider;
+        this.memberMapper = memberMapper;
     }
 
     @Bean
@@ -52,6 +55,8 @@ public class SecurityConfig {
             .formLogin(f -> f.disable())
             .httpBasic(b -> b.disable())
             .logout(l -> l.disable())
+            .addFilterBefore(new JwtAuthenticationFilter(jwtProvider, memberMapper),
+                    UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
                 // 문서·상태
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/api/health").permitAll()

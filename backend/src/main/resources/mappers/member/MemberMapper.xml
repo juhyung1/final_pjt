@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jecheol.member.mapper.MemberMapper">
+
+    <sql id="memberColumns">
+        user_id, login_id, password_hash, name, nickname, role, status, token_version, allergy_configured
+    </sql>
+
+    <select id="findById" resultType="com.jecheol.member.dto.MemberRow">
+        SELECT <include refid="memberColumns"/>
+          FROM users
+         WHERE user_id = #{userId}
+    </select>
+
+    <select id="findByLoginId" resultType="com.jecheol.member.dto.MemberRow">
+        SELECT <include refid="memberColumns"/>
+          FROM users
+         WHERE login_id = #{loginId}
+    </select>
+
+    <!-- 탈퇴한 아이디도 UNIQUE라 재사용하지 않는다(재사용 정책 미결정) -->
+    <select id="existsByLoginId" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM users WHERE login_id = #{loginId})
+    </select>
+
+    <insert id="insert" parameterType="com.jecheol.member.dto.MemberRow"
+            useGeneratedKeys="true" keyProperty="userId" keyColumn="user_id">
+        INSERT INTO users (login_id, password_hash, name, nickname, allergy_configured)
+        VALUES (#{loginId}, #{passwordHash}, #{name}, #{nickname}, #{allergyConfigured})
+    </insert>
+
+    <update id="increaseTokenVersion">
+        UPDATE users SET token_version = token_version + 1 WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateNickname">
+        UPDATE users SET nickname = #{nickname} WHERE user_id = #{userId}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE users
+           SET password_hash = #{passwordHash},
+               token_version = token_version + 1
+         WHERE user_id = #{userId}
+    </update>
+
+    <update id="withdraw">
+        UPDATE users
+           SET status = 'WITHDRAWN',
+               withdrawn_at = NOW(),
+               token_version = token_version + 1
+         WHERE user_id = #{userId}
+           AND status = 'ACTIVE'
+    </update>
+
+    <!-- 알레르기 -->
+
+    <select id="findAllAllergens" resultType="com.jecheol.member.dto.AllergenRow">
+        SELECT allergen_id, code, name
+          FROM allergens
+         ORDER BY display_order, allergen_id
+    </select>
+
+    <select id="countAllergens" resultType="int">
+        SELECT COUNT(*) FROM allergens
+         WHERE allergen_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="findAllergenIdsByUser" resultType="long">
+        SELECT allergen_id FROM user_allergens WHERE user_id = #{userId} ORDER BY allergen_id
+    </select>
+
+    <delete id="deleteUserAllergens">
+        DELETE FROM user_allergens WHERE user_id = #{userId}
+    </delete>
+
+    <insert id="insertUserAllergens">
+        INSERT INTO user_allergens (user_id, allergen_id) VALUES
+        <foreach collection="ids" item="id" separator=",">(#{userId}, #{id})</foreach>
+    </insert>
+
+    <update id="updateAllergyConfigured">
+        UPDATE users SET allergy_configured = #{configured} WHERE user_id = #{userId}
+    </update>
+
+</mapper>
