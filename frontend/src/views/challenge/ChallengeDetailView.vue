@@ -11,6 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { deleteChallenge, getChallenge, getChallengePosts, getMyProgress, joinChallenge } from '@/api/challengeApi'
 import { useAuthStore } from '@/stores/auth'
 import { STATUS_LABEL, daysLeft, shortDate } from '@/utils/challenge'
+import { hasImage, markBroken } from '@/utils/image'
 
 const POSTS_SIZE = 10
 
@@ -138,7 +139,7 @@ onBeforeUnmount(() => clearTimeout(confirmTimer))
 
     <template v-else-if="challenge">
       <header class="hero">
-        <img v-if="challenge.imageUrl" :src="challenge.imageUrl" :alt="challenge.title" class="hero-img" />
+        <img v-if="hasImage(challenge.imageUrl)" :src="challenge.imageUrl" @error="markBroken(challenge.imageUrl)" :alt="challenge.title" class="hero-img" />
         <div class="hero-body">
           <span class="badge" :class="`is-${challenge.status.toLowerCase()}`">{{ STATUS_LABEL[challenge.status] }}</span>
           <h1>{{ challenge.title }}</h1>

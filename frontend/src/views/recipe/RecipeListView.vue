@@ -13,6 +13,7 @@ import { getIngredient } from '@/api/ingredientApi'
 import OwnedIngredientPicker from '@/components/recipe/OwnedIngredientPicker.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useOwnedStore } from '@/stores/owned'
+import { hasImage, markBroken } from '@/utils/image'
 
 const PAGE_SIZE = 20
 
@@ -158,7 +159,7 @@ onBeforeUnmount(() => controller?.abort())
         <ul class="list" :class="{ 'is-stale': loading }">
           <li v-for="r in result.items" :key="r.recipeId">
             <RouterLink :to="{ name: 'recipe', params: { id: r.recipeId } }" class="row">
-              <img v-if="r.imageUrl" :src="r.imageUrl" alt="" loading="lazy" />
+              <img v-if="hasImage(r.imageUrl)" :src="r.imageUrl" @error="markBroken(r.imageUrl)" alt="" loading="lazy" />
               <div v-else class="img-empty" aria-hidden="true">🍽</div>
               <div class="row-body">
                 <strong>{{ r.title }}</strong>

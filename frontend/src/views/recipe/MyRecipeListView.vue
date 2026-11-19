@@ -6,6 +6,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getMyRecipes } from '@/api/myRecipeApi'
+import { hasImage, markBroken } from '@/utils/image'
 
 const PAGE_SIZE = 20
 
@@ -65,7 +66,7 @@ watch(page, load, { immediate: true })
       <ul class="list">
         <li v-for="r in data.items" :key="r.recipeId">
           <RouterLink :to="{ name: 'my-recipe', params: { id: r.recipeId } }" class="row">
-            <img v-if="r.imageUrl" :src="r.imageUrl" alt="" loading="lazy" />
+            <img v-if="hasImage(r.imageUrl)" :src="r.imageUrl" @error="markBroken(r.imageUrl)" alt="" loading="lazy" />
             <div v-else class="img-empty" aria-hidden="true">📒</div>
             <div class="row-body">
               <strong>{{ r.title }}</strong>

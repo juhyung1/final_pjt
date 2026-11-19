@@ -11,6 +11,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useOwnedStore } from '@/stores/owned'
+import { hasImage, markBroken } from '@/utils/image'
 
 const props = defineProps({
   recipe: { type: Object, required: true },
@@ -57,7 +58,7 @@ function isOwned(ing) {
 <template>
   <article>
     <header class="hero">
-      <img v-if="recipe.imageUrl" :src="recipe.imageUrl" :alt="recipe.title" class="hero-img" />
+      <img v-if="hasImage(recipe.imageUrl)" :src="recipe.imageUrl" @error="markBroken(recipe.imageUrl)" :alt="recipe.title" class="hero-img" />
       <div class="hero-body">
         <h1>{{ recipe.title }}</h1>
         <p class="meta muted">
@@ -123,7 +124,7 @@ function isOwned(ing) {
         <ol class="steps">
           <li v-for="s in recipe.steps" :key="s.stepNo">
             <p>{{ s.description }}</p>
-            <img v-if="s.imageUrl" :src="s.imageUrl" alt="" loading="lazy" />
+            <img v-if="hasImage(s.imageUrl)" :src="s.imageUrl" @error="markBroken(s.imageUrl)" alt="" loading="lazy" />
           </li>
         </ol>
 

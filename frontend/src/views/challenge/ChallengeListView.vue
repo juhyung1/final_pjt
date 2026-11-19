@@ -8,6 +8,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getChallenges } from '@/api/challengeApi'
 import { useAuthStore } from '@/stores/auth'
 import { STATUS_LABEL, daysLeft, shortDate } from '@/utils/challenge'
+import { hasImage, markBroken } from '@/utils/image'
 
 const PAGE_SIZE = 12
 const TABS = [
@@ -102,7 +103,7 @@ onBeforeUnmount(() => controller?.abort())
       <ul class="grid" :class="{ 'is-stale': loading }">
         <li v-for="c in data.items" :key="c.challengeId">
           <RouterLink :to="{ name: 'challenge', params: { id: c.challengeId } }" class="card">
-            <img v-if="c.imageUrl" :src="c.imageUrl" alt="" loading="lazy" />
+            <img v-if="hasImage(c.imageUrl)" :src="c.imageUrl" @error="markBroken(c.imageUrl)" alt="" loading="lazy" />
             <div v-else class="img-empty" aria-hidden="true">🏅</div>
             <div class="card-body">
               <span class="badge" :class="`is-${c.status.toLowerCase()}`">{{ STATUS_LABEL[c.status] }}</span>

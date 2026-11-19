@@ -9,6 +9,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getIngredient } from '@/api/ingredientApi'
 import SeasonKakaoMap from '@/components/season/SeasonKakaoMap.vue'
+import { hasImage, markBroken } from '@/utils/image'
 
 const route = useRoute()
 
@@ -70,7 +71,7 @@ onBeforeUnmount(() => controller?.abort())
 
     <template v-else-if="item">
       <header class="hero">
-        <img v-if="item.imageUrl" :src="item.imageUrl" :alt="item.name" class="hero-img" loading="lazy" />
+        <img v-if="hasImage(item.imageUrl)" :src="item.imageUrl" @error="markBroken(item.imageUrl)" :alt="item.name" class="hero-img" loading="lazy" />
         <div class="hero-body">
           <p v-if="item.category" class="muted">{{ item.category }}</p>
           <h1>{{ item.name }}</h1>
@@ -133,7 +134,7 @@ onBeforeUnmount(() => controller?.abort())
         <ul v-else class="recipe-grid">
           <li v-for="r in item.recipes" :key="r.recipeId">
             <RouterLink :to="{ name: 'recipe', params: { id: r.recipeId } }" class="recipe-card">
-              <img v-if="r.imageUrl" :src="r.imageUrl" :alt="''" loading="lazy" />
+              <img v-if="hasImage(r.imageUrl)" :src="r.imageUrl" @error="markBroken(r.imageUrl)" :alt="''" loading="lazy" />
               <div v-else class="img-empty" aria-hidden="true">🍽</div>
               <span>{{ r.title }}</span>
             </RouterLink>
