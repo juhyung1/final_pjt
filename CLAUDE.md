@@ -50,6 +50,6 @@ SSAFY 16기 최종 관통 프로젝트(2인). 제철 식재료 지도 → 레시
 - DB 생성(root, mysql.exe): `.local/mysql-init.sql`(앱 계정 jecheol 생성) → `db/schema.sql` → `db/dev-users.sql` → `db/seed-data.sql` → `db/dev-challenges.sql`
   - `mysql-init.sql` 첫 줄이 root 비밀번호를 `.env`의 `MYSQL_ROOT_PASSWORD`로 바꾼다. 설치 때부터 그 값으로 정해 두면 편함
   - 한글 깨짐 방지: `--default-character-set=utf8mb4`를 붙여 실행. `schema.sql`은 `DROP DATABASE`부터 하므로 다시 돌리면 데이터가 지워짐
-- 데스크톱 준비: JDK 17, Node, STS, MySQL 8.4 설치 → DB 생성(위 '실행' 순서, 예시 챌린지 포함) → STS Import(Existing Maven Project) → 서버 실행·JUnit 28개 통과 확인 → `npm install` → `npm run dev` → admin/member1/member2 로그인 확인
+- 데스크톱 준비: JDK 17, Node, STS, MySQL 8.4 설치 → DB 생성(바로 위 순서) → STS Import(Existing Maven Project) → 서버 실행·JUnit 28개 통과 확인 → `npm install` → `npm run dev` → admin/member1/member2 로그인 확인
 - 노트북 DB에는 확인용 데이터를 남기지 않았으므로(게시글·팔로우·챌린지 참여 0건, 예시 챌린지 3개만) 스크립트로 새로 만들면 같은 상태
 - 노트북의 Claude 메모리(~/.claude)는 따라오지 않는다. 필요한 내용은 이 파일과 노션 할 일 DB('데스크톱 환경 이전 (인수인계)' 항목)에 있음
