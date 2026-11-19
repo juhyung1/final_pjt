@@ -1278,7 +1278,7 @@ INSERT INTO recipes (recipe_id, type, source_type, source_key, title, servings_t
  (8, 'PUBLIC', 'FOODMONTH', '8', '우리밀 옥수수빵', NULL, 'https://www.nics.go.kr/food/bsFileDownload.do?atchmnflGroupEsntlCode=KF000000002473&atchmnflSn=0', '▶주재료 : 통조림 옥수수(100g)▶반죽 재료 : 우리 밀(180g), 옥수수가루(3큰술), 베이킹파우더(1큰술), 설탕(4큰술), 소금(1작은술), 우유(240g), 달걀(1개)▶양념 : 식용유(2큰술)', '- 일회용 컵케이크 틀에 찌거나 오븐에 구워도 좋다. - 오븐에 핫케이크처럼 구워 잘라서 제공하거나 종이컵을 이용해 컵케이크로 배식해도 좋다. - 통조림 옥수수 대신 알밤이나 고구마, 단 호박을 작게 잘라 넣어도 좋다. - 기호에 맞게 과일 잼을 곁들인다.', TRUE),
  (9, 'PUBLIC', 'FOODMONTH', '9', '우리밀 배추전', NULL, 'https://www.nics.go.kr/food/bsFileDownload.do?atchmnflGroupEsntlCode=KF000000002475&atchmnflSn=0', '▶주재료 : 배추(6장)▶부재료 : 홍고추(½개), 청양고추(½개)▶반죽 재료 : 우리 밀(1컵), 소금(½작은술), 물(⅔컵)▶양념 : 설탕(1작은술), 간장(2큰술), 식초(1큰술), 식용유(4큰술)', '- 배추를 채 썰어서 작게 부쳐서 제공해도 좋다. - 배추는 소금으로 살짝 숨을 죽여 부쳐야 줄기부분이 들뜨지 않는다. - 우리 밀 대신 메밀가루로 사용해도 좋다. - 양념간장에 고추 대신 고춧가루나 다진 쪽파를 넣어도 좋다.', TRUE),
  (10, 'PUBLIC', 'FOODMONTH', '10', '우리밀 고추찜무침', NULL, 'https://www.nics.go.kr/food/bsFileDownload.do?atchmnflGroupEsntlCode=KF000000002477&atchmnflSn=0', '▶주재료 : 풋고추(20개), 우리 밀(3큰술)▶양념장 : 고춧가루(1큰술), 통깨(1큰술), 간장(3큰술), 다진 마늘(1작은술), 매실액(1큰술), 참기름(2큰술)', '- 풋고추 대신 꽈리고추를 사용해도 좋다. - 구수한 맛을 원한다면 된장을 사용해도 좋다. - 매운맛을 원한다면 양념에 매운 고춧가루를 사용해도 좋다. - 우리 밀에 콩가루를 섞어 고추에 묻히면 맛이 더욱 고소하다.', TRUE),
- (11, 'PUBLIC', 'FOODMONTH', '11', '참깨소스를 곁들인 찹쌀더덕튀김', NULL, 'https://www.nics.go.kr/food/bsFileDownload.do?atchmnflGroupEsntlCode=KF000000002479&atchmnflSn=0', '▶주재료 : 더덕(6뿌리), 찹쌀가루(3큰술), 튀김가루(5큰술), 식용유(2컵+3큰술)▶참깨소스 : 볶음참깨(3큰술), 소금(약간, )간장(1.5큰술), 두유(4큰술), 마요네즈(2큰술), 꿀(1큰술)', '- 참깨소스에 들어가는 참깨는 볶음참깨, 흑임자, 거피들깨 등 활용 가능하다- 튀김반죽을 만들 때 물과 식용유 대신 달걀물을 사용해도 된다.', FALSE),
+ (11, 'PUBLIC', 'FOODMONTH', '11', '참깨소스를 곁들인 찹쌀더덕튀김', NULL, 'https://www.nics.go.kr/food/bsFileDownload.do?atchmnflGroupEsntlCode=KF000000002479&atchmnflSn=0', '▶주재료 : 더덕(6뿌리), 찹쌀가루(3큰술), 튀김가루(5큰술), 식용유(2컵+3큰술)▶참깨소스 : 볶음참깨(3큰술), 소금(약간, )간장(1.5큰술), 두유(4큰술), 마요네즈(2큰술), 꿀(1큰술)', '- 참깨소스에 들어가는 참깨는 볶음참깨, 흑임자, 거피들깨 등 활용 가능하다- 튀김반죽을 만들 때 물과 식용유 대신 달걀물을 사용해도 된다.', TRUE),
  (12, 'PUBLIC', 'FOODMONTH', '12', '곶감장아찌', NULL, 'https://www.nics.go.kr/food/bsFileDownload.do?atchmnflGroupEsntlCode=KF000000002481&atchmnflSn=0', '▶주재료 : 곶감(8개)▶장아찌양념 : 고추장(4큰술), 올리고당(2큰술), 다진 마늘(1큰술), 생강즙(1작은술)▶양념 : 참기름(1큰술), 참깨(1큰술)', '- 숙성기간을 거치지 않고 당일 바로 버무려 무침형태로 제공해도 된다.- 물에 불린 황태포와 섞어 무침으로 만들어도 된다.', TRUE),
  (13, 'PUBLIC', 'FOODMONTH', '13', '더덕요거트소스와 불고기샐러드', NULL, 'https://www.nics.go.kr/food/bsFileDownload.do?atchmnflGroupEsntlCode=KF000000002483&atchmnflSn=0', '▶주재료 : 양상추(100g), 치커리(50g), 겨자잎(50g), 적양파(1/2개), 노랑&주황 파프리카(40g), 쇠고기 불고기용(120g), 식용유(1큰술)▶불고기양념 : 설탕(1큰술), 전분(1작은술), 간장(1.5큰술), 맛술(1큰술), 다진 마늘(0.5큰술), 후춧가루(약간)▶더덕요거트소스 : 더덕(1뿌리), 플레인 요거트(1팩=80g), 마요네즈(2큰술), 꿀(1큰술), 소금(약간)', '- 더덕소스는 먹기 직전에 뿌려 섞어 먹는다.- 불고기는 전분을 넣고 양념하여 물기없이 볶는다.- 샐러드잎채소는 상추, 깻잎, 부추, 어린잎채소 등 다양하게 활용한다.', TRUE),
  (14, 'PUBLIC', 'FOODMONTH', '14', '더덕견과류엿장조림', NULL, 'https://www.nics.go.kr/food/bsFileDownload.do?atchmnflGroupEsntlCode=KF000000002485&atchmnflSn=0', '▶주재료 : 더덕(5뿌리), 호두(1/3컵), 잣(1/4컵)▶조림장 : 흑설탕(2큰술), 간장(4큰술), 물(3/4컵=150ml), 쌀조청(2큰술), 참기름(1.5큰술), 참깨(0.5큰술)', NULL, TRUE),
@@ -1917,19 +1917,20 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (2, 13, '케첩', '5큰술', 1037, TRUE, '양념'),
  (3, 1, '양파', '½개', 74, TRUE, '주재료'),
  (3, 2, '대파', '20cm', 1005, TRUE, '주재료'),
- (3, 3, '돼지고기(불고기용 400g). 더덕고추장 장아찌', '150g', NULL, TRUE, '주재료'),
- (3, 4, '풋고추', '1개', 92, TRUE, '부재료'),
- (3, 5, '홍고추', '1개', 92, TRUE, '부재료'),
- (3, 6, '설탕', '1큰술', 1003, TRUE, '양념장'),
- (3, 7, '후춧가루', '1작은술', 1004, TRUE, '양념장'),
- (3, 8, '고춧가루', '1큰술', 1011, TRUE, '양념장'),
- (3, 9, '청주', '2큰술', 1015, TRUE, '양념장'),
- (3, 10, '매실청', '1큰술', 1021, TRUE, '양념장'),
- (3, 11, '물엿', '1큰술', 1033, TRUE, '양념장'),
- (3, 12, '다진 마늘', '1큰술', 55, TRUE, '양념장'),
- (3, 13, '고추장', '2큰술', 1018, TRUE, '양념장'),
- (3, 14, '깨소금', '1작은술', 1009, TRUE, '양념장'),
- (3, 15, '들기름', '2큰술', 1043, TRUE, '양념'),
+ (3, 3, '돼지고기', '불고기용 400g', 136, TRUE, '주재료'),
+ (3, 4, '더덕고추장 장아찌', '150g', NULL, TRUE, '주재료'),
+ (3, 5, '풋고추', '1개', 92, TRUE, '부재료'),
+ (3, 6, '홍고추', '1개', 92, TRUE, '부재료'),
+ (3, 7, '설탕', '1큰술', 1003, TRUE, '양념장'),
+ (3, 8, '후춧가루', '1작은술', 1004, TRUE, '양념장'),
+ (3, 9, '고춧가루', '1큰술', 1011, TRUE, '양념장'),
+ (3, 10, '청주', '2큰술', 1015, TRUE, '양념장'),
+ (3, 11, '매실청', '1큰술', 1021, TRUE, '양념장'),
+ (3, 12, '물엿', '1큰술', 1033, TRUE, '양념장'),
+ (3, 13, '다진 마늘', '1큰술', 55, TRUE, '양념장'),
+ (3, 14, '고추장', '2큰술', 1018, TRUE, '양념장'),
+ (3, 15, '깨소금', '1작은술', 1009, TRUE, '양념장'),
+ (3, 16, '들기름', '2큰술', 1043, TRUE, '양념'),
  (4, 1, '빨간 파프리카', '½개', 1023, TRUE, '주재료'),
  (4, 2, '청피망', '½개', 1026, TRUE, '주재료'),
  (4, 3, '양파', '½개', 74, TRUE, '주재료'),
@@ -1971,7 +1972,7 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (6, 6, '시판 만두', '6개', 6, TRUE, '주재료'),
  (6, 7, '미나리', '1줌=60g', 44, TRUE, '부재료'),
  (6, 8, '청양고추', '½개', 92, TRUE, '부재료'),
- (6, 9, '홍고추(', '½개', 92, TRUE, '부재료'),
+ (6, 9, '홍고추', '½개', 92, TRUE, '부재료'),
  (6, 10, '물', '5컵', 1008, TRUE, '육수 재료'),
  (6, 11, '멸치', '20g', 1032, TRUE, '육수 재료'),
  (6, 12, '다시마', '1장=5×5cm', 1019, TRUE, '육수 재료'),
@@ -2024,10 +2025,11 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (11, 3, '튀김가루', '5큰술', 1049, TRUE, '주재료'),
  (11, 4, '식용유', '2컵+3큰술', 1006, TRUE, '주재료'),
  (11, 5, '볶음참깨', '3큰술', 1009, TRUE, '참깨소스'),
- (11, 6, '소금(약간, )간장', '1.5큰술', NULL, TRUE, '참깨소스'),
- (11, 7, '두유', '4큰술', 1070, TRUE, '참깨소스'),
- (11, 8, '마요네즈', '2큰술', 1034, TRUE, '참깨소스'),
- (11, 9, '꿀', '1큰술', 1022, TRUE, '참깨소스'),
+ (11, 6, '소금', '약간', 1001, FALSE, '참깨소스'),
+ (11, 7, '간장', '1.5큰술', 1002, TRUE, '참깨소스'),
+ (11, 8, '두유', '4큰술', 1070, TRUE, '참깨소스'),
+ (11, 9, '마요네즈', '2큰술', 1034, TRUE, '참깨소스'),
+ (11, 10, '꿀', '1큰술', 1022, TRUE, '참깨소스'),
  (12, 1, '곶감', '8개', 1, TRUE, '주재료'),
  (12, 2, '고추장', '4큰술', 1018, TRUE, '장아찌양념'),
  (12, 3, '올리고당', '2큰술', 1016, TRUE, '장아찌양념'),
@@ -2389,10 +2391,10 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (44, 1, '도라지', '200g', 121, TRUE, '주재료'),
  (44, 2, '돼지고기', '200g', 136, TRUE, '부재료'),
  (44, 3, '소고기', '200g', 109, TRUE, '부재료'),
- (44, 4, '다진양파', '80g', 74, TRUE, '부재료'),
- (44, 5, '다진파', '30g', 1005, TRUE, '부재료'),
- (44, 6, '다진마늘', '15g', 55, TRUE, '부재료');
+ (44, 4, '다진양파', '80g', 74, TRUE, '부재료');
 INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (44, 5, '다진파', '30g', 1005, TRUE, '부재료'),
+ (44, 6, '다진마늘', '15g', 55, TRUE, '부재료'),
  (44, 7, '깨소금', '10g', 1009, TRUE, '부재료'),
  (44, 8, '참기름', '15g', 1007, TRUE, '부재료'),
  (44, 9, '후추', '약간', 1004, FALSE, '부재료'),
@@ -2890,10 +2892,10 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (88, 10, '식용유', '2T', 1006, TRUE, '부재료'),
  (88, 11, '사과식초', '1T', 1187, TRUE, '부재료'),
  (88, 12, '꿀', '1/2T', 1022, TRUE, '부재료'),
- (88, 13, '올리브유', '2T', 1017, TRUE, '부재료'),
- (88, 14, '건포도', '1/2T', 1116, TRUE, '부재료'),
- (88, 15, '다진 호두', '1t', 1031, TRUE, '부재료');
+ (88, 13, '올리브유', '2T', 1017, TRUE, '부재료');
 INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (88, 14, '건포도', '1/2T', 1116, TRUE, '부재료'),
+ (88, 15, '다진 호두', '1t', 1031, TRUE, '부재료'),
  (89, 1, '조', '1/3컵', 25, TRUE, '주재료'),
  (89, 2, '브로콜리', '1개=200g', 150, TRUE, '주재료'),
  (89, 3, '새우살', '1컵', 1028, TRUE, '주재료'),
@@ -3391,10 +3393,10 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (133, 1, '표고버섯', '4개', 117, TRUE, '주재료'),
  (133, 2, '봄동', '6장', 21, TRUE, '주재료'),
  (133, 3, '당근', '1/3개', 1012, TRUE, '주재료'),
- (133, 4, '쇠고기', '180g', 109, TRUE, '주재료'),
- (133, 5, '당면', '200g', 29, TRUE, '주재료'),
- (133, 6, '양파', '1/3개', 74, TRUE, '부재료');
+ (133, 4, '쇠고기', '180g', 109, TRUE, '주재료');
 INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (133, 5, '당면', '200g', 29, TRUE, '주재료'),
+ (133, 6, '양파', '1/3개', 74, TRUE, '부재료'),
  (133, 7, '쪽파', '2대', 1005, TRUE, '부재료'),
  (133, 8, '소금', '약간', 1001, FALSE, '부재료'),
  (133, 9, '후춧가루', '약간', 1004, FALSE, '부재료'),
@@ -3892,10 +3894,10 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (175, 11, '고추장', '2/3T', 1018, TRUE, '된장소스'),
  (175, 12, '참기름', '1t', 1007, TRUE, '된장소스'),
  (175, 13, '올리고당', '1T', 1016, TRUE, '된장소스'),
- (175, 14, '참깨', '1/2t', 1009, TRUE, '된장소스'),
- (176, 1, '양배추', '1/4통', 35, TRUE, '주재료'),
- (176, 2, '카레맛 소시지', '12cm×4개', NULL, TRUE, '주재료');
+ (175, 14, '참깨', '1/2t', 1009, TRUE, '된장소스');
 INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (176, 1, '양배추', '1/4통', 35, TRUE, '주재료'),
+ (176, 2, '카레맛 소시지', '12cm×4개', NULL, TRUE, '주재료'),
  (176, 3, '소금', '1/2t', 1001, TRUE, '부재료'),
  (176, 4, '식초', '3T', 1010, TRUE, '부재료'),
  (176, 5, '통후추', '1/3t', 1004, TRUE, '부재료'),
@@ -4132,13 +4134,14 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (194, 11, '간장', '2큰술', 1002, TRUE, '밑간'),
  (194, 12, '청주', '1큰술', 1015, TRUE, '밑간'),
  (194, 13, '다진 파', '1큰술', 1005, TRUE, '밑간'),
- (194, 14, '다진 마늘(1작은 술)다진 생강', '0.5작은술', NULL, TRUE, '밑간'),
- (194, 15, '참기름', '1작은술', 1007, TRUE, '밑간'),
- (194, 16, '식용유', '2큰술', 1006, TRUE, '양념'),
- (194, 17, '매실청', '1큰술', 1021, TRUE, '양념'),
- (194, 18, '소금', '1작은술', 1001, TRUE, '양념'),
- (194, 19, '참기름', '약간', 1007, FALSE, '양념'),
- (194, 20, '참깨', '약간', 1009, FALSE, '양념'),
+ (194, 14, '다진 마늘', '1작은 술', 55, TRUE, '밑간'),
+ (194, 15, '다진 생강', '0.5작은술', 151, TRUE, '밑간'),
+ (194, 16, '참기름', '1작은술', 1007, TRUE, '밑간'),
+ (194, 17, '식용유', '2큰술', 1006, TRUE, '양념'),
+ (194, 18, '매실청', '1큰술', 1021, TRUE, '양념'),
+ (194, 19, '소금', '1작은술', 1001, TRUE, '양념'),
+ (194, 20, '참기름', '약간', 1007, FALSE, '양념'),
+ (194, 21, '참깨', '약간', 1009, FALSE, '양념'),
  (195, 1, '스트링치즈', '6개', 58, TRUE, '주재료'),
  (195, 2, '양상추', '8장', 1050, TRUE, '주재료'),
  (195, 3, '토마토', '1½개', 64, TRUE, '주재료'),
@@ -4392,11 +4395,11 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (216, 5, '귀리가루', '1/3컵', NULL, TRUE, '주재료'),
  (216, 6, '밀가루', '1/2컵', 1013, TRUE, '주재료'),
  (216, 7, '홍고추', '1개', 92, TRUE, '부재료'),
- (216, 8, '맛술', '1T', 1014, TRUE, '부재료'),
+ (216, 8, '맛술', '1T', 1014, TRUE, '부재료');
+INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
  (216, 9, '국간장', '1t', 1020, TRUE, '부재료'),
  (216, 10, '후춧가루', '약간', 1004, FALSE, '부재료'),
- (216, 11, '식용유', '2', 1006, TRUE, '부재료');
-INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (216, 11, '식용유', '2', 1006, TRUE, '부재료'),
  (217, 1, '상추', '90장', 56, TRUE, '주재료'),
  (217, 2, '양파', '1/4개', 74, TRUE, '주재료'),
  (217, 3, '당근', '1/6개', 1012, TRUE, '주재료'),
@@ -4893,11 +4896,11 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (259, 11, '파슬리가루', '약간', 1047, FALSE, '부재료'),
  (260, 1, '양파', '3개', 74, TRUE, '주재료'),
  (260, 2, '두부', '1/3모=100g', 54, TRUE, '주재료'),
- (260, 3, '새우살', '1컵', 1028, TRUE, '주재료'),
+ (260, 3, '새우살', '1컵', 1028, TRUE, '주재료');
+INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
  (260, 4, '쪽파', '2대', 1005, TRUE, '부재료'),
  (260, 5, '홍고추', '1/2개', 92, TRUE, '부재료'),
- (260, 6, '소금', '1/2t', 1001, TRUE, '밑양념');
-INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (260, 6, '소금', '1/2t', 1001, TRUE, '밑양념'),
  (260, 7, '맛술', '1T', 1014, TRUE, '밑양념'),
  (260, 8, '간장', '1/2T', 1002, TRUE, '밑양념'),
  (260, 9, '다진 마늘', '1/2T', 55, TRUE, '밑양념'),
@@ -5394,11 +5397,11 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (311, 8, '홍고추', '1/4개', 92, TRUE, '부재료'),
  (311, 9, '청주', '1t', 1015, TRUE, '새우살 밑간'),
  (311, 10, '밀가루', '1T', 1013, TRUE, '새우살 밑간'),
- (311, 11, '다진 파', '1½T', 1005, TRUE, '새우살 밑간'),
+ (311, 11, '다진 파', '1½T', 1005, TRUE, '새우살 밑간');
+INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
  (311, 12, '소금', '약간', 1001, FALSE, '새우살 밑간'),
  (311, 13, '후춧가루', '약간', 1004, FALSE, '새우살 밑간'),
- (312, 1, '우리밀가루', '1컵', 9, TRUE, '주재료');
-INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (312, 1, '우리밀가루', '1컵', 9, TRUE, '주재료'),
  (312, 2, '불린 당면', '½컵', 29, TRUE, '주재료'),
  (312, 3, '부추', '⅓컵', 1030, TRUE, '주재료'),
  (312, 4, '양배추', '1컵', 35, TRUE, '주재료'),
@@ -5895,11 +5898,11 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (358, 16, '식초', '2큰술', 1010, TRUE, '참나물생채 양념'),
  (358, 17, '간장', '1큰술', 1002, TRUE, '참나물생채 양념'),
  (358, 18, '까나리액젓', '2작은술', 1035, TRUE, '참나물생채 양념'),
- (358, 19, '다진 마늘', '1/2작은술', 55, TRUE, '참나물생채 양념'),
+ (358, 19, '다진 마늘', '1/2작은술', 55, TRUE, '참나물생채 양념');
+INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
  (358, 20, '참기름', '2큰술', 1007, TRUE, '참나물생채 양념'),
  (358, 21, '부순 참깨', '1큰술', 1009, TRUE, '참나물생채 양념'),
- (358, 22, '식용유', '3큰술', 1006, TRUE, '양념');
-INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (358, 22, '식용유', '3큰술', 1006, TRUE, '양념'),
  (359, 1, '대두 풋콩', '1/2컵', 103, TRUE, '주재료'),
  (359, 2, '달걀', '2개', 69, TRUE, '주재료'),
  (359, 3, '당근', '1/3개', 1012, TRUE, '주재료'),
@@ -6396,11 +6399,11 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (403, 14, '참깨', '약간', 1009, FALSE, '양념장'),
  (404, 1, '표고버섯', '150g', 117, TRUE, '주재료'),
  (404, 2, '양파', '¼개', 74, TRUE, '주재료'),
- (404, 3, '토마토', '2개', 64, TRUE, '주재료'),
+ (404, 3, '토마토', '2개', 64, TRUE, '주재료');
+INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
  (404, 4, '셀러리', '1대', NULL, TRUE, '부재료'),
  (404, 5, '고수', '약간', NULL, FALSE, '부재료'),
- (404, 6, '빨간 파프리카', '1개', 1023, TRUE, '드레싱 재료');
-INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (404, 6, '빨간 파프리카', '1개', 1023, TRUE, '드레싱 재료'),
  (404, 7, '레몬즙', '2큰술', 1027, TRUE, '드레싱 재료'),
  (404, 8, '물', '1큰술', 1008, TRUE, '드레싱 재료'),
  (404, 9, '소금', '약간', 1001, FALSE, '드레싱 재료'),
@@ -6492,7 +6495,7 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (411, 7, '빙수용 팥조림', '1/2컵', NULL, TRUE, '부재료'),
  (411, 8, '요거트맛 또는 바닐라맛 아이스크림', '1컵', NULL, TRUE, '부재료'),
  (411, 9, '아몬드 슬라이스', '3큰술', 1044, TRUE, '부재료'),
- (411, 10, '빙수용 찰떡(', '3큰술', NULL, TRUE, '부재료'),
+ (411, 10, '빙수용 찰떡', '3큰술', NULL, TRUE, '부재료'),
  (412, 1, '율무', '1컵', 112, TRUE, '주재료'),
  (412, 2, '쌀', '1컵', 125, TRUE, '주재료'),
  (412, 3, '피망', '1/4개', 1026, TRUE, '주재료'),
@@ -6897,11 +6900,11 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (448, 6, '쪽파', '20g', 1005, TRUE, '부재료'),
  (448, 7, '식용유', '1큰술', 1006, TRUE, '양념'),
  (448, 8, '간장', '2큰술', 1002, TRUE, '양념'),
- (448, 9, '쌈장', '3큰술', 1114, TRUE, '양념'),
+ (448, 9, '쌈장', '3큰술', 1114, TRUE, '양념');
+INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
  (448, 10, '참기름', '1작은술', 1007, TRUE, '양념'),
  (449, 1, '파김치', '100g', 128, TRUE, '주재료'),
- (449, 2, '양파', '½개', 74, TRUE, '주재료');
-INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (449, 2, '양파', '½개', 74, TRUE, '주재료'),
  (449, 3, '모둠 해물', '100g', NULL, TRUE, '주재료'),
  (449, 4, '우동면', '300g', 1160, TRUE, '주재료'),
  (449, 5, '청양고추', '1개', 92, TRUE, '부재료'),
@@ -7398,11 +7401,11 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (493, 4, '양파', '100g', 74, TRUE, '부재료'),
  (493, 5, '당근', '60g', 1012, TRUE, '부재료'),
  (493, 6, '대추', '3개', 135, TRUE, '부재료'),
- (493, 7, '은행', '5개', 1062, TRUE, '부재료'),
+ (493, 7, '은행', '5개', 1062, TRUE, '부재료');
+INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
  (493, 8, '양송이', '3개', 1051, TRUE, '부재료'),
  (493, 9, '잣', '1큰술', 142, TRUE, '부재료'),
- (493, 10, '호두(반태)', '5조각', 1031, TRUE, '부재료');
-INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (493, 10, '호두(반태)', '5조각', 1031, TRUE, '부재료'),
  (493, 11, '간장', '50g', 1002, TRUE, '양념장'),
  (493, 12, '설탕', '8g', 1003, TRUE, '양념장'),
  (493, 13, '다진마늘', '6g', 55, TRUE, '양념장'),
@@ -7899,11 +7902,11 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (533, 8, '간장', '2T', 1002, TRUE, '양념장'),
  (533, 9, '맛술', '3T', 1014, TRUE, '양념장'),
  (533, 10, '다진 마늘', '1T', 55, TRUE, '양념장'),
- (533, 11, '고추장', '2T', 1018, TRUE, '양념장'),
+ (533, 11, '고추장', '2T', 1018, TRUE, '양념장');
+INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
  (533, 12, '참기름', '1/2T', 1007, TRUE, '양념장'),
  (533, 13, '후춧가루', '약간', 1004, FALSE, '양념장'),
- (534, 1, '배추', '1/2통=800g', 139, TRUE, '주재료');
-INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (534, 1, '배추', '1/2통=800g', 139, TRUE, '주재료'),
  (534, 2, '늙은 호박', '350g', 133, TRUE, '주재료'),
  (534, 3, '쪽파', '6대', 1005, TRUE, '주재료'),
  (534, 4, '감자', '1/2개', 66, TRUE, '주재료'),
@@ -8156,7 +8159,7 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (556, 5, '소금', '½작은술', 1001, TRUE, '양념'),
  (556, 6, '설탕', '4큰술', 1003, TRUE, '양념'),
  (557, 1, '동치미 무', '30g', 138, TRUE, '주재료'),
- (557, 2, '사과(', '½)개', 123, TRUE, '주재료'),
+ (557, 2, '사과', '½개', 123, TRUE, '주재료'),
  (557, 3, '양상추', '4장', 1050, TRUE, '주재료'),
  (557, 4, '치커리', '40g', 1057, TRUE, '주재료'),
  (557, 5, '호두', '4알', 1031, TRUE, '부재료'),
@@ -8400,11 +8403,11 @@ INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingre
  (577, 13, '까나리액젓', '1T', 1035, TRUE, '귤소스 재료'),
  (578, 1, '생강', '300g', 151, TRUE, '주재료'),
  (578, 2, '대추', '100g', 135, TRUE, '주재료'),
- (578, 3, '식초', '2T', 1010, TRUE, '부재료'),
+ (578, 3, '식초', '2T', 1010, TRUE, '부재료');
+INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
  (578, 4, '꿀', '400g', 1022, TRUE, '부재료'),
  (579, 1, '코다리', '1마리=350g', NULL, TRUE, '주재료'),
- (579, 2, '생강', '200g', 151, TRUE, '주재료');
-INSERT INTO recipe_ingredients (recipe_id, line_no, name_raw, amount_text, ingredient_id, is_required, section) VALUES
+ (579, 2, '생강', '200g', 151, TRUE, '주재료'),
  (579, 3, '마늘', '3쪽', 55, TRUE, '주재료'),
  (579, 4, '대파', '1대', 1005, TRUE, '주재료'),
  (579, 5, '양파', '1개', 74, TRUE, '주재료'),

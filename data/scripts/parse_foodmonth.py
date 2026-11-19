@@ -274,8 +274,31 @@ def expand_shared(name, amount):
     return [(name, amount)]
 
 
+FRACTION = r'[\d½¼¾⅓⅔][\d½¼¾⅓⅔/.]*'
+# 원문 괄호·구분자 오타 보정 (순서대로 적용, 2026-11-19 전체 원문 기준 6건)
+TYPO_FIXES = [
+    (re.compile(r'[(（]{2,}'), '('),  # '홍고추((½개)'
+    (re.compile(rf'[(（]({FRACTION})[)）]({UNIT})'), r'(\1\2)'),  # '사과(½)개' → 사과(½개)
+    (re.compile(r'[(（]([^()（）,]*?)\s*,\s*[)）]'), r'(\1), '),  # '소금(약간, )간장' → 소금(약간), 간장
+    (re.compile(r'[)）]\.\s+(?=[가-힣])'), '), '),  # '돼지고기(…). 더덕…' → 쉼표
+    (re.compile(rf'([가-힣][(（][^()（）]*{FRACTION}[^()（）]*[)）])(?=[가-힣])'), r'\1, '),  # '마늘(1작은 술)다진 생강'
+]
+
+
+def fix_typos(text):
+    for pat, rep in TYPO_FIXES:
+        text = pat.sub(rep, text)
+    return text
+
+
+def close_parens(chunk):
+    """섹션 끝에서 닫히지 않은 괄호를 닫는다: '빙수용 찰떡(3큰술' → 빙수용 찰떡(3큰술)"""
+    missing = chunk.count('(') + chunk.count('（') - chunk.count(')') - chunk.count('）')
+    return chunk.rstrip() + ')' * missing if missing > 0 else chunk
+
+
 def parse_parts(matrl):
-    text = clean(matrl)
+    text = fix_typos(clean(matrl))
     servings = None
     m = SERVINGS_RE.match(text)
     if m:
@@ -293,7 +316,7 @@ def parse_parts(matrl):
             chunks.append((re.sub(r'\s+', ' ', mk.group(1)).strip(), text[mk.end(): end]))
     lines = []
     for section, chunk in chunks:
-        for item in (p for it in split_items(chunk) for p in presplit(it)):
+        for item in (p for it in split_items(close_parens(chunk)) for p in presplit(it)):
             name, amount = parse_item(item)
             if not name:
                 continue
