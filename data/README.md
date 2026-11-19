@@ -28,9 +28,9 @@
 | `processed/ingredient_candidates.csv` | 정규화 재료명 빈도 (재료 마스터 큐레이션용) |
 | `curation/season_months_15151241.csv` | 제철농식품 51개 품목 → 우리 재료 연결 (use=Y 19개 반영, 11개월 이상 연중 재배는 제외) |
 | `curation/allergens.csv` | 알레르기 19항목 (code, 화면 이름, 표시 순서, 법령 근거) |
-| `curation/ingredient_categories.csv` | 재료 323종 분류. NATIONAL = 표준데이터 대분류와 일치, MANUAL = 직접 지정(가공품·표기 차이) |
-| `curation/ingredient_allergens.csv` | 재료 → 알레르기 117건. AUTO = 재료 자체(달걀→알류), REVIEW = 가공품이라 제품마다 다름(간장→대두·밀) |
-| `curation/ingredient_review.csv` | 재료별 검토 상태. UNREVIEWED 61종(가공품·소스류)은 화면에서 '확인 필요'로 표시 |
+| `curation/ingredient_categories.csv` | 재료 372종 분류. NATIONAL = 표준데이터 대분류와 일치, MANUAL = 직접 지정(가공품·표기 차이) |
+| `curation/ingredient_allergens.csv` | 재료 → 알레르기 182건. AUTO = 재료 자체(달걀→알류), REVIEW = 가공품이라 제품마다 다름(간장→대두·밀). 2026-11-19 전체 재검토(+20건) + 새 재료 49종(+31건) + 햄·소시지·빵가루·부침가루·튀김가루·그레놀라 보강(+14건). 건대추·무말랭이·호박오가리는 국산 햇볕 건조가 일반적이라 아황산 연결 안 함 |
+| `curation/ingredient_review.csv` | 재료별 검토 상태. 2026-11-19 372종 모두 REVIEWED. 새 재료는 UNREVIEWED로 넣으면 화면에서 '확인 필요'로 표시 |
 | `curation/ingredient_regions.csv` | 재료별 산지 76행·31종: 지리적표시 등록 지역 + 주산지 통계 재배면적 상위 3곳 (근거·URL·기준년도 포함) |
 
 ## 다시 만들기
@@ -39,7 +39,8 @@ python data/scripts/parse_foodmonth.py data/raw/foodmonth_raw_20261116.json data
 python data/scripts/build_seed_sql.py data/processed data/regions_sgg_20261001.csv db/seed-data.sql
 ```
 별칭·매칭 금지 목록은 `parse_foodmonth.py`의 `ALIASES`, `MATCH_BLOCKS`를 고친 뒤 위 두 줄을 다시 실행한다.
-재료 마스터 = 제철 123종 + `curation/ingredient_categories.csv`에 있는 공통 재료 200종 (파일 순서대로 ID 1001~, 재파싱해도 ID 유지).
+꼬치 같은 도구 줄은 `NON_FOOD`에 넣으면 재료 목록에서 빠진다. 2026-11-19 기준 레시피 재료 줄 6,920개 중 미연결 11줄(일부러 남김 — `NON_FOOD` 아래 주석).
+재료 마스터 = 제철 123종 + `curation/ingredient_categories.csv`에 있는 공통 재료 249종 (파일 순서대로 ID 1001~, 재파싱해도 ID 유지).
 새 공통 재료는 이 CSV 끝에 행을 추가한다(`ingredient_review.csv`도 함께). 큐레이션 파일이 없을 때만 빈도 상위 `COMMON_LIMIT`개를 쓴다.
 `curation/` 폴더는 사람이 검토해 만든 파일이라 직접 고쳐도 된다. 고친 뒤 두 번째 줄만 다시 실행하면 된다.
 
