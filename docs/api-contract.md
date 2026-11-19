@@ -124,7 +124,7 @@
 **후보 조건**: `ingredientId`(그 재료를 쓰는 레시피)·`q`(제목 부분 일치)는 함께 쓰면 AND. 둘 다 없고 `ownedIds`만 있으면 보유 재료를 하나 이상 쓰는 레시피, 셋 다 없으면 공개 레시피 전체.
 `ownedIds` 최대 50개, `q` 최대 50자, `page` 1 이상, `size` 1~50 (밖이면 400).
 
-**정렬 규칙(계획서 그대로)**: mappingComplete 후보를 missingCount 오름차순 → recipeId 오름차순, 그 뒤 매핑 불완전 후보(missing 필드 null). `ownedIds` 생략 = 빈 집합, 중복 ID는 1개로. 부족 계산은 `is_required = TRUE` 재료만.
+**정렬 규칙(계획서 그대로)**: mappingComplete 후보를 missingCount 오름차순 → recipeId 오름차순, 그 뒤 매핑 불완전 후보(missing 필드 null). `ownedIds` 생략 = 빈 집합, 중복 ID는 1개로. 부족 계산은 `is_required = TRUE` 재료만. 기본 재료(물·얼음·소금·후추·식용유, 재료 표준명 기준)는 보유한 것으로 보고 세지 않는다(2026-11-19).
 
 ```json
 // RecipeSearchResult — 계획서 검산 예시(필터 미설정, 연근·달걀 보유)

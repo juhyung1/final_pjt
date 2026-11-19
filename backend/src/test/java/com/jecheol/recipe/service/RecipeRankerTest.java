@@ -49,6 +49,19 @@ class RecipeRankerTest {
     }
 
     @Test
+    void 물_소금_같은_기본_재료는_가진_것으로_보고_세지_않는다() {
+        RecipeSearchResult.Item item = RecipeRanker.toItem(recipe(103, true), List.of(
+                line(103, "연근", 10L, true),
+                line(103, "물", 1110L, true),
+                line(103, "소금", 1101L, true),
+                line(103, "식용유", 1105L, true),
+                line(103, "간장", 50L, true)), OWNED);
+
+        assertThat(item.missingIngredients()).containsExactly("간장");
+        assertThat(item.missingCount()).isEqualTo(1);
+    }
+
+    @Test
     void 매핑_불완전이면_부족_필드는_null() {
         RecipeSearchResult.Item item = RecipeRanker.toItem(recipe(7, false),
                 List.of(line(7, "비법 소스", null, true)), OWNED);
