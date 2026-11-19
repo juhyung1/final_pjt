@@ -8,6 +8,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { createMyRecipe, getMyRecipe, updateMyRecipe } from '@/api/myRecipeApi'
+import { useRevealErrors } from '@/utils/revealErrors'
 
 const MAX_INGREDIENTS = 50
 const MAX_STEPS = 20
@@ -35,6 +36,7 @@ const loading = ref(false)
 const loadError = ref('')
 const saving = ref(false)
 const errors = ref([])
+useRevealErrors(errors)
 let saved = false
 // 불러온(또는 빈) 상태와 지금 보낼 내용을 비교해 저장 안 한 변경이 있는지 판단
 const snapshot = ref('')
@@ -269,14 +271,23 @@ form {
   display: grid;
   gap: 0.75rem;
   margin: 0;
-  padding: 1rem 1.1rem 1.1rem;
+  padding: 1.15rem 1.25rem 1.25rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--shadow);
 }
+/* float을 주면 legend가 테두리 위가 아니라 카드 안 첫 줄에 놓인다 */
 legend {
-  padding: 0 0.3rem;
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
   font-weight: 700;
+}
+legend .small {
+  font-family: var(--font-sans);
 }
 em {
   color: var(--danger);
@@ -331,13 +342,30 @@ em {
   white-space: nowrap;
 }
 .steps {
-  padding-left: 1.4rem;
+  list-style: none;
+  counter-reset: step;
 }
+/* li가 grid라 기본 번호가 안 보여서 번호 원을 직접 그린다 */
 .step-row {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.4rem;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.5rem;
   align-items: start;
+  counter-increment: step;
+}
+.step-row::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: 0.45rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 0.9rem;
 }
 textarea {
   width: 100%;
@@ -356,8 +384,8 @@ textarea {
 .error-box {
   padding: 0.6rem 0.9rem;
   border: 1px solid var(--danger);
-  border-radius: 8px;
-  background: #fdf3f2;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
   color: var(--danger);
 }
 .error-box ul {

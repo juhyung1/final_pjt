@@ -7,6 +7,7 @@
 import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { createChallenge } from '@/api/challengeApi'
+import { useRevealErrors } from '@/utils/revealErrors'
 import { searchIngredients } from '@/api/ingredientApi'
 
 const router = useRouter()
@@ -53,6 +54,7 @@ function pickIngredient(opt) {
 
 const saving = ref(false)
 const errors = ref([])
+useRevealErrors(errors)
 
 const FIELD_LABEL = {
   title: '제목',
@@ -149,7 +151,8 @@ onBeforeUnmount(() => {
           <button type="button" class="link-button" aria-label="대상 재료 지우기" @click="ingredient = null">×</button>
         </div>
         <div v-else class="combo">
-          <input v-model="keyword" type="text" aria-label="대상 재료 검색" placeholder="재료 이름으로 찾기" autocomplete="off" />
+          <input v-model="keyword" type="text" aria-label="대상 재료 검색" placeholder="재료 이름으로 찾기" autocomplete="off"
+            @keydown.esc="options = []" @blur="options = []" />
           <ul v-if="options.length" class="options" role="listbox">
             <li v-for="o in options" :key="o.ingredientId" role="option" @mousedown.prevent="pickIngredient(o)">{{ o.name }}</li>
           </ul>

@@ -8,6 +8,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AllergenPicker from '@/components/member/AllergenPicker.vue'
 import { useAuthStore } from '@/stores/auth'
 import { fieldErrorMap, safeRedirect } from '@/utils/redirect'
+import { focusFirstInvalid } from '@/utils/revealErrors'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -49,7 +50,7 @@ async function submit() {
   touched.value = true
   serverErrors.value = {}
   message.value = ''
-  if (Object.keys(clientErrors.value).length) return
+  if (Object.keys(clientErrors.value).length) return focusFirstInvalid()
 
   submitting.value = true
   try {
@@ -65,6 +66,7 @@ async function submit() {
     serverErrors.value = fieldErrorMap(e.apiError)
     if (e.apiError?.code === 'DUPLICATE_LOGIN_ID') serverErrors.value.loginId = e.apiError.message
     message.value = e.apiError?.message ?? '가입하지 못했습니다.'
+    focusFirstInvalid()
   } finally {
     submitting.value = false
   }

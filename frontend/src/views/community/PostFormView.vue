@@ -8,6 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { createPost, getPost, updatePost } from '@/api/postApi'
+import { useRevealErrors } from '@/utils/revealErrors'
 import { getChallenge } from '@/api/challengeApi'
 import { STATUS_LABEL } from '@/utils/challenge'
 
@@ -23,6 +24,7 @@ const loading = ref(false)
 const loadError = ref('')
 const saving = ref(false)
 const errors = ref([])
+useRevealErrors(errors)
 const snapshot = ref('')
 let saved = false
 
