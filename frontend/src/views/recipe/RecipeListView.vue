@@ -131,6 +131,7 @@ onBeforeUnmount(() => controller?.abort())
       <template v-if="result.allergyFilter === 'APPLIED'">
         알레르기 필터 적용 중
         <span v-if="result.excludedCount">· 포함되거나 확인이 필요한 레시피 {{ result.excludedCount }}개를 뺐습니다</span>
+        <span class="muted small"> (시판 제품 기준이라 제품마다 다를 수 있어요)</span>
       </template>
       <template v-else-if="auth.isLoggedIn">
         알레르기를 설정하면 맞지 않는 레시피를 걸러 드려요.
@@ -154,6 +155,7 @@ onBeforeUnmount(() => controller?.abort())
         <p class="muted small count">
           {{ result.totalCount }}개
           <template v-if="owned.items.length">· 부족한 재료가 적은 순</template>
+          <span class="muted"> · 물·소금·후추·식용유·얼음은 집에 있다고 보고 빼고 셌어요</span>
           <span v-if="loading"> · 갱신 중…</span>
         </p>
         <ul class="list" :class="{ 'is-stale': loading }">
@@ -204,6 +206,9 @@ onBeforeUnmount(() => controller?.abort())
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
+}
+.controls > * {
+  min-width: 0; /* 그리드 칸이 입력칸 폭만큼 늘어나 화면 밖으로 나가지 않게 */
 }
 @media (max-width: 760px) {
   .controls {

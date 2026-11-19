@@ -72,6 +72,7 @@ onBeforeUnmount(() => controller?.abort())
     <template v-else-if="item">
       <header class="hero">
         <img v-if="hasImage(item.imageUrl)" :src="item.imageUrl" @error="markBroken(item.imageUrl)" :alt="item.name" class="hero-img" loading="lazy" />
+        <div v-else class="hero-img cover-mark" aria-hidden="true">{{ item.name.slice(0, 1) }}</div>
         <div class="hero-body">
           <p v-if="item.category" class="muted">{{ item.category }}</p>
           <h1>{{ item.name }}</h1>

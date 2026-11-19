@@ -197,6 +197,9 @@ async function confirmWithdraw() {
   gap: 1rem;
   max-width: 560px;
 }
+.me-page > * {
+  min-width: 0;
+}
 h2 {
   margin: 0;
 }
@@ -219,6 +222,10 @@ h2 {
 }
 .row input {
   flex: 1;
+  min-width: 0; /* 휴대폰 폭에서 저장 버튼이 카드 밖으로 밀려나지 않게 */
+}
+.row button {
+  flex: none;
 }
 .small {
   margin: 0;

@@ -59,6 +59,7 @@ function isOwned(ing) {
   <article>
     <header class="hero">
       <img v-if="hasImage(recipe.imageUrl)" :src="recipe.imageUrl" @error="markBroken(recipe.imageUrl)" :alt="recipe.title" class="hero-img" />
+      <div v-else class="hero-img cover-mark" aria-hidden="true">{{ recipe.title.slice(0, 1) }}</div>
       <div class="hero-body">
         <h1>{{ recipe.title }}</h1>
         <p class="meta muted">
@@ -81,7 +82,10 @@ function isOwned(ing) {
               확인 필요: {{ allergy.needsCheck.join(', ') }}
               <span class="muted">(가공품이거나 재료 정보가 확인되지 않음)</span>
             </p>
-            <p v-if="allergy.notice" class="small muted">{{ allergy.notice }}</p>
+            <p class="small muted notice">
+              알레르기 판정은 일반적인 시판 제품을 기준으로 해요. 같은 재료라도 제품마다 성분이 다르니
+              {{ allergy.notice || '사용할 제품의 표시사항을 확인하세요.' }}
+            </p>
           </template>
           <template v-else-if="auth.isLoggedIn">
             알레르기를 설정하면 이 레시피의 알레르기 재료를 알려 드려요.
@@ -151,8 +155,9 @@ function isOwned(ing) {
   max-width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: var(--radius);
   border: 1px solid var(--line);
+  box-shadow: var(--shadow);
 }
 .hero-body {
   flex: 1;
@@ -184,7 +189,7 @@ function isOwned(ing) {
 }
 .allergy.is-contains {
   border-color: var(--danger);
-  background: #fdf3f2;
+  background: var(--danger-soft);
 }
 .allergy.is-contains strong {
   color: var(--danger);
@@ -212,10 +217,33 @@ function isOwned(ing) {
     gap: 0.5rem;
   }
 }
+.block h2 {
+  margin-top: 0;
+}
+.steps + h2 {
+  margin-top: 1.75rem;
+}
+.cols > .block:first-child {
+  align-self: start;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+@media (min-width: 761px) {
+  .cols > .block:first-child {
+    position: sticky;
+    top: 80px;
+  }
+}
 .section h3 {
-  margin: 0.75rem 0 0.3rem;
-  font-size: 0.9rem;
-  color: var(--muted);
+  margin: 0.9rem 0 0.3rem;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--point);
 }
 .ingredients {
   margin: 0;
@@ -238,21 +266,49 @@ function isOwned(ing) {
 }
 .steps {
   margin: 0;
-  padding-left: 1.3rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
 }
 .steps li {
-  margin-bottom: 0.75rem;
+  position: relative;
+  margin-bottom: 0.9rem;
+  padding: 0.85rem 1rem 0.85rem 3.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0.9rem;
+  top: 0.8rem;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 0.95rem;
 }
 .steps p {
   margin: 0;
+}
+.tips {
+  margin: 0;
+  padding: 0.9rem 1rem 0.9rem 2.1rem;
+  border-left: 3px solid var(--point);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--point-soft);
 }
 .steps img {
   max-width: 100%;
   margin-top: 0.4rem;
   border-radius: 8px;
-}
-.tips {
-  padding-left: 1.1rem;
 }
 .small {
   font-size: 0.8rem;

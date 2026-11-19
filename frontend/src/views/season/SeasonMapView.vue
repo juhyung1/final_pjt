@@ -12,7 +12,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getSeasons } from '@/api/seasonApi'
 import SeasonKakaoMap from '@/components/season/SeasonKakaoMap.vue'
 import { KAKAO_MAP_ERROR } from '@/utils/kakaoMap'
-import { currentKstMonth, parseMonth, shiftMonth } from '@/utils/month'
+import { currentKstMonth, parseMonth, seasonLabel, shiftMonth } from '@/utils/month'
 
 const route = useRoute()
 const router = useRouter()
@@ -99,9 +99,13 @@ onBeforeUnmount(() => controller?.abort())
 
 <template>
   <section>
-    <div class="toolbar">
-      <h1>{{ month }}월의 제철 식재료와 대표 산지</h1>
-      <div class="month-nav">
+    <div class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">{{ seasonLabel(month) }} · {{ month }}월</p>
+        <h1>{{ month }}월의 제철 식재료와 대표 산지</h1>
+        <p class="lead muted">지도에서 산지를 누르면 그 지역의 제철 재료만 모아 볼 수 있어요.</p>
+      </div>
+      <div class="month-nav" role="group" aria-label="월 이동">
         <button type="button" aria-label="이전 달" @click="go(-1)">‹</button>
         <select :value="month" aria-label="월 선택" @change="pick">
           <option v-for="m in 12" :key="m" :value="m">{{ m }}월</option>
@@ -186,22 +190,61 @@ onBeforeUnmount(() => controller?.abort())
 </template>
 
 <style scoped>
-.toolbar {
+.hero {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 1rem;
+}
+.hero h1 {
+  margin: 0.2rem 0 0.25rem;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+.lead {
+  margin: 0;
 }
 .month-nav {
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.month-nav button {
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.month-nav select {
+  border: none;
+  background: none;
+  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  cursor: pointer;
 }
 .layout {
   display: grid;
   grid-template-columns: 3fr 2fr;
-  gap: 1.25rem;
-  margin-top: 1rem;
+  align-items: start;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+.map-area :deep(.kakao-map) {
+  height: 560px;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 @media (max-width: 760px) {
   .layout {
@@ -215,9 +258,9 @@ onBeforeUnmount(() => controller?.abort())
 }
 .map-fallback {
   min-height: 420px;
-  padding: 1rem;
-  border: 1px dashed var(--line);
-  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
   background: var(--surface-2);
 }
 .region-list {
@@ -241,29 +284,89 @@ onBeforeUnmount(() => controller?.abort())
   border-color: var(--accent);
   background: var(--surface);
 }
+.list {
+  align-self: start;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
 .list-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
 }
+.list-head h2 {
+  margin: 0.25rem 0 0.5rem;
+}
+.list-head h2 .muted {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.list-head button {
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
 .cards {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .card {
+  position: relative;
   display: flex;
   gap: 0.75rem;
   align-items: baseline;
-  padding: 0.75rem 1rem;
+  padding: 0.7rem 0.9rem;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
+}
+.card:hover {
+  border-color: var(--accent);
   background: var(--surface);
+  transform: translateX(2px);
+}
+.card > a:first-child {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.card > a:first-child::after {
+  /* 카드 전체를 눌러도 재료 상세로 */
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.card > span,
+.card > a:not(:first-child) {
+  font-size: 0.85rem;
+}
+.card > a:not(:first-child) {
+  position: relative;
+  z-index: 1;
+}
+.card > span:first-of-type {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 0.75rem;
+}
+.card > :last-child {
+  margin-left: auto;
 }
 .sources {
-  margin-top: 1.5rem;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
   font-size: 0.8rem;
 }
 </style>

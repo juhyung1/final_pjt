@@ -13,3 +13,9 @@ export function parseMonth(value) {
 export function shiftMonth(month, delta) {
   return ((month - 1 + delta + 12) % 12) + 1
 }
+
+/** 달마다 붙이는 계절 이름 (화면 제목용) */
+const SEASON_LABEL = ['한겨울', '늦겨울', '이른 봄', '봄', '늦봄', '초여름', '한여름', '늦여름', '초가을', '가을', '늦가을', '초겨울']
+export function seasonLabel(month) {
+  return SEASON_LABEL[month - 1]
+}
