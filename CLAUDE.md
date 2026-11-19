@@ -13,10 +13,12 @@ SSAFY 16기 최종 관통 프로젝트(2인). 제철 식재료 지도 → 레시
   - 앱 계정은 `application.yml` 기본값(jecheol). DB를 새로 만들 때: `db/schema.sql` → `db/dev-users.sql` → `db/seed-data.sql` (root로 실행). 예시 챌린지가 필요하면 `db/dev-challenges.sql`도
   - 개발 계정: admin / member1 / member2 (비밀번호는 `db/dev-seed.sql` 주석)
 - 백엔드: STS에서 Run As → Spring Boot App (8080). 테스트: Run As → JUnit Test 또는 `mvn test`
+- 통합 점검: `node scripts/smoke-test.mjs [서버주소] [--challenge]` — 임시 회원으로 가입→알레르기→추천→레시피북→글·댓글→팔로우(→챌린지) 흐름을 돌고 탈퇴로 정리(배포 직후 확인용). 탈퇴한 임시 회원 행은 남으니 노트북 DB에서는 지워 둠
 - 프론트: `cd frontend && npm run dev` (5173, /api는 8080으로 프록시. `API_PROXY_TARGET` 환경변수로 바꿀 수 있음). 키는 레포 루트 `.env`(`VITE_KAKAO_MAP_JS_KEY`, 커밋 금지)
 
 ## 규칙
 - 원격: GitLab `https://lab.ssafy.com/s16g15b99/08/final_pjt.git`, 브랜치 `master`(2026-11-19 첫 push). 커밋 메시지 형식: `feat|fix|docs|refactor|test|chore: 요약 (#이슈)`
+- 2026-11-19부터 Claude는 커밋·push를 하지 않는다. 작업은 노션에 기록하고, 커밋할 내용(메시지·파일·명령)은 `.local/pending-commits.md`에 정리해 사용자가 직접 커밋한다
 - 비밀값(.env, application-local.yml, .local/)은 커밋하지 않는다.
 - 기능 하나를 끝내면 노션 "제철 한 상 — 최종 관통 프로젝트" > 할 일 DB에 작업 내용을 기록한다(회의 내용은 사용자가 말할 때만).
 - API를 바꾸면 `docs/api-contract.md`도 함께 고친다. 패키지 구조는 기능별 controller / service / mapper / dto (season, member 참고).
@@ -27,21 +29,25 @@ SSAFY 16기 최종 관통 프로젝트(2인). 제철 식재료 지도 → 레시
 - 시드 다시 만들기: `data/README.md`의 두 줄 명령 (`parse_foodmonth.py` → `build_seed_sql.py`).
 
 ## 진행 상황 (2026-11-19)
-- 완료: 공공데이터 수집·적재(재료 323, 레시피 617, 산지 31종 76곳, 알레르기 19), 제철 지도(카카오맵 핀·지역 선택), 로그인·회원가입(JWT, 내 정보·알레르기 설정·탈퇴), 재료 상세·자동완성(MAP-03), 레시피 목록·상세·보유 재료 추천·알레르기 판정(REC-01·ALL-01), 내 레시피북(복사·작성·수정·삭제), 챌린지(목록·상세·운영자 등록/삭제·참여·달성도·인증 후기 목록), 커뮤니티(게시판 자유/후기·글쓰기·수정·삭제·댓글, 챌린지 인증 후기 쓰기), 팔로우·공개 프로필(/members/:id, 팔로워·팔로잉 목록)
-- 테스트: 2026-11-19 전체 28개 통과(JwtProvider·UserControllerSecurity·SeasonController·SeasonAssembler·AllergyJudge·RecipeRanker·ChallengeStatus). 커뮤니티·팔로우는 아직 테스트 없음(API는 실제 DB로 수동 확인)
+- 완료: 공공데이터 수집·적재(재료 372, 레시피 617, 산지 31종 76곳, 알레르기 19), 제철 지도(카카오맵 핀·지역 선택), 로그인·회원가입(JWT, 내 정보·알레르기 설정·탈퇴), 재료 상세·자동완성(MAP-03), 레시피 목록·상세·보유 재료 추천·알레르기 판정(REC-01·ALL-01), 내 레시피북(복사·작성·수정·삭제), 챌린지(목록·상세·운영자 등록/삭제·참여·달성도·인증 후기 목록), 커뮤니티(게시판 자유/후기·글쓰기·수정·삭제·댓글, 챌린지 인증 후기 쓰기), 팔로우·공개 프로필(/members/:id, 팔로워·팔로잉 목록)
+- 테스트: 2026-11-19 전체 51개 통과(기본 재료 제외 테스트 추가)(JwtProvider·UserControllerSecurity·SeasonController·SeasonAssembler·AllergyJudge·RecipeRanker·ChallengeStatus + PostService 10·CommentService 4·FollowService 8). 커뮤니티·팔로우는 서비스 단위 테스트(Mockito로 매퍼 대체)
 - 브라우저 점검(2026-11-19, member1): 지도·재료 상세·레시피 목록/추천/상세·레시피북 담기/수정/삭제·챌린지 탭/참여/달성도·인증 후기·댓글·게시판·프로필/팔로우·내 정보 정상. Access 만료 후 자동 재발급도 확인(TTL 1분 임시 서버로 SPA 이동·새로고침 둘 다 401→refresh→재시도 성공). 점검 데이터는 지움
 - 점검에서 나온 문제(2026-11-19 수정): ① 공공데이터 이미지 주소(nics.go.kr bsFileDownload.do)가 그쪽 404 페이지를 돌려줌 → `utils/image.js`(hasImage·markBroken)로 실패한 사진은 '사진 없음'과 같게 표시. 새 `<img>`도 이 방식으로 ② 원문 괄호·구분자 오타로 잘못 쪼개진 재료 줄(레시피 3·6·11·194·411·557번) → `parse_foodmonth.py`의 TYPO_FIXES·close_parens로 보정, 시드 재생성. 노트북 DB는 6개 레시피 재료 줄만 갈아 끼움
-- 다음 할 일: ① 커뮤니티·팔로우 테스트 추가 ③ AI 레시피 검색(계약 6장, 모델·키 미정 — 사용자가 정해야 진행)
-- 검토할 것: 물·소금·식용유 같은 기본 재료도 '부족'으로 셈(계획서대로 둠), 가공식품 재료 61개가 알레르기 UNREVIEWED라 알레르기 설정한 회원은 레시피가 많이 빠짐
+- 화면 디자인 개편(2026-11-19, 커밋 전): '한지 위 밥상' 톤으로 공통 스타일·로고·헤더·푸터, 지도 화면 상단(계절 이름)·월 선택기, 재료/레시피 상세(첫 글자 표지·재료 카드·번호 조리 순서·팁 상자). 휴대폰 폭(390px)에서 헤더 2줄 정리, 레시피 검색·내 정보 가로 넘침 수정. 전 화면 데스크톱·휴대폰 폭 확인. 세부 디자인은 나중에 다시 손보기로 함
+- 입력 폼 점검(2026-11-19, 커밋 전): ① 오류 안내가 폼 맨 위라 아래 저장 버튼을 눌러도 반응 없어 보임 → `utils/revealErrors.js`(useRevealErrors: 오류 상자로 스크롤, focusFirstInvalid: 회원가입 첫 잘못된 칸으로 이동). 새 폼도 이 방식으로 ② 챌린지 등록 재료 자동완성 목록이 Esc·다른 곳 클릭에도 안 닫혀 아래 버튼 클릭이 재료 선택으로 먹힘 → 닫히게 수정 ③ 레시피 작성 단계 번호 안 보임·소제목 테두리 걸침 ④ 휴대폰 폭 폼 카드 넘침 → `form.css`의 `.form-card`·`.field`에 `grid-template-columns: minmax(0, 1fr)`
+- 커밋 대기: `.local/pending-commits.md` 1~6번(테스트, 작업 안내, 디자인 개편, 폼 수정, 알레르기 재검토·별칭 정리, 기본 재료 제외·통합 점검) — 사용자가 순서대로 커밋
+- 다음 할 일: ⓪ 배포 준비(운영 설정 파일·프론트 서빙 방식·운영 DB 생성 순서·배포 체크리스트, 11/27 첫 배포 전) ① AI 레시피 검색(계약 6장, 모델·키 미정 — 사용자가 정해야 진행) ② 디자인 세부 수정(사용자 의견 받아서)
+- 검토할 것: 알레르기 '확인 필요'는 재료 미연결 줄 때문 — 2026-11-19 별칭 정리로 미연결 366줄 → 11줄(섞인 재료·제품마다 다른 것만 일부러 남김), 알레르기 1개 설정 시 '확인 필요' 레시피 200여 개 → 3~11개
 - 미결정: 팀원1·2 배정, 배포 환경(11/27 첫 배포 전)
 
 ## 구현하며 정한 것 (계약서에 반영됨, 이어서 작업할 때 참고)
-- 알레르기 판정(ALL-01, `recipe/service/AllergyJudge`): 재료 줄 전체 확인 → 내 알레르기와 연결된 재료 CONTAINS, 아니면 재료 미연결 줄·UNREVIEWED 재료가 있으면 NEEDS_CHECK, 아니면 NO_MATCH. 목록은 CONTAINS·NEEDS_CHECK 제외, 상세는 이유 표시. 알레르기 미설정 회원은 필터 없음
-- 보유 재료 추천(REC-01, `RecipeRanker`): 필수 재료 중 없는 것 수(표시명 기준 중복 제거) 오름차순, 재료 매핑이 불완전한 레시피는 뒤로. 보유 재료는 브라우저 localStorage(최대 50개)
+- 알레르기 판정(ALL-01, `recipe/service/AllergyJudge`): 재료 줄 전체 확인 → 내 알레르기와 연결된 재료 CONTAINS, 아니면 재료 미연결 줄·UNREVIEWED 재료가 있으면 NEEDS_CHECK, 아니면 NO_MATCH. 목록은 CONTAINS·NEEDS_CHECK 제외, 상세는 이유 표시. 알레르기 미설정 회원은 필터 없음. 판정은 일반적인 시판 제품 기준이라 상세·목록에 '제품마다 다를 수 있으니 표시사항 확인' 안내를 붙임
+- 보유 재료 추천(REC-01, `RecipeRanker`): 필수 재료 중 없는 것 수(표시명 기준 중복 제거) 오름차순(기본 재료 물·얼음·소금·후추·식용유는 세지 않음, 2026-11-19), 재료 매핑이 불완전한 레시피는 뒤로. 보유 재료는 브라우저 localStorage(최대 50개)
 - 내 레시피북: 공개 레시피를 복사(INSERT…SELECT)하거나 직접 작성. 재료 ID 없이 이름만 오면 표준명·별칭과 공백 뺀 정확 일치로 연결. 남의 개인 레시피는 403 대신 404
 - 챌린지: 상태는 한국 날짜로 계산(시작·종료일 당일 ONGOING). 달성도 = 참여 이후·기간 내 연결 후기의 서로 다른 날짜 수(조회 시 계산). 참여는 ONGOING일 때만
 - 커뮤니티: challengeId가 있으면 category REVIEW 강제, 없는 챌린지 400 → 진행 중 아님 409 → 미참여 409 순서로 검사. 수정은 작성자만, 삭제는 작성자+운영자. 게시글 목록에 `authorId` 필터
 - 팔로우: 자기 자신 400, 없는·탈퇴 회원 404, 중복 팔로우·언팔로우는 204. 수·목록은 탈퇴하지 않은 회원만, 탈퇴 회원 프로필은 "탈퇴 회원"으로 200
+- 디자인(2026-11-19): '한지 위 밥상' 톤. 색·모양·글꼴은 `frontend/src/assets/main.css` 변수(--accent 솔잎 녹색, --point 감 주황, --font-serif 고운바탕 제목, Pretendard 본문)만 쓴다. 사진 없는 상세 표지는 `.cover-mark`(이름 첫 글자). 헤더에 backdrop-filter(흐림)를 쓰면 카카오맵 위에서 렌더링이 멈춰 쓰지 않음
 - 공통 타입 `MemberSummary`(member/dto), `PostSummary`(community/dto)는 여러 기능에서 같이 씀
 
 ## 데스크톱 이전 (2026-11-19 노트북 → 데스크톱)
