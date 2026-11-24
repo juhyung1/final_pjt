@@ -109,7 +109,10 @@ watch(listKind, () => {
 <template>
   <section class="wrap">
     <p v-if="loading && !profile" class="muted">불러오는 중…</p>
-    <p v-else-if="errorMessage" class="error">{{ notFound ? '없는 회원입니다.' : errorMessage }}</p>
+    <div v-else-if="errorMessage" class="state">
+      <p class="error">{{ notFound ? '없는 회원입니다.' : errorMessage }}</p>
+      <RouterLink :to="{ name: 'board' }">커뮤니티로</RouterLink>
+    </div>
 
     <template v-else-if="profile">
       <header class="head">
@@ -185,6 +188,10 @@ watch(listKind, () => {
 <style scoped>
 .wrap {
   max-width: 720px;
+}
+.state {
+  display: grid;
+  gap: 0.5rem;
 }
 .head {
   display: flex;

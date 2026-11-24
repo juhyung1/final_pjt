@@ -111,7 +111,10 @@ async function confirmWithdraw() {
 <template>
   <section class="form-page me-page">
     <h1>내 정보</h1>
-    <p v-if="auth.user" class="muted">
+    <!-- 서버가 꺼져 로그인 정보를 불러오지 못한 경우 (라우터가 로그인 화면으로 보내지 않음) -->
+    <p v-if="!auth.user" class="error">서버에 연결할 수 없습니다. 잠시 후 새로고침해 주세요.</p>
+    <template v-else>
+    <p class="muted">
       <RouterLink :to="{ name: 'member', params: { id: auth.user.userId } }">내 공개 프로필 보기 →</RouterLink>
       (다른 회원에게는 닉네임·팔로워·쓴 글만 보여요)
     </p>
@@ -188,6 +191,7 @@ async function confirmWithdraw() {
         </div>
       </form>
     </div>
+    </template>
   </section>
 </template>
 

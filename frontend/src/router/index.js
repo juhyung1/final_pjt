@@ -16,7 +16,7 @@ const router = createRouter({
     ...memberRoutes,
     ...challengeRoutes,
     ...communityRoutes,
-    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue'), meta: { title: '페이지를 찾을 수 없음' } },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
@@ -24,7 +24,14 @@ const router = createRouter({
 // meta.requiresAuth: 로그인 필요, meta.requiresAdmin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
-  if (!auth.restored) await auth.restore()
+  if (!auth.restored) {
+    // 첫 확인은 기다린다. 서버가 꺼져 확인하지 못한 뒤의 재확인은 이동을 막지 않게 뒤에서 하고,
+    // 서버가 돌아와 로그인이 확인되면 헤더와 화면(auth.user를 보는 곳)이 알아서 바뀐다
+    if (auth.restoreTried) auth.restore()
+    else await auth.restore()
+  }
+  // 서버가 꺼져 로그인 여부를 모르면 로그인 화면으로 보내지 않는다. 화면이 서버 연결 오류를 보여 준다
+  if (!auth.restored) return true
 
   if ((to.meta.requiresAuth || to.meta.requiresAdmin) && !auth.isLoggedIn) {
     return { name: 'login', query: { redirect: to.fullPath } }
@@ -36,6 +43,14 @@ router.beforeEach(async (to) => {
     return { name: 'map' }
   }
   return true
+})
+
+// 브라우저 탭 제목: 라우트 meta.title을 앞에 붙인다 (없으면 사이트 이름만)
+// 취소된 이동(예: 작성 중 '나갈까요?'에서 취소)은 화면이 그대로라 제목도 바꾸지 않는다
+const SITE_NAME = '제철 한 상'
+router.afterEach((to, from, failure) => {
+  if (failure) return
+  document.title = to.meta.title ? `${to.meta.title} | ${SITE_NAME}` : SITE_NAME
 })
 
 export default router

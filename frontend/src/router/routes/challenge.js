@@ -2,5 +2,5 @@
 export default [
   { path: '/challenges', name: 'challenges', component: () => import('@/views/challenge/ChallengeListView.vue'), meta: { title: '챌린지' } },
   { path: '/challenges/new', name: 'challenge-new', component: () => import('@/views/challenge/ChallengeFormView.vue'), meta: { title: '챌린지 등록', requiresAdmin: true } },
-  { path: '/challenges/:id', name: 'challenge', component: () => import('@/views/challenge/ChallengeDetailView.vue'), meta: { title: '챌린지 상세' } },
+  { path: '/challenges/:id(\\d+)', name: 'challenge', component: () => import('@/views/challenge/ChallengeDetailView.vue'), meta: { title: '챌린지 상세' } },
 ]

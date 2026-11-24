@@ -3,9 +3,9 @@ const RecipeForm = () => import('@/views/recipe/MyRecipeFormView.vue')
 
 export default [
   { path: '/recipes', name: 'recipes', component: () => import('@/views/recipe/RecipeListView.vue'), meta: { title: '레시피' } },
-  { path: '/recipes/:id', name: 'recipe', component: () => import('@/views/recipe/RecipeDetailView.vue'), meta: { title: '레시피 상세' } },
+  { path: '/recipes/:id(\\d+)', name: 'recipe', component: () => import('@/views/recipe/RecipeDetailView.vue'), meta: { title: '레시피 상세' } },
   { path: '/me/recipes', name: 'my-recipes', component: () => import('@/views/recipe/MyRecipeListView.vue'), meta: { title: '내 레시피북', requiresAuth: true } },
   { path: '/me/recipes/new', name: 'my-recipe-new', component: RecipeForm, meta: { title: '새 레시피', requiresAuth: true } },
-  { path: '/me/recipes/:id', name: 'my-recipe', component: () => import('@/views/recipe/MyRecipeDetailView.vue'), meta: { title: '내 레시피', requiresAuth: true } },
-  { path: '/me/recipes/:id/edit', name: 'my-recipe-edit', component: RecipeForm, meta: { title: '레시피 수정', requiresAuth: true } },
+  { path: '/me/recipes/:id(\\d+)', name: 'my-recipe', component: () => import('@/views/recipe/MyRecipeDetailView.vue'), meta: { title: '내 레시피', requiresAuth: true } },
+  { path: '/me/recipes/:id(\\d+)/edit', name: 'my-recipe-edit', component: RecipeForm, meta: { title: '레시피 수정', requiresAuth: true } },
 ]

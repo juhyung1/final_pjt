@@ -42,7 +42,8 @@ async function onLogout() {
           </RouterLink>
           <button type="button" class="link-button logout" @click="onLogout">로그아웃</button>
         </template>
-        <template v-else>
+        <!-- 서버가 꺼져 로그인 여부를 모를 때는 로그아웃된 것처럼 보이지 않게 비워 둔다 -->
+        <template v-else-if="auth.restored">
           <RouterLink to="/login">로그인</RouterLink>
           <RouterLink to="/signup" class="signup">회원가입</RouterLink>
         </template>

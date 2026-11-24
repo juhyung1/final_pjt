@@ -76,7 +76,7 @@ onBeforeUnmount(() => controller?.abort())
     <div class="head">
       <h1>커뮤니티</h1>
       <RouterLink v-if="auth.isLoggedIn" :to="writeTo" class="button primary">글쓰기</RouterLink>
-      <RouterLink v-else :to="{ name: 'login', query: { redirect: route.fullPath } }" class="button">로그인하고 글쓰기</RouterLink>
+      <RouterLink v-else-if="auth.restored" :to="{ name: 'login', query: { redirect: route.fullPath } }" class="button">로그인하고 글쓰기</RouterLink>
     </div>
 
     <p v-if="authorId" class="filter">

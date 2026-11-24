@@ -146,7 +146,7 @@ onBeforeUnmount(() => controller?.abort())
           </ul>
         </div>
 
-        <p v-if="!loading && markers.length === 0" class="muted">이 달에는 산지가 확인된 재료가 없습니다. 오른쪽 전국 목록을 확인하세요.</p>
+        <p v-if="!loading && !errorMessage && markers.length === 0" class="muted">이 달에는 산지가 확인된 재료가 없습니다. 오른쪽 전국 목록을 확인하세요.</p>
       </div>
 
       <div class="list">
@@ -154,7 +154,7 @@ onBeforeUnmount(() => controller?.abort())
           <h2>
             <template v-if="regionId">{{ selectedRegion ? `${selectedRegion.sido} ${selectedRegion.sigungu}` : '선택한 지역' }}</template>
             <template v-else>전국 목록</template>
-            <span class="muted">({{ visibleIngredients.length }})</span>
+            <span v-if="!loading && !errorMessage" class="muted">({{ visibleIngredients.length }})</span>
           </h2>
           <button v-if="regionId" type="button" @click="showAll">전국 보기</button>
         </div>
