@@ -7,6 +7,7 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { deleteMyRecipe, getMyRecipe } from '@/api/myRecipeApi'
 import RecipeBody from '@/components/recipe/RecipeBody.vue'
+import LoadError from '@/components/common/LoadError.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -73,9 +74,12 @@ onBeforeUnmount(() => {
 
     <p v-if="loading && !recipe" class="muted">불러오는 중…</p>
 
-    <div v-else-if="errorMessage" class="state">
-      <p class="error">{{ notFound ? '없는 레시피이거나 내 레시피가 아닙니다.' : errorMessage }}</p>
-    </div>
+    <LoadError
+      v-else-if="errorMessage"
+      :message="notFound ? '없는 레시피이거나 내 레시피가 아닙니다.' : errorMessage"
+      :retry="!notFound"
+      @retry="load(route.params.id)"
+    />
 
     <template v-else-if="recipe">
       <p v-if="route.query.copied" class="notice" role="status">내 레시피북에 담았어요. 내 입맛대로 고쳐 보세요.</p>
@@ -100,10 +104,6 @@ onBeforeUnmount(() => {
 .crumb {
   margin: 0 0 0.5rem;
   font-size: 0.9rem;
-}
-.state {
-  display: grid;
-  gap: 0.5rem;
 }
 .notice {
   padding: 0.6rem 0.9rem;

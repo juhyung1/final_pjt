@@ -44,7 +44,7 @@ public class PostController {
     public PageResponse<PostSummary> list(
             @RequestParam(required = false) PostCategory category,
             @RequestParam(required = false) Long authorId,
-            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1 이상") int page,
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1~10000") @Max(value = 10000, message = "1~10000") int page,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "1~50") @Max(value = 50, message = "1~50") int size) {
         return postService.list(category, authorId, page, size);
     }
@@ -75,7 +75,7 @@ public class PostController {
     @GetMapping("/{id}/comments")
     public PageResponse<CommentResponse> comments(
             @PathVariable Long id,
-            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1 이상") int page,
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1~10000") @Max(value = 10000, message = "1~10000") int page,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "1~50") @Max(value = 50, message = "1~50") int size,
             @AuthenticationPrincipal LoginUser me) {
         return commentService.list(id, page, size, me);

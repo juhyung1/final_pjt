@@ -9,6 +9,7 @@ import { getRecipe } from '@/api/recipeApi'
 import { copyToMyRecipes } from '@/api/myRecipeApi'
 import RecipeBody from '@/components/recipe/RecipeBody.vue'
 import { useAuthStore } from '@/stores/auth'
+import LoadError from '@/components/common/LoadError.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -66,10 +67,14 @@ onBeforeUnmount(() => controller?.abort())
   <section>
     <p v-if="loading && !recipe" class="muted">불러오는 중…</p>
 
-    <div v-else-if="errorMessage" class="state">
-      <p class="error">{{ notFound ? '없는 레시피입니다.' : errorMessage }}</p>
+    <LoadError
+      v-else-if="errorMessage"
+      :message="notFound ? '없는 레시피입니다.' : errorMessage"
+      :retry="!notFound"
+      @retry="load(route.params.id)"
+    >
       <RouterLink :to="{ name: 'recipes' }">레시피 목록으로</RouterLink>
-    </div>
+    </LoadError>
 
     <template v-else-if="recipe">
       <RecipeBody :recipe="recipe">
@@ -91,10 +96,6 @@ onBeforeUnmount(() => controller?.abort())
 </template>
 
 <style scoped>
-.state {
-  display: grid;
-  gap: 0.5rem;
-}
 .primary {
   border-color: var(--accent);
   background: var(--accent);

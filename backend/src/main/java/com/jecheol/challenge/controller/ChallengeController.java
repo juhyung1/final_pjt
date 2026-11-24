@@ -40,7 +40,7 @@ public class ChallengeController {
     @GetMapping
     public PageResponse<ChallengeResponses.Summary> list(
             @RequestParam(required = false) ChallengeStatus status,
-            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1 이상") int page,
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1~10000") @Max(value = 10000, message = "1~10000") int page,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "1~50") @Max(value = 50, message = "1~50") int size) {
         return challengeService.list(status, page, size);
     }
@@ -75,7 +75,7 @@ public class ChallengeController {
     @GetMapping("/{id}/posts")
     public PageResponse<PostSummary> posts(
             @PathVariable Long id,
-            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1 이상") int page,
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1~10000") @Max(value = 10000, message = "1~10000") int page,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "1~50") @Max(value = 50, message = "1~50") int size) {
         return challengeService.posts(id, page, size);
     }

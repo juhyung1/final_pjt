@@ -6,17 +6,16 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getMyRecipes } from '@/api/myRecipeApi'
-import { hasImage, markBroken } from '@/utils/image'
+import CoverImage from '@/components/common/CoverImage.vue'
+import { overflowLastPage, pageFromQuery, replacePage } from '@/utils/paging'
+import LoadError from '@/components/common/LoadError.vue'
 
 const PAGE_SIZE = 20
 
 const route = useRoute()
 const router = useRouter()
 
-const page = computed(() => {
-  const n = Number(route.query.page)
-  return Number.isInteger(n) && n > 0 ? n : 1
-})
+const page = computed(() => pageFromQuery(route.query.page))
 
 const data = ref(null)
 const loading = ref(false)
@@ -28,7 +27,10 @@ async function load() {
   loading.value = true
   errorMessage.value = ''
   try {
-    data.value = await getMyRecipes({ page: page.value, size: PAGE_SIZE })
+    const res = await getMyRecipes({ page: page.value, size: PAGE_SIZE })
+    const last = overflowLastPage(res, page.value, PAGE_SIZE)
+    if (last) return replacePage(router, route, last)
+    data.value = res
   } catch (e) {
     data.value = null
     errorMessage.value = e.apiError?.message ?? '불러오지 못했습니다.'
@@ -55,7 +57,7 @@ watch(page, load, { immediate: true })
     </div>
 
     <p v-if="loading && !data" class="muted">불러오는 중…</p>
-    <p v-else-if="errorMessage" class="error">{{ errorMessage }}</p>
+    <LoadError v-else-if="errorMessage" :message="errorMessage" @retry="load" />
     <div v-else-if="data && data.totalCount === 0" class="empty">
       <p>아직 담은 레시피가 없어요.</p>
       <p class="muted">
@@ -66,8 +68,7 @@ watch(page, load, { immediate: true })
       <ul class="list">
         <li v-for="r in data.items" :key="r.recipeId">
           <RouterLink :to="{ name: 'my-recipe', params: { id: r.recipeId } }" class="row">
-            <img v-if="hasImage(r.imageUrl)" :src="r.imageUrl" @error="markBroken(r.imageUrl)" alt="" loading="lazy" />
-            <div v-else class="img-empty" aria-hidden="true">📒</div>
+            <CoverImage :src="r.imageUrl" :name="r.title" :tone="r.recipeId" class="thumb" />
             <div class="row-body">
               <strong>{{ r.title }}</strong>
               <span class="muted small">
@@ -145,24 +146,22 @@ watch(page, load, { immediate: true })
 .row:hover {
   border-color: var(--accent);
 }
-.row img,
-.img-empty {
+.thumb {
   flex: none;
   width: 88px;
   height: 66px;
   object-fit: cover;
   border-radius: 6px;
-  background: var(--surface-2);
-}
-.img-empty {
-  display: grid;
-  place-items: center;
-  font-size: 1.4rem;
+  font-size: 1.9rem;
 }
 .row-body {
   display: grid;
   gap: 0.15rem;
   min-width: 0;
+}
+/* 띄어쓰기 없는 긴 제목도 카드 안에서 줄을 나눈다 */
+.row-body strong {
+  overflow-wrap: anywhere;
 }
 .small {
   font-size: 0.8rem;

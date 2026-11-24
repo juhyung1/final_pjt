@@ -9,6 +9,8 @@ import { computed, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { createMyRecipe, getMyRecipe, updateMyRecipe } from '@/api/myRecipeApi'
 import { useRevealErrors } from '@/utils/revealErrors'
+import { isServerUnavailable } from '@/api/http'
+import LoadError from '@/components/common/LoadError.vue'
 
 const MAX_INGREDIENTS = 50
 const MAX_STEPS = 20
@@ -34,6 +36,7 @@ const form = reactive({
 
 const loading = ref(false)
 const loadError = ref('')
+const loadRetryable = ref(false) // 서버가 꺼졌던 경우만 [다시 시도]
 const saving = ref(false)
 const errors = ref([])
 useRevealErrors(errors)
@@ -58,6 +61,7 @@ const FIELD_LABEL = {
 async function loadForEdit(id) {
   loading.value = true
   loadError.value = ''
+  loadRetryable.value = false
   try {
     const r = await getMyRecipe(id)
     form.title = r.title
@@ -79,6 +83,7 @@ async function loadForEdit(id) {
     snapshot.value = JSON.stringify(toPayload())
   } catch (e) {
     loadError.value = e.apiError?.status === 404 ? '없는 레시피이거나 내 레시피가 아닙니다.' : (e.apiError?.message ?? '불러오지 못했습니다.')
+    loadRetryable.value = isServerUnavailable(e.apiError)
   } finally {
     loading.value = false
   }
@@ -168,7 +173,7 @@ onBeforeRouteLeave(() => {
     <h1>{{ isEdit ? '레시피 수정' : '새 레시피 쓰기' }}</h1>
 
     <p v-if="loading" class="muted">불러오는 중…</p>
-    <p v-else-if="loadError" class="error">{{ loadError }}</p>
+    <LoadError v-else-if="loadError" :message="loadError" :retry="loadRetryable" @retry="loadForEdit(editId)" />
 
     <form v-else novalidate @submit.prevent="submit">
       <div v-if="errors.length" class="error-box" role="alert">
@@ -258,6 +263,7 @@ onBeforeRouteLeave(() => {
 <style scoped>
 .form-wrap {
   max-width: 760px;
+  margin-inline: auto; /* 넓은 화면에서 왼쪽에 붙지 않게 가운데로 */
 }
 .crumb {
   margin: 0 0 0.5rem;

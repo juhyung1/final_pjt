@@ -9,7 +9,9 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getIngredient } from '@/api/ingredientApi'
 import SeasonKakaoMap from '@/components/season/SeasonKakaoMap.vue'
-import { hasImage, markBroken } from '@/utils/image'
+import CoverImage from '@/components/common/CoverImage.vue'
+import LoadError from '@/components/common/LoadError.vue'
+import { currentKstMonth } from '@/utils/month'
 
 const route = useRoute()
 
@@ -26,6 +28,23 @@ const paragraphs = computed(() =>
     .map((s) => s.trim())
     .filter(Boolean),
 )
+
+// 표지 옆 12달 띠: 제철인 달은 그 달 지도로 가는 링크, 이번 달은 따로 표시
+const thisMonth = currentKstMonth()
+const monthCells = computed(() => {
+  const season = new Set((item.value?.monthSources ?? []).map((m) => m.month))
+  return Array.from({ length: 12 }, (_, i) => ({ month: i + 1, inSeason: season.has(i + 1), now: i + 1 === thisMonth }))
+})
+const seasonText = computed(() => {
+  const months = (item.value?.monthSources ?? []).map((m) => `${m.month}월`)
+  return months.length ? `${months.join('·')}이 제철` : ''
+})
+
+const regionsBlock = ref(null)
+const recipesBlock = ref(null)
+function scrollToBlock(el) {
+  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 const markers = computed(() =>
   (item.value?.regions ?? []).map((r) => ({ ...r, items: [`${r.sigungu}`] })),
@@ -64,34 +83,57 @@ onBeforeUnmount(() => controller?.abort())
   <section>
     <p v-if="loading" class="muted">불러오는 중…</p>
 
-    <div v-else-if="errorMessage" class="state">
-      <p class="error">{{ notFound ? '없는 재료입니다.' : errorMessage }}</p>
+    <LoadError
+      v-else-if="errorMessage"
+      :message="notFound ? '없는 재료입니다.' : errorMessage"
+      :retry="!notFound"
+      @retry="load(route.params.id)"
+    >
       <RouterLink :to="{ name: 'map' }">제철 지도로 돌아가기</RouterLink>
-    </div>
+    </LoadError>
 
     <template v-else-if="item">
       <header class="hero">
-        <img v-if="hasImage(item.imageUrl)" :src="item.imageUrl" @error="markBroken(item.imageUrl)" :alt="item.name" class="hero-img" loading="lazy" />
-        <div v-else class="hero-img cover-mark" aria-hidden="true">{{ item.name.slice(0, 1) }}</div>
+        <CoverImage :src="item.imageUrl" :name="item.name" :tone="item.ingredientId" :alt="item.name" class="hero-img" />
         <div class="hero-body">
           <p v-if="item.category" class="muted">{{ item.category }}</p>
           <h1>{{ item.name }}</h1>
-          <div class="months" aria-label="제철 월">
-            <template v-if="item.monthSources.length">
-              <RouterLink
-                v-for="m in item.monthSources"
-                :key="m.month"
-                :to="{ name: 'map', query: { month: m.month } }"
-                class="chip"
-              >
-                {{ m.month }}월
-              </RouterLink>
-            </template>
-            <span v-else class="muted">제철 정보 없음</span>
+
+          <div class="season">
+            <p class="season-head">
+              <strong>제철</strong>
+              <span v-if="seasonText" class="muted">{{ seasonText }}</span>
+              <span v-else class="muted">제철 정보 없음</span>
+            </p>
+            <!-- 12달 띠: 제철 달을 누르면 그 달 지도 -->
+            <ol class="months" aria-label="제철 달">
+              <li v-for="c in monthCells" :key="c.month" :class="{ 'is-season': c.inSeason, 'is-now': c.now }">
+                <RouterLink
+                  v-if="c.inSeason"
+                  :to="{ name: 'map', query: { month: c.month } }"
+                  :title="`${c.month}월 제철 지도`"
+                >
+                  {{ c.month }}
+                </RouterLink>
+                <span v-else :aria-label="`${c.month}월`">{{ c.month }}</span>
+              </li>
+            </ol>
+            <p class="muted small legend">
+              <span class="dot" aria-hidden="true"></span> 이번 달({{ thisMonth }}월)
+              <template v-if="item.monthSources[0]?.sourceUrl">
+                · 제철 근거
+                <a :href="item.monthSources[0].sourceUrl" target="_blank" rel="noopener">공공데이터 원문</a>
+              </template>
+            </p>
           </div>
-          <p v-if="item.monthSources[0]?.sourceUrl" class="muted small">
-            제철 근거:
-            <a :href="item.monthSources[0].sourceUrl" target="_blank" rel="noopener">공공데이터 원문</a>
+
+          <p class="facts">
+            <button type="button" class="link-button" @click="scrollToBlock(regionsBlock)">
+              📍 대표 산지 <strong>{{ item.regions.length }}</strong>곳
+            </button>
+            <button type="button" class="link-button" @click="scrollToBlock(recipesBlock)">
+              🍽 레시피 <strong>{{ item.recipes.length }}</strong>개
+            </button>
           </p>
         </div>
       </header>
@@ -101,7 +143,7 @@ onBeforeUnmount(() => controller?.abort())
         <p v-for="(p, i) in paragraphs" :key="i" class="para">{{ p }}</p>
       </div>
 
-      <div class="block">
+      <div ref="regionsBlock" class="block">
         <h2>대표 산지 <span class="muted">({{ item.regions.length }})</span></h2>
         <p v-if="item.regions.length === 0" class="muted">근거가 확인된 산지가 없습니다.</p>
         <div v-else class="region-layout">
@@ -124,7 +166,7 @@ onBeforeUnmount(() => controller?.abort())
         </div>
       </div>
 
-      <div class="block">
+      <div ref="recipesBlock" class="block">
         <div class="block-head">
           <h2>이 재료로 만드는 레시피</h2>
           <RouterLink v-if="item.recipes.length" :to="{ name: 'recipes', query: { ingredientId: item.ingredientId } }">
@@ -135,8 +177,7 @@ onBeforeUnmount(() => controller?.abort())
         <ul v-else class="recipe-grid">
           <li v-for="r in item.recipes" :key="r.recipeId">
             <RouterLink :to="{ name: 'recipe', params: { id: r.recipeId } }" class="recipe-card">
-              <img v-if="hasImage(r.imageUrl)" :src="r.imageUrl" @error="markBroken(r.imageUrl)" :alt="''" loading="lazy" />
-              <div v-else class="img-empty" aria-hidden="true">🍽</div>
+              <CoverImage :src="r.imageUrl" :name="r.title" :tone="r.recipeId" class="thumb" />
               <span>{{ r.title }}</span>
             </RouterLink>
           </li>
@@ -157,10 +198,6 @@ onBeforeUnmount(() => controller?.abort())
 </template>
 
 <style scoped>
-.state {
-  display: grid;
-  gap: 0.5rem;
-}
 .hero {
   display: flex;
   flex-wrap: wrap;
@@ -182,28 +219,89 @@ onBeforeUnmount(() => controller?.abort())
 .hero-body p {
   margin: 0;
 }
-.months {
+/* 제철 12달 띠 */
+.season {
+  margin-top: 0.85rem;
+  max-width: 560px;
+}
+.season .season-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0.5rem 0;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
 }
-.chip {
-  padding: 0.15rem 0.6rem;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  font-size: 0.85rem;
+.months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.months li {
+  position: relative;
+}
+.months a,
+.months span {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 6px;
+  font-size: 0.8rem;
   text-decoration: none;
 }
-.chip:hover {
+.months span {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.months .is-season a {
   background: var(--accent);
   color: #fff;
+  font-weight: 700;
+}
+.months .is-season a:hover {
+  background: var(--accent-strong);
+}
+/* 이번 달: 칸 아래 감색 점 */
+.months .is-now::after,
+.legend .dot {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--point);
+}
+.months .is-now::after {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+}
+.season .legend {
+  margin-top: 0.7rem;
+}
+.legend .dot {
+  vertical-align: middle;
+}
+.hero-body .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.85rem;
+  font-size: 0.9rem;
+}
+.facts strong {
+  color: var(--accent-strong);
 }
 .small {
   font-size: 0.8rem;
 }
 .block {
   margin-top: 1.75rem;
+  scroll-margin-top: 90px; /* 위쪽 고정 헤더에 가리지 않게 */
 }
 .block-head {
   display: flex;
@@ -275,18 +373,12 @@ onBeforeUnmount(() => controller?.abort())
 .recipe-card:hover {
   border-color: var(--accent);
 }
-.recipe-card img,
-.img-empty {
+.thumb {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: 6px;
-  background: var(--surface-2);
-}
-.img-empty {
-  display: grid;
-  place-items: center;
-  font-size: 1.6rem;
+  font-size: 2.6rem;
 }
 .plain {
   margin: 0;

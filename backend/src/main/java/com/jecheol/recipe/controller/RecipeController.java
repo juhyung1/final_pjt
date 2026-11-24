@@ -35,7 +35,7 @@ public class RecipeController {
             @RequestParam(required = false) Long ingredientId,
             @RequestParam(required = false) @Size(max = 50, message = "50자 이하") String q,
             @RequestParam(required = false) @Size(max = 50, message = "50개 이하") List<Long> ownedIds,
-            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1 이상") int page,
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1~10000") @Max(value = 10000, message = "1~10000") int page,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "1~50") @Max(value = 50, message = "1~50") int size,
             @AuthenticationPrincipal LoginUser me) {
         return recipeService.search(ingredientId, q, ownedIds, page, size, me);

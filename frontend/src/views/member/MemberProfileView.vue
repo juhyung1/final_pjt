@@ -10,6 +10,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { follow, getFollowList, getMemberProfile, unfollow } from '@/api/memberApi'
 import { useAuthStore } from '@/stores/auth'
 import { CATEGORY_LABEL, postTime } from '@/utils/community'
+import LoadError from '@/components/common/LoadError.vue'
 
 const LIST_SIZE = 20
 const LIST_LABEL = { followers: '팔로워', following: '팔로잉' }
@@ -109,10 +110,14 @@ watch(listKind, () => {
 <template>
   <section class="wrap">
     <p v-if="loading && !profile" class="muted">불러오는 중…</p>
-    <div v-else-if="errorMessage" class="state">
-      <p class="error">{{ notFound ? '없는 회원입니다.' : errorMessage }}</p>
+    <LoadError
+      v-else-if="errorMessage"
+      :message="notFound ? '없는 회원입니다.' : errorMessage"
+      :retry="!notFound"
+      @retry="load(route.params.id)"
+    >
       <RouterLink :to="{ name: 'board' }">커뮤니티로</RouterLink>
-    </div>
+    </LoadError>
 
     <template v-else-if="profile">
       <header class="head">
@@ -188,10 +193,7 @@ watch(listKind, () => {
 <style scoped>
 .wrap {
   max-width: 720px;
-}
-.state {
-  display: grid;
-  gap: 0.5rem;
+  margin-inline: auto; /* 넓은 화면에서 왼쪽에 붙지 않게 가운데로 */
 }
 .head {
   display: flex;

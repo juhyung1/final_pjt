@@ -16,6 +16,7 @@
   --accent-soft: #e6eedf;
   --point: #c8622a;
   --point-soft: #fbeadc;
+  --point-strong: #a14b1c;
   --danger: #b3261e;
   --danger-soft: #fdf0ee;
 
@@ -35,6 +36,8 @@
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   word-break: keep-all;
+  /* 띄어쓰기 없는 긴 제목·주소가 화면 밖으로 넘치지 않게, 넘칠 때만 줄을 나눈다 */
+  overflow-wrap: break-word;
 }
 
 * {
@@ -190,35 +193,38 @@ button.primary:hover:not(:disabled) {
   color: #fff;
 }
 
-/* 이미지 없음 칸: 각 화면은 크기만 정한다 */
-.img-empty {
-  background:
-    repeating-linear-gradient(45deg, transparent 0 10px, rgba(64, 52, 28, 0.025) 10px 20px),
-    var(--surface-2);
-  color: var(--muted);
-}
-
-/* 목록 카드의 '사진 없음' 칸은 녹색·감·미색을 번갈아 쓴다 */
-li:nth-child(3n + 1) .img-empty {
-  background-color: var(--accent-soft);
-}
-li:nth-child(3n + 2) .img-empty {
-  background-color: var(--point-soft);
-}
-
-/* 사진이 없는 상세 화면 표지: 이름 첫 글자 (크기는 각 화면의 .hero-img가 정한다) */
+/*
+ * 사진이 없을 때의 표지: 이름 첫 글자 (components/common/CoverImage.vue)
+ * 크기·글자 크기는 각 화면이 정한다(상세 .hero-img, 목록 썸네일 등).
+ * 색은 tone-0 솔잎 · tone-1 감 · tone-2 미색 — id로 정해 목록과 상세가 같은 색
+ */
 .cover-mark {
+  --cover-bg: var(--accent-soft);
+  --cover-ink: var(--accent-strong);
+  --cover-stripe: rgba(47, 93, 58, 0.05);
   display: grid;
   place-items: center;
   border: 1px solid var(--line);
   background:
     radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.7), transparent 55%),
-    repeating-linear-gradient(-45deg, transparent 0 12px, rgba(47, 93, 58, 0.04) 12px 24px),
-    var(--accent-soft);
-  color: var(--accent-strong);
+    repeating-linear-gradient(-45deg, transparent 0 12px, var(--cover-stripe) 12px 24px),
+    var(--cover-bg);
+  color: var(--cover-ink);
   font-family: var(--font-serif);
   font-size: clamp(3rem, 8vw, 4.5rem);
   font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+.cover-mark.tone-1 {
+  --cover-bg: var(--point-soft);
+  --cover-ink: var(--point-strong);
+  --cover-stripe: rgba(200, 98, 42, 0.06);
+}
+.cover-mark.tone-2 {
+  --cover-bg: var(--surface-2);
+  --cover-ink: var(--muted);
+  --cover-stripe: rgba(64, 52, 28, 0.04);
 }
 
 @media (max-width: 760px) {

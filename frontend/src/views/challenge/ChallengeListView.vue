@@ -7,8 +7,10 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getChallenges } from '@/api/challengeApi'
 import { useAuthStore } from '@/stores/auth'
-import { STATUS_LABEL, daysLeft, shortDate } from '@/utils/challenge'
-import { hasImage, markBroken } from '@/utils/image'
+import CoverImage from '@/components/common/CoverImage.vue'
+import { STATUS_LABEL, daysLeft, monthMark, shortDate } from '@/utils/challenge'
+import { overflowLastPage, pageFromQuery, replacePage } from '@/utils/paging'
+import LoadError from '@/components/common/LoadError.vue'
 
 const PAGE_SIZE = 12
 const TABS = [
@@ -23,10 +25,7 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const tab = computed(() => (TABS.some((t) => t.value === route.query.status) ? route.query.status : 'ONGOING'))
-const page = computed(() => {
-  const n = Number(route.query.page)
-  return Number.isInteger(n) && n > 0 ? n : 1
-})
+const page = computed(() => pageFromQuery(route.query.page))
 
 const data = ref(null)
 const loading = ref(false)
@@ -41,10 +40,13 @@ async function load() {
   loading.value = true
   errorMessage.value = ''
   try {
-    data.value = await getChallenges(
+    const res = await getChallenges(
       { status: tab.value === 'ALL' ? undefined : tab.value, page: page.value, size: PAGE_SIZE },
       { signal: controller.signal },
     )
+    const last = overflowLastPage(res, page.value, PAGE_SIZE)
+    if (last) return replacePage(router, route, last)
+    data.value = res
   } catch (e) {
     if (e.code === 'ERR_CANCELED') return
     data.value = null
@@ -95,7 +97,7 @@ onBeforeUnmount(() => controller?.abort())
     </div>
 
     <p v-if="loading && !data" class="muted">불러오는 중…</p>
-    <p v-else-if="errorMessage" class="error">{{ errorMessage }}</p>
+    <LoadError v-else-if="errorMessage" :message="errorMessage" @retry="load" />
     <p v-else-if="data && data.items.length === 0" class="empty muted">
       {{ tab === 'ALL' ? '등록된 챌린지가 없습니다.' : `${TABS.find((t) => t.value === tab).label}인 챌린지가 없습니다.` }}
     </p>
@@ -103,8 +105,7 @@ onBeforeUnmount(() => controller?.abort())
       <ul class="grid" :class="{ 'is-stale': loading }">
         <li v-for="c in data.items" :key="c.challengeId">
           <RouterLink :to="{ name: 'challenge', params: { id: c.challengeId } }" class="card">
-            <img v-if="hasImage(c.imageUrl)" :src="c.imageUrl" @error="markBroken(c.imageUrl)" alt="" loading="lazy" />
-            <div v-else class="img-empty" aria-hidden="true">🏅</div>
+            <CoverImage :src="c.imageUrl" :mark="monthMark(c.startDate)" :tone="c.challengeId" class="thumb" />
             <div class="card-body">
               <span class="badge" :class="`is-${c.status.toLowerCase()}`">{{ STATUS_LABEL[c.status] }}</span>
               <strong class="title">{{ c.title }}</strong>
@@ -192,17 +193,13 @@ onBeforeUnmount(() => controller?.abort())
 .card:hover {
   border-color: var(--accent);
 }
-.card img,
-.img-empty {
+.thumb {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  background: var(--surface-2);
-}
-.img-empty {
-  display: grid;
-  place-items: center;
-  font-size: 2rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 2.4rem;
 }
 .card-body {
   display: grid;

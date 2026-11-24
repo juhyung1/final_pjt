@@ -1,9 +1,16 @@
 <script setup>
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
+const route = useRoute()
 const router = useRouter()
+
+// 상세·작성 화면에서도 소속 메뉴를 강조한다 (라우트 meta.nav: map | recipes | challenges | board | my-recipes)
+// RouterLink 기본 강조는 같은 주소일 때만 붙어서 /recipes/1 에서는 '레시피'가 꺼져 있었다
+const section = computed(() => route.meta.nav)
+const navClass = (name) => ({ 'is-current': section.value === name })
 
 async function onLogout() {
   await auth.logout()
@@ -26,16 +33,18 @@ async function onLogout() {
       </RouterLink>
 
       <nav class="nav" aria-label="주 메뉴">
-        <RouterLink to="/map">제철 지도</RouterLink>
-        <RouterLink to="/recipes">레시피</RouterLink>
-        <RouterLink to="/challenges">챌린지</RouterLink>
-        <RouterLink to="/board">커뮤니티</RouterLink>
-        <RouterLink v-if="auth.isLoggedIn" to="/me/recipes" class="only-mobile">내 레시피북</RouterLink>
+        <RouterLink to="/map" :class="navClass('map')">제철 지도</RouterLink>
+        <RouterLink to="/recipes" :class="navClass('recipes')">레시피</RouterLink>
+        <RouterLink to="/challenges" :class="navClass('challenges')">챌린지</RouterLink>
+        <RouterLink to="/board" :class="navClass('board')">커뮤니티</RouterLink>
       </nav>
 
       <nav class="nav nav--me" aria-label="개인 메뉴">
         <template v-if="auth.isLoggedIn">
-          <RouterLink to="/me/recipes" class="hide-mobile">내 레시피북</RouterLink>
+          <!-- 휴대폰에서는 주 메뉴 넷이 한 줄에 다 보이게 이쪽 줄에 '레시피북'으로 줄여 둔다 -->
+          <RouterLink to="/me/recipes" :class="navClass('my-recipes')" aria-label="내 레시피북">
+            <span class="hide-mobile">내 </span>레시피북
+          </RouterLink>
           <RouterLink to="/me" class="me" :title="`${auth.user.nickname}님`">
             <span class="avatar" aria-hidden="true">{{ auth.user.nickname?.slice(0, 1) }}</span>
             <span class="me-name">{{ auth.user.nickname }}님</span>
@@ -113,7 +122,8 @@ async function onLogout() {
   background: var(--surface-2);
   color: var(--text);
 }
-.nav a.router-link-active {
+.nav a.router-link-active,
+.nav a.is-current {
   background: var(--accent-soft);
   color: var(--accent-strong);
   font-weight: 600;
@@ -146,14 +156,8 @@ async function onLogout() {
   background: var(--accent-strong);
   color: #fff;
 }
-.nav a.only-mobile {
-  display: none;
-}
 @media (max-width: 760px) {
-  .nav a.only-mobile {
-    display: inline-block;
-  }
-  .nav a.hide-mobile {
+  .hide-mobile {
     display: none;
   }
   .inner {
@@ -167,28 +171,29 @@ async function onLogout() {
   .brand-name {
     font-size: 1.15rem;
   }
-  /* 주 메뉴는 둘째 줄에서 가로로 밀어 보기 (스크롤 막대는 숨김) */
+  /* 주 메뉴 넷은 둘째 줄에 같은 폭으로 (예전엔 다섯이라 '내 레시피북'이 잘려 밀어야 보였음) */
   .nav {
     order: 3;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -0.25rem;
   }
-  .nav::-webkit-scrollbar {
-    display: none;
+  .nav a {
+    padding: 0.4rem 0.3rem;
+    text-align: center;
   }
   /* 개인 메뉴는 로고 옆 한 줄: 닉네임은 아바타만 */
   .nav--me {
     order: 2;
+    display: flex;
     width: auto;
     margin: 0 0 0 auto;
-    overflow: visible;
+    gap: 0.1rem;
   }
   .nav--me a,
   .nav--me .logout {
-    padding: 0.35rem 0.55rem;
+    padding: 0.35rem 0.5rem;
     font-size: 0.85rem;
   }
   .me-name {

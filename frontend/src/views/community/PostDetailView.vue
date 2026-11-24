@@ -9,6 +9,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { createComment, deleteComment, deletePost, getComments, getPost, updateComment } from '@/api/postApi'
 import { useAuthStore } from '@/stores/auth'
 import { CATEGORY_LABEL, fullTime } from '@/utils/community'
+import LoadError from '@/components/common/LoadError.vue'
 
 const COMMENT_SIZE = 50
 
@@ -166,7 +167,12 @@ onBeforeUnmount(() => clearTimeout(confirmTimer))
     <p class="crumb"><RouterLink :to="{ name: 'board' }">← 커뮤니티</RouterLink></p>
 
     <p v-if="loading && !post" class="muted">불러오는 중…</p>
-    <p v-else-if="errorMessage" class="error">{{ notFound ? '없는 글이거나 삭제된 글입니다.' : errorMessage }}</p>
+    <LoadError
+      v-else-if="errorMessage"
+      :message="notFound ? '없는 글이거나 삭제된 글입니다.' : errorMessage"
+      :retry="!notFound"
+      @retry="load(route.params.id)"
+    />
 
     <template v-else-if="post">
       <article>
@@ -257,6 +263,7 @@ onBeforeUnmount(() => clearTimeout(confirmTimer))
 <style scoped>
 .wrap {
   max-width: 760px;
+  margin-inline: auto; /* 넓은 화면에서 왼쪽에 붙지 않게 가운데로 */
 }
 .crumb {
   margin: 0 0 0.5rem;

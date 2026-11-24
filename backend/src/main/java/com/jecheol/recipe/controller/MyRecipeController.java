@@ -44,7 +44,7 @@ public class MyRecipeController {
     @GetMapping
     public PageResponse<MyRecipeSummary> list(
             @AuthenticationPrincipal LoginUser me,
-            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1 이상") int page,
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1~10000") @Max(value = 10000, message = "1~10000") int page,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "1~50") @Max(value = 50, message = "1~50") int size) {
         return myRecipeService.list(me, page, size);
     }

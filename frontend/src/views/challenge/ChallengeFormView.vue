@@ -174,6 +174,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .wrap {
   max-width: 640px;
+  margin-inline: auto; /* 넓은 화면에서 왼쪽에 붙지 않게 가운데로 */
 }
 .crumb {
   margin: 0 0 0.5rem;

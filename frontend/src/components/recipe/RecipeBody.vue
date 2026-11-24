@@ -11,6 +11,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useOwnedStore } from '@/stores/owned'
+import CoverImage from '@/components/common/CoverImage.vue'
 import { hasImage, markBroken } from '@/utils/image'
 
 const props = defineProps({
@@ -58,8 +59,7 @@ function isOwned(ing) {
 <template>
   <article>
     <header class="hero">
-      <img v-if="hasImage(recipe.imageUrl)" :src="recipe.imageUrl" @error="markBroken(recipe.imageUrl)" :alt="recipe.title" class="hero-img" />
-      <div v-else class="hero-img cover-mark" aria-hidden="true">{{ recipe.title.slice(0, 1) }}</div>
+      <CoverImage :src="recipe.imageUrl" :name="recipe.title" :tone="recipe.recipeId" :alt="recipe.title" class="hero-img" />
       <div class="hero-body">
         <h1>{{ recipe.title }}</h1>
         <p class="meta muted">
@@ -205,15 +205,16 @@ function isOwned(ing) {
   margin: 0.35rem 0 0;
   padding-left: 1.1rem;
 }
+/* minmax(0, …): 띄어쓰기 없는 긴 단계·재료 글이 있어도 칸이 화면 밖으로 밀려나지 않게 */
 .cols {
   display: grid;
-  grid-template-columns: 2fr 3fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: 2rem;
   margin-top: 1.5rem;
 }
 @media (max-width: 760px) {
   .cols {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
   }
 }
@@ -256,6 +257,9 @@ function isOwned(ing) {
   gap: 0.75rem;
   padding: 0.35rem 0;
   border-bottom: 1px dashed var(--line);
+}
+.ing-name {
+  min-width: 0;
 }
 .ingredients li.is-owned .ing-name {
   font-weight: 600;

@@ -13,6 +13,7 @@ import { getSeasons } from '@/api/seasonApi'
 import SeasonKakaoMap from '@/components/season/SeasonKakaoMap.vue'
 import { KAKAO_MAP_ERROR } from '@/utils/kakaoMap'
 import { currentKstMonth, parseMonth, seasonLabel, shiftMonth } from '@/utils/month'
+import LoadError from '@/components/common/LoadError.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -55,6 +56,12 @@ const visibleIngredients = computed(() => {
   if (regionId.value == null) return ingredients.value
   return ingredients.value.filter((ing) => ing.regions.some((r) => r.regionId === regionId.value))
 })
+
+// 목록: 산지 근거가 있는 재료는 카드로, 없는 재료(전국 보기일 때만)는 아래에 작게
+const regionedIngredients = computed(() => visibleIngredients.value.filter((ing) => ing.regions.length > 0))
+const otherIngredients = computed(() =>
+  regionId.value == null ? ingredients.value.filter((ing) => ing.regions.length === 0) : [],
+)
 
 function regionSourceOf(ing) {
   return ing.regions.find((r) => r.regionId === regionId.value)?.sourceUrl
@@ -160,21 +167,33 @@ onBeforeUnmount(() => controller?.abort())
         </div>
 
         <p v-if="loading" class="muted">불러오는 중…</p>
-        <p v-else-if="errorMessage" class="error">{{ errorMessage }}</p>
+        <LoadError v-else-if="errorMessage" :message="errorMessage" @retry="load(month)" />
         <p v-else-if="ingredients.length === 0" class="muted">{{ month }}월에 소개된 식재료가 없습니다.</p>
         <p v-else-if="visibleIngredients.length === 0" class="muted">
           이 지역은 {{ month }}월에 산지 근거가 있는 재료가 없습니다.
         </p>
-        <ul v-else class="cards">
-          <li v-for="ing in visibleIngredients" :key="ing.ingredientId" class="card">
-            <RouterLink :to="{ name: 'ingredient', params: { id: ing.ingredientId } }">{{ ing.name }}</RouterLink>
-            <span v-if="ing.category" class="muted">{{ ing.category }}</span>
-            <a v-if="regionId && regionSourceOf(ing)" :href="regionSourceOf(ing)" target="_blank" rel="noopener" class="muted">
-              산지 근거
-            </a>
-            <span v-else-if="!regionId" class="muted">{{ ing.regions.length ? `산지 ${ing.regions.length}곳` : '산지 미확인' }}</span>
-          </li>
-        </ul>
+        <template v-else>
+          <ul v-if="regionedIngredients.length" class="cards">
+            <li v-for="ing in regionedIngredients" :key="ing.ingredientId" class="card">
+              <RouterLink :to="{ name: 'ingredient', params: { id: ing.ingredientId } }">{{ ing.name }}</RouterLink>
+              <span v-if="ing.category" class="muted">{{ ing.category }}</span>
+              <a v-if="regionId && regionSourceOf(ing)" :href="regionSourceOf(ing)" target="_blank" rel="noopener" class="muted">
+                산지 근거
+              </a>
+              <span v-else-if="!regionId" class="where">📍 산지 {{ ing.regions.length }}곳</span>
+            </li>
+          </ul>
+          <!-- 산지 근거를 못 찾은 재료는 카드 대신 작게: 회색 '산지 미확인'이 반복돼 비어 보이던 것 -->
+          <div v-if="otherIngredients.length" class="others">
+            <h3>{{ regionedIngredients.length ? `그 밖의 ${month}월 제철 재료` : `${month}월 제철 재료` }}</h3>
+            <ul class="chips">
+              <li v-for="ing in otherIngredients" :key="ing.ingredientId">
+                <RouterLink :to="{ name: 'ingredient', params: { id: ing.ingredientId } }" class="chip">{{ ing.name }}</RouterLink>
+              </li>
+            </ul>
+            <p class="muted small">산지 근거를 아직 찾지 못해 지도에는 없는 재료예요.</p>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -364,6 +383,49 @@ onBeforeUnmount(() => controller?.abort())
 }
 .card > :last-child {
   margin-left: auto;
+}
+.card > .where {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.others {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--line-strong);
+}
+.others h3 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.others p {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
 }
 .sources {
   margin-top: 2rem;

@@ -11,6 +11,8 @@ import { createPost, getPost, updatePost } from '@/api/postApi'
 import { useRevealErrors } from '@/utils/revealErrors'
 import { getChallenge } from '@/api/challengeApi'
 import { STATUS_LABEL } from '@/utils/challenge'
+import { isServerUnavailable } from '@/api/http'
+import LoadError from '@/components/common/LoadError.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,6 +24,7 @@ const form = reactive({ category: route.query.category === 'REVIEW' ? 'REVIEW' :
 const challenge = ref(null) // 새 인증 후기 또는 수정 중인 글의 챌린지 { challengeId, title, status?, joinedByMe? }
 const loading = ref(false)
 const loadError = ref('')
+const loadRetryable = ref(false) // 서버가 꺼졌던 경우만 [다시 시도]
 const saving = ref(false)
 const errors = ref([])
 useRevealErrors(errors)
@@ -43,6 +46,7 @@ const challengeBlock = computed(() => {
 async function init() {
   loading.value = true
   loadError.value = ''
+  loadRetryable.value = false
   try {
     if (isEdit.value) {
       const post = await getPost(editId.value)
@@ -61,6 +65,7 @@ async function init() {
     }
   } catch (e) {
     loadError.value = e.apiError?.status === 404 ? '글 또는 챌린지를 찾을 수 없습니다.' : (e.apiError?.message ?? '불러오지 못했습니다.')
+    loadRetryable.value = isServerUnavailable(e.apiError)
   } finally {
     loading.value = false
     snapshot.value = current.value
@@ -131,7 +136,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
     <h1>{{ isEdit ? '글 수정' : challenge ? '인증 후기 쓰기' : '글쓰기' }}</h1>
 
     <p v-if="loading" class="muted">불러오는 중…</p>
-    <p v-else-if="loadError" class="error">{{ loadError }}</p>
+    <LoadError v-else-if="loadError" :message="loadError" :retry="loadRetryable" @retry="init" />
 
     <form v-else class="card" novalidate @submit.prevent="submit">
       <div v-if="errors.length" class="error-box" role="alert">
@@ -179,6 +184,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 <style scoped>
 .wrap {
   max-width: 720px;
+  margin-inline: auto; /* 넓은 화면에서 왼쪽에 붙지 않게 가운데로 */
 }
 .crumb {
   margin: 0 0 0.5rem;

@@ -10,6 +10,7 @@ import AllergenPicker from '@/components/member/AllergenPicker.vue'
 import { getMyAllergens, putMyAllergens, updateMe, withdraw } from '@/api/authApi'
 import { useAuthStore } from '@/stores/auth'
 import { fieldErrorMap } from '@/utils/redirect'
+import LoadError from '@/components/common/LoadError.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -40,7 +41,8 @@ async function saveNickname() {
 const allergenIds = ref([])
 const allergyState = reactive({ loading: true, saving: false, error: '', done: false, configured: false })
 
-onMounted(async () => {
+async function loadAllergens() {
+  Object.assign(allergyState, { loading: true, error: '' })
   try {
     const mine = await getMyAllergens()
     allergenIds.value = mine.allergenIds
@@ -50,7 +52,19 @@ onMounted(async () => {
   } finally {
     allergyState.loading = false
   }
-})
+}
+onMounted(loadAllergens)
+
+// 서버가 꺼져 로그인 정보를 못 불러온 경우 [다시 시도]: 되면 화면을 채우고, 로그인이 풀렸으면 로그인 화면으로
+async function retryRestore() {
+  await auth.restore()
+  if (auth.user) {
+    nickname.value = auth.user.nickname
+    loadAllergens()
+  } else if (auth.restored) {
+    router.replace({ name: 'login', query: { redirect: '/me' } })
+  }
+}
 
 async function saveAllergens() {
   Object.assign(allergyState, { error: '', done: false, saving: true })
@@ -112,7 +126,7 @@ async function confirmWithdraw() {
   <section class="form-page me-page">
     <h1>내 정보</h1>
     <!-- 서버가 꺼져 로그인 정보를 불러오지 못한 경우 (라우터가 로그인 화면으로 보내지 않음) -->
-    <p v-if="!auth.user" class="error">서버에 연결할 수 없습니다. 잠시 후 새로고침해 주세요.</p>
+    <LoadError v-if="!auth.user" message="서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." @retry="retryRestore" />
     <template v-else>
     <p class="muted">
       <RouterLink :to="{ name: 'member', params: { id: auth.user.userId } }">내 공개 프로필 보기 →</RouterLink>

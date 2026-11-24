@@ -48,7 +48,7 @@ public class MemberController {
     @GetMapping("/{id}/followers")
     public PageResponse<MemberSummary> followers(
             @PathVariable Long id,
-            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1 이상") int page,
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1~10000") @Max(value = 10000, message = "1~10000") int page,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "1~50") @Max(value = 50, message = "1~50") int size) {
         return followService.followers(id, page, size);
     }
@@ -56,7 +56,7 @@ public class MemberController {
     @GetMapping("/{id}/following")
     public PageResponse<MemberSummary> following(
             @PathVariable Long id,
-            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1 이상") int page,
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "1~10000") @Max(value = 10000, message = "1~10000") int page,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "1~50") @Max(value = 50, message = "1~50") int size) {
         return followService.following(id, page, size);
     }

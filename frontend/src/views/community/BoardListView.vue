@@ -9,6 +9,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { getPosts } from '@/api/postApi'
 import { useAuthStore } from '@/stores/auth'
 import { CATEGORY_LABEL, postTime } from '@/utils/community'
+import { overflowLastPage, pageFromQuery, replacePage } from '@/utils/paging'
+import LoadError from '@/components/common/LoadError.vue'
 
 const PAGE_SIZE = 20
 const TABS = [
@@ -22,10 +24,7 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const tab = computed(() => (TABS.some((t) => t.value === route.query.category) ? route.query.category : 'ALL'))
-const page = computed(() => {
-  const n = Number(route.query.page)
-  return Number.isInteger(n) && n > 0 ? n : 1
-})
+const page = computed(() => pageFromQuery(route.query.page))
 
 const authorId = computed(() => {
   const n = Number(route.query.authorId)
@@ -45,10 +44,13 @@ async function load() {
   loading.value = true
   errorMessage.value = ''
   try {
-    data.value = await getPosts(
+    const res = await getPosts(
       { category: tab.value === 'ALL' ? undefined : tab.value, authorId: authorId.value, page: page.value, size: PAGE_SIZE },
       { signal: controller.signal },
     )
+    const last = overflowLastPage(res, page.value, PAGE_SIZE)
+    if (last) return replacePage(router, route, last)
+    data.value = res
   } catch (e) {
     if (e.code === 'ERR_CANCELED') return
     data.value = null
@@ -101,7 +103,7 @@ onBeforeUnmount(() => controller?.abort())
     </div>
 
     <p v-if="loading && !data" class="muted">불러오는 중…</p>
-    <p v-else-if="errorMessage" class="error">{{ errorMessage }}</p>
+    <LoadError v-else-if="errorMessage" :message="errorMessage" @retry="load" />
     <p v-else-if="data && data.items.length === 0" class="empty muted">아직 글이 없어요. 첫 글을 남겨 보세요.</p>
     <template v-else-if="data">
       <ul class="list" :class="{ 'is-stale': loading }">

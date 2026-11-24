@@ -5,19 +5,22 @@
  */
 import { onMounted, ref } from 'vue'
 import { getAllergens } from '@/api/authApi'
+import LoadError from '@/components/common/LoadError.vue'
 
 const model = defineModel({ type: Array, default: () => [] })
 
 const allergens = ref([])
 const loadError = ref('')
 
-onMounted(async () => {
+async function load() {
+  loadError.value = ''
   try {
     allergens.value = await getAllergens()
   } catch (e) {
     loadError.value = e.apiError?.message ?? '알레르기 목록을 불러오지 못했습니다.'
   }
-})
+}
+onMounted(load)
 
 function toggle(id, checked) {
   model.value = checked ? [...model.value, id] : model.value.filter((v) => v !== id)
@@ -27,7 +30,7 @@ function toggle(id, checked) {
 <template>
   <fieldset class="allergen-picker">
     <legend><slot name="legend">알레르기</slot></legend>
-    <p v-if="loadError" class="error">{{ loadError }}</p>
+    <LoadError v-if="loadError" :message="loadError" @retry="load" />
     <div v-else class="grid">
       <label v-for="a in allergens" :key="a.allergenId" class="chip" :class="{ on: model.includes(a.allergenId) }">
         <input

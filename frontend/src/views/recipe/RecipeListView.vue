@@ -13,9 +13,11 @@ import { getIngredient } from '@/api/ingredientApi'
 import OwnedIngredientPicker from '@/components/recipe/OwnedIngredientPicker.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useOwnedStore } from '@/stores/owned'
-import { hasImage, markBroken } from '@/utils/image'
+import CoverImage from '@/components/common/CoverImage.vue'
+import { overflowLastPage, pageFromQuery, replacePage } from '@/utils/paging'
+import LoadError from '@/components/common/LoadError.vue'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 24 // 2칸·3칸 모두 줄이 딱 맞게
 
 const route = useRoute()
 const router = useRouter()
@@ -29,7 +31,7 @@ function positiveInt(v) {
 
 const ingredientId = computed(() => positiveInt(route.query.ingredientId))
 const q = computed(() => (typeof route.query.q === 'string' ? route.query.q.trim() : ''))
-const page = computed(() => positiveInt(route.query.page) ?? 1)
+const page = computed(() => pageFromQuery(route.query.page))
 
 const keywordInput = ref(q.value)
 watch(q, (v) => (keywordInput.value = v))
@@ -50,10 +52,13 @@ async function load() {
   loading.value = true
   errorMessage.value = ''
   try {
-    result.value = await searchRecipes(
+    const res = await searchRecipes(
       { ingredientId: ingredientId.value, q: q.value, ownedIds: owned.ids, page: page.value, size: PAGE_SIZE },
       { signal: controller.signal },
     )
+    const last = overflowLastPage(res, page.value, PAGE_SIZE)
+    if (last) return replacePage(router, route, last)
+    result.value = res
   } catch (e) {
     if (e.code === 'ERR_CANCELED') return
     result.value = null
@@ -144,7 +149,7 @@ onBeforeUnmount(() => controller?.abort())
     </div>
 
     <p v-if="loading && !result" class="muted">불러오는 중…</p>
-    <p v-else-if="errorMessage" class="error">{{ errorMessage }}</p>
+    <LoadError v-else-if="errorMessage" :message="errorMessage" @retry="load" />
     <template v-else-if="result">
       <p v-if="allExcluded" class="muted">
         조건에 맞는 레시피가 모두 알레르기 필터로 제외됐습니다. 재료나 검색어를 바꿔 보세요.
@@ -161,8 +166,7 @@ onBeforeUnmount(() => controller?.abort())
         <ul class="list" :class="{ 'is-stale': loading }">
           <li v-for="r in result.items" :key="r.recipeId">
             <RouterLink :to="{ name: 'recipe', params: { id: r.recipeId } }" class="row">
-              <img v-if="hasImage(r.imageUrl)" :src="r.imageUrl" @error="markBroken(r.imageUrl)" alt="" loading="lazy" />
-              <div v-else class="img-empty" aria-hidden="true">🍽</div>
+              <CoverImage :src="r.imageUrl" :name="r.title" :tone="r.recipeId" class="thumb" />
               <div class="row-body">
                 <strong>{{ r.title }}</strong>
                 <template v-if="!r.mappingComplete">
@@ -170,7 +174,7 @@ onBeforeUnmount(() => controller?.abort())
                 </template>
                 <template v-else-if="owned.items.length">
                   <span v-if="r.missingCount === 0" class="ok small">가진 재료로 바로 만들 수 있어요</span>
-                  <span v-else class="small">
+                  <span v-else class="small clamp" :title="r.missingIngredients.join(', ')">
                     <span class="missing-count">{{ r.missingCount }}개 부족</span>
                     <span class="muted"> · {{ r.missingIngredients.join(', ') }}</span>
                   </span>
@@ -249,9 +253,11 @@ onBeforeUnmount(() => controller?.abort())
 .count {
   margin: 0 0 0.5rem;
 }
+/* 넓은 화면은 2~3칸, 휴대폰은 한 칸 */
 .list {
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -263,6 +269,7 @@ onBeforeUnmount(() => controller?.abort())
   display: flex;
   gap: 0.85rem;
   align-items: center;
+  height: 100%;
   padding: 0.6rem;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -273,24 +280,30 @@ onBeforeUnmount(() => controller?.abort())
 .row:hover {
   border-color: var(--accent);
 }
-.row img,
-.img-empty {
+.thumb {
   flex: none;
   width: 88px;
   height: 66px;
   object-fit: cover;
   border-radius: 6px;
-  background: var(--surface-2);
-}
-.img-empty {
-  display: grid;
-  place-items: center;
-  font-size: 1.4rem;
+  font-size: 1.9rem;
 }
 .row-body {
   display: grid;
   gap: 0.15rem;
   min-width: 0;
+}
+.row-body strong {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+/* 부족한 재료가 길면 두 줄까지만 (칸 높이가 들쭉날쭉하지 않게) */
+.row-body .clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .missing-count {
   color: var(--danger);
