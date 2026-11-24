@@ -75,3 +75,32 @@ ingredient_name,adm_code,sido_name,sigungu_name,source_type,evidence,source_url,
 포도,47230,경상북도,영천시,GI,지리적표시 등록: 영천포도 (2009-01-22),https://www.data.go.kr/data/3055334/fileData.do,2026
 풋마늘,48240,경상남도,사천시,GI,지리적표시 등록: 사천풋마늘 (2010-11-08),https://www.data.go.kr/data/3055334/fileData.do,2026
 흑미,12860,전남광주통합특별시,진도군,GI,지리적표시 등록: 진도검정쌀 (2012-04-10),https://www.data.go.kr/data/3055334/fileData.do,2026
+곶감,48860,경상남도,산청군,FOREST_GI,임산물 지리적표시 제3호: 산청곶감 (2006-06-09),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394452,2026
+곶감,47250,경상북도,상주시,FOREST_GI,임산물 지리적표시 제12호: 상주곶감 (2007-06-12),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394461,2026
+곶감,43740,충청북도,영동군,FOREST_GI,임산물 지리적표시 제24호: 영동곶감 (2009-06-23),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394474,2026
+곶감,48870,경상남도,함양군,FOREST_GI,임산물 지리적표시 제39호: 함양곶감 (2011-08-01),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=2310233,2026
+밤,44150,충청남도,공주시,FOREST_GI,"임산물 지리적표시 제4호: 정안밤 (2006-09-15, 공주시 정안면)",https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394453,2026
+밤,43130,충청북도,충주시,FOREST_GI,임산물 지리적표시 제38호: 충주밤 (2011-04-25),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=414085,2026
+밤,44790,충청남도,청양군,FOREST_GI,임산물 지리적표시 제48호: 청양밤 (2014-02-10),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=2918863,2026
+대추,47290,경상북도,경산시,FOREST_GI,임산물 지리적표시 제9호: 경산대추 (2007-01-03),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394458,2026
+대추,43720,충청북도,보은군,FOREST_GI,임산물 지리적표시 제27호: 보은대추 (2010-03-10),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394477,2026
+건대추,47290,경상북도,경산시,FOREST_GI,임산물 지리적표시 제9호: 경산대추 (2007-01-03) — 같은 대추를 말린 것,https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394458,2026
+건대추,43720,충청북도,보은군,FOREST_GI,임산물 지리적표시 제27호: 보은대추 (2010-03-10) — 같은 대추를 말린 것,https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394477,2026
+잣,41820,경기도,가평군,FOREST_GI,임산물 지리적표시 제25호: 가평잣 (2009-06-23),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394475,2026
+잣,51720,강원특별자치도,홍천군,FOREST_GI,임산물 지리적표시 제26호: 홍천잣 (2009-11-17),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394476,2026
+표고버섯,12770,전남광주통합특별시,장흥군,FOREST_GI,임산물 지리적표시 제2호: 장흥 표고버섯 (2006-05-16),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394451,2026
+표고버섯,44790,충청남도,청양군,FOREST_GI,임산물 지리적표시 제47호: 청양표고 (2014-02-10),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=2918862,2026
+표고버섯,44760,충청남도,부여군,FOREST_GI,임산물 지리적표시 제53호: 부여 표고 (2016-09-05),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=3100499,2026
+더덕,51730,강원특별자치도,횡성군,FOREST_GI,임산물 지리적표시 제22호: 횡성더덕 (2009-05-12),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394472,2026
+고사리,48840,경상남도,남해군,FOREST_GI,"임산물 지리적표시 제13호: 창선고사리 (2007-07-16, 남해군 창선면)",https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394462,2026
+곤드레,51770,강원특별자치도,정선군,FOREST_GI,임산물 지리적표시 제29호: 정선곤드레 (2010-04-05),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394479,2026
+곤드레,51750,강원특별자치도,영월군,FOREST_GI,임산물 지리적표시 제51호: 영월곤드레 (2014-10-21),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=3000557,2026
+죽순,12710,전남광주통합특별시,담양군,FOREST_GI,임산물 지리적표시 제36호: 담양죽순 (2011-03-02),https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394487,2026
+죽순,48310,경상남도,거제시,FOREST_GI,"임산물 지리적표시 제30호: 거제맹종죽순 (2010-09-08, 거제시 하청면)",https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=394480,2026
+귤,50110,제주특별자치도,제주시,JEJU_STAT,"제주 2023년산 과실생산량 행정조사: 노지감귤(온주) 5,039ha",https://agri.jeju.go.kr/jeju/local/status.htm,2023
+귤,50130,제주특별자치도,서귀포시,JEJU_STAT,"제주 2023년산 과실생산량 행정조사: 노지감귤(온주) 9,203ha",https://agri.jeju.go.kr/jeju/local/status.htm,2023
+한라봉,50110,제주특별자치도,제주시,JEJU_STAT,제주 2023년산 과실생산량 행정조사: 한라봉 324ha,https://agri.jeju.go.kr/jeju/local/status.htm,2023
+한라봉,50130,제주특별자치도,서귀포시,JEJU_STAT,"제주 2023년산 과실생산량 행정조사: 한라봉 1,201ha",https://agri.jeju.go.kr/jeju/local/status.htm,2023
+대추,48270,경상남도,밀양시,FOREST_GI,"임산물 지리적표시 제56호: 밀양대추 (2018-03-21, 등록 현황 '26.7 기준)",https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=3222047,2026
+건대추,48270,경상남도,밀양시,FOREST_GI,"임산물 지리적표시 제56호: 밀양대추 (2018-03-21, 등록 현황 '26.7 기준) — 같은 대추를 말린 것",https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=3222047,2026
+곶감,52710,전북특별자치도,완주군,FOREST_GI,"임산물 지리적표시 제64호: 완주 곶감 (2024-09-30, 등록 현황 '26.7 기준)",https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardArticle.do?bbsId=BBSMSTR_1068&mn=AR01_05_01_04&nttId=3222047,2026

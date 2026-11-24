@@ -183,7 +183,9 @@ onBeforeUnmount(() => controller?.abort())
       <a href="https://www.data.go.kr/data/15168024/openapi.do" target="_blank" rel="noopener">농촌진흥청 이달의 식재료</a>,
       <a href="https://www.data.go.kr/data/15151241/fileData.do" target="_blank" rel="noopener">제철농식품 정보</a> ·
       산지 <a href="https://www.data.go.kr/data/3055334/fileData.do" target="_blank" rel="noopener">지리적표시 등록</a>,
-      <a href="https://www.data.go.kr/data/15151063/fileData.do" target="_blank" rel="noopener">채소류 주산지 통계</a> ·
+      <a href="https://www.data.go.kr/data/15151063/fileData.do" target="_blank" rel="noopener">채소류 주산지 통계</a>,
+      <a href="https://www.forest.go.kr/kfsweb/cop/bbs/selectBoardList.do?bbsId=BBSMSTR_1068&amp;mn=AR01_05_01_04" target="_blank" rel="noopener">산림청 임산물 지리적표시</a>,
+      <a href="https://agri.jeju.go.kr/jeju/local/status.htm" target="_blank" rel="noopener">제주 감귤 생산현황</a> ·
       좌표 통계청 SGIS 행정경계 가공(<a href="https://github.com/vuski/admdongkor" target="_blank" rel="noopener">vuski/admdongkor</a>, CC BY 4.0)
     </footer>
   </section>
