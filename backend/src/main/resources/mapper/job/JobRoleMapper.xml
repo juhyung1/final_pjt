@@ -1,15 +1,79 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 record 와 맞춘다. -->
 <mapper namespace="com.ssafy.jobslab.domain.job.mapper.JobRoleMapper">
-    <resultMap id="jobRole" type="com.ssafy.jobslab.domain.job.dto.JobRole">
-        <constructor>
-            <idArg column="id" javaType="_long"/>
-            <arg column="name" javaType="string"/>
-            <arg column="baseline_type" javaType="string"/>
-            <arg column="description" javaType="string"/>
-        </constructor>
-    </resultMap>
-    <select id="findAll" resultMap="jobRole">
-        SELECT id, name, baseline_type, description FROM job_role ORDER BY id
-    </select>
+
+  <sql id="keywordLike">CONCAT('%', #{keyword}, '%')</sql>
+
+  <select id="findJobRoles" resultType="com.ssafy.jobslab.domain.job.dto.JobRoleRow">
+    SELECT jr.id, jr.name, jr.baseline_type, jr.description
+    FROM job_role jr
+    <where>
+      <if test="keyword != null">
+        jr.name LIKE <include refid="keywordLike"/>
+        OR jr.description LIKE <include refid="keywordLike"/>
+        OR EXISTS (
+          SELECT 1 FROM role_competency rc JOIN competency c ON c.id = rc.competency_id
+          WHERE rc.job_role_id = jr.id AND c.display_name LIKE <include refid="keywordLike"/>
+        )
+      </if>
+    </where>
+    ORDER BY jr.id
+  </select>
+
+  <select id="findJobRole" resultType="com.ssafy.jobslab.domain.job.dto.JobRoleRow">
+    SELECT id, name, baseline_type, description FROM job_role WHERE id = #{id}
+  </select>
+
+  <select id="findRoleCompetencyNames" resultType="com.ssafy.jobslab.domain.job.dto.RoleCompetencyRow">
+    SELECT rc.job_role_id, c.display_name
+    FROM role_competency rc
+    JOIN competency c ON c.id = rc.competency_id
+    ORDER BY rc.job_role_id, c.id
+  </select>
+
+  <select id="findCompetencies" resultType="com.ssafy.jobslab.domain.job.dto.CompetencyResponse">
+    SELECT c.id, c.display_name, n.ncs_code, n.unit_name, c.dictionary_version
+    FROM competency c
+    JOIN ncs_unit n ON n.id = c.ncs_unit_id
+    <where>
+      <if test="jobRoleId != null">
+        EXISTS (SELECT 1 FROM role_competency rc WHERE rc.competency_id = c.id AND rc.job_role_id = #{jobRoleId})
+      </if>
+      <if test="keyword != null">
+        AND (c.display_name LIKE <include refid="keywordLike"/> OR n.unit_name LIKE <include refid="keywordLike"/>)
+      </if>
+    </where>
+    ORDER BY c.id
+  </select>
+
+  <select id="findBaseline" resultType="com.ssafy.jobslab.domain.job.dto.BaselineItemRow">
+    SELECT id, occupation_name, unit_name, element_name, baseline_type, source, base_date
+    FROM baseline_job_ability
+    WHERE job_role_id = #{jobRoleId}
+    ORDER BY id
+  </select>
+
+  <select id="findCareerNet" resultType="com.ssafy.jobslab.domain.job.dto.JobRoleDetailResponse$CareerNet">
+    SELECT job_name, summary, synced_at
+    FROM job_role_external
+    WHERE job_role_id = #{jobRoleId} AND provider = 'CAREERNET'
+    ORDER BY synced_at DESC, id DESC
+    LIMIT 1
+  </select>
+
+  <!--
+    커리어넷 동기화. 같은 직업 코드가 이미 있으면 이름·설명·동기화 시각을 새 값으로 바꾼다.
+    VALUES() 는 MySQL 8.0.20부터 경고가 나지만 동작하고, 테스트용 H2(MySQL 모드)도 이 문법만 받는다.
+  -->
+  <insert id="upsertCareerNet">
+    INSERT INTO job_role_external (job_role_id, provider, external_code, job_name, summary, synced_at)
+    VALUES (#{jobRoleId}, 'CAREERNET', #{externalCode}, #{jobName}, #{summary}, #{syncedAt})
+    ON DUPLICATE KEY UPDATE
+      job_role_id = VALUES(job_role_id),
+      job_name = VALUES(job_name),
+      summary = VALUES(summary),
+      synced_at = VALUES(synced_at)
+  </insert>
+
 </mapper>

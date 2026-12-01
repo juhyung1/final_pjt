@@ -18,7 +18,7 @@ class JobRoleMapperIntegrationTest {
 
     @Test
     void 사전_시드의_직무를_조회한다() {
-        var roles = mapper.findAll();
+        var roles = mapper.findJobRoles(null);
         assertThat(roles).hasSize(4);
         assertThat(roles.getFirst().name()).isEqualTo("백엔드");
         assertThat(roles.getFirst().baselineType()).isEqualTo("POSTING");

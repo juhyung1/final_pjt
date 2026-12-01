@@ -5,8 +5,8 @@
 - [팀 핸드북](TEAM_HANDBOOK.md): 기록 기준, AI 절차, 리뷰와 공유
 - [기능과 기록 찾아보기](OWNERSHIP.md): 기능·경로와 관련 기록
 - [담당자 미지정 공용 기록](미지정/README.md)
-- GitHub ID별 기록: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md) · [ares-0410](ares-0410/README.md) · [LimJuHyung](LimJuHyung/README.md)
-- 기존 이름별 기록: [임주형](임주형/README.md) · [유예린](유예린/README.md) · [이인지](이인지/README.md)
+- GitHub ID별 기록: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md) · [ares-0410](ares-0410/README.md)
+- 기존 이름별 기록: [유예린](유예린/README.md) · [이인지](이인지/README.md)
 - 기존 설계: [요구사항](01_요구사항정의서.md), [유스케이스](02_UseCase.md), [일정](03_WBS_Gantt.md), [외부 API·AI](05_외부API_AI활용.md), [화면 설계](07_화면설계서.md), [API 명세 초안](직무실험실_API명세_초안_v1.3.md), [ERD 초안](직무실험실_ERD_초안_v1.3.md), [화면 목록·흐름 초안](직무실험실_화면목록_UserFlow_v1.3.md), [명세 요약](직무실험실_명세서_요약_v1.3.md)
 
 각 개인 폴더는 decisions, changes, troubleshooting, handoffs로 구분한다. 작성 기준은 핸드북을 따른다. 기존 회의·초안 자료도 그대로 유지한다.

@@ -1,2 +1,127 @@
 -- 직무실험실 schema (MySQL 8, utf8mb4). ERD 총괄: 유예린 · 작성: 이인지. ERD 초안 v1.3 확정 후 채운다.
 SET NAMES utf8mb4;
+
+-- ② 직무·역량 사전 (공공데이터) · 담당 임주형 (W1-05) · ERD v1.3 ② 구역
+-- 시드: data/seed/dictionary_v1/seed_dictionary_v1.sql (job_role ~ baseline_job_ability)
+-- 공공데이터 원천(ncs_unit, baseline_job_ability)은 적재만 하고 고치지 않는다.
+
+CREATE TABLE job_role (
+  id            BIGINT       NOT NULL AUTO_INCREMENT,
+  name          VARCHAR(50)  NOT NULL,
+  baseline_type VARCHAR(20)  NOT NULL,
+  description   TEXT         NULL,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT uk_job_role_name UNIQUE (name),
+  CONSTRAINT ck_job_role_baseline_type CHECK (baseline_type IN ('POSTING', 'NCS'))
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE ncs_unit (
+  id             BIGINT       NOT NULL AUTO_INCREMENT,
+  ncs_code       VARCHAR(30)  NOT NULL,
+  sub_class_name VARCHAR(100) NOT NULL,
+  unit_name      VARCHAR(100) NOT NULL,
+  definition     TEXT         NULL,
+  level          INT          NULL,
+  version        VARCHAR(20)  NOT NULL,
+  base_date      DATE         NOT NULL,
+  created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT uk_ncs_unit_code UNIQUE (ncs_code)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE competency (
+  id                 BIGINT       NOT NULL AUTO_INCREMENT,
+  ncs_unit_id        BIGINT       NOT NULL,
+  display_name       VARCHAR(100) NOT NULL,
+  dictionary_version VARCHAR(20)  NOT NULL,
+  created_at         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT fk_competency_ncs_unit FOREIGN KEY (ncs_unit_id) REFERENCES ncs_unit (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE role_competency (
+  job_role_id   BIGINT   NOT NULL,
+  competency_id BIGINT   NOT NULL,
+  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (job_role_id, competency_id),
+  CONSTRAINT fk_role_competency_job_role FOREIGN KEY (job_role_id) REFERENCES job_role (id),
+  CONSTRAINT fk_role_competency_competency FOREIGN KEY (competency_id) REFERENCES competency (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE baseline_job_ability (
+  id              BIGINT       NOT NULL AUTO_INCREMENT,
+  job_role_id     BIGINT       NOT NULL,
+  occupation_name VARCHAR(255) NOT NULL,
+  unit_name       VARCHAR(200) NOT NULL,
+  element_name    VARCHAR(500) NULL,
+  baseline_type   VARCHAR(20)  NOT NULL,
+  source          VARCHAR(200) NOT NULL,
+  base_date       DATE         NOT NULL,
+  created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT fk_baseline_job_role FOREIGN KEY (job_role_id) REFERENCES job_role (id),
+  CONSTRAINT ck_baseline_type CHECK (baseline_type IN ('POSTING', 'NCS'))
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE skill (
+  id            BIGINT       NOT NULL AUTO_INCREMENT,
+  competency_id BIGINT       NOT NULL,
+  name          VARCHAR(100) NOT NULL,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT uk_skill_name UNIQUE (name),
+  CONSTRAINT fk_skill_competency FOREIGN KEY (competency_id) REFERENCES competency (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE skill_alias (
+  id         BIGINT       NOT NULL AUTO_INCREMENT,
+  skill_id   BIGINT       NOT NULL,
+  alias      VARCHAR(100) NOT NULL,
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT uk_skill_alias UNIQUE (alias),
+  CONSTRAINT fk_skill_alias_skill FOREIGN KEY (skill_id) REFERENCES skill (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE job_role_external (
+  id            BIGINT       NOT NULL AUTO_INCREMENT,
+  job_role_id   BIGINT       NOT NULL,
+  provider      VARCHAR(20)  NOT NULL,
+  external_code VARCHAR(50)  NOT NULL,
+  job_name      VARCHAR(100) NOT NULL,
+  summary       TEXT         NULL,
+  synced_at     DATETIME     NOT NULL,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT uk_job_role_external UNIQUE (provider, external_code),
+  CONSTRAINT fk_job_role_external_job_role FOREIGN KEY (job_role_id) REFERENCES job_role (id),
+  CONSTRAINT ck_job_role_external_provider CHECK (provider IN ('CAREERNET'))
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 나머지 도메인 (ERD v1.3)
+CREATE TABLE users (id BIGINT AUTO_INCREMENT PRIMARY KEY, login_id VARCHAR(100) NOT NULL UNIQUE, password_hash VARCHAR(255) NOT NULL, name VARCHAR(100) NOT NULL, nickname VARCHAR(100) NOT NULL, role VARCHAR(20) NOT NULL DEFAULT 'USER', status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE', created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, CHECK (role IN ('USER','MENTOR','ADMIN')), CHECK (status IN ('ACTIVE','WITHDRAWN'))) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE user_profile (user_id BIGINT PRIMARY KEY, learning_stage VARCHAR(50), weekly_minutes INT, explore_goal VARCHAR(20), project_name VARCHAR(255), project_end_date DATE, current_role VARCHAR(100), created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE user_interest_role (user_id BIGINT NOT NULL, job_role_id BIGINT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, job_role_id), FOREIGN KEY (user_id) REFERENCES users(id), FOREIGN KEY (job_role_id) REFERENCES job_role(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE experience (id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, done_date DATE NOT NULL, type VARCHAR(20) NOT NULL, task TEXT NOT NULL, output_link VARCHAR(2048), revision INT NOT NULL DEFAULT 1, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id), CHECK (type IN ('CLASS','ASSIGNMENT','PROJECT','SELF'))) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE experience_competency (experience_id BIGINT NOT NULL, competency_id BIGINT NOT NULL, level INT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (experience_id, competency_id), FOREIGN KEY (experience_id) REFERENCES experience(id), FOREIGN KEY (competency_id) REFERENCES competency(id), CHECK (level IN (1,2))) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE checkin (id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, experience_id BIGINT NOT NULL, job_role_id BIGINT, reason VARCHAR(20) NOT NULL, retry_intent INT, immersion INT, difficulty VARCHAR(255), done_date DATE NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id), FOREIGN KEY (experience_id) REFERENCES experience(id), FOREIGN KEY (job_role_id) REFERENCES job_role(id), CHECK (retry_intent BETWEEN 1 AND 5), CHECK (immersion BETWEEN 1 AND 5)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE analysis_snapshot (id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, period_start DATE NOT NULL, period_end DATE NOT NULL, explore_goal VARCHAR(20), input_revision INT NOT NULL, formula_version VARCHAR(30) NOT NULL, dictionary_version VARCHAR(30) NOT NULL, status VARCHAR(20) NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id), CHECK (status IN ('CURRENT','STALE','INVALIDATED'))) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE analysis_score (id BIGINT AUTO_INCREMENT PRIMARY KEY, snapshot_id BIGINT NOT NULL, job_role_id BIGINT NOT NULL, experience_score DECIMAL(10,4), preference_score DECIMAL(10,4), evidence_count INT NOT NULL DEFAULT 0, preference_days INT NOT NULL DEFAULT 0, quadrant VARCHAR(50), hold_reason VARCHAR(255), created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (snapshot_id) REFERENCES analysis_snapshot(id), FOREIGN KEY (job_role_id) REFERENCES job_role(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE analysis_evidence (id BIGINT AUTO_INCREMENT PRIMARY KEY, snapshot_id BIGINT NOT NULL, source_type VARCHAR(20) NOT NULL, source_id BIGINT NOT NULL, source_revision INT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (snapshot_id) REFERENCES analysis_snapshot(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE ai_job (id BIGINT AUTO_INCREMENT PRIMARY KEY, owner_id BIGINT NOT NULL, snapshot_id BIGINT, feature VARCHAR(20) NOT NULL, status VARCHAR(20) NOT NULL, input_hash VARCHAR(255), prompt_version VARCHAR(50), model VARCHAR(100), idempotency_key VARCHAR(255) NOT NULL UNIQUE, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (owner_id) REFERENCES users(id), FOREIGN KEY (snapshot_id) REFERENCES analysis_snapshot(id), CHECK (status IN ('PENDING','RUNNING','SUCCEEDED','FAILED'))) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE ai_result (id BIGINT AUTO_INCREMENT PRIMARY KEY, ai_job_id BIGINT NOT NULL UNIQUE, body JSON NOT NULL, validated BOOLEAN NOT NULL DEFAULT FALSE, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (ai_job_id) REFERENCES ai_job(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE ai_call_log (id BIGINT AUTO_INCREMENT PRIMARY KEY, ai_job_id BIGINT NOT NULL, token_usage INT, latency_ms INT, validation_error VARCHAR(255), created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (ai_job_id) REFERENCES ai_job(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE experiment_proposal (id BIGINT AUTO_INCREMENT PRIMARY KEY, ai_job_id BIGINT NOT NULL, user_id BIGINT NOT NULL, job_role_id BIGINT NOT NULL, task TEXT NOT NULL, budget_minutes INT NOT NULL, expected_output VARCHAR(255), criterion VARCHAR(255), retro_question TEXT, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (ai_job_id) REFERENCES ai_job(id), FOREIGN KEY (user_id) REFERENCES users(id), FOREIGN KEY (job_role_id) REFERENCES job_role(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE experiment (id BIGINT AUTO_INCREMENT PRIMARY KEY, owner_id BIGINT NOT NULL, proposal_id BIGINT UNIQUE, job_role_id BIGINT NOT NULL, task TEXT NOT NULL, budget_minutes INT NOT NULL, expected_output VARCHAR(255), criterion VARCHAR(255), status VARCHAR(20) NOT NULL, before_snapshot_id BIGINT, after_snapshot_id BIGINT, stop_reason VARCHAR(255), created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (owner_id) REFERENCES users(id), FOREIGN KEY (proposal_id) REFERENCES experiment_proposal(id), FOREIGN KEY (job_role_id) REFERENCES job_role(id), FOREIGN KEY (before_snapshot_id) REFERENCES analysis_snapshot(id), FOREIGN KEY (after_snapshot_id) REFERENCES analysis_snapshot(id), CHECK (status IN ('PLANNED','IN_PROGRESS','COMPLETED','STOPPED'))) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE retrospective (id BIGINT AUTO_INCREMENT PRIMARY KEY, experiment_id BIGINT NOT NULL UNIQUE, actual TEXT NOT NULL, output_link VARCHAR(2048), difficulty VARCHAR(255), retry_intent INT, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (experiment_id) REFERENCES experiment(id), CHECK (retry_intent BETWEEN 1 AND 5)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE job_posting (id BIGINT AUTO_INCREMENT PRIMARY KEY, provider VARCHAR(30) NOT NULL, external_id VARCHAR(255), title VARCHAR(255) NOT NULL, company VARCHAR(255) NOT NULL, job_role_id BIGINT NOT NULL, career_condition VARCHAR(20) NOT NULL, source_url VARCHAR(2048), ncs_codes VARCHAR(1000), published_at DATE, expires_at DATE, collected_at DATETIME, content_hash VARCHAR(255), eval_split VARCHAR(20), registered_by BIGINT, body LONGTEXT, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, UNIQUE (provider, external_id), FOREIGN KEY (job_role_id) REFERENCES job_role(id), FOREIGN KEY (registered_by) REFERENCES users(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE posting_requirement (id BIGINT AUTO_INCREMENT PRIMARY KEY, posting_id BIGINT NOT NULL, competency_id BIGINT, skill_id BIGINT, requirement_type VARCHAR(20) NOT NULL, quote TEXT, quote_start INT, quote_end INT, extracted_by VARCHAR(20), review_status VARCHAR(20), created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (posting_id) REFERENCES job_posting(id), FOREIGN KEY (competency_id) REFERENCES competency(id), FOREIGN KEY (skill_id) REFERENCES skill(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE scrap (id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, posting_id BIGINT NOT NULL, reason VARCHAR(255), note TEXT, saved_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, UNIQUE (user_id, posting_id), FOREIGN KEY (user_id) REFERENCES users(id), FOREIGN KEY (posting_id) REFERENCES job_posting(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE follow (follower_id BIGINT NOT NULL, followee_id BIGINT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (follower_id, followee_id), FOREIGN KEY (follower_id) REFERENCES users(id), FOREIGN KEY (followee_id) REFERENCES users(id), CHECK (follower_id <> followee_id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE post (id BIGINT AUTO_INCREMENT PRIMARY KEY, author_id BIGINT NOT NULL, board_type VARCHAR(20) NOT NULL, job_role_id BIGINT, experiment_id BIGINT, title VARCHAR(255) NOT NULL, body TEXT NOT NULL, anonymous BOOLEAN NOT NULL DEFAULT FALSE, visibility VARCHAR(30) NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (author_id) REFERENCES users(id), FOREIGN KEY (job_role_id) REFERENCES job_role(id), FOREIGN KEY (experiment_id) REFERENCES experiment(id), CHECK (board_type <> 'REVIEW' OR job_role_id IS NOT NULL)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE comment (id BIGINT AUTO_INCREMENT PRIMARY KEY, post_id BIGINT NOT NULL, author_id BIGINT NOT NULL, body TEXT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (post_id) REFERENCES post(id), FOREIGN KEY (author_id) REFERENCES users(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE challenge (id BIGINT AUTO_INCREMENT PRIMARY KEY, job_role_id BIGINT NOT NULL, title VARCHAR(255) NOT NULL, description TEXT, image_path VARCHAR(2048), start_date DATE NOT NULL, end_date DATE NOT NULL, target_count INT NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE, created_by BIGINT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, FOREIGN KEY (job_role_id) REFERENCES job_role(id), FOREIGN KEY (created_by) REFERENCES users(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE participation (id BIGINT AUTO_INCREMENT PRIMARY KEY, challenge_id BIGINT NOT NULL, user_id BIGINT NOT NULL, status VARCHAR(30) NOT NULL, joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, UNIQUE (challenge_id, user_id), FOREIGN KEY (challenge_id) REFERENCES challenge(id), FOREIGN KEY (user_id) REFERENCES users(id)) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE certification (id BIGINT AUTO_INCREMENT PRIMARY KEY, participation_id BIGINT NOT NULL, activity_type VARCHAR(20) NOT NULL, activity_id BIGINT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE (participation_id, activity_type, activity_id), FOREIGN KEY (participation_id) REFERENCES participation(id)) DEFAULT CHARSET=utf8mb4;

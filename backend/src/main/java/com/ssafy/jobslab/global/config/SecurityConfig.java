@@ -54,6 +54,8 @@ public class SecurityConfig {
 						.requestMatchers(SWAGGER_PATHS).permitAll()
 						.requestMatchers("/api/auth/**").permitAll()
 						.requestMatchers("/api/health").permitAll()
+						// 직무 상세는 공개지만 기준선 대비 내 기록은 회원만 (화면설계서 S-18)
+						.requestMatchers(HttpMethod.GET, "/api/job-roles/*/baseline").authenticated()
 						.requestMatchers(HttpMethod.GET, "/api/job-roles/**", "/api/postings/**", "/api/posts/**").permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/**").authenticated()

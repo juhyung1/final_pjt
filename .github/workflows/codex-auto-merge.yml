@@ -166,6 +166,45 @@ jobs:
                       not pr.get('title', '').lower().startswith('test:') and
                       not pr.get('head', {}).get('ref', '').startswith('test/'))
 
+          def reconcile_merge(number, head):
+              # A gateway/transport failure can occur after GitHub has applied the merge.
+              # Read back the exact PR; never repeat the mutation on an ambiguous response.
+              latest = None
+              for delay in (0, 2, 4, 8, 16):
+                  if delay:
+                      time.sleep(delay)
+                  try:
+                      latest = api(f'/pulls/{number}')
+                  except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+                      continue
+                  if latest.get('merged') is True:
+                      return latest
+                  if latest.get('state') == 'closed' or latest.get('head', {}).get('sha') != head:
+                      return latest
+              return latest
+
+          def assess_merge_result(pr, head, result=None, error=None):
+              if error is None and isinstance(result, dict) and result.get('merged') is True:
+                  notify(pr, True, '미해결 지적 0건 · 충돌 없음 · 빌드 및 테스트 통과')
+                  return
+              number = pr['number']
+              # A non-success response is not definitive until GitHub's PR state is read back.
+              latest = reconcile_merge(number, head)
+              if latest and latest.get('merged') is True and latest.get('head', {}).get('sha') == head:
+                  if (latest.get('merged_by') or {}).get('login') == 'github-actions[bot]':
+                      print(f'PR #{number}: merge confirmed after ambiguous API response')
+                      notify(pr, True, '미해결 지적 0건 · 충돌 없음 · 빌드 및 테스트 통과')
+                  else:
+                      print(f'PR #{number}: merged independently; no automatic merge notification')
+                  return
+              if latest and (latest.get('state') == 'closed' or latest.get('head', {}).get('sha') != head):
+                  print(f'PR #{number}: PR changed or closed; no automatic merge notification')
+                  return
+              if error is not None:
+                  notify(pr, False, 'GitHub 병합 API 응답 오류 · 실제 병합 확인 불가 (PR 확인)')
+              else:
+                  notify(pr, False, 'GitHub 병합 미완료')
+
           def evaluate(number):
               pr = api(f'/pulls/{number}')
               if not eligible(pr):
@@ -219,11 +258,16 @@ jobs:
                   if error.code in (403, 405, 409, 422):
                       notify(pr, False, 'GitHub가 병합을 허용하지 않음')
                       return
+                  if error.code >= 500 or error.code in (408, 429):
+                      print(f'PR #{number}: merge API returned HTTP {error.code}; reconciling')
+                      assess_merge_result(pr, head, error=error)
+                      return
                   raise
-              if not result.get('merged'):
-                  notify(pr, False, 'GitHub 병합 미완료')
+              except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
+                  print(f'PR #{number}: uncertain merge response; reconciling')
+                  assess_merge_result(pr, head, error=error)
                   return
-              notify(pr, True, '미해결 지적 0건 · 충돌 없음 · 빌드 및 테스트 통과')
+              assess_merge_result(pr, head, result=result)
 
           with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as file:
               event = json.load(file)

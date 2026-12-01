@@ -44,7 +44,7 @@
 ./gradlew build     # 컴파일 + 테스트 + jar 생성
 ```
 
-- `./gradlew build`는 MySQL이 꺼져 있어도, `.env`가 없어도 통과한다. 테스트는 `test` 프로필(`src/test/resources/application-test.yml`)로 돌며 DataSource와 MyBatis 자동 설정을 끈다.
+- `./gradlew build`는 MySQL이 꺼져 있어도, `.env`가 없어도 통과한다. 일반 테스트는 `test` 프로필의 H2에 루트 스키마와 사전 시드를 적용한다.
 - `bootRun`은 MySQL이 떠 있고 `DB_*` 값이 있어야 한다.
 - 떠 있는지 확인하려면 `GET /api/health`를 부른다. `{"status":"UP"}`이 오면 된다.
 
@@ -53,7 +53,7 @@
 MySQL 8.4에 빈 데이터베이스를 만들고, 해당 DB를 선택한 MySQL 클라이언트에서 저장소 루트를 기준으로 한 번만 실행한다.
 
 ```sql
-SOURCE backend/src/main/resources/schema.sql;
+SOURCE schema.sql;
 SOURCE data/seed/dictionary_v1/seed_dictionary_v1.sql;
 ```
 
