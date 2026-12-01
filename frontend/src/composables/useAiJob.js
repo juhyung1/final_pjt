@@ -111,8 +111,14 @@ export function useAiJob() {
 
   async function retry() {
     if (!lastRequest) return
-    // 접수 전에 실패했거나 아직 작업이 없으면 같은 요청을 새 키로 처음부터 보낸다.
-    if (jobId === null) return start(lastRequest.feature, lastRequest.payload)
+    // 접수 응답을 못 받았으면(jobId 없음) 같은 Idempotency-Key로 다시 보낸다.
+    // 서버가 이미 접수했다면 첫 작업을 그대로 돌려주므로 AI 작업이 두 번 생기지 않는다.
+    if (jobId === null) {
+      clearTimer()
+      error.value = null
+      status.value = 'pending'
+      return submit()
+    }
 
     const wasTimeout = status.value === 'timeout'
     clearTimer()
