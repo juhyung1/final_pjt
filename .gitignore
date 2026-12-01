@@ -32,3 +32,6 @@ application-secret.yml
 
 # Eclipse/STS
 .metadata/
+
+# 공공데이터 원본 (용량이 커서 제외, 받는 곳은 data/README.md)
+data/raw/
