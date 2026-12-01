@@ -2,6 +2,7 @@
 // 데이터는 화면 흐름을 확인할 만큼만 두고, 모두 가짜 값이다.
 // 실제 API 명세(직무실험실_API명세_초안_v1.3)의 경로·필드 이름을 따른다.
 import { AxiosError } from 'axios'
+import { handleExperienceRequest } from './experiences'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
@@ -140,6 +141,16 @@ function handle(config) {
       return respond(config, 202, jobView(job))
     }
   }
+
+  // 경험 기록(F1301~F1304)과 역량 선택지
+  const experienceResult = handleExperienceRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+  })
+  if (experienceResult) return respond(config, experienceResult.status, experienceResult.data)
 
   return respond(
     config,
