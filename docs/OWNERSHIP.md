@@ -9,6 +9,7 @@
 | 화면 설계·체크인 | [화면 설계서](07_화면설계서.md) | [설계 초안 기록](ares-0410/2026-12-01-화면설계와-체크인-초안.md) |
 | 경험 기록 화면 (과거 커밋) | 현재 브랜치 미포함 | [기록](ares-0410/changes/2026-12-01-경험-기록-화면.md) |
 | 역량 사전 | [생성 스크립트](../data/scripts/build_dictionary_v1.py) | [설계 결정](juhyung1/decisions/2026-12-01-역량-사전-v1-설계.md) · [변경 기록](juhyung1/changes/2026-12-01-역량-사전-시드.md) |
+| 공고 40건 시드 | [생성 스크립트](../data/scripts/build_postings_v1.py) · [공고 데이터](../data/seed/postings_v1/) | [설계 결정](juhyung1/decisions/2026-12-01-공고-40건-시드.md) |
 | 이전 프로젝트 | 현재 트리에서 삭제됨 | [기능 이력](juhyung1/changes/2026-11-19-이전-프로젝트-기능과-데이터.md) |
 | PR 자동 병합 | [워크플로](../.github/workflows/codex-auto-merge.yml) | [기록](juhyung1/changes/2026-12-01-pr-검증과-자동병합.md) |
 | 리뷰 알림 | [워크플로](../.github/workflows/codex-review-mattermost.yml) | [알림 기록](juhyung1/changes/2026-12-01-codex-리뷰-알림.md) |
