@@ -1,0 +1,217 @@
+name: Codex gated auto merge
+
+on:
+  issue_comment:
+    types: [created, edited]
+  workflow_run:
+    workflows: ["PR Validation"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  issues: read
+  pull-requests: write
+
+concurrency:
+  group: codex-gated-auto-merge
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request &&
+       github.event.comment.user.login == 'chatgpt-codex-connector[bot]' &&
+       github.event.comment.user.id == 199175422 &&
+       contains(github.event.comment.body, '<!-- codex-pull-request-review-summary -->'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # No PR checkout, scripts or artifacts in this write-capable job.
+      - name: Check latest review and exact CI revision, then merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          API = 'https://api.github.com/repos/juhyung1/final_pjt'
+          BOT_ID = 199175422
+          BOT_LOGIN = 'chatgpt-codex-connector[bot]'
+          NAMES = {'ares-0410': '유예린', 'juhyung1': '임주형', 'inji': '이인지', 'in22ji': '이인지'}
+
+          def api(path, method='GET', payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request(API + path, data=data, method=method, headers={
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Accept': 'application/vnd.github+json',
+                  'Content-Type': 'application/json',
+                  'User-Agent': 'final-pjt-auto-merge'
+              })
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  return json.load(response)
+
+          def all_pages(path, key=None):
+              page = 1
+              while True:
+                  separator = '&' if '?' in path else '?'
+                  result = api(f'{path}{separator}per_page=100&page={page}')
+                  rows = result[key] if key else result
+                  yield from rows
+                  if len(rows) < 100:
+                      return
+                  page += 1
+
+          def state(body):
+              match = re.search(r'<!-- codex-review-state:v1 (.*?) -->', body or '', re.S)
+              if not match:
+                  return {}
+              try:
+                  return json.loads(match.group(1)).get('code_review', {})
+              except (ValueError, TypeError):
+                  return {}
+
+          def safe(value):
+              return re.sub(r'[\r\n\t]+', ' ', str(value)).replace('@', '＠').replace('<', '‹').replace('>', '›').replace('[', '(').replace(']', ')').replace('*', '').replace('`', '')[:200]
+
+          def notify(pr, merged, reason):
+              login = pr['user']['login']
+              author = NAMES.get(login, safe(login))
+              number = pr['number']
+              sha = pr['head']['sha'][:7]
+              title = safe(pr['title'])
+              status = '✅ 자동 병합 완료' if merged else '⏸️ 자동 병합 보류'
+              message = f'**{status}**\n- PR: #{number} {title}\n- 작성자: {author}\n- 검토 커밋: `{sha}`\n- 결과: {reason}\n\n[GitHub PR 확인](https://github.com/juhyung1/final_pjt/pull/{number})'
+              target = os.environ.get('MM_WEBHOOK', '')
+              if not target.startswith('https://meeting.ssafy.com/hooks/'):
+                  raise RuntimeError('Mattermost webhook unavailable')
+              req = urllib.request.Request(target, data=json.dumps({'text': message}, ensure_ascii=False).encode(), method='POST', headers={'Content-Type': 'application/json'})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      if response.status != 200 or response.read().strip() != b'ok':
+                          raise RuntimeError('Mattermost did not acknowledge')
+              except Exception:
+                  raise RuntimeError('Mattermost delivery failed') from None
+
+          def latest_review(number):
+              summaries = [c for c in all_pages(f'/issues/{number}/comments')
+                           if c.get('user', {}).get('id') == BOT_ID
+                           and c.get('user', {}).get('login') == BOT_LOGIN
+                           and '<!-- codex-pull-request-review-summary -->' in (c.get('body') or '')]
+              if not summaries:
+                  return {}
+              return state(max(summaries, key=lambda c: (c['updated_at'], c['id']))['body'])
+
+          def validated(number, head, base):
+              runs = all_pages('/actions/workflows/pr-validation.yml/runs?event=pull_request&head_sha=' + head, 'workflow_runs')
+              matching = []
+              for run in runs:
+                  if run.get('event') != 'pull_request' or run.get('head_sha') != head:
+                      continue
+                  if any(p.get('number') == number and p.get('head', {}).get('sha') == head and p.get('base', {}).get('sha') == base for p in run.get('pull_requests', [])):
+                      matching.append(run)
+              if not matching:
+                  return False, '최신 PR과 master 조합의 CI 결과가 없음'
+              run = max(matching, key=lambda item: (item['created_at'], item['id']))
+              if run.get('status') != 'completed':
+                  return False, '빌드·테스트 진행 중'
+              if run.get('conclusion') != 'success':
+                  return False, '빌드·테스트 미통과'
+              jobs = list(all_pages(f"/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs", 'jobs'))
+              expected = {'Backend build and test', 'Frontend lint and build'}
+              successes = {j['name'] for j in jobs if j.get('conclusion') == 'success'}
+              if not expected.issubset(successes):
+                  return False, '필수 백엔드·프론트엔드 검증 미통과'
+              return True, ''
+
+          def eligible(pr):
+              return (pr.get('state') == 'open' and not pr.get('draft') and
+                      pr.get('base', {}).get('ref') == 'master' and
+                      (pr.get('head', {}).get('repo') or {}).get('full_name') == 'juhyung1/final_pjt' and
+                      pr.get('author_association') in {'OWNER', 'MEMBER', 'COLLABORATOR'} and
+                      not pr.get('title', '').lower().startswith('test:') and
+                      not pr.get('head', {}).get('ref', '').startswith('test/'))
+
+          def evaluate(number):
+              pr = api(f'/pulls/{number}')
+              if not eligible(pr):
+                  print(f'PR #{number}: outside automatic merge scope')
+                  return
+              head, base = pr['head']['sha'], pr['base']['sha']
+              # CI or merge policy edits must be consciously reviewed and merged by a human.
+              paths = [f['filename'] for f in all_pages(f'/pulls/{number}/files')]
+              if any(p.startswith('.github/') for p in paths):
+                  notify(pr, False, 'GitHub Actions/정책 변경은 수동 병합 필요')
+                  return
+              review = latest_review(number)
+              if review.get('commit_sha') != head or review.get('status') != 'completed':
+                  notify(pr, False, '최신 커밋의 Codex 리뷰 완료 대기')
+                  return
+              if review.get('has_unresolved_findings') is not False:
+                  notify(pr, False, '미해결 리뷰 지적 또는 불확실한 결과 존재')
+                  return
+              ci_ok, reason = validated(number, head, base)
+              if not ci_ok:
+                  notify(pr, False, reason)
+                  return
+              # GitHub calculates mergeability asynchronously.
+              for _ in range(3):
+                  if pr.get('mergeable') is not None:
+                      break
+                  time.sleep(2)
+                  pr = api(f'/pulls/{number}')
+              pr = api(f'/pulls/{number}')
+              if not eligible(pr) or pr['head']['sha'] != head or pr['base']['sha'] != base:
+                  print(f'PR #{number}: changed during check; no merge')
+                  return
+              if pr.get('mergeable') is not True or pr.get('mergeable_state') != 'clean':
+                  notify(pr, False, '충돌 또는 GitHub 병합 차단 조건 존재')
+                  return
+              # Recheck freshness and enforce the expected head SHA in GitHub's merge API.
+              review = latest_review(number)
+              if review.get('commit_sha') != head or review.get('status') != 'completed' or review.get('has_unresolved_findings') is not False:
+                  notify(pr, False, '병합 직전 리뷰 상태가 변경됨')
+                  return
+              if api('/branches/master')['commit']['sha'] != base:
+                  notify(pr, False, 'master 변경으로 CI 재검증 필요')
+                  return
+              try:
+                  result = api(f'/pulls/{number}/merge', 'PUT', {'sha': head, 'merge_method': 'merge'})
+              except urllib.error.HTTPError as error:
+                  if error.code in (403, 405, 409, 422):
+                      notify(pr, False, 'GitHub가 병합을 허용하지 않음')
+                      return
+                  raise
+              if not result.get('merged'):
+                  notify(pr, False, 'GitHub 병합 미완료')
+                  return
+              notify(pr, True, 'Codex 리뷰 완료 · 미해결 지적 0건 · 충돌 없음 · 빌드 및 테스트 통과')
+
+          with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as file:
+              event = json.load(file)
+          if os.environ['GITHUB_EVENT_NAME'] == 'issue_comment':
+              comment = event['comment']
+              if comment['user']['id'] != BOT_ID or comment['user']['login'] != BOT_LOGIN:
+                  raise SystemExit(0)
+              current = state(comment['body'])
+              if current.get('status') != 'completed':
+                  raise SystemExit(0)
+              numbers = [int(event['issue']['number'])]
+          else:
+              run = event['workflow_run']
+              expected = api('/actions/workflows/pr-validation.yml')
+              if run.get('workflow_id') != expected.get('id') or run.get('event') != 'pull_request':
+                  raise SystemExit(0)
+              numbers = [int(p['number']) for p in run.get('pull_requests', [])]
+          for number in sorted(set(numbers)):
+              evaluate(number)
+          PY
