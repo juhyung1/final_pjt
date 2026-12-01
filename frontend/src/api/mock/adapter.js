@@ -82,6 +82,11 @@ function handle(config) {
   const body =
     typeof config.data === 'string' && config.data ? JSON.parse(config.data) : (config.data ?? {})
 
+  // mock 로그인은 임의 계정을 받으므로 회원가입도 서버 저장 없이 성공 처리한다.
+  if (method === 'post' && url === '/users') {
+    return respond(config, 201, { id: 2, loginId: body.loginId, nickname: body.nickname, role: 'USER' })
+  }
+
   if (method === 'post' && url === '/auth/login') {
     if (!body.loginId || !body.password) {
       const response = errorBody('VALIDATION_ERROR', '아이디와 비밀번호를 입력해 주세요.')

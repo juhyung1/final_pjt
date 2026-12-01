@@ -46,6 +46,7 @@
 
 - `./gradlew build`는 MySQL이 꺼져 있어도, `.env`가 없어도 통과한다. 일반 테스트는 `test` 프로필의 H2에 루트 스키마와 사전 시드를 적용한다.
 - `bootRun`은 MySQL이 떠 있고 `DB_*` 값이 있어야 한다.
+- 기존 DB에 이전 `schema.sql`을 이미 적용했다면 [회원 테이블 마이그레이션](../data/migrations/2026-12-01-app-user.sql)을 한 번 적용한다. 새 DB에는 최신 `schema.sql`을 적용하며 마이그레이션을 중복 실행하지 않는다.
 - 떠 있는지 확인하려면 `GET /api/health`를 부른다. `{"status":"UP"}`이 오면 된다.
 
 ### 3. 초기 스키마와 사전 시드

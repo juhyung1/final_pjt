@@ -1,6 +1,21 @@
 -- 직무실험실 schema (MySQL 8, utf8mb4). ERD 총괄: 유예린 · 작성: 이인지. ERD 초안 v1.3 확정 후 채운다.
 SET NAMES utf8mb4;
 
+-- 회원 인증. 비밀번호는 BCrypt 해시만 저장한다.
+CREATE TABLE app_user (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  login_id VARCHAR(50) NOT NULL,
+  password_hash VARCHAR(100) NOT NULL,
+  name VARCHAR(50) NOT NULL,
+  nickname VARCHAR(50) NOT NULL,
+  role VARCHAR(20) NOT NULL DEFAULT 'USER',
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  CONSTRAINT uk_app_user_login_id UNIQUE (login_id),
+  CONSTRAINT ck_app_user_role CHECK (role IN ('USER', 'MENTOR', 'ADMIN'))
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- ② 직무·역량 사전 (공공데이터) · 담당 임주형 (W1-05) · ERD v1.3 ② 구역
 -- 시드: data/seed/dictionary_v1/seed_dictionary_v1.sql (job_role ~ baseline_job_ability)
 -- 공공데이터 원천(ncs_unit, baseline_job_ability)은 적재만 하고 고치지 않는다.
