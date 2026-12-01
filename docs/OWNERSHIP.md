@@ -5,6 +5,7 @@
 | 기능 | 코드 경로 | 관련 문서 |
 |---|---|---|
 | 인증 기반·mock | [auth.js](../frontend/src/stores/auth.js) · [SecurityConfig.java](../backend/src/main/java/com/ssafy/jobslab/global/config/SecurityConfig.java) | [프로젝트 기반](ares-0410/2026-12-01-프로젝트-기반과-인증-흐름.md) |
+| DB 스키마·직무 조회 | [schema.sql](../backend/src/main/resources/schema.sql) · [JobRoleMapper](../backend/src/main/java/com/ssafy/jobslab/domain/job/mapper/JobRoleMapper.java) | [DB 스키마와 첫 Mapper](inji0212/changes/2026-12-01-db-스키마와-첫-mapper.md) |
 | AI 작업 재시도 | [useAiJob.js](../frontend/src/composables/useAiJob.js) | [재시도 기록](ares-0410/2026-12-01-ai-작업-재시도-중복-방지.md) |
 | 화면 설계·체크인 | [화면 설계서](07_화면설계서.md) | [설계 초안 기록](ares-0410/2026-12-01-화면설계와-체크인-초안.md) |
 | 경험 기록 화면 (과거 커밋) | 현재 브랜치 미포함 | [기록](ares-0410/changes/2026-12-01-경험-기록-화면.md) |

@@ -48,6 +48,19 @@
 - `bootRun`은 MySQL이 떠 있고 `DB_*` 값이 있어야 한다.
 - 떠 있는지 확인하려면 `GET /api/health`를 부른다. `{"status":"UP"}`이 오면 된다.
 
+### 3. 초기 스키마와 사전 시드
+
+MySQL 8.4에 빈 데이터베이스를 만들고, 해당 DB를 선택한 MySQL 클라이언트에서 저장소 루트를 기준으로 한 번만 실행한다.
+
+```sql
+SOURCE backend/src/main/resources/schema.sql;
+SOURCE data/seed/dictionary_v1/seed_dictionary_v1.sql;
+```
+
+두 파일은 초기 설치용이며 재실행이나 기존 DB의 스키마 변경을 처리하지 않는다. 운영 데이터에 적용하기 전에는 별도 마이그레이션과 검토가 필요하다. MySQL에는 스키마가 자동 적용되지 않는다. `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`를 해당 DB에 맞게 설정한다.
+
+실제 MySQL Mapper 통합 테스트는 위 스키마와 시드만 적재된 별도 DB를 사용한다. DB 환경 변수 외에 `JOBSLAB_DB_INTEGRATION_TEST=true`를 설정한 뒤 `./gradlew test`를 실행한다. 설정하지 않으면 기존 DB 없는 테스트만 실행한다.
+
 ## 패키지 구조
 
 ```text

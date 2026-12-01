@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.jobslab.domain.job.mapper.JobRoleMapper">
+    <resultMap id="jobRole" type="com.ssafy.jobslab.domain.job.dto.JobRole">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="name" javaType="string"/>
+            <arg column="baseline_type" javaType="string"/>
+            <arg column="description" javaType="string"/>
+        </constructor>
+    </resultMap>
+    <select id="findAll" resultMap="jobRole">
+        SELECT id, name, baseline_type, description FROM job_role ORDER BY id
+    </select>
+</mapper>
