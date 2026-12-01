@@ -90,7 +90,7 @@ jobs:
               sha = pr['head']['sha'][:7]
               title = safe(pr['title'])
               status = '✅ 자동 병합 완료' if merged else '⏸️ 자동 병합 보류'
-              message = f'**{status}**\n- PR: #{number} {title}\n- 작성자: {author}\n- 검토 커밋: `{sha}`\n- 결과: {reason}\n\n[GitHub PR 확인](https://github.com/juhyung1/final_pjt/pull/{number})'
+              message = f'**{status}**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 검토 커밋: `{sha}`\n- 결과: {reason}'
               target = os.environ.get('MM_WEBHOOK', '')
               if not target.startswith('https://meeting.ssafy.com/hooks/'):
                   raise RuntimeError('Mattermost webhook unavailable')
@@ -154,14 +154,17 @@ jobs:
                   return
               review = latest_review(number)
               if review.get('commit_sha') != head or review.get('status') != 'completed':
-                  notify(pr, False, '최신 커밋의 Codex 리뷰 완료 대기')
+                  print(f'PR #{number}: waiting for Codex review; no notification')
                   return
               if review.get('has_unresolved_findings') is not False:
                   notify(pr, False, '미해결 리뷰 지적 또는 불확실한 결과 존재')
                   return
               ci_ok, reason = validated(number, head, base)
               if not ci_ok:
-                  notify(pr, False, reason)
+                  if reason == '빌드·테스트 진행 중' or (reason == '최신 PR과 master 조합의 CI 결과가 없음' and os.environ.get('GITHUB_EVENT_NAME') == 'issue_comment'):
+                      print(f'PR #{number}: waiting for validation; no notification')
+                  else:
+                      notify(pr, False, reason)
                   return
               # GitHub calculates mergeability asynchronously.
               for _ in range(3):
@@ -179,7 +182,7 @@ jobs:
               # Recheck freshness and enforce the expected head SHA in GitHub's merge API.
               review = latest_review(number)
               if review.get('commit_sha') != head or review.get('status') != 'completed' or review.get('has_unresolved_findings') is not False:
-                  notify(pr, False, '병합 직전 리뷰 상태가 변경됨')
+                  print(f'PR #{number}: review changed during evaluation; no notification')
                   return
               if api('/branches/master')['commit']['sha'] != base:
                   notify(pr, False, 'master 변경으로 CI 재검증 필요')
@@ -194,7 +197,7 @@ jobs:
               if not result.get('merged'):
                   notify(pr, False, 'GitHub 병합 미완료')
                   return
-              notify(pr, True, 'Codex 리뷰 완료 · 미해결 지적 0건 · 충돌 없음 · 빌드 및 테스트 통과')
+              notify(pr, True, '모든 검증 통과 (리뷰·충돌·빌드·테스트)')
 
           with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as file:
               event = json.load(file)
