@@ -1,5 +1,6 @@
 package com.ssafy.jobslab.domain.job.mapper;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,5 +28,9 @@ public interface JobRoleMapper {
 	List<BaselineItemRow> findBaseline(@Param("jobRoleId") long jobRoleId);
 
 	Optional<JobRoleDetailResponse.CareerNet> findCareerNet(@Param("jobRoleId") long jobRoleId);
+
+	int upsertCareerNet(@Param("jobRoleId") long jobRoleId, @Param("externalCode") String externalCode,
+			@Param("jobName") String jobName, @Param("summary") String summary,
+			@Param("syncedAt") LocalDateTime syncedAt);
 
 }
