@@ -1,0 +1,116 @@
+name: Codex review to Mattermost
+
+on:
+  issue_comment:
+    types: [created, edited]
+  workflow_dispatch:
+
+permissions:
+  pull-requests: read
+
+jobs:
+  notify:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.pull_request &&
+       github.event.comment.user.login == 'chatgpt-codex-connector[bot]' &&
+       github.event.comment.user.id == 199175422 &&
+       contains(github.event.comment.body, '<!-- codex-pull-request-review-summary -->'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send completed review summary
+        env:
+          MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+
+          def send(text):
+              target = os.environ['MM_WEBHOOK']
+              if not target.startswith('https://meeting.ssafy.com/hooks/'):
+                  raise RuntimeError('Missing or invalid Mattermost webhook')
+              data = json.dumps({'text': text}, ensure_ascii=False).encode('utf-8')
+              req = urllib.request.Request(target, data=data, headers={'Content-Type': 'application/json'}, method='POST')
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      if response.status != 200 or response.read().strip() != b'ok':
+                          raise RuntimeError('Mattermost did not acknowledge the message')
+              except Exception:
+                  raise RuntimeError('Mattermost delivery failed') from None
+
+          def state(body):
+              match = re.search(r'<!-- codex-review-state:v1 (.*?) -->', body or '', re.S)
+              if not match:
+                  return {}
+              try:
+                  return json.loads(match.group(1)).get('code_review', {})
+              except (ValueError, TypeError):
+                  return {}
+
+          def safe(value):
+              return re.sub(r'[\r\n\t]+', ' ', str(value)).replace('@', '＠').replace('<', '‹').replace('>', '›').replace('[', '(').replace(']', ')').replace('*', '').replace('`', '')[:250]
+
+          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
+              send('✅ **Codex 리뷰 실시간 알림 연동 테스트**\nGitHub Actions → Mattermost 전송 성공.')
+              raise SystemExit(0)
+
+          with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as file:
+              event = json.load(file)
+          issue = event['issue']
+          current = state(event['comment']['body'])
+          previous = state(event.get('changes', {}).get('body', {}).get('from', ''))
+          sha = current.get('commit_sha', '')
+          if current.get('status') != 'completed' or not re.fullmatch(r'[0-9a-f]{40}', sha):
+              raise SystemExit(0)
+          if previous.get('status') == 'completed' and previous.get('commit_sha') == sha and previous.get('has_any_findings') == current.get('has_any_findings') and previous.get('has_unresolved_findings') == current.get('has_unresolved_findings'):
+              raise SystemExit(0)
+          title = issue['title']
+          if title.lower().startswith('test:') or issue['number'] == 2:
+              raise SystemExit(0)
+
+          number = int(issue['number'])
+          login = issue['user']['login']
+          names = {'ares-0410': '유예린', 'juhyung1': '임주형', 'inji': '이인지', 'in22ji': '이인지'}
+          author = names.get(login, '이인지' if login.lower().startswith('inji') else safe(login))
+          link = f'https://github.com/juhyung1/final_pjt/pull/{number}'
+          finding_lines = []
+          if current.get('has_any_findings'):
+              # Retrieve only Codex inline review findings for this exact commit.
+              page = 1
+              while True:
+                  url = f'https://api.github.com/repos/juhyung1/final_pjt/pulls/{number}/comments?per_page=100&page={page}'
+                  req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json', 'User-Agent': 'codex-mm-notifier'})
+                  with urllib.request.urlopen(req, timeout=15) as response:
+                      rows = json.load(response)
+                  for row in rows:
+                      body = row.get('body', '')
+                      if row.get('user', {}).get('id') != 199175422 or row.get('commit_id') != sha or 'codex-code-review-finding:v1' not in body:
+                          continue
+                      severity_match = re.search(r'P[0-3] Badge', body)
+                      severity = severity_match.group(0).split()[0] if severity_match else '검토'
+                      heading = re.search(r'</sub></sub>\s*(.*?)\*\*', body)
+                      label = safe(heading.group(1) if heading else body.splitlines()[0])
+                      finding_lines.append(f'- [{severity}] {label}')
+                  if len(rows) < 100:
+                      break
+                  page += 1
+
+          if current.get('has_any_findings') and finding_lines:
+              result = f'⚠️ 개선 사항 {len(finding_lines)}건'
+          elif current.get('has_any_findings'):
+              result = '⚠️ 개선 사항 발견 (상세는 PR 확인)'
+          elif current.get('has_any_findings') is False:
+              result = '✅ 주요 문제 발견 없음'
+          else:
+              result = '✅ 검토 완료 (상세는 PR 확인)'
+
+          lines = ['🔍 **Codex 코드 리뷰 완료**', '', f'- PR: #{number} {safe(title)}', f'- 작성자: {author}', f'- 검토 커밋: `{sha[:7]}`', f'- 결과: {result}']
+          if finding_lines:
+              lines.extend(['', '**핵심 개선 사항**', *finding_lines[:10]])
+              if len(finding_lines) > 10:
+                  lines.append(f'외 {len(finding_lines)-10}건 — GitHub에서 확인')
+          lines.extend(['', f'[GitHub 리뷰 확인]({link})'])
+          send('\n'.join(lines))
+          PY
