@@ -32,6 +32,9 @@ springdoc:
 app:
   ai:
     api-key: ${AI_API_KEY:}
+    # SSAFY GMS 의 OpenAI 호환 주소와 기본 모델. 키가 아니므로 기본값을 여기 둔다.
+    base-url: ${AI_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
+    model: ${AI_MODEL:gpt-4o-mini}
   public-data:
     service-key: ${PUBLIC_DATA_SERVICE_KEY:}
   careernet:

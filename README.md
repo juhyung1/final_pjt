@@ -126,10 +126,14 @@ flowchart LR
 
 | 용도 | 변수 이름 |
 |---|---|
-| DB 접속 정보 | (작성 예정, `.env.example` 참고) |
-| 공공데이터포털 서비스 키 | (작성 예정, `.env.example` 참고) |
-| 커리어넷 API 키 | (작성 예정, `.env.example` 참고) |
-| 생성형 AI API 키 | (작성 예정, `.env.example` 참고) |
+| DB 접속 정보 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
+| 공공데이터포털 서비스 키 (NCS·구인표준직무기술서·채용정보 공용) | `PUBLIC_DATA_SERVICE_KEY` |
+| 커리어넷 API 키 | `CAREERNET_API_KEY` |
+| 생성형 AI API 키 (SSAFY GMS) | `AI_API_KEY` |
+| 생성형 AI 주소·모델 (선택, 기본값 있음) | `AI_BASE_URL`, `AI_MODEL` |
+
+- 키 값은 키 담당(임주형)에게 Mattermost 개인 메시지로 받는다. 채널·문서·커밋에는 붙이지 않는다.
+- 키가 비어 있어도 서버는 뜬다. 비어 있는 키 이름이 시작 로그에 WARN으로 나온다.
 
 ### 5.3 Database
 
@@ -139,7 +143,7 @@ flowchart LR
 
 ### 5.4 Back-End
 
-1. `.env`를 만든다. (작성 예정)
+1. 루트의 `.env.example`을 복사해 같은 폴더에 `.env`를 만들고 값을 채운다. (`cp .env.example .env`)
 2. 서버를 실행한다. (작성 예정)
 3. Swagger UI 주소: (작성 예정)
 

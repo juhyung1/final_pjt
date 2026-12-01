@@ -12,5 +12,6 @@
 | 이전 프로젝트 | 현재 트리에서 삭제됨 | [기능 이력](juhyung1/changes/2026-11-19-이전-프로젝트-기능과-데이터.md) |
 | PR 자동 병합 | [워크플로](../.github/workflows/codex-auto-merge.yml) | [기록](juhyung1/changes/2026-12-01-pr-검증과-자동병합.md) |
 | 리뷰 알림 | [워크플로](../.github/workflows/codex-review-mattermost.yml) | [알림 기록](juhyung1/changes/2026-12-01-codex-리뷰-알림.md) |
+| API 키 관리 | [.env.example](../.env.example) · [ExternalApiKeyChecker.java](../backend/src/main/java/com/ssafy/jobslab/global/config/ExternalApiKeyChecker.java) | [설계 결정](juhyung1/decisions/2026-12-01-api-키-관리.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
