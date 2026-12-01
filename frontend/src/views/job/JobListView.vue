@@ -175,6 +175,17 @@ watch(
   min-width: 0;
 }
 
+/* BaseInput 은 class 를 안쪽 input 에 붙인다. 그래서 줄의 첫 칸(감싸는 요소)을 줄여야
+   360px에서 검색 버튼이 카드 밖으로 밀리지 않는다. */
+.search__row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.search__row > :last-child {
+  flex-shrink: 0;
+}
+
 .search__reset {
   display: flex;
   justify-content: flex-end;
