@@ -1,0 +1,460 @@
+# 직무실험실 ERD 초안 (명세서 v1.3 기준)
+
+> 작성일: 2026-11-30 · 기준: 직무실험실_통합명세서_v1.3.md 16.1절·8절·9절·14절
+> ERD 총괄: 유예린 · schema.sql·Mapper: 이인지 · 12/01 확정 (v1.3 승인), 12/02 회의에서 확인 · 아래 다이어그램은 노션·GitLab에서 Mermaid로 바로 그려진다.
+
+---
+
+## 한눈에 보기
+
+필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
+
+| 도메인 | 테이블 | 주 담당 |
+|---|---|---|
+| ① 회원 | users, user_profile, user_interest_role | 이인지 |
+| ② 직무·역량 사전 (공공데이터) | job_role, ncs_unit, competency, role_competency, baseline_job_ability, skill, skill_alias, job_role_external | 임주형 |
+| ③ 경험·체크인 | experience, experience_competency, checkin | 이인지 |
+| ④ 분석·AI | analysis_snapshot, analysis_score, analysis_evidence, ai_job, ai_result, ai_call_log | 임주형 |
+| ⑤ 실험·회고 | experiment_proposal, experiment, retrospective | 임주형 |
+| ⑥ 공고 | job_posting, posting_requirement, scrap | 이인지(등록·스크랩), 임주형(검색·추출) |
+| ⑦ 커뮤니티·챌린지 | follow, post, comment, challenge, participation, certification | 이인지(커뮤니티), 임주형(챌린지) |
+
+## 공통 규칙
+
+- PK는 `bigint` 자동 증가. 모든 테이블에 `created_at`, 수정되는 테이블에는 `updated_at`을 둔다(다이어그램에서는 일부 생략).
+- 상태·종류 값은 `varchar` + 값 목록(CHECK 또는 서버 검증)으로 둔다. 다이어그램의 따옴표 안이 허용 값이다.
+- 문자셋은 `utf8mb4`. 비밀번호는 해시만 저장한다.
+- 공공데이터 원천 테이블(ncs_unit, baseline_job_ability)은 읽기 전용으로 적재만 한다.
+- 탈퇴 시 개인 기록(경험·체크인·분석·실험·회고·스크랩)은 삭제하고 계정은 비활성화한다(명세서 16.4절). 게시글·댓글은 남기고 작성자를 '탈퇴한 사용자'로 표시한다(11/30 결정). users 행은 남으므로 author_id FK는 그대로 둔다.
+
+---
+
+## ① 회원
+
+```mermaid
+erDiagram
+  users ||--|| user_profile : "프로필"
+  users ||--o{ user_interest_role : "관심 직무"
+  job_role ||--o{ user_interest_role : "선택됨"
+  users {
+    bigint id PK
+    varchar login_id UK
+    varchar password_hash
+    varchar name "계정 관리용, 비공개"
+    varchar nickname "공개용"
+    varchar role "USER·MENTOR·ADMIN"
+    varchar status "ACTIVE·WITHDRAWN"
+    datetime created_at
+  }
+  user_profile {
+    bigint user_id PK, FK
+    varchar learning_stage
+    int weekly_minutes "가용 시간"
+    varchar explore_goal "BROAD·COMPARE·PREPARE"
+    varchar project_name "있을 때만"
+    date project_end_date
+    varchar current_role
+  }
+  user_interest_role {
+    bigint user_id PK, FK
+    bigint job_role_id PK, FK
+  }
+```
+
+## ② 직무·역량 사전 (공공데이터)
+
+```mermaid
+erDiagram
+  job_role ||--o{ role_competency : "핵심 역량"
+  competency ||--o{ role_competency : "여러 직무 연결"
+  ncs_unit ||--o{ competency : "원천 능력단위"
+  job_role ||--o{ baseline_job_ability : "행별 배정"
+  competency ||--o{ skill : "기술"
+  skill ||--o{ skill_alias : "별칭"
+  job_role ||--o{ job_role_external : "커리어넷"
+  job_role {
+    bigint id PK
+    varchar name "백엔드·프론트엔드·데이터·QA"
+    varchar baseline_type "POSTING·NCS"
+    text description
+  }
+  ncs_unit {
+    bigint id PK
+    varchar ncs_code
+    varchar sub_class_name "세분류"
+    varchar unit_name "능력단위명"
+    text definition
+    int level
+    varchar version "최신 버전만 적재"
+    date base_date
+  }
+  competency {
+    bigint id PK
+    bigint ncs_unit_id FK
+    varchar display_name "화면 표현"
+    varchar dictionary_version "v1 12/03 고정"
+  }
+  role_competency {
+    bigint job_role_id PK, FK
+    bigint competency_id PK, FK
+  }
+  baseline_job_ability {
+    bigint id PK
+    bigint job_role_id FK
+    varchar occupation_name "구인 직종명"
+    varchar unit_name "표준직무내용"
+    varchar element_name "표준직무능력내용"
+    varchar baseline_type "POSTING·NCS"
+    varchar source
+    date base_date
+  }
+  skill {
+    bigint id PK
+    bigint competency_id FK
+    varchar name UK
+  }
+  skill_alias {
+    bigint id PK
+    bigint skill_id FK
+    varchar alias UK
+  }
+  job_role_external {
+    bigint id PK
+    bigint job_role_id FK
+    varchar provider "CAREERNET"
+    varchar external_code
+    varchar job_name
+    text summary
+    datetime synced_at
+  }
+```
+
+## ③ 경험·체크인
+
+```mermaid
+erDiagram
+  users ||--o{ experience : "작성"
+  experience ||--o{ experience_competency : "역량 태그"
+  competency ||--o{ experience_competency : "태그됨"
+  users ||--o{ checkin : "작성"
+  experience ||--o{ checkin : "체크인"
+  job_role ||--o{ checkin : "평가 직무"
+  experience {
+    bigint id PK
+    bigint user_id FK
+    date done_date
+    varchar type "CLASS·ASSIGNMENT·PROJECT·SELF"
+    text task "내가 한 일"
+    varchar output_link
+    int revision "수정 시 증가"
+    datetime created_at
+  }
+  experience_competency {
+    bigint experience_id PK, FK
+    bigint competency_id PK, FK
+    int level "1 도움 받아 · 2 독립"
+  }
+  checkin {
+    bigint id PK
+    bigint user_id FK
+    bigint experience_id FK
+    bigint job_role_id FK "선택, NULL 허용"
+    varchar reason "VOLUNTEER·ASSIGNED·REQUIRED·OTHER"
+    int retry_intent "다시 하고 싶은 정도 1~5, NULL 허용"
+    int immersion "몰입도 1~5, NULL 허용"
+    varchar difficulty "어려웠던 이유"
+    date done_date
+  }
+```
+
+## ④ 분석·AI
+
+```mermaid
+erDiagram
+  users ||--o{ analysis_snapshot : "분석"
+  analysis_snapshot ||--o{ analysis_score : "직무별 점수"
+  job_role ||--o{ analysis_score : "대상 직무"
+  analysis_snapshot ||--o{ analysis_evidence : "근거 참조"
+  users ||--o{ ai_job : "요청"
+  analysis_snapshot ||--o{ ai_job : "입력"
+  ai_job ||--o| ai_result : "결과"
+  ai_job ||--o{ ai_call_log : "호출 기록"
+  analysis_snapshot {
+    bigint id PK
+    bigint user_id FK
+    date period_start
+    date period_end
+    varchar explore_goal
+    int input_revision
+    varchar formula_version
+    varchar dictionary_version
+    varchar status "CURRENT·STALE·INVALIDATED"
+    datetime created_at
+  }
+  analysis_score {
+    bigint id PK
+    bigint snapshot_id FK
+    bigint job_role_id FK
+    decimal experience_score "경험 근거 점수"
+    decimal preference_score "다시 하고 싶은 정도"
+    int evidence_count
+    int preference_days
+    varchar quadrant
+    varchar hold_reason "판단 보류 이유"
+  }
+  analysis_evidence {
+    bigint id PK
+    bigint snapshot_id FK
+    varchar source_type "EXPERIENCE·CHECKIN·RETRO"
+    bigint source_id
+    int source_revision
+  }
+  ai_job {
+    bigint id PK
+    bigint owner_id FK
+    bigint snapshot_id FK "NULL 허용"
+    varchar feature "BRIEFING·EXPERIMENT·RETRO·EXTRACT"
+    varchar status "PENDING·RUNNING·SUCCEEDED·FAILED"
+    varchar input_hash
+    varchar prompt_version
+    varchar model
+    varchar idempotency_key UK
+    datetime created_at
+  }
+  ai_result {
+    bigint id PK
+    bigint ai_job_id FK, UK
+    json body
+    boolean validated
+  }
+  ai_call_log {
+    bigint id PK
+    bigint ai_job_id FK
+    int token_usage
+    int latency_ms
+    varchar validation_error "근거 ID·시간 위반, AI 평가 집계용"
+  }
+```
+
+## ⑤ 실험·회고
+
+```mermaid
+erDiagram
+  ai_job ||--o{ experiment_proposal : "AI 제안"
+  users ||--o{ experiment_proposal : "받음"
+  experiment_proposal ||--o| experiment : "수락"
+  users ||--o{ experiment : "소유"
+  job_role ||--o{ experiment : "목표 직무"
+  analysis_snapshot ||--o{ experiment : "시작 전·회고 후"
+  experiment ||--o| retrospective : "회고"
+  experiment_proposal {
+    bigint id PK
+    bigint ai_job_id FK
+    bigint user_id FK
+    bigint job_role_id FK
+    text task
+    int budget_minutes
+    varchar expected_output
+    varchar criterion "완료 조건"
+    text retro_question
+  }
+  experiment {
+    bigint id PK
+    bigint owner_id FK
+    bigint proposal_id FK, UK "NULL이면 직접 작성, 중복 수락 방지"
+    bigint job_role_id FK
+    text task
+    int budget_minutes
+    varchar expected_output
+    varchar criterion
+    varchar status "PLANNED·IN_PROGRESS·COMPLETED·STOPPED"
+    bigint before_snapshot_id FK "시작 전 분석"
+    bigint after_snapshot_id FK "회고 후 분석, JL10 비교"
+    varchar stop_reason
+  }
+  retrospective {
+    bigint id PK
+    bigint experiment_id FK, UK
+    text actual "실제 수행"
+    varchar output_link
+    varchar difficulty
+    int retry_intent "1~5"
+    datetime created_at
+  }
+```
+
+## ⑥ 공고
+
+```mermaid
+erDiagram
+  job_role ||--o{ job_posting : "직무"
+  users ||--o{ job_posting : "운영자 등록 JL18"
+  job_posting ||--o{ posting_requirement : "요구 역량"
+  competency ||--o{ posting_requirement : "매칭"
+  skill ||--o{ posting_requirement : "기술"
+  users ||--o{ scrap : "찜"
+  job_posting ||--o{ scrap : "찜됨"
+  job_posting {
+    bigint id PK
+    varchar provider "ALIO·MANUAL"
+    varchar external_id "provider와 함께 UK"
+    varchar title
+    varchar company
+    bigint job_role_id FK
+    varchar career_condition "NEWCOMER·EXPERIENCED·ANY"
+    varchar source_url
+    varchar ncs_codes
+    date published_at
+    date expires_at
+    datetime collected_at
+    varchar content_hash
+    varchar eval_split "TUNE·EVAL·NONE"
+    bigint registered_by FK "MANUAL일 때 운영자"
+  }
+  posting_requirement {
+    bigint id PK
+    bigint posting_id FK
+    bigint competency_id FK
+    bigint skill_id FK
+    varchar requirement_type "REQUIRED·PREFERRED·UNSPECIFIED"
+    text quote "원문 문장"
+    int quote_start "원문 내 인용 시작 위치"
+    int quote_end "원문 내 인용 끝 위치"
+    varchar extracted_by "AI·HUMAN"
+    varchar review_status "PENDING·APPROVED·EDITED·EXCLUDED"
+  }
+  scrap {
+    bigint id PK
+    bigint user_id FK
+    bigint posting_id FK
+    varchar reason "저장 이유"
+    text note
+    datetime saved_at
+  }
+```
+
+## ⑦ 커뮤니티·챌린지
+
+```mermaid
+erDiagram
+  users ||--o{ follow : "팔로워·팔로잉"
+  users ||--o{ post : "작성"
+  job_role ||--o{ post : "직무별 후기"
+  experiment ||--o{ post : "회고에서 공유"
+  post ||--o{ comment : "댓글"
+  users ||--o{ comment : "작성"
+  users ||--o{ challenge : "운영자 등록"
+  job_role ||--o{ challenge : "목표 직무"
+  challenge ||--o{ participation : "참여"
+  users ||--o{ participation : "참여함"
+  participation ||--o{ certification : "인증"
+  follow {
+    bigint follower_id PK, FK
+    bigint followee_id PK, FK
+    datetime created_at
+  }
+  post {
+    bigint id PK
+    bigint author_id FK
+    varchar board_type "REVIEW·MENTOR_QA·FREE"
+    bigint job_role_id FK "REVIEW면 필수"
+    bigint experiment_id FK "NULL 허용"
+    varchar title
+    text body
+    boolean anonymous
+    varchar visibility
+    datetime created_at
+  }
+  comment {
+    bigint id PK
+    bigint post_id FK
+    bigint author_id FK
+    text body
+    datetime created_at
+  }
+  challenge {
+    bigint id PK
+    bigint job_role_id FK
+    varchar title
+    text description
+    varchar image_path "서버가 새 파일명"
+    date start_date
+    date end_date
+    int target_count
+    boolean deleted
+    bigint created_by FK
+  }
+  participation {
+    bigint id PK
+    bigint challenge_id FK
+    bigint user_id FK
+    varchar status
+    datetime joined_at
+  }
+  certification {
+    bigint id PK
+    bigint participation_id FK
+    varchar activity_type "CHECKIN·EXPERIMENT"
+    bigint activity_id
+    datetime created_at
+  }
+```
+
+---
+
+## 주요 제약
+
+| 테이블 | 제약 | 이유 |
+|---|---|---|
+| users | login_id 유일 | 중복 가입 방지 |
+| user_interest_role, role_competency, experience_competency | 두 키 묶음이 PK | 같은 연결 중복 방지 |
+| skill_alias | alias 유일 | 'Spring Boot / 스프링'을 한 기술로 정규화 |
+| experiment | proposal_id 유일 (NULL 제외) | 수락 버튼을 연속 눌러도 실험 1건만 생성 |
+| retrospective, ai_result | experiment_id, ai_job_id 유일 | 1:1 |
+| ai_job | idempotency_key 유일 | 같은 AI 요청 중복 방지 |
+| job_posting | (provider, external_id) 유일 | 같은 공고 중복 집계 방지 |
+| scrap | (user_id, posting_id) 유일 | 같은 공고 중복 찜 방지 |
+| follow | (follower_id, followee_id) PK, follower_id ≠ followee_id | 중복·자기 팔로우 방지 |
+| participation | (challenge_id, user_id) 유일 | 중복 참여 방지 |
+| certification | (participation_id, activity_type, activity_id) 유일 | 같은 활동 중복 집계 방지 |
+| post | board_type = REVIEW이면 job_role_id 필수 | 직무별 후기(자율 프로젝트 '리뷰') |
+
+## 명세서 16.1과 달라진 점 (12/01 승인)
+
+| 추가·변경 | 이유 |
+|---|---|
+| user_interest_role 추가 | 프로필의 '관심 직무'를 여러 개 고를 수 있게 분리 |
+| job_role_external 추가 | 커리어넷 직업 정보를 팀 직무와 따로 저장(명세서 12절 '별도 테이블') |
+| experiment_proposal 분리 | AI 제안과 수락한 계획을 구분해 저장(명세서 11절) |
+| ai_job.snapshot_id 추가 | 어떤 분석 결과로 브리핑을 만들었는지 추적 |
+| job_posting.eval_split 추가 | 공고 40건을 조정용 20·평가용 20으로 나눔(JL05 결정) |
+| posting_requirement.extracted_by 추가 | AI 추출과 사람 정답을 구분(AI 평가) |
+| post.experiment_id 추가 | 회고 → 후기 공유 연결 |
+| analysis_snapshot.stale → status (CURRENT·STALE·INVALIDATED) | 수정된 근거(STALE)와 삭제된 근거(INVALIDATED)를 구분 (11/30 반영) |
+| ai_job.status = PENDING·RUNNING·SUCCEEDED·FAILED | 명세서 16.3과 맞춤, 처리 중 상태 추가 (11/30 반영) |
+| experiment.status DONE → COMPLETED | 명세서 16.3과 맞춤 (11/30 반영) |
+| posting_requirement.quote_start·quote_end 추가 | 명세서 16.1의 span, 인용 위치 검증용 (11/30 반영) |
+| checkin.retry_intent·immersion, retrospective.retry_intent = 1~5 | 선호 점수 산식(명세서 10절)과 맞춤 (11/30 반영) |
+| job_posting.career_condition = NEWCOMER·EXPERIENCED·ANY | JL03 경력 필터용, 공고 등록 시 값 고정 (11/30 반영) |
+| ERD 총괄 = 유예린 | schema.sql 작성·Mapper는 이인지 그대로 (11/30 반영) |
+| ERD v1.3 승인 (12/01) | 총괄 유예린, schema.sql·Mapper 이인지. 팀 사전 합의, 12/02 회의에서 확인 |
+
+## 여유 시 테이블 (지금은 만들지 않음)
+
+| 기능 | 테이블 |
+|---|---|
+| JL11 팀 초대·작업 피드백 | team, team_member, team_invite, peer_feedback |
+| JL13 연속 기록·배지 | badge, user_badge |
+| JL15 멘토 읽기 전용 공유 | share_link |
+| JL16 GitHub 계정 연결 | oauth_account, evidence_link |
+| JL17 역할 희망 카드 | role_card |
+
+## 12/02~03에 함께 확인할 것 (명세서 14절 접점)
+
+| 접점 | 관련 테이블 | 확인할 것 |
+|---|---|---|
+| 체크인 → 점수 계산 | checkin, experience_competency | 칸 이름 (척도는 1~5로 확정, 11/30) |
+| 분석·AI 결과 → 화면 | analysis_score, analysis_evidence, ai_result | 응답 JSON 형식 |
+| 회고 → 후기 공유 | retrospective, post | 회고 중 후기로 복사할 칸 |
+
+- 확정 (12/01): 공고 40건 CSV 머리글은 `job_posting`·`posting_requirement` 칸 이름 그대로 쓴다. 적재는 `schema.sql` insert (11/30).

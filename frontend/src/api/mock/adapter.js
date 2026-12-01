@@ -1,0 +1,161 @@
+// 백엔드가 없을 때 쓰는 axios 어댑터. VITE_USE_MOCK=true 일 때만 http.js 가 연결한다.
+// 데이터는 화면 흐름을 확인할 만큼만 두고, 모두 가짜 값이다.
+// 실제 API 명세(직무실험실_API명세_초안_v1.3)의 경로·필드 이름을 따른다.
+import { AxiosError } from 'axios'
+
+const LATENCY_MS = 300
+const SESSION_KEY = 'jobslab.mock.user'
+
+// --- 가짜 세션 (새로고침해도 유지되도록 sessionStorage 에 둔다) ---
+let sessionUser = readSession()
+
+function readSession() {
+  try {
+    return JSON.parse(sessionStorage.getItem(SESSION_KEY))
+  } catch {
+    return null
+  }
+}
+
+function writeSession(user) {
+  sessionUser = user
+  try {
+    if (user) sessionStorage.setItem(SESSION_KEY, JSON.stringify(user))
+    else sessionStorage.removeItem(SESSION_KEY)
+  } catch {
+    // 저장소를 못 쓰는 환경이면 메모리 값만 쓴다.
+  }
+}
+
+// --- 가짜 AI 작업: PENDING → RUNNING → SUCCEEDED(또는 FAILED) 를 약 4초에 걸쳐 거친다 ---
+const PENDING_MS = 1500
+const FINISH_MS = 4000
+let nextJobId = 1
+const jobs = new Map() // id → { id, feature, fail, startedAt }
+const jobsByKey = new Map() // Idempotency-Key → id
+
+function jobView(job) {
+  const elapsed = Date.now() - job.startedAt
+  if (elapsed < PENDING_MS) return { id: job.id, status: 'PENDING' }
+  if (elapsed < FINISH_MS) return { id: job.id, status: 'RUNNING' }
+  if (job.fail) {
+    return {
+      id: job.id,
+      status: 'FAILED',
+      error: { code: 'AI_JOB_FAILED', message: '테스트용 실패 응답이에요.' },
+    }
+  }
+  return {
+    id: job.id,
+    status: 'SUCCEEDED',
+    result: { summary: '테스트용 AI 결과입니다. (mock)' },
+  }
+}
+
+// --- 라우팅 ---
+function respond(config, status, data) {
+  const response = {
+    data,
+    status,
+    statusText: String(status),
+    headers: {},
+    config,
+    request: {},
+  }
+  if (status < 400) return response
+  throw new AxiosError(
+    `Request failed with status code ${status}`,
+    AxiosError.ERR_BAD_REQUEST,
+    config,
+    null,
+    response,
+  )
+}
+
+function errorBody(code, message) {
+  return { code, message, fieldErrors: [], requestId: 'mock' }
+}
+
+function handle(config) {
+  const method = (config.method ?? 'get').toLowerCase()
+  const url = (config.url ?? '').replace(/^\/api/, '').split('?')[0]
+  const body =
+    typeof config.data === 'string' && config.data ? JSON.parse(config.data) : (config.data ?? {})
+
+  if (method === 'post' && url === '/auth/login') {
+    if (!body.loginId || !body.password) {
+      const response = errorBody('VALIDATION_ERROR', '아이디와 비밀번호를 입력해 주세요.')
+      response.fieldErrors = [
+        ...(!body.loginId ? [{ field: 'loginId', reason: '필수값' }] : []),
+        ...(!body.password ? [{ field: 'password', reason: '필수값' }] : []),
+      ]
+      return respond(config, 400, response)
+    }
+    const isAdmin = body.loginId === 'admin'
+    writeSession({
+      id: isAdmin ? 1 : 2,
+      loginId: body.loginId,
+      nickname: isAdmin ? '테스트운영자' : '테스트사용자',
+      role: isAdmin ? 'ADMIN' : 'USER',
+    })
+    return respond(config, 200, sessionUser)
+  }
+
+  if (method === 'post' && url === '/auth/logout') {
+    writeSession(null)
+    return respond(config, 204, null)
+  }
+
+  // /auth/me 는 공개 세션 확인용, /users/me 는 로그인 전용. 둘 다 같은 세션을 본다.
+  if (method === 'get' && (url === '/auth/me' || url === '/users/me')) {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    return respond(config, 200, sessionUser)
+  }
+
+  if (method === 'post' && url === '/ai-jobs') {
+    const key = config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key']
+    if (key && jobsByKey.has(key)) {
+      return respond(config, 202, jobView(jobs.get(jobsByKey.get(key))))
+    }
+    const job = {
+      id: nextJobId++,
+      feature: body.feature,
+      fail: body.fail === true,
+      startedAt: Date.now(),
+    }
+    jobs.set(job.id, job)
+    if (key) jobsByKey.set(key, job.id)
+    return respond(config, 202, jobView(job))
+  }
+
+  const jobMatch = url.match(/^\/ai-jobs\/(\d+)(\/retry)?$/)
+  if (jobMatch) {
+    const job = jobs.get(Number(jobMatch[1]))
+    if (!job) return respond(config, 404, errorBody('AI_JOB_NOT_FOUND', '작업을 찾을 수 없어요.'))
+    if (method === 'get' && !jobMatch[2]) return respond(config, 200, jobView(job))
+    if (method === 'post' && jobMatch[2]) {
+      // 다시 시도하면 이번에는 성공하게 둔다.
+      job.fail = false
+      job.startedAt = Date.now()
+      return respond(config, 202, jobView(job))
+    }
+  }
+
+  return respond(
+    config,
+    404,
+    errorBody('MOCK_NOT_IMPLEMENTED', `mock 에 없는 요청이에요: ${method.toUpperCase()} ${url}`),
+  )
+}
+
+export function mockAdapter(config) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      try {
+        resolve(handle(config))
+      } catch (error) {
+        reject(error)
+      }
+    }, LATENCY_MS)
+  })
+}

@@ -1,0 +1,276 @@
+# 직무실험실 API 명세 초안 (v1.3)
+
+> 작성일: 2026-11-30 · 기준: 통합명세서 v1.2 16.2~16.4절, ERD 초안 v1.3, 명세서 요약 v1.3
+> 11/30 승인 (응답 모양 확정), 12/02 회의에서 확인한다. Swagger(springdoc)와 경로·응답 코드를 맞춘다.
+
+---
+
+## 1. 공통 규약
+
+### 1.1 기본
+
+| 항목 | 규칙 |
+|---|---|
+| 기본 경로 | `/api` |
+| 형식 | JSON, UTF-8. 날짜는 `YYYY-MM-DD`, 일시는 ISO-8601(`Asia/Seoul`) |
+| 필드 이름 | JSON은 camelCase, DB는 snake_case. MyBatis `mapUnderscoreToCamelCase=true` |
+| ID | 숫자(bigint) 그대로 보낸다 |
+| 인증 | Spring Security 세션(`JSESSIONID` 쿠키). Axios는 `withCredentials: true` |
+| CSRF | `CookieCsrfTokenRepository`. 쿠키 `XSRF-TOKEN` → 헤더 `X-XSRF-TOKEN`. GET 외 모든 요청에 필요 |
+| 권한 | `USER` · `MENTOR` · `ADMIN`. `/api/admin/**`는 ADMIN만 |
+
+### 1.2 성공 응답
+
+- 감싸지 않고 리소스를 그대로 돌려준다.
+- 목록은 페이지 형식으로 돌려준다.
+
+```json
+{
+  "content": [ { "id": 1 } ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 57
+}
+```
+
+- 쿼리: `?page=0&size=20&sort=doneDate,desc`
+
+### 1.3 오류 응답
+
+```json
+{
+  "code": "EXPERIENCE_NOT_FOUND",
+  "message": "경험 기록을 찾을 수 없어요.",
+  "fieldErrors": [ { "field": "task", "reason": "필수값" } ],
+  "requestId": "a1b2c3"
+}
+```
+
+### 1.4 상태 코드
+
+| 코드 | 쓰는 곳 |
+|---|---|
+| 200 | 조회·수정 성공 |
+| 201 | 생성 성공 (`Location` 헤더 포함) |
+| 202 | AI 작업 접수 |
+| 204 | 본문 없는 삭제 |
+| 400 | 입력 오류 |
+| 401 | 로그인 안 함·세션 만료 |
+| 403 | 권한 부족 (운영자 전용 등) |
+| 404 | 없는 자원, **타인의 비공개 자원** (존재 여부를 숨긴다) |
+| 409 | 상태 충돌, 중복 (아이디 중복, 중복 스크랩·팔로우·참여) |
+| 429 | AI 호출 한도 초과 |
+
+### 1.5 중복 요청 방지
+
+- 분석 요청, AI 요청, 실험 수락은 헤더 `Idempotency-Key`(UUID)를 보낸다.
+- 같은 키로 다시 오면 처음 결과를 그대로 돌려준다.
+
+---
+
+## 2. 엔드포인트 목록
+
+담당은 **API 담당**이다. 화면은 대부분 유예린이 맡는다(요약 4절).
+
+### 2.1 인증·회원 (이인지)
+
+| 기능 ID | 메서드 | 경로 | 요청 | 응답 | 권한 |
+|---|---|---|---|---|---|
+| F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role}` | 공개 |
+| F1310 | POST | `/api/auth/logout` | - | 204 | 로그인 |
+| F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role}` / 401 | 공개 |
+| F1310 | GET | `/api/auth/csrf` | - | 204 (CSRF 쿠키 발급) | 공개 |
+| F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 | 공개 |
+| F1306 | GET | `/api/users/check-login-id?value=` | - | 200 `{available}` | 공개 |
+| F1307 | GET | `/api/users/me` | - | 200 | 로그인 |
+| F1308 | PATCH | `/api/users/me` | nickname, learningStage | 200 | 로그인 |
+| F1309 | DELETE | `/api/users/me` | password | 204 (비활성화 + 세션 만료) | 로그인 |
+| F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 | 로그인 |
+| F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 | 로그인 |
+| F1307 | GET | `/api/users/{id}` | - | 200 공개 프로필(닉네임·공개 활동) | 로그인 |
+| 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 | ADMIN |
+
+### 2.2 경험 기록 = F1301~F1304 (이인지)
+
+| 기능 ID | 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|---|
+| F1301 | POST | `/api/experiences` | doneDate, type, task, outputLink, competencies[{competencyId, level}] | 201 `{id}` |
+| F1302 | GET | `/api/experiences?from=&to=&type=&competencyId=` | - | 200 페이지 |
+| F1302 | GET | `/api/experiences/{id}` | - | 200 기록 + 태그 + 체크인 |
+| F1303 | PATCH | `/api/experiences/{id}` | 작성 항목과 같음 | 200 (revision +1, 관련 분석 STALE) |
+| F1304 | DELETE | `/api/experiences/{id}` | - | 204 (관련 AI 결과 숨김) |
+
+- 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
+- 타인 기록은 404.
+
+### 2.3 체크인 = JL01 (이인지)
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| POST | `/api/checkins` | experienceId, jobRoleId?, reason, retryIntent?, immersion?, difficulty?, doneDate | 201 |
+| GET | `/api/checkins?experienceId=&jobRoleId=` | - | 200 페이지 |
+| GET·PATCH·DELETE | `/api/checkins/{id}` | - | 200 / 200 / 204 |
+
+- `retryIntent`, `immersion`은 1~5. 건너뛰면 null.
+- 수정·삭제 시 관련 분석을 STALE로 바꾼다.
+
+### 2.4 직무·역량 사전 = JL02 (임주형)
+
+| 메서드 | 경로 | 응답 |
+|---|---|---|
+| GET | `/api/job-roles?keyword=` | 200 직무 4종 목록 |
+| GET | `/api/job-roles/{id}` | 200 하는 일, 핵심 역량, 예시 작업, 커리어넷 설명, 출처·기준일 |
+| GET | `/api/job-roles/{id}/baseline` | 200 기준선 항목별 `내 기록 있음 / 미확인`, 기준 종류·출처·기준일 |
+| GET | `/api/competencies?jobRoleId=&keyword=` | 200 역량 목록 (경험 태그 선택용) |
+| GET | `/api/skills?keyword=` | 200 기술 목록 (별칭 포함 검색) |
+
+### 2.5 분석 = F1305·JL07·JL10 (임주형)
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| POST | `/api/analyses` | periodStart, periodEnd | 201 스냅샷 (`Idempotency-Key`) |
+| GET | `/api/analyses` | - | 200 이력 페이지 |
+| GET | `/api/analyses/latest` | - | 200 최신 스냅샷 |
+| GET | `/api/analyses/{id}` | - | 200 직무별 2축 점수·4분면·근거 수·보류 이유 |
+| GET | `/api/analyses/{id}/roles/{jobRoleId}/evidence` | - | 200 근거 목록 (경험·체크인·회고 링크) |
+| GET | `/api/analyses/compare?before=&after=` | - | 200 두 축 변화, 새 근거, 4분면 변화 (JL10 축소판) |
+
+`GET /api/analyses/{id}` 응답 예시:
+
+```json
+{
+  "id": 42,
+  "status": "CURRENT",
+  "periodStart": "2026-12-01",
+  "periodEnd": "2026-12-14",
+  "exploreGoal": "COMPARE",
+  "formulaVersion": "f1",
+  "dictionaryVersion": "v1",
+  "scores": [
+    {
+      "jobRoleId": 1,
+      "jobRoleName": "백엔드",
+      "experienceScore": 37.5,
+      "preferenceScore": null,
+      "evidenceCount": 3,
+      "preferenceDays": 1,
+      "quadrant": null,
+      "holdReason": "PREFERENCE_DAYS_LT_2"
+    }
+  ]
+}
+```
+
+- `quadrant`: `NEXT_CANDIDATE`(둘 다 50 이상) · `CHECK_PREFERENCE`(경험만 높음) · `EXPAND_EXPERIENCE`(선호만 높음) · `LOW_PRIORITY`(둘 다 낮음) · null(근거 부족)
+
+### 2.6 AI = F1316·F1317 (임주형)
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`), snapshotId?, jobRoleId?, experimentId? | 202 `{id, status}` (`Idempotency-Key`) |
+| GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error}` |
+| POST | `/api/ai-jobs/{id}/retry` | - | 202 |
+
+- 프론트는 `GET /api/ai-jobs/{id}`를 2초 간격으로 조회한다. 최대 60초까지 기다린다.
+- `status`: `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED`. `result`는 `SUCCEEDED`일 때만 있고 기능별 JSON(통합명세서 17.2절 스키마)이다. `error`는 `FAILED`일 때만 있고 `{code, message}`다.
+- 서버가 근거 ID를 검증한다. 실패하면 1회 재시도 후 `FAILED`로 바꾼다.
+
+### 2.7 실험·회고 = JL08·JL09 (임주형)
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/experiment-proposals?aiJobId=` | - | 200 AI 제안 목록 |
+| POST | `/api/experiment-proposals/{id}/accept` | 수정한 task·budgetMinutes 등(선택) | 201 실험 (`Idempotency-Key`, 중복 수락은 기존 실험 반환) |
+| POST | `/api/experiments` | jobRoleId, task, budgetMinutes, expectedOutput, criterion | 201 (직접 작성) |
+| GET | `/api/experiments?status=` | - | 200 페이지 |
+| GET·PATCH·DELETE | `/api/experiments/{id}` | - | 200 / 200 / 204 |
+| PATCH | `/api/experiments/{id}/status` | status, stopReason? | 200 / 409 잘못된 전이 |
+| PUT | `/api/experiments/{id}/retrospective` | actual, outputLink, difficulty, retryIntent | 200 (자동 재분석 요청) |
+
+- 상태 전이: `PLANNED → IN_PROGRESS → COMPLETED / STOPPED`
+- `COMPLETED`는 회고가 있어야 한다. 없으면 409.
+- 시작할 때 `beforeSnapshotId`, 회고 후 `afterSnapshotId`를 서버가 채운다.
+
+### 2.8 공고 = JL03~JL06·JL18
+
+| 기능 ID | 메서드 | 경로 | 요청 | 응답 | 담당 |
+|---|---|---|---|---|---|
+| JL03 | GET | `/api/postings?jobRoleId=&keyword=&skillId=&requirementType=&career=&gapOnly=&includeExpired=&sort=` | - | 200 페이지 | 임주형 |
+| JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시) | 임주형 |
+| JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 | 임주형 |
+| JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율 | 임주형 |
+| JL04 | GET | `/api/scraps` | - | 200 페이지 | 이인지 |
+| JL04 | POST | `/api/scraps` | postingId, reason, note | 201 / 409 중복 | 이인지 |
+| JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note | 200 / 204 | 이인지 |
+| JL18 | POST | `/api/admin/postings` | title, company, jobRoleId, sourceUrl, body, publishedAt, expiresAt, evalSplit | 201 | 이인지 |
+| JL18 | PATCH·DELETE | `/api/admin/postings/{id}` | - | 200 / 204 | 이인지 |
+| JL05 | POST | `/api/admin/postings/{id}/extract` | - | 202 AI 작업 (`feature=EXTRACT`) | 임주형 |
+| JL05 | GET | `/api/admin/requirements?reviewStatus=PENDING` | - | 200 검수 대기 목록 | 임주형 |
+| JL05 | PATCH | `/api/admin/requirements/{id}` | reviewStatus, competencyId?, skillId?, requirementType? | 200 | 임주형 |
+
+- `requirementType`: `REQUIRED`(DB `REQUIRED`만) · `ANY`(DB `REQUIRED`·`PREFERRED`·`UNSPECIFIED` 전부, 기본). `skillId`를 함께 보낼 때만 적용한다.
+- `career`: `NEWCOMER` · `EXPERIENCED` · `ANY`. `job_posting.career_condition`도 이 세 값으로 고정한다.
+- `gapOnly=true`: 내 공백 역량(JL06 공백 분석 결과)이 요구되는 공고만. 로그인 필요, 비회원은 401.
+- `sort`: `deadline`(마감 임박순, 기본) · `latest`(최신 등록순) · `recommended`(추천순). `recommended`는 로그인 필요, 비회원은 401.
+- `recommended` 규칙: 4분면 점수가 높은 관심 직무의 공고를 먼저 고르고, 그 안에서 근거 일치율 내림차순으로 정렬한다. 근거 일치율 = 공고 요구 역량 중 내 경험 기록에 근거가 있는 비율이고, 필수 역량에 가중치를 둔다. JL06 공백 분석 데이터를 재사용한다.
+- `includeExpired`: 기본 `false`(마감 공고 숨김). `true`면 마감 공고도 보인다. 통계(JL06·공고 비교)에는 마감 공고도 포함한다.
+- 실시간 탭(`/api/postings/live`)은 NCS `R600020` 고정 + `keyword`만 받는다. 추천순은 적용하지 않는다.
+
+### 2.9 홈 = JL12 (이인지)
+
+| 메서드 | 경로 | 응답 |
+|---|---|---|
+| GET | `/api/home` | 200 최근 기록 3건, 진행 중 실험, 회고할 실험, 저장 공고 3건, 안내 문구(`FIRST_EXPERIENCE`·`NEED_CHECKIN` 등) |
+
+### 2.10 커뮤니티 = F1311·F1314·F1315 (이인지)
+
+| 기능 ID | 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|---|
+| F1311 | POST·DELETE | `/api/users/{id}/follow` | - | 201 / 204, 자기 자신·중복은 409 |
+| F1311 | GET | `/api/users/{id}/followers` · `/api/users/{id}/followings` | - | 200 페이지 |
+| F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=` | - | 200 페이지 |
+| F1314 | POST | `/api/posts` | boardType, jobRoleId?, experimentId?, title, body, anonymous | 201 |
+| F1314 | GET·PATCH·DELETE | `/api/posts/{id}` | - | 200 / 200 / 204 (작성자만 수정·삭제) |
+| F1315 | GET·POST | `/api/posts/{id}/comments` | body | 200 / 201 |
+| F1315 | PATCH·DELETE | `/api/comments/{id}` | body | 200 / 204 |
+
+- `boardType=REVIEW`이면 `jobRoleId`가 필수다. 이게 직무별 실험 후기다.
+- 익명 글은 응답에서 작성자 정보를 빼고 보낸다.
+- 탈퇴한 회원의 글·댓글은 남긴다. 작성자는 `"탈퇴한 사용자"`로 보내고 프로필 링크는 뺀다.
+
+### 2.11 챌린지 = F1312·F1313 (임주형)
+
+| 기능 ID | 메서드 | 경로 | 요청 | 응답 | 권한 |
+|---|---|---|---|---|---|
+| F1312 | GET | `/api/challenges` | - | 200 | 로그인 |
+| F1312 | POST | `/api/challenges` | multipart: title, description, jobRoleId, startDate, endDate, targetCount, image | 201 | ADMIN |
+| F1312 | GET·DELETE | `/api/challenges/{id}` | - | 200 / 204 (소프트 삭제) | 로그인 / ADMIN |
+| F1313 | POST·DELETE | `/api/challenges/{id}/participation` | - | 201 / 204 | 로그인 |
+| F1313 | POST·DELETE | `/api/challenges/{id}/certifications` | activityType, activityId | 201 / 204, 달성도 반환 | 로그인 |
+
+- 이미지는 jpg·png·webp, 5MB 이하. 파일명은 서버가 새로 짓는다.
+
+---
+
+## 3. ERD 초안 v1.3과 맞춘 값
+
+아래 "반영한 값"대로 ERD 초안 v1.3을 고쳤다 (11/30).
+
+| 대상 | ERD v1.3 (반영 전) | 통합명세서 16.3 | 반영한 값 |
+|---|---|---|---|
+| experiment.status | PLANNED·IN_PROGRESS·**DONE**·STOPPED | …·**COMPLETED**·STOPPED | `COMPLETED` |
+| ai_job.status | PENDING·DONE·FAILED | QUEUED·RUNNING·SUCCEEDED·FAILED | `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED` |
+| posting_requirement.review_status | PENDING·APPROVED·EDITED·EXCLUDED | PENDING·APPROVED·REJECTED | ERD 쪽 유지 (수정 이력 구분 가능) |
+| analysis_snapshot 상태 | `stale` boolean | CURRENT·STALE·INVALIDATED | `status` varchar로 바꿈 (삭제된 근거 구분 필요) |
+| posting_requirement 인용 위치 | 없음 | `span` | `quote_start`, `quote_end` 추가 |
+
+## 4. 확정한 값 (11/30)
+
+| 항목 | 결정 |
+|---|---|
+| `immersion`·`retryIntent` 척도 | 둘 다 1~5 |
+| AI 결과 조회 방식 | 폴링(2초, 최대 60초). SSE는 쓰지 않음 |
+| 실시간 공고(`/postings/live`) | 10분 캐시, 실패 시 마지막 성공 데이터 표시 |
+| 데이터 내보내기(`/users/me/export`) | MVP에서 뺌 (여유 시 기능) |
+| JL03 공고 검색 필터 | 직무·키워드·기술·필수/우대·경력·내 공백 역량, 마감 임박순(기본)·최신순·추천순(로그인), 마감 공고 기본 숨김, 실시간 탭은 NCS 고정 + 키워드 |
+| 로그인·`/auth/me`·AI 작업 응답 모양 | 로그인·`/auth/me` = 200 `{id, loginId, nickname, role}` (`role`은 `USER`·`MENTOR`·`ADMIN`). `POST /ai-jobs` = 202 `{id, status}`. `GET /ai-jobs/{id}` = `{id, feature, status, result, error}` (`result`는 `SUCCEEDED`일 때만, `error {code, message}`는 `FAILED`일 때만) |

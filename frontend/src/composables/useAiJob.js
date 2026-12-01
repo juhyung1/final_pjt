@@ -1,0 +1,143 @@
+import { onScopeDispose, ref } from 'vue'
+import http, { toApiError } from '@/api/http'
+
+const POLL_INTERVAL_MS = 2000
+const POLL_TIMEOUT_MS = 60000
+const MAX_POLL_ERRORS = 3
+
+/**
+ * AI 작업 요청 + 폴링 (API 명세 2.6: POST /ai-jobs → 202, GET /ai-jobs/{id} 를 2초 간격, 최대 60초).
+ *
+ * status: idle · pending · running · succeeded · failed · timeout
+ * start(feature, payload): feature 는 BRIEFING · EXPERIMENT · RETRO. payload 는 요청 본문에 그대로 합친다.
+ * retry(): 실패면 POST /ai-jobs/{id}/retry, 시간 초과면 같은 작업을 다시 기다리고, 접수 전 실패면 처음부터 다시 요청한다.
+ * cancel(): 폴링만 멈추고 idle 로 돌아간다(서버 작업은 취소하지 않는다).
+ */
+export function useAiJob() {
+  const status = ref('idle')
+  const result = ref(null)
+  const error = ref(null)
+
+  let lastRequest = null // { feature, payload, idempotencyKey }
+  let jobId = null
+  let timer = null
+  let runToken = 0 // cancel/재시작 시 이전 폴링 루프를 무효화한다
+
+  function clearTimer() {
+    clearTimeout(timer)
+    timer = null
+  }
+
+  function reset() {
+    clearTimer()
+    runToken++
+    result.value = null
+    error.value = null
+  }
+
+  async function start(feature, payload = {}) {
+    reset()
+    lastRequest = { feature, payload, idempotencyKey: crypto.randomUUID() }
+    jobId = null
+    status.value = 'pending'
+    return submit()
+  }
+
+  async function submit() {
+    const token = ++runToken
+    try {
+      const { data } = await http.post(
+        '/ai-jobs',
+        { feature: lastRequest.feature, ...lastRequest.payload },
+        { headers: { 'Idempotency-Key': lastRequest.idempotencyKey } },
+      )
+      if (token !== runToken) return
+      jobId = data.id
+      applyJob(data)
+      if (!isFinished()) poll(token)
+    } catch (e) {
+      if (token !== runToken) return
+      fail(toApiError(e))
+    }
+  }
+
+  function poll(token) {
+    const deadline = Date.now() + POLL_TIMEOUT_MS
+    let errorCount = 0
+
+    const tick = async () => {
+      if (token !== runToken) return
+      if (Date.now() >= deadline) {
+        status.value = 'timeout'
+        return
+      }
+      try {
+        const { data } = await http.get(`/ai-jobs/${jobId}`)
+        if (token !== runToken) return
+        errorCount = 0
+        applyJob(data)
+        if (isFinished()) return
+      } catch (e) {
+        if (token !== runToken) return
+        // 일시적인 네트워크 오류는 몇 번 더 기다려 본다.
+        if (++errorCount >= MAX_POLL_ERRORS) return fail(toApiError(e))
+      }
+      timer = setTimeout(tick, POLL_INTERVAL_MS)
+    }
+
+    timer = setTimeout(tick, POLL_INTERVAL_MS)
+  }
+
+  function applyJob(job) {
+    if (job.status === 'SUCCEEDED') {
+      status.value = 'succeeded'
+      result.value = job.result ?? null
+    } else if (job.status === 'FAILED') {
+      fail(job.error ?? { code: 'AI_JOB_FAILED', message: 'AI 응답을 받지 못했어요.' })
+    } else {
+      status.value = job.status === 'RUNNING' ? 'running' : 'pending'
+    }
+  }
+
+  function fail(err) {
+    clearTimer()
+    error.value = err
+    status.value = 'failed'
+  }
+
+  function isFinished() {
+    return ['succeeded', 'failed', 'timeout'].includes(status.value)
+  }
+
+  async function retry() {
+    if (!lastRequest) return
+    // 접수 전에 실패했거나 아직 작업이 없으면 같은 요청을 새 키로 처음부터 보낸다.
+    if (jobId === null) return start(lastRequest.feature, lastRequest.payload)
+
+    const wasTimeout = status.value === 'timeout'
+    clearTimer()
+    const token = ++runToken
+    error.value = null
+    status.value = 'pending'
+    try {
+      if (!wasTimeout) await http.post(`/ai-jobs/${jobId}/retry`)
+      if (token !== runToken) return
+      poll(token)
+    } catch (e) {
+      if (token !== runToken) return
+      fail(toApiError(e))
+    }
+  }
+
+  function cancel() {
+    reset()
+    status.value = 'idle'
+  }
+
+  onScopeDispose(() => {
+    clearTimer()
+    runToken++
+  })
+
+  return { status, result, error, start, retry, cancel }
+}
