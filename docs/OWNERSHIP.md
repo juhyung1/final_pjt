@@ -1,0 +1,16 @@
+# 기능과 기록 찾아보기
+
+기능별 코드 경로와 관련 문서를 찾기 위한 표다. 실제 작업과 기록이 생기면 확인된 항목을 추가한다.
+
+| 기능 | 코드 경로 | 관련 문서 |
+|---|---|---|
+| 인증 기반·mock | [auth.js](../frontend/src/stores/auth.js) · [SecurityConfig.java](../backend/src/main/java/com/ssafy/jobslab/global/config/SecurityConfig.java) | [프로젝트 기반](ares-0410/2026-12-01-프로젝트-기반과-인증-흐름.md) |
+| AI 작업 재시도 | [useAiJob.js](../frontend/src/composables/useAiJob.js) | [재시도 기록](ares-0410/2026-12-01-ai-작업-재시도-중복-방지.md) |
+| 화면 설계·체크인 | [화면 설계서](07_화면설계서.md) | [설계 초안 기록](ares-0410/2026-12-01-화면설계와-체크인-초안.md) |
+| 경험 기록 화면 (과거 커밋) | 현재 브랜치 미포함 | [기록](ares-0410/changes/2026-12-01-경험-기록-화면.md) |
+| 역량 사전 | [생성 스크립트](../data/scripts/build_dictionary_v1.py) | [기록](LimJuHyung/changes/2026-12-01-역량-사전-시드.md) |
+| 이전 프로젝트 | 현재 트리에서 삭제됨 | [기능 이력](LimJuHyung/changes/2026-11-19-이전-프로젝트-기능과-데이터.md) |
+| PR 자동 병합 | [워크플로](../.github/workflows/codex-auto-merge.yml) | [기록](juhyung1/changes/2026-12-01-pr-검증과-자동병합.md) |
+| 리뷰 알림 | [워크플로](../.github/workflows/codex-review-mattermost.yml) | [알림 기록](juhyung1/changes/2026-12-01-codex-리뷰-알림.md) |
+
+작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
