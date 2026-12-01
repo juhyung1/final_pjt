@@ -62,4 +62,18 @@
     LIMIT 1
   </select>
 
+  <!--
+    커리어넷 동기화. 같은 직업 코드가 이미 있으면 이름·설명·동기화 시각을 새 값으로 바꾼다.
+    VALUES() 는 MySQL 8.0.20부터 경고가 나지만 동작하고, 테스트용 H2(MySQL 모드)도 이 문법만 받는다.
+  -->
+  <insert id="upsertCareerNet">
+    INSERT INTO job_role_external (job_role_id, provider, external_code, job_name, summary, synced_at)
+    VALUES (#{jobRoleId}, 'CAREERNET', #{externalCode}, #{jobName}, #{summary}, #{syncedAt})
+    ON DUPLICATE KEY UPDATE
+      job_role_id = VALUES(job_role_id),
+      job_name = VALUES(job_name),
+      summary = VALUES(summary),
+      synced_at = VALUES(synced_at)
+  </insert>
+
 </mapper>
