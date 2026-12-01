@@ -16,6 +16,7 @@
 |---|---|---|---|
 | 2026-12-01 | W1-05 직무·역량 API | `schema.sql` ② 구역 테이블 8개와 API 4개(직무 목록·상세·기준선, 역량 목록). 테스트는 H2 MySQL 모드 | [결정](decisions/2026-12-01-직무-역량-API.md) · [인수인계: 응답 예시·로컬 MySQL](handoffs/2026-12-01-직무-역량-API와-로컬-MySQL.md) |
 | 2026-12-01 | 커리어넷 동기화 | 직무 4종을 커리어넷 직업 코드에 연결해 "하는 일"을 `job_role_external`에 넣는다. `CAREERNET_SYNC_ON_STARTUP=true`일 때 시작 시 한 번 | [결정](decisions/2026-12-01-커리어넷-동기화.md) |
+| 2026-12-01 | W2-06 실시간 공공기관 공고 | `GET /api/postings/live`. 정보통신 진행 중 공고를 10분 캐시, 실패 시 마지막 데이터를 `stale`로 | [결정](decisions/2026-12-01-실시간-공공기관-공고.md) |
 
 ## 인프라·운영
 
@@ -31,6 +32,7 @@
 - 로컬 MySQL: PowerShell `&` 누락, root 비밀번호 재설정 → [인수인계](handoffs/2026-12-01-직무-역량-API와-로컬-MySQL.md#자주-막히는-곳)
 - 공고 시드: 토스 통합 공고 URL, 보이지 않는 문자, Excel 파일 잠금 → [공고 40건 결정의 트러블슈팅](decisions/2026-12-01-공고-40건-시드.md#트러블슈팅)
 - 커리어넷 동기화: 시작 시 DB 오류로 서버가 안 뜸, worktree에 `.env` 없음 → [커리어넷 동기화 결정의 트러블슈팅](decisions/2026-12-01-커리어넷-동기화.md#트러블슈팅)
+- 공공데이터포털 403 `SERVICE_KEY_IS_NOT_REGISTERED_ERROR`: Encoding 키 이중 인코딩 → [트러블슈팅](troubleshooting/2026-12-01-공공데이터-키-이중-인코딩-403.md)
 
 ## 이전 프로젝트
 
