@@ -1,0 +1,194 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+// S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
+// meta.auth: 회원 전용, meta.admin: 운영자 전용, 없으면 공개.
+const routes = [
+  { path: '/login', name: 'Login', component: () => import('@/views/auth/LoginView.vue') },
+  { path: '/signup', name: 'Signup', component: () => import('@/views/auth/SignupView.vue') },
+  {
+    path: '/me',
+    name: 'MyPage',
+    component: () => import('@/views/auth/MyPageView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/users/:id',
+    name: 'UserProfile',
+    component: () => import('@/views/auth/UserProfileView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/',
+    name: 'Home',
+    component: () => import('@/views/record/HomeView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiences',
+    name: 'ExperienceList',
+    component: () => import('@/views/record/ExperienceListView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiences/new',
+    name: 'ExperienceNew',
+    component: () => import('@/views/record/ExperienceFormView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiences/:id/edit',
+    name: 'ExperienceEdit',
+    component: () => import('@/views/record/ExperienceFormView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiences/:id',
+    name: 'ExperienceDetail',
+    component: () => import('@/views/record/ExperienceDetailView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/analysis',
+    name: 'Analysis',
+    component: () => import('@/views/record/AnalysisView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiments/proposals',
+    name: 'ExperimentProposal',
+    component: () => import('@/views/record/ExperimentProposalView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiments',
+    name: 'ExperimentList',
+    component: () => import('@/views/record/ExperimentListView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiments/:id',
+    name: 'ExperimentDetail',
+    component: () => import('@/views/record/ExperimentDetailView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiments/:id/retro',
+    name: 'ExperimentRetro',
+    component: () => import('@/views/record/ExperimentRetroView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiments/:id/compare',
+    name: 'ExperimentCompare',
+    component: () => import('@/views/record/ExperimentCompareView.vue'),
+    meta: { auth: true },
+  },
+  { path: '/jobs', name: 'JobList', component: () => import('@/views/job/JobListView.vue') },
+  {
+    path: '/jobs/:id',
+    name: 'JobDetail',
+    component: () => import('@/views/job/JobDetailView.vue'),
+  },
+  {
+    path: '/postings',
+    name: 'PostingList',
+    component: () => import('@/views/job/PostingListView.vue'),
+  },
+  {
+    path: '/postings/:id',
+    name: 'PostingDetail',
+    component: () => import('@/views/job/PostingDetailView.vue'),
+  },
+  {
+    path: '/scraps',
+    name: 'ScrapList',
+    component: () => import('@/views/job/ScrapListView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/jobs/:id/gap',
+    name: 'JobGap',
+    component: () => import('@/views/job/JobGapView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/community',
+    name: 'CommunityList',
+    component: () => import('@/views/community/CommunityListView.vue'),
+  },
+  {
+    path: '/community/:id',
+    name: 'PostDetail',
+    component: () => import('@/views/community/PostDetailView.vue'),
+  },
+  {
+    path: '/community/new',
+    name: 'PostNew',
+    component: () => import('@/views/community/PostFormView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/community/:id/edit',
+    name: 'PostEdit',
+    component: () => import('@/views/community/PostFormView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/challenges',
+    name: 'ChallengeList',
+    component: () => import('@/views/challenge/ChallengeListView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/challenges/:id',
+    name: 'ChallengeDetail',
+    component: () => import('@/views/challenge/ChallengeDetailView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/admin/postings',
+    name: 'AdminPosting',
+    component: () => import('@/views/admin/AdminPostingView.vue'),
+    meta: { admin: true },
+  },
+  {
+    path: '/admin/requirements',
+    name: 'AdminRequirement',
+    component: () => import('@/views/admin/AdminRequirementView.vue'),
+    meta: { admin: true },
+  },
+  {
+    path: '/admin/challenges',
+    name: 'AdminChallenge',
+    component: () => import('@/views/admin/AdminChallengeView.vue'),
+    meta: { admin: true },
+  },
+  {
+    path: '/admin/users',
+    name: 'AdminUser',
+    component: () => import('@/views/admin/AdminUserView.vue'),
+    meta: { admin: true },
+  },
+]
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+})
+
+// 가드는 세션 확인(GET /auth/me)을 앱 시작 후 한 번만 기다린다.
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+  await auth.ensureLoaded()
+
+  if (to.meta.auth && !auth.isLoggedIn) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  if (to.meta.admin && !auth.isAdmin) {
+    // 비로그인 운영자 화면 접근도 로그인이 아니라 홈으로 보낸다(홈은 다시 로그인 가드를 탄다).
+    return { path: '/' }
+  }
+})
+
+export default router
