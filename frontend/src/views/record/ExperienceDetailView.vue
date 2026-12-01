@@ -33,6 +33,12 @@ async function load() {
   const seq = ++requestSeq
   loading.value = true
   error.value = null
+  // 다른 기록으로 바뀌면 이전 기록과 삭제 확인창을 바로 지운다.
+  // 그래야 화면에 보이는 기록과 지워지는 기록이 어긋나지 않는다.
+  if (record.value && String(record.value.id) !== String(id.value)) {
+    record.value = null
+    confirmOpen.value = false
+  }
   try {
     const data = await getExperience(id.value)
     if (seq !== requestSeq) return
@@ -83,11 +89,13 @@ function askDelete() {
 }
 
 async function onDelete() {
-  if (deleting.value) return
+  // 화면에 보이는 기록만 지운다.
+  if (deleting.value || !record.value) return
+  const targetId = record.value.id
   deleting.value = true
   deleteError.value = ''
   try {
-    await deleteExperience(id.value)
+    await deleteExperience(targetId)
     await router.replace({ name: 'ExperienceList' })
   } catch (e) {
     const err = toApiError(e)
