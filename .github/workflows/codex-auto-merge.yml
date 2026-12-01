@@ -90,7 +90,7 @@ jobs:
               sha = pr['head']['sha'][:7]
               title = safe(pr['title'])
               status = '✅ 자동 병합 완료' if merged else '⏸️ 자동 병합 보류'
-              message = f'**{status}**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 검토 커밋: `{sha}`\n- 결과: {reason}'
+              message = f'**{status}**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 검토 커밋: `{sha}`\n- 결과: Codex 리뷰 완료 · {reason}'
               target = os.environ.get('MM_WEBHOOK', '')
               if not target.startswith('https://meeting.ssafy.com/hooks/'):
                   raise RuntimeError('Mattermost webhook unavailable')
@@ -110,6 +110,31 @@ jobs:
               if not summaries:
                   return {}
               return state(max(summaries, key=lambda c: (c['updated_at'], c['id']))['body'])
+
+          def finding_summary(number, head):
+              titles = []
+              try:
+                  for row in all_pages(f'/pulls/{number}/comments'):
+                      body = row.get('body') or ''
+                      if row.get('user', {}).get('id') != BOT_ID or row.get('user', {}).get('login') != BOT_LOGIN:
+                          continue
+                      if row.get('commit_id') != head or 'codex-code-review-finding:v1' not in body:
+                          continue
+                      severity = re.search(r'(P[0-3]) Badge', body)
+                      title = re.search(r'</sub></sub>\s*(.*?)\*\*', body)
+                      if title:
+                          label = safe(title.group(1))
+                          entry = f"[{severity.group(1) if severity else '검토'}] {label}"
+                          if entry not in titles:
+                              titles.append(entry)
+              except (urllib.error.URLError, ValueError, TypeError):
+                  pass
+              if not titles:
+                  return '미해결 리뷰 지적 존재 (PR 상세 확인)'
+              summary = '; '.join(titles[:3])
+              if len(titles) > 3:
+                  summary += f' 외 {len(titles)-3}건'
+              return '미해결 지적 존재 · ' + summary
 
           def validated(number, head, base):
               runs = all_pages('/actions/workflows/pr-validation.yml/runs?event=pull_request&head_sha=' + head, 'workflow_runs')
@@ -149,15 +174,16 @@ jobs:
               head, base = pr['head']['sha'], pr['base']['sha']
               # CI or merge policy edits must be consciously reviewed and merged by a human.
               paths = [f['filename'] for f in all_pages(f'/pulls/{number}/files')]
-              if any(p.startswith('.github/') for p in paths):
-                  notify(pr, False, 'GitHub Actions/정책 변경은 수동 병합 필요')
-                  return
               review = latest_review(number)
               if review.get('commit_sha') != head or review.get('status') != 'completed':
                   print(f'PR #{number}: waiting for Codex review; no notification')
                   return
               if review.get('has_unresolved_findings') is not False:
-                  notify(pr, False, '미해결 리뷰 지적 또는 불확실한 결과 존재')
+                  reason = finding_summary(number, head) if review.get('has_unresolved_findings') is True else '리뷰 결과 불확실 (PR 상세 확인)'
+                  notify(pr, False, reason)
+                  return
+              if any(p.startswith('.github/') for p in paths):
+                  notify(pr, False, 'GitHub Actions/정책 변경은 수동 병합 필요')
                   return
               ci_ok, reason = validated(number, head, base)
               if not ci_ok:
@@ -197,7 +223,7 @@ jobs:
               if not result.get('merged'):
                   notify(pr, False, 'GitHub 병합 미완료')
                   return
-              notify(pr, True, '모든 검증 통과 (리뷰·충돌·빌드·테스트)')
+              notify(pr, True, '미해결 지적 0건 · 충돌 없음 · 빌드 및 테스트 통과')
 
           with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as file:
               event = json.load(file)
