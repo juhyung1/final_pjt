@@ -42,7 +42,7 @@ app:
     base-url: https://www.career.go.kr/cnet/front/openapi
     # true 면 서버가 뜰 때 직무 설명을 한 번 받아 job_role_external 에 저장한다. 키가 없으면 건너뛴다.
     sync-on-startup: ${CAREERNET_SYNC_ON_STARTUP:false}
-    # 우리 직무 id → 커리어넷 직업 코드(job_cd). 고른 이유는 docs/juhyung1/decisions 의 커리어넷 동기화 문서에 있다.
+    # 우리 직무 id → 커리어넷 직업 코드(job_cd). 고른 이유: docs/juhyung1/decisions/2026-12-01-커리어넷-동기화.md
     job-codes:
       "[1]": 834    # 백엔드 → 시스템소프트웨어개발자
       "[2]": 443    # 프론트엔드 → 웹디자이너
