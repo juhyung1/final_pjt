@@ -1,0 +1,60 @@
+package com.ssafy.jobslab.domain.posting.controller;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.ssafy.jobslab.domain.posting.dto.PostingDtos.PostingDetail;
+import com.ssafy.jobslab.domain.posting.dto.PostingDtos.PostingItem;
+import com.ssafy.jobslab.domain.posting.service.PostingService;
+import com.ssafy.jobslab.global.auth.CurrentUser;
+import com.ssafy.jobslab.global.dto.PageResponse;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+/**
+ * API 명세 2.8 등록 공고 검색·상세 (JL03). 공개 API 지만 추천순·gapOnly 는 회원만 (비회원 401).
+ * /api/postings/** 는 SecurityConfig 에서 공개라서, 로그인 확인은 CurrentUser 가 한다.
+ */
+@Tag(name = "공고")
+@RestController
+@RequestMapping("/api/postings")
+public class PostingController {
+
+	private final PostingService postingService;
+	private final CurrentUser currentUser;
+
+	public PostingController(PostingService postingService, CurrentUser currentUser) {
+		this.postingService = postingService;
+		this.currentUser = currentUser;
+	}
+
+	@Operation(summary = "등록 공고 검색",
+			description = "직무·키워드(제목·회사)·기술(skillId + requirementType REQUIRED|ANY)·경력(NEWCOMER|EXPERIENCED|ANY)으로 거른다. "
+					+ "sort: deadline(기본, 마감 임박순)·latest·recommended(회원). gapOnly=true 는 회원 전용으로 내 공백 역량을 요구하는 공고만. "
+					+ "마감 공고는 includeExpired=true 일 때만. requirements 는 확정된 요구 역량, matchRate(0~1)는 추천순에서만 채운다.")
+	@GetMapping
+	public PageResponse<PostingItem> search(Authentication authentication,
+			@RequestParam(required = false) Long jobRoleId, @RequestParam(required = false) String keyword,
+			@RequestParam(required = false) Long skillId, @RequestParam(required = false) String requirementType,
+			@RequestParam(required = false) String career, @RequestParam(defaultValue = "false") boolean gapOnly,
+			@RequestParam(defaultValue = "false") boolean includeExpired,
+			@RequestParam(defaultValue = PostingService.SORT_DEADLINE) String sort,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+		PostingService.validate(sort, career, requirementType, page, size);
+		Long userId = PostingService.needsLogin(sort, gapOnly) ? currentUser.requireId(authentication) : null;
+		return postingService.search(userId, jobRoleId, keyword, skillId, requirementType, career, gapOnly,
+				includeExpired, sort, page, size);
+	}
+
+	@Operation(summary = "등록 공고 상세", description = "공개. 마감 공고도 보인다. 확정된 요구 역량과 인용 문장을 준다. 없으면 404 POSTING_NOT_FOUND.")
+	@GetMapping("/{id:\\d+}")
+	public PostingDetail get(@PathVariable long id) {
+		return postingService.get(id);
+	}
+
+}

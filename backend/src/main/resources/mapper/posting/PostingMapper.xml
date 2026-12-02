@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 PostingDtos 의 record 와 맞춘다. -->
+<mapper namespace="com.ssafy.jobslab.domain.posting.mapper.PostingMapper">
+
+  <!-- 확정된 요구: 검수 승인·수정, 또는 사람이 직접 넣고 검수 상태가 없는 것. 공백 분석(PostingGapMapper)과 같은 규칙. -->
+  <sql id="confirmed">
+    (pr.review_status IN ('APPROVED', 'EDITED') OR (pr.extracted_by = 'HUMAN' AND pr.review_status IS NULL))
+  </sql>
+
+  <sql id="postingColumns">
+    jp.id, jp.title, jp.company, jp.job_role_id, jr.name AS job_role_name, jp.career_condition, jp.source_url,
+    jp.published_at, jp.expires_at
+  </sql>
+
+  <sql id="searchWhere">
+    <where>
+      <if test="!c.includeExpired">
+        (jp.expires_at IS NULL OR jp.expires_at &gt;= #{c.today})
+      </if>
+      <if test="c.jobRoleId != null">
+        AND jp.job_role_id = #{c.jobRoleId}
+      </if>
+      <if test="c.keyword != null">
+        AND (jp.title LIKE CONCAT('%', #{c.keyword}, '%') OR jp.company LIKE CONCAT('%', #{c.keyword}, '%'))
+      </if>
+      <if test="c.career != null">
+        AND jp.career_condition = #{c.career}
+      </if>
+      <if test="c.skillId != null">
+        AND EXISTS (SELECT 1 FROM posting_requirement pr
+                    WHERE pr.posting_id = jp.id AND pr.skill_id = #{c.skillId} AND <include refid="confirmed"/>
+                    <if test="c.requiredOnly">AND pr.requirement_type = 'REQUIRED'</if>)
+      </if>
+      <!-- 공백 역량 = 확정된 요구 역량 중 내 경험 기록에 그 역량 태그가 하나도 없는 것 (JL06 과 같은 규칙) -->
+      <if test="c.gapOnly">
+        AND EXISTS (SELECT 1 FROM posting_requirement pr
+                    LEFT JOIN skill s ON s.id = pr.skill_id
+                    WHERE pr.posting_id = jp.id AND <include refid="confirmed"/>
+                      AND COALESCE(pr.competency_id, s.competency_id) IS NOT NULL
+                      AND COALESCE(pr.competency_id, s.competency_id) NOT IN (
+                        SELECT ec.competency_id FROM experience e
+                        JOIN experience_competency ec ON ec.experience_id = e.id
+                        WHERE e.user_id = #{c.userId}))
+      </if>
+    </where>
+  </sql>
+
+  <select id="findPostings" resultType="com.ssafy.jobslab.domain.posting.dto.PostingDtos$PostingRow">
+    SELECT <include refid="postingColumns"/>
+    FROM job_posting jp JOIN job_role jr ON jr.id = jp.job_role_id
+    <include refid="searchWhere"/>
+    <choose>
+      <when test="c.sort == 'latest'">ORDER BY jp.created_at DESC, jp.id DESC</when>
+      <!-- 마감 임박순: 마감 전(가까운 순) → 마감일 없음 → 이미 마감(includeExpired 일 때) -->
+      <otherwise>
+        ORDER BY CASE WHEN jp.expires_at IS NULL THEN 1 WHEN jp.expires_at &lt; #{c.today} THEN 2 ELSE 0 END,
+          jp.expires_at ASC, jp.id DESC
+      </otherwise>
+    </choose>
+    <if test="limit != null">LIMIT #{limit} OFFSET #{offset}</if>
+  </select>
+
+  <select id="countPostings" resultType="long">
+    SELECT COUNT(*) FROM job_posting jp
+    <include refid="searchWhere"/>
+  </select>
+
+  <select id="findPosting" resultType="com.ssafy.jobslab.domain.posting.dto.PostingDtos$PostingRow">
+    SELECT <include refid="postingColumns"/>
+    FROM job_posting jp JOIN job_role jr ON jr.id = jp.job_role_id
+    WHERE jp.id = #{id}
+  </select>
+
+  <select id="findBody" resultType="string">
+    SELECT body FROM job_posting WHERE id = #{id}
+  </select>
+
+  <select id="findRequirements" resultType="com.ssafy.jobslab.domain.posting.dto.PostingDtos$RequirementRow">
+    SELECT pr.id, pr.posting_id, pr.skill_id, s.name AS skill_name, c.id AS competency_id,
+      c.display_name AS competency_name, pr.requirement_type, pr.quote
+    FROM posting_requirement pr
+    LEFT JOIN skill s ON s.id = pr.skill_id
+    JOIN competency c ON c.id = COALESCE(pr.competency_id, s.competency_id)
+    WHERE pr.posting_id IN
+      <foreach collection="postingIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+      AND <include refid="confirmed"/>
+    ORDER BY pr.posting_id, pr.id
+  </select>
+
+  <select id="findEvidencedCompetencyIds" resultType="long">
+    SELECT DISTINCT ec.competency_id FROM experience e
+    JOIN experience_competency ec ON ec.experience_id = e.id
+    WHERE e.user_id = #{userId}
+  </select>
+
+  <!-- 관심 직무마다 가장 최근 분석(근거가 지워진 분석 제외)의 점수. 분석이 없으면 점수 칸이 null. -->
+  <select id="findInterestRoles" resultType="com.ssafy.jobslab.domain.posting.dto.PostingDtos$InterestRoleRow">
+    SELECT uir.job_role_id, sc.experience_score, sc.preference_score
+    FROM user_interest_role uir
+    LEFT JOIN analysis_score sc ON sc.job_role_id = uir.job_role_id
+      AND sc.snapshot_id = (SELECT MAX(id) FROM analysis_snapshot
+        WHERE user_id = #{userId} AND status &lt;&gt; 'INVALIDATED')
+    WHERE uir.user_id = #{userId}
+  </select>
+
+</mapper>
