@@ -1,12 +1,12 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { listScraps, updateScrap, deleteScrap } from '@/api/scraps'
-import { validateScrap, SCRAP_REASON_MAX, SCRAP_NOTE_MAX } from '@/api/postings'
+import { validateScrap, SCRAP_NOTE_MAX } from '@/api/postings'
 import { toApiError } from '@/api/http'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseEmpty from '@/components/base/BaseEmpty.vue'
-import BaseInput from '@/components/base/BaseInput.vue'
+import ScrapReasonInput from '@/components/posting/ScrapReasonInput.vue'
 import BaseTextarea from '@/components/base/BaseTextarea.vue'
 import BaseModal from '@/components/base/BaseModal.vue'
 import BaseSpinner from '@/components/base/BaseSpinner.vue'
@@ -56,7 +56,7 @@ onMounted(load)
       </nav>
     </template>
     <BaseModal v-model="editOpen" title="관심 공고 수정" :close-on-backdrop="!busy">
-      <form id="edit-scrap" class="form" @submit.prevent="save"><p v-if="error" role="alert">{{ error }}</p><BaseInput v-model="form.reason" label="저장 이유" required :maxlength="SCRAP_REASON_MAX" /><BaseTextarea v-model="form.note" label="메모 (선택)" :maxlength="SCRAP_NOTE_MAX" /></form>
+      <form id="edit-scrap" class="form" @submit.prevent="save"><p v-if="error" role="alert">{{ error }}</p><ScrapReasonInput v-model="form.reason" /><BaseTextarea v-model="form.note" label="메모 (선택)" :maxlength="SCRAP_NOTE_MAX" /></form>
       <template #footer><BaseButton variant="secondary" :disabled="busy" @click="editOpen = false">취소</BaseButton><BaseButton type="submit" form="edit-scrap" :loading="busy">저장</BaseButton></template>
     </BaseModal>
     <BaseModal v-model="deleteOpen" title="관심 공고 삭제" :close-on-backdrop="!busy"><p>저장한 공고를 삭제할까요?</p><p v-if="error" role="alert">{{ error }}</p><template #footer><BaseButton variant="secondary" :disabled="busy" @click="deleteOpen = false">취소</BaseButton><BaseButton :loading="busy" @click="remove">삭제</BaseButton></template></BaseModal>
