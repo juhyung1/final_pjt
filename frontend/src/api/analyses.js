@@ -157,7 +157,8 @@ export async function createAnalysis(payload, idempotencyKey) {
   const { data } = await http.post('/analyses', payload, {
     headers: { 'Idempotency-Key': idempotencyKey },
   })
-  return data
+  // 명세상 201 응답 본문이 만든 스냅샷이다. 본문이 없으면 null 을 돌려준다.
+  return data && data.id !== undefined ? normalizeAnalysis(data) : null
 }
 
 // 근거 한 줄. 명세에는 "경험·체크인·회고 링크"만 있고 필드 이름이 없다.

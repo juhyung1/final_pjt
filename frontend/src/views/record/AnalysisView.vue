@@ -107,14 +107,17 @@ async function runAnalysis() {
     pendingRun = { ...period, key: crypto.randomUUID() }
   }
   try {
-    await createAnalysis(period, pendingRun.key)
-    const latest = await getLatestAnalysis()
-    // 결과를 읽은 뒤에 키를 지운다. 읽기가 실패해 다시 누르면 같은 키로 보내서
-    // 서버가 이미 만든 분석을 돌려주게 한다(분석이 두 번 만들어지지 않는다).
-    pendingRun = null
-    if (latest) {
-      analysis.value = latest
+    // 201 응답의 스냅샷을 바로 쓴다. 본문이 없을 때만 최신 분석을 다시 읽는다.
+    const created =
+      (await createAnalysis(period, pendingRun.key)) ?? (await getLatestAnalysis())
+    // 분석을 손에 넣었을 때만 키를 지운다. 못 읽었으면 키를 남겨 두고,
+    // 다시 누르면 같은 키로 보내 서버가 이미 만든 분석을 돌려주게 한다(분석이 두 번 생기지 않는다).
+    if (created) {
+      pendingRun = null
+      analysis.value = created
       error.value = null
+    } else {
+      runError.value = { message: '분석 결과를 불러오지 못했어요. 다시 눌러 주세요.' }
     }
   } catch (e) {
     const err = toApiError(e)
