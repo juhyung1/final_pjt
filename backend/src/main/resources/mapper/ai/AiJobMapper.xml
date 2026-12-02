@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 AiJobDtos 의 record 와 맞춘다. -->
+<mapper namespace="com.ssafy.jobslab.domain.ai.mapper.AiJobMapper">
+
+  <sql id="jobColumns">id, owner_id, snapshot_id, feature, status, input_hash, idempotency_key, created_at</sql>
+
+  <insert id="insertJob" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO ai_job (owner_id, snapshot_id, feature, status, prompt_version, model, idempotency_key)
+    VALUES (#{ownerId}, #{snapshotId}, #{feature}, 'PENDING', #{promptVersion}, #{model}, #{idempotencyKey})
+  </insert>
+
+  <select id="findJob" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$JobRow">
+    SELECT <include refid="jobColumns"/> FROM ai_job WHERE id = #{id}
+  </select>
+
+  <select id="findJobByKey" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$JobRow">
+    SELECT <include refid="jobColumns"/> FROM ai_job WHERE idempotency_key = #{idempotencyKey}
+  </select>
+
+  <select id="countJobsSince" resultType="long">
+    SELECT COUNT(*) FROM ai_job WHERE owner_id = #{ownerId} AND created_at &gt;= #{since}
+  </select>
+
+  <update id="changeStatus">
+    UPDATE ai_job SET status = #{to}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id} AND status = #{from}
+  </update>
+
+  <update id="updateInput">
+    UPDATE ai_job SET input_hash = #{inputHash}, prompt_version = #{promptVersion}, model = #{model},
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = #{id}
+  </update>
+
+  <select id="findCachedBody" resultType="string">
+    SELECT r.body FROM ai_result r JOIN ai_job j ON j.id = r.ai_job_id
+    WHERE j.owner_id = #{ownerId} AND j.feature = #{feature} AND j.input_hash = #{inputHash}
+      AND j.status = 'SUCCEEDED' AND r.validated = TRUE AND j.id &lt;&gt; #{excludeJobId}
+    ORDER BY j.id DESC LIMIT 1
+  </select>
+
+  <insert id="insertResult">
+    INSERT INTO ai_result (ai_job_id, body, validated) VALUES (#{jobId}, #{body}, #{validated})
+  </insert>
+
+  <select id="findResultBody" resultType="string">
+    SELECT body FROM ai_result WHERE ai_job_id = #{jobId}
+  </select>
+
+  <insert id="insertCallLog">
+    INSERT INTO ai_call_log (ai_job_id, token_usage, latency_ms, validation_error)
+    VALUES (#{jobId}, #{tokenUsage}, #{latencyMs}, #{validationError})
+  </insert>
+
+  <select id="findLastError" resultType="string">
+    SELECT validation_error FROM ai_call_log WHERE ai_job_id = #{jobId} ORDER BY id DESC LIMIT 1
+  </select>
+
+  <!-- 검수를 마친(승인·수정) 공고 문장만 AI 에 보낸다 (05 문서 2.2). 검수 화면(W2-09) 전에는 비어 있다. -->
+  <select id="findReviewedQuotes" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$PostingQuoteRow">
+    SELECT pr.id, jp.job_role_id, pr.requirement_type, pr.quote
+    FROM posting_requirement pr JOIN job_posting jp ON jp.id = pr.posting_id
+    WHERE jp.job_role_id = #{jobRoleId} AND pr.review_status IN ('APPROVED', 'EDITED')
+      AND pr.quote IS NOT NULL AND pr.quote &lt;&gt; ''
+    ORDER BY pr.id LIMIT #{limit}
+  </select>
+
+</mapper>

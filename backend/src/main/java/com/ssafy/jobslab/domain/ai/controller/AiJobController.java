@@ -1,0 +1,60 @@
+package com.ssafy.jobslab.domain.ai.controller;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.Accepted;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CreateRequest;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobResponse;
+import com.ssafy.jobslab.domain.ai.service.AiJobService;
+import com.ssafy.jobslab.global.auth.CurrentUser;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+
+/** API 명세 2.6 AI 작업 (F1316 브리핑). 회원 전용이고 본인 작업만 보인다. 화면은 2초마다 최대 60초 조회한다. */
+@Tag(name = "AI 작업")
+@RestController
+@RequestMapping("/api/ai-jobs")
+public class AiJobController {
+
+	private final AiJobService aiJobService;
+	private final CurrentUser currentUser;
+
+	public AiJobController(AiJobService aiJobService, CurrentUser currentUser) {
+		this.aiJobService = aiJobService;
+		this.currentUser = currentUser;
+	}
+
+	@Operation(summary = "AI 작업 요청", description = "지금은 feature=BRIEFING(snapshotId 필수)만 받는다. "
+			+ "같은 Idempotency-Key 면 처음 만든 작업을 준다. 하루 한도를 넘으면 429 AI_RATE_LIMITED.")
+	@PostMapping
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	public Accepted create(Authentication authentication, @Valid @RequestBody CreateRequest request,
+			@RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey) {
+		return aiJobService.create(currentUser.requireId(authentication), request, idempotencyKey);
+	}
+
+	@Operation(summary = "AI 작업 조회", description = "result 는 SUCCEEDED 일 때만, error{code,message} 는 FAILED 일 때만.")
+	@GetMapping("/{id}")
+	public JobResponse get(Authentication authentication, @PathVariable long id) {
+		return aiJobService.get(currentUser.requireId(authentication), id);
+	}
+
+	@Operation(summary = "AI 작업 재시도", description = "FAILED 작업만. 아니면 409 AI_JOB_NOT_RETRYABLE.")
+	@PostMapping("/{id}/retry")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	public Accepted retry(Authentication authentication, @PathVariable long id) {
+		return aiJobService.retry(currentUser.requireId(authentication), id);
+	}
+
+}

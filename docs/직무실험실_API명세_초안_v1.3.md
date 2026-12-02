@@ -201,6 +201,12 @@
 - 프론트는 `GET /api/ai-jobs/{id}`를 2초 간격으로 조회한다. 최대 60초까지 기다린다.
 - `status`: `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED`. `result`는 `SUCCEEDED`일 때만 있고 기능별 JSON(통합명세서 17.2절 스키마)이다. `error`는 `FAILED`일 때만 있고 `{code, message}`다.
 - 서버가 근거 ID를 검증한다. 실패하면 1회 재시도 후 `FAILED`로 바꾼다.
+- 구현 (W1-12, 12/02): 지금은 `BRIEFING`만 받는다 (`snapshotId` 필수). `EXPERIMENT`는 W1-13, `RETRO`는 W2에서 연다.
+  - 같은 사용자·같은 `Idempotency-Key`면 처음 만든 작업을 준다. 같은 키로 다른 분석을 요청하면 409 `IDEMPOTENCY_KEY_REUSED`. 키가 없으면 서버가 만든다.
+  - 사용자별 하루(Asia/Seoul) 20회. 넘으면 429 `AI_RATE_LIMITED`. 같은 입력으로 이미 성공한 결과가 있으면 모델을 부르지 않고 그 결과를 쓴다.
+  - 브리핑 `result`: `{analysisId, status(COMPLETE·PARTIAL), summary, claims[{text, evidenceIds, evidenceType}], uncertainties, nextQuestions, promptVersion}`. 근거 ID는 `EXP-경험id`·`CHK-체크인id`·`REQ-공고요구id`, `evidenceType`은 `EXPERIENCE`·`CHECKIN`·`POSTING`·`MIXED`.
+  - `error.code`: `AI_INVALID_OUTPUT`(근거 검증 2회 실패) · `AI_UNAVAILABLE`(호출 실패) · `AI_NOT_CONFIGURED`(키 없음) · `AI_BUSY`(대기열 가득) · `ANALYSIS_NOT_FOUND`.
+  - 요청 오류: 400 `UNSUPPORTED_FEATURE`·`SNAPSHOT_REQUIRED`·`INVALID_IDEMPOTENCY_KEY`, 404 `ANALYSIS_NOT_FOUND`·`AI_JOB_NOT_FOUND`, 409 `ANALYSIS_INVALIDATED`(근거가 지워진 분석)·`AI_JOB_NOT_RETRYABLE`(실패가 아닌 작업 재시도).
 
 ### 2.7 실험·회고 = JL08·JL09 (임주형)
 

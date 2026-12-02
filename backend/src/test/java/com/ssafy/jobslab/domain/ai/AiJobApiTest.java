@@ -1,0 +1,298 @@
+package com.ssafy.jobslab.domain.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ssafy.jobslab.global.client.ai.AiChatClient;
+import com.ssafy.jobslab.global.client.ai.AiChatClient.AiCompletion;
+import com.ssafy.jobslab.global.client.ai.AiClientException;
+
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * AI 작업 API (W1-12 브리핑). 테스트 설정은 작업을 요청 스레드에서 바로 실행하고(app.ai.async=false),
+ * 모델 호출은 가짜(AiChatClient mock)라 실제 GMS 를 부르지 않는다.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+@WithMockUser(username = "tester")
+class AiJobApiTest {
+
+	@Autowired
+	MockMvc mockMvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
+
+	@Autowired
+	ObjectMapper objectMapper;
+
+	@MockitoBean
+	AiChatClient aiChatClient;
+
+	/** 테스트 전체가 한 트랜잭션이라 MyBatis 1차 캐시가 남는다. JdbcTemplate 으로 바꾼 뒤 비운다. */
+	@Autowired
+	org.mybatis.spring.SqlSessionTemplate sqlSession;
+
+	long tester;
+	long e1;
+	long e2;
+	long checkin;
+	long snapshotId;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		tester = insertUser("tester", "홍길동");
+		insertUser("other", "김철수");
+		e1 = insertExperience(tester, "2026-11-02", "회원 API 만들기");
+		e2 = insertExperience(tester, "2026-11-03", "주문 조회 쿼리 튜닝");
+		tag(e1, 1, 2);
+		tag(e2, 2, 2);
+		checkin = insertCheckin(tester, e1, 4, "2026-11-02");
+		insertCheckin(tester, e2, 3, "2026-11-03");
+		snapshotId = id(mockMvc.perform(post("/api/analyses").with(this::realCsrf)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"periodStart\":\"2026-11-01\",\"periodEnd\":\"2026-11-14\"}")));
+	}
+
+	@Test
+	void 브리핑은_202를_주고_근거_id가_맞으면_SUCCEEDED와_결과를_준다() throws Exception {
+		answer(good());
+		long jobId = id(requestBriefing("k1").andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.status").value("SUCCEEDED")));
+
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.feature").value("BRIEFING"))
+				.andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.error").doesNotExist())
+				.andExpect(jsonPath("$.result.analysisId").value(snapshotId))
+				.andExpect(jsonPath("$.result.status").value("PARTIAL"))
+				.andExpect(jsonPath("$.result.summary").value("백엔드 경험 기록이 있습니다."))
+				.andExpect(jsonPath("$.result.claims[0].evidenceIds[0]").value("EXP-" + e1))
+				.andExpect(jsonPath("$.result.claims[0].evidenceType").value("MIXED"))
+				.andExpect(jsonPath("$.result.uncertainties[0]").value("선호 응답이 더 필요합니다."))
+				.andExpect(jsonPath("$.result.nextQuestions[0]").value("다시 해 보고 싶은가요?"))
+				.andExpect(jsonPath("$.result.promptVersion").value("briefing-v1"));
+
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_call_log WHERE ai_job_id = ? AND validation_error IS NULL",
+				Long.class, jobId)).isEqualTo(1L);
+		assertThat(jdbc.queryForObject("SELECT prompt_version FROM ai_job WHERE id = ?", String.class, jobId))
+				.isEqualTo("briefing-v1");
+	}
+
+	@Test
+	void 모델에는_근거_id와_점수를_보내고_이름은_보내지_않는다() throws Exception {
+		answer(good());
+		requestBriefing("k1");
+		ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
+		verify(aiChatClient).complete(anyString(), userPrompt.capture());
+		assertThat(userPrompt.getValue())
+				.contains("EXP-" + e1, "CHK-" + checkin, "회원 API 만들기", "\"jobRole\":\"백엔드\"", "<data>")
+				.doesNotContain("홍길동", "tester");
+	}
+
+	@Test
+	void 없는_근거_id는_한_번_다시_부르고_또_틀리면_FAILED_AI_INVALID_OUTPUT() throws Exception {
+		answer(bad());
+		long jobId = id(requestBriefing("k1"));
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(jsonPath("$.status").value("FAILED"))
+				.andExpect(jsonPath("$.result").doesNotExist())
+				.andExpect(jsonPath("$.error.code").value("AI_INVALID_OUTPUT"));
+		verify(aiChatClient, times(2)).complete(anyString(), anyString());
+		assertThat(jdbc.queryForList("SELECT validation_error FROM ai_call_log WHERE ai_job_id = ? ORDER BY id",
+				String.class, jobId)).containsExactly("AI_INVALID_OUTPUT:UNKNOWN_EVIDENCE_ID",
+						"AI_INVALID_OUTPUT:UNKNOWN_EVIDENCE_ID");
+	}
+
+	@Test
+	void 첫_응답이_틀리고_두번째가_맞으면_SUCCEEDED() throws Exception {
+		when(aiChatClient.complete(anyString(), anyString()))
+				.thenReturn(new AiCompletion(bad(), 100), new AiCompletion(good(), 120));
+		long jobId = id(requestBriefing("k1"));
+		mockMvc.perform(get("/api/ai-jobs/" + jobId)).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		ArgumentCaptor<String> prompts = ArgumentCaptor.forClass(String.class);
+		verify(aiChatClient, times(2)).complete(anyString(), prompts.capture());
+		assertThat(prompts.getAllValues().get(1)).contains("UNKNOWN_EVIDENCE_ID");
+	}
+
+	@Test
+	void 같은_입력은_저장된_결과를_쓰고_모델을_다시_부르지_않는다() throws Exception {
+		answer(good());
+		long first = id(requestBriefing("k1"));
+		long second = id(requestBriefing("k2").andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		assertThat(second).isNotEqualTo(first);
+		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+		mockMvc.perform(get("/api/ai-jobs/" + second)).andExpect(jsonPath("$.result.summary").exists());
+	}
+
+	@Test
+	void 같은_Idempotency_Key는_같은_작업을_주고_다른_분석이면_409() throws Exception {
+		answer(good());
+		long first = id(requestBriefing("same"));
+		long again = id(requestBriefing("same"));
+		assertThat(again).isEqualTo(first);
+		long otherSnapshot = id(mockMvc.perform(post("/api/analyses").with(this::realCsrf)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"periodStart\":\"2026-11-01\",\"periodEnd\":\"2026-11-13\"}")));
+		postJob("{\"feature\":\"BRIEFING\",\"snapshotId\":" + otherSnapshot + "}", "same")
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+	}
+
+	@Test
+	void 호출_실패는_FAILED_AI_UNAVAILABLE이고_retry로_다시_실행한다() throws Exception {
+		when(aiChatClient.complete(anyString(), anyString()))
+				.thenThrow(new AiClientException("AI_UNAVAILABLE", "x"))
+				.thenReturn(new AiCompletion(good(), 100));
+		long jobId = id(requestBriefing("k1"));
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(jsonPath("$.status").value("FAILED"))
+				.andExpect(jsonPath("$.error.code").value("AI_UNAVAILABLE"))
+				.andExpect(jsonPath("$.error.message").exists());
+
+		mockMvc.perform(post("/api/ai-jobs/" + jobId + "/retry").with(this::realCsrf))
+				.andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.id").value(jobId))
+				.andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		mockMvc.perform(post("/api/ai-jobs/" + jobId + "/retry").with(this::realCsrf))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("AI_JOB_NOT_RETRYABLE"));
+	}
+
+	@Test
+	void 다른_사람의_작업과_분석은_404() throws Exception {
+		answer(good());
+		long jobId = id(requestBriefing("k1"));
+		long other = jdbc.queryForObject("SELECT id FROM users WHERE login_id = 'other'", Long.class);
+		jdbc.update("UPDATE ai_job SET owner_id = ? WHERE id = ?", other, jobId);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("AI_JOB_NOT_FOUND"));
+
+		jdbc.update("UPDATE analysis_snapshot SET user_id = ? WHERE id = ?", other, snapshotId);
+		sqlSession.clearCache();
+		requestBriefing("k2").andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("ANALYSIS_NOT_FOUND"));
+	}
+
+	@Test
+	void 지원하지_않는_기능과_분석_없는_요청은_400() throws Exception {
+		postJob("{\"feature\":\"EXPERIMENT\",\"snapshotId\":" + snapshotId + "}", "k1")
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("UNSUPPORTED_FEATURE"));
+		postJob("{\"feature\":\"BRIEFING\"}", "k2")
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SNAPSHOT_REQUIRED"));
+		postJob("{}", "k3")
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+	}
+
+	@Test
+	void 하루_한도를_넘으면_429() throws Exception {
+		for (int i = 0; i < 20; i++) {
+			jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key)"
+					+ " VALUES (?, ?, 'BRIEFING', 'FAILED', ?)", tester, snapshotId, "seed-" + i);
+		}
+		sqlSession.clearCache();
+		requestBriefing("k1")
+				.andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+	}
+
+	// ---- 도우미 ----
+
+	void answer(String content) {
+		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(content, 150));
+	}
+
+	String good() {
+		return """
+				{"analysisId": 999, "status": "COMPLETE", "summary": "백엔드 경험 기록이 있습니다.",
+				 "claims": [{"text": "회원 API 를 혼자 만든 기록이 있습니다.", "evidenceIds": ["EXP-%d", "CHK-%d"],
+				             "evidenceType": "EXPERIENCE"}],
+				 "uncertainties": ["선호 응답이 더 필요합니다."],
+				 "nextQuestions": ["다시 해 보고 싶은가요?"]}""".formatted(e1, checkin);
+	}
+
+	String bad() {
+		return """
+				{"summary": "요약", "claims": [{"text": "없는 근거", "evidenceIds": ["EXP-987654"]}]}""";
+	}
+
+	ResultActions requestBriefing(String key) throws Exception {
+		return postJob("{\"feature\":\"BRIEFING\",\"snapshotId\":" + snapshotId + "}", key);
+	}
+
+	ResultActions postJob(String body, String key) throws Exception {
+		return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+				.post("/api/ai-jobs").with(this::realCsrf).header("Idempotency-Key", key)
+				.contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+	/** AnalysisApiTest 와 같은 이유로 csrf() 대신 실제 쿠키·헤더를 쓴다. */
+	MockHttpServletRequest realCsrf(MockHttpServletRequest request) {
+		try {
+			jakarta.servlet.http.Cookie token = mockMvc.perform(get("/api/health")).andReturn().getResponse()
+					.getCookie("XSRF-TOKEN");
+			request.setCookies(token);
+			request.addHeader("X-XSRF-TOKEN", token.getValue());
+			return request;
+		} catch (Exception e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	long id(ResultActions result) throws Exception {
+		return objectMapper.readTree(result.andReturn().getResponse().getContentAsString()).get("id").asLong();
+	}
+
+	long insertUser(String loginId, String name) {
+		jdbc.update("INSERT INTO users (login_id, password_hash, name, nickname) VALUES (?, 'x', ?, ?)", loginId,
+				name, name);
+		return jdbc.queryForObject("SELECT id FROM users WHERE login_id = ?", Long.class, loginId);
+	}
+
+	long insertExperience(long userId, String doneDate, String task) {
+		jdbc.update("INSERT INTO experience (user_id, done_date, type, task) VALUES (?, ?, 'PROJECT', ?)", userId,
+				doneDate, task);
+		return jdbc.queryForObject("SELECT MAX(id) FROM experience", Long.class);
+	}
+
+	void tag(long experienceId, long competencyId, int level) {
+		jdbc.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, ?, ?)",
+				experienceId, competencyId, level);
+	}
+
+	long insertCheckin(long userId, long experienceId, int retryIntent, String doneDate) {
+		jdbc.update("INSERT INTO checkin (user_id, experience_id, job_role_id, reason, retry_intent, immersion, done_date)"
+				+ " VALUES (?, ?, 1, '재미있었다', ?, 4, ?)", userId, experienceId, retryIntent, doneDate);
+		return jdbc.queryForObject("SELECT MAX(id) FROM checkin", Long.class);
+	}
+
+}
