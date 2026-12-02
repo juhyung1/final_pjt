@@ -61,15 +61,6 @@ function newEvidenceOf(beforeId, afterId) {
         title: '공개 데이터 월별 추이 차트',
         date: '2026-11-25',
       },
-      {
-        sourceType: 'CHECKIN',
-        sourceId: 2,
-        jobRoleId: 3,
-        experienceId: 2,
-        experimentId: null,
-        title: '공개 데이터 월별 추이 차트',
-        date: '2026-11-26',
-      },
     ]
   }
   if (beforeId === 42 && afterId === 43) {
@@ -82,6 +73,16 @@ function newEvidenceOf(beforeId, afterId) {
         experimentId: null,
         title: '로그인·회원가입 화면 구현',
         date: '2026-12-01',
+      },
+      // 체크인 2 는 경험 3(로그인·회원가입 화면)에 붙은 체크인이다(mock/experiences.js).
+      {
+        sourceType: 'CHECKIN',
+        sourceId: 2,
+        jobRoleId: 2,
+        experienceId: 3,
+        experimentId: null,
+        title: '로그인·회원가입 화면 구현',
+        date: '2026-11-18',
       },
     ]
   }

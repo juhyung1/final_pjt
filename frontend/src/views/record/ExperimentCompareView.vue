@@ -110,8 +110,12 @@ const holdNotes = computed(() => {
   return [before && `전: ${before}`, after && `후: ${after}`].filter(Boolean)
 })
 
-// 후 분석 뒤에 기록을 고치면 그 기록은 새 근거에서 빠지고 후 분석이 STALE 이 된다.
-const afterStale = computed(() => compare.value?.after?.status === 'STALE')
+// 분석 뒤에 근거 기록을 고치면 STALE, 지우면 INVALIDATED 가 된다. 전·후 어느 쪽이든 그러면
+// 저장된 점수와 새 근거가 지금 기록과 다를 수 있어서 안내한다.
+const UNRELIABLE = ['STALE', 'INVALIDATED']
+const unreliable = computed(() =>
+  [compare.value?.before?.status, compare.value?.after?.status].some((s) => UNRELIABLE.includes(s)),
+)
 
 const beforeQuadrant = computed(() => quadrantInfo(role.value?.quadrant.before))
 const afterQuadrant = computed(() => quadrantInfo(role.value?.quadrant.after))
@@ -214,8 +218,9 @@ const proposalLink = computed(() => ({
       <BaseEmpty v-else-if="compare && !role" message="이 직무의 비교 정보가 없어요." />
 
       <template v-else-if="compare">
-        <p v-if="afterStale" class="same" role="status">
-          분석 뒤에 기록이 바뀌었어요. 바뀐 기록은 이 비교에 들어 있지 않아요.
+        <p v-if="unreliable" class="same" role="status">
+          분석 뒤에 기록이 바뀌거나 지워졌어요. 이 비교는 분석할 때의 기록 기준이라 지금 기록과 다를
+          수 있어요.
         </p>
         <p v-if="!changed" class="same" role="status">달라진 점이 아직 없어요.</p>
 
