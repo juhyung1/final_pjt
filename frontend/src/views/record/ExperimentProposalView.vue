@@ -50,6 +50,7 @@ onMounted(async () => {
 })
 
 function onRoleChange(value) {
+  if (busy.value) return
   const query = { ...route.query }
   if (value) query.jobRoleId = String(value)
   else delete query.jobRoleId
@@ -174,8 +175,10 @@ const basis = computed(() => {
     <BaseCard>
       <div class="ask">
         <div class="ask__role">
+          <!-- 제안을 받는 동안에는 직무를 못 바꾸게 한다. 바꾸면 이전 직무의 제안이 새 직무 이름 아래 뜬다. -->
           <BaseSelect
             :model-value="jobRoleId"
+            :disabled="busy"
             label="직무"
             :hint="
               rolesError ? '직무 목록을 불러오지 못했어요. 직무를 정하지 않고 받을 수 있어요.' : ''
