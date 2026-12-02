@@ -88,7 +88,28 @@
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 | 로그인 |
 | F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 | 로그인 |
 | F1307 | GET | `/api/users/{id}` | - | 200 공개 프로필(닉네임·공개 활동) | 로그인 |
-| 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 | ADMIN |
+| 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
+| 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
+
+- 구현 (JOB-59, 12/02): 활성 회원만 최근 가입순(id 내림차순)으로 준다. 탈퇴 회원은 목록에서 빠지고 역할 변경도 404다. `keyword`는 앞뒤 공백을 지우고 `loginId`·`nickname` 부분 일치로 찾는다(`%`·`_`는 글자 그대로). 비밀번호 해시·이름·상태는 보내지 않는다. 결정 근거는 [회원 권한 API 결정](inji0212/decisions/2026-12-02-회원-권한-API.md).
+- 목록: `page` 0부터, `size` 기본 20·1~50 (확인 필요). `keyword`는 50자 이하.
+
+```json
+GET /api/admin/users?keyword=kim&page=0&size=20
+200 {"content": [{"id": 12, "loginId": "kim01", "nickname": "김멘토", "role": "USER", "createdAt": "2026-12-02T10:15:30"}], "page": 0, "size": 20, "totalElements": 1}
+```
+
+- 역할 변경: `role`은 `USER`·`MENTOR`만 받는다(대소문자 구분). 같은 역할이면 바꾸지 않고 200이다. 대상 행을 `SELECT ... FOR UPDATE`로 잠그고 바꾼다. CSRF 필요.
+
+```json
+PATCH /api/admin/users/12/role   {"role": "MENTOR"}
+200 {"id": 12, "loginId": "kim01", "nickname": "김멘토", "role": "MENTOR", "createdAt": "2026-12-02T10:15:30"}
+```
+
+- 에러: 400 `INVALID_PAGE`(page·size 범위) · 400 `INVALID_KEYWORD`(50자 초과) · 400 `INVALID_ROLE`(`USER`·`MENTOR` 밖, `ADMIN`, 누락) · 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) · 409 `ADMIN_ROLE_LOCKED`(대상이 ADMIN). 공통으로 USER·MENTOR 403 `FORBIDDEN`, 비로그인 401 `UNAUTHORIZED`, CSRF 없으면 403이다.
+- 역할 전환 규칙 (확인 필요): `USER`↔`MENTOR`만 바꾼다. ADMIN은 이 API로 주지도 거두지도 않는다. 요청자가 ADMIN이므로 자기 자신 변경도 409로 막힌다. ADMIN 지정·해제는 DB에서 직접 한다.
+- 세션 반영: 역할이 바뀐 회원의 기존 세션은 끊지 않는다. 세션 필터가 요청마다 `users`의 `role`로 권한을 다시 만들어 다음 요청부터 새 역할이 적용된다. 로그아웃·재로그인은 필요 없다.
+- 화면 A-04(`AdminUserView.vue`)는 화면 담당 몫이라 이번에 고치지 않았다. 프론트 함수는 `frontend/src/api/adminUsers.js`.
 
 ### 2.2 경험 기록 = F1301~F1304 (이인지)
 
