@@ -231,6 +231,22 @@ class AnalysisApiTest {
 	}
 
 	@Test
+	void 두_분석_뒤에_고친_기록은_새_근거를_만들지_않는다() throws Exception {
+		long before = id(postBody("""
+				{"periodStart":"2026-11-01","periodEnd":"2026-11-13"}"""));
+		long after = id(createAnalysis(null));
+		// 두 분석이 끝난 뒤 e1 에 다른 직무 역량을 붙이며 고친다.
+		jdbc.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, 3, 2)", e1);
+		jdbc.update("UPDATE experience SET revision = revision + 1 WHERE id = ?", e1);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + before).param("after", "" + after))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.newEvidence", hasSize(0)));
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + after).param("after", "" + after))
+				.andExpect(jsonPath("$.newEvidence", hasSize(0)));
+	}
+
+	@Test
 	void 전후_비교는_남의_분석이면_404_값이_없으면_400() throws Exception {
 		long mine = id(createAnalysis(null));
 		mockMvc.perform(get("/api/analyses/compare").param("before", "" + mine).param("after", "" + mine).with(

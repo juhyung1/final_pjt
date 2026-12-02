@@ -7,6 +7,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -119,8 +120,9 @@ public class AnalysisService {
 	/**
 	 * 두 분석 비교 (JL10 축소판). 둘 다 본인 것이어야 한다(아니면 404). 순서는 요청 그대로 before → after 로 본다.
 	 * 새 근거 = after 에서 그 직무의 근거인데 before 에서는 그 직무의 근거가 아니었던 것.
-	 * 근거 행에는 직무가 없어 직무 소속은 지금 태그로 다시 맞춘다. 그래서 before 이후 고쳐진 기록(revision 이 다름)은
-	 * before 때 소속을 알 수 없으므로 새 근거로 본다.
+	 * 근거 행에는 직무가 없다. 두 분석에 같은 revision 으로 저장된 기록은 두 시점의 태그가 같으므로 어느 직무에서도
+	 * 새 근거가 아니다. before 에 없었거나 두 분석 사이에 고쳐진(revision 이 다름) 기록만 새 근거로 본다.
+	 * 지금 태그와 비교하지 않으므로 두 분석 뒤의 수정은 결과를 바꾸지 않는다.
 	 */
 	public CompareResponse compare(long userId, long beforeId, long afterId) {
 		AnalysisResponse before = getAnalysis(userId, beforeId);
@@ -130,12 +132,17 @@ public class AnalysisService {
 		Set<Long> roleIds = new TreeSet<>(beforeScores.keySet());
 		roleIds.addAll(afterScores.keySet());
 
-		Set<String> unchangedSinceBefore = new HashSet<>();
-		for (EvidenceStateRow e : analysisMapper.findEvidenceStates(List.of(beforeId))) {
-			if (e.currentRevision() != null && e.currentRevision() == e.sourceRevision()) {
-				unchangedSinceBefore.add(e.sourceType() + ":" + e.sourceId());
+		Map<String, Integer> beforeRevisions = new HashMap<>();
+		Set<String> sameInBoth = new HashSet<>();
+		List<EvidenceStateRow> states = analysisMapper.findEvidenceStates(List.of(beforeId, afterId));
+		states.stream().filter(e -> e.snapshotId() == beforeId)
+				.forEach(e -> beforeRevisions.put(e.sourceType() + ":" + e.sourceId(), e.sourceRevision()));
+		states.stream().filter(e -> e.snapshotId() == afterId).forEach(e -> {
+			String key = e.sourceType() + ":" + e.sourceId();
+			if (Integer.valueOf(e.sourceRevision()).equals(beforeRevisions.get(key))) {
+				sameInBoth.add(key);
 			}
-		}
+		});
 
 		List<Role> roles = new ArrayList<>();
 		List<NewEvidence> newEvidence = new ArrayList<>();
@@ -150,13 +157,8 @@ public class AnalysisService {
 			if (a == null) {
 				continue;
 			}
-			Set<String> seen = new HashSet<>();
-			if (b != null) {
-				evidenceItems(beforeId, roleId).stream().map(i -> i.sourceType() + ":" + i.sourceId())
-						.filter(unchangedSinceBefore::contains).forEach(seen::add);
-			}
 			for (Item i : evidenceItems(afterId, roleId)) {
-				if (!seen.contains(i.sourceType() + ":" + i.sourceId())) {
+				if (!sameInBoth.contains(i.sourceType() + ":" + i.sourceId())) {
 					newEvidence.add(new NewEvidence(i.sourceType(), i.sourceId(), roleId, i.experienceId(), null,
 							i.title(), i.doneDate()));
 				}
