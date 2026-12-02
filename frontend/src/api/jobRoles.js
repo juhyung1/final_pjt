@@ -1,5 +1,6 @@
 // 직무·역량 사전 API (JL02): 직무 4종 목록·상세·기준선. 경로는 API 명세 초안 v1.3 2.4절을 따른다.
-// 응답 필드 이름이 명세에 정해지지 않은 곳은 normalize* 에서 한 번에 맞춘다.
+// 응답 모양은 백엔드 DTO(JobRoleSummaryResponse·JobRoleDetailResponse·BaselineResponse)를 따른다.
+// 화면이 쓰는 모양으로는 normalize* 에서 한 번에 바꾼다.
 // 목록·상세는 공개 API 라 비회원도 부른다. 기준선만 회원 전용이라 로그인했을 때만 부른다.
 import http from './http'
 
@@ -19,8 +20,9 @@ function cleanParams(params = {}) {
   )
 }
 
-// 역량 이름 필드가 명세에 없다. ERD 의 competency.display_name 을 기준으로 name 도 받아 준다.
+// 목록은 핵심 역량을 이름 문자열로, 상세는 { id, displayName } 으로 준다.
 function normalizeCompetency(c) {
+  if (typeof c === 'string') return { competencyId: c, name: c }
   return { competencyId: c.competencyId ?? c.id, name: c.displayName ?? c.name ?? '' }
 }
 
@@ -29,18 +31,19 @@ function normalizeSource(s) {
 }
 
 function normalizeJobRole(item) {
+  const careerNet = item.careerNet ?? item.careernet
   return {
     id: item.id,
     name: item.name ?? '',
     summary: item.summary ?? '',
     description: item.description ?? '',
-    coreCompetencies: (item.coreCompetencies ?? []).map(normalizeCompetency),
+    coreCompetencies: (item.competencies ?? item.coreCompetencies ?? []).map(normalizeCompetency),
     exampleTasks: item.exampleTasks ?? [],
-    careernet: item.careernet
+    careernet: careerNet
       ? {
-          jobName: item.careernet.jobName ?? '',
-          summary: item.careernet.summary ?? '',
-          syncedAt: item.careernet.syncedAt ?? null,
+          jobName: careerNet.jobName ?? '',
+          summary: careerNet.summary ?? '',
+          syncedAt: careerNet.syncedAt ?? null,
         }
       : null,
     baselineType: item.baselineType ?? null,
@@ -67,14 +70,16 @@ export async function getJobRole(id) {
  */
 export async function getJobRoleBaseline(id) {
   const { data } = await http.get(`/job-roles/${id}/baseline`)
+  const items = data.items ?? []
+  // 출처·기준일은 항목마다 온다. 화면에는 첫 항목 값을 대표로 보여 준다.
   return {
     baselineType: data.baselineType ?? null,
-    source: data.source ?? '',
-    baseDate: data.baseDate ?? null,
-    items: (data.items ?? []).map((item, index) => ({
+    source: data.source ?? items[0]?.source ?? '',
+    baseDate: data.baseDate ?? items[0]?.baseDate ?? null,
+    items: items.map((item, index) => ({
       id: item.id ?? index,
-      name: item.name ?? item.elementName ?? item.unitName ?? '',
-      hasRecord: item.hasRecord === true,
+      name: item.elementName ?? item.unitName ?? item.name ?? '',
+      hasRecord: item.status === 'MY_RECORD',
     })),
   }
 }

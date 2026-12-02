@@ -119,7 +119,7 @@ watch(
                 {{ job.name }}
               </RouterLink>
             </h2>
-            <p class="item__summary">{{ job.summary }}</p>
+            <p class="item__summary">{{ job.summary || job.description }}</p>
             <ul v-if="job.coreCompetencies.length" class="chips" aria-label="핵심 역량">
               <li v-for="c in job.coreCompetencies.slice(0, MAX_CHIPS)" :key="c.competencyId">
                 {{ c.name }}

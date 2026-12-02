@@ -141,7 +141,7 @@ function formatDate(value) {
       <header class="page__head">
         <h1>{{ role.name }}</h1>
         <p v-if="sourceSummary" class="page__meta">{{ sourceSummary }}</p>
-        <p class="page__summary">{{ role.summary }}</p>
+        <p v-if="role.summary" class="page__summary">{{ role.summary }}</p>
       </header>
 
       <BaseCard title="하는 일">

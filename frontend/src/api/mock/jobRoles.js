@@ -159,16 +159,25 @@ function error(status, code, message) {
 
 const notFound = () => error(404, 'JOB_ROLE_NOT_FOUND', '직무를 찾을 수 없어요.')
 
-function coreCompetencies(role) {
-  return role.coreCompetencyIds.map((id) => ({ id, displayName: names[id] }))
+// 응답 모양은 백엔드 DTO(JobRoleSummaryResponse·JobRoleDetailResponse·BaselineResponse)와 같다.
+function competencies(role) {
+  return role.coreCompetencyIds.map((id) => ({
+    id,
+    displayName: names[id],
+    ncsCode: null,
+    ncsUnitName: null,
+    dictionaryVersion: 'v1',
+  }))
 }
 
+// 목록 카드는 짧은 요약을 description 으로 준다. 핵심 역량은 이름만 준다.
 function listItem(role) {
   return {
     id: role.id,
     name: role.name,
-    summary: role.summary,
-    coreCompetencies: coreCompetencies(role),
+    baselineType: role.baselineType,
+    description: role.summary,
+    coreCompetencies: role.coreCompetencyIds.map((id) => names[id]),
   }
 }
 
@@ -176,12 +185,11 @@ function detail(role) {
   return {
     id: role.id,
     name: role.name,
-    summary: role.summary,
-    description: role.description,
-    coreCompetencies: coreCompetencies(role),
-    exampleTasks: role.exampleTasks,
-    careernet: { ...role.careernet, syncedAt: CAREERNET_SYNCED_AT },
     baselineType: role.baselineType,
+    description: role.description,
+    competencies: competencies(role),
+    exampleTasks: role.exampleTasks,
+    careerNet: { ...role.careernet, syncedAt: CAREERNET_SYNCED_AT },
     sources: sourcesOf(role.ncsSource),
   }
 }
@@ -189,15 +197,23 @@ function detail(role) {
 function baseline(role) {
   const recorded = recordedCompetencyIds()
   return {
+    jobRoleId: role.id,
     baselineType: role.baselineType,
-    source: role.baselineSource,
-    baseDate: role.baselineBaseDate,
     items: role.baselineItems.map((item) => ({
       id: item.id,
-      name: item.name,
-      hasRecord: item.competencyId !== null && recorded.has(item.competencyId),
+      occupationName: role.name,
+      unitName: null,
+      elementName: item.name,
+      baselineType: role.baselineType,
+      source: role.baselineSource,
+      baseDate: role.baselineBaseDate,
+      status: item.competencyId !== null && recorded.has(item.competencyId) ? 'MY_RECORD' : 'UNCONFIRMED',
     })),
   }
+}
+
+function page(content) {
+  return { content, page: 0, size: content.length, totalElements: content.length }
 }
 
 /**
@@ -217,11 +233,11 @@ export function handleJobRoleRequest({ method, url, params = {}, loggedIn }) {
     const rows = jobRoles.filter(
       (r) =>
         !keyword ||
-        [r.name, r.summary, ...coreCompetencies(r).map((c) => c.displayName)].some((text) =>
+        [r.name, r.summary, ...r.coreCompetencyIds.map((id) => names[id])].some((text) =>
           text.toLowerCase().includes(keyword),
         ),
     )
-    return { status: 200, data: rows.map(listItem) }
+    return { status: 200, data: page(rows.map(listItem)) }
   }
 
   if (isBaseline && !loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
