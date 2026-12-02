@@ -137,8 +137,8 @@ function error(status, code, message, fieldErrors = []) {
 
 // 경험을 만들거나 고치면 달라지는 값. 스냅샷을 만들 때와 달라졌으면 "오래됨"이다.
 function inputSignature() {
-  const { experiences } = peekExperienceData()
-  return experiences.map((e) => `${e.id}:${e.revision}`).join(',')
+  const { experiences, checkins } = peekExperienceData()
+  return JSON.stringify([experiences.map((e) => [e.id, e.revision]), checkins])
 }
 
 // 근거로 쓴 기록이 지워졌으면 "무효", 기록이 바뀌었으면 "오래됨", 아니면 "최신".

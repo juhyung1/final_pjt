@@ -99,6 +99,7 @@ const checkins = [
 ]
 
 let nextId = 6
+let nextCheckinId = 3
 
 const nameOf = (id) => competencies.find((c) => c.id === id)?.displayName ?? ''
 
@@ -154,6 +155,34 @@ const validationError = (errors) =>
  * @param {{ method: string, url: string, params?: object, body: object, loggedIn: boolean }} req
  */
 export function handleExperienceRequest({ method, url, params = {}, body, loggedIn }) {
+  const checkinMatch = url.match(/^\/checkins(?:\/(\d+))?$/)
+  if (checkinMatch) {
+    if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+    const target = checkins.find((item) => item.id === Number(checkinMatch[1]))
+    if (method === 'get' && !checkinMatch[1]) {
+      const rows = checkins.filter((item) => (!params.experienceId || item.experienceId === Number(params.experienceId)) && (!params.jobRoleId || item.jobRoleId === Number(params.jobRoleId)))
+      const page = Number(params.page) || 0
+      const size = Number(params.size) || 20
+      return { status: 200, data: { content: rows.slice(page * size, (page + 1) * size), page, size, totalElements: rows.length } }
+    }
+    if (checkinMatch[1] && !target) return error(404, 'CHECKIN_NOT_FOUND', '체크인을 찾을 수 없어요.')
+    if (method === 'get') return { status: 200, data: target }
+    if (method === 'delete') { checkins.splice(checkins.indexOf(target), 1); return { status: 204, data: null } }
+    if (method === 'post' || method === 'patch') {
+      const experience = experiences.find((item) => item.id === body.experienceId)
+      if (!experience) return notFound()
+      if (!['VOLUNTEER', 'ASSIGNED', 'REQUIRED', 'OTHER'].includes(body.reason) ||
+          [body.immersion, body.retryIntent].some((n) => n != null && (!Number.isInteger(n) || n < 1 || n > 5)) ||
+          (body.difficulty?.length ?? 0) > 255 || (target && target.experienceId !== body.experienceId)) {
+        return validationError([])
+      }
+      if (target) { Object.assign(target, body); return { status: 200, data: target } }
+      const created = { id: nextCheckinId++, ...body }
+      checkins.push(created)
+      return { status: 201, data: created }
+    }
+    return null
+  }
   const isExperience = /^\/experiences(\/\d+)?$/.test(url)
   if (!isExperience && url !== '/competencies') return null
   if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
