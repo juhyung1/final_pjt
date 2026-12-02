@@ -2,21 +2,30 @@ name: Codex review to Mattermost
 
 on:
   workflow_dispatch:
+  pull_request_target:
+    types: [closed]
+    branches: [master]
 
 permissions:
   contents: read
 
 jobs:
   notify:
+    # Automatic merges are reported by codex-auto-merge.yml.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true &&
+       github.event.pull_request.merged_by.login != 'github-actions[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Send manual webhook test
+      # Do not check out PR code or execute event content.
+      - name: Send merge notification or manual webhook test
         env:
           MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
         run: |
           python3 - <<'PY'
-          import json, os, urllib.request
+          import json, os, re, urllib.request
 
           def send(text):
               target = os.environ['MM_WEBHOOK']
@@ -31,5 +40,22 @@ jobs:
               except Exception:
                   raise RuntimeError('Mattermost delivery failed') from None
 
-          send('✅ **Codex 리뷰 실시간 알림 연동 테스트**\nGitHub Actions → Mattermost 전송 성공.')
+          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
+              send('✅ **Codex 리뷰 실시간 알림 연동 테스트**\nGitHub Actions → Mattermost 전송 성공.')
+          else:
+              with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as file:
+                  pr = json.load(file)['pull_request']
+              if not pr.get('merged') or (pr.get('merged_by') or {}).get('login') == 'github-actions[bot]':
+                  raise SystemExit(0)
+              names = {'ares-0410': '유예린', 'juhyung1': '임주형', 'inji0212': '이인지', 'inji': '이인지', 'in22ji': '이인지'}
+              def safe(value):
+                  return re.sub(r'[\r\n\t]+', ' ', str(value)).replace('@', '＠').replace('<', '‹').replace('>', '›').replace('[', '(').replace(']', ')').replace('*', '').replace('`', '')[:200]
+              def person(login):
+                  return names.get(login, safe(login))
+              number = int(pr['number'])
+              author = person(pr['user']['login'])
+              merger = person(pr['merged_by']['login'])
+              title = safe(pr['title'])
+              sha = safe(pr['head']['sha'][:7])
+              send(f'✅ **수동 병합 완료**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 병합자: {merger}\n- 병합 대상 커밋: `{sha}`\n- 결과: master 병합 완료 · 자동 병합 조건 통과 여부는 별도 확인')
           PY
