@@ -19,7 +19,9 @@ export function scoreChange(before, after) {
   if (!hasBefore && !hasAfter) return { kind: 'unknown', text: '미확인' }
   if (!hasBefore) return { kind: 'new', text: '새로 확인' }
   if (!hasAfter) return { kind: 'lost', text: '미확인으로 바뀜' }
-  const diff = Math.round((after - before) * 10) / 10
+  // 표에 보이는 값(소수 첫째 자리)끼리 빼서, 표의 숫자와 변화 문구가 어긋나지 않게 한다.
+  const round1 = (v) => Math.round(v * 10) / 10
+  const diff = Math.round((round1(after) - round1(before)) * 10) / 10
   if (diff === 0) return { kind: 'same', text: '변화 없음' }
   const size = Math.abs(diff)
   const text = Number.isInteger(size) ? String(size) : size.toFixed(1)
@@ -73,7 +75,8 @@ function normalizeEvidence(item, index) {
     sourceType,
     jobRoleId: item.jobRoleId ?? null,
     experienceId: item.experienceId ?? (sourceType === 'EXPERIENCE' ? sourceId : null),
-    experimentId: item.experimentId ?? (sourceType === 'RETRO' ? sourceId : null),
+    // 회고의 sourceId 는 회고 id 라서 실험 id 로 쓰면 다른 실험이 열린다. experimentId 가 따로 올 때만 링크한다.
+    experimentId: item.experimentId ?? null,
     title: item.title ?? item.task ?? item.summary ?? '',
     date: item.doneDate ?? item.date ?? '',
   }

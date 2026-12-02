@@ -121,7 +121,17 @@ async function onSave() {
       experiment.value = null
       error.value = err
     } else if (err.status === 409) {
-      conflict.value = err.message
+      // 앞선 저장이 서버에는 들어갔는데 응답만 끊긴 경우일 수 있다. 실험을 다시 읽어
+      // 이미 완료됐고 같은 회고가 있으면 저장 성공으로 보고 코칭을 이어서 요청한다.
+      const recovered = await recoverSaved(targetId)
+      if (String(targetId) !== id.value) return
+      if (recovered) {
+        experiment.value = recovered
+        saved.value = true
+        requestCoaching()
+      } else {
+        conflict.value = err.message
+      }
     } else {
       requestId.value = err.requestId
       fieldErrors.value = fieldErrorMap(err.fieldErrors)
@@ -133,6 +143,17 @@ async function onSave() {
     }
   } finally {
     saving.value = false
+  }
+}
+
+async function recoverSaved(targetId) {
+  try {
+    const current = await getExperiment(targetId)
+    const retro = current?.retrospective
+    const same = retro && retro.actual.trim() === form.actual.trim()
+    return current?.status === 'COMPLETED' && same ? current : null
+  } catch {
+    return null
   }
 }
 
