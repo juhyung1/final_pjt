@@ -154,6 +154,8 @@ async function refill(seq) {
 
 async function submit(item, payload) {
   // 요청 중에 탭·필터·쪽을 바꾸거나 목록을 다시 불러왔으면 응답으로 지금 목록을 고치지 않는다.
+  // 처리는 한 번에 하나만 한다 (busyId 를 같이 쓰고, 겹치면 건수가 두 번 줄 수 있다).
+  if (busyId.value !== null) return
   const seq = loadSeq
   busyId.value = item.id
   delete cardErrors[item.id]
@@ -316,7 +318,12 @@ function competencyText(item) {
               </option>
             </BaseSelect>
             <div class="actions">
-              <BaseButton type="submit" size="sm" :loading="busyId === item.id">
+              <BaseButton
+                type="submit"
+                size="sm"
+                :loading="busyId === item.id"
+                :disabled="busyId !== null && busyId !== item.id"
+              >
                 수정해서 승인
               </BaseButton>
               <BaseButton
