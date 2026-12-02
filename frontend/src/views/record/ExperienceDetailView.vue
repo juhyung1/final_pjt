@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { deleteExperience, getExperience, levelLabel, reasonLabel } from '@/api/experiences'
@@ -54,6 +54,9 @@ async function load() {
     if (checkinRequested.value) {
       checkinRequested.value = false
       selectedCheckin.value = null
+      // record가 렌더링돼 닫힌 모달이 마운트된 뒤 열어 포커스 초기화가 실행되게 한다.
+      await nextTick()
+      if (seq !== requestSeq) return
       checkinOpen.value = true
     }
   } catch (e) {

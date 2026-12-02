@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
+import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 
 @Service
 public class ExperienceService {
@@ -32,7 +33,8 @@ public class ExperienceService {
 
     private static final Set<String> TYPES = Set.of("CLASS", "ASSIGNMENT", "PROJECT", "SELF");
     private final JdbcTemplate db;
-    public ExperienceService(JdbcTemplate db) { this.db = db; }
+    private final AnalysisInputLock inputLock;
+    public ExperienceService(JdbcTemplate db, AnalysisInputLock inputLock) { this.db = db; this.inputLock = inputLock; }
 
     @Transactional
     public long create(long userId, Request request) {
@@ -94,6 +96,7 @@ public class ExperienceService {
 
     @Transactional
     public void delete(long userId, long id) {
+        inputLock.lock(userId);
         lockOwned(userId, id);
         db.update("DELETE FROM checkin WHERE experience_id = ? AND user_id = ?", id, userId);
         db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);

@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
+import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 
 @Service
 public class CheckinService {
@@ -25,10 +26,12 @@ public class CheckinService {
 
     private static final Set<String> REASONS = Set.of("VOLUNTEER", "ASSIGNED", "REQUIRED", "OTHER");
     private final JdbcTemplate db;
-    public CheckinService(JdbcTemplate db) { this.db = db; }
+    private final AnalysisInputLock inputLock;
+    public CheckinService(JdbcTemplate db, AnalysisInputLock inputLock) { this.db = db; this.inputLock = inputLock; }
 
     @Transactional
     public Checkin create(long userId, Request request) {
+        inputLock.lock(userId);
         validateAndLockExperience(userId, request);
         LocalDate date = request.doneDate();
         var key = new GeneratedKeyHolder();
@@ -65,6 +68,7 @@ public class CheckinService {
 
     @Transactional
     public Checkin update(long userId, long id, Request request) {
+        inputLock.lock(userId);
         Checkin old = lock(userId,id);
         if (!request.experienceId().equals(old.experienceId())) throw bad();
         validateAndLockExperience(userId,request);
@@ -77,6 +81,7 @@ public class CheckinService {
 
     @Transactional
     public void delete(long userId, long id) {
+        inputLock.lock(userId);
         Checkin old = lock(userId,id);
         db.update("DELETE FROM checkin WHERE id=? AND user_id=?",id,userId);
         markStale(userId,old.doneDate());
