@@ -7,12 +7,16 @@ import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CompetencyRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ExtractPostingRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.PastExperimentRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.PostingQuoteRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProfileRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProposalInsert;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RequirementInsert;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.SkillInsert;
 
 /** AI 작업(ERD ④ ai_job·ai_result·ai_call_log, 실험 제안 저장). 쿼리는 resources/mapper/ai/AiJobMapper.xml 에 있다. */
 @Mapper
@@ -57,5 +61,31 @@ public interface AiJobMapper {
 	void insertProposal(ProposalInsert proposal);
 
 	List<PostingQuoteRow> findReviewedQuotes(@Param("jobRoleId") long jobRoleId, @Param("limit") int limit);
+
+	// ---- 공고 추출 (EXTRACT, JL05) ----
+
+	Optional<ExtractPostingRow> findPostingForExtract(long postingId);
+
+	List<CompetencyRow> findCompetencies();
+
+	/** 이미 있는 기술 이름. 모델이 같은 표기를 쓰게 입력에 넣는다. */
+	List<String> findSkillNames(int limit);
+
+	/** 이름이나 별칭이 같은(대소문자 무시) 기술. */
+	Optional<Long> findSkillIdByName(String name);
+
+	/** 이름이 같은 기술을 잠금 읽기로 찾는다. 동시에 만든 다른 트랜잭션의 커밋된 행도 보인다. */
+	Optional<Long> findSkillIdByNameForUpdate(String name);
+
+	void insertSkill(SkillInsert skill);
+
+	/** 다시 추출할 때 검수 전 AI 추출만 지운다. 검수한 것·사람이 넣은 것은 남긴다. */
+	int deletePendingAiRequirements(long postingId);
+
+	/** 같은 공고에 검수했거나 사람이 넣은 같은 요구(같은 기술, 기술 없으면 같은 역량)가 있는지. */
+	boolean existsSettledRequirement(@Param("postingId") long postingId, @Param("competencyId") Long competencyId,
+			@Param("skillId") Long skillId);
+
+	void insertRequirement(RequirementInsert requirement);
 
 }

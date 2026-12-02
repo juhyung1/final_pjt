@@ -26,7 +26,7 @@ public final class AiJobDtos {
 	}
 
 	/** ai_job 한 행. SELECT 칸 순서를 맞춘다. */
-	public record JobRow(long id, long ownerId, Long snapshotId, Long jobRoleId, String feature, String status, String inputHash,
+	public record JobRow(long id, long ownerId, Long snapshotId, Long jobRoleId, Long postingId, String feature, String status, String inputHash,
 			String idempotencyKey, LocalDateTime createdAt) {
 	}
 
@@ -36,6 +36,7 @@ public final class AiJobDtos {
 		private final long ownerId;
 		private final Long snapshotId;
 		private final Long jobRoleId;
+		private Long postingId;
 		private final String feature;
 		private final String idempotencyKey;
 		private final String promptVersion;
@@ -72,6 +73,16 @@ public final class AiJobDtos {
 			return jobRoleId;
 		}
 
+		public Long getPostingId() {
+			return postingId;
+		}
+
+		/** 공고 추출(EXTRACT) 작업만 채운다. */
+		public JobInsert withPostingId(Long postingId) {
+			this.postingId = postingId;
+			return this;
+		}
+
 		public String getFeature() {
 			return feature;
 		}
@@ -101,6 +112,47 @@ public final class AiJobDtos {
 	/** experiment_proposal INSERT. 추천 이유·근거는 ai_result 본문에만 있다. */
 	public record ProposalInsert(long aiJobId, long userId, long jobRoleId, String task, int budgetMinutes,
 			String expectedOutput, String criterion, String retroQuestion) {
+	}
+
+	/** 추출할 공고. 직무 이름은 모델이 문맥을 알게 넣는다. */
+	public record ExtractPostingRow(long id, String title, String company, String jobRoleName, String body) {
+	}
+
+	/** 역량 사전 한 줄. 추출 결과의 competencyId 는 이 안에서만 고른다. */
+	public record CompetencyRow(long id, String name) {
+	}
+
+	/** 추출 결과로 넣는 요구 역량. 기술이 있으면 competencyId 는 비우고 기술의 역량을 쓴다. */
+	public record RequirementInsert(long postingId, Long competencyId, Long skillId, String requirementType,
+			String quote, int quoteStart, int quoteEnd) {
+	}
+
+	/** skill INSERT. id 는 생성 후 채워진다. */
+	public static class SkillInsert {
+		private Long id;
+		private final long competencyId;
+		private final String name;
+
+		public SkillInsert(long competencyId, String name) {
+			this.competencyId = competencyId;
+			this.name = name;
+		}
+
+		public Long getId() {
+			return id;
+		}
+
+		public void setId(Long id) {
+			this.id = id;
+		}
+
+		public long getCompetencyId() {
+			return competencyId;
+		}
+
+		public String getName() {
+			return name;
+		}
 	}
 
 	/** 검수된 공고 요구 문장 한 줄. */

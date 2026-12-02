@@ -31,7 +31,8 @@ public class OpenAiChatClient implements AiChatClient {
 		Map<String, Object> body = Map.of(
 				"model", properties.model(),
 				"temperature", 0.2,
-				"max_tokens", 1200,
+				// 공고 추출(최대 30항목)이 1,200에서 잘려 JSON 이 깨지지 않게 올렸다. 상한일 뿐 쓴 만큼만 과금된다.
+				"max_tokens", 3000,
 				"response_format", Map.of("type", "json_object"),
 				"messages", List.of(
 						Map.of("role", "system", "content", systemPrompt),
