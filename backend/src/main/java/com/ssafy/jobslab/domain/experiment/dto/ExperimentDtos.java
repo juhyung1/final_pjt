@@ -21,6 +21,11 @@ public final class ExperimentDtos {
 	public static final int MIN_BUDGET = 5;
 	public static final int MAX_BUDGET = 600;
 	public static final int MAX_TEXT = 200;
+	static final int MAX_STOP_REASON = 255;
+	static final int MAX_ACTUAL = 2000;
+	static final int MAX_LINK = 500;
+	/** 빈 값이거나 http(s)://호스트... 형식. 호스트가 비면(https://?) 거른다. */
+	static final String HTTP_URL = "^$|^(?i)https?://[^\\s/?#]+\\S*$";
 	/** 공백만 있는 값을 막는다. null 은 통과한다(수정하지 않음). */
 	static final String NOT_BLANK = "(?s).*\\S.*";
 
@@ -63,6 +68,19 @@ public final class ExperimentDtos {
 			@Min(MIN_BUDGET) @Max(MAX_BUDGET) Integer budgetMinutes,
 			@Size(max = MAX_TEXT) String expectedOutput,
 			@Size(max = MAX_TEXT) String criterion) {
+	}
+
+	/** PATCH /api/experiments/{id}/status. 시작(IN_PROGRESS)·중단(STOPPED). 완료는 회고 저장이 한다. */
+	public record StatusRequest(@NotBlank(message = "바꿀 상태를 골라 주세요.") String status,
+			@Size(max = MAX_STOP_REASON) String stopReason) {
+	}
+
+	/** PUT /api/experiments/{id}/retrospective. 실제 한 일만 필수. 길이는 화면(experiments.js)과 같다. */
+	public record RetrospectiveRequest(
+			@NotBlank(message = "실제로 한 일을 적어 주세요.") @Size(max = MAX_ACTUAL) String actual,
+			@Size(max = MAX_LINK) @Pattern(regexp = HTTP_URL, message = "http:// 또는 https:// 로 시작하는 주소를 적어 주세요.") String outputLink,
+			@Size(max = MAX_TEXT) String difficulty,
+			@Min(1) @Max(5) Integer retryIntent) {
 	}
 
 	public record ExperimentResponse(long id, long jobRoleId, String jobRoleName, Long proposalId, String task,

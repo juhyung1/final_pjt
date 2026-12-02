@@ -1,7 +1,9 @@
 package com.ssafy.jobslab.domain.experiment.service;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.dao.DuplicateKeyException;
@@ -11,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobResponse;
 import com.ssafy.jobslab.domain.ai.service.AiJobService;
+import com.ssafy.jobslab.domain.analysis.service.AnalysisService;
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.AcceptRequest;
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.CreateRequest;
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.ExperimentInsert;
@@ -20,6 +23,8 @@ import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.ProposalListRespon
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.ProposalResponse;
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.ProposalRow;
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.Retrospective;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.RetrospectiveRequest;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.StatusRequest;
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.UpdateRequest;
 import com.ssafy.jobslab.domain.experiment.mapper.ExperimentMapper;
 import com.ssafy.jobslab.global.dto.PageResponse;
@@ -39,10 +44,13 @@ public class ExperimentService {
 
 	private final ExperimentMapper experimentMapper;
 	private final AiJobService aiJobService;
+	private final AnalysisService analysisService;
 
-	public ExperimentService(ExperimentMapper experimentMapper, AiJobService aiJobService) {
+	public ExperimentService(ExperimentMapper experimentMapper, AiJobService aiJobService,
+			AnalysisService analysisService) {
 		this.experimentMapper = experimentMapper;
 		this.aiJobService = aiJobService;
+		this.analysisService = analysisService;
 	}
 
 	public ProposalListResponse listProposals(long userId, long aiJobId) {
@@ -132,6 +140,70 @@ public class ExperimentService {
 			throw new ApiException(HttpStatus.CONFLICT, "EXPERIMENT_NOT_EDITABLE", "시작하기 전의 계획만 고칠 수 있어요.");
 		}
 		return get(userId, id);
+	}
+
+	/**
+	 * 시작(PLANNED → IN_PROGRESS)·중단(IN_PROGRESS → STOPPED) (JL09). 시작할 때 그 시점 기록으로 분석을 새로 만들어
+	 * beforeSnapshotId 로 둔다. 완료는 회고 저장이 한다. 이미 그 상태면 그대로 200 (두 번 누름).
+	 */
+	@Transactional
+	public ExperimentResponse changeStatus(long userId, long id, StatusRequest request) {
+		String target = request.status();
+		if (!STATUSES.contains(target)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATUS",
+					"status 는 PLANNED·IN_PROGRESS·COMPLETED·STOPPED 중 하나예요.");
+		}
+		if ("COMPLETED".equals(target)) {
+			throw new ApiException(HttpStatus.CONFLICT, "RETROSPECTIVE_REQUIRED",
+					"완료하려면 회고를 저장해 주세요 (PUT /api/experiments/{id}/retrospective).");
+		}
+		ExperimentRow row = findOwned(userId, id);
+		if (target.equals(row.status())) {
+			return toResponse(row);
+		}
+		int changed = switch (target) {
+			case "IN_PROGRESS" -> "PLANNED".equals(row.status())
+					? experimentMapper.start(id, analysisService.createUntilToday(userId, null)) : 0;
+			case "STOPPED" -> "IN_PROGRESS".equals(row.status())
+					? experimentMapper.stop(id, blankToNull(request.stopReason())) : 0;
+			default -> 0; // PLANNED 로 되돌리기는 없다
+		};
+		if (changed == 0) { // 지금 상태에서 갈 수 없거나, 읽은 뒤 다른 요청이 먼저 바꿈 → 만든 분석도 되돌린다
+			throw invalidTransition(row.status(), target);
+		}
+		return get(userId, id);
+	}
+
+	/**
+	 * 회고를 저장하고 실험을 완료한다 (IN_PROGRESS → COMPLETED). 같은 트랜잭션에서 재분석을 만들어 afterSnapshotId 로 둔다.
+	 * 기간은 시작 때 분석의 시작일 ~ 오늘. 이미 완료됐고 같은 회고면 그대로 200 (재시도), 다르면 409.
+	 */
+	@Transactional
+	public ExperimentResponse saveRetrospective(long userId, long id, RetrospectiveRequest request) {
+		ExperimentRow row = findOwned(userId, id);
+		String actual = request.actual().strip();
+		String outputLink = blankToNull(request.outputLink());
+		String difficulty = blankToNull(request.difficulty());
+		if (experimentMapper.complete(id) == 0) {
+			ExperimentRow now = findOwned(userId, id); // 동시 저장이면 앞 요청의 커밋 뒤 상태
+			if ("COMPLETED".equals(now.status()) && actual.equals(now.actual())
+					&& Objects.equals(outputLink, now.outputLink()) && Objects.equals(difficulty, now.difficulty())
+					&& Objects.equals(request.retryIntent(), now.retryIntent())) {
+				return toResponse(now);
+			}
+			throw new ApiException(HttpStatus.CONFLICT, "EXPERIMENT_NOT_IN_PROGRESS",
+					"진행 중인 실험만 회고를 저장하고 완료할 수 있어요.");
+		}
+		experimentMapper.insertRetrospective(id, actual, outputLink, difficulty, request.retryIntent());
+		LocalDate from = row.beforeSnapshotId() == null ? null
+				: analysisService.getAnalysis(userId, row.beforeSnapshotId()).periodStart();
+		experimentMapper.setAfterSnapshot(id, analysisService.createUntilToday(userId, from));
+		return get(userId, id);
+	}
+
+	private static ApiException invalidTransition(String from, String to) {
+		return new ApiException(HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION",
+				from + " 에서 " + to + " 로 바꿀 수 없어요. 새로고침해 주세요.");
 	}
 
 	/** 회고도 함께 지운다. 게시글에 연결된 실험은 글이 남아 있어 지우지 않는다(409). */

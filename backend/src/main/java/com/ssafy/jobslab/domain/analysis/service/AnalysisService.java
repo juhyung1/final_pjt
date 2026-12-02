@@ -35,6 +35,7 @@ public class AnalysisService {
 
 	static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 	static final int MAX_PERIOD_DAYS = 366;
+	static final int DEFAULT_PERIOD_DAYS = 14;
 	static final int MAX_PAGE_SIZE = 50;
 
 	private final AnalysisMapper analysisMapper;
@@ -60,6 +61,21 @@ public class AnalysisService {
 					() -> snapshotWriter.create(userId, start, end));
 		}
 		return getAnalysis(userId, snapshotId);
+	}
+
+	/**
+	 * 실험 시작·회고 때 서버가 만드는 분석 (JL09). 기간은 start ~ 오늘이고, 최대 기간을 넘으면 앞을 자른다.
+	 * start 가 없으면 최신 분석의 시작일, 분석도 없으면 최근 14일.
+	 */
+	public long createUntilToday(long userId, LocalDate start) {
+		LocalDate today = LocalDate.now(SEOUL);
+		LocalDate from = start != null ? start
+				: analysisMapper.findLatestSnapshot(userId).map(SnapshotRow::periodStart)
+						.orElse(today.minusDays(DEFAULT_PERIOD_DAYS - 1));
+		LocalDate earliest = today.minusDays(MAX_PERIOD_DAYS - 1);
+		if (from.isBefore(earliest)) from = earliest;
+		if (from.isAfter(today)) from = today;
+		return snapshotWriter.create(userId, from, today);
 	}
 
 	public AnalysisResponse getAnalysis(long userId, long id) {

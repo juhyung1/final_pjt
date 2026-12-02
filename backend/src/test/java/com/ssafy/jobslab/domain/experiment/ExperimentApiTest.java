@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,7 +34,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * W1-13 AI 실험 제안(EXPERIMENT 작업)과 실험 API (명세 2.7). 모델 호출은 가짜(AiChatClient mock)다.
+ * W1-13 AI 실험 제안(EXPERIMENT 작업)과 W2-02 상태 전이·회고까지 실험 API (명세 2.7). 모델 호출은 가짜(AiChatClient mock)다.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -291,6 +292,98 @@ class ExperimentApiTest {
 		mockMvc.perform(get("/api/experiments/" + id)).andExpect(status().isNotFound());
 	}
 
+	// ---- 상태 전이·회고 (W2-02, JL09) ----
+
+	@Test
+	void 시작하면_새_분석이_before가_되고_회고를_저장하면_완료되며_재분석이_after가_된다() throws Exception {
+		long id = id(create("{\"jobRoleId\":1,\"task\":\"실험\",\"budgetMinutes\":30}"));
+		long before = jsonLong(changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("IN_PROGRESS"))
+				.andExpect(jsonPath("$.afterSnapshotId").doesNotExist()), "beforeSnapshotId");
+		assertThat(before).isNotEqualTo(snapshotId);
+		assertThat(jdbc.queryForObject("SELECT period_start FROM analysis_snapshot WHERE id = ?", String.class,
+				before)).isEqualTo("2026-11-01"); // 최신 분석의 시작일부터
+		changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk()) // 두 번 눌러도 그대로
+				.andExpect(jsonPath("$.beforeSnapshotId").value(before));
+		update(id, "{\"budgetMinutes\":40}").andExpect(status().isConflict());
+
+		String retro = "{\"actual\":\"  해 봤다 \",\"outputLink\":\"https://github.com/x\",\"difficulty\":\"\","
+				+ "\"retryIntent\":4}";
+		long after = jsonLong(saveRetro(id, retro).andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("COMPLETED"))
+				.andExpect(jsonPath("$.beforeSnapshotId").value(before))
+				.andExpect(jsonPath("$.retrospective.actual").value("해 봤다"))
+				.andExpect(jsonPath("$.retrospective.outputLink").value("https://github.com/x"))
+				.andExpect(jsonPath("$.retrospective.difficulty").doesNotExist())
+				.andExpect(jsonPath("$.retrospective.retryIntent").value(4)), "afterSnapshotId");
+		assertThat(after).isNotIn(before, snapshotId);
+		assertThat(jdbc.queryForObject("SELECT period_start FROM analysis_snapshot WHERE id = ?", String.class,
+				after)).isEqualTo("2026-11-01");
+
+		saveRetro(id, retro).andExpect(status().isOk()).andExpect(jsonPath("$.afterSnapshotId").value(after)); // 재시도
+		saveRetro(id, "{\"actual\":\"다른 내용\"}").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("EXPERIMENT_NOT_IN_PROGRESS"));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM retrospective WHERE experiment_id = ?", Long.class, id))
+				.isOne();
+		changeStatus(id, "{\"status\":\"STOPPED\"}").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("INVALID_STATUS_TRANSITION"));
+	}
+
+	@Test
+	void 분석이_없으면_최근_14일로_시작한다() throws Exception {
+		jdbc.update("DELETE FROM analysis_score");
+		jdbc.update("DELETE FROM analysis_evidence");
+		jdbc.update("DELETE FROM analysis_snapshot");
+		sqlSession.clearCache();
+		long id = id(create("{\"jobRoleId\":1,\"task\":\"실험\",\"budgetMinutes\":30}"));
+		long before = jsonLong(changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk()),
+				"beforeSnapshotId");
+		java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
+		assertThat(jdbc.queryForObject("SELECT period_start FROM analysis_snapshot WHERE id = ?", String.class,
+				before)).isEqualTo(today.minusDays(13).toString());
+	}
+
+	@Test
+	void 중단은_진행_중일_때만이고_완료는_회고로만_한다() throws Exception {
+		long id = id(create("{\"jobRoleId\":1,\"task\":\"실험\",\"budgetMinutes\":30}"));
+		changeStatus(id, "{\"status\":\"STOPPED\"}").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("INVALID_STATUS_TRANSITION"));
+		saveRetro(id, "{\"actual\":\"해 봤다\"}").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("EXPERIMENT_NOT_IN_PROGRESS"));
+		changeStatus(id, "{\"status\":\"COMPLETED\"}").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("RETROSPECTIVE_REQUIRED"));
+		changeStatus(id, "{\"status\":\"DONE\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_STATUS"));
+
+		changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk());
+		changeStatus(id, "{\"status\":\"PLANNED\"}").andExpect(status().isConflict());
+		changeStatus(id, "{\"status\":\"STOPPED\",\"stopReason\":\"  시간이 없었다 \"}").andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("STOPPED"))
+				.andExpect(jsonPath("$.stopReason").value("시간이 없었다"))
+				.andExpect(jsonPath("$.afterSnapshotId").doesNotExist());
+		changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isConflict());
+		saveRetro(id, "{\"actual\":\"해 봤다\"}").andExpect(status().isConflict());
+	}
+
+	@Test
+	void 회고_입력을_검사하고_남의_실험은_404() throws Exception {
+		long id = id(create("{\"jobRoleId\":1,\"task\":\"실험\",\"budgetMinutes\":30}"));
+		changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk());
+		saveRetro(id, "{\"actual\":\" \",\"outputLink\":\"ftp://x\",\"retryIntent\":6}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+				.andExpect(jsonPath("$.fieldErrors.length()").value(3));
+		saveRetro(id, "{\"actual\":\"" + "가".repeat(2001) + "\"}").andExpect(status().isBadRequest());
+		changeStatus(id, "{\"status\":\"STOPPED\",\"stopReason\":\"" + "가".repeat(256) + "\"}")
+				.andExpect(status().isBadRequest());
+
+		jdbc.update("UPDATE experiment SET owner_id = (SELECT id FROM users WHERE login_id = 'other') WHERE id = ?",
+				id);
+		sqlSession.clearCache();
+		saveRetro(id, "{\"actual\":\"해 봤다\"}").andExpect(status().isNotFound());
+		changeStatus(id, "{\"status\":\"STOPPED\"}").andExpect(status().isNotFound());
+	}
+
 	// ---- 도우미 ----
 
 	void answer(String content) {
@@ -348,6 +441,20 @@ class ExperimentApiTest {
 	ResultActions update(long id, String body) throws Exception {
 		return mockMvc.perform(patch("/api/experiments/" + id).with(this::realCsrf)
 				.contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+	ResultActions changeStatus(long id, String body) throws Exception {
+		return mockMvc.perform(patch("/api/experiments/" + id + "/status").with(this::realCsrf)
+				.contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+	ResultActions saveRetro(long id, String body) throws Exception {
+		return mockMvc.perform(put("/api/experiments/" + id + "/retrospective").with(this::realCsrf)
+				.contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+	long jsonLong(ResultActions result, String field) throws Exception {
+		return objectMapper.readTree(result.andReturn().getResponse().getContentAsString()).get(field).asLong();
 	}
 
 	MockHttpServletRequest realCsrf(MockHttpServletRequest request) {
