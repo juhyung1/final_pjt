@@ -212,6 +212,25 @@ class AnalysisApiTest {
 	}
 
 	@Test
+	void before_뒤에_태그를_고친_경험은_새_근거로_본다() throws Exception {
+		long before = id(createAnalysis(null));
+		// e1 에 다른 직무 역량(3)을 붙이며 고친다. 지금 태그로 before 를 다시 맞추면 새 근거에서 빠지던 경우.
+		jdbc.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, 3, 2)", e1);
+		jdbc.update("UPDATE experience SET revision = revision + 1 WHERE id = ?", e1);
+		sqlSession.clearCache();
+		long after = id(postBody("""
+				{"periodStart":"2026-11-01","periodEnd":"2026-11-13"}"""));
+		Long role = jdbc.queryForObject(
+				"SELECT MIN(job_role_id) FROM role_competency WHERE competency_id = 3", Long.class);
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + before).param("after", "" + after))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == " + role + " && @.sourceId == " + e1
+						+ " && @.sourceType == 'EXPERIENCE')]", hasSize(1)))
+				// 고치지 않은 체크인은 그대로 새 근거가 아니다.
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1 && @.sourceType == 'CHECKIN')]", hasSize(0)));
+	}
+
+	@Test
 	void 전후_비교는_남의_분석이면_404_값이_없으면_400() throws Exception {
 		long mine = id(createAnalysis(null));
 		mockMvc.perform(get("/api/analyses/compare").param("before", "" + mine).param("after", "" + mine).with(

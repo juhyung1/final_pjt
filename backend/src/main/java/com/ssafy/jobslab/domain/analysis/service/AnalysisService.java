@@ -119,6 +119,8 @@ public class AnalysisService {
 	/**
 	 * 두 분석 비교 (JL10 축소판). 둘 다 본인 것이어야 한다(아니면 404). 순서는 요청 그대로 before → after 로 본다.
 	 * 새 근거 = after 에서 그 직무의 근거인데 before 에서는 그 직무의 근거가 아니었던 것.
+	 * 근거 행에는 직무가 없어 직무 소속은 지금 태그로 다시 맞춘다. 그래서 before 이후 고쳐진 기록(revision 이 다름)은
+	 * before 때 소속을 알 수 없으므로 새 근거로 본다.
 	 */
 	public CompareResponse compare(long userId, long beforeId, long afterId) {
 		AnalysisResponse before = getAnalysis(userId, beforeId);
@@ -127,6 +129,13 @@ public class AnalysisService {
 		Map<Long, ScoreResponse> afterScores = byRole(after.scores());
 		Set<Long> roleIds = new TreeSet<>(beforeScores.keySet());
 		roleIds.addAll(afterScores.keySet());
+
+		Set<String> unchangedSinceBefore = new HashSet<>();
+		for (EvidenceStateRow e : analysisMapper.findEvidenceStates(List.of(beforeId))) {
+			if (e.currentRevision() != null && e.currentRevision() == e.sourceRevision()) {
+				unchangedSinceBefore.add(e.sourceType() + ":" + e.sourceId());
+			}
+		}
 
 		List<Role> roles = new ArrayList<>();
 		List<NewEvidence> newEvidence = new ArrayList<>();
@@ -143,7 +152,8 @@ public class AnalysisService {
 			}
 			Set<String> seen = new HashSet<>();
 			if (b != null) {
-				evidenceItems(beforeId, roleId).forEach(i -> seen.add(i.sourceType() + ":" + i.sourceId()));
+				evidenceItems(beforeId, roleId).stream().map(i -> i.sourceType() + ":" + i.sourceId())
+						.filter(unchangedSinceBefore::contains).forEach(seen::add);
 			}
 			for (Item i : evidenceItems(afterId, roleId)) {
 				if (!seen.contains(i.sourceType() + ":" + i.sourceId())) {
