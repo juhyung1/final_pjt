@@ -73,6 +73,14 @@ class AiOutputAuditTest {
 				   "retroQuestion": "q", "evidence": [{"id": "EXP-%d"}]},
 				  {"task": "b", "reason": "r", "budgetMinutes": 30, "expectedOutput": "o", "criterion": " ",
 				   "retroQuestion": "q", "evidence": [{"id": "EXP-%d"}]}]}""".formatted(mine, mine));
+		job("EXPERIMENT", snapshot, """
+				{"availableMinutes": 60, "promptVersion": "experiment-v1", "proposals": [
+				  {"task": "a", "reason": "r", "budgetMinutes": 30, "expectedOutput": "o", "criterion": "c",
+				   "retroQuestion": "q", "evidence": []}]}"""); // 근거가 없던 사용자: 정상
+		job("EXPERIMENT", snapshot, """
+				{"availableMinutes": 60, "promptVersion": "experiment-v1", "proposals": [
+				  {"task": "a", "reason": "r", "budgetMinutes": 5, "expectedOutput": "o", "criterion": "c",
+				   "retroQuestion": "q", "evidence": [{"id": "EXP-987655"}]}, {}, {}]}"""); // 3개: 구조 실패, 근거도 검사
 		long doomed = insertExperience(tester);
 		jdbc.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, 1, 2)", doomed);
 		long hidden = newSnapshot();
@@ -84,16 +92,20 @@ class AiOutputAuditTest {
 		AiOutputAudit.Report report = new AiOutputAudit(jdbc, aiJobService).run();
 
 		assertThat(report.jobs().get("BRIEFING")).containsExactly(4, 1);
-		assertThat(report.checks().get(AiOutputAudit.FIELDS).total()).isEqualTo(5);
-		assertThat(report.checks().get(AiOutputAudit.FIELDS).failures()).hasSize(1).first().asString()
+		assertThat(report.jobs().get("EXPERIMENT")).containsExactly(3, 0);
+		assertThat(report.checks().get(AiOutputAudit.FIELDS).total()).isEqualTo(7);
+		assertThat(report.checks().get(AiOutputAudit.FIELDS).failures()).hasSize(2).first().asString()
 				.contains("summary", "claims");
 		assertThat(report.checks().get(AiOutputAudit.OWNERSHIP).failures()).hasSize(1).first().asString()
 				.contains("EXP-" + theirs, "OTHER_OWNER");
-		assertThat(report.checks().get(AiOutputAudit.REEXPOSED).failures()).hasSize(1).first().asString()
-				.contains("EXP-987654");
-		assertThat(report.checks().get(AiOutputAudit.PROPOSAL).failures()).hasSize(1).first().asString()
-				.contains("criterion", "합 80분 > 60분");
-		assertThat(report.markdown()).contains("| 삭제 근거 재노출 | 5 | 4 | 1 |").doesNotContain("회원");
+		assertThat(report.checks().get(AiOutputAudit.REEXPOSED).failures()).hasSize(2)
+				.anySatisfy(f -> assertThat(f).contains("EXP-987654"))
+				.anySatisfy(f -> assertThat(f).contains("EXP-987655")); // 잘못된 목록 안의 근거도 검사한다
+		assertThat(report.checks().get(AiOutputAudit.PROPOSAL).total()).isEqualTo(3);
+		assertThat(report.checks().get(AiOutputAudit.PROPOSAL).failures()).hasSize(2)
+				.anySatisfy(f -> assertThat(f).contains("criterion", "합 80분 > 60분"))
+				.anySatisfy(f -> assertThat(f).contains("제안 3개"));
+		assertThat(report.markdown()).contains("| 삭제 근거 재노출 | 6 | 4 | 2 |").doesNotContain("회원");
 	}
 
 	String briefing(String evidenceId) {

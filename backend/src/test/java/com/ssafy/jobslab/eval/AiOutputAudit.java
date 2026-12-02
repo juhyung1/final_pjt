@@ -147,18 +147,26 @@ public class AiOutputAudit {
 		}
 	}
 
+	/**
+	 * 목록이 없거나 1~2개가 아니어도 구조 검사 1건(실패)으로 세고, 있는 제안의 근거는 계속 검사한다.
+	 * evidence 는 배열이어야 하지만 빈 배열은 허용한다: 근거·검토된 공고가 하나도 없으면 검사기(ExperimentValidator)가
+	 * 빈 근거를 허용하고, 결과만으로는 입력에 근거가 있었는지 알 수 없다.
+	 */
 	private static void proposals(Job job, JsonNode r, List<String> missing, List<String> evidenceIds,
 			Check proposal) {
 		JsonNode list = r.path("proposals");
-		if (!list.isArray() || list.isEmpty() || list.size() > 2) {
+		List<String> problems = new ArrayList<>();
+		if (!list.isArray()) {
+			missing.add("proposals");
+			problems.add("proposals 없음");
+		} else if (list.isEmpty() || list.size() > 2) {
 			missing.add("proposals(" + list.size() + ")");
-			return;
+			problems.add("제안 " + list.size() + "개");
 		}
 		int available = r.path("availableMinutes").asInt(-1);
 		int sum = 0;
-		List<String> problems = new ArrayList<>();
 		int i = 0;
-		for (JsonNode p : list) {
+		for (JsonNode p : list.isArray() ? list : List.<JsonNode>of()) {
 			String at = "proposals[" + i + "]";
 			need(p, "task", missing, at + ".task");
 			need(p, "reason", missing, at + ".reason");
@@ -173,7 +181,7 @@ public class AiOutputAudit {
 			}
 			sum += minutes;
 			JsonNode evidence = p.path("evidence");
-			if (!evidence.isArray() || evidence.isEmpty()) {
+			if (!evidence.isArray()) {
 				missing.add(at + ".evidence");
 			}
 			evidence.forEach(e -> evidenceIds.add(e.path("id").asString()));

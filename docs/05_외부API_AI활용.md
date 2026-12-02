@@ -390,9 +390,9 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 
 | 검사 | 한 건 | 실패 판정 |
 |---|---|---|
-| 출력 필드 | 보이는 결과 1개 | 브리핑·회고: `summary`, `claims`(각 `text`·`evidenceIds`), 회고 `nextActions` 1\~3개. 실험: `proposals` 1\~2개(각 `task`·`reason`·`evidence`). 모두 `promptVersion` |
+| 출력 필드 | 보이는 결과 1개 | 브리핑·회고: `summary`, `claims`(각 `text`·`evidenceIds`), 회고 `nextActions` 1\~3개. 실험: `proposals` 1\~2개(각 `task`·`reason`, `evidence`는 배열. 근거가 하나도 없던 사용자는 검사기가 빈 배열을 허용하므로 빈 배열은 통과). 모두 `promptVersion` |
 | 근거 ID 존재·소유권 | 결과 속 근거 id 1개 | 접두어가 `EXP`·`CHK`·`RETRO`·`REQ`가 아니거나, 행의 주인이 작업 주인이 아님 (`REQ`는 공개 공고라 주인 검사 없음) |
-| 실험 제안 구조·가용 시간 | 실험 결과 1개 | `expectedOutput`·`criterion`·`retroQuestion` 빈 값, 5분 미만, 합이 `availableMinutes` 초과 |
+| 실험 제안 구조·가용 시간 | 실험 결과 1개 | 목록이 없거나 1\~2개가 아님(이때도 1건으로 세고 들어 있는 근거는 계속 검사), `expectedOutput`·`criterion`·`retroQuestion` 빈 값, 5분 미만, 합이 `availableMinutes` 초과 |
 | 삭제 근거 재노출 | 결과 속 근거 id 1개 | 보이는 결과의 근거 행이 없음, `REQ`는 검토 통과(`APPROVED`·`EDITED`)가 아님 |
 
 실행: 개발 DB 값(.env의 `DB_URL` 등)을 둔 채 `AI_AUDIT=true ./gradlew test --tests '*AiOutputAuditRun'`. 읽기 전용 트랜잭션이고 끝나면 되돌린다. 보고서는 `data/eval/ai_audit/report-날짜.md`에 작업 id·기능·근거 id만 남긴다. 판정이 맞는지는 `AiOutputAuditTest`(H2)가 위반 네 종류와 숨긴 결과로 확인한다.
