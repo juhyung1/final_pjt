@@ -98,23 +98,30 @@ function resetForm() {
   loadError.value = null
 }
 
+// 불러오는 중에 다른 기록(또는 새 작성)으로 바뀌면 늦게 온 이전 응답은 버린다.
+// 그래야 B 기록 폼에 A 기록 값이 채워져 B 로 저장되는 일이 없다.
+let requestSeq = 0
 async function init() {
+  const seq = ++requestSeq
   resetForm()
+  loading.value = false
   if (!isEdit.value) return
   loading.value = true
   try {
     const record = await getExperience(editId.value)
+    if (seq !== requestSeq) return
     form.doneDate = record.doneDate
     form.type = record.type
     form.task = record.task
     form.outputLink = record.outputLink ?? ''
     form.competencies = record.competencies.map((t) => ({ ...t }))
   } catch (e) {
+    if (seq !== requestSeq) return
     const err = toApiError(e)
     if (err.status === 403) router.push('/')
     else loadError.value = err
   } finally {
-    loading.value = false
+    if (seq === requestSeq) loading.value = false
   }
 }
 
