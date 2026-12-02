@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CreateRequest;
@@ -48,6 +49,12 @@ public class AiJobService {
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
 	private final TransactionTemplate transaction;
+	/**
+	 * 추출 전용. MySQL 기본 REPEATABLE READ 에서는 없는 키·빈 posting_id 범위를 FOR UPDATE 로 읽으면 간격(gap)까지 잠가서
+	 * 다른 공고의 추출 두 건이 서로의 INSERT 를 막아 교착(1213)에 빠진다. READ COMMITTED 는 검색에 간격 잠금을 걸지 않는다.
+	 * 같은 공고는 lockPosting 행 잠금이, 같은 키는 idempotency_key 유일 인덱스가 계속 막아 준다.
+	 */
+	private final TransactionTemplate extractTransaction;
 
 	public AiJobService(AiJobMapper aiJobMapper, AnalysisService analysisService, AiJobRunner runner,
 			@Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
@@ -59,6 +66,8 @@ public class AiJobService {
 		this.properties = properties;
 		this.objectMapper = objectMapper;
 		this.transaction = new TransactionTemplate(transactionManager);
+		this.extractTransaction = new TransactionTemplate(transactionManager);
+		this.extractTransaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
 	}
 
 	public JobResponse create(long userId, CreateRequest request, String idempotencyKey) {
@@ -155,15 +164,21 @@ public class AiJobService {
 		if (existing != null) {
 			return replayExtract(adminId, existing, postingId);
 		}
-		ExtractPrompt.findPosting(aiJobMapper, postingId); // 404·409 를 요청 때 바로 알려 준다
 		JobInsert insert = new JobInsert(adminId, null, null, "EXTRACT", storedKey, ExtractPrompt.VERSION,
 				properties.model()).withPostingId(postingId);
 		try {
-			transaction.executeWithoutResult(status -> {
+			JobRow replay = extractTransaction.execute(status -> {
+				lockPosting(postingId);
+				JobRow sameKey = aiJobMapper.findJobByKeyForUpdate(storedKey).orElse(null);
+				if (sameKey != null) return sameKey;
+				ExtractPrompt.findPosting(aiJobMapper, postingId);
+				ensureNoActiveExtract(postingId);
 				if (aiJobMapper.lockUser(adminId) == null)
 					throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
 				aiJobMapper.insertJob(insert);
+				return null;
 			});
+			if (replay != null) return replayExtract(adminId, replay, postingId);
 		} catch (DuplicateKeyException e) {
 			return replayExtract(adminId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), postingId);
 		}
@@ -224,12 +239,30 @@ public class AiJobService {
 
 	/** FAILED 작업만 다시 실행한다. 일일 한도는 새 작업에만 센다. */
 	public JobResponse retry(long userId, long id) {
-		findOwned(userId, id);
-		if (aiJobMapper.changeStatus(id, "FAILED", "PENDING") == 0) {
-			throw new ApiException(HttpStatus.CONFLICT, "AI_JOB_NOT_RETRYABLE", "실패한 작업만 다시 시도할 수 있어요.");
-		}
+		JobRow job = findOwned(userId, id);
+		("EXTRACT".equals(job.feature()) ? extractTransaction : transaction).executeWithoutResult(status -> {
+			if ("EXTRACT".equals(job.feature()) && job.postingId() != null) {
+				lockPosting(job.postingId());
+				ensureNoActiveExtract(job.postingId());
+				if (!Objects.equals(aiJobMapper.findLatestExtractForUpdate(job.postingId()), id))
+					throw new ApiException(HttpStatus.CONFLICT, "EXTRACT_SUPERSEDED", "더 최근 추출이 있어 이전 작업은 다시 실행할 수 없어요.");
+				ExtractPrompt.findPosting(aiJobMapper, job.postingId());
+			}
+			if (aiJobMapper.changeStatus(id, "FAILED", "PENDING") == 0)
+				throw new ApiException(HttpStatus.CONFLICT, "AI_JOB_NOT_RETRYABLE", "실패한 작업만 다시 시도할 수 있어요.");
+		});
 		submit(id);
 		return get(userId, id);
+	}
+
+	private void lockPosting(long postingId) {
+		if (aiJobMapper.lockPosting(postingId) == null)
+			throw ApiException.notFound("POSTING_NOT_FOUND", "공고를 찾을 수 없어요.");
+	}
+
+	private void ensureNoActiveExtract(long postingId) {
+		if (aiJobMapper.findActiveExtractForUpdate(postingId) != null)
+			throw new ApiException(HttpStatus.CONFLICT, "EXTRACT_IN_PROGRESS", "이미 추출이 진행 중이에요. 완료 후 다시 시도해 주세요.");
 	}
 
 	/** 분석의 근거가 지워졌거나 분석이 없으면 그 이유 코드, 아니면 null. */

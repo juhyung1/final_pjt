@@ -23,6 +23,7 @@ export function useAiJob() {
   let lastRequest = null // { feature, payload, idempotencyKey }
   let timer = null
   let runToken = 0 // cancel/재시작 시 이전 폴링 루프를 무효화한다
+  let retryPollOnly = false
 
   function clearTimer() {
     clearTimeout(timer)
@@ -34,6 +35,7 @@ export function useAiJob() {
     runToken++
     result.value = null
     error.value = null
+    retryPollOnly = false
   }
 
   // options.idempotencyKey: 같은 작업을 다시 열 때 쓰는 고정 키. 같은 키면 서버가 새로 만들지 않고 기존 작업을 돌려준다(한도도 다시 세지 않음).
@@ -49,12 +51,21 @@ export function useAiJob() {
     return submit()
   }
 
+  async function startExtract(postingId) {
+    reset()
+    lastRequest = { feature: 'EXTRACT', postingId, idempotencyKey: crypto.randomUUID() }
+    jobId.value = null
+    status.value = 'pending'
+    return submit()
+  }
+
   async function submit() {
     const token = ++runToken
     try {
+      const extract = lastRequest.feature === 'EXTRACT'
       const { data } = await http.post(
-        '/ai-jobs',
-        { feature: lastRequest.feature, ...lastRequest.payload },
+        extract ? `/admin/postings/${lastRequest.postingId}/extract` : '/ai-jobs',
+        extract ? null : { feature: lastRequest.feature, ...lastRequest.payload },
         { headers: { 'Idempotency-Key': lastRequest.idempotencyKey } },
       )
       if (token !== runToken) return
@@ -86,7 +97,10 @@ export function useAiJob() {
       } catch (e) {
         if (token !== runToken) return
         // 일시적인 네트워크 오류는 몇 번 더 기다려 본다.
-        if (++errorCount >= MAX_POLL_ERRORS) return fail(toApiError(e))
+        if (++errorCount >= MAX_POLL_ERRORS) {
+          retryPollOnly = true
+          return fail(toApiError(e))
+        }
       }
       timer = setTimeout(tick, POLL_INTERVAL_MS)
     }
@@ -126,7 +140,8 @@ export function useAiJob() {
       return submit()
     }
 
-    const wasTimeout = status.value === 'timeout'
+    const wasTimeout = status.value === 'timeout' || retryPollOnly
+    retryPollOnly = false
     clearTimer()
     const token = ++runToken
     error.value = null
@@ -152,5 +167,5 @@ export function useAiJob() {
     runToken++
   })
 
-  return { status, result, error, jobId, start, retry, cancel }
+  return { status, result, error, jobId, start, startExtract, retry, cancel }
 }
