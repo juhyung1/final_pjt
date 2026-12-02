@@ -118,7 +118,7 @@ const progress = computed(() => participation.value?.progress ?? null)
 const barWidth = computed(() => `${Math.max(0, Math.min(100, progress.value?.rate ?? 0))}%`)
 
 // --- 변경 요청 공통 처리 ---
-async function handleActionError(e, targetId) {
+async function handleActionError(e, targetId, action) {
   const err = toApiError(e)
   if (err.status === 403) {
     router.push('/')
@@ -129,7 +129,7 @@ async function handleActionError(e, targetId) {
     error.value = err
     return
   }
-  actionError.value = challengeErrorMessage(err)
+  actionError.value = challengeErrorMessage(err, action)
   // 409(이미 참여·이미 인증·기간 지남 등)나 404(활동·인증 내역 없음)는 화면이 오래된 것이니 다시 읽는다.
   if (err.status === 409 || err.status === 404) {
     await load({ silent: true })
@@ -146,7 +146,7 @@ async function run(key, task) {
   try {
     await task()
   } catch (e) {
-    if (id.value === targetId) await handleActionError(e, targetId)
+    if (id.value === targetId) await handleActionError(e, targetId, key)
   } finally {
     busyKey.value = ''
   }
@@ -242,7 +242,10 @@ function onUncertify(cert) {
 // 체크인은 인증 내역에 경험 기록 id 가 없어서, 누르면 체크인을 읽어 그 경험 기록(S-08)으로 보낸다.
 function openCheckin(cert) {
   return run('open', async () => {
+    // 응답이 오기 전에 사용자가 다른 화면으로 갔으면 끌고 오지 않는다.
+    const from = route.fullPath
     const checkin = await getCheckin(cert.activityId)
+    if (route.fullPath !== from) return
     router.push({ name: 'ExperienceDetail', params: { id: checkin.experienceId } })
   })
 }

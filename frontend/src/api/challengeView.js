@@ -1,7 +1,7 @@
 // S-26·S-27 챌린지 화면이 쓰는 보조 함수. 챌린지 API 자체(challenges.js)는 임주형 담당이라 고치지 않고,
 // 화면에서 필요한 응답 정리·오류 문구·인증할 활동 목록 읽기만 여기에 둔다.
 import http from './http'
-import { getExperience } from './experiences'
+import { listExperiences } from './experiences'
 import { listExperiments } from './experiments'
 
 // --- 응답 정리: 백엔드 ChallengeDtos 의 필드 이름 그대로, 빠진 값만 채운다 ---
@@ -74,8 +74,15 @@ const CODE_MESSAGES = {
   CERTIFICATION_NOT_FOUND: '인증 내역을 찾을 수 없어요.',
 }
 
-/** toApiError 결과 → 화면에 보일 문구. 매핑이 없는 오류는 문의 번호를 붙인다. */
-export function challengeErrorMessage(err) {
+// 같은 코드라도 동작에 따라 뜻이 다른 것. 참여 취소 때 NOT_JOINED 는 "이미 참여를 취소했다"는 뜻이다.
+const ACTION_CODE_MESSAGES = {
+  leave: { NOT_JOINED: '이미 참여를 취소한 챌린지예요.' },
+}
+
+/** toApiError 결과 → 화면에 보일 문구. 매핑이 없는 오류는 문의 번호를 붙인다. action 은 run() 의 key(join·leave·certify·uncertify·open). */
+export function challengeErrorMessage(err, action) {
+  const byAction = ACTION_CODE_MESSAGES[action]?.[err.code]
+  if (byAction) return byAction
   if (CODE_MESSAGES[err.code]) return CODE_MESSAGES[err.code]
   return err.requestId ? `${err.message} (문의 번호 ${err.requestId})` : err.message
 }
@@ -109,12 +116,20 @@ export async function listCheckinCandidates(startDate, endDate) {
     // 체크인 날짜 최신순이라 기간보다 오래된 날짜가 나오면 더 읽지 않는다.
     if (content.length < PAGE_SIZE || (last && last.doneDate < startDate)) break
   }
-  const experienceIds = [...new Set(rows.map((c) => c.experienceId))]
-  const settled = await Promise.allSettled(experienceIds.map((id) => getExperience(id)))
+  // 라벨(경험 기록의 할 일)은 기록마다 따로 읽지 않고 목록 API 를 쪽 단위로 읽어 모은다(최대 4번 요청).
   const tasks = new Map()
-  settled.forEach((result, i) => {
-    if (result.status === 'fulfilled') tasks.set(experienceIds[i], result.value.task)
-  })
+  const needed = new Set(rows.map((c) => c.experienceId))
+  try {
+    for (let page = 0; page < MAX_PAGES && needed.size > 0; page++) {
+      const data = await listExperiences({ page, size: PAGE_SIZE })
+      for (const e of data.content) {
+        if (needed.delete(e.id)) tasks.set(e.id, e.task)
+      }
+      if (data.content.length < PAGE_SIZE) break
+    }
+  } catch {
+    // 라벨을 못 읽어도 후보는 보여 준다(아래 기본 라벨).
+  }
   return rows.map((c) => ({
     id: c.id,
     date: c.doneDate,
