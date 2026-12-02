@@ -102,6 +102,7 @@
 
 - 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
 - 타인 기록은 404.
+- 구현 (JOB-33): 페이지 크기는 1~50, 정렬은 `doneDate,desc`(기본) 또는 `doneDate,asc`. 수정은 작성 항목 전체와 태그를 교체한다. 삭제하면 연결된 체크인도 삭제된다. 분석 상태는 원본 revision·삭제 여부를 조회할 때 비교하며 관련 브리핑 결과를 숨긴다.
 
 ### 2.3 체크인 = JL01 (이인지)
 
@@ -112,6 +113,7 @@
 | GET·PATCH·DELETE | `/api/checkins/{id}` | - | 200 / 200 / 204 |
 
 - `retryIntent`, `immersion`은 1~5. 건너뛰면 null.
+- PATCH는 experienceId, doneDate, reason과 선택 필드의 현재 값을 모두 보낸다. experienceId는 바꿀 수 없다.
 - 수정·삭제 시 관련 분석을 STALE로 바꾼다.
 
 ### 2.4 직무·역량 사전 = JL02 (임주형)
@@ -133,7 +135,7 @@
 | GET | `/api/analyses/latest` | - | 200 최신 스냅샷 |
 | GET | `/api/analyses/{id}` | - | 200 직무별 2축 점수·4분면·근거 수·보류 이유 |
 | GET | `/api/analyses/{id}/roles/{jobRoleId}/evidence` | - | 200 근거 목록 (경험·체크인·회고 링크) |
-| GET | `/api/analyses/compare?before=&after=` | - | 200 두 축 변화, 새 근거, 4분면 변화 (JL10 축소판) |
+| GET | `/api/analyses/compare?before=&after=` | - | 200 `{before, after, roles[{jobRoleId, jobRoleName, experience·preference·quadrant·holdReason: {before, after}}], newEvidence[{sourceType, sourceId, jobRoleId, experienceId, experimentId, title, date}]}` (JL10 축소판). 새 근거는 직무별로 after에만 있는 근거, 최근 것부터. 남의·없는 분석 404 `ANALYSIS_NOT_FOUND`, 값 누락 400 |
 
 `GET /api/analyses/{id}` 응답 예시:
 

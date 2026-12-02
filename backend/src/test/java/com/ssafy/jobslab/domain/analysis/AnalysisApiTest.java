@@ -187,6 +187,95 @@ class AnalysisApiTest {
 	}
 
 	@Test
+	void 전후_비교는_직무별_두_축_변화와_후_분석에만_있는_근거를_준다() throws Exception {
+		long before = id(postBody("""
+				{"periodStart":"2026-11-01","periodEnd":"2026-11-02"}"""));
+		long after = id(createAnalysis(null));
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + before).param("after", "" + after))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.before.id").value(before))
+				.andExpect(jsonPath("$.before.periodEnd").value("2026-11-02"))
+				.andExpect(jsonPath("$.after.id").value(after))
+				.andExpect(jsonPath("$.roles", hasSize(4)))
+				.andExpect(jsonPath("$.roles[0].jobRoleName").value("백엔드"))
+				.andExpect(jsonPath("$.roles[0].experience.before").doesNotExist())
+				.andExpect(jsonPath("$.roles[0].experience.after").value(35.7))
+				.andExpect(jsonPath("$.roles[0].preference.after").value(68.8))
+				.andExpect(jsonPath("$.roles[0].quadrant.before").doesNotExist())
+				.andExpect(jsonPath("$.roles[0].quadrant.after").value("EXPAND_EXPERIENCE"))
+				.andExpect(jsonPath("$.roles[0].holdReason.before").isString())
+				// 백엔드: 11-03 경험(e2)과 11-03 체크인이 새로 생겼다. 11-02 것은 전에도 있었다.
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1)]", hasSize(2)))
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1 && @.sourceType == 'EXPERIENCE')].sourceId")
+						.value(org.hamcrest.Matchers.contains((int) e2)))
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1 && @.date == '2026-11-02')]", hasSize(0)));
+	}
+
+	@Test
+	void before_뒤에_태그를_고친_경험은_새_근거로_본다() throws Exception {
+		long before = id(createAnalysis(null));
+		// e1 에 다른 직무 역량(3)을 붙이며 고친다. 지금 태그로 before 를 다시 맞추면 새 근거에서 빠지던 경우.
+		jdbc.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, 3, 2)", e1);
+		jdbc.update("UPDATE experience SET revision = revision + 1 WHERE id = ?", e1);
+		sqlSession.clearCache();
+		long after = id(postBody("""
+				{"periodStart":"2026-11-01","periodEnd":"2026-11-13"}"""));
+		Long role = jdbc.queryForObject(
+				"SELECT MIN(job_role_id) FROM role_competency WHERE competency_id = 3", Long.class);
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + before).param("after", "" + after))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == " + role + " && @.sourceId == " + e1
+						+ " && @.sourceType == 'EXPERIENCE')]", hasSize(1)))
+				// 고치지 않은 체크인은 그대로 새 근거가 아니다.
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1 && @.sourceType == 'CHECKIN')]", hasSize(0)));
+	}
+
+	@Test
+	void 두_분석_뒤에_고친_기록은_새_근거를_만들지_않는다() throws Exception {
+		long before = id(postBody("""
+				{"periodStart":"2026-11-01","periodEnd":"2026-11-13"}"""));
+		long after = id(createAnalysis(null));
+		// 두 분석이 끝난 뒤 e1 에 다른 직무 역량을 붙이며 고친다.
+		jdbc.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, 3, 2)", e1);
+		jdbc.update("UPDATE experience SET revision = revision + 1 WHERE id = ?", e1);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + before).param("after", "" + after))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.newEvidence", hasSize(0)));
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + after).param("after", "" + after))
+				.andExpect(jsonPath("$.newEvidence", hasSize(0)));
+	}
+
+	@Test
+	void after_뒤에_고친_기록은_다른_직무의_새_근거로_옮겨_가지_않는다() throws Exception {
+		long before = id(postBody("""
+				{"periodStart":"2026-11-01","periodEnd":"2026-11-02"}"""));
+		long after = id(createAnalysis(null));
+		// after 에만 있는 e2 에 다른 직무 역량을 붙이며 고친다.
+		jdbc.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, 3, 2)", e2);
+		jdbc.update("UPDATE experience SET revision = revision + 1 WHERE id = ?", e2);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + before).param("after", "" + after))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.after.status").value("STALE"))
+				.andExpect(jsonPath("$.newEvidence[?(@.sourceType == 'EXPERIENCE' && @.sourceId == " + e2 + ")]",
+						hasSize(0)))
+				// 고치지 않은 11-03 체크인은 그대로 새 근거다.
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1 && @.sourceType == 'CHECKIN')]", hasSize(1)));
+	}
+
+	@Test
+	void 전후_비교는_남의_분석이면_404_값이_없으면_400() throws Exception {
+		long mine = id(createAnalysis(null));
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + mine).param("after", "" + mine).with(
+				org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("other")))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("ANALYSIS_NOT_FOUND"));
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + mine))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
 	@WithMockUser(username = "nobody")
 	void users에_없는_로그인_아이디는_401() throws Exception {
 		mockMvc.perform(get("/api/analyses/latest")).andExpect(status().isUnauthorized());

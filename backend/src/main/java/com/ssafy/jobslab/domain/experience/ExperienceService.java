@@ -1,0 +1,129 @@
+package com.ssafy.jobslab.domain.experience;
+
+import java.net.URI;
+import java.sql.PreparedStatement;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.ssafy.jobslab.global.dto.PageResponse;
+import com.ssafy.jobslab.global.error.ApiException;
+import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
+
+@Service
+public class ExperienceService {
+    public record TagInput(@NotNull @Positive Long competencyId, @NotNull @Min(1) @Max(2) Integer level) {}
+    public record Request(@NotNull LocalDate doneDate, @NotBlank String type, @NotBlank String task,
+            @Size(max = 2048) String outputLink, @NotEmpty List<@NotNull @Valid TagInput> competencies) {}
+    public record Tag(long competencyId, String name, int level) {}
+    public record Checkin(long id, Long jobRoleId, String reason, Integer retryIntent, Integer immersion,
+            String difficulty, LocalDate doneDate) {}
+    public record Experience(long id, LocalDate doneDate, String type, String task, String outputLink,
+            int revision, LocalDateTime createdAt, LocalDateTime updatedAt, List<Tag> competencies, List<Checkin> checkins) {}
+
+    private static final Set<String> TYPES = Set.of("CLASS", "ASSIGNMENT", "PROJECT", "SELF");
+    private final JdbcTemplate db;
+    private final AnalysisInputLock inputLock;
+    public ExperienceService(JdbcTemplate db, AnalysisInputLock inputLock) { this.db = db; this.inputLock = inputLock; }
+
+    @Transactional
+    public long create(long userId, Request request) {
+        validate(request);
+        var key = new GeneratedKeyHolder();
+        db.update(connection -> {
+            PreparedStatement ps = connection.prepareStatement(
+                    "INSERT INTO experience (user_id, done_date, type, task, output_link) VALUES (?, ?, ?, ?, ?)", new String[] { "id" });
+            ps.setLong(1, userId); ps.setObject(2, request.doneDate()); ps.setString(3, request.type());
+            ps.setString(4, request.task()); ps.setString(5, request.outputLink()); return ps;
+        }, key);
+        long id = key.getKey().longValue();
+        saveTags(id, request.competencies());
+        return id;
+    }
+
+    @Transactional(readOnly = true)
+    public Experience get(long userId, long id) {
+        List<Experience> rows = db.query("SELECT id, done_date, type, task, output_link, revision, created_at, updated_at FROM experience WHERE id = ? AND user_id = ?",
+                (rs, n) -> new Experience(rs.getLong(1), rs.getObject(2, LocalDate.class), rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6), rs.getObject(7, LocalDateTime.class), rs.getObject(8, LocalDateTime.class), List.of(), List.of()), id, userId);
+        if (rows.isEmpty()) throw notFound();
+        Experience e = rows.getFirst();
+        List<Tag> tags = db.query("SELECT c.id, c.display_name, ec.level FROM experience_competency ec JOIN competency c ON c.id = ec.competency_id WHERE ec.experience_id = ? ORDER BY c.id",
+                (rs, n) -> new Tag(rs.getLong(1), rs.getString(2), rs.getInt(3)), id);
+        List<Checkin> checkins = db.query("SELECT id, job_role_id, reason, retry_intent, immersion, difficulty, done_date FROM checkin WHERE experience_id = ? AND user_id = ? ORDER BY done_date, id",
+                (rs, n) -> new Checkin(rs.getLong(1), rs.getObject(2, Long.class), rs.getString(3), rs.getObject(4, Integer.class), rs.getObject(5, Integer.class), rs.getString(6), rs.getObject(7, LocalDate.class)), id, userId);
+        return new Experience(e.id(), e.doneDate(), e.type(), e.task(), e.outputLink(), e.revision(), e.createdAt(), e.updatedAt(), tags, checkins);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<Experience> list(long userId, LocalDate from, LocalDate to, String type, Long competencyId, int page, int size, String sort) {
+        if (page < 0 || size < 1 || size > 50 || (long) page * size > Integer.MAX_VALUE) throw bad("INVALID_PAGE", "페이지를 확인해 주세요.");
+        if (from != null && to != null && from.isAfter(to)) throw bad("INVALID_PERIOD", "시작일이 종료일보다 늦어요.");
+        if (type != null && !TYPES.contains(type)) throw bad("VALIDATION_FAILED", "경험 종류를 확인해 주세요.");
+        if (competencyId != null && competencyId <= 0) throw bad("VALIDATION_FAILED", "역량을 확인해 주세요.");
+        if (!sort.equals("doneDate,desc") && !sort.equals("doneDate,asc")) throw bad("VALIDATION_FAILED", "정렬을 확인해 주세요.");
+        StringBuilder where = new StringBuilder(" FROM experience e WHERE e.user_id = ?");
+        List<Object> args = new ArrayList<>(); args.add(userId);
+        if (from != null) { where.append(" AND e.done_date >= ?"); args.add(from); }
+        if (to != null) { where.append(" AND e.done_date <= ?"); args.add(to); }
+        if (type != null) { where.append(" AND e.type = ?"); args.add(type); }
+        if (competencyId != null) { where.append(" AND EXISTS (SELECT 1 FROM experience_competency ec WHERE ec.experience_id = e.id AND ec.competency_id = ?)"); args.add(competencyId); }
+        long total = db.queryForObject("SELECT COUNT(*)" + where, Long.class, args.toArray());
+        List<Object> paged = new ArrayList<>(args); paged.add(size); paged.add(page * size);
+        String direction = sort.endsWith("asc") ? " ASC" : " DESC";
+        List<Long> ids = db.queryForList("SELECT e.id" + where + " ORDER BY e.done_date" + direction + ", e.id" + direction + " LIMIT ? OFFSET ?", Long.class, paged.toArray());
+        return new PageResponse<>(ids.stream().map(id -> get(userId, id)).toList(), page, size, total);
+    }
+
+    @Transactional
+    public Experience update(long userId, long id, Request request) {
+        lockOwned(userId, id); validate(request);
+        db.update("UPDATE experience SET done_date = ?, type = ?, task = ?, output_link = ?, revision = revision + 1 WHERE id = ? AND user_id = ?",
+                request.doneDate(), request.type(), request.task(), request.outputLink(), id, userId);
+        db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);
+        saveTags(id, request.competencies());
+        return get(userId, id);
+    }
+
+    @Transactional
+    public void delete(long userId, long id) {
+        inputLock.lock(userId);
+        lockOwned(userId, id);
+        db.update("DELETE FROM checkin WHERE experience_id = ? AND user_id = ?", id, userId);
+        db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);
+        db.update("DELETE FROM experience WHERE id = ? AND user_id = ?", id, userId);
+    }
+
+    private void lockOwned(long userId, long id) {
+        if (db.queryForList("SELECT id FROM experience WHERE id = ? AND user_id = ? FOR UPDATE", Long.class, id, userId).isEmpty()) throw notFound();
+    }
+    private void saveTags(long id, List<TagInput> tags) {
+        for (TagInput tag : tags) db.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, ?, ?)", id, tag.competencyId(), tag.level());
+    }
+    private void validate(Request request) {
+        if (!TYPES.contains(request.type())) throw bad("VALIDATION_FAILED", "경험 종류를 확인해 주세요.");
+        if (request.outputLink() != null && !request.outputLink().isBlank()) {
+            try {
+                URI uri = URI.create(request.outputLink());
+                if (!("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme())) || uri.getHost() == null) throw new IllegalArgumentException();
+            } catch (IllegalArgumentException e) { throw bad("VALIDATION_FAILED", "결과물 링크는 http 또는 https 주소여야 해요."); }
+        }
+        Set<Long> ids = new HashSet<>();
+        for (TagInput tag : request.competencies()) {
+            if (!ids.add(tag.competencyId())) throw bad("VALIDATION_FAILED", "같은 역량을 두 번 넣을 수 없어요.");
+            Integer count = db.queryForObject("SELECT COUNT(*) FROM competency WHERE id = ?", Integer.class, tag.competencyId());
+            if (count == null || count == 0) throw bad("VALIDATION_FAILED", "존재하지 않는 역량이에요.");
+        }
+    }
+    private static ApiException bad(String code, String message) { return new ApiException(HttpStatus.BAD_REQUEST, code, message); }
+    private static ApiException notFound() { return ApiException.notFound("EXPERIENCE_NOT_FOUND", "경험 기록을 찾을 수 없어요."); }
+}

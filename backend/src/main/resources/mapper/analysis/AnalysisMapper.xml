@@ -23,11 +23,13 @@
   </select>
 
   <!-- 직무를 고르지 않았거나 다시 하고 싶은지를 건너뛴 체크인은 선호 근거가 아니다 (null ≠ 0). -->
-  <select id="findPreferenceCheckins" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$PreferenceCheckinRow">
+  <!-- 잠금을 기다리기 전에 같은 트랜잭션에서 읽은 캐시·MySQL 반복 읽기 스냅샷을 사용하지 않는다. -->
+  <select id="findPreferenceCheckins" flushCache="true" useCache="false" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$PreferenceCheckinRow">
     SELECT id, job_role_id, retry_intent, done_date
     FROM checkin
     WHERE user_id = #{userId} AND done_date BETWEEN #{start} AND #{end}
       AND job_role_id IS NOT NULL AND retry_intent IS NOT NULL
+    FOR UPDATE
   </select>
 
   <insert id="insertSnapshot" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
@@ -62,7 +64,7 @@
   </insert>
 
   <sql id="snapshotColumns">
-    id, period_start, period_end, explore_goal, formula_version, dictionary_version, created_at
+    id, period_start, period_end, explore_goal, formula_version, dictionary_version, created_at, status
   </sql>
 
   <select id="findSnapshot" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$SnapshotRow">

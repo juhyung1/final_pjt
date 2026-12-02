@@ -7,8 +7,13 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -22,6 +27,11 @@ import com.ssafy.jobslab.domain.analysis.dto.AnalysisRows.EvidenceExperienceRow;
 import com.ssafy.jobslab.domain.analysis.dto.AnalysisRows.EvidenceStateRow;
 import com.ssafy.jobslab.domain.analysis.dto.AnalysisRows.ScoreRow;
 import com.ssafy.jobslab.domain.analysis.dto.AnalysisRows.SnapshotRow;
+import com.ssafy.jobslab.domain.analysis.dto.CompareResponse;
+import com.ssafy.jobslab.domain.analysis.dto.CompareResponse.Change;
+import com.ssafy.jobslab.domain.analysis.dto.CompareResponse.NewEvidence;
+import com.ssafy.jobslab.domain.analysis.dto.CompareResponse.Role;
+import com.ssafy.jobslab.domain.analysis.dto.CompareResponse.Snapshot;
 import com.ssafy.jobslab.domain.analysis.dto.EvidenceResponse;
 import com.ssafy.jobslab.domain.analysis.dto.EvidenceResponse.CompetencyLevel;
 import com.ssafy.jobslab.domain.analysis.dto.EvidenceResponse.Item;
@@ -103,10 +113,83 @@ public class AnalysisService {
 		AnalysisResponse analysis = getAnalysis(userId, id);
 		ScoreResponse score = analysis.scores().stream().filter(s -> s.jobRoleId() == jobRoleId).findFirst()
 				.orElseThrow(() -> ApiException.notFound("JOB_ROLE_NOT_FOUND", "이 분석에 없는 직무예요."));
+		return new EvidenceResponse(id, jobRoleId, score.jobRoleName(), evidenceItems(id, jobRoleId),
+				nextQuestions(score));
+	}
 
+	/**
+	 * 두 분석 비교 (JL10 축소판). 둘 다 본인 것이어야 한다(아니면 404). 순서는 요청 그대로 before → after 로 본다.
+	 * 새 근거 = after 에서 그 직무의 근거인데 before 에서는 그 직무의 근거가 아니었던 것.
+	 * 근거 행에는 직무가 없다. 두 분석에 같은 revision 으로 저장된 기록은 두 시점의 태그가 같으므로 어느 직무에서도
+	 * 새 근거가 아니다. before 에 없었거나 두 분석 사이에 고쳐진(revision 이 다름) 기록만 새 근거로 본다.
+	 * after 직무 소속은 지금 태그로 읽으므로, after 뒤에 고쳐진(지금 revision 이 다름) 기록은 소속을 믿을 수 없어 뺀다.
+	 * 이때 after.status 는 STALE 이다.
+	 */
+	public CompareResponse compare(long userId, long beforeId, long afterId) {
+		AnalysisResponse before = getAnalysis(userId, beforeId);
+		AnalysisResponse after = getAnalysis(userId, afterId);
+		Map<Long, ScoreResponse> beforeScores = byRole(before.scores());
+		Map<Long, ScoreResponse> afterScores = byRole(after.scores());
+		Set<Long> roleIds = new TreeSet<>(beforeScores.keySet());
+		roleIds.addAll(afterScores.keySet());
+
+		Map<String, Integer> beforeRevisions = new HashMap<>();
+		Set<String> sameInBoth = new HashSet<>();
+		Set<String> changedAfter = new HashSet<>(); // after 뒤에 고쳐져 지금 태그가 after 시점과 다를 수 있는 기록
+		List<EvidenceStateRow> states = analysisMapper.findEvidenceStates(List.of(beforeId, afterId));
+		states.stream().filter(e -> e.snapshotId() == beforeId)
+				.forEach(e -> beforeRevisions.put(e.sourceType() + ":" + e.sourceId(), e.sourceRevision()));
+		states.stream().filter(e -> e.snapshotId() == afterId).forEach(e -> {
+			String key = e.sourceType() + ":" + e.sourceId();
+			if (Integer.valueOf(e.sourceRevision()).equals(beforeRevisions.get(key))) {
+				sameInBoth.add(key);
+			}
+			if (e.currentRevision() != null && e.currentRevision() != e.sourceRevision()) {
+				changedAfter.add(key);
+			}
+		});
+
+		List<Role> roles = new ArrayList<>();
+		List<NewEvidence> newEvidence = new ArrayList<>();
+		for (long roleId : roleIds) {
+			ScoreResponse b = beforeScores.get(roleId);
+			ScoreResponse a = afterScores.get(roleId);
+			roles.add(new Role(roleId, (a != null ? a : b).jobRoleName(),
+					new Change<>(b == null ? null : b.experienceScore(), a == null ? null : a.experienceScore()),
+					new Change<>(b == null ? null : b.preferenceScore(), a == null ? null : a.preferenceScore()),
+					new Change<>(b == null ? null : b.quadrant(), a == null ? null : a.quadrant()),
+					new Change<>(b == null ? null : b.holdReason(), a == null ? null : a.holdReason())));
+			if (a == null) {
+				continue;
+			}
+			for (Item i : evidenceItems(afterId, roleId)) {
+				String key = i.sourceType() + ":" + i.sourceId();
+				if (!sameInBoth.contains(key) && !changedAfter.contains(key)) {
+					newEvidence.add(new NewEvidence(i.sourceType(), i.sourceId(), roleId, i.experienceId(), null,
+							i.title(), i.doneDate()));
+				}
+			}
+		}
+		newEvidence.sort((x, y) -> y.date().compareTo(x.date())); // 최근 것부터
+		return new CompareResponse(snapshot(before), snapshot(after), roles, newEvidence);
+	}
+
+	private static Map<Long, ScoreResponse> byRole(List<ScoreResponse> scores) {
+		Map<Long, ScoreResponse> map = new TreeMap<>();
+		scores.forEach(s -> map.put(s.jobRoleId(), s));
+		return map;
+	}
+
+	private static Snapshot snapshot(AnalysisResponse a) {
+		return new Snapshot(a.id(), a.status(), a.periodStart(), a.periodEnd(), a.createdAt());
+	}
+
+	/** 분석 하나에서 한 직무의 근거. 지워진 원본은 JOIN 에서 빠진다. 날짜순. */
+	private List<Item> evidenceItems(long snapshotId, long jobRoleId) {
 		List<Item> items = new ArrayList<>();
-		Map<Long, List<EvidenceExperienceRow>> byExperience = analysisMapper.findEvidenceExperiences(id, jobRoleId)
-				.stream().collect(Collectors.groupingBy(EvidenceExperienceRow::experienceId, LinkedHashMap::new,
+		Map<Long, List<EvidenceExperienceRow>> byExperience = analysisMapper
+				.findEvidenceExperiences(snapshotId, jobRoleId).stream()
+				.collect(Collectors.groupingBy(EvidenceExperienceRow::experienceId, LinkedHashMap::new,
 						Collectors.toList()));
 		byExperience.forEach((experienceId, rows) -> {
 			EvidenceExperienceRow first = rows.getFirst();
@@ -115,12 +198,12 @@ public class AnalysisService {
 			items.add(new Item("EXPERIENCE", experienceId, experienceId, first.doneDate(), first.task(), competencies,
 					null, null, null));
 		});
-		for (EvidenceCheckinRow c : analysisMapper.findEvidenceCheckins(id, jobRoleId)) {
+		for (EvidenceCheckinRow c : analysisMapper.findEvidenceCheckins(snapshotId, jobRoleId)) {
 			items.add(new Item("CHECKIN", c.checkinId(), c.experienceId(), c.doneDate(), c.task(), List.of(),
 					c.reason(), c.immersion(), c.retryIntent()));
 		}
 		items.sort((a, b) -> a.doneDate().compareTo(b.doneDate()));
-		return new EvidenceResponse(id, jobRoleId, score.jobRoleName(), items, nextQuestions(score));
+		return items;
 	}
 
 	/** 보류 이유에 맞춰 다음에 남길 기록을 묻는다. 규칙 기반이며 AI 질문(W2)으로 바뀔 수 있다. */
@@ -148,10 +231,16 @@ public class AnalysisService {
 		Map<Long, List<EvidenceStateRow>> states = analysisMapper.findEvidenceStates(ids).stream()
 				.collect(Collectors.groupingBy(EvidenceStateRow::snapshotId));
 		return snapshots.stream()
-				.map(s -> new AnalysisResponse(s.id(), status(states.getOrDefault(s.id(), List.of())),
+				.map(s -> new AnalysisResponse(s.id(), combineStatus(s.status(), status(states.getOrDefault(s.id(), List.of()))),
 						s.periodStart(), s.periodEnd(), s.exploreGoal(), s.formulaVersion(), s.dictionaryVersion(),
 						s.createdAt(), scores.getOrDefault(s.id(), List.of())))
 				.toList();
+	}
+
+	private static String combineStatus(String stored, String evidence) {
+		if ("INVALIDATED".equals(stored) || "INVALIDATED".equals(evidence)) return "INVALIDATED";
+		if ("STALE".equals(stored) || "STALE".equals(evidence)) return "STALE";
+		return "CURRENT";
 	}
 
 	/** 통합명세서 16.3: 근거 원본이 지워졌으면 INVALIDATED, 고쳐졌으면(revision 증가) STALE. */
