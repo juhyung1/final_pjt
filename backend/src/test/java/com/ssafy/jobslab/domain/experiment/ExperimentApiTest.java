@@ -132,11 +132,18 @@ class ExperimentApiTest {
 	}
 
 	@Test
+	void 분석을_고르지_않으면_최신_분석을_쓴다() throws Exception {
+		answer(good());
+		postJob("{\"feature\":\"EXPERIMENT\",\"jobRoleId\":1}", "k1").andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.result.analysisId").value(snapshotId));
+		postJob("{\"feature\":\"EXPERIMENT\",\"jobRoleId\":1}", "k1").andExpect(status().isAccepted());
+	}
+
+	@Test
 	void 직무가_없거나_분석에_없는_직무면_거절() throws Exception {
 		postJob("{\"feature\":\"EXPERIMENT\",\"snapshotId\":" + snapshotId + "}", "k1")
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("JOB_ROLE_REQUIRED"));
-		postJob("{\"feature\":\"EXPERIMENT\",\"jobRoleId\":1}", "k2")
-				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SNAPSHOT_REQUIRED"));
 		postJob("{\"feature\":\"EXPERIMENT\",\"snapshotId\":" + snapshotId + ",\"jobRoleId\":987654}", "k3")
 				.andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("JOB_ROLE_NOT_FOUND"));
 	}
