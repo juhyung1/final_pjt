@@ -138,8 +138,14 @@ def validate(content, body, competency_ids):
             continue
         seen.add(key)
         kept.append({"competencyId": cid, "skill": skill, "requirementType": rtype.upper(),
-                     "quote": body[span[0]:span[1]], "quoteStart": span[0], "quoteEnd": span[1]})
+                     "quote": body[span[0]:span[1]], "quoteStart": utf16(body, span[0]),
+                     "quoteEnd": utf16(body, span[1])})
     return kept, dropped, moved, ("NO_VALID_REQUIREMENT" if not kept and dropped else None)
+
+
+def utf16(body, index):
+    """파이썬 글자 위치를 서버(Java)와 같은 UTF-16 위치로 바꾼다. 이모지 같은 글자는 Java 에서 2칸이다."""
+    return len(body[:index].encode("utf-16-le")) // 2
 
 
 def norm(text):

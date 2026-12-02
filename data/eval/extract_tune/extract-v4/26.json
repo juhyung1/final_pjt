@@ -28,96 +28,96 @@
       "skill": "Python",
       "requirementType": "REQUIRED",
       "quote": "하나 이상의 프로그래밍 언어에 능숙하신 분 (Python / Java / Scala / Kotlin / Go 등)",
-      "quoteStart": 1339,
-      "quoteEnd": 1402
+      "quoteStart": 1344,
+      "quoteEnd": 1407
     },
     {
       "competencyId": 1,
       "skill": "Java",
       "requirementType": "REQUIRED",
       "quote": "하나 이상의 프로그래밍 언어에 능숙하신 분 (Python / Java / Scala / Kotlin / Go 등)",
-      "quoteStart": 1339,
-      "quoteEnd": 1402
+      "quoteStart": 1344,
+      "quoteEnd": 1407
     },
     {
       "competencyId": 1,
       "skill": "Scala",
       "requirementType": "REQUIRED",
       "quote": "하나 이상의 프로그래밍 언어에 능숙하신 분 (Python / Java / Scala / Kotlin / Go 등)",
-      "quoteStart": 1339,
-      "quoteEnd": 1402
+      "quoteStart": 1344,
+      "quoteEnd": 1407
     },
     {
       "competencyId": 1,
       "skill": "Kotlin",
       "requirementType": "REQUIRED",
       "quote": "하나 이상의 프로그래밍 언어에 능숙하신 분 (Python / Java / Scala / Kotlin / Go 등)",
-      "quoteStart": 1339,
-      "quoteEnd": 1402
+      "quoteStart": 1344,
+      "quoteEnd": 1407
     },
     {
       "competencyId": 1,
       "skill": "Go",
       "requirementType": "REQUIRED",
       "quote": "하나 이상의 프로그래밍 언어에 능숙하신 분 (Python / Java / Scala / Kotlin / Go 등)",
-      "quoteStart": 1339,
-      "quoteEnd": 1402
+      "quoteStart": 1344,
+      "quoteEnd": 1407
     },
     {
       "competencyId": 3,
       "skill": "AWS",
       "requirementType": "REQUIRED",
       "quote": "AWS, GCP 등 클라우드 환경에서 개발/운영 경험이 있거나 그에 준하는 지식을 갖추신 분",
-      "quoteStart": 1452,
-      "quoteEnd": 1503
+      "quoteStart": 1457,
+      "quoteEnd": 1508
     },
     {
       "competencyId": 3,
       "skill": "GCP",
       "requirementType": "REQUIRED",
       "quote": "AWS, GCP 등 클라우드 환경에서 개발/운영 경험이 있거나 그에 준하는 지식을 갖추신 분",
-      "quoteStart": 1452,
-      "quoteEnd": 1503
+      "quoteStart": 1457,
+      "quoteEnd": 1508
     },
     {
       "competencyId": 13,
       "skill": "Spark",
       "requirementType": "PREFERRED",
       "quote": "Spark, Flink, Beam, BigQuery 등 빅데이터 프레임워크 사용 경험이 있으신 분",
-      "quoteStart": 1519,
-      "quoteEnd": 1573
+      "quoteStart": 1524,
+      "quoteEnd": 1578
     },
     {
       "competencyId": 13,
       "skill": "Flink",
       "requirementType": "PREFERRED",
       "quote": "Spark, Flink, Beam, BigQuery 등 빅데이터 프레임워크 사용 경험이 있으신 분",
-      "quoteStart": 1519,
-      "quoteEnd": 1573
+      "quoteStart": 1524,
+      "quoteEnd": 1578
     },
     {
       "competencyId": 13,
       "skill": "Beam",
       "requirementType": "PREFERRED",
       "quote": "Spark, Flink, Beam, BigQuery 등 빅데이터 프레임워크 사용 경험이 있으신 분",
-      "quoteStart": 1519,
-      "quoteEnd": 1573
+      "quoteStart": 1524,
+      "quoteEnd": 1578
     },
     {
       "competencyId": 13,
       "skill": "BigQuery",
       "requirementType": "PREFERRED",
       "quote": "Spark, Flink, Beam, BigQuery 등 빅데이터 프레임워크 사용 경험이 있으신 분",
-      "quoteStart": 1519,
-      "quoteEnd": 1573
+      "quoteStart": 1524,
+      "quoteEnd": 1578
     },
     {
       "competencyId": 15,
       "skill": "Kubernetes",
       "requirementType": "PREFERRED",
       "quote": "Kubernetes 등 컨테이너 오케스트레이션 시스템을 활용한 운영 경험이 있으신 분",
-      "quoteStart": 1612,
-      "quoteEnd": 1659
+      "quoteStart": 1617,
+      "quoteEnd": 1664
     }
   ],
   "dropped": [],

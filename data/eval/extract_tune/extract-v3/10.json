@@ -28,72 +28,72 @@
       "skill": "Java",
       "requirementType": "REQUIRED",
       "quote": "5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분",
-      "quoteStart": 356,
-      "quoteEnd": 438
+      "quoteStart": 357,
+      "quoteEnd": 439
     },
     {
       "competencyId": 1,
       "skill": "Kotlin",
       "requirementType": "REQUIRED",
       "quote": "5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분",
-      "quoteStart": 356,
-      "quoteEnd": 438
+      "quoteStart": 357,
+      "quoteEnd": 439
     },
     {
       "competencyId": 4,
       "skill": "MySQL",
       "requirementType": "REQUIRED",
       "quote": "5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분",
-      "quoteStart": 356,
-      "quoteEnd": 438
+      "quoteStart": 357,
+      "quoteEnd": 439
     },
     {
       "competencyId": 1,
       "skill": "Spring Boot",
       "requirementType": "REQUIRED",
       "quote": "5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분",
-      "quoteStart": 356,
-      "quoteEnd": 438
+      "quoteStart": 357,
+      "quoteEnd": 439
     },
     {
       "competencyId": 1,
       "skill": "Kafka",
       "requirementType": "REQUIRED",
       "quote": "Kafka 기반 비동기 처리 역량이 있는 분",
-      "quoteStart": 439,
-      "quoteEnd": 463
+      "quoteStart": 440,
+      "quoteEnd": 464
     },
     {
       "competencyId": 1,
       "skill": "AWS",
       "requirementType": "PREFERRED",
       "quote": "AWS를 포함한 Cloud Native기반 마이크로 서비스 개발 및 운영 경험이 있으신 분",
-      "quoteStart": 611,
-      "quoteEnd": 661
+      "quoteStart": 612,
+      "quoteEnd": 662
     },
     {
       "competencyId": 4,
       "skill": "ElasticSearch",
       "requirementType": "PREFERRED",
       "quote": "ElasticSearch / Redis 등의 다양한 데이터베이스 활용 경험이 있으신 분",
-      "quoteStart": 662,
-      "quoteEnd": 710
+      "quoteStart": 663,
+      "quoteEnd": 711
     },
     {
       "competencyId": 4,
       "skill": "Redis",
       "requirementType": "PREFERRED",
       "quote": "ElasticSearch / Redis 등의 다양한 데이터베이스 활용 경험이 있으신 분",
-      "quoteStart": 662,
-      "quoteEnd": 710
+      "quoteStart": 663,
+      "quoteEnd": 711
     },
     {
       "competencyId": 1,
       "skill": "Datadog",
       "requirementType": "PREFERRED",
       "quote": "Datadog 을 활용해서 모니터링 해보신 분",
-      "quoteStart": 797,
-      "quoteEnd": 822
+      "quoteStart": 798,
+      "quoteEnd": 823
     }
   ],
   "dropped": [],
