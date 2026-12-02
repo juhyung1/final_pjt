@@ -151,10 +151,10 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 ### 5.4 Back-End
 
 1. 루트의 `.env.example`을 복사해 같은 폴더에 `.env`를 만들고 값을 채운다. (Git Bash·macOS `cp .env.example .env`, 명령 프롬프트 `copy .env.example .env`, PowerShell `Copy-Item .env.example .env`)
-2. `backend` 폴더에서 서버를 실행한다: Git Bash·macOS `./gradlew bootRun`, PowerShell `.gradlew.bat bootRun`, 명령 프롬프트 `gradlew.bat bootRun`. 서버는 루트의 `.env`를 읽는다.
+2. `backend` 폴더에서 서버를 실행한다: Git Bash·macOS `./gradlew bootRun`, PowerShell `.\gradlew.bat bootRun`, 명령 프롬프트 `gradlew.bat bootRun`. 서버는 루트의 `.env`를 읽는다.
 3. 확인: `http://localhost:8080/api/health` 가 `{"status":"UP"}` 를 준다.
 4. Swagger UI 주소: `http://localhost:8080/swagger-ui.html`
-5. Windows 에서 8080 포트가 예약 범위에 걸려 "이미 사용 중" 오류가 나면 다른 포트로 띄운다: `./gradlew bootRun --args="--server.port=8200"` (PowerShell `.gradlew.bat bootRun --args="--server.port=8200"`, 명령 프롬프트 `gradlew.bat bootRun --args="--server.port=8200"`). 이때 프론트 프록시(`frontend/vite.config.js`)의 주소도 같은 포트로 바꿔야 한다.
+5. Windows 에서 8080 포트가 예약 범위에 걸려 "이미 사용 중" 오류가 나면 다른 포트로 띄운다: `./gradlew bootRun --args="--server.port=8200"` (PowerShell `.\gradlew.bat bootRun --args="--server.port=8200"`, 명령 프롬프트 `gradlew.bat bootRun --args="--server.port=8200"`). 이때 프론트 프록시(`frontend/vite.config.js`)의 주소도 같은 포트로 바꿔야 한다.
 
 ### 5.5 Front-End
 
