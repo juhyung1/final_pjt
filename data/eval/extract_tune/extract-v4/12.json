@@ -1,0 +1,142 @@
+{
+  "postingId": 12,
+  "title": "Frontend Platform Engineer",
+  "company": "토스",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2246,
+    "completion_tokens": 566,
+    "total_tokens": 2812,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 7852,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "토스가 사용하는 기술\n\n코어: React, TypeScript, Next.js",
+      "quoteStart": 2231,
+      "quoteEnd": 2274
+    },
+    {
+      "competencyId": 10,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "토스가 사용하는 기술\n\n코어: React, TypeScript, Next.js",
+      "quoteStart": 2231,
+      "quoteEnd": 2274
+    },
+    {
+      "competencyId": 10,
+      "skill": "Next.js",
+      "requirementType": "REQUIRED",
+      "quote": "토스가 사용하는 기술\n\n코어: React, TypeScript, Next.js",
+      "quoteStart": 2231,
+      "quoteEnd": 2274
+    },
+    {
+      "competencyId": 10,
+      "skill": "React-Query",
+      "requirementType": "PREFERRED",
+      "quote": "상태 관리: React-Query, Jotai",
+      "quoteStart": 2275,
+      "quoteEnd": 2300
+    },
+    {
+      "competencyId": 10,
+      "skill": "Jotai",
+      "requirementType": "PREFERRED",
+      "quote": "상태 관리: React-Query, Jotai",
+      "quoteStart": 2275,
+      "quoteEnd": 2300
+    },
+    {
+      "competencyId": 10,
+      "skill": "StyleX",
+      "requirementType": "PREFERRED",
+      "quote": "스타일링: StyleX, Vanilla Extract",
+      "quoteStart": 2301,
+      "quoteEnd": 2330
+    },
+    {
+      "competencyId": 10,
+      "skill": "Vanilla Extract",
+      "requirementType": "PREFERRED",
+      "quote": "스타일링: StyleX, Vanilla Extract",
+      "quoteStart": 2301,
+      "quoteEnd": 2330
+    },
+    {
+      "competencyId": 10,
+      "skill": "Yarn Berry",
+      "requirementType": "PREFERRED",
+      "quote": "패키지 매니저: Yarn Berry, PNPM",
+      "quoteStart": 2331,
+      "quoteEnd": 2356
+    },
+    {
+      "competencyId": 10,
+      "skill": "PNPM",
+      "requirementType": "PREFERRED",
+      "quote": "패키지 매니저: Yarn Berry, PNPM",
+      "quoteStart": 2331,
+      "quoteEnd": 2356
+    },
+    {
+      "competencyId": 10,
+      "skill": "Rspack",
+      "requirementType": "PREFERRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 10,
+      "skill": "Vite",
+      "requirementType": "PREFERRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 10,
+      "skill": "Rolldown",
+      "requirementType": "PREFERRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 10,
+      "skill": "SWC",
+      "requirementType": "PREFERRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 10,
+      "skill": "GitHub Actions",
+      "requirementType": "PREFERRED",
+      "quote": "CI/CD: GitHub Actions",
+      "quoteStart": 2389,
+      "quoteEnd": 2410
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"토스가 사용하는 기술\\n\\n코어: React, TypeScript, Next.js\"},{\"competencyId\":10,\"skill\":\"TypeScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"토스가 사용하는 기술\\n\\n코어: React, TypeScript, Next.js\"},{\"competencyId\":10,\"skill\":\"Next.js\",\"requirementType\":\"REQUIRED\",\"quote\":\"토스가 사용하는 기술\\n\\n코어: React, TypeScript, Next.js\"},{\"competencyId\":10,\"skill\":\"React-Query\",\"requirementType\":\"PREFERRED\",\"quote\":\"토스가 사용하는 기술\\n\\n상태 관리: React-Query, Jotai\"},{\"competencyId\":10,\"skill\":\"Jotai\",\"requirementType\":\"PREFERRED\",\"quote\":\"토스가 사용하는 기술\\n\\n상태 관리: React-Query, Jotai\"},{\"competencyId\":10,\"skill\":\"StyleX\",\"requirementType\":\"PREFERRED\",\"quote\":\"토스가 사용하는 기술\\n\\n스타일링: StyleX, Vanilla Extract\"},{\"competencyId\":10,\"skill\":\"Vanilla Extract\",\"requirementType\":\"PREFERRED\",\"quote\":\"토스가 사용하는 기술\\n\\n스타일링: StyleX, Vanilla Extract\"},{\"competencyId\":10,\"skill\":\"Yarn Berry\",\"requirementType\":\"PREFERRED\",\"quote\":\"토스가 사용하는 기술\\n\\n패키지 매니저: Yarn Berry, PNPM\"},{\"competencyId\":10,\"skill\":\"PNPM\",\"requirementType\":\"PREFERRED\",\"quote\":\"토스가 사용하는 기술\\n\\n패키지 매니저: Yarn Berry, PNPM\"},{\"competencyId\":10,\"skill\":\"Rspack\",\"requirementType\":\"PREFERRED\",\"quote\":\"토스가 사용하는 기술\\n\\n빌드: Rspack, Vite, Rolldown, SWC\"},{\"competencyId\":10,\"skill\":\"Vite\",\"requirementType\":\"PREFERRED\",\"quote\":\"토스가 사용하는 기술\\n\\n빌드: Rspack, Vite, Rolldown, SWC\"},{\"competencyId\":10,\"skill\":\"Rolldown\",\"requirementType\":\"PREFERRED\",\"quote\":\"토스가 사용하는 기술\\n\\n빌드: Rspack, Vite, Rolldown, SWC\"},{\"competencyId\":10,\"skill\":\"SWC\",\"requirementType\":\"PREFERRED\",\"quote\":\"토스가 사용하는 기술\\n\\n빌드: Rspack, Vite, Rolldown, SWC\"},{\"competencyId\":10,\"skill\":\"GitHub Actions\",\"requirementType\":\"PREFERRED\",\"quote\":\"토스가 사용하는 기술\\n\\nCI/CD: GitHub Actions\"}]}"
+}

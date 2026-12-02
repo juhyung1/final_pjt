@@ -1,0 +1,118 @@
+{
+  "postingId": 2,
+  "title": "Node.js Developer",
+  "company": "토스",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v3",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1635,
+    "completion_tokens": 493,
+    "total_tokens": 2128,
+    "prompt_tokens_details": {
+      "cached_tokens": 1536,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 8886,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Node.js",
+      "requirementType": "REQUIRED",
+      "quote": "Node.js, NestJS, MongoDB, Kafka 등 다양한 기술을 활용한 백엔드 서비스 운영 경험을 작성해 주세요.",
+      "quoteStart": 1160,
+      "quoteEnd": 1229
+    },
+    {
+      "competencyId": 1,
+      "skill": "Nest.js",
+      "requirementType": "REQUIRED",
+      "quote": "Node.js, NestJS, MongoDB, Kafka 등 다양한 기술을 활용한 백엔드 서비스 운영 경험을 작성해 주세요.",
+      "quoteStart": 1160,
+      "quoteEnd": 1229
+    },
+    {
+      "competencyId": 4,
+      "skill": "MongoDB",
+      "requirementType": "REQUIRED",
+      "quote": "Node.js, NestJS, MongoDB, Kafka 등 다양한 기술을 활용한 백엔드 서비스 운영 경험을 작성해 주세요.",
+      "quoteStart": 1160,
+      "quoteEnd": 1229
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "Node.js, NestJS, MongoDB, Kafka 등 다양한 기술을 활용한 백엔드 서비스 운영 경험을 작성해 주세요.",
+      "quoteStart": 1160,
+      "quoteEnd": 1229
+    },
+    {
+      "competencyId": 1,
+      "skill": "AWS",
+      "requirementType": "PREFERRED",
+      "quote": "AWS, GitHub, Docker, Kubernetes 등의 경험이 있으시면 도움이 돼요.",
+      "quoteStart": 1230,
+      "quoteEnd": 1281
+    },
+    {
+      "competencyId": 1,
+      "skill": "GitHub",
+      "requirementType": "PREFERRED",
+      "quote": "AWS, GitHub, Docker, Kubernetes 등의 경험이 있으시면 도움이 돼요.",
+      "quoteStart": 1230,
+      "quoteEnd": 1281
+    },
+    {
+      "competencyId": 1,
+      "skill": "Docker",
+      "requirementType": "PREFERRED",
+      "quote": "AWS, GitHub, Docker, Kubernetes 등의 경험이 있으시면 도움이 돼요.",
+      "quoteStart": 1230,
+      "quoteEnd": 1281
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kubernetes",
+      "requirementType": "PREFERRED",
+      "quote": "AWS, GitHub, Docker, Kubernetes 등의 경험이 있으시면 도움이 돼요.",
+      "quoteStart": 1230,
+      "quoteEnd": 1281
+    },
+    {
+      "competencyId": 1,
+      "skill": "gRPC",
+      "requirementType": "PREFERRED",
+      "quote": "분산 시스템이나 실시간 통신(WebSocket, gRPC 등) 기반 서비스를 개발해 본 경험이 있으신 분과 함께하고 싶어요.",
+      "quoteStart": 823,
+      "quoteEnd": 892
+    },
+    {
+      "competencyId": 1,
+      "skill": "WebSocket",
+      "requirementType": "PREFERRED",
+      "quote": "분산 시스템이나 실시간 통신(WebSocket, gRPC 등) 기반 서비스를 개발해 본 경험이 있으신 분과 함께하고 싶어요.",
+      "quoteStart": 823,
+      "quoteEnd": 892
+    },
+    {
+      "competencyId": 1,
+      "skill": "TypeScript",
+      "requirementType": "UNSPECIFIED",
+      "quote": "토스에서 사용하는 기술\n\nTypeScript, Node.js, Nest.js, Go",
+      "quoteStart": 1401,
+      "quoteEnd": 1447
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Node.js\",\"requirementType\":\"REQUIRED\",\"quote\":\"Node.js, NestJS, MongoDB, Kafka 등 다양한 기술을 활용한 백엔드 서비스 운영 경험을 작성해 주세요.\"},{\"competencyId\":1,\"skill\":\"Nest.js\",\"requirementType\":\"REQUIRED\",\"quote\":\"Node.js, NestJS, MongoDB, Kafka 등 다양한 기술을 활용한 백엔드 서비스 운영 경험을 작성해 주세요.\"},{\"competencyId\":4,\"skill\":\"MongoDB\",\"requirementType\":\"REQUIRED\",\"quote\":\"Node.js, NestJS, MongoDB, Kafka 등 다양한 기술을 활용한 백엔드 서비스 운영 경험을 작성해 주세요.\"},{\"competencyId\":1,\"skill\":\"Kafka\",\"requirementType\":\"REQUIRED\",\"quote\":\"Node.js, NestJS, MongoDB, Kafka 등 다양한 기술을 활용한 백엔드 서비스 운영 경험을 작성해 주세요.\"},{\"competencyId\":1,\"skill\":\"AWS\",\"requirementType\":\"PREFERRED\",\"quote\":\"AWS, GitHub, Docker, Kubernetes 등의 경험이 있으시면 도움이 돼요.\"},{\"competencyId\":1,\"skill\":\"GitHub\",\"requirementType\":\"PREFERRED\",\"quote\":\"AWS, GitHub, Docker, Kubernetes 등의 경험이 있으시면 도움이 돼요.\"},{\"competencyId\":1,\"skill\":\"Docker\",\"requirementType\":\"PREFERRED\",\"quote\":\"AWS, GitHub, Docker, Kubernetes 등의 경험이 있으시면 도움이 돼요.\"},{\"competencyId\":1,\"skill\":\"Kubernetes\",\"requirementType\":\"PREFERRED\",\"quote\":\"AWS, GitHub, Docker, Kubernetes 등의 경험이 있으시면 도움이 돼요.\"},{\"competencyId\":1,\"skill\":\"gRPC\",\"requirementType\":\"PREFERRED\",\"quote\":\"분산 시스템이나 실시간 통신(WebSocket, gRPC 등) 기반 서비스를 개발해 본 경험이 있으신 분과 함께하고 싶어요.\"},{\"competencyId\":1,\"skill\":\"WebSocket\",\"requirementType\":\"PREFERRED\",\"quote\":\"분산 시스템이나 실시간 통신(WebSocket, gRPC 등) 기반 서비스를 개발해 본 경험이 있으신 분과 함께하고 싶어요.\"},{\"competencyId\":1,\"skill\":\"TypeScript\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"토스에서 사용하는 기술\\n\\nTypeScript, Node.js, Nest.js, Go\"}]}"
+}

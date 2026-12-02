@@ -68,9 +68,6 @@ public interface AiJobMapper {
 
 	List<CompetencyRow> findCompetencies();
 
-	/** 이미 있는 기술 이름. 모델이 같은 표기를 쓰게 입력에 넣는다. */
-	List<String> findSkillNames(int limit);
-
 	/** 이름이나 별칭이 같은(대소문자 무시) 기술. */
 	Optional<Long> findSkillIdByName(String name);
 

@@ -1,0 +1,105 @@
+{
+  "postingId": 35,
+  "title": "Device Software Quality Engineer (Android)",
+  "company": "토스플레이스",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1766,
+    "completion_tokens": 381,
+    "total_tokens": 2147,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5859,
+  "kept": [
+    {
+      "competencyId": 6,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "QA Engineering — 제품 품질 검증 및 테스트 수행",
+      "quoteStart": 281,
+      "quoteEnd": 315
+    },
+    {
+      "competencyId": 24,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "반복되는 스모크/회귀 테스트를 자동화하여 검증 효율을 높여요.",
+      "quoteStart": 536,
+      "quoteEnd": 570
+    },
+    {
+      "competencyId": 19,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "이슈의 심각도와 영향도를 평가하고 트래킹해요.",
+      "quoteStart": 471,
+      "quoteEnd": 496
+    },
+    {
+      "competencyId": 11,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "기능 테스트, 통합 테스트 등 다양한 테스트를 설계하고 수행해본 경험이 있는 분이 필요해요.",
+      "quoteStart": 922,
+      "quoteEnd": 973
+    },
+    {
+      "competencyId": 20,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "이슈를 명확하게 재현하고 원인을 분석하여 공유할 수 있는 분이 필요해요.",
+      "quoteStart": 974,
+      "quoteEnd": 1014
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "PREFERRED",
+      "quote": "결제 단말기, POS, 키오스크 등 임베디드 디바이스 또는 Android 기반 제품 QA 경험이 있는 분",
+      "quoteStart": 1082,
+      "quoteEnd": 1140
+    },
+    {
+      "competencyId": 25,
+      "skill": null,
+      "requirementType": "PREFERRED",
+      "quote": "이슈 트래킹 도구(Jira 등)를 활용한 QA 프로세스 운영 경험이 있는 분",
+      "quoteStart": 1175,
+      "quoteEnd": 1217
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 24,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "테스트 자동화 도구 또는 스크립트를 활용해본 경험이 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "릴리즈 게이트 운영 경험이 있는 분 (OTA 배포 전 검증, 배포 후 품질 모니터링 등)"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"QA Engineering — 제품 품질 검증 및 테스트 수행\"},{\"competencyId\":24,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"반복되는 스모크/회귀 테스트를 자동화하여 검증 효율을 높여요.\"},{\"competencyId\":19,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"이슈의 심각도와 영향도를 평가하고 트래킹해요.\"},{\"competencyId\":11,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"기능 테스트, 통합 테스트 등 다양한 테스트를 설계하고 수행해본 경험이 있는 분이 필요해요.\"},{\"competencyId\":20,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"이슈를 명확하게 재현하고 원인을 분석하여 공유할 수 있는 분이 필요해요.\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"결제 단말기, POS, 키오스크 등 임베디드 디바이스 또는 Android 기반 제품 QA 경험이 있는 분\"},{\"competencyId\":24,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"테스트 자동화 도구 또는 스크립트를 활용해본 경험이 있는 분\"},{\"competencyId\":25,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"이슈 트래킹 도구(Jira 등)를 활용한 QA 프로세스 운영 경험이 있는 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"릴리즈 게이트 운영 경험이 있는 분 (OTA 배포 전 검증, 배포 후 품질 모니터링 등)\"}]}"
+}

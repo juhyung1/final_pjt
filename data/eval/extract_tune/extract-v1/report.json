@@ -1,0 +1,44 @@
+{
+  "postings": 20,
+  "failed": 0,
+  "kept": 244,
+  "dropped": {
+    "DUPLICATE": 25,
+    "QUOTE_NOT_FOUND": 33
+  },
+  "types": {
+    "PREFERRED": 98,
+    "REQUIRED": 144,
+    "UNSPECIFIED": 2
+  },
+  "skills": 160,
+  "skillNotInBody": [
+    "3:TypeScript",
+    "3:Node.js",
+    "3:NestJS",
+    "3:MongoDB",
+    "3:Docker",
+    "3:WebSocket",
+    "4:Kubernetes",
+    "4:DynamoDB",
+    "4:MongoDB",
+    "4:Spring Boot",
+    "7:Spring Boot",
+    "7:복잡한 기술적 문제 해결",
+    "7:AI 활용",
+    "7:기술적 의사결정 주도",
+    "7:글로벌 협업",
+    "10:Docker",
+    "10:Kubernetes",
+    "22:데이터 품질 관리",
+    "27:SQL",
+    "39:Node.js",
+    "39:Spring Boot",
+    "39:Kotlin",
+    "39:Python",
+    "39:Go",
+    "39:Java"
+  ],
+  "skillNotInQuote": 52,
+  "tokens": 52517
+}

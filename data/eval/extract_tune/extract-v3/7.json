@@ -1,0 +1,78 @@
+{
+  "postingId": 7,
+  "title": "LINE Pay Server Engineer",
+  "company": "LINE Pay Plus",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v3",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1679,
+    "completion_tokens": 289,
+    "total_tokens": 1968,
+    "prompt_tokens_details": {
+      "cached_tokens": 1536,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5468,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kotlin",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 4,
+      "skill": "RDBMS",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "HTTP/API",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "AI",
+      "requirementType": "REQUIRED",
+      "quote": "AI를 Software Engineering 과정에 적극적으로 활용하고, 개발 생산성과 품질 향상으로 연결할 수 있으신 분",
+      "quoteStart": 915,
+      "quoteEnd": 983
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Java\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":\"Kotlin\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":\"Spring\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":4,\"skill\":\"RDBMS\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":\"HTTP/API\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":\"AI\",\"requirementType\":\"REQUIRED\",\"quote\":\"AI를 Software Engineering 과정에 적극적으로 활용하고, 개발 생산성과 품질 향상으로 연결할 수 있으신 분\"}]}"
+}

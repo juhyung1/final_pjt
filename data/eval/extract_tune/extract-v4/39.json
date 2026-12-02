@@ -1,0 +1,154 @@
+{
+  "postingId": 39,
+  "title": "Senior Platform Server QA Engineer",
+  "company": "LINE Plus",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1692,
+    "completion_tokens": 598,
+    "total_tokens": 2290,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 9233,
+  "kept": [
+    {
+      "competencyId": 6,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "QA 프로세스를 정의·운영하고, 테스트 계획 수립부터 수행, 결함 관리, 결과 분석까지 전체 검증 사이클을 주도한 경험이 있으신 분",
+      "quoteStart": 583,
+      "quoteEnd": 656
+    },
+    {
+      "competencyId": 24,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "Jenkins, GitHub Actions 등 CI/CD 기반 테스트 자동화 경험이 있으신 분",
+      "quoteStart": 718,
+      "quoteEnd": 770
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "백엔드 API 및 서버 로직 검증 등 백엔드 QA 경험이 있으신 분",
+      "quoteStart": 499,
+      "quoteEnd": 536
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "서비스 또는 플랫폼을 대상으로 자동화 테스트를 설계·개발하고, 테스트 하네스를 구축·운영한 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "자동화 테스트 운영, 결과 분석 및 유지보수"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "플랫폼 신규 기능 및 변경 사항에 대한 QA 수행"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "여러 프로젝트의 품질 리스크와 우선순위를 판단하고 주도적으로 업무를 수행할 수 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "여러 팀 또는 프로젝트에 공통 QA 프로세스를 도입하고, 품질 지표를 기반으로 개선한 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "대규모 서비스 또는 분산 시스템의 성능·부하·안정성 테스트 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "서버 애플리케이션 개발 또는 운영 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "미디어 스토리지, 스트리밍, 트랜스코딩 등 미디어 도메인에 대한 이해도가 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "메시징 서비스 또는 메시징 서버에 대한 도메인 지식이나 QA 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "AI Agent 프레임워크를 활용한 개발 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "QA 생산성과 검증 효율을 높이는 도구를 직접 설계·개발한 경험이 있으신 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"QA 프로세스를 정의·운영하고, 테스트 계획 수립부터 수행, 결함 관리, 결과 분석까지 전체 검증 사이클을 주도한 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"서비스 또는 플랫폼을 대상으로 자동화 테스트를 설계·개발하고, 테스트 하네스를 구축·운영한 경험이 있으신 분\"},{\"competencyId\":24,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"Jenkins, GitHub Actions 등 CI/CD 기반 테스트 자동화 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"백엔드 API 및 서버 로직 검증 등 백엔드 QA 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"자동화 테스트 운영, 결과 분석 및 유지보수\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"플랫폼 신규 기능 및 변경 사항에 대한 QA 수행\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"여러 프로젝트의 품질 리스크와 우선순위를 판단하고 주도적으로 업무를 수행할 수 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"여러 팀 또는 프로젝트에 공통 QA 프로세스를 도입하고, 품질 지표를 기반으로 개선한 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"대규모 서비스 또는 분산 시스템의 성능·부하·안정성 테스트 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"서버 애플리케이션 개발 또는 운영 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"미디어 스토리지, 스트리밍, 트랜스코딩 등 미디어 도메인에 대한 이해도가 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"메시징 서비스 또는 메시징 서버에 대한 도메인 지식이나 QA 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"AI Agent 프레임워크를 활용한 개발 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"QA 생산성과 검증 효율을 높이는 도구를 직접 설계·개발한 경험이 있으신 분\"}]}"
+}

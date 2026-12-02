@@ -1,0 +1,205 @@
+{
+  "postingId": 40,
+  "title": "QA 엔지니어 (커머스/물류)",
+  "company": "컬리",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v2",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2410,
+    "completion_tokens": 984,
+    "total_tokens": 3394,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 14727,
+  "kept": [
+    {
+      "competencyId": 6,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "5년 이상 웹/앱 서비스 QA(소프트웨어 테스트) 실무 경험 혹은 이에 준하는 실력을 보유하신 분",
+      "quoteStart": 921,
+      "quoteEnd": 975
+    },
+    {
+      "competencyId": 20,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "이커머스 또는 물류 서비스의 테스트 설계부터 수행·결함 관리·출시 판정까지 전 과정을 직접 리딩해 보신 분",
+      "quoteStart": 976,
+      "quoteEnd": 1035
+    },
+    {
+      "competencyId": 19,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "여러 과제를 동시에 진행하며 일정·리스크를 관리해 보신 분",
+      "quoteStart": 1036,
+      "quoteEnd": 1068
+    },
+    {
+      "competencyId": 12,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "API·DB 수준의 데이터 확인 등 시스템 구조와 서비스 간 연동에 대한 이해가 있으신 분",
+      "quoteStart": 1204,
+      "quoteEnd": 1254
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "생성형 AI를 테스트 설계, TC 작성, 테스트 실행, 결함 분석 등 QA 실무에 직접 적용해 본 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 20,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "테스트 설계 기법(동등분할, 경계값, 상태전이, 결정테이블 등)과 리스크 기반 테스트에 대한 이해가 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 12,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "이커머스 또는 물류(WMS·TMS 등) 도메인에 대한 이해도가 높으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 12,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "LLM의 동작 방식과 한계(환각, 컨텍스트 의존성 등)를 이해하고, AI 결과물이 틀릴 수 있는 지점을 판단할 수 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 12,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "프롬프트·컨텍스트 설계가 AI 결과물 품질에 미치는 영향을 이해하고 계신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "생성형 AI 도구(Claude, ChatGPT 등)를 실무에 능숙하게 활용하고, AI 결과물의 정확성을 비판적으로 검증할 수 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 12,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "도메인 정책·요구사항을 AI가 활용할 수 있는 형태(문서·프롬프트·정답 TC 등)로 구조화하고, 결과를 보고 프롬프트·컨텍스트를 개선할 수 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 12,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "PM, 개발, 디자인 등 유관 조직과 기민하게 소통하며 품질 이슈를 데이터와 근거로 설명할 수 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 12,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "Jira, Confluence 등 협업 도구 활용에 능숙하신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "LLM 기반 테스트 자동화(MCP, AI 에이전트 등) 또는 프롬프트 엔지니어링을 업무에 적용해 보신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "Playwright, Appium 등 Web/App 테스트 자동화 도구 활용 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "Python, JavaScript 등으로 간단한 스크립트를 작성해 반복 업무를 효율화해 보신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "대용량 트래픽 서비스 또는 대형 프로모션(시즌·라이브 이벤트 등) QA 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 12,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "커머스와 물류 도메인을 모두 경험했거나, 물류 현장 시스템(WMS·TMS, PDA·현장 운영 앱 등) QA 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "외주·협력사 QA 인력을 관리하거나 QA 프로세스를 개선해 보신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 12,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "ISTQB 등 소프트웨어 테스트 관련 자격을 보유하신 분"
+      }
+    }
+  ]
+}

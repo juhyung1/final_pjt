@@ -1,0 +1,155 @@
+{
+  "postingId": 7,
+  "title": "LINE Pay Server Engineer",
+  "company": "LINE Pay Plus",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v1",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1662,
+    "completion_tokens": 831,
+    "total_tokens": 2493,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latencyMs": 12518,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Spring Boot",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kotlin",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "HTTP",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "API",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 4,
+      "skill": "RDBMS",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "Backend System",
+      "requirementType": "REQUIRED",
+      "quote": "Backend System을 설계·개발·운영하고 안정성, 확장성, 성능 및 데이터 정합성을 개선해 본 경험이 있으신 분",
+      "quoteStart": 848,
+      "quoteEnd": 914
+    },
+    {
+      "competencyId": 1,
+      "skill": "AI",
+      "requirementType": "REQUIRED",
+      "quote": "AI를 Software Engineering 과정에 적극적으로 활용하고, 개발 생산성과 품질 향상으로 연결할 수 있으신 분",
+      "quoteStart": 915,
+      "quoteEnd": 983
+    },
+    {
+      "competencyId": 1,
+      "skill": "문제 해결",
+      "requirementType": "REQUIRED",
+      "quote": "운영 중인 서비스에서 발생하는 복잡한 문제를 구조적으로 분석하고 해결할 수 있으신 분",
+      "quoteStart": 800,
+      "quoteEnd": 847
+    },
+    {
+      "competencyId": 1,
+      "skill": "협업",
+      "requirementType": "REQUIRED",
+      "quote": "코드와 설계에 대해 동료와 건설적으로 논의하고, 함께 기술적 의사결정을 만들어갈 수 있으신 분",
+      "quoteStart": 984,
+      "quoteEnd": 1036
+    },
+    {
+      "competencyId": 1,
+      "skill": "복잡한 기술적 문제 해결",
+      "requirementType": "PREFERRED",
+      "quote": "높은 트래픽, 분산 시스템 또는 복잡한 외부 시스템 연동 과정에서 발생하는 기술적 문제를 해결해 본 경험이 있으신 분",
+      "quoteStart": 1211,
+      "quoteEnd": 1276
+    },
+    {
+      "competencyId": 1,
+      "skill": "결제 서비스",
+      "requirementType": "PREFERRED",
+      "quote": "결제·금융·커머스 등 높은 안정성과 데이터 정합성이 요구되는 서비스에 대한 이해 및 개발 경험이 있으신 분",
+      "quoteStart": 1151,
+      "quoteEnd": 1210
+    },
+    {
+      "competencyId": 1,
+      "skill": "AI 활용",
+      "requirementType": "PREFERRED",
+      "quote": "AI를 활용해 개발 프로세스, 테스트, 장애 대응 또는 운영 방식을 개선하고 팀의 변화로 확장해 본 경험이 있으신 분",
+      "quoteStart": 1337,
+      "quoteEnd": 1402
+    },
+    {
+      "competencyId": 1,
+      "skill": "장애 예방",
+      "requirementType": "PREFERRED",
+      "quote": "장애 예방과 재발 방지, 배포 안정성, 성능 개선 또는 운영 자동화를 주도해 본 경험이 있으신 분",
+      "quoteStart": 1403,
+      "quoteEnd": 1457
+    },
+    {
+      "competencyId": 1,
+      "skill": "기술적 의사결정 주도",
+      "requirementType": "PREFERRED",
+      "quote": "복잡한 기술적 의사결정을 주도하거나 코드·설계 리뷰, 멘토링 등을 통해 동료와 팀의 기술적 성장을 이끈 경험이 있으신 분",
+      "quoteStart": 1458,
+      "quoteEnd": 1525
+    },
+    {
+      "competencyId": 1,
+      "skill": "글로벌 협업",
+      "requirementType": "PREFERRED",
+      "quote": "글로벌 서비스 또는 다국적 개발 조직과 협업한 경험이 있거나, 영어 또는 중국어로 기술적 논의와 협업이 가능하신 분",
+      "quoteStart": 1526,
+      "quoteEnd": 1590
+    }
+  ],
+  "dropped": []
+}

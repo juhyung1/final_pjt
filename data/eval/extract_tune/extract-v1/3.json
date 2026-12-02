@@ -1,0 +1,221 @@
+{
+  "postingId": 3,
+  "title": "Software Engineer, Backend (채용전환형 인턴) - 나의당근",
+  "company": "당근",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v1",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2617,
+    "completion_tokens": 963,
+    "total_tokens": 3580,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latencyMs": 13238,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Kotlin",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring Boot",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring Batch",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "gRPC",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "MySQL",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "DynamoDB",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "Redis",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "AWS",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kubernetes",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "Grafana",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "Sentry",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "Datadog",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "Istio",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "OpenAPI",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "Protocol Buffers",
+      "requirementType": "REQUIRED",
+      "quote": "서버 애플리케이션을 설계하고 구현·운영해 본 분",
+      "quoteStart": 2714,
+      "quoteEnd": 2740
+    },
+    {
+      "competencyId": 1,
+      "skill": "TypeScript",
+      "requirementType": "PREFERRED",
+      "quote": "AI·LLM을 활용해 생산성을 높이거나 새로운 방식으로 문제를 풀어 본 분",
+      "quoteStart": 2941,
+      "quoteEnd": 2982
+    },
+    {
+      "competencyId": 1,
+      "skill": "Node.js",
+      "requirementType": "PREFERRED",
+      "quote": "AI·LLM을 활용해 생산성을 높이거나 새로운 방식으로 문제를 풀어 본 분",
+      "quoteStart": 2941,
+      "quoteEnd": 2982
+    },
+    {
+      "competencyId": 1,
+      "skill": "NestJS",
+      "requirementType": "PREFERRED",
+      "quote": "AI·LLM을 활용해 생산성을 높이거나 새로운 방식으로 문제를 풀어 본 분",
+      "quoteStart": 2941,
+      "quoteEnd": 2982
+    },
+    {
+      "competencyId": 1,
+      "skill": "MongoDB",
+      "requirementType": "PREFERRED",
+      "quote": "AI·LLM을 활용해 생산성을 높이거나 새로운 방식으로 문제를 풀어 본 분",
+      "quoteStart": 2941,
+      "quoteEnd": 2982
+    },
+    {
+      "competencyId": 1,
+      "skill": "Docker",
+      "requirementType": "PREFERRED",
+      "quote": "AI·LLM을 활용해 생산성을 높이거나 새로운 방식으로 문제를 풀어 본 분",
+      "quoteStart": 2941,
+      "quoteEnd": 2982
+    },
+    {
+      "competencyId": 1,
+      "skill": "WebSocket",
+      "requirementType": "PREFERRED",
+      "quote": "AI·LLM을 활용해 생산성을 높이거나 새로운 방식으로 문제를 풀어 본 분",
+      "quoteStart": 2941,
+      "quoteEnd": 2982
+    },
+    {
+      "competencyId": 1,
+      "skill": "BigQuery",
+      "requirementType": "PREFERRED",
+      "quote": "AI·LLM을 활용해 생산성을 높이거나 새로운 방식으로 문제를 풀어 본 분",
+      "quoteStart": 2941,
+      "quoteEnd": 2982
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": "Kafka",
+        "requirementType": "PREFERRED",
+        "quote": "AI·LLM을 활용해 생산성을 높이거나 새로운 방식으로 문제를 풀어 본 분"
+      }
+    }
+  ]
+}
