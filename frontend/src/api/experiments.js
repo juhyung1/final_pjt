@@ -92,6 +92,7 @@ function normalizeProposal(item) {
     jobRoleId: item.jobRoleId ?? null,
     jobRoleName: item.jobRoleName ?? '',
     task: item.task ?? '',
+    reason: item.reason ?? '',
     budgetMinutes: item.budgetMinutes ?? null,
     expectedOutput: item.expectedOutput ?? '',
     criterion: item.criterion ?? '',

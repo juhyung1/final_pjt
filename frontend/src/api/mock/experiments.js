@@ -17,6 +17,7 @@ const PROPOSAL_TEMPLATES = {
   1: [
     {
       task: '게시글 목록 조회 REST API 한 개 만들기',
+      reason: 'API 설계 기록이 있어서 조회 API 하나로 백엔드 일이 맞는지 빨리 볼 수 있어요.',
       budgetMinutes: 60,
       expectedOutput: '동작하는 API 1개와 호출 예시',
       criterion: '요청·응답이 API 문서와 같다',
@@ -28,6 +29,7 @@ const PROPOSAL_TEMPLATES = {
     },
     {
       task: '느린 쿼리 하나를 골라 실행 계획을 읽고 인덱스를 추가해 보기',
+      reason: '조인 쿼리 기록을 이어서 성능 쪽 일이 재미있는지 확인할 수 있어요.',
       budgetMinutes: 45,
       expectedOutput: '인덱스 추가 전후 실행 계획 비교 메모',
       criterion: '실행 계획의 읽는 행 수가 줄어든다',
