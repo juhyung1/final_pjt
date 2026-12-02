@@ -210,6 +210,7 @@ watch(
           </BaseSelect>
           <SkillPicker
             :skill-name="filters.skillName || (filters.skillId ? `기술 ${filters.skillId}` : '')"
+            :disabled="!auth.isLoggedIn"
             @select="onSkillSelect"
             @clear="onSkillClear"
           />
@@ -259,7 +260,8 @@ watch(
         </div>
         <p v-if="!filters.skillId" class="note">필수만 보려면 먼저 기술을 골라 주세요.</p>
         <p v-if="!auth.isLoggedIn" class="note">
-          추천순과 내 공백 역량은 <RouterLink :to="loginLink">로그인</RouterLink>하면 쓸 수 있어요.
+          기술 찾기·추천순·내 공백 역량은 <RouterLink :to="loginLink">로그인</RouterLink>하면 쓸 수
+          있어요.
         </p>
 
         <div class="sort">

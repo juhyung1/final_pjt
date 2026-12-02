@@ -1,7 +1,14 @@
 <script setup>
 import { computed, reactive, ref, useId } from 'vue'
 import { fieldErrorMap, toApiError } from '@/api/http'
-import { acceptProposal, BUDGET_MAX, BUDGET_MIN, TASK_MAX, validatePlan } from '@/api/experiments'
+import {
+  acceptProposal,
+  BUDGET_MAX,
+  BUDGET_MIN,
+  PROPOSAL_EVIDENCE_TYPES,
+  TASK_MAX,
+  validatePlan,
+} from '@/api/experiments'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
@@ -26,6 +33,9 @@ const submitting = ref(false)
 const evidenceOpen = ref(false)
 let idempotencyKey = null
 
+// 이미 수락한 제안(응답에 실험 id 가 있다)은 다시 수락하지 않고 만든 실험으로 보낸다.
+const accepted = computed(() => props.proposal.experimentId != null)
+
 const changed = computed(
   () =>
     form.task.trim() !== props.proposal.task ||
@@ -33,7 +43,7 @@ const changed = computed(
 )
 
 async function onAccept() {
-  if (submitting.value) return
+  if (submitting.value || accepted.value) return
   formError.value = ''
   const edits = changed.value
     ? { task: form.task.trim(), budgetMinutes: Number(form.budgetMinutes) }
@@ -79,11 +89,18 @@ async function onAccept() {
       <p v-if="proposal.jobRoleName" class="proposal__role">{{ proposal.jobRoleName }}</p>
 
       <div v-if="formError" class="proposal__error" role="alert">{{ formError }}</div>
+      <p v-if="accepted" class="proposal__done" role="status">
+        이미 수락한 제안이에요.
+        <RouterLink :to="{ name: 'ExperimentDetail', params: { id: proposal.experimentId } }">
+          만든 실험 보기
+        </RouterLink>
+      </p>
 
       <BaseTextarea
         v-model="form.task"
         label="할 일"
         rows="2"
+        :disabled="accepted"
         :maxlength="TASK_MAX"
         :error="fieldErrors.task"
       />
@@ -96,6 +113,7 @@ async function onAccept() {
         :min="BUDGET_MIN"
         :max="BUDGET_MAX"
         step="5"
+        :disabled="accepted"
         :error="fieldErrors.budgetMinutes"
       />
 
@@ -116,7 +134,7 @@ async function onAccept() {
 
       <div class="proposal__evidence">
         <p>
-          근거: 기록 {{ proposal.evidence.length }}건
+          근거 {{ proposal.evidence.length }}건
           <button
             v-if="proposal.evidence.length"
             type="button"
@@ -137,12 +155,15 @@ async function onAccept() {
               {{ item.title || `경험 기록 ${item.experienceId}` }}
             </RouterLink>
             <span v-else>{{ item.title }}</span>
+            <span v-if="PROPOSAL_EVIDENCE_TYPES[item.sourceType]" class="proposal__evidence-type">
+              ({{ PROPOSAL_EVIDENCE_TYPES[item.sourceType] }})
+            </span>
           </li>
         </ul>
       </div>
 
       <div class="proposal__actions">
-        <BaseButton type="submit" :loading="submitting">
+        <BaseButton type="submit" :loading="submitting" :disabled="accepted">
           {{ changed ? '수정해서 수락' : '이대로 수락' }}
         </BaseButton>
       </div>
@@ -169,6 +190,17 @@ async function onAccept() {
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   color: var(--color-danger-600);
+}
+
+.proposal__done {
+  padding: var(--space-3);
+  background: var(--color-primary-50);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+}
+
+.proposal__evidence-type {
+  color: var(--color-text-muted);
 }
 
 .proposal__minutes {

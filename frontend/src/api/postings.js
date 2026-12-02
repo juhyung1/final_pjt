@@ -1,8 +1,9 @@
 // 공고 API (JL03·JL04): 등록 공고 검색·상세, 실시간 공공기관 공고, 기술 검색, 스크랩 저장.
 // 경로와 요청 필드는 API 명세 초안 v1.3 2.8절을 따른다.
-// 실시간 공고(/postings/live)는 백엔드 DTO(LivePostingResponse·LivePostingItem)를 그대로 따른다.
-// 등록 공고·기술·스크랩은 백엔드에 아직 없어서 응답 필드를 가정했다. 가정은 normalize* 에 모아 둔다.
+// 응답 필드는 백엔드 DTO 를 따른다: 등록 공고(PostingDtos), 실시간 공고(LivePostingResponse·LivePostingItem),
+// 기술(SkillResponse), 스크랩(ScrapController.Scrap), 공백 분석(PostingGapResponse). 필드 이름을 맞추는 곳은 normalize* 에 모아 둔다.
 import http from './http'
+import { normalizeScrap } from './scraps'
 
 // 경력 조건: ERD 초안 v1.3 job_posting.career_condition 의 값 목록.
 export const CAREER_CONDITIONS = [
@@ -74,8 +75,8 @@ export function safeUrl(value) {
   return typeof value === 'string' && /^https?:\/\//i.test(value) ? value : ''
 }
 
-// 요구 역량 한 줄. 명세에는 "승인된 요구 역량·인용 문장"만 있다. ERD 의 posting_requirement 를 기준으로 한다.
-// 기술(skill)과 역량(competency) 중 이름이 있는 쪽을 보여 준다.
+// 요구 역량 한 줄(백엔드 RequirementItem): { id, skillId|null, skillName|null, competencyId, competencyName, requirementType, quote }.
+// 기술로 적힌 요구는 skillName 이 있고, 역량만 있는 요구는 skillName 이 null 이라 competencyName 을 보여 준다.
 function normalizeRequirement(item, index) {
   return {
     id: item.id ?? index,
@@ -154,20 +155,26 @@ export async function listLivePostings(keyword) {
 }
 
 /**
- * GET /skills?keyword= — 기술 검색(별칭 포함). 백엔드에 아직 없다. 배열 또는 페이지 응답을 모두 받는다.
- * @returns {Promise<Array<{ id: number, name: string }>>}
+ * GET /skills?keyword= — 기술 검색(이름·별칭에 keyword 가 들어 있는 것, 이름순 최대 50개). 회원 전용이라 비회원은 401 이다.
+ * 응답은 { content: [{ id, name, competencyId, competencyName }], page, size, totalElements }. 배열로 와도 받는다.
+ * @returns {Promise<Array<{ id: number, name: string, competencyId: number|null, competencyName: string }>>}
  */
 export async function searchSkills(keyword) {
   const { data } = await http.get('/skills', { params: cleanParams({ keyword }) })
   const rows = Array.isArray(data) ? data : (data.content ?? [])
-  return rows.map((s) => ({ id: s.id, name: s.name ?? s.displayName ?? '' }))
+  return rows.map((s) => ({
+    id: s.id,
+    name: s.name ?? '',
+    competencyId: s.competencyId ?? null,
+    competencyName: s.competencyName ?? '',
+  }))
 }
 
 // 스크랩 저장 이유 선택지(2026-12-02 결정, 화면 설계서 확인 필요 16번): 선택지 + 기타 직접 입력.
 // 서버에는 고른 문구(또는 기타에 쓴 글)를 reason 글자로 그대로 보낸다(백엔드는 50자 글자).
 export const SCRAP_REASON_OPTIONS = ['지원 예정', '요구 역량 참고', '회사·직무 관심']
 
-// 스크랩 입력 길이 제한. 명세에 없어 임시로 정했다(저장 이유는 짧은 문장, 메모는 여러 줄).
+// 스크랩 입력 길이 제한. 백엔드 요청 검사와 같다(reason 필수 50자, note 500자).
 export const SCRAP_REASON_MAX = 50
 export const SCRAP_NOTE_MAX = 500
 
@@ -188,10 +195,10 @@ export function validateScrap(payload) {
   return errors
 }
 
-/** POST /scraps — 관심 공고 저장(201). 이미 저장했으면 409. 회원 전용. */
+/** POST /scraps — 관심 공고 저장(201). 본문 { postingId, reason, note? }. 이미 저장했으면 409(SCRAP_ALREADY_EXISTS), 없는 공고는 404. 회원 전용. */
 export async function createScrap(payload) {
   const { data } = await http.post('/scraps', payload)
-  return data
+  return normalizeScrap(data)
 }
 
 // 경험 공백 분석(JL06) 응답의 역량 한 줄. 백엔드 PostingGapResponse 를 따른다(모양 가정은 여기에 모은다).

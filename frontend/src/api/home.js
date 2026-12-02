@@ -1,6 +1,6 @@
 // 홈 API (JL12): GET /home. 경로는 API 명세 초안 v1.3 2.9절을 따른다.
-// 백엔드에 /home 이 아직 없고 명세에도 응답 필드가 없다. 그래서 응답 모양은 모두 가정이고, 가정은 normalizeHome 에 모아 둔다.
-// 가정한 모양:
+// 응답은 백엔드 HomeDtos.HomeResponse 이고, 필드 이름은 normalizeHome 이 읽는 이름과 같다. 이름을 맞추는 곳은 normalizeHome 에 모아 둔다.
+// 모양:
 //   {
 //     notices: [{ code, message?, experienceId? }],              // 문자열 배열도 받는다
 //     recentExperiences: [{ id, doneDate, type, task }],           // 최대 3건
@@ -85,7 +85,7 @@ function normalizePosting(item) {
   }
 }
 
-/** 응답 모양 가정을 한곳에서 맞춘다. 없는 배열은 빈 배열로 둔다. */
+/** 응답 필드 이름을 한곳에서 맞춘다(여러 이름으로 와도 받는다). 없는 배열은 빈 배열로 둔다. */
 export function normalizeHome(data) {
   const d = data ?? {}
   const retroExperiments = list(d.retroExperiments ?? d.retroTargets ?? d.needRetroExperiments).map(

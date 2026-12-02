@@ -1,6 +1,6 @@
 // 실험 API (JL08): AI 제안 목록·수락, 실험 목록·작성·상세·수정·삭제·상태 변경.
 // 경로와 요청 필드는 API 명세 초안 v1.3 2.7절을 따른다. AI 제안 요청(POST /ai-jobs, feature=EXPERIMENT)은 useAiJob 이 맡는다.
-// 응답 필드 이름이 명세에 정해지지 않은 곳(직무 이름, 제안 근거, 회고 포함 여부)은 normalize* 에서 한 번에 맞춘다.
+// 응답은 백엔드 ExperimentDtos(ProposalResponse·ExperimentResponse·Retrospective)를 따른다. 필드 이름은 normalize* 에서 한 번에 맞춘다.
 import http from './http'
 
 // 실험 상태: ERD 초안 v1.3 experiment.status 의 값 목록. tone 은 배지 색을 고른다.
@@ -73,12 +73,20 @@ function cleanParams(params = {}) {
   )
 }
 
-// 제안 근거: 명세에 필드가 없다. "근거: 기록 3건 (보기)"를 그리려고 { sourceType, sourceId, experienceId, title } 배열을 가정한다.
+// 제안 근거 종류. 백엔드가 AI 작업 입력에서 채운다(모델이 쓴 글이 아니다): 경험(EXP-)·체크인(CHK-)·공고 요구 문장(REQ-).
+export const PROPOSAL_EVIDENCE_TYPES = {
+  EXPERIENCE: '경험',
+  CHECKIN: '체크인',
+  POSTING: '공고 문장',
+}
+
+// 제안 근거 한 건(백엔드 ExperimentValidator): { id: "EXP-3", sourceType, sourceId, title }.
+// sourceId 는 종류마다 다른 번호다(경험 id · 체크인 id · 공고 요구 id). 경험일 때만 S-08 로 이어 준다.
 function normalizeEvidence(item, index) {
   const sourceType = item.sourceType ?? 'EXPERIENCE'
-  const sourceId = item.sourceId ?? item.id
+  const sourceId = item.sourceId ?? null
   return {
-    key: `${sourceType}-${sourceId ?? index}`,
+    key: item.id ?? `${sourceType}-${sourceId ?? index}`,
     sourceType,
     experienceId: item.experienceId ?? (sourceType === 'EXPERIENCE' ? sourceId : null),
     title: item.title ?? '',
@@ -97,6 +105,8 @@ function normalizeProposal(item) {
     expectedOutput: item.expectedOutput ?? '',
     criterion: item.criterion ?? '',
     retroQuestion: item.retroQuestion ?? '',
+    // 이미 수락한 제안이면 그때 만든 실험 id. 없으면 null.
+    experimentId: item.experimentId ?? null,
     evidence: (item.evidence ?? item.evidences ?? []).map(normalizeEvidence),
   }
 }
@@ -126,14 +136,15 @@ function normalizeExperiment(item) {
     stopReason: item.stopReason ?? null,
     beforeSnapshotId: item.beforeSnapshotId ?? null,
     afterSnapshotId: item.afterSnapshotId ?? null,
-    // 회고가 상세 응답에 함께 오는지는 명세에 없다. 오면 S-14 가 완료한 실험의 회고로 보여 준다.
+    // 회고는 상세·목록 응답에 함께 온다(없으면 null). S-14 가 완료한 실험의 회고로 보여 준다.
     retrospective: normalizeRetrospective(item.retrospective),
   }
 }
 
 /**
- * GET /experiment-proposals?aiJobId= — AI 가 만든 제안 목록. 배열 또는 { content | proposals, availableMinutes } 를 받는다.
- * availableMinutes(주간 가용 시간)는 안내 문구용이고 명세에 없다. 오면 보여 주고 안 오면 뺀다.
+ * GET /experiment-proposals?aiJobId= — AI 가 만든 제안 목록. 응답은 { content, availableMinutes } 이고 배열로 와도 받는다.
+ * availableMinutes 는 제안할 때 쓴 주간 가용 시간(안내 문구용)이다. 작업이 아직 안 끝났으면 409(AI_JOB_NOT_SUCCEEDED),
+ * 근거가 지워진 분석이면 409(ANALYSIS_INVALIDATED)다.
  * @returns {Promise<{ proposals: Array, availableMinutes: number|null }>}
  */
 export async function listProposals(aiJobId) {
@@ -275,8 +286,8 @@ function collectRetroErrors(payload) {
 
 /**
  * PUT /experiments/{id}/retrospective — 회고 저장. 저장하면 서버가 실험을 완료로 바꾸고 재분석을 요청한다(200).
- * 응답은 완료된 실험(회고 포함)이라고 가정한다. 같은 내용을 다시 보내도 결과가 같아서 재시도해도 안전하다.
- * 진행 중이 아닌 실험이면 409, 입력 오류는 400(fieldErrors).
+ * 응답은 완료된 실험(회고 포함)이다. 이미 완료됐고 같은 회고를 다시 보내면 200 이라 재시도해도 안전하다.
+ * 진행 중이 아니거나 다른 회고로 다시 보내면 409(EXPERIMENT_NOT_IN_PROGRESS), 입력 오류는 400(fieldErrors).
  * @param {number|string} id
  * @param {{actual: string, outputLink?: string, difficulty?: string, retryIntent?: number|null}} payload
  */
@@ -291,14 +302,13 @@ export async function saveRetrospective(id, payload) {
   return normalizeExperiment(data)
 }
 
-// AI 근거 ID 문자열("EXP-12")을 종류와 번호로 나눈다. 명세의 가상 예시 형식이며 실제 형식은 미정이다.
+// AI 근거 ID 문자열("EXP-12")을 종류와 번호로 나눈다. 백엔드 RetroPrompt 가 만든다: RETRO-회고id · EXP-경험id · CHK-체크인id.
 const EVIDENCE_ID_PATTERN = /^([A-Z]+)-(\d+)$/
 
 /**
  * 회고 코칭 결과(ai-jobs 의 result, feature=RETRO)를 화면 모양으로 바꾼다.
- * RETRO 의 출력 스키마는 AI 활용 문서 3.3절에 "작성 예정"이다. "회고 후에는 전후 근거와 다음 행동"(같은 문서 표)에 맞춰
- * { summary, claims: [{ text, evidenceIds }], nextActions: [문자열] } 로 가정했고, 브리핑 결과(3.1절)의 모양을 따랐다.
- * 경험(EXP)은 S-08 로, 회고(RETRO)는 S-14 로 이어 주고 나머지 근거는 이름만 보여 준다.
+ * 백엔드 RetroValidator 가 { experimentId, analysisId, summary, claims: [{ text, evidenceIds }], nextActions: [문자열], promptVersion } 으로 돌려준다.
+ * claims 는 1~5개이고 모두 근거가 1개 이상이다. 경험(EXP)은 S-08 로, 회고(RETRO)는 S-14 로 이어 주고 체크인(CHK)은 이름만 보여 준다.
  */
 export function normalizeCoaching(result, experimentId = null) {
   const claims = (result?.claims ?? []).map((claim, index) => ({
