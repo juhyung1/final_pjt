@@ -2,9 +2,9 @@
 // 명세에는 응답이 "두 축 변화, 새 근거, 4분면 변화"라고만 있다. 모양은 normalizeCompare 에 모아 가정했다.
 // 4분면 이름과 점수 표시는 분석 화면(api/analyses.js)과 같은 것을 쓴다. 문구는 한 곳에서만 고친다.
 import http from './http'
-import { QUADRANTS, scoreText } from './analyses'
+import { QUADRANTS, holdReasonText, scoreText } from './analyses'
 
-export { QUADRANTS, scoreText }
+export { QUADRANTS, holdReasonText, scoreText }
 
 /** 4분면 값(null 이면 근거 부족)을 { label, tone } 으로. */
 export const quadrantInfo = (value) => QUADRANTS[value] ?? { label: '근거 부족', tone: 'neutral' }
@@ -40,6 +40,9 @@ function normalizeSnapshot(snapshot) {
   if (!snapshot) return null
   return {
     id: snapshot.id ?? null,
+    // CURRENT·STALE·INVALIDATED. 후 분석이 STALE 이면 분석 뒤에 고친 기록이 새 근거에서 빠져 있다.
+    status: snapshot.status ?? 'CURRENT',
+    createdAt: snapshot.createdAt ?? null,
     periodStart: snapshot.periodStart ?? null,
     periodEnd: snapshot.periodEnd ?? null,
   }
@@ -59,6 +62,11 @@ function normalizeRole(role) {
     experience,
     preference,
     quadrant,
+    // 점수가 없을 때의 이유(분석 화면과 같은 코드). 두 축 중 하나라도 없으면 온다.
+    holdReason: {
+      before: role.holdReason?.before ?? null,
+      after: role.holdReason?.after ?? null,
+    },
     experienceChange: scoreChange(experience.before, experience.after),
     preferenceChange: scoreChange(preference.before, preference.after),
     quadrantChanged: quadrant.before !== quadrant.after,
@@ -106,14 +114,15 @@ export function normalizeCompare(data, jobRoleId) {
 
 const CHANGED_KINDS = ['up', 'down', 'new', 'lost']
 
-/** 달라진 점이 하나라도 있는가: 두 축 점수·4분면이 바뀌었거나 새 근거가 있다. */
+/** 달라진 점이 하나라도 있는가: 두 축 점수·4분면·점수가 없는 이유가 바뀌었거나 새 근거가 있다. */
 export function hasAnyChange(compare) {
   const role = compare.role
   const changed =
     role !== null &&
     (CHANGED_KINDS.includes(role.experienceChange.kind) ||
       CHANGED_KINDS.includes(role.preferenceChange.kind) ||
-      role.quadrantChanged)
+      role.quadrantChanged ||
+      role.holdReason.before !== role.holdReason.after)
   return changed || compare.newEvidence.length > 0
 }
 

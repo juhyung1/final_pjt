@@ -43,12 +43,20 @@ export const EVIDENCE_TYPES = [
   { value: 'RETRO', label: '회고' },
 ]
 
-// 판단 보류 이유(holdReason). 명세에 값 목록이 없다. PREFERENCE_DAYS_LT_2 는 화면 설계서 S-10 의 예시이고,
-// NO_EVIDENCE 와 question(다음 질문 기본 문구)은 이 화면에서 임시로 정했다.
+// 판단 보류 이유(holdReason). 백엔드 값은 NO_EVIDENCE·DICTIONARY_EMPTY·EXPERIENCE_COUNT_LT_2·PREFERENCE_DAYS_LT_2 이다.
+// question(다음 질문 기본 문구)은 이 화면에서 임시로 정했다.
 const HOLD_REASONS = {
   PREFERENCE_DAYS_LT_2: {
     text: '다시 하고 싶은 정도는 체크인이 2일 이상 쌓이면 보여 드려요.',
     question: '이 직무와 가까운 작업을 하고 나서, 다시 하고 싶은지 1분 체크인으로 남겨 보셨나요?',
+  },
+  EXPERIENCE_COUNT_LT_2: {
+    text: '해본 정도는 이 직무와 이어지는 경험이 2건 이상 쌓이면 보여 드려요.',
+    question: '이 직무와 가까운 작업을 한 적이 있나요? 있다면 경험으로 기록해 보세요.',
+  },
+  DICTIONARY_EMPTY: {
+    text: '이 직무의 역량 사전이 아직 준비되지 않아 점수를 낼 수 없어요. 기록을 더 해도 바뀌지 않아요.',
+    question: '',
   },
   NO_EVIDENCE: {
     text: '이 기간에는 이 직무와 이어지는 기록이 없어요.',
