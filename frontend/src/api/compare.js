@@ -1,25 +1,13 @@
 // 분석 전후 비교 API (JL10 축소판). GET /analyses/compare?before=&after= 를 부른다.
-// 이 브랜치에는 분석 화면(S-10)의 api/analyses.js 가 없어서 비교에 필요한 것만 따로 두었다.
-// 분석 화면 브랜치와 합칠 때 QUADRANTS·scoreText 는 analyses.js 쪽과 하나로 모은다.
 // 명세에는 응답이 "두 축 변화, 새 근거, 4분면 변화"라고만 있다. 모양은 normalizeCompare 에 모아 가정했다.
+// 4분면 이름과 점수 표시는 분석 화면(api/analyses.js)과 같은 것을 쓴다. 문구는 한 곳에서만 고친다.
 import http from './http'
+import { QUADRANTS, scoreText } from './analyses'
 
-// 4분면 이름. analyses.js 와 같은 임시 문구다(표시 문구는 Figma 에서 정하기로 했다).
-export const QUADRANTS = {
-  NEXT_CANDIDATE: { label: '다음 후보', tone: 'primary' },
-  CHECK_PREFERENCE: { label: '취향 확인', tone: 'warning' },
-  EXPAND_EXPERIENCE: { label: '더 해보기', tone: 'success' },
-  LOW_PRIORITY: { label: '나중에', tone: 'neutral' },
-}
+export { QUADRANTS, scoreText }
 
 /** 4분면 값(null 이면 근거 부족)을 { label, tone } 으로. */
 export const quadrantInfo = (value) => QUADRANTS[value] ?? { label: '근거 부족', tone: 'neutral' }
-
-/** 점수 표시. 값이 없으면 "미확인", 정수가 아니면 소수 첫째 자리까지. */
-export function scoreText(value) {
-  if (value === null || value === undefined) return '미확인'
-  return Number.isInteger(value) ? String(value) : value.toFixed(1)
-}
 
 /**
  * 한 점수의 전 → 후 변화. 소수 첫째 자리까지 비교한다.
