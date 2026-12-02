@@ -109,14 +109,15 @@ flowchart LR
 
 ## 5. 실행 방법
 
-> JDK·MySQL 버전 말고는 (작성 예정)이다. 개발 마감(12/20) 뒤 처음부터 따라 해 보고 확정한다.
+> 2026-12-02 기준으로 팀원 노트북(Windows)에서 쓰는 방법이다. 개발 마감(12/20) 뒤 처음부터 다시 따라 해 보고 확정한다.
 
 ### 5.1 사전 준비
 
 | 항목 | 버전 |
 |---|---|
 | JDK | 25 |
-| `Node.js` | (작성 예정) |
+| `Node.js` | 22.18 이상 또는 24.12 이상 (`frontend/package.json` engines) |
+| Docker Desktop | MySQL 8.4 를 docker compose 로 띄울 때 |
 | MySQL | 8.4 |
 
 ### 5.2 환경 변수
@@ -144,19 +145,24 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 2. 저장소 루트에서 `docker compose up -d`를 실행한다.
 3. 처음 뜰 때 `jobslab` DB를 만들고 `schema.sql`, 역량 사전 시드, 공고 40건 시드를 차례로 넣는다.
 4. 처음부터 다시 넣으려면 `docker compose down -v`로 데이터까지 지우고 다시 띄운다.
-5. 시연 데이터는 (작성 예정)이다.
+5. 이미 설치된 MySQL 이 3306 포트를 쓰고 있으면 `.env`의 `DB_PORT`를 3307 처럼 바꾸고, `DB_URL`의 포트도 같은 값으로 바꾼다. 둘 중 하나만 바꾸면 접속에 실패한다.
+6. 시연 데이터는 (작성 예정)이다.
 
 ### 5.4 Back-End
 
 1. 루트의 `.env.example`을 복사해 같은 폴더에 `.env`를 만들고 값을 채운다. (`cp .env.example .env`)
-2. 서버를 실행한다. (작성 예정)
-3. Swagger UI 주소: (작성 예정)
+2. `backend` 폴더에서 서버를 실행한다: `./gradlew bootRun` (Windows 명령 프롬프트는 `gradlew.bat bootRun`). 서버는 루트의 `.env`를 읽는다.
+3. 확인: `http://localhost:8080/api/health` 가 `{"status":"UP"}` 를 준다.
+4. Swagger UI 주소: `http://localhost:8080/swagger-ui.html`
+5. Windows 에서 8080 포트가 예약 범위에 걸려 "이미 사용 중" 오류가 나면 다른 포트로 띄운다: `./gradlew bootRun --args="--server.port=8200"`. 이때 프론트 프록시(`frontend/vite.config.js`)의 주소도 같은 포트로 바꿔야 한다.
 
 ### 5.5 Front-End
 
-1. 의존성을 설치한다. (작성 예정)
-2. 개발 서버를 실행한다. (작성 예정)
-3. 접속 주소: (작성 예정)
+1. `frontend` 폴더에서 의존성을 설치한다: `npm install`
+2. 개발 서버를 실행한다: `npm run dev`. `/api` 요청은 `http://localhost:8080` 으로 넘긴다.
+3. 접속 주소: `http://localhost:5173`
+4. 백엔드 없이 화면만 볼 때는 mock 모드로 띄운다: `VITE_USE_MOCK=true npm run dev`. 로그인 아이디·비밀번호는 비어 있지 않으면 되고, 아이디 `admin`은 운영자 권한이다. mock 데이터는 모두 가짜다.
+5. 제출 전 검사(CI 와 같음): `npx oxlint .`, `npx eslint .`, `npm run build`
 
 ### 5.6 시연 계정
 
@@ -216,15 +222,15 @@ com.ssafy.jobslab/
 |---|---|---|---|
 | 설계 | 요구사항 정의서 | [docs/01_요구사항정의서.md](docs/01_요구사항정의서.md) | 초안 |
 | 설계 | Use-Case Diagram | [docs/02_UseCase.md](docs/02_UseCase.md) | 초안 |
-| 설계 | ER Diagram | `직무실험실_ERD_초안_v1.3.md` (레포 경로 작성 예정) | 초안 |
+| 설계 | ER Diagram | [docs/직무실험실_ERD_초안_v1.3.md](docs/직무실험실_ERD_초안_v1.3.md) | 초안 |
 | 설계 | WBS · Gantt Chart | [docs/03_WBS_Gantt.md](docs/03_WBS_Gantt.md) | 초안 |
-| 설계 | 화면 설계서 (화면 목록·User Flow) | `직무실험실_화면목록_UserFlow_v1.3.md` (레포 경로 작성 예정) | 초안 |
-| 설계 | API 명세 | `직무실험실_API명세_초안_v1.3.md` (레포 경로 작성 예정), Swagger | 초안 |
+| 설계 | 화면 설계서 (화면 목록·User Flow) | [docs/07_화면설계서.md](docs/07_화면설계서.md) · [docs/직무실험실_화면목록_UserFlow_v1.3.md](docs/직무실험실_화면목록_UserFlow_v1.3.md) | 초안 |
+| 설계 | API 명세 | [docs/직무실험실_API명세_초안_v1.3.md](docs/직무실험실_API명세_초안_v1.3.md), Swagger | 초안 |
 | 설계 | 최종 보고서 (이 문서) | [docs/04_README_초안.md](docs/04_README_초안.md) | 초안 |
 | 정리 | 외부 API·생성형 AI 활용 문서 | [docs/05_외부API_AI활용.md](docs/05_외부API_AI활용.md) | 초안 |
-| 구현 | Back-End 소스 코드 | (작성 예정) | 대기 |
-| 구현 | Front-End 소스 코드 | (작성 예정) | 대기 |
-| 구현 | DB `schema.sql` (테이블 + 초기 데이터 INSERT) | (작성 예정) | 대기 |
+| 구현 | Back-End 소스 코드 | [backend/](backend/) | 진행 |
+| 구현 | Front-End 소스 코드 | [frontend/](frontend/) | 진행 |
+| 구현 | DB `schema.sql` (테이블 + 초기 데이터 INSERT) | [schema.sql](schema.sql) · 시드 [data/seed/](data/seed/) | 진행 |
 | 구현 | 활용 데이터셋 (csv, sql, 출처·가공 설명. 공고 40건 CSV(docs 또는 data 폴더)·`schema.sql` insert 포함) | (작성 예정) | 대기 |
 | 정리 | 발표 자료 (PPT/PDF) | (작성 예정) | 대기 |
 
