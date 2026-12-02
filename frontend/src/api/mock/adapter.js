@@ -2,6 +2,7 @@
 // 데이터는 화면 흐름을 확인할 만큼만 두고, 모두 가짜 값이다.
 // 실제 API 명세(직무실험실_API명세_초안_v1.3)의 경로·필드 이름을 따른다.
 import { AxiosError } from 'axios'
+import { briefingResult, handleAnalysisRequest } from './analyses'
 import { handleExperienceRequest } from './experiences'
 import { handleJobRoleRequest } from './jobRoles'
 
@@ -33,7 +34,7 @@ function writeSession(user) {
 const PENDING_MS = 1500
 const FINISH_MS = 4000
 let nextJobId = 1
-const jobs = new Map() // id → { id, feature, fail, startedAt }
+const jobs = new Map() // id → { id, feature, snapshotId, fail, startedAt }
 const jobsByKey = new Map() // Idempotency-Key → id
 
 function jobView(job) {
@@ -50,7 +51,10 @@ function jobView(job) {
   return {
     id: job.id,
     status: 'SUCCEEDED',
-    result: { summary: '테스트용 AI 결과입니다. (mock)' },
+    result:
+      job.feature === 'BRIEFING'
+        ? briefingResult(job.snapshotId)
+        : { summary: '테스트용 AI 결과입니다. (mock)' },
   }
 }
 
@@ -122,6 +126,7 @@ function handle(config) {
     const job = {
       id: nextJobId++,
       feature: body.feature,
+      snapshotId: body.snapshotId ?? null,
       fail: body.fail === true,
       startedAt: Date.now(),
     }
@@ -161,6 +166,16 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (jobRoleResult) return respond(config, jobRoleResult.status, jobRoleResult.data)
+
+  // 직무 분석(F1305, JL07)과 근거 목록
+  const analysisResult = handleAnalysisRequest({
+    method,
+    url,
+    body,
+    idempotencyKey: config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key'],
+    loggedIn: sessionUser !== null,
+  })
+  if (analysisResult) return respond(config, analysisResult.status, analysisResult.data)
 
   return respond(
     config,

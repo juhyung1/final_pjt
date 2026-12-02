@@ -236,3 +236,11 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
 
   return null
 }
+
+/**
+ * 분석 mock(analyses.js)이 근거 기록을 읽을 때 쓴다. 안쪽 배열을 그대로 돌려주므로 읽기만 한다.
+ * 경험을 고치거나 지우면 분석이 오래됨·무효로 바뀌는 흐름을 보여 주려고 둔다.
+ */
+export function peekExperienceData() {
+  return { experiences, checkins, competencies }
+}
