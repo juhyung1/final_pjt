@@ -1,3 +1,91 @@
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import http, { toApiError } from '@/api/http'
+import { listJobRoles } from '@/api/jobRoles'
+import { useAuthStore } from '@/stores/auth'
+import BaseModal from '@/components/base/BaseModal.vue'
+
+const router = useRouter()
+const auth = useAuthStore()
+const account = reactive({ loginId: '', nickname: '', learningStage: '', jobRoleIds: [] })
+const profile = reactive({ weeklyMinutes: null, exploreGoal: '', projectName: '', projectEndDate: '', currentRole: '' })
+const roles = ref([])
+const message = ref('')
+const error = ref('')
+const showWithdrawal = ref(false)
+const password = ref('')
+const withdrawing = ref(false)
+async function run(action) {
+  message.value = ''; error.value = ''
+  try { await action(); message.value = '저장했어요.' } catch (e) { error.value = toApiError(e).message }
+}
+onMounted(async () => {
+  try {
+    const [me, details, jobs] = await Promise.all([http.get('/users/me'), http.get('/users/me/profile'), listJobRoles()])
+    Object.assign(account, me.data)
+    for (const key of Object.keys(profile)) profile[key] = details.data[key] ?? (key === 'weeklyMinutes' ? null : '')
+    roles.value = jobs
+  } catch (e) { error.value = toApiError(e).message }
+})
+async function logout() { await auth.logout(); await router.replace('/login') }
+async function saveAccount() {
+  const { data } = await http.patch('/users/me', { nickname: account.nickname, learningStage: account.learningStage })
+  if (auth.user) auth.user.nickname = data.nickname
+}
+async function withdraw() {
+  withdrawing.value = true
+  error.value = ''
+  try {
+    await http.delete('/users/me', { data: { password: password.value } })
+    password.value = ''
+    auth.user = null
+    await router.replace('/login')
+  } catch (e) { error.value = toApiError(e).message }
+  finally { withdrawing.value = false }
+}
+</script>
+
 <template>
-  <h1>S-03 마이페이지</h1>
+  <section>
+    <h1>마이페이지</h1>
+    <p v-if="error" role="alert">{{ error }}</p><p v-if="message" role="status">{{ message }}</p>
+    <form @submit.prevent="run(saveAccount)">
+      <h2>내 정보</h2>
+      <p>아이디: {{ account.loginId }}</p>
+      <label>닉네임 <input v-model="account.nickname" required maxlength="50"></label>
+      <label>학습 단계 <input v-model="account.learningStage" maxlength="50"></label>
+      <button>저장</button>
+    </form>
+    <form @submit.prevent="run(() => http.put('/users/me/profile', { ...profile, projectEndDate: profile.projectEndDate || null, weeklyMinutes: profile.weeklyMinutes === '' ? null : profile.weeklyMinutes }))">
+      <h2>실험 제약</h2>
+      <label>주당 가용 시간(분) <input v-model.number="profile.weeklyMinutes" type="number" min="0"></label>
+      <label>탐색 목표 <input v-model="profile.exploreGoal" maxlength="20"></label>
+      <label>프로젝트명 <input v-model="profile.projectName" maxlength="255"></label>
+      <label>프로젝트 종료일 <input v-model="profile.projectEndDate" type="date"></label>
+      <label>현재 직무 <input v-model="profile.currentRole" maxlength="100"></label>
+      <button>저장</button>
+    </form>
+    <form @submit.prevent="run(() => http.put('/users/me/interest-roles', { jobRoleIds: account.jobRoleIds }))">
+      <h2>관심 직무</h2>
+      <label v-for="role in roles" :key="role.id"><input v-model="account.jobRoleIds" type="checkbox" :value="role.id">{{ role.name }}</label>
+      <button>저장</button>
+    </form>
+    <button type="button" @click="logout">로그아웃</button>
+    <button type="button" @click="showWithdrawal = true">회원 탈퇴</button>
+    <BaseModal v-model="showWithdrawal" title="회원 탈퇴" :close-on-backdrop="!withdrawing">
+      <form @submit.prevent="withdraw">
+        <p>개인 기록은 삭제되고 글·댓글은 '탈퇴한 사용자'로 남아요.</p>
+        <label>비밀번호 <input v-model="password" type="password" autocomplete="current-password" required></label>
+        <p v-if="error" role="alert">{{ error }}</p>
+        <button type="submit" :disabled="withdrawing">탈퇴하기</button>
+        <button type="button" :disabled="withdrawing" @click="showWithdrawal = false; password = ''">취소</button>
+      </form>
+    </BaseModal>
+  </section>
 </template>
+
+<style scoped>
+form { display: grid; gap: .75rem; margin-block: 1.5rem; max-width: 32rem; }
+label { display: block; }
+</style>

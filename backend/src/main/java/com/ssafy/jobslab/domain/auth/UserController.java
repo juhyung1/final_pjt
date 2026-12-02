@@ -1,0 +1,102 @@
+package com.ssafy.jobslab.domain.auth;
+
+import java.util.List;
+import java.util.Map;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import com.ssafy.jobslab.global.error.ApiException;
+
+@RestController
+@RequestMapping("/api/users")
+public class UserController {
+    private final JdbcTemplate db;
+    private final WithdrawalService withdrawals;
+    public UserController(JdbcTemplate db, WithdrawalService withdrawals) { this.db = db; this.withdrawals = withdrawals; }
+    public record Profile(@Min(0) Integer weeklyMinutes, @Size(max=20) String exploreGoal,
+            @Size(max=255) String projectName, java.time.LocalDate projectEndDate,
+            @Size(max=100) String currentRole) { }
+    public record Update(@Size(min=1,max=50) String nickname, @Size(max=50) String learningStage) { }
+    public record Roles(List<Long> jobRoleIds) { }
+    public record Withdrawal(@NotBlank @Size(max=72) String password) { }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> withdraw(@AuthenticationPrincipal AuthController.UserResponse user, @Valid @RequestBody Withdrawal input, HttpServletRequest request) {
+        withdrawals.withdraw(user.id(), input.password());
+        var session = request.getSession(false);
+        if (session != null) session.invalidate();
+        SecurityContextHolder.clearContext();
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/me")
+    public Map<String,Object> me(@AuthenticationPrincipal AuthController.UserResponse user) {
+        Map<String,Object> result = db.queryForMap("SELECT id, login_id AS loginId, nickname, role FROM users WHERE id = ? AND status = 'ACTIVE'", user.id());
+        result.put("learningStage", db.query("SELECT learning_stage FROM user_profile WHERE user_id = ?", rs -> rs.next() ? rs.getString(1) : null, user.id()));
+        result.put("jobRoleIds", db.queryForList("SELECT job_role_id FROM user_interest_role WHERE user_id = ?", Long.class, user.id()));
+        return result;
+    }
+
+    @GetMapping("/me/profile")
+    public Profile profile(@AuthenticationPrincipal AuthController.UserResponse user) {
+        return db.query("SELECT weekly_minutes, explore_goal, project_name, project_end_date, current_role FROM user_profile WHERE user_id = ?", rs -> {
+            if (!rs.next()) return new Profile(null, null, null, null, null);
+            var date = rs.getDate(4);
+            return new Profile((Integer) rs.getObject(1), rs.getString(2), rs.getString(3), date == null ? null : date.toLocalDate(), rs.getString(5));
+        }, user.id());
+    }
+
+    private void ensureProfile(long id) {
+        if (db.queryForObject("SELECT COUNT(*) FROM user_profile WHERE user_id = ?", Integer.class, id) == 0)
+            db.update("INSERT INTO user_profile (user_id) VALUES (?)", id);
+    }
+
+    @PutMapping("/me/profile") @Transactional
+    public Profile saveProfile(@AuthenticationPrincipal AuthController.UserResponse user, @Valid @RequestBody Profile input) {
+        ensureProfile(user.id());
+        db.update("UPDATE user_profile SET weekly_minutes=?, explore_goal=?, project_name=?, project_end_date=?, current_role=? WHERE user_id=?",
+                input.weeklyMinutes(), input.exploreGoal(), input.projectName(), input.projectEndDate(), input.currentRole(), user.id());
+        return profile(user);
+    }
+
+    @PatchMapping("/me") @Transactional
+    public Map<String,Object> update(@AuthenticationPrincipal AuthController.UserResponse user, @Valid @RequestBody Update input) {
+        if (input.nickname() != null) {
+            if (input.nickname().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_NICKNAME", "닉네임을 입력해 주세요.");
+            db.update("UPDATE users SET nickname=? WHERE id=?", input.nickname(), user.id());
+        }
+        if (input.learningStage() != null) {
+            ensureProfile(user.id());
+            db.update("UPDATE user_profile SET learning_stage=? WHERE user_id=?", input.learningStage(), user.id());
+        }
+        return me(user);
+    }
+
+    @PutMapping("/me/interest-roles") @Transactional
+    public Map<String,Object> roles(@AuthenticationPrincipal AuthController.UserResponse user, @RequestBody Roles input) {
+        if (input.jobRoleIds() == null || input.jobRoleIds().stream().anyMatch(id -> id == null || db.queryForObject("SELECT COUNT(*) FROM job_role WHERE id=?", Integer.class, id) == 0)
+                || input.jobRoleIds().stream().distinct().count() != input.jobRoleIds().size())
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_JOB_ROLES", "관심 직무를 확인해 주세요.");
+        db.update("DELETE FROM user_interest_role WHERE user_id=?", user.id());
+        input.jobRoleIds().forEach(id -> db.update("INSERT INTO user_interest_role (user_id, job_role_id) VALUES (?, ?)", user.id(), id));
+        return me(user);
+    }
+
+    @GetMapping("/{id}")
+    public Map<String,Object> publicProfile(@PathVariable long id) {
+        var users = db.queryForList("SELECT id, nickname FROM users WHERE id=? AND status='ACTIVE'", id);
+        if (users.isEmpty()) throw ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없어요.");
+        var result = users.get(0);
+        result.put("activities", db.queryForList("SELECT id, title FROM post WHERE author_id=? AND anonymous=FALSE AND visibility='PUBLIC' ORDER BY created_at DESC", id));
+        return result;
+    }
+}

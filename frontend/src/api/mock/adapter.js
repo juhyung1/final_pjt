@@ -14,6 +14,9 @@ const SESSION_KEY = 'jobslab.mock.user'
 
 // --- 가짜 세션 (새로고침해도 유지되도록 sessionStorage 에 둔다) ---
 let sessionUser = readSession()
+let mockProfile = { weeklyMinutes: null, exploreGoal: '', projectName: '', projectEndDate: null, currentRole: '' }
+let mockRoles = []
+let mockStage = ''
 
 function readSession() {
   try {
@@ -94,6 +97,10 @@ function handle(config) {
   const body =
     typeof config.data === 'string' && config.data ? JSON.parse(config.data) : (config.data ?? {})
 
+  if (method === 'get' && url === '/users/check-login-id') {
+    return respond(config, 200, { available: Boolean(config.params?.value?.trim()) })
+  }
+
   // mock 로그인은 임의 계정을 받으므로 회원가입도 서버 저장 없이 성공 처리한다.
   if (method === 'post' && url === '/users') {
     return respond(config, 201, { id: 2, loginId: body.loginId, nickname: body.nickname, role: 'USER' })
@@ -126,7 +133,29 @@ function handle(config) {
   // /auth/me 는 공개 세션 확인용, /users/me 는 로그인 전용. 둘 다 같은 세션을 본다.
   if (method === 'get' && (url === '/auth/me' || url === '/users/me')) {
     if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
-    return respond(config, 200, sessionUser)
+    return respond(config, 200, url === '/users/me' ? { ...sessionUser, learningStage: mockStage, jobRoleIds: mockRoles } : sessionUser)
+  }
+
+  if (url === '/users/me/profile' || url === '/users/me/interest-roles' || url === '/users/me') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    if (url === '/users/me/profile' && method === 'get') return respond(config, 200, mockProfile)
+    if (url === '/users/me/profile' && method === 'put') { mockProfile = { ...body }; return respond(config, 200, mockProfile) }
+    if (url === '/users/me/interest-roles' && method === 'put') { mockRoles = body.jobRoleIds; return respond(config, 200, { ...sessionUser, jobRoleIds: mockRoles }) }
+    if (url === '/users/me' && method === 'patch') {
+      mockStage = body.learningStage
+      writeSession({ ...sessionUser, nickname: body.nickname })
+      return respond(config, 200, { ...sessionUser, learningStage: mockStage, jobRoleIds: mockRoles })
+    }
+    if (url === '/users/me' && method === 'delete') {
+      if (!body.password) return respond(config, 400, errorBody('INVALID_PASSWORD', '비밀번호를 입력해 주세요.'))
+      writeSession(null); mockRoles = []; mockStage = ''
+      mockProfile = { weeklyMinutes: null, exploreGoal: '', projectName: '', projectEndDate: null, currentRole: '' }
+      return respond(config, 204, null)
+    }
+  }
+  if (method === 'get' && /^\/users\/\d+$/.test(url)) {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    return respond(config, 200, { id: Number(url.split('/').pop()), nickname: '테스트사용자', activities: [] })
   }
 
   if (method === 'post' && url === '/ai-jobs') {
