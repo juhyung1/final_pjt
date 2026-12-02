@@ -6,6 +6,7 @@
 - 주요 기록: [DB 스키마와 첫 Mapper](changes/2026-12-01-db-스키마와-첫-mapper.md)
 - [경험 기록 API](changes/2026-12-02-경험-기록-api.md)
 - [1분 체크인](changes/2026-12-02-1분-체크인.md)
+- [관심 공고 스크랩](changes/2026-12-02-관심-공고-스크랩.md)
 
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)
 
