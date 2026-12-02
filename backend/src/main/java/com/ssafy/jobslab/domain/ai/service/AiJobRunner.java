@@ -37,7 +37,7 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>
  * 근거 검증에 실패하면 한 번만 다시 부르고, 또 실패하면 FAILED(AI_INVALID_OUTPUT)다.
  * 호출마다 ai_call_log 에 토큰·지연·실패 코드만 남기고 프롬프트·응답 원문은 남기지 않는다.
- * 기능(BRIEFING·EXPERIMENT·EXTRACT)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
+ * 기능(BRIEFING·EXPERIMENT·RETRO·EXTRACT)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
  * 실패 코드는 마지막 호출 기록의 validation_error 에 "코드:세부" 로 적고, 조회 API 가 앞부분을 error.code 로 쓴다.
  */
 @Component
@@ -51,18 +51,20 @@ public class AiJobRunner {
 	private final BriefingPrompt briefingPrompt;
 	private final ExperimentPrompt experimentPrompt;
 	private final ExtractPrompt extractPrompt;
+	private final RetroPrompt retroPrompt;
 	private final AiChatClient aiChatClient;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
 	private final TransactionTemplate transaction;
 
 	public AiJobRunner(AiJobMapper aiJobMapper, BriefingPrompt briefingPrompt, ExperimentPrompt experimentPrompt,
-			ExtractPrompt extractPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
+			ExtractPrompt extractPrompt, RetroPrompt retroPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager) {
 		this.aiJobMapper = aiJobMapper;
 		this.briefingPrompt = briefingPrompt;
 		this.experimentPrompt = experimentPrompt;
 		this.extractPrompt = extractPrompt;
+		this.retroPrompt = retroPrompt;
 		this.aiChatClient = aiChatClient;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
@@ -80,6 +82,8 @@ public class AiJobRunner {
 				runExperiment(job);
 			} else if ("EXTRACT".equals(job.feature())) {
 				runExtract(job);
+			} else if ("RETRO".equals(job.feature())) {
+				runRetro(job);
 			} else {
 				runBriefing(job);
 			}
@@ -104,6 +108,13 @@ public class AiJobRunner {
 		execute(job, new Call(ExperimentPrompt.VERSION, ExperimentPrompt.SYSTEM, input.analysisId(),
 				input.jobRoleId() + "\n" + input.inputJson(), input.userPrompt(),
 				content -> ExperimentValidator.validate(objectMapper, content, input)));
+	}
+
+	private void runRetro(JobRow job) {
+		RetroPrompt.Input input = retroPrompt.build(job.ownerId(), job.snapshotId());
+		execute(job, new Call(RetroPrompt.VERSION, RetroPrompt.SYSTEM, input.analysisId(),
+				input.experimentId() + "\n" + input.inputJson(), input.userPrompt(),
+				content -> RetroValidator.validate(objectMapper, content, input)));
 	}
 
 	private void runExtract(JobRow job) {
@@ -263,6 +274,7 @@ public class AiJobRunner {
 			"AI_BUSY", "AI 요청이 많아요. 잠시 후 다시 시도해 주세요.",
 			"ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없어요.",
 			"POSTING_NOT_FOUND", "공고를 찾을 수 없어요.",
+			"EXPERIMENT_NOT_FOUND", "실험을 찾을 수 없어요. 지운 실험의 코칭은 볼 수 없어요.",
 			"POSTING_BODY_EMPTY", "본문이 없는 공고는 추출할 수 없어요.",
 			"ANALYSIS_INVALIDATED", "근거 기록이 지워져 이 결과를 보여 줄 수 없어요. 분석을 다시 실행해 주세요.");
 

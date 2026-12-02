@@ -223,7 +223,7 @@ class AiJobApiTest {
 
 	@Test
 	void 지원하지_않는_기능과_분석_없는_요청은_400() throws Exception {
-		postJob("{\"feature\":\"RETRO\",\"snapshotId\":" + snapshotId + "}", "k1")
+		postJob("{\"feature\":\"EXTRACT\",\"snapshotId\":" + snapshotId + "}", "k1") // 추출은 운영자 경로로만
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("UNSUPPORTED_FEATURE"));
 		postJob("{\"feature\":\"BRIEFING\"}", "k2")
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SNAPSHOT_REQUIRED"));
