@@ -243,7 +243,8 @@ const EVIDENCE_ID_PATTERN = /^([A-Z]+)-(\d+)$/
 
 /**
  * 브리핑 결과(ai-jobs 의 result)를 화면 모양으로 바꾼다. 필드 모양은 AI 활용 문서 3.1절의 가상 예시를 따른다.
- * evidences 는 문장별 근거 칩이다. 경험(EXP)만 S-08 로 이어 주고, 나머지는 이름만 보여 준다.
+ * evidences 는 문장별 근거 칩이다. 경험(EXP)은 바로 S-08 로 잇는다. 체크인(CHK)은 checkinId 만 두고,
+ * 어느 경험에 달렸는지는 화면이 GET /checkins/{id} 로 찾아 잇는다. 나머지는 이름만 보여 준다.
  */
 export function normalizeBriefing(result) {
   const claims = (result?.claims ?? []).map((claim, index) => ({
@@ -254,6 +255,7 @@ export function normalizeBriefing(result) {
       return {
         raw: String(raw),
         experienceId: match && match[1] === 'EXP' ? Number(match[2]) : null,
+        checkinId: match && match[1] === 'CHK' ? Number(match[2]) : null,
       }
     }),
   }))
