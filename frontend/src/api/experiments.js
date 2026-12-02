@@ -199,3 +199,110 @@ export async function changeExperimentStatus(id, status, stopReason) {
   const { data } = await http.patch(`/experiments/${id}/status`, body)
   return normalizeExperiment(data)
 }
+
+// --- 회고 (F1317, JL09) ---
+
+// 회고 입력 길이 제한. 명세에 없어 ERD 의 컬럼(actual: text, output_link·difficulty: varchar)에 맞춰 임시로 정했다.
+export const RETRO_ACTUAL_MAX = 2000
+export const RETRO_LINK_MAX = 500
+export const RETRO_DIFFICULTY_MAX = 200
+
+// 다시 하고 싶은 정도 1~5 (ERD retrospective.retry_intent "1~5"). 단계 이름은 이 화면에서 임시로 정했다.
+export const RETRY_INTENT_LEVELS = [
+  { value: 1, label: '1', hint: '다시 하고 싶지 않아요' },
+  { value: 2, label: '2', hint: '별로 하고 싶지 않아요' },
+  { value: 3, label: '3', hint: '보통이에요' },
+  { value: 4, label: '4', hint: '다시 하고 싶어요' },
+  { value: 5, label: '5', hint: '꼭 다시 하고 싶어요' },
+]
+
+/**
+ * 회고 입력을 서버 규칙대로 검사한다. 오류가 없으면 빈 배열. 반환 모양은 서버의 fieldErrors 와 같다: [{ field, reason }]
+ * 규칙: 실제 한 일만 필수. 결과물 링크는 있으면 http(s) 주소여야 한다. 어려웠던 점·다시 하고 싶은 정도는 건너뛸 수 있다(null).
+ * @param {{actual: string, outputLink?: string, difficulty?: string, retryIntent?: number|null}} payload
+ */
+export function validateRetrospective(payload) {
+  const errors = []
+  const actual = (payload.actual ?? '').trim()
+  if (!actual) errors.push({ field: 'actual', reason: '실제로 한 일을 적어 주세요.' })
+  else if (actual.length > RETRO_ACTUAL_MAX) {
+    errors.push({
+      field: 'actual',
+      reason: `실제로 한 일은 ${RETRO_ACTUAL_MAX}자까지 적을 수 있어요.`,
+    })
+  }
+  const link = (payload.outputLink ?? '').trim()
+  if (link && !/^https?:\/\/\S+$/i.test(link)) {
+    errors.push({
+      field: 'outputLink',
+      reason: 'http:// 또는 https:// 로 시작하는 주소를 적어 주세요.',
+    })
+  } else if (link.length > RETRO_LINK_MAX) {
+    errors.push({ field: 'outputLink', reason: `링크는 ${RETRO_LINK_MAX}자까지 적을 수 있어요.` })
+  }
+  if ((payload.difficulty ?? '').length > RETRO_DIFFICULTY_MAX) {
+    errors.push({
+      field: 'difficulty',
+      reason: `어려웠던 점은 ${RETRO_DIFFICULTY_MAX}자까지 적을 수 있어요.`,
+    })
+  }
+  const intent = payload.retryIntent
+  if (
+    intent !== null &&
+    intent !== undefined &&
+    !(Number.isInteger(intent) && intent >= 1 && intent <= 5)
+  ) {
+    errors.push({ field: 'retryIntent', reason: '1에서 5 사이로 골라 주세요.' })
+  }
+  return errors
+}
+
+/**
+ * PUT /experiments/{id}/retrospective — 회고 저장. 저장하면 서버가 실험을 완료로 바꾸고 재분석을 요청한다(200).
+ * 응답은 완료된 실험(회고 포함)이라고 가정한다. 같은 내용을 다시 보내도 결과가 같아서 재시도해도 안전하다.
+ * 진행 중이 아닌 실험이면 409, 입력 오류는 400(fieldErrors).
+ * @param {number|string} id
+ * @param {{actual: string, outputLink?: string, difficulty?: string, retryIntent?: number|null}} payload
+ */
+export async function saveRetrospective(id, payload) {
+  const body = {
+    actual: payload.actual.trim(),
+    outputLink: payload.outputLink?.trim() || null,
+    difficulty: payload.difficulty?.trim() || null,
+    retryIntent: payload.retryIntent ?? null,
+  }
+  const { data } = await http.put(`/experiments/${id}/retrospective`, body)
+  return normalizeExperiment(data)
+}
+
+// AI 근거 ID 문자열("EXP-12")을 종류와 번호로 나눈다. 명세의 가상 예시 형식이며 실제 형식은 미정이다.
+const EVIDENCE_ID_PATTERN = /^([A-Z]+)-(\d+)$/
+
+/**
+ * 회고 코칭 결과(ai-jobs 의 result, feature=RETRO)를 화면 모양으로 바꾼다.
+ * RETRO 의 출력 스키마는 AI 활용 문서 3.3절에 "작성 예정"이다. "회고 후에는 전후 근거와 다음 행동"(같은 문서 표)에 맞춰
+ * { summary, claims: [{ text, evidenceIds }], nextActions: [문자열] } 로 가정했고, 브리핑 결과(3.1절)의 모양을 따랐다.
+ * 경험(EXP)은 S-08 로, 회고(RETRO)는 S-14 로 이어 주고 나머지 근거는 이름만 보여 준다.
+ */
+export function normalizeCoaching(result) {
+  const claims = (result?.claims ?? []).map((claim, index) => ({
+    key: index,
+    text: claim.text ?? '',
+    evidences: (claim.evidenceIds ?? []).map((raw) => {
+      const match = EVIDENCE_ID_PATTERN.exec(String(raw))
+      const kind = match ? match[1] : ''
+      const number = match ? Number(match[2]) : null
+      return {
+        raw: String(raw),
+        kind,
+        experienceId: kind === 'EXP' ? number : null,
+        experimentId: kind === 'RETRO' ? number : null,
+      }
+    }),
+  }))
+  return {
+    summary: result?.summary ?? '',
+    claims,
+    nextActions: Array.isArray(result?.nextActions) ? result.nextActions : [],
+  }
+}
