@@ -24,8 +24,9 @@
       <if test="c.keyword != null">
         AND (jp.title LIKE CONCAT('%', #{c.keyword}, '%') OR jp.company LIKE CONCAT('%', #{c.keyword}, '%'))
       </if>
+      <!-- 신입·경력을 고르면 "경력 무관"(ANY) 공고도 함께 보여 준다 (12/02 유예린 요청). ANY 는 서비스에서 null 이라 거르지 않는다. -->
       <if test="c.career != null">
-        AND jp.career_condition = #{c.career}
+        AND (jp.career_condition = #{c.career} OR jp.career_condition = 'ANY')
       </if>
       <if test="c.skillId != null">
         AND EXISTS (SELECT 1 FROM posting_requirement pr
