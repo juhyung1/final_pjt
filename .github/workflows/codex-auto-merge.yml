@@ -36,6 +36,7 @@ jobs:
           MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
         run: |
           python3 - <<'PY'
+          import hashlib
           import json
           import os
           import re
@@ -83,10 +84,21 @@ jobs:
           def safe(value):
               return re.sub(r'[\r\n\t]+', ' ', str(value)).replace('@', '＠').replace('<', '‹').replace('>', '›').replace('[', '(').replace(']', ')').replace('*', '').replace('`', '')[:200]
 
+          def notification_marker(pr, merged, reason):
+              status = 'merged' if merged else 'blocked'
+              fingerprint = hashlib.sha256(reason.encode('utf-8')).hexdigest()
+              return f"<!-- final-pjt-merge-notification:v1 {pr['head']['sha']} {status} {fingerprint} -->"
+
           def notify(pr, merged, reason):
+              marker = notification_marker(pr, merged, reason)
+              number = pr['number']
+              if any((c.get('user') or {}).get('login') == 'github-actions[bot]' and
+                     (c.get('user') or {}).get('type') == 'Bot' and
+                     marker in (c.get('body') or '') for c in all_pages(f'/issues/{number}/comments')):
+                  print(f'PR #{number}: duplicate notification suppressed')
+                  return
               login = pr['user']['login']
               author = NAMES.get(login, safe(login))
-              number = pr['number']
               sha = pr['head']['sha'][:7]
               title = safe(pr['title'])
               status = '✅ 자동 병합 완료' if merged else '⏸️ 자동 병합 보류'
@@ -101,6 +113,8 @@ jobs:
                           raise RuntimeError('Mattermost did not acknowledge')
               except Exception:
                   raise RuntimeError('Mattermost delivery failed') from None
+              # Record only acknowledged delivery, so a failed send can be retried.
+              api(f'/issues/{number}/comments', 'POST', {'body': marker + '\nMattermost 병합 상태 알림 전송 기록 (자동).'})
 
           def latest_review(number):
               summaries = [c for c in all_pages(f'/issues/{number}/comments')
