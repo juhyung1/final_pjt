@@ -189,7 +189,7 @@ async function onScrap() {
           </RouterLink>
           <span>{{ careerLabel(posting.careerCondition) }}</span>
           <span>{{ expiresText }}</span>
-          <DeadlineBadge :end-date="posting.expiresAt" />
+          <DeadlineBadge :end-date="posting.expiresAt" :expired="posting.expired" />
         </p>
       </header>
 
@@ -224,6 +224,10 @@ async function onScrap() {
         </a>
       </div>
       <p v-if="!auth.isLoggedIn" class="hint">로그인하면 관심 공고로 저장할 수 있어요.</p>
+
+      <BaseCard v-if="posting.body" title="공고 본문">
+        <p class="body">{{ posting.body }}</p>
+      </BaseCard>
 
       <BaseCard title="요구 역량">
         <BaseEmpty v-if="requirements.length === 0" message="요구 역량을 검수하고 있어요." />
@@ -352,6 +356,12 @@ async function onScrap() {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
 }
 
 .reqs {

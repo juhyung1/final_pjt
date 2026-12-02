@@ -6,10 +6,13 @@ import { daysLeft, deadlineText } from '@/api/postings'
 // 색만으로 구분하지 않고 글자도 함께 보여 준다.
 const props = defineProps({
   endDate: { type: String, default: null },
+  // 서버가 마감됐다고 알려 주면 날짜와 상관없이 마감됨으로 보인다.
+  expired: { type: Boolean, default: false },
 })
 
-const text = computed(() => deadlineText(props.endDate))
+const text = computed(() => (props.expired ? '마감됨' : deadlineText(props.endDate)))
 const tone = computed(() => {
+  if (props.expired) return 'expired'
   const left = daysLeft(props.endDate)
   if (left === null) return 'neutral'
   if (left < 0) return 'expired'
