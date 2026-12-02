@@ -1,5 +1,5 @@
 // 분석 전후 비교 API (JL10 축소판). GET /analyses/compare?before=&after= 를 부른다.
-// 명세에는 응답이 "두 축 변화, 새 근거, 4분면 변화"라고만 있다. 모양은 normalizeCompare 에 모아 가정했다.
+// 응답은 백엔드 CompareResponse 이다: { before, after, roles, newEvidence }. 필드 이름은 normalizeCompare 에서 맞춘다.
 // 4분면 이름과 점수 표시는 분석 화면(api/analyses.js)과 같은 것을 쓴다. 문구는 한 곳에서만 고친다.
 import http from './http'
 import { QUADRANTS, holdReasonText, scoreText } from './analyses'
@@ -92,10 +92,12 @@ function normalizeEvidence(item, index) {
 
 /**
  * 비교 응답에서 한 직무의 변화만 골라 화면 모양으로 바꾼다.
- * 가정한 응답: { before: {id, periodStart, periodEnd}, after: {...},
- *   roles: [{ jobRoleId, jobRoleName, experience: {before, after}, preference: {before, after}, quadrant: {before, after} }],
- *   newEvidence: [{ sourceType, sourceId, experienceId?, experimentId?, jobRoleId?, title, date }] }
- * roles 대신 changes 로 와도 받는다. 새 근거에 jobRoleId 가 있으면 그 직무의 것만 남긴다(없으면 모두 남긴다).
+ * 실제 응답: { before: {id, status, periodStart, periodEnd, createdAt}, after: {...},
+ *   roles: [{ jobRoleId, jobRoleName, experience: {before, after}, preference: {before, after},
+ *             quadrant: {before, after}, holdReason: {before, after} }],
+ *   newEvidence: [{ sourceType(EXPERIENCE|CHECKIN), sourceId, jobRoleId, experienceId, experimentId(늘 null), title, date }] }
+ * 점수·4분면·holdReason 의 전·후는 근거 부족이면 null 이다. roles 는 두 분석 중 한쪽에만 있는 직무도 담는다.
+ * 새 근거는 직무마다 한 줄이라 요청한 직무(jobRoleId)의 것만 남긴다. roles 대신 changes 로 와도 받는다.
  * @returns {{ before: object|null, after: object|null, role: object|null, newEvidence: Array }}
  */
 export function normalizeCompare(data, jobRoleId) {
@@ -128,7 +130,7 @@ export function hasAnyChange(compare) {
 
 /**
  * GET /analyses/compare?before=&after= — 두 분석의 비교. 한 직무(jobRoleId)의 변화만 돌려준다.
- * 분석을 찾지 못하면 404, 내 분석이 아니면 403.
+ * 없는 분석이나 남의 분석은 둘 다 404(ANALYSIS_NOT_FOUND)다. before·after 가 없으면 400.
  */
 export async function getCompare(beforeId, afterId, jobRoleId) {
   const { data } = await http.get('/analyses/compare', {

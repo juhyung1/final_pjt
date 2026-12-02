@@ -23,8 +23,25 @@ const PROPOSAL_TEMPLATES = {
       criterion: '요청·응답이 API 문서와 같다',
       retroQuestion: '응답 형식을 정할 때 가장 고민한 점은 무엇이었나요?',
       evidence: [
-        { sourceType: 'EXPERIENCE', experienceId: 5, title: '경험 기록 목록 조회 API 설계·구현' },
-        { sourceType: 'EXPERIENCE', experienceId: 4, title: '주문 테이블 설계와 조인 쿼리' },
+        {
+          id: 'EXP-5',
+          sourceType: 'EXPERIENCE',
+          sourceId: 5,
+          title: '경험 기록 목록 조회 API 설계·구현',
+        },
+        {
+          id: 'EXP-4',
+          sourceType: 'EXPERIENCE',
+          sourceId: 4,
+          title: '주문 테이블 설계와 조인 쿼리',
+        },
+        { id: 'CHK-2', sourceType: 'CHECKIN', sourceId: 2, title: '주문 테이블 설계와 조인 쿼리' },
+        {
+          id: 'REQ-11',
+          sourceType: 'POSTING',
+          sourceId: 11,
+          title: '(가짜 예시 문장) REST API 설계와 구현 경험이 있는 분을 찾습니다.',
+        },
       ],
     },
     {
@@ -35,7 +52,12 @@ const PROPOSAL_TEMPLATES = {
       criterion: '실행 계획의 읽는 행 수가 줄어든다',
       retroQuestion: '인덱스를 넣은 뒤 무엇이 달라졌나요?',
       evidence: [
-        { sourceType: 'EXPERIENCE', experienceId: 4, title: '주문 테이블 설계와 조인 쿼리' },
+        {
+          id: 'EXP-4',
+          sourceType: 'EXPERIENCE',
+          sourceId: 4,
+          title: '주문 테이블 설계와 조인 쿼리',
+        },
       ],
     },
   ],
@@ -46,7 +68,9 @@ const PROPOSAL_TEMPLATES = {
       expectedOutput: '오류 문구가 보이는 로그인 화면',
       criterion: '400 응답의 필드별 문구가 입력칸 아래에 보인다',
       retroQuestion: '오류 상태를 나누면서 어렵게 느낀 점은 무엇이었나요?',
-      evidence: [{ sourceType: 'EXPERIENCE', experienceId: 3, title: '로그인·회원가입 화면 구현' }],
+      evidence: [
+        { id: 'EXP-3', sourceType: 'EXPERIENCE', sourceId: 3, title: '로그인·회원가입 화면 구현' },
+      ],
     },
     {
       task: '360px 화면에서 깨지는 목록 배치 하나 고치기',
@@ -54,7 +78,9 @@ const PROPOSAL_TEMPLATES = {
       expectedOutput: '고치기 전후 화면 캡처 2장',
       criterion: '가로 스크롤 없이 한 열로 보인다',
       retroQuestion: '어떤 규칙으로 배치를 바꿨나요?',
-      evidence: [{ sourceType: 'EXPERIENCE', experienceId: 3, title: '로그인·회원가입 화면 구현' }],
+      evidence: [
+        { id: 'EXP-3', sourceType: 'EXPERIENCE', sourceId: 3, title: '로그인·회원가입 화면 구현' },
+      ],
     },
   ],
   3: [
@@ -65,7 +91,7 @@ const PROPOSAL_TEMPLATES = {
       criterion: '두 차트가 같은 숫자를 보여 준다',
       retroQuestion: '어느 차트가 더 잘 읽혔고, 그 이유는 무엇이었나요?',
       evidence: [
-        { sourceType: 'EXPERIENCE', experienceId: 2, title: '공개 데이터 월별 추이 차트' },
+        { id: 'EXP-2', sourceType: 'EXPERIENCE', sourceId: 2, title: '공개 데이터 월별 추이 차트' },
       ],
     },
     {
@@ -75,7 +101,12 @@ const PROPOSAL_TEMPLATES = {
       criterion: '손으로 센 값과 쿼리 결과가 같다',
       retroQuestion: '값이 다르게 나온 적이 있었나요?',
       evidence: [
-        { sourceType: 'EXPERIENCE', experienceId: 4, title: '주문 테이블 설계와 조인 쿼리' },
+        {
+          id: 'EXP-4',
+          sourceType: 'EXPERIENCE',
+          sourceId: 4,
+          title: '주문 테이블 설계와 조인 쿼리',
+        },
       ],
     },
   ],
@@ -86,7 +117,9 @@ const PROPOSAL_TEMPLATES = {
       expectedOutput: '정상·오류 케이스 8개 이상의 표',
       criterion: '각 케이스에 입력과 기대 결과가 적혀 있다',
       retroQuestion: '케이스를 나눌 때 어떤 기준을 썼나요?',
-      evidence: [{ sourceType: 'EXPERIENCE', experienceId: 1, title: '서비스 요구사항 정리' }],
+      evidence: [
+        { id: 'EXP-1', sourceType: 'EXPERIENCE', sourceId: 1, title: '서비스 요구사항 정리' },
+      ],
     },
     {
       task: '요구사항 한 줄을 골라 확인 방법 세 가지 적어 보기',
@@ -314,7 +347,12 @@ export function handleExperimentRequest({ method, url, params = {}, body, logged
       }
       const list = proposalsByJob.get(aiJobId)
       if (!list) return error(404, 'AI_JOB_NOT_FOUND', 'AI 작업을 찾을 수 없어요.')
-      return { status: 200, data: { content: list, availableMinutes: AVAILABLE_MINUTES } }
+      // 이미 수락한 제안에는 그때 만든 실험 id(experimentId)가 붙는다.
+      const content = list.map((p) => ({
+        ...p,
+        experimentId: experimentByProposal.get(p.id) ?? null,
+      }))
+      return { status: 200, data: { content, availableMinutes: AVAILABLE_MINUTES } }
     }
     if (method === 'post' && proposalId) {
       const proposal = proposalsById.get(Number(proposalId))
