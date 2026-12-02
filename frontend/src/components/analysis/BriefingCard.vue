@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { normalizeBriefing } from '@/api/analyses'
-import { getCheckin } from '@/api/checkins'
+import { findCheckinExperiences } from '@/api/checkins'
 import { useAiJob } from '@/composables/useAiJob'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -29,8 +29,8 @@ const briefing = computed(() =>
   ai.status.value === 'succeeded' ? normalizeBriefing(ai.result.value) : null,
 )
 
-// 체크인 근거(CHK-n)가 달린 경험 기록 id. 브리핑 결과에는 체크인 id 만 있어서 체크인을 한 건씩 읽어 잇는다.
-// 못 읽은 체크인(지워짐·오류)은 링크 없이 이름만 보인다.
+// 체크인 근거(CHK-n)가 달린 경험 기록 id. 브리핑 결과에는 체크인 id 만 있어서 내 체크인 목록을 쪽 단위로 읽어 잇는다.
+// 못 찾은 체크인(지워짐·오류)은 링크 없이 이름만 보인다.
 const checkinExperience = ref({})
 let checkinSeq = 0
 watch(briefing, async (value) => {
@@ -44,16 +44,18 @@ watch(briefing, async (value) => {
       value.claims.flatMap((c) => c.evidences.map((e) => e.checkinId)).filter((id) => id != null),
     ),
   ]
-  const pairs = await Promise.all(
-    ids.map((id) =>
-      getCheckin(id).then(
-        (c) => [id, c?.experienceId ?? null],
-        () => [id, null],
-      ),
-    ),
-  )
+  if (!ids.length) {
+    checkinExperience.value = {}
+    return
+  }
+  let found = new Map()
+  try {
+    found = await findCheckinExperiences(ids)
+  } catch {
+    // 링크만 못 거는 것이라 브리핑은 그대로 보여 준다.
+  }
   if (seq !== checkinSeq) return
-  checkinExperience.value = Object.fromEntries(pairs)
+  checkinExperience.value = Object.fromEntries(found)
 })
 
 function evidenceExperienceId(evidence) {
