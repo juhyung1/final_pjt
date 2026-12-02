@@ -1,6 +1,6 @@
 // 직무 분석(F1305, JL07)의 mock 응답. adapter.js 가 불러 쓴다. 점수와 브리핑 문장은 모두 가짜 값이다.
 // 직무 id 1~4 는 직무 mock, 근거로 이어지는 경험·체크인 id 는 경험 mock(experiences.js)과 같다.
-// 처음에는 분석이 하나도 없다. "분석하기"를 누르면 아래 점수표 A 로 분석이 만들어지고,
+// 근거는 분석 기간 안의 기록만 쓴다. 처음에는 분석이 하나도 없다. "분석하기"를 누르면 아래 점수표 A 로 분석이 만들어지고,
 // 다시 분석할 때마다 점수표 B 로 만들어진다. 새로고침하면 처음 상태로 돌아간다.
 import { peekExperienceData } from './experiences'
 
@@ -122,7 +122,7 @@ const SCORE_TABLES = [
       preferenceDays: 1,
       quadrant: null,
       holdReason: 'PREFERENCE_DAYS_LT_2',
-      evidence: [['EXPERIENCE', 3]],
+      evidence: [['EXPERIENCE', 4]],
     },
   ],
 ]
@@ -155,17 +155,30 @@ function statusOf(snapshot) {
   return snapshot.signature === inputSignature() ? 'CURRENT' : 'STALE'
 }
 
-// 새 분석은 지금 남아 있는 기록만 근거로 삼는다. 지워진 기록은 근거에서 빠진다.
-function liveTable(table) {
+// 새 분석은 지금 남아 있는 기록 중 분석 기간(periodStart~periodEnd) 안의 것만 근거로 삼는다.
+// 지워졌거나 기간 밖인 기록은 근거에서 빠진다. 근거가 하나도 안 남은 직무는 보류(NO_EVIDENCE)로 바꾼다.
+function liveTable(table, periodStart, periodEnd) {
   const { experiences, checkins } = peekExperienceData()
-  return table.map((row) => ({
-    ...row,
-    evidence: row.evidence.filter(([type, id]) =>
+  const usable = ([type, id]) => {
+    const record =
       type === 'EXPERIENCE'
-        ? experiences.some((e) => e.id === id)
-        : checkins.some((c) => c.id === id),
-    ),
-  }))
+        ? experiences.find((e) => e.id === id)
+        : checkins.find((c) => c.id === id)
+    return Boolean(record) && record.doneDate >= periodStart && record.doneDate <= periodEnd
+  }
+  return table.map((row) => {
+    const evidence = row.evidence.filter(usable)
+    if (evidence.length > 0) return { ...row, evidence }
+    return {
+      ...row,
+      evidence,
+      experienceScore: null,
+      preferenceScore: null,
+      preferenceDays: 0,
+      quadrant: null,
+      holdReason: 'NO_EVIDENCE',
+    }
+  })
 }
 
 function scoreView(row) {
@@ -285,7 +298,11 @@ export function handleAnalysisRequest({ method, url, body, idempotencyKey, logge
       periodStart: body.periodStart,
       periodEnd: body.periodEnd,
       signature: inputSignature(),
-      table: liveTable(SCORE_TABLES[Math.min(snapshots.length, SCORE_TABLES.length - 1)]),
+      table: liveTable(
+        SCORE_TABLES[Math.min(snapshots.length, SCORE_TABLES.length - 1)],
+        body.periodStart,
+        body.periodEnd,
+      ),
     }
     snapshots.push(snapshot)
     if (idempotencyKey) snapshotIdByKey.set(idempotencyKey, snapshot.id)
