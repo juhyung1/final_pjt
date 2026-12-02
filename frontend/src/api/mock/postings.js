@@ -710,7 +710,8 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
     rows.sort(
       (a, b) =>
         Number(INTEREST_ROLE_IDS.has(b.jobRoleId)) - Number(INTEREST_ROLE_IDS.has(a.jobRoleId)) ||
-        matchRateOf(b) - matchRateOf(a) ||
+        // 백엔드처럼 일치율이 없는(null) 공고는 0% 공고보다 뒤에 둔다.
+        (matchRateOf(b) ?? -1) - (matchRateOf(a) ?? -1) ||
         byDeadline(a, b),
     )
   }

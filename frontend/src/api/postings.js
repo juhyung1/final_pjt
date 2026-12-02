@@ -98,8 +98,8 @@ function normalizePosting(item) {
     sourceUrl: item.sourceUrl ?? '',
     publishedAt: item.publishedAt ?? null,
     expiresAt: item.expiresAt ?? null,
-    // 서버가 정한 마감 여부. 날짜 계산보다 이 값을 먼저 믿는다.
-    expired: item.expired === true,
+    // 서버가 정한 마감 여부(서울 기준). 날짜 계산보다 이 값을 먼저 믿는다. 값이 없을 때만 null 로 두고 날짜로 계산한다.
+    expired: typeof item.expired === 'boolean' ? item.expired : null,
     // 공고 본문. 상세에만 온다.
     body: item.body ?? '',
     requirements: (item.requirements ?? []).map(normalizeRequirement),
