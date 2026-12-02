@@ -1,0 +1,113 @@
+// 홈 API (JL12): GET /home. 경로는 API 명세 초안 v1.3 2.9절을 따른다.
+// 백엔드에 /home 이 아직 없고 명세에도 응답 필드가 없다. 그래서 응답 모양은 모두 가정이고, 가정은 normalizeHome 에 모아 둔다.
+// 가정한 모양:
+//   {
+//     notices: [{ code, message?, experienceId? }],              // 문자열 배열도 받는다
+//     recentExperiences: [{ id, doneDate, type, task }],           // 최대 3건
+//     ongoingExperiments: [{ id, task, status, jobRoleName, budgetMinutes }],
+//     retroExperiments: [{ id, task, status, jobRoleName, budgetMinutes }],
+//     savedPostings: [{ postingId | id, title, company, expiresAt, expired }]   // 최대 3건
+//   }
+import http from './http'
+
+// 안내 문구 코드 → 화면 문구와 이동 위치. 서버가 코드만 주므로 문구는 화면이 정한다.
+// to(notice) 가 돌려주는 값은 router.push 에 그대로 넘긴다.
+export const NOTICE_CODES = {
+  FIRST_EXPERIENCE: {
+    text: '첫 경험을 기록해 볼까요?',
+    actionLabel: '경험 기록하기',
+    to: () => ({ name: 'ExperienceNew' }),
+  },
+  // 체크인은 S-08(기록 상세)의 모달에서 남긴다. 기록 id 를 주면 그 기록에서 바로 열고, 없으면 기록 목록으로 보낸다.
+  NEED_CHECKIN: {
+    text: '1분 체크인이 아직 없어요. 이 경험이 어땠는지 남겨 볼까요?',
+    actionLabel: '체크인 남기기',
+    to: (notice) =>
+      notice.experienceId != null
+        ? {
+            name: 'ExperienceDetail',
+            params: { id: String(notice.experienceId) },
+            query: { checkin: 'new' },
+          }
+        : { name: 'ExperienceList' },
+  },
+}
+
+function list(value) {
+  return Array.isArray(value) ? value : []
+}
+
+// 안내 문구 한 건. 알려진 코드는 화면 문구, 모르는 코드는 서버가 준 message 가 있을 때만 보여 주고 없으면 뺀다.
+function normalizeNotice(item, index) {
+  const raw = typeof item === 'string' ? { code: item } : (item ?? {})
+  const code = String(raw.code ?? '')
+  const known = NOTICE_CODES[code]
+  const message = typeof raw.message === 'string' ? raw.message.trim() : ''
+  if (!known && !message) return null
+  const experienceId = raw.experienceId ?? null
+  return {
+    key: `${code || 'notice'}-${index}`,
+    code,
+    text: known ? known.text : message,
+    actionLabel: known?.actionLabel ?? '',
+    to: known ? known.to({ experienceId }) : null,
+  }
+}
+
+function normalizeExperience(item) {
+  return {
+    id: item.id,
+    doneDate: item.doneDate ?? '',
+    type: item.type ?? '',
+    task: item.task ?? '',
+  }
+}
+
+function normalizeExperiment(item) {
+  return {
+    id: item.id ?? item.experimentId,
+    task: item.task ?? '',
+    status: item.status ?? 'IN_PROGRESS',
+    jobRoleName: item.jobRoleName ?? '',
+    budgetMinutes: item.budgetMinutes ?? null,
+  }
+}
+
+// 저장 공고: 스크랩 모양({ id: 스크랩 id, postingId })이면 postingId 가 공고 id 이고, 공고 모양이면 id 가 공고 id 다.
+function normalizePosting(item) {
+  return {
+    id: item.postingId ?? item.id,
+    title: item.title ?? '',
+    company: item.company ?? '',
+    expiresAt: item.expiresAt ?? null,
+    // 서버가 정한 마감 여부. 없으면 null 이라 DeadlineBadge 가 날짜로 계산한다.
+    expired: typeof item.expired === 'boolean' ? item.expired : null,
+  }
+}
+
+/** 응답 모양 가정을 한곳에서 맞춘다. 없는 배열은 빈 배열로 둔다. */
+export function normalizeHome(data) {
+  const d = data ?? {}
+  const retroExperiments = list(d.retroExperiments ?? d.retroTargets ?? d.needRetroExperiments).map(
+    normalizeExperiment,
+  )
+  const retroIds = new Set(retroExperiments.map((e) => e.id))
+  return {
+    notices: list(d.notices ?? d.guides ?? d.messages)
+      .map(normalizeNotice)
+      .filter(Boolean),
+    recentExperiences: list(d.recentExperiences ?? d.recentRecords).map(normalizeExperience),
+    // 같은 실험이 진행 중과 회고할 실험에 모두 오면 해야 할 일인 회고할 쪽에만 둔다.
+    ongoingExperiments: list(d.ongoingExperiments ?? d.inProgressExperiments ?? d.activeExperiments)
+      .map(normalizeExperiment)
+      .filter((e) => !retroIds.has(e.id)),
+    retroExperiments,
+    savedPostings: list(d.savedPostings ?? d.scraps ?? d.scrapPostings).map(normalizePosting),
+  }
+}
+
+/** JL12 GET /home — 홈 화면에 필요한 값을 한 번에 받는다. 회원 전용. */
+export async function getHome() {
+  const { data } = await http.get('/home')
+  return normalizeHome(data)
+}

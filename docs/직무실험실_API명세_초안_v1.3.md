@@ -297,9 +297,11 @@
 | F1312 | POST | `/api/challenges` | multipart: title, description, jobRoleId, startDate, endDate, targetCount, image | 201 | ADMIN |
 | F1312 | GET·DELETE | `/api/challenges/{id}` | - | 200 / 204 (소프트 삭제) | 로그인 / ADMIN |
 | F1313 | POST·DELETE | `/api/challenges/{id}/participation` | - | 201 / 204 | 로그인 |
-| F1313 | POST·DELETE | `/api/challenges/{id}/certifications` | activityType, activityId | 201 / 204, 달성도 반환 | 로그인 |
+| F1313 | POST·DELETE | `/api/challenges/{id}/certifications` | activityType, activityId (DELETE는 쿼리) | 201 / 204, 달성도 반환 | 로그인 |
+| F1312 | GET | `/api/challenges/images/{name}` | - | 200 이미지 | 로그인 |
 
 - 이미지는 jpg·png·webp, 5MB 이하. 파일명은 서버가 새로 짓는다.
+- 인증은 내 체크인(그 날짜) 또는 완료한 실험(회고 저장일)이 기간 안일 때, 진행 중인 챌린지에서만. 자세한 규칙: [챌린지 API 결정](juhyung1/decisions/2026-12-02-챌린지-API-A-03.md) (12/02)
 
 ---
 

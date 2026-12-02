@@ -54,6 +54,16 @@
     ORDER BY id
   </select>
 
+  <!-- 기간·수준 제한 없이 내 경험 전체. 경험 공백 분석(W2-10)과 같은 기준이다. -->
+  <select id="findRecordedUnitNames" resultType="string">
+    SELECT DISTINCT nu.unit_name
+    FROM experience e
+    JOIN experience_competency ec ON ec.experience_id = e.id
+    JOIN competency c ON c.id = ec.competency_id
+    JOIN ncs_unit nu ON nu.id = c.ncs_unit_id
+    WHERE e.user_id = #{userId}
+  </select>
+
   <select id="findCareerNet" resultType="com.ssafy.jobslab.domain.job.dto.JobRoleDetailResponse$CareerNet">
     SELECT job_name, summary, synced_at
     FROM job_role_external
