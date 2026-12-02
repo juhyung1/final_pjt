@@ -106,8 +106,11 @@ class PostingApiTest {
 				.andExpect(jsonPath("$.content[*].id").value(contains((int) b, (int) a)));
 		mockMvc.perform(get("/api/postings").param("keyword", "베타"))
 				.andExpect(jsonPath("$.content[*].id").value(contains((int) b)));
+		// 신입·경력은 경력 무관(ANY) 공고도 포함한다. 기본 마감순: D(01-01) · A(01-10) · C(마감 없음)
 		mockMvc.perform(get("/api/postings").param("career", "NEWCOMER"))
-				.andExpect(jsonPath("$.content[*].id").value(contains((int) a)));
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) d, (int) a, (int) c)));
+		mockMvc.perform(get("/api/postings").param("career", "EXPERIENCED"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) d, (int) b, (int) c)));
 		mockMvc.perform(get("/api/postings").param("career", "ANY"))
 				.andExpect(jsonPath("$.totalElements").value(4));
 	}
