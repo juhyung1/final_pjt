@@ -730,3 +730,71 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
     },
   }
 }
+
+// --- 경험 공백 분석(GET /postings/gap?jobRoleId=, S-22). 회원 전용 ---
+// 모두 가짜 값이다. 위 가짜 공고의 요구 기술을 "역량"처럼 세어 만든다(실제 API 는 기술을 역량으로 바꿔 센다).
+// 근거 판단은 MY_SKILL_IDS, 내 기록 id 는 mock/experiences.js 의 기록 1~5 중에서 기술마다 고정으로 정했다.
+// 직무 4(QA)는 "확정된 요구 역량이 있는 공고가 없는" 상태(postingCount 0)를 확인하려고 일부러 비워 둔다.
+const GAP_EMPTY_ROLE_ID = 4
+const MOCK_EXPERIENCE_IDS = { 1: [5, 2], 3: [2], 4: [4, 1, 3], 6: [3], 10: [4], 11: [4, 5] }
+
+const gapRatio = (count, total) => Math.round((count / total) * 1000) / 10
+
+function buildGap(jobRoleId) {
+  const rows =
+    GAP_EMPTY_ROLE_ID === jobRoleId ? [] : postings.filter((p) => p.jobRoleId === jobRoleId)
+  // 요구 역량이 있는 공고만 센다(마감 공고 포함). 7의 배수 공고는 요구 역량이 비어 빠진다.
+  const counted = rows.filter((p) => p.requirements.length > 0)
+  const bySkill = new Map()
+  for (const posting of counted) {
+    for (const req of posting.requirements) {
+      const entry = bySkill.get(req.skillId) ?? { posting: new Set(), required: new Set() }
+      entry.posting.add(posting.id)
+      if (req.requirementType === 'REQUIRED') entry.required.add(posting.id)
+      bySkill.set(req.skillId, entry)
+    }
+  }
+  const items = [...bySkill].map(([skillId, entry]) => ({
+    skillId,
+    competencyId: skillId,
+    competencyName: SKILL_NAME[skillId],
+    postingCount: entry.posting.size,
+    requiredPostingCount: entry.required.size,
+    ratio: gapRatio(entry.posting.size, counted.length),
+    experienceIds: MY_SKILL_IDS.has(skillId) ? (MOCK_EXPERIENCE_IDS[skillId] ?? []) : [],
+  }))
+  // 백엔드처럼 요구 공고 수 → 필수 공고 수 많은 순, 같으면 id 순
+  items.sort(
+    (a, b) =>
+      b.postingCount - a.postingCount ||
+      b.requiredPostingCount - a.requiredPostingCount ||
+      a.competencyId - b.competencyId,
+  )
+  const strip = ({ skillId, ...rest }) => rest
+  return {
+    jobRoleId,
+    jobRoleName: ROLE_NAMES[jobRoleId],
+    postingCount: counted.length,
+    hasExperience: true,
+    gaps: items.filter((i) => !MY_SKILL_IDS.has(i.skillId)).map(strip),
+    evidenced: items.filter((i) => MY_SKILL_IDS.has(i.skillId)).map(strip),
+  }
+}
+
+/**
+ * 맞는 요청이 없으면 null. 맞으면 { status, data }.
+ * 비회원 401, jobRoleId 가 없거나 숫자가 아니면 400, 직무 1~4 가 아니면 404(JOB_ROLE_NOT_FOUND).
+ * @param {{ method: string, url: string, params?: object, loggedIn: boolean }} req
+ */
+export function handleGapRequest({ method, url, params = {}, loggedIn }) {
+  if (method !== 'get' || url !== '/postings/gap') return null
+  if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+  if (!/^\d+$/.test(String(params.jobRoleId ?? ''))) {
+    return error(400, 'VALIDATION_ERROR', '직무 번호를 확인해 주세요.')
+  }
+  const jobRoleId = Number(params.jobRoleId)
+  if (!ROLE_NAMES[jobRoleId]) {
+    return error(404, 'JOB_ROLE_NOT_FOUND', '직무를 찾을 수 없어요.')
+  }
+  return { status: 200, data: buildGap(jobRoleId) }
+}

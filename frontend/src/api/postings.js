@@ -193,3 +193,44 @@ export async function createScrap(payload) {
   const { data } = await http.post('/scraps', payload)
   return data
 }
+
+// 경험 공백 분석(JL06) 응답의 역량 한 줄. 백엔드 PostingGapResponse 를 따른다(모양 가정은 여기에 모은다).
+function normalizeGapItem(item) {
+  return {
+    competencyId: item.competencyId,
+    name: item.competencyName ?? item.name ?? '',
+    postingCount: Number(item.postingCount) || 0,
+    requiredPostingCount: Number(item.requiredPostingCount) || 0,
+    // 퍼센트 숫자(예: 66.7). 값이 없으면 null 이라 화면에서 "비율"을 숨긴다.
+    ratio: typeof item.ratio === 'number' ? item.ratio : null,
+    // evidenced 에서는 최근 경험이 먼저다. gaps 에서는 빈 배열이다.
+    experienceIds: item.experienceIds ?? [],
+  }
+}
+
+function normalizeGap(data) {
+  return {
+    jobRoleId: data.jobRoleId,
+    jobRoleName: data.jobRoleName ?? '',
+    // 확정된 요구 역량이 1개 이상인 직무 공고 수(마감 포함). 등록 공고 수보다 작을 수 있다.
+    postingCount: Number(data.postingCount) || 0,
+    hasExperience: data.hasExperience === true,
+    gaps: (data.gaps ?? []).map(normalizeGapItem),
+    evidenced: (data.evidenced ?? []).map(normalizeGapItem),
+  }
+}
+
+/** 비율(퍼센트 숫자)을 글자로. 끝의 .0 은 뗀다: 80 → "80%", 66.7 → "66.7%". 값이 없으면 빈 문자열. */
+export function ratioText(ratio) {
+  if (typeof ratio !== 'number' || Number.isNaN(ratio)) return ''
+  return `${Number(ratio.toFixed(1))}%`
+}
+
+/**
+ * GET /postings/gap?jobRoleId= — 직무 공고(마감 포함)의 요구 역량 중 내 기록에 근거가 없는 것(gaps)과 있는 것(evidenced). 회원 전용.
+ * 비회원 401, jobRoleId 오류 400, 없는 직무 404(JOB_ROLE_NOT_FOUND).
+ */
+export async function getGap(jobRoleId) {
+  const { data } = await http.get('/postings/gap', { params: { jobRoleId } })
+  return normalizeGap(data)
+}
