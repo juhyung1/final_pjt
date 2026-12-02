@@ -557,27 +557,48 @@ let nextScrapId = 1
  * 목록·상세·실시간·기술 검색은 공개다. 추천순(sort=recommended)·내 공백 역량(gapOnly)·스크랩은 회원 전용이다.
  * @param {{ method: string, url: string, params?: object, body: object, loggedIn: boolean }} req
  */
-export function handlePostingRequest({ method, url, params = {}, body, loggedIn }) {
+export function handlePostingRequest({ method, url, params = {}, body, loggedIn, userId }) {
   const postingMatch = url.match(/^\/postings(?:\/(live|\d+))?$/)
   const isSkills = url === '/skills'
-  const isScraps = url === '/scraps'
+  const scrapMatch = url.match(/^\/scraps(?:\/(\d+))?$/)
+  const isScraps = !!scrapMatch
   if (!postingMatch && !isSkills && !isScraps) return null
 
   if (isScraps) {
-    if (method !== 'post') return null
     if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+    const owner = userId ?? 'mock-user'
+    if (method === 'get' && !scrapMatch[1]) {
+      const page = Number(params.page ?? 0), size = Number(params.size ?? 20)
+      if (!Number.isInteger(page) || page < 0 || !Number.isInteger(size) || size < 1 || size > 50) return error(400, 'INVALID_PAGE', '페이지를 확인해 주세요.')
+      const rows = scraps.filter((s) => s.owner === owner).reverse()
+      return { status: 200, data: { content: rows.slice(page * size, (page + 1) * size), page, size, totalElements: rows.length } }
+    }
+    if (scrapMatch[1] && ['patch', 'delete'].includes(method)) {
+      const index = scraps.findIndex((s) => s.id === Number(scrapMatch[1]) && s.owner === owner)
+      if (index < 0) return error(404, 'SCRAP_NOT_FOUND', '관심 공고를 찾을 수 없어요.')
+      if (method === 'delete') { scraps.splice(index, 1); return { status: 204, data: null } }
+      const errors = validateScrap(body)
+      if (errors.length) return error(400, 'VALIDATION_ERROR', '입력한 내용을 확인해 주세요.', errors)
+      scraps[index].reason = body.reason.trim(); scraps[index].note = body.note?.trim() || null
+      return { status: 200, data: scraps[index] }
+    }
+    if (method !== 'post' || scrapMatch[1]) return null
     const errors = validateScrap({ reason: body.reason, note: body.note })
     if (errors.length) {
       return error(400, 'VALIDATION_ERROR', '입력한 내용을 확인해 주세요.', errors)
     }
     const posting = postings.find((p) => p.id === Number(body.postingId))
     if (!posting) return error(404, 'POSTING_NOT_FOUND', '공고를 찾을 수 없어요.')
-    if (scraps.some((s) => s.postingId === posting.id)) {
+    if (scraps.some((s) => s.owner === owner && s.postingId === posting.id)) {
       return error(409, 'SCRAP_ALREADY_EXISTS', '이미 저장한 공고예요.')
     }
     const scrap = {
       id: nextScrapId++,
       postingId: posting.id,
+      owner,
+      title: posting.title,
+      company: posting.company,
+      expiresAt: posting.expiresAt,
       reason: body.reason.trim(),
       note: body.note?.trim() || null,
       savedAt: nowText(),
