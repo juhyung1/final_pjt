@@ -47,5 +47,6 @@
 | WBS 진행 상태 | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [Jira 동기화 기록](ares-0410/changes/2026-12-02-WBS-상태-Jira-동기화.md) |
 | 비기능 NF1302 (화면 폭·키보드) | [base.css](../frontend/src/styles/base.css) | [1차 점검](ares-0410/changes/2026-12-02-NF1302-화면폭-키보드-점검.md) |
 | 최종 보고서 README·실행 방법 | [README.md](../README.md) | [변경 기록](ares-0410/changes/2026-12-02-README-실행-방법.md) |
+| 라우터 가드·없는 경로 | [router/index.js](../frontend/src/router/index.js) · [NotFoundView.vue](../frontend/src/views/NotFoundView.vue) | [변경 기록](ares-0410/changes/2026-12-02-라우터-가드-없는-경로.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
