@@ -135,24 +135,49 @@ function editPayload(item) {
   return { payload }
 }
 
+// 서버는 offset 쪽 나누기라 카드를 빼기만 하면 다음 쪽 첫 항목을 건너뛴다.
+// 그래서 뺀 만큼 이 쪽 바로 뒤 항목을 한 건씩 채운다 (size=1 이면 page 가 곧 offset).
+async function refill(seq) {
+  const offset = page.value * PAGE_SIZE + items.value.length
+  if (items.value.length >= PAGE_SIZE || offset >= total.value) return
+  const result = await listRequirements({
+    reviewStatus: status.value,
+    postingId: postingId.value,
+    page: offset,
+    size: 1,
+  })
+  if (seq !== loadSeq) return
+  const next = result.items[0]
+  if (next && !items.value.some((i) => i.id === next.id)) items.value.push(next)
+  total.value = result.total
+}
+
 async function submit(item, payload) {
+  // 요청 중에 탭·필터·쪽을 바꾸거나 목록을 다시 불러왔으면 응답으로 지금 목록을 고치지 않는다.
+  const seq = loadSeq
   busyId.value = item.id
   delete cardErrors[item.id]
   try {
     const saved = await reviewRequirement(item.id, payload)
+    if (seq !== loadSeq) return
     editingId.value = null
     if (saved.reviewStatus !== status.value) {
       items.value = items.value.filter((i) => i.id !== item.id)
       total.value = Math.max(0, total.value - 1)
-      // 이 쪽을 다 처리했는데 남은 항목이 있으면 같은 조건으로 다시 불러온다.
-      if (!items.value.length && total.value > 0) {
-        if (page.value > lastPage.value) setQuery({ page: lastPage.value })
-        else load()
+      try {
+        await refill(seq)
+      } catch {
+        // 채우기 실패는 다음 쪽 이동·새로고침 때 맞춰진다.
+      }
+      // 마지막 쪽을 다 처리했으면 앞 쪽으로 간다.
+      if (seq === loadSeq && !items.value.length && total.value > 0) {
+        setQuery({ page: lastPage.value })
       }
     } else {
       items.value = items.value.map((i) => (i.id === item.id ? saved : i))
     }
   } catch (error) {
+    if (seq !== loadSeq) return
     const e = toApiError(error)
     cardErrors[item.id] =
       e.status === 404 ? '이미 지워진 항목이에요. 목록을 새로고침해 주세요.' : e.message
