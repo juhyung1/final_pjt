@@ -87,7 +87,7 @@
 | F1309 | DELETE | `/api/users/me` | password | 204 (비활성화 + 세션 만료) | 로그인 |
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 | 로그인 |
 | F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 | 로그인 |
-| F1307 | GET | `/api/users/{id}` | - | 200 공개 프로필(닉네임·공개 활동) | 로그인 |
+| F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, activities:[{id, title}]}` (공개 프로필. `me`·`following`은 S-04 버튼용 제안 필드명) | 로그인 |
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
 
@@ -298,8 +298,8 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|---|
-| F1311 | POST·DELETE | `/api/users/{id}/follow` | - | 201 / 204, 자기 자신·중복은 409 |
-| F1311 | GET | `/api/users/{id}/followers` · `/api/users/{id}/followings` | - | 200 페이지 |
+| F1311 | POST·DELETE | `/api/users/{id}/follow` | - | 201 `{userId, following, followerCount, followingCount}` / 204(이미 취소돼도 204). 자기 자신 409 `SELF_FOLLOW`, 중복 409 `ALREADY_FOLLOWING`, 없는·탈퇴 회원 404 `USER_NOT_FOUND` |
+| F1311 | GET | `/api/users/{id}/followers` · `/api/users/{id}/followings` | page, size(1-50) | 200 페이지 `{content:[{id, nickname, followedAt}], page, size, totalElements}` 최근 팔로우 순 |
 | F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=` | - | 200 페이지 |
 | F1314 | POST | `/api/posts` | boardType, jobRoleId?, experimentId?, title, body, anonymous | 201 |
 | F1314 | GET·PATCH·DELETE | `/api/posts/{id}` | - | 200 / 200 / 204 (작성자만 수정·삭제) |

@@ -3,7 +3,6 @@ package com.ssafy.jobslab.domain.community;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -43,21 +42,31 @@ public class FollowController {
         return new FollowStatus(target, following, followers, followings);
     }
 
+    /** users 행을 탈퇴 처리(WithdrawalService)와 같은 FOR UPDATE로 잠그고, 지금도 활성인지 돌려준다. */
+    private boolean lockActive(long id) {
+        return !db.queryForList("SELECT id FROM users WHERE id = ? AND status = 'ACTIVE' FOR UPDATE", Long.class, id).isEmpty();
+    }
+
     @PostMapping("/follow")
     @Transactional
     public ResponseEntity<FollowStatus> follow(Authentication auth, @PathVariable long id) {
         long me = currentUser.requireId(auth);
         if (me == id) throw self();
-        int inserted;
+        // requireId 이후 요청자가 다른 세션에서 탈퇴할 수 있다. 요청자·대상 행을 모두 잠근 뒤 다시 확인해야
+        // 탈퇴 트랜잭션이 끝날 때까지 기다리고, 끝난 뒤에는 WITHDRAWN을 보게 된다.
+        // 잠금은 id가 작은 행부터 건다. 맞팔로우(A→B, B→A)가 동시에 와도 같은 순서로 잡으므로 교착이 생기지 않는다.
+        boolean meActive = true, targetActive = true;
+        for (long lockId : new long[] { Math.min(me, id), Math.max(me, id) }) {
+            boolean active = lockActive(lockId);
+            if (lockId == me) meActive = active; else targetActive = active;
+        }
+        if (!meActive) throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
+        if (!targetActive) throw ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없어요.");
         try {
-            // 대상이 활성 회원일 때만 넣는다. 확인과 삽입 사이에 탈퇴해도 0행이 되어 404로 끝난다.
-            inserted = db.update("INSERT INTO follow (follower_id, followee_id) SELECT ?, id FROM users WHERE id = ? AND status = 'ACTIVE'", me, id);
+            db.update("INSERT INTO follow (follower_id, followee_id) VALUES (?, ?)", me, id);
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_FOLLOWING", "이미 팔로우하고 있어요.");
-        } catch (DataIntegrityViolationException e) {
-            throw ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없어요.");
         }
-        if (inserted == 0) throw ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없어요.");
         return ResponseEntity.status(HttpStatus.CREATED).body(status(me, id));
     }
 
