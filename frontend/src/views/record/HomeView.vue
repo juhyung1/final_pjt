@@ -50,6 +50,17 @@ const hasNotices = computed(() => (home.value?.notices.length ?? 0) > 0)
 
     <div v-if="loading && !home" class="page__center"><BaseSpinner size="lg" /></div>
 
+    <!-- 홈 API 가 아직 없는 백엔드는 404 를 준다. 오류 대신 주요 화면 바로가기를 보여 준다. -->
+    <BaseCard v-else-if="error && error.status === 404" title="바로가기">
+      <p class="fallback__text">홈 요약은 아직 준비 중이에요. 아래에서 바로 시작할 수 있어요.</p>
+      <ul class="fallback">
+        <li><RouterLink :to="{ name: 'ExperienceNew' }">경험 기록하기</RouterLink></li>
+        <li><RouterLink :to="{ name: 'ExperienceList' }">내 기록 보기</RouterLink></li>
+        <li><RouterLink :to="{ name: 'ExperimentList' }">내 실험 보기</RouterLink></li>
+        <li><RouterLink :to="{ name: 'PostingList' }">공고 검색하기</RouterLink></li>
+      </ul>
+    </BaseCard>
+
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>
     </LoadError>
@@ -272,5 +283,16 @@ const hasNotices = computed(() => (home.value?.notices.length ?? 0) > 0)
 .row__hint {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+}
+
+.fallback__text {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.fallback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
 }
 </style>
