@@ -66,6 +66,19 @@
     SELECT weekly_minutes, learning_stage, project_name, project_end_date FROM user_profile WHERE user_id = #{userId}
   </select>
 
+  <select id="findRetroExperiment" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$RetroExperimentRow">
+    SELECT e.id, e.job_role_id, jr.name AS job_role_name, e.task, e.budget_minutes, e.expected_output, e.criterion,
+      p.retro_question, e.status, e.before_snapshot_id, e.after_snapshot_id, r.id AS retro_id, r.actual,
+      r.output_link, r.difficulty, r.retry_intent
+    FROM experiment e
+      JOIN job_role jr ON jr.id = e.job_role_id
+      LEFT JOIN experiment_proposal p ON p.id = e.proposal_id
+      LEFT JOIN retrospective r ON r.experiment_id = e.id
+    WHERE e.owner_id = #{userId}
+    <if test="id != null">AND e.id = #{id}</if>
+    <if test="afterSnapshotId != null">AND e.after_snapshot_id = #{afterSnapshotId}</if>
+  </select>
+
   <select id="findRecentExperiments" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$PastExperimentRow">
     SELECT task, status, budget_minutes FROM experiment
     WHERE owner_id = #{userId} AND job_role_id = #{jobRoleId}

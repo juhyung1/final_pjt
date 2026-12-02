@@ -16,6 +16,7 @@ import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.PostingQuoteRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProfileRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProposalInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RequirementInsert;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RetroExperimentRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.SkillInsert;
 
 /** AI 작업(ERD ④ ai_job·ai_result·ai_call_log, 실험 제안 저장). 쿼리는 resources/mapper/ai/AiJobMapper.xml 에 있다. */
@@ -54,6 +55,12 @@ public interface AiJobMapper {
 	Optional<String> findLastError(long jobId);
 
 	Optional<ProfileRow> findProfile(long userId);
+
+	/**
+	 * 회고 코칭용 내 실험. id 또는 afterSnapshotId 중 하나로 찾는다 (작업에는 실험 칸이 없어 회고 때 만든 분석 id 로 찾는다).
+	 */
+	Optional<RetroExperimentRow> findRetroExperiment(@Param("userId") long userId, @Param("id") Long id,
+			@Param("afterSnapshotId") Long afterSnapshotId);
 
 	List<PastExperimentRow> findRecentExperiments(@Param("userId") long userId, @Param("jobRoleId") long jobRoleId,
 			@Param("limit") int limit);

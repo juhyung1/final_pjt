@@ -11,7 +11,7 @@ public final class AiJobDtos {
 	private AiJobDtos() {
 	}
 
-	/** feature 는 BRIEFING(snapshotId)·EXPERIMENT(snapshotId·jobRoleId)를 받는다. RETRO 는 W2 에서 연다. */
+	/** feature 는 BRIEFING(snapshotId)·EXPERIMENT(snapshotId?·jobRoleId)·RETRO(experimentId)를 받는다. */
 	public record CreateRequest(@NotBlank String feature, Long snapshotId, Long jobRoleId, Long experimentId) {
 	}
 
@@ -107,6 +107,16 @@ public final class AiJobDtos {
 
 	/** 같은 직무의 이전 실험 (최신순). 같은 일을 다시 제안하지 않게 모델에 준다. */
 	public record PastExperimentRow(String task, String status, int budgetMinutes) {
+	}
+
+	/**
+	 * 회고 코칭(RETRO)에 쓰는 내 실험 + 회고 + 제안의 회고 질문. 회고가 없으면 retroId 가 null.
+	 * SELECT 칸 순서를 맞춘다.
+	 */
+	public record RetroExperimentRow(long id, long jobRoleId, String jobRoleName, String task, int budgetMinutes,
+			String expectedOutput, String criterion, String retroQuestion, String status, Long beforeSnapshotId,
+			Long afterSnapshotId, Long retroId, String actual, String outputLink, String difficulty,
+			Integer retryIntent) {
 	}
 
 	/** experiment_proposal INSERT. 추천 이유·근거는 ai_result 본문에만 있다. */

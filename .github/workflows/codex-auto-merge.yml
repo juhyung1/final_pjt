@@ -36,6 +36,7 @@ jobs:
           MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
         run: |
           python3 - <<'PY'
+          import hashlib
           import json
           import os
           import re
@@ -83,10 +84,21 @@ jobs:
           def safe(value):
               return re.sub(r'[\r\n\t]+', ' ', str(value)).replace('@', '＠').replace('<', '‹').replace('>', '›').replace('[', '(').replace(']', ')').replace('*', '').replace('`', '')[:200]
 
+          def notification_marker(pr, merged, reason):
+              status = 'merged' if merged else 'blocked'
+              fingerprint = hashlib.sha256(reason.encode('utf-8')).hexdigest()
+              return f"<!-- final-pjt-merge-notification:v1 {pr['head']['sha']} {status} {fingerprint} -->"
+
           def notify(pr, merged, reason):
+              marker = notification_marker(pr, merged, reason)
+              number = pr['number']
+              if any((c.get('user') or {}).get('login') == 'github-actions[bot]' and
+                     (c.get('user') or {}).get('type') == 'Bot' and
+                     marker in (c.get('body') or '') for c in all_pages(f'/issues/{number}/comments')):
+                  print(f'PR #{number}: duplicate notification suppressed')
+                  return
               login = pr['user']['login']
               author = NAMES.get(login, safe(login))
-              number = pr['number']
               sha = pr['head']['sha'][:7]
               title = safe(pr['title'])
               status = '✅ 자동 병합 완료' if merged else '⏸️ 자동 병합 보류'
@@ -101,6 +113,8 @@ jobs:
                           raise RuntimeError('Mattermost did not acknowledge')
               except Exception:
                   raise RuntimeError('Mattermost delivery failed') from None
+              # Record only acknowledged delivery, so a failed send can be retried.
+              api(f'/issues/{number}/comments', 'POST', {'body': marker + '\nMattermost 병합 상태 알림 전송 기록 (자동).'})
 
           def latest_review(number):
               summaries = [c for c in all_pages(f'/issues/{number}/comments')
@@ -162,9 +176,11 @@ jobs:
               return (pr.get('state') == 'open' and not pr.get('draft') and
                       pr.get('base', {}).get('ref') == 'master' and
                       (pr.get('head', {}).get('repo') or {}).get('full_name') == 'juhyung1/final_pjt' and
-                      pr.get('author_association') in {'OWNER', 'MEMBER', 'COLLABORATOR'} and
-                      not pr.get('title', '').lower().startswith('test:') and
-                      not pr.get('head', {}).get('ref', '').startswith('test/'))
+                      pr.get('author_association') in {'OWNER', 'MEMBER', 'COLLABORATOR'})
+
+          def is_test(pr):
+              return (pr.get('title', '').lower().startswith('test:') or
+                      pr.get('head', {}).get('ref', '').startswith('test/'))
 
           def reconcile_merge(number, head):
               # A gateway/transport failure can occur after GitHub has applied the merge.
@@ -221,6 +237,9 @@ jobs:
                   reason = finding_summary(number, head) if review.get('has_unresolved_findings') is True else '리뷰 결과 불확실 (PR 상세 확인)'
                   notify(pr, False, reason)
                   return
+              if is_test(pr):
+                  notify(pr, False, '미해결 지적 0건 · 테스트 PR은 수동 병합 필요')
+                  return
               if any(p.startswith('.github/') for p in paths):
                   notify(pr, False, 'GitHub Actions/정책 변경은 수동 병합 필요')
                   return
@@ -238,7 +257,7 @@ jobs:
                   time.sleep(2)
                   pr = api(f'/pulls/{number}')
               pr = api(f'/pulls/{number}')
-              if not eligible(pr) or pr['head']['sha'] != head or pr['base']['sha'] != base:
+              if not eligible(pr) or is_test(pr) or pr['head']['sha'] != head or pr['base']['sha'] != base:
                   print(f'PR #{number}: changed during check; no merge')
                   return
               if pr.get('mergeable') is not True or pr.get('mergeable_state') != 'clean':

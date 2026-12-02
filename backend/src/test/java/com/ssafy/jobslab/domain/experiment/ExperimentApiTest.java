@@ -2,6 +2,8 @@ package com.ssafy.jobslab.domain.experiment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -382,6 +384,106 @@ class ExperimentApiTest {
 		sqlSession.clearCache();
 		saveRetro(id, "{\"actual\":\"해 봤다\"}").andExpect(status().isNotFound());
 		changeStatus(id, "{\"status\":\"STOPPED\"}").andExpect(status().isNotFound());
+	}
+
+	// ---- W2-02 회고 코칭 (RETRO) ----
+
+	/** 시작 → 새 경험(역량 1) → 회고 저장까지 한 실험. [실험 id, 회고 id, 새 경험 id] */
+	long[] completedExperiment() throws Exception {
+		long id = id(create("{\"jobRoleId\":1,\"task\":\"회원 API 페이지네이션\",\"budgetMinutes\":30,"
+				+ "\"expectedOutput\":\"PR 링크\",\"criterion\":\"page 를 받는다\"}"));
+		changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk());
+		long e2 = insertExperience(tester, "2026-11-20", "페이지네이션 붙이기");
+		jdbc.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, 1, 2)", e2);
+		saveRetro(id, "{\"actual\":\"생각보다 오래 걸렸다\",\"outputLink\":\"https://github.com/secret-repo\","
+				+ "\"difficulty\":\"쿼리\",\"retryIntent\":4}").andExpect(status().isOk());
+		long retroId = jdbc.queryForObject("SELECT id FROM retrospective WHERE experiment_id = ?", Long.class, id);
+		return new long[] { id, retroId, e2 };
+	}
+
+	String coaching(String... ids) {
+		String quoted = String.join("\", \"", ids);
+		return """
+				{"summary": "계획보다 오래 걸렸지만 끝까지 해 봤습니다.",
+				 "claims": [{"text": "결과물을 남겼고 다시 하고 싶은 정도가 높습니다.", "evidenceIds": ["%s"]}],
+				 "nextActions": ["정렬 조건도 붙여 보기", "  ", "쿼리 실행 계획 읽어 보기"]}""".formatted(quoted);
+	}
+
+	@Test
+	void 회고_코칭은_완료한_실험의_회고와_새_근거로_만들고_링크_주소와_이름은_보내지_않는다() throws Exception {
+		long[] x = completedExperiment();
+		answer(coaching("RETRO-" + x[1], "EXP-" + x[2]));
+
+		postJob("{\"feature\":\"RETRO\",\"experimentId\":" + x[0] + "}", "retro-1")
+				.andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.feature").value("RETRO"))
+				.andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.result.experimentId").value(x[0]))
+				.andExpect(jsonPath("$.result.claims[0].evidenceIds[0]").value("RETRO-" + x[1]))
+				.andExpect(jsonPath("$.result.claims[0].evidenceIds[1]").value("EXP-" + x[2]))
+				.andExpect(jsonPath("$.result.nextActions.length()").value(2))
+				.andExpect(jsonPath("$.result.promptVersion").value("retro-v1"));
+
+		ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
+		verify(aiChatClient).complete(anyString(), prompt.capture());
+		assertThat(prompt.getValue()).contains("RETRO-" + x[1], "EXP-" + x[2], "생각보다 오래 걸렸다", "\"hasOutputLink\":true")
+				.doesNotContain("secret-repo", "홍길동", "tester")
+				.doesNotContain("EXP-" + e1 + "\""); // 실험 전부터 있던 근거는 새 근거가 아니다
+
+		postJob("{\"feature\":\"RETRO\",\"experimentId\":" + x[0] + "}", "retro-1") // 같은 키 → 같은 작업
+				.andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+	}
+
+	@Test
+	void 회고_코칭이_새_근거가_아닌_id를_쓰면_한번_더_묻고_또_틀리면_FAILED() throws Exception {
+		long[] x = completedExperiment();
+		answer(coaching("EXP-" + e1));
+		long job = id(postJob("{\"feature\":\"RETRO\",\"experimentId\":" + x[0] + "}", "retro-bad")
+				.andExpect(jsonPath("$.status").value("FAILED"))
+				.andExpect(jsonPath("$.error.code").value("AI_INVALID_OUTPUT")));
+		verify(aiChatClient, times(2)).complete(anyString(), anyString());
+		assertThat(job).isPositive();
+	}
+
+	@Test
+	void 회고_코칭_요청_검사() throws Exception {
+		postJob("{\"feature\":\"RETRO\"}", "r-0").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("EXPERIMENT_REQUIRED"));
+		long planned = id(create("{\"jobRoleId\":1,\"task\":\"계획만\",\"budgetMinutes\":30}"));
+		postJob("{\"feature\":\"RETRO\",\"experimentId\":" + planned + "}", "r-1")
+				.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RETROSPECTIVE_REQUIRED"));
+		postJob("{\"feature\":\"RETRO\",\"experimentId\":987654}", "r-2").andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("EXPERIMENT_NOT_FOUND"));
+
+		long[] x = completedExperiment();
+		answer(coaching("RETRO-" + x[1]));
+		postJob("{\"feature\":\"RETRO\",\"experimentId\":" + x[0] + "}", "r-3").andExpect(status().isAccepted());
+		postJob("{\"feature\":\"RETRO\",\"experimentId\":" + planned + "}", "r-3") // 같은 키, 다른 실험
+				.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+		requestExperiment("r-3").andExpect(status().isConflict());
+	}
+
+	@Test
+	@org.springframework.security.test.context.support.WithMockUser(username = "other")
+	void 남의_실험은_회고_코칭을_요청할_수_없다() throws Exception {
+		long theirs = jdbc.queryForObject("SELECT id FROM users WHERE login_id = 'tester'", Long.class);
+		jdbc.update("INSERT INTO experiment (owner_id, job_role_id, task, budget_minutes, status)"
+				+ " VALUES (?, 1, '남의 실험', 30, 'COMPLETED')", theirs);
+		long id = jdbc.queryForObject("SELECT MAX(id) FROM experiment", Long.class);
+		postJob("{\"feature\":\"RETRO\",\"experimentId\":" + id + "}", "o-1").andExpect(status().isNotFound());
+	}
+
+	@Test
+	void 실험을_지우면_회고_코칭도_보여_주지_않는다() throws Exception {
+		long[] x = completedExperiment();
+		answer(coaching("RETRO-" + x[1]));
+		long job = id(postJob("{\"feature\":\"RETRO\",\"experimentId\":" + x[0] + "}", "r-del")
+				.andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		mockMvc.perform(delete("/api/experiments/" + x[0]).with(this::realCsrf)).andExpect(status().isNoContent());
+		mockMvc.perform(get("/api/ai-jobs/" + job)).andExpect(jsonPath("$.status").value("FAILED"))
+				.andExpect(jsonPath("$.error.code").value("EXPERIMENT_NOT_FOUND"))
+				.andExpect(jsonPath("$.result").doesNotExist());
 	}
 
 	// ---- 도우미 ----

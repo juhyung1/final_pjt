@@ -5,6 +5,7 @@ import { AxiosError } from 'axios'
 import { briefingResult, handleAnalysisRequest } from './analyses'
 import { handleExperienceRequest } from './experiences'
 import { handleCompareRequest } from './compare'
+import { handleChallengeRequest } from './challenges'
 import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
 import { handleGapRequest, handlePostingRequest } from './postings'
@@ -281,6 +282,16 @@ function handle(config) {
     userId: sessionUser?.id,
   })
   if (postingResult) return respond(config, postingResult.status, postingResult.data)
+
+  // 챌린지(F1312·F1313): 목록·상세, 참여·취소, 인증·인증 취소. 회원 전용
+  const challengeResult = handleChallengeRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+  })
+  if (challengeResult) return respond(config, challengeResult.status, challengeResult.data)
 
   return respond(
     config,
