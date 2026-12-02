@@ -11,7 +11,7 @@ public final class AiJobDtos {
 	private AiJobDtos() {
 	}
 
-	/** feature 는 지금 BRIEFING 만 받는다. EXPERIMENT 는 W1-13, RETRO 는 W2 에서 연다. */
+	/** feature 는 BRIEFING(snapshotId)·EXPERIMENT(snapshotId·jobRoleId)를 받는다. RETRO 는 W2 에서 연다. */
 	public record CreateRequest(@NotBlank String feature, Long snapshotId, Long jobRoleId, Long experimentId) {
 	}
 
@@ -26,7 +26,7 @@ public final class AiJobDtos {
 	}
 
 	/** ai_job 한 행. SELECT 칸 순서를 맞춘다. */
-	public record JobRow(long id, long ownerId, Long snapshotId, String feature, String status, String inputHash,
+	public record JobRow(long id, long ownerId, Long snapshotId, Long jobRoleId, String feature, String status, String inputHash,
 			String idempotencyKey, LocalDateTime createdAt) {
 	}
 
@@ -35,15 +35,17 @@ public final class AiJobDtos {
 		private Long id;
 		private final long ownerId;
 		private final Long snapshotId;
+		private final Long jobRoleId;
 		private final String feature;
 		private final String idempotencyKey;
 		private final String promptVersion;
 		private final String model;
 
-		public JobInsert(long ownerId, Long snapshotId, String feature, String idempotencyKey, String promptVersion,
-				String model) {
+		public JobInsert(long ownerId, Long snapshotId, Long jobRoleId, String feature, String idempotencyKey,
+				String promptVersion, String model) {
 			this.ownerId = ownerId;
 			this.snapshotId = snapshotId;
+			this.jobRoleId = jobRoleId;
 			this.feature = feature;
 			this.idempotencyKey = idempotencyKey;
 			this.promptVersion = promptVersion;
@@ -66,6 +68,10 @@ public final class AiJobDtos {
 			return snapshotId;
 		}
 
+		public Long getJobRoleId() {
+			return jobRoleId;
+		}
+
 		public String getFeature() {
 			return feature;
 		}
@@ -81,6 +87,20 @@ public final class AiJobDtos {
 		public String getModel() {
 			return model;
 		}
+	}
+
+	/** 실험 제안에 쓰는 프로필 값. 사용자가 아직 프로필을 안 만들었으면 행이 없다. */
+	public record ProfileRow(Integer weeklyMinutes, String learningStage, String projectName,
+			java.time.LocalDate projectEndDate) {
+	}
+
+	/** 같은 직무의 이전 실험 (최신순). 같은 일을 다시 제안하지 않게 모델에 준다. */
+	public record PastExperimentRow(String task, String status, int budgetMinutes) {
+	}
+
+	/** experiment_proposal INSERT. 추천 이유·근거는 ai_result 본문에만 있다. */
+	public record ProposalInsert(long aiJobId, long userId, long jobRoleId, String task, int budgetMinutes,
+			String expectedOutput, String criterion, String retroQuestion) {
 	}
 
 	/** 검수된 공고 요구 문장 한 줄. */

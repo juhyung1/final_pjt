@@ -23,36 +23,24 @@ public final class BriefingValidator {
 	private BriefingValidator() {
 	}
 
-	/** body 는 저장할 결과 JSON 의 Map, error 는 실패 이유 코드. 둘 중 하나만 있다. */
-	public record Result(Map<String, Object> body, String error) {
-
-		static Result fail(String error) {
-			return new Result(null, error);
-		}
-
-		public boolean ok() {
-			return body != null;
-		}
-	}
-
-	public static Result validate(ObjectMapper objectMapper, String content, BriefingPrompt.Input input) {
+	public static ValidationResult validate(ObjectMapper objectMapper, String content, BriefingPrompt.Input input) {
 		JsonNode root;
 		try {
 			root = content == null ? null : objectMapper.readTree(content);
 		} catch (JacksonException e) {
-			return Result.fail("INVALID_JSON");
+			return ValidationResult.fail("INVALID_JSON");
 		}
 		if (root == null || !root.isObject()) {
-			return Result.fail("INVALID_JSON");
+			return ValidationResult.fail("INVALID_JSON");
 		}
 		String summary = text(root.get("summary"));
 		if (summary == null) {
-			return Result.fail("MISSING_SUMMARY");
+			return ValidationResult.fail("MISSING_SUMMARY");
 		}
 		List<Map<String, Object>> claims = new ArrayList<>();
 		JsonNode claimNodes = root.get("claims");
 		if (claimNodes != null && !claimNodes.isArray()) {
-			return Result.fail("INVALID_CLAIMS");
+			return ValidationResult.fail("INVALID_CLAIMS");
 		}
 		if (claimNodes != null) {
 			for (JsonNode c : claimNodes) {
@@ -62,13 +50,13 @@ public final class BriefingValidator {
 				String claimText = text(c.get("text"));
 				JsonNode ids = c.get("evidenceIds");
 				if (claimText == null || ids == null || !ids.isArray() || ids.isEmpty()) {
-					return Result.fail("CLAIM_WITHOUT_EVIDENCE");
+					return ValidationResult.fail("CLAIM_WITHOUT_EVIDENCE");
 				}
 				List<String> evidenceIds = new ArrayList<>();
 				for (JsonNode id : ids) {
 					String value = id.isString() ? id.asString().strip() : null;
 					if (value == null || !input.allowedIds().contains(value)) {
-						return Result.fail("UNKNOWN_EVIDENCE_ID");
+						return ValidationResult.fail("UNKNOWN_EVIDENCE_ID");
 					}
 					if (!evidenceIds.contains(value)) {
 						evidenceIds.add(value);
@@ -89,7 +77,7 @@ public final class BriefingValidator {
 		body.put("uncertainties", lines(root.get("uncertainties")));
 		body.put("nextQuestions", lines(root.get("nextQuestions")));
 		body.put("promptVersion", BriefingPrompt.VERSION);
-		return new Result(body, null);
+		return new ValidationResult(body, null);
 	}
 
 	/** 근거 종류가 하나면 그 종류(EXPERIENCE·CHECKIN·POSTING), 섞이면 MIXED. */

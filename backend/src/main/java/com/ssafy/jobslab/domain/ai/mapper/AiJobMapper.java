@@ -9,9 +9,12 @@ import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.PastExperimentRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.PostingQuoteRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProfileRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProposalInsert;
 
-/** AI 작업(ERD ④ ai_job·ai_result·ai_call_log). 쿼리는 resources/mapper/ai/AiJobMapper.xml 에 있다. */
+/** AI 작업(ERD ④ ai_job·ai_result·ai_call_log, 실험 제안 저장). 쿼리는 resources/mapper/ai/AiJobMapper.xml 에 있다. */
 @Mapper
 public interface AiJobMapper {
 
@@ -45,6 +48,13 @@ public interface AiJobMapper {
 
 	/** 마지막 호출 기록의 실패 코드. FAILED 응답의 error.code 로 쓴다. */
 	Optional<String> findLastError(long jobId);
+
+	Optional<ProfileRow> findProfile(long userId);
+
+	List<PastExperimentRow> findRecentExperiments(@Param("userId") long userId, @Param("jobRoleId") long jobRoleId,
+			@Param("limit") int limit);
+
+	void insertProposal(ProposalInsert proposal);
 
 	List<PostingQuoteRow> findReviewedQuotes(@Param("jobRoleId") long jobRoleId, @Param("limit") int limit);
 
