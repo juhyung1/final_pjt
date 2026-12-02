@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -47,8 +48,10 @@ public class FollowController {
         return !db.queryForList("SELECT id FROM users WHERE id = ? AND status = 'ACTIVE' FOR UPDATE", Long.class, id).isEmpty();
     }
 
+    // READ COMMITTED: MySQL 기본(REPEATABLE READ)은 requireId에서 잡은 스냅샷을 끝까지 써서, 잠금을 기다리는 동안
+    // 다른 요청이 넣은 팔로우가 응답의 followerCount에 빠진다. 문장마다 새로 읽도록 이 트랜잭션만 낮춘다.
     @PostMapping("/follow")
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ResponseEntity<FollowStatus> follow(Authentication auth, @PathVariable long id) {
         long me = currentUser.requireId(auth);
         if (me == id) throw self();
