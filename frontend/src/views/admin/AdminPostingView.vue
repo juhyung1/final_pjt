@@ -65,6 +65,7 @@ function blankForm() {
 // 수정 버튼을 연달아 누르면 상세 응답 순서가 뒤바뀔 수 있다. 마지막으로 누른 요청의 응답만 폼에 넣는다.
 let editSeq = 0
 function create() {
+  if (saving.value) return
   editSeq++
   editingId.value = null
   Object.assign(form, blankForm())
@@ -73,6 +74,7 @@ function create() {
   modalOpen.value = true
 }
 async function edit(item) {
+  if (saving.value) return
   const seq = ++editSeq
   formError.value = ''
   try {
@@ -154,7 +156,8 @@ onMounted(() => { load(); loadRoles() })
         <BaseButton variant="secondary" :disabled="page >= lastPage" @click="move(page + 1)">다음</BaseButton>
       </nav>
     </template>
-    <BaseModal v-model="modalOpen" :title="editingId == null ? '공고 등록' : '공고 수정'" :close-on-backdrop="false">
+    <!-- 저장 중에는 ×·Esc 로 닫지 못하게 한다. 닫고 다른 폼을 연 뒤 앞 저장이 끝나면 새 폼이 닫히기 때문이다. -->
+    <BaseModal :model-value="modalOpen" @update:model-value="(open) => { if (open || !saving) modalOpen = open }" :title="editingId == null ? '공고 등록' : '공고 수정'" :close-on-backdrop="false">
       <form class="form" @submit.prevent="save">
         <p v-if="formError" class="error" role="alert">{{ formError }}</p>
         <BaseInput v-model="form.title" label="제목" required maxlength="255" :error="errors.title" />
