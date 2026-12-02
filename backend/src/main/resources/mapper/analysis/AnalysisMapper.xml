@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 AnalysisRows 의 record 와 맞춘다. -->
+<mapper namespace="com.ssafy.jobslab.domain.analysis.mapper.AnalysisMapper">
+
+  <select id="findJobRoles" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$JobRoleRow">
+    SELECT id, name FROM job_role ORDER BY id
+  </select>
+
+  <select id="findRoleCompetencies" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$RoleCompetencyRow">
+    SELECT job_role_id, competency_id FROM role_competency
+  </select>
+
+  <select id="findExploreGoal" resultType="string">
+    SELECT explore_goal FROM user_profile WHERE user_id = #{userId}
+  </select>
+
+  <select id="findExperienceTags" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$ExperienceTagRow">
+    SELECT e.id, e.revision, ec.competency_id, ec.level
+    FROM experience e
+    JOIN experience_competency ec ON ec.experience_id = e.id
+    WHERE e.user_id = #{userId} AND e.done_date BETWEEN #{start} AND #{end}
+  </select>
+
+  <!-- 직무를 고르지 않았거나 다시 하고 싶은지를 건너뛴 체크인은 선호 근거가 아니다 (null ≠ 0). -->
+  <select id="findPreferenceCheckins" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$PreferenceCheckinRow">
+    SELECT id, job_role_id, retry_intent, done_date
+    FROM checkin
+    WHERE user_id = #{userId} AND done_date BETWEEN #{start} AND #{end}
+      AND job_role_id IS NOT NULL AND retry_intent IS NOT NULL
+  </select>
+
+  <insert id="insertSnapshot" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO analysis_snapshot
+      (user_id, period_start, period_end, explore_goal, input_revision, formula_version, dictionary_version, status)
+    VALUES
+      (#{userId}, #{periodStart}, #{periodEnd}, #{exploreGoal}, #{inputRevision}, #{formulaVersion}, #{dictionaryVersion}, 'CURRENT')
+  </insert>
+
+  <insert id="insertScores">
+    INSERT INTO analysis_score
+      (snapshot_id, job_role_id, experience_score, preference_score, evidence_count, preference_days, quadrant, hold_reason)
+    VALUES
+    <foreach collection="scores" item="s" separator=",">
+      (#{snapshotId}, #{s.jobRoleId}, #{s.experienceScore}, #{s.preferenceScore}, #{s.evidenceCount}, #{s.preferenceDays}, #{s.quadrant}, #{s.holdReason})
+    </foreach>
+  </insert>
+
+  <!-- 저장 당시 revision 을 남겨 두고, 조회할 때 원본과 비교해 STALE·INVALIDATED 를 판단한다. -->
+  <insert id="insertExperienceEvidence">
+    INSERT INTO analysis_evidence (snapshot_id, source_type, source_id, source_revision)
+    SELECT #{snapshotId}, 'EXPERIENCE', id, revision FROM experience
+    WHERE id IN <foreach collection="experienceIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </insert>
+
+  <!-- checkin 에는 revision 칸이 없어 1 로 둔다. 지워졌는지만 본다. -->
+  <insert id="insertCheckinEvidence">
+    INSERT INTO analysis_evidence (snapshot_id, source_type, source_id, source_revision)
+    VALUES
+    <foreach collection="checkinIds" item="id" separator=",">(#{snapshotId}, 'CHECKIN', #{id}, 1)</foreach>
+  </insert>
+
+  <sql id="snapshotColumns">
+    id, period_start, period_end, explore_goal, formula_version, dictionary_version, created_at
+  </sql>
+
+  <select id="findSnapshot" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$SnapshotRow">
+    SELECT <include refid="snapshotColumns"/> FROM analysis_snapshot WHERE id = #{id} AND user_id = #{userId}
+  </select>
+
+  <select id="findLatestSnapshot" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$SnapshotRow">
+    SELECT <include refid="snapshotColumns"/> FROM analysis_snapshot WHERE user_id = #{userId}
+    ORDER BY id DESC LIMIT 1
+  </select>
+
+  <select id="findSnapshots" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$SnapshotRow">
+    SELECT <include refid="snapshotColumns"/> FROM analysis_snapshot WHERE user_id = #{userId}
+    ORDER BY id DESC LIMIT #{size} OFFSET #{offset}
+  </select>
+
+  <select id="countSnapshots" resultType="long">
+    SELECT COUNT(*) FROM analysis_snapshot WHERE user_id = #{userId}
+  </select>
+
+  <select id="findScores" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$ScoreRow">
+    SELECT s.snapshot_id, s.job_role_id, jr.name, s.experience_score, s.preference_score,
+           s.evidence_count, s.preference_days, s.quadrant, s.hold_reason
+    FROM analysis_score s
+    JOIN job_role jr ON jr.id = s.job_role_id
+    WHERE s.snapshot_id IN <foreach collection="snapshotIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY s.snapshot_id, s.job_role_id
+  </select>
+
+  <select id="findEvidenceStates" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$EvidenceStateRow">
+    SELECT ae.snapshot_id, ae.source_type, ae.source_id, ae.source_revision,
+           CASE WHEN ae.source_type = 'EXPERIENCE' THEN e.revision
+                WHEN c.id IS NOT NULL THEN 1 END AS current_revision
+    FROM analysis_evidence ae
+    LEFT JOIN experience e ON ae.source_type = 'EXPERIENCE' AND e.id = ae.source_id
+    LEFT JOIN checkin c ON ae.source_type = 'CHECKIN' AND c.id = ae.source_id
+    WHERE ae.snapshot_id IN <foreach collection="snapshotIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </select>
+
+  <!-- 근거 경험과 그중 이 직무 핵심 역량 태그만 -->
+  <select id="findEvidenceExperiences" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$EvidenceExperienceRow">
+    SELECT e.id, e.done_date, e.task, c.id, c.display_name, ec.level
+    FROM analysis_evidence ae
+    JOIN experience e ON e.id = ae.source_id
+    JOIN experience_competency ec ON ec.experience_id = e.id
+    JOIN role_competency rc ON rc.competency_id = ec.competency_id AND rc.job_role_id = #{jobRoleId}
+    JOIN competency c ON c.id = ec.competency_id
+    WHERE ae.snapshot_id = #{snapshotId} AND ae.source_type = 'EXPERIENCE'
+    ORDER BY e.done_date, e.id, c.id
+  </select>
+
+  <select id="findEvidenceCheckins" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$EvidenceCheckinRow">
+    SELECT c.id, c.experience_id, c.done_date, e.task, c.reason, c.immersion, c.retry_intent
+    FROM analysis_evidence ae
+    JOIN checkin c ON c.id = ae.source_id AND c.job_role_id = #{jobRoleId}
+    JOIN experience e ON e.id = c.experience_id
+    WHERE ae.snapshot_id = #{snapshotId} AND ae.source_type = 'CHECKIN'
+    ORDER BY c.done_date, c.id
+  </select>
+
+</mapper>

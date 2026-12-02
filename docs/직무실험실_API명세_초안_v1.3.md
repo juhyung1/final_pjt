@@ -162,6 +162,33 @@
 ```
 
 - `quadrant`: `NEXT_CANDIDATE`(둘 다 50 이상) · `CHECK_PREFERENCE`(경험만 높음) · `EXPAND_EXPERIENCE`(선호만 높음) · `LOW_PRIORITY`(둘 다 낮음) · null(근거 부족)
+- `holdReason` (W1-10 구현, 하나만 준다. 우선순위 순): `NO_EVIDENCE`(이 직무 경험·선호 응답 모두 없음) · `DICTIONARY_EMPTY`(역량 사전에 핵심 역량 없음) · `EXPERIENCE_COUNT_LT_2`(역량 태그 경험 2건 미만) · `PREFERENCE_DAYS_LT_2`(선호 응답 날짜 2일 미만). 두 축이 모두 있으면 null.
+- `experienceScore`·`preferenceScore`는 소수 첫째 자리까지. 근거 부족한 축은 null(화면 "미확인"). 응답에 `createdAt`도 있다.
+- `status`는 조회할 때 근거 원본과 비교해 정한다: 근거 경험의 `revision`이 바뀌면 `STALE`, 근거 경험·체크인이 지워졌으면 `INVALIDATED`.
+- 오류: 기간 오류(시작 > 종료, 종료가 오늘 이후, 366일 초과) 400 `INVALID_PERIOD` · 기간 누락 400 `VALIDATION_FAILED` · 분석이 없거나 다른 사람 것 404 `ANALYSIS_NOT_FOUND`(`latest` 포함) · 분석에 없는 직무 404 `JOB_ROLE_NOT_FOUND` · 같은 `Idempotency-Key`에 다른 기간 409 `IDEMPOTENCY_KEY_REUSED`.
+- 이력 `GET /api/analyses?page=0&size=20` (size 최대 50, 최신순).
+
+`GET /api/analyses/{id}/roles/{jobRoleId}/evidence` 응답 예시 (W1-10 구현):
+
+```json
+{
+  "analysisId": 42,
+  "jobRoleId": 1,
+  "jobRoleName": "백엔드",
+  "items": [
+    { "sourceType": "EXPERIENCE", "sourceId": 7, "experienceId": 7, "doneDate": "2026-12-02", "title": "회원 API 만들기",
+      "competencies": [{ "competencyId": 1, "name": "서버 프로그램 구현", "level": 2 }],
+      "reason": null, "immersion": null, "retryIntent": null },
+    { "sourceType": "CHECKIN", "sourceId": 3, "experienceId": 7, "doneDate": "2026-12-02", "title": "회원 API 만들기",
+      "competencies": [], "reason": "DONE", "immersion": 4, "retryIntent": 5 }
+  ],
+  "nextQuestions": ["백엔드 작업을 한 날 체크인에서 다시 하고 싶은지 답하면 선호 점수를 볼 수 있어요. (다른 날 2일 이상)"]
+}
+```
+
+- `items`는 날짜순. 경험의 `competencies`는 이 직무 핵심 역량 태그만(level 1 도움 · 2 단독). 체크인의 `title`은 연결된 경험의 작업 내용.
+- 회고(`RETRO`)는 v1 공식(f1)이 체크인만 선호 근거로 써서 아직 넣지 않는다.
+- `nextQuestions`는 `holdReason`에 맞춘 규칙 문장이다. 두 축이 다 있으면 빈 배열.
 
 ### 2.6 AI = F1316·F1317 (임주형)
 
