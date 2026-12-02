@@ -1,7 +1,8 @@
 // 분석 전후 비교(JL10)의 mock 응답: GET /analyses/compare?before=&after=. adapter.js 가 불러 쓴다. 모두 가짜 값이다.
 // 분석 스냅샷 41·42·43 의 직무별 점수를 아래에 고정해 두고, 두 스냅샷을 비교한다.
 // 실험 mock(experiments.js)의 실험 3(완료, 41 → 42)과 방금 회고를 저장한 실험(시작 때 42 → 회고 후 43)을 비교할 수 있다.
-// 43 은 프론트엔드 직무(2)만 점수가 바뀌게 했다. 다른 직무의 실험은 "달라진 점이 아직 없어요"를 확인할 수 있다.
+// 43 은 프론트엔드 직무(2)만 점수가 바뀌고, 백엔드 직무(1)는 점수는 같고 새 근거만 생긴다.
+// 데이터 분석가·QA 직무의 실험은 "달라진 점이 아직 없어요"를 확인할 수 있다.
 
 const ROLE_NAMES = {
   1: '백엔드 개발자',
@@ -63,26 +64,26 @@ function newEvidenceOf(beforeId, afterId) {
       },
     ]
   }
+  // 42 → 43 은 43 의 기간(11/24~12/07) 안에 있는 경험 5와 그 경험의 체크인 1(mock/experiences.js)을 새 근거로 둔다.
   if (beforeId === 42 && afterId === 43) {
     return [
       {
         sourceType: 'EXPERIENCE',
-        sourceId: 3,
-        jobRoleId: 2,
-        experienceId: 3,
+        sourceId: 5,
+        jobRoleId: 1,
+        experienceId: 5,
         experimentId: null,
-        title: '로그인·회원가입 화면 구현',
-        date: '2026-12-01',
+        title: '경험 기록 목록 조회 API 설계·구현',
+        date: '2026-11-28',
       },
-      // 체크인 2 는 경험 3(로그인·회원가입 화면)에 붙은 체크인이다(mock/experiences.js).
       {
         sourceType: 'CHECKIN',
-        sourceId: 2,
-        jobRoleId: 2,
-        experienceId: 3,
+        sourceId: 1,
+        jobRoleId: 1,
+        experienceId: 5,
         experimentId: null,
-        title: '로그인·회원가입 화면 구현',
-        date: '2026-11-18',
+        title: '경험 기록 목록 조회 API 설계·구현',
+        date: '2026-11-28',
       },
     ]
   }

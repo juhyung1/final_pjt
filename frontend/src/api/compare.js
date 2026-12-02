@@ -114,14 +114,15 @@ export function normalizeCompare(data, jobRoleId) {
 
 const CHANGED_KINDS = ['up', 'down', 'new', 'lost']
 
-/** 달라진 점이 하나라도 있는가: 두 축 점수·4분면이 바뀌었거나 새 근거가 있다. */
+/** 달라진 점이 하나라도 있는가: 두 축 점수·4분면·점수가 없는 이유가 바뀌었거나 새 근거가 있다. */
 export function hasAnyChange(compare) {
   const role = compare.role
   const changed =
     role !== null &&
     (CHANGED_KINDS.includes(role.experienceChange.kind) ||
       CHANGED_KINDS.includes(role.preferenceChange.kind) ||
-      role.quadrantChanged)
+      role.quadrantChanged ||
+      role.holdReason.before !== role.holdReason.after)
   return changed || compare.newEvidence.length > 0
 }
 
