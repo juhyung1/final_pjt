@@ -3,6 +3,7 @@ package com.ssafy.jobslab.domain.job.service;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -22,7 +23,12 @@ import com.ssafy.jobslab.global.error.ApiException;
 @Transactional(readOnly = true)
 public class JobRoleService {
 
-	/** 경험 기록과 아직 견주지 않은 기준선 항목. 경험 테이블(ERD ③)이 생기면 MY_RECORD 판정을 붙인다. */
+	/**
+	 * 기준선 항목의 능력단위가 내 경험에 태그된 역량의 능력단위와 같으면 MY_RECORD, 아니면 UNCONFIRMED.
+	 * 기준선 27항목 중 13개(네트워크 프로그래밍 구현 등)는 역량 사전 25개에 없는 단위라 늘 UNCONFIRMED 다
+	 * (2026-12-02 결정: 사람이 지은 연결표는 만들지 않는다).
+	 */
+	static final String STATUS_MY_RECORD = "MY_RECORD";
 	static final String STATUS_UNCONFIRMED = "UNCONFIRMED";
 
 	private final JobRoleMapper mapper;
@@ -52,11 +58,14 @@ public class JobRoleService {
 				mapper.findCompetencies(id, null), exampleTasks, mapper.findCareerNet(id).orElse(null), sources);
 	}
 
-	public BaselineResponse getBaseline(long jobRoleId) {
+	public BaselineResponse getBaseline(long jobRoleId, long userId) {
 		JobRoleRow role = findJobRole(jobRoleId);
+		Set<String> recorded = mapper.findRecordedUnitNames(userId).stream().map(JobRoleService::unitKey)
+				.collect(Collectors.toSet());
 		List<BaselineResponse.Item> items = mapper.findBaseline(jobRoleId).stream()
 				.map(b -> new BaselineResponse.Item(b.id(), b.occupationName(), b.unitName(), b.elementName(),
-						b.baselineType(), b.source(), b.baseDate(), STATUS_UNCONFIRMED))
+						b.baselineType(), b.source(), b.baseDate(),
+						recorded.contains(unitKey(b.unitName())) ? STATUS_MY_RECORD : STATUS_UNCONFIRMED))
 				.toList();
 		return new BaselineResponse(role.id(), role.baselineType(), items);
 	}
@@ -68,6 +77,11 @@ public class JobRoleService {
 	private JobRoleRow findJobRole(long id) {
 		return mapper.findJobRole(id)
 				.orElseThrow(() -> ApiException.notFound("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요."));
+	}
+
+	/** 능력단위 이름 비교용: 공백 차이("SQL활용"·"SQL 활용")는 같은 단위로 본다. */
+	static String unitKey(String unitName) {
+		return unitName == null ? "" : unitName.replaceAll("\\s+", "");
 	}
 
 	/** 빈 검색어는 조건 없음으로 본다. LIKE 의 %, _ 는 글자 그대로 찾도록 이스케이프한다. */
