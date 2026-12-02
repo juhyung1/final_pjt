@@ -40,7 +40,7 @@
 | Front-End | Vue 3, Vue Router, Pinia, Axios, HTML·CSS·JavaScript |
 | Database | MySQL 8.4 |
 | 외부 데이터 | NCS 능력단위, 구인표준직무기술서, 공공기관 채용정보 API, 커리어넷 직업백과 |
-| 생성형 AI | 발급받은 키의 제공사, `AI_API_KEY` 하나 (모델·호출 한도·비용은 임주형 12/03 기입) |
+| 생성형 AI | SSAFY GMS `gpt-4o-mini`, `AI_API_KEY` 하나. 한도 30,000 크레딧, 예상 사용량 약 3,000 크레딧 ([외부 API·AI 활용 §2](docs/05_외부API_AI활용.md)) |
 | 개발 도구 | STS, Visual Studio Code, MySQL Workbench, Git, GitHub (개발), GitLab (최종 제출), Figma (와이어프레임·디자인 기준) |
 
 - 인증은 JWT 대신 Spring Security 세션을 쓴다. 같은 도메인 SPA라 세션과 CSRF로 충분하다. 이유 한 줄은 발표에서 설명한다.
