@@ -26,13 +26,16 @@ public class AnalysisSnapshotWriter {
 	public static final String DICTIONARY_VERSION = "v1";
 
 	private final AnalysisMapper analysisMapper;
+	private final AnalysisInputLock inputLock;
 
-	public AnalysisSnapshotWriter(AnalysisMapper analysisMapper) {
+	public AnalysisSnapshotWriter(AnalysisMapper analysisMapper, AnalysisInputLock inputLock) {
 		this.analysisMapper = analysisMapper;
+		this.inputLock = inputLock;
 	}
 
 	@Transactional
 	public long create(long userId, LocalDate start, LocalDate end) {
+		inputLock.lock(userId);
 		List<JobRoleRow> roles = analysisMapper.findJobRoles();
 		Map<Long, List<Long>> coreByRole = new HashMap<>();
 		for (RoleCompetencyRow rc : analysisMapper.findRoleCompetencies()) {

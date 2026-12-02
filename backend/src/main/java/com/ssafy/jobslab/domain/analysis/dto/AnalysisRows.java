@@ -25,7 +25,7 @@ public final class AnalysisRows {
 	}
 
 	public record SnapshotRow(long id, LocalDate periodStart, LocalDate periodEnd, String exploreGoal,
-			String formulaVersion, String dictionaryVersion, LocalDateTime createdAt) {
+			String formulaVersion, String dictionaryVersion, LocalDateTime createdAt, String status) {
 	}
 
 	public record ScoreRow(long snapshotId, long jobRoleId, String jobRoleName, BigDecimal experienceScore,

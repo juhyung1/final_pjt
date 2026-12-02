@@ -1,14 +1,16 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { deleteExperience, getExperience, levelLabel, reasonLabel } from '@/api/experiences'
+import { deleteCheckin } from '@/api/checkins'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseConfirm from '@/components/base/BaseConfirm.vue'
 import BaseSpinner from '@/components/base/BaseSpinner.vue'
 import ExperienceTypeBadge from '@/components/record/ExperienceTypeBadge.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import CheckinModal from '@/components/record/CheckinModal.vue'
 
 // S-08 경험 기록 상세. 기록·역량 태그·체크인을 보여 주고 수정·삭제로 이어 준다.
 const route = useRoute()
@@ -18,6 +20,12 @@ const id = computed(() => String(route.params.id))
 const record = ref(null)
 const loading = ref(false)
 const error = ref(null)
+const checkinOpen = ref(false)
+const selectedCheckin = ref(null)
+const checkinDeleteOpen = ref(false)
+const checkinDeleting = ref(false)
+const checkinDeleteError = ref('')
+const checkinSaved = ref(false)
 
 // S-07 이 저장하고 넘어올 때 붙이는 쿼리 표시. 한 번 읽고 주소에서 지워서 새로고침하면 다시 뜨지 않게 한다.
 //   ?updated=1  수정하고 왔다 → "분석이 오래됐어요" 안내
@@ -45,9 +53,11 @@ async function load() {
     record.value = data
     if (checkinRequested.value) {
       checkinRequested.value = false
-      // TODO(S-09): 1분 체크인 모달이 만들어지면 여기서 연다.
-      // 열 때 필요한 값: 기록 id(record.value.id), 기록 날짜(record.value.doneDate).
-      // 저장·건너뛰기 뒤에는 load() 를 다시 불러 체크인 목록을 새로 고친다.
+      selectedCheckin.value = null
+      // record가 렌더링돼 닫힌 모달이 마운트된 뒤 열어 포커스 초기화가 실행되게 한다.
+      await nextTick()
+      if (seq !== requestSeq) return
+      checkinOpen.value = true
     }
   } catch (e) {
     if (seq !== requestSeq) return
@@ -120,6 +130,29 @@ function checkinFacts(checkin) {
     checkin.retryIntent != null && ['다시 하고 싶은 정도', `${checkin.retryIntent} / 5`],
     checkin.difficulty && ['어려웠던 이유', checkin.difficulty],
   ].filter(Boolean)
+}
+function editCheckin(checkin = null) {
+  selectedCheckin.value = checkin
+  checkinOpen.value = true
+}
+function onCheckinSaved() {
+  checkinSaved.value = true
+  load()
+}
+function askDeleteCheckin(checkin) {
+  selectedCheckin.value = checkin
+  checkinDeleteError.value = ''
+  checkinDeleteOpen.value = true
+}
+async function onDeleteCheckin() {
+  if (checkinDeleting.value || !selectedCheckin.value) return
+  checkinDeleting.value = true
+  try {
+    await deleteCheckin(selectedCheckin.value.id)
+    checkinDeleteOpen.value = false
+    await load()
+  } catch (e) { checkinDeleteError.value = toApiError(e).message }
+  finally { checkinDeleting.value = false }
 }
 </script>
 
@@ -204,6 +237,7 @@ function checkinFacts(checkin) {
       </BaseCard>
 
       <BaseCard title="체크인">
+        <p v-if="checkinSaved" role="status">체크인을 저장했어요. <RouterLink :to="{ name: 'Analysis' }">직무 분석 보기</RouterLink></p>
         <ul v-if="record.checkins.length" class="checkins">
           <li v-for="checkin in record.checkins" :key="checkin.id" class="checkin">
             <p class="checkin__head">
@@ -216,12 +250,19 @@ function checkinFacts(checkin) {
                 <dd>{{ value }}</dd>
               </div>
             </dl>
+            <div class="page__actions">
+              <BaseButton variant="secondary" size="sm" @click="editCheckin(checkin)">수정</BaseButton>
+              <BaseButton variant="danger" size="sm" @click="askDeleteCheckin(checkin)">삭제</BaseButton>
+            </div>
           </li>
         </ul>
-        <!-- TODO(S-09): "체크인 추가" 버튼과 각 체크인의 수정 버튼은 체크인 모달이 생기면 붙인다. -->
         <p v-else class="muted">아직 체크인이 없어요.</p>
+        <BaseButton variant="secondary" @click="editCheckin()">체크인 추가</BaseButton>
       </BaseCard>
     </template>
+
+    <CheckinModal v-if="record" v-model="checkinOpen" :experience-id="record.id" :done-date="record.doneDate" :checkin="selectedCheckin" @saved="onCheckinSaved" />
+    <BaseConfirm v-model="checkinDeleteOpen" title="체크인을 삭제할까요?" message="관련 분석이 오래되거나 무효화될 수 있어요." confirm-label="삭제" danger :loading="checkinDeleting" :error="checkinDeleteError" @confirm="onDeleteCheckin" />
 
     <BaseConfirm
       v-model="confirmOpen"
