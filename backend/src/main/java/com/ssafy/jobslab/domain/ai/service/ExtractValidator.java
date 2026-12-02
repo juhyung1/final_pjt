@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -115,7 +116,7 @@ public final class ExtractValidator {
 			if (l.isEmpty() || locate(body, l) == null) {
 				continue;
 			}
-			boolean hasSkill = skill != null && l.toLowerCase(Locale.ROOT).contains(skill.toLowerCase(Locale.ROOT));
+			boolean hasSkill = skill != null && containsName(l, skill);
 			if (skill != null ? hasSkill && (best == null || l.length() > best.length())
 					: l.length() >= 10 && (best == null || l.length() > best.length())) {
 				best = l;
@@ -124,18 +125,37 @@ public final class ExtractValidator {
 		return best == null ? null : locate(body, best);
 	}
 
-	/** 공백·점·하이픈·밑줄·슬래시와 대소문자를 무시하고 name 이 text 에 있는지 (Next.js·NextJS 같은 표기 차이). */
+	/**
+	 * name 이 text 에 기술 이름 하나로 있는지. 대소문자와 글자 사이 공백·점·하이픈·밑줄·슬래시는 무시하고
+	 * (Next.js·NextJS), 앞뒤가 영문자·숫자로 이어지면 다른 이름으로 본다 (Java ≠ JavaScript, Go ≠ Google).
+	 */
 	static boolean containsName(String text, String name) {
-		String n = compact(name);
-		return !n.isEmpty() && compact(text).contains(n);
+		Pattern p = namePattern(name);
+		return p != null && p.matcher(text).find();
 	}
 
-	private static String compact(String s) {
-		return s.toLowerCase(Locale.ROOT).replaceAll("[\\s.\\-_/]", "");
+	private static Pattern namePattern(String name) {
+		String n = name.toLowerCase(Locale.ROOT).replaceAll("[\\s.\\-_/]", "");
+		if (n.isEmpty()) {
+			return null;
+		}
+		StringBuilder regex = new StringBuilder("(?<![A-Za-z0-9])");
+		for (int i = 0; i < n.length(); i++) {
+			if (i > 0) {
+				regex.append("[\\s.\\-_/]*");
+			}
+			regex.append(Pattern.quote(String.valueOf(n.charAt(i))));
+		}
+		return Pattern.compile(regex.append("(?![A-Za-z0-9])").toString(),
+				Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 	}
 
 	/** name 이 든 본문 한 줄의 [시작, 끝) (앞뒤 공백 제외, 인용 길이 한도 이내). from 뒤의 줄을 먼저 고른다. */
 	static int[] lineWithName(String body, String name, int from) {
+		Pattern pattern = namePattern(name);
+		if (pattern == null) {
+			return null;
+		}
 		int[] first = null;
 		int start = 0;
 		while (start <= body.length()) {
@@ -151,7 +171,7 @@ public final class ExtractValidator {
 			while (e > s && Character.isWhitespace(body.charAt(e - 1))) {
 				e--;
 			}
-			if (e > s && e - s <= MAX_QUOTE && containsName(body.substring(s, e), name)) {
+			if (e > s && e - s <= MAX_QUOTE && pattern.matcher(body.substring(s, e)).find()) {
 				if (s >= from) {
 					return new int[] { s, e };
 				}

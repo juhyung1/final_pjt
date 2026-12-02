@@ -85,19 +85,24 @@ def locate_quote(body, quote, skill):
         line = line.strip()
         if not line or locate(body, line) is None:
             continue
-        ok = (skill.lower() in line.lower()) if skill else len(line) >= 10
+        ok = contains_name(line, skill) if skill else len(line) >= 10
         if ok and (best is None or len(line) > len(best)):
             best = line
     return locate(body, best) if best else None
 
 
 def validate(content, body, competency_ids):
+    """서버 ExtractValidator.validate 와 같다. 네 번째 값은 서버가 실패로 보는 이유(없으면 None)."""
     try:
         root = json.loads(content)
     except json.JSONDecodeError:
-        return None, [{"reason": "INVALID_JSON", "item": content[-200:]}], []
+        return [], [{"reason": "INVALID_JSON", "item": content[-200:]}], [], "INVALID_JSON"
+    if not isinstance(root, dict):
+        return [], [], [], "INVALID_JSON"
+    if not isinstance(root.get("requirements"), list):
+        return [], [], [], "NO_REQUIREMENTS"
     kept, dropped, seen, moved = [], [], set(), []
-    for r in root.get("requirements", []):
+    for r in root["requirements"]:
         def drop(reason):
             dropped.append({"reason": reason, "item": r})
         if len(kept) == 30:
@@ -119,7 +124,7 @@ def validate(content, body, competency_ids):
         if span is None:
             drop("QUOTE_NOT_FOUND")
             continue
-        if skill and norm(skill) not in norm(body[span[0]:span[1]]):
+        if skill and not contains_name(body[span[0]:span[1]], skill):
             line = line_with_name(body, skill, span[0])
             if line:
                 span = line
@@ -131,11 +136,20 @@ def validate(content, body, competency_ids):
         seen.add(key)
         kept.append({"competencyId": cid, "skill": skill, "requirementType": rtype.upper(),
                      "quote": body[span[0]:span[1]], "quoteStart": span[0], "quoteEnd": span[1]})
-    return kept, dropped, moved
+    return kept, dropped, moved, ("NO_VALID_REQUIREMENT" if not kept and dropped else None)
 
 
 def norm(text):
     return re.sub(r"[\s.\-_/]", "", text.lower())
+
+
+def contains_name(text, name):
+    """서버 ExtractValidator.containsName 과 같다: 표기 차이는 무시하고 앞뒤가 영문자·숫자면 다른 이름 (Java ≠ JavaScript)."""
+    n = norm(name)
+    if not n:
+        return False
+    pattern = "(?<![A-Za-z0-9])" + r"[\s.\-_/]*".join(re.escape(c) for c in n) + "(?![A-Za-z0-9])"
+    return re.search(pattern, text, re.IGNORECASE) is not None
 
 
 def line_with_name(body, name, start_from):
@@ -144,7 +158,7 @@ def line_with_name(body, name, start_from):
     for raw in body.split("\n"):
         s = pos + (len(raw) - len(raw.lstrip()))
         e = pos + len(raw.rstrip())
-        if e > s and e - s <= 300 and norm(name) and norm(name) in norm(body[s:e]):
+        if e > s and e - s <= 300 and contains_name(body[s:e], name):
             if s >= start_from:
                 return s, e
             first = first or (s, e)
@@ -181,7 +195,11 @@ def report(version):
         total["postings"] += 1
         total["tokens"] += d["usage"].get("total_tokens", 0)
         body = norm(bodies[str(d["postingId"])])
-        if any(x["reason"] == "INVALID_JSON" for x in d["dropped"]):
+        # 서버가 실패로 보는 응답. failure 필드가 없는 예전 결과는 같은 규칙으로 다시 판단한다
+        failure = d.get("failure") if "failure" in d else (
+            "INVALID_JSON" if any(x["reason"] == "INVALID_JSON" for x in d["dropped"])
+            else "NO_VALID_REQUIREMENT" if not d["kept"] and d["dropped"] else None)
+        if failure:
             total["failed"] += 1
         total["movedQuotes"] += len(d.get("movedQuotes", []))
         for x in d["dropped"]:
@@ -241,16 +259,15 @@ def main():
         user = ("아래 <data> 는 채용 공고 데이터다. 규칙에 맞춰 JSON 으로 요구 역량을 뽑아라.\n<data>\n"
                 + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n</data>")
         content, usage, latency = call(key, system, user)
-        kept, dropped, moved = validate(content, body, competency_ids)
-        failed = kept is None
-        kept = kept or []
+        kept, dropped, moved, failure = validate(content, body, competency_ids)
+        failed = failure is not None
         for k in kept:
             if k["skill"] and k["skill"].lower() not in {s.lower() for s in known_skills}:
                 known_skills.append(k["skill"])
         (out / f"{p['id']}.json").write_text(json.dumps(
             {"postingId": int(p["id"]), "title": p["title"], "company": p["company"], "jobRoleId": int(p["job_role_id"]),
              "promptVersion": version, "model": MODEL, "usage": usage, "latencyMs": latency,
-             "kept": kept, "dropped": dropped, "movedQuotes": moved, "raw": content},
+             "failure": failure, "kept": kept, "dropped": dropped, "movedQuotes": moved, "raw": content},
             ensure_ascii=False, indent=2), encoding="utf-8")
         row = {"id": p["id"], "failed": failed, "kept": len(kept), "dropped": len(dropped),
                "types": {t: sum(1 for k in kept if k["requirementType"] == t) for t in sorted(TYPES)},

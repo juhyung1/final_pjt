@@ -41,4 +41,16 @@ class ExtractValidatorTest {
 		assertThat(ExtractValidator.containsName("Next.js 경험", "nextjs")).isTrue();
 	}
 
+	@Test
+	void 이름이_더_긴_다른_기술은_같은_기술로_보지_않는다() {
+		String body = "기술 스택\nJavaScript 경험\nJava 경험\nGoogle Cloud, Go";
+		int[] java = ExtractValidator.lineWithName(body, "Java", 0);
+		assertThat(body.substring(java[0], java[1])).isEqualTo("Java 경험");
+		int[] go = ExtractValidator.lineWithName(body, "Go", 0);
+		assertThat(body.substring(go[0], go[1])).isEqualTo("Google Cloud, Go");
+		assertThat(ExtractValidator.containsName("Google Cloud", "Go")).isFalse();
+		assertThat(ExtractValidator.containsName("Java를 써 봤다", "Java")).isTrue();
+		assertThat(ExtractValidator.containsName("상태 관리: React-Query", "React")).isTrue();
+	}
+
 }
