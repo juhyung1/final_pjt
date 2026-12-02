@@ -10,12 +10,15 @@ import java.util.function.Function;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProposalInsert;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RequirementInsert;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.SkillInsert;
 import com.ssafy.jobslab.domain.ai.mapper.AiJobMapper;
 import com.ssafy.jobslab.global.client.ai.AiChatClient;
 import com.ssafy.jobslab.global.client.ai.AiChatClient.AiCompletion;
@@ -32,7 +35,7 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>
  * 근거 검증에 실패하면 한 번만 다시 부르고, 또 실패하면 FAILED(AI_INVALID_OUTPUT)다.
  * 호출마다 ai_call_log 에 토큰·지연·실패 코드만 남기고 프롬프트·응답 원문은 남기지 않는다.
- * 기능(BRIEFING·EXPERIMENT)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
+ * 기능(BRIEFING·EXPERIMENT·EXTRACT)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
  * 실패 코드는 마지막 호출 기록의 validation_error 에 "코드:세부" 로 적고, 조회 API 가 앞부분을 error.code 로 쓴다.
  */
 @Component
@@ -45,17 +48,19 @@ public class AiJobRunner {
 	private final AiJobMapper aiJobMapper;
 	private final BriefingPrompt briefingPrompt;
 	private final ExperimentPrompt experimentPrompt;
+	private final ExtractPrompt extractPrompt;
 	private final AiChatClient aiChatClient;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
 	private final TransactionTemplate transaction;
 
 	public AiJobRunner(AiJobMapper aiJobMapper, BriefingPrompt briefingPrompt, ExperimentPrompt experimentPrompt,
-			AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
+			ExtractPrompt extractPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager) {
 		this.aiJobMapper = aiJobMapper;
 		this.briefingPrompt = briefingPrompt;
 		this.experimentPrompt = experimentPrompt;
+		this.extractPrompt = extractPrompt;
 		this.aiChatClient = aiChatClient;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
@@ -71,13 +76,15 @@ public class AiJobRunner {
 		try {
 			if ("EXPERIMENT".equals(job.feature())) {
 				runExperiment(job);
+			} else if ("EXTRACT".equals(job.feature())) {
+				runExtract(job);
 			} else {
 				runBriefing(job);
 			}
 		} catch (AiClientException e) {
 			fail(jobId, null, null, e.getCode());
 		} catch (ApiException e) {
-			fail(jobId, null, null, e.getCode()); // 분석이 지워졌거나 접근할 수 없음
+			fail(jobId, null, null, e.getCode()); // 분석·공고가 지워졌거나 접근할 수 없음
 		} catch (RuntimeException e) {
 			log.warn("ai_job={} 실행 오류: {}", jobId, e.getClass().getSimpleName());
 			fail(jobId, null, null, "AI_JOB_FAILED");
@@ -97,9 +104,28 @@ public class AiJobRunner {
 				content -> ExperimentValidator.validate(objectMapper, content, input)));
 	}
 
-	/** 기능마다 다른 부분: 프롬프트 버전·시스템 프롬프트·입력·검사기. hashSource 는 같은 입력 캐시의 키가 된다. */
-	private record Call(String version, String system, long analysisId, String hashSource, String userPrompt,
-			Function<String, ValidationResult> validator) {
+	private void runExtract(JobRow job) {
+		ExtractPrompt.Input input = extractPrompt.build(job.postingId());
+		execute(job, new Call(ExtractPrompt.VERSION, ExtractPrompt.SYSTEM, null,
+				input.postingId() + "\n" + input.inputJson(), input.userPrompt(),
+				content -> ExtractValidator.validate(objectMapper, content, input), EXTRACT_RETRY_HINT));
+	}
+
+	static final String EVIDENCE_RETRY_HINT = "근거 id 는 <data> 안의 id 만 쓰고, 출력 모양과 규칙을 지켜 다시 써라.";
+	static final String EXTRACT_RETRY_HINT = "competencyId 는 competencies 의 id 만 쓰고, quote 는 body 의 문장을 "
+			+ "글자 그대로 복사하고, 출력 모양과 규칙을 지켜 다시 써라.";
+
+	/**
+	 * 기능마다 다른 부분: 프롬프트 버전·시스템 프롬프트·입력·검사기·재호출 안내. hashSource 는 같은 입력 캐시의 키가 된다.
+	 * analysisId 는 분석 기반 기능만 (캐시 결과에 그 분석 id 를 다시 적는다).
+	 */
+	private record Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
+			Function<String, ValidationResult> validator, String retryHint) {
+
+		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
+				Function<String, ValidationResult> validator) {
+			this(version, system, analysisId, hashSource, userPrompt, validator, EVIDENCE_RETRY_HINT);
+		}
 	}
 
 	private void execute(JobRow job, Call call) {
@@ -109,7 +135,9 @@ public class AiJobRunner {
 		Optional<String> cached = aiJobMapper.findCachedBody(job.ownerId(), job.feature(), inputHash, job.id());
 		if (cached.isPresent()) {
 			ObjectNode body = (ObjectNode) AiJobService.readBody(objectMapper, cached.get());
-			body.put("analysisId", call.analysisId());
+			if (call.analysisId() != null) {
+				body.put("analysisId", call.analysisId());
+			}
 			succeed(job, objectMapper.writeValueAsString(body));
 			log.info("ai_job={} feature={} cache=hit", job.id(), job.feature());
 			return;
@@ -141,15 +169,14 @@ public class AiJobRunner {
 			if (attempt < MAX_ATTEMPTS) {
 				aiJobMapper.insertCallLog(job.id(), completion.totalTokens(), latency, "AI_INVALID_OUTPUT:" + lastError);
 				// 무엇이 틀렸는지만 알려 주고 같은 데이터로 다시 쓰게 한다.
-				userPrompt = call.userPrompt() + "\n\n이전 응답이 규칙을 어겼다(" + lastError
-						+ "). 근거 id 는 <data> 안의 id 만 쓰고, 출력 모양과 규칙을 지켜 다시 써라.";
+				userPrompt = call.userPrompt() + "\n\n이전 응답이 규칙을 어겼다(" + lastError + "). " + call.retryHint();
 			} else {
 				fail(job.id(), completion.totalTokens(), latency, "AI_INVALID_OUTPUT:" + lastError);
 			}
 		}
 	}
 
-	/** 결과와 (실험 제안이면) 제안 행을 한 트랜잭션으로 저장한 뒤 SUCCEEDED 로 바꾼다. */
+	/** 결과와 (실험 제안이면 제안 행, 공고 추출이면 요구 역량 행을) 한 트랜잭션으로 저장한 뒤 SUCCEEDED 로 바꾼다. */
 	private void succeed(JobRow job, String body) {
 		transaction.executeWithoutResult(status -> {
 			if ("EXPERIMENT".equals(job.feature())) {
@@ -160,9 +187,47 @@ public class AiJobRunner {
 							p.get("retroQuestion").asString()));
 				}
 			}
+			if ("EXTRACT".equals(job.feature())) {
+				saveRequirements(job.postingId(), AiJobService.readBody(objectMapper, body).get("requirements"));
+			}
 			aiJobMapper.insertResult(job.id(), body, true);
 			aiJobMapper.changeStatus(job.id(), "RUNNING", "SUCCEEDED");
 		});
+	}
+
+	/**
+	 * 검수 전 AI 추출을 새 결과로 바꾼다. 검수했거나 사람이 넣은 같은 요구가 이미 있으면 다시 넣지 않는다.
+	 * 기술 이름은 이름·별칭(대소문자 무시)으로 찾고, 없으면 모델이 고른 역량 아래 새 기술로 만든다.
+	 */
+	private void saveRequirements(long postingId, JsonNode requirements) {
+		aiJobMapper.deletePendingAiRequirements(postingId);
+		for (JsonNode r : requirements) {
+			long competencyId = r.get("competencyId").asLong();
+			JsonNode skillNode = r.get("skill");
+			Long skillId = skillNode == null || skillNode.isNull() ? null
+					: resolveSkill(skillNode.asString(), competencyId);
+			Long ownCompetency = skillId == null ? competencyId : null;
+			if (aiJobMapper.existsSettledRequirement(postingId, ownCompetency, skillId)) {
+				continue;
+			}
+			aiJobMapper.insertRequirement(new RequirementInsert(postingId, ownCompetency, skillId,
+					r.get("requirementType").asString(), r.get("quote").asString(), r.get("quoteStart").asInt(),
+					r.get("quoteEnd").asInt()));
+		}
+	}
+
+	private long resolveSkill(String name, long competencyId) {
+		Optional<Long> found = aiJobMapper.findSkillIdByName(name);
+		if (found.isPresent()) {
+			return found.get();
+		}
+		SkillInsert skill = new SkillInsert(competencyId, name);
+		try {
+			aiJobMapper.insertSkill(skill);
+			return skill.getId();
+		} catch (DuplicateKeyException e) { // 다른 추출이 같은 기술을 먼저 만들었다
+			return aiJobMapper.findSkillIdByName(name).orElseThrow();
+		}
 	}
 
 	private void fail(long jobId, Integer tokens, Integer latencyMs, String error) {
@@ -190,6 +255,8 @@ public class AiJobRunner {
 			"AI_NOT_CONFIGURED", "AI 설정이 아직 준비되지 않았어요.",
 			"AI_BUSY", "AI 요청이 많아요. 잠시 후 다시 시도해 주세요.",
 			"ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없어요.",
+			"POSTING_NOT_FOUND", "공고를 찾을 수 없어요.",
+			"POSTING_BODY_EMPTY", "본문이 없는 공고는 추출할 수 없어요.",
 			"ANALYSIS_INVALIDATED", "근거 기록이 지워져 이 결과를 보여 줄 수 없어요. 분석을 다시 실행해 주세요.");
 
 }

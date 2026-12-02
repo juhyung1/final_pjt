@@ -3,11 +3,12 @@
 <!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 AiJobDtos 의 record 와 맞춘다. -->
 <mapper namespace="com.ssafy.jobslab.domain.ai.mapper.AiJobMapper">
 
-  <sql id="jobColumns">id, owner_id, snapshot_id, job_role_id, feature, status, input_hash, idempotency_key, created_at</sql>
+  <sql id="jobColumns">id, owner_id, snapshot_id, job_role_id, posting_id, feature, status, input_hash, idempotency_key, created_at</sql>
 
   <insert id="insertJob" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-    INSERT INTO ai_job (owner_id, snapshot_id, job_role_id, feature, status, prompt_version, model, idempotency_key)
-    VALUES (#{ownerId}, #{snapshotId}, #{jobRoleId}, #{feature}, 'PENDING', #{promptVersion}, #{model}, #{idempotencyKey})
+    INSERT INTO ai_job (owner_id, snapshot_id, job_role_id, posting_id, feature, status, prompt_version, model,
+      idempotency_key)
+    VALUES (#{ownerId}, #{snapshotId}, #{jobRoleId}, #{postingId}, #{feature}, 'PENDING', #{promptVersion}, #{model}, #{idempotencyKey})
   </insert>
 
   <select id="findJob" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$JobRow">
@@ -22,8 +23,9 @@
     SELECT id FROM users WHERE id = #{userId} FOR UPDATE
   </select>
 
+  <!-- 공고 추출(운영자 도구)은 하루 한도에 세지 않는다 -->
   <select id="countJobsSince" resultType="long">
-    SELECT COUNT(*) FROM ai_job WHERE owner_id = #{ownerId} AND created_at &gt;= #{since}
+    SELECT COUNT(*) FROM ai_job WHERE owner_id = #{ownerId} AND created_at &gt;= #{since} AND feature &lt;&gt; 'EXTRACT'
   </select>
 
   <update id="changeStatus">
@@ -85,5 +87,55 @@
       AND pr.quote IS NOT NULL AND pr.quote &lt;&gt; ''
     ORDER BY pr.id LIMIT #{limit}
   </select>
+
+  <!-- ==== 공고 추출 (EXTRACT, JL05) ==== -->
+
+  <select id="findPostingForExtract" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$ExtractPostingRow">
+    SELECT jp.id, jp.title, jp.company, jr.name AS job_role_name, jp.body
+    FROM job_posting jp JOIN job_role jr ON jr.id = jp.job_role_id
+    WHERE jp.id = #{postingId}
+  </select>
+
+  <select id="findCompetencies" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$CompetencyRow">
+    SELECT id, display_name AS name FROM competency ORDER BY id
+  </select>
+
+  <select id="findSkillNames" resultType="string">
+    SELECT name FROM skill ORDER BY id LIMIT #{limit}
+  </select>
+
+  <select id="findSkillIdByName" resultType="long">
+    SELECT skill_id FROM (
+      SELECT s.id AS skill_id, 0 AS ord FROM skill s WHERE LOWER(s.name) = LOWER(#{name})
+      UNION ALL
+      SELECT a.skill_id, 1 AS ord FROM skill_alias a WHERE LOWER(a.alias) = LOWER(#{name})
+    ) m ORDER BY ord, skill_id LIMIT 1
+  </select>
+
+  <insert id="insertSkill" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO skill (competency_id, name) VALUES (#{competencyId}, #{name})
+  </insert>
+
+  <delete id="deletePendingAiRequirements">
+    DELETE FROM posting_requirement
+    WHERE posting_id = #{postingId} AND extracted_by = 'AI' AND review_status = 'PENDING'
+  </delete>
+
+  <select id="existsSettledRequirement" resultType="boolean">
+    SELECT COUNT(*) &gt; 0 FROM posting_requirement
+    WHERE posting_id = #{postingId}
+      AND (review_status IN ('APPROVED', 'EDITED', 'EXCLUDED') OR (extracted_by = 'HUMAN' AND review_status IS NULL))
+      <choose>
+        <when test="skillId != null">AND skill_id = #{skillId}</when>
+        <otherwise>AND skill_id IS NULL AND competency_id = #{competencyId}</otherwise>
+      </choose>
+  </select>
+
+  <insert id="insertRequirement">
+    INSERT INTO posting_requirement (posting_id, competency_id, skill_id, requirement_type, quote, quote_start,
+      quote_end, extracted_by, review_status)
+    VALUES (#{postingId}, #{competencyId}, #{skillId}, #{requirementType}, #{quote}, #{quoteStart}, #{quoteEnd},
+      'AI', 'PENDING')
+  </insert>
 
 </mapper>
