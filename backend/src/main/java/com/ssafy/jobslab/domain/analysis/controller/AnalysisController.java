@@ -20,12 +20,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import com.ssafy.jobslab.domain.analysis.dto.AnalysisCreateRequest;
 import com.ssafy.jobslab.domain.analysis.dto.AnalysisResponse;
+import com.ssafy.jobslab.domain.analysis.dto.CompareResponse;
 import com.ssafy.jobslab.domain.analysis.dto.EvidenceResponse;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisService;
 import com.ssafy.jobslab.global.auth.CurrentUser;
 import com.ssafy.jobslab.global.dto.PageResponse;
 
-/** API 명세 2.5 2축 분석 (F1305·JL07). 모두 회원 전용이고 본인 분석만 보인다. 비교(compare)는 W2-03. */
+/** API 명세 2.5 2축 분석 (F1305·JL07·JL10). 모두 회원 전용이고 본인 분석만 보인다. */
 @Tag(name = "2축 분석")
 @RestController
 @RequestMapping("/api/analyses")
@@ -61,6 +62,14 @@ public class AnalysisController {
 	@GetMapping("/latest")
 	public AnalysisResponse getLatest(Authentication authentication) {
 		return analysisService.getLatest(currentUser.requireId(authentication));
+	}
+
+	@Operation(summary = "전후 비교", description = "두 분석의 직무별 두 축·4분면 전·후와, 후 분석에만 있는 새 근거. "
+			+ "실험의 beforeSnapshotId·afterSnapshotId 를 넣는다. 남의 분석이나 없는 분석은 404 ANALYSIS_NOT_FOUND.")
+	@GetMapping("/compare")
+	public CompareResponse compare(Authentication authentication, @RequestParam long before,
+			@RequestParam long after) {
+		return analysisService.compare(currentUser.requireId(authentication), before, after);
 	}
 
 	@Operation(summary = "분석 상세", description = "없거나 다른 사람의 분석이면 404 ANALYSIS_NOT_FOUND.")
