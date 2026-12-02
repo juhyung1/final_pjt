@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 SkillResponse 와 맞춘다. -->
+<mapper namespace="com.ssafy.jobslab.domain.job.mapper.SkillMapper">
+
+  <select id="findSkills" resultType="com.ssafy.jobslab.domain.job.dto.SkillResponse">
+    SELECT s.id, s.name, c.id AS competency_id, c.display_name AS competency_name
+    FROM skill s JOIN competency c ON c.id = s.competency_id
+    <if test="keyword != null">
+      WHERE LOWER(s.name) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+         OR EXISTS (SELECT 1 FROM skill_alias a
+                    WHERE a.skill_id = s.id AND LOWER(a.alias) LIKE CONCAT('%', LOWER(#{keyword}), '%'))
+    </if>
+    ORDER BY s.name, s.id
+    LIMIT #{limit}
+  </select>
+
+</mapper>

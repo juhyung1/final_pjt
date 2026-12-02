@@ -246,6 +246,7 @@ function handle(config) {
     params: config.params,
     body,
     loggedIn: sessionUser !== null,
+    userId: sessionUser?.id,
   })
   if (postingResult) return respond(config, postingResult.status, postingResult.data)
 

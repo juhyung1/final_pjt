@@ -74,12 +74,7 @@ public class AiJobService {
 		}
 		// 브리핑은 직무를 받지 않는다. 같은 키 재요청 비교가 어긋나지 않게 버린다.
 		Long jobRoleId = experiment ? request.jobRoleId() : null;
-		if (idempotencyKey != null && (idempotencyKey.isBlank() || idempotencyKey.length() > MAX_KEY_LENGTH)) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY",
-					"Idempotency-Key 는 1~200자여야 해요.");
-		}
-		// 키는 DB 전체에서 유일하므로 사용자 id 를 앞에 붙여 다른 사람의 키와 섞이지 않게 한다.
-		String storedKey = userId + ":" + (idempotencyKey == null ? "server-" + UUID.randomUUID() : idempotencyKey);
+		String storedKey = storedKey(userId, idempotencyKey);
 		JobRow existing = aiJobMapper.findJobByKey(storedKey).orElse(null);
 		if (existing != null) {
 			return replay(userId, existing, request);
@@ -104,6 +99,44 @@ public class AiJobService {
 		}
 		submit(insert.getId());
 		return get(userId, insert.getId());
+	}
+
+	/**
+	 * 운영자 공고 추출 (JL05, POST /api/admin/postings/{id}/extract). 하루 한도는 세지 않는다.
+	 * 같은 Idempotency-Key 를 같은 공고에 다시 쓰면 처음 작업을, 다른 공고에 쓰면 409 를 준다.
+	 */
+	public JobResponse createExtract(long adminId, long postingId, String idempotencyKey) {
+		String storedKey = storedKey(adminId, idempotencyKey);
+		JobRow existing = aiJobMapper.findJobByKey(storedKey).orElse(null);
+		if (existing != null) {
+			return replayExtract(adminId, existing, postingId);
+		}
+		ExtractPrompt.findPosting(aiJobMapper, postingId); // 404·409 를 요청 때 바로 알려 준다
+		JobInsert insert = new JobInsert(adminId, null, null, "EXTRACT", storedKey, ExtractPrompt.VERSION,
+				properties.model()).withPostingId(postingId);
+		try {
+			aiJobMapper.insertJob(insert);
+		} catch (DuplicateKeyException e) {
+			return replayExtract(adminId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), postingId);
+		}
+		submit(insert.getId());
+		return get(adminId, insert.getId());
+	}
+
+	private JobResponse replayExtract(long adminId, JobRow existing, long postingId) {
+		if (!"EXTRACT".equals(existing.feature()) || !Objects.equals(existing.postingId(), postingId)) {
+			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
+		}
+		return get(adminId, existing.id());
+	}
+
+	/** 키는 DB 전체에서 유일하므로 사용자 id 를 앞에 붙여 다른 사람의 키와 섞이지 않게 한다. */
+	private static String storedKey(long userId, String idempotencyKey) {
+		if (idempotencyKey != null && (idempotencyKey.isBlank() || idempotencyKey.length() > MAX_KEY_LENGTH)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY",
+					"Idempotency-Key 는 1~200자여야 해요.");
+		}
+		return userId + ":" + (idempotencyKey == null ? "server-" + UUID.randomUUID() : idempotencyKey);
 	}
 
 	/** 사용자 행을 잠그고 오늘 작업 수를 센 뒤 INSERT 한다. 동시에 온 요청은 앞 요청의 커밋을 기다렸다가 센다. */
@@ -162,7 +195,7 @@ public class AiJobService {
 
 	private JobResponse replay(long userId, JobRow existing, CreateRequest request) {
 		Long jobRoleId = "EXPERIMENT".equals(request.feature()) ? request.jobRoleId() : null;
-		if (!existing.feature().equals(request.feature())
+		if (!existing.feature().equals(request.feature()) || "EXTRACT".equals(existing.feature())
 				// 분석을 생략한 실험 요청은 처음 고른 최신 분석과 같은 요청으로 본다
 				|| request.snapshotId() != null && !Objects.equals(existing.snapshotId(), request.snapshotId())
 				|| !Objects.equals(existing.jobRoleId(), jobRoleId)) {
