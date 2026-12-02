@@ -158,9 +158,7 @@ jobs:
               return (pr.get('state') == 'open' and not pr.get('draft') and
                       pr.get('base', {}).get('ref') == 'master' and
                       (pr.get('head', {}).get('repo') or {}).get('full_name') == 'juhyung1/final_pjt' and
-                      pr.get('author_association') in {'OWNER', 'MEMBER', 'COLLABORATOR'} and
-                      not pr.get('title', '').lower().startswith('test:') and
-                      not pr.get('head', {}).get('ref', '').startswith('test/'))
+                      pr.get('author_association') in {'OWNER', 'MEMBER', 'COLLABORATOR'})
           
           def marker(head, kind):
               return f'<!-- final-pjt-review-alert:v1 {head} {kind} -->'
