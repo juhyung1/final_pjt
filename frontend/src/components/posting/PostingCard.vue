@@ -47,7 +47,7 @@ const matchText = computed(() =>
         <span v-if="posting.jobRoleName">{{ posting.jobRoleName }}</span>
         <span>{{ careerLabel(posting.careerCondition) }}</span>
       </p>
-      <DeadlineBadge :end-date="posting.expiresAt" />
+      <DeadlineBadge :end-date="posting.expiresAt" :expired="posting.expired" />
     </div>
     <h2 class="card__title">
       <RouterLink class="card__link" :to="{ name: 'PostingDetail', params: { id: posting.id } }">

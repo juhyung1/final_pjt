@@ -98,8 +98,12 @@ function normalizePosting(item) {
     sourceUrl: item.sourceUrl ?? '',
     publishedAt: item.publishedAt ?? null,
     expiresAt: item.expiresAt ?? null,
+    // 서버가 정한 마감 여부(서울 기준). 날짜 계산보다 이 값을 먼저 믿는다. 값이 없을 때만 null 로 두고 날짜로 계산한다.
+    expired: typeof item.expired === 'boolean' ? item.expired : null,
+    // 공고 본문. 상세에만 온다.
+    body: item.body ?? '',
     requirements: (item.requirements ?? []).map(normalizeRequirement),
-    // 추천순에서만 오는 값으로 가정한다(내 경험으로 근거가 있는 요구 역량 비율, 0~1). 없으면 보여 주지 않는다.
+    // 추천순에서만 온다(0~1). 요구 역량이 없는 공고는 null 이라 보여 주지 않는다.
     matchRate: typeof item.matchRate === 'number' ? item.matchRate : null,
   }
 }
