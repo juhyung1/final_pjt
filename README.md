@@ -142,19 +142,19 @@ flowchart LR
 MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 쓴다.
 
 1. `.env`에 `DB_USERNAME`(root 말고), `DB_PASSWORD`, `DB_ROOT_PASSWORD`를 넣는다.
-2. 저장소 루트에서 `docker compose up -d`를 실행한다.
-3. 처음 뜰 때 `jobslab` DB를 만들고 `schema.sql`, 역량 사전 시드, 공고 40건 시드를 차례로 넣는다.
-4. 처음부터 다시 넣으려면 `docker compose down -v`로 데이터까지 지우고 다시 띄운다.
-5. 이미 설치된 MySQL 이 3306 포트를 쓰고 있으면 `.env`의 `DB_PORT`를 3307 처럼 바꾸고, `DB_URL`의 포트도 같은 값으로 바꾼다. 둘 중 하나만 바꾸면 접속에 실패한다.
+2. 이미 설치된 MySQL 이 3306 포트를 쓰고 있으면 `.env`의 `DB_PORT`를 3307 처럼 바꾸고, `DB_URL`의 포트도 같은 값으로 바꾼다. 둘 중 하나만 바꾸면 접속에 실패한다. 띄우기 전에 바꿔야 한다.
+3. 저장소 루트에서 `docker compose up -d`를 실행한다.
+4. 처음 뜰 때 `jobslab` DB를 만들고 `schema.sql`, 역량 사전 시드, 공고 40건 시드를 차례로 넣는다.
+5. 처음부터 다시 넣으려면 `docker compose down -v`로 데이터까지 지우고 다시 띄운다.
 6. 시연 데이터는 (작성 예정)이다.
 
 ### 5.4 Back-End
 
 1. 루트의 `.env.example`을 복사해 같은 폴더에 `.env`를 만들고 값을 채운다. (Git Bash·macOS `cp .env.example .env`, 명령 프롬프트 `copy .env.example .env`, PowerShell `Copy-Item .env.example .env`)
-2. `backend` 폴더에서 서버를 실행한다: `./gradlew bootRun` (Windows 명령 프롬프트는 `gradlew.bat bootRun`). 서버는 루트의 `.env`를 읽는다.
+2. `backend` 폴더에서 서버를 실행한다: Git Bash·macOS `./gradlew bootRun`, PowerShell `.gradlew.bat bootRun`, 명령 프롬프트 `gradlew.bat bootRun`. 서버는 루트의 `.env`를 읽는다.
 3. 확인: `http://localhost:8080/api/health` 가 `{"status":"UP"}` 를 준다.
 4. Swagger UI 주소: `http://localhost:8080/swagger-ui.html`
-5. Windows 에서 8080 포트가 예약 범위에 걸려 "이미 사용 중" 오류가 나면 다른 포트로 띄운다: `./gradlew bootRun --args="--server.port=8200"` (명령 프롬프트는 `gradlew.bat bootRun --args="--server.port=8200"`). 이때 프론트 프록시(`frontend/vite.config.js`)의 주소도 같은 포트로 바꿔야 한다.
+5. Windows 에서 8080 포트가 예약 범위에 걸려 "이미 사용 중" 오류가 나면 다른 포트로 띄운다: `./gradlew bootRun --args="--server.port=8200"` (PowerShell `.gradlew.bat bootRun --args="--server.port=8200"`, 명령 프롬프트 `gradlew.bat bootRun --args="--server.port=8200"`). 이때 프론트 프록시(`frontend/vite.config.js`)의 주소도 같은 포트로 바꿔야 한다.
 
 ### 5.5 Front-End
 
