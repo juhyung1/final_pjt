@@ -88,7 +88,28 @@
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 | 로그인 |
 | F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 | 로그인 |
 | F1307 | GET | `/api/users/{id}` | - | 200 공개 프로필(닉네임·공개 활동) | 로그인 |
-| 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 | ADMIN |
+| 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
+| 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
+
+- 구현 (JOB-59, 12/02): 활성 회원만 최근 가입순(id 내림차순)으로 준다. 탈퇴 회원은 목록에서 빠지고 역할 변경도 404다. `keyword`는 앞뒤 공백을 지우고 `loginId`·`nickname` 부분 일치로 찾는다(`%`·`_`는 글자 그대로). 비밀번호 해시·이름·상태는 보내지 않는다. 결정 근거는 [회원 권한 API 결정](inji0212/decisions/2026-12-02-회원-권한-API.md).
+- 목록: `page` 0부터, `size` 기본 20·1~50 (확인 필요). `keyword`는 50자 이하.
+
+```json
+GET /api/admin/users?keyword=kim&page=0&size=20
+200 {"content": [{"id": 12, "loginId": "kim01", "nickname": "김멘토", "role": "USER", "createdAt": "2026-12-02T10:15:30"}], "page": 0, "size": 20, "totalElements": 1}
+```
+
+- 역할 변경: `role`은 `USER`·`MENTOR`만 받는다(대소문자 구분). 같은 역할이면 바꾸지 않고 200이다. 대상 행을 `SELECT ... FOR UPDATE`로 잠그고 바꾼다. CSRF 필요.
+
+```json
+PATCH /api/admin/users/12/role   {"role": "MENTOR"}
+200 {"id": 12, "loginId": "kim01", "nickname": "김멘토", "role": "MENTOR", "createdAt": "2026-12-02T10:15:30"}
+```
+
+- 에러: 400 `INVALID_PAGE`(page·size 범위) · 400 `INVALID_KEYWORD`(50자 초과) · 400 `INVALID_ROLE`(`USER`·`MENTOR` 밖, `ADMIN`, 누락) · 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) · 409 `ADMIN_ROLE_LOCKED`(대상이 ADMIN). 공통으로 USER·MENTOR 403 `FORBIDDEN`, 비로그인 401 `UNAUTHORIZED`, CSRF 없으면 403이다.
+- 역할 전환 규칙 (확인 필요): `USER`↔`MENTOR`만 바꾼다. ADMIN은 이 API로 주지도 거두지도 않는다. 요청자가 ADMIN이므로 자기 자신 변경도 409로 막힌다. ADMIN 지정·해제는 DB에서 직접 한다.
+- 세션 반영: 역할이 바뀐 회원의 기존 세션은 끊지 않는다. 세션 필터가 요청마다 `users`의 `role`로 권한을 다시 만들어 다음 요청부터 새 역할이 적용된다. 로그아웃·재로그인은 필요 없다.
+- 화면 A-04(`AdminUserView.vue`)는 화면 담당 몫이라 이번에 고치지 않았다. 프론트 함수는 `frontend/src/api/adminUsers.js`.
 
 ### 2.2 경험 기록 = F1301~F1304 (이인지)
 
@@ -203,7 +224,7 @@
 - 프론트는 `GET /api/ai-jobs/{id}`를 2초 간격으로 조회한다. 최대 60초까지 기다린다.
 - `status`: `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED`. `result`는 `SUCCEEDED`일 때만 있고 기능별 JSON(통합명세서 17.2절 스키마)이다. `error`는 `FAILED`일 때만 있고 `{code, message}`다.
 - 서버가 근거 ID를 검증한다. 실패하면 1회 재시도 후 `FAILED`로 바꾼다.
-- 구현 (W1-12·W1-13, 12/02): `BRIEFING`(`snapshotId` 필수)과 `EXPERIMENT`(`jobRoleId` 필수, `snapshotId`를 생략하면 최신 분석, 분석이 없으면 404 `ANALYSIS_NOT_FOUND`)를 받는다. `RETRO`는 W2에서 연다.
+- 구현 (W1-12·W1-13, 12/02): `BRIEFING`(`snapshotId` 필수)과 `EXPERIMENT`(`jobRoleId` 필수, `snapshotId`를 생략하면 최신 분석, 분석이 없으면 404 `ANALYSIS_NOT_FOUND`)를 받는다. `RETRO`(`experimentId` 필수, 회고를 저장해 완료한 내 실험만. 400 `EXPERIMENT_REQUIRED`·404 `EXPERIMENT_NOT_FOUND`·409 `RETROSPECTIVE_REQUIRED`, W2-02 12/02)도 받는다. 결과 모양은 05 문서 3.3.
   - 같은 사용자·같은 `Idempotency-Key`면 처음 만든 작업을 준다. 같은 키로 다른 분석을 요청하면 409 `IDEMPOTENCY_KEY_REUSED`. 키가 없으면 서버가 만든다.
   - 요청·재시도 응답은 조회와 같은 모양이다. 캐시나 같은 키 재요청으로 이미 끝난 작업이면 `result`가 바로 온다.
   - 근거 기록이 지워진 분석의 브리핑·실험 제안은 조회 때 `status=FAILED`, `error.code=ANALYSIS_INVALIDATED`로 보이고 `result`는 숨긴다 (DB는 그대로, F1304).

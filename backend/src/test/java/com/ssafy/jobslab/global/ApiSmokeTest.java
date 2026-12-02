@@ -94,7 +94,9 @@ class ApiSmokeTest {
 	@Test
 	@WithMockUser(roles = "ADMIN")
 	void 관리자는_관리자_API의_권한_검사를_통과한다() throws Exception {
-		mockMvc.perform(get("/api/admin/users")).andExpect(status().isNotFound());
+		// JOB-59에서 회원 목록 API가 생겨 404 대신 200 페이지를 받는다.
+		mockMvc.perform(get("/api/admin/users")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.content").isArray());
 	}
 
 	@Test

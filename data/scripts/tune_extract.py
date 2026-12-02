@@ -23,6 +23,7 @@ PROMPT_JAVA = ROOT / "backend/src/main/java/com/ssafy/jobslab/domain/ai/service/
 POSTINGS = ROOT / "data/seed/postings_v1/job_posting.csv"
 DICTIONARY = ROOT / "data/seed/dictionary_v1/seed_dictionary_v1.sql"
 OUT = ROOT / "data/eval/extract_tune"
+OUT_EVAL = ROOT / "data/eval/extract_eval"  # 최종 평가(12/17~19)용. 프롬프트를 고친 뒤에는 쓰지 않는다
 
 BASE_URL = "https://gms.ssafy.io/gmsapi/api.openai.com/v1"
 MODEL = "gpt-4o-mini"
@@ -208,7 +209,7 @@ def summary_row(d):
             "ms": d.get("latencyMs")}
 
 
-def report(version):
+def report(version, root=OUT):
     """버전의 결과 파일을 모아 자동 지표를 낸다. 정답 라벨이 없으므로 F1 이 아니라 품질 신호다.
 
     - 본문에 없는 기술: 기술 이름(공백·점·하이픈 무시)이 본문 어디에도 없다 → 지어냈거나 knownSkills 를 베꼈을 가능성
@@ -218,7 +219,7 @@ def report(version):
     bodies = {p["id"]: p["body"][:MAX_BODY] for p in csv.DictReader(POSTINGS.open(encoding="utf-8"))}
     total = {"postings": 0, "failed": 0, "kept": 0, "dropped": {}, "types": {t: 0 for t in sorted(TYPES)},
              "skills": 0, "skillNotInBody": [], "skillNotInQuote": 0, "movedQuotes": 0, "tokens": 0}
-    for f in sorted((OUT / version).glob("[0-9]*.json"), key=lambda x: int(x.stem)):
+    for f in sorted((root / version).glob("[0-9]*.json"), key=lambda x: int(x.stem)):
         d = json.loads(f.read_text(encoding="utf-8"))
         total["postings"] += 1
         total["tokens"] += d["usage"].get("total_tokens", 0)
@@ -238,18 +239,22 @@ def report(version):
                 if norm(k["skill"]) not in norm(k["quote"]):
                     total["skillNotInQuote"] += 1
     print(json.dumps(total, ensure_ascii=False, indent=1))
-    (OUT / version / "report.json").write_text(json.dumps(total, ensure_ascii=False, indent=2), encoding="utf-8")
+    (root / version / "report.json").write_text(json.dumps(total, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ids", help="공고 id 쉼표 목록 (기본: split 전체)")
     parser.add_argument("--skip-existing", action="store_true", help="이미 결과 파일이 있는 공고는 건너뛴다")
-    parser.add_argument("--split", default="TUNE", choices=["TUNE"], help="평가용(EVAL)은 최종 평가 전 쓰지 않는다")
+    parser.add_argument("--split", default="TUNE", choices=["TUNE", "EVAL"],
+                        help="평가용(EVAL)은 최종 평가 때만, --final-eval 과 함께")
+    parser.add_argument("--final-eval", action="store_true", help="평가용 실행 확인 (12/17~19, 프롬프트 고정 후 한 번)")
     parser.add_argument("--report", metavar="VERSION", help="호출하지 않고 그 버전 결과의 자동 지표만 낸다")
     args = parser.parse_args()
+    if args.split == "EVAL" and not args.final_eval:
+        parser.error("평가용(EVAL)은 최종 평가 때만 돌린다. 맞으면 --final-eval 을 함께 준다")
     if args.report:
-        report(args.report)
+        report(args.report, OUT_EVAL if args.split == "EVAL" else OUT)
         return
 
     key = read_env_key()
@@ -262,7 +267,7 @@ def main():
         wanted = set(args.ids.split(","))
         postings = [p for p in postings if p["id"] in wanted]
 
-    out = OUT / version
+    out = (OUT_EVAL if args.split == "EVAL" else OUT) / version
     out.mkdir(parents=True, exist_ok=True)
     known_skills, summary = [], []
     for p in postings:

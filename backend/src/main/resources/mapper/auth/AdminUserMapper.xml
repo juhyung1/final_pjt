@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 AdminUserDtos.UserItem 과 맞춘다. -->
+<mapper namespace="com.ssafy.jobslab.domain.auth.mapper.AdminUserMapper">
+
+  <sql id="userColumns">
+    u.id, u.login_id, u.nickname, u.role, u.created_at
+  </sql>
+
+  <!-- 탈퇴(WITHDRAWN) 회원은 로그인할 수 없어 역할을 바꿀 의미가 없으므로 목록에서 뺀다. -->
+  <sql id="userWhere">
+    WHERE u.status = 'ACTIVE'
+    <if test="keyword != null">
+      <!-- 이스케이프 문자는 MySQL·H2 모두 같은 뜻인 '!' 를 쓴다 ('\' 는 MySQL 에서 문자열 이스케이프와 겹친다). -->
+      AND (u.login_id LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+        OR u.nickname LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
+    </if>
+  </sql>
+
+  <select id="findUsers" resultType="com.ssafy.jobslab.domain.auth.dto.AdminUserDtos$UserItem">
+    SELECT <include refid="userColumns"/> FROM users u <include refid="userWhere"/>
+    ORDER BY u.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countUsers" resultType="long">
+    SELECT COUNT(*) FROM users u <include refid="userWhere"/>
+  </select>
+
+  <select id="findUser" resultType="com.ssafy.jobslab.domain.auth.dto.AdminUserDtos$UserItem">
+    SELECT <include refid="userColumns"/> FROM users u WHERE u.id = #{id} AND u.status = 'ACTIVE'
+  </select>
+
+  <select id="lockUser" resultType="com.ssafy.jobslab.domain.auth.dto.AdminUserDtos$UserItem">
+    SELECT <include refid="userColumns"/> FROM users u WHERE u.id = #{id} AND u.status = 'ACTIVE' FOR UPDATE
+  </select>
+
+  <update id="updateRole">
+    UPDATE users SET role = #{role}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}
+  </update>
+
+</mapper>

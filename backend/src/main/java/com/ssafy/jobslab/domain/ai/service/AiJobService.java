@@ -19,6 +19,7 @@ import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.Error;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobResponse;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RetroExperimentRow;
 import com.ssafy.jobslab.domain.ai.mapper.AiJobMapper;
 import com.ssafy.jobslab.domain.analysis.dto.AnalysisResponse;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisService;
@@ -62,9 +63,12 @@ public class AiJobService {
 
 	public JobResponse create(long userId, CreateRequest request, String idempotencyKey) {
 		boolean experiment = "EXPERIMENT".equals(request.feature());
+		if ("RETRO".equals(request.feature())) {
+			return createRetro(userId, request.experimentId(), idempotencyKey);
+		}
 		if (!experiment && !"BRIEFING".equals(request.feature())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "UNSUPPORTED_FEATURE",
-					"지금은 BRIEFING·EXPERIMENT 만 요청할 수 있어요.");
+					"BRIEFING·EXPERIMENT·RETRO 만 요청할 수 있어요.");
 		}
 		if (!experiment && request.snapshotId() == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "SNAPSHOT_REQUIRED", "기준이 될 분석(snapshotId)을 골라 주세요.");
@@ -99,6 +103,46 @@ public class AiJobService {
 		}
 		submit(insert.getId());
 		return get(userId, insert.getId());
+	}
+
+	/**
+	 * 회고 코칭 (F1317, S-15). 회고를 저장해 완료한 내 실험만 받는다.
+	 * 작업에는 실험 칸이 없어서 회고 때 만든 재분석(afterSnapshotId)과 실험 직무를 저장하고, 실행할 때 그 분석으로 실험을 찾는다.
+	 */
+	private JobResponse createRetro(long userId, Long experimentId, String idempotencyKey) {
+		if (experimentId == null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "EXPERIMENT_REQUIRED", "코칭받을 실험(experimentId)을 골라 주세요.");
+		}
+		String storedKey = storedKey(userId, idempotencyKey);
+		JobRow existing = aiJobMapper.findJobByKey(storedKey).orElse(null);
+		if (existing != null) {
+			return replayRetro(userId, existing, experimentId);
+		}
+		RetroExperimentRow experiment = RetroPrompt.requireCompleted(aiJobMapper, userId, experimentId);
+		AnalysisResponse analysis = analysisService.getAnalysis(userId, experiment.afterSnapshotId());
+		if ("INVALIDATED".equals(analysis.status())) {
+			throw new ApiException(HttpStatus.CONFLICT, "ANALYSIS_INVALIDATED",
+					"근거 기록이 지워진 분석이에요. 분석을 다시 실행한 뒤 요청해 주세요.");
+		}
+		JobInsert insert = new JobInsert(userId, experiment.afterSnapshotId(), experiment.jobRoleId(), "RETRO",
+				storedKey, RetroPrompt.VERSION, properties.model());
+		try {
+			transaction.executeWithoutResult(status -> insertWithinDailyLimit(userId, insert));
+		} catch (DuplicateKeyException e) {
+			return replayRetro(userId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), experimentId);
+		}
+		submit(insert.getId());
+		return get(userId, insert.getId());
+	}
+
+	private JobResponse replayRetro(long userId, JobRow existing, long experimentId) {
+		Long afterSnapshotId = aiJobMapper.findRetroExperiment(userId, experimentId, null)
+				.map(RetroExperimentRow::afterSnapshotId).orElse(null);
+		if (!"RETRO".equals(existing.feature()) || afterSnapshotId == null
+				|| !Objects.equals(existing.snapshotId(), afterSnapshotId)) {
+			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
+		}
+		return get(userId, existing.id());
 	}
 
 	/**
@@ -168,6 +212,10 @@ public class AiJobService {
 		Error error = null;
 		if ("SUCCEEDED".equals(job.status())) {
 			String hidden = hiddenReason(userId, job.snapshotId());
+			if (hidden == null && "RETRO".equals(job.feature())
+					&& aiJobMapper.findRetroExperiment(userId, null, job.snapshotId()).isEmpty()) {
+				hidden = "EXPERIMENT_NOT_FOUND"; // 실험(과 회고)을 지운 뒤에는 코칭을 보여 주지 않는다
+			}
 			if (hidden != null) { // 근거가 지워진 뒤에는 저장된 브리핑을 보여 주지 않는다 (F1304)
 				return new JobResponse(job.id(), job.feature(), "FAILED", null,
 						new Error(hidden, AiJobRunner.ERROR_MESSAGES.get(hidden)));
