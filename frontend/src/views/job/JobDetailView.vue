@@ -201,7 +201,13 @@ function formatDate(value) {
           </p>
           <template v-if="baseline.items.length">
             <p class="baseline__count" aria-live="polite">
-              {{ baseline.items.length }}개 중 {{ recordedCount }}개에 내 기록이 있어요.
+              <!-- 0개를 "기록 없음"처럼 보이게 하지 않는다. 항목의 "미확인"과 같은 뜻으로 맞춘다. -->
+              <template v-if="recordedCount > 0">
+                {{ baseline.items.length }}개 중 {{ recordedCount }}개에 내 기록이 있어요.
+              </template>
+              <template v-else>
+                {{ baseline.items.length }}개 모두 아직 기록에서 확인하지 못했어요.
+              </template>
             </p>
             <ul class="baseline">
               <li v-for="item in baseline.items" :key="item.id" class="baseline__item">

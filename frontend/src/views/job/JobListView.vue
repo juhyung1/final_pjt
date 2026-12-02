@@ -47,6 +47,8 @@ async function load() {
     loaded.value = true
   } catch (e) {
     if (seq !== requestSeq) return
+    // 이전 검색어의 결과가 오류와 함께 남아 새 검색 결과처럼 보이지 않게 지운다.
+    items.value = []
     error.value = toApiError(e)
   } finally {
     if (seq === requestSeq) loading.value = false
