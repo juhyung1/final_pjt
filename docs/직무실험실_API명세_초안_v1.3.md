@@ -134,7 +134,7 @@
 | GET | `/api/analyses/latest` | - | 200 최신 스냅샷 |
 | GET | `/api/analyses/{id}` | - | 200 직무별 2축 점수·4분면·근거 수·보류 이유 |
 | GET | `/api/analyses/{id}/roles/{jobRoleId}/evidence` | - | 200 근거 목록 (경험·체크인·회고 링크) |
-| GET | `/api/analyses/compare?before=&after=` | - | 200 두 축 변화, 새 근거, 4분면 변화 (JL10 축소판) |
+| GET | `/api/analyses/compare?before=&after=` | - | 200 `{before, after, roles[{jobRoleId, jobRoleName, experience·preference·quadrant·holdReason: {before, after}}], newEvidence[{sourceType, sourceId, jobRoleId, experienceId, experimentId, title, date}]}` (JL10 축소판). 새 근거는 직무별로 after에만 있는 근거, 최근 것부터. 남의·없는 분석 404 `ANALYSIS_NOT_FOUND`, 값 누락 400 |
 
 `GET /api/analyses/{id}` 응답 예시:
 

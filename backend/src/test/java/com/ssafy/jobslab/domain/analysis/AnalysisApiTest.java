@@ -187,6 +187,42 @@ class AnalysisApiTest {
 	}
 
 	@Test
+	void 전후_비교는_직무별_두_축_변화와_후_분석에만_있는_근거를_준다() throws Exception {
+		long before = id(postBody("""
+				{"periodStart":"2026-11-01","periodEnd":"2026-11-02"}"""));
+		long after = id(createAnalysis(null));
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + before).param("after", "" + after))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.before.id").value(before))
+				.andExpect(jsonPath("$.before.periodEnd").value("2026-11-02"))
+				.andExpect(jsonPath("$.after.id").value(after))
+				.andExpect(jsonPath("$.roles", hasSize(4)))
+				.andExpect(jsonPath("$.roles[0].jobRoleName").value("백엔드"))
+				.andExpect(jsonPath("$.roles[0].experience.before").doesNotExist())
+				.andExpect(jsonPath("$.roles[0].experience.after").value(35.7))
+				.andExpect(jsonPath("$.roles[0].preference.after").value(68.8))
+				.andExpect(jsonPath("$.roles[0].quadrant.before").doesNotExist())
+				.andExpect(jsonPath("$.roles[0].quadrant.after").value("EXPAND_EXPERIENCE"))
+				.andExpect(jsonPath("$.roles[0].holdReason.before").isString())
+				// 백엔드: 11-03 경험(e2)과 11-03 체크인이 새로 생겼다. 11-02 것은 전에도 있었다.
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1)]", hasSize(2)))
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1 && @.sourceType == 'EXPERIENCE')].sourceId")
+						.value(org.hamcrest.Matchers.contains((int) e2)))
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1 && @.date == '2026-11-02')]", hasSize(0)));
+	}
+
+	@Test
+	void 전후_비교는_남의_분석이면_404_값이_없으면_400() throws Exception {
+		long mine = id(createAnalysis(null));
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + mine).param("after", "" + mine).with(
+				org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("other")))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("ANALYSIS_NOT_FOUND"));
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + mine))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
 	@WithMockUser(username = "nobody")
 	void users에_없는_로그인_아이디는_401() throws Exception {
 		mockMvc.perform(get("/api/analyses/latest")).andExpect(status().isUnauthorized());

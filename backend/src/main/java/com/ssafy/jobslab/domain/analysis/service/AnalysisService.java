@@ -7,8 +7,12 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -22,6 +26,11 @@ import com.ssafy.jobslab.domain.analysis.dto.AnalysisRows.EvidenceExperienceRow;
 import com.ssafy.jobslab.domain.analysis.dto.AnalysisRows.EvidenceStateRow;
 import com.ssafy.jobslab.domain.analysis.dto.AnalysisRows.ScoreRow;
 import com.ssafy.jobslab.domain.analysis.dto.AnalysisRows.SnapshotRow;
+import com.ssafy.jobslab.domain.analysis.dto.CompareResponse;
+import com.ssafy.jobslab.domain.analysis.dto.CompareResponse.Change;
+import com.ssafy.jobslab.domain.analysis.dto.CompareResponse.NewEvidence;
+import com.ssafy.jobslab.domain.analysis.dto.CompareResponse.Role;
+import com.ssafy.jobslab.domain.analysis.dto.CompareResponse.Snapshot;
 import com.ssafy.jobslab.domain.analysis.dto.EvidenceResponse;
 import com.ssafy.jobslab.domain.analysis.dto.EvidenceResponse.CompetencyLevel;
 import com.ssafy.jobslab.domain.analysis.dto.EvidenceResponse.Item;
@@ -103,10 +112,66 @@ public class AnalysisService {
 		AnalysisResponse analysis = getAnalysis(userId, id);
 		ScoreResponse score = analysis.scores().stream().filter(s -> s.jobRoleId() == jobRoleId).findFirst()
 				.orElseThrow(() -> ApiException.notFound("JOB_ROLE_NOT_FOUND", "이 분석에 없는 직무예요."));
+		return new EvidenceResponse(id, jobRoleId, score.jobRoleName(), evidenceItems(id, jobRoleId),
+				nextQuestions(score));
+	}
 
+	/**
+	 * 두 분석 비교 (JL10 축소판). 둘 다 본인 것이어야 한다(아니면 404). 순서는 요청 그대로 before → after 로 본다.
+	 * 새 근거 = after 에서 그 직무의 근거인데 before 에서는 그 직무의 근거가 아니었던 것.
+	 */
+	public CompareResponse compare(long userId, long beforeId, long afterId) {
+		AnalysisResponse before = getAnalysis(userId, beforeId);
+		AnalysisResponse after = getAnalysis(userId, afterId);
+		Map<Long, ScoreResponse> beforeScores = byRole(before.scores());
+		Map<Long, ScoreResponse> afterScores = byRole(after.scores());
+		Set<Long> roleIds = new TreeSet<>(beforeScores.keySet());
+		roleIds.addAll(afterScores.keySet());
+
+		List<Role> roles = new ArrayList<>();
+		List<NewEvidence> newEvidence = new ArrayList<>();
+		for (long roleId : roleIds) {
+			ScoreResponse b = beforeScores.get(roleId);
+			ScoreResponse a = afterScores.get(roleId);
+			roles.add(new Role(roleId, (a != null ? a : b).jobRoleName(),
+					new Change<>(b == null ? null : b.experienceScore(), a == null ? null : a.experienceScore()),
+					new Change<>(b == null ? null : b.preferenceScore(), a == null ? null : a.preferenceScore()),
+					new Change<>(b == null ? null : b.quadrant(), a == null ? null : a.quadrant()),
+					new Change<>(b == null ? null : b.holdReason(), a == null ? null : a.holdReason())));
+			if (a == null) {
+				continue;
+			}
+			Set<String> seen = new HashSet<>();
+			if (b != null) {
+				evidenceItems(beforeId, roleId).forEach(i -> seen.add(i.sourceType() + ":" + i.sourceId()));
+			}
+			for (Item i : evidenceItems(afterId, roleId)) {
+				if (!seen.contains(i.sourceType() + ":" + i.sourceId())) {
+					newEvidence.add(new NewEvidence(i.sourceType(), i.sourceId(), roleId, i.experienceId(), null,
+							i.title(), i.doneDate()));
+				}
+			}
+		}
+		newEvidence.sort((x, y) -> y.date().compareTo(x.date())); // 최근 것부터
+		return new CompareResponse(snapshot(before), snapshot(after), roles, newEvidence);
+	}
+
+	private static Map<Long, ScoreResponse> byRole(List<ScoreResponse> scores) {
+		Map<Long, ScoreResponse> map = new TreeMap<>();
+		scores.forEach(s -> map.put(s.jobRoleId(), s));
+		return map;
+	}
+
+	private static Snapshot snapshot(AnalysisResponse a) {
+		return new Snapshot(a.id(), a.status(), a.periodStart(), a.periodEnd(), a.createdAt());
+	}
+
+	/** 분석 하나에서 한 직무의 근거. 지워진 원본은 JOIN 에서 빠진다. 날짜순. */
+	private List<Item> evidenceItems(long snapshotId, long jobRoleId) {
 		List<Item> items = new ArrayList<>();
-		Map<Long, List<EvidenceExperienceRow>> byExperience = analysisMapper.findEvidenceExperiences(id, jobRoleId)
-				.stream().collect(Collectors.groupingBy(EvidenceExperienceRow::experienceId, LinkedHashMap::new,
+		Map<Long, List<EvidenceExperienceRow>> byExperience = analysisMapper
+				.findEvidenceExperiences(snapshotId, jobRoleId).stream()
+				.collect(Collectors.groupingBy(EvidenceExperienceRow::experienceId, LinkedHashMap::new,
 						Collectors.toList()));
 		byExperience.forEach((experienceId, rows) -> {
 			EvidenceExperienceRow first = rows.getFirst();
@@ -115,12 +180,12 @@ public class AnalysisService {
 			items.add(new Item("EXPERIENCE", experienceId, experienceId, first.doneDate(), first.task(), competencies,
 					null, null, null));
 		});
-		for (EvidenceCheckinRow c : analysisMapper.findEvidenceCheckins(id, jobRoleId)) {
+		for (EvidenceCheckinRow c : analysisMapper.findEvidenceCheckins(snapshotId, jobRoleId)) {
 			items.add(new Item("CHECKIN", c.checkinId(), c.experienceId(), c.doneDate(), c.task(), List.of(),
 					c.reason(), c.immersion(), c.retryIntent()));
 		}
 		items.sort((a, b) -> a.doneDate().compareTo(b.doneDate()));
-		return new EvidenceResponse(id, jobRoleId, score.jobRoleName(), items, nextQuestions(score));
+		return items;
 	}
 
 	/** 보류 이유에 맞춰 다음에 남길 기록을 묻는다. 규칙 기반이며 AI 질문(W2)으로 바뀔 수 있다. */
