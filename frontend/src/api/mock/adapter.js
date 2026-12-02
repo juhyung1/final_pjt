@@ -6,6 +6,7 @@ import { briefingResult, handleAnalysisRequest } from './analyses'
 import { handleExperienceRequest } from './experiences'
 import { handleExperimentRequest, registerProposalJob } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
+import { handlePostingRequest } from './postings'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
@@ -189,6 +190,16 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (experimentResult) return respond(config, experimentResult.status, experimentResult.data)
+
+  // 공고(JL03·JL04): 등록 공고·실시간 공고·기술 검색은 공개, 추천순·내 공백 역량·스크랩은 회원 전용
+  const postingResult = handlePostingRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+  })
+  if (postingResult) return respond(config, postingResult.status, postingResult.data)
 
   return respond(
     config,
