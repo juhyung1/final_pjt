@@ -100,6 +100,10 @@ async function onAccept() {
       />
 
       <dl class="proposal__facts">
+        <div v-if="proposal.reason">
+          <dt>제안 이유</dt>
+          <dd>{{ proposal.reason }}</dd>
+        </div>
         <div v-if="proposal.expectedOutput">
           <dt>결과물</dt>
           <dd>{{ proposal.expectedOutput }}</dd>
