@@ -162,9 +162,11 @@ jobs:
               return (pr.get('state') == 'open' and not pr.get('draft') and
                       pr.get('base', {}).get('ref') == 'master' and
                       (pr.get('head', {}).get('repo') or {}).get('full_name') == 'juhyung1/final_pjt' and
-                      pr.get('author_association') in {'OWNER', 'MEMBER', 'COLLABORATOR'} and
-                      not pr.get('title', '').lower().startswith('test:') and
-                      not pr.get('head', {}).get('ref', '').startswith('test/'))
+                      pr.get('author_association') in {'OWNER', 'MEMBER', 'COLLABORATOR'})
+
+          def is_test(pr):
+              return (pr.get('title', '').lower().startswith('test:') or
+                      pr.get('head', {}).get('ref', '').startswith('test/'))
 
           def reconcile_merge(number, head):
               # A gateway/transport failure can occur after GitHub has applied the merge.
@@ -221,6 +223,9 @@ jobs:
                   reason = finding_summary(number, head) if review.get('has_unresolved_findings') is True else '리뷰 결과 불확실 (PR 상세 확인)'
                   notify(pr, False, reason)
                   return
+              if is_test(pr):
+                  notify(pr, False, '미해결 지적 0건 · 테스트 PR은 수동 병합 필요')
+                  return
               if any(p.startswith('.github/') for p in paths):
                   notify(pr, False, 'GitHub Actions/정책 변경은 수동 병합 필요')
                   return
@@ -238,7 +243,7 @@ jobs:
                   time.sleep(2)
                   pr = api(f'/pulls/{number}')
               pr = api(f'/pulls/{number}')
-              if not eligible(pr) or pr['head']['sha'] != head or pr['base']['sha'] != base:
+              if not eligible(pr) or is_test(pr) or pr['head']['sha'] != head or pr['base']['sha'] != base:
                   print(f'PR #{number}: changed during check; no merge')
                   return
               if pr.get('mergeable') is not True or pr.get('mergeable_state') != 'clean':
