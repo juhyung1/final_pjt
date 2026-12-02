@@ -1,7 +1,7 @@
 // 실험(JL08)의 mock 응답: AI 제안 목록·수락, 실험 CRUD, 상태 변경. adapter.js 가 불러 쓴다. 모두 가짜 값이다.
 // 직무 id 1~4 는 직무 mock, 근거로 가리키는 경험 id 1~5 는 경험 mock(experiences.js)과 같다.
 // 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아간다.
-import { validatePlan } from '../experiments'
+import { validateRetrospective, validatePlan } from '../experiments'
 
 const ROLE_NAMES = {
   1: '백엔드 개발자',
@@ -179,7 +179,51 @@ const experiments = [
 
 let nextExperimentId = 5
 
+// 회고를 저장하면 재분석이 끝날 때까지(REANALYSIS_MS) 회고 후 분석 id 가 비어 있다. 끝나면 43 번 분석이 붙는다.
+// S-16 의 "재분석 중이에요" 화면을 확인하려는 값이다.
+const REANALYSIS_MS = 8000
+const AFTER_SNAPSHOT_ID = 43
+
+function settleReanalysis(e) {
+  if (e.reanalysisAt && Date.now() >= e.reanalysisAt) {
+    e.afterSnapshotId = AFTER_SNAPSHOT_ID
+    delete e.reanalysisAt
+  }
+}
+
+/** 다른 mock(분석 비교)이 실험을 읽을 때 쓴다. 재분석이 끝난 실험은 회고 후 분석 id 를 채워서 돌려준다. */
+export function listMockExperiments() {
+  experiments.forEach(settleReanalysis)
+  return experiments
+}
+
+// 회고 코칭(feature=RETRO) 결과. 실험의 직무에 맞는 가짜 근거(경험 id)와 문장이다. 경험 id 는 경험 mock 과 같다.
+const COACHING_EVIDENCE = { 1: [5, 4], 2: [3], 3: [2, 4], 4: [1] }
+
+/** adapter 의 AI 작업(feature=RETRO)이 성공했을 때 돌려줄 가짜 결과. 실험이 없으면 근거 없는 일반 문장이다. */
+export function retroCoachingResult(experimentId) {
+  const e = experiments.find((item) => item.id === Number(experimentId))
+  const evidenceIds = e ? (COACHING_EVIDENCE[e.jobRoleId] ?? []).map((id) => `EXP-${id}`) : []
+  return {
+    summary: '(가짜 코칭) 회고를 남긴 덕분에 이 직무에서 해본 일이 근거로 더 또렷해졌어요.',
+    claims: [
+      {
+        text: '이번 실험으로 이 직무와 이어지는 기록이 한 건 늘었어요.',
+        evidenceIds: e ? [`RETRO-${e.id}`] : [],
+      },
+      ...(evidenceIds.length
+        ? [{ text: '이전 경험과 같은 방향의 작업이라 해본 정도가 함께 올라갔어요.', evidenceIds }]
+        : []),
+    ],
+    nextActions: [
+      '이번 실험에서 어려웠던 점 하나를 골라 같은 크기의 작은 실험으로 다시 해 보세요.',
+      '비슷한 일을 다른 날에 한 번 더 하고 1분 체크인으로 다시 하고 싶은 정도를 남겨 보세요.',
+    ],
+  }
+}
+
 function view(e) {
+  settleReanalysis(e)
   return {
     id: e.id,
     jobRoleId: e.jobRoleId,
@@ -222,10 +266,41 @@ const STATUS_VALUES = ['PLANNED', 'IN_PROGRESS', 'COMPLETED', 'STOPPED']
  * @param {{ method: string, url: string, params?: object, body: object, loggedIn: boolean }} req
  */
 export function handleExperimentRequest({ method, url, params = {}, body, loggedIn }) {
+  const retroMatch = url.match(/^\/experiments\/(\d+)\/retrospective$/)
   const expMatch = url.match(/^\/experiments(?:\/(\d+)(\/status)?)?$/)
   const proposalMatch = url.match(/^\/experiment-proposals(?:\/(\d+)\/accept)?$/)
-  if (!expMatch && !proposalMatch) return null
+  if (!expMatch && !proposalMatch && !retroMatch) return null
   if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+
+  // --- 회고 저장: 진행 중인 실험만. 저장하면 실험이 완료로 바뀌고 재분석이 시작된다 ---
+  if (retroMatch) {
+    if (method !== 'put') return null
+    const experiment = experiments.find((e) => e.id === Number(retroMatch[1]))
+    if (!experiment) return notFound()
+    const input = {
+      actual: body.actual,
+      outputLink: body.outputLink ?? '',
+      difficulty: body.difficulty ?? '',
+      retryIntent: body.retryIntent ?? null,
+    }
+    const errors = validateRetrospective(input)
+    // 진행 중이 아니면 입력보다 상태 오류(409)를 먼저 알린다. 이미 완료된 실험에 다시 저장하는 것도 막는다(확인 필요).
+    if (experiment.status !== 'IN_PROGRESS') {
+      return error(409, 'INVALID_STATUS_TRANSITION', '진행 중인 실험만 회고를 저장할 수 있어요.')
+    }
+    if (errors.length) return validationError(errors)
+    experiment.status = 'COMPLETED'
+    experiment.retrospective = {
+      actual: input.actual.trim(),
+      outputLink: input.outputLink.trim() || null,
+      difficulty: input.difficulty.trim() || null,
+      retryIntent: input.retryIntent,
+      createdAt: new Date().toISOString().slice(0, 19),
+    }
+    experiment.afterSnapshotId = null
+    experiment.reanalysisAt = Date.now() + REANALYSIS_MS
+    return { status: 200, data: view(experiment) }
+  }
 
   // --- AI 제안 ---
   if (proposalMatch) {

@@ -4,7 +4,8 @@
 import { AxiosError } from 'axios'
 import { briefingResult, handleAnalysisRequest } from './analyses'
 import { handleExperienceRequest } from './experiences'
-import { handleExperimentRequest, registerProposalJob } from './experiments'
+import { handleCompareRequest } from './compare'
+import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
 import { handlePostingRequest } from './postings'
 
@@ -53,10 +54,13 @@ function jobView(job) {
   return {
     id: job.id,
     status: 'SUCCEEDED',
+    // 브리핑은 분석별, 회고 코칭은 실험별 가짜 결과, 나머지는 공통 문구
     result:
       job.feature === 'BRIEFING'
         ? briefingResult(job.snapshotId)
-        : { summary: '테스트용 AI 결과입니다. (mock)' },
+        : job.feature === 'RETRO'
+          ? retroCoachingResult(job.experimentId)
+          : { summary: '테스트용 AI 결과입니다. (mock)' },
   }
 }
 
@@ -130,6 +134,7 @@ function handle(config) {
       feature: body.feature,
       snapshotId: body.snapshotId ?? null,
       fail: body.fail === true,
+      experimentId: body.experimentId ?? null,
       startedAt: Date.now(),
     }
     jobs.set(job.id, job)
@@ -180,6 +185,15 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (analysisResult) return respond(config, analysisResult.status, analysisResult.data)
+
+  // 분석 전후 비교(JL10)
+  const compareResult = handleCompareRequest({
+    method,
+    url,
+    params: config.params,
+    loggedIn: sessionUser !== null,
+  })
+  if (compareResult) return respond(config, compareResult.status, compareResult.data)
 
   // 실험(JL08): AI 제안 목록·수락, 실험 CRUD, 상태 변경
   const experimentResult = handleExperimentRequest({
