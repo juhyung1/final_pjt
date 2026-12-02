@@ -1,0 +1,99 @@
+{
+  "postingId": 12,
+  "title": "Frontend Platform Engineer",
+  "company": "토스",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v1",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2101,
+    "completion_tokens": 407,
+    "total_tokens": 2508,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latencyMs": 7964,
+  "kept": [
+    {
+      "competencyId": 8,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "WebView, React Native, Desktop 환경에서 프론트엔드 개발자들이 서비스를 개발하기 위한 시스템 및 라이브러리를 만들어요.",
+      "quoteStart": 128,
+      "quoteEnd": 207
+    },
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "WebView 기반의 서비스들을 개발하는 사내 Framework를 개발해요.",
+      "quoteStart": 563,
+      "quoteEnd": 605
+    },
+    {
+      "competencyId": 10,
+      "skill": "React Native",
+      "requirementType": "REQUIRED",
+      "quote": "React Native Framework를 개발해요.",
+      "quoteStart": 676,
+      "quoteEnd": 705
+    },
+    {
+      "competencyId": 10,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "토스 사용자들이 물 흐르는 듯한 경험을 할 수 있도록, 로딩 시간을 감축하고, 오류를 빠르게 감지할 수 있는 개발환경을 만들어요.",
+      "quoteStart": 888,
+      "quoteEnd": 960
+    },
+    {
+      "competencyId": 7,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "토스 사용자들이 테스트 및 라이브 환경에 배포할 수 있는 CI/CD 시스템 및 클라우드 배포 인프라를 만들어요.",
+      "quoteStart": 961,
+      "quoteEnd": 1023
+    },
+    {
+      "competencyId": 10,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "프론트엔드 개발자들이 AI를 더 쉽게 설정하고, 사내 메신저나 사내 시스템을 AI로 활용할 수 있도록 하는 인프라를 만들어요.",
+      "quoteStart": 1024,
+      "quoteEnd": 1094
+    },
+    {
+      "competencyId": 10,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "디자인 시스템 TDS 및 애니메이션/인터랙션 시스템 Rally를 만들어요.",
+      "quoteStart": 846,
+      "quoteEnd": 887
+    },
+    {
+      "competencyId": 10,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "장애 감지부터 실제 대응까지의 프로세스가 코드로 관리되는 Infrastructure-as-Code 시스템을 만들고 도입했어요.",
+      "quoteStart": 1457,
+      "quoteEnd": 1527
+    },
+    {
+      "competencyId": 10,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "코어: React, TypeScript, Next.js",
+      "quoteStart": 2244,
+      "quoteEnd": 2274
+    }
+  ],
+  "dropped": []
+}

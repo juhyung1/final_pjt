@@ -1,0 +1,114 @@
+{
+  "postingId": 22,
+  "title": "Data Analytics Engineer (Product)",
+  "company": "토스",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2545,
+    "completion_tokens": 521,
+    "total_tokens": 3066,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 7341,
+  "kept": [
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "SQL 활용 능력은 높아야 하며 효율적이고 가독성을 고려한 정돈된 형태로 작성이 가능해야 해요.",
+      "quoteStart": 2336,
+      "quoteEnd": 2389
+    },
+    {
+      "competencyId": 15,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "Python은 초급(Airflow를 사용할 수 있는 정도) 수준이어도 업무에 지장은 없으나 다른 사람이 작성한 모듈이나 pyspark코드를 이해하는 수준이면 좋아요.",
+      "quoteStart": 2390,
+      "quoteEnd": 2482
+    },
+    {
+      "competencyId": 13,
+      "skill": "Hadoop",
+      "requirementType": "REQUIRED",
+      "quote": "데이터 개발 환경은 Hadoop, Airflow, SQL(Impala) 기반이어서 Hadoop에 대한 기본적인 이해가 있으면 좋아요.",
+      "quoteStart": 2524,
+      "quoteEnd": 2598
+    },
+    {
+      "competencyId": 13,
+      "skill": "Airflow",
+      "requirementType": "REQUIRED",
+      "quote": "데이터 개발 환경은 Hadoop, Airflow, SQL(Impala) 기반이어서 Hadoop에 대한 기본적인 이해가 있으면 좋아요.",
+      "quoteStart": 2524,
+      "quoteEnd": 2598
+    },
+    {
+      "competencyId": 13,
+      "skill": "Impala",
+      "requirementType": "REQUIRED",
+      "quote": "데이터 개발 환경은 Hadoop, Airflow, SQL(Impala) 기반이어서 Hadoop에 대한 기본적인 이해가 있으면 좋아요.",
+      "quoteStart": 2524,
+      "quoteEnd": 2598
+    },
+    {
+      "competencyId": 13,
+      "skill": "pyspark",
+      "requirementType": "PREFERRED",
+      "quote": "Python은 초급(Airflow를 사용할 수 있는 정도) 수준이어도 업무에 지장은 없으나 다른 사람이 작성한 모듈이나 pyspark코드를 이해하는 수준이면 좋아요.",
+      "quoteStart": 2390,
+      "quoteEnd": 2482
+    },
+    {
+      "competencyId": 16,
+      "skill": null,
+      "requirementType": "PREFERRED",
+      "quote": "대용량 데이터 처리 경험과 지표를 설계하고 분석한 경험이 있으면 좋아요.",
+      "quoteStart": 2483,
+      "quoteEnd": 2523
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 16,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "Data Quality 측면에서 고민하고 해결했던 방법에 대해 구체적으로 언급해 주시면 좋아요."
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 16,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "속한 조직의 Data Maturity 측면에서 고민하고 해결하고자 했던 문제들에 대해서 구체적으로 언급해 주시면 좋아요."
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 16,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "데이터와 관련된 문제를 해결하면서 기여한 부분 및 배운 점을 구체적으로 언급해 주시면 좋아요."
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":4,\"skill\":\"SQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"SQL 활용 능력은 높아야 하며 효율적이고 가독성을 고려한 정돈된 형태로 작성이 가능해야 해요.\"},{\"competencyId\":15,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python은 초급(Airflow를 사용할 수 있는 정도) 수준이어도 업무에 지장은 없으나 다른 사람이 작성한 모듈이나 pyspark코드를 이해하는 수준이면 좋아요.\"},{\"competencyId\":13,\"skill\":\"Hadoop\",\"requirementType\":\"REQUIRED\",\"quote\":\"데이터 개발 환경은 Hadoop, Airflow, SQL(Impala) 기반이어서 Hadoop에 대한 기본적인 이해가 있으면 좋아요.\"},{\"competencyId\":13,\"skill\":\"Airflow\",\"requirementType\":\"REQUIRED\",\"quote\":\"데이터 개발 환경은 Hadoop, Airflow, SQL(Impala) 기반이어서 Hadoop에 대한 기본적인 이해가 있으면 좋아요.\"},{\"competencyId\":13,\"skill\":\"Impala\",\"requirementType\":\"REQUIRED\",\"quote\":\"데이터 개발 환경은 Hadoop, Airflow, SQL(Impala) 기반이어서 Hadoop에 대한 기본적인 이해가 있으면 좋아요.\"},{\"competencyId\":13,\"skill\":\"pyspark\",\"requirementType\":\"PREFERRED\",\"quote\":\"Python은 초급(Airflow를 사용할 수 있는 정도) 수준이어도 업무에 지장은 없으나 다른 사람이 작성한 모듈이나 pyspark코드를 이해하는 수준이면 좋아요.\"},{\"competencyId\":16,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"대용량 데이터 처리 경험과 지표를 설계하고 분석한 경험이 있으면 좋아요.\"},{\"competencyId\":16,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"Data Quality 측면에서 고민하고 해결했던 방법에 대해 구체적으로 언급해 주시면 좋아요.\"},{\"competencyId\":16,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"속한 조직의 Data Maturity 측면에서 고민하고 해결하고자 했던 문제들에 대해서 구체적으로 언급해 주시면 좋아요.\"},{\"competencyId\":16,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"데이터와 관련된 문제를 해결하면서 기여한 부분 및 배운 점을 구체적으로 언급해 주시면 좋아요.\"}]}"
+}

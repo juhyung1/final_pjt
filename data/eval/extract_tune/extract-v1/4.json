@@ -1,0 +1,147 @@
+{
+  "postingId": 4,
+  "title": "Software Engineer, Backend - 서비스 코어 (Identity Service)",
+  "company": "당근",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v1",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1981,
+    "completion_tokens": 661,
+    "total_tokens": 2642,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latencyMs": 10098,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "백엔드 서비스 개발 경험 3년 이상 또는 그에 준하는 엔지니어링 역량을 가지신 분",
+      "quoteStart": 1521,
+      "quoteEnd": 1566
+    },
+    {
+      "competencyId": 2,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "트래픽 규모를 고려해 API·인터페이스를 설계해본 경험이 있으신 분",
+      "quoteStart": 1567,
+      "quoteEnd": 1604
+    },
+    {
+      "competencyId": 3,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "분산 시스템에서 정합성과 장애 전파를 고민해본 경험이 있으신 분",
+      "quoteStart": 1605,
+      "quoteEnd": 1640
+    },
+    {
+      "competencyId": 5,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "성능·비용·보안처럼 서로 충돌하는 요구 사이에서, 근거를 갖고 결정을 내리고 그 결정을 설명해본 경험이 있으신 분",
+      "quoteStart": 1641,
+      "quoteEnd": 1704
+    },
+    {
+      "competencyId": 6,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "사용자 니즈를 파악하고 이를 기반으로 서비스를 지속적으로 개선해본 경험이 있으신 분",
+      "quoteStart": 1705,
+      "quoteEnd": 1751
+    },
+    {
+      "competencyId": 1,
+      "skill": "Go",
+      "requirementType": "PREFERRED",
+      "quote": "Golang을 활용한 프로덕션 서비스 개발 및 운영 경험이 있으신 분",
+      "quoteStart": 1868,
+      "quoteEnd": 1906
+    },
+    {
+      "competencyId": 1,
+      "skill": "gRPC",
+      "requirementType": "PREFERRED",
+      "quote": "OAuth 2.0 / OIDC 등 표준 인증 프로토콜 기반 시스템을 설계·운영해본 경험이 있으신 분",
+      "quoteStart": 1765,
+      "quoteEnd": 1820
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kafka",
+      "requirementType": "PREFERRED",
+      "quote": "대용랑 데이터 처리, 마이그레이션 그리고 다양한 데이터베이스에 대한 경험이 있으신분",
+      "quoteStart": 1821,
+      "quoteEnd": 1867
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kubernetes",
+      "requirementType": "PREFERRED",
+      "quote": "k8s/Istio 환경의 서비스 운영 경험이 있으신 분",
+      "quoteStart": 1907,
+      "quoteEnd": 1937
+    },
+    {
+      "competencyId": 4,
+      "skill": "MySQL",
+      "requirementType": "PREFERRED",
+      "quote": "대용랑 데이터 처리, 마이그레이션 그리고 다양한 데이터베이스에 대한 경험이 있으신분",
+      "quoteStart": 1821,
+      "quoteEnd": 1867
+    },
+    {
+      "competencyId": 4,
+      "skill": "Redis",
+      "requirementType": "PREFERRED",
+      "quote": "대용랑 데이터 처리, 마이그레이션 그리고 다양한 데이터베이스에 대한 경험이 있으신분",
+      "quoteStart": 1821,
+      "quoteEnd": 1867
+    },
+    {
+      "competencyId": 4,
+      "skill": "DynamoDB",
+      "requirementType": "PREFERRED",
+      "quote": "대용랑 데이터 처리, 마이그레이션 그리고 다양한 데이터베이스에 대한 경험이 있으신분",
+      "quoteStart": 1821,
+      "quoteEnd": 1867
+    },
+    {
+      "competencyId": 4,
+      "skill": "MongoDB",
+      "requirementType": "PREFERRED",
+      "quote": "대용랑 데이터 처리, 마이그레이션 그리고 다양한 데이터베이스에 대한 경험이 있으신분",
+      "quoteStart": 1821,
+      "quoteEnd": 1867
+    },
+    {
+      "competencyId": 1,
+      "skill": "Istio",
+      "requirementType": "PREFERRED",
+      "quote": "k8s/Istio 환경의 서비스 운영 경험이 있으신 분",
+      "quoteStart": 1907,
+      "quoteEnd": 1937
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring Boot",
+      "requirementType": "PREFERRED",
+      "quote": "OAuth 2.0 / OIDC 등 표준 인증 프로토콜 기반 시스템을 설계·운영해본 경험이 있으신 분",
+      "quoteStart": 1765,
+      "quoteEnd": 1820
+    }
+  ],
+  "dropped": []
+}

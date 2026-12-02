@@ -1,0 +1,18 @@
+{
+  "postings": 20,
+  "failed": 0,
+  "kept": 219,
+  "dropped": {
+    "DUPLICATE": 16
+  },
+  "types": {
+    "PREFERRED": 70,
+    "REQUIRED": 128,
+    "UNSPECIFIED": 21
+  },
+  "skills": 202,
+  "skillNotInBody": [],
+  "skillNotInQuote": 0,
+  "movedQuotes": 17,
+  "tokens": 47662
+}

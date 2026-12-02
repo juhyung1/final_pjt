@@ -1,0 +1,32 @@
+{
+  "postings": 20,
+  "failed": 0,
+  "kept": 228,
+  "dropped": {
+    "TOO_LONG_OR_EMPTY": 18,
+    "DUPLICATE": 51
+  },
+  "types": {
+    "PREFERRED": 75,
+    "REQUIRED": 135,
+    "UNSPECIFIED": 18
+  },
+  "skills": 204,
+  "skillNotInBody": [
+    "4:Kubernetes",
+    "7:Spring Boot",
+    "7:소프트웨어 엔지니어링",
+    "22:data governance",
+    "22:data modeling",
+    "22:data analysis",
+    "28:AI agent",
+    "28:Data Warehouse",
+    "28:Data governance",
+    "28:Data modeling",
+    "28:Data quality",
+    "28:AI agent tools",
+    "28:Observability"
+  ],
+  "skillNotInQuote": 24,
+  "tokens": 54342
+}

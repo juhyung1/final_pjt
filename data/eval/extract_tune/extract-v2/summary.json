@@ -1,0 +1,396 @@
+{
+  "promptVersion": "extract-v2",
+  "model": "gpt-4o-mini",
+  "postings": [
+    {
+      "id": "2",
+      "failed": false,
+      "kept": 11,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 7,
+        "REQUIRED": 4,
+        "UNSPECIFIED": 0
+      },
+      "skills": 11,
+      "tokens": 2122,
+      "ms": 9866
+    },
+    {
+      "id": "3",
+      "failed": false,
+      "kept": 18,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 3,
+        "REQUIRED": 15,
+        "UNSPECIFIED": 0
+      },
+      "skills": 18,
+      "tokens": 3530,
+      "ms": 10640
+    },
+    {
+      "id": "4",
+      "failed": false,
+      "kept": 12,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 3,
+        "REQUIRED": 9,
+        "UNSPECIFIED": 0
+      },
+      "skills": 12,
+      "tokens": 2485,
+      "ms": 5677
+    },
+    {
+      "id": "7",
+      "failed": false,
+      "kept": 10,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 0,
+        "REQUIRED": 10,
+        "UNSPECIFIED": 0
+      },
+      "skills": 10,
+      "tokens": 2280,
+      "ms": 7687
+    },
+    {
+      "id": "10",
+      "failed": false,
+      "kept": 9,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 4,
+        "REQUIRED": 5,
+        "UNSPECIFIED": 0
+      },
+      "skills": 9,
+      "tokens": 1873,
+      "ms": 5807
+    },
+    {
+      "id": "12",
+      "failed": false,
+      "kept": 15,
+      "dropped": 18,
+      "types": {
+        "PREFERRED": 3,
+        "REQUIRED": 12,
+        "UNSPECIFIED": 0
+      },
+      "skills": 15,
+      "tokens": 3143,
+      "ms": 12495
+    },
+    {
+      "id": "13",
+      "failed": false,
+      "kept": 12,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 2,
+        "REQUIRED": 5,
+        "UNSPECIFIED": 5
+      },
+      "skills": 12,
+      "tokens": 4175,
+      "ms": 7364
+    },
+    {
+      "id": "17",
+      "failed": false,
+      "kept": 18,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 0,
+        "REQUIRED": 5,
+        "UNSPECIFIED": 13
+      },
+      "skills": 18,
+      "tokens": 2297,
+      "ms": 9879
+    },
+    {
+      "id": "18",
+      "failed": false,
+      "kept": 11,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 5,
+        "REQUIRED": 6,
+        "UNSPECIFIED": 0
+      },
+      "skills": 9,
+      "tokens": 2119,
+      "ms": 6883
+    },
+    {
+      "id": "19",
+      "failed": false,
+      "kept": 10,
+      "dropped": 11,
+      "types": {
+        "PREFERRED": 0,
+        "REQUIRED": 10,
+        "UNSPECIFIED": 0
+      },
+      "skills": 8,
+      "tokens": 2901,
+      "ms": 12668
+    },
+    {
+      "id": "21",
+      "failed": false,
+      "kept": 14,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 6,
+        "REQUIRED": 8,
+        "UNSPECIFIED": 0
+      },
+      "skills": 14,
+      "tokens": 2831,
+      "ms": 8091
+    },
+    {
+      "id": "22",
+      "failed": false,
+      "kept": 11,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 8,
+        "REQUIRED": 3,
+        "UNSPECIFIED": 0
+      },
+      "skills": 11,
+      "tokens": 3242,
+      "ms": 8150
+    },
+    {
+      "id": "26",
+      "failed": false,
+      "kept": 11,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 4,
+        "REQUIRED": 7,
+        "UNSPECIFIED": 0
+      },
+      "skills": 11,
+      "tokens": 2573,
+      "ms": 8216
+    },
+    {
+      "id": "27",
+      "failed": false,
+      "kept": 18,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 8,
+        "REQUIRED": 10,
+        "UNSPECIFIED": 0
+      },
+      "skills": 18,
+      "tokens": 2920,
+      "ms": 10187
+    },
+    {
+      "id": "28",
+      "failed": false,
+      "kept": 22,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 17,
+        "REQUIRED": 5,
+        "UNSPECIFIED": 0
+      },
+      "skills": 22,
+      "tokens": 3420,
+      "ms": 14306
+    },
+    {
+      "id": "32",
+      "failed": false,
+      "kept": 5,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 1,
+        "REQUIRED": 4,
+        "UNSPECIFIED": 0
+      },
+      "skills": 0,
+      "tokens": 1883,
+      "ms": 3686
+    },
+    {
+      "id": "35",
+      "failed": false,
+      "kept": 4,
+      "dropped": 3,
+      "types": {
+        "PREFERRED": 0,
+        "REQUIRED": 4,
+        "UNSPECIFIED": 0
+      },
+      "skills": 0,
+      "tokens": 2226,
+      "ms": 4787
+    },
+    {
+      "id": "37",
+      "failed": false,
+      "kept": 8,
+      "dropped": 5,
+      "types": {
+        "PREFERRED": 4,
+        "REQUIRED": 4,
+        "UNSPECIFIED": 0
+      },
+      "skills": 4,
+      "tokens": 2206,
+      "ms": 7841
+    },
+    {
+      "id": "39",
+      "failed": false,
+      "kept": 5,
+      "dropped": 16,
+      "types": {
+        "PREFERRED": 0,
+        "REQUIRED": 5,
+        "UNSPECIFIED": 0
+      },
+      "skills": 2,
+      "tokens": 2722,
+      "ms": 12961
+    },
+    {
+      "id": "40",
+      "failed": false,
+      "kept": 4,
+      "dropped": 16,
+      "types": {
+        "PREFERRED": 0,
+        "REQUIRED": 4,
+        "UNSPECIFIED": 0
+      },
+      "skills": 0,
+      "tokens": 3394,
+      "ms": 14727
+    }
+  ],
+  "knownSkills": [
+    "Node.js",
+    "Nest.js",
+    "MongoDB",
+    "Kafka",
+    "AWS",
+    "GitHub",
+    "Docker",
+    "Kubernetes",
+    "gRPC",
+    "WebSocket",
+    "TypeScript",
+    "Kotlin",
+    "Spring Boot",
+    "Spring Batch",
+    "Exposed",
+    "OpenAPI",
+    "Protocol Buffers",
+    "MySQL",
+    "DynamoDB",
+    "Redis",
+    "BigQuery",
+    "Istio",
+    "Grafana",
+    "Sentry",
+    "Datadog",
+    "Go",
+    "OAuth 2.0",
+    "OpenID Connect",
+    "Golang",
+    "API",
+    "인터페이스",
+    "Java",
+    "RDBMS",
+    "Transaction",
+    "AI",
+    "Backend System",
+    "문제 해결",
+    "소프트웨어 엔지니어링",
+    "ElasticSearch",
+    "React",
+    "Next.js",
+    "React-Query",
+    "Jotai",
+    "Yarn Berry",
+    "PNPM",
+    "Rspack",
+    "Vite",
+    "Rolldown",
+    "SWC",
+    "GitHub Actions",
+    "WebView",
+    "React Native",
+    "HTML",
+    "CSS",
+    "JavaScript",
+    "Stackflow",
+    "vanilla-extract",
+    "SEED 디자인 시스템",
+    "Zustand",
+    "Redux",
+    "React Query",
+    "Emotion",
+    "Tailwind CSS",
+    "Webpack",
+    "Jest",
+    "Storybook",
+    "RESTful API",
+    "Git",
+    "Terraform",
+    "Airflow",
+    "Snowflake",
+    "Python",
+    "dbt",
+    "Flink",
+    "Debezium",
+    "ArgoCD",
+    "Prometheus",
+    "Thanos",
+    "SQL",
+    "Hadoop",
+    "pyspark",
+    "Data Warehouse",
+    "data governance",
+    "data modeling",
+    "data quality",
+    "AARRR",
+    "data analysis",
+    "Scala",
+    "GCP",
+    "Spark",
+    "FastAPI",
+    "LLM",
+    "RAG",
+    "VectorDB",
+    "MLflow",
+    "GitLab CI",
+    "PostgreSQL",
+    "DocumentDB",
+    "MCP",
+    "AI agent",
+    "Cloud Native",
+    "AI agent tools",
+    "Observability",
+    "Selenium",
+    "Appium",
+    "Postman",
+    "Charles",
+    "Jenkins"
+  ]
+}

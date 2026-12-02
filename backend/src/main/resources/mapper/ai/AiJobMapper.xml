@@ -100,10 +100,6 @@
     SELECT id, display_name AS name FROM competency ORDER BY id
   </select>
 
-  <select id="findSkillNames" resultType="string">
-    SELECT name FROM skill ORDER BY id LIMIT #{limit}
-  </select>
-
   <select id="findSkillIdByName" resultType="long">
     SELECT skill_id FROM (
       SELECT s.id AS skill_id, 0 AS ord FROM skill s WHERE LOWER(s.name) = LOWER(#{name})

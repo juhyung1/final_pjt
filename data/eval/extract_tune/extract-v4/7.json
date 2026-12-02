@@ -1,0 +1,159 @@
+{
+  "postingId": 7,
+  "title": "LINE Pay Server Engineer",
+  "company": "LINE Pay Plus",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1866,
+    "completion_tokens": 756,
+    "total_tokens": 2622,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 10605,
+  "kept": [
+    {
+      "competencyId": 5,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 5,
+      "skill": "Kotlin",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 4,
+      "skill": "RDBMS",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 4,
+      "skill": "HTTP/API",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 4,
+      "skill": "Transaction",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "Backend System을 설계·개발·운영하고 안정성, 확장성, 성능 및 데이터 정합성을 개선해 본 경험이 있으신 분",
+      "quoteStart": 848,
+      "quoteEnd": 914
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "운영 중인 서비스에서 발생하는 복잡한 문제를 구조적으로 분석하고 해결할 수 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "3년 이상의 Backend 개발 경력 또는 이에 준하는 기술적 깊이와 문제 해결 역량을 보유하신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "결제·금융·커머스 등 높은 안정성과 데이터 정합성이 요구되는 서비스에 대한 이해 및 개발 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "높은 트래픽, 분산 시스템 또는 복잡한 외부 시스템 연동 과정에서 발생하는 기술적 문제를 해결해 본 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "AI를 활용해 개발 프로세스, 테스트, 장애 대응 또는 운영 방식을 개선하고 팀의 변화로 확장해 본 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "장애 예방과 재발 방지, 배포 안정성, 성능 개선 또는 운영 자동화를 주도해 본 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "복잡한 기술적 의사결정을 주도하거나 코드·설계 리뷰, 멘토링 등을 통해 동료와 팀의 기술적 성장을 이끈 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "글로벌 서비스 또는 다국적 개발 조직과 협업한 경험이 있거나, 영어 또는 중국어로 기술적 논의와 협업이 가능하신 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":5,\"skill\":\"Java\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":5,\"skill\":\"Kotlin\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":\"Spring\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":4,\"skill\":\"RDBMS\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":4,\"skill\":\"HTTP/API\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":4,\"skill\":\"Transaction\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"Backend System을 설계·개발·운영하고 안정성, 확장성, 성능 및 데이터 정합성을 개선해 본 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"운영 중인 서비스에서 발생하는 복잡한 문제를 구조적으로 분석하고 해결할 수 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"3년 이상의 Backend 개발 경력 또는 이에 준하는 기술적 깊이와 문제 해결 역량을 보유하신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"결제·금융·커머스 등 높은 안정성과 데이터 정합성이 요구되는 서비스에 대한 이해 및 개발 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"높은 트래픽, 분산 시스템 또는 복잡한 외부 시스템 연동 과정에서 발생하는 기술적 문제를 해결해 본 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"AI를 활용해 개발 프로세스, 테스트, 장애 대응 또는 운영 방식을 개선하고 팀의 변화로 확장해 본 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"장애 예방과 재발 방지, 배포 안정성, 성능 개선 또는 운영 자동화를 주도해 본 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"복잡한 기술적 의사결정을 주도하거나 코드·설계 리뷰, 멘토링 등을 통해 동료와 팀의 기술적 성장을 이끈 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"글로벌 서비스 또는 다국적 개발 조직과 협업한 경험이 있거나, 영어 또는 중국어로 기술적 논의와 협업이 가능하신 분\"}]}"
+}

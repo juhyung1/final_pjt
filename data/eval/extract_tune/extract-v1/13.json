@@ -1,0 +1,264 @@
+{
+  "postingId": 13,
+  "title": "Software Engineer, Frontend - 당근페이",
+  "company": "당근페이",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v1",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 3506,
+    "completion_tokens": 1198,
+    "total_tokens": 4704,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latencyMs": 16658,
+  "kept": [
+    {
+      "competencyId": 8,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "사용자들이 더 편리하고 안전한 금융 경험을 누릴 수 있게 해요.",
+      "quoteStart": 199,
+      "quoteEnd": 234
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "문제 정의부터 출시와 성과 분석까지 제품의 전체 사이클을 함께 책임져요.",
+      "quoteStart": 736,
+      "quoteEnd": 776
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "플랫폼은 당근페이 프론트엔드에 기여하는 모든 사람을 위한 공통 기반을 만들어요.",
+      "quoteStart": 1906,
+      "quoteEnd": 1950
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "플랫폼 영역의 기술 방향과 우선순위를 직접 정하고 결정해요.",
+      "quoteStart": 2951,
+      "quoteEnd": 2984
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "AI 도구도 적극 활용해 반복 작업을 줄이고, 확보한 시간을 사용자 경험을 개선하는 데 써요.",
+      "quoteStart": 384,
+      "quoteEnd": 436
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "금액과 상태가 한 번이라도 어긋나면 사용자의 신뢰를 잃어요.",
+      "quoteStart": 1217,
+      "quoteEnd": 1250
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "내가 얼마나 기여했는지가 잘 보이면 좋아요.",
+      "quoteStart": 4173,
+      "quoteEnd": 4197
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 10,
+        "skill": "React",
+        "requirementType": "REQUIRED",
+        "quote": "React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 12,
+        "skill": "TypeScript",
+        "requirementType": "REQUIRED",
+        "quote": "React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 3,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "지표와 CS 문의, 앱 리뷰, 이벤트 로그를 직접 열어 보며 사용자가 말하지 않는 불편까지 찾고, 가설을 A/B 테스트로 검증하며 프로덕트를 고도화해요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 2,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "당근페이의 웹 및 모바일 앱 내 웹뷰의 UI/UX를 설계하고, React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "금융 서비스에 필요한 웹 보안 정책을 프론트엔드 기반에 반영해요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "여러 팀이 쓰는 공통 모듈, 라이브러리, 개발 환경을 설계하고 운영해 본 분."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "여러 팀이 함께 쓰는 공통 모듈, 라이브러리, 개발 환경을 설계하고 운영해 본 분."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "웹 성능·안정성 지표를 하나의 기준으로 묶고, 공통으로 개선할 지점을 찾아요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "복잡한 비즈니스 요구사항을 빠르게 이해하고, 구현을 위한 적절한 기술적 의사결정을 하시는 분."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "주어진 업무를 해내는 데 그치지 않고, 주도적으로 문제를 발견하고 분석해 해결하는 분."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "실험 속도를 늦추지 않으면서, 무엇을 일회용으로 만들고 무엇을 구조로 남길지 판단해요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "AI를 적극적으로 활용하고 공유하며 다양한 도전에 나설 수 있어요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "이런 분과 함께하고 싶어요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "이력서나 포트폴리오에 있으면 좋은 내용이에요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "실험으로 지표를 움직인 경험이 있다면 가설, 결과, 배운 점을 함께 알려주세요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "이런 분이면 더 좋아요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "AI 활용 방식을 팀에 정착시켜 더 큰 임팩트를 내 본 분."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "모바일 앱 내 웹뷰 개발 경험이 있으신 분."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "AI를 활용한 경험이 있다면, 어느 단계를 AI에 맡기고 어느 단계를 직접 했는지."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "어떤 문제를 발견했고, 어떤 trade-off를 따져 무엇을 결정했는지가 잘 보이면 좋아요."
+      }
+    }
+  ]
+}

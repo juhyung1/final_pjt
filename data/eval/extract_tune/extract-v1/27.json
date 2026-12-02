@@ -1,0 +1,222 @@
+{
+  "postingId": 27,
+  "title": "데이터엔지니어링(데이터서비스 AI)",
+  "company": "우아한형제들",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v1",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2112,
+    "completion_tokens": 1025,
+    "total_tokens": 3137,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latencyMs": 12367,
+  "kept": [
+    {
+      "competencyId": 3,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "AI 프로덕트에 필요한 정형·비정형 데이터를 수집, 가공, 저장, 제공하는 데이터 파이프라인을 개발하고 운영합니다.",
+      "quoteStart": 403,
+      "quoteEnd": 467
+    },
+    {
+      "competencyId": 15,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "대규모 배치·실시간 데이터를 안정적으로 처리하고, AI Agent가 활용할 수 있는 데이터 구조를 설계합니다.",
+      "quoteStart": 468,
+      "quoteEnd": 529
+    },
+    {
+      "competencyId": 5,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "Python 기반으로 AI Agent와 AI 프로덕트의 백엔드 시스템 및 API를 설계하고 개발합니다.",
+      "quoteStart": 548,
+      "quoteEnd": 605
+    },
+    {
+      "competencyId": 7,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "AI 프로덕트의 배포, 평가, 모니터링 및 운영 환경을 구축하고 고도화합니다.",
+      "quoteStart": 766,
+      "quoteEnd": 809
+    },
+    {
+      "competencyId": 16,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "품질, 응답 속도, 비용, 안정성, 시스템 용량을 모니터링하고 지속적으로 개선합니다.",
+      "quoteStart": 858,
+      "quoteEnd": 905
+    },
+    {
+      "competencyId": 3,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "실제 사용자 문제와 운영 중 발생한 실패 사례를 바탕으로 Agent의 평가 데이터셋과 품질 지표를 설계합니다.",
+      "quoteStart": 934,
+      "quoteEnd": 995
+    },
+    {
+      "competencyId": 5,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "새로운 AI 모델과 Agent 기술을 실제 사용자 문제에 적용할 수 있는지 실험하고 검증합니다.",
+      "quoteStart": 1068,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "안정성, 확장성, 성능을 고려해 시스템을 설계하고 운영해 본 경험을 중요하게 봐요.",
+      "quoteStart": 1374,
+      "quoteEnd": 1420
+    },
+    {
+      "competencyId": 14,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "대규모 데이터 파이프라인을 설계, 개발, 운영해 본 경험이 필요해요.",
+      "quoteStart": 1229,
+      "quoteEnd": 1267
+    },
+    {
+      "competencyId": 7,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "Kubernetes 및 Cloud 환경에서 서비스를 개발, 배포, 운영해 본 경험이 필요해요.",
+      "quoteStart": 1321,
+      "quoteEnd": 1373
+    },
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "PREFERRED",
+      "quote": "품질과 비용, 응답 속도 사이의 균형을 숫자로 따져 보고 결정하는 사람과 일하고 싶어요.",
+      "quoteStart": 1774,
+      "quoteEnd": 1823
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "UNSPECIFIED",
+      "quote": "AI가 데이터와 비즈니스 맥락을 이해하고 스스로 탐색·추론해 행동하려면, 그 아래의 데이터와 시스템이 먼저 단단해야 합니다.",
+      "quoteStart": 233,
+      "quoteEnd": 302
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "UNSPECIFIED",
+      "quote": "이 포지션은 기술 검증에 머무르지 않고, AI가 안정적으로 일할 수 있는 데이터와 백엔드의 기반을 실제 프로덕션에 구현합니다.",
+      "quoteStart": 303,
+      "quoteEnd": 373
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "고트래픽 환경에서 백엔드 시스템의 성능, 확장성, 안정성을 개선해 본 경험."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 15,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "대규모 배치·스트리밍 데이터 파이프라인 설계·운영 경험."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 3,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "RAG(검색 증강 생성), VectorDB, Elasticsearch 등 검색 및 데이터 활용 시스템 구축 경험."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 3,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "온톨로지, Knowledge Graph, Semantic Layer 등을 활용한 데이터·지식 구조화 경험."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 7,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "LLMOps·MLOps 또는 AI 서비스의 평가·모니터링 환경 구축 경험."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "UNSPECIFIED",
+        "quote": "AI Agent 및 백엔드 개발."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "UNSPECIFIED",
+        "quote": "AI 서비스 운영 및 LLMOps."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "UNSPECIFIED",
+        "quote": "AI Agent Evaluation 및 품질 개선."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "UNSPECIFIED",
+        "quote": "최신 AI 기술의 프로덕션 적용."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "UNSPECIFIED",
+        "quote": "AI Agent를 중심으로 LLM(대규모 언어 모델), 멀티모달 등 최신 AI 모델과 LLMOps(LLM 운영) 기술을 활용."
+      }
+    }
+  ]
+}
