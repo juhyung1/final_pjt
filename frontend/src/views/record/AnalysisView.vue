@@ -108,8 +108,10 @@ async function runAnalysis() {
   }
   try {
     await createAnalysis(period, pendingRun.key)
-    pendingRun = null
     const latest = await getLatestAnalysis()
+    // 결과를 읽은 뒤에 키를 지운다. 읽기가 실패해 다시 누르면 같은 키로 보내서
+    // 서버가 이미 만든 분석을 돌려주게 한다(분석이 두 번 만들어지지 않는다).
+    pendingRun = null
     if (latest) {
       analysis.value = latest
       error.value = null
