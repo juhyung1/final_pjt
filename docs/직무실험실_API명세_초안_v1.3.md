@@ -162,18 +162,53 @@
 ```
 
 - `quadrant`: `NEXT_CANDIDATE`(둘 다 50 이상) · `CHECK_PREFERENCE`(경험만 높음) · `EXPAND_EXPERIENCE`(선호만 높음) · `LOW_PRIORITY`(둘 다 낮음) · null(근거 부족)
+- `holdReason` (W1-10 구현, 하나만 준다. 우선순위 순): `NO_EVIDENCE`(이 직무 경험·선호 응답 모두 없음) · `DICTIONARY_EMPTY`(역량 사전에 핵심 역량 없음) · `EXPERIENCE_COUNT_LT_2`(역량 태그 경험 2건 미만) · `PREFERENCE_DAYS_LT_2`(선호 응답 날짜 2일 미만). 두 축이 모두 있으면 null.
+- `experienceScore`·`preferenceScore`는 소수 첫째 자리까지. 근거 부족한 축은 null(화면 "미확인"). 응답에 `createdAt`도 있다.
+- `status`는 조회할 때 근거 원본과 비교해 정한다: 근거 경험의 `revision`이 바뀌면 `STALE`, 근거 경험·체크인이 지워졌으면 `INVALIDATED`.
+- 오류: 기간 오류(시작 > 종료, 종료가 오늘 이후, 366일 초과) 400 `INVALID_PERIOD` · 기간 누락 400 `VALIDATION_FAILED` · 분석이 없거나 다른 사람 것 404 `ANALYSIS_NOT_FOUND`(`latest` 포함) · 분석에 없는 직무 404 `JOB_ROLE_NOT_FOUND` · 같은 `Idempotency-Key`에 다른 기간 409 `IDEMPOTENCY_KEY_REUSED`.
+- 이력 `GET /api/analyses?page=0&size=20` (size 최대 50, 최신순).
+
+`GET /api/analyses/{id}/roles/{jobRoleId}/evidence` 응답 예시 (W1-10 구현):
+
+```json
+{
+  "analysisId": 42,
+  "jobRoleId": 1,
+  "jobRoleName": "백엔드",
+  "items": [
+    { "sourceType": "EXPERIENCE", "sourceId": 7, "experienceId": 7, "doneDate": "2026-12-02", "title": "회원 API 만들기",
+      "competencies": [{ "competencyId": 1, "name": "서버 프로그램 구현", "level": 2 }],
+      "reason": null, "immersion": null, "retryIntent": null },
+    { "sourceType": "CHECKIN", "sourceId": 3, "experienceId": 7, "doneDate": "2026-12-02", "title": "회원 API 만들기",
+      "competencies": [], "reason": "DONE", "immersion": 4, "retryIntent": 5 }
+  ],
+  "nextQuestions": ["백엔드 작업을 한 날 체크인에서 다시 하고 싶은지 답하면 선호 점수를 볼 수 있어요. (다른 날 2일 이상)"]
+}
+```
+
+- `items`는 날짜순. 경험의 `competencies`는 이 직무 핵심 역량 태그만(level 1 도움 · 2 단독). 체크인의 `title`은 연결된 경험의 작업 내용.
+- 회고(`RETRO`)는 v1 공식(f1)이 체크인만 선호 근거로 써서 아직 넣지 않는다.
+- `nextQuestions`는 `holdReason`에 맞춘 규칙 문장이다. 두 축이 다 있으면 빈 배열.
 
 ### 2.6 AI = F1316·F1317 (임주형)
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
-| POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`), snapshotId?, jobRoleId?, experimentId? | 202 `{id, status}` (`Idempotency-Key`) |
+| POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`), snapshotId?, jobRoleId?, experimentId? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
 | GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error}` |
-| POST | `/api/ai-jobs/{id}/retry` | - | 202 |
+| POST | `/api/ai-jobs/{id}/retry` | - | 202 (조회와 같은 모양) |
 
 - 프론트는 `GET /api/ai-jobs/{id}`를 2초 간격으로 조회한다. 최대 60초까지 기다린다.
 - `status`: `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED`. `result`는 `SUCCEEDED`일 때만 있고 기능별 JSON(통합명세서 17.2절 스키마)이다. `error`는 `FAILED`일 때만 있고 `{code, message}`다.
 - 서버가 근거 ID를 검증한다. 실패하면 1회 재시도 후 `FAILED`로 바꾼다.
+- 구현 (W1-12, 12/02): 지금은 `BRIEFING`만 받는다 (`snapshotId` 필수). `EXPERIMENT`는 W1-13, `RETRO`는 W2에서 연다.
+  - 같은 사용자·같은 `Idempotency-Key`면 처음 만든 작업을 준다. 같은 키로 다른 분석을 요청하면 409 `IDEMPOTENCY_KEY_REUSED`. 키가 없으면 서버가 만든다.
+  - 요청·재시도 응답은 조회와 같은 모양이다. 캐시나 같은 키 재요청으로 이미 끝난 작업이면 `result`가 바로 온다.
+  - 근거 기록이 지워진 분석의 브리핑은 조회 때 `status=FAILED`, `error.code=ANALYSIS_INVALIDATED`로 보이고 `result`는 숨긴다 (DB는 그대로, F1304).
+  - 사용자별 하루(Asia/Seoul) 20회. 넘으면 429 `AI_RATE_LIMITED`. 동시 요청도 한도를 넘지 않게 사용자 행을 잠그고 센다. 같은 입력으로 이미 성공한 결과가 있으면 모델을 부르지 않고 그 결과를 쓴다.
+  - 브리핑 `result`: `{analysisId, status(COMPLETE·PARTIAL), summary, claims[{text, evidenceIds, evidenceType}], uncertainties, nextQuestions, promptVersion}`. 근거 ID는 `EXP-경험id`·`CHK-체크인id`·`REQ-공고요구id`, `evidenceType`은 `EXPERIENCE`·`CHECKIN`·`POSTING`·`MIXED`.
+  - `error.code`: `AI_INVALID_OUTPUT`(근거 검증 2회 실패) · `AI_UNAVAILABLE`(호출 실패) · `AI_NOT_CONFIGURED`(키 없음) · `AI_BUSY`(대기열 가득) · `ANALYSIS_NOT_FOUND`.
+  - 요청 오류: 400 `UNSUPPORTED_FEATURE`·`SNAPSHOT_REQUIRED`·`INVALID_IDEMPOTENCY_KEY`, 404 `ANALYSIS_NOT_FOUND`·`AI_JOB_NOT_FOUND`, 409 `ANALYSIS_INVALIDATED`(근거가 지워진 분석)·`AI_JOB_NOT_RETRYABLE`(실패가 아닌 작업 재시도).
 
 ### 2.7 실험·회고 = JL08·JL09 (임주형)
 
@@ -273,4 +308,4 @@
 | 실시간 공고(`/postings/live`) | 10분 캐시, 실패 시 마지막 성공 데이터 표시 |
 | 데이터 내보내기(`/users/me/export`) | MVP에서 뺌 (여유 시 기능) |
 | JL03 공고 검색 필터 | 직무·키워드·기술·필수/우대·경력·내 공백 역량, 마감 임박순(기본)·최신순·추천순(로그인), 마감 공고 기본 숨김, 실시간 탭은 NCS 고정 + 키워드 |
-| 로그인·`/auth/me`·AI 작업 응답 모양 | 로그인·`/auth/me` = 200 `{id, loginId, nickname, role}` (`role`은 `USER`·`MENTOR`·`ADMIN`). `POST /ai-jobs` = 202 `{id, status}`. `GET /ai-jobs/{id}` = `{id, feature, status, result, error}` (`result`는 `SUCCEEDED`일 때만, `error {code, message}`는 `FAILED`일 때만) |
+| 로그인·`/auth/me`·AI 작업 응답 모양 | 로그인·`/auth/me` = 200 `{id, loginId, nickname, role}` (`role`은 `USER`·`MENTOR`·`ADMIN`). `POST /ai-jobs` = 202 `{id, feature, status, result, error}` (조회와 같은 모양, W1-12에서 바꿈). `GET /ai-jobs/{id}` = `{id, feature, status, result, error}` (`result`는 `SUCCEEDED`일 때만, `error {code, message}`는 `FAILED`일 때만) |

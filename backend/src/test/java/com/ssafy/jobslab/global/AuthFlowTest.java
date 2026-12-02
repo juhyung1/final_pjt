@@ -31,7 +31,7 @@ class AuthFlowTest {
 		mvc.perform(post("/api/users").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content(registration))
 				.andExpect(status().isCreated()).andExpect(jsonPath("$.role").value("USER"));
-		String hash = jdbc.queryForObject("SELECT password_hash FROM app_user WHERE login_id = ?", String.class, "auth-flow");
+		String hash = jdbc.queryForObject("SELECT password_hash FROM users WHERE login_id = ?", String.class, "auth-flow");
 		assertNotEquals("password123", hash);
 		mvc.perform(post("/api/users").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content(registration)).andExpect(status().isConflict());
@@ -48,6 +48,8 @@ class AuthFlowTest {
 		MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
 		assertNotEquals(oldId, session.getId());
 		mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("길동"));
+		mvc.perform(get("/api/analyses/latest").session(session)).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("ANALYSIS_NOT_FOUND"));
 		Cookie fresh = mvc.perform(get("/api/auth/csrf").session(session)).andReturn().getResponse().getCookie("XSRF-TOKEN");
 		mvc.perform(post("/api/auth/logout").session(session).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue()))
 				.andExpect(status().isNoContent());

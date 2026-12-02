@@ -14,7 +14,7 @@ npm run build
 
 ### 백엔드 없이 실행 (mock 모드)
 
-`/api` 요청을 `src/api/mock/` 의 가짜 응답으로 처리한다. 로그인과 AI 작업 흐름만 있고, 나머지 요청은 404 오류를 돌려준다.
+`/api` 요청을 `src/api/mock/` 의 가짜 응답으로 처리한다. 로그인, AI 작업 흐름, 경험 기록(`/experiences`, `/competencies`)만 있고, 나머지 요청은 404 오류를 돌려준다.
 
 ```sh
 VITE_USE_MOCK=true npm run dev     # macOS · Linux · Git Bash
@@ -25,6 +25,7 @@ PowerShell 은 `$env:VITE_USE_MOCK='true'; npm run dev`.
 
 - 로그인: 아이디·비밀번호 아무거나. 아이디가 `admin` 이면 운영자(ADMIN), 그 밖에는 일반 회원(USER).
 - 로그인 상태는 브라우저 탭(sessionStorage)에 남는다.
+- 경험 기록: 샘플 5건이 메모리에 있다. 작성·수정·삭제가 되고, 새로고침하면 처음 상태로 돌아간다.
 - AI 작업: 요청하면 약 4초 뒤 완료된다. 요청 본문에 `fail: true` 를 넣으면 실패하고, 다시 시도하면 성공한다.
 
 ## 폴더 구조
@@ -67,6 +68,8 @@ src/
 | `BaseCard` | 제목(`title` 또는 `header` 슬롯)·본문·`footer` 슬롯이 있는 카드 |
 | `BaseInput` | `v-model`, `label`, `error`(서버 `fieldErrors` 는 `fieldErrorMap()` 으로 바꿔 넘긴다), `hint`, `required` |
 | `BaseModal` | `v-model` 로 열고 닫기, Esc·배경 클릭으로 닫힘, 포커스 가둠. S-09 체크인에서 사용 |
+| `BaseSelect` · `BaseTextarea` | `BaseInput` 과 같은 `v-model`, `label`, `error`, `hint`, `required`. `<option>` 은 기본 슬롯 |
+| `BaseConfirm` | 되돌릴 수 없는 동작 확인창(BaseModal 기반). `v-model`, `title`, `message`, `confirmLabel`, `danger`, `loading`, `error`, `@confirm` |
 | `BaseEmpty` | 빈 상태 문구 + 기본 슬롯에 버튼 |
 | `BaseSpinner` | 로딩 표시 |
 | `AiStatus` | `useAiJob` 의 `status` 를 요청 중 / 완료 / 실패·재시도 / 시간 초과로 보여 준다 |

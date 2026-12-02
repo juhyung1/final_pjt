@@ -1,0 +1,228 @@
+// 직무 분석 API (F1305, JL07). 경로와 필드는 API 명세 초안 v1.3 2.5절을 따른다.
+// 명세에 정해지지 않은 응답 필드(근거 목록 항목, 브리핑 결과 일부)는 normalize* 에서 한 번에 맞춘다.
+import http from './http'
+
+// 4분면 기준 점수. 두 축이 모두 이 값 이상이면 "높음"이다 (API 명세 2.5절 quadrant 설명).
+export const QUADRANT_THRESHOLD = 50
+
+// 4분면 이름과 설명. 표시 문구는 Figma 에서 정하기로 했으므로 임시 문구다. tone 은 배지·점 색을 고른다.
+export const QUADRANTS = {
+  NEXT_CANDIDATE: {
+    label: '다음 후보',
+    description: '해본 정도와 다시 하고 싶은 정도가 모두 높아요.',
+    tone: 'primary',
+  },
+  CHECK_PREFERENCE: {
+    label: '취향 확인',
+    description: '많이 해봤지만 다시 하고 싶은 정도는 낮아요.',
+    tone: 'warning',
+  },
+  EXPAND_EXPERIENCE: {
+    label: '더 해보기',
+    description: '다시 하고 싶지만 아직 해본 경험이 적어요.',
+    tone: 'success',
+  },
+  LOW_PRIORITY: {
+    label: '나중에',
+    description: '해본 정도와 다시 하고 싶은 정도가 모두 낮아요.',
+    tone: 'neutral',
+  },
+}
+
+// 분석 상태: ERD 초안 v1.3 analysis_snapshot.status 의 값 목록.
+export const ANALYSIS_STATUSES = {
+  CURRENT: { label: '최신', tone: 'success' },
+  STALE: { label: '오래됨', tone: 'warning' },
+  INVALIDATED: { label: '다시 분석 필요', tone: 'danger' },
+}
+
+// 근거 종류: ERD 초안 v1.3 analysis_evidence.source_type 의 값 목록.
+export const EVIDENCE_TYPES = [
+  { value: 'EXPERIENCE', label: '경험' },
+  { value: 'CHECKIN', label: '체크인' },
+  { value: 'RETRO', label: '회고' },
+]
+
+// 판단 보류 이유(holdReason). 명세에 값 목록이 없다. PREFERENCE_DAYS_LT_2 는 화면 설계서 S-10 의 예시이고,
+// NO_EVIDENCE 와 question(다음 질문 기본 문구)은 이 화면에서 임시로 정했다.
+const HOLD_REASONS = {
+  PREFERENCE_DAYS_LT_2: {
+    text: '다시 하고 싶은 정도는 체크인이 2일 이상 쌓이면 보여 드려요.',
+    question: '이 직무와 가까운 작업을 하고 나서, 다시 하고 싶은지 1분 체크인으로 남겨 보셨나요?',
+  },
+  NO_EVIDENCE: {
+    text: '이 기간에는 이 직무와 이어지는 기록이 없어요.',
+    question: '이 직무와 가까운 작업을 해본 적이 있나요? 있다면 경험으로 기록해 보세요.',
+  },
+}
+
+const UNKNOWN_HOLD = {
+  text: '근거가 더 쌓이면 보여 드려요.',
+  question: '',
+}
+
+export const quadrantOf = (value) => QUADRANTS[value] ?? null
+export const statusOf = (value) => ANALYSIS_STATUSES[value] ?? ANALYSIS_STATUSES.CURRENT
+export const evidenceTypeLabel = (value) =>
+  EVIDENCE_TYPES.find((t) => t.value === value)?.label ?? String(value ?? '')
+
+/** holdReason 코드를 사용자 문구로 바꾼다. 코드가 없으면 빈 문자열, 모르는 코드는 일반 문구. */
+export function holdReasonText(code) {
+  if (!code) return ''
+  return (HOLD_REASONS[code] ?? UNKNOWN_HOLD).text
+}
+
+/** 근거가 부족한 직무에 보여 줄 기본 "다음 질문". 근거 API 가 nextQuestions 를 주면 그쪽을 먼저 쓴다. */
+export function holdQuestion(code) {
+  if (!code) return ''
+  return (HOLD_REASONS[code] ?? UNKNOWN_HOLD).question
+}
+
+/** 점수 표시. 값이 없으면 "미확인", 정수가 아니면 소수 첫째 자리까지. */
+export function scoreText(value) {
+  if (value === null || value === undefined) return '미확인'
+  return Number.isInteger(value) ? String(value) : value.toFixed(1)
+}
+
+function pad(n) {
+  return String(n).padStart(2, '0')
+}
+
+function formatLocalDate(date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/**
+ * 분석 기본 기간: 오늘까지 최근 14일(오늘 포함). 기본값이 확정되지 않아(화면 설계서 확인 필요 9번)
+ * 예시의 14일을 쓴다. 날짜는 브라우저의 로컬 날짜 기준이다.
+ */
+export function defaultPeriod(days = 14, today = new Date()) {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1))
+  return { periodStart: formatLocalDate(start), periodEnd: formatLocalDate(today) }
+}
+
+const toNumberOrNull = (value) =>
+  value === null || value === undefined || Number.isNaN(Number(value)) ? null : Number(value)
+
+// 직무별 점수 한 줄. 두 축 값과 quadrant 가 모두 있어야 4분면에 찍을 수 있다(plottable).
+function normalizeScore(score) {
+  const experienceScore = toNumberOrNull(score.experienceScore)
+  const preferenceScore = toNumberOrNull(score.preferenceScore)
+  const quadrant = QUADRANTS[score.quadrant] ? score.quadrant : null
+  return {
+    jobRoleId: score.jobRoleId,
+    jobRoleName: score.jobRoleName ?? score.name ?? '',
+    experienceScore,
+    preferenceScore,
+    evidenceCount: score.evidenceCount ?? 0,
+    preferenceDays: score.preferenceDays ?? 0,
+    quadrant,
+    holdReason: score.holdReason ?? null,
+    plottable: quadrant !== null && experienceScore !== null && preferenceScore !== null,
+  }
+}
+
+function normalizeAnalysis(data) {
+  return {
+    id: data.id,
+    status: ANALYSIS_STATUSES[data.status] ? data.status : 'CURRENT',
+    periodStart: data.periodStart,
+    periodEnd: data.periodEnd,
+    exploreGoal: data.exploreGoal ?? null,
+    scores: (data.scores ?? []).map(normalizeScore),
+  }
+}
+
+/**
+ * GET /analyses/latest — 최신 분석 스냅샷. 아직 분석이 없으면 null.
+ * "분석 없음" 응답 모양이 명세에 없어서 404 와 빈 응답(204)을 모두 없음으로 본다.
+ */
+export async function getLatestAnalysis() {
+  try {
+    const { data } = await http.get('/analyses/latest')
+    return data && data.id !== undefined ? normalizeAnalysis(data) : null
+  } catch (e) {
+    if (e?.response?.status === 404) return null
+    throw e
+  }
+}
+
+/**
+ * POST /analyses — 분석 실행(201 스냅샷). 같은 Idempotency-Key 로 다시 보내면 서버가 같은 분석을 돌려준다.
+ * 호출한 쪽은 결과를 getLatestAnalysis() 로 다시 읽는다.
+ * @param {{periodStart: string, periodEnd: string}} payload
+ * @param {string} idempotencyKey
+ */
+export async function createAnalysis(payload, idempotencyKey) {
+  const { data } = await http.post('/analyses', payload, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
+  // 명세상 201 응답 본문이 만든 스냅샷이다. 본문이 없으면 null 을 돌려준다.
+  return data && data.id !== undefined ? normalizeAnalysis(data) : null
+}
+
+// 근거 한 줄. 명세에는 "경험·체크인·회고 링크"만 있고 필드 이름이 없다.
+// ERD 의 analysis_evidence(source_type, source_id)를 기준으로 하고, S-08 로 가는 링크용 experienceId 를 따로 받는다.
+function normalizeEvidence(item, index) {
+  const sourceType = item.sourceType ?? item.type ?? 'EXPERIENCE'
+  const sourceId = item.sourceId ?? item.id
+  return {
+    key: `${sourceType}-${sourceId ?? index}`,
+    sourceType,
+    sourceId,
+    // 체크인·회고는 어느 경험에 붙었는지 알아야 S-08 로 보낼 수 있다.
+    experienceId: item.experienceId ?? (sourceType === 'EXPERIENCE' ? sourceId : null),
+    experimentId: item.experimentId ?? null,
+    doneDate: item.doneDate ?? item.date ?? '',
+    title: item.title ?? item.task ?? item.summary ?? '',
+    tags: (item.competencies ?? []).map((tag) => ({
+      competencyId: tag.competencyId ?? tag.id,
+      name: tag.displayName ?? tag.name ?? '',
+      level: tag.level ?? null,
+    })),
+    reason: item.reason ?? null,
+    immersion: item.immersion ?? null,
+    retryIntent: item.retryIntent ?? null,
+  }
+}
+
+/**
+ * GET /analyses/{id}/roles/{jobRoleId}/evidence — 한 직무의 근거 목록.
+ * 배열 또는 { evidences | items | content, nextQuestions } 모양을 모두 받는다.
+ * @returns {Promise<{ items: Array, nextQuestions: string[] }>}
+ */
+export async function getEvidence(analysisId, jobRoleId) {
+  const { data } = await http.get(`/analyses/${analysisId}/roles/${jobRoleId}/evidence`)
+  const rows = Array.isArray(data) ? data : (data.evidences ?? data.items ?? data.content ?? [])
+  return {
+    items: rows.map(normalizeEvidence),
+    nextQuestions: Array.isArray(data?.nextQuestions) ? data.nextQuestions : [],
+  }
+}
+
+// 근거 ID 문자열("EXP-12")을 종류와 번호로 나눈다. 명세의 가상 예시 형식이며 실제 형식은 미정이다.
+const EVIDENCE_ID_PATTERN = /^([A-Z]+)-(\d+)$/
+
+/**
+ * 브리핑 결과(ai-jobs 의 result)를 화면 모양으로 바꾼다. 필드 모양은 AI 활용 문서 3.1절의 가상 예시를 따른다.
+ * evidences 는 문장별 근거 칩이다. 경험(EXP)만 S-08 로 이어 주고, 나머지는 이름만 보여 준다.
+ */
+export function normalizeBriefing(result) {
+  const claims = (result?.claims ?? []).map((claim, index) => ({
+    key: index,
+    text: claim.text ?? '',
+    evidences: (claim.evidenceIds ?? []).map((raw) => {
+      const match = EVIDENCE_ID_PATTERN.exec(String(raw))
+      return {
+        raw: String(raw),
+        experienceId: match && match[1] === 'EXP' ? Number(match[2]) : null,
+      }
+    }),
+  }))
+  return {
+    summary: result?.summary ?? '',
+    claims,
+    uncertainties: result?.uncertainties ?? [],
+    nextQuestions: result?.nextQuestions ?? [],
+  }
+}

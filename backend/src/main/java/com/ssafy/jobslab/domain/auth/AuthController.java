@@ -38,7 +38,11 @@ public class AuthController {
 			@NotBlank @Size(min = 8, max = 72) String password,
 			@NotBlank @Size(max = 50) String name,
 			@NotBlank @Size(max = 50) String nickname) { }
-	public record UserResponse(long id, String loginId, String nickname, String role) implements java.io.Serializable { }
+	public record UserResponse(long id, String loginId, String nickname, String role) implements java.io.Serializable, java.security.Principal {
+		@Override
+		@com.fasterxml.jackson.annotation.JsonIgnore
+		public String getName() { return loginId; }
+	}
 	public record Availability(boolean available) { }
 
 	@GetMapping("/api/users/check-login-id")

@@ -1,0 +1,246 @@
+// 경험 기록(F1301~F1304)과 역량 선택지의 mock 응답. adapter.js 가 불러 쓴다.
+// 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아간다. 모두 가짜 값이다.
+import { validateExperience } from '../experiences'
+
+const competencies = [
+  { id: 1, displayName: 'REST API 설계' },
+  { id: 2, displayName: 'SQL 작성' },
+  { id: 3, displayName: '요구사항 분석' },
+  { id: 4, displayName: '화면 구현' },
+  { id: 5, displayName: '테스트 설계' },
+  { id: 6, displayName: '데이터 시각화' },
+  { id: 7, displayName: '버전 관리' },
+  { id: 8, displayName: '문서 작성' },
+  { id: 9, displayName: '협업·의사소통' },
+  { id: 10, displayName: '문제 해결' },
+]
+
+const experiences = [
+  {
+    id: 5,
+    doneDate: '2026-11-28',
+    type: 'PROJECT',
+    task: '팀 프로젝트에서 경험 기록 목록 조회 API를 설계하고 구현했어요. 날짜·종류·역량 필터와 페이지 처리를 넣고, 응답 형식을 팀원과 맞췄어요.',
+    outputLink: 'https://example.com/jobslab/pull/52',
+    revision: 1,
+    competencies: [
+      { competencyId: 1, level: 2 },
+      { competencyId: 2, level: 1 },
+    ],
+  },
+  {
+    id: 4,
+    doneDate: '2026-11-25',
+    type: 'ASSIGNMENT',
+    task: '데이터베이스 수업 과제로 쇼핑몰 주문 테이블 6개를 설계하고, 조인 쿼리를 직접 작성해 실행 계획을 비교했어요.',
+    outputLink: null,
+    revision: 1,
+    competencies: [{ competencyId: 2, level: 2 }],
+  },
+  {
+    id: 3,
+    doneDate: '2026-11-18',
+    type: 'CLASS',
+    task: '웹 서비스 수업에서 화면 와이어프레임을 보고 로그인·회원가입 화면을 구현했어요.\n입력 오류 문구와 모바일 화면 배치까지 확인했어요.',
+    outputLink: 'https://example.com/jobslab/login-screen',
+    revision: 2,
+    competencies: [
+      { competencyId: 4, level: 1 },
+      { competencyId: 9, level: 2 },
+    ],
+  },
+  {
+    id: 2,
+    doneDate: '2026-11-10',
+    type: 'SELF',
+    task: '공개 데이터를 내려받아 월별 추이를 차트로 그려 보았어요. 같은 데이터를 막대와 선으로 그려 보며 어떤 차트가 읽기 쉬운지 비교했어요.',
+    outputLink: null,
+    revision: 1,
+    competencies: [
+      { competencyId: 6, level: 2 },
+      { competencyId: 10, level: 2 },
+    ],
+  },
+  {
+    id: 1,
+    doneDate: '2026-10-30',
+    type: 'PROJECT',
+    task: '팀 프로젝트 첫 주에 서비스 요구사항을 정리해 기능 목록 표로 만들고, 팀원 4명과 우선순위를 정했어요.',
+    outputLink: null,
+    revision: 1,
+    competencies: [
+      { competencyId: 3, level: 1 },
+      { competencyId: 8, level: 2 },
+    ],
+  },
+]
+
+const checkins = [
+  {
+    id: 1,
+    experienceId: 5,
+    jobRoleId: 1,
+    reason: 'VOLUNTEER',
+    retryIntent: 5,
+    immersion: 4,
+    difficulty: '필터 조건을 합치는 쿼리가 어려웠어요.',
+    doneDate: '2026-11-28',
+  },
+  {
+    id: 2,
+    experienceId: 3,
+    jobRoleId: null,
+    reason: 'REQUIRED',
+    retryIntent: 3,
+    immersion: null,
+    difficulty: null,
+    doneDate: '2026-11-18',
+  },
+]
+
+let nextId = 6
+
+const nameOf = (id) => competencies.find((c) => c.id === id)?.displayName ?? ''
+
+function toTags(tags) {
+  return tags.map((t) => ({
+    competencyId: t.competencyId,
+    displayName: nameOf(t.competencyId),
+    level: t.level,
+  }))
+}
+
+function listItem(e) {
+  const { id, doneDate, type, task, outputLink, revision } = e
+  return { id, doneDate, type, task, outputLink, revision, competencies: toTags(e.competencies) }
+}
+
+function detail(e) {
+  return { ...listItem(e), checkins: checkins.filter((c) => c.experienceId === e.id) }
+}
+
+/** 지금 기록에 태그로 붙은 역량 id 모음. 직무 기준선 mock 이 "내 기록 있음"을 가릴 때 쓴다. */
+export function recordedCompetencyIds() {
+  return new Set(experiences.flatMap((e) => e.competencies.map((t) => t.competencyId)))
+}
+
+function error(status, code, message, fieldErrors = []) {
+  return { status, data: { code, message, fieldErrors, requestId: 'mock' } }
+}
+
+const notFound = () => error(404, 'EXPERIENCE_NOT_FOUND', '경험 기록을 찾을 수 없어요.')
+
+function checkPayload(body) {
+  const payload = {
+    doneDate: body.doneDate,
+    type: body.type,
+    task: body.task,
+    outputLink: body.outputLink ?? null,
+    competencies: Array.isArray(body.competencies) ? body.competencies : [],
+  }
+  const errors = validateExperience(payload)
+  // 서버는 사전에 없는 역량 id 도 거절한다.
+  if (payload.competencies.some((t) => !competencies.some((c) => c.id === t.competencyId))) {
+    errors.push({ field: 'competencies', reason: '없는 역량이에요.' })
+  }
+  return { payload, errors }
+}
+
+const validationError = (errors) =>
+  error(400, 'VALIDATION_ERROR', '입력한 내용을 확인해 주세요.', errors)
+
+/**
+ * 맞는 요청이 없으면 null. 맞으면 { status, data }.
+ * @param {{ method: string, url: string, params?: object, body: object, loggedIn: boolean }} req
+ */
+export function handleExperienceRequest({ method, url, params = {}, body, loggedIn }) {
+  const isExperience = /^\/experiences(\/\d+)?$/.test(url)
+  if (!isExperience && url !== '/competencies') return null
+  if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+
+  if (method === 'get' && url === '/competencies') {
+    const keyword = String(params.keyword ?? '')
+      .trim()
+      .toLowerCase()
+    return {
+      status: 200,
+      data: competencies.filter((c) => c.displayName.toLowerCase().includes(keyword)),
+    }
+  }
+
+  const idMatch = url.match(/^\/experiences\/(\d+)$/)
+  const target = idMatch ? experiences.find((e) => e.id === Number(idMatch[1])) : null
+
+  if (method === 'get' && url === '/experiences') {
+    const page = Math.max(0, Number(params.page) || 0)
+    const size = Math.max(1, Number(params.size) || 20)
+    const rows = experiences
+      .filter((e) => !params.from || e.doneDate >= params.from)
+      .filter((e) => !params.to || e.doneDate <= params.to)
+      .filter((e) => !params.type || e.type === params.type)
+      .filter(
+        (e) =>
+          !params.competencyId ||
+          e.competencies.some((t) => t.competencyId === Number(params.competencyId)),
+      )
+      .sort((a, b) => b.doneDate.localeCompare(a.doneDate) || b.id - a.id)
+    return {
+      status: 200,
+      data: {
+        content: rows.slice(page * size, page * size + size).map(listItem),
+        page,
+        size,
+        totalElements: rows.length,
+      },
+    }
+  }
+
+  if (method === 'post' && url === '/experiences') {
+    const { payload, errors } = checkPayload(body)
+    if (errors.length) return validationError(errors)
+    const created = {
+      id: nextId++,
+      ...payload,
+      task: payload.task.trim(),
+      revision: 1,
+      competencies: payload.competencies.map((t) => ({ ...t })),
+    }
+    experiences.push(created)
+    return { status: 201, data: { id: created.id } }
+  }
+
+  if (idMatch && method === 'get')
+    return target ? { status: 200, data: detail(target) } : notFound()
+
+  if (idMatch && method === 'patch') {
+    if (!target) return notFound()
+    const { payload, errors } = checkPayload(body)
+    if (errors.length) return validationError(errors)
+    Object.assign(target, {
+      ...payload,
+      task: payload.task.trim(),
+      revision: target.revision + 1,
+      competencies: payload.competencies.map((t) => ({ ...t })),
+    })
+    return { status: 200, data: detail(target) }
+  }
+
+  if (idMatch && method === 'delete') {
+    if (!target) return notFound()
+    experiences.splice(experiences.indexOf(target), 1)
+    for (let i = checkins.length - 1; i >= 0; i--) {
+      if (checkins[i].experienceId === target.id) checkins.splice(i, 1)
+    }
+    return { status: 204, data: null }
+  }
+
+  return null
+}
+
+/**
+ * 분석 mock(analyses.js)이 근거 기록을 읽을 때 쓴다. 안쪽 배열을 그대로 돌려주므로 읽기만 한다.
+ * 경험을 고치거나 지우면 분석이 오래됨·무효로 바뀌는 흐름을 보여 주려고 둔다.
+ */
+export function peekExperienceData() {
+  return { experiences, checkins, competencies }
+}

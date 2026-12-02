@@ -2,6 +2,12 @@
 // 데이터는 화면 흐름을 확인할 만큼만 두고, 모두 가짜 값이다.
 // 실제 API 명세(직무실험실_API명세_초안_v1.3)의 경로·필드 이름을 따른다.
 import { AxiosError } from 'axios'
+import { briefingResult, handleAnalysisRequest } from './analyses'
+import { handleExperienceRequest } from './experiences'
+import { handleCompareRequest } from './compare'
+import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
+import { handleJobRoleRequest } from './jobRoles'
+import { handlePostingRequest } from './postings'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
@@ -31,7 +37,7 @@ function writeSession(user) {
 const PENDING_MS = 1500
 const FINISH_MS = 4000
 let nextJobId = 1
-const jobs = new Map() // id → { id, feature, fail, startedAt }
+const jobs = new Map() // id → { id, feature, snapshotId, fail, startedAt }
 const jobsByKey = new Map() // Idempotency-Key → id
 
 function jobView(job) {
@@ -48,7 +54,13 @@ function jobView(job) {
   return {
     id: job.id,
     status: 'SUCCEEDED',
-    result: { summary: '테스트용 AI 결과입니다. (mock)' },
+    // 브리핑은 분석별, 회고 코칭은 실험별 가짜 결과, 나머지는 공통 문구
+    result:
+      job.feature === 'BRIEFING'
+        ? briefingResult(job.snapshotId)
+        : job.feature === 'RETRO'
+          ? retroCoachingResult(job.experimentId)
+          : { summary: '테스트용 AI 결과입니다. (mock)' },
   }
 }
 
@@ -125,10 +137,14 @@ function handle(config) {
     const job = {
       id: nextJobId++,
       feature: body.feature,
+      snapshotId: body.snapshotId ?? null,
       fail: body.fail === true,
+      experimentId: body.experimentId ?? null,
       startedAt: Date.now(),
     }
     jobs.set(job.id, job)
+    // 실험 제안 작업이면 이 작업의 제안 목록을 함께 만들어 둔다(GET /experiment-proposals?aiJobId=).
+    if (job.feature === 'EXPERIMENT') registerProposalJob(job.id, body.jobRoleId)
     if (key) jobsByKey.set(key, job.id)
     return respond(config, 202, jobView(job))
   }
@@ -145,6 +161,64 @@ function handle(config) {
       return respond(config, 202, jobView(job))
     }
   }
+
+  // 경험 기록(F1301~F1304)과 역량 선택지
+  const experienceResult = handleExperienceRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+  })
+  if (experienceResult) return respond(config, experienceResult.status, experienceResult.data)
+
+  // 직무 4종(JL02): 목록·상세는 공개, 기준선만 회원 전용
+  const jobRoleResult = handleJobRoleRequest({
+    method,
+    url,
+    params: config.params,
+    loggedIn: sessionUser !== null,
+  })
+  if (jobRoleResult) return respond(config, jobRoleResult.status, jobRoleResult.data)
+
+  // 직무 분석(F1305, JL07)과 근거 목록
+  const analysisResult = handleAnalysisRequest({
+    method,
+    url,
+    body,
+    idempotencyKey: config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key'],
+    loggedIn: sessionUser !== null,
+  })
+  if (analysisResult) return respond(config, analysisResult.status, analysisResult.data)
+
+  // 분석 전후 비교(JL10)
+  const compareResult = handleCompareRequest({
+    method,
+    url,
+    params: config.params,
+    loggedIn: sessionUser !== null,
+  })
+  if (compareResult) return respond(config, compareResult.status, compareResult.data)
+
+  // 실험(JL08): AI 제안 목록·수락, 실험 CRUD, 상태 변경
+  const experimentResult = handleExperimentRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+  })
+  if (experimentResult) return respond(config, experimentResult.status, experimentResult.data)
+
+  // 공고(JL03·JL04): 등록 공고·실시간 공고·기술 검색은 공개, 추천순·내 공백 역량·스크랩은 회원 전용
+  const postingResult = handlePostingRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+  })
+  if (postingResult) return respond(config, postingResult.status, postingResult.data)
 
   return respond(
     config,

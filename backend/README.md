@@ -46,12 +46,14 @@
 
 - `./gradlew build`는 MySQL이 꺼져 있어도, `.env`가 없어도 통과한다. 일반 테스트는 `test` 프로필의 H2에 루트 스키마와 사전 시드를 적용한다.
 - `bootRun`은 MySQL이 떠 있고 `DB_*` 값이 있어야 한다.
-- 기존 DB에 이전 `schema.sql`을 이미 적용했다면 [회원 테이블 마이그레이션](../data/migrations/2026-12-01-app-user.sql)을 한 번 적용한다. 새 DB에는 최신 `schema.sql`을 적용하며 마이그레이션을 중복 실행하지 않는다.
+- 기존 DB는 최신 `schema.sql`의 `users` 등 필요한 테이블을 별도 마이그레이션으로 적용해야 한다. 기존 `app_user` 계정은 자동 이전하지 않으므로 ID 충돌과 외래 키를 확인한 뒤 이전한다.
 - 떠 있는지 확인하려면 `GET /api/health`를 부른다. `{"status":"UP"}`이 오면 된다.
 
 ### 3. 초기 스키마와 사전 시드
 
-MySQL 8.4에 빈 데이터베이스를 만들고, 해당 DB를 선택한 MySQL 클라이언트에서 저장소 루트를 기준으로 한 번만 실행한다.
+저장소 루트의 `docker-compose.yml`로 MySQL 8.4를 띄우면 아래 두 파일과 공고 40건 시드가 처음 한 번 자동으로 들어간다. (`docker compose up -d`, 루트 README 5.3)
+
+직접 설치한 MySQL 8.4를 쓸 때는 빈 데이터베이스를 만들고, 해당 DB를 선택한 MySQL 클라이언트에서 저장소 루트를 기준으로 한 번만 실행한다.
 
 ```sql
 SOURCE schema.sql;
