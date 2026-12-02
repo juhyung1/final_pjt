@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 ChallengeDtos 의 record 와 맞춘다. -->
+<mapper namespace="com.ssafy.jobslab.domain.challenge.mapper.ChallengeMapper">
+
+  <sql id="challengeSelect">
+    SELECT c.id, c.title, c.description, c.job_role_id, jr.name AS job_role_name, c.image_path, c.start_date,
+      c.end_date, c.target_count
+    FROM challenge c
+      JOIN job_role jr ON jr.id = c.job_role_id
+  </sql>
+
+  <!--
+    지금도 유효한 인증: 활동이 남아 있고, 그 날짜(체크인 날짜·실험 회고 저장일)가 아직 챌린지 기간 안이며 실험은 완료 상태.
+    인증 표에는 활동 FK 가 없어(종류가 둘) 활동을 지우거나 날짜를 고쳐도 인증 행이 남는다. 그래서 읽을 때 다시 확인한다.
+    ct·ck·ex·r·ch 별칭을 쓰는 쿼리에서 WHERE 조건으로 넣는다.
+  -->
+  <sql id="validCertification">
+    ((ct.activity_type = 'CHECKIN' AND ck.done_date BETWEEN ch.start_date AND ch.end_date)
+      OR (ct.activity_type = 'EXPERIMENT' AND ex.status = 'COMPLETED'
+          AND CAST(r.created_at AS DATE) BETWEEN ch.start_date AND ch.end_date))
+  </sql>
+
+  <sql id="certificationJoins">
+    LEFT JOIN checkin ck ON ct.activity_type = 'CHECKIN' AND ck.id = ct.activity_id
+    LEFT JOIN experience e ON e.id = ck.experience_id
+    LEFT JOIN experiment ex ON ct.activity_type = 'EXPERIMENT' AND ex.id = ct.activity_id
+    LEFT JOIN retrospective r ON r.experiment_id = ex.id
+  </sql>
+
+  <sql id="achievedCount">
+    (SELECT COUNT(*) FROM certification ct
+       JOIN participation pp ON pp.id = ct.participation_id
+       JOIN challenge ch ON ch.id = pp.challenge_id
+       <include refid="certificationJoins"/>
+     WHERE ct.participation_id = p.id AND <include refid="validCertification"/>)
+  </sql>
+
+  <select id="findChallenges" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$ChallengeRow">
+    <include refid="challengeSelect"/>
+    WHERE c.deleted = FALSE
+    ORDER BY c.id DESC
+  </select>
+
+  <select id="findChallenge" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$ChallengeRow">
+    <include refid="challengeSelect"/>
+    WHERE c.id = #{id} AND c.deleted = FALSE
+  </select>
+
+  <select id="lockChallenge" resultType="long">
+    SELECT id FROM challenge WHERE id = #{id} AND deleted = FALSE FOR UPDATE
+  </select>
+
+  <select id="existsJobRole" resultType="boolean">
+    SELECT COUNT(*) > 0 FROM job_role WHERE id = #{id}
+  </select>
+
+  <insert id="insertChallenge" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO challenge (job_role_id, title, description, image_path, start_date, end_date, target_count, created_by)
+    VALUES (#{jobRoleId}, #{title}, #{description}, #{imagePath}, #{startDate}, #{endDate}, #{targetCount}, #{createdBy})
+  </insert>
+
+  <update id="softDeleteChallenge">
+    UPDATE challenge SET deleted = TRUE WHERE id = #{id} AND deleted = FALSE
+  </update>
+
+  <select id="findMyParticipations" flushCache="true" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$ParticipationRow">
+    SELECT p.id, p.challenge_id, p.status, p.joined_at, <include refid="achievedCount"/> AS achieved
+    FROM participation p
+    WHERE p.user_id = #{userId}
+  </select>
+
+  <select id="findParticipation" flushCache="true" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$ParticipationRow">
+    SELECT p.id, p.challenge_id, p.status, p.joined_at, <include refid="achievedCount"/> AS achieved
+    FROM participation p
+    WHERE p.challenge_id = #{challengeId} AND p.user_id = #{userId}
+  </select>
+
+  <insert id="insertParticipation">
+    INSERT INTO participation (challenge_id, user_id, status) VALUES (#{challengeId}, #{userId}, 'JOINED')
+  </insert>
+
+  <update id="updateParticipationStatus">
+    UPDATE participation SET status = #{status}
+    <if test="status == 'JOINED'">, joined_at = CURRENT_TIMESTAMP</if>
+    WHERE id = #{id}
+  </update>
+
+  <!-- 활동 요약: 체크인은 연결된 경험의 작업, 실험은 작업. 날짜는 체크인 날짜·회고 저장일. 유효한 인증만 보인다. -->
+  <select id="findCertifications" flushCache="true" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$Certification">
+    SELECT ct.id, ct.activity_type, ct.activity_id,
+      CASE WHEN ct.activity_type = 'CHECKIN' THEN e.task ELSE ex.task END AS label,
+      CASE WHEN ct.activity_type = 'CHECKIN' THEN ck.done_date ELSE CAST(r.created_at AS DATE) END AS activity_date,
+      ct.created_at
+    FROM certification ct
+      JOIN participation pp ON pp.id = ct.participation_id
+      JOIN challenge ch ON ch.id = pp.challenge_id
+      <include refid="certificationJoins"/>
+    WHERE ct.participation_id = #{participationId} AND <include refid="validCertification"/>
+    ORDER BY ct.created_at DESC, ct.id DESC
+  </select>
+
+  <select id="findMyCheckin" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$ActivityRow">
+    SELECT ck.id, e.task AS label, ck.done_date AS date, NULL AS status
+    FROM checkin ck
+      JOIN experience e ON e.id = ck.experience_id
+    WHERE ck.id = #{id} AND ck.user_id = #{userId}
+  </select>
+
+  <select id="findMyExperiment" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$ActivityRow">
+    SELECT ex.id, ex.task AS label, CAST(r.created_at AS DATE) AS date, ex.status
+    FROM experiment ex
+      LEFT JOIN retrospective r ON r.experiment_id = ex.id
+    WHERE ex.id = #{id} AND ex.owner_id = #{userId}
+  </select>
+
+  <insert id="insertCertification">
+    INSERT INTO certification (participation_id, activity_type, activity_id)
+    VALUES (#{participationId}, #{activityType}, #{activityId})
+  </insert>
+
+  <delete id="deleteCertification">
+    DELETE FROM certification
+    WHERE participation_id = #{participationId} AND activity_type = #{activityType} AND activity_id = #{activityId}
+  </delete>
+
+</mapper>

@@ -39,3 +39,5 @@ data/raw/
 # 파이썬 실행 캐시
 __pycache__/
 *.pyc
+# 챌린지 이미지 업로드 폴더
+uploads/
