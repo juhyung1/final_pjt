@@ -9,6 +9,11 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+  # 챌린지 이미지 5MB 이하 (F1312). 기본값 1MB 라 늘린다. 넘으면 413.
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 server:
   servlet:
@@ -30,6 +35,9 @@ springdoc:
 
 # 키 이름만 둔다. 값은 .env 에서 채운다.
 app:
+  # 업로드 파일(챌린지 이미지)을 둘 폴더. 서버 실행 위치 기준.
+  upload:
+    dir: ${UPLOAD_DIR:uploads}
   ai:
     api-key: ${AI_API_KEY:}
     # SSAFY GMS 의 OpenAI 호환 주소와 기본 모델. 키가 아니므로 기본값을 여기 둔다.

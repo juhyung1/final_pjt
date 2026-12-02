@@ -8,6 +8,7 @@ import { handleCompareRequest } from './compare'
 import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
 import { handleGapRequest, handlePostingRequest } from './postings'
+import { handleHomeRequest } from './home'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
@@ -222,6 +223,15 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (jobRoleResult) return respond(config, jobRoleResult.status, jobRoleResult.data)
+
+  // 홈(JL12): 경험·실험·스크랩 mock 의 값을 모아 만든다. 회원 전용
+  const homeResult = handleHomeRequest({
+    method,
+    url,
+    loggedIn: sessionUser !== null,
+    userId: sessionUser?.id,
+  })
+  if (homeResult) return respond(config, homeResult.status, homeResult.data)
 
   // 직무 분석(F1305, JL07)과 근거 목록
   const analysisResult = handleAnalysisRequest({
