@@ -359,6 +359,7 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 - 정답은 임주형과 유예린이 일부를 교차 라벨링하고, 다른 부분은 합의해 확정한다.
 - F1 = 2 × 정밀도 × 재현율 ÷ (정밀도 + 재현율). 정답 기술이 없는 공고의 오탐도 따로 기록한다.
 - 같은 정답으로 단순 기술명 사전 매칭도 평가해 비교한다. 개선이 없으면 사전 매칭과 검수를 먼저 쓴다.
+- 도구 (12/02 준비): 정답은 `data/eval/extract_gold/labels.csv`, 평가용 추출은 `tune_extract.py --split EVAL --final-eval`(이 플래그 없이는 거부), 채점은 `data/scripts/eval_extract.py`. 사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다. 순서: [정답 README](../data/eval/extract_gold/README.md)
 - 목표에 못 미치면 운영자 검수를 거친 결과만 화면에 보여 준다.
 
 ### 4.3 사람 검토 규칙
