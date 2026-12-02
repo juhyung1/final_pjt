@@ -4,6 +4,7 @@
 import { AxiosError } from 'axios'
 import { briefingResult, handleAnalysisRequest } from './analyses'
 import { handleExperienceRequest } from './experiences'
+import { handleExperimentRequest, registerProposalJob } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
 
 const LATENCY_MS = 300
@@ -131,6 +132,8 @@ function handle(config) {
       startedAt: Date.now(),
     }
     jobs.set(job.id, job)
+    // 실험 제안 작업이면 이 작업의 제안 목록을 함께 만들어 둔다(GET /experiment-proposals?aiJobId=).
+    if (job.feature === 'EXPERIMENT') registerProposalJob(job.id, body.jobRoleId)
     if (key) jobsByKey.set(key, job.id)
     return respond(config, 202, jobView(job))
   }
@@ -176,6 +179,16 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (analysisResult) return respond(config, analysisResult.status, analysisResult.data)
+
+  // 실험(JL08): AI 제안 목록·수락, 실험 CRUD, 상태 변경
+  const experimentResult = handleExperimentRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+  })
+  if (experimentResult) return respond(config, experimentResult.status, experimentResult.data)
 
   return respond(
     config,
