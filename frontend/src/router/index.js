@@ -2,10 +2,20 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 // S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
-// meta.auth: 회원 전용, meta.admin: 운영자 전용, 없으면 공개.
+// meta.auth: 회원 전용, meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면, 없으면 공개.
 const routes = [
-  { path: '/login', name: 'Login', component: () => import('@/views/auth/LoginView.vue') },
-  { path: '/signup', name: 'Signup', component: () => import('@/views/auth/SignupView.vue') },
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/auth/LoginView.vue'),
+    meta: { guestOnly: true },
+  },
+  {
+    path: '/signup',
+    name: 'Signup',
+    component: () => import('@/views/auth/SignupView.vue'),
+    meta: { guestOnly: true },
+  },
   {
     path: '/me',
     name: 'MyPage',
@@ -170,6 +180,12 @@ const routes = [
     component: () => import('@/views/admin/AdminUserView.vue'),
     meta: { admin: true },
   },
+  // 없는 경로. 맨 마지막에 둔다.
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'NotFound',
+    component: () => import('@/views/NotFoundView.vue'),
+  },
 ]
 
 const router = createRouter({
@@ -182,12 +198,18 @@ router.beforeEach(async (to) => {
   const auth = useAuthStore()
   await auth.ensureLoaded()
 
-  if (to.meta.auth && !auth.isLoggedIn) {
+  // 회원·운영자 화면에 비로그인으로 오면 로그인으로 보내고, 로그인 뒤 원래 경로로 돌아오게 한다.
+  if ((to.meta.auth || to.meta.admin) && !auth.isLoggedIn) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
+  // 로그인한 일반 회원이 운영자 화면에 오면 홈으로 보낸다.
   if (to.meta.admin && !auth.isAdmin) {
-    // 비로그인 운영자 화면 접근도 로그인이 아니라 홈으로 보낸다(홈은 다시 로그인 가드를 탄다).
     return { path: '/' }
+  }
+  // 이미 로그인했으면 로그인·가입 화면 대신 돌아갈 곳(redirect, 같은 사이트 경로만) 또는 홈으로 보낸다.
+  if (to.meta.guestOnly && auth.isLoggedIn) {
+    const r = to.query.redirect
+    return typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : '/'
   }
 })
 
