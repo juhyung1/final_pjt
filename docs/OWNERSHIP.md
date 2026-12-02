@@ -51,5 +51,6 @@
 | 최종 보고서 README·실행 방법 | [README.md](../README.md) | [변경 기록](ares-0410/changes/2026-12-02-README-실행-방법.md) |
 | 라우터 가드·없는 경로 | [router/index.js](../frontend/src/router/index.js) · [NotFoundView.vue](../frontend/src/views/NotFoundView.vue) | [변경 기록](ares-0410/changes/2026-12-02-라우터-가드-없는-경로.md) |
 | 1단계 통합 점검 | [vite.config.js](../frontend/vite.config.js) · [ProposalCard.vue](../frontend/src/components/experiment/ProposalCard.vue) | [점검 기록](ares-0410/changes/2026-12-02-1단계-통합-점검.md) |
+| 회원가입 첫 시도 재현 확인 | [SignupView.vue](../frontend/src/views/auth/SignupView.vue) · [http.js](../frontend/src/api/http.js) | [재현 기록](ares-0410/changes/2026-12-02-회원가입-첫-시도-재현.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
