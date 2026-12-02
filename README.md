@@ -122,6 +122,7 @@ flowchart LR
 
 ### 5.2 환경 변수
 
+- 가장 먼저 루트의 `.env.example`을 복사해 같은 폴더에 `.env`를 만든다. (Git Bash·macOS `cp .env.example .env`, 명령 프롬프트 `copy .env.example .env`, PowerShell `Copy-Item .env.example .env`). DB·Back-End 단계는 모두 이 파일을 쓴다.
 - 키와 비밀번호는 코드와 문서에 쓰지 않는다. 이름만 `.env.example`에 적고, 값은 각자 `.env`에 넣는다.
 - `.env`는 커밋하지 않는다.
 
@@ -150,7 +151,7 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 
 ### 5.4 Back-End
 
-1. 루트의 `.env.example`을 복사해 같은 폴더에 `.env`를 만들고 값을 채운다. (Git Bash·macOS `cp .env.example .env`, 명령 프롬프트 `copy .env.example .env`, PowerShell `Copy-Item .env.example .env`)
+1. 5.2에서 만든 루트의 `.env`를 그대로 쓴다. 다시 복사하지 않는다(채운 값이 덮어써진다).
 2. `backend` 폴더에서 서버를 실행한다: Git Bash·macOS `./gradlew bootRun`, PowerShell `.\gradlew.bat bootRun`, 명령 프롬프트 `gradlew.bat bootRun`. 서버는 루트의 `.env`를 읽는다.
 3. 확인: `http://localhost:8080/api/health` 가 `{"status":"UP"}` 를 준다.
 4. Swagger UI 주소: `http://localhost:8080/swagger-ui.html`
