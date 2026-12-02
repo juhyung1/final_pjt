@@ -150,7 +150,14 @@ async function recoverSaved(targetId) {
   try {
     const current = await getExperiment(targetId)
     const retro = current?.retrospective
-    const same = retro && retro.actual.trim() === form.actual.trim()
+    // 저장된 회고가 지금 폼의 모든 값과 같을 때만 성공으로 본다. 하나라도 다르면 고친 내용이 저장되지 않은 것이다.
+    const text = (v) => (v ?? '').trim()
+    const same =
+      retro &&
+      text(retro.actual) === text(form.actual) &&
+      text(retro.outputLink) === text(form.outputLink) &&
+      text(retro.difficulty) === text(form.difficulty) &&
+      (retro.retryIntent ?? null) === (form.retryIntent ?? null)
     return current?.status === 'COMPLETED' && same ? current : null
   } catch {
     return null

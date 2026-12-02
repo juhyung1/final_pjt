@@ -222,6 +222,21 @@ export const RETRY_INTENT_LEVELS = [
  * @param {{actual: string, outputLink?: string, difficulty?: string, retryIntent?: number|null}} payload
  */
 export function validateRetrospective(payload) {
+  return collectRetroErrors(payload)
+}
+
+// http(s) 주소인지 URL 로 해석해서 본다. 정규식만 쓰면 https://? 같은 깨진 주소도 통과한다.
+function isHttpUrl(value) {
+  if (/\s/.test(value)) return false
+  try {
+    const url = new URL(value)
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname.length > 0
+  } catch {
+    return false
+  }
+}
+
+function collectRetroErrors(payload) {
   const errors = []
   const actual = (payload.actual ?? '').trim()
   if (!actual) errors.push({ field: 'actual', reason: '실제로 한 일을 적어 주세요.' })
@@ -232,7 +247,7 @@ export function validateRetrospective(payload) {
     })
   }
   const link = (payload.outputLink ?? '').trim()
-  if (link && !/^https?:\/\/\S+$/i.test(link)) {
+  if (link && !isHttpUrl(link)) {
     errors.push({
       field: 'outputLink',
       reason: 'http:// 또는 https:// 로 시작하는 주소를 적어 주세요.',
