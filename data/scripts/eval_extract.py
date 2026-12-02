@@ -94,14 +94,18 @@ def score(gold, pred):
             "confusion": {f"{g}->{p}": n for (g, p), n in sorted(confusion.items())}, "perPosting": per_posting}
 
 
-def tune_dictionary(aliases):
-    """조정용 v4 결과의 기술 이름 (평가용 정답과 무관한 고정 사전)."""
+def tune_dictionary(directory=TUNE_DICT_FROM):
+    """조정용 v4 결과에 나온 기술 표기 전부 (평가용 정답과 무관한 고정 사전).
+
+    같은 기술의 다른 표기(Spring Boot·스프링부트)도 모두 남겨 본문에서 찾고, 별칭 합치기는 찾은 뒤 merge 에서 한다.
+    표기만 다른 것(대소문자·공백·점)은 하나만 둔다.
+    """
     names = {}
-    for f in TUNE_DICT_FROM.glob("*.json"):
+    for f in Path(directory).glob("*.json"):
         if f.stem.isdigit():
             for k in json.loads(f.read_text(encoding="utf-8")).get("kept", []):
                 if k.get("skill"):
-                    names.setdefault(key(k["skill"], aliases), k["skill"])
+                    names.setdefault(norm(k["skill"]), k["skill"])
     return sorted(names.values())
 
 
@@ -147,6 +151,14 @@ def self_test():
     bodies = {"1": "Java·Spring Boot 경험, JavaScript 아님", "2": "React 개발", "3": "협업 능력"}
     b = baseline(["1", "2", "3"], ["Java", "JavaScript", "Spring Boot", "React", "Kafka"], aliases, bodies)
     assert set(b["1"]) == {"java", "javascript", "springboot"} and set(b["2"]) == {"react"} and b["3"] == {}
+    # Codex PR #60: 같은 기술의 다른 표기가 사전에 있으면 둘 다 찾는다
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        Path(tmp, "1.json").write_text(json.dumps({"kept": [{"skill": "Spring Boot"}, {"skill": "spring boot"}]}), encoding="utf-8")
+        Path(tmp, "2.json").write_text(json.dumps({"kept": [{"skill": "스프링부트"}]}), encoding="utf-8")
+        d = tune_dictionary(tmp)
+    assert sorted(d) == ["Spring Boot", "스프링부트"], d
+    assert set(baseline(["9"], d, aliases, {"9": "스프링부트 개발"})["9"]) == {"springboot"}
     print("self-test ok")
 
 
@@ -170,7 +182,7 @@ def main():
         raise SystemExit("정답이 비어 있다")
     result = {"ai": score(gold, load_pred(args.pred, aliases))}
     if args.baseline:
-        dictionary = tune_dictionary(aliases)
+        dictionary = tune_dictionary()
         result["dictionary"] = score(gold, baseline(list(gold), dictionary, aliases, eval_bodies(list(gold))))
         result["dictionarySize"] = len(dictionary)
     print("| 방식 | 정밀도 | 재현율 | micro F1 |\n|---|---|---|---|")

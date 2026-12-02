@@ -209,7 +209,7 @@ def summary_row(d):
             "ms": d.get("latencyMs")}
 
 
-def report(version):
+def report(version, root=OUT):
     """버전의 결과 파일을 모아 자동 지표를 낸다. 정답 라벨이 없으므로 F1 이 아니라 품질 신호다.
 
     - 본문에 없는 기술: 기술 이름(공백·점·하이픈 무시)이 본문 어디에도 없다 → 지어냈거나 knownSkills 를 베꼈을 가능성
@@ -219,7 +219,7 @@ def report(version):
     bodies = {p["id"]: p["body"][:MAX_BODY] for p in csv.DictReader(POSTINGS.open(encoding="utf-8"))}
     total = {"postings": 0, "failed": 0, "kept": 0, "dropped": {}, "types": {t: 0 for t in sorted(TYPES)},
              "skills": 0, "skillNotInBody": [], "skillNotInQuote": 0, "movedQuotes": 0, "tokens": 0}
-    for f in sorted((OUT / version).glob("[0-9]*.json"), key=lambda x: int(x.stem)):
+    for f in sorted((root / version).glob("[0-9]*.json"), key=lambda x: int(x.stem)):
         d = json.loads(f.read_text(encoding="utf-8"))
         total["postings"] += 1
         total["tokens"] += d["usage"].get("total_tokens", 0)
@@ -239,7 +239,7 @@ def report(version):
                 if norm(k["skill"]) not in norm(k["quote"]):
                     total["skillNotInQuote"] += 1
     print(json.dumps(total, ensure_ascii=False, indent=1))
-    (OUT / version / "report.json").write_text(json.dumps(total, ensure_ascii=False, indent=2), encoding="utf-8")
+    (root / version / "report.json").write_text(json.dumps(total, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def main():
@@ -254,7 +254,7 @@ def main():
     if args.split == "EVAL" and not args.final_eval:
         parser.error("평가용(EVAL)은 최종 평가 때만 돌린다. 맞으면 --final-eval 을 함께 준다")
     if args.report:
-        report(args.report)
+        report(args.report, OUT_EVAL if args.split == "EVAL" else OUT)
         return
 
     key = read_env_key()

@@ -31,4 +31,6 @@
 3. 채점: `python -X utf8 data/scripts/eval_extract.py --pred data/eval/extract_eval/<버전> --baseline --out data/eval/extract_eval/<버전>/score.json`
 4. 05 문서 5.3 표·혼동행렬·실패 사례 채우기
 
-사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다 (평가용 정답에서 만들면 누설).
+사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다 (평가용 정답에서 만들면 누설). 같은 기술의 다른 표기(`Spring Boot`·`스프링부트`)도 모두 남겨 본문에서 찾고, 찾은 뒤 `aliases.csv`로 합친다 (Codex PR #60 지적: 첫 표기만 남기면 사전 매칭 재현율이 낮게 나온다).
+
+`tune_extract.py --report <버전> --split EVAL --final-eval`은 평가용 결과 폴더(`data/eval/extract_eval/`)를 읽는다 (Codex PR #60 지적: 처음엔 조정용 보고서를 덮어썼다).
