@@ -35,3 +35,7 @@ application-secret.yml
 
 # 공공데이터 원본 (용량이 커서 제외, 받는 곳은 data/README.md)
 data/raw/
+
+# 파이썬 실행 캐시
+__pycache__/
+*.pyc
