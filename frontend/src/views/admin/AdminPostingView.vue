@@ -62,7 +62,10 @@ function move(next) { page.value = next; load() }
 function blankForm() {
   return { title: '', company: '', jobRoleId: '', careerCondition: 'ANY', sourceUrl: '', body: '', publishedAt: '', expiresAt: '', evalSplit: '' }
 }
+// 수정 버튼을 연달아 누르면 상세 응답 순서가 뒤바뀔 수 있다. 마지막으로 누른 요청의 응답만 폼에 넣는다.
+let editSeq = 0
 function create() {
+  editSeq++
   editingId.value = null
   Object.assign(form, blankForm())
   formError.value = ''
@@ -70,15 +73,17 @@ function create() {
   modalOpen.value = true
 }
 async function edit(item) {
+  const seq = ++editSeq
   formError.value = ''
   try {
     const data = await getAdminPosting(item.id)
+    if (seq !== editSeq) return
     editingId.value = item.id
     Object.assign(form, blankForm(), data)
     for (const key of ['sourceUrl', 'body', 'publishedAt', 'expiresAt', 'evalSplit']) form[key] ??= ''
     errors.value = {}
     modalOpen.value = true
-  } catch (e) { error.value = toApiError(e) }
+  } catch (e) { if (seq === editSeq) error.value = toApiError(e) }
 }
 async function save() {
   if (saving.value) return
