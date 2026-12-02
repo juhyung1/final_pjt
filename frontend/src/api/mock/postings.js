@@ -770,7 +770,7 @@ function buildGap(jobRoleId) {
       b.requiredPostingCount - a.requiredPostingCount ||
       a.competencyId - b.competencyId,
   )
-  const strip = ({ skillId, ...rest }) => rest
+  const strip = ({ skillId: _skillId, ...rest }) => rest
   return {
     jobRoleId,
     jobRoleName: ROLE_NAMES[jobRoleId],
