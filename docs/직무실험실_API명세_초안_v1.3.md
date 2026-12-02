@@ -226,7 +226,7 @@
 - 상태 전이: `PLANNED → IN_PROGRESS → COMPLETED / STOPPED`
 - `COMPLETED`는 회고가 있어야 한다. 없으면 409.
 - 시작할 때 `beforeSnapshotId`, 회고 후 `afterSnapshotId`를 서버가 채운다.
-- 구현 (W1-13, 12/02): 제안 조회·수락, 직접 작성, 목록·상세·수정·삭제. 상태 전이와 회고는 W2-02에서 연다. 본인 것만 보이고 남의 것은 404다.
+- 구현 (W1-13, 12/02): 제안 조회·수락, 직접 작성, 목록·상세·수정·삭제. 본인 것만 보이고 남의 것은 404다.
   - 제안 목록: `{content[{id, aiJobId, jobRoleId, jobRoleName, task, reason, budgetMinutes, expectedOutput, criterion, retroQuestion, evidence, experimentId}], availableMinutes}`. `experimentId`는 이미 수락한 실험이다. 400 `NOT_EXPERIMENT_JOB`, 404 `AI_JOB_NOT_FOUND`, 409 `AI_JOB_NOT_SUCCEEDED`·`ANALYSIS_INVALIDATED`.
   - 수락: 보낸 칸만 바꾸고 나머지는 제안 값. 한 제안에서 실험은 하나(`proposal_id` UNIQUE)라 다시 수락하면 처음 만든 실험을 201로 준다. 404 `PROPOSAL_NOT_FOUND`.
   - 실험 응답: `{id, jobRoleId, jobRoleName, proposalId, task, budgetMinutes, expectedOutput, criterion, status, stopReason, beforeSnapshotId, afterSnapshotId, retrospective{actual, outputLink, difficulty, retryIntent, createdAt}|null, createdAt, updatedAt}`.
@@ -234,6 +234,11 @@
   - 목록: 최신순 페이지(`page`·`size` 최대 50). 400 `INVALID_STATUS`·`INVALID_PAGE`.
   - 수정(PATCH): `PLANNED`일 때만, 보낸 칸만 바꾼다. 결과물·완료 조건을 빈 문자열로 보내면 지운다. 아니면 409 `EXPERIMENT_NOT_EDITABLE`. 404 `EXPERIMENT_NOT_FOUND`.
   - 삭제: 회고도 함께 지운다. 게시글에 연결된 실험은 409 `EXPERIMENT_REFERENCED`.
+- 구현 (W2-02, 12/02): 상태 전이와 회고 저장. 응답은 둘 다 위 실험 응답이다.
+  - 상태(PATCH `/status`): `IN_PROGRESS`(시작)는 `PLANNED`에서만, `STOPPED`(중단)는 `IN_PROGRESS`에서만. 그 밖은 409 `INVALID_STATUS_TRANSITION`, `COMPLETED`는 409 `RETROSPECTIVE_REQUIRED`(회고 저장으로만 완료), 모르는 값은 400 `INVALID_STATUS`. 이미 그 상태면 그대로 200. `stopReason`은 255자, 앞뒤 공백 제거.
+  - 시작 때 서버가 분석을 새로 만들어 `beforeSnapshotId`로 둔다. 기간은 최신 분석의 시작일 ~ 오늘(분석이 없으면 최근 14일, 최대 366일).
+  - 회고(PUT `/retrospective`): `IN_PROGRESS`에서만. 저장과 함께 `COMPLETED`가 되고, 같은 요청 안에서 재분석(시작 분석의 시작일 ~ 오늘)을 만들어 `afterSnapshotId`로 둔다. 응답을 받으면 두 id가 모두 있다. 이미 완료됐고 같은 내용이면 200(재시도), 다르면 409 `EXPERIMENT_NOT_IN_PROGRESS`.
+  - 회고 입력: actual 필수 2000자, outputLink http(s) 500자, difficulty 200자, retryIntent 1~5. 빈 문자열은 없음(null). 어기면 400 `VALIDATION_FAILED`.
 
 ### 2.8 공고 = JL03~JL06·JL18
 

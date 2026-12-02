@@ -34,6 +34,21 @@ public interface ExperimentMapper {
 	int updatePlan(@Param("id") long id, @Param("task") String task, @Param("budgetMinutes") int budgetMinutes,
 			@Param("expectedOutput") String expectedOutput, @Param("criterion") String criterion);
 
+	/** PLANNED → IN_PROGRESS. 바꾼 행 수. */
+	int start(@Param("id") long id, @Param("beforeSnapshotId") long beforeSnapshotId);
+
+	/** IN_PROGRESS → STOPPED. 바꾼 행 수. */
+	int stop(@Param("id") long id, @Param("stopReason") String stopReason);
+
+	/** IN_PROGRESS → COMPLETED. 바꾼 행 수. 행을 잠가 같은 실험의 동시 회고 저장을 줄 세운다. */
+	int complete(long id);
+
+	void setAfterSnapshot(@Param("id") long id, @Param("afterSnapshotId") long afterSnapshotId);
+
+	void insertRetrospective(@Param("experimentId") long experimentId, @Param("actual") String actual,
+			@Param("outputLink") String outputLink, @Param("difficulty") String difficulty,
+			@Param("retryIntent") Integer retryIntent);
+
 	long countPostsByExperiment(long experimentId);
 
 	void deleteRetrospective(long experimentId);
