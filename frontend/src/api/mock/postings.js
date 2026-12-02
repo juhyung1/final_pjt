@@ -458,7 +458,8 @@ const postings = SEED.map((row) => {
 })
 
 function matchRateOf(posting) {
-  if (posting.requirements.length === 0) return 0
+  // 백엔드처럼 요구 역량이 없는 공고는 null 이다.
+  if (posting.requirements.length === 0) return null
   const hit = posting.requirements.filter((r) => MY_SKILL_IDS.has(r.skillId)).length
   return Math.round((hit / posting.requirements.length) * 100) / 100
 }
@@ -469,7 +470,7 @@ const isExpired = (posting, today) => {
   return left !== null && left < 0
 }
 
-function view(posting, { withQuote = false, withMatch = false } = {}) {
+function view(posting, { withQuote = false, withMatch = false, today } = {}) {
   return {
     id: posting.id,
     title: posting.title,
@@ -480,6 +481,14 @@ function view(posting, { withQuote = false, withMatch = false } = {}) {
     sourceUrl: posting.sourceUrl,
     publishedAt: posting.publishedAt,
     expiresAt: posting.expiresAt,
+    expired: isExpired(posting, today),
+    // 공고 본문은 상세에만 온다(백엔드 PR #33). 가짜 문장이다.
+    ...(withQuote
+      ? {
+          body: `(가짜 공고 본문) ${posting.company}에서 ${posting.title} 포지션을 모집합니다.
+주요 업무와 자격 요건은 원문을 확인해 주세요.`,
+        }
+      : {}),
     requirements: posting.requirements.map(({ quote, ...rest }) =>
       withQuote ? { ...rest, quote } : rest,
     ),
@@ -568,18 +577,33 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
     if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
     const owner = userId ?? 'mock-user'
     if (method === 'get' && !scrapMatch[1]) {
-      const page = Number(params.page ?? 0), size = Number(params.size ?? 20)
-      if (!Number.isInteger(page) || page < 0 || !Number.isInteger(size) || size < 1 || size > 50) return error(400, 'INVALID_PAGE', '페이지를 확인해 주세요.')
+      const page = Number(params.page ?? 0),
+        size = Number(params.size ?? 20)
+      if (!Number.isInteger(page) || page < 0 || !Number.isInteger(size) || size < 1 || size > 50)
+        return error(400, 'INVALID_PAGE', '페이지를 확인해 주세요.')
       const rows = scraps.filter((s) => s.owner === owner).reverse()
-      return { status: 200, data: { content: rows.slice(page * size, (page + 1) * size), page, size, totalElements: rows.length } }
+      return {
+        status: 200,
+        data: {
+          content: rows.slice(page * size, (page + 1) * size),
+          page,
+          size,
+          totalElements: rows.length,
+        },
+      }
     }
     if (scrapMatch[1] && ['patch', 'delete'].includes(method)) {
       const index = scraps.findIndex((s) => s.id === Number(scrapMatch[1]) && s.owner === owner)
       if (index < 0) return error(404, 'SCRAP_NOT_FOUND', '관심 공고를 찾을 수 없어요.')
-      if (method === 'delete') { scraps.splice(index, 1); return { status: 204, data: null } }
+      if (method === 'delete') {
+        scraps.splice(index, 1)
+        return { status: 204, data: null }
+      }
       const errors = validateScrap(body)
-      if (errors.length) return error(400, 'VALIDATION_ERROR', '입력한 내용을 확인해 주세요.', errors)
-      scraps[index].reason = body.reason.trim(); scraps[index].note = body.note?.trim() || null
+      if (errors.length)
+        return error(400, 'VALIDATION_ERROR', '입력한 내용을 확인해 주세요.', errors)
+      scraps[index].reason = body.reason.trim()
+      scraps[index].note = body.note?.trim() || null
       return { status: 200, data: scraps[index] }
     }
     if (method !== 'post' || scrapMatch[1]) return null
@@ -686,7 +710,8 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
     rows.sort(
       (a, b) =>
         Number(INTEREST_ROLE_IDS.has(b.jobRoleId)) - Number(INTEREST_ROLE_IDS.has(a.jobRoleId)) ||
-        matchRateOf(b) - matchRateOf(a) ||
+        // 백엔드처럼 일치율이 없는(null) 공고는 0% 공고보다 뒤에 둔다.
+        (matchRateOf(b) ?? -1) - (matchRateOf(a) ?? -1) ||
         byDeadline(a, b),
     )
   }
