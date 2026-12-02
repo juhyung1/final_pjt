@@ -284,7 +284,7 @@ const EVIDENCE_ID_PATTERN = /^([A-Z]+)-(\d+)$/
  * { summary, claims: [{ text, evidenceIds }], nextActions: [문자열] } 로 가정했고, 브리핑 결과(3.1절)의 모양을 따랐다.
  * 경험(EXP)은 S-08 로, 회고(RETRO)는 S-14 로 이어 주고 나머지 근거는 이름만 보여 준다.
  */
-export function normalizeCoaching(result) {
+export function normalizeCoaching(result, experimentId = null) {
   const claims = (result?.claims ?? []).map((claim, index) => ({
     key: index,
     text: claim.text ?? '',
@@ -296,7 +296,9 @@ export function normalizeCoaching(result) {
         raw: String(raw),
         kind,
         experienceId: kind === 'EXP' ? number : null,
-        experimentId: kind === 'RETRO' ? number : null,
+        // RETRO-N 의 N 은 회고 id 라서 실험 id 로 쓰지 않는다. 코칭은 이 실험의 회고에 대한 것이므로
+        // 회고 근거는 화면이 넘겨준 이 실험(experimentId)으로 잇는다.
+        experimentId: kind === 'RETRO' ? experimentId : null,
       }
     }),
   }))

@@ -163,7 +163,7 @@ function requestCoaching() {
 }
 
 const coaching = computed(() =>
-  ai.status.value === 'succeeded' ? normalizeCoaching(ai.result.value) : null,
+  ai.status.value === 'succeeded' ? normalizeCoaching(ai.result.value, Number(id.value)) : null,
 )
 const aiError = computed(() =>
   ai.error.value?.status === 429
