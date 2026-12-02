@@ -27,6 +27,9 @@ public interface JobRoleMapper {
 
 	List<BaselineItemRow> findBaseline(@Param("jobRoleId") long jobRoleId);
 
+	/** 내 경험에 태그된 역량의 NCS 능력단위 이름 (기준선 MY_RECORD 판정용). */
+	List<String> findRecordedUnitNames(@Param("userId") long userId);
+
 	Optional<JobRoleDetailResponse.CareerNet> findCareerNet(@Param("jobRoleId") long jobRoleId);
 
 	int upsertCareerNet(@Param("jobRoleId") long jobRoleId, @Param("externalCode") String externalCode,
