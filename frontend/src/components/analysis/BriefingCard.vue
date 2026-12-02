@@ -28,8 +28,14 @@ const briefing = computed(() =>
   ai.status.value === 'succeeded' ? normalizeBriefing(ai.result.value) : null,
 )
 
+// 분석마다 같은 Idempotency-Key 를 보낸다. 이미 받은 브리핑이 있으면 서버가 그 작업을 돌려줘서 한도를 다시 쓰지 않는다.
+// 그래서 같은 분석에서 "다시 받기"는 없다. 새 브리핑은 다시 분석한 뒤(새 분석 id) 받는다.
 function request() {
-  ai.start('BRIEFING', { snapshotId: props.analysisId })
+  ai.start(
+    'BRIEFING',
+    { snapshotId: props.analysisId },
+    { idempotencyKey: `briefing-${props.analysisId}` },
+  )
 }
 </script>
 
@@ -41,8 +47,8 @@ function request() {
       </p>
 
       <div class="briefing__actions">
-        <BaseButton :disabled="!current || busy" :loading="busy" @click="request">
-          {{ briefing ? '브리핑 다시 받기' : 'AI 브리핑 받기' }}
+        <BaseButton v-if="!briefing" :disabled="!current || busy" :loading="busy" @click="request">
+          AI 브리핑 받기
         </BaseButton>
         <RouterLink :to="{ name: 'ExperimentProposal' }" class="briefing__link">
           실험 제안 받기

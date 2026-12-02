@@ -36,9 +36,14 @@ export function useAiJob() {
     error.value = null
   }
 
-  async function start(feature, payload = {}) {
+  // options.idempotencyKey: 같은 작업을 다시 열 때 쓰는 고정 키. 같은 키면 서버가 새로 만들지 않고 기존 작업을 돌려준다(한도도 다시 세지 않음).
+  async function start(feature, payload = {}, options = {}) {
     reset()
-    lastRequest = { feature, payload, idempotencyKey: crypto.randomUUID() }
+    lastRequest = {
+      feature,
+      payload,
+      idempotencyKey: options.idempotencyKey ?? crypto.randomUUID(),
+    }
     jobId.value = null
     status.value = 'pending'
     return submit()

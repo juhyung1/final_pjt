@@ -12,7 +12,7 @@
 | 1분 체크인 | [CheckinService.java](../backend/src/main/java/com/ssafy/jobslab/domain/checkin/CheckinService.java) · [CheckinModal.vue](../frontend/src/components/record/CheckinModal.vue) | [변경 기록](inji0212/changes/2026-12-02-1분-체크인.md) |
 | 경험 기록 API | [ExperienceController](../backend/src/main/java/com/ssafy/jobslab/domain/experience/ExperienceController.java) · [ExperienceService](../backend/src/main/java/com/ssafy/jobslab/domain/experience/ExperienceService.java) | [변경 기록](inji0212/changes/2026-12-02-경험-기록-api.md) |
 | AI 작업 재시도 | [useAiJob.js](../frontend/src/composables/useAiJob.js) | [재시도 기록](ares-0410/2026-12-01-ai-작업-재시도-중복-방지.md) |
-| 화면 설계·체크인 | [화면 설계서](07_화면설계서.md) | [설계 초안 기록](ares-0410/2026-12-01-화면설계와-체크인-초안.md) |
+| 화면 설계·체크인 | [화면 설계서](07_화면설계서.md) | [설계 초안 기록](ares-0410/2026-12-01-화면설계와-체크인-초안.md) · [확인 필요 답 반영](ares-0410/changes/2026-12-02-확인-필요-답-반영.md) |
 | 경험 기록 화면 (과거 커밋) | 현재 브랜치 미포함 | [기록](ares-0410/changes/2026-12-01-경험-기록-화면.md) |
 | 직무 목록·상세 화면 | [JobListView.vue](../frontend/src/views/job/JobListView.vue) · [JobDetailView.vue](../frontend/src/views/job/JobDetailView.vue) · [jobRoles.js](../frontend/src/api/jobRoles.js) | [변경 기록](ares-0410/changes/2026-12-02-직무-목록-상세-화면.md) |
 | 직무 분석·근거 상세 화면 | [AnalysisView.vue](../frontend/src/views/record/AnalysisView.vue) · [analyses.js](../frontend/src/api/analyses.js) · [components/analysis](../frontend/src/components/analysis/) | [변경 기록](ares-0410/changes/2026-12-02-직무-분석-근거-화면.md) · [분석 기간 고르기](ares-0410/changes/2026-12-02-분석-기간-저장-이유-결정.md) |
