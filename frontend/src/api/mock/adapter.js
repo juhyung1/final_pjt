@@ -3,6 +3,7 @@
 // 실제 API 명세(직무실험실_API명세_초안_v1.3)의 경로·필드 이름을 따른다.
 import { AxiosError } from 'axios'
 import { handleExperienceRequest } from './experiences'
+import { handleJobRoleRequest } from './jobRoles'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
@@ -151,6 +152,15 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (experienceResult) return respond(config, experienceResult.status, experienceResult.data)
+
+  // 직무 4종(JL02): 목록·상세는 공개, 기준선만 회원 전용
+  const jobRoleResult = handleJobRoleRequest({
+    method,
+    url,
+    params: config.params,
+    loggedIn: sessionUser !== null,
+  })
+  if (jobRoleResult) return respond(config, jobRoleResult.status, jobRoleResult.data)
 
   return respond(
     config,

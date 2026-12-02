@@ -10,6 +10,7 @@
 | AI 작업 재시도 | [useAiJob.js](../frontend/src/composables/useAiJob.js) | [재시도 기록](ares-0410/2026-12-01-ai-작업-재시도-중복-방지.md) |
 | 화면 설계·체크인 | [화면 설계서](07_화면설계서.md) | [설계 초안 기록](ares-0410/2026-12-01-화면설계와-체크인-초안.md) |
 | 경험 기록 화면 (과거 커밋) | 현재 브랜치 미포함 | [기록](ares-0410/changes/2026-12-01-경험-기록-화면.md) |
+| 직무 목록·상세 화면 | [JobListView.vue](../frontend/src/views/job/JobListView.vue) · [JobDetailView.vue](../frontend/src/views/job/JobDetailView.vue) · [jobRoles.js](../frontend/src/api/jobRoles.js) | [변경 기록](ares-0410/changes/2026-12-02-직무-목록-상세-화면.md) |
 | 역량 사전 | [생성 스크립트](../data/scripts/build_dictionary_v1.py) | [설계 결정](juhyung1/decisions/2026-12-01-역량-사전-v1-설계.md) · [변경 기록](juhyung1/changes/2026-12-01-역량-사전-시드.md) |
 | 공고 40건 시드 | [생성 스크립트](../data/scripts/build_postings_v1.py) · [공고 데이터](../data/seed/postings_v1/) | [설계 결정](juhyung1/decisions/2026-12-01-공고-40건-시드.md) |
 | 직무·역량 API | [JobRoleController.java](../backend/src/main/java/com/ssafy/jobslab/domain/job/controller/JobRoleController.java) · [JobRoleMapper.xml](../backend/src/main/resources/mapper/job/JobRoleMapper.xml) · [schema.sql ② 구역](../schema.sql) | [설계 결정](juhyung1/decisions/2026-12-01-직무-역량-API.md) · [인수인계](juhyung1/handoffs/2026-12-01-직무-역량-API와-로컬-MySQL.md) |
