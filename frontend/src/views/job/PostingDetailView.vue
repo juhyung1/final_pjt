@@ -10,15 +10,14 @@ import {
   requirementTypeLabel,
   safeUrl,
   SCRAP_NOTE_MAX,
-  SCRAP_REASON_MAX,
   validateScrap,
 } from '@/api/postings'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseEmpty from '@/components/base/BaseEmpty.vue'
-import BaseInput from '@/components/base/BaseInput.vue'
 import BaseModal from '@/components/base/BaseModal.vue'
+import ScrapReasonInput from '@/components/posting/ScrapReasonInput.vue'
 import BaseSpinner from '@/components/base/BaseSpinner.vue'
 import BaseTextarea from '@/components/base/BaseTextarea.vue'
 import DeadlineBadge from '@/components/posting/DeadlineBadge.vue'
@@ -251,13 +250,10 @@ async function onScrap() {
           <p>{{ scrapError }}</p>
           <p v-if="scrapRequestId" class="form__request-id">문의 번호 {{ scrapRequestId }}</p>
         </div>
-        <BaseInput
+        <ScrapReasonInput
           v-model="scrapForm.reason"
-          label="저장 이유"
-          required
-          :maxlength="SCRAP_REASON_MAX"
           :error="scrapFieldErrors.reason"
-          hint="예: 지원해 보고 싶어요, 필요한 기술을 확인하려고요"
+          :disabled="scrapping"
         />
         <BaseTextarea
           v-model="scrapForm.note"

@@ -163,6 +163,10 @@ export async function searchSkills(keyword) {
   return rows.map((s) => ({ id: s.id, name: s.name ?? s.displayName ?? '' }))
 }
 
+// 스크랩 저장 이유 선택지(2026-12-02 결정, 화면 설계서 확인 필요 16번): 선택지 + 기타 직접 입력.
+// 서버에는 고른 문구(또는 기타에 쓴 글)를 reason 글자로 그대로 보낸다(백엔드는 50자 글자).
+export const SCRAP_REASON_OPTIONS = ['지원 예정', '요구 역량 참고', '회사·직무 관심']
+
 // 스크랩 입력 길이 제한. 명세에 없어 임시로 정했다(저장 이유는 짧은 문장, 메모는 여러 줄).
 export const SCRAP_REASON_MAX = 50
 export const SCRAP_NOTE_MAX = 500
@@ -171,7 +175,7 @@ export const SCRAP_NOTE_MAX = 500
 export function validateScrap(payload) {
   const errors = []
   const reason = (payload.reason ?? '').trim()
-  if (!reason) errors.push({ field: 'reason', reason: '저장 이유를 적어 주세요.' })
+  if (!reason) errors.push({ field: 'reason', reason: '저장 이유를 고르거나 기타에 적어 주세요.' })
   else if (reason.length > SCRAP_REASON_MAX) {
     errors.push({
       field: 'reason',

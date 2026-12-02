@@ -1,11 +1,18 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
-import { createAnalysis, defaultPeriod, getLatestAnalysis, statusOf } from '@/api/analyses'
+import {
+  createAnalysis,
+  defaultPeriod,
+  getLatestAnalysis,
+  statusOf,
+  validatePeriod,
+} from '@/api/analyses'
 import { listExperiences } from '@/api/experiences'
 import BriefingCard from '@/components/analysis/BriefingCard.vue'
 import EvidencePanel from '@/components/analysis/EvidencePanel.vue'
+import PeriodPicker from '@/components/analysis/PeriodPicker.vue'
 import QuadrantChart from '@/components/analysis/QuadrantChart.vue'
 import ScoreTable from '@/components/analysis/ScoreTable.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -30,6 +37,13 @@ const running = ref(false)
 const runError = ref(null)
 // 분석 요청이 응답 없이 끊겼을 때 같은 키로 다시 보내려고 기억한다. 서버가 이미 받았어도 분석이 둘이 되지 않는다.
 let pendingRun = null // { periodStart, periodEnd, key }
+
+// 분석할 기간. 기본은 오늘까지 최근 14일이고, 화면에서 7·14·30일이나 직접 지정으로 바꿀 수 있다.
+const selectedPeriod = ref(defaultPeriod())
+const periodError = ref('')
+watch(selectedPeriod, () => {
+  periodError.value = ''
+})
 
 function one(value) {
   return typeof value === 'string' ? value : ''
@@ -98,7 +112,13 @@ async function runAnalysis() {
   if (running.value) return
   running.value = true
   runError.value = null
-  const period = defaultPeriod()
+  // 고른 기간을 서버 규칙대로 먼저 검사한다. 틀리면 요청하지 않는다.
+  periodError.value = validatePeriod(selectedPeriod.value)
+  if (periodError.value) {
+    running.value = false
+    return
+  }
+  const period = { ...selectedPeriod.value }
   if (
     !pendingRun ||
     pendingRun.periodStart !== period.periodStart ||
@@ -108,8 +128,7 @@ async function runAnalysis() {
   }
   try {
     // 201 응답의 스냅샷을 바로 쓴다. 본문이 없을 때만 최신 분석을 다시 읽는다.
-    const created =
-      (await createAnalysis(period, pendingRun.key)) ?? (await getLatestAnalysis())
+    const created = (await createAnalysis(period, pendingRun.key)) ?? (await getLatestAnalysis())
     // 분석을 손에 넣었을 때만 키를 지운다. 못 읽었으면 키를 남겨 두고,
     // 다시 누르면 같은 키로 보내 서버가 이미 만든 분석을 돌려주게 한다(분석이 두 번 생기지 않는다).
     if (created) {
@@ -155,6 +174,11 @@ onMounted(load)
         다시 분석
       </BaseButton>
     </header>
+
+    <!-- 분석 기간: 기록이 있을 때만 보인다. 분석하기·다시 분석이 이 기간으로 요청한다. -->
+    <BaseCard v-if="loaded && !error && (analysis || hasRecords !== false)">
+      <PeriodPicker v-model="selectedPeriod" :error="periodError" :disabled="running" />
+    </BaseCard>
 
     <div v-if="loading && !loaded" class="page__center"><BaseSpinner size="lg" /></div>
 
