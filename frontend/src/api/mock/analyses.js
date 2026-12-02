@@ -1,0 +1,365 @@
+// 직무 분석(F1305, JL07)의 mock 응답. adapter.js 가 불러 쓴다. 점수와 브리핑 문장은 모두 가짜 값이다.
+// 직무 id 1~4 는 직무 mock, 근거로 이어지는 경험·체크인 id 는 경험 mock(experiences.js)과 같다.
+// 근거는 분석 기간 안의 기록만 쓴다. 처음에는 분석이 하나도 없다. "분석하기"를 누르면 아래 점수표 A 로 분석이 만들어지고,
+// 다시 분석할 때마다 점수표 B 로 만들어진다. 새로고침하면 처음 상태로 돌아간다.
+import { peekExperienceData } from './experiences'
+
+// 직무별 핵심 역량 id (직무 mock 과 같다). 근거 목록에서 이 직무와 이어진 역량 태그만 보여 주려고 쓴다.
+const CORE_COMPETENCY_IDS = {
+  1: [1, 2, 7, 5, 10],
+  2: [4, 1, 7, 9, 10],
+  3: [2, 6, 3, 8, 10],
+  4: [5, 3, 8, 9, 7],
+}
+
+const ROLE_NAMES = {
+  1: '백엔드 개발자',
+  2: '프론트엔드 개발자',
+  3: '데이터 분석가',
+  4: 'QA 엔지니어',
+}
+
+// 점수표. evidence 는 직무별 근거(경험·체크인 id)이고 개수는 evidenceCount 와 같다.
+const SCORE_TABLES = [
+  // A: 첫 분석. 4분면 세 곳에 점이 찍히고, 근거가 없는 직무 하나는 보류다.
+  [
+    {
+      jobRoleId: 1,
+      experienceScore: 72.5,
+      preferenceScore: 85,
+      preferenceDays: 3,
+      quadrant: 'NEXT_CANDIDATE',
+      holdReason: null,
+      evidence: [
+        ['EXPERIENCE', 5],
+        ['CHECKIN', 1],
+        ['EXPERIENCE', 4],
+        ['EXPERIENCE', 2],
+      ],
+    },
+    {
+      jobRoleId: 2,
+      experienceScore: 37.5,
+      preferenceScore: 80,
+      preferenceDays: 2,
+      quadrant: 'EXPAND_EXPERIENCE',
+      holdReason: null,
+      evidence: [
+        ['EXPERIENCE', 3],
+        ['CHECKIN', 2],
+        ['EXPERIENCE', 5],
+      ],
+    },
+    {
+      jobRoleId: 3,
+      experienceScore: 65,
+      preferenceScore: 35,
+      preferenceDays: 2,
+      quadrant: 'CHECK_PREFERENCE',
+      holdReason: null,
+      evidence: [
+        ['EXPERIENCE', 4],
+        ['EXPERIENCE', 2],
+        ['EXPERIENCE', 1],
+      ],
+    },
+    {
+      jobRoleId: 4,
+      experienceScore: null,
+      preferenceScore: null,
+      preferenceDays: 0,
+      quadrant: null,
+      holdReason: 'NO_EVIDENCE',
+      evidence: [],
+    },
+  ],
+  // B: 다시 분석한 결과. 나머지 4분면 한 곳이 채워지고, 선호 응답이 모자란 보류가 생긴다.
+  [
+    {
+      jobRoleId: 1,
+      experienceScore: 75,
+      preferenceScore: 88,
+      preferenceDays: 3,
+      quadrant: 'NEXT_CANDIDATE',
+      holdReason: null,
+      evidence: [
+        ['EXPERIENCE', 5],
+        ['CHECKIN', 1],
+        ['EXPERIENCE', 4],
+        ['EXPERIENCE', 2],
+      ],
+    },
+    {
+      jobRoleId: 2,
+      experienceScore: 55,
+      preferenceScore: 80,
+      preferenceDays: 2,
+      quadrant: 'NEXT_CANDIDATE',
+      holdReason: null,
+      evidence: [
+        ['EXPERIENCE', 3],
+        ['CHECKIN', 2],
+        ['EXPERIENCE', 5],
+      ],
+    },
+    {
+      jobRoleId: 3,
+      experienceScore: 45,
+      preferenceScore: 30,
+      preferenceDays: 2,
+      quadrant: 'LOW_PRIORITY',
+      holdReason: null,
+      evidence: [
+        ['EXPERIENCE', 4],
+        ['EXPERIENCE', 2],
+        ['EXPERIENCE', 1],
+      ],
+    },
+    {
+      jobRoleId: 4,
+      experienceScore: 37.5,
+      preferenceScore: null,
+      preferenceDays: 1,
+      quadrant: null,
+      holdReason: 'PREFERENCE_DAYS_LT_2',
+      evidence: [['EXPERIENCE', 4]],
+    },
+  ],
+]
+
+const snapshots = [] // { id, periodStart, periodEnd, signature, table }
+const snapshotIdByKey = new Map() // Idempotency-Key → 스냅샷 id
+let nextSnapshotId = 42
+
+function error(status, code, message, fieldErrors = []) {
+  return { status, data: { code, message, fieldErrors, requestId: 'mock' } }
+}
+
+// 경험을 만들거나 고치면 달라지는 값. 스냅샷을 만들 때와 달라졌으면 "오래됨"이다.
+function inputSignature() {
+  const { experiences } = peekExperienceData()
+  return experiences.map((e) => `${e.id}:${e.revision}`).join(',')
+}
+
+// 근거로 쓴 기록이 지워졌으면 "무효", 기록이 바뀌었으면 "오래됨", 아니면 "최신".
+function statusOf(snapshot) {
+  const { experiences, checkins } = peekExperienceData()
+  const lost = snapshot.table.some((row) =>
+    row.evidence.some(([type, id]) =>
+      type === 'EXPERIENCE'
+        ? !experiences.some((e) => e.id === id)
+        : !checkins.some((c) => c.id === id),
+    ),
+  )
+  if (lost) return 'INVALIDATED'
+  return snapshot.signature === inputSignature() ? 'CURRENT' : 'STALE'
+}
+
+// 새 분석은 지금 남아 있는 기록 중 분석 기간(periodStart~periodEnd) 안의 것만 근거로 삼는다.
+// 지워졌거나 기간 밖인 기록은 근거에서 빠진다. 근거가 하나도 안 남은 직무는 보류(NO_EVIDENCE)로 바꾼다.
+function liveTable(table, periodStart, periodEnd) {
+  const { experiences, checkins } = peekExperienceData()
+  const usable = ([type, id]) => {
+    const record =
+      type === 'EXPERIENCE'
+        ? experiences.find((e) => e.id === id)
+        : checkins.find((c) => c.id === id)
+    return Boolean(record) && record.doneDate >= periodStart && record.doneDate <= periodEnd
+  }
+  return table.map((row) => {
+    const evidence = row.evidence.filter(usable)
+    if (evidence.length > 0) return { ...row, evidence }
+    return {
+      ...row,
+      evidence,
+      experienceScore: null,
+      preferenceScore: null,
+      preferenceDays: 0,
+      quadrant: null,
+      holdReason: 'NO_EVIDENCE',
+    }
+  })
+}
+
+function scoreView(row) {
+  const { evidence, ...score } = row
+  return { ...score, jobRoleName: ROLE_NAMES[row.jobRoleId], evidenceCount: evidence.length }
+}
+
+function snapshotView(snapshot) {
+  return {
+    id: snapshot.id,
+    status: statusOf(snapshot),
+    periodStart: snapshot.periodStart,
+    periodEnd: snapshot.periodEnd,
+    exploreGoal: 'COMPARE',
+    formulaVersion: 'f1',
+    dictionaryVersion: 'v1',
+    scores: snapshot.table.map(scoreView),
+  }
+}
+
+function firstLine(text, max = 60) {
+  const line = String(text).split('\n')[0]
+  return line.length > max ? `${line.slice(0, max)}…` : line
+}
+
+// 근거 한 줄. 지금 경험 mock 에 있는 기록으로 만든다(없어진 기록은 건너뛴다).
+function evidenceItem([type, id], jobRoleId) {
+  const { experiences, checkins, competencies } = peekExperienceData()
+  const core = CORE_COMPETENCY_IDS[jobRoleId] ?? []
+  const nameOf = (competencyId) =>
+    competencies.find((c) => c.id === competencyId)?.displayName ?? ''
+
+  if (type === 'CHECKIN') {
+    const checkin = checkins.find((c) => c.id === id)
+    const experience = checkin && experiences.find((e) => e.id === checkin.experienceId)
+    if (!checkin || !experience) return null
+    return {
+      sourceType: 'CHECKIN',
+      sourceId: checkin.id,
+      experienceId: experience.id,
+      doneDate: checkin.doneDate,
+      title: firstLine(experience.task),
+      reason: checkin.reason,
+      immersion: checkin.immersion,
+      retryIntent: checkin.retryIntent,
+    }
+  }
+  const experience = experiences.find((e) => e.id === id)
+  if (!experience) return null
+  return {
+    sourceType: 'EXPERIENCE',
+    sourceId: experience.id,
+    experienceId: experience.id,
+    doneDate: experience.doneDate,
+    title: firstLine(experience.task),
+    competencies: experience.competencies
+      .filter((t) => core.includes(t.competencyId))
+      .map((t) => ({
+        competencyId: t.competencyId,
+        displayName: nameOf(t.competencyId),
+        level: t.level,
+      })),
+  }
+}
+
+function evidenceView(snapshot, row) {
+  const items = row.evidence.map((ref) => evidenceItem(ref, row.jobRoleId)).filter(Boolean)
+  const nextQuestions = []
+  if (row.holdReason === 'NO_EVIDENCE') {
+    nextQuestions.push('이 직무와 가까운 작업을 해본 적이 있나요? 있다면 경험으로 기록해 보세요.')
+  } else if (row.holdReason) {
+    nextQuestions.push('이 작업을 다시 해보고 싶은가요? 1분 체크인으로 남겨 주세요.')
+  }
+  return { jobRoleId: row.jobRoleId, evidences: items, nextQuestions }
+}
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * 맞는 요청이 없으면 null. 맞으면 { status, data }.
+ * @param {{ method: string, url: string, body: object, idempotencyKey?: string, loggedIn: boolean }} req
+ */
+export function handleAnalysisRequest({ method, url, body, idempotencyKey, loggedIn }) {
+  const match = url.match(/^\/analyses(?:\/(latest|compare|\d+)(?:\/roles\/(\d+)\/evidence)?)?$/)
+  if (!match) return null
+  if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+  const [, segment, roleSegment] = match
+
+  if (method === 'post' && !segment) {
+    const errors = []
+    if (!DATE_PATTERN.test(body.periodStart ?? '')) {
+      errors.push({ field: 'periodStart', reason: '시작일을 입력해 주세요.' })
+    }
+    if (!DATE_PATTERN.test(body.periodEnd ?? '')) {
+      errors.push({ field: 'periodEnd', reason: '종료일을 입력해 주세요.' })
+    }
+    if (!errors.length && body.periodStart > body.periodEnd) {
+      errors.push({ field: 'periodStart', reason: '시작일이 종료일보다 늦어요.' })
+    }
+    if (errors.length) {
+      return error(400, 'VALIDATION_ERROR', '분석 기간을 확인해 주세요.', errors)
+    }
+    // 같은 Idempotency-Key 면 새로 만들지 않고 처음 만든 분석을 돌려준다.
+    const existing = idempotencyKey && snapshotIdByKey.get(idempotencyKey)
+    const reused = existing && snapshots.find((s) => s.id === existing)
+    if (reused) return { status: 201, data: snapshotView(reused) }
+
+    if (peekExperienceData().experiences.length === 0) {
+      return error(
+        400,
+        'ANALYSIS_NO_RECORDS',
+        '분석할 경험 기록이 없어요. 경험을 먼저 기록해 주세요.',
+      )
+    }
+    const snapshot = {
+      id: nextSnapshotId++,
+      periodStart: body.periodStart,
+      periodEnd: body.periodEnd,
+      signature: inputSignature(),
+      table: liveTable(
+        SCORE_TABLES[Math.min(snapshots.length, SCORE_TABLES.length - 1)],
+        body.periodStart,
+        body.periodEnd,
+      ),
+    }
+    snapshots.push(snapshot)
+    if (idempotencyKey) snapshotIdByKey.set(idempotencyKey, snapshot.id)
+    return { status: 201, data: snapshotView(snapshot) }
+  }
+
+  if (method !== 'get') return null
+
+  if (!segment) {
+    const content = [...snapshots].reverse().map((s) => {
+      const { scores, ...head } = snapshotView(s)
+      return { ...head, roleCount: scores.length }
+    })
+    return {
+      status: 200,
+      data: { content, page: 0, size: content.length, totalElements: content.length },
+    }
+  }
+
+  if (segment === 'latest') {
+    const latest = snapshots[snapshots.length - 1]
+    return latest
+      ? { status: 200, data: snapshotView(latest) }
+      : error(404, 'ANALYSIS_NOT_FOUND', '아직 분석이 없어요.')
+  }
+
+  if (segment === 'compare') return null
+
+  const snapshot = snapshots.find((s) => s.id === Number(segment))
+  if (!snapshot) return error(404, 'ANALYSIS_NOT_FOUND', '분석을 찾을 수 없어요.')
+  if (!roleSegment) return { status: 200, data: snapshotView(snapshot) }
+
+  const row = snapshot.table.find((r) => r.jobRoleId === Number(roleSegment))
+  if (!row) return error(404, 'ANALYSIS_ROLE_NOT_FOUND', '이 분석에 없는 직무예요.')
+  return { status: 200, data: evidenceView(snapshot, row) }
+}
+
+/** feature=BRIEFING 인 AI 작업의 성공 결과(AI 활용 문서 3.1절의 가상 응답 모양). 문장은 모두 가짜다. */
+export function briefingResult(snapshotId) {
+  return {
+    analysisId: snapshotId ?? null,
+    status: 'PARTIAL',
+    summary:
+      '백엔드 직무는 경험과 선호가 모두 높게 나왔어요. 프론트엔드는 하고 싶은 마음은 크지만 해본 경험이 더 필요해 보여요. (mock 응답)',
+    claims: [
+      {
+        text: '목록 조회 API를 설계하고 구현한 기록이 있어요.',
+        evidenceIds: ['EXP-5', 'EXP-4'],
+        evidenceType: 'EXPERIENCE',
+      },
+      {
+        text: '로그인·회원가입 화면을 구현한 뒤 다시 해보고 싶다고 답했어요.',
+        evidenceIds: ['EXP-3'],
+        evidenceType: 'EXPERIENCE',
+      },
+    ],
+    uncertainties: ['QA 직무는 이 기간에 이어지는 기록이 적어서 판단하기 어려워요.'],
+    nextQuestions: ['테스트를 직접 설계해 본 작업이 있나요?'],
+  }
+}

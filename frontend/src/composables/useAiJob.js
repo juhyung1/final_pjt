@@ -12,14 +12,15 @@ const MAX_POLL_ERRORS = 3
  * start(feature, payload): feature 는 BRIEFING · EXPERIMENT · RETRO. payload 는 요청 본문에 그대로 합친다.
  * retry(): 실패면 POST /ai-jobs/{id}/retry, 시간 초과면 같은 작업을 다시 기다리고, 접수 전 실패면 처음부터 다시 요청한다.
  * cancel(): 폴링만 멈추고 idle 로 돌아간다(서버 작업은 취소하지 않는다).
+ * jobId: 서버가 접수한 작업 id(접수 전에는 null). 결과를 다른 API 로 읽는 화면(예: 실험 제안 목록)이 쓴다.
  */
 export function useAiJob() {
   const status = ref('idle')
   const result = ref(null)
   const error = ref(null)
+  const jobId = ref(null)
 
   let lastRequest = null // { feature, payload, idempotencyKey }
-  let jobId = null
   let timer = null
   let runToken = 0 // cancel/재시작 시 이전 폴링 루프를 무효화한다
 
@@ -38,7 +39,7 @@ export function useAiJob() {
   async function start(feature, payload = {}) {
     reset()
     lastRequest = { feature, payload, idempotencyKey: crypto.randomUUID() }
-    jobId = null
+    jobId.value = null
     status.value = 'pending'
     return submit()
   }
@@ -52,7 +53,7 @@ export function useAiJob() {
         { headers: { 'Idempotency-Key': lastRequest.idempotencyKey } },
       )
       if (token !== runToken) return
-      jobId = data.id
+      jobId.value = data.id
       applyJob(data)
       if (!isFinished()) poll(token)
     } catch (e) {
@@ -72,7 +73,7 @@ export function useAiJob() {
         return
       }
       try {
-        const { data } = await http.get(`/ai-jobs/${jobId}`)
+        const { data } = await http.get(`/ai-jobs/${jobId.value}`)
         if (token !== runToken) return
         errorCount = 0
         applyJob(data)
@@ -113,7 +114,7 @@ export function useAiJob() {
     if (!lastRequest) return
     // 접수 응답을 못 받았으면(jobId 없음) 같은 Idempotency-Key로 다시 보낸다.
     // 서버가 이미 접수했다면 첫 작업을 그대로 돌려주므로 AI 작업이 두 번 생기지 않는다.
-    if (jobId === null) {
+    if (jobId.value === null) {
       clearTimer()
       error.value = null
       status.value = 'pending'
@@ -126,7 +127,7 @@ export function useAiJob() {
     error.value = null
     status.value = 'pending'
     try {
-      if (!wasTimeout) await http.post(`/ai-jobs/${jobId}/retry`)
+      if (!wasTimeout) await http.post(`/ai-jobs/${jobId.value}/retry`)
       if (token !== runToken) return
       poll(token)
     } catch (e) {
@@ -137,6 +138,7 @@ export function useAiJob() {
 
   function cancel() {
     reset()
+    jobId.value = null
     status.value = 'idle'
   }
 
@@ -145,5 +147,5 @@ export function useAiJob() {
     runToken++
   })
 
-  return { status, result, error, start, retry, cancel }
+  return { status, result, error, jobId, start, retry, cancel }
 }

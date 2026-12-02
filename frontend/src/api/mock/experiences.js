@@ -119,6 +119,11 @@ function detail(e) {
   return { ...listItem(e), checkins: checkins.filter((c) => c.experienceId === e.id) }
 }
 
+/** 지금 기록에 태그로 붙은 역량 id 모음. 직무 기준선 mock 이 "내 기록 있음"을 가릴 때 쓴다. */
+export function recordedCompetencyIds() {
+  return new Set(experiences.flatMap((e) => e.competencies.map((t) => t.competencyId)))
+}
+
 function error(status, code, message, fieldErrors = []) {
   return { status, data: { code, message, fieldErrors, requestId: 'mock' } }
 }
@@ -230,4 +235,12 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
   }
 
   return null
+}
+
+/**
+ * 분석 mock(analyses.js)이 근거 기록을 읽을 때 쓴다. 안쪽 배열을 그대로 돌려주므로 읽기만 한다.
+ * 경험을 고치거나 지우면 분석이 오래됨·무효로 바뀌는 흐름을 보여 주려고 둔다.
+ */
+export function peekExperienceData() {
+  return { experiences, checkins, competencies }
 }
