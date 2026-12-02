@@ -294,6 +294,26 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 |---|---|---|
 | GET | `/api/home` | 200 최근 기록 3건, 진행 중 실험, 회고할 실험, 저장 공고 3건, 안내 문구(`FIRST_EXPERIENCE`·`NEED_CHECKIN` 등) |
 
+- 구현 (W2-05, 12/02): 회원 전용, 비로그인·탈퇴 회원은 401 `UNAUTHORIZED`. 모든 목록은 로그인한 회원 것만 담는다. 목록이지만 페이지 형식이 아니라 영역별 배열을 한 객체에 담는다(홈 요약이라 페이지 이동이 없다). 설계 근거는 [홈 API 결정](inji0212/decisions/2026-12-02-홈-API.md).
+
+```json
+{
+  "notices": [ { "code": "NEED_CHECKIN", "experienceId": 12 } ],
+  "recentExperiences": [ { "id": 12, "doneDate": "2026-12-01", "type": "PROJECT", "task": "팀 프로젝트 API 설계" } ],
+  "ongoingExperiments": [ { "id": 5, "task": "SQL 튜닝 따라 하기", "status": "PLANNED", "jobRoleName": "백엔드 개발자", "budgetMinutes": 60 } ],
+  "retroExperiments": [ { "id": 4, "task": "화면 하나 접근성 점검", "status": "IN_PROGRESS", "jobRoleName": "프론트엔드 개발자", "budgetMinutes": 30 } ],
+  "savedPostings": [ { "postingId": 7, "title": "백엔드 신입 채용", "company": "회사", "expiresAt": "2026-12-20", "expired": false } ]
+}
+```
+
+| 칸 | 규칙 |
+|---|---|
+| `notices` | 기록이 0건이면 `[{code:"FIRST_EXPERIENCE", experienceId:null}]`. 아니면 내 체크인이 하나도 없는 가장 최근 기록(`doneDate`·`id` 내림차순) 1건에 `NEED_CHECKIN` + `experienceId`. 모든 기록에 체크인이 있으면 `[]`. 문구는 화면이 코드로 정한다 |
+| `recentExperiences` | 최대 3건, `doneDate` 내림차순·`id` 내림차순 |
+| `ongoingExperiments` | (제안, 확인 필요) `PLANNED`만. 최대 5건, 최근 수정(`updatedAt`) 내림차순·`id` 내림차순 |
+| `retroExperiments` | (제안, 확인 필요) `IN_PROGRESS`만(회고 저장이 되는 상태). 최대 5건, 정렬은 위와 같다. 두 실험 목록은 겹치지 않는다. `COMPLETED`·`STOPPED`는 홈에 없다 |
+| `savedPostings` | 최대 3건, 저장 시각 내림차순. `postingId`는 공고 id. 제목·회사·마감일은 `GET /api/scraps`처럼 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`) |
+
 ### 2.10 커뮤니티 = F1311·F1314·F1315 (이인지)
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 |

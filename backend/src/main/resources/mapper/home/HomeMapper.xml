@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 홈(JL12) 요약 조회. 결과는 record 생성자에 칸 순서대로 들어가므로 SELECT 칸 순서를 HomeDtos 와 맞춘다.
+     모든 쿼리를 user_id(실험은 owner_id)로 묶어 다른 사람 데이터가 섞이지 않게 한다. -->
+<mapper namespace="com.ssafy.jobslab.domain.home.mapper.HomeMapper">
+
+  <!-- 경험 목록 API(GET /api/experiences 기본 정렬)와 같은 순서: 한 날짜 내림차순, 같은 날이면 id 내림차순 -->
+  <select id="findRecentExperiences" resultType="com.ssafy.jobslab.domain.home.dto.HomeDtos$RecentExperience">
+    SELECT id, done_date, type, task
+    FROM experience
+    WHERE user_id = #{userId}
+    ORDER BY done_date DESC, id DESC
+    LIMIT #{limit}
+  </select>
+
+  <select id="findLatestExperienceWithoutCheckin" resultType="long">
+    SELECT e.id
+    FROM experience e
+    WHERE e.user_id = #{userId}
+      AND NOT EXISTS (SELECT 1 FROM checkin c WHERE c.experience_id = e.id AND c.user_id = #{userId})
+    ORDER BY e.done_date DESC, e.id DESC
+    LIMIT 1
+  </select>
+
+  <!-- 최근 수정순. 상태를 바꾸면(start·stop·complete) updated_at 이 갱신된다. -->
+  <select id="findExperimentsByStatus" resultType="com.ssafy.jobslab.domain.home.dto.HomeDtos$HomeExperiment">
+    SELECT e.id, e.task, e.status, jr.name AS job_role_name, e.budget_minutes
+    FROM experiment e
+      JOIN job_role jr ON jr.id = e.job_role_id
+    WHERE e.owner_id = #{userId} AND e.status = #{status}
+    ORDER BY e.updated_at DESC, e.id DESC
+    LIMIT #{limit}
+  </select>
+
+  <!-- 스크랩 목록 API(ScrapController.list)와 같은 기준: 스냅샷 칸, 저장 시각 내림차순 -->
+  <select id="findRecentScraps" resultType="com.ssafy.jobslab.domain.home.dto.HomeDtos$SavedPostingRow">
+    SELECT posting_id, title_snapshot, company_snapshot, expires_at_snapshot
+    FROM scrap
+    WHERE user_id = #{userId}
+    ORDER BY saved_at DESC, id DESC
+    LIMIT #{limit}
+  </select>
+
+</mapper>
