@@ -61,6 +61,7 @@ async function onSubmit() {
           :error="fieldErrors.password"
         />
         <p v-if="formError" class="login__error" role="alert">{{ formError }}</p>
+        <p v-if="route.query.registered">가입이 완료됐어요. 로그인해 주세요.</p>
         <BaseButton type="submit" block :loading="submitting">로그인</BaseButton>
         <p v-if="useMock" class="login__hint">
           mock 모드: 아무 아이디나 되고, <code>admin</code>이면 운영자로 로그인돼요.

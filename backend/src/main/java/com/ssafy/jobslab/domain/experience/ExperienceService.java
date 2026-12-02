@@ -38,6 +38,7 @@ public class ExperienceService {
 
     @Transactional
     public long create(long userId, Request request) {
+        inputLock.lock(userId);
         validate(request);
         var key = new GeneratedKeyHolder();
         db.update(connection -> {
@@ -86,6 +87,7 @@ public class ExperienceService {
 
     @Transactional
     public Experience update(long userId, long id, Request request) {
+        inputLock.lock(userId);
         lockOwned(userId, id); validate(request);
         db.update("UPDATE experience SET done_date = ?, type = ?, task = ?, output_link = ?, revision = revision + 1 WHERE id = ? AND user_id = ?",
                 request.doneDate(), request.type(), request.task(), request.outputLink(), id, userId);

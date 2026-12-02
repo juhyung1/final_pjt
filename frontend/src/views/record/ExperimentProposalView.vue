@@ -44,7 +44,7 @@ onMounted(async () => {
   try {
     roles.value = await listJobRoles()
   } catch {
-    // 직무 목록을 못 받아도 직무를 정하지 않고 제안을 받을 수 있다.
+    // 직무 목록을 못 받으면 직무를 고를 수 없어서 제안도 받을 수 없다(백엔드가 직무를 필수로 받는다).
     rolesError.value = true
   }
 })
@@ -118,12 +118,13 @@ watch(
 const busy = computed(() => ['pending', 'running'].includes(ai.status.value))
 
 function requestProposals() {
-  if (busy.value) return
+  // 직무 없이 요청하면 백엔드가 400 JOB_ROLE_REQUIRED 를 준다. 버튼도 막아 두지만 여기서도 한 번 더 막는다.
+  if (busy.value || !jobRoleId.value) return
   clearProposals()
   const query = { ...route.query }
   delete query.aiJobId
   router.replace({ name: 'ExperimentProposal', query })
-  ai.start('EXPERIMENT', jobRoleId.value ? { jobRoleId: Number(jobRoleId.value) } : {})
+  ai.start('EXPERIMENT', { jobRoleId: Number(jobRoleId.value) })
 }
 
 // 작업이 끝나면 제안을 읽고, 주소에 작업 id 를 남긴다.
@@ -157,7 +158,9 @@ function onAccepted(experiment) {
 }
 
 const basis = computed(() => {
-  const parts = [`기준: ${roleName.value || '최근 분석 결과'}`]
+  const parts = [
+    roleName.value ? `기준: ${roleName.value}` : '직무를 고르면 그 직무에 맞춰 제안해요',
+  ]
   if (availableMinutes.value) parts.push(`주 ${availableMinutes.value}분`)
   return parts.join(' · ')
 })
@@ -181,17 +184,25 @@ const basis = computed(() => {
             :disabled="busy"
             label="직무"
             :hint="
-              rolesError ? '직무 목록을 불러오지 못했어요. 직무를 정하지 않고 받을 수 있어요.' : ''
+              rolesError
+                ? '직무 목록을 불러오지 못했어요. 새로고침한 뒤 다시 골라 주세요.'
+                : jobRoleId
+                  ? ''
+                  : '제안받을 직무를 먼저 골라 주세요.'
             "
             @update:model-value="onRoleChange"
           >
-            <option value="">정하지 않음 (분석 결과 기준)</option>
+            <option value="" disabled>직무를 골라 주세요</option>
             <option v-for="role in roles" :key="role.id" :value="String(role.id)">
               {{ role.name }}
             </option>
           </BaseSelect>
         </div>
-        <BaseButton :loading="busy" :disabled="proposalsLoading" @click="requestProposals">
+        <BaseButton
+          :loading="busy"
+          :disabled="proposalsLoading || !jobRoleId"
+          @click="requestProposals"
+        >
           {{ proposalsLoaded || ai.status.value !== 'idle' ? '다시 제안 받기' : 'AI 제안 받기' }}
         </BaseButton>
       </div>
@@ -221,14 +232,16 @@ const basis = computed(() => {
       >
         다시 시도
       </BaseButton>
-      <BaseButton v-else variant="secondary" @click="requestProposals">새로 받기</BaseButton>
+      <BaseButton v-else variant="secondary" :disabled="!jobRoleId" @click="requestProposals">
+        새로 받기
+      </BaseButton>
     </LoadError>
 
     <BaseEmpty
       v-else-if="proposalsLoaded && proposals.length === 0"
       message="이번에는 맞는 제안을 만들지 못했어요."
     >
-      <BaseButton @click="requestProposals">다시 제안 받기</BaseButton>
+      <BaseButton :disabled="!jobRoleId" @click="requestProposals">다시 제안 받기</BaseButton>
     </BaseEmpty>
 
     <ul v-else-if="proposals.length" class="proposals">

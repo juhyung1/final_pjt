@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import com.ssafy.jobslab.global.auth.CurrentUser;
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
+import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 
 @RestController
 @RequestMapping("/api/scraps")
@@ -32,7 +33,8 @@ public class ScrapController {
                         String reason, String note, LocalDateTime savedAt) {}
     private final JdbcTemplate db;
     private final CurrentUser currentUser;
-    public ScrapController(JdbcTemplate db, CurrentUser currentUser) { this.db = db; this.currentUser = currentUser; }
+    private final AnalysisInputLock inputLock;
+    public ScrapController(JdbcTemplate db, CurrentUser currentUser, AnalysisInputLock inputLock) { this.db = db; this.currentUser = currentUser; this.inputLock = inputLock; }
 
     private static final String SELECT = "SELECT id, posting_id, title_snapshot, company_snapshot, expires_at_snapshot, reason, note, saved_at FROM scrap WHERE user_id = ?";
     private List<Scrap> query(String sql, Object... args) {
@@ -52,6 +54,7 @@ public class ScrapController {
     @Transactional
     public ResponseEntity<Scrap> create(Authentication auth, @Valid @RequestBody Create request) {
         long user = currentUser.requireId(auth);
+        inputLock.lock(user);
         var key = new GeneratedKeyHolder();
         int inserted;
         try {
@@ -68,12 +71,16 @@ public class ScrapController {
     @Transactional
     public Scrap update(Authentication auth, @PathVariable long id, @Valid @RequestBody Edit request) {
         long user = currentUser.requireId(auth);
+        inputLock.lock(user);
         if (db.update("UPDATE scrap SET reason = ?, note = ? WHERE id = ? AND user_id = ?", request.reason().trim(), request.note() == null ? null : request.note().trim(), id, user) == 0) get(user, id);
         return get(user, id);
     }
     @DeleteMapping("/{id}")
+    @Transactional
     public ResponseEntity<Void> delete(Authentication auth, @PathVariable long id) {
-        if (db.update("DELETE FROM scrap WHERE id = ? AND user_id = ?", id, currentUser.requireId(auth)) == 0) throw ApiException.notFound("SCRAP_NOT_FOUND", "관심 공고를 찾을 수 없어요.");
+        long user = currentUser.requireId(auth);
+        inputLock.lock(user);
+        if (db.update("DELETE FROM scrap WHERE id = ? AND user_id = ?", id, user) == 0) throw ApiException.notFound("SCRAP_NOT_FOUND", "관심 공고를 찾을 수 없어요.");
         return ResponseEntity.noContent().build();
     }
 }

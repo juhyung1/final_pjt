@@ -20,7 +20,7 @@
   </select>
 
   <select id="lockUser" resultType="long">
-    SELECT id FROM users WHERE id = #{userId} FOR UPDATE
+    SELECT id FROM users WHERE id = #{userId} AND status = 'ACTIVE' FOR UPDATE
   </select>
 
   <!-- 공고 추출(운영자 도구)은 하루 한도에 세지 않는다 -->

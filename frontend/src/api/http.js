@@ -30,7 +30,6 @@ http.interceptors.request.use(async (config) => {
   if (useMock || ['get', 'head', 'options'].includes(method) || hasCsrfCookie()) return config
   csrfPromise ??= axios
     .get(`${baseURL}/auth/csrf`, { withCredentials: true })
-    .catch(() => {})
     .finally(() => {
       csrfPromise = null
     })
@@ -73,7 +72,9 @@ export function toApiError(error) {
     message:
       data?.message ??
       (status
-        ? '요청을 처리하지 못했어요.'
+        ? ([502, 503, 504].includes(status)
+            ? '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'
+            : '요청을 처리하지 못했어요.')
         : '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'),
     fieldErrors: Array.isArray(data?.fieldErrors) ? data.fieldErrors : [],
     requestId: data?.requestId ?? null,

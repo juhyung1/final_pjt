@@ -18,6 +18,14 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.jdbc.core.JdbcTemplate;
+import com.ssafy.jobslab.domain.auth.AuthController.UserResponse;
+import org.springframework.web.filter.OncePerRequestFilter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.cors.CorsConfiguration;
@@ -43,7 +51,7 @@ public class SecurityConfig {
 	private static final String[] SWAGGER_PATHS = { "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**" };
 
 	@Bean
-	public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper) {
+	public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper, JdbcTemplate db) {
 		http
 				.formLogin(AbstractHttpConfigurer::disable)
 				.httpBasic(AbstractHttpConfigurer::disable)
@@ -52,6 +60,24 @@ public class SecurityConfig {
 						.logoutSuccessHandler((request, response, authentication) -> response.setStatus(HttpStatus.NO_CONTENT.value()))
 						.deleteCookies("JSESSIONID"))
 				.cors(Customizer.withDefaults())
+				.addFilterBefore(new OncePerRequestFilter() {
+					@Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
+						var context = SecurityContextHolder.getContext();
+						var auth = context.getAuthentication();
+						if (auth != null && auth.getPrincipal() instanceof UserResponse user) {
+							var rows = db.query("SELECT login_id, nickname, role FROM users WHERE id=? AND status='ACTIVE'", (rs, n) -> new UserResponse(user.id(), rs.getString(1), rs.getString(2), rs.getString(3)), user.id());
+							if (rows.isEmpty()) {
+								SecurityContextHolder.clearContext();
+								var session = request.getSession(false);
+								if (session != null) session.invalidate();
+							} else {
+								var current = rows.get(0);
+								context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(current, null, List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + current.role()))));
+							}
+						}
+						chain.doFilter(request, response);
+					}
+				}, CsrfFilter.class)
 				// SPA용 CSRF: 쿠키(XSRF-TOKEN)를 JS가 읽을 수 있게 두고, 헤더(X-XSRF-TOKEN)로 돌려받는다.
 				.csrf(csrf -> csrf
 						.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
