@@ -83,6 +83,8 @@ jobs:
     steps:
       # No checkout of untrusted PR code; only API metadata is read.
       - name: Report missing or failed Codex reviews
+        id: review_watch
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
@@ -93,6 +95,7 @@ jobs:
           import os
           import re
           import time
+          import urllib.error
           import urllib.request
           
           API = 'https://api.github.com/repos/juhyung1/final_pjt'
@@ -108,8 +111,13 @@ jobs:
                   'Content-Type': 'application/json',
                   'User-Agent': 'final-pjt-review-watch'
               })
-              with urllib.request.urlopen(req, timeout=20) as response:
-                  return json.load(response)
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      return json.load(response)
+              except urllib.error.HTTPError as error:
+                  # Log only method, API route and status; never headers or response bodies.
+                  print(f'GitHub API request failed: {method} {path.split("?", 1)[0]} HTTP {error.code}', flush=True)
+                  raise RuntimeError(f'GitHub API HTTP {error.code}') from None
           
           def comments(number):
               page = 1
@@ -249,3 +257,6 @@ jobs:
           if __name__ == '__main__':
               main()
           PY
+      - name: Record notification-only failure
+        if: steps.review_watch.outcome == 'failure'
+        run: echo '::warning::Mattermost review watch failed; inspect the notification step log. Code validation and merge gates are unchanged.'
