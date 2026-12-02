@@ -74,6 +74,9 @@ public interface AiJobMapper {
 	/** 이름이나 별칭이 같은(대소문자 무시) 기술. */
 	Optional<Long> findSkillIdByName(String name);
 
+	/** 이름이 같은 기술을 잠금 읽기로 찾는다. 동시에 만든 다른 트랜잭션의 커밋된 행도 보인다. */
+	Optional<Long> findSkillIdByNameForUpdate(String name);
+
 	void insertSkill(SkillInsert skill);
 
 	/** 다시 추출할 때 검수 전 AI 추출만 지운다. 검수한 것·사람이 넣은 것은 남긴다. */

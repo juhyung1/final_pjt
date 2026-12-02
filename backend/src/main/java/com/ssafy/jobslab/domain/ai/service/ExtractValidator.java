@@ -68,7 +68,8 @@ public final class ExtractValidator {
 				dropped++;
 				continue;
 			}
-			String key = skill != null ? "s:" + skill.toLowerCase(Locale.ROOT) : "c:" + competency.asLong() + ":" + span[0];
+			// 기술 없는 요구는 역량마다 하나만 (저장 때 같은 역량 요구를 한 번만 넣는 규칙과 같다)
+			String key = skill != null ? "s:" + skill.toLowerCase(Locale.ROOT) : "c:" + competency.asLong();
 			if (!seen.add(key)) {
 				dropped++;
 				continue;

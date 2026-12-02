@@ -3,9 +3,11 @@ package com.ssafy.jobslab.domain.ai.service;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 
 import org.slf4j.Logger;
@@ -198,16 +200,19 @@ public class AiJobRunner {
 	/**
 	 * 검수 전 AI 추출을 새 결과로 바꾼다. 검수했거나 사람이 넣은 같은 요구가 이미 있으면 다시 넣지 않는다.
 	 * 기술 이름은 이름·별칭(대소문자 무시)으로 찾고, 없으면 모델이 고른 역량 아래 새 기술로 만든다.
+	 * 별칭과 원래 이름(JS·JavaScript)이 함께 오면 같은 기술이므로 처음 것만 넣는다.
 	 */
 	private void saveRequirements(long postingId, JsonNode requirements) {
 		aiJobMapper.deletePendingAiRequirements(postingId);
+		Set<String> saved = new HashSet<>();
 		for (JsonNode r : requirements) {
 			long competencyId = r.get("competencyId").asLong();
 			JsonNode skillNode = r.get("skill");
 			Long skillId = skillNode == null || skillNode.isNull() ? null
 					: resolveSkill(skillNode.asString(), competencyId);
 			Long ownCompetency = skillId == null ? competencyId : null;
-			if (aiJobMapper.existsSettledRequirement(postingId, ownCompetency, skillId)) {
+			if (!saved.add(skillId != null ? "s:" + skillId : "c:" + competencyId)
+					|| aiJobMapper.existsSettledRequirement(postingId, ownCompetency, skillId)) {
 				continue;
 			}
 			aiJobMapper.insertRequirement(new RequirementInsert(postingId, ownCompetency, skillId,
@@ -225,8 +230,10 @@ public class AiJobRunner {
 		try {
 			aiJobMapper.insertSkill(skill);
 			return skill.getId();
-		} catch (DuplicateKeyException e) { // 다른 추출이 같은 기술을 먼저 만들었다
-			return aiJobMapper.findSkillIdByName(name).orElseThrow();
+		} catch (DuplicateKeyException e) {
+			// 다른 추출이 같은 기술을 먼저 만들었다. MySQL 기본 격리(REPEATABLE READ)에서는 보통 SELECT 가
+			// 첫 조회 때의 스냅숏을 보므로, 잠금 읽기(현재 값)로 다시 찾는다.
+			return aiJobMapper.findSkillIdByNameForUpdate(name).orElseThrow();
 		}
 	}
 

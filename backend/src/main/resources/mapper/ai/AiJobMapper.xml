@@ -112,6 +112,11 @@
     ) m ORDER BY ord, skill_id LIMIT 1
   </select>
 
+  <!-- skill.name 은 UNIQUE 라 INSERT 가 부딪힌 이름 그대로 찾는다. FOR UPDATE 는 InnoDB 에서 현재 값을 읽는다. -->
+  <select id="findSkillIdByNameForUpdate" resultType="long">
+    SELECT id FROM skill WHERE name = #{name} FOR UPDATE
+  </select>
+
   <insert id="insertSkill" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
     INSERT INTO skill (competency_id, name) VALUES (#{competencyId}, #{name})
   </insert>

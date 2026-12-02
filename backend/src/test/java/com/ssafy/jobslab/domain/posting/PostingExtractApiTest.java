@@ -145,6 +145,23 @@ class PostingExtractApiTest {
 	}
 
 	@Test
+	void 별칭과_원래_이름이_함께_오면_한_번만_저장한다() throws Exception {
+		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (2, 'JavaScript')");
+		long js = jdbc.queryForObject("SELECT id FROM skill WHERE name = 'JavaScript'", Long.class);
+		jdbc.update("INSERT INTO skill_alias (skill_id, alias) VALUES (?, 'JS')", js);
+		answer("""
+				{"requirements": [
+				  {"competencyId": 1, "skill": "JavaScript", "requirementType": "REQUIRED",
+				   "quote": "Java와 Spring Boot 기반 서버 개발 경험 3년 이상"},
+				  {"competencyId": 1, "skill": "JS", "requirementType": "PREFERRED", "quote": "Kubernetes 운영 경험"}
+				]}""");
+		extract(posting, "k1").andExpect(jsonPath("$.status").value("SUCCEEDED"));
+
+		assertThat(jdbc.queryForList("SELECT requirement_type FROM posting_requirement WHERE posting_id = ?",
+				String.class, posting)).containsExactly("REQUIRED");
+	}
+
+	@Test
 	void 남는_항목이_없으면_한_번_다시_부르고_또_실패하면_FAILED() throws Exception {
 		answer("""
 				{"requirements": [{"competencyId": 1, "skill": null, "requirementType": "REQUIRED",
