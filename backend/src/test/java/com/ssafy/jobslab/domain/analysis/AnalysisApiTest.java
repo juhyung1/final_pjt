@@ -247,6 +247,24 @@ class AnalysisApiTest {
 	}
 
 	@Test
+	void after_뒤에_고친_기록은_다른_직무의_새_근거로_옮겨_가지_않는다() throws Exception {
+		long before = id(postBody("""
+				{"periodStart":"2026-11-01","periodEnd":"2026-11-02"}"""));
+		long after = id(createAnalysis(null));
+		// after 에만 있는 e2 에 다른 직무 역량을 붙이며 고친다.
+		jdbc.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, 3, 2)", e2);
+		jdbc.update("UPDATE experience SET revision = revision + 1 WHERE id = ?", e2);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/analyses/compare").param("before", "" + before).param("after", "" + after))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.after.status").value("STALE"))
+				.andExpect(jsonPath("$.newEvidence[?(@.sourceType == 'EXPERIENCE' && @.sourceId == " + e2 + ")]",
+						hasSize(0)))
+				// 고치지 않은 11-03 체크인은 그대로 새 근거다.
+				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1 && @.sourceType == 'CHECKIN')]", hasSize(1)));
+	}
+
+	@Test
 	void 전후_비교는_남의_분석이면_404_값이_없으면_400() throws Exception {
 		long mine = id(createAnalysis(null));
 		mockMvc.perform(get("/api/analyses/compare").param("before", "" + mine).param("after", "" + mine).with(

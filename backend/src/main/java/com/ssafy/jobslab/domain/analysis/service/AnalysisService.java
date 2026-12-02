@@ -122,7 +122,8 @@ public class AnalysisService {
 	 * 새 근거 = after 에서 그 직무의 근거인데 before 에서는 그 직무의 근거가 아니었던 것.
 	 * 근거 행에는 직무가 없다. 두 분석에 같은 revision 으로 저장된 기록은 두 시점의 태그가 같으므로 어느 직무에서도
 	 * 새 근거가 아니다. before 에 없었거나 두 분석 사이에 고쳐진(revision 이 다름) 기록만 새 근거로 본다.
-	 * 지금 태그와 비교하지 않으므로 두 분석 뒤의 수정은 결과를 바꾸지 않는다.
+	 * after 직무 소속은 지금 태그로 읽으므로, after 뒤에 고쳐진(지금 revision 이 다름) 기록은 소속을 믿을 수 없어 뺀다.
+	 * 이때 after.status 는 STALE 이다.
 	 */
 	public CompareResponse compare(long userId, long beforeId, long afterId) {
 		AnalysisResponse before = getAnalysis(userId, beforeId);
@@ -134,6 +135,7 @@ public class AnalysisService {
 
 		Map<String, Integer> beforeRevisions = new HashMap<>();
 		Set<String> sameInBoth = new HashSet<>();
+		Set<String> changedAfter = new HashSet<>(); // after 뒤에 고쳐져 지금 태그가 after 시점과 다를 수 있는 기록
 		List<EvidenceStateRow> states = analysisMapper.findEvidenceStates(List.of(beforeId, afterId));
 		states.stream().filter(e -> e.snapshotId() == beforeId)
 				.forEach(e -> beforeRevisions.put(e.sourceType() + ":" + e.sourceId(), e.sourceRevision()));
@@ -141,6 +143,9 @@ public class AnalysisService {
 			String key = e.sourceType() + ":" + e.sourceId();
 			if (Integer.valueOf(e.sourceRevision()).equals(beforeRevisions.get(key))) {
 				sameInBoth.add(key);
+			}
+			if (e.currentRevision() != null && e.currentRevision() != e.sourceRevision()) {
+				changedAfter.add(key);
 			}
 		});
 
@@ -158,7 +163,8 @@ public class AnalysisService {
 				continue;
 			}
 			for (Item i : evidenceItems(afterId, roleId)) {
-				if (!sameInBoth.contains(i.sourceType() + ":" + i.sourceId())) {
+				String key = i.sourceType() + ":" + i.sourceId();
+				if (!sameInBoth.contains(key) && !changedAfter.contains(key)) {
 					newEvidence.add(new NewEvidence(i.sourceType(), i.sourceId(), roleId, i.experienceId(), null,
 							i.title(), i.doneDate()));
 				}
