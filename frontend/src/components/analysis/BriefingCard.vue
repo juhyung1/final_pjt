@@ -1,6 +1,7 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { normalizeBriefing } from '@/api/analyses'
+import { getCheckin } from '@/api/checkins'
 import { useAiJob } from '@/composables/useAiJob'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -27,6 +28,39 @@ const busy = computed(() => ['pending', 'running'].includes(ai.status.value))
 const briefing = computed(() =>
   ai.status.value === 'succeeded' ? normalizeBriefing(ai.result.value) : null,
 )
+
+// 체크인 근거(CHK-n)가 달린 경험 기록 id. 브리핑 결과에는 체크인 id 만 있어서 체크인을 한 건씩 읽어 잇는다.
+// 못 읽은 체크인(지워짐·오류)은 링크 없이 이름만 보인다.
+const checkinExperience = ref({})
+let checkinSeq = 0
+watch(briefing, async (value) => {
+  const seq = ++checkinSeq
+  if (!value) {
+    checkinExperience.value = {}
+    return
+  }
+  const ids = [
+    ...new Set(
+      value.claims.flatMap((c) => c.evidences.map((e) => e.checkinId)).filter((id) => id != null),
+    ),
+  ]
+  const pairs = await Promise.all(
+    ids.map((id) =>
+      getCheckin(id).then(
+        (c) => [id, c?.experienceId ?? null],
+        () => [id, null],
+      ),
+    ),
+  )
+  if (seq !== checkinSeq) return
+  checkinExperience.value = Object.fromEntries(pairs)
+})
+
+function evidenceExperienceId(evidence) {
+  if (evidence.experienceId != null) return evidence.experienceId
+  if (evidence.checkinId != null) return checkinExperience.value[evidence.checkinId] ?? null
+  return null
+}
 
 // 분석마다 같은 Idempotency-Key 를 보낸다. 이미 받은 브리핑이 있으면 서버가 그 작업을 돌려줘서 한도를 다시 쓰지 않는다.
 // 그래서 같은 분석에서 "다시 받기"는 없다. 새 브리핑은 다시 분석한 뒤(새 분석 id) 받는다.
@@ -71,8 +105,11 @@ function request() {
               <ul v-if="claim.evidences.length" class="claim__evidences" aria-label="근거">
                 <li v-for="evidence in claim.evidences" :key="evidence.raw">
                   <RouterLink
-                    v-if="evidence.experienceId !== null"
-                    :to="{ name: 'ExperienceDetail', params: { id: evidence.experienceId } }"
+                    v-if="evidenceExperienceId(evidence) !== null"
+                    :to="{
+                      name: 'ExperienceDetail',
+                      params: { id: evidenceExperienceId(evidence) },
+                    }"
                     class="chip chip--link"
                   >
                     근거 {{ evidence.raw }}
