@@ -216,6 +216,25 @@ class ChallengeApiTest {
 				.andExpect(jsonPath("$.participation.certifications", hasSize(0)));
 	}
 
+	/** Codex PR #52: 인증 뒤 체크인 날짜를 기간 밖으로 고치면 달성에서 빠지고, 다시 기간 안으로 고치면 돌아온다. */
+	@Test
+	void 인증_뒤_날짜를_기간_밖으로_고친_체크인은_달성에서_빠진다() throws Exception {
+		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(1), 1);
+		join(id);
+		long checkin = insertCheckin(user, TODAY);
+		certify(id, "CHECKIN", checkin).andExpect(jsonPath("$.achieved").value(1));
+
+		jdbc.update("UPDATE checkin SET done_date = ? WHERE id = ?", TODAY.minusDays(5), checkin);
+		mockMvc.perform(get("/api/challenges/{id}", id))
+				.andExpect(jsonPath("$.participation.progress.achieved").value(0))
+				.andExpect(jsonPath("$.participation.certifications", hasSize(0)));
+		mockMvc.perform(get("/api/challenges")).andExpect(jsonPath("$[0].achieved").value(0));
+
+		jdbc.update("UPDATE checkin SET done_date = ? WHERE id = ?", TODAY, checkin);
+		mockMvc.perform(get("/api/challenges/{id}", id))
+				.andExpect(jsonPath("$.participation.progress.achieved").value(1));
+	}
+
 	// --- 도우미 ---
 
 	ResultActions create(MockMultipartFile image, String start, String end, String target) throws Exception {

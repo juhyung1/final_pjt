@@ -11,15 +11,29 @@
   </sql>
 
   <!--
-    인증 수: 활동(체크인·실험)이 지워졌으면 세지 않는다. 인증 표에는 FK 가 없어(활동 종류가 둘) 지운 활동의 인증이 남을 수 있다.
+    지금도 유효한 인증: 활동이 남아 있고, 그 날짜(체크인 날짜·실험 회고 저장일)가 아직 챌린지 기간 안이며 실험은 완료 상태.
+    인증 표에는 활동 FK 가 없어(종류가 둘) 활동을 지우거나 날짜를 고쳐도 인증 행이 남는다. 그래서 읽을 때 다시 확인한다.
+    ct·ck·ex·r·ch 별칭을 쓰는 쿼리에서 WHERE 조건으로 넣는다.
   -->
-  <!-- 달성 수·인증 내역을 읽는 쿼리는 flushCache: 같은 트랜잭션에서 다른 모듈이 JdbcTemplate 로 활동을 지우면
-       MyBatis 1차 캐시가 지운 걸 모른다. -->
+  <sql id="validCertification">
+    ((ct.activity_type = 'CHECKIN' AND ck.done_date BETWEEN ch.start_date AND ch.end_date)
+      OR (ct.activity_type = 'EXPERIMENT' AND ex.status = 'COMPLETED'
+          AND CAST(r.created_at AS DATE) BETWEEN ch.start_date AND ch.end_date))
+  </sql>
+
+  <sql id="certificationJoins">
+    LEFT JOIN checkin ck ON ct.activity_type = 'CHECKIN' AND ck.id = ct.activity_id
+    LEFT JOIN experience e ON e.id = ck.experience_id
+    LEFT JOIN experiment ex ON ct.activity_type = 'EXPERIMENT' AND ex.id = ct.activity_id
+    LEFT JOIN retrospective r ON r.experiment_id = ex.id
+  </sql>
+
   <sql id="achievedCount">
     (SELECT COUNT(*) FROM certification ct
-     WHERE ct.participation_id = p.id
-       AND ((ct.activity_type = 'CHECKIN' AND EXISTS (SELECT 1 FROM checkin ck WHERE ck.id = ct.activity_id))
-         OR (ct.activity_type = 'EXPERIMENT' AND EXISTS (SELECT 1 FROM experiment ex WHERE ex.id = ct.activity_id))))
+       JOIN participation pp ON pp.id = ct.participation_id
+       JOIN challenge ch ON ch.id = pp.challenge_id
+       <include refid="certificationJoins"/>
+     WHERE ct.participation_id = p.id AND <include refid="validCertification"/>)
   </sql>
 
   <select id="findChallenges" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$ChallengeRow">
@@ -72,19 +86,17 @@
     WHERE id = #{id}
   </update>
 
-  <!-- 활동 요약: 체크인은 연결된 경험의 작업, 실험은 작업. 날짜는 체크인 날짜·회고 저장일. -->
+  <!-- 활동 요약: 체크인은 연결된 경험의 작업, 실험은 작업. 날짜는 체크인 날짜·회고 저장일. 유효한 인증만 보인다. -->
   <select id="findCertifications" flushCache="true" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$Certification">
     SELECT ct.id, ct.activity_type, ct.activity_id,
       CASE WHEN ct.activity_type = 'CHECKIN' THEN e.task ELSE ex.task END AS label,
       CASE WHEN ct.activity_type = 'CHECKIN' THEN ck.done_date ELSE CAST(r.created_at AS DATE) END AS activity_date,
       ct.created_at
     FROM certification ct
-      LEFT JOIN checkin ck ON ct.activity_type = 'CHECKIN' AND ck.id = ct.activity_id
-      LEFT JOIN experience e ON e.id = ck.experience_id
-      LEFT JOIN experiment ex ON ct.activity_type = 'EXPERIMENT' AND ex.id = ct.activity_id
-      LEFT JOIN retrospective r ON r.experiment_id = ex.id
-    WHERE ct.participation_id = #{participationId}
-      AND (ck.id IS NOT NULL OR ex.id IS NOT NULL)
+      JOIN participation pp ON pp.id = ct.participation_id
+      JOIN challenge ch ON ch.id = pp.challenge_id
+      <include refid="certificationJoins"/>
+    WHERE ct.participation_id = #{participationId} AND <include refid="validCertification"/>
     ORDER BY ct.created_at DESC, ct.id DESC
   </select>
 
