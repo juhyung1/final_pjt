@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 GapRows 의 record 와 맞춘다. -->
+<mapper namespace="com.ssafy.jobslab.domain.posting.mapper.PostingGapMapper">
+
+  <select id="findJobRoleName" resultType="string">
+    SELECT name FROM job_role WHERE id = #{jobRoleId}
+  </select>
+
+  <!--
+    마감 공고도 넣는다 (API 명세 2.8: 통계에는 마감 공고 포함).
+    확정된 요구만 센다: 사람이 검수해 승인·수정한 것, 또는 사람이 직접 넣고 아직 검수 상태가 없는 것.
+    AI 추출 후 검수 전(PENDING)과 제외(EXCLUDED)는 세지 않는다.
+    기술(skill_id)로 적힌 요구는 skill.competency_id 로 바꾼다.
+  -->
+  <select id="findRequirements" resultType="com.ssafy.jobslab.domain.posting.dto.GapRows$RequirementRow">
+    SELECT jp.id AS posting_id, c.id AS competency_id, c.display_name AS competency_name, pr.requirement_type
+    FROM job_posting jp
+    JOIN posting_requirement pr ON pr.posting_id = jp.id
+    LEFT JOIN skill s ON s.id = pr.skill_id
+    JOIN competency c ON c.id = COALESCE(pr.competency_id, s.competency_id)
+    WHERE jp.job_role_id = #{jobRoleId}
+      AND (pr.review_status IN ('APPROVED', 'EDITED')
+           OR (pr.extracted_by = 'HUMAN' AND pr.review_status IS NULL))
+  </select>
+
+  <!-- 기간 제한 없이 내 경험 전체가 근거다. 수준(1·2)은 따지지 않는다. -->
+  <select id="findEvidence" resultType="com.ssafy.jobslab.domain.posting.dto.GapRows$EvidenceRow">
+    SELECT ec.competency_id, e.id AS experience_id
+    FROM experience e
+    JOIN experience_competency ec ON ec.experience_id = e.id
+    WHERE e.user_id = #{userId}
+    ORDER BY e.done_date DESC, e.id DESC
+  </select>
+
+  <select id="countExperiences" resultType="int">
+    SELECT COUNT(*) FROM experience WHERE user_id = #{userId}
+  </select>
+
+</mapper>
