@@ -19,6 +19,24 @@
     SELECT <include refid="jobColumns"/> FROM ai_job WHERE idempotency_key = #{idempotencyKey}
   </select>
 
+  <select id="findJobByKeyForUpdate" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$JobRow" flushCache="true">
+    SELECT <include refid="jobColumns"/> FROM ai_job WHERE idempotency_key = #{idempotencyKey} FOR UPDATE
+  </select>
+
+  <select id="lockPosting" resultType="long" flushCache="true">
+    SELECT id FROM job_posting WHERE id = #{postingId} FOR UPDATE
+  </select>
+
+  <select id="findActiveExtractForUpdate" resultType="long" flushCache="true">
+    SELECT id FROM ai_job WHERE posting_id = #{postingId} AND feature = 'EXTRACT'
+      AND status IN ('PENDING', 'RUNNING') ORDER BY id DESC LIMIT 1 FOR UPDATE
+  </select>
+
+  <select id="findLatestExtractForUpdate" resultType="long" flushCache="true">
+    SELECT id FROM ai_job WHERE posting_id = #{postingId} AND feature = 'EXTRACT'
+      ORDER BY id DESC LIMIT 1 FOR UPDATE
+  </select>
+
   <select id="lockUser" resultType="long">
     SELECT id FROM users WHERE id = #{userId} AND status = 'ACTIVE' FOR UPDATE
   </select>

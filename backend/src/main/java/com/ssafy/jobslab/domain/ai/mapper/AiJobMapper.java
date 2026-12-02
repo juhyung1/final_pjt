@@ -28,6 +28,14 @@ public interface AiJobMapper {
 
 	Optional<JobRow> findJobByKey(String idempotencyKey);
 
+	Optional<JobRow> findJobByKeyForUpdate(String idempotencyKey);
+
+	Long lockPosting(long postingId);
+
+	Long findActiveExtractForUpdate(long postingId);
+
+	Long findLatestExtractForUpdate(long postingId);
+
 	/** 같은 사용자의 작업 생성을 한 줄로 세운다 (하루 한도 확인과 INSERT 사이에 다른 요청이 끼지 않게). */
 	Long lockUser(long userId);
 

@@ -111,15 +111,21 @@ public class AiJobService {
 		if (existing != null) {
 			return replayExtract(adminId, existing, postingId);
 		}
-		ExtractPrompt.findPosting(aiJobMapper, postingId); // 404·409 를 요청 때 바로 알려 준다
 		JobInsert insert = new JobInsert(adminId, null, null, "EXTRACT", storedKey, ExtractPrompt.VERSION,
 				properties.model()).withPostingId(postingId);
 		try {
-			transaction.executeWithoutResult(status -> {
+			JobRow replay = transaction.execute(status -> {
+				lockPosting(postingId);
+				JobRow sameKey = aiJobMapper.findJobByKeyForUpdate(storedKey).orElse(null);
+				if (sameKey != null) return sameKey;
+				ExtractPrompt.findPosting(aiJobMapper, postingId);
+				ensureNoActiveExtract(postingId);
 				if (aiJobMapper.lockUser(adminId) == null)
 					throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
 				aiJobMapper.insertJob(insert);
+				return null;
 			});
+			if (replay != null) return replayExtract(adminId, replay, postingId);
 		} catch (DuplicateKeyException e) {
 			return replayExtract(adminId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), postingId);
 		}
@@ -176,12 +182,30 @@ public class AiJobService {
 
 	/** FAILED 작업만 다시 실행한다. 일일 한도는 새 작업에만 센다. */
 	public JobResponse retry(long userId, long id) {
-		findOwned(userId, id);
-		if (aiJobMapper.changeStatus(id, "FAILED", "PENDING") == 0) {
-			throw new ApiException(HttpStatus.CONFLICT, "AI_JOB_NOT_RETRYABLE", "실패한 작업만 다시 시도할 수 있어요.");
-		}
+		JobRow job = findOwned(userId, id);
+		transaction.executeWithoutResult(status -> {
+			if ("EXTRACT".equals(job.feature()) && job.postingId() != null) {
+				lockPosting(job.postingId());
+				ensureNoActiveExtract(job.postingId());
+				if (!Objects.equals(aiJobMapper.findLatestExtractForUpdate(job.postingId()), id))
+					throw new ApiException(HttpStatus.CONFLICT, "EXTRACT_SUPERSEDED", "더 최근 추출이 있어 이전 작업은 다시 실행할 수 없어요.");
+				ExtractPrompt.findPosting(aiJobMapper, job.postingId());
+			}
+			if (aiJobMapper.changeStatus(id, "FAILED", "PENDING") == 0)
+				throw new ApiException(HttpStatus.CONFLICT, "AI_JOB_NOT_RETRYABLE", "실패한 작업만 다시 시도할 수 있어요.");
+		});
 		submit(id);
 		return get(userId, id);
+	}
+
+	private void lockPosting(long postingId) {
+		if (aiJobMapper.lockPosting(postingId) == null)
+			throw ApiException.notFound("POSTING_NOT_FOUND", "공고를 찾을 수 없어요.");
+	}
+
+	private void ensureNoActiveExtract(long postingId) {
+		if (aiJobMapper.findActiveExtractForUpdate(postingId) != null)
+			throw new ApiException(HttpStatus.CONFLICT, "EXTRACT_IN_PROGRESS", "이미 추출이 진행 중이에요. 완료 후 다시 시도해 주세요.");
 	}
 
 	/** 분석의 근거가 지워졌거나 분석이 없으면 그 이유 코드, 아니면 null. */
