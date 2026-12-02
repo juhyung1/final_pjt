@@ -150,7 +150,7 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 
 ### 5.4 Back-End
 
-1. 루트의 `.env.example`을 복사해 같은 폴더에 `.env`를 만들고 값을 채운다. (`cp .env.example .env`)
+1. 루트의 `.env.example`을 복사해 같은 폴더에 `.env`를 만들고 값을 채운다. (Git Bash·macOS `cp .env.example .env`, 명령 프롬프트 `copy .env.example .env`, PowerShell `Copy-Item .env.example .env`)
 2. `backend` 폴더에서 서버를 실행한다: `./gradlew bootRun` (Windows 명령 프롬프트는 `gradlew.bat bootRun`). 서버는 루트의 `.env`를 읽는다.
 3. 확인: `http://localhost:8080/api/health` 가 `{"status":"UP"}` 를 준다.
 4. Swagger UI 주소: `http://localhost:8080/swagger-ui.html`
