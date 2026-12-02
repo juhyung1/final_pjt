@@ -96,7 +96,12 @@ function handle(config) {
 
   // mock 로그인은 임의 계정을 받으므로 회원가입도 서버 저장 없이 성공 처리한다.
   if (method === 'post' && url === '/users') {
-    return respond(config, 201, { id: 2, loginId: body.loginId, nickname: body.nickname, role: 'USER' })
+    return respond(config, 201, {
+      id: 2,
+      loginId: body.loginId,
+      nickname: body.nickname,
+      role: 'USER',
+    })
   }
 
   if (method === 'post' && url === '/auth/login') {
@@ -133,6 +138,14 @@ function handle(config) {
     const key = config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key']
     if (key && jobsByKey.has(key)) {
       return respond(config, 202, jobView(jobs.get(jobsByKey.get(key))))
+    }
+    // 백엔드(AiJobService)처럼 실험 제안은 직무가 필수다.
+    if (body.feature === 'EXPERIMENT' && !body.jobRoleId) {
+      return respond(
+        config,
+        400,
+        errorBody('JOB_ROLE_REQUIRED', '실험할 직무(jobRoleId)를 골라 주세요.'),
+      )
     }
     const job = {
       id: nextJobId++,

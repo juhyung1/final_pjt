@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
-import { getCompare, hasAnyChange, quadrantInfo, scoreText } from '@/api/compare'
+import { getCompare, hasAnyChange, holdReasonText, quadrantInfo, scoreText } from '@/api/compare'
 import { getExperiment } from '@/api/experiments'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
@@ -99,6 +99,19 @@ const rows = computed(() => {
 function pick(pair) {
   return { before: scoreText(pair.before), after: scoreText(pair.after) }
 }
+
+// 점수가 미확인인 이유. 전·후 이유가 같으면 한 번만 보여 준다.
+const holdNotes = computed(() => {
+  const hold = role.value?.holdReason
+  if (!hold) return []
+  const before = holdReasonText(hold.before)
+  const after = holdReasonText(hold.after)
+  if (before && before === after) return [before]
+  return [before && `전: ${before}`, after && `후: ${after}`].filter(Boolean)
+})
+
+// 후 분석 뒤에 기록을 고치면 그 기록은 새 근거에서 빠지고 후 분석이 STALE 이 된다.
+const afterStale = computed(() => compare.value?.after?.status === 'STALE')
 
 const beforeQuadrant = computed(() => quadrantInfo(role.value?.quadrant.before))
 const afterQuadrant = computed(() => quadrantInfo(role.value?.quadrant.after))
@@ -201,6 +214,9 @@ const proposalLink = computed(() => ({
       <BaseEmpty v-else-if="compare && !role" message="이 직무의 비교 정보가 없어요." />
 
       <template v-else-if="compare">
+        <p v-if="afterStale" class="same" role="status">
+          분석 뒤에 기록이 바뀌었어요. 바뀐 기록은 이 비교에 들어 있지 않아요.
+        </p>
         <p v-if="!changed" class="same" role="status">달라진 점이 아직 없어요.</p>
 
         <BaseCard title="두 축 변화">
@@ -231,6 +247,9 @@ const proposalLink = computed(() => ({
               </tbody>
             </table>
           </div>
+          <ul v-if="holdNotes.length" class="hold">
+            <li v-for="note in holdNotes" :key="note">미확인: {{ note }}</li>
+          </ul>
         </BaseCard>
 
         <BaseCard title="4분면 변화">
@@ -340,6 +359,12 @@ const proposalLink = computed(() => ({
   padding: var(--space-3) var(--space-4);
   background: var(--color-neutral-100);
   border-radius: var(--radius-md);
+}
+
+.hold {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 
 .table-wrap {
