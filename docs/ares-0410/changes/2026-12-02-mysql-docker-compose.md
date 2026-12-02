@@ -36,4 +36,11 @@
 
 - `docker compose --env-file <임시 파일> config -q`: 통과. 테스트용 값은 임시 파일에만 넣고 지웠다.
 - `DB_USERNAME`을 빼고 실행: `required variable DB_USERNAME is missing a value` 오류로 멈추는 것을 확인했다.
-- 미실행: 컨테이너 실제 기동과 시드 적재 확인. 작업 시점에 Docker 데몬이 꺼져 있었다.
+- `docker compose up -d` (Docker 29.9.3, `DB_PORT=3307`): healthy. 로그에서 `01_schema.sql` → `02_seed_dictionary_v1.sql` → `03_seed_postings_v1.sql` 순서 실행을 확인했다.
+- 앱 사용자로 조회: `VERSION()` 8.4.13, `utf8mb4` / `utf8mb4_0900_ai_ci`, `jobslab` 테이블 32개, `job_role` 4건, `competency` 25건, `job_posting` 40건. 한글 이름은 `HEX`로 UTF-8 저장을 확인했다.
+- 백엔드 `bootRun`을 이 DB에 붙여 `GET /api/health` → `UP`, `GET /api/job-roles` → 4건, `GET /api/job-roles/1` → 역량 7개를 확인했다.
+
+## 작업 중 확인한 것
+
+- 작업한 PC는 설치형 MySQL이 3306을 쓰고 있었다. 그래서 `DB_PORT=3307`로 띄웠다. 포트를 바꾸면 `DB_URL`의 포트도 같이 바꿔야 한다.
+- Docker를 켠 뒤 `bootRun`이 8080·8081에서 "Port was already in use"로 멈췄다. 그 포트를 쓰는 프로세스는 없었다. `netsh interface ipv4 show excludedportrange protocol=tcp`에서 Windows가 8004–8103을 예약해 둔 것을 확인했다. 검증은 `--server.port=8200`으로 했다. 예약 범위를 푸는 방법(관리자 권한 필요)은 시도하지 않아 미확인이다.
