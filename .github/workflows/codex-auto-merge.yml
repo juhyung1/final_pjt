@@ -47,7 +47,7 @@ jobs:
           API = 'https://api.github.com/repos/juhyung1/final_pjt'
           BOT_ID = 199175422
           BOT_LOGIN = 'chatgpt-codex-connector[bot]'
-          NAMES = {'ares-0410': '유예린', 'juhyung1': '임주형', 'inji': '이인지', 'in22ji': '이인지'}
+          NAMES = {'ares-0410': '유예린', 'juhyung1': '임주형', 'inji0212': '이인지', 'inji': '이인지', 'in22ji': '이인지'}
 
           def api(path, method='GET', payload=None):
               data = None if payload is None else json.dumps(payload).encode()
