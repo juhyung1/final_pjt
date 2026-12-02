@@ -108,7 +108,9 @@ public class AiJobService {
 
 	/** 사용자 행을 잠그고 오늘 작업 수를 센 뒤 INSERT 한다. 동시에 온 요청은 앞 요청의 커밋을 기다렸다가 센다. */
 	private void insertWithinDailyLimit(long userId, JobInsert insert) {
-		aiJobMapper.lockUser(userId);
+		if (aiJobMapper.lockUser(userId) == null) {
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
+		}
 		long today = aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay());
 		if (today >= properties.dailyLimit()) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMITED",

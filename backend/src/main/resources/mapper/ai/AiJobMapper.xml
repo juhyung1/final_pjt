@@ -19,7 +19,7 @@
   </select>
 
   <select id="lockUser" resultType="long">
-    SELECT id FROM users WHERE id = #{userId} FOR UPDATE
+    SELECT id FROM users WHERE id = #{userId} AND status = 'ACTIVE' FOR UPDATE
   </select>
 
   <select id="countJobsSince" resultType="long">

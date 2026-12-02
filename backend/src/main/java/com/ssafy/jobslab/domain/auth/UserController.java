@@ -15,13 +15,15 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import com.ssafy.jobslab.global.error.ApiException;
+import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
     private final JdbcTemplate db;
     private final WithdrawalService withdrawals;
-    public UserController(JdbcTemplate db, WithdrawalService withdrawals) { this.db = db; this.withdrawals = withdrawals; }
+    private final AnalysisInputLock inputLock;
+    public UserController(JdbcTemplate db, WithdrawalService withdrawals, AnalysisInputLock inputLock) { this.db = db; this.withdrawals = withdrawals; this.inputLock = inputLock; }
     public record Profile(@Min(0) Integer weeklyMinutes, @Size(max=20) String exploreGoal,
             @Size(max=255) String projectName, java.time.LocalDate projectEndDate,
             @Size(max=100) String currentRole) { }
@@ -62,6 +64,7 @@ public class UserController {
 
     @PutMapping("/me/profile") @Transactional
     public Profile saveProfile(@AuthenticationPrincipal AuthController.UserResponse user, @Valid @RequestBody Profile input) {
+        inputLock.lock(user.id());
         ensureProfile(user.id());
         db.update("UPDATE user_profile SET weekly_minutes=?, explore_goal=?, project_name=?, project_end_date=?, current_role=? WHERE user_id=?",
                 input.weeklyMinutes(), input.exploreGoal(), input.projectName(), input.projectEndDate(), input.currentRole(), user.id());
@@ -70,6 +73,7 @@ public class UserController {
 
     @PatchMapping("/me") @Transactional
     public Map<String,Object> update(@AuthenticationPrincipal AuthController.UserResponse user, @Valid @RequestBody Update input) {
+        inputLock.lock(user.id());
         if (input.nickname() != null) {
             if (input.nickname().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_NICKNAME", "닉네임을 입력해 주세요.");
             db.update("UPDATE users SET nickname=? WHERE id=?", input.nickname(), user.id());
@@ -83,6 +87,7 @@ public class UserController {
 
     @PutMapping("/me/interest-roles") @Transactional
     public Map<String,Object> roles(@AuthenticationPrincipal AuthController.UserResponse user, @RequestBody Roles input) {
+        inputLock.lock(user.id());
         if (input.jobRoleIds() == null || input.jobRoleIds().stream().anyMatch(id -> id == null || db.queryForObject("SELECT COUNT(*) FROM job_role WHERE id=?", Integer.class, id) == 0)
                 || input.jobRoleIds().stream().distinct().count() != input.jobRoleIds().size())
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_JOB_ROLES", "관심 직무를 확인해 주세요.");
