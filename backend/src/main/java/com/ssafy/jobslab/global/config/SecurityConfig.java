@@ -18,6 +18,8 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -33,6 +35,10 @@ import com.ssafy.jobslab.global.error.ErrorResponse;
  */
 @Configuration
 public class SecurityConfig {
+	@Bean
+	public PasswordEncoder passwordEncoder() {
+		return new BCryptPasswordEncoder();
+	}
 
 	private static final String[] SWAGGER_PATHS = { "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**" };
 
@@ -41,6 +47,10 @@ public class SecurityConfig {
 		http
 				.formLogin(AbstractHttpConfigurer::disable)
 				.httpBasic(AbstractHttpConfigurer::disable)
+				.logout(logout -> logout
+						.logoutUrl("/api/auth/logout")
+						.logoutSuccessHandler((request, response, authentication) -> response.setStatus(HttpStatus.NO_CONTENT.value()))
+						.deleteCookies("JSESSIONID"))
 				.cors(Customizer.withDefaults())
 				// SPA용 CSRF: 쿠키(XSRF-TOKEN)를 JS가 읽을 수 있게 두고, 헤더(X-XSRF-TOKEN)로 돌려받는다.
 				.csrf(csrf -> csrf
@@ -52,7 +62,9 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/error").permitAll()
 						.requestMatchers(SWAGGER_PATHS).permitAll()
-						.requestMatchers("/api/auth/**").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/auth/me").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/users").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/users/check-login-id").permitAll()
 						.requestMatchers("/api/health").permitAll()
 						// 직무 상세는 공개지만 기준선 대비 내 기록은 회원만 (화면설계서 S-18)
 						.requestMatchers(HttpMethod.GET, "/api/job-roles/*/baseline").authenticated()
@@ -66,7 +78,7 @@ public class SecurityConfig {
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration config = new CorsConfiguration();
-		config.setAllowedOrigins(List.of("http://localhost:5173"));
+		config.setAllowedOrigins(List.of("http://localhost:5173", "http://127.0.0.1:5173"));
 		config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		config.setAllowedHeaders(List.of("Content-Type", "Accept", "X-XSRF-TOKEN", "Idempotency-Key"));
 		config.setExposedHeaders(List.of("Location"));
