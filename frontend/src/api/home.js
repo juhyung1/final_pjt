@@ -1,6 +1,6 @@
 // 홈 API (JL12): GET /home. 경로는 API 명세 초안 v1.3 2.9절을 따른다.
-// 백엔드에 /home 이 아직 없고 명세에도 응답 필드가 없다. 그래서 응답 모양은 모두 가정이고, 가정은 normalizeHome 에 모아 둔다.
-// 가정한 모양:
+// 백엔드 HomeController 가 아래 모양으로 준다(12/02). 다른 이름도 받도록 normalizeHome 에 모아 둔다.
+// 응답 모양:
 //   {
 //     notices: [{ code, message?, experienceId? }],              // 문자열 배열도 받는다
 //     recentExperiences: [{ id, doneDate, type, task }],           // 최대 3건
