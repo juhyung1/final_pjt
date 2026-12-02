@@ -155,12 +155,12 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 2. `backend` 폴더에서 서버를 실행한다: Git Bash·macOS `./gradlew bootRun`, PowerShell `.\gradlew.bat bootRun`, 명령 프롬프트 `gradlew.bat bootRun`. 서버는 루트의 `.env`를 읽는다.
 3. 확인: `http://localhost:8080/api/health` 가 `{"status":"UP"}` 를 준다.
 4. Swagger UI 주소: `http://localhost:8080/swagger-ui.html`
-5. Windows 에서 8080 포트가 예약 범위에 걸려 "이미 사용 중" 오류가 나면 다른 포트로 띄운다: `./gradlew bootRun --args="--server.port=8200"` (PowerShell `.\gradlew.bat bootRun --args="--server.port=8200"`, 명령 프롬프트 `gradlew.bat bootRun --args="--server.port=8200"`). 이때 프론트 프록시(`frontend/vite.config.js`)의 주소도 같은 포트로 바꿔야 한다.
+5. Windows 에서 8080 포트가 예약 범위에 걸려 "이미 사용 중" 오류가 나면 다른 포트로 띄운다: `./gradlew bootRun --args="--server.port=8200"` (PowerShell `.\gradlew.bat bootRun --args="--server.port=8200"`, 명령 프롬프트 `gradlew.bat bootRun --args="--server.port=8200"`). 이때 프론트는 `VITE_API_PROXY=http://localhost:8200` 을 `frontend/.env.local` 에 넣거나 셸에 두고 실행한다.
 
 ### 5.5 Front-End
 
 1. `frontend` 폴더에서 의존성을 설치한다: `npm install`
-2. 개발 서버를 실행한다: `npm run dev`. `/api` 요청은 `http://localhost:8080` 으로 넘긴다.
+2. 개발 서버를 실행한다: `npm run dev`. `/api` 요청은 `http://localhost:8080` 으로 넘긴다(`VITE_API_PROXY` 로 바꿀 수 있다).
 3. 접속 주소: `http://localhost:5173`
 4. 백엔드 없이 화면만 볼 때는 mock 모드로 띄운다. Git Bash·macOS: `VITE_USE_MOCK=true npm run dev`. PowerShell: `$env:VITE_USE_MOCK="true"; npm run dev`. 명령 프롬프트: `set VITE_USE_MOCK=true && npm run dev`. 매번 쓰기 싫으면 `frontend/.env.local`에 `VITE_USE_MOCK=true` 한 줄을 넣는다(커밋하지 않는다). 로그인 아이디·비밀번호는 비어 있지 않으면 되고, 아이디 `admin`은 운영자 권한이다. mock 데이터는 모두 가짜다.
 5. 제출 전 검사(CI 와 같음): `npx oxlint .`, `npx eslint .`, `npm run build`

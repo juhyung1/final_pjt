@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
+import com.ssafy.jobslab.global.auth.CurrentUser;
 import com.ssafy.jobslab.global.error.ApiException;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 
@@ -23,7 +25,8 @@ public class UserController {
     private final JdbcTemplate db;
     private final WithdrawalService withdrawals;
     private final AnalysisInputLock inputLock;
-    public UserController(JdbcTemplate db, WithdrawalService withdrawals, AnalysisInputLock inputLock) { this.db = db; this.withdrawals = withdrawals; this.inputLock = inputLock; }
+    private final CurrentUser currentUser;
+    public UserController(JdbcTemplate db, WithdrawalService withdrawals, AnalysisInputLock inputLock, CurrentUser currentUser) { this.db = db; this.withdrawals = withdrawals; this.inputLock = inputLock; this.currentUser = currentUser; }
     public record Profile(@Min(0) Integer weeklyMinutes, @Size(max=20) String exploreGoal,
             @Size(max=255) String projectName, java.time.LocalDate projectEndDate,
             @Size(max=100) String currentRole) { }
@@ -97,10 +100,16 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public Map<String,Object> publicProfile(@PathVariable long id) {
+    public Map<String,Object> publicProfile(Authentication auth, @PathVariable long id) {
+        long me = currentUser.requireId(auth);
         var users = db.queryForList("SELECT id, nickname FROM users WHERE id=? AND status='ACTIVE'", id);
         if (users.isEmpty()) throw ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없어요.");
         var result = users.get(0);
+        // S-04: 팔로워·팔로잉 수와 내가 팔로우 중인지 (F1311). 내 프로필이면 버튼을 숨긴다.
+        result.put("me", me == id);
+        result.put("following", db.queryForObject("SELECT COUNT(*) FROM follow WHERE follower_id=? AND followee_id=?", Integer.class, me, id) > 0);
+        result.put("followerCount", db.queryForObject("SELECT COUNT(*) FROM follow WHERE followee_id=?", Long.class, id));
+        result.put("followingCount", db.queryForObject("SELECT COUNT(*) FROM follow WHERE follower_id=?", Long.class, id));
         result.put("activities", db.queryForList("SELECT id, title FROM post WHERE author_id=? AND anonymous=FALSE AND visibility='PUBLIC' ORDER BY created_at DESC", id));
         return result;
     }
