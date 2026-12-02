@@ -1,0 +1,228 @@
+package com.ssafy.jobslab.domain.posting;
+
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 등록 공고 검색·상세 (JL03). 공고·요구 역량·경험·분석은 테스트마다 넣고 되돌린다.
+ * <ul>
+ * <li>A 직무1 신입 2099-01-10: 역량1 필수 승인(근거 있음) + 역량3 우대 승인(공백) + 기술(역량1) 우대 승인 + 역량5 검수 전(숨김) → 일치율 2/3</li>
+ * <li>B 직무1 경력 2099-01-05: 기술(역량1) 필수 승인 → 일치율 1</li>
+ * <li>C 직무2 무관 마감일 없음: 역량2 우대 사람 입력(공백) → 일치율 0</li>
+ * <li>D 직무3 무관 2099-01-01: 요구 없음 → 일치율 null</li>
+ * <li>E 직무1 2000-01-01 마감</li>
+ * </ul>
+ * tester 는 역량1 기록만 있고, 관심 직무 1(점수 합 0.6)·2(점수 합 1.6).
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+@WithMockUser(username = "tester")
+class PostingApiTest {
+
+	@Autowired
+	MockMvc mockMvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
+
+	long a;
+	long b;
+	long c;
+	long d;
+	long e;
+	long skill;
+
+	@BeforeEach
+	void setUp() {
+		long tester = insertUser("tester");
+		skill = insertSkill("Spring Boot", 1);
+
+		a = insertPosting("백엔드 A", "알파", 1, "NEWCOMER", "2099-01-10");
+		requirement(a, 1L, null, "REQUIRED", "AI", "APPROVED", "Java 필수");
+		requirement(a, 3L, null, "PREFERRED", "AI", "APPROVED", "협업 경험 우대");
+		requirement(a, null, skill, "PREFERRED", "AI", "APPROVED", "Spring Boot 우대");
+		requirement(a, 5L, null, "REQUIRED", "AI", "PENDING", "검수 전");
+		b = insertPosting("백엔드 B", "베타", 1, "EXPERIENCED", "2099-01-05");
+		requirement(b, null, skill, "REQUIRED", "AI", "APPROVED", "Spring Boot 필수");
+		c = insertPosting("프론트 C", "감마", 2, "ANY", null);
+		requirement(c, 2L, null, "PREFERRED", "HUMAN", null, null);
+		d = insertPosting("데이터 D", "델타", 3, "ANY", "2099-01-01");
+		e = insertPosting("백엔드 마감 E", "엡실론", 1, "ANY", "2000-01-01");
+
+		long experience = insertExperience(tester);
+		jdbc.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, 1, 1)",
+				experience);
+		jdbc.update("INSERT INTO user_interest_role (user_id, job_role_id) VALUES (?, 1), (?, 2)", tester, tester);
+		jdbc.update("INSERT INTO analysis_snapshot (user_id, period_start, period_end, input_revision,"
+				+ " formula_version, dictionary_version, status) VALUES (?, '2026-11-01', '2026-11-30', 1, 'v1', 'v1',"
+				+ " 'CURRENT')", tester);
+		long snapshot = jdbc.queryForObject("SELECT MAX(id) FROM analysis_snapshot", Long.class);
+		score(snapshot, 1, "0.3000", "0.3000");
+		score(snapshot, 2, "0.8000", "0.8000");
+		score(snapshot, 3, "0.9000", "0.9000"); // 관심 직무가 아니면 점수가 높아도 뒤
+	}
+
+	@Test
+	void 기본은_마감_공고를_숨기고_마감_임박순이다() throws Exception {
+		mockMvc.perform(get("/api/postings").with(anonymous()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) d, (int) b, (int) a, (int) c)))
+				.andExpect(jsonPath("$.totalElements").value(4))
+				.andExpect(jsonPath("$.content[2].jobRoleName").exists())
+				.andExpect(jsonPath("$.content[2].requirements", hasSize(3)))
+				.andExpect(jsonPath("$.content[2].matchRate").value(nullValue()));
+	}
+
+	@Test
+	void includeExpired_면_마감_공고를_맨_뒤에_보인다() throws Exception {
+		mockMvc.perform(get("/api/postings").param("includeExpired", "true"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) d, (int) b, (int) a, (int) c, (int) e)))
+				.andExpect(jsonPath("$.content[4].expired").value(true));
+	}
+
+	@Test
+	void 직무_키워드_경력으로_거른다() throws Exception {
+		mockMvc.perform(get("/api/postings").param("jobRoleId", "2"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) c)));
+		mockMvc.perform(get("/api/postings").param("keyword", " 백엔드 "))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) b, (int) a)));
+		mockMvc.perform(get("/api/postings").param("keyword", "베타"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) b)));
+		mockMvc.perform(get("/api/postings").param("career", "NEWCOMER"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) a)));
+		mockMvc.perform(get("/api/postings").param("career", "ANY"))
+				.andExpect(jsonPath("$.totalElements").value(4));
+	}
+
+	@Test
+	void 기술은_필수만_또는_전부로_거른다() throws Exception {
+		mockMvc.perform(get("/api/postings").param("skillId", String.valueOf(skill)))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) b, (int) a)));
+		mockMvc.perform(get("/api/postings").param("skillId", String.valueOf(skill))
+				.param("requirementType", "REQUIRED"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) b)));
+	}
+
+	@Test
+	void 공백_역량을_요구하는_공고만() throws Exception {
+		mockMvc.perform(get("/api/postings").param("gapOnly", "true"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) a, (int) c)));
+	}
+
+	@Test
+	void 추천순은_점수_높은_관심_직무_먼저_그다음_근거_일치율() throws Exception {
+		mockMvc.perform(get("/api/postings").param("sort", "recommended"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) c, (int) b, (int) a, (int) d)))
+				.andExpect(jsonPath("$.content[*].matchRate").value(contains(0.0, 1.0, 0.667, null)));
+		mockMvc.perform(get("/api/postings").param("sort", "recommended").param("page", "1").param("size", "3"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) d)))
+				.andExpect(jsonPath("$.totalElements").value(4));
+	}
+
+	@Test
+	void 최신_등록순과_페이지() throws Exception {
+		mockMvc.perform(get("/api/postings").param("sort", "latest"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) d, (int) c, (int) b, (int) a)));
+		mockMvc.perform(get("/api/postings").param("page", "1").param("size", "2"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) a, (int) c)))
+				.andExpect(jsonPath("$.page").value(1))
+				.andExpect(jsonPath("$.totalElements").value(4));
+	}
+
+	@Test
+	void 비회원은_추천순과_gapOnly_가_401() throws Exception {
+		mockMvc.perform(get("/api/postings").param("sort", "recommended").with(anonymous()))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/postings").param("gapOnly", "true").with(anonymous()))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 잘못된_값은_400() throws Exception {
+		mockMvc.perform(get("/api/postings").param("sort", "popular").with(anonymous()))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SORT"));
+		mockMvc.perform(get("/api/postings").param("career", "JUNIOR"))
+				.andExpect(jsonPath("$.code").value("INVALID_CAREER"));
+		mockMvc.perform(get("/api/postings").param("requirementType", "PREFERRED"))
+				.andExpect(jsonPath("$.code").value("INVALID_REQUIREMENT_TYPE"));
+		mockMvc.perform(get("/api/postings").param("size", "51"))
+				.andExpect(jsonPath("$.code").value("INVALID_PAGE"));
+	}
+
+	@Test
+	void 상세는_확정된_요구_역량과_인용_문장을_준다() throws Exception {
+		mockMvc.perform(get("/api/postings/{id}", a).with(anonymous()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("백엔드 A"))
+				.andExpect(jsonPath("$.body").value("본문"))
+				.andExpect(jsonPath("$.requirements[*].quote")
+						.value(contains("Java 필수", "협업 경험 우대", "Spring Boot 우대")))
+				.andExpect(jsonPath("$.requirements[2].skillName").value("Spring Boot"))
+				.andExpect(jsonPath("$.requirements[2].competencyId").value(1));
+	}
+
+	@Test
+	void 마감_공고도_상세는_보이고_없으면_404() throws Exception {
+		mockMvc.perform(get("/api/postings/{id}", e)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.expired").value(true));
+		mockMvc.perform(get("/api/postings/{id}", 999999)).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("POSTING_NOT_FOUND"));
+	}
+
+	long insertUser(String loginId) {
+		jdbc.update("INSERT INTO users (login_id, password_hash, name, nickname) VALUES (?, 'x', ?, ?)", loginId,
+				loginId, loginId);
+		return jdbc.queryForObject("SELECT id FROM users WHERE login_id = ?", Long.class, loginId);
+	}
+
+	long insertPosting(String title, String company, long jobRoleId, String career, String expiresAt) {
+		jdbc.update("INSERT INTO job_posting (provider, title, company, job_role_id, career_condition, expires_at,"
+				+ " body) VALUES ('MANUAL', ?, ?, ?, ?, ?, '본문')", title, company, jobRoleId, career,
+				expiresAt == null ? null : java.sql.Date.valueOf(expiresAt));
+		return jdbc.queryForObject("SELECT MAX(id) FROM job_posting", Long.class);
+	}
+
+	long insertSkill(String name, long competencyId) {
+		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (?, ?)", competencyId, name);
+		return jdbc.queryForObject("SELECT id FROM skill WHERE name = ?", Long.class, name);
+	}
+
+	void requirement(long postingId, Long competencyId, Long skillId, String type, String extractedBy,
+			String reviewStatus, String quote) {
+		jdbc.update("INSERT INTO posting_requirement (posting_id, competency_id, skill_id, requirement_type,"
+				+ " extracted_by, review_status, quote) VALUES (?, ?, ?, ?, ?, ?, ?)", postingId, competencyId,
+				skillId, type, extractedBy, reviewStatus, quote);
+	}
+
+	long insertExperience(long userId) {
+		jdbc.update("INSERT INTO experience (user_id, done_date, type, task) VALUES (?, '2026-11-02', 'PROJECT',"
+				+ " '테스트 경험')", userId);
+		return jdbc.queryForObject("SELECT MAX(id) FROM experience", Long.class);
+	}
+
+	void score(long snapshotId, long jobRoleId, String experience, String preference) {
+		jdbc.update("INSERT INTO analysis_score (snapshot_id, job_role_id, experience_score, preference_score)"
+				+ " VALUES (?, ?, ?, ?)", snapshotId, jobRoleId, new java.math.BigDecimal(experience),
+				new java.math.BigDecimal(preference));
+	}
+
+}
