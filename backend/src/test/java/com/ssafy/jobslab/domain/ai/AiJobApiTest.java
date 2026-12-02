@@ -146,7 +146,9 @@ class AiJobApiTest {
 	void 같은_입력은_저장된_결과를_쓰고_모델을_다시_부르지_않는다() throws Exception {
 		answer(good());
 		long first = id(requestBriefing("k1"));
-		long second = id(requestBriefing("k2").andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		// 요청 응답에 결과가 같이 와야 화면이 조회 없이 끝난 상태를 보여 줄 수 있다.
+		long second = id(requestBriefing("k2").andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.result.summary").value("백엔드 경험 기록이 있습니다.")));
 		assertThat(second).isNotEqualTo(first);
 		verify(aiChatClient, times(1)).complete(anyString(), anyString());
 		mockMvc.perform(get("/api/ai-jobs/" + second)).andExpect(jsonPath("$.result.summary").exists());
@@ -156,7 +158,7 @@ class AiJobApiTest {
 	void 같은_Idempotency_Key는_같은_작업을_주고_다른_분석이면_409() throws Exception {
 		answer(good());
 		long first = id(requestBriefing("same"));
-		long again = id(requestBriefing("same"));
+		long again = id(requestBriefing("same").andExpect(jsonPath("$.result.summary").exists()));
 		assertThat(again).isEqualTo(first);
 		long otherSnapshot = id(mockMvc.perform(post("/api/analyses").with(this::realCsrf)
 				.contentType(MediaType.APPLICATION_JSON)
@@ -201,6 +203,22 @@ class AiJobApiTest {
 		sqlSession.clearCache();
 		requestBriefing("k2").andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("ANALYSIS_NOT_FOUND"));
+	}
+
+	@Test
+	void 근거가_지워지면_저장된_브리핑을_숨기고_ANALYSIS_INVALIDATED() throws Exception {
+		answer(good());
+		long jobId = id(requestBriefing("k1"));
+		jdbc.update("DELETE FROM checkin WHERE id = ?", checkin);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("FAILED"))
+				.andExpect(jsonPath("$.result").doesNotExist())
+				.andExpect(jsonPath("$.error.code").value("ANALYSIS_INVALIDATED"));
+		// 같은 키로 다시 받아도 숨긴다.
+		requestBriefing("k1").andExpect(jsonPath("$.result").doesNotExist())
+				.andExpect(jsonPath("$.error.code").value("ANALYSIS_INVALIDATED"));
 	}
 
 	@Test

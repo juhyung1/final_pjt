@@ -146,6 +146,7 @@ public class AiJobRunner {
 			"AI_UNAVAILABLE", "AI 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
 			"AI_NOT_CONFIGURED", "AI 설정이 아직 준비되지 않았어요.",
 			"AI_BUSY", "AI 요청이 많아요. 잠시 후 다시 시도해 주세요.",
-			"ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없어요.");
+			"ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없어요.",
+			"ANALYSIS_INVALIDATED", "근거 기록이 지워져 이 결과를 보여 줄 수 없어요. 분석을 다시 실행해 주세요.");
 
 }

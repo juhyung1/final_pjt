@@ -11,8 +11,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
-import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.Accepted;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CreateRequest;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.Error;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobInsert;
@@ -30,7 +31,8 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * API 명세 2.6 AI 작업. 요청을 ai_job 에 PENDING 으로 저장하고 바로 202 를 준 뒤, 전용 스레드에서 실행한다.
  * <p>
- * 트랜잭션을 두지 않는다. INSERT 가 바로 커밋돼야 다른 스레드(실행기)와 조회 요청이 그 행을 본다.
+ * 하루 한도 확인과 INSERT 만 짧은 트랜잭션으로 묶고(사용자 행 잠금), 실행기에는 커밋한 뒤 넘긴다.
+ * 커밋 전에 넘기면 다른 스레드(실행기)가 그 행을 못 본다.
  */
 @Service
 public class AiJobService {
@@ -44,18 +46,21 @@ public class AiJobService {
 	private final TaskExecutor executor;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
+	private final TransactionTemplate transaction;
 
 	public AiJobService(AiJobMapper aiJobMapper, AnalysisService analysisService, AiJobRunner runner,
-			@Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper) {
+			@Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
+			PlatformTransactionManager transactionManager) {
 		this.aiJobMapper = aiJobMapper;
 		this.analysisService = analysisService;
 		this.runner = runner;
 		this.executor = executor;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
+		this.transaction = new TransactionTemplate(transactionManager);
 	}
 
-	public Accepted create(long userId, CreateRequest request, String idempotencyKey) {
+	public JobResponse create(long userId, CreateRequest request, String idempotencyKey) {
 		if (!"BRIEFING".equals(request.feature())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "UNSUPPORTED_FEATURE",
 					"지금은 BRIEFING 만 요청할 수 있어요.");
@@ -71,7 +76,7 @@ public class AiJobService {
 		String storedKey = userId + ":" + (idempotencyKey == null ? "server-" + UUID.randomUUID() : idempotencyKey);
 		JobRow existing = aiJobMapper.findJobByKey(storedKey).orElse(null);
 		if (existing != null) {
-			return replay(existing, request);
+			return replay(userId, existing, request);
 		}
 
 		AnalysisResponse analysis = analysisService.getAnalysis(userId, request.snapshotId()); // 없거나 남의 것이면 404
@@ -79,21 +84,26 @@ public class AiJobService {
 			throw new ApiException(HttpStatus.CONFLICT, "ANALYSIS_INVALIDATED",
 					"근거 기록이 지워진 분석이에요. 분석을 다시 실행한 뒤 브리핑을 요청해 주세요.");
 		}
+		JobInsert insert = new JobInsert(userId, request.snapshotId(), request.feature(), storedKey,
+				BriefingPrompt.VERSION, properties.model());
+		try {
+			transaction.executeWithoutResult(status -> insertWithinDailyLimit(userId, insert));
+		} catch (DuplicateKeyException e) { // 같은 키 요청이 동시에 들어옴
+			return replay(userId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), request);
+		}
+		submit(insert.getId());
+		return get(userId, insert.getId());
+	}
+
+	/** 사용자 행을 잠그고 오늘 작업 수를 센 뒤 INSERT 한다. 동시에 온 요청은 앞 요청의 커밋을 기다렸다가 센다. */
+	private void insertWithinDailyLimit(long userId, JobInsert insert) {
+		aiJobMapper.lockUser(userId);
 		long today = aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay());
 		if (today >= properties.dailyLimit()) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMITED",
 					"오늘 AI 요청 한도(" + properties.dailyLimit() + "회)를 다 썼어요. 점수와 근거는 계속 볼 수 있어요.");
 		}
-
-		JobInsert insert = new JobInsert(userId, request.snapshotId(), request.feature(), storedKey,
-				BriefingPrompt.VERSION, properties.model());
-		try {
-			aiJobMapper.insertJob(insert);
-		} catch (DuplicateKeyException e) { // 같은 키 요청이 동시에 들어옴
-			return replay(aiJobMapper.findJobByKey(storedKey).orElseThrow(), request);
-		}
-		submit(insert.getId());
-		return new Accepted(insert.getId(), currentStatus(insert.getId()));
+		aiJobMapper.insertJob(insert);
 	}
 
 	public JobResponse get(long userId, long id) {
@@ -101,6 +111,11 @@ public class AiJobService {
 		JsonNode result = null;
 		Error error = null;
 		if ("SUCCEEDED".equals(job.status())) {
+			String hidden = hiddenReason(userId, job.snapshotId());
+			if (hidden != null) { // 근거가 지워진 뒤에는 저장된 브리핑을 보여 주지 않는다 (F1304)
+				return new JobResponse(job.id(), job.feature(), "FAILED", null,
+						new Error(hidden, AiJobRunner.ERROR_MESSAGES.get(hidden)));
+			}
 			result = aiJobMapper.findResultBody(id).map(b -> readBody(objectMapper, b)).orElse(null);
 		} else if ("FAILED".equals(job.status())) {
 			String code = aiJobMapper.findLastError(id).map(e -> e.split(":", 2)[0]).orElse("AI_JOB_FAILED");
@@ -110,21 +125,34 @@ public class AiJobService {
 	}
 
 	/** FAILED 작업만 다시 실행한다. 일일 한도는 새 작업에만 센다. */
-	public Accepted retry(long userId, long id) {
+	public JobResponse retry(long userId, long id) {
 		findOwned(userId, id);
 		if (aiJobMapper.changeStatus(id, "FAILED", "PENDING") == 0) {
 			throw new ApiException(HttpStatus.CONFLICT, "AI_JOB_NOT_RETRYABLE", "실패한 작업만 다시 시도할 수 있어요.");
 		}
 		submit(id);
-		return new Accepted(id, currentStatus(id));
+		return get(userId, id);
 	}
 
-	private Accepted replay(JobRow existing, CreateRequest request) {
+	/** 분석의 근거가 지워졌거나 분석이 없으면 그 이유 코드, 아니면 null. */
+	private String hiddenReason(long userId, Long snapshotId) {
+		if (snapshotId == null) {
+			return null;
+		}
+		try {
+			return "INVALIDATED".equals(analysisService.getAnalysis(userId, snapshotId).status())
+					? "ANALYSIS_INVALIDATED" : null;
+		} catch (ApiException e) {
+			return "ANALYSIS_NOT_FOUND";
+		}
+	}
+
+	private JobResponse replay(long userId, JobRow existing, CreateRequest request) {
 		if (!existing.feature().equals(request.feature())
 				|| !Objects.equals(existing.snapshotId(), request.snapshotId())) {
 			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
 		}
-		return new Accepted(existing.id(), existing.status());
+		return get(userId, existing.id());
 	}
 
 	private void submit(long jobId) {
@@ -135,10 +163,6 @@ public class AiJobService {
 			aiJobMapper.insertCallLog(jobId, null, null, "AI_BUSY");
 			aiJobMapper.changeStatus(jobId, "RUNNING", "FAILED");
 		}
-	}
-
-	private String currentStatus(long jobId) {
-		return aiJobMapper.findJob(jobId).map(JobRow::status).orElse("PENDING");
 	}
 
 	private JobRow findOwned(long userId, long id) {

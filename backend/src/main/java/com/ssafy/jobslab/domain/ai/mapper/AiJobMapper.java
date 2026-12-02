@@ -21,6 +21,9 @@ public interface AiJobMapper {
 
 	Optional<JobRow> findJobByKey(String idempotencyKey);
 
+	/** 같은 사용자의 작업 생성을 한 줄로 세운다 (하루 한도 확인과 INSERT 사이에 다른 요청이 끼지 않게). */
+	Long lockUser(long userId);
+
 	long countJobsSince(@Param("ownerId") long ownerId, @Param("since") LocalDateTime since);
 
 	/** 상태가 from 일 때만 to 로 바꾼다. 바꾼 행 수(0 이면 다른 스레드가 먼저 바꿨다). */

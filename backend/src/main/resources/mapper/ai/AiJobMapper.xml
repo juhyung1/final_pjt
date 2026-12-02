@@ -18,6 +18,10 @@
     SELECT <include refid="jobColumns"/> FROM ai_job WHERE idempotency_key = #{idempotencyKey}
   </select>
 
+  <select id="lockUser" resultType="long">
+    SELECT id FROM users WHERE id = #{userId} FOR UPDATE
+  </select>
+
   <select id="countJobsSince" resultType="long">
     SELECT COUNT(*) FROM ai_job WHERE owner_id = #{ownerId} AND created_at &gt;= #{since}
   </select>

@@ -15,11 +15,10 @@ public final class AiJobDtos {
 	public record CreateRequest(@NotBlank String feature, Long snapshotId, Long jobRoleId, Long experimentId) {
 	}
 
-	/** 202 응답. */
-	public record Accepted(long id, String status) {
-	}
-
-	/** result 는 SUCCEEDED 일 때만, error 는 FAILED 일 때만 채운다. */
+	/**
+	 * 요청·재시도(202)와 조회 응답. result 는 SUCCEEDED 일 때만, error 는 FAILED 일 때만 채운다.
+	 * 요청 응답도 이 모양이라, 캐시나 같은 키 재요청으로 이미 끝난 작업도 결과를 바로 받는다.
+	 */
 	public record JobResponse(long id, String feature, String status, JsonNode result, Error error) {
 	}
 
