@@ -160,7 +160,8 @@ async function submit(item, payload) {
   try {
     const saved = await reviewRequirement(item.id, payload)
     if (seq !== loadSeq) return
-    editingId.value = null
+    // 다른 카드를 처리했을 때는 열어 둔 수정 폼을 닫지 않는다.
+    if (editingId.value === item.id) editingId.value = null
     if (saved.reviewStatus !== status.value) {
       items.value = items.value.filter((i) => i.id !== item.id)
       total.value = Math.max(0, total.value - 1)
