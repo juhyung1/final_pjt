@@ -2,6 +2,7 @@ package com.ssafy.jobslab.domain.analysis.mapper;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.apache.ibatis.annotations.Mapper;
@@ -43,7 +44,8 @@ public interface AnalysisMapper {
 
 	int insertScores(@Param("snapshotId") long snapshotId, @Param("scores") List<RoleScore> scores);
 
-	int insertExperienceEvidence(@Param("snapshotId") long snapshotId, @Param("experienceIds") List<Long> experienceIds);
+	/** revisions: 경험 id → 계산할 때 읽은 revision. */
+	int insertExperienceEvidence(@Param("snapshotId") long snapshotId, @Param("revisions") Map<Long, Integer> revisions);
 
 	int insertCheckinEvidence(@Param("snapshotId") long snapshotId, @Param("checkinIds") List<Long> checkinIds);
 

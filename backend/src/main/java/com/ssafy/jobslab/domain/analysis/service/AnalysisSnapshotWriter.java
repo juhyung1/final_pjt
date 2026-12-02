@@ -3,6 +3,7 @@ package com.ssafy.jobslab.domain.analysis.service;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
@@ -65,7 +66,10 @@ public class AnalysisSnapshotWriter {
 			analysisMapper.insertScores(snapshotId, scores);
 		}
 		if (!experienceIds.isEmpty()) {
-			analysisMapper.insertExperienceEvidence(snapshotId, List.copyOf(experienceIds));
+			// 계산에 쓴 revision 을 그대로 저장한다 (DB 를 다시 읽으면 그사이 고친 값이 들어갈 수 있다).
+			Map<Long, Integer> usedRevisions = new LinkedHashMap<>();
+			experienceIds.forEach(id -> usedRevisions.put(id, revisionById.getOrDefault(id, 1)));
+			analysisMapper.insertExperienceEvidence(snapshotId, usedRevisions);
 		}
 		if (!checkinIds.isEmpty()) {
 			analysisMapper.insertCheckinEvidence(snapshotId, List.copyOf(checkinIds));

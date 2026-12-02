@@ -1,0 +1,686 @@
+// 공고(JL03·JL04)의 mock 응답: 등록 공고 검색·상세, 실시간 공공기관 공고, 기술 검색, 스크랩 저장.
+// adapter.js 가 불러 쓴다. 등록 공고 40건의 회사·제목·직무·경력·원문 주소는 시드(data/seed/postings_v1/postings_meta.csv)와 같다.
+// 요구 역량·인용 문장·일부 마감일·실시간 공고는 화면 확인용 가짜 값이다(요구 역량은 시드에 없다).
+// 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아간다.
+import { daysLeft, todayText, validateScrap } from '../postings'
+
+const ROLE_NAMES = {
+  1: '백엔드 개발자',
+  2: '프론트엔드 개발자',
+  3: '데이터 분석가',
+  4: 'QA 엔지니어',
+}
+
+// [id, 회사, 제목, 직무 id, 경력, 원문 주소, 마감일]
+// 마감일은 시드 값이다. 시드에 없는 공고(null) 중 일부는 목록 확인용으로 아래 EXPIRES_OVERRIDE 에서 바꾼다.
+const SEED = [
+  [
+    1,
+    '토스',
+    'Server Developer (Product)',
+    1,
+    'EXPERIENCED',
+    'https://toss.im/career/job-detail?job_id=4071141003',
+    null,
+  ],
+  [
+    2,
+    '토스',
+    'Node.js Developer',
+    1,
+    'ANY',
+    'https://toss.im/career/job-detail?job_id=7734083003',
+    null,
+  ],
+  [
+    3,
+    '당근',
+    'Software Engineer, Backend (채용전환형 인턴) - 나의당근',
+    1,
+    'NEWCOMER',
+    'https://careers.daangn.com/jobs/role/8201152003/',
+    '2026-12-06',
+  ],
+  [
+    4,
+    '당근',
+    'Software Engineer, Backend - 서비스 코어 (Identity Service)',
+    1,
+    'EXPERIENCED',
+    'https://careers.daangn.com/jobs/role/5046759003/',
+    null,
+  ],
+  [
+    5,
+    '당근',
+    'Software Engineer, Backend - 광고',
+    1,
+    'EXPERIENCED',
+    'https://careers.daangn.com/jobs/role/6640363003/',
+    null,
+  ],
+  [
+    6,
+    '네이버웹툰',
+    '[2027 상반기 채용연계형 인턴십] 네이버웹툰 백엔드 서버 개발',
+    1,
+    'NEWCOMER',
+    'https://recruit.navercorp.com/rcrt/view.do?annoId=30005648',
+    '2026-12-06',
+  ],
+  [
+    7,
+    'LINE Pay Plus',
+    'LINE Pay Server Engineer',
+    1,
+    'EXPERIENCED',
+    'https://careers.linecorp.com/ko/jobs/3099',
+    null,
+  ],
+  [
+    8,
+    'LINE Pay (Thailand) Korea Office',
+    'Backend Software Engineer',
+    1,
+    'EXPERIENCED',
+    'https://careers.linecorp.com/ko/jobs/2430',
+    null,
+  ],
+  [
+    9,
+    '컬리',
+    '커머스 백엔드 개발자 (상품/주문/회원/파트너)',
+    1,
+    'EXPERIENCED',
+    'https://kurly.career.greetinghr.com/ko/o/170984',
+    null,
+  ],
+  [
+    10,
+    '컬리',
+    '풀필먼트 백엔드 개발자',
+    1,
+    'EXPERIENCED',
+    'https://kurly.career.greetinghr.com/ko/o/168026',
+    null,
+  ],
+  [
+    11,
+    '토스',
+    'Frontend Developer',
+    2,
+    'ANY',
+    'https://toss.im/career/job-detail?job_id=4071101003',
+    null,
+  ],
+  [
+    12,
+    '토스',
+    'Frontend Platform Engineer',
+    2,
+    'ANY',
+    'https://toss.im/career/job-detail?job_id=7545902003',
+    null,
+  ],
+  [
+    13,
+    '당근페이',
+    'Software Engineer, Frontend - 당근페이',
+    2,
+    'EXPERIENCED',
+    'https://careers.daangn.com/jobs/role/5919465003/',
+    null,
+  ],
+  [
+    14,
+    '당근',
+    'Software Engineer, Frontend - 로컬 잡스',
+    2,
+    'EXPERIENCED',
+    'https://careers.daangn.com/jobs/role/6081125003/',
+    null,
+  ],
+  [
+    15,
+    '당근',
+    'Software Engineer, Frontend - Cross Product Growth (Engagement Part)',
+    2,
+    'EXPERIENCED',
+    'https://careers.daangn.com/jobs/role/7668837003/',
+    null,
+  ],
+  [
+    16,
+    '당근',
+    'Software Engineer, Frontend - 로컬 잡스 (레슨/과외 팀)',
+    2,
+    'EXPERIENCED',
+    'https://careers.daangn.com/jobs/role/7774455003/',
+    null,
+  ],
+  [
+    17,
+    '컬리',
+    '커머스 주니어 프론트엔드 개발자',
+    2,
+    'EXPERIENCED',
+    'https://kurly.career.greetinghr.com/ko/o/216526',
+    null,
+  ],
+  [
+    18,
+    '컬리',
+    '풀필먼트 주니어 프론트엔드 개발자',
+    2,
+    'EXPERIENCED',
+    'https://kurly.career.greetinghr.com/ko/o/215234',
+    null,
+  ],
+  [
+    19,
+    '컬리',
+    '핀테크 프론트엔드 개발자 (결제)',
+    2,
+    'EXPERIENCED',
+    'https://kurly.career.greetinghr.com/ko/o/213543',
+    null,
+  ],
+  [
+    20,
+    '컬리',
+    '커머스 시니어 프론트엔드 개발자',
+    2,
+    'EXPERIENCED',
+    'https://kurly.career.greetinghr.com/ko/o/216524',
+    null,
+  ],
+  [
+    21,
+    '토스',
+    'Data Engineer (Platform)',
+    3,
+    'EXPERIENCED',
+    'https://toss.im/career/job-detail?job_id=4695176003',
+    null,
+  ],
+  [
+    22,
+    '토스',
+    'Data Analytics Engineer (Product)',
+    3,
+    'ANY',
+    'https://toss.im/career/job-detail?job_id=5960616003',
+    null,
+  ],
+  [
+    23,
+    '토스뱅크',
+    'Kafka Engineer',
+    3,
+    'ANY',
+    'https://toss.im/career/job-detail?job_id=8210340003',
+    null,
+  ],
+  [
+    24,
+    '토스',
+    'DBA',
+    3,
+    'EXPERIENCED',
+    'https://toss.im/career/job-detail?job_id=4071131003',
+    null,
+  ],
+  [
+    25,
+    '당근',
+    'Data Analytics Engineer - 데이터 가치화',
+    3,
+    'ANY',
+    'https://careers.daangn.com/jobs/role/7507320003/',
+    null,
+  ],
+  [
+    26,
+    '당근',
+    'Software Engineer, Data - 데이터 가치화',
+    3,
+    'ANY',
+    'https://careers.daangn.com/jobs/role/4300801003/',
+    null,
+  ],
+  [
+    27,
+    '우아한형제들',
+    '데이터엔지니어링(데이터서비스 AI)',
+    3,
+    'EXPERIENCED',
+    'https://career.woowahan.com/recruitment/R2609008/detail',
+    null,
+  ],
+  [
+    28,
+    '우아한형제들',
+    '데이터베이스엔지니어링',
+    3,
+    'EXPERIENCED',
+    'https://career.woowahan.com/recruitment/R2611010/detail',
+    null,
+  ],
+  [
+    29,
+    'LINE Plus',
+    'LINE Messaging Anti-Abuse Data Engineer',
+    3,
+    'EXPERIENCED',
+    'https://careers.linecorp.com/ko/jobs/3121',
+    null,
+  ],
+  [
+    30,
+    '카카오',
+    'Data Analytics Engineer (경력)',
+    3,
+    'EXPERIENCED',
+    'https://careers.kakao.com/jobs/P-14276',
+    null,
+  ],
+  [
+    31,
+    '토스',
+    'QA Manager (Product)',
+    4,
+    'EXPERIENCED',
+    'https://toss.im/career/job-detail?job_id=6303138003',
+    null,
+  ],
+  [
+    32,
+    '토스',
+    'QA Specialist',
+    4,
+    'ANY',
+    'https://toss.im/career/job-detail?job_id=4083694003',
+    null,
+  ],
+  [
+    33,
+    '토스증권',
+    'QA Tester',
+    4,
+    'ANY',
+    'https://toss.im/career/job-detail?job_id=8200161003',
+    null,
+  ],
+  [
+    34,
+    '토스뱅크',
+    'QA 어시스턴트',
+    4,
+    'ANY',
+    'https://toss.im/career/job-detail?job_id=8216892003',
+    null,
+  ],
+  [
+    35,
+    '토스플레이스',
+    'Device Software Quality Engineer (Android)',
+    4,
+    'EXPERIENCED',
+    'https://toss.im/career/job-detail?job_id=6544397003',
+    null,
+  ],
+  [
+    36,
+    '당근',
+    'Test Automation Engineer',
+    4,
+    'ANY',
+    'https://careers.daangn.com/jobs/role/6285317003/',
+    null,
+  ],
+  [
+    37,
+    '우아한형제들',
+    'QA Engineer(Test)',
+    4,
+    'EXPERIENCED',
+    'https://career.woowahan.com/recruitment/R2605009/detail',
+    null,
+  ],
+  [
+    38,
+    '우아한형제들',
+    'QA Engineer(자동화 및 품질 전략)',
+    4,
+    'EXPERIENCED',
+    'https://career.woowahan.com/recruitment/R2603042/detail',
+    null,
+  ],
+  [
+    39,
+    'LINE Plus',
+    'Senior Platform Server QA Engineer',
+    4,
+    'EXPERIENCED',
+    'https://careers.linecorp.com/ko/jobs/3165',
+    null,
+  ],
+  [
+    40,
+    '컬리',
+    'QA 엔지니어 (커머스/물류)',
+    4,
+    'EXPERIENCED',
+    'https://kurly.career.greetinghr.com/ko/o/245870',
+    null,
+  ],
+]
+
+// 마감 표시·"마감 공고 포함" 필터를 확인하려고 시드에 없는 마감일을 몇 건 채웠다(가짜 값).
+const EXPIRES_OVERRIDE = {
+  8: '2026-12-20',
+  10: '2026-11-28',
+  12: '2026-12-09',
+  17: '2026-11-20',
+  24: '2026-12-02',
+}
+
+// 기술 사전(가짜). 직무마다 쓰는 기술 묶음을 따로 둔다.
+const SKILLS = [
+  { id: 1, name: 'Java', aliases: ['자바'] },
+  { id: 2, name: 'Spring Boot', aliases: ['스프링', 'spring'] },
+  { id: 3, name: 'SQL', aliases: ['에스큐엘'] },
+  { id: 4, name: 'REST API', aliases: ['rest', 'api'] },
+  { id: 5, name: 'Docker', aliases: ['도커'] },
+  { id: 6, name: 'Git', aliases: ['깃'] },
+  { id: 7, name: 'Kafka', aliases: ['카프카'] },
+  { id: 8, name: 'React', aliases: ['리액트'] },
+  { id: 9, name: 'TypeScript', aliases: ['ts', '타입스크립트'] },
+  { id: 10, name: 'JavaScript', aliases: ['js', '자바스크립트'] },
+  { id: 11, name: 'HTML/CSS', aliases: ['html', 'css'] },
+  { id: 12, name: 'Vue.js', aliases: ['vue', '뷰'] },
+  { id: 13, name: '웹 접근성', aliases: ['a11y'] },
+  { id: 14, name: 'Python', aliases: ['파이썬'] },
+  { id: 15, name: 'Spark', aliases: ['스파크'] },
+  { id: 16, name: '데이터 시각화', aliases: ['시각화', 'chart'] },
+  { id: 17, name: 'Airflow', aliases: ['에어플로'] },
+  { id: 18, name: '통계', aliases: ['stat'] },
+  { id: 19, name: '테스트 케이스 설계', aliases: ['테스트 설계'] },
+  { id: 20, name: '자동화 테스트', aliases: ['automation'] },
+  { id: 21, name: 'Selenium', aliases: ['셀레니움'] },
+  { id: 22, name: 'Jira', aliases: ['지라'] },
+  { id: 23, name: 'API 테스트', aliases: ['postman'] },
+]
+const SKILL_NAME = Object.fromEntries(SKILLS.map((s) => [s.id, s.name]))
+
+const ROLE_SKILLS = {
+  1: [1, 2, 3, 4, 5, 6, 7],
+  2: [8, 9, 10, 11, 12, 13, 6],
+  3: [3, 14, 15, 16, 17, 18, 7],
+  4: [19, 20, 21, 3, 22, 23, 4],
+}
+
+// 내 기록에 근거가 있다고 치는 기술(가짜). 추천순 일치율과 "내 공백 역량" 필터에 쓴다.
+const MY_SKILL_IDS = new Set([1, 3, 4, 6, 10, 11])
+// 추천순에서 먼저 보여 줄 "관심 직무"(4분면 점수가 높다고 치는 직무, 가짜)
+const INTEREST_ROLE_IDS = new Set([1, 2])
+
+// 요구 역량(가짜): 공고 id 로 정해지는 기술 4개. 7의 배수 공고는 아직 검수 중이라 승인된 요구 역량이 없다.
+function requirementsOf(row) {
+  const [id, , , roleId] = row
+  if (id % 7 === 0) return []
+  const pool = ROLE_SKILLS[roleId]
+  const types = ['REQUIRED', 'REQUIRED', 'PREFERRED', id % 5 === 0 ? 'UNSPECIFIED' : 'PREFERRED']
+  return types.map((requirementType, i) => {
+    const skillId = pool[(id + i) % pool.length]
+    const name = SKILL_NAME[skillId]
+    const quote =
+      requirementType === 'PREFERRED'
+        ? `(가짜 예시 문장) ${name} 사용 경험이 있으면 우대합니다.`
+        : `(가짜 예시 문장) ${name}을(를) 다룰 수 있는 분을 찾습니다.`
+    return { id: id * 10 + i, skillId, skillName: name, requirementType, quote }
+  })
+}
+
+const postings = SEED.map((row) => {
+  const [id, company, title, jobRoleId, careerCondition, sourceUrl, expires] = row
+  return {
+    id,
+    company,
+    title,
+    jobRoleId,
+    careerCondition,
+    sourceUrl,
+    publishedAt: null,
+    expiresAt: EXPIRES_OVERRIDE[id] ?? expires,
+    requirements: requirementsOf(row),
+  }
+})
+
+function matchRateOf(posting) {
+  if (posting.requirements.length === 0) return 0
+  const hit = posting.requirements.filter((r) => MY_SKILL_IDS.has(r.skillId)).length
+  return Math.round((hit / posting.requirements.length) * 100) / 100
+}
+
+const hasGap = (posting) => posting.requirements.some((r) => !MY_SKILL_IDS.has(r.skillId))
+const isExpired = (posting, today) => {
+  const left = daysLeft(posting.expiresAt, today)
+  return left !== null && left < 0
+}
+
+function view(posting, { withQuote = false, withMatch = false } = {}) {
+  return {
+    id: posting.id,
+    title: posting.title,
+    company: posting.company,
+    jobRoleId: posting.jobRoleId,
+    jobRoleName: ROLE_NAMES[posting.jobRoleId],
+    careerCondition: posting.careerCondition,
+    sourceUrl: posting.sourceUrl,
+    publishedAt: posting.publishedAt,
+    expiresAt: posting.expiresAt,
+    requirements: posting.requirements.map(({ quote, ...rest }) =>
+      withQuote ? { ...rest, quote } : rest,
+    ),
+    ...(withMatch ? { matchRate: matchRateOf(posting) } : {}),
+  }
+}
+
+function error(status, code, message, fieldErrors = []) {
+  return { status, data: { code, message, fieldErrors, requestId: 'mock' } }
+}
+
+// --- 실시간 공공기관 공고(가짜). 마감일은 오늘 기준으로 만든다. ---
+function addDays(base, days) {
+  const [y, m, d] = base.split('-').map(Number)
+  const date = new Date(y, m - 1, d + days)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+// [제목, 기관, 신입·경력, 고용형태, 지역, 마감까지 남은 날(null 이면 상시)]
+const LIVE_SEED = [
+  ['정보시스템 개발 담당자 채용 (예시)', '예시공공기관 A', '신입', ['정규직'], ['서울'], 3],
+  ['데이터 분석 담당 체험형 인턴 (예시)', '예시공공기관 B', '신입', ['체험형 인턴'], ['대전'], 5],
+  [
+    '클라우드 운영 담당 (예시)',
+    '예시공공기관 C',
+    '신입+경력',
+    ['정규직', '무기계약직'],
+    ['세종', '서울'],
+    7,
+  ],
+  ['정보보안 전문 인력 (예시)', '예시공공기관 D', '경력', ['정규직'], ['서울'], 9],
+  ['웹 서비스 개발 및 유지보수 (예시)', '예시공공기관 E', '신입', ['정규직'], ['부산'], 10],
+  ['개발자 공개 채용 (예시)', '예시공공기관 A', '신입+경력', ['정규직'], ['서울', '충남'], 12],
+  ['시스템 운영 담당 (예시)', '예시공공기관 F', '경력', ['무기계약직'], ['광주'], 14],
+  ['데이터 거버넌스 담당 (예시)', '예시공공기관 G', '신입', ['정규직'], ['대구'], 15],
+  ['정보화 사업 관리 (예시)', '예시공공기관 H', '신입+경력', ['정규직'], ['서울'], 18],
+  ['보안 관제 요원 (예시)', '예시공공기관 D', '경력', ['정규직'], ['서울'], 21],
+  ['개발 직군 청년인턴 (예시)', '예시공공기관 I', '신입', ['청년인턴'], ['울산'], 25],
+  ['클라우드 전환 사업 개발자 (예시)', '예시공공기관 C', '경력', ['정규직'], ['세종'], 28],
+  ['상시 인재풀 등록: 개발 (예시)', '예시공공기관 J', '신입+경력', ['정규직'], ['서울'], null],
+]
+
+function livePostings(keyword) {
+  const today = todayText()
+  const text = String(keyword ?? '')
+    .trim()
+    .toLowerCase()
+  const rows = LIVE_SEED.map(([title, institution, recruitType, hireTypes, regions, left], i) => ({
+    id: 900001 + i,
+    title,
+    institution,
+    hireTypes,
+    recruitType,
+    regions,
+    startDate: addDays(today, -7),
+    endDate: left === null ? null : addDays(today, left),
+    sourceUrl: `https://example.com/mock-public-posting/${900001 + i}`,
+  }))
+  return rows.filter((r) => !text || `${r.title} ${r.institution}`.toLowerCase().includes(text))
+}
+
+function nowText() {
+  const now = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${todayText(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+}
+
+// --- 스크랩(저장한 공고). S-21 이 붙으면 목록·수정·삭제도 여기에 둔다. ---
+const scraps = []
+let nextScrapId = 1
+
+/**
+ * 맞는 요청이 없으면 null. 맞으면 { status, data }.
+ * 목록·상세·실시간·기술 검색은 공개다. 추천순(sort=recommended)·내 공백 역량(gapOnly)·스크랩은 회원 전용이다.
+ * @param {{ method: string, url: string, params?: object, body: object, loggedIn: boolean }} req
+ */
+export function handlePostingRequest({ method, url, params = {}, body, loggedIn }) {
+  const postingMatch = url.match(/^\/postings(?:\/(live|\d+))?$/)
+  const isSkills = url === '/skills'
+  const isScraps = url === '/scraps'
+  if (!postingMatch && !isSkills && !isScraps) return null
+
+  if (isScraps) {
+    if (method !== 'post') return null
+    if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+    const errors = validateScrap({ reason: body.reason, note: body.note })
+    if (errors.length) {
+      return error(400, 'VALIDATION_ERROR', '입력한 내용을 확인해 주세요.', errors)
+    }
+    const posting = postings.find((p) => p.id === Number(body.postingId))
+    if (!posting) return error(404, 'POSTING_NOT_FOUND', '공고를 찾을 수 없어요.')
+    if (scraps.some((s) => s.postingId === posting.id)) {
+      return error(409, 'SCRAP_ALREADY_EXISTS', '이미 저장한 공고예요.')
+    }
+    const scrap = {
+      id: nextScrapId++,
+      postingId: posting.id,
+      reason: body.reason.trim(),
+      note: body.note?.trim() || null,
+      savedAt: nowText(),
+    }
+    scraps.push(scrap)
+    return { status: 201, data: scrap }
+  }
+
+  if (method !== 'get') return null
+
+  if (isSkills) {
+    const keyword = String(params.keyword ?? '')
+      .trim()
+      .toLowerCase()
+    const rows = SKILLS.filter(
+      (s) =>
+        !keyword ||
+        s.name.toLowerCase().includes(keyword) ||
+        s.aliases.some((a) => a.toLowerCase().includes(keyword)),
+    )
+    return { status: 200, data: rows.map(({ id, name }) => ({ id, name })) }
+  }
+
+  const [, segment] = postingMatch
+
+  if (segment === 'live') {
+    const content = livePostings(params.keyword)
+    return { status: 200, data: { content, fetchedAt: nowText(), stale: false } }
+  }
+
+  if (segment) {
+    const posting = postings.find((p) => p.id === Number(segment))
+    return posting
+      ? { status: 200, data: view(posting, { withQuote: true }) }
+      : error(404, 'POSTING_NOT_FOUND', '공고를 찾을 수 없어요.')
+  }
+
+  // 등록 공고 목록
+  const sort = params.sort || 'deadline'
+  if (!['deadline', 'latest', 'recommended'].includes(sort)) {
+    return error(400, 'VALIDATION_ERROR', '정렬 값을 확인해 주세요.')
+  }
+  const gapOnly = params.gapOnly === true || params.gapOnly === 'true'
+  if ((sort === 'recommended' || gapOnly) && !loggedIn) {
+    return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+  }
+  const today = todayText()
+  const includeExpired = params.includeExpired === true || params.includeExpired === 'true'
+  const keyword = String(params.keyword ?? '')
+    .trim()
+    .toLowerCase()
+  const skillId = params.skillId ? Number(params.skillId) : null
+  const requiredOnly = params.requirementType === 'REQUIRED'
+
+  const rows = postings
+    .filter((p) => includeExpired || !isExpired(p, today))
+    .filter((p) => !params.jobRoleId || p.jobRoleId === Number(params.jobRoleId))
+    .filter((p) => !keyword || `${p.title} ${p.company}`.toLowerCase().includes(keyword))
+    // 신입을 고르면 경력 무관 공고도, 경력을 고르면 경력 무관 공고도 함께 보여 준다(확인 필요).
+    .filter(
+      (p) =>
+        !params.career ||
+        params.career === 'ANY' ||
+        p.careerCondition === 'ANY' ||
+        p.careerCondition === params.career,
+    )
+    .filter(
+      (p) =>
+        skillId === null ||
+        p.requirements.some(
+          (r) => r.skillId === skillId && (!requiredOnly || r.requirementType === 'REQUIRED'),
+        ),
+    )
+    .filter((p) => !gapOnly || hasGap(p))
+
+  const byDeadline = (a, b) => {
+    if (a.expiresAt === b.expiresAt) return a.id - b.id
+    if (a.expiresAt === null) return 1
+    if (b.expiresAt === null) return -1
+    return a.expiresAt.localeCompare(b.expiresAt)
+  }
+  if (sort === 'deadline') rows.sort(byDeadline)
+  else if (sort === 'latest') rows.sort((a, b) => b.id - a.id)
+  else {
+    rows.sort(
+      (a, b) =>
+        Number(INTEREST_ROLE_IDS.has(b.jobRoleId)) - Number(INTEREST_ROLE_IDS.has(a.jobRoleId)) ||
+        matchRateOf(b) - matchRateOf(a) ||
+        byDeadline(a, b),
+    )
+  }
+
+  const page = Math.max(0, Number(params.page) || 0)
+  const size = Math.max(1, Number(params.size) || 10)
+  return {
+    status: 200,
+    data: {
+      content: rows
+        .slice(page * size, page * size + size)
+        .map((p) => view(p, { withMatch: sort === 'recommended' })),
+      page,
+      size,
+      totalElements: rows.length,
+    },
+  }
+}

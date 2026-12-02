@@ -46,11 +46,12 @@
     </foreach>
   </insert>
 
-  <!-- 저장 당시 revision 을 남겨 두고, 조회할 때 원본과 비교해 STALE·INVALIDATED 를 판단한다. -->
+  <!-- 계산에 쓴 revision 을 남겨 두고, 조회할 때 원본과 비교해 STALE·INVALIDATED 를 판단한다.
+       experience 를 다시 읽지 않는다: 계산 뒤 다른 요청이 경험을 고치면 새 revision 이 저장돼 STALE 을 놓친다. -->
   <insert id="insertExperienceEvidence">
     INSERT INTO analysis_evidence (snapshot_id, source_type, source_id, source_revision)
-    SELECT #{snapshotId}, 'EXPERIENCE', id, revision FROM experience
-    WHERE id IN <foreach collection="experienceIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    VALUES
+    <foreach collection="revisions" index="id" item="revision" separator=",">(#{snapshotId}, 'EXPERIENCE', #{id}, #{revision})</foreach>
   </insert>
 
   <!-- checkin 에는 revision 칸이 없어 1 로 둔다. 지워졌는지만 본다. -->
