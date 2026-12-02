@@ -7,7 +7,7 @@ import { handleExperienceRequest } from './experiences'
 import { handleCompareRequest } from './compare'
 import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
-import { handlePostingRequest } from './postings'
+import { handleGapRequest, handlePostingRequest } from './postings'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
@@ -251,6 +251,15 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (experimentResult) return respond(config, experimentResult.status, experimentResult.data)
+
+  // 경험 공백 분석(JL06): 회원 전용
+  const gapResult = handleGapRequest({
+    method,
+    url,
+    params: config.params,
+    loggedIn: sessionUser !== null,
+  })
+  if (gapResult) return respond(config, gapResult.status, gapResult.data)
 
   // 공고(JL03·JL04): 등록 공고·실시간 공고·기술 검색은 공개, 추천순·내 공백 역량·스크랩은 회원 전용
   const postingResult = handlePostingRequest({
