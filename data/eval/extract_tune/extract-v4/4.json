@@ -1,0 +1,130 @@
+{
+  "postingId": 4,
+  "title": "Software Engineer, Backend - 서비스 코어 (Identity Service)",
+  "company": "당근",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2187,
+    "completion_tokens": 349,
+    "total_tokens": 2536,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5758,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Go",
+      "requirementType": "REQUIRED",
+      "quote": "Go, gRPC, gRPC-Gateway",
+      "quoteStart": 1236,
+      "quoteEnd": 1258
+    },
+    {
+      "competencyId": 1,
+      "skill": "gRPC",
+      "requirementType": "REQUIRED",
+      "quote": "Go, gRPC, gRPC-Gateway",
+      "quoteStart": 1236,
+      "quoteEnd": 1258
+    },
+    {
+      "competencyId": 1,
+      "skill": "gRPC-Gateway",
+      "requirementType": "REQUIRED",
+      "quote": "Go, gRPC, gRPC-Gateway",
+      "quoteStart": 1236,
+      "quoteEnd": 1258
+    },
+    {
+      "competencyId": 4,
+      "skill": "MySQL",
+      "requirementType": "REQUIRED",
+      "quote": "MySQL, Redis, Kafka",
+      "quoteStart": 1259,
+      "quoteEnd": 1278
+    },
+    {
+      "competencyId": 4,
+      "skill": "Redis",
+      "requirementType": "REQUIRED",
+      "quote": "MySQL, Redis, Kafka",
+      "quoteStart": 1259,
+      "quoteEnd": 1278
+    },
+    {
+      "competencyId": 4,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "MySQL, Redis, Kafka",
+      "quoteStart": 1259,
+      "quoteEnd": 1278
+    },
+    {
+      "competencyId": 1,
+      "skill": "k8s",
+      "requirementType": "PREFERRED",
+      "quote": "k8s, Istio",
+      "quoteStart": 1279,
+      "quoteEnd": 1289
+    },
+    {
+      "competencyId": 1,
+      "skill": "Istio",
+      "requirementType": "PREFERRED",
+      "quote": "k8s, Istio",
+      "quoteStart": 1279,
+      "quoteEnd": 1289
+    },
+    {
+      "competencyId": 5,
+      "skill": "OAuth 2.0",
+      "requirementType": "PREFERRED",
+      "quote": "OAuth 2.0 / OIDC 등 표준 인증 프로토콜 기반 시스템을 설계·운영해본 경험이 있으신 분",
+      "quoteStart": 1765,
+      "quoteEnd": 1820
+    },
+    {
+      "competencyId": 5,
+      "skill": "OpenID Connect",
+      "requirementType": "PREFERRED",
+      "quote": "OAuth 2.0, OpenID Connect(OIDC) 기반 인증 서버를 구축해요.",
+      "quoteStart": 1332,
+      "quoteEnd": 1379
+    },
+    {
+      "competencyId": 1,
+      "skill": "Golang",
+      "requirementType": "PREFERRED",
+      "quote": "Golang을 활용한 프로덕션 서비스 개발 및 운영 경험이 있으신 분",
+      "quoteStart": 1868,
+      "quoteEnd": 1906
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [
+    "Go",
+    "gRPC",
+    "gRPC-Gateway",
+    "MySQL",
+    "Redis",
+    "Kafka",
+    "k8s",
+    "Istio",
+    "OAuth 2.0",
+    "OpenID Connect",
+    "Golang"
+  ],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Go\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":1,\"skill\":\"gRPC\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":1,\"skill\":\"gRPC-Gateway\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":4,\"skill\":\"MySQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":4,\"skill\":\"Redis\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":4,\"skill\":\"Kafka\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":1,\"skill\":\"k8s\",\"requirementType\":\"PREFERRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":1,\"skill\":\"Istio\",\"requirementType\":\"PREFERRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":5,\"skill\":\"OAuth 2.0\",\"requirementType\":\"PREFERRED\",\"quote\":\"이런 분이면 더 좋아요\"},{\"competencyId\":5,\"skill\":\"OpenID Connect\",\"requirementType\":\"PREFERRED\",\"quote\":\"이런 분이면 더 좋아요\"},{\"competencyId\":1,\"skill\":\"Golang\",\"requirementType\":\"PREFERRED\",\"quote\":\"이런 분이면 더 좋아요\"}]}"
+}

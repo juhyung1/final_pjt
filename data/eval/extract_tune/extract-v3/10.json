@@ -1,0 +1,102 @@
+{
+  "postingId": 10,
+  "title": "풀필먼트 백엔드 개발자",
+  "company": "컬리",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v3",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1339,
+    "completion_tokens": 402,
+    "total_tokens": 1741,
+    "prompt_tokens_details": {
+      "cached_tokens": 1280,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5953,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분",
+      "quoteStart": 356,
+      "quoteEnd": 438
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kotlin",
+      "requirementType": "REQUIRED",
+      "quote": "5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분",
+      "quoteStart": 356,
+      "quoteEnd": 438
+    },
+    {
+      "competencyId": 4,
+      "skill": "MySQL",
+      "requirementType": "REQUIRED",
+      "quote": "5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분",
+      "quoteStart": 356,
+      "quoteEnd": 438
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring Boot",
+      "requirementType": "REQUIRED",
+      "quote": "5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분",
+      "quoteStart": 356,
+      "quoteEnd": 438
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "Kafka 기반 비동기 처리 역량이 있는 분",
+      "quoteStart": 439,
+      "quoteEnd": 463
+    },
+    {
+      "competencyId": 1,
+      "skill": "AWS",
+      "requirementType": "PREFERRED",
+      "quote": "AWS를 포함한 Cloud Native기반 마이크로 서비스 개발 및 운영 경험이 있으신 분",
+      "quoteStart": 611,
+      "quoteEnd": 661
+    },
+    {
+      "competencyId": 4,
+      "skill": "ElasticSearch",
+      "requirementType": "PREFERRED",
+      "quote": "ElasticSearch / Redis 등의 다양한 데이터베이스 활용 경험이 있으신 분",
+      "quoteStart": 662,
+      "quoteEnd": 710
+    },
+    {
+      "competencyId": 4,
+      "skill": "Redis",
+      "requirementType": "PREFERRED",
+      "quote": "ElasticSearch / Redis 등의 다양한 데이터베이스 활용 경험이 있으신 분",
+      "quoteStart": 662,
+      "quoteEnd": 710
+    },
+    {
+      "competencyId": 1,
+      "skill": "Datadog",
+      "requirementType": "PREFERRED",
+      "quote": "Datadog 을 활용해서 모니터링 해보신 분",
+      "quoteStart": 797,
+      "quoteEnd": 822
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Java\",\"requirementType\":\"REQUIRED\",\"quote\":\"5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분\"},{\"competencyId\":1,\"skill\":\"Kotlin\",\"requirementType\":\"REQUIRED\",\"quote\":\"5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분\"},{\"competencyId\":4,\"skill\":\"MySQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분\"},{\"competencyId\":1,\"skill\":\"Spring Boot\",\"requirementType\":\"REQUIRED\",\"quote\":\"5년 이상 Java 혹은 Kotlin / MySQL / Spring Boot 프레임워크를 이용한 개발 경험이 있거나, 이에 준하는 실력을 가지신 분\"},{\"competencyId\":1,\"skill\":\"Kafka\",\"requirementType\":\"REQUIRED\",\"quote\":\"Kafka 기반 비동기 처리 역량이 있는 분\"},{\"competencyId\":1,\"skill\":\"AWS\",\"requirementType\":\"PREFERRED\",\"quote\":\"AWS를 포함한 Cloud Native기반 마이크로 서비스 개발 및 운영 경험이 있으신 분\"},{\"competencyId\":4,\"skill\":\"ElasticSearch\",\"requirementType\":\"PREFERRED\",\"quote\":\"ElasticSearch / Redis 등의 다양한 데이터베이스 활용 경험이 있으신 분\"},{\"competencyId\":4,\"skill\":\"Redis\",\"requirementType\":\"PREFERRED\",\"quote\":\"ElasticSearch / Redis 등의 다양한 데이터베이스 활용 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"Datadog\",\"requirementType\":\"PREFERRED\",\"quote\":\"Datadog 을 활용해서 모니터링 해보신 분\"}]}"
+}

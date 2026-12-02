@@ -1,0 +1,311 @@
+{
+  "postingId": 12,
+  "title": "Frontend Platform Engineer",
+  "company": "토스",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v2",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2194,
+    "completion_tokens": 949,
+    "total_tokens": 3143,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 12495,
+  "kept": [
+    {
+      "competencyId": 2,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "WebView, React Native, Desktop 환경에서 프론트엔드 개발자들이 서비스를 개발하기 위한 시스템 및 라이브러리를 만들어요.",
+      "quoteStart": 128,
+      "quoteEnd": 207
+    },
+    {
+      "competencyId": 2,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "코어: React, TypeScript, Next.js",
+      "quoteStart": 2244,
+      "quoteEnd": 2274
+    },
+    {
+      "competencyId": 2,
+      "skill": "Next.js",
+      "requirementType": "REQUIRED",
+      "quote": "코어: React, TypeScript, Next.js",
+      "quoteStart": 2244,
+      "quoteEnd": 2274
+    },
+    {
+      "competencyId": 2,
+      "skill": "React-Query",
+      "requirementType": "REQUIRED",
+      "quote": "상태 관리: React-Query, Jotai",
+      "quoteStart": 2275,
+      "quoteEnd": 2300
+    },
+    {
+      "competencyId": 2,
+      "skill": "Jotai",
+      "requirementType": "REQUIRED",
+      "quote": "상태 관리: React-Query, Jotai",
+      "quoteStart": 2275,
+      "quoteEnd": 2300
+    },
+    {
+      "competencyId": 2,
+      "skill": "Yarn Berry",
+      "requirementType": "REQUIRED",
+      "quote": "패키지 매니저: Yarn Berry, PNPM",
+      "quoteStart": 2331,
+      "quoteEnd": 2356
+    },
+    {
+      "competencyId": 2,
+      "skill": "PNPM",
+      "requirementType": "REQUIRED",
+      "quote": "패키지 매니저: Yarn Berry, PNPM",
+      "quoteStart": 2331,
+      "quoteEnd": 2356
+    },
+    {
+      "competencyId": 2,
+      "skill": "Rspack",
+      "requirementType": "REQUIRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 2,
+      "skill": "Vite",
+      "requirementType": "REQUIRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 2,
+      "skill": "Rolldown",
+      "requirementType": "REQUIRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 2,
+      "skill": "SWC",
+      "requirementType": "REQUIRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 2,
+      "skill": "GitHub Actions",
+      "requirementType": "REQUIRED",
+      "quote": "CI/CD: GitHub Actions",
+      "quoteStart": 2389,
+      "quoteEnd": 2410
+    },
+    {
+      "competencyId": 1,
+      "skill": "AI",
+      "requirementType": "PREFERRED",
+      "quote": "프론트엔드 개발자들이 AI를 더 쉽게 설정하고, 사내 메신저나 사내 시스템을 AI로 활용할 수 있도록 하는 인프라를 만들어요.",
+      "quoteStart": 1024,
+      "quoteEnd": 1094
+    },
+    {
+      "competencyId": 2,
+      "skill": "WebView",
+      "requirementType": "PREFERRED",
+      "quote": "WebView 기반의 서비스들을 개발하는 사내 Framework를 개발해요.",
+      "quoteStart": 563,
+      "quoteEnd": 605
+    },
+    {
+      "competencyId": 2,
+      "skill": "React Native",
+      "requirementType": "PREFERRED",
+      "quote": "React Native Framework를 개발해요.",
+      "quoteStart": 676,
+      "quoteEnd": 705
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "Docker",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "Kubernetes",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "MongoDB",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "Redis",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "DynamoDB",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "BigQuery",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "ElasticSearch",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "Grafana",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "Sentry",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "Datadog",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "OAuth 2.0",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "OpenID Connect",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "gRPC",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "WebSocket",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "API",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "Java",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "Go",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    },
+    {
+      "reason": "TOO_LONG_OR_EMPTY",
+      "item": {
+        "competencyId": 2,
+        "skill": "Kotlin",
+        "requirementType": "PREFERRED",
+        "quote": ""
+      }
+    }
+  ]
+}

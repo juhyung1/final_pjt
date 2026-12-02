@@ -1,0 +1,116 @@
+{
+  "postingId": 22,
+  "title": "Data Analytics Engineer (Product)",
+  "company": "토스",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v2",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2615,
+    "completion_tokens": 627,
+    "total_tokens": 3242,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 8150,
+  "kept": [
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "SQL 활용 능력은 높아야 하며 효율적이고 가독성을 고려한 정돈된 형태로 작성이 가능해야 해요.",
+      "quoteStart": 2336,
+      "quoteEnd": 2389
+    },
+    {
+      "competencyId": 15,
+      "skill": "Hadoop",
+      "requirementType": "REQUIRED",
+      "quote": "데이터 개발 환경은 Hadoop, Airflow, SQL(Impala) 기반이어서 Hadoop에 대한 기본적인 이해가 있으면 좋아요.",
+      "quoteStart": 2524,
+      "quoteEnd": 2598
+    },
+    {
+      "competencyId": 15,
+      "skill": "Airflow",
+      "requirementType": "REQUIRED",
+      "quote": "Python은 초급(Airflow를 사용할 수 있는 정도) 수준이어도 업무에 지장은 없으나 다른 사람이 작성한 모듈이나 pyspark코드를 이해하는 수준이면 좋아요.",
+      "quoteStart": 2390,
+      "quoteEnd": 2482
+    },
+    {
+      "competencyId": 15,
+      "skill": "Python",
+      "requirementType": "PREFERRED",
+      "quote": "Python은 초급(Airflow를 사용할 수 있는 정도) 수준이어도 업무에 지장은 없으나 다른 사람이 작성한 모듈이나 pyspark코드를 이해하는 수준이면 좋아요.",
+      "quoteStart": 2390,
+      "quoteEnd": 2482
+    },
+    {
+      "competencyId": 15,
+      "skill": "pyspark",
+      "requirementType": "PREFERRED",
+      "quote": "Python은 초급(Airflow를 사용할 수 있는 정도) 수준이어도 업무에 지장은 없으나 다른 사람이 작성한 모듈이나 pyspark코드를 이해하는 수준이면 좋아요.",
+      "quoteStart": 2390,
+      "quoteEnd": 2482
+    },
+    {
+      "competencyId": 15,
+      "skill": "Data Warehouse",
+      "requirementType": "PREFERRED",
+      "quote": "Database 정규화 및 Data Warehouse 의 기본적인 특징에 대한 이해가 있어야 해요.",
+      "quoteStart": 2106,
+      "quoteEnd": 2161
+    },
+    {
+      "competencyId": 15,
+      "skill": "data governance",
+      "requirementType": "PREFERRED",
+      "quote": "원천 데이터의 리뷰 및 변경사항 모니터링부터 데이터 생성·활용 흐름의 End-to-End 추적, 사용 패턴 분석을 통한 비즈니스 요구사항 파악까지, 데이터 거버넌스 체계를 구축하고 운영해요.",
+      "quoteStart": 1524,
+      "quoteEnd": 1630
+    },
+    {
+      "competencyId": 15,
+      "skill": "data modeling",
+      "requirementType": "PREFERRED",
+      "quote": "표준화된 데이터 모델링을 기반으로 일/시간/실시간 단위의 마트를 설계하고, 분석뿐 아니라 서비스에서도 쓸 수 있는 데이터 파이프라인을 운영해요.",
+      "quoteStart": 1730,
+      "quoteEnd": 1810
+    },
+    {
+      "competencyId": 15,
+      "skill": "data quality",
+      "requirementType": "PREFERRED",
+      "quote": "DQ / SLA / Compliance 기준을 정의하고 각 마트에 대한 오너십과 품질 기준(갱신 주기, 정확도 등)을 관리하여, 규모가 커져도 품질이 유지되는 구조를 만들어요.",
+      "quoteStart": 1631,
+      "quoteEnd": 1729
+    },
+    {
+      "competencyId": 15,
+      "skill": "AARRR",
+      "requirementType": "PREFERRED",
+      "quote": "AARRR 에 대한 이해가 있어야 해요.",
+      "quoteStart": 2313,
+      "quoteEnd": 2335
+    },
+    {
+      "competencyId": 15,
+      "skill": "data analysis",
+      "requirementType": "PREFERRED",
+      "quote": "대용량 데이터 처리 경험과 지표를 설계하고 분석한 경험이 있으면 좋아요.",
+      "quoteStart": 2483,
+      "quoteEnd": 2523
+    }
+  ],
+  "dropped": []
+}

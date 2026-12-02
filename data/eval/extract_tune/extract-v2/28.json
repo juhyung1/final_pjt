@@ -1,0 +1,204 @@
+{
+  "postingId": 28,
+  "title": "데이터베이스엔지니어링",
+  "company": "우아한형제들",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v2",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2365,
+    "completion_tokens": 1055,
+    "total_tokens": 3420,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 14306,
+  "kept": [
+    {
+      "competencyId": 4,
+      "skill": "MySQL",
+      "requirementType": "REQUIRED",
+      "quote": "MySQL, PostgreSQL 또는 DocumentDB 기반 대용량 데이터베이스 운영 실무 경력이 10년 이상이거나, 이에 준하는 역량이 필요해요.",
+      "quoteStart": 1065,
+      "quoteEnd": 1148
+    },
+    {
+      "competencyId": 4,
+      "skill": "PostgreSQL",
+      "requirementType": "REQUIRED",
+      "quote": "MySQL, PostgreSQL 또는 DocumentDB 기반 대용량 데이터베이스 운영 실무 경력이 10년 이상이거나, 이에 준하는 역량이 필요해요.",
+      "quoteStart": 1065,
+      "quoteEnd": 1148
+    },
+    {
+      "competencyId": 4,
+      "skill": "DocumentDB",
+      "requirementType": "REQUIRED",
+      "quote": "MySQL, PostgreSQL 또는 DocumentDB 기반 대용량 데이터베이스 운영 실무 경력이 10년 이상이거나, 이에 준하는 역량이 필요해요.",
+      "quoteStart": 1065,
+      "quoteEnd": 1148
+    },
+    {
+      "competencyId": 4,
+      "skill": "AWS",
+      "requirementType": "REQUIRED",
+      "quote": "AWS 등 퍼블릭 클라우드의 매니지드 데이터베이스 서비스를 운영해 본 경험이 필요해요.",
+      "quoteStart": 1149,
+      "quoteEnd": 1197
+    },
+    {
+      "competencyId": 4,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "Python 등으로 운영 업무를 자동화하고, 일회성 스크립트를 넘어 다른 사람도 쓸 수 있는 형태로 남겨 본 경험이 필요해요.",
+      "quoteStart": 1198,
+      "quoteEnd": 1268
+    },
+    {
+      "competencyId": 1,
+      "skill": "Go",
+      "requirementType": "PREFERRED",
+      "quote": "Python, Go, Java 등으로 서비스나 도구를 개발해 봤다면 강점이 돼요.",
+      "quoteStart": 1536,
+      "quoteEnd": 1581
+    },
+    {
+      "competencyId": 1,
+      "skill": "Java",
+      "requirementType": "PREFERRED",
+      "quote": "Python, Go, Java 등으로 서비스나 도구를 개발해 봤다면 강점이 돼요.",
+      "quoteStart": 1536,
+      "quoteEnd": 1581
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kubernetes",
+      "requirementType": "PREFERRED",
+      "quote": "Kubernetes, IaC(Terraform 등), CI/CD 기반으로 운영해 봤다면 도움이 돼요.",
+      "quoteStart": 1582,
+      "quoteEnd": 1638
+    },
+    {
+      "competencyId": 1,
+      "skill": "Terraform",
+      "requirementType": "PREFERRED",
+      "quote": "Kubernetes, IaC(Terraform 등), CI/CD 기반으로 운영해 봤다면 도움이 돼요.",
+      "quoteStart": 1582,
+      "quoteEnd": 1638
+    },
+    {
+      "competencyId": 1,
+      "skill": "Prometheus",
+      "requirementType": "PREFERRED",
+      "quote": "Prometheus, Grafana 등 관측성 스택을 직접 구성하고 운영해 봤다면 강점이 돼요.",
+      "quoteStart": 1639,
+      "quoteEnd": 1692
+    },
+    {
+      "competencyId": 1,
+      "skill": "Grafana",
+      "requirementType": "PREFERRED",
+      "quote": "Prometheus, Grafana 등 관측성 스택을 직접 구성하고 운영해 봤다면 강점이 돼요.",
+      "quoteStart": 1639,
+      "quoteEnd": 1692
+    },
+    {
+      "competencyId": 1,
+      "skill": "AI",
+      "requirementType": "PREFERRED",
+      "quote": "AI 코딩 에이전트를 실제 업무에 활용해 봤거나, 적극적으로 활용해 볼 의지가 필요해요.",
+      "quoteStart": 1313,
+      "quoteEnd": 1362
+    },
+    {
+      "competencyId": 1,
+      "skill": "MCP",
+      "requirementType": "PREFERRED",
+      "quote": "LLM·MCP·AI 에이전트를 활용한 도구나 자동화를 직접 개발해 봤다면 더 잘 맞아요.",
+      "quoteStart": 1486,
+      "quoteEnd": 1535
+    },
+    {
+      "competencyId": 1,
+      "skill": "LLM",
+      "requirementType": "PREFERRED",
+      "quote": "LLM·MCP·AI 에이전트를 활용한 도구나 자동화를 직접 개발해 봤다면 더 잘 맞아요.",
+      "quoteStart": 1486,
+      "quoteEnd": 1535
+    },
+    {
+      "competencyId": 1,
+      "skill": "AI agent",
+      "requirementType": "PREFERRED",
+      "quote": "AI 에이전트가 사내 DB 환경을 조사·진단하도록 도구를 만들고, 사람이 더 정확하고 빠르게 판단하도록 돕습니다.",
+      "quoteStart": 907,
+      "quoteEnd": 970
+    },
+    {
+      "competencyId": 1,
+      "skill": "Cloud Native",
+      "requirementType": "PREFERRED",
+      "quote": "Cloud Native 기반 데이터 스토리지 기술과 아키텍처에 관심이 있다면 더 잘 맞아요.",
+      "quoteStart": 1729,
+      "quoteEnd": 1780
+    },
+    {
+      "competencyId": 1,
+      "skill": "Data Warehouse",
+      "requirementType": "PREFERRED",
+      "quote": "금융 등 규제 환경의 데이터베이스를 운영해 봤다면 도움이 돼요.",
+      "quoteStart": 1693,
+      "quoteEnd": 1728
+    },
+    {
+      "competencyId": 1,
+      "skill": "Data governance",
+      "requirementType": "PREFERRED",
+      "quote": "금융 등 규제 환경의 데이터베이스를 운영해 봤다면 도움이 돼요.",
+      "quoteStart": 1693,
+      "quoteEnd": 1728
+    },
+    {
+      "competencyId": 1,
+      "skill": "Data modeling",
+      "requirementType": "PREFERRED",
+      "quote": "금융 등 규제 환경의 데이터베이스를 운영해 봤다면 도움이 돼요.",
+      "quoteStart": 1693,
+      "quoteEnd": 1728
+    },
+    {
+      "competencyId": 1,
+      "skill": "Data quality",
+      "requirementType": "PREFERRED",
+      "quote": "금융 등 규제 환경의 데이터베이스를 운영해 봤다면 도움이 돼요.",
+      "quoteStart": 1693,
+      "quoteEnd": 1728
+    },
+    {
+      "competencyId": 1,
+      "skill": "AI agent tools",
+      "requirementType": "PREFERRED",
+      "quote": "AI 에이전트가 사내 DB 환경을 조사·진단하도록 도구를 만들고, 사람이 더 정확하고 빠르게 판단하도록 돕습니다.",
+      "quoteStart": 907,
+      "quoteEnd": 970
+    },
+    {
+      "competencyId": 1,
+      "skill": "Observability",
+      "requirementType": "PREFERRED",
+      "quote": "운영 자동화 플랫폼과 관측성",
+      "quoteStart": 707,
+      "quoteEnd": 722
+    }
+  ],
+  "dropped": []
+}

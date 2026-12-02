@@ -1,0 +1,124 @@
+{
+  "postingId": 4,
+  "title": "Software Engineer, Backend - 서비스 코어 (Identity Service)",
+  "company": "당근",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v2",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2085,
+    "completion_tokens": 400,
+    "total_tokens": 2485,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5677,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Go",
+      "requirementType": "REQUIRED",
+      "quote": "Identity Service 팀에서는 이런 기술을 사용해요.",
+      "quoteStart": 1200,
+      "quoteEnd": 1234
+    },
+    {
+      "competencyId": 1,
+      "skill": "gRPC",
+      "requirementType": "REQUIRED",
+      "quote": "Identity Service 팀에서는 이런 기술을 사용해요.",
+      "quoteStart": 1200,
+      "quoteEnd": 1234
+    },
+    {
+      "competencyId": 1,
+      "skill": "MySQL",
+      "requirementType": "REQUIRED",
+      "quote": "Identity Service 팀에서는 이런 기술을 사용해요.",
+      "quoteStart": 1200,
+      "quoteEnd": 1234
+    },
+    {
+      "competencyId": 1,
+      "skill": "Redis",
+      "requirementType": "REQUIRED",
+      "quote": "Identity Service 팀에서는 이런 기술을 사용해요.",
+      "quoteStart": 1200,
+      "quoteEnd": 1234
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "Identity Service 팀에서는 이런 기술을 사용해요.",
+      "quoteStart": 1200,
+      "quoteEnd": 1234
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kubernetes",
+      "requirementType": "REQUIRED",
+      "quote": "Identity Service 팀에서는 이런 기술을 사용해요.",
+      "quoteStart": 1200,
+      "quoteEnd": 1234
+    },
+    {
+      "competencyId": 1,
+      "skill": "Istio",
+      "requirementType": "REQUIRED",
+      "quote": "Identity Service 팀에서는 이런 기술을 사용해요.",
+      "quoteStart": 1200,
+      "quoteEnd": 1234
+    },
+    {
+      "competencyId": 1,
+      "skill": "OAuth 2.0",
+      "requirementType": "PREFERRED",
+      "quote": "이런 분이면 더 좋아요",
+      "quoteStart": 1752,
+      "quoteEnd": 1764
+    },
+    {
+      "competencyId": 1,
+      "skill": "OpenID Connect",
+      "requirementType": "PREFERRED",
+      "quote": "이런 분이면 더 좋아요",
+      "quoteStart": 1752,
+      "quoteEnd": 1764
+    },
+    {
+      "competencyId": 1,
+      "skill": "Golang",
+      "requirementType": "PREFERRED",
+      "quote": "이런 분이면 더 좋아요",
+      "quoteStart": 1752,
+      "quoteEnd": 1764
+    },
+    {
+      "competencyId": 1,
+      "skill": "API",
+      "requirementType": "REQUIRED",
+      "quote": "트래픽 규모를 고려해 API·인터페이스를 설계해본 경험이 있으신 분",
+      "quoteStart": 1567,
+      "quoteEnd": 1604
+    },
+    {
+      "competencyId": 1,
+      "skill": "인터페이스",
+      "requirementType": "REQUIRED",
+      "quote": "트래픽 규모를 고려해 API·인터페이스를 설계해본 경험이 있으신 분",
+      "quoteStart": 1567,
+      "quoteEnd": 1604
+    }
+  ],
+  "dropped": []
+}

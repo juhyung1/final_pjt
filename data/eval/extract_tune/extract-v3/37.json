@@ -1,0 +1,169 @@
+{
+  "postingId": 37,
+  "title": "QA Engineer(Test)",
+  "company": "우아한형제들",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v3",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1399,
+    "completion_tokens": 626,
+    "total_tokens": 2025,
+    "prompt_tokens_details": {
+      "cached_tokens": 1280,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 8108,
+  "kept": [
+    {
+      "competencyId": 6,
+      "skill": "Selenium",
+      "requirementType": "PREFERRED",
+      "quote": "다양한 테스트 도구(Selenium, Appium, Postman, Charles 등) 활용 경험",
+      "quoteStart": 565,
+      "quoteEnd": 619
+    },
+    {
+      "competencyId": 6,
+      "skill": "Appium",
+      "requirementType": "PREFERRED",
+      "quote": "다양한 테스트 도구(Selenium, Appium, Postman, Charles 등) 활용 경험",
+      "quoteStart": 565,
+      "quoteEnd": 619
+    },
+    {
+      "competencyId": 6,
+      "skill": "Postman",
+      "requirementType": "PREFERRED",
+      "quote": "다양한 테스트 도구(Selenium, Appium, Postman, Charles 등) 활용 경험",
+      "quoteStart": 565,
+      "quoteEnd": 619
+    },
+    {
+      "competencyId": 6,
+      "skill": "Charles",
+      "requirementType": "PREFERRED",
+      "quote": "다양한 테스트 도구(Selenium, Appium, Postman, Charles 등) 활용 경험",
+      "quoteStart": 565,
+      "quoteEnd": 619
+    },
+    {
+      "competencyId": 6,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "Language: Python, Java, JavaScript",
+      "quoteStart": 790,
+      "quoteEnd": 824
+    },
+    {
+      "competencyId": 6,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "Language: Python, Java, JavaScript",
+      "quoteStart": 790,
+      "quoteEnd": 824
+    },
+    {
+      "competencyId": 6,
+      "skill": "JavaScript",
+      "requirementType": "REQUIRED",
+      "quote": "Language: Python, Java, JavaScript",
+      "quoteStart": 790,
+      "quoteEnd": 824
+    },
+    {
+      "competencyId": 6,
+      "skill": "SonarQube",
+      "requirementType": "PREFERRED",
+      "quote": "Testing Tools: Postman, Charles, SonarQube",
+      "quoteStart": 884,
+      "quoteEnd": 926
+    },
+    {
+      "competencyId": 6,
+      "skill": "GitLab",
+      "requirementType": "PREFERRED",
+      "quote": "Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace",
+      "quoteStart": 927,
+      "quoteEnd": 998
+    },
+    {
+      "competencyId": 6,
+      "skill": "Jira",
+      "requirementType": "PREFERRED",
+      "quote": "Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace",
+      "quoteStart": 927,
+      "quoteEnd": 998
+    },
+    {
+      "competencyId": 6,
+      "skill": "Confluence",
+      "requirementType": "PREFERRED",
+      "quote": "Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace",
+      "quoteStart": 927,
+      "quoteEnd": 998
+    },
+    {
+      "competencyId": 6,
+      "skill": "Slack",
+      "requirementType": "PREFERRED",
+      "quote": "Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace",
+      "quoteStart": 927,
+      "quoteEnd": 998
+    },
+    {
+      "competencyId": 6,
+      "skill": "Figma",
+      "requirementType": "PREFERRED",
+      "quote": "Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace",
+      "quoteStart": 927,
+      "quoteEnd": 998
+    },
+    {
+      "competencyId": 6,
+      "skill": "Google Workspace",
+      "requirementType": "PREFERRED",
+      "quote": "Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace",
+      "quoteStart": 927,
+      "quoteEnd": 998
+    },
+    {
+      "competencyId": 6,
+      "skill": "AWS",
+      "requirementType": "PREFERRED",
+      "quote": "Infra: AWS",
+      "quoteStart": 999,
+      "quoteEnd": 1009
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 24,
+        "skill": "Selenium",
+        "requirementType": "PREFERRED",
+        "quote": "Automation: Selenium, Appium, 자체 테스트 프레임워크(BDD), AI 기반 자동화"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 24,
+        "skill": "Appium",
+        "requirementType": "PREFERRED",
+        "quote": "Automation: Selenium, Appium, 자체 테스트 프레임워크(BDD), AI 기반 자동화"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":6,\"skill\":\"Selenium\",\"requirementType\":\"PREFERRED\",\"quote\":\"다양한 테스트 도구(Selenium, Appium, Postman, Charles 등) 활용 경험\"},{\"competencyId\":6,\"skill\":\"Appium\",\"requirementType\":\"PREFERRED\",\"quote\":\"다양한 테스트 도구(Selenium, Appium, Postman, Charles 등) 활용 경험\"},{\"competencyId\":6,\"skill\":\"Postman\",\"requirementType\":\"PREFERRED\",\"quote\":\"다양한 테스트 도구(Selenium, Appium, Postman, Charles 등) 활용 경험\"},{\"competencyId\":6,\"skill\":\"Charles\",\"requirementType\":\"PREFERRED\",\"quote\":\"다양한 테스트 도구(Selenium, Appium, Postman, Charles 등) 활용 경험\"},{\"competencyId\":6,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"Language: Python, Java, JavaScript\"},{\"competencyId\":6,\"skill\":\"Java\",\"requirementType\":\"REQUIRED\",\"quote\":\"Language: Python, Java, JavaScript\"},{\"competencyId\":6,\"skill\":\"JavaScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"Language: Python, Java, JavaScript\"},{\"competencyId\":24,\"skill\":\"Selenium\",\"requirementType\":\"PREFERRED\",\"quote\":\"Automation: Selenium, Appium, 자체 테스트 프레임워크(BDD), AI 기반 자동화\"},{\"competencyId\":24,\"skill\":\"Appium\",\"requirementType\":\"PREFERRED\",\"quote\":\"Automation: Selenium, Appium, 자체 테스트 프레임워크(BDD), AI 기반 자동화\"},{\"competencyId\":6,\"skill\":\"SonarQube\",\"requirementType\":\"PREFERRED\",\"quote\":\"Testing Tools: Postman, Charles, SonarQube\"},{\"competencyId\":6,\"skill\":\"GitLab\",\"requirementType\":\"PREFERRED\",\"quote\":\"Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace\"},{\"competencyId\":6,\"skill\":\"Jira\",\"requirementType\":\"PREFERRED\",\"quote\":\"Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace\"},{\"competencyId\":6,\"skill\":\"Confluence\",\"requirementType\":\"PREFERRED\",\"quote\":\"Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace\"},{\"competencyId\":6,\"skill\":\"Slack\",\"requirementType\":\"PREFERRED\",\"quote\":\"Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace\"},{\"competencyId\":6,\"skill\":\"Figma\",\"requirementType\":\"PREFERRED\",\"quote\":\"Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace\"},{\"competencyId\":6,\"skill\":\"Google Workspace\",\"requirementType\":\"PREFERRED\",\"quote\":\"Collaboration: GitLab, Jira, Confluence, Slack, Figma, Google Workspace\"},{\"competencyId\":6,\"skill\":\"AWS\",\"requirementType\":\"PREFERRED\",\"quote\":\"Infra: AWS\"}]}"
+}

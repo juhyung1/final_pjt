@@ -1,0 +1,208 @@
+{
+  "postingId": 19,
+  "title": "핀테크 프론트엔드 개발자 (결제)",
+  "company": "컬리",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v2",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2061,
+    "completion_tokens": 840,
+    "total_tokens": 2901,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 12668,
+  "kept": [
+    {
+      "competencyId": 8,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분",
+      "quoteStart": 378,
+      "quoteEnd": 430
+    },
+    {
+      "competencyId": 8,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "TypeScript 및 React 생태계에 대한 깊이 있는 이해",
+      "quoteStart": 538,
+      "quoteEnd": 573
+    },
+    {
+      "competencyId": 8,
+      "skill": "AWS",
+      "requirementType": "REQUIRED",
+      "quote": "AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력",
+      "quoteStart": 974,
+      "quoteEnd": 1024
+    },
+    {
+      "competencyId": 8,
+      "skill": "Docker",
+      "requirementType": "REQUIRED",
+      "quote": "AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력",
+      "quoteStart": 974,
+      "quoteEnd": 1024
+    },
+    {
+      "competencyId": 8,
+      "skill": "Kubernetes",
+      "requirementType": "REQUIRED",
+      "quote": "AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력",
+      "quoteStart": 974,
+      "quoteEnd": 1024
+    },
+    {
+      "competencyId": 8,
+      "skill": "Git",
+      "requirementType": "REQUIRED",
+      "quote": "Git Flow 등 버전 관리 시스템을 활용한 효율적인 코드 관리 능력",
+      "quoteStart": 1067,
+      "quoteEnd": 1106
+    },
+    {
+      "competencyId": 1,
+      "skill": "API",
+      "requirementType": "REQUIRED",
+      "quote": "외부 결제/금융 솔루션 연동 및 API 통합 개발 능력",
+      "quoteStart": 500,
+      "quoteEnd": 530
+    },
+    {
+      "competencyId": 8,
+      "skill": "WebView",
+      "requirementType": "REQUIRED",
+      "quote": "앱 내 웹뷰(WebView) 환경에서의 프론트엔드 개발 특성에 대한 이해",
+      "quoteStart": 835,
+      "quoteEnd": 875
+    },
+    {
+      "competencyId": 12,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "사용자 경험(UX), 접근성(a11y), 성능을 고려한 설계 역량",
+      "quoteStart": 1155,
+      "quoteEnd": 1191
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "고가용성/확장성을 고려한 시스템 설계 및 아키텍처에 대한 깊은 이해",
+      "quoteStart": 1214,
+      "quoteEnd": 1251
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 8,
+        "skill": "TypeScript",
+        "requirementType": "REQUIRED",
+        "quote": "TypeScript, React 기반 대규모 서비스 개발 능력"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "신규 기술 및 아키텍처에 대한 빠른 학습 및 적용 능력"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "장애 감지 및 보고 능력, 그리고 신속한 상황 대처 및 복구 능력"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "프론트엔드 성능·렌더링 트러블슈팅 능력"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "반복되는 업무·코드·장애 요소를 스스로 인지하고, 자동화 도구·공통 모듈·개발 프로세스 개선 등으로 구조적으로 해결한 경험"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "정보보안 관련 기본 지식"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "프론트엔드 보안(XSS, CSRF, CSP, 시큐어 코딩 원칙)에 대한 깊이 있는 이해"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "프론트엔드 개발 경력을 가졌거나, 이에 준하는 실력을 가진 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "결제 SDK 및 서드파티 연동 페이지 개발/운영"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "AML(자금세탁방지) 시스템의 프론트엔드 개발/운영"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "컬리페이 서비스 웹 프론트엔드 개발/운영"
+      }
+    }
+  ]
+}

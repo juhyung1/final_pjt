@@ -1,0 +1,118 @@
+{
+  "postingId": 27,
+  "title": "데이터엔지니어링(데이터서비스 AI)",
+  "company": "우아한형제들",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v3",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1965,
+    "completion_tokens": 460,
+    "total_tokens": 2425,
+    "prompt_tokens_details": {
+      "cached_tokens": 1920,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 7467,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "Python 기반으로 AI Agent와 AI 프로덕트의 백엔드 시스템 및 API를 설계하고 개발합니다.",
+      "quoteStart": 548,
+      "quoteEnd": 605
+    },
+    {
+      "competencyId": 1,
+      "skill": "FastAPI",
+      "requirementType": "REQUIRED",
+      "quote": "Language·Backend: Python, FastAPI",
+      "quoteStart": 1893,
+      "quoteEnd": 1926
+    },
+    {
+      "competencyId": 15,
+      "skill": "Spark",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 15,
+      "skill": "Flink",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 15,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 15,
+      "skill": "Redis",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 15,
+      "skill": "Airflow",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 15,
+      "skill": "Kubernetes",
+      "requirementType": "REQUIRED",
+      "quote": "Kubernetes 및 Cloud 환경에서 서비스를 개발, 배포, 운영해 본 경험이 필요해요.",
+      "quoteStart": 1321,
+      "quoteEnd": 1373
+    },
+    {
+      "competencyId": 15,
+      "skill": "AWS",
+      "requirementType": "REQUIRED",
+      "quote": "Infrastructure: AWS, Kubernetes",
+      "quoteStart": 2024,
+      "quoteEnd": 2055
+    },
+    {
+      "competencyId": 15,
+      "skill": "Elasticsearch",
+      "requirementType": "PREFERRED",
+      "quote": "RAG(검색 증강 생성), VectorDB, Elasticsearch 등 검색 및 데이터 활용 시스템 구축 경험",
+      "quoteStart": 1569,
+      "quoteEnd": 1631
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [
+    "FastAPI",
+    "Spark",
+    "Flink",
+    "Kafka",
+    "Redis",
+    "Airflow",
+    "AWS"
+  ],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python 기반으로 AI Agent와 AI 프로덕트의 백엔드 시스템 및 API를 설계하고 개발합니다.\"},{\"competencyId\":1,\"skill\":\"FastAPI\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python 기반으로 AI Agent와 AI 프로덕트의 백엔드 시스템 및 API를 설계하고 개발합니다.\"},{\"competencyId\":15,\"skill\":\"Spark\",\"requirementType\":\"REQUIRED\",\"quote\":\"대규모 배치·실시간 데이터를 안정적으로 처리하고, AI Agent가 활용할 수 있는 데이터 구조를 설계합니다.\"},{\"competencyId\":15,\"skill\":\"Flink\",\"requirementType\":\"REQUIRED\",\"quote\":\"대규모 배치·실시간 데이터를 안정적으로 처리하고, AI Agent가 활용할 수 있는 데이터 구조를 설계합니다.\"},{\"competencyId\":15,\"skill\":\"Kafka\",\"requirementType\":\"REQUIRED\",\"quote\":\"대규모 배치·실시간 데이터를 안정적으로 처리하고, AI Agent가 활용할 수 있는 데이터 구조를 설계합니다.\"},{\"competencyId\":15,\"skill\":\"Redis\",\"requirementType\":\"REQUIRED\",\"quote\":\"대규모 배치·실시간 데이터를 안정적으로 처리하고, AI Agent가 활용할 수 있는 데이터 구조를 설계합니다.\"},{\"competencyId\":15,\"skill\":\"Airflow\",\"requirementType\":\"REQUIRED\",\"quote\":\"대규모 배치·실시간 데이터를 안정적으로 처리하고, AI Agent가 활용할 수 있는 데이터 구조를 설계합니다.\"},{\"competencyId\":15,\"skill\":\"Kubernetes\",\"requirementType\":\"REQUIRED\",\"quote\":\"Kubernetes 및 Cloud 환경에서 서비스를 개발, 배포, 운영해 본 경험이 필요해요.\"},{\"competencyId\":15,\"skill\":\"AWS\",\"requirementType\":\"REQUIRED\",\"quote\":\"Kubernetes 및 Cloud 환경에서 서비스를 개발, 배포, 운영해 본 경험이 필요해요.\"},{\"competencyId\":15,\"skill\":\"Elasticsearch\",\"requirementType\":\"PREFERRED\",\"quote\":\"RAG(검색 증강 생성), VectorDB, Elasticsearch 등 검색 및 데이터 활용 시스템 구축 경험\"}]}"
+}

@@ -1,0 +1,94 @@
+{
+  "postingId": 40,
+  "title": "QA 엔지니어 (커머스/물류)",
+  "company": "컬리",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v3",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2062,
+    "completion_tokens": 367,
+    "total_tokens": 2429,
+    "prompt_tokens_details": {
+      "cached_tokens": 1920,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 8353,
+  "kept": [
+    {
+      "competencyId": 6,
+      "skill": "Claude",
+      "requirementType": "REQUIRED",
+      "quote": "생성형 AI 도구(Claude, ChatGPT 등)를 실무에 능숙하게 활용하고, AI 결과물의 정확성을 비판적으로 검증할 수 있는 분",
+      "quoteStart": 1416,
+      "quoteEnd": 1490
+    },
+    {
+      "competencyId": 6,
+      "skill": "ChatGPT",
+      "requirementType": "REQUIRED",
+      "quote": "생성형 AI 도구(Claude, ChatGPT 등)를 실무에 능숙하게 활용하고, AI 결과물의 정확성을 비판적으로 검증할 수 있는 분",
+      "quoteStart": 1416,
+      "quoteEnd": 1490
+    },
+    {
+      "competencyId": 20,
+      "skill": "Jira",
+      "requirementType": "REQUIRED",
+      "quote": "Jira, Confluence 등 협업 도구 활용에 능숙하신 분",
+      "quoteStart": 1632,
+      "quoteEnd": 1667
+    },
+    {
+      "competencyId": 20,
+      "skill": "Confluence",
+      "requirementType": "REQUIRED",
+      "quote": "Jira, Confluence 등 협업 도구 활용에 능숙하신 분",
+      "quoteStart": 1632,
+      "quoteEnd": 1667
+    },
+    {
+      "competencyId": 19,
+      "skill": "Playwright",
+      "requirementType": "PREFERRED",
+      "quote": "Playwright, Appium 등 Web/App 테스트 자동화 도구 활용 경험이 있으신 분",
+      "quoteStart": 1737,
+      "quoteEnd": 1789
+    },
+    {
+      "competencyId": 19,
+      "skill": "Appium",
+      "requirementType": "PREFERRED",
+      "quote": "Playwright, Appium 등 Web/App 테스트 자동화 도구 활용 경험이 있으신 분",
+      "quoteStart": 1737,
+      "quoteEnd": 1789
+    },
+    {
+      "competencyId": 1,
+      "skill": "Python",
+      "requirementType": "PREFERRED",
+      "quote": "Python, JavaScript 등으로 간단한 스크립트를 작성해 반복 업무를 효율화해 보신 분",
+      "quoteStart": 1790,
+      "quoteEnd": 1843
+    },
+    {
+      "competencyId": 1,
+      "skill": "JavaScript",
+      "requirementType": "PREFERRED",
+      "quote": "Python, JavaScript 등으로 간단한 스크립트를 작성해 반복 업무를 효율화해 보신 분",
+      "quoteStart": 1790,
+      "quoteEnd": 1843
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":6,\"skill\":\"Claude\",\"requirementType\":\"REQUIRED\",\"quote\":\"생성형 AI 도구(Claude, ChatGPT 등)를 실무에 능숙하게 활용하고, AI 결과물의 정확성을 비판적으로 검증할 수 있는 분\"},{\"competencyId\":6,\"skill\":\"ChatGPT\",\"requirementType\":\"REQUIRED\",\"quote\":\"생성형 AI 도구(Claude, ChatGPT 등)를 실무에 능숙하게 활용하고, AI 결과물의 정확성을 비판적으로 검증할 수 있는 분\"},{\"competencyId\":20,\"skill\":\"Jira\",\"requirementType\":\"REQUIRED\",\"quote\":\"Jira, Confluence 등 협업 도구 활용에 능숙하신 분\"},{\"competencyId\":20,\"skill\":\"Confluence\",\"requirementType\":\"REQUIRED\",\"quote\":\"Jira, Confluence 등 협업 도구 활용에 능숙하신 분\"},{\"competencyId\":19,\"skill\":\"Playwright\",\"requirementType\":\"PREFERRED\",\"quote\":\"Playwright, Appium 등 Web/App 테스트 자동화 도구 활용 경험이 있으신 분\"},{\"competencyId\":19,\"skill\":\"Appium\",\"requirementType\":\"PREFERRED\",\"quote\":\"Playwright, Appium 등 Web/App 테스트 자동화 도구 활용 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"Python\",\"requirementType\":\"PREFERRED\",\"quote\":\"Python, JavaScript 등으로 간단한 스크립트를 작성해 반복 업무를 효율화해 보신 분\"},{\"competencyId\":1,\"skill\":\"JavaScript\",\"requirementType\":\"PREFERRED\",\"quote\":\"Python, JavaScript 등으로 간단한 스크립트를 작성해 반복 업무를 효율화해 보신 분\"}]}"
+}

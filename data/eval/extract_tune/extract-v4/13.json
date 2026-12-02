@@ -1,0 +1,102 @@
+{
+  "postingId": 13,
+  "title": "Software Engineer, Frontend - 당근페이",
+  "company": "당근페이",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 3646,
+    "completion_tokens": 391,
+    "total_tokens": 4037,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 6705,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요",
+      "quoteStart": 953,
+      "quoteEnd": 1007
+    },
+    {
+      "competencyId": 10,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요",
+      "quoteStart": 953,
+      "quoteEnd": 1007
+    },
+    {
+      "competencyId": 1,
+      "skill": "BigQuery",
+      "requirementType": "PREFERRED",
+      "quote": "BigQuery 같은 데이터 웨어하우스에서 직접 쿼리를 작성해 지표를 분석해 본 분",
+      "quoteStart": 1682,
+      "quoteEnd": 1728
+    },
+    {
+      "competencyId": 1,
+      "skill": "Sentry",
+      "requirementType": "PREFERRED",
+      "quote": "Sentry, BigQuery, Datadog 등 모니터링 툴",
+      "quoteStart": 4417,
+      "quoteEnd": 4451
+    },
+    {
+      "competencyId": 1,
+      "skill": "Datadog",
+      "requirementType": "PREFERRED",
+      "quote": "Sentry, BigQuery, Datadog 등 모니터링 툴",
+      "quoteStart": 4417,
+      "quoteEnd": 4451
+    },
+    {
+      "competencyId": 1,
+      "skill": "Stackflow",
+      "requirementType": "PREFERRED",
+      "quote": "이런 기술을 사용해요\nReact, TypeScript, Stackflow, vanilla-extract, SEED 디자인 시스템",
+      "quoteStart": 4326,
+      "quoteEnd": 4397
+    },
+    {
+      "competencyId": 1,
+      "skill": "vanilla-extract",
+      "requirementType": "PREFERRED",
+      "quote": "이런 기술을 사용해요\nReact, TypeScript, Stackflow, vanilla-extract, SEED 디자인 시스템",
+      "quoteStart": 4326,
+      "quoteEnd": 4397
+    },
+    {
+      "competencyId": 1,
+      "skill": "SEED 디자인 시스템",
+      "requirementType": "PREFERRED",
+      "quote": "이런 기술을 사용해요\nReact, TypeScript, Stackflow, vanilla-extract, SEED 디자인 시스템",
+      "quoteStart": 4326,
+      "quoteEnd": 4397
+    },
+    {
+      "competencyId": 1,
+      "skill": "Yarn Berry",
+      "requirementType": "PREFERRED",
+      "quote": "Yarn Berry 기반 모노레포",
+      "quoteStart": 4398,
+      "quoteEnd": 4416
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요\"},{\"competencyId\":10,\"skill\":\"TypeScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요\"},{\"competencyId\":1,\"skill\":\"BigQuery\",\"requirementType\":\"PREFERRED\",\"quote\":\"BigQuery 같은 데이터 웨어하우스에서 직접 쿼리를 작성해 지표를 분석해 본 분\"},{\"competencyId\":1,\"skill\":\"Sentry\",\"requirementType\":\"PREFERRED\",\"quote\":\"Sentry, BigQuery, Datadog 등 모니터링 툴\"},{\"competencyId\":1,\"skill\":\"Datadog\",\"requirementType\":\"PREFERRED\",\"quote\":\"Sentry, BigQuery, Datadog 등 모니터링 툴\"},{\"competencyId\":1,\"skill\":\"Stackflow\",\"requirementType\":\"PREFERRED\",\"quote\":\"이런 기술을 사용해요\\nReact, TypeScript, Stackflow, vanilla-extract, SEED 디자인 시스템\"},{\"competencyId\":1,\"skill\":\"vanilla-extract\",\"requirementType\":\"PREFERRED\",\"quote\":\"이런 기술을 사용해요\\nReact, TypeScript, Stackflow, vanilla-extract, SEED 디자인 시스템\"},{\"competencyId\":1,\"skill\":\"SEED 디자인 시스템\",\"requirementType\":\"PREFERRED\",\"quote\":\"이런 기술을 사용해요\\nReact, TypeScript, Stackflow, vanilla-extract, SEED 디자인 시스템\"},{\"competencyId\":1,\"skill\":\"Yarn Berry\",\"requirementType\":\"PREFERRED\",\"quote\":\"Yarn Berry 기반 모노레포\"}]}"
+}

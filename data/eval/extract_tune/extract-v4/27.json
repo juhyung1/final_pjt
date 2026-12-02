@@ -1,0 +1,236 @@
+{
+  "postingId": 27,
+  "title": "데이터엔지니어링(데이터서비스 AI)",
+  "company": "우아한형제들",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2152,
+    "completion_tokens": 1171,
+    "total_tokens": 3323,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 18503,
+  "kept": [
+    {
+      "competencyId": 15,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "Python 기반으로 AI Agent와 AI 프로덕트의 백엔드 시스템 및 API를 설계하고 개발합니다.",
+      "quoteStart": 548,
+      "quoteEnd": 605
+    },
+    {
+      "competencyId": 13,
+      "skill": "Kubernetes",
+      "requirementType": "REQUIRED",
+      "quote": "Kubernetes 및 Cloud 환경에서 서비스를 개발, 배포, 운영해 본 경험이 필요해요.",
+      "quoteStart": 1321,
+      "quoteEnd": 1373
+    },
+    {
+      "competencyId": 13,
+      "skill": "AWS",
+      "requirementType": "REQUIRED",
+      "quote": "Infrastructure: AWS, Kubernetes",
+      "quoteStart": 2024,
+      "quoteEnd": 2055
+    },
+    {
+      "competencyId": 13,
+      "skill": "FastAPI",
+      "requirementType": "REQUIRED",
+      "quote": "Language·Backend: Python, FastAPI",
+      "quoteStart": 1893,
+      "quoteEnd": 1926
+    },
+    {
+      "competencyId": 13,
+      "skill": "Spark",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 13,
+      "skill": "Flink",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 13,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 13,
+      "skill": "Redis",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 13,
+      "skill": "Airflow",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 13,
+      "skill": "LLM",
+      "requirementType": "REQUIRED",
+      "quote": "AI·Search: LLM, RAG, VectorDB, Elasticsearch",
+      "quoteStart": 1979,
+      "quoteEnd": 2023
+    },
+    {
+      "competencyId": 13,
+      "skill": "RAG",
+      "requirementType": "REQUIRED",
+      "quote": "AI·Search: LLM, RAG, VectorDB, Elasticsearch",
+      "quoteStart": 1979,
+      "quoteEnd": 2023
+    },
+    {
+      "competencyId": 13,
+      "skill": "VectorDB",
+      "requirementType": "REQUIRED",
+      "quote": "AI·Search: LLM, RAG, VectorDB, Elasticsearch",
+      "quoteStart": 1979,
+      "quoteEnd": 2023
+    },
+    {
+      "competencyId": 13,
+      "skill": "Elasticsearch",
+      "requirementType": "REQUIRED",
+      "quote": "AI·Search: LLM, RAG, VectorDB, Elasticsearch",
+      "quoteStart": 1979,
+      "quoteEnd": 2023
+    },
+    {
+      "competencyId": 13,
+      "skill": "Langfuse",
+      "requirementType": "REQUIRED",
+      "quote": "Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana",
+      "quoteStart": 2056,
+      "quoteEnd": 2116
+    },
+    {
+      "competencyId": 13,
+      "skill": "MLflow",
+      "requirementType": "REQUIRED",
+      "quote": "Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana",
+      "quoteStart": 2056,
+      "quoteEnd": 2116
+    },
+    {
+      "competencyId": 13,
+      "skill": "Prometheus",
+      "requirementType": "REQUIRED",
+      "quote": "Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana",
+      "quoteStart": 2056,
+      "quoteEnd": 2116
+    },
+    {
+      "competencyId": 13,
+      "skill": "Grafana",
+      "requirementType": "REQUIRED",
+      "quote": "Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana",
+      "quoteStart": 2056,
+      "quoteEnd": 2116
+    },
+    {
+      "competencyId": 13,
+      "skill": "GitLab",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    },
+    {
+      "competencyId": 13,
+      "skill": "Jira",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    },
+    {
+      "competencyId": 13,
+      "skill": "Confluence",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    },
+    {
+      "competencyId": 13,
+      "skill": "Slack",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    },
+    {
+      "competencyId": 13,
+      "skill": "GitLab CI",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    },
+    {
+      "competencyId": 13,
+      "skill": "ArgoCD",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [
+    "AWS",
+    "FastAPI",
+    "Spark",
+    "Flink",
+    "Kafka",
+    "Redis",
+    "Airflow",
+    "LLM",
+    "RAG",
+    "VectorDB",
+    "Elasticsearch",
+    "Langfuse",
+    "MLflow",
+    "Prometheus",
+    "Grafana",
+    "GitLab",
+    "Jira",
+    "Confluence",
+    "Slack",
+    "GitLab CI",
+    "ArgoCD"
+  ],
+  "raw": "{\"requirements\":[{\"competencyId\":15,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python 기반으로 AI Agent와 AI 프로덕트의 백엔드 시스템 및 API를 설계하고 개발합니다.\"},{\"competencyId\":13,\"skill\":\"Kubernetes\",\"requirementType\":\"REQUIRED\",\"quote\":\"Kubernetes 및 Cloud 환경에서 서비스를 개발, 배포, 운영해 본 경험이 필요해요.\"},{\"competencyId\":13,\"skill\":\"AWS\",\"requirementType\":\"REQUIRED\",\"quote\":\"Kubernetes 및 Cloud 환경에서 서비스를 개발, 배포, 운영해 본 경험이 필요해요.\"},{\"competencyId\":13,\"skill\":\"FastAPI\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Spark\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Flink\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Kafka\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Redis\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Airflow\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"LLM\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"RAG\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"VectorDB\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Elasticsearch\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Langfuse\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"MLflow\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Prometheus\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Grafana\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"GitLab\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Jira\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Confluence\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"Slack\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"GitLab CI\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"},{\"competencyId\":13,\"skill\":\"ArgoCD\",\"requirementType\":\"REQUIRED\",\"quote\":\"아래는 현재 사용 중인 주요 기술이며, 해결하려는 문제와 운영 환경에 따라 적절한 기술을 검토하고 선택합니다.\"}]}"
+}

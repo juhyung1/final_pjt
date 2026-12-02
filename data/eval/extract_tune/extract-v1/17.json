@@ -1,0 +1,203 @@
+{
+  "postingId": 17,
+  "title": "커머스 주니어 프론트엔드 개발자",
+  "company": "컬리",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v1",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1494,
+    "completion_tokens": 807,
+    "total_tokens": 2301,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latencyMs": 10138,
+  "kept": [
+    {
+      "competencyId": 8,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React, TypeScript 기반 SPA 웹 어플리케이션 개발",
+      "quoteStart": 245,
+      "quoteEnd": 281
+    },
+    {
+      "competencyId": 8,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "React, TypeScript 기반 SPA 웹 어플리케이션 개발",
+      "quoteStart": 245,
+      "quoteEnd": 281
+    },
+    {
+      "competencyId": 8,
+      "skill": "Zustand",
+      "requirementType": "REQUIRED",
+      "quote": "Zustand, Redux, React Query 등 상태 관리 라이브러리를 이용한 개발 경험이 있는 분",
+      "quoteStart": 473,
+      "quoteEnd": 531
+    },
+    {
+      "competencyId": 8,
+      "skill": "Redux",
+      "requirementType": "REQUIRED",
+      "quote": "Zustand, Redux, React Query 등 상태 관리 라이브러리를 이용한 개발 경험이 있는 분",
+      "quoteStart": 473,
+      "quoteEnd": 531
+    },
+    {
+      "competencyId": 8,
+      "skill": "React Query",
+      "requirementType": "REQUIRED",
+      "quote": "Zustand, Redux, React Query 등 상태 관리 라이브러리를 이용한 개발 경험이 있는 분",
+      "quoteStart": 473,
+      "quoteEnd": 531
+    },
+    {
+      "competencyId": 8,
+      "skill": "JavaScript",
+      "requirementType": "REQUIRED",
+      "quote": "Javascript, CSS, HTML에 대한 이해가 깊은 분",
+      "quoteStart": 533,
+      "quoteEnd": 567
+    },
+    {
+      "competencyId": 8,
+      "skill": "CSS",
+      "requirementType": "REQUIRED",
+      "quote": "Javascript, CSS, HTML에 대한 이해가 깊은 분",
+      "quoteStart": 533,
+      "quoteEnd": 567
+    },
+    {
+      "competencyId": 8,
+      "skill": "HTML",
+      "requirementType": "REQUIRED",
+      "quote": "Javascript, CSS, HTML에 대한 이해가 깊은 분",
+      "quoteStart": 533,
+      "quoteEnd": 567
+    },
+    {
+      "competencyId": 5,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "시스템 및 컴포넌트 설계 능력을 기반으로, 문제를 이해하고 해결할 수 있는 분",
+      "quoteStart": 620,
+      "quoteEnd": 663
+    },
+    {
+      "competencyId": 12,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "다양한 이해 관계자와의 커뮤니케이션을 통해 요구사항을 도출하고 코드로 구현할 수 있는 분",
+      "quoteStart": 569,
+      "quoteEnd": 618
+    },
+    {
+      "competencyId": 8,
+      "skill": "Next.js",
+      "requirementType": "PREFERRED",
+      "quote": "주요 기술 : React, TypeScript, Next.js, Zustand, Redux, React Query",
+      "quoteStart": 879,
+      "quoteEnd": 942
+    },
+    {
+      "competencyId": 8,
+      "skill": "Emotion",
+      "requirementType": "PREFERRED",
+      "quote": "스타일링 : Emotion, Tailwind CSS",
+      "quoteStart": 943,
+      "quoteEnd": 971
+    },
+    {
+      "competencyId": 8,
+      "skill": "Tailwind CSS",
+      "requirementType": "PREFERRED",
+      "quote": "스타일링 : Emotion, Tailwind CSS",
+      "quoteStart": 943,
+      "quoteEnd": 971
+    },
+    {
+      "competencyId": 8,
+      "skill": "Webpack",
+      "requirementType": "PREFERRED",
+      "quote": "빌드/배포 : Webpack, Vite, AWS, Docker, GitHub Actions",
+      "quoteStart": 972,
+      "quoteEnd": 1022
+    },
+    {
+      "competencyId": 8,
+      "skill": "Vite",
+      "requirementType": "PREFERRED",
+      "quote": "빌드/배포 : Webpack, Vite, AWS, Docker, GitHub Actions",
+      "quoteStart": 972,
+      "quoteEnd": 1022
+    },
+    {
+      "competencyId": 8,
+      "skill": "AWS",
+      "requirementType": "PREFERRED",
+      "quote": "빌드/배포 : Webpack, Vite, AWS, Docker, GitHub Actions",
+      "quoteStart": 972,
+      "quoteEnd": 1022
+    },
+    {
+      "competencyId": 8,
+      "skill": "Docker",
+      "requirementType": "PREFERRED",
+      "quote": "빌드/배포 : Webpack, Vite, AWS, Docker, GitHub Actions",
+      "quoteStart": 972,
+      "quoteEnd": 1022
+    },
+    {
+      "competencyId": 8,
+      "skill": "GitHub Actions",
+      "requirementType": "PREFERRED",
+      "quote": "빌드/배포 : Webpack, Vite, AWS, Docker, GitHub Actions",
+      "quoteStart": 972,
+      "quoteEnd": 1022
+    },
+    {
+      "competencyId": 8,
+      "skill": "Jest",
+      "requirementType": "PREFERRED",
+      "quote": "테스트 : Jest, Storybook",
+      "quoteStart": 1023,
+      "quoteEnd": 1044
+    },
+    {
+      "competencyId": 8,
+      "skill": "Storybook",
+      "requirementType": "PREFERRED",
+      "quote": "테스트 : Jest, Storybook",
+      "quoteStart": 1023,
+      "quoteEnd": 1044
+    },
+    {
+      "competencyId": 8,
+      "skill": "Datadog",
+      "requirementType": "PREFERRED",
+      "quote": "모니터링 : Datadog, Sentry",
+      "quoteStart": 1077,
+      "quoteEnd": 1099
+    },
+    {
+      "competencyId": 8,
+      "skill": "Sentry",
+      "requirementType": "PREFERRED",
+      "quote": "모니터링 : Datadog, Sentry",
+      "quoteStart": 1077,
+      "quoteEnd": 1099
+    }
+  ],
+  "dropped": []
+}
