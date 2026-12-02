@@ -115,7 +115,11 @@ public class AiJobService {
 		JobInsert insert = new JobInsert(adminId, null, null, "EXTRACT", storedKey, ExtractPrompt.VERSION,
 				properties.model()).withPostingId(postingId);
 		try {
-			aiJobMapper.insertJob(insert);
+			transaction.executeWithoutResult(status -> {
+				if (aiJobMapper.lockUser(adminId) == null)
+					throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
+				aiJobMapper.insertJob(insert);
+			});
 		} catch (DuplicateKeyException e) {
 			return replayExtract(adminId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), postingId);
 		}
@@ -141,7 +145,9 @@ public class AiJobService {
 
 	/** 사용자 행을 잠그고 오늘 작업 수를 센 뒤 INSERT 한다. 동시에 온 요청은 앞 요청의 커밋을 기다렸다가 센다. */
 	private void insertWithinDailyLimit(long userId, JobInsert insert) {
-		aiJobMapper.lockUser(userId);
+		if (aiJobMapper.lockUser(userId) == null) {
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
+		}
 		long today = aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay());
 		if (today >= properties.dailyLimit()) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMITED",

@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobResponse;
 import com.ssafy.jobslab.domain.ai.service.AiJobService;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisService;
+import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.AcceptRequest;
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.CreateRequest;
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.ExperimentInsert;
@@ -45,12 +46,14 @@ public class ExperimentService {
 	private final ExperimentMapper experimentMapper;
 	private final AiJobService aiJobService;
 	private final AnalysisService analysisService;
+	private final AnalysisInputLock inputLock;
 
 	public ExperimentService(ExperimentMapper experimentMapper, AiJobService aiJobService,
-			AnalysisService analysisService) {
+			AnalysisService analysisService, AnalysisInputLock inputLock) {
 		this.experimentMapper = experimentMapper;
 		this.aiJobService = aiJobService;
 		this.analysisService = analysisService;
+		this.inputLock = inputLock;
 	}
 
 	public ProposalListResponse listProposals(long userId, long aiJobId) {
@@ -72,7 +75,9 @@ public class ExperimentService {
 	 * 제안을 (고쳐서) 수락해 PLANNED 실험을 만든다. 한 제안에서는 실험이 하나만 생긴다
 	 * (experiment.proposal_id UNIQUE). 이미 수락했으면 그 실험을 그대로 준다.
 	 */
+	@Transactional
 	public ExperimentResponse accept(long userId, long proposalId, AcceptRequest request, String idempotencyKey) {
+		inputLock.lock(userId);
 		if (idempotencyKey != null && (idempotencyKey.isBlank() || idempotencyKey.length() > 200)) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY",
 					"Idempotency-Key 는 1~200자여야 해요.");
@@ -97,7 +102,9 @@ public class ExperimentService {
 		return get(userId, insert.getId());
 	}
 
+	@Transactional
 	public ExperimentResponse create(long userId, CreateRequest request) {
+		inputLock.lock(userId);
 		if (!experimentMapper.existsJobRole(request.jobRoleId())) {
 			throw ApiException.notFound("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요.");
 		}
@@ -127,7 +134,9 @@ public class ExperimentService {
 	}
 
 	/** 시작 전(PLANNED) 계획만 고친다. 시작한 뒤에는 회고가 처음 계획과 비교할 수 있게 고정한다. */
+	@Transactional
 	public ExperimentResponse update(long userId, long id, UpdateRequest request) {
+		inputLock.lock(userId);
 		ExperimentRow row = findOwned(userId, id);
 		if (!"PLANNED".equals(row.status())) {
 			throw new ApiException(HttpStatus.CONFLICT, "EXPERIMENT_NOT_EDITABLE", "시작하기 전의 계획만 고칠 수 있어요.");
@@ -148,6 +157,7 @@ public class ExperimentService {
 	 */
 	@Transactional
 	public ExperimentResponse changeStatus(long userId, long id, StatusRequest request) {
+		inputLock.lock(userId);
 		String target = request.status();
 		if (!STATUSES.contains(target)) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATUS",
@@ -180,6 +190,7 @@ public class ExperimentService {
 	 */
 	@Transactional
 	public ExperimentResponse saveRetrospective(long userId, long id, RetrospectiveRequest request) {
+		inputLock.lock(userId);
 		ExperimentRow row = findOwned(userId, id);
 		String actual = request.actual().strip();
 		String outputLink = blankToNull(request.outputLink());
@@ -209,6 +220,7 @@ public class ExperimentService {
 	/** 회고도 함께 지운다. 게시글에 연결된 실험은 글이 남아 있어 지우지 않는다(409). */
 	@Transactional
 	public void delete(long userId, long id) {
+		inputLock.lock(userId);
 		findOwned(userId, id);
 		if (experimentMapper.countPostsByExperiment(id) > 0) {
 			throw new ApiException(HttpStatus.CONFLICT, "EXPERIMENT_REFERENCED",
