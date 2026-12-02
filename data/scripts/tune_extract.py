@@ -105,6 +105,9 @@ def validate(content, body, competency_ids):
     for r in root["requirements"]:
         def drop(reason):
             dropped.append({"reason": reason, "item": r})
+        if not isinstance(r, dict):  # 서버도 객체가 아닌 항목은 버린다
+            drop("NOT_OBJECT")
+            continue
         if len(kept) == 30:
             drop("MAX_ITEMS")
             continue
@@ -180,6 +183,25 @@ def call(key, system, user):
     return choice["message"]["content"], usage, int((time.time() - start) * 1000)
 
 
+def failure_of(d):
+    """결과 파일의 서버 실패 이유. failure 필드가 없는 예전 결과는 같은 규칙으로 다시 판단한다."""
+    if "failure" in d:
+        return d["failure"]
+    if any(x["reason"] == "INVALID_JSON" for x in d["dropped"]):
+        return "INVALID_JSON"
+    return "NO_VALID_REQUIREMENT" if not d["kept"] and d["dropped"] else None
+
+
+def summary_row(d):
+    """결과 파일 하나로 summary.json 의 한 줄을 만든다 (--skip-existing 으로 건너뛴 공고도 같은 값)."""
+    kept = d["kept"]
+    return {"id": str(d["postingId"]), "failed": failure_of(d) is not None, "kept": len(kept),
+            "dropped": len(d["dropped"]),
+            "types": {t: sum(1 for k in kept if k["requirementType"] == t) for t in sorted(TYPES)},
+            "skills": sum(1 for k in kept if k["skill"]), "tokens": d["usage"].get("total_tokens"),
+            "ms": d.get("latencyMs")}
+
+
 def report(version):
     """버전의 결과 파일을 모아 자동 지표를 낸다. 정답 라벨이 없으므로 F1 이 아니라 품질 신호다.
 
@@ -195,11 +217,7 @@ def report(version):
         total["postings"] += 1
         total["tokens"] += d["usage"].get("total_tokens", 0)
         body = norm(bodies[str(d["postingId"])])
-        # 서버가 실패로 보는 응답. failure 필드가 없는 예전 결과는 같은 규칙으로 다시 판단한다
-        failure = d.get("failure") if "failure" in d else (
-            "INVALID_JSON" if any(x["reason"] == "INVALID_JSON" for x in d["dropped"])
-            else "NO_VALID_REQUIREMENT" if not d["kept"] and d["dropped"] else None)
-        if failure:
+        if failure_of(d):
             total["failed"] += 1
         total["movedQuotes"] += len(d.get("movedQuotes", []))
         for x in d["dropped"]:
@@ -249,7 +267,7 @@ def main():
             for k in prev["kept"]:
                 if k["skill"] and k["skill"].lower() not in {s.lower() for s in known_skills}:
                     known_skills.append(k["skill"])
-            summary.append(prev.get("row", {"id": p["id"]}))
+            summary.append(summary_row(prev))
             continue
         data = {"posting": {"title": p["title"], "company": p["company"], "jobRole": JOB_ROLES[p["job_role_id"]]},
                 "competencies": competencies, "body": body}
@@ -260,18 +278,14 @@ def main():
                 + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n</data>")
         content, usage, latency = call(key, system, user)
         kept, dropped, moved, failure = validate(content, body, competency_ids)
-        failed = failure is not None
         for k in kept:
             if k["skill"] and k["skill"].lower() not in {s.lower() for s in known_skills}:
                 known_skills.append(k["skill"])
-        (out / f"{p['id']}.json").write_text(json.dumps(
-            {"postingId": int(p["id"]), "title": p["title"], "company": p["company"], "jobRoleId": int(p["job_role_id"]),
+        result = {"postingId": int(p["id"]), "title": p["title"], "company": p["company"], "jobRoleId": int(p["job_role_id"]),
              "promptVersion": version, "model": MODEL, "usage": usage, "latencyMs": latency,
-             "failure": failure, "kept": kept, "dropped": dropped, "movedQuotes": moved, "raw": content},
-            ensure_ascii=False, indent=2), encoding="utf-8")
-        row = {"id": p["id"], "failed": failed, "kept": len(kept), "dropped": len(dropped),
-               "types": {t: sum(1 for k in kept if k["requirementType"] == t) for t in sorted(TYPES)},
-               "skills": sum(1 for k in kept if k["skill"]), "tokens": usage.get("total_tokens"), "ms": latency}
+                  "failure": failure, "kept": kept, "dropped": dropped, "movedQuotes": moved, "raw": content}
+        (out / f"{p['id']}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+        row = summary_row(result)
         summary.append(row)
         print(json.dumps(row, ensure_ascii=False))
     (out / "summary.json").write_text(json.dumps({"promptVersion": version, "model": MODEL, "postings": summary,
