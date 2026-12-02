@@ -156,6 +156,7 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 3. 확인: `http://localhost:8080/api/health` 가 `{"status":"UP"}` 를 준다.
 4. Swagger UI 주소: `http://localhost:8080/swagger-ui.html`
 5. Windows 에서 8080 포트가 예약 범위에 걸려 "이미 사용 중" 오류가 나면 다른 포트로 띄운다: `./gradlew bootRun --args="--server.port=8200"` (PowerShell `.\gradlew.bat bootRun --args="--server.port=8200"`, 명령 프롬프트 `gradlew.bat bootRun --args="--server.port=8200"`). 이때 프론트는 `VITE_API_PROXY=http://localhost:8200` 을 `frontend/.env.local` 에 넣거나 셸에 두고 실행한다.
+6. 운영자 화면(`/admin/**`)을 쓰려면 `.env` 에 `ADMIN_LOGIN_ID`·`ADMIN_PASSWORD`(8자 이상)를 넣고 백엔드를 다시 띄운다. 그 아이디가 없으면 운영자 계정을 한 번 만든다. 이미 일반 회원으로 있는 아이디는 바꾸지 않는다.
 
 ### 5.5 Front-End
 
