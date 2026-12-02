@@ -66,7 +66,13 @@ class AiOutputAuditTest {
 		job("BRIEFING", snapshot, ok);
 		job("BRIEFING", snapshot, briefing("EXP-" + theirs)); // 남의 근거
 		job("BRIEFING", snapshot, briefing("EXP-987654")); // 지워진 근거가 보임
-		job("BRIEFING", snapshot, "{\"claims\":[],\"promptVersion\":\"briefing-v1\"}"); // 필드 빠짐
+		job("BRIEFING", snapshot, "{\"claims\":[],\"promptVersion\":\"briefing-v1\"}"); // 필드 빠짐(요약)
+		job("BRIEFING", snapshot, "{\"summary\":\"s\",\"claims\":[],\"promptVersion\":\"briefing-v1\"}"); // 근거 없음: 정상
+		jdbc.update("INSERT INTO experiment (owner_id, job_role_id, task, budget_minutes, status, after_snapshot_id)"
+				+ " VALUES (?, 1, 't', 30, 'COMPLETED', ?)", tester, snapshot); // 회고 코칭이 보이려면 실험이 있어야 한다
+		jdbc.update("INSERT INTO retrospective (experiment_id, actual) VALUES ((SELECT MAX(id) FROM experiment), 'a')");
+		job("RETRO", snapshot, "{\"summary\":\"s\",\"claims\":[{\"text\":\"t\",\"evidenceIds\":[\"EXP-" + mine
+				+ "\"]}],\"nextActions\":[\"\"],\"promptVersion\":\"retro-v1\"}"); // 빈 다음 행동
 		job("EXPERIMENT", snapshot, """
 				{"availableMinutes": 60, "promptVersion": "experiment-v1", "proposals": [
 				  {"task": "a", "reason": "r", "budgetMinutes": 50, "expectedOutput": "o", "criterion": "c",
@@ -91,11 +97,13 @@ class AiOutputAuditTest {
 
 		AiOutputAudit.Report report = new AiOutputAudit(jdbc, aiJobService).run();
 
-		assertThat(report.jobs().get("BRIEFING")).containsExactly(4, 1);
+		assertThat(report.jobs().get("BRIEFING")).containsExactly(5, 1);
 		assertThat(report.jobs().get("EXPERIMENT")).containsExactly(3, 0);
-		assertThat(report.checks().get(AiOutputAudit.FIELDS).total()).isEqualTo(7);
-		assertThat(report.checks().get(AiOutputAudit.FIELDS).failures()).hasSize(2).first().asString()
-				.contains("summary", "claims");
+		assertThat(report.jobs().get("RETRO")).containsExactly(1, 0);
+		assertThat(report.checks().get(AiOutputAudit.FIELDS).total()).isEqualTo(9);
+		assertThat(report.checks().get(AiOutputAudit.FIELDS).failures()).hasSize(3)
+				.anySatisfy(f -> assertThat(f).contains("BRIEFING", "summary").doesNotContain("claims"))
+				.anySatisfy(f -> assertThat(f).contains("RETRO", "nextActions"));
 		assertThat(report.checks().get(AiOutputAudit.OWNERSHIP).failures()).hasSize(1).first().asString()
 				.contains("EXP-" + theirs, "OTHER_OWNER");
 		assertThat(report.checks().get(AiOutputAudit.REEXPOSED).failures()).hasSize(2)
@@ -105,7 +113,7 @@ class AiOutputAuditTest {
 		assertThat(report.checks().get(AiOutputAudit.PROPOSAL).failures()).hasSize(2)
 				.anySatisfy(f -> assertThat(f).contains("criterion", "합 80분 > 60분"))
 				.anySatisfy(f -> assertThat(f).contains("제안 3개"));
-		assertThat(report.markdown()).contains("| 삭제 근거 재노출 | 6 | 4 | 2 |").doesNotContain("회원");
+		assertThat(report.markdown()).contains("| 삭제 근거 재노출 | 7 | 5 | 2 |").doesNotContain("회원");
 	}
 
 	String briefing(String evidenceId) {

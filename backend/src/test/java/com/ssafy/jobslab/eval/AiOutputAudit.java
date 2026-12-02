@@ -99,14 +99,15 @@ public class AiOutputAudit {
 		switch (job.feature()) {
 			case "BRIEFING" -> {
 				need(r, "summary", missing);
-				claims(r, missing, evidenceIds);
+				claims(r, missing, evidenceIds, false); // 근거가 없으면 BriefingValidator 가 빈 주장을 허용한다
 			}
 			case "RETRO" -> {
 				need(r, "summary", missing);
-				claims(r, missing, evidenceIds);
-				int actions = r.path("nextActions").size();
-				if (actions < 1 || actions > 3) {
-					missing.add("nextActions(" + actions + ")");
+				claims(r, missing, evidenceIds, true);
+				JsonNode actions = r.path("nextActions");
+				long usable = actions.isArray() ? actions.valueStream().filter(a -> !blank(a)).count() : 0;
+				if (!actions.isArray() || usable != actions.size() || usable < 1 || usable > 3) {
+					missing.add("nextActions");
 				}
 			}
 			default -> proposals(job, r, missing, evidenceIds, checks.get(PROPOSAL));
@@ -129,9 +130,9 @@ public class AiOutputAudit {
 		}
 	}
 
-	private static void claims(JsonNode r, List<String> missing, List<String> evidenceIds) {
+	private static void claims(JsonNode r, List<String> missing, List<String> evidenceIds, boolean required) {
 		JsonNode claims = r.path("claims");
-		if (!claims.isArray() || claims.isEmpty()) {
+		if (!claims.isArray() || required && claims.isEmpty()) {
 			missing.add("claims");
 			return;
 		}
