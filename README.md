@@ -127,6 +127,7 @@ flowchart LR
 | 용도 | 변수 이름 |
 |---|---|
 | DB 접속 정보 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
+| docker compose MySQL 전용 | `DB_ROOT_PASSWORD`, `DB_PORT`(선택) |
 | 공공데이터포털 서비스 키 (NCS·구인표준직무기술서·채용정보 공용) | `PUBLIC_DATA_SERVICE_KEY` |
 | 커리어넷 API 키 | `CAREERNET_API_KEY` |
 | 생성형 AI API 키 (SSAFY GMS) | `AI_API_KEY` |
@@ -137,9 +138,13 @@ flowchart LR
 
 ### 5.3 Database
 
-1. MySQL에 데이터베이스를 만든다. (작성 예정)
-2. `schema.sql`을 실행해 테이블을 만든다. (작성 예정)
-3. 초기 데이터(역량 사전, NCS 부분집합, 기준선, 직무 4종, 공고 40건, 시연 데이터)를 넣는다. (작성 예정)
+MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 쓴다.
+
+1. `.env`에 `DB_USERNAME`(root 말고), `DB_PASSWORD`, `DB_ROOT_PASSWORD`를 넣는다.
+2. 저장소 루트에서 `docker compose up -d`를 실행한다.
+3. 처음 뜰 때 `jobslab` DB를 만들고 `schema.sql`, 역량 사전 시드, 공고 40건 시드를 차례로 넣는다.
+4. 처음부터 다시 넣으려면 `docker compose down -v`로 데이터까지 지우고 다시 띄운다.
+5. 시연 데이터는 (작성 예정)이다.
 
 ### 5.4 Back-End
 

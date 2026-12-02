@@ -50,7 +50,9 @@
 
 ### 3. 초기 스키마와 사전 시드
 
-MySQL 8.4에 빈 데이터베이스를 만들고, 해당 DB를 선택한 MySQL 클라이언트에서 저장소 루트를 기준으로 한 번만 실행한다.
+저장소 루트의 `docker-compose.yml`로 MySQL 8.4를 띄우면 아래 두 파일과 공고 40건 시드가 처음 한 번 자동으로 들어간다. (`docker compose up -d`, 루트 README 5.3)
+
+직접 설치한 MySQL 8.4를 쓸 때는 빈 데이터베이스를 만들고, 해당 DB를 선택한 MySQL 클라이언트에서 저장소 루트를 기준으로 한 번만 실행한다.
 
 ```sql
 SOURCE schema.sql;
