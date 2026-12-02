@@ -1,0 +1,188 @@
+package com.ssafy.jobslab.domain.experiment.service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobResponse;
+import com.ssafy.jobslab.domain.ai.service.AiJobService;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.AcceptRequest;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.CreateRequest;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.ExperimentInsert;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.ExperimentResponse;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.ExperimentRow;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.ProposalListResponse;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.ProposalResponse;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.ProposalRow;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.Retrospective;
+import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.UpdateRequest;
+import com.ssafy.jobslab.domain.experiment.mapper.ExperimentMapper;
+import com.ssafy.jobslab.global.dto.PageResponse;
+import com.ssafy.jobslab.global.error.ApiException;
+
+import tools.jackson.databind.JsonNode;
+
+/**
+ * API 명세 2.7 실험 (JL08). AI 제안 조회·수락, 직접 작성, 목록·상세·수정·삭제.
+ * 상태 전이와 회고 저장은 W2-02(JL09)에서 붙인다. 모든 조회·변경은 본인 것만 되고, 남의 것은 404 다.
+ */
+@Service
+public class ExperimentService {
+
+	static final int MAX_PAGE_SIZE = 50;
+	static final Set<String> STATUSES = Set.of("PLANNED", "IN_PROGRESS", "COMPLETED", "STOPPED");
+
+	private final ExperimentMapper experimentMapper;
+	private final AiJobService aiJobService;
+
+	public ExperimentService(ExperimentMapper experimentMapper, AiJobService aiJobService) {
+		this.experimentMapper = experimentMapper;
+		this.aiJobService = aiJobService;
+	}
+
+	public ProposalListResponse listProposals(long userId, long aiJobId) {
+		JsonNode result = requireProposals(userId, aiJobId);
+		JsonNode bodies = result.get("proposals");
+		List<ProposalResponse> content = new ArrayList<>();
+		List<ProposalRow> rows = experimentMapper.findProposalsByJob(aiJobId);
+		for (int i = 0; i < rows.size(); i++) {
+			ProposalRow r = rows.get(i);
+			JsonNode body = bodies != null && i < bodies.size() ? bodies.get(i) : null;
+			content.add(new ProposalResponse(r.id(), r.aiJobId(), r.jobRoleId(), r.jobRoleName(), r.task(),
+					body == null || !body.hasNonNull("reason") ? null : body.get("reason").asString(), r.budgetMinutes(), r.expectedOutput(),
+					r.criterion(), r.retroQuestion(), body == null ? null : body.get("evidence"), r.experimentId()));
+		}
+		return new ProposalListResponse(content, result.path("availableMinutes").asInt());
+	}
+
+	/**
+	 * 제안을 (고쳐서) 수락해 PLANNED 실험을 만든다. 한 제안에서는 실험이 하나만 생긴다
+	 * (experiment.proposal_id UNIQUE). 이미 수락했으면 그 실험을 그대로 준다.
+	 */
+	public ExperimentResponse accept(long userId, long proposalId, AcceptRequest request, String idempotencyKey) {
+		if (idempotencyKey != null && (idempotencyKey.isBlank() || idempotencyKey.length() > 200)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY",
+					"Idempotency-Key 는 1~200자여야 해요.");
+		}
+		ProposalRow proposal = experimentMapper.findProposal(proposalId).filter(p -> p.userId() == userId)
+				.orElseThrow(() -> ApiException.notFound("PROPOSAL_NOT_FOUND", "제안을 찾을 수 없어요."));
+		if (proposal.experimentId() != null) {
+			return get(userId, proposal.experimentId());
+		}
+		requireProposals(userId, proposal.aiJobId()); // 근거가 지워진 분석의 제안은 수락하지 않는다
+		AcceptRequest edits = request == null ? new AcceptRequest(null, null, null, null) : request;
+		ExperimentInsert insert = new ExperimentInsert(userId, proposal.id(), proposal.jobRoleId(),
+				pick(edits.task(), proposal.task()),
+				edits.budgetMinutes() != null ? edits.budgetMinutes() : proposal.budgetMinutes(),
+				blankToNull(pick(edits.expectedOutput(), proposal.expectedOutput())),
+				blankToNull(pick(edits.criterion(), proposal.criterion())));
+		try {
+			experimentMapper.insertExperiment(insert);
+		} catch (DuplicateKeyException e) { // 같은 제안 수락이 동시에 들어옴
+			return get(userId, experimentMapper.findExperimentIdByProposal(proposalId).orElseThrow());
+		}
+		return get(userId, insert.getId());
+	}
+
+	public ExperimentResponse create(long userId, CreateRequest request) {
+		if (!experimentMapper.existsJobRole(request.jobRoleId())) {
+			throw ApiException.notFound("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요.");
+		}
+		ExperimentInsert insert = new ExperimentInsert(userId, null, request.jobRoleId(), request.task().strip(),
+				request.budgetMinutes(), blankToNull(request.expectedOutput()), blankToNull(request.criterion()));
+		experimentMapper.insertExperiment(insert);
+		return get(userId, insert.getId());
+	}
+
+	public PageResponse<ExperimentResponse> list(long userId, String status, int page, int size) {
+		if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGE",
+					"page 는 0 이상, size 는 1~" + MAX_PAGE_SIZE + " 사이로 주세요.");
+		}
+		String filter = status == null || status.isBlank() ? null : status;
+		if (filter != null && !STATUSES.contains(filter)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATUS",
+					"status 는 PLANNED·IN_PROGRESS·COMPLETED·STOPPED 중 하나예요.");
+		}
+		List<ExperimentResponse> content = experimentMapper.findExperiments(userId, filter, page * size, size)
+				.stream().map(ExperimentService::toResponse).toList();
+		return new PageResponse<>(content, page, size, experimentMapper.countExperiments(userId, filter));
+	}
+
+	public ExperimentResponse get(long userId, long id) {
+		return toResponse(findOwned(userId, id));
+	}
+
+	/** 시작 전(PLANNED) 계획만 고친다. 시작한 뒤에는 회고가 처음 계획과 비교할 수 있게 고정한다. */
+	public ExperimentResponse update(long userId, long id, UpdateRequest request) {
+		ExperimentRow row = findOwned(userId, id);
+		if (!"PLANNED".equals(row.status())) {
+			throw new ApiException(HttpStatus.CONFLICT, "EXPERIMENT_NOT_EDITABLE", "시작하기 전의 계획만 고칠 수 있어요.");
+		}
+		int updated = experimentMapper.updatePlan(id, pick(request.task(), row.task()),
+				request.budgetMinutes() != null ? request.budgetMinutes() : row.budgetMinutes(),
+				request.expectedOutput() != null ? blankToNull(request.expectedOutput()) : row.expectedOutput(),
+				request.criterion() != null ? blankToNull(request.criterion()) : row.criterion());
+		if (updated == 0) { // 읽은 뒤 다른 요청이 먼저 시작함
+			throw new ApiException(HttpStatus.CONFLICT, "EXPERIMENT_NOT_EDITABLE", "시작하기 전의 계획만 고칠 수 있어요.");
+		}
+		return get(userId, id);
+	}
+
+	/** 회고도 함께 지운다. 게시글에 연결된 실험은 글이 남아 있어 지우지 않는다(409). */
+	@Transactional
+	public void delete(long userId, long id) {
+		findOwned(userId, id);
+		if (experimentMapper.countPostsByExperiment(id) > 0) {
+			throw new ApiException(HttpStatus.CONFLICT, "EXPERIMENT_REFERENCED",
+					"게시글에 연결된 실험이라 지울 수 없어요. 글에서 연결을 먼저 빼 주세요.");
+		}
+		experimentMapper.deleteRetrospective(id);
+		experimentMapper.deleteExperiment(id);
+	}
+
+	/**
+	 * 제안을 보여 줘도 되는 EXPERIMENT 작업의 결과 본문. 근거가 지워진 분석이면 AiJobService 가
+	 * FAILED·ANALYSIS_* 로 숨기므로 그 코드로 409 를 준다.
+	 */
+	private JsonNode requireProposals(long userId, long aiJobId) {
+		JobResponse job = aiJobService.get(userId, aiJobId); // 없거나 남의 것이면 404 AI_JOB_NOT_FOUND
+		if (!"EXPERIMENT".equals(job.feature())) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "NOT_EXPERIMENT_JOB", "실험 제안 작업이 아니에요.");
+		}
+		if (job.error() != null && job.error().code().startsWith("ANALYSIS_")) {
+			throw new ApiException(HttpStatus.CONFLICT, job.error().code(), job.error().message());
+		}
+		if (!"SUCCEEDED".equals(job.status()) || job.result() == null) {
+			throw new ApiException(HttpStatus.CONFLICT, "AI_JOB_NOT_SUCCEEDED", "제안이 아직 준비되지 않았어요.");
+		}
+		return job.result();
+	}
+
+	private ExperimentRow findOwned(long userId, long id) {
+		return experimentMapper.findExperiment(id).filter(e -> e.ownerId() == userId)
+				.orElseThrow(() -> ApiException.notFound("EXPERIMENT_NOT_FOUND", "실험을 찾을 수 없어요."));
+	}
+
+	static ExperimentResponse toResponse(ExperimentRow r) {
+		Retrospective retro = r.retroId() == null ? null
+				: new Retrospective(r.actual(), r.outputLink(), r.difficulty(), r.retryIntent(), r.retroCreatedAt());
+		return new ExperimentResponse(r.id(), r.jobRoleId(), r.jobRoleName(), r.proposalId(), r.task(),
+				r.budgetMinutes(), r.expectedOutput(), r.criterion(), r.status(), r.stopReason(), r.beforeSnapshotId(),
+				r.afterSnapshotId(), retro, r.createdAt(), r.updatedAt());
+	}
+
+	private static String pick(String edited, String original) {
+		return edited != null ? edited.strip() : original;
+	}
+
+	private static String blankToNull(String s) {
+		return s == null || s.isBlank() ? null : s.strip();
+	}
+
+}

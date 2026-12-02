@@ -61,13 +61,19 @@ public class AiJobService {
 	}
 
 	public JobResponse create(long userId, CreateRequest request, String idempotencyKey) {
-		if (!"BRIEFING".equals(request.feature())) {
+		boolean experiment = "EXPERIMENT".equals(request.feature());
+		if (!experiment && !"BRIEFING".equals(request.feature())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "UNSUPPORTED_FEATURE",
-					"지금은 BRIEFING 만 요청할 수 있어요.");
+					"지금은 BRIEFING·EXPERIMENT 만 요청할 수 있어요.");
 		}
-		if (request.snapshotId() == null) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "SNAPSHOT_REQUIRED", "브리핑할 분석(snapshotId)을 골라 주세요.");
+		if (!experiment && request.snapshotId() == null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "SNAPSHOT_REQUIRED", "기준이 될 분석(snapshotId)을 골라 주세요.");
 		}
+		if (experiment && request.jobRoleId() == null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "JOB_ROLE_REQUIRED", "실험할 직무(jobRoleId)를 골라 주세요.");
+		}
+		// 브리핑은 직무를 받지 않는다. 같은 키 재요청 비교가 어긋나지 않게 버린다.
+		Long jobRoleId = experiment ? request.jobRoleId() : null;
 		if (idempotencyKey != null && (idempotencyKey.isBlank() || idempotencyKey.length() > MAX_KEY_LENGTH)) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IDEMPOTENCY_KEY",
 					"Idempotency-Key 는 1~200자여야 해요.");
@@ -79,13 +85,18 @@ public class AiJobService {
 			return replay(userId, existing, request);
 		}
 
-		AnalysisResponse analysis = analysisService.getAnalysis(userId, request.snapshotId()); // 없거나 남의 것이면 404
+		// 실험 제안은 분석을 고르지 않으면 최신 분석을 쓴다 (화면 S-12는 직무만 고른다). 분석이 없으면 404 ANALYSIS_NOT_FOUND.
+		AnalysisResponse analysis = request.snapshotId() == null ? analysisService.getLatest(userId)
+				: analysisService.getAnalysis(userId, request.snapshotId()); // 없거나 남의 것이면 404
 		if ("INVALIDATED".equals(analysis.status())) {
 			throw new ApiException(HttpStatus.CONFLICT, "ANALYSIS_INVALIDATED",
-					"근거 기록이 지워진 분석이에요. 분석을 다시 실행한 뒤 브리핑을 요청해 주세요.");
+					"근거 기록이 지워진 분석이에요. 분석을 다시 실행한 뒤 요청해 주세요.");
 		}
-		JobInsert insert = new JobInsert(userId, request.snapshotId(), request.feature(), storedKey,
-				BriefingPrompt.VERSION, properties.model());
+		if (experiment && analysis.scores().stream().noneMatch(s -> s.jobRoleId() == jobRoleId)) {
+			throw ApiException.notFound("JOB_ROLE_NOT_FOUND", "이 분석에 없는 직무예요.");
+		}
+		JobInsert insert = new JobInsert(userId, analysis.id(), jobRoleId, request.feature(), storedKey,
+				experiment ? ExperimentPrompt.VERSION : BriefingPrompt.VERSION, properties.model());
 		try {
 			transaction.executeWithoutResult(status -> insertWithinDailyLimit(userId, insert));
 		} catch (DuplicateKeyException e) { // 같은 키 요청이 동시에 들어옴
@@ -148,8 +159,11 @@ public class AiJobService {
 	}
 
 	private JobResponse replay(long userId, JobRow existing, CreateRequest request) {
+		Long jobRoleId = "EXPERIMENT".equals(request.feature()) ? request.jobRoleId() : null;
 		if (!existing.feature().equals(request.feature())
-				|| !Objects.equals(existing.snapshotId(), request.snapshotId())) {
+				// 분석을 생략한 실험 요청은 처음 고른 최신 분석과 같은 요청으로 본다
+				|| request.snapshotId() != null && !Objects.equals(existing.snapshotId(), request.snapshotId())
+				|| !Objects.equals(existing.jobRoleId(), jobRoleId)) {
 			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
 		}
 		return get(userId, existing.id());

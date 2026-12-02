@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 ExperimentDtos 의 record 와 맞춘다.
+     JOIN 한 표의 id·created_at 은 이름이 겹치면 앞 표 값이 읽히므로 반드시 별칭을 붙인다. -->
+<mapper namespace="com.ssafy.jobslab.domain.experiment.mapper.ExperimentMapper">
+
+  <sql id="proposalSelect">
+    SELECT p.id, p.ai_job_id, p.user_id, p.job_role_id, jr.name AS job_role_name, p.task, p.budget_minutes,
+      p.expected_output, p.criterion, p.retro_question, e.id AS experiment_id
+    FROM experiment_proposal p
+      JOIN job_role jr ON jr.id = p.job_role_id
+      LEFT JOIN experiment e ON e.proposal_id = p.id
+  </sql>
+
+  <sql id="experimentSelect">
+    SELECT e.id, e.owner_id, e.job_role_id, jr.name AS job_role_name, e.proposal_id, e.task, e.budget_minutes, e.expected_output,
+      e.criterion, e.status, e.stop_reason, e.before_snapshot_id, e.after_snapshot_id, e.created_at, e.updated_at,
+      r.id AS retro_id, r.actual, r.output_link, r.difficulty, r.retry_intent, r.created_at AS retro_created_at
+    FROM experiment e
+      JOIN job_role jr ON jr.id = e.job_role_id
+      LEFT JOIN retrospective r ON r.experiment_id = e.id
+  </sql>
+
+  <select id="findProposalsByJob" resultType="com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos$ProposalRow">
+    <include refid="proposalSelect"/> WHERE p.ai_job_id = #{aiJobId} ORDER BY p.id
+  </select>
+
+  <select id="findProposal" resultType="com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos$ProposalRow">
+    <include refid="proposalSelect"/> WHERE p.id = #{id}
+  </select>
+
+  <insert id="insertExperiment" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO experiment (owner_id, proposal_id, job_role_id, task, budget_minutes, expected_output, criterion,
+      status)
+    VALUES (#{ownerId}, #{proposalId}, #{jobRoleId}, #{task}, #{budgetMinutes}, #{expectedOutput}, #{criterion},
+      'PLANNED')
+  </insert>
+
+  <select id="findExperimentIdByProposal" resultType="long">
+    SELECT id FROM experiment WHERE proposal_id = #{proposalId}
+  </select>
+
+  <select id="findExperiment" resultType="com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos$ExperimentRow">
+    <include refid="experimentSelect"/> WHERE e.id = #{id}
+  </select>
+
+  <select id="findExperiments" resultType="com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos$ExperimentRow">
+    <include refid="experimentSelect"/>
+    WHERE e.owner_id = #{ownerId}
+    <if test="status != null">AND e.status = #{status}</if>
+    ORDER BY e.id DESC LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countExperiments" resultType="long">
+    SELECT COUNT(*) FROM experiment WHERE owner_id = #{ownerId}
+    <if test="status != null">AND status = #{status}</if>
+  </select>
+
+  <update id="updatePlan">
+    UPDATE experiment SET task = #{task}, budget_minutes = #{budgetMinutes}, expected_output = #{expectedOutput},
+      criterion = #{criterion}, updated_at = CURRENT_TIMESTAMP
+    WHERE id = #{id} AND status = 'PLANNED'
+  </update>
+
+  <select id="countPostsByExperiment" resultType="long">
+    SELECT COUNT(*) FROM post WHERE experiment_id = #{experimentId}
+  </select>
+
+  <delete id="deleteRetrospective">
+    DELETE FROM retrospective WHERE experiment_id = #{experimentId}
+  </delete>
+
+  <delete id="deleteExperiment">
+    DELETE FROM experiment WHERE id = #{id}
+  </delete>
+
+  <select id="existsJobRole" resultType="boolean">
+    SELECT COUNT(*) &gt; 0 FROM job_role WHERE id = #{jobRoleId}
+  </select>
+
+</mapper>

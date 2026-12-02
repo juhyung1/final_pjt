@@ -20,7 +20,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
-/** API 명세 2.6 AI 작업 (F1316 브리핑). 회원 전용이고 본인 작업만 보인다. 화면은 2초마다 최대 60초 조회한다. */
+/** API 명세 2.6 AI 작업 (F1316 브리핑, F1317 실험 제안). 회원 전용이고 본인 작업만 보인다. 화면은 2초마다 최대 60초 조회한다. */
 @Tag(name = "AI 작업")
 @RestController
 @RequestMapping("/api/ai-jobs")
@@ -34,7 +34,7 @@ public class AiJobController {
 		this.currentUser = currentUser;
 	}
 
-	@Operation(summary = "AI 작업 요청", description = "지금은 feature=BRIEFING(snapshotId 필수)만 받는다. "
+	@Operation(summary = "AI 작업 요청", description = "feature=BRIEFING(snapshotId 필수) 또는 EXPERIMENT(snapshotId·jobRoleId 필수). "
 			+ "응답은 조회와 같은 모양이다. 같은 Idempotency-Key 면 처음 만든 작업을 준다. 하루 한도를 넘으면 429 AI_RATE_LIMITED.")
 	@PostMapping
 	@ResponseStatus(HttpStatus.ACCEPTED)

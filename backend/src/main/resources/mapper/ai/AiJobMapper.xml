@@ -3,11 +3,11 @@
 <!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 AiJobDtos 의 record 와 맞춘다. -->
 <mapper namespace="com.ssafy.jobslab.domain.ai.mapper.AiJobMapper">
 
-  <sql id="jobColumns">id, owner_id, snapshot_id, feature, status, input_hash, idempotency_key, created_at</sql>
+  <sql id="jobColumns">id, owner_id, snapshot_id, job_role_id, feature, status, input_hash, idempotency_key, created_at</sql>
 
   <insert id="insertJob" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-    INSERT INTO ai_job (owner_id, snapshot_id, feature, status, prompt_version, model, idempotency_key)
-    VALUES (#{ownerId}, #{snapshotId}, #{feature}, 'PENDING', #{promptVersion}, #{model}, #{idempotencyKey})
+    INSERT INTO ai_job (owner_id, snapshot_id, job_role_id, feature, status, prompt_version, model, idempotency_key)
+    VALUES (#{ownerId}, #{snapshotId}, #{jobRoleId}, #{feature}, 'PENDING', #{promptVersion}, #{model}, #{idempotencyKey})
   </insert>
 
   <select id="findJob" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$JobRow">
@@ -59,6 +59,23 @@
   <select id="findLastError" resultType="string">
     SELECT validation_error FROM ai_call_log WHERE ai_job_id = #{jobId} ORDER BY id DESC LIMIT 1
   </select>
+
+  <select id="findProfile" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$ProfileRow">
+    SELECT weekly_minutes, learning_stage, project_name, project_end_date FROM user_profile WHERE user_id = #{userId}
+  </select>
+
+  <select id="findRecentExperiments" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$PastExperimentRow">
+    SELECT task, status, budget_minutes FROM experiment
+    WHERE owner_id = #{userId} AND job_role_id = #{jobRoleId}
+    ORDER BY id DESC LIMIT #{limit}
+  </select>
+
+  <insert id="insertProposal">
+    INSERT INTO experiment_proposal (ai_job_id, user_id, job_role_id, task, budget_minutes, expected_output,
+      criterion, retro_question)
+    VALUES (#{aiJobId}, #{userId}, #{jobRoleId}, #{task}, #{budgetMinutes}, #{expectedOutput}, #{criterion},
+      #{retroQuestion})
+  </insert>
 
   <!-- 검수를 마친(승인·수정) 공고 문장만 AI 에 보낸다 (05 문서 2.2). 검수 화면(W2-09) 전에는 비어 있다. -->
   <select id="findReviewedQuotes" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$PostingQuoteRow">
