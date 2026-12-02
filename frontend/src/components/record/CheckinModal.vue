@@ -35,7 +35,7 @@ watch(open, (value) => {
   difficulty.value = props.checkin?.difficulty ?? ''
   error.value = ''
   loadRoles()
-})
+}, { immediate: true })
 async function save() {
   if (saving.value) return
   if (!reason.value) { error.value = '경위를 골라 주세요.'; return }
