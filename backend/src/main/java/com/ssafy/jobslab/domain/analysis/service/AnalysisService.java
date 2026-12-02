@@ -148,10 +148,16 @@ public class AnalysisService {
 		Map<Long, List<EvidenceStateRow>> states = analysisMapper.findEvidenceStates(ids).stream()
 				.collect(Collectors.groupingBy(EvidenceStateRow::snapshotId));
 		return snapshots.stream()
-				.map(s -> new AnalysisResponse(s.id(), status(states.getOrDefault(s.id(), List.of())),
+				.map(s -> new AnalysisResponse(s.id(), combineStatus(s.status(), status(states.getOrDefault(s.id(), List.of()))),
 						s.periodStart(), s.periodEnd(), s.exploreGoal(), s.formulaVersion(), s.dictionaryVersion(),
 						s.createdAt(), scores.getOrDefault(s.id(), List.of())))
 				.toList();
+	}
+
+	private static String combineStatus(String stored, String evidence) {
+		if ("INVALIDATED".equals(stored) || "INVALIDATED".equals(evidence)) return "INVALIDATED";
+		if ("STALE".equals(stored) || "STALE".equals(evidence)) return "STALE";
+		return "CURRENT";
 	}
 
 	/** 통합명세서 16.3: 근거 원본이 지워졌으면 INVALIDATED, 고쳐졌으면(revision 증가) STALE. */

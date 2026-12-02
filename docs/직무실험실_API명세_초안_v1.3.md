@@ -113,6 +113,7 @@
 | GET·PATCH·DELETE | `/api/checkins/{id}` | - | 200 / 200 / 204 |
 
 - `retryIntent`, `immersion`은 1~5. 건너뛰면 null.
+- PATCH는 experienceId, doneDate, reason과 선택 필드의 현재 값을 모두 보낸다. experienceId는 바꿀 수 없다.
 - 수정·삭제 시 관련 분석을 STALE로 바꾼다.
 
 ### 2.4 직무·역량 사전 = JL02 (임주형)

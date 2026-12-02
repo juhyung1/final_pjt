@@ -7,6 +7,7 @@
 | 인증 기반·mock | [auth.js](../frontend/src/stores/auth.js) · [SecurityConfig.java](../backend/src/main/java/com/ssafy/jobslab/global/config/SecurityConfig.java) · [AuthController.java](../backend/src/main/java/com/ssafy/jobslab/domain/auth/AuthController.java) | [프로젝트 기반](ares-0410/2026-12-01-프로젝트-기반과-인증-흐름.md) · [세션 보안 기반](미지정/changes/2026-12-01-세션-보안-기반.md) |
 | 로컬 MySQL 8.4 (docker compose) | [docker-compose.yml](../docker-compose.yml) · [.env.example](../.env.example) | [변경 기록](ares-0410/changes/2026-12-02-mysql-docker-compose.md) |
 | DB 스키마·직무 조회 | [schema.sql](../schema.sql) · [JobRoleMapper](../backend/src/main/java/com/ssafy/jobslab/domain/job/mapper/JobRoleMapper.java) | [DB 스키마와 첫 Mapper](inji0212/changes/2026-12-01-db-스키마와-첫-mapper.md) |
+| 1분 체크인 | [CheckinService.java](../backend/src/main/java/com/ssafy/jobslab/domain/checkin/CheckinService.java) · [CheckinModal.vue](../frontend/src/components/record/CheckinModal.vue) | [변경 기록](inji0212/changes/2026-12-02-1분-체크인.md) |
 | 경험 기록 API | [ExperienceController](../backend/src/main/java/com/ssafy/jobslab/domain/experience/ExperienceController.java) · [ExperienceService](../backend/src/main/java/com/ssafy/jobslab/domain/experience/ExperienceService.java) | [변경 기록](inji0212/changes/2026-12-02-경험-기록-api.md) |
 | AI 작업 재시도 | [useAiJob.js](../frontend/src/composables/useAiJob.js) | [재시도 기록](ares-0410/2026-12-01-ai-작업-재시도-중복-방지.md) |
 | 화면 설계·체크인 | [화면 설계서](07_화면설계서.md) | [설계 초안 기록](ares-0410/2026-12-01-화면설계와-체크인-초안.md) |
