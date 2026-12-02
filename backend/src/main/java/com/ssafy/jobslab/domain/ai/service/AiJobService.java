@@ -115,7 +115,11 @@ public class AiJobService {
 		JobInsert insert = new JobInsert(adminId, null, null, "EXTRACT", storedKey, ExtractPrompt.VERSION,
 				properties.model()).withPostingId(postingId);
 		try {
-			aiJobMapper.insertJob(insert);
+			transaction.executeWithoutResult(status -> {
+				if (aiJobMapper.lockUser(adminId) == null)
+					throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
+				aiJobMapper.insertJob(insert);
+			});
 		} catch (DuplicateKeyException e) {
 			return replayExtract(adminId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), postingId);
 		}
