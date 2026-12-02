@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 PostDtos.PostRow·CommentRow 와 맞춘다. -->
+<mapper namespace="com.ssafy.jobslab.domain.community.mapper.PostMapper">
+
+  <!-- 작성자는 탈퇴해도 users 행이 남는다(status='WITHDRAWN'). 그래서 JOIN 으로 글을 잃지 않는다. -->
+  <sql id="postFrom">
+    FROM post p
+    JOIN users u ON u.id = p.author_id
+    LEFT JOIN job_role j ON j.id = p.job_role_id
+  </sql>
+
+  <sql id="postTail">
+    p.anonymous, p.author_id, u.nickname, u.role, u.status,
+    (SELECT COUNT(*) FROM comment c WHERE c.post_id = p.id),
+    p.created_at, p.updated_at
+  </sql>
+
+  <!-- 동적 검색: 넘어온 조건만 AND 로 붙는다. <where> 는 조건이 하나도 없으면 WHERE 자체를 빼고, 첫 AND 를 지운다. -->
+  <sql id="postWhere">
+    <where>
+      <if test="boardType != null">AND p.board_type = #{boardType}</if>
+      <if test="jobRoleId != null">AND p.job_role_id = #{jobRoleId}</if>
+      <if test="keyword != null">
+        <!-- 이스케이프 문자는 MySQL·H2 모두 같은 뜻인 '!' (AdminUserMapper 와 같음). -->
+        AND (p.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+          OR p.body LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
+      </if>
+    </where>
+  </sql>
+
+  <select id="findPosts" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$PostRow">
+    SELECT p.id, p.board_type, p.job_role_id, j.name, NULL, p.title, NULL, <include refid="postTail"/>
+    <include refid="postFrom"/> <include refid="postWhere"/>
+    ORDER BY p.created_at DESC, p.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countPosts" resultType="long">
+    SELECT COUNT(*) FROM post p <include refid="postWhere"/>
+  </select>
+
+  <select id="findPost" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$PostRow">
+    SELECT p.id, p.board_type, p.job_role_id, j.name, p.experiment_id, p.title, p.body, <include refid="postTail"/>
+    <include refid="postFrom"/> WHERE p.id = #{id}
+  </select>
+
+  <select id="lockPostAuthor" resultType="long">
+    SELECT author_id FROM post WHERE id = #{id} FOR UPDATE
+  </select>
+
+  <!-- visibility 는 값·쓰임이 명세에 없어(확인 필요) 'PUBLIC' 고정으로 넣는다. 응답·조건에는 쓰지 않는다. -->
+  <insert id="insertPost" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO post (author_id, board_type, job_role_id, experiment_id, title, body, anonymous, visibility)
+    VALUES (#{authorId}, #{boardType}, #{jobRoleId}, #{experimentId}, #{title}, #{body}, #{anonymous}, 'PUBLIC')
+  </insert>
+
+  <update id="updatePost">
+    UPDATE post SET board_type = #{boardType}, job_role_id = #{jobRoleId}, experiment_id = #{experimentId},
+      title = #{title}, body = #{body}, anonymous = #{anonymous}, updated_at = CURRENT_TIMESTAMP
+    WHERE id = #{id}
+  </update>
+
+  <delete id="deletePost">
+    DELETE FROM post WHERE id = #{id}
+  </delete>
+
+  <select id="countJobRole" resultType="int">
+    SELECT COUNT(*) FROM job_role WHERE id = #{id}
+  </select>
+
+  <select id="findOwnedExperimentStatus" resultType="string">
+    SELECT status FROM experiment WHERE id = #{id} AND owner_id = #{ownerId}
+  </select>
+
+  <sql id="commentColumns">
+    c.id, c.post_id, c.author_id, u.nickname, u.role, u.status, c.body, c.created_at, c.updated_at
+  </sql>
+
+  <select id="findComments" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$CommentRow">
+    SELECT <include refid="commentColumns"/> FROM comment c JOIN users u ON u.id = c.author_id
+    WHERE c.post_id = #{postId}
+    ORDER BY c.created_at, c.id
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countComments" resultType="long">
+    SELECT COUNT(*) FROM comment WHERE post_id = #{postId}
+  </select>
+
+  <select id="findComment" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$CommentRow">
+    SELECT <include refid="commentColumns"/> FROM comment c JOIN users u ON u.id = c.author_id WHERE c.id = #{id}
+  </select>
+
+  <select id="lockCommentAuthor" resultType="long">
+    SELECT author_id FROM comment WHERE id = #{id} FOR UPDATE
+  </select>
+
+  <insert id="insertComment" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO comment (post_id, author_id, body) VALUES (#{postId}, #{authorId}, #{body})
+  </insert>
+
+  <update id="updateComment">
+    UPDATE comment SET body = #{body}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}
+  </update>
+
+  <delete id="deleteComment">
+    DELETE FROM comment WHERE id = #{id}
+  </delete>
+
+  <delete id="deleteCommentsByPost">
+    DELETE FROM comment WHERE post_id = #{postId}
+  </delete>
+
+</mapper>

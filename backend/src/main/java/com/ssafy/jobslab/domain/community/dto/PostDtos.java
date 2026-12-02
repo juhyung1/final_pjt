@@ -1,0 +1,141 @@
+package com.ssafy.jobslab.domain.community.dto;
+
+import java.time.LocalDateTime;
+import java.util.Set;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+/**
+ * API 명세 2.10 게시판·댓글 (F1314·F1315, JOB-55) 요청·응답과 DB 행.
+ * <p>
+ * 작성자는 {@link Author} 한 모양으로 보낸다. 익명 글은 author 를 null 로 보내고(서버에서 뺀다),
+ * 탈퇴한 회원은 id 없이 "탈퇴한 사용자"로 보낸다.
+ */
+public final class PostDtos {
+
+	public static final Set<String> BOARD_TYPES = Set.of("REVIEW", "MENTOR_QA", "FREE");
+	public static final String REVIEW = "REVIEW";
+	public static final int MAX_TITLE = 100;
+	public static final int MAX_BODY = 5000;
+	public static final int MAX_COMMENT = 1000;
+	public static final String WITHDRAWN_NICKNAME = "탈퇴한 사용자";
+
+	private PostDtos() {
+	}
+
+	/**
+	 * 글 작성·수정 요청. 수정(PATCH)도 작성 화면과 같은 칸을 모두 보낸다.
+	 * 수정 때 jobRoleId·experimentId 를 빼면 연결을 지운다. anonymous 를 빼면 false.
+	 */
+	public record PostRequest(
+			@NotBlank(message = "게시판을 골라 주세요.") String boardType,
+			Long jobRoleId,
+			Long experimentId,
+			@NotBlank(message = "제목을 적어 주세요.") @Size(max = MAX_TITLE) String title,
+			@NotBlank(message = "본문을 적어 주세요.") @Size(max = MAX_BODY) String body,
+			Boolean anonymous) {
+	}
+
+	public record CommentRequest(@NotBlank(message = "댓글을 적어 주세요.") @Size(max = MAX_COMMENT) String body) {
+	}
+
+	/**
+	 * 작성자. id 는 프로필(S-04) 링크용이라 탈퇴한 회원이면 null 이다.
+	 * mentor 는 멘토 배지(S-24)용으로 role 이 MENTOR 일 때 true.
+	 */
+	public record Author(Long id, String nickname, boolean mentor, boolean withdrawn) {
+
+		/** 익명 글이면 null. 작성자 정보는 이 메서드를 거쳐서만 응답에 들어간다. */
+		public static Author of(boolean anonymous, long id, String nickname, String role, String status) {
+			if (anonymous) {
+				return null;
+			}
+			if (!"ACTIVE".equals(status)) {
+				return new Author(null, WITHDRAWN_NICKNAME, false, true);
+			}
+			return new Author(id, nickname, "MENTOR".equals(role), false);
+		}
+
+	}
+
+	/** 목록 한 줄 (S-23). */
+	public record PostItem(long id, String boardType, Long jobRoleId, String jobRoleName, String title,
+			boolean anonymous, Author author, long commentCount, LocalDateTime createdAt) {
+	}
+
+	/** 글 상세 (S-24, S-25 수정 화면). mine 은 지금 보는 회원이 작성자인지 (수정·삭제 버튼용, 익명 글도 본인에게는 true). */
+	public record PostDetail(long id, String boardType, Long jobRoleId, String jobRoleName, Long experimentId,
+			String title, String body, boolean anonymous, Author author, boolean mine, long commentCount,
+			LocalDateTime createdAt, LocalDateTime updatedAt) {
+	}
+
+	public record CommentResponse(long id, long postId, Author author, String body, boolean mine,
+			LocalDateTime createdAt, LocalDateTime updatedAt) {
+	}
+
+	/** post 한 행 + 직무 이름 + 작성자 + 댓글 수. SELECT 칸 순서를 PostMapper.xml 과 맞춘다. 목록은 body 가 null. */
+	public record PostRow(long id, String boardType, Long jobRoleId, String jobRoleName, Long experimentId,
+			String title, String body, boolean anonymous, long authorId, String authorNickname, String authorRole,
+			String authorStatus, long commentCount, LocalDateTime createdAt, LocalDateTime updatedAt) {
+	}
+
+	/** comment 한 행 + 작성자. SELECT 칸 순서를 맞춘다. */
+	public record CommentRow(long id, long postId, long authorId, String authorNickname, String authorRole,
+			String authorStatus, String body, LocalDateTime createdAt, LocalDateTime updatedAt) {
+	}
+
+	/** post INSERT·UPDATE 값. INSERT 후 id 가 채워진다(useGeneratedKeys). */
+	public static class PostWrite {
+		private Long id;
+		private final long authorId;
+		private final String boardType;
+		private final Long jobRoleId;
+		private final Long experimentId;
+		private final String title;
+		private final String body;
+		private final boolean anonymous;
+
+		public PostWrite(long authorId, String boardType, Long jobRoleId, Long experimentId, String title,
+				String body, boolean anonymous) {
+			this.authorId = authorId;
+			this.boardType = boardType;
+			this.jobRoleId = jobRoleId;
+			this.experimentId = experimentId;
+			this.title = title;
+			this.body = body;
+			this.anonymous = anonymous;
+		}
+
+		public Long getId() { return id; }
+		public void setId(Long id) { this.id = id; }
+		public long getAuthorId() { return authorId; }
+		public String getBoardType() { return boardType; }
+		public Long getJobRoleId() { return jobRoleId; }
+		public Long getExperimentId() { return experimentId; }
+		public String getTitle() { return title; }
+		public String getBody() { return body; }
+		public boolean isAnonymous() { return anonymous; }
+	}
+
+	/** comment INSERT 값. */
+	public static class CommentWrite {
+		private Long id;
+		private final long postId;
+		private final long authorId;
+		private final String body;
+
+		public CommentWrite(long postId, long authorId, String body) {
+			this.postId = postId;
+			this.authorId = authorId;
+			this.body = body;
+		}
+
+		public Long getId() { return id; }
+		public void setId(Long id) { this.id = id; }
+		public long getPostId() { return postId; }
+		public long getAuthorId() { return authorId; }
+		public String getBody() { return body; }
+	}
+
+}
