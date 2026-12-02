@@ -36,6 +36,14 @@
 | 2026-12-01 | Codex 리뷰 Mattermost 알림 | [변경](changes/2026-12-01-codex-리뷰-알림.md) |
 | 2026-12-01 | W1-15 API 키 관리 (키 이름 통일, GMS 설정, 빈 키 경고). 12/02 모델 `gpt-4o-mini`·30,000 크레딧 추가 | [결정](decisions/2026-12-01-api-키-관리.md) |
 
+## 남은 일
+
+| 언제 | 할 일 | 요청 |
+|---|---|---|
+| W1-16 1단계 통합 점검 (12/09) | 체크인→분석 연결을 MySQL에서 동시성까지 확인: 체크인 수정과 분석 생성이 겹쳐도 STALE 이 빠지지 않는지, 근거 삭제 뒤 INVALIDATED 분석이 추천순·비교·AI 입력에 쓰이지 않는지. H2 동시성 테스트는 통과, MySQL 은 미실행 | 이인지 (12/02) |
+| 팀원 로컬 MySQL | `ALTER TABLE ai_job ADD COLUMN posting_id BIGINT NULL AFTER job_role_id, ADD FOREIGN KEY (posting_id) REFERENCES job_posting(id);` (W2-09) | - |
+| 12/17~19 | 평가용 20건 공고 추출 F1 (05 문서 4.2) | - |
+
 ## 트러블슈팅
 
 - 직무·역량 API: H2 테스트 "테이블이 이미 있음" → [직무·역량 API 결정의 트러블슈팅](decisions/2026-12-01-직무-역량-API.md#트러블슈팅)
