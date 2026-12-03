@@ -38,10 +38,10 @@ def reply(cid, to, body='반영했습니다 (b17ea63).'):
     return {'id': cid, 'user': {'login': 'inji0212'}, 'in_reply_to_id': to, 'body': body}
 
 
-def pr(number=54, title='feat: 팔로우 API (JOB-54)', body='## 목적\n팔로우\n', merged=True, labels=()):
+def pr(number=54, title='feat: 팔로우 API (W3-01)', body='## 목적\n팔로우\n', merged=True, labels=()):
     return {'number': number, 'title': title, 'body': body, 'merged': merged,
             'labels': [{'name': l} for l in labels], 'user': {'login': 'inji0212'},
-            'head': {'ref': 'feature/JOB-54-follow', 'sha': 'ccccccc3'}, 'base': {'ref': 'master'},
+            'head': {'ref': 'feature/W3-01-follow', 'sha': 'ccccccc3'}, 'base': {'ref': 'master'},
             'merge_commit_sha': 'abcdef1234', 'merged_at': '2026-12-02T12:32:52Z'}
 
 
@@ -50,6 +50,7 @@ class FakeGitHub:
         self.issues, self.labels, self.calls, self.next = {}, {'bug'}, [], 100
         self.comments, self.reviews, self.commits, self.runs = [], [], [{'sha': 'aaaaaaa1'}, {'sha': 'ccccccc3'}], []
         self.jobs, self.logs, self.compare = {}, {}, []
+        self.issue_comments, self.attempts = {}, {}
 
     def api(self, path, method='GET', payload=None):
         self.calls.append((method, path, payload))
@@ -65,6 +66,9 @@ class FakeGitHub:
         if path.startswith('/issues/') and method == 'PATCH':
             self.issues[int(path.split('/')[2])].update(payload)
             return {}
+        if '/attempts/' in path and method == 'GET':
+            parts = path.split('/')
+            return self.attempts[(int(parts[3]), int(parts[5]))]
         if path.startswith('/compare/'):
             return {'commits': self.compare}
         raise AssertionError(f'unexpected {method} {path}')
@@ -74,6 +78,8 @@ class FakeGitHub:
             return [{'name': n} for n in self.labels]
         if path.startswith('/issues?'):
             return [dict(i) for i in self.issues.values()]
+        if path.startswith('/issues/') and path.endswith('/comments'):
+            return self.issue_comments.get(int(path.split('/')[2]), [])
         if path.endswith('/comments'):
             return self.comments
         if path.endswith('/reviews'):
@@ -98,7 +104,7 @@ class PureTest(unittest.TestCase):
         self.assertTrue(ai.is_fix('fix(scrap): 마감'))
         self.assertFalse(ai.is_fix('feat: 홈'))
         self.assertEqual(ai.issue_title(pr(title='fix: 경력 무관 누락')), '[버그] 경력 무관 누락 (PR #54)')
-        self.assertEqual(ai.issue_title(pr()), '[트러블슈팅] 팔로우 API (JOB-54) (PR #54)')
+        self.assertEqual(ai.issue_title(pr()), '[트러블슈팅] 팔로우 API (W3-01) (PR #54)')
 
     def test_codex_findings_pair_replies(self):
         rows = [finding(1), finding(2, 'P1', 'Hide private posts'), reply(3, 1),
@@ -201,6 +207,38 @@ class MergedTest(unittest.TestCase):
         ai.handle_merged(gh, pr(title='fix: a'))
         ai.handle_merged(gh, pr(title='fix: a'))
         self.assertEqual(len(gh.created()), 1)
+
+    def test_template_comment_is_not_opt_out(self):
+        body = '<!-- 기록하지 않으려면 [no-issue]를 적는다. 이슈가 있으면 Closes #번호 -->\n## 목적\n'
+        self.assertFalse(ai.opted_out(pr(body=body)))
+        self.assertTrue(ai.opted_out(pr(body=body + '[no-issue]')))
+        self.assertEqual(ai.linked_issues('<!-- Closes #3 -->'), [])
+        gh = FakeGitHub()
+        ai.handle_merged(gh, pr(title='fix: a', body=body))
+        self.assertEqual(len(gh.created()), 1)
+
+    def test_no_jira_key_in_record(self):
+        record = {'findings': [], 'change_requests': [], 'failures': [], 'failed_count': 0, 'fixes': []}
+        self.assertNotIn('Jira', ai.record_body(pr(title='fix: a'), record))
+
+    def test_linked_issue_comment_is_not_repeated(self):
+        gh = FakeGitHub()
+        gh.issue_comments[12] = [{'body': ai.marker(54) + '\n기존 기록'}]
+        ai.handle_merged(gh, pr(title='fix: 버그', body='Closes #12'))
+        self.assertNotIn(('POST', '/issues/12/comments'), [(m, p) for m, p, _ in gh.calls])
+
+    def test_rerun_failed_jobs_then_pass_is_recorded(self):
+        gh = FakeGitHub()
+        gh.runs = [{'id': 7, 'conclusion': 'success', 'run_attempt': 2, 'head_sha': 'ccccccc3',
+                    'created_at': '2026-12-02T09:00:00Z', 'html_url': 'https://run/7'}]
+        gh.attempts[(7, 1)] = {'conclusion': 'failure'}
+        gh.jobs[7] = [{'id': 11, 'name': 'Backend build and test', 'conclusion': 'failure',
+                       'steps': [{'name': 'Build and test backend', 'conclusion': 'failure'}]}]
+        gh.logs[11] = 'Received status code 429 from server: Too Many Requests FAILED\n'
+        ai.handle_merged(gh, pr())
+        [issue] = gh.created()
+        self.assertIn('https://run/7/attempts/1', issue['body'])
+        self.assertIn('Backend build and test', issue['body'])
 
     def test_read_only_client_refuses_writes(self):
         gh = ai.GitHub('token', 'o/r', read_only=True)

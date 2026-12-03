@@ -36,7 +36,7 @@ MAX_BODY = 60000  # GitHub 이슈 본문 한도 65536자보다 여유 있게
 
 TITLE_TYPE = re.compile(r'^\s*([a-zA-Z]+)(\([^)]*\))?!?\s*:\s*')
 LINKED = re.compile(r'(?i)\b(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?)\s*:?\s+#(\d+)\b')
-JIRA = re.compile(r'\bJOB-\d+\b')
+HTML_COMMENT = re.compile(r'<!--.*?-->', re.S)
 BADGE = re.compile(r'\b(P[0-3]) Badge')
 FINDING_TITLE = re.compile(r'</sub></sub>\s*(.*?)\*\*', re.S)
 COMMIT = re.compile(r'(?<![0-9a-zA-Z])[0-9a-f]{7,40}(?![0-9a-zA-Z])')
@@ -59,21 +59,18 @@ def strip_type(title):
     return TITLE_TYPE.sub('', title or '', count=1).strip() or (title or '').strip()
 
 
+def visible(body):
+    """PR 템플릿의 안내 주석(<!-- -->)을 뺀 본문. 안내문 속 [no-issue]·Closes #를 작성자 표시로 보지 않는다."""
+    return HTML_COMMENT.sub('', body or '')
+
+
 def opted_out(pr):
     labels = {l.get('name') for l in pr.get('labels') or []}
-    return OPT_OUT_LABEL in labels or OPT_OUT_TEXT in (pr.get('body') or '')
+    return OPT_OUT_LABEL in labels or OPT_OUT_TEXT in visible(pr.get('body'))
 
 
 def linked_issues(body):
-    return sorted({int(m.group(3)) for m in LINKED.finditer(body or '')})
-
-
-def jira_key(*texts):
-    for text in texts:
-        m = JIRA.search(text or '')
-        if m:
-            return m.group(0)
-    return None
+    return sorted({int(m.group(3)) for m in LINKED.finditer(visible(body))})
 
 
 def kst(iso):
@@ -195,14 +192,13 @@ def record_body(pr, record):
     head = (pr.get('head') or {}).get('ref', '?')
     base = (pr.get('base') or {}).get('ref', '?')
     author = (pr.get('user') or {}).get('login', '?')
-    jira = jira_key(pr.get('title'), head, pr.get('body')) or '없음'
     parts = [
         marker(number),
         f'> PR #{number}이 한 번에 통과하지 못해 병합할 때 자동으로 남긴 기록이다. 사유: {" · ".join(reasons(pr, record))}',
         '> 원인·해결은 PR 본문 `## 트러블슈팅` 절에서 옮겼다. 비어 있으면 이 이슈를 직접 고치거나 AI 세션에 이 이슈 번호를 주고 채워 달라고 한다.',
         '',
         f'- PR: #{number} `{head}` → `{base}` · 작성자 {author} · 병합 {kst(pr.get("merged_at"))}'
-        f' · 병합 커밋 `{(pr.get("merge_commit_sha") or "")[:7]}` · Jira: {jira}',
+        f' · 병합 커밋 `{(pr.get("merge_commit_sha") or "")[:7]}`',
         '',
     ]
     trouble = find_section(secs, '트러블슈팅')
@@ -315,14 +311,22 @@ def collect(gh, pr):
     reviews = change_requests(list(gh.pages(f'/pulls/{number}/reviews')))
     shas = {c['sha'] for c in gh.pages(f'/pulls/{number}/commits', limit=3)}
     branch = urllib.parse.quote((pr.get('head') or {}).get('ref', ''), safe='')
-    runs = [r for r in gh.pages(f'/actions/workflows/{VALIDATION_WORKFLOW}/runs?branch={branch}',
-                                key='workflow_runs', limit=3)
-            if r.get('head_sha') in shas and r.get('conclusion') == 'failure']
-    runs.sort(key=lambda r: r['created_at'])
+    runs = []  # 실패한 시도: (run, 시도 번호). "실패한 작업만 다시 실행"으로 통과한 run은 이전 시도를 본다
+    for r in gh.pages(f'/actions/workflows/{VALIDATION_WORKFLOW}/runs?branch={branch}',
+                      key='workflow_runs', limit=3):
+        if r.get('head_sha') not in shas:
+            continue
+        attempt = r.get('run_attempt') or 1
+        if r.get('conclusion') == 'failure':
+            runs.append((r, attempt))
+        for n in range(1, attempt):
+            if gh.api(f'/actions/runs/{r["id"]}/attempts/{n}').get('conclusion') == 'failure':
+                runs.append((r, n))
+    runs.sort(key=lambda x: (x[0]['created_at'], x[1]))
     failures = []
-    for r in runs[-3:]:
+    for r, n in runs[-3:]:
         jobs = []
-        for job in gh.pages(f'/actions/runs/{r["id"]}/jobs', key='jobs', limit=1):
+        for job in gh.pages(f'/actions/runs/{r["id"]}/attempts/{n}/jobs', key='jobs', limit=1):
             if job.get('conclusion') != 'failure':
                 continue
             steps = [s['name'] for s in job.get('steps') or [] if s.get('conclusion') == 'failure']
@@ -331,7 +335,8 @@ def collect(gh, pr):
             except Exception as e:  # 로그 만료·삭제
                 errors = [f'(로그를 읽지 못함: {type(e).__name__})']
             jobs.append({'name': job['name'], 'steps': steps, 'errors': errors})
-        failures.append({'url': r['html_url'], 'sha': r['head_sha'], 'created_at': r['created_at'], 'jobs': jobs})
+        url = r['html_url'] + (f'/attempts/{n}' if n != (r.get('run_attempt') or 1) else '')
+        failures.append({'url': url, 'sha': r['head_sha'], 'created_at': r['created_at'], 'jobs': jobs})
     fixes = []
     if failures:
         try:
@@ -381,6 +386,11 @@ def handle_merged(gh, pr):
     body = record_body(pr, record)
     linked = linked_issues(pr.get('body'))
     if linked:
+        # 같은 작업을 다시 실행해도 댓글이 두 번 달리지 않게 표식을 확인한다
+        if any((c.get('body') or '').startswith(marker(number))
+               for c in gh.pages(f'/issues/{linked[0]}/comments')):
+            print(f'PR #{number}: already recorded on #{linked[0]}')
+            return
         gh.api(f'/issues/{linked[0]}/comments', 'POST', {'body': body})
         print(f'PR #{number}: recorded as comment on #{linked[0]}')
         return
