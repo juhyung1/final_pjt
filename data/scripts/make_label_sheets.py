@@ -121,7 +121,8 @@ def parse_sheet(path):
 
 
 def collect(sheets_root, gold_dir, force, expect=None):
-    """채운 작업지를 모아 csv 로 쓴다. expect 가 있으면 분담대로 모두 채웠는지도 본다."""
+    """채운 작업지를 모아 csv 로 쓴다. 하나라도 안 채웠으면 쓰지 않는다 (합의는 한쪽만 채워도 된다).
+    expect 는 {(이름, 공고 id, 방식)}. 있으면 사람마다 분담대로 작업지가 있는지 본다 (교차 8건이 두 사람 모두에게 있어야 일치도가 8건)."""
     sheets = {}  # (labeler, pid, mode) → rows
     for who in LABELERS:
         for f in sorted((sheets_root / who).glob("*.md")):
@@ -144,12 +145,10 @@ def collect(sheets_root, gold_dir, force, expect=None):
         if len(filled) == 2 and len({tuple(r) for r in filled.values()}) == 2:
             sys.exit(f"합의 공고 {pid}: 두 사람 작업지 내용이 다르다. 한쪽만 채우거나 같게 맞춘다")
         main_rows += [(pid, s, t, "합의", n) for s, t, n in next(iter(filled.values()))]
+    if expect is not None and set(sheets) != expect:
+        sys.exit(f"작업지가 분담과 다르다: 빠짐 {sorted(expect - set(sheets))}, 남음 {sorted(set(sheets) - expect)}")
     if empty:
-        print("아직 안 채운 작업지:", ", ".join(empty))
-    if expect is not None:
-        got = {p for (_, p, _) in sheets}
-        if got != expect:
-            sys.exit(f"작업지가 분담과 다르다: 빠짐 {sorted(expect - got)}, 남음 {sorted(got - expect)}")
+        sys.exit("아직 안 채운 작업지가 있어 csv 를 쓰지 않는다: " + ", ".join(empty))
     outputs = {gold_dir / f"labels_cross_{who}.csv": cross[who] for who in LABELERS}
     outputs[gold_dir / "labels.csv"] = main_rows
     for path, rows in outputs.items():
@@ -180,7 +179,9 @@ def main():
         rehearsal = bool(args.sheets_dir or args.gold_dir)
         if rehearsal and not (args.sheets_dir and args.gold_dir):
             sys.exit("연습은 --sheets-dir 와 --gold-dir 를 함께 준다 (실제 정답 폴더에 섞이지 않게)")
-        expect = None if rehearsal else check_split(load_postings())
+        if not rehearsal:
+            check_split(load_postings())
+        expect = None if rehearsal else {(who, pid, mode) for who in LABELERS for pid, mode in assignment(who)}
         collect(Path(args.sheets_dir) if rehearsal else SHEETS, Path(args.gold_dir) if rehearsal else GOLD_DIR,
                 args.force, expect)
         return

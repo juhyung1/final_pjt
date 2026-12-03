@@ -43,7 +43,7 @@
 1. 정답 확정
    1. 작업지 만들기: `make_label_sheets.py --labeler 임주형 --final-label`, 유예린도 같게
    2. 작업지 "## 라벨" 표 채우기 (교차는 각자, 합의는 한쪽 폴더에만, 6번은 임주형). 기술이 없는 공고는 skill 칸에 `없음`
-   3. `make_label_sheets.py --collect` → `labels_cross_임주형.csv`·`labels_cross_유예린.csv`·`labels.csv`(합의 11·단독 1). 안 채운 작업지를 알려 준다
+   3. `make_label_sheets.py --collect` → `labels_cross_임주형.csv`·`labels_cross_유예린.csv`·`labels.csv`(합의 11·단독 1). 사람마다 분담대로 작업지가 있는지 보고, 안 채운 작업지가 하나라도 있으면 쓰지 않고 알려 준다
    4. `eval_extract.py --agreement` → 다른 줄을 합의해 교차 8건을 `labels.csv`에 `labeler=합의`로 더한다 (이 뒤에 `--collect`를 다시 하면 `--force`가 필요하고, 더한 줄이 지워진다)
    5. 같은 기술의 다른 표기를 `aliases.csv`에
 2. 고정한 프롬프트로 평가용 추출: `python -X utf8 data/scripts/tune_extract.py --split EVAL --final-eval` → `data/eval/extract_eval/<버전>/`
