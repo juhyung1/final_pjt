@@ -1,3 +1,459 @@
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { toApiError } from '@/api/http'
+import {
+  COMMENT_MAX,
+  boardLabel,
+  createComment,
+  deleteComment,
+  deletePost,
+  formatDateTime,
+  getPost,
+  listComments,
+  updateComment,
+} from '@/api/posts'
+import BaseButton from '@/components/base/BaseButton.vue'
+import BaseConfirm from '@/components/base/BaseConfirm.vue'
+import BaseSpinner from '@/components/base/BaseSpinner.vue'
+import BaseTextarea from '@/components/base/BaseTextarea.vue'
+import PostAuthor from '@/components/community/PostAuthor.vue'
+import LoadError from '@/components/record/LoadError.vue'
+import { useAuthStore } from '@/stores/auth'
+
+// S-24 게시글 상세 (공개, 댓글 쓰기는 회원).
+// 수정·삭제 버튼은 서버가 준 mine 으로만 보인다. 익명 글은 작성자 id 가 응답에 없기 때문이다.
+const COMMENT_PAGE = 50
+
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+const id = computed(() => route.params.id)
+
+const post = ref(null)
+const loading = ref(false)
+const error = ref(null)
+const notFound = computed(() => error.value?.status === 404)
+
+const comments = ref([])
+const commentTotal = ref(0)
+const commentPage = ref(0)
+const commentsLoading = ref(false)
+const commentsError = ref(null)
+const hasMoreComments = computed(() => comments.value.length < commentTotal.value)
+
+let seq = 0
+async function load() {
+  const mySeq = ++seq
+  loading.value = true
+  error.value = null
+  post.value = null
+  comments.value = []
+  try {
+    const data = await getPost(id.value)
+    if (mySeq !== seq) return
+    post.value = data
+    loadComments(0)
+  } catch (e) {
+    if (mySeq !== seq) return
+    error.value = toApiError(e)
+  } finally {
+    if (mySeq === seq) loading.value = false
+  }
+}
+
+async function loadComments(nextPage) {
+  const mySeq = seq
+  commentsLoading.value = true
+  commentsError.value = null
+  try {
+    const data = await listComments(id.value, { page: nextPage, size: COMMENT_PAGE })
+    if (mySeq !== seq) return
+    comments.value = nextPage === 0 ? data.content : [...comments.value, ...data.content]
+    commentTotal.value = data.totalElements ?? data.content.length
+    commentPage.value = nextPage
+  } catch (e) {
+    if (mySeq !== seq) return
+    commentsError.value = toApiError(e)
+  } finally {
+    if (mySeq === seq) commentsLoading.value = false
+  }
+}
+
+watch(
+  () => (route.name === 'PostDetail' ? id.value : null),
+  (value) => {
+    if (value !== null) load()
+  },
+  { immediate: true },
+)
+
+// --- 글 삭제 ---
+const deleteOpen = ref(false)
+const deleting = ref(false)
+const deleteError = ref('')
+async function onDeletePost() {
+  deleting.value = true
+  deleteError.value = ''
+  try {
+    await deletePost(id.value)
+    deleteOpen.value = false
+    router.push({ name: 'CommunityList', query: { board: post.value.boardType } })
+  } catch (e) {
+    deleteError.value = toApiError(e).message
+  } finally {
+    deleting.value = false
+  }
+}
+
+// --- 댓글 쓰기 ---
+const newComment = ref('')
+const commentSaving = ref(false)
+const commentError = ref('')
+const loginLink = computed(() => ({ path: '/login', query: { redirect: route.fullPath } }))
+
+async function onAddComment() {
+  const body = newComment.value
+  if (!body.trim()) {
+    commentError.value = '댓글을 적어 주세요.'
+    return
+  }
+  commentSaving.value = true
+  commentError.value = ''
+  try {
+    const created = await createComment(id.value, body)
+    // 오래된 순 목록이라 끝까지 불러왔을 때만 바로 붙인다. 아니면 개수만 늘리고 "더 보기"로 본다.
+    if (!hasMoreComments.value) comments.value = [...comments.value, created]
+    commentTotal.value += 1
+    newComment.value = ''
+  } catch (e) {
+    const err = toApiError(e)
+    commentError.value = err.fieldErrors[0]?.reason ?? err.message
+  } finally {
+    commentSaving.value = false
+  }
+}
+
+// --- 댓글 수정·삭제 (본인 댓글만, mine) ---
+const editingId = ref(null)
+const editBody = ref('')
+const editSaving = ref(false)
+const editError = ref('')
+
+function startEdit(comment) {
+  editingId.value = comment.id
+  editBody.value = comment.body
+  editError.value = ''
+}
+
+async function saveEdit(comment) {
+  if (!editBody.value.trim()) {
+    editError.value = '댓글을 적어 주세요.'
+    return
+  }
+  editSaving.value = true
+  editError.value = ''
+  try {
+    const updated = await updateComment(comment.id, editBody.value)
+    comments.value = comments.value.map((c) => (c.id === updated.id ? updated : c))
+    editingId.value = null
+  } catch (e) {
+    const err = toApiError(e)
+    editError.value = err.fieldErrors[0]?.reason ?? err.message
+  } finally {
+    editSaving.value = false
+  }
+}
+
+const removeTarget = ref(null)
+const removeOpen = ref(false)
+const removing = ref(false)
+const removeError = ref('')
+function askRemove(comment) {
+  removeTarget.value = comment
+  removeError.value = ''
+  removeOpen.value = true
+}
+async function onRemoveComment() {
+  removing.value = true
+  removeError.value = ''
+  try {
+    await deleteComment(removeTarget.value.id)
+    comments.value = comments.value.filter((c) => c.id !== removeTarget.value.id)
+    commentTotal.value = Math.max(0, commentTotal.value - 1)
+    removeOpen.value = false
+  } catch (e) {
+    const err = toApiError(e)
+    // 이미 지워졌으면 목록에서만 빼고 닫는다.
+    if (err.status === 404) {
+      comments.value = comments.value.filter((c) => c.id !== removeTarget.value.id)
+      removeOpen.value = false
+    } else {
+      removeError.value = err.message
+    }
+  } finally {
+    removing.value = false
+  }
+}
+
+const edited = (item) => item.updatedAt && item.createdAt && item.updatedAt !== item.createdAt
+</script>
+
 <template>
-  <h1>S-24 게시글 상세</h1>
+  <div class="page">
+    <nav aria-label="이동">
+      <RouterLink :to="{ name: 'CommunityList', query: post ? { board: post.boardType } : {} }">
+        ← 목록
+      </RouterLink>
+    </nav>
+
+    <div v-if="loading" class="page__center"><BaseSpinner size="lg" /></div>
+
+    <LoadError
+      v-else-if="notFound"
+      message="글을 찾을 수 없어요. 지워졌거나 볼 수 없는 글이에요."
+    >
+      <BaseButton variant="secondary" @click="router.push({ name: 'CommunityList' })">목록으로</BaseButton>
+    </LoadError>
+
+    <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
+      <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>
+    </LoadError>
+
+    <template v-else-if="post">
+      <article class="post">
+        <header class="post__head">
+          <p class="post__board">
+            {{ boardLabel(post.boardType) }}<template v-if="post.jobRoleName"> · {{ post.jobRoleName }}</template>
+          </p>
+          <h1 class="post__title">{{ post.title }}</h1>
+          <div class="post__meta">
+            <PostAuthor :author="post.author" />
+            <time :datetime="post.createdAt">{{ formatDateTime(post.createdAt) }}</time>
+            <span v-if="edited(post)">(수정됨)</span>
+          </div>
+        </header>
+
+        <p class="post__body">{{ post.body }}</p>
+
+        <div v-if="post.mine" class="post__actions">
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            @click="router.push({ name: 'PostEdit', params: { id: post.id } })"
+          >
+            수정
+          </BaseButton>
+          <BaseButton variant="danger" size="sm" @click="deleteOpen = true">삭제</BaseButton>
+        </div>
+      </article>
+
+      <section class="comments" aria-labelledby="comments-title">
+        <h2 id="comments-title" class="comments__title">댓글 {{ commentTotal }}</h2>
+
+        <LoadError
+          v-if="commentsError"
+          :message="commentsError.message"
+          :request-id="commentsError.requestId"
+        >
+          <BaseButton variant="secondary" size="sm" @click="loadComments(0)">다시 시도</BaseButton>
+        </LoadError>
+
+        <p v-else-if="!commentsLoading && comments.length === 0" class="comments__empty">
+          첫 댓글을 남겨 보세요.
+        </p>
+
+        <ul v-if="comments.length" class="comments__list">
+          <li v-for="comment in comments" :key="comment.id" class="comment">
+            <div class="comment__meta">
+              <PostAuthor :author="comment.author" />
+              <time :datetime="comment.createdAt">{{ formatDateTime(comment.createdAt) }}</time>
+              <span v-if="edited(comment)">(수정됨)</span>
+            </div>
+
+            <form v-if="editingId === comment.id" class="comment__edit" @submit.prevent="saveEdit(comment)">
+              <BaseTextarea
+                v-model="editBody"
+                label="댓글 수정"
+                rows="3"
+                :maxlength="COMMENT_MAX"
+                :error="editError"
+              />
+              <div class="comment__actions">
+                <BaseButton type="submit" size="sm" :loading="editSaving">저장</BaseButton>
+                <BaseButton variant="ghost" size="sm" :disabled="editSaving" @click="editingId = null">
+                  취소
+                </BaseButton>
+              </div>
+            </form>
+            <template v-else>
+              <p class="comment__body">{{ comment.body }}</p>
+              <div v-if="comment.mine" class="comment__actions">
+                <BaseButton variant="ghost" size="sm" @click="startEdit(comment)">수정</BaseButton>
+                <BaseButton variant="ghost" size="sm" @click="askRemove(comment)">삭제</BaseButton>
+              </div>
+            </template>
+          </li>
+        </ul>
+
+        <div v-if="commentsLoading" class="page__center"><BaseSpinner /></div>
+        <BaseButton
+          v-else-if="hasMoreComments && !commentsError"
+          variant="secondary"
+          size="sm"
+          @click="loadComments(commentPage + 1)"
+        >
+          댓글 더 보기
+        </BaseButton>
+
+        <form v-if="auth.isLoggedIn" class="comments__form" @submit.prevent="onAddComment">
+          <BaseTextarea
+            v-model="newComment"
+            label="댓글 쓰기"
+            rows="3"
+            :maxlength="COMMENT_MAX"
+            :hint="`${newComment.length} / ${COMMENT_MAX}`"
+            :error="commentError"
+          />
+          <BaseButton type="submit" :loading="commentSaving">댓글 등록</BaseButton>
+        </form>
+        <p v-else class="comments__login">
+          <RouterLink :to="loginLink">로그인</RouterLink>하면 댓글을 쓸 수 있어요.
+        </p>
+      </section>
+    </template>
+
+    <BaseConfirm
+      v-model="deleteOpen"
+      title="글을 지울까요?"
+      message="댓글도 함께 지워지고 되돌릴 수 없어요."
+      confirm-label="삭제"
+      danger
+      :loading="deleting"
+      :error="deleteError"
+      @confirm="onDeletePost"
+    />
+    <BaseConfirm
+      v-model="removeOpen"
+      title="댓글을 지울까요?"
+      message="지운 댓글은 되돌릴 수 없어요."
+      confirm-label="삭제"
+      danger
+      :loading="removing"
+      :error="removeError"
+      @confirm="onRemoveComment"
+    />
+  </div>
 </template>
+
+<style scoped>
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.page__center {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-6);
+}
+
+.post {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.post__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.post__board {
+  font-size: var(--font-size-sm);
+  color: var(--color-primary-600);
+}
+
+.post__title {
+  overflow-wrap: anywhere;
+}
+
+.post__meta,
+.comment__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* 줄바꿈을 그대로 보인다. 본문은 글자로만 그리므로(v-html 아님) 스크립트가 실행되지 않는다. */
+.post__body,
+.comment__body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.post__actions,
+.comment__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.post__actions {
+  justify-content: flex-end;
+}
+
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.comments__title {
+  font-size: var(--font-size-md);
+}
+
+.comments__empty,
+.comments__login {
+  color: var(--color-text-muted);
+}
+
+.comments__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.comment__edit,
+.comments__form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.comment__edit > :first-child,
+.comments__form > :first-child {
+  align-self: stretch;
+}
+</style>
