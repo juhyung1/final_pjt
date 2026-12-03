@@ -192,12 +192,12 @@ jobs:
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        github.event.comment.user.login == 'chatgpt-codex-connector[bot]' &&
        github.event.comment.user.id == 199175422 &&
-       (contains(github.event.comment.body, '"status":"failed"') ||
-        contains(github.event.comment.body, 'You have reached your Codex usage limits for code reviews')))
+       contains(github.event.comment.body, '<!-- codex-pull-request-review-summary -->') &&
+       contains(github.event.comment.body, '"status":"failed"'))
     permissions:
       contents: read
       pull-requests: read
-      issues: write
+      issues: read
     concurrency:
       group: codex-review-watch-${{ github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id }}
       cancel-in-progress: false
@@ -205,17 +205,16 @@ jobs:
     timeout-minutes: 8
     steps:
       # No checkout of untrusted PR code; only API metadata is read.
-      - name: Report missing or failed Codex reviews
+      - name: Classify the review alert
         id: review_watch
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
         run: |
           python3 - <<'PY'
           import datetime as dt
           import json
           import os
+          from pathlib import Path
           import re
           import time
           import urllib.error
@@ -307,18 +306,6 @@ jobs:
           def safe(value):
               return re.sub(r'[\r\n\t]+', ' ', str(value)).replace('@', '＠').replace('<', '‹').replace('>', '›').replace('[', '(').replace(']', ')').replace('*', '').replace('\x60', '')[:200]
           
-          def send(text):
-              target = os.environ.get('MM_WEBHOOK', '')
-              if not target.startswith('https://meeting.ssafy.com/hooks/'):
-                  raise RuntimeError('Mattermost webhook unavailable')
-              req = urllib.request.Request(target, data=json.dumps({'text': text}, ensure_ascii=False).encode(), method='POST', headers={'Content-Type': 'application/json'})
-              try:
-                  with urllib.request.urlopen(req, timeout=20) as response:
-                      if response.status != 200 or response.read().strip() != b'ok':
-                          raise RuntimeError('Mattermost did not acknowledge')
-              except Exception:
-                  raise RuntimeError('Mattermost delivery failed') from None
-          
           def inspect(number, expected_head, allow_missing):
               pr = api(f'/pulls/{number}')
               if not eligible(pr):
@@ -330,7 +317,7 @@ jobs:
               kind = classify(head, rows, allow_missing)
               if not kind or already_sent(rows, head, kind):
                   return
-              # Re-read before sending to exclude a new revision or a review just started.
+              # Re-read before claiming to exclude a new revision or a review just started.
               pr = api(f'/pulls/{number}')
               if not eligible(pr) or pr['head']['sha'] != head:
                   return
@@ -346,8 +333,18 @@ jobs:
               reason = {'missing': '5분 이상 최신 커밋 리뷰 기록 없음', 'quota': 'Codex 리뷰 사용량 한도 초과', 'failed': 'Codex 리뷰 실패 · PR 상세 확인'}[kind]
               message = f'⏸️ **{title_prefix}**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 검토 커밋: {tick}{sha}{tick}\n- 결과: {reason}'
               message += '\n- 조치: 리뷰 상태 확인'
-              send(message)
-              api(f'/issues/{number}/comments', 'POST', {'body': marker(head, kind) + '\nMattermost 리뷰 상태 알림 전송 기록 (자동).'})
+              # Map quota and generic failure to the same alert category for this revision.
+              if not re.fullmatch(r'[0-9a-f]{40}', head):
+                  raise RuntimeError('Unexpected PR head SHA')
+              family = 'failure' if kind in {'quota', 'failed'} else kind
+              key = f'final-pjt-review-alert-v1-pr-{number}-{head}-{family}'
+              payload = Path(os.environ['RUNNER_TEMP']) / 'final-pjt-review-alert.json'
+              payload.write_text(json.dumps({'text': message}, ensure_ascii=False), encoding='utf-8')
+              claim = Path.home() / '.cache' / 'final-pjt-review-alert-claim'
+              claim.parent.mkdir(parents=True, exist_ok=True)
+              claim.write_text('claimed\n', encoding='utf-8')
+              with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+                  print(f'dedup_key={key}', file=output)
           
           def main():
               with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as file:
@@ -356,15 +353,19 @@ jobs:
                   run = event['workflow_run']
                   if run.get('workflow_id') != 436749191 or run.get('event') != 'pull_request':
                       return
-                  for row in run.get('pull_requests', []):
-                      number = int(row['number'])
-                      head = row.get('head', {}).get('sha')
-                      pr = api(f'/pulls/{number}')
-                      if head and eligible(pr) and pr['head']['sha'] == head:
-                          elapsed = (dt.datetime.now(dt.timezone.utc) - stamp(run['created_at'])).total_seconds()
-                          if elapsed < 300:
-                              time.sleep(min(300, max(0, 300 - elapsed)))
-                          inspect(number, head, True)
+                  rows = run.get('pull_requests') or []
+                  if len(rows) != 1:
+                      print('PR validation run has no unique associated PR; skipping review alert')
+                      return
+                  row = rows[0]
+                  number = int(row['number'])
+                  head = row.get('head', {}).get('sha')
+                  pr = api(f'/pulls/{number}')
+                  if head and eligible(pr) and pr['head']['sha'] == head:
+                      elapsed = (dt.datetime.now(dt.timezone.utc) - stamp(run['created_at'])).total_seconds()
+                      if elapsed < 300:
+                          time.sleep(min(300, max(0, 300 - elapsed)))
+                      inspect(number, head, True)
                   return
               else:
                   comment = event['comment']
@@ -376,6 +377,57 @@ jobs:
           if __name__ == '__main__':
               main()
           PY
-      - name: Record notification-only failure
-        if: steps.review_watch.outcome == 'failure'
-        run: echo '::warning::Mattermost review watch failed; inspect the notification step log. Code validation and merge gates are unchanged.'
+      # Only a constant claim file is cached. Never download archive contents or cache the webhook/payload.
+      - name: Check for an existing notification claim
+        id: existing_claim
+        if: steps.review_watch.outputs.dedup_key != ''
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/final-pjt-review-alert-claim
+          key: ${{ steps.review_watch.outputs.dedup_key }}
+          lookup-only: true
+
+      - name: Save notification claim before sending
+        if: steps.review_watch.outputs.dedup_key != '' && steps.existing_claim.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/final-pjt-review-alert-claim
+          key: ${{ steps.review_watch.outputs.dedup_key }}
+
+      - name: Verify the claim was persisted
+        id: saved_claim
+        if: steps.review_watch.outputs.dedup_key != '' && steps.existing_claim.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/final-pjt-review-alert-claim
+          key: ${{ steps.review_watch.outputs.dedup_key }}
+          lookup-only: true
+          fail-on-cache-miss: true
+
+      - name: Send the claimed review alert to Mattermost
+        if: steps.saved_claim.outputs.cache-hit == 'true'
+        env:
+          MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import urllib.request
+
+          def send(text):
+              target = os.environ.get('MM_WEBHOOK', '')
+              if not target.startswith('https://meeting.ssafy.com/hooks/'):
+                  raise RuntimeError('Mattermost webhook unavailable')
+              req = urllib.request.Request(target, data=json.dumps({'text': text}, ensure_ascii=False).encode(), method='POST', headers={'Content-Type': 'application/json'})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      if response.status != 200 or response.read().strip() != b'ok':
+                          raise RuntimeError('Mattermost did not acknowledge')
+              except Exception:
+                  raise RuntimeError('Mattermost delivery failed') from None
+
+          payload = Path(os.environ['RUNNER_TEMP']) / 'final-pjt-review-alert.json'
+          send(json.loads(payload.read_text(encoding='utf-8'))['text'])
+          print('Mattermost acknowledged the claimed review alert')
+          PY
