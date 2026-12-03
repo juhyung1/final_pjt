@@ -8,11 +8,14 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -44,6 +47,8 @@ import tools.jackson.databind.node.ObjectNode;
 public class AiJobRunner {
 
 	static final int MAX_ATTEMPTS = 2;
+	/** 결과 저장 트랜잭션을 교착 상태 등 잠금 실패로 지면 처음부터 다시 실행하는 최대 횟수 (W1-16 MySQL 점검). */
+	static final int MAX_SAVE_ATTEMPTS = 3;
 
 	private static final Logger log = LoggerFactory.getLogger(AiJobRunner.class);
 
@@ -191,6 +196,40 @@ public class AiJobRunner {
 
 	/** 결과와 (실험 제안이면 제안 행, 공고 추출이면 요구 역량 행을) 한 트랜잭션으로 저장한 뒤 SUCCEEDED 로 바꾼다. */
 	private void succeed(JobRow job, String body) {
+		retryOnLockFailure(() -> saveResult(job, body), attempt -> {
+			log.info("ai_job={} 결과 저장 잠금 충돌, 다시 저장 ({}회째)", job.id(), attempt + 1);
+			sleepQuietly(ThreadLocalRandom.current().nextLong(20, 100) * attempt);
+		});
+	}
+
+	/**
+	 * 같은 새 기술이 나오는 공고를 동시에 추출하면 MySQL 에서 기술 행 잠금과 다른 추출의 요구 삭제 범위 잠금이 엇갈려
+	 * 교착 상태가 날 수 있다 (12/03 점검, 5회 중 1회). 진 쪽 트랜잭션은 통째로 되돌려지므로 처음부터 다시 실행해도 된다.
+	 * 잠금 실패가 아닌 예외와 마지막 시도의 실패는 그대로 던진다.
+	 */
+	static void retryOnLockFailure(Runnable work, IntConsumer beforeRetry) {
+		for (int attempt = 1;; attempt++) {
+			try {
+				work.run();
+				return;
+			} catch (PessimisticLockingFailureException e) {
+				if (attempt >= MAX_SAVE_ATTEMPTS) {
+					throw e;
+				}
+				beforeRetry.accept(attempt);
+			}
+		}
+	}
+
+	private static void sleepQuietly(long millis) {
+		try {
+			Thread.sleep(millis);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	private void saveResult(JobRow job, String body) {
 		transaction.executeWithoutResult(status -> {
 			if ("EXPERIMENT".equals(job.feature())) {
 				for (JsonNode p : AiJobService.readBody(objectMapper, body).get("proposals")) {
