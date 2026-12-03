@@ -70,6 +70,13 @@ const setView = (next) => setQuery({ view: next === 'table' ? 'table' : null })
 const selectRole = (jobRoleId) => setQuery({ role: String(jobRoleId) })
 const closePanel = () => setQuery({ role: null })
 
+// S-28 역할 희망 카드로 간다. 근거 패널로 보던 직무가 있으면 그 직무를 미리 고른다.
+const openRoleCard = () =>
+  router.push({
+    name: 'RoleCard',
+    query: selectedId.value ? { jobRoleId: String(selectedId.value) } : {},
+  })
+
 let requestSeq = 0
 async function load() {
   const seq = ++requestSeq
@@ -170,9 +177,12 @@ onMounted(load)
           <span class="status" :class="`status--${statusView.tone}`">{{ statusView.label }}</span>
         </p>
       </div>
-      <BaseButton v-if="analysis" variant="secondary" :loading="running" @click="runAnalysis">
-        다시 분석
-      </BaseButton>
+      <div v-if="analysis" class="page__actions">
+        <BaseButton variant="secondary" @click="openRoleCard">카드 만들기</BaseButton>
+        <BaseButton variant="secondary" :loading="running" @click="runAnalysis">
+          다시 분석
+        </BaseButton>
+      </div>
     </header>
 
     <!-- 분석 기간: 기록이 있을 때만 보인다. 분석하기·다시 분석이 이 기간으로 요청한다. -->
@@ -305,6 +315,12 @@ onMounted(load)
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .page__meta {
