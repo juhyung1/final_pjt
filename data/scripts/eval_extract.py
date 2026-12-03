@@ -5,6 +5,7 @@
 사용:
   python -X utf8 data/scripts/eval_extract.py --self-test            # 가짜 데이터로 계산 확인 (본문 안 읽음)
   python -X utf8 data/scripts/eval_extract.py --pred data/eval/extract_eval/extract-v4 [--baseline]
+  python -X utf8 data/scripts/eval_extract.py --agreement            # 교차 라벨 두 사람의 일치도 (labels_cross_<이름>.csv)
 
 정답 파일 data/eval/extract_gold/labels.csv (한 줄 = 공고 하나의 기술 하나):
   posting_id, skill, requirement_type(REQUIRED·PREFERRED·UNSPECIFIED), labeler(임주형·유예린·합의), note
@@ -25,6 +26,7 @@ from tune_extract import POSTINGS, MAX_BODY, contains_name, norm  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 GOLD = ROOT / "data/eval/extract_gold/labels.csv"
 ALIASES = ROOT / "data/eval/extract_gold/aliases.csv"
+CROSS_FILES = {who: ROOT / f"data/eval/extract_gold/labels_cross_{who}.csv" for who in ("임주형", "유예린")}
 TUNE_DICT_FROM = ROOT / "data/eval/extract_tune/extract-v4"  # 사전 매칭 사전: 조정용 결과에서만 만든다 (평가용 정답에서 만들면 누설)
 TYPES = ["REQUIRED", "PREFERRED", "UNSPECIFIED"]
 RANK = {t: i for i, t in enumerate(TYPES)}
@@ -55,10 +57,28 @@ def merge(items, aliases):
 
 
 def load_gold(path=GOLD, aliases=None):
-    rows = defaultdict(list)
+    """한 공고의 정답은 한 출처(합의 또는 한 사람)여야 한다. 두 사람 줄이 섞이면 합집합이 되므로 멈춘다.
+    교차 라벨은 labels_cross_<이름>.csv 에 따로 적고, 합의한 결과만 labels.csv 에 넣는다."""
+    rows, sources = defaultdict(list), defaultdict(set)
     for r in csv.DictReader(path.open(encoding="utf-8")):
-        rows[r["posting_id"].strip()].append(((r.get("skill") or "").strip(), (r.get("requirement_type") or "").strip()))
+        pid = r["posting_id"].strip()
+        rows[pid].append(((r.get("skill") or "").strip(), (r.get("requirement_type") or "").strip()))
+        sources[pid].add((r.get("labeler") or "").strip())
+    mixed = sorted(pid for pid, s in sources.items() if len(s) > 1)
+    if mixed:
+        raise SystemExit(f"{path.name}: 한 공고에 labeler 가 섞였다 {mixed}. 교차 라벨은 labels_cross_<이름>.csv 에, 합의 결과만 여기에")
     return {pid: merge(items, aliases or {}) for pid, items in rows.items()}
+
+
+def agreement(a, b):
+    """두 사람의 교차 라벨 일치도. 기술 집합 F1(한쪽을 정답으로 본 micro F1, 대칭)과, 둘 다 적은 기술의 유형 일치율."""
+    common = sorted(a.keys() & b.keys())
+    s = score({p: a[p] for p in common}, {p: b[p] for p in common})
+    same = sum(n for k, n in s["confusion"].items() if k.split("->")[0] == k.split("->")[1])
+    return {"postings": len(common), "onlyOne": sorted(a.keys() ^ b.keys()), "skillF1": s["microF1"],
+            "bothSkills": s["tp"], "onlyFirst": s["fn"], "onlySecond": s["fp"],
+            "typeAgreement": round(same / s["tp"], 3) if s["tp"] else 0.0, "confusion": s["confusion"],
+            "perPosting": s["perPosting"]}
 
 
 def load_pred(directory, aliases):
@@ -159,6 +179,23 @@ def self_test():
         d = tune_dictionary(tmp)
     assert sorted(d) == ["Spring Boot", "스프링부트"], d
     assert set(baseline(["9"], d, aliases, {"9": "스프링부트 개발"})["9"]) == {"springboot"}
+
+    # 교차 라벨 일치도: 공고 1에서 둘 다 Java(유형 같음)·Spring Boot(유형 다름), 한쪽만 Kafka
+    a = {"1": merge([("Java", "REQUIRED"), ("Spring Boot", "REQUIRED"), ("Kafka", "PREFERRED")], aliases)}
+    b = {"1": merge([("java", "REQUIRED"), ("스프링부트", "PREFERRED")], aliases), "5": {}}
+    g = agreement(a, b)
+    assert (g["postings"], g["bothSkills"], g["onlyFirst"], g["onlySecond"]) == (1, 2, 1, 0), g
+    assert g["typeAgreement"] == 0.5 and g["onlyOne"] == ["5"] and g["skillF1"] == 0.8, g
+    # 한 공고에 두 사람 줄이 섞이면 멈춘다
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp, "labels.csv")
+        f.write_text("posting_id,skill,requirement_type,labeler,note\n1,Java,REQUIRED,임주형,\n1,Go,REQUIRED,유예린,\n",
+                     encoding="utf-8")
+        try:
+            load_gold(f)
+            raise AssertionError("섞인 labeler 를 받아들였다")
+        except SystemExit:
+            pass
     print("self-test ok")
 
 
@@ -168,9 +205,24 @@ def main():
     parser.add_argument("--pred", help="AI 추출 결과 폴더 (공고id.json, tune_extract.py --split EVAL --final-eval 결과)")
     parser.add_argument("--baseline", action="store_true", help="기술명 사전 매칭도 잰다 (평가용 본문을 읽는다)")
     parser.add_argument("--out", help="결과 JSON 저장 경로")
+    parser.add_argument("--agreement", action="store_true", help="교차 라벨 두 사람의 일치도 (labels_cross_<이름>.csv)")
     args = parser.parse_args()
     if args.self_test:
         self_test()
+        return
+    if args.agreement:
+        missing = [str(f) for f in CROSS_FILES.values() if not f.exists()]
+        if missing:
+            raise SystemExit(f"교차 라벨 파일이 없다: {missing}")
+        aliases = load_aliases()
+        first, second = (load_gold(f, aliases) for f in CROSS_FILES.values())
+        g = agreement(first, second)
+        print(f"교차 {g['postings']}건: 기술 F1 {g['skillF1']:.3f} (둘 다 {g['bothSkills']}, 임주형만 {g['onlyFirst']},"
+              f" 유예린만 {g['onlySecond']}), 유형 일치율 {g['typeAgreement']:.3f}")
+        if g["onlyOne"]:
+            print("한쪽만 적은 공고:", g["onlyOne"])
+        if args.out:
+            Path(args.out).write_text(json.dumps(g, ensure_ascii=False, indent=2), encoding="utf-8")
         return
     if not args.pred:
         parser.error("--pred 또는 --self-test")

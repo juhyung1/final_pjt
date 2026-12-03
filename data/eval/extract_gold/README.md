@@ -21,13 +21,26 @@
 - 교차 라벨링: 직무마다 일부 공고를 둘이 따로 적고, 다른 줄은 합의해 `labeler=합의`로 확정한다.
 - 예외: 공고 6번은 임주형이 단독으로 적는다(`labeler=임주형`). 교차 라벨·합의 대상에서 뺀다. 아래 "평가 전 노출 기록" 참고.
 
+## 분담 (12/03 정함, 임주형 제안 · 유예린 확인 필요)
+
+| 방식 | 공고 | 적는 곳 |
+|---|---|---|
+| 교차 (직무마다 2건) | 1·5 · 11·14 · 23·24 · 31·33 (8건) | 두 사람이 따로 `labels_cross_임주형.csv`·`labels_cross_유예린.csv`(칸은 labels.csv와 같다). 상대 파일은 보지 않는다 |
+| 합의 | 8·9 · 15·16·20 · 25·29·30 · 34·36·38 (11건) | 둘이 함께 보며 `labels.csv`, `labeler=합의` |
+| 단독 | 6 | 임주형만 `labels.csv`, `labeler=임주형` |
+
+- 교차는 첫 두 평가용 공고(6번 제외)를 기계적으로 골랐다. 고른 사람의 판단이 들어가지 않게 하려고.
+- 교차 8건은 다 적은 뒤 `eval_extract.py --agreement`로 일치도(기술 집합 F1, 둘 다 적은 기술의 유형 일치율)를 재고, 다른 줄을 합의해 `labels.csv`(`labeler=합의`)에 넣는다. 교차 파일은 일치도 근거로 남긴다.
+- `labels.csv`의 한 공고에 두 사람 줄이 섞이면 채점 스크립트가 멈춘다(합집합이 되는 것을 막는다).
+- 작업지: `python -X utf8 data/scripts/make_label_sheets.py --labeler <이름> --final-label` → `data/eval/extract_gold/sheets/<이름>/`(git 제외). 공고마다 제목·본문·적을 곳·빈 표. `--final-label` 없이는 평가용 작업지를 만들지 않는다. 미리 확인은 `--check`(건수만)와 `--tune-sample <조정용 id> --out <폴더>`.
+
 ## aliases.csv
 
 `alias,canonical`. 표기가 다른 같은 기술(`스프링부트,Spring Boot`)을 하나로 센다. 대소문자·공백·`.`·`-`·`_`·`/` 차이는 따로 적지 않아도 같게 본다.
 
 ## 평가 순서 (12/17~19)
 
-1. 정답 확정 (`labels.csv`, `aliases.csv`)
+1. 정답 확정: 작업지 만들기 → 교차 8건 따로 적기 → `eval_extract.py --agreement` → 합의 11건·교차 합의·6번 단독을 `labels.csv`에, 별칭을 `aliases.csv`에
 2. 고정한 프롬프트로 평가용 추출: `python -X utf8 data/scripts/tune_extract.py --split EVAL --final-eval` → `data/eval/extract_eval/<버전>/`
 3. 채점: `python -X utf8 data/scripts/eval_extract.py --pred data/eval/extract_eval/<버전> --baseline --out data/eval/extract_eval/<버전>/score.json`
 4. 05 문서 5.3 표·혼동행렬·실패 사례 채우기
