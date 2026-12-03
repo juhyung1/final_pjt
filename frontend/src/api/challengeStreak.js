@@ -35,6 +35,14 @@ export function dateOf(day) {
   return new Date(day * DAY_MS).toISOString().slice(0, 10)
 }
 
+/**
+ * 인증할 수 있는 마지막 날짜: 챌린지 종료일과 오늘(Asia/Seoul) 중 이른 날.
+ * 서버는 오늘 이후 날짜의 활동 인증을 409 ACTIVITY_IN_FUTURE 로 막으므로, 인증 후보를 이 날짜까지로 미리 줄인다.
+ */
+export function lastCertifiableDate(endDate, today = seoulToday()) {
+  return endDate < today ? endDate : today
+}
+
 /** 목표 달성 여부. 목표가 0 이하면 달성으로 보지 않는다(서버 progress 도 rate 0). */
 export function goalReached(achieved, targetCount) {
   return targetCount > 0 && achieved >= targetCount

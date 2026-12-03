@@ -5,6 +5,7 @@ import {
   dateOf,
   dayNumber,
   goalReached,
+  lastCertifiableDate,
   seoulToday,
   summarizeStreak,
   visibleWeekRange,
@@ -197,4 +198,21 @@ test('달력: 12주(84일) 이하는 접지 않고, 넘으면 기준 주 앞 8�
   // 시작 전이면 처음부터, 끝났으면 끝에서 12주
   assert.equal(visibleWeekRange(long, '2026-01-01').from, 0)
   assert.equal(visibleWeekRange(long, '2027-06-01').to, 29)
+})
+
+test('인증 후보의 마지막 날짜: 종료일과 오늘 중 이른 날(오늘 이후 활동은 뺀다)', () => {
+  assert.equal(lastCertifiableDate('2026-12-20', '2026-12-03'), '2026-12-03')
+  assert.equal(lastCertifiableDate('2026-11-20', '2026-12-03'), '2026-11-20')
+  assert.equal(lastCertifiableDate('2026-12-03', '2026-12-03'), '2026-12-03')
+  // 같은 규칙으로 후보를 거른다: 12/03 은 남고 12/04 이후는 빠진다.
+  const last = lastCertifiableDate('2026-12-20', '2026-12-03')
+  const kept = ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-10'].filter((d) => d <= last)
+  assert.deepEqual(kept, ['2026-12-02', '2026-12-03'])
+})
+
+test('자정 경계: 서울 날짜가 바뀌는 순간(UTC 15시)부터 다음 날 활동도 인증 후보가 된다', () => {
+  const before = seoulToday(new Date('2026-12-03T14:59:00Z'))
+  const after = seoulToday(new Date('2026-12-03T15:00:00Z'))
+  assert.equal(lastCertifiableDate('2026-12-20', before), '2026-12-03')
+  assert.equal(lastCertifiableDate('2026-12-20', after), '2026-12-04')
 })

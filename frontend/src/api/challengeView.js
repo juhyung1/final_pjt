@@ -3,7 +3,7 @@
 import http from './http'
 import { listExperiences } from './experiences'
 import { listExperiments } from './experiments'
-import { seoulToday } from './challengeStreak'
+import { lastCertifiableDate } from './challengeStreak'
 
 // --- 응답 정리: 백엔드 ChallengeDtos 의 필드 이름 그대로, 빠진 값만 채운다 ---
 
@@ -97,11 +97,7 @@ const PAGE_SIZE = 50
 const MAX_PAGES = 4
 
 const inRange = (date, start, end) => Boolean(date) && date >= start && date <= end
-// 서버는 오늘(Asia/Seoul) 이후 날짜의 활동 인증을 409 ACTIVITY_IN_FUTURE 로 막는다. 후보도 오늘까지로 미리 줄여서 그 오류를 볼 일이 없게 한다.
-const lastCertifiableDate = (endDate) => {
-  const today = seoulToday()
-  return endDate < today ? endDate : today
-}
+// 서버는 오늘(Asia/Seoul) 이후 날짜의 활동 인증을 409 ACTIVITY_IN_FUTURE 로 막는다. 후보도 오늘까지로 미리 줄여서 그 오류를 볼 일이 없게 한다(lastCertifiableDate).
 
 /** GET /checkins/{id} — 인증 내역의 체크인에서 경험 기록(S-08)으로 가려고 experienceId 를 얻는다. */
 export async function getCheckin(id) {
