@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fieldErrorMap, toApiError } from '@/api/http'
 import { getExperiment, listExperiments } from '@/api/experiments'
@@ -157,15 +157,24 @@ async function init() {
 watch(() => [route.name, route.params.id], init, { immediate: true })
 
 // --- 저장 ---
+// 저장 응답도 보낼 때의 initSeq 와 비교한다. 저장 중 다른 글 수정 화면으로 옮기거나 화면을 떠났으면
+// 이동·오류 표시를 하지 않는다(B 에 쓰던 내용을 A 상세로 끌고 가 버리지 않게).
+onBeforeUnmount(() => {
+  initSeq++
+})
+
 async function submit() {
+  const mySeq = initSeq
   formError.value = ''
   errors.value = validatePost(form.value)
   if (Object.keys(errors.value).length) return
   saving.value = true
   try {
     const saved = isEdit.value ? await updatePost(editId.value, form.value) : await createPost(form.value)
+    if (mySeq !== initSeq) return
     router.push({ name: 'PostDetail', params: { id: saved.id } })
   } catch (e) {
+    if (mySeq !== initSeq) return
     const err = toApiError(e)
     // 400 은 입력 아래에 보인다. 서버 코드로 칸을 찾고, 검증 오류는 fieldErrors 로 찾는다.
     const field = POST_ERROR_FIELDS[err.code]
