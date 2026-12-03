@@ -12,11 +12,13 @@
 
   <!--
     지금도 유효한 인증: 활동이 남아 있고, 그 날짜(체크인 날짜·실험 회고 저장일)가 아직 챌린지 기간 안이며 실험은 완료 상태.
+    체크인 날짜는 오늘(#{today}, Asia/Seoul) 이후면 세지 않는다. 체크인은 미래 날짜도 저장되므로, 인증 뒤 날짜를 미래로
+    고쳐 목표를 미리 채우지 못하게 한다 (12/03 W3-03, JL13 설계 확인 중 발견). 실험 날짜는 서버가 정하는 저장일이라 미래가 없다.
     인증 표에는 활동 FK 가 없어(종류가 둘) 활동을 지우거나 날짜를 고쳐도 인증 행이 남는다. 그래서 읽을 때 다시 확인한다.
     ct·ck·ex·r·ch 별칭을 쓰는 쿼리에서 WHERE 조건으로 넣는다.
   -->
   <sql id="validCertification">
-    ((ct.activity_type = 'CHECKIN' AND ck.done_date BETWEEN ch.start_date AND ch.end_date)
+    ((ct.activity_type = 'CHECKIN' AND ck.done_date BETWEEN ch.start_date AND ch.end_date AND ck.done_date &lt;= #{today})
       OR (ct.activity_type = 'EXPERIMENT' AND ex.status = 'COMPLETED'
           AND CAST(r.created_at AS DATE) BETWEEN ch.start_date AND ch.end_date))
   </sql>
