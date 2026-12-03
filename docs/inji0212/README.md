@@ -14,6 +14,7 @@
 - [게시판·댓글·직무별 후기 API](decisions/2026-12-02-게시판-댓글-API.md)
 - [게시판 화면 S-23~S-25](changes/2026-12-03-게시판-화면.md)
 - [개인화된 홈 API](decisions/2026-12-02-홈-API.md)
+- [권한·세션·CSRF 교차 테스트 (NF1305·NF1306)](changes/2026-12-03-권한-세션-CSRF-교차-테스트.md)
 
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)
 
