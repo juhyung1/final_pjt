@@ -95,13 +95,19 @@
     WHERE e.user_id = #{userId}
   </select>
 
-  <!-- 관심 직무마다 가장 최근 분석(근거가 지워진 분석 제외)의 점수. 분석이 없으면 점수 칸이 null. -->
+  <!-- 관심 직무마다 가장 최근 분석(근거가 지워진 분석 제외)의 점수. 분석이 없으면 점수 칸이 null.
+       근거 삭제는 저장 상태를 STALE 로만 바꾸고 INVALIDATED 는 조회 때 원본이 없는지로 정한다
+       (AnalysisService.status, findEvidenceStates). 그래서 저장 상태만 보지 않고 원본이 지워진 근거가 있는 분석을 뺀다
+       (12/03 W1-16 MySQL 점검에서 발견). -->
   <select id="findInterestRoles" resultType="com.ssafy.jobslab.domain.posting.dto.PostingDtos$InterestRoleRow">
     SELECT uir.job_role_id, sc.experience_score, sc.preference_score
     FROM user_interest_role uir
     LEFT JOIN analysis_score sc ON sc.job_role_id = uir.job_role_id
-      AND sc.snapshot_id = (SELECT MAX(id) FROM analysis_snapshot
-        WHERE user_id = #{userId} AND status &lt;&gt; 'INVALIDATED')
+      AND sc.snapshot_id = (SELECT MAX(s.id) FROM analysis_snapshot s
+        WHERE s.user_id = #{userId} AND s.status &lt;&gt; 'INVALIDATED'
+          AND NOT EXISTS (SELECT 1 FROM analysis_evidence ae WHERE ae.snapshot_id = s.id
+            AND NOT EXISTS (SELECT 1 FROM experience e WHERE ae.source_type = 'EXPERIENCE' AND e.id = ae.source_id)
+            AND NOT EXISTS (SELECT 1 FROM checkin c WHERE ae.source_type = 'CHECKIN' AND c.id = ae.source_id)))
     WHERE uir.user_id = #{userId}
   </select>
 

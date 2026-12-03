@@ -47,7 +47,7 @@
 
 | 언제 | 할 일 | 요청 |
 |---|---|---|
-| W1-16 1단계 통합 점검 (12/09) | 체크인→분석 연결을 MySQL에서 동시성까지 확인: 체크인 수정과 분석 생성이 겹쳐도 STALE 이 빠지지 않는지, 근거 삭제 뒤 INVALIDATED 분석이 추천순·비교·AI 입력에 쓰이지 않는지. H2 동시성 테스트는 통과, MySQL 은 미실행 점검 항목(스키마·시간대·동시 요청 6건): [점검 준비](handoffs/2026-12-02-W1-16-MySQL-점검-준비.md) | 이인지 (12/02) |
+| W1-16 MySQL 점검 문제 2 (동시 추출 교착) | 같은 새 기술이 나오는 공고 2건 동시 추출 때 한 작업이 교착 상태로 FAILED. 12/03 점검 결과: [점검 준비·결과](handoffs/2026-12-02-W1-16-MySQL-점검-준비.md#점검-결과-1203-로컬-mysql-84) | 12/03 점검 |
 | 팀원 로컬 MySQL | `ALTER TABLE ai_job ADD COLUMN posting_id BIGINT NULL AFTER job_role_id, ADD FOREIGN KEY (posting_id) REFERENCES job_posting(id);` (W2-09) | - |
 | 12/17~19 뒤 | 평가용 20건 요구 역량·기술을 검수해 `seed_requirements_v1`에 추가: [결정](decisions/2026-12-03-조정용-요구역량-시드.md) | 유예린 (12/03) |
 | 12/17~19 | 평가용 공고 6번 정답은 임주형 단독 라벨(12/03 평가 전 노출): [노출 기록](../../data/eval/extract_gold/README.md#평가-전-노출-기록) | 유예린 (12/03) |
