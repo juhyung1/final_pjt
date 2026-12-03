@@ -17,15 +17,18 @@ import {
   listExperimentCandidates,
   normalizeDetail,
 } from '@/api/challengeView'
+import { buildCalendar, seoulToday, summarizeStreak } from '@/api/challengeStreak'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseSpinner from '@/components/base/BaseSpinner.vue'
+import ChallengeBadgeRow from '@/components/challenge/ChallengeBadgeRow.vue'
 import ChallengeImage from '@/components/challenge/ChallengeImage.vue'
 import ChallengePeriodBadge from '@/components/challenge/ChallengePeriodBadge.vue'
+import ChallengeRecordCalendar from '@/components/challenge/ChallengeRecordCalendar.vue'
 import LoadError from '@/components/record/LoadError.vue'
 
-// S-27 챌린지 상세. 참여·취소, 달성도 막대, 체크인·실험 인증과 인증 내역을 한 화면에서 한다.
+// S-27 챌린지 상세. 참여·취소, 달성도 막대, 기록 현황(기록한 날·연속·배지, JL13), 체크인·실험 인증과 인증 내역을 한 화면에서 한다.
 // 인증·인증 취소는 서버가 "진행 중(period=ONGOING)이고 참여 중"일 때만 받는다. 화면도 서버가 준 period 로
 // 같은 기준을 써서 비활성으로 보여 준다(브라우저 날짜와 비교하지 않는다).
 const route = useRoute()
@@ -116,6 +119,33 @@ const lockedReason = computed(() => {
 
 const progress = computed(() => participation.value?.progress ?? null)
 const barWidth = computed(() => `${Math.max(0, Math.min(100, progress.value?.rate ?? 0))}%`)
+
+// --- 기록 현황(JL13): 인증 내역의 날짜로 화면에서 계산한다(서버 변경 없음). 규칙은 challengeStreak.js 에 있다. ---
+// 오늘은 Asia/Seoul 날짜. 상세를 새로 읽을 때마다(challenge 가 바뀔 때) 다시 구한다.
+const today = computed(() => (challenge.value ? seoulToday() : ''))
+const record = computed(() => {
+  if (!challenge.value || !participation.value || !progress.value) return null
+  return summarizeStreak({
+    certifications: participation.value.certifications,
+    startDate: challenge.value.startDate,
+    endDate: challenge.value.endDate,
+    period: period.value,
+    today: today.value,
+    achieved: progress.value.achieved,
+    targetCount: progress.value.targetCount,
+  })
+})
+const weeks = computed(() =>
+  record.value
+    ? buildCalendar({
+        startDate: challenge.value.startDate,
+        endDate: challenge.value.endDate,
+        today: today.value,
+        recordedCounts: record.value.recordedCounts,
+        futureCounts: record.value.futureCounts,
+      })
+    : [],
+)
 
 // --- 변경 요청 공통 처리 ---
 async function handleActionError(e, targetId, action) {
@@ -291,7 +321,7 @@ function openCheckin(cert) {
             </div>
             <div>
               <dt>목표</dt>
-              <dd>{{ challenge.targetCount }}회</dd>
+              <dd>{{ challenge.targetCount }}건</dd>
             </div>
           </dl>
           <p v-if="challenge.description" class="hero__desc">{{ challenge.description }}</p>
@@ -343,14 +373,39 @@ function openCheckin(cert) {
             aria-valuemin="0"
             :aria-valuemax="progress.targetCount"
             :aria-valuenow="Math.min(progress.achieved, progress.targetCount)"
-            :aria-valuetext="`${progress.achieved}회 인증, 목표 ${progress.targetCount}회`"
+            :aria-valuetext="`인증 ${progress.achieved}건, 목표 ${progress.targetCount}건`"
           >
             <div class="progress__bar" :style="{ width: barWidth }"></div>
           </div>
           <p class="progress__text">
-            <strong>{{ progress.achieved }}</strong> / {{ progress.targetCount }}회 ({{
+            인증 <strong>{{ progress.achieved }}</strong>건 / 목표 {{ progress.targetCount }}건 ({{
               progress.rate
             }}%)
+          </p>
+        </div>
+      </BaseCard>
+
+      <BaseCard v-if="joined && record" title="기록 현황">
+        <div class="record">
+          <p v-if="record.recordedDays === 0" class="record__summary">
+            아직 기록한 날이 없어요.
+          </p>
+          <p v-else class="record__summary">
+            <span>기록한 날 <strong>{{ record.recordedDays }}</strong>일</span>
+            <span aria-hidden="true"> · </span>
+            <span>최장 연속 <strong>{{ record.longestStreak }}</strong>일</span>
+            <template v-if="record.currentStreak !== null">
+              <span aria-hidden="true"> · </span>
+              <span>현재 연속 <strong>{{ record.currentStreak }}</strong>일</span>
+            </template>
+          </p>
+          <ChallengeRecordCalendar :weeks="weeks" :today="today" />
+          <ChallengeBadgeRow :badges="record.badges" />
+          <p v-if="record.futureCount > 0" class="hint">
+            오늘 이후 날짜의 인증 {{ record.futureCount }}건은 기록한 날과 연속에 세지 않아요.
+          </p>
+          <p class="hint">
+            같은 날 여러 번 인증해도 하루로 세요. 목표 횟수는 인증 건수 기준이에요.
           </p>
         </div>
       </BaseCard>
@@ -577,6 +632,19 @@ function openCheckin(cert) {
 
 .progress__text {
   font-size: var(--font-size-sm);
+}
+
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.record__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
 }
 
 .certify {

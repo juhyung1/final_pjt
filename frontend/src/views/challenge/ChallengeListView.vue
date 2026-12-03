@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listChallenges } from '@/api/challenges'
+import { goalReached } from '@/api/challengeStreak'
 import { formatPeriodRange, normalizeSummary } from '@/api/challengeView'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseEmpty from '@/components/base/BaseEmpty.vue'
@@ -73,6 +74,9 @@ load()
             <div class="card__badges">
               <ChallengePeriodBadge :period="item.period" />
               <span v-if="item.joined" class="joined">참여 중</span>
+              <span v-if="item.joined && goalReached(item.achieved, item.targetCount)" class="goal">
+                목표 달성
+              </span>
             </div>
             <h2 class="card__title">
               <RouterLink
@@ -94,8 +98,8 @@ load()
               <div>
                 <dt>목표</dt>
                 <dd>
-                  {{ item.targetCount }}회<template v-if="item.joined">
-                    (지금 {{ item.achieved }}회)</template
+                  {{ item.targetCount }}건<template v-if="item.joined">
+                    (지금 {{ item.achieved }}건)</template
                   >
                 </dd>
               </div>
@@ -175,6 +179,18 @@ load()
   border-radius: var(--radius-full);
   background: var(--color-success-50);
   color: var(--color-success-600);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-base);
+  white-space: nowrap;
+}
+
+.goal {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-warning-50);
+  color: var(--color-warning-600);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-base);

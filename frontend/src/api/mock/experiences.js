@@ -96,10 +96,27 @@ const checkins = [
     difficulty: null,
     doneDate: '2026-11-18',
   },
+  // 챌린지 mock(challenges.js)의 연속 기록·배지(JL13) 확인용: 여러 날에 걸친 체크인. 12-10 은 "오늘 이후 날짜"(인증 후보에서 빠지고 인증하면 409) 확인용이다.
+  ...[
+    [3, '2026-11-26'],
+    [4, '2026-11-27'],
+    [5, '2026-12-02'],
+    [6, '2026-12-03'],
+    [7, '2026-12-10'],
+  ].map(([id, doneDate]) => ({
+    id,
+    experienceId: 5,
+    jobRoleId: 1,
+    reason: 'VOLUNTEER',
+    retryIntent: 4,
+    immersion: 3,
+    difficulty: null,
+    doneDate,
+  })),
 ]
 
 let nextId = 6
-let nextCheckinId = 3
+let nextCheckinId = 8
 
 const nameOf = (id) => competencies.find((c) => c.id === id)?.displayName ?? ''
 
