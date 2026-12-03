@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import tools.jackson.databind.ObjectMapper;
 
-/** F1314·F1315 게시판·댓글 (JOB-55). */
+/** F1314·F1315 게시판·댓글 (W3-02). */
 @SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("test") @Transactional
 @WithMockUser(username = "post-me")
 class PostApiTest {

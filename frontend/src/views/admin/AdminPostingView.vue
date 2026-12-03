@@ -23,7 +23,7 @@ const roles = ref([])
 const rolesError = ref('')
 const size = 20
 const lastPage = computed(() => Math.max(0, Math.ceil(total.value / size) - 1))
-const splits = { TUNE: '조정용', EVAL: '평가용' }
+const splits = { TUNE: '조정용', EVAL: '평가용', NONE: '미지정' }
 const statuses = { PENDING: '대기', RUNNING: '진행 중', SUCCEEDED: '완료', FAILED: '실패' }
 const modalOpen = ref(false)
 const deleteTarget = ref(null)
@@ -60,7 +60,7 @@ async function loadRoles() {
 }
 function move(next) { page.value = next; load() }
 function blankForm() {
-  return { title: '', company: '', jobRoleId: '', careerCondition: 'ANY', sourceUrl: '', body: '', publishedAt: '', expiresAt: '', evalSplit: '' }
+  return { title: '', company: '', jobRoleId: '', careerCondition: 'ANY', sourceUrl: '', body: '', publishedAt: '', expiresAt: '', evalSplit: 'NONE' }
 }
 // 수정 버튼을 연달아 누르면 상세 응답 순서가 뒤바뀔 수 있다. 마지막으로 누른 요청의 응답만 폼에 넣는다.
 let editSeq = 0
@@ -82,7 +82,8 @@ async function edit(item) {
     if (seq !== editSeq) return
     editingId.value = item.id
     Object.assign(form, blankForm(), data)
-    for (const key of ['sourceUrl', 'body', 'publishedAt', 'expiresAt', 'evalSplit']) form[key] ??= ''
+    for (const key of ['sourceUrl', 'body', 'publishedAt', 'expiresAt']) form[key] ??= ''
+    form.evalSplit ??= 'NONE'
     errors.value = {}
     modalOpen.value = true
   } catch (e) { if (seq === editSeq) error.value = toApiError(e) }
@@ -140,7 +141,7 @@ onMounted(() => { load(); loadRoles() })
         <li v-for="item in items" :key="item.id" class="item">
           <RouterLink :to="{ name: 'PostingDetail', params: { id: item.id } }">{{ item.title }}</RouterLink>
           <p>{{ item.company }} · {{ item.jobRoleName }} · 마감 {{ item.expiresAt || '미정' }}</p>
-          <p>{{ splits[item.evalSplit] || item.evalSplit || '분류 없음' }} · 추출 {{ statuses[item.extractStatus] || (item.extractStatus ?? '실행 전') }}</p>
+          <p>{{ splits[item.evalSplit ?? 'NONE'] || item.evalSplit }} · 추출 {{ statuses[item.extractStatus] || (item.extractStatus ?? '실행 전') }}</p>
           <div class="actions">
             <BaseButton size="sm" variant="secondary" @click="edit(item)">수정</BaseButton>
             <BaseButton size="sm" variant="danger" @click="askDelete(item)">삭제</BaseButton>
@@ -169,7 +170,7 @@ onMounted(() => { load(); loadRoles() })
         <BaseTextarea v-model="form.body" label="본문" rows="8" :error="errors.body" />
         <BaseInput v-model="form.publishedAt" label="게시일" type="date" :error="errors.publishedAt" />
         <BaseInput v-model="form.expiresAt" label="마감일" type="date" :error="errors.expiresAt" />
-        <BaseSelect v-model="form.evalSplit" label="공고 구분"><option value="">미지정</option><option value="TUNE">조정용</option><option value="EVAL">평가용</option></BaseSelect>
+        <BaseSelect v-model="form.evalSplit" label="공고 구분"><option value="NONE">미지정</option><option value="TUNE">조정용</option><option value="EVAL">평가용</option></BaseSelect>
         <div class="actions"><BaseButton type="submit" :loading="saving" :disabled="!roles.length">저장</BaseButton><BaseButton variant="secondary" :disabled="saving" @click="modalOpen = false">취소</BaseButton></div>
       </form>
     </BaseModal>

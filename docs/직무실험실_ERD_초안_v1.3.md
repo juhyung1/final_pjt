@@ -22,7 +22,7 @@
 ## 공통 규칙
 
 - PK는 `bigint` 자동 증가. 모든 테이블에 `created_at`, 수정되는 테이블에는 `updated_at`을 둔다(다이어그램에서는 일부 생략).
-- 상태·종류 값은 `varchar` + 값 목록(CHECK 또는 서버 검증)으로 둔다. 다이어그램의 따옴표 안이 허용 값이다.
+- 상태·종류 값은 `varchar` + 값 목록(CHECK 또는 서버 검증)으로 둔다. 다이어그램의 따옴표 안이 허용 값이다. 12/03: 지금은 서버 검증만 두고, CHECK 추가는 WD-02에서 재검토한다.
 - 문자셋은 `utf8mb4`. 비밀번호는 해시만 저장한다.
 - 공공데이터 원천 테이블(ncs_unit, baseline_job_ability)은 읽기 전용으로 적재만 한다.
 - 탈퇴 시 개인 기록(경험·체크인·분석·실험·회고·스크랩)은 삭제하고 계정은 비활성화한다(명세서 16.4절). 게시글·댓글은 남기고 작성자를 '탈퇴한 사용자'로 표시한다(11/30 결정). users 행은 남으므로 author_id FK는 그대로 둔다.
@@ -74,13 +74,13 @@ erDiagram
   job_role ||--o{ job_role_external : "커리어넷"
   job_role {
     bigint id PK
-    varchar name "백엔드·프론트엔드·데이터·QA"
+    varchar name UK "백엔드·프론트엔드·데이터·QA"
     varchar baseline_type "POSTING·NCS"
     text description
   }
   ncs_unit {
     bigint id PK
-    varchar ncs_code
+    varchar ncs_code UK
     varchar sub_class_name "세분류"
     varchar unit_name "능력단위명"
     text definition
@@ -121,7 +121,7 @@ erDiagram
   job_role_external {
     bigint id PK
     bigint job_role_id FK
-    varchar provider "CAREERNET"
+    varchar provider "CAREERNET, external_code와 함께 UK"
     varchar external_code
     varchar job_name
     text summary
@@ -177,6 +177,8 @@ erDiagram
   analysis_snapshot ||--o{ analysis_evidence : "근거 참조"
   users ||--o{ ai_job : "요청"
   analysis_snapshot ||--o{ ai_job : "입력"
+  job_role ||--o{ ai_job : "실험 제안 대상 직무"
+  job_posting ||--o{ ai_job : "추출 대상 공고"
   ai_job ||--o| ai_result : "결과"
   ai_job ||--o{ ai_call_log : "호출 기록"
   analysis_snapshot {
@@ -213,6 +215,8 @@ erDiagram
     bigint id PK
     bigint owner_id FK
     bigint snapshot_id FK "NULL 허용"
+    bigint job_role_id FK "NULL 허용, EXPERIMENT"
+    bigint posting_id FK "NULL 허용, EXTRACT"
     varchar feature "BRIEFING·EXPERIMENT·RETRO·EXTRACT"
     varchar status "PENDING·RUNNING·SUCCEEDED·FAILED"
     varchar input_hash
@@ -278,7 +282,7 @@ erDiagram
     text actual "실제 수행"
     varchar output_link
     varchar difficulty
-    int retry_intent "1~5"
+    int retry_intent "1~5, NULL 허용"
     datetime created_at
   }
 ```
@@ -303,12 +307,13 @@ erDiagram
     bigint job_role_id FK
     varchar career_condition "NEWCOMER·EXPERIENCED·ANY"
     varchar source_url
+    longtext body "공고 원문 (추출 입력)"
     varchar ncs_codes
     date published_at
     date expires_at
     datetime collected_at
     varchar content_hash
-    varchar eval_split "TUNE·EVAL·NONE"
+    varchar eval_split "TUNE·EVAL·NONE, NOT NULL 기본 NONE"
     bigint registered_by FK "MANUAL일 때 운영자"
   }
   posting_requirement {
@@ -327,6 +332,9 @@ erDiagram
     bigint id PK
     bigint user_id FK
     bigint posting_id FK
+    varchar title_snapshot "저장할 때의 스냅샷"
+    varchar company_snapshot "저장할 때의 스냅샷"
+    date expires_at_snapshot "저장할 때의 스냅샷, NULL 허용"
     varchar reason "저장 이유"
     text note
     datetime saved_at
@@ -409,6 +417,9 @@ erDiagram
 | users | login_id 유일 | 중복 가입 방지 |
 | user_interest_role, role_competency, experience_competency | 두 키 묶음이 PK | 같은 연결 중복 방지 |
 | skill_alias | alias 유일 | 'Spring Boot / 스프링'을 한 기술로 정규화 |
+| job_role | name 유일 | 같은 직무 중복 방지 (12/03 코드에 맞춤) |
+| ncs_unit | ncs_code 유일 | 같은 능력단위 중복 적재 방지 (12/03 코드에 맞춤) |
+| job_role_external | (provider, external_code) 유일 | 같은 커리어넷 직업 중복 저장 방지 (12/03 코드에 맞춤) |
 | experiment | proposal_id 유일 (NULL 제외) | 수락 버튼을 연속 눌러도 실험 1건만 생성 |
 | retrospective, ai_result | experiment_id, ai_job_id 유일 | 1:1 |
 | ai_job | idempotency_key 유일 | 같은 AI 요청 중복 방지 |
@@ -438,6 +449,13 @@ erDiagram
 | job_posting.career_condition = NEWCOMER·EXPERIENCED·ANY | JL03 경력 필터용, 공고 등록 시 값 고정 (11/30 반영) |
 | ERD 총괄 = 유예린 | schema.sql 작성·Mapper는 이인지 그대로 (11/30 반영) |
 | ERD v1.3 승인 (12/01) | 총괄 유예린, schema.sql·Mapper 이인지. 팀 사전 합의, 12/02 회의에서 확인 |
+| ai_job.job_role_id·posting_id FK 추가 | 실험 제안의 대상 직무, 공고 추출의 대상 공고 (12/03 W0-08b, 코드에 맞춤) |
+| job_posting.body 추가 | 공고 원문. 요구 역량 추출 입력이고 인용 위치(quote_start·quote_end)의 기준 (12/03 W0-08b, 코드에 맞춤) |
+| job_posting.eval_split = NOT NULL, 기본 NONE | NULL과 NONE이 섞이지 않게 하나로 (12/03 W0-08b, 유예린 결정. 운영 DB는 `backend/migrations/2026-12-03-eval-split-not-null.sql`) |
+| scrap.title_snapshot·company_snapshot·expires_at_snapshot 추가 | 공고가 바뀌거나 지워져도 저장할 때의 제목·회사·마감일을 보여 줌 (12/03 W0-08b, 코드에 맞춤) |
+| job_role.name, ncs_unit.ncs_code, job_role_external (provider, external_code) 유일 | 코드에 있던 UNIQUE를 ERD에 표시 (12/03 W0-08b) |
+| retrospective.retry_intent = 1~5, NULL 허용 | checkin과 같은 표기로 (12/03 W0-08b, 코드에 맞춤) |
+| 값 목록 CHECK | 서버 검증 유지, WD-02에서 재검토 (12/03 W0-08b, 유예린 결정) |
 
 ## 여유 시 테이블 (지금은 만들지 않음)
 

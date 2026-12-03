@@ -30,7 +30,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * F1314·F1315 게시판·댓글 (JOB-55). GET /api/posts/** 는 공개(SecurityConfig), 나머지는 회원 + CSRF.
+ * F1314·F1315 게시판·댓글 (W3-02). GET /api/posts/** 는 공개(SecurityConfig), 나머지는 회원 + CSRF.
  * 작성자 본인 확인은 PostService 가 한다.
  */
 @Tag(name = "커뮤니티")
