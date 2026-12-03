@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.jayway.jsonpath.JsonPath;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
@@ -221,12 +222,44 @@ class SecurityCrossTest {
 		assertThat(fingerprintOfA()).isEqualTo(before);
 	}
 
-	/** 목록·요약 API 에 남의 데이터가 섞이지 않는다. B 의 응답에 A 의 표시 글자가 없어야 한다. */
+	/**
+	 * 목록·요약 API 가 B 자신의 id 만 돌려준다. 표시 글자만으로는 부족하다(Codex 리뷰, PR #90):
+	 * 분석 응답에는 점수·기간만 있고, 홈의 savedPostings 는 공고 제목만 있어 A 의 행이 섞여도 SECRET 이 나오지 않는다.
+	 * exact=true 는 id 집합이 정확히 같아야 하고, false 는 B 의 id 안에만 있으면 된다(알림처럼 개수가 상황마다 다른 것).
+	 */
+	@ParameterizedTest(name = "[{index}] B → GET {0} {1} = B 의 id 만 {2}")
+	@CsvSource(delimiter = '|', value = {
+			"/api/experiences|$.content[*].id|{bExp}|true",
+			"/api/checkins|$.content[*].id||true",
+			"/api/analyses|$.content[*].id|{bSnap}|true",
+			"/api/analyses/latest|$.id|{bSnap}|true",
+			"/api/experiments|$.content[*].id||true",
+			"/api/scraps|$.content[*].id||true",
+			"/api/home|$.recentExperiences[*].id|{bExp}|true",
+			"/api/home|$.ongoingExperiments[*].id||true",
+			"/api/home|$.retroExperiments[*].id||true",
+			"/api/home|$.savedPostings[*].postingId||true",
+			"/api/home|$.notices[*].experienceId|{bExp}|false" })
+	void 목록은_내_id만_돌려준다(String path, String idPath, String expectedIds, boolean exact) throws Exception {
+		String body = mvc.perform(as(b, call("GET", path, null))).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		Object read = JsonPath.read(body, idPath);
+		List<Long> actual = (read instanceof List<?> list ? list.stream() : Stream.of(read))
+				.filter(java.util.Objects::nonNull).map(v -> ((Number) v).longValue()).toList();
+		List<Long> expected = expectedIds == null ? List.of()
+				: Stream.of(fill(expectedIds).split(",")).map(Long::valueOf).toList();
+		if (exact) {
+			assertThat(actual).as(path + " " + idPath).containsExactlyInAnyOrderElementsOf(expected);
+		} else {
+			assertThat(actual).as(path + " " + idPath).isSubsetOf(expected);
+		}
+	}
+
+	/** 본문에 A 의 표시 글자가 들어가는 응답(글 제목·체크인 메모)은 글자로도 확인한다. */
 	@ParameterizedTest(name = "[{index}] B → GET {0} 에 A 데이터 없음")
 	@CsvSource({
-			"/api/experiences", "/api/checkins", "/api/checkins?experienceId={exp}", "/api/analyses", "/api/analyses/latest",
-			"/api/experiments", "/api/scraps", "/api/home", "/api/posts", "/api/posts?keyword=" + SECRET, "/api/users/{aId}",
-			"/api/challenges/{challenge}" })
+			"/api/experiences", "/api/checkins", "/api/checkins?experienceId={exp}", "/api/experiments", "/api/scraps",
+			"/api/posts", "/api/posts?keyword=" + SECRET, "/api/users/{aId}", "/api/challenges/{challenge}" })
 	void 목록에_남의_데이터가_섞이지_않는다(String path) throws Exception {
 		MvcResult result = mvc.perform(as(b, call("GET", path, null))).andReturn();
 		assertThat(result.getResponse().getStatus()).as(path).isIn(200, 404);
