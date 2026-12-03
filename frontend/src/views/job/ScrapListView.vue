@@ -48,7 +48,7 @@ onMounted(load)
     <template v-else>
       <BaseCard v-for="item in items" :key="item.id">
         <p>{{ item.company }}</p><h2><RouterLink :to="`/postings/${item.postingId}`">{{ item.title }}</RouterLink></h2>
-        <DeadlineBadge :end-date="item.expiresAt" /><p>저장 이유: {{ item.reason }}</p><p v-if="item.note">메모: {{ item.note }}</p>
+        <DeadlineBadge :end-date="item.expiresAt" :expired="item.expired" /><p>저장 이유: {{ item.reason }}</p><p v-if="item.note">메모: {{ item.note }}</p>
         <div class="actions"><BaseButton variant="secondary" @click="edit(item)">수정</BaseButton><BaseButton variant="secondary" @click="selected = item; error = ''; deleteOpen = true">삭제</BaseButton></div>
       </BaseCard>
       <nav v-if="total > 20" class="actions" aria-label="페이지 이동">

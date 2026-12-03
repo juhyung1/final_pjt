@@ -1,5 +1,6 @@
 // 스크랩(관심 공고) 목록·수정·삭제 API. 저장(POST /scraps)은 api/postings.js 의 createScrap 이 한다.
-// 응답은 백엔드 ScrapController.Scrap 이다: { id, postingId, title, company, expiresAt, reason, note, savedAt }.
+// 응답은 백엔드 ScrapController.Scrap 이다: { id, postingId, title, company, expiresAt, expired, reason, note, savedAt }.
+// expired 는 서버가 서울 날짜로 계산한 마감 여부다. 기기 날짜로 다시 계산하지 않는다.
 // 제목·회사·마감일은 공고 원본이 아니라 저장할 때의 스냅샷이다. 모두 회원 전용이고 남의 스크랩은 404(SCRAP_NOT_FOUND)다.
 import http from './http'
 
@@ -11,6 +12,7 @@ export function normalizeScrap(item) {
     title: item.title ?? '',
     company: item.company ?? '',
     expiresAt: item.expiresAt ?? null,
+    expired: typeof item.expired === 'boolean' ? item.expired : null,
     reason: item.reason ?? '',
     note: item.note ?? null,
     savedAt: item.savedAt ?? null,
