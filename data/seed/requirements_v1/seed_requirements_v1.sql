@@ -1,6 +1,6 @@
 -- 조정용(TUNE) 공고 20건의 요구 역량·기술 시드. data/scripts/build_requirements_tune_v1.py 가 생성한다. 직접 고치지 않는다.
 -- 출처: data/eval/extract_tune/extract-v4 (프롬프트 extract-v4, gpt-4o-mini 실제 추출 중 검사 통과 항목).
--- 검수 상태는 APPROVED 지만 항목마다 사람이 승인한 것은 아니다 (시연용). 평가용(EVAL) 20건은 12/17~19 평가 뒤 추가한다.
+-- 검수 상태는 APPROVED 지만 항목마다 사람이 승인한 것은 아니다 (시연용). 평가용(EVAL) 20건은 평가 뒤 --with-eval 로 추가한다.
 -- 여러 번 넣어도 중복되지 않는다. 공고 시드(postings_v1)와 역량 사전 시드 뒤에 넣는다.
 SET NAMES utf8mb4;
 

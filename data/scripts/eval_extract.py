@@ -6,6 +6,7 @@
   python -X utf8 data/scripts/eval_extract.py --self-test            # 가짜 데이터로 계산 확인 (본문 안 읽음)
   python -X utf8 data/scripts/eval_extract.py --pred data/eval/extract_eval/extract-v4 [--baseline]
   python -X utf8 data/scripts/eval_extract.py --agreement            # 교차 라벨 두 사람의 일치도 (labels_cross_<이름>.csv)
+  연습: --gold-dir <가짜 정답 폴더> --rehearsal  → 조정용(TUNE) 공고로 같은 과정을 돌린다 (평가용 공고가 있으면 멈춤)
 
 정답 파일 data/eval/extract_gold/labels.csv (한 줄 = 공고 하나의 기술 하나):
   posting_id, skill, requirement_type(REQUIRED·PREFERRED·UNSPECIFIED), labeler(임주형·유예린·합의), note
@@ -135,12 +136,12 @@ def baseline(posting_ids, dictionary, aliases, bodies):
             for pid in posting_ids}
 
 
-def eval_bodies(posting_ids):
+def eval_bodies(posting_ids, split="EVAL"):
     csv.field_size_limit(10 ** 8)
     rows = {p["id"]: p for p in csv.DictReader(POSTINGS.open(encoding="utf-8"))}
     for pid in posting_ids:
-        if rows[pid]["eval_split"] != "EVAL":
-            raise SystemExit(f"공고 {pid} 는 평가용이 아니다")
+        if rows[pid]["eval_split"] != split:
+            raise SystemExit(f"공고 {pid} 는 {split} 가 아니다")
     return {pid: rows[pid]["body"][:MAX_BODY] for pid in posting_ids}
 
 
@@ -206,7 +207,17 @@ def main():
     parser.add_argument("--baseline", action="store_true", help="기술명 사전 매칭도 잰다 (평가용 본문을 읽는다)")
     parser.add_argument("--out", help="결과 JSON 저장 경로")
     parser.add_argument("--agreement", action="store_true", help="교차 라벨 두 사람의 일치도 (labels_cross_<이름>.csv)")
+    parser.add_argument("--gold-dir", help="정답 폴더 (labels.csv·labels_cross_<이름>.csv·aliases.csv). 연습용")
+    parser.add_argument("--rehearsal", action="store_true", help="조정용 공고로 연습 (--gold-dir 필요, 평가용 공고는 거부)")
     args = parser.parse_args()
+    global GOLD, ALIASES, CROSS_FILES
+    if args.rehearsal != bool(args.gold_dir):
+        parser.error("--rehearsal 과 --gold-dir 는 함께 준다 (실제 정답 폴더와 섞이지 않게)")
+    if args.gold_dir:
+        d = Path(args.gold_dir)
+        GOLD, ALIASES = d / "labels.csv", d / "aliases.csv"
+        CROSS_FILES = {who: d / f"labels_cross_{who}.csv" for who in CROSS_FILES}
+    split = "TUNE" if args.rehearsal else "EVAL"
     if args.self_test:
         self_test()
         return
@@ -214,7 +225,7 @@ def main():
         missing = [str(f) for f in CROSS_FILES.values() if not f.exists()]
         if missing:
             raise SystemExit(f"교차 라벨 파일이 없다: {missing}")
-        aliases = load_aliases()
+        aliases = load_aliases(ALIASES)
         first, second = (load_gold(f, aliases) for f in CROSS_FILES.values())
         g = agreement(first, second)
         print(f"교차 {g['postings']}건: 기술 F1 {g['skillF1']:.3f} (둘 다 {g['bothSkills']}, 임주형만 {g['onlyFirst']},"
@@ -228,14 +239,16 @@ def main():
         parser.error("--pred 또는 --self-test")
     if not GOLD.exists():
         raise SystemExit(f"정답 파일이 없다: {GOLD} (README 참고)")
-    aliases = load_aliases()
-    gold = load_gold(aliases=aliases)
+    aliases = load_aliases(ALIASES)
+    gold = load_gold(GOLD, aliases)
     if not gold:
         raise SystemExit("정답이 비어 있다")
+    if args.rehearsal:
+        eval_bodies(list(gold), "TUNE")  # 연습 정답에 평가용 공고가 섞이면 여기서 멈춘다
     result = {"ai": score(gold, load_pred(args.pred, aliases))}
     if args.baseline:
         dictionary = tune_dictionary()
-        result["dictionary"] = score(gold, baseline(list(gold), dictionary, aliases, eval_bodies(list(gold))))
+        result["dictionary"] = score(gold, baseline(list(gold), dictionary, aliases, eval_bodies(list(gold), split)))
         result["dictionarySize"] = len(dictionary)
     print("| 방식 | 정밀도 | 재현율 | micro F1 |\n|---|---|---|---|")
     print(table("AI 추출", result["ai"]))
