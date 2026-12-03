@@ -21,7 +21,7 @@ import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
- * F1314·F1315 게시판·댓글·직무별 후기 (JOB-55).
+ * F1314·F1315 게시판·댓글·직무별 후기 (W3-02).
  * <p>
  * 작성자 본인 확인은 여기서 한다. SecurityConfig 는 "로그인했는지"만 거르고(GET /api/posts/** 공개, 나머지 회원),
  * "이 글의 작성자인지"는 글 행을 FOR UPDATE 로 잠근 뒤 author_id 와 요청자 id 를 비교한다.

@@ -41,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import com.ssafy.jobslab.global.client.ai.AiChatClient;
 
 /**
- * JOB-61 (WT-02) 권한·세션·CSRF 교차 테스트. 요구사항 NF1305·NF1306 의 검증 기준을 자동 테스트로 옮긴 것이다.
+ * WT-02 권한·세션·CSRF 교차 테스트. 요구사항 NF1305·NF1306 의 검증 기준을 자동 테스트로 옮긴 것이다.
  * <p>
  * {@code @WithMockUser} 대신 실제 로그인(POST /api/auth/login)으로 만든 세션과 실제 CSRF 쿠키·헤더를 쓴다.
  * 세션 필터(SecurityConfig 의 users 재조회)·CSRF 필터·URL 권한·서비스의 user_id 조건을 모두 실제로 지나게 하려는 것이다.
@@ -482,9 +482,9 @@ class SecurityCrossTest {
 		mvc.perform(get("/api/auth/me").session(after)).andExpect(status().isOk());
 	}
 
-	// ───────────────────────── JOB-59: 역할 변경과 기존 세션 ─────────────────────────
+	// ───────────────────────── W3-04: 역할 변경과 기존 세션 ─────────────────────────
 
-	/** JOB-59 결정: 세션은 끊지 않고, 세션 필터가 요청마다 users.role 을 다시 읽어 "다음 요청부터" 새 역할을 쓴다. */
+	/** W3-04 결정: 세션은 끊지 않고, 세션 필터가 요청마다 users.role 을 다시 읽어 "다음 요청부터" 새 역할을 쓴다. */
 	@Test
 	void 역할이_바뀌면_기존_세션의_다음_요청부터_반영된다() throws Exception {
 		long userId = insertUser("cross-role", "USER");

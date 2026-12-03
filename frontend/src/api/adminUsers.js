@@ -1,4 +1,4 @@
-// 회원 권한 API (A-04, JOB-59). 운영자 전용.
+// 회원 권한 API (A-04, W3-04). 운영자 전용.
 // 응답 모양은 백엔드 AdminUserDtos.UserItem 과 PageResponse 를 따른다.
 import http from './http'
 

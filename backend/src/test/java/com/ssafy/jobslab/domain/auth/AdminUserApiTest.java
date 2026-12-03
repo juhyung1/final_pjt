@@ -29,7 +29,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-/** A-04 회원 권한 API (JOB-59). */
+/** A-04 회원 권한 API (W3-04). */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

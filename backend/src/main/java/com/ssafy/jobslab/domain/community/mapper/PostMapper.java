@@ -12,7 +12,7 @@ import com.ssafy.jobslab.domain.community.dto.PostDtos.PostLock;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRow;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostWrite;
 
-/** 게시판·댓글 (JOB-55). 쿼리는 resources/mapper/community/PostMapper.xml 에 있다. */
+/** 게시판·댓글 (W3-02). 쿼리는 resources/mapper/community/PostMapper.xml 에 있다. */
 @Mapper
 public interface PostMapper {
 

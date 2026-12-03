@@ -92,7 +92,7 @@
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
 
-- 구현 (JOB-59, 12/02): 활성 회원만 최근 가입순(id 내림차순)으로 준다. 탈퇴 회원은 목록에서 빠지고 역할 변경도 404다. `keyword`는 앞뒤 공백을 지우고 `loginId`·`nickname` 부분 일치로 찾는다(`%`·`_`는 글자 그대로). 비밀번호 해시·이름·상태는 보내지 않는다. 결정 근거는 [회원 권한 API 결정](inji0212/decisions/2026-12-02-회원-권한-API.md).
+- 구현 (W3-04, 12/02): 활성 회원만 최근 가입순(id 내림차순)으로 준다. 탈퇴 회원은 목록에서 빠지고 역할 변경도 404다. `keyword`는 앞뒤 공백을 지우고 `loginId`·`nickname` 부분 일치로 찾는다(`%`·`_`는 글자 그대로). 비밀번호 해시·이름·상태는 보내지 않는다. 결정 근거는 [회원 권한 API 결정](inji0212/decisions/2026-12-02-회원-권한-API.md).
 - 목록: `page` 0부터, `size` 기본 20·1~50 (확인 필요). `keyword`는 50자 이하.
 
 ```json
@@ -124,7 +124,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 - 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
 - 타인 기록은 404.
-- 구현 (JOB-33): 페이지 크기는 1~50, 정렬은 `doneDate,desc`(기본) 또는 `doneDate,asc`. 수정은 작성 항목 전체와 태그를 교체한다. 삭제하면 연결된 체크인도 삭제된다. 분석 상태는 원본 revision·삭제 여부를 조회할 때 비교하며 관련 브리핑 결과를 숨긴다.
+- 구현 (W1-07): 페이지 크기는 1~50, 정렬은 `doneDate,desc`(기본) 또는 `doneDate,asc`. 수정은 작성 항목 전체와 태그를 교체한다. 삭제하면 연결된 체크인도 삭제된다. 분석 상태는 원본 revision·삭제 여부를 조회할 때 비교하며 관련 브리핑 결과를 숨긴다.
 
 ### 2.3 체크인 = JL01 (이인지)
 
@@ -334,7 +334,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - `boardType=REVIEW`이면 `jobRoleId`가 필수다. 이게 직무별 실험 후기다.
 - 익명 글은 응답에서 작성자 정보를 빼고 보낸다.
 - 탈퇴한 회원의 글·댓글은 남긴다. 작성자는 `"탈퇴한 사용자"`로 보내고 프로필 링크는 뺀다.
-- 구현 (JOB-55, 12/02): 결정 근거는 [게시판·댓글 API 결정](inji0212/decisions/2026-12-02-게시판-댓글-API.md).
+- 구현 (W3-02, 12/02): 결정 근거는 [게시판·댓글 API 결정](inji0212/decisions/2026-12-02-게시판-댓글-API.md).
   - 권한: GET(목록·상세·댓글 목록)은 공개(비로그인 가능). 작성·수정·삭제는 회원 + CSRF. 수정·삭제는 작성자만이고 남의 글·댓글은 403 `NOT_AUTHOR`(글이 공개라 404로 숨기지 않는다). 없는 글 404 `POST_NOT_FOUND`, 없는 댓글 404 `COMMENT_NOT_FOUND`.
   - `boardType`: `REVIEW`(실험 후기) · `MENTOR_QA`(멘토 Q&A) · `FREE`(자유). 그 밖은 400 `INVALID_BOARD_TYPE`. 글쓰기·답변 자격은 제한하지 않는다(MENTOR_QA 제한 확인 필요).
   - 작성자 `author`: `{id, nickname, mentor, withdrawn}`. 익명 글은 `author: null` + `anonymous: true`(서버가 뺀다). 탈퇴 회원은 `{id: null, nickname: "탈퇴한 사용자", mentor: false, withdrawn: true}`. `mentor`는 role이 `MENTOR`일 때 true(멘토 배지). 댓글에는 익명이 없다.

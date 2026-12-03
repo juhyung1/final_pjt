@@ -16,7 +16,7 @@ import com.ssafy.jobslab.global.dto.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
-/** A-04 회원 권한 (JOB-59). 운영자 전용(SecurityConfig /api/admin/**). */
+/** A-04 회원 권한 (W3-04). 운영자 전용(SecurityConfig /api/admin/**). */
 @Tag(name = "운영자")
 @RestController
 @RequestMapping("/api/admin/users")
