@@ -4,7 +4,6 @@ on:
   workflow_dispatch:
   pull_request_target:
     types: [closed, opened, ready_for_review, synchronize]
-    branches: [master]
   issue_comment:
     types: [created, edited]
 
@@ -59,7 +58,8 @@ jobs:
               merger = person(pr['merged_by']['login'])
               title = safe(pr['title'])
               sha = safe(pr['head']['sha'][:7])
-              send(f'✅ **수동 병합 완료**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 병합자: {merger}\n- 병합 대상 커밋: `{sha}`\n- 결과: master 병합 완료 · 자동 병합 조건 통과 여부는 별도 확인')
+              base = safe(pr['base']['ref'])
+              send(f'✅ **수동 병합 완료**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 병합자: {merger}\n- 병합 대상 커밋: `{sha}`\n- 결과: {base} 병합 완료 · 자동 병합 조건 통과 여부는 별도 확인')
           PY
 
   review-watch:
@@ -69,7 +69,8 @@ jobs:
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        github.event.comment.user.login == 'chatgpt-codex-connector[bot]' &&
        github.event.comment.user.id == 199175422 &&
-       (contains(github.event.comment.body, '"status":"failed"') ||
+       (contains(github.event.comment.body, '<!-- codex-pull-request-review-summary -->') ||
+        contains(github.event.comment.body, '"status":"failed"') ||
         contains(github.event.comment.body, 'You have reached your Codex usage limits for code reviews')))
     permissions:
       contents: read
@@ -149,11 +150,17 @@ jobs:
           def stamp(value):
               return dt.datetime.fromisoformat(value.replace('Z', '+00:00'))
           
-          def classify(head, rows, allow_missing):
+          def classify(head, rows, allow_missing, allow_nonmaster_completion):
               state, summary = latest_summary(rows)
               if state.get('commit_sha') != head or not state.get('status'):
                   return 'missing' if allow_missing else None
-              if state.get('status') != 'failed':
+              status = state.get('status')
+              if status == 'running':
+                  return 'running'
+              # Master completion is reported by the existing merge evaluation workflow.
+              if status == 'completed':
+                  return 'completed' if allow_nonmaster_completion else None
+              if status != 'failed':
                   return None
               # The quota error is posted just after the summary changes to failed.
               cutoff = stamp(summary['updated_at']) - dt.timedelta(seconds=60)
@@ -164,7 +171,6 @@ jobs:
           
           def eligible(pr):
               return (pr.get('state') == 'open' and not pr.get('draft') and
-                      pr.get('base', {}).get('ref') == 'master' and
                       (pr.get('head', {}).get('repo') or {}).get('full_name') == 'juhyung1/final_pjt' and
                       pr.get('author_association') in {'OWNER', 'MEMBER', 'COLLABORATOR'})
           
@@ -203,7 +209,8 @@ jobs:
               if expected_head and head != expected_head:
                   return
               rows = list(comments(number))
-              kind = classify(head, rows, allow_missing)
+              nonmaster = pr.get('base', {}).get('ref') != 'master'
+              kind = classify(head, rows, allow_missing, nonmaster)
               if not kind or already_sent(rows, head, kind):
                   return
               # Re-read before sending to exclude a new revision or a review just started.
@@ -211,16 +218,23 @@ jobs:
               if not eligible(pr) or pr['head']['sha'] != head:
                   return
               rows = list(comments(number))
-              if classify(head, rows, allow_missing) != kind or already_sent(rows, head, kind):
+              if classify(head, rows, allow_missing, pr.get('base', {}).get('ref') != 'master') != kind or already_sent(rows, head, kind):
                   return
-              titles = {'missing': 'Codex 리뷰 시작 누락', 'quota': 'Codex 리뷰 사용량 초과', 'failed': 'Codex 리뷰 실패'}
+              titles = {'running': 'Codex 리뷰 시작', 'completed': 'Codex 리뷰 완료', 'missing': 'Codex 리뷰 시작 누락', 'quota': 'Codex 리뷰 사용량 초과', 'failed': 'Codex 리뷰 실패'}
               login = pr['user']['login']
               title = safe(pr['title'])
               author = NAMES.get(login, safe(login))
               sha = head[:7]
               tick = chr(96)
-              reason = {'missing': '5분 이상 최신 커밋 리뷰 기록 없음', 'quota': 'Codex 리뷰 사용량 한도 초과', 'failed': 'Codex 리뷰 실패 · PR 상세 확인'}[kind]
-              message = f'⚠️ **{titles[kind]}**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 검토 커밋: {tick}{sha}{tick}\n- 결과: {reason}\n- 조치: 임주형 계정으로 {tick}@codex review{tick} 요청 필요 · 자동 병합 보류'
+              reason = {'running': '최신 커밋 리뷰 진행 중', 'completed': '리뷰 완료 · 대상 브랜치가 master가 아니므로 자동 병합 대상 아님', 'missing': '5분 이상 최신 커밋 리뷰 기록 없음', 'quota': 'Codex 리뷰 사용량 한도 초과', 'failed': 'Codex 리뷰 실패 · PR 상세 확인'}[kind]
+              if kind == 'completed':
+                  state, _ = latest_summary(rows)
+                  findings = state.get('has_unresolved_findings')
+                  reason += ' · 미해결 지적 0건' if findings is False else ' · 미해결 지적 있음 (PR 상세 확인)' if findings is True else ' · 지적 상태 확인 필요'
+              icon = '🔄' if kind == 'running' else '✅' if kind == 'completed' else '⚠️'
+              message = f'{icon} **{titles[kind]}**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 검토 커밋: {tick}{sha}{tick}\n- 결과: {reason}'
+              if kind in {'missing', 'quota', 'failed'}:
+                  message += f'\n- 조치: 리뷰 상태 확인 · 자동 병합 보류'
               send(message)
               api(f'/issues/{number}/comments', 'POST', {'body': marker(head, kind) + '\nMattermost 리뷰 상태 알림 전송 기록 (자동).'})
           
@@ -240,6 +254,7 @@ jobs:
                           return
                       state, _ = latest_summary(list(comments(number)))
                       if state.get('commit_sha') == head and state.get('status') in {'running', 'completed'}:
+                          inspect(number, head, False)
                           return
                       if state.get('commit_sha') == head and state.get('status') == 'failed':
                           time.sleep(20)
@@ -250,8 +265,9 @@ jobs:
                   comment = event['comment']
                   if not trusted(comment):
                       return
-                  # Allow the quota-error message to arrive before classification.
-                  time.sleep(20)
+                  # Delay only failure events to allow quota details to arrive.
+                  if '"status":"failed"' in (comment.get('body') or '') or 'You have reached your Codex usage limits' in (comment.get('body') or ''):
+                      time.sleep(20)
                   inspect(int(event['issue']['number']), None, False)
           
           if __name__ == '__main__':
