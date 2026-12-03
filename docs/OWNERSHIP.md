@@ -67,6 +67,7 @@
 | WBS 상태 재동기화 (12/03) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-03-WBS-상태-재동기화.md) |
 | 공백 분석 역량별 공고 링크·공고 검색 역량 칩 (W2-10) | [JobGapView.vue](../frontend/src/views/job/JobGapView.vue) · [PostingListView.vue](../frontend/src/views/job/PostingListView.vue) | [변경 기록](ares-0410/changes/2026-12-03-역량별-공고-링크.md) |
 | W0-08b 팀 합의 확인 (12/03 결정 반영) | [API 명세](직무실험실_API명세_초안_v1.3.md) · [요구사항 정의서](01_요구사항정의서.md) · [WBS](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-03-W0-08b-팀-합의-확인.md) |
+| W0-08b API 명세 마지막 대조 (12/03) | [API 명세](직무실험실_API명세_초안_v1.3.md) · [HealthController.java](../backend/src/main/java/com/ssafy/jobslab/global/controller/HealthController.java) · [SecurityConfig.java](../backend/src/main/java/com/ssafy/jobslab/global/config/SecurityConfig.java) | [대조 결정](juhyung1/decisions/2026-12-03-W0-08b-API-명세-대조.md) |
 | 공개 저장소 Jira 티켓 번호 정리 (12/03) | [TEAM_HANDBOOK.md](TEAM_HANDBOOK.md) 공통 작성 기준 | [변경 기록](ares-0410/changes/2026-12-03-Jira-티켓-번호-정리.md) |
 | 역할 희망 카드 (JL17, 설계 제안) | [AnalysisService.java](../backend/src/main/java/com/ssafy/jobslab/domain/analysis/service/AnalysisService.java) · [AnalysisCalculator.java](../backend/src/main/java/com/ssafy/jobslab/domain/analysis/service/AnalysisCalculator.java) · [schema.sql](../schema.sql) (구현 전) | [설계 결정](ares-0410/decisions/2026-12-03-JL17-역할-희망-카드-설계.md) |
 | 챌린지 화면 실제 서버 확인, 안내 문구 조사 수정 (12/03) | [ChallengeDetailView.vue](../frontend/src/views/challenge/ChallengeDetailView.vue) | [변경 기록](ares-0410/changes/2026-12-03-챌린지-실제-서버-확인.md) |
