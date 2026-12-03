@@ -94,6 +94,9 @@ public class SecurityConfig {
 						.requestMatchers("/api/health").permitAll()
 						// 직무 상세는 공개지만 기준선 대비 내 기록은 회원만 (화면설계서 S-18)
 						.requestMatchers(HttpMethod.GET, "/api/job-roles/*/baseline").authenticated()
+						// 공고 공백 분석은 내 기록과 맞추므로 회원만. 공고 GET 공개 규칙보다 먼저 둔다
+						// (전에는 공개 URL 안에서 컨트롤러가 401 을 줬다. 12/03 W0-08b 대조 뒤 기준선과 같은 방식으로 통일)
+						.requestMatchers(HttpMethod.GET, "/api/postings/gap").authenticated()
 						// 기술 검색은 공고 검색 필터라 비회원에게도 연다 (공고 검색이 공개)
 						.requestMatchers(HttpMethod.GET, "/api/skills").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/job-roles/**", "/api/postings/**", "/api/posts/**").permitAll()

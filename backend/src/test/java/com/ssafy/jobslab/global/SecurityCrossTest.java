@@ -523,8 +523,9 @@ class SecurityCrossTest {
 	 * CurrentUser.requireId 는 이름(login_id)으로 users 를 찾으니, "anonymousUser" 로 가입한 회원으로 인식될 수 있다.
 	 * 실제: 컨트롤러의 Authentication 인자는 request.getUserPrincipal() 에서 오는데, Spring Security 의 요청 래퍼가
 	 * 익명 토큰이면 null 을 준다. 그래서 requireId 가 null 을 받아 401 이 된다. 이 동작이 바뀌지 않도록 남긴다.
-	 * 해당 API: URL 은 공개(permitAll)인데 서비스에서 requireId 로 회원을 확인하는 GET /api/postings/gap,
-	 * GET /api/postings?sort=recommended, GET /api/postings?gapOnly=true.
+	 * 해당 API: URL 은 공개(permitAll)인데 서비스에서 requireId 로 회원을 확인하는
+	 * GET /api/postings?sort=recommended, GET /api/postings?gapOnly=true. GET /api/postings/gap 은 12/03 부터
+	 * SecurityConfig 에서 회원만 받지만 같은 확인을 남긴다.
 	 */
 	@Test
 	void 아이디가_anonymousUser인_회원으로_비로그인_요청이_인식되지_않는다() throws Exception {
