@@ -32,7 +32,7 @@ jobs:
       # No PR checkout, scripts or artifacts in this write-capable job.
       - name: Check latest review and exact CI revision, then merge
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_PAT }}
           MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
         run: |
           python3 - <<'PY'
