@@ -89,7 +89,7 @@ return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
 
 ## 4. CI `review-watch` 실패와 PR 본문의 "rebase" 표기
 
-- `review-watch` run [46874734329](https://github.com/juhyung1/final_pjt/actions/runs/46874734329)이 `HTTP 403`으로 실패했다. 알림 워크플로 문제이고 이 PR 코드와 무관하다(대화 기록: `Backend build and test`·`Frontend lint and build`는 통과). 403의 정확한 사유는 (추정) Codex 사용량 한도 등 알림 쪽 권한 문제이며 로그로 확인 못 함. 이후 push한 `f94eca1`에서는 통과했다(대화 기록, 팀의 #66 수정). 내용은 GitHub 이슈 초안 `bug-13-알림-실패-PR검증-번짐.md`(등록 뒤 이슈 번호로 바꾼다)에서 다룬다.
+- `review-watch` run [46874734329](https://github.com/juhyung1/final_pjt/actions/runs/46874734329)이 `HTTP 403`으로 실패했다. 알림 워크플로 문제이고 이 PR 코드와 무관하다(대화 기록: `Backend build and test`·`Frontend lint and build`는 통과). 403의 정확한 사유는 (추정) Codex 사용량 한도 등 알림 쪽 권한 문제이며 로그로 확인 못 함. 이후 push한 `f94eca1`에서는 통과했다(대화 기록, 팀의 #66 수정). 내용은 GitHub 이슈 [#148](https://github.com/juhyung1/final_pjt/issues/148)에서 다룬다.
 - PR 본문 검증 칸에는 "origin/master로 rebase했다"고 적었지만 실제로는 merge 커밋 `f94eca1`(부모 `2f2c4ae`, `ba7d042`)이다. 이미 공유된 브랜치라 강제 push를 피하려고 merge를 썼다(대화 기록). 기록은 사실 기준으로 읽는다.
 
 ## 관련 기록
