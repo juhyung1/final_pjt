@@ -155,7 +155,7 @@ export async function listLivePostings(keyword) {
 }
 
 /**
- * GET /skills?keyword= — 기술 검색(이름·별칭에 keyword 가 들어 있는 것, 이름순 최대 50개). 회원 전용이라 비회원은 401 이다.
+ * GET /skills?keyword= — 기술 검색(이름·별칭에 keyword 가 들어 있는 것, 이름순 최대 50개). 공고 검색처럼 비회원도 쓴다.
  * 응답은 { content: [{ id, name, competencyId, competencyName }], page, size, totalElements }. 배열로 와도 받는다.
  * @returns {Promise<Array<{ id: number, name: string, competencyId: number|null, competencyName: string }>>}
  */

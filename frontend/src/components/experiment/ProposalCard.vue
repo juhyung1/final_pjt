@@ -154,6 +154,12 @@ async function onAccept() {
             >
               {{ item.title || `경험 기록 ${item.experienceId}` }}
             </RouterLink>
+            <RouterLink
+              v-else-if="item.postingId != null"
+              :to="{ name: 'PostingDetail', params: { id: item.postingId } }"
+            >
+              {{ item.title || `공고 ${item.postingId}` }}
+            </RouterLink>
             <span v-else>{{ item.title }}</span>
             <span v-if="PROPOSAL_EVIDENCE_TYPES[item.sourceType]" class="proposal__evidence-type">
               ({{ PROPOSAL_EVIDENCE_TYPES[item.sourceType] }})
