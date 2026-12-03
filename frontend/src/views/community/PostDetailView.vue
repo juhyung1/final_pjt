@@ -67,6 +67,8 @@ async function load() {
 // 바탕으로 만든 것이라 방금 바꾼 내용을 되돌리므로 버린다("더 보기"를 다시 누르면 지금 목록 기준으로 받는다).
 // 버린 것이 첫 목록(reset)이면 기존 댓글을 아예 못 보게 되므로 지금 상태로 첫 목록을 다시 받는다.
 let commentsVer = 0
+// 목록 응답을 화면에 반영한 횟수. 댓글 등록 중에 목록이 반영됐으면 그 목록에 새 댓글이 이미 들어 있을 수 있다.
+let readsDone = 0
 async function loadComments(reset = false) {
   const mySeq = seq
   const myVer = reset ? ++commentsVer : commentsVer
@@ -87,6 +89,7 @@ async function loadComments(reset = false) {
     const seen = new Set(base.map((c) => c.id))
     comments.value = [...base, ...data.content.filter((c) => !seen.has(c.id))]
     commentTotal.value = data.totalElements ?? comments.value.length
+    readsDone++
   } catch (e) {
     if (mySeq !== seq) return
     if (myVer !== commentsVer) {
@@ -136,15 +139,21 @@ async function onAddComment() {
     return
   }
   const mySeq = seq
+  const myReads = readsDone
   commentSaving.value = true
   commentError.value = ''
   try {
     const created = await createComment(id.value, body)
     if (mySeq !== seq) return
     commentsVer++
-    // 오래된 순 목록이라 끝까지 불러왔을 때만 바로 붙인다. 아니면 개수만 늘리고 "더 보기"로 본다.
-    if (!hasMoreComments.value) comments.value = [...comments.value, created]
-    commentTotal.value += 1
+    if (readsDone !== myReads) {
+      // 기다리는 동안 목록이 반영됐으면 새 댓글이 이미 목록·총 개수에 들어 있는지 알 수 없다. 서버 기준으로 다시 받는다.
+      loadComments(true)
+    } else if (!comments.value.some((c) => c.id === created.id)) {
+      // 오래된 순 목록이라 끝까지 불러왔을 때만 바로 붙인다. 아니면 개수만 늘리고 "더 보기"로 본다.
+      if (!hasMoreComments.value) comments.value = [...comments.value, created]
+      commentTotal.value += 1
+    }
     // 등록을 기다리는 동안 더 쓴 내용은 지우지 않는다. 보낸 글과 같을 때만 비운다.
     if (newComment.value === body) newComment.value = ''
   } catch (e) {
