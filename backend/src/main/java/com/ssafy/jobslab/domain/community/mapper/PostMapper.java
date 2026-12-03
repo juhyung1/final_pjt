@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRow;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentWrite;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostLock;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRow;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostWrite;
 
@@ -24,8 +25,8 @@ public interface PostMapper {
 
 	Optional<PostRow> findPost(long id);
 
-	/** 글 행을 잠그고 작성자 id 를 읽는다. 없으면 빈 값. */
-	Optional<Long> lockPostAuthor(long id);
+	/** 글 행을 잠그고 작성자 id·공개 여부를 읽는다. 없으면 빈 값. */
+	Optional<PostLock> lockPost(long id);
 
 	void insertPost(PostWrite post);
 
@@ -35,7 +36,7 @@ public interface PostMapper {
 
 	int countJobRole(long id);
 
-	/** 내 실험의 상태. 없거나 남의 실험이면 빈 값. */
+	/** 내 실험의 상태(잠금 읽기). 없거나 남의 실험이면 빈 값. */
 	Optional<String> findOwnedExperimentStatus(@Param("id") long id, @Param("ownerId") long ownerId);
 
 	List<CommentRow> findComments(@Param("postId") long postId, @Param("offset") int offset,

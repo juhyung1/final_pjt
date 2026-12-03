@@ -210,6 +210,21 @@ class PostApiTest {
                 .andExpect(jsonPath("$.content[0].author.withdrawn").value(true));
     }
 
+    @Test void 비공개_글은_작성자에게만_보인다() throws Exception {
+        // 공개 프로필(UserController)이 visibility='PUBLIC' 만 보이므로 게시판도 같은 경계를 지킨다.
+        db.update("INSERT INTO post (author_id, board_type, title, body, visibility) VALUES (?, 'FREE', '비공개 글', '본문', 'PRIVATE')", me);
+        long id = db.queryForObject("SELECT MAX(id) FROM post", Long.class);
+        mvc.perform(get("/api/posts").with(anonymous())).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/posts")).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/posts/{id}", id).with(anonymous())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/posts/{id}", id).with(user("post-other"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/posts/{id}/comments", id).with(anonymous())).andExpect(status().isNotFound());
+        mvc.perform(body(post("/api/posts/{id}/comments", id), "{\"body\":\"x\"}").with(user("post-other")))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/api/posts/{id}", id).with(user("post-other")).with(this::realCsrf)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/posts/{id}", id)).andExpect(status().isOk()).andExpect(jsonPath("$.mine").value(true));
+    }
+
     @Test void 검색_필터와_페이지() throws Exception {
         create(postJson("REVIEW", roleId, null, "백엔드 실험 후기", "API 를 만들었다", false));
         create(postJson("REVIEW", otherRoleId, null, "다른 직무 후기", "화면을 만들었다", false));

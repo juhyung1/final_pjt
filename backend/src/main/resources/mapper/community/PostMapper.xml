@@ -17,8 +17,10 @@
   </sql>
 
   <!-- 동적 검색: 넘어온 조건만 AND 로 붙는다. <where> 는 조건이 하나도 없으면 WHERE 자체를 빼고, 첫 AND 를 지운다. -->
+  <!-- 비공개(PRIVATE) 글은 공개 목록에 넣지 않는다. 공개 프로필(UserController)과 같은 경계다. -->
   <sql id="postWhere">
     <where>
+      p.visibility = 'PUBLIC'
       <if test="boardType != null">AND p.board_type = #{boardType}</if>
       <if test="jobRoleId != null">AND p.job_role_id = #{jobRoleId}</if>
       <if test="keyword != null">
@@ -30,7 +32,7 @@
   </sql>
 
   <select id="findPosts" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$PostRow">
-    SELECT p.id, p.board_type, p.job_role_id, j.name, NULL, p.title, NULL, <include refid="postTail"/>
+    SELECT p.id, p.board_type, p.job_role_id, j.name, NULL, p.title, NULL, p.visibility, <include refid="postTail"/>
     <include refid="postFrom"/> <include refid="postWhere"/>
     ORDER BY p.created_at DESC, p.id DESC
     LIMIT #{limit} OFFSET #{offset}
@@ -41,15 +43,15 @@
   </select>
 
   <select id="findPost" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$PostRow">
-    SELECT p.id, p.board_type, p.job_role_id, j.name, p.experiment_id, p.title, p.body, <include refid="postTail"/>
+    SELECT p.id, p.board_type, p.job_role_id, j.name, p.experiment_id, p.title, p.body, p.visibility, <include refid="postTail"/>
     <include refid="postFrom"/> WHERE p.id = #{id}
   </select>
 
-  <select id="lockPostAuthor" resultType="long">
-    SELECT author_id FROM post WHERE id = #{id} FOR UPDATE
+  <select id="lockPost" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$PostLock">
+    SELECT author_id, visibility FROM post WHERE id = #{id} FOR UPDATE
   </select>
 
-  <!-- visibility 는 값·쓰임이 명세에 없어(확인 필요) 'PUBLIC' 고정으로 넣는다. 응답·조건에는 쓰지 않는다. -->
+  <!-- 새 글은 'PUBLIC' 이다. 'PRIVATE' 로 바꾸는 API 는 아직 없다(확인 필요). -->
   <insert id="insertPost" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
     INSERT INTO post (author_id, board_type, job_role_id, experiment_id, title, body, anonymous, visibility)
     VALUES (#{authorId}, #{boardType}, #{jobRoleId}, #{experimentId}, #{title}, #{body}, #{anonymous}, 'PUBLIC')
@@ -70,7 +72,8 @@
   </select>
 
   <select id="findOwnedExperimentStatus" resultType="string">
-    SELECT status FROM experiment WHERE id = #{id} AND owner_id = #{ownerId}
+    <!-- 잠금 읽기: REPEATABLE READ 에서도 트랜잭션 스냅샷이 아니라 최신 커밋 값을 읽는다(이미 지워진 실험을 보지 않게). -->
+    SELECT status FROM experiment WHERE id = #{id} AND owner_id = #{ownerId} FOR UPDATE
   </select>
 
   <sql id="commentColumns">

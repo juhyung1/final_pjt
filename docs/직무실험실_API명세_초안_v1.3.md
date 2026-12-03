@@ -339,7 +339,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 수정(PATCH)은 작성 화면과 같은 칸을 모두 보낸다. `jobRoleId`·`experimentId`를 빼면 연결을 지운다(제안).
   - 삭제: 댓글도 함께 지운다. 연결된 실험은 남고, 글이 없어지면 실험 삭제(409 `EXPERIMENT_REFERENCED`)가 풀린다.
   - 댓글: 목록은 오래된 순, `size` 기본 50·1~50. body 1~1000자.
-  - `visibility` 칸은 명세에 값·쓰임이 없어 `PUBLIC`으로만 넣고 응답·조건에 쓰지 않는다(확인 필요).
+  - `visibility`: 새 글은 `PUBLIC`. `PRIVATE` 글은 공개 프로필(`GET /api/users/{id}`)처럼 목록에서 빠지고, 상세·댓글·수정·삭제는 작성자에게만 되고 남에게는 404 `POST_NOT_FOUND`다. `PRIVATE`로 바꾸는 API는 아직 없다(확인 필요).
 
 ```json
 GET /api/posts?boardType=REVIEW&jobRoleId=1&keyword=API&page=0&size=20

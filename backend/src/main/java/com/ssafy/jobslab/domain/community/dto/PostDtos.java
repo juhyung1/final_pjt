@@ -16,6 +16,8 @@ public final class PostDtos {
 
 	public static final Set<String> BOARD_TYPES = Set.of("REVIEW", "MENTOR_QA", "FREE");
 	public static final String REVIEW = "REVIEW";
+	/** post.visibility. 새 글은 PUBLIC. PRIVATE 글은 작성자에게만 보인다(공개 프로필 UserController 와 같은 경계). */
+	public static final String PUBLIC = "PUBLIC";
 	public static final int MAX_TITLE = 100;
 	public static final int MAX_BODY = 5000;
 	public static final int MAX_COMMENT = 1000;
@@ -76,8 +78,17 @@ public final class PostDtos {
 
 	/** post 한 행 + 직무 이름 + 작성자 + 댓글 수. SELECT 칸 순서를 PostMapper.xml 과 맞춘다. 목록은 body 가 null. */
 	public record PostRow(long id, String boardType, Long jobRoleId, String jobRoleName, Long experimentId,
-			String title, String body, boolean anonymous, long authorId, String authorNickname, String authorRole,
+			String title, String body, String visibility, boolean anonymous, long authorId, String authorNickname, String authorRole,
 			String authorStatus, long commentCount, LocalDateTime createdAt, LocalDateTime updatedAt) {
+	}
+
+	/** 잠근 글 행의 작성자와 공개 여부. */
+	public record PostLock(long authorId, String visibility) {
+
+		public boolean visibleTo(long userId) {
+			return PUBLIC.equals(visibility) || authorId == userId;
+		}
+
 	}
 
 	/** comment 한 행 + 작성자. SELECT 칸 순서를 맞춘다. */

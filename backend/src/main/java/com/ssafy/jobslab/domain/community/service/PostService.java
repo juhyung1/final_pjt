@@ -12,6 +12,7 @@ import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRow;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentWrite;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostDetail;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostItem;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostLock;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRequest;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRow;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostWrite;
@@ -26,7 +27,9 @@ import com.ssafy.jobslab.global.error.ApiException;
  * "이 글의 작성자인지"는 글 행을 FOR UPDATE 로 잠근 뒤 author_id 와 요청자 id 를 비교한다.
  * 남의 글·댓글은 403 NOT_AUTHOR 다. 글이 공개라 존재를 숨길 이유가 없다(명세 1.4: 404 는 남의 "비공개" 자원).
  * <p>
- * 잠금 순서: (실험을 연결할 때) users 행 → post 행 → comment 행. 거꾸로 잡는 곳이 없어 교착이 생기지 않는다.
+ * 비공개(visibility != PUBLIC) 글은 작성자에게만 보이고, 남에게는 404 로 숨긴다.
+ * <p>
+ * 잠금 순서: users 행(실험 연결·댓글 작성) → post 행 → comment 행. 거꾸로 잡는 곳이 없어 교착이 생기지 않는다.
  */
 @Service
 @Transactional
@@ -66,7 +69,7 @@ public class PostService {
 	/** viewerId 는 비로그인이면 null. */
 	@Transactional(readOnly = true)
 	public PostDetail get(Long viewerId, long id) {
-		PostRow r = mapper.findPost(id).orElseThrow(PostService::postNotFound);
+		PostRow r = visibleRow(viewerId, id);
 		return new PostDetail(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.experimentId(), r.title(),
 				r.body(), r.anonymous(), author(r), viewerId != null && viewerId == r.authorId(), r.commentCount(),
 				r.createdAt(), r.updatedAt());
@@ -99,16 +102,20 @@ public class PostService {
 	@Transactional(readOnly = true)
 	public PageResponse<CommentResponse> comments(Long viewerId, long postId, int page, int size) {
 		checkPage(page, size);
-		if (mapper.findPost(postId).isEmpty()) {
-			throw postNotFound();
-		}
+		visibleRow(viewerId, postId);
 		var content = mapper.findComments(postId, page * size, size).stream().map(c -> comment(viewerId, c)).toList();
 		return new PageResponse<>(content, page, size, mapper.countComments(postId));
 	}
 
 	public CommentResponse addComment(long userId, long postId, String body) {
+		// 잠금 순서 users → post (update 와 같음). comment INSERT 는 FK 확인으로 users 행을 공유 잠금하므로,
+		// post 를 먼저 잡으면 같은 작성자의 글 수정(users → post)과 교착이 생긴다.
+		userLock.lock(userId);
 		// 글 행을 잠가 둔다. 글 삭제와 겹치면 삭제가 끝날 때까지 기다렸다가 404 가 된다(FK 오류 500 이 아니라).
-		mapper.lockPostAuthor(postId).orElseThrow(PostService::postNotFound);
+		PostLock post = mapper.lockPost(postId).orElseThrow(PostService::postNotFound);
+		if (!post.visibleTo(userId)) {
+			throw postNotFound();
+		}
 		CommentWrite write = new CommentWrite(postId, userId, body);
 		mapper.insertComment(write);
 		return comment(userId, mapper.findComment(write.getId()).orElseThrow());
@@ -130,6 +137,11 @@ public class PostService {
 	 * 실험은 본인의 COMPLETED 실험만 연결한다(회고 → 후기 공유).
 	 */
 	private PostWrite validate(long userId, PostRequest request) {
+		if (request.experimentId() != null) {
+			// 실험 삭제(ExperimentService.delete)·회원 탈퇴(WithdrawalService)와 같은 users 행 잠금. 다른 읽기보다 먼저 잡는다.
+			// 확인과 INSERT 사이에 실험이 지워져 FK 오류가 나거나, 연결 검사를 지난 실험 삭제가 실패하는 일을 막는다.
+			userLock.lock(userId);
+		}
 		checkBoardType(request.boardType());
 		if (PostDtos.REVIEW.equals(request.boardType()) && request.jobRoleId() == null) {
 			throw badRequest("JOB_ROLE_REQUIRED", "실험 후기는 직무를 골라야 해요.");
@@ -138,9 +150,7 @@ public class PostService {
 			throw ApiException.notFound("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요.");
 		}
 		if (request.experimentId() != null) {
-			// 실험 삭제(ExperimentService.delete)·회원 탈퇴(WithdrawalService)와 같은 users 행 잠금.
-			// 확인과 INSERT 사이에 실험이 지워져 FK 오류가 나거나, 연결 검사를 지난 실험 삭제가 실패하는 일을 막는다.
-			userLock.lock(userId);
+			// 잠금 읽기(FOR UPDATE)라 MySQL REPEATABLE READ 에서도 앞선 스냅샷이 아닌 최신 값을 본다.
 			String status = mapper.findOwnedExperimentStatus(request.experimentId(), userId)
 					.orElseThrow(() -> ApiException.notFound("EXPERIMENT_NOT_FOUND", "실험을 찾을 수 없어요."));
 			if (!"COMPLETED".equals(status)) {
@@ -152,8 +162,11 @@ public class PostService {
 	}
 
 	private void lockOwnPost(long userId, long id) {
-		long authorId = mapper.lockPostAuthor(id).orElseThrow(PostService::postNotFound);
-		if (authorId != userId) {
+		PostLock post = mapper.lockPost(id).orElseThrow(PostService::postNotFound);
+		if (!post.visibleTo(userId)) {
+			throw postNotFound(); // 남의 비공개 글은 존재를 숨긴다(명세 1.4)
+		}
+		if (post.authorId() != userId) {
 			throw notAuthor();
 		}
 	}
@@ -164,6 +177,15 @@ public class PostService {
 		if (authorId != userId) {
 			throw notAuthor();
 		}
+	}
+
+	/** 비공개 글은 작성자에게만 보인다. 남에게는 없는 글과 같은 404. */
+	private PostRow visibleRow(Long viewerId, long id) {
+		PostRow r = mapper.findPost(id).orElseThrow(PostService::postNotFound);
+		if (!PostDtos.PUBLIC.equals(r.visibility()) && (viewerId == null || viewerId != r.authorId())) {
+			throw postNotFound();
+		}
+		return r;
 	}
 
 	private static Author author(PostRow r) {
