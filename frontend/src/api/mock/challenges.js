@@ -66,13 +66,20 @@ const participations = new Map([
     {
       status: 'JOINED',
       joinedAt: '2026-11-26T09:00:00',
+      // 연속 기록·배지(JL13) 확인용으로 여러 날에 걸쳐 둔다: 11/26~11/28 연속 3일, 11/30(실험), 12/02, 12/10(오늘 이후라 세지 않는 날짜).
+      // 12/03 체크인(id 6)은 인증하지 않은 후보로 남겨 둬서 화면에서 인증하면 연속이 이어지는지 볼 수 있다.
       certifications: [
         { id: 1, activityType: 'CHECKIN', activityId: 1, createdAt: '2026-11-28T20:00:00' },
+        { id: 2, activityType: 'CHECKIN', activityId: 3, createdAt: '2026-11-26T20:00:00' },
+        { id: 3, activityType: 'CHECKIN', activityId: 4, createdAt: '2026-11-27T20:00:00' },
+        { id: 4, activityType: 'EXPERIMENT', activityId: 3, createdAt: '2026-11-30T21:10:00' },
+        { id: 5, activityType: 'CHECKIN', activityId: 5, createdAt: '2026-12-02T20:00:00' },
+        { id: 6, activityType: 'CHECKIN', activityId: 7, createdAt: '2026-12-02T20:05:00' },
       ],
     },
   ],
 ])
-let nextCertificationId = 2
+let nextCertificationId = 7
 
 const error = (status, code, message) => ({
   status,
