@@ -35,7 +35,7 @@ jobs:
           MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
         run: |
           python3 - <<'PY'
-          import json, os, re, time, urllib.request
+          import json, os, re, time, urllib.error, urllib.request
 
           API = 'https://api.github.com/repos/juhyung1/final_pjt'
           NAMES = {'ares-0410': '유예린', 'juhyung1': '임주형', 'inji0212': '이인지', 'inji': '이인지', 'in22ji': '이인지'}
@@ -92,20 +92,32 @@ jobs:
                          for c in all_pages(f"/issues/{pr['number']}/comments"))
 
           def notify(number, expected_merge=None, wait=False):
-              pr = api(f'/pulls/{number}')
-              if not valid(pr) or (expected_merge and pr['merge_commit_sha'] != expected_merge):
-                  return
+              try:
+                  pr = api(f'/pulls/{number}')
+              except urllib.error.HTTPError as error:
+                  if expected_merge and error.code == 404:
+                      print(f'PR #{number}: lookup hint did not resolve')
+                      return False
+                  raise
+              if expected_merge and (pr.get('merged') is not True or pr.get('merge_commit_sha') != expected_merge):
+                  print(f'PR #{number}: merge SHA or state not yet confirmed')
+                  return False
+              if not valid(pr):
+                  print(f'PR #{number}: skipping merge outside notification scope')
+                  return None
               if sent(pr):
-                  return
+                  print(f'PR #{number}: already notified')
+                  return True
               # Automatic merge sends and records its own result first.
               # Wait briefly before fallback to prevent a duplicate announcement.
               if wait:
                   for _ in range(6):
                       time.sleep(5)
                       if sent(pr):
-                          return
+                          print(f'PR #{number}: automatic merge already notified')
+                          return True
               if sent(pr):
-                  return
+                  return True
               author = NAMES.get(pr['user']['login'], safe(pr['user']['login']))
               merger_login = (pr.get('merged_by') or {}).get('login', 'unknown')
               merger = NAMES.get(merger_login, safe(merger_login))
@@ -118,6 +130,33 @@ jobs:
               message = f'✅ **{label}**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 병합자: {merger}\n- 병합 대상 커밋: {tick}{sha}{tick}\n- 결과: master 병합 완료 · 자동 병합 성공 기록 없음'
               send(message)
               api(f'/issues/{number}/comments', 'POST', {'body': f"<!-- final-pjt-confirmed-merge:v1 {pr['merge_commit_sha']} -->\nMattermost 병합 완료 알림 전송 기록 (자동)."})
+              print(f'PR #{number}: Mattermost acknowledged and marker saved')
+              return True
+
+          def find_and_notify(sha, hint=None):
+              # GitHub commit-to-PR indexing may lag a just-completed merge.
+              for attempt in range(6):
+                  numbers = set()
+                  if hint is not None:
+                      numbers.add(hint)
+                  numbers.update(int(row['number']) for row in all_pages(f'/commits/{sha}/pulls'))
+                  retry = not numbers
+                  for number in sorted(numbers):
+                      result = notify(number, sha, wait=True)
+                      if result is True:
+                          return True
+                      retry = retry or result is False
+                  # Confirmed inner/fork merges do not need more lookups.
+                  if not retry:
+                      return False
+                  if attempt < 5:
+                      time.sleep(5)
+              print(f'Commit {sha[:7]}: no confirmed PR merge found after retries')
+              return False
+
+          def merge_hint(message):
+              match = re.match(r'^Merge pull request #([1-9][0-9]{0,8}) from ', message or '')
+              return int(match.group(1)) if match else None
 
           with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as file:
               event = json.load(file)
@@ -130,11 +169,20 @@ jobs:
               else:
                   raise RuntimeError('Invalid PR number')
           elif event.get('ref') == 'refs/heads/master' and not event.get('deleted'):
-              # Match the exact committed merge; never infer a PR number from commit text.
-              sha = event.get('after', '')
-              if re.fullmatch(r'[0-9a-f]{40}', sha):
-                  for row in all_pages(f'/commits/{sha}/pulls'):
-                      notify(int(row['number']), sha, wait=True)
+              # A merge-message number is only a lookup hint; API must confirm exact SHA.
+              commits = event.get('commits') or []
+              candidates = {}
+              for row in commits + [event.get('head_commit') or {}]:
+                  sha = row.get('id', '')
+                  hint = merge_hint(row.get('message'))
+                  if re.fullmatch(r'[0-9a-f]{40}', sha) and hint is not None:
+                      candidates[sha] = hint
+              after = event.get('after', '')
+              if re.fullmatch(r'[0-9a-f]{40}', after):
+                  candidates.setdefault(after, None)
+              for sha, hint in candidates.items():
+                  print(f'Checking merge candidate {sha[:7]} (PR hint: {hint})')
+                  find_and_notify(sha, hint)
           PY
 
   review-watch:
@@ -151,7 +199,7 @@ jobs:
       pull-requests: read
       issues: write
     concurrency:
-      group: codex-review-watch-${{ github.event.workflow_run.id || github.event.issue.number }}
+      group: codex-review-watch-${{ github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 8
