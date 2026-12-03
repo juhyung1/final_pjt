@@ -85,26 +85,21 @@ async function loadComments(reset = false) {
   }
 }
 
-watch(
-  () => (route.name === 'PostDetail' ? id.value : null),
-  (value) => {
-    if (value !== null) load()
-  },
-  { immediate: true },
-)
-
 // --- 글 삭제 ---
 const deleteOpen = ref(false)
 const deleting = ref(false)
 const deleteError = ref('')
 async function onDeletePost() {
+  const mySeq = seq
   deleting.value = true
   deleteError.value = ''
   try {
     await deletePost(id.value)
+    if (mySeq !== seq) return
     deleteOpen.value = false
     router.push({ name: 'CommunityList', query: { board: post.value.boardType } })
   } catch (e) {
+    if (mySeq !== seq) return
     deleteError.value = toApiError(e).message
   } finally {
     deleting.value = false
@@ -123,15 +118,18 @@ async function onAddComment() {
     commentError.value = '댓글을 적어 주세요.'
     return
   }
+  const mySeq = seq
   commentSaving.value = true
   commentError.value = ''
   try {
     const created = await createComment(id.value, body)
+    if (mySeq !== seq) return
     // 오래된 순 목록이라 끝까지 불러왔을 때만 바로 붙인다. 아니면 개수만 늘리고 "더 보기"로 본다.
     if (!hasMoreComments.value) comments.value = [...comments.value, created]
     commentTotal.value += 1
     newComment.value = ''
   } catch (e) {
+    if (mySeq !== seq) return
     const err = toApiError(e)
     commentError.value = err.fieldErrors[0]?.reason ?? err.message
   } finally {
@@ -156,13 +154,16 @@ async function saveEdit(comment) {
     editError.value = '댓글을 적어 주세요.'
     return
   }
+  const mySeq = seq
   editSaving.value = true
   editError.value = ''
   try {
     const updated = await updateComment(comment.id, editBody.value)
+    if (mySeq !== seq) return
     comments.value = comments.value.map((c) => (c.id === updated.id ? updated : c))
     editingId.value = null
   } catch (e) {
+    if (mySeq !== seq) return
     const err = toApiError(e)
     editError.value = err.fieldErrors[0]?.reason ?? err.message
   } finally {
@@ -180,18 +181,22 @@ function askRemove(comment) {
   removeOpen.value = true
 }
 async function onRemoveComment() {
+  const mySeq = seq
+  const target = removeTarget.value
   removing.value = true
   removeError.value = ''
   try {
-    await deleteComment(removeTarget.value.id)
-    comments.value = comments.value.filter((c) => c.id !== removeTarget.value.id)
+    await deleteComment(target.id)
+    if (mySeq !== seq) return
+    comments.value = comments.value.filter((c) => c.id !== target.id)
     commentTotal.value = Math.max(0, commentTotal.value - 1)
     removeOpen.value = false
   } catch (e) {
+    if (mySeq !== seq) return
     const err = toApiError(e)
     // 이미 지워졌으면 목록에서만 빼고 닫는다.
     if (err.status === 404) {
-      comments.value = comments.value.filter((c) => c.id !== removeTarget.value.id)
+      comments.value = comments.value.filter((c) => c.id !== target.id)
       removeOpen.value = false
     } else {
       removeError.value = err.message
@@ -200,6 +205,31 @@ async function onRemoveComment() {
     removing.value = false
   }
 }
+
+// 뒤로·앞으로 가기로 다른 글로 옮기면 Vue Router 가 이 화면을 다시 쓴다. 이전 글에 묶인 확인창·입력을 닫고 비운 뒤 새 글을 부른다.
+// (확인창이 열린 채 남으면 삭제가 지금 주소의 다른 글로 가고, 진행 중이던 요청 응답은 위 seq 확인으로 버린다.)
+// immediate watch 는 선언 순간 돌기 때문에 위의 ref 가 모두 만들어진 뒤인 맨 끝에 둔다.
+function resetPostUi() {
+  deleteOpen.value = false
+  deleteError.value = ''
+  newComment.value = ''
+  commentError.value = ''
+  editingId.value = null
+  editError.value = ''
+  removeOpen.value = false
+  removeTarget.value = null
+  removeError.value = ''
+}
+
+watch(
+  () => (route.name === 'PostDetail' ? id.value : null),
+  (value) => {
+    if (value === null) return
+    resetPostUi()
+    load()
+  },
+  { immediate: true },
+)
 
 const edited = (item) => item.updatedAt && item.createdAt && item.updatedAt !== item.createdAt
 </script>
