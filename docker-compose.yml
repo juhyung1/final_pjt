@@ -21,10 +21,11 @@ services:
       - "${DB_PORT:-3306}:3306"
     volumes:
       - jobslab-mysql-data:/var/lib/mysql
-      # 이름 앞 번호 순서대로 실행된다: 스키마 → 역량 사전 → 공고 40건
+      # 이름 앞 번호 순서대로 실행된다: 스키마 → 역량 사전 → 공고 40건 → 조정용 20건 요구 역량·기술
       - ./schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./data/seed/dictionary_v1/seed_dictionary_v1.sql:/docker-entrypoint-initdb.d/02_seed_dictionary_v1.sql:ro
       - ./data/seed/postings_v1/seed_postings_v1.sql:/docker-entrypoint-initdb.d/03_seed_postings_v1.sql:ro
+      - ./data/seed/requirements_v1/seed_requirements_v1.sql:/docker-entrypoint-initdb.d/04_seed_requirements_v1.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
