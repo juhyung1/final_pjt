@@ -86,7 +86,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| `prompt_version` | `briefing-v1` |
+| `prompt_version` | `briefing-v2` (12/03: v1에 근거 없는 내용은 uncertainties에 쓰라는 줄 추가) |
 | 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 3000 (12/02 W2-09에서 1200→3000), 도구 없음 |
 | 코드 | [BriefingPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/BriefingPrompt.java) · [BriefingValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/BriefingValidator.java) |
 | 변경 이력 | 2026-12-02 v1 (W1-12, [결정 기록](juhyung1/decisions/2026-12-02-AI-브리핑-API.md)) |
@@ -101,6 +101,7 @@
 2. 점수·4분면·표본 수는 서버가 계산한 값이다. 다시 계산하거나 바꾸지 않고, 입력에 없는 숫자를 만들지 않는다.
 3. 직무끼리 점수로 순위를 매기거나 "가장 맞는 직무"처럼 단정하지 않는다. 점수는 직무마다 따로 읽는다.
 4. claims 의 문장마다 evidenceIds 에 근거 id(EXP-·CHK-·REQ-로 시작)를 1개 이상 넣는다. 입력에 없는 id 는 쓰지 않는다.
+   근거 id 를 붙일 수 없는 내용(기록이 없거나 holdReason 이 있어 판단하지 않은 직무 등)은 claims 가 아니라 uncertainties 에 쓴다.
 5. holdReason 이 있는 직무는 단정하지 말고 무엇이 부족한지 uncertainties 에 적는다.
 6. 사람 이름, 연락처, 회사 내부 정보는 쓰지 않는다.
 7. 한국어 존댓말로, 문장 하나는 100자 이내로 쓴다.
@@ -150,7 +151,7 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
   ],
   "uncertainties": ["백엔드 직무의 직접 선호 응답은 1일입니다."],
   "nextQuestions": ["이 작업을 다시 해보고 싶은가요?"],
-  "promptVersion": "briefing-v1"
+  "promptVersion": "briefing-v2"
 }
 ```
 
@@ -159,7 +160,7 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 | `INVALID_JSON` | JSON 객체가 아니다 |
 | `MISSING_SUMMARY` | `summary`가 비었다 |
 | `INVALID_CLAIMS` | `claims`가 배열이 아니다 |
-| `CLAIM_WITHOUT_EVIDENCE` | 주장에 글이나 근거 id가 없다 |
+| `CLAIM_WITHOUT_EVIDENCE` | 주장이 있었는데 모두 글이나 근거 id가 없다. 일부만 없으면 그 주장만 빼고 성공 (12/03) |
 | `UNKNOWN_EVIDENCE_ID` | 입력에 없는 근거 id를 썼다 |
 
 ### 3.2 F1317 실험 제안 (`EXPERIMENT`)

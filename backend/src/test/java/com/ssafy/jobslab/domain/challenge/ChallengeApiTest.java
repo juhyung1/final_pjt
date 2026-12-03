@@ -235,6 +235,34 @@ class ChallengeApiTest {
 				.andExpect(jsonPath("$.participation.progress.achieved").value(1));
 	}
 
+	/** 12/03 W3-03: 체크인은 미래 날짜도 저장되므로, 미래 날짜 활동으로 목표를 미리 채우지 못하게 한다. */
+	@Test
+	void 오늘_이후_날짜의_체크인은_인증할_수_없다() throws Exception {
+		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(5), 1);
+		join(id);
+		certify(id, "CHECKIN", insertCheckin(user, TODAY.plusDays(1))).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("ACTIVITY_IN_FUTURE"));
+		certify(id, "CHECKIN", insertCheckin(user, TODAY)).andExpect(jsonPath("$.achieved").value(1));
+	}
+
+	@Test
+	void 인증_뒤_날짜를_미래로_고친_체크인은_그날까지_달성에서_빠진다() throws Exception {
+		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(5), 1);
+		join(id);
+		long checkin = insertCheckin(user, TODAY);
+		certify(id, "CHECKIN", checkin).andExpect(jsonPath("$.achieved").value(1));
+
+		jdbc.update("UPDATE checkin SET done_date = ? WHERE id = ?", TODAY.plusDays(2), checkin);
+		mockMvc.perform(get("/api/challenges/{id}", id))
+				.andExpect(jsonPath("$.participation.progress.achieved").value(0))
+				.andExpect(jsonPath("$.participation.certifications", hasSize(0)));
+		mockMvc.perform(get("/api/challenges")).andExpect(jsonPath("$[0].achieved").value(0));
+
+		jdbc.update("UPDATE checkin SET done_date = ? WHERE id = ?", TODAY, checkin);
+		mockMvc.perform(get("/api/challenges/{id}", id))
+				.andExpect(jsonPath("$.participation.progress.achieved").value(1));
+	}
+
 	// --- 도우미 ---
 
 	ResultActions create(MockMultipartFile image, String start, String end, String target) throws Exception {

@@ -28,7 +28,7 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class BriefingPrompt {
 
-	public static final String VERSION = "briefing-v1";
+	public static final String VERSION = "briefing-v2";
 
 	static final int MAX_EVIDENCE_PER_ROLE = 20;
 	static final int MAX_QUOTES_PER_ROLE = 5;
@@ -42,6 +42,7 @@ public class BriefingPrompt {
 			2. 점수·4분면·표본 수는 서버가 계산한 값이다. 다시 계산하거나 바꾸지 않고, 입력에 없는 숫자를 만들지 않는다.
 			3. 직무끼리 점수로 순위를 매기거나 "가장 맞는 직무"처럼 단정하지 않는다. 점수는 직무마다 따로 읽는다.
 			4. claims 의 문장마다 evidenceIds 에 근거 id(EXP-·CHK-·REQ-로 시작)를 1개 이상 넣는다. 입력에 없는 id 는 쓰지 않는다.
+			   근거 id 를 붙일 수 없는 내용(기록이 없거나 holdReason 이 있어 판단하지 않은 직무 등)은 claims 가 아니라 uncertainties 에 쓴다.
 			5. holdReason 이 있는 직무는 단정하지 말고 무엇이 부족한지 uncertainties 에 적는다.
 			6. 사람 이름, 연락처, 회사 내부 정보는 쓰지 않는다.
 			7. 한국어 존댓말로, 문장 하나는 100자 이내로 쓴다.

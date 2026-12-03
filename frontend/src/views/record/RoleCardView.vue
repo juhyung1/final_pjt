@@ -54,11 +54,15 @@ const selectedRoles = computed(() =>
   roleOptions.value.filter((r) => r.selectable && selectedIds.value.includes(r.jobRoleId)),
 )
 
-// 완료일은 회고를 저장한 날짜다. 최근 것이 앞에 오도록 정렬한다.
+// 완료일은 회고를 저장한 날짜다. 같은 날 여러 건이면 시각까지 비교해야 하므로
+// 정렬은 회고 저장 시각 전체로 하고, 날짜 자르기는 보여 줄 때만 한다.
 const completedExperiments = computed(() =>
   experiments.value
-    .map((e) => ({ ...e, completedDate: (e.retrospective?.createdAt ?? '').slice(0, 10) }))
-    .sort((a, b) => b.completedDate.localeCompare(a.completedDate) || b.id - a.id),
+    .map((e) => {
+      const completedAt = e.retrospective?.createdAt ?? ''
+      return { ...e, completedAt, completedDate: completedAt.slice(0, 10) }
+    })
+    .sort((a, b) => b.completedAt.localeCompare(a.completedAt) || b.id - a.id),
 )
 const experimentOptions = computed(() =>
   completedExperiments.value.filter((e) => selectedIds.value.includes(e.jobRoleId)),
