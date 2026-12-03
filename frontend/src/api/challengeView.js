@@ -3,6 +3,7 @@
 import http from './http'
 import { listExperiences } from './experiences'
 import { listExperiments } from './experiments'
+import { seoulToday } from './challengeStreak'
 
 // --- 응답 정리: 백엔드 ChallengeDtos 의 필드 이름 그대로, 빠진 값만 채운다 ---
 
@@ -70,6 +71,7 @@ const CODE_MESSAGES = {
   ALREADY_CERTIFIED: '이미 인증한 활동이에요.',
   EXPERIMENT_NOT_COMPLETED: '회고까지 마친 실험만 인증할 수 있어요.',
   ACTIVITY_OUT_OF_PERIOD: '챌린지 기간 안에 한 활동만 인증할 수 있어요.',
+  ACTIVITY_IN_FUTURE: '오늘 이후 날짜의 활동은 인증할 수 없어요.',
   ACTIVITY_NOT_FOUND: '인증할 활동을 찾을 수 없어요.',
   CERTIFICATION_NOT_FOUND: '인증 내역을 찾을 수 없어요.',
 }
@@ -95,6 +97,11 @@ const PAGE_SIZE = 50
 const MAX_PAGES = 4
 
 const inRange = (date, start, end) => Boolean(date) && date >= start && date <= end
+// 서버는 오늘(Asia/Seoul) 이후 날짜의 활동 인증을 409 ACTIVITY_IN_FUTURE 로 막는다. 후보도 오늘까지로 미리 줄여서 그 오류를 볼 일이 없게 한다.
+const lastCertifiableDate = (endDate) => {
+  const today = seoulToday()
+  return endDate < today ? endDate : today
+}
 
 /** GET /checkins/{id} — 인증 내역의 체크인에서 경험 기록(S-08)으로 가려고 experienceId 를 얻는다. */
 export async function getCheckin(id) {
@@ -107,11 +114,12 @@ export async function getCheckin(id) {
  * @returns {Promise<Array<{ id: number, date: string, label: string }>>}
  */
 export async function listCheckinCandidates(startDate, endDate) {
+  const lastDate = lastCertifiableDate(endDate)
   const rows = []
   for (let page = 0; page < MAX_PAGES; page++) {
     const { data } = await http.get('/checkins', { params: { page, size: PAGE_SIZE } })
     const content = data?.content ?? []
-    rows.push(...content.filter((c) => inRange(c.doneDate, startDate, endDate)))
+    rows.push(...content.filter((c) => inRange(c.doneDate, startDate, lastDate)))
     const last = content[content.length - 1]
     // 체크인 날짜 최신순이라 기간보다 오래된 날짜가 나오면 더 읽지 않는다.
     if (content.length < PAGE_SIZE || (last && last.doneDate < startDate)) break
@@ -142,12 +150,13 @@ export async function listCheckinCandidates(startDate, endDate) {
  * @returns {Promise<Array<{ id: number, date: string, label: string }>>}
  */
 export async function listExperimentCandidates(startDate, endDate) {
+  const lastDate = lastCertifiableDate(endDate)
   const rows = []
   for (let page = 0; page < MAX_PAGES; page++) {
     const data = await listExperiments({ status: 'COMPLETED', page, size: PAGE_SIZE })
     for (const e of data.content) {
       const date = e.retrospective?.createdAt?.slice(0, 10) ?? ''
-      if (inRange(date, startDate, endDate)) rows.push({ id: e.id, date, label: e.task })
+      if (inRange(date, startDate, lastDate)) rows.push({ id: e.id, date, label: e.task })
     }
     if (data.content.length < PAGE_SIZE) break
   }

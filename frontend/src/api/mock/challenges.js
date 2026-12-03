@@ -66,20 +66,20 @@ const participations = new Map([
     {
       status: 'JOINED',
       joinedAt: '2026-11-26T09:00:00',
-      // 연속 기록·배지(JL13) 확인용으로 여러 날에 걸쳐 둔다: 11/26~11/28 연속 3일, 11/30(실험), 12/02, 12/10(오늘 이후라 세지 않는 날짜).
-      // 12/03 체크인(id 6)은 인증하지 않은 후보로 남겨 둬서 화면에서 인증하면 연속이 이어지는지 볼 수 있다.
+      // 연속 기록·배지(JL13) 확인용으로 여러 날에 걸쳐 둔다: 11/26~11/28 연속 3일, 11/30(실험), 12/02.
+      // 12/03 체크인(id 6)과 12/10 체크인(id 7)은 인증하지 않은 후보다. 12/03 은 인증하면 연속이 이어지고,
+      // 12/10 은 오늘 이후라 후보 목록에서 빠지고 인증을 시도하면 409 ACTIVITY_IN_FUTURE 가 나온다.
       certifications: [
         { id: 1, activityType: 'CHECKIN', activityId: 1, createdAt: '2026-11-28T20:00:00' },
         { id: 2, activityType: 'CHECKIN', activityId: 3, createdAt: '2026-11-26T20:00:00' },
         { id: 3, activityType: 'CHECKIN', activityId: 4, createdAt: '2026-11-27T20:00:00' },
         { id: 4, activityType: 'EXPERIMENT', activityId: 3, createdAt: '2026-11-30T21:10:00' },
         { id: 5, activityType: 'CHECKIN', activityId: 5, createdAt: '2026-12-02T20:00:00' },
-        { id: 6, activityType: 'CHECKIN', activityId: 7, createdAt: '2026-12-02T20:05:00' },
       ],
     },
   ],
 ])
-let nextCertificationId = 7
+let nextCertificationId = 6
 
 const error = (status, code, message) => ({
   status,
@@ -122,6 +122,8 @@ function validCertifications(c, participation) {
     .map((cert) => ({ cert, activity: findActivity(cert.activityType, cert.activityId) }))
     .filter(({ cert, activity }) => {
       if (!activity?.date || activity.date < c.startDate || activity.date > c.endDate) return false
+      // 서버는 날짜가 오늘 이후인 활동을 달성 수·인증 내역에서 뺀다(그날이 되면 다시 센다).
+      if (activity.date > today()) return false
       return cert.activityType !== 'EXPERIMENT' || activity.status === 'COMPLETED'
     })
 }
@@ -295,6 +297,10 @@ export function handleChallengeRequest({ method, url, params = {}, body, loggedI
   }
   if (activity.date < c.startDate || activity.date > c.endDate) {
     return error(409, 'ACTIVITY_OUT_OF_PERIOD', '챌린지 기간 안에 한 활동만 인증할 수 있어요.')
+  }
+  // 서버는 오늘(Asia/Seoul) 이후 날짜의 활동 인증을 막는다(체크인은 미래 날짜도 저장된다).
+  if (activity.date > today()) {
+    return error(409, 'ACTIVITY_IN_FUTURE', '오늘 이후 날짜의 활동은 그날이 된 뒤에 인증할 수 있어요.')
   }
   if (
     participation.certifications.some(
