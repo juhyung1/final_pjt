@@ -64,7 +64,10 @@ async function load() {
   } catch (error) {
     if (seq !== loadSeq) return
     items.value = []
-    loadError.value = toApiError(error)
+    const apiError = toApiError(error)
+    // 주소에 서버가 받지 않는 쪽 번호를 직접 넣었으면 첫 쪽으로 돌린다 (다시 시도해도 같은 400 이라서)
+    if (apiError.code === 'INVALID_PAGE' && page.value > 0) return setQuery({ page: 0 })
+    loadError.value = apiError
   } finally {
     if (seq === loadSeq) loading.value = false
   }
