@@ -80,8 +80,9 @@ export const PROPOSAL_EVIDENCE_TYPES = {
   POSTING: '공고 문장',
 }
 
-// 제안 근거 한 건(백엔드 ExperimentValidator): { id: "EXP-3", sourceType, sourceId, title }.
-// sourceId 는 종류마다 다른 번호다(경험 id · 체크인 id · 공고 요구 id). 경험일 때만 S-08 로 이어 준다.
+// 제안 근거 한 건(백엔드 ExperimentPrompt): { id: "EXP-3", sourceType, sourceId, title, experienceId | postingId }.
+// sourceId 는 종류마다 다른 번호다(경험 id · 체크인 id · 공고 요구 id). 링크는 경험·체크인이면 experienceId(S-08),
+// 공고 문장이면 postingId(S-20)로 건다. 2026-12-03 전에 받은 제안에는 이 값이 없어 경험만 sourceId 로 잇는다.
 function normalizeEvidence(item, index) {
   const sourceType = item.sourceType ?? 'EXPERIENCE'
   const sourceId = item.sourceId ?? null
@@ -89,6 +90,7 @@ function normalizeEvidence(item, index) {
     key: item.id ?? `${sourceType}-${sourceId ?? index}`,
     sourceType,
     experienceId: item.experienceId ?? (sourceType === 'EXPERIENCE' ? sourceId : null),
+    postingId: sourceType === 'POSTING' ? (item.postingId ?? null) : null,
     title: item.title ?? '',
   }
 }

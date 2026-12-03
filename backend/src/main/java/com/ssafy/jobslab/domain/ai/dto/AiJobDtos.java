@@ -166,7 +166,7 @@ public final class AiJobDtos {
 	}
 
 	/** 검수된 공고 요구 문장 한 줄. */
-	public record PostingQuoteRow(long id, long jobRoleId, String requirementType, String quote) {
+	public record PostingQuoteRow(long id, long jobRoleId, String requirementType, String quote, long postingId) {
 	}
 
 }

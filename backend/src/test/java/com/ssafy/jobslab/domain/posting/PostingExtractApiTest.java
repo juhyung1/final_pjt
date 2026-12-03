@@ -22,6 +22,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -274,6 +275,14 @@ class PostingExtractApiTest {
 				.andExpect(jsonPath("$.content[*].name").value(contains("JavaScript")))
 				.andExpect(jsonPath("$.content[0].competencyName").exists());
 		mockMvc.perform(get("/api/skills")).andExpect(jsonPath("$.totalElements").value(3));
+	}
+
+	@Test
+	@WithAnonymousUser
+	void 기술_목록은_비회원도_찾는다() throws Exception {
+		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (1, 'Java')");
+		mockMvc.perform(get("/api/skills").param("keyword", "java")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].name").value("Java"));
 	}
 
 	void answer(String content) {
