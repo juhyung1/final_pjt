@@ -100,8 +100,8 @@
 - 로그인: 401 `INVALID_CREDENTIALS`는 없는 아이디·탈퇴 회원·비밀번호 불일치·72바이트 초과를 구분하지 않고 같은 코드로 준다(아이디가 있는지 알려 주지 않기 위해).
 - 로그아웃: Spring Security `LogoutFilter`가 권한 검사 전에 처리해 세션이 없어도 204다(지울 세션이 없을 뿐 결과가 같다). `JSESSIONID` 쿠키를 지운다. POST라 CSRF 헤더는 필요하다(없으면 403).
 - 수정(PATCH `/me`): 보낸 필드만 바꾼다. 400 `INVALID_NICKNAME`은 `nickname`이 공백뿐일 때다(빈 문자열은 `VALIDATION_FAILED`).
-- 탈퇴: 400 `INVALID_PASSWORD`는 비밀번호가 틀리거나 72바이트를 넘을 때다. 상태 코드를 400으로 둘지는 팀 결정으로 남아 있다(주형님 기록 "다른 담당에 전달").
-- 프로필(PUT): 다섯 필드를 모두 바꾼다. 안 보낸 필드는 null로 저장된다. `exploreGoal`은 `BROAD`·`COMPARE`·`PREPARE`(대소문자 구분) 또는 null이다. 빈 문자열·공백은 null로 저장한다. 그 밖의 값은 400 `INVALID_EXPLORE_GOAL`이고 아무것도 저장하지 않는다 (12/03, ERD `user_profile.explore_goal`).
+- 탈퇴: 400 `INVALID_PASSWORD`는 비밀번호가 틀리거나 72바이트를 넘을 때다. 비밀번호가 틀려도 401이 아니라 400으로 유지한다(로그인한 상태의 입력 확인이고, 401은 화면이 로그인 화면으로 보내는 신호라서. 12/03 W0-08b 팀 합의).
+- 프로필(PUT): 다섯 필드를 모두 바꾼다. 안 보낸 필드는 null로 저장된다. `exploreGoal`은 `BROAD`·`COMPARE`·`PREPARE`(대소문자 구분) 또는 null이다. 화면(S-02·S-03)은 이 세 값을 고르는 선택칸이다. 빈 문자열·공백은 null로 저장한다. 그 밖의 값은 400 `INVALID_EXPLORE_GOAL`이고 아무것도 저장하지 않는다 (12/03, ERD `user_profile.explore_goal`).
 - 관심 직무(PUT): 목록 전체를 바꾼다. 빈 배열이면 모두 지운다. 400 `INVALID_JOB_ROLES`는 `jobRoleIds`가 없거나, 없는 직무·null·중복 id가 있을 때다.
 - 비로그인은 "로그인" 권한 API에서 401 `UNAUTHORIZED`다.
 
