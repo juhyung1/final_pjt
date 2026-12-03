@@ -33,6 +33,7 @@ jobs:
       - name: Check latest review and exact CI revision, then merge
         env:
           GH_TOKEN: ${{ github.token }}
+          MERGE_PAT: ${{ secrets.AUTO_MERGE_PAT }}
           MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
         run: |
           python3 - <<'PY'
@@ -53,7 +54,7 @@ jobs:
           def api(path, method='GET', payload=None):
               data = None if payload is None else json.dumps(payload).encode()
               req = urllib.request.Request(API + path, data=data, method=method, headers={
-                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Authorization': 'Bearer ' + os.environ['MERGE_PAT' if method == 'PUT' and path.endswith('/merge') else 'GH_TOKEN'],
                   'Accept': 'application/vnd.github+json',
                   'Content-Type': 'application/json',
                   'User-Agent': 'final-pjt-auto-merge'
@@ -245,10 +246,9 @@ jobs:
                   return
               ci_ok, reason = validated(number, head, base)
               if not ci_ok:
-                  if reason == '빌드·테스트 진행 중' or (reason == '최신 PR과 master 조합의 CI 결과가 없음' and os.environ.get('GITHUB_EVENT_NAME') == 'issue_comment'):
-                      print(f'PR #{number}: waiting for validation; no notification')
-                  else:
-                      notify(pr, False, reason)
+                  if pr.get('mergeable') is False:
+                      reason += ' · 병합 충돌 존재'
+                  notify(pr, False, '미해결 지적 0건 · ' + reason)
                   return
               # GitHub calculates mergeability asynchronously.
               for _ in range(3):

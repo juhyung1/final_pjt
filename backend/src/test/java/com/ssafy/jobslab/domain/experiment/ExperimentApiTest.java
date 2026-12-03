@@ -108,8 +108,13 @@ class ExperimentApiTest {
 				.andExpect(jsonPath("$.content[0].budgetMinutes").value(60))
 				.andExpect(jsonPath("$.content[0].evidence[0].id").value("EXP-" + e1))
 				.andExpect(jsonPath("$.content[0].evidence[0].sourceType").value("EXPERIENCE"))
+				.andExpect(jsonPath("$.content[0].evidence[0].experienceId").value(e1))
 				.andExpect(jsonPath("$.content[0].experimentId").doesNotExist())
-				.andExpect(jsonPath("$.content[1].task").value("쿼리 실행 계획 읽어 보기"));
+				.andExpect(jsonPath("$.content[1].task").value("쿼리 실행 계획 읽어 보기"))
+				// 체크인 근거는 sourceId 가 체크인 id 이고, 링크용 experienceId 가 같이 온다
+				.andExpect(jsonPath("$.content[1].evidence[0].sourceType").value("CHECKIN"))
+				.andExpect(jsonPath("$.content[1].evidence[0].sourceId").value(checkin))
+				.andExpect(jsonPath("$.content[1].evidence[0].experienceId").value(e1));
 	}
 
 	@Test
@@ -484,6 +489,23 @@ class ExperimentApiTest {
 		mockMvc.perform(get("/api/ai-jobs/" + job)).andExpect(jsonPath("$.status").value("FAILED"))
 				.andExpect(jsonPath("$.error.code").value("EXPERIMENT_NOT_FOUND"))
 				.andExpect(jsonPath("$.result").doesNotExist());
+	}
+
+	@Test
+	void 공고_문장_근거는_요구_문장_id와_함께_공고_id를_준다() throws Exception {
+		jdbc.update("INSERT INTO job_posting (provider, title, company, job_role_id, career_condition) "
+				+ "VALUES ('MANUAL', '백엔드 신입', '회사', ?, 'ANY')", ROLE);
+		long posting = jdbc.queryForObject("SELECT MAX(id) FROM job_posting", Long.class);
+		jdbc.update("INSERT INTO posting_requirement (posting_id, competency_id, requirement_type, quote, review_status)"
+				+ " VALUES (?, 1, 'REQUIRED', 'REST API 설계 경험', 'APPROVED')", posting);
+		long requirement = jdbc.queryForObject("SELECT MAX(id) FROM posting_requirement", Long.class);
+		answer(good().replace("\"CHK-" + checkin + "\"", "\"REQ-" + requirement + "\""));
+		long jobId = id(requestExperiment("k-req").andExpect(jsonPath("$.status").value("SUCCEEDED")));
+
+		mockMvc.perform(get("/api/experiment-proposals").param("aiJobId", String.valueOf(jobId)))
+				.andExpect(jsonPath("$.content[1].evidence[0].sourceType").value("POSTING"))
+				.andExpect(jsonPath("$.content[1].evidence[0].sourceId").value(requirement))
+				.andExpect(jsonPath("$.content[1].evidence[0].postingId").value(posting));
 	}
 
 	// ---- 도우미 ----
