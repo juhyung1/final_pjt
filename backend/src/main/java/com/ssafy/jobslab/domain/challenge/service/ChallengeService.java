@@ -66,7 +66,7 @@ public class ChallengeService {
 	/** 진행 중(끝나는 날 가까운 순) → 시작 전(시작 가까운 순) → 끝남(최근에 끝난 순). */
 	public List<ChallengeSummary> list(long userId) {
 		LocalDate today = today();
-		Map<Long, ParticipationRow> mine = mapper.findMyParticipations(userId).stream()
+		Map<Long, ParticipationRow> mine = mapper.findMyParticipations(userId, today).stream()
 				.collect(Collectors.toMap(ParticipationRow::challengeId, Function.identity()));
 		return mapper.findChallenges().stream()
 				.sorted(Comparator.comparingInt((ChallengeRow c) -> order(period(c, today)))
@@ -122,7 +122,7 @@ public class ChallengeService {
 		if ("ENDED".equals(period(challenge, today()))) {
 			throw conflict("CHALLENGE_ENDED", "끝난 챌린지에는 참여할 수 없어요.");
 		}
-		Optional<ParticipationRow> existing = mapper.findParticipation(id, userId);
+		Optional<ParticipationRow> existing = mapper.findParticipation(id, userId, today());
 		if (existing.isPresent()) {
 			if ("JOINED".equals(existing.get().status())) {
 				throw conflict("ALREADY_JOINED", "이미 참여 중인 챌린지예요.");
@@ -158,12 +158,16 @@ public class ChallengeService {
 		if (activity.date().isBefore(challenge.startDate()) || activity.date().isAfter(challenge.endDate())) {
 			throw conflict("ACTIVITY_OUT_OF_PERIOD", "챌린지 기간 안에 한 활동만 인증할 수 있어요.");
 		}
+		// 체크인은 미래 날짜도 저장된다. 미래 활동으로 목표를 미리 채우지 못하게 한다 (12/03 W3-03).
+		if (activity.date().isAfter(today())) {
+			throw conflict("ACTIVITY_IN_FUTURE", "오늘 이후 날짜의 활동은 그날이 된 뒤에 인증할 수 있어요.");
+		}
 		try {
 			mapper.insertCertification(p.id(), type, request.activityId());
 		} catch (DuplicateKeyException e) {
 			throw conflict("ALREADY_CERTIFIED", "이미 인증한 활동이에요.");
 		}
-		return progress(mapper.findParticipation(id, userId).orElseThrow(), challenge.targetCount());
+		return progress(mapper.findParticipation(id, userId, today()).orElseThrow(), challenge.targetCount());
 	}
 
 	@Transactional
@@ -181,7 +185,7 @@ public class ChallengeService {
 	private ChallengeDetail detail(ChallengeRow c, long userId) {
 		Participation participation = joined(c.id(), userId)
 				.map(p -> new Participation(p.joinedAt(), progress(p, c.targetCount()),
-						mapper.findCertifications(p.id())))
+						mapper.findCertifications(p.id(), today())))
 				.orElse(null);
 		return new ChallengeDetail(c.id(), c.title(), c.description(), c.jobRoleId(), c.jobRoleName(),
 				ChallengeImageStore.url(c.imagePath()), c.startDate(), c.endDate(), c.targetCount(),
@@ -189,7 +193,7 @@ public class ChallengeService {
 	}
 
 	private Optional<ParticipationRow> joined(long challengeId, long userId) {
-		return mapper.findParticipation(challengeId, userId).filter(p -> "JOINED".equals(p.status()));
+		return mapper.findParticipation(challengeId, userId, today()).filter(p -> "JOINED".equals(p.status()));
 	}
 
 	private ParticipationRow requireJoinedAndOngoing(ChallengeRow challenge, long userId) {

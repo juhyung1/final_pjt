@@ -1,5 +1,6 @@
 package com.ssafy.jobslab.domain.challenge.mapper;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,9 +33,10 @@ public interface ChallengeMapper {
 	int softDeleteChallenge(long id);
 
 	/** 내 참여 전부 (취소 포함). 목록의 참여 중 배지·달성 수에 쓴다. */
-	List<ParticipationRow> findMyParticipations(long userId);
+	List<ParticipationRow> findMyParticipations(@Param("userId") long userId, @Param("today") LocalDate today);
 
-	Optional<ParticipationRow> findParticipation(@Param("challengeId") long challengeId, @Param("userId") long userId);
+	Optional<ParticipationRow> findParticipation(@Param("challengeId") long challengeId, @Param("userId") long userId,
+			@Param("today") LocalDate today);
 
 	void insertParticipation(@Param("challengeId") long challengeId, @Param("userId") long userId);
 
@@ -42,7 +44,7 @@ public interface ChallengeMapper {
 	void updateParticipationStatus(@Param("id") long id, @Param("status") String status);
 
 	/** 지금도 남아 있는 활동의 인증만, 최근 인증 먼저. */
-	List<Certification> findCertifications(long participationId);
+	List<Certification> findCertifications(@Param("participationId") long participationId, @Param("today") LocalDate today);
 
 	Optional<ActivityRow> findMyCheckin(@Param("id") long id, @Param("userId") long userId);
 
