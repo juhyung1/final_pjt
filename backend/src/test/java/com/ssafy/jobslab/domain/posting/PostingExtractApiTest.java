@@ -289,6 +289,39 @@ class PostingExtractApiTest {
 		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(content, 300));
 	}
 
+	@Test
+	void 평가용_공고는_추출을_막고_작업을_만들지_않는다() throws Exception {
+		jdbc.update("UPDATE job_posting SET eval_split = 'EVAL' WHERE id = ?", posting);
+		answer(RESPONSE);
+		extract(posting, "k-eval").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("EVAL_POSTING_LOCKED"));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job WHERE feature = 'EXTRACT'", Integer.class))
+				.isZero();
+		org.mockito.Mockito.verifyNoInteractions(aiChatClient);
+
+		// 조정용 공고는 그대로 추출한다
+		jdbc.update("UPDATE job_posting SET eval_split = 'TUNE' WHERE id = ?", posting);
+		extract(posting, "k-tune").andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.status").value("SUCCEEDED"));
+	}
+
+	@Test
+	void 잠금_전에_실패한_평가용_추출도_다시_시도할_수_없다() throws Exception {
+		answer("""
+				{"requirements": [{"competencyId": 1, "skill": null, "requirementType": "REQUIRED",
+				  "quote": "본문에 없는 문장"}]}""");
+		extract(posting, "k-fail").andExpect(jsonPath("$.status").value("FAILED"));
+		long job = jdbc.queryForObject("SELECT MAX(id) FROM ai_job WHERE feature = 'EXTRACT'", Long.class);
+		jdbc.update("UPDATE job_posting SET eval_split = 'EVAL' WHERE id = ?", posting);
+		org.mockito.Mockito.clearInvocations(aiChatClient);
+
+		mockMvc.perform(post("/api/ai-jobs/{id}/retry", job).with(this::realCsrf))
+				.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EVAL_POSTING_LOCKED"));
+		assertThat(jdbc.queryForObject("SELECT status FROM ai_job WHERE id = ?", String.class, job))
+				.isEqualTo("FAILED");
+		org.mockito.Mockito.verifyNoInteractions(aiChatClient);
+	}
+
 	ResultActions extract(long postingId, String key) throws Exception {
 		var request = post("/api/admin/postings/{id}/extract", postingId).with(this::realCsrf);
 		if (key != null) {

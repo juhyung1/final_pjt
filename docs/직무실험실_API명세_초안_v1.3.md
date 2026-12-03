@@ -277,7 +277,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note | 200 / 204 | 이인지 |
 | JL18 | POST | `/api/admin/postings` | title, company, jobRoleId, sourceUrl, body, publishedAt, expiresAt, evalSplit | 201 | 이인지 |
 | JL18 | PATCH·DELETE | `/api/admin/postings/{id}` | - | 200 / 204 | 이인지 |
-| JL05 | POST | `/api/admin/postings/{id}/extract` | - | 202 AI 작업 (`feature=EXTRACT`) | 임주형 |
+| JL05 | POST | `/api/admin/postings/{id}/extract` | - | 202 AI 작업 (`feature=EXTRACT`). 평가용(`EVAL`) 공고는 409 `EVAL_POSTING_LOCKED` (`app.ai.allow-eval-extract=true`일 때만 허용, 기본 false, 12/03) | 임주형 |
 | JL05 | GET | `/api/admin/requirements?reviewStatus=PENDING` | - | 200 검수 대기 목록 | 임주형 |
 | JL05 | PATCH | `/api/admin/requirements/{id}` | reviewStatus, competencyId?, skillId?, requirementType? | 200 | 임주형 |
 

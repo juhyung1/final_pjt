@@ -125,7 +125,8 @@ public final class AiJobDtos {
 	}
 
 	/** 추출할 공고. 직무 이름은 모델이 문맥을 알게 넣는다. */
-	public record ExtractPostingRow(long id, String title, String company, String jobRoleName, String body) {
+	public record ExtractPostingRow(long id, String title, String company, String jobRoleName, String body,
+			String evalSplit) {
 	}
 
 	/** 역량 사전 한 줄. 추출 결과의 competencyId 는 이 안에서만 고른다. */
