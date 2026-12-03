@@ -17,6 +17,7 @@
 - [권한·세션·CSRF 교차 테스트 (NF1305·NF1306)](changes/2026-12-03-권한-세션-CSRF-교차-테스트.md)
 - [W0-08b 대조 뒤 명세 보완·ERD 대조 (2.1 회원, JL04·JL18, `explore_goal` 검사)](changes/2026-12-03-W0-08b-대조-명세-보완.md)
 - 문제 해결: [W0-08b: csrf() 테스트 공유 상태, 탐색 목표 화면 불일치](troubleshooting/2026-12-03-W0-08b-csrf-테스트-공유상태와-탐색목표-화면-불일치.md)
+- [트러블슈팅 기록 13건 (소급, PR #14~#90)](troubleshooting/README.md): 경합·잠금 순서, MySQL·H2 차이, 테스트 컨텍스트, 늦은 응답
 
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)
 
