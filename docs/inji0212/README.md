@@ -42,7 +42,7 @@
 
 ## 트러블슈팅
 
-- [트러블슈팅 기록 목록](troubleshooting/README.md): 소급 13건(PR #14~#90)과 W0-08b 작업 중 기록 1건. 위 표의 기록 열에서 작업별로 연결했다.
+- [트러블슈팅 기록 목록](troubleshooting/README.md): 소급 13건(PR #14~#90)과 W0-08b 작업 중 기록 1건. PR #120 리뷰 반영은 [Jira 키와 표 칸](troubleshooting/2026-12-04-소급-기록-jira-키와-표-칸.md). 위 표의 기록 열에서 작업별로 연결했다.
 - 주요 주제: 행 잠금 순서와 경합, MySQL·H2 차이, 테스트 공유 컨텍스트(`csrf()`), 늦게 온 응답
 
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)
