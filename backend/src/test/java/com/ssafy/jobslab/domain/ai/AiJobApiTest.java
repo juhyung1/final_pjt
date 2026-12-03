@@ -98,12 +98,12 @@ class AiJobApiTest {
 				.andExpect(jsonPath("$.result.claims[0].evidenceType").value("MIXED"))
 				.andExpect(jsonPath("$.result.uncertainties[0]").value("선호 응답이 더 필요합니다."))
 				.andExpect(jsonPath("$.result.nextQuestions[0]").value("다시 해 보고 싶은가요?"))
-				.andExpect(jsonPath("$.result.promptVersion").value("briefing-v1"));
+				.andExpect(jsonPath("$.result.promptVersion").value("briefing-v2"));
 
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_call_log WHERE ai_job_id = ? AND validation_error IS NULL",
 				Long.class, jobId)).isEqualTo(1L);
 		assertThat(jdbc.queryForObject("SELECT prompt_version FROM ai_job WHERE id = ?", String.class, jobId))
-				.isEqualTo("briefing-v1");
+				.isEqualTo("briefing-v2");
 	}
 
 	@Test
@@ -129,6 +129,33 @@ class AiJobApiTest {
 		assertThat(jdbc.queryForList("SELECT validation_error FROM ai_call_log WHERE ai_job_id = ? ORDER BY id",
 				String.class, jobId)).containsExactly("AI_INVALID_OUTPUT:UNKNOWN_EVIDENCE_ID",
 						"AI_INVALID_OUTPUT:UNKNOWN_EVIDENCE_ID");
+	}
+
+	@Test
+	void 근거_없는_주장은_빼고_나머지로_SUCCEEDED() throws Exception {
+		answer("""
+				{"summary": "요약",
+				 "claims": [{"text": "QA 직무는 기록이 없어 판단할 수 없습니다.", "evidenceIds": []},
+				            {"text": "회원 API 를 만든 기록이 있습니다.", "evidenceIds": ["EXP-%d"]},
+				            {"text": "근거 칸이 없는 주장"}],
+				 "nextQuestions": ["질문"]}""".formatted(e1));
+		long jobId = id(requestBriefing("k1"));
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.result.claims.length()").value(1))
+				.andExpect(jsonPath("$.result.claims[0].evidenceIds[0]").value("EXP-" + e1));
+		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+	}
+
+	@Test
+	void 주장이_모두_근거가_없으면_FAILED_CLAIM_WITHOUT_EVIDENCE() throws Exception {
+		answer("""
+				{"summary": "요약", "claims": [{"text": "QA 직무는 기록이 없습니다.", "evidenceIds": []}]}""");
+		long jobId = id(requestBriefing("k1"));
+		mockMvc.perform(get("/api/ai-jobs/" + jobId)).andExpect(jsonPath("$.status").value("FAILED"));
+		assertThat(jdbc.queryForList("SELECT validation_error FROM ai_call_log WHERE ai_job_id = ? ORDER BY id",
+				String.class, jobId)).containsExactly("AI_INVALID_OUTPUT:CLAIM_WITHOUT_EVIDENCE",
+						"AI_INVALID_OUTPUT:CLAIM_WITHOUT_EVIDENCE");
 	}
 
 	@Test
