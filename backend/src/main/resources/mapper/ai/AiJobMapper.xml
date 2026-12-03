@@ -112,7 +112,7 @@
 
   <!-- 검수를 마친(승인·수정) 공고 문장만 AI 에 보낸다 (05 문서 2.2). 검수 화면(W2-09) 전에는 비어 있다. -->
   <select id="findReviewedQuotes" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$PostingQuoteRow">
-    SELECT pr.id, jp.job_role_id, pr.requirement_type, pr.quote
+    SELECT pr.id, jp.job_role_id, pr.requirement_type, pr.quote, pr.posting_id
     FROM posting_requirement pr JOIN job_posting jp ON jp.id = pr.posting_id
     WHERE jp.job_role_id = #{jobRoleId} AND pr.review_status IN ('APPROVED', 'EDITED')
       AND pr.quote IS NOT NULL AND pr.quote &lt;&gt; ''

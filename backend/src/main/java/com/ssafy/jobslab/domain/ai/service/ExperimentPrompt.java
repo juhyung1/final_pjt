@@ -67,7 +67,8 @@ public class ExperimentPrompt {
 	}
 
 	/**
-	 * @param evidence 응답에 써도 되는 근거 id → 화면에 보여 줄 근거(sourceType·sourceId·title)
+	 * @param evidence 응답에 써도 되는 근거 id → 화면에 보여 줄 근거(sourceType·sourceId·title, 경험·체크인은 experienceId,
+	 *        공고 문장은 postingId)
 	 * @param availableMinutes 제안 시간 합의 상한
 	 */
 	public record Input(long analysisId, long jobRoleId, String jobRoleName, int availableMinutes, String inputJson,
@@ -94,7 +95,9 @@ public class ExperimentPrompt {
 				.toList()) {
 			boolean experience = "EXPERIENCE".equals(item.sourceType());
 			String id = (experience ? "EXP-" : "CHK-") + item.sourceId();
-			shown.put(id, source(item.sourceType(), item.sourceId(), cut(item.title())));
+			// 체크인은 sourceId 가 체크인 id 라서, 경험 화면(S-08) 링크용 experienceId 를 같이 준다
+			shown.put(id, source(item.sourceType(), item.sourceId(), cut(item.title()), "experienceId",
+					item.experienceId()));
 			Map<String, Object> m = new LinkedHashMap<>();
 			m.put("id", id);
 			m.put("type", item.sourceType());
@@ -112,7 +115,8 @@ public class ExperimentPrompt {
 		List<Map<String, Object>> quotes = new ArrayList<>();
 		for (PostingQuoteRow q : aiJobMapper.findReviewedQuotes(jobRoleId, BriefingPrompt.MAX_QUOTES_PER_ROLE)) {
 			String id = "REQ-" + q.id();
-			shown.put(id, source("POSTING", q.id(), cut(q.quote())));
+			// sourceId 는 요구 문장 id 라서, 공고 상세 링크용 postingId 를 같이 준다
+			shown.put(id, source("POSTING", q.id(), cut(q.quote()), "postingId", q.postingId()));
 			quotes.add(Map.of("id", id, "type", q.requirementType(), "quote", cut(q.quote())));
 		}
 		List<Map<String, Object>> past = new ArrayList<>();
@@ -152,11 +156,13 @@ public class ExperimentPrompt {
 		return Math.clamp(minutes, MIN_BUDGET, MAX_BUDGET);
 	}
 
-	private static Map<String, Object> source(String type, long id, String title) {
+	/** 화면에 보여 줄 근거. linkKey·linkId 는 화면이 링크를 걸 대상(경험 또는 공고)이다. */
+	private static Map<String, Object> source(String type, long id, String title, String linkKey, long linkId) {
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("sourceType", type);
 		m.put("sourceId", id);
 		m.put("title", title);
+		m.put(linkKey, linkId);
 		return m;
 	}
 

@@ -145,7 +145,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | GET | `/api/job-roles/{id}` | 200 하는 일, 핵심 역량, 예시 작업, 커리어넷 설명, 출처·기준일 |
 | GET | `/api/job-roles/{id}/baseline` | 200 기준선 항목별 `내 기록 있음 / 미확인`, 기준 종류·출처·기준일 |
 | GET | `/api/competencies?jobRoleId=&keyword=` | 200 역량 목록 (경험 태그 선택용) |
-| GET | `/api/skills?keyword=` | 200 기술 목록 (별칭 포함 검색) |
+| GET | `/api/skills?keyword=` | 200 기술 목록 (별칭 포함 검색). 비회원도 쓴다(공고 검색 필터, 12/03) |
 
 ### 2.5 분석 = F1305·JL07·JL10 (임주형)
 
@@ -230,7 +230,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 근거 기록이 지워진 분석의 브리핑·실험 제안은 조회 때 `status=FAILED`, `error.code=ANALYSIS_INVALIDATED`로 보이고 `result`는 숨긴다 (DB는 그대로, F1304).
   - 사용자별 하루(Asia/Seoul) 20회. 넘으면 429 `AI_RATE_LIMITED`. 동시 요청도 한도를 넘지 않게 사용자 행을 잠그고 센다. 같은 입력으로 이미 성공한 결과가 있으면 모델을 부르지 않고 그 결과를 쓴다.
   - 브리핑 `result`: `{analysisId, status(COMPLETE·PARTIAL), summary, claims[{text, evidenceIds, evidenceType}], uncertainties, nextQuestions, promptVersion}`. 근거 ID는 `EXP-경험id`·`CHK-체크인id`·`REQ-공고요구id`, `evidenceType`은 `EXPERIENCE`·`CHECKIN`·`POSTING`·`MIXED`.
-  - 실험 제안 `result`: `{analysisId, jobRoleId, jobRoleName, availableMinutes, proposals[{task, reason, budgetMinutes, expectedOutput, criterion, retroQuestion, evidence[{id, sourceType, sourceId, title}]}], promptVersion}`. 제안은 1~2개이고 시간 합은 `availableMinutes`(프로필 주간 가용 시간, 없으면 120분) 이하다. 성공하면 제안 행도 저장돼 `GET /api/experiment-proposals?aiJobId=`로 읽는다.
+  - 실험 제안 `result`: `{analysisId, jobRoleId, jobRoleName, availableMinutes, proposals[{task, reason, budgetMinutes, expectedOutput, criterion, retroQuestion, evidence[{id, sourceType, sourceId, title, experienceId|postingId}]}], promptVersion}`. 근거의 `sourceId`는 경험·체크인·요구 문장 id이고, 링크 대상은 따로 준다: 경험·체크인은 `experienceId`, 공고 문장(`POSTING`)은 `postingId` (12/03, 그 전에 받은 제안에는 없다). 제안은 1~2개이고 시간 합은 `availableMinutes`(프로필 주간 가용 시간, 없으면 120분) 이하다. 성공하면 제안 행도 저장돼 `GET /api/experiment-proposals?aiJobId=`로 읽는다.
   - `error.code`: `AI_INVALID_OUTPUT`(근거·형식 검증 2회 실패) · `AI_UNAVAILABLE`(호출 실패) · `AI_NOT_CONFIGURED`(키 없음) · `AI_BUSY`(대기열 가득) · `ANALYSIS_NOT_FOUND`.
   - 요청 오류: 400 `UNSUPPORTED_FEATURE`·`SNAPSHOT_REQUIRED`(브리핑)·`JOB_ROLE_REQUIRED`·`INVALID_IDEMPOTENCY_KEY`, 404 `ANALYSIS_NOT_FOUND`·`AI_JOB_NOT_FOUND`·`JOB_ROLE_NOT_FOUND`(분석에 없는 직무), 409 `ANALYSIS_INVALIDATED`(근거가 지워진 분석)·`AI_JOB_NOT_RETRYABLE`(실패가 아닌 작업 재시도).
 
