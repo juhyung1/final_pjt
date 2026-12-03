@@ -321,7 +321,7 @@ function openCheckin(cert) {
             </div>
             <div>
               <dt>목표</dt>
-              <dd>{{ challenge.targetCount }}회</dd>
+              <dd>{{ challenge.targetCount }}건</dd>
             </div>
           </dl>
           <p v-if="challenge.description" class="hero__desc">{{ challenge.description }}</p>

@@ -142,6 +142,15 @@ const proposalLink = computed(() => ({
   name: 'ExperimentProposal',
   query: experiment.value?.jobRoleId ? { jobRoleId: String(experiment.value.jobRoleId) } : {},
 }))
+
+// S-28 역할 희망 카드: 이 실험의 직무와 실험을 미리 고른 채로 연다.
+const roleCardLink = computed(() => ({
+  name: 'RoleCard',
+  query: {
+    ...(experiment.value?.jobRoleId ? { jobRoleId: String(experiment.value.jobRoleId) } : {}),
+    experimentId: id.value,
+  },
+}))
 </script>
 
 <template>
@@ -288,6 +297,9 @@ const proposalLink = computed(() => ({
       <div class="actions">
         <BaseButton variant="secondary" @click="router.push({ name: 'Analysis' })">
           분석 보기
+        </BaseButton>
+        <BaseButton variant="secondary" @click="router.push(roleCardLink)">
+          역할 희망 카드 만들기
         </BaseButton>
         <BaseButton @click="router.push(proposalLink)">다음 실험 제안받기</BaseButton>
       </div>

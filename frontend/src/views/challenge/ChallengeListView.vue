@@ -98,8 +98,8 @@ load()
               <div>
                 <dt>목표</dt>
                 <dd>
-                  {{ item.targetCount }}회<template v-if="item.joined">
-                    (지금 {{ item.achieved }}회)</template
+                  {{ item.targetCount }}건<template v-if="item.joined">
+                    (지금 {{ item.achieved }}건)</template
                   >
                 </dd>
               </div>
