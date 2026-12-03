@@ -5,10 +5,9 @@ import BaseInput from '@/components/base/BaseInput.vue'
 
 // 기술을 검색해서 하나 고르는 칸(S-19 기술 필터). 입력을 멈추면 GET /skills?keyword= 로 찾고,
 // 결과 버튼을 누르면 select 로 { id, name } 을 알린다. 고른 기술은 칩으로 보이고 ×로 해제한다.
-// GET /skills 는 회원 전용이다(비회원 401 은 로그인 화면으로 보내 버린다). 비회원이면 입력칸을 막아 요청을 보내지 않는다.
 defineProps({
   skillName: { type: String, default: '' }, // 지금 고른 기술 이름. 없으면 입력칸을 보여 준다
-  disabled: { type: Boolean, default: false }, // 비회원처럼 기술을 찾을 수 없는 상태
+  disabled: { type: Boolean, default: false }, // 기술을 찾을 수 없는 상태
 })
 
 const emit = defineEmits(['select', 'clear'])

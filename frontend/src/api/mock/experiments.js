@@ -27,19 +27,28 @@ const PROPOSAL_TEMPLATES = {
           id: 'EXP-5',
           sourceType: 'EXPERIENCE',
           sourceId: 5,
+          experienceId: 5,
           title: '경험 기록 목록 조회 API 설계·구현',
         },
         {
           id: 'EXP-4',
           sourceType: 'EXPERIENCE',
           sourceId: 4,
+          experienceId: 4,
           title: '주문 테이블 설계와 조인 쿼리',
         },
-        { id: 'CHK-2', sourceType: 'CHECKIN', sourceId: 2, title: '주문 테이블 설계와 조인 쿼리' },
+        {
+          id: 'CHK-2',
+          sourceType: 'CHECKIN',
+          sourceId: 2,
+          experienceId: 4,
+          title: '주문 테이블 설계와 조인 쿼리',
+        },
         {
           id: 'REQ-11',
           sourceType: 'POSTING',
           sourceId: 11,
+          postingId: 1,
           title: '(가짜 예시 문장) REST API 설계와 구현 경험이 있는 분을 찾습니다.',
         },
       ],
@@ -56,6 +65,7 @@ const PROPOSAL_TEMPLATES = {
           id: 'EXP-4',
           sourceType: 'EXPERIENCE',
           sourceId: 4,
+          experienceId: 4,
           title: '주문 테이블 설계와 조인 쿼리',
         },
       ],
@@ -69,7 +79,13 @@ const PROPOSAL_TEMPLATES = {
       criterion: '400 응답의 필드별 문구가 입력칸 아래에 보인다',
       retroQuestion: '오류 상태를 나누면서 어렵게 느낀 점은 무엇이었나요?',
       evidence: [
-        { id: 'EXP-3', sourceType: 'EXPERIENCE', sourceId: 3, title: '로그인·회원가입 화면 구현' },
+        {
+          id: 'EXP-3',
+          sourceType: 'EXPERIENCE',
+          sourceId: 3,
+          experienceId: 3,
+          title: '로그인·회원가입 화면 구현',
+        },
       ],
     },
     {
@@ -79,7 +95,13 @@ const PROPOSAL_TEMPLATES = {
       criterion: '가로 스크롤 없이 한 열로 보인다',
       retroQuestion: '어떤 규칙으로 배치를 바꿨나요?',
       evidence: [
-        { id: 'EXP-3', sourceType: 'EXPERIENCE', sourceId: 3, title: '로그인·회원가입 화면 구현' },
+        {
+          id: 'EXP-3',
+          sourceType: 'EXPERIENCE',
+          sourceId: 3,
+          experienceId: 3,
+          title: '로그인·회원가입 화면 구현',
+        },
       ],
     },
   ],
@@ -91,7 +113,13 @@ const PROPOSAL_TEMPLATES = {
       criterion: '두 차트가 같은 숫자를 보여 준다',
       retroQuestion: '어느 차트가 더 잘 읽혔고, 그 이유는 무엇이었나요?',
       evidence: [
-        { id: 'EXP-2', sourceType: 'EXPERIENCE', sourceId: 2, title: '공개 데이터 월별 추이 차트' },
+        {
+          id: 'EXP-2',
+          sourceType: 'EXPERIENCE',
+          sourceId: 2,
+          experienceId: 2,
+          title: '공개 데이터 월별 추이 차트',
+        },
       ],
     },
     {
@@ -105,6 +133,7 @@ const PROPOSAL_TEMPLATES = {
           id: 'EXP-4',
           sourceType: 'EXPERIENCE',
           sourceId: 4,
+          experienceId: 4,
           title: '주문 테이블 설계와 조인 쿼리',
         },
       ],
@@ -118,7 +147,13 @@ const PROPOSAL_TEMPLATES = {
       criterion: '각 케이스에 입력과 기대 결과가 적혀 있다',
       retroQuestion: '케이스를 나눌 때 어떤 기준을 썼나요?',
       evidence: [
-        { id: 'EXP-1', sourceType: 'EXPERIENCE', sourceId: 1, title: '서비스 요구사항 정리' },
+        {
+          id: 'EXP-1',
+          sourceType: 'EXPERIENCE',
+          sourceId: 1,
+          experienceId: 1,
+          title: '서비스 요구사항 정리',
+        },
       ],
     },
     {

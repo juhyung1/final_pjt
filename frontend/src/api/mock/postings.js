@@ -571,7 +571,7 @@ let nextScrapId = 1
 
 /**
  * 맞는 요청이 없으면 null. 맞으면 { status, data }.
- * 목록·상세·실시간은 공개다. 기술 검색(/skills)·추천순(sort=recommended)·내 공백 역량(gapOnly)·스크랩은 회원 전용이다.
+ * 목록·상세·실시간·기술 검색(/skills)은 공개다. 추천순(sort=recommended)·내 공백 역량(gapOnly)·스크랩은 회원 전용이다.
  * @param {{ method: string, url: string, params?: object, body: object, loggedIn: boolean }} req
  */
 export function handlePostingRequest({ method, url, params = {}, body, loggedIn, userId }) {
@@ -642,7 +642,6 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
   if (method !== 'get') return null
 
   if (isSkills) {
-    if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
     const keyword = String(params.keyword ?? '')
       .trim()
       .toLowerCase()
@@ -652,7 +651,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
         s.name.toLowerCase().includes(keyword) ||
         s.aliases.some((a) => a.toLowerCase().includes(keyword)),
     )
-    // 백엔드는 이름순 최대 50개를 페이지 응답으로 준다. 회원 전용이라 비회원은 401 이다.
+    // 백엔드는 이름순 최대 50개를 페이지 응답으로 준다. 비회원도 쓸 수 있다.
     const content = rows
       .map(({ id, name }) => ({ id, name, competencyId: id, competencyName: name }))
       .sort((a, b) => a.name.localeCompare(b.name))

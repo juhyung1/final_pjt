@@ -94,6 +94,8 @@ public class SecurityConfig {
 						.requestMatchers("/api/health").permitAll()
 						// 직무 상세는 공개지만 기준선 대비 내 기록은 회원만 (화면설계서 S-18)
 						.requestMatchers(HttpMethod.GET, "/api/job-roles/*/baseline").authenticated()
+						// 기술 검색은 공고 검색 필터라 비회원에게도 연다 (공고 검색이 공개)
+						.requestMatchers(HttpMethod.GET, "/api/skills").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/job-roles/**", "/api/postings/**", "/api/posts/**").permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/**").authenticated()
