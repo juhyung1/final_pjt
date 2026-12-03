@@ -268,7 +268,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 담당 |
 |---|---|---|---|---|---|
-| JL03 | GET | `/api/postings?jobRoleId=&keyword=&skillId=&requirementType=&career=&gapOnly=&includeExpired=&sort=` | - | 200 페이지 | 임주형 |
+| JL03 | GET | `/api/postings?jobRoleId=&keyword=&skillId=&competencyId=&requirementType=&career=&gapOnly=&includeExpired=&sort=` | - | 200 페이지 | 임주형 |
 | JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시). 성공한 적이 한 번도 없는데 호출이 실패하면 503 `LIVE_POSTINGS_UNAVAILABLE` | 임주형 |
 | JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 / 404 `POSTING_NOT_FOUND` | 임주형 |
 | JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율. 회원 전용(비회원 401 `UNAUTHORIZED`), 없는 직무 404 `JOB_ROLE_NOT_FOUND` | 임주형 |
@@ -283,6 +283,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 - `requirementType`: `REQUIRED`(DB `REQUIRED`만) · `ANY`(DB `REQUIRED`·`PREFERRED`·`UNSPECIFIED` 전부, 기본). `skillId`를 함께 보낼 때만 적용한다.
 - `career`: `NEWCOMER` · `EXPERIENCED` · `ANY`. `job_posting.career_condition`도 이 세 값으로 고정한다. `NEWCOMER`·`EXPERIENCED`를 고르면 경력 무관(`ANY`) 공고도 함께 나온다. `career=ANY`나 생략은 거르지 않는다 (12/02 유예린 요청).
+- `competencyId`: 확정된 요구 중 그 역량이 직접 걸렸거나 그 역량에 속한 기술이 걸린 공고만. 공백 분석(JL06)과 같은 역량 판단이라 S-22 "이 역량이 필요한 공고"에 쓴다. `requirementType`은 적용하지 않는다 (12/03).
 - `gapOnly=true`: 내 공백 역량(JL06 공백 분석 결과)이 요구되는 공고만. 로그인 필요, 비회원은 401.
 - `sort`: `deadline`(마감 임박순, 기본) · `latest`(최신 등록순) · `recommended`(추천순). `recommended`는 로그인 필요, 비회원은 401.
 - `recommended` 규칙: 4분면 점수가 높은 관심 직무의 공고를 먼저 고르고, 그 안에서 근거 일치율 내림차순으로 정렬한다. 근거 일치율 = 공고 요구 역량 중 내 경험 기록에 근거가 있는 비율이고, 필수 역량에 가중치를 둔다. JL06 공백 분석 데이터를 재사용한다.

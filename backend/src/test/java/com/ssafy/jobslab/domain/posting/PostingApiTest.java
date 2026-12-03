@@ -174,6 +174,23 @@ class PostingApiTest {
 	}
 
 	@Test
+	void 역량_필터는_그_역량이나_그_역량의_기술을_확정된_요구로_가진_공고만() throws Exception {
+		// 역량 1: a 는 역량을 직접, b 는 역량 1 의 기술(Spring Boot)로 요구한다
+		mockMvc.perform(get("/api/postings").param("competencyId", "1").with(anonymous()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) b, (int) a)));
+		// 사람이 넣은 요구(검수 상태 없음)도 확정이다
+		mockMvc.perform(get("/api/postings").param("competencyId", "2").with(anonymous()))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) c)));
+		// 검수 전(PENDING) 요구만 있는 역량은 나오지 않는다
+		mockMvc.perform(get("/api/postings").param("competencyId", "5").with(anonymous()))
+				.andExpect(jsonPath("$.totalElements").value(0));
+		// 다른 조건과 함께 쓴다
+		mockMvc.perform(get("/api/postings").param("competencyId", "1").param("keyword", "알파").with(anonymous()))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) a)));
+	}
+
+	@Test
 	void 최신_등록순과_페이지() throws Exception {
 		mockMvc.perform(get("/api/postings").param("sort", "latest"))
 				.andExpect(jsonPath("$.content[*].id").value(contains((int) d, (int) c, (int) b, (int) a)));

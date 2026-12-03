@@ -87,11 +87,11 @@ public class PostingService {
 	}
 
 	public PageResponse<PostingItem> search(Long userId, Long jobRoleId, String keyword, Long skillId,
-			String requirementType, String career, boolean gapOnly, boolean includeExpired, String sort, int page,
+			Long competencyId, String requirementType, String career, boolean gapOnly, boolean includeExpired, String sort, int page,
 			int size) {
 		validate(sort, career, requirementType, page, size);
 		LocalDate today = LocalDate.now(clock);
-		SearchCondition condition = new SearchCondition(jobRoleId, blankToNull(keyword), skillId,
+		SearchCondition condition = new SearchCondition(jobRoleId, blankToNull(keyword), skillId, competencyId,
 				"REQUIRED".equals(requirementType), "ANY".equals(career) ? null : career, gapOnly, userId,
 				includeExpired, today, sort);
 		long total = mapper.countPostings(condition);

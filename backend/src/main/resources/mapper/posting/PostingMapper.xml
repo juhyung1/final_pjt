@@ -33,6 +33,14 @@
                     WHERE pr.posting_id = jp.id AND pr.skill_id = #{c.skillId} AND <include refid="confirmed"/>
                     <if test="c.requiredOnly">AND pr.requirement_type = 'REQUIRED'</if>)
       </if>
+      <!-- 역량: 확정된 요구 중 그 역량이 직접 걸렸거나, 그 역량에 속한 기술이 걸린 공고 (JL06 공백 분석과 같은 역량 판단).
+           S-22 "이 역량이 필요한 공고"가 줄마다 다른 결과를 보여 주려고 (W2-10, 12/03). requirementType 은 적용하지 않는다. -->
+      <if test="c.competencyId != null">
+        AND EXISTS (SELECT 1 FROM posting_requirement pr
+                    LEFT JOIN skill s ON s.id = pr.skill_id
+                    WHERE pr.posting_id = jp.id AND <include refid="confirmed"/>
+                      AND COALESCE(pr.competency_id, s.competency_id) = #{c.competencyId})
+      </if>
       <!-- 공백 역량 = 확정된 요구 역량 중 내 경험 기록에 그 역량 태그가 하나도 없는 것 (JL06 과 같은 규칙) -->
       <if test="c.gapOnly">
         AND EXISTS (SELECT 1 FROM posting_requirement pr

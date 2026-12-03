@@ -34,20 +34,22 @@ public class PostingController {
 	}
 
 	@Operation(summary = "등록 공고 검색",
-			description = "직무·키워드(제목·회사)·기술(skillId + requirementType REQUIRED|ANY)·경력(NEWCOMER|EXPERIENCED|ANY)으로 거른다. "
+			description = "직무·키워드(제목·회사)·기술(skillId + requirementType REQUIRED|ANY)·경력(NEWCOMER|EXPERIENCED|ANY)·역량(competencyId, 확정된 요구에 그 역량이나 "
+					+ "그 역량의 기술이 걸린 공고)으로 거른다. "
 					+ "sort: deadline(기본, 마감 임박순)·latest·recommended(회원). gapOnly=true 는 회원 전용으로 내 공백 역량을 요구하는 공고만. "
 					+ "마감 공고는 includeExpired=true 일 때만. requirements 는 확정된 요구 역량, matchRate(0~1)는 추천순에서만 채운다.")
 	@GetMapping
 	public PageResponse<PostingItem> search(Authentication authentication,
 			@RequestParam(required = false) Long jobRoleId, @RequestParam(required = false) String keyword,
-			@RequestParam(required = false) Long skillId, @RequestParam(required = false) String requirementType,
+			@RequestParam(required = false) Long skillId, @RequestParam(required = false) Long competencyId,
+			@RequestParam(required = false) String requirementType,
 			@RequestParam(required = false) String career, @RequestParam(defaultValue = "false") boolean gapOnly,
 			@RequestParam(defaultValue = "false") boolean includeExpired,
 			@RequestParam(defaultValue = PostingService.SORT_DEADLINE) String sort,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
 		PostingService.validate(sort, career, requirementType, page, size);
 		Long userId = PostingService.needsLogin(sort, gapOnly) ? currentUser.requireId(authentication) : null;
-		return postingService.search(userId, jobRoleId, keyword, skillId, requirementType, career, gapOnly,
+		return postingService.search(userId, jobRoleId, keyword, skillId, competencyId, requirementType, career, gapOnly,
 				includeExpired, sort, page, size);
 	}
 
