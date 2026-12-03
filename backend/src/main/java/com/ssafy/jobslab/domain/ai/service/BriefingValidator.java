@@ -6,15 +6,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
  * 모델 응답을 검사하고 화면이 읽는 모양(통합명세서 17.2)으로 다시 만든다.
- * 근거 id 가 입력에 없거나 빠진 주장이 있으면 실패다. 모델이 준 analysisId·status·evidenceType 은 믿지 않고 서버가 채운다.
+ * 근거 id 가 빠진 주장은 화면에 보이지 않게 뺀다. 주장이 있었는데 모두 빠지거나, 입력에 없는 근거 id 를 쓰면 실패다. 모델이 준 analysisId·status·evidenceType 은 믿지 않고 서버가 채운다.
  */
 public final class BriefingValidator {
+
+	private static final Logger log = LoggerFactory.getLogger(BriefingValidator.class);
 
 	static final int MAX_CLAIMS = 5;
 	static final int MAX_LINES = 3;
@@ -42,6 +47,7 @@ public final class BriefingValidator {
 		if (claimNodes != null && !claimNodes.isArray()) {
 			return ValidationResult.fail("INVALID_CLAIMS");
 		}
+		int dropped = 0;
 		if (claimNodes != null) {
 			for (JsonNode c : claimNodes) {
 				if (claims.size() == MAX_CLAIMS) {
@@ -49,8 +55,11 @@ public final class BriefingValidator {
 				}
 				String claimText = text(c.get("text"));
 				JsonNode ids = c.get("evidenceIds");
+				// 모델이 "기록이 없어 판단할 수 없다"처럼 근거 없는 문장을 claims 에 넣는 일이 잦다 (WT-04 리허설 12/03).
+				// 근거 없는 주장은 보여 주지 않는다는 원칙은 그대로 두고, 그 주장만 빼서 나머지 결과를 살린다.
 				if (claimText == null || ids == null || !ids.isArray() || ids.isEmpty()) {
-					return ValidationResult.fail("CLAIM_WITHOUT_EVIDENCE");
+					dropped++;
+					continue;
 				}
 				List<String> evidenceIds = new ArrayList<>();
 				for (JsonNode id : ids) {
@@ -68,6 +77,12 @@ public final class BriefingValidator {
 				claim.put("evidenceType", evidenceType(evidenceIds));
 				claims.add(claim);
 			}
+		}
+		if (dropped > 0 && claims.isEmpty()) {
+			return ValidationResult.fail("CLAIM_WITHOUT_EVIDENCE");
+		}
+		if (dropped > 0) {
+			log.info("briefing analysisId={} 근거 없는 주장 {}개를 뺐다", input.analysisId(), dropped);
 		}
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("analysisId", input.analysisId());
