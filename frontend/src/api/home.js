@@ -97,7 +97,7 @@ export function normalizeHome(data) {
       .map(normalizeNotice)
       .filter(Boolean),
     recentExperiences: list(d.recentExperiences ?? d.recentRecords).map(normalizeExperience),
-    // 같은 실험이 진행 중과 회고할 실험에 모두 오면 해야 할 일인 회고할 쪽에만 둔다.
+    // 백엔드는 계획(PLANNED)만 ongoingExperiments 로 준다. 같은 실험이 두 목록에 오면 회고할 쪽에만 둔다.
     ongoingExperiments: list(d.ongoingExperiments ?? d.inProgressExperiments ?? d.activeExperiments)
       .map(normalizeExperiment)
       .filter((e) => !retroIds.has(e.id)),

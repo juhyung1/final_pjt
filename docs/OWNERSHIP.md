@@ -59,5 +59,6 @@
 | 화면 응답 모양을 백엔드에 맞추기 | [postings.js](../frontend/src/api/postings.js) · [scraps.js](../frontend/src/api/scraps.js) · [experiments.js](../frontend/src/api/experiments.js) · [compare.js](../frontend/src/api/compare.js) · [ProposalCard.vue](../frontend/src/components/experiment/ProposalCard.vue) | [변경 기록](ares-0410/changes/2026-12-02-화면-응답-모양-맞추기.md) |
 | 실험 제안 근거 링크(체크인·공고 문장) | [ProposalCard.vue](../frontend/src/components/experiment/ProposalCard.vue) | [변경 기록](ares-0410/changes/2026-12-03-제안-근거-링크-화면.md) |
 | 관심 공고 마감 배지(서버 `expired`) | [ScrapListView.vue](../frontend/src/views/job/ScrapListView.vue) | [변경 기록](ares-0410/changes/2026-12-03-관심-공고-마감-배지.md) |
+| 2단계 통합 점검 (W2-12) | [HomeView.vue](../frontend/src/views/record/HomeView.vue) | [변경 기록](ares-0410/changes/2026-12-03-2단계-통합-점검.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.

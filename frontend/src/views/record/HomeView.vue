@@ -12,7 +12,8 @@ import DeadlineBadge from '@/components/posting/DeadlineBadge.vue'
 import ExperienceTypeBadge from '@/components/record/ExperienceTypeBadge.vue'
 import LoadError from '@/components/record/LoadError.vue'
 
-// S-05 홈. GET /home 한 번으로 안내 문구, 최근 기록 3건, 진행 중 실험, 회고할 실험, 저장 공고 3건을 받아 보여 준다.
+// S-05 홈. GET /home 한 번으로 안내 문구, 최근 기록 3건, 시작 전 실험, 회고할 실험, 저장 공고 3건을 받아 보여 준다.
+// 시작한(진행 중) 실험은 회고를 쓰면 끝나므로 "회고할 실험"에만 보인다. 그래서 위 칸 이름은 "시작 전 실험"이다.
 // 회원 전용이라 비회원은 라우터(meta.auth)가 로그인으로 보낸다. 홈이라 403 이어도 다른 곳으로 보내지 않고 오류만 보여 준다.
 // 응답 모양은 백엔드 HomeResponse 이고 api/home.js 의 normalizeHome 이 화면 모양으로 바꾼다.
 const router = useRouter()
@@ -101,7 +102,7 @@ const hasNotices = computed(() => (home.value?.notices.length ?? 0) > 0)
           </template>
         </BaseCard>
 
-        <BaseCard title="진행 중인 실험">
+        <BaseCard title="시작 전 실험">
           <ul v-if="home.ongoingExperiments.length" class="rows">
             <li v-for="item in home.ongoingExperiments" :key="item.id" class="row">
               <div class="row__meta">
@@ -119,7 +120,7 @@ const hasNotices = computed(() => (home.value?.notices.length ?? 0) > 0)
               </RouterLink>
             </li>
           </ul>
-          <BaseEmpty v-else message="진행 중인 실험이 없어요.">
+          <BaseEmpty v-else message="시작 전 실험이 없어요.">
             <BaseButton @click="router.push({ name: 'ExperimentProposal' })">
               실험 제안 받기
             </BaseButton>
