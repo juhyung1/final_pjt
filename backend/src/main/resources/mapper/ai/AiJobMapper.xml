@@ -122,7 +122,7 @@
   <!-- ==== 공고 추출 (EXTRACT, JL05) ==== -->
 
   <select id="findPostingForExtract" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$ExtractPostingRow">
-    SELECT jp.id, jp.title, jp.company, jr.name AS job_role_name, jp.body
+    SELECT jp.id, jp.title, jp.company, jr.name AS job_role_name, jp.body, jp.eval_split
     FROM job_posting jp JOIN job_role jr ON jr.id = jp.job_role_id
     WHERE jp.id = #{postingId}
   </select>

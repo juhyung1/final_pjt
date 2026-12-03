@@ -10,13 +10,17 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param model 모델 이름
  * @param dailyLimit 사용자 한 명이 하루(Asia/Seoul)에 만들 수 있는 AI 작업 수. 넘으면 429
  * @param async false 면 AI 작업을 요청 스레드에서 바로 실행한다 (테스트용)
+ * @param allowEvalExtract true 일 때만 평가용(EVAL) 공고 추출을 받는다. 기본 false: 최종 평가 전에 평가용 공고의
+ *        추출 결과가 보이지 않게 409 EVAL_POSTING_LOCKED (12/03 공고 6번 노출 뒤)
  */
 @ConfigurationProperties("app.ai")
-public record AiProperties(String apiKey, String baseUrl, String model, Integer dailyLimit, Boolean async) {
+public record AiProperties(String apiKey, String baseUrl, String model, Integer dailyLimit, Boolean async,
+		Boolean allowEvalExtract) {
 
 	public AiProperties {
 		dailyLimit = dailyLimit == null ? 20 : dailyLimit;
 		async = async == null ? Boolean.TRUE : async;
+		allowEvalExtract = allowEvalExtract != null && allowEvalExtract;
 	}
 
 	public boolean hasApiKey() {

@@ -171,7 +171,11 @@ public class AiJobService {
 				lockPosting(postingId);
 				JobRow sameKey = aiJobMapper.findJobByKeyForUpdate(storedKey).orElse(null);
 				if (sameKey != null) return sameKey;
-				ExtractPrompt.findPosting(aiJobMapper, postingId);
+				if ("EVAL".equals(ExtractPrompt.findPosting(aiJobMapper, postingId).evalSplit())
+						&& !properties.allowEvalExtract()) {
+					throw new ApiException(HttpStatus.CONFLICT, "EVAL_POSTING_LOCKED",
+							"평가용 공고는 최종 평가가 끝날 때까지 AI 추출을 실행할 수 없어요.");
+				}
 				ensureNoActiveExtract(postingId);
 				if (aiJobMapper.lockUser(adminId) == null)
 					throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
