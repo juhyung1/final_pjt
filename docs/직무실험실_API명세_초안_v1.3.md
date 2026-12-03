@@ -271,7 +271,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시) | 임주형 |
 | JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 | 임주형 |
 | JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율 | 임주형 |
-| JL04 | GET | `/api/scraps` | - | 200 페이지 | 이인지 |
+| JL04 | GET | `/api/scraps` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사·마감일은 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양 | 이인지 |
 | JL04 | POST | `/api/scraps` | postingId, reason, note | 201 / 409 중복 | 이인지 |
 | JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note | 200 / 204 | 이인지 |
 | JL18 | POST | `/api/admin/postings` | title, company, jobRoleId, sourceUrl, body, publishedAt, expiresAt, evalSplit | 201 | 이인지 |
