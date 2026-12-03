@@ -2,8 +2,16 @@ name: Codex review to Mattermost
 
 on:
   workflow_dispatch:
-  pull_request_target:
-    types: [closed, opened, ready_for_review, synchronize]
+    inputs:
+      pr_number:
+        description: 'Merged master PR number to replay (optional)'
+        required: false
+        type: string
+  push:
+    branches: [master]
+  workflow_run:
+    workflows: ['PR Validation']
+    types: [completed]
   issue_comment:
     types: [created, edited]
 
@@ -12,24 +20,47 @@ permissions:
 
 jobs:
   notify:
-    # Automatic merges are reported by codex-auto-merge.yml.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.merged == true &&
-       github.event.pull_request.merged_by.login != 'github-actions[bot]')
+    # Only trusted master push or explicit maintenance dispatch; never execute PR code.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 4
     steps:
-      # Do not check out PR code or execute event content.
-      - name: Send merge notification or manual webhook test
+      - name: Report confirmed merge or replay a missed notification
         env:
+          GH_TOKEN: ${{ github.token }}
           MM_WEBHOOK: ${{ secrets.MATTERMOST_CODEX_REVIEW_WEBHOOK }}
         run: |
           python3 - <<'PY'
-          import json, os, re, urllib.request
+          import json, os, re, time, urllib.request
+
+          API = 'https://api.github.com/repos/juhyung1/final_pjt'
+          NAMES = {'ares-0410': '유예린', 'juhyung1': '임주형', 'inji0212': '이인지', 'inji': '이인지', 'in22ji': '이인지'}
+
+          def api(path, method='GET', payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request(API + path, data=data, method=method, headers={
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Accept': 'application/vnd.github+json',
+                  'Content-Type': 'application/json',
+                  'User-Agent': 'final-pjt-merge-notify'
+              })
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  return json.load(response)
+
+          def all_pages(path):
+              for page in range(1, 101):
+                  rows = api(f'{path}?per_page=100&page={page}')
+                  yield from rows
+                  if len(rows) < 100:
+                      return
+              raise RuntimeError('Unexpected pagination limit')
 
           def send(text):
-              target = os.environ['MM_WEBHOOK']
+              target = os.environ.get('MM_WEBHOOK', '')
               if not target.startswith('https://meeting.ssafy.com/hooks/'):
                   raise RuntimeError('Missing or invalid Mattermost webhook')
               data = json.dumps({'text': text}, ensure_ascii=False).encode('utf-8')
@@ -41,31 +72,75 @@ jobs:
               except Exception:
                   raise RuntimeError('Mattermost delivery failed') from None
 
-          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
-              send('✅ **Codex 리뷰 실시간 알림 연동 테스트**\nGitHub Actions → Mattermost 전송 성공.')
-          else:
-              with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as file:
-                  pr = json.load(file)['pull_request']
-              if not pr.get('merged') or (pr.get('merged_by') or {}).get('login') == 'github-actions[bot]':
-                  raise SystemExit(0)
-              names = {'ares-0410': '유예린', 'juhyung1': '임주형', 'inji0212': '이인지', 'inji': '이인지', 'in22ji': '이인지'}
-              def safe(value):
-                  return re.sub(r'[\r\n\t]+', ' ', str(value)).replace('@', '＠').replace('<', '‹').replace('>', '›').replace('[', '(').replace(']', ')').replace('*', '').replace('`', '')[:200]
-              def person(login):
-                  return names.get(login, safe(login))
-              number = int(pr['number'])
-              author = person(pr['user']['login'])
-              merger = person(pr['merged_by']['login'])
+          def safe(value):
+              return re.sub(r'[\r\n\t]+', ' ', str(value)).replace('@', '＠').replace('<', '‹').replace('>', '›').replace('[', '(').replace(']', ')').replace('*', '').replace(chr(96), '')[:200]
+
+          def valid(pr):
+              return (pr.get('merged') is True and
+                      pr.get('base', {}).get('ref') == 'master' and
+                      (pr.get('base', {}).get('repo') or {}).get('full_name') == 'juhyung1/final_pjt' and
+                      (pr.get('head', {}).get('repo') or {}).get('full_name') == 'juhyung1/final_pjt' and
+                      pr.get('author_association') in {'OWNER', 'MEMBER', 'COLLABORATOR'})
+
+          def sent(pr):
+              head, merge = pr['head']['sha'], pr['merge_commit_sha']
+              markers = (f'<!-- final-pjt-merge-notification:v1 {head} merged ',
+                         f'<!-- final-pjt-confirmed-merge:v1 {merge} -->')
+              return any((c.get('user') or {}).get('login') == 'github-actions[bot]' and
+                         (c.get('user') or {}).get('id') == 41898282 and
+                         any(m in (c.get('body') or '') for m in markers)
+                         for c in all_pages(f"/issues/{pr['number']}/comments"))
+
+          def notify(number, expected_merge=None, wait=False):
+              pr = api(f'/pulls/{number}')
+              if not valid(pr) or (expected_merge and pr['merge_commit_sha'] != expected_merge):
+                  return
+              if sent(pr):
+                  return
+              # Automatic merge sends and records its own result first.
+              # Wait briefly before fallback to prevent a duplicate announcement.
+              if wait:
+                  for _ in range(6):
+                      time.sleep(5)
+                      if sent(pr):
+                          return
+              if sent(pr):
+                  return
+              author = NAMES.get(pr['user']['login'], safe(pr['user']['login']))
+              merger_login = (pr.get('merged_by') or {}).get('login', 'unknown')
+              merger = NAMES.get(merger_login, safe(merger_login))
               title = safe(pr['title'])
               sha = safe(pr['head']['sha'][:7])
-              base = safe(pr['base']['ref'])
-              send(f'✅ **수동 병합 완료**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 병합자: {merger}\n- 병합 대상 커밋: `{sha}`\n- 결과: {base} 병합 완료 · 자동 병합 조건 통과 여부는 별도 확인')
+              tick = chr(96)
+              # Policy-file changes are always manual under the existing merge gate.
+              policy_change = any(row['filename'].startswith('.github/') for row in all_pages(f'/pulls/{number}/files'))
+              label = '수동 병합 완료' if policy_change else '병합 완료'
+              message = f'✅ **{label}**\n- PR: [#{number}](https://github.com/juhyung1/final_pjt/pull/{number}) {title}\n- 작성자: {author}\n- 병합자: {merger}\n- 병합 대상 커밋: {tick}{sha}{tick}\n- 결과: master 병합 완료 · 자동 병합 성공 기록 없음'
+              send(message)
+              api(f'/issues/{number}/comments', 'POST', {'body': f"<!-- final-pjt-confirmed-merge:v1 {pr['merge_commit_sha']} -->\nMattermost 병합 완료 알림 전송 기록 (자동)."})
+
+          with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as file:
+              event = json.load(file)
+          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
+              value = (event.get('inputs') or {}).get('pr_number', '').strip()
+              if not value:
+                  send('✅ **실시간 병합 알림 연동 테스트**\nGitHub Actions → Mattermost 전송 성공.')
+              elif re.fullmatch(r'[1-9][0-9]{0,8}', value):
+                  notify(int(value))
+              else:
+                  raise RuntimeError('Invalid PR number')
+          elif event.get('ref') == 'refs/heads/master' and not event.get('deleted'):
+              # Match the exact committed merge; never infer a PR number from commit text.
+              sha = event.get('after', '')
+              if re.fullmatch(r'[0-9a-f]{40}', sha):
+                  for row in all_pages(f'/commits/{sha}/pulls'):
+                      notify(int(row['number']), sha, wait=True)
           PY
 
   review-watch:
     # Only inspect trusted review failures or newly opened/updated team PRs.
     if: >-
-      (github.event_name == 'pull_request_target' && github.event.action != 'closed') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        github.event.comment.user.login == 'chatgpt-codex-connector[bot]' &&
        github.event.comment.user.id == 199175422 &&
@@ -76,7 +151,7 @@ jobs:
       pull-requests: read
       issues: write
     concurrency:
-      group: codex-review-watch-${{ github.event.pull_request.number || github.event.issue.number }}
+      group: codex-review-watch-${{ github.event.workflow_run.id || github.event.issue.number }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -229,32 +304,25 @@ jobs:
           def main():
               with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as file:
                   event = json.load(file)
-              if os.environ['GITHUB_EVENT_NAME'] == 'pull_request_target':
-                  pr = event['pull_request']
-                  if not eligible(pr):
+              if os.environ['GITHUB_EVENT_NAME'] == 'workflow_run':
+                  run = event['workflow_run']
+                  if run.get('workflow_id') != 436749191 or run.get('event') != 'pull_request':
                       return
-                  number, head = int(pr['number']), pr['head']['sha']
-                  deadline = time.monotonic() + 300
-                  while time.monotonic() < deadline:
-                      time.sleep(min(30, max(0, deadline - time.monotonic())))
-                      latest = api(f'/pulls/{number}')
-                      if not eligible(latest) or latest['head']['sha'] != head:
-                          return
-                      state, _ = latest_summary(list(comments(number)))
-                      if state.get('commit_sha') == head and state.get('status') in {'running', 'completed'}:
-                          return
-                      if state.get('commit_sha') == head and state.get('status') == 'failed':
-                          time.sleep(20)
-                          inspect(number, head, False)
-                          return
-                  inspect(number, head, True)
+                  for row in run.get('pull_requests', []):
+                      number = int(row['number'])
+                      head = row.get('head', {}).get('sha')
+                      pr = api(f'/pulls/{number}')
+                      if head and eligible(pr) and pr['head']['sha'] == head:
+                          elapsed = (dt.datetime.now(dt.timezone.utc) - stamp(run['created_at'])).total_seconds()
+                          if elapsed < 300:
+                              time.sleep(min(300, max(0, 300 - elapsed)))
+                          inspect(number, head, True)
+                  return
               else:
                   comment = event['comment']
                   if not trusted(comment):
                       return
-                  # Delay only failure events to allow quota details to arrive.
-                  if '"status":"failed"' in (comment.get('body') or '') or 'You have reached your Codex usage limits' in (comment.get('body') or ''):
-                      time.sleep(20)
+                  time.sleep(20)
                   inspect(int(event['issue']['number']), None, False)
           
           if __name__ == '__main__':
