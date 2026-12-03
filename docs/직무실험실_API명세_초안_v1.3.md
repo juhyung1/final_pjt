@@ -308,8 +308,8 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - 공고 목록(JL03) 페이지: `page` 기본 0, `size` 기본 20(1~50). 로그인이 필요한 조건(`recommended`·`gapOnly`)을 비회원이 보내면 401 `UNAUTHORIZED`. 값 형식 검사가 로그인 확인보다 먼저다.
 - 공고 목록(JL03) 오류: 400 `INVALID_SORT`·`INVALID_CAREER`·`INVALID_REQUIREMENT_TYPE`(`REQUIRED`·`ANY` 밖)·`INVALID_PAGE`.
 - 검수(JL05) 오류: 400 `INVALID_REVIEW_STATUS`·`INVALID_REQUIREMENT_TYPE`·`INVALID_PAGE`(목록 `size` 1~50)·`SKILL_NOT_FOUND`·`COMPETENCY_NOT_FOUND`·`SKILL_COMPETENCY_MISMATCH`(기술과 다른 역량을 함께 보냄). `skillId`를 보내면 역량은 그 기술의 역량을 쓰고, `competencyId`만 보내면 기술 없는 요구가 된다.
-- 운영자 공고(JL18) 입력 (12/03 W0-08b 대조, `AdminPostingService` 기준): `title`·`company` 필수 1~255자(앞뒤 공백 제거), `jobRoleId` 필수·있는 직무, `careerCondition`은 `NEWCOMER`·`EXPERIENCED`·`ANY`(POST에서 생략하면 `ANY`), `sourceUrl`은 http(s) 주소 2048자 이하, `publishedAt`·`expiresAt`은 `YYYY-MM-DD`이고 마감일이 게시일보다 빠를 수 없다, `evalSplit`은 `TUNE`·`EVAL`·null(`NONE`은 받지 않는다. 생략하면 null). 빈 문자열은 null로 본다. `provider`는 서버가 `MANUAL`로 넣는다.
-- 운영자 공고(JL18) 부분 수정(PATCH): 보낸 필드만 바꾸고 안 보낸 필드는 그대로 둔다. null을 보내면 그 값을 지운다(필수 필드면 400). 바꾼 뒤의 공고 전체를 POST와 같은 규칙으로 다시 검사한다.
+- 운영자 공고(JL18) 입력 (12/03 W0-08b 대조, `AdminPostingService` 기준): `title`·`company` 필수 1~255자(앞뒤 공백 제거), `jobRoleId` 필수·있는 직무, `careerCondition`은 `NEWCOMER`·`EXPERIENCED`·`ANY`(POST에서 생략하면 `ANY`), `sourceUrl`은 http(s) 주소 2048자 이하, `publishedAt`·`expiresAt`은 `YYYY-MM-DD`이고 마감일이 게시일보다 빠를 수 없다, `evalSplit`은 `TUNE`·`EVAL`·`NONE`(기본 `NONE`, ERD와 같음). POST에서 생략하거나 null·빈 문자열을 보내면 `NONE`으로 저장한다(12/03, `job_posting.eval_split` NOT NULL 기본 `NONE`). 응답의 `evalSplit`도 null이 아니다. 빈 문자열은 null로 본다. `provider`는 서버가 `MANUAL`로 넣는다.
+- 운영자 공고(JL18) 부분 수정(PATCH): 보낸 필드만 바꾸고 안 보낸 필드는 그대로 둔다. null을 보내면 그 값을 지운다(필수 필드면 400, `evalSplit`은 `NONE`, `careerCondition`은 400). 바꾼 뒤의 공고 전체를 POST와 같은 규칙으로 다시 검사한다.
 - 운영자 공고(JL18) 오류
   - 400 `INVALID_POSTING`: 위 입력 규칙 위반, 모르는 필드, 문자열이 아닌 값(`jobRoleId`만 숫자도 받는다), 날짜 형식 오류.
   - 404 `POSTING_NOT_FOUND`: 없는 공고 (상세·수정·삭제).
