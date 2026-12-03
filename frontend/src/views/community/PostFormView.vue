@@ -273,65 +273,68 @@ function cancel() {
     </LoadError>
 
     <BaseCard v-else as="form" class="form" novalidate @submit.prevent="submit">
-      <fieldset class="boards">
-        <legend class="boards__legend">게시판</legend>
-        <label v-for="b in BOARD_TYPES" :key="b.value" class="boards__option">
-          <input v-model="form.boardType" type="radio" name="boardType" :value="b.value" />
-          {{ b.label }}
+      <!-- 저장하는 동안 입력을 잠근다. 저장 중 더 고친 내용이 상세로 넘어가면서 사라지지 않게 한다. -->
+      <fieldset class="fields" :disabled="saving">
+        <fieldset class="boards">
+          <legend class="boards__legend">게시판</legend>
+          <label v-for="b in BOARD_TYPES" :key="b.value" class="boards__option">
+            <input v-model="form.boardType" type="radio" name="boardType" :value="b.value" />
+            {{ b.label }}
+          </label>
+          <p v-if="errors.boardType" class="field-error" role="alert">{{ errors.boardType }}</p>
+        </fieldset>
+
+        <BaseSelect
+          v-model="form.jobRoleId"
+          label="직무"
+          :required="isReview"
+          :hint="isReview ? '실험 후기는 직무를 골라야 해요.' : '선택하면 직무별로 모아 볼 수 있어요.'"
+          :error="errors.jobRoleId"
+        >
+          <option value="">{{ isReview ? '직무를 골라 주세요' : '고르지 않음' }}</option>
+          <option v-for="role in roles" :key="role.id" :value="String(role.id)">{{ role.name }}</option>
+        </BaseSelect>
+
+        <BaseSelect
+          v-if="isReview"
+          :model-value="form.experimentId"
+          label="연결할 실험 (선택)"
+          hint="회고까지 마친 내 실험만 연결할 수 있어요. 회고 내용은 아래 버튼으로 골라서 옮겨요."
+          :error="errors.experimentId"
+          @update:model-value="onExperimentChange"
+        >
+          <option value="">연결하지 않음</option>
+          <option v-for="o in experimentOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+        </BaseSelect>
+        <div v-if="isReview && form.experimentId" class="import">
+          <BaseButton variant="secondary" size="sm" @click="openImport">회고에서 불러오기</BaseButton>
+        </div>
+
+        <BaseInput
+          v-model="form.title"
+          label="제목"
+          required
+          :maxlength="TITLE_MAX"
+          :hint="`${form.title.trim().length} / ${TITLE_MAX}`"
+          :error="errors.title"
+        />
+
+        <BaseTextarea
+          v-model="form.body"
+          label="본문"
+          required
+          rows="12"
+          :maxlength="BODY_MAX"
+          :hint="`${form.body.length} / ${BODY_MAX}`"
+          :error="errors.body"
+        />
+
+        <label class="check">
+          <input v-model="form.anonymous" type="checkbox" />
+          익명으로 쓰기
+          <span class="check__hint">다른 사람에게 닉네임과 프로필 링크가 보이지 않아요. 댓글은 익명이 아니에요.</span>
         </label>
-        <p v-if="errors.boardType" class="field-error" role="alert">{{ errors.boardType }}</p>
       </fieldset>
-
-      <BaseSelect
-        v-model="form.jobRoleId"
-        label="직무"
-        :required="isReview"
-        :hint="isReview ? '실험 후기는 직무를 골라야 해요.' : '선택하면 직무별로 모아 볼 수 있어요.'"
-        :error="errors.jobRoleId"
-      >
-        <option value="">{{ isReview ? '직무를 골라 주세요' : '고르지 않음' }}</option>
-        <option v-for="role in roles" :key="role.id" :value="String(role.id)">{{ role.name }}</option>
-      </BaseSelect>
-
-      <BaseSelect
-        v-if="isReview"
-        :model-value="form.experimentId"
-        label="연결할 실험 (선택)"
-        hint="회고까지 마친 내 실험만 연결할 수 있어요. 회고 내용은 아래 버튼으로 골라서 옮겨요."
-        :error="errors.experimentId"
-        @update:model-value="onExperimentChange"
-      >
-        <option value="">연결하지 않음</option>
-        <option v-for="o in experimentOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-      </BaseSelect>
-      <div v-if="isReview && form.experimentId" class="import">
-        <BaseButton variant="secondary" size="sm" @click="openImport">회고에서 불러오기</BaseButton>
-      </div>
-
-      <BaseInput
-        v-model="form.title"
-        label="제목"
-        required
-        :maxlength="TITLE_MAX"
-        :hint="`${form.title.trim().length} / ${TITLE_MAX}`"
-        :error="errors.title"
-      />
-
-      <BaseTextarea
-        v-model="form.body"
-        label="본문"
-        required
-        rows="12"
-        :maxlength="BODY_MAX"
-        :hint="`${form.body.length} / ${BODY_MAX}`"
-        :error="errors.body"
-      />
-
-      <label class="check">
-        <input v-model="form.anonymous" type="checkbox" />
-        익명으로 쓰기
-        <span class="check__hint">다른 사람에게 닉네임과 프로필 링크가 보이지 않아요. 댓글은 익명이 아니에요.</span>
-      </label>
 
       <p v-if="formError" class="field-error" role="alert">{{ formError }}</p>
 
@@ -386,6 +389,16 @@ function cancel() {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .boards {
