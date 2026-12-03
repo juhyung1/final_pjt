@@ -174,15 +174,16 @@ async function saveEdit(comment) {
     return
   }
   const mySeq = seq
+  const body = editBody.value
   editSaving.value = true
   editError.value = ''
   try {
-    const updated = await updateComment(comment.id, editBody.value)
+    const updated = await updateComment(comment.id, body)
     if (mySeq !== seq) return
     commentsVer++
     comments.value = comments.value.map((c) => (c.id === updated.id ? updated : c))
-    // 저장을 기다리는 동안 다른 댓글 수정 칸을 열었으면 그 칸은 그대로 둔다(쓰던 내용을 지우지 않게).
-    if (editingId.value === comment.id) editingId.value = null
+    // 저장을 기다리는 동안 다른 댓글 수정 칸을 열었거나 같은 칸에 더 썼으면 칸을 닫지 않는다(쓰던 내용을 지우지 않게).
+    if (editingId.value === comment.id && editBody.value === body) editingId.value = null
   } catch (e) {
     if (mySeq !== seq || editingId.value !== comment.id) return
     const err = toApiError(e)
