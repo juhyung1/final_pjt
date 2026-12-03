@@ -2,7 +2,7 @@
 
 > 소급 기록 (2026-12-03 작성, 근거: PR·커밋·리뷰·대화 기록)
 
-- 관련: Jira JOB-59 · 브랜치 `feature/JOB-59-member-role` · [PR #65](https://github.com/juhyung1/final_pjt/pull/65) · 커밋 [`2f2c4ae`](https://github.com/juhyung1/final_pjt/commit/2f2c4ae253aff5c752539e3c3d6c4e90440f3e0f)(기능), [`f94eca1`](https://github.com/juhyung1/final_pjt/commit/f94eca111434890e1bb354597b96bc3fa27f9d53)(master 병합)
+- 관련: WBS W3-04 · 브랜치 `feature/(Jira 키)-member-role`(W3-04) · [PR #65](https://github.com/juhyung1/final_pjt/pull/65) · 커밋 [`2f2c4ae`](https://github.com/juhyung1/final_pjt/commit/2f2c4ae253aff5c752539e3c3d6c4e90440f3e0f)(기능), [`f94eca1`](https://github.com/juhyung1/final_pjt/commit/f94eca111434890e1bb354597b96bc3fa27f9d53)(master 병합)
 - 기록 주체: inji0212
 
 ## 1. LIKE 이스케이프 문자를 `'\\'`에서 `'!'`로 바꿨다 (커밋 전 방식 변경)
@@ -14,7 +14,7 @@
 `GET /api/admin/users?keyword=`에서 `%`·`_`를 글자 그대로 검색하려고 `AdminUserMapper.xml`에 처음 `ESCAPE '\\'`를 썼다(대화 기록 2026-12-02 20:41~20:42 KST 시점의 파일 내용). 실제 실패한 테스트나 에러 메시지는 확인 못 함. 테스트 DB(H2)와 운영 DB(MySQL)에서 결과가 달라질 위험을 보고 커밋 전에 바꿨다.
 
 ### 조사 근거
-- 대화 기록(JOB-59 세션): 처음 쓴 `ESCAPE '\\'` → 11:46 설명에서 `ESCAPE '!'`로 바뀌었다고 명시.
+- 대화 기록(W3-04 작업 세션): 처음 쓴 `ESCAPE '\\'` → 11:46 설명에서 `ESCAPE '!'`로 바뀌었다고 명시.
 - 최종 코드: `backend/src/main/resources/mapper/auth/AdminUserMapper.xml`의 주석("이스케이프 문자는 MySQL·H2 모두 같은 뜻인 '!' 를 쓴다")과 `AdminUserService.escapeLike`.
 - 결정 기록 `docs/inji0212/decisions/2026-12-02-회원-권한-API.md` 4절 "LIKE 이스케이프" 행.
 
