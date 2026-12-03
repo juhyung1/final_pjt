@@ -19,8 +19,9 @@ import LoadError from '@/components/record/LoadError.vue'
 // S-19 공고 검색. 공개 화면이라 비회원도 쓴다. 추천순과 "내 공백 역량"만 회원 전용이라
 // 비회원에게는 비활성으로 두고 API 를 부르지 않는다(부르면 401 로 로그인 화면에 튕긴다).
 // 검색 조건과 쪽은 모두 주소 쿼리에 둔다(?tab=&keyword=&jobRoleId=&skillId=&skillName=&requirementType=
-// &career=&gapOnly=&includeExpired=&sort=&page=). 그래서 새로고침·뒤로 가기·링크 공유에도 같은 결과가 나온다.
+// &competencyId=&competencyName=&career=&gapOnly=&includeExpired=&sort=&page=). 그래서 새로고침·뒤로 가기·링크 공유에도 같은 결과가 나온다.
 const PAGE_SIZE = 10
+const COMPETENCY_NAME_MAX = 30
 
 const route = useRoute()
 const router = useRouter()
@@ -37,6 +38,7 @@ const filters = computed(() => {
   const q = route.query
   const sort = one(q.sort)
   const skillId = /^\d+$/.test(one(q.skillId)) ? one(q.skillId) : ''
+  const competencyId = /^[1-9]\d*$/.test(one(q.competencyId)) ? one(q.competencyId) : ''
   return {
     keyword: one(q.keyword),
     jobRoleId: /^\d+$/.test(one(q.jobRoleId)) ? one(q.jobRoleId) : '',
@@ -44,6 +46,9 @@ const filters = computed(() => {
     skillName: skillId ? one(q.skillName) : '',
     // 필수/우대 구분은 기술을 고른 뒤에만 적용된다.
     requirementType: skillId && one(q.requirementType) === 'REQUIRED' ? 'REQUIRED' : '',
+    // 공백 분석(S-22)에서 넘어오는 역량 조건. 양의 정수 문자열일 때만 받는다. 이름은 칩에 보여 줄 표시 전용이다.
+    competencyId,
+    competencyName: competencyId ? one(q.competencyName).trim().slice(0, COMPETENCY_NAME_MAX) : '',
     career: ['NEWCOMER', 'EXPERIENCED'].includes(one(q.career)) ? one(q.career) : '',
     gapOnly: auth.isLoggedIn && one(q.gapOnly) === 'true',
     includeExpired: one(q.includeExpired) === 'true',
@@ -54,7 +59,15 @@ const page = computed(() => Math.max(0, Number.parseInt(one(route.query.page), 1
 
 const hasFilter = computed(() => {
   const f = filters.value
-  return Boolean(f.keyword || f.jobRoleId || f.skillId || f.career || f.gapOnly || f.includeExpired)
+  return Boolean(
+    f.keyword ||
+    f.jobRoleId ||
+    f.skillId ||
+    f.competencyId ||
+    f.career ||
+    f.gapOnly ||
+    f.includeExpired,
+  )
 })
 
 // --- 조건 바꾸기: 주소를 바꾸면 아래 watch 가 다시 불러온다 ---
@@ -86,6 +99,7 @@ watch(
 const search = () => setQuery({ keyword: keywordInput.value.trim() })
 const onSkillSelect = (skill) =>
   setQuery({ skillId: String(skill.id), skillName: skill.name, requirementType: '' })
+const onCompetencyClear = () => setQuery({ competencyId: '', competencyName: '' })
 const onSkillClear = () => setQuery({ skillId: '', skillName: '', requirementType: '' })
 const toggle = (key) => (event) => setQuery({ [key]: event.target.checked ? 'true' : '' })
 const onRequiredOnly = (event) =>
@@ -127,6 +141,7 @@ async function load() {
       jobRoleId: f.jobRoleId,
       keyword: f.keyword,
       skillId: f.skillId,
+      competencyId: f.competencyId,
       requirementType: f.requirementType,
       career: f.career,
       gapOnly: f.gapOnly ? true : '',
@@ -184,6 +199,18 @@ watch(
     <LivePostingPanel v-if="isLive" />
 
     <template v-else>
+      <p v-if="filters.competencyId" class="chip">
+        <span class="chip__text">역량: {{ filters.competencyName || '선택한 역량' }}</span>
+        <button
+          type="button"
+          class="chip__remove"
+          aria-label="역량 조건 빼기"
+          @click="onCompetencyClear"
+        >
+          ×
+        </button>
+      </p>
+
       <BaseCard as="form" role="search" aria-label="등록 공고 검색" @submit.prevent="search">
         <div class="search">
           <div class="search__keyword">
@@ -394,6 +421,36 @@ watch(
   box-shadow: var(--shadow-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-text);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-width: 100%;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  background: var(--color-primary-50);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  color: var(--color-primary-700);
+}
+
+.chip__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chip__remove {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font-size: var(--font-size-md);
+  line-height: 1;
 }
 
 .search {
