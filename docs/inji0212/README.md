@@ -15,6 +15,8 @@
 - [게시판 화면 S-23~S-25](changes/2026-12-03-게시판-화면.md)
 - [개인화된 홈 API](decisions/2026-12-02-홈-API.md)
 - [권한·세션·CSRF 교차 테스트 (NF1305·NF1306)](changes/2026-12-03-권한-세션-CSRF-교차-테스트.md)
+- [W0-08b 대조 뒤 명세 보완·ERD 대조 (2.1 회원, JL04·JL18, `explore_goal` 검사)](changes/2026-12-03-W0-08b-대조-명세-보완.md)
+- 문제 해결: [csrf() 테스트 후처리기가 다른 테스트를 깨뜨림](troubleshooting/2026-12-03-csrf-테스트-후처리기가-다른-테스트를-깨뜨림.md)
 
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)
 
