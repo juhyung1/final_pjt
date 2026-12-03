@@ -6,6 +6,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import { useAuthStore } from '@/stores/auth'
+import { EXPLORE_GOALS } from './exploreGoals'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -103,7 +104,7 @@ async function saveProfile() {
       <form v-else class="signup__form" @submit.prevent="saveProfile">
         <h2>내 상황 입력 (선택)</h2>
         <label>주당 가용 시간(분) <input v-model.number="profile.weeklyMinutes" type="number" min="0"></label>
-        <label>탐색 목표 <input v-model="profile.exploreGoal" maxlength="20"></label>
+        <label>탐색 목표 <select v-model="profile.exploreGoal"><option value="">선택 안 함</option><option v-for="goal in EXPLORE_GOALS" :key="goal.value" :value="goal.value">{{ goal.label }}</option></select></label>
         <label>프로젝트명 <input v-model="profile.projectName" maxlength="255"></label>
         <label>프로젝트 종료일 <input v-model="profile.projectEndDate" type="date"></label>
         <label>현재 직무 <input v-model="profile.currentRole" maxlength="100"></label>

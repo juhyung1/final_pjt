@@ -50,12 +50,41 @@ class AdminPostingApiTest {
 		mvc.perform(patch("/api/admin/postings/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"title\":\"새 제목\",\"evalSplit\":null}"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.title").value("새 제목"))
-				.andExpect(jsonPath("$.body").value("원문"));
+				.andExpect(jsonPath("$.body").value("원문")).andExpect(jsonPath("$.evalSplit").value("NONE"));
 		mvc.perform(patch("/api/admin/postings/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"sourceUrl\":\"javascript:alert(1)\"}"))
 				.andExpect(status().isBadRequest());
 		mvc.perform(delete("/api/admin/postings/{id}", id).with(this::csrf)).andExpect(status().isNoContent());
 		mvc.perform(get("/api/admin/postings/{id}", id)).andExpect(status().isNotFound());
+	}
+	String split(long id) { return db.queryForObject("SELECT eval_split FROM job_posting WHERE id=?", String.class, id); }
+	@Test void 공고_구분은_미지정이면_NONE으로_저장한다() throws Exception {
+		// 생략·null·빈 문자열(화면 "미지정" 옛 값)은 NONE. eval_split 은 NOT NULL 기본 'NONE' (12/03 W0-08b)
+		for (String body : new String[] { "", ",\"evalSplit\":null", ",\"evalSplit\":\"\"", ",\"evalSplit\":\"NONE\"" }) {
+			mvc.perform(post("/api/admin/postings").with(this::csrf).contentType(MediaType.APPLICATION_JSON)
+					.content("{\"title\":\"공고\",\"company\":\"회사\",\"jobRoleId\":1" + body + "}"))
+					.andExpect(status().isCreated()).andExpect(jsonPath("$.evalSplit").value("NONE"));
+			assertThat(split(db.queryForObject("SELECT MAX(id) FROM job_posting", Long.class))).isEqualTo("NONE");
+		}
+		mvc.perform(post("/api/admin/postings").with(this::csrf).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"공고\",\"company\":\"회사\",\"jobRoleId\":1,\"evalSplit\":\"none\"}"))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_POSTING"));
+		mvc.perform(post("/api/admin/postings").with(this::csrf).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"공고\",\"company\":\"회사\",\"jobRoleId\":1,\"evalSplit\":\"TEST\"}"))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_POSTING"));
+	}
+	@Test void 부분수정에서_공고_구분을_생략하면_그대로_두고_null이면_NONE() throws Exception {
+		long id = posting();
+		assertThat(split(id)).isEqualTo("NONE"); // 컬럼을 빼고 넣으면 DB 기본값
+		db.update("UPDATE job_posting SET eval_split='EVAL' WHERE id=?", id);
+		mvc.perform(patch("/api/admin/postings/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"expiresAt\":\"2026-12-31\"}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.evalSplit").value("EVAL"));
+		assertThat(split(id)).isEqualTo("EVAL");
+		mvc.perform(patch("/api/admin/postings/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"evalSplit\":null}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.evalSplit").value("NONE"));
+		assertThat(split(id)).isEqualTo("NONE");
 	}
 	@Test void 스크랩과_추출근거를_보호한다() throws Exception {
 		long id = posting();

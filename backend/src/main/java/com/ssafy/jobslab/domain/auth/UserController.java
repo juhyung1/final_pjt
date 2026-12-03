@@ -2,6 +2,7 @@ package com.ssafy.jobslab.domain.auth;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -27,7 +28,9 @@ public class UserController {
     private final AnalysisInputLock inputLock;
     private final CurrentUser currentUser;
     public UserController(JdbcTemplate db, WithdrawalService withdrawals, AnalysisInputLock inputLock, CurrentUser currentUser) { this.db = db; this.withdrawals = withdrawals; this.inputLock = inputLock; this.currentUser = currentUser; }
-    public record Profile(@Min(0) Integer weeklyMinutes, @Size(max=20) String exploreGoal,
+    /** 탐색 목표 값 목록 (ERD user_profile.explore_goal). null·빈 문자열은 "고르지 않음"으로 보고 null로 저장한다. */
+    static final Set<String> EXPLORE_GOALS = Set.of("BROAD", "COMPARE", "PREPARE");
+    public record Profile(@Min(0) Integer weeklyMinutes, String exploreGoal,
             @Size(max=255) String projectName, java.time.LocalDate projectEndDate,
             @Size(max=100) String currentRole) { }
     public record Update(@Size(min=1,max=50) String nickname, @Size(max=50) String learningStage) { }
@@ -67,10 +70,13 @@ public class UserController {
 
     @PutMapping("/me/profile") @Transactional
     public Profile saveProfile(@AuthenticationPrincipal AuthController.UserResponse user, @Valid @RequestBody Profile input) {
+        String exploreGoal = input.exploreGoal() == null || input.exploreGoal().isBlank() ? null : input.exploreGoal();
+        if (exploreGoal != null && !EXPLORE_GOALS.contains(exploreGoal))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_EXPLORE_GOAL", "탐색 목표는 BROAD·COMPARE·PREPARE 중에서 골라 주세요.");
         inputLock.lock(user.id());
         ensureProfile(user.id());
         db.update("UPDATE user_profile SET weekly_minutes=?, explore_goal=?, project_name=?, project_end_date=?, current_role=? WHERE user_id=?",
-                input.weeklyMinutes(), input.exploreGoal(), input.projectName(), input.projectEndDate(), input.currentRole(), user.id());
+                input.weeklyMinutes(), exploreGoal, input.projectName(), input.projectEndDate(), input.currentRole(), user.id());
         return profile(user);
     }
 

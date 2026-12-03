@@ -77,20 +77,33 @@
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 권한 |
 |---|---|---|---|---|---|
-| F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role}` | 공개 |
-| F1310 | POST | `/api/auth/logout` | - | 204 | 로그인 |
-| F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role}` / 401 | 공개 |
+| F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
+| F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(비로그인도 204, CSRF 필요) |
+| F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role}` / 401 `UNAUTHORIZED` | 공개 |
 | F1310 | GET | `/api/auth/csrf` | - | 204 (CSRF 쿠키 발급) | 공개 |
-| F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 | 공개 |
-| F1306 | GET | `/api/users/check-login-id?value=` | - | 200 `{available}` | 공개 |
-| F1307 | GET | `/api/users/me` | - | 200 | 로그인 |
-| F1308 | PATCH | `/api/users/me` | nickname, learningStage | 200 | 로그인 |
-| F1309 | DELETE | `/api/users/me` | password | 204 (비활성화 + 세션 만료) | 로그인 |
-| F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 | 로그인 |
-| F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 | 로그인 |
-| F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, activities:[{id, title}]}` (공개 프로필. `me`·`following`은 S-04 버튼용 제안 필드명) | 로그인 |
+| F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE` | 공개 |
+| F1306 | GET | `/api/users/check-login-id?value=` | - | 200 `{available}` / 400 `INVALID_LOGIN_ID` | 공개 |
+| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, learningStage, jobRoleIds}` | 로그인 |
+| F1308 | PATCH | `/api/users/me` | nickname?, learningStage? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` | 로그인 |
+| F1309 | DELETE | `/api/users/me` | password | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` | 로그인 |
+| F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 (요청과 같은 5개 필드) / 400 `VALIDATION_FAILED`·`INVALID_EXPLORE_GOAL` | 로그인 |
+| F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 (`GET /api/users/me`와 같은 모양) / 400 `INVALID_JOB_ROLES` | 로그인 |
+| F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, activities:[{id, title}]}` (공개 프로필. `me`·`following`은 S-04 버튼용 제안 필드명) / 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) | 로그인 |
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
+
+회원 API 규칙과 오류 (12/03 W0-08b 대조, `AuthController`·`AccountService`·`UserController`·`WithdrawalService` 기준):
+
+- `VALIDATION_FAILED`(400, `fieldErrors`에 필드 이름)는 요청 본문의 길이·필수 검사다. 가입: 네 값 모두 필수, `password` 8~72자, 나머지 50자 이하. 로그인: 둘 다 필수, `loginId` 50자·`password` 72자 이하. 탈퇴: `password` 필수·72자 이하. 수정: `nickname` 1~50자, `learningStage` 50자 이하. 프로필: `weeklyMinutes` 0 이상, `projectName` 255자·`currentRole` 100자 이하.
+- 가입: 400 `INVALID_PASSWORD`는 비밀번호가 UTF-8 기준 72바이트를 넘을 때다(BCrypt 한도, 한글이 섞이면 72자 이하여도 넘을 수 있다). 409 `LOGIN_ID_DUPLICATE`는 같은 아이디가 이미 있을 때다(탈퇴 회원 아이디 포함). 성공하면 `Location: /api/users/{id}`.
+- 아이디 확인: 400 `INVALID_LOGIN_ID`는 `value`가 공백뿐이거나 50자를 넘을 때다. `available`은 탈퇴 회원 아이디도 `false`다.
+- 로그인: 401 `INVALID_CREDENTIALS`는 없는 아이디·탈퇴 회원·비밀번호 불일치·72바이트 초과를 구분하지 않고 같은 코드로 준다(아이디가 있는지 알려 주지 않기 위해).
+- 로그아웃: Spring Security `LogoutFilter`가 권한 검사 전에 처리해 세션이 없어도 204다(지울 세션이 없을 뿐 결과가 같다). `JSESSIONID` 쿠키를 지운다. POST라 CSRF 헤더는 필요하다(없으면 403).
+- 수정(PATCH `/me`): 보낸 필드만 바꾼다. 400 `INVALID_NICKNAME`은 `nickname`이 공백뿐일 때다(빈 문자열은 `VALIDATION_FAILED`).
+- 탈퇴: 400 `INVALID_PASSWORD`는 비밀번호가 틀리거나 72바이트를 넘을 때다. 비밀번호가 틀려도 401이 아니라 400으로 유지한다(로그인한 상태의 입력 확인이고, 401은 화면이 로그인 화면으로 보내는 신호라서. 12/03 W0-08b 팀 합의).
+- 프로필(PUT): 다섯 필드를 모두 바꾼다. 안 보낸 필드는 null로 저장된다. `exploreGoal`은 `BROAD`·`COMPARE`·`PREPARE`(대소문자 구분) 또는 null이다. 화면(S-02·S-03)은 이 세 값을 고르는 선택칸이다. 빈 문자열·공백은 null로 저장한다. 그 밖의 값은 400 `INVALID_EXPLORE_GOAL`이고 아무것도 저장하지 않는다 (12/03, ERD `user_profile.explore_goal`).
+- 관심 직무(PUT): 목록 전체를 바꾼다. 빈 배열이면 모두 지운다. 400 `INVALID_JOB_ROLES`는 `jobRoleIds`가 없거나, 없는 직무·null·중복 id가 있을 때다.
+- 비로그인은 "로그인" 권한 API에서 401 `UNAUTHORIZED`다.
 
 - 구현 (W3-04, 12/02): 활성 회원만 최근 가입순(id 내림차순)으로 준다. 탈퇴 회원은 목록에서 빠지고 역할 변경도 404다. `keyword`는 앞뒤 공백을 지우고 `loginId`·`nickname` 부분 일치로 찾는다(`%`·`_`는 글자 그대로). 비밀번호 해시·이름·상태는 보내지 않는다. 결정 근거는 [회원 권한 API 결정](inji0212/decisions/2026-12-02-회원-권한-API.md).
 - 목록: `page` 0부터, `size` 기본 20·1~50 (확인 필요). `keyword`는 50자 이하.
@@ -272,11 +285,14 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시). 성공한 적이 한 번도 없는데 호출이 실패하면 503 `LIVE_POSTINGS_UNAVAILABLE` | 임주형 |
 | JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 / 404 `POSTING_NOT_FOUND` | 임주형 |
 | JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율. 회원 전용(비회원 401 `UNAUTHORIZED`), 없는 직무 404 `JOB_ROLE_NOT_FOUND` | 임주형 |
-| JL04 | GET | `/api/scraps` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사·마감일은 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양 | 이인지 |
-| JL04 | POST | `/api/scraps` | postingId, reason, note | 201 / 409 중복 | 이인지 |
-| JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note | 200 / 204 | 이인지 |
-| JL18 | POST | `/api/admin/postings` | title, company, jobRoleId, sourceUrl, body, publishedAt, expiresAt, evalSplit | 201 | 이인지 |
-| JL18 | PATCH·DELETE | `/api/admin/postings/{id}` | - | 200 / 204 | 이인지 |
+| JL04 | GET | `/api/scraps?page=&size=` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사·마감일은 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양. `page` 기본 0, `size` 기본 20(1~50), 범위 밖 400 `INVALID_PAGE`. 저장한 순서 최신순(`savedAt` 내림차순, 같으면 id 내림차순) | 이인지 |
+| JL04 | POST | `/api/scraps` | postingId, reason, note? | 201 (`Location`) / 400 `VALIDATION_FAILED` / 404 `POSTING_NOT_FOUND` / 409 `SCRAP_ALREADY_EXISTS`(같은 공고를 이미 저장) | 이인지 |
+| JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note? | 200 / 204. 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 스크랩) | 이인지 |
+| JL18 | GET | `/api/admin/postings?page=&size=` | - | 200 페이지. 항목: id, title, company, jobRoleId, jobRoleName, expiresAt, evalSplit, extractStatus(가장 최근 추출 작업의 `status`, 없으면 null). 마감·평가용 공고도 모두 보이고 id 내림차순(최근 등록순). `page` 기본 0, `size` 기본 20(1~100), 범위 밖 400 `INVALID_PAGE` | 이인지 |
+| JL18 | GET | `/api/admin/postings/{id}` | - | 200 `{id, title, company, jobRoleId, jobRoleName, careerCondition, sourceUrl, body, publishedAt, expiresAt, evalSplit}` / 404 `POSTING_NOT_FOUND` | 이인지 |
+| JL18 | POST | `/api/admin/postings` | title, company, jobRoleId, careerCondition?, sourceUrl?, body?, publishedAt?, expiresAt?, evalSplit? | 201 상세와 같은 모양 (`Location`) / 400 `INVALID_POSTING` | 이인지 |
+| JL18 | PATCH | `/api/admin/postings/{id}` | POST와 같은 9개 중 바꿀 필드만 (부분 수정) | 200 상세와 같은 모양 / 400 `INVALID_POSTING` / 404 `POSTING_NOT_FOUND` / 409 `POSTING_EXTRACT_RUNNING`·`POSTING_HAS_REQUIREMENTS` | 이인지 |
+| JL18 | DELETE | `/api/admin/postings/{id}` | - | 204 / 404 `POSTING_NOT_FOUND` / 409 `POSTING_IN_USE` | 이인지 |
 | JL05 | POST | `/api/admin/postings/{id}/extract` | - | 202 AI 작업 (`feature=EXTRACT`). 평가용(`EVAL`) 공고는 409 `EVAL_POSTING_LOCKED` (`app.ai.allow-eval-extract=true`일 때만 허용, 기본 false, 12/03). 404 `POSTING_NOT_FOUND`, 409 `POSTING_BODY_EMPTY`(본문 없음)·`EXTRACT_IN_PROGRESS`(같은 공고 추출이 진행 중) | 임주형 |
 | JL05 | GET | `/api/admin/requirements?reviewStatus=&postingId=&page=&size=` | - | 200 페이지. `reviewStatus` 기본 `PENDING`(`PENDING`·`APPROVED`·`EDITED`·`EXCLUDED`), `postingId` 선택. 공고 id, 요구 id 순 | 임주형 |
 | JL05 | PATCH | `/api/admin/requirements/{id}` | reviewStatus(`APPROVED`·`EDITED`·`EXCLUDED`), competencyId?, skillId?, requirementType?(`REQUIRED`·`PREFERRED`·`UNSPECIFIED`) | 200 / 404 `REQUIREMENT_NOT_FOUND` | 임주형 |
@@ -292,6 +308,14 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - 공고 목록(JL03) 페이지: `page` 기본 0, `size` 기본 20(1~50). 로그인이 필요한 조건(`recommended`·`gapOnly`)을 비회원이 보내면 401 `UNAUTHORIZED`. 값 형식 검사가 로그인 확인보다 먼저다.
 - 공고 목록(JL03) 오류: 400 `INVALID_SORT`·`INVALID_CAREER`·`INVALID_REQUIREMENT_TYPE`(`REQUIRED`·`ANY` 밖)·`INVALID_PAGE`.
 - 검수(JL05) 오류: 400 `INVALID_REVIEW_STATUS`·`INVALID_REQUIREMENT_TYPE`·`INVALID_PAGE`(목록 `size` 1~50)·`SKILL_NOT_FOUND`·`COMPETENCY_NOT_FOUND`·`SKILL_COMPETENCY_MISMATCH`(기술과 다른 역량을 함께 보냄). `skillId`를 보내면 역량은 그 기술의 역량을 쓰고, `competencyId`만 보내면 기술 없는 요구가 된다.
+- 운영자 공고(JL18) 입력 (12/03 W0-08b 대조, `AdminPostingService` 기준): `title`·`company` 필수 1~255자(앞뒤 공백 제거), `jobRoleId` 필수·있는 직무, `careerCondition`은 `NEWCOMER`·`EXPERIENCED`·`ANY`(POST에서 생략하면 `ANY`), `sourceUrl`은 http(s) 주소 2048자 이하, `publishedAt`·`expiresAt`은 `YYYY-MM-DD`이고 마감일이 게시일보다 빠를 수 없다, `evalSplit`은 `TUNE`·`EVAL`·`NONE`(기본 `NONE`, ERD와 같음). POST에서 생략하거나 null·빈 문자열을 보내면 `NONE`으로 저장한다(12/03, `job_posting.eval_split` NOT NULL 기본 `NONE`). 응답의 `evalSplit`도 null이 아니다. 빈 문자열은 null로 본다. `provider`는 서버가 `MANUAL`로 넣는다.
+- 운영자 공고(JL18) 부분 수정(PATCH): 보낸 필드만 바꾸고 안 보낸 필드는 그대로 둔다. null을 보내면 그 값을 지운다(필수 필드면 400, `evalSplit`은 `NONE`, `careerCondition`은 400). 바꾼 뒤의 공고 전체를 POST와 같은 규칙으로 다시 검사한다.
+- 운영자 공고(JL18) 오류
+  - 400 `INVALID_POSTING`: 위 입력 규칙 위반, 모르는 필드, 문자열이 아닌 값(`jobRoleId`만 숫자도 받는다), 날짜 형식 오류.
+  - 404 `POSTING_NOT_FOUND`: 없는 공고 (상세·수정·삭제).
+  - 409 `POSTING_EXTRACT_RUNNING`: 대기·진행 중(`PENDING`·`RUNNING`) AI 작업이 있는 공고의 `title`·`company`·`jobRoleId`·`body`를 바꿀 때. 마감일 등 나머지 필드는 바꿀 수 있다.
+  - 409 `POSTING_HAS_REQUIREMENTS`: 추출된 요구 문장(검수 항목)이 있는 공고의 `body`를 바꿀 때. 인용 위치(`quote_start`·`quote_end`)가 본문 기준이라서다.
+  - 409 `POSTING_IN_USE`: 스크랩·요구 문장·AI 작업 중 하나라도 연결된 공고를 지울 때.
 
 ### 2.9 홈 = JL12 (이인지)
 

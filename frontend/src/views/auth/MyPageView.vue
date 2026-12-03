@@ -6,6 +6,7 @@ import { listJobRoles } from '@/api/jobRoles'
 import { useAuthStore } from '@/stores/auth'
 import BaseModal from '@/components/base/BaseModal.vue'
 import { loadMyPage } from './loadMyPage'
+import { EXPLORE_GOALS, toExploreGoalField } from './exploreGoals'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -14,6 +15,7 @@ const profile = reactive({ weeklyMinutes: null, exploreGoal: '', projectName: ''
 const roles = ref([])
 const accountLoaded = ref(false)
 const profileLoaded = ref(false)
+const legacyGoal = ref('')
 const rolesLoaded = ref(false)
 const message = ref('')
 const error = ref('')
@@ -30,6 +32,10 @@ onMounted(() => {
     onAccount: ({ data }) => { Object.assign(account, data); accountLoaded.value = true },
     onProfile: ({ data }) => {
       for (const key of Object.keys(profile)) profile[key] = data[key] ?? (key === 'weeklyMinutes' ? null : '')
+      // 선택지 밖의 옛 값은 그대로 다시 보내면 400 이라 비우고 안내한다
+      const goal = toExploreGoalField(data.exploreGoal)
+      profile.exploreGoal = goal.value
+      legacyGoal.value = goal.legacy ?? ''
       profileLoaded.value = true
     },
     onRoles: (jobs) => { roles.value = jobs; rolesLoaded.value = true },
@@ -68,7 +74,8 @@ async function withdraw() {
     <form @submit.prevent="profileLoaded && run(() => http.put('/users/me/profile', { ...profile, projectEndDate: profile.projectEndDate || null, weeklyMinutes: profile.weeklyMinutes === '' ? null : profile.weeklyMinutes }))">
       <h2>실험 제약</h2>
       <label>주당 가용 시간(분) <input v-model.number="profile.weeklyMinutes" type="number" min="0"></label>
-      <label>탐색 목표 <input v-model="profile.exploreGoal" maxlength="20"></label>
+      <label>탐색 목표 <select v-model="profile.exploreGoal"><option value="">선택 안 함</option><option v-for="goal in EXPLORE_GOALS" :key="goal.value" :value="goal.value">{{ goal.label }}</option></select></label>
+      <p v-if="legacyGoal">전에 입력한 탐색 목표 "{{ legacyGoal }}"는 선택지에 없어 비워 두었어요. 다시 골라 주세요.</p>
       <label>프로젝트명 <input v-model="profile.projectName" maxlength="255"></label>
       <label>프로젝트 종료일 <input v-model="profile.projectEndDate" type="date"></label>
       <label>현재 직무 <input v-model="profile.currentRole" maxlength="100"></label>
