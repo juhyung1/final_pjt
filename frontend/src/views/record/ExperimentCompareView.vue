@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { getCompare, hasAnyChange, holdReasonText, quadrantInfo, scoreText } from '@/api/compare'
 import { getExperiment } from '@/api/experiments'
+import AnalysisTimelineCard from '@/components/analysis/AnalysisTimelineCard.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseEmpty from '@/components/base/BaseEmpty.vue'
@@ -13,6 +14,7 @@ import LoadError from '@/components/record/LoadError.vue'
 // S-16 전후 비교. 실험의 시작 전 분석(beforeSnapshotId)과 회고 후 분석(afterSnapshotId)을
 // GET /analyses/compare?before=&after= 로 비교해서 이 실험 직무의 두 축 점수·4분면·새 근거를 보여 준다.
 // 완료되지 않은 실험이면 S-14 로 보낸다. 회고 후 분석이 아직 없으면 "재분석 중이에요"와 새로고침 버튼을 보여 준다.
+// 아래에는 이 직무의 분석 이력을 잇는 "변화 흐름" 카드(AnalysisTimelineCard)가 따로 붙는다.
 const route = useRoute()
 const router = useRouter()
 
@@ -293,6 +295,15 @@ const roleCardLink = computed(() => ({
           </ul>
         </BaseCard>
       </template>
+
+      <!-- 변화 흐름(JL10 확장): 위쪽 비교와 따로 불러온다. 이 카드가 실패해도 비교는 그대로 보인다. -->
+      <AnalysisTimelineCard
+        v-if="experiment.jobRoleId"
+        :job-role-id="experiment.jobRoleId"
+        :job-role-name="experiment.jobRoleName"
+        :experiment-id="experiment.id"
+        :after-snapshot-id="experiment.afterSnapshotId"
+      />
 
       <div class="actions">
         <BaseButton variant="secondary" @click="router.push({ name: 'Analysis' })">

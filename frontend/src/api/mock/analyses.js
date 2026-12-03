@@ -3,6 +3,7 @@
 // 근거는 분석 기간 안의 기록만 쓴다. 처음에는 분석이 하나도 없다. "분석하기"를 누르면 아래 점수표 A 로 분석이 만들어지고,
 // 다시 분석할 때마다 점수표 B 로 만들어진다. 새로고침하면 처음 상태로 돌아간다.
 import { peekExperienceData } from './experiences'
+import { SNAPSHOTS as COMPARE_SNAPSHOTS } from './compare'
 
 // 직무별 핵심 역량 id (직무 mock 과 같다). 근거 목록에서 이 직무와 이어진 역량 태그만 보여 주려고 쓴다.
 const CORE_COMPETENCY_IDS = {
@@ -129,7 +130,82 @@ const SCORE_TABLES = [
 
 const snapshots = [] // { id, periodStart, periodEnd, signature, table }
 const snapshotIdByKey = new Map() // Idempotency-Key → 스냅샷 id
-let nextSnapshotId = 42
+let nextSnapshotId = 44
+
+// 처음부터 있는 분석 이력(38~43). "분석 없음" 화면(최신 분석 404)은 그대로 두고, 이력(GET /analyses)에만 나온다.
+// 41~43 은 전후 비교 mock(compare.js)과 같은 점수이고, 실험 mock 의 분석 id 와 맞다. 38~40 은 직접 분석한 것으로,
+// 38 은 오래됨(STALE), 39 는 근거가 지워진 분석(INVALIDATED)이다. 만든 시각은 모두 분석 기간 끝날 9시로 둔 가짜 값이다.
+function seedScores(scoreByRole) {
+  return Object.entries(scoreByRole).map(([roleId, s]) => ({
+    jobRoleId: Number(roleId),
+    jobRoleName: ROLE_NAMES[roleId],
+    experienceScore: s.experience,
+    preferenceScore: s.preference,
+    evidenceCount: 0,
+    preferenceDays: 0,
+    quadrant: s.quadrant,
+    holdReason:
+      s.experience === null
+        ? 'EXPERIENCE_COUNT_LT_2'
+        : s.preference === null
+          ? 'PREFERENCE_DAYS_LT_2'
+          : null,
+  }))
+}
+
+const none = { experience: null, preference: null, quadrant: null }
+const seedHistory = [
+  {
+    id: 38,
+    status: 'STALE',
+    periodStart: '2026-10-20',
+    periodEnd: '2026-11-02',
+    scores: seedScores({
+      1: { experience: 25, preference: null, quadrant: null },
+      2: { experience: 10, preference: null, quadrant: null },
+      3: { experience: 25, preference: null, quadrant: null },
+      4: none,
+    }),
+  },
+  {
+    id: 39,
+    status: 'INVALIDATED',
+    periodStart: '2026-10-27',
+    periodEnd: '2026-11-09',
+    scores: seedScores({
+      1: { experience: 30, preference: null, quadrant: null },
+      2: { experience: 15, preference: null, quadrant: null },
+      3: { experience: 30, preference: null, quadrant: null },
+      4: none,
+    }),
+  },
+  {
+    id: 40,
+    status: 'CURRENT',
+    periodStart: '2026-11-03',
+    periodEnd: '2026-11-16',
+    scores: seedScores({
+      1: { experience: 37.5, preference: null, quadrant: null },
+      2: { experience: 20, preference: null, quadrant: null },
+      3: { experience: 37.5, preference: null, quadrant: null },
+      4: { experience: 10, preference: null, quadrant: null },
+    }),
+  },
+  ...[41, 42, 43].map((id) => ({
+    id,
+    status: 'CURRENT',
+    periodStart: COMPARE_SNAPSHOTS[id].periodStart,
+    periodEnd: COMPARE_SNAPSHOTS[id].periodEnd,
+    scores: seedScores(COMPARE_SNAPSHOTS[id].scores),
+  })),
+].map((s) => ({ ...s, createdAt: `${s.periodEnd}T09:00:00` }))
+
+// 서버처럼 시간대 없는 지금 시각(YYYY-MM-DDTHH:mm:ss, 브라우저 로컬).
+function nowText() {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
 
 function error(status, code, message, fieldErrors = []) {
   return { status, data: { code, message, fieldErrors, requestId: 'mock' } }
@@ -195,6 +271,7 @@ function snapshotView(snapshot) {
     exploreGoal: 'COMPARE',
     formulaVersion: 'f1',
     dictionaryVersion: 'v1',
+    createdAt: snapshot.createdAt,
     scores: snapshot.table.map(scoreView),
   }
 }
@@ -259,9 +336,9 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 /**
  * 맞는 요청이 없으면 null. 맞으면 { status, data }.
- * @param {{ method: string, url: string, body: object, idempotencyKey?: string, loggedIn: boolean }} req
+ * @param {{ method: string, url: string, params?: object, body: object, idempotencyKey?: string, loggedIn: boolean }} req
  */
-export function handleAnalysisRequest({ method, url, body, idempotencyKey, loggedIn }) {
+export function handleAnalysisRequest({ method, url, params = {}, body, idempotencyKey, loggedIn }) {
   const match = url.match(/^\/analyses(?:\/(latest|compare|\d+)(?:\/roles\/(\d+)\/evidence)?)?$/)
   if (!match) return null
   if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
@@ -297,6 +374,7 @@ export function handleAnalysisRequest({ method, url, body, idempotencyKey, logge
       id: nextSnapshotId++,
       periodStart: body.periodStart,
       periodEnd: body.periodEnd,
+      createdAt: nowText(),
       signature: inputSignature(),
       table: liveTable(
         SCORE_TABLES[Math.min(snapshots.length, SCORE_TABLES.length - 1)],
@@ -312,13 +390,29 @@ export function handleAnalysisRequest({ method, url, body, idempotencyKey, logge
   if (method !== 'get') return null
 
   if (!segment) {
-    const content = [...snapshots].reverse().map((s) => {
-      const { scores, ...head } = snapshotView(s)
-      return { ...head, roleCount: scores.length }
-    })
+    // 실제 서버처럼 { content, page, size, totalElements }. 최신 만든 순(id 내림차순), size 1~50(기본 20).
+    const page = params.page === undefined ? 0 : Number(params.page)
+    const size = params.size === undefined ? 20 : Number(params.size)
+    if (!Number.isInteger(page) || !Number.isInteger(size) || page < 0 || size < 1 || size > 50) {
+      return error(400, 'INVALID_PAGE', 'page 는 0 이상, size 는 1~50 사이로 주세요.')
+    }
+    const all = [
+      ...snapshots.map(snapshotView),
+      ...seedHistory.map((s) => ({
+        ...s,
+        exploreGoal: 'COMPARE',
+        formulaVersion: 'f1',
+        dictionaryVersion: 'v1',
+      })),
+    ].sort((a, b) => b.id - a.id)
     return {
       status: 200,
-      data: { content, page: 0, size: content.length, totalElements: content.length },
+      data: {
+        content: all.slice(page * size, page * size + size),
+        page,
+        size,
+        totalElements: all.length,
+      },
     }
   }
 

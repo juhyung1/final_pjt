@@ -10,7 +10,8 @@ const ROLE_NAMES = {
   4: 'QA 엔지니어',
 }
 
-const SNAPSHOTS = {
+// 분석 이력 mock(analyses.js)이 같은 점수를 쓰려고 내보낸다.
+export const SNAPSHOTS = {
   41: {
     id: 41,
     periodStart: '2026-11-10',
