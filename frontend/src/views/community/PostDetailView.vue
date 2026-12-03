@@ -63,8 +63,12 @@ async function load() {
 
 // 다음 쪽 번호는 "지금까지 받은 개수"로 정한다. 댓글을 지우거나 쓰면 서버 쪽 위치(offset)가 밀리므로,
 // 쪽 번호를 따로 들고 있으면 한 개를 건너뛰거나 빈 쪽만 계속 부른다. 겹쳐 받은 댓글은 id 로 한 번만 남긴다.
+// 댓글을 쓰거나 고치거나 지우면 commentsVer 를 올린다. 그 사이 받던 댓글 목록 응답은 요청 전 목록(base)을
+// 바탕으로 만든 것이라 방금 바꾼 내용을 되돌리므로 버린다("더 보기"를 다시 누르면 지금 목록 기준으로 받는다).
+let commentsVer = 0
 async function loadComments(reset = false) {
   const mySeq = seq
+  const myVer = reset ? ++commentsVer : commentsVer
   const base = reset ? [] : comments.value
   commentsLoading.value = true
   commentsError.value = null
@@ -73,12 +77,12 @@ async function loadComments(reset = false) {
       page: Math.floor(base.length / COMMENT_PAGE),
       size: COMMENT_PAGE,
     })
-    if (mySeq !== seq) return
+    if (mySeq !== seq || myVer !== commentsVer) return
     const seen = new Set(base.map((c) => c.id))
     comments.value = [...base, ...data.content.filter((c) => !seen.has(c.id))]
     commentTotal.value = data.totalElements ?? comments.value.length
   } catch (e) {
-    if (mySeq !== seq) return
+    if (mySeq !== seq || myVer !== commentsVer) return
     commentsError.value = toApiError(e)
   } finally {
     if (mySeq === seq) commentsLoading.value = false
@@ -124,6 +128,7 @@ async function onAddComment() {
   try {
     const created = await createComment(id.value, body)
     if (mySeq !== seq) return
+    commentsVer++
     // 오래된 순 목록이라 끝까지 불러왔을 때만 바로 붙인다. 아니면 개수만 늘리고 "더 보기"로 본다.
     if (!hasMoreComments.value) comments.value = [...comments.value, created]
     commentTotal.value += 1
@@ -160,6 +165,7 @@ async function saveEdit(comment) {
   try {
     const updated = await updateComment(comment.id, editBody.value)
     if (mySeq !== seq) return
+    commentsVer++
     comments.value = comments.value.map((c) => (c.id === updated.id ? updated : c))
     editingId.value = null
   } catch (e) {
@@ -188,6 +194,7 @@ async function onRemoveComment() {
   try {
     await deleteComment(target.id)
     if (mySeq !== seq) return
+    commentsVer++
     comments.value = comments.value.filter((c) => c.id !== target.id)
     commentTotal.value = Math.max(0, commentTotal.value - 1)
     removeOpen.value = false
@@ -196,6 +203,7 @@ async function onRemoveComment() {
     const err = toApiError(e)
     // 이미 지워졌으면 목록에서만 빼고 닫는다.
     if (err.status === 404) {
+      commentsVer++
       comments.value = comments.value.filter((c) => c.id !== target.id)
       removeOpen.value = false
     } else {
