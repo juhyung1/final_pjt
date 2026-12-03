@@ -94,12 +94,18 @@ const experimentOptions = computed(() => {
 })
 
 // --- 처음 값: 수정이면 글을 불러오고, 작성이면 쿼리를 쓴다 ---
+// 뒤로·앞으로 가기로 다른 글의 수정 화면으로 옮기면 Vue Router 가 이 화면을 다시 쓰고 init 이 겹쳐 돈다.
+// 부를 때마다 번호를 올리고, 응답이 왔을 때 번호가 바뀌었으면 버린다(늦게 온 이전 글이 폼을 덮지 않게).
+let initSeq = 0
 async function init() {
+  const seq = ++initSeq
+  const current = () => seq === initSeq
   errors.value = {}
   formError.value = ''
   loadError.value = null
   notEditable.value = false
   if (!isEdit.value) {
+    loading.value = false
     const board = one(route.query.board)
     const experimentId = /^\d+$/.test(one(route.query.experimentId)) ? one(route.query.experimentId) : ''
     form.value = {
@@ -112,13 +118,14 @@ async function init() {
     }
     if (experimentId) {
       await loadExperiments()
-      onExperimentChange(experimentId)
+      if (current()) onExperimentChange(experimentId)
     }
     return
   }
   loading.value = true
   try {
     const post = await getPost(editId.value)
+    if (!current()) return
     // 수정은 작성자만. 서버도 403 으로 막지만 화면은 처음부터 열지 않는다(화면설계서 S-25).
     if (!post.mine) {
       notEditable.value = true
@@ -133,11 +140,12 @@ async function init() {
       anonymous: post.anonymous,
     }
   } catch (e) {
+    if (!current()) return
     const err = toApiError(e)
     if (err.status === 404) notEditable.value = true
     else loadError.value = err
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 watch(() => [route.name, route.params.id], init, { immediate: true })
