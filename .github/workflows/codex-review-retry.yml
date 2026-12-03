@@ -1,0 +1,210 @@
+name: Codex real-time review retry
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  request-review:
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.user.login == 'chatgpt-codex-connector[bot]' &&
+      github.event.comment.user.id == 199175422 &&
+      contains(github.event.comment.body, 'You have reached your Codex usage limits for code reviews')
+    concurrency:
+      group: codex-review-retry-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # Runs default-branch code only. No PR checkout or event text interpolation.
+      - name: Verify quota event and request one review for the current revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_COMMENT_TOKEN: ${{ secrets.CODEX_REVIEW_COMMENT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import json
+          import os
+          import re
+          import time
+          import urllib.error
+          import urllib.request
+
+          REPO = 'juhyung1/final_pjt'
+          BOT_LOGIN = 'chatgpt-codex-connector[bot]'
+          BOT_ID = 199175422
+          OWNER = 'juhyung1'
+          TEAM = {'ares-0410', 'inji0212', 'inji', 'in22ji'}
+          ASSOCIATIONS = {'OWNER', 'MEMBER', 'COLLABORATOR'}
+          QUOTA = 'you have reached your codex usage limits for code reviews'
+          SUMMARY = '<!-- codex-pull-request-review-summary -->'
+          STATE = re.compile(r'<!-- codex-review-state:v1 (.*?) -->', re.S)
+          HEAD = re.compile(r'[0-9a-f]{40}')
+          COMMAND = re.compile(r'^@codex[ \t]+review(?:\s|$)', re.I)
+          MARKER = re.compile(r'<!-- final-pjt-review-retry:v1 ([0-9a-f]{40}) -->')
+
+
+          def api(path, token, body=None):
+              method = 'POST' if body is not None else 'GET'
+              data = None if body is None else json.dumps(body).encode('utf-8')
+              request = urllib.request.Request(
+                  'https://api.github.com' + path, data=data, method=method,
+                  headers={'Authorization': 'Bearer ' + token,
+                           'Accept': 'application/vnd.github+json',
+                           'Content-Type': 'application/json',
+                           'User-Agent': 'final-pjt-codex-review-retry'})
+              try:
+                  with urllib.request.urlopen(request, timeout=15) as response:
+                      return json.load(response)
+              except urllib.error.HTTPError as error:
+                  raise RuntimeError(f'GitHub {method} returned HTTP {error.code}') from None
+              except (urllib.error.URLError, OSError, ValueError):
+                  raise RuntimeError(f'GitHub {method} did not return a usable response') from None
+
+
+          def comments(number, token):
+              for page in range(1, 101):
+                  rows = api(f'/repos/{REPO}/issues/{number}/comments?per_page=100&page={page}', token)
+                  yield from rows
+                  if len(rows) < 100:
+                      return
+              raise RuntimeError('Too many PR comments to verify safely')
+
+
+          def trusted(comment):
+              user = comment.get('user') or {}
+              return user.get('id') == BOT_ID and user.get('login') == BOT_LOGIN
+
+
+          def quota_comment(comment):
+              return trusted(comment) and (comment.get('body') or '').strip().lower().startswith(QUOTA)
+
+
+          def latest(rows, field='created_at'):
+              return max(rows, key=lambda row: (stamp(row[field]), row['id']), default=None)
+
+
+          def stamp(value):
+              return dt.datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+
+          def eligible(pr):
+              head = pr.get('head') or {}
+              base = pr.get('base') or {}
+              return (
+                  pr.get('state') == 'open' and pr.get('draft') is False
+                  and (head.get('repo') or {}).get('full_name') == REPO
+                  and (base.get('repo') or {}).get('full_name') == REPO
+                  and base.get('ref') == 'master'
+                  and pr.get('author_association') in ASSOCIATIONS
+                  and (pr.get('user') or {}).get('login') in TEAM
+                  and HEAD.fullmatch(head.get('sha') or '') is not None
+              )
+
+
+          def retry_head(pr, rows, event_id, now):
+              if not eligible(pr):
+                  return None, 'outside team PR scope'
+              head = pr['head']['sha']
+              quota = latest(row for row in rows if quota_comment(row))
+              summary = latest((row for row in rows if trusted(row)
+                                and SUMMARY in (row.get('body') or '')), 'updated_at')
+              if not quota or quota['id'] != event_id or not summary:
+                  return None, 'latest quota event or summary not yet confirmed'
+              match = STATE.search(summary['body'])
+              state = json.loads(match.group(1)).get('code_review') if match else {}
+              state = state or {}
+              if state.get('commit_sha') != head or state.get('status') != 'failed':
+                  return None, 'latest HEAD has no matching failed review'
+              quota_at = stamp(quota['created_at'])
+              failed_at = stamp(summary['updated_at'])
+              if not (0 <= (now - quota_at).total_seconds() <= 600):
+                  return None, 'quota event expired'
+              if not (-5 <= (quota_at - failed_at).total_seconds() <= 120):
+                  return None, 'quota event does not match latest failure'
+              requests = [row for row in rows if COMMAND.match((row.get('body') or '').lstrip())]
+              for row in requests:
+                  if (row.get('user') or {}).get('login') != OWNER:
+                      continue
+                  previous = MARKER.search(row['body'])
+                  if not previous or previous.group(1) == head:
+                      return None, 'owner already requested this revision or a prior request is ambiguous'
+
+              review_row = next((line for line in summary['body'].splitlines()
+                                 if line.startswith('|') and '**Code Review**' in line), '')
+              request = latest(requests)
+              request_at = stamp(request['created_at']) if request else None
+              if request_at and request_at > failed_at:
+                  return None, 'a newer review was already requested'
+
+              if review_row.rstrip().endswith('| Manual request |'):
+                  requester = (request.get('user') or {}).get('login') if request else None
+                  if (requester not in TEAM or request.get('author_association') not in ASSOCIATIONS
+                          or not 0 <= (failed_at - request_at).total_seconds() <= 600):
+                      return None, 'latest failure is not attributable to a recent teammate request'
+              elif review_row.rstrip().endswith('| PR opened |'):
+                  if not 0 <= (failed_at - stamp(pr['created_at'])).total_seconds() <= 600:
+                      return None, 'PR-open review cannot be tied to the current failure'
+              else:
+                  return None, 'failure origin not verified'
+              return head, 'verified teammate quota failure'
+
+
+          def inspect(number, event_id, read_token):
+              pr = api(f'/repos/{REPO}/pulls/{number}', read_token)
+              if not eligible(pr):
+                  return None, 'outside team PR scope'
+              return retry_head(pr, list(comments(number, read_token)), event_id,
+                                dt.datetime.now(dt.timezone.utc))
+
+
+          def main():
+              with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as handle:
+                  event = json.load(handle)
+              if event.get('action') != 'created' or not quota_comment(event.get('comment') or {}):
+                  return
+              if (event.get('repository') or {}).get('full_name') != REPO:
+                  return
+              issue = event.get('issue') or {}
+              if not issue.get('pull_request'):
+                  return
+              number = int(issue['number'])
+              event_id = int(event['comment']['id'])
+              read_token = os.environ['GH_TOKEN']
+              head, reason = inspect(number, event_id, read_token)
+              if not head and reason in {'latest quota event or summary not yet confirmed',
+                                         'latest HEAD has no matching failed review'}:
+                  time.sleep(3)
+                  head, reason = inspect(number, event_id, read_token)
+              if not head:
+                  print(f'PR #{number}: skipped ({reason})')
+                  return
+
+              token = os.environ.get('REVIEW_COMMENT_TOKEN', '')
+              if not token:
+                  raise RuntimeError('CODEX_REVIEW_COMMENT_TOKEN is not configured')
+              if api('/user', token).get('login') != OWNER:
+                  raise RuntimeError('Review comment token does not belong to the configured owner')
+              checked, reason = inspect(number, event_id, read_token)
+              if checked != head:
+                  print(f'PR #{number}: state changed; skipped ({reason})')
+                  return
+
+              body = f'@codex review\n\n<!-- final-pjt-review-retry:v1 {head} -->'
+              # Never retry an ambiguous POST response: the comment may already exist.
+              result = api(f'/repos/{REPO}/issues/{number}/comments', token, {'body': body})
+              if (result.get('user') or {}).get('login') != OWNER or not result.get('id'):
+                  raise RuntimeError('Created comment could not be verified')
+              print(f'PR #{number}: review requested by {OWNER} for {head[:7]}')
+
+
+          if __name__ == '__main__':
+              main()
+          PY

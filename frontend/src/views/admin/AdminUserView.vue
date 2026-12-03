@@ -81,6 +81,7 @@ const target = ref(null) // { user, nextRole }
 const changing = ref(false)
 const changeError = ref('')
 const notice = ref('')
+const failure = ref('') // 그사이 바뀐 회원이라 확인 창을 닫고 목록 위에 보여 주는 안내
 const confirmOpen = computed({
   get: () => Boolean(target.value),
   set: (open) => { if (!open) target.value = null },
@@ -100,6 +101,7 @@ function askChange(user) {
   if (changing.value) return
   changeError.value = ''
   notice.value = ''
+  failure.value = ''
   target.value = { user, nextRole: user.role === 'MENTOR' ? 'USER' : 'MENTOR' }
 }
 
@@ -112,16 +114,29 @@ async function confirmChange() {
     const updated = await changeUserRole(user.id, nextRole)
     const index = items.value.findIndex((item) => item.id === updated.id)
     if (index >= 0) items.value[index] = updated
-    notice.value = `‘${updated.nickname}’ 님의 역할을 ${ROLE_LABELS[updated.role] ?? updated.role}(으)로 바꿨어요. 그 회원의 다음 요청부터 적용돼요.`
+    notice.value = `‘${updated.nickname}’ 님의 역할을 ${withRo(ROLE_LABELS[updated.role] ?? updated.role)} 바꿨어요. 그 회원의 다음 요청부터 적용돼요.`
     target.value = null
   } catch (error) {
     const apiError = toApiError(error)
-    changeError.value = apiError.message
-    // 그사이 운영자가 됐거나 탈퇴한 회원이면 목록을 다시 읽어 지금 상태를 보여 준다
-    if (apiError.code === 'ADMIN_ROLE_LOCKED' || apiError.code === 'USER_NOT_FOUND') load()
+    // 그사이 운영자가 됐거나 탈퇴한 회원이면 다시 눌러도 같은 오류다. 확인 창을 닫고 목록을 다시 읽어 지금 상태를 보여 준다
+    if (apiError.code === 'ADMIN_ROLE_LOCKED' || apiError.code === 'USER_NOT_FOUND') {
+      failure.value = `‘${user.nickname}’ 님의 역할을 바꾸지 못했어요. ${apiError.message}`
+      target.value = null
+      load()
+    } else {
+      changeError.value = apiError.message
+    }
   } finally {
     changing.value = false
   }
+}
+
+// 받침이 없거나 ㄹ 받침이면 '로', 아니면 '으로' (멘토로, 일반 회원으로)
+function withRo(word) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00
+  if (code < 0 || code > 11171) return `${word}(으)로`
+  const jong = code % 28
+  return `${word}${jong === 0 || jong === 8 ? '로' : '으로'}`
 }
 
 function joinedAt(value) {
@@ -149,6 +164,7 @@ function joinedAt(value) {
     </form>
 
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+    <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
 
     <BaseSpinner v-if="loading" />
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
@@ -210,6 +226,7 @@ function joinedAt(value) {
 .page__head p { margin: var(--space-2) 0 0; }
 .search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
 .notice { color: var(--color-success-600); }
+.failure { color: var(--color-danger-600); }
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { padding: var(--space-3); border-bottom: 1px solid var(--color-border); text-align: left; }
 .role { padding: 2px var(--space-2); border-radius: var(--radius-md); border: 1px solid var(--color-border); font-size: 0.875rem; }

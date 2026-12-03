@@ -48,6 +48,7 @@
 | 리뷰 알림 | [워크플로](../.github/workflows/codex-review-mattermost.yml) | [알림 기록](juhyung1/changes/2026-12-01-codex-리뷰-알림.md) |
 | API 키 관리 | [.env.example](../.env.example) · [ExternalApiKeyChecker.java](../backend/src/main/java/com/ssafy/jobslab/global/config/ExternalApiKeyChecker.java) | [설계 결정](juhyung1/decisions/2026-12-01-api-키-관리.md) |
 | WBS 진행 상태 | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [Jira 동기화 기록](ares-0410/changes/2026-12-02-WBS-상태-Jira-동기화.md) |
+| 비기능 NF1305·NF1306 (권한·세션·CSRF 교차 테스트, WT-02) | [SecurityCrossTest.java](../backend/src/test/java/com/ssafy/jobslab/global/SecurityCrossTest.java) · [SecurityConfig.java](../backend/src/main/java/com/ssafy/jobslab/global/config/SecurityConfig.java) | [검증 기록](inji0212/changes/2026-12-03-권한-세션-CSRF-교차-테스트.md) |
 | 비기능 NF1302 (화면 폭·키보드) | [base.css](../frontend/src/styles/base.css) | [1차 점검](ares-0410/changes/2026-12-02-NF1302-화면폭-키보드-점검.md) |
 | 최종 보고서 README·실행 방법 | [README.md](../README.md) | [변경 기록](ares-0410/changes/2026-12-02-README-실행-방법.md) |
 | 라우터 가드·없는 경로 | [router/index.js](../frontend/src/router/index.js) · [NotFoundView.vue](../frontend/src/views/NotFoundView.vue) | [변경 기록](ares-0410/changes/2026-12-02-라우터-가드-없는-경로.md) |
@@ -60,5 +61,6 @@
 | 실험 제안 근거 링크(체크인·공고 문장) | [ProposalCard.vue](../frontend/src/components/experiment/ProposalCard.vue) | [변경 기록](ares-0410/changes/2026-12-03-제안-근거-링크-화면.md) |
 | 관심 공고 마감 배지(서버 `expired`) | [ScrapListView.vue](../frontend/src/views/job/ScrapListView.vue) | [변경 기록](ares-0410/changes/2026-12-03-관심-공고-마감-배지.md) |
 | 2단계 통합 점검 (W2-12) | [HomeView.vue](../frontend/src/views/record/HomeView.vue) | [변경 기록](ares-0410/changes/2026-12-03-2단계-통합-점검.md) |
+| WBS 상태 재동기화 (12/03) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-03-WBS-상태-재동기화.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
