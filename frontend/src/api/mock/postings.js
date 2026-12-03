@@ -478,6 +478,11 @@ const isExpired = (posting, today) => {
   const left = daysLeft(posting.expiresAt, today)
   return left !== null && left < 0
 }
+// 스크랩 응답: 백엔드처럼 서버(여기서는 mock) 날짜로 계산한 expired 를 붙인다. owner 는 mock 내부 값이라 뺀다.
+const scrapView = ({ owner: _owner, ...scrap }) => ({
+  ...scrap,
+  expired: isExpired(scrap, todayText()),
+})
 
 function view(posting, { withBody = false, withMatch = false, today } = {}) {
   return {
@@ -593,7 +598,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
       return {
         status: 200,
         data: {
-          content: rows.slice(page * size, (page + 1) * size),
+          content: rows.slice(page * size, (page + 1) * size).map(scrapView),
           page,
           size,
           totalElements: rows.length,
@@ -612,7 +617,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
         return error(400, 'VALIDATION_ERROR', '입력한 내용을 확인해 주세요.', errors)
       scraps[index].reason = body.reason.trim()
       scraps[index].note = body.note?.trim() || null
-      return { status: 200, data: scraps[index] }
+      return { status: 200, data: scrapView(scraps[index]) }
     }
     if (method !== 'post' || scrapMatch[1]) return null
     const errors = validateScrap({ reason: body.reason, note: body.note })
@@ -636,7 +641,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
       savedAt: nowText(),
     }
     scraps.push(scrap)
-    return { status: 201, data: scrap }
+    return { status: 201, data: scrapView(scrap) }
   }
 
   if (method !== 'get') return null
