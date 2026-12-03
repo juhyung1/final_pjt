@@ -372,7 +372,7 @@ function openCheckin(cert) {
             :disabled="!canCertify || busy || candidatesLoading || options.length === 0"
             :hint="
               canCertify && !candidatesLoading && !candidatesError && options.length === 0
-                ? `기간 안에 인증할 수 있는 ${typeLabel(activityType)}가 없어요.`
+                ? `기간 안에 인증할 수 있는 ${typeLabel(activityType)}이 없어요.`
                 : activityType === 'EXPERIMENT'
                   ? '회고까지 마쳐서 완료된 실험만 인증할 수 있어요.'
                   : ''

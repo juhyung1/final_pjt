@@ -67,5 +67,6 @@
 | W0-08b 팀 합의 확인 (12/03 결정 반영) | [API 명세](직무실험실_API명세_초안_v1.3.md) · [요구사항 정의서](01_요구사항정의서.md) · [WBS](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-03-W0-08b-팀-합의-확인.md) |
 | 공개 저장소 Jira 티켓 번호 정리 (12/03) | [TEAM_HANDBOOK.md](TEAM_HANDBOOK.md) 공통 작성 기준 | [변경 기록](ares-0410/changes/2026-12-03-Jira-티켓-번호-정리.md) |
 | 역할 희망 카드 (JL17, 설계 제안) | [AnalysisService.java](../backend/src/main/java/com/ssafy/jobslab/domain/analysis/service/AnalysisService.java) · [AnalysisCalculator.java](../backend/src/main/java/com/ssafy/jobslab/domain/analysis/service/AnalysisCalculator.java) · [schema.sql](../schema.sql) (구현 전) | [설계 결정](ares-0410/decisions/2026-12-03-JL17-역할-희망-카드-설계.md) |
+| 챌린지 화면 실제 서버 확인, 안내 문구 조사 수정 (12/03) | [ChallengeDetailView.vue](../frontend/src/views/challenge/ChallengeDetailView.vue) | [변경 기록](ares-0410/changes/2026-12-03-챌린지-실제-서버-확인.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
