@@ -233,7 +233,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 브리핑 `result`: `{analysisId, status(COMPLETE·PARTIAL), summary, claims[{text, evidenceIds, evidenceType}], uncertainties, nextQuestions, promptVersion}`. 근거 ID는 `EXP-경험id`·`CHK-체크인id`·`REQ-공고요구id`, `evidenceType`은 `EXPERIENCE`·`CHECKIN`·`POSTING`·`MIXED`.
   - 실험 제안 `result`: `{analysisId, jobRoleId, jobRoleName, availableMinutes, proposals[{task, reason, budgetMinutes, expectedOutput, criterion, retroQuestion, evidence[{id, sourceType, sourceId, title, experienceId|postingId}]}], promptVersion}`. 근거의 `sourceId`는 경험·체크인·요구 문장 id이고, 링크 대상은 따로 준다: 경험·체크인은 `experienceId`, 공고 문장(`POSTING`)은 `postingId` (12/03, 그 전에 받은 제안에는 없다). 제안은 1~2개이고 시간 합은 `availableMinutes`(프로필 주간 가용 시간, 없으면 120분) 이하다. 성공하면 제안 행도 저장돼 `GET /api/experiment-proposals?aiJobId=`로 읽는다.
   - `error.code`: `AI_INVALID_OUTPUT`(근거·형식 검증 2회 실패) · `AI_UNAVAILABLE`(호출 실패) · `AI_NOT_CONFIGURED`(키 없음) · `AI_BUSY`(대기열 가득) · `ANALYSIS_NOT_FOUND`.
-  - 요청 오류: 400 `UNSUPPORTED_FEATURE`·`SNAPSHOT_REQUIRED`(브리핑)·`JOB_ROLE_REQUIRED`·`INVALID_IDEMPOTENCY_KEY`, 404 `ANALYSIS_NOT_FOUND`·`AI_JOB_NOT_FOUND`·`JOB_ROLE_NOT_FOUND`(분석에 없는 직무), 409 `ANALYSIS_INVALIDATED`(근거가 지워진 분석)·`AI_JOB_NOT_RETRYABLE`(실패가 아닌 작업 재시도).
+  - 요청 오류: 400 `UNSUPPORTED_FEATURE`·`SNAPSHOT_REQUIRED`(브리핑)·`JOB_ROLE_REQUIRED`·`INVALID_IDEMPOTENCY_KEY`, 404 `ANALYSIS_NOT_FOUND`·`AI_JOB_NOT_FOUND`·`JOB_ROLE_NOT_FOUND`(분석에 없는 직무), 409 `ANALYSIS_INVALIDATED`(근거가 지워진 분석)·`AI_JOB_NOT_RETRYABLE`(실패가 아닌 작업 재시도). 공고 추출(`EXTRACT`) 재시도는 409 `EXTRACT_SUPERSEDED`(그 공고에 더 최근 추출이 있음)·`EXTRACT_IN_PROGRESS`·`EVAL_POSTING_LOCKED`도 줄 수 있다 (12/03 W0-08b 대조).
 
 ### 2.7 실험·회고 = JL08·JL09 (임주형)
 
@@ -269,25 +269,28 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 담당 |
 |---|---|---|---|---|---|
 | JL03 | GET | `/api/postings?jobRoleId=&keyword=&skillId=&requirementType=&career=&gapOnly=&includeExpired=&sort=` | - | 200 페이지 | 임주형 |
-| JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시) | 임주형 |
-| JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 | 임주형 |
-| JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율 | 임주형 |
+| JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시). 성공한 적이 한 번도 없는데 호출이 실패하면 503 `LIVE_POSTINGS_UNAVAILABLE` | 임주형 |
+| JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 / 404 `POSTING_NOT_FOUND` | 임주형 |
+| JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율. 회원 전용(비회원 401 `UNAUTHORIZED`), 없는 직무 404 `JOB_ROLE_NOT_FOUND` | 임주형 |
 | JL04 | GET | `/api/scraps` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사·마감일은 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양 | 이인지 |
 | JL04 | POST | `/api/scraps` | postingId, reason, note | 201 / 409 중복 | 이인지 |
 | JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note | 200 / 204 | 이인지 |
 | JL18 | POST | `/api/admin/postings` | title, company, jobRoleId, sourceUrl, body, publishedAt, expiresAt, evalSplit | 201 | 이인지 |
 | JL18 | PATCH·DELETE | `/api/admin/postings/{id}` | - | 200 / 204 | 이인지 |
-| JL05 | POST | `/api/admin/postings/{id}/extract` | - | 202 AI 작업 (`feature=EXTRACT`). 평가용(`EVAL`) 공고는 409 `EVAL_POSTING_LOCKED` (`app.ai.allow-eval-extract=true`일 때만 허용, 기본 false, 12/03) | 임주형 |
-| JL05 | GET | `/api/admin/requirements?reviewStatus=PENDING` | - | 200 검수 대기 목록 | 임주형 |
-| JL05 | PATCH | `/api/admin/requirements/{id}` | reviewStatus, competencyId?, skillId?, requirementType? | 200 | 임주형 |
+| JL05 | POST | `/api/admin/postings/{id}/extract` | - | 202 AI 작업 (`feature=EXTRACT`). 평가용(`EVAL`) 공고는 409 `EVAL_POSTING_LOCKED` (`app.ai.allow-eval-extract=true`일 때만 허용, 기본 false, 12/03). 404 `POSTING_NOT_FOUND`, 409 `POSTING_BODY_EMPTY`(본문 없음)·`EXTRACT_IN_PROGRESS`(같은 공고 추출이 진행 중) | 임주형 |
+| JL05 | GET | `/api/admin/requirements?reviewStatus=&postingId=&page=&size=` | - | 200 페이지. `reviewStatus` 기본 `PENDING`(`PENDING`·`APPROVED`·`EDITED`·`EXCLUDED`), `postingId` 선택. 공고 id, 요구 id 순 | 임주형 |
+| JL05 | PATCH | `/api/admin/requirements/{id}` | reviewStatus(`APPROVED`·`EDITED`·`EXCLUDED`), competencyId?, skillId?, requirementType?(`REQUIRED`·`PREFERRED`·`UNSPECIFIED`) | 200 / 404 `REQUIREMENT_NOT_FOUND` | 임주형 |
 
 - `requirementType`: `REQUIRED`(DB `REQUIRED`만) · `ANY`(DB `REQUIRED`·`PREFERRED`·`UNSPECIFIED` 전부, 기본). `skillId`를 함께 보낼 때만 적용한다.
-- `career`: `NEWCOMER` · `EXPERIENCED` · `ANY`. `job_posting.career_condition`도 이 세 값으로 고정한다.
+- `career`: `NEWCOMER` · `EXPERIENCED` · `ANY`. `job_posting.career_condition`도 이 세 값으로 고정한다. `NEWCOMER`·`EXPERIENCED`를 고르면 경력 무관(`ANY`) 공고도 함께 나온다. `career=ANY`나 생략은 거르지 않는다 (12/02 유예린 요청).
 - `gapOnly=true`: 내 공백 역량(JL06 공백 분석 결과)이 요구되는 공고만. 로그인 필요, 비회원은 401.
 - `sort`: `deadline`(마감 임박순, 기본) · `latest`(최신 등록순) · `recommended`(추천순). `recommended`는 로그인 필요, 비회원은 401.
 - `recommended` 규칙: 4분면 점수가 높은 관심 직무의 공고를 먼저 고르고, 그 안에서 근거 일치율 내림차순으로 정렬한다. 근거 일치율 = 공고 요구 역량 중 내 경험 기록에 근거가 있는 비율이고, 필수 역량에 가중치를 둔다. JL06 공백 분석 데이터를 재사용한다.
 - `includeExpired`: 기본 `false`(마감 공고 숨김). `true`면 마감 공고도 보인다. 통계(JL06·공고 비교)에는 마감 공고도 포함한다.
 - 실시간 탭(`/api/postings/live`)은 NCS `R600020` 고정 + `keyword`만 받는다. 추천순은 적용하지 않는다.
+- 공고 목록(JL03) 페이지: `page` 기본 0, `size` 기본 20(1~50). 로그인이 필요한 조건(`recommended`·`gapOnly`)을 비회원이 보내면 401 `UNAUTHORIZED`. 값 형식 검사가 로그인 확인보다 먼저다.
+- 공고 목록(JL03) 오류: 400 `INVALID_SORT`·`INVALID_CAREER`·`INVALID_REQUIREMENT_TYPE`(`REQUIRED`·`ANY` 밖)·`INVALID_PAGE`.
+- 검수(JL05) 오류: 400 `INVALID_REVIEW_STATUS`·`INVALID_REQUIREMENT_TYPE`·`INVALID_PAGE`(목록 `size` 1~50)·`SKILL_NOT_FOUND`·`COMPETENCY_NOT_FOUND`·`SKILL_COMPETENCY_MISMATCH`(기술과 다른 역량을 함께 보냄). `skillId`를 보내면 역량은 그 기술의 역량을 쓰고, `competencyId`만 보내면 기술 없는 요구가 된다.
 
 ### 2.9 홈 = JL12 (이인지)
 
@@ -365,7 +368,7 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 권한 |
 |---|---|---|---|---|---|
-| F1312 | GET | `/api/challenges` | - | 200 | 로그인 |
+| F1312 | GET | `/api/challenges` | - | 200 배열 (페이지 아님, 진행 중 → 시작 전 → 끝남 순) | 로그인 |
 | F1312 | POST | `/api/challenges` | multipart: title, description, jobRoleId, startDate, endDate, targetCount, image | 201 | ADMIN |
 | F1312 | GET·DELETE | `/api/challenges/{id}` | - | 200 / 204 (소프트 삭제) | 로그인 / ADMIN |
 | F1313 | POST·DELETE | `/api/challenges/{id}/participation` | - | 201 / 204 | 로그인 |
@@ -373,6 +376,12 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 | F1312 | GET | `/api/challenges/images/{name}` | - | 200 이미지 | 로그인 |
 
 - 이미지는 jpg·png·webp, 5MB 이하. 파일명은 서버가 새로 짓는다.
+- ADMIN 확인은 컨트롤러가 한다. ADMIN이 아니면 403 `FORBIDDEN`. 요청 전체가 6MB를 넘으면 413 `CONTENT_TOO_LARGE`.
+- 오류 (12/03 W0-08b 대조로 정리):
+  - 등록: 400 `INVALID_TITLE`·`INVALID_DESCRIPTION`·`JOB_ROLE_NOT_FOUND`·`INVALID_PERIOD`·`INVALID_TARGET_COUNT`·`IMAGE_TOO_LARGE`·`INVALID_IMAGE`·`INVALID_IMAGE_TYPE`.
+  - 공통: 404 `CHALLENGE_NOT_FOUND`(삭제된 챌린지 포함), 이미지 404 `IMAGE_NOT_FOUND`.
+  - 참여: 409 `CHALLENGE_ENDED`·`ALREADY_JOINED`. 참여 취소: 404 `NOT_JOINED`.
+  - 인증: 400 `INVALID_ACTIVITY_TYPE`(`CHECKIN`·`EXPERIMENT` 밖), 404 `ACTIVITY_NOT_FOUND`(내 활동이 아님), 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`·`EXPERIMENT_NOT_COMPLETED`·`ACTIVITY_OUT_OF_PERIOD`·`ALREADY_CERTIFIED`. 인증 취소: 404 `CERTIFICATION_NOT_FOUND`, 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`.
 - 인증은 내 체크인(그 날짜) 또는 완료한 실험(회고 저장일)이 기간 안일 때, 진행 중인 챌린지에서만. 자세한 규칙: [챌린지 API 결정](juhyung1/decisions/2026-12-02-챌린지-API-A-03.md) (12/02)
 
 ---
