@@ -49,6 +49,7 @@
 | 이전 프로젝트 | 현재 트리에서 삭제됨 | [기능 이력](juhyung1/changes/2026-11-19-이전-프로젝트-기능과-데이터.md) |
 | PR 자동 병합 | [워크플로](../.github/workflows/codex-auto-merge.yml) | [기록](juhyung1/changes/2026-12-01-pr-검증과-자동병합.md) · [트러블슈팅](juhyung1/troubleshooting/2026-12-02-알림-누락-중복과-검증-분리.md) · [트러블슈팅](juhyung1/troubleshooting/2026-12-03-알림-이벤트-차단과-조회-지연.md) |
 | 리뷰 알림 | [워크플로](../.github/workflows/codex-review-mattermost.yml) | [알림 기록](juhyung1/changes/2026-12-01-codex-리뷰-알림.md) · [트러블슈팅](juhyung1/troubleshooting/2026-12-02-알림-누락-중복과-검증-분리.md) · [트러블슈팅](juhyung1/troubleshooting/2026-12-03-알림-이벤트-차단과-조회-지연.md) |
+| 이슈 자동 기록 (한 번에 통과 못 한 PR) | [워크플로](../.github/workflows/auto-issue.yml) · [auto_issue.py](../.github/scripts/auto_issue.py) | [설계 결정](inji0212/decisions/2026-12-03-이슈-자동-생성.md) |
 | API 키 관리 | [.env.example](../.env.example) · [ExternalApiKeyChecker.java](../backend/src/main/java/com/ssafy/jobslab/global/config/ExternalApiKeyChecker.java) | [설계 결정](juhyung1/decisions/2026-12-01-api-키-관리.md) |
 | WBS 진행 상태 | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [Jira 동기화 기록](ares-0410/changes/2026-12-02-WBS-상태-Jira-동기화.md) |
 | 비기능 NF1305·NF1306 (권한·세션·CSRF 교차 테스트, WT-02) | [SecurityCrossTest.java](../backend/src/test/java/com/ssafy/jobslab/global/SecurityCrossTest.java) · [SecurityConfig.java](../backend/src/main/java/com/ssafy/jobslab/global/config/SecurityConfig.java) | [검증 기록](inji0212/changes/2026-12-03-권한-세션-CSRF-교차-테스트.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-03-교차-테스트-실패와-격리.md) |
