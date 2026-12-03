@@ -18,6 +18,7 @@
 | 인증 | Spring Security 세션(`JSESSIONID` 쿠키). Axios는 `withCredentials: true` |
 | CSRF | `CookieCsrfTokenRepository`. 쿠키 `XSRF-TOKEN` → 헤더 `X-XSRF-TOKEN`. GET 외 모든 요청에 필요 |
 | 권한 | `USER` · `MENTOR` · `ADMIN`. `/api/admin/**`는 ADMIN만 |
+| 마감 여부 `expired` | 마감일이 서울 기준 오늘보다 이전이면 `true`. 오늘 마감·마감일 없음은 `false`. 공고 목록·상세, 홈 `savedPostings`, 스크랩이 같은 규칙이고 마감 공고 숨김·정렬(`PostingMapper`)도 같은 기준이다. 스크랩·홈은 저장할 때 복사한 마감일로 판단한다 (12/03) |
 
 ### 1.2 성공 응답
 
