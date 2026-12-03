@@ -239,6 +239,7 @@ function handle(config) {
   const analysisResult = handleAnalysisRequest({
     method,
     url,
+    params: config.params,
     body,
     idempotencyKey: config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key'],
     loggedIn: sessionUser !== null,

@@ -171,6 +171,27 @@ function normalizeAnalysis(data) {
   }
 }
 
+// 분석 이력 한 건(타임라인용). 서버 AnalysisResponse 의 createdAt(시간대 없는 서버 시각)과 직무별 점수를 그대로 둔다.
+function normalizeHistoryItem(data) {
+  return { ...normalizeAnalysis(data), createdAt: data.createdAt ?? null }
+}
+
+/**
+ * GET /analyses?page=&size= — 분석 이력 한 쪽(최신 만든 순). 응답은 { content, page, size, totalElements } 이고 size 는 1~50 이다.
+ * 한 건마다 scores[], status, periodStart·periodEnd, createdAt 이 온다.
+ * @returns {Promise<{ content: Array, page: number, size: number, totalElements: number }>}
+ */
+export async function listAnalyses({ page = 0, size = 50 } = {}) {
+  const { data } = await http.get('/analyses', { params: { page, size } })
+  const rows = Array.isArray(data) ? data : (data?.content ?? [])
+  return {
+    content: rows.map(normalizeHistoryItem),
+    page: data?.page ?? page,
+    size: data?.size ?? size,
+    totalElements: Array.isArray(data) ? rows.length : (data?.totalElements ?? rows.length),
+  }
+}
+
 /**
  * GET /analyses/latest — 최신 분석 스냅샷. 아직 분석이 없으면 null.
  * "분석 없음" 응답 모양이 명세에 없어서 404 와 빈 응답(204)을 모두 없음으로 본다.
