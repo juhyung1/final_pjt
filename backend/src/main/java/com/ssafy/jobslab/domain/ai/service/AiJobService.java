@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CreateRequest;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.Error;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ExtractPostingRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobResponse;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobRow;
@@ -171,11 +172,7 @@ public class AiJobService {
 				lockPosting(postingId);
 				JobRow sameKey = aiJobMapper.findJobByKeyForUpdate(storedKey).orElse(null);
 				if (sameKey != null) return sameKey;
-				if ("EVAL".equals(ExtractPrompt.findPosting(aiJobMapper, postingId).evalSplit())
-						&& !properties.allowEvalExtract()) {
-					throw new ApiException(HttpStatus.CONFLICT, "EVAL_POSTING_LOCKED",
-							"평가용 공고는 최종 평가가 끝날 때까지 AI 추출을 실행할 수 없어요.");
-				}
+				ensureEvalExtractAllowed(ExtractPrompt.findPosting(aiJobMapper, postingId));
 				ensureNoActiveExtract(postingId);
 				if (aiJobMapper.lockUser(adminId) == null)
 					throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
@@ -250,7 +247,8 @@ public class AiJobService {
 				ensureNoActiveExtract(job.postingId());
 				if (!Objects.equals(aiJobMapper.findLatestExtractForUpdate(job.postingId()), id))
 					throw new ApiException(HttpStatus.CONFLICT, "EXTRACT_SUPERSEDED", "더 최근 추출이 있어 이전 작업은 다시 실행할 수 없어요.");
-				ExtractPrompt.findPosting(aiJobMapper, job.postingId());
+				// 잠금 전에(또는 설정을 켰을 때) 실패한 평가용 추출도 다시 돌지 않게 막는다 (Codex PR #103)
+				ensureEvalExtractAllowed(ExtractPrompt.findPosting(aiJobMapper, job.postingId()));
 			}
 			if (aiJobMapper.changeStatus(id, "FAILED", "PENDING") == 0)
 				throw new ApiException(HttpStatus.CONFLICT, "AI_JOB_NOT_RETRYABLE", "실패한 작업만 다시 시도할 수 있어요.");
@@ -262,6 +260,13 @@ public class AiJobService {
 	private void lockPosting(long postingId) {
 		if (aiJobMapper.lockPosting(postingId) == null)
 			throw ApiException.notFound("POSTING_NOT_FOUND", "공고를 찾을 수 없어요.");
+	}
+
+	/** 최종 평가 전에는 평가용(EVAL) 공고의 추출 결과가 보이지 않게 막는다. 설정 app.ai.allow-eval-extract 로 푼다. */
+	private void ensureEvalExtractAllowed(ExtractPostingRow posting) {
+		if ("EVAL".equals(posting.evalSplit()) && !properties.allowEvalExtract())
+			throw new ApiException(HttpStatus.CONFLICT, "EVAL_POSTING_LOCKED",
+					"평가용 공고는 최종 평가가 끝날 때까지 AI 추출을 실행할 수 없어요.");
 	}
 
 	private void ensureNoActiveExtract(long postingId) {
