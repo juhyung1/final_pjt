@@ -2,23 +2,29 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fieldErrorMap, toApiError } from '@/api/http'
-import { listExperiments } from '@/api/experiments'
+import { getExperiment, listExperiments } from '@/api/experiments'
 import { listJobRoles } from '@/api/jobRoles'
 import {
   BODY_MAX,
   BOARD_TYPES,
   DEFAULT_BOARD,
   POST_ERROR_FIELDS,
+  RETRO_PARTS,
   TITLE_MAX,
+  appendToBody,
+  buildRetroText,
   createPost,
   getPost,
   isBoardType,
+  retroParts,
+  suggestTitle,
   updatePost,
   validatePost,
 } from '@/api/posts'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
+import BaseModal from '@/components/base/BaseModal.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseSpinner from '@/components/base/BaseSpinner.vue'
 import BaseTextarea from '@/components/base/BaseTextarea.vue'
@@ -27,7 +33,7 @@ import LoadError from '@/components/record/LoadError.vue'
 // S-25 게시글 작성·수정 (회원, 후기 부분은 유예린 공동).
 // /community/new?board=&experimentId= 로 열면 그 게시판·실험을 미리 고른다. 회고 화면(S-15)의 "후기 공유하기"가 이 주소로 온다.
 // 실험은 후기(REVIEW)에서만, 내가 회고까지 마친(COMPLETED) 실험만 연결한다(서버 규칙과 같음).
-// "회고에서 불러오기"(회고 글을 본문에 옮기기, JL14)는 아직 없다. 지금은 실험 연결만 한다.
+// "회고에서 불러오기"(JL14): 연결한 실험의 회고 중 공개할 칸을 미리 보고 골라 본문 끝에 붙인다. 결과물 링크는 옮기지 않는다.
 const route = useRoute()
 const router = useRouter()
 
@@ -182,6 +188,70 @@ async function submit() {
   }
 }
 
+// --- 회고에서 불러오기 (JL14) ---
+const importOpen = ref(false)
+const importLoading = ref(false)
+const importError = ref('')
+const importExperiment = ref(null)
+const importPicks = ref([])
+const importParts = computed(() => retroParts(importExperiment.value))
+const importChoices = computed(() => RETRO_PARTS.filter((p) => importParts.value[p.key]))
+const importPreview = computed(() => buildRetroText(importExperiment.value, importPicks.value))
+
+// 창을 닫거나 다시 열거나, 주소·연결 실험이 바뀌면 importSeq 를 올려 받던 응답을 버린다.
+// (실험 A 를 불러오다 취소하고 B 로 다시 열었을 때, 늦게 온 A 회고가 B 미리보기를 덮지 않게)
+let importSeq = 0
+watch(importOpen, (open) => {
+  if (!open) importSeq++
+})
+watch(
+  () => [route.fullPath, form.value.experimentId],
+  () => {
+    importOpen.value = false
+  },
+)
+
+async function openImport() {
+  const mySeq = ++importSeq
+  const experimentId = form.value.experimentId
+  importOpen.value = true
+  importError.value = ''
+  importExperiment.value = null
+  importLoading.value = true
+  try {
+    const exp = await getExperiment(experimentId)
+    if (mySeq !== importSeq) return
+    if (!exp.retrospective) {
+      importError.value = '이 실험에는 회고가 없어요.'
+      return
+    }
+    importExperiment.value = exp
+    importPicks.value = RETRO_PARTS.filter((p) => p.defaultOn && retroParts(exp)[p.key]).map((p) => p.key)
+  } catch (e) {
+    if (mySeq !== importSeq) return
+    importError.value = toApiError(e).message
+  } finally {
+    if (mySeq === importSeq) importLoading.value = false
+  }
+}
+
+function applyImport() {
+  // 미리보기가 지금 연결된 실험의 회고일 때만 넣는다.
+  if (!importExperiment.value || String(importExperiment.value.id) !== String(form.value.experimentId)) return
+  const body = appendToBody(form.value.body, importPreview.value)
+  if (body.length > BODY_MAX) {
+    importError.value = `본문이 ${BODY_MAX}자를 넘어요. 고를 칸을 줄이거나 본문을 줄여 주세요.`
+    return
+  }
+  form.value.body = body
+  if (!form.value.title.trim()) form.value.title = suggestTitle(importExperiment.value)
+  if (!form.value.jobRoleId && importExperiment.value.jobRoleId) {
+    form.value.jobRoleId = String(importExperiment.value.jobRoleId)
+  }
+  errors.value = { ...errors.value, body: '', title: '' }
+  importOpen.value = false
+}
+
 function cancel() {
   if (window.history.state?.back) router.back()
   else router.push(isEdit.value ? { name: 'PostDetail', params: { id: editId.value } } : { name: 'CommunityList' })
@@ -229,13 +299,16 @@ function cancel() {
           v-if="isReview"
           :model-value="form.experimentId"
           label="연결할 실험 (선택)"
-          hint="회고까지 마친 내 실험만 연결할 수 있어요. 실험 내용은 글에 자동으로 옮겨지지 않아요."
+          hint="회고까지 마친 내 실험만 연결할 수 있어요. 회고 내용은 아래 버튼으로 골라서 옮겨요."
           :error="errors.experimentId"
           @update:model-value="onExperimentChange"
         >
           <option value="">연결하지 않음</option>
           <option v-for="o in experimentOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
         </BaseSelect>
+        <div v-if="isReview && form.experimentId" class="import">
+          <BaseButton variant="secondary" size="sm" @click="openImport">회고에서 불러오기</BaseButton>
+        </div>
 
         <BaseInput
           v-model="form.title"
@@ -270,6 +343,32 @@ function cancel() {
         <BaseButton type="submit" :loading="saving">{{ isEdit ? '수정' : '등록' }}</BaseButton>
       </div>
     </BaseCard>
+
+    <BaseModal v-model="importOpen" title="회고에서 불러오기">
+      <div class="import-modal">
+        <div v-if="importLoading" class="page__center"><BaseSpinner /></div>
+        <template v-else-if="importExperiment">
+          <p class="import-modal__lead">
+            공개할 칸만 골라 주세요. 본문 끝에 붙고, 붙인 뒤에도 고칠 수 있어요. 결과물 링크는 옮기지 않아요.
+          </p>
+          <fieldset class="import-modal__parts">
+            <legend class="boards__legend">옮길 칸</legend>
+            <label v-for="p in importChoices" :key="p.key" class="check">
+              <input v-model="importPicks" type="checkbox" :value="p.key" />
+              {{ p.label }}
+            </label>
+          </fieldset>
+          <p class="boards__legend">미리 보기</p>
+          <pre v-if="importPreview" class="import-modal__preview">{{ importPreview }}</pre>
+          <p v-else class="import-modal__empty">고른 칸이 없어요.</p>
+        </template>
+        <p v-if="importError" class="field-error" role="alert">{{ importError }}</p>
+      </div>
+      <template #footer>
+        <BaseButton variant="ghost" @click="importOpen = false">취소</BaseButton>
+        <BaseButton :disabled="!importPreview || importLoading" @click="applyImport">본문에 넣기</BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -341,6 +440,45 @@ function cancel() {
   width: 100%;
   font-size: var(--font-size-sm);
   color: var(--color-danger-600);
+}
+
+.import {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.import-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.import-modal__lead,
+.import-modal__empty {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.import-modal__parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.import-modal__preview {
+  max-height: 16rem;
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  background: var(--color-neutral-50);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .actions {
