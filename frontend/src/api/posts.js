@@ -1,4 +1,4 @@
-// 게시판·댓글 API (F1314·F1315, JOB-55). 경로·응답은 API 명세 v1.3 2.10절과 백엔드 PostDtos 를 따른다.
+// 게시판·댓글 API (F1314·F1315, W3-02). 경로·응답은 API 명세 v1.3 2.10절과 백엔드 PostDtos 를 따른다.
 // 목록·상세·댓글 목록은 공개 API 라 비회원도 부른다(401 로 튕기지 않는다).
 // 작성자 author 는 { id, nickname, mentor, withdrawn } 이고, 익명 글은 서버가 author 를 null 로 보낸다.
 import http from './http'

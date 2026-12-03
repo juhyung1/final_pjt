@@ -12,7 +12,7 @@ import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
- * A-04 회원 권한 (JOB-59). 운영자가 회원을 찾고 MENTOR 권한을 주거나 거둔다.
+ * A-04 회원 권한 (W3-04). 운영자가 회원을 찾고 MENTOR 권한을 주거나 거둔다.
  * <p>
  * 역할 전환은 USER ↔ MENTOR 만 허용한다. ADMIN 은 이 API 로 주지도 거두지도 않는다
  * (권한 상승·운영자 없음 상태를 API 하나로 만들 수 없게). 요청자는 ADMIN 이므로 자기 자신 변경도 같은 규칙으로 막힌다.

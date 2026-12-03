@@ -2,7 +2,7 @@ package com.ssafy.jobslab.domain.auth.dto;
 
 import java.time.LocalDateTime;
 
-/** A-04 회원 권한 API(JOB-59)의 요청·응답 모양. */
+/** A-04 회원 권한 API(W3-04)의 요청·응답 모양. */
 public final class AdminUserDtos {
 
 	private AdminUserDtos() {

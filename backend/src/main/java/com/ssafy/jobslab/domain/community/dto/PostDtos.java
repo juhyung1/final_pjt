@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * API 명세 2.10 게시판·댓글 (F1314·F1315, JOB-55) 요청·응답과 DB 행.
+ * API 명세 2.10 게시판·댓글 (F1314·F1315, W3-02) 요청·응답과 DB 행.
  * <p>
  * 작성자는 {@link Author} 한 모양으로 보낸다. 익명 글은 author 를 null 로 보내고(서버에서 뺀다),
  * 탈퇴한 회원은 id 없이 "탈퇴한 사용자"로 보낸다.
