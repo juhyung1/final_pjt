@@ -145,7 +145,8 @@ async function onAddComment() {
     // 오래된 순 목록이라 끝까지 불러왔을 때만 바로 붙인다. 아니면 개수만 늘리고 "더 보기"로 본다.
     if (!hasMoreComments.value) comments.value = [...comments.value, created]
     commentTotal.value += 1
-    newComment.value = ''
+    // 등록을 기다리는 동안 더 쓴 내용은 지우지 않는다. 보낸 글과 같을 때만 비운다.
+    if (newComment.value === body) newComment.value = ''
   } catch (e) {
     if (mySeq !== seq) return
     const err = toApiError(e)
