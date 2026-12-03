@@ -52,10 +52,10 @@ class AuthFlowTest {
 				.andExpect(jsonPath("$.code").value("ANALYSIS_NOT_FOUND"));
 		Cookie fresh = mvc.perform(get("/api/auth/csrf").session(session)).andReturn().getResponse().getCookie("XSRF-TOKEN");
 		mvc.perform(put("/api/users/me/profile").session(session).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue())
-				.contentType(MediaType.APPLICATION_JSON).content("{\"weeklyMinutes\":120,\"exploreGoal\":\"EXPLORE\"}"))
+				.contentType(MediaType.APPLICATION_JSON).content("{\"weeklyMinutes\":120,\"exploreGoal\":\"COMPARE\"}"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.weeklyMinutes").value(120));
 		mvc.perform(get("/api/users/me/profile").session(session)).andExpect(status().isOk())
-				.andExpect(jsonPath("$.exploreGoal").value("EXPLORE"));
+				.andExpect(jsonPath("$.exploreGoal").value("COMPARE"));
 		mvc.perform(patch("/api/users/me").session(session).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"새별명\",\"learningStage\":\"BEGINNER\"}"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("새별명"));

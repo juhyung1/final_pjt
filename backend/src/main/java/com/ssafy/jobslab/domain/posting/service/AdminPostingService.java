@@ -106,8 +106,10 @@ public class AdminPostingService {
 				string(m, "body", old == null ? null : old.body()),
 				date(m, "publishedAt", old == null ? null : old.publishedAt()),
 				date(m, "expiresAt", old == null ? null : old.expiresAt()),
-				string(m, "evalSplit", old == null ? null : old.evalSplit()));
+				evalSplit(string(m, "evalSplit", old == null ? null : old.evalSplit())));
 	}
+	/** eval_split 은 NOT NULL 기본 'NONE' (12/03 W0-08b). null·빈 문자열(화면 "미지정")은 NONE 으로 저장한다. */
+	private static String evalSplit(String value) { return value == null ? "NONE" : value; }
 	private static String string(Map<String, Object> m, String key, String fallback) {
 		if (!m.containsKey(key)) return fallback;
 		Object value = m.get(key);
@@ -126,7 +128,7 @@ public class AdminPostingService {
 		if (p.jobRoleId() <= 0 || count("SELECT COUNT(*) FROM job_role WHERE id=?", p.jobRoleId()) == 0)
 			throw invalid("존재하는 직무를 선택해 주세요.");
 		if (p.careerCondition() == null || !Set.of("ANY", "NEWCOMER", "EXPERIENCED").contains(p.careerCondition())) throw invalid("경력 조건을 확인해 주세요.");
-		if (p.evalSplit() != null && !Set.of("TUNE", "EVAL").contains(p.evalSplit())) throw invalid("공고 구분을 확인해 주세요.");
+		if (!Set.of("TUNE", "EVAL", "NONE").contains(p.evalSplit())) throw invalid("공고 구분을 확인해 주세요.");
 		if (p.sourceUrl() != null) {
 			try {
 				URI uri = URI.create(p.sourceUrl());
