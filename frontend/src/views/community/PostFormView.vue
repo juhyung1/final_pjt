@@ -189,13 +189,29 @@ const importParts = computed(() => retroParts(importExperiment.value))
 const importChoices = computed(() => RETRO_PARTS.filter((p) => importParts.value[p.key]))
 const importPreview = computed(() => buildRetroText(importExperiment.value, importPicks.value))
 
+// 창을 닫거나 다시 열거나, 주소·연결 실험이 바뀌면 importSeq 를 올려 받던 응답을 버린다.
+// (실험 A 를 불러오다 취소하고 B 로 다시 열었을 때, 늦게 온 A 회고가 B 미리보기를 덮지 않게)
+let importSeq = 0
+watch(importOpen, (open) => {
+  if (!open) importSeq++
+})
+watch(
+  () => [route.fullPath, form.value.experimentId],
+  () => {
+    importOpen.value = false
+  },
+)
+
 async function openImport() {
+  const mySeq = ++importSeq
+  const experimentId = form.value.experimentId
   importOpen.value = true
   importError.value = ''
   importExperiment.value = null
   importLoading.value = true
   try {
-    const exp = await getExperiment(form.value.experimentId)
+    const exp = await getExperiment(experimentId)
+    if (mySeq !== importSeq) return
     if (!exp.retrospective) {
       importError.value = '이 실험에는 회고가 없어요.'
       return
@@ -203,13 +219,16 @@ async function openImport() {
     importExperiment.value = exp
     importPicks.value = RETRO_PARTS.filter((p) => p.defaultOn && retroParts(exp)[p.key]).map((p) => p.key)
   } catch (e) {
+    if (mySeq !== importSeq) return
     importError.value = toApiError(e).message
   } finally {
-    importLoading.value = false
+    if (mySeq === importSeq) importLoading.value = false
   }
 }
 
 function applyImport() {
+  // 미리보기가 지금 연결된 실험의 회고일 때만 넣는다.
+  if (!importExperiment.value || String(importExperiment.value.id) !== String(form.value.experimentId)) return
   const body = appendToBody(form.value.body, importPreview.value)
   if (body.length > BODY_MAX) {
     importError.value = `본문이 ${BODY_MAX}자를 넘어요. 고를 칸을 줄이거나 본문을 줄여 주세요.`
