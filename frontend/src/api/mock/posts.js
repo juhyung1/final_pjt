@@ -1,0 +1,259 @@
+// 게시판·댓글(F1314·F1315)의 mock 응답. adapter.js 가 불러 쓴다. 모두 가짜 값이다.
+// 응답 모양·오류 코드는 백엔드 PostService·PostDtos 를 따른다:
+// 익명 글은 author 가 null, 탈퇴 회원은 { id: null, nickname: '탈퇴한 사용자', withdrawn: true }, 남의 글 수정·삭제는 403 NOT_AUTHOR.
+// 직무 이름은 직무 mock, 연결할 실험(내 COMPLETED 실험)은 실험 mock 의 실제 데이터를 읽는다.
+import { listMockExperiments } from './experiments'
+import { handleJobRoleRequest } from './jobRoles'
+
+const BOARD_TYPES = ['REVIEW', 'MENTOR_QA', 'FREE']
+
+// 작성자 (mock 로그인 사용자는 adapter 의 id 2 '테스트사용자', 운영자 id 1)
+const users = {
+  1: { id: 1, nickname: '테스트운영자', role: 'ADMIN', status: 'ACTIVE' },
+  2: { id: 2, nickname: '테스트사용자', role: 'USER', status: 'ACTIVE' },
+  7: { id: 7, nickname: '김멘토(테스트)', role: 'MENTOR', status: 'ACTIVE' },
+  8: { id: 8, nickname: '탈퇴한 사용자', role: 'USER', status: 'WITHDRAWN' },
+  9: { id: 9, nickname: '다른사용자(테스트)', role: 'USER', status: 'ACTIVE' },
+}
+
+const posts = [
+  {
+    id: 1,
+    authorId: 9,
+    boardType: 'REVIEW',
+    jobRoleId: 1,
+    experimentId: null,
+    title: 'API 하나 만들어 본 실험 후기 (테스트용)',
+    body: '테스트용 가짜 글이에요.\n작은 CRUD API 를 직접 만들어 보니 생각보다 재미있었어요.',
+    anonymous: false,
+    createdAt: '2026-11-29T20:10:00',
+    updatedAt: '2026-11-29T20:10:00',
+  },
+  {
+    id: 2,
+    authorId: 9,
+    boardType: 'REVIEW',
+    jobRoleId: 2,
+    experimentId: null,
+    title: '익명으로 남기는 화면 실험 후기 (테스트용)',
+    body: '테스트용 가짜 익명 글이에요. 작성자 정보가 응답에 없어요.',
+    anonymous: true,
+    createdAt: '2026-11-30T09:00:00',
+    updatedAt: '2026-11-30T09:00:00',
+  },
+  {
+    id: 3,
+    authorId: 2,
+    boardType: 'MENTOR_QA',
+    jobRoleId: null,
+    experimentId: null,
+    title: '신입 백엔드 포트폴리오에 꼭 들어가야 할 것? (테스트용)',
+    body: '테스트용 가짜 질문이에요. 내가 쓴 글이라 수정·삭제 버튼이 보여요.',
+    anonymous: false,
+    createdAt: '2026-12-01T13:00:00',
+    updatedAt: '2026-12-01T13:00:00',
+  },
+  {
+    id: 4,
+    authorId: 8,
+    boardType: 'FREE',
+    jobRoleId: null,
+    experimentId: null,
+    title: '탈퇴한 회원이 남긴 글 (테스트용)',
+    body: '테스트용 가짜 글이에요. 작성자가 "탈퇴한 사용자"로 보이고 링크가 없어요.',
+    anonymous: false,
+    createdAt: '2026-12-01T18:00:00',
+    updatedAt: '2026-12-01T18:00:00',
+  },
+]
+
+const comments = [
+  { id: 1, postId: 3, authorId: 7, body: '테스트용 멘토 답변이에요. 배포까지 해 본 경험이면 좋아요.', createdAt: '2026-12-01T14:00:00', updatedAt: '2026-12-01T14:00:00' },
+  { id: 2, postId: 3, authorId: 8, body: '테스트용 탈퇴 회원 댓글이에요.', createdAt: '2026-12-01T15:00:00', updatedAt: '2026-12-01T15:00:00' },
+  { id: 3, postId: 1, authorId: 2, body: '테스트용 내 댓글이에요. 수정·삭제할 수 있어요.', createdAt: '2026-11-30T10:00:00', updatedAt: '2026-11-30T10:00:00' },
+]
+
+let nextPostId = 5
+let nextCommentId = 4
+
+const error = (status, code, message) => ({
+  status,
+  data: { code, message, fieldErrors: [], requestId: 'mock' },
+})
+const ok = (status, data) => ({ status, data })
+const now = () => new Date().toISOString().slice(0, 19)
+
+function jobRoleName(id) {
+  if (id == null) return null
+  return handleJobRoleRequest({ method: 'get', url: `/job-roles/${id}` })?.data?.name ?? null
+}
+
+function author(anonymous, authorId) {
+  if (anonymous) return null
+  const u = users[authorId]
+  if (!u || u.status !== 'ACTIVE') return { id: null, nickname: '탈퇴한 사용자', mentor: false, withdrawn: true }
+  return { id: u.id, nickname: u.nickname, mentor: u.role === 'MENTOR', withdrawn: false }
+}
+
+const commentCount = (postId) => comments.filter((c) => c.postId === postId).length
+
+function item(p) {
+  return {
+    id: p.id,
+    boardType: p.boardType,
+    jobRoleId: p.jobRoleId,
+    jobRoleName: jobRoleName(p.jobRoleId),
+    title: p.title,
+    anonymous: p.anonymous,
+    author: author(p.anonymous, p.authorId),
+    commentCount: commentCount(p.id),
+    createdAt: p.createdAt,
+  }
+}
+
+function detail(p, userId) {
+  return {
+    ...item(p),
+    experimentId: p.experimentId,
+    body: p.body,
+    mine: userId === p.authorId,
+    updatedAt: p.updatedAt,
+  }
+}
+
+function commentView(c, userId) {
+  return {
+    id: c.id,
+    postId: c.postId,
+    author: author(false, c.authorId),
+    body: c.body,
+    mine: userId === c.authorId,
+    createdAt: c.createdAt,
+    updatedAt: c.updatedAt,
+  }
+}
+
+function page(rows, params, defaultSize) {
+  const p = Number(params.page ?? 0)
+  const size = Number(params.size ?? defaultSize)
+  if (!(p >= 0) || !(size >= 1 && size <= 50)) return error(400, 'INVALID_PAGE', 'page 는 0 이상, size 는 1~50 사이로 주세요.')
+  return ok(200, { content: rows.slice(p * size, p * size + size), page: p, size, totalElements: rows.length })
+}
+
+/** PostService.validate 와 같은 순서로 확인한다. 통과하면 저장할 값, 아니면 { error } */
+function validate(body, userId) {
+  if (!BOARD_TYPES.includes(body.boardType)) return { error: error(400, 'INVALID_BOARD_TYPE', 'boardType 은 REVIEW·MENTOR_QA·FREE 중 하나로 주세요.') }
+  if (!String(body.title ?? '').trim() || !String(body.body ?? '').trim()) {
+    return { error: { status: 400, data: { code: 'VALIDATION_FAILED', message: '입력값을 확인해 주세요.', fieldErrors: [], requestId: 'mock' } } }
+  }
+  if (body.boardType === 'REVIEW' && body.jobRoleId == null) return { error: error(400, 'JOB_ROLE_REQUIRED', '실험 후기는 직무를 골라야 해요.') }
+  if (body.jobRoleId != null && !jobRoleName(body.jobRoleId)) return { error: error(404, 'JOB_ROLE_NOT_FOUND', '직무를 찾을 수 없어요.') }
+  if (body.experimentId != null) {
+    // 실험 mock 은 로그인한 한 사람의 실험이다.
+    const exp = listMockExperiments().find((e) => e.id === Number(body.experimentId))
+    if (!exp || userId == null) return { error: error(404, 'EXPERIMENT_NOT_FOUND', '실험을 찾을 수 없어요.') }
+    if (exp.status !== 'COMPLETED') return { error: error(409, 'EXPERIMENT_NOT_COMPLETED', '회고를 마친 실험만 후기에 연결할 수 있어요.') }
+  }
+  return {
+    value: {
+      boardType: body.boardType,
+      jobRoleId: body.jobRoleId ?? null,
+      experimentId: body.experimentId ?? null,
+      title: String(body.title).trim(),
+      body: body.body,
+      anonymous: body.anonymous === true,
+    },
+  }
+}
+
+const notAuthor = () => error(403, 'NOT_AUTHOR', '작성자만 고치거나 지울 수 있어요.')
+const postNotFound = () => error(404, 'POST_NOT_FOUND', '게시글을 찾을 수 없어요.')
+
+export function handlePostRequest({ method, url, params = {}, body = {}, user }) {
+  const listMatch = url === '/posts'
+  const postMatch = url.match(/^\/posts\/(\d+)$/)
+  const commentsMatch = url.match(/^\/posts\/(\d+)\/comments$/)
+  const commentMatch = url.match(/^\/comments\/(\d+)$/)
+  if (!listMatch && !postMatch && !commentsMatch && !commentMatch) return null
+  const userId = user?.id ?? null
+  const needLogin = () => error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+
+  if (listMatch && method === 'get') {
+    const boardType = params.boardType || null
+    if (boardType && !BOARD_TYPES.includes(boardType)) return error(400, 'INVALID_BOARD_TYPE', 'boardType 은 REVIEW·MENTOR_QA·FREE 중 하나로 주세요.')
+    const keyword = String(params.keyword ?? '').trim().toLowerCase()
+    if (keyword.length > 50) return error(400, 'INVALID_KEYWORD', '검색어는 50자 이하로 주세요.')
+    const rows = posts
+      .filter((p) => !boardType || p.boardType === boardType)
+      .filter((p) => !params.jobRoleId || p.jobRoleId === Number(params.jobRoleId))
+      .filter((p) => !keyword || `${p.title}\n${p.body}`.toLowerCase().includes(keyword))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
+      .map(item)
+    return page(rows, params, 20)
+  }
+
+  if (listMatch && method === 'post') {
+    if (!userId) return needLogin()
+    const checked = validate(body, userId)
+    if (checked.error) return checked.error
+    const p = { id: nextPostId++, authorId: userId, ...checked.value, createdAt: now(), updatedAt: now() }
+    posts.push(p)
+    return ok(201, detail(p, userId))
+  }
+
+  if (postMatch) {
+    const p = posts.find((x) => x.id === Number(postMatch[1]))
+    if (method === 'get') return p ? ok(200, detail(p, userId)) : postNotFound()
+    if (!userId) return needLogin()
+    if (!p) return postNotFound()
+    if (p.authorId !== userId) return notAuthor()
+    if (method === 'patch') {
+      const checked = validate(body, userId)
+      if (checked.error) return checked.error
+      Object.assign(p, checked.value, { updatedAt: now() })
+      return ok(200, detail(p, userId))
+    }
+    if (method === 'delete') {
+      posts.splice(posts.indexOf(p), 1)
+      for (let i = comments.length - 1; i >= 0; i--) if (comments[i].postId === p.id) comments.splice(i, 1)
+      return ok(204, null)
+    }
+  }
+
+  if (commentsMatch) {
+    const postId = Number(commentsMatch[1])
+    if (!posts.some((p) => p.id === postId)) return postNotFound()
+    if (method === 'get') {
+      const rows = comments
+        .filter((c) => c.postId === postId)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)
+        .map((c) => commentView(c, userId))
+      return page(rows, params, 50)
+    }
+    if (method === 'post') {
+      if (!userId) return needLogin()
+      if (!String(body.body ?? '').trim()) return error(400, 'VALIDATION_FAILED', '댓글을 적어 주세요.')
+      const c = { id: nextCommentId++, postId, authorId: userId, body: body.body, createdAt: now(), updatedAt: now() }
+      comments.push(c)
+      return ok(201, commentView(c, userId))
+    }
+  }
+
+  if (commentMatch) {
+    if (!userId) return needLogin()
+    const c = comments.find((x) => x.id === Number(commentMatch[1]))
+    if (!c) return error(404, 'COMMENT_NOT_FOUND', '댓글을 찾을 수 없어요.')
+    if (c.authorId !== userId) return notAuthor()
+    if (method === 'patch') {
+      if (!String(body.body ?? '').trim()) return error(400, 'VALIDATION_FAILED', '댓글을 적어 주세요.')
+      Object.assign(c, { body: body.body, updatedAt: now() })
+      return ok(200, commentView(c, userId))
+    }
+    if (method === 'delete') {
+      comments.splice(comments.indexOf(c), 1)
+      return ok(204, null)
+    }
+  }
+
+  return error(405, 'METHOD_NOT_ALLOWED', '지원하지 않는 요청이에요.')
+}

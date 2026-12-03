@@ -10,6 +10,7 @@ import { handleExperimentRequest, registerProposalJob, retroCoachingResult } fro
 import { handleJobRoleRequest } from './jobRoles'
 import { handleGapRequest, handlePostingRequest } from './postings'
 import { handleHomeRequest } from './home'
+import { handlePostRequest } from './posts'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
@@ -292,6 +293,16 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (challengeResult) return respond(config, challengeResult.status, challengeResult.data)
+
+  // 게시판·댓글(F1314·F1315): 목록·상세·댓글 목록은 공개, 쓰기는 회원
+  const postResult = handlePostRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    user: sessionUser,
+  })
+  if (postResult) return respond(config, postResult.status, postResult.data)
 
   return respond(
     config,
