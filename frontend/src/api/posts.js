@@ -167,3 +167,48 @@ export function formatDateTime(value) {
   const [date, time = ''] = String(value).split('T')
   return `${date.replaceAll('-', '.')} ${time.slice(0, 5)}`.trim()
 }
+
+// --- 회고에서 불러오기 (S-25, JL14) ---
+// 회고 중 공개할 칸만 골라 본문에 옮긴다. 결과물 링크는 옮기지 않는다(화면설계서 S-25: 개인 메모·링크는 자동 복사하지 않음).
+// 어떤 칸을 기본으로 고를지는 유예린과 확인 필요. 지금은 실험 내용·실제로 한 일만 기본 선택이다.
+export const RETRO_PARTS = [
+  { key: 'task', label: '실험 내용', defaultOn: true },
+  { key: 'actual', label: '실제로 한 일', defaultOn: true },
+  { key: 'difficulty', label: '어려웠던 점', defaultOn: false },
+  { key: 'retryIntent', label: '다시 해 볼 마음', defaultOn: false },
+]
+
+/** 실험에서 옮길 수 있는 칸만 { key: 글 } 으로. 값이 없는 칸은 빠진다. */
+export function retroParts(experiment) {
+  const r = experiment?.retrospective ?? {}
+  const values = {
+    task: experiment?.task?.trim() ?? '',
+    actual: r.actual?.trim() ?? '',
+    difficulty: r.difficulty?.trim() ?? '',
+    retryIntent: r.retryIntent ? `${r.retryIntent} / 5` : '',
+  }
+  return Object.fromEntries(Object.entries(values).filter(([, v]) => v))
+}
+
+/** 고른 칸을 "[이름]\n내용" 묶음으로 이어 붙인다. picks: Set 또는 배열 */
+export function buildRetroText(experiment, picks) {
+  const parts = retroParts(experiment)
+  const chosen = new Set(picks)
+  return RETRO_PARTS.filter((p) => chosen.has(p.key) && parts[p.key])
+    .map((p) => `[${p.label}]\n${parts[p.key]}`)
+    .join('\n\n')
+}
+
+/** 지금 본문 뒤에 붙인다. 본문이 비어 있지 않으면 빈 줄 하나를 사이에 둔다. */
+export function appendToBody(body, text) {
+  if (!text) return body
+  return body.trim() ? `${body.replace(/\s+$/, '')}\n\n${text}` : text
+}
+
+/** 제목이 비어 있을 때만 쓰는 추천 제목 (100자 이하) */
+export function suggestTitle(experiment) {
+  const task = experiment?.task?.trim() ?? ''
+  if (!task) return ''
+  const prefix = experiment.jobRoleName ? `${experiment.jobRoleName} 실험 후기: ` : '실험 후기: '
+  return `${prefix}${task}`.slice(0, TITLE_MAX)
+}
