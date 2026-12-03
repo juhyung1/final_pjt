@@ -142,6 +142,38 @@ class PostingApiTest {
 	}
 
 	@Test
+	void 추천순은_근거가_살아_있으면_더_최근_분석의_점수를_쓴다() throws Exception {
+		newerSnapshotWithEvidence();
+		mockMvc.perform(get("/api/postings").param("sort", "recommended"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) b, (int) a, (int) c, (int) d)));
+	}
+
+	@Test
+	void 추천순은_근거가_지워진_분석의_점수를_쓰지_않는다() throws Exception {
+		// 근거 삭제는 저장 상태를 STALE 로만 바꾼다. 원본이 없는 근거가 있으면 그 분석을 건너뛰고 앞 분석 점수를 쓴다
+		long newer = newerSnapshotWithEvidence();
+		jdbc.update("INSERT INTO analysis_evidence (snapshot_id, source_type, source_id, source_revision)"
+				+ " VALUES (?, 'CHECKIN', 987654, 1)", newer);
+		mockMvc.perform(get("/api/postings").param("sort", "recommended"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) c, (int) b, (int) a, (int) d)));
+	}
+
+	/** 백엔드 점수가 높은 더 최근 분석. 근거는 살아 있는 경험 하나. 한 테스트에서 추천순을 두 번 부르면 MyBatis 캐시가 첫 결과를 돌려줘서 나눴다. */
+	long newerSnapshotWithEvidence() {
+		long tester = jdbc.queryForObject("SELECT id FROM users WHERE login_id = 'tester'", Long.class);
+		long experience = jdbc.queryForObject("SELECT MAX(id) FROM experience", Long.class);
+		jdbc.update("INSERT INTO analysis_snapshot (user_id, period_start, period_end, input_revision,"
+				+ " formula_version, dictionary_version, status) VALUES (?, '2026-11-01', '2026-11-30', 1, 'v1', 'v1',"
+				+ " 'STALE')", tester);
+		long newer = jdbc.queryForObject("SELECT MAX(id) FROM analysis_snapshot", Long.class);
+		score(newer, 1, "0.9000", "0.9000");
+		score(newer, 2, "0.1000", "0.1000");
+		jdbc.update("INSERT INTO analysis_evidence (snapshot_id, source_type, source_id, source_revision)"
+				+ " VALUES (?, 'EXPERIENCE', ?, 1)", newer, experience);
+		return newer;
+	}
+
+	@Test
 	void 최신_등록순과_페이지() throws Exception {
 		mockMvc.perform(get("/api/postings").param("sort", "latest"))
 				.andExpect(jsonPath("$.content[*].id").value(contains((int) d, (int) c, (int) b, (int) a)));
