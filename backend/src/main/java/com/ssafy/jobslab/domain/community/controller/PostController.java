@@ -1,0 +1,123 @@
+package com.ssafy.jobslab.domain.community.controller;
+
+import java.net.URI;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRequest;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentResponse;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostDetail;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostItem;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRequest;
+import com.ssafy.jobslab.domain.community.service.PostService;
+import com.ssafy.jobslab.global.auth.CurrentUser;
+import com.ssafy.jobslab.global.dto.PageResponse;
+import com.ssafy.jobslab.global.error.ApiException;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+/**
+ * F1314·F1315 게시판·댓글 (JOB-55). GET /api/posts/** 는 공개(SecurityConfig), 나머지는 회원 + CSRF.
+ * 작성자 본인 확인은 PostService 가 한다.
+ */
+@Tag(name = "커뮤니티")
+@RestController
+public class PostController {
+
+	private final PostService service;
+	private final CurrentUser currentUser;
+
+	public PostController(PostService service, CurrentUser currentUser) {
+		this.service = service;
+		this.currentUser = currentUser;
+	}
+
+	@Operation(summary = "게시글 목록·검색 (공개)", description = "boardType(REVIEW·MENTOR_QA·FREE)·jobRoleId 로 거르고 keyword 로 제목·본문 부분 검색. 최신순, size 1~50(기본 20).")
+	@GetMapping("/api/posts")
+	public PageResponse<PostItem> list(@RequestParam(required = false) String boardType,
+			@RequestParam(required = false) Long jobRoleId, @RequestParam(required = false) String keyword,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+		return service.list(boardType, jobRoleId, keyword, page, size);
+	}
+
+	@Operation(summary = "게시글 작성", description = "REVIEW 는 jobRoleId 필수(400 JOB_ROLE_REQUIRED). experimentId 는 내 COMPLETED 실험만.")
+	@PostMapping("/api/posts")
+	public ResponseEntity<PostDetail> create(Authentication auth, @Valid @RequestBody PostRequest request) {
+		PostDetail post = service.create(currentUser.requireId(auth), request);
+		return ResponseEntity.created(URI.create("/api/posts/" + post.id())).body(post);
+	}
+
+	@Operation(summary = "게시글 상세 (공개)", description = "익명 글은 author 가 null. 탈퇴 회원은 id 없이 \"탈퇴한 사용자\". mine 은 내 글인지.")
+	@GetMapping("/api/posts/{id}")
+	public PostDetail get(Authentication auth, @PathVariable long id) {
+		return service.get(viewer(auth), id);
+	}
+
+	@Operation(summary = "게시글 수정 (작성자만)", description = "작성과 같은 칸을 모두 보낸다. 남의 글은 403 NOT_AUTHOR.")
+	@PatchMapping("/api/posts/{id}")
+	public PostDetail update(Authentication auth, @PathVariable long id, @Valid @RequestBody PostRequest request) {
+		return service.update(currentUser.requireId(auth), id, request);
+	}
+
+	@Operation(summary = "게시글 삭제 (작성자만)", description = "댓글도 함께 지운다. 연결된 실험은 남는다.")
+	@DeleteMapping("/api/posts/{id}")
+	public ResponseEntity<Void> delete(Authentication auth, @PathVariable long id) {
+		service.delete(currentUser.requireId(auth), id);
+		return ResponseEntity.noContent().build();
+	}
+
+	@Operation(summary = "댓글 목록 (공개)", description = "오래된 순. size 1~50(기본 50).")
+	@GetMapping("/api/posts/{id}/comments")
+	public PageResponse<CommentResponse> comments(Authentication auth, @PathVariable long id,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+		return service.comments(viewer(auth), id, page, size);
+	}
+
+	@Operation(summary = "댓글 작성")
+	@PostMapping("/api/posts/{id}/comments")
+	public ResponseEntity<CommentResponse> addComment(Authentication auth, @PathVariable long id,
+			@Valid @RequestBody CommentRequest request) {
+		CommentResponse comment = service.addComment(currentUser.requireId(auth), id, request.body());
+		return ResponseEntity.created(URI.create("/api/comments/" + comment.id())).body(comment);
+	}
+
+	@Operation(summary = "댓글 수정 (작성자만)")
+	@PatchMapping("/api/comments/{id}")
+	public CommentResponse updateComment(Authentication auth, @PathVariable long id,
+			@Valid @RequestBody CommentRequest request) {
+		return service.updateComment(currentUser.requireId(auth), id, request.body());
+	}
+
+	@Operation(summary = "댓글 삭제 (작성자만)")
+	@DeleteMapping("/api/comments/{id}")
+	public ResponseEntity<Void> deleteComment(Authentication auth, @PathVariable long id) {
+		service.deleteComment(currentUser.requireId(auth), id);
+		return ResponseEntity.noContent().build();
+	}
+
+	/** 공개 조회에서 지금 보는 회원 id. 비로그인·세션이 무효면 null (401 을 내지 않는다, 화면설계서 공통 규칙). */
+	private Long viewer(Authentication auth) {
+		if (auth == null || auth instanceof AnonymousAuthenticationToken || !auth.isAuthenticated()) {
+			return null;
+		}
+		try {
+			return currentUser.requireId(auth);
+		} catch (ApiException e) {
+			return null;
+		}
+	}
+
+}
