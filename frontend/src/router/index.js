@@ -65,6 +65,12 @@ const routes = [
     meta: { auth: true },
   },
   {
+    path: '/cards',
+    name: 'RoleCard',
+    component: () => import('@/views/record/RoleCardView.vue'),
+    meta: { auth: true },
+  },
+  {
     path: '/experiments/proposals',
     name: 'ExperimentProposal',
     component: () => import('@/views/record/ExperimentProposalView.vue'),
