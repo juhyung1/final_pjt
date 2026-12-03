@@ -163,7 +163,7 @@ jobs:
                   return False, '최신 PR과 master 조합의 CI 결과가 없음'
               run = max(matching, key=lambda item: (item['created_at'], item['id']))
               if run.get('status') != 'completed':
-                  return False, '빌드·테스트 진행 중'
+                  return None, '빌드·테스트 진행 중'
               if run.get('conclusion') != 'success':
                   return False, '빌드·테스트 미통과'
               jobs = list(all_pages(f"/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs", 'jobs'))
@@ -245,6 +245,10 @@ jobs:
                   notify(pr, False, 'GitHub Actions/정책 변경은 수동 병합 필요')
                   return
               ci_ok, reason = validated(number, head, base)
+              if ci_ok is None:
+                  # PR Validation completion triggers a fresh evaluation.
+                  print(f'PR #{number}: waiting for PR Validation; no notification')
+                  return
               if not ci_ok:
                   if pr.get('mergeable') is False:
                       reason += ' · 병합 충돌 존재'
