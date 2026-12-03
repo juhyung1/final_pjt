@@ -438,7 +438,16 @@ function requirementsOf(row) {
       requirementType === 'PREFERRED'
         ? `(가짜 예시 문장) ${name} 사용 경험이 있으면 우대합니다.`
         : `(가짜 예시 문장) ${name}을(를) 다룰 수 있는 분을 찾습니다.`
-    return { id: id * 10 + i, skillId, skillName: name, requirementType, quote }
+    // 백엔드는 역량(competencyId·competencyName)도 준다. mock 은 역량 사전이 따로 없어 기술 id·이름을 그대로 쓴다.
+    return {
+      id: id * 10 + i,
+      skillId,
+      skillName: name,
+      competencyId: skillId,
+      competencyName: name,
+      requirementType,
+      quote,
+    }
   })
 }
 
@@ -470,7 +479,7 @@ const isExpired = (posting, today) => {
   return left !== null && left < 0
 }
 
-function view(posting, { withQuote = false, withMatch = false, today } = {}) {
+function view(posting, { withBody = false, withMatch = false, today } = {}) {
   return {
     id: posting.id,
     title: posting.title,
@@ -483,15 +492,14 @@ function view(posting, { withQuote = false, withMatch = false, today } = {}) {
     expiresAt: posting.expiresAt,
     expired: isExpired(posting, today),
     // 공고 본문은 상세에만 온다(백엔드 PR #33). 가짜 문장이다.
-    ...(withQuote
+    ...(withBody
       ? {
           body: `(가짜 공고 본문) ${posting.company}에서 ${posting.title} 포지션을 모집합니다.
 주요 업무와 자격 요건은 원문을 확인해 주세요.`,
         }
       : {}),
-    requirements: posting.requirements.map(({ quote, ...rest }) =>
-      withQuote ? { ...rest, quote } : rest,
-    ),
+    // 인용 문장(quote)은 목록·상세 모두 온다(백엔드 RequirementItem).
+    requirements: posting.requirements,
     ...(withMatch ? { matchRate: matchRateOf(posting) } : {}),
   }
 }
@@ -563,7 +571,7 @@ let nextScrapId = 1
 
 /**
  * 맞는 요청이 없으면 null. 맞으면 { status, data }.
- * 목록·상세·실시간·기술 검색은 공개다. 추천순(sort=recommended)·내 공백 역량(gapOnly)·스크랩은 회원 전용이다.
+ * 목록·상세·실시간은 공개다. 기술 검색(/skills)·추천순(sort=recommended)·내 공백 역량(gapOnly)·스크랩은 회원 전용이다.
  * @param {{ method: string, url: string, params?: object, body: object, loggedIn: boolean }} req
  */
 export function handlePostingRequest({ method, url, params = {}, body, loggedIn, userId }) {
@@ -634,6 +642,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
   if (method !== 'get') return null
 
   if (isSkills) {
+    if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
     const keyword = String(params.keyword ?? '')
       .trim()
       .toLowerCase()
@@ -643,7 +652,15 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
         s.name.toLowerCase().includes(keyword) ||
         s.aliases.some((a) => a.toLowerCase().includes(keyword)),
     )
-    return { status: 200, data: rows.map(({ id, name }) => ({ id, name })) }
+    // 백엔드는 이름순 최대 50개를 페이지 응답으로 준다. 회원 전용이라 비회원은 401 이다.
+    const content = rows
+      .map(({ id, name }) => ({ id, name, competencyId: id, competencyName: name }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, 50)
+    return {
+      status: 200,
+      data: { content, page: 0, size: content.length, totalElements: content.length },
+    }
   }
 
   const [, segment] = postingMatch
@@ -656,7 +673,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
   if (segment) {
     const posting = postings.find((p) => p.id === Number(segment))
     return posting
-      ? { status: 200, data: view(posting, { withQuote: true }) }
+      ? { status: 200, data: view(posting, { withBody: true }) }
       : error(404, 'POSTING_NOT_FOUND', '공고를 찾을 수 없어요.')
   }
 

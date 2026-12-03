@@ -14,7 +14,7 @@ import LoadError from '@/components/record/LoadError.vue'
 
 // S-05 홈. GET /home 한 번으로 안내 문구, 최근 기록 3건, 진행 중 실험, 회고할 실험, 저장 공고 3건을 받아 보여 준다.
 // 회원 전용이라 비회원은 라우터(meta.auth)가 로그인으로 보낸다. 홈이라 403 이어도 다른 곳으로 보내지 않고 오류만 보여 준다.
-// 응답 모양은 백엔드가 아직 없어서 api/home.js 의 normalizeHome 이 가정한 대로 받는다.
+// 응답 모양은 백엔드 HomeResponse 이고 api/home.js 의 normalizeHome 이 화면 모양으로 바꾼다.
 const router = useRouter()
 
 const home = ref(null)
@@ -50,7 +50,7 @@ const hasNotices = computed(() => (home.value?.notices.length ?? 0) > 0)
 
     <div v-if="loading && !home" class="page__center"><BaseSpinner size="lg" /></div>
 
-    <!-- 홈 API 가 아직 없는 백엔드는 404 를 준다. 오류 대신 주요 화면 바로가기를 보여 준다. -->
+    <!-- 홈 API 가 없는 서버(배포 시점 차이 등)는 404 를 준다. 오류 대신 주요 화면 바로가기를 보여 준다. -->
     <BaseCard v-else-if="error && error.status === 404" title="바로가기">
       <p class="fallback__text">홈 요약은 아직 준비 중이에요. 아래에서 바로 시작할 수 있어요.</p>
       <ul class="fallback">

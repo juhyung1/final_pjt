@@ -350,7 +350,7 @@ export function briefingResult(snapshotId) {
     claims: [
       {
         text: '목록 조회 API를 설계하고 구현한 기록이 있어요.',
-        evidenceIds: ['EXP-5', 'EXP-4'],
+        evidenceIds: ['EXP-5', 'EXP-4', 'CHK-1'],
         evidenceType: 'EXPERIENCE',
       },
       {
