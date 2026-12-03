@@ -78,7 +78,7 @@
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 권한 |
 |---|---|---|---|---|---|
 | F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
-| F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(비로그인도 204, CSRF 필요) |
+| F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(멱등, 비로그인도 204, CSRF 필요) |
 | F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role}` / 401 `UNAUTHORIZED` | 공개 |
 | F1310 | GET | `/api/auth/csrf` | - | 204 (CSRF 쿠키 발급) | 공개 |
 | F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE` | 공개 |
@@ -281,10 +281,10 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 담당 |
 |---|---|---|---|---|---|
-| JL03 | GET | `/api/postings?jobRoleId=&keyword=&skillId=&competencyId=&requirementType=&career=&gapOnly=&includeExpired=&sort=` | - | 200 페이지 | 임주형 |
+| JL03 | GET | `/api/postings?jobRoleId=&keyword=&skillId=&competencyId=&requirementType=&career=&gapOnly=&includeExpired=&sort=&page=&size=` | - | 200 페이지 | 임주형 |
 | JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시). 성공한 적이 한 번도 없는데 호출이 실패하면 503 `LIVE_POSTINGS_UNAVAILABLE` | 임주형 |
 | JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 / 404 `POSTING_NOT_FOUND` | 임주형 |
-| JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율. 회원 전용(비회원 401 `UNAUTHORIZED`), 없는 직무 404 `JOB_ROLE_NOT_FOUND` | 임주형 |
+| JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율. 회원 전용(비회원 401 `UNAUTHORIZED`, `SecurityConfig`가 `authenticated`로 막는다), 없는 직무 404 `JOB_ROLE_NOT_FOUND` | 임주형 |
 | JL04 | GET | `/api/scraps?page=&size=` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사·마감일은 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양. `page` 기본 0, `size` 기본 20(1~50), 범위 밖 400 `INVALID_PAGE`. 저장한 순서 최신순(`savedAt` 내림차순, 같으면 id 내림차순) | 이인지 |
 | JL04 | POST | `/api/scraps` | postingId, reason, note? | 201 (`Location`) / 400 `VALIDATION_FAILED` / 404 `POSTING_NOT_FOUND` / 409 `SCRAP_ALREADY_EXISTS`(같은 공고를 이미 저장) | 이인지 |
 | JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note? | 200 / 204. 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 스크랩) | 이인지 |
@@ -408,6 +408,14 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
   - 참여: 409 `CHALLENGE_ENDED`·`ALREADY_JOINED`. 참여 취소: 404 `NOT_JOINED`.
   - 인증: 400 `INVALID_ACTIVITY_TYPE`(`CHECKIN`·`EXPERIMENT` 밖), 404 `ACTIVITY_NOT_FOUND`(내 활동이 아님), 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`·`EXPERIMENT_NOT_COMPLETED`·`ACTIVITY_OUT_OF_PERIOD`·`ACTIVITY_IN_FUTURE`(오늘 이후 날짜, 12/03)·`ALREADY_CERTIFIED`. 달성 수와 인증 내역은 날짜가 오늘(Asia/Seoul) 이후인 체크인을 세지 않는다. 인증 취소: 404 `CERTIFICATION_NOT_FOUND`, 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`.
 - 인증은 내 체크인(그 날짜) 또는 완료한 실험(회고 저장일)이 기간 안일 때, 진행 중인 챌린지에서만. 자세한 규칙: [챌린지 API 결정](juhyung1/decisions/2026-12-02-챌린지-API-A-03.md) (12/02)
+
+### 2.12 서버 상태
+
+| 메서드 | 경로 | 응답 | 권한 |
+|---|---|---|---|
+| GET | `/api/health` | 200 `{"status": "UP"}` | 공개 |
+
+- 서버가 떠 있는지만 확인하는 용도다(`HealthController`). 화면 기능이 아니라서 위 목록에는 넣지 않았다.
 
 ---
 
