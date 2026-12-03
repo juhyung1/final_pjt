@@ -180,9 +180,10 @@ async function saveEdit(comment) {
     if (mySeq !== seq) return
     commentsVer++
     comments.value = comments.value.map((c) => (c.id === updated.id ? updated : c))
-    editingId.value = null
+    // 저장을 기다리는 동안 다른 댓글 수정 칸을 열었으면 그 칸은 그대로 둔다(쓰던 내용을 지우지 않게).
+    if (editingId.value === comment.id) editingId.value = null
   } catch (e) {
-    if (mySeq !== seq) return
+    if (mySeq !== seq || editingId.value !== comment.id) return
     const err = toApiError(e)
     editError.value = err.fieldErrors[0]?.reason ?? err.message
   } finally {
