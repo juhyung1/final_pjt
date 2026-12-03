@@ -40,12 +40,19 @@
 
 ## 평가 순서 (라벨링하는 날부터)
 
-1. 정답 확정: 작업지 만들기 → 교차 8건 따로 적기 → `eval_extract.py --agreement` → 합의 11건·교차 합의·6번 단독을 `labels.csv`에, 별칭을 `aliases.csv`에
+1. 정답 확정
+   1. 작업지 만들기: `make_label_sheets.py --labeler 임주형 --final-label`, 유예린도 같게
+   2. 작업지 "## 라벨" 표 채우기 (교차는 각자, 합의는 한쪽 폴더에만, 6번은 임주형). 기술이 없는 공고는 skill 칸에 `없음`
+   3. `make_label_sheets.py --collect` → `labels_cross_임주형.csv`·`labels_cross_유예린.csv`·`labels.csv`(합의 11·단독 1). 사람마다 분담대로 작업지가 있는지 보고, 안 채운 작업지가 하나라도 있으면 쓰지 않고 알려 준다
+   4. `eval_extract.py --agreement` → 다른 줄을 합의해 교차 8건을 `labels.csv`에 `labeler=합의`로 더한다 (이 뒤에 `--collect`를 다시 하면 `--force`가 필요하고, 더한 줄이 지워진다)
+   5. 같은 기술의 다른 표기를 `aliases.csv`에
 2. 고정한 프롬프트로 평가용 추출: `python -X utf8 data/scripts/tune_extract.py --split EVAL --final-eval` → `data/eval/extract_eval/<버전>/`
 3. 채점: `python -X utf8 data/scripts/eval_extract.py --pred data/eval/extract_eval/<버전> --baseline --out data/eval/extract_eval/<버전>/score.json`
 4. 05 문서 5.3 표·혼동행렬·실패 사례 채우기
 
 사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다 (평가용 정답에서 만들면 누설). 같은 기술의 다른 표기(`Spring Boot`·`스프링부트`)도 모두 남겨 본문에서 찾고, 찾은 뒤 `aliases.csv`로 합친다 (Codex PR #60 지적: 첫 표기만 남기면 사전 매칭 재현율이 낮게 나온다).
+
+연습 (12/03): 조정용 공고 10건으로 1~3을 가짜 라벨로 돌려 봤다. `--collect --sheets-dir <폴더> --gold-dir <폴더>`, `eval_extract.py --gold-dir <폴더> --rehearsal`로 실제 정답 폴더와 섞이지 않게 하고, 연습 정답에 평가용 공고가 있으면 멈춘다.
 
 `tune_extract.py --report <버전> --split EVAL --final-eval`은 평가용 결과 폴더(`data/eval/extract_eval/`)를 읽는다 (Codex PR #60 지적: 처음엔 조정용 보고서를 덮어썼다).
 
