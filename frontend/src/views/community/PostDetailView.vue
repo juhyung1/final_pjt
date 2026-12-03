@@ -37,7 +37,6 @@ const notFound = computed(() => error.value?.status === 404)
 
 const comments = ref([])
 const commentTotal = ref(0)
-const commentPage = ref(0)
 const commentsLoading = ref(false)
 const commentsError = ref(null)
 const hasMoreComments = computed(() => comments.value.length < commentTotal.value)
@@ -53,7 +52,7 @@ async function load() {
     const data = await getPost(id.value)
     if (mySeq !== seq) return
     post.value = data
-    loadComments(0)
+    loadComments(true)
   } catch (e) {
     if (mySeq !== seq) return
     error.value = toApiError(e)
@@ -62,16 +61,22 @@ async function load() {
   }
 }
 
-async function loadComments(nextPage) {
+// 다음 쪽 번호는 "지금까지 받은 개수"로 정한다. 댓글을 지우거나 쓰면 서버 쪽 위치(offset)가 밀리므로,
+// 쪽 번호를 따로 들고 있으면 한 개를 건너뛰거나 빈 쪽만 계속 부른다. 겹쳐 받은 댓글은 id 로 한 번만 남긴다.
+async function loadComments(reset = false) {
   const mySeq = seq
+  const base = reset ? [] : comments.value
   commentsLoading.value = true
   commentsError.value = null
   try {
-    const data = await listComments(id.value, { page: nextPage, size: COMMENT_PAGE })
+    const data = await listComments(id.value, {
+      page: Math.floor(base.length / COMMENT_PAGE),
+      size: COMMENT_PAGE,
+    })
     if (mySeq !== seq) return
-    comments.value = nextPage === 0 ? data.content : [...comments.value, ...data.content]
-    commentTotal.value = data.totalElements ?? data.content.length
-    commentPage.value = nextPage
+    const seen = new Set(base.map((c) => c.id))
+    comments.value = [...base, ...data.content.filter((c) => !seen.has(c.id))]
+    commentTotal.value = data.totalElements ?? comments.value.length
   } catch (e) {
     if (mySeq !== seq) return
     commentsError.value = toApiError(e)
@@ -256,7 +261,7 @@ const edited = (item) => item.updatedAt && item.createdAt && item.updatedAt !== 
           :message="commentsError.message"
           :request-id="commentsError.requestId"
         >
-          <BaseButton variant="secondary" size="sm" @click="loadComments(0)">다시 시도</BaseButton>
+          <BaseButton variant="secondary" size="sm" @click="loadComments(true)">다시 시도</BaseButton>
         </LoadError>
 
         <p v-else-if="!commentsLoading && comments.length === 0" class="comments__empty">
@@ -301,7 +306,7 @@ const edited = (item) => item.updatedAt && item.createdAt && item.updatedAt !== 
           v-else-if="hasMoreComments && !commentsError"
           variant="secondary"
           size="sm"
-          @click="loadComments(commentPage + 1)"
+          @click="loadComments()"
         >
           댓글 더 보기
         </BaseButton>
