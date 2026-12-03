@@ -11,6 +11,7 @@
 - [팔로우·팔로잉 API](changes/2026-12-02-팔로우-팔로잉-api.md)
 - [회원 권한·회원 목록 API](decisions/2026-12-02-회원-권한-API.md)
 - [운영자 공고 관리](changes/2026-12-02-운영자-공고-관리.md)
+- [게시판·댓글·직무별 후기 API](decisions/2026-12-02-게시판-댓글-API.md)
 - [개인화된 홈 API](decisions/2026-12-02-홈-API.md)
 
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)

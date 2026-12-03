@@ -1,0 +1,231 @@
+package com.ssafy.jobslab.domain.community.service;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
+import com.ssafy.jobslab.domain.community.dto.PostDtos;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.Author;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentResponse;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRow;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentWrite;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostDetail;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostItem;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostLock;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRequest;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRow;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostWrite;
+import com.ssafy.jobslab.domain.community.mapper.PostMapper;
+import com.ssafy.jobslab.global.dto.PageResponse;
+import com.ssafy.jobslab.global.error.ApiException;
+
+/**
+ * F1314·F1315 게시판·댓글·직무별 후기 (JOB-55).
+ * <p>
+ * 작성자 본인 확인은 여기서 한다. SecurityConfig 는 "로그인했는지"만 거르고(GET /api/posts/** 공개, 나머지 회원),
+ * "이 글의 작성자인지"는 글 행을 FOR UPDATE 로 잠근 뒤 author_id 와 요청자 id 를 비교한다.
+ * 남의 글·댓글은 403 NOT_AUTHOR 다. 글이 공개라 존재를 숨길 이유가 없다(명세 1.4: 404 는 남의 "비공개" 자원).
+ * <p>
+ * 비공개(visibility != PUBLIC) 글은 작성자에게만 보이고, 남에게는 404 로 숨긴다.
+ * <p>
+ * 잠금 순서: users 행(실험 연결·댓글 작성) → post 행 → comment 행. 거꾸로 잡는 곳이 없어 교착이 생기지 않는다.
+ */
+@Service
+@Transactional
+public class PostService {
+
+	public static final int MAX_PAGE_SIZE = 50;
+	public static final int MAX_KEYWORD = 50;
+
+	private final PostMapper mapper;
+	private final AnalysisInputLock userLock;
+
+	public PostService(PostMapper mapper, AnalysisInputLock userLock) {
+		this.mapper = mapper;
+		this.userLock = userLock;
+	}
+
+	@Transactional(readOnly = true)
+	public PageResponse<PostItem> list(String boardType, Long jobRoleId, String keyword, int page, int size) {
+		checkPage(page, size);
+		if (boardType != null && !boardType.isEmpty()) {
+			checkBoardType(boardType);
+		} else {
+			boardType = null;
+		}
+		String trimmed = keyword == null ? "" : keyword.trim();
+		if (trimmed.length() > MAX_KEYWORD) {
+			throw badRequest("INVALID_KEYWORD", "검색어는 " + MAX_KEYWORD + "자 이하로 주세요.");
+		}
+		String like = trimmed.isEmpty() ? null : escapeLike(trimmed);
+		var content = mapper.findPosts(boardType, jobRoleId, like, page * size, size).stream()
+				.map(r -> new PostItem(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.title(), r.anonymous(),
+						author(r), r.commentCount(), r.createdAt()))
+				.toList();
+		return new PageResponse<>(content, page, size, mapper.countPosts(boardType, jobRoleId, like));
+	}
+
+	/** viewerId 는 비로그인이면 null. */
+	@Transactional(readOnly = true)
+	public PostDetail get(Long viewerId, long id) {
+		PostRow r = visibleRow(viewerId, id);
+		return new PostDetail(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.experimentId(), r.title(),
+				r.body(), r.anonymous(), author(r), viewerId != null && viewerId == r.authorId(), r.commentCount(),
+				r.createdAt(), r.updatedAt());
+	}
+
+	public PostDetail create(long userId, PostRequest request) {
+		PostWrite write = validate(userId, request);
+		mapper.insertPost(write);
+		return get(userId, write.getId());
+	}
+
+	public PostDetail update(long userId, long id, PostRequest request) {
+		if (request.experimentId() != null) {
+			userLock.lock(userId); // 잠금 순서(users → post)를 지키려고 글보다 먼저 잡는다
+		}
+		lockOwnPost(userId, id); // 남의 글이면 입력 검사보다 먼저 403
+		PostWrite write = validate(userId, request);
+		write.setId(id);
+		mapper.updatePost(write);
+		return get(userId, id);
+	}
+
+	/** 댓글을 먼저 지우고 글을 지운다. 연결된 실험은 지우지 않는다(연결만 사라져 실험 삭제가 가능해진다). */
+	public void delete(long userId, long id) {
+		lockOwnPost(userId, id);
+		mapper.deleteCommentsByPost(id);
+		mapper.deletePost(id);
+	}
+
+	@Transactional(readOnly = true)
+	public PageResponse<CommentResponse> comments(Long viewerId, long postId, int page, int size) {
+		checkPage(page, size);
+		visibleRow(viewerId, postId);
+		var content = mapper.findComments(postId, page * size, size).stream().map(c -> comment(viewerId, c)).toList();
+		return new PageResponse<>(content, page, size, mapper.countComments(postId));
+	}
+
+	public CommentResponse addComment(long userId, long postId, String body) {
+		// 잠금 순서 users → post (update 와 같음). comment INSERT 는 FK 확인으로 users 행을 공유 잠금하므로,
+		// post 를 먼저 잡으면 같은 작성자의 글 수정(users → post)과 교착이 생긴다.
+		userLock.lock(userId);
+		// 글 행을 잠가 둔다. 글 삭제와 겹치면 삭제가 끝날 때까지 기다렸다가 404 가 된다(FK 오류 500 이 아니라).
+		PostLock post = mapper.lockPost(postId).orElseThrow(PostService::postNotFound);
+		if (!post.visibleTo(userId)) {
+			throw postNotFound();
+		}
+		CommentWrite write = new CommentWrite(postId, userId, body);
+		mapper.insertComment(write);
+		return comment(userId, mapper.findComment(write.getId()).orElseThrow());
+	}
+
+	public CommentResponse updateComment(long userId, long id, String body) {
+		lockOwnComment(userId, id);
+		mapper.updateComment(id, body);
+		return comment(userId, mapper.findComment(id).orElseThrow());
+	}
+
+	public void deleteComment(long userId, long id) {
+		lockOwnComment(userId, id);
+		mapper.deleteComment(id);
+	}
+
+	/**
+	 * 게시판·직무·실험 규칙. DB CHECK(REVIEW 면 job_role_id NOT NULL)보다 먼저 막아 500 대신 400 을 준다.
+	 * 실험은 본인의 COMPLETED 실험만 연결한다(회고 → 후기 공유).
+	 */
+	private PostWrite validate(long userId, PostRequest request) {
+		if (request.experimentId() != null) {
+			// 실험 삭제(ExperimentService.delete)·회원 탈퇴(WithdrawalService)와 같은 users 행 잠금. 다른 읽기보다 먼저 잡는다.
+			// 확인과 INSERT 사이에 실험이 지워져 FK 오류가 나거나, 연결 검사를 지난 실험 삭제가 실패하는 일을 막는다.
+			userLock.lock(userId);
+		}
+		checkBoardType(request.boardType());
+		if (PostDtos.REVIEW.equals(request.boardType()) && request.jobRoleId() == null) {
+			throw badRequest("JOB_ROLE_REQUIRED", "실험 후기는 직무를 골라야 해요.");
+		}
+		if (request.jobRoleId() != null && mapper.countJobRole(request.jobRoleId()) == 0) {
+			throw ApiException.notFound("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요.");
+		}
+		if (request.experimentId() != null) {
+			// 잠금 읽기(FOR UPDATE)라 MySQL REPEATABLE READ 에서도 앞선 스냅샷이 아닌 최신 값을 본다.
+			String status = mapper.findOwnedExperimentStatus(request.experimentId(), userId)
+					.orElseThrow(() -> ApiException.notFound("EXPERIMENT_NOT_FOUND", "실험을 찾을 수 없어요."));
+			if (!"COMPLETED".equals(status)) {
+				throw new ApiException(HttpStatus.CONFLICT, "EXPERIMENT_NOT_COMPLETED", "회고를 마친 실험만 후기에 연결할 수 있어요.");
+			}
+		}
+		return new PostWrite(userId, request.boardType(), request.jobRoleId(), request.experimentId(),
+				request.title().strip(), request.body(), Boolean.TRUE.equals(request.anonymous()));
+	}
+
+	private void lockOwnPost(long userId, long id) {
+		PostLock post = mapper.lockPost(id).orElseThrow(PostService::postNotFound);
+		if (!post.visibleTo(userId)) {
+			throw postNotFound(); // 남의 비공개 글은 존재를 숨긴다(명세 1.4)
+		}
+		if (post.authorId() != userId) {
+			throw notAuthor();
+		}
+	}
+
+	private void lockOwnComment(long userId, long id) {
+		long authorId = mapper.lockCommentAuthor(id)
+				.orElseThrow(() -> ApiException.notFound("COMMENT_NOT_FOUND", "댓글을 찾을 수 없어요."));
+		if (authorId != userId) {
+			throw notAuthor();
+		}
+	}
+
+	/** 비공개 글은 작성자에게만 보인다. 남에게는 없는 글과 같은 404. */
+	private PostRow visibleRow(Long viewerId, long id) {
+		PostRow r = mapper.findPost(id).orElseThrow(PostService::postNotFound);
+		if (!PostDtos.PUBLIC.equals(r.visibility()) && (viewerId == null || viewerId != r.authorId())) {
+			throw postNotFound();
+		}
+		return r;
+	}
+
+	private static Author author(PostRow r) {
+		return Author.of(r.anonymous(), r.authorId(), r.authorNickname(), r.authorRole(), r.authorStatus());
+	}
+
+	/** 댓글에는 익명이 없다 (comment 테이블에 칸이 없음). 탈퇴 회원 처리만 한다. */
+	private static CommentResponse comment(Long viewerId, CommentRow c) {
+		return new CommentResponse(c.id(), c.postId(),
+				Author.of(false, c.authorId(), c.authorNickname(), c.authorRole(), c.authorStatus()), c.body(),
+				viewerId != null && viewerId == c.authorId(), c.createdAt(), c.updatedAt());
+	}
+
+	private static void checkBoardType(String boardType) {
+		if (!PostDtos.BOARD_TYPES.contains(boardType)) {
+			throw badRequest("INVALID_BOARD_TYPE", "boardType 은 REVIEW·MENTOR_QA·FREE 중 하나로 주세요.");
+		}
+	}
+
+	private static void checkPage(int page, int size) {
+		if (page < 0 || size < 1 || size > MAX_PAGE_SIZE || (long) page * size > Integer.MAX_VALUE) {
+			throw badRequest("INVALID_PAGE", "page 는 0 이상, size 는 1~" + MAX_PAGE_SIZE + " 사이로 주세요.");
+		}
+	}
+
+	/** LIKE 패턴 문자(%, _)와 이스케이프 문자(!)를 글자 그대로 찾게 한다. 매퍼는 ESCAPE '!' 를 쓴다. */
+	static String escapeLike(String value) {
+		return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+	}
+
+	private static ApiException postNotFound() {
+		return ApiException.notFound("POST_NOT_FOUND", "게시글을 찾을 수 없어요.");
+	}
+
+	private static ApiException notAuthor() {
+		return new ApiException(HttpStatus.FORBIDDEN, "NOT_AUTHOR", "작성자만 고치거나 지울 수 있어요.");
+	}
+
+	private static ApiException badRequest(String code, String message) {
+		return new ApiException(HttpStatus.BAD_REQUEST, code, message);
+	}
+
+}
