@@ -36,8 +36,8 @@ export function handleHomeRequest({ method, url, loggedIn, userId }) {
   const listExperiments = (status) =>
     rows(handleExperimentRequest({ ...experimentRequest, params: { status, size: 50 } }))
   const inProgress = listExperiments('IN_PROGRESS')
-  // 진행 중 영역에는 아직 시작하지 않은 계획 실험도 함께 둔다(상태 배지로 구분한다). 최신 실험이 먼저다.
-  const ongoing = [...listExperiments('PLANNED'), ...inProgress].sort((a, b) => b.id - a.id)
+  // 백엔드처럼 시작 전 칸에는 계획(PLANNED) 실험만 둔다. 진행 중 실험은 회고할 실험 칸에 간다. 최신 실험이 먼저다.
+  const ongoing = listExperiments('PLANNED').sort((a, b) => b.id - a.id)
 
   const saved = rows(
     handlePostingRequest({
