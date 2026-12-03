@@ -23,7 +23,7 @@ PROMPT_JAVA = ROOT / "backend/src/main/java/com/ssafy/jobslab/domain/ai/service/
 POSTINGS = ROOT / "data/seed/postings_v1/job_posting.csv"
 DICTIONARY = ROOT / "data/seed/dictionary_v1/seed_dictionary_v1.sql"
 OUT = ROOT / "data/eval/extract_tune"
-OUT_EVAL = ROOT / "data/eval/extract_eval"  # 최종 평가(12/17~19)용. 프롬프트를 고친 뒤에는 쓰지 않는다
+OUT_EVAL = ROOT / "data/eval/extract_eval"  # 최종 평가(정답 확정 뒤)용. 프롬프트를 고친 뒤에는 쓰지 않는다
 
 BASE_URL = "https://gms.ssafy.io/gmsapi/api.openai.com/v1"
 MODEL = "gpt-4o-mini"
@@ -248,7 +248,7 @@ def main():
     parser.add_argument("--skip-existing", action="store_true", help="이미 결과 파일이 있는 공고는 건너뛴다")
     parser.add_argument("--split", default="TUNE", choices=["TUNE", "EVAL"],
                         help="평가용(EVAL)은 최종 평가 때만, --final-eval 과 함께")
-    parser.add_argument("--final-eval", action="store_true", help="평가용 실행 확인 (12/17~19, 프롬프트 고정 후 한 번)")
+    parser.add_argument("--final-eval", action="store_true", help="평가용 실행 확인 (정답 확정 뒤, 프롬프트 고정 후 한 번)")
     parser.add_argument("--report", metavar="VERSION", help="호출하지 않고 그 버전 결과의 자동 지표만 낸다")
     args = parser.parse_args()
     if args.split == "EVAL" and not args.final_eval:
