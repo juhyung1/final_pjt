@@ -2,8 +2,10 @@ package com.ssafy.jobslab.domain.posting;
 
 import java.net.URI;
 import java.sql.PreparedStatement;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import jakarta.validation.Valid;
@@ -11,6 +13,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,16 +32,27 @@ import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 public class ScrapController {
     public record Create(@NotNull @Positive Long postingId, @NotBlank @Size(max=50) String reason, @Size(max=500) String note) {}
     public record Edit(@NotBlank @Size(max=50) String reason, @Size(max=500) String note) {}
-    public record Scrap(long id, long postingId, String title, String company, LocalDate expiresAt,
+    /** expired: 저장 때 복사한 마감일(expiresAt)이 서울 기준 오늘보다 이전이면 true, 마감일이 없으면 false. 홈 savedPostings 와 같은 규칙. */
+    public record Scrap(long id, long postingId, String title, String company, LocalDate expiresAt, boolean expired,
                         String reason, String note, LocalDateTime savedAt) {}
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private final JdbcTemplate db;
     private final CurrentUser currentUser;
     private final AnalysisInputLock inputLock;
-    public ScrapController(JdbcTemplate db, CurrentUser currentUser, AnalysisInputLock inputLock) { this.db = db; this.currentUser = currentUser; this.inputLock = inputLock; }
+    private final Clock clock;
+    @Autowired
+    public ScrapController(JdbcTemplate db, CurrentUser currentUser, AnalysisInputLock inputLock) { this(db, currentUser, inputLock, Clock.system(SEOUL)); }
+    /** 테스트에서 오늘 날짜를 고정하려고 Clock 을 받는다. */
+    ScrapController(JdbcTemplate db, CurrentUser currentUser, AnalysisInputLock inputLock, Clock clock) { this.db = db; this.currentUser = currentUser; this.inputLock = inputLock; this.clock = clock; }
 
     private static final String SELECT = "SELECT id, posting_id, title_snapshot, company_snapshot, expires_at_snapshot, reason, note, saved_at FROM scrap WHERE user_id = ?";
     private List<Scrap> query(String sql, Object... args) {
-        return db.query(sql, (rs, n) -> new Scrap(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getString(4), rs.getObject(5, LocalDate.class), rs.getString(6), rs.getString(7), rs.getObject(8, LocalDateTime.class)), args);
+        LocalDate today = LocalDate.now(clock);
+        return db.query(sql, (rs, n) -> {
+            LocalDate expiresAt = rs.getObject(5, LocalDate.class);
+            return new Scrap(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getString(4), expiresAt,
+                    expiresAt != null && expiresAt.isBefore(today), rs.getString(6), rs.getString(7), rs.getObject(8, LocalDateTime.class));
+        }, args);
     }
     private Scrap get(long user, long id) {
         return query(SELECT + " AND id = ?", user, id).stream().findFirst().orElseThrow(() -> ApiException.notFound("SCRAP_NOT_FOUND", "관심 공고를 찾을 수 없어요."));
