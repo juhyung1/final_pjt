@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
 import {
@@ -65,11 +65,13 @@ async function load() {
 // 쪽 번호를 따로 들고 있으면 한 개를 건너뛰거나 빈 쪽만 계속 부른다. 겹쳐 받은 댓글은 id 로 한 번만 남긴다.
 // 댓글을 쓰거나 고치거나 지우면 commentsVer 를 올린다. 그 사이 받던 댓글 목록 응답은 요청 전 목록(base)을
 // 바탕으로 만든 것이라 방금 바꾼 내용을 되돌리므로 버린다("더 보기"를 다시 누르면 지금 목록 기준으로 받는다).
+// 버린 것이 첫 목록(reset)이면 기존 댓글을 아예 못 보게 되므로 지금 상태로 첫 목록을 다시 받는다.
 let commentsVer = 0
 async function loadComments(reset = false) {
   const mySeq = seq
   const myVer = reset ? ++commentsVer : commentsVer
   const base = reset ? [] : comments.value
+  let reloadFirst = false
   commentsLoading.value = true
   commentsError.value = null
   try {
@@ -77,15 +79,26 @@ async function loadComments(reset = false) {
       page: Math.floor(base.length / COMMENT_PAGE),
       size: COMMENT_PAGE,
     })
-    if (mySeq !== seq || myVer !== commentsVer) return
+    if (mySeq !== seq) return
+    if (myVer !== commentsVer) {
+      reloadFirst = reset
+      return
+    }
     const seen = new Set(base.map((c) => c.id))
     comments.value = [...base, ...data.content.filter((c) => !seen.has(c.id))]
     commentTotal.value = data.totalElements ?? comments.value.length
   } catch (e) {
-    if (mySeq !== seq || myVer !== commentsVer) return
+    if (mySeq !== seq) return
+    if (myVer !== commentsVer) {
+      reloadFirst = reset
+      return
+    }
     commentsError.value = toApiError(e)
   } finally {
-    if (mySeq === seq) commentsLoading.value = false
+    if (mySeq === seq) {
+      commentsLoading.value = false
+      if (reloadFirst) loadComments(true)
+    }
   }
 }
 
@@ -217,6 +230,11 @@ async function onRemoveComment() {
 // 뒤로·앞으로 가기로 다른 글로 옮기면 Vue Router 가 이 화면을 다시 쓴다. 이전 글에 묶인 확인창·입력을 닫고 비운 뒤 새 글을 부른다.
 // (확인창이 열린 채 남으면 삭제가 지금 주소의 다른 글로 가고, 진행 중이던 요청 응답은 위 seq 확인으로 버린다.)
 // immediate watch 는 선언 순간 돌기 때문에 위의 ref 가 모두 만들어진 뒤인 맨 끝에 둔다.
+// 화면을 떠난 뒤 도착한 응답(예: 글 삭제 뒤 목록으로 이동)이 다른 화면에 있는 사용자를 끌고 가지 않게 한다.
+onBeforeUnmount(() => {
+  seq++
+})
+
 function resetPostUi() {
   deleteOpen.value = false
   deleteError.value = ''
