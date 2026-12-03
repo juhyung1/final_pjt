@@ -275,7 +275,8 @@ jobs:
                   result = api(f'/pulls/{number}/merge', 'PUT', {'sha': head, 'merge_method': 'merge'})
               except urllib.error.HTTPError as error:
                   if error.code in (403, 405, 409, 422):
-                      notify(pr, False, 'GitHub가 병합을 허용하지 않음')
+                      print(f'PR #{number}: merge API returned HTTP {error.code}', flush=True)
+                      notify(pr, False, f'GitHub가 병합을 허용하지 않음 (HTTP {error.code})')
                       return
                   if error.code >= 500 or error.code in (408, 429):
                       print(f'PR #{number}: merge API returned HTTP {error.code}; reconciling')
