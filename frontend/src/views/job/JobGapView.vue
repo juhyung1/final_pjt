@@ -61,9 +61,19 @@ function fill() {
   router.push({ name: 'ExperimentProposal', query: { jobRoleId: id.value } })
 }
 
-// "이 역량이 필요한 공고": 공고 검색(S-19)의 직무 + 내 공백 역량 필터. 이 필터는 특정 역량이 아니라 내 공백 전체 기준이다.
-function viewPostings() {
-  router.push({ name: 'PostingList', query: { jobRoleId: id.value, gapOnly: 'true' } })
+// "이 역량이 필요한 공고 보기": 공고 검색(S-19)에 직무 + 그 역량(competencyId)을 넘긴다.
+// 공백 분석의 건수가 마감 공고를 포함하므로 includeExpired 도 켜서 두 화면의 건수가 맞게 한다.
+// competencyName 은 검색 화면 칩에 보여 줄 이름일 뿐이다(표시 전용).
+function postingsTo(item) {
+  return {
+    name: 'PostingList',
+    query: {
+      jobRoleId: id.value,
+      competencyId: String(item.competencyId),
+      competencyName: item.name,
+      includeExpired: 'true',
+    },
+  }
 }
 
 // 근거 있는 역량의 "보기"는 가장 최근 기록(experienceIds[0]) 하나로만 연결한다. 여러 건이면 건수만 보여 준다.
@@ -127,9 +137,9 @@ function experienceTo(item) {
               </div>
               <div class="row__actions">
                 <BaseButton size="sm" @click="fill">이 역량 채우기</BaseButton>
-                <BaseButton size="sm" variant="secondary" @click="viewPostings">
-                  이 역량이 필요한 공고
-                </BaseButton>
+                <RouterLink class="row__link" :to="postingsTo(item)">
+                  이 역량이 필요한 공고 보기
+                </RouterLink>
               </div>
             </li>
           </ul>
@@ -153,6 +163,11 @@ function experienceTo(item) {
                 내 기록 {{ item.experienceIds.length }}건
                 <RouterLink :to="experienceTo(item)">(보기)</RouterLink>
               </p>
+              <div class="row__actions">
+                <RouterLink class="row__link" :to="postingsTo(item)">
+                  이 역량이 필요한 공고 보기
+                </RouterLink>
+              </div>
             </li>
           </ul>
           <p v-else class="muted">아직 근거가 확인된 역량이 없어요.</p>
@@ -244,6 +259,11 @@ function experienceTo(item) {
 .row__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.row__link {
+  font-size: var(--font-size-sm);
 }
 </style>

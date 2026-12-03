@@ -696,6 +696,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
     .trim()
     .toLowerCase()
   const skillId = params.skillId ? Number(params.skillId) : null
+  const competencyId = params.competencyId ? Number(params.competencyId) : null
   const requiredOnly = params.requirementType === 'REQUIRED'
 
   const rows = postings
@@ -716,6 +717,10 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
         p.requirements.some(
           (r) => r.skillId === skillId && (!requiredOnly || r.requirementType === 'REQUIRED'),
         ),
+    )
+    // 역량 필터: 요구 역량이 그 역량이면 통과한다. mock 은 역량 id 가 기술 id 와 같아 요구 항목의 competencyId 만 본다.
+    .filter(
+      (p) => competencyId === null || p.requirements.some((r) => r.competencyId === competencyId),
     )
     .filter((p) => !gapOnly || hasGap(p))
 

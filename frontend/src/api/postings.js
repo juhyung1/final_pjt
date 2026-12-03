@@ -112,7 +112,7 @@ function normalizePosting(item) {
 /**
  * GET /postings — 등록 공고 검색. 응답은 { content, page, size, totalElements }.
  * recommended 정렬과 gapOnly 는 로그인이 필요하다. 호출하는 쪽이 비회원이면 보내지 않는다.
- * @param {{jobRoleId?: string, keyword?: string, skillId?: string, requirementType?: string, career?: string, gapOnly?: boolean, includeExpired?: boolean, sort?: string, page?: number, size?: number}} params
+ * @param {{jobRoleId?: string, keyword?: string, skillId?: string, competencyId?: string, requirementType?: string, career?: string, gapOnly?: boolean, includeExpired?: boolean, sort?: string, page?: number, size?: number}} params
  */
 export async function listPostings(params) {
   const { data } = await http.get('/postings', { params: cleanParams(params) })

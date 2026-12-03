@@ -63,5 +63,6 @@
 | 관심 공고 마감 배지(서버 `expired`) | [ScrapListView.vue](../frontend/src/views/job/ScrapListView.vue) | [변경 기록](ares-0410/changes/2026-12-03-관심-공고-마감-배지.md) |
 | 2단계 통합 점검 (W2-12) | [HomeView.vue](../frontend/src/views/record/HomeView.vue) | [변경 기록](ares-0410/changes/2026-12-03-2단계-통합-점검.md) |
 | WBS 상태 재동기화 (12/03) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-03-WBS-상태-재동기화.md) |
+| 공백 분석 역량별 공고 링크·공고 검색 역량 칩 (W2-10) | [JobGapView.vue](../frontend/src/views/job/JobGapView.vue) · [PostingListView.vue](../frontend/src/views/job/PostingListView.vue) | [변경 기록](ares-0410/changes/2026-12-03-역량별-공고-링크.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
