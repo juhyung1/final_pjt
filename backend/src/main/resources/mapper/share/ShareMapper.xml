@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 ShareDtos 의 *Row 와 맞춘다. -->
+<!-- 모든 select 에 flushCache="true". MyBatis 는 한 트랜잭션(SqlSession) 안에서 같은 문장·같은 값의 select 를 다시 부르면
+     DB 를 읽지 않고 처음 결과를 돌려준다. 잠금을 기다린 뒤 다시 읽는 쿼리(countOpen 등)가 처음 결과를 받으면 확인이 되지 않으므로
+     이 매퍼의 읽기는 늘 DB 에서 읽는다. -->
+<mapper namespace="com.ssafy.jobslab.domain.share.mapper.ShareMapper">
+
+  <!-- ===== 내 공유 (회원) ===== -->
+
+  <select id="lockShare" flushCache="true" resultType="com.ssafy.jobslab.domain.share.dto.ShareDtos$ShareLock">
+    SELECT id, snapshot_id, job_role_id, include_experiences, show_nickname
+    FROM share_link WHERE id = #{id} AND owner_id = #{ownerId} FOR UPDATE
+  </select>
+
+  <select id="countOpen" flushCache="true" resultType="int">
+    SELECT COUNT(*) FROM share_link
+    WHERE owner_id = #{ownerId} AND revoked_at IS NULL AND expires_at > #{now}
+  </select>
+
+  <!-- 토큰 원문은 칸이 없다. 해시만 넣는다. 시각은 모두 앱(서울 시각)이 넣어 DB 시간대와 섞이지 않는다. -->
+  <insert id="insertShare" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO share_link
+      (owner_id, snapshot_id, job_role_id, include_experiences, show_nickname, token_hash, expires_at, created_at)
+    VALUES
+      (#{ownerId}, #{snapshotId}, #{jobRoleId}, #{includeExperiences}, #{showNickname}, #{tokenHash}, #{expiresAt}, #{createdAt})
+  </insert>
+
+  <update id="revokeIfOpen">
+    UPDATE share_link SET revoked_at = #{now}
+    WHERE id = #{id} AND revoked_at IS NULL AND expires_at > #{now}
+  </update>
+
+  <select id="findShares" flushCache="true" resultType="com.ssafy.jobslab.domain.share.dto.ShareDtos$ShareRow">
+    SELECT s.id, s.job_role_id, jr.name, s.expires_at, s.revoked_at, s.created_at, s.last_viewed_at, s.view_count,
+           s.include_experiences, s.show_nickname
+    FROM share_link s
+    JOIN job_role jr ON jr.id = s.job_role_id
+    WHERE s.owner_id = #{ownerId}
+    ORDER BY s.created_at DESC, s.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countShares" flushCache="true" resultType="long">
+    SELECT COUNT(*) FROM share_link WHERE owner_id = #{ownerId}
+  </select>
+
+  <!-- ===== 공개 조회 (비회원) ===== -->
+
+  <select id="findByTokenHash" flushCache="true" resultType="com.ssafy.jobslab.domain.share.dto.ShareDtos$PublicShareRow">
+    SELECT s.id, s.owner_id, s.snapshot_id, s.job_role_id, s.include_experiences, s.show_nickname, s.expires_at,
+           s.revoked_at, u.nickname
+    FROM share_link s
+    JOIN users u ON u.id = s.owner_id
+    WHERE s.token_hash = #{tokenHash}
+  </select>
+
+  <update id="recordView">
+    UPDATE share_link SET view_count = view_count + 1, last_viewed_at = #{now} WHERE id = #{id}
+  </update>
+
+  <!-- 멘토에게 보이는 근거 경험: 날짜·종류·작업 내용·역량 태그 이름·수준만. 체크인(checkin)과 결과물 링크(output_link)는 읽지 않는다.
+       분석 화면의 근거 쿼리(AnalysisMapper.findEvidenceExperiences)와 같은 조건이고 종류(e.type)만 더했다. -->
+  <select id="findSharedExperiences" flushCache="true" resultType="com.ssafy.jobslab.domain.share.dto.ShareDtos$SharedExperienceRow">
+    SELECT e.id, e.done_date, e.type, e.task, c.display_name, ec.level
+    FROM analysis_evidence ae
+    JOIN experience e ON e.id = ae.source_id
+    JOIN experience_competency ec ON ec.experience_id = e.id
+    JOIN role_competency rc ON rc.competency_id = ec.competency_id AND rc.job_role_id = #{jobRoleId}
+    JOIN competency c ON c.id = ec.competency_id
+    WHERE ae.snapshot_id = #{snapshotId} AND ae.source_type = 'EXPERIENCE'
+    ORDER BY e.done_date, e.id, c.id
+  </select>
+
+</mapper>
