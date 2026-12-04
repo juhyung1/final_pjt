@@ -417,6 +417,54 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 
 - 서버가 떠 있는지만 확인하는 용도다(`HealthController`). 화면 기능이 아니라서 위 목록에는 넣지 않았다.
 
+### 2.13 팀 초대·작업 피드백 = JL11 (유예린)
+
+모두 회원 전용이다(`SecurityConfig` 변경 없음). 설계는 [JL11 설계](ares-0410/decisions/2026-12-04-JL11-팀-초대-피드백-설계.md), 변경 기록은 [팀 초대·작업 피드백 A안](ares-0410/changes/2026-12-04-팀-초대-피드백-A.md)이다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| POST | `/api/teams` | `name`(1~30자) | 201 `TeamResponse`. 이미 팀이 있으면 409 `ALREADY_IN_TEAM` |
+| POST | `/api/teams/join` | `inviteCode`(8자) | 200 `TeamResponse`. 없는 코드 404 `INVITE_CODE_NOT_FOUND`, 이미 팀 있음 409 `ALREADY_IN_TEAM`, 정원 초과 409 `TEAM_FULL` |
+| GET | `/api/teams/me` | - | 200 `TeamResponse`. 팀이 없으면 404 `NOT_IN_TEAM` |
+| DELETE | `/api/teams/me/membership` | - | 204 (팀이 없어도 204). 마지막 팀원이 나가면 팀·공유·피드백을 지운다 |
+| POST | `/api/teams/me/shares` | `experienceId` | 201 `{experienceId, shared: true}`. 팀 없음 404 `NOT_IN_TEAM`, 남의·없는 경험 404 `EXPERIENCE_NOT_FOUND`, 이미 공유 409 `ALREADY_SHARED` |
+| DELETE | `/api/teams/me/shares/{experienceId}` | - | 204 (이미 꺼져 있어도 204). 남의·없는 경험 404 `EXPERIENCE_NOT_FOUND` |
+| GET | `/api/teams/me/shares` | page, size(1-50) | 200 페이지 `{content:[SharedItem], page, size, totalElements}`, 최근 공유 순. 팀 없음 404 `NOT_IN_TEAM` |
+| GET | `/api/experiences/{id}/feedbacks` | - | 200 `{shared, items:[FeedbackItem]}`. 주인·같은 팀의 지금 팀원만. 그 밖은 404 `EXPERIENCE_NOT_FOUND` |
+| POST | `/api/experiences/{id}/feedbacks` | `body`(1~500자) | 201 `FeedbackItem`. 내 기록 403 `OWN_EXPERIENCE`. 공유 안 된·다른 팀·없는 경험 404 `EXPERIENCE_NOT_FOUND` |
+| DELETE | `/api/feedbacks/{id}` | - | 204. 쓴 사람은 언제나 지운다. 볼 수 있는 다른 사람은 403 `NOT_AUTHOR`, 볼 수 없는 사람·없는 피드백은 404 `FEEDBACK_NOT_FOUND` |
+| POST | `/api/feedbacks/{id}/adoption` | - | 200 `FeedbackItem`(이미 채택돼도 200). 주인이 아니고 볼 수 있으면 403 `NOT_OWNER`, 볼 수 없으면 404 `FEEDBACK_NOT_FOUND` |
+| DELETE | `/api/feedbacks/{id}/adoption` | - | 204 (채택돼 있지 않아도 204). 오류는 위와 같다 |
+
+```json
+POST /api/teams   {"name": "백엔드 스터디"}
+201 {"id": 1, "name": "백엔드 스터디", "inviteCode": "ABCD2345", "memberCount": 1,
+     "members": [{"id": 12, "nickname": "가나다", "me": true}]}
+
+GET /api/teams/me/shares?page=0&size=20
+200 {"content": [{"experienceId": 5, "owner": {"id": 12, "nickname": "가나다"}, "doneDate": "2026-12-02", "type": "PROJECT",
+      "task": "회원 API 만들기", "competencies": [{"competencyId": 1, "name": "REST API 설계", "level": 2}],
+      "feedbackCount": 2, "mine": true}], "page": 0, "size": 20, "totalElements": 1}
+
+GET /api/experiences/5/feedbacks
+200 {"shared": true, "items": [{"id": 3, "author": {"id": 14, "nickname": "라마바", "withdrawn": false},
+      "body": "에러 코드를 표로 정리하면 더 보여요.", "adopted": false, "createdAt": "2026-12-03T09:00:00", "mine": false}]}
+```
+
+(예시 닉네임·코드는 가짜 값이다.)
+
+- 1인 1팀이다. 만들기·합류·공유는 `users` 행을 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한다(탈퇴와 겹치면 401). 같은 사람이 동시에 두 번 합류하면 한 번만 되고 나머지는 409 `ALREADY_IN_TEAM`이다.
+- 서버가 검사한다(DB CHECK 없음): 팀 이름 1~30자(앞뒤 공백 제거), 피드백 1~500자, 초대 코드는 `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` 32글자 중 8자(0·O·1·I 제외, 입력은 소문자도 받아 대문자로 바꿈). 코드는 `SecureRandom`으로 만들고 겹치면 다시 만든다. 만료 없음, 정원 10명, 합류 시도 횟수 제한 없음. 형식이 틀린 입력은 400 `VALIDATION_FAILED`(`fieldErrors`).
+- 이미 팀이 있는 사람이 합류를 요청하면 코드를 찾기 전에 409 `ALREADY_IN_TEAM`이다(코드를 바꿔 넣어 다른 팀을 알아내지 못하게 한다).
+- `TeamResponse`는 `{id, name, inviteCode, memberCount, members:[{id, nickname, me}]}`다. 만들기·합류·조회가 같은 모양이다(설계서의 만들기 응답 `{id, name, inviteCode, memberCount}`의 상위집합).
+- 공유된 작업 목록과 피드백 읽기·쓰기는 **지금** 같은 팀의 팀원에게만 열린다. 팀을 나가면 바로 404다. 공유를 끄면 팀원에게는 404이고 주인은 계속 볼 수 있다.
+- 팀원에게 보이는 것은 한 일(`task`)·날짜·종류·역량 태그뿐이다. 체크인·결과물 링크·이름·아이디는 응답에 없다. 사람은 닉네임으로만 나온다.
+- 피드백 목록: 주인은 그 경험에 달린 피드백을 모두 보고, 팀원은 자기 팀에 달린 것만 본다. 작성 순(오래된 것부터). `shared`는 그 경험이 지금 내 팀에 공유 중인지다. `author`는 `{id, nickname, withdrawn}`이고 탈퇴한 사람은 `{id: null, nickname: "탈퇴한 사용자", withdrawn: true}`다. `mine`은 내가 쓴 것인지다.
+- 채택은 **표시만** 한다. 분석 점수·근거·AI 브리핑에는 반영하지 않는다(경험 상세 S-08의 "채택한 피드백"에만 보인다). 작성자가 피드백을 지우면 채택도 함께 사라진다.
+- 팀을 나가면 내 공유는 모두 취소되고 내가 쓴 피드백은 남는다. 마지막 팀원이 나가면 팀·공유·피드백이 지워진다(채택한 피드백도 함께 사라진다). 경험을 지우면 그 공유·피드백도 함께 지워진다. 회원 탈퇴는 이인지 PR(#158)의 삭제 순서를 따른다.
+- 설계서에 없던 선택(12/04 유예린): `ALREADY_SHARED`(409)를 새로 두었고, 나가기·공유 취소·채택 취소는 되풀이해도 204(채택은 200)로 한다. 피드백 삭제는 쓴 사람이면 팀을 나갔어도 허용한다.
+- 알려진 한계: 마지막 팀원이 나가면 팀이 지워지면서, 먼저 나간 팀원의 경험에 달려 채택돼 있던 피드백도 함께 지워진다. 마지막 팀원이 탈퇴하면 빈 팀이 남는다(이인지 PR #158의 테스트가 이 동작을 확인한다).
+
 ---
 
 ## 3. ERD 초안 v1.3과 맞춘 값

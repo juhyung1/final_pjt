@@ -163,6 +163,12 @@ const routes = [
     meta: { auth: true },
   },
   {
+    path: '/team',
+    name: 'Team',
+    component: () => import('@/views/team/TeamView.vue'),
+    meta: { auth: true },
+  },
+  {
     path: '/admin/postings',
     name: 'AdminPosting',
     component: () => import('@/views/admin/AdminPostingView.vue'),
