@@ -22,6 +22,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          # Maven Central 429(요청 과다)로 빌드가 실패하지 않게 의존성과 wrapper를 캐시한다.
+          cache: gradle
+          cache-dependency-path: |
+            backend/*.gradle*
+            backend/gradle/wrapper/gradle-wrapper.properties
       - name: Build and test backend
         working-directory: backend
         run: bash ./gradlew --no-daemon clean build
