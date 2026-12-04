@@ -215,7 +215,12 @@ def ops_report(db, tables, date_from, date_to, excludes, min_n):
     rows = []
     for (feature, version), js in sorted(groups.items(), key=lambda kv: (feature_rank(kv[0][0]), kv[0][1])):
         status = Counter(j["status"] for j in js)
-        cs = [c for j in js for c in by_job.get(j["id"], [])]
+        all_rows = [c for j in js for c in by_job.get(j["id"], [])]
+        # AiJobRunner.fail(jobId, null, null, 코드) 는 모델을 부르지 않은 실패(입력 준비·결과 저장 실패,
+        # 분석·공고 삭제 등)에도 기록 한 줄을 남긴다. 이 줄은 latency_ms 가 비어 있다. 모델 호출은
+        # 클라이언트 오류까지 늘 지연을 적으므로, 호출 단위 지표는 지연이 있는 줄만 센다.
+        # 작업의 최종 실패 코드(finalFailureCodes)는 이 줄까지 포함해 마지막 줄로 본다.
+        cs = [c for c in all_rows if to_int(c["latency"]) is not None]
         kinds = [code_of(c["err"]) if c["err"] else None for c in cs]
         val_fail = sum(1 for k in kinds if k and k[0] == "검증")
         call_err = sum(1 for k in kinds if k and k[0] == "호출")
@@ -224,7 +229,10 @@ def ops_report(db, tables, date_from, date_to, excludes, min_n):
         final = Counter()
         for j in js:
             if j["status"] == "FAILED" and by_job.get(j["id"]) and by_job[j["id"]][-1]["err"]:
-                kind, code = code_of(by_job[j["id"]][-1]["err"])
+                last = by_job[j["id"]][-1]
+                kind, code = code_of(last["err"])
+                if to_int(last["latency"]) is None:  # 모델 호출 없이 끝난 실패(입력 준비·결과 저장 등)
+                    kind = "작업"
                 final[f"{kind}:{code}"] += 1
         lat = [to_int(c["latency"]) for c in cs if to_int(c["latency"]) is not None]
         tok = [to_int(c["tokens"]) for c in cs if to_int(c["tokens"]) is not None]
@@ -238,7 +246,8 @@ def ops_report(db, tables, date_from, date_to, excludes, min_n):
             "successRate": pct(status["SUCCEEDED"], len(js)),
             "cacheHits": sum(1 for j in succeeded if not by_job.get(j["id"])),
             "succeededWithoutValidatedResult": sum(1 for j in succeeded if not results.get(j["id"])) if has_result else None,
-            "calls": len(cs), "validationFailCalls": val_fail, "callErrorCalls": call_err,
+            "calls": len(cs), "nonCallFailureRows": len(all_rows) - len(cs),
+            "validationFailCalls": val_fail, "callErrorCalls": call_err,
             "validationFailRate": pct(val_fail, len(cs)), "callErrorRate": pct(call_err, len(cs)),
             "callCodes": dict(Counter(f"{k[0]}:{k[1]}" for k in kinds if k).most_common()),
             "finalFailureCodes": dict(final.most_common()),
@@ -502,6 +511,8 @@ def fake_db():
         (6, 3, "EXTRACT", "FAILED", "extract-v4", "2026-12-03 12:00:00"),        # 호출 오류
         (7, 2, "BRIEFING", "FAILED", "briefing-v1", "2026-12-03 13:00:00"),      # 테스트 계정
         (8, 1, "COVER_DRAFT", "RUNNING", None, "2026-12-04 08:00:00"),           # 버전 미기록·진행 중
+        (9, 1, "POSTING_HELPER", "FAILED", "posting-helper-v1", "2026-12-05 09:00:00"),   # 응답은 통과, 결과 저장 실패
+        (10, 1, "POSTING_HELPER", "FAILED", "posting-helper-v1", "2026-12-05 10:00:00"),  # 입력 준비 실패(호출 없음)
     ]
     c.executemany("INSERT INTO ai_job VALUES (?,?,?,?,?,?)", jobs)
     calls = [  # job, tokens, latency, error
@@ -511,6 +522,8 @@ def fake_db():
         (4, 200, 1500, None),
         (6, None, 800, "AI_TIMEOUT"),
         (7, 50, 500, "AI_INVALID_OUTPUT:INVALID_JSON"),
+        (9, 150, 1200, None), (9, None, None, "AI_JOB_FAILED"),  # AiJobRunner.fail(jobId, null, null, 코드)
+        (10, None, None, "ANALYSIS_INVALIDATED"),
     ]
     c.executemany("INSERT INTO ai_call_log (ai_job_id, token_usage, latency_ms, validation_error) VALUES (?,?,?,?)", calls)
     c.executemany("INSERT INTO ai_result (ai_job_id, validated) VALUES (?,?)", [(1, 1), (2, 1), (4, 1), (5, 1)])
@@ -550,6 +563,10 @@ def self_test():
     nv = rows[("COVER_DRAFT", NO_VERSION)]
     assert nv["unfinished"] == 1 and nv["calls"] == 0 and nv["p95LatencyMs"] is None, nv
     assert rep["b1"]["status"] == "미연결"
+    ph = rows[("POSTING_HELPER", "posting-helper-v1")]  # 모델 호출이 아닌 실패 줄은 호출 지표에서 뺀다
+    assert (ph["calls"], ph["nonCallFailureRows"], ph["callErrorCalls"], ph["validationFailCalls"]) == (1, 2, 0, 0), ph
+    assert ph["callErrorRate"] == 0.0 and ph["callCodes"] == {} and ph["p95LatencyMs"] == 1200, ph
+    assert ph["finalFailureCodes"] == {"작업:AI_JOB_FAILED": 1, "작업:ANALYSIS_INVALIDATED": 1}, ph["finalFailureCodes"]
 
     # 테스트 계정 제외 + 기간
     rep2 = build(ns(exclude_login=["test%"]), db, today)
