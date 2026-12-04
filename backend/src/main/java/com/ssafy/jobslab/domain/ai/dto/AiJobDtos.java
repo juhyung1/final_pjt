@@ -11,8 +11,11 @@ public final class AiJobDtos {
 	private AiJobDtos() {
 	}
 
-	/** feature 는 BRIEFING(snapshotId)·EXPERIMENT(snapshotId?·jobRoleId)·RETRO(experimentId)를 받는다. */
-	public record CreateRequest(@NotBlank String feature, Long snapshotId, Long jobRoleId, Long experimentId) {
+	/**
+	 * feature 는 BRIEFING(snapshotId)·EXPERIMENT(snapshotId?·jobRoleId)·RETRO(experimentId)·POSTING_HELPER(postingId)를 받는다.
+	 */
+	public record CreateRequest(@NotBlank String feature, Long snapshotId, Long jobRoleId, Long experimentId,
+			Long postingId) {
 	}
 
 	/**
@@ -164,6 +167,18 @@ public final class AiJobDtos {
 		public String getName() {
 			return name;
 		}
+	}
+
+	/** 공고 도우미(POSTING_HELPER)가 보는 공고. 본문은 보내지 않아서 칸에 없다. */
+	public record HelperPostingRow(long id, String title, String company, String jobRoleName, String evalSplit) {
+	}
+
+	/** 공고 도우미에 줄 내 경험 한 건. 산출물 링크는 보내지 않는다. */
+	public record HelperExperienceRow(long id, java.time.LocalDate doneDate, String type, String task) {
+	}
+
+	/** 경험에 붙은 역량 이름 한 줄. */
+	public record HelperCompetencyRow(long experienceId, String name) {
 	}
 
 	/** 검수된 공고 요구 문장 한 줄. */

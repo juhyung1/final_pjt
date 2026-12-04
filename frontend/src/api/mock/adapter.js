@@ -8,7 +8,12 @@ import { handleCompareRequest } from './compare'
 import { handleChallengeRequest } from './challenges'
 import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
-import { handleGapRequest, handlePostingRequest } from './postings'
+import {
+  checkHelperPosting,
+  handleGapRequest,
+  handlePostingRequest,
+  postingHelperResult,
+} from './postings'
 import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
 import { handleShareRequest } from './shares'
@@ -68,7 +73,9 @@ function jobView(job) {
         ? briefingResult(job.snapshotId)
         : job.feature === 'RETRO'
           ? retroCoachingResult(job.experimentId)
-          : { summary: '테스트용 AI 결과입니다. (mock)' },
+          : job.feature === 'POSTING_HELPER'
+            ? postingHelperResult(job.postingId)
+            : { summary: '테스트용 AI 결과입니다. (mock)' },
   }
 }
 
@@ -181,9 +188,18 @@ function handle(config) {
         errorBody('JOB_ROLE_REQUIRED', '실험할 직무(jobRoleId)를 골라 주세요.'),
       )
     }
+    if (body.feature === 'POSTING_HELPER') {
+      if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+      if (!body.postingId) {
+        return respond(config, 400, errorBody('POSTING_REQUIRED', '도우미를 쓸 공고(postingId)를 골라 주세요.'))
+      }
+      const rejected = checkHelperPosting(body.postingId)
+      if (rejected) return respond(config, rejected.status, rejected.data)
+    }
     const job = {
       id: nextJobId++,
       feature: body.feature,
+      postingId: body.postingId ?? null,
       snapshotId: body.snapshotId ?? null,
       fail: body.fail === true,
       experimentId: body.experimentId ?? null,

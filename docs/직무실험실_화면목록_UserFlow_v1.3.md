@@ -44,7 +44,7 @@
 | S-17 | 직무 목록 | `/jobs` | 직무 4종 비교·검색 | `GET /job-roles` | 공개 |
 | S-18 | 직무 상세 | `/jobs/:id` | 하는 일·핵심 역량·예시 작업·출처, 기준선 대비 내 기록 | `GET /job-roles/{id}`, `GET .../baseline` | 공개 (기준선은 회원) |
 | S-19 | 공고 검색 | `/postings` | 탭: 등록 공고 / 실시간 공공기관. 등록: 직무·키워드·기술·필수/우대·경력·내 공백 역량 필터, 정렬 마감 임박순(기본)·추천순(로그인 시), 마감 포함 토글. 실시간: 키워드 + 추천 키워드 버튼 (실시간 목록은 추천순 안 씀) | `GET /postings`, `GET /postings/live`, `GET /skills` | 공개 |
-| S-20 | 공고 상세 | `/postings/:id` | 요구 역량·인용 문장·원문 링크, 스크랩 | `GET /postings/{id}`, `POST /scraps` | 공개 (스크랩은 회원) |
+| S-20 | 공고 상세 | `/postings/:id` | 요구 역량(필수·우대 2열)·인용 문장·원문 링크, 스크랩, AI 공고 도우미(요약·공백 역량·예상 면접 질문) | `GET /postings/{id}`, `POST /scraps`, `POST /ai-jobs` (POSTING_HELPER) | 공개 (스크랩은 회원) |
 | S-21 | 관심 공고 | `/scraps` | 저장 이유 수정·삭제, 마감 표시 | `GET·PATCH·DELETE /scraps` | 회원 |
 | S-22 | 경험 공백 분석 | `/jobs/:id/gap` | 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율 | `GET /postings/gap` | 회원 |
 
@@ -55,8 +55,8 @@
 | S-23 | 게시판 목록 | `/community?board=` | 탭: 실험 후기·멘토 Q&A·자유, 직무 필터, 검색 | `GET /posts` | 공개 | 이인지 |
 | S-24 | 게시글 상세 | `/community/:id` | 본문, 댓글 작성·수정·삭제, 멘토 표시 | `GET·DELETE /posts/{id}`, `/posts/{id}/comments`, `/comments/{id}` | 공개 (작성은 회원) | 이인지 |
 | S-25 | 게시글 작성·수정 | `/community/new`, `/community/:id/edit` | 게시판 선택, 후기면 직무 필수, 익명, 회고에서 불러오기 | `POST·PATCH /posts` | 회원 | 이인지 (후기 부분은 유예린과 공동) |
-| S-26 | 챌린지 목록 | `/challenges` | 진행 중 챌린지 | `GET /challenges` | 회원 | 유예린 |
-| S-27 | 챌린지 상세 | `/challenges/:id` | 참여·취소, 체크인·실험으로 인증, 달성도 | `GET /challenges/{id}`, `/participation`, `/certifications` | 회원 | 유예린 |
+| S-26 | 챌린지 목록 | `/community/challenges` (12/04 이동) | 진행 중 챌린지 | `GET /challenges` | 회원 | 유예린 |
+| S-27 | 챌린지 상세 | `/community/challenges/:id` (12/04 이동) | 참여·취소, 체크인·실험으로 인증, 달성도 | `GET /challenges/{id}`, `/participation`, `/certifications` | 회원 | 유예린 |
 
 ### 1.5 운영자 (A-01 이인지 · A-02~A-04 임주형)
 

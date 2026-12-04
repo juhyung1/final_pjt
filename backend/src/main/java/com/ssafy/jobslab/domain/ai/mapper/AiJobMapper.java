@@ -9,6 +9,9 @@ import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CompetencyRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ExtractPostingRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperCompetencyRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperExperienceRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperPostingRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.PastExperimentRow;
@@ -99,5 +102,15 @@ public interface AiJobMapper {
 			@Param("skillId") Long skillId);
 
 	void insertRequirement(RequirementInsert requirement);
+
+	// ---- 공고 도우미 (POSTING_HELPER, S-20) ----
+
+	/** 본문 없이 공고 기본 칸만. */
+	Optional<HelperPostingRow> findPostingForHelper(long postingId);
+
+	/** 내 경험 최근순. 다른 사람 것은 읽지 않는다. */
+	List<HelperExperienceRow> findRecentExperiencesForHelper(@Param("userId") long userId, @Param("limit") int limit);
+
+	List<HelperCompetencyRow> findExperienceCompetencyNames(@Param("experienceIds") List<Long> experienceIds);
 
 }

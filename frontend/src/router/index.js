@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { communityRoutes } from './communityRoutes'
 
 // S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
 // meta.auth: 회원 전용, meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면, 없으면 공개.
@@ -128,40 +129,8 @@ const routes = [
     component: () => import('@/views/job/JobGapView.vue'),
     meta: { auth: true },
   },
-  {
-    path: '/community',
-    name: 'CommunityList',
-    component: () => import('@/views/community/CommunityListView.vue'),
-  },
-  {
-    path: '/community/:id',
-    name: 'PostDetail',
-    component: () => import('@/views/community/PostDetailView.vue'),
-  },
-  {
-    path: '/community/new',
-    name: 'PostNew',
-    component: () => import('@/views/community/PostFormView.vue'),
-    meta: { auth: true },
-  },
-  {
-    path: '/community/:id/edit',
-    name: 'PostEdit',
-    component: () => import('@/views/community/PostFormView.vue'),
-    meta: { auth: true },
-  },
-  {
-    path: '/challenges',
-    name: 'ChallengeList',
-    component: () => import('@/views/challenge/ChallengeListView.vue'),
-    meta: { auth: true },
-  },
-  {
-    path: '/challenges/:id',
-    name: 'ChallengeDetail',
-    component: () => import('@/views/challenge/ChallengeDetailView.vue'),
-    meta: { auth: true },
-  },
+  // 커뮤니티·챌린지 경로는 communityRoutes.js 에 모았다 (경로 규칙을 노드 테스트로 확인하려고)
+  ...communityRoutes,
   {
     path: '/team',
     name: 'Team',

@@ -34,7 +34,7 @@ public class AiJobController {
 		this.currentUser = currentUser;
 	}
 
-	@Operation(summary = "AI 작업 요청", description = "feature=BRIEFING(snapshotId 필수) 또는 EXPERIMENT(snapshotId·jobRoleId 필수). "
+	@Operation(summary = "AI 작업 요청", description = "feature=BRIEFING(snapshotId 필수), EXPERIMENT(snapshotId·jobRoleId 필수), RETRO(experimentId 필수) 또는 POSTING_HELPER(postingId 필수, S-20 공고 도우미). "
 			+ "응답은 조회와 같은 모양이다. 같은 Idempotency-Key 면 처음 만든 작업을 준다. 하루 한도를 넘으면 429 AI_RATE_LIMITED.")
 	@PostMapping
 	@ResponseStatus(HttpStatus.ACCEPTED)
