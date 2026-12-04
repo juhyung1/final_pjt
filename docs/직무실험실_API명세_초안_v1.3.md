@@ -59,6 +59,7 @@
 | 401 | 로그인 안 함·세션 만료 |
 | 403 | 권한 부족 (운영자 전용 등) |
 | 404 | 없는 자원, **타인의 비공개 자원** (존재 여부를 숨긴다) |
+| 410 | 만료된 공유 링크, 근거가 지워진 공유 (JL15 `SHARE_EXPIRED`·`SHARE_UNAVAILABLE`, 2.14) |
 | 409 | 상태 충돌, 중복 (아이디 중복, 중복 스크랩·팔로우·참여) |
 | 429 | AI 호출 한도 초과 |
 
@@ -464,6 +465,49 @@ GET /api/experiences/5/feedbacks
 - 팀을 나가면 내 공유는 모두 취소되고 내가 쓴 피드백은 남는다. 마지막 팀원이 나가면 팀·공유·피드백이 지워진다(채택한 피드백도 함께 사라진다). 경험을 지우면 그 공유·피드백도 함께 지워진다. 회원 탈퇴는 이인지 PR(#158)의 삭제 순서를 따른다.
 - 설계서에 없던 선택(12/04 유예린): `ALREADY_SHARED`(409)를 새로 두었고, 나가기·공유 취소·채택 취소는 되풀이해도 204(채택은 200)로 한다. 피드백 삭제는 쓴 사람이면 팀을 나갔어도 허용한다.
 - 알려진 한계: 마지막 팀원이 나가면 팀이 지워지면서, 먼저 나간 팀원의 경험에 달려 채택돼 있던 피드백도 함께 지워진다. 마지막 팀원이 탈퇴하면 빈 팀이 남는다(이인지 PR #158의 테스트가 이 동작을 확인한다).
+
+### 2.14 멘토 읽기 전용 공유 = JL15 (유예린)
+
+링크 하나로 분석 결과 한 건(직무 1개)을 멘토가 로그인 없이 읽게 한다. 만들기·목록·회수·다시 만들기는 회원 전용이고 CSRF가 필요하다. 읽기(`GET /api/shared/{token}`)만 공개다. 설계는 [JL15·JL16 설계](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md) 2절, 변경 기록은 [JL15 멘토 읽기 전용 공유](ares-0410/changes/2026-12-05-JL15-멘토-공유.md)다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| POST | `/api/shares` | `analysisId`, `jobRoleId`, `includeExperiences`(기본 false), `showNickname`(기본 false), `expiresInDays`(1·7·30, 기본 7) | 201 `{id, token, sharePath, expiresAt}`. `token`은 **이 응답에서만** 보인다. 400 `VALIDATION_FAILED`·`INVALID_EXPIRY`, 404 `ANALYSIS_NOT_FOUND`·`JOB_ROLE_NOT_FOUND`(남의 분석 포함), 409 `ANALYSIS_INVALIDATED`·`SHARE_LIMIT` |
+| GET | `/api/shares` | page, size(1-50) | 200 페이지 `{content:[ShareItem], page, size, totalElements}`, 최근 만든 순. 토큰·분석 id는 없다. 400 `INVALID_PAGE` |
+| DELETE | `/api/shares/{id}` | - | 204 (이미 회수·만료돼도 204). 남의 것·없는 것은 404 `SHARE_NOT_FOUND` |
+| POST | `/api/shares/{id}/renew` | `expiresInDays`(1·7·30, 본문이 없으면 7) | 201 `{id, token, sharePath, expiresAt}`. 한 트랜잭션에서 옛 링크를 회수하고 같은 설정(분석·직무·근거 경험·닉네임)으로 새 링크를 만든다. 400 `INVALID_EXPIRY`, 404 `SHARE_NOT_FOUND`(남의 것 포함), 409 `ANALYSIS_INVALIDATED`·`SHARE_LIMIT` |
+| GET | `/api/shared/{token}` | - | 200 `SharedAnalysisResponse`(아래). 헤더 `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. 404 `SHARE_NOT_FOUND`(없음·회수·형식 틀림을 구분하지 않음), 410 `SHARE_EXPIRED`, 410 `SHARE_UNAVAILABLE`(근거가 지워진 분석) |
+
+```json
+POST /api/shares   {"analysisId": 7, "jobRoleId": 1, "includeExperiences": true, "showNickname": false, "expiresInDays": 7}
+201 {"id": 3, "token": "<43자 URL-safe 무작위 값>", "sharePath": "/shared/<token과 같은 값>", "expiresAt": "2026-12-12T10:00:00"}
+
+GET /api/shares?page=0&size=50
+200 {"content": [{"id": 3, "jobRole": {"id": 1, "name": "백엔드"}, "status": "OPEN", "expiresAt": "2026-12-12T10:00:00",
+      "createdAt": "2026-12-05T10:00:00", "lastViewedAt": null, "viewCount": 0, "includeExperiences": true, "showNickname": false}],
+     "page": 0, "size": 50, "totalElements": 1}
+
+GET /api/shared/<token>
+200 {"jobRoleName": "백엔드", "periodStart": "2026-11-22", "periodEnd": "2026-12-05", "status": "CURRENT",
+     "experienceScore": 35.7, "preferenceScore": 75.0, "quadrant": "EXPAND_EXPERIENCE", "holdReason": null, "evidenceCount": 2,
+     "sharedBy": "익명의 탐색자", "expiresAt": "2026-12-12T10:00:00",
+     "experiences": [{"doneDate": "2026-12-02", "type": "PROJECT", "task": "회원 API 만들기",
+                      "competencies": [{"name": "REST API 설계", "level": 2}]}]}
+```
+
+(예시 값은 가짜다.)
+
+- **토큰**: `SecureRandom` 32바이트를 URL-safe Base64(패딩 없음) 43자로 만든다. 서버에는 SHA-256 16진수 64자(`token_hash`, UNIQUE)만 저장하고 원문은 만들기·다시 만들기 응답에만 실린다. 그래서 링크를 다시 보여 줄 수 없고, 잃으면 `renew`로 새로 만든다. 응답 객체의 `toString`은 토큰을 가린다.
+- **공개 조회**: 43자 URL-safe가 아니면 DB를 보지 않고 404. 해시로 찾아 회수(404) → 만료(410) → 분석 상태 순서로 본다. 회수가 만료보다 앞서므로 회수한 링크는 만료 뒤에도 404다. 열 때마다 `view_count`와 `last_viewed_at`이 오른다. 세션·쿠키(`Set-Cookie`)를 만들지 않는다(주인이 로그인한 채 열어도 같다). 서버 로그에 토큰 원문을 남기지 않는다.
+- **보안 체인**: `GET /api/shared/*`는 전용 체인(`SharedLinkSecurityConfig`, 세션 없음·CSRF 끔·요청 캐시 끔)이 맡는다. 메인 체인의 CSRF 처리기는 모든 응답에 `XSRF-TOKEN` 쿠키를 붙이므로 같은 체인에 두면 "쿠키를 만들지 않는다"를 지킬 수 없다. 그 경로의 `POST`·`PUT`·`PATCH`·`DELETE`는 메인 체인으로 가서 비회원은 403, 한 단계를 넘는 경로(`/api/shared/a/b`)는 401이다.
+- **공개 필드(허용 목록)**: 위 예시의 키가 전부다. `experiences`는 `includeExperiences`를 켠 경우에만 오고, 아니면 빈 배열이 아니라 키 자체가 없다. 근거 경험은 날짜·종류·한 일·역량 이름과 수준뿐이다(경험 id·체크인·결과물 링크 없음). `sharedBy`는 `showNickname`을 켠 경우 닉네임, 아니면 "익명의 탐색자". AI 브리핑 문장, 분석 id·공유 id·회원 id, 실명, 로그인 아이디는 응답에 담을 칸이 없다. 점수·4분면은 분석 스냅샷의 값이고 공유가 다시 계산하지 않는다.
+- **상태**: `status`는 `CURRENT` 또는 `STALE`이다. 공유한 뒤 근거 경험이 고쳐지면 `STALE`이고 화면이 "작성 뒤 기록이 바뀌었어요" 띠를 보인다. 근거 경험이 지워져 분석이 `INVALIDATED`가 되면 조회는 410 `SHARE_UNAVAILABLE`이고, 만들기·다시 만들기는 409 `ANALYSIS_INVALIDATED`다. `STALE` 분석은 공유할 수 있다. 목록의 `status`는 `OPEN`·`EXPIRED`·`REVOKED`다.
+- **열린 개수**: 회원당 열려 있는(회수·만료 아닌) 공유는 5개까지, 넘으면 409 `SHARE_LIMIT`. 다시 만들기는 옛 행을 먼저 회수한 뒤 세므로, 열린 5개 중 하나를 다시 만드는 것은 `SHARE_LIMIT`이 아니다. 새 링크를 못 만들면(409) 옛 링크의 회수도 되돌아간다.
+- **동시성**: 만들기·다시 만들기·회수는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `share_link` 행을 잠근다. 탈퇴·팔로우·팀과 같은 순서다. 같은 회원이 동시에 만들어도 열린 개수는 5개를 넘지 않는다. 공개 조회는 이 잠금에 끼지 않는다.
+- **삭제 연쇄**: 회원 탈퇴는 `share_link`를 먼저 지운다(이후 링크는 404). 경험을 지워도 공유 행은 남고 분석이 `INVALIDATED`가 되면 조회가 410이다.
+- **오류 코드(새로 생김, 화면 문구는 `shareRules.js`의 `SHARE_ERROR_MESSAGES`, mock은 `mock/shareStore.js`)**: `INVALID_EXPIRY`·`INVALID_PAGE`(400), `ANALYSIS_NOT_FOUND`·`JOB_ROLE_NOT_FOUND`·`SHARE_NOT_FOUND`(404), `ANALYSIS_INVALIDATED`·`SHARE_LIMIT`(409), `SHARE_EXPIRED`·`SHARE_UNAVAILABLE`(410).
+- 설계서에 없던 선택(12/05 유예린): `sharePath` 필드(서버가 `/shared/토큰`을 주고 화면이 현재 주소를 붙여 전체 링크를 만든다), 다시 만들기 대상에 회수·만료된 행 포함, 분석이 지워진 경우도 410 `SHARE_UNAVAILABLE`, 목록 쪽 번호가 틀리면 400 `INVALID_PAGE`.
+- 호출 횟수 제한은 두지 않았다(256비트 무작위라 추측이 불가능하다는 설계 판단). 링크를 가진 사람은 누구나 열 수 있다는 점은 짧은 만료(기본 7일)·회수·열람 횟수 표시로 다룬다.
 
 ---
 
