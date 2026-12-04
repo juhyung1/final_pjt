@@ -120,7 +120,7 @@ async function go(path) {
   return router.currentRoute.value
 }
 
-test('S-34 경로: 로그인 필요, 숫자 id 만, 공고 상세와 겹치지 않는다', async () => {
+test('S-35 경로: 로그인 필요, 숫자 id 만, 공고 상세와 겹치지 않는다', async () => {
   const ok = await go('/postings/12/cover-letter?tab=review')
   assert.equal(ok.name, 'CoverLetter')
   assert.equal(ok.params.id, '12')

@@ -19,7 +19,7 @@ public final class AiJobDtos {
 			Long postingId, java.util.List<CoverQuestion> questions) {
 	}
 
-	/** S-34 자소서 문항 한 개. text 는 첨삭(COVER_REVIEW)에서 사용자가 쓴 글이다. 초안(COVER_DRAFT)은 쓰지 않는다. */
+	/** S-35 자소서 문항 한 개. text 는 첨삭(COVER_REVIEW)에서 사용자가 쓴 글이다. 초안(COVER_DRAFT)은 쓰지 않는다. */
 	public record CoverQuestion(String question, Integer limit, String text) {
 	}
 

@@ -14,7 +14,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * S-34 자소서 요청(문항·글자 수 한도·첨삭할 글)의 서버 검증과 작업 입력 저장 모양.
+ * S-35 자소서 요청(문항·글자 수 한도·첨삭할 글)의 서버 검증과 작업 입력 저장 모양.
  * <p>
  * 작업 입력은 ai_job 에 칸이 없어서 실행 전까지 ai_result 에 validated=false 로 둔다({"input": {...}}).
  * 성공하면 같은 행을 결과로 덮어쓰고, 실패한 작업은 다시 시도하려고 남는다.

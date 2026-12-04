@@ -1,6 +1,7 @@
 package com.ssafy.jobslab.domain.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -34,7 +35,7 @@ import com.ssafy.jobslab.global.client.ai.AiChatClient.AiCompletion;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * S-34 자소서 초안·첨삭 (COVER_DRAFT cover-draft-v1, COVER_REVIEW cover-review-v1). 모델 호출은 가짜(AiChatClient mock)라
+ * S-35 자소서 초안·첨삭 (COVER_DRAFT cover-draft-v1, COVER_REVIEW cover-review-v1). 모델 호출은 가짜(AiChatClient mock)라
  * 실제 GMS 를 부르지 않는다.
  */
 @SpringBootTest
@@ -115,7 +116,7 @@ class CoverLetterApiTest {
 		answer(goodDraft());
 		draft(posting, "k1", Q1);
 		ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
-		verify(aiChatClient).complete(anyString(), userPrompt.capture());
+		verify(aiChatClient).complete(anyString(), userPrompt.capture(), anyInt());
 		assertThat(userPrompt.getValue())
 				.contains("REQ-" + reqRequired, "EXP-" + e1, "회원 API 만들기 3개월", "지원 동기를 쓰세요", "<data>")
 				.doesNotContain("REQ-" + reqPending, "검수 전 문장", "EVAL_NONE_BODY_SECRET", "남의 비공개 경험", "홍길동",
@@ -232,7 +233,7 @@ class CoverLetterApiTest {
 		long first = id(draft(posting, "same", Q1));
 		long second = id(draft(posting, "same", Q1));
 		assertThat(second).isEqualTo(first);
-		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt());
 
 		draft(posting, "same", Q1.replace("200", "300")).andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
@@ -252,7 +253,7 @@ class CoverLetterApiTest {
 		draft(posting, "k1", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED"));
 		draft(posting, "k2", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED"))
 				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].grounded").value(true));
-		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt());
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job WHERE feature = 'COVER_DRAFT'", Integer.class))
 				.isEqualTo(2);
 	}
@@ -308,6 +309,7 @@ class CoverLetterApiTest {
 
 	void answer(String content) {
 		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(content, 200));
+		when(aiChatClient.complete(anyString(), anyString(), anyInt())).thenReturn(new AiCompletion(content, 200));
 	}
 
 	ResultActions draft(long postingId, String key, String question) throws Exception {

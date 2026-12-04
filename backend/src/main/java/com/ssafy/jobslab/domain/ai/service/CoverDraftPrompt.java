@@ -13,7 +13,7 @@ import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverQuestion;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * S-34 C1 공고 맞춤 자소서 초안 프롬프트 (COVER_DRAFT).
+ * S-35 C1 공고 맞춤 자소서 초안 프롬프트 (COVER_DRAFT).
  * <p>
  * 모델에 주는 값: 공고 제목·회사·직무, 승인된 요구 역량(id·이름·필수/우대), 내 최근 경험(id·날짜·유형·제목·역량 이름),
  * 사용자가 입력한 문항·글자 수 제한. 공고 본문, 사용자 이름, 경험의 산출물 링크, 다른 사람의 자소서는 보내지 않는다.
@@ -57,7 +57,7 @@ public class CoverDraftPrompt {
 	 * @param allowedNumbers 출력에 나와도 되는 수 값 (사람이 읽는 입력 텍스트에서만)
 	 */
 	public record Input(long postingId, String inputJson, String requestHash, List<CoverQuestion> questions,
-			Map<String, String> experienceTitles, Map<String, String> requirementNames, Set<String> allowedNumbers) {
+			Map<String, String> experienceTitles, Map<String, String> requirementNames, Set<java.math.BigDecimal> allowedNumbers) {
 
 		public String userPrompt() {
 			return "아래 <data> 는 채용 공고, 내 경험, 자소서 문항 데이터다. 규칙에 맞춰 JSON 으로 자소서 초안을 써라.\n<data>\n"

@@ -12,7 +12,7 @@ import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverQuestion;
 
 import tools.jackson.databind.json.JsonMapper;
 
-/** S-34 자소서 초안·첨삭 응답 검사 (DB 없이). */
+/** S-35 자소서 초안·첨삭 응답 검사 (DB 없이). */
 class CoverValidatorTest {
 
 	static final JsonMapper MAPPER = JsonMapper.builder().build();
@@ -20,7 +20,7 @@ class CoverValidatorTest {
 	static final Map<String, String> EXPERIENCES = Map.of("EXP-12", "회원 API 3개월 만들기");
 	static final Map<String, String> REQUIREMENTS = Map.of("REQ-5", "Spring Boot");
 	/** 숫자는 사람이 읽는 텍스트(경험 제목 "3개월", 한도 300)에서만 온다. EXP-12 의 12, REQ-5 의 5, 날짜 2026 은 없다. */
-	static final Set<String> NUMBERS = CoverChecks.numbersOf(List.of("회원 API 3개월 만들기", "300", "1,000"));
+	static final Set<java.math.BigDecimal> NUMBERS = CoverChecks.numbersOf(List.of("회원 API 3개월 만들기", "300", "1,000"));
 
 	static final CoverDraftPrompt.Input DRAFT = new CoverDraftPrompt.Input(7, "{}", "hash",
 			List.of(new CoverQuestion("지원 동기", 100, null)), EXPERIENCES, REQUIREMENTS, NUMBERS);

@@ -1,4 +1,4 @@
-// S-34 자소서 초안·첨삭(POST /ai-jobs, feature=COVER_DRAFT·COVER_REVIEW)의 mock.
+// S-35 자소서 초안·첨삭(POST /ai-jobs, feature=COVER_DRAFT·COVER_REVIEW)의 mock.
 // 백엔드(CoverRequests·CoverDraftValidator·CoverReviewValidator)와 같은 모양의 가짜 결과를 만든다.
 // 문항 검사 코드·한도는 서버와 같다. 빠진 요구는 공고 요구 이름이 글에 글자로 나오는지로 정한다(서버와 같은 방식).
 import { checkHelperPosting, coverMockData } from './postings'

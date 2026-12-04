@@ -1,4 +1,4 @@
-// S-34 자소서 초안(C1, COVER_DRAFT)·첨삭(C2, COVER_REVIEW)의 순수 규칙. http 를 불러오지 않아 노드 테스트로 확인한다.
+// S-35 자소서 초안(C1, COVER_DRAFT)·첨삭(C2, COVER_REVIEW)의 순수 규칙. http 를 불러오지 않아 노드 테스트로 확인한다.
 // 길이 한도는 서버(CoverRequests)와 같다. 서버도 다시 검사하므로 여기서는 입력 중에 안내하는 용도다.
 
 export const MAX_QUESTIONS = 3

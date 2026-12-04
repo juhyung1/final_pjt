@@ -18,7 +18,7 @@ import com.ssafy.jobslab.domain.posting.dto.PostingDtos.RequirementRow;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * S-34 C2 자소서 첨삭 프롬프트 (COVER_REVIEW).
+ * S-35 C2 자소서 첨삭 프롬프트 (COVER_REVIEW).
  * <p>
  * 모델에 주는 값: 공고 제목·회사·직무, 승인된 요구 역량, 내 최근 경험, 사용자가 쓴 글(문항별), 서버가 찾은 "글에 나오지 않는 요구" 목록.
  * 빠진 요구는 서버가 정한다: 요구의 기술·역량 이름(기술 별칭 포함)이 사용자의 글에 글자로 나오지 않으면 빠진 것이다.
@@ -70,7 +70,7 @@ public class CoverReviewPrompt {
 
 	public record Input(long postingId, String inputJson, String requestHash, List<CoverQuestion> questions,
 			Map<String, String> experienceTitles, Map<String, String> requirementNames, List<Missing> missing,
-			Set<String> allowedNumbers) {
+			Set<java.math.BigDecimal> allowedNumbers) {
 
 		public String userPrompt() {
 			return "아래 <data> 는 채용 공고, 내 경험, 자소서 문항과 지원자가 쓴 글 데이터다. 규칙에 맞춰 JSON 으로 첨삭 결과를 써라.\n<data>\n"

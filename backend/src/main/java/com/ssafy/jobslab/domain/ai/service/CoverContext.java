@@ -20,7 +20,7 @@ import com.ssafy.jobslab.domain.posting.mapper.PostingMapper;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
- * S-34 자소서 초안·첨삭이 같이 쓰는 입력: 공고 제목·회사·직무, 승인된 요구 역량(최대 20개), 내 최근 경험(15건, 산출물 링크 제외).
+ * S-35 자소서 초안·첨삭이 같이 쓰는 입력: 공고 제목·회사·직무, 승인된 요구 역량(최대 20개), 내 최근 경험(15건, 산출물 링크 제외).
  * POSTING_HELPER 와 같은 범위·건수 규칙이다. 공고 본문과 요구의 인용 문장은 보내지 않는다.
  */
 @Component

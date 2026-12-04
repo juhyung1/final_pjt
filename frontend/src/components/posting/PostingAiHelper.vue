@@ -41,7 +41,7 @@ function request(fresh = false) {
   ai.start('POSTING_HELPER', { postingId: Number(props.postingId) }, { idempotencyKey: key })
 }
 
-// 자소서 초안·첨삭은 S-34 로 넘어간다. 요청은 그 화면에서 문항을 입력한 뒤에만 만든다.
+// 자소서 초안·첨삭은 S-35 로 넘어간다. 요청은 그 화면에서 문항을 입력한 뒤에만 만든다.
 function openCoverLetter() {
   router.push({ name: 'CoverLetter', params: { id: props.postingId } })
 }

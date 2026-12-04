@@ -7,13 +7,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import tools.jackson.databind.JsonNode;
 
 /**
- * S-34 자소서 초안(COVER_DRAFT)·첨삭(COVER_REVIEW) 검사기가 같이 쓰는 검사.
+ * S-35 자소서 초안(COVER_DRAFT)·첨삭(COVER_REVIEW) 검사기가 같이 쓰는 검사.
  * <p>
  * 숫자 검사는 사람이 읽는 입력 텍스트(공고 제목·회사·직무·요구 이름·경험 제목·역량 이름·문항·글자 수 한도, 첨삭은 사용자의 글)에서
  * 완전한 수 값 집합을 만들고, 출력의 수 값이 그 집합에 있는지 본다. 근거 id(REQ-12, EXP-3)와 경험 날짜(2026-11-02)의 숫자는
@@ -21,40 +20,21 @@ import tools.jackson.databind.JsonNode;
  */
 final class CoverChecks {
 
-	/** 쉼표 천 단위와 소수를 한 수로 읽는다: 1,000 · 3.5 · 20. */
-	private static final Pattern NUMBER = Pattern.compile("\\d+(?:,\\d{3})*(?:\\.\\d+)?");
-
 	private CoverChecks() {
 	}
 
-	/** 텍스트들 안의 수 값(정규화한 문자열) 집합. */
-	static Set<String> numbersOf(Collection<String> texts) {
-		Set<String> numbers = new HashSet<>();
+	/** 사람이 읽는 텍스트들 안의 완전한 수 값 집합 (공용 NumericClaims: 근거 id·날짜는 뺀다). */
+	static Set<BigDecimal> numbersOf(Collection<String> texts) {
+		Set<BigDecimal> numbers = new HashSet<>();
 		for (String text : texts) {
-			if (text == null) {
-				continue;
-			}
-			Matcher m = NUMBER.matcher(text);
-			while (m.find()) {
-				numbers.add(normalize(m.group()));
-			}
+			numbers.addAll(NumericClaims.numbersIn(text));
 		}
 		return numbers;
 	}
 
-	/** text 안의 수 중 allowed 에 없는 첫 번째 수. 모두 있으면 null. */
-	static String firstUnknownNumber(String text, Set<String> allowed) {
-		Matcher m = NUMBER.matcher(text);
-		while (m.find()) {
-			if (!allowed.contains(normalize(m.group()))) {
-				return m.group();
-			}
-		}
-		return null;
-	}
-
-	private static String normalize(String token) {
-		return new BigDecimal(token.replace(",", "")).stripTrailingZeros().toPlainString();
+	/** 출력 문장에 입력에 없는 수 값이 있으면 true. */
+	static boolean hasUnknownNumber(String text, Set<BigDecimal> allowed) {
+		return NumericClaims.hasUnsupportedNumber(text, allowed);
 	}
 
 	/** 글자 수: 공백을 포함해 센다 (유니코드 코드 포인트). */

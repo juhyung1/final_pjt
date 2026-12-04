@@ -12,7 +12,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * S-34 C1 자소서 초안 응답 검사 (cover-draft-v1).
+ * S-35 C1 자소서 초안 응답 검사 (cover-draft-v1).
  * <ul>
  * <li>근거 id(REQ-·EXP-)는 입력에 준 것만 허용한다. 입력에 없으면 UNKNOWN_EVIDENCE_ID (재시도 1회).</li>
  * <li>문항마다 답이 하나씩 있어야 한다(MISSING_ANSWER), 경험 근거가 있는 문단이 하나 이상 있어야 한다(ANSWER_WITHOUT_EXPERIENCE).</li>
@@ -80,7 +80,7 @@ public final class CoverDraftValidator {
 				if (error != null) {
 					return ValidationResult.fail(error);
 				}
-				if (CoverChecks.firstUnknownNumber(text, input.allowedNumbers()) != null) {
+				if (CoverChecks.hasUnknownNumber(text, input.allowedNumbers())) {
 					return ValidationResult.fail("NUMBER_NOT_IN_INPUT");
 				}
 				chars += CoverChecks.charCount(text);

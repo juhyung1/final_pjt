@@ -201,7 +201,7 @@ public class AiJobService {
 	}
 
 	/**
-	 * S-34 공고 맞춤 자소서 초안(COVER_DRAFT, C1)과 첨삭(COVER_REVIEW, C2). 회원 본인 경험만 쓰고 하루 한도에 센다.
+	 * S-35 공고 맞춤 자소서 초안(COVER_DRAFT, C1)과 첨삭(COVER_REVIEW, C2). 회원 본인 경험만 쓰고 하루 한도에 센다.
 	 * 문항 수·길이·글자 수 제한을 서버가 검사한다(400). 평가용(EVAL) 공고는 409 EVAL_POSTING_LOCKED, 승인된 요구가 없으면
 	 * 409 POSTING_REQUIREMENTS_EMPTY, 초안은 경험이 없으면 409 COVER_EXPERIENCE_EMPTY.
 	 * 같은 Idempotency-Key 를 같은 공고·같은 입력에 다시 쓰면 처음 작업을, 다른 공고나 다른 입력에 쓰면 409 를 준다.

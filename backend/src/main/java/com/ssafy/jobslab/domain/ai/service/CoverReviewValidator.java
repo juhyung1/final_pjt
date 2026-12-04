@@ -13,7 +13,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * S-34 C2 자소서 첨삭 응답 검사 (cover-review-v1).
+ * S-35 C2 자소서 첨삭 응답 검사 (cover-review-v1).
  * <ul>
  * <li>빠진 요구는 서버가 정한 목록을 그대로 쓰고, 모델은 요구마다 문장만 쓴다. 목록에 없는 요구 id 는 UNKNOWN_MISSING_REQUIREMENT.</li>
  * <li>근거 없는 주장의 인용(quote)은 그 문항의 사용자 글에 공백을 한 칸으로 줄인 뒤 그대로 들어 있어야 한다 (QUOTE_NOT_IN_TEXT).
@@ -59,7 +59,7 @@ public final class CoverReviewValidator {
 				}
 				String note = cut(CoverChecks.text(n.get("text")));
 				if (note != null) {
-					if (CoverChecks.firstUnknownNumber(note, input.allowedNumbers()) != null) {
+					if (CoverChecks.hasUnknownNumber(note, input.allowedNumbers())) {
 						return ValidationResult.fail("NUMBER_NOT_IN_INPUT");
 					}
 					notes.putIfAbsent(requirementId, note);
@@ -93,7 +93,7 @@ public final class CoverReviewValidator {
 				if (error != null) {
 					return ValidationResult.fail(error);
 				}
-				if (CoverChecks.firstUnknownNumber(reason, input.allowedNumbers()) != null) {
+				if (CoverChecks.hasUnknownNumber(reason, input.allowedNumbers())) {
 					return ValidationResult.fail("NUMBER_NOT_IN_INPUT");
 				}
 				List<Map<String, Object>> list = claims.get(no - 1);
@@ -122,7 +122,7 @@ public final class CoverReviewValidator {
 			if (no < 1 || no > input.questions().size() || text == null) {
 				return ValidationResult.fail("INVALID_SUGGESTIONS");
 			}
-			if (CoverChecks.firstUnknownNumber(text, input.allowedNumbers()) != null) {
+			if (CoverChecks.hasUnknownNumber(text, input.allowedNumbers())) {
 				return ValidationResult.fail("NUMBER_NOT_IN_INPUT");
 			}
 			List<String> list = suggestions.get(no - 1);

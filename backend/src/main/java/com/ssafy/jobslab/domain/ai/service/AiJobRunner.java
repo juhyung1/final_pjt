@@ -158,7 +158,7 @@ public class AiJobRunner {
 		CoverDraftPrompt.Input input = coverDraftPrompt.build(job.ownerId(), job.postingId(), questions);
 		execute(job, new Call(CoverDraftPrompt.VERSION, CoverDraftPrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(), content -> CoverDraftValidator.validate(objectMapper, content, input),
-				COVER_DRAFT_RETRY_HINT));
+				COVER_DRAFT_RETRY_HINT, COVER_DRAFT_MAX_TOKENS));
 	}
 
 	private void runCoverReview(JobRow job) {
@@ -183,6 +183,8 @@ public class AiJobRunner {
 	static final String EVIDENCE_RETRY_HINT = "근거 id 는 <data> 안의 id 만 쓰고, 출력 모양과 규칙을 지켜 다시 써라.";
 	static final String HELPER_RETRY_HINT = "requirementIds 는 requirements 의 id, experienceIds 는 experiences 의 id, "
 			+ "competencyId 는 gaps 의 competencyId 만 쓰고, 입력에 없는 숫자를 쓰지 말고, 출력 모양과 규칙을 지켜 다시 써라.";
+	/** 초안은 문항 3개 × 2000자까지 쓸 수 있어서 기본 상한(3000)으로는 JSON 이 잘릴 수 있다. */
+	static final int COVER_DRAFT_MAX_TOKENS = 8000;
 	static final String COVER_DRAFT_RETRY_HINT = "experienceIds 는 experiences 의 id, requirementIds 는 requirements 의 id 만 쓰고, "
 			+ "문항마다 답을 하나씩 쓰고, 글자 수는 limit 을 넘지 말고, 문항마다 경험 근거가 있는 문단을 하나 이상 두고, "
 			+ "입력에 없는 숫자를 쓰지 말고, 출력 모양과 규칙을 지켜 다시 써라.";
@@ -197,11 +199,16 @@ public class AiJobRunner {
 	 * analysisId 는 분석 기반 기능만 (캐시 결과에 그 분석 id 를 다시 적는다).
 	 */
 	private record Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
-			Function<String, ValidationResult> validator, String retryHint) {
+			Function<String, ValidationResult> validator, String retryHint, Integer maxTokens) {
 
 		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 				Function<String, ValidationResult> validator) {
-			this(version, system, analysisId, hashSource, userPrompt, validator, EVIDENCE_RETRY_HINT);
+			this(version, system, analysisId, hashSource, userPrompt, validator, EVIDENCE_RETRY_HINT, null);
+		}
+
+		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
+				Function<String, ValidationResult> validator, String retryHint) {
+			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, null);
 		}
 	}
 
@@ -226,7 +233,8 @@ public class AiJobRunner {
 			long start = System.nanoTime();
 			AiCompletion completion;
 			try {
-				completion = aiChatClient.complete(call.system(), userPrompt);
+				completion = call.maxTokens() == null ? aiChatClient.complete(call.system(), userPrompt)
+						: aiChatClient.complete(call.system(), userPrompt, call.maxTokens());
 			} catch (AiClientException e) {
 				fail(job.id(), null, elapsedMs(start), e.getCode());
 				log.info("ai_job={} feature={} attempt={} latencyMs={} ok=false error={}", job.id(), job.feature(),

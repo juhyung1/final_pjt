@@ -30,7 +30,7 @@ import BaseSpinner from '@/components/base/BaseSpinner.vue'
 import BaseTextarea from '@/components/base/BaseTextarea.vue'
 import LoadError from '@/components/record/LoadError.vue'
 
-// S-34 공고 맞춤 자소서. 초안 탭(C1)은 문항과 글자 수 제한으로 초안을, 첨삭 탭(C2)은 내가 쓴 글로 빠진 요구·근거 없는 주장·고칠 점을 받는다.
+// S-35 공고 맞춤 자소서. 초안 탭(C1)은 문항과 글자 수 제한으로 초안을, 첨삭 탭(C2)은 내가 쓴 글로 빠진 요구·근거 없는 주장·고칠 점을 받는다.
 // 결과는 서버(ai_job)에만 남고, 내가 고친 글은 저장하지 않는다(복사해서 쓴다). 같은 입력이면 서버가 이전 결과를 다시 보여 준다.
 // 요청 한 번이 하루 AI 한도를 쓰므로 버튼을 눌렀을 때만 요청한다.
 const route = useRoute()
