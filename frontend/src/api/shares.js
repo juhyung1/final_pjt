@@ -5,6 +5,7 @@ import http from './http'
 import { buildShareRequest } from './shareRules'
 
 export * from './shareRules'
+export * from './shareFlows'
 
 function normalizeShareItem(item) {
   return {

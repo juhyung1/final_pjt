@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref, toRefs } from 'vue'
 import { toApiError } from '@/api/http'
 import {
   DEFAULT_EXPIRY_DAYS,
@@ -8,16 +8,17 @@ import {
   MAX_OPEN_SHARES,
   RENEW_CONFIRM,
   SHARE_PAGE_SIZE,
-  appendSharePage,
   buildShareUrl,
   dateTimeText,
-  emptySharePaging,
+  emptyListState,
   expiryLabel,
   hasMoreShares,
   listMyShares,
   openShareCount,
   renewShare,
   revokeShare,
+  runLoad,
+  runLoadMore,
   shareActions,
   shareErrorMessage,
   shareFlagLabels,
@@ -34,50 +35,19 @@ import ShareLinkReveal from '@/components/share/ShareLinkReveal.vue'
 
 // S-31 공유 관리 (JL15, 회원). 내가 만든 멘토 공유 링크를 보고, 회수하고, 다시 만든다.
 // 서버에는 토큰의 해시만 있어서 만든 링크를 다시 보여 줄 수 없다. 다시 만들기가 옛 링크를 닫고 새 링크를 한 번 보여 준다.
-const loading = ref(true)
-const loadError = ref(null)
-const paging = ref(emptySharePaging())
+// 목록 상태와 "겹친 요청" 규칙(전체 새로고침이 진행 중이던 더 보기를 버리고 상태를 되돌린다)은 shareFlows.js 에 있다.
+const state = reactive(emptyListState())
+const { loading, loadError, paging, moreLoading, moreError } = toRefs(state)
 const items = computed(() => paging.value.items)
 const hasMore = computed(() => hasMoreShares(paging.value, SHARE_PAGE_SIZE))
 const openCount = computed(() => openShareCount(items.value))
-const moreLoading = ref(false)
-const moreError = ref(null)
 
 // 다시 만들어서 방금 받은 새 링크. 화면 상태에만 두고 닫거나 떠나면 사라진다.
 const revealed = ref(null) // { url, expiresAt }
 
-let seq = 0
-async function load() {
-  const mySeq = ++seq
-  loading.value = true
-  loadError.value = null
-  try {
-    const data = await listMyShares({ page: 0, size: SHARE_PAGE_SIZE })
-    if (mySeq !== seq) return
-    paging.value = appendSharePage(emptySharePaging(), data)
-  } catch (e) {
-    if (mySeq !== seq) return
-    loadError.value = toApiError(e)
-  } finally {
-    if (mySeq === seq) loading.value = false
-  }
-}
-
-// 다음 쪽 번호는 중복을 뺀 항목 수로 계산하지 않고 따로 들고 있다(appendSharePage). 실패하면 같은 쪽을 다시 부른다.
-async function loadMore() {
-  const mySeq = seq
-  moreLoading.value = true
-  moreError.value = null
-  try {
-    const data = await listMyShares({ page: paging.value.nextPage, size: SHARE_PAGE_SIZE })
-    if (mySeq !== seq) return
-    paging.value = appendSharePage(paging.value, data)
-  } catch (e) {
-    if (mySeq === seq) moreError.value = toApiError(e)
-  } finally {
-    if (mySeq === seq) moreLoading.value = false
-  }
-}
+const fetchPage = (page) => listMyShares({ page, size: SHARE_PAGE_SIZE })
+const load = () => runLoad(state, fetchPage, toApiError)
+const loadMore = () => runLoadMore(state, fetchPage, toApiError)
 
 // ---- 회수 ----
 const revokeTarget = ref(null)

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, toRefs, watch } from 'vue'
 import { toApiError } from '@/api/http'
 import {
   DEFAULT_EXPIRY_DAYS,
@@ -9,12 +9,16 @@ import {
   buildShareUrl,
   createShare,
   defaultShareRoleId,
+  emptyCreateState,
+  endCreateSession,
   expiryLabel,
   listMyShares,
+  runCreate,
   shareBlockReason,
   shareErrorMessage,
   shareLimitReached,
   shareRoleLabel,
+  startCreateSession,
 } from '@/api/shares'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseModal from '@/components/base/BaseModal.vue'
@@ -36,9 +40,10 @@ const includeExperiences = ref(false)
 const showNickname = ref(false)
 const expiresInDays = ref(DEFAULT_EXPIRY_DAYS)
 
-const creating = ref(false)
-const error = ref('')
-const created = ref(null) // { url, expiresAt }: 방금 만든 링크
+// 만드는 중·방금 만든 링크({ url, expiresAt })·오류. 모달이 열려 있는 동안을 한 세션으로 세어(shareFlows.js),
+// 응답을 기다리는 사이에 닫았다 다시 열면 옛 요청(옛 공개 범위)의 응답을 버린다.
+const flow = reactive(emptyCreateState())
+const { creating, error, created } = toRefs(flow)
 
 // 열려 있는 공유 수를 미리 알려 한도에 닿으면 만들기를 막는다. 못 받으면 막지 않고 서버가 판단한다.
 const mine = ref([])
@@ -62,40 +67,40 @@ watch(open, (isOpen) => {
     includeExperiences.value = false
     showNickname.value = false
     expiresInDays.value = DEFAULT_EXPIRY_DAYS
-    error.value = ''
-    created.value = null
+    startCreateSession(flow)
     loadMine()
   } else {
     loadSeq++
-    created.value = null // 토큰 원문을 화면 상태에서 지운다
+    endCreateSession(flow) // 토큰 원문을 화면 상태에서 지운다
   }
 })
 
 async function onCreate() {
-  if (creating.value || blockReason.value || limitReached.value || jobRoleId.value === null) return
-  creating.value = true
-  error.value = ''
-  try {
-    const result = await createShare({
-      analysisId: props.analysis.id,
-      jobRoleId: jobRoleId.value,
-      includeExperiences: includeExperiences.value,
-      showNickname: showNickname.value,
-      expiresInDays: expiresInDays.value,
-    })
-    created.value = {
-      url: buildShareUrl(result.sharePath, window.location.origin),
-      expiresAt: result.expiresAt,
-    }
-    loadMine()
-  } catch (e) {
-    const err = toApiError(e)
-    error.value = shareErrorMessage(err)
-    // 한도 오류면 개수를 다시 받아 둔다
-    if (err.code === 'SHARE_LIMIT') loadMine()
-  } finally {
-    creating.value = false
+  if (blockReason.value || limitReached.value || jobRoleId.value === null) return
+  // 보낼 값은 누른 순간의 선택으로 정한다. 응답이 늦게 와도 그 사이에 바뀐 체크박스와 섞이지 않는다.
+  const options = {
+    analysisId: props.analysis.id,
+    jobRoleId: jobRoleId.value,
+    includeExperiences: includeExperiences.value,
+    showNickname: showNickname.value,
+    expiresInDays: expiresInDays.value,
   }
+  await runCreate(flow, () => createShare(options), {
+    onSuccess: (result) => {
+      loadMine()
+      return {
+        url: buildShareUrl(result.sharePath, window.location.origin),
+        expiresAt: result.expiresAt,
+      }
+    },
+    onDiscard: loadMine, // 닫았다 다시 연 뒤에 온 옛 응답: 링크는 서버에 만들어졌으니 열린 개수만 다시 받는다
+    onFail: (e) => {
+      const err = toApiError(e)
+      // 한도 오류면 개수를 다시 받아 둔다
+      if (err.code === 'SHARE_LIMIT') loadMine()
+      return shareErrorMessage(err)
+    },
+  })
 }
 </script>
 
