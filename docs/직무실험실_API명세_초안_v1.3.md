@@ -519,6 +519,36 @@ GET /api/shared/<token>
 
 - 알림 API(조회·읽음·unread-count·SSE)는 다음 PR (WD-01). 지금은 `notification` 테이블과 이벤트 리스너만 있다. 변경 기록: [알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md)
 
+### 2.16 GitHub 근거 링크 = JL16a (유예린)
+
+경험 기록에 GitHub 저장소·PR 링크를 붙여 근거로 보여 준다. **링크만** 다룬다. GitHub 계정 연결(OAuth)·해제와 S-33은 만들지 않았다(토큰 저장 없음, 권한 범위 없음). 모두 회원 전용이고 변경 요청은 CSRF가 필요하다. 설계는 [JL15·JL16 설계](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md) 3절, 변경 기록은 [JL16a GitHub 링크](ares-0410/changes/2026-12-04-JL16a-GitHub-링크.md)다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/experiences/{id}/github-links` | - | 200 `{items:[{id, kind, owner, repo, number, url}]}`, 붙인 순서. `kind`는 `REPO`·`PR`, `number`는 `PR`일 때만 값이 있고 아니면 `null`. 남의 경험·없는 경험은 404 `EXPERIENCE_NOT_FOUND` |
+| POST | `/api/experiences/{id}/github-links` | `url` | 201 링크 한 건(위 `items`의 한 칸과 같은 모양). 400 `INVALID_GITHUB_URL`(규칙 밖 주소. 숫자 같은 값은 문자열로 읽혀 여기에 해당)·`VALIDATION_FAILED`(`url`이 없음·null·빈 문자열), 400 `BAD_REQUEST`(`url`이 객체 같은 읽을 수 없는 모양), 404 `EXPERIENCE_NOT_FOUND`(남의 경험 포함), 409 `ALREADY_LINKED`·`LINK_LIMIT`, 401 `UNAUTHORIZED`(탈퇴 처리가 끝난 회원) |
+| DELETE | `/api/github-links/{id}` | - | 204. 남의 링크·없는 링크는 404 `GITHUB_LINK_NOT_FOUND`. 한 번 뗀 링크를 다시 떼면 404 |
+
+```json
+POST /api/experiences/12/github-links   {"url": "https://github.com/octocat/hello-world/pull/42/"}
+201 {"id": 5, "kind": "PR", "owner": "octocat", "repo": "hello-world", "number": 42, "url": "https://github.com/octocat/hello-world/pull/42"}
+
+GET /api/experiences/12/github-links
+200 {"items": [{"id": 5, "kind": "PR", "owner": "octocat", "repo": "hello-world", "number": 42, "url": "https://github.com/octocat/hello-world/pull/42"}]}
+```
+
+(예시 값은 가짜다.)
+
+- **주소 규칙**: 서버는 주소를 열지 않는다(요청 보내기 없음, SSRF 없음). 문자열만 검사한다. `https://github.com/{owner}/{repo}` 또는 `https://github.com/{owner}/{repo}/pull/{번호}`만 받는다. owner는 영문·숫자·`-` 1~39자, repo는 영문·숫자·`.`·`_`·`-` 1~100자, PR 번호는 0으로 시작하지 않는 9자리까지, 전체 300자 이하(앞뒤 공백을 지운 뒤 센다). `http`·다른 호스트(`github.com.evil.example`)·사용자 정보(`user@`)·포트·그 밖의 경로(`/issues/1`, `/tree/main`)·잘못된 `%` 인코딩은 400 `INVALID_GITHUB_URL`이다.
+- **정규화**: 앞뒤 공백, 끝의 `/`, 저장소 주소 끝의 `.git`, 쿼리(`?`)와 조각(`#`)을 지우고 스킴·호스트는 소문자로 맞춘 주소를 저장하고 응답한다. owner·repo의 대소문자는 입력 그대로 둔다. 응답의 `url`이 저장된 값이다.
+- **중복·한도**: 같은 경험에 정규화한 주소가 같으면(대소문자 무시) 409 `ALREADY_LINKED`, 경험 하나에 10개가 차 있으면 409 `LINK_LIMIT`. 둘 다 해당하면 `ALREADY_LINKED`가 먼저다. 저장소와 그 저장소의 PR은 서로 다른 링크다. 한도는 경험마다 따로 센다.
+- **`kind`**: 요청에서 받지 않는다. 서버가 주소 모양으로 정한다(저장소 `REPO`, PR `PR`). DB에 값 목록 CHECK가 없으므로 이 두 값만 만드는 것이 서버 검사다.
+- **소유**: 남의 경험·남의 링크는 없는 것과 같은 404다(존재를 숨긴다). 소유자(owner)가 내 GitHub 계정인지는 보지 않는다(계정 연결이 없다). 설계의 `mine` 필드는 연결이 생길 때 더하며 지금은 응답에 없다.
+- **동시성**: 붙이기·떼기는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) 경험 행(붙이기) 또는 링크 행(떼기)을 잠근다. 경험 삭제·탈퇴도 `users`를 먼저 잠그므로 거꾸로 잡는 곳이 없다. 같은 경험에 동시에 열두 번 붙여도 10개까지, 같은 주소를 동시에 붙이면 한 번만 붙는다. 삭제가 끝난 뒤에는 링크가 되살아나지 않는다(붙이기는 경험 삭제 뒤 404, 탈퇴 뒤 401).
+- **삭제 연쇄**: 경험을 지우면 그 경험의 링크가 지워지고, 탈퇴하면 내 링크가 모두 지워진다(이인지의 삭제 순서). 링크를 붙이거나 떼도 경험의 `revision`은 오르지 않으므로 분석이 오래됨(STALE)으로 바뀌지 않는다.
+- **쓰이는 곳**: S-08 "GitHub 근거" 카드에 표시만 한다. 분석 점수·근거·AI 브리핑·공유(S-32) 응답에는 쓰이지 않는다(결정 5번). 기존 경험 응답(`GET /api/experiences/{id}`)은 바꾸지 않았다.
+- **오류 코드(새로 생김, 화면 문구는 `githubLinkRules.js`의 `GITHUB_LINK_ERROR_MESSAGES`, mock은 `mock/githubLinkStore.js`)**: `INVALID_GITHUB_URL`(400), `GITHUB_LINK_NOT_FOUND`(404), `ALREADY_LINKED`·`LINK_LIMIT`(409). `EXPERIENCE_NOT_FOUND`·`VALIDATION_FAILED`·`UNAUTHORIZED`는 기존 코드다.
+
 ---
 
 ## 3. ERD 초안 v1.3과 맞춘 값
