@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 GithubLinkDtos 의 *Row 와 맞춘다. -->
+<!-- 모든 select 에 flushCache="true". MyBatis 는 한 트랜잭션(SqlSession) 안에서 같은 문장·같은 값의 select 를 다시 부르면
+     DB 를 읽지 않고 처음 결과를 돌려준다. 잠금을 기다린 뒤 다시 읽는 쿼리(중복·개수 확인 등)가 처음 결과를 받으면 확인이 되지 않으므로
+     이 매퍼의 읽기는 늘 DB 에서 읽는다. -->
+<mapper namespace="com.ssafy.jobslab.domain.github.mapper.GithubLinkMapper">
+
+  <select id="lockExperience" flushCache="true" resultType="long">
+    SELECT id FROM experience WHERE id = #{experienceId} AND user_id = #{userId} FOR UPDATE
+  </select>
+
+  <select id="experienceExists" flushCache="true" resultType="boolean">
+    SELECT COUNT(*) > 0 FROM experience WHERE id = #{experienceId} AND user_id = #{userId}
+  </select>
+
+  <select id="lockLink" flushCache="true" resultType="long">
+    SELECT id FROM evidence_link WHERE id = #{id} AND user_id = #{userId} FOR UPDATE
+  </select>
+
+  <select id="countByExperience" flushCache="true" resultType="int">
+    SELECT COUNT(*) FROM evidence_link WHERE experience_id = #{experienceId}
+  </select>
+
+  <select id="existsUrl" flushCache="true" resultType="boolean">
+    SELECT COUNT(*) > 0 FROM evidence_link WHERE experience_id = #{experienceId} AND LOWER(url) = LOWER(#{url})
+  </select>
+
+  <!-- 시각은 앱(서울 시각)이 넣어 DB 시간대와 섞이지 않는다. -->
+  <insert id="insertLink" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO evidence_link (experience_id, user_id, kind, url, owner, repo, pr_number, created_at)
+    VALUES (#{experienceId}, #{userId}, #{kind}, #{url}, #{owner}, #{repo}, #{prNumber}, #{createdAt})
+  </insert>
+
+  <select id="findByExperience" flushCache="true" resultType="com.ssafy.jobslab.domain.github.dto.GithubLinkDtos$GithubLinkRow">
+    SELECT id, kind, owner, repo, pr_number, url
+    FROM evidence_link
+    WHERE experience_id = #{experienceId}
+    ORDER BY id
+  </select>
+
+  <delete id="deleteLink">
+    DELETE FROM evidence_link WHERE id = #{id}
+  </delete>
+
+</mapper>

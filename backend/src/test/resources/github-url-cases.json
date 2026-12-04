@@ -1,0 +1,557 @@
+[
+ {
+  "note": "저장소 기본",
+  "input": "https://github.com/octo/hello",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": "끝의 슬래시를 지운다",
+  "input": "https://github.com/octo/hello/",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": ".git 을 지운다",
+  "input": "https://github.com/octo/hello.git",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": ".git 과 슬래시",
+  "input": "https://github.com/octo/hello.git/",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": "쿼리를 지운다",
+  "input": "https://github.com/octo/hello?tab=readme-ov-file",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": "조각을 지운다",
+  "input": "https://github.com/octo/hello#readme",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": "슬래시·쿼리·조각",
+  "input": "https://github.com/octo/hello/?a=1#b",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": ".git 과 쿼리",
+  "input": "https://github.com/octo/hello.git?x=1",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": "쿼리의 올바른 퍼센트 인코딩",
+  "input": "https://github.com/octo/hello?q=%E2%9C%93",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": "쿼리의 한글(지워지는 부분)",
+  "input": "https://github.com/octo/hello?q=한글",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": "앞뒤 공백·탭·줄바꿈을 지운다",
+  "input": "  https://github.com/octo/hello \t\r\n",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": "PR 기본",
+  "input": "https://github.com/octo/hello/pull/12",
+  "valid": true,
+  "kind": "PR",
+  "owner": "octo",
+  "repo": "hello",
+  "number": 12,
+  "url": "https://github.com/octo/hello/pull/12"
+ },
+ {
+  "note": "PR 끝 슬래시",
+  "input": "https://github.com/octo/hello/pull/12/",
+  "valid": true,
+  "kind": "PR",
+  "owner": "octo",
+  "repo": "hello",
+  "number": 12,
+  "url": "https://github.com/octo/hello/pull/12"
+ },
+ {
+  "note": "PR 쿼리·조각",
+  "input": "https://github.com/octo/hello/pull/12?diff=split#discussion_r1",
+  "valid": true,
+  "kind": "PR",
+  "owner": "octo",
+  "repo": "hello",
+  "number": 12,
+  "url": "https://github.com/octo/hello/pull/12"
+ },
+ {
+  "note": "PR 번호 9자리까지",
+  "input": "https://github.com/octo/hello/pull/999999999",
+  "valid": true,
+  "kind": "PR",
+  "owner": "octo",
+  "repo": "hello",
+  "number": 999999999,
+  "url": "https://github.com/octo/hello/pull/999999999"
+ },
+ {
+  "note": "스킴·호스트 대소문자는 소문자로, owner·repo 는 그대로",
+  "input": "HTTPS://GitHub.com/Octo/Hello",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "Octo",
+  "repo": "Hello",
+  "number": null,
+  "url": "https://github.com/Octo/Hello"
+ },
+ {
+  "note": "repo 이름에 점",
+  "input": "https://github.com/octo/hello.github.io",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello.github.io",
+  "number": null,
+  "url": "https://github.com/octo/hello.github.io"
+ },
+ {
+  "note": ".github 저장소(.git 으로 끝나지 않는다)",
+  "input": "https://github.com/octo/.github",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": ".github",
+  "number": null,
+  "url": "https://github.com/octo/.github"
+ },
+ {
+  "note": "owner 의 하이픈, repo 의 밑줄·하이픈·점",
+  "input": "https://github.com/my-org/my_repo-1.x",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "my-org",
+  "repo": "my_repo-1.x",
+  "number": null,
+  "url": "https://github.com/my-org/my_repo-1.x"
+ },
+ {
+  "note": "owner 39자·repo 100자(최대)",
+  "input": "https://github.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "repo": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "number": null,
+  "url": "https://github.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+ },
+ {
+  "note": "전체 300자(최대)",
+  "input": "https://github.com/octo/hello?aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "valid": true,
+  "kind": "REPO",
+  "owner": "octo",
+  "repo": "hello",
+  "number": null,
+  "url": "https://github.com/octo/hello"
+ },
+ {
+  "note": "null",
+  "input": null,
+  "valid": false
+ },
+ {
+  "note": "빈 문자열",
+  "input": "",
+  "valid": false
+ },
+ {
+  "note": "공백뿐",
+  "input": "   \t\r\n",
+  "valid": false
+ },
+ {
+  "note": "http 스킴",
+  "input": "http://github.com/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "다른 스킴",
+  "input": "ftp://github.com/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "스킴 없음",
+  "input": "github.com/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "스킴 없음(//)",
+  "input": "//github.com/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "javascript 스킴",
+  "input": "javascript:alert(1)",
+  "valid": false
+ },
+ {
+  "note": "data 스킴",
+  "input": "data:text/html,<b>x</b>",
+  "valid": false
+ },
+ {
+  "note": "www 호스트",
+  "input": "https://www.github.com/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "github.com 으로 시작하는 다른 호스트",
+  "input": "https://github.com.evil.example/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "github.com 으로 끝나는 다른 호스트",
+  "input": "https://evilgithub.com/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "사용자 정보로 가린 다른 호스트",
+  "input": "https://github.com@evil.example/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "사용자 정보",
+  "input": "https://user@github.com/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "사용자 정보와 비밀번호",
+  "input": "https://user:pw@github.com/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "포트(443)",
+  "input": "https://github.com:443/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "포트(8080)",
+  "input": "https://github.com:8080/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "호스트 끝의 점",
+  "input": "https://github.com./octo/hello",
+  "valid": false
+ },
+ {
+  "note": "gist 호스트",
+  "input": "https://gist.github.com/octo/abc",
+  "valid": false
+ },
+ {
+  "note": "IP 호스트",
+  "input": "https://[::1]/octo/hello",
+  "valid": false
+ },
+ {
+  "note": "경로 없음",
+  "input": "https://github.com",
+  "valid": false
+ },
+ {
+  "note": "경로 슬래시뿐",
+  "input": "https://github.com/",
+  "valid": false
+ },
+ {
+  "note": "경로 없이 쿼리",
+  "input": "https://github.com?x=1",
+  "valid": false
+ },
+ {
+  "note": "owner 만",
+  "input": "https://github.com/octo",
+  "valid": false
+ },
+ {
+  "note": "owner 와 슬래시",
+  "input": "https://github.com/octo/",
+  "valid": false
+ },
+ {
+  "note": "이슈 주소",
+  "input": "https://github.com/octo/hello/issues/1",
+  "valid": false
+ },
+ {
+  "note": "PR 번호가 숫자가 아님",
+  "input": "https://github.com/octo/hello/pull/abc",
+  "valid": false
+ },
+ {
+  "note": "PR 번호 없음",
+  "input": "https://github.com/octo/hello/pull/",
+  "valid": false
+ },
+ {
+  "note": "PR 번호 0",
+  "input": "https://github.com/octo/hello/pull/0",
+  "valid": false
+ },
+ {
+  "note": "PR 번호가 0 으로 시작",
+  "input": "https://github.com/octo/hello/pull/012",
+  "valid": false
+ },
+ {
+  "note": "PR 번호 음수",
+  "input": "https://github.com/octo/hello/pull/-1",
+  "valid": false
+ },
+ {
+  "note": "PR 번호 10자리",
+  "input": "https://github.com/octo/hello/pull/1000000000",
+  "valid": false
+ },
+ {
+  "note": "PR 하위 경로(files)",
+  "input": "https://github.com/octo/hello/pull/12/files",
+  "valid": false
+ },
+ {
+  "note": "PR 하위 경로(commits)",
+  "input": "https://github.com/octo/hello/pull/12/commits",
+  "valid": false
+ },
+ {
+  "note": "PR 번호 뒤 .git",
+  "input": "https://github.com/octo/hello/pull/12.git",
+  "valid": false
+ },
+ {
+  "note": "repo 끝 .git 뒤에 PR",
+  "input": "https://github.com/octo/hello.git/pull/1",
+  "valid": false
+ },
+ {
+  "note": "tree 경로",
+  "input": "https://github.com/octo/hello/tree/main",
+  "valid": false
+ },
+ {
+  "note": "슬래시 두 개",
+  "input": "https://github.com/octo/hello//",
+  "valid": false
+ },
+ {
+  "note": "owner 가 비어 있음",
+  "input": "https://github.com//hello",
+  "valid": false
+ },
+ {
+  "note": "repo 앞에 슬래시 두 개",
+  "input": "https://github.com/octo//hello",
+  "valid": false
+ },
+ {
+  "note": "repo 가 .git 뿐",
+  "input": "https://github.com/octo/.git",
+  "valid": false
+ },
+ {
+  "note": "repo 가 점",
+  "input": "https://github.com/octo/.",
+  "valid": false
+ },
+ {
+  "note": "repo 가 점 두 개",
+  "input": "https://github.com/octo/..",
+  "valid": false
+ },
+ {
+  "note": "퍼센트 인코딩한 점",
+  "input": "https://github.com/octo/%2e%2e",
+  "valid": false
+ },
+ {
+  "note": "경로의 퍼센트 인코딩",
+  "input": "https://github.com/octo/he%6clo",
+  "valid": false
+ },
+ {
+  "note": "owner 안의 공백",
+  "input": "https://github.com/oc to/hello",
+  "valid": false
+ },
+ {
+  "note": "repo 안의 공백",
+  "input": "https://github.com/octo/hel lo",
+  "valid": false
+ },
+ {
+  "note": "안에 줄바꿈이 낀 두 주소",
+  "input": "https://github.com/octo/hello\nhttps://github.com/octo/other",
+  "valid": false
+ },
+ {
+  "note": "경로의 세미콜론",
+  "input": "https://github.com/octo/hello;x=1",
+  "valid": false
+ },
+ {
+  "note": "owner 의 밑줄",
+  "input": "https://github.com/oc_to/hello",
+  "valid": false
+ },
+ {
+  "note": "repo 의 한글",
+  "input": "https://github.com/octo/한글",
+  "valid": false
+ },
+ {
+  "note": "owner 40자",
+  "input": "https://github.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/hello",
+  "valid": false
+ },
+ {
+  "note": "repo 101자",
+  "input": "https://github.com/octo/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "valid": false
+ },
+ {
+  "note": "전체 301자",
+  "input": "https://github.com/octo/hello?aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "valid": false
+ },
+ {
+  "note": "쿼리 안의 공백",
+  "input": "https://github.com/octo/hello?a b",
+  "valid": false
+ },
+ {
+  "note": "쿼리의 꺾쇠",
+  "input": "https://github.com/octo/hello?a=<x>",
+  "valid": false
+ },
+ {
+  "note": "조각의 세로선",
+  "input": "https://github.com/octo/hello#a|b",
+  "valid": false
+ },
+ {
+  "note": "쿼리의 잘못된 퍼센트 인코딩",
+  "input": "https://github.com/octo/hello?a=%zz",
+  "valid": false
+ },
+ {
+  "note": "역슬래시",
+  "input": "https://github.com/octo/hello\\evil",
+  "valid": false
+ },
+ {
+  "note": "큰따옴표",
+  "input": "https://github.com/octo/hello\"",
+  "valid": false
+ },
+ {
+  "note": "조각 안의 두 번째 #",
+  "input": "https://github.com/octo/hello#a#b",
+  "valid": false
+ },
+ {
+  "note": "쿼리의 역슬래시",
+  "input": "https://github.com/octo/hello?a=\\b",
+  "valid": false
+ },
+ {
+  "note": "쿼리의 캐럿",
+  "input": "https://github.com/octo/hello?a=^b",
+  "valid": false
+ },
+ {
+  "note": "쿼리의 중괄호",
+  "input": "https://github.com/octo/hello?a={x}",
+  "valid": false
+ },
+ {
+  "note": "쿼리의 백틱",
+  "input": "https://github.com/octo/hello?a=`x`",
+  "valid": false
+ },
+ {
+  "note": "쿼리의 큰따옴표",
+  "input": "https://github.com/octo/hello?a=\"x\"",
+  "valid": false
+ },
+ {
+  "note": "조각의 역슬래시",
+  "input": "https://github.com/octo/hello#a\\b",
+  "valid": false
+ },
+ {
+  "note": "쿼리의 제어문자(탭)",
+  "input": "https://github.com/octo/hello?a=\tb",
+  "valid": false
+ },
+ {
+  "note": "쿼리의 DEL 문자",
+  "input": "https://github.com/octo/hello?a=b",
+  "valid": false
+ }
+]
