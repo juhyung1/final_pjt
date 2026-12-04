@@ -125,6 +125,14 @@ export function draftAnswerText(answer) {
   return answer.paragraphs.map((p) => p.text).join('\n\n')
 }
 
+/**
+ * 초안을 첨삭 입력으로 옮길 문항 목록. 초안 요청은 빈 문항을 빼고 보내므로 입력 칸의 순서와
+ * 답변 순서가 다를 수 있다. 그래서 답변에 함께 온 문항·글자 수·글을 한 묶음으로 쓴다.
+ */
+export function questionsFromDraft(draft) {
+  return draft.answers.map((a) => ({ question: a.question, limit: a.limit, text: draftAnswerText(a) }))
+}
+
 /** 한 공고에서 초안이 쓴 공고 요구(중복 없이, 처음 나온 순서). */
 export function usedRequirements(draft) {
   const seen = new Map()

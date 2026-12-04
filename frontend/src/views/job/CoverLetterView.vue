@@ -15,6 +15,7 @@ import {
   MIN_LIMIT,
   normalizeCoverDraft,
   normalizeCoverReview,
+  questionsFromDraft,
   requestKey,
   toRequestQuestions,
   usedRequirements,
@@ -144,12 +145,11 @@ async function copyAnswer(answer, i) {
 }
 onBeforeUnmount(() => clearTimeout(copyTimer))
 
-// 만든 초안을 첨삭 탭의 글로 옮긴다. 문항 입력은 그대로다.
+// 만든 초안을 첨삭 탭으로 옮긴다. 빈 문항을 빼고 생성했으므로 입력 칸 순서가 아니라
+// 답변에 담긴 문항·글자 수·글을 한 묶음으로 바꿔 넣는다(빈 1번에 2번 답이 들어가지 않게).
 function moveToReview() {
   if (!draft.value) return
-  draft.value.answers.forEach((a, i) => {
-    if (questions[i]) questions[i].text = draftAnswerText(a)
-  })
+  questions.splice(0, questions.length, ...questionsFromDraft(draft.value))
   selectTab('review')
 }
 </script>

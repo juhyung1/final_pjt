@@ -8,6 +8,7 @@ import {
   FEATURES,
   normalizeCoverDraft,
   normalizeCoverReview,
+  questionsFromDraft,
   requestKey,
   toRequestQuestions,
   usedRequirements,
@@ -127,4 +128,14 @@ test('S-35 경로: 로그인 필요, 숫자 id 만, 공고 상세와 겹치지 �
   assert.equal(ok.meta.auth, true)
   assert.equal((await go('/postings/abc/cover-letter')).name, 'NotFound')
   assert.equal((await go('/postings/12')).name, 'PostingDetail')
+})
+
+test('초안을 첨삭으로 옮길 때 빈 문항을 뺀 답변의 문항·글자 수·글을 한 묶음으로 쓴다', () => {
+  // 1번을 비우고 2번만 넣어 생성하면 답변은 2번 하나뿐이다. 입력 칸 순서로 넣으면 빈 1번에 들어간다.
+  const draft = { answers: [{ question: '협업 경험', limit: 500, paragraphs: [{ text: '첫 문단' }, { text: '둘째 문단' }] }] }
+  assert.deepEqual(questionsFromDraft(draft), [{ question: '협업 경험', limit: 500, text: '첫 문단\n\n둘째 문단' }])
+  const review = toRequestQuestions(questionsFromDraft(draft), true)
+  assert.equal(review.length, 1)
+  assert.equal(review[0].question, '협업 경험')
+  assert.equal(review[0].text, '첫 문단\n\n둘째 문단')
 })
