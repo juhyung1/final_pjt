@@ -100,6 +100,8 @@ public class ExperienceService {
     public void delete(long userId, long id) {
         inputLock.lock(userId);
         lockOwned(userId, id);
+        db.update("DELETE FROM peer_feedback WHERE experience_id = ?", id);
+        db.update("DELETE FROM team_share WHERE experience_id = ?", id);
         db.update("DELETE FROM checkin WHERE experience_id = ? AND user_id = ?", id, userId);
         db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);
         db.update("DELETE FROM experience WHERE id = ? AND user_id = ?", id, userId);
