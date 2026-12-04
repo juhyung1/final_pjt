@@ -11,6 +11,13 @@ public interface AiChatClient {
 	 */
 	AiCompletion complete(String systemPrompt, String userPrompt);
 
+	/**
+	 * 답이 긴 기능(자소서 초안)이 출력 상한(max_tokens)을 직접 정할 때 쓴다. 기본 구현은 상한을 무시하고 위 메서드를 부른다.
+	 */
+	default AiCompletion complete(String systemPrompt, String userPrompt, int maxTokens) {
+		return complete(systemPrompt, userPrompt);
+	}
+
 	/** 모델 응답 본문과 사용 토큰 수(모르면 null). */
 	record AiCompletion(String content, Integer totalTokens) {
 	}

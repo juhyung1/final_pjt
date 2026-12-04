@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-04",
+  "period": {
+    "from": null,
+    "to": null
+  },
+  "source": {
+    "db": "MySQL `jobslab` (읽기 전용)",
+    "excludeLogin": [],
+    "minN": 10
+  },
+  "ops": {
+    "status": "테이블 없음",
+    "rows": []
+  },
+  "extract": {
+    "scores": {},
+    "agreements": [],
+    "status": "평가 전"
+  },
+  "audit": {
+    "status": "인용",
+    "file": "report-2026-12-03.md",
+    "date": "2026-12-03",
+    "checks": [
+      {
+        "check": "출력 필드",
+        "n": 12,
+        "pass": 12,
+        "fail": 0,
+        "failRate": 0.0
+      },
+      {
+        "check": "근거 ID 존재·소유권",
+        "n": 35,
+        "pass": 35,
+        "fail": 0,
+        "failRate": 0.0
+      },
+      {
+        "check": "실험 제안 구조·가용 시간",
+        "n": 4,
+        "pass": 4,
+        "fail": 0,
+        "failRate": 0.0
+      },
+      {
+        "check": "삭제 근거 재노출",
+        "n": 35,
+        "pass": 35,
+        "fail": 0,
+        "failRate": 0.0
+      }
+    ],
+    "note": "최신 보고서 수치를 그대로 인용한다. prompt_version 별로 나뉘지 않고 BRIEFING·EXPERIMENT·RETRO 합계다 (재계산은 백엔드 AiOutputAudit, DB 필요)."
+  },
+  "b1": {
+    "status": "미연결",
+    "reason": "B1(역량 추천·사용자 확정) 테이블이 master 에 아직 없다. 이름이 정해지면 ai_report.py 의 B1_SPEC 을 채운다.",
+    "definition": "채택률 = 사용자가 확정한 추천 수 ÷ 추천 수, prompt_version 별 (ai_job feature=SKILL_TAG)",
+    "rows": []
+  },
+  "notes": [
+    "테이블 없음: ai_job"
+  ]
+}

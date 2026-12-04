@@ -824,3 +824,65 @@ export function handleGapRequest({ method, url, params = {}, loggedIn }) {
   }
   return { status: 200, data: buildGap(jobRoleId) }
 }
+
+// --- AI 공고 도우미(POST /ai-jobs, feature=POSTING_HELPER, S-20) ---
+// 백엔드(PostingHelperPrompt·PostingHelperValidator)와 같은 모양의 가짜 결과를 만든다.
+// 공백 역량은 서버가 정한 값이다: 이 공고의 요구 역량 중 MY_SKILL_IDS 에 없는 것(필수 → 우대 순, 최대 3개).
+const HELPER_EXPERIENCES = {
+  1: '회원 API 만들기',
+  2: '주문 조회 쿼리 튜닝',
+  3: '배포 자동화 스크립트',
+  4: '화면 컴포넌트 정리',
+  5: '팀 프로젝트 서버 개발',
+}
+const TYPE_RANK = { REQUIRED: 0, PREFERRED: 1, UNSPECIFIED: 2 }
+
+/** 요청을 받을 수 없으면 { status, data } 오류, 되면 null. 없는 공고 404, 요구 역량이 없으면 409. */
+export function checkHelperPosting(postingId) {
+  const posting = postings.find((p) => p.id === Number(postingId))
+  if (!posting) return error(404, 'POSTING_NOT_FOUND', '공고를 찾을 수 없어요.')
+  if (posting.requirements.length === 0) {
+    return error(409, 'POSTING_REQUIREMENTS_EMPTY', '요구 역량을 검수하는 중인 공고라 AI 도우미를 쓸 수 없어요.')
+  }
+  return null
+}
+
+/** AI 공고 도우미의 가짜 결과. */
+export function postingHelperResult(postingId) {
+  const posting = postings.find((p) => p.id === Number(postingId))
+  const reqs = posting?.requirements ?? []
+  const gaps = reqs
+    .filter((r) => !MY_SKILL_IDS.has(r.skillId))
+    .sort((a, b) => TYPE_RANK[a.requirementType] - TYPE_RANK[b.requirementType] || a.competencyId - b.competencyId)
+    .slice(0, 3)
+    .map((r) => ({
+      competencyId: r.competencyId,
+      competencyName: r.competencyName,
+      requirementType: r.requirementType,
+      sentence: `(가짜 예시) ${r.competencyName}을(를) 작은 과제로 먼저 써 보면 좋아요.`,
+    }))
+  const questions = reqs.slice(0, 3).map((r) => {
+    const experienceId = MY_SKILL_IDS.has(r.skillId)
+      ? (MOCK_EXPERIENCE_IDS[r.skillId] ?? [])[0]
+      : undefined
+    return {
+      question: `(가짜 예시) ${r.skillName}을(를) 써 본 경험을 말해 주세요.`,
+      requirements: [{ id: r.id, name: r.skillName }],
+      experiences: experienceId ? [{ id: experienceId, name: HELPER_EXPERIENCES[experienceId] }] : [],
+      answerHint: experienceId ? `(가짜 예시) "${HELPER_EXPERIENCES[experienceId]}" 경험으로 답해 보세요.` : null,
+    }
+  })
+  return {
+    postingId: Number(postingId),
+    summary: `(가짜 예시) ${posting?.company ?? ''}에서 ${posting?.title ?? ''} 일을 맡을 사람을 찾는 공고예요.`,
+    questions,
+    gaps,
+    hasExperience: true,
+    promptVersion: 'posting-helper-v1',
+  }
+}
+
+/** S-35 자소서 mock(coverLetter.js)이 같은 공고·경험 가짜 데이터를 쓰도록 내보낸다. */
+export function coverMockData() {
+  return { postings, MY_SKILL_IDS, MOCK_EXPERIENCE_IDS, HELPER_EXPERIENCES, TYPE_RANK, error }
+}

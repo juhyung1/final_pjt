@@ -71,6 +71,17 @@
     SELECT body FROM ai_result WHERE ai_job_id = #{jobId}
   </select>
 
+  <update id="updateResult">
+    UPDATE ai_result SET body = #{body}, validated = #{validated} WHERE ai_job_id = #{jobId}
+  </update>
+
+  <select id="findSkillAliases" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$SkillAliasRow">
+    SELECT skill_id, alias FROM skill_alias
+    WHERE skill_id IN
+      <foreach collection="skillIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY skill_id, alias
+  </select>
+
   <insert id="insertCallLog">
     INSERT INTO ai_call_log (ai_job_id, token_usage, latency_ms, validation_error)
     VALUES (#{jobId}, #{tokenUsage}, #{latencyMs}, #{validationError})
@@ -110,11 +121,14 @@
       #{retroQuestion})
   </insert>
 
-  <!-- 검수를 마친(승인·수정) 공고 문장만 AI 에 보낸다 (05 문서 2.2). 검수 화면(W2-09) 전에는 비어 있다. -->
+  <!-- 검수를 마친(승인·수정) 공고 문장만 AI 에 보낸다 (05 문서 2.2). 검수 화면(W2-09) 전에는 비어 있다.
+       평가용(EVAL) 공고는 늘 뺀다: 평가 뒤 평가용 요구가 시드로 들어와도 브리핑·실험 제안 근거에 섞이지 않게,
+       그리고 prompt_version 비교(B7)에서 평가용 공고가 계속 처음 보는 데이터로 남게 한다. -->
   <select id="findReviewedQuotes" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$PostingQuoteRow">
     SELECT pr.id, jp.job_role_id, pr.requirement_type, pr.quote, pr.posting_id
     FROM posting_requirement pr JOIN job_posting jp ON jp.id = pr.posting_id
-    WHERE jp.job_role_id = #{jobRoleId} AND pr.review_status IN ('APPROVED', 'EDITED')
+    WHERE jp.job_role_id = #{jobRoleId} AND jp.eval_split &lt;&gt; 'EVAL'
+      AND pr.review_status IN ('APPROVED', 'EDITED')
       AND pr.quote IS NOT NULL AND pr.quote &lt;&gt; ''
     ORDER BY pr.id LIMIT #{limit}
   </select>
@@ -131,11 +145,22 @@
     SELECT id, display_name AS name FROM competency ORDER BY id
   </select>
 
+  <!-- 기술 이름 찾기. 정확히 같은 이름(대소문자 무시) → 같은 별칭 → 공백·점·하이픈·밑줄·슬래시를 뺀 같은 이름
+       → 그렇게 뺀 같은 별칭 순서다 (Nest.js 와 NestJS, React-Query 와 React Query 를 같은 기술로 본다).
+       글자를 빼는 규칙은 ExtractValidator.containsName 과 같고, 별칭은 data/scripts/build_skill_alias_v1.py 가 채운다. -->
   <select id="findSkillIdByName" resultType="long">
     SELECT skill_id FROM (
       SELECT s.id AS skill_id, 0 AS ord FROM skill s WHERE LOWER(s.name) = LOWER(#{name})
       UNION ALL
       SELECT a.skill_id, 1 AS ord FROM skill_alias a WHERE LOWER(a.alias) = LOWER(#{name})
+      UNION ALL
+      SELECT s.id AS skill_id, 2 AS ord FROM skill s
+      WHERE LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(s.name, ' ', ''), '.', ''), '-', ''), '_', ''), '/', ''))
+          = LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(#{name}, ' ', ''), '.', ''), '-', ''), '_', ''), '/', ''))
+      UNION ALL
+      SELECT a.skill_id, 3 AS ord FROM skill_alias a
+      WHERE LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(a.alias, ' ', ''), '.', ''), '-', ''), '_', ''), '/', ''))
+          = LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(#{name}, ' ', ''), '.', ''), '-', ''), '_', ''), '/', ''))
     ) m ORDER BY ord, skill_id LIMIT 1
   </select>
 
@@ -169,5 +194,26 @@
     VALUES (#{postingId}, #{competencyId}, #{skillId}, #{requirementType}, #{quote}, #{quoteStart}, #{quoteEnd},
       'AI', 'PENDING')
   </insert>
+
+  <!-- ==== 공고 도우미 (POSTING_HELPER, S-20) ==== -->
+
+  <select id="findPostingForHelper" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperPostingRow">
+    SELECT jp.id, jp.title, jp.company, jr.name AS job_role_name, jp.eval_split
+    FROM job_posting jp JOIN job_role jr ON jr.id = jp.job_role_id
+    WHERE jp.id = #{postingId}
+  </select>
+
+  <select id="findRecentExperiencesForHelper" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperExperienceRow">
+    SELECT id, done_date, type, task FROM experience
+    WHERE user_id = #{userId} ORDER BY done_date DESC, id DESC LIMIT #{limit}
+  </select>
+
+  <select id="findExperienceCompetencyNames" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperCompetencyRow">
+    SELECT ec.experience_id, c.display_name AS name
+    FROM experience_competency ec JOIN competency c ON c.id = ec.competency_id
+    WHERE ec.experience_id IN
+      <foreach collection="experienceIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY ec.experience_id, ec.level DESC, c.id
+  </select>
 
 </mapper>

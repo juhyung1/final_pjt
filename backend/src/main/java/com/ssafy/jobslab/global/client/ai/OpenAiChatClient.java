@@ -23,16 +23,23 @@ public class OpenAiChatClient implements AiChatClient {
 		this.properties = properties;
 	}
 
+	/** 출력 상한 기본값. 공고 추출(최대 30항목)이 1,200에서 잘려 JSON 이 깨지지 않게 올렸다. 상한일 뿐 쓴 만큼만 과금된다. */
+	static final int DEFAULT_MAX_TOKENS = 3000;
+
 	@Override
 	public AiCompletion complete(String systemPrompt, String userPrompt) {
+		return complete(systemPrompt, userPrompt, DEFAULT_MAX_TOKENS);
+	}
+
+	@Override
+	public AiCompletion complete(String systemPrompt, String userPrompt, int maxTokens) {
 		if (!properties.hasApiKey()) {
 			throw new AiClientException("AI_NOT_CONFIGURED", "AI_API_KEY 가 비어 있다");
 		}
 		Map<String, Object> body = Map.of(
 				"model", properties.model(),
 				"temperature", 0.2,
-				// 공고 추출(최대 30항목)이 1,200에서 잘려 JSON 이 깨지지 않게 올렸다. 상한일 뿐 쓴 만큼만 과금된다.
-				"max_tokens", 3000,
+				"max_tokens", maxTokens,
 				"response_format", Map.of("type", "json_object"),
 				"messages", List.of(
 						Map.of("role", "system", "content", systemPrompt),

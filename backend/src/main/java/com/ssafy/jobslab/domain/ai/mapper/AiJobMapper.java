@@ -9,6 +9,10 @@ import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CompetencyRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ExtractPostingRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperCompetencyRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperExperienceRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperPostingRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.SkillAliasRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.PastExperimentRow;
@@ -56,6 +60,12 @@ public interface AiJobMapper {
 
 	Optional<String> findResultBody(long jobId);
 
+	/** 자소서 작업이 실행 전에 둔 입력(validated=false)을 성공한 결과로 바꾼다. */
+	void updateResult(@Param("jobId") long jobId, @Param("body") String body, @Param("validated") boolean validated);
+
+	/** 기술 id 마다 별칭. 첨삭에서 사용자의 글에 요구 기술이 있는지 찾을 때 쓴다. */
+	List<SkillAliasRow> findSkillAliases(@Param("skillIds") List<Long> skillIds);
+
 	void insertCallLog(@Param("jobId") long jobId, @Param("tokenUsage") Integer tokenUsage,
 			@Param("latencyMs") Integer latencyMs, @Param("validationError") String validationError);
 
@@ -99,5 +109,15 @@ public interface AiJobMapper {
 			@Param("skillId") Long skillId);
 
 	void insertRequirement(RequirementInsert requirement);
+
+	// ---- 공고 도우미 (POSTING_HELPER, S-20) ----
+
+	/** 본문 없이 공고 기본 칸만. */
+	Optional<HelperPostingRow> findPostingForHelper(long postingId);
+
+	/** 내 경험 최근순. 다른 사람 것은 읽지 않는다. */
+	List<HelperExperienceRow> findRecentExperiencesForHelper(@Param("userId") long userId, @Param("limit") int limit);
+
+	List<HelperCompetencyRow> findExperienceCompetencyNames(@Param("experienceIds") List<Long> experienceIds);
 
 }
