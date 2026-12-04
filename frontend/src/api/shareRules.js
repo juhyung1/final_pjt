@@ -90,12 +90,42 @@ export function dateTimeText(value) {
   return String(value).slice(0, 16).replace('T', ' ')
 }
 
-/** 열려 있는(status OPEN) 공유 수. 만들기 모달이 한도(5)를 미리 알려 주려고 센다. */
-export function openShareCount(items = []) {
-  return items.filter((item) => item.status === 'OPEN').length
+/**
+ * 서버가 목록 응답에 실어 주는 openCount(열려 있는, 회수·만료 아닌 공유의 전체 수)를 숫자로 다듬는다. 모양이 틀리면 null(모름).
+ * 목록은 만든 순 쪽이라 기록이 50건을 넘으면 열려 있는 링크가 첫 쪽 밖에 있을 수 있다. 그래서 화면은 받은 쪽의 항목을 세지 않고
+ * 이 값을 쓴다(서버의 5개 한도 검사와 같은 조건이다).
+ */
+export function normalizeOpenCount(value) {
+  return Number.isInteger(value) && value >= 0 ? value : null
 }
 
-export const shareLimitReached = (items = []) => openShareCount(items) >= MAX_OPEN_SHARES
+/** 목록 한 줄을 화면이 쓰는 모양으로 맞춘다(빠진 값은 기본값). 토큰·분석 id 는 서버가 주지 않는다. */
+export function normalizeShareItem(item) {
+  return {
+    id: item.id,
+    jobRole: { id: item.jobRole?.id ?? null, name: item.jobRole?.name ?? '' },
+    status: item.status ?? 'OPEN',
+    expiresAt: item.expiresAt ?? null,
+    createdAt: item.createdAt ?? null,
+    lastViewedAt: item.lastViewedAt ?? null,
+    viewCount: item.viewCount ?? 0,
+    includeExperiences: item.includeExperiences === true,
+    showNickname: item.showNickname === true,
+  }
+}
+
+/** GET /shares 응답({ content, page, size, totalElements, openCount })을 화면 모양으로. openCount 는 모르면 null. */
+export function normalizeShareList(data) {
+  return {
+    ...data,
+    content: (data.content ?? []).map(normalizeShareItem),
+    openCount: normalizeOpenCount(data.openCount),
+  }
+}
+
+/** 열린 공유가 한도(5)에 닿았는지. 개수를 모르면(null) 막지 않고 서버(409 SHARE_LIMIT)가 판단한다. */
+export const shareLimitReached = (openCount) =>
+  normalizeOpenCount(openCount) !== null && openCount >= MAX_OPEN_SHARES
 
 /**
  * 이 분석을 공유할 수 없는 이유 (없으면 빈 문자열). 서버가 409 로 막는 경우를 미리 걸러 낸다.
@@ -158,9 +188,12 @@ export function sharedScoreKind(result) {
 /** 작성 뒤 기록이 바뀐 분석인지 (멘토 화면 상단 띠) */
 export const isStaleShared = (result) => result?.status === 'STALE'
 
-/** 목록 쪽 합치기: 받은 쪽을 뒤에 붙이되 같은 id 는 한 번만 둔다. 다음에 요청할 쪽 번호를 함께 들고 있다. */
+/**
+ * 목록 쪽 합치기: 받은 쪽을 뒤에 붙이되 같은 id 는 한 번만 둔다. 다음에 요청할 쪽 번호를 함께 들고 있다.
+ * openCount 는 가장 나중에 받은 응답의 값이다(서버가 쪽과 상관없이 전체 기준으로 준다). 모르면 null.
+ */
 export function emptySharePaging() {
-  return { items: [], nextPage: 0, total: 0 }
+  return { items: [], nextPage: 0, total: 0, openCount: null }
 }
 
 export function appendSharePage(paging, data) {
@@ -170,6 +203,7 @@ export function appendSharePage(paging, data) {
     items: [...paging.items, ...fresh],
     nextPage: paging.nextPage + 1,
     total: data.totalElements ?? paging.total,
+    openCount: normalizeOpenCount(data.openCount) ?? paging.openCount,
   }
 }
 

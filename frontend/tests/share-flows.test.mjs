@@ -177,7 +177,11 @@ test('세션이 그대로인 실패는 문구를 보이고 다시 누를 수 있
 
 // ---- S-31 목록: 더 보기가 날아가 있는 사이의 전체 새로고침 ----
 
-const page = (ids, total) => ({ content: ids.map((id) => ({ id })), totalElements: total })
+const page = (ids, total, openCount) => ({
+  content: ids.map((id) => ({ id })),
+  totalElements: total,
+  openCount,
+})
 const ids = (state) => state.paging.items.map((item) => item.id)
 
 test('처음 불러오면 첫 쪽이 들어가고 다음 쪽 번호는 1이다', async () => {
@@ -318,4 +322,25 @@ test('전체 새로고침이 실패하면 오류를 두고 목록은 비운다',
   assert.equal(state.loadError.message, '서버 오류')
   assert.equal(state.loading, false)
   assert.deepEqual(ids(state), [])
+})
+
+test('열린 개수는 받은 쪽의 내용이 아니라 서버 값을 따른다: 열린 링크가 둘째 쪽에 있어도 첫 쪽부터 5개로 보인다', async () => {
+  const state = emptyListState()
+  // 첫 쪽(50건)에는 열린 링크가 없지만 서버는 전체 기준 5를 준다
+  await runLoad(state, async () => page([1, 2], 60, 5))
+  assert.equal(state.paging.openCount, 5)
+  await runLoadMore(state, async () => page([3, 4], 60, 5))
+  assert.equal(state.paging.openCount, 5)
+})
+
+test('새로고침하면 열린 개수는 새 응답 값으로 바뀐다 (회수 뒤 낡은 값이 남지 않는다)', async () => {
+  const state = emptyListState()
+  await runLoad(state, async () => page([1], 3, 5))
+  assert.equal(state.paging.openCount, 5)
+  const refresh = deferred()
+  const run = runLoad(state, () => refresh.promise)
+  assert.equal(state.paging.openCount, null, '새로 받기 전에는 모른다(낡은 값을 보이지 않는다)')
+  refresh.resolve(page([1], 3, 4))
+  await run
+  assert.equal(state.paging.openCount, 4)
 })

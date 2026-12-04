@@ -473,7 +473,7 @@ GET /api/experiences/5/feedbacks
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
 | POST | `/api/shares` | `analysisId`, `jobRoleId`, `includeExperiences`(기본 false), `showNickname`(기본 false), `expiresInDays`(1·7·30, 기본 7) | 201 `{id, token, sharePath, expiresAt}`. `token`은 **이 응답에서만** 보인다. 400 `VALIDATION_FAILED`·`INVALID_EXPIRY`, 404 `ANALYSIS_NOT_FOUND`·`JOB_ROLE_NOT_FOUND`(남의 분석 포함), 409 `ANALYSIS_INVALIDATED`·`SHARE_LIMIT` |
-| GET | `/api/shares` | page, size(1-50) | 200 페이지 `{content:[ShareItem], page, size, totalElements}`, 최근 만든 순. 토큰·분석 id는 없다. 400 `INVALID_PAGE` |
+| GET | `/api/shares` | page, size(1-50) | 200 페이지 `{content:[ShareItem], page, size, totalElements, openCount}`, 최근 만든 순. 토큰·분석 id는 없다. `openCount`는 쪽과 상관없이 열려 있는(회수·만료 아닌) 공유 전체 수다. 400 `INVALID_PAGE` |
 | DELETE | `/api/shares/{id}` | - | 204 (이미 회수·만료돼도 204). 남의 것·없는 것은 404 `SHARE_NOT_FOUND` |
 | POST | `/api/shares/{id}/renew` | `expiresInDays`(1·7·30, 본문이 없으면 7) | 201 `{id, token, sharePath, expiresAt}`. 한 트랜잭션에서 옛 링크를 회수하고 같은 설정(분석·직무·근거 경험·닉네임)으로 새 링크를 만든다. 400 `INVALID_EXPIRY`, 404 `SHARE_NOT_FOUND`(남의 것 포함), 409 `ANALYSIS_INVALIDATED`·`SHARE_LIMIT` |
 | GET | `/api/shared/{token}` | - | 200 `SharedAnalysisResponse`(아래). 헤더 `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. 404 `SHARE_NOT_FOUND`(없음·회수·형식 틀림을 구분하지 않음), 410 `SHARE_EXPIRED`, 410 `SHARE_UNAVAILABLE`(근거가 지워진 분석) |
@@ -485,7 +485,7 @@ POST /api/shares   {"analysisId": 7, "jobRoleId": 1, "includeExperiences": true,
 GET /api/shares?page=0&size=50
 200 {"content": [{"id": 3, "jobRole": {"id": 1, "name": "백엔드"}, "status": "OPEN", "expiresAt": "2026-12-12T10:00:00",
       "createdAt": "2026-12-05T10:00:00", "lastViewedAt": null, "viewCount": 0, "includeExperiences": true, "showNickname": false}],
-     "page": 0, "size": 50, "totalElements": 1}
+     "page": 0, "size": 50, "totalElements": 1, "openCount": 1}
 
 GET /api/shared/<token>
 200 {"jobRoleName": "백엔드", "periodStart": "2026-11-22", "periodEnd": "2026-12-05", "status": "CURRENT",
@@ -497,6 +497,7 @@ GET /api/shared/<token>
 
 (예시 값은 가짜다.)
 
+- **열린 개수(`openCount`)**: 목록은 만든 순 쪽(최대 50건)이라 기록이 50건을 넘으면 열려 있는 링크가 첫 쪽 밖에 있을 수 있다. 그래서 "열려 있는 링크 N개"와 만들기 모달의 한도(5개) 판단은 받은 쪽의 항목을 세지 않고 `openCount`를 쓴다. 만들기·다시 만들기의 5개 한도 검사(409 `SHARE_LIMIT`)와 같은 조건(회수되지 않았고 만료되지 않음)으로 사용자 전체를 센다. 어느 쪽을 요청해도 같은 값이고, 응답 한 번에서 목록과 같은 시각을 기준으로 센다. 본인 것만 센다.
 - **토큰**: `SecureRandom` 32바이트를 URL-safe Base64(패딩 없음) 43자로 만든다. 서버에는 SHA-256 16진수 64자(`token_hash`, UNIQUE)만 저장하고 원문은 만들기·다시 만들기 응답에만 실린다. 그래서 링크를 다시 보여 줄 수 없고, 잃으면 `renew`로 새로 만든다. 응답 객체의 `toString`은 토큰을 가린다.
 - **공개 조회**: 43자 URL-safe가 아니면 DB를 보지 않고 404. 해시로 찾아 회수(404) → 만료(410) → 분석 상태 순서로 본다. 회수가 만료보다 앞서므로 회수한 링크는 만료 뒤에도 404다. 열 때마다 `view_count`와 `last_viewed_at`이 오른다. 세션·쿠키(`Set-Cookie`)를 만들지 않는다(주인이 로그인한 채 열어도 같다). 서버 로그에 토큰 원문을 남기지 않는다.
 - **보안 체인**: `GET /api/shared/*`는 전용 체인(`SharedLinkSecurityConfig`, 세션 없음·CSRF 끔·요청 캐시 끔)이 맡는다. 메인 체인의 CSRF 처리기는 모든 응답에 `XSRF-TOKEN` 쿠키를 붙이므로 같은 체인에 두면 "쿠키를 만들지 않는다"를 지킬 수 없다. 그 경로의 `POST`·`PUT`·`PATCH`·`DELETE`는 메인 체인으로 가서 비회원은 403, 한 단계를 넘는 경로(`/api/shared/a/b`)는 401이다.

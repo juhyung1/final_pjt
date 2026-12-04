@@ -15,11 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.CreatedShare;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.RenewRequest;
-import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareItem;
+import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareListResponse;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareRequest;
 import com.ssafy.jobslab.domain.share.service.ShareService;
 import com.ssafy.jobslab.global.auth.CurrentUser;
-import com.ssafy.jobslab.global.dto.PageResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -49,9 +48,10 @@ public class ShareController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(service.create(currentUser.requireId(auth), request));
 	}
 
-	@Operation(summary = "내 공유 목록", description = "최근 만든 순, size 1~50(기본 20). status 는 OPEN·EXPIRED·REVOKED. 토큰과 분석 id 는 없다.")
+	@Operation(summary = "내 공유 목록", description = "최근 만든 순, size 1~50(기본 20). status 는 OPEN·EXPIRED·REVOKED. 토큰과 분석 id 는 없다. "
+			+ "openCount 는 쪽과 상관없이 열려 있는(회수·만료 아닌) 공유 전체 수이고 5개 한도 검사와 같은 조건이다.")
 	@GetMapping("/api/shares")
-	public PageResponse<ShareItem> list(Authentication auth, @RequestParam(defaultValue = "0") int page,
+	public ShareListResponse list(Authentication auth, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size) {
 		return service.list(currentUser.requireId(auth), page, size);
 	}

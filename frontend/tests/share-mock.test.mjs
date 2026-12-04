@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { DEMO_TOKENS, createShareStore } from '../src/api/mock/shareStore.js'
+import { shareLimitReached } from '../src/api/shareRules.js'
 
 // 멘토 공유 mock 이 서버(ShareService·SharedViewService)와 같은 규칙으로 답하는지 본다.
 // 사용자: 2(주인) · 3(다른 회원). 분석 44(백엔드·프론트엔드 보류), 45(근거가 지워진 분석)
@@ -195,6 +196,50 @@ test('목록: 최근 만든 순, 토큰·분석 id 없음, 상태 OPEN·EXPIRED�
   for (const share of [a, b, c]) assert.ok(!text.includes(share.token), '목록에 토큰 원문이 있다')
   assert.ok(!text.includes('analysisId'))
   assert.equal(call(OTHER, 'get', '/shares').data.totalElements, 0)
+})
+
+test('열린 개수는 쪽과 상관없는 전체 기준이라 열린 링크가 둘째 쪽에 있어도 한도 판단이 맞다', () => {
+  const { call, setNow } = makeStore()
+  for (let i = 0; i < 4; i++) assert.equal(call(ME, 'post', '/shares', body()).status, 201)
+  // 열린 링크 4개 뒤에 회수된 기록 52건: 만든 순 첫 쪽(50건)에는 열린 링크가 하나도 없다
+  for (let i = 0; i < 52; i++) {
+    const created = call(ME, 'post', '/shares', body())
+    assert.equal(created.status, 201)
+    assert.equal(call(ME, 'delete', `/shares/${created.data.id}`).status, 204)
+  }
+  const first = call(ME, 'get', '/shares', {}, { page: 0, size: 50 }).data
+  assert.equal(first.content.length, 50)
+  assert.ok(first.content.every((item) => item.status !== 'OPEN'))
+  assert.equal(first.openCount, 4, '쪽 내용은 0개지만 전체로는 4개다')
+  assert.equal(first.totalElements, 56)
+  const second = call(ME, 'get', '/shares', {}, { page: 1, size: 50 }).data
+  assert.equal(second.content.filter((item) => item.status === 'OPEN').length, 4)
+  assert.equal(second.openCount, 4)
+  assert.equal(call(ME, 'get', '/shares', {}, { page: 0, size: 1 }).data.openCount, 4)
+  assert.equal(call(OTHER, 'get', '/shares').data.openCount, 0, '남의 링크는 세지 않는다')
+
+  // 모달은 openCount 로 판단한다: 4개면 만들 수 있고, 5번째를 만들면 막는다
+  assert.equal(shareLimitReached(first.openCount), false)
+  assert.equal(call(ME, 'post', '/shares', body()).status, 201)
+  const probe = call(ME, 'get', '/shares', {}, { page: 0, size: 50 }).data
+  assert.equal(probe.openCount, 5)
+  assert.equal(shareLimitReached(probe.openCount), true)
+  assert.ok(
+    probe.content.filter((item) => item.status === 'OPEN').length < 5,
+    '쪽 내용으로 세면 5개가 안 되어 한도를 놓친다(수정 전 동작)',
+  )
+  assert.equal(call(ME, 'post', '/shares', body()).data.code, 'SHARE_LIMIT') // 서버(mock)도 같은 조건으로 막는다
+
+  // 만료되면 열린 개수에서 빠진다
+  setNow('2026-12-13T10:00:00')
+  assert.equal(call(ME, 'get', '/shares', {}, { page: 0, size: 1 }).data.openCount, 0)
+})
+
+test('열린 개수는 목록이 비어도 0 이고 숫자다', () => {
+  const { call } = makeStore()
+  const empty = call(ME, 'get', '/shares').data
+  assert.equal(empty.openCount, 0)
+  assert.equal(empty.totalElements, 0)
 })
 
 test('목록 쪽 값이 틀리면 400 INVALID_PAGE', () => {

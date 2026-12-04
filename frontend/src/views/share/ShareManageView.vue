@@ -14,7 +14,6 @@ import {
   expiryLabel,
   hasMoreShares,
   listMyShares,
-  openShareCount,
   renewShare,
   revokeShare,
   runLoad,
@@ -40,7 +39,8 @@ const state = reactive(emptyListState())
 const { loading, loadError, paging, moreLoading, moreError } = toRefs(state)
 const items = computed(() => paging.value.items)
 const hasMore = computed(() => hasMoreShares(paging.value, SHARE_PAGE_SIZE))
-const openCount = computed(() => openShareCount(items.value))
+// 열린 개수는 받은 항목을 세지 않고 서버가 주는 전체 기준 값을 쓴다(50건을 넘으면 열린 링크가 다음 쪽에 있을 수 있다).
+const openCount = computed(() => paging.value.openCount)
 
 // 다시 만들어서 방금 받은 새 링크. 화면 상태에만 두고 닫거나 떠나면 사라진다.
 const revealed = ref(null) // { url, expiresAt }
@@ -173,7 +173,7 @@ onMounted(load)
     </BaseCard>
 
     <template v-else>
-      <p class="count" role="status">
+      <p v-if="openCount !== null" class="count" role="status">
         열려 있는 링크 {{ openCount }}개 (최대 {{ MAX_OPEN_SHARES }}개)
       </p>
 

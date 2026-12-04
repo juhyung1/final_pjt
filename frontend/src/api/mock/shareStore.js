@@ -217,6 +217,8 @@ export function createShareStore({
       page,
       size,
       totalElements: mine.length,
+      // 쪽과 상관없는 전체 기준(서버 ShareListResponse.openCount, 한도 검사와 같은 조건)
+      openCount: openCount(userId, at),
     })
   }
 

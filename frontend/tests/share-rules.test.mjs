@@ -18,7 +18,9 @@ import {
   hasMoreShares,
   isStaleShared,
   isWellFormedToken,
-  openShareCount,
+  normalizeOpenCount,
+  normalizeShareItem,
+  normalizeShareList,
   shareActions,
   shareBlockReason,
   shareErrorMessage,
@@ -131,16 +133,24 @@ test('서버 시각은 분까지만 보인다', () => {
   assert.equal(dateTimeText(null), '')
 })
 
-test('열려 있는 공유만 세고 5개면 한도에 닿는다 (회수·만료는 세지 않는다)', () => {
-  const open = (n) => Array.from({ length: n }, (_, i) => ({ id: i + 1, status: 'OPEN' }))
-  const closed = [
-    { id: 90, status: 'REVOKED' },
-    { id: 91, status: 'EXPIRED' },
-  ]
-  assert.equal(openShareCount([...open(4), ...closed]), 4)
-  assert.equal(shareLimitReached([...open(4), ...closed]), false)
-  assert.equal(shareLimitReached(open(5)), true)
-  assert.equal(shareLimitReached([]), false)
+test('열린 개수는 서버가 준 숫자로 판단하고 5개면 한도에 닿는다', () => {
+  assert.equal(normalizeOpenCount(4), 4)
+  assert.equal(normalizeOpenCount(0), 0)
+  for (const bad of [undefined, null, '4', -1, 4.5, NaN, [], {}]) {
+    assert.equal(normalizeOpenCount(bad), null, `${String(bad)} 는 모름(null)이다`)
+  }
+  assert.equal(shareLimitReached(0), false)
+  assert.equal(shareLimitReached(4), false)
+  assert.equal(shareLimitReached(5), true)
+  assert.equal(shareLimitReached(6), true)
+})
+
+test('열린 개수를 모르면(못 받았거나 모양이 틀림) 모달이 막지 않고 서버가 판단한다', () => {
+  assert.equal(shareLimitReached(null), false)
+  assert.equal(shareLimitReached(undefined), false)
+  // 항목 배열을 세던 옛 방식은 더 이상 한도를 판단하지 않는다(쪽 내용은 전체가 아니다)
+  const fiveOpenItems = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, status: 'OPEN' }))
+  assert.equal(shareLimitReached(fiveOpenItems), false)
 })
 
 test('근거가 지워진 분석과 직무 없는 분석은 미리 막고, 오래된(STALE) 분석은 공유할 수 있다', () => {
@@ -226,4 +236,53 @@ test('목록 쪽 합치기: 겹친 id 는 한 번만 남고 다음 쪽 번호는
   )
   assert.equal(paging.nextPage, 2)
   assert.ok(!hasMoreShares(paging, 2))
+})
+
+test('목록 쪽 합치기: openCount 는 가장 나중에 받은 서버 값이고, 응답에 없거나 틀리면 이전 값을 둔다', () => {
+  assert.equal(emptySharePaging().openCount, null)
+  let paging = appendSharePage(emptySharePaging(), {
+    content: [{ id: 3 }],
+    totalElements: 60,
+    openCount: 5,
+  })
+  assert.equal(paging.openCount, 5)
+  // 둘째 쪽에는 열린 링크가 없어도 전체 기준 값이 그대로 온다
+  paging = appendSharePage(paging, { content: [{ id: 2 }], totalElements: 60, openCount: 5 })
+  assert.equal(paging.openCount, 5)
+  paging = appendSharePage(paging, { content: [{ id: 1 }], totalElements: 60, openCount: 4 })
+  assert.equal(paging.openCount, 4)
+  paging = appendSharePage(paging, { content: [], totalElements: 60 })
+  assert.equal(paging.openCount, 4)
+  paging = appendSharePage(paging, { content: [], totalElements: 60, openCount: '9' })
+  assert.equal(paging.openCount, 4)
+})
+
+test('목록 응답: 서버의 openCount 를 그대로 쓰고 항목은 기본값으로 맞춘다 (모르면 null)', () => {
+  const served = {
+    content: [
+      { id: 3, jobRole: { id: 1, name: '백엔드' }, status: 'EXPIRED', includeExperiences: true },
+    ],
+    page: 1,
+    size: 50,
+    totalElements: 60,
+    openCount: 5,
+  }
+  const list = normalizeShareList(served)
+  assert.equal(list.openCount, 5, '이 쪽에는 열린 항목이 없어도 서버가 준 전체 값을 쓴다')
+  assert.equal(list.totalElements, 60)
+  assert.deepEqual(list.content[0], {
+    id: 3,
+    jobRole: { id: 1, name: '백엔드' },
+    status: 'EXPIRED',
+    expiresAt: null,
+    createdAt: null,
+    lastViewedAt: null,
+    viewCount: 0,
+    includeExperiences: true,
+    showNickname: false,
+  })
+  assert.equal(normalizeShareList({ content: [] }).openCount, null)
+  assert.equal(normalizeShareList({ content: [], openCount: 'x' }).openCount, null)
+  assert.equal(normalizeShareList({}).content.length, 0)
+  assert.equal(normalizeShareItem({ id: 1 }).status, 'OPEN')
 })

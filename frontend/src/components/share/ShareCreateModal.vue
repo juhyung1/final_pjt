@@ -45,21 +45,23 @@ const expiresInDays = ref(DEFAULT_EXPIRY_DAYS)
 const flow = reactive(emptyCreateState())
 const { creating, error, created } = toRefs(flow)
 
-// 열려 있는 공유 수를 미리 알려 한도에 닿으면 만들기를 막는다. 못 받으면 막지 않고 서버가 판단한다.
-const mine = ref([])
+// 열려 있는 공유 수를 미리 알려 한도에 닿으면 만들기를 막는다. 서버가 주는 전체 기준 openCount 를 쓴다
+// (목록은 만든 순 쪽이라 기록이 50건을 넘으면 열려 있는 링크가 첫 쪽 밖에 있을 수 있다). 한 건만 받으면 된다.
+// 못 받으면(null) 막지 않고 서버가 판단한다.
+const openCount = ref(null)
 let loadSeq = 0
 async function loadMine() {
   const seq = ++loadSeq
   try {
-    const data = await listMyShares({ page: 0, size: 50 })
-    if (seq === loadSeq) mine.value = data.content
+    const data = await listMyShares({ page: 0, size: 1 })
+    if (seq === loadSeq) openCount.value = data.openCount
   } catch {
-    if (seq === loadSeq) mine.value = []
+    if (seq === loadSeq) openCount.value = null
   }
 }
 
 const blockReason = computed(() => shareBlockReason(props.analysis))
-const limitReached = computed(() => shareLimitReached(mine.value))
+const limitReached = computed(() => shareLimitReached(openCount.value))
 
 watch(open, (isOpen) => {
   if (isOpen) {

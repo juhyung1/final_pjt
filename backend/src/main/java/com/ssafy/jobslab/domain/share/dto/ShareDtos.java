@@ -62,6 +62,14 @@ public final class ShareDtos {
 	public record ShareJobRole(long id, String name) {
 	}
 
+	/**
+	 * 내 공유 목록 응답. 일반 목록 형식 {content, page, size, totalElements} 에 openCount 를 더한다.
+	 * openCount 는 어느 쪽을 요청했든 사용자의 전체 기준이고, 5개 한도 검사(countOpen)와 같은 조건(회수 안 됨·만료 안 됨)으로 센다.
+	 * 목록은 만든 순 쪽이라 기록이 50건을 넘으면 열려 있는 링크가 첫 쪽 밖에 있을 수 있어서, 화면은 쪽 내용을 세지 않고 이 값을 쓴다.
+	 */
+	public record ShareListResponse(List<ShareItem> content, int page, int size, long totalElements, int openCount) {
+	}
+
 	/** 내 공유 목록 한 줄. 토큰·분석 id 는 없다. status 는 OPEN · EXPIRED · REVOKED. */
 	public record ShareItem(long id, ShareJobRole jobRole, String status, LocalDateTime expiresAt, LocalDateTime createdAt,
 			LocalDateTime lastViewedAt, int viewCount, boolean includeExperiences, boolean showNickname) {

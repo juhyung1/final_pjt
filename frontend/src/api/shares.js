@@ -2,33 +2,22 @@
 // 경로·응답은 API 명세 v1.3 2.14절과 백엔드 ShareController·SharedViewController 를 따른다. 규칙(문구·한도)은 shareRules.js 에 있다.
 // 링크의 토큰 원문은 만들기·다시 만들기 응답에서 한 번만 받는다(서버에는 해시만 남는다). 화면 상태에만 두고 저장소·주소·로그에 남기지 않는다.
 import http from './http'
-import { buildShareRequest } from './shareRules'
+import { buildShareRequest, normalizeShareList } from './shareRules'
 
 export * from './shareRules'
 export * from './shareFlows'
-
-function normalizeShareItem(item) {
-  return {
-    id: item.id,
-    jobRole: { id: item.jobRole?.id ?? null, name: item.jobRole?.name ?? '' },
-    status: item.status ?? 'OPEN',
-    expiresAt: item.expiresAt ?? null,
-    createdAt: item.createdAt ?? null,
-    lastViewedAt: item.lastViewedAt ?? null,
-    viewCount: item.viewCount ?? 0,
-    includeExperiences: item.includeExperiences === true,
-    showNickname: item.showNickname === true,
-  }
-}
 
 function normalizeCreated(data) {
   return { id: data.id, token: data.token, sharePath: data.sharePath, expiresAt: data.expiresAt }
 }
 
-/** GET /shares?page=&size= — 내 공유 목록, 최근 만든 순. 토큰·분석 id 는 오지 않는다. */
+/**
+ * GET /shares?page=&size= — 내 공유 목록, 최근 만든 순. 토큰·분석 id 는 오지 않는다.
+ * openCount 는 쪽과 상관없는 열려 있는 공유 전체 수다(한도 검사와 같은 조건). 한도·열린 개수는 이 값으로 판단한다.
+ */
 export async function listMyShares(params) {
   const { data } = await http.get('/shares', { params })
-  return { ...data, content: (data.content ?? []).map(normalizeShareItem) }
+  return normalizeShareList(data)
 }
 
 /**

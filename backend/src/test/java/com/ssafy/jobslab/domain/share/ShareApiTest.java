@@ -15,6 +15,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -544,6 +545,63 @@ class ShareApiTest {
         for (String query : List.of("page=-1", "size=0", "size=51")) {
             read(OWNER_LOGIN, "/api/shares?" + query).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PAGE"));
         }
+    }
+
+    /**
+     * 기록이 50건을 넘으면 열려 있는 링크가 만든 순 첫 쪽 밖에 있을 수 있다. 화면(S-10 모달·S-31)은 쪽 내용을 세지 않고 openCount 를 쓴다.
+     * 여기서는 가장 오래된 열린 링크 4개 뒤에 회수·만료된 기록 52건을 쌓아, 첫 쪽(50건)에는 열린 링크가 없게 만든다.
+     */
+    int historyRows(int count) {
+        LocalDateTime base = LocalDateTime.now(SEOUL).plusMinutes(10);
+        for (int i = 0; i < count; i++) {
+            boolean revoked = i % 2 == 0;
+            db.update("INSERT INTO share_link (owner_id,snapshot_id,job_role_id,token_hash,expires_at,revoked_at,created_at) VALUES (?,?,1,?,?,?,?)",
+                    a, analysisId, String.format("%064d", 7000 + i),
+                    Timestamp.valueOf(revoked ? LocalDateTime.now(SEOUL).plusDays(7) : LocalDateTime.now(SEOUL).minusDays(1)),
+                    revoked ? Timestamp.valueOf(LocalDateTime.now(SEOUL)) : null,
+                    Timestamp.valueOf(base.plusSeconds(i)));
+        }
+        return count;
+    }
+
+    @Test void 열린_개수는_쪽과_상관없이_전체_기준이라_열린_링크가_둘째_쪽에_있어도_맞다() throws Exception {
+        for (int i = 0; i < 4; i++) create(false, false);
+        historyRows(52);
+        createShare("share-b", bAnalysisId, 1, false, false, null); // 남의 열린 링크는 세지 않는다
+
+        String first = read(OWNER_LOGIN, "/api/shares?page=0&size=50").andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(56)).andExpect(jsonPath("$.content", hasSize(50)))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<List<String>>read(first, "$.content[*].status")).doesNotContain("OPEN"); // 첫 쪽에는 열린 링크가 없다
+        assertThat(JsonPath.<Integer>read(first, "$.openCount")).isEqualTo(4);
+
+        String second = read(OWNER_LOGIN, "/api/shares?page=1&size=50").andExpect(jsonPath("$.content", hasSize(6)))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<List<String>>read(second, "$.content[*].status").stream().filter("OPEN"::equals).count()).isEqualTo(4);
+        assertThat(JsonPath.<Integer>read(second, "$.openCount")).isEqualTo(4);
+        read(OWNER_LOGIN, "/api/shares?page=0&size=1").andExpect(jsonPath("$.openCount").value(4)); // 한 건만 받아도 전체 기준
+        read("share-b", "/api/shares").andExpect(jsonPath("$.openCount").value(1));
+        assertThat(keysOf(first, "$")).isEqualTo(new TreeSet<>(Set.of("content", "page", "size", "totalElements", "openCount")));
+    }
+
+    @Test void 열린_개수는_한도_검사와_같은_조건이라_5개면_만들기가_409이고_회수하거나_만료되면_줄어든다() throws Exception {
+        List<JsonNode> open = new ArrayList<>();
+        for (int i = 0; i < 5; i++) open.add(create(false, false));
+        historyRows(52);
+        read(OWNER_LOGIN, "/api/shares?page=0&size=1").andExpect(jsonPath("$.openCount").value(5));
+        ownerSend(post("/api/shares"), shareBody(analysisId, 1, false, false, null)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SHARE_LIMIT"));
+        // 회수한 링크도, 만료된 링크도 열린 개수에서 빠진다(한도 검사가 세지 않는 것과 같다)
+        ownerSend(delete("/api/shares/{id}", id(open.get(0))), null).andExpect(status().isNoContent());
+        read(OWNER_LOGIN, "/api/shares?page=1&size=50").andExpect(jsonPath("$.openCount").value(4));
+        db.update("UPDATE share_link SET expires_at=? WHERE id=?", Timestamp.valueOf(LocalDateTime.now(SEOUL).minusMinutes(1)), id(open.get(1)));
+        read(OWNER_LOGIN, "/api/shares?page=0&size=1").andExpect(jsonPath("$.openCount").value(3));
+        createShare(OWNER_LOGIN, analysisId, 1, false, false, null); // 한도 밑이라 다시 만들어진다
+        read(OWNER_LOGIN, "/api/shares?page=0&size=1").andExpect(jsonPath("$.openCount").value(4));
+    }
+
+    @Test void 공유가_없으면_열린_개수는_0이다() throws Exception {
+        read(OWNER_LOGIN, "/api/shares").andExpect(status().isOk()).andExpect(jsonPath("$.openCount").value(0)).andExpect(jsonPath("$.totalElements").value(0));
     }
 
     @Test void 회수는_204이고_바로_404가_되며_되풀이해도_204() throws Exception {

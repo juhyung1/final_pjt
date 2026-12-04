@@ -16,12 +16,12 @@ import com.ssafy.jobslab.domain.share.dto.ShareDtos;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.CreatedShare;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareItem;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareJobRole;
+import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareListResponse;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareLock;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareRequest;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareRow;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareWrite;
 import com.ssafy.jobslab.domain.share.mapper.ShareMapper;
-import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
@@ -95,16 +95,16 @@ public class ShareService {
 		mapper.revokeIfOpen(id, now());
 	}
 
-	/** 내 공유 목록. 토큰·분석 id 는 담지 않는다. */
+	/** 내 공유 목록. 토큰·분석 id 는 담지 않는다. openCount 는 쪽과 상관없이 열려 있는 공유 전체 수다(한도 검사와 같은 조건). */
 	@Transactional(readOnly = true)
-	public PageResponse<ShareItem> list(long userId, int page, int size) {
+	public ShareListResponse list(long userId, int page, int size) {
 		if (page < 0 || size < 1 || size > ShareDtos.MAX_PAGE_SIZE || (long) page * size > Integer.MAX_VALUE) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGE",
 					"page 는 0 이상, size 는 1~" + ShareDtos.MAX_PAGE_SIZE + " 사이로 주세요.");
 		}
 		LocalDateTime now = now();
 		List<ShareItem> content = mapper.findShares(userId, page * size, size).stream().map(row -> item(row, now)).toList();
-		return new PageResponse<>(content, page, size, mapper.countShares(userId));
+		return new ShareListResponse(content, page, size, mapper.countShares(userId), mapper.countOpen(userId, now));
 	}
 
 	// ---- 규칙 ----
