@@ -385,10 +385,13 @@ def collect(gh, pr):
     shas = {c['sha'] for c in gh.pages(f'/pulls/{number}/commits', limit=3)}
     branch = urllib.parse.quote((pr.get('head') or {}).get('ref', ''), safe='')
     runs = []  # 실패한 시도: (run, 시도 번호). "실패한 작업만 다시 실행"으로 통과한 run은 이전 시도를 본다
+    passed = set()  # 성공한 run이 있는 커밋: 그 커밋의 실패는 재실행으로 풀린 것이라 코드 문제가 아니다
     for r in gh.pages(f'/actions/workflows/{VALIDATION_WORKFLOW}/runs?branch={branch}',
                       key='workflow_runs', limit=3):
         if not belongs_to(r, pr, shas):
             continue
+        if r.get('conclusion') == 'success':
+            passed.add(r.get('head_sha'))
         attempt = r.get('run_attempt') or 1
         if r.get('conclusion') == 'failure':
             runs.append((r, attempt))
@@ -396,7 +399,8 @@ def collect(gh, pr):
             if gh.api(f'/actions/runs/{r["id"]}/attempts/{n}').get('conclusion') == 'failure':
                 runs.append((r, n))
     cache = {}
-    runs = [x for x in runs if fixed_by_code(gh, pr, x[0]['head_sha'], shas, cache)]
+    runs = [x for x in runs if x[0]['head_sha'] not in passed
+            and fixed_by_code(gh, pr, x[0]['head_sha'], shas, cache)]
     runs.sort(key=lambda x: (x[0]['created_at'], x[1]))
     failures = []
     for r, n in runs[-3:]:

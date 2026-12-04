@@ -243,6 +243,18 @@ class MergedTest(unittest.TestCase):
         ai.handle_merged(gh, pr())
         self.assertEqual(gh.created(), [])
 
+    def test_rerun_passed_then_later_commit_is_not_recorded(self):
+        # 커밋 A가 재실행으로 통과한 뒤 README만 바꾼 B를 더해도 A의 실패는 코드 문제가 아니다 (PR #201 Codex P2)
+        gh = FakeGitHub()
+        gh.runs = [{'id': 7, 'conclusion': 'success', 'run_attempt': 2, 'head_sha': 'aaaaaaa1',
+                    'created_at': '2026-12-02T09:00:00Z', 'html_url': 'https://run/7'},
+                   {'id': 8, 'conclusion': 'success', 'head_sha': 'ccccccc3',
+                    'created_at': '2026-12-02T10:00:00Z', 'html_url': 'https://run/8'}]
+        gh.attempts[(7, 1)] = {'conclusion': 'failure'}
+        gh.compare = [{'sha': 'ccccccc3', 'commit': {'message': 'docs: README'}}]
+        ai.handle_merged(gh, pr())
+        self.assertEqual(gh.created(), [])
+
     def test_master_merge_only_then_pass_is_not_recorded(self):
         gh = FakeGitHub()
         gh.runs = [{'id': 5, 'conclusion': 'failure', 'head_sha': 'aaaaaaa1', 'created_at': '2026-12-02T08:37:44Z',
