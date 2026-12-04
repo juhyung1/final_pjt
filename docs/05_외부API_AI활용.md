@@ -4,34 +4,40 @@
 
 > 담당: 유예린 (취합) · 내용 작성: 임주형 (공공데이터·AI)
 
-이 문서는 과제의 "외부 API 및 생성형 AI 활용 내용 정리 문서(사용한 프롬프트 및 구현 기능)"다. 프롬프트·평가 결과는 구현과 평가가 끝난 뒤에 채운다. 아직 채우지 않은 칸은 (작성 예정)이다.
+이 문서는 과제의 외부 API 연동, 구현한 생성형 AI 기능의 프롬프트와 평가 결과를 정리한다. 사람 검토와 평가용 공고 추출 결과는 평가가 끝나면 5.2절과 5.3절에 기록한다.
 
 ## 1. 외부 API
 
-### 1.1 사용 API
+### 1.1 외부 데이터와 API
 
-| API | 용도 | 연동 방식 | 이용 조건·제한 | 담당 | 상태 |
-|---|---|---|---|---|---|
-| NCS 능력단위 (공공데이터포털) | 역량 사전(JL02). 능력단위 단위로 직무별 5\~8개를 쓴다 | 오픈API의 조건 필터로 필요한 행만 받아 DB에 적재한다. 최신 버전만 쓴다. 파일 다운로드는 백업 | 인증키 사용. 이용허락 제한 없음 | 임주형 | 키 발급 완료 |
-| 구인표준직무기술서 (공공데이터포털) | 직무별 기준선(JL02). QA는 데이터가 없어 NCS 표준을 기준선으로 쓴다 | 오픈API로 필요한 행만 적재한다. 능력단위 이름으로 NCS와 연결한다 | 인증키 사용. 이용허락 제한 없음 | 임주형 | 키 발급 완료 |
-| 공공기관 채용정보 API | 공고 검색(JL03)의 실시간 공고 목록 | `GET /api/postings/live`가 서버에서 NCS 정보통신 `R600020`으로 조회한다. 10분 캐시, 실패하면 마지막 성공 데이터를 보여 준다 | 개발계정 하루 1,000건. 이용허락 제한 없음 | 임주형 | 키 발급 완료 |
-| 커리어넷 직업백과 | 직무 설명 보강(JL02). 하는 일·관련 정보와 출처·기준일 | 서버가 직업백과 목록·상세를 수집해 외부 직업 코드·출처·기준일과 함께 저장한다 | 인증키 사용. 공공저작물 출처 표시가 필요하다 | 임주형 | 키 발급 완료 (응답 필드 확인은 작성 예정) |
+| 출처 | 용도 | 연동 방식 | 확인 기록 |
+|---|---|---|---|
+| NCS 능력단위 (공공데이터포털) | 역량 사전과 QA 기준선(JL02) | 2025-09-14 원본 CSV에서 능력단위 25개를 골라 시드를 만든다. 직무별로 6~7개를 연결한다 | 역량 사전 v1 시드 생성 재현 확인. [역량 사전 설계 결정](juhyung1/decisions/2026-12-01-역량-사전-v1-설계.md) |
+| 구인표준직무기술서 (공공데이터포털) | 백엔드·프론트엔드·데이터 기준선(JL02) | 2025-09-01 원본 CSV의 표준직무내용을 기준으로 행을 직무별로 나눈 뒤 같은 직무·능력단위를 묶어 시드를 만든다 | 3개 직무 20항목과 QA의 NCS 기준선 7항목을 시드에 포함했다. [역량 사전 v1](08_역량사전_v1.md) |
+| 공공기관 채용정보 API (ALIO) | 공고 검색(JL03)의 실시간 공고 목록 | 서버가 정보통신(`R600020`) 진행 중 공고를 한 번에 최대 1,000건 받아 메모리에 10분간 저장한다 | 2026-12-01 실제 키로 기본 조회 47건, '전산' 검색 2건을 확인했다. [실시간 공고 설계 결정](juhyung1/decisions/2026-12-01-실시간-공공기관-공고.md) |
+| 커리어넷 직업백과 API | 직무 설명 보강(JL02) | 서버가 설정된 직업 코드로 상세 API를 호출한다. `baseInfo.jobName`과 `workList[].work`를 직업명과 하는 일 설명으로 저장한다 | 2026-12-01 실제 키로 직무 4건 동기화와 상세 API의 `careerNet` 응답을 확인했다. [커리어넷 설계 결정](juhyung1/decisions/2026-12-01-커리어넷-동기화.md) |
 
-- 키 관리는 임주형이 한다. 키 값은 문서·코드·로그에 쓰지 않고 `.env`로 분리한다. 이름만 `.env.example`에 둔다.
-- 외부 API는 브라우저가 아니라 Spring Boot 서버가 호출한다(`global/client/` 패키지).
-- 화면에는 원천 데이터와 팀 해석을 구분하고, 출처와 기준일을 함께 보여 준다.
-- 공공기관 채용정보의 직무기술서는 PDF·HWP·ZIP 첨부라 요구 역량 비교(JL06)에는 쓰지 않는다. 비교용 공고는 운영자가 직접 등록한 40건이며, CSV로 정리해 `schema.sql` insert로 적재한다.
+- 임주형이 키를 관리한다. Spring Boot 서버의 `global/client/`에서 `PUBLIC_DATA_SERVICE_KEY`와 `CAREERNET_API_KEY`를 사용한다. 실제 값은 `.env`로 관리한다. [환경 변수 예시](../.env.example)
+- 경험 공백 분석(JL06)은 `job_posting`에 등록된 공고의 검수된 요구 역량을 사용한다. 초기 공고 40건은 팀이 직접 수집한 메타데이터 CSV와 본문 파일에서 SQL 시드를 만들어 적재한다. [공고 시드 설계 결정](juhyung1/decisions/2026-12-01-공고-40건-시드.md) · [공백 분석 조회](../backend/src/main/resources/mapper/posting/PostingGapMapper.xml)
+- 기존 문서에 기록된 이용 조건은 공공데이터포털 데이터의 이용허락 제한 없음, 공공기관 채용정보 개발계정 하루 1,000회 호출, 커리어넷 출처 표시다. 현재 이용 조건과 한도는 미확인이다.
 - 고용24 직업정보·공고 API는 기업회원 전용이라 쓰지 않는다.
-- 호출 실패·한도 초과 때의 처리 상세는 (작성 예정).
 
 ### 1.2 데이터 흐름
 
 | 데이터 | 가져오는 때 | 저장 | 쓰는 곳 |
 |---|---|---|---|
-| NCS 능력단위 | 적재 시점 (작성 예정) | `ncs_unit` (읽기 전용) | 역량 사전, 직무 상세 |
-| 구인표준직무기술서 | 적재 시점 (작성 예정) | `baseline_job_ability` (읽기 전용) | 기준선 대비 내 기록 (`GET /api/job-roles/{id}/baseline`) |
-| 커리어넷 직업백과 | 적재 시점 (작성 예정) | `job_role_external` | 직무 설명 |
-| 공공기관 채용정보 | 요청 때(10분 캐시) | 서버 캐시 | 공고 검색 실시간 탭 (S-19) |
+| NCS 능력단위 | 원본 CSV로 시드 생성, 로컬 Docker의 새 MySQL 초기화 때 적재 | `ncs_unit`, `competency`, `role_competency` | 역량 사전과 직무 상세. QA 기준선도 이 원본을 쓴다 |
+| 구인표준직무기술서 | NCS와 동일한 사전 시드로 적재 | `baseline_job_ability` | 직무 상세의 예시 작업과 기준선 대비 내 기록(`GET /api/job-roles/{id}/baseline`) |
+| 커리어넷 직업백과 | `CAREERNET_SYNC_ON_STARTUP=true`일 때 서버 시작 시 한 번. 기본값은 `false` | `job_role_external`에 출처·외부 직업 코드·직업명·설명·동기화 시각 저장 | `GET /api/job-roles/{id}`가 최신 동기화 값을 읽어 `careerNet`으로 반환한다. 직무 상세 화면에 직업명·설명·가져온 날짜가 나온다 |
+| 공공기관 채용정보 | `GET /api/postings/live` 요청에 캐시가 없거나 10분이 지났을 때 갱신 | 서버 메모리 캐시 | 서버에서 제목·기관명으로 검색하고 마감 임박순으로 정렬한다. 실시간 탭(S-19)에 목록·원문 링크·마지막 갱신 시각을 제공한다 |
+
+사전 시드는 같은 능력단위가 여러 버전이면 원본 CSV 안에서 가장 높은 버전을 사용한다. [시드 생성 스크립트](../data/scripts/build_dictionary_v1.py) · [Docker 초기화 설정](../docker-compose.yml)
+
+### 1.3 호출 실패 처리
+
+- 공공기관 채용정보는 키 미설정, HTTP 오류, 외부 응답의 `resultCode` 오류가 발생하면 같은 실패 경로를 사용한다. 마지막 성공 데이터가 있으면 `stale=true`와 그때의 `fetchedAt`을 돌려주고, 화면에서 최신 정보가 아닐 수 있다고 알린다. 성공 이력이 없으면 503 `LIVE_POSTINGS_UNAVAILABLE`을 반환한다. 실패한 뒤 1분 동안 외부 호출을 쉬어 반복 요청에 따른 호출량을 줄인다. [외부 클라이언트](../backend/src/main/java/com/ssafy/jobslab/global/client/publicdata/PublicRecruitmentClient.java) · [캐시·실패 처리](../backend/src/main/java/com/ssafy/jobslab/domain/posting/service/LivePostingService.java) · [실시간 공고 화면](../frontend/src/components/posting/LivePostingPanel.vue)
+- 커리어넷은 키가 비어 있으면 동기화를 건너뛴다. 외부 호출이 실패하거나 설정한 코드의 상세가 비어 있으면 해당 직무의 이전 설명을 유지하고 다음 직무로 넘어간다. DB 오류로 동기화가 중단돼도 서버는 계속 시작한다. 해당 직무에 저장된 커리어넷 데이터가 없으면 상세 응답의 `careerNet`은 `null`이다. [동기화 서비스](../backend/src/main/java/com/ssafy/jobslab/domain/job/service/CareerNetSyncService.java) · [시작 시 동기화](../backend/src/main/java/com/ssafy/jobslab/domain/job/service/CareerNetStartupSync.java)
+- 제공처별 실제 호출 한도 초과 응답과 운영 환경의 연동 상태는 미확인이다.
 
 ## 2. 생성형 AI 기능
 
@@ -43,9 +49,9 @@
 | 담당 | API 임주형 · 화면 유예린 | API 임주형 · 화면 유예린 | API 임주형 · 화면 이인지 (A-01)·임주형 (A-02) |
 | 화면 | S-10 | S-12, S-15 | A-01, A-02 |
 | 호출 | `POST /api/ai-jobs` (`feature=BRIEFING`) | `POST /api/ai-jobs` (`feature=EXPERIMENT`, `feature=RETRO`) | `POST /api/admin/postings/{id}/extract` (`feature=EXTRACT`) |
-| 입력 | 선택 기간, 서버가 계산한 두 축 점수·표본 수, 경험·체크인 ID, 선택 직무의 검수된 공고 문장 | 탐색할 직무, 가용 시간, 수업 과제·프로젝트 제약, 브리핑 결과 또는 부족한 근거, 이전 실험. 회고 후에는 이전 예상과 실제 응답 | 출처·기준일·직무가 있는 공고 본문, 팀 역량 사전 |
+| 입력 | 선택 기간, 서버가 계산한 두 축 점수·표본 수, 경험·체크인 ID, 선택 직무의 검수된 공고 문장 | 선택 직무의 점수·보류 이유·근거, 가용 시간, 프로필의 학습 단계·프로젝트 정보, 이전 실험. 회고 코칭은 실험 계획·실제 회고·점수 변화·새 근거를 쓴다 | 공고 제목·회사·직무·본문, 팀 역량 사전 |
 | 출력 | 직무별 요약, 해본 일과 선호의 일치·불일치, 근거 없는 요구 역량, 확인 질문, 근거 ID | 실험 1\~2개(추천 이유, 예상 시간, 결과물, 완료 조건, 회고 질문). 회고 후에는 전후 근거와 다음 행동 | 정규화한 기술명, 필수·우대·미표기, 원문 인용 문장 |
-| 서버 검증 | 점수·근거 ID를 서버 문맥과 대조한다. 본인이 열람할 수 있는 근거만 허용한다. 경험과 선호가 충돌하면 양쪽을 보여 준다 | 가용 시간을 넘는 제안, 결과물·완료 조건이 없는 제안은 검증 실패로 처리한다. 제안과 수락한 계획을 구분해 저장한다 | 인용 위치를 원문에서 확인한다. 출처에 없는 기술은 검수 대상에 남기고 승인 전에는 집계하지 않는다 |
+| 서버 검증 | 출력 구조와 근거 ID를 검사한다. 서버가 제공한 근거만 허용한다. 주장에 적힌 점수와 해석의 정확성은 사람이 원문·점수표와 대조한다 | 가용 시간을 넘는 제안, 결과물·완료 조건이 없는 제안은 검증 실패로 처리한다. 제안과 수락한 계획을 구분해 저장한다 | 인용 위치를 원문에서 확인한다. 유효한 인용이 있는 항목은 운영자가 검수한다 |
 | 사람이 하는 일 | 문장별 근거를 열어 확인한다 | 제안을 수정해 수락한다 | 운영자가 승인·수정·제외한다 |
 
 ### 2.2 공통 규칙
@@ -55,7 +61,7 @@
 - 근거 ID 검증에 실패하면 1회 재시도한 뒤 `FAILED`로 바꾼다. 실패해도 규칙 점수와 기존 기록은 그대로 보여 준다.
 - 분석·AI 요청·실험 수락은 `Idempotency-Key`로 중복을 막는다. 호출 한도를 넘으면 429를 돌려준다.
 - 점수 계산·소유권 검사·상태 변경은 서버가 한다. AI는 점수나 권한을 정하지 않는다.
-- 모델이 돌려준 ID·점수는 믿지 않고 서버가 가진 요청 문맥과 대조한다.
+- 서버는 모델이 돌려준 근거 ID를 요청에 포함한 허용 목록과 대조한다. 점수는 서버 계산값을 화면에 제공한다.
 - 공고·경험 원문은 데이터로만 다룬다. 원문에 "이전 지시 무시" 같은 문장이 있어도 실행하지 않는다. 모델에는 DB 변경·외부 메시지 전송 도구를 주지 않는다.
 - 모델에는 필요한 최소 텍스트만 보낸다. 이름(계정 관리용)은 보내지 않는다.
 - 로그에는 요청 ID·기능·지연·토큰·성공 여부만 남기고 비공개 원문은 남기지 않는다.
@@ -80,7 +86,7 @@
 
 ## 3. 사용한 프롬프트
 
-> 프롬프트 전문은 구현 후 `prompt_version`과 함께 붙인다. 지금은 비어 있다. 키·개인정보는 넣지 않는다.
+> 기능별 시스템 프롬프트, 입력 필드, 출력 스키마와 서버 검증 규칙을 `prompt_version`과 함께 기록한다.
 
 ### 3.1 F1316 직무 분석 브리핑 (`BRIEFING`)
 
@@ -89,7 +95,7 @@
 | `prompt_version` | `briefing-v2` (12/03: v1에 근거 없는 내용은 uncertainties에 쓰라는 줄 추가) |
 | 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 3000 (12/02 W2-09에서 1200→3000), 도구 없음 |
 | 코드 | [BriefingPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/BriefingPrompt.java) · [BriefingValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/BriefingValidator.java) |
-| 변경 이력 | 2026-12-02 v1 (W1-12, [결정 기록](juhyung1/decisions/2026-12-02-AI-브리핑-API.md)) |
+| 변경 이력 | 2026-12-02 `briefing-v1` [초기 설계](juhyung1/decisions/2026-12-02-AI-브리핑-API.md), 2026-12-03 `briefing-v2` [근거 없는 주장 처리](juhyung1/decisions/2026-12-03-브리핑-근거-없는-주장.md) |
 
 시스템 프롬프트:
 
@@ -200,14 +206,14 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 아래 <data> 는 실험 설계 데이터다. 규칙에 맞춰 JSON 으로 실험을 제안해라.
 <data>
 {"jobRole":"백엔드","availableMinutes":120,"exploreGoal":"...","learningStage":"...","projectName":"...","projectEndDate":"2026-12-20",
- "score":{"experienceScore":35.7,"preferenceScore":68.8,"experienceCount":2,"preferenceDays":2,"quadrant":"EXPAND_EXPERIENCE","holdReason":null},
+ "score":{"experienceScore":35.7,"preferenceScore":68.8,"experienceCount":2,"preferenceDays":2,"quadrant":"EXPAND_EXPERIENCE"},
  "evidence":[{"id":"EXP-12","type":"EXPERIENCE","date":"2026-11-02","title":"회원 API 만들기", ...}],
- "postingRequirements":[{"id":"REQ-5","text":"..."}],
+ "postingRequirements":[{"id":"REQ-5","type":"REQUIRED","quote":"..."}],
  "previousExperiments":[{"task":"...","status":"COMPLETED","budgetMinutes":60}]}
 </data>
 ```
 
-- 넣는 값: 고른 직무 하나의 서버 계산 점수·4분면·보류 이유, 그 직무의 근거 최대 20건, 검수된 공고 문장, 같은 직무의 최근 실험 최대 5건, 프로필의 학습 단계·탐색 목표·프로젝트 이름·마감일.
+- 넣는 값: 고른 직무 하나의 서버 계산 점수·4분면·보류 이유, 그 직무의 근거 최대 20건과 검수된 공고 문장 최대 5건, 같은 직무의 최근 실험 최대 5건, 프로필의 학습 단계·탐색 목표·프로젝트 이름·마감일.
 - `availableMinutes`: 프로필의 `weekly_minutes`, 없으면 120. 5~600으로 자른다(화면 입력 범위와 같다).
 - 넣지 않는 값: 이름·아이디·닉네임, 경험의 산출물 링크·메모, 검수 전 공고 문장, 다른 직무의 점수.
 - 검증에 실패하면 실패 코드를 붙여 한 번 더 부른다. 두 번 다 실패하면 `FAILED`·`AI_INVALID_OUTPUT`이고 제안 행은 저장하지 않는다.
@@ -251,8 +257,9 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 | 항목 | 내용 |
 |---|---|
 | `prompt_version` | `retro-v1` |
-| 모델 | `gpt-4o-mini` (12/02 기본 모델, 품질이 부족하면 구현 때 바꾼다) |
-| 변경 이력 | v1 (12/02, W2-02): 실험 계획·회고·직무 점수 전후·새 근거로 요약·알게 된 점·다음 행동. 실제 GMS 호출 전 |
+| 모델 | 기본 `gpt-4o-mini` (`AI_MODEL`로 변경 가능). temperature 0.2, `response_format: json_object`, max_tokens 3000, 도구 없음. [공통 호출 코드](../backend/src/main/java/com/ssafy/jobslab/global/client/ai/OpenAiChatClient.java) |
+| 코드 | [RetroPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/RetroPrompt.java) · [RetroValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/RetroValidator.java) |
+| 변경 이력 | 2026-12-02 `retro-v1` [회고 코칭 설계](juhyung1/decisions/2026-12-02-회고-코칭-RETRO.md), 2026-12-03 실제 GMS로 회고 코칭 5건 성공 [자동 검사 보고서](../data/eval/ai_audit/report-2026-12-03.md) |
 
 요청: `POST /api/ai-jobs {feature: RETRO, experimentId}`. 회고를 저장해 `COMPLETED`가 된 내 실험만 받는다 (없으면 404 `EXPERIMENT_NOT_FOUND`, 미완료 409 `RETROSPECTIVE_REQUIRED`, 값 없음 400 `EXPERIMENT_REQUIRED`). 작업에는 회고 때 만든 재분석(`afterSnapshotId`)과 실험 직무를 저장하고, 실행할 때 그 분석으로 실험을 찾는다. 실험을 지우면 조회 때 `FAILED`·`EXPERIMENT_NOT_FOUND`로 결과를 숨긴다.
 
@@ -283,8 +290,8 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 | `jobRole` | 실험 직무 이름 |
 | `plan` | `task`, `budgetMinutes`, `expectedOutput`, `criterion`, `retroQuestion`(제안에서 수락한 실험만) |
 | `retrospective` | `id`(`RETRO-회고id`), `actual`, `hasOutputLink`, `difficulty`, `retryIntent` |
-| `change` | 그 직무의 실험 전(`beforeSnapshotId`)·후(`afterSnapshotId`) `experienceScore`·`preferenceScore`·`quadrant`·`holdReason`, 각 `{before, after}` (전후 비교 API와 같은 값) |
-| `newEvidence` | 그 직무에서 실험 뒤 새로 생긴 근거 최대 20건 `{id(EXP-·CHK-), type, title, date}` |
+| `change` | 그 직무의 실험 전(`beforeSnapshotId`)·후(`afterSnapshotId`) `experienceScore`·`preferenceScore`·`quadrant`·`holdReason`, 각 `{before, after}` (전후 비교 API와 같은 값). 전 분석이 없으면 `null` |
+| `newEvidence` | 그 직무에서 실험 뒤 새로 생긴 근거 최대 20건 `{id(EXP-·CHK-), type, title, date}`. 전 분석이 없으면 빈 배열 |
 
 글은 200자에서 자른다. 허용 근거 id = 회고 id + `newEvidence` id.
 
@@ -481,6 +488,8 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 
 ### 5.4 실패 사례와 한계
 
-- 실패 사례: (작성 예정)
-- 한계: (작성 예정)
-- 개선한 점: (작성 예정)
+- 브리핑 리허설에서 `briefing-v1`은 기록이 없거나 판단을 보류한 직무를 근거 ID 없는 주장으로 써 3건 중 2건이 재시도까지 실패했다. `briefing-v2`는 이런 내용을 `uncertainties`에 쓰도록 한다. 검사기는 근거 ID나 본문이 비어 있는 주장만 제거하고, 기존 주장이 모두 제거되거나 입력에 없는 ID를 쓰면 응답을 실패 처리한다. 같은 테스트 회원 3명으로 두 번씩 다시 실행했을 때 6건이 모두 성공했다. [브리핑 처리 결정](juhyung1/decisions/2026-12-03-브리핑-근거-없는-주장.md)
+- 자동 검사 실행에서 회고 코칭의 첫 응답 1건은 입력에 없는 ID를 써서 `UNKNOWN_EVIDENCE_ID`로 거절됐고 재시도로 성공했다. 자동 검사는 테스트 회원의 출력 구조·근거 ID·시간 제약·삭제 후 노출을 확인한다. 주장과 근거의 의미가 일치하는지, 문장에 적힌 숫자가 맞는지, 요약이 적합한 직무를 단정하는지는 브리핑 10건을 대상으로 사람이 확인한다. [자동 검사 보고서](../data/eval/ai_audit/report-2026-12-03.md) · [브리핑 검토 순서](../data/eval/briefing_review/README.md)
+- 공고 추출 조정 과정에서 모델이 기존 기술 목록의 이름을 본문과 무관하게 끌어오거나 기술 이름이 없는 줄을 인용했다. 입력에서 기존 기술 목록을 제거하고, 서버가 기술명이 있는 원문 줄로 인용을 보정하도록 바꿨다. `extract-v4` 조정용 20건에서는 본문·인용에 없는 기술이 각각 0개였고, 기술 누락과 일부 역량 오분류 사례가 남았다. 이 수치는 조정 표본에서 확인한 것이며 기술 추출 F1과 필수·우대 구분은 평가용 정답으로 확인한다. [추출 프롬프트 조정 기록](juhyung1/decisions/2026-12-02-공고-추출-프롬프트-조정.md)
+- 평가용 공고 6번은 최종 평가 전에 한 검토자가 본문과 추출 결과를 본 이력이 있다. 이 공고는 평가 20건에 포함하며, 다른 검토자가 단독으로 라벨링해 교차 일치도 계산에서 제외한다. 운영자 API는 기본 설정에서 평가용 공고 추출을 409 `EVAL_POSTING_LOCKED`로 막는다. [평가 전 노출 기록](../data/eval/extract_gold/README.md#평가-전-노출-기록) · [추출 잠금 코드](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/AiJobService.java)
+- 사람 검토에서 확인한 문장과 평가용 공고의 오탐·누락 사례는 5.2절과 5.3절의 판정·채점이 끝나면 추가한다.
