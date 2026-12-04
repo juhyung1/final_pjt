@@ -121,11 +121,14 @@
       #{retroQuestion})
   </insert>
 
-  <!-- 검수를 마친(승인·수정) 공고 문장만 AI 에 보낸다 (05 문서 2.2). 검수 화면(W2-09) 전에는 비어 있다. -->
+  <!-- 검수를 마친(승인·수정) 공고 문장만 AI 에 보낸다 (05 문서 2.2). 검수 화면(W2-09) 전에는 비어 있다.
+       평가용(EVAL) 공고는 늘 뺀다: 평가 뒤 평가용 요구가 시드로 들어와도 브리핑·실험 제안 근거에 섞이지 않게,
+       그리고 prompt_version 비교(B7)에서 평가용 공고가 계속 처음 보는 데이터로 남게 한다. -->
   <select id="findReviewedQuotes" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$PostingQuoteRow">
     SELECT pr.id, jp.job_role_id, pr.requirement_type, pr.quote, pr.posting_id
     FROM posting_requirement pr JOIN job_posting jp ON jp.id = pr.posting_id
-    WHERE jp.job_role_id = #{jobRoleId} AND pr.review_status IN ('APPROVED', 'EDITED')
+    WHERE jp.job_role_id = #{jobRoleId} AND jp.eval_split &lt;&gt; 'EVAL'
+      AND pr.review_status IN ('APPROVED', 'EDITED')
       AND pr.quote IS NOT NULL AND pr.quote &lt;&gt; ''
     ORDER BY pr.id LIMIT #{limit}
   </select>
