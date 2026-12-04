@@ -42,7 +42,7 @@ def pr(number=54, title='feat: 팔로우 API (W3-01)', body='## 목적\n팔로�
     return {'number': number, 'title': title, 'body': body, 'merged': merged,
             'labels': [{'name': l} for l in labels], 'user': {'login': 'inji0212'},
             'head': {'ref': 'feature/W3-01-follow', 'sha': 'ccccccc3'}, 'base': {'ref': 'master'},
-            'merge_commit_sha': 'abcdef1234', 'merged_at': '2026-12-02T12:32:52Z'}
+            'merge_commit_sha': 'abcdef1234', 'created_at': '2026-12-02T08:00:00Z', 'merged_at': '2026-12-02T12:32:52Z'}
 
 
 class FakeGitHub:
@@ -239,6 +239,19 @@ class MergedTest(unittest.TestCase):
         [issue] = gh.created()
         self.assertIn('https://run/7/attempts/1', issue['body'])
         self.assertIn('Backend build and test', issue['body'])
+
+    def test_force_pushed_failed_commit_is_recorded(self):
+        gh = FakeGitHub()
+        gh.runs = [{'id': 8, 'event': 'pull_request', 'conclusion': 'failure', 'head_sha': 'gone0000',
+                    'created_at': '2026-12-02T09:30:00Z', 'html_url': 'https://run/8'},  # force-push로 사라진 커밋
+                   {'id': 9, 'event': 'pull_request', 'conclusion': 'failure', 'head_sha': 'old00000',
+                    'created_at': '2026-11-30T09:30:00Z', 'html_url': 'https://run/9'}]  # 같은 브랜치 이름의 예전 PR
+        gh.jobs[8] = [{'id': 12, 'name': 'Backend build and test', 'conclusion': 'failure', 'steps': []}]
+        gh.logs[12] = 'BUILD FAILED\n'
+        ai.handle_merged(gh, pr())
+        [issue] = gh.created()
+        self.assertIn('https://run/8', issue['body'])
+        self.assertNotIn('https://run/9', issue['body'])
 
     def test_read_only_client_refuses_writes(self):
         gh = ai.GitHub('token', 'o/r', read_only=True)

@@ -304,6 +304,17 @@ class GitHub:
         return self._request(self.base + path, raw=True)
 
 
+def belongs_to(run, pr, shas):
+    """같은 브랜치 이름의 run이 이 PR 것인지. 지금 커밋 목록에 있으면 이 PR 것이다.
+    force-push로 사라진 커밋의 run은 PR이 열려 있던 동안(생성~병합) pull_request 이벤트로 돈 것이면 이 PR 것으로 본다.
+    같은 브랜치 이름을 다시 쓴 다른 PR의 run은 시간 범위가 달라 빠진다."""
+    if run.get('head_sha') in shas:
+        return True
+    opened, merged, at = pr.get('created_at'), pr.get('merged_at'), run.get('created_at')
+    return (run.get('event') == 'pull_request' and bool(opened and merged and at)
+            and opened <= at <= merged)
+
+
 def collect(gh, pr):
     """PR 하나의 Codex 지적·변경 요청·CI 실패를 모은다 (읽기만)."""
     number = pr['number']
@@ -314,7 +325,7 @@ def collect(gh, pr):
     runs = []  # 실패한 시도: (run, 시도 번호). "실패한 작업만 다시 실행"으로 통과한 run은 이전 시도를 본다
     for r in gh.pages(f'/actions/workflows/{VALIDATION_WORKFLOW}/runs?branch={branch}',
                       key='workflow_runs', limit=3):
-        if r.get('head_sha') not in shas:
+        if not belongs_to(r, pr, shas):
             continue
         attempt = r.get('run_attempt') or 1
         if r.get('conclusion') == 'failure':
