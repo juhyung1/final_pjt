@@ -560,7 +560,7 @@ questions 는 3~5개.
 - `missingNotes`의 `requirementId`가 입력의 `missing`에 없으면 실패(`UNKNOWN_MISSING_REQUIREMENT`). 결과의 빠진 요구 목록은 서버가 정한 값을 쓰고, 모델이 문장을 안 쓴 요구는 문장 없이 보인다.
 - `quote`는 그 문항의 사용자 글에 공백을 한 칸으로 줄인 뒤 그대로 들어 있어야 하고 4자 이상이어야 한다. 아니면 실패(`QUOTE_NOT_IN_TEXT`). 1회 재호출 뒤에도 틀리면 `FAILED`(`AI_INVALID_OUTPUT`). 문항 번호가 범위 밖이거나 `reason`이 없으면 `INVALID_CLAIMS`.
 - `experienceIds`가 입력에 준 id가 아니면 실패(`UNKNOWN_EVIDENCE_ID`).
-- `suggestions`는 문항마다 최대 3개, 전체에서 하나도 없으면 실패(`INVALID_SUGGESTIONS`). 근거 없는 주장은 문항마다 최대 5개.
+- `suggestions`는 문항마다 1~3개. 제안이 없는 문항이 하나라도 있으면 실패(`INVALID_SUGGESTIONS`). 근거 없는 주장은 문항마다 최대 5개.
 - 빠진 요구 문장·이유·제안의 숫자를 완전한 수 값으로 뽑아, 사람이 읽는 입력 텍스트(사용자 글 포함)에 없는 수가 있으면 실패(`NUMBER_NOT_IN_INPUT`). 근거 id·날짜는 뺀다. 그 밖에 `INVALID_JSON`·`INVALID_MISSING_NOTES`. 문장은 300자에서 자른다.
 - "근거가 없다"는 판단 자체는 모델의 의견이라 서버가 확인하지 못한다. 서버는 인용이 사용자 글에 있는지, 연결할 경험이 입력에 있는지만 확인한다. 결과의 `charCount`·`overBy`(사용자 글의 글자 수와 한도 초과분)는 서버가 센다.
 - 요청 단계 오류는 3.6과 같고, 추가로 400 `COVER_TEXT_INVALID`(첨삭할 글이 없거나 3000자 초과). `COVER_EXPERIENCE_EMPTY`는 첨삭에는 쓰지 않는다.

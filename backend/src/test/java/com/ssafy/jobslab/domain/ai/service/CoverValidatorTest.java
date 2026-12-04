@@ -180,6 +180,19 @@ class CoverValidatorTest {
 	}
 
 	@Test
+	void 문항마다_제안이_하나_이상_없으면_실패() {
+		CoverReviewPrompt.Input two = new CoverReviewPrompt.Input(7, "{}", "hash",
+				List.of(new CoverQuestion("지원 동기", 300, TEXT), new CoverQuestion("협업 경험", 300, TEXT)), EXPERIENCES,
+				REQUIREMENTS, List.of(new CoverReviewPrompt.Missing(5, "Spring Boot", "서버 구현", "REQUIRED", true)),
+				CoverChecks.numbersOf(List.of("회원 API 3개월 만들기", "300", TEXT)));
+		// 1번에만 제안이 있으면 2번의 "고칠 제안"이 비므로 받지 않는다
+		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, SUGGESTION), two).error())
+				.isEqualTo("INVALID_SUGGESTIONS");
+		assertThat(CoverReviewValidator.validate(MAPPER,
+				review(NOTE, CLAIM, SUGGESTION + "," + SUGGESTION.replace("\"no\":1", "\"no\":2")), two).error()).isNull();
+	}
+
+	@Test
 	void 글에_이름이_나오는지는_영문은_단어_경계로_한글은_공백을_빼고_본다() {
 		assertThat(CoverChecks.mentions("Spring Boot 로 만들었다", "spring boot")).isTrue();
 		assertThat(CoverChecks.mentions("Cloud 를 썼다", "C")).isFalse();

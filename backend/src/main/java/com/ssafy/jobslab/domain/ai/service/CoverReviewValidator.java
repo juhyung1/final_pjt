@@ -115,7 +115,6 @@ public final class CoverReviewValidator {
 		if (suggestionNodes == null || !suggestionNodes.isArray()) {
 			return ValidationResult.fail("INVALID_SUGGESTIONS");
 		}
-		int suggestionCount = 0;
 		for (JsonNode s : suggestionNodes) {
 			int no = CoverChecks.number(s.get("no"));
 			String text = cut(CoverChecks.text(s.get("text")));
@@ -128,11 +127,14 @@ public final class CoverReviewValidator {
 			List<String> list = suggestions.get(no - 1);
 			if (list.size() < MAX_SUGGESTIONS_PER_ANSWER) {
 				list.add(text);
-				suggestionCount++;
 			}
 		}
-		if (suggestionCount == 0) {
-			return ValidationResult.fail("INVALID_SUGGESTIONS");
+		// 프롬프트는 문항마다 제안 1~3개를 요구한다. 전체 개수만 보면 1번에만 제안이 있어도 통과해
+		// 나머지 문항의 "고칠 제안"이 빈 채로 성공 저장되므로, 문항마다 하나 이상인지 본다.
+		for (List<String> list : suggestions) {
+			if (list.isEmpty()) {
+				return ValidationResult.fail("INVALID_SUGGESTIONS");
+			}
 		}
 
 		List<Map<String, Object>> missing = new ArrayList<>();
