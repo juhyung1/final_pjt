@@ -23,3 +23,4 @@
 | 2026-12-04 | [소급 기록 PR의 Jira 키 노출과 OWNERSHIP 표 칸 밖 링크](2026-12-04-소급-기록-jira-키와-표-칸.md) | #120 | Jira 키 금지, 마크다운 표 칸 수 |
 | 2026-12-04 | [이슈 자동 기록 스크립트의 Codex 지적 5건](2026-12-04-이슈-자동-기록-codex-지적.md) | #121 | HTML 주석, run_attempt, force-push, 멱등성 |
 | 2026-12-04 | [자동 이슈의 기록 대상과 본문 조정](2026-12-04-자동-이슈-대상과-본문-조정.md) | #156 | flaky CI, compare API, merge 커밋, 기록 기준 |
+| 2026-12-05 | [OWNERSHIP JL15·JL16 행 rebase 충돌](2026-12-05-OWNERSHIP-JL15-행-충돌.md) | JL15·JL16 테이블 PR | rebase 충돌, 색인 행 합치기 |
