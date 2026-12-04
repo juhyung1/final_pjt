@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 NotificationDtos 의 record 와 맞춘다.
+     select 는 flushCache="true". 한 트랜잭션 안에서 같은 문장을 다시 불러도 늘 DB 에서 읽게 한다(TeamMapper.xml 과 같은 이유). -->
+<mapper namespace="com.ssafy.jobslab.domain.notification.mapper.NotificationMapper">
+
+  <select id="findExperienceOwner" flushCache="true" resultType="long">
+    SELECT user_id FROM experience WHERE id = #{experienceId}
+  </select>
+
+  <select id="findFeedbackAuthorAndExperience" flushCache="true" resultType="com.ssafy.jobslab.domain.notification.dto.NotificationDtos$FeedbackRef">
+    SELECT author_id, experience_id FROM peer_feedback WHERE id = #{feedbackId}
+  </select>
+
+  <select id="findOtherTeamMemberIds" flushCache="true" resultType="long">
+    SELECT user_id FROM team_member WHERE team_id = #{teamId} AND user_id &lt;&gt; #{excludeUserId} ORDER BY user_id
+  </select>
+
+  <select id="findPostAuthor" flushCache="true" resultType="long">
+    SELECT author_id FROM post WHERE id = #{postId}
+  </select>
+
+  <select id="findAiJobOwner" flushCache="true" resultType="long">
+    SELECT owner_id FROM ai_job WHERE id = #{jobId}
+  </select>
+
+  <select id="lockActiveUser" flushCache="true" resultType="long">
+    SELECT id FROM users WHERE id = #{userId} AND status = 'ACTIVE' FOR UPDATE
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO notification (user_id, type, target_type, target_id, actor_id, message, dedupe_key)
+    VALUES (#{userId}, #{type}, #{targetType}, #{targetId}, #{actorId}, #{message}, #{dedupeKey})
+  </insert>
+
+</mapper>

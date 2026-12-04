@@ -7,11 +7,11 @@
 
 ## 한눈에 보기
 
-필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 12/04에 JL11 팀 테이블 4개, 12/05에 JL15·JL16 테이블 3개를 ⑦에 더해 39개다. 12/04에 JL19·JL20용 계획 테이블 2개(⑧)를 더했는데, 아직 만들지 않아 39개에 세지 않는다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
+필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 12/04에 JL11 팀 테이블 4개, 12/05에 JL15·JL16 테이블 3개를 ⑦에 더해 39개, 알림 notification(WD-01)을 ①에 더해 40개다. 12/04에 JL19·JL20용 계획 테이블 2개(⑧)를 더했는데, 아직 만들지 않아 40개에 세지 않는다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
 
 | 도메인 | 테이블 | 주 담당 |
 |---|---|---|
-| ① 회원 | users, user_profile, user_interest_role | 이인지 |
+| ① 회원 | users, user_profile, user_interest_role, notification | 이인지 |
 | ② 직무·역량 사전 (공공데이터) | job_role, ncs_unit, competency, role_competency, baseline_job_ability, skill, skill_alias, job_role_external | 임주형 |
 | ③ 경험·체크인 | experience, experience_competency, checkin | 이인지 |
 | ④ 분석·AI | analysis_snapshot, analysis_score, analysis_evidence, ai_job, ai_result, ai_call_log | 임주형 |
@@ -37,6 +37,8 @@ erDiagram
   users ||--|| user_profile : "프로필"
   users ||--o{ user_interest_role : "관심 직무"
   job_role ||--o{ user_interest_role : "선택됨"
+  users ||--o{ notification : "받은 알림"
+  users |o--o{ notification : "행위자(actor)"
   users {
     bigint id PK
     varchar login_id UK
@@ -60,7 +62,25 @@ erDiagram
     bigint user_id PK, FK
     bigint job_role_id PK, FK
   }
+  notification {
+    bigint id PK
+    bigint user_id FK "받는 사람"
+    varchar type "TEAM_FEEDBACK·FEEDBACK_ADOPTED·TEAM_JOINED·POST_COMMENT·FOLLOWED·AI_JOB_SUCCEEDED·AI_JOB_FAILED·DEADLINE_D1"
+    varchar target_type "EXPERIENCE·POST·AI_JOB·POSTING·USER·TEAM·SCHEDULE"
+    bigint target_id
+    bigint actor_id FK "행위자, 없으면 NULL"
+    varchar message "종류별 고정 문구, 닉네임 없음"
+    datetime read_at "안 읽었으면 NULL"
+    varchar dedupe_key UK "스케줄러 중복 방지, 이벤트 알림은 NULL"
+    datetime created_at
+  }
 ```
+
+알림 notification(12/04, WD-01). 설계: [알림 기반 변경 기록](inji0212/changes/2026-12-04-WD-01-알림-기반.md). 운영 DB는 `backend/migrations/2026-12-06-notification.sql`.
+
+- 각 기능이 커밋된 뒤(AFTER_COMMIT) 이벤트 리스너가 만든다. message에는 닉네임을 넣지 않고, 행위자 이름은 조회 때 users와 join한다.
+- 회원 탈퇴는 받은 알림(user_id)을 지운다. 탈퇴자가 행위자인 알림(actor_id)은 남고 '탈퇴한 사용자'로 보인다.
+- 값 목록 CHECK는 없고 서버 enum으로 검사한다.
 
 ## ② 직무·역량 사전 (공공데이터)
 
@@ -565,6 +585,7 @@ erDiagram
 | share_link | token_hash 유일, (owner_id, created_at) 인덱스 | 해시로 링크를 찾고 내 공유 목록을 빠르게 (12/05) |
 | oauth_account | user_id 유일, (provider, provider_user_id) 유일 | 1인 1계정, 한 GitHub 계정은 한 회원 (12/05) |
 | evidence_link | (experience_id, url) 유일 | 같은 경험에 같은 링크 중복 방지 (12/05) |
+| notification | dedupe_key 유일(NULL 허용), (user_id, created_at)·(user_id, read_at) 인덱스 | 스케줄러 알림 중복 방지, 내 알림 목록·안 읽은 수를 빠르게 (12/04) |
 | application | (user_id, posting_id) 유일 | 한 공고에 지원 상태 1건 (12/04 계획) |
 | user_schedule | (user_id, schedule_date) 인덱스, schedule_date 인덱스 | 내 일정 범위 조회와 날짜별 알림 대상 조회 (12/04 계획) |
 
@@ -596,6 +617,7 @@ erDiagram
 | 값 목록 CHECK | 서버 검증 유지, WD-02에서 재검토 (12/03 W0-08b, 유예린 결정) |
 | JL11 team·team_member·team_share·peer_feedback 4개 추가 (WD-01) | 팀 초대·작업 피드백. 설계는 [JL11 설계 4.1](ares-0410/decisions/2026-12-04-JL11-팀-초대-피드백-설계.md). team_invite는 team.invite_code로 합치고, team_share를 새로 두고, peer_feedback.team_id에 FK를 단다. team_member.user_id는 유일(1인 1팀). 운영 DB는 `backend/migrations/2026-12-04-jl11-team-tables.sql` (12/04) |
 | JL15 share_link, JL16 oauth_account·evidence_link 3개 추가 (WD-01) | 멘토 읽기 전용 공유와 GitHub 연결. 설계는 [JL15·JL16 설계 2.5·3.7](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md). share_link는 token_hash(SHA-256)만 저장하고, oauth_account에는 토큰 칸이 없다. 운영 DB는 `backend/migrations/2026-12-05-jl15-jl16-tables.sql`. 12/05 |
+| 알림 notification 추가 (WD-01) | 피드백·팀 합류·댓글·팔로우·AI 작업 완료 알림. 이벤트 리스너가 커밋 뒤에 만든다. dedupe_key는 마감 D-1 스케줄러 중복 방지용. 운영 DB는 `backend/migrations/2026-12-06-notification.sql`. 변경 기록은 [알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md) (12/04) |
 | JL19 application, JL20 user_schedule 2개 계획 추가 (WD-03) | 지원 상태 관리와 내 일정. ⑧에 그렸고 아직 만들지 않았다. status·type은 DB CHECK 없이 서버가 검사한다. 탈퇴 삭제와 마감 D-1 알림은 이인지 담당. 12/04 이인지 제안·유예린 결정 |
 
 ## 여유 시 테이블 (지금은 만들지 않음)

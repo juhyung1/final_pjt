@@ -12,6 +12,7 @@
 | 2026-12-01 | W1-01b DB 스키마와 첫 Mapper | ERD v1.3의 필수 테이블 32개를 루트 `schema.sql`에 통합하고 빈 DB에 수동 적용한다. MySQL 8.4.11 빈 DB에서 테이블 32개·직무 4건, 통합 테스트 6건 통과 | [변경](changes/2026-12-01-db-스키마와-첫-mapper.md) · [트러블슈팅](troubleshooting/2026-12-01-mysql-h2-스키마-차이.md) |
 | 2026-12-04 | WD-01 JL11 팀 테이블 4개 | `team`·`team_member`·`team_share`·`peer_feedback`을 `schema.sql`과 운영 마이그레이션에 추가. 경험 삭제와 탈퇴가 FK로 막히지 않게 삭제 순서를 고침(남의 경험에 쓴 피드백·내가 만든 팀은 보존). API·화면은 유예린 후속. 전체 테스트 428건 통과(건너뜀 2) | [변경](changes/2026-12-04-JL11-팀-테이블.md) |
 | 2026-12-05 | WD-01 JL15·JL16 테이블 3개와 공유 공개 경로 | `share_link`·`oauth_account`·`evidence_link`를 `schema.sql`과 운영 마이그레이션에 추가. 탈퇴·경험 삭제가 FK로 막히지 않게 삭제 순서를 고치고, `GET /api/shared/*`만 비로그인으로 열었다(한 단계 와일드카드). 전체 테스트 480건 통과(건너뜀 2) | [변경](changes/2026-12-05-JL15-JL16-테이블.md) |
+| 2026-12-04 | WD-01 알림 기반 | `notification` 테이블과 이벤트 6개·AFTER_COMMIT 리스너·`NotificationService`(REQUIRES_NEW, 자기 자신·탈퇴자·중복 dedupe_key 건너뜀). 탈퇴 때 받은 알림을 지운다. 발행 줄은 각 담당자가 넣고, 조회 API·화면은 다음 PR. 전체 테스트 568건 통과(건너뜀 2) | [변경](changes/2026-12-04-WD-01-알림-기반.md) · [트러블슈팅](troubleshooting/2026-12-04-WD-01-알림-ERD-병합-충돌.md) |
 
 ## 백엔드
 
