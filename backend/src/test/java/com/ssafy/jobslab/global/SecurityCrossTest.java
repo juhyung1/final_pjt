@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -126,12 +127,17 @@ class SecurityCrossTest {
 				+ " VALUES (?,?,?,1,'v1','v1','CURRENT')", bId, today.minusDays(30), today);
 		long bSnap = lastId("analysis_snapshot");
 
+		// ── A 의 멘토 공유 링크 (JL15). token_hash 는 아무 64자 16진수면 된다 ──
+		jdbc.update("INSERT INTO share_link(owner_id,snapshot_id,job_role_id,token_hash,expires_at) VALUES (?,?,1,?,?)",
+				aId, snap, "a".repeat(64), java.sql.Timestamp.valueOf(LocalDateTime.now().plusDays(7)));
+		long share = lastId("share_link");
+
 		ids.putAll(Map.ofEntries(Map.entry("aId", aId), Map.entry("bId", bId), Map.entry("exp", exp), Map.entry("checkin", checkin),
 				Map.entry("snap", snap), Map.entry("aiJob", aiJob), Map.entry("failedJob", failedJob), Map.entry("proposal", proposal),
 				Map.entry("planned", planned), Map.entry("running", running), Map.entry("completed", completed),
 				Map.entry("privatePost", privatePost), Map.entry("publicPost", publicPost), Map.entry("comment", comment),
 				Map.entry("posting", posting), Map.entry("scrap", scrap), Map.entry("challenge", challenge),
-				Map.entry("bExp", bExp), Map.entry("bSnap", bSnap)));
+				Map.entry("bExp", bExp), Map.entry("bSnap", bSnap), Map.entry("share", share)));
 
 		a = login("cross-a");
 		b = login("cross-b");
@@ -186,7 +192,11 @@ class SecurityCrossTest {
 				Arguments.of("PATCH", "/api/scraps/{scrap}", "{\"reason\":\"hack\"}"),
 				Arguments.of("DELETE", "/api/scraps/{scrap}", null),
 				// 챌린지 인증에 남의 체크인 (juhyung1)
-				Arguments.of("POST", "/api/challenges/{challenge}/certifications", "{\"activityType\":\"CHECKIN\",\"activityId\":{checkin}}"));
+				Arguments.of("POST", "/api/challenges/{challenge}/certifications", "{\"activityType\":\"CHECKIN\",\"activityId\":{checkin}}"),
+				// 멘토 공유 (JL15, ares-0410): 남의 분석으로 만들기, 남의 공유 회수·다시 만들기
+				Arguments.of("POST", "/api/shares", "{\"analysisId\":{snap},\"jobRoleId\":1}"),
+				Arguments.of("DELETE", "/api/shares/{share}", null),
+				Arguments.of("POST", "/api/shares/{share}/renew", null));
 	}
 
 	@ParameterizedTest(name = "[{index}] B → {0} {1} = 404")
@@ -409,6 +419,7 @@ class SecurityCrossTest {
 				"DELETE /api/challenges/{challenge}/certifications?activityType=CHECKIN&activityId=1",
 				"GET /api/postings/gap?jobRoleId=1", "GET /api/postings?sort=recommended", "GET /api/postings?gapOnly=true",
 				"GET /api/teams/me", "POST /api/teams", "GET /api/experiences/{exp}/feedbacks", "DELETE /api/feedbacks/999999",
+				"GET /api/shares", "POST /api/shares", "DELETE /api/shares/{share}", "POST /api/shares/{share}/renew",
 				"POST /api/auth/logout")
 				.map(line -> line.split(" ", 2)).map(p -> Arguments.of(p[0], p[1]));
 	}
@@ -443,11 +454,11 @@ class SecurityCrossTest {
 
 	// ───────────────────────── JL15 멘토 공유 공개 경로 (/api/shared/*) ─────────────────────────
 
-	/** 컨트롤러가 아직 없어 404 다. 중요한 것은 인증 때문에 401 이 되지 않는다는 점이다. */
+	/** 형식이 틀린 토큰(abc)이라 404 다. 중요한 것은 인증 때문에 401 이 되지 않는다는 점이다. */
 	@Test
 	void 공유_공개_조회는_비로그인도_401이_아니다() throws Exception {
 		int status = mvc.perform(call("GET", "/api/shared/abc", null)).andReturn().getResponse().getStatus();
-		assertThat(status).as("공개 GET 은 401 이 아니어야 한다 (컨트롤러가 생기기 전에는 404)").isNotEqualTo(401);
+		assertThat(status).as("공개 GET 은 401 이 아니어야 한다 (형식이 틀린 토큰은 404)").isNotEqualTo(401);
 		assertThat(status).isEqualTo(404);
 	}
 
@@ -488,7 +499,9 @@ class SecurityCrossTest {
 				"DELETE /api/experiments/{planned}", "POST /api/challenges", "DELETE /api/challenges/{challenge}",
 				"POST /api/challenges/{challenge}/participation", "DELETE /api/challenges/{challenge}/participation",
 				"POST /api/challenges/{challenge}/certifications", "POST /api/admin/postings/{posting}/extract",
-				"PATCH /api/admin/requirements/1")
+				"PATCH /api/admin/requirements/1",
+				// 멘토 공유 (JL15)
+				"POST /api/shares", "DELETE /api/shares/{share}", "POST /api/shares/{share}/renew")
 				.map(line -> line.split(" ", 2)).map(p -> Arguments.of(p[0], p[1]));
 	}
 
@@ -701,6 +714,7 @@ class SecurityCrossTest {
 				jdbc.queryForList("SELECT * FROM scrap WHERE user_id=? ORDER BY id", aId).toString(),
 				jdbc.queryForList("SELECT * FROM comment WHERE post_id IN (SELECT id FROM post WHERE author_id=?) ORDER BY id", aId).toString(),
 				jdbc.queryForList("SELECT * FROM experiment WHERE proposal_id IN (SELECT id FROM experiment_proposal WHERE user_id=?)", aId).toString(),
+				jdbc.queryForList("SELECT * FROM share_link WHERE owner_id=? ORDER BY id", aId).toString(),
 				fingerprintOf("challenge"), fingerprintOf("job_posting"), fingerprintOf("follow"));
 	}
 
