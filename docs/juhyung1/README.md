@@ -54,6 +54,7 @@
 | 2026-12-01 | PR 검증과 자동 병합 | [변경](changes/2026-12-01-pr-검증과-자동병합.md) · [트러블슈팅](troubleshooting/2026-12-02-알림-누락-중복과-검증-분리.md) |
 | 2026-12-01 | Codex 리뷰 Mattermost 알림 | [변경](changes/2026-12-01-codex-리뷰-알림.md) · [트러블슈팅](troubleshooting/2026-12-02-알림-누락-중복과-검증-분리.md) · [트러블슈팅](troubleshooting/2026-12-03-알림-이벤트-차단과-조회-지연.md) |
 | 2026-12-01 | W1-15 API 키 관리 (키 이름 통일, GMS 설정, 빈 키 경고). 12/02 모델 `gpt-4o-mini`·30,000 크레딧 추가 | [결정](decisions/2026-12-01-api-키-관리.md) |
+| 2026-12-04 | PR 검증 백엔드 빌드 Maven Central 429 (Gradle 캐시 추가) | [트러블슈팅](troubleshooting/2026-12-04-CI-Maven-429.md) |
 
 ## 남은 일
 
