@@ -1,0 +1,44 @@
+name: Auto issue
+
+# 한 번에 통과하지 못한 PR(fix PR, PR 검증 실패 뒤 통과, Codex 지적·변경 요청 리뷰)을
+# 병합할 때 이슈로 기록하고 닫는다. 판단 로직은 .github/scripts/auto_issue.py.
+# 이 작업이 실패해도 PR 병합에는 영향이 없다(자동 병합은 PR Validation 결과만 본다).
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: auto-issue-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  record:
+    # 병합된 같은 저장소 PR만 (포크 PR은 쓰기 토큰이 없다).
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      # 스크립트는 PR 브랜치가 아니라 기본 브랜치(master)에서 읽는다.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Record PR that did not pass at once
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f .github/scripts/auto_issue.py ]; then
+            echo "auto_issue.py is not on the default branch yet; skip"
+            exit 0
+          fi
+          python3 .github/scripts/auto_issue.py
