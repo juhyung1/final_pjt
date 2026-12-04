@@ -5,8 +5,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -17,14 +15,12 @@ import tools.jackson.databind.ObjectMapper;
  * <p>
  * 근거 id(REQ-·EXP-)는 입력에 준 것만 허용하고, 입력에 없으면 실패다. 요구 근거가 없는 질문과 경험 근거가 없는 답변 힌트는 화면에 보이지 않게
  * 뺀다. 공백 역량은 서버가 정한 목록을 그대로 쓰고 모델은 역량마다 문장만 쓴다(입력에 없는 역량 id 는 실패). 요약·공백 문장에 입력에 없는 숫자가
- * 있으면 실패다. 결과의 경험·요구 이름은 모델 값이 아니라 입력에서 서버가 채운다.
+ * 있으면 실패다(완전한 수 값끼리 비교하며 id·날짜는 제외, {@link NumericClaims}). 결과의 경험·요구 이름은 모델 값이 아니라 입력에서 서버가 채운다.
  */
 public final class PostingHelperValidator {
 
 	static final int MAX_QUESTIONS = 5;
 	static final int MAX_TEXT = 300;
-
-	private static final Pattern NUMBER = Pattern.compile("\\d+");
 
 	private PostingHelperValidator() {
 	}
@@ -102,11 +98,9 @@ public final class PostingHelperValidator {
 
 		StringBuilder numbered = new StringBuilder(summary);
 		notes.values().forEach(n -> numbered.append(' ').append(n));
-		Matcher m = NUMBER.matcher(numbered);
-		while (m.find()) {
-			if (!input.inputJson().contains(m.group())) {
-				return ValidationResult.fail("NUMBER_NOT_IN_INPUT");
-			}
+		if (NumericClaims.hasUnsupportedNumber(numbered.toString(),
+				NumericClaims.numbersInJson(objectMapper, input.inputJson()))) {
+			return ValidationResult.fail("NUMBER_NOT_IN_INPUT");
 		}
 
 		List<Map<String, Object>> gaps = new ArrayList<>();
