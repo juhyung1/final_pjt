@@ -2,6 +2,7 @@ package com.ssafy.jobslab.domain.ai.service;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -15,6 +16,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverQuestion;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CreateRequest;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.Error;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ExtractPostingRow;
@@ -47,6 +49,7 @@ public class AiJobService {
 	private final AnalysisService analysisService;
 	private final AiJobRunner runner;
 	private final PostingHelperPrompt postingHelperPrompt;
+	private final CoverContext coverContext;
 	private final TaskExecutor executor;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
@@ -59,12 +62,13 @@ public class AiJobService {
 	private final TransactionTemplate extractTransaction;
 
 	public AiJobService(AiJobMapper aiJobMapper, AnalysisService analysisService, AiJobRunner runner,
-			PostingHelperPrompt postingHelperPrompt, @Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
+			PostingHelperPrompt postingHelperPrompt, CoverContext coverContext, @Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager) {
 		this.aiJobMapper = aiJobMapper;
 		this.analysisService = analysisService;
 		this.runner = runner;
 		this.postingHelperPrompt = postingHelperPrompt;
+		this.coverContext = coverContext;
 		this.executor = executor;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
@@ -81,9 +85,12 @@ public class AiJobService {
 		if ("POSTING_HELPER".equals(request.feature())) {
 			return createPostingHelper(userId, request.postingId(), idempotencyKey);
 		}
+		if ("COVER_DRAFT".equals(request.feature()) || "COVER_REVIEW".equals(request.feature())) {
+			return createCover(userId, request, idempotencyKey);
+		}
 		if (!experiment && !"BRIEFING".equals(request.feature())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "UNSUPPORTED_FEATURE",
-					"BRIEFING·EXPERIMENT·RETRO·POSTING_HELPER 만 요청할 수 있어요.");
+					"BRIEFING·EXPERIMENT·RETRO·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW 만 요청할 수 있어요.");
 		}
 		if (!experiment && request.snapshotId() == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "SNAPSHOT_REQUIRED", "기준이 될 분석(snapshotId)을 골라 주세요.");
@@ -188,6 +195,56 @@ public class AiJobService {
 
 	private JobResponse replayPostingHelper(long userId, JobRow existing, long postingId) {
 		if (!"POSTING_HELPER".equals(existing.feature()) || !Objects.equals(existing.postingId(), postingId)) {
+			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
+		}
+		return get(userId, existing.id());
+	}
+
+	/**
+	 * S-35 공고 맞춤 자소서 초안(COVER_DRAFT, C1)과 첨삭(COVER_REVIEW, C2). 회원 본인 경험만 쓰고 하루 한도에 센다.
+	 * 문항 수·길이·글자 수 제한을 서버가 검사한다(400). 평가용(EVAL) 공고는 409 EVAL_POSTING_LOCKED, 승인된 요구가 없으면
+	 * 409 POSTING_REQUIREMENTS_EMPTY, 초안은 경험이 없으면 409 COVER_EXPERIENCE_EMPTY.
+	 * 같은 Idempotency-Key 를 같은 공고·같은 입력에 다시 쓰면 처음 작업을, 다른 공고나 다른 입력에 쓰면 409 를 준다.
+	 * 입력(문항·사용자의 글)은 ai_job 에 칸이 없어서 만들 때 ai_result(validated=false)에 두고, 성공하면 결과로 덮어쓴다.
+	 */
+	private JobResponse createCover(long userId, CreateRequest request, String idempotencyKey) {
+		String feature = request.feature();
+		boolean review = "COVER_REVIEW".equals(feature);
+		Long postingId = request.postingId();
+		if (postingId == null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "POSTING_REQUIRED", "자소서를 쓸 공고(postingId)를 골라 주세요.");
+		}
+		List<CoverQuestion> questions = CoverRequests.normalize(review, request.questions());
+		String requestHash = CoverRequests.hash(objectMapper, questions);
+		String storedKey = storedKey(userId, idempotencyKey);
+		JobRow existing = aiJobMapper.findJobByKey(storedKey).orElse(null);
+		if (existing != null) {
+			return replayCover(userId, existing, feature, postingId, requestHash);
+		}
+		coverContext.requireUsablePosting(postingId);
+		if (!review) {
+			coverContext.requireExperience(userId);
+		}
+		JobInsert insert = new JobInsert(userId, null, null, feature, storedKey,
+				review ? CoverReviewPrompt.VERSION : CoverDraftPrompt.VERSION, properties.model()).withPostingId(postingId);
+		String payload = CoverRequests.payload(objectMapper, questions);
+		try {
+			transaction.executeWithoutResult(status -> {
+				insertWithinDailyLimit(userId, insert);
+				aiJobMapper.insertResult(insert.getId(), payload, false);
+			});
+		} catch (DuplicateKeyException e) {
+			return replayCover(userId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), feature, postingId, requestHash);
+		}
+		submit(insert.getId());
+		return get(userId, insert.getId());
+	}
+
+	private JobResponse replayCover(long userId, JobRow existing, String feature, long postingId, String requestHash) {
+		String savedHash = aiJobMapper.findResultBody(existing.id()).map(b -> CoverRequests.readRequestHash(objectMapper, b))
+				.orElse(null);
+		if (!feature.equals(existing.feature()) || !Objects.equals(existing.postingId(), postingId)
+				|| !requestHash.equals(savedHash)) {
 			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
 		}
 		return get(userId, existing.id());

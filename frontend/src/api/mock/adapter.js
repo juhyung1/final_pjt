@@ -8,6 +8,7 @@ import { handleCompareRequest } from './compare'
 import { handleChallengeRequest } from './challenges'
 import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
+import { checkCoverRequest, coverLetterResult } from './coverLetter'
 import {
   checkHelperPosting,
   handleGapRequest,
@@ -75,7 +76,9 @@ function jobView(job) {
           ? retroCoachingResult(job.experimentId)
           : job.feature === 'POSTING_HELPER'
             ? postingHelperResult(job.postingId)
-            : { summary: '테스트용 AI 결과입니다. (mock)' },
+            : job.feature === 'COVER_DRAFT' || job.feature === 'COVER_REVIEW'
+              ? coverLetterResult(job.feature, job.body)
+              : { summary: '테스트용 AI 결과입니다. (mock)' },
   }
 }
 
@@ -196,8 +199,14 @@ function handle(config) {
       const rejected = checkHelperPosting(body.postingId)
       if (rejected) return respond(config, rejected.status, rejected.data)
     }
+    if (body.feature === 'COVER_DRAFT' || body.feature === 'COVER_REVIEW') {
+      if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+      const rejected = checkCoverRequest(body)
+      if (rejected) return respond(config, rejected.status, rejected.data)
+    }
     const job = {
       id: nextJobId++,
+      body,
       feature: body.feature,
       postingId: body.postingId ?? null,
       snapshotId: body.snapshotId ?? null,

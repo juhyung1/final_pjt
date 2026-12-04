@@ -1,0 +1,149 @@
+package com.ssafy.jobslab.domain.ai.service;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperCompetencyRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperExperienceRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperPostingRow;
+import com.ssafy.jobslab.domain.ai.mapper.AiJobMapper;
+import com.ssafy.jobslab.domain.posting.dto.PostingDtos.RequirementRow;
+import com.ssafy.jobslab.domain.posting.mapper.PostingMapper;
+import com.ssafy.jobslab.global.error.ApiException;
+
+/**
+ * S-35 자소서 초안·첨삭이 같이 쓰는 입력: 공고 제목·회사·직무, 승인된 요구 역량(최대 20개), 내 최근 경험(15건, 산출물 링크 제외).
+ * POSTING_HELPER 와 같은 범위·건수 규칙이다. 공고 본문과 요구의 인용 문장은 보내지 않는다.
+ */
+@Component
+public class CoverContext {
+
+	private final AiJobMapper aiJobMapper;
+	private final PostingMapper postingMapper;
+	private final PostingHelperPrompt postingHelperPrompt;
+
+	public CoverContext(AiJobMapper aiJobMapper, PostingMapper postingMapper, PostingHelperPrompt postingHelperPrompt) {
+		this.aiJobMapper = aiJobMapper;
+		this.postingMapper = postingMapper;
+		this.postingHelperPrompt = postingHelperPrompt;
+	}
+
+	/**
+	 * @param postingData 모델에 보내는 공고 {title, company, jobRole}
+	 * @param shownRequirements 모델에 보낸 요구 행 (필수 → 우대 → 구분 없음, id 순)
+	 * @param requirements 모델에 보내는 요구 목록 [{id:"REQ-1", name, competency, type}]
+	 * @param experiences 모델에 보내는 경험 목록 [{id:"EXP-1", date, type, title, competencies}]
+	 * @param requirementNames 응답에 써도 되는 요구 id → 이름
+	 * @param experienceTitles 응답에 써도 되는 경험 id → 제목
+	 * @param readableTexts 숫자 검사에 쓰는, 사람이 읽는 입력 텍스트 (id·날짜는 넣지 않는다)
+	 * @param evidencedCompetencies 내 경험에 태그가 있는 역량 id
+	 */
+	public record Data(long postingId, Map<String, String> postingData, List<RequirementRow> shownRequirements,
+			List<Map<String, Object>> requirements, List<Map<String, Object>> experiences,
+			Map<String, String> requirementNames, Map<String, String> experienceTitles, List<String> readableTexts,
+			Set<Long> evidencedCompetencies) {
+
+		public boolean hasExperience() {
+			return !experiences.isEmpty();
+		}
+	}
+
+	/** 요청 때와 실행 때 모두 쓰는 공고 검사: 404 · 409 EVAL_POSTING_LOCKED · 409 POSTING_REQUIREMENTS_EMPTY. */
+	public HelperPostingRow requireUsablePosting(long postingId) {
+		return postingHelperPrompt.requireUsable(postingId);
+	}
+
+	/** 초안은 경험이 하나도 없으면 쓸 근거가 없어서 409 COVER_EXPERIENCE_EMPTY. */
+	public void requireExperience(long userId) {
+		if (aiJobMapper.findRecentExperiencesForHelper(userId, 1).isEmpty()) {
+			throw new ApiException(HttpStatus.CONFLICT, "COVER_EXPERIENCE_EMPTY",
+					"경험 기록이 있어야 자소서 초안을 만들 수 있어요. 경험을 먼저 기록해 주세요.");
+		}
+	}
+
+	public Data build(long userId, long postingId) {
+		HelperPostingRow posting = requireUsablePosting(postingId);
+		List<RequirementRow> requirements = postingMapper.findRequirements(List.of(postingId));
+		List<RequirementRow> shown = requirements.stream()
+				.sorted(Comparator.comparingInt((RequirementRow r) -> typeRank(r.requirementType()))
+						.thenComparingLong(RequirementRow::id))
+				.limit(PostingHelperPrompt.MAX_REQUIREMENTS).toList();
+
+		List<String> readable = new ArrayList<>(List.of(posting.title(), posting.company(), posting.jobRoleName()));
+		Map<String, String> requirementNames = new LinkedHashMap<>();
+		List<Map<String, Object>> reqData = new ArrayList<>();
+		for (RequirementRow r : shown) {
+			String id = "REQ-" + r.id();
+			String name = requirementName(r);
+			requirementNames.put(id, name);
+			readable.add(name);
+			readable.add(r.competencyName());
+			Map<String, Object> m = new LinkedHashMap<>();
+			m.put("id", id);
+			m.put("name", name);
+			m.put("competency", r.competencyName());
+			m.put("type", r.requirementType());
+			reqData.add(m);
+		}
+
+		List<HelperExperienceRow> experiences = aiJobMapper.findRecentExperiencesForHelper(userId,
+				PostingHelperPrompt.MAX_EXPERIENCES);
+		Map<Long, List<String>> competencyNames = experiences.isEmpty() ? Map.of()
+				: aiJobMapper.findExperienceCompetencyNames(experiences.stream().map(HelperExperienceRow::id).toList())
+						.stream().collect(Collectors.groupingBy(HelperCompetencyRow::experienceId,
+								Collectors.mapping(HelperCompetencyRow::name, Collectors.toList())));
+		Map<String, String> experienceTitles = new LinkedHashMap<>();
+		List<Map<String, Object>> expData = new ArrayList<>();
+		for (HelperExperienceRow e : experiences) {
+			String id = "EXP-" + e.id();
+			String title = cut(e.task());
+			experienceTitles.put(id, title);
+			readable.add(title);
+			List<String> names = competencyNames.getOrDefault(e.id(), List.of());
+			readable.addAll(names);
+			Map<String, Object> m = new LinkedHashMap<>();
+			m.put("id", id);
+			m.put("date", e.doneDate().toString()); // 날짜는 모델에 주되 숫자 검사 집합에는 넣지 않는다
+			m.put("type", e.type());
+			m.put("title", title);
+			m.put("competencies", names);
+			expData.add(m);
+		}
+
+		Map<String, String> postingData = new LinkedHashMap<>();
+		postingData.put("title", posting.title());
+		postingData.put("company", posting.company());
+		postingData.put("jobRole", posting.jobRoleName());
+		return new Data(postingId, postingData, shown, reqData, expData, requirementNames, experienceTitles, readable,
+				Set.copyOf(postingMapper.findEvidencedCompetencyIds(userId)));
+	}
+
+	static String requirementName(RequirementRow r) {
+		return r.skillName() != null && !r.skillName().isBlank() ? r.skillName() : r.competencyName();
+	}
+
+	static int typeRank(String type) {
+		return switch (type) {
+			case "REQUIRED" -> 0;
+			case "PREFERRED" -> 1;
+			default -> 2;
+		};
+	}
+
+	private static String cut(String text) {
+		if (text == null) {
+			return null;
+		}
+		String s = text.strip();
+		return s.length() <= PostingHelperPrompt.MAX_TEXT ? s : s.substring(0, PostingHelperPrompt.MAX_TEXT) + "…";
+	}
+
+}
