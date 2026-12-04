@@ -11,6 +11,7 @@ import { handleJobRoleRequest } from './jobRoles'
 import { handleGapRequest, handlePostingRequest } from './postings'
 import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
+import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
 
 const LATENCY_MS = 300
@@ -305,6 +306,16 @@ function handle(config) {
     user: sessionUser,
   })
   if (teamResult) return respond(config, teamResult.status, teamResult.data)
+
+  // 멘토 읽기 전용 공유(JL15): 만들기·목록·회수·다시 만들기는 회원 전용, 공개 조회(GET /shared/{token})는 로그인 없이도 응답한다
+  const shareResult = handleShareRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    user: sessionUser,
+  })
+  if (shareResult) return respond(config, shareResult.status, shareResult.data)
 
   // 게시판·댓글(F1314·F1315): 목록·상세·댓글 목록은 공개, 쓰기는 회원
   const postResult = handlePostRequest({

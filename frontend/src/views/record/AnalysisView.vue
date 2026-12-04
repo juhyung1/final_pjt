@@ -20,6 +20,7 @@ import BaseCard from '@/components/base/BaseCard.vue'
 import BaseEmpty from '@/components/base/BaseEmpty.vue'
 import BaseSpinner from '@/components/base/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import ShareCreateModal from '@/components/share/ShareCreateModal.vue'
 
 // S-10 직무 분석(4분면). 최신 분석을 4분면·표로 보여 주고, 직무를 고르면 S-11 근거 패널을 연다.
 // 보기(?view=table)와 열린 근거 패널(?role=직무id)은 주소의 쿼리에 둔다.
@@ -69,6 +70,9 @@ function setQuery(patch) {
 const setView = (next) => setQuery({ view: next === 'table' ? 'table' : null })
 const selectRole = (jobRoleId) => setQuery({ role: String(jobRoleId) })
 const closePanel = () => setQuery({ role: null })
+
+// 멘토 읽기 전용 공유(JL15): "멘토에게 공유"가 모달을 연다. 근거 패널로 보던 직무가 있으면 그 직무를 미리 고른다.
+const shareOpen = ref(false)
 
 // S-28 역할 희망 카드로 간다. 근거 패널로 보던 직무가 있으면 그 직무를 미리 고른다.
 const openRoleCard = () =>
@@ -179,6 +183,7 @@ onMounted(load)
       </div>
       <div v-if="analysis" class="page__actions">
         <BaseButton variant="secondary" @click="openRoleCard">카드 만들기</BaseButton>
+        <BaseButton variant="secondary" @click="shareOpen = true">멘토에게 공유</BaseButton>
         <BaseButton variant="secondary" :loading="running" @click="runAnalysis">
           다시 분석
         </BaseButton>
@@ -292,6 +297,13 @@ onMounted(load)
         />
       </div>
     </template>
+
+    <ShareCreateModal
+      v-if="analysis"
+      v-model="shareOpen"
+      :analysis="analysis"
+      :initial-role-id="selectedId"
+    />
   </div>
 </template>
 

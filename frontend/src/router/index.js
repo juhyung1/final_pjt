@@ -168,6 +168,18 @@ const routes = [
     component: () => import('@/views/team/TeamView.vue'),
     meta: { auth: true },
   },
+  // 멘토 읽기 전용 공유(JL15): 공유 관리는 회원, 공유 결과 보기는 링크만 있으면 누구나(meta.auth 없음)
+  {
+    path: '/shares',
+    name: 'Shares',
+    component: () => import('@/views/share/ShareManageView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/shared/:token',
+    name: 'SharedResult',
+    component: () => import('@/views/share/SharedResultView.vue'),
+  },
   {
     path: '/admin/postings',
     name: 'AdminPosting',
