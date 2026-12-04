@@ -53,6 +53,7 @@
 | 이슈 자동 기록 (한 번에 통과 못 한 PR) | [워크플로](../.github/workflows/auto-issue.yml) · [auto_issue.py](../.github/scripts/auto_issue.py) | [설계 결정](inji0212/decisions/2026-12-03-이슈-자동-생성.md) |
 | API 키 관리 | [.env.example](../.env.example) · [ExternalApiKeyChecker.java](../backend/src/main/java/com/ssafy/jobslab/global/config/ExternalApiKeyChecker.java) | [설계 결정](juhyung1/decisions/2026-12-01-api-키-관리.md) |
 | WBS 진행 상태 | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [Jira 동기화 기록](ares-0410/changes/2026-12-02-WBS-상태-Jira-동기화.md) |
+| WBS 문서 일정 당김 (WP-01·04·07, 12/04) · README 문제 정의 동기 문장 | [03_WBS_Gantt.md](03_WBS_Gantt.md) · [README.md](../README.md) | [변경 기록](ares-0410/changes/2026-12-04-README-동기-WP-일정-당김.md) |
 | 비기능 NF1305·NF1306 (권한·세션·CSRF 교차 테스트, WT-02) | [SecurityCrossTest.java](../backend/src/test/java/com/ssafy/jobslab/global/SecurityCrossTest.java) · [SecurityConfig.java](../backend/src/main/java/com/ssafy/jobslab/global/config/SecurityConfig.java) | [검증 기록](inji0212/changes/2026-12-03-권한-세션-CSRF-교차-테스트.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-03-교차-테스트-실패와-격리.md) |
 | 비기능 NF1302 (화면 폭·키보드) | [base.css](../frontend/src/styles/base.css) | [1차 점검](ares-0410/changes/2026-12-02-NF1302-화면폭-키보드-점검.md) |
 | 최종 보고서 README (실행 방법·문제 정의·고유 기능·화면 목록) | [README.md](../README.md) · [router/index.js](../frontend/src/router/index.js) | [실행 방법 기록](ares-0410/changes/2026-12-02-README-실행-방법.md) · [빈칸 채우기 기록 (12/04)](ares-0410/changes/2026-12-04-README-빈칸-채우기.md) · [트러블슈팅](ares-0410/troubleshooting/2026-12-02-윈도우-실행-명령.md) |
