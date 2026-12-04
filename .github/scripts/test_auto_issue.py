@@ -50,7 +50,7 @@ class FakeGitHub:
         self.issues, self.labels, self.calls, self.next = {}, {'bug'}, [], 100
         self.comments, self.reviews, self.commits, self.runs = [], [], [{'sha': 'aaaaaaa1'}, {'sha': 'ccccccc3'}], []
         self.jobs, self.logs, self.compare = {}, {}, []
-        self.issue_comments, self.attempts = {}, {}
+        self.issue_comments, self.attempts, self.missing = {}, {}, set()
 
     def api(self, path, method='GET', payload=None):
         self.calls.append((method, path, payload))
@@ -70,6 +70,8 @@ class FakeGitHub:
             parts = path.split('/')
             return self.attempts[(int(parts[3]), int(parts[5]))]
         if path.startswith('/compare/'):
+            if path.split('/')[2].split('...')[0] in self.missing:  # force-push로 사라진 커밋
+                raise ai.urllib.error.HTTPError(path, 404, 'Not Found', {}, None)
             return {'commits': self.compare}
         raise AssertionError(f'unexpected {method} {path}')
 
@@ -127,11 +129,14 @@ class PureTest(unittest.TestCase):
         self.assertEqual(ai.error_lines(log), [' × eslint(no-unused-vars): never used'])
 
     def test_body_uses_troubleshooting_section(self):
-        body = TEMPLATE_BODY.replace('### 증상\n', '### 증상\n탈퇴 뒤 팔로우가 남음\n')
+        body = ('## 목적\n팔로우 정리\n\n## 선택 이유와 고려한 대안\n락 대신 유니크 키로 중복을 막았다\n\n'
+                + TEMPLATE_BODY.replace('### 증상\n', '### 증상\n탈퇴 뒤 팔로우가 남음\n'))
         record = {'findings': [], 'change_requests': [], 'failures': [], 'failed_count': 0, 'fixes': []}
         text = ai.record_body(pr(title='fix: 팔로우', body=body), record)
         self.assertIn('탈퇴 뒤 팔로우가 남음', text)
+        self.assertIn('## 기술적 고찰\n\n락 대신 유니크 키로 중복을 막았다', text)
         self.assertNotIn('(작성 필요)', text)
+        self.assertNotIn('팔로우 정리', text)  # PR 목적 요약은 넣지 않는다
         self.assertTrue(text.startswith(ai.marker(54)))
 
     def test_draft_header(self):
@@ -160,6 +165,7 @@ class MergedTest(unittest.TestCase):
         ai.handle_merged(gh, pr())
         [issue] = gh.created()
         self.assertEqual(issue['labels'], ['troubleshooting', 'auto-issue'])
+        self.assertEqual(issue['title'], '[기술 트러블슈팅] 팔로우 API (W3-01) (PR #54)')
         self.assertIn('Codex 지적 1건', issue['body'])
         self.assertIn('| P2 | [Serialize follower validation](https://example/discussion_r1)', issue['body'])
         self.assertIn('반영했습니다 (b17ea63).', issue['body'])
@@ -174,10 +180,11 @@ class MergedTest(unittest.TestCase):
         gh.jobs[5] = [{'id': 9, 'name': 'Frontend lint and build', 'conclusion': 'failure',
                        'steps': [{'name': 'Lint', 'conclusion': 'failure'}]}]
         gh.logs[9] = "src/api/mock/postings.js:773:20: Parameter 'skillId' is declared but never used\n×1 error\n"
+        gh.commits.append({'sha': 'ddddddd4'})
         gh.compare = [{'sha': 'ddddddd4', 'commit': {'message': 'fix: skillId 이름 변경\n\n본문'}}]
         ai.handle_merged(gh, pr())
         [issue] = gh.created()
-        for text in ('PR 검증 실패 1회', 'https://run/5', 'Frontend lint and build', 'Lint',
+        for text in ('PR 검증 실패 뒤 코드 수정 1회', 'https://run/5', 'Frontend lint and build', 'Lint',
                      "'skillId' is declared but never used", '`ddddddd` fix: skillId 이름 변경'):
             self.assertIn(text, issue['body'])
         self.assertNotIn('https://run/6', issue['body'])
@@ -227,21 +234,62 @@ class MergedTest(unittest.TestCase):
         ai.handle_merged(gh, pr(title='fix: 버그', body='Closes #12'))
         self.assertNotIn(('POST', '/issues/12/comments'), [(m, p) for m, p, _ in gh.calls])
 
-    def test_rerun_failed_jobs_then_pass_is_recorded(self):
+    def test_rerun_same_commit_then_pass_is_not_recorded(self):
+        # 같은 커밋을 다시 실행해 통과: master 변경·외부 오류라 이 PR의 트러블슈팅이 아니다 (PR #155)
         gh = FakeGitHub()
         gh.runs = [{'id': 7, 'conclusion': 'success', 'run_attempt': 2, 'head_sha': 'ccccccc3',
                     'created_at': '2026-12-02T09:00:00Z', 'html_url': 'https://run/7'}]
         gh.attempts[(7, 1)] = {'conclusion': 'failure'}
-        gh.jobs[7] = [{'id': 11, 'name': 'Backend build and test', 'conclusion': 'failure',
-                       'steps': [{'name': 'Build and test backend', 'conclusion': 'failure'}]}]
-        gh.logs[11] = 'Received status code 429 from server: Too Many Requests FAILED\n'
+        ai.handle_merged(gh, pr())
+        self.assertEqual(gh.created(), [])
+
+    def test_rerun_passed_then_later_commit_is_not_recorded(self):
+        # 커밋 A가 재실행으로 통과한 뒤 README만 바꾼 B를 더해도 A의 실패는 코드 문제가 아니다 (PR #201 Codex P2)
+        gh = FakeGitHub()
+        gh.runs = [{'id': 7, 'conclusion': 'success', 'run_attempt': 2, 'head_sha': 'aaaaaaa1',
+                    'created_at': '2026-12-02T09:00:00Z', 'html_url': 'https://run/7'},
+                   {'id': 8, 'conclusion': 'success', 'head_sha': 'ccccccc3',
+                    'created_at': '2026-12-02T10:00:00Z', 'html_url': 'https://run/8'}]
+        gh.attempts[(7, 1)] = {'conclusion': 'failure'}
+        gh.compare = [{'sha': 'ccccccc3', 'commit': {'message': 'docs: README'}}]
+        ai.handle_merged(gh, pr())
+        self.assertEqual(gh.created(), [])
+
+    def test_master_merge_only_then_pass_is_not_recorded(self):
+        gh = FakeGitHub()
+        gh.runs = [{'id': 5, 'conclusion': 'failure', 'head_sha': 'aaaaaaa1', 'created_at': '2026-12-02T08:37:44Z',
+                    'html_url': 'https://run/5'}]
+        # compare는 git log 실패..head라 master에서 들어온 일반 커밋(PR 커밋 목록에 없음)도 섞인다 (PR #201 Codex P2)
+        gh.compare = [{'sha': 'mmmmmmm1', 'commit': {'message': 'feat: 다른 팀원의 master 커밋'}},
+                      {'sha': 'ccccccc3', 'parents': [{}, {}],
+                       'commit': {'message': "Merge branch 'master' into feature/W3-01-follow"}}]
+        ai.handle_merged(gh, pr())
+        self.assertEqual(gh.created(), [])
+
+    def test_team_review_comment_is_collaboration(self):
+        gh = FakeGitHub()
+        gh.comments = [{'id': 1, 'user': {'login': 'juhyung1'}, 'path': 'src/a/FollowService.java',
+                        'body': '여기 트랜잭션 경계가 컨트롤러와 다릅니다', 'html_url': 'https://c/1'},
+                       {'id': 2, 'user': {'login': 'inji0212'}, 'body': '작성자 메모', 'path': 'x'},
+                       {'id': 3, 'user': {'login': 'juhyung1'}, 'in_reply_to_id': 2, 'body': '답글'},
+                       {'id': 4, 'user': {'login': 'some-app[bot]'}, 'body': '봇', 'path': 'x'}]
         ai.handle_merged(gh, pr())
         [issue] = gh.created()
-        self.assertIn('https://run/7/attempts/1', issue['body'])
-        self.assertIn('Backend build and test', issue['body'])
+        self.assertEqual(issue['title'], '[협업 트러블슈팅] 팔로우 API (W3-01) (PR #54)')
+        self.assertIn('팀원 리뷰 의견 1건', issue['body'])
+        self.assertIn('의견 · juhyung1 `FollowService.java`: 여기 트랜잭션 경계가 컨트롤러와 다릅니다', issue['body'])
+
+    def test_written_troubleshooting_alone_is_recorded(self):
+        gh = FakeGitHub()
+        body = TEMPLATE_BODY.replace('### 증상\n', '### 증상\nmaster와 같은 마이그레이션 번호가 충돌함\n')
+        ai.handle_merged(gh, pr(body=body))
+        [issue] = gh.created()
+        self.assertIn('작성자 트러블슈팅 기록', issue['body'])
+        self.assertIn('마이그레이션 번호가 충돌함', issue['body'])
 
     def test_force_pushed_failed_commit_is_recorded(self):
         gh = FakeGitHub()
+        gh.missing = {'gone0000'}
         gh.runs = [{'id': 8, 'event': 'pull_request', 'conclusion': 'failure', 'head_sha': 'gone0000',
                     'created_at': '2026-12-02T09:30:00Z', 'html_url': 'https://run/8'},  # force-push로 사라진 커밋
                    {'id': 9, 'event': 'pull_request', 'conclusion': 'failure', 'head_sha': 'old00000',

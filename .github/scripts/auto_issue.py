@@ -1,14 +1,17 @@
-"""한 번에 통과하지 못한 PR을 병합할 때 GitHub 이슈로 기록한다.
+"""기술·협업 트러블슈팅이 있었던 PR을 병합할 때 GitHub 이슈로 기록한다.
 
 기록 대상 (하나라도 해당하면):
-- fix(hotfix) PR: 버그 수정
-- PR Validation이 한 번 이상 실패한 뒤 통과한 PR
-- Codex 리뷰 지적(P0~P3 배지)이나 사람의 '변경 요청' 리뷰를 받은 PR
+- 기술: fix(hotfix) PR, 코드를 고쳐서 통과한 PR 검증 실패, Codex 리뷰 지적(P0~P3 배지)
+- 협업: 팀원의 '변경 요청' 리뷰, 팀원의 인라인 리뷰 의견
+- 작성자가 PR 본문 `## 트러블슈팅` 절을 채운 PR (충돌 해결처럼 자동으로 못 잡는 경우)
+기록하지 않는 CI 실패: 같은 커밋을 재실행해 통과한 실패, master를 합친 커밋만 더해 통과한 실패
+(master 변경·외부 서비스 오류처럼 이 PR 코드와 무관한 실패라서).
 
 동작:
 - pull_request closed(병합) 이벤트에서 한 번 실행한다. 이슈를 만들고 바로 닫는다(해결된 기록).
 - PR 본문에 `Closes #n`·`Refs #n` 같은 연결 이슈가 있으면 새로 만들지 않고 그 이슈에 같은 기록을 댓글로 단다.
-- PR 본문의 `## 트러블슈팅` 절(템플릿)을 원인·해결로 옮기고, CI 실패와 Codex 지적은 자동으로 채운다.
+- 이슈 본문은 트러블슈팅(증상·원인·해결)과 기술적 고찰(선택 이유와 대안) 위주다.
+  PR 본문의 `## 트러블슈팅`·`## 선택 이유와 고려한 대안` 절을 옮기고, CI 실패·Codex 지적·리뷰는 근거로 자동으로 붙인다.
 - 끄기: PR 라벨 `no-issue` 또는 본문에 `[no-issue]`.
 
 로컬 소급(읽기 전용, GitHub에 쓰지 않음):
@@ -146,8 +149,29 @@ def codex_findings(review_comments):
     return sorted(findings, key=lambda f: f['priority'])
 
 
+def is_bot(user):
+    user = user or {}
+    return user.get('type') == 'Bot' or (user.get('login') or '').endswith('[bot]')
+
+
 def change_requests(reviews):
     return [r for r in reviews if r.get('state') == 'CHANGES_REQUESTED']
+
+
+def team_comments(review_comments, author):
+    """팀원(작성자·봇 아님)이 코드 줄에 남긴 리뷰 의견. 답글은 빼고 처음 의견만 센다."""
+    return [c for c in review_comments
+            if not c.get('in_reply_to_id') and not is_bot(c.get('user'))
+            and (c.get('user') or {}).get('login') not in (author, None)]
+
+
+def is_merge(commit):
+    return len(commit.get('parents') or []) > 1
+
+
+def written_troubleshooting(pr):
+    content = find_section(sections(pr.get('body')), '트러블슈팅')
+    return content if content and not is_placeholder(content) else ''
 
 
 def error_lines(log, limit=25):
@@ -165,11 +189,25 @@ def reasons(pr, record):
     if is_fix(pr.get('title')):
         out.append('fix PR')
     if record['failures']:
-        out.append(f'PR 검증 실패 {record["failed_count"]}회')
+        out.append(f'PR 검증 실패 뒤 코드 수정 {record["failed_count"]}회')
     if record['findings']:
         out.append(f'Codex 지적 {len(record["findings"])}건')
     if record['change_requests']:
         out.append(f'변경 요청 리뷰 {len(record["change_requests"])}건')
+    if record.get('team_comments'):
+        out.append(f'팀원 리뷰 의견 {len(record["team_comments"])}건')
+    if not out and written_troubleshooting(pr):
+        out.append('작성자 트러블슈팅 기록')
+    return out
+
+
+def kinds(pr, record):
+    """기술(코드 문제)·협업(리뷰로 바뀐 것) 중 무엇이 있었는지."""
+    out = []
+    if is_fix(pr.get('title')) or record['failures'] or record['findings']:
+        out.append('기술')
+    if record['change_requests'] or record.get('team_comments'):
+        out.append('협업')
     return out
 
 
@@ -177,8 +215,12 @@ def should_record(pr, record):
     return bool(reasons(pr, record))
 
 
-def issue_title(pr):
-    prefix = '[버그]' if is_fix(pr.get('title')) else '[트러블슈팅]'
+def issue_title(pr, record=None):
+    if is_fix(pr.get('title')):
+        prefix = '[버그]'
+    else:
+        tags = '·'.join(kinds(pr, record)) if record else ''
+        prefix = f'[{tags} 트러블슈팅]' if tags else '[트러블슈팅]'
     return f'{prefix} {strip_type(pr.get("title"))} (PR #{pr["number"]})'
 
 
@@ -192,40 +234,58 @@ def record_body(pr, record):
     head = (pr.get('head') or {}).get('ref', '?')
     base = (pr.get('base') or {}).get('ref', '?')
     author = (pr.get('user') or {}).get('login', '?')
+    kind = '·'.join(kinds(pr, record)) or '작성자 기록'
     parts = [
         marker(number),
-        f'> PR #{number}이 한 번에 통과하지 못해 병합할 때 자동으로 남긴 기록이다. 사유: {" · ".join(reasons(pr, record))}',
-        '> 원인·해결은 PR 본문 `## 트러블슈팅` 절에서 옮겼다. 비어 있으면 이 이슈를 직접 고치거나 AI 세션에 이 이슈 번호를 주고 채워 달라고 한다.',
+        f'> PR #{number}에서 있었던 {kind} 트러블슈팅을 병합할 때 자동으로 남긴 기록이다. 사유: {" · ".join(reasons(pr, record))}',
+        '> 트러블슈팅은 PR 본문 `## 트러블슈팅`, 기술적 고찰은 `## 선택 이유와 고려한 대안`에서 옮겼다.'
+        ' 비어 있으면 이 이슈를 직접 고치거나 AI 세션에 이 이슈 번호를 주고 채워 달라고 한다.',
         '',
         f'- PR: #{number} `{head}` → `{base}` · 작성자 {author} · 병합 {kst(pr.get("merged_at"))}'
         f' · 병합 커밋 `{(pr.get("merge_commit_sha") or "")[:7]}`',
         '',
+        '## 트러블슈팅',
+        '',
     ]
-    trouble = find_section(secs, '트러블슈팅')
-    if trouble and not is_placeholder(trouble):
+    trouble = written_troubleshooting(pr)
+    if trouble:
         parts += [trouble, '']
     else:
-        parts += ['### 한 줄 요약', '(작성 필요)', '', '### 원인 (직접 원인 / 근본 원인 / 왜 미리 못 잡았는지)', '(작성 필요)', '']
-        for name, heading in (('목적', 'PR 목적'), ('주요 변경', '해결 (PR 주요 변경)'), ('선택 이유', '고려한 대안')):
-            content = find_section(secs, name)
-            if content and not is_placeholder(content):
-                parts += [f'### {heading}', content, '']
-        parts += ['### 배운 점·재발 방지', '- [ ] (작성 필요)', '']
+        symptoms = []
+        if record['failures']:
+            symptoms.append(f'- PR 검증(CI) 실패 {record["failed_count"]}회 → 아래 근거의 실패 단계·오류 줄')
+        if record['findings']:
+            symptoms.append(f'- Codex 지적 {len(record["findings"])}건 → 아래 근거 표')
+        if record['change_requests'] or record.get('team_comments'):
+            symptoms.append('- 팀원 리뷰에서 변경 요청·의견 → 아래 근거')
+        parts += ['### 한 줄 요약', '(작성 필요)', '', '### 증상', *(symptoms or ['(작성 필요)']), '',
+                  '### 원인 (직접 원인 / 근본 원인 / 왜 미리 못 잡았는지)', '(작성 필요)', '',
+                  '### 해결', '(작성 필요)' + (' CI를 고친 커밋은 아래 근거에 있다.' if record['fixes'] else ''), '',
+                  '### 배운 점·재발 방지', '- [ ] (작성 필요)', '']
+
+    consider = find_section(secs, '선택 이유')
+    parts += ['## 기술적 고찰', '',
+              consider if consider and not is_placeholder(consider)
+              else '(작성 필요) 왜 이 방식으로 고쳤는지, 검토하고 버린 대안과 그 이유', '']
 
     if record['findings']:
-        parts += ['## Codex 리뷰 지적 (자동)', '', '| 우선순위 | 지적 | 위치 | 답글·반영 |', '|---|---|---|---|']
+        parts += ['## 근거: Codex 리뷰 지적 (자동)', '', '| 우선순위 | 지적 | 위치 | 답글·반영 |', '|---|---|---|---|']
         for f in record['findings']:
             reply = cell(f['reply'], 200) if f['reply'] else '답글 없음'
             parts.append(f'| {f["priority"]} | [{cell(f["title"], 120)}]({f["url"]}) | `{cell(f["where"], 80)}` | {reply} |')
         parts.append('')
-    if record['change_requests']:
-        parts += ['## 변경 요청 리뷰 (자동)', '']
+    if record['change_requests'] or record.get('team_comments'):
+        parts += ['## 근거: 팀원 리뷰 (자동)', '']
         for r in record['change_requests']:
             who = (r.get('user') or {}).get('login', '?')
-            parts.append(f'- {who}: {cell(r.get("body"), 300) or "(본문 없음)"} ({r.get("html_url", "")})')
+            parts.append(f'- 변경 요청 · {who}: {cell(r.get("body"), 300) or "(본문 없음)"} ({r.get("html_url", "")})')
+        for c in record.get('team_comments') or []:
+            who = (c.get('user') or {}).get('login', '?')
+            where = os.path.basename(c.get('path') or '?')
+            parts.append(f'- 의견 · {who} `{where}`: {cell(c.get("body"), 200)} ({c.get("html_url", "")})')
         parts.append('')
     if record['failures']:
-        parts += [f'## PR 검증 실패 (자동, 총 {record["failed_count"]}회 중 최근 {len(record["failures"])}회)', '']
+        parts += [f'## 근거: PR 검증 실패 (자동, 총 {record["failed_count"]}회 중 최근 {len(record["failures"])}회)', '']
         for f in record['failures']:
             parts.append(f'- 실패 run: {f["url"]} (커밋 `{f["sha"][:7]}`, {kst(f["created_at"])})')
             for job in f['jobs']:
@@ -248,7 +308,7 @@ def truncate(text):
 def draft_file(pr, record):
     """소급용 초안: 다른 이슈 초안과 같은 머리말 형식."""
     assignee = (pr.get('user') or {}).get('login', '')
-    header = (f'<!--\ntitle: {issue_title(pr)}\nlabels: {",".join(issue_labels(pr))}\n'
+    header = (f'<!--\ntitle: {issue_title(pr, record)}\nlabels: {",".join(issue_labels(pr))}\n'
               f'assignees: {assignee}\nstate: closed\n-->\n')
     return header + record_body(pr, record)
 
@@ -318,21 +378,29 @@ def belongs_to(run, pr, shas):
 def collect(gh, pr):
     """PR 하나의 Codex 지적·변경 요청·CI 실패를 모은다 (읽기만)."""
     number = pr['number']
-    findings = codex_findings(list(gh.pages(f'/pulls/{number}/comments')))
+    review_comments = list(gh.pages(f'/pulls/{number}/comments'))
+    findings = codex_findings(review_comments)
+    team = team_comments(review_comments, (pr.get('user') or {}).get('login'))
     reviews = change_requests(list(gh.pages(f'/pulls/{number}/reviews')))
     shas = {c['sha'] for c in gh.pages(f'/pulls/{number}/commits', limit=3)}
     branch = urllib.parse.quote((pr.get('head') or {}).get('ref', ''), safe='')
     runs = []  # 실패한 시도: (run, 시도 번호). "실패한 작업만 다시 실행"으로 통과한 run은 이전 시도를 본다
+    passed = set()  # 성공한 run이 있는 커밋: 그 커밋의 실패는 재실행으로 풀린 것이라 코드 문제가 아니다
     for r in gh.pages(f'/actions/workflows/{VALIDATION_WORKFLOW}/runs?branch={branch}',
                       key='workflow_runs', limit=3):
         if not belongs_to(r, pr, shas):
             continue
+        if r.get('conclusion') == 'success':
+            passed.add(r.get('head_sha'))
         attempt = r.get('run_attempt') or 1
         if r.get('conclusion') == 'failure':
             runs.append((r, attempt))
         for n in range(1, attempt):
             if gh.api(f'/actions/runs/{r["id"]}/attempts/{n}').get('conclusion') == 'failure':
                 runs.append((r, n))
+    cache = {}
+    runs = [x for x in runs if x[0]['head_sha'] not in passed
+            and fixed_by_code(gh, pr, x[0]['head_sha'], shas, cache)]
     runs.sort(key=lambda x: (x[0]['created_at'], x[1]))
     failures = []
     for r, n in runs[-3:]:
@@ -353,11 +421,32 @@ def collect(gh, pr):
         try:
             diff = gh.api(f'/compare/{failures[-1]["sha"]}...{pr["head"]["sha"]}')
             fixes = [f'`{c["sha"][:7]}` {c["commit"]["message"].splitlines()[0]}'
-                     for c in diff.get('commits', [])][-10:]
+                     for c in diff.get('commits', []) if own_fix(c, shas)][-10:]
         except urllib.error.HTTPError:
             pass
-    return {'findings': findings, 'change_requests': reviews, 'failures': failures,
-            'failed_count': len(runs), 'fixes': fixes}
+    return {'findings': findings, 'change_requests': reviews, 'team_comments': team,
+            'failures': failures, 'failed_count': len(runs), 'fixes': fixes}
+
+
+def own_fix(commit, shas):
+    """PR 자신의 커밋(master에서 들어온 커밋 제외)이고 merge 커밋이 아니면 코드를 고친 커밋이다."""
+    return commit.get('sha') in shas and not is_merge(commit)
+
+
+def fixed_by_code(gh, pr, sha, shas, cache):
+    """실패한 커밋 뒤에 코드를 고친 커밋이 있어야 트러블슈팅으로 본다.
+    같은 커밋을 재실행해 통과했거나(외부 오류·일시 장애), master를 합친 커밋만 더해 통과했으면(master 변경) 뺀다.
+    compare는 `git log 실패..head`라 master에서 들어온 커밋도 섞이므로 PR 커밋 목록(shas)에 있는 것만 센다."""
+    head = (pr.get('head') or {}).get('sha')
+    if sha == head:
+        return False
+    if sha not in cache:
+        try:
+            commits = gh.api(f'/compare/{sha}...{head}').get('commits', [])
+            cache[sha] = any(own_fix(c, shas) for c in commits)
+        except urllib.error.HTTPError:  # force-push로 사라진 커밋: 코드가 바뀌었다
+            cache[sha] = True
+    return cache[sha]
 
 
 def ensure_labels(gh, names):
@@ -407,7 +496,7 @@ def handle_merged(gh, pr):
         return
     labels = issue_labels(pr)
     ensure_labels(gh, labels)
-    payload = {'title': issue_title(pr), 'body': body, 'labels': labels}
+    payload = {'title': issue_title(pr, record), 'body': body, 'labels': labels}
     author = (pr.get('user') or {}).get('login')
     if author:
         payload['assignees'] = [author]
