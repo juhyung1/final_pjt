@@ -13,7 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import com.ssafy.jobslab.domain.auth.WithdrawalService;
 
-/** JL11 팀 테이블 4개(team, team_member, team_share, peer_feedback)가 경험 삭제·회원 탈퇴를 막지 않는지 본다. API·Mapper 는 아직 없어 행은 SQL 로 넣는다. */
+/** JL11 팀 테이블 4개(team, team_member, team_share, peer_feedback)가 경험 삭제·회원 탈퇴를 막지 않는지 본다. API(TeamApiTest 가 본다)를 거치지 않고 행을 SQL 로 바로 넣어 삭제 규칙만 따로 확인한다. */
 @SpringBootTest
 @ActiveProfiles("test")
 class TeamTablesDeletionTest {
