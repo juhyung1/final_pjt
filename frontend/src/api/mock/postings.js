@@ -881,3 +881,8 @@ export function postingHelperResult(postingId) {
     promptVersion: 'posting-helper-v1',
   }
 }
+
+/** S-34 자소서 mock(coverLetter.js)이 같은 공고·경험 가짜 데이터를 쓰도록 내보낸다. */
+export function coverMockData() {
+  return { postings, MY_SKILL_IDS, MOCK_EXPERIENCE_IDS, HELPER_EXPERIENCES, TYPE_RANK, error }
+}

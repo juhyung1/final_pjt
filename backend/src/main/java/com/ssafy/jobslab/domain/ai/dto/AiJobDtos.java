@@ -12,10 +12,15 @@ public final class AiJobDtos {
 	}
 
 	/**
-	 * feature 는 BRIEFING(snapshotId)·EXPERIMENT(snapshotId?·jobRoleId)·RETRO(experimentId)·POSTING_HELPER(postingId)를 받는다.
+	 * feature 는 BRIEFING(snapshotId)·EXPERIMENT(snapshotId?·jobRoleId)·RETRO(experimentId)·POSTING_HELPER(postingId)·
+	 * COVER_DRAFT(postingId·questions)·COVER_REVIEW(postingId·questions, 문항마다 text)를 받는다.
 	 */
 	public record CreateRequest(@NotBlank String feature, Long snapshotId, Long jobRoleId, Long experimentId,
-			Long postingId) {
+			Long postingId, java.util.List<CoverQuestion> questions) {
+	}
+
+	/** S-34 자소서 문항 한 개. text 는 첨삭(COVER_REVIEW)에서 사용자가 쓴 글이다. 초안(COVER_DRAFT)은 쓰지 않는다. */
+	public record CoverQuestion(String question, Integer limit, String text) {
 	}
 
 	/**
@@ -179,6 +184,10 @@ public final class AiJobDtos {
 
 	/** 경험에 붙은 역량 이름 한 줄. */
 	public record HelperCompetencyRow(long experienceId, String name) {
+	}
+
+	/** 기술 하나의 별칭 한 줄. */
+	public record SkillAliasRow(long skillId, String alias) {
 	}
 
 	/** 검수된 공고 요구 문장 한 줄. */

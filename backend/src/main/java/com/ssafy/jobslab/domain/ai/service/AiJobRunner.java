@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverQuestion;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProposalInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RequirementInsert;
@@ -40,7 +42,7 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>
  * 근거 검증에 실패하면 한 번만 다시 부르고, 또 실패하면 FAILED(AI_INVALID_OUTPUT)다.
  * 호출마다 ai_call_log 에 토큰·지연·실패 코드만 남기고 프롬프트·응답 원문은 남기지 않는다.
- * 기능(BRIEFING·EXPERIMENT·RETRO·EXTRACT·POSTING_HELPER)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
+ * 기능(BRIEFING·EXPERIMENT·RETRO·EXTRACT·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
  * 실패 코드는 마지막 호출 기록의 validation_error 에 "코드:세부" 로 적고, 조회 API 가 앞부분을 error.code 로 쓴다.
  */
 @Component
@@ -58,6 +60,8 @@ public class AiJobRunner {
 	private final ExtractPrompt extractPrompt;
 	private final RetroPrompt retroPrompt;
 	private final PostingHelperPrompt postingHelperPrompt;
+	private final CoverDraftPrompt coverDraftPrompt;
+	private final CoverReviewPrompt coverReviewPrompt;
 	private final AiChatClient aiChatClient;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
@@ -65,7 +69,7 @@ public class AiJobRunner {
 
 	public AiJobRunner(AiJobMapper aiJobMapper, BriefingPrompt briefingPrompt, ExperimentPrompt experimentPrompt,
 			ExtractPrompt extractPrompt, RetroPrompt retroPrompt, PostingHelperPrompt postingHelperPrompt,
-			AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
+			CoverDraftPrompt coverDraftPrompt, CoverReviewPrompt coverReviewPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager) {
 		this.aiJobMapper = aiJobMapper;
 		this.briefingPrompt = briefingPrompt;
@@ -73,6 +77,8 @@ public class AiJobRunner {
 		this.extractPrompt = extractPrompt;
 		this.retroPrompt = retroPrompt;
 		this.postingHelperPrompt = postingHelperPrompt;
+		this.coverDraftPrompt = coverDraftPrompt;
+		this.coverReviewPrompt = coverReviewPrompt;
 		this.aiChatClient = aiChatClient;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
@@ -94,6 +100,10 @@ public class AiJobRunner {
 				runRetro(job);
 			} else if ("POSTING_HELPER".equals(job.feature())) {
 				runPostingHelper(job);
+			} else if ("COVER_DRAFT".equals(job.feature())) {
+				runCoverDraft(job);
+			} else if ("COVER_REVIEW".equals(job.feature())) {
+				runCoverReview(job);
 			} else {
 				runBriefing(job);
 			}
@@ -134,6 +144,35 @@ public class AiJobRunner {
 				HELPER_RETRY_HINT));
 	}
 
+	/** 자소서 작업의 문항·글은 ai_job 에 칸이 없어서, 만들 때 ai_result(validated=false)에 둔 입력을 읽는다. */
+	private List<CoverQuestion> coverQuestions(JobRow job) {
+		return aiJobMapper.findResultBody(job.id()).map(b -> CoverRequests.readQuestions(objectMapper, b)).orElse(null);
+	}
+
+	private void runCoverDraft(JobRow job) {
+		List<CoverQuestion> questions = coverQuestions(job);
+		if (questions == null) {
+			fail(job.id(), null, null, "AI_JOB_FAILED");
+			return;
+		}
+		CoverDraftPrompt.Input input = coverDraftPrompt.build(job.ownerId(), job.postingId(), questions);
+		execute(job, new Call(CoverDraftPrompt.VERSION, CoverDraftPrompt.SYSTEM, null, input.inputJson(),
+				input.userPrompt(), content -> CoverDraftValidator.validate(objectMapper, content, input),
+				COVER_DRAFT_RETRY_HINT));
+	}
+
+	private void runCoverReview(JobRow job) {
+		List<CoverQuestion> questions = coverQuestions(job);
+		if (questions == null) {
+			fail(job.id(), null, null, "AI_JOB_FAILED");
+			return;
+		}
+		CoverReviewPrompt.Input input = coverReviewPrompt.build(job.ownerId(), job.postingId(), questions);
+		execute(job, new Call(CoverReviewPrompt.VERSION, CoverReviewPrompt.SYSTEM, null, input.inputJson(),
+				input.userPrompt(), content -> CoverReviewValidator.validate(objectMapper, content, input),
+				COVER_REVIEW_RETRY_HINT));
+	}
+
 	private void runExtract(JobRow job) {
 		ExtractPrompt.Input input = extractPrompt.build(job.postingId());
 		execute(job, new Call(ExtractPrompt.VERSION, ExtractPrompt.SYSTEM, null,
@@ -144,6 +183,12 @@ public class AiJobRunner {
 	static final String EVIDENCE_RETRY_HINT = "근거 id 는 <data> 안의 id 만 쓰고, 출력 모양과 규칙을 지켜 다시 써라.";
 	static final String HELPER_RETRY_HINT = "requirementIds 는 requirements 의 id, experienceIds 는 experiences 의 id, "
 			+ "competencyId 는 gaps 의 competencyId 만 쓰고, 입력에 없는 숫자를 쓰지 말고, 출력 모양과 규칙을 지켜 다시 써라.";
+	static final String COVER_DRAFT_RETRY_HINT = "experienceIds 는 experiences 의 id, requirementIds 는 requirements 의 id 만 쓰고, "
+			+ "문항마다 답을 하나씩 쓰고, 글자 수는 limit 을 넘지 말고, 문항마다 경험 근거가 있는 문단을 하나 이상 두고, "
+			+ "입력에 없는 숫자를 쓰지 말고, 출력 모양과 규칙을 지켜 다시 써라.";
+	static final String COVER_REVIEW_RETRY_HINT = "quote 는 answers 의 text 에서 글자 그대로 복사하고, requirementId 는 missing 의 id, "
+			+ "experienceIds 는 experiences 의 id 만 쓰고, 입력에 없는 숫자를 쓰지 말고, suggestions 를 하나 이상 쓰고, "
+			+ "출력 모양과 규칙을 지켜 다시 써라.";
 	static final String EXTRACT_RETRY_HINT = "competencyId 는 competencies 의 id 만 쓰고, quote 는 body 의 문장을 "
 			+ "글자 그대로 복사하고, 출력 모양과 규칙을 지켜 다시 써라.";
 
@@ -256,7 +301,11 @@ public class AiJobRunner {
 			if ("EXTRACT".equals(job.feature())) {
 				saveRequirements(job.postingId(), AiJobService.readBody(objectMapper, body).get("requirements"));
 			}
-			aiJobMapper.insertResult(job.id(), body, true);
+			if (job.feature().startsWith("COVER_")) {
+				aiJobMapper.updateResult(job.id(), body, true); // 만들 때 둔 입력을 결과로 덮는다
+			} else {
+				aiJobMapper.insertResult(job.id(), body, true);
+			}
 			aiJobMapper.changeStatus(job.id(), "RUNNING", "SUCCEEDED");
 		});
 	}

@@ -71,6 +71,17 @@
     SELECT body FROM ai_result WHERE ai_job_id = #{jobId}
   </select>
 
+  <update id="updateResult">
+    UPDATE ai_result SET body = #{body}, validated = #{validated} WHERE ai_job_id = #{jobId}
+  </update>
+
+  <select id="findSkillAliases" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$SkillAliasRow">
+    SELECT skill_id, alias FROM skill_alias
+    WHERE skill_id IN
+      <foreach collection="skillIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY skill_id, alias
+  </select>
+
   <insert id="insertCallLog">
     INSERT INTO ai_call_log (ai_job_id, token_usage, latency_ms, validation_error)
     VALUES (#{jobId}, #{tokenUsage}, #{latencyMs}, #{validationError})

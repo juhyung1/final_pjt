@@ -1,6 +1,6 @@
 <script setup>
 import { computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { normalizePostingHelper } from '@/api/postingHelper'
 import { requirementTypeLabel } from '@/api/postings'
 import { useAiJob } from '@/composables/useAiJob'
@@ -19,6 +19,7 @@ const props = defineProps({
 })
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
 const ai = useAiJob()
 
@@ -38,6 +39,11 @@ const helper = computed(() =>
 function request(fresh = false) {
   const key = `posting-helper-${props.postingId}${fresh ? `-${Date.now()}` : ''}`
   ai.start('POSTING_HELPER', { postingId: Number(props.postingId) }, { idempotencyKey: key })
+}
+
+// 자소서 초안·첨삭은 S-34 로 넘어간다. 요청은 그 화면에서 문항을 입력한 뒤에만 만든다.
+function openCoverLetter() {
+  router.push({ name: 'CoverLetter', params: { id: props.postingId } })
 }
 
 const loginTarget = computed(() => ({ path: '/login', query: { redirect: route.fullPath } }))
@@ -62,6 +68,11 @@ const loginTarget = computed(() => ({ path: '/login', query: { redirect: route.f
         <div v-if="!helper" class="helper__actions">
           <BaseButton :disabled="busy" :loading="busy" @click="request()">AI 도우미 받기</BaseButton>
         </div>
+
+        <p class="helper__cover">
+          <BaseButton size="sm" variant="secondary" @click="openCoverLetter">자소서 초안 만들기</BaseButton>
+          <span class="helper__hint">문항을 넣으면 내 경험으로 초안을 쓰고, 내가 쓴 글도 첨삭해요.</span>
+        </p>
 
         <AiStatus :status="ai.status.value" :error="ai.error.value" @retry="ai.retry()">
           AI 도우미가 안 돼도 공고 본문과 요구 역량은 그대로 보여 드려요.
@@ -144,6 +155,13 @@ const loginTarget = computed(() => ({ path: '/login', query: { redirect: route.f
 .helper__note {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+}
+
+.helper__cover {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
 }
 
 .helper__note {

@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import {
+  charCount,
+  coverErrorMessage,
+  draftAnswerText,
+  FEATURES,
+  normalizeCoverDraft,
+  normalizeCoverReview,
+  requestKey,
+  toRequestQuestions,
+  usedRequirements,
+  validateQuestions,
+} from '../src/api/coverLetter.js'
+import { coverLetterRoutes } from '../src/router/coverLetterRoutes.js'
+
+const q = (question = '지원 동기', limit = 500, text = '') => ({ question, limit, text })
+
+test('글자 수는 공백을 포함해 코드 포인트로 센다', () => {
+  assert.equal(charCount('가나 다'), 4)
+  assert.equal(charCount('😀a'), 2)
+  assert.equal(charCount(null), 0)
+})
+
+test('초안 요청은 text 를 보내지 않고 빈 문항을 뺀다', () => {
+  const list = toRequestQuestions([q('  동기  ', 300, '글'), q('', 500, '')], false)
+  assert.deepEqual(list, [{ question: '동기', limit: 300 }])
+  const review = toRequestQuestions([q('동기', 300, ' 글 ')], true)
+  assert.deepEqual(review, [{ question: '동기', limit: 300, text: '글' }])
+})
+
+test('문항 입력 검사: 개수·길이·글자 수 제한·첨삭할 글', () => {
+  assert.equal(validateQuestions([q()], false), '')
+  assert.match(validateQuestions([q('', 500)], false), /1개 이상/)
+  assert.match(validateQuestions([q(), q(), q(), q()], false), /최대 3개/)
+  assert.match(validateQuestions([q('가'.repeat(201))], false), /200자/)
+  assert.match(validateQuestions([q('a', 99)], false), /100~2000/)
+  assert.match(validateQuestions([q('a', 2001)], false), /100~2000/)
+  assert.match(validateQuestions([q('a', 500.5)], false), /100~2000/)
+  assert.match(validateQuestions([q('a', 500, '')], true), /글을 입력/)
+  assert.match(validateQuestions([q('a', 500, '가'.repeat(3001))], true), /3000자/)
+  assert.equal(validateQuestions([q('a', 500, '글')], true), '')
+})
+
+test('Idempotency-Key: 같은 입력이면 같고 입력·공고·기능이 다르면 다르며 다시 만들기는 새 키', () => {
+  const a = [{ question: '동기', limit: 500 }]
+  const key = requestKey(FEATURES.draft, 7, a)
+  assert.equal(key, requestKey(FEATURES.draft, 7, [{ question: '동기', limit: 500 }]))
+  assert.notEqual(key, requestKey(FEATURES.draft, 7, [{ question: '동기', limit: 501 }]))
+  assert.notEqual(key, requestKey(FEATURES.draft, 8, a))
+  assert.notEqual(key, requestKey(FEATURES.review, 7, a))
+  assert.notEqual(key, requestKey(FEATURES.draft, 7, a, '123'))
+  assert.ok(key.length <= 200 && key.startsWith('cover-draft-7-'))
+})
+
+test('초안 결과: 근거 없는 문단은 grounded=false, 글자 수 초과를 알린다', () => {
+  const draft = normalizeCoverDraft({
+    answers: [
+      {
+        no: 1,
+        question: '동기',
+        limit: 10,
+        charCount: 14,
+        paragraphs: [
+          { text: '근거 있는 문단', experiences: [{ id: 3, name: '경험' }], requirements: [{ id: 5, name: 'Spring' }] },
+          { text: '근거 없는 문단', experiences: [], requirements: [] },
+          { text: '' },
+        ],
+      },
+    ],
+  })
+  const a = draft.answers[0]
+  assert.equal(a.paragraphs.length, 2)
+  assert.deepEqual(
+    a.paragraphs.map((p) => p.grounded),
+    [true, false],
+  )
+  assert.equal(a.overBy, 4)
+  assert.equal(draftAnswerText(a), '근거 있는 문단\n\n근거 없는 문단')
+  assert.deepEqual(usedRequirements(draft), [{ id: 5, name: 'Spring' }])
+  assert.deepEqual(normalizeCoverDraft(null), { answers: [] })
+})
+
+test('첨삭 결과: 빠진 요구·근거 없는 주장·제안', () => {
+  const review = normalizeCoverReview({
+    missing: [{ requirementId: 5, name: 'Spring', requirementType: 'REQUIRED', hasExperience: true, sentence: '문장' }],
+    answers: [
+      {
+        no: 1,
+        question: '동기',
+        limit: 100,
+        charCount: 90,
+        claims: [{ quote: '인용', reason: '이유', experiences: [{ id: 3, name: '경험' }] }, { quote: '' }],
+        suggestions: ['제안', ''],
+      },
+    ],
+  })
+  assert.equal(review.missing[0].hasExperience, true)
+  assert.equal(review.answers[0].claims.length, 1)
+  assert.deepEqual(review.answers[0].suggestions, ['제안'])
+  assert.equal(review.answers[0].overBy, 0)
+  assert.deepEqual(normalizeCoverReview(undefined), { missing: [], answers: [] })
+})
+
+test('오류 코드별 안내 문구', () => {
+  assert.match(coverErrorMessage({ code: 'EVAL_POSTING_LOCKED' }), /평가용 공고/)
+  assert.match(coverErrorMessage({ code: 'POSTING_REQUIREMENTS_EMPTY' }), /검수/)
+  assert.match(coverErrorMessage({ code: 'COVER_EXPERIENCE_EMPTY' }), /경험/)
+  assert.equal(coverErrorMessage({ code: 'X', message: '서버 문구' }), '서버 문구')
+})
+
+const stub = { render: () => null }
+async function go(path) {
+  const routes = coverLetterRoutes.map((r) => ({ ...r, component: stub }))
+  routes.push({ path: '/postings/:id', name: 'PostingDetail', component: stub })
+  routes.push({ path: '/:pathMatch(.*)*', name: 'NotFound', component: stub })
+  const router = createRouter({ history: createMemoryHistory(), routes })
+  await router.push(path)
+  return router.currentRoute.value
+}
+
+test('S-34 경로: 로그인 필요, 숫자 id 만, 공고 상세와 겹치지 않는다', async () => {
+  const ok = await go('/postings/12/cover-letter?tab=review')
+  assert.equal(ok.name, 'CoverLetter')
+  assert.equal(ok.params.id, '12')
+  assert.equal(ok.meta.auth, true)
+  assert.equal((await go('/postings/abc/cover-letter')).name, 'NotFound')
+  assert.equal((await go('/postings/12')).name, 'PostingDetail')
+})
