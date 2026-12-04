@@ -615,6 +615,24 @@ questions 는 3~5개.
 - 요약 줄은 비율에 넣지 않고 규칙(시스템 프롬프트 2·3·5번: 다시 계산 금지, 순위·단정 금지, 보류 직무 단정 금지) 위반만 메모한다.
 - 두 사람이 따로 판정한 뒤 다른 것만 합의한다. 처음 판정이 같았던 비율도 5.2에 적는다.
 
+### 4.4 평가 파이프라인 (B7)
+
+기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`EXTRACT`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`)과 `prompt_version`별로 지표를 한 표에 모으는 리포트 생성기다. 읽기만 하고 AI를 호출하지 않는다.
+
+| 입력 | 무엇을 재나 | 출처 |
+|---|---|---|
+| 운영 로그 | 작업 수, 성공률, 검증 실패율(호출 중 검사기가 거절한 비율)과 실패 코드 분포, 재시도로 회복한 비율, 평균·p95 지연, 평균 토큰 | DB `ai_job`·`ai_call_log`·`ai_result` |
+| 오프라인 평가 | 추출 정밀도·재현율·micro F1, 사전 매칭 대비 차이, 교차 라벨 일치도. 파일이 없으면 "평가 전" | `eval_extract.py --out`이 만든 `data/eval/extract_score/*.json` |
+| 자동 검사 | 4.1의 근거 id 존재·삭제 근거 재노출 등. 최신 보고서 수치를 인용(재계산 안 함) | `data/eval/ai_audit/report-*.md` |
+| B1 채택률 | 확정된 추천 ÷ 추천. B1 테이블이 master에 들어오기 전까지 "미연결" | `ai_report.py`의 `B1_SPEC` |
+
+```
+python -X utf8 data/scripts/ai_report.py --self-test      # 가짜 데이터로 집계 확인 (DB 불필요)
+python -X utf8 data/scripts/ai_report.py [--from 2026-12-01 --to 2026-12-31] [--exclude-login 'test%'] [--no-db]
+```
+
+저장소 루트(위로 올라가며 찾음)의 `.env`의 `DB_*`로 `mysql` CLI를 읽기 전용 세션으로 연다. 결과는 `data/eval/ai_report/report-날짜.md`·`.json`이고, 작업·공고가 10건보다 적은 줄은 "표본 적음"으로 표시한다. Recall@k(RAG가 정해진 뒤)와 LLM 채점(호출 비용)은 이번 범위에서 뺐다. 지표 정의와 이유: [결정 기록](juhyung1/decisions/2026-12-04-B7-AI-평가-파이프라인.md)
+
 ## 5. AI 평가 결과
 
 ### 5.1 자동 검사
@@ -676,3 +694,7 @@ questions 는 3~5개.
 - 공고 추출 조정 과정에서 모델이 기존 기술 목록의 이름을 본문과 무관하게 끌어오거나 기술 이름이 없는 줄을 인용했다. 입력에서 기존 기술 목록을 제거하고, 서버가 기술명이 있는 원문 줄로 인용을 보정하도록 바꿨다. `extract-v4` 조정용 20건에서는 본문·인용에 없는 기술이 각각 0개였고, 기술 누락과 일부 역량 오분류 사례가 남았다. 이 수치는 조정 표본에서 확인한 것이며 기술 추출 F1과 필수·우대 구분은 평가용 정답으로 확인한다. [추출 프롬프트 조정 기록](juhyung1/decisions/2026-12-02-공고-추출-프롬프트-조정.md)
 - 평가용 공고 6번은 최종 평가 전에 한 검토자가 본문과 추출 결과를 본 이력이 있다. 이 공고는 평가 20건에 포함하며, 다른 검토자가 단독으로 라벨링해 교차 일치도 계산에서 제외한다. 운영자 API는 기본 설정에서 평가용 공고 추출을 409 `EVAL_POSTING_LOCKED`로 막는다. [평가 전 노출 기록](../data/eval/extract_gold/README.md#평가-전-노출-기록) · [추출 잠금 코드](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/AiJobService.java)
 - 사람 검토에서 확인한 문장과 평가용 공고의 오탐·누락 사례는 5.2절과 5.3절의 판정·채점이 끝나면 추가한다.
+
+### 5.5 prompt_version별 평가 리포트 (B7)
+
+수치는 리포트에서 만든다. 이 문서에는 옮겨 적지 않고 경로만 둔다. 4.4절의 명령으로 만든 `data/eval/ai_report/report-날짜.md`가 기능 × prompt_version 표다. 12/04 로컬 MySQL(`jobslab`)에서 한 번 실행했으나 그 DB에는 `ai_job` 등 AI 테이블이 없어 운영 로그는 비어 있다(N=0): [report-2026-12-04.md](../data/eval/ai_report/report-2026-12-04.md). 개발 DB의 운영 로그와 평가용 20건의 score.json이 생기면 다시 실행하고, 그 날짜와 N을 함께 인용한다.
