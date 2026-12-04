@@ -7,7 +7,7 @@
 
 ## 한눈에 보기
 
-필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
+필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 12/04에 JL11 팀 테이블 4개를 ⑦에 더해 36개다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
 
 | 도메인 | 테이블 | 주 담당 |
 |---|---|---|
@@ -17,7 +17,7 @@
 | ④ 분석·AI | analysis_snapshot, analysis_score, analysis_evidence, ai_job, ai_result, ai_call_log | 임주형 |
 | ⑤ 실험·회고 | experiment_proposal, experiment, retrospective | 임주형 |
 | ⑥ 공고 | job_posting, posting_requirement, scrap | 이인지(등록·스크랩), 임주형(검색·추출) |
-| ⑦ 커뮤니티·챌린지 | follow, post, comment, challenge, participation, certification | 이인지(커뮤니티), 임주형(챌린지) |
+| ⑦ 커뮤니티·챌린지 | follow, post, comment, challenge, participation, certification, team, team_member, team_share, peer_feedback | 이인지(커뮤니티·팀 테이블), 임주형(챌린지), 유예린(팀 API·화면) |
 
 ## 공통 규칙
 
@@ -356,6 +356,14 @@ erDiagram
   challenge ||--o{ participation : "참여"
   users ||--o{ participation : "참여함"
   participation ||--o{ certification : "인증"
+  users ||--o{ team : "팀 만든 사람"
+  team ||--o{ team_member : "팀원"
+  users ||--o| team_member : "1인 1팀"
+  team ||--o{ team_share : "공유"
+  experience ||--o{ team_share : "팀에 공유"
+  experience ||--o{ peer_feedback : "피드백 받음"
+  team ||--o{ peer_feedback : "어느 팀에서"
+  users ||--o{ peer_feedback : "피드백 작성"
   follow {
     bigint follower_id PK, FK
     bigint followee_id PK, FK
@@ -406,7 +414,41 @@ erDiagram
     bigint activity_id
     datetime created_at
   }
+  team {
+    bigint id PK
+    varchar name "1~30자"
+    varchar invite_code UK "8자, 헷갈리는 글자 제외"
+    bigint created_by FK
+    datetime created_at
+  }
+  team_member {
+    bigint team_id PK, FK
+    bigint user_id PK, FK, UK "1인 1팀"
+    datetime joined_at
+  }
+  team_share {
+    bigint team_id PK, FK
+    bigint experience_id PK, FK
+    datetime shared_at
+  }
+  peer_feedback {
+    bigint id PK
+    bigint experience_id FK "인덱스"
+    bigint team_id FK
+    bigint author_id FK
+    varchar body "1~500자"
+    boolean adopted "기본 false"
+    int experience_revision "쓸 때의 경험 revision"
+    datetime created_at
+    datetime adopted_at "NULL 허용"
+  }
 ```
+
+JL11 팀 테이블 4개(12/04, WD-01). 설계: [JL11 팀 초대·작업 피드백 설계](ares-0410/decisions/2026-12-04-JL11-팀-초대-피드백-설계.md). 운영 DB는 `backend/migrations/2026-12-04-jl11-team-tables.sql`.
+
+- team_member.user_id는 유일해서 한 사용자는 한 팀에만 들어간다. team_share의 PK(team_id, experience_id)는 같은 경험을 같은 팀에 두 번 공유하지 못하게 한다.
+- 경험을 지우면 그 경험의 team_share·peer_feedback을 먼저 지운다. 회원 탈퇴도 같다(내 경험에 달린 것, team_member 행). 남의 경험에 쓴 피드백과 내가 만든 team은 남기고, 작성자는 users 행이 남아 '탈퇴한 사용자'로 보인다.
+- 값 목록 CHECK는 없고 길이·형식은 서버가 검사한다.
 
 ---
 
@@ -429,6 +471,9 @@ erDiagram
 | participation | (challenge_id, user_id) 유일 | 중복 참여 방지 |
 | certification | (participation_id, activity_type, activity_id) 유일 | 같은 활동 중복 집계 방지 |
 | post | board_type = REVIEW이면 job_role_id 필수 | 직무별 후기(자율 프로젝트 '리뷰') |
+| team | invite_code 유일 | 같은 초대 코드로 다른 팀에 들어가지 않게 (12/04) |
+| team_member | (team_id, user_id) PK, user_id 유일 | 1인 1팀 (12/04) |
+| team_share | (team_id, experience_id) PK | 같은 경험을 같은 팀에 중복 공유 방지 (12/04) |
 
 ## 명세서 16.1과 달라진 점 (12/01 승인)
 
@@ -456,12 +501,13 @@ erDiagram
 | job_role.name, ncs_unit.ncs_code, job_role_external (provider, external_code) 유일 | 코드에 있던 UNIQUE를 ERD에 표시 (12/03 W0-08b) |
 | retrospective.retry_intent = 1~5, NULL 허용 | checkin과 같은 표기로 (12/03 W0-08b, 코드에 맞춤) |
 | 값 목록 CHECK | 서버 검증 유지, WD-02에서 재검토 (12/03 W0-08b, 유예린 결정) |
+| JL11 team·team_member·team_share·peer_feedback 4개 추가 (WD-01) | 팀 초대·작업 피드백. 설계는 [JL11 설계 4.1](ares-0410/decisions/2026-12-04-JL11-팀-초대-피드백-설계.md). team_invite는 team.invite_code로 합치고, team_share를 새로 두고, peer_feedback.team_id에 FK를 단다. team_member.user_id는 유일(1인 1팀). 운영 DB는 `backend/migrations/2026-12-04-jl11-team-tables.sql` (12/04) |
 
 ## 여유 시 테이블 (지금은 만들지 않음)
 
 | 기능 | 테이블 |
 |---|---|
-| JL11 팀 초대·작업 피드백 | team, team_member, team_invite, peer_feedback |
+| JL11 팀 초대·작업 피드백 | ~~team, team_member, team_invite, peer_feedback~~ → 12/04 반영: team, team_member, team_share, peer_feedback (team_invite는 team.invite_code로 합침, team_share 추가). ⑦ 커뮤니티에 있다 |
 | JL13 연속 기록·배지 | badge, user_badge |
 | JL15 멘토 읽기 전용 공유 | share_link |
 | JL16 GitHub 계정 연결 | oauth_account, evidence_link |

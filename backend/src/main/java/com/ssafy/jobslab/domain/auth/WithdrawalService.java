@@ -34,10 +34,14 @@ public class WithdrawalService {
         db.update("DELETE FROM analysis_evidence WHERE snapshot_id IN (SELECT id FROM analysis_snapshot WHERE user_id=?)", id);
         db.update("DELETE FROM analysis_snapshot WHERE user_id=?", id);
         db.update("DELETE FROM checkin WHERE user_id=?", id);
+        // 내 경험에 달린 피드백·공유는 경험과 함께 지운다. 남의 경험에 쓴 피드백과 내가 만든 팀은 남긴다(users 행이 남아 "탈퇴한 사용자"로 보인다).
+        db.update("DELETE FROM peer_feedback WHERE experience_id IN (SELECT id FROM experience WHERE user_id=?)", id);
+        db.update("DELETE FROM team_share WHERE experience_id IN (SELECT id FROM experience WHERE user_id=?)", id);
         db.update("DELETE FROM experience_competency WHERE experience_id IN (SELECT id FROM experience WHERE user_id=?)", id);
         db.update("DELETE FROM experience WHERE user_id=?", id);
         db.update("DELETE FROM scrap WHERE user_id=?", id);
         db.update("DELETE FROM follow WHERE follower_id=? OR followee_id=?", id, id);
+        db.update("DELETE FROM team_member WHERE user_id=?", id);
         db.update("DELETE FROM user_interest_role WHERE user_id=?", id);
         db.update("DELETE FROM user_profile WHERE user_id=?", id);
         db.update("UPDATE users SET status='WITHDRAWN', name='', nickname='탈퇴한 사용자', password_hash='' WHERE id=?", id);
