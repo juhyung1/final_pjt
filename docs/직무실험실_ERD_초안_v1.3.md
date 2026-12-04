@@ -7,7 +7,7 @@
 
 ## 한눈에 보기
 
-필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 12/04에 JL11 팀 테이블 4개, 12/05에 JL15·JL16 테이블 3개를 ⑦에 더해 39개다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
+필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 12/04에 JL11 팀 테이블 4개, 12/05에 JL15·JL16 테이블 3개를 ⑦에 더해 39개다. 12/04에 JL19·JL20용 계획 테이블 2개(⑧)를 더했는데, 아직 만들지 않아 39개에 세지 않는다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
 
 | 도메인 | 테이블 | 주 담당 |
 |---|---|---|
@@ -18,6 +18,7 @@
 | ⑤ 실험·회고 | experiment_proposal, experiment, retrospective | 임주형 |
 | ⑥ 공고 | job_posting, posting_requirement, scrap | 이인지(등록·스크랩), 임주형(검색·추출) |
 | ⑦ 커뮤니티·챌린지 | follow, post, comment, challenge, participation, certification, team, team_member, team_share, peer_feedback, share_link, oauth_account, evidence_link | 이인지(커뮤니티·팀·공유·GitHub 테이블), 임주형(챌린지), 유예린(팀·공유·GitHub API·화면) |
+| ⑧ 지원·일정 (계획, 12/04) | application, user_schedule | 유예린(API·화면), 이인지(탈퇴 삭제·마감 D-1 알림) |
 
 ## 공통 규칙
 
@@ -498,6 +499,47 @@ JL15 share_link, JL16 oauth_account·evidence_link 3개(12/05, WD-01). 설계: [
 
 ---
 
+## ⑧ 지원·일정 (계획, 12/04)
+
+JL19 지원 상태 관리와 JL20 내 일정용 테이블 2개다. 12/04 이인지 제안·유예린 결정으로 추가한 새 기능의 계획이고, 아직 `schema.sql`과 마이그레이션에 없다(WD-03).
+
+```mermaid
+erDiagram
+  users ||--o{ application : "내 지원 상태"
+  job_posting ||--o{ application : "지원 대상 공고"
+  users ||--o{ user_schedule : "내 일정"
+  job_posting |o--o{ user_schedule : "연결한 공고 (선택)"
+  application {
+    bigint id PK
+    bigint user_id FK "UK (user_id, posting_id)"
+    bigint posting_id FK
+    varchar status "PLANNED·APPLIED·INTERVIEW·OFFER·REJECTED, 서버 검사"
+    varchar memo "500자, NULL 허용"
+    datetime applied_at "NULL 허용"
+    datetime created_at
+    datetime updated_at
+  }
+  user_schedule {
+    bigint id PK
+    bigint user_id FK
+    bigint posting_id FK "NULL 허용"
+    varchar type "DEADLINE·INTERVIEW·ETC, 서버 검사"
+    varchar title "100자"
+    date schedule_date "NOT NULL"
+    time schedule_time "NULL 허용"
+    varchar memo "500자, NULL 허용"
+    datetime created_at
+    datetime updated_at
+  }
+```
+
+- application은 (user_id, posting_id)가 유일해서 한 사람이 한 공고에 지원 상태 1건만 가진다(`PUT`으로 만들고 바꾼다). status는 DB CHECK 없이 서버가 검사한다. applied_at은 지원일을 기록할 때만 채운다(언제 채우는지는 구현 때 정한다).
+- user_schedule은 INDEX(user_id, schedule_date)로 내 일정을 날짜 범위로 빠르게 읽고, INDEX(schedule_date)로 날짜별 알림 대상을 찾는다. type은 DB CHECK 없이 서버가 검사한다. posting_id는 일정에 공고를 연결할 때만 채운다.
+- 공고가 지워질 때 application·user_schedule.posting_id를 어떻게 할지(예: 일정은 남기고 NULL로)는 아직 정하지 않았다(미확인, WD-03 때 정한다).
+- 탈퇴 시 삭제와 마감 D-1 알림(같은 알림을 두 번 보내지 않는 dedupe 포함)은 이인지 담당이다. 이 문서는 알림 테이블을 정의하지 않는다.
+
+---
+
 ## 주요 제약
 
 | 테이블 | 제약 | 이유 |
@@ -523,6 +565,8 @@ JL15 share_link, JL16 oauth_account·evidence_link 3개(12/05, WD-01). 설계: [
 | share_link | token_hash 유일, (owner_id, created_at) 인덱스 | 해시로 링크를 찾고 내 공유 목록을 빠르게 (12/05) |
 | oauth_account | user_id 유일, (provider, provider_user_id) 유일 | 1인 1계정, 한 GitHub 계정은 한 회원 (12/05) |
 | evidence_link | (experience_id, url) 유일 | 같은 경험에 같은 링크 중복 방지 (12/05) |
+| application | (user_id, posting_id) 유일 | 한 공고에 지원 상태 1건 (12/04 계획) |
+| user_schedule | (user_id, schedule_date) 인덱스, schedule_date 인덱스 | 내 일정 범위 조회와 날짜별 알림 대상 조회 (12/04 계획) |
 
 ## 명세서 16.1과 달라진 점 (12/01 승인)
 
@@ -552,6 +596,7 @@ JL15 share_link, JL16 oauth_account·evidence_link 3개(12/05, WD-01). 설계: [
 | 값 목록 CHECK | 서버 검증 유지, WD-02에서 재검토 (12/03 W0-08b, 유예린 결정) |
 | JL11 team·team_member·team_share·peer_feedback 4개 추가 (WD-01) | 팀 초대·작업 피드백. 설계는 [JL11 설계 4.1](ares-0410/decisions/2026-12-04-JL11-팀-초대-피드백-설계.md). team_invite는 team.invite_code로 합치고, team_share를 새로 두고, peer_feedback.team_id에 FK를 단다. team_member.user_id는 유일(1인 1팀). 운영 DB는 `backend/migrations/2026-12-04-jl11-team-tables.sql` (12/04) |
 | JL15 share_link, JL16 oauth_account·evidence_link 3개 추가 (WD-01) | 멘토 읽기 전용 공유와 GitHub 연결. 설계는 [JL15·JL16 설계 2.5·3.7](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md). share_link는 token_hash(SHA-256)만 저장하고, oauth_account에는 토큰 칸이 없다. 운영 DB는 `backend/migrations/2026-12-05-jl15-jl16-tables.sql`. 12/05 |
+| JL19 application, JL20 user_schedule 2개 계획 추가 (WD-03) | 지원 상태 관리와 내 일정. ⑧에 그렸고 아직 만들지 않았다. status·type은 DB CHECK 없이 서버가 검사한다. 탈퇴 삭제와 마감 D-1 알림은 이인지 담당. 12/04 이인지 제안·유예린 결정 |
 
 ## 여유 시 테이블 (지금은 만들지 않음)
 
@@ -562,6 +607,7 @@ JL15 share_link, JL16 oauth_account·evidence_link 3개(12/05, WD-01). 설계: [
 | JL15 멘토 읽기 전용 공유 | ~~share_link~~ → 12/05 반영 (⑦ 커뮤니티에 있다) |
 | JL16 GitHub 계정 연결 | ~~oauth_account, evidence_link~~ → 12/05 반영 (⑦ 커뮤니티에 있다) |
 | JL17 역할 희망 카드 | role_card |
+| JL19 지원 상태 관리, JL20 내 일정 | application, user_schedule (12/04 계획, ⑧에 그렸다) |
 
 ## 12/02~03에 함께 확인할 것 (명세서 14절 접점)
 

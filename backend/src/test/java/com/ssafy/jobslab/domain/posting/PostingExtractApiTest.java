@@ -146,6 +146,48 @@ class PostingExtractApiTest {
 	}
 
 	@Test
+	void 점_하이픈_공백만_다른_기술_이름은_같은_기술로_찾는다() throws Exception {
+		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (1, 'Spring Boot')");
+		long boot = jdbc.queryForObject("SELECT id FROM skill WHERE name = 'Spring Boot'", Long.class);
+		answer("""
+				{"requirements": [{"competencyId": 1, "skill": "Spring-Boot", "requirementType": "REQUIRED",
+				  "quote": "Java와 Spring Boot 기반 서버 개발 경험 3년 이상"}]}""");
+		extract(posting, "k1").andExpect(jsonPath("$.status").value("SUCCEEDED"));
+
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM skill", Integer.class)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT skill_id FROM posting_requirement WHERE posting_id = ?", Long.class,
+				posting)).isEqualTo(boot);
+	}
+
+	@Test
+	void 별칭도_점_하이픈_공백을_무시하고_찾되_이름이_별칭보다_먼저다() throws Exception {
+		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (1, 'Spring'), (1, 'Spring Boot')");
+		long spring = jdbc.queryForObject("SELECT id FROM skill WHERE name = 'Spring'", Long.class);
+		long boot = jdbc.queryForObject("SELECT id FROM skill WHERE name = 'Spring Boot'", Long.class);
+		// 'Spring Boot' 라는 이름이 이미 있으면 같은 글자의 별칭이 다른 기술에 붙어 있어도 이름 쪽이 이긴다
+		jdbc.update("INSERT INTO skill_alias (skill_id, alias) VALUES (?, 'Spring-Boot')", spring);
+		answer("""
+				{"requirements": [{"competencyId": 1, "skill": "SpringBoot", "requirementType": "REQUIRED",
+				  "quote": "Java와 Spring Boot 기반 서버 개발 경험 3년 이상"}]}""");
+		extract(posting, "k1").andExpect(jsonPath("$.status").value("SUCCEEDED"));
+
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM skill", Integer.class)).isEqualTo(2);
+		assertThat(jdbc.queryForObject("SELECT skill_id FROM posting_requirement WHERE posting_id = ?", Long.class,
+				posting)).isEqualTo(boot);
+	}
+
+	@Test
+	void 글자가_더_붙은_이름은_다른_기술로_새로_만든다() throws Exception {
+		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (1, 'Java')");
+		answer("""
+				{"requirements": [{"competencyId": 1, "skill": "Spring Boot", "requirementType": "REQUIRED",
+				  "quote": "Java와 Spring Boot 기반 서버 개발 경험 3년 이상"}]}""");
+		extract(posting, "k1").andExpect(jsonPath("$.status").value("SUCCEEDED"));
+
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM skill", Integer.class)).isEqualTo(2);
+	}
+
+	@Test
 	void 별칭과_원래_이름이_함께_오면_한_번만_저장한다() throws Exception {
 		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (2, 'JavaScript')");
 		long js = jdbc.queryForObject("SELECT id FROM skill WHERE name = 'JavaScript'", Long.class);
