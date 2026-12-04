@@ -180,6 +180,7 @@ class MergedTest(unittest.TestCase):
         gh.jobs[5] = [{'id': 9, 'name': 'Frontend lint and build', 'conclusion': 'failure',
                        'steps': [{'name': 'Lint', 'conclusion': 'failure'}]}]
         gh.logs[9] = "src/api/mock/postings.js:773:20: Parameter 'skillId' is declared but never used\n×1 error\n"
+        gh.commits.append({'sha': 'ddddddd4'})
         gh.compare = [{'sha': 'ddddddd4', 'commit': {'message': 'fix: skillId 이름 변경\n\n본문'}}]
         ai.handle_merged(gh, pr())
         [issue] = gh.created()
@@ -246,7 +247,9 @@ class MergedTest(unittest.TestCase):
         gh = FakeGitHub()
         gh.runs = [{'id': 5, 'conclusion': 'failure', 'head_sha': 'aaaaaaa1', 'created_at': '2026-12-02T08:37:44Z',
                     'html_url': 'https://run/5'}]
-        gh.compare = [{'sha': 'ccccccc3', 'parents': [{}, {}],
+        # compare는 git log 실패..head라 master에서 들어온 일반 커밋(PR 커밋 목록에 없음)도 섞인다 (PR #201 Codex P2)
+        gh.compare = [{'sha': 'mmmmmmm1', 'commit': {'message': 'feat: 다른 팀원의 master 커밋'}},
+                      {'sha': 'ccccccc3', 'parents': [{}, {}],
                        'commit': {'message': "Merge branch 'master' into feature/W3-01-follow"}}]
         ai.handle_merged(gh, pr())
         self.assertEqual(gh.created(), [])

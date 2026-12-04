@@ -396,7 +396,7 @@ def collect(gh, pr):
             if gh.api(f'/actions/runs/{r["id"]}/attempts/{n}').get('conclusion') == 'failure':
                 runs.append((r, n))
     cache = {}
-    runs = [x for x in runs if fixed_by_code(gh, pr, x[0]['head_sha'], cache)]
+    runs = [x for x in runs if fixed_by_code(gh, pr, x[0]['head_sha'], shas, cache)]
     runs.sort(key=lambda x: (x[0]['created_at'], x[1]))
     failures = []
     for r, n in runs[-3:]:
@@ -417,23 +417,29 @@ def collect(gh, pr):
         try:
             diff = gh.api(f'/compare/{failures[-1]["sha"]}...{pr["head"]["sha"]}')
             fixes = [f'`{c["sha"][:7]}` {c["commit"]["message"].splitlines()[0]}'
-                     for c in diff.get('commits', []) if not is_merge(c)][-10:]
+                     for c in diff.get('commits', []) if own_fix(c, shas)][-10:]
         except urllib.error.HTTPError:
             pass
     return {'findings': findings, 'change_requests': reviews, 'team_comments': team,
             'failures': failures, 'failed_count': len(runs), 'fixes': fixes}
 
 
-def fixed_by_code(gh, pr, sha, cache):
+def own_fix(commit, shas):
+    """PR 자신의 커밋(master에서 들어온 커밋 제외)이고 merge 커밋이 아니면 코드를 고친 커밋이다."""
+    return commit.get('sha') in shas and not is_merge(commit)
+
+
+def fixed_by_code(gh, pr, sha, shas, cache):
     """실패한 커밋 뒤에 코드를 고친 커밋이 있어야 트러블슈팅으로 본다.
-    같은 커밋을 재실행해 통과했거나(외부 오류·일시 장애), master를 합친 커밋만 더해 통과했으면(master 변경) 뺀다."""
+    같은 커밋을 재실행해 통과했거나(외부 오류·일시 장애), master를 합친 커밋만 더해 통과했으면(master 변경) 뺀다.
+    compare는 `git log 실패..head`라 master에서 들어온 커밋도 섞이므로 PR 커밋 목록(shas)에 있는 것만 센다."""
     head = (pr.get('head') or {}).get('sha')
     if sha == head:
         return False
     if sha not in cache:
         try:
             commits = gh.api(f'/compare/{sha}...{head}').get('commits', [])
-            cache[sha] = any(not is_merge(c) for c in commits)
+            cache[sha] = any(own_fix(c, shas) for c in commits)
         except urllib.error.HTTPError:  # force-push로 사라진 커밋: 코드가 바뀌었다
             cache[sha] = True
     return cache[sha]
