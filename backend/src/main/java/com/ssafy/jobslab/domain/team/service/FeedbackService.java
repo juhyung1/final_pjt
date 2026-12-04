@@ -2,12 +2,15 @@ package com.ssafy.jobslab.domain.team.service;
 
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
+import com.ssafy.jobslab.domain.notification.event.FeedbackAdoptedEvent;
+import com.ssafy.jobslab.domain.notification.event.FeedbackCreatedEvent;
 import com.ssafy.jobslab.domain.team.dto.TeamDtos.ExperienceLock;
 import com.ssafy.jobslab.domain.team.dto.TeamDtos.FeedbackAuthor;
 import com.ssafy.jobslab.domain.team.dto.TeamDtos.FeedbackItem;
@@ -31,6 +34,10 @@ import com.ssafy.jobslab.global.error.ApiException;
  * "experience 를 잡고 team 을 기다리는" 쓰기가 서로 기다리는 교착이 된다(실제 MySQL 에서 500 으로 재현했다).
  * 경험 삭제·수정(ExperienceService)은 users → experience 라 겹치면 그쪽이 끝날 때까지 기다렸다가 404 가 된다(FK 오류 500 이 아니라).
  * 채택·삭제는 피드백 행 하나만 잠그고 다른 행을 기다리지 않으므로 순서에 끼지 않는다.
+ * <p>
+ * 알림 (WD-06): 쓰기와 채택은 저장이 끝난 뒤 이 트랜잭션 안에서 이벤트를 한 번 발행한다. 받는 사람 찾기·자기 자신 제외는
+ * NotificationEventListener 가 하고, 리스너는 AFTER_COMMIT 이라 롤백되면(403·404·409 포함) 알림이 생기지 않는다.
+ * 채택은 이미 채택된 것을 다시 눌러도 200 이므로(멱등) 잠근 뒤에 읽은 채택 여부가 false 였을 때만 발행한다.
  */
 @Service
 @Transactional
@@ -38,10 +45,12 @@ public class FeedbackService {
 
 	private final TeamMapper mapper;
 	private final AnalysisInputLock userLock;
+	private final ApplicationEventPublisher events;
 
-	public FeedbackService(TeamMapper mapper, AnalysisInputLock userLock) {
+	public FeedbackService(TeamMapper mapper, AnalysisInputLock userLock, ApplicationEventPublisher events) {
 		this.mapper = mapper;
 		this.userLock = userLock;
+		this.events = events;
 	}
 
 	/**
@@ -84,6 +93,7 @@ public class FeedbackService {
 		}
 		FeedbackWrite write = new FeedbackWrite(experienceId, teamId, userId, body.strip(), experience.revision());
 		mapper.insertFeedback(write);
+		events.publishEvent(new FeedbackCreatedEvent(write.getId(), experienceId, userId));
 		return item(userId, mapper.findFeedback(write.getId()).orElseThrow());
 	}
 
@@ -103,8 +113,11 @@ public class FeedbackService {
 	/** 채택한다. 이미 채택돼 있어도 같은 결과(200)다. */
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public FeedbackItem adopt(long userId, long id) {
-		lockForOwner(userId, id);
+		FeedbackLock feedback = lockForOwner(userId, id);
 		mapper.adoptFeedback(id);
+		if (!feedback.adopted()) {
+			events.publishEvent(new FeedbackAdoptedEvent(id, userId));
+		}
 		return item(userId, mapper.findFeedback(id).orElseThrow());
 	}
 
@@ -115,7 +128,7 @@ public class FeedbackService {
 		mapper.unadoptFeedback(id);
 	}
 
-	private void lockForOwner(long userId, long id) {
+	private FeedbackLock lockForOwner(long userId, long id) {
 		FeedbackLock feedback = mapper.lockFeedback(id).orElseThrow(FeedbackService::feedbackNotFound);
 		long ownerId = mapper.findExperienceOwner(feedback.experienceId()).orElseThrow(FeedbackService::feedbackNotFound);
 		if (ownerId != userId) {
@@ -124,6 +137,7 @@ public class FeedbackService {
 			}
 			throw feedbackNotFound();
 		}
+		return feedback;
 	}
 
 	/** 이 피드백을 볼 수 있는 사람인지: 경험 주인, 또는 피드백이 쓰인 팀의 지금 팀원이면서 그 경험이 아직 그 팀에 공유 중. */

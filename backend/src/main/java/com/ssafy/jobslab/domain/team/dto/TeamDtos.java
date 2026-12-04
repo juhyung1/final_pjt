@@ -110,8 +110,8 @@ public final class TeamDtos {
 	public record ExperienceLock(long userId, int revision) {
 	}
 
-	/** 잠근 피드백 행. */
-	public record FeedbackLock(long experienceId, long teamId, long authorId) {
+	/** 잠근 피드백 행. adopted 는 잠근 뒤에 읽은 채택 여부라서, 채택 알림을 이 값이 false 였을 때만 보낸다. */
+	public record FeedbackLock(long experienceId, long teamId, long authorId, boolean adopted) {
 	}
 
 	public record FeedbackRow(long id, long authorId, String authorNickname, String authorStatus, String body,

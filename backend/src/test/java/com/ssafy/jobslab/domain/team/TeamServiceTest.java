@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 
@@ -40,7 +41,7 @@ class TeamServiceTest {
     final TeamMapper mapper = mock(TeamMapper.class);
     final AnalysisInputLock userLock = mock(AnalysisInputLock.class);
     final InviteCodeGenerator codes = mock(InviteCodeGenerator.class);
-    final TeamService service = new TeamService(mapper, userLock, codes);
+    final TeamService service = new TeamService(mapper, userLock, codes, mock(ApplicationEventPublisher.class));
 
     void teamExists(long id, String code) {
         when(mapper.findTeam(id)).thenReturn(Optional.of(new TeamRow(id, "팀", code)));
