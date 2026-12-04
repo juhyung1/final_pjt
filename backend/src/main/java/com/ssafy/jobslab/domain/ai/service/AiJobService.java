@@ -46,6 +46,7 @@ public class AiJobService {
 	private final AiJobMapper aiJobMapper;
 	private final AnalysisService analysisService;
 	private final AiJobRunner runner;
+	private final PostingHelperPrompt postingHelperPrompt;
 	private final TaskExecutor executor;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
@@ -58,11 +59,12 @@ public class AiJobService {
 	private final TransactionTemplate extractTransaction;
 
 	public AiJobService(AiJobMapper aiJobMapper, AnalysisService analysisService, AiJobRunner runner,
-			@Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
+			PostingHelperPrompt postingHelperPrompt, @Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager) {
 		this.aiJobMapper = aiJobMapper;
 		this.analysisService = analysisService;
 		this.runner = runner;
+		this.postingHelperPrompt = postingHelperPrompt;
 		this.executor = executor;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
@@ -76,9 +78,12 @@ public class AiJobService {
 		if ("RETRO".equals(request.feature())) {
 			return createRetro(userId, request.experimentId(), idempotencyKey);
 		}
+		if ("POSTING_HELPER".equals(request.feature())) {
+			return createPostingHelper(userId, request.postingId(), idempotencyKey);
+		}
 		if (!experiment && !"BRIEFING".equals(request.feature())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "UNSUPPORTED_FEATURE",
-					"BRIEFING·EXPERIMENT·RETRO 만 요청할 수 있어요.");
+					"BRIEFING·EXPERIMENT·RETRO·POSTING_HELPER 만 요청할 수 있어요.");
 		}
 		if (!experiment && request.snapshotId() == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "SNAPSHOT_REQUIRED", "기준이 될 분석(snapshotId)을 골라 주세요.");
@@ -150,6 +155,39 @@ public class AiJobService {
 				.map(RetroExperimentRow::afterSnapshotId).orElse(null);
 		if (!"RETRO".equals(existing.feature()) || afterSnapshotId == null
 				|| !Objects.equals(existing.snapshotId(), afterSnapshotId)) {
+			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
+		}
+		return get(userId, existing.id());
+	}
+
+	/**
+	 * S-20 AI 공고 도우미 (C3 예상 면접 질문 + C4 한 줄 요약·공백 역량 문장을 한 번 호출로). 회원 본인 경험만 쓰고 하루 한도에 센다.
+	 * 평가용(EVAL) 공고는 추출과 같은 설정(app.ai.allow-eval-extract)을 켜기 전까지 409 EVAL_POSTING_LOCKED.
+	 * 같은 Idempotency-Key 를 같은 공고에 다시 쓰면 처음 작업을, 다른 공고에 쓰면 409 를 준다.
+	 */
+	private JobResponse createPostingHelper(long userId, Long postingId, String idempotencyKey) {
+		if (postingId == null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "POSTING_REQUIRED", "도우미를 쓸 공고(postingId)를 골라 주세요.");
+		}
+		String storedKey = storedKey(userId, idempotencyKey);
+		JobRow existing = aiJobMapper.findJobByKey(storedKey).orElse(null);
+		if (existing != null) {
+			return replayPostingHelper(userId, existing, postingId);
+		}
+		postingHelperPrompt.requireUsable(postingId);
+		JobInsert insert = new JobInsert(userId, null, null, "POSTING_HELPER", storedKey, PostingHelperPrompt.VERSION,
+				properties.model()).withPostingId(postingId);
+		try {
+			transaction.executeWithoutResult(status -> insertWithinDailyLimit(userId, insert));
+		} catch (DuplicateKeyException e) {
+			return replayPostingHelper(userId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), postingId);
+		}
+		submit(insert.getId());
+		return get(userId, insert.getId());
+	}
+
+	private JobResponse replayPostingHelper(long userId, JobRow existing, long postingId) {
+		if (!"POSTING_HELPER".equals(existing.feature()) || !Objects.equals(existing.postingId(), postingId)) {
 			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
 		}
 		return get(userId, existing.id());

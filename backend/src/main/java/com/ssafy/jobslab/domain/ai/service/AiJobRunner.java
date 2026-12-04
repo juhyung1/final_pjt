@@ -40,7 +40,7 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>
  * 근거 검증에 실패하면 한 번만 다시 부르고, 또 실패하면 FAILED(AI_INVALID_OUTPUT)다.
  * 호출마다 ai_call_log 에 토큰·지연·실패 코드만 남기고 프롬프트·응답 원문은 남기지 않는다.
- * 기능(BRIEFING·EXPERIMENT·RETRO·EXTRACT)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
+ * 기능(BRIEFING·EXPERIMENT·RETRO·EXTRACT·POSTING_HELPER)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
  * 실패 코드는 마지막 호출 기록의 validation_error 에 "코드:세부" 로 적고, 조회 API 가 앞부분을 error.code 로 쓴다.
  */
 @Component
@@ -57,19 +57,22 @@ public class AiJobRunner {
 	private final ExperimentPrompt experimentPrompt;
 	private final ExtractPrompt extractPrompt;
 	private final RetroPrompt retroPrompt;
+	private final PostingHelperPrompt postingHelperPrompt;
 	private final AiChatClient aiChatClient;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
 	private final TransactionTemplate transaction;
 
 	public AiJobRunner(AiJobMapper aiJobMapper, BriefingPrompt briefingPrompt, ExperimentPrompt experimentPrompt,
-			ExtractPrompt extractPrompt, RetroPrompt retroPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
+			ExtractPrompt extractPrompt, RetroPrompt retroPrompt, PostingHelperPrompt postingHelperPrompt,
+			AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager) {
 		this.aiJobMapper = aiJobMapper;
 		this.briefingPrompt = briefingPrompt;
 		this.experimentPrompt = experimentPrompt;
 		this.extractPrompt = extractPrompt;
 		this.retroPrompt = retroPrompt;
+		this.postingHelperPrompt = postingHelperPrompt;
 		this.aiChatClient = aiChatClient;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
@@ -89,6 +92,8 @@ public class AiJobRunner {
 				runExtract(job);
 			} else if ("RETRO".equals(job.feature())) {
 				runRetro(job);
+			} else if ("POSTING_HELPER".equals(job.feature())) {
+				runPostingHelper(job);
 			} else {
 				runBriefing(job);
 			}
@@ -122,6 +127,13 @@ public class AiJobRunner {
 				content -> RetroValidator.validate(objectMapper, content, input)));
 	}
 
+	private void runPostingHelper(JobRow job) {
+		PostingHelperPrompt.Input input = postingHelperPrompt.build(job.ownerId(), job.postingId());
+		execute(job, new Call(PostingHelperPrompt.VERSION, PostingHelperPrompt.SYSTEM, null, input.inputJson(),
+				input.userPrompt(), content -> PostingHelperValidator.validate(objectMapper, content, input),
+				HELPER_RETRY_HINT));
+	}
+
 	private void runExtract(JobRow job) {
 		ExtractPrompt.Input input = extractPrompt.build(job.postingId());
 		execute(job, new Call(ExtractPrompt.VERSION, ExtractPrompt.SYSTEM, null,
@@ -130,6 +142,8 @@ public class AiJobRunner {
 	}
 
 	static final String EVIDENCE_RETRY_HINT = "근거 id 는 <data> 안의 id 만 쓰고, 출력 모양과 규칙을 지켜 다시 써라.";
+	static final String HELPER_RETRY_HINT = "requirementIds 는 requirements 의 id, experienceIds 는 experiences 의 id, "
+			+ "competencyId 는 gaps 의 competencyId 만 쓰고, 입력에 없는 숫자를 쓰지 말고, 출력 모양과 규칙을 지켜 다시 써라.";
 	static final String EXTRACT_RETRY_HINT = "competencyId 는 competencies 의 id 만 쓰고, quote 는 body 의 문장을 "
 			+ "글자 그대로 복사하고, 출력 모양과 규칙을 지켜 다시 써라.";
 
@@ -306,15 +320,17 @@ public class AiJobRunner {
 	}
 
 	/** error.code 에 맞는 화면 문구. */
-	static final Map<String, String> ERROR_MESSAGES = Map.of(
-			"AI_INVALID_OUTPUT", "AI 응답이 근거 확인을 통과하지 못했어요. 다시 시도해 주세요.",
-			"AI_UNAVAILABLE", "AI 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
-			"AI_NOT_CONFIGURED", "AI 설정이 아직 준비되지 않았어요.",
-			"AI_BUSY", "AI 요청이 많아요. 잠시 후 다시 시도해 주세요.",
-			"ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없어요.",
-			"POSTING_NOT_FOUND", "공고를 찾을 수 없어요.",
-			"EXPERIMENT_NOT_FOUND", "실험을 찾을 수 없어요. 지운 실험의 코칭은 볼 수 없어요.",
-			"POSTING_BODY_EMPTY", "본문이 없는 공고는 추출할 수 없어요.",
-			"ANALYSIS_INVALIDATED", "근거 기록이 지워져 이 결과를 보여 줄 수 없어요. 분석을 다시 실행해 주세요.");
+	static final Map<String, String> ERROR_MESSAGES = Map.ofEntries(
+			Map.entry("AI_INVALID_OUTPUT", "AI 응답이 근거 확인을 통과하지 못했어요. 다시 시도해 주세요."),
+			Map.entry("AI_UNAVAILABLE", "AI 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."),
+			Map.entry("AI_NOT_CONFIGURED", "AI 설정이 아직 준비되지 않았어요."),
+			Map.entry("AI_BUSY", "AI 요청이 많아요. 잠시 후 다시 시도해 주세요."),
+			Map.entry("ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없어요."),
+			Map.entry("POSTING_NOT_FOUND", "공고를 찾을 수 없어요."),
+			Map.entry("EXPERIMENT_NOT_FOUND", "실험을 찾을 수 없어요. 지운 실험의 코칭은 볼 수 없어요."),
+			Map.entry("POSTING_BODY_EMPTY", "본문이 없는 공고는 추출할 수 없어요."),
+			Map.entry("POSTING_REQUIREMENTS_EMPTY", "요구 역량을 검수하는 중인 공고라 AI 도우미를 쓸 수 없어요."),
+			Map.entry("EVAL_POSTING_LOCKED", "평가용 공고는 최종 평가가 끝날 때까지 AI 도우미를 쓸 수 없어요."),
+			Map.entry("ANALYSIS_INVALIDATED", "근거 기록이 지워져 이 결과를 보여 줄 수 없어요. 분석을 다시 실행해 주세요."));
 
 }

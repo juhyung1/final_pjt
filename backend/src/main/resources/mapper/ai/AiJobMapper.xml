@@ -170,4 +170,25 @@
       'AI', 'PENDING')
   </insert>
 
+  <!-- ==== 공고 도우미 (POSTING_HELPER, S-20) ==== -->
+
+  <select id="findPostingForHelper" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperPostingRow">
+    SELECT jp.id, jp.title, jp.company, jr.name AS job_role_name, jp.eval_split
+    FROM job_posting jp JOIN job_role jr ON jr.id = jp.job_role_id
+    WHERE jp.id = #{postingId}
+  </select>
+
+  <select id="findRecentExperiencesForHelper" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperExperienceRow">
+    SELECT id, done_date, type, task FROM experience
+    WHERE user_id = #{userId} ORDER BY done_date DESC, id DESC LIMIT #{limit}
+  </select>
+
+  <select id="findExperienceCompetencyNames" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperCompetencyRow">
+    SELECT ec.experience_id, c.display_name AS name
+    FROM experience_competency ec JOIN competency c ON c.id = ec.competency_id
+    WHERE ec.experience_id IN
+      <foreach collection="experienceIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY ec.experience_id, ec.level DESC, c.id
+  </select>
+
 </mapper>

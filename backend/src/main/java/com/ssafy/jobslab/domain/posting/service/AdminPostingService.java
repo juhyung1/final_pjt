@@ -67,7 +67,7 @@ public class AdminPostingService {
 		validate(p);
 		boolean contextChanged = !Objects.equals(old.body(), p.body()) || old.jobRoleId() != p.jobRoleId()
 				|| !Objects.equals(old.title(), p.title()) || !Objects.equals(old.company(), p.company());
-		if (contextChanged && count("SELECT COUNT(*) FROM ai_job WHERE posting_id=? AND status IN ('PENDING','RUNNING')", id) > 0)
+		if (contextChanged && count("SELECT COUNT(*) FROM ai_job WHERE posting_id=? AND feature='EXTRACT' AND status IN ('PENDING','RUNNING')", id) > 0)
 			throw conflict("POSTING_EXTRACT_RUNNING", "추출이 진행 중인 공고의 내용은 수정할 수 없어요.");
 		if (!Objects.equals(old.body(), p.body()) && count("SELECT COUNT(*) FROM posting_requirement WHERE posting_id=?", id) > 0)
 			throw conflict("POSTING_HAS_REQUIREMENTS", "검수 항목이 있는 공고의 본문은 수정할 수 없어요.");
