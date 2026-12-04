@@ -131,11 +131,22 @@
     SELECT id, display_name AS name FROM competency ORDER BY id
   </select>
 
+  <!-- 기술 이름 찾기. 정확히 같은 이름(대소문자 무시) → 같은 별칭 → 공백·점·하이픈·밑줄·슬래시를 뺀 같은 이름
+       → 그렇게 뺀 같은 별칭 순서다 (Nest.js 와 NestJS, React-Query 와 React Query 를 같은 기술로 본다).
+       글자를 빼는 규칙은 ExtractValidator.containsName 과 같고, 별칭은 data/scripts/build_skill_alias_v1.py 가 채운다. -->
   <select id="findSkillIdByName" resultType="long">
     SELECT skill_id FROM (
       SELECT s.id AS skill_id, 0 AS ord FROM skill s WHERE LOWER(s.name) = LOWER(#{name})
       UNION ALL
       SELECT a.skill_id, 1 AS ord FROM skill_alias a WHERE LOWER(a.alias) = LOWER(#{name})
+      UNION ALL
+      SELECT s.id AS skill_id, 2 AS ord FROM skill s
+      WHERE LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(s.name, ' ', ''), '.', ''), '-', ''), '_', ''), '/', ''))
+          = LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(#{name}, ' ', ''), '.', ''), '-', ''), '_', ''), '/', ''))
+      UNION ALL
+      SELECT a.skill_id, 3 AS ord FROM skill_alias a
+      WHERE LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(a.alias, ' ', ''), '.', ''), '-', ''), '_', ''), '/', ''))
+          = LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(#{name}, ' ', ''), '.', ''), '-', ''), '_', ''), '/', ''))
     ) m ORDER BY ord, skill_id LIMIT 1
   </select>
 
