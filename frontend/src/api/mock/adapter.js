@@ -11,6 +11,7 @@ import { handleJobRoleRequest } from './jobRoles'
 import { handleGapRequest, handlePostingRequest } from './postings'
 import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
+import { handleTeamRequest } from './teams'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
@@ -294,6 +295,16 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (challengeResult) return respond(config, challengeResult.status, challengeResult.data)
+
+  // 팀 초대·작업 피드백(JL11): 모두 회원 전용. 404·409·403 규칙은 mock/teamStore.js 가 서버처럼 돌려준다
+  const teamResult = handleTeamRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    user: sessionUser,
+  })
+  if (teamResult) return respond(config, teamResult.status, teamResult.data)
 
   // 게시판·댓글(F1314·F1315): 목록·상세·댓글 목록은 공개, 쓰기는 회원
   const postResult = handlePostRequest({

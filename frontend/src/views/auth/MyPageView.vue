@@ -63,6 +63,7 @@ async function withdraw() {
 <template>
   <section>
     <h1>마이페이지</h1>
+    <p><RouterLink :to="{ name: 'Team' }">내 팀</RouterLink></p>
     <p v-if="error" role="alert">{{ error }}</p><p v-if="message" role="status">{{ message }}</p>
     <form @submit.prevent="accountLoaded && run(saveAccount)">
       <h2>내 정보</h2>

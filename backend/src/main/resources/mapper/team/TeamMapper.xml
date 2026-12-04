@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 TeamDtos 의 *Row 와 맞춘다. -->
+<!-- 모든 select 에 flushCache="true". MyBatis 는 한 트랜잭션(SqlSession) 안에서 같은 문장·같은 값의 select 를 다시 부르면
+     DB 를 읽지 않고 처음 결과를 돌려준다. 잠금을 기다린 뒤 "다시 확인"하는 읽기(countShare 등)가 그 처음 결과를 받으면
+     확인이 되지 않으므로, 이 매퍼의 읽기는 늘 DB 에서 읽는다. -->
+<mapper namespace="com.ssafy.jobslab.domain.team.mapper.TeamMapper">
+
+  <!-- ===== 팀·팀원 ===== -->
+
+  <select id="findTeamIdByUser" flushCache="true" resultType="long">
+    SELECT team_id FROM team_member WHERE user_id = #{userId}
+  </select>
+
+  <select id="findTeam" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$TeamRow">
+    SELECT id, name, invite_code FROM team WHERE id = #{id}
+  </select>
+
+  <select id="lockTeamByCode" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$TeamRow">
+    SELECT id, name, invite_code FROM team WHERE invite_code = #{inviteCode} FOR UPDATE
+  </select>
+
+  <select id="lockTeam" flushCache="true" resultType="long">
+    SELECT id FROM team WHERE id = #{id} FOR UPDATE
+  </select>
+
+  <select id="countMembers" flushCache="true" resultType="int">
+    SELECT COUNT(*) FROM team_member WHERE team_id = #{teamId}
+  </select>
+
+  <!-- 탈퇴하면 team_member 행이 지워지지만(WithdrawalService), 지워지기 전 순간을 대비해 ACTIVE 만 보인다. -->
+  <select id="findMembers" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$MemberRow">
+    SELECT m.user_id, u.nickname
+    FROM team_member m JOIN users u ON u.id = m.user_id AND u.status = 'ACTIVE'
+    WHERE m.team_id = #{teamId}
+    ORDER BY m.joined_at, m.user_id
+  </select>
+
+  <insert id="insertTeam" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO team (name, invite_code, created_by) VALUES (#{name}, #{inviteCode}, #{createdBy})
+  </insert>
+
+  <insert id="insertMember">
+    INSERT INTO team_member (team_id, user_id) VALUES (#{teamId}, #{userId})
+  </insert>
+
+  <delete id="deleteMember">
+    DELETE FROM team_member WHERE team_id = #{teamId} AND user_id = #{userId}
+  </delete>
+
+  <delete id="deleteSharesOfUser">
+    DELETE FROM team_share
+    WHERE team_id = #{teamId} AND experience_id IN (SELECT id FROM experience WHERE user_id = #{userId})
+  </delete>
+
+  <delete id="deleteFeedbacksByTeam">
+    DELETE FROM peer_feedback WHERE team_id = #{teamId}
+  </delete>
+
+  <delete id="deleteSharesByTeam">
+    DELETE FROM team_share WHERE team_id = #{teamId}
+  </delete>
+
+  <delete id="deleteTeam">
+    DELETE FROM team WHERE id = #{teamId}
+  </delete>
+
+  <!-- ===== 공유 ===== -->
+
+  <select id="lockOwnedExperience" flushCache="true" resultType="long">
+    SELECT id FROM experience WHERE id = #{id} AND user_id = #{userId} FOR UPDATE
+  </select>
+
+  <select id="countShare" flushCache="true" resultType="int">
+    SELECT COUNT(*) FROM team_share WHERE team_id = #{teamId} AND experience_id = #{experienceId}
+  </select>
+
+  <insert id="insertShare">
+    INSERT INTO team_share (team_id, experience_id) VALUES (#{teamId}, #{experienceId})
+  </insert>
+
+  <delete id="deleteShare">
+    DELETE FROM team_share WHERE team_id = #{teamId} AND experience_id = #{experienceId}
+  </delete>
+
+  <!-- 팀원에게 보이는 범위: 한 일·날짜·종류·역량 태그만. 체크인(checkin)과 결과물 링크(output_link)는 읽지 않는다. -->
+  <select id="findShares" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$SharedRow">
+    SELECT e.id, e.user_id, u.nickname, e.done_date, e.type, e.task,
+      (SELECT COUNT(*) FROM peer_feedback f WHERE f.experience_id = e.id AND f.team_id = s.team_id)
+    FROM team_share s
+    JOIN experience e ON e.id = s.experience_id
+    JOIN users u ON u.id = e.user_id
+    WHERE s.team_id = #{teamId}
+    ORDER BY s.shared_at DESC, e.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countShares" flushCache="true" resultType="long">
+    SELECT COUNT(*) FROM team_share WHERE team_id = #{teamId}
+  </select>
+
+  <select id="findCompetencies" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$CompetencyRow">
+    SELECT ec.experience_id, c.id, c.display_name, ec.level
+    FROM experience_competency ec JOIN competency c ON c.id = ec.competency_id
+    WHERE ec.experience_id IN
+    <foreach collection="experienceIds" item="eid" open="(" separator="," close=")">#{eid}</foreach>
+    ORDER BY ec.experience_id, c.id
+  </select>
+
+  <!-- ===== 피드백 ===== -->
+
+  <select id="findExperienceOwner" flushCache="true" resultType="long">
+    SELECT user_id FROM experience WHERE id = #{experienceId}
+  </select>
+
+  <select id="lockExperience" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$ExperienceLock">
+    SELECT user_id, revision FROM experience WHERE id = #{experienceId} FOR UPDATE
+  </select>
+
+  <select id="lockFeedback" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$FeedbackLock">
+    SELECT experience_id, team_id, author_id FROM peer_feedback WHERE id = #{id} FOR UPDATE
+  </select>
+
+  <insert id="insertFeedback" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO peer_feedback (experience_id, team_id, author_id, body, experience_revision)
+    VALUES (#{experienceId}, #{teamId}, #{authorId}, #{body}, #{experienceRevision})
+  </insert>
+
+  <!-- 작성자는 탈퇴해도 users 행이 남는다(status='WITHDRAWN'). JOIN 으로 피드백을 잃지 않는다. -->
+  <sql id="feedbackColumns">
+    f.id, f.author_id, u.nickname, u.status, f.body, f.adopted, f.created_at
+  </sql>
+
+  <select id="findFeedback" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$FeedbackRow">
+    SELECT <include refid="feedbackColumns"/> FROM peer_feedback f JOIN users u ON u.id = f.author_id WHERE f.id = #{id}
+  </select>
+
+  <select id="findFeedbacks" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$FeedbackRow">
+    SELECT <include refid="feedbackColumns"/> FROM peer_feedback f JOIN users u ON u.id = f.author_id
+    WHERE f.experience_id = #{experienceId}
+    <if test="teamId != null">AND f.team_id = #{teamId}</if>
+    ORDER BY f.created_at, f.id
+  </select>
+
+  <update id="adoptFeedback">
+    UPDATE peer_feedback SET adopted = TRUE, adopted_at = CURRENT_TIMESTAMP WHERE id = #{id}
+  </update>
+
+  <update id="unadoptFeedback">
+    UPDATE peer_feedback SET adopted = FALSE, adopted_at = NULL WHERE id = #{id}
+  </update>
+
+  <delete id="deleteFeedback">
+    DELETE FROM peer_feedback WHERE id = #{id}
+  </delete>
+
+</mapper>
