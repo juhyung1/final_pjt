@@ -17,6 +17,7 @@ import {
 } from './postings'
 import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
+import { handleGithubLinkRequest } from './githubLinks'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
 
@@ -341,6 +342,15 @@ function handle(config) {
     user: sessionUser,
   })
   if (shareResult) return respond(config, shareResult.status, shareResult.data)
+
+  // 경험 기록의 GitHub 근거 링크(JL16a): 모두 회원 전용. 404·409·400 규칙은 mock/githubLinkStore.js 가 서버처럼 돌려준다
+  const githubLinkResult = handleGithubLinkRequest({
+    method,
+    url,
+    body,
+    user: sessionUser,
+  })
+  if (githubLinkResult) return respond(config, githubLinkResult.status, githubLinkResult.data)
 
   // 게시판·댓글(F1314·F1315): 목록·상세·댓글 목록은 공개, 쓰기는 회원
   const postResult = handlePostRequest({

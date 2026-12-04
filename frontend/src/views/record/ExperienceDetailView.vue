@@ -11,6 +11,7 @@ import BaseSpinner from '@/components/base/BaseSpinner.vue'
 import ExperienceTypeBadge from '@/components/record/ExperienceTypeBadge.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import CheckinModal from '@/components/record/CheckinModal.vue'
+import GithubLinksCard from '@/components/github/GithubLinksCard.vue'
 import ExperienceTeamCard from '@/components/team/ExperienceTeamCard.vue'
 
 // S-08 경험 기록 상세. 기록·역량 태그·체크인을 보여 주고 수정·삭제로 이어 준다.
@@ -263,6 +264,9 @@ async function onDeleteCheckin() {
 
       <!-- JL11 팀 공유·피드백. 기록이 바뀌면 카드를 새로 만들어 이전 기록의 피드백이 남지 않게 한다 -->
       <ExperienceTeamCard :key="record.id" :experience-id="record.id" />
+
+      <!-- JL16a GitHub 근거 링크. 표시만 하고 점수·AI 에는 쓰지 않는다. 기록이 바뀌면 카드를 새로 만들어 이전 기록의 링크가 남지 않게 한다 -->
+      <GithubLinksCard :key="record.id" :experience-id="record.id" />
     </template>
 
     <CheckinModal v-if="record" v-model="checkinOpen" :experience-id="record.id" :done-date="record.doneDate" :checkin="selectedCheckin" @saved="onCheckinSaved" />
