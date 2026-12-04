@@ -49,6 +49,8 @@ public class WithdrawalService {
         db.update("DELETE FROM user_interest_role WHERE user_id=?", id);
         // GitHub 연결 해제. 토큰은 저장하지 않으므로 행만 지운다.
         db.update("DELETE FROM oauth_account WHERE user_id=?", id);
+        // 받은 알림은 지운다. 내가 actor 인 알림은 남긴다(users 행이 남아 FK 안전, "탈퇴한 사용자"로 보인다).
+        db.update("DELETE FROM notification WHERE user_id=?", id);
         db.update("DELETE FROM user_profile WHERE user_id=?", id);
         db.update("UPDATE users SET status='WITHDRAWN', name='', nickname='탈퇴한 사용자', password_hash='' WHERE id=?", id);
     }

@@ -1,0 +1,104 @@
+package com.ssafy.jobslab.domain.notification;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+
+import com.ssafy.jobslab.domain.notification.event.AiJobFinishedEvent;
+import com.ssafy.jobslab.domain.notification.event.FeedbackAdoptedEvent;
+import com.ssafy.jobslab.domain.notification.event.FeedbackCreatedEvent;
+import com.ssafy.jobslab.domain.notification.event.PostCommentedEvent;
+import com.ssafy.jobslab.domain.notification.event.TeamJoinedEvent;
+import com.ssafy.jobslab.domain.notification.event.UserFollowedEvent;
+import com.ssafy.jobslab.domain.notification.mapper.NotificationMapper;
+import com.ssafy.jobslab.domain.notification.service.NotificationService;
+
+/**
+ * 도메인 이벤트를 받아 알림을 만든다 (WD-01). 알림 규칙(누구에게, 어떤 종류, 어떤 대상)은 이 클래스 한 곳에 있다.
+ * 각 기능 담당자는 서비스에서 이벤트를 한 줄 발행하기만 하면 된다.
+ * <p>
+ * 모두 AFTER_COMMIT 이다: 원래 기능이 커밋된 뒤에만 알림을 만들고(롤백되면 알림도 없음),
+ * 알림이 실패해도 이미 커밋된 원래 기능은 되돌아가지 않는다.
+ * 받는 사람 조회는 트랜잭션 밖에서 해도 괜찮다(이미 커밋된 값을 읽는다). 저장은 NotificationService 가 새 트랜잭션에서 한다.
+ */
+@Component
+public class NotificationEventListener {
+
+	private static final Logger log = LoggerFactory.getLogger(NotificationEventListener.class);
+
+	private final NotificationMapper mapper;
+	private final NotificationService notifications;
+
+	public NotificationEventListener(NotificationMapper mapper, NotificationService notifications) {
+		this.mapper = mapper;
+		this.notifications = notifications;
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void on(FeedbackCreatedEvent event) {
+		// 경험이 커밋 뒤에 지워졌으면 받는 사람이 없으니 아무것도 하지 않는다(아래 다른 조회도 같다).
+		guard(event, () -> mapper.findExperienceOwner(event.experienceId()).ifPresent(owner ->
+				send(event, owner, NotificationType.TEAM_FEEDBACK, TargetType.EXPERIENCE, event.experienceId(), event.authorId())));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void on(FeedbackAdoptedEvent event) {
+		guard(event, () -> mapper.findFeedbackAuthorAndExperience(event.feedbackId()).ifPresent(feedback ->
+				send(event, feedback.authorId(), NotificationType.FEEDBACK_ADOPTED, TargetType.EXPERIENCE, feedback.experienceId(), event.adopterId())));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void on(TeamJoinedEvent event) {
+		guard(event, () -> {
+			for (long recipient : mapper.findOtherTeamMemberIds(event.teamId(), event.joinedUserId())) {
+				send(event, recipient, NotificationType.TEAM_JOINED, TargetType.TEAM, event.teamId(), event.joinedUserId());
+			}
+		});
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void on(PostCommentedEvent event) {
+		guard(event, () -> mapper.findPostAuthor(event.postId()).ifPresent(author ->
+				send(event, author, NotificationType.POST_COMMENT, TargetType.POST, event.postId(), event.commenterId())));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void on(UserFollowedEvent event) {
+		guard(event, () ->
+				send(event, event.followeeId(), NotificationType.FOLLOWED, TargetType.USER, event.followerId(), event.followerId()));
+	}
+
+	// AiJobRunner 의 FAILED 변경(fail())은 트랜잭션 밖에서 일어난다(실행기 스레드에서 mapper 가 auto-commit).
+	// fallbackExecution 이 없으면 트랜잭션이 없을 때 리스너가 아예 실행되지 않는다.
+	// 트랜잭션이 없으면 이벤트를 발행하는 시점에 상태가 이미 커밋돼 있으므로 바로 실행해도 안전하다.
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void on(AiJobFinishedEvent event) {
+		NotificationType type = event.succeeded() ? NotificationType.AI_JOB_SUCCEEDED : NotificationType.AI_JOB_FAILED;
+		guard(event, () -> mapper.findAiJobOwner(event.jobId()).ifPresent(owner ->
+				send(event, owner, type, TargetType.AI_JOB, event.jobId(), null)));
+	}
+
+	/** 받는 사람 조회가 실패해도 예외를 밖으로 내보내지 않는다(이유는 send 와 같다). */
+	private void guard(Object event, Runnable body) {
+		try {
+			body.run();
+		} catch (RuntimeException e) {
+			log.warn("알림 대상 조회 실패 event={}", event, e);
+		}
+	}
+
+	/**
+	 * 받는 사람 한 명에게 저장한다. 실패는 로그만 남기고 다시 던지지 않는다.
+	 * AFTER_COMMIT 리스너의 예외는 커밋을 부른 쪽(원래 기능의 호출자)까지 올라가므로,
+	 * 알림 때문에 이미 성공한 원래 기능이 실패로 보이면 안 된다. 한 명이 실패해도 다음 사람에게는 계속 보낸다.
+	 */
+	private void send(Object event, long recipientId, NotificationType type, TargetType targetType, long targetId, Long actorId) {
+		try {
+			notifications.create(recipientId, type, targetType, targetId, actorId, null);
+		} catch (RuntimeException e) {
+			log.warn("알림 저장 실패 event={} recipient={}", event, recipientId, e);
+		}
+	}
+}
