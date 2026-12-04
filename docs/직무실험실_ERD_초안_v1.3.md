@@ -7,7 +7,7 @@
 
 ## 한눈에 보기
 
-필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 12/04에 JL11 팀 테이블 4개를 ⑦에 더해 36개다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
+필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 12/04에 JL11 팀 테이블 4개, 12/05에 JL15·JL16 테이블 3개를 ⑦에 더해 39개다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
 
 | 도메인 | 테이블 | 주 담당 |
 |---|---|---|
@@ -17,7 +17,7 @@
 | ④ 분석·AI | analysis_snapshot, analysis_score, analysis_evidence, ai_job, ai_result, ai_call_log | 임주형 |
 | ⑤ 실험·회고 | experiment_proposal, experiment, retrospective | 임주형 |
 | ⑥ 공고 | job_posting, posting_requirement, scrap | 이인지(등록·스크랩), 임주형(검색·추출) |
-| ⑦ 커뮤니티·챌린지 | follow, post, comment, challenge, participation, certification, team, team_member, team_share, peer_feedback | 이인지(커뮤니티·팀 테이블), 임주형(챌린지), 유예린(팀 API·화면) |
+| ⑦ 커뮤니티·챌린지 | follow, post, comment, challenge, participation, certification, team, team_member, team_share, peer_feedback, share_link, oauth_account, evidence_link | 이인지(커뮤니티·팀·공유·GitHub 테이블), 임주형(챌린지), 유예린(팀·공유·GitHub API·화면) |
 
 ## 공통 규칙
 
@@ -364,6 +364,12 @@ erDiagram
   experience ||--o{ peer_feedback : "피드백 받음"
   team ||--o{ peer_feedback : "어느 팀에서"
   users ||--o{ peer_feedback : "피드백 작성"
+  users ||--o{ share_link : "공유한 사람"
+  analysis_snapshot ||--o{ share_link : "공유하는 분석"
+  job_role ||--o{ share_link : "분석 안의 직무"
+  users ||--o| oauth_account : "GitHub 1개 연결"
+  experience ||--o{ evidence_link : "작업 근거"
+  users ||--o{ evidence_link : "주인"
   follow {
     bigint follower_id PK, FK
     bigint followee_id PK, FK
@@ -442,12 +448,52 @@ erDiagram
     datetime created_at
     datetime adopted_at "NULL 허용"
   }
+  share_link {
+    bigint id PK
+    bigint owner_id FK "인덱스 (owner_id, created_at)"
+    bigint snapshot_id FK
+    bigint job_role_id FK
+    boolean include_experiences "기본 false"
+    boolean show_nickname "기본 false"
+    char token_hash UK "SHA-256 16진수 64자, 원문은 저장 안 함"
+    datetime expires_at
+    datetime revoked_at "NULL이면 회수 안 됨"
+    int view_count "기본 0"
+    datetime last_viewed_at "NULL 허용"
+    datetime created_at
+  }
+  oauth_account {
+    bigint id PK
+    bigint user_id FK, UK "1인 1계정"
+    varchar provider "GITHUB"
+    varchar provider_user_id "GitHub 숫자 id"
+    varchar provider_login "표시용 이름"
+    datetime connected_at
+  }
+  evidence_link {
+    bigint id PK
+    bigint experience_id FK "UK (experience_id, url)"
+    bigint user_id FK
+    varchar kind "REPO, PR"
+    varchar url "정규화한 URL"
+    varchar owner "저장소 소유자"
+    varchar repo "저장소 이름"
+    int pr_number "PR일 때만, NULL 허용"
+    datetime created_at
+  }
 ```
 
 JL11 팀 테이블 4개(12/04, WD-01). 설계: [JL11 팀 초대·작업 피드백 설계](ares-0410/decisions/2026-12-04-JL11-팀-초대-피드백-설계.md). 운영 DB는 `backend/migrations/2026-12-04-jl11-team-tables.sql`.
 
 - team_member.user_id는 유일해서 한 사용자는 한 팀에만 들어간다. team_share의 PK(team_id, experience_id)는 같은 경험을 같은 팀에 두 번 공유하지 못하게 한다.
 - 경험을 지우면 그 경험의 team_share·peer_feedback을 먼저 지운다. 회원 탈퇴도 같다(내 경험에 달린 것, team_member 행). 남의 경험에 쓴 피드백과 내가 만든 team은 남기고, 작성자는 users 행이 남아 '탈퇴한 사용자'로 보인다.
+- 값 목록 CHECK는 없고 길이·형식은 서버가 검사한다.
+
+JL15 share_link, JL16 oauth_account·evidence_link 3개(12/05, WD-01). 설계: [JL15·JL16 설계](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md). 운영 DB는 `backend/migrations/2026-12-05-jl15-jl16-tables.sql`.
+
+- share_link.token_hash만 저장한다. 토큰 원문은 만들 때 한 번만 보이고 서버에 남지 않는다. 경험을 지워도 share_link는 남고(분석을 가리킴), 회원 탈퇴 때 지운다.
+- oauth_account에는 토큰 칸이 없다(토큰을 저장하지 않기로 했다). user_id가 유일해서 한 회원에 GitHub 계정 하나, (provider, provider_user_id)가 유일해서 한 GitHub 계정은 한 회원에만 연결된다.
+- evidence_link의 (experience_id, url)이 유일해서 같은 링크를 한 경험에 두 번 붙이지 못한다. 경험을 지우면 evidence_link를 먼저 지운다. 탈퇴는 share_link, evidence_link, oauth_account를 지운다.
 - 값 목록 CHECK는 없고 길이·형식은 서버가 검사한다.
 
 ---
@@ -474,6 +520,9 @@ JL11 팀 테이블 4개(12/04, WD-01). 설계: [JL11 팀 초대·작업 피드�
 | team | invite_code 유일 | 같은 초대 코드로 다른 팀에 들어가지 않게 (12/04) |
 | team_member | (team_id, user_id) PK, user_id 유일 | 1인 1팀 (12/04) |
 | team_share | (team_id, experience_id) PK | 같은 경험을 같은 팀에 중복 공유 방지 (12/04) |
+| share_link | token_hash 유일, (owner_id, created_at) 인덱스 | 해시로 링크를 찾고 내 공유 목록을 빠르게 (12/05) |
+| oauth_account | user_id 유일, (provider, provider_user_id) 유일 | 1인 1계정, 한 GitHub 계정은 한 회원 (12/05) |
+| evidence_link | (experience_id, url) 유일 | 같은 경험에 같은 링크 중복 방지 (12/05) |
 
 ## 명세서 16.1과 달라진 점 (12/01 승인)
 
@@ -502,6 +551,7 @@ JL11 팀 테이블 4개(12/04, WD-01). 설계: [JL11 팀 초대·작업 피드�
 | retrospective.retry_intent = 1~5, NULL 허용 | checkin과 같은 표기로 (12/03 W0-08b, 코드에 맞춤) |
 | 값 목록 CHECK | 서버 검증 유지, WD-02에서 재검토 (12/03 W0-08b, 유예린 결정) |
 | JL11 team·team_member·team_share·peer_feedback 4개 추가 (WD-01) | 팀 초대·작업 피드백. 설계는 [JL11 설계 4.1](ares-0410/decisions/2026-12-04-JL11-팀-초대-피드백-설계.md). team_invite는 team.invite_code로 합치고, team_share를 새로 두고, peer_feedback.team_id에 FK를 단다. team_member.user_id는 유일(1인 1팀). 운영 DB는 `backend/migrations/2026-12-04-jl11-team-tables.sql` (12/04) |
+| JL15 share_link, JL16 oauth_account·evidence_link 3개 추가 (WD-01) | 멘토 읽기 전용 공유와 GitHub 연결. 설계는 [JL15·JL16 설계 2.5·3.7](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md). share_link는 token_hash(SHA-256)만 저장하고, oauth_account에는 토큰 칸이 없다. 운영 DB는 `backend/migrations/2026-12-05-jl15-jl16-tables.sql`. 12/05 |
 
 ## 여유 시 테이블 (지금은 만들지 않음)
 
@@ -509,8 +559,8 @@ JL11 팀 테이블 4개(12/04, WD-01). 설계: [JL11 팀 초대·작업 피드�
 |---|---|
 | JL11 팀 초대·작업 피드백 | ~~team, team_member, team_invite, peer_feedback~~ → 12/04 반영: team, team_member, team_share, peer_feedback (team_invite는 team.invite_code로 합침, team_share 추가). ⑦ 커뮤니티에 있다 |
 | JL13 연속 기록·배지 | badge, user_badge |
-| JL15 멘토 읽기 전용 공유 | share_link |
-| JL16 GitHub 계정 연결 | oauth_account, evidence_link |
+| JL15 멘토 읽기 전용 공유 | ~~share_link~~ → 12/05 반영 (⑦ 커뮤니티에 있다) |
+| JL16 GitHub 계정 연결 | ~~oauth_account, evidence_link~~ → 12/05 반영 (⑦ 커뮤니티에 있다) |
 | JL17 역할 희망 카드 | role_card |
 
 ## 12/02~03에 함께 확인할 것 (명세서 14절 접점)

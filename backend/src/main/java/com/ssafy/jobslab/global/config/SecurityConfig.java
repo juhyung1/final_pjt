@@ -100,6 +100,8 @@ public class SecurityConfig {
 						// 기술 검색은 공고 검색 필터라 비회원에게도 연다 (공고 검색이 공개)
 						.requestMatchers(HttpMethod.GET, "/api/skills").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/job-roles/**", "/api/postings/**", "/api/posts/**").permitAll()
+						// JL15 멘토 공유 공개 조회. GET만, 한 단계 와일드카드. 다른 메서드는 아래 /api/** 규칙(401·403).
+						.requestMatchers(HttpMethod.GET, "/api/shared/*").permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/**").authenticated()
 						.anyRequest().denyAll());

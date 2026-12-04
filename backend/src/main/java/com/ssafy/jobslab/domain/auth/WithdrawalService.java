@@ -30,10 +30,14 @@ public class WithdrawalService {
         db.update("DELETE FROM ai_result WHERE ai_job_id IN (SELECT id FROM ai_job WHERE owner_id=?)", id);
         db.update("DELETE FROM ai_call_log WHERE ai_job_id IN (SELECT id FROM ai_job WHERE owner_id=?)", id);
         db.update("DELETE FROM ai_job WHERE owner_id=?", id);
+        // 공유 링크는 탈퇴하면 지운다. 이후 링크는 404다(내가 만든 링크와 내 분석을 가리키는 링크 모두).
+        db.update("DELETE FROM share_link WHERE owner_id=? OR snapshot_id IN (SELECT id FROM analysis_snapshot WHERE user_id=?)", id, id);
         db.update("DELETE FROM analysis_score WHERE snapshot_id IN (SELECT id FROM analysis_snapshot WHERE user_id=?)", id);
         db.update("DELETE FROM analysis_evidence WHERE snapshot_id IN (SELECT id FROM analysis_snapshot WHERE user_id=?)", id);
         db.update("DELETE FROM analysis_snapshot WHERE user_id=?", id);
         db.update("DELETE FROM checkin WHERE user_id=?", id);
+        // 깃허브 근거 링크는 내 경험에 붙은 것과 내가 올린 것을 모두 지운다.
+        db.update("DELETE FROM evidence_link WHERE user_id=? OR experience_id IN (SELECT id FROM experience WHERE user_id=?)", id, id);
         // 내 경험에 달린 피드백·공유는 경험과 함께 지운다. 남의 경험에 쓴 피드백과 내가 만든 팀은 남긴다(users 행이 남아 "탈퇴한 사용자"로 보인다).
         db.update("DELETE FROM peer_feedback WHERE experience_id IN (SELECT id FROM experience WHERE user_id=?)", id);
         db.update("DELETE FROM team_share WHERE experience_id IN (SELECT id FROM experience WHERE user_id=?)", id);
@@ -43,6 +47,8 @@ public class WithdrawalService {
         db.update("DELETE FROM follow WHERE follower_id=? OR followee_id=?", id, id);
         db.update("DELETE FROM team_member WHERE user_id=?", id);
         db.update("DELETE FROM user_interest_role WHERE user_id=?", id);
+        // GitHub 연결 해제. 토큰은 저장하지 않으므로 행만 지운다.
+        db.update("DELETE FROM oauth_account WHERE user_id=?", id);
         db.update("DELETE FROM user_profile WHERE user_id=?", id);
         db.update("UPDATE users SET status='WITHDRAWN', name='', nickname='탈퇴한 사용자', password_hash='' WHERE id=?", id);
     }

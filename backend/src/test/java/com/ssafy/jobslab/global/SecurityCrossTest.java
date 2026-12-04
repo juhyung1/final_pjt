@@ -369,6 +369,29 @@ class SecurityCrossTest {
 		mvc.perform(call("GET", path, null)).andExpect(status().isOk());
 	}
 
+	// ───────────────────────── JL15 멘토 공유 공개 경로 (/api/shared/*) ─────────────────────────
+
+	/** 컨트롤러가 아직 없어 404 다. 중요한 것은 인증 때문에 401 이 되지 않는다는 점이다. */
+	@Test
+	void 공유_공개_조회는_비로그인도_401이_아니다() throws Exception {
+		int status = mvc.perform(call("GET", "/api/shared/abc", null)).andReturn().getResponse().getStatus();
+		assertThat(status).as("공개 GET 은 401 이 아니어야 한다 (컨트롤러가 생기기 전에는 404)").isNotEqualTo(401);
+		assertThat(status).isEqualTo(404);
+	}
+
+	@ParameterizedTest(name = "[{index}] 비로그인 {0} /api/shared/abc 는 거부")
+	@CsvSource({ "POST", "PATCH", "DELETE" })
+	void 공유_경로는_GET_말고는_비로그인에게_닫혀_있다(String method) throws Exception {
+		int status = mvc.perform(anonymousWithCsrf(call(method, "/api/shared/abc", "{}"))).andReturn().getResponse().getStatus();
+		assertThat(status).as("2xx 도 404 도 아니고 인증 규칙에 걸려야 한다").isIn(401, 403, 405);
+	}
+
+	@Test
+	void 공유_경로의_와일드카드는_한_단계만_열려_있다() throws Exception {
+		mvc.perform(anonymousWithCsrf(call("GET", "/api/shared/abc/extra", null))).andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+	}
+
 	// ───────────────────────── NF1305: CSRF ─────────────────────────
 
 	/** CSRF 토큰 없이 보내면 403 인 변경 요청. 로그인 세션(ADMIN, URL 권한을 통과하는 계정)으로 보낸다. */
