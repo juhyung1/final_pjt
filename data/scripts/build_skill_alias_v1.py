@@ -13,13 +13,17 @@
 2. 열쇠가 다른 표기(약어·한글·.js 붙임)는 사전의 AUTO 만 확정한다. 애매한 것(REVIEW)과 이름이 비슷한 기술 쌍,
    기술 이름이 아닌 개념 이름은 확정하지 않고 skill_alias_review.csv 로 뺀다.
 3. 이미 별개 기술로 들어 있는 중복(Go 와 Golang 등)은 시드 SQL 이 요구(posting_requirement)를 대표 기술로 옮기고
-   중복 기술을 지운 뒤 별칭으로 남긴다. 같은 공고에 둘 다 있으면 대표 기술 쪽 요구만 남긴다.
+   중복 기술을 지운 뒤 별칭으로 남긴다. 같은 공고에 둘 다 있으면 검수 상태로 한 줄만 남긴다:
+   확정(APPROVED·EDITED·사람 입력) > 검수 대기 > 제외(EXCLUDED), 같으면 REQUIRED > PREFERRED > 그 밖, 그래도 같으면
+   대표 기술 줄. 확정 조건은 PostingMapper.xml 의 confirmed 와 같다.
+4. 검수 목록을 다시 만들 때 기존 파일에 사람이 채운 decision(과 그 밖에 덧붙인 칸)은 항목 키로 보존한다.
+   입력에서 사라진 항목의 판정은 지우지 않고 경고와 함께 목록 끝에 남긴다.
 
 출력
 - data/seed/skill_alias_v1/seed_skill_alias_v1.sql  (docker-compose 05번. 여러 번 넣어도 같은 결과)
-- data/seed/skill_alias_v1/skill_alias_review.csv   (사람이 정할 목록. decision 칸을 채운다)
+- data/seed/skill_alias_v1/skill_alias_review.csv   (사람이 정할 목록. decision 칸을 채운다. 다시 만들어도 채운 칸은 남는다)
 
-실행: python data/scripts/build_skill_alias_v1.py [--self-test]   (저장소 루트에서)
+실행: python data/scripts/build_skill_alias_v1.py [--self-test]   (저장소 루트에서. --self-test 는 임시 폴더에만 쓴다)
 """
 import csv
 import difflib
@@ -27,6 +31,7 @@ import json
 import re
 import sqlite3
 import sys
+import tempfile
 import unicodedata
 from collections import Counter
 from pathlib import Path
@@ -50,6 +55,14 @@ HANGUL = re.compile("[가-힣]")
 def key(name):
     """같은 기술로 보는 이름 열쇠."""
     return re.sub(r"[\s.\-_/]", "", unicodedata.normalize("NFKC", name).lower())
+
+
+# 같은 공고의 두 요구 줄 중 남길 줄을 고르는 점수 (클수록 남긴다). 확정 조건은 PostingMapper.xml 의 confirmed 와 같다.
+# 확정(APPROVED·EDITED, 사람이 넣고 검수 전) 3 > 검수 대기 2 > 제외(EXCLUDED) 1, 그다음 요구 유형 REQUIRED > PREFERRED > 그 밖
+REQ_SCORE = ("(CASE WHEN {a}.review_status IN ('APPROVED', 'EDITED') "
+             "OR ({a}.extracted_by = 'HUMAN' AND {a}.review_status IS NULL) THEN 3 "
+             "WHEN {a}.review_status = 'EXCLUDED' THEN 1 ELSE 2 END) * 10 + "
+             "(CASE {a}.requirement_type WHEN 'REQUIRED' THEN 3 WHEN 'PREFERRED' THEN 2 ELSE 1 END)")
 
 
 def sql(value):
@@ -196,9 +209,16 @@ def render_sql(aliases, merges, with_header=True):
         dup_id = f"(SELECT id FROM skill WHERE LOWER(name) = LOWER({dup}))"
         head_id = f"(SELECT id FROM skill WHERE LOWER(name) = LOWER({head}))"
         head_exists = f"EXISTS (SELECT 1 FROM skill WHERE LOWER(name) = LOWER({head}))"
+        # 같은 공고에 두 줄이 다 있을 때 남길 줄: 점수가 높은 쪽, 같으면 대표 기술 줄. 중복 쪽이 이기면 대표 줄을 지우고
+        # 아래 UPDATE 가 중복 줄을 대표 기술로 옮긴다. 지우는 표를 서브쿼리로 읽으면 MySQL 이 막으므로 (ERROR 1093)
+        # DISTINCT 로 한 겹 감싸 임시 표로 읽는다
         lines += [
             f"-- {m['alias']} -> {m['canonical']}",
-            # 같은 공고에 대표 기술 요구가 이미 있으면 중복 기술 쪽 요구는 지운다 (MySQL 은 지우는 표를 바로 못 읽어 DISTINCT 로 한 겹 감싼다)
+            f"DELETE FROM posting_requirement WHERE skill_id = {head_id} "
+            f"AND posting_id IN (SELECT posting_id FROM (SELECT DISTINCT d.posting_id FROM posting_requirement d "
+            f"WHERE d.skill_id = {dup_id} AND {REQ_SCORE.format(a='d')} > "
+            f"(SELECT MAX({REQ_SCORE.format(a='h')}) FROM posting_requirement h "
+            f"WHERE h.skill_id = {head_id} AND h.posting_id = d.posting_id)) dup_wins);",
             f"DELETE FROM posting_requirement WHERE skill_id = {dup_id} AND {head_exists} "
             f"AND posting_id IN (SELECT posting_id FROM (SELECT DISTINCT posting_id FROM posting_requirement "
             f"WHERE skill_id = {head_id}) kept);",
@@ -218,21 +238,63 @@ def render_sql(aliases, merges, with_header=True):
     return "\n".join(lines) + "\n"
 
 
-def write_review(review):
+REVIEW_BASE = ["kind", "alias", "candidate_skill", "reason", "suggestion", "decision"]
+
+
+def review_key(kind, alias, candidate):
+    return (kind, alias.lower(), (candidate or "").lower())
+
+
+def read_review(path):
+    """기존 검수 목록 → (열 이름, {항목 키: 줄}). 파일이 없으면 비어 있다."""
+    if not path.exists():
+        return [], {}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        rows = {review_key(r.get("kind", ""), r.get("alias", ""), r.get("candidate_skill", "")): r for r in reader}
+        return list(reader.fieldnames or []), rows
+
+
+def write_review(review, path=None):
+    """검수 목록을 쓴다. 기존 파일의 decision 과 덧붙인 칸은 항목 키로 보존하고, 사라진 항목의 판정은 경고와 함께 남긴다."""
+    path = path or OUT_REVIEW
+    old_fields, old = read_review(path)
+    extra = [c for c in old_fields if c not in REVIEW_BASE]
+    fields = REVIEW_BASE + extra
+    keep = REVIEW_BASE[5:] + extra  # decision 과 덧붙인 칸
     review = sorted(review, key=lambda r: (r["kind"], r["candidate"].lower(), r["alias"].lower()))
-    with OUT_REVIEW.open("w", encoding="utf-8-sig", newline="") as f:
+    seen, out = set(), []
+    for r in review:
+        k = review_key(r["kind"], r["alias"], r["candidate"])
+        seen.add(k)
+        prev = old.get(k, {})
+        out.append([r["kind"], r["alias"], r["candidate"], r["reason"], r["suggestion"]]
+                   + [(prev.get(c) or "") for c in keep])
+    for k, prev in old.items():
+        if k in seen or not any((prev.get(c) or "").strip() for c in keep):
+            continue
+        print(f"경고: 입력에서 사라진 항목의 판정을 목록 끝에 남깁니다: {prev.get('kind')} / {prev.get('alias')} / "
+              f"{prev.get('candidate_skill')} → {prev.get('decision')}", file=sys.stderr)
+        reason = prev.get("reason") or ""
+        if not reason.startswith(GONE):
+            reason = GONE + reason
+        out.append([prev.get("kind", ""), prev.get("alias", ""), prev.get("candidate_skill", ""), reason,
+                    prev.get("suggestion", "")] + [(prev.get(c) or "") for c in keep])
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["kind", "alias", "candidate_skill", "reason", "suggestion", "decision"])
-        for r in review:
-            w.writerow([r["kind"], r["alias"], r["candidate"], r["reason"], r["suggestion"], ""])
+        w.writerow(fields)
+        w.writerows(out)
 
 
-def run_all():
+GONE = "[입력에서 사라짐] "
+
+
+def run_all(out_dir=OUT_DIR):
     skills, counts, manual = seed_skills(), surface_counts(), load_manual()
     aliases, merges, review, skipped = build(skills, counts, manual)
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    OUT_SQL.write_text(render_sql(aliases, merges), encoding="utf-8", newline="\n")
-    write_review(review)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / OUT_SQL.name).write_text(render_sql(aliases, merges), encoding="utf-8", newline="\n")
+    write_review(review, out_dir / OUT_REVIEW.name)
     return skills, aliases, merges, review, skipped
 
 
@@ -243,8 +305,17 @@ def self_test():
     assert key("vanilla-extract") == key("Vanilla Extract")
     assert key("Java") != key("JavaScript") and key("Go") != key("Golang") and key("C++") != key("C")
     assert key("ＡＷＳ") == "aws"  # 전각
+    repo_before = [p.read_bytes() if p.exists() else None for p in (OUT_SQL, OUT_REVIEW)]
+    with tempfile.TemporaryDirectory() as tmp:  # 저장소 파일은 건드리지 않고 임시 폴더에만 쓴다
+        tmp = Path(tmp)
+        _self_test(tmp)
+    assert repo_before == [p.read_bytes() if p.exists() else None for p in (OUT_SQL, OUT_REVIEW)], \
+        "self-test 가 저장소 출력 파일을 바꿨다"
+
+
+def _self_test(tmp):
     # 실제 입력으로 만든 결과
-    skills, aliases, merges, review, skipped = run_all()
+    skills, aliases, merges, review, skipped = run_all(tmp)
     names = {n.lower() for n in skills}
     all_alias = aliases + merges
     low = [d["alias"].lower() for d in all_alias]
@@ -256,12 +327,48 @@ def self_test():
     # 사전의 REVIEW 는 확정 목록에 들어가지 않는다
     reviewed = {r["alias"].lower() for r in load_manual() if r["decision"] == "REVIEW"}
     assert not (reviewed & set(low)), "검수 대상이 자동 확정됐다"
+
+    # 검수 목록 다시 만들기: 사람이 채운 decision·메모는 남고, 사라진 항목의 판정은 경고와 함께 남는다
+    review_path = tmp / OUT_REVIEW.name
+    with review_path.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == len(review) and all(r["decision"] == "" for r in rows)
+    rows[0]["decision"] = "KEEP"
+    rows[1]["decision"] = "MERGE"
+    for r in rows:
+        r["note"] = ""
+    rows[1]["note"] = "메모"
+    rows.append(dict(kind="이름 비슷", alias="NoLongerThere", candidate_skill="Gone", reason="r", suggestion="s",
+                     decision="MERGE", note=""))
+    with review_path.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    import contextlib
+    import io
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        run_all(tmp)
+        run_all(tmp)  # 두 번 돌려도 같다
+    assert "NoLongerThere" in err.getvalue(), "사라진 항목 경고가 없다"
+    with review_path.open(encoding="utf-8-sig", newline="") as f:
+        again = list(csv.DictReader(f))
+    by_key = {review_key(r["kind"], r["alias"], r["candidate_skill"]): r for r in again}
+    for r in rows[:2]:
+        got = by_key[review_key(r["kind"], r["alias"], r["candidate_skill"])]
+        assert got["decision"] == r["decision"] and got["note"] == r["note"], "decision 보존 실패"
+    gone = by_key[review_key("이름 비슷", "NoLongerThere", "Gone")]
+    assert gone["decision"] == "MERGE" and gone["reason"].startswith(GONE)
+    assert len(again) == len(review) + 1
+    assert sum(1 for r in again if r["decision"]) == 3
+
     # SQL 을 작은 sqlite DB 에 두 번 넣어 합치기·별칭·되풀이 안전을 본다
     db = sqlite3.connect(":memory:")
     db.executescript("""
         CREATE TABLE skill (id INTEGER PRIMARY KEY AUTOINCREMENT, competency_id INT, name TEXT UNIQUE COLLATE NOCASE);
         CREATE TABLE skill_alias (id INTEGER PRIMARY KEY AUTOINCREMENT, skill_id INT, alias TEXT UNIQUE COLLATE NOCASE);
-        CREATE TABLE posting_requirement (id INTEGER PRIMARY KEY AUTOINCREMENT, posting_id INT, competency_id INT, skill_id INT);
+        CREATE TABLE posting_requirement (id INTEGER PRIMARY KEY, posting_id INT, competency_id INT, skill_id INT,
+            requirement_type TEXT, extracted_by TEXT, review_status TEXT);
     """)
     for n in skills:
         db.execute("INSERT INTO skill (competency_id, name) VALUES (1, ?)", (n,))
@@ -273,14 +380,36 @@ def self_test():
     merged = [(m["alias"], m["canonical"]) for m in merges]
     assert merged, "합칠 중복 기술이 하나도 없다"
     dup, head = merged[0]
-    db.executemany("INSERT INTO posting_requirement (posting_id, skill_id) VALUES (?, ?)",
-                   [(1, sid(dup)), (2, sid(dup)), (2, sid(head))])
+    d, h = sid(dup), sid(head)
+    # (id, 공고, 기술, 유형, 추출 주체, 검수 상태)
+    reqs = [
+        (1, 1, d, "REQUIRED", "AI", "PENDING"),        # 공고 1: 중복 줄만 → 대표로 옮긴다
+        (2, 2, d, "REQUIRED", "AI", "PENDING"),        # 공고 2: 둘 다 대기, 유형도 같다 → 대표 줄
+        (3, 2, h, "REQUIRED", "AI", "PENDING"),
+        (4, 3, h, "REQUIRED", "AI", "EXCLUDED"),       # 공고 3: 대표 제외·중복 승인 → 중복(승인) 줄이 대표로 남는다
+        (5, 3, d, "PREFERRED", "AI", "APPROVED"),
+        (6, 4, h, "PREFERRED", "AI", "APPROVED"),      # 공고 4: 둘 다 확정 → 높은 유형(중복 REQUIRED)
+        (7, 4, d, "REQUIRED", "AI", "EDITED"),
+        (8, 5, h, "PREFERRED", "AI", "APPROVED"),      # 공고 5: 대표 승인·중복 제외 → 대표 줄
+        (9, 5, d, "REQUIRED", "AI", "EXCLUDED"),
+        (10, 6, h, "REQUIRED", "AI", "EXCLUDED"),      # 공고 6: 대표 제외·중복 대기 → 중복(대기) 줄
+        (11, 6, d, "PREFERRED", "AI", "PENDING"),
+        (12, 7, h, "REQUIRED", "AI", "PENDING"),       # 공고 7: 대표 대기·중복 사람 입력(검수 전) → 중복 줄
+        (13, 7, d, "PREFERRED", "HUMAN", None),
+        (14, 8, h, "REQUIRED", "AI", "APPROVED"),      # 공고 8: 둘 다 확정·유형 같다 → 대표 줄
+        (15, 8, d, "REQUIRED", "AI", "APPROVED"),
+        (16, 9, d, "UNSPECIFIED", "AI", "PENDING"),    # 공고 9: 대표 대기 REQUIRED vs 중복 대기 UNSPECIFIED → 대표 줄
+        (17, 9, h, "REQUIRED", "AI", "PENDING"),
+    ]
+    db.executemany("INSERT INTO posting_requirement (id, posting_id, skill_id, requirement_type, extracted_by, "
+                   "review_status) VALUES (?, ?, ?, ?, ?, ?)", [(i, p, s, t, e, r) for i, p, s, t, e, r in reqs])
     body = render_sql(aliases, merges, with_header=False)
     for _ in range(2):
         db.executescript(body)
     assert sid(dup) is None, "중복 기술이 남았다"
-    rows = db.execute("SELECT posting_id, skill_id FROM posting_requirement ORDER BY posting_id, id").fetchall()
-    assert rows == [(1, sid(head)), (2, sid(head))], rows
+    rows = db.execute("SELECT id, posting_id, skill_id FROM posting_requirement ORDER BY posting_id, id").fetchall()
+    assert rows == [(1, 1, h), (3, 2, h), (5, 3, h), (7, 4, h), (8, 5, h), (11, 6, h), (13, 7, h), (14, 8, h),
+                    (17, 9, h)], rows
     count = db.execute("SELECT COUNT(*) FROM skill_alias").fetchone()[0]
     assert count == len(all_alias), (count, len(all_alias))
     db.close()
