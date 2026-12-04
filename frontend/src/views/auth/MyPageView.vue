@@ -63,7 +63,7 @@ async function withdraw() {
 <template>
   <section>
     <h1>마이페이지</h1>
-    <p><RouterLink :to="{ name: 'Team' }">내 팀</RouterLink></p>
+    <p class="mypage__team"><RouterLink class="mypage__team-link" :to="{ name: 'Team' }">내 팀 보기 →</RouterLink></p>
     <p v-if="error" role="alert">{{ error }}</p><p v-if="message" role="status">{{ message }}</p>
     <form @submit.prevent="accountLoaded && run(saveAccount)">
       <h2>내 정보</h2>
@@ -104,4 +104,12 @@ async function withdraw() {
 <style scoped>
 form { display: grid; gap: .75rem; margin-block: 1.5rem; max-width: 32rem; }
 label { display: block; }
+.mypage__team { margin-block: var(--space-2) 0; }
+.mypage__team-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
 </style>

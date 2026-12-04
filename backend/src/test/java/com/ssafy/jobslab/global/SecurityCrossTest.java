@@ -1,6 +1,7 @@
 package com.ssafy.jobslab.global;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -273,6 +274,76 @@ class SecurityCrossTest {
 		assertThat(list).doesNotContain(SECRET);
 	}
 
+	// ───────────────────────── WD-01 JL11: 팀 공유 경험의 피드백 ─────────────────────────
+	// 팀 상태를 바꾸므로 A·B 대신 행마다 새 사용자를 쓴다. 자세한 경우는 TeamApiTest 가 본다.
+
+	@Test
+	void 다른_팀_팀원은_공유된_경험의_피드백을_읽고_쓸_수_없다() throws Exception {
+		Actor owner = teamUser("cross-t1-owner"), other = teamUser("cross-t1-other");
+		createTeam(owner);
+		long exp = sharedExperience(owner);
+		createTeam(other);
+		assertFeedbackHidden(other, exp, true);
+	}
+
+	@Test
+	void 팀을_나간_사람은_바로_피드백을_읽고_쓸_수_없다() throws Exception {
+		Actor owner = teamUser("cross-t2-owner"), mate = teamUser("cross-t2-mate");
+		String code = createTeam(owner);
+		mvc.perform(as(mate, post("/api/teams/join")).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"inviteCode\":\"" + code + "\"}")).andExpect(status().isOk());
+		long exp = sharedExperience(owner);
+		mvc.perform(as(mate, get("/api/experiences/{id}/feedbacks", exp))).andExpect(status().isOk());
+		mvc.perform(as(mate, delete("/api/teams/me/membership"))).andExpect(status().isNoContent());
+		assertFeedbackHidden(mate, exp, false);
+	}
+
+	@Test
+	void 공유를_끈_경험은_팀원에게_404이고_주인은_200() throws Exception {
+		Actor owner = teamUser("cross-t3-owner"), mate = teamUser("cross-t3-mate");
+		String code = createTeam(owner);
+		mvc.perform(as(mate, post("/api/teams/join")).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"inviteCode\":\"" + code + "\"}")).andExpect(status().isOk());
+		long exp = sharedExperience(owner);
+		mvc.perform(as(owner, delete("/api/teams/me/shares/{id}", exp))).andExpect(status().isNoContent());
+		mvc.perform(as(mate, get("/api/experiences/{id}/feedbacks", exp))).andExpect(status().isNotFound());
+		mvc.perform(as(owner, get("/api/experiences/{id}/feedbacks", exp))).andExpect(status().isOk());
+	}
+
+	Actor teamUser(String loginId) throws Exception {
+		insertUser(loginId, "USER");
+		return login(loginId);
+	}
+
+	/** 팀을 만들고 초대 코드를 돌려준다. */
+	String createTeam(Actor actor) throws Exception {
+		String body = mvc.perform(as(actor, post("/api/teams")).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"교차 팀\"}"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		return JsonPath.read(body, "$.inviteCode");
+	}
+
+	/** 주인의 경험을 하나 만들어 주인이 속한 팀에 공유한다. */
+	long sharedExperience(Actor owner) throws Exception {
+		jdbc.update("INSERT INTO experience(user_id,done_date,type,task) VALUES (?,?,'PROJECT',?)", owner.id(), LocalDate.now(), SECRET + " 팀 공유");
+		long exp = lastId("experience");
+		mvc.perform(as(owner, post("/api/teams/me/shares")).contentType(MediaType.APPLICATION_JSON).content("{\"experienceId\":" + exp + "}"))
+				.andExpect(status().isCreated());
+		return exp;
+	}
+
+	/** GET·POST 피드백이 모두 404 이고, 쓰기가 남지 않았는지 본다. codeCheck 면 오류 코드도 본다. */
+	void assertFeedbackHidden(Actor actor, long exp, boolean codeCheck) throws Exception {
+		var read = mvc.perform(as(actor, get("/api/experiences/{id}/feedbacks", exp))).andExpect(status().isNotFound());
+		var write = mvc.perform(as(actor, post("/api/experiences/{id}/feedbacks", exp)).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"body\":\"hack\"}")).andExpect(status().isNotFound());
+		if (codeCheck) {
+			read.andExpect(jsonPath("$.code").value("EXPERIENCE_NOT_FOUND"));
+			write.andExpect(jsonPath("$.code").value("EXPERIENCE_NOT_FOUND"));
+		}
+		assertThat(read.andReturn().getResponse().getContentAsString()).doesNotContain(SECRET);
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM peer_feedback WHERE experience_id=?", Integer.class, exp)).isZero();
+	}
+
 	// ───────────────────────── NF1306: 역할 (URL 단위) ─────────────────────────
 
 	/** /api/admin/** 전부와 서비스에서 ADMIN 을 확인하는 챌린지 등록·삭제. */
@@ -337,6 +408,7 @@ class SecurityCrossTest {
 				"DELETE /api/challenges/{challenge}/participation", "POST /api/challenges/{challenge}/certifications",
 				"DELETE /api/challenges/{challenge}/certifications?activityType=CHECKIN&activityId=1",
 				"GET /api/postings/gap?jobRoleId=1", "GET /api/postings?sort=recommended", "GET /api/postings?gapOnly=true",
+				"GET /api/teams/me", "POST /api/teams", "GET /api/experiences/{exp}/feedbacks", "DELETE /api/feedbacks/999999",
 				"POST /api/auth/logout")
 				.map(line -> line.split(" ", 2)).map(p -> Arguments.of(p[0], p[1]));
 	}
