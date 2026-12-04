@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { getMyTeam, listShares, teamErrorMessage } from '@/api/teams'
+import { SHARE_PAGE_SIZE, appendSharePage, emptySharePaging, hasMoreShares } from '@/api/teamRules'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseEmpty from '@/components/base/BaseEmpty.vue'
 import BaseSpinner from '@/components/base/BaseSpinner.vue'
@@ -12,17 +13,18 @@ import TeamSharedItem from '@/components/team/TeamSharedItem.vue'
 
 // S-30 팀 (JL11, 회원). 팀이 없으면(GET /teams/me 404 NOT_IN_TEAM) 팀 만들기·합류를 보이고,
 // 있으면 팀 정보와 팀에 공유된 작업(내 것 포함)·피드백을 보인다.
-const SHARE_PAGE = 20
 
 const loading = ref(true)
 const loadError = ref(null)
 const team = ref(null)
 
-const shares = ref([])
-const shareTotal = ref(0)
+// 공유 목록: 받은 항목과 "다음에 요청할 쪽 번호"를 함께 들고 있다(teamRules.appendSharePage).
+const paging = ref(emptySharePaging())
+const shares = computed(() => paging.value.items)
+const shareTotal = computed(() => paging.value.total)
+const hasMore = computed(() => hasMoreShares(paging.value, SHARE_PAGE_SIZE))
 const sharesLoading = ref(false)
 const sharesError = ref(null)
-const hasMore = computed(() => shares.value.length < shareTotal.value)
 
 let seq = 0
 async function load() {
@@ -33,9 +35,8 @@ async function load() {
     const mine = await getMyTeam()
     if (mySeq !== seq) return
     team.value = mine
-    shares.value = []
-    shareTotal.value = 0
-    if (mine) loadShares(true)
+    paging.value = emptySharePaging()
+    if (mine) loadShares()
   } catch (e) {
     if (mySeq !== seq) return
     loadError.value = toApiError(e)
@@ -44,19 +45,16 @@ async function load() {
   }
 }
 
-// 다음 쪽 번호는 "지금까지 받은 개수"로 정한다. 공유가 더해지거나 빠지면 서버 쪽 위치가 밀리므로
-// 쪽 번호를 따로 들고 있으면 한 건을 건너뛴다. 겹쳐 받은 것은 experienceId 로 한 번만 남긴다.
-async function loadShares(reset = false) {
+// 다음 쪽 번호는 중복을 뺀 항목 수로 계산하지 않고 따로 들고 있다. 목록이 중간에 바뀌어 쪽이 겹쳐도
+// (겹친 항목은 한 번만 남는다) 다음 "더 보기"는 항상 다음 쪽을 부른다. 실패하면 번호가 그대로라 같은 쪽을 다시 부른다.
+async function loadShares() {
   const mySeq = seq
-  const base = reset ? [] : shares.value
   sharesLoading.value = true
   sharesError.value = null
   try {
-    const data = await listShares({ page: Math.floor(base.length / SHARE_PAGE), size: SHARE_PAGE })
+    const data = await listShares({ page: paging.value.nextPage, size: SHARE_PAGE_SIZE })
     if (mySeq !== seq) return
-    const seen = new Set(base.map((s) => s.experienceId))
-    shares.value = [...base, ...data.content.filter((s) => !seen.has(s.experienceId))]
-    shareTotal.value = data.totalElements ?? shares.value.length
+    paging.value = appendSharePage(paging.value, data, SHARE_PAGE_SIZE)
   } catch (e) {
     if (mySeq !== seq) return
     const err = toApiError(e)
@@ -76,16 +74,14 @@ function onJoined(joined) {
   }
   seq++
   team.value = joined
-  shares.value = []
-  shareTotal.value = 0
-  loadShares(true)
+  paging.value = emptySharePaging()
+  loadShares()
 }
 
 function onLeft() {
   seq++
   team.value = null
-  shares.value = []
-  shareTotal.value = 0
+  paging.value = emptySharePaging()
 }
 
 function onCountChanged(experienceId, count) {
@@ -119,7 +115,7 @@ onMounted(load)
         <p class="shared__lead">팀원에게는 한 일·날짜·종류·역량 태그만 보여요. 체크인과 결과물 링크는 보이지 않아요.</p>
 
         <LoadError v-if="sharesError" :message="sharesError.message" :request-id="sharesError.requestId">
-          <BaseButton variant="secondary" size="sm" @click="loadShares(shares.length === 0)">다시 시도</BaseButton>
+          <BaseButton variant="secondary" size="sm" @click="loadShares">다시 시도</BaseButton>
         </LoadError>
 
         <BaseEmpty
@@ -139,7 +135,7 @@ onMounted(load)
         </ul>
 
         <div v-if="sharesLoading" class="page__center"><BaseSpinner /></div>
-        <BaseButton v-else-if="hasMore && !sharesError" variant="secondary" size="sm" @click="loadShares()">
+        <BaseButton v-else-if="hasMore && !sharesError" variant="secondary" size="sm" @click="loadShares">
           더 보기
         </BaseButton>
       </section>

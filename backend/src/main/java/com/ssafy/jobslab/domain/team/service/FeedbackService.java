@@ -25,9 +25,12 @@ import com.ssafy.jobslab.global.error.ApiException;
  * 채택·채택 취소는 경험 주인만 한다. 주인이 아니어도 볼 수 있는 사람이면 403 NOT_OWNER, 볼 수 없는 사람이면 404 다.
  * 채택은 화면에 "채택한 피드백"으로 보이기만 한다. 분석 점수·근거·AI 브리핑 계산에는 들어가지 않는다.
  * <p>
- * 잠금 순서: 쓰기는 users 행(작성자) → experience 행. 경험 삭제·수정(ExperienceService)도 users → experience 라 겹치면
- * 그쪽이 끝날 때까지 기다렸다가 404 가 된다(FK 오류 500 이 아니라). 채택·삭제는 피드백 행만 잠그고 경험 행은 잠그지 않는다
- * (경험 삭제가 experience → peer_feedback 순으로 잡으므로 거꾸로 잡으면 교착이 생긴다).
+ * 잠금 순서: 쓰기는 users 행(작성자) → team 행 → experience 행이다. TeamService 의 합류·공유·공유 취소·나가기도
+ * 모두 users → team → experience 라서 거꾸로 잡는 곳이 없다. 쓰기가 experience 를 먼저 잡으면 안 되는 이유: MySQL(InnoDB)은
+ * peer_feedback 를 넣을 때 FK(team_id) 검사로 team 행에 공유 잠금을 걸어서, "team 을 잡고 experience 를 기다리는" 공유 취소와
+ * "experience 를 잡고 team 을 기다리는" 쓰기가 서로 기다리는 교착이 된다(실제 MySQL 에서 500 으로 재현했다).
+ * 경험 삭제·수정(ExperienceService)은 users → experience 라 겹치면 그쪽이 끝날 때까지 기다렸다가 404 가 된다(FK 오류 500 이 아니라).
+ * 채택·삭제는 피드백 행 하나만 잠그고 다른 행을 기다리지 않으므로 순서에 끼지 않는다.
  */
 @Service
 @Transactional
@@ -69,9 +72,12 @@ public class FeedbackService {
 		if (ownerId == userId) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "OWN_EXPERIENCE", "내 기록에는 피드백을 쓸 수 없어요.");
 		}
+		// 팀 확인은 잠그지 않고 먼저 한다(공유되지 않은 경험의 행을 괜히 잠그지 않으려고). 내 users 행을 잠갔으니 내 팀은 바뀌지 않는다.
 		long teamId = mapper.findTeamIdByUser(userId).filter(t -> mapper.countShare(t, experienceId) > 0)
 				.orElseThrow(TeamService::experienceNotFound);
-		// 경험 행을 잠근 뒤 공유를 다시 본다. 주인이 그 사이 공유를 끄거나 경험을 지웠으면 404 가 된다.
+		// team → experience 순으로 잠그고(다른 경로와 같은 순서), 잠근 뒤 공유를 다시 본다.
+		// 주인이 그 사이 공유를 끄거나 경험을 지웠으면 404 가 된다.
+		mapper.lockTeam(teamId).orElseThrow(TeamService::experienceNotFound);
 		ExperienceLock experience = mapper.lockExperience(experienceId).orElseThrow(TeamService::experienceNotFound);
 		if (mapper.countShare(teamId, experienceId) == 0) {
 			throw TeamService.experienceNotFound();

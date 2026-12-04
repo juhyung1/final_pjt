@@ -80,3 +80,38 @@ export function feedbackActions(item, { isOwner }) {
 export function memberCountLabel(count) {
   return `${count}명 / 최대 ${TEAM_CAPACITY}명`
 }
+
+/** 공유 목록 한 쪽의 크기. 서버 상한(50) 안이다. */
+export const SHARE_PAGE_SIZE = 20
+
+/** 공유 목록 쪽 넘김 상태: items 는 지금까지 받은 것, nextPage 는 다음에 요청할 쪽 번호, ended 는 서버 끝에 닿았는지. */
+export function emptySharePaging() {
+  return { items: [], nextPage: 0, total: 0, ended: false }
+}
+
+/**
+ * 받은 한 쪽(data = 서버 페이지 응답)을 이어 붙인다. 다음 쪽 번호는 받은 개수가 아니라 요청한 쪽 번호에서 하나 올린다.
+ * 목록이 중간에 바뀌어(공유가 더해지거나 빠져) 쪽이 겹쳐도 다음 요청은 항상 다음 쪽을 부르고, 겹친 것은 experienceId 로 한 번만 남긴다.
+ * 받은 개수가 한 쪽보다 적으면 서버 끝이다(빈 쪽 포함).
+ */
+export function appendSharePage(paging, data, size = SHARE_PAGE_SIZE) {
+  const content = Array.isArray(data?.content) ? data.content : []
+  const seen = new Set(paging.items.map((s) => s.experienceId))
+  const items = [...paging.items]
+  for (const share of content) {
+    if (seen.has(share.experienceId)) continue
+    seen.add(share.experienceId)
+    items.push(share)
+  }
+  return {
+    items,
+    nextPage: paging.nextPage + 1,
+    total: data?.totalElements ?? items.length,
+    ended: content.length < size,
+  }
+}
+
+/** "더 보기"를 보일지: 서버 끝에 닿지 않았고, 서버가 알려 준 전체 개수에 아직 못 미치는 쪽까지만 요청했을 때. */
+export function hasMoreShares(paging, size = SHARE_PAGE_SIZE) {
+  return !paging.ended && paging.nextPage * size < paging.total
+}

@@ -3,12 +3,16 @@ import test from 'node:test'
 import {
   FEEDBACK_MAX,
   INVITE_CODE_ALPHABET,
+  SHARE_PAGE_SIZE,
   TEAM_CAPACITY,
   TEAM_ERROR_MESSAGES,
   TEAM_NAME_MAX,
   adoptedFeedbacks,
+  appendSharePage,
   canWriteFeedback,
+  emptySharePaging,
   feedbackActions,
+  hasMoreShares,
   memberCountLabel,
   normalizeInviteCode,
   teamErrorMessage,
@@ -100,4 +104,83 @@ test('지우기는 쓴 사람만, 채택은 기록 주인만 보인다', () => {
 test('팀원 수 문구에 정원이 들어간다', () => {
   assert.equal(TEAM_CAPACITY, 10)
   assert.equal(memberCountLabel(3), '3명 / 최대 10명')
+})
+
+// ---- 공유 목록 쪽 넘김 ----
+// 서버처럼 "최근 공유 순" 배열을 쪽으로 자르는 가짜. 최근 것이 앞에 온다.
+function fakeServer(ids) {
+  return {
+    ids,
+    page(page, size) {
+      return {
+        content: this.ids.slice(page * size, page * size + size).map((experienceId) => ({ experienceId })),
+        totalElements: this.ids.length,
+      }
+    },
+  }
+}
+
+// "더 보기"를 hasMore 가 거짓이 될 때까지 누른다. 요청한 쪽 번호를 모아 돌려준다.
+function pressMoreUntilEnd(server, paging, size, beforeEach = () => {}) {
+  const requested = []
+  while (hasMoreShares(paging, size)) {
+    beforeEach(requested.length)
+    requested.push(paging.nextPage)
+    paging = appendSharePage(paging, server.page(paging.nextPage, size), size)
+    assert.ok(requested.length < 20, '끝나지 않고 계속 요청한다')
+  }
+  return { paging, requested }
+}
+
+test('공유 목록: 중간에 공유가 더해져 쪽이 겹쳐도 다음 클릭은 다음 쪽을 부른다', () => {
+  const size = 20
+  // 최근 순 45건(id 45 → 1). 첫 쪽(20건)을 받은 뒤 새 공유(id 46)가 맨 앞에 더해진다.
+  const server = fakeServer(Array.from({ length: 45 }, (_, i) => 45 - i))
+  let paging = appendSharePage(emptySharePaging(), server.page(0, size), size)
+  assert.equal(paging.items.length, 20)
+  assert.equal(paging.nextPage, 1)
+  server.ids.unshift(46)
+
+  // 두 번째 쪽은 첫 쪽의 마지막 한 건(id 26)과 겹친다. 겹친 것은 한 번만 남는다.
+  paging = appendSharePage(paging, server.page(paging.nextPage, size), size)
+  assert.equal(paging.items.length, 39)
+  assert.equal(new Set(paging.items.map((s) => s.experienceId)).size, 39)
+  assert.equal(paging.nextPage, 2)
+
+  // 중복 제거 뒤 개수(39)로 쪽을 계산하면 floor(39/20)=1 로 같은 쪽을 또 불러 영영 못 나간다. 지금은 2 쪽을 부른다.
+  assert.ok(hasMoreShares(paging, size))
+  const requested = paging.nextPage
+  paging = appendSharePage(paging, server.page(paging.nextPage, size), size)
+  assert.equal(requested, 2)
+  assert.equal(paging.items.length, 45)
+  assert.equal(paging.nextPage, 3)
+  assert.equal(hasMoreShares(paging, size), false)
+})
+
+test('공유 목록: 겹치거나 빠져 받은 개수가 전체보다 적어도 "더 보기"가 끝나고 같은 쪽을 되풀이하지 않는다', () => {
+  const size = 5
+  // 17건이 19건(2건 더해짐, 4쪽)이나 14건(3건 빠짐, 3쪽)으로 바뀐다.
+  for (const [change, expected] of [['add', [1, 2, 3]], ['remove', [1, 2]]]) {
+    const server = fakeServer(Array.from({ length: 17 }, (_, i) => 17 - i))
+    const first = appendSharePage(emptySharePaging(), server.page(0, size), size)
+    if (change === 'add') server.ids.unshift(18, 19)
+    else server.ids.splice(0, 3)
+    const { paging, requested } = pressMoreUntilEnd(server, first, size)
+    assert.deepEqual(requested, expected, `${change}: 남은 쪽을 번호 순서대로 한 번씩 부른다`)
+    assert.equal(hasMoreShares(paging, size), false)
+    assert.equal(new Set(paging.items.map((s) => s.experienceId)).size, paging.items.length)
+  }
+})
+
+test('공유 목록: 쪽 번호는 응답이 한 번 올 때마다 하나씩 오르고 빈 쪽이면 끝난다', () => {
+  assert.deepEqual(emptySharePaging(), { items: [], nextPage: 0, total: 0, ended: false })
+  const empty = appendSharePage(emptySharePaging(), { content: [], totalElements: 0 })
+  assert.equal(empty.nextPage, 1)
+  assert.equal(hasMoreShares(empty), false)
+  // 전체 개수가 알려 준 것보다 쪽이 일찍 비면(그 사이 줄었다) 전체 개수에 못 미쳐도 멈춘다.
+  const shrunk = appendSharePage(emptySharePaging(), { content: [], totalElements: 99 }, SHARE_PAGE_SIZE)
+  assert.equal(hasMoreShares(shrunk), false)
+  // totalElements 가 없는 응답은 받은 개수를 전체로 본다.
+  const noTotal = appendSharePage(emptySharePaging(), { content: [{ experienceId: 1 }] }, 20)
+  assert.equal(noTotal.total, 1)
 })

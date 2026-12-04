@@ -35,7 +35,8 @@ import com.ssafy.jobslab.global.error.ApiException;
  * 여기서는 상태 규칙(이미 팀 있음·정원·없는 코드)을 본다.
  * <p>
  * 잠금 순서는 모든 변경 요청이 같다: users 행(AnalysisInputLock, 팔로우·탈퇴와 같은 FOR UPDATE + ACTIVE 재확인)
- * → team 행 → experience 행. 거꾸로 잡는 곳이 없어 교착이 생기지 않는다(경험 삭제는 users → experience → 공유·피드백 행).
+ * → team 행 → experience 행. 피드백 쓰기(FeedbackService.create)도 같은 순서고 거꾸로 잡는 곳이 없어 교착이 생기지 않는다
+ * (경험 삭제는 users → experience → 공유·피드백 행이고 team 행은 잡지 않는다).
  * team 행 잠금은 같은 팀에 동시에 합류해도 정원(10명)이 넘지 않게 하고, 마지막 팀원이 나가 팀을 지우는 순간
  * 합류가 겹쳐도 팀이 지워지다 FK 오류가 나지 않게 한다. 팀·합류·공유 변경은 잠근 뒤의 값을 봐야 하므로
  * READ_COMMITTED 다(MySQL 기본 REPEATABLE READ 는 먼저 읽은 스냅샷을 끝까지 쓴다. 팔로우와 같은 이유).
