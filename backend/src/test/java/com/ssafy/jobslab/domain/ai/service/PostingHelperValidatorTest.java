@@ -61,6 +61,68 @@ class PostingHelperValidatorTest {
 				"{\"competencyId\":4,\"text\":\"문장\"}"), INPUT).error()).isEqualTo("UNKNOWN_GAP_COMPETENCY");
 	}
 
+	static final PostingHelperPrompt.Input RICH = new PostingHelperPrompt.Input(7,
+			"{\"posting\":{\"title\":\"백엔드 신입 채용\"},\"requirements\":[{\"id\":\"REQ-5\",\"name\":\"Spring Boot\","
+					+ "\"quote\":\"Spring Boot 3년 이상, 처리량 3.5배, 월 1,000건\"}],"
+					+ "\"experiences\":[{\"id\":\"EXP-20\",\"date\":\"2026-11-02\",\"title\":\"회원 API 만들기\"}],"
+					+ "\"gaps\":[{\"competencyId\":3,\"name\":\"메시지 처리\"}]}",
+			Map.of("EXP-20", "회원 API 만들기"), Map.of("REQ-5", "Spring Boot"),
+			List.of(new Gap(3, "메시지 처리", "REQUIRED")), true);
+
+	static boolean numberFails(String summary) {
+		return "NUMBER_NOT_IN_INPUT".equals(PostingHelperValidator.validate(MAPPER, answer(summary,
+				Q.replace("EXP-12", "EXP-20"), ""), RICH).error());
+	}
+
+	@Test
+	void 날짜_안_숫자로_지어낸_수는_실패() {
+		assertThat(numberFails("20년 경력자를 찾습니다")).isTrue();
+		assertThat(numberFails("2026년 경력")).isTrue();
+		assertThat(numberFails("11개월")).isTrue();
+		assertThat(numberFails("2명")).isTrue();
+	}
+
+	@Test
+	void 근거_id_안_숫자는_출력에서도_입력에서도_무시() {
+		assertThat(numberFails("EXP-20 경험을 살린다")).isFalse();
+		assertThat(numberFails("REQ-99 를 본다")).isFalse();
+		assertThat(numberFails("20개를 만들었다")).isTrue(); // id EXP-20 의 20 은 근거가 아니다
+		assertThat(numberFails("5개 요구")).isTrue(); // REQ-5 의 5 도 근거가 아니다
+	}
+
+	@Test
+	void 입력_텍스트에_있는_수는_통과() {
+		assertThat(numberFails("Spring Boot 3년 이상을 요구합니다")).isFalse();
+		assertThat(numberFails("처리량 3.5배")).isFalse();
+		assertThat(numberFails("월 1,000건")).isFalse();
+		assertThat(numberFails("월 1000건")).isFalse();
+	}
+
+	@Test
+	void 부분_일치는_거부() {
+		assertThat(numberFails("30년")).isTrue(); // 3 은 있지만 30 은 없다
+		assertThat(numberFails("35배")).isTrue();
+		assertThat(numberFails("3.50배")).isFalse(); // 같은 값
+		assertThat(numberFails("3.6배")).isTrue();
+		assertThat(numberFails("1,00건")).isTrue();
+		assertThat(numberFails("100건")).isTrue();
+	}
+
+	@Test
+	void 수_추출은_소수_쉼표_id_날짜를_구분한다() {
+		assertThat(NumericClaims.numbersIn("3, 3.5, 1,000 그리고 2026-11-02 EXP-20 CHK-7"))
+				.containsExactlyInAnyOrder(new java.math.BigDecimal("3"), new java.math.BigDecimal("3.5"),
+						new java.math.BigDecimal("1E+3"));
+		assertThat(NumericClaims.numbersIn("20년")).doesNotContain(new java.math.BigDecimal("2026"));
+	}
+
+	@Test
+	void 입력_집합은_id_date_competencyId_필드를_뺀다() {
+		assertThat(NumericClaims.numbersInJson(MAPPER, RICH.inputJson()))
+				.containsExactlyInAnyOrder(new java.math.BigDecimal("3"), new java.math.BigDecimal("3.5"),
+						new java.math.BigDecimal("1E+3"));
+	}
+
 	@Test
 	void 입력에_없는_숫자는_실패() {
 		assertThat(PostingHelperValidator.validate(MAPPER, answer("지원자의 87%가 합격", Q, ""), INPUT).error())
