@@ -1,6 +1,6 @@
 // 홈(JL12)의 mock 응답: GET /home. adapter.js 가 불러 쓴다.
 // 따로 가짜 값을 두지 않고 경험·실험·공고 mock 이 지금 가진 값을 모아 만든다. 그래서 다른 화면에서 고친 내용이 홈에 그대로 보인다.
-// 응답 모양은 백엔드 HomeResponse 와 같고 api/home.js 가 읽는다.
+// 응답 모양은 백엔드 HomeResponse 와 같고 api/home.ts 가 읽는다.
 import { peekExperienceData, handleExperienceRequest } from './experiences'
 import { handleExperimentRequest } from './experiments'
 import { handlePostingRequest } from './postings'

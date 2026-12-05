@@ -9,10 +9,23 @@
 //     savedPostings: [{ postingId | id, title, company, expiresAt, expired }]   // 최대 3건
 //   }
 import http from './http'
+import type {
+  Home,
+  HomeExperience,
+  HomeExperiment,
+  HomeNotice,
+  HomeNoticeCode,
+  HomePosting,
+  RawHome,
+  RawHomeExperience,
+  RawHomeExperiment,
+  RawHomeNotice,
+  RawHomePosting,
+} from '@/types/home'
 
 // 안내 문구 코드 → 화면 문구와 이동 위치. 서버가 코드만 주므로 문구는 화면이 정한다.
 // to(notice) 가 돌려주는 값은 router.push 에 그대로 넘긴다.
-export const NOTICE_CODES = {
+export const NOTICE_CODES: Record<string, HomeNoticeCode> = {
   FIRST_EXPERIENCE: {
     text: '첫 경험을 기록해 볼까요?',
     actionLabel: '경험 기록하기',
@@ -33,13 +46,13 @@ export const NOTICE_CODES = {
   },
 }
 
-function list(value) {
+function list<T>(value: T[] | null | undefined): T[] {
   return Array.isArray(value) ? value : []
 }
 
 // 안내 문구 한 건. 알려진 코드는 화면 문구, 모르는 코드는 서버가 준 message 가 있을 때만 보여 주고 없으면 뺀다.
-function normalizeNotice(item, index) {
-  const raw = typeof item === 'string' ? { code: item } : (item ?? {})
+function normalizeNotice(item: RawHomeNotice | string, index: number): HomeNotice | null {
+  const raw: RawHomeNotice = typeof item === 'string' ? { code: item } : (item ?? {})
   const code = String(raw.code ?? '')
   const known = NOTICE_CODES[code]
   const message = typeof raw.message === 'string' ? raw.message.trim() : ''
@@ -54,7 +67,7 @@ function normalizeNotice(item, index) {
   }
 }
 
-function normalizeExperience(item) {
+function normalizeExperience(item: RawHomeExperience): HomeExperience {
   return {
     id: item.id,
     doneDate: item.doneDate ?? '',
@@ -63,9 +76,9 @@ function normalizeExperience(item) {
   }
 }
 
-function normalizeExperiment(item) {
+function normalizeExperiment(item: RawHomeExperiment): HomeExperiment {
   return {
-    id: item.id ?? item.experimentId,
+    id: item.id ?? item.experimentId ?? 0,
     task: item.task ?? '',
     status: item.status ?? 'IN_PROGRESS',
     jobRoleName: item.jobRoleName ?? '',
@@ -74,9 +87,9 @@ function normalizeExperiment(item) {
 }
 
 // 저장 공고: 스크랩 모양({ id: 스크랩 id, postingId })이면 postingId 가 공고 id 이고, 공고 모양이면 id 가 공고 id 다.
-function normalizePosting(item) {
+function normalizePosting(item: RawHomePosting): HomePosting {
   return {
-    id: item.postingId ?? item.id,
+    id: item.postingId ?? item.id ?? 0,
     title: item.title ?? '',
     company: item.company ?? '',
     expiresAt: item.expiresAt ?? null,
@@ -86,8 +99,8 @@ function normalizePosting(item) {
 }
 
 /** 응답 필드 이름을 한곳에서 맞춘다(여러 이름으로 와도 받는다). 없는 배열은 빈 배열로 둔다. */
-export function normalizeHome(data) {
-  const d = data ?? {}
+export function normalizeHome(data: RawHome | null | undefined): Home {
+  const d: RawHome = data ?? {}
   const retroExperiments = list(d.retroExperiments ?? d.retroTargets ?? d.needRetroExperiments).map(
     normalizeExperiment,
   )
@@ -95,7 +108,7 @@ export function normalizeHome(data) {
   return {
     notices: list(d.notices ?? d.guides ?? d.messages)
       .map(normalizeNotice)
-      .filter(Boolean),
+      .filter((notice): notice is HomeNotice => notice !== null),
     recentExperiences: list(d.recentExperiences ?? d.recentRecords).map(normalizeExperience),
     // 백엔드는 계획(PLANNED)만 ongoingExperiments 로 준다. 같은 실험이 두 목록에 오면 회고할 쪽에만 둔다.
     ongoingExperiments: list(d.ongoingExperiments ?? d.inProgressExperiments ?? d.activeExperiments)
@@ -107,7 +120,7 @@ export function normalizeHome(data) {
 }
 
 /** JL12 GET /home — 홈 화면에 필요한 값을 한 번에 받는다. 회원 전용. */
-export async function getHome() {
-  const { data } = await http.get('/home')
+export async function getHome(): Promise<Home> {
+  const { data } = await http.get<RawHome>('/home')
   return normalizeHome(data)
 }

@@ -9,7 +9,7 @@ import { cn } from '@/utils/cn'
 // 막대는 숫자의 보조라서 스크린 리더에는 숫자 글자만 읽힌다(색만으로 전달하지 않는다).
 interface CardExperiment {
   task: string
-  budgetMinutes: number
+  budgetMinutes: number | null
   completedDate?: string | null
 }
 

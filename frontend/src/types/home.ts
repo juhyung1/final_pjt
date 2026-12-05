@@ -1,0 +1,107 @@
+// 홈(JL12) 타입. 근거: HomeDtos.java(Notice·RecentExperience·HomeExperiment·SavedPosting·HomeResponse), API 명세 v1.3 2.9절.
+import type { RouteLocationRaw } from 'vue-router'
+import type { ExperienceType } from './experience'
+
+/** 서버 HomeDtos.Notice. 문구는 화면이 code 로 정한다(문자열 배열로 와도 받는다). */
+export interface RawHomeNotice {
+  code?: string | null
+  message?: string | null
+  experienceId?: number | null
+}
+
+/** 서버 HomeDtos.RecentExperience. */
+export interface RawHomeExperience {
+  id: number
+  doneDate?: string | null
+  type?: ExperienceType | null
+  task?: string | null
+}
+
+/** 서버 HomeDtos.HomeExperiment. 이름이 다른 서버를 위해 experimentId 도 받는다. */
+export interface RawHomeExperiment {
+  id?: number
+  experimentId?: number
+  task?: string | null
+  status?: string | null
+  jobRoleName?: string | null
+  budgetMinutes?: number | null
+}
+
+/** 서버 HomeDtos.SavedPosting. 스크랩 모양(id 가 스크랩 id)으로 오면 postingId 가 공고 id 다. */
+export interface RawHomePosting {
+  postingId?: number
+  id?: number
+  title?: string | null
+  company?: string | null
+  expiresAt?: string | null
+  expired?: boolean | null
+}
+
+/**
+ * 서버 HomeDtos.HomeResponse. 아래 이름이 아닌 옛 이름(guides·scraps 등)으로 와도 normalizeHome 이 받는다.
+ */
+export interface RawHome {
+  notices?: (RawHomeNotice | string)[] | null
+  guides?: (RawHomeNotice | string)[] | null
+  messages?: (RawHomeNotice | string)[] | null
+  recentExperiences?: RawHomeExperience[] | null
+  recentRecords?: RawHomeExperience[] | null
+  ongoingExperiments?: RawHomeExperiment[] | null
+  inProgressExperiments?: RawHomeExperiment[] | null
+  activeExperiments?: RawHomeExperiment[] | null
+  retroExperiments?: RawHomeExperiment[] | null
+  retroTargets?: RawHomeExperiment[] | null
+  needRetroExperiments?: RawHomeExperiment[] | null
+  savedPostings?: RawHomePosting[] | null
+  scraps?: RawHomePosting[] | null
+  scrapPostings?: RawHomePosting[] | null
+}
+
+/** 안내 문구 코드 하나의 화면 문구와 이동 위치. to 가 돌려주는 값은 router.push 에 그대로 넘긴다. */
+export interface HomeNoticeCode {
+  text: string
+  actionLabel: string
+  to: (notice: { experienceId: number | null }) => RouteLocationRaw
+}
+
+/** 화면 모양. to 가 없으면 이동 버튼 없이 문구만 보인다. */
+export interface HomeNotice {
+  key: string
+  code: string
+  text: string
+  actionLabel: string
+  to: RouteLocationRaw | null
+}
+
+export interface HomeExperience {
+  id: number
+  doneDate: string
+  type: ExperienceType | ''
+  task: string
+}
+
+export interface HomeExperiment {
+  id: number
+  task: string
+  status: string
+  jobRoleName: string
+  budgetMinutes: number | null
+}
+
+export interface HomePosting {
+  /** 공고 id (스크랩 id 가 아니다). */
+  id: number
+  title: string
+  company: string
+  expiresAt: string | null
+  /** 서버가 정한 마감 여부. 없으면 null 이라 마감 배지가 날짜로 계산한다. */
+  expired: boolean | null
+}
+
+export interface Home {
+  notices: HomeNotice[]
+  recentExperiences: HomeExperience[]
+  ongoingExperiments: HomeExperiment[]
+  retroExperiments: HomeExperiment[]
+  savedPostings: HomePosting[]
+}

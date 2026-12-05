@@ -61,7 +61,7 @@ const BAR = 'block h-0.5 w-5 bg-ink transition-transform'
 
 <template>
   <header
-    class="sticky top-0 z-header border-b border-line-card bg-white"
+    class="sticky top-0 z-header border-b border-line-card bg-white print:hidden"
     @keydown.esc="open = false"
   >
     <div class="container relative flex min-h-14 items-center gap-6 max-md:gap-3 md:min-h-18">
