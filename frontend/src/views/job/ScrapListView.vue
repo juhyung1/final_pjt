@@ -48,6 +48,7 @@ onMounted(load)
 <template>
   <div class="page">
     <h1>{{ tab === 'scraps' ? '관심 공고' : '지원 현황' }}</h1><RouterLink to="/postings">공고 검색하기</RouterLink>
+    <RouterLink to="/schedules">내 일정 보기</RouterLink>
     <div class="tabs" role="group" aria-label="공고 모아보기">
       <BaseButton :aria-pressed="tab === 'scraps'" :variant="tab === 'scraps' ? 'primary' : 'secondary'" @click="selectTab('scraps')">관심 공고</BaseButton>
       <BaseButton :aria-pressed="tab === 'applications'" :variant="tab === 'applications' ? 'primary' : 'secondary'" @click="selectTab('applications')">지원 현황</BaseButton>

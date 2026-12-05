@@ -580,8 +580,44 @@ GET /api/applications?status=APPLIED&page=0&size=20
 - **동시성**: PUT·DELETE는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `application` 행을 잠근다. 같은 사람이 같은 공고에 동시에 저장해도 UNIQUE 충돌(500) 없이 한 줄만 남는다(`201` 한 번, 나머지 `200`). 탈퇴·팔로우·공유와 같은 순서다.
 - **공고 삭제와의 관계**: 공고 FK에 ON DELETE가 없어 지원 상태가 걸린 공고는 운영자가 지울 수 없다(409 `POSTING_IN_USE`). PUT이 공고를 확인한 직후 지워지면 500이 아니라 404 `POSTING_NOT_FOUND`다.
 - **쓰이는 곳**: S-20 "내 공고 관리"와 S-21 "지원 현황" 탭에 표시만 한다. 분석 점수·AI 브리핑·공유·홈 응답에는 쓰이지 않는다(`ApplicationIsolationTest`가 코드가 `application`을 읽지 않음을 지킨다).
-- **삭제 연쇄(미해결)**: 탈퇴하면 이 행도 지워야 하지만 아직 `WithdrawalService`에 없다(이인지 후속, 변경 기록 "미해결").
+- **삭제 연쇄**: 탈퇴하면 이 행도 지워진다(`WithdrawalService`의 `DELETE FROM application WHERE user_id=?`, PR 리뷰 지적으로 같은 PR에서 더했다).
 - **오류 코드**: 새로 생긴 것은 `INVALID_APPLIED_AT`(400)·`APPLICATION_NOT_FOUND`(404). `INVALID_STATUS`·`INVALID_PAGE`·`VALIDATION_FAILED`·`POSTING_NOT_FOUND`·`UNAUTHORIZED`는 기존 코드다. 화면 문구는 `applicationRules.js`의 `APPLICATION_ERROR_MESSAGES`, mock은 `mock/applicationStore.js`.
+
+### 2.18 내 일정 = JL20 (유예린)
+
+공고 마감·면접 같은 내 일정을 등록·수정·삭제하고 날짜 범위로 본다. 모두 회원 전용이고 POST·PATCH·DELETE는 CSRF가 필요하다. 변경 기록은 [JL20 내 일정](ares-0410/changes/2026-12-05-JL20-내-일정.md), 테이블은 [WD-03](ares-0410/changes/2026-12-05-application-user-schedule-테이블.md)다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/schedules` | `from`·`to`(둘 다 필수, `yyyy-MM-dd`, 둘 다 포함) | 200 `{items:[ScheduleItem]}`. 400 `INVALID_DATE_RANGE`(없음·날짜가 아님·`from`이 `to`보다 늦음·366일 초과·2000-01-01~2100-12-31 밖) |
+| POST | `/api/schedules` | `type`·`title`·`scheduleDate`(필수), `scheduleTime`·`memo`·`postingId`(선택) | 201 `ScheduleItem`(`Location` 없음). 400 `INVALID_SCHEDULE_TYPE`·`INVALID_SCHEDULE_DATE`·`INVALID_SCHEDULE_TIME`·`VALIDATION_FAILED`(제목 없음·100자 초과, 메모 501자↑, 공고 번호 0 이하, `fieldErrors`에 칸 이름), 404 `POSTING_NOT_FOUND`, 409 `SCHEDULE_LIMIT` |
+| PATCH | `/api/schedules/{id}` | 만들기와 같은 본문 | 200 `ScheduleItem`. 400은 만들기와 같고, 404 `SCHEDULE_NOT_FOUND`(남의 일정·없는 일정)·`POSTING_NOT_FOUND` |
+| DELETE | `/api/schedules/{id}` | - | 204. 남의 일정·없는 일정·이미 지운 일정은 404 `SCHEDULE_NOT_FOUND` |
+
+```json
+POST /api/schedules   {"type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
+                       "memo": "화상 면접", "postingId": 12}
+201 {"id": 7, "type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
+     "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입"}
+
+GET /api/schedules?from=2026-12-01&to=2026-12-31
+200 {"items": [{"id": 7, "type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
+      "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입"}]}
+```
+
+(예시 값은 가짜다.)
+
+- **값 검사**: `type`은 `DEADLINE`·`INTERVIEW`·`ETC`만(대문자 그대로, 소문자·빈 값은 400 `INVALID_SCHEDULE_TYPE`). `scheduleDate`는 필수이고 `yyyy-MM-dd` 날짜만 받으며 2000-01-01~2100-12-31 밖·없는 날짜는 400 `INVALID_SCHEDULE_DATE`. `scheduleTime`은 선택(없거나 빈 값이면 시각 미정)이고 `HH:mm`(00:00~23:59)만 받으며 초(`09:30:00`)·한 자리 시(`9:30`)·`24:00`은 400 `INVALID_SCHEDULE_TIME`. 제목은 앞뒤 공백을 지운 뒤 1~100자, 메모는 500자까지이고 공백뿐이면 `null`이다. 값 목록에 DB CHECK가 없어 서버가 검사한다. 검사 순서는 제목·메모·공고 번호(본문 검사, `VALIDATION_FAILED`) → 종류 → 날짜 → 시각 → (잠금 뒤) 공고 존재 → 개수 한도다.
+- **통째로 바꾼다**: PATCH는 보낸 값으로 행 전체를 바꾼다. 안 보낸 `scheduleTime`·`memo`·`postingId`는 비운다(스크랩·게시글 PATCH와 같은 방식).
+- **응답 모양**: 키 여덟 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`은 연결한 공고의 **지금** 제목이다(공고 `FK`로 조인, 연결이 없으면 `null`).
+- **목록**: `from`~`to`(둘 다 포함)의 내 일정만, 날짜 → 시각(시각 미정이 그날의 맨 앞) → `id` 순이다. 범위는 366일(윤년 한 해)까지라 한 번에 한 해를 넘게 볼 수 없다. 화면은 한 달씩 부른다.
+- **개수 한도**: 한 사람이 가질 수 있는 일정은 500개다. 500개가 차 있으면 만들기가 409 `SCHEDULE_LIMIT`이고 지우면 다시 만들 수 있다. 사람마다 따로 센다.
+- **소유**: 경로의 `id`가 남의 것이어도 없는 번호와 같은 404 `SCHEDULE_NOT_FOUND`다(존재를 숨긴다). 목록은 항상 로그인한 사람의 행만 읽는다. 일정 404가 공고 404보다 먼저다.
+- **공고 연결**: `postingId`는 선택이고 있으면 존재하는 공고여야 한다(없으면 404 `POSTING_NOT_FOUND`, 번호가 0 이하면 400). 공고 FK에 ON DELETE가 없어 일정이 걸린 공고는 운영자가 지울 수 없다(409 `POSTING_IN_USE`, WD-03). 만들기·바꾸기가 공고를 확인한 직후 지워지면 500이 아니라 404 `POSTING_NOT_FOUND`다.
+- **동시성**: 만들기·바꾸기·지우기는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `user_schedule`을 읽고 쓴다(바꾸기는 내 행도 잠근다). 같은 사람이 한도 바로 아래에서 동시에 만들어도 500개를 넘지 않는다. 탈퇴·팔로우·지원 상태와 같은 순서다.
+- **삭제 연쇄**: 탈퇴하면 내 일정이 모두 지워진다(`WithdrawalService`, `DELETE FROM user_schedule WHERE user_id=?`). 일정을 지워도 공고·지원 상태에는 영향이 없다.
+- **쓰이는 곳**: S-34 "내 일정"에만 표시한다. 분석 점수·AI 브리핑·공유·홈 응답에는 쓰이지 않는다(`ScheduleIsolationTest`가 코드가 `user_schedule`을 읽지 않음을 허용 목록으로 지킨다). 마감 D-1 알림(이인지)이 이 날짜를 읽게 되면 그 코드를 허용 목록에 더한다.
+- **오류 코드**: 새로 생긴 것은 `INVALID_SCHEDULE_TYPE`·`INVALID_SCHEDULE_DATE`·`INVALID_SCHEDULE_TIME`·`INVALID_DATE_RANGE`(400), `SCHEDULE_NOT_FOUND`(404), `SCHEDULE_LIMIT`(409). `VALIDATION_FAILED`·`POSTING_NOT_FOUND`·`UNAUTHORIZED`는 기존 코드다. 화면 문구는 `scheduleRules.js`의 `SCHEDULE_ERROR_MESSAGES`, mock은 `mock/scheduleStore.js`.
 
 ---
 
