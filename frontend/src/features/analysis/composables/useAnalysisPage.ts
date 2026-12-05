@@ -1,0 +1,137 @@
+import { onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { createAnalysis, defaultPeriod, getLatestAnalysis, validatePeriod } from '@/api/analyses'
+import { toApiError } from '@/api/http'
+import { listExperiences } from '@/api/experiences'
+import type { Analysis, AnalysisPeriod } from '@/types/analysis'
+import type { ApiError } from '@/types/api'
+
+/** 분석 실행 실패 안내. 서버 오류(ApiError)이거나 화면이 직접 정한 문구다. */
+export interface RunError {
+  message: string
+  requestId?: string | null
+}
+
+/**
+ * S-10 직무 분석 화면의 데이터와 동작: 최신 분석 읽기, 분석 기간 선택, 분석 실행.
+ * 403 이면 홈으로 보낸다. 오래된 응답이 새 응답을 덮지 않도록 요청마다 번호를 붙인다.
+ */
+export function useAnalysisPage() {
+  const router = useRouter()
+
+  const analysis = ref<Analysis | null>(null)
+  const loading = ref(false)
+  const loaded = ref(false)
+  const error = ref<ApiError | null>(null)
+  const hasRecords = ref<boolean | null>(null) // 분석이 없을 때만 확인한다. 모르면 null
+
+  const running = ref(false)
+  const runError = ref<RunError | null>(null)
+  // 분석 요청이 응답 없이 끊겼을 때 같은 키로 다시 보내려고 기억한다. 서버가 이미 받았어도 분석이 둘이 되지 않는다.
+  let pendingRun: (AnalysisPeriod & { key: string }) | null = null
+
+  // 분석할 기간. 기본은 오늘까지 최근 14일이고, 화면에서 7·14·30일이나 직접 지정으로 바꿀 수 있다.
+  const selectedPeriod = ref<AnalysisPeriod>(defaultPeriod())
+  const periodError = ref('')
+  watch(selectedPeriod, () => {
+    periodError.value = ''
+  })
+
+  let requestSeq = 0
+  async function load() {
+    const seq = ++requestSeq
+    loading.value = true
+    error.value = null
+    try {
+      const data = await getLatestAnalysis()
+      if (seq !== requestSeq) return
+      analysis.value = data
+      if (data === null) await checkRecords(seq)
+    } catch (e) {
+      if (seq !== requestSeq) return
+      const err = toApiError(e)
+      if (err.status === 403) {
+        router.push('/')
+        return
+      }
+      analysis.value = null
+      error.value = err
+    } finally {
+      if (seq === requestSeq) {
+        loading.value = false
+        loaded.value = true
+      }
+    }
+  }
+
+  // 분석이 없을 때, 경험 기록이 하나도 없으면 분석 대신 기록하러 가자고 안내한다.
+  async function checkRecords(seq: number) {
+    try {
+      const page = await listExperiences({ page: 0, size: 1 })
+      if (seq === requestSeq) hasRecords.value = (page.totalElements ?? page.content.length) > 0
+    } catch {
+      // 확인하지 못하면 분석하기를 그대로 보여 준다. 분석을 눌렀을 때 서버가 기록이 없는지 알려 준다.
+      if (seq === requestSeq) hasRecords.value = null
+    }
+  }
+
+  async function runAnalysis() {
+    if (running.value) return
+    running.value = true
+    runError.value = null
+    // 고른 기간을 서버 규칙대로 먼저 검사한다. 틀리면 요청하지 않는다.
+    periodError.value = validatePeriod(selectedPeriod.value)
+    if (periodError.value) {
+      running.value = false
+      return
+    }
+    const period = { ...selectedPeriod.value }
+    if (
+      !pendingRun ||
+      pendingRun.periodStart !== period.periodStart ||
+      pendingRun.periodEnd !== period.periodEnd
+    ) {
+      pendingRun = { ...period, key: crypto.randomUUID() }
+    }
+    try {
+      // 201 응답의 스냅샷을 바로 쓴다. 본문이 없을 때만 최신 분석을 다시 읽는다.
+      const created = (await createAnalysis(period, pendingRun.key)) ?? (await getLatestAnalysis())
+      // 분석을 손에 넣었을 때만 키를 지운다. 못 읽었으면 키를 남겨 두고,
+      // 다시 누르면 같은 키로 보내 서버가 이미 만든 분석을 돌려주게 한다(분석이 두 번 생기지 않는다).
+      if (created) {
+        pendingRun = null
+        analysis.value = created
+        error.value = null
+      } else {
+        runError.value = { message: '분석 결과를 불러오지 못했어요. 다시 눌러 주세요.' }
+      }
+    } catch (e) {
+      const err = toApiError(e)
+      // 서버가 분명히 거절했으면(4xx) 다음에는 새 키로 보낸다. 응답이 끊겼거나 서버 오류면 같은 키를 쓴다.
+      if (err.status >= 400 && err.status < 500) pendingRun = null
+      if (err.status === 403) {
+        router.push('/')
+        return
+      }
+      runError.value = err
+    } finally {
+      running.value = false
+    }
+  }
+
+  onMounted(load)
+
+  return {
+    analysis,
+    loading,
+    loaded,
+    error,
+    hasRecords,
+    running,
+    runError,
+    selectedPeriod,
+    periodError,
+    load,
+    runAnalysis,
+  }
+}
