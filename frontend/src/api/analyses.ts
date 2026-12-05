@@ -93,7 +93,7 @@ const UNKNOWN_HOLD: { text: string; question: string } = {
 }
 
 // 서버가 모르는 값을 줘도 깨지지 않게 문자열로 받아 목록에 있는지 본다.
-const isQuadrant = (value: unknown): value is Quadrant =>
+export const isQuadrant = (value: unknown): value is Quadrant =>
   typeof value === 'string' && value in QUADRANTS
 const isStatus = (value: unknown): value is AnalysisStatus =>
   typeof value === 'string' && value in ANALYSIS_STATUSES

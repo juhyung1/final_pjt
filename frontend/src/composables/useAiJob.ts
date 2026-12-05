@@ -1,33 +1,51 @@
 import { onScopeDispose, ref } from 'vue'
 import http, { toApiError } from '@/api/http'
+import type {
+  AiFeature,
+  AiJobError,
+  AiJobPayload,
+  AiJobResponse,
+  AiJobStartOptions,
+  AiJobStatus,
+} from '@/types/ai'
 
 const POLL_INTERVAL_MS = 2000
 const POLL_TIMEOUT_MS = 60000
 const MAX_POLL_ERRORS = 3
 
+// 마지막 요청. 재시도할 때 같은 내용·같은 Idempotency-Key 로 다시 보내려고 기억한다.
+interface LastRequest {
+  feature: AiFeature
+  payload: AiJobPayload
+  idempotencyKey: string
+  /** EXTRACT(공고 요구 추출)일 때만 */
+  postingId?: number
+}
+
 /**
  * AI 작업 요청 + 폴링 (API 명세 2.6: POST /ai-jobs → 202, GET /ai-jobs/{id} 를 2초 간격, 최대 60초).
  *
  * status: idle · pending · running · succeeded · failed · timeout
- * start(feature, payload): feature 는 BRIEFING · EXPERIMENT · RETRO. payload 는 요청 본문에 그대로 합친다.
+ * start(feature, payload): feature 는 BRIEFING · EXPERIMENT · RETRO 등. payload 는 요청 본문에 그대로 합친다.
  * retry(): 실패면 POST /ai-jobs/{id}/retry, 시간 초과면 같은 작업을 다시 기다리고, 접수 전 실패면 처음부터 다시 요청한다.
  * cancel(): 폴링만 멈추고 idle 로 돌아간다(서버 작업은 취소하지 않는다).
  * jobId: 서버가 접수한 작업 id(접수 전에는 null). 결과를 다른 API 로 읽는 화면(예: 실험 제안 목록)이 쓴다.
+ * TResult: 작업 결과(result)의 모양. feature 마다 달라서 부르는 화면이 정한다.
  */
-export function useAiJob() {
-  const status = ref('idle')
-  const result = ref(null)
-  const error = ref(null)
-  const jobId = ref(null)
+export function useAiJob<TResult = unknown>() {
+  const status = ref<AiJobStatus>('idle')
+  const result = ref<TResult | null>(null)
+  const error = ref<AiJobError | null>(null)
+  const jobId = ref<number | null>(null)
 
-  let lastRequest = null // { feature, payload, idempotencyKey }
-  let timer = null
+  let lastRequest: LastRequest | null = null
+  let timer: ReturnType<typeof setTimeout> | undefined
   let runToken = 0 // cancel/재시작 시 이전 폴링 루프를 무효화한다
   let retryPollOnly = false
 
   function clearTimer() {
     clearTimeout(timer)
-    timer = null
+    timer = undefined
   }
 
   function reset() {
@@ -39,7 +57,11 @@ export function useAiJob() {
   }
 
   // options.idempotencyKey: 같은 작업을 다시 열 때 쓰는 고정 키. 같은 키면 서버가 새로 만들지 않고 기존 작업을 돌려준다(한도도 다시 세지 않음).
-  async function start(feature, payload = {}, options = {}) {
+  async function start(
+    feature: AiFeature,
+    payload: AiJobPayload = {},
+    options: AiJobStartOptions = {},
+  ) {
     reset()
     lastRequest = {
       feature,
@@ -51,22 +73,29 @@ export function useAiJob() {
     return submit()
   }
 
-  async function startExtract(postingId) {
+  async function startExtract(postingId: number) {
     reset()
-    lastRequest = { feature: 'EXTRACT', postingId, idempotencyKey: crypto.randomUUID() }
+    lastRequest = {
+      feature: 'EXTRACT',
+      payload: {},
+      postingId,
+      idempotencyKey: crypto.randomUUID(),
+    }
     jobId.value = null
     status.value = 'pending'
     return submit()
   }
 
   async function submit() {
+    if (!lastRequest) return
+    const request = lastRequest
     const token = ++runToken
     try {
-      const extract = lastRequest.feature === 'EXTRACT'
-      const { data } = await http.post(
-        extract ? `/admin/postings/${lastRequest.postingId}/extract` : '/ai-jobs',
-        extract ? null : { feature: lastRequest.feature, ...lastRequest.payload },
-        { headers: { 'Idempotency-Key': lastRequest.idempotencyKey } },
+      const extract = request.feature === 'EXTRACT'
+      const { data } = await http.post<AiJobResponse<TResult>>(
+        extract ? `/admin/postings/${request.postingId}/extract` : '/ai-jobs',
+        extract ? null : { feature: request.feature, ...request.payload },
+        { headers: { 'Idempotency-Key': request.idempotencyKey } },
       )
       if (token !== runToken) return
       jobId.value = data.id
@@ -78,7 +107,7 @@ export function useAiJob() {
     }
   }
 
-  function poll(token) {
+  function poll(token: number) {
     const deadline = Date.now() + POLL_TIMEOUT_MS
     let errorCount = 0
 
@@ -89,7 +118,7 @@ export function useAiJob() {
         return
       }
       try {
-        const { data } = await http.get(`/ai-jobs/${jobId.value}`)
+        const { data } = await http.get<AiJobResponse<TResult>>(`/ai-jobs/${jobId.value}`)
         if (token !== runToken) return
         errorCount = 0
         applyJob(data)
@@ -108,7 +137,7 @@ export function useAiJob() {
     timer = setTimeout(tick, POLL_INTERVAL_MS)
   }
 
-  function applyJob(job) {
+  function applyJob(job: AiJobResponse<TResult>) {
     if (job.status === 'SUCCEEDED') {
       status.value = 'succeeded'
       result.value = job.result ?? null
@@ -119,13 +148,13 @@ export function useAiJob() {
     }
   }
 
-  function fail(err) {
+  function fail(err: AiJobError) {
     clearTimer()
     error.value = err
     status.value = 'failed'
   }
 
-  function isFinished() {
+  function isFinished(): boolean {
     return ['succeeded', 'failed', 'timeout'].includes(status.value)
   }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { normalizeBriefing } from '@/api/analyses'
+import type { RawBriefing } from '@/types/analysis'
 import { useAiJob } from '@/composables/useAiJob'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -19,7 +20,7 @@ interface Props {
 
 const { analysisId, current = true } = defineProps<Props>()
 
-const ai = useAiJob()
+const ai = useAiJob<RawBriefing>()
 
 // 다른 분석으로 바뀌면 이전 분석의 브리핑은 버린다(서버 작업은 그대로 둔다).
 watch(
@@ -58,7 +59,11 @@ function request() {
         기록이 바뀐 분석에서는 받을 수 없어요. 먼저 다시 분석해 주세요.
       </p>
 
-      <AiStatus :status="ai.status.value" :error="ai.error.value ?? undefined" @retry="ai.retry()" />
+      <AiStatus
+        :status="ai.status.value"
+        :error="ai.error.value ?? undefined"
+        @retry="ai.retry()"
+      />
 
       <BriefingResult v-if="briefing" :briefing="briefing" />
     </div>
