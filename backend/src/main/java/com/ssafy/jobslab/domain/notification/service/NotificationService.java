@@ -1,7 +1,5 @@
 package com.ssafy.jobslab.domain.notification.service;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -18,8 +16,6 @@ import com.ssafy.jobslab.domain.notification.mapper.NotificationMapper;
  */
 @Service
 public class NotificationService {
-
-	private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
 
 	private final NotificationMapper mapper;
 	private final NotificationStream stream;
@@ -60,22 +56,22 @@ public class NotificationService {
 
 	/**
 	 * 받는 사람의 열린 SSE 연결에 새 알림과 안 읽은 수를 보낸다. 이 트랜잭션이 커밋된 뒤에 보낸다(롤백되면 보내지 않는다).
-	 * 알림 한 건은 커밋 전, 같은 트랜잭션 안에서 읽어 둔다. 안 읽은 수는 커밋 뒤에 세어 보낸다:
-	 * 커밋 전에 세면 다른 트랜잭션의 읽음 처리·새 알림을 못 봐서 어긋날 수 있다(Codex 지적, NotificationStream.refreshUnreadCount).
-	 * 연결이 없으면 읽지도 않는다. 실패해도 이미 저장한 알림은 그대로다(AfterCommit 이 로그만 남긴다).
+	 * 연결이 있는지, 알림 한 건, 안 읽은 수를 모두 커밋 뒤에 확인한다. 커밋 전에 "연결 없음"으로 판단하면 그 사이에
+	 * 열린 스트림이 새 알림도 고쳐진 수도 못 받는다(Codex 지적). 안 읽은 수는 NotificationStream.refreshUnreadCount 가
+	 * 회원별 잠금 안에서 센다. 실패해도 이미 저장한 알림은 그대로다(AfterCommit 이 로그만 남긴다).
 	 */
 	private void pushAfterCommit(long recipientId, Long notificationId) {
-		if (notificationId == null || !stream.hasConnections(recipientId)) {
+		if (notificationId == null) {
 			return;
 		}
-		try {
-			mapper.findItem(recipientId, notificationId).ifPresent(item -> AfterCommit.run(() -> {
+		AfterCommit.run(() -> {
+			if (!stream.hasConnections(recipientId)) {
+				return;
+			}
+			mapper.findItem(recipientId, notificationId).ifPresent(item -> {
 				stream.sendNotification(recipientId, item);
 				stream.refreshUnreadCount(recipientId, () -> mapper.countUnread(recipientId));
-			}));
-		} catch (RuntimeException e) {
-			// 실시간 전송 준비가 실패해도 알림 저장은 되돌리지 않는다. 브라우저는 다음 연결·unread-count 로 맞춘다.
-			log.warn("SSE 전송 준비 실패 recipient={} notification={}", recipientId, notificationId, e);
-		}
+			});
+		});
 	}
 }

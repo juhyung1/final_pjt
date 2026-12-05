@@ -80,10 +80,12 @@ public class NotificationQueryService {
 	 * 실제는 0 인 채로 남을 수 있다(Codex 지적). 세기와 보내기는 회원별로 한 줄로 세운다(NotificationStream.refreshUnreadCount).
 	 */
 	private void pushUnreadCountAfterCommit(long userId) {
-		if (!stream.hasConnections(userId)) {
-			return;
-		}
-		AfterCommit.run(() -> stream.refreshUnreadCount(userId, () -> mapper.countUnread(userId)));
+		// 연결이 있는지도 커밋 뒤에 본다. 커밋 전에 "없음"으로 건너뛰면 그 사이에 열린 스트림이 고쳐진 수를 못 받는다(Codex 지적).
+		AfterCommit.run(() -> {
+			if (stream.hasConnections(userId)) {
+				stream.refreshUnreadCount(userId, () -> mapper.countUnread(userId));
+			}
+		});
 	}
 
 	private static ApiException notFound() {
