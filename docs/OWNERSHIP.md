@@ -76,6 +76,7 @@
 | 실험 제안 근거 링크(체크인·공고 문장) | [ProposalCard.vue](../frontend/src/components/experiment/ProposalCard.vue) | [변경 기록](ares-0410/changes/2026-12-03-제안-근거-링크-화면.md) |
 | 관심 공고 마감 배지(서버 `expired`) | [ScrapListView.vue](../frontend/src/views/job/ScrapListView.vue) | [변경 기록](ares-0410/changes/2026-12-03-관심-공고-마감-배지.md) · [트러블슈팅](ares-0410/troubleshooting/2026-12-03-관심-공고-마감-배지.md) |
 | 2단계 통합 점검 (W2-12) | [HomeView.vue](../frontend/src/views/record/HomeView.vue) | [변경 기록](ares-0410/changes/2026-12-03-2단계-통합-점검.md) |
+| 3단계 통합 점검 (W3-05) | [UserProfileView.vue](../frontend/src/views/auth/UserProfileView.vue) | [변경 기록](juhyung1/changes/2026-12-05-3단계-통합-점검.md) |
 | WBS 상태 재동기화 (12/03) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-03-WBS-상태-재동기화.md) |
 | 공백 분석 역량별 공고 링크·공고 검색 역량 칩 (W2-10) | [JobGapView.vue](../frontend/src/views/job/JobGapView.vue) · [PostingListView.vue](../frontend/src/views/job/PostingListView.vue) | [변경 기록](ares-0410/changes/2026-12-03-역량별-공고-링크.md) |
 | W0-08b 팀 합의 확인 (12/03 결정 반영) | [API 명세](직무실험실_API명세_초안_v1.3.md) · [요구사항 정의서](01_요구사항정의서.md) · [WBS](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-03-W0-08b-팀-합의-확인.md) |
