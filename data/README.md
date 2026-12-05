@@ -6,7 +6,7 @@
 | `scripts/` | 원본 → 시드 변환 스크립트 | 포함 |
 | `seed/dictionary_v1/` | 역량 사전 v1 시드 (CSV 5개 + `seed_dictionary_v1.sql`) | 포함 |
 | `seed/postings_v1/` | 공고 40건 (W2-01). `postings_meta.csv` + `bodies/NN.txt` → `job_posting.csv`, `seed_postings_v1.sql` | 포함 |
-| `seed/requirements_v1/` | 조정용 20건의 요구 역량·기술 (`extract-v4` 추출 결과) → `seed_requirements_v1.sql` | 포함 |
+| `seed/requirements_v1/` | 공고 40건의 요구 역량·기술 (`extract-v5` 추출 결과 + 사람 정답 필터) → `seed_requirements_v1.sql` | 포함 |
 
 ## 공고 40건 (`seed/postings_v1/`)
 
@@ -21,16 +21,17 @@ python -I data/scripts/build_postings_v1.py
 
 본문이 비었거나 이메일·전화번호가 남아 있으면 시드를 만들지 않고 해당 id를 알려 준다.
 
-## 조정용 20건 요구 역량·기술 (`seed/requirements_v1/`)
+## 공고 40건 요구 역량·기술 (`seed/requirements_v1/`)
 
-- 새 DB에는 기술·요구 역량이 0건이라 기술 검색·공백 분석·추천 일치율이 비어 보인다. 시연용으로 조정용(TUNE) 20건만 채운다.
-- 입력은 프롬프트 조정 때 실제로 돌린 `eval/extract_tune/extract-v4/*.json`의 검사 통과 항목이다. 서버의 저장 규칙(기술 이름 대소문자 무시로 찾기·없으면 만들기, 공고 안 같은 기술 한 번)을 그대로 따른다.
+- 새 DB에는 기술·요구 역량이 0건이라 기술 검색·공백 분석·추천 일치율이 비어 보인다. 시연용으로 공고 40건(조정용 20 + 평가용 20)을 채운다.
+- 입력은 `eval/extract_tune/extract-v5`·`eval/extract_eval/extract-v5`의 검사 통과 항목이다. 서버의 저장 규칙(기술 이름 대소문자 무시로 찾기·없으면 만들기, 공고 안 같은 기술 한 번)을 그대로 따른다.
+- 사람 정답이 있는 30건(평가용 20 + 조정용 10)은 정답에 있는 기술만 넣고 유형도 정답을 따른다. 기술 이름은 `eval_extract.py`의 정규화·별칭과 A3 기술 별칭(`skill_alias_manual.csv`의 AUTO)으로 맞춘다. 정답이 없는 조정용 10건과 역량만 있는 항목은 v5 그대로다. 자세한 규칙·숫자: [결정 기록](../docs/juhyung1/decisions/2026-12-03-조정용-요구역량-시드.md#1205-40건-갱신-extract-v5--사람-정답-필터)
 - 검수 상태는 `APPROVED`로 넣지만 항목마다 사람이 승인한 것은 아니다.
-- 평가용(EVAL) 20건은 정답을 만들기 전에 보지 않으므로 넣지 않는다. 입력에 섞이면 스크립트가 멈춘다. 평가 뒤 `--with-eval`로 추가한다(정답 `labels.csv`에 20건이 모두 있어야 실행된다).
+- 평가용 정답(`labels.csv`)에 평가용 20건이 모두 있어야 스크립트가 실행된다.
 - 여러 번 넣어도 중복되지 않는다. 이미 쓰던 로컬 DB에는 공고 시드 뒤에 이 파일만 넣으면 된다: `mysql -u <사용자> -p jobslab < data/seed/requirements_v1/seed_requirements_v1.sql`
 
 ```
-python -I data/scripts/build_requirements_tune_v1.py
+python -I -X utf8 data/scripts/build_requirements_tune_v1.py   # 옵션: --version extract-v5(기본) · --no-gold-filter · --tune-only
 ```
 
 ## 원본 받기 (`raw/`에 그대로 둔다)
