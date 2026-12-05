@@ -5,7 +5,7 @@
 // 서버와 같은 규칙: 주소 규칙(githubLinkRules.js 의 parseGithubUrl, 백엔드와 같은 예시표) · 비었으면 400 VALIDATION_FAILED ·
 // 규칙 밖은 400 INVALID_GITHUB_URL · 남의 경험·없는 경험은 404 EXPERIENCE_NOT_FOUND · 같은 주소(대소문자 무시)는 409 ALREADY_LINKED ·
 // 경험당 10개 409 LINK_LIMIT(중복이 먼저) · 떼기는 남의 것·없는 것 404 GITHUB_LINK_NOT_FOUND · 목록은 붙인 순서.
-import { MAX_GITHUB_LINKS, hasGithubLink, parseGithubUrl } from '../githubLinkRules.js'
+import { MAX_GITHUB_LINKS, hasGithubLink, parseGithubUrl } from '../githubLinkRules.ts'
 
 const reply = (status, data = null) => ({ status, data })
 const error = (status, code, message, fieldErrors = []) =>

@@ -14,7 +14,7 @@ import {
   parseGithubUrl,
   precheckGithubUrl,
   safeLinkHref,
-} from '../src/api/githubLinkRules.js'
+} from '../src/api/githubLinkRules.ts'
 
 // GitHub 근거 링크의 주소 규칙(JL16a)이 서버(GithubLinkUrl.java)와 같은지, 미리 거르는 규칙이 서버 순서와 같은지 본다.
 // 예시표는 백엔드 테스트(GithubLinkUrlTest)가 읽는 파일과 같다. 한쪽 규칙만 바뀌면 이 표에서 어긋나 실패한다.

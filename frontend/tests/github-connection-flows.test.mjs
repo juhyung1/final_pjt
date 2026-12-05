@@ -6,8 +6,8 @@ import {
   runDisconnect,
   runLoadConnection,
   runStartConnection,
-} from '../src/api/githubConnectionFlows.js'
-import { GITHUB_GENERIC_ERROR } from '../src/api/githubConnectionRules.js'
+} from '../src/api/githubConnectionFlows.ts'
+import { GITHUB_GENERIC_ERROR } from '../src/api/githubConnectionRules.ts'
 
 // 연결 상태 불러오기·시작·해제가 겹칠 때의 규칙. 화면(.vue)과 네트워크 없이 순수 함수만 본다.
 

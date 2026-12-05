@@ -13,7 +13,7 @@ import {
   profileUrl,
   queryWithoutResult,
   resultBanner,
-} from '../src/api/githubConnectionRules.js'
+} from '../src/api/githubConnectionRules.ts'
 
 // S-33 GitHub 연결 규칙(문구·쿼리 읽기·응답 정리·이동 판단)이 서버 계약과 맞는지 본다.
 
