@@ -40,7 +40,7 @@ const includeExperiences = ref(false)
 const showNickname = ref(false)
 const expiresInDays = ref(DEFAULT_EXPIRY_DAYS)
 
-// 만드는 중·방금 만든 링크({ url, expiresAt })·오류. 모달이 열려 있는 동안을 한 세션으로 세어(shareFlows.js),
+// 만드는 중·방금 만든 링크({ url, expiresAt })·오류. 모달이 열려 있는 동안을 한 세션으로 세어(shareFlows.ts),
 // 응답을 기다리는 사이에 닫았다 다시 열면 옛 요청(옛 공개 범위)의 응답을 버린다.
 const flow = reactive(emptyCreateState())
 const { creating, error, created } = toRefs(flow)

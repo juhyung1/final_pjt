@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { DEMO_TOKENS, createShareStore } from '../src/api/mock/shareStore.js'
-import { shareLimitReached } from '../src/api/shareRules.js'
+import { shareLimitReached } from '../src/api/shareRules.ts'
 
 // 멘토 공유 mock 이 서버(ShareService·SharedViewService)와 같은 규칙으로 답하는지 본다.
 // 사용자: 2(주인) · 3(다른 회원). 분석 44(백엔드·프론트엔드 보류), 45(근거가 지워진 분석)

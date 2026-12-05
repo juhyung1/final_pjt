@@ -30,7 +30,7 @@ import {
   shareStatusOf,
   sharedErrorView,
   sharedScoreKind,
-} from '../src/api/shareRules.js'
+} from '../src/api/shareRules.ts'
 
 const TOKEN = 'a'.repeat(43)
 

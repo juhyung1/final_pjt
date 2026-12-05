@@ -11,7 +11,7 @@ import {
   EXPIRY_DAYS,
   MAX_OPEN_SHARES,
   isWellFormedToken,
-} from '../shareRules.js'
+} from '../shareRules.ts'
 
 const reply = (status, data = null) => ({ status, data })
 const error = (status, code, message, fieldErrors = []) =>
