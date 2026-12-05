@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref, toRefs } from 'vue'
+import { computed, onMounted, reactive, ref, toRefs, watch } from 'vue'
 import { toApiError } from '@/api/http'
 import { todayText } from '@/api/postings'
 import {
@@ -8,6 +8,8 @@ import {
   defaultNewDate,
   deleteSchedule,
   dateLabel,
+  discardIdleDraft,
+  draftFor,
   emptyScheduleState,
   getSchedules,
   groupByDate,
@@ -19,7 +21,9 @@ import {
   runLoadSchedules,
   runSaveSchedule,
   scheduleErrorMessage,
+  scheduleTargetKey,
   scheduleTypeLabel,
+  selectDraftTarget,
   selectScheduleMonth,
   shiftMonth,
   timeLabel,
@@ -74,11 +78,17 @@ function goThisMonth() {
 
 // ---- 입력창(만들기·고치기) ----
 const formOpen = ref(false)
+// 저장하는 중이 아닐 때 입력창을 닫으면 일부러 버린 것이다. 저장 중에 닫은 것만 실패 때 되돌릴 수 있게 초안을 둔다
+watch(formOpen, (isOpen) => {
+  if (!isOpen) discardIdleDraft(state)
+})
 const editing = ref(null)
 
 const choices = ref([])
 const choiceState = reactive({ loaded: false, loading: false, failed: false })
 const choiceOptions = computed(() => postingOptions(choices.value, editing.value))
+// 저장하다 실패해 남겨 둔 입력은 같은 대상(새 일정 또는 같은 일정)의 입력창에만 돌려준다
+const formDraft = computed(() => draftFor(state, scheduleTargetKey(editing.value)))
 
 async function ensureChoices() {
   if (choiceState.loaded || choiceState.loading) return
@@ -96,6 +106,7 @@ async function ensureChoices() {
 
 function openForm(schedule) {
   editing.value = schedule
+  selectDraftTarget(state, scheduleTargetKey(schedule))
   state.notice = ''
   state.saveError = ''
   state.fieldErrors = {}
@@ -111,19 +122,22 @@ function onEdit(field) {
 
 async function onSubmit(form) {
   const id = editing.value?.id ?? null
+  const key = scheduleTargetKey(editing.value)
   const result = await runSaveSchedule(state, form, {
     id,
     send: (payload) => (id === null ? createSchedule(payload) : updateSchedule(id, payload)),
     toError: toApiError,
   })
+  // 응답을 기다리는 사이 다른 대상의 입력창을 열었으면 그 입력창은 건드리지 않는다
+  const sameTarget = scheduleTargetKey(editing.value) === key
   if (result === 'saved') {
-    formOpen.value = false
+    if (sameTarget) formOpen.value = false
     load()
   } else if (result === 'gone') {
     // 다른 곳에서 이미 지운 일정: 오류 문구는 입력창에 두고, 목록은 새로 받아 지워진 모습으로 맞춘다
     load()
-  } else if (result === 'failed') {
-    // 저장 중에 Esc 로 닫았어도 실패 문구가 보이게 다시 연다
+  } else if (result === 'failed' && sameTarget) {
+    // 저장 중에 Esc 로 닫았어도 실패 문구가 보이게 다시 연다. 열 때 남겨 둔 초안(formDraft)이 입력을 되돌린다
     formOpen.value = true
   }
 }
@@ -233,6 +247,7 @@ const NOTICES = {
       v-model="formOpen"
       :schedule="editing"
       :default-date="defaultNewDate(month, today)"
+      :draft="formDraft"
       :choices="choiceOptions"
       :choices-loading="choiceState.loading"
       :choices-failed="choiceState.failed"

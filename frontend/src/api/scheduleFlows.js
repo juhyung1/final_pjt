@@ -5,6 +5,7 @@
 import { fieldErrorsToMap } from './applicationRules.js'
 import {
   buildSchedulePayload,
+  scheduleTargetKey,
   monthOf,
   monthRange,
   isMonthText,
@@ -17,6 +18,8 @@ import {
  * seq 는 번호표다. 불러올 때마다, 그리고 저장·삭제가 성공할 때마다 올라가고, 불러오기 응답은 보낼 때의 번호와 같을 때만 반영한다.
  * 그래서 달을 빨리 넘기거나 저장 직후에 늦게 온 옛 응답이 화면을 되돌리지 못한다. month 는 보고 있는 달(yyyy-MM).
  * notice 는 마지막 동작 결과('created' | 'updated' | 'deleted' | '')이고 화면이 새 동작을 시작하면 지운다.
+ * draft 는 보낸 입력의 복사본 { key, form } 이다(key 는 scheduleTargetKey). 저장이 끝나기 전에 입력창을 닫았다가 저장이 실패해도
+ * 다시 열 때 입력을 되돌리려고 남기고, 저장이 성공하거나 다른 대상의 입력창을 열면 지운다.
  */
 export function emptyScheduleState(month) {
   return {
@@ -31,6 +34,7 @@ export function emptyScheduleState(month) {
     fieldErrors: {},
     deleteError: '',
     notice: '',
+    draft: null,
   }
 }
 
@@ -69,6 +73,28 @@ export function selectScheduleMonth(state, target) {
 }
 
 /**
+ * 입력창을 어떤 대상(scheduleTargetKey)으로 열려 한다. 남겨 둔 초안이 다른 대상의 것이면 지운다(같은 대상이면 그대로 둔다).
+ */
+export function selectDraftTarget(state, key) {
+  if (state.draft && state.draft.key !== key) state.draft = null
+}
+
+/**
+ * 입력창이 닫혔다. 저장하는 중이 아니면 사용자가 일부러 닫은 것이므로 초안을 버린다(다시 열면 빈 입력·저장된 값).
+ * 저장하는 중에 닫았으면 그 저장이 실패했을 때 되돌릴 수 있게 초안을 둔다.
+ */
+export function discardIdleDraft(state) {
+  if (!state.saving) state.draft = null
+}
+
+/**
+ * 이 대상의 입력창에 돌려줄 초안(입력값 객체) 또는 null. 입력창이 열릴 때 formForOpen 에 넘긴다.
+ */
+export function draftFor(state, key) {
+  return state.draft && state.draft.key === key ? state.draft.form : null
+}
+
+/**
  * 일정을 저장한다(id 가 없으면 만들기 POST, 있으면 바꾸기 PATCH). 서버에 묻기 전에 규칙에 안 맞는 입력은 fieldErrors 로 알려 준다.
  * send(payload) 는 정규화한 응답을 돌려주고 toError(e) 는 화면에 둘 오류 값을 만든다.
  * 결과: 'saved' | 'invalid'(입력 오류, 요청 안 보냄) | 'gone'(이미 지워진 일정, 404 SCHEDULE_NOT_FOUND) | 'failed' | 'busy'(다른 저장·삭제 중).
@@ -84,11 +110,14 @@ export async function runSaveSchedule(state, form, { id = null, send, toError = 
     state.saveError = '입력한 내용을 확인해 주세요.'
     return 'invalid'
   }
+  // 요청을 보내기 전에 입력을 초안으로 남긴다. 응답을 기다리는 사이 입력창을 닫아도(Esc·×) 실패하면 입력을 되돌릴 수 있다.
+  state.draft = { key: scheduleTargetKey({ id }), form: { ...form } }
   state.saving = true
   state.saveError = ''
   state.fieldErrors = {}
   try {
     const item = await send(buildSchedulePayload(form))
+    state.draft = null
     state.seq += 1
     state.month = monthOf(item.scheduleDate)
     state.notice = id === null ? 'created' : 'updated'

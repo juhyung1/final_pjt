@@ -7,7 +7,7 @@ import {
   SCHEDULE_TITLE_MAX,
   SCHEDULE_TYPES,
   emptyScheduleForm,
-  formFromSchedule,
+  formForOpen,
   postingChoiceLabel,
 } from '@/api/schedules'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -18,12 +18,15 @@ import BaseTextarea from '@/components/base/BaseTextarea.vue'
 
 // S-34 일정 만들기·고치기 입력창 (JL20). 입력값은 이 안에서만 들고, 저장 버튼을 누르면 submit 으로 값을 부모에 넘긴다.
 // 검사·요청·번호표는 부모(ScheduleView)가 scheduleFlows.js 로 한다. 이 컴포넌트는 칸 그리기와 오류 문구 보이기만 한다.
-// schedule 이 있으면 고치기, 없으면 새 일정(defaultDate 가 날짜 기본값)이다. 열릴 때마다 입력을 새로 채운다.
+// schedule 이 있으면 고치기, 없으면 새 일정(defaultDate 가 날짜 기본값)이다. 열릴 때마다 입력을 새로 채우되,
+// 저장하다 실패해 남겨 둔 입력(draft)이 있으면 그것을 되돌린다(저장하는 동안 Esc·×로 닫았다가 실패해도 입력을 잃지 않게).
 const open = defineModel({ type: Boolean, default: false })
 
 const props = defineProps({
   schedule: { type: Object, default: null },
   defaultDate: { type: String, default: '' },
+  // 저장하다 실패해 남겨 둔 입력(같은 대상일 때만 부모가 넘긴다). 있으면 열 때 저장된 값·빈 칸 대신 이것을 채운다
+  draft: { type: Object, default: null },
   // 공고 연결 선택지 [{ postingId, title, company }] (수정 중인 일정의 연결 공고가 빠졌으면 부모가 더해서 넘긴다)
   choices: { type: Array, default: () => [] },
   choicesLoading: { type: Boolean, default: false },
@@ -37,12 +40,14 @@ const emit = defineEmits(['submit', 'edit'])
 
 const form = reactive(emptyScheduleForm())
 
+// 열릴 때마다 입력을 새로 채운다. 저장하다 실패해 남겨 둔 초안(draft)이 있으면 그것을 되돌린다.
 watch(open, (isOpen) => {
-  if (isOpen)
+  if (isOpen) {
     Object.assign(
       form,
-      props.schedule ? formFromSchedule(props.schedule) : emptyScheduleForm(props.defaultDate),
+      formForOpen({ schedule: props.schedule, defaultDate: props.defaultDate, draft: props.draft }),
     )
+  }
 })
 
 const titleCount = computed(() => form.title.trim().length)

@@ -73,6 +73,22 @@ export function formFromSchedule(schedule) {
 }
 
 /**
+ * 입력창이 무엇을 위한 것인지 가르는 열쇠: 새 일정은 'new', 고치기는 일정 번호 글자('5').
+ * 저장에 실패했을 때 남겨 둔 입력(초안)이 같은 대상의 입력창에만 돌아가게 하려고 쓴다.
+ */
+export const scheduleTargetKey = (schedule) =>
+  schedule?.id === undefined || schedule?.id === null ? 'new' : String(schedule.id)
+
+/**
+ * 입력창을 열 때 채울 값. 남겨 둔 초안(저장하다 실패한 입력)이 있으면 그 복사본, 없으면 고치기는 저장된 값·새 일정은 빈 칸에 기본 날짜.
+ * 초안은 부른 쪽의 객체를 그대로 두지 않고 복사해서 돌려준다(입력창에서 고쳐도 남겨 둔 초안이 바뀌지 않게).
+ */
+export function formForOpen({ schedule = null, defaultDate = '', draft = null } = {}) {
+  if (draft) return { ...draft }
+  return schedule ? formFromSchedule(schedule) : emptyScheduleForm(defaultDate)
+}
+
+/**
  * 입력을 검사한다. 오류가 없으면 빈 배열. 반환 모양은 서버의 fieldErrors 와 같다: [{ field, reason }].
  * 제목·메모는 앞뒤 공백을 지운 뒤 센다(보낼 때도 지운다).
  */

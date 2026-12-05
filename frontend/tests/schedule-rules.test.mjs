@@ -11,6 +11,7 @@ import {
   dateLabel,
   defaultNewDate,
   emptyScheduleForm,
+  formForOpen,
   formFromSchedule,
   groupByDate,
   isScheduleDate,
@@ -24,6 +25,7 @@ import {
   postingChoiceLabel,
   postingOptions,
   scheduleErrorMessage,
+  scheduleTargetKey,
   scheduleTypeLabel,
   shiftMonth,
   timeLabel,
@@ -330,4 +332,51 @@ test('공고 선택지: 수정 중인 일정의 공고가 선택지 밖이면 �
   )
   assert.equal(choices.length, 1)
   assert.equal(postingOptions([], { postingId: 9, postingTitle: '' })[0].title, '연결한 공고')
+})
+
+// ---------- 저장 실패 뒤 입력 되돌리기 ----------
+
+test('입력창 대상 열쇠: 새 일정은 new, 고치기는 일정 번호 글자', () => {
+  assert.equal(scheduleTargetKey(null), 'new')
+  assert.equal(scheduleTargetKey(undefined), 'new')
+  assert.equal(scheduleTargetKey({}), 'new')
+  assert.equal(scheduleTargetKey({ id: 5 }), '5')
+  assert.equal(scheduleTargetKey({ id: 0 }), '0', '번호 0 도 고치기 대상이다')
+  assert.notEqual(scheduleTargetKey({ id: 5 }), scheduleTargetKey({ id: 6 }))
+})
+
+test('입력창을 열 때 채울 값: 초안이 있으면 초안의 복사본, 없으면 고치기는 저장된 값, 새 일정은 빈 칸에 기본 날짜', () => {
+  const saved = normalizeSchedule({
+    id: 3,
+    type: 'DEADLINE',
+    title: '마감',
+    scheduleDate: '2026-12-20',
+    scheduleTime: '18:00',
+    memo: '메모',
+    postingId: 9,
+    postingTitle: '공고',
+  })
+  const draft = {
+    type: 'ETC',
+    title: '쓰던 제목',
+    scheduleDate: '2026-12-21',
+    scheduleTime: '',
+    memo: '쓰던 메모',
+    postingId: '',
+  }
+  // 초안이 있으면 새 일정이든 고치기든 초안을 쓴다
+  assert.deepEqual(formForOpen({ schedule: saved, draft }), draft)
+  assert.deepEqual(formForOpen({ schedule: null, defaultDate: '2026-12-05', draft }), draft)
+  const copy = formForOpen({ draft })
+  assert.notEqual(copy, draft, '초안 객체를 그대로 돌려주지 않는다')
+  copy.title = '입력창에서 고침'
+  assert.equal(draft.title, '쓰던 제목')
+  // 초안이 없으면 지금까지처럼
+  assert.deepEqual(formForOpen({ schedule: saved }), formFromSchedule(saved))
+  assert.deepEqual(
+    formForOpen({ schedule: null, defaultDate: '2026-12-05' }),
+    emptyScheduleForm('2026-12-05'),
+  )
+  assert.deepEqual(formForOpen({ schedule: saved, draft: null }), formFromSchedule(saved))
+  assert.deepEqual(formForOpen(), emptyScheduleForm(''))
 })
