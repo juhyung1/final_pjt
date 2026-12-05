@@ -14,3 +14,4 @@
 - [알림 기반: notification 테이블과 이벤트 리스너 (WD-01)](2026-12-04-WD-01-알림-기반.md)
 - [경험→역량 추천: ai_job SKILL_TAG와 수락·거절 API (WD-01, B1)](2026-12-07-WD-01-역량-추천.md)
 - [프론트엔드 TypeScript·Tailwind 이관 첫 단계: 경험 기록→체크인, 공통 GNB](2026-12-06-프론트엔드-TS-Tailwind-이관-첫-단계.md)
+- [프론트엔드 TypeScript·Tailwind 이관: 분석(S-10 직무 분석·S-11 근거·S-16 변화 흐름)](2026-12-06-프론트엔드-TS-Tailwind-이관-분석.md)

@@ -30,3 +30,4 @@
 | 2026-12-07 | [역량 추천: 채택률 쿼리의 H2 정수 나눗셈과 revision 기준](2026-12-07-WD-01-역량-추천-채택률-쿼리와-revision-기준.md) | WD-01 역량 추천 PR | H2·MySQL 나눗셈 차이, stale 판단의 읽은 시점 revision. 부록 C: Codex P2 두 건(삭제로 한도 우회, 소수 숫자 잘림) |
 | 2026-12-05 | [역량 추천 수락이 분석을 STALE로 만들지 않음](2026-12-05-WD-01-역량-추천-수락-시-분석-STALE.md) | WD-01 임주형 님 리뷰 | 처음 구현에서 빠뜨린 분석 STALE 표시. revision 올리기를 버린 이유, 저장 시 표시와 조회 시 비교 |
 | 2026-12-06 | [프론트엔드 Tailwind 이관: 전역 CSS 레이어·클래스 병합·버튼 기본 모양](2026-12-06-프론트엔드-Tailwind-레이어와-클래스-병합.md) | 브랜치 feature/frontend-ts-tailwind-setup | 레이어 밖 CSS 가 유틸리티를 이김(처음 방식 버림), tailwind-merge 가 커스텀 토큰을 지움, preflight 없는 맨 버튼, prettier 범위 |
+| 2026-12-06 | [프론트엔드 분석 이관: 브리핑 링크 조회 감시 시작 시점, node 테스트의 `.ts` import](2026-12-06-프론트엔드-분석-이관-브리핑-링크와-테스트-import.md) | 브랜치 feature/frontend-ts-tailwind-setup | 분리한 컴포넌트에서 `watch` 가 첫 값에 실행되지 않음(`immediate`), `.ts` 로 옮긴 파일은 값 import 를 상대 경로로만 |
