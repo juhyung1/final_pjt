@@ -3,8 +3,10 @@
  *
  * 레이어 순서를 먼저 선언한다. 나중에 적은 레이어가 이긴다.
  *   theme < base < components < utilities
- * 아직 Tailwind 로 옮기지 않은 화면의 CSS(tokens.css, base.css, 컴포넌트 scoped 스타일)는
- * 레이어 밖(unlayered)이라 위 레이어를 모두 이긴다. 그래서 Tailwind 가 기존 화면을 덮어쓰지 않는다.
+ * 레이어 밖(unlayered) CSS 는 모든 레이어를 이긴다. 그래서 기존 전역 스타일 base.css 는 base 레이어로 넣는다.
+ * 레이어 밖에 두면 `button { color: inherit; font: inherit }` 같은 요소 규칙이 text-primary, text-body-sm 같은
+ * 유틸리티를 덮어써서 Tailwind 로 옮긴 버튼의 색과 글자 크기가 틀어진다.
+ * 아직 옮기지 않은 컴포넌트의 scoped 스타일은 그대로 레이어 밖이라 유틸리티보다 우선한다(기존 화면 유지).
  *
  * preflight(tailwindcss/preflight.css)는 일부러 가져오지 않는다. 이유와 되돌릴 시점은
  * docs/inji0212/changes/2026-12-06-프론트엔드-TS-Tailwind-이관-첫-단계.md 의 "preflight 결정" 참고.
@@ -12,11 +14,18 @@
 @layer theme, base, components, utilities;
 
 @import 'tailwindcss/theme.css' layer(theme);
+@import './base.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 
 /* 클래스 후보는 src 와 index.html 에서만 찾는다(문서·테스트의 예시 코드가 유틸리티로 생성되지 않게). */
 @source '../';
 @source '../../index.html';
+
+/*
+ * 기존 base.css 의 .container(레이아웃 최대 너비)와 이름이 같다. Tailwind 의 .container 는 utilities 레이어라
+ * base 레이어의 것을 이겨 최대 너비를 바꿔 버리므로 만들지 않는다.
+ */
+@source not inline('container');
 
 /*
  * 디자인 토큰. 출처: Figma "최종 화면 및 스크린 플로우"(파일 G3fAFOCpGuwUDiEyE3fL69, 노드 201:6362)의
