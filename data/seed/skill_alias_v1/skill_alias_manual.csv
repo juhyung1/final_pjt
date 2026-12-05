@@ -14,8 +14,8 @@ Spring Batch,스프링 배치,AUTO,한글 표기
 Java,자바,AUTO,한글 표기
 JavaScript,JS,AUTO,널리 쓰는 약어
 JavaScript,자바스크립트,AUTO,한글 표기
-JavaScript,ECMAScript,REVIEW,JavaScript 의 표준 규격 이름. 같은 기술로 묶어도 되는지 확인
-JavaScript,ES6,REVIEW,JavaScript 의 특정 버전 규격. 같은 기술로 묶어도 되는지 확인
+JavaScript,ECMAScript,AUTO,JavaScript 의 표준 규격 이름. 같은 기술로 묶어도 되는지 확인 (12/05 검수: 합침)
+JavaScript,ES6,AUTO,JavaScript 의 특정 버전 규격. 같은 기술로 묶어도 되는지 확인 (12/05 검수: 합침)
 TypeScript,TS,AUTO,널리 쓰는 약어
 TypeScript,타입스크립트,AUTO,한글 표기
 Python,파이썬,AUTO,한글 표기
@@ -25,31 +25,31 @@ React,React.js,AUTO,.js 를 붙인 표기
 React,ReactJS,AUTO,JS 를 붙인 표기
 React,리액트,AUTO,한글 표기
 React Native,리액트 네이티브,AUTO,한글 표기
-React Query,TanStack Query,REVIEW,React Query 의 새 이름(v4 부터). 같은 기술로 묶어도 되는지 확인
+React Query,TanStack Query,AUTO,React Query 의 새 이름(v4 부터). 같은 기술로 묶어도 되는지 확인 (12/05 검수: 합침)
 React Query,리액트 쿼리,AUTO,한글 표기
 Redux,리덕스,AUTO,한글 표기
 Redux,Redux Toolkit,REVIEW,Redux 위의 공식 도구 모음. 같은 기술로 묶어도 되는지 확인
 Vue,Vue.js,AUTO,.js 를 붙인 표기
 Vue,VueJS,AUTO,JS 를 붙인 표기
 Vue,뷰,AUTO,한글 표기
-Vue,Vue3,REVIEW,버전을 붙인 표기. 같은 기술로 묶어도 되는지 확인
+Vue,Vue3,AUTO,버전을 붙인 표기. 같은 기술로 묶어도 되는지 확인 (12/05 검수: 합침)
 Angular,앵귤러,AUTO,한글 표기
 Angular,AngularJS,REVIEW,Angular 1 로 따로 보는 사람이 많다
-Next.js,Next,REVIEW,짧게 쓴 표기
+Next.js,Next,AUTO,짧게 쓴 표기 (12/05 검수: 합침)
 Next.js,NextJS,AUTO,JS 를 붙인 표기
 Next.js,넥스트,AUTO,한글 표기
 Node.js,NodeJS,AUTO,JS 를 붙인 표기
-Node.js,Node,REVIEW,짧게 쓴 표기. 다른 뜻(노드)과 섞일 수 있다
-Node.js,노드,REVIEW,한글 표기. 다른 뜻(노드)과 섞일 수 있다
-NestJS,Nest,REVIEW,짧게 쓴 표기
+Node.js,Node,AUTO,짧게 쓴 표기. 다른 뜻(노드)과 섞일 수 있다 (12/05 검수: 합침)
+Node.js,노드,AUTO,한글 표기. 다른 뜻(노드)과 섞일 수 있다 (12/05 검수: 합침)
+NestJS,Nest,AUTO,짧게 쓴 표기 (12/05 검수: 합침)
 NestJS,네스트JS,AUTO,한글 표기
 Redis,레디스,AUTO,한글 표기
 Kafka,카프카,AUTO,한글 표기
 Kafka,Apache Kafka,AUTO,정식 이름
 Spark,Apache Spark,AUTO,정식 이름
 Spark,스파크,AUTO,한글 표기
-Spark,pyspark,REVIEW,Spark 의 Python 인터페이스. 별도 기술로 볼지 확인
-Spark,PySpark,REVIEW,Spark 의 Python 인터페이스. 별도 기술로 볼지 확인
+Spark,pyspark,AUTO,Spark 의 Python 인터페이스. 별도 기술로 볼지 확인 (12/05 검수: 합침)
+Spark,PySpark,AUTO,Spark 의 Python 인터페이스. 별도 기술로 볼지 확인 (12/05 검수: 합침)
 Airflow,Apache Airflow,AUTO,정식 이름
 Airflow,에어플로,AUTO,한글 표기
 Hadoop,하둡,AUTO,한글 표기
@@ -90,7 +90,7 @@ Istio,이스티오,AUTO,한글 표기
 ArgoCD,Argo CD,AUTO,띄어 쓴 표기
 ArgoCD,아르고CD,AUTO,한글 표기
 Webpack,웹팩,AUTO,한글 표기
-Vite,비트,REVIEW,한글 표기. 다른 뜻과 섞일 수 있다
+Vite,비트,AUTO,한글 표기. 다른 뜻과 섞일 수 있다 (12/05 검수: 합침)
 Storybook,스토리북,AUTO,한글 표기
 Jest,제스트,AUTO,한글 표기
 Playwright,플레이라이트,AUTO,한글 표기
@@ -115,8 +115,8 @@ Protocol Buffers,protobuf,AUTO,대소문자만 다른 표기
 RESTful API,REST API,AUTO,RESTful 을 줄인 표기
 RESTful API,REST,REVIEW,짧게 쓴 표기. API 방식 말고 개념만 가리킬 수 있다
 RESTful API,레스트 API,REVIEW,한글 표기. 같은 기술로 묶어도 되는지 확인
-RDBMS,관계형 데이터베이스,REVIEW,개념 이름. 같은 기술로 묶어도 되는지 확인
-RDBMS,관계형 DB,REVIEW,개념 이름. 같은 기술로 묶어도 되는지 확인
+RDBMS,관계형 데이터베이스,AUTO,개념 이름. 같은 기술로 묶어도 되는지 확인 (12/05 검수: 합침)
+RDBMS,관계형 DB,AUTO,개념 이름. 같은 기술로 묶어도 되는지 확인 (12/05 검수: 합침)
 WebSocket,웹소켓,AUTO,한글 표기
 WebSocket,Web Socket,AUTO,띄어 쓴 표기
 GitHub Copilot,Copilot,REVIEW,짧게 쓴 표기. 다른 Copilot 제품과 섞일 수 있다
@@ -125,9 +125,9 @@ ChatGPT,챗GPT,AUTO,한글 표기
 ChatGPT,챗지피티,AUTO,한글 표기
 Claude,클로드,AUTO,한글 표기
 Vanilla Extract,바닐라 익스트랙트,AUTO,한글 표기
-Yarn Berry,Yarn 2,REVIEW,Yarn Berry 의 다른 이름. 같은 기술로 묶어도 되는지 확인
+Yarn Berry,Yarn 2,AUTO,Yarn Berry 의 다른 이름. 같은 기술로 묶어도 되는지 확인 (12/05 검수: 합침)
 Yarn Berry,Yarn,REVIEW,Yarn 1(Classic)과 섞일 수 있다
-Emotion,이모션,REVIEW,한글 표기. 일반 단어(감정)와 섞일 수 있다
+Emotion,이모션,AUTO,한글 표기. 일반 단어(감정)와 섞일 수 있다 (12/05 검수: 합침)
 Aurora MySQL,Amazon Aurora,REVIEW,MySQL·PostgreSQL 호환판이 따로 있다
 DocumentDB,Amazon DocumentDB,AUTO,정식 이름
 AI agent,AI 에이전트,REVIEW,개념 이름. 기술 이름으로 볼지부터 확인
