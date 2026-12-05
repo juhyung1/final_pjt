@@ -36,7 +36,7 @@
 - 네이밍: 컴포넌트 파일은 `PascalCase.vue`, TS 파일은 `camelCase.ts`, Boolean 변수는 `is`·`has`·`can` 접두사를 쓴다.
 
 ## 4. 기존 코드와의 관계
-- 이관 중이다. 도구(TypeScript 6.0, vue-tsc, Tailwind 4, clsx, tailwind-merge)와 ESLint·빌드 설정은 들어와 있고, 경험 기록·체크인·직무 분석(S-10·S-11·S-16)·실험(S-12~S-16) 화면과 공통 GNB·푸터를 옮겼다. 현황과 남은 파일은 [이관 기록](../docs/inji0212/changes/2026-12-06-프론트엔드-TS-Tailwind-이관-첫-단계.md)에 있다.
+- 이관 중이다. 도구(TypeScript 6.0, vue-tsc, Tailwind 4, clsx, tailwind-merge)와 ESLint·빌드 설정은 들어와 있고, 경험 기록·체크인·직무 분석(S-10·S-11·S-16)·실험(S-12~S-16)·공고·직무·관심 공고·자소서(S-17~S-22·S-35) 화면과 공통 GNB·푸터를 옮겼다. 현황과 남은 파일은 [이관 기록](../docs/inji0212/changes/2026-12-06-프론트엔드-TS-Tailwind-이관-첫-단계.md)에 있다.
 - 디자인 값은 `src/styles/tokens.css` 의 `--ds-*` 에만 적는다. `src/styles/main.css` 의 `@theme inline` 이 이름만 붙인다. 토큰을 더하면 `src/utils/cn.ts` 의 토큰 이름 목록도 고친다.
 - 새 공통 UI 는 `components/common/` 에 만든다. 옛 `components/base/` 는 안 옮긴 화면이 쓰니 건드리지 않고, 화면을 다 옮기면 지운다.
 - 전역 CSS 는 `@layer base` 안에만 추가한다. 레이어 밖 CSS 는 Tailwind 유틸리티를 이긴다. preflight 는 쓰지 않으므로 맨 `<button>` 은 `BaseTextButton`·`BaseCloseButton` 을 쓴다.
