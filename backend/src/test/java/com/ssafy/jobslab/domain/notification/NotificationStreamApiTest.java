@@ -18,6 +18,7 @@ import java.util.UUID;
 
 import jakarta.servlet.http.Cookie;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -82,6 +83,11 @@ class NotificationStreamApiTest {
         return stream.getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 
+    /** 전송은 커밋 뒤 별도 스레드(AfterCommit)에서 하므로 도착을 기다린다. 부정 확인(안 온다)은 보낼 일이 아예 안 생긴 경우에만 즉시 본다. */
+    void awaitBody(MvcResult stream, java.util.function.Predicate<String> condition) {
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(5)).untilAsserted(() -> assertThat(condition.test(body(stream))).as(body(stream)).isTrue());
+    }
+
     MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder builder, Me me) {
         return builder.session(me.session()).cookie(me.csrf()).header("X-XSRF-TOKEN", me.csrf().getValue());
     }
@@ -89,6 +95,13 @@ class NotificationStreamApiTest {
     long count(String sql, Object... args) { return db.queryForObject(sql, Long.class, args); }
 
     // ---- 연결 ----
+
+    /** 이 클래스는 @Transactional 이 아니라 직접 커밋하므로, 만든 회원·알림을 지운다. 회원 수를 세는 다른 테스트(AdminUserApiTest 등)를 깨지 않게 한다. */
+    @AfterEach void cleanUp() {
+        String ids = "SELECT id FROM users WHERE login_id LIKE 'sse-%'";
+        db.update("DELETE FROM notification WHERE user_id IN (" + ids + ") OR actor_id IN (" + ids + ")");
+        db.update("DELETE FROM users WHERE login_id LIKE 'sse-%'");
+    }
 
     @Test void 비로그인_연결은_Accept가_event_stream이어도_401_JSON() throws Exception {
         mvc.perform(get("/api/notifications/stream").accept(MediaType.TEXT_EVENT_STREAM)).andExpect(status().isUnauthorized())
@@ -129,7 +142,7 @@ class NotificationStreamApiTest {
         String expected = "id:" + id + "\nevent:notification\ndata: {\"id\":" + id + ",\"type\":\"POST_COMMENT\",\"targetType\":\"POST\",\"targetId\":7,\"actorId\":" + actor
                 + ",\"actorNickname\":\"김멘토\",\"message\":\"내 글에 새 댓글이 달렸어요.\",\"readAt\":null,\"createdAt\":\"";
         for (MvcResult tab : List.of(tab1, tab2)) {
-            assertThat(body(tab)).contains(expected).endsWith("event:unread-count\ndata: {\"count\":1}\n\n");
+            awaitBody(tab, b -> b.contains(expected) && b.endsWith("event:unread-count\ndata: {\"count\":1}\n\n"));
         }
         assertThat(body(others)).doesNotContain("event:notification").doesNotContain("\"count\":1");
     }
@@ -144,8 +157,8 @@ class NotificationStreamApiTest {
         assertThat(body(stream)).isEqualTo(initial);
 
         assertThat(notifications.create(me.id(), NotificationType.FEEDBACK_ADOPTED, TargetType.EXPERIENCE, 1, actor, "FEEDBACK_ADOPTED:77")).isTrue();
+        awaitBody(stream, b -> b.contains("event:notification") && b.endsWith("event:unread-count\ndata: {\"count\":1}\n\n"));
         String afterFirst = body(stream);
-        assertThat(afterFirst).contains("event:notification");
         assertThat(notifications.create(me.id(), NotificationType.FEEDBACK_ADOPTED, TargetType.EXPERIENCE, 1, actor, "FEEDBACK_ADOPTED:77")).isFalse(); // 같은 키
         assertThat(body(stream)).isEqualTo(afterFirst);
     }
@@ -163,13 +176,13 @@ class NotificationStreamApiTest {
 
         mvc.perform(withCsrf(patch("/api/notifications/{id}/read", first), me)).andExpect(status().isOk());
 
-        assertThat(body(tab1)).endsWith("event:unread-count\ndata: {\"count\":1}\n\n");
-        assertThat(body(tab2)).endsWith("event:unread-count\ndata: {\"count\":1}\n\n");
+        awaitBody(tab1, b -> b.endsWith("event:unread-count\ndata: {\"count\":1}\n\n"));
+        awaitBody(tab2, b -> b.endsWith("event:unread-count\ndata: {\"count\":1}\n\n"));
 
         mvc.perform(withCsrf(patch("/api/notifications/read-all"), me)).andExpect(status().isOk()).andExpect(jsonPath("$.updatedCount").value(1));
 
-        assertThat(body(tab1)).endsWith("event:unread-count\ndata: {\"count\":0}\n\n");
-        assertThat(body(tab2)).endsWith("event:unread-count\ndata: {\"count\":0}\n\n");
+        awaitBody(tab1, b -> b.endsWith("event:unread-count\ndata: {\"count\":0}\n\n"));
+        awaitBody(tab2, b -> b.endsWith("event:unread-count\ndata: {\"count\":0}\n\n"));
     }
 
     // ---- 상한·종료 ----

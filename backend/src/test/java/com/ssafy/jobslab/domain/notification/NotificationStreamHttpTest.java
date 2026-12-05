@@ -15,6 +15,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -100,6 +101,13 @@ class NotificationStreamHttpTest {
         String login = "sse-http-" + UUID.randomUUID();
         db.update("INSERT INTO users(login_id,password_hash,name,nickname) VALUES (?,?,?,?)", login, encoder.encode("password123"), "name", "닉네임");
         return login;
+    }
+
+    /** 이 클래스는 @Transactional 이 아니라 직접 커밋하므로, 만든 회원·알림을 지운다. 회원 수를 세는 다른 테스트(AdminUserApiTest 등)를 깨지 않게 한다. */
+    @AfterEach void cleanUp() {
+        String ids = "SELECT id FROM users WHERE login_id LIKE 'sse-http-%'";
+        db.update("DELETE FROM notification WHERE user_id IN (" + ids + ") OR actor_id IN (" + ids + ")");
+        db.update("DELETE FROM users WHERE login_id LIKE 'sse-http-%'");
     }
 
     @Test void 진짜_HTTP로_연결하면_헤더_첫_이벤트_새_알림_한글이_줄_단위로_온다() throws Exception {
