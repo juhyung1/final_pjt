@@ -40,6 +40,7 @@
 | 2026-12-03 | W3-02 게시판 화면 S-23·S-24·S-25 | 빈 화면이던 세 화면을 만든다. S-23은 게시판 탭·직무·검색어·페이지를 주소에 두고 최신순 20개씩 보여 준다. S-25 후기 작성은 유예린과 공동 | [변경](changes/2026-12-03-게시판-화면.md) · [트러블슈팅](troubleshooting/2026-12-03-화면-늦은-응답-13건.md) |
 | 2026-12-06 | 프론트엔드 TS·Tailwind 이관 첫 단계 | 경험 기록(S-06·S-07·S-08)과 1분 체크인(S-09), 공통 GNB 를 TypeScript·Tailwind 로 옮기고 토큰(`tokens.css`)·글꼴·공통 UI(`components/common`)를 세웠다. preflight 를 쓰지 않는 이유와 남은 화면 목록 포함 | [변경 기록](changes/2026-12-06-프론트엔드-TS-Tailwind-이관-첫-단계.md) · [트러블슈팅](troubleshooting/2026-12-06-프론트엔드-Tailwind-레이어와-클래스-병합.md) |
 | 2026-12-06 | 프론트엔드 TS·Tailwind 이관: 분석 | 직무 분석(S-10), 근거 패널(S-11), 변화 흐름 카드(S-16)와 `api/analyses`·`analysisTimeline` 을 TypeScript·Tailwind 로 옮기고 EvidencePanel·AnalysisTimelineCard 를 하위 컴포넌트·composable 로 나눴다. 새 토큰 요청(danger-soft)·시트 기준 1024px 등 확인 필요 포함 | [변경 기록](changes/2026-12-06-프론트엔드-TS-Tailwind-이관-분석.md) · [트러블슈팅](troubleshooting/2026-12-06-프론트엔드-분석-이관-브리핑-링크와-테스트-import.md) |
+| 2026-12-06 | 프론트엔드 TS·Tailwind 이관: 실험 | 실험 목록·상세·제안·회고·비교(S-12~S-16)와 `api/experiments`·`api/compare`·`useAiJob`·AiStatus 를 TypeScript·Tailwind 로 옮기고 화면을 composable·하위 컴포넌트로 나눴다. 공통 푸터(AppFooter)를 더했다. 푸터 문구·토큰 추가(danger-soft) 등 확인 필요 포함 | [변경 기록](changes/2026-12-06-프론트엔드-TS-Tailwind-이관-실험.md) · [트러블슈팅](troubleshooting/2026-12-06-프론트엔드-실험-이관-규칙-위반-고친-것.md) |
 
 ## 테스트·점검
 
@@ -60,6 +61,7 @@
 - [트러블슈팅 기록 목록](troubleshooting/README.md): 소급 13건(PR #14~#90)과 W0-08b 작업 중 기록 1건. PR #120 리뷰 반영은 [Jira 키와 표 칸](troubleshooting/2026-12-04-소급-기록-jira-키와-표-칸.md). JL15·JL16 테이블 PR의 rebase 충돌은 [OWNERSHIP 행 충돌](troubleshooting/2026-12-05-OWNERSHIP-JL15-행-충돌.md). 위 표의 기록 열에서 작업별로 연결했다.
 - 2026-12-06 [프론트엔드 Tailwind 이관: 전역 CSS 레이어·클래스 병합·버튼 기본 모양](troubleshooting/2026-12-06-프론트엔드-Tailwind-레이어와-클래스-병합.md): 레이어 밖 CSS 가 유틸리티를 이김(처음 방식 버림), tailwind-merge 가 커스텀 토큰을 지움.
 - 2026-12-06 [프론트엔드 분석 이관: 브리핑 링크 조회의 감시 시작 시점, node 테스트가 읽는 `.ts` 조건](troubleshooting/2026-12-06-프론트엔드-분석-이관-브리핑-링크와-테스트-import.md): 분리한 컴포넌트에서 `watch` 가 첫 값에 안 도는 문제(처음 방식 버림), `.ts` 로 옮긴 파일의 값 import 제약
+- 2026-12-06 [프론트엔드 실험 이관: 수락 검사 값, 타입 단언·클래스 이어 붙이기·임의 값, hover/checked 순서](troubleshooting/2026-12-06-프론트엔드-실험-이관-규칙-위반-고친-것.md): 커밋 전에 방식을 바꾼 기록
 - 주요 주제: 행 잠금 순서와 경합, MySQL·H2 차이, 테스트 공유 컨텍스트(`csrf()`), 늦게 온 응답
 
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)
