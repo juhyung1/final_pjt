@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { loadMyPage } from '../src/views/auth/loadMyPage.js'
+import { loadMyPage } from '../src/features/account/loadMyPage.ts'
 
 function deferred() {
   let resolve, reject
