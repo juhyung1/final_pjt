@@ -28,7 +28,8 @@ python -I data/scripts/build_postings_v1.py
 - 사람 정답이 있는 30건(평가용 20 + 조정용 10)은 정답에 있는 기술만 넣고 유형도 정답을 따른다. 기술 이름은 `eval_extract.py`의 정규화·별칭과 A3 기술 별칭(`skill_alias_manual.csv`의 AUTO)으로 맞춘다. 정답이 없는 조정용 10건과 역량만 있는 항목은 v5 그대로다. 자세한 규칙·숫자: [결정 기록](../docs/juhyung1/decisions/2026-12-03-조정용-요구역량-시드.md#1205-40건-갱신-extract-v5--사람-정답-필터)
 - 검수 상태는 `APPROVED`로 넣지만 항목마다 사람이 승인한 것은 아니다.
 - 평가용 정답(`labels.csv`)에 평가용 20건이 모두 있어야 스크립트가 실행된다.
-- 여러 번 넣어도 중복되지 않는다. 이미 쓰던 로컬 DB에는 공고 시드 뒤에 이 파일만 넣으면 된다: `mysql -u <사용자> -p jobslab < data/seed/requirements_v1/seed_requirements_v1.sql`
+- 여러 번 넣어도 중복되지 않지만, 이전 시드가 넣은 행은 지워지지 않는다. 04번·05번 시드는 새 DB를 처음 띄울 때(`docker-entrypoint-initdb.d`) 넣는 용도다. 이미 이전 04번(조정용 20건·extract-v4)이 들어 있는 DB에 새 04번을 얹으면 이전 요구 행이 남아 섞인다(로컬 시험: 요구 388행). 시드를 새로 맞추려면 저장소 루트에서 `docker compose down -v`로 볼륨까지 지우고 `docker compose up -d`로 다시 띄운다.
+- 05번(`skill_alias_v1/seed_skill_alias_v1.sql`)만 다시 넣는 것은 안전하다. 여러 번 넣어도 결과가 같고 이전 05번 위에 얹어도 오류가 없다. 다만 이전 05번이 넣은 별칭 중 이번에 빠진 것(Vue·OAuth·WebSocket 등)은 지워지지 않는다.
 
 ```
 python -I -X utf8 data/scripts/build_requirements_tune_v1.py   # 옵션: --version extract-v5(기본) · --no-gold-filter · --tune-only
