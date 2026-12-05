@@ -1,0 +1,16 @@
+{
+  "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "include": ["env.d.ts", "src/**/*", "src/**/*.vue"],
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+
+    // 이관 중이라 아직 JS 인 파일도 함께 컴파일에 넣는다. checkJs 는 꺼 두어 JS 파일은 검사하지 않고,
+    // .ts 파일이 JS 모듈을 import 할 때 JSDoc/추론 타입만 쓴다.
+    "allowJs": true,
+    "checkJs": false,
+
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  }
+}

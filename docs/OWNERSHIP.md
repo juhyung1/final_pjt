@@ -71,7 +71,7 @@
 | 비기능 NF1302 (화면 폭·키보드) | [base.css](../frontend/src/styles/base.css) | [1차 점검](ares-0410/changes/2026-12-02-NF1302-화면폭-키보드-점검.md) |
 | 최종 보고서 README (실행 방법·문제 정의·고유 기능·화면 목록) | [README.md](../README.md) · [router/index.js](../frontend/src/router/index.js) | [실행 방법 기록](ares-0410/changes/2026-12-02-README-실행-방법.md) · [빈칸 채우기 기록 (12/04)](ares-0410/changes/2026-12-04-README-빈칸-채우기.md) · [트러블슈팅](ares-0410/troubleshooting/2026-12-02-윈도우-실행-명령.md) |
 | 라우터 가드·없는 경로 | [router/index.js](../frontend/src/router/index.js) · [NotFoundView.vue](../frontend/src/views/NotFoundView.vue) | [변경 기록](ares-0410/changes/2026-12-02-라우터-가드-없는-경로.md) · [트러블슈팅](ares-0410/troubleshooting/2026-12-02-라우터-가드와-없는-경로.md) |
-| 1단계 통합 점검 | [vite.config.js](../frontend/vite.config.js) · [ProposalCard.vue](../frontend/src/components/experiment/ProposalCard.vue) | [점검 기록](ares-0410/changes/2026-12-02-1단계-통합-점검.md) |
+| 1단계 통합 점검 | [vite.config.js](../frontend/vite.config.ts) · [ProposalCard.vue](../frontend/src/components/experiment/ProposalCard.vue) | [점검 기록](ares-0410/changes/2026-12-02-1단계-통합-점검.md) |
 | WBS 상태 재동기화 (12/02 저녁) | [WBS](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-02-WBS-상태-재동기화.md) |
 | 회원가입 첫 시도 재현 확인 | [SignupView.vue](../frontend/src/views/auth/SignupView.vue) · [http.js](../frontend/src/api/http.js) | [재현 기록](ares-0410/changes/2026-12-02-회원가입-첫-시도-재현.md) · [트러블슈팅](ares-0410/troubleshooting/2026-12-02-회원가입-첫-시도-미재현.md) |
 | AI 브리핑 체크인 근거 링크 | [BriefingCard.vue](../frontend/src/components/analysis/BriefingCard.vue) | [변경 기록](ares-0410/changes/2026-12-02-브리핑-체크인-근거-링크.md) · [트러블슈팅](ares-0410/troubleshooting/2026-12-02-체크인-조회-일괄화.md) |
