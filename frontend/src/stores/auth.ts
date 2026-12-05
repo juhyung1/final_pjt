@@ -1,12 +1,12 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import http from '@/api/http'
+import http, { toApiError } from '@/api/http'
+import type { AuthUser } from '@/types/auth'
 
 export const useAuthStore = defineStore('auth', () => {
-  // user: null | { id, loginId, nickname, role }  (role: USER · MENTOR · ADMIN)
-  const user = ref(null)
+  const user = ref<AuthUser | null>(null)
   const loaded = ref(false)
-  let loadPromise = null
+  let loadPromise: Promise<AuthUser | null | void> | null = null
 
   const isLoggedIn = computed(() => user.value !== null)
   const isAdmin = computed(() => user.value?.role === 'ADMIN')
@@ -15,10 +15,10 @@ export const useAuthStore = defineStore('auth', () => {
   // API 명세의 공개 확인용 엔드포인트 GET /auth/me 를 쓴다.
   async function fetchMe() {
     try {
-      const { data } = await http.get('/auth/me', { skipAuthRedirect: true })
+      const { data } = await http.get<AuthUser>('/auth/me', { skipAuthRedirect: true })
       user.value = data
     } catch (error) {
-      if (error.response?.status !== 401) throw error
+      if (toApiError(error).status !== 401) throw error
       user.value = null
     } finally {
       loaded.value = true
@@ -36,8 +36,8 @@ export const useAuthStore = defineStore('auth', () => {
     return loadPromise
   }
 
-  async function login(loginId, password) {
-    const { data } = await http.post(
+  async function login(loginId: string, password: string) {
+    const { data } = await http.post<AuthUser>(
       '/auth/login',
       { loginId, password },
       { skipAuthRedirect: true },

@@ -110,3 +110,6 @@
 @utility z-modal {
   z-index: var(--z-modal);
 }
+@utility z-toast {
+  z-index: var(--z-toast);
+}
