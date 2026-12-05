@@ -1,0 +1,135 @@
+import { computed, reactive, ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { toApiError } from '@/api/http'
+import { SCRAP_NOTE_MAX, validateScrap } from '@/api/postings'
+import { deleteScrap, listScraps, updateScrap } from '@/api/scraps'
+import type { ScrapTab } from '@/features/posting/types/view'
+import type { Scrap } from '@/types/posting'
+
+export const SCRAP_PAGE_SIZE = 20
+
+/**
+ * S-21 관심 공고 화면의 상태. 탭(관심 공고 · 지원 현황)은 주소의 ?tab=applications 에 둬서
+ * 새로고침·링크(S-20 "지원 현황 보기")로 와도 같은 탭이 열린다. 수정·삭제는 모달에서 한다.
+ */
+export function useScrapList() {
+  const route = useRoute()
+  const router = useRouter()
+
+  const tab = computed<ScrapTab>(() =>
+    route.query.tab === 'applications' ? 'applications' : 'scraps',
+  )
+  function selectTab(next: ScrapTab) {
+    router.replace({ query: next === 'scraps' ? {} : { tab: next } })
+  }
+
+  const items = ref<Scrap[]>([])
+  const page = ref(0)
+  const total = ref(0)
+  const loading = ref(false)
+  const busy = ref(false)
+  const error = ref('')
+  const editOpen = ref(false)
+  const deleteOpen = ref(false)
+  const selected = ref<Scrap | null>(null)
+  const form = reactive({ reason: '', note: '' })
+
+  const totalPages = computed(() => Math.max(1, Math.ceil(total.value / SCRAP_PAGE_SIZE)))
+
+  async function load() {
+    loading.value = true
+    error.value = ''
+    try {
+      const data = await listScraps(page.value)
+      if (!data.content.length && page.value > 0) {
+        page.value--
+        return await load()
+      }
+      items.value = data.content
+      total.value = data.totalElements
+    } catch (e) {
+      error.value = toApiError(e).message
+    } finally {
+      loading.value = false
+    }
+  }
+
+  function openEdit(item: Scrap) {
+    selected.value = item
+    form.reason = item.reason
+    form.note = item.note || ''
+    error.value = ''
+    editOpen.value = true
+  }
+
+  function openDelete(item: Scrap) {
+    selected.value = item
+    error.value = ''
+    deleteOpen.value = true
+  }
+
+  async function save() {
+    if (!selected.value) return
+    const payload = { reason: form.reason.trim(), note: form.note.trim() || null }
+    const problems = validateScrap(payload)
+    if (problems.length) {
+      error.value = problems.map((p) => p.reason).join(' ')
+      return
+    }
+    busy.value = true
+    error.value = ''
+    try {
+      await updateScrap(selected.value.id, payload)
+      editOpen.value = false
+      await load()
+    } catch (e) {
+      error.value = toApiError(e).message
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function remove() {
+    if (!selected.value) return
+    busy.value = true
+    error.value = ''
+    try {
+      await deleteScrap(selected.value.id)
+      deleteOpen.value = false
+      await load()
+    } catch (e) {
+      error.value = toApiError(e).message
+    } finally {
+      busy.value = false
+    }
+  }
+
+  function changePage(next: number) {
+    page.value = next
+    load()
+  }
+
+  onMounted(load)
+
+  return {
+    tab,
+    items,
+    page,
+    total,
+    totalPages,
+    loading,
+    busy,
+    error,
+    editOpen,
+    deleteOpen,
+    form,
+    noteMax: SCRAP_NOTE_MAX,
+    selectTab,
+    load,
+    openEdit,
+    openDelete,
+    save,
+    remove,
+    changePage,
+  }
+}

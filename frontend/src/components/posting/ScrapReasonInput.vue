@@ -1,33 +1,42 @@
-<script setup>
-import { ref, useId, watch } from 'vue'
+<script setup lang="ts">
+import { computed, ref, useId, watch } from 'vue'
 import { SCRAP_REASON_MAX, SCRAP_REASON_OPTIONS } from '@/api/postings'
+import BaseOptionGroup from '@/components/common/BaseOptionGroup.vue'
+import { controlClass } from '@/utils/field'
 
 // 관심 공고 저장 이유: 선택지 3개 + 기타(직접 입력). v-model 은 서버에 보낼 reason 글자다.
 // 이미 저장한 이유가 선택지와 같으면 그 선택지가, 다르면 기타와 그 글이 채워진다.
-const model = defineModel({ type: String, default: '' })
+interface Props {
+  error?: string
+  disabled?: boolean
+}
 
-defineProps({
-  error: { type: String, default: '' },
-  disabled: { type: Boolean, default: false },
-})
+const { error = '', disabled = false } = defineProps<Props>()
+const model = defineModel<string>({ default: '' })
 
 const OTHER = '__other__'
 const name = useId()
 const otherId = useId()
 const errorId = useId()
 
-const choice = ref('')
+const options = [
+  ...SCRAP_REASON_OPTIONS.map((reason) => ({ value: reason, label: reason })),
+  { value: OTHER, label: '기타' },
+]
+
+const choice = ref<string | null>(null)
 const other = ref('')
+const isOther = computed(() => choice.value === OTHER)
 
 // 바깥에서 값이 바뀌면(모달 열기, 수정할 항목 고르기) 선택과 기타 글을 다시 맞춘다.
 watch(
   model,
   (value) => {
     const text = value ?? ''
-    const current = choice.value === OTHER ? other.value : choice.value
+    const current = choice.value === OTHER ? other.value : (choice.value ?? '')
     if (text === current) return
     if (!text) {
-      choice.value = ''
+      choice.value = null
       other.value = ''
     } else if (SCRAP_REASON_OPTIONS.includes(text)) {
       choice.value = text
@@ -40,138 +49,50 @@ watch(
   { immediate: true },
 )
 
-function pick(value) {
+function pick(value: string | null) {
+  if (value === null) return
   choice.value = value
   model.value = value === OTHER ? other.value : value
 }
 
-function typeOther(value) {
-  other.value = value
-  model.value = value
-}
+// 기타 입력칸의 v-model. 쓰는 대로 바깥 값(reason)도 함께 바뀐다.
+const otherText = computed({
+  get: () => other.value,
+  set: (value: string) => {
+    other.value = value
+    model.value = value
+  },
+})
 </script>
 
 <template>
   <fieldset
-    class="reason"
+    class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
     :disabled="disabled"
     :aria-invalid="error ? 'true' : undefined"
     :aria-describedby="error ? errorId : undefined"
   >
-    <legend class="reason__legend">저장 이유 <span class="reason__required">(필수)</span></legend>
-    <div class="reason__row">
-      <label v-for="option in SCRAP_REASON_OPTIONS" :key="option" class="reason__option">
-        <input
-          class="reason__input"
-          type="radio"
-          :name="name"
-          :value="option"
-          :checked="choice === option"
-          @change="pick(option)"
-        />
-        <span class="reason__button">{{ option }}</span>
-      </label>
-      <label class="reason__option">
-        <input
-          class="reason__input"
-          type="radio"
-          :name="name"
-          :value="OTHER"
-          :checked="choice === OTHER"
-          @change="pick(OTHER)"
-        />
-        <span class="reason__button">기타</span>
-      </label>
-    </div>
-    <div v-if="choice === OTHER" class="reason__other">
+    <legend class="mb-2 p-0 text-label font-semibold text-ink">
+      저장 이유 <span class="font-normal text-ink-muted">(필수)</span>
+    </legend>
+    <BaseOptionGroup
+      :model-value="choice"
+      :options="options"
+      :name="name"
+      label="저장 이유"
+      @update:model-value="pick"
+    />
+    <div v-if="isOther">
       <label :for="otherId" class="sr-only">기타 저장 이유</label>
       <input
         :id="otherId"
-        class="reason__text"
+        :class="controlClass(false)"
         type="text"
-        :value="other"
+        v-model="otherText"
         :maxlength="SCRAP_REASON_MAX"
         placeholder="저장 이유를 직접 적어 주세요"
-        @input="typeOther($event.target.value)"
       />
     </div>
-    <p v-if="error" :id="errorId" class="reason__error" role="alert">{{ error }}</p>
+    <p v-if="error" :id="errorId" class="text-caption text-danger-ink" role="alert">{{ error }}</p>
   </fieldset>
 </template>
-
-<style scoped>
-.reason {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.reason__legend {
-  padding: 0;
-  margin-bottom: var(--space-2);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.reason__required {
-  color: var(--color-text-muted);
-  font-weight: normal;
-}
-
-.reason__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.reason__option {
-  position: relative;
-}
-
-.reason__input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-
-.reason__button {
-  display: inline-block;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-sm);
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-.reason__input:checked + .reason__button {
-  border-color: var(--color-primary-600);
-  background: var(--color-primary-600);
-  color: var(--color-text-inverse);
-}
-
-.reason__input:focus-visible + .reason__button {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.reason__other {
-  margin-top: var(--space-2);
-}
-
-.reason__text {
-  width: 100%;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font: inherit;
-}
-
-.reason__error {
-  margin-top: var(--space-2);
-  font-size: var(--font-size-sm);
-  color: var(--color-danger-600);
-}
-</style>
