@@ -14,7 +14,7 @@ test('CSRF 발급 실패 시 변경 요청을 보내지 않고 다음 요청에�
   const originalDocument = globalThis.document
   globalThis.document = { cookie: '' }
   try {
-    const { default: http, toApiError } = await vite.ssrLoadModule('/src/api/http.js')
+    const { default: http, toApiError } = await vite.ssrLoadModule('/src/api/http.ts')
     let csrfCalls = 0
     let postCalls = 0
     axios.get = async () => {

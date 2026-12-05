@@ -1,5 +1,7 @@
 import axios from 'axios'
 
+import type { ApiError, FieldError } from '@/types/api'
+
 const baseURL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 const useMock = import.meta.env.VITE_USE_MOCK === 'true'
 
@@ -28,11 +30,9 @@ function hasCsrfCookie() {
 http.interceptors.request.use(async (config) => {
   const method = (config.method ?? 'get').toLowerCase()
   if (useMock || ['get', 'head', 'options'].includes(method) || hasCsrfCookie()) return config
-  csrfPromise ??= axios
-    .get(`${baseURL}/auth/csrf`, { withCredentials: true })
-    .finally(() => {
-      csrfPromise = null
-    })
+  csrfPromise ??= axios.get(`${baseURL}/auth/csrf`, { withCredentials: true }).finally(() => {
+    csrfPromise = null
+  })
   await csrfPromise
   return config
 })
@@ -58,31 +58,49 @@ http.interceptors.response.use(
   },
 )
 
+interface ErrorBody {
+  code?: string
+  message?: string
+  fieldErrors?: unknown
+  requestId?: string
+}
+
+// 서버 응답을 가진 오류(axios 오류, 테스트가 던지는 { response } 객체)에서 상태와 본문을 꺼낸다.
+function readResponse(error: unknown): { status: number; data: ErrorBody | undefined } {
+  const response =
+    typeof error === 'object' && error !== null && 'response' in error
+      ? (error as { response?: { status?: number; data?: unknown } }).response
+      : undefined
+  const data =
+    typeof response?.data === 'object' && response.data !== null
+      ? (response.data as ErrorBody)
+      : undefined
+  return { status: response?.status ?? 0, data }
+}
+
 /**
  * axios 오류를 화면에서 쓰기 쉬운 형태로 바꾼다.
  * 서버 응답이 없으면(네트워크 오류) status 0, code 'NETWORK_ERROR'.
- * @returns {{ status: number, code: string, message: string, fieldErrors: Array<{field: string, reason: string}>, requestId: string|null }}
  */
-export function toApiError(error) {
-  const status = error?.response?.status ?? 0
-  const data = error?.response?.data
+export function toApiError(error: unknown): ApiError {
+  const { status, data } = readResponse(error)
   return {
     status,
     code: data?.code ?? (status ? 'UNKNOWN' : 'NETWORK_ERROR'),
     message:
       data?.message ??
       (status
-        ? ([502, 503, 504].includes(status)
-            ? '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'
-            : '요청을 처리하지 못했어요.')
+        ? [502, 503, 504].includes(status)
+          ? '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'
+          : '요청을 처리하지 못했어요.'
         : '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'),
-    fieldErrors: Array.isArray(data?.fieldErrors) ? data.fieldErrors : [],
+    fieldErrors: Array.isArray(data?.fieldErrors) ? (data.fieldErrors as FieldError[]) : [],
     requestId: data?.requestId ?? null,
   }
 }
 
 /** fieldErrors 배열을 { 필드명: 사유 } 로 바꿔 BaseInput 의 error 에 넘기기 쉽게 한다. */
-export function fieldErrorMap(fieldErrors = []) {
+export function fieldErrorMap(fieldErrors: FieldError[] = []): Record<string, string> {
   return Object.fromEntries(fieldErrors.map((e) => [e.field, e.reason]))
 }
 

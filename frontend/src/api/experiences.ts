@@ -1,9 +1,23 @@
 // 경험 기록 API (F1301~F1304) + 역량 선택지. 경로와 필드는 API 명세 초안 v1.3 2.2·2.4절을 따른다.
 // 응답 필드 이름이 명세에 정해지지 않은 곳(역량 이름, 체크인 필드)은 normalize* 에서 한 번에 맞춘다.
 import http from './http'
+import type { FieldError, PageResponse } from '@/types/api'
+import type {
+  CheckinReason,
+  CompetencyLevel,
+  CompetencyOption,
+  CompetencyTag,
+  Experience,
+  ExperienceListParams,
+  ExperiencePayload,
+  ExperienceType,
+  Option,
+  RawCompetencyTag,
+  RawExperience,
+} from '@/types/experience'
 
 // 종류: ERD 초안 v1.3 experience.type 의 값 목록.
-export const EXPERIENCE_TYPES = [
+export const EXPERIENCE_TYPES: Option<ExperienceType>[] = [
   { value: 'CLASS', label: '수업' },
   { value: 'ASSIGNMENT', label: '과제' },
   { value: 'PROJECT', label: '프로젝트' },
@@ -11,35 +25,37 @@ export const EXPERIENCE_TYPES = [
 ]
 
 // 역량 태그 수준: 1 도움 받아 · 2 독립
-export const COMPETENCY_LEVELS = [
+export const COMPETENCY_LEVELS: Option<CompetencyLevel>[] = [
   { value: 1, label: '도움 받아' },
   { value: 2, label: '독립' },
 ]
 
 // 체크인 경위: ERD 초안 v1.3 checkin.reason 의 값 목록. (S-08 에서 체크인을 읽어 보여 줄 때 쓴다)
-export const CHECKIN_REASONS = [
+export const CHECKIN_REASONS: Option<CheckinReason>[] = [
   { value: 'VOLUNTEER', label: '스스로 하고 싶어서' },
   { value: 'ASSIGNED', label: '맡겨져서' },
   { value: 'REQUIRED', label: '꼭 해야 해서' },
   { value: 'OTHER', label: '그 밖의 이유' },
 ]
 
-function labelOf(list, value) {
+function labelOf<T extends string | number>(
+  list: Option<T>[],
+  value: T | null | undefined,
+): string {
   return list.find((item) => item.value === value)?.label ?? String(value ?? '')
 }
 
-export const typeLabel = (value) => labelOf(EXPERIENCE_TYPES, value)
-export const levelLabel = (value) => labelOf(COMPETENCY_LEVELS, value)
-export const reasonLabel = (value) => labelOf(CHECKIN_REASONS, value)
+export const typeLabel = (value: ExperienceType) => labelOf(EXPERIENCE_TYPES, value)
+export const levelLabel = (value: CompetencyLevel | null) => labelOf(COMPETENCY_LEVELS, value)
+export const reasonLabel = (value: CheckinReason) => labelOf(CHECKIN_REASONS, value)
 
 /**
  * 작성·수정 요청 값을 서버 규칙대로 검사한다. 오류가 없으면 빈 배열.
  * 반환 모양은 서버의 fieldErrors 와 같다: [{ field, reason }]
  * 규칙: 날짜·종류·한 일 필수, 결과물 링크는 있으면 http(s) 주소, 역량 태그 1개 이상(중복 없음, 수준 1 또는 2).
- * @param {{doneDate: string, type: string, task: string, outputLink: string|null, competencies: Array<{competencyId: number, level: number|null}>}} payload
  */
-export function validateExperience(payload) {
-  const errors = []
+export function validateExperience(payload: ExperiencePayload): FieldError[] {
+  const errors: FieldError[] = []
   if (!payload.doneDate || !/^\d{4}-\d{2}-\d{2}$/.test(payload.doneDate)) {
     errors.push({ field: 'doneDate', reason: '날짜를 입력해 주세요.' })
   }
@@ -66,22 +82,22 @@ export function validateExperience(payload) {
   return errors
 }
 
-function cleanParams(params = {}) {
+function cleanParams(params: object = {}): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined),
   )
 }
 
 // 역량 이름 필드가 명세에 없다. ERD 의 competency.display_name 을 기준으로 name 도 받아 준다.
-function normalizeTag(tag) {
+function normalizeTag(tag: RawCompetencyTag): CompetencyTag {
   return {
-    competencyId: tag.competencyId ?? tag.id,
+    competencyId: (tag.competencyId ?? tag.id) as number,
     name: tag.displayName ?? tag.name ?? '',
     level: tag.level ?? null,
   }
 }
 
-function normalizeExperience(item) {
+function normalizeExperience(item: RawExperience): Experience {
   return {
     ...item,
     competencies: (item.competencies ?? []).map(normalizeTag),
@@ -90,37 +106,56 @@ function normalizeExperience(item) {
 }
 
 /** F1302 GET /experiences — 내 기록 페이지. { content, page, size, totalElements } */
-export async function listExperiences(params) {
-  const { data } = await http.get('/experiences', { params: cleanParams(params) })
+export async function listExperiences(
+  params: ExperienceListParams,
+): Promise<PageResponse<Experience>> {
+  const { data } = await http.get<PageResponse<RawExperience>>('/experiences', {
+    params: cleanParams(params),
+  })
   return { ...data, content: (data.content ?? []).map(normalizeExperience) }
 }
 
 /** F1302 GET /experiences/{id} — 기록 + 태그 + 체크인 */
-export async function getExperience(id) {
-  const { data } = await http.get(`/experiences/${id}`)
+export async function getExperience(id: number | string): Promise<Experience> {
+  const { data } = await http.get<RawExperience>(`/experiences/${id}`)
   return normalizeExperience(data)
 }
 
 /** F1301 POST /experiences → { id } */
-export async function createExperience(payload) {
-  const { data } = await http.post('/experiences', payload)
+export async function createExperience(payload: ExperiencePayload): Promise<{ id: number }> {
+  const { data } = await http.post<{ id: number }>('/experiences', payload)
   return data
 }
 
 /** F1303 PATCH /experiences/{id} */
-export async function updateExperience(id, payload) {
-  const { data } = await http.patch(`/experiences/${id}`, payload)
+export async function updateExperience(
+  id: number | string,
+  payload: ExperiencePayload,
+): Promise<Experience> {
+  const { data } = await http.patch<Experience>(`/experiences/${id}`, payload)
   return data
 }
 
 /** F1304 DELETE /experiences/{id} (204) */
-export async function deleteExperience(id) {
+export async function deleteExperience(id: number | string): Promise<void> {
   await http.delete(`/experiences/${id}`)
 }
 
+/** 역량 사전 한 건. 서버 CompetencyResponse 중 화면이 쓰는 필드만 적었다(이름은 displayName, 예전 응답은 name). */
+interface RawCompetency {
+  id: number
+  displayName?: string
+  name?: string
+}
+
 /** GET /competencies?jobRoleId=&keyword= — 경험 태그·필터용 역량 목록. 배열 또는 페이지 응답을 모두 받는다. */
-export async function listCompetencies(params) {
-  const { data } = await http.get('/competencies', { params: cleanParams(params) })
+export async function listCompetencies(params?: {
+  jobRoleId?: number | string
+  keyword?: string
+}): Promise<CompetencyOption[]> {
+  const { data } = await http.get<RawCompetency[] | PageResponse<RawCompetency>>('/competencies', {
+    params: cleanParams(params),
+  })
   const rows = Array.isArray(data) ? data : (data.content ?? [])
   return rows.map((c) => ({ id: c.id, name: c.displayName ?? c.name ?? '' }))
 }
