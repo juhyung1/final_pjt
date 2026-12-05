@@ -1,0 +1,71 @@
+{
+  "postingId": 28,
+  "title": "데이터베이스엔지니어링",
+  "company": "우아한형제들",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v5a",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2465,
+    "completion_tokens": 275,
+    "total_tokens": 2740,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 4141,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 14,
+      "skill": "Aurora MySQL",
+      "requirementType": "REQUIRED",
+      "quote": "배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.",
+      "quoteStart": 495,
+      "quoteEnd": 570
+    },
+    {
+      "competencyId": 14,
+      "skill": "PostgreSQL",
+      "requirementType": "REQUIRED",
+      "quote": "배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.",
+      "quoteStart": 495,
+      "quoteEnd": 570
+    },
+    {
+      "competencyId": 14,
+      "skill": "Redis",
+      "requirementType": "REQUIRED",
+      "quote": "배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.",
+      "quoteStart": 495,
+      "quoteEnd": 570
+    },
+    {
+      "competencyId": 14,
+      "skill": "DocumentDB",
+      "requirementType": "REQUIRED",
+      "quote": "배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.",
+      "quoteStart": 495,
+      "quoteEnd": 570
+    },
+    {
+      "competencyId": 1,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "DB 생성·변경·계정 발급 등 반복 업무를 검증·실행·회신까지 자동화하는 사내 플랫폼 개발·운영 (Python, Kubernetes, Lambda)",
+      "quoteStart": 762,
+      "quoteEnd": 844
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":14,\"skill\":\"Aurora MySQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.\"},{\"competencyId\":14,\"skill\":\"PostgreSQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.\"},{\"competencyId\":14,\"skill\":\"Redis\",\"requirementType\":\"REQUIRED\",\"quote\":\"배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.\"},{\"competencyId\":14,\"skill\":\"DocumentDB\",\"requirementType\":\"REQUIRED\",\"quote\":\"배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.\"},{\"competencyId\":1,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"DB 생성·변경·계정 발급 등 반복 업무를 검증·실행·회신까지 자동화하는 사내 플랫폼 개발·운영 (Python, Kubernetes, Lambda)\"}]}"
+}

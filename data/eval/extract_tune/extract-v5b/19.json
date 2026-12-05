@@ -1,0 +1,113 @@
+{
+  "postingId": 19,
+  "title": "핀테크 프론트엔드 개발자 (결제)",
+  "company": "컬리",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v5b",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2283,
+    "completion_tokens": 385,
+    "total_tokens": 2668,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 6877,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 2,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분",
+      "quoteStart": 378,
+      "quoteEnd": 430
+    },
+    {
+      "competencyId": 2,
+      "skill": "Angular",
+      "requirementType": "REQUIRED",
+      "quote": "React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분",
+      "quoteStart": 378,
+      "quoteEnd": 430
+    },
+    {
+      "competencyId": 2,
+      "skill": "Vue",
+      "requirementType": "REQUIRED",
+      "quote": "React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분",
+      "quoteStart": 378,
+      "quoteEnd": 430
+    },
+    {
+      "competencyId": 3,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "TypeScript 및 React 생태계에 대한 깊이 있는 이해",
+      "quoteStart": 538,
+      "quoteEnd": 573
+    },
+    {
+      "competencyId": 3,
+      "skill": "AWS",
+      "requirementType": "REQUIRED",
+      "quote": "AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력",
+      "quoteStart": 974,
+      "quoteEnd": 1024
+    },
+    {
+      "competencyId": 3,
+      "skill": "Docker",
+      "requirementType": "REQUIRED",
+      "quote": "AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력",
+      "quoteStart": 974,
+      "quoteEnd": 1024
+    },
+    {
+      "competencyId": 3,
+      "skill": "Kubernetes",
+      "requirementType": "REQUIRED",
+      "quote": "AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력",
+      "quoteStart": 974,
+      "quoteEnd": 1024
+    },
+    {
+      "competencyId": 3,
+      "skill": "Git Flow",
+      "requirementType": "REQUIRED",
+      "quote": "Git Flow 등 버전 관리 시스템을 활용한 효율적인 코드 관리 능력",
+      "quoteStart": 1067,
+      "quoteEnd": 1106
+    },
+    {
+      "competencyId": 1,
+      "skill": "NestJS",
+      "requirementType": "PREFERRED",
+      "quote": "NestJS 기반 BFF 개발 경험이 있으신 분",
+      "quoteStart": 1711,
+      "quoteEnd": 1737
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 3,
+        "skill": "React",
+        "requirementType": "REQUIRED",
+        "quote": "TypeScript, React 기반 대규모 서비스 개발 능력"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":2,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분\"},{\"competencyId\":2,\"skill\":\"Angular\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분\"},{\"competencyId\":2,\"skill\":\"Vue\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분\"},{\"competencyId\":3,\"skill\":\"TypeScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"TypeScript 및 React 생태계에 대한 깊이 있는 이해\"},{\"competencyId\":3,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"TypeScript, React 기반 대규모 서비스 개발 능력\"},{\"competencyId\":3,\"skill\":\"AWS\",\"requirementType\":\"REQUIRED\",\"quote\":\"AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력\"},{\"competencyId\":3,\"skill\":\"Docker\",\"requirementType\":\"REQUIRED\",\"quote\":\"AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력\"},{\"competencyId\":3,\"skill\":\"Kubernetes\",\"requirementType\":\"REQUIRED\",\"quote\":\"AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력\"},{\"competencyId\":3,\"skill\":\"Git Flow\",\"requirementType\":\"REQUIRED\",\"quote\":\"Git Flow 등 버전 관리 시스템을 활용한 효율적인 코드 관리 능력\"},{\"competencyId\":1,\"skill\":\"NestJS\",\"requirementType\":\"PREFERRED\",\"quote\":\"NestJS 기반 BFF 개발 경험이 있으신 분\"}]}"
+}

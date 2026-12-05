@@ -1,0 +1,83 @@
+{
+  "postingId": 32,
+  "title": "QA Specialist",
+  "company": "토스",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1769,
+    "completion_tokens": 269,
+    "total_tokens": 2038,
+    "prompt_tokens_details": {
+      "cached_tokens": 1664,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 3722,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 6,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "토스페이 결제 서비스(App / Web) 전반의 품질 검증 업무를 수행해요.",
+      "quoteStart": 288,
+      "quoteEnd": 330
+    },
+    {
+      "competencyId": 19,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "Test Case를 지속적으로 관리하고 개선하며, 테스트 커버리지를 높이기 위한 다양한 활동을 수행해요.",
+      "quoteStart": 385,
+      "quoteEnd": 443
+    },
+    {
+      "competencyId": 24,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "반복적인 검증 업무를 자동화로 전환하고, 유지 보수해요.",
+      "quoteStart": 444,
+      "quoteEnd": 475
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "테스팅에 대한 열정과 긍정적인 마인드가 필요해요."
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "금융·결제 서비스 또는 품질 관련 조직에서 업무를 수행한 경험이 있다면 더욱 좋아요."
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "자동화 스크립트를 읽고 수정하거나, API를 직접 호출해 테스트 환경을 세팅할 수 있는 능력이 필요해요."
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"토스페이 결제 서비스(App / Web) 전반의 품질 검증 업무를 수행해요.\"},{\"competencyId\":19,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"Test Case를 지속적으로 관리하고 개선하며, 테스트 커버리지를 높이기 위한 다양한 활동을 수행해요.\"},{\"competencyId\":24,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"반복적인 검증 업무를 자동화로 전환하고, 유지 보수해요.\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"테스팅에 대한 열정과 긍정적인 마인드가 필요해요.\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"금융·결제 서비스 또는 품질 관련 조직에서 업무를 수행한 경험이 있다면 더욱 좋아요.\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"자동화 스크립트를 읽고 수정하거나, API를 직접 호출해 테스트 환경을 세팅할 수 있는 능력이 필요해요.\"}]}"
+}

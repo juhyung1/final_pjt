@@ -1,0 +1,147 @@
+{
+  "postingId": 13,
+  "title": "Software Engineer, Frontend - 당근페이",
+  "company": "당근페이",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v5b",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 3908,
+    "completion_tokens": 584,
+    "total_tokens": 4492,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 7400,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요",
+      "quoteStart": 953,
+      "quoteEnd": 1007
+    },
+    {
+      "competencyId": 10,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요",
+      "quoteStart": 953,
+      "quoteEnd": 1007
+    },
+    {
+      "competencyId": 8,
+      "skill": "HTML",
+      "requirementType": "REQUIRED",
+      "quote": "React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분",
+      "quoteStart": 3800,
+      "quoteEnd": 3859
+    },
+    {
+      "competencyId": 8,
+      "skill": "CSS",
+      "requirementType": "REQUIRED",
+      "quote": "React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분",
+      "quoteStart": 3800,
+      "quoteEnd": 3859
+    },
+    {
+      "competencyId": 8,
+      "skill": "JavaScript",
+      "requirementType": "REQUIRED",
+      "quote": "React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분",
+      "quoteStart": 3800,
+      "quoteEnd": 3859
+    },
+    {
+      "competencyId": 7,
+      "skill": "Yarn Berry",
+      "requirementType": "REQUIRED",
+      "quote": "Yarn Berry 기반 모노레포",
+      "quoteStart": 4398,
+      "quoteEnd": 4416
+    },
+    {
+      "competencyId": 7,
+      "skill": "Sentry",
+      "requirementType": "REQUIRED",
+      "quote": "Sentry, BigQuery, Datadog 등 모니터링 툴",
+      "quoteStart": 4417,
+      "quoteEnd": 4451
+    },
+    {
+      "competencyId": 7,
+      "skill": "BigQuery",
+      "requirementType": "REQUIRED",
+      "quote": "Sentry, BigQuery, Datadog 등 모니터링 툴",
+      "quoteStart": 4417,
+      "quoteEnd": 4451
+    },
+    {
+      "competencyId": 7,
+      "skill": "Datadog",
+      "requirementType": "REQUIRED",
+      "quote": "Sentry, BigQuery, Datadog 등 모니터링 툴",
+      "quoteStart": 4417,
+      "quoteEnd": 4451
+    },
+    {
+      "competencyId": 8,
+      "skill": "SEED 디자인 시스템",
+      "requirementType": "REQUIRED",
+      "quote": "SEED 디자인 시스템과 함께 일관된 사용자 경험을 만들어요",
+      "quoteStart": 1059,
+      "quoteEnd": 1092
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "3년 이상의 프론트엔드 개발 경험 또는 그에 준하는 역량을 보유하신 분",
+      "quoteStart": 1540,
+      "quoteEnd": 1579
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "A/B 테스트를 설계하고, 분석 결과를 바탕으로 프로덕트를 개선해 본 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "BigQuery 같은 데이터 웨어하우스에서 직접 쿼리를 작성해 지표를 분석해 본 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "결제, 송금, 포인트 등 금융 트랜잭션 UI/UX를 구현해 본 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요\"},{\"competencyId\":10,\"skill\":\"TypeScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요\"},{\"competencyId\":8,\"skill\":\"HTML\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분\"},{\"competencyId\":8,\"skill\":\"CSS\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분\"},{\"competencyId\":8,\"skill\":\"JavaScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분\"},{\"competencyId\":7,\"skill\":\"Yarn Berry\",\"requirementType\":\"REQUIRED\",\"quote\":\"Yarn Berry 기반 모노레포\"},{\"competencyId\":7,\"skill\":\"Sentry\",\"requirementType\":\"REQUIRED\",\"quote\":\"Sentry, BigQuery, Datadog 등 모니터링 툴\"},{\"competencyId\":7,\"skill\":\"BigQuery\",\"requirementType\":\"REQUIRED\",\"quote\":\"Sentry, BigQuery, Datadog 등 모니터링 툴\"},{\"competencyId\":7,\"skill\":\"Datadog\",\"requirementType\":\"REQUIRED\",\"quote\":\"Sentry, BigQuery, Datadog 등 모니터링 툴\"},{\"competencyId\":8,\"skill\":\"SEED 디자인 시스템\",\"requirementType\":\"REQUIRED\",\"quote\":\"SEED 디자인 시스템과 함께 일관된 사용자 경험을 만들어요\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"3년 이상의 프론트엔드 개발 경험 또는 그에 준하는 역량을 보유하신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"A/B 테스트를 설계하고, 분석 결과를 바탕으로 프로덕트를 개선해 본 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"BigQuery 같은 데이터 웨어하우스에서 직접 쿼리를 작성해 지표를 분석해 본 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"결제, 송금, 포인트 등 금융 트랜잭션 UI/UX를 구현해 본 분\"}]}"
+}

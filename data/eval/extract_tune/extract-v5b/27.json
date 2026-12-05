@@ -1,0 +1,215 @@
+{
+  "postingId": 27,
+  "title": "데이터엔지니어링(데이터서비스 AI)",
+  "company": "우아한형제들",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v5b",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2414,
+    "completion_tokens": 860,
+    "total_tokens": 3274,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 10061,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 13,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "Python 기반으로 AI Agent와 AI 프로덕트의 백엔드 시스템 및 API를 설계하고 개발합니다.",
+      "quoteStart": 548,
+      "quoteEnd": 605
+    },
+    {
+      "competencyId": 13,
+      "skill": "FastAPI",
+      "requirementType": "REQUIRED",
+      "quote": "Language·Backend: Python, FastAPI",
+      "quoteStart": 1893,
+      "quoteEnd": 1926
+    },
+    {
+      "competencyId": 13,
+      "skill": "Spark",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 13,
+      "skill": "Flink",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 13,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 13,
+      "skill": "Redis",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 13,
+      "skill": "Airflow",
+      "requirementType": "REQUIRED",
+      "quote": "Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+      "quoteStart": 1927,
+      "quoteEnd": 1978
+    },
+    {
+      "competencyId": 13,
+      "skill": "LLM",
+      "requirementType": "REQUIRED",
+      "quote": "AI·Search: LLM, RAG, VectorDB, Elasticsearch",
+      "quoteStart": 1979,
+      "quoteEnd": 2023
+    },
+    {
+      "competencyId": 13,
+      "skill": "RAG",
+      "requirementType": "REQUIRED",
+      "quote": "AI·Search: LLM, RAG, VectorDB, Elasticsearch",
+      "quoteStart": 1979,
+      "quoteEnd": 2023
+    },
+    {
+      "competencyId": 13,
+      "skill": "VectorDB",
+      "requirementType": "REQUIRED",
+      "quote": "AI·Search: LLM, RAG, VectorDB, Elasticsearch",
+      "quoteStart": 1979,
+      "quoteEnd": 2023
+    },
+    {
+      "competencyId": 13,
+      "skill": "Elasticsearch",
+      "requirementType": "REQUIRED",
+      "quote": "AI·Search: LLM, RAG, VectorDB, Elasticsearch",
+      "quoteStart": 1979,
+      "quoteEnd": 2023
+    },
+    {
+      "competencyId": 13,
+      "skill": "AWS",
+      "requirementType": "REQUIRED",
+      "quote": "Infrastructure: AWS, Kubernetes",
+      "quoteStart": 2024,
+      "quoteEnd": 2055
+    },
+    {
+      "competencyId": 13,
+      "skill": "Kubernetes",
+      "requirementType": "REQUIRED",
+      "quote": "Infrastructure: AWS, Kubernetes",
+      "quoteStart": 2024,
+      "quoteEnd": 2055
+    },
+    {
+      "competencyId": 24,
+      "skill": "Langfuse",
+      "requirementType": "REQUIRED",
+      "quote": "Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana",
+      "quoteStart": 2056,
+      "quoteEnd": 2116
+    },
+    {
+      "competencyId": 24,
+      "skill": "MLflow",
+      "requirementType": "REQUIRED",
+      "quote": "Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana",
+      "quoteStart": 2056,
+      "quoteEnd": 2116
+    },
+    {
+      "competencyId": 24,
+      "skill": "Prometheus",
+      "requirementType": "REQUIRED",
+      "quote": "Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana",
+      "quoteStart": 2056,
+      "quoteEnd": 2116
+    },
+    {
+      "competencyId": 24,
+      "skill": "Grafana",
+      "requirementType": "REQUIRED",
+      "quote": "Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana",
+      "quoteStart": 2056,
+      "quoteEnd": 2116
+    },
+    {
+      "competencyId": 7,
+      "skill": "GitLab",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    },
+    {
+      "competencyId": 7,
+      "skill": "Jira",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    },
+    {
+      "competencyId": 7,
+      "skill": "Confluence",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    },
+    {
+      "competencyId": 7,
+      "skill": "Slack",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    },
+    {
+      "competencyId": 7,
+      "skill": "GitLab CI",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    },
+    {
+      "competencyId": 7,
+      "skill": "ArgoCD",
+      "requirementType": "REQUIRED",
+      "quote": "Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD",
+      "quoteStart": 2117,
+      "quoteEnd": 2188
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":13,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python 기반으로 AI Agent와 AI 프로덕트의 백엔드 시스템 및 API를 설계하고 개발합니다.\"},{\"competencyId\":13,\"skill\":\"FastAPI\",\"requirementType\":\"REQUIRED\",\"quote\":\"Language·Backend: Python, FastAPI\"},{\"competencyId\":13,\"skill\":\"Spark\",\"requirementType\":\"REQUIRED\",\"quote\":\"Data·Streaming: Spark, Flink, Kafka, Redis, Airflow\"},{\"competencyId\":13,\"skill\":\"Flink\",\"requirementType\":\"REQUIRED\",\"quote\":\"Data·Streaming: Spark, Flink, Kafka, Redis, Airflow\"},{\"competencyId\":13,\"skill\":\"Kafka\",\"requirementType\":\"REQUIRED\",\"quote\":\"Data·Streaming: Spark, Flink, Kafka, Redis, Airflow\"},{\"competencyId\":13,\"skill\":\"Redis\",\"requirementType\":\"REQUIRED\",\"quote\":\"Data·Streaming: Spark, Flink, Kafka, Redis, Airflow\"},{\"competencyId\":13,\"skill\":\"Airflow\",\"requirementType\":\"REQUIRED\",\"quote\":\"Data·Streaming: Spark, Flink, Kafka, Redis, Airflow\"},{\"competencyId\":13,\"skill\":\"LLM\",\"requirementType\":\"REQUIRED\",\"quote\":\"AI·Search: LLM, RAG, VectorDB, Elasticsearch\"},{\"competencyId\":13,\"skill\":\"RAG\",\"requirementType\":\"REQUIRED\",\"quote\":\"AI·Search: LLM, RAG, VectorDB, Elasticsearch\"},{\"competencyId\":13,\"skill\":\"VectorDB\",\"requirementType\":\"REQUIRED\",\"quote\":\"AI·Search: LLM, RAG, VectorDB, Elasticsearch\"},{\"competencyId\":13,\"skill\":\"Elasticsearch\",\"requirementType\":\"REQUIRED\",\"quote\":\"AI·Search: LLM, RAG, VectorDB, Elasticsearch\"},{\"competencyId\":13,\"skill\":\"AWS\",\"requirementType\":\"REQUIRED\",\"quote\":\"Infrastructure: AWS, Kubernetes\"},{\"competencyId\":13,\"skill\":\"Kubernetes\",\"requirementType\":\"REQUIRED\",\"quote\":\"Infrastructure: AWS, Kubernetes\"},{\"competencyId\":24,\"skill\":\"Langfuse\",\"requirementType\":\"REQUIRED\",\"quote\":\"Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana\"},{\"competencyId\":24,\"skill\":\"MLflow\",\"requirementType\":\"REQUIRED\",\"quote\":\"Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana\"},{\"competencyId\":24,\"skill\":\"Prometheus\",\"requirementType\":\"REQUIRED\",\"quote\":\"Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana\"},{\"competencyId\":24,\"skill\":\"Grafana\",\"requirementType\":\"REQUIRED\",\"quote\":\"Evaluation·Monitoring: Langfuse, MLflow, Prometheus, Grafana\"},{\"competencyId\":7,\"skill\":\"GitLab\",\"requirementType\":\"REQUIRED\",\"quote\":\"Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD\"},{\"competencyId\":7,\"skill\":\"Jira\",\"requirementType\":\"REQUIRED\",\"quote\":\"Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD\"},{\"competencyId\":7,\"skill\":\"Confluence\",\"requirementType\":\"REQUIRED\",\"quote\":\"Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD\"},{\"competencyId\":7,\"skill\":\"Slack\",\"requirementType\":\"REQUIRED\",\"quote\":\"Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD\"},{\"competencyId\":7,\"skill\":\"GitLab CI\",\"requirementType\":\"REQUIRED\",\"quote\":\"Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD\"},{\"competencyId\":7,\"skill\":\"ArgoCD\",\"requirementType\":\"REQUIRED\",\"quote\":\"Collaboration·CI/CD: GitLab, Jira, Confluence, Slack, GitLab CI, ArgoCD\"}]}"
+}

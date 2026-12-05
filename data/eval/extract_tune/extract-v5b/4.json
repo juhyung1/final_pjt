@@ -1,0 +1,149 @@
+{
+  "postingId": 4,
+  "title": "Software Engineer, Backend - 서비스 코어 (Identity Service)",
+  "company": "당근",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v5b",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2449,
+    "completion_tokens": 472,
+    "total_tokens": 2921,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 6507,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Go",
+      "requirementType": "REQUIRED",
+      "quote": "Go, gRPC, gRPC-Gateway",
+      "quoteStart": 1236,
+      "quoteEnd": 1258
+    },
+    {
+      "competencyId": 1,
+      "skill": "gRPC",
+      "requirementType": "REQUIRED",
+      "quote": "Go, gRPC, gRPC-Gateway",
+      "quoteStart": 1236,
+      "quoteEnd": 1258
+    },
+    {
+      "competencyId": 1,
+      "skill": "gRPC-Gateway",
+      "requirementType": "REQUIRED",
+      "quote": "Go, gRPC, gRPC-Gateway",
+      "quoteStart": 1236,
+      "quoteEnd": 1258
+    },
+    {
+      "competencyId": 1,
+      "skill": "MySQL",
+      "requirementType": "REQUIRED",
+      "quote": "MySQL, Redis, Kafka",
+      "quoteStart": 1259,
+      "quoteEnd": 1278
+    },
+    {
+      "competencyId": 1,
+      "skill": "Redis",
+      "requirementType": "REQUIRED",
+      "quote": "MySQL, Redis, Kafka",
+      "quoteStart": 1259,
+      "quoteEnd": 1278
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "MySQL, Redis, Kafka",
+      "quoteStart": 1259,
+      "quoteEnd": 1278
+    },
+    {
+      "competencyId": 1,
+      "skill": "k8s",
+      "requirementType": "REQUIRED",
+      "quote": "k8s, Istio",
+      "quoteStart": 1279,
+      "quoteEnd": 1289
+    },
+    {
+      "competencyId": 1,
+      "skill": "Istio",
+      "requirementType": "REQUIRED",
+      "quote": "k8s, Istio",
+      "quoteStart": 1279,
+      "quoteEnd": 1289
+    },
+    {
+      "competencyId": 5,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "백엔드 서비스 개발 경험 3년 이상 또는 그에 준하는 엔지니어링 역량을 가지신 분",
+      "quoteStart": 1521,
+      "quoteEnd": 1566
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 5,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "OAuth 2.0 / OIDC 등 표준 인증 프로토콜 기반 시스템을 설계·운영해본 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 5,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "대용랑 데이터 처리, 마이그레이션 그리고 다양한 데이터베이스에 대한 경험이 있으신분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 5,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "Golang을 활용한 프로덕션 서비스 개발 및 운영 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 5,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "k8s/Istio 환경의 서비스 운영 경험이 있으신 분"
+      }
+    }
+  ],
+  "movedQuotes": [
+    "Go",
+    "gRPC",
+    "gRPC-Gateway",
+    "MySQL",
+    "Redis",
+    "Kafka",
+    "k8s",
+    "Istio"
+  ],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Go\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":1,\"skill\":\"gRPC\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":1,\"skill\":\"gRPC-Gateway\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":1,\"skill\":\"MySQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":1,\"skill\":\"Redis\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":1,\"skill\":\"Kafka\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":1,\"skill\":\"k8s\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":1,\"skill\":\"Istio\",\"requirementType\":\"REQUIRED\",\"quote\":\"Identity Service 팀에서는 이런 기술을 사용해요.\"},{\"competencyId\":5,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"백엔드 서비스 개발 경험 3년 이상 또는 그에 준하는 엔지니어링 역량을 가지신 분\"},{\"competencyId\":5,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"OAuth 2.0 / OIDC 등 표준 인증 프로토콜 기반 시스템을 설계·운영해본 경험이 있으신 분\"},{\"competencyId\":5,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"대용랑 데이터 처리, 마이그레이션 그리고 다양한 데이터베이스에 대한 경험이 있으신분\"},{\"competencyId\":5,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"Golang을 활용한 프로덕션 서비스 개발 및 운영 경험이 있으신 분\"},{\"competencyId\":5,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"k8s/Istio 환경의 서비스 운영 경험이 있으신 분\"}]}"
+}

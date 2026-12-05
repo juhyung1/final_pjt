@@ -1,0 +1,79 @@
+{
+  "postingId": 22,
+  "title": "Data Analytics Engineer (Product)",
+  "company": "토스",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v5b",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2807,
+    "completion_tokens": 360,
+    "total_tokens": 3167,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5007,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "SQL 활용 능력은 높아야 하며 효율적이고 가독성을 고려한 정돈된 형태로 작성이 가능해야 해요.",
+      "quoteStart": 2336,
+      "quoteEnd": 2389
+    },
+    {
+      "competencyId": 13,
+      "skill": "Airflow",
+      "requirementType": "REQUIRED",
+      "quote": "Python은 초급(Airflow를 사용할 수 있는 정도) 수준이어도 업무에 지장은 없으나 다른 사람이 작성한 모듈이나 pyspark코드를 이해하는 수준이면 좋아요.",
+      "quoteStart": 2390,
+      "quoteEnd": 2482
+    },
+    {
+      "competencyId": 14,
+      "skill": "Hadoop",
+      "requirementType": "REQUIRED",
+      "quote": "데이터 개발 환경은 Hadoop, Airflow, SQL(Impala) 기반이어서 Hadoop에 대한 기본적인 이해가 있으면 좋아요.",
+      "quoteStart": 2524,
+      "quoteEnd": 2598
+    },
+    {
+      "competencyId": 15,
+      "skill": "pyspark",
+      "requirementType": "REQUIRED",
+      "quote": "Python은 초급(Airflow를 사용할 수 있는 정도) 수준이어도 업무에 지장은 없으나 다른 사람이 작성한 모듈이나 pyspark코드를 이해하는 수준이면 좋아요.",
+      "quoteStart": 2390,
+      "quoteEnd": 2482
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "DW 데이터 모델러로서 담당 제품의 주요 개념을 명확하게 정의하고 쉽고 명확한 데이터 구조를 디자인할 수 있어야 해요.",
+      "quoteStart": 1950,
+      "quoteEnd": 2016
+    },
+    {
+      "competencyId": 2,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "단순요청을 처리하는 것이 아닌 명확한 데이터 구조와 효율적인 데이터 활용 관점에서 기준을 제시할 수 있어야해요. (표준 영역 마트와 소비 영역 마트의 명확한 구분)",
+      "quoteStart": 2221,
+      "quoteEnd": 2312
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":4,\"skill\":\"SQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"SQL 활용 능력은 높아야 하며 효율적이고 가독성을 고려한 정돈된 형태로 작성이 가능해야 해요.\"},{\"competencyId\":13,\"skill\":\"Airflow\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python은 초급(Airflow를 사용할 수 있는 정도) 수준이어도 업무에 지장은 없으나 다른 사람이 작성한 모듈이나 pyspark코드를 이해하는 수준이면 좋아요.\"},{\"competencyId\":14,\"skill\":\"Hadoop\",\"requirementType\":\"REQUIRED\",\"quote\":\"데이터 개발 환경은 Hadoop, Airflow, SQL(Impala) 기반이어서 Hadoop에 대한 기본적인 이해가 있으면 좋아요.\"},{\"competencyId\":15,\"skill\":\"pyspark\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python은 초급(Airflow를 사용할 수 있는 정도) 수준이어도 업무에 지장은 없으나 다른 사람이 작성한 모듈이나 pyspark코드를 이해하는 수준이면 좋아요.\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"DW 데이터 모델러로서 담당 제품의 주요 개념을 명확하게 정의하고 쉽고 명확한 데이터 구조를 디자인할 수 있어야 해요.\"},{\"competencyId\":2,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"단순요청을 처리하는 것이 아닌 명확한 데이터 구조와 효율적인 데이터 활용 관점에서 기준을 제시할 수 있어야해요. (표준 영역 마트와 소비 영역 마트의 명확한 구분)\"}]}"
+}

@@ -1,0 +1,157 @@
+{
+  "postingId": 39,
+  "title": "Senior Platform Server QA Engineer",
+  "company": "LINE Plus",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v5c",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2033,
+    "completion_tokens": 658,
+    "total_tokens": 2691,
+    "prompt_tokens_details": {
+      "cached_tokens": 1024,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 7750,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 6,
+      "skill": "Automation Test",
+      "requirementType": "REQUIRED",
+      "quote": "Automation Test와 Manual Test를 병행합니다.",
+      "quoteStart": 96,
+      "quoteEnd": 132
+    },
+    {
+      "competencyId": 6,
+      "skill": "CI/CD",
+      "requirementType": "REQUIRED",
+      "quote": "자동화 테스트를 위한 CI/CD 파이프라인, 테스트 환경 및 인프라 구축·운영",
+      "quoteStart": 376,
+      "quoteEnd": 419
+    },
+    {
+      "competencyId": 6,
+      "skill": "Jenkins",
+      "requirementType": "REQUIRED",
+      "quote": "Jenkins, GitHub Actions 등 CI/CD 기반 테스트 자동화 경험이 있으신 분",
+      "quoteStart": 718,
+      "quoteEnd": 770
+    },
+    {
+      "competencyId": 6,
+      "skill": "GitHub Actions",
+      "requirementType": "REQUIRED",
+      "quote": "Jenkins, GitHub Actions 등 CI/CD 기반 테스트 자동화 경험이 있으신 분",
+      "quoteStart": 718,
+      "quoteEnd": 770
+    },
+    {
+      "competencyId": 6,
+      "skill": "AI",
+      "requirementType": "REQUIRED",
+      "quote": "AI를 활용한 플랫폼 스펙 분석, 테스트 요구사항 도출 및 테스트 시나리오 생성",
+      "quoteStart": 295,
+      "quoteEnd": 339
+    },
+    {
+      "competencyId": 6,
+      "skill": "AI Coding Agent",
+      "requirementType": "REQUIRED",
+      "quote": "LLM 및 AI Coding Agent를 활용하여 개발 또는 QA 업무를 자동화한 경험이 있으신 분",
+      "quoteStart": 808,
+      "quoteEnd": 863
+    },
+    {
+      "competencyId": 6,
+      "skill": "백엔드 API",
+      "requirementType": "REQUIRED",
+      "quote": "백엔드 API 및 서버 로직 검증 등 백엔드 QA 경험이 있으신 분",
+      "quoteStart": 499,
+      "quoteEnd": 536
+    },
+    {
+      "competencyId": 6,
+      "skill": "프론트엔드",
+      "requirementType": "REQUIRED",
+      "quote": "웹 또는 앱의 기능 및 사용자 시나리오 검증 등 프론트엔드 QA 경험이 있으신 분",
+      "quoteStart": 537,
+      "quoteEnd": 582
+    },
+    {
+      "competencyId": 19,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "QA 프로세스를 정의·운영하고, 테스트 계획 수립부터 수행, 결함 관리, 결과 분석까지 전체 검증 사이클을 주도한 경험이 있으신 분",
+      "quoteStart": 583,
+      "quoteEnd": 656
+    },
+    {
+      "competencyId": 6,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "여러 팀 또는 프로젝트에 공통 QA 프로세스를 도입하고, 품질 지표를 기반으로 개선한 경험이 있으신 분",
+      "quoteStart": 944,
+      "quoteEnd": 1001
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "서버 애플리케이션 개발 또는 운영 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "대규모 서비스 또는 분산 시스템의 성능·부하·안정성 테스트 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "미디어 스토리지, 스트리밍, 트랜스코딩 등 미디어 도메인에 대한 이해도가 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "메시징 서비스 또는 메시징 서버에 대한 도메인 지식이나 QA 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "QA 생산성과 검증 효율을 높이는 도구를 직접 설계·개발한 경험이 있으신 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":6,\"skill\":\"Automation Test\",\"requirementType\":\"REQUIRED\",\"quote\":\"Automation Test와 Manual Test를 병행합니다.\"},{\"competencyId\":6,\"skill\":\"CI/CD\",\"requirementType\":\"REQUIRED\",\"quote\":\"자동화 테스트를 위한 CI/CD 파이프라인, 테스트 환경 및 인프라 구축·운영\"},{\"competencyId\":6,\"skill\":\"Jenkins\",\"requirementType\":\"REQUIRED\",\"quote\":\"Jenkins, GitHub Actions 등 CI/CD 기반 테스트 자동화 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":\"GitHub Actions\",\"requirementType\":\"REQUIRED\",\"quote\":\"Jenkins, GitHub Actions 등 CI/CD 기반 테스트 자동화 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":\"AI\",\"requirementType\":\"REQUIRED\",\"quote\":\"AI를 활용한 플랫폼 스펙 분석, 테스트 요구사항 도출 및 테스트 시나리오 생성\"},{\"competencyId\":6,\"skill\":\"AI Coding Agent\",\"requirementType\":\"REQUIRED\",\"quote\":\"LLM 및 AI Coding Agent를 활용하여 개발 또는 QA 업무를 자동화한 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":\"백엔드 API\",\"requirementType\":\"REQUIRED\",\"quote\":\"백엔드 API 및 서버 로직 검증 등 백엔드 QA 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":\"프론트엔드\",\"requirementType\":\"REQUIRED\",\"quote\":\"웹 또는 앱의 기능 및 사용자 시나리오 검증 등 프론트엔드 QA 경험이 있으신 분\"},{\"competencyId\":19,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"QA 프로세스를 정의·운영하고, 테스트 계획 수립부터 수행, 결함 관리, 결과 분석까지 전체 검증 사이클을 주도한 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"여러 팀 또는 프로젝트에 공통 QA 프로세스를 도입하고, 품질 지표를 기반으로 개선한 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"서버 애플리케이션 개발 또는 운영 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"대규모 서비스 또는 분산 시스템의 성능·부하·안정성 테스트 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"미디어 스토리지, 스트리밍, 트랜스코딩 등 미디어 도메인에 대한 이해도가 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"메시징 서비스 또는 메시징 서버에 대한 도메인 지식이나 QA 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"QA 생산성과 검증 효율을 높이는 도구를 직접 설계·개발한 경험이 있으신 분\"}]}"
+}

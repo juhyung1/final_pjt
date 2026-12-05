@@ -1,0 +1,153 @@
+{
+  "postingId": 28,
+  "title": "데이터베이스엔지니어링",
+  "company": "우아한형제들",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2503,
+    "completion_tokens": 766,
+    "total_tokens": 3269,
+    "prompt_tokens_details": {
+      "cached_tokens": 2432,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 8797,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 14,
+      "skill": "Aurora MySQL",
+      "requirementType": "REQUIRED",
+      "quote": "배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.",
+      "quoteStart": 495,
+      "quoteEnd": 570
+    },
+    {
+      "competencyId": 14,
+      "skill": "PostgreSQL",
+      "requirementType": "REQUIRED",
+      "quote": "배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.",
+      "quoteStart": 495,
+      "quoteEnd": 570
+    },
+    {
+      "competencyId": 14,
+      "skill": "Redis",
+      "requirementType": "REQUIRED",
+      "quote": "배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.",
+      "quoteStart": 495,
+      "quoteEnd": 570
+    },
+    {
+      "competencyId": 14,
+      "skill": "DocumentDB",
+      "requirementType": "REQUIRED",
+      "quote": "배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.",
+      "quoteStart": 495,
+      "quoteEnd": 570
+    },
+    {
+      "competencyId": 1,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "DB 생성·변경·계정 발급 등 반복 업무를 검증·실행·회신까지 자동화하는 사내 플랫폼 개발·운영 (Python, Kubernetes, Lambda)",
+      "quoteStart": 762,
+      "quoteEnd": 844
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kubernetes",
+      "requirementType": "REQUIRED",
+      "quote": "DB 생성·변경·계정 발급 등 반복 업무를 검증·실행·회신까지 자동화하는 사내 플랫폼 개발·운영 (Python, Kubernetes, Lambda)",
+      "quoteStart": 762,
+      "quoteEnd": 844
+    },
+    {
+      "competencyId": 1,
+      "skill": "Lambda",
+      "requirementType": "REQUIRED",
+      "quote": "DB 생성·변경·계정 발급 등 반복 업무를 검증·실행·회신까지 자동화하는 사내 플랫폼 개발·운영 (Python, Kubernetes, Lambda)",
+      "quoteStart": 762,
+      "quoteEnd": 844
+    },
+    {
+      "competencyId": 1,
+      "skill": "AWS",
+      "requirementType": "REQUIRED",
+      "quote": "데이터베이스: Aurora MySQL, Aurora PostgreSQL, ElastiCache for Redis, DocumentDB(MongoDB), 기타 다양한 AWS 서비스",
+      "quoteStart": 1826,
+      "quoteEnd": 1925
+    },
+    {
+      "competencyId": 1,
+      "skill": "Go",
+      "requirementType": "PREFERRED",
+      "quote": "Python, Go, Java 등으로 서비스나 도구를 개발해 봤다면 강점이 돼요.",
+      "quoteStart": 1536,
+      "quoteEnd": 1581
+    },
+    {
+      "competencyId": 1,
+      "skill": "Java",
+      "requirementType": "PREFERRED",
+      "quote": "Python, Go, Java 등으로 서비스나 도구를 개발해 봤다면 강점이 돼요.",
+      "quoteStart": 1536,
+      "quoteEnd": 1581
+    },
+    {
+      "competencyId": 1,
+      "skill": "GitLab CI",
+      "requirementType": "PREFERRED",
+      "quote": "인프라 / 배포: AWS, Kubernetes(EKS), Lambda, GitLab CI",
+      "quoteStart": 1954,
+      "quoteEnd": 2003
+    },
+    {
+      "competencyId": 1,
+      "skill": "Prometheus",
+      "requirementType": "PREFERRED",
+      "quote": "Prometheus, Grafana 등 관측성 스택을 직접 구성하고 운영해 봤다면 강점이 돼요.",
+      "quoteStart": 1639,
+      "quoteEnd": 1692
+    },
+    {
+      "competencyId": 1,
+      "skill": "Grafana",
+      "requirementType": "PREFERRED",
+      "quote": "Prometheus, Grafana 등 관측성 스택을 직접 구성하고 운영해 봤다면 강점이 돼요.",
+      "quoteStart": 1639,
+      "quoteEnd": 1692
+    },
+    {
+      "competencyId": 1,
+      "skill": "Loki",
+      "requirementType": "PREFERRED",
+      "quote": "모니터링: Prometheus, Grafana, Loki, 자체 개발 exporter 및 쿼리 모니터링 시스템",
+      "quoteStart": 2004,
+      "quoteEnd": 2065
+    },
+    {
+      "competencyId": 1,
+      "skill": "Terraform",
+      "requirementType": "PREFERRED",
+      "quote": "Kubernetes, IaC(Terraform 등), CI/CD 기반으로 운영해 봤다면 도움이 돼요.",
+      "quoteStart": 1582,
+      "quoteEnd": 1638
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [
+    "GitLab CI"
+  ],
+  "raw": "{\"requirements\":[{\"competencyId\":14,\"skill\":\"Aurora MySQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.\"},{\"competencyId\":14,\"skill\":\"PostgreSQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.\"},{\"competencyId\":14,\"skill\":\"Redis\",\"requirementType\":\"REQUIRED\",\"quote\":\"배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.\"},{\"competencyId\":14,\"skill\":\"DocumentDB\",\"requirementType\":\"REQUIRED\",\"quote\":\"배달의민족 전사 서비스의 Aurora MySQL, PostgreSQL, Redis, DocumentDB 아키텍처를 설계하고 운영합니다.\"},{\"competencyId\":1,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"DB 생성·변경·계정 발급 등 반복 업무를 검증·실행·회신까지 자동화하는 사내 플랫폼 개발·운영 (Python, Kubernetes, Lambda)\"},{\"competencyId\":1,\"skill\":\"Kubernetes\",\"requirementType\":\"REQUIRED\",\"quote\":\"DB 생성·변경·계정 발급 등 반복 업무를 검증·실행·회신까지 자동화하는 사내 플랫폼 개발·운영 (Python, Kubernetes, Lambda)\"},{\"competencyId\":1,\"skill\":\"Lambda\",\"requirementType\":\"REQUIRED\",\"quote\":\"DB 생성·변경·계정 발급 등 반복 업무를 검증·실행·회신까지 자동화하는 사내 플랫폼 개발·운영 (Python, Kubernetes, Lambda)\"},{\"competencyId\":1,\"skill\":\"AWS\",\"requirementType\":\"REQUIRED\",\"quote\":\"데이터베이스: Aurora MySQL, Aurora PostgreSQL, ElastiCache for Redis, DocumentDB(MongoDB), 기타 다양한 AWS 서비스\"},{\"competencyId\":1,\"skill\":\"Go\",\"requirementType\":\"PREFERRED\",\"quote\":\"Python, Go, Java 등으로 서비스나 도구를 개발해 봤다면 강점이 돼요.\"},{\"competencyId\":1,\"skill\":\"Java\",\"requirementType\":\"PREFERRED\",\"quote\":\"Python, Go, Java 등으로 서비스나 도구를 개발해 봤다면 강점이 돼요.\"},{\"competencyId\":1,\"skill\":\"GitLab CI\",\"requirementType\":\"PREFERRED\",\"quote\":\"Kubernetes, IaC(Terraform 등), CI/CD 기반으로 운영해 봤다면 도움이 돼요.\"},{\"competencyId\":1,\"skill\":\"Prometheus\",\"requirementType\":\"PREFERRED\",\"quote\":\"Prometheus, Grafana 등 관측성 스택을 직접 구성하고 운영해 봤다면 강점이 돼요.\"},{\"competencyId\":1,\"skill\":\"Grafana\",\"requirementType\":\"PREFERRED\",\"quote\":\"Prometheus, Grafana 등 관측성 스택을 직접 구성하고 운영해 봤다면 강점이 돼요.\"},{\"competencyId\":1,\"skill\":\"Loki\",\"requirementType\":\"PREFERRED\",\"quote\":\"모니터링: Prometheus, Grafana, Loki, 자체 개발 exporter 및 쿼리 모니터링 시스템\"},{\"competencyId\":1,\"skill\":\"Terraform\",\"requirementType\":\"PREFERRED\",\"quote\":\"Kubernetes, IaC(Terraform 등), CI/CD 기반으로 운영해 봤다면 도움이 돼요.\"}]}"
+}
