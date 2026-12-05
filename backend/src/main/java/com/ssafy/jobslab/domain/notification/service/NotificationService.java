@@ -19,10 +19,12 @@ public class NotificationService {
 
 	private final NotificationMapper mapper;
 	private final NotificationStream stream;
+	private final UnreadCounter unreadCounter;
 
-	public NotificationService(NotificationMapper mapper, NotificationStream stream) {
+	public NotificationService(NotificationMapper mapper, NotificationStream stream, UnreadCounter unreadCounter) {
 		this.mapper = mapper;
 		this.stream = stream;
+		this.unreadCounter = unreadCounter;
 	}
 
 	/**
@@ -58,7 +60,7 @@ public class NotificationService {
 	 * 받는 사람의 열린 SSE 연결에 새 알림과 안 읽은 수를 보낸다. 이 트랜잭션이 커밋된 뒤에 보낸다(롤백되면 보내지 않는다).
 	 * 연결이 있는지, 알림 한 건, 안 읽은 수를 모두 커밋 뒤에 확인한다. 커밋 전에 "연결 없음"으로 판단하면 그 사이에
 	 * 열린 스트림이 새 알림도 고쳐진 수도 못 받는다(Codex 지적). 안 읽은 수는 NotificationStream.refreshUnreadCount 가
-	 * 회원별 잠금 안에서 센다. 실패해도 이미 저장한 알림은 그대로다(AfterCommit 이 로그만 남긴다).
+	 * 회원별 잠금 안에서 새 트랜잭션(UnreadCounter)으로 센다. 실패해도 이미 저장한 알림은 그대로다(AfterCommit 이 로그만 남긴다).
 	 */
 	private void pushAfterCommit(long recipientId, Long notificationId) {
 		if (notificationId == null) {
@@ -70,7 +72,7 @@ public class NotificationService {
 			}
 			mapper.findItem(recipientId, notificationId).ifPresent(item -> {
 				stream.sendNotification(recipientId, item);
-				stream.refreshUnreadCount(recipientId, () -> mapper.countUnread(recipientId));
+				stream.refreshUnreadCount(recipientId, () -> unreadCounter.count(recipientId));
 			});
 		});
 	}

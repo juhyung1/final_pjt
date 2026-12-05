@@ -27,10 +27,12 @@ public class NotificationQueryService {
 
 	private final NotificationMapper mapper;
 	private final NotificationStream stream;
+	private final UnreadCounter unreadCounter;
 
-	public NotificationQueryService(NotificationMapper mapper, NotificationStream stream) {
+	public NotificationQueryService(NotificationMapper mapper, NotificationStream stream, UnreadCounter unreadCounter) {
 		this.mapper = mapper;
 		this.stream = stream;
+		this.unreadCounter = unreadCounter;
 	}
 
 	/** 최신순 목록. page 는 0 이상, size 는 1~50, 벗어나면 400 INVALID_PAGE. */
@@ -83,7 +85,7 @@ public class NotificationQueryService {
 		// 연결이 있는지도 커밋 뒤에 본다. 커밋 전에 "없음"으로 건너뛰면 그 사이에 열린 스트림이 고쳐진 수를 못 받는다(Codex 지적).
 		AfterCommit.run(() -> {
 			if (stream.hasConnections(userId)) {
-				stream.refreshUnreadCount(userId, () -> mapper.countUnread(userId));
+				stream.refreshUnreadCount(userId, () -> unreadCounter.count(userId));
 			}
 		});
 	}
