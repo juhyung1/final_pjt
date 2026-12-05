@@ -16,7 +16,7 @@
      (파일 이름에서 prompt_version 을 찾는다. 예: extract-v4.json, score-extract-v4.json. 아니면 --score 버전=경로)
      --agreement --out 으로 만든 교차 일치도 JSON(skillF1 키)도 같은 폴더에서 읽는다.
   C. WT-04 자동 검사: data/eval/ai_audit/report-*.md 중 가장 최근 것의 표를 인용한다.
-  D. B1 채택률: 인지 담당 B1(추천 이력 테이블)이 master 에 들어오면 B1_SPEC 을 채운다. 그 전에는 "미연결".
+  D. B1 채택률: B1(경험→역량 추천, skill_tag_suggestion) 행 단위로 결정된 추천 중 수락 비율과 결정률을 낸다.
 출력: data/eval/ai_report/report-<날짜>.md · .json
 """
 import argparse
@@ -49,11 +49,14 @@ NEEDED = {
     "ai_result": ["ai_job_id", "validated"],
 }
 
-# B1(역량 추천·사용자 확정)은 아직 master 에 없다. 테이블·컬럼 이름이 정해지면 여기만 채운다.
-#   table: 추천 한 건이 한 행인 테이블, job_col: 그 행이 가리키는 ai_job.id 컬럼,
-#   confirmed_expr: "사용자가 확정한 추천"인 행의 SQL 조건 (t. 접두어 사용, 예 "t.confirmed = 1")
-# 채택률 = 확정된 추천 수 / 추천 수, ai_job.prompt_version 별.
-B1_SPEC = None
+# B1(경험→역량 추천, WD-01): 추천 역량 하나가 한 행이다 (이인지 B1 변경 기록 "B7 채택률 집계 쿼리").
+#   table: 추천 행 테이블, job_col: 그 행이 가리키는 ai_job.id 컬럼,
+#   confirmed_expr: 수락한 추천, decided_expr: 결정한 추천(PENDING 제외). t. 접두어를 쓴다.
+# 채택률 = 수락 행 / 결정 행, 결정률 = 결정 행 / 추천 행, ai_job.prompt_version 별 (12/05 임주형·이인지).
+#   분모를 ai_job 수가 아니라 행 수로 한 이유: 사용자가 추천 역량마다 따로 수락·거절한다.
+#   결정률을 같이 내는 이유: PENDING 을 분모에서 빼므로, 결정을 미룬 추천이 많으면 채택률만으로는 부풀려 보인다.
+B1_SPEC = {"table": "skill_tag_suggestion", "job_col": "ai_job_id",
+           "confirmed_expr": "t.decision = 'ACCEPTED'", "decided_expr": "t.decision <> 'PENDING'"}
 SAFE_EXPR = re.compile(r"^[A-Za-z0-9_.=<>!' ()]+$")
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -323,25 +326,33 @@ def read_audit(audit_dir):
 
 # ---------------------------------------------------------------- D. B1 채택률
 
+DEFINITION = "채택률 = 수락한 추천 ÷ 결정한 추천(PENDING 제외), 결정률 = 결정한 추천 ÷ 추천. 추천 역량 하나가 한 행, prompt_version 별 (ai_job feature=SKILL_TAG)"
+
 def adoption(db, tables, spec, date_from, date_to, excludes):
     if not spec:
         return {"status": "미연결", "reason": "B1(역량 추천·사용자 확정) 테이블이 master 에 아직 없다. 이름이 정해지면 ai_report.py 의 B1_SPEC 을 채운다.",
-                "definition": "채택률 = 사용자가 확정한 추천 수 ÷ 추천 수, prompt_version 별 (ai_job feature=SKILL_TAG)", "rows": []}
+                "definition": DEFINITION, "rows": []}
     for name in (spec["table"], spec["job_col"]):
         if not IDENT.match(name):
             raise DbError("B1_SPEC 의 이름이 식별자가 아니다")
-    if not SAFE_EXPR.match(spec["confirmed_expr"]):
-        raise DbError("B1_SPEC.confirmed_expr 에 쓸 수 없는 문자가 있다")
+    for key in ("confirmed_expr", "decided_expr"):
+        if not SAFE_EXPR.match(spec[key]):
+            raise DbError(f"B1_SPEC.{key} 에 쓸 수 없는 문자가 있다")
     if spec["table"] not in tables:
         return {"status": "테이블 없음", "reason": f"{spec['table']}", "rows": []}
     with_users = bool(excludes) and "users" in tables
     join_u = " JOIN users u ON u.id = j.owner_id" if with_users else ""
     flt = where_clause(date_from, date_to, excludes, with_users)
-    rows = db.query(f"SELECT j.prompt_version AS version, COUNT(*) AS n, SUM(CASE WHEN {spec['confirmed_expr']} THEN 1 ELSE 0 END) AS ok "
+    rows = db.query(f"SELECT j.prompt_version AS version, COUNT(*) AS n, "
+                    f"SUM(CASE WHEN {spec['decided_expr']} THEN 1 ELSE 0 END) AS decided, "
+                    f"SUM(CASE WHEN {spec['confirmed_expr']} THEN 1 ELSE 0 END) AS ok "
                     f"FROM {spec['table']} t JOIN ai_job j ON j.id = t.{spec['job_col']}{join_u} WHERE 1=1{flt} GROUP BY j.prompt_version")
-    out = [{"promptVersion": r["version"] or NO_VERSION, "recommended": int(r["n"]), "confirmed": int(r["ok"] or 0),
-            "adoptionRate": pct(int(r["ok"] or 0), int(r["n"]))} for r in rows]
-    return {"status": "연결" if out else "기록 없음", "rows": sorted(out, key=lambda r: r["promptVersion"])}
+    out = []
+    for r in rows:
+        n, d, ok = int(r["n"]), int(r["decided"] or 0), int(r["ok"] or 0)
+        out.append({"promptVersion": r["version"] or NO_VERSION, "recommended": n, "decided": d, "confirmed": ok,
+                    "adoptionRate": pct(ok, d), "decidedRate": pct(d, n)})
+    return {"status": "연결" if out else "기록 없음", "definition": DEFINITION, "rows": sorted(out, key=lambda r: r["promptVersion"])}
 
 
 # ---------------------------------------------------------------- 리포트 조립·출력
@@ -401,7 +412,9 @@ def render(rep):
         if feat == "EXTRACT":
             extra = f"F1 {scores[ver]['microF1']:.3f}" if ver in scores else "평가 전"
         elif feat == "SKILL_TAG":
-            extra = f"채택률 {adopt[ver]['adoptionRate'] * 100:.1f}%" if ver in adopt and adopt[ver]["adoptionRate"] is not None else "미연결"
+            a = adopt.get(ver)
+            extra = (f"채택률 {a['adoptionRate'] * 100:.1f}% (결정률 {a['decidedRate'] * 100:.1f}%)" if a and a["adoptionRate"] is not None
+                     else "결정 없음" if a else "미연결" if rep["b1"]["status"] == "미연결" else "기록 없음")
         if r:
             L.append(f"| {feat} | {ver} | {r['jobs']} | {rate(r['succeeded'], r['jobs'], r['successRate'])} | "
                      f"{rate(r['validationFailCalls'], r['calls'], r['validationFailRate'])} | "
@@ -472,16 +485,17 @@ def render(rep):
     L.append("")
 
     # 4. B1
-    L += ["## 4. B1 채택률 (추천 → 사용자 확정)", "", f"상태: **{rep['b1']['status']}**"]
+    L += ["## 4. B1 채택률 (경험→역량 추천 → 사용자 수락)", "", f"상태: **{rep['b1']['status']}**"]
     if rep["b1"].get("reason"):
         L.append(f"- {rep['b1']['reason']}")
     if rep["b1"].get("definition"):
         L.append(f"- 정의: {rep['b1']['definition']}")
     if rep["b1"]["rows"]:
-        L += ["", "| prompt_version | 추천 | 확정 | 채택률 | 표본 |", "|---|---|---|---|---|"]
+        L += ["", "| prompt_version | 추천 | 결정 | 수락 | 채택률 (수락÷결정) | 결정률 (결정÷추천) | 표본 |", "|---|---|---|---|---|---|---|"]
         for r in rep["b1"]["rows"]:
-            L.append(f"| {r['promptVersion']} | {r['recommended']} | {r['confirmed']} | {rate(r['confirmed'], r['recommended'], r['adoptionRate'])} | "
-                     f"{'표본 적음' if r['recommended'] < rep['source']['minN'] else 'ok'} |")
+            L.append(f"| {r['promptVersion']} | {r['recommended']} | {r['decided']} | {r['confirmed']} | "
+                     f"{rate(r['confirmed'], r['decided'], r['adoptionRate'])} | {rate(r['decided'], r['recommended'], r['decidedRate'])} | "
+                     f"{'표본 적음' if r['decided'] < rep['source']['minN'] else 'ok'} |")
     L.append("")
 
     # 5. 메모
@@ -499,7 +513,7 @@ def fake_db():
     CREATE TABLE ai_job (id INTEGER PRIMARY KEY, owner_id INT, feature TEXT, status TEXT, prompt_version TEXT, created_at TEXT);
     CREATE TABLE ai_call_log (id INTEGER PRIMARY KEY, ai_job_id INT, token_usage INT, latency_ms INT, validation_error TEXT);
     CREATE TABLE ai_result (id INTEGER PRIMARY KEY, ai_job_id INT, validated INT);
-    CREATE TABLE skill_recommendation (id INTEGER PRIMARY KEY, ai_job_id INT, confirmed INT);
+    CREATE TABLE skill_recommendation (id INTEGER PRIMARY KEY, ai_job_id INT, decision TEXT);
     INSERT INTO users VALUES (1,'real1','USER'),(2,'test-a','USER'),(3,'admin','ADMIN');
     """)
     jobs = [  # id, owner, feature, status, version, created
@@ -527,7 +541,8 @@ def fake_db():
     ]
     c.executemany("INSERT INTO ai_call_log (ai_job_id, token_usage, latency_ms, validation_error) VALUES (?,?,?,?)", calls)
     c.executemany("INSERT INTO ai_result (ai_job_id, validated) VALUES (?,?)", [(1, 1), (2, 1), (4, 1), (5, 1)])
-    c.executemany("INSERT INTO skill_recommendation (ai_job_id, confirmed) VALUES (?,?)", [(4, 1), (4, 0), (4, 1), (5, 0)])
+    c.executemany("INSERT INTO skill_recommendation (ai_job_id, decision) VALUES (?,?)",
+                  [(4, "ACCEPTED"), (4, "REJECTED"), (4, "ACCEPTED"), (4, "PENDING"), (5, "PENDING")])
     return c
 
 
@@ -562,7 +577,7 @@ def self_test():
     assert ex["recoveryRate"] is None and ex["avgTokensPerCall"] is None  # 토큰 NULL
     nv = rows[("COVER_DRAFT", NO_VERSION)]
     assert nv["unfinished"] == 1 and nv["calls"] == 0 and nv["p95LatencyMs"] is None, nv
-    assert rep["b1"]["status"] == "미연결"
+    assert rep["b1"]["status"] == "테이블 없음"  # 가짜 DB에는 실제 이름(skill_tag_suggestion)이 없다
     ph = rows[("POSTING_HELPER", "posting-helper-v1")]  # 모델 호출이 아닌 실패 줄은 호출 지표에서 뺀다
     assert (ph["calls"], ph["nonCallFailureRows"], ph["callErrorCalls"], ph["validationFailCalls"]) == (1, 2, 0, 0), ph
     assert ph["callErrorRate"] == 0.0 and ph["callCodes"] == {} and ph["p95LatencyMs"] == 1200, ph
@@ -576,12 +591,18 @@ def self_test():
     assert {r["promptVersion"] for r in rep3["ops"]["rows"] if r["feature"] == "BRIEFING" and r["jobs"]} == {"briefing-v1", "briefing-v2"}
 
     # B1 연결 (가짜 테이블)
-    spec = {"table": "skill_recommendation", "job_col": "ai_job_id", "confirmed_expr": "t.confirmed = 1"}
+    spec = {**B1_SPEC, "table": "skill_recommendation"}
     ad = adoption(db, db.tables(), spec, None, None, [])
-    assert ad["status"] == "연결" and ad["rows"] == [{"promptVersion": "briefing-v2", "recommended": 4, "confirmed": 2, "adoptionRate": 0.5}], ad
+    # 추천 5 · 결정 3(PENDING 2 제외) · 수락 2 → 채택률 2/3, 결정률 3/5
+    assert ad["status"] == "연결" and ad["rows"] == [{"promptVersion": "briefing-v2", "recommended": 5, "decided": 3, "confirmed": 2,
+                                                     "adoptionRate": pct(2, 3), "decidedRate": 0.6}], ad
+    md = render({**rep, "b1": ad})
+    assert "| briefing-v2 | 5 | 3 | 2 | 66.7% (2/3) | 60.0% (3/5) |" in md, md
+    none = adoption(db, db.tables(), {**spec, "decided_expr": "1 = 0"}, None, None, [])
+    assert none["rows"][0]["adoptionRate"] is None and none["rows"][0]["decidedRate"] == 0.0, none  # 결정 0건이면 채택률 없음
     assert adoption(db, db.tables(), {**spec, "table": "nope"}, None, None, [])["status"] == "테이블 없음"
     try:
-        adoption(db, db.tables(), {**spec, "confirmed_expr": "1; DROP TABLE ai_job"}, None, None, [])
+        adoption(db, db.tables(), {**spec, "decided_expr": "1; DROP TABLE ai_job"}, None, None, [])
         raise AssertionError("위험한 식을 받아들였다")
     except DbError:
         pass
