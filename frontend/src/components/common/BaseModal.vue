@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
-import closeIcon from '@/assets/icons/close.svg'
+import BaseCloseButton from './BaseCloseButton.vue'
 import { useModalFocus } from '@/composables/useModalFocus'
 
 // v-model 로 열고 닫는다. Esc·배경 클릭으로 닫히고, 열릴 때 안쪽으로 포커스를 옮기며
@@ -43,14 +43,7 @@ const { onKeydown } = useModalFocus(open, dialogRef, close)
           <slot name="header">
             <h2 :id="titleId" class="text-title-md font-bold text-ink">{{ title }}</h2>
           </slot>
-          <button
-            type="button"
-            class="flex size-8 shrink-0 items-center justify-center rounded-control hover:bg-surface-soft"
-            aria-label="닫기"
-            @click="close"
-          >
-            <img :src="closeIcon" alt="" class="size-4" />
-          </button>
+          <BaseCloseButton @click="close" />
         </header>
         <slot />
         <footer v-if="$slots.footer" class="flex justify-between gap-2">
