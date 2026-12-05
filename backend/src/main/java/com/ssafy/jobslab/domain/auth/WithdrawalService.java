@@ -27,6 +27,8 @@ public class WithdrawalService {
         db.update("DELETE FROM retrospective WHERE experiment_id IN (SELECT id FROM experiment WHERE owner_id=?)", id);
         db.update("DELETE FROM experiment WHERE owner_id=?", id);
         db.update("DELETE FROM experiment_proposal WHERE user_id=?", id);
+        // B1 역량 추천은 내 경험과 내 AI 작업을 FK 로 가리키므로 ai_result 보다 먼저 지운다.
+        db.update("DELETE FROM skill_tag_suggestion WHERE experience_id IN (SELECT id FROM experience WHERE user_id=?)", id);
         db.update("DELETE FROM ai_result WHERE ai_job_id IN (SELECT id FROM ai_job WHERE owner_id=?)", id);
         db.update("DELETE FROM ai_call_log WHERE ai_job_id IN (SELECT id FROM ai_job WHERE owner_id=?)", id);
         db.update("DELETE FROM ai_job WHERE owner_id=?", id);

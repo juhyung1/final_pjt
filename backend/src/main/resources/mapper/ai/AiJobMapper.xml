@@ -3,12 +3,12 @@
 <!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 AiJobDtos 의 record 와 맞춘다. -->
 <mapper namespace="com.ssafy.jobslab.domain.ai.mapper.AiJobMapper">
 
-  <sql id="jobColumns">id, owner_id, snapshot_id, job_role_id, posting_id, feature, status, input_hash, idempotency_key, created_at</sql>
+  <sql id="jobColumns">id, owner_id, snapshot_id, job_role_id, posting_id, experience_id, feature, status, input_hash, idempotency_key, created_at</sql>
 
   <insert id="insertJob" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-    INSERT INTO ai_job (owner_id, snapshot_id, job_role_id, posting_id, feature, status, prompt_version, model,
+    INSERT INTO ai_job (owner_id, snapshot_id, job_role_id, posting_id, experience_id, feature, status, prompt_version, model,
       idempotency_key)
-    VALUES (#{ownerId}, #{snapshotId}, #{jobRoleId}, #{postingId}, #{feature}, 'PENDING', #{promptVersion}, #{model}, #{idempotencyKey})
+    VALUES (#{ownerId}, #{snapshotId}, #{jobRoleId}, #{postingId}, #{experienceId}, #{feature}, 'PENDING', #{promptVersion}, #{model}, #{idempotencyKey})
   </insert>
 
   <select id="findJob" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$JobRow">
@@ -215,5 +215,26 @@
       <foreach collection="experienceIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     ORDER BY ec.experience_id, ec.level DESC, c.id
   </select>
+
+  <!-- ==== 역량 추천 (SKILL_TAG, B1) ==== -->
+
+  <!-- 모델에 줄 칸만 읽는다. output_link·done_date 는 읽지 않는다 -->
+  <select id="findExperienceForSkillTag" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$SkillTagExperienceRow">
+    SELECT type, task, revision FROM experience WHERE id = #{experienceId} AND user_id = #{userId}
+  </select>
+
+  <select id="lockExperienceRevision" resultType="int">
+    SELECT revision FROM experience WHERE id = #{experienceId} FOR UPDATE
+  </select>
+
+  <select id="lockOwnedExperience" resultType="long">
+    SELECT id FROM experience WHERE id = #{experienceId} AND user_id = #{userId} FOR UPDATE
+  </select>
+
+  <insert id="insertSkillTagSuggestion">
+    INSERT INTO skill_tag_suggestion (experience_id, ai_job_id, competency_id, experience_revision, suggestion_rank,
+      suggested_level, reason)
+    VALUES (#{experienceId}, #{jobId}, #{competencyId}, #{revision}, #{rank}, #{level}, #{reason})
+  </insert>
 
 </mapper>

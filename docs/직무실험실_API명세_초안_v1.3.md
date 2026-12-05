@@ -135,9 +135,22 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | F1302 | GET | `/api/experiences/{id}` | - | 200 기록 + 태그 + 체크인 |
 | F1303 | PATCH | `/api/experiences/{id}` | 작성 항목과 같음 | 200 (revision +1, 관련 분석 STALE) |
 | F1304 | DELETE | `/api/experiences/{id}` | - | 204 (관련 AI 결과 숨김) |
+| B1 (WD-01) | GET | `/api/experiences/{id}/skill-tags` | - | 200 `{experienceRevision, jobId, stale, items[]}` (경험→역량 추천 조회) |
+| B1 (WD-01) | PATCH | `/api/experiences/{id}/skill-tags/{suggestionId}` | `{decision: "ACCEPTED"\|"REJECTED", level?: 1\|2}` | 200 추천 한 건 `{id, competencyId, competencyName, suggestedLevel, reason, rank, decision, decidedAt}` |
 
 - 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
 - 타인 기록은 404.
+- 경험→역량 추천 = B1 (WD-01, 12/07). 추천을 만드는 요청은 `POST /api/ai-jobs`(`feature=SKILL_TAG`, `experienceId`, 2.6절)이고, 결과는 `ai_result`에 JSON으로도 남지만 화면은 아래 두 API로 읽고 결정한다. 설계와 판단 이유는 [역량 추천 변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md).
+  - `GET /api/experiences/{id}/skill-tags`: 가장 최근 `SKILL_TAG` 작업의 추천만 준다. 추천을 받은 적이 없으면 `jobId=null`, `items=[]`, `stale=false`. `stale`은 추천을 받은 뒤 경험이 고쳐졌다(revision이 달라졌다)는 뜻이다.
+    ```json
+    GET /api/experiences/5/skill-tags
+    200 {"experienceRevision": 1, "jobId": 31, "stale": false,
+         "items": [{"id": 90, "competencyId": 1, "competencyName": "REST API 설계", "suggestedLevel": 2,
+                    "reason": "직접 API를 만들고 배포했습니다.", "rank": 1, "decision": "PENDING", "decidedAt": null}]}
+    ```
+  - `PATCH /api/experiences/{id}/skill-tags/{suggestionId}`: `ACCEPTED`면 경험에 역량 태그를 붙인다(`level`을 생략하면 추천 수준, 같은 역량 태그가 이미 있으면 수준만 바꾼다). `REJECTED`는 기록만 남기고 태그는 붙지 않는다. 경험의 `revision`은 올리지 않는다(같은 작업의 남은 추천이 낡은 것이 되지 않게). 사람이 수락하기 전에는 AI 추천이 경험 태그가 되지 않는다.
+  - 오류: 400 `INVALID_DECISION`(decision이 ACCEPTED·REJECTED가 아님)·`INVALID_LEVEL`(level이 1·2가 아님), 404 `EXPERIENCE_NOT_FOUND`(남의 경험 포함)·`SKILL_TAG_SUGGESTION_NOT_FOUND`(그 경험의 추천이 아님), 409 `SUGGESTION_ALREADY_DECIDED`(PENDING이 아님)·`SUGGESTION_STALE`(추천을 받은 뒤 경험이 고쳐짐, 추천을 다시 받는다).
+  - 경험을 삭제하면 그 경험의 추천과 `SKILL_TAG` 작업도 함께 지운다. 회원 탈퇴도 같다.
 - 구현 (W1-07): 페이지 크기는 1~50, 정렬은 `doneDate,desc`(기본) 또는 `doneDate,asc`. 수정은 작성 항목 전체와 태그를 교체한다. 삭제하면 연결된 체크인도 삭제된다. 분석 상태는 원본 revision·삭제 여부를 조회할 때 비교하며 관련 브리핑 결과를 숨긴다.
 
 ### 2.3 체크인 = JL01 (이인지)
@@ -232,7 +245,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
-| POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
+| POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`·`SKILL_TAG`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions?, experienceId? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
 | GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error}` |
 | POST | `/api/ai-jobs/{id}/retry` | - | 202 (조회와 같은 모양) |
 
@@ -241,6 +254,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - 서버가 근거 ID를 검증한다. 실패하면 1회 재시도 후 `FAILED`로 바꾼다.
 - 구현 (W1-12·W1-13, 12/02): `BRIEFING`(`snapshotId` 필수)과 `EXPERIMENT`(`jobRoleId` 필수, `snapshotId`를 생략하면 최신 분석, 분석이 없으면 404 `ANALYSIS_NOT_FOUND`)를 받는다. `RETRO`(`experimentId` 필수, 회고를 저장해 완료한 내 실험만. 400 `EXPERIMENT_REQUIRED`·404 `EXPERIMENT_NOT_FOUND`·409 `RETROSPECTIVE_REQUIRED`, W2-02 12/02)도 받는다. 결과 모양은 05 문서 3.3.
   - `POSTING_HELPER` (S-20 AI 공고 도우미, 12/04): `postingId` 필수. 공고 하나의 예상 면접 질문(C3)과 한 줄 요약·공백 역량(C4)을 한 번 호출로 받는다. 같은 공고는 고정 `Idempotency-Key`로 이전 결과를, "다시 받기"는 새 키(한도 차감)를 쓴다. `result`: `{postingId, summary, questions[{question, requirements[{id, name}], experiences[{id, name}], answerHint}], gaps[{competencyId, competencyName, requirementType, sentence}], hasExperience, promptVersion}` (모양과 프롬프트는 05 문서 3.5). 요청 오류: 400 `POSTING_REQUIRED`, 404 `POSTING_NOT_FOUND`, 409 `POSTING_REQUIREMENTS_EMPTY`(승인된 요구 없음)·`EVAL_POSTING_LOCKED`(평가용 공고, 평가가 끝날 때까지). 작업 실패 `error.code`: `AI_INVALID_OUTPUT` 등 (검증 실패 사유는 3.5).
+  - `SKILL_TAG` (B1 경험→역량 추천, WD-01 12/07): `experienceId` 필수. 내 경험 한 건의 종류(`type`)와 내용(`task`)만 AI에 보내고(산출물 링크·날짜·이름·아이디·닉네임은 보내지 않는다) 역량 사전 전체를 후보로 줘서 최대 3개를 고르게 한다. 서버는 후보에 없는 역량 id·중복·1과 2가 아닌 level을 버리고, 하나도 남지 않으면 한 번 다시 부른 뒤 `FAILED`(`AI_INVALID_OUTPUT`)로 바꾼다. 성공하면 `result`와 함께 `skill_tag_suggestion`에 PENDING으로 저장한다(조회·수락·거절은 2.2절). `result`: `{suggestions[{competencyId, competencyName, level, reason}], promptVersion: "skill-tag-v1"}`. 같은 경험 내용이면 입력 해시 캐시로 모델을 부르지 않고 이전 결과를 쓰며 새 작업에도 추천을 저장한다. 같은 `Idempotency-Key`를 같은 경험에 다시 쓰면 처음 작업을, 다른 경험에 쓰면 409 `IDEMPOTENCY_KEY_REUSED`다. 하루 한도 20회에 센다. 요청 오류: 400 `EXPERIENCE_REQUIRED`, 404 `EXPERIENCE_NOT_FOUND`(남의 경험 포함). 작업 실패 `error.code`: `AI_INVALID_OUTPUT`, 요청 뒤 경험이 지워졌으면 `EXPERIENCE_NOT_FOUND`(보통은 작업 행도 같이 지워져 `AI_JOB_NOT_FOUND`).
   - `COVER_DRAFT`·`COVER_REVIEW` (S-35 자소서 초안·첨삭, 12/04): `postingId`와 `questions[{question, limit, text?}]` 필수. 문항은 1~3개, `question` 1~200자, `limit`(글자 수 제한) 100~2000, 첨삭(`COVER_REVIEW`)은 문항마다 `text`(사용자가 쓴 글) 1~3000자도 필수다(초안은 `text`를 무시한다). 공고 도우미와 같은 범위의 승인된 요구 역량·내 경험 15건만 AI에 보내고 공고 본문은 보내지 않는다. 같은 공고·같은 문항 입력은 입력 해시로 만든 `Idempotency-Key`로 이전 결과를 다시 받고, 같은 키로 다른 입력을 보내면 409 `IDEMPOTENCY_KEY_REUSED`다. 새 테이블 없이 입력은 실행 전까지 `ai_result`에 임시로 두고 성공하면 결과로 덮는다. 사용자가 고친 글은 저장하지 않는다.
     - 초안 `result`: `{kind: "DRAFT", postingId, requestHash, answers[{no, question, limit, charCount, overBy, paragraphs[{text, grounded, experiences[{id, name}], requirements[{id, name}]}]}], promptVersion: "cover-draft-v1"}`. `grounded=false`는 경험 근거가 없는 문단이다. `overBy`는 한도를 넘은 글자 수(서버는 한도의 105%까지 통과시킨다).
     - 첨삭 `result`: `{kind: "REVIEW", postingId, requestHash, missing[{requirementId, name, competencyName, requirementType, hasExperience, sentence}], answers[{no, question, limit, charCount, overBy, claims[{quote, reason, experiences[{id, name}]}], suggestions[string]}], promptVersion: "cover-review-v1"}`. `missing`은 서버가 정한 "글에 나오지 않는 공고 요구"(최대 5개)이고 `sentence`만 AI 문장이다. `quote`는 사용자 글에 있는 문장이다.

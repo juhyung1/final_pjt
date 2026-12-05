@@ -7,14 +7,14 @@
 
 ## 한눈에 보기
 
-필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 12/04에 JL11 팀 테이블 4개, 12/05에 JL15·JL16 테이블 3개를 ⑦에 더해 39개, 알림 notification(WD-01)을 ①에 더해 40개, 12/05에 JL19·JL20 지원·일정 테이블 2개를 ⑧에 더해 42개다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
+필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 12/04에 JL11 팀 테이블 4개, 12/05에 JL15·JL16 테이블 3개를 ⑦에 더해 39개, 알림 notification(WD-01)을 ①에 더해 40개, 12/05에 JL19·JL20 지원·일정 테이블 2개를 ⑧에 더해 42개, 12/07에 경험→역량 추천 skill_tag_suggestion(WD-01)을 ④에 더해 43개다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
 
 | 도메인 | 테이블 | 주 담당 |
 |---|---|---|
 | ① 회원 | users, user_profile, user_interest_role, notification | 이인지 |
 | ② 직무·역량 사전 (공공데이터) | job_role, ncs_unit, competency, role_competency, baseline_job_ability, skill, skill_alias, job_role_external | 임주형 |
 | ③ 경험·체크인 | experience, experience_competency, checkin | 이인지 |
-| ④ 분석·AI | analysis_snapshot, analysis_score, analysis_evidence, ai_job, ai_result, ai_call_log | 임주형 |
+| ④ 분석·AI | analysis_snapshot, analysis_score, analysis_evidence, ai_job, ai_result, ai_call_log, skill_tag_suggestion | 임주형(AI 작업), 이인지(skill_tag_suggestion) |
 | ⑤ 실험·회고 | experiment_proposal, experiment, retrospective | 임주형 |
 | ⑥ 공고 | job_posting, posting_requirement, scrap | 이인지(등록·스크랩), 임주형(검색·추출) |
 | ⑦ 커뮤니티·챌린지 | follow, post, comment, challenge, participation, certification, team, team_member, team_share, peer_feedback, share_link, oauth_account, evidence_link | 이인지(커뮤니티·팀·공유·GitHub 테이블), 임주형(챌린지), 유예린(팀·공유·GitHub API·화면) |
@@ -200,6 +200,10 @@ erDiagram
   analysis_snapshot ||--o{ ai_job : "입력"
   job_role ||--o{ ai_job : "실험 제안 대상 직무"
   job_posting ||--o{ ai_job : "추출 대상 공고"
+  experience ||--o{ ai_job : "역량 추천 대상 경험(FK 없음, SKILL_TAG)"
+  experience ||--o{ skill_tag_suggestion : "추천 받음"
+  ai_job ||--o{ skill_tag_suggestion : "추천을 만든 작업"
+  competency ||--o{ skill_tag_suggestion : "추천된 역량"
   ai_job ||--o| ai_result : "결과"
   ai_job ||--o{ ai_call_log : "호출 기록"
   analysis_snapshot {
@@ -238,7 +242,8 @@ erDiagram
     bigint snapshot_id FK "NULL 허용"
     bigint job_role_id FK "NULL 허용, EXPERIMENT"
     bigint posting_id FK "NULL 허용, EXTRACT"
-    varchar feature "BRIEFING·EXPERIMENT·RETRO·EXTRACT"
+    bigint experience_id "NULL 허용, SKILL_TAG 대상 경험, FK 없음, 인덱스 idx_ai_job_experience"
+    varchar feature "BRIEFING·EXPERIMENT·RETRO·EXTRACT·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·SKILL_TAG"
     varchar status "PENDING·RUNNING·SUCCEEDED·FAILED"
     varchar input_hash
     varchar prompt_version
@@ -259,7 +264,22 @@ erDiagram
     int latency_ms
     varchar validation_error "근거 ID·시간 위반, AI 평가 집계용"
   }
+  skill_tag_suggestion {
+    bigint id PK
+    bigint experience_id FK
+    bigint ai_job_id FK
+    bigint competency_id FK
+    int experience_revision "추천을 만든 때 모델이 읽은 경험 revision"
+    int suggestion_rank "추천 순서 1~3 (예약어 rank 를 피한 이름)"
+    int suggested_level "1·2, 서버 검사"
+    varchar reason "NULL 허용, 200자"
+    varchar decision "PENDING·ACCEPTED·REJECTED, 서버 검사"
+    datetime decided_at "NULL 허용"
+    datetime created_at
+  }
 ```
+
+경험→역량 추천 skill_tag_suggestion(12/07, WD-01). AI 작업(`SKILL_TAG`)이 만든 추천을 PENDING으로 저장하고 사람이 수락(경험에 역량 태그 추가)·거절한다. `decision`·`suggested_level` 값 목록은 DB CHECK 없이 서버가 검사한다. `ai_job.experience_id`는 `posting_id`처럼 대상을 가리키지만 FK는 두지 않고, 경험을 지울 때 서버가 추천과 `SKILL_TAG` 작업을 먼저 지운다. 설계: [역량 추천 변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md). 운영 DB는 `backend/migrations/2026-12-07-skill-tag-suggestion.sql`.
 
 ## ⑤ 실험·회고
 
@@ -586,6 +606,7 @@ erDiagram
 | oauth_account | user_id 유일, (provider, provider_user_id) 유일 | 1인 1계정, 한 GitHub 계정은 한 회원 (12/05) |
 | evidence_link | (experience_id, url) 유일 | 같은 경험에 같은 링크 중복 방지 (12/05) |
 | notification | dedupe_key 유일(NULL 허용), (user_id, created_at)·(user_id, read_at) 인덱스 | 스케줄러 알림 중복 방지, 내 알림 목록·안 읽은 수를 빠르게 (12/04) |
+| skill_tag_suggestion | (ai_job_id, competency_id) 유일, experience_id 인덱스 | 한 작업이 같은 역량을 두 번 추천하지 않게, 경험의 추천을 빠르게 (12/07) |
 | application | (user_id, posting_id) 유일 | 한 공고에 지원 상태 1건 (12/05) |
 | user_schedule | (user_id, schedule_date) 인덱스, schedule_date 인덱스 | 내 일정 범위 조회와 날짜별 알림 대상 조회 (12/05) |
 
@@ -618,6 +639,7 @@ erDiagram
 | JL11 team·team_member·team_share·peer_feedback 4개 추가 (WD-01) | 팀 초대·작업 피드백. 설계는 [JL11 설계 4.1](ares-0410/decisions/2026-12-04-JL11-팀-초대-피드백-설계.md). team_invite는 team.invite_code로 합치고, team_share를 새로 두고, peer_feedback.team_id에 FK를 단다. team_member.user_id는 유일(1인 1팀). 운영 DB는 `backend/migrations/2026-12-04-jl11-team-tables.sql` (12/04) |
 | JL15 share_link, JL16 oauth_account·evidence_link 3개 추가 (WD-01) | 멘토 읽기 전용 공유와 GitHub 연결. 설계는 [JL15·JL16 설계 2.5·3.7](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md). share_link는 token_hash(SHA-256)만 저장하고, oauth_account에는 토큰 칸이 없다. 운영 DB는 `backend/migrations/2026-12-05-jl15-jl16-tables.sql`. 12/05 |
 | 알림 notification 추가 (WD-01) | 피드백·팀 합류·댓글·팔로우·AI 작업 완료 알림. 이벤트 리스너가 커밋 뒤에 만든다. dedupe_key는 마감 D-1 스케줄러 중복 방지용. 운영 DB는 `backend/migrations/2026-12-06-notification.sql`. 변경 기록은 [알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md) (12/04) |
+| skill_tag_suggestion 추가, ai_job.experience_id 추가 (WD-01) | 경험→역량 추천(B1)을 저장하고 수락·거절을 기록한다. experience_id는 FK 없이 SKILL_TAG 작업의 대상 경험을 가리킨다. 변경 기록은 [역량 추천](inji0212/changes/2026-12-07-WD-01-역량-추천.md), 운영 DB는 `backend/migrations/2026-12-07-skill-tag-suggestion.sql` (12/07) |
 | JL19 application, JL20 user_schedule 2개 추가 (WD-03) | 지원 상태 관리와 내 일정. ⑧에 그렸고 12/05에 만들었다. status·type은 DB CHECK 없이 서버가 검사한다. 공고 FK는 ON DELETE 없음. 탈퇴 삭제와 마감 D-1 알림은 이인지 담당. 운영 DB는 `backend/migrations/2026-12-05-application-user-schedule.sql`. 12/04 이인지 제안·유예린 결정 |
 
 ## 여유 시 테이블 (지금은 만들지 않음)

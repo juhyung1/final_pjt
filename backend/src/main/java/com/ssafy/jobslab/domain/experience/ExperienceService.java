@@ -104,6 +104,11 @@ public class ExperienceService {
         db.update("DELETE FROM peer_feedback WHERE experience_id = ?", id);
         db.update("DELETE FROM team_share WHERE experience_id = ?", id);
         db.update("DELETE FROM checkin WHERE experience_id = ? AND user_id = ?", id, userId);
+        // B1 역량 추천: 추천 행 → 이 경험의 SKILL_TAG 작업(결과·호출 기록 포함) 순서로 지운다 (추천이 작업을 FK 로 가리킨다)
+        db.update("DELETE FROM skill_tag_suggestion WHERE experience_id = ?", id);
+        db.update("DELETE FROM ai_result WHERE ai_job_id IN (SELECT id FROM ai_job WHERE feature = 'SKILL_TAG' AND experience_id = ?)", id);
+        db.update("DELETE FROM ai_call_log WHERE ai_job_id IN (SELECT id FROM ai_job WHERE feature = 'SKILL_TAG' AND experience_id = ?)", id);
+        db.update("DELETE FROM ai_job WHERE feature = 'SKILL_TAG' AND experience_id = ?", id);
         db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);
         db.update("DELETE FROM experience WHERE id = ? AND user_id = ?", id, userId);
     }

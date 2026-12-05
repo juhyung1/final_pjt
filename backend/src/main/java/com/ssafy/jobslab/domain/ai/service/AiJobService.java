@@ -49,6 +49,7 @@ public class AiJobService {
 	private final AnalysisService analysisService;
 	private final AiJobRunner runner;
 	private final PostingHelperPrompt postingHelperPrompt;
+	private final SkillTagPrompt skillTagPrompt;
 	private final CoverContext coverContext;
 	private final TaskExecutor executor;
 	private final AiProperties properties;
@@ -62,12 +63,13 @@ public class AiJobService {
 	private final TransactionTemplate extractTransaction;
 
 	public AiJobService(AiJobMapper aiJobMapper, AnalysisService analysisService, AiJobRunner runner,
-			PostingHelperPrompt postingHelperPrompt, CoverContext coverContext, @Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
+			PostingHelperPrompt postingHelperPrompt, SkillTagPrompt skillTagPrompt, CoverContext coverContext, @Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager) {
 		this.aiJobMapper = aiJobMapper;
 		this.analysisService = analysisService;
 		this.runner = runner;
 		this.postingHelperPrompt = postingHelperPrompt;
+		this.skillTagPrompt = skillTagPrompt;
 		this.coverContext = coverContext;
 		this.executor = executor;
 		this.properties = properties;
@@ -88,9 +90,12 @@ public class AiJobService {
 		if ("COVER_DRAFT".equals(request.feature()) || "COVER_REVIEW".equals(request.feature())) {
 			return createCover(userId, request, idempotencyKey);
 		}
+		if ("SKILL_TAG".equals(request.feature())) {
+			return createSkillTag(userId, request.experienceId(), idempotencyKey);
+		}
 		if (!experiment && !"BRIEFING".equals(request.feature())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "UNSUPPORTED_FEATURE",
-					"BRIEFING·EXPERIMENT·RETRO·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW 만 요청할 수 있어요.");
+					"BRIEFING·EXPERIMENT·RETRO·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·SKILL_TAG 만 요청할 수 있어요.");
 		}
 		if (!experiment && request.snapshotId() == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "SNAPSHOT_REQUIRED", "기준이 될 분석(snapshotId)을 골라 주세요.");
@@ -195,6 +200,45 @@ public class AiJobService {
 
 	private JobResponse replayPostingHelper(long userId, JobRow existing, long postingId) {
 		if (!"POSTING_HELPER".equals(existing.feature()) || !Objects.equals(existing.postingId(), postingId)) {
+			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
+		}
+		return get(userId, existing.id());
+	}
+
+	/**
+	 * B1 경험→역량 추천 (SKILL_TAG). 내 경험 한 건의 종류·내용만 모델에 보내고 하루 한도에 센다.
+	 * 남의 경험이거나 없으면 404 EXPERIENCE_NOT_FOUND, experienceId 가 없으면 400 EXPERIENCE_REQUIRED.
+	 * 같은 Idempotency-Key 를 같은 경험에 다시 쓰면 처음 작업을, 다른 경험에 쓰면 409 를 준다.
+	 * 대상 경험은 ai_job.experience_id 에 저장한다. 경험 행을 잠그고 만들어서, 지우는 요청과 엇갈려도 지워진 경험을 가리키는 작업이 남지 않는다.
+	 */
+	private JobResponse createSkillTag(long userId, Long experienceId, String idempotencyKey) {
+		if (experienceId == null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "EXPERIENCE_REQUIRED", "역량을 추천받을 경험(experienceId)을 골라 주세요.");
+		}
+		String storedKey = storedKey(userId, idempotencyKey);
+		JobRow existing = aiJobMapper.findJobByKey(storedKey).orElse(null);
+		if (existing != null) {
+			return replaySkillTag(userId, existing, experienceId);
+		}
+		skillTagPrompt.requireOwned(userId, experienceId);
+		JobInsert insert = new JobInsert(userId, null, null, "SKILL_TAG", storedKey, SkillTagPrompt.VERSION,
+				properties.model()).withExperienceId(experienceId);
+		try {
+			transaction.executeWithoutResult(status -> {
+				insertWithinDailyLimit(userId, insert);
+				if (aiJobMapper.lockOwnedExperience(userId, experienceId) == null) {
+					throw ApiException.notFound("EXPERIENCE_NOT_FOUND", "경험 기록을 찾을 수 없어요.");
+				}
+			});
+		} catch (DuplicateKeyException e) {
+			return replaySkillTag(userId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), experienceId);
+		}
+		submit(insert.getId());
+		return get(userId, insert.getId());
+	}
+
+	private JobResponse replaySkillTag(long userId, JobRow existing, long experienceId) {
+		if (!"SKILL_TAG".equals(existing.feature()) || !Objects.equals(existing.experienceId(), experienceId)) {
 			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
 		}
 		return get(userId, existing.id());
