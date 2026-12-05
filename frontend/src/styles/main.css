@@ -17,3 +17,87 @@
 /* 클래스 후보는 src 와 index.html 에서만 찾는다(문서·테스트의 예시 코드가 유틸리티로 생성되지 않게). */
 @source '../';
 @source '../../index.html';
+
+/*
+ * 디자인 토큰. 출처: Figma "최종 화면 및 스크린 플로우"(파일 G3fAFOCpGuwUDiEyE3fL69, 노드 201:6362)의
+ * 경험 기록 흐름 화면(S-07 작성, S-08/S-09 상세·1분 체크인)에서 2번 이상 반복해 쓰인 값만 올렸다.
+ * 최종 화면 전체를 훑은 것이 아니므로 다른 영역을 옮기면서 필요한 토큰을 이 블록에 더한다.
+ *
+ * 이름 규칙: 기존 tokens.css 의 변수(--color-primary-600, --color-border, --radius-md 등)와 겹치면
+ * 레이어 밖에 있는 tokens.css 가 이겨서 값이 바뀌어 버린다. 그래서 Figma 변수 이름이 아니라
+ * 용도 중심의 새 이름(primary, ink, line, ...)을 쓴다. 기존 화면이 모두 옮겨지면 tokens.css 를 지운다.
+ *
+ * Tailwind 기본 팔레트·글자 크기·모서리·그림자는 initial 로 비워 기본값 클래스(bg-blue-500 등)가
+ * 디자인 토큰 밖의 값을 만들지 못하게 한다. 간격(p-4 = 16px, p-3.5 = 14px)은 기본 4px 배수를 그대로 쓴다.
+ */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* 색: 브랜드. Figma 변수 primary-600 / primary-50 / blue-800 의 값(#4361ee 등). 코드의 tokens.css 값과 다르다. */
+  --color-primary: #4361ee;
+  --color-primary-soft: #eef1fa;
+  --color-primary-ink: #2a3fa8;
+
+  /* 색: 글자. 피그마에 변수가 없는 원시 hex(#112239 등)라 이름은 용도 기준으로 붙였다. */
+  --color-ink: #112239;
+  --color-ink-soft: #45576a;
+  --color-ink-muted: #748498;
+  --color-white: #ffffff;
+  --color-required: #ff6b4a;
+
+  /* 색: 선과 면 */
+  --color-line: #dde4ec; /* 입력칸·선택 버튼 테두리 */
+  --color-line-card: #d9e7f4; /* 카드·보조 버튼 테두리 */
+  --color-surface-soft: #f7fafd; /* 카드 안 보조 영역 */
+  --color-chip-neutral: #eef1f5;
+  --color-overlay: rgb(27 31 39 / 55%); /* tokens.css 의 --color-overlay 와 같은 값 */
+
+  /* 색: 상태 */
+  --color-danger-ink: #c2412b;
+  --color-danger-line: #f3c7bd;
+  --color-notice-soft: #fff6dd;
+  --color-notice-line: #f2d68a;
+  --color-notice-ink: #8a5a00;
+  --color-success-soft: #e4f5ef;
+  --color-success-ink: #138a72;
+
+  /* 글자 크기. 이름: 역할-크기. 줄 간격은 Figma 의 1.5 */
+  --text-caption: 0.75rem; /* 12px */
+  --text-caption--line-height: 1.5;
+  --text-label: 0.8125rem; /* 13px */
+  --text-label--line-height: 1.5;
+  --text-body-sm: 0.875rem; /* 14px */
+  --text-body-sm--line-height: 1.5;
+  --text-body-md: 0.9375rem; /* 15px */
+  --text-body-md--line-height: 1.5;
+  --text-body-lg: 1rem; /* 16px */
+  --text-body-lg--line-height: 1.5;
+  --text-title-sm: 1.0625rem; /* 17px */
+  --text-title-sm--line-height: 1.5;
+  --text-title-md: 1.375rem; /* 22px */
+  --text-title-md--line-height: 1.5;
+  --text-display: 2.125rem; /* 34px */
+  --text-display--line-height: 1.5;
+
+  /* 모서리 */
+  --radius-control: 9px; /* 입력칸·버튼·선택 버튼 */
+  --radius-row: 10px; /* 카드 안 행·안내 박스 */
+  --radius-card: 12px;
+  --radius-chip: 13px;
+  --radius-modal: 16px;
+  --radius-full: 9999px;
+
+  /* 그림자: 모달 */
+  --shadow-modal: 0 12px 32px 0 rgb(0 0 0 / 16%);
+}
+
+/* z-index 는 tokens.css 의 --z-* 를 그대로 쓴다. Tailwind 에는 z-index 테마 영역이 없어 유틸리티로만 노출한다. */
+@utility z-header {
+  z-index: var(--z-header);
+}
+@utility z-modal {
+  z-index: var(--z-modal);
+}
