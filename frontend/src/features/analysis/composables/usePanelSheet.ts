@@ -41,7 +41,7 @@ export function usePanelSheet(
   onBeforeUnmount(() => {
     media.removeEventListener('change', onMediaChange)
     document.body.style.overflow = ''
-    if (opener?.isConnected) (opener as HTMLElement).focus()
+    if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
   })
 
   function onKeydown(e: KeyboardEvent) {

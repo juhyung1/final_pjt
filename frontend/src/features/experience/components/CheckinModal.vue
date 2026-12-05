@@ -21,8 +21,8 @@ const props = withDefaults(defineProps<Props>(), { checkin: null })
 const emit = defineEmits<{ (e: 'saved'): void }>()
 const open = defineModel<boolean>({ default: false })
 
-const SCORES: Option<CheckinScore>[] = [1, 2, 3, 4, 5].map((n) => ({
-  value: n as CheckinScore,
+const SCORES: Option<CheckinScore>[] = ([1, 2, 3, 4, 5] as const).map((n) => ({
+  value: n,
   label: String(n),
 }))
 

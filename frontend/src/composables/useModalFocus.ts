@@ -24,7 +24,7 @@ export function useModalFocus(
       target?.focus()
     } else {
       document.body.style.overflow = ''
-      ;(lastFocused as HTMLElement | null)?.focus?.()
+      if (lastFocused instanceof HTMLElement) lastFocused.focus()
       lastFocused = null
     }
   })

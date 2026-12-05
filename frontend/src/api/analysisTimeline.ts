@@ -162,7 +162,8 @@ export async function readAllPages<T>(
     const result = await fetchPage(page)
     const content = result?.content ?? []
     items.push(...content)
-    const total = Number.isFinite(result?.totalElements) ? (result.totalElements as number) : null
+    const totalElements = result?.totalElements
+    const total = typeof totalElements === 'number' && Number.isFinite(totalElements) ? totalElements : null
     // 빈 쪽이거나 총 개수만큼 모았으면 끝. 총 개수를 모르면 빈 쪽이 나올 때까지 읽는다.
     if (content.length === 0 || (total !== null && items.length >= total)) {
       return { items, truncated: false }
