@@ -8,7 +8,9 @@ DELETE FROM comment WHERE body LIKE '[NF1303]%';
 DELETE FROM comment WHERE post_id IN (SELECT id FROM post WHERE title LIKE '[NF1303]%');
 DELETE FROM post WHERE title LIKE '[NF1303]%';
 
-DELETE ec FROM experience_competency ec JOIN experience e ON e.id = ec.experience_id WHERE e.task LIKE '[NF1303]%';
+-- 선택한 계정의 경험에 붙은 역량 태그만 지운다(경험 삭제와 같은 조건). 다른 측정 계정의 경험은 태그까지 그대로 둔다.
+DELETE ec FROM experience_competency ec JOIN experience e ON e.id = ec.experience_id
+WHERE e.task LIKE '[NF1303]%' AND e.user_id = @perf_user_id;
 DELETE FROM experience WHERE task LIKE '[NF1303]%' AND user_id = @perf_user_id;
 
 DELETE pr FROM posting_requirement pr JOIN job_posting jp ON jp.id = pr.posting_id WHERE jp.provider = 'NF1303_PERF';

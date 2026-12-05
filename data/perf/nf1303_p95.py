@@ -15,6 +15,7 @@
   NF1303_RUNS          API 마다 측정 횟수. 기본 100
   NF1303_WARMUP        버리는 예열 횟수. 기본 10 (JIT·커넥션 풀·캐시가 데워지게 한다)
   NF1303_THRESHOLD_MS  합격 기준(ms). 기본 1000
+  NF1303_MIN_ROWS      측정 전에 확인하는 표별 최소 건수. 기본 1000. 시드가 안 들어갔거나 다른 계정이면 측정하지 않고 멈춘다
   NF1303_OUT           결과 파일 이름 앞부분(확장자 없이). 기본 data/perf/results/nf1303-<시각>
                        .md 와 .csv 두 개가 만들어진다.
 """
@@ -37,6 +38,7 @@ PASSWORD = os.environ.get("NF1303_PASSWORD", "")
 RUNS = int(os.environ.get("NF1303_RUNS", "100"))
 WARMUP = int(os.environ.get("NF1303_WARMUP", "10"))
 THRESHOLD_MS = float(os.environ.get("NF1303_THRESHOLD_MS", "1000"))
+MIN_ROWS = int(os.environ.get("NF1303_MIN_ROWS", "1000"))
 
 # (이름, 경로, 로그인 필요, 선정 이유). {skill_id} 는 실행 때 /api/skills 로 찾아 채운다.
 CASES = [
@@ -141,6 +143,31 @@ def lookup_ids(c):
     return role_id, skill_id
 
 
+def total_of(client, path):
+    status, body = client.request("GET", path)
+    if not 200 <= status < 300:
+        sys.exit(f"HTTP {status}: {path}")
+    return json.loads(body).get("totalElements")
+
+
+def verify_workload(c, anon):
+    """시드가 실제로 들어갔는지 확인한다. 비어 있는 목록의 빠른 응답을 합격으로 내지 않으려는 것이다.
+
+    계정을 만들기 전에 시드를 돌렸거나(글·경험은 계정이 있어야 들어간다), 시드와 다른 NF1303_LOGIN_ID 로 로그인했다면
+    글·경험 목록이 비어 있어 숫자가 의미 없다. 그런 경우 결과 파일을 만들지 않고 멈춘다.
+    """
+    checks = [
+        ("공고 전체", anon, "/api/postings?page=0&size=1"),
+        ("시드 게시글('[NF1303]')", anon, "/api/posts?keyword=%5BNF1303%5D&page=0&size=1"),
+        ("측정 계정의 경험", c, "/api/experiences?page=0&size=1"),
+    ]
+    for label, client, path in checks:
+        total = total_of(client, path)
+        if total is None or total < MIN_ROWS:
+            sys.exit(f"시드 확인 실패: {label} {total}건 < {MIN_ROWS}건. 측정 계정을 먼저 만들고(setup) "
+                     f"data/perf/nf1303-seed.sql 을 같은 계정(NF1303_LOGIN_ID)으로 실행한 뒤 다시 측정한다.")
+
+
 def measure_case(c, name, path):
     # 예열은 기록하지 않고, 실패(2xx 아님)가 나오면 숫자가 의미 없으므로 바로 멈춘다.
     for _ in range(WARMUP):
@@ -166,14 +193,19 @@ def measure():
     status, body = c.login()
     if status != 200:
         sys.exit(f"로그인 실패 HTTP {status}. 'setup' 을 먼저 실행했는지, 비밀번호가 같은지 본다.")
+    anon = Client()  # 로그인하지 않은 클라이언트. 공개 API 는 세션 쿠키 없이 재야 인증 조회 비용이 안 섞인다.
     role_id, skill_id = lookup_ids(c)
     if skill_id is None:
         sys.exit("시드 기술(NF1303-Skill-01)을 못 찾았다. data/perf/nf1303-seed.sql 을 먼저 실행한다.")
+    verify_workload(c, anon)
 
     rows = []
     for name, path, auth, why in CASES:
         path = path.format(role_id=role_id, skill_id=skill_id)
-        times, total = measure_case(c, name, path)
+        client = c if auth else anon
+        times, total = measure_case(client, name, path)
+        if not total:
+            sys.exit(f"[{name}] 조건에 맞는 결과가 0건이다. 빈 목록의 응답 시간은 기록하지 않는다: {path}")
         s = sorted(times)
         p95 = percentile_nearest_rank(s, 95)
         rows.append({
