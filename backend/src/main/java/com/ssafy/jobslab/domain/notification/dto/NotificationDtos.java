@@ -1,7 +1,9 @@
 package com.ssafy.jobslab.domain.notification.dto;
 
+import java.time.LocalDateTime;
+
 /**
- * 알림 DB 행 (WD-01). 응답 DTO 는 알림 조회 API 를 만드는 다음 PR 에서 추가한다.
+ * 알림 DB 행과 조회 API 응답 모양 (WD-01).
  */
 public final class NotificationDtos {
 
@@ -10,6 +12,23 @@ public final class NotificationDtos {
 
 	/** 채택된 피드백의 작성자와 그 피드백이 달린 경험. SELECT 칸 순서를 맞춰 생성자로 채운다. */
 	public record FeedbackRef(long authorId, long experienceId) {
+	}
+
+	/**
+	 * 알림 한 건의 응답 모양(API 명세 2.15 NotificationItem). 목록·읽음·SSE notification 이벤트가 같은 모양을 쓴다.
+	 * SELECT 칸 순서를 맞춰 생성자로 채운다. actorNickname 은 users 와 조인한 지금 닉네임이고,
+	 * 탈퇴한 회원이면 "탈퇴한 사용자", actorId 가 null 이면 null 이다.
+	 */
+	public record NotificationItem(long id, String type, String targetType, long targetId, Long actorId, String actorNickname,
+			String message, LocalDateTime readAt, LocalDateTime createdAt) {
+	}
+
+	/** GET /api/notifications/unread-count 응답, SSE unread-count 이벤트 data. */
+	public record UnreadCount(int count) {
+	}
+
+	/** PATCH /api/notifications/read-all 응답. 이번에 읽음 처리한 건수. */
+	public record ReadAllResult(int updatedCount) {
 	}
 
 	/** notification INSERT 값. INSERT 후 id 가 채워진다(useGeneratedKeys). */

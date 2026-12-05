@@ -125,6 +125,9 @@ class SecurityCrossTest {
 		long schedule = lastId("user_schedule");
 		// A 의 GitHub 연결 (JL16b). 로그인 이름에 표시 글자를 넣어 B 의 응답에 섞이면 잡는다
 		jdbc.update("INSERT INTO oauth_account(user_id,provider,provider_user_id,provider_login) VALUES (?,'GITHUB','90001',?)", aId, SECRET + "-gh");
+		// A 의 알림 (WD-01). 문구에 표시 글자를 넣어 B 의 응답에 섞이면 잡는다
+		jdbc.update("INSERT INTO notification(user_id,type,target_type,target_id,actor_id,message) VALUES (?,'FOLLOWED','USER',?,?,?)", aId, bId, bId, SECRET + " 알림");
+		long notif = lastId("notification");
 		long adminId = jdbc.queryForObject("SELECT id FROM users WHERE login_id='cross-admin'", Long.class);
 		jdbc.update("INSERT INTO challenge(job_role_id,title,start_date,end_date,target_count,created_by) VALUES (1,'교차 챌린지',?,?,3,?)",
 				today.minusDays(1), today.plusDays(30), adminId);
@@ -147,7 +150,8 @@ class SecurityCrossTest {
 				Map.entry("planned", planned), Map.entry("running", running), Map.entry("completed", completed),
 				Map.entry("privatePost", privatePost), Map.entry("publicPost", publicPost), Map.entry("comment", comment),
 				Map.entry("posting", posting), Map.entry("scrap", scrap), Map.entry("schedule", schedule), Map.entry("challenge", challenge),
-				Map.entry("bExp", bExp), Map.entry("bSnap", bSnap), Map.entry("share", share), Map.entry("skillTag", skillTag)));
+				Map.entry("bExp", bExp), Map.entry("bSnap", bSnap), Map.entry("share", share), Map.entry("skillTag", skillTag),
+				Map.entry("notif", notif)));
 
 		a = login("cross-a");
 		b = login("cross-b");
@@ -215,7 +219,9 @@ class SecurityCrossTest {
 				Arguments.of("GET", "/api/postings/{posting}/application", null),
 				// 내 일정 (JL20, ares-0410): 남의 일정을 id 로 바꾸거나 지우기
 				Arguments.of("PATCH", "/api/schedules/{schedule}", "{\"type\":\"ETC\",\"title\":\"hack\",\"scheduleDate\":\"2026-12-11\"}"),
-				Arguments.of("DELETE", "/api/schedules/{schedule}", null));
+				Arguments.of("DELETE", "/api/schedules/{schedule}", null),
+				// 알림 (WD-01, inji0212): 남의 알림 읽음 처리. 남의 알림과 없는 알림은 같은 404
+				Arguments.of("PATCH", "/api/notifications/{notif}/read", null));
 	}
 
 	@ParameterizedTest(name = "[{index}] B → {0} {1} = 404")
@@ -234,7 +240,7 @@ class SecurityCrossTest {
 	@CsvSource({
 			"/api/experiences/{exp}", "/api/experiences/{exp}/skill-tags", "/api/checkins/{checkin}", "/api/analyses/{snap}", "/api/ai-jobs/{aiJob}",
 			"/api/experiments/{planned}", "/api/experiments/{completed}", "/api/posts/{privatePost}", "/api/postings/{posting}/application",
-			"/api/schedules?from=2026-12-01&to=2026-12-31", "/api/github/connection" })
+			"/api/schedules?from=2026-12-01&to=2026-12-31", "/api/github/connection", "/api/notifications", "/api/notifications/unread-count" })
 	void 대조군_본인은_같은_id로_조회된다(String path) throws Exception {
 		mvc.perform(as(a, call("GET", path, null))).andExpect(status().isOk());
 	}
@@ -268,6 +274,7 @@ class SecurityCrossTest {
 			"/api/scraps|$.content[*].id||true",
 			"/api/applications|$.content[*].id||true",
 			"/api/schedules?from=2026-12-01&to=2026-12-31|$.items[*].id||true",
+			"/api/notifications|$.content[*].id||true",
 			"/api/home|$.recentExperiences[*].id|{bExp}|true",
 			"/api/home|$.ongoingExperiments[*].id||true",
 			"/api/home|$.retroExperiments[*].id||true",
@@ -293,7 +300,7 @@ class SecurityCrossTest {
 	@CsvSource({
 			"/api/experiences", "/api/checkins", "/api/checkins?experienceId={exp}", "/api/experiments", "/api/scraps", "/api/applications",
 			"/api/schedules?from=2026-12-01&to=2026-12-31", "/api/posts", "/api/posts?keyword=" + SECRET, "/api/users/{aId}", "/api/challenges/{challenge}",
-			"/api/github/connection" })
+			"/api/github/connection", "/api/notifications", "/api/notifications/unread-count" })
 	void 목록에_남의_데이터가_섞이지_않는다(String path) throws Exception {
 		MvcResult result = mvc.perform(as(b, call("GET", path, null))).andReturn();
 		assertThat(result.getResponse().getStatus()).as(path).isIn(200, 404);
@@ -309,6 +316,17 @@ class SecurityCrossTest {
 		mvc.perform(as(b, call("DELETE", "/api/github/connection", null))).andExpect(status().isNoContent());
 		assertThat(fingerprintOfA()).isEqualTo(before);
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM oauth_account WHERE user_id=?", Integer.class, ids.get("aId"))).isEqualTo(1);
+	}
+
+	/** 알림은 id 없이 일괄로 바꾸는 API 가 있다(WD-01). B 의 전체 읽음은 B 의 알림만 바꾸고 A 의 안 읽은 알림·수는 그대로다. */
+	@Test
+	void 남의_알림은_전체_읽음에도_바뀌지_않는다() throws Exception {
+		String before = fingerprintOfA();
+		mvc.perform(as(b, get("/api/notifications/unread-count"))).andExpect(status().isOk()).andExpect(jsonPath("$.count").value(0));
+		mvc.perform(as(b, call("PATCH", "/api/notifications/read-all", null))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.updatedCount").value(0));
+		assertThat(fingerprintOfA()).isEqualTo(before);
+		mvc.perform(as(a, get("/api/notifications/unread-count"))).andExpect(jsonPath("$.count").value(1));
 	}
 
 	@Test
@@ -459,6 +477,8 @@ class SecurityCrossTest {
 				"DELETE /api/postings/{posting}/application", "GET /api/applications",
 				"GET /api/schedules?from=2026-12-01&to=2026-12-31", "POST /api/schedules", "PATCH /api/schedules/{schedule}",
 				"DELETE /api/schedules/{schedule}",
+				"GET /api/notifications", "GET /api/notifications/unread-count", "GET /api/notifications/stream",
+				"PATCH /api/notifications/{notif}/read", "PATCH /api/notifications/read-all",
 				"GET /api/github/connection", "POST /api/github/connection/start", "GET /api/github/callback?code=x&state=y",
 				"DELETE /api/github/connection",
 				"POST /api/auth/logout")
@@ -548,6 +568,8 @@ class SecurityCrossTest {
 				"PUT /api/postings/{posting}/application", "DELETE /api/postings/{posting}/application",
 				// 내 일정 (JL20)
 				"POST /api/schedules", "PATCH /api/schedules/{schedule}", "DELETE /api/schedules/{schedule}",
+				// 알림 (WD-01)
+				"PATCH /api/notifications/{notif}/read", "PATCH /api/notifications/read-all",
 				// GitHub 연결 (JL16b): 콜백은 GET 이라 CSRF 대신 세션의 상태 값이 막는다
 				"POST /api/github/connection/start", "DELETE /api/github/connection")
 				.map(line -> line.split(" ", 2)).map(p -> Arguments.of(p[0], p[1]));
@@ -767,6 +789,7 @@ class SecurityCrossTest {
 				jdbc.queryForList("SELECT * FROM application WHERE user_id=? ORDER BY id", aId).toString(),
 				jdbc.queryForList("SELECT * FROM user_schedule WHERE user_id=? ORDER BY id", aId).toString(),
 				jdbc.queryForList("SELECT * FROM oauth_account WHERE user_id=? ORDER BY id", aId).toString(),
+				jdbc.queryForList("SELECT * FROM notification WHERE user_id=? ORDER BY id", aId).toString(),
 				fingerprintOf("challenge"), fingerprintOf("job_posting"), fingerprintOf("follow"));
 	}
 

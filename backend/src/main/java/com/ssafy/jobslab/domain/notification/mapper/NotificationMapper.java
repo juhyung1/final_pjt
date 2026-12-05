@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.FeedbackRef;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.NotificationInsert;
+import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.NotificationItem;
 
 /**
  * 알림 저장과 받는 사람 찾기 (WD-01). 쿼리는 resources/mapper/notification/NotificationMapper.xml 에 있다.
@@ -38,4 +39,23 @@ public interface NotificationMapper {
 	Optional<Long> lockActiveUser(long userId);
 
 	void insert(NotificationInsert row);
+
+	// ---- 조회·읽음 API (WD-01). 모든 쿼리에 user_id 조건이 있어 로그인한 본인 알림만 다룬다 ----
+
+	/** 최신순(created_at, id 내림차순). unreadOnly 이면 안 읽은 것만. */
+	List<NotificationItem> findPage(@Param("userId") long userId, @Param("unreadOnly") boolean unreadOnly,
+			@Param("offset") int offset, @Param("limit") int limit);
+
+	long countByUser(@Param("userId") long userId, @Param("unreadOnly") boolean unreadOnly);
+
+	int countUnread(long userId);
+
+	/** 본인 알림 한 건. 남의 것이거나 없으면 빈 값(둘을 구분하지 않는다). */
+	Optional<NotificationItem> findItem(@Param("userId") long userId, @Param("id") long id);
+
+	/** 안 읽은 본인 알림을 읽음 처리한다. 이미 읽었으면 0 을 돌려주고 read_at 을 덮어쓰지 않는다. */
+	int markRead(@Param("userId") long userId, @Param("id") long id);
+
+	/** 안 읽은 본인 알림 전부를 읽음 처리하고 바꾼 건수를 돌려준다. */
+	int markAllRead(long userId);
 }

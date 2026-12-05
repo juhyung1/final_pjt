@@ -33,4 +33,45 @@
     VALUES (#{userId}, #{type}, #{targetType}, #{targetId}, #{actorId}, #{message}, #{dedupeKey})
   </insert>
 
+  <!-- ===== 조회·읽음 API (WD-01). 칸 순서는 NotificationDtos.NotificationItem 과 맞춘다. ===== -->
+
+  <sql id="itemColumns">
+    n.id, n.type, n.target_type, n.target_id, n.actor_id,
+    CASE WHEN n.actor_id IS NULL THEN NULL WHEN a.status = 'ACTIVE' THEN a.nickname ELSE '탈퇴한 사용자' END AS actor_nickname,
+    n.message, n.read_at, n.created_at
+  </sql>
+
+  <select id="findPage" flushCache="true" resultType="com.ssafy.jobslab.domain.notification.dto.NotificationDtos$NotificationItem">
+    SELECT <include refid="itemColumns"/>
+    FROM notification n LEFT JOIN users a ON a.id = n.actor_id
+    WHERE n.user_id = #{userId}
+    <if test="unreadOnly"> AND n.read_at IS NULL</if>
+    ORDER BY n.created_at DESC, n.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countByUser" flushCache="true" resultType="long">
+    SELECT COUNT(*) FROM notification WHERE user_id = #{userId}
+    <if test="unreadOnly"> AND read_at IS NULL</if>
+  </select>
+
+  <select id="countUnread" flushCache="true" resultType="int">
+    SELECT COUNT(*) FROM notification WHERE user_id = #{userId} AND read_at IS NULL
+  </select>
+
+  <select id="findItem" flushCache="true" resultType="com.ssafy.jobslab.domain.notification.dto.NotificationDtos$NotificationItem">
+    SELECT <include refid="itemColumns"/>
+    FROM notification n LEFT JOIN users a ON a.id = n.actor_id
+    WHERE n.id = #{id} AND n.user_id = #{userId}
+  </select>
+
+  <!-- read_at IS NULL 조건: 이미 읽은 알림의 read_at 을 덮어쓰지 않는다(멱등, 명세 2.15). -->
+  <update id="markRead">
+    UPDATE notification SET read_at = CURRENT_TIMESTAMP WHERE id = #{id} AND user_id = #{userId} AND read_at IS NULL
+  </update>
+
+  <update id="markAllRead">
+    UPDATE notification SET read_at = CURRENT_TIMESTAMP WHERE user_id = #{userId} AND read_at IS NULL
+  </update>
+
 </mapper>
