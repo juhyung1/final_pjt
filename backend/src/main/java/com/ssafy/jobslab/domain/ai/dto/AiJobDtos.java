@@ -13,10 +13,10 @@ public final class AiJobDtos {
 
 	/**
 	 * feature 는 BRIEFING(snapshotId)·EXPERIMENT(snapshotId?·jobRoleId)·RETRO(experimentId)·POSTING_HELPER(postingId)·
-	 * COVER_DRAFT(postingId·questions)·COVER_REVIEW(postingId·questions, 문항마다 text)를 받는다.
+	 * COVER_DRAFT(postingId·questions)·COVER_REVIEW(postingId·questions, 문항마다 text)·SKILL_TAG(experienceId)를 받는다.
 	 */
 	public record CreateRequest(@NotBlank String feature, Long snapshotId, Long jobRoleId, Long experimentId,
-			Long postingId, java.util.List<CoverQuestion> questions) {
+			Long postingId, java.util.List<CoverQuestion> questions, Long experienceId) {
 	}
 
 	/** S-35 자소서 문항 한 개. text 는 첨삭(COVER_REVIEW)에서 사용자가 쓴 글이다. 초안(COVER_DRAFT)은 쓰지 않는다. */
@@ -34,7 +34,7 @@ public final class AiJobDtos {
 	}
 
 	/** ai_job 한 행. SELECT 칸 순서를 맞춘다. */
-	public record JobRow(long id, long ownerId, Long snapshotId, Long jobRoleId, Long postingId, String feature, String status, String inputHash,
+	public record JobRow(long id, long ownerId, Long snapshotId, Long jobRoleId, Long postingId, Long experienceId, String feature, String status, String inputHash,
 			String idempotencyKey, LocalDateTime createdAt) {
 	}
 
@@ -45,6 +45,7 @@ public final class AiJobDtos {
 		private final Long snapshotId;
 		private final Long jobRoleId;
 		private Long postingId;
+		private Long experienceId;
 		private final String feature;
 		private final String idempotencyKey;
 		private final String promptVersion;
@@ -88,6 +89,16 @@ public final class AiJobDtos {
 		/** 공고 추출(EXTRACT) 작업만 채운다. */
 		public JobInsert withPostingId(Long postingId) {
 			this.postingId = postingId;
+			return this;
+		}
+
+		public Long getExperienceId() {
+			return experienceId;
+		}
+
+		/** 역량 추천(SKILL_TAG) 작업만 채운다. 대상 경험 id. */
+		public JobInsert withExperienceId(Long experienceId) {
+			this.experienceId = experienceId;
 			return this;
 		}
 
@@ -180,6 +191,10 @@ public final class AiJobDtos {
 
 	/** 공고 도우미에 줄 내 경험 한 건. 산출물 링크는 보내지 않는다. */
 	public record HelperExperienceRow(long id, java.time.LocalDate doneDate, String type, String task) {
+	}
+
+	/** 역량 추천(SKILL_TAG, B1)에 줄 내 경험. 종류·내용·판 번호만 읽고 산출물 링크·날짜는 읽지 않는다. */
+	public record SkillTagExperienceRow(String type, String task, int revision) {
 	}
 
 	/** 경험에 붙은 역량 이름 한 줄. */

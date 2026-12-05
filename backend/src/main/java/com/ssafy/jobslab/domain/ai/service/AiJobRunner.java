@@ -42,7 +42,7 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>
  * 근거 검증에 실패하면 한 번만 다시 부르고, 또 실패하면 FAILED(AI_INVALID_OUTPUT)다.
  * 호출마다 ai_call_log 에 토큰·지연·실패 코드만 남기고 프롬프트·응답 원문은 남기지 않는다.
- * 기능(BRIEFING·EXPERIMENT·RETRO·EXTRACT·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
+ * 기능(BRIEFING·EXPERIMENT·RETRO·EXTRACT·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·SKILL_TAG)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
  * 실패 코드는 마지막 호출 기록의 validation_error 에 "코드:세부" 로 적고, 조회 API 가 앞부분을 error.code 로 쓴다.
  */
 @Component
@@ -62,6 +62,7 @@ public class AiJobRunner {
 	private final PostingHelperPrompt postingHelperPrompt;
 	private final CoverDraftPrompt coverDraftPrompt;
 	private final CoverReviewPrompt coverReviewPrompt;
+	private final SkillTagPrompt skillTagPrompt;
 	private final AiChatClient aiChatClient;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
@@ -69,7 +70,7 @@ public class AiJobRunner {
 
 	public AiJobRunner(AiJobMapper aiJobMapper, BriefingPrompt briefingPrompt, ExperimentPrompt experimentPrompt,
 			ExtractPrompt extractPrompt, RetroPrompt retroPrompt, PostingHelperPrompt postingHelperPrompt,
-			CoverDraftPrompt coverDraftPrompt, CoverReviewPrompt coverReviewPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
+			CoverDraftPrompt coverDraftPrompt, CoverReviewPrompt coverReviewPrompt, SkillTagPrompt skillTagPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager) {
 		this.aiJobMapper = aiJobMapper;
 		this.briefingPrompt = briefingPrompt;
@@ -79,6 +80,7 @@ public class AiJobRunner {
 		this.postingHelperPrompt = postingHelperPrompt;
 		this.coverDraftPrompt = coverDraftPrompt;
 		this.coverReviewPrompt = coverReviewPrompt;
+		this.skillTagPrompt = skillTagPrompt;
 		this.aiChatClient = aiChatClient;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
@@ -104,6 +106,8 @@ public class AiJobRunner {
 				runCoverDraft(job);
 			} else if ("COVER_REVIEW".equals(job.feature())) {
 				runCoverReview(job);
+			} else if ("SKILL_TAG".equals(job.feature())) {
+				runSkillTag(job);
 			} else {
 				runBriefing(job);
 			}
@@ -173,6 +177,14 @@ public class AiJobRunner {
 				COVER_REVIEW_RETRY_HINT));
 	}
 
+	/** 경험이 지워졌거나 남의 것이면 build 가 ApiException(EXPERIENCE_NOT_FOUND)을 던져 run 이 FAILED 로 바꾼다. */
+	private void runSkillTag(JobRow job) {
+		SkillTagPrompt.Input input = skillTagPrompt.build(job.ownerId(), job.experienceId());
+		execute(job, new Call(SkillTagPrompt.VERSION, SkillTagPrompt.SYSTEM, null, input.inputJson(),
+				input.userPrompt(), content -> SkillTagValidator.validate(objectMapper, content, input),
+				SKILL_TAG_RETRY_HINT, null, input.revision()));
+	}
+
 	private void runExtract(JobRow job) {
 		ExtractPrompt.Input input = extractPrompt.build(job.postingId());
 		execute(job, new Call(ExtractPrompt.VERSION, ExtractPrompt.SYSTEM, null,
@@ -191,24 +203,32 @@ public class AiJobRunner {
 	static final String COVER_REVIEW_RETRY_HINT = "quote 는 answers 의 text 에서 글자 그대로 복사하고, requirementId 는 missing 의 id, "
 			+ "experienceIds 는 experiences 의 id 만 쓰고, 입력에 없는 숫자를 쓰지 말고, suggestions 를 하나 이상 쓰고, "
 			+ "출력 모양과 규칙을 지켜 다시 써라.";
+	static final String SKILL_TAG_RETRY_HINT = "competencyId 는 competencies 의 id 만 쓰고, level 은 1 또는 2 만 쓰고, "
+			+ "suggestions 를 하나 이상 쓰고, 출력 모양과 규칙을 지켜 다시 써라.";
 	static final String EXTRACT_RETRY_HINT = "competencyId 는 competencies 의 id 만 쓰고, quote 는 body 의 문장을 "
 			+ "글자 그대로 복사하고, 출력 모양과 규칙을 지켜 다시 써라.";
 
 	/**
 	 * 기능마다 다른 부분: 프롬프트 버전·시스템 프롬프트·입력·검사기·재호출 안내. hashSource 는 같은 입력 캐시의 키가 된다.
 	 * analysisId 는 분석 기반 기능만 (캐시 결과에 그 분석 id 를 다시 적는다).
+	 * sourceRevision 은 역량 추천(SKILL_TAG)만: 모델이 읽은 경험의 판 번호. 추천을 저장할 때 그대로 적어, 읽은 뒤에 경험이 고쳐지면 낡은 추천으로 보이게 한다.
 	 */
 	private record Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
-			Function<String, ValidationResult> validator, String retryHint, Integer maxTokens) {
+			Function<String, ValidationResult> validator, String retryHint, Integer maxTokens, Integer sourceRevision) {
 
 		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 				Function<String, ValidationResult> validator) {
-			this(version, system, analysisId, hashSource, userPrompt, validator, EVIDENCE_RETRY_HINT, null);
+			this(version, system, analysisId, hashSource, userPrompt, validator, EVIDENCE_RETRY_HINT, null, null);
 		}
 
 		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 				Function<String, ValidationResult> validator, String retryHint) {
-			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, null);
+			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, null, null);
+		}
+
+		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
+				Function<String, ValidationResult> validator, String retryHint, Integer maxTokens) {
+			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, maxTokens, null);
 		}
 	}
 
@@ -222,7 +242,7 @@ public class AiJobRunner {
 			if (call.analysisId() != null) {
 				body.put("analysisId", call.analysisId());
 			}
-			succeed(job, objectMapper.writeValueAsString(body));
+			succeed(job, objectMapper.writeValueAsString(body), call.sourceRevision());
 			log.info("ai_job={} feature={} cache=hit", job.id(), job.feature());
 			return;
 		}
@@ -247,7 +267,7 @@ public class AiJobRunner {
 					latency, completion.totalTokens(), result.ok());
 			if (result.ok()) {
 				aiJobMapper.insertCallLog(job.id(), completion.totalTokens(), latency, null);
-				succeed(job, objectMapper.writeValueAsString(result.body()));
+				succeed(job, objectMapper.writeValueAsString(result.body()), call.sourceRevision());
 				return;
 			}
 			lastError = result.error();
@@ -262,8 +282,8 @@ public class AiJobRunner {
 	}
 
 	/** 결과와 (실험 제안이면 제안 행, 공고 추출이면 요구 역량 행을) 한 트랜잭션으로 저장한 뒤 SUCCEEDED 로 바꾼다. */
-	private void succeed(JobRow job, String body) {
-		retryOnLockFailure(() -> saveResult(job, body), attempt -> {
+	private void succeed(JobRow job, String body, Integer sourceRevision) {
+		retryOnLockFailure(() -> saveResult(job, body, sourceRevision), attempt -> {
 			log.info("ai_job={} 결과 저장 잠금 충돌, 다시 저장 ({}회째)", job.id(), attempt + 1);
 			sleepQuietly(ThreadLocalRandom.current().nextLong(20, 100) * attempt);
 		});
@@ -296,8 +316,11 @@ public class AiJobRunner {
 		}
 	}
 
-	private void saveResult(JobRow job, String body) {
+	private void saveResult(JobRow job, String body, Integer sourceRevision) {
 		transaction.executeWithoutResult(status -> {
+			if ("SKILL_TAG".equals(job.feature())) {
+				saveSkillTagSuggestions(job, sourceRevision, AiJobService.readBody(objectMapper, body).get("suggestions"));
+			}
 			if ("EXPERIMENT".equals(job.feature())) {
 				for (JsonNode p : AiJobService.readBody(objectMapper, body).get("proposals")) {
 					aiJobMapper.insertProposal(new ProposalInsert(job.id(), job.ownerId(), job.jobRoleId(),
@@ -316,6 +339,26 @@ public class AiJobRunner {
 			}
 			aiJobMapper.changeStatus(job.id(), "RUNNING", "SUCCEEDED");
 		});
+	}
+
+	/**
+	 * 역량 추천을 skill_tag_suggestion 에 PENDING 으로 저장한다(순서대로 rank 1부터, 캐시 적중 때도 같다).
+	 * 경험 행을 FOR UPDATE 로 잠가 삭제·수정과 엇갈리지 않게 한다. 그 사이 경험이 지워졌으면 FK 오류 대신
+	 * EXPERIENCE_NOT_FOUND 를 던져 이 저장 트랜잭션을 되돌리고 작업을 FAILED 로 만든다.
+	 * 판 번호는 모델이 읽은 때의 값(sourceRevision)을 적는다. 읽은 뒤 경험이 고쳐졌으면 조회에서 stale 로 보인다.
+	 */
+	private void saveSkillTagSuggestions(JobRow job, Integer sourceRevision, JsonNode suggestions) {
+		Integer current = job.experienceId() == null ? null : aiJobMapper.lockExperienceRevision(job.experienceId());
+		if (current == null) {
+			throw ApiException.notFound("EXPERIENCE_NOT_FOUND", "경험 기록을 찾을 수 없어요.");
+		}
+		int revision = sourceRevision == null ? current : sourceRevision;
+		int rank = 1;
+		for (JsonNode s : suggestions) {
+			JsonNode reason = s.get("reason");
+			aiJobMapper.insertSkillTagSuggestion(job.experienceId(), job.id(), s.get("competencyId").asLong(), revision,
+					rank++, s.get("level").asInt(), reason == null || reason.isNull() ? null : reason.asString());
+		}
 	}
 
 	/**
@@ -359,6 +402,9 @@ public class AiJobRunner {
 	}
 
 	private void fail(long jobId, Integer tokens, Integer latencyMs, String error) {
+		if (aiJobMapper.findJob(jobId).isEmpty()) {
+			return; // 작업 행이 없으면 기록할 곳이 없다. SKILL_TAG 는 경험을 지워도 작업 행을 남기므로(experience_id 만 비운다) 보통 여기 오지 않는다
+		}
 		aiJobMapper.insertCallLog(jobId, tokens, latencyMs, error);
 		aiJobMapper.changeStatus(jobId, "RUNNING", "FAILED");
 	}
@@ -385,6 +431,7 @@ public class AiJobRunner {
 			Map.entry("ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없어요."),
 			Map.entry("POSTING_NOT_FOUND", "공고를 찾을 수 없어요."),
 			Map.entry("EXPERIMENT_NOT_FOUND", "실험을 찾을 수 없어요. 지운 실험의 코칭은 볼 수 없어요."),
+			Map.entry("EXPERIENCE_NOT_FOUND", "경험 기록을 찾을 수 없어요. 지운 경험의 역량 추천은 볼 수 없어요."),
 			Map.entry("POSTING_BODY_EMPTY", "본문이 없는 공고는 추출할 수 없어요."),
 			Map.entry("POSTING_REQUIREMENTS_EMPTY", "요구 역량을 검수하는 중인 공고라 AI 도우미를 쓸 수 없어요."),
 			Map.entry("EVAL_POSTING_LOCKED", "평가용 공고는 최종 평가가 끝날 때까지 AI 도우미를 쓸 수 없어요."),

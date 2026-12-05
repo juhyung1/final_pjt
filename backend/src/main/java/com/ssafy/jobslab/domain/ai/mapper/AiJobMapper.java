@@ -22,6 +22,7 @@ import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProposalInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RequirementInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RetroExperimentRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.SkillInsert;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.SkillTagExperienceRow;
 
 /** AI 작업(ERD ④ ai_job·ai_result·ai_call_log, 실험 제안 저장). 쿼리는 resources/mapper/ai/AiJobMapper.xml 에 있다. */
 @Mapper
@@ -119,5 +120,21 @@ public interface AiJobMapper {
 	List<HelperExperienceRow> findRecentExperiencesForHelper(@Param("userId") long userId, @Param("limit") int limit);
 
 	List<HelperCompetencyRow> findExperienceCompetencyNames(@Param("experienceIds") List<Long> experienceIds);
+
+	// ---- 역량 추천 (SKILL_TAG, B1) ----
+
+	/** 내 경험의 종류·내용·판 번호. 남의 경험이거나 없으면 비어 있다. */
+	Optional<SkillTagExperienceRow> findExperienceForSkillTag(@Param("userId") long userId,
+			@Param("experienceId") long experienceId);
+
+	/** 경험 행을 잠그고 판 번호를 돌려준다. 지워졌으면 null (ExperienceService.delete 와 같은 행 잠금). */
+	Integer lockExperienceRevision(long experienceId);
+
+	/** 작업을 만드는 트랜잭션에서 내 경험 행을 잠근다. 남의 것이거나 없으면 null. */
+	Long lockOwnedExperience(@Param("userId") long userId, @Param("experienceId") long experienceId);
+
+	void insertSkillTagSuggestion(@Param("experienceId") long experienceId, @Param("jobId") long jobId,
+			@Param("competencyId") long competencyId, @Param("revision") int revision, @Param("rank") int rank,
+			@Param("level") int level, @Param("reason") String reason);
 
 }

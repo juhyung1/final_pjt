@@ -96,6 +96,11 @@ class SecurityCrossTest {
 		long aiJob = lastId("ai_job");
 		jdbc.update("INSERT INTO ai_job(owner_id,snapshot_id,feature,status,idempotency_key) VALUES (?,?,'BRIEFING','FAILED','cross-a-failed')", aId, snap);
 		long failedJob = lastId("ai_job");
+		// B1 역량 추천: A 의 경험에 대한 SKILL_TAG 작업과 PENDING 추천 한 건
+		jdbc.update("INSERT INTO ai_job(owner_id,experience_id,feature,status,idempotency_key) VALUES (?,?,'SKILL_TAG','SUCCEEDED','cross-a-skill-tag')", aId, exp);
+		long skillTagJob = lastId("ai_job");
+		jdbc.update("INSERT INTO skill_tag_suggestion(experience_id,ai_job_id,competency_id,experience_revision,suggestion_rank,suggested_level,reason) VALUES (?,?,2,1,1,1,?)", exp, skillTagJob, SECRET);
+		long skillTag = lastId("skill_tag_suggestion");
 		jdbc.update("INSERT INTO experiment_proposal(ai_job_id,user_id,job_role_id,task,budget_minutes) VALUES (?,?,1,?,30)", aiJob, aId, SECRET);
 		long proposal = lastId("experiment_proposal");
 		jdbc.update("INSERT INTO experiment(owner_id,job_role_id,task,budget_minutes,status,before_snapshot_id) VALUES (?,1,?,30,'PLANNED',?)", aId, SECRET + " 계획", snap);
@@ -142,7 +147,7 @@ class SecurityCrossTest {
 				Map.entry("planned", planned), Map.entry("running", running), Map.entry("completed", completed),
 				Map.entry("privatePost", privatePost), Map.entry("publicPost", publicPost), Map.entry("comment", comment),
 				Map.entry("posting", posting), Map.entry("scrap", scrap), Map.entry("schedule", schedule), Map.entry("challenge", challenge),
-				Map.entry("bExp", bExp), Map.entry("bSnap", bSnap), Map.entry("share", share)));
+				Map.entry("bExp", bExp), Map.entry("bSnap", bSnap), Map.entry("share", share), Map.entry("skillTag", skillTag)));
 
 		a = login("cross-a");
 		b = login("cross-b");
@@ -161,6 +166,10 @@ class SecurityCrossTest {
 				Arguments.of("GET", "/api/experiences/{exp}", null),
 				Arguments.of("PATCH", "/api/experiences/{exp}", "{\"doneDate\":\"2026-11-01\",\"type\":\"PROJECT\",\"task\":\"hack\",\"competencies\":[{\"competencyId\":1,\"level\":1}]}"),
 				Arguments.of("DELETE", "/api/experiences/{exp}", null),
+				// 경험→역량 추천 (WD-01): 남의 경험의 추천 조회·수락, 남의 경험으로 추천 요청
+				Arguments.of("GET", "/api/experiences/{exp}/skill-tags", null),
+				Arguments.of("PATCH", "/api/experiences/{exp}/skill-tags/{skillTag}", "{\"decision\":\"ACCEPTED\"}"),
+				Arguments.of("POST", "/api/ai-jobs", "{\"feature\":\"SKILL_TAG\",\"experienceId\":{exp}}"),
 				// 체크인 (inji0212)
 				Arguments.of("GET", "/api/checkins/{checkin}", null),
 				Arguments.of("PATCH", "/api/checkins/{checkin}", "{\"experienceId\":{bExp},\"reason\":\"VOLUNTEER\",\"doneDate\":\"2026-11-01\"}"),
@@ -223,7 +232,7 @@ class SecurityCrossTest {
 	/** 같은 요청을 A 본인이 하면 404 가 아니다(존재하는 자원이라는 대조군). GET 만 본다(본인 수정·삭제는 각 *ApiTest 가 본다). */
 	@ParameterizedTest(name = "[{index}] A → GET {0} = 200")
 	@CsvSource({
-			"/api/experiences/{exp}", "/api/checkins/{checkin}", "/api/analyses/{snap}", "/api/ai-jobs/{aiJob}",
+			"/api/experiences/{exp}", "/api/experiences/{exp}/skill-tags", "/api/checkins/{checkin}", "/api/analyses/{snap}", "/api/ai-jobs/{aiJob}",
 			"/api/experiments/{planned}", "/api/experiments/{completed}", "/api/posts/{privatePost}", "/api/postings/{posting}/application",
 			"/api/schedules?from=2026-12-01&to=2026-12-31", "/api/github/connection" })
 	void 대조군_본인은_같은_id로_조회된다(String path) throws Exception {
@@ -426,6 +435,7 @@ class SecurityCrossTest {
 				"GET /api/users/{aId}/followings",
 				"GET /api/experiences", "POST /api/experiences", "GET /api/experiences/{exp}", "PATCH /api/experiences/{exp}",
 				"DELETE /api/experiences/{exp}",
+				"GET /api/experiences/{exp}/skill-tags", "PATCH /api/experiences/{exp}/skill-tags/{skillTag}",
 				"GET /api/checkins", "POST /api/checkins", "GET /api/checkins/{checkin}", "PATCH /api/checkins/{checkin}",
 				"DELETE /api/checkins/{checkin}",
 				"GET /api/analyses", "POST /api/analyses", "GET /api/analyses/latest", "GET /api/analyses/{snap}",
@@ -517,6 +527,7 @@ class SecurityCrossTest {
 				"POST /api/auth/logout", "PATCH /api/users/me", "DELETE /api/users/me", "PUT /api/users/me/profile",
 				"PUT /api/users/me/interest-roles", "POST /api/users/{aId}/follow", "DELETE /api/users/{aId}/follow",
 				"POST /api/experiences", "PATCH /api/experiences/{exp}", "DELETE /api/experiences/{exp}",
+				"PATCH /api/experiences/{exp}/skill-tags/{skillTag}",
 				"POST /api/checkins", "PATCH /api/checkins/{checkin}", "DELETE /api/checkins/{checkin}",
 				"POST /api/scraps", "PATCH /api/scraps/{scrap}", "DELETE /api/scraps/{scrap}",
 				"POST /api/posts", "PATCH /api/posts/{publicPost}", "DELETE /api/posts/{publicPost}",
@@ -743,6 +754,7 @@ class SecurityCrossTest {
 				jdbc.queryForList("SELECT * FROM checkin WHERE user_id=? ORDER BY id", aId).toString(),
 				jdbc.queryForList("SELECT * FROM analysis_snapshot WHERE user_id=? ORDER BY id", aId).toString(),
 				jdbc.queryForList("SELECT * FROM ai_job WHERE owner_id=? ORDER BY id", aId).toString(),
+				jdbc.queryForList("SELECT s.* FROM skill_tag_suggestion s JOIN experience e ON e.id=s.experience_id WHERE e.user_id=? ORDER BY s.id", aId).toString(),
 				jdbc.queryForList("SELECT * FROM experiment_proposal WHERE user_id=? ORDER BY id", aId).toString(),
 				jdbc.queryForList("SELECT * FROM experiment WHERE owner_id=? ORDER BY id", aId).toString(),
 				jdbc.queryForList("SELECT r.* FROM retrospective r JOIN experiment x ON x.id=r.experiment_id WHERE x.owner_id=? ORDER BY r.id", aId).toString(),
