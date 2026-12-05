@@ -683,7 +683,7 @@ questions 는 3~5개.
 | 운영 로그 | 작업 수, 성공률, 검증 실패율(실제 모델 호출 중 검사기가 거절한 비율, 호출 없이 끝난 작업 실패 기록은 뺀다)과 실패 코드 분포, 재시도로 회복한 비율, 평균·p95 지연, 평균 토큰 | DB `ai_job`·`ai_call_log`·`ai_result` |
 | 오프라인 평가 | 추출 정밀도·재현율·micro F1, 사전 매칭 대비 차이, 교차 라벨 일치도. 파일이 없으면 "평가 전" | `eval_extract.py --out`이 만든 `data/eval/extract_score/*.json` |
 | 자동 검사 | 4.1의 근거 id 존재·삭제 근거 재노출 등. 최신 보고서 수치를 인용(재계산 안 함) | `data/eval/ai_audit/report-*.md` |
-| B1 채택률 | 확정된 추천 ÷ 추천. B1 테이블이 master에 들어오기 전까지 "미연결" | `ai_report.py`의 `B1_SPEC` |
+| B1 채택률 | 수락한 추천 ÷ 결정한 추천(PENDING 제외)과 결정률(결정 ÷ 추천). 추천 역량 하나가 한 행 | `skill_tag_suggestion` (`ai_report.py`의 `B1_SPEC`) |
 
 ```
 python -X utf8 data/scripts/ai_report.py --self-test      # 가짜 데이터로 집계 확인 (DB 불필요)
