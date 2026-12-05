@@ -88,15 +88,19 @@ public class NotificationStream {
 		// 등록을 먼저 하고 안 읽은 수를 센다: 그 사이에 생긴 알림은 notification 이벤트로 오고, 수에는 이미 포함돼 어긋나도 한 번 더 맞춰진다.
 		register(userId, emitter);
 		if (send(userId, emitter, SseEmitter.event().reconnectTime(RETRY_MILLIS))) {
-			int count;
-			try {
-				count = unreadCount.getAsInt();
-			} catch (RuntimeException e) {
-				// 세지 못하면 연결을 돌려주지 못하므로(컨트롤러가 오류 응답) 목록에 남기지 않는다.
-				remove(userId, emitter);
-				throw e;
+			// 처음 수도 refreshUnreadCount 와 같은 잠금 안에서 세고 보낸다. 잠금 밖이면 먼저 센 옛 값이
+			// 그 사이에 간 새 값을 덮어쓸 수 있다(Codex 지적).
+			synchronized (lockFor(userId)) {
+				int count;
+				try {
+					count = unreadCount.getAsInt();
+				} catch (RuntimeException e) {
+					// 세지 못하면 연결을 돌려주지 못하므로(컨트롤러가 오류 응답) 목록에 남기지 않는다.
+					remove(userId, emitter);
+					throw e;
+				}
+				send(userId, emitter, unreadCountEvent(count));
 			}
-			send(userId, emitter, unreadCountEvent(count));
 		}
 		return emitter;
 	}

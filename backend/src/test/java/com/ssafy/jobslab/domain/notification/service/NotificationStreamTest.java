@@ -224,4 +224,31 @@ class NotificationStreamTest {
         assertThat(tab.frames.get(tab.frames.size() - 1)).contains("{\"count\":0}");
         assertThat(tab.frames.get(tab.frames.size() - 2)).contains("{\"count\":2}");
     }
+
+    @Test void 연결을_여는_중_센_처음_수가_그_사이_간_새_값을_덮어쓰지_못한다() throws Exception {
+        // Codex 지적: open 이 2 를 센 뒤, 다른 탭의 읽음 처리로 refresh 가 1 을 먼저 보내면 나중에 도착한 옛 값 2 가 남았다.
+        java.util.concurrent.atomic.AtomicInteger db = new java.util.concurrent.atomic.AtomicInteger(2);
+        java.util.concurrent.CountDownLatch counted = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch proceed = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Future<SseEmitter> opening = pool.submit(() -> stream.open(1, () -> {
+                int seen = db.get();
+                counted.countDown();
+                try { proceed.await(); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+                return seen;
+            }));
+            counted.await();
+            db.set(1); // 다른 탭의 읽음 처리가 커밋됐다
+            java.util.concurrent.Future<?> refreshing = pool.submit(() -> stream.refreshUnreadCount(1, db::get));
+            Thread.sleep(100);
+            assertThat(refreshing.isDone()).isFalse(); // open 이 잠금을 쥐고 있어 기다린다
+            proceed.countDown();
+            FakeEmitter tab = (FakeEmitter) opening.get();
+            refreshing.get();
+            assertThat(tab.frames.get(tab.frames.size() - 1)).contains("{\"count\":1}");
+        } finally {
+            pool.shutdownNow();
+        }
+    }
 }
