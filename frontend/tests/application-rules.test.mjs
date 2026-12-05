@@ -22,7 +22,7 @@ import {
   normalizeApplication,
   updatedAtText,
   validateApplication,
-} from '../src/api/applicationRules.js'
+} from '../src/api/applicationRules.ts'
 
 // 지원 상태(JL19) 규칙: 값 목록·길이·지원일 범위는 백엔드와 같아야 한다. 아래 첫 테스트가 백엔드 소스에서 값을 읽어 어긋남을 잡는다.
 

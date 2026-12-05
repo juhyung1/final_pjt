@@ -13,7 +13,7 @@ import {
   toRequestQuestions,
   usedRequirements,
   validateQuestions,
-} from '../src/api/coverLetter.js'
+} from '../src/api/coverLetter.ts'
 import { coverLetterRoutes } from '../src/router/coverLetterRoutes.js'
 
 const q = (question = '지원 동기', limit = 500, text = '') => ({ question, limit, text })

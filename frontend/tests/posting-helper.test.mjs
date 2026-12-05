@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { normalizePostingHelper, splitRequirements } from '../src/api/postingHelper.js'
+import { normalizePostingHelper, splitRequirements } from '../src/api/postingHelper.ts'
 
 const req = (id, requirementType) => ({ id, requirementType, name: `r${id}` })
 

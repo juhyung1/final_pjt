@@ -2,7 +2,7 @@
 // 한 달 목록 불러오기·일정 저장(만들기·바꾸기)·삭제를 한곳에 모아 node 테스트(tests/schedule-flows.test.mjs)로 직접 확인한다.
 // 값 규칙·문구는 scheduleRules.js 에 있다.
 // state 는 화면이 reactive() 로 감싼 객체이거나 테스트의 평범한 객체다. 함수는 항상 넘겨받은 state 를 통해서만 바꾼다.
-import { fieldErrorsToMap } from './applicationRules.js'
+import { fieldErrorsToMap } from './applicationRules.ts'
 import {
   buildSchedulePayload,
   scheduleTargetKey,

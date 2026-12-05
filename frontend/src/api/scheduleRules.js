@@ -1,7 +1,7 @@
 // JL20 내 일정 규칙 (S-34). 순수 함수와 상수만 둔다. Vue 도, 네트워크 코드도 없다.
 // 값 목록·길이·날짜·시각 규칙은 백엔드 ScheduleService·ScheduleDtos 와 같다. 서버가 마지막 판단을 하므로 여기 검사는 미리 알려 주려는 것이다.
 // 일정은 이 화면에만 보여 주고 분석 점수·AI 브리핑에는 쓰지 않는다.
-import { isRealDate } from './applicationRules.js'
+import { isRealDate } from './applicationRules.ts'
 
 /** 일정 종류 값과 화면 글자. 값은 서버가 받는 세 가지(대문자 그대로)이다. */
 export const SCHEDULE_TYPES = [
