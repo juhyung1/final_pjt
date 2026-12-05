@@ -106,7 +106,8 @@
 
   <!-- 근거 경험과 그중 이 직무 핵심 역량 태그만 -->
   <select id="findEvidenceExperiences" resultType="com.ssafy.jobslab.domain.analysis.dto.AnalysisRows$EvidenceExperienceRow">
-    SELECT e.id, e.done_date, e.task, c.id, c.display_name, ec.level
+    <!-- e.id·c.id 를 그대로 두면 열 이름이 둘 다 id 라 competencyId 에 경험 id 가 들어간다 (WT-01 사전 실행 12/05). 별칭을 붙인다. -->
+    SELECT e.id AS experience_id, e.done_date, e.task, c.id AS competency_id, c.display_name AS competency_name, ec.level
     FROM analysis_evidence ae
     JOIN experience e ON e.id = ae.source_id
     JOIN experience_competency ec ON ec.experience_id = e.id
