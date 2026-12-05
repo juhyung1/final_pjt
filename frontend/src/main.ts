@@ -1,5 +1,6 @@
 import './styles/tokens.css'
 import './styles/base.css'
+import './styles/main.css'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'

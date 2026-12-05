@@ -1,0 +1,19 @@
+/*
+ * Tailwind CSS 진입점. 디자인 토큰(@theme)도 여기에 둔다. (frontend/CLAUDE.md 1절)
+ *
+ * 레이어 순서를 먼저 선언한다. 나중에 적은 레이어가 이긴다.
+ *   theme < base < components < utilities
+ * 아직 Tailwind 로 옮기지 않은 화면의 CSS(tokens.css, base.css, 컴포넌트 scoped 스타일)는
+ * 레이어 밖(unlayered)이라 위 레이어를 모두 이긴다. 그래서 Tailwind 가 기존 화면을 덮어쓰지 않는다.
+ *
+ * preflight(tailwindcss/preflight.css)는 일부러 가져오지 않는다. 이유와 되돌릴 시점은
+ * docs/inji0212/changes/2026-12-06-프론트엔드-TS-Tailwind-이관-첫-단계.md 의 "preflight 결정" 참고.
+ */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+
+/* 클래스 후보는 src 와 index.html 에서만 찾는다(문서·테스트의 예시 코드가 유틸리티로 생성되지 않게). */
+@source '../';
+@source '../../index.html';
