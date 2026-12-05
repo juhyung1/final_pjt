@@ -256,6 +256,42 @@ class SkillTagApiTest {
 	}
 
 	@Test
+	void 수락하면_경험_날짜를_포함하는_CURRENT_분석만_STALE이_되고_revision은_그대로다() throws Exception {
+		long inRange = insertSnapshot(tester, "2026-10-01", "2026-11-30", "CURRENT"); // 경험 done_date 2026-11-02 포함
+		long outOfRange = insertSnapshot(tester, "2026-12-01", "2026-12-31", "CURRENT");
+		long otherUsers = insertSnapshot(other, "2026-10-01", "2026-11-30", "CURRENT");
+		answer(good());
+		request(exp, "k1");
+		decide(exp, suggestion(exp, 1), "{\"decision\":\"ACCEPTED\"}").andExpect(status().isOk());
+		assertThat(snapshotStatus(inRange)).isEqualTo("STALE");
+		assertThat(snapshotStatus(outOfRange)).isEqualTo("CURRENT");
+		assertThat(snapshotStatus(otherUsers)).isEqualTo("CURRENT");
+		assertThat(jdbc.queryForObject("SELECT revision FROM experience WHERE id = ?", Integer.class, exp)).isEqualTo(1);
+	}
+
+	@Test
+	void 거절하면_분석은_그대로_CURRENT다() throws Exception {
+		long snapshot = insertSnapshot(tester, "2026-10-01", "2026-11-30", "CURRENT");
+		answer(good());
+		request(exp, "k1");
+		decide(exp, suggestion(exp, 1), "{\"decision\":\"REJECTED\"}").andExpect(status().isOk());
+		assertThat(snapshotStatus(snapshot)).isEqualTo("CURRENT");
+	}
+
+	@Test
+	void 하나를_수락해_분석이_STALE이_된_뒤에도_남은_추천은_수락할_수_있다() throws Exception {
+		long snapshot = insertSnapshot(tester, "2026-10-01", "2026-11-30", "CURRENT");
+		answer(good());
+		request(exp, "k1");
+		decide(exp, suggestion(exp, 1), "{\"decision\":\"ACCEPTED\"}").andExpect(status().isOk());
+		assertThat(snapshotStatus(snapshot)).isEqualTo("STALE");
+		// revision 을 올렸다면 여기서 SUGGESTION_STALE(409) 이 났을 것이다
+		decide(exp, suggestion(exp, 2), "{\"decision\":\"ACCEPTED\"}").andExpect(status().isOk())
+				.andExpect(jsonPath("$.decision").value("ACCEPTED"));
+		assertThat(tagLevel(exp, 3)).isEqualTo(1);
+	}
+
+	@Test
 	void 채택률_집계_쿼리는_결정한_추천_중_수락_비율을_준다() throws Exception {
 		answer(good());
 		request(exp, "k1");
@@ -484,6 +520,16 @@ class SkillTagApiTest {
 	int tagLevel(long experienceId, long competencyId) {
 		return jdbc.queryForObject("SELECT level FROM experience_competency WHERE experience_id = ? AND competency_id = ?",
 				Integer.class, experienceId, competencyId);
+	}
+
+	String snapshotStatus(long snapshotId) {
+		return jdbc.queryForObject("SELECT status FROM analysis_snapshot WHERE id = ?", String.class, snapshotId);
+	}
+
+	long insertSnapshot(long userId, String start, String end, String status) {
+		jdbc.update("INSERT INTO analysis_snapshot (user_id, period_start, period_end, input_revision, formula_version, dictionary_version, status)"
+				+ " VALUES (?, ?, ?, 1, 'f1', 'd1', ?)", userId, start, end, status);
+		return jdbc.queryForObject("SELECT MAX(id) FROM analysis_snapshot", Long.class);
 	}
 
 	long insertUser(String loginId, String name, String nickname) {
