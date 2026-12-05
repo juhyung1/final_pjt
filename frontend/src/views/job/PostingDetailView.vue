@@ -20,6 +20,7 @@ import ScrapReasonInput from '@/components/posting/ScrapReasonInput.vue'
 import BaseSpinner from '@/components/base/BaseSpinner.vue'
 import BaseTextarea from '@/components/base/BaseTextarea.vue'
 import DeadlineBadge from '@/components/posting/DeadlineBadge.vue'
+import MyApplicationPanel from '@/components/posting/MyApplicationPanel.vue'
 import PostingAiHelper from '@/components/posting/PostingAiHelper.vue'
 import LoadError from '@/components/record/LoadError.vue'
 
@@ -272,7 +273,7 @@ async function onScrap() {
 
         <!-- 사이드: 위에서 아래로 쌓인다. 모바일에서는 본문 아래로 내려간다. 순서를 바꾸려면 아래 두 줄의 자리만 바꾼다. -->
         <aside class="side" aria-label="공고 도우미">
-          <!-- 내 공고 관리 (유예린 담당, 아직 없음): 여기에 컴포넌트 한 줄을 넣는다. -->
+          <MyApplicationPanel :key="posting.id" :posting-id="posting.id" />
           <PostingAiHelper :posting-id="posting.id" :ready="hasRequirements" />
         </aside>
       </div>
