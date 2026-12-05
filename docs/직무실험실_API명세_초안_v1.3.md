@@ -645,7 +645,7 @@ GET /api/github/connection
 (예시 값은 가짜다. `...`는 값을 줄여 적은 것이다.)
 
 - **흐름**: `start`가 무작위 `state`(32바이트, 256비트)를 세션에 `{값, 만든 시각}`으로 두고 승인 주소를 준다. 주소에 `scope`는 없고 `redirect_uri`는 서버 설정값이다(요청에서 받지 않는다). 화면이 그 주소로 이동하면 회원이 GitHub에서 승인하고, GitHub가 `callback`으로 브라우저를 되돌린다. 서버가 `state`를 확인하고 코드를 토큰으로 교환해(서버끼리) `GET /user`로 계정 id·이름만 읽은 뒤 토큰을 버리고 `oauth_account`에 저장한다.
-- **`state`**: 10분 안에, 한 번만 쓴다. 콜백이 오면 맞든 틀리든 세션에서 먼저 지운다. 없음·다름·만료·이미 씀은 모두 `reason=STATE_MISMATCH`이고 이때 GitHub를 부르지 않는다. 새로 `start`하면 앞의 것을 덮어쓴다.
+- **`state`**: 10분 안에, 한 번만 쓴다. 세션에 시작한 회원 번호도 함께 두고, 콜백이 온 회원이 다르면(같은 세션에서 다른 회원으로 다시 로그인한 경우) 맞지 않은 것으로 본다. 콜백이 오면 맞든 틀리든 세션에서 먼저 지운다. 없음·다름·만료·이미 씀·다른 회원이 시작한 것은 모두 `reason=STATE_MISMATCH`이고 이때 GitHub를 부르지 않는다. 새로 `start`하면 앞의 것을 덮어쓴다.
 - **거절**: `state`가 맞고 `error=access_denied`이면 `result=denied`. 다른 `error`·코드 없음·교환 실패·계정 정보 이상은 `reason=EXCHANGE_FAILED`.
 - **저장하는 것**: GitHub 숫자 id(`provider_user_id`)·로그인 이름·연결 시각뿐이다. 토큰·코드·클라이언트 비밀은 로그·DB·예외 메시지·응답 어디에도 두지 않는다. 한 GitHub 계정은 한 회원에게만 붙는다(`UNIQUE(provider, provider_user_id)`).
 - **이미 연결돼 있을 때**: `start`는 409. 승인이 겹쳐 콜백이 오면 같은 GitHub 계정이면 `connected`(그대로), 다른 계정이면 `reason=ALREADY_CONNECTED`다. 바꿔치기는 없다(먼저 해제한다).

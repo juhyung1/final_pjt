@@ -56,7 +56,7 @@ class GithubOAuthPropertiesTest {
     }
 
     @Test void 세션에_둔_상태_값은_문자열로_찍어도_나오지_않는다() {
-        assertThat(new PendingState("the-state-value", 1L).toString()).doesNotContain("the-state-value");
+        assertThat(new PendingState("the-state-value", 7L, 1L).toString()).doesNotContain("the-state-value");
     }
 
     @Test void 환경_변수_이름_셋이_env_예시에_이름으로_적혀_있다() throws IOException {

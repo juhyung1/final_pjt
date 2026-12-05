@@ -345,7 +345,7 @@ class GithubConnectionApiTest {
     @Test void 열_분이_지난_상태_값은_STATE_MISMATCH() throws Exception {
         MockHttpSession session = new MockHttpSession();
         String state = startState(LOGIN_A, session);
-        session.setAttribute(GithubOAuthService.SESSION_KEY, new PendingState(state, System.currentTimeMillis() - TEN_MINUTES - 1000));
+        session.setAttribute(GithubOAuthService.SESSION_KEY, new PendingState(state, a, System.currentTimeMillis() - TEN_MINUTES - 1000));
         assertThat(locationOf(callback(LOGIN_A, session, FakeGithubServer.CODE, state))).isEqualTo(MISMATCH);
         assertThat(GITHUB.requestCount()).isZero();
         assertThat(connectionsOf(a)).isZero();
@@ -354,7 +354,7 @@ class GithubConnectionApiTest {
     @Test void 열_분이_되기_직전의_상태_값은_아직_쓸_수_있다() throws Exception {
         MockHttpSession session = new MockHttpSession();
         String state = startState(LOGIN_A, session);
-        session.setAttribute(GithubOAuthService.SESSION_KEY, new PendingState(state, System.currentTimeMillis() - TEN_MINUTES + 3000));
+        session.setAttribute(GithubOAuthService.SESSION_KEY, new PendingState(state, a, System.currentTimeMillis() - TEN_MINUTES + 3000));
         assertThat(locationOf(callback(LOGIN_A, session, FakeGithubServer.CODE, state))).isEqualTo(CONNECTED);
     }
 
@@ -368,6 +368,28 @@ class GithubConnectionApiTest {
         assertThat(GITHUB.requestCount()).isZero();
         assertThat(connectionsOf(a)).isZero();
         assertThat(connectionsOf(b)).isZero();
+    }
+
+    @Test void 같은_세션에서_다른_회원으로_다시_로그인하면_앞_회원의_상태_값은_누구에게도_연결되지_않는다() throws Exception {
+        // 로그인은 세션 속성을 그대로 두므로(세션 번호만 바꾼다) A 가 시작한 상태 값이 B 의 세션에 남는다. 같은 세션 객체로 A 시작 → B 콜백을 흉내 낸다
+        MockHttpSession session = new MockHttpSession();
+        String state = startState(LOGIN_A, session);
+        assertThat(locationOf(callback(LOGIN_B, session, FakeGithubServer.CODE, state))).isEqualTo(MISMATCH);
+        assertThat(GITHUB.requestCount()).as("GitHub 를 부르지 않는다").isZero();
+        assertThat(connectionsOf(a)).as("시작한 A 에게도 연결되지 않는다").isZero();
+        assertThat(connectionsOf(b)).as("B 에게 연결되면 안 된다").isZero();
+        // 상태 값은 이 시도에서 지워졌다: A 로 다시 돌아와도 같은 값을 쓸 수 없다
+        assertThat(locationOf(callback(LOGIN_A, session, FakeGithubServer.CODE, state))).isEqualTo(MISMATCH);
+        assertThat(GITHUB.requestCount()).isZero();
+        assertThat(connectionsOf(a)).isZero();
+    }
+
+    @Test void 같은_세션에서_로그인한_회원이_바뀌어도_새로_시작하면_그_회원에게_연결된다() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        startState(LOGIN_A, session);
+        assertThat(connect(LOGIN_B, session)).as("B 가 새로 시작하면 A 의 값을 덮어쓴다").isEqualTo(CONNECTED);
+        assertThat(connectionsOf(a)).isZero();
+        assertThat(connectionsOf(b)).isEqualTo(1);
     }
 
     // ---- 콜백: 거절·실패 ----

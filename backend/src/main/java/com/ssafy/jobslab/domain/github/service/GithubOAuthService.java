@@ -49,10 +49,13 @@ public class GithubOAuthService {
 
 	/**
 	 * 세션에 두는 상태 값. 세션이 디스크에 저장돼도 되도록 Serializable 이다. 한 번 꺼내면 지워진다.
+	 * 시작한 회원의 번호를 같이 둔다: 로그인은 세션 속성을 그대로 두므로(세션 번호만 바꾼다), 같은 세션에서 다른 회원으로 로그인하면
+	 * 앞 회원이 시작한 상태 값이 남는다. 콜백이 그 값을 받아도 다른 회원에게는 연결되지 않아야 한다.
 	 *
+	 * @param userId 연결을 시작한 회원 번호
 	 * @param issuedAtMillis 만든 시각(epoch 밀리초)
 	 */
-	public record PendingState(String state, long issuedAtMillis) implements Serializable {
+	public record PendingState(String state, long userId, long issuedAtMillis) implements Serializable {
 
 		@Override
 		public String toString() {
@@ -116,19 +119,19 @@ public class GithubOAuthService {
 		random.nextBytes(bytes);
 		String state = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 		synchronized (WebUtils.getSessionMutex(session)) {
-			session.setAttribute(SESSION_KEY, new PendingState(state, clock.getAsLong()));
+			session.setAttribute(SESSION_KEY, new PendingState(state, userId, clock.getAsLong()));
 		}
 		return client.authorizeUrl(state);
 	}
 
 	/**
-	 * GitHub 콜백을 처리한다. session 이 없거나 상태 값이 없음·다름·만료·이미 씀이면 STATE_MISMATCH 다(이유를 나누어 알리지 않는다).
+	 * GitHub 콜백을 처리한다. session 이 없거나 상태 값이 없음·다름·만료·이미 씀·다른 회원이 시작한 것이면 STATE_MISMATCH 다(이유를 나누어 알리지 않는다).
 	 * 상태 값은 맞든 틀리든 이 호출에서 세션에서 지운다(한 번만 쓴다). 회원이 거절하면(error=access_denied) denied,
 	 * 다른 error·코드 없음·교환 실패·계정 정보 이상은 EXCHANGE_FAILED, 다른 회원이 쓰는 계정은 ACCOUNT_IN_USE,
 	 * 나는 이미 다른 계정에 연결돼 있으면 ALREADY_CONNECTED 다. 탈퇴한 회원은 401(ApiException)이다.
 	 */
 	public CallbackResult complete(long userId, HttpSession session, String code, String state, String error) {
-		if (!takeMatchingState(session, state)) {
+		if (!takeMatchingState(session, userId, state)) {
 			log.info("GitHub 연결 콜백 거절: 상태 값이 맞지 않음");
 			return CallbackResult.error("STATE_MISMATCH");
 		}
@@ -153,8 +156,11 @@ public class GithubOAuthService {
 		};
 	}
 
-	/** 세션의 상태 값을 꺼내 지우고, 받은 값과 같고 만료 전이면 true. 꺼내기와 지우기는 세션 단위로 한 번에 일어난다(재사용 방지). */
-	private boolean takeMatchingState(HttpSession session, String received) {
+	/**
+	 * 세션의 상태 값을 꺼내 지우고, 받은 값과 같고 만료 전이며 지금 로그인한 회원이 시작한 것이면 true.
+	 * 꺼내기와 지우기는 세션 단위로 한 번에 일어난다(재사용 방지). 다른 회원의 것이어도 지워진다.
+	 */
+	private boolean takeMatchingState(HttpSession session, long userId, String received) {
 		if (session == null) {
 			return false;
 		}
@@ -164,6 +170,9 @@ public class GithubOAuthService {
 			session.removeAttribute(SESSION_KEY);
 		}
 		if (!(stored instanceof PendingState pending) || received == null) {
+			return false;
+		}
+		if (pending.userId() != userId) {
 			return false;
 		}
 		if (clock.getAsLong() - pending.issuedAtMillis() > STATE_TTL_MILLIS) {
