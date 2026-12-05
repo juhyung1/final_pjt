@@ -60,6 +60,9 @@ class SkillTagApiTest {
 	@Autowired
 	AiJobRunner runner;
 
+	@Autowired
+	com.ssafy.jobslab.domain.experience.ExperienceService experienceService;
+
 	@MockitoBean
 	AiChatClient aiChatClient;
 
@@ -359,6 +362,20 @@ class SkillTagApiTest {
 		verifyNoInteractions(aiChatClient);
 	}
 
+	@Test
+	void experience_id가_비워진_실행_중_작업도_FK_오류_없이_EXPERIENCE_NOT_FOUND로_FAILED() throws Exception {
+		// 경험 삭제가 진행 중인 작업의 experience_id 를 비운 경우
+		long jobId = insertSkillTagJob(tester, exp, "detached-running");
+		jdbc.update("UPDATE ai_job SET status = 'PENDING', experience_id = NULL WHERE id = ?", jobId);
+		sqlSession.clearCache();
+		runner.run(jobId);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/ai-jobs/" + jobId)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("FAILED")).andExpect(jsonPath("$.error.code").value("EXPERIENCE_NOT_FOUND"));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM skill_tag_suggestion WHERE ai_job_id = ?", Integer.class, jobId)).isZero();
+		verifyNoInteractions(aiChatClient);
+	}
+
 	// ---- 키·한도 ----
 
 	@Test
@@ -382,6 +399,37 @@ class SkillTagApiTest {
 		sqlSession.clearCache();
 		request(exp, "k1").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
 		verifyNoInteractions(aiChatClient);
+	}
+
+	@Test
+	void 경험을_지워도_작업_행은_남아_하루_한도에_계속_센다() throws Exception {
+		// 만들고 → 추천 요청 → 경험 삭제를 되풀이해 한도를 피하지 못해야 한다 (Codex PR #246 P2)
+		for (int i = 0; i < 19; i++) {
+			jdbc.update("INSERT INTO ai_job (owner_id, feature, status, idempotency_key) VALUES (?, 'BRIEFING', 'FAILED', ?)",
+					tester, "seed-" + i);
+		}
+		answer(good());
+		long jobId = id(request(exp, "detach-1")); // 20번째 작업
+		sqlSession.clearCache();
+
+		experienceService.delete(tester, exp);
+		sqlSession.clearCache();
+
+		// 작업 행은 남고 대상 경험만 비워진다. 결과·호출 기록은 지워진다.
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job WHERE id = ?", Integer.class, jobId)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("SELECT experience_id FROM ai_job WHERE id = ?", Long.class, jobId)).isNull();
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_result WHERE ai_job_id = ?", Integer.class, jobId)).isZero();
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_call_log WHERE ai_job_id = ?", Integer.class, jobId)).isZero();
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM skill_tag_suggestion WHERE ai_job_id = ?", Integer.class, jobId)).isZero();
+
+		// 지운 경험의 작업을 조회하면 추천 결과를 숨기고 EXPERIENCE_NOT_FOUND 로 FAILED 를 준다 (500 아님)
+		mockMvc.perform(get("/api/ai-jobs/" + jobId)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("FAILED"))
+				.andExpect(jsonPath("$.result").doesNotExist()).andExpect(jsonPath("$.error.code").value("EXPERIENCE_NOT_FOUND"));
+
+		// 새 경험으로 다시 요청해도 20번을 이미 썼으므로 429
+		long again = insertExperience(tester, "새 경험", null);
+		sqlSession.clearCache();
+		request(again, "detach-2").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
 	}
 
 	// ---- 도우미 ----

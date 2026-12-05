@@ -365,6 +365,9 @@ public class AiJobService {
 					&& aiJobMapper.findRetroExperiment(userId, null, job.snapshotId()).isEmpty()) {
 				hidden = "EXPERIMENT_NOT_FOUND"; // 실험(과 회고)을 지운 뒤에는 코칭을 보여 주지 않는다
 			}
+			if (hidden == null && "SKILL_TAG".equals(job.feature()) && job.experienceId() == null) {
+				hidden = "EXPERIENCE_NOT_FOUND"; // 경험을 지우면 작업 행은 한도 계산용으로 남지만 추천 결과는 보여 주지 않는다
+			}
 			if (hidden != null) { // 근거가 지워진 뒤에는 저장된 브리핑을 보여 주지 않는다 (F1304)
 				return new JobResponse(job.id(), job.feature(), "FAILED", null,
 						new Error(hidden, AiJobRunner.ERROR_MESSAGES.get(hidden)));

@@ -403,7 +403,7 @@ public class AiJobRunner {
 
 	private void fail(long jobId, Integer tokens, Integer latencyMs, String error) {
 		if (aiJobMapper.findJob(jobId).isEmpty()) {
-			return; // 경험을 지우면서 SKILL_TAG 작업 행도 같이 지워졌다. 기록할 작업이 없다
+			return; // 작업 행이 없으면 기록할 곳이 없다. SKILL_TAG 는 경험을 지워도 작업 행을 남기므로(experience_id 만 비운다) 보통 여기 오지 않는다
 		}
 		aiJobMapper.insertCallLog(jobId, tokens, latencyMs, error);
 		aiJobMapper.changeStatus(jobId, "RUNNING", "FAILED");

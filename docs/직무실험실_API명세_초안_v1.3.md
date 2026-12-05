@@ -150,7 +150,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
     ```
   - `PATCH /api/experiences/{id}/skill-tags/{suggestionId}`: `ACCEPTED`면 경험에 역량 태그를 붙인다(`level`을 생략하면 추천 수준, 같은 역량 태그가 이미 있으면 수준만 바꾼다). `REJECTED`는 기록만 남기고 태그는 붙지 않는다. 경험의 `revision`은 올리지 않는다(같은 작업의 남은 추천이 낡은 것이 되지 않게). 사람이 수락하기 전에는 AI 추천이 경험 태그가 되지 않는다.
   - 오류: 400 `INVALID_DECISION`(decision이 ACCEPTED·REJECTED가 아님)·`INVALID_LEVEL`(level이 1·2가 아님), 404 `EXPERIENCE_NOT_FOUND`(남의 경험 포함)·`SKILL_TAG_SUGGESTION_NOT_FOUND`(그 경험의 추천이 아님), 409 `SUGGESTION_ALREADY_DECIDED`(PENDING이 아님)·`SUGGESTION_STALE`(추천을 받은 뒤 경험이 고쳐짐, 추천을 다시 받는다).
-  - 경험을 삭제하면 그 경험의 추천과 `SKILL_TAG` 작업도 함께 지운다. 회원 탈퇴도 같다.
+  - 경험을 삭제하면 그 경험의 추천과 작업의 결과·호출 기록을 지운다. `SKILL_TAG` 작업 행은 하루 한도에 계속 세도록 남기고 `experience_id`만 비운다. 그 작업을 `GET /api/ai-jobs/{id}`로 조회하면 `FAILED`와 `EXPERIENCE_NOT_FOUND`를 준다. 회원 탈퇴는 작업 행까지 모두 지운다.
 - 구현 (W1-07): 페이지 크기는 1~50, 정렬은 `doneDate,desc`(기본) 또는 `doneDate,asc`. 수정은 작성 항목 전체와 태그를 교체한다. 삭제하면 연결된 체크인도 삭제된다. 분석 상태는 원본 revision·삭제 여부를 조회할 때 비교하며 관련 브리핑 결과를 숨긴다.
 
 ### 2.3 체크인 = JL01 (이인지)

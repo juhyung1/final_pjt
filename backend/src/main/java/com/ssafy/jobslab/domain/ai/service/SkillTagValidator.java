@@ -48,8 +48,9 @@ public final class SkillTagValidator {
 			}
 			JsonNode idNode = n.get("competencyId");
 			JsonNode levelNode = n.get("level");
-			if (idNode == null || !idNode.isNumber() || !idNode.canConvertToLong() || levelNode == null
-					|| !levelNode.isNumber() || !levelNode.canConvertToInt()) {
+			// 정수 노드만 받는다. 1.9·2.7 같은 소수나 1.0 처럼 실수로 쓴 값은 asLong()·asInt() 가 소수를 버려 다른 역량·level 로 바뀌므로 버린다
+			if (idNode == null || !idNode.isIntegralNumber() || !idNode.canConvertToLong() || levelNode == null
+					|| !levelNode.isIntegralNumber() || !levelNode.canConvertToInt()) {
 				continue;
 			}
 			long competencyId = idNode.asLong();

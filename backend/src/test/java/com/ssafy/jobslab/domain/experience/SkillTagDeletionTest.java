@@ -41,7 +41,7 @@ class SkillTagDeletionTest {
     }
     private int count(String sql, Object... args) { return db.queryForObject(sql, Integer.class, args); }
 
-    @Test void 경험을_지우면_그_경험의_추천과_SKILL_TAG_작업만_지워진다() {
+    @Test void 경험을_지우면_그_경험의_추천과_결과만_지우고_SKILL_TAG_작업_행은_experience_id만_비워_남긴다() {
         long owner = user("st-exp");
         long exp = experience(owner), other = experience(owner);
         long job = skillTagJob(owner, exp), otherJob = skillTagJob(owner, other);
@@ -50,7 +50,9 @@ class SkillTagDeletionTest {
 
         assertThat(count("SELECT COUNT(*) FROM experience WHERE id=?", exp)).isZero();
         assertThat(count("SELECT COUNT(*) FROM skill_tag_suggestion WHERE experience_id=?", exp)).isZero();
-        assertThat(count("SELECT COUNT(*) FROM ai_job WHERE id=?", job)).isZero();
+        // 작업 행은 하루 한도(countJobsSince)에 계속 세도록 남기고 대상 경험만 비운다.
+        assertThat(count("SELECT COUNT(*) FROM ai_job WHERE id=?", job)).isEqualTo(1);
+        assertThat(count("SELECT COUNT(*) FROM ai_job WHERE id=? AND experience_id IS NULL AND feature='SKILL_TAG' AND owner_id=?", job, owner)).isEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM ai_result WHERE ai_job_id=?", job)).isZero();
         assertThat(count("SELECT COUNT(*) FROM ai_call_log WHERE ai_job_id=?", job)).isZero();
         // 다른 경험의 추천·작업은 그대로다.

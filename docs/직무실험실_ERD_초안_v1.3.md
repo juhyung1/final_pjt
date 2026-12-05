@@ -279,7 +279,7 @@ erDiagram
   }
 ```
 
-경험→역량 추천 skill_tag_suggestion(12/07, WD-01). AI 작업(`SKILL_TAG`)이 만든 추천을 PENDING으로 저장하고 사람이 수락(경험에 역량 태그 추가)·거절한다. `decision`·`suggested_level` 값 목록은 DB CHECK 없이 서버가 검사한다. `ai_job.experience_id`는 `posting_id`처럼 대상을 가리키지만 FK는 두지 않고, 경험을 지울 때 서버가 추천과 `SKILL_TAG` 작업을 먼저 지운다. 설계: [역량 추천 변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md). 운영 DB는 `backend/migrations/2026-12-07-skill-tag-suggestion.sql`.
+경험→역량 추천 skill_tag_suggestion(12/07, WD-01). AI 작업(`SKILL_TAG`)이 만든 추천을 PENDING으로 저장하고 사람이 수락(경험에 역량 태그 추가)·거절한다. `decision`·`suggested_level` 값 목록은 DB CHECK 없이 서버가 검사한다. `ai_job.experience_id`는 `posting_id`처럼 대상을 가리키지만 FK는 두지 않고, 경험을 지울 때 서버가 추천과 작업의 결과·호출 기록을 지우고 `SKILL_TAG` 작업 행은 `experience_id`만 NULL로 남긴다(하루 한도 계산 유지). 설계: [역량 추천 변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md). 운영 DB는 `backend/migrations/2026-12-07-skill-tag-suggestion.sql`.
 
 ## ⑤ 실험·회고
 
