@@ -6,6 +6,7 @@
 
 | 날짜 | 주제 | PR | 키워드 |
 |---|---|---|---|
+| 2026-12-05 | [NF1303 시드 SQL의 임시 표 재참조 오류](2026-12-05-WT-03-시드-임시표-1137.md) | WT-03 NF1303 측정 준비 PR | MySQL ERROR 1137, TEMPORARY TABLE |
 | 2026-12-01 | [MySQL·H2 스키마 차이(예약어·업서트 문법)](2026-12-01-mysql-h2-스키마-차이.md) | #14 | H2 NON_KEYWORDS, VALUES(), schema.sql 통합 |
 | 2026-12-01 | [세션 인증 통합과 CORS 출처 누락](2026-12-01-세션-인증-통합-cors.md) | #15 | CORS origin, Principal, CSRF 토큰 교체 |
 | 2026-12-02 | [체크인 수정과 분석 생성 경합, 자동 모달 초기화](2026-12-02-체크인-분석-동시성.md) | #34 | AnalysisInputLock, FOR UPDATE, watch immediate |
