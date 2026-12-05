@@ -517,7 +517,184 @@ GET /api/shared/<token>
 
 ### 2.15 알림 = WD-01 (이인지)
 
-- 알림 API(조회·읽음·unread-count·SSE)는 다음 PR (WD-01). 지금은 `notification` 테이블과 이벤트 리스너만 있다. 변경 기록: [알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md)
+**제안 상태**다(12/05). 구현 전이고, 아래 값 중 "결정 대기"는 이인지가 정하고 "확인 필요"는 팀원 확인이 필요하다. 알림을 만드는 쪽(이벤트 6종·`AFTER_COMMIT` 리스너·`notification` 테이블)은 이미 master에 있다([알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md)). 이 절은 그 알림을 읽는 API이고, 실시간 방식의 선택 이유는 [알림 API·SSE 결정](inji0212/decisions/2026-12-05-WD-01-알림-API-SSE.md)에 있다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/notifications` | `page`(기본 0), `size`(기본 20, 1~50), `unreadOnly`(기본 false) | 200 페이지 `{content:[NotificationItem], page, size, totalElements}`. 최신순(`createdAt` 내림차순, 같으면 `id` 내림차순). 400 `INVALID_PAGE` |
+| GET | `/api/notifications/unread-count` | - | 200 `{"count": 3}` |
+| PATCH | `/api/notifications/{id}/read` | - (본문 없음) | 200 `NotificationItem`(읽음 처리 뒤 모양). 이미 읽음이면 바꾸지 않고 그대로 200(멱등). 404 `NOTIFICATION_NOT_FOUND`(남의 것·없는 것). CSRF 필요 |
+| PATCH | `/api/notifications/read-all` | - (본문 없음) | 200 `{"updatedCount": 3}`(이번에 읽음 처리한 건수, 안 읽은 게 없으면 0). CSRF 필요 |
+| GET | `/api/notifications/stream` | - | 200 `text/event-stream`. 이벤트 형식은 아래 "실시간(SSE)" |
+
+- **로그인한 본인 알림만**: 다섯 API 모두 `/api/**` 규칙으로 로그인이 필요하고(비로그인 401 `UNAUTHORIZED`), 조회·수정 조건에 `user_id = 로그인 회원 id`가 들어간다. 남의 알림 id와 없는 id는 구분하지 않고 둘 다 404다(1.4의 "타인의 자원 404, 존재 여부를 숨긴다"와 같은 관례. 경험 기록·스크랩·공유 링크와 같다). 탈퇴한 회원의 세션은 `CurrentUser.requireId`에서 401이다.
+- **CSRF**: 상태를 바꾸는 `PATCH` 둘은 1.1의 CSRF 규칙을 따른다(쿠키 `XSRF-TOKEN` → 헤더 `X-XSRF-TOKEN`, 없으면 403 `FORBIDDEN`). `GET`(목록·`unread-count`·`stream`)은 CSRF 대상이 아니다.
+- **쪽·값 검사**: `page`는 0 이상, `size`는 1~50이고 벗어나면 400 `INVALID_PAGE`(다른 목록 API와 같은 코드·범위). `page`·`size`가 숫자가 아니거나 `unreadOnly`가 `true`·`false`가 아니면 Spring 기본 형식 오류 처리로 400이고 코드는 `BAD_REQUEST`다(`GlobalExceptionHandler.handleExceptionInternal`이 상태 이름을 코드로 쓴다. 코드를 읽고 정한 것이라 구현 때 테스트로 확인한다). 새 코드는 만들지 않는다.
+- **보관 기간**: 만든 지 90일이 지난 알림은 서버가 지운다(삭제 스케줄러는 다음 작업, 12/04 회의). 지우기 전까지는 목록에 보일 수 있으므로 화면은 90일을 가정하지 않는다.
+- **읽음 처리 시각**: `readAt`은 처음 읽은 시각이다. 이미 읽은 알림을 다시 `PATCH`해도 `readAt`을 덮어쓰지 않는다. 읽음을 되돌리는 API는 없다.
+
+#### NotificationItem
+
+| 필드 | 설명 |
+|---|---|
+| `id` | 알림 id |
+| `type` | 알림 종류. 아래 값 8개 |
+| `targetType`, `targetId` | 알림이 가리키는 대상. 이동할 경로는 서버가 주지 않고 프론트가 이 둘로 만든다 |
+| `actorId` | 알림을 일으킨 회원 id. AI 작업·마감처럼 사람이 없으면 `null` |
+| `actorNickname` | 행위자의 지금 닉네임(`users`와 조인). 탈퇴한 회원이면 `"탈퇴한 사용자"`, `actorId`가 `null`이면 `null`. 알림 문구(`message`)에는 닉네임을 넣지 않는다 |
+| `message` | 알림을 만들 때 저장한 고정 문구(`NotificationMessages`) |
+| `readAt` | 읽은 시각. `null`이면 안 읽음 |
+| `createdAt` | 만든 시각 (`Asia/Seoul`, ISO-8601) |
+
+`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전).
+`targetType` 값(코드의 `TargetType`과 같다): `EXPERIENCE` · `POST` · `AI_JOB` · `POSTING` · `USER` · `TEAM` · `SCHEDULE`. 값 목록은 DB에 CHECK가 없고 서버 enum만 지킨다. 화면은 모르는 값이 와도 깨지지 않게 "이동 없음"으로 처리한다.
+
+```json
+GET /api/notifications?page=0&size=20&unreadOnly=false
+200 {"content": [
+      {"id": 42, "type": "POST_COMMENT", "targetType": "POST", "targetId": 7, "actorId": 12, "actorNickname": "김멘토",
+       "message": "내 글에 새 댓글이 달렸어요.", "readAt": null, "createdAt": "2026-12-05T10:00:00"},
+      {"id": 41, "type": "FOLLOWED", "targetType": "USER", "targetId": 15, "actorId": 15, "actorNickname": "탈퇴한 사용자",
+       "message": "새 팔로워가 생겼어요.", "readAt": "2026-12-05T09:30:00", "createdAt": "2026-12-05T09:00:00"},
+      {"id": 40, "type": "AI_JOB_SUCCEEDED", "targetType": "AI_JOB", "targetId": 31, "actorId": null, "actorNickname": null,
+       "message": "AI 작업이 완료됐어요.", "readAt": null, "createdAt": "2026-12-05T08:00:00"}],
+     "page": 0, "size": 20, "totalElements": 3}
+
+GET /api/notifications/unread-count
+200 {"count": 2}
+
+PATCH /api/notifications/42/read
+200 {"id": 42, "type": "POST_COMMENT", "targetType": "POST", "targetId": 7, "actorId": 12, "actorNickname": "김멘토",
+     "message": "내 글에 새 댓글이 달렸어요.", "readAt": "2026-12-05T10:05:00", "createdAt": "2026-12-05T10:00:00"}
+
+PATCH /api/notifications/read-all
+200 {"updatedCount": 1}
+
+PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림)
+404 {"code": "NOTIFICATION_NOT_FOUND", "message": "알림을 찾을 수 없어요.", "fieldErrors": [], "requestId": "a1b2c3d4"}
+```
+
+(예시 값은 가짜다. `"탈퇴한 사용자"` 줄의 `actorId`는 남아 있지만 화면은 그 회원 프로필로 링크하지 않는다.)
+
+#### 오류
+
+| 상태 | 코드 | 언제 | 비고 |
+|---|---|---|---|
+| 400 | `INVALID_PAGE` | `page` < 0, `size`가 1~50 밖 | 기존 코드 |
+| 400 | `BAD_REQUEST` | `page`·`size`·`unreadOnly`·`{id}`의 형식 오류 | 기존(Spring 기본 형식 오류, 구현 때 확인) |
+| 401 | `UNAUTHORIZED` | 비로그인·세션 만료·탈퇴 | 기존. 스트림은 아래 메모 |
+| 403 | `FORBIDDEN` | `PATCH`에 CSRF 헤더가 없거나 틀림 | 기존 |
+| 404 | `NOTIFICATION_NOT_FOUND` | 남의 알림 id, 없는 id | **새로 제안**. 문구는 "알림을 찾을 수 없어요." |
+
+#### type → 이동 화면 (제안, 프론트가 만든다)
+
+서버는 `targetType`·`targetId`만 준다. 아래 경로는 `frontend/src/router`의 현재 라우트로 확인한 값이다. 알림을 누르면 먼저 `PATCH …/read`로 읽음 처리하고 이동한다(제안).
+
+| type | targetType (`targetId`) | 이동 | 상태 |
+|---|---|---|---|
+| `TEAM_FEEDBACK` | `EXPERIENCE` (경험 id) | `/experiences/:id` (S-08) | 라우트 있음 |
+| `FEEDBACK_ADOPTED` | `EXPERIENCE` (경험 id) | `/experiences/:id` | 라우트 있음 |
+| `TEAM_JOINED` | `TEAM` (팀 id) | `/team` (S-30, 내 팀 하나라 id를 쓰지 않음) | 라우트 있음 |
+| `POST_COMMENT` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
+| `FOLLOWED` | `USER` (**팔로워의 회원 id**) | `/users/:id` (S-04) | 라우트 있음 |
+| `AI_JOB_SUCCEEDED`·`AI_JOB_FAILED` | `AI_JOB` (작업 id) | 확인 필요 | 작업 종류(`feature`)에 따라 화면이 다르고(`BRIEFING` → `/analysis`, `EXPERIMENT` → `/experiments/proposals`, `RETRO` → `/experiments/:id/retro`, `POSTING_HELPER` → `/postings/:id`, `COVER_*` → `/postings/:id/cover-letter`), 알림에는 `feature`가 없다. 프론트가 `GET /api/ai-jobs/{id}`로 `feature`를 보고 정할지, 알림 응답에 칸을 더할지 정해야 한다 |
+| `DEADLINE_D1` | `POSTING` (공고 id) | `/postings/:id` (S-20) | 라우트 있음. 마감 스케줄러는 아직 없음(다음 PR) |
+| `DEADLINE_D1` | `SCHEDULE` (일정 id) | `/schedules` (S-34) | 확인 필요: S-34는 계획이라 라우트가 없다 |
+
+#### 실시간(SSE)
+
+헤더 벨은 서버가 알림 생성 즉시 밀어 주는 SSE(Server-Sent Events, 서버가 한 방향으로 이벤트를 흘려 보내는 HTTP 연결)로 받는다. 프론트는 브라우저 `EventSource`를 쓴다. 폴링이 아니라 SSE를 쓰는 이유는 결정 기록에 있다. 이 절의 숫자(25초·30분·5개)는 모두 **제안, 결정 대기**다.
+
+**응답 헤더**: `Content-Type: text/event-stream;charset=UTF-8`, `Cache-Control: no-cache`, `X-Accel-Buffering: no`(Nginx가 버퍼링하지 않게 하는 헤더).
+
+**이벤트 3종**
+
+| 이벤트 | 보내는 때 | data | `id` |
+|---|---|---|---|
+| `notification` | 내 알림이 새로 생겼을 때 | `NotificationItem` 한 건(위 JSON과 같은 모양) | 알림 `id` |
+| `unread-count` | 연결 직후 한 번, 새 알림 뒤, 읽음 처리(`read`·`read-all`) 뒤 | `{"count": n}` | 없음 |
+| (주석 줄) `: ping` | 25초마다 | 없음. 이벤트가 아니라 브라우저가 무시하는 주석이다 | 없음 |
+
+- 연결 직후 `unread-count`를 한 번 보내 벨 숫자를 맞춘다(제안). 이 이벤트는 응답 헤더를 바로 내보내는 역할도 한다.
+- 읽음 처리 뒤에도 `unread-count`를 같은 회원의 열린 연결 전부에 보낸다(제안). 탭이 여러 개일 때 한 탭에서 읽으면 다른 탭의 숫자도 바뀐다.
+- `unread-count` 이벤트에는 `id`를 붙이지 않는다. SSE는 `id`가 없는 이벤트로 마지막 이벤트 id를 바꾸지 않으므로, `Last-Event-ID`는 항상 마지막 **알림** id다.
+- `retry: 3000`(끊긴 뒤 재연결을 기다리는 시간 3초)을 첫 줄에 보낸다(제안).
+
+```
+GET /api/notifications/stream
+Accept: text/event-stream
+Cookie: JSESSIONID=...
+
+HTTP/1.1 200
+Content-Type: text/event-stream;charset=UTF-8
+Cache-Control: no-cache
+X-Accel-Buffering: no
+
+retry: 3000
+
+event: unread-count
+data: {"count":2}
+
+: ping
+
+id: 42
+event: notification
+data: {"id":42,"type":"POST_COMMENT","targetType":"POST","targetId":7,"actorId":12,"actorNickname":"김멘토","message":"내 글에 새 댓글이 달렸어요.","readAt":null,"createdAt":"2026-12-05T10:00:00"}
+
+event: unread-count
+data: {"count":3}
+
+: ping
+```
+
+(각 이벤트는 빈 줄로 끝난다. `data`는 한 줄 JSON이다.)
+
+**끊긴 뒤 다시 연결 (결정 대기)**: 브라우저 `EventSource`는 연결이 끊기면 `retry` 시간 뒤 자동으로 다시 연결하면서, 마지막으로 받은 이벤트 `id`를 요청 헤더 `Last-Event-ID`에 실어 보낸다. 서버가 그 헤더로 놓친 알림을 다시 보낼지가 두 안의 차이다.
+
+| 비교 | A안: `Last-Event-ID` 뒤의 알림을 다시 보냄 | B안: 연결 직후 `unread-count`만 보냄 |
+|---|---|---|
+| 동작 | 재연결 때 `id > Last-Event-ID`인 본인 알림을 DB에서 찾아 `notification` 이벤트로 재전송하고 `unread-count`를 보낸다. 한 번에 최대 50건(제안), 더 많으면 나머지는 목록 새로고침 | 재연결 때 `unread-count`만 보낸다. 알림 목록은 패널을 열 때 `GET /api/notifications`로 받는다 |
+| 구현 복잡도 | 높다. 재전송 조회와 새 알림 전송이 겹칠 수 있어(연결 등록 → 조회 순서, `id` 중복 제거) 신경 써야 한다 | 낮다. 기존 `unread-count` 쿼리 하나 |
+| 누락 처리 | 끊긴 동안 놓친 알림도 토스트로 보여 줄 수 있다. 50건 넘으면 일부는 목록으로 | 놓친 알림은 숫자와 목록에만 반영된다. 끊긴 동안의 실시간 토스트는 없다 |
+| 서버 부하 | 재연결마다 알림 조회 1회 추가(`idx_notification_user_created`). 30분 타임아웃마다 모든 연결이 재연결하므로 주기적으로 몰릴 수 있다 | 재연결마다 `COUNT` 1회 |
+| 다중 탭 | 탭마다 자기 `Last-Event-ID`로 따로 재전송해 같은 알림이 탭마다 토스트로 뜬다. 탭 사이 중복 제거는 프론트 몫 | 탭마다 숫자만 받으므로 상태가 어긋나지 않는다 |
+| 테스트 난이도 | 높다. 끊김·재연결·상한 초과 경계, 동시 전송 경합 테스트가 필요하다 | 낮다 |
+
+추천(확정 아님): **B안으로 시작**하고 시간이 남으면 A안을 얹는다. 12/18 동결 전에 SSE 기본 흐름(연결·전송·heartbeat·타임아웃)을 먼저 안정시키는 편이 안전하고, B안은 A안으로 올려도 응답 형식이 바뀌지 않는다. **결정 대기**.
+
+**인증**
+
+- 세션 쿠키로 인증한다. `EventSource`는 요청 헤더를 직접 붙일 수 없는데 이 API는 헤더 대신 쿠키를 쓰므로 문제없다. 같은 출처(개발은 Vite `/api` 프록시, 운영은 Nginx)라 쿠키는 자동으로 간다. 다른 출처로 직접 부를 때만 `new EventSource(url, { withCredentials: true })`가 필요하다.
+- `GET`이라 CSRF 대상이 아니다. 인증은 **연결을 맺을 때 한 번** 확인한다.
+- 비로그인 연결은 401 `UNAUTHORIZED`(공통 오류 JSON, `Content-Type: application/json`)다. 주의: `EventSource`는 응답이 200이 아니거나 `text/event-stream`이 아니면 **재연결하지 않고 연결을 닫는다**(`readyState` = `CLOSED`). 그래서 프론트는 `onerror`에서 `CLOSED`이면 `GET /api/auth/me`나 `unread-count`로 세션을 확인해, 401이면 로그인으로 보내고 아니면 새 `EventSource`를 만든다(제안). 서버 쪽 주의: 요청의 `Accept`가 `text/event-stream`일 때 컨트롤러에서 난 오류(예: `GlobalExceptionHandler`의 JSON 오류 응답)가 406 같은 다른 상태로 바뀌지 않는지 구현 때 테스트로 확인한다. 보안 필터가 쓰는 401은 `Accept`와 무관하게 JSON이다(`SecurityConfig.authenticationEntryPoint`).
+- 세션이 만료돼도 이미 열린 연결은 계속 열려 있다. 타임아웃(아래)으로 최대 30분 안에 서버가 연결을 끝내고, 재연결 때 401이 나온다(제안). 로그아웃·탈퇴 때 그 회원의 열린 연결을 서버가 닫을지는 확인 필요.
+- 구현 메모: `SseEmitter`는 연결이 끝날 때 비동기 디스패치(`DispatcherType.ASYNC`)로 다시 필터 체인을 탄다. 현재 `SecurityConfig`에는 디스패치 종류별 규칙이 없어서, 이때 인가 검사가 다시 돌면 "응답이 이미 커밋됨" 오류 로그가 날 수 있다. 구현 PR에서 `dispatcherTypeMatchers(ASYNC, ERROR).permitAll()`을 넣을지 테스트로 확인한다(최초 `REQUEST` 디스패치의 인증 검사는 그대로 유지).
+
+**연결 수·타임아웃·heartbeat (제안, 결정 대기)**
+
+| 항목 | 제안 | 이유 |
+|---|---|---|
+| 사용자당 연결 | 여러 개 허용(탭마다 하나), 상한 5개 | 탭을 여러 개 열 수 있다. 상한 없이 두면 연결이 쌓인다 |
+| 상한 초과 | 가장 오래된 연결에 `event: bye`(`{"reason":"TOO_MANY_CONNECTIONS"}`)를 보내고 닫는다 | 닫기만 하면 그 탭이 곧바로 자동 재연결해 다른 탭을 다시 밀어내는 반복이 생길 수 있다. 프론트는 `bye`를 받으면 `close()`하고 탭이 다시 보일 때(`visibilitychange`) 다시 연결한다(확인 필요) |
+| 타임아웃 | 연결 30분 뒤 서버가 `complete` | 쓰지 않는 연결을 정리하고 세션 확인을 주기적으로 받는다. 브라우저가 자동 재연결한다 |
+| heartbeat | 25초마다 `: ping` | Nginx·프록시의 유휴 연결 기본 제한 60초보다 짧게 |
+
+브라우저는 HTTP/1.1에서 한 출처에 동시 연결을 6개까지만 연다. SSE 하나가 탭마다 그 한 칸을 계속 차지하므로 탭이 많으면 일반 API 요청이 대기할 수 있다. 운영에서 HTTP/2를 쓰면 이 제한이 크게 늘어난다(확인 필요: 운영 Nginx의 HTTP/2 사용 여부). 탭 하나만 연결을 맺고 나머지에 나눠 주는 방식(`BroadcastChannel` 등)은 프론트 몫이고 이번 범위 밖이다.
+
+**운영 설정 필요 (저장소에 Nginx 설정·배포 문서가 없다)**: Nginx를 앞에 두면 아래가 없을 때 이벤트가 모였다가 한꺼번에 오거나 연결이 끊긴다. 앱 서버만 직접 열면 필요 없다. 코드 저장소 밖(배포 서버) 설정이라 구현 PR과 별도로 챙긴다.
+
+| 설정 | 값 | 이유 |
+|---|---|---|
+| `proxy_buffering` | `off` (`/api/notifications/stream` 위치만) | 이벤트를 버퍼에 모으지 않고 바로 내려보낸다 |
+| `proxy_http_version` + `proxy_set_header Connection ''` | `1.1` + 빈 값 | 업스트림 연결을 유지(keep-alive)한다 |
+| `proxy_read_timeout` | 타임아웃(30분)보다 길게, 예 `3600s` | 기본 60초면 heartbeat 사이에 끊길 수 있다. heartbeat가 있어도 서버 정상 종료보다 먼저 끊기지 않게 한다 |
+| 응답 헤더 `X-Accel-Buffering: no` | 앱이 보냄 | 위 설정이 빠져도 Nginx 버퍼링을 끈다 |
+| `Cache-Control: no-cache` | 앱이 보냄 | 중간 장치가 응답을 저장하지 않게 한다 |
+| 압축(gzip) | 이 경로는 끔 | 압축 버퍼가 이벤트를 붙잡는다 |
+
+**한 서버 가정**: 열린 연결 목록을 서버 메모리에 둔다(사용자 id → 연결 목록). 서버를 여러 대로 늘리면 다른 서버에 붙은 연결에 알림이 가지 않으므로 그때는 별도 전달 장치(Redis pub/sub 등)가 필요하다. 지금은 한 대라고 가정한다(확인 필요).
+
+- 변경 기록: [알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md), 결정 기록: [알림 API·SSE](inji0212/decisions/2026-12-05-WD-01-알림-API-SSE.md)
 
 ---
 
@@ -538,7 +715,7 @@ GET /api/shared/<token>
 | 항목 | 결정 |
 |---|---|
 | `immersion`·`retryIntent` 척도 | 둘 다 1~5 |
-| AI 결과 조회 방식 | 폴링(2초, 최대 60초). SSE는 쓰지 않음 |
+| AI 결과 조회 방식 | 폴링(2초, 최대 60초). SSE는 쓰지 않음 (AI 결과에 한함. 헤더 벨 알림은 12/04 회의에서 SSE로 정했다, 2.15) |
 | 실시간 공고(`/postings/live`) | 10분 캐시, 실패 시 마지막 성공 데이터 표시 |
 | 데이터 내보내기(`/users/me/export`) | MVP에서 뺌 (여유 시 기능) |
 | JL03 공고 검색 필터 | 직무·키워드·기술·필수/우대·경력·내 공백 역량, 마감 임박순(기본)·최신순·추천순(로그인), 마감 공고 기본 숨김, 실시간 탭은 NCS 고정 + 키워드 |
