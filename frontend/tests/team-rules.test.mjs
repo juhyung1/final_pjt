@@ -19,7 +19,7 @@ import {
   validateFeedbackBody,
   validateInviteCode,
   validateTeamName,
-} from '../src/api/teamRules.js'
+} from '../src/api/teamRules.ts'
 
 test('초대 코드 글자는 헷갈리는 0·O·1·I 를 뺀 32종이다', () => {
   assert.equal(INVITE_CODE_ALPHABET.length, 32)

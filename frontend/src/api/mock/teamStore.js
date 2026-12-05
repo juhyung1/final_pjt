@@ -8,7 +8,7 @@ import {
   TEAM_CAPACITY,
   TEAM_NAME_MAX,
   WITHDRAWN_NICKNAME,
-} from '../teamRules.js'
+} from '../teamRules.ts'
 
 const CODE_INPUT = new RegExp(`^[${INVITE_CODE_ALPHABET}${INVITE_CODE_ALPHABET.toLowerCase()}]{${INVITE_CODE_LENGTH}}$`)
 
