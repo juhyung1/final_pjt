@@ -8,25 +8,19 @@
  */
 :root {
   /*
-   * 전역 CSS(base.css·main.css)가 아직 쓰는 기본 변수. 화면은 모두 Tailwind 로 옮겨서 아래 --ds-* 만 쓰고,
-   * 쓰는 곳이 없던 옛 색·간격·모서리·그림자·글자 크기 변수는 지웠다. 전역 CSS 를 정리하면(3단계 검수) 이 블록도 --ds-* 로 합친다.
+   * 전역 CSS(base.css·main.css)가 쓰는 변수. 색은 아래 --ds-* 를 그대로 가리키고, --ds-* 에 대응하는 값이 없는
+   * 배경색·모달 막만 여기 값을 둔다. (옛 --color-primary-500/600, --color-neutral-*, --font-family 는 --ds-* 와
+   * 같은 역할이라 지웠다. 포커스 링·링크·기본 글자색이 Figma 값(#4361ee, #112239)으로 맞춰진다.)
    */
-  --color-primary-500: #3d63dd;
-  --color-primary-600: #3151c4; /* 링크 글자 */
-  --color-neutral-50: #f7f8fa;
-  --color-neutral-900: #1b1f27;
-
-  /* 용도별 별칭 */
-  --color-text: var(--color-neutral-900);
-  --color-bg: var(--color-neutral-50);
-  --color-link: var(--color-primary-600);
-  --color-focus: var(--color-primary-500);
+  --color-text: var(--ds-color-ink);
+  --color-bg: #f7f8fa;
+  --color-link: var(--ds-color-primary);
+  --color-focus: var(--ds-color-primary);
   --color-overlay: rgb(27 31 39 / 55%);
 
-  --space-4: 16px; /* .container 좌우 여백 */
+  --space-4: calc(var(--ds-spacing) * 4); /* .container 좌우 여백 */
 
-  /* 글꼴: 본문 글꼴은 아래 Figma 토큰(--ds-font-body)을 그대로 쓴다. 웹폰트는 index.html 에서 불러온다 */
-  --font-family: var(--ds-font-body);
+  /* 글꼴은 --ds-font-body 를 base.css 가 직접 쓴다. 웹폰트는 index.html 에서 불러온다 */
   --font-size-md: 1rem;
   --line-height-base: 1.6;
 
@@ -37,7 +31,7 @@
 
   /* 레이아웃 */
   --container-max: 1280px;
-  --header-height: 56px;
+  --header-height: 56px; /* 768px 이상은 아래 @media 에서 72px(헤더 min-h-18) */
 
   /*
    * ─── Figma 디자인 토큰(--ds-*) ───────────────────────────────────────────
@@ -117,4 +111,11 @@
 
   /* 그림자 */
   --ds-shadow-modal: 0 12px 32px 0 rgb(0 0 0 / 16%);
+}
+
+/* 헤더 높이는 AppHeader 의 min-h-14 md:min-h-18 과 같다. 근거 패널(S-11)의 sticky 위치가 이 값을 쓴다. */
+@media (min-width: 768px) {
+  :root {
+    --header-height: 72px;
+  }
 }

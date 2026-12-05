@@ -11,7 +11,7 @@ html {
 body {
   margin: 0;
   min-width: 360px;
-  font-family: var(--font-family);
+  font-family: var(--ds-font-body);
   font-size: var(--font-size-md);
   line-height: var(--line-height-base);
   color: var(--color-text);

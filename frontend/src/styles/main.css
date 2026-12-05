@@ -30,7 +30,7 @@
 /*
  * 디자인 토큰 연결. 값은 styles/tokens.css 의 --ds-* 변수 한 곳에만 있고, 여기서는 Tailwind 이름을 붙여 줄 뿐이다.
  * `@theme inline` 은 변수를 :root 에 새로 내보내지 않고 유틸리티가 var(--ds-*) 를 바로 쓰게 한다.
- * 그래서 tokens.css 의 기존 변수(--color-primary-600, --radius-md 등)와 이름이 겹쳐도 값이 바뀌지 않는다.
+ * 그래서 tokens.css 의 전역 변수(--color-text, --color-bg 등)와 이름이 겹쳐도 값이 바뀌지 않는다.
  *
  * Tailwind 기본 색·글자 크기·글꼴·모서리·그림자는 initial 로 비워 기본값 클래스(bg-blue-500 등)가
  * 디자인 토큰 밖의 값을 만들지 못하게 한다. utils/cn.ts 의 토큰 이름 목록도 여기와 함께 고친다.
