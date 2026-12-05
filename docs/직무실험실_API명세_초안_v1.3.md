@@ -549,6 +549,40 @@ GET /api/experiences/12/github-links
 - **쓰이는 곳**: S-08 "GitHub 근거" 카드에 표시만 한다. 분석 점수·근거·AI 브리핑·공유(S-32) 응답에는 쓰이지 않는다(결정 5번). 기존 경험 응답(`GET /api/experiences/{id}`)은 바꾸지 않았다.
 - **오류 코드(새로 생김, 화면 문구는 `githubLinkRules.js`의 `GITHUB_LINK_ERROR_MESSAGES`, mock은 `mock/githubLinkStore.js`)**: `INVALID_GITHUB_URL`(400), `GITHUB_LINK_NOT_FOUND`(404), `ALREADY_LINKED`·`LINK_LIMIT`(409). `EXPERIENCE_NOT_FOUND`·`VALIDATION_FAILED`·`UNAUTHORIZED`는 기존 코드다.
 
+### 2.17 지원 상태 = JL19 (유예린)
+
+공고마다 내 지원 상태(PLANNED·APPLIED·INTERVIEW·OFFER·REJECTED)와 메모를 한 건씩 저장하고, 내 지원 현황을 상태별로 본다. 모두 회원 전용이고 PUT·DELETE는 CSRF가 필요하다. 한 사람이 한 공고에 한 건(`UNIQUE(user_id, posting_id)`)이라 경로가 곧 키다. 변경 기록은 [JL19 지원 상태](ares-0410/changes/2026-12-05-JL19-지원-상태.md), 테이블은 [WD-03](ares-0410/changes/2026-12-05-application-user-schedule-테이블.md)다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/postings/{postingId}/application` | - | 200 `ApplicationItem`(아래). 남긴 적 없으면 404 `APPLICATION_NOT_FOUND`, 없는 공고는 404 `POSTING_NOT_FOUND` |
+| PUT | `/api/postings/{postingId}/application` | `status`(필수), `memo`(선택, 500자), `appliedAt`(선택, `yyyy-MM-dd`) | 처음이면 201 + `Location`, 있으면 200. 둘 다 `ApplicationItem`. 400 `INVALID_STATUS`·`INVALID_APPLIED_AT`·`VALIDATION_FAILED`(메모 501자↑, `fieldErrors`에 `memo`), 404 `POSTING_NOT_FOUND` |
+| DELETE | `/api/postings/{postingId}/application` | - | 204 (이미 없어도, 없는 공고여도 204) |
+| GET | `/api/applications` | `status`(선택), `page`(기본 0), `size`(기본 20, 1~50) | 200 페이지 `{content:[ApplicationItem], page, size, totalElements}`, 수정이 최근인 순서. 400 `INVALID_PAGE`(쪽 오류가 먼저)·`INVALID_STATUS` |
+
+```json
+PUT /api/postings/12/application   {"status": "APPLIED", "memo": "서류 제출함", "appliedAt": "2026-12-05"}
+201 {"id": 3, "postingId": 12, "title": "백엔드 신입", "company": "회사 A", "expiresAt": "2026-12-20", "expired": false,
+     "status": "APPLIED", "memo": "서류 제출함", "appliedAt": "2026-12-05", "updatedAt": "2026-12-05T10:24:00"}
+
+GET /api/applications?status=APPLIED&page=0&size=20
+200 {"content": [{"id": 3, "postingId": 12, "title": "백엔드 신입", "company": "회사 A", "expiresAt": "2026-12-20", "expired": false,
+      "status": "APPLIED", "memo": "서류 제출함", "appliedAt": "2026-12-05", "updatedAt": "2026-12-05T10:24:00"}],
+     "page": 0, "size": 20, "totalElements": 1}
+```
+
+(예시 값은 가짜다.)
+
+- **통째로 바꾼다**: PUT은 보낸 값으로 행 전체를 바꾼다. 안 보낸 `memo`·`appliedAt`은 비운다. 서버가 `appliedAt`을 대신 채우지 않는다.
+- **값 검사**: `status`는 다섯 값만(대문자 그대로, 없거나 빈 값·소문자·공백 포함은 400 `INVALID_STATUS`). `appliedAt`은 `yyyy-MM-dd` 날짜만 받고 2000-01-01~2100-12-31 밖이거나 없는 날짜이거나 `PLANNED`와 함께면 400 `INVALID_APPLIED_AT`. 메모는 앞뒤 공백을 지우고 비면 `null`. 값 목록에 DB CHECK가 없어 서버가 검사한다. 검사 순서는 메모 길이(본문 검사) → 상태 → 지원일 → 공고 존재다.
+- **응답의 공고 요약**: `title`·`company`·`expiresAt`은 스크랩과 달리 저장 때의 복사본이 아니라 지금 공고 값이다. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일이 없으면 `false`)로 스크랩·홈과 같다. `appliedAt`은 날짜만이고 없으면 `null`.
+- **소유**: 경로에 id가 없고 항상 로그인한 사람의 행만 읽고 쓴다. 남의 지원 상태는 "남긴 적 없음"과 구분되지 않는다. `job_posting`에는 숨김 칸이 없어 없는 공고(지워진 공고 포함)만 404 `POSTING_NOT_FOUND`다.
+- **동시성**: PUT·DELETE는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `application` 행을 잠근다. 같은 사람이 같은 공고에 동시에 저장해도 UNIQUE 충돌(500) 없이 한 줄만 남는다(`201` 한 번, 나머지 `200`). 탈퇴·팔로우·공유와 같은 순서다.
+- **공고 삭제와의 관계**: 공고 FK에 ON DELETE가 없어 지원 상태가 걸린 공고는 운영자가 지울 수 없다(409 `POSTING_IN_USE`). PUT이 공고를 확인한 직후 지워지면 500이 아니라 404 `POSTING_NOT_FOUND`다.
+- **쓰이는 곳**: S-20 "내 공고 관리"와 S-21 "지원 현황" 탭에 표시만 한다. 분석 점수·AI 브리핑·공유·홈 응답에는 쓰이지 않는다(`ApplicationIsolationTest`가 코드가 `application`을 읽지 않음을 지킨다).
+- **삭제 연쇄(미해결)**: 탈퇴하면 이 행도 지워야 하지만 아직 `WithdrawalService`에 없다(이인지 후속, 변경 기록 "미해결").
+- **오류 코드**: 새로 생긴 것은 `INVALID_APPLIED_AT`(400)·`APPLICATION_NOT_FOUND`(404). `INVALID_STATUS`·`INVALID_PAGE`·`VALIDATION_FAILED`·`POSTING_NOT_FOUND`·`UNAUTHORIZED`는 기존 코드다. 화면 문구는 `applicationRules.js`의 `APPLICATION_ERROR_MESSAGES`, mock은 `mock/applicationStore.js`.
+
 ---
 
 ## 3. ERD 초안 v1.3과 맞춘 값

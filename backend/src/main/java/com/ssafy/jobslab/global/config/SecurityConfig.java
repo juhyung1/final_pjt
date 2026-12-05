@@ -97,6 +97,8 @@ public class SecurityConfig {
 						// 공고 공백 분석은 내 기록과 맞추므로 회원만. 공고 GET 공개 규칙보다 먼저 둔다
 						// (전에는 공개 URL 안에서 컨트롤러가 401 을 줬다. 12/03 W0-08b 대조 뒤 기준선과 같은 방식으로 통일)
 						.requestMatchers(HttpMethod.GET, "/api/postings/gap").authenticated()
+						// 내 지원 상태(JL19)도 회원만. 공고 GET 공개 규칙보다 먼저 둔다 (PUT·DELETE 는 아래 /api/** 규칙이 받는다)
+						.requestMatchers(HttpMethod.GET, "/api/postings/*/application").authenticated()
 						// 기술 검색은 공고 검색 필터라 비회원에게도 연다 (공고 검색이 공개)
 						.requestMatchers(HttpMethod.GET, "/api/skills").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/job-roles/**", "/api/postings/**", "/api/posts/**").permitAll()

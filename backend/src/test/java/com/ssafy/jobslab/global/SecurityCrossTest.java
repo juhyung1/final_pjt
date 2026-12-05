@@ -115,6 +115,7 @@ class SecurityCrossTest {
 		long posting = lastId("job_posting");
 		jdbc.update("INSERT INTO scrap(user_id,posting_id,title_snapshot,company_snapshot,reason,note) VALUES (?,?,'교차 공고','회사','관심',?)", aId, posting, SECRET);
 		long scrap = lastId("scrap");
+		jdbc.update("INSERT INTO application(user_id,posting_id,status,memo) VALUES (?,?,'INTERVIEW',?)", aId, posting, SECRET);
 		long adminId = jdbc.queryForObject("SELECT id FROM users WHERE login_id='cross-admin'", Long.class);
 		jdbc.update("INSERT INTO challenge(job_role_id,title,start_date,end_date,target_count,created_by) VALUES (1,'교차 챌린지',?,?,3,?)",
 				today.minusDays(1), today.plusDays(30), adminId);
@@ -196,7 +197,9 @@ class SecurityCrossTest {
 				// 멘토 공유 (JL15, ares-0410): 남의 분석으로 만들기, 남의 공유 회수·다시 만들기
 				Arguments.of("POST", "/api/shares", "{\"analysisId\":{snap},\"jobRoleId\":1}"),
 				Arguments.of("DELETE", "/api/shares/{share}", null),
-				Arguments.of("POST", "/api/shares/{share}/renew", null));
+				Arguments.of("POST", "/api/shares/{share}/renew", null),
+				// 지원 상태 (JL19, ares-0410): 경로에 id 가 없어 "내 행만" 본다. A 만 지원 상태를 가진 공고를 B 가 조회하면 없는 것과 같은 404
+				Arguments.of("GET", "/api/postings/{posting}/application", null));
 	}
 
 	@ParameterizedTest(name = "[{index}] B → {0} {1} = 404")
@@ -214,7 +217,7 @@ class SecurityCrossTest {
 	@ParameterizedTest(name = "[{index}] A → GET {0} = 200")
 	@CsvSource({
 			"/api/experiences/{exp}", "/api/checkins/{checkin}", "/api/analyses/{snap}", "/api/ai-jobs/{aiJob}",
-			"/api/experiments/{planned}", "/api/experiments/{completed}", "/api/posts/{privatePost}" })
+			"/api/experiments/{planned}", "/api/experiments/{completed}", "/api/posts/{privatePost}", "/api/postings/{posting}/application" })
 	void 대조군_본인은_같은_id로_조회된다(String path) throws Exception {
 		mvc.perform(as(a, call("GET", path, null))).andExpect(status().isOk());
 	}
@@ -246,6 +249,7 @@ class SecurityCrossTest {
 			"/api/analyses/latest|$.id|{bSnap}|true",
 			"/api/experiments|$.content[*].id||true",
 			"/api/scraps|$.content[*].id||true",
+			"/api/applications|$.content[*].id||true",
 			"/api/home|$.recentExperiences[*].id|{bExp}|true",
 			"/api/home|$.ongoingExperiments[*].id||true",
 			"/api/home|$.retroExperiments[*].id||true",
@@ -269,7 +273,7 @@ class SecurityCrossTest {
 	/** 본문에 A 의 표시 글자가 들어가는 응답(글 제목·체크인 메모)은 글자로도 확인한다. */
 	@ParameterizedTest(name = "[{index}] B → GET {0} 에 A 데이터 없음")
 	@CsvSource({
-			"/api/experiences", "/api/checkins", "/api/checkins?experienceId={exp}", "/api/experiments", "/api/scraps",
+			"/api/experiences", "/api/checkins", "/api/checkins?experienceId={exp}", "/api/experiments", "/api/scraps", "/api/applications",
 			"/api/posts", "/api/posts?keyword=" + SECRET, "/api/users/{aId}", "/api/challenges/{challenge}" })
 	void 목록에_남의_데이터가_섞이지_않는다(String path) throws Exception {
 		MvcResult result = mvc.perform(as(b, call("GET", path, null))).andReturn();
@@ -420,6 +424,8 @@ class SecurityCrossTest {
 				"GET /api/postings/gap?jobRoleId=1", "GET /api/postings?sort=recommended", "GET /api/postings?gapOnly=true",
 				"GET /api/teams/me", "POST /api/teams", "GET /api/experiences/{exp}/feedbacks", "DELETE /api/feedbacks/999999",
 				"GET /api/shares", "POST /api/shares", "DELETE /api/shares/{share}", "POST /api/shares/{share}/renew",
+				"GET /api/postings/{posting}/application", "PUT /api/postings/{posting}/application",
+				"DELETE /api/postings/{posting}/application", "GET /api/applications",
 				"POST /api/auth/logout")
 				.map(line -> line.split(" ", 2)).map(p -> Arguments.of(p[0], p[1]));
 	}
@@ -501,7 +507,9 @@ class SecurityCrossTest {
 				"POST /api/challenges/{challenge}/certifications", "POST /api/admin/postings/{posting}/extract",
 				"PATCH /api/admin/requirements/1",
 				// 멘토 공유 (JL15)
-				"POST /api/shares", "DELETE /api/shares/{share}", "POST /api/shares/{share}/renew")
+				"POST /api/shares", "DELETE /api/shares/{share}", "POST /api/shares/{share}/renew",
+				// 지원 상태 (JL19)
+				"PUT /api/postings/{posting}/application", "DELETE /api/postings/{posting}/application")
 				.map(line -> line.split(" ", 2)).map(p -> Arguments.of(p[0], p[1]));
 	}
 
@@ -715,6 +723,7 @@ class SecurityCrossTest {
 				jdbc.queryForList("SELECT * FROM comment WHERE post_id IN (SELECT id FROM post WHERE author_id=?) ORDER BY id", aId).toString(),
 				jdbc.queryForList("SELECT * FROM experiment WHERE proposal_id IN (SELECT id FROM experiment_proposal WHERE user_id=?)", aId).toString(),
 				jdbc.queryForList("SELECT * FROM share_link WHERE owner_id=? ORDER BY id", aId).toString(),
+				jdbc.queryForList("SELECT * FROM application WHERE user_id=? ORDER BY id", aId).toString(),
 				fingerprintOf("challenge"), fingerprintOf("job_posting"), fingerprintOf("follow"));
 	}
 

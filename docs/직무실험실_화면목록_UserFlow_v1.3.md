@@ -45,7 +45,7 @@
 | S-18 | 직무 상세 | `/jobs/:id` | 하는 일·핵심 역량·예시 작업·출처, 기준선 대비 내 기록 | `GET /job-roles/{id}`, `GET .../baseline` | 공개 (기준선은 회원) |
 | S-19 | 공고 검색 | `/postings` | 탭: 등록 공고 / 실시간 공공기관. 등록: 직무·키워드·기술·필수/우대·경력·내 공백 역량 필터, 정렬 마감 임박순(기본)·추천순(로그인 시), 마감 포함 토글. 실시간: 키워드 + 추천 키워드 버튼 (실시간 목록은 추천순 안 씀) | `GET /postings`, `GET /postings/live`, `GET /skills` | 공개 |
 | S-20 | 공고 상세 | `/postings/:id` | 요구 역량(필수·우대 2열)·인용 문장·원문 링크, 스크랩, AI 공고 도우미(요약·공백 역량·예상 면접 질문·"자소서 초안 만들기" 버튼) | `GET /postings/{id}`, `POST /scraps`, `POST /ai-jobs` (POSTING_HELPER). 도우미에서 S-35로 이동 | 공개 (스크랩은 회원) |
-| S-21 | 관심 공고 | `/scraps` | 저장 이유 수정·삭제, 마감 표시 | `GET·PATCH·DELETE /scraps` | 회원 |
+| S-21 | 관심 공고 · 지원 현황 탭 | `/scraps` (`?tab=applications`) | 저장 이유 수정·삭제, 마감 표시. 지원 현황 탭(JL19): 상태별 거르기·쪽 이동 | `GET·PATCH·DELETE /scraps`, `GET /applications` | 회원 |
 | S-22 | 경험 공백 분석 | `/jobs/:id/gap` | 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율 | `GET /postings/gap` | 회원 |
 | S-35 | 자소서 초안·첨삭 (여유 시) | `/postings/:id/cover-letter` | 문항(최대 3개)·글자 수 제한 입력, 초안 탭(문단별 근거 경험·공고 요구, 복사)·첨삭 탭(빠진 요구·근거 없는 주장·고칠 제안) | `POST /ai-jobs` (COVER_DRAFT·COVER_REVIEW), `GET /ai-jobs/{id}`, `GET /postings/{id}` | 회원 |
 

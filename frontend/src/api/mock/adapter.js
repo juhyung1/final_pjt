@@ -17,6 +17,7 @@ import {
 } from './postings'
 import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
+import { handleApplicationRequest } from './applications'
 import { handleGithubLinkRequest } from './githubLinks'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
@@ -351,6 +352,17 @@ function handle(config) {
     user: sessionUser,
   })
   if (githubLinkResult) return respond(config, githubLinkResult.status, githubLinkResult.data)
+
+  // 지원 상태(JL19): 공고 하나의 내 지원 상태(GET·PUT·DELETE /postings/{id}/application)와 내 지원 현황(GET /applications). 모두 회원 전용.
+  // 401·404·400 규칙은 mock/applicationStore.js 가 서버처럼 돌려준다
+  const applicationResult = handleApplicationRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    user: sessionUser,
+  })
+  if (applicationResult) return respond(config, applicationResult.status, applicationResult.data)
 
   // 게시판·댓글(F1314·F1315): 목록·상세·댓글 목록은 공개, 쓰기는 회원
   const postResult = handlePostRequest({
