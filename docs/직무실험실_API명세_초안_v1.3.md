@@ -521,7 +521,7 @@ GET /api/shared/<token>
 
 ### 2.16 GitHub 근거 링크 = JL16a (유예린)
 
-경험 기록에 GitHub 저장소·PR 링크를 붙여 근거로 보여 준다. **링크만** 다룬다. GitHub 계정 연결(OAuth)·해제와 S-33은 만들지 않았다(토큰 저장 없음, 권한 범위 없음). 모두 회원 전용이고 변경 요청은 CSRF가 필요하다. 설계는 [JL15·JL16 설계](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md) 3절, 변경 기록은 [JL16a GitHub 링크](ares-0410/changes/2026-12-04-JL16a-GitHub-링크.md)다.
+경험 기록에 GitHub 저장소·PR 링크를 붙여 근거로 보여 준다. **링크만** 다룬다. GitHub 계정 연결(OAuth)·해제와 S-33은 이 절이 아니라 [2.19](#219-github-계정-연결--jl16b-유예린)에 있다(토큰 저장 없음, 권한 범위 없음). 모두 회원 전용이고 변경 요청은 CSRF가 필요하다. 설계는 [JL15·JL16 설계](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md) 3절, 변경 기록은 [JL16a GitHub 링크](ares-0410/changes/2026-12-04-JL16a-GitHub-링크.md)다.
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
@@ -543,7 +543,7 @@ GET /api/experiences/12/github-links
 - **정규화**: 앞뒤 공백, 끝의 `/`, 저장소 주소 끝의 `.git`, 쿼리(`?`)와 조각(`#`)을 지우고 스킴·호스트는 소문자로 맞춘 주소를 저장하고 응답한다. owner·repo의 대소문자는 입력 그대로 둔다. 응답의 `url`이 저장된 값이다.
 - **중복·한도**: 같은 경험에 정규화한 주소가 같으면(대소문자 무시) 409 `ALREADY_LINKED`, 경험 하나에 10개가 차 있으면 409 `LINK_LIMIT`. 둘 다 해당하면 `ALREADY_LINKED`가 먼저다. 저장소와 그 저장소의 PR은 서로 다른 링크다. 한도는 경험마다 따로 센다.
 - **`kind`**: 요청에서 받지 않는다. 서버가 주소 모양으로 정한다(저장소 `REPO`, PR `PR`). DB에 값 목록 CHECK가 없으므로 이 두 값만 만드는 것이 서버 검사다.
-- **소유**: 남의 경험·남의 링크는 없는 것과 같은 404다(존재를 숨긴다). 소유자(owner)가 내 GitHub 계정인지는 보지 않는다(계정 연결이 없다). 설계의 `mine` 필드는 연결이 생길 때 더하며 지금은 응답에 없다.
+- **소유**: 남의 경험·남의 링크는 없는 것과 같은 404다(존재를 숨긴다). 소유자(owner)가 내 GitHub 계정인지는 보지 않는다. 계정 연결(2.19)이 생겼지만 이 응답은 바꾸지 않았다. 설계의 `mine` 필드는 필요하면 후속으로 더하며 지금은 응답에 없다.
 - **동시성**: 붙이기·떼기는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) 경험 행(붙이기) 또는 링크 행(떼기)을 잠근다. 경험 삭제·탈퇴도 `users`를 먼저 잠그므로 거꾸로 잡는 곳이 없다. 같은 경험에 동시에 열두 번 붙여도 10개까지, 같은 주소를 동시에 붙이면 한 번만 붙는다. 삭제가 끝난 뒤에는 링크가 되살아나지 않는다(붙이기는 경험 삭제 뒤 404, 탈퇴 뒤 401).
 - **삭제 연쇄**: 경험을 지우면 그 경험의 링크가 지워지고, 탈퇴하면 내 링크가 모두 지워진다(이인지의 삭제 순서). 링크를 붙이거나 떼도 경험의 `revision`은 오르지 않으므로 분석이 오래됨(STALE)으로 바뀌지 않는다.
 - **쓰이는 곳**: S-08 "GitHub 근거" 카드에 표시만 한다. 분석 점수·근거·AI 브리핑·공유(S-32) 응답에는 쓰이지 않는다(결정 5번). 기존 경험 응답(`GET /api/experiences/{id}`)은 바꾸지 않았다.
@@ -618,6 +618,45 @@ GET /api/schedules?from=2026-12-01&to=2026-12-31
 - **삭제 연쇄**: 탈퇴하면 내 일정이 모두 지워진다(`WithdrawalService`, `DELETE FROM user_schedule WHERE user_id=?`). 일정을 지워도 공고·지원 상태에는 영향이 없다.
 - **쓰이는 곳**: S-34 "내 일정"에만 표시한다. 분석 점수·AI 브리핑·공유·홈 응답에는 쓰이지 않는다(`ScheduleIsolationTest`가 코드가 `user_schedule`을 읽지 않음을 허용 목록으로 지킨다). 마감 D-1 알림(이인지)이 이 날짜를 읽게 되면 그 코드를 허용 목록에 더한다.
 - **오류 코드**: 새로 생긴 것은 `INVALID_SCHEDULE_TYPE`·`INVALID_SCHEDULE_DATE`·`INVALID_SCHEDULE_TIME`·`INVALID_DATE_RANGE`(400), `SCHEDULE_NOT_FOUND`(404), `SCHEDULE_LIMIT`(409). `VALIDATION_FAILED`·`POSTING_NOT_FOUND`·`UNAUTHORIZED`는 기존 코드다. 화면 문구는 `scheduleRules.js`의 `SCHEDULE_ERROR_MESSAGES`, mock은 `mock/scheduleStore.js`.
+
+### 2.19 GitHub 계정 연결 = JL16b (유예린)
+
+내 GitHub 계정(숫자 id·로그인 이름)을 서비스에 연결·해제한다. **토큰은 저장하지 않고** 권한 범위(scope)는 비운다. GitHub는 로그인 수단이 아니라 이미 로그인한 회원에게 계정을 붙이는 용도다. 모두 회원 전용이고 POST·DELETE는 CSRF가 필요하다. 콜백은 GET이라 CSRF 대신 세션의 `state`가 막는다. 설계는 [JL15·JL16 설계](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md) 3.4절, 변경 기록은 [JL16b GitHub 연결](ares-0410/changes/2026-12-05-JL16b-GitHub-연결.md)이다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/github/connection` | - | 200 `{configured, connected}`. 연결돼 있으면 `login`·`connectedAt`(`yyyy-MM-ddTHH:mm:ss`, 서울 시각)이 더해지고 아니면 두 키가 없다. 키가 비어 있어도 오류가 아니라 `configured:false`다 |
+| POST | `/api/github/connection/start` | - | 200 `{authorizeUrl}`(`Cache-Control: no-store`). 503 `GITHUB_NOT_CONFIGURED`(키가 비어 있음), 409 `GITHUB_ALREADY_CONNECTED`, 401 `UNAUTHORIZED`(탈퇴 처리가 끝난 회원 포함) |
+| GET | `/api/github/callback` | `code`, `state`, `error`(GitHub가 부름. 모두 선택) | **JSON이 아니라** 302 + 상대 경로 `Location: /github?result=connected`·`result=denied`·`result=error&reason=STATE_MISMATCH`·`EXCHANGE_FAILED`·`ACCOUNT_IN_USE`·`ALREADY_CONNECTED`. 로그인하지 않았으면(또는 탈퇴 처리가 끝났으면) 401 |
+| DELETE | `/api/github/connection` | - | 204. 연결이 없어도 204. 붙여 둔 GitHub 링크(`evidence_link`)는 남는다 |
+
+```json
+POST /api/github/connection/start
+200 {"authorizeUrl": "https://github.com/login/oauth/authorize?client_id=...&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2Fapi%2Fgithub%2Fcallback&state=..."}
+
+GET /api/github/callback?code=...&state=...
+302 Location: /github?result=connected
+
+GET /api/github/connection
+200 {"configured": true, "connected": true, "login": "octocat", "connectedAt": "2026-12-05T12:33:10"}
+200 {"configured": true, "connected": false}
+```
+
+(예시 값은 가짜다. `...`는 값을 줄여 적은 것이다.)
+
+- **흐름**: `start`가 무작위 `state`(32바이트, 256비트)를 세션에 `{값, 만든 시각}`으로 두고 승인 주소를 준다. 주소에 `scope`는 없고 `redirect_uri`는 서버 설정값이다(요청에서 받지 않는다). 화면이 그 주소로 이동하면 회원이 GitHub에서 승인하고, GitHub가 `callback`으로 브라우저를 되돌린다. 서버가 `state`를 확인하고 코드를 토큰으로 교환해(서버끼리) `GET /user`로 계정 id·이름만 읽은 뒤 토큰을 버리고 `oauth_account`에 저장한다.
+- **`state`**: 10분 안에, 한 번만 쓴다. 세션에 시작한 회원 번호도 함께 두고, 콜백이 온 회원이 다르면(같은 세션에서 다른 회원으로 다시 로그인한 경우) 맞지 않은 것으로 본다. 콜백이 오면 맞든 틀리든 세션에서 먼저 지운다. 없음·다름·만료·이미 씀·다른 회원이 시작한 것은 모두 `reason=STATE_MISMATCH`이고 이때 GitHub를 부르지 않는다. 새로 `start`하면 앞의 것을 덮어쓴다.
+- **거절**: `state`가 맞고 `error=access_denied`이면 `result=denied`. 다른 `error`·코드 없음·교환 실패·계정 정보 이상은 `reason=EXCHANGE_FAILED`.
+- **저장하는 것**: GitHub 숫자 id(`provider_user_id`)·로그인 이름·연결 시각뿐이다. 토큰·코드·클라이언트 비밀은 로그·DB·예외 메시지·응답 어디에도 두지 않는다. 한 GitHub 계정은 한 회원에게만 붙는다(`UNIQUE(provider, provider_user_id)`).
+- **이미 연결돼 있을 때**: `start`는 409. 승인이 겹쳐 콜백이 오면 같은 GitHub 계정이면 `connected`(그대로), 다른 계정이면 `reason=ALREADY_CONNECTED`다. 바꿔치기는 없다(먼저 해제한다).
+- **다른 회원이 쓰는 계정**: `reason=ACCOUNT_IN_USE`. 같은 계정을 두 회원이 동시에 연결해도 한 명만 붙고 다른 쪽은 `ACCOUNT_IN_USE`다(500이 아니다).
+- **키가 없을 때**: 서버는 그대로 뜬다(`ExternalApiKeyChecker`가 비어 있는 이름만 WARN으로 남긴다). `GET`은 `configured:false`, `POST start`는 503, `DELETE`는 정상이다.
+- **제한 시간**: GitHub 호출(토큰 교환·계정 조회)은 연결 3초·응답 머리글 3초이고 한 호출은 본문까지 6초 안에 끝나야 한다. 다른 주소로의 자동 이동은 따르지 않는다. 호출은 DB 트랜잭션 밖에서 한다.
+- **동시성**: 연결·해제는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `oauth_account`를 읽고 쓴다. 탈퇴·링크·지원 상태와 같은 순서다.
+- **삭제 연쇄**: 탈퇴하면 `oauth_account` 행이 지워진다(이미 있는 `WithdrawalService`의 삭제 줄). 연결을 해제해도 `evidence_link`(2.16)는 남는다. 토큰이 없으므로 GitHub 쪽 승인은 서버가 취소할 수 없고, 사용자가 GitHub 설정의 "승인된 앱"에서 직접 취소한다(S-33이 안내한다).
+- **쓰이는 곳**: S-33에만 표시한다. 분석 점수·AI 브리핑·공유(S-32) 응답, 링크 목록(2.16)에는 쓰이지 않는다.
+- **설계와 다른 점**: `GET`에 `configured` 필드를 더했다(설계는 `{connected, login, connectedAt}`). `reason=ALREADY_CONNECTED`를 더했다. 둘 다 화면이 사용자에게 정확한 안내를 주려는 것이다.
+- **오류 코드**: 새로 생긴 것은 `GITHUB_NOT_CONFIGURED`(503)·`GITHUB_ALREADY_CONNECTED`(409)다. 콜백의 `reason` 값은 JSON 오류 코드가 아니라 이동 주소의 쿼리다. 화면 문구는 `githubConnectionRules.js`, mock은 `mock/githubConnectionStore.js`.
 
 ---
 

@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/auth'
 import { communityRoutes } from './communityRoutes'
 import { coverLetterRoutes } from './coverLetterRoutes'
 import { scheduleRoutes } from './scheduleRoutes'
+import { githubRoutes } from './githubRoutes'
 
 // S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
 // meta.auth: 회원 전용, meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면, 없으면 공개.
@@ -121,6 +122,7 @@ const routes = [
   },
   ...coverLetterRoutes,
   ...scheduleRoutes,
+  ...githubRoutes,
   {
     path: '/scraps',
     name: 'ScrapList',

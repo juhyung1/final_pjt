@@ -26,10 +26,17 @@ public class ExternalApiKeyChecker {
 	public ExternalApiKeyChecker(
 			@Value("${app.ai.api-key:}") String aiApiKey,
 			@Value("${app.public-data.service-key:}") String publicDataServiceKey,
-			@Value("${app.careernet.api-key:}") String careernetApiKey) {
+			@Value("${app.careernet.api-key:}") String careernetApiKey,
+			@Value("${app.github.client-id:}") String githubClientId,
+			@Value("${app.github.client-secret:}") String githubClientSecret,
+			@Value("${app.github.redirect-uri:}") String githubRedirectUri) {
 		keys.put("AI_API_KEY", aiApiKey);
 		keys.put("PUBLIC_DATA_SERVICE_KEY", publicDataServiceKey);
 		keys.put("CAREERNET_API_KEY", careernetApiKey);
+		// GitHub 계정 연결(JL16b). 비어도 서버는 뜨고 연결 버튼만 꺼진다.
+		keys.put("GITHUB_CLIENT_ID", githubClientId);
+		keys.put("GITHUB_CLIENT_SECRET", githubClientSecret);
+		keys.put("GITHUB_REDIRECT_URI", githubRedirectUri);
 	}
 
 	@EventListener(ApplicationReadyEvent.class)

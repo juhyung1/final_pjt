@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 GithubConnectionDtos 의 AccountRow 와 맞춘다. -->
+<!-- 모든 select 에 flushCache="true". 잠금을 기다린 뒤 다시 읽는 확인(내 연결·계정 사용 여부)이 처음 결과를 받으면 확인이 되지 않는다(GithubLinkMapper.xml 과 같은 이유). -->
+<mapper namespace="com.ssafy.jobslab.domain.github.mapper.GithubConnectionMapper">
+
+  <select id="findByUser" flushCache="true" resultType="com.ssafy.jobslab.domain.github.dto.GithubConnectionDtos$AccountRow">
+    SELECT provider_user_id, provider_login, connected_at
+    FROM oauth_account
+    WHERE user_id = #{userId} AND provider = 'GITHUB'
+  </select>
+
+  <select id="findOwnerOfAccount" flushCache="true" resultType="long">
+    SELECT user_id FROM oauth_account WHERE provider = 'GITHUB' AND provider_user_id = #{providerUserId}
+  </select>
+
+  <!-- 시각은 앱(서울 시각)이 넣어 DB 시간대와 섞이지 않는다. -->
+  <insert id="insertAccount" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO oauth_account (user_id, provider, provider_user_id, provider_login, connected_at)
+    VALUES (#{userId}, #{provider}, #{providerUserId}, #{providerLogin}, #{connectedAt})
+  </insert>
+
+  <delete id="deleteByUser">
+    DELETE FROM oauth_account WHERE user_id = #{userId} AND provider = 'GITHUB'
+  </delete>
+
+</mapper>
