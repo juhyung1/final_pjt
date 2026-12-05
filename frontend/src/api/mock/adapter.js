@@ -1,4 +1,4 @@
-// 백엔드가 없을 때 쓰는 axios 어댑터. VITE_USE_MOCK=true 일 때만 http.js 가 연결한다.
+// 백엔드가 없을 때 쓰는 axios 어댑터. VITE_USE_MOCK=true 일 때만 http.ts 가 연결한다.
 // 데이터는 화면 흐름을 확인할 만큼만 두고, 모두 가짜 값이다.
 // 실제 API 명세(직무실험실_API명세_초안_v1.3)의 경로·필드 이름을 따른다.
 import { AxiosError } from 'axios'

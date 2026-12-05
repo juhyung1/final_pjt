@@ -4,11 +4,6 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
 
-    // 남은 JS 는 api/mock/*.js 뿐이다. api/http.ts 가 mock 어댑터를 import 하므로(끄면 TS7016) allowJs 를 켜 둔다.
-    // checkJs 는 꺼 두어 JS 파일은 검사하지 않고, .ts 파일이 JS 모듈을 import 할 때 추론 타입만 쓴다.
-    "allowJs": true,
-    "checkJs": false,
-
     "paths": {
       "@/*": ["./src/*"]
     }
