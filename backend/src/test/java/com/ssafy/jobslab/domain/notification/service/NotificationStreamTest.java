@@ -170,4 +170,58 @@ class NotificationStreamTest {
         assertThat(b.completed).isTrue();
         assertThat(stream.hasConnections(1)).isFalse();
     }
+
+    @Test void 마지막_연결이_끝나는_순간과_새_연결이_겹쳐도_새_연결은_알림을_받는다() throws Exception {
+        // Codex 지적: 예전엔 목록을 꺼낸 뒤 add 하는 사이에 remove 가 키를 지우면 새 연결이 끊어진 목록에 들어갔다.
+        int rounds = 300;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            for (int i = 0; i < rounds; i++) {
+                long user = 1000 + i;
+                FakeEmitter last = (FakeEmitter) stream.open(user, () -> 0);
+                java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+                java.util.concurrent.Future<?> closing = pool.submit(() -> { go.await(); last.onCompletionCallback.run(); return null; });
+                java.util.concurrent.Future<SseEmitter> opening = pool.submit(() -> { go.await(); return stream.open(user, () -> 0); });
+                go.countDown();
+                closing.get();
+                FakeEmitter replacement = (FakeEmitter) opening.get();
+
+                assertThat(stream.hasConnections(user)).as("round %d", i).isTrue();
+                stream.sendNotification(user, item(i + 1));
+                assertThat(replacement.all()).as("round %d", i).contains("event:notification");
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void 안_읽은_수는_보내는_순간_세고_같은_회원은_한_줄로_세운다() throws Exception {
+        FakeEmitter tab = open(1, 0);
+        java.util.concurrent.atomic.AtomicInteger db = new java.util.concurrent.atomic.AtomicInteger(2);
+        java.util.concurrent.CountDownLatch firstInside = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch releaseFirst = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            // 첫 호출은 세는 도중 멈춘다. 그 사이 둘째 호출이 들어와도 첫 호출이 끝나기 전에는 세지 못한다.
+            java.util.concurrent.Future<?> first = pool.submit(() -> stream.refreshUnreadCount(1, () -> {
+                int seen = db.get();
+                firstInside.countDown();
+                try { releaseFirst.await(); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+                return seen;
+            }));
+            firstInside.await();
+            db.set(0); // 첫 호출이 세고 난 뒤 다른 탭의 읽음 처리가 커밋됐다
+            java.util.concurrent.Future<?> second = pool.submit(() -> stream.refreshUnreadCount(1, db::get));
+            Thread.sleep(100);
+            assertThat(second.isDone()).isFalse();
+            releaseFirst.countDown();
+            first.get();
+            second.get();
+        } finally {
+            pool.shutdownNow();
+        }
+        // 마지막으로 간 값이 DB 의 실제 값(0)이다.
+        assertThat(tab.frames.get(tab.frames.size() - 1)).contains("{\"count\":0}");
+        assertThat(tab.frames.get(tab.frames.size() - 2)).contains("{\"count\":2}");
+    }
 }

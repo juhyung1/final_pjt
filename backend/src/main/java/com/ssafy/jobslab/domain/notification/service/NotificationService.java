@@ -59,8 +59,9 @@ public class NotificationService {
 	}
 
 	/**
-	 * 받는 사람의 열린 SSE 연결에 새 알림과 안 읽은 수를 보낸다. 이 새 트랜잭션이 커밋된 뒤에 보낸다(롤백되면 보내지 않는다).
-	 * 보낼 내용(알림 한 건·안 읽은 수)은 커밋 전, 같은 트랜잭션 안에서 읽어 둔다. 커밋이 끝난 트랜잭션의 연결로 다시 읽지 않으려는 것이다.
+	 * 받는 사람의 열린 SSE 연결에 새 알림과 안 읽은 수를 보낸다. 이 트랜잭션이 커밋된 뒤에 보낸다(롤백되면 보내지 않는다).
+	 * 알림 한 건은 커밋 전, 같은 트랜잭션 안에서 읽어 둔다. 안 읽은 수는 커밋 뒤에 세어 보낸다:
+	 * 커밋 전에 세면 다른 트랜잭션의 읽음 처리·새 알림을 못 봐서 어긋날 수 있다(Codex 지적, NotificationStream.refreshUnreadCount).
 	 * 연결이 없으면 읽지도 않는다. 실패해도 이미 저장한 알림은 그대로다(AfterCommit 이 로그만 남긴다).
 	 */
 	private void pushAfterCommit(long recipientId, Long notificationId) {
@@ -68,13 +69,10 @@ public class NotificationService {
 			return;
 		}
 		try {
-			mapper.findItem(recipientId, notificationId).ifPresent(item -> {
-				int unread = mapper.countUnread(recipientId);
-				AfterCommit.run(() -> {
-					stream.sendNotification(recipientId, item);
-					stream.sendUnreadCount(recipientId, unread);
-				});
-			});
+			mapper.findItem(recipientId, notificationId).ifPresent(item -> AfterCommit.run(() -> {
+				stream.sendNotification(recipientId, item);
+				stream.refreshUnreadCount(recipientId, () -> mapper.countUnread(recipientId));
+			}));
 		} catch (RuntimeException e) {
 			// 실시간 전송 준비가 실패해도 알림 저장은 되돌리지 않는다. 브라우저는 다음 연결·unread-count 로 맞춘다.
 			log.warn("SSE 전송 준비 실패 recipient={} notification={}", recipientId, notificationId, e);

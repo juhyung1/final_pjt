@@ -75,12 +75,15 @@ public class NotificationQueryService {
 		return stream.open(userId, () -> mapper.countUnread(userId));
 	}
 
+	/**
+	 * 안 읽은 수는 커밋 뒤에 센다. 커밋 전에 세면 다른 탭이 동시에 읽음 처리한 값을 못 봐서 둘 다 1 을 보내고
+	 * 실제는 0 인 채로 남을 수 있다(Codex 지적). 세기와 보내기는 회원별로 한 줄로 세운다(NotificationStream.refreshUnreadCount).
+	 */
 	private void pushUnreadCountAfterCommit(long userId) {
 		if (!stream.hasConnections(userId)) {
 			return;
 		}
-		int unread = mapper.countUnread(userId);
-		AfterCommit.run(() -> stream.sendUnreadCount(userId, unread));
+		AfterCommit.run(() -> stream.refreshUnreadCount(userId, () -> mapper.countUnread(userId)));
 	}
 
 	private static ApiException notFound() {

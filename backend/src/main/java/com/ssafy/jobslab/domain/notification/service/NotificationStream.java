@@ -1,6 +1,7 @@
 package com.ssafy.jobslab.domain.notification.service;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,6 +50,8 @@ public class NotificationStream {
 	private final int maxConnections;
 	private final long timeoutMillis;
 	private final Map<Long, CopyOnWriteArrayList<SseEmitter>> connections = new ConcurrentHashMap<>();
+	/** 회원별 세기+보내기를 한 줄로 세우는 잠금. 회원마다 만들지 않고 번호로 나눠 개수를 고정한다. */
+	private final Object[] unreadLocks = newLocks(64);
 	private final ScheduledExecutorService heartbeats;
 
 	@Autowired
@@ -108,6 +111,17 @@ public class NotificationStream {
 		sendToUser(userId, () -> unreadCountEvent(count));
 	}
 
+	/**
+	 * 안 읽은 수를 지금 세어서 보낸다. 같은 회원의 세기+보내기를 한 번에 하나씩만 하게 잠근다.
+	 * 읽음 처리 트랜잭션이 커밋되기 전에 센 값은 다른 탭의 아직 커밋 안 된 읽음 처리를 못 봐서 어긋날 수 있다.
+	 * 그래서 커밋 뒤에 이 메서드를 부르면, 마지막으로 보내는 쪽은 앞선 커밋이 모두 끝난 뒤에 센 값을 보낸다(Codex 지적).
+	 */
+	public void refreshUnreadCount(long userId, IntSupplier count) {
+		synchronized (lockFor(userId)) {
+			sendUnreadCount(userId, count.getAsInt());
+		}
+	}
+
 	/** 열린 연결이 있는지. 없으면 보낼 내용을 만들 필요가 없다. */
 	public boolean hasConnections(long userId) {
 		return connections.containsKey(userId);
@@ -149,14 +163,22 @@ public class NotificationStream {
 		return new SseEmitter(timeoutMillis);
 	}
 
+	/**
+	 * 연결을 목록에 넣고 상한을 넘으면 가장 오래된 연결을 뺀다. 넣기·빼기는 map 의 compute 안에서 한다.
+	 * remove() 도 같은 키의 computeIfPresent 라서 서로 순서가 갈린다: 마지막 연결이 끝나며 키가 지워지는 순간과 겹쳐도
+	 * 새 연결이 지워진 목록에 들어가 아무것도 못 받는 일이 없다(Codex 지적). 네트워크 쓰기는 compute 밖에서 한다.
+	 */
 	private void register(long userId, SseEmitter emitter) {
-		CopyOnWriteArrayList<SseEmitter> list = connections.computeIfAbsent(userId, id -> new CopyOnWriteArrayList<>());
-		list.add(emitter);
-		while (list.size() > maxConnections) {
-			SseEmitter oldest = list.get(0);
-			if (!list.remove(oldest)) {
-				continue;
+		List<SseEmitter> evicted = new ArrayList<>();
+		connections.compute(userId, (id, list) -> {
+			CopyOnWriteArrayList<SseEmitter> target = list == null ? new CopyOnWriteArrayList<>() : list;
+			target.add(emitter);
+			while (target.size() > maxConnections) {
+				evicted.add(target.remove(0));
 			}
+			return target;
+		});
+		for (SseEmitter oldest : evicted) {
 			try {
 				synchronized (oldest) {
 					oldest.send(SseEmitter.event().name("bye").data("{\"reason\":\"TOO_MANY_CONNECTIONS\"}"));
@@ -166,6 +188,18 @@ public class NotificationStream {
 				log.debug("가장 오래된 SSE 연결 정리 중 오류 userId={}", userId, e);
 			}
 		}
+	}
+
+	private static Object[] newLocks(int n) {
+		Object[] locks = new Object[n];
+		for (int i = 0; i < n; i++) {
+			locks[i] = new Object();
+		}
+		return locks;
+	}
+
+	private Object lockFor(long userId) {
+		return unreadLocks[(int) Math.floorMod(userId, (long) unreadLocks.length)];
 	}
 
 	private void remove(long userId, SseEmitter emitter) {
