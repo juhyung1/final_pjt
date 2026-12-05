@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { formatMonthDay } from '@/utils/formatDate'
+import CompetencyTagList from '@/components/record/CompetencyTagList.vue'
+import ExperienceTypeBadge from '@/components/record/ExperienceTypeBadge.vue'
+import type { Experience } from '@/types/experience'
+
+// S-06 목록의 기록 한 줄. 카드 어디를 눌러도 상세로 가도록 링크를 카드 전체로 넓힌다(after 가상 요소).
+interface Props {
+  item: Experience
+}
+
+defineProps<Props>()
+</script>
+
+<template>
+  <article
+    class="relative flex items-center gap-4 rounded-card border border-line-card bg-white p-4.5"
+  >
+    <time
+      class="w-14 shrink-0 text-center text-body-md font-bold text-primary-ink"
+      :datetime="item.doneDate"
+      :title="item.doneDate"
+    >
+      {{ formatMonthDay(item.doneDate) }}
+    </time>
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+      <div class="flex min-w-0 items-center gap-2">
+        <ExperienceTypeBadge :type="item.type" />
+        <h2 class="min-w-0 text-body-lg font-semibold text-ink">
+          <RouterLink
+            class="line-clamp-2 text-ink no-underline after:absolute after:inset-0"
+            :to="{ name: 'ExperienceDetail', params: { id: item.id } }"
+          >
+            {{ item.task }}
+          </RouterLink>
+        </h2>
+      </div>
+      <CompetencyTagList :tags="item.competencies" />
+    </div>
+    <span class="shrink-0 text-title-md text-ink-faint" aria-hidden="true">›</span>
+  </article>
+</template>

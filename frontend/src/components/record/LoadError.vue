@@ -1,9 +1,12 @@
-<script setup>
+<script setup lang="ts">
 // 불러오기 오류 문구 + 문의용 requestId. 버튼(다시 시도·목록으로)은 기본 슬롯으로 넘긴다.
-defineProps({
-  message: { type: String, required: true },
-  requestId: { type: String, default: null },
-})
+// 40여 개 화면이 함께 쓰고 Figma 의 최종 화면에 이 모양이 없어서, 스타일은 기존 scoped CSS 를 그대로 둔다.
+interface Props {
+  message: string
+  requestId?: string | null
+}
+
+defineProps<Props>()
 </script>
 
 <template>
