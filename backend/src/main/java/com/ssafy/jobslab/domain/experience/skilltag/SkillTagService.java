@@ -1,5 +1,6 @@
 package com.ssafy.jobslab.domain.experience.skilltag;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -66,9 +67,11 @@ public class SkillTagService {
 			throw bad("INVALID_LEVEL", "level 은 1 또는 2 여야 해요.");
 
 		inputLock.lock(userId);
-		List<Integer> revisions = db.queryForList("SELECT revision FROM experience WHERE id = ? AND user_id = ? FOR UPDATE", Integer.class, experienceId, userId);
-		if (revisions.isEmpty()) throw experienceNotFound();
-		int revision = revisions.getFirst();
+		record Exp(int revision, LocalDate doneDate) {}
+		List<Exp> exps = db.query("SELECT revision, done_date FROM experience WHERE id = ? AND user_id = ? FOR UPDATE",
+				(rs, n) -> new Exp(rs.getInt(1), rs.getObject(2, LocalDate.class)), experienceId, userId);
+		if (exps.isEmpty()) throw experienceNotFound();
+		int revision = exps.getFirst().revision();
 
 		record Row(long competencyId, int experienceRevision, int suggestedLevel, String decision) {}
 		List<Row> rows = db.query("SELECT competency_id, experience_revision, suggested_level, decision FROM skill_tag_suggestion WHERE id = ? AND experience_id = ? FOR UPDATE",
@@ -86,6 +89,9 @@ public class SkillTagService {
 			int updated = db.update("UPDATE experience_competency SET level = ? WHERE experience_id = ? AND competency_id = ?", level, experienceId, row.competencyId());
 			if (updated == 0)
 				db.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, ?, ?)", experienceId, row.competencyId(), level);
+			// 분석 점수는 experience_competency 로 계산되므로, 태그가 바뀌면 그 경험의 날짜를 포함하는 CURRENT 분석을 STALE 로 표시한다
+			// (CheckinService.markStale 과 같은 한 줄. 거절은 태그가 바뀌지 않으니 하지 않는다)
+			db.update("UPDATE analysis_snapshot SET status='STALE' WHERE user_id=? AND status='CURRENT' AND ? BETWEEN period_start AND period_end", userId, exps.getFirst().doneDate());
 		}
 		db.update("UPDATE skill_tag_suggestion SET decision = ?, decided_at = CURRENT_TIMESTAMP WHERE id = ?", request.decision(), suggestionId);
 		return db.queryForObject(ITEM_SELECT + "WHERE s.id = ?", (rs, n) -> toItem(rs), suggestionId);
