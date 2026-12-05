@@ -2,17 +2,42 @@
 // 목록·상세·댓글 목록은 공개 API 라 비회원도 부른다(401 로 튕기지 않는다).
 // 작성자 author 는 { id, nickname, mentor, withdrawn } 이고, 익명 글은 서버가 author 를 null 로 보낸다.
 import http from './http'
+import { cleanParams } from '../utils/cleanParams'
+import type { PageResponse } from '@/types/api'
+import type { Option } from '@/types/common'
+import type {
+  BoardType,
+  CommentListParams,
+  Post,
+  PostAuthorInfo,
+  PostComment,
+  PostForm,
+  PostFormErrors,
+  PostFormField,
+  PostItem,
+  PostListParams,
+  PostPayload,
+  RawAuthor,
+  RawComment,
+  RawPost,
+  RawPostItem,
+  RetroPart,
+  RetroPartKey,
+} from '@/types/community'
+import type { Experiment } from '@/types/experiment'
 
 // post.board_type 값 목록 (화면설계서 확인 필요 17번 답). 쿼리 board 도 이 값을 그대로 쓴다.
-export const BOARD_TYPES = [
+export const BOARD_TYPES: Option<BoardType>[] = [
   { value: 'REVIEW', label: '실험 후기' },
   { value: 'MENTOR_QA', label: '멘토 Q&A' },
   { value: 'FREE', label: '자유' },
 ]
-export const DEFAULT_BOARD = 'REVIEW'
+export const DEFAULT_BOARD: BoardType = 'REVIEW'
 
-export const boardLabel = (value) => BOARD_TYPES.find((b) => b.value === value)?.label ?? ''
-export const isBoardType = (value) => BOARD_TYPES.some((b) => b.value === value)
+export const boardLabel = (value: string): string =>
+  BOARD_TYPES.find((b) => b.value === value)?.label ?? ''
+export const isBoardType = (value: string): value is BoardType =>
+  BOARD_TYPES.some((b) => b.value === value)
 
 // 입력 길이는 백엔드 PostDtos 와 같다.
 export const TITLE_MAX = 100
@@ -20,25 +45,29 @@ export const BODY_MAX = 5000
 export const COMMENT_MAX = 1000
 export const KEYWORD_MAX = 50
 
-function cleanParams(params = {}) {
-  return Object.fromEntries(
-    Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined),
-  )
-}
-
 /**
  * 작성자를 화면에서 쓰는 모양으로 바꾼다.
  * kind: 'ANONYMOUS'(익명) · 'WITHDRAWN'(탈퇴, 링크 없음) · 'USER'(프로필 링크 가능)
  */
-export function normalizeAuthor(author) {
+export function normalizeAuthor(author: RawAuthor | null | undefined): PostAuthorInfo {
   if (!author) return { kind: 'ANONYMOUS', id: null, nickname: '익명', mentor: false }
   if (author.withdrawn || author.id == null) {
-    return { kind: 'WITHDRAWN', id: null, nickname: author.nickname || '탈퇴한 사용자', mentor: false }
+    return {
+      kind: 'WITHDRAWN',
+      id: null,
+      nickname: author.nickname || '탈퇴한 사용자',
+      mentor: false,
+    }
   }
-  return { kind: 'USER', id: author.id, nickname: author.nickname ?? '', mentor: author.mentor === true }
+  return {
+    kind: 'USER',
+    id: author.id,
+    nickname: author.nickname ?? '',
+    mentor: author.mentor === true,
+  }
 }
 
-function normalizePostItem(item) {
+function normalizePostItem(item: RawPostItem): PostItem {
   return {
     id: item.id,
     boardType: item.boardType ?? '',
@@ -52,7 +81,7 @@ function normalizePostItem(item) {
   }
 }
 
-function normalizePost(item) {
+function normalizePost(item: RawPost): Post {
   return {
     ...normalizePostItem(item),
     experimentId: item.experimentId ?? null,
@@ -62,7 +91,7 @@ function normalizePost(item) {
   }
 }
 
-function normalizeComment(item) {
+function normalizeComment(item: RawComment): PostComment {
   return {
     id: item.id,
     postId: item.postId ?? null,
@@ -75,14 +104,16 @@ function normalizeComment(item) {
 }
 
 /** GET /posts?boardType=&jobRoleId=&keyword=&page=&size= — 최신순 페이지 */
-export async function listPosts(params) {
-  const { data } = await http.get('/posts', { params: cleanParams(params) })
+export async function listPosts(params: PostListParams): Promise<PageResponse<PostItem>> {
+  const { data } = await http.get<PageResponse<RawPostItem>>('/posts', {
+    params: cleanParams(params),
+  })
   return { ...data, content: (data.content ?? []).map(normalizePostItem) }
 }
 
 /** GET /posts/{id}. 남의 비공개 글·없는 글은 404 POST_NOT_FOUND */
-export async function getPost(id) {
-  const { data } = await http.get(`/posts/${id}`)
+export async function getPost(id: number | string): Promise<Post> {
+  const { data } = await http.get<RawPost>(`/posts/${id}`)
   return normalizePost(data)
 }
 
@@ -90,7 +121,7 @@ export async function getPost(id) {
  * 작성·수정 본문. 수정(PATCH)도 작성과 같은 칸을 모두 보낸다.
  * 후기가 아닌 게시판에서는 직무를 보내지 않는다(실험은 후기에서만 연결한다).
  */
-export function toPostPayload(form) {
+export function toPostPayload(form: PostForm): PostPayload {
   const review = form.boardType === 'REVIEW'
   return {
     boardType: form.boardType,
@@ -103,10 +134,11 @@ export function toPostPayload(form) {
 }
 
 /** 서버로 보내기 전 확인. 서버와 같은 규칙이라 서버 오류 문구와 맞춘다. { 필드: 문구 } */
-export function validatePost(form) {
-  const errors = {}
+export function validatePost(form: PostForm): PostFormErrors {
+  const errors: PostFormErrors = {}
   if (!isBoardType(form.boardType)) errors.boardType = '게시판을 골라 주세요.'
-  if (form.boardType === 'REVIEW' && !form.jobRoleId) errors.jobRoleId = '실험 후기는 직무를 골라야 해요.'
+  if (form.boardType === 'REVIEW' && !form.jobRoleId)
+    errors.jobRoleId = '실험 후기는 직무를 골라야 해요.'
   const title = form.title.trim()
   if (!title) errors.title = '제목을 적어 주세요.'
   else if (title.length > TITLE_MAX) errors.title = `제목은 ${TITLE_MAX}자까지 쓸 수 있어요.`
@@ -116,44 +148,49 @@ export function validatePost(form) {
 }
 
 /** POST /posts → 201 글 상세 */
-export async function createPost(form) {
-  const { data } = await http.post('/posts', toPostPayload(form))
+export async function createPost(form: PostForm): Promise<Post> {
+  const { data } = await http.post<RawPost>('/posts', toPostPayload(form))
   return normalizePost(data)
 }
 
 /** PATCH /posts/{id}. 남의 글 403 NOT_AUTHOR */
-export async function updatePost(id, form) {
-  const { data } = await http.patch(`/posts/${id}`, toPostPayload(form))
+export async function updatePost(id: number | string, form: PostForm): Promise<Post> {
+  const { data } = await http.patch<RawPost>(`/posts/${id}`, toPostPayload(form))
   return normalizePost(data)
 }
 
 /** DELETE /posts/{id} → 204. 댓글도 함께 지워진다. */
-export async function deletePost(id) {
+export async function deletePost(id: number | string): Promise<void> {
   await http.delete(`/posts/${id}`)
 }
 
 /** GET /posts/{id}/comments — 오래된 순 페이지 (size 최대 50) */
-export async function listComments(postId, params) {
-  const { data } = await http.get(`/posts/${postId}/comments`, { params: cleanParams(params) })
+export async function listComments(
+  postId: number | string,
+  params: CommentListParams,
+): Promise<PageResponse<PostComment>> {
+  const { data } = await http.get<PageResponse<RawComment>>(`/posts/${postId}/comments`, {
+    params: cleanParams(params),
+  })
   return { ...data, content: (data.content ?? []).map(normalizeComment) }
 }
 
-export async function createComment(postId, body) {
-  const { data } = await http.post(`/posts/${postId}/comments`, { body })
+export async function createComment(postId: number | string, body: string): Promise<PostComment> {
+  const { data } = await http.post<RawComment>(`/posts/${postId}/comments`, { body })
   return normalizeComment(data)
 }
 
-export async function updateComment(id, body) {
-  const { data } = await http.patch(`/comments/${id}`, { body })
+export async function updateComment(id: number, body: string): Promise<PostComment> {
+  const { data } = await http.patch<RawComment>(`/comments/${id}`, { body })
   return normalizeComment(data)
 }
 
-export async function deleteComment(id) {
+export async function deleteComment(id: number): Promise<void> {
   await http.delete(`/comments/${id}`)
 }
 
 /** 서버 오류 코드 → 입력칸. S-25 는 400 을 해당 입력 아래에 보여 준다. */
-export const POST_ERROR_FIELDS = {
+export const POST_ERROR_FIELDS: Record<string, PostFormField> = {
   INVALID_BOARD_TYPE: 'boardType',
   JOB_ROLE_REQUIRED: 'jobRoleId',
   JOB_ROLE_NOT_FOUND: 'jobRoleId',
@@ -162,7 +199,7 @@ export const POST_ERROR_FIELDS = {
 }
 
 /** "2026-12-02T21:00:00" → "2026.12.02 21:00" */
-export function formatDateTime(value) {
+export function formatDateTime(value: string | null | undefined): string {
   if (!value) return ''
   const [date, time = ''] = String(value).split('T')
   return `${date.replaceAll('-', '.')} ${time.slice(0, 5)}`.trim()
@@ -171,7 +208,7 @@ export function formatDateTime(value) {
 // --- 회고에서 불러오기 (S-25, JL14) ---
 // 회고 중 공개할 칸만 골라 본문에 옮긴다. 결과물 링크는 옮기지 않는다(화면설계서 S-25: 개인 메모·링크는 자동 복사하지 않음).
 // 어떤 칸을 기본으로 고를지는 유예린과 확인 필요. 지금은 실험 내용·실제로 한 일만 기본 선택이다.
-export const RETRO_PARTS = [
+export const RETRO_PARTS: RetroPart[] = [
   { key: 'task', label: '실험 내용', defaultOn: true },
   { key: 'actual', label: '실제로 한 일', defaultOn: true },
   { key: 'difficulty', label: '어려웠던 점', defaultOn: false },
@@ -179,19 +216,24 @@ export const RETRO_PARTS = [
 ]
 
 /** 실험에서 옮길 수 있는 칸만 { key: 글 } 으로. 값이 없는 칸은 빠진다. */
-export function retroParts(experiment) {
-  const r = experiment?.retrospective ?? {}
-  const values = {
+export function retroParts(
+  experiment: Experiment | null | undefined,
+): Partial<Record<RetroPartKey, string>> {
+  const r = experiment?.retrospective
+  const values: Record<RetroPartKey, string> = {
     task: experiment?.task?.trim() ?? '',
-    actual: r.actual?.trim() ?? '',
-    difficulty: r.difficulty?.trim() ?? '',
-    retryIntent: r.retryIntent ? `${r.retryIntent} / 5` : '',
+    actual: r?.actual?.trim() ?? '',
+    difficulty: r?.difficulty?.trim() ?? '',
+    retryIntent: r?.retryIntent ? `${r.retryIntent} / 5` : '',
   }
   return Object.fromEntries(Object.entries(values).filter(([, v]) => v))
 }
 
 /** 고른 칸을 "[이름]\n내용" 묶음으로 이어 붙인다. picks: Set 또는 배열 */
-export function buildRetroText(experiment, picks) {
+export function buildRetroText(
+  experiment: Experiment | null | undefined,
+  picks: Iterable<RetroPartKey>,
+): string {
   const parts = retroParts(experiment)
   const chosen = new Set(picks)
   return RETRO_PARTS.filter((p) => chosen.has(p.key) && parts[p.key])
@@ -200,15 +242,20 @@ export function buildRetroText(experiment, picks) {
 }
 
 /** 지금 본문 뒤에 붙인다. 본문이 비어 있지 않으면 빈 줄 하나를 사이에 둔다. */
-export function appendToBody(body, text) {
+export function appendToBody(body: string, text: string): string {
   if (!text) return body
   return body.trim() ? `${body.replace(/\s+$/, '')}\n\n${text}` : text
 }
 
 /** 제목이 비어 있을 때만 쓰는 추천 제목 (100자 이하) */
-export function suggestTitle(experiment) {
+export function suggestTitle(experiment: Experiment | null | undefined): string {
   const task = experiment?.task?.trim() ?? ''
   if (!task) return ''
-  const prefix = experiment.jobRoleName ? `${experiment.jobRoleName} 실험 후기: ` : '실험 후기: '
+  const prefix = experiment?.jobRoleName ? `${experiment.jobRoleName} 실험 후기: ` : '실험 후기: '
   return `${prefix}${task}`.slice(0, TITLE_MAX)
+}
+
+/** 만든 시각과 고친 시각이 다르면 "(수정됨)" 을 보인다. */
+export function isEdited(item: { createdAt: string | null; updatedAt: string | null }): boolean {
+  return Boolean(item.updatedAt && item.createdAt && item.updatedAt !== item.createdAt)
 }

@@ -1,0 +1,134 @@
+// 게시판·댓글(F1314·F1315, W3-02) 타입. 근거: PostDtos.java(PostRequest·CommentRequest·Author·PostItem·PostDetail·CommentResponse), API 명세 v1.3 2.10절.
+
+/** 게시판 종류. 서버 post.board_type 의 값 목록이다(PostDtos.BOARD_TYPES). */
+export type BoardType = 'REVIEW' | 'MENTOR_QA' | 'FREE'
+
+/** 서버 PostDtos.Author. 익명 글이면 author 자체가 null 이라 이 모양으로 오지 않는다. 탈퇴한 회원은 id 가 null, withdrawn 이 true. */
+export interface RawAuthor {
+  id?: number | null
+  nickname?: string | null
+  mentor?: boolean
+  withdrawn?: boolean
+}
+
+/** 작성자 표시 종류. ANONYMOUS(익명) · WITHDRAWN(탈퇴, 링크 없음) · USER(프로필 링크 가능). */
+export type AuthorKind = 'ANONYMOUS' | 'WITHDRAWN' | 'USER'
+
+/** 화면에서 쓰는 작성자. */
+export interface PostAuthorInfo {
+  kind: AuthorKind
+  id: number | null
+  nickname: string
+  mentor: boolean
+}
+
+/** 서버 PostDtos.PostItem(목록 한 줄). */
+export interface RawPostItem {
+  id: number
+  boardType?: string | null
+  jobRoleId?: number | null
+  jobRoleName?: string | null
+  title?: string | null
+  anonymous?: boolean
+  author?: RawAuthor | null
+  commentCount?: number | null
+  createdAt?: string | null
+}
+
+/** 서버 PostDtos.PostDetail(글 상세). 목록 한 줄에 본문·실험·내 글 여부·수정 시각이 더해진다. */
+export interface RawPost extends RawPostItem {
+  experimentId?: number | null
+  body?: string | null
+  mine?: boolean
+  updatedAt?: string | null
+}
+
+/** 서버 PostDtos.CommentResponse. */
+export interface RawComment {
+  id: number
+  postId?: number | null
+  author?: RawAuthor | null
+  body?: string | null
+  mine?: boolean
+  createdAt?: string | null
+  updatedAt?: string | null
+}
+
+export interface PostItem {
+  id: number
+  boardType: string
+  jobRoleId: number | null
+  jobRoleName: string
+  title: string
+  anonymous: boolean
+  author: PostAuthorInfo
+  commentCount: number
+  createdAt: string | null
+}
+
+export interface Post extends PostItem {
+  experimentId: number | null
+  body: string
+  mine: boolean
+  updatedAt: string | null
+}
+
+export interface PostComment {
+  id: number
+  postId: number | null
+  author: PostAuthorInfo
+  body: string
+  mine: boolean
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+/** GET /posts 의 쿼리. 비어 있는 값은 보내지 않는다. */
+export interface PostListParams {
+  boardType?: string
+  jobRoleId?: string
+  keyword?: string
+  page?: number
+  size?: number
+}
+
+/** GET /posts/{id}/comments 의 쿼리. */
+export interface CommentListParams {
+  page?: number
+  size?: number
+}
+
+/** 글 쓰기 화면의 입력값. 선택칸 값이라 직무·실험 번호는 문자열(없으면 빈 문자열)이다. */
+export interface PostForm {
+  boardType: string
+  jobRoleId: string
+  experimentId: string
+  title: string
+  body: string
+  anonymous: boolean
+}
+
+/** 서버 PostDtos.PostRequest. */
+export interface PostPayload {
+  boardType: string
+  jobRoleId: number | null
+  experimentId: number | null
+  title: string
+  body: string
+  anonymous: boolean
+}
+
+/** 입력칸 이름. 검증·서버 오류를 해당 칸 아래에 보이게 하는 열쇠다. */
+export type PostFormField = 'boardType' | 'jobRoleId' | 'experimentId' | 'title' | 'body'
+
+/** { 칸: 문구 }. 오류가 없는 칸은 키가 없거나 빈 문자열이다. */
+export type PostFormErrors = Partial<Record<PostFormField, string>>
+
+/** "회고에서 불러오기"로 옮길 수 있는 칸의 열쇠. */
+export type RetroPartKey = 'task' | 'actual' | 'difficulty' | 'retryIntent'
+
+export interface RetroPart {
+  key: RetroPartKey
+  label: string
+  defaultOn: boolean
+}

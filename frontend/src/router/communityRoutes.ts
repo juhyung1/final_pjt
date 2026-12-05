@@ -1,7 +1,9 @@
+import type { RouteRecordRaw } from 'vue-router'
+
 // 커뮤니티·챌린지 경로. 챌린지는 커뮤니티 아래로 옮겼다 (12/04 회의).
 // 글 상세·수정은 숫자 id 만 받아서 /community/challenges 같은 글자 경로와 겹치지 않게 한다.
 // 옛 주소(/challenges, /challenges/:id)는 북마크가 깨지지 않게 새 주소로 보낸다.
-export const communityRoutes = [
+export const communityRoutes: RouteRecordRaw[] = [
   {
     path: '/community',
     name: 'CommunityList',
