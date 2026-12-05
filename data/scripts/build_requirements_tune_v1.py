@@ -17,6 +17,10 @@
 - 정답이 있는 공고(평가용 20건, 조정용 10건)는 정답에 있는 기술의 항목만 넣고, 유형은 정답의 유형으로 바꾼다.
   기술 이름 비교는 eval_extract.py 의 정규화·별칭(aliases.csv) 함수를 그대로 쓴다.
   정답에 없는 기술(AI 가 잘못 뽑은 것)은 뺀다. 정답에 있는데 AI 가 놓친 기술은 넣지 않는다 (AI 인용 위치가 없다).
+- 정답과 같은 기술인지 볼 때 평가 정규화·별칭으로 먼저 맞추고, 안 맞으면 A3 기술 별칭 사전
+  (skill_alias_manual.csv 의 AUTO 줄)으로 양쪽을 대표 이름으로 바꿔 다시 맞춘다 (k8s ↔ kubernetes).
+  A3 로만 맞은 기술은 A3 대표 이름으로 시드에 넣어 05번 별칭 시드가 합칠 일이 없게 한다. 유형은 정답을 따른다.
+  평가용 정답 별칭 파일·eval_extract.py 는 건드리지 않으므로 평가 점수는 그대로다.
 - 기술 없이 역량만 있는 항목은 정답이 판정하지 않으므로 AI 결과 그대로 둔다.
 - 정답이 없는 조정용 10건은 AI 결과 그대로 둔다.
 
@@ -35,10 +39,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I 는 스크립트 폴더를 경로에 넣지 않는다
 import eval_extract  # noqa: E402  (정답 읽기·기술 이름 정규화를 평가 스크립트와 똑같이 쓰려고 가져온다)
+from build_skill_alias_v1 import key as a3_key  # noqa: E402  (A3 별칭 시드와 같은 이름 열쇠)
 
 EXTRACT = {"TUNE": ROOT / "data/eval/extract_tune", "EVAL": ROOT / "data/eval/extract_eval"}
 GOLD_DIRS = {"TUNE": ROOT / "data/eval/extract_tune_gold", "EVAL": ROOT / "data/eval/extract_gold"}
 POSTINGS = ROOT / "data/seed/postings_v1/job_posting.csv"
+A3_MANUAL = ROOT / "data/seed/skill_alias_v1/skill_alias_manual.csv"
 OUT = ROOT / "data/seed/requirements_v1/seed_requirements_v1.sql"
 TYPES = {"REQUIRED", "PREFERRED", "UNSPECIFIED"}
 
@@ -55,6 +61,15 @@ def utf16_slice(text, start, end):
     """서버(Java)의 quoteStart·quoteEnd 는 UTF-16 위치라서 같은 방식으로 자른다."""
     data = text.encode("utf-16-le")
     return data[start * 2:end * 2].decode("utf-16-le")
+
+
+def load_a3_canon():
+    """A3 사전(AUTO)의 {별칭 열쇠: 대표 이름}. 한 별칭이 여러 대표를 가리키면 A3 처럼 확정하지 않고 뺀다."""
+    claims = {}
+    for r in csv.DictReader(A3_MANUAL.open(encoding="utf-8")):
+        if (r["decision"] or "").strip() == "AUTO":
+            claims.setdefault(a3_key(r["alias"].strip()), set()).add(r["canonical"].strip())
+    return {k: next(iter(v)) for k, v in claims.items() if len(v) == 1}
 
 
 def load_gold(split, postings):
@@ -98,6 +113,12 @@ def main():
     postings = {int(r["id"]): r for r in csv.DictReader(POSTINGS.open(encoding="utf-8"))}
     splits = ["TUNE"] if args.tune_only else ["TUNE", "EVAL"]
     files = inputs(postings, splits, version)
+    a3 = load_a3_canon() if use_gold else {}
+
+    def a3_name(name):
+        """A3 대표 이름 (사전에 없으면 그대로)."""
+        return a3.get(a3_key(name), name)
+
     golds = {split: load_gold(split, postings) for split in splits} if use_gold else {}
 
     skills = {}  # 소문자 이름 → (이름, 역량 id). 처음 나온 이름·역량을 쓴다 (서버가 처음 만든 것과 같음)
@@ -109,9 +130,14 @@ def main():
         posting = postings[posting_id]
         gold_all, aliases = golds.get(split, ({}, {}))
         gold = gold_all.get(str(posting_id))  # 정답이 있는 공고만 {정규화 기술: 유형}, 없으면 None
+        gold_a3 = {}  # 같은 정답을 A3 대표 열쇠로 본 {열쇠: 유형}. 두 줄이 같은 대표면 높은 유형
+        for k, t in (gold or {}).items():
+            c = a3_key(a3_name(k))
+            if c not in gold_a3 or eval_extract.RANK[t] < eval_extract.RANK[gold_a3[c]]:
+                gold_a3[c] = t
         st = stats.setdefault((split, gold is not None), {
             "postings": 0, "kept": 0, "dropped": [], "typeChanged": 0, "inserted": 0, "missed": [],
-            "competencyOnly": 0, "sameKeyTwice": 0})
+            "competencyOnly": 0, "sameKeyTwice": 0, "viaA3": []})
         st["postings"] += 1
         seen, seen_keys, matched = set(), set(), set()
         for item in result["kept"]:
@@ -127,13 +153,23 @@ def main():
                 st["competencyOnly"] += 1
             if gold is not None and name is not None:
                 gold_key = eval_extract.key(name, aliases)
-                if gold_key not in gold:
+                canon = a3_key(a3_name(name))
+                if gold_key in gold:
+                    gold_type = gold[gold_key]
+                    canon = a3_key(a3_name(gold_key))
+                elif canon in gold_a3:  # A3 로만 맞았다: 대표 이름으로 넣는다
+                    gold_type = gold_a3[canon]
+                    new_name = a3_name(name)
+                    st["viaA3"].append(f"{posting_id}:{name}→{new_name}")
+                    name = new_name
+                    gold_key = eval_extract.key(name, aliases)
+                else:
                     st["dropped"].append(f"{posting_id}:{name}")
                     continue
-                matched.add(gold_key)
-                if gold[gold_key] != rtype:
+                matched.add(canon)
+                if gold_type != rtype:
                     st["typeChanged"] += 1
-                rtype = gold[gold_key]
+                rtype = gold_type
             if name is not None:
                 skills.setdefault(name.lower(), (name, competency_id))
                 key = "s:" + name.lower()
@@ -150,7 +186,7 @@ def main():
             rows.append((posting_id, None if name else competency_id, name, rtype,
                          item["quote"], item["quoteStart"], item["quoteEnd"]))
         if gold is not None:
-            st["missed"] += [f"{posting_id}:{k}" for k in sorted(gold.keys() - matched)]
+            st["missed"] += [f"{posting_id}:{k}" for k in sorted(gold) if a3_key(a3_name(k)) not in matched]
 
     lines = [
         f"-- {'조정용(TUNE) 공고 20건' if args.tune_only else '조정용·평가용 공고 40건'}의 요구 역량·기술 시드."
@@ -185,9 +221,11 @@ def main():
         label = f"{split} {'정답 있음' if has_gold else '정답 없음'}"
         print(f"[{label}] 공고 {st['postings']}건, v5 kept {st['kept']} (역량만 {st['competencyOnly']}), "
               f"필터로 뺌 {len(st['dropped'])}, 유형 바꿈 {st['typeChanged']}, 같은 기술 별칭 중복 {st['sameKeyTwice']}, "
-              f"시드 요구 {st['inserted']}, 정답에만 있음(놓침) {len(st['missed'])}")
+              f"시드 요구 {st['inserted']}, A3 별칭으로 살림 {len(st['viaA3'])}, 정답에만 있음(놓침) {len(st['missed'])}")
         if st["dropped"]:
             print("   뺀 예:", ", ".join(st["dropped"][:12]))
+        if st["viaA3"]:
+            print("   A3 로 살림:", ", ".join(st["viaA3"]))
         if st["missed"]:
             print("   놓친 예:", ", ".join(st["missed"][:12]))
 
