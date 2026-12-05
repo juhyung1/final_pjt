@@ -79,6 +79,7 @@
 | 2026-12-04 | JL15·JL16 이인지 결정 반영, WBS 동기화 | 설계의 1·3·6번에 이인지 결정을 적고 S-31에 다시 만들기를 더함. WBS의 WT-02를 완료로 바꿈(W3-01은 S-04 팔로우 화면이 없어 진행). 코드 변경 없음 | [변경](changes/2026-12-04-JL15-이인지-결정-WBS-동기화.md) · [결정](decisions/2026-12-04-JL15-JL16-설계.md) |
 | 2026-12-04 | 알림 이벤트 연결 (WD-06) | 피드백 작성·채택·팀 합류에서 이인지의 알림 이벤트를 한 줄씩 발행(3곳). 저장·상태 변경이 끝난 뒤 같은 트랜잭션 안에서만, 거절(403·404·409)·롤백이면 알림 없음. 이미 채택된 것을 다시 채택하면 발행하지 않음. 리스너·알림 클래스는 건드리지 않음 | [변경](changes/2026-12-04-알림-이벤트-연결.md) |
 | 2026-12-05 | 지원 상태·내 일정 테이블 (WD-03, JL19·JL20) | `application`·`user_schedule` 테이블과 인덱스 2개를 `schema.sql`과 운영 DB용 마이그레이션에 추가. 공고 FK는 ON DELETE 없음(공고 삭제는 409 `POSTING_IN_USE`로 막힘), 실제 MySQL에서 `SHOW CREATE TABLE` 일치·1062·1451·1452·1050 확인, API·화면은 WD-04·WD-05 | [변경](changes/2026-12-05-application-user-schedule-테이블.md) |
+| 2026-12-05 | 지원 상태 관리 (WD-04, JL19) | `GET·PUT·DELETE /api/postings/{postingId}/application`과 `GET /api/applications`(상태 5개·메모 500자·지원일은 날짜만, 한 사람 한 공고 1건은 `users` 잠금으로 직렬화한 upsert), S-20 '내 공고 관리' 사이드, S-21 '지원 현황' 탭, mock. 분석·AI는 `application`을 읽지 않음(허용 목록 테스트). 실제 MySQL에서 동시 PUT 25번 5xx 없음 확인. 탈퇴 때 행 삭제는 이인지의 `WithdrawalService` 후속(미해결) | [변경](changes/2026-12-05-JL19-지원-상태.md) |
 
 ## 트러블슈팅
 

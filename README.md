@@ -148,7 +148,7 @@ flowchart LR
 | S-18 | 직무 상세 | `/jobs/:id` | 공개 (기준선은 회원) | JL02 |
 | S-19 | 공고 검색 | `/postings` | 공개 | JL03 |
 | S-20 | 공고 상세 | `/postings/:id` | 공개 (스크랩은 회원) | JL03, JL04 |
-| S-21 | 관심 공고 | `/scraps` | 회원 | JL04 |
+| S-21 | 관심 공고 · 지원 현황 탭 | `/scraps` | 회원 | JL04, JL19 |
 | S-22 | 경험 공백 분석 | `/jobs/:id/gap` | 회원 | JL06 |
 | S-23 | 게시판 목록 | `/community` | 공개 | F1314 |
 | S-24 | 게시글 상세 | `/community/:id` | 공개 (작성은 회원) | F1314, F1315 |
