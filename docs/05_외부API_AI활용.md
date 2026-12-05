@@ -668,26 +668,29 @@ python -X utf8 data/scripts/ai_report.py [--from 2026-12-01 --to 2026-12-31] [--
 
 ### 5.3 공고 추출 (평가용 20건)
 
-- 정답: [labels.csv](../data/eval/extract_gold/labels.csv) (교차 8·합의 11·단독 1, 라벨링일 (작성 예정)). 추출: `extract-v4`, `gpt-4o-mini`, 정답 확정 뒤 한 번 (`tune_extract.py --split EVAL --final-eval`)
-- 채점: `eval_extract.py --pred data/eval/extract_eval/extract-v4 --baseline --out ...` (결과 JSON 경로: (작성 예정))
+- 정답: [labels.csv](../data/eval/extract_gold/labels.csv) (교차 8·합의 11·단독 1, 145줄, 라벨링일 2026-12-05). 추출: `extract-v4`, `gpt-4o-mini`, 정답 확정 뒤 한 번 (`tune_extract.py --split EVAL --final-eval`)
+- 채점: `eval_extract.py --pred data/eval/extract_eval/extract-v4 --baseline --out ...` (결과: [score.json](../data/eval/extract_eval/extract-v4/score.json), 추출 결과: [extract-v4](../data/eval/extract_eval/extract-v4/))
 
 | 방식 | 정밀도 | 재현율 | micro F1 | 목표 0.80 |
 |---|---|---|---|---|
-| AI 추출 | (작성 예정) | (작성 예정) | (작성 예정) | (작성 예정) |
-| 기술명 사전 매칭 | (작성 예정) | (작성 예정) | (작성 예정) | - |
+| AI 추출 | 0.863 | 0.582 | 0.695 | 미달 |
+| 기술명 사전 매칭 | 0.843 | 0.723 | 0.779 | - |
 
-교차 라벨 일치도 (8건, `--agreement`): 기술 F1 (작성 예정) · 유형 일치율 (작성 예정)
+교차 라벨 일치도 (8건, `--agreement`): 기술 F1 0.812 (둘 다 54 · 임주형만 0 · 유예린만 25) · 유형 일치율 1.000. 다른 25개는 모두 기술 이름인지 개념어인지의 차이였고, 합의해 2개(WebView, Kafka Client)만 넣었다
 
 필수·우대 구분 혼동행렬 (둘 다 찾은 기술, 행=정답 열=AI):
 
 | 정답 \ AI | REQUIRED | PREFERRED | UNSPECIFIED |
 |---|---|---|---|
-| REQUIRED | (작성 예정) | (작성 예정) | (작성 예정) |
-| PREFERRED | (작성 예정) | (작성 예정) | (작성 예정) |
-| UNSPECIFIED | (작성 예정) | (작성 예정) | (작성 예정) |
+| REQUIRED | 39 | 3 | 0 |
+| PREFERRED | 6 | 17 | 0 |
+| UNSPECIFIED | 13 | 3 | 1 |
 
-- 정답 기술이 없는 공고에서 AI가 낸 기술: (작성 예정)
-- 추출 실패·검사기가 버린 항목: (작성 예정)
+- 정답 기술이 없는 공고(15·31·33·34)에서 AI가 낸 기술: 0개
+- 둘 다 찾은 기술 82개 중 유형이 맞은 것은 57개(70%)다. 정답이 `UNSPECIFIED`(기술 스택 소개)인 17개 중 16개를 AI가 `REQUIRED`·`PREFERRED`로 골랐다. 사전 매칭은 유형을 모두 `UNSPECIFIED`로 둔다.
+- 추출 실패·검사기가 버린 항목: 실패 0/20건. 검사기가 버린 항목 41개(중복 `DUPLICATE` 36, 인용 위치 못 찾음 `QUOTE_NOT_FOUND` 5). 토큰 합 44,456
+- 누락(59개)은 기술 스택을 길게 나열한 공고에 몰렸다: 공고 11에서 12개(Emotion·Vite·PNPM 등), 14·16에서 GraphQL 클라이언트(Apollo·Relay·urql), 20·25에서 도구 이름(Sentry·Datadog·dbt·DataHub 등).
+- 오탐(13개) 중 6개는 같은 기술의 다른 표기다(`k8s`·`ES`·`Spring Framework`·`Apache Kafka`·`REST API`·`Hadoop ecosystem`). 정답 별칭(`aliases.csv`)은 추출 전에 고정했고 결과를 본 뒤 고치지 않았다. 서비스에서는 A3 별칭(`skill_alias`)이 `k8s`→Kubernetes처럼 일부를 묶지만 이 채점에는 쓰지 않았다. 나머지는 개념어(`AI`·`LLM`·`NoSQL`·`GraphDB`·`CI/CD`·`클라우드`·`RDB`)다.
 
 ### 5.4 실패 사례와 한계
 

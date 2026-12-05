@@ -1,0 +1,126 @@
+{
+  "postingId": 16,
+  "title": "Software Engineer, Frontend - 로컬 잡스 (레슨/과외 팀)",
+  "company": "당근",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2861,
+    "completion_tokens": 512,
+    "total_tokens": 3373,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 6054,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분",
+      "quoteStart": 2276,
+      "quoteEnd": 2327
+    },
+    {
+      "competencyId": 10,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분",
+      "quoteStart": 2276,
+      "quoteEnd": 2327
+    },
+    {
+      "competencyId": 5,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "복잡한 비즈니스 요구사항을 빠르게 이해하고 구현하기 위한 적절한 기술적 의사결정을 하시는 분",
+      "quoteStart": 2328,
+      "quoteEnd": 2379
+    },
+    {
+      "competencyId": 3,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "데이터를 바탕으로 가설을 세우고 실험과 개선을 주도해 본 경험이 있는 분",
+      "quoteStart": 2507,
+      "quoteEnd": 2547
+    },
+    {
+      "competencyId": 10,
+      "skill": null,
+      "requirementType": "PREFERRED",
+      "quote": "GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분",
+      "quoteStart": 2728,
+      "quoteEnd": 2784
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 5,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "스스로 문제를 찾아 정의하고, 해결까지 밀고 나가 본 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 5,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "맡은 자리에서 동료가 믿을 수 있는 결과를 먼저 만들고, 필요할 때 그 범위를 넓혀 본 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 5,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "정답이 정해지지 않은 문제에서 첫 구조를 잡고 기술적 의사결정을 주도해 본 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 10,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "인앱 웹뷰 환경(권한, 버전 호환, 네이티브 연동)을 다뤄 보거나 브릿지를 직접 설계해 본 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 10,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "프론트엔드에 머무르지 않고 서버, 데이터, 운영 도구까지 손을 뻗어 제품을 완성해 본 경험이 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 10,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "A/B 테스트를 설계하고 분석 결과를 근거로 프로덕트를 개선해 본 경험이 있는 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분\"},{\"competencyId\":10,\"skill\":\"TypeScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분\"},{\"competencyId\":5,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"복잡한 비즈니스 요구사항을 빠르게 이해하고 구현하기 위한 적절한 기술적 의사결정을 하시는 분\"},{\"competencyId\":5,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"스스로 문제를 찾아 정의하고, 해결까지 밀고 나가 본 분\"},{\"competencyId\":5,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"맡은 자리에서 동료가 믿을 수 있는 결과를 먼저 만들고, 필요할 때 그 범위를 넓혀 본 분\"},{\"competencyId\":5,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"정답이 정해지지 않은 문제에서 첫 구조를 잡고 기술적 의사결정을 주도해 본 분\"},{\"competencyId\":3,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"데이터를 바탕으로 가설을 세우고 실험과 개선을 주도해 본 경험이 있는 분\"},{\"competencyId\":10,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분\"},{\"competencyId\":10,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"인앱 웹뷰 환경(권한, 버전 호환, 네이티브 연동)을 다뤄 보거나 브릿지를 직접 설계해 본 분\"},{\"competencyId\":10,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"프론트엔드에 머무르지 않고 서버, 데이터, 운영 도구까지 손을 뻗어 제품을 완성해 본 경험이 있는 분\"},{\"competencyId\":10,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"A/B 테스트를 설계하고 분석 결과를 근거로 프로덕트를 개선해 본 경험이 있는 분\"}]}"
+}

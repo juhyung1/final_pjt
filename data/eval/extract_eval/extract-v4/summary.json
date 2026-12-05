@@ -1,0 +1,354 @@
+{
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "postings": [
+    {
+      "id": "1",
+      "failed": false,
+      "kept": 7,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 0,
+        "REQUIRED": 7,
+        "UNSPECIFIED": 0
+      },
+      "skills": 7,
+      "tokens": 2328,
+      "ms": 4262
+    },
+    {
+      "id": "5",
+      "failed": false,
+      "kept": 6,
+      "dropped": 4,
+      "types": {
+        "PREFERRED": 3,
+        "REQUIRED": 3,
+        "UNSPECIFIED": 0
+      },
+      "skills": 1,
+      "tokens": 3005,
+      "ms": 4324
+    },
+    {
+      "id": "6",
+      "failed": false,
+      "kept": 7,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 1,
+        "REQUIRED": 6,
+        "UNSPECIFIED": 0
+      },
+      "skills": 7,
+      "tokens": 1937,
+      "ms": 4401
+    },
+    {
+      "id": "8",
+      "failed": false,
+      "kept": 6,
+      "dropped": 3,
+      "types": {
+        "PREFERRED": 1,
+        "REQUIRED": 5,
+        "UNSPECIFIED": 0
+      },
+      "skills": 3,
+      "tokens": 2363,
+      "ms": 4618
+    },
+    {
+      "id": "9",
+      "failed": false,
+      "kept": 8,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 4,
+        "REQUIRED": 4,
+        "UNSPECIFIED": 0
+      },
+      "skills": 8,
+      "tokens": 2017,
+      "ms": 4136
+    },
+    {
+      "id": "11",
+      "failed": false,
+      "kept": 6,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 2,
+        "REQUIRED": 3,
+        "UNSPECIFIED": 1
+      },
+      "skills": 6,
+      "tokens": 2493,
+      "ms": 3643
+    },
+    {
+      "id": "14",
+      "failed": false,
+      "kept": 3,
+      "dropped": 5,
+      "types": {
+        "PREFERRED": 2,
+        "REQUIRED": 1,
+        "UNSPECIFIED": 0
+      },
+      "skills": 3,
+      "tokens": 2153,
+      "ms": 5279
+    },
+    {
+      "id": "15",
+      "failed": false,
+      "kept": 1,
+      "dropped": 8,
+      "types": {
+        "PREFERRED": 0,
+        "REQUIRED": 1,
+        "UNSPECIFIED": 0
+      },
+      "skills": 0,
+      "tokens": 2188,
+      "ms": 4164
+    },
+    {
+      "id": "16",
+      "failed": false,
+      "kept": 5,
+      "dropped": 6,
+      "types": {
+        "PREFERRED": 1,
+        "REQUIRED": 4,
+        "UNSPECIFIED": 0
+      },
+      "skills": 2,
+      "tokens": 3373,
+      "ms": 6054
+    },
+    {
+      "id": "20",
+      "failed": false,
+      "kept": 17,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 3,
+        "REQUIRED": 14,
+        "UNSPECIFIED": 0
+      },
+      "skills": 17,
+      "tokens": 2255,
+      "ms": 6643
+    },
+    {
+      "id": "23",
+      "failed": false,
+      "kept": 8,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 4,
+        "REQUIRED": 4,
+        "UNSPECIFIED": 0
+      },
+      "skills": 8,
+      "tokens": 2137,
+      "ms": 5218
+    },
+    {
+      "id": "24",
+      "failed": false,
+      "kept": 7,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 4,
+        "REQUIRED": 3,
+        "UNSPECIFIED": 0
+      },
+      "skills": 7,
+      "tokens": 1711,
+      "ms": 3339
+    },
+    {
+      "id": "25",
+      "failed": false,
+      "kept": 7,
+      "dropped": 2,
+      "types": {
+        "PREFERRED": 3,
+        "REQUIRED": 4,
+        "UNSPECIFIED": 0
+      },
+      "skills": 2,
+      "tokens": 2211,
+      "ms": 3917
+    },
+    {
+      "id": "29",
+      "failed": false,
+      "kept": 10,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 8,
+        "REQUIRED": 2,
+        "UNSPECIFIED": 0
+      },
+      "skills": 9,
+      "tokens": 1960,
+      "ms": 3895
+    },
+    {
+      "id": "30",
+      "failed": false,
+      "kept": 10,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 4,
+        "REQUIRED": 6,
+        "UNSPECIFIED": 0
+      },
+      "skills": 7,
+      "tokens": 1885,
+      "ms": 5000
+    },
+    {
+      "id": "31",
+      "failed": false,
+      "kept": 3,
+      "dropped": 2,
+      "types": {
+        "PREFERRED": 0,
+        "REQUIRED": 2,
+        "UNSPECIFIED": 1
+      },
+      "skills": 0,
+      "tokens": 2167,
+      "ms": 3819
+    },
+    {
+      "id": "33",
+      "failed": false,
+      "kept": 3,
+      "dropped": 1,
+      "types": {
+        "PREFERRED": 0,
+        "REQUIRED": 3,
+        "UNSPECIFIED": 0
+      },
+      "skills": 0,
+      "tokens": 1698,
+      "ms": 3219
+    },
+    {
+      "id": "34",
+      "failed": false,
+      "kept": 4,
+      "dropped": 0,
+      "types": {
+        "PREFERRED": 1,
+        "REQUIRED": 3,
+        "UNSPECIFIED": 0
+      },
+      "skills": 0,
+      "tokens": 1755,
+      "ms": 2656
+    },
+    {
+      "id": "36",
+      "failed": false,
+      "kept": 5,
+      "dropped": 5,
+      "types": {
+        "PREFERRED": 2,
+        "REQUIRED": 3,
+        "UNSPECIFIED": 0
+      },
+      "skills": 2,
+      "tokens": 2276,
+      "ms": 5603
+    },
+    {
+      "id": "38",
+      "failed": false,
+      "kept": 8,
+      "dropped": 5,
+      "types": {
+        "PREFERRED": 1,
+        "REQUIRED": 7,
+        "UNSPECIFIED": 0
+      },
+      "skills": 6,
+      "tokens": 2544,
+      "ms": 5423
+    }
+  ],
+  "knownSkills": [
+    "Kotlin",
+    "Spring",
+    "MySQL",
+    "MongoDB",
+    "Hadoop",
+    "Redis",
+    "Kafka",
+    "Kubernetes",
+    "Java",
+    "Spring Boot",
+    "SQL",
+    "RDB",
+    "REST API",
+    "AI",
+    "Spring Framework",
+    "JPA",
+    "AWS",
+    "BigQuery",
+    "Datadog",
+    "React",
+    "Vue",
+    "Angular",
+    "TypeScript",
+    "Flow",
+    "Next.js",
+    "LLM",
+    "MCP",
+    "Zustand",
+    "Redux",
+    "React Query",
+    "Javascript",
+    "CSS",
+    "HTML",
+    "Webpack",
+    "Vite",
+    "Docker",
+    "Jest",
+    "Storybook",
+    "Emotion",
+    "Tailwind CSS",
+    "GitHub Actions",
+    "Ansible",
+    "Linux",
+    "Kafka Connect",
+    "MirrorMaker2",
+    "JVM",
+    "Apache Kafka",
+    "PostgreSQL",
+    "Python",
+    "MariaDB",
+    "클라우드",
+    "Flink",
+    "ES",
+    "k8s",
+    "airflow",
+    "NoSQL",
+    "GraphDB",
+    "Spark",
+    "Trino",
+    "Impala",
+    "Hive",
+    "SparkSQL",
+    "Hadoop Ecosystem",
+    "Selenium",
+    "Appium",
+    "CI/CD"
+  ]
+}

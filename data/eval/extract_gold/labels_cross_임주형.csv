@@ -1,0 +1,57 @@
+posting_id,skill,requirement_type,labeler,note
+1,Kotlin,UNSPECIFIED,임주형,"""토스에서 사용하는 기술"" 스택 소개"
+1,Spring,UNSPECIFIED,임주형,〃
+1,MySQL,UNSPECIFIED,임주형,〃
+1,MongoDB,UNSPECIFIED,임주형,〃
+1,Hadoop,UNSPECIFIED,임주형,〃
+1,Redis,UNSPECIFIED,임주형,〃
+1,Kafka,UNSPECIFIED,임주형,〃
+5,gRPC,REQUIRED,임주형,자격 요건: 서비스 간 통신 이해
+5,REST,REQUIRED,임주형,도구가 아닌 설계 원칙이라 애매함. gRPC와 같은 자리(통신 방식 예시)에 쓰여 넣음
+5,Kubernetes,PREFERRED,임주형,우대: 클라우드 운영 경험
+5,AWS,PREFERRED,임주형,〃
+5,GCP,PREFERRED,임주형,〃
+11,React,PREFERRED,임주형,"자격·우대 구분 없는 섹션. 기술 줄만 ""~면 좋아요""라 우대로 봄(01과 같은 기준). 기술 스택에도 있음"
+11,Vue,PREFERRED,임주형,〃
+11,Angular,PREFERRED,임주형,〃
+11,TypeScript,PREFERRED,임주형,〃 (기술 스택에도 있음)
+11,Flow,PREFERRED,임주형,〃
+11,JavaScript,PREFERRED,임주형,〃
+11,Next.js,UNSPECIFIED,임주형,"""토스가 사용하는 기술"""
+11,Tanstack Query,UNSPECIFIED,임주형,〃
+11,Jotai,UNSPECIFIED,임주형,〃
+11,Vanilla Extract,UNSPECIFIED,임주형,〃
+11,Emotion,UNSPECIFIED,임주형,〃
+11,Yarn Berry,UNSPECIFIED,임주형,〃 (본문 표기 그대로. Yarn과 묶을지는 aliases에서)
+11,PNPM,UNSPECIFIED,임주형,〃
+11,Vite,UNSPECIFIED,임주형,〃
+11,ESBuild,UNSPECIFIED,임주형,〃
+11,SWC,UNSPECIFIED,임주형,〃
+11,GitHub Actions,UNSPECIFIED,임주형,〃
+14,React,REQUIRED,임주형,"""React 기반 3년 이상"" (함께하고 싶어요 = 자격, 더 좋아요 = 우대로 나뉨)"
+14,es-toolkit,REQUIRED,임주형,선언적 개발 예시
+14,ts-pattern,REQUIRED,임주형,〃
+14,MCP,REQUIRED,임주형,"LLM·에이전트 같은 개념과 함께 나와 애매함. 특정 규격 이름이고 ""AI 도구 활용"" 맥락이라 넣음(06 HTTP는 개념 이해 목록이라 뺀 것과 구분)"
+14,GraphQL,PREFERRED,임주형,"""GraphQL 클라이언트""로만 나오지만 클라이언트를 쓰려면 GraphQL을 다뤄야 해서 넣음"
+14,Relay,PREFERRED,임주형,우대: GraphQL 클라이언트
+14,Apollo,PREFERRED,임주형,〃
+14,urql,PREFERRED,임주형,〃
+23,Kafka,REQUIRED,임주형,필요해요: Broker 운영 경험. Apache Kafka·Kafka Client 표기를 합침
+23,JVM,REQUIRED,임주형,"""JVM 기반 언어""라 언어 계열 수식어로도 읽혀 애매함. 같은 문장에 GC·메모리 분석을 요구하고 업무에도 추적 대상으로 나와 넣음"
+23,Linux,REQUIRED,임주형,필요해요: 시스템 지식
+23,Ansible,PREFERRED,임주형,더 좋아요 (업무 소개에도 나옴)
+23,MirrorMaker2,PREFERRED,임주형,더 좋아요. Kafka 구성요소지만 이름이 따로 있는 도구
+23,Kafka Connect,PREFERRED,임주형,더 좋아요 (팀 소개에도 나옴). Kafka 구성요소지만 이름이 따로 있는 도구
+23,Spring Boot,PREFERRED,임주형,더 좋아요 (업무 소개에도 나옴)
+23,Flink,UNSPECIFIED,임주형,팀이 운영하는 플랫폼 소개
+23,ClickHouse,UNSPECIFIED,임주형,〃
+23,OpenTelemetry,UNSPECIFIED,임주형,〃
+23,Langfuse,UNSPECIFIED,임주형,〃
+24,MySQL,REQUIRED,임주형,필요해요 (팀 소개에도 나옴)
+24,MariaDB,REQUIRED,임주형,"""MySQL DB(MariaDB)"" 괄호 부연이라 MySQL과 합칠지 애매함. MySQL에서 갈라진 별도 제품이라 따로 적음"
+24,SQL,REQUIRED,임주형,필요해요: SQL 튜닝 (06과 같은 기준)
+24,MongoDB,PREFERRED,임주형,좋아요 (팀 소개에도 나옴)
+24,Python,PREFERRED,임주형,좋아요
+24,PostgreSQL,PREFERRED,임주형,좋아요
+31,,,임주형,"기술 이름 없음. E2E·API 자동화·테스트 커버리지는 개념어, ""다양한 기술 스택""도 이름 없음"
+33,,,임주형,"기술 이름 없음. Regression Test·테스트 케이스는 개념어, 요건은 꼼꼼함·문서 정리 같은 태도"

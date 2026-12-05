@@ -1,1 +1,146 @@
 posting_id,skill,requirement_type,labeler,note
+6,Java,REQUIRED,임주형,필요 역량
+6,Kotlin,REQUIRED,임주형,〃
+6,Spring Boot,REQUIRED,임주형,〃
+6,SQL,REQUIRED,임주형,〃 (질의 언어)
+6,REST,REQUIRED,임주형,"도구가 아닌 설계 원칙이라 애매함. 05와 같은 기준으로 넣음. HTTP는 뺌: 웹 서버·WAS·DB·캐시 같은 일반 개념과 함께 ""구조 이해"" 목록에 나와, 다룰 기술보다 기본 지식으로 봄"
+8,Java,REQUIRED,합의,자격 요건: Java 8 이상
+8,Spring,REQUIRED,합의,자격 요건: Spring Framework
+8,SQL,REQUIRED,합의,자격 요건: 관계형 DB와 SQL
+8,REST,REQUIRED,합의,RESTful API 설계. 공고 5 교차와 같게 넣음
+8,Redis,PREFERRED,합의,우대: NoSQL 예시
+8,MongoDB,PREFERRED,합의,〃
+8,HBase,PREFERRED,합의,〃
+8,Elasticsearch,PREFERRED,합의,〃
+9,Java,REQUIRED,합의,자격 요건
+9,JPA,REQUIRED,합의,〃
+9,Spring Boot,REQUIRED,합의,〃
+9,Kafka,REQUIRED,합의,자격 요건: 비동기 처리
+9,AWS,PREFERRED,합의,우대. AWS Serverless는 AWS에 포함
+9,Redis,PREFERRED,합의,우대
+9,BigQuery,PREFERRED,합의,〃
+9,Datadog,PREFERRED,합의,우대: 모니터링
+15,,,합의,Chat·Notification 등은 제품 기능 이름이고 A/B 테스트는 개념어
+16,React,REQUIRED,합의,자격 요건
+16,TypeScript,REQUIRED,합의,〃
+16,GraphQL,PREFERRED,합의,우대
+16,Relay,PREFERRED,합의,우대: GraphQL 클라이언트 예시
+16,Apollo,PREFERRED,합의,〃
+16,urql,PREFERRED,합의,〃
+16,WebView,PREFERRED,합의,우대: 인앱 웹뷰. 공고 11 교차 판정(넣음)과 같게
+20,React,REQUIRED,합의,자격 요건
+20,TypeScript,REQUIRED,합의,〃
+20,Zustand,REQUIRED,합의,자격 요건: 상태 관리 라이브러리 예시
+20,Redux,REQUIRED,합의,〃
+20,React Query,REQUIRED,합의,〃
+20,JavaScript,REQUIRED,합의,자격 요건
+20,CSS,REQUIRED,합의,〃
+20,HTML,REQUIRED,합의,〃
+20,Claude,PREFERRED,합의,우대: AI 도구
+20,GitHub Copilot,PREFERRED,합의,우대의 Copilot과 개발환경의 GitHub Copilot을 한 줄로
+20,Next.js,UNSPECIFIED,합의,개발환경 소개
+20,Emotion,UNSPECIFIED,합의,〃
+20,Tailwind CSS,UNSPECIFIED,합의,〃
+20,Webpack,UNSPECIFIED,합의,〃
+20,Vite,UNSPECIFIED,합의,〃
+20,AWS,UNSPECIFIED,합의,〃
+20,Docker,UNSPECIFIED,합의,〃
+20,GitHub Actions,UNSPECIFIED,합의,〃
+20,Jest,UNSPECIFIED,합의,〃
+20,Storybook,UNSPECIFIED,합의,〃
+20,Datadog,UNSPECIFIED,합의,〃
+20,Sentry,UNSPECIFIED,합의,〃
+25,SQL,REQUIRED,합의,자격 요건
+25,Python,REQUIRED,합의,〃
+25,Airflow,PREFERRED,합의,우대
+25,dbt,PREFERRED,합의,〃
+25,AWS,PREFERRED,합의,우대: 클라우드 예시
+25,GCP,PREFERRED,합의,〃
+25,DataHub,PREFERRED,합의,우대: 메타데이터 관리 시스템
+29,Python,REQUIRED,합의,자격 요건
+29,Java,REQUIRED,합의,자격 요건: JVM 계열 언어 예시
+29,Scala,REQUIRED,합의,〃
+29,Flink,PREFERRED,합의,우대: 실시간 파이프라인
+29,Kafka,PREFERRED,합의,〃
+29,Elasticsearch,PREFERRED,합의,우대의 ES
+29,JVM,PREFERRED,합의,"우대: JVM 이해. 자격 요건의 ""JVM 계열""은 언어 묶음이라 우대로"
+29,Kubernetes,PREFERRED,합의,우대의 k8s
+29,Airflow,PREFERRED,합의,우대
+29,Spark,PREFERRED,합의,우대
+30,SQL,REQUIRED,합의,자격 요건
+30,Python,REQUIRED,합의,〃
+30,Airflow,REQUIRED,합의,자격 요건: Airflow DAG 작성
+30,Trino,REQUIRED,합의,자격 요건: 병렬 처리 엔진 예시
+30,Impala,REQUIRED,합의,〃
+30,Hive,REQUIRED,합의,〃
+30,Spark SQL,REQUIRED,합의,〃
+30,Hadoop,PREFERRED,합의,우대: Hadoop Ecosystem
+34,,,합의,Regression Test는 테스트 방법이라 개념어
+36,Java,PREFERRED,합의,우대
+36,Kotlin,PREFERRED,합의,〃
+36,SQL,PREFERRED,합의,우대
+36,iOS,UNSPECIFIED,합의,팀·업무 소개의 테스트 대상 플랫폼. 공고 23 Linux처럼 OS 이름은 넣음
+36,Android,UNSPECIFIED,합의,〃
+38,Python,REQUIRED,합의,자격 요건: 자동화 언어 예시
+38,Java,REQUIRED,합의,〃
+38,JavaScript,REQUIRED,합의,〃
+38,Selenium,REQUIRED,합의,자격 요건: UI 자동화 도구 예시
+38,Appium,REQUIRED,합의,〃
+1,Kotlin,UNSPECIFIED,합의,
+1,Spring,UNSPECIFIED,합의,
+1,MySQL,UNSPECIFIED,합의,
+1,MongoDB,UNSPECIFIED,합의,
+1,Hadoop,UNSPECIFIED,합의,
+1,Redis,UNSPECIFIED,합의,
+1,Kafka,UNSPECIFIED,합의,
+5,gRPC,REQUIRED,합의,
+5,REST,REQUIRED,합의,
+5,Kubernetes,PREFERRED,합의,
+5,AWS,PREFERRED,합의,
+5,GCP,PREFERRED,합의,
+11,React,PREFERRED,합의,
+11,Vue,PREFERRED,합의,
+11,Angular,PREFERRED,합의,
+11,TypeScript,PREFERRED,합의,
+11,Flow,PREFERRED,합의,
+11,JavaScript,PREFERRED,합의,
+11,Next.js,UNSPECIFIED,합의,
+11,Tanstack Query,UNSPECIFIED,합의,
+11,Jotai,UNSPECIFIED,합의,
+11,Vanilla Extract,UNSPECIFIED,합의,
+11,Emotion,UNSPECIFIED,합의,
+11,Yarn Berry,UNSPECIFIED,합의,
+11,PNPM,UNSPECIFIED,합의,
+11,Vite,UNSPECIFIED,합의,
+11,ESBuild,UNSPECIFIED,합의,
+11,SWC,UNSPECIFIED,합의,
+11,GitHub Actions,UNSPECIFIED,합의,
+11,WebView,UNSPECIFIED,합의,교차 합의: 넣음 (플랫폼 컴포넌트 고유 이름)
+14,React,REQUIRED,합의,
+14,es-toolkit,REQUIRED,합의,
+14,ts-pattern,REQUIRED,합의,
+14,MCP,REQUIRED,합의,
+14,GraphQL,PREFERRED,합의,
+14,Relay,PREFERRED,합의,
+14,Apollo,PREFERRED,합의,
+14,urql,PREFERRED,합의,
+23,Kafka,REQUIRED,합의,
+23,JVM,REQUIRED,합의,
+23,Linux,REQUIRED,합의,
+23,Ansible,PREFERRED,합의,
+23,MirrorMaker2,PREFERRED,합의,
+23,Kafka Connect,PREFERRED,합의,
+23,Spring Boot,PREFERRED,합의,
+23,Flink,UNSPECIFIED,합의,
+23,ClickHouse,UNSPECIFIED,합의,
+23,OpenTelemetry,UNSPECIFIED,합의,
+23,Langfuse,UNSPECIFIED,합의,
+23,Kafka Client,PREFERRED,합의,교차 합의: 넣음 (Kafka 클라이언트 라이브러리 이름)
+24,MySQL,REQUIRED,합의,
+24,MariaDB,REQUIRED,합의,
+24,SQL,REQUIRED,합의,
+24,MongoDB,PREFERRED,합의,
+24,Python,PREFERRED,합의,
+24,PostgreSQL,PREFERRED,합의,
+31,,,합의,교차 합의: 두 사람 모두 기술 없음
+33,,,합의,교차 합의: 두 사람 모두 기술 없음

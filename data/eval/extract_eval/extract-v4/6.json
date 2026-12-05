@@ -1,0 +1,87 @@
+{
+  "postingId": 6,
+  "title": "[2027 상반기 채용연계형 인턴십] 네이버웹툰 백엔드 서버 개발",
+  "company": "네이버웹툰",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1588,
+    "completion_tokens": 349,
+    "total_tokens": 1937,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 4401,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)",
+      "quoteStart": 551,
+      "quoteEnd": 631
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kotlin",
+      "requirementType": "REQUIRED",
+      "quote": "- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)",
+      "quoteStart": 551,
+      "quoteEnd": 631
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring Boot",
+      "requirementType": "REQUIRED",
+      "quote": "- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)",
+      "quoteStart": 551,
+      "quoteEnd": 631
+    },
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "- RDB와 SQL 기본기를 갖추고, REST API를 설계·구현해 본 경험이 있으신 분",
+      "quoteStart": 694,
+      "quoteEnd": 743
+    },
+    {
+      "competencyId": 4,
+      "skill": "RDB",
+      "requirementType": "REQUIRED",
+      "quote": "- RDB와 SQL 기본기를 갖추고, REST API를 설계·구현해 본 경험이 있으신 분",
+      "quoteStart": 694,
+      "quoteEnd": 743
+    },
+    {
+      "competencyId": 1,
+      "skill": "REST API",
+      "requirementType": "REQUIRED",
+      "quote": "- RDB와 SQL 기본기를 갖추고, REST API를 설계·구현해 본 경험이 있으신 분",
+      "quoteStart": 694,
+      "quoteEnd": 743
+    },
+    {
+      "competencyId": 1,
+      "skill": "AI",
+      "requirementType": "PREFERRED",
+      "quote": "- AI 코딩 도구를 활용해 개발 생산성을 높여 본 경험이 있으신 분",
+      "quoteStart": 857,
+      "quoteEnd": 895
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Java\",\"requirementType\":\"REQUIRED\",\"quote\":\"- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)\"},{\"competencyId\":1,\"skill\":\"Kotlin\",\"requirementType\":\"REQUIRED\",\"quote\":\"- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)\"},{\"competencyId\":1,\"skill\":\"Spring Boot\",\"requirementType\":\"REQUIRED\",\"quote\":\"- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)\"},{\"competencyId\":4,\"skill\":\"SQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"- RDB와 SQL 기본기를 갖추고, REST API를 설계·구현해 본 경험이 있으신 분\"},{\"competencyId\":4,\"skill\":\"RDB\",\"requirementType\":\"REQUIRED\",\"quote\":\"- RDB와 SQL 기본기를 갖추고, REST API를 설계·구현해 본 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"REST API\",\"requirementType\":\"REQUIRED\",\"quote\":\"- RDB와 SQL 기본기를 갖추고, REST API를 설계·구현해 본 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"AI\",\"requirementType\":\"PREFERRED\",\"quote\":\"- AI 코딩 도구를 활용해 개발 생산성을 높여 본 경험이 있으신 분\"}]}"
+}

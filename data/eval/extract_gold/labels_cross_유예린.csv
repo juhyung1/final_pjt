@@ -1,0 +1,81 @@
+posting_id,skill,requirement_type,labeler,note
+1,Kotlin,UNSPECIFIED,유예린,사용 기술 목록에 소개되어 있고 자격 요건·우대 여부는 구분되지 않음
+1,Spring,UNSPECIFIED,유예린,사용 기술 목록에 소개되어 있고 자격 요건·우대 여부는 구분되지 않음
+1,MySQL,UNSPECIFIED,유예린,사용 기술 목록에 소개되어 있고 자격 요건·우대 여부는 구분되지 않음
+1,MongoDB,UNSPECIFIED,유예린,사용 기술 목록에 소개되어 있고 자격 요건·우대 여부는 구분되지 않음
+1,Hadoop,UNSPECIFIED,유예린,사용 기술 목록에 소개되어 있고 자격 요건·우대 여부는 구분되지 않음
+1,Redis,UNSPECIFIED,유예린,사용 기술 목록에 소개되어 있고 자격 요건·우대 여부는 구분되지 않음
+1,Kafka,UNSPECIFIED,유예린,사용 기술 목록에 소개되어 있고 자격 요건·우대 여부는 구분되지 않음
+5,빅데이터 처리,UNSPECIFIED,유예린,경험 소개에 나오며 지원 자격이나 우대 요건으로 구분되지 않음
+5,데이터 웨어하우징,UNSPECIFIED,유예린,경험 소개에 나오며 지원 자격이나 우대 요건으로 구분되지 않음
+5,실시간 데이터 스트리밍,UNSPECIFIED,유예린,경험 소개에 나오며 지원 자격이나 우대 요건으로 구분되지 않음
+5,AI/ML,UNSPECIFIED,유예린,본문의 머신러닝과 AI/ML 표기를 같은 기술로 묶었으며 업무·경험 소개에만 나옴
+5,데이터 파이프라인,PREFERRED,유예린,우대 항목에서 구축·운영 경험 또는 높은 이해도를 명시함
+5,마이크로서비스 아키텍처,REQUIRED,유예린,지원 요건에서 서비스 간 통신과 함께 높은 이해도를 요구함
+5,REST,REQUIRED,유예린,지원 요건에서 서비스 간 통신과 함께 높은 이해도를 요구함
+5,gRPC,REQUIRED,유예린,지원 요건에서 서비스 간 통신과 함께 높은 이해도를 요구함
+5,Code Level Architecture,PREFERRED,유예린,우대 항목에 이해도가 있는 경우를 명시함
+5,layered architecture,PREFERRED,유예린,우대 항목에서 Code Level Architecture의 예시로 명시함
+5,clean architecture,PREFERRED,유예린,우대 항목에서 Code Level Architecture의 예시로 명시함
+5,Kubernetes,PREFERRED,유예린,우대 항목에서 클라우드 환경 운영 경험의 예시로 명시함
+5,AWS,PREFERRED,유예린,우대 항목에서 클라우드 환경 운영 경험의 예시로 명시함
+5,GCP,PREFERRED,유예린,우대 항목에서 클라우드 환경 운영 경험의 예시로 명시함
+11,WebView,UNSPECIFIED,유예린,업무 설명에서 서비스 구현 방식으로 나오며 요건·우대 여부는 구분되지 않음
+11,ML Ops,UNSPECIFIED,유예린,담당 서비스 소개에 나오며 요건·우대 여부는 구분되지 않음
+11,React,PREFERRED,유예린,우대 항목에서 SPA 프레임워크 사용 능숙도를 언급하며 예시로 명시함
+11,Vue,PREFERRED,유예린,우대 항목에서 SPA 프레임워크 사용 능숙도를 언급하며 예시로 명시함
+11,Angular,PREFERRED,유예린,우대 항목에서 SPA 프레임워크 사용 능숙도를 언급하며 예시로 명시함
+11,TypeScript,PREFERRED,유예린,우대 항목에서 JavaScript 정적 타입 분석 경험에 사용 기술로 명시함
+11,Flow,PREFERRED,유예린,우대 항목에서 JavaScript 정적 타입 분석 경험에 사용 기술로 명시함
+11,JavaScript,PREFERRED,유예린,정적 타입 분석 경험의 대상 언어로 우대 항목에 명시함
+11,Next.js,UNSPECIFIED,유예린,회사 사용 기술 목록에만 나오며 요건·우대 여부는 구분되지 않음
+11,Tanstack Query,UNSPECIFIED,유예린,회사 사용 기술 목록에만 나오며 요건·우대 여부는 구분되지 않음
+11,Jotai,UNSPECIFIED,유예린,회사 사용 기술 목록에만 나오며 요건·우대 여부는 구분되지 않음
+11,Vanilla Extract,UNSPECIFIED,유예린,회사 사용 기술 목록에만 나오며 요건·우대 여부는 구분되지 않음
+11,Emotion,UNSPECIFIED,유예린,회사 사용 기술 목록에만 나오며 요건·우대 여부는 구분되지 않음
+11,Yarn Berry,UNSPECIFIED,유예린,회사 사용 기술 목록에만 나오며 요건·우대 여부는 구분되지 않음
+11,PNPM,UNSPECIFIED,유예린,회사 사용 기술 목록에만 나오며 요건·우대 여부는 구분되지 않음
+11,Vite,UNSPECIFIED,유예린,회사 사용 기술 목록에만 나오며 요건·우대 여부는 구분되지 않음
+11,ESBuild,UNSPECIFIED,유예린,회사 사용 기술 목록에만 나오며 요건·우대 여부는 구분되지 않음
+11,SWC,UNSPECIFIED,유예린,회사 사용 기술 목록에만 나오며 요건·우대 여부는 구분되지 않음
+11,GitHub Actions,UNSPECIFIED,유예린,회사 사용 기술 목록에만 나오며 요건·우대 여부는 구분되지 않음
+14,React,REQUIRED,유예린,지원 요건에서 React 기반 제품·서비스 제작 경험을 요구함
+14,es-toolkit,REQUIRED,유예린,지원 요건에서 선언적 개발의 예시로 명시함
+14,ts-pattern,REQUIRED,유예린,지원 요건에서 선언적 개발의 예시로 명시함
+14,함수형 프로그래밍,REQUIRED,유예린,지원 요건에서 선언적 개발의 예시로 명시함
+14,에이전트 하네스,REQUIRED,유예린,지원 요건에서 에이전트가 일하기 쉬운 하네스에 대한 고민을 요구함
+14,LLM,REQUIRED,유예린,지원 요건에서 업무 전반에 활용할 AI 도구의 예시로 명시함
+14,MCP,REQUIRED,유예린,지원 요건에서 업무 전반에 활용할 AI 도구의 예시로 명시함
+14,AI 에이전트,REQUIRED,유예린,지원 요건에서 업무 전반에 활용할 AI 도구의 예시로 명시함
+14,GraphQL,PREFERRED,유예린,우대 항목에서 GraphQL 클라이언트 사용 경험의 범주로 명시함
+14,Relay,PREFERRED,유예린,우대 항목에서 GraphQL 클라이언트의 예시로 명시함
+14,Apollo,PREFERRED,유예린,우대 항목에서 GraphQL 클라이언트의 예시로 명시함
+14,urql,PREFERRED,유예린,우대 항목에서 GraphQL 클라이언트의 예시로 명시함
+23,Kafka,REQUIRED,유예린,운영 경험과 내부 동작 이해를 지원 요건에서 명시함
+23,Flink,UNSPECIFIED,유예린,팀의 기술 목록에만 소개되며 지원 요건·우대 요건은 구분되지 않음
+23,CDC,UNSPECIFIED,유예린,팀의 기술 목록에만 소개되며 지원 요건·우대 요건은 구분되지 않음
+23,Kafka Connect,PREFERRED,유예린,플러그인 개발 경험을 우대 항목에서 명시함
+23,ClickHouse,UNSPECIFIED,유예린,팀의 기술 목록에만 소개되며 지원 요건·우대 요건은 구분되지 않음
+23,OpenTelemetry,UNSPECIFIED,유예린,팀의 기술 목록에만 소개되며 지원 요건·우대 요건은 구분되지 않음
+23,Langfuse,UNSPECIFIED,유예린,팀의 기술 목록에만 소개되며 지원 요건·우대 요건은 구분되지 않음
+23,JVM,REQUIRED,유예린,JVM 기반 언어 개발과 GC·메모리 문제 분석을 지원 요건에서 명시함
+23,GC,REQUIRED,유예린,분석 경험을 지원 요건에서 명시함
+23,Linux,REQUIRED,유예린,시스템 지식 요건의 구체적 예시로 명시함
+23,ISR,REQUIRED,유예린,Kafka 내부 동작 이해 요건의 예시로 명시함
+23,controller,REQUIRED,유예린,Kafka 내부 동작 이해 요건의 예시로 명시함
+23,consumer group,REQUIRED,유예린,Kafka 내부 동작 이해 요건의 예시로 명시함
+23,replication,REQUIRED,유예린,Kafka 내부 동작 이해 요건의 예시로 명시함
+23,Ansible,PREFERRED,유예린,배포·업그레이드 자동화 경험을 우대 항목에서 명시함
+23,MirrorMaker2,PREFERRED,유예린,미러링 설계·운영 경험을 우대 항목에서 명시함
+23,Spring Boot,PREFERRED,유예린,Kafka Client 활용 경험을 우대 항목에서 환경 예시로 명시함
+23,Kafka Client,PREFERRED,유예린,활용 또는 가이드 제공 경험을 우대 항목에서 명시함
+24,MySQL,REQUIRED,유예린,지원 요건에서 MySQL 경험을 특히 요구함
+24,MongoDB,PREFERRED,유예린,지원 요건의 우대 항목에서 운영 경험을 명시함
+24,MariaDB,REQUIRED,유예린,MySQL 경험 요건의 괄호 안에 구체적으로 명시함
+24,SQL,REQUIRED,유예린,지원 요건에서 SQL 튜닝 가능 여부를 요구함
+24,Python,PREFERRED,유예린,운영 자동화 스크립트 개발 경험을 우대 항목에서 명시함
+24,PostgreSQL,PREFERRED,유예린,지원 요건의 우대 항목에서 운영 경험을 명시함
+24,클라우드,PREFERRED,유예린,클라우드 환경 운영 경험을 우대 항목에서 명시하며 제공자는 특정하지 않음
+31,API,UNSPECIFIED,유예린,업무 소개에서 시나리오 기반 자동화에 나오며 지원 요건·우대 요건은 구분되지 않음
+31,테스트 커버리지,REQUIRED,유예린,지원 요건에서 프로젝트 일정과 함께 효율적으로 관리한 경험을 요구함
+33,,,유예린,테스트 유형과 업무 절차는 나오지만 구체적인 도구·언어·프레임워크·서비스명은 없음

@@ -1,0 +1,79 @@
+{
+  "postingId": 11,
+  "title": "Frontend Developer",
+  "company": "토스",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2236,
+    "completion_tokens": 257,
+    "total_tokens": 2493,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 3643,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.",
+      "quoteStart": 1040,
+      "quoteEnd": 1089
+    },
+    {
+      "competencyId": 10,
+      "skill": "Vue",
+      "requirementType": "REQUIRED",
+      "quote": "React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.",
+      "quoteStart": 1040,
+      "quoteEnd": 1089
+    },
+    {
+      "competencyId": 10,
+      "skill": "Angular",
+      "requirementType": "REQUIRED",
+      "quote": "React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.",
+      "quoteStart": 1040,
+      "quoteEnd": 1089
+    },
+    {
+      "competencyId": 3,
+      "skill": "TypeScript",
+      "requirementType": "PREFERRED",
+      "quote": "TypeScript, Flow를 이용한 JavaScript 정적 타입 분석을 경험해보신 분이면 좋아요.",
+      "quoteStart": 1090,
+      "quoteEnd": 1147
+    },
+    {
+      "competencyId": 3,
+      "skill": "Flow",
+      "requirementType": "PREFERRED",
+      "quote": "TypeScript, Flow를 이용한 JavaScript 정적 타입 분석을 경험해보신 분이면 좋아요.",
+      "quoteStart": 1090,
+      "quoteEnd": 1147
+    },
+    {
+      "competencyId": 8,
+      "skill": "Next.js",
+      "requirementType": "UNSPECIFIED",
+      "quote": "토스가 사용하는 기술\n\n코어: React, TypeScript, Next.js",
+      "quoteStart": 2074,
+      "quoteEnd": 2117
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.\"},{\"competencyId\":10,\"skill\":\"Vue\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.\"},{\"competencyId\":10,\"skill\":\"Angular\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.\"},{\"competencyId\":3,\"skill\":\"TypeScript\",\"requirementType\":\"PREFERRED\",\"quote\":\"TypeScript, Flow를 이용한 JavaScript 정적 타입 분석을 경험해보신 분이면 좋아요.\"},{\"competencyId\":3,\"skill\":\"Flow\",\"requirementType\":\"PREFERRED\",\"quote\":\"TypeScript, Flow를 이용한 JavaScript 정적 타입 분석을 경험해보신 분이면 좋아요.\"},{\"competencyId\":8,\"skill\":\"Next.js\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"토스가 사용하는 기술\\n\\n코어: React, TypeScript, Next.js\"}]}"
+}
