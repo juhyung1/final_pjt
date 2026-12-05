@@ -42,6 +42,7 @@
 | 2026-12-06 | 프론트엔드 TS·Tailwind 이관: 분석 | 직무 분석(S-10), 근거 패널(S-11), 변화 흐름 카드(S-16)와 `api/analyses`·`analysisTimeline` 을 TypeScript·Tailwind 로 옮기고 EvidencePanel·AnalysisTimelineCard 를 하위 컴포넌트·composable 로 나눴다. 새 토큰 요청(danger-soft)·시트 기준 1024px 등 확인 필요 포함 | [변경 기록](changes/2026-12-06-프론트엔드-TS-Tailwind-이관-분석.md) · [트러블슈팅](troubleshooting/2026-12-06-프론트엔드-분석-이관-브리핑-링크와-테스트-import.md) |
 | 2026-12-06 | 프론트엔드 TS·Tailwind 이관: 실험 | 실험 목록·상세·제안·회고·비교(S-12~S-16)와 `api/experiments`·`api/compare`·`useAiJob`·AiStatus 를 TypeScript·Tailwind 로 옮기고 화면을 composable·하위 컴포넌트로 나눴다. 공통 푸터(AppFooter)를 더했다. 푸터 문구·토큰 추가(danger-soft) 등 확인 필요 포함 | [변경 기록](changes/2026-12-06-프론트엔드-TS-Tailwind-이관-실험.md) · [트러블슈팅](troubleshooting/2026-12-06-프론트엔드-실험-이관-규칙-위반-고친-것.md) |
 | 2026-12-06 | 프론트엔드 TS·Tailwind 이관: 공고·직무·자소서 | 공고 검색(S-19 등록·실시간)·상세(S-20)·관심 공고/지원 현황(S-21)·직무 목록/상세/경험 공백(S-17·S-18·S-22)·자소서(S-35)와 공고·스크랩·지원 상태·직무·자소서 API 9개를 TypeScript·Tailwind 로 옮기고 화면을 composable·하위 컴포넌트로 나눴다. 토큰 추가 제안(danger-soft)·반응형 기준 변경 등 확인 필요 포함 | [변경 기록](changes/2026-12-06-프론트엔드-TS-Tailwind-이관-공고.md) · [트러블슈팅](troubleshooting/2026-12-06-프론트엔드-공고-이관-정규식-단언-초기화.md) |
+| 2026-12-06 | 프론트엔드 TS·Tailwind 이관: 홈·계정·일정·공유·팀·GitHub | 홈(S-05)·로그인·가입·마이·공개 프로필(S-01~S-04)·역할 희망 카드(S-28)·일정(S-34)·공유 관리·결과(S-31·S-32)·팀(S-30)·GitHub 연결(S-33)·NotFound 와 관련 API 15개를 TypeScript·Tailwind 로 옮기고 화면을 composable·하위 컴포넌트로 나눴다. W3-01 팔로우 코드는 건드리지 않음, 확인 필요 포함 | [변경 기록](changes/2026-12-06-프론트엔드-TS-Tailwind-이관-홈-계정-일정-공유-팀.md) · [트러블슈팅](troubleshooting/2026-12-06-프론트엔드-홈-계정-일정-이관-고친-것.md) |
 
 ## 테스트·점검
 
@@ -64,6 +65,7 @@
 - 2026-12-06 [프론트엔드 분석 이관: 브리핑 링크 조회의 감시 시작 시점, node 테스트가 읽는 `.ts` 조건](troubleshooting/2026-12-06-프론트엔드-분석-이관-브리핑-링크와-테스트-import.md): 분리한 컴포넌트에서 `watch` 가 첫 값에 안 도는 문제(처음 방식 버림), `.ts` 로 옮긴 파일의 값 import 제약
 - 2026-12-06 [프론트엔드 실험 이관: 수락 검사 값, 타입 단언·클래스 이어 붙이기·임의 값, hover/checked 순서](troubleshooting/2026-12-06-프론트엔드-실험-이관-규칙-위반-고친-것.md): 커밋 전에 방식을 바꾼 기록
 - 2026-12-06 [프론트엔드 공고 이관: 라우트 정규식 역슬래시, 이벤트 단언, 모달 초기화 시점](troubleshooting/2026-12-06-프론트엔드-공고-이관-정규식-단언-초기화.md): 브라우저 확인 중 고친 1건과 커밋 전에 방식을 바꾼 2건
+- 2026-12-06 [프론트엔드 홈·계정·일정 이관: 학습 단계 null 유지, 공통 카드 슬롯·기본 모양, 단언 없는 체크 칸, dev 서버 mock 상태](troubleshooting/2026-12-06-프론트엔드-홈-계정-일정-이관-고친-것.md): 커밋 전에 방식을 바꾼 4건
 - 주요 주제: 행 잠금 순서와 경합, MySQL·H2 차이, 테스트 공유 컨텍스트(`csrf()`), 늦게 온 응답
 
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)
