@@ -17,7 +17,7 @@ import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseTextarea from '@/components/base/BaseTextarea.vue'
 
 // S-34 일정 만들기·고치기 입력창 (JL20). 입력값은 이 안에서만 들고, 저장 버튼을 누르면 submit 으로 값을 부모에 넘긴다.
-// 검사·요청·번호표는 부모(ScheduleView)가 scheduleFlows.js 로 한다. 이 컴포넌트는 칸 그리기와 오류 문구 보이기만 한다.
+// 검사·요청·번호표는 부모(ScheduleView)가 scheduleFlows.ts 로 한다. 이 컴포넌트는 칸 그리기와 오류 문구 보이기만 한다.
 // schedule 이 있으면 고치기, 없으면 새 일정(defaultDate 가 날짜 기본값)이다. 열릴 때마다 입력을 새로 채우되,
 // 저장하다 실패해 남겨 둔 입력(draft)이 있으면 그것을 되돌린다(저장하는 동안 Esc·×로 닫았다가 실패해도 입력을 잃지 않게).
 const open = defineModel({ type: Boolean, default: false })

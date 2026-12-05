@@ -20,7 +20,7 @@ import {
   isScheduleTime,
   isScheduleType,
   SCHEDULE_ERROR_MESSAGES,
-} from '../scheduleRules.js'
+} from '../scheduleRules.ts'
 
 const RANGE_MAX_DAYS = 366
 

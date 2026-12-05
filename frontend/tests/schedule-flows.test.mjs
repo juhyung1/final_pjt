@@ -9,7 +9,7 @@ import {
   runSaveSchedule,
   selectDraftTarget,
   selectScheduleMonth,
-} from '../src/api/scheduleFlows.js'
+} from '../src/api/scheduleFlows.ts'
 
 // S-34 내 일정의 겹친 요청 규칙을 직접 확인한다 (화면·네트워크 없이). 순서는 Promise 를 손으로 풀어 만든다.
 
