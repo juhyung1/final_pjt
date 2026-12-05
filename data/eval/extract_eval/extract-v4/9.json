@@ -1,0 +1,95 @@
+{
+  "postingId": 9,
+  "title": "커머스 백엔드 개발자 (상품/주문/회원/파트너)",
+  "company": "컬리",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v4",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1705,
+    "completion_tokens": 312,
+    "total_tokens": 2017,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 4136,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "Java / JPA / Spring Boot 프레임워크 기반 개발 경험을 보유하신 분",
+      "quoteStart": 703,
+      "quoteEnd": 750
+    },
+    {
+      "competencyId": 1,
+      "skill": "JPA",
+      "requirementType": "REQUIRED",
+      "quote": "Java / JPA / Spring Boot 프레임워크 기반 개발 경험을 보유하신 분",
+      "quoteStart": 703,
+      "quoteEnd": 750
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring Boot",
+      "requirementType": "REQUIRED",
+      "quote": "Java / JPA / Spring Boot 프레임워크 기반 개발 경험을 보유하신 분",
+      "quoteStart": 703,
+      "quoteEnd": 750
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "Kafka 기반 비동기 처리 개발 역량 보유하신 분",
+      "quoteStart": 751,
+      "quoteEnd": 779
+    },
+    {
+      "competencyId": 1,
+      "skill": "AWS",
+      "requirementType": "PREFERRED",
+      "quote": "AWS를 포함한 Cloud Native, AWS Serverless 기능 기반 서비스 개발 및 운영 경험이 있으신 분",
+      "quoteStart": 924,
+      "quoteEnd": 989
+    },
+    {
+      "competencyId": 1,
+      "skill": "Redis",
+      "requirementType": "PREFERRED",
+      "quote": "Redis, BigQuery 등의 다양한 데이터베이스 활용 경험이 있으신 분",
+      "quoteStart": 990,
+      "quoteEnd": 1032
+    },
+    {
+      "competencyId": 1,
+      "skill": "BigQuery",
+      "requirementType": "PREFERRED",
+      "quote": "Redis, BigQuery 등의 다양한 데이터베이스 활용 경험이 있으신 분",
+      "quoteStart": 990,
+      "quoteEnd": 1032
+    },
+    {
+      "competencyId": 1,
+      "skill": "Datadog",
+      "requirementType": "PREFERRED",
+      "quote": "Datadog 을 활용한 모니터링 경험을 보유하신 분",
+      "quoteStart": 1060,
+      "quoteEnd": 1089
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Java\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java / JPA / Spring Boot 프레임워크 기반 개발 경험을 보유하신 분\"},{\"competencyId\":1,\"skill\":\"JPA\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java / JPA / Spring Boot 프레임워크 기반 개발 경험을 보유하신 분\"},{\"competencyId\":1,\"skill\":\"Spring Boot\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java / JPA / Spring Boot 프레임워크 기반 개발 경험을 보유하신 분\"},{\"competencyId\":1,\"skill\":\"Kafka\",\"requirementType\":\"REQUIRED\",\"quote\":\"Kafka 기반 비동기 처리 개발 역량 보유하신 분\"},{\"competencyId\":1,\"skill\":\"AWS\",\"requirementType\":\"PREFERRED\",\"quote\":\"AWS를 포함한 Cloud Native, AWS Serverless 기능 기반 서비스 개발 및 운영 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"Redis\",\"requirementType\":\"PREFERRED\",\"quote\":\"Redis, BigQuery 등의 다양한 데이터베이스 활용 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"BigQuery\",\"requirementType\":\"PREFERRED\",\"quote\":\"Redis, BigQuery 등의 다양한 데이터베이스 활용 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"Datadog\",\"requirementType\":\"PREFERRED\",\"quote\":\"Datadog 을 활용한 모니터링 경험을 보유하신 분\"}]}"
+}
