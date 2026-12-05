@@ -38,6 +38,7 @@
 | 날짜 | 작업 | 요약 | 기록 |
 |---|---|---|---|
 | 2026-12-03 | W3-02 게시판 화면 S-23·S-24·S-25 | 빈 화면이던 세 화면을 만든다. S-23은 게시판 탭·직무·검색어·페이지를 주소에 두고 최신순 20개씩 보여 준다. S-25 후기 작성은 유예린과 공동 | [변경](changes/2026-12-03-게시판-화면.md) · [트러블슈팅](troubleshooting/2026-12-03-화면-늦은-응답-13건.md) |
+| 2026-12-06 | 프론트엔드 TS·Tailwind 이관 첫 단계 | 경험 기록(S-06·S-07·S-08)과 1분 체크인(S-09), 공통 GNB 를 TypeScript·Tailwind 로 옮기고 토큰(`tokens.css`)·글꼴·공통 UI(`components/common`)를 세웠다. preflight 를 쓰지 않는 이유와 남은 화면 목록 포함 | [변경 기록](changes/2026-12-06-프론트엔드-TS-Tailwind-이관-첫-단계.md) · [트러블슈팅](troubleshooting/2026-12-06-프론트엔드-Tailwind-레이어와-클래스-병합.md) |
 
 ## 테스트·점검
 
@@ -56,6 +57,7 @@
 ## 트러블슈팅
 
 - [트러블슈팅 기록 목록](troubleshooting/README.md): 소급 13건(PR #14~#90)과 W0-08b 작업 중 기록 1건. PR #120 리뷰 반영은 [Jira 키와 표 칸](troubleshooting/2026-12-04-소급-기록-jira-키와-표-칸.md). JL15·JL16 테이블 PR의 rebase 충돌은 [OWNERSHIP 행 충돌](troubleshooting/2026-12-05-OWNERSHIP-JL15-행-충돌.md). 위 표의 기록 열에서 작업별로 연결했다.
+- 2026-12-06 [프론트엔드 Tailwind 이관: 전역 CSS 레이어·클래스 병합·버튼 기본 모양](troubleshooting/2026-12-06-프론트엔드-Tailwind-레이어와-클래스-병합.md): 레이어 밖 CSS 가 유틸리티를 이김(처음 방식 버림), tailwind-merge 가 커스텀 토큰을 지움.
 - 주요 주제: 행 잠금 순서와 경합, MySQL·H2 차이, 테스트 공유 컨텍스트(`csrf()`), 늦게 온 응답
 
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)
