@@ -26,7 +26,7 @@
 - 상태·종류 값은 `varchar` + 값 목록(CHECK 또는 서버 검증)으로 둔다. 다이어그램의 따옴표 안이 허용 값이다. 12/03: 지금은 서버 검증만 두고, CHECK 추가는 WD-02에서 재검토한다.
 - 문자셋은 `utf8mb4`. 비밀번호는 해시만 저장한다.
 - 공공데이터 원천 테이블(ncs_unit, baseline_job_ability)은 읽기 전용으로 적재만 한다.
-- 탈퇴 시 개인 기록(경험·체크인·분석·실험·회고·스크랩)은 삭제하고 계정은 비활성화한다(명세서 16.4절). 게시글·댓글은 남기고 작성자를 '탈퇴한 사용자'로 표시한다(11/30 결정). users 행은 남으므로 author_id FK는 그대로 둔다.
+- 탈퇴 시 개인 기록(경험·체크인·분석·실험·회고·스크랩·지원 상태·내 일정)과 GitHub 연결 정보는 삭제하고 계정은 비활성화한다(명세서 16.4절). 게시글·댓글은 남기고 작성자를 '탈퇴한 사용자'로 표시한다(11/30 결정). users 행은 남으므로 author_id FK는 그대로 둔다.
 
 ---
 
@@ -573,10 +573,10 @@ erDiagram
   }
 ```
 
-- application은 (user_id, posting_id)가 유일해서 한 사람이 한 공고에 지원 상태 1건만 가진다(`PUT`으로 만들고 바꾼다). status는 DB CHECK 없이 서버가 검사한다. applied_at은 지원일을 기록할 때만 채운다(언제 채우는지는 구현 때 정한다).
+- application은 (user_id, posting_id)가 유일해서 한 사람이 한 공고에 지원 상태 1건만 가진다(`PUT`으로 만들고 바꾼다). status는 DB CHECK 없이 서버가 검사한다. applied_at은 사용자가 보낸 지원일(날짜)만 저장한다. 서버가 대신 채우지 않고, PLANNED에는 지원일을 둘 수 없다.
 - user_schedule은 INDEX(user_id, schedule_date)로 내 일정을 날짜 범위로 빠르게 읽고, INDEX(schedule_date)로 날짜별 알림 대상을 찾는다. type은 DB CHECK 없이 서버가 검사한다. posting_id는 일정에 공고를 연결할 때만 채운다.
 - 공고 FK(application.posting_id, user_schedule.posting_id)는 scrap과 같이 ON DELETE 없이 둔다. 지원 상태나 일정이 연결된 공고는 지울 수 없고, 운영자 공고 삭제(`AdminPostingService.delete`)가 그 FK 오류를 409 `POSTING_IN_USE`로 바꿔 답한다(테스트로 확인). 일정을 남기고 posting_id만 NULL로 바꾸는 방식은 쓰지 않았다(비교는 변경 기록).
-- 탈퇴 시 삭제와 마감 D-1 알림(같은 알림을 두 번 보내지 않는 dedupe 포함)은 이인지 담당이다. 이 문서는 알림 테이블을 정의하지 않는다.
+- 탈퇴하면 `WithdrawalService`가 내 application·user_schedule 행을 지운다(12/05 구현). 마감 D-1 알림(같은 알림을 두 번 보내지 않는 dedupe 포함)은 이인지 담당이고 아직 없다. 이 문서는 알림 테이블을 정의하지 않는다.
 
 ---
 
@@ -640,7 +640,7 @@ erDiagram
 | JL15 share_link, JL16 oauth_account·evidence_link 3개 추가 (WD-01) | 멘토 읽기 전용 공유와 GitHub 연결. 설계는 [JL15·JL16 설계 2.5·3.7](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md). share_link는 token_hash(SHA-256)만 저장하고, oauth_account에는 토큰 칸이 없다. 운영 DB는 `backend/migrations/2026-12-05-jl15-jl16-tables.sql`. 12/05 |
 | 알림 notification 추가 (WD-01) | 피드백·팀 합류·댓글·팔로우·AI 작업 완료 알림. 이벤트 리스너가 커밋 뒤에 만든다. dedupe_key는 마감 D-1 스케줄러 중복 방지용. 운영 DB는 `backend/migrations/2026-12-06-notification.sql`. 변경 기록은 [알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md) (12/04) |
 | skill_tag_suggestion 추가, ai_job.experience_id 추가 (WD-01) | 경험→역량 추천(B1)을 저장하고 수락·거절을 기록한다. experience_id는 FK 없이 SKILL_TAG 작업의 대상 경험을 가리킨다. 변경 기록은 [역량 추천](inji0212/changes/2026-12-07-WD-01-역량-추천.md), 운영 DB는 `backend/migrations/2026-12-07-skill-tag-suggestion.sql` (12/07) |
-| JL19 application, JL20 user_schedule 2개 추가 (WD-03) | 지원 상태 관리와 내 일정. ⑧에 그렸고 12/05에 만들었다. status·type은 DB CHECK 없이 서버가 검사한다. 공고 FK는 ON DELETE 없음. 탈퇴 삭제와 마감 D-1 알림은 이인지 담당. 운영 DB는 `backend/migrations/2026-12-05-application-user-schedule.sql`. 12/04 이인지 제안·유예린 결정 |
+| JL19 application, JL20 user_schedule 2개 추가 (WD-03) | 지원 상태 관리와 내 일정. ⑧에 그렸고 12/05에 만들었다. status·type은 DB CHECK 없이 서버가 검사한다. 공고 FK는 ON DELETE 없음. 탈퇴 삭제는 12/05에 구현(`WithdrawalService`), 마감 D-1 알림은 이인지 담당. 운영 DB는 `backend/migrations/2026-12-05-application-user-schedule.sql`. 12/04 이인지 제안·유예린 결정 |
 
 ## 여유 시 테이블 (지금은 만들지 않음)
 
