@@ -1,7 +1,19 @@
 // 직무 하나의 "전후 비교 타임라인"(JL10 확장, S-16 카드)을 만드는 순수 함수 모음.
 // GET /analyses(분석 이력)와 GET /experiments(실험 목록)를 읽은 값으로 점 목록을 만든다. 서버·화면·axios 를 모른다.
-// 그래서 node 테스트(frontend/tests)가 그대로 불러 쓴다. 문구(라벨)는 화면이 api/analyses.js 로 붙인다.
+// 그래서 node 테스트(frontend/tests)가 그대로 불러 쓴다. 문구(라벨)는 화면이 api/analyses.ts 로 붙인다.
 // 설계: docs/ares-0410/decisions/2026-12-03-JL10-확장-타임라인-설계.md (2026-12-03 결정 A)
+// node 테스트가 `.ts` 를 그대로 불러 쓴다(Node 의 타입 지우기). 그래서 enum 같은 타입 전용 문법과, 타입이 아닌 값 import 는 쓰지 않는다.
+import type {
+  PageResult,
+  Timeline,
+  TimelineAnalysis,
+  TimelineAxis,
+  TimelineScoreInput,
+  TimelineInput,
+  TimelineMarker,
+  TimelinePoint,
+  TimelineSegmentPoint,
+} from '@/types/analysis'
 
 // 한 번에 보이는 점 개수(최근 12개).
 export const VISIBLE_POINTS = 12
@@ -9,28 +21,28 @@ export const VISIBLE_POINTS = 12
 export const HISTORY_PAGE_SIZE = 50
 export const HISTORY_MAX_PAGES = 4
 
-const AXES = ['experience', 'preference']
+const AXES: TimelineAxis[] = ['experience', 'preference']
 
 // createdAt 은 시간대 없는 LocalDateTime 문자열이다. 소수 초 자릿수가 달라도 같은 길이로 맞춰서 글자 순서가 시간 순서가 되게 한다.
-function timeKey(text) {
+function timeKey(text: string | null | undefined): string {
   if (typeof text !== 'string' || text === '') return ''
   const [base, fraction = ''] = text.replace(' ', 'T').split('.')
   return `${base}.${fraction.padEnd(9, '0')}`
 }
 
 // 가로축 기준 날짜(분석 기간의 끝). 기간이 없으면 만든 날짜로 대신한다.
-function axisDate(analysis) {
+function axisDate(analysis: TimelineAnalysis): string {
   return analysis.periodEnd || (analysis.createdAt ? analysis.createdAt.slice(0, 10) : '')
 }
 
-function compareAnalyses(a, b) {
+function compareAnalyses(a: TimelineAnalysis, b: TimelineAnalysis): number {
   const byDate = axisDate(a).localeCompare(axisDate(b))
   if (byDate !== 0) return byDate
   const byCreated = timeKey(a.createdAt).localeCompare(timeKey(b.createdAt))
   return byCreated !== 0 ? byCreated : a.id - b.id
 }
 
-const toNumberOrNull = (value) =>
+const toNumberOrNull = (value: unknown): number | null =>
   value === null || value === undefined || Number.isNaN(Number(value)) ? null : Number(value)
 
 /**
@@ -41,14 +53,6 @@ const toNumberOrNull = (value) =>
  *   STALE(그 뒤 기록이 바뀜)은 선에 남기고 상태만 단다.
  * - 최근 limit 개만 보인다. 더 오래된 개수는 hiddenCount 다.
  * - 실험 표시: 이 직무 실험의 beforeSnapshotId → START, afterSnapshotId → COMPLETE. 이력에 없는 분석 id 는 뺀다.
- * @param {{
- *   analyses: Array<{id:number, status:string, periodStart:string|null, periodEnd:string|null, createdAt:string|null,
- *     scores:Array<{jobRoleId:number, experienceScore:number|null, preferenceScore:number|null, holdReason:string|null}>}>,
- *   experiments?: Array<{id:number, jobRoleId:number|null, task?:string, status?:string, beforeSnapshotId:number|null, afterSnapshotId:number|null}>,
- *   jobRoleId: number,
- *   currentExperimentId?: number|string|null,
- *   limit?: number,
- * }} input
  */
 export function buildTimeline({
   analyses,
@@ -56,11 +60,11 @@ export function buildTimeline({
   jobRoleId,
   currentExperimentId = null,
   limit = VISIBLE_POINTS,
-}) {
+}: TimelineInput): Timeline {
   const roleId = Number(jobRoleId)
   const currentId = currentExperimentId === null ? null : Number(currentExperimentId)
 
-  const rows = []
+  const rows: { analysis: TimelineAnalysis; score: TimelineScoreInput }[] = []
   for (const analysis of analyses ?? []) {
     const score = (analysis.scores ?? []).find((s) => Number(s.jobRoleId) === roleId)
     if (!score) continue
@@ -69,8 +73,8 @@ export function buildTimeline({
   rows.sort((a, b) => compareAnalyses(a.analysis, b.analysis))
 
   // 분석 id → 이 직무 실험의 표시. 같은 분석에 여러 실험이 걸릴 수 있다.
-  const markersByAnalysis = new Map()
-  const addMarker = (analysisId, marker) => {
+  const markersByAnalysis = new Map<number, TimelineMarker[]>()
+  const addMarker = (analysisId: number | null | undefined, marker: TimelineMarker) => {
     if (analysisId === null || analysisId === undefined) return
     const list = markersByAnalysis.get(analysisId) ?? []
     list.push(marker)
@@ -88,7 +92,7 @@ export function buildTimeline({
   }
 
   const shown = rows.slice(Math.max(0, rows.length - limit))
-  const points = shown.map(({ analysis, score }) => {
+  const points: TimelinePoint[] = shown.map(({ analysis, score }) => {
     const status = analysis.status ?? 'CURRENT'
     return {
       analysisId: analysis.id,
@@ -123,13 +127,14 @@ export function buildTimeline({
 /**
  * 한 축의 선 조각. 값이 없거나 선에서 빠진 점에서 끊는다(끊긴 점 사이를 이어 그리지 않는다).
  * 조각마다 { index, value } 목록이고, index 는 points 안의 자리(가로 위치)다. 한 점짜리 조각은 점만 찍힌다.
- * @param {ReturnType<typeof buildTimeline>['points']} points
- * @param {'experience'|'preference'} axis
  */
-export function lineSegments(points, axis) {
+export function lineSegments(
+  points: TimelinePoint[],
+  axis: TimelineAxis,
+): TimelineSegmentPoint[][] {
   if (!AXES.includes(axis)) throw new Error(`알 수 없는 축: ${axis}`)
-  const segments = []
-  let current = []
+  const segments: TimelineSegmentPoint[][] = []
+  let current: TimelineSegmentPoint[] = []
   points.forEach((point, index) => {
     const value = point[axis]
     if (point.line && value !== null) {
@@ -147,17 +152,17 @@ export function lineSegments(points, axis) {
  * 여러 쪽으로 나뉜 목록을 상한까지 읽는다. fetchPage(page) 는 { content, totalElements } 를 돌려준다.
  * 다 읽었으면 truncated=false, 상한(maxPages)에서 멈췄는데 더 있으면 truncated=true.
  * 쪽을 읽다 실패하면 그대로 던진다(일부만 보여 주지 않는다).
- * @param {(page: number) => Promise<{content: Array, totalElements?: number}>} fetchPage
- * @param {{ maxPages?: number }} [options]
- * @returns {Promise<{ items: Array, truncated: boolean }>}
  */
-export async function readAllPages(fetchPage, { maxPages = HISTORY_MAX_PAGES } = {}) {
-  const items = []
+export async function readAllPages<T>(
+  fetchPage: (page: number) => Promise<PageResult<T>>,
+  { maxPages = HISTORY_MAX_PAGES }: { maxPages?: number } = {},
+): Promise<{ items: T[]; truncated: boolean }> {
+  const items: T[] = []
   for (let page = 0; page < maxPages; page += 1) {
     const result = await fetchPage(page)
     const content = result?.content ?? []
     items.push(...content)
-    const total = Number.isFinite(result?.totalElements) ? result.totalElements : null
+    const total = Number.isFinite(result?.totalElements) ? (result.totalElements as number) : null
     // 빈 쪽이거나 총 개수만큼 모았으면 끝. 총 개수를 모르면 빈 쪽이 나올 때까지 읽는다.
     if (content.length === 0 || (total !== null && items.length >= total)) {
       return { items, truncated: false }
