@@ -23,7 +23,7 @@ function select(value: T) {
 const BOX_CLASSES = {
   soft: 'px-4 py-2.5 text-body-sm peer-checked:border-primary peer-checked:bg-primary-soft peer-checked:font-semibold peer-checked:text-primary',
   solid:
-    'h-11 w-12 text-body-md font-semibold text-ink peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white',
+    'h-11 w-12 font-number text-body-md font-semibold text-ink peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white',
 } as const
 </script>
 

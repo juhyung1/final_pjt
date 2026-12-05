@@ -11,7 +11,7 @@ const { title = '', as = 'section' } = defineProps<Props>()
   <component :is="as" class="flex flex-col gap-3 rounded-card border border-line-card bg-white p-6">
     <header v-if="title || $slots.header">
       <slot name="header">
-        <h2 class="text-title-sm font-bold text-ink">{{ title }}</h2>
+        <h2 class="font-heading text-title-sm font-bold text-ink">{{ title }}</h2>
       </slot>
     </header>
     <slot />

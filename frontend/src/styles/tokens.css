@@ -69,9 +69,8 @@
   --shadow-md: 0 4px 12px rgb(27 31 39 / 10%);
   --shadow-lg: 0 12px 32px rgb(27 31 39 / 18%);
 
-  /* 글꼴: 웹폰트는 내려받지 않고 설치된 글꼴만 쓴다 */
-  --font-family:
-    Pretendard, 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif;
+  /* 글꼴: 본문 글꼴은 아래 Figma 토큰(--ds-font-body)을 그대로 쓴다. 웹폰트는 index.html 에서 불러온다 */
+  --font-family: var(--ds-font-body);
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-md: 1rem;
@@ -94,4 +93,84 @@
   --container-max: 1280px;
   --header-height: 56px;
   --control-height: 40px;
+
+  /*
+   * ─── Figma 디자인 토큰(--ds-*) ───────────────────────────────────────────
+   * 출처: Figma "최종 화면 및 스크린 플로우"(파일 G3fAFOCpGuwUDiEyE3fL69, 노드 201:6362)의 경험 기록 흐름
+   * 화면(S-06·S-07·S-08/S-09)에서 2번 이상 반복해 쓰인 값. Tailwind 는 styles/main.css 의 @theme inline 으로
+   * 이 변수를 가리키므로(값을 다시 적지 않는다) 디자인 값은 이 파일 한 곳에서만 고친다.
+   * 위쪽의 --color-primary-600, --space-* 같은 기존 변수는 아직 안 옮긴 화면이 쓴다. 화면을 다 옮기면 지운다.
+   */
+
+  /* 색: 브랜드(Figma 변수 primary-600 / primary-50 / blue-800 의 값) */
+  --ds-color-primary: #4361ee;
+  --ds-color-primary-soft: #eef1fa;
+  --ds-color-primary-ink: #2a3fa8;
+
+  /* 색: 글자. 피그마에 변수가 없는 원시 hex 라 이름은 용도 기준으로 붙였다 */
+  --ds-color-ink: #112239;
+  --ds-color-ink-soft: #45576a;
+  --ds-color-ink-muted: #748498; /* 흰 배경 대비 3.8:1 — 작은 본문 글자에는 쓰지 않는다 */
+  --ds-color-ink-faint: #94a3b8; /* 목록 행 끝의 › 화살표 */
+  --ds-color-white: #ffffff;
+  --ds-color-required: #ff6b4a;
+
+  /* 색: 선과 면 */
+  --ds-color-line: #dde4ec; /* 입력칸·선택 버튼 테두리 */
+  --ds-color-line-card: #d9e7f4; /* 카드·보조 버튼 테두리 */
+  --ds-color-surface-soft: #f7fafd; /* 카드 안 보조 영역 */
+  --ds-color-chip-neutral: #eef1f5;
+
+  /* 색: 상태 */
+  --ds-color-danger-ink: #c2412b;
+  --ds-color-danger-line: #f3c7bd;
+  --ds-color-notice-soft: #fff6dd;
+  --ds-color-notice-line: #f2d68a;
+  --ds-color-notice-ink: #8a5a00;
+  --ds-color-success-soft: #e4f5ef;
+  --ds-color-success-ink: #138a72;
+
+  /*
+   * 글꼴. 제목 Gothic A1, 본문·버튼 IBM Plex Sans KR, 숫자 Manrope — index.html 의 Google Fonts 로 불러온다.
+   * 확인 필요: 위 Figma 화면의 글꼴 변수는 현재 제목 Jalnan 2, 본문 NanumSquare Neo, 컴포넌트 S-Core Dream 이다.
+   * 두 값이 다르다. 바꾸려면 이 세 줄과 index.html 의 글꼴 링크만 고치면 된다.
+   */
+  --ds-font-heading:
+    'Gothic A1', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif;
+  --ds-font-body:
+    'IBM Plex Sans KR', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic',
+    sans-serif;
+  --ds-font-number:
+    Manrope, 'IBM Plex Sans KR', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* 글자 굵기와 줄 간격 */
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-semibold: 600;
+  --ds-weight-bold: 700;
+  --ds-leading-body: 1.5;
+
+  /* 글자 크기 */
+  --ds-text-caption: 0.75rem; /* 12px */
+  --ds-text-label: 0.8125rem; /* 13px */
+  --ds-text-body-sm: 0.875rem; /* 14px */
+  --ds-text-body-md: 0.9375rem; /* 15px */
+  --ds-text-body-lg: 1rem; /* 16px */
+  --ds-text-title-sm: 1.0625rem; /* 17px */
+  --ds-text-title-md: 1.375rem; /* 22px */
+  --ds-text-display: 2.125rem; /* 34px */
+
+  /* 간격: Tailwind 의 p-4, gap-3.5 같은 클래스는 이 값의 배수(4px)다 */
+  --ds-spacing: 0.25rem;
+
+  /* 모서리 */
+  --ds-radius-control: 9px; /* 입력칸·버튼·선택 버튼 */
+  --ds-radius-row: 10px; /* 카드 안 행·안내 박스 */
+  --ds-radius-card: 12px;
+  --ds-radius-chip: 13px;
+  --ds-radius-modal: 16px;
+  --ds-radius-full: 9999px;
+
+  /* 그림자 */
+  --ds-shadow-modal: 0 12px 32px 0 rgb(0 0 0 / 16%);
 }

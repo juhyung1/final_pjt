@@ -27,7 +27,7 @@ const { onKeydown } = useModalFocus(open, dialogRef, close)
   <Teleport to="body">
     <div
       v-if="open"
-      class="fixed inset-0 z-modal flex items-center justify-center bg-overlay p-4"
+      class="fixed inset-0 z-modal flex items-center justify-center bg-scrim p-4"
       @mousedown.self="closeOnBackdrop && close()"
       @keydown="onKeydown"
     >
@@ -41,7 +41,7 @@ const { onKeydown } = useModalFocus(open, dialogRef, close)
       >
         <header v-if="title || $slots.header" class="flex items-center justify-between gap-3">
           <slot name="header">
-            <h2 :id="titleId" class="text-title-md font-bold text-ink">{{ title }}</h2>
+            <h2 :id="titleId" class="font-heading text-title-md font-bold text-ink">{{ title }}</h2>
           </slot>
           <BaseCloseButton @click="close" />
         </header>

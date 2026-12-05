@@ -21,7 +21,7 @@ defineEmits<{ (e: 'change', page: number): void }>()
     >
       이전
     </BaseButton>
-    <span class="text-label text-ink-soft">{{ page + 1 }} / {{ totalPages }}</span>
+    <span class="font-number text-label text-ink-soft">{{ page + 1 }} / {{ totalPages }}</span>
     <BaseButton
       variant="secondary"
       size="sm"

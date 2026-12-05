@@ -23,7 +23,7 @@ defineEmits<{
   <BaseCard>
     <template #header>
       <div class="flex items-center gap-2">
-        <h2 class="text-title-sm font-bold text-ink">체크인</h2>
+        <h2 class="font-heading text-title-sm font-bold text-ink">체크인</h2>
         <BaseChip>{{ checkins.length }}건</BaseChip>
         <BaseTextButton class="ml-auto" @click="$emit('add')">+ 체크인 추가</BaseTextButton>
       </div>

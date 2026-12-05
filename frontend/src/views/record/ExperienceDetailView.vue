@@ -54,7 +54,10 @@ const { record, loading, error, showUpdatedNotice, safeLink } = detail
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div class="flex min-w-0 flex-1 flex-col gap-1.5">
           <p class="text-caption font-semibold text-primary">경험 기록 · 상세</p>
-          <h1 class="line-clamp-2 text-display font-bold text-ink" :title="record.task">
+          <h1
+            class="line-clamp-2 font-heading text-display font-bold text-ink"
+            :title="record.task"
+          >
             {{ record.task }}
           </h1>
         </div>

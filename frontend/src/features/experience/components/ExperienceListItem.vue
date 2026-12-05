@@ -17,7 +17,7 @@ defineProps<Props>()
     class="relative flex items-center gap-4 rounded-card border border-line-card bg-white p-4.5"
   >
     <time
-      class="w-14 shrink-0 text-center text-body-md font-bold text-primary-ink"
+      class="w-14 shrink-0 text-center font-number text-body-md font-bold text-primary-ink"
       :datetime="item.doneDate"
       :title="item.doneDate"
     >
