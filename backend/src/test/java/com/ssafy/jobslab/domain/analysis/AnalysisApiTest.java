@@ -164,6 +164,10 @@ class AnalysisApiTest {
 				.andExpect(jsonPath("$.items[0].title").value("회원 API 만들기"))
 				.andExpect(jsonPath("$.items[0].competencies", hasSize(2)))
 				.andExpect(jsonPath("$.items[0].competencies[0].level").value(2))
+				// 역량 id 는 경험 id 가 아니라 태그한 역량(1, 4)이다
+				.andExpect(jsonPath("$.items[0].competencies[0].competencyId").value(1))
+				.andExpect(jsonPath("$.items[0].competencies[1].competencyId").value(4))
+				.andExpect(jsonPath("$.items[0].competencies[1].level").value(1))
 				.andExpect(jsonPath("$.items[1].sourceType").value("CHECKIN"))
 				.andExpect(jsonPath("$.items[1].retryIntent").isNumber())
 				.andExpect(jsonPath("$.nextQuestions", hasSize(0)));
