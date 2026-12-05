@@ -36,8 +36,9 @@
 - 네이밍: 컴포넌트 파일은 `PascalCase.vue`, TS 파일은 `camelCase.ts`, Boolean 변수는 `is`·`has`·`can` 접두사를 쓴다.
 
 ## 4. 기존 코드와의 관계
-- 앱 화면은 모두 옮겼다(2단계 끝). 도구(TypeScript 6.0, vue-tsc, Tailwind 4, clsx, tailwind-merge)와 ESLint·빌드 설정, 화면별 이관 현황은 [이관 기록](../docs/inji0212/changes/2026-12-06-프론트엔드-TS-Tailwind-이관-첫-단계.md)부터 이어진 기록(마지막: [커뮤니티·챌린지·운영](../docs/inji0212/changes/2026-12-06-프론트엔드-TS-Tailwind-이관-커뮤니티-챌린지-운영.md))에 있다. 남은 JS 는 `src/api/mock/` 뿐이다.
+- 앱 화면은 모두 옮겼다(2단계 끝). 도구(TypeScript 6.0, vue-tsc, Tailwind 4, clsx, tailwind-merge)와 ESLint·빌드 설정, 화면별 이관 현황은 [이관 기록](../docs/inji0212/changes/2026-12-06-프론트엔드-TS-Tailwind-이관-첫-단계.md)부터 이어진 기록(마지막: [최종 검수](../docs/inji0212/changes/2026-12-06-프론트엔드-TS-Tailwind-이관-최종-검수.md))에 있다. 남은 JS 는 `src/api/mock/` 뿐이고, 앱 TS 가 쓰는 `adapter.js` 의 타입은 `adapter.d.ts` 로 선언한다(`allowJs` 는 꺼 둠).
 - 디자인 값은 `src/styles/tokens.css` 의 `--ds-*` 에만 적는다. `src/styles/main.css` 의 `@theme inline` 이 이름만 붙인다. 토큰을 더하면 `src/utils/cn.ts` 의 토큰 이름 목록도 고친다.
 - 새 공통 UI 는 `components/common/` 에 만든다. 옛 `components/base/` 는 사용처가 없어져 지웠다.
-- 전역 CSS 는 `@layer base` 안에만 추가한다. 레이어 밖 CSS 는 Tailwind 유틸리티를 이긴다. preflight 는 쓰지 않으므로 맨 `<button>` 은 `BaseTextButton`·`BaseCloseButton` 을 쓴다.
+- 전역 CSS 는 `@layer base` 안에만 추가한다. 레이어 밖 CSS 는 Tailwind 유틸리티를 이긴다. preflight 는 쓰지 않으므로(켜면 체크박스 여백·버튼 안쪽 여백이 달라진다. 최종 검수 기록 참고) 맨 `<button>` 은 `BaseTextButton`·`BaseCloseButton` 을 쓴다.
+- 클래스에서 새 글꼴 굵기를 쓰면 `index.html` 의 Google Fonts 링크에도 그 굵기를 넣는다(없으면 가까운 굵기로 그려진다). 헤더 높이처럼 같은 값을 클래스와 CSS 변수에 이중으로 적지 않는다.
 - 아직 안 옮긴 파일(`api/mock/*.js`)은 방식을 따르되, 건드리는 김에 한꺼번에 바꾸지 않는다. 한 PR 에서 여러 화면을 옮기지 않는다.
