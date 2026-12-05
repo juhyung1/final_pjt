@@ -44,7 +44,7 @@ defineEmits<{
       />
     </ul>
     <div v-else class="rounded-row border border-line-card p-3.5 text-caption">
-      <p class="font-bold text-ink-muted">체크인이 없을 때</p>
+      <p class="font-bold text-ink">아직 체크인이 없어요.</p>
       <p class="text-ink-soft">1분만 남기면 분석이 더 정확해져요.</p>
     </div>
   </BaseCard>
