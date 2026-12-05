@@ -1,0 +1,143 @@
+{
+  "postingId": 12,
+  "title": "Frontend Platform Engineer",
+  "company": "토스",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v5a",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2470,
+    "completion_tokens": 468,
+    "total_tokens": 2938,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 6137,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 2,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "코어: React, TypeScript, Next.js",
+      "quoteStart": 2244,
+      "quoteEnd": 2274
+    },
+    {
+      "competencyId": 2,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "코어: React, TypeScript, Next.js",
+      "quoteStart": 2244,
+      "quoteEnd": 2274
+    },
+    {
+      "competencyId": 2,
+      "skill": "Next.js",
+      "requirementType": "REQUIRED",
+      "quote": "코어: React, TypeScript, Next.js",
+      "quoteStart": 2244,
+      "quoteEnd": 2274
+    },
+    {
+      "competencyId": 2,
+      "skill": "React-Query",
+      "requirementType": "REQUIRED",
+      "quote": "상태 관리: React-Query, Jotai",
+      "quoteStart": 2275,
+      "quoteEnd": 2300
+    },
+    {
+      "competencyId": 2,
+      "skill": "Jotai",
+      "requirementType": "REQUIRED",
+      "quote": "상태 관리: React-Query, Jotai",
+      "quoteStart": 2275,
+      "quoteEnd": 2300
+    },
+    {
+      "competencyId": 2,
+      "skill": "StyleX",
+      "requirementType": "REQUIRED",
+      "quote": "스타일링: StyleX, Vanilla Extract",
+      "quoteStart": 2301,
+      "quoteEnd": 2330
+    },
+    {
+      "competencyId": 2,
+      "skill": "Vanilla Extract",
+      "requirementType": "REQUIRED",
+      "quote": "스타일링: StyleX, Vanilla Extract",
+      "quoteStart": 2301,
+      "quoteEnd": 2330
+    },
+    {
+      "competencyId": 2,
+      "skill": "Yarn Berry",
+      "requirementType": "REQUIRED",
+      "quote": "패키지 매니저: Yarn Berry, PNPM",
+      "quoteStart": 2331,
+      "quoteEnd": 2356
+    },
+    {
+      "competencyId": 2,
+      "skill": "PNPM",
+      "requirementType": "REQUIRED",
+      "quote": "패키지 매니저: Yarn Berry, PNPM",
+      "quoteStart": 2331,
+      "quoteEnd": 2356
+    },
+    {
+      "competencyId": 2,
+      "skill": "Rspack",
+      "requirementType": "REQUIRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 2,
+      "skill": "Vite",
+      "requirementType": "REQUIRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 2,
+      "skill": "Rolldown",
+      "requirementType": "REQUIRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 2,
+      "skill": "SWC",
+      "requirementType": "REQUIRED",
+      "quote": "빌드: Rspack, Vite, Rolldown, SWC",
+      "quoteStart": 2357,
+      "quoteEnd": 2388
+    },
+    {
+      "competencyId": 7,
+      "skill": "GitHub Actions",
+      "requirementType": "REQUIRED",
+      "quote": "CI/CD: GitHub Actions",
+      "quoteStart": 2389,
+      "quoteEnd": 2410
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":2,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"코어: React, TypeScript, Next.js\"},{\"competencyId\":2,\"skill\":\"TypeScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"코어: React, TypeScript, Next.js\"},{\"competencyId\":2,\"skill\":\"Next.js\",\"requirementType\":\"REQUIRED\",\"quote\":\"코어: React, TypeScript, Next.js\"},{\"competencyId\":2,\"skill\":\"React-Query\",\"requirementType\":\"REQUIRED\",\"quote\":\"상태 관리: React-Query, Jotai\"},{\"competencyId\":2,\"skill\":\"Jotai\",\"requirementType\":\"REQUIRED\",\"quote\":\"상태 관리: React-Query, Jotai\"},{\"competencyId\":2,\"skill\":\"StyleX\",\"requirementType\":\"REQUIRED\",\"quote\":\"스타일링: StyleX, Vanilla Extract\"},{\"competencyId\":2,\"skill\":\"Vanilla Extract\",\"requirementType\":\"REQUIRED\",\"quote\":\"스타일링: StyleX, Vanilla Extract\"},{\"competencyId\":2,\"skill\":\"Yarn Berry\",\"requirementType\":\"REQUIRED\",\"quote\":\"패키지 매니저: Yarn Berry, PNPM\"},{\"competencyId\":2,\"skill\":\"PNPM\",\"requirementType\":\"REQUIRED\",\"quote\":\"패키지 매니저: Yarn Berry, PNPM\"},{\"competencyId\":2,\"skill\":\"Rspack\",\"requirementType\":\"REQUIRED\",\"quote\":\"빌드: Rspack, Vite, Rolldown, SWC\"},{\"competencyId\":2,\"skill\":\"Vite\",\"requirementType\":\"REQUIRED\",\"quote\":\"빌드: Rspack, Vite, Rolldown, SWC\"},{\"competencyId\":2,\"skill\":\"Rolldown\",\"requirementType\":\"REQUIRED\",\"quote\":\"빌드: Rspack, Vite, Rolldown, SWC\"},{\"competencyId\":2,\"skill\":\"SWC\",\"requirementType\":\"REQUIRED\",\"quote\":\"빌드: Rspack, Vite, Rolldown, SWC\"},{\"competencyId\":7,\"skill\":\"GitHub Actions\",\"requirementType\":\"REQUIRED\",\"quote\":\"CI/CD: GitHub Actions\"}]}"
+}

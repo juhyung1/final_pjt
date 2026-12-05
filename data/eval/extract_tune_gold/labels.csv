@@ -1,0 +1,122 @@
+posting_id,skill,requirement_type,labeler,note
+2,WebSocket,REQUIRED,임주형,자격 요건: 실시간 통신 예시
+2,gRPC,REQUIRED,임주형,〃
+2,AWS,PREFERRED,임주형,"""경험이 있으면 도움이 돼요""를 우대로"
+2,GitHub,PREFERRED,임주형,〃
+2,Docker,PREFERRED,임주형,〃
+2,Kubernetes,PREFERRED,임주형,〃
+2,Node.js,UNSPECIFIED,임주형,이력서 작성 안내·사용 기술 소개
+2,NestJS,UNSPECIFIED,임주형,〃 (Nest.js 표기 포함)
+2,MongoDB,UNSPECIFIED,임주형,〃
+2,Kafka,UNSPECIFIED,임주형,〃
+2,TypeScript,UNSPECIFIED,임주형,사용 기술 소개
+2,Go,UNSPECIFIED,임주형,〃
+2,Redis,UNSPECIFIED,임주형,〃
+2,Electron,UNSPECIFIED,임주형,〃
+4,OAuth 2.0,PREFERRED,임주형,우대: 표준 인증 프로토콜 이름
+4,OIDC,PREFERRED,임주형,〃 (OpenID Connect)
+4,Go,PREFERRED,임주형,"우대의 Golang, 사용 기술에도 나옴"
+4,Kubernetes,PREFERRED,임주형,우대의 k8s
+4,Istio,PREFERRED,임주형,우대
+4,gRPC,UNSPECIFIED,임주형,사용 기술 소개
+4,gRPC-Gateway,UNSPECIFIED,임주형,〃
+4,MySQL,UNSPECIFIED,임주형,〃
+4,Redis,UNSPECIFIED,임주형,〃
+4,Kafka,UNSPECIFIED,임주형,〃
+10,Java,REQUIRED,임주형,자격 요건
+10,Kotlin,REQUIRED,임주형,〃
+10,MySQL,REQUIRED,임주형,〃
+10,Spring Boot,REQUIRED,임주형,〃
+10,Kafka,REQUIRED,임주형,자격 요건: 비동기 처리
+10,AWS,PREFERRED,임주형,우대. AWS Serverless는 AWS에 포함
+10,Elasticsearch,PREFERRED,임주형,우대
+10,Redis,PREFERRED,임주형,〃
+10,Datadog,PREFERRED,임주형,우대: 모니터링
+13,React,REQUIRED,임주형,두 영역 공통 자격
+13,TypeScript,REQUIRED,임주형,〃
+13,HTML,REQUIRED,임주형,〃
+13,CSS,REQUIRED,임주형,〃
+13,JavaScript,REQUIRED,임주형,〃
+13,WebView,REQUIRED,임주형,두 영역 공통 자격: 웹뷰 환경 이해. 우대에도 나옴
+13,BigQuery,PREFERRED,임주형,프로덕트 영역 우대
+13,Stackflow,UNSPECIFIED,임주형,사용 기술 소개
+13,vanilla-extract,UNSPECIFIED,임주형,〃
+13,SEED,UNSPECIFIED,임주형,사용 기술 소개: 당근 디자인 시스템 이름
+13,Yarn Berry,UNSPECIFIED,임주형,〃
+13,Sentry,UNSPECIFIED,임주형,〃
+13,Datadog,UNSPECIFIED,임주형,〃
+18,React,REQUIRED,임주형,자격 요건
+18,TypeScript,REQUIRED,임주형,〃
+18,Zustand,REQUIRED,임주형,자격 요건: 상태 관리 라이브러리 예시
+18,Redux,REQUIRED,임주형,〃
+18,React Query,REQUIRED,임주형,〃
+18,REST,REQUIRED,임주형,RESTful API 연동. 공고 5 교차와 같게 넣음
+18,Git,REQUIRED,임주형,자격 요건
+18,Webpack,PREFERRED,임주형,우대
+18,Vite,PREFERRED,임주형,〃
+18,MUI,PREFERRED,임주형,우대: 디자인 시스템 예시
+18,Ant Design,PREFERRED,임주형,〃
+21,AWS,REQUIRED,임주형,자격 요건
+21,Kubernetes,REQUIRED,임주형,〃
+21,Terraform,REQUIRED,임주형,〃
+21,Airflow,REQUIRED,임주형,〃
+21,Snowflake,REQUIRED,임주형,〃
+21,Kafka,REQUIRED,임주형,〃
+21,Python,REQUIRED,임주형,〃
+21,Git,REQUIRED,임주형,〃
+21,dbt,PREFERRED,임주형,우대
+21,Flink,PREFERRED,임주형,〃
+21,Spark,PREFERRED,임주형,〃
+21,Debezium,PREFERRED,임주형,〃
+21,ArgoCD,PREFERRED,임주형,〃
+21,Prometheus,PREFERRED,임주형,〃
+21,Thanos,PREFERRED,임주형,〃
+21,StarRocks,UNSPECIFIED,임주형,팀·업무 소개
+21,EKS,UNSPECIFIED,임주형,〃
+21,Vault,UNSPECIFIED,임주형,〃
+21,Kafka Connect,UNSPECIFIED,임주형,〃
+26,Python,REQUIRED,임주형,자격 요건: 언어 예시
+26,Java,REQUIRED,임주형,〃
+26,Scala,REQUIRED,임주형,〃
+26,Kotlin,REQUIRED,임주형,〃
+26,Go,REQUIRED,임주형,〃
+26,AWS,REQUIRED,임주형,자격 요건: 클라우드 예시
+26,GCP,REQUIRED,임주형,〃
+26,Spark,PREFERRED,임주형,우대
+26,Flink,PREFERRED,임주형,〃
+26,Beam,PREFERRED,임주형,〃
+26,BigQuery,PREFERRED,임주형,〃
+26,Kubernetes,PREFERRED,임주형,〃
+26,dbt,UNSPECIFIED,임주형,팀 소개 글 제목에만 나옴
+26,MongoDB,UNSPECIFIED,임주형,〃
+28,MySQL,REQUIRED,임주형,자격 요건
+28,PostgreSQL,REQUIRED,임주형,〃
+28,DocumentDB,REQUIRED,임주형,〃
+28,AWS,REQUIRED,임주형,〃
+28,Python,REQUIRED,임주형,〃
+28,Linux,REQUIRED,임주형,자격 요건의 리눅스
+28,MCP,PREFERRED,임주형,"우대(""강점이 돼요""). 공고 14 교차와 같게 넣음"
+28,Go,PREFERRED,임주형,〃
+28,Java,PREFERRED,임주형,〃
+28,Kubernetes,PREFERRED,임주형,〃
+28,Terraform,PREFERRED,임주형,〃
+28,Prometheus,PREFERRED,임주형,〃
+28,Grafana,PREFERRED,임주형,〃
+28,Aurora,UNSPECIFIED,임주형,개발환경: Aurora MySQL·PostgreSQL
+28,Redis,UNSPECIFIED,임주형,업무·개발환경 소개
+28,ElastiCache,UNSPECIFIED,임주형,개발환경
+28,MongoDB,UNSPECIFIED,임주형,〃
+28,Lambda,UNSPECIFIED,임주형,〃
+28,EKS,UNSPECIFIED,임주형,〃
+28,Shell,UNSPECIFIED,임주형,〃
+28,GitLab CI,UNSPECIFIED,임주형,〃
+28,Loki,UNSPECIFIED,임주형,〃
+28,Claude Code,UNSPECIFIED,임주형,〃
+28,GitLab,UNSPECIFIED,임주형,〃
+28,Slack,UNSPECIFIED,임주형,〃
+28,Jira,UNSPECIFIED,임주형,〃
+28,Confluence,UNSPECIFIED,임주형,〃
+35,Android,PREFERRED,임주형,우대: Android 기반 제품 QA
+35,Jira,PREFERRED,임주형,우대: 이슈 트래킹 도구 예시
+39,Jenkins,REQUIRED,임주형,자격 요건: CI/CD 예시
+39,GitHub Actions,REQUIRED,임주형,〃

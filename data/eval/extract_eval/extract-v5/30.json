@@ -1,0 +1,87 @@
+{
+  "postingId": 30,
+  "title": "Data Analytics Engineer (경력)",
+  "company": "카카오",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1737,
+    "completion_tokens": 300,
+    "total_tokens": 2037,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 4176,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 3,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "SQL: SQL을 능숙하게 활용할 수 있고, 최적화가 가능한 분",
+      "quoteStart": 434,
+      "quoteEnd": 469
+    },
+    {
+      "competencyId": 3,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "Python: 기존 코드나 Airflow DAG을 수정하거나 새로 작성할 수 있는 분",
+      "quoteStart": 470,
+      "quoteEnd": 517
+    },
+    {
+      "competencyId": 13,
+      "skill": "Trino",
+      "requirementType": "REQUIRED",
+      "quote": "대규모 병렬 처리엔진 (Trino, Impala, Hive, SparkSQL 등) 활용 경험이 있는 분",
+      "quoteStart": 518,
+      "quoteEnd": 575
+    },
+    {
+      "competencyId": 13,
+      "skill": "Impala",
+      "requirementType": "REQUIRED",
+      "quote": "대규모 병렬 처리엔진 (Trino, Impala, Hive, SparkSQL 등) 활용 경험이 있는 분",
+      "quoteStart": 518,
+      "quoteEnd": 575
+    },
+    {
+      "competencyId": 13,
+      "skill": "Hive",
+      "requirementType": "REQUIRED",
+      "quote": "대규모 병렬 처리엔진 (Trino, Impala, Hive, SparkSQL 등) 활용 경험이 있는 분",
+      "quoteStart": 518,
+      "quoteEnd": 575
+    },
+    {
+      "competencyId": 13,
+      "skill": "SparkSQL",
+      "requirementType": "REQUIRED",
+      "quote": "대규모 병렬 처리엔진 (Trino, Impala, Hive, SparkSQL 등) 활용 경험이 있는 분",
+      "quoteStart": 518,
+      "quoteEnd": 575
+    },
+    {
+      "competencyId": 14,
+      "skill": "Hadoop",
+      "requirementType": "PREFERRED",
+      "quote": "Hadoop Ecosystem에서 데이터 업무 경험이 있는 분",
+      "quoteStart": 629,
+      "quoteEnd": 663
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":3,\"skill\":\"SQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"SQL: SQL을 능숙하게 활용할 수 있고, 최적화가 가능한 분\"},{\"competencyId\":3,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python: 기존 코드나 Airflow DAG을 수정하거나 새로 작성할 수 있는 분\"},{\"competencyId\":13,\"skill\":\"Trino\",\"requirementType\":\"REQUIRED\",\"quote\":\"대규모 병렬 처리엔진 (Trino, Impala, Hive, SparkSQL 등) 활용 경험이 있는 분\"},{\"competencyId\":13,\"skill\":\"Impala\",\"requirementType\":\"REQUIRED\",\"quote\":\"대규모 병렬 처리엔진 (Trino, Impala, Hive, SparkSQL 등) 활용 경험이 있는 분\"},{\"competencyId\":13,\"skill\":\"Hive\",\"requirementType\":\"REQUIRED\",\"quote\":\"대규모 병렬 처리엔진 (Trino, Impala, Hive, SparkSQL 등) 활용 경험이 있는 분\"},{\"competencyId\":13,\"skill\":\"SparkSQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"대규모 병렬 처리엔진 (Trino, Impala, Hive, SparkSQL 등) 활용 경험이 있는 분\"},{\"competencyId\":14,\"skill\":\"Hadoop\",\"requirementType\":\"PREFERRED\",\"quote\":\"Hadoop Ecosystem에서 데이터 업무 경험이 있는 분\"}]}"
+}

@@ -1,0 +1,119 @@
+{
+  "postingId": 13,
+  "title": "Software Engineer, Frontend - 당근페이",
+  "company": "당근페이",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 3908,
+    "completion_tokens": 455,
+    "total_tokens": 4363,
+    "prompt_tokens_details": {
+      "cached_tokens": 3840,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 6472,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요",
+      "quoteStart": 953,
+      "quoteEnd": 1007
+    },
+    {
+      "competencyId": 10,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요",
+      "quoteStart": 953,
+      "quoteEnd": 1007
+    },
+    {
+      "competencyId": 10,
+      "skill": "HTML",
+      "requirementType": "REQUIRED",
+      "quote": "React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분",
+      "quoteStart": 3800,
+      "quoteEnd": 3859
+    },
+    {
+      "competencyId": 10,
+      "skill": "CSS",
+      "requirementType": "REQUIRED",
+      "quote": "React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분",
+      "quoteStart": 3800,
+      "quoteEnd": 3859
+    },
+    {
+      "competencyId": 10,
+      "skill": "JavaScript",
+      "requirementType": "REQUIRED",
+      "quote": "React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분",
+      "quoteStart": 3800,
+      "quoteEnd": 3859
+    },
+    {
+      "competencyId": 7,
+      "skill": "Yarn Berry",
+      "requirementType": "REQUIRED",
+      "quote": "Yarn Berry 기반 모노레포",
+      "quoteStart": 4398,
+      "quoteEnd": 4416
+    },
+    {
+      "competencyId": 7,
+      "skill": "Sentry",
+      "requirementType": "REQUIRED",
+      "quote": "Sentry, BigQuery, Datadog 등 모니터링 툴",
+      "quoteStart": 4417,
+      "quoteEnd": 4451
+    },
+    {
+      "competencyId": 7,
+      "skill": "BigQuery",
+      "requirementType": "REQUIRED",
+      "quote": "Sentry, BigQuery, Datadog 등 모니터링 툴",
+      "quoteStart": 4417,
+      "quoteEnd": 4451
+    },
+    {
+      "competencyId": 7,
+      "skill": "Datadog",
+      "requirementType": "REQUIRED",
+      "quote": "Sentry, BigQuery, Datadog 등 모니터링 툴",
+      "quoteStart": 4417,
+      "quoteEnd": 4451
+    },
+    {
+      "competencyId": 7,
+      "skill": "SEED 디자인 시스템",
+      "requirementType": "REQUIRED",
+      "quote": "SEED 디자인 시스템과 함께 일관된 사용자 경험을 만들어요",
+      "quoteStart": 1059,
+      "quoteEnd": 1092
+    },
+    {
+      "competencyId": 1,
+      "skill": "Stackflow",
+      "requirementType": "UNSPECIFIED",
+      "quote": "이런 기술을 사용해요\nReact, TypeScript, Stackflow, vanilla-extract, SEED 디자인 시스템",
+      "quoteStart": 4326,
+      "quoteEnd": 4397
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요\"},{\"competencyId\":10,\"skill\":\"TypeScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요\"},{\"competencyId\":10,\"skill\":\"HTML\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분\"},{\"competencyId\":10,\"skill\":\"CSS\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분\"},{\"competencyId\":10,\"skill\":\"JavaScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, TypeScript 기반 SPA와 HTML, CSS, JavaScript 생태계에 능숙하신 분\"},{\"competencyId\":7,\"skill\":\"Yarn Berry\",\"requirementType\":\"REQUIRED\",\"quote\":\"Yarn Berry 기반 모노레포\"},{\"competencyId\":7,\"skill\":\"Sentry\",\"requirementType\":\"REQUIRED\",\"quote\":\"Sentry, BigQuery, Datadog 등 모니터링 툴\"},{\"competencyId\":7,\"skill\":\"BigQuery\",\"requirementType\":\"REQUIRED\",\"quote\":\"Sentry, BigQuery, Datadog 등 모니터링 툴\"},{\"competencyId\":7,\"skill\":\"Datadog\",\"requirementType\":\"REQUIRED\",\"quote\":\"Sentry, BigQuery, Datadog 등 모니터링 툴\"},{\"competencyId\":7,\"skill\":\"SEED 디자인 시스템\",\"requirementType\":\"REQUIRED\",\"quote\":\"SEED 디자인 시스템과 함께 일관된 사용자 경험을 만들어요\"},{\"competencyId\":1,\"skill\":\"Stackflow\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"이런 기술을 사용해요\\nReact, TypeScript, Stackflow, vanilla-extract, SEED 디자인 시스템\"}]}"
+}

@@ -1,0 +1,95 @@
+{
+  "postingId": 7,
+  "title": "LINE Pay Server Engineer",
+  "company": "LINE Pay Plus",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2128,
+    "completion_tokens": 389,
+    "total_tokens": 2517,
+    "prompt_tokens_details": {
+      "cached_tokens": 2048,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5542,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kotlin",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 4,
+      "skill": "RDBMS",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "HTTP",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "API",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "Transaction",
+      "requirementType": "REQUIRED",
+      "quote": "Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분",
+      "quoteStart": 1037,
+      "quoteEnd": 1121
+    },
+    {
+      "competencyId": 1,
+      "skill": "AI",
+      "requirementType": "PREFERRED",
+      "quote": "AI를 활용해 개발 프로세스, 테스트, 장애 대응 또는 운영 방식을 개선하고 팀의 변화로 확장해 본 경험이 있으신 분",
+      "quoteStart": 1337,
+      "quoteEnd": 1402
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Java\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":\"Kotlin\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":\"Spring\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":4,\"skill\":\"RDBMS\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":\"HTTP\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":\"API\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":\"Transaction\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java/Kotlin 및 Spring 기반 Backend 개발 경험과 HTTP/API, RDBMS, Transaction에 대한 기본 이해를 갖추신 분\"},{\"competencyId\":1,\"skill\":\"AI\",\"requirementType\":\"PREFERRED\",\"quote\":\"AI를 활용해 개발 프로세스, 테스트, 장애 대응 또는 운영 방식을 개선하고 팀의 변화로 확장해 본 경험이 있으신 분\"}]}"
+}

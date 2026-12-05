@@ -1,0 +1,119 @@
+{
+  "postingId": 21,
+  "title": "Data Engineer (Platform)",
+  "company": "토스",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v5c",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2482,
+    "completion_tokens": 553,
+    "total_tokens": 3035,
+    "prompt_tokens_details": {
+      "cached_tokens": 1024,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 7268,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 13,
+      "skill": "AWS",
+      "requirementType": "REQUIRED",
+      "quote": "AWS 멀티계정 환경에서 인프라부터 파이프라인까지 end-to-end로 설계하고 운영해요.",
+      "quoteStart": 403,
+      "quoteEnd": 453
+    },
+    {
+      "competencyId": 7,
+      "skill": "Terraform",
+      "requirementType": "REQUIRED",
+      "quote": "Terraform 기반 IaC로 EKS·Kafka·네트워크 등 데이터 인프라를 구축하며 ArgoCD·Vault 기반 GitOps 스택을 새 리전에 빠르게 복제해요.",
+      "quoteStart": 508,
+      "quoteEnd": 599
+    },
+    {
+      "competencyId": 13,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "Kafka, Kafka Connect(CDC), Flink 기반 스트리밍 파이프라인을 구축하고 리전으로 확장하며, 허브와 리전 간 Kafka 토픽 미러링 체계를 운영해요.",
+      "quoteStart": 600,
+      "quoteEnd": 695
+    },
+    {
+      "competencyId": 13,
+      "skill": "Airflow",
+      "requirementType": "REQUIRED",
+      "quote": "Airflow, dbt, Snowflake 기반 DW 배치 파이프라인을 설계·운영하고, 다국가 타임존·스키마 정책 등 글로벌 데이터 표준을 만들어요.",
+      "quoteStart": 696,
+      "quoteEnd": 779
+    },
+    {
+      "competencyId": 3,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "Python 개발 역량을 갖추고, Git 중심의 코드 리뷰와 CI/CD 워크플로가 익숙한 분이 필요해요.",
+      "quoteStart": 1287,
+      "quoteEnd": 1345
+    },
+    {
+      "competencyId": 15,
+      "skill": "Snowflake",
+      "requirementType": "REQUIRED",
+      "quote": "Snowflake 등 클라우드 데이터 웨어하우스를 사용해본 경험이 필요해요.",
+      "quoteStart": 1203,
+      "quoteEnd": 1245
+    },
+    {
+      "competencyId": 15,
+      "skill": "Flink",
+      "requirementType": "PREFERRED",
+      "quote": "Flink, Spark 등 분산 처리 엔진과 Debezium 등 CDC 파이프라인 경험",
+      "quoteStart": 1527,
+      "quoteEnd": 1575
+    },
+    {
+      "competencyId": 15,
+      "skill": "dbt",
+      "requirementType": "PREFERRED",
+      "quote": "dbt를 활용해 데이터 모델과 품질 테스트를 코드로 관리하고, CI/CD 기반으로 배포·운영해본 경험",
+      "quoteStart": 1470,
+      "quoteEnd": 1526
+    },
+    {
+      "competencyId": 13,
+      "skill": "Kubernetes",
+      "requirementType": "PREFERRED",
+      "quote": "Kubernetes 환경에서 Terraform 등 IaC 도구로 인프라를 구축·운영해본 경험이 필요해요.",
+      "quoteStart": 1065,
+      "quoteEnd": 1123
+    },
+    {
+      "competencyId": 13,
+      "skill": "Git",
+      "requirementType": "PREFERRED",
+      "quote": "Git 중심의 코드 리뷰와 CI/CD 워크플로가 익숙한 분이 필요해요.",
+      "quoteStart": 1306,
+      "quoteEnd": 1345
+    },
+    {
+      "competencyId": 16,
+      "skill": "CI/CD",
+      "requirementType": "PREFERRED",
+      "quote": "CI/CD 기반으로 배포·운영해본 경험",
+      "quoteStart": 1505,
+      "quoteEnd": 1526
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":13,\"skill\":\"AWS\",\"requirementType\":\"REQUIRED\",\"quote\":\"AWS 멀티계정 환경에서 인프라부터 파이프라인까지 end-to-end로 설계하고 운영해요.\"},{\"competencyId\":7,\"skill\":\"Terraform\",\"requirementType\":\"REQUIRED\",\"quote\":\"Terraform 기반 IaC로 EKS·Kafka·네트워크 등 데이터 인프라를 구축하며 ArgoCD·Vault 기반 GitOps 스택을 새 리전에 빠르게 복제해요.\"},{\"competencyId\":13,\"skill\":\"Kafka\",\"requirementType\":\"REQUIRED\",\"quote\":\"Kafka, Kafka Connect(CDC), Flink 기반 스트리밍 파이프라인을 구축하고 리전으로 확장하며, 허브와 리전 간 Kafka 토픽 미러링 체계를 운영해요.\"},{\"competencyId\":13,\"skill\":\"Airflow\",\"requirementType\":\"REQUIRED\",\"quote\":\"Airflow, dbt, Snowflake 기반 DW 배치 파이프라인을 설계·운영하고, 다국가 타임존·스키마 정책 등 글로벌 데이터 표준을 만들어요.\"},{\"competencyId\":3,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python 개발 역량을 갖추고, Git 중심의 코드 리뷰와 CI/CD 워크플로가 익숙한 분이 필요해요.\"},{\"competencyId\":15,\"skill\":\"Snowflake\",\"requirementType\":\"REQUIRED\",\"quote\":\"Snowflake 등 클라우드 데이터 웨어하우스를 사용해본 경험이 필요해요.\"},{\"competencyId\":15,\"skill\":\"Flink\",\"requirementType\":\"PREFERRED\",\"quote\":\"Flink, Spark 등 분산 처리 엔진과 Debezium 등 CDC 파이프라인 경험\"},{\"competencyId\":15,\"skill\":\"dbt\",\"requirementType\":\"PREFERRED\",\"quote\":\"dbt를 활용해 데이터 모델과 품질 테스트를 코드로 관리하고, CI/CD 기반으로 배포·운영해본 경험\"},{\"competencyId\":13,\"skill\":\"Kubernetes\",\"requirementType\":\"PREFERRED\",\"quote\":\"Kubernetes 환경에서 Terraform 등 IaC 도구로 인프라를 구축·운영해본 경험이 필요해요.\"},{\"competencyId\":13,\"skill\":\"Git\",\"requirementType\":\"PREFERRED\",\"quote\":\"Git 중심의 코드 리뷰와 CI/CD 워크플로가 익숙한 분이 필요해요.\"},{\"competencyId\":16,\"skill\":\"CI/CD\",\"requirementType\":\"PREFERRED\",\"quote\":\"CI/CD 기반으로 배포·운영해본 경험\"}]}"
+}

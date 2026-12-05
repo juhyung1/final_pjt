@@ -1,0 +1,147 @@
+{
+  "postingId": 21,
+  "title": "Data Engineer (Platform)",
+  "company": "토스",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v5a",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2365,
+    "completion_tokens": 674,
+    "total_tokens": 3039,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 7581,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 3,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "데이터 플랫폼 또는 데이터 엔지니어링 경력 5년 이상, 혹은 그에 준하는 역량으로 인프라와 파이프라인 양쪽을 모두 다뤄본 분이 필요해요.",
+      "quoteStart": 945,
+      "quoteEnd": 1021
+    },
+    {
+      "competencyId": 1,
+      "skill": "AWS",
+      "requirementType": "REQUIRED",
+      "quote": "AWS 기반 클라우드 환경에서 서비스를 개발하거나 운영해본 경험이 필요해요.",
+      "quoteStart": 1022,
+      "quoteEnd": 1064
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kubernetes",
+      "requirementType": "REQUIRED",
+      "quote": "Kubernetes 환경에서 Terraform 등 IaC 도구로 인프라를 구축·운영해본 경험이 필요해요.",
+      "quoteStart": 1065,
+      "quoteEnd": 1123
+    },
+    {
+      "competencyId": 13,
+      "skill": "Airflow",
+      "requirementType": "REQUIRED",
+      "quote": "Airflow 등 워크플로 오케스트레이터 기반 배치 파이프라인 개발·운영 경험과 Data Warehouse·Mart에 대한 이해가 필요해요.",
+      "quoteStart": 1124,
+      "quoteEnd": 1202
+    },
+    {
+      "competencyId": 14,
+      "skill": "Snowflake",
+      "requirementType": "REQUIRED",
+      "quote": "Snowflake 등 클라우드 데이터 웨어하우스를 사용해본 경험이 필요해요.",
+      "quoteStart": 1203,
+      "quoteEnd": 1245
+    },
+    {
+      "competencyId": 13,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "Kafka 기반 데이터 파이프라인을 직접 구축·운영해본 경험이 필요해요.",
+      "quoteStart": 1246,
+      "quoteEnd": 1286
+    },
+    {
+      "competencyId": 1,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "Python 개발 역량을 갖추고, Git 중심의 코드 리뷰와 CI/CD 워크플로가 익숙한 분이 필요해요.",
+      "quoteStart": 1287,
+      "quoteEnd": 1345
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "장애가 발생했을 때 근본 원인을 추적하고, backfill과 재발 방지까지 스스로 완결해본 경험이 필요해요.",
+      "quoteStart": 1346,
+      "quoteEnd": 1406
+    },
+    {
+      "competencyId": 1,
+      "skill": "dbt",
+      "requirementType": "PREFERRED",
+      "quote": "dbt를 활용해 데이터 모델과 품질 테스트를 코드로 관리하고, CI/CD 기반으로 배포·운영해본 경험",
+      "quoteStart": 1470,
+      "quoteEnd": 1526
+    },
+    {
+      "competencyId": 1,
+      "skill": "Flink",
+      "requirementType": "PREFERRED",
+      "quote": "Flink, Spark 등 분산 처리 엔진과 Debezium 등 CDC 파이프라인 경험",
+      "quoteStart": 1527,
+      "quoteEnd": 1575
+    },
+    {
+      "competencyId": 1,
+      "skill": "ArgoCD",
+      "requirementType": "PREFERRED",
+      "quote": "ArgoCD 등 GitOps 배포 체계나 Prometheus·Thanos 관측성 스택 운영 경험",
+      "quoteStart": 1611,
+      "quoteEnd": 1664
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "멀티리전·멀티계정 클라우드 환경이나 멀티 타임존 데이터 아키텍처를 설계해본 경험"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "스키마 레지스트리 등 선언적 데이터 관리 체계를 구축해본 경험"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "GDPR 등 데이터 규제 대응, PII 마스킹·접근통제 설계 경험"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":3,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"데이터 플랫폼 또는 데이터 엔지니어링 경력 5년 이상, 혹은 그에 준하는 역량으로 인프라와 파이프라인 양쪽을 모두 다뤄본 분이 필요해요.\"},{\"competencyId\":1,\"skill\":\"AWS\",\"requirementType\":\"REQUIRED\",\"quote\":\"AWS 기반 클라우드 환경에서 서비스를 개발하거나 운영해본 경험이 필요해요.\"},{\"competencyId\":1,\"skill\":\"Kubernetes\",\"requirementType\":\"REQUIRED\",\"quote\":\"Kubernetes 환경에서 Terraform 등 IaC 도구로 인프라를 구축·운영해본 경험이 필요해요.\"},{\"competencyId\":13,\"skill\":\"Airflow\",\"requirementType\":\"REQUIRED\",\"quote\":\"Airflow 등 워크플로 오케스트레이터 기반 배치 파이프라인 개발·운영 경험과 Data Warehouse·Mart에 대한 이해가 필요해요.\"},{\"competencyId\":14,\"skill\":\"Snowflake\",\"requirementType\":\"REQUIRED\",\"quote\":\"Snowflake 등 클라우드 데이터 웨어하우스를 사용해본 경험이 필요해요.\"},{\"competencyId\":13,\"skill\":\"Kafka\",\"requirementType\":\"REQUIRED\",\"quote\":\"Kafka 기반 데이터 파이프라인을 직접 구축·운영해본 경험이 필요해요.\"},{\"competencyId\":1,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python 개발 역량을 갖추고, Git 중심의 코드 리뷰와 CI/CD 워크플로가 익숙한 분이 필요해요.\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"장애가 발생했을 때 근본 원인을 추적하고, backfill과 재발 방지까지 스스로 완결해본 경험이 필요해요.\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"멀티리전·멀티계정 클라우드 환경이나 멀티 타임존 데이터 아키텍처를 설계해본 경험\"},{\"competencyId\":1,\"skill\":\"dbt\",\"requirementType\":\"PREFERRED\",\"quote\":\"dbt를 활용해 데이터 모델과 품질 테스트를 코드로 관리하고, CI/CD 기반으로 배포·운영해본 경험\"},{\"competencyId\":1,\"skill\":\"Flink\",\"requirementType\":\"PREFERRED\",\"quote\":\"Flink, Spark 등 분산 처리 엔진과 Debezium 등 CDC 파이프라인 경험\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"스키마 레지스트리 등 선언적 데이터 관리 체계를 구축해본 경험\"},{\"competencyId\":1,\"skill\":\"ArgoCD\",\"requirementType\":\"PREFERRED\",\"quote\":\"ArgoCD 등 GitOps 배포 체계나 Prometheus·Thanos 관측성 스택 운영 경험\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"GDPR 등 데이터 규제 대응, PII 마스킹·접근통제 설계 경험\"}]}"
+}
