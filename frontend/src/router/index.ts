@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { communityRoutes } from './communityRoutes'
 import { coverLetterRoutes } from './coverLetterRoutes'
@@ -7,7 +7,7 @@ import { githubRoutes } from './githubRoutes'
 
 // S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
 // meta.auth: 회원 전용, meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면, 없으면 공개.
-const routes = [
+const routes: RouteRecordRaw[] = [
   {
     path: '/login',
     name: 'Login',
@@ -135,7 +135,7 @@ const routes = [
     component: () => import('@/views/job/JobGapView.vue'),
     meta: { auth: true },
   },
-  // 커뮤니티·챌린지 경로는 communityRoutes.js 에 모았다 (경로 규칙을 노드 테스트로 확인하려고)
+  // 커뮤니티·챌린지 경로는 communityRoutes.ts 에 모았다 (경로 규칙을 노드 테스트로 확인하려고)
   ...communityRoutes,
   {
     path: '/team',
