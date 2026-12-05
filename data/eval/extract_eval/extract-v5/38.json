@@ -1,0 +1,119 @@
+{
+  "postingId": 38,
+  "title": "QA Engineer(자동화 및 품질 전략)",
+  "company": "우아한형제들",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2241,
+    "completion_tokens": 504,
+    "total_tokens": 2745,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5759,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 24,
+      "skill": "Selenium",
+      "requirementType": "REQUIRED",
+      "quote": "Selenium, Appium 등 UI 자동화 도구와 API 테스트 자동화 실무 경험이 필요해요.",
+      "quoteStart": 840,
+      "quoteEnd": 894
+    },
+    {
+      "competencyId": 24,
+      "skill": "Appium",
+      "requirementType": "REQUIRED",
+      "quote": "Selenium, Appium 등 UI 자동화 도구와 API 테스트 자동화 실무 경험이 필요해요.",
+      "quoteStart": 840,
+      "quoteEnd": 894
+    },
+    {
+      "competencyId": 6,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "Python·Java·JavaScript 중 1개 이상 언어로 자동화 코드를 능숙하게 작성하는 역량을 중요하게 봐요.",
+      "quoteStart": 774,
+      "quoteEnd": 839
+    },
+    {
+      "competencyId": 6,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "Python·Java·JavaScript 중 1개 이상 언어로 자동화 코드를 능숙하게 작성하는 역량을 중요하게 봐요.",
+      "quoteStart": 774,
+      "quoteEnd": 839
+    },
+    {
+      "competencyId": 6,
+      "skill": "JavaScript",
+      "requirementType": "REQUIRED",
+      "quote": "Python·Java·JavaScript 중 1개 이상 언어로 자동화 코드를 능숙하게 작성하는 역량을 중요하게 봐요.",
+      "quoteStart": 774,
+      "quoteEnd": 839
+    },
+    {
+      "competencyId": 7,
+      "skill": "CI/CD",
+      "requirementType": "REQUIRED",
+      "quote": "CI/CD 환경에서 테스트 자동화를 구축·운영해 본 경험이 필요해요.",
+      "quoteStart": 895,
+      "quoteEnd": 933
+    },
+    {
+      "competencyId": 24,
+      "skill": "BDD",
+      "requirementType": "PREFERRED",
+      "quote": "BDD(Behavior-Driven Development) 기반 테스트 프레임워크 설계 경험",
+      "quoteStart": 1075,
+      "quoteEnd": 1126
+    },
+    {
+      "competencyId": 24,
+      "skill": "AI",
+      "requirementType": "PREFERRED",
+      "quote": "AI·LLM을 활용한 테스트 자동화(테스트 생성, 자가 치유 스크립트 등) 경험",
+      "quoteStart": 1127,
+      "quoteEnd": 1171
+    },
+    {
+      "competencyId": 24,
+      "skill": "디바이스 팜",
+      "requirementType": "PREFERRED",
+      "quote": "테스트 인프라(디바이스 팜, 병렬 실행 환경 등) 구축·운영 경험",
+      "quoteStart": 1172,
+      "quoteEnd": 1208
+    },
+    {
+      "competencyId": 24,
+      "skill": "자동화 품질 지표",
+      "requirementType": "PREFERRED",
+      "quote": "자동화 품질 지표를 기반으로 조직의 의사결정을 이끈 경험",
+      "quoteStart": 1209,
+      "quoteEnd": 1240
+    },
+    {
+      "competencyId": 24,
+      "skill": "성능·부하 테스트",
+      "requirementType": "PREFERRED",
+      "quote": "성능·부하 테스트 등 비기능 테스트 자동화 경험",
+      "quoteStart": 1241,
+      "quoteEnd": 1267
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":24,\"skill\":\"Selenium\",\"requirementType\":\"REQUIRED\",\"quote\":\"Selenium, Appium 등 UI 자동화 도구와 API 테스트 자동화 실무 경험이 필요해요.\"},{\"competencyId\":24,\"skill\":\"Appium\",\"requirementType\":\"REQUIRED\",\"quote\":\"Selenium, Appium 등 UI 자동화 도구와 API 테스트 자동화 실무 경험이 필요해요.\"},{\"competencyId\":6,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python·Java·JavaScript 중 1개 이상 언어로 자동화 코드를 능숙하게 작성하는 역량을 중요하게 봐요.\"},{\"competencyId\":6,\"skill\":\"Java\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python·Java·JavaScript 중 1개 이상 언어로 자동화 코드를 능숙하게 작성하는 역량을 중요하게 봐요.\"},{\"competencyId\":6,\"skill\":\"JavaScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"Python·Java·JavaScript 중 1개 이상 언어로 자동화 코드를 능숙하게 작성하는 역량을 중요하게 봐요.\"},{\"competencyId\":7,\"skill\":\"CI/CD\",\"requirementType\":\"REQUIRED\",\"quote\":\"CI/CD 환경에서 테스트 자동화를 구축·운영해 본 경험이 필요해요.\"},{\"competencyId\":24,\"skill\":\"BDD\",\"requirementType\":\"PREFERRED\",\"quote\":\"BDD(Behavior-Driven Development) 기반 테스트 프레임워크 설계 경험\"},{\"competencyId\":24,\"skill\":\"AI\",\"requirementType\":\"PREFERRED\",\"quote\":\"AI·LLM을 활용한 테스트 자동화(테스트 생성, 자가 치유 스크립트 등) 경험\"},{\"competencyId\":24,\"skill\":\"디바이스 팜\",\"requirementType\":\"PREFERRED\",\"quote\":\"테스트 인프라(디바이스 팜, 병렬 실행 환경 등) 구축·운영 경험\"},{\"competencyId\":24,\"skill\":\"자동화 품질 지표\",\"requirementType\":\"PREFERRED\",\"quote\":\"자동화 품질 지표를 기반으로 조직의 의사결정을 이끈 경험\"},{\"competencyId\":24,\"skill\":\"성능·부하 테스트\",\"requirementType\":\"PREFERRED\",\"quote\":\"성능·부하 테스트 등 비기능 테스트 자동화 경험\"}]}"
+}
