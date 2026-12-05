@@ -157,7 +157,8 @@ def verify_workload(c, anon):
     글·경험 목록이 비어 있어 숫자가 의미 없다. 그런 경우 결과 파일을 만들지 않고 멈춘다.
     """
     checks = [
-        ("공고 전체", anon, "/api/postings?page=0&size=1"),
+        # 시드는 공고 50건을 마감 지난 것으로 넣는다. 기본 검색은 마감 공고를 빼므로(950건) includeExpired=true 로 전부 센다.
+        ("공고 전체", anon, "/api/postings?includeExpired=true&page=0&size=1"),
         ("시드 게시글('[NF1303]')", anon, "/api/posts?keyword=%5BNF1303%5D&page=0&size=1"),
         ("측정 계정의 경험", c, "/api/experiences?page=0&size=1"),
     ]
