@@ -1,6 +1,7 @@
 // 팀 초대·작업 피드백(JL11) 타입. 근거: TeamDtos.java(TeamResponse·Member·SharedItem·FeedbackItem·FeedbackList·FeedbackAuthor), API 명세 v1.3 2.13절.
 import type { FieldError } from './api'
-import type { CompetencyLevel, CompetencyTag } from './experience'
+import type { PostAuthorInfo } from './community'
+import type { CompetencyLevel, CompetencyTag, ExperienceType } from './experience'
 
 /** 서버 TeamDtos.Member. me 는 지금 보는 회원 본인인지. */
 export interface RawTeamMember {
@@ -38,7 +39,7 @@ export interface RawTeamShare {
   experienceId: number
   owner?: { id?: number | null; nickname?: string | null } | null
   doneDate?: string | null
-  type?: string | null
+  type?: ExperienceType | null
   task?: string | null
   competencies?:
     { competencyId: number; name?: string | null; level?: CompetencyLevel | null }[] | null
@@ -51,7 +52,7 @@ export interface TeamShare {
   experienceId: number
   owner: { id: number | null; nickname: string }
   doneDate: string
-  type: string
+  type: ExperienceType | ''
   task: string
   competencies: CompetencyTag[]
   feedbackCount: number
@@ -81,12 +82,7 @@ export interface TeamShareParams {
 }
 
 /** 피드백 작성자. 게시판의 normalizeAuthor 결과와 같다(탈퇴한 사용자는 id 없이 링크 없음). */
-export interface FeedbackAuthor {
-  kind: string
-  id: number | null
-  nickname: string
-  mentor: boolean
-}
+export type FeedbackAuthor = PostAuthorInfo
 
 /** 서버 TeamDtos.FeedbackItem. */
 export interface RawFeedback {
