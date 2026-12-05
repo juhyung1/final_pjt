@@ -30,7 +30,6 @@ import com.ssafy.jobslab.domain.application.service.ApplicationService;
 import com.ssafy.jobslab.domain.auth.WithdrawalService;
 import com.ssafy.jobslab.global.error.ApiException;
 
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * 실제로 커밋되는 트랜잭션 둘을 겹쳐 지원 상태 PUT·DELETE 와 탈퇴, 같은 사람의 동시 PUT 을 확인한다 (GithubLinkConcurrencyTest 와 같은 방식).
@@ -214,16 +213,12 @@ class ApplicationConcurrencyTest {
         } finally { release.countDown(); executor.shutdownNow(); }
     }
 
-    /**
-     * 탈퇴하면 지원 상태도 지운다는 약속(개인 기록 삭제 정책, 명세서 16.4절)을 확인한다. 이 삭제는 이인지의 WithdrawalService 에 들어가야 하고
-     * 이 변경은 그 파일을 고치지 않았다(WD-03 기록). 지금 삭제가 없으면 가정이 거짓이라 건너뛰고, 삭제가 들어오면 저절로 켜져 확인한다.
-     */
-    @Test void 탈퇴하면_지원_상태_행도_지워진다_삭제가_들어오면_켜진다() {
+    /** 탈퇴하면 지원 상태도 지운다(개인 기록 삭제 정책, 명세서 16.4절). 메모에 개인 내용이 있을 수 있다. */
+    @Test void 탈퇴하면_지원_상태_행도_지워진다() {
         long owner = user();
         long posting = posting();
         applications.put(owner, posting, request("APPLIED", "탈퇴 뒤 남으면 안 되는 메모"));
         withdrawals.withdraw(owner, "password123");
-        assumeTrue(rows(owner) == 0, "WithdrawalService 가 아직 application 행을 지우지 않는다(이인지 후속). 삭제가 들어오면 이 테스트가 켜진다.");
         assertThat(rows(owner)).isZero();
     }
 
