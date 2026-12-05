@@ -18,6 +18,7 @@ import {
 import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
 import { handleApplicationRequest } from './applications'
+import { handleScheduleRequest } from './schedules'
 import { handleGithubLinkRequest } from './githubLinks'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
@@ -363,6 +364,17 @@ function handle(config) {
     user: sessionUser,
   })
   if (applicationResult) return respond(config, applicationResult.status, applicationResult.data)
+
+  // 내 일정(JL20): 날짜 범위 목록(GET /schedules?from=&to=)·만들기·바꾸기·지우기. 모두 회원 전용.
+  // 401·404·400·409 규칙은 mock/scheduleStore.js 가 서버처럼 돌려준다
+  const scheduleResult = handleScheduleRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    user: sessionUser,
+  })
+  if (scheduleResult) return respond(config, scheduleResult.status, scheduleResult.data)
 
   // 게시판·댓글(F1314·F1315): 목록·상세·댓글 목록은 공개, 쓰기는 회원
   const postResult = handlePostRequest({

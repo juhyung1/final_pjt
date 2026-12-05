@@ -1,0 +1,134 @@
+// JL20 내 일정 화면(S-34)의 "겹친 요청" 규칙 (순수 함수만 둔다. Vue 도, 네트워크 코드도 없다).
+// 한 달 목록 불러오기·일정 저장(만들기·바꾸기)·삭제를 한곳에 모아 node 테스트(tests/schedule-flows.test.mjs)로 직접 확인한다.
+// 값 규칙·문구는 scheduleRules.js 에 있다.
+// state 는 화면이 reactive() 로 감싼 객체이거나 테스트의 평범한 객체다. 함수는 항상 넘겨받은 state 를 통해서만 바꾼다.
+import { fieldErrorsToMap } from './applicationRules.js'
+import {
+  buildSchedulePayload,
+  monthOf,
+  monthRange,
+  isMonthText,
+  scheduleErrorMessage,
+  shiftMonth,
+  validateSchedule,
+} from './scheduleRules.js'
+
+/**
+ * seq 는 번호표다. 불러올 때마다, 그리고 저장·삭제가 성공할 때마다 올라가고, 불러오기 응답은 보낼 때의 번호와 같을 때만 반영한다.
+ * 그래서 달을 빨리 넘기거나 저장 직후에 늦게 온 옛 응답이 화면을 되돌리지 못한다. month 는 보고 있는 달(yyyy-MM).
+ * notice 는 마지막 동작 결과('created' | 'updated' | 'deleted' | '')이고 화면이 새 동작을 시작하면 지운다.
+ */
+export function emptyScheduleState(month) {
+  return {
+    seq: 0,
+    loading: true,
+    error: null,
+    items: [],
+    month,
+    saving: false,
+    deleting: false,
+    saveError: '',
+    fieldErrors: {},
+    deleteError: '',
+    notice: '',
+  }
+}
+
+const busy = (state) => state.saving || state.deleting
+
+/**
+ * 보고 있는 달의 일정을 불러온다. fetchRange({ from, to }) 는 { items } 를 돌려주고 toError(e) 는 화면에 둘 오류 값을 만든다.
+ * 응답은 보낼 때의 번호와 같을 때만 반영한다. 실패하면 items 를 비우고 error 에 둔다.
+ */
+export async function runLoadSchedules(state, fetchRange, toError = (e) => e) {
+  const mySeq = ++state.seq
+  state.loading = true
+  state.error = null
+  try {
+    const data = await fetchRange(monthRange(state.month))
+    if (mySeq !== state.seq) return
+    state.items = data.items
+  } catch (e) {
+    if (mySeq !== state.seq) return
+    state.items = []
+    state.error = toError(e)
+  } finally {
+    if (mySeq === state.seq) state.loading = false
+  }
+}
+
+/**
+ * 보는 달을 바꾼다(delta: 한 달씩 ±1, 또는 month 글자). 서버가 받는 범위(2000-01~2100-12) 밖이면 옮기지 않고 false.
+ * 바꿨으면 true (호출하는 쪽이 다시 불러온다).
+ */
+export function selectScheduleMonth(state, target) {
+  const next = typeof target === 'number' ? shiftMonth(state.month, target) : target
+  if (!isMonthText(next) || shiftMonth(next, 0) === null || next === state.month) return false
+  state.month = next
+  return true
+}
+
+/**
+ * 일정을 저장한다(id 가 없으면 만들기 POST, 있으면 바꾸기 PATCH). 서버에 묻기 전에 규칙에 안 맞는 입력은 fieldErrors 로 알려 준다.
+ * send(payload) 는 정규화한 응답을 돌려주고 toError(e) 는 화면에 둘 오류 값을 만든다.
+ * 결과: 'saved' | 'invalid'(입력 오류, 요청 안 보냄) | 'gone'(이미 지워진 일정, 404 SCHEDULE_NOT_FOUND) | 'failed' | 'busy'(다른 저장·삭제 중).
+ * 성공하면 저장한 일정이 있는 달로 보는 달을 옮긴다(다른 달에 만들어도 방금 만든 일정이 보이게). 호출하는 쪽이 다시 불러온다.
+ */
+export async function runSaveSchedule(state, form, { id = null, send, toError = (e) => e }) {
+  if (busy(state)) return 'busy'
+  state.notice = ''
+  state.deleteError = ''
+  const problems = validateSchedule(form)
+  if (problems.length) {
+    state.fieldErrors = fieldErrorsToMap(problems)
+    state.saveError = '입력한 내용을 확인해 주세요.'
+    return 'invalid'
+  }
+  state.saving = true
+  state.saveError = ''
+  state.fieldErrors = {}
+  try {
+    const item = await send(buildSchedulePayload(form))
+    state.seq += 1
+    state.month = monthOf(item.scheduleDate)
+    state.notice = id === null ? 'created' : 'updated'
+    return 'saved'
+  } catch (e) {
+    const error = toError(e)
+    state.fieldErrors = fieldErrorsToMap(error?.fieldErrors)
+    state.saveError = scheduleErrorMessage(error)
+    return error?.code === 'SCHEDULE_NOT_FOUND' ? 'gone' : 'failed'
+  } finally {
+    state.saving = false
+  }
+}
+
+/**
+ * 일정을 지운다(DELETE). 이미 지워진 일정(404 SCHEDULE_NOT_FOUND)은 원하던 결과라 성공으로 본다(더블클릭·다른 기기에서 지운 경우).
+ * 결과: 'deleted' | 'failed'(deleteError 에 문구) | 'busy'. 성공하면 호출하는 쪽이 다시 불러온다.
+ */
+export async function runDeleteSchedule(state, { send, toError = (e) => e }) {
+  if (busy(state)) return 'busy'
+  state.notice = ''
+  state.saveError = ''
+  state.fieldErrors = {}
+  state.deleting = true
+  state.deleteError = ''
+  try {
+    await send()
+    state.seq += 1
+    state.notice = 'deleted'
+    return 'deleted'
+  } catch (e) {
+    const error = toError(e)
+    if (error?.code === 'SCHEDULE_NOT_FOUND') {
+      state.seq += 1
+      state.notice = 'deleted'
+      return 'deleted'
+    }
+    state.deleteError = scheduleErrorMessage(error)
+    return 'failed'
+  } finally {
+    state.deleting = false
+  }
+}
