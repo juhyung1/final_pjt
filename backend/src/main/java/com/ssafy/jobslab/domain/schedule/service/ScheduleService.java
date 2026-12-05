@@ -1,0 +1,239 @@
+package com.ssafy.jobslab.domain.schedule.service;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
+import java.util.regex.Pattern;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
+import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos;
+import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.ScheduleItem;
+import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.ScheduleListResponse;
+import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.ScheduleRow;
+import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.ScheduleWrite;
+import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.WriteRequest;
+import com.ssafy.jobslab.domain.schedule.mapper.ScheduleMapper;
+import com.ssafy.jobslab.global.error.ApiException;
+
+/**
+ * JL20 내 일정을 만들고 바꾸고 지우고 날짜 범위로 보는 쪽 (WD-05, 회원 전용).
+ * <p>
+ * 일정은 S-34 에만 보인다. 분석·AI·공유·홈 코드는 user_schedule 을 읽지 않는다(ScheduleIsolationTest 가 허용 목록으로 지킨다).
+ * 서버는 어디에도 외부 호출을 하지 않는다. 마감 D-1 알림(이인지)은 나중에 이 테이블의 날짜를 따로 읽는다.
+ * <p>
+ * 변경 요청(POST·PATCH·DELETE)은 users 행을 FOR UPDATE 로 잠그고 ACTIVE 를 다시 확인한다(AnalysisInputLock, 팔로우·탈퇴·지원 상태와 같은 방식).
+ * 그래서 (1) 탈퇴와 겹치면 탈퇴가 끝난 뒤 401 이라 지워진 회원의 일정이 되살아나지 않고(탈퇴 처리 WithdrawalService 도 users 를 먼저 잠근다),
+ * (2) 같은 사람이 동시에 만들어도 한 줄씩 차례로 처리되어 개수 한도(500)를 넘지 않는다. 잠그는 행은 users 하나와 내 일정 행 하나라
+ * 거꾸로 잡는 곳이 없다. 변경 요청은 잠근 뒤의 값을 봐야 하므로 READ_COMMITTED 다(MySQL 기본 REPEATABLE READ 는 먼저 읽은 스냅샷을 끝까지 쓴다).
+ * <p>
+ * 공고 FK 에 ON DELETE 가 없어서 일정에 연결된 공고는 운영자가 지울 수 없다(409 POSTING_IN_USE, AdminPostingService).
+ * 반대로 만들기·바꾸기가 공고를 확인한 직후 운영자가 그 공고를 지우면 FK 검사가 실패한다. 그때는 500 이 아니라 404 POSTING_NOT_FOUND 로 답한다.
+ * 일정의 날짜·시각은 시간대가 없는 그대로의 값이다(서버가 서울 시각으로 바꾸지 않는다). 서울 시각은 만든·바꾼 시각에만 쓴다.
+ */
+@Service
+@Transactional
+public class ScheduleService {
+
+	static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+	/** 일정 시각은 "HH:mm" 만 받는다(00:00~23:59). 초는 받지 않는다. */
+	private static final Pattern TIME = Pattern.compile("^([01]\\d|2[0-3]):([0-5]\\d)$");
+	private static final DateTimeFormatter TIME_TEXT = DateTimeFormatter.ofPattern("HH:mm");
+
+	private final ScheduleMapper mapper;
+	private final AnalysisInputLock userLock;
+	private final Clock clock;
+
+	@Autowired
+	public ScheduleService(ScheduleMapper mapper, AnalysisInputLock userLock) {
+		this(mapper, userLock, Clock.system(SEOUL));
+	}
+
+	/** 테스트에서 저장 시각을 고정하려고 Clock 을 받는다. */
+	ScheduleService(ScheduleMapper mapper, AnalysisInputLock userLock, Clock clock) {
+		this.mapper = mapper;
+		this.userLock = userLock;
+		this.clock = clock;
+	}
+
+	/**
+	 * from~to(둘 다 포함) 날짜의 내 일정. 날짜, 시각(미정이 먼저), id 순서다.
+	 * from·to 가 없거나 날짜가 아니거나 from 이 to 보다 늦거나 366일을 넘거나 2000~2100년 밖이면 400 INVALID_DATE_RANGE.
+	 */
+	@Transactional(readOnly = true)
+	public ScheduleListResponse list(long userId, String from, String to) {
+		LocalDate start = parseRangeDate(from, "from");
+		LocalDate end = parseRangeDate(to, "to");
+		if (start.isAfter(end)) {
+			throw rangeError("from 은 to 보다 늦을 수 없어요.");
+		}
+		if (ChronoUnit.DAYS.between(start, end) + 1 > ScheduleDtos.MAX_RANGE_DAYS) {
+			throw rangeError("한 번에 " + ScheduleDtos.MAX_RANGE_DAYS + "일까지만 볼 수 있어요.");
+		}
+		return new ScheduleListResponse(mapper.findRange(userId, start, end).stream().map(ScheduleService::item).toList());
+	}
+
+	/**
+	 * 일정을 만든다. 값 검사가 먼저다: 400 INVALID_SCHEDULE_TYPE·INVALID_SCHEDULE_DATE·INVALID_SCHEDULE_TIME,
+	 * 제목·메모는 컨트롤러에서 400 VALIDATION_FAILED. 없는 공고는 404 POSTING_NOT_FOUND, 이미 500건이면 409 SCHEDULE_LIMIT,
+	 * 탈퇴 처리가 끝난 회원은 401 UNAUTHORIZED.
+	 */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public ScheduleItem create(long userId, WriteRequest request) {
+		Parsed parsed = parse(request);
+		userLock.lock(userId);
+		requirePosting(parsed.postingId());
+		if (mapper.countByUser(userId) >= ScheduleDtos.MAX_PER_USER) {
+			throw new ApiException(HttpStatus.CONFLICT, "SCHEDULE_LIMIT",
+					"일정은 " + ScheduleDtos.MAX_PER_USER + "개까지 만들 수 있어요. 지난 일정을 지운 뒤 다시 만들어 주세요.");
+		}
+		ScheduleWrite write = new ScheduleWrite(userId, parsed.postingId(), parsed.type(), parsed.title(), parsed.date(), parsed.time(),
+				parsed.memo(), LocalDateTime.now(clock));
+		try {
+			mapper.insertSchedule(write);
+		} catch (DataIntegrityViolationException e) {
+			throw postingGoneOrRethrow(parsed.postingId(), e);
+		}
+		return item(mapper.findOne(write.getId(), userId).orElseThrow());
+	}
+
+	/**
+	 * 일정을 통째로 바꾼다(안 보낸 시각·메모·공고는 비운다). 남의 일정·없는 일정은 404 SCHEDULE_NOT_FOUND 다.
+	 * 값 검사는 만들기와 같고 그것이 잠그기 전이다. 탈퇴 처리가 끝난 회원은 401 이다.
+	 */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public ScheduleItem update(long userId, long id, WriteRequest request) {
+		Parsed parsed = parse(request);
+		userLock.lock(userId);
+		mapper.lockSchedule(id, userId).orElseThrow(ScheduleService::scheduleNotFound);
+		requirePosting(parsed.postingId());
+		try {
+			mapper.updateSchedule(id, userId, parsed.postingId(), parsed.type(), parsed.title(), parsed.date(), parsed.time(),
+					parsed.memo(), LocalDateTime.now(clock));
+		} catch (DataIntegrityViolationException e) {
+			throw postingGoneOrRethrow(parsed.postingId(), e);
+		}
+		return item(mapper.findOne(id, userId).orElseThrow());
+	}
+
+	/** 일정을 지운다. 남의 일정·없는 일정·이미 지운 일정은 404 SCHEDULE_NOT_FOUND 다(존재를 숨긴다). 탈퇴 처리가 끝난 회원은 401 이다. */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public void delete(long userId, long id) {
+		userLock.lock(userId);
+		if (mapper.deleteSchedule(id, userId) == 0) {
+			throw scheduleNotFound();
+		}
+	}
+
+	private static ScheduleItem item(ScheduleRow r) {
+		return new ScheduleItem(r.id(), r.type(), r.title(), r.scheduleDate(), r.scheduleTime() == null ? null : r.scheduleTime().format(TIME_TEXT),
+				r.memo(), r.postingId(), r.postingTitle());
+	}
+
+	/** 검사를 마친 값. 제목·메모는 앞뒤 공백을 지우고(메모는 비면 null), 시각이 없으면 null 이다. */
+	private record Parsed(String type, String title, LocalDate date, LocalTime time, String memo, Long postingId) {
+	}
+
+	/** 값 검사: 종류 → 날짜 → 시각 순서. DB 를 부르기 전에 끝난다. */
+	private static Parsed parse(WriteRequest request) {
+		String type = request.type();
+		if (type == null || !ScheduleDtos.TYPES.contains(type)) {
+			throw badRequest("INVALID_SCHEDULE_TYPE", "type 은 " + String.join("·", ScheduleDtos.TYPES) + " 중 하나로 주세요.");
+		}
+		LocalDate date = parseScheduleDate(request.scheduleDate());
+		LocalTime time = parseScheduleTime(request.scheduleTime());
+		return new Parsed(type, request.title().strip(), date, time, blankToNull(request.memo()), request.postingId());
+	}
+
+	/** 일정 날짜는 필수이고 yyyy-MM-dd 날짜만 받는다. 2000-01-01 ~ 2100-12-31 밖이면 거부한다. */
+	private static LocalDate parseScheduleDate(String text) {
+		if (text == null || text.isBlank()) {
+			throw badRequest("INVALID_SCHEDULE_DATE", "일정 날짜를 yyyy-MM-dd 로 주세요.");
+		}
+		LocalDate date;
+		try {
+			date = LocalDate.parse(text.strip());
+		} catch (DateTimeParseException e) {
+			throw badRequest("INVALID_SCHEDULE_DATE", "일정 날짜는 yyyy-MM-dd 날짜로 주세요.");
+		}
+		if (date.isBefore(ScheduleDtos.DATE_MIN) || date.isAfter(ScheduleDtos.DATE_MAX)) {
+			throw badRequest("INVALID_SCHEDULE_DATE", "일정 날짜는 2000-01-01부터 2100-12-31 사이로 주세요.");
+		}
+		return date;
+	}
+
+	/** 시각은 선택이다(없거나 비어 있으면 시각 미정). 있으면 HH:mm(00:00~23:59)만 받는다. */
+	private static LocalTime parseScheduleTime(String text) {
+		if (text == null || text.isBlank()) {
+			return null;
+		}
+		String value = text.strip();
+		if (!TIME.matcher(value).matches()) {
+			throw badRequest("INVALID_SCHEDULE_TIME", "일정 시각은 HH:mm(00:00~23:59)으로 주세요.");
+		}
+		return LocalTime.parse(value);
+	}
+
+	private static LocalDate parseRangeDate(String text, String name) {
+		if (text == null || text.isBlank()) {
+			throw rangeError(name + " 를 yyyy-MM-dd 로 주세요.");
+		}
+		LocalDate date;
+		try {
+			date = LocalDate.parse(text.strip());
+		} catch (DateTimeParseException e) {
+			throw rangeError(name + " 는 yyyy-MM-dd 날짜로 주세요.");
+		}
+		if (date.isBefore(ScheduleDtos.DATE_MIN) || date.isAfter(ScheduleDtos.DATE_MAX)) {
+			throw rangeError(name + " 는 2000-01-01부터 2100-12-31 사이로 주세요.");
+		}
+		return date;
+	}
+
+	/** 연결할 공고가 있으면 존재를 확인한다. 연결하지 않으면(null) 확인할 것이 없다. */
+	private void requirePosting(Long postingId) {
+		if (postingId != null && !mapper.postingExists(postingId)) {
+			throw postingNotFound();
+		}
+	}
+
+	/** 쓰는 순간 FK 오류가 났을 때: users 를 잠가 같은 사람의 충돌은 없으므로 남은 원인은 확인 직후 공고가 지워진 것뿐이다. */
+	private RuntimeException postingGoneOrRethrow(Long postingId, DataIntegrityViolationException e) {
+		if (postingId != null && !mapper.postingExists(postingId)) {
+			return postingNotFound();
+		}
+		return e;
+	}
+
+	private static String blankToNull(String value) {
+		return value == null || value.isBlank() ? null : value.strip();
+	}
+
+	private static ApiException rangeError(String message) {
+		return badRequest("INVALID_DATE_RANGE", message);
+	}
+
+	private static ApiException badRequest(String code, String message) {
+		return new ApiException(HttpStatus.BAD_REQUEST, code, message);
+	}
+
+	private static ApiException postingNotFound() {
+		return ApiException.notFound("POSTING_NOT_FOUND", "공고를 찾을 수 없어요.");
+	}
+
+	private static ApiException scheduleNotFound() {
+		return ApiException.notFound("SCHEDULE_NOT_FOUND", "일정을 찾을 수 없어요.");
+	}
+
+}

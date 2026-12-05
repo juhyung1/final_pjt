@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 ScheduleDtos 의 ScheduleRow 와 맞춘다. -->
+<!-- 모든 select 에 flushCache="true". MyBatis 는 한 트랜잭션(SqlSession) 안에서 같은 문장·같은 값의 select 를 다시 부르면
+     DB 를 읽지 않고 처음 결과를 돌려준다. 잠금을 기다린 뒤 다시 읽는 쿼리(내 행 확인·개수 확인 등)가 처음 결과를 받으면 확인이 되지 않으므로
+     이 매퍼의 읽기는 늘 DB 에서 읽는다. -->
+<mapper namespace="com.ssafy.jobslab.domain.schedule.mapper.ScheduleMapper">
+
+  <!-- 공고 제목은 posting_title 로 이름을 따로 붙인다. record 생성자는 칸을 이름으로 읽어서(rs.getString("title")) 이름이 같으면 일정 제목이 두 번 들어온다. -->
+  <sql id="rowColumns">
+    s.id, s.type, s.title, s.schedule_date, s.schedule_time, s.memo, s.posting_id, p.title AS posting_title
+  </sql>
+
+  <select id="postingExists" flushCache="true" resultType="boolean">
+    SELECT COUNT(*) > 0 FROM job_posting WHERE id = #{postingId}
+  </select>
+
+  <select id="lockSchedule" flushCache="true" resultType="long">
+    SELECT id FROM user_schedule WHERE id = #{id} AND user_id = #{userId} FOR UPDATE
+  </select>
+
+  <select id="countByUser" flushCache="true" resultType="long">
+    SELECT COUNT(*) FROM user_schedule WHERE user_id = #{userId}
+  </select>
+
+  <!-- 시각은 앱(서울 시각)이 넣어 DB 시간대와 섞이지 않는다. 일정 날짜·시각은 시간대가 없는 그대로의 날짜·시각이다. -->
+  <insert id="insertSchedule" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO user_schedule (user_id, posting_id, type, title, schedule_date, schedule_time, memo, created_at, updated_at)
+    VALUES (#{userId}, #{postingId}, #{type}, #{title}, #{scheduleDate}, #{scheduleTime}, #{memo}, #{now}, #{now})
+  </insert>
+
+  <update id="updateSchedule">
+    UPDATE user_schedule
+    SET posting_id = #{postingId}, type = #{type}, title = #{title}, schedule_date = #{scheduleDate},
+        schedule_time = #{scheduleTime}, memo = #{memo}, updated_at = #{now}
+    WHERE id = #{id} AND user_id = #{userId}
+  </update>
+
+  <delete id="deleteSchedule">
+    DELETE FROM user_schedule WHERE id = #{id} AND user_id = #{userId}
+  </delete>
+
+  <select id="findOne" flushCache="true" resultType="com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos$ScheduleRow">
+    SELECT <include refid="rowColumns"/>
+    FROM user_schedule s LEFT JOIN job_posting p ON p.id = s.posting_id
+    WHERE s.id = #{id} AND s.user_id = #{userId}
+  </select>
+
+  <!-- 시각이 없는(미정) 일정이 그날의 맨 앞이다. DB 마다 NULL 정렬이 다를 수 있어 CASE 로 못 박는다. -->
+  <select id="findRange" flushCache="true" resultType="com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos$ScheduleRow">
+    SELECT <include refid="rowColumns"/>
+    FROM user_schedule s LEFT JOIN job_posting p ON p.id = s.posting_id
+    WHERE s.user_id = #{userId} AND s.schedule_date BETWEEN #{from} AND #{to}
+    ORDER BY s.schedule_date, CASE WHEN s.schedule_time IS NULL THEN 0 ELSE 1 END, s.schedule_time, s.id
+  </select>
+
+</mapper>
