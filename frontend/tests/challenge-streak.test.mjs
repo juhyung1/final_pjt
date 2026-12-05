@@ -9,7 +9,7 @@ import {
   seoulToday,
   summarizeStreak,
   visibleWeekRange,
-} from '../src/api/challengeStreak.js'
+} from '../src/api/challengeStreak.ts'
 
 const certs = (...dates) => dates.map((activityDate, i) => ({ id: i + 1, activityDate }))
 const base = {

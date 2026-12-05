@@ -1,14 +1,27 @@
-// S-26·S-27 챌린지 화면이 쓰는 보조 함수. 챌린지 API 자체(challenges.js)는 임주형 담당이라 고치지 않고,
+// S-26·S-27 챌린지 화면이 쓰는 보조 함수. 챌린지 API 자체(challenges.ts)는 임주형 담당이라 고치지 않고,
 // 화면에서 필요한 응답 정리·오류 문구·인증할 활동 목록 읽기만 여기에 둔다.
 import http from './http'
 import { listExperiences } from './experiences'
 import { listExperiments } from './experiments'
 import { lastCertifiableDate } from './challengeStreak'
+import type { ApiError, PageResponse } from '@/types/api'
+import type { Option } from '@/types/common'
+import type { Checkin } from '@/types/experience'
+import type {
+  ActivityCandidate,
+  ActivityType,
+  ChallengeAction,
+  ChallengeDetail,
+  ChallengeSummary,
+  CheckinRef,
+  RawChallengeDetail,
+  RawChallengeSummary,
+} from '@/types/challenge'
 
 // --- 응답 정리: 백엔드 ChallengeDtos 의 필드 이름 그대로, 빠진 값만 채운다 ---
 
 /** 목록 카드 (ChallengeSummary) */
-export function normalizeSummary(item) {
+export function normalizeSummary(item: RawChallengeSummary): ChallengeSummary {
   return {
     id: item.id,
     title: item.title ?? '',
@@ -25,7 +38,7 @@ export function normalizeSummary(item) {
 }
 
 /** 상세 (ChallengeDetail). participation 은 참여 중일 때만 객체, 아니면 null. */
-export function normalizeDetail(item) {
+export function normalizeDetail(item: RawChallengeDetail): ChallengeDetail {
   const p = item.participation
   const target = item.targetCount ?? 0
   return {
@@ -60,10 +73,10 @@ export function normalizeDetail(item) {
   }
 }
 
-export const formatPeriodRange = (start, end) => `${start} ~ ${end}`
+export const formatPeriodRange = (start: string, end: string): string => `${start} ~ ${end}`
 
 // --- 오류 문구: 서버 code → 화면 문구. 없으면 서버가 준 message 를 쓴다 ---
-const CODE_MESSAGES = {
+const CODE_MESSAGES: Record<string, string> = {
   ALREADY_JOINED: '이미 참여 중인 챌린지예요.',
   CHALLENGE_ENDED: '끝난 챌린지에는 참여할 수 없어요.',
   NOT_JOINED: '챌린지에 참여한 뒤에 인증할 수 있어요.',
@@ -77,15 +90,16 @@ const CODE_MESSAGES = {
 }
 
 // 같은 코드라도 동작에 따라 뜻이 다른 것. 참여 취소 때 NOT_JOINED 는 "이미 참여를 취소했다"는 뜻이다.
-const ACTION_CODE_MESSAGES = {
+const ACTION_CODE_MESSAGES: Partial<Record<ChallengeAction, Record<string, string>>> = {
   leave: { NOT_JOINED: '이미 참여를 취소한 챌린지예요.' },
 }
 
 /** toApiError 결과 → 화면에 보일 문구. 매핑이 없는 오류는 문의 번호를 붙인다. action 은 run() 의 key(join·leave·certify·uncertify·open). */
-export function challengeErrorMessage(err, action) {
-  const byAction = ACTION_CODE_MESSAGES[action]?.[err.code]
+export function challengeErrorMessage(err: ApiError, action?: ChallengeAction): string {
+  const byAction = action ? ACTION_CODE_MESSAGES[action]?.[err.code] : undefined
   if (byAction) return byAction
-  if (CODE_MESSAGES[err.code]) return CODE_MESSAGES[err.code]
+  const byCode = CODE_MESSAGES[err.code]
+  if (byCode) return byCode
   return err.requestId ? `${err.message} (문의 번호 ${err.requestId})` : err.message
 }
 
@@ -96,24 +110,27 @@ export function challengeErrorMessage(err, action) {
 const PAGE_SIZE = 50
 const MAX_PAGES = 4
 
-const inRange = (date, start, end) => Boolean(date) && date >= start && date <= end
+const inRange = (date: string, start: string, end: string): boolean =>
+  Boolean(date) && date >= start && date <= end
 // 서버는 오늘(Asia/Seoul) 이후 날짜의 활동 인증을 409 ACTIVITY_IN_FUTURE 로 막는다. 후보도 오늘까지로 미리 줄여서 그 오류를 볼 일이 없게 한다(lastCertifiableDate).
 
 /** GET /checkins/{id} — 인증 내역의 체크인에서 경험 기록(S-08)으로 가려고 experienceId 를 얻는다. */
-export async function getCheckin(id) {
-  const { data } = await http.get(`/checkins/${id}`)
+export async function getCheckin(id: number): Promise<CheckinRef> {
+  const { data } = await http.get<CheckinRef>(`/checkins/${id}`)
   return data
 }
 
-/**
- * 기간 안의 내 체크인. 라벨은 체크인이 달린 경험 기록의 할 일(task)이다.
- * @returns {Promise<Array<{ id: number, date: string, label: string }>>}
- */
-export async function listCheckinCandidates(startDate, endDate) {
+/** 기간 안의 내 체크인. 라벨은 체크인이 달린 경험 기록의 할 일(task)이다. */
+export async function listCheckinCandidates(
+  startDate: string,
+  endDate: string,
+): Promise<ActivityCandidate[]> {
   const lastDate = lastCertifiableDate(endDate)
-  const rows = []
+  const rows: Checkin[] = []
   for (let page = 0; page < MAX_PAGES; page++) {
-    const { data } = await http.get('/checkins', { params: { page, size: PAGE_SIZE } })
+    const { data } = await http.get<PageResponse<Checkin> | null>('/checkins', {
+      params: { page, size: PAGE_SIZE },
+    })
     const content = data?.content ?? []
     rows.push(...content.filter((c) => inRange(c.doneDate, startDate, lastDate)))
     const last = content[content.length - 1]
@@ -121,7 +138,7 @@ export async function listCheckinCandidates(startDate, endDate) {
     if (content.length < PAGE_SIZE || (last && last.doneDate < startDate)) break
   }
   // 라벨(경험 기록의 할 일)은 기록마다 따로 읽지 않고 목록 API 를 쪽 단위로 읽어 모은다(최대 4번 요청).
-  const tasks = new Map()
+  const tasks = new Map<number, string>()
   const needed = new Set(rows.map((c) => c.experienceId))
   try {
     for (let page = 0; page < MAX_PAGES && needed.size > 0; page++) {
@@ -137,17 +154,19 @@ export async function listCheckinCandidates(startDate, endDate) {
   return rows.map((c) => ({
     id: c.id,
     date: c.doneDate,
-    label: tasks.get(c.experienceId) || `경험 기록 ${c.experienceId}번`,
+    label:
+      (c.experienceId !== undefined && tasks.get(c.experienceId)) ||
+      `경험 기록 ${c.experienceId}번`,
   }))
 }
 
-/**
- * 기간 안에 회고를 저장한(완료한) 내 실험. 날짜는 회고 저장일이다.
- * @returns {Promise<Array<{ id: number, date: string, label: string }>>}
- */
-export async function listExperimentCandidates(startDate, endDate) {
+/** 기간 안에 회고를 저장한(완료한) 내 실험. 날짜는 회고 저장일이다. */
+export async function listExperimentCandidates(
+  startDate: string,
+  endDate: string,
+): Promise<ActivityCandidate[]> {
   const lastDate = lastCertifiableDate(endDate)
-  const rows = []
+  const rows: ActivityCandidate[] = []
   for (let page = 0; page < MAX_PAGES; page++) {
     const data = await listExperiments({ status: 'COMPLETED', page, size: PAGE_SIZE })
     for (const e of data.content) {
@@ -158,3 +177,12 @@ export async function listExperimentCandidates(startDate, endDate) {
   }
   return rows
 }
+
+// --- 인증할 활동 종류 ---
+export const ACTIVITY_TYPES: Option<ActivityType>[] = [
+  { value: 'CHECKIN', label: '체크인' },
+  { value: 'EXPERIMENT', label: '실험' },
+]
+
+export const activityTypeLabel = (value: string): string =>
+  ACTIVITY_TYPES.find((t) => t.value === value)?.label ?? value

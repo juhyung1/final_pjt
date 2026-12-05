@@ -4,6 +4,17 @@
 // - 오늘(Asia/Seoul) 이후 날짜는 기록한 날·연속에서 뺀다. 챌린지 기간 밖 날짜도 뺀다.
 // - 현재 연속: 진행 중(ONGOING)일 때만. 오늘 기록이 없으면 어제까지 센다.
 // 날짜는 'YYYY-MM-DD' 문자열을 UTC 기준 "일 번호"로 바꿔 계산한다(브라우저 시간대·서머타임 영향 없음).
+// 이 파일은 node 테스트(tests/challenge-streak.test.mjs)가 직접 읽으므로 타입 import 만 쓴다(값 import 없음).
+import type {
+  CalendarDay,
+  CalendarInput,
+  CalendarWeek,
+  StreakBadge,
+  StreakCertification,
+  StreakSummary,
+  SummarizeInput,
+  WeekRange,
+} from '@/types/challenge'
 
 const DAY_MS = 86_400_000
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -14,14 +25,14 @@ export const STREAK_BADGE_DAYS = [3, 7]
 export const CALENDAR_COLLAPSE_DAYS = 84
 
 /** 지금 Asia/Seoul 날짜 'YYYY-MM-DD' */
-export function seoulToday(now = new Date()) {
+export function seoulToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now)
 }
 
 /** 'YYYY-MM-DD' → 일 번호(1970-01-01 = 0). 형식이 틀리거나 없는 날짜(2026-02-30 등)면 null */
-export function dayNumber(date) {
+export function dayNumber(date: unknown): number | null {
   if (typeof date !== 'string' || !DATE_PATTERN.test(date)) return null
-  const [y, m, d] = date.split('-').map(Number)
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number]
   const ms = Date.UTC(y, m - 1, d)
   const back = new Date(ms)
   if (back.getUTCFullYear() !== y || back.getUTCMonth() !== m - 1 || back.getUTCDate() !== d) {
@@ -31,7 +42,7 @@ export function dayNumber(date) {
 }
 
 /** 일 번호 → 'YYYY-MM-DD' */
-export function dateOf(day) {
+export function dateOf(day: number): string {
   return new Date(day * DAY_MS).toISOString().slice(0, 10)
 }
 
@@ -39,21 +50,18 @@ export function dateOf(day) {
  * 인증할 수 있는 마지막 날짜: 챌린지 종료일과 오늘(Asia/Seoul) 중 이른 날.
  * 서버는 오늘 이후 날짜의 활동 인증을 409 ACTIVITY_IN_FUTURE 로 막으므로, 인증 후보를 이 날짜까지로 미리 줄인다.
  */
-export function lastCertifiableDate(endDate, today = seoulToday()) {
+export function lastCertifiableDate(endDate: string, today: string = seoulToday()): string {
   return endDate < today ? endDate : today
 }
 
 /** 목표 달성 여부. 목표가 0 이하면 달성으로 보지 않는다(서버 progress 도 rate 0). */
-export function goalReached(achieved, targetCount) {
+export function goalReached(achieved: number, targetCount: number): boolean {
   return targetCount > 0 && achieved >= targetCount
 }
 
-/**
- * 인증 내역 → 날짜별 건수. 형식이 틀린 날짜는 뺀다.
- * @returns {Map<number, number>} 일 번호 → 그날 인증 건수(기간·오늘 필터 전)
- */
-function countByDay(certifications) {
-  const counts = new Map()
+/** 인증 내역 → 날짜별 건수(일 번호 → 그날 인증 건수, 기간·오늘 필터 전). 형식이 틀린 날짜는 뺀다. */
+function countByDay(certifications: StreakCertification[] | null | undefined): Map<number, number> {
+  const counts = new Map<number, number>()
   for (const cert of certifications ?? []) {
     const day = dayNumber(cert?.activityDate)
     if (day !== null) counts.set(day, (counts.get(day) ?? 0) + 1)
@@ -62,26 +70,18 @@ function countByDay(certifications) {
 }
 
 /** 정렬된 일 번호 배열에서 가장 긴 연속 구간의 길이 */
-function longestRun(sortedDays) {
+function longestRun(sortedDays: number[]): number {
   let best = 0
   let run = 0
   for (let i = 0; i < sortedDays.length; i++) {
-    run = i > 0 && sortedDays[i] === sortedDays[i - 1] + 1 ? run + 1 : 1
+    run = i > 0 && sortedDays[i] === (sortedDays[i - 1] ?? 0) + 1 ? run + 1 : 1
     if (run > best) best = run
   }
   return best
 }
 
 /**
- * 기록 현황 계산.
- * @param {object} input
- * @param {Array<{ activityDate: string }>} input.certifications 인증 내역(participation.certifications)
- * @param {string} input.startDate 챌린지 시작일
- * @param {string} input.endDate 챌린지 종료일
- * @param {string} input.period 'UPCOMING' | 'ONGOING' | 'ENDED' (서버 값)
- * @param {string} input.today 오늘 'YYYY-MM-DD'(Asia/Seoul)
- * @param {number} input.achieved 서버 달성 수(인증 건수)
- * @param {number} input.targetCount 목표 건수
+ * 기록 현황 계산. certifications 는 participation.certifications, achieved 는 서버 달성 수(인증 건수)다.
  */
 export function summarizeStreak({
   certifications,
@@ -91,14 +91,14 @@ export function summarizeStreak({
   today,
   achieved,
   targetCount,
-}) {
+}: SummarizeInput): StreakSummary {
   const start = dayNumber(startDate)
   const end = dayNumber(endDate)
   const now = dayNumber(today)
   const counts = countByDay(certifications)
 
-  const recorded = []
-  const futureCounts = new Map()
+  const recorded: number[] = []
+  const futureCounts = new Map<number, number>()
   let futureCount = 0
   for (const [day, count] of counts) {
     if (start === null || end === null || day < start || day > end) continue
@@ -112,7 +112,7 @@ export function summarizeStreak({
   recorded.sort((a, b) => a - b)
   const recordedSet = new Set(recorded)
 
-  let currentStreak = null
+  let currentStreak: number | null = null
   if (period === 'ONGOING' && now !== null && end !== null) {
     let day = Math.min(now, end)
     if (!recordedSet.has(day)) day -= 1
@@ -127,7 +127,7 @@ export function summarizeStreak({
   const longestStreak = longestRun(recorded)
   const reached = goalReached(achieved, targetCount)
 
-  const badges = [
+  const badges: StreakBadge[] = [
     {
       key: 'goal',
       label: '목표 달성',
@@ -148,26 +148,29 @@ export function summarizeStreak({
     currentStreak,
     futureCount,
     badges,
-    recordedCounts: new Map(recorded.map((day) => [day, counts.get(day)])),
+    recordedCounts: new Map(recorded.map((day): [number, number] => [day, counts.get(day) ?? 0])),
     futureCounts,
   }
 }
 
-/**
- * 기간 달력: 월요일 시작 7열 주 단위 행. 기간 밖 칸은 null.
- * @returns {Array<Array<null | { date: string, day: number, recorded: number, future: number, isToday: boolean, isFuture: boolean }>>}
- */
-export function buildCalendar({ startDate, endDate, today, recordedCounts, futureCounts }) {
+/** 기간 달력: 월요일 시작 7열 주 단위 행. 기간 밖 칸은 null. */
+export function buildCalendar({
+  startDate,
+  endDate,
+  today,
+  recordedCounts,
+  futureCounts,
+}: CalendarInput): CalendarWeek[] {
   const start = dayNumber(startDate)
   const end = dayNumber(endDate)
   if (start === null || end === null || end < start) return []
   const now = dayNumber(today)
   // 1970-01-01(일 번호 0)은 목요일이라 월요일 기준 열 번호는 (day + 3) % 7.
-  const column = (day) => (((day + 3) % 7) + 7) % 7
+  const column = (day: number) => (((day + 3) % 7) + 7) % 7
   const firstRowStart = start - column(start)
-  const weeks = []
+  const weeks: CalendarWeek[] = []
   for (let weekStart = firstRowStart; weekStart <= end; weekStart += 7) {
-    const row = []
+    const row: CalendarWeek = []
     for (let day = weekStart; day < weekStart + 7; day++) {
       if (day < start || day > end) {
         row.push(null)
@@ -189,21 +192,27 @@ export function buildCalendar({ startDate, endDate, today, recordedCounts, futur
 
 /**
  * 긴 기간(12주 초과)이면 보여 줄 주의 범위를 정한다. 기준 주(오늘이 있는 주, 시작 전이면 첫 주, 끝났으면 마지막 주)
- * 앞 8주 ~ 뒤 3주(모두 12주)만 기본으로 보이고 나머지는 접는다.
- * @returns {{ from: number, to: number, collapsible: boolean }} 보일 주 인덱스 범위(to 는 미포함)
+ * 앞 8주 ~ 뒤 3주(모두 12주)만 기본으로 보이고 나머지는 접는다. to 는 미포함.
  */
-export function visibleWeekRange(weeks, today) {
+export function visibleWeekRange(weeks: CalendarWeek[], today: string): WeekRange {
   const total = weeks.length
   if (total * 7 <= CALENDAR_COLLAPSE_DAYS) return { from: 0, to: total, collapsible: false }
   const now = dayNumber(today)
   let anchor = 0
   if (now !== null) {
     const index = weeks.findIndex((row) => {
-      const cells = row.filter(Boolean)
-      return cells.length > 0 && now >= cells[0].day && now <= cells[cells.length - 1].day
+      const cells = row.filter((cell): cell is CalendarDay => cell !== null)
+      const first = cells[0]
+      const last = cells[cells.length - 1]
+      return first !== undefined && last !== undefined && now >= first.day && now <= last.day
     })
     if (index >= 0) anchor = index
-    else if (now > weeks[total - 1].filter(Boolean).at(-1).day) anchor = total - 1
+    else {
+      const lastCells = (weeks[total - 1] ?? []).filter(
+        (cell): cell is CalendarDay => cell !== null,
+      )
+      if (now > (lastCells.at(-1)?.day ?? Infinity)) anchor = total - 1
+    }
   }
   const size = CALENDAR_COLLAPSE_DAYS / 7
   const from = Math.max(0, Math.min(anchor - 8, total - size))
