@@ -113,3 +113,20 @@
 @utility z-toast {
   z-index: var(--z-toast);
 }
+
+/* 인쇄할 때도 배경색(막대 등)이 지워지지 않게 한다. 역할 희망 카드(S-28)가 쓴다. */
+@utility print-exact {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* 좁은 화면에서 근거 패널(S-11)이 아래에서 올라오는 움직임. 움직임 줄이기 설정은 base.css 가 처리한다. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@utility animate-sheet-up {
+  animation: sheet-up 0.2s ease-out;
+}

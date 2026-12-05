@@ -1,48 +1,19 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { quadrantOf } from '@/api/analyses'
+import BaseChip from '@/components/common/BaseChip.vue'
+import { chipToneOf } from '@/utils/analysisTone'
 
 // 4분면 이름 배지. quadrant 가 없으면 "보류"로 보여 준다.
-const props = defineProps({
-  quadrant: { type: String, default: null },
-})
+interface Props {
+  quadrant?: string | null
+}
 
-const view = computed(() => quadrantOf(props.quadrant) ?? { label: '보류', tone: 'muted' })
+const { quadrant = null } = defineProps<Props>()
+
+const view = computed(() => quadrantOf(quadrant) ?? { label: '보류', tone: 'neutral' as const })
 </script>
 
 <template>
-  <span class="badge" :class="`badge--${view.tone}`">{{ view.label }}</span>
+  <BaseChip :tone="chipToneOf(view.tone)">{{ view.label }}</BaseChip>
 </template>
-
-<style scoped>
-.badge {
-  display: inline-block;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-base);
-  white-space: nowrap;
-}
-
-.badge--primary {
-  background: var(--color-primary-50);
-  color: var(--color-primary-700);
-}
-
-.badge--success {
-  background: var(--color-success-50);
-  color: var(--color-success-600);
-}
-
-.badge--warning {
-  background: var(--color-warning-50);
-  color: var(--color-warning-600);
-}
-
-.badge--neutral,
-.badge--muted {
-  background: var(--color-neutral-100);
-  color: var(--color-neutral-700);
-}
-</style>
