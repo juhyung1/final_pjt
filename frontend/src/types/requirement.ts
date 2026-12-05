@@ -65,3 +65,10 @@ export interface ReviewPayload {
   skillId?: number
   requirementType?: string
 }
+
+/** 검수 카드의 "수정해서 승인" 입력값. 기술이 있으면 역량은 그 기술을 따르고, 기술을 지우면 역량을 직접 고른다. */
+export interface ReviewEditForm {
+  skill: { id: number; name: string } | null
+  competencyId: number | string
+  requirementType: string
+}

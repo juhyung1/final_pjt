@@ -1,0 +1,247 @@
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import {
+  deleteAdminPosting,
+  getAdminPosting,
+  listAdminPostings,
+  saveAdminPosting,
+} from '@/api/adminPostings'
+import { fieldErrorMap, toApiError } from '@/api/http'
+import { listJobRoles } from '@/api/jobRoles'
+import { useAiJob } from '@/composables/useAiJob'
+import type { ApiError } from '@/types/api'
+import type {
+  AdminPosting,
+  AdminPostingForm,
+  AdminPostingItem,
+  AdminPostingPayload,
+} from '@/types/admin'
+import type { JobRole } from '@/types/jobRole'
+
+export const ADMIN_POSTING_PAGE_SIZE = 20
+
+function blankForm(): AdminPostingForm {
+  return {
+    title: '',
+    company: '',
+    jobRoleId: '',
+    careerCondition: 'ANY',
+    sourceUrl: '',
+    body: '',
+    publishedAt: '',
+    expiresAt: '',
+    evalSplit: 'NONE',
+  }
+}
+
+// 비어 있는 입력은 서버에 null 로 보낸다.
+const orNull = (value: string | number): string | number | null => (value === '' ? null : value)
+const textOrNull = (value: string): string | null => (value === '' ? null : value)
+
+function toPayload(form: AdminPostingForm): AdminPostingPayload {
+  return {
+    title: textOrNull(form.title),
+    company: textOrNull(form.company),
+    jobRoleId: Number(orNull(form.jobRoleId)),
+    careerCondition: textOrNull(form.careerCondition),
+    sourceUrl: textOrNull(form.sourceUrl),
+    body: textOrNull(form.body),
+    publishedAt: textOrNull(form.publishedAt),
+    expiresAt: textOrNull(form.expiresAt),
+    evalSplit: textOrNull(form.evalSplit),
+  }
+}
+
+// 상세 응답을 입력칸 값으로. 비어 있는 선택 칸은 빈 문자열, 공고 구분은 미지정으로 채운다.
+function toForm(data: AdminPosting): AdminPostingForm {
+  return {
+    title: data.title,
+    company: data.company,
+    jobRoleId: data.jobRoleId,
+    careerCondition: data.careerCondition,
+    sourceUrl: data.sourceUrl ?? '',
+    body: data.body ?? '',
+    publishedAt: data.publishedAt ?? '',
+    expiresAt: data.expiresAt ?? '',
+    evalSplit: data.evalSplit ?? 'NONE',
+  }
+}
+
+/**
+ * A-01 공고 관리의 상태: 목록·쪽 이동, 등록·수정 입력창, 삭제 확인, AI 추출 실행.
+ * 쪽은 주소가 아니라 화면 상태로 둔다(옛 동작 그대로).
+ */
+export function useAdminPostings() {
+  const items = ref<AdminPostingItem[]>([])
+  const page = ref(0)
+  const total = ref(0)
+  const loading = ref(false)
+  const error = ref<ApiError | null>(null)
+  const roles = ref<JobRole[]>([])
+  const rolesError = ref('')
+  const lastPage = computed(() => Math.max(0, Math.ceil(total.value / ADMIN_POSTING_PAGE_SIZE) - 1))
+
+  const modalOpen = ref(false)
+  const deleteTarget = ref<AdminPostingItem | null>(null)
+  const editingId = ref<number | null>(null)
+  const saving = ref(false)
+  const formError = ref('')
+  const errors = ref<Record<string, string>>({})
+  const form = reactive<AdminPostingForm>(blankForm())
+
+  const extractId = ref<number | null>(null)
+  const ai = useAiJob()
+  const aiBusy = computed(() => ['pending', 'running'].includes(ai.status.value))
+
+  async function load(): Promise<void> {
+    loading.value = true
+    error.value = null
+    try {
+      const data = await listAdminPostings(page.value, ADMIN_POSTING_PAGE_SIZE)
+      items.value = data.content
+      total.value = data.totalElements
+      if (!items.value.length && page.value > 0 && page.value > lastPage.value) {
+        page.value = lastPage.value
+        return await load()
+      }
+    } catch (e) {
+      error.value = toApiError(e)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function loadRoles() {
+    try {
+      roles.value = await listJobRoles()
+      rolesError.value = ''
+    } catch {
+      rolesError.value = '직무 목록을 불러오지 못했어요. 다시 시도해 주세요.'
+    }
+  }
+
+  function move(next: number) {
+    page.value = next
+    load()
+  }
+
+  // 수정 버튼을 연달아 누르면 상세 응답 순서가 뒤바뀔 수 있다. 마지막으로 누른 요청의 응답만 폼에 넣는다.
+  let editSeq = 0
+  function create() {
+    if (saving.value) return
+    editSeq++
+    editingId.value = null
+    Object.assign(form, blankForm())
+    formError.value = ''
+    errors.value = {}
+    modalOpen.value = true
+  }
+
+  async function edit(item: AdminPostingItem) {
+    if (saving.value) return
+    const seq = ++editSeq
+    formError.value = ''
+    try {
+      const data = await getAdminPosting(item.id)
+      if (seq !== editSeq) return
+      editingId.value = item.id
+      Object.assign(form, toForm(data))
+      errors.value = {}
+      modalOpen.value = true
+    } catch (e) {
+      if (seq === editSeq) error.value = toApiError(e)
+    }
+  }
+
+  async function save() {
+    if (saving.value) return
+    saving.value = true
+    formError.value = ''
+    errors.value = {}
+    try {
+      await saveAdminPosting(editingId.value, toPayload(form))
+      modalOpen.value = false
+      if (editingId.value == null) page.value = 0
+      await load()
+    } catch (e) {
+      const apiError = toApiError(e)
+      formError.value = apiError.message
+      errors.value = fieldErrorMap(apiError.fieldErrors)
+    } finally {
+      saving.value = false
+    }
+  }
+
+  // 저장 중에는 ×·Esc 로 닫지 못하게 한다. 닫고 다른 폼을 연 뒤 앞 저장이 끝나면 새 폼이 닫히기 때문이다.
+  function setModalOpen(open: boolean) {
+    if (open || !saving.value) modalOpen.value = open
+  }
+
+  function askDelete(item: AdminPostingItem) {
+    formError.value = ''
+    deleteTarget.value = item
+  }
+  function setDeleteOpen(open: boolean) {
+    if (!open && !saving.value) deleteTarget.value = null
+  }
+
+  async function remove() {
+    if (saving.value || !deleteTarget.value) return
+    saving.value = true
+    formError.value = ''
+    try {
+      await deleteAdminPosting(deleteTarget.value.id)
+      deleteTarget.value = null
+      await load()
+    } catch (e) {
+      formError.value = toApiError(e).message
+    } finally {
+      saving.value = false
+    }
+  }
+
+  function startExtract(item: AdminPostingItem) {
+    if (aiBusy.value) return
+    extractId.value = item.id
+    ai.startExtract(item.id)
+  }
+  watch(ai.status, (status) => {
+    if (status === 'succeeded' || status === 'failed') load()
+  })
+
+  onMounted(() => {
+    load()
+    loadRoles()
+  })
+
+  return {
+    items,
+    page,
+    total,
+    loading,
+    error,
+    roles,
+    rolesError,
+    lastPage,
+    modalOpen,
+    deleteTarget,
+    editingId,
+    saving,
+    formError,
+    errors,
+    form,
+    extractId,
+    ai,
+    aiBusy,
+    load,
+    loadRoles,
+    move,
+    create,
+    edit,
+    save,
+    setModalOpen,
+    askDelete,
+    setDeleteOpen,
+    remove,
+    startExtract,
+  }
+}

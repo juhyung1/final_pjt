@@ -1,0 +1,92 @@
+// 운영자 화면(A-01 공고 관리·A-04 회원 권한) 타입. 근거: AdminPostingController(Item·Page)·AdminPostingService(Posting 입력 칸),
+// AdminUserDtos.java(UserItem·RoleRequest), API 명세 v1.3. 챌린지·요구 검수 타입은 types/challenge.ts·types/requirement.ts.
+
+/** 공고 구분. TUNE(조정용)·EVAL(평가용)·NONE(미지정). */
+export type EvalSplit = 'TUNE' | 'EVAL' | 'NONE'
+
+/** 서버 AdminPostingController.Item(목록 한 줄). extractStatus 는 최근 AI 추출 상태로 없으면 null 이다. */
+export interface AdminPostingItem {
+  id: number
+  title: string
+  company: string
+  jobRoleId: number
+  jobRoleName: string
+  expiresAt: string | null
+  evalSplit: string | null
+  extractStatus: string | null
+}
+
+/** 서버 AdminPostingController.Page. */
+export interface AdminPostingPage {
+  content: AdminPostingItem[]
+  page: number
+  size: number
+  totalElements: number
+}
+
+/** 서버 AdminPostingService.Posting(상세). 날짜는 'YYYY-MM-DD'. */
+export interface AdminPosting {
+  id: number
+  title: string
+  company: string
+  jobRoleId: number
+  jobRoleName: string
+  careerCondition: string
+  sourceUrl: string | null
+  body: string | null
+  publishedAt: string | null
+  expiresAt: string | null
+  evalSplit: string | null
+}
+
+/** 공고 등록·수정 입력칸 값. 선택칸·날짜 입력이라 비어 있으면 빈 문자열, 직무는 고르기 전 빈 문자열이다. */
+export interface AdminPostingForm {
+  title: string
+  company: string
+  jobRoleId: number | string
+  careerCondition: string
+  sourceUrl: string
+  body: string
+  publishedAt: string
+  expiresAt: string
+  evalSplit: string
+}
+
+/** POST·PATCH /admin/postings 본문. 빈 입력은 null 로 보낸다(서버가 검증한다). */
+export interface AdminPostingPayload {
+  title: string | null
+  company: string | null
+  jobRoleId: number
+  careerCondition: string | null
+  sourceUrl: string | null
+  body: string | null
+  publishedAt: string | null
+  expiresAt: string | null
+  evalSplit: string | null
+}
+
+/** 서버 AdminUserDtos.UserItem. role 은 USER·MENTOR·ADMIN. */
+export interface AdminUser {
+  id: number
+  loginId: string
+  nickname: string
+  role: string
+  createdAt: string | null
+}
+
+/** 서버 PageResponse<UserItem>. */
+export interface AdminUserPage {
+  content: AdminUser[]
+  page: number
+  size: number
+  totalElements: number
+}
+
+/** 바꿀 수 있는 역할. ADMIN 회원은 409 ADMIN_ROLE_LOCKED. */
+export type AssignableRole = 'USER' | 'MENTOR'
+
+export interface AdminUserListParams {
+  keyword?: string
+  page?: number
+  size?: number
+}
