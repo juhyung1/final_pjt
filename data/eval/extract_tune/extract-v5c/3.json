@@ -1,0 +1,175 @@
+{
+  "postingId": 3,
+  "title": "Software Engineer, Backend (채용전환형 인턴) - 나의당근",
+  "company": "당근",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v5c",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 3205,
+    "completion_tokens": 830,
+    "total_tokens": 4035,
+    "prompt_tokens_details": {
+      "cached_tokens": 1024,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 10392,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Kotlin",
+      "requirementType": "UNSPECIFIED",
+      "quote": "팀에서 사용하는 기술이에요\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers",
+      "quoteStart": 2983,
+      "quoteEnd": 3073
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring Boot",
+      "requirementType": "UNSPECIFIED",
+      "quote": "팀에서 사용하는 기술이에요\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers",
+      "quoteStart": 2983,
+      "quoteEnd": 3073
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring Batch",
+      "requirementType": "UNSPECIFIED",
+      "quote": "팀에서 사용하는 기술이에요\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers",
+      "quoteStart": 2983,
+      "quoteEnd": 3073
+    },
+    {
+      "competencyId": 1,
+      "skill": "Exposed",
+      "requirementType": "UNSPECIFIED",
+      "quote": "팀에서 사용하는 기술이에요\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers",
+      "quoteStart": 2983,
+      "quoteEnd": 3073
+    },
+    {
+      "competencyId": 1,
+      "skill": "OpenAPI",
+      "requirementType": "UNSPECIFIED",
+      "quote": "팀에서 사용하는 기술이에요\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers",
+      "quoteStart": 2983,
+      "quoteEnd": 3073
+    },
+    {
+      "competencyId": 1,
+      "skill": "gRPC",
+      "requirementType": "UNSPECIFIED",
+      "quote": "팀에서 사용하는 기술이에요\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers",
+      "quoteStart": 2983,
+      "quoteEnd": 3073
+    },
+    {
+      "competencyId": 1,
+      "skill": "Protocol Buffers",
+      "requirementType": "UNSPECIFIED",
+      "quote": "팀에서 사용하는 기술이에요\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers",
+      "quoteStart": 2983,
+      "quoteEnd": 3073
+    },
+    {
+      "competencyId": 14,
+      "skill": "MySQL",
+      "requirementType": "UNSPECIFIED",
+      "quote": "MySQL, DynamoDB, Redis, Kafka, BigQuery",
+      "quoteStart": 3074,
+      "quoteEnd": 3113
+    },
+    {
+      "competencyId": 14,
+      "skill": "DynamoDB",
+      "requirementType": "UNSPECIFIED",
+      "quote": "MySQL, DynamoDB, Redis, Kafka, BigQuery",
+      "quoteStart": 3074,
+      "quoteEnd": 3113
+    },
+    {
+      "competencyId": 14,
+      "skill": "Redis",
+      "requirementType": "UNSPECIFIED",
+      "quote": "MySQL, DynamoDB, Redis, Kafka, BigQuery",
+      "quoteStart": 3074,
+      "quoteEnd": 3113
+    },
+    {
+      "competencyId": 14,
+      "skill": "Kafka",
+      "requirementType": "UNSPECIFIED",
+      "quote": "MySQL, DynamoDB, Redis, Kafka, BigQuery",
+      "quoteStart": 3074,
+      "quoteEnd": 3113
+    },
+    {
+      "competencyId": 14,
+      "skill": "BigQuery",
+      "requirementType": "UNSPECIFIED",
+      "quote": "MySQL, DynamoDB, Redis, Kafka, BigQuery",
+      "quoteStart": 3074,
+      "quoteEnd": 3113
+    },
+    {
+      "competencyId": 1,
+      "skill": "Grafana",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Grafana, Sentry, Datadog, AWS, Kubernetes, Istio",
+      "quoteStart": 3114,
+      "quoteEnd": 3162
+    },
+    {
+      "competencyId": 1,
+      "skill": "Sentry",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Grafana, Sentry, Datadog, AWS, Kubernetes, Istio",
+      "quoteStart": 3114,
+      "quoteEnd": 3162
+    },
+    {
+      "competencyId": 1,
+      "skill": "Datadog",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Grafana, Sentry, Datadog, AWS, Kubernetes, Istio",
+      "quoteStart": 3114,
+      "quoteEnd": 3162
+    },
+    {
+      "competencyId": 1,
+      "skill": "AWS",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Grafana, Sentry, Datadog, AWS, Kubernetes, Istio",
+      "quoteStart": 3114,
+      "quoteEnd": 3162
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kubernetes",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Grafana, Sentry, Datadog, AWS, Kubernetes, Istio",
+      "quoteStart": 3114,
+      "quoteEnd": 3162
+    },
+    {
+      "competencyId": 1,
+      "skill": "Istio",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Grafana, Sentry, Datadog, AWS, Kubernetes, Istio",
+      "quoteStart": 3114,
+      "quoteEnd": 3162
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Kotlin\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers\"},{\"competencyId\":1,\"skill\":\"Spring Boot\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers\"},{\"competencyId\":1,\"skill\":\"Spring Batch\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers\"},{\"competencyId\":1,\"skill\":\"Exposed\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers\"},{\"competencyId\":1,\"skill\":\"OpenAPI\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers\"},{\"competencyId\":1,\"skill\":\"gRPC\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers\"},{\"competencyId\":1,\"skill\":\"Protocol Buffers\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nKotlin, Spring Boot, Spring Batch, Exposed, OpenAPI, gRPC, Protocol Buffers\"},{\"competencyId\":14,\"skill\":\"MySQL\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nMySQL, DynamoDB, Redis, Kafka, BigQuery\"},{\"competencyId\":14,\"skill\":\"DynamoDB\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nMySQL, DynamoDB, Redis, Kafka, BigQuery\"},{\"competencyId\":14,\"skill\":\"Redis\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nMySQL, DynamoDB, Redis, Kafka, BigQuery\"},{\"competencyId\":14,\"skill\":\"Kafka\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nMySQL, DynamoDB, Redis, Kafka, BigQuery\"},{\"competencyId\":14,\"skill\":\"BigQuery\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nMySQL, DynamoDB, Redis, Kafka, BigQuery\"},{\"competencyId\":1,\"skill\":\"Grafana\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nGrafana, Sentry, Datadog, AWS, Kubernetes, Istio\"},{\"competencyId\":1,\"skill\":\"Sentry\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nGrafana, Sentry, Datadog, AWS, Kubernetes, Istio\"},{\"competencyId\":1,\"skill\":\"Datadog\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nGrafana, Sentry, Datadog, AWS, Kubernetes, Istio\"},{\"competencyId\":1,\"skill\":\"AWS\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nGrafana, Sentry, Datadog, AWS, Kubernetes, Istio\"},{\"competencyId\":1,\"skill\":\"Kubernetes\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nGrafana, Sentry, Datadog, AWS, Kubernetes, Istio\"},{\"competencyId\":1,\"skill\":\"Istio\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"팀에서 사용하는 기술이에요\\nGrafana, Sentry, Datadog, AWS, Kubernetes, Istio\"}]}"
+}

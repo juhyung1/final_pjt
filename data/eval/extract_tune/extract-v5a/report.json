@@ -1,0 +1,20 @@
+{
+  "postings": 20,
+  "failed": 0,
+  "kept": 234,
+  "dropped": {
+    "DUPLICATE": 43
+  },
+  "types": {
+    "PREFERRED": 73,
+    "REQUIRED": 160,
+    "UNSPECIFIED": 1
+  },
+  "skills": 217,
+  "skillNotInBody": [
+    "7:서비스 설계"
+  ],
+  "skillNotInQuote": 1,
+  "movedQuotes": 12,
+  "tokens": 57942
+}

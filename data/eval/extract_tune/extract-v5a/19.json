@@ -1,0 +1,135 @@
+{
+  "postingId": 19,
+  "title": "핀테크 프론트엔드 개발자 (결제)",
+  "company": "컬리",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v5a",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2245,
+    "completion_tokens": 542,
+    "total_tokens": 2787,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 6231,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 2,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분",
+      "quoteStart": 378,
+      "quoteEnd": 430
+    },
+    {
+      "competencyId": 2,
+      "skill": "Angular",
+      "requirementType": "REQUIRED",
+      "quote": "React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분",
+      "quoteStart": 378,
+      "quoteEnd": 430
+    },
+    {
+      "competencyId": 2,
+      "skill": "Vue",
+      "requirementType": "REQUIRED",
+      "quote": "React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분",
+      "quoteStart": 378,
+      "quoteEnd": 430
+    },
+    {
+      "competencyId": 1,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "TypeScript 및 React 생태계에 대한 깊이 있는 이해",
+      "quoteStart": 538,
+      "quoteEnd": 573
+    },
+    {
+      "competencyId": 1,
+      "skill": "AWS",
+      "requirementType": "REQUIRED",
+      "quote": "AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력",
+      "quoteStart": 974,
+      "quoteEnd": 1024
+    },
+    {
+      "competencyId": 1,
+      "skill": "Docker",
+      "requirementType": "REQUIRED",
+      "quote": "AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력",
+      "quoteStart": 974,
+      "quoteEnd": 1024
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kubernetes",
+      "requirementType": "REQUIRED",
+      "quote": "AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력",
+      "quoteStart": 974,
+      "quoteEnd": 1024
+    },
+    {
+      "competencyId": 1,
+      "skill": "Git Flow",
+      "requirementType": "REQUIRED",
+      "quote": "Git Flow 등 버전 관리 시스템을 활용한 효율적인 코드 관리 능력",
+      "quoteStart": 1067,
+      "quoteEnd": 1106
+    },
+    {
+      "competencyId": 1,
+      "skill": "Nx",
+      "requirementType": "REQUIRED",
+      "quote": "Nx / Turborepo 등 모노레포 환경에서의 빌드·의존성 관리 능력",
+      "quoteStart": 933,
+      "quoteEnd": 973
+    },
+    {
+      "competencyId": 1,
+      "skill": "Turborepo",
+      "requirementType": "REQUIRED",
+      "quote": "Nx / Turborepo 등 모노레포 환경에서의 빌드·의존성 관리 능력",
+      "quoteStart": 933,
+      "quoteEnd": 973
+    },
+    {
+      "competencyId": 1,
+      "skill": "BFF",
+      "requirementType": "PREFERRED",
+      "quote": "NestJS 기반 BFF 개발 경험이 있으신 분",
+      "quoteStart": 1711,
+      "quoteEnd": 1737
+    },
+    {
+      "competencyId": 1,
+      "skill": "AI",
+      "requirementType": "PREFERRED",
+      "quote": "AI 기술에 대한 높은 관심을 갖고 있으며, 업무에 활용할 수 있는 능력을 보유하신 분",
+      "quoteStart": 1761,
+      "quoteEnd": 1809
+    },
+    {
+      "competencyId": 1,
+      "skill": "프론트엔드 보안",
+      "requirementType": "REQUIRED",
+      "quote": "프론트엔드 보안(XSS, CSRF, CSP, 시큐어 코딩 원칙)에 대한 깊이 있는 이해",
+      "quoteStart": 786,
+      "quoteEnd": 834
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":2,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분\"},{\"competencyId\":2,\"skill\":\"Angular\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분\"},{\"competencyId\":2,\"skill\":\"Vue\",\"requirementType\":\"REQUIRED\",\"quote\":\"React, Angular, Vue와 같은 SPA 프레임워크 기반 개발 실무 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"TypeScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"TypeScript 및 React 생태계에 대한 깊이 있는 이해\"},{\"competencyId\":1,\"skill\":\"AWS\",\"requirementType\":\"REQUIRED\",\"quote\":\"AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력\"},{\"competencyId\":1,\"skill\":\"Docker\",\"requirementType\":\"REQUIRED\",\"quote\":\"AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력\"},{\"competencyId\":1,\"skill\":\"Kubernetes\",\"requirementType\":\"REQUIRED\",\"quote\":\"AWS Docker, Kubernetes 등 컨테이너 환경 핵심 서비스의 숙련된 활용 능력\"},{\"competencyId\":1,\"skill\":\"Git Flow\",\"requirementType\":\"REQUIRED\",\"quote\":\"Git Flow 등 버전 관리 시스템을 활용한 효율적인 코드 관리 능력\"},{\"competencyId\":1,\"skill\":\"Nx\",\"requirementType\":\"REQUIRED\",\"quote\":\"Nx / Turborepo 등 모노레포 환경에서의 빌드·의존성 관리 능력\"},{\"competencyId\":1,\"skill\":\"Turborepo\",\"requirementType\":\"REQUIRED\",\"quote\":\"Nx / Turborepo 등 모노레포 환경에서의 빌드·의존성 관리 능력\"},{\"competencyId\":1,\"skill\":\"BFF\",\"requirementType\":\"PREFERRED\",\"quote\":\"NestJS 기반 BFF 개발 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"AI\",\"requirementType\":\"PREFERRED\",\"quote\":\"AI 기술에 대한 높은 관심을 갖고 있으며, 업무에 활용할 수 있는 능력을 보유하신 분\"},{\"competencyId\":1,\"skill\":\"프론트엔드 보안\",\"requirementType\":\"REQUIRED\",\"quote\":\"프론트엔드 보안(XSS, CSRF, CSP, 시큐어 코딩 원칙)에 대한 깊이 있는 이해\"}]}"
+}

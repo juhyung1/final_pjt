@@ -17,6 +17,10 @@ import {
 } from './postings'
 import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
+import { handleApplicationRequest } from './applications'
+import { handleScheduleRequest } from './schedules'
+import { handleGithubLinkRequest } from './githubLinks'
+import { handleGithubConnectionRequest } from './githubConnection'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
 
@@ -341,6 +345,41 @@ function handle(config) {
     user: sessionUser,
   })
   if (shareResult) return respond(config, shareResult.status, shareResult.data)
+
+  // 경험 기록의 GitHub 근거 링크(JL16a): 모두 회원 전용. 404·409·400 규칙은 mock/githubLinkStore.js 가 서버처럼 돌려준다
+  const githubLinkResult = handleGithubLinkRequest({
+    method,
+    url,
+    body,
+    user: sessionUser,
+  })
+  if (githubLinkResult) return respond(config, githubLinkResult.status, githubLinkResult.data)
+
+  // GitHub 계정 연결(JL16b): 상태·시작·해제. 모두 회원 전용이고 실제 GitHub 로 가지 않는다. 규칙은 mock/githubConnectionStore.js 가 서버처럼 돌려준다
+  const githubConnectionResult = handleGithubConnectionRequest({ method, url, user: sessionUser })
+  if (githubConnectionResult) return respond(config, githubConnectionResult.status, githubConnectionResult.data)
+
+  // 지원 상태(JL19): 공고 하나의 내 지원 상태(GET·PUT·DELETE /postings/{id}/application)와 내 지원 현황(GET /applications). 모두 회원 전용.
+  // 401·404·400 규칙은 mock/applicationStore.js 가 서버처럼 돌려준다
+  const applicationResult = handleApplicationRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    user: sessionUser,
+  })
+  if (applicationResult) return respond(config, applicationResult.status, applicationResult.data)
+
+  // 내 일정(JL20): 날짜 범위 목록(GET /schedules?from=&to=)·만들기·바꾸기·지우기. 모두 회원 전용.
+  // 401·404·400·409 규칙은 mock/scheduleStore.js 가 서버처럼 돌려준다
+  const scheduleResult = handleScheduleRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    user: sessionUser,
+  })
+  if (scheduleResult) return respond(config, scheduleResult.status, scheduleResult.data)
 
   // 게시판·댓글(F1314·F1315): 목록·상세·댓글 목록은 공개, 쓰기는 회원
   const postResult = handlePostRequest({

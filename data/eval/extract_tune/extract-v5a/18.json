@@ -1,0 +1,135 @@
+{
+  "postingId": 18,
+  "title": "풀필먼트 주니어 프론트엔드 개발자",
+  "company": "컬리",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v5a",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1879,
+    "completion_tokens": 513,
+    "total_tokens": 2392,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 6316,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React / TypeScript 기반 SPA 웹 어플리케이션 개발",
+      "quoteStart": 407,
+      "quoteEnd": 444
+    },
+    {
+      "competencyId": 10,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "React / TypeScript 기반 SPA 웹 어플리케이션 개발",
+      "quoteStart": 407,
+      "quoteEnd": 444
+    },
+    {
+      "competencyId": 10,
+      "skill": "Zustand",
+      "requirementType": "PREFERRED",
+      "quote": "상태 관리 라이브러리 실무 경험이 있으신 분 (Zustand, Redux, React Query 등)",
+      "quoteStart": 699,
+      "quoteEnd": 755
+    },
+    {
+      "competencyId": 10,
+      "skill": "Redux",
+      "requirementType": "PREFERRED",
+      "quote": "상태 관리 라이브러리 실무 경험이 있으신 분 (Zustand, Redux, React Query 등)",
+      "quoteStart": 699,
+      "quoteEnd": 755
+    },
+    {
+      "competencyId": 10,
+      "skill": "React Query",
+      "requirementType": "PREFERRED",
+      "quote": "상태 관리 라이브러리 실무 경험이 있으신 분 (Zustand, Redux, React Query 등)",
+      "quoteStart": 699,
+      "quoteEnd": 755
+    },
+    {
+      "competencyId": 4,
+      "skill": "RESTful API",
+      "requirementType": "REQUIRED",
+      "quote": "RESTful API 연동 및 비동기 데이터 처리 경험이 있으신 분",
+      "quoteStart": 757,
+      "quoteEnd": 794
+    },
+    {
+      "competencyId": 7,
+      "skill": "Git",
+      "requirementType": "REQUIRED",
+      "quote": "Git 기반 브랜치 전략 및 코드 리뷰 경험이 있으신 분",
+      "quoteStart": 795,
+      "quoteEnd": 826
+    },
+    {
+      "competencyId": 6,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "단위 테스트 및 컴포넌트 테스트 작성 경험이 있으신 분",
+      "quoteStart": 828,
+      "quoteEnd": 858
+    },
+    {
+      "competencyId": 10,
+      "skill": "Webpack",
+      "requirementType": "PREFERRED",
+      "quote": "Webpack 또는 Vite 빌드 환경에 대한 이해 및 설정 경험이 있으신 분",
+      "quoteStart": 896,
+      "quoteEnd": 939
+    },
+    {
+      "competencyId": 10,
+      "skill": "Vite",
+      "requirementType": "PREFERRED",
+      "quote": "Webpack 또는 Vite 빌드 환경에 대한 이해 및 설정 경험이 있으신 분",
+      "quoteStart": 896,
+      "quoteEnd": 939
+    },
+    {
+      "competencyId": 10,
+      "skill": "MUI",
+      "requirementType": "PREFERRED",
+      "quote": "디자인 시스템 기반 컴포넌트 활용 경험이 있으신 분 (MUI, Ant Design 등)",
+      "quoteStart": 965,
+      "quoteEnd": 1013
+    },
+    {
+      "competencyId": 10,
+      "skill": "Ant Design",
+      "requirementType": "PREFERRED",
+      "quote": "디자인 시스템 기반 컴포넌트 활용 경험이 있으신 분 (MUI, Ant Design 등)",
+      "quoteStart": 965,
+      "quoteEnd": 1013
+    },
+    {
+      "competencyId": 10,
+      "skill": null,
+      "requirementType": "PREFERRED",
+      "quote": "CI/CD 환경에 대한 이해가 있으신 분",
+      "quoteStart": 1014,
+      "quoteEnd": 1036
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"React / TypeScript 기반 SPA 웹 어플리케이션 개발\"},{\"competencyId\":10,\"skill\":\"TypeScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"React / TypeScript 기반 SPA 웹 어플리케이션 개발\"},{\"competencyId\":10,\"skill\":\"Zustand\",\"requirementType\":\"PREFERRED\",\"quote\":\"상태 관리 라이브러리 실무 경험이 있으신 분 (Zustand, Redux, React Query 등)\"},{\"competencyId\":10,\"skill\":\"Redux\",\"requirementType\":\"PREFERRED\",\"quote\":\"상태 관리 라이브러리 실무 경험이 있으신 분 (Zustand, Redux, React Query 등)\"},{\"competencyId\":10,\"skill\":\"React Query\",\"requirementType\":\"PREFERRED\",\"quote\":\"상태 관리 라이브러리 실무 경험이 있으신 분 (Zustand, Redux, React Query 등)\"},{\"competencyId\":4,\"skill\":\"RESTful API\",\"requirementType\":\"REQUIRED\",\"quote\":\"RESTful API 연동 및 비동기 데이터 처리 경험이 있으신 분\"},{\"competencyId\":7,\"skill\":\"Git\",\"requirementType\":\"REQUIRED\",\"quote\":\"Git 기반 브랜치 전략 및 코드 리뷰 경험이 있으신 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"단위 테스트 및 컴포넌트 테스트 작성 경험이 있으신 분\"},{\"competencyId\":10,\"skill\":\"Webpack\",\"requirementType\":\"PREFERRED\",\"quote\":\"Webpack 또는 Vite 빌드 환경에 대한 이해 및 설정 경험이 있으신 분\"},{\"competencyId\":10,\"skill\":\"Vite\",\"requirementType\":\"PREFERRED\",\"quote\":\"Webpack 또는 Vite 빌드 환경에 대한 이해 및 설정 경험이 있으신 분\"},{\"competencyId\":10,\"skill\":\"MUI\",\"requirementType\":\"PREFERRED\",\"quote\":\"디자인 시스템 기반 컴포넌트 활용 경험이 있으신 분 (MUI, Ant Design 등)\"},{\"competencyId\":10,\"skill\":\"Ant Design\",\"requirementType\":\"PREFERRED\",\"quote\":\"디자인 시스템 기반 컴포넌트 활용 경험이 있으신 분 (MUI, Ant Design 등)\"},{\"competencyId\":10,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"CI/CD 환경에 대한 이해가 있으신 분\"}]}"
+}

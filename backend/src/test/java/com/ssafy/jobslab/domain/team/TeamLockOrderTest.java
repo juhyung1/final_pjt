@@ -16,6 +16,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 import com.ssafy.jobslab.domain.team.dto.TeamDtos.ExperienceLock;
@@ -47,8 +48,9 @@ class TeamLockOrderTest {
 
     final TeamMapper mapper = mock(TeamMapper.class);
     final AnalysisInputLock userLock = mock(AnalysisInputLock.class);
-    final TeamService teams = new TeamService(mapper, userLock, mock(InviteCodeGenerator.class));
-    final FeedbackService feedbacks = new FeedbackService(mapper, userLock);
+    final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    final TeamService teams = new TeamService(mapper, userLock, mock(InviteCodeGenerator.class), events);
+    final FeedbackService feedbacks = new FeedbackService(mapper, userLock, events);
 
     void teamResponseStubs() {
         when(mapper.findTeam(TEAM)).thenReturn(Optional.of(new TeamRow(TEAM, "팀", "AAAAAAAA")));
@@ -147,7 +149,7 @@ class TeamLockOrderTest {
     }
 
     @Test void 채택과_삭제는_피드백_행만_잠그고_team_experience_행은_잠그지_않는다() {
-        when(mapper.lockFeedback(9L)).thenReturn(Optional.of(new FeedbackLock(EXPERIENCE, TEAM, ME)));
+        when(mapper.lockFeedback(9L)).thenReturn(Optional.of(new FeedbackLock(EXPERIENCE, TEAM, ME, false)));
         when(mapper.findExperienceOwner(EXPERIENCE)).thenReturn(Optional.of(ME));
         when(mapper.findFeedback(9L)).thenReturn(
                 Optional.of(new FeedbackRow(9L, ME, "가", "ACTIVE", "글", true, LocalDateTime.now())));

@@ -599,7 +599,7 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 | `FOLLOWED` | `USER` (**팔로워의 회원 id**) | `/users/:id` (S-04) | 라우트 있음 |
 | `AI_JOB_SUCCEEDED`·`AI_JOB_FAILED` | `AI_JOB` (작업 id) | 확인 필요 | 작업 종류(`feature`)에 따라 화면이 다르고(`BRIEFING` → `/analysis`, `EXPERIMENT` → `/experiments/proposals`, `RETRO` → `/experiments/:id/retro`, `POSTING_HELPER` → `/postings/:id`, `COVER_*` → `/postings/:id/cover-letter`), 알림에는 `feature`가 없다. 프론트가 `GET /api/ai-jobs/{id}`로 `feature`를 보고 정할지, 알림 응답에 칸을 더할지 정해야 한다 |
 | `DEADLINE_D1` | `POSTING` (공고 id) | `/postings/:id` (S-20) | 라우트 있음. 마감 스케줄러는 아직 없음(다음 PR) |
-| `DEADLINE_D1` | `SCHEDULE` (일정 id) | `/schedules` (S-34) | 확인 필요: S-34는 계획이라 라우트가 없다 |
+| `DEADLINE_D1` | `SCHEDULE` (일정 id) | `/schedules` (S-34) | 제안. S-34는 JL20(2.18)으로 `/schedules` 라우트가 생겼다. 날짜로 바로 이동할지는 확인 필요 |
 
 #### 실시간(SSE)
 
@@ -695,6 +695,145 @@ data: {"count":3}
 **한 서버 가정**: 열린 연결 목록을 서버 메모리에 둔다(사용자 id → 연결 목록). 서버를 여러 대로 늘리면 다른 서버에 붙은 연결에 알림이 가지 않으므로 그때는 별도 전달 장치(Redis pub/sub 등)가 필요하다. 지금은 한 대라고 가정한다(확인 필요).
 
 - 변경 기록: [알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md), 결정 기록: [알림 API·SSE](inji0212/decisions/2026-12-05-WD-01-알림-API-SSE.md)
+
+### 2.16 GitHub 근거 링크 = JL16a (유예린)
+
+경험 기록에 GitHub 저장소·PR 링크를 붙여 근거로 보여 준다. **링크만** 다룬다. GitHub 계정 연결(OAuth)·해제와 S-33은 이 절이 아니라 [2.19](#219-github-계정-연결--jl16b-유예린)에 있다(토큰 저장 없음, 권한 범위 없음). 모두 회원 전용이고 변경 요청은 CSRF가 필요하다. 설계는 [JL15·JL16 설계](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md) 3절, 변경 기록은 [JL16a GitHub 링크](ares-0410/changes/2026-12-04-JL16a-GitHub-링크.md)다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/experiences/{id}/github-links` | - | 200 `{items:[{id, kind, owner, repo, number, url}]}`, 붙인 순서. `kind`는 `REPO`·`PR`, `number`는 `PR`일 때만 값이 있고 아니면 `null`. 남의 경험·없는 경험은 404 `EXPERIENCE_NOT_FOUND` |
+| POST | `/api/experiences/{id}/github-links` | `url` | 201 링크 한 건(위 `items`의 한 칸과 같은 모양). 400 `INVALID_GITHUB_URL`(규칙 밖 주소. 숫자 같은 값은 문자열로 읽혀 여기에 해당)·`VALIDATION_FAILED`(`url`이 없음·null·빈 문자열), 400 `BAD_REQUEST`(`url`이 객체 같은 읽을 수 없는 모양), 404 `EXPERIENCE_NOT_FOUND`(남의 경험 포함), 409 `ALREADY_LINKED`·`LINK_LIMIT`, 401 `UNAUTHORIZED`(탈퇴 처리가 끝난 회원) |
+| DELETE | `/api/github-links/{id}` | - | 204. 남의 링크·없는 링크는 404 `GITHUB_LINK_NOT_FOUND`. 한 번 뗀 링크를 다시 떼면 404 |
+
+```json
+POST /api/experiences/12/github-links   {"url": "https://github.com/octocat/hello-world/pull/42/"}
+201 {"id": 5, "kind": "PR", "owner": "octocat", "repo": "hello-world", "number": 42, "url": "https://github.com/octocat/hello-world/pull/42"}
+
+GET /api/experiences/12/github-links
+200 {"items": [{"id": 5, "kind": "PR", "owner": "octocat", "repo": "hello-world", "number": 42, "url": "https://github.com/octocat/hello-world/pull/42"}]}
+```
+
+(예시 값은 가짜다.)
+
+- **주소 규칙**: 서버는 주소를 열지 않는다(요청 보내기 없음, SSRF 없음). 문자열만 검사한다. `https://github.com/{owner}/{repo}` 또는 `https://github.com/{owner}/{repo}/pull/{번호}`만 받는다. owner는 영문·숫자·`-` 1~39자, repo는 영문·숫자·`.`·`_`·`-` 1~100자, PR 번호는 0으로 시작하지 않는 9자리까지, 전체 300자 이하(앞뒤 공백을 지운 뒤 센다). `http`·다른 호스트(`github.com.evil.example`)·사용자 정보(`user@`)·포트·그 밖의 경로(`/issues/1`, `/tree/main`)·잘못된 `%` 인코딩은 400 `INVALID_GITHUB_URL`이다.
+- **정규화**: 앞뒤 공백, 끝의 `/`, 저장소 주소 끝의 `.git`, 쿼리(`?`)와 조각(`#`)을 지우고 스킴·호스트는 소문자로 맞춘 주소를 저장하고 응답한다. owner·repo의 대소문자는 입력 그대로 둔다. 응답의 `url`이 저장된 값이다.
+- **중복·한도**: 같은 경험에 정규화한 주소가 같으면(대소문자 무시) 409 `ALREADY_LINKED`, 경험 하나에 10개가 차 있으면 409 `LINK_LIMIT`. 둘 다 해당하면 `ALREADY_LINKED`가 먼저다. 저장소와 그 저장소의 PR은 서로 다른 링크다. 한도는 경험마다 따로 센다.
+- **`kind`**: 요청에서 받지 않는다. 서버가 주소 모양으로 정한다(저장소 `REPO`, PR `PR`). DB에 값 목록 CHECK가 없으므로 이 두 값만 만드는 것이 서버 검사다.
+- **소유**: 남의 경험·남의 링크는 없는 것과 같은 404다(존재를 숨긴다). 소유자(owner)가 내 GitHub 계정인지는 보지 않는다. 계정 연결(2.19)이 생겼지만 이 응답은 바꾸지 않았다. 설계의 `mine` 필드는 필요하면 후속으로 더하며 지금은 응답에 없다.
+- **동시성**: 붙이기·떼기는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) 경험 행(붙이기) 또는 링크 행(떼기)을 잠근다. 경험 삭제·탈퇴도 `users`를 먼저 잠그므로 거꾸로 잡는 곳이 없다. 같은 경험에 동시에 열두 번 붙여도 10개까지, 같은 주소를 동시에 붙이면 한 번만 붙는다. 삭제가 끝난 뒤에는 링크가 되살아나지 않는다(붙이기는 경험 삭제 뒤 404, 탈퇴 뒤 401).
+- **삭제 연쇄**: 경험을 지우면 그 경험의 링크가 지워지고, 탈퇴하면 내 링크가 모두 지워진다(이인지의 삭제 순서). 링크를 붙이거나 떼도 경험의 `revision`은 오르지 않으므로 분석이 오래됨(STALE)으로 바뀌지 않는다.
+- **쓰이는 곳**: S-08 "GitHub 근거" 카드에 표시만 한다. 분석 점수·근거·AI 브리핑·공유(S-32) 응답에는 쓰이지 않는다(결정 5번). 기존 경험 응답(`GET /api/experiences/{id}`)은 바꾸지 않았다.
+- **오류 코드(새로 생김, 화면 문구는 `githubLinkRules.js`의 `GITHUB_LINK_ERROR_MESSAGES`, mock은 `mock/githubLinkStore.js`)**: `INVALID_GITHUB_URL`(400), `GITHUB_LINK_NOT_FOUND`(404), `ALREADY_LINKED`·`LINK_LIMIT`(409). `EXPERIENCE_NOT_FOUND`·`VALIDATION_FAILED`·`UNAUTHORIZED`는 기존 코드다.
+
+### 2.17 지원 상태 = JL19 (유예린)
+
+공고마다 내 지원 상태(PLANNED·APPLIED·INTERVIEW·OFFER·REJECTED)와 메모를 한 건씩 저장하고, 내 지원 현황을 상태별로 본다. 모두 회원 전용이고 PUT·DELETE는 CSRF가 필요하다. 한 사람이 한 공고에 한 건(`UNIQUE(user_id, posting_id)`)이라 경로가 곧 키다. 변경 기록은 [JL19 지원 상태](ares-0410/changes/2026-12-05-JL19-지원-상태.md), 테이블은 [WD-03](ares-0410/changes/2026-12-05-application-user-schedule-테이블.md)다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/postings/{postingId}/application` | - | 200 `ApplicationItem`(아래). 남긴 적 없으면 404 `APPLICATION_NOT_FOUND`, 없는 공고는 404 `POSTING_NOT_FOUND` |
+| PUT | `/api/postings/{postingId}/application` | `status`(필수), `memo`(선택, 500자), `appliedAt`(선택, `yyyy-MM-dd`) | 처음이면 201 + `Location`, 있으면 200. 둘 다 `ApplicationItem`. 400 `INVALID_STATUS`·`INVALID_APPLIED_AT`·`VALIDATION_FAILED`(메모 501자↑, `fieldErrors`에 `memo`), 404 `POSTING_NOT_FOUND` |
+| DELETE | `/api/postings/{postingId}/application` | - | 204 (이미 없어도, 없는 공고여도 204) |
+| GET | `/api/applications` | `status`(선택), `page`(기본 0), `size`(기본 20, 1~50) | 200 페이지 `{content:[ApplicationItem], page, size, totalElements}`, 수정이 최근인 순서. 400 `INVALID_PAGE`(쪽 오류가 먼저)·`INVALID_STATUS` |
+
+```json
+PUT /api/postings/12/application   {"status": "APPLIED", "memo": "서류 제출함", "appliedAt": "2026-12-05"}
+201 {"id": 3, "postingId": 12, "title": "백엔드 신입", "company": "회사 A", "expiresAt": "2026-12-20", "expired": false,
+     "status": "APPLIED", "memo": "서류 제출함", "appliedAt": "2026-12-05", "updatedAt": "2026-12-05T10:24:00"}
+
+GET /api/applications?status=APPLIED&page=0&size=20
+200 {"content": [{"id": 3, "postingId": 12, "title": "백엔드 신입", "company": "회사 A", "expiresAt": "2026-12-20", "expired": false,
+      "status": "APPLIED", "memo": "서류 제출함", "appliedAt": "2026-12-05", "updatedAt": "2026-12-05T10:24:00"}],
+     "page": 0, "size": 20, "totalElements": 1}
+```
+
+(예시 값은 가짜다.)
+
+- **통째로 바꾼다**: PUT은 보낸 값으로 행 전체를 바꾼다. 안 보낸 `memo`·`appliedAt`은 비운다. 서버가 `appliedAt`을 대신 채우지 않는다.
+- **값 검사**: `status`는 다섯 값만(대문자 그대로, 없거나 빈 값·소문자·공백 포함은 400 `INVALID_STATUS`). `appliedAt`은 `yyyy-MM-dd` 날짜만 받고 2000-01-01~2100-12-31 밖이거나 없는 날짜이거나 `PLANNED`와 함께면 400 `INVALID_APPLIED_AT`. 메모는 앞뒤 공백을 지우고 비면 `null`. 값 목록에 DB CHECK가 없어 서버가 검사한다. 검사 순서는 메모 길이(본문 검사) → 상태 → 지원일 → 공고 존재다.
+- **응답의 공고 요약**: `title`·`company`·`expiresAt`은 스크랩과 달리 저장 때의 복사본이 아니라 지금 공고 값이다. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일이 없으면 `false`)로 스크랩·홈과 같다. `appliedAt`은 날짜만이고 없으면 `null`.
+- **소유**: 경로에 id가 없고 항상 로그인한 사람의 행만 읽고 쓴다. 남의 지원 상태는 "남긴 적 없음"과 구분되지 않는다. `job_posting`에는 숨김 칸이 없어 없는 공고(지워진 공고 포함)만 404 `POSTING_NOT_FOUND`다.
+- **동시성**: PUT·DELETE는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `application` 행을 잠근다. 같은 사람이 같은 공고에 동시에 저장해도 UNIQUE 충돌(500) 없이 한 줄만 남는다(`201` 한 번, 나머지 `200`). 탈퇴·팔로우·공유와 같은 순서다.
+- **공고 삭제와의 관계**: 공고 FK에 ON DELETE가 없어 지원 상태가 걸린 공고는 운영자가 지울 수 없다(409 `POSTING_IN_USE`). PUT이 공고를 확인한 직후 지워지면 500이 아니라 404 `POSTING_NOT_FOUND`다.
+- **쓰이는 곳**: S-20 "내 공고 관리"와 S-21 "지원 현황" 탭에 표시만 한다. 분석 점수·AI 브리핑·공유·홈 응답에는 쓰이지 않는다(`ApplicationIsolationTest`가 코드가 `application`을 읽지 않음을 지킨다).
+- **삭제 연쇄**: 탈퇴하면 이 행도 지워진다(`WithdrawalService`의 `DELETE FROM application WHERE user_id=?`, PR 리뷰 지적으로 같은 PR에서 더했다).
+- **오류 코드**: 새로 생긴 것은 `INVALID_APPLIED_AT`(400)·`APPLICATION_NOT_FOUND`(404). `INVALID_STATUS`·`INVALID_PAGE`·`VALIDATION_FAILED`·`POSTING_NOT_FOUND`·`UNAUTHORIZED`는 기존 코드다. 화면 문구는 `applicationRules.js`의 `APPLICATION_ERROR_MESSAGES`, mock은 `mock/applicationStore.js`.
+
+### 2.18 내 일정 = JL20 (유예린)
+
+공고 마감·면접 같은 내 일정을 등록·수정·삭제하고 날짜 범위로 본다. 모두 회원 전용이고 POST·PATCH·DELETE는 CSRF가 필요하다. 변경 기록은 [JL20 내 일정](ares-0410/changes/2026-12-05-JL20-내-일정.md), 테이블은 [WD-03](ares-0410/changes/2026-12-05-application-user-schedule-테이블.md)다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/schedules` | `from`·`to`(둘 다 필수, `yyyy-MM-dd`, 둘 다 포함) | 200 `{items:[ScheduleItem]}`. 400 `INVALID_DATE_RANGE`(없음·날짜가 아님·`from`이 `to`보다 늦음·366일 초과·2000-01-01~2100-12-31 밖) |
+| POST | `/api/schedules` | `type`·`title`·`scheduleDate`(필수), `scheduleTime`·`memo`·`postingId`(선택) | 201 `ScheduleItem`(`Location` 없음). 400 `INVALID_SCHEDULE_TYPE`·`INVALID_SCHEDULE_DATE`·`INVALID_SCHEDULE_TIME`·`VALIDATION_FAILED`(제목 없음·100자 초과, 메모 501자↑, 공고 번호 0 이하, `fieldErrors`에 칸 이름), 404 `POSTING_NOT_FOUND`, 409 `SCHEDULE_LIMIT` |
+| PATCH | `/api/schedules/{id}` | 만들기와 같은 본문 | 200 `ScheduleItem`. 400은 만들기와 같고, 404 `SCHEDULE_NOT_FOUND`(남의 일정·없는 일정)·`POSTING_NOT_FOUND` |
+| DELETE | `/api/schedules/{id}` | - | 204. 남의 일정·없는 일정·이미 지운 일정은 404 `SCHEDULE_NOT_FOUND` |
+
+```json
+POST /api/schedules   {"type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
+                       "memo": "화상 면접", "postingId": 12}
+201 {"id": 7, "type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
+     "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입"}
+
+GET /api/schedules?from=2026-12-01&to=2026-12-31
+200 {"items": [{"id": 7, "type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
+      "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입"}]}
+```
+
+(예시 값은 가짜다.)
+
+- **값 검사**: `type`은 `DEADLINE`·`INTERVIEW`·`ETC`만(대문자 그대로, 소문자·빈 값은 400 `INVALID_SCHEDULE_TYPE`). `scheduleDate`는 필수이고 `yyyy-MM-dd` 날짜만 받으며 2000-01-01~2100-12-31 밖·없는 날짜는 400 `INVALID_SCHEDULE_DATE`. `scheduleTime`은 선택(없거나 빈 값이면 시각 미정)이고 `HH:mm`(00:00~23:59)만 받으며 초(`09:30:00`)·한 자리 시(`9:30`)·`24:00`은 400 `INVALID_SCHEDULE_TIME`. 제목은 앞뒤 공백을 지운 뒤 1~100자, 메모는 500자까지이고 공백뿐이면 `null`이다. 값 목록에 DB CHECK가 없어 서버가 검사한다. 검사 순서는 제목·메모·공고 번호(본문 검사, `VALIDATION_FAILED`) → 종류 → 날짜 → 시각 → (잠금 뒤) 공고 존재 → 개수 한도다.
+- **통째로 바꾼다**: PATCH는 보낸 값으로 행 전체를 바꾼다. 안 보낸 `scheduleTime`·`memo`·`postingId`는 비운다(스크랩·게시글 PATCH와 같은 방식).
+- **응답 모양**: 키 여덟 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`은 연결한 공고의 **지금** 제목이다(공고 `FK`로 조인, 연결이 없으면 `null`).
+- **목록**: `from`~`to`(둘 다 포함)의 내 일정만, 날짜 → 시각(시각 미정이 그날의 맨 앞) → `id` 순이다. 범위는 366일(윤년 한 해)까지라 한 번에 한 해를 넘게 볼 수 없다. 화면은 한 달씩 부른다.
+- **개수 한도**: 한 사람이 가질 수 있는 일정은 500개다. 500개가 차 있으면 만들기가 409 `SCHEDULE_LIMIT`이고 지우면 다시 만들 수 있다. 사람마다 따로 센다.
+- **소유**: 경로의 `id`가 남의 것이어도 없는 번호와 같은 404 `SCHEDULE_NOT_FOUND`다(존재를 숨긴다). 목록은 항상 로그인한 사람의 행만 읽는다. 일정 404가 공고 404보다 먼저다.
+- **공고 연결**: `postingId`는 선택이고 있으면 존재하는 공고여야 한다(없으면 404 `POSTING_NOT_FOUND`, 번호가 0 이하면 400). 공고 FK에 ON DELETE가 없어 일정이 걸린 공고는 운영자가 지울 수 없다(409 `POSTING_IN_USE`, WD-03). 만들기·바꾸기가 공고를 확인한 직후 지워지면 500이 아니라 404 `POSTING_NOT_FOUND`다.
+- **동시성**: 만들기·바꾸기·지우기는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `user_schedule`을 읽고 쓴다(바꾸기는 내 행도 잠근다). 같은 사람이 한도 바로 아래에서 동시에 만들어도 500개를 넘지 않는다. 탈퇴·팔로우·지원 상태와 같은 순서다.
+- **삭제 연쇄**: 탈퇴하면 내 일정이 모두 지워진다(`WithdrawalService`, `DELETE FROM user_schedule WHERE user_id=?`). 일정을 지워도 공고·지원 상태에는 영향이 없다.
+- **쓰이는 곳**: S-34 "내 일정"에만 표시한다. 분석 점수·AI 브리핑·공유·홈 응답에는 쓰이지 않는다(`ScheduleIsolationTest`가 코드가 `user_schedule`을 읽지 않음을 허용 목록으로 지킨다). 마감 D-1 알림(이인지)이 이 날짜를 읽게 되면 그 코드를 허용 목록에 더한다.
+- **오류 코드**: 새로 생긴 것은 `INVALID_SCHEDULE_TYPE`·`INVALID_SCHEDULE_DATE`·`INVALID_SCHEDULE_TIME`·`INVALID_DATE_RANGE`(400), `SCHEDULE_NOT_FOUND`(404), `SCHEDULE_LIMIT`(409). `VALIDATION_FAILED`·`POSTING_NOT_FOUND`·`UNAUTHORIZED`는 기존 코드다. 화면 문구는 `scheduleRules.js`의 `SCHEDULE_ERROR_MESSAGES`, mock은 `mock/scheduleStore.js`.
+
+### 2.19 GitHub 계정 연결 = JL16b (유예린)
+
+내 GitHub 계정(숫자 id·로그인 이름)을 서비스에 연결·해제한다. **토큰은 저장하지 않고** 권한 범위(scope)는 비운다. GitHub는 로그인 수단이 아니라 이미 로그인한 회원에게 계정을 붙이는 용도다. 모두 회원 전용이고 POST·DELETE는 CSRF가 필요하다. 콜백은 GET이라 CSRF 대신 세션의 `state`가 막는다. 설계는 [JL15·JL16 설계](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md) 3.4절, 변경 기록은 [JL16b GitHub 연결](ares-0410/changes/2026-12-05-JL16b-GitHub-연결.md)이다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/github/connection` | - | 200 `{configured, connected}`. 연결돼 있으면 `login`·`connectedAt`(`yyyy-MM-ddTHH:mm:ss`, 서울 시각)이 더해지고 아니면 두 키가 없다. 키가 비어 있어도 오류가 아니라 `configured:false`다 |
+| POST | `/api/github/connection/start` | - | 200 `{authorizeUrl}`(`Cache-Control: no-store`). 503 `GITHUB_NOT_CONFIGURED`(키가 비어 있음), 409 `GITHUB_ALREADY_CONNECTED`, 401 `UNAUTHORIZED`(탈퇴 처리가 끝난 회원 포함) |
+| GET | `/api/github/callback` | `code`, `state`, `error`(GitHub가 부름. 모두 선택) | **JSON이 아니라** 302 + 상대 경로 `Location: /github?result=connected`·`result=denied`·`result=error&reason=STATE_MISMATCH`·`EXCHANGE_FAILED`·`ACCOUNT_IN_USE`·`ALREADY_CONNECTED`. 로그인하지 않았으면(또는 탈퇴 처리가 끝났으면) 401 |
+| DELETE | `/api/github/connection` | - | 204. 연결이 없어도 204. 붙여 둔 GitHub 링크(`evidence_link`)는 남는다 |
+
+```json
+POST /api/github/connection/start
+200 {"authorizeUrl": "https://github.com/login/oauth/authorize?client_id=...&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2Fapi%2Fgithub%2Fcallback&state=..."}
+
+GET /api/github/callback?code=...&state=...
+302 Location: /github?result=connected
+
+GET /api/github/connection
+200 {"configured": true, "connected": true, "login": "octocat", "connectedAt": "2026-12-05T12:33:10"}
+200 {"configured": true, "connected": false}
+```
+
+(예시 값은 가짜다. `...`는 값을 줄여 적은 것이다.)
+
+- **흐름**: `start`가 무작위 `state`(32바이트, 256비트)를 세션에 `{값, 만든 시각}`으로 두고 승인 주소를 준다. 주소에 `scope`는 없고 `redirect_uri`는 서버 설정값이다(요청에서 받지 않는다). 화면이 그 주소로 이동하면 회원이 GitHub에서 승인하고, GitHub가 `callback`으로 브라우저를 되돌린다. 서버가 `state`를 확인하고 코드를 토큰으로 교환해(서버끼리) `GET /user`로 계정 id·이름만 읽은 뒤 토큰을 버리고 `oauth_account`에 저장한다.
+- **`state`**: 10분 안에, 한 번만 쓴다. 세션에 시작한 회원 번호도 함께 두고, 콜백이 온 회원이 다르면(같은 세션에서 다른 회원으로 다시 로그인한 경우) 맞지 않은 것으로 본다. 콜백이 오면 맞든 틀리든 세션에서 먼저 지운다. 없음·다름·만료·이미 씀·다른 회원이 시작한 것은 모두 `reason=STATE_MISMATCH`이고 이때 GitHub를 부르지 않는다. 새로 `start`하면 앞의 것을 덮어쓴다.
+- **거절**: `state`가 맞고 `error=access_denied`이면 `result=denied`. 다른 `error`·코드 없음·교환 실패·계정 정보 이상은 `reason=EXCHANGE_FAILED`.
+- **저장하는 것**: GitHub 숫자 id(`provider_user_id`)·로그인 이름·연결 시각뿐이다. 토큰·코드·클라이언트 비밀은 로그·DB·예외 메시지·응답 어디에도 두지 않는다. 한 GitHub 계정은 한 회원에게만 붙는다(`UNIQUE(provider, provider_user_id)`).
+- **이미 연결돼 있을 때**: `start`는 409. 승인이 겹쳐 콜백이 오면 같은 GitHub 계정이면 `connected`(그대로), 다른 계정이면 `reason=ALREADY_CONNECTED`다. 바꿔치기는 없다(먼저 해제한다).
+- **다른 회원이 쓰는 계정**: `reason=ACCOUNT_IN_USE`. 같은 계정을 두 회원이 동시에 연결해도 한 명만 붙고 다른 쪽은 `ACCOUNT_IN_USE`다(500이 아니다).
+- **키가 없을 때**: 서버는 그대로 뜬다(`ExternalApiKeyChecker`가 비어 있는 이름만 WARN으로 남긴다). `GET`은 `configured:false`, `POST start`는 503, `DELETE`는 정상이다.
+- **제한 시간**: GitHub 호출(토큰 교환·계정 조회)은 연결 3초·응답 머리글 3초이고 한 호출은 본문까지 6초 안에 끝나야 한다. 다른 주소로의 자동 이동은 따르지 않는다. 호출은 DB 트랜잭션 밖에서 한다.
+- **동시성**: 연결·해제는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `oauth_account`를 읽고 쓴다. 탈퇴·링크·지원 상태와 같은 순서다.
+- **삭제 연쇄**: 탈퇴하면 `oauth_account` 행이 지워진다(이미 있는 `WithdrawalService`의 삭제 줄). 연결을 해제해도 `evidence_link`(2.16)는 남는다. 토큰이 없으므로 GitHub 쪽 승인은 서버가 취소할 수 없고, 사용자가 GitHub 설정의 "승인된 앱"에서 직접 취소한다(S-33이 안내한다).
+- **쓰이는 곳**: S-33에만 표시한다. 분석 점수·AI 브리핑·공유(S-32) 응답, 링크 목록(2.16)에는 쓰이지 않는다.
+- **설계와 다른 점**: `GET`에 `configured` 필드를 더했다(설계는 `{connected, login, connectedAt}`). `reason=ALREADY_CONNECTED`를 더했다. 둘 다 화면이 사용자에게 정확한 안내를 주려는 것이다.
+- **오류 코드**: 새로 생긴 것은 `GITHUB_NOT_CONFIGURED`(503)·`GITHUB_ALREADY_CONNECTED`(409)다. 콜백의 `reason` 값은 JSON 오류 코드가 아니라 이동 주소의 쿼리다. 화면 문구는 `githubConnectionRules.js`, mock은 `mock/githubConnectionStore.js`.
 
 ---
 

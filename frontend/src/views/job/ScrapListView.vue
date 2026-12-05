@@ -1,5 +1,6 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { listScraps, updateScrap, deleteScrap } from '@/api/scraps'
 import { validateScrap, SCRAP_NOTE_MAX } from '@/api/postings'
 import { toApiError } from '@/api/http'
@@ -11,6 +12,11 @@ import BaseTextarea from '@/components/base/BaseTextarea.vue'
 import BaseModal from '@/components/base/BaseModal.vue'
 import BaseSpinner from '@/components/base/BaseSpinner.vue'
 import DeadlineBadge from '@/components/posting/DeadlineBadge.vue'
+import ApplicationListTab from '@/components/posting/ApplicationListTab.vue'
+// 탭: 관심 공고(기본) · 지원 현황(?tab=applications). 새로고침·링크(S-20 "지원 현황 보기")로 와도 같은 탭이 열리게 주소에 둔다.
+const route = useRoute(), router = useRouter()
+const tab = computed(() => (route.query.tab === 'applications' ? 'applications' : 'scraps'))
+function selectTab(next) { router.replace({ query: next === 'scraps' ? {} : { tab: next } }) }
 const items = ref([]), page = ref(0), total = ref(0), loading = ref(false), busy = ref(false)
 const error = ref(''), editOpen = ref(false), deleteOpen = ref(false), selected = ref(null)
 const form = reactive({ reason: '', note: '' })
@@ -41,7 +47,14 @@ onMounted(load)
 </script>
 <template>
   <div class="page">
-    <h1>관심 공고</h1><RouterLink to="/postings">공고 검색하기</RouterLink>
+    <h1>{{ tab === 'scraps' ? '관심 공고' : '지원 현황' }}</h1><RouterLink to="/postings">공고 검색하기</RouterLink>
+    <RouterLink to="/schedules">내 일정 보기</RouterLink>
+    <div class="tabs" role="group" aria-label="공고 모아보기">
+      <BaseButton :aria-pressed="tab === 'scraps'" :variant="tab === 'scraps' ? 'primary' : 'secondary'" @click="selectTab('scraps')">관심 공고</BaseButton>
+      <BaseButton :aria-pressed="tab === 'applications'" :variant="tab === 'applications' ? 'primary' : 'secondary'" @click="selectTab('applications')">지원 현황</BaseButton>
+    </div>
+    <ApplicationListTab v-if="tab === 'applications'" />
+    <template v-if="tab === 'scraps'">
     <p v-if="error && !editOpen && !deleteOpen" role="alert">{{ error }} <button @click="load">다시 시도</button></p>
     <BaseSpinner v-if="loading" />
     <BaseEmpty v-else-if="!items.length && !error" message="저장한 공고가 없어요." />
@@ -60,11 +73,13 @@ onMounted(load)
       <template #footer><BaseButton variant="secondary" :disabled="busy" @click="editOpen = false">취소</BaseButton><BaseButton type="submit" form="edit-scrap" :loading="busy">저장</BaseButton></template>
     </BaseModal>
     <BaseModal v-model="deleteOpen" title="관심 공고 삭제" :close-on-backdrop="!busy"><p>저장한 공고를 삭제할까요?</p><p v-if="error" role="alert">{{ error }}</p><template #footer><BaseButton variant="secondary" :disabled="busy" @click="deleteOpen = false">취소</BaseButton><BaseButton :loading="busy" @click="remove">삭제</BaseButton></template></BaseModal>
+    </template>
   </div>
 </template>
 <style scoped>
 .page, .form { display: flex; flex-direction: column; gap: var(--space-4); max-width: 720px; margin-inline: auto; }
 .actions { display: flex; gap: var(--space-2); align-items: center; margin-top: var(--space-3); }
+.tabs { display: flex; gap: var(--space-2); }
 h2 { font-size: var(--font-size-lg); overflow-wrap: anywhere; }
 p { overflow-wrap: anywhere; }
 </style>

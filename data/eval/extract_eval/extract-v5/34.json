@@ -1,0 +1,55 @@
+{
+  "postingId": 34,
+  "title": "QA 어시스턴트",
+  "company": "토스뱅크",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 1876,
+    "completion_tokens": 130,
+    "total_tokens": 2006,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 2180,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 6,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "토스뱅크 주요 상품을 대상으로 Regression Test를 수행해요.",
+      "quoteStart": 153,
+      "quoteEnd": 192
+    },
+    {
+      "competencyId": 19,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "테스트 중 발견한 이슈는 발생 환경, 재현 절차, 실제 결과를 정리해 팀에 공유하고, 수정된 뒤 다시 확인해요.",
+      "quoteStart": 251,
+      "quoteEnd": 313
+    },
+    {
+      "competencyId": 11,
+      "skill": null,
+      "requirementType": "PREFERRED",
+      "quote": "모바일 앱이나 웹 서비스를 테스트해 본 경험이 있는 분",
+      "quoteStart": 606,
+      "quoteEnd": 636
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"토스뱅크 주요 상품을 대상으로 Regression Test를 수행해요.\"},{\"competencyId\":19,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"테스트 중 발견한 이슈는 발생 환경, 재현 절차, 실제 결과를 정리해 팀에 공유하고, 수정된 뒤 다시 확인해요.\"},{\"competencyId\":11,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"모바일 앱이나 웹 서비스를 테스트해 본 경험이 있는 분\"}]}"
+}

@@ -56,6 +56,16 @@ app:
   admin:
     login-id: ${ADMIN_LOGIN_ID:}
     password: ${ADMIN_PASSWORD:}
+  # JL16b GitHub 계정 연결(OAuth). 키 3개는 .env 에서만 채운다(값을 이 파일에 쓰지 않는다). 하나라도 비면 연결 버튼이 꺼진다(503 GITHUB_NOT_CONFIGURED).
+  # 권한 범위(scope)는 비우고 토큰은 저장하지 않는다. 아래 주소·제한 시간은 비밀이 아니라서 여기 둔다(테스트는 가짜 서버 주소로 바꾼다).
+  github:
+    client-id: ${GITHUB_CLIENT_ID:}
+    client-secret: ${GITHUB_CLIENT_SECRET:}
+    redirect-uri: ${GITHUB_REDIRECT_URI:}
+    oauth-base-url: https://github.com
+    api-base-url: https://api.github.com
+    connect-timeout-ms: 3000
+    read-timeout-ms: 3000
   careernet:
     api-key: ${CAREERNET_API_KEY:}
     base-url: https://www.career.go.kr/cnet/front/openapi

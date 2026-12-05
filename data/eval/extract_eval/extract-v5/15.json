@@ -1,0 +1,97 @@
+{
+  "postingId": 15,
+  "title": "Software Engineer, Frontend - Cross Product Growth (Engagement Part)",
+  "company": "당근",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2070,
+    "completion_tokens": 350,
+    "total_tokens": 2420,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 4019,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "Chat",
+      "requirementType": "REQUIRED",
+      "quote": "당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요",
+      "quoteStart": 686,
+      "quoteEnd": 760
+    },
+    {
+      "competencyId": 10,
+      "skill": "Notification",
+      "requirementType": "REQUIRED",
+      "quote": "당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요",
+      "quoteStart": 686,
+      "quoteEnd": 760
+    },
+    {
+      "competencyId": 10,
+      "skill": "My Karrot",
+      "requirementType": "REQUIRED",
+      "quote": "당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요",
+      "quoteStart": 686,
+      "quoteEnd": 760
+    },
+    {
+      "competencyId": 10,
+      "skill": "Banner",
+      "requirementType": "REQUIRED",
+      "quote": "당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요",
+      "quoteStart": 686,
+      "quoteEnd": 760
+    },
+    {
+      "competencyId": 10,
+      "skill": "CRM",
+      "requirementType": "REQUIRED",
+      "quote": "User Segment, Banner, Event Flow 등 Growth & CRM 시스템의 프론트엔드를 개발해요",
+      "quoteStart": 848,
+      "quoteEnd": 912
+    },
+    {
+      "competencyId": 10,
+      "skill": "A/B 테스트",
+      "requirementType": "PREFERRED",
+      "quote": "빠른 실험과 반복이 가능한 A/B 테스트 및 실험 환경을 구축하고 개선해요",
+      "quoteStart": 913,
+      "quoteEnd": 954
+    },
+    {
+      "competencyId": 10,
+      "skill": "Feed",
+      "requirementType": "PREFERRED",
+      "quote": "Push Notification, Chat, Feed, CRM 등 Engagement 성격의 제품을 개발해본 경험이 있는 분",
+      "quoteStart": 1232,
+      "quoteEnd": 1301
+    },
+    {
+      "competencyId": 10,
+      "skill": "Interaction",
+      "requirementType": "PREFERRED",
+      "quote": "Interaction, Motion, UX 디테일에 관심이 많은 분",
+      "quoteStart": 1415,
+      "quoteEnd": 1452
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [
+    "CRM"
+  ],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"Chat\",\"requirementType\":\"REQUIRED\",\"quote\":\"당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요\"},{\"competencyId\":10,\"skill\":\"Notification\",\"requirementType\":\"REQUIRED\",\"quote\":\"당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요\"},{\"competencyId\":10,\"skill\":\"My Karrot\",\"requirementType\":\"REQUIRED\",\"quote\":\"당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요\"},{\"competencyId\":10,\"skill\":\"Banner\",\"requirementType\":\"REQUIRED\",\"quote\":\"당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요\"},{\"competencyId\":10,\"skill\":\"CRM\",\"requirementType\":\"REQUIRED\",\"quote\":\"당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요\"},{\"competencyId\":10,\"skill\":\"A/B 테스트\",\"requirementType\":\"PREFERRED\",\"quote\":\"빠른 실험과 반복이 가능한 A/B 테스트 및 실험 환경을 구축하고 개선해요\"},{\"competencyId\":10,\"skill\":\"Feed\",\"requirementType\":\"PREFERRED\",\"quote\":\"Push Notification, Chat, Feed, CRM 등 Engagement 성격의 제품을 개발해본 경험이 있는 분\"},{\"competencyId\":10,\"skill\":\"Interaction\",\"requirementType\":\"PREFERRED\",\"quote\":\"Interaction, Motion, UX 디테일에 관심이 많은 분\"}]}"
+}

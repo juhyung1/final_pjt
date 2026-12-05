@@ -1,0 +1,114 @@
+{
+  "postingId": 25,
+  "title": "Data Analytics Engineer - 데이터 가치화",
+  "company": "당근",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "usage": {
+    "prompt_tokens": 2107,
+    "completion_tokens": 429,
+    "total_tokens": 2536,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5024,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 13,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "데이터 모델링/ETL/데이터 마트 구축 경험이 있으신 분",
+      "quoteStart": 1044,
+      "quoteEnd": 1075
+    },
+    {
+      "competencyId": 16,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "단일 모델 수준이 아닌, 데이터 파이프라인 전반의 데이터 품질 관리, 정합성 검증 경험이 있으신 분",
+      "quoteStart": 1076,
+      "quoteEnd": 1131
+    },
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "SQL, Python을 활용해 데이터를 분석하고 처리할 수 있으신 분",
+      "quoteStart": 1132,
+      "quoteEnd": 1170
+    },
+    {
+      "competencyId": 1,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "SQL, Python을 활용해 데이터를 분석하고 처리할 수 있으신 분",
+      "quoteStart": 1132,
+      "quoteEnd": 1170
+    },
+    {
+      "competencyId": 13,
+      "skill": "Airflow",
+      "requirementType": "PREFERRED",
+      "quote": "대규모 데이터를 Airflow나 DBT와 같은 도구를 효율적으로 분석에 활용하실 수 있는 분",
+      "quoteStart": 1267,
+      "quoteEnd": 1318
+    },
+    {
+      "competencyId": 4,
+      "skill": "DBT",
+      "requirementType": "PREFERRED",
+      "quote": "대규모 데이터를 Airflow나 DBT와 같은 도구를 효율적으로 분석에 활용하실 수 있는 분",
+      "quoteStart": 1267,
+      "quoteEnd": 1318
+    },
+    {
+      "competencyId": 1,
+      "skill": "AWS",
+      "requirementType": "PREFERRED",
+      "quote": "AWS, GCP 등 클라우드 환경에서 데이터 파이프라인 및 인프라를 운영해본 경험이 있으신 분",
+      "quoteStart": 1345,
+      "quoteEnd": 1397
+    },
+    {
+      "competencyId": 1,
+      "skill": "GCP",
+      "requirementType": "PREFERRED",
+      "quote": "AWS, GCP 등 클라우드 환경에서 데이터 파이프라인 및 인프라를 운영해본 경험이 있으신 분",
+      "quoteStart": 1345,
+      "quoteEnd": 1397
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 13,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "전사 주요 지표를 정의 및 관리 해보신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 13,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "데이터 거버넌스 및 메타데이터 관리 시스템(DataHub 등) 운영 경험이 있으신 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":13,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"데이터 모델링/ETL/데이터 마트 구축 경험이 있으신 분\"},{\"competencyId\":16,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"단일 모델 수준이 아닌, 데이터 파이프라인 전반의 데이터 품질 관리, 정합성 검증 경험이 있으신 분\"},{\"competencyId\":4,\"skill\":\"SQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"SQL, Python을 활용해 데이터를 분석하고 처리할 수 있으신 분\"},{\"competencyId\":1,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"SQL, Python을 활용해 데이터를 분석하고 처리할 수 있으신 분\"},{\"competencyId\":13,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"전사 주요 지표를 정의 및 관리 해보신 분\"},{\"competencyId\":13,\"skill\":\"Airflow\",\"requirementType\":\"PREFERRED\",\"quote\":\"대규모 데이터를 Airflow나 DBT와 같은 도구를 효율적으로 분석에 활용하실 수 있는 분\"},{\"competencyId\":4,\"skill\":\"DBT\",\"requirementType\":\"PREFERRED\",\"quote\":\"대규모 데이터를 Airflow나 DBT와 같은 도구를 효율적으로 분석에 활용하실 수 있는 분\"},{\"competencyId\":1,\"skill\":\"AWS\",\"requirementType\":\"PREFERRED\",\"quote\":\"AWS, GCP 등 클라우드 환경에서 데이터 파이프라인 및 인프라를 운영해본 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"GCP\",\"requirementType\":\"PREFERRED\",\"quote\":\"AWS, GCP 등 클라우드 환경에서 데이터 파이프라인 및 인프라를 운영해본 경험이 있으신 분\"},{\"competencyId\":13,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"데이터 거버넌스 및 메타데이터 관리 시스템(DataHub 등) 운영 경험이 있으신 분\"}]}"
+}

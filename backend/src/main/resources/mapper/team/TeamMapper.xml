@@ -118,7 +118,7 @@
   </select>
 
   <select id="lockFeedback" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$FeedbackLock">
-    SELECT experience_id, team_id, author_id FROM peer_feedback WHERE id = #{id} FOR UPDATE
+    SELECT experience_id, team_id, author_id, adopted FROM peer_feedback WHERE id = #{id} FOR UPDATE
   </select>
 
   <insert id="insertFeedback" useGeneratedKeys="true" keyProperty="id" keyColumn="id">

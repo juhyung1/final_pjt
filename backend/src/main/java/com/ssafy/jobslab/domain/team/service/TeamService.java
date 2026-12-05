@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
+import com.ssafy.jobslab.domain.notification.event.TeamJoinedEvent;
 import com.ssafy.jobslab.domain.team.dto.TeamDtos.CompetencyRow;
 import com.ssafy.jobslab.domain.team.dto.TeamDtos.CompetencyTag;
 import com.ssafy.jobslab.domain.team.dto.TeamDtos.Member;
@@ -40,6 +42,10 @@ import com.ssafy.jobslab.global.error.ApiException;
  * team 행 잠금은 같은 팀에 동시에 합류해도 정원(10명)이 넘지 않게 하고, 마지막 팀원이 나가 팀을 지우는 순간
  * 합류가 겹쳐도 팀이 지워지다 FK 오류가 나지 않게 한다. 팀·합류·공유 변경은 잠근 뒤의 값을 봐야 하므로
  * READ_COMMITTED 다(MySQL 기본 REPEATABLE READ 는 먼저 읽은 스냅샷을 끝까지 쓴다. 팔로우와 같은 이유).
+ * <p>
+ * 알림 (WD-06): 합류는 팀원을 넣은 뒤 이 트랜잭션 안에서 TeamJoinedEvent 를 한 번 발행한다. 받는 사람(합류한 본인을 뺀 팀원)은
+ * NotificationEventListener 가 고르고, 리스너는 AFTER_COMMIT 이라 합류가 409·404 로 끝나면 알림이 생기지 않는다.
+ * 팀 만들기는 팀원이 만든 사람 한 명뿐이라 알릴 사람이 없어 발행하지 않는다.
  */
 @Service
 @Transactional
@@ -51,11 +57,13 @@ public class TeamService {
 	private final TeamMapper mapper;
 	private final AnalysisInputLock userLock;
 	private final InviteCodeGenerator codes;
+	private final ApplicationEventPublisher events;
 
-	public TeamService(TeamMapper mapper, AnalysisInputLock userLock, InviteCodeGenerator codes) {
+	public TeamService(TeamMapper mapper, AnalysisInputLock userLock, InviteCodeGenerator codes, ApplicationEventPublisher events) {
 		this.mapper = mapper;
 		this.userLock = userLock;
 		this.codes = codes;
+		this.events = events;
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
@@ -96,6 +104,7 @@ public class TeamService {
 			throw new ApiException(HttpStatus.CONFLICT, "TEAM_FULL", "팀이 가득 찼어요. 한 팀은 " + TeamDtos.MAX_MEMBERS + "명까지예요.");
 		}
 		addMember(team.id(), userId);
+		events.publishEvent(new TeamJoinedEvent(team.id(), userId));
 		return response(team.id(), userId);
 	}
 
