@@ -1,0 +1,204 @@
+import { computed, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { fieldErrorMap, toApiError } from '@/api/http'
+import {
+  getExperiment,
+  normalizeCoaching,
+  saveRetrospective,
+  validateRetrospective,
+} from '@/api/experiments'
+import { useAiJob } from '@/composables/useAiJob'
+import type { RetroFormValues } from '../types/view'
+import type { ApiError } from '@/types/api'
+import type { Experiment, RawCoaching } from '@/types/experiment'
+
+const emptyForm = (): RetroFormValues => ({
+  actual: '',
+  outputLink: '',
+  difficulty: '',
+  retryIntent: null,
+})
+
+/**
+ * S-15 회고 작성의 데이터와 동작. 진행 중인 실험에서 "저장하고 완료하기"를 누르면 PUT /experiments/{id}/retrospective 로
+ * 회고를 저장하고(서버가 실험을 완료로 바꾸고 재분석을 요청한다), 이어서 AI 회고 코칭(POST /ai-jobs, feature=RETRO)을 요청한다.
+ * AI 가 실패하거나 시간이 초과돼도 회고는 이미 저장된 상태라서 "다시 시도"만 보여 준다.
+ * 진행 중이 아닌 실험으로 들어오면 S-14 로 보낸다. 방금 이 화면에서 저장한 경우만 완료 상태로 남아 코칭을 보여 준다.
+ */
+export function useExperimentRetro() {
+  const route = useRoute()
+  const router = useRouter()
+  const ai = useAiJob<RawCoaching>()
+
+  const id = computed(() => String(route.params.id))
+  const experiment = ref<Experiment | null>(null)
+  const loading = ref(false)
+  const error = ref<ApiError | null>(null)
+
+  const form = reactive<RetroFormValues>(emptyForm())
+  const fieldErrors = ref<Record<string, string>>({})
+  const formError = ref('')
+  const requestId = ref<string | null>(null)
+  const saving = ref(false)
+  const saved = ref(false) // 이 화면에서 회고 저장에 성공했다
+  const conflict = ref('') // 저장하려는데 이미 진행 중이 아니라고 한 경우(409) 문구
+
+  let requestSeq = 0
+  async function load() {
+    const seq = ++requestSeq
+    loading.value = true
+    error.value = null
+    try {
+      const data = await getExperiment(id.value)
+      if (seq !== requestSeq) return
+      // 진행 중이 아니면 회고를 쓸 수 없다. 상세 화면(S-14)이 상태별로 안내한다.
+      if (data.status !== 'IN_PROGRESS') {
+        router.replace({ name: 'ExperimentDetail', params: { id: id.value } })
+        return
+      }
+      experiment.value = data
+    } catch (e) {
+      if (seq !== requestSeq) return
+      const err = toApiError(e)
+      if (err.status === 403) {
+        router.push('/')
+        return
+      }
+      experiment.value = null
+      error.value = err
+    } finally {
+      if (seq === requestSeq) loading.value = false
+    }
+  }
+
+  // 다른 실험으로 바뀌면 입력·저장 결과·AI 요청을 모두 비운다. 화면과 저장 대상이 어긋나지 않게 한다.
+  watch(
+    id,
+    () => {
+      if (route.name !== 'ExperimentRetro') return
+      Object.assign(form, emptyForm())
+      fieldErrors.value = {}
+      formError.value = ''
+      requestId.value = null
+      saved.value = false
+      conflict.value = ''
+      experiment.value = null
+      ai.cancel()
+      load()
+    },
+    { immediate: true },
+  )
+
+  function clearError(field: string) {
+    if (fieldErrors.value[field]) fieldErrors.value = { ...fieldErrors.value, [field]: '' }
+  }
+
+  async function save() {
+    if (saving.value || saved.value || !experiment.value) return
+    formError.value = ''
+    requestId.value = null
+    const problems = validateRetrospective(form)
+    if (problems.length) {
+      fieldErrors.value = fieldErrorMap(problems)
+      formError.value = '입력한 내용을 확인해 주세요.'
+      return
+    }
+    fieldErrors.value = {}
+
+    saving.value = true
+    const targetId = experiment.value.id
+    try {
+      const next = await saveRetrospective(targetId, form)
+      if (String(targetId) !== id.value) return
+      experiment.value = next
+      saved.value = true
+      requestCoaching()
+    } catch (e) {
+      if (String(targetId) !== id.value) return
+      const err = toApiError(e)
+      if (err.status === 403) {
+        router.push('/')
+      } else if (err.status === 404) {
+        experiment.value = null
+        error.value = err
+      } else if (err.status === 409) {
+        // 앞선 저장이 서버에는 들어갔는데 응답만 끊긴 경우일 수 있다. 실험을 다시 읽어
+        // 이미 완료됐고 같은 회고가 있으면 저장 성공으로 보고 코칭을 이어서 요청한다.
+        const recovered = await recoverSaved(targetId)
+        if (String(targetId) !== id.value) return
+        if (recovered) {
+          experiment.value = recovered
+          saved.value = true
+          requestCoaching()
+        } else {
+          conflict.value = err.message
+        }
+      } else {
+        requestId.value = err.requestId
+        fieldErrors.value = fieldErrorMap(err.fieldErrors)
+        const loose = err.fieldErrors.filter((f) => !(f.field in form))
+        formError.value =
+          err.status === 400 && err.fieldErrors.length && loose.length === 0
+            ? '입력한 내용을 확인해 주세요.'
+            : [err.message, ...loose.map((f) => f.reason)].join(' ')
+      }
+    } finally {
+      saving.value = false
+    }
+  }
+
+  async function recoverSaved(targetId: number): Promise<Experiment | null> {
+    try {
+      const current = await getExperiment(targetId)
+      const retro = current.retrospective
+      // 저장된 회고가 지금 폼의 모든 값과 같을 때만 성공으로 본다. 하나라도 다르면 고친 내용이 저장되지 않은 것이다.
+      const text = (v: string | null | undefined) => (v ?? '').trim()
+      const same =
+        retro !== null &&
+        text(retro.actual) === text(form.actual) &&
+        text(retro.outputLink) === text(form.outputLink) &&
+        text(retro.difficulty) === text(form.difficulty) &&
+        (retro.retryIntent ?? null) === (form.retryIntent ?? null)
+      return current.status === 'COMPLETED' && same ? current : null
+    } catch {
+      return null
+    }
+  }
+
+  // --- AI 회고 코칭 ---
+  function requestCoaching() {
+    ai.start('RETRO', { experimentId: Number(id.value) })
+  }
+
+  const coaching = computed(() =>
+    ai.status.value === 'succeeded' ? normalizeCoaching(ai.result.value, Number(id.value)) : null,
+  )
+  const aiError = computed(() =>
+    ai.error.value?.status === 429
+      ? {
+          ...ai.error.value,
+          message: 'AI 요청 한도를 넘었어요. 잠시 뒤에 다시 시도해 주세요.',
+        }
+      : ai.error.value,
+  )
+
+  return {
+    id,
+    ai,
+    aiError,
+    coaching,
+    experiment,
+    loading,
+    error,
+    form,
+    fieldErrors,
+    formError,
+    requestId,
+    saving,
+    saved,
+    conflict,
+    load,
+    save,
+    clearError,
+  }
+}
