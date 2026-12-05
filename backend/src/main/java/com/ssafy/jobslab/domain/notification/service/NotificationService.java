@@ -1,5 +1,7 @@
 package com.ssafy.jobslab.domain.notification.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -17,10 +19,14 @@ import com.ssafy.jobslab.domain.notification.mapper.NotificationMapper;
 @Service
 public class NotificationService {
 
-	private final NotificationMapper mapper;
+	private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
 
-	public NotificationService(NotificationMapper mapper) {
+	private final NotificationMapper mapper;
+	private final NotificationStream stream;
+
+	public NotificationService(NotificationMapper mapper, NotificationStream stream) {
 		this.mapper = mapper;
+		this.stream = stream;
 	}
 
 	/**
@@ -41,12 +47,37 @@ public class NotificationService {
 			return false;
 		}
 		try {
-			mapper.insert(new NotificationInsert(recipientId, type.name(), targetType.name(), targetId, actorId,
-					NotificationMessages.of(type), dedupeKey));
+			NotificationInsert row = new NotificationInsert(recipientId, type.name(), targetType.name(), targetId, actorId,
+					NotificationMessages.of(type), dedupeKey);
+			mapper.insert(row);
+			pushAfterCommit(recipientId, row.getId());
 			return true;
 		} catch (DuplicateKeyException e) {
 			// dedupe_key UNIQUE 위반 = 이미 보낸 알림. 스케줄러가 다시 돌아도 중복이 생기지 않게(멱등) 조용히 건너뛴다.
 			return false;
+		}
+	}
+
+	/**
+	 * 받는 사람의 열린 SSE 연결에 새 알림과 안 읽은 수를 보낸다. 이 새 트랜잭션이 커밋된 뒤에 보낸다(롤백되면 보내지 않는다).
+	 * 보낼 내용(알림 한 건·안 읽은 수)은 커밋 전, 같은 트랜잭션 안에서 읽어 둔다. 커밋이 끝난 트랜잭션의 연결로 다시 읽지 않으려는 것이다.
+	 * 연결이 없으면 읽지도 않는다. 실패해도 이미 저장한 알림은 그대로다(AfterCommit 이 로그만 남긴다).
+	 */
+	private void pushAfterCommit(long recipientId, Long notificationId) {
+		if (notificationId == null || !stream.hasConnections(recipientId)) {
+			return;
+		}
+		try {
+			mapper.findItem(recipientId, notificationId).ifPresent(item -> {
+				int unread = mapper.countUnread(recipientId);
+				AfterCommit.run(() -> {
+					stream.sendNotification(recipientId, item);
+					stream.sendUnreadCount(recipientId, unread);
+				});
+			});
+		} catch (RuntimeException e) {
+			// 실시간 전송 준비가 실패해도 알림 저장은 되돌리지 않는다. 브라우저는 다음 연결·unread-count 로 맞춘다.
+			log.warn("SSE 전송 준비 실패 recipient={} notification={}", recipientId, notificationId, e);
 		}
 	}
 }

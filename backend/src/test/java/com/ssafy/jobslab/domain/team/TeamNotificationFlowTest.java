@@ -141,7 +141,19 @@ class TeamNotificationFlowTest {
         assertThat(received(s.owner(), NotificationType.FEEDBACK_ADOPTED)).isZero();
     }
 
-    @Test void 채택을_취소했다가_다시_채택하면_상태가_실제로_바뀌었으니_알림이_한_번_더_간다() {
+    // 채택은 취소 뒤 다시 하면 상태가 실제로 바뀌어 이벤트가 또 발행되지만, 리스너가 dedupe_key("FEEDBACK_ADOPTED:" + 피드백 id)를 넣어
+    // 같은 피드백의 채택 알림은 한 번만 저장된다(WD-01 알림 API PR, 팀원 요청). 이전에는 이 시나리오가 2건이었다.
+    @Test void 다른_피드백의_채택_알림은_따로_간다() {
+        Scene s = scene();
+        long first = feedbackBy(s), second = feedbackBy(s);
+
+        feedbacks.adopt(s.owner(), first);
+        feedbacks.adopt(s.owner(), second);
+
+        assertThat(received(s.author(), NotificationType.FEEDBACK_ADOPTED)).isEqualTo(2);
+    }
+
+    @Test void 채택을_취소했다가_다시_채택해도_채택_알림은_한_건이다() {
         Scene s = scene();
         long feedback = feedbackBy(s);
 
@@ -149,8 +161,11 @@ class TeamNotificationFlowTest {
         feedbacks.unadopt(s.owner(), feedback);
         assertThat(received(s.author(), NotificationType.FEEDBACK_ADOPTED)).isEqualTo(1); // 취소는 알리지 않는다
         feedbacks.adopt(s.owner(), feedback);
+        feedbacks.unadopt(s.owner(), feedback);
+        feedbacks.adopt(s.owner(), feedback);
 
-        assertThat(received(s.author(), NotificationType.FEEDBACK_ADOPTED)).isEqualTo(2);
+        assertThat(received(s.author(), NotificationType.FEEDBACK_ADOPTED)).isEqualTo(1);
+        assertThat(only(s.author(), NotificationType.FEEDBACK_ADOPTED).get("dedupe_key")).isEqualTo("FEEDBACK_ADOPTED:" + feedback);
     }
 
     @Test void 채택이_롤백되면_알림이_없고_다시_채택하면_한_건이다() {

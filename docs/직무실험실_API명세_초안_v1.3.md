@@ -531,7 +531,7 @@ GET /api/shared/<token>
 
 ### 2.15 알림 = WD-01 (이인지)
 
-**제안 상태**다(12/05). 구현 전이고, 아래 값 중 "결정 대기"는 이인지가 정하고 "확인 필요"는 팀원 확인이 필요하다. 알림을 만드는 쪽(이벤트 6종·`AFTER_COMMIT` 리스너·`notification` 테이블)은 이미 master에 있다([알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md)). 이 절은 그 알림을 읽는 API이고, 실시간 방식의 선택 이유는 [알림 API·SSE 결정](inji0212/decisions/2026-12-05-WD-01-알림-API-SSE.md)에 있다.
+**구현됨**(12/05, WD-01 알림 API PR). 5개 API 모두 구현했고 테스트가 있다. 값 중 "결정 대기"는 이인지가 정하고 "확인 필요"는 팀원 확인이 필요하다. 알림을 만드는 쪽(이벤트 6종·`AFTER_COMMIT` 리스너·`notification` 테이블)은 이미 master에 있다([알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md)). 이 절은 그 알림을 읽는 API이고, 실시간 방식의 선택 이유는 [알림 API·SSE 결정](inji0212/decisions/2026-12-05-WD-01-알림-API-SSE.md)에 있다.
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
@@ -598,7 +598,7 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 | 400 | `BAD_REQUEST` | `page`·`size`·`unreadOnly`·`{id}`의 형식 오류 | 기존(Spring 기본 형식 오류, 구현 때 확인) |
 | 401 | `UNAUTHORIZED` | 비로그인·세션 만료·탈퇴 | 기존. 스트림은 아래 메모 |
 | 403 | `FORBIDDEN` | `PATCH`에 CSRF 헤더가 없거나 틀림 | 기존 |
-| 404 | `NOTIFICATION_NOT_FOUND` | 남의 알림 id, 없는 id | **새로 제안**. 문구는 "알림을 찾을 수 없어요." |
+| 404 | `NOTIFICATION_NOT_FOUND` | 남의 알림 id, 없는 id | 새 코드(구현됨). 문구는 "알림을 찾을 수 없어요." |
 
 #### type → 이동 화면 (제안, 프론트가 만든다)
 
@@ -617,7 +617,7 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 
 #### 실시간(SSE)
 
-헤더 벨은 서버가 알림 생성 즉시 밀어 주는 SSE(Server-Sent Events, 서버가 한 방향으로 이벤트를 흘려 보내는 HTTP 연결)로 받는다. 프론트는 브라우저 `EventSource`를 쓴다. 폴링이 아니라 SSE를 쓰는 이유는 결정 기록에 있다. 이 절의 숫자(25초·30분·5개)는 모두 **제안, 결정 대기**다.
+헤더 벨은 서버가 알림 생성 즉시 밀어 주는 SSE(Server-Sent Events, 서버가 한 방향으로 이벤트를 흘려 보내는 HTTP 연결)로 받는다. 프론트는 브라우저 `EventSource`를 쓴다. 폴링이 아니라 SSE를 쓰는 이유는 결정 기록에 있다. 이 절의 숫자(25초·30분·5개)는 제안값 그대로 구현했고(`NotificationStream`의 상수 한 곳) 결정 대기 상태는 그대로다.
 
 **응답 헤더**: `Content-Type: text/event-stream;charset=UTF-8`, `Cache-Control: no-cache`, `X-Accel-Buffering: no`(Nginx가 버퍼링하지 않게 하는 헤더).
 
@@ -661,9 +661,10 @@ data: {"count":3}
 : ping
 ```
 
-(각 이벤트는 빈 줄로 끝난다. `data`는 한 줄 JSON이다.)
+$1
+- **실제 전송 모양**(구현 확인, MockMvc와 실제 톰캣 HTTP 테스트): Spring `SseEmitter`는 `retry:3000`(공백 없음), `data: {...}`(콜론 뒤 공백 한 칸), 주석은 `:ping`으로 쓴다. SSE 규칙상 콜론 뒤 공백은 있어도 없어도 같은 뜻이라 `EventSource`에는 차이가 없다. 위 예시의 공백은 읽기 쉽게 쓴 것이다. 응답 `Content-Type`은 `text/event-stream;charset=UTF-8`로 고정했다.
 
-**끊긴 뒤 다시 연결 (결정 대기)**: 브라우저 `EventSource`는 연결이 끊기면 `retry` 시간 뒤 자동으로 다시 연결하면서, 마지막으로 받은 이벤트 `id`를 요청 헤더 `Last-Event-ID`에 실어 보낸다. 서버가 그 헤더로 놓친 알림을 다시 보낼지가 두 안의 차이다.
+**끊긴 뒤 다시 연결 (결정 대기, 구현은 B안)**: 브라우저 `EventSource`는 연결이 끊기면 `retry` 시간 뒤 자동으로 다시 연결하면서, 마지막으로 받은 이벤트 `id`를 요청 헤더 `Last-Event-ID`에 실어 보낸다. 서버가 그 헤더로 놓친 알림을 다시 보낼지가 두 안의 차이다.
 
 | 비교 | A안: `Last-Event-ID` 뒤의 알림을 다시 보냄 | B안: 연결 직후 `unread-count`만 보냄 |
 |---|---|---|
@@ -674,16 +675,15 @@ data: {"count":3}
 | 다중 탭 | 탭마다 자기 `Last-Event-ID`로 따로 재전송해 같은 알림이 탭마다 토스트로 뜬다. 탭 사이 중복 제거는 프론트 몫 | 탭마다 숫자만 받으므로 상태가 어긋나지 않는다 |
 | 테스트 난이도 | 높다. 끊김·재연결·상한 초과 경계, 동시 전송 경합 테스트가 필요하다 | 낮다 |
 
-추천(확정 아님): **B안으로 시작**하고 시간이 남으면 A안을 얹는다. 12/18 동결 전에 SSE 기본 흐름(연결·전송·heartbeat·타임아웃)을 먼저 안정시키는 편이 안전하고, B안은 A안으로 올려도 응답 형식이 바뀌지 않는다. **결정 대기**.
+추천(확정 아님, 구현은 이 추천대로 B안): **B안으로 시작**하고 시간이 남으면 A안을 얹는다. 12/18 동결 전에 SSE 기본 흐름(연결·전송·heartbeat·타임아웃)을 먼저 안정시키는 편이 안전하고, B안은 A안으로 올려도 응답 형식이 바뀌지 않는다. **결정 대기**.
 
 **인증**
 
 - 세션 쿠키로 인증한다. `EventSource`는 요청 헤더를 직접 붙일 수 없는데 이 API는 헤더 대신 쿠키를 쓰므로 문제없다. 같은 출처(개발은 Vite `/api` 프록시, 운영은 Nginx)라 쿠키는 자동으로 간다. 다른 출처로 직접 부를 때만 `new EventSource(url, { withCredentials: true })`가 필요하다.
 - `GET`이라 CSRF 대상이 아니다. 인증은 **연결을 맺을 때 한 번** 확인한다.
-- 비로그인 연결은 401 `UNAUTHORIZED`(공통 오류 JSON, `Content-Type: application/json`)다. 주의: `EventSource`는 응답이 200이 아니거나 `text/event-stream`이 아니면 **재연결하지 않고 연결을 닫는다**(`readyState` = `CLOSED`). 그래서 프론트는 `onerror`에서 `CLOSED`이면 `GET /api/auth/me`나 `unread-count`로 세션을 확인해, 401이면 로그인으로 보내고 아니면 새 `EventSource`를 만든다(제안). 서버 쪽 주의: 요청의 `Accept`가 `text/event-stream`일 때 컨트롤러에서 난 오류(예: `GlobalExceptionHandler`의 JSON 오류 응답)가 406 같은 다른 상태로 바뀌지 않는지 구현 때 테스트로 확인한다. 보안 필터가 쓰는 401은 `Accept`와 무관하게 JSON이다(`SecurityConfig.authenticationEntryPoint`).
+- 비로그인 연결은 401 `UNAUTHORIZED`(공통 오류 JSON, `Content-Type: application/json`)다. 주의: `EventSource`는 응답이 200이 아니거나 `text/event-stream`이 아니면 **재연결하지 않고 연결을 닫는다**(`readyState` = `CLOSED`). 그래서 프론트는 `onerror`에서 `CLOSED`이면 `GET /api/auth/me`나 `unread-count`로 세션을 확인해, 401이면 로그인으로 보내고 아니면 새 `EventSource`를 만든다(제안). 서버 쪽 주의: 요청의 `Accept`가 `text/event-stream`일 때 컨트롤러에서 난 오류(예: `GlobalExceptionHandler`의 JSON 오류 응답)가 406 같은 다른 상태로 바뀌지 않는지 구현 때 테스트로 확인했다. 실제로 바뀌었다: 공통 핸들러의 JSON 오류가 `HttpMediaTypeNotAcceptableException`으로 실패해 오류 응답을 쓰지 못했다. 그래서 `NotificationController`에 `ApiException` 전용 핸들러를 두고 `Content-Type: application/json`을 못 박았다([트러블슈팅](inji0212/troubleshooting/2026-12-05-WD-01-알림-API-SSE-구현-중-문제.md) 1). 보안 필터가 쓰는 401은 `Accept`와 무관하게 JSON이다(`SecurityConfig.authenticationEntryPoint`).
 - 세션이 만료돼도 이미 열린 연결은 계속 열려 있다. 타임아웃(아래)으로 최대 30분 안에 서버가 연결을 끝내고, 재연결 때 401이 나온다(제안). 로그아웃·탈퇴 때 그 회원의 열린 연결을 서버가 닫을지는 확인 필요.
-- 구현 메모: `SseEmitter`는 연결이 끝날 때 비동기 디스패치(`DispatcherType.ASYNC`)로 다시 필터 체인을 탄다. 현재 `SecurityConfig`에는 디스패치 종류별 규칙이 없어서, 이때 인가 검사가 다시 돌면 "응답이 이미 커밋됨" 오류 로그가 날 수 있다. 구현 PR에서 `dispatcherTypeMatchers(ASYNC, ERROR).permitAll()`을 넣을지 테스트로 확인한다(최초 `REQUEST` 디스패치의 인증 검사는 그대로 유지).
-
+$1 확인 결과: 실제 톰캣(`NotificationStreamHttpTest`)에서 서버가 연결을 끝낼 때 "응답이 이미 커밋됨" 오류가 나지 않았고 MockMvc `asyncDispatch`(`NotificationStreamApiTest`)도 통과해, `SecurityConfig`에 `dispatcherTypeMatchers`는 넣지 않았다. 운영에서 그 오류 로그가 보이면 그때 넣는다.$2
 **연결 수·타임아웃·heartbeat (제안, 결정 대기)**
 
 | 항목 | 제안 | 이유 |

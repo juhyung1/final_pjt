@@ -45,8 +45,11 @@ public class NotificationEventListener {
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(FeedbackAdoptedEvent event) {
+		// 채택을 취소했다가 다시 채택해도(FeedbackService.adopt 가 adopted 가 false 일 때마다 이벤트를 발행) 알림은 한 번만 간다.
+		// 피드백 한 건당 채택 알림 하나로 dedupe_key 를 정하면 UNIQUE 위반을 NotificationService 가 조용히 건너뛴다.
 		guard(event, () -> mapper.findFeedbackAuthorAndExperience(event.feedbackId()).ifPresent(feedback ->
-				send(event, feedback.authorId(), NotificationType.FEEDBACK_ADOPTED, TargetType.EXPERIENCE, feedback.experienceId(), event.adopterId())));
+				send(event, feedback.authorId(), NotificationType.FEEDBACK_ADOPTED, TargetType.EXPERIENCE, feedback.experienceId(), event.adopterId(),
+						"FEEDBACK_ADOPTED:" + event.feedbackId())));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -95,8 +98,13 @@ public class NotificationEventListener {
 	 * 알림 때문에 이미 성공한 원래 기능이 실패로 보이면 안 된다. 한 명이 실패해도 다음 사람에게는 계속 보낸다.
 	 */
 	private void send(Object event, long recipientId, NotificationType type, TargetType targetType, long targetId, Long actorId) {
+		send(event, recipientId, type, targetType, targetId, actorId, null);
+	}
+
+	/** dedupeKey 가 있으면 같은 키의 알림은 한 번만 저장된다. null 이면 매번 저장한다. */
+	private void send(Object event, long recipientId, NotificationType type, TargetType targetType, long targetId, Long actorId, String dedupeKey) {
 		try {
-			notifications.create(recipientId, type, targetType, targetId, actorId, null);
+			notifications.create(recipientId, type, targetType, targetId, actorId, dedupeKey);
 		} catch (RuntimeException e) {
 			log.warn("알림 저장 실패 event={} recipient={}", event, recipientId, e);
 		}
