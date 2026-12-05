@@ -13,12 +13,6 @@ export type CheckinReason = 'VOLUNTEER' | 'ASSIGNED' | 'REQUIRED' | 'OTHER'
 /** 체크인 점수(몰입도·다시 하고 싶은 정도). 서버 검증은 @Min(1) @Max(5). */
 export type CheckinScore = 1 | 2 | 3 | 4 | 5
 
-/** 선택지 한 칸. 화면에 보이는 이름(label)과 서버에 보내는 값(value). */
-export interface Option<T extends string | number> {
-  value: T
-  label: string
-}
-
 /** 경험에 붙은 역량 태그(화면에서 쓰는 모양). 서버 Experience.Tag 는 { competencyId, name, level } 이다. */
 export interface CompetencyTag {
   competencyId: number

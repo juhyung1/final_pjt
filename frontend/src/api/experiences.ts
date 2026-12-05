@@ -2,6 +2,7 @@
 // 응답 필드 이름이 명세에 정해지지 않은 곳(역량 이름, 체크인 필드)은 normalize* 에서 한 번에 맞춘다.
 import http from './http'
 import type { FieldError, PageResponse } from '@/types/api'
+import type { Option } from '@/types/common'
 import type {
   CheckinReason,
   CompetencyLevel,
@@ -11,7 +12,6 @@ import type {
   ExperienceListParams,
   ExperiencePayload,
   ExperienceType,
-  Option,
   RawCompetencyTag,
   RawExperience,
 } from '@/types/experience'

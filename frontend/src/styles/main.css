@@ -45,6 +45,7 @@
   --color-ink: #112239;
   --color-ink-soft: #45576a;
   --color-ink-muted: #748498;
+  --color-ink-faint: #94a3b8; /* 목록 행 끝의 › 화살표 */
   --color-white: #ffffff;
   --color-required: #ff6b4a;
 
