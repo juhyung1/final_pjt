@@ -4,7 +4,7 @@
 // 기술(SkillResponse), 스크랩(ScrapController.Scrap), 공백 분석(PostingGapResponse). 타입은 types/posting.ts 에 있고,
 // 필드 이름을 맞추는 곳은 normalize* 에 모아 둔다.
 import http from './http'
-import { cleanParams } from '../utils/cleanParams'
+import { cleanParams, REPEAT_ARRAY_PARAMS } from '../utils/cleanParams'
 import { normalizeScrap } from './scraps'
 import type { FieldError, PageResponse } from '@/types/api'
 import type { Option } from '@/types/common'
@@ -146,6 +146,7 @@ function normalizePosting(item: RawPosting): Posting {
 export async function listPostings(params: PostingListParams): Promise<PageResponse<Posting>> {
   const { data } = await http.get<PageResponse<RawPosting>>('/postings', {
     params: cleanParams(params),
+    paramsSerializer: REPEAT_ARRAY_PARAMS,
   })
   const content = (data.content ?? []).map(normalizePosting)
   return { ...data, content, totalElements: data.totalElements ?? content.length }

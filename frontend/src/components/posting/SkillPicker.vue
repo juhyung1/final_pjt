@@ -7,7 +7,7 @@ import type { Skill } from '@/types/posting'
 
 // 기술을 검색해서 여러 개 고르는 칸(S-19 기술 필터). Figma: 입력칸 아래에 고른 기술이 "Java ×" "SQL ×" 칩으로 줄지어 붙는다.
 // 입력을 멈추면 GET /skills?keyword= 로 찾고, 결과 버튼을 누르면 select 로 { id, name } 을 알린다. 칩을 누르면 그 기술만 뺀다(remove).
-// 서버는 기술 하나만 받아 첫 번째 칩만 검색에 쓰인다(안내 문구가 그 사실을 알려 준다, 백엔드 필요).
+// 고른 기술은 모두 서버로 보내고, 서버는 그 기술을 모두 요구하는 공고만 돌려준다.
 interface Props {
   /** 지금 고른 기술들. 없으면 칩을 그리지 않는다 */
   skills?: SkillOption[]
@@ -71,8 +71,5 @@ function choose(skill: Skill) {
         </button>
       </li>
     </ul>
-    <p v-if="skills.length > 1" class="text-xs text-text-muted" role="note">
-      여러 기술 조건은 아직 첫 번째({{ skills[0]?.name }})만 검색에 쓰여요.
-    </p>
   </div>
 </template>

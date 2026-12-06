@@ -84,7 +84,8 @@ export interface Posting {
 export interface PostingListParams {
   jobRoleId?: string
   keyword?: string
-  skillId?: string
+  /** 고른 기술 id. 여러 개는 skillId 를 반복해 보낸다(서버는 모두 요구하는 공고만, 최대 10개). */
+  skillId?: string[]
   competencyId?: string
   requirementType?: string
   career?: string

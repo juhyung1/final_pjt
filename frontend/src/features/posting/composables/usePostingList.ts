@@ -3,7 +3,7 @@ import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { listPostings } from '@/api/postings'
-import { addSkill, parseSkills, removeSkill } from '@/features/posting/postingView'
+import { addSkill, parseSkills, removeSkill, toPostingParams } from '@/features/posting/postingView'
 import type { PostingFilters, SkillOption } from '@/features/posting/types/view'
 import { useAuthStore } from '@/stores/auth'
 import type { ApiError } from '@/types/api'
@@ -162,20 +162,7 @@ export function usePostingList() {
     error.value = null
     const f = filters.value
     try {
-      const data = await listPostings({
-        jobRoleId: f.jobRoleId,
-        keyword: f.keyword,
-        skillId: f.skillId,
-        competencyId: f.competencyId,
-        requirementType: f.requirementType,
-        career: f.career,
-        gapOnly: f.gapOnly ? true : undefined,
-        includeExpired: f.includeExpired ? true : undefined,
-        // 기본 정렬(마감 임박순)은 보내지 않는다.
-        sort: f.sort === 'deadline' ? undefined : f.sort,
-        page: page.value,
-        size: POSTING_PAGE_SIZE,
-      })
+      const data = await listPostings(toPostingParams(f, page.value, POSTING_PAGE_SIZE))
       if (seq !== requestSeq) return
       items.value = data.content
       totalElements.value = data.totalElements

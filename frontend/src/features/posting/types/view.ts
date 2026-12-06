@@ -11,7 +11,7 @@ export interface SkillOption {
 export interface PostingFilters {
   keyword: string
   jobRoleId: string
-  /** 고른 기술 전부(칩으로 보인다, 최대 SKILL_LIMIT 개). 서버가 기술 하나만 받아 skillId·skillName 은 이 중 첫 번째다. */
+  /** 고른 기술 전부(칩으로 보인다, 최대 SKILL_LIMIT 개). 서버에는 모두 보내고, 모두 요구하는 공고만 나온다. skillId·skillName 은 이 중 첫 번째다. */
   skills: SkillOption[]
   skillId: string
   skillName: string

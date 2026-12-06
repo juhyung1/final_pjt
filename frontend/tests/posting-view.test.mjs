@@ -103,7 +103,7 @@ test('달 이동·날짜 더하기·제목', () => {
   assert.equal(dayTitle('2026-12-07'), '12월 7일')
 })
 
-test('기술을 여러 개 고르면 칩이 하나씩 생기고 필수 표시는 첫 번째에만 붙는다', () => {
+test('기술을 여러 개 고르면 칩이 하나씩 생기고 필수 표시는 기술마다 붙는다', () => {
   const chips = conditionChips(
     filters({
       skills: [
@@ -118,7 +118,7 @@ test('기술을 여러 개 고르면 칩이 하나씩 생기고 필수 표시는
   )
   assert.deepEqual(
     chips.map((c) => c.text),
-    ['Java 필수', 'SQL'],
+    ['Java 필수', 'SQL 필수'],
   )
 })
 
