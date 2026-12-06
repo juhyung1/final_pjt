@@ -120,10 +120,7 @@ function label(score: AnalysisScore): string {
       </p>
     </div>
 
-    <p
-      v-if="plotted.length === 0"
-      class="rounded-md bg-surface-soft p-3 text-label text-ink-soft"
-    >
+    <p v-if="plotted.length === 0" class="rounded-md bg-surface-soft p-3 text-label text-ink-soft">
       아직 4분면에 찍을 수 있는 직무가 없어요. 아래 보류 이유를 확인해 주세요.
     </p>
 

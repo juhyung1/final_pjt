@@ -21,11 +21,7 @@ defineEmits<{ (e: 'delete', item: RawChallengeSummary): void }>()
       :src="item.imageUrl"
       alt=""
     />
-    <div
-      v-else
-      class="h-12 w-16 flex-none rounded-md bg-chip-neutral"
-      aria-hidden="true"
-    ></div>
+    <div v-else class="h-12 w-16 flex-none rounded-md bg-chip-neutral" aria-hidden="true"></div>
     <div class="min-w-0 flex-1">
       <RouterLink
         class="font-medium text-ink"

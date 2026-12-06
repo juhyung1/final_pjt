@@ -11,7 +11,9 @@ const FLOW = ['경험 기록', '직무 분석', '직무 실험', '회고 · 재�
   <section class="mx-auto w-full max-w-308 px-4 pt-20">
     <div class="grid items-center gap-12 lg:grid-cols-2">
       <div class="flex flex-col gap-5">
-        <p class="font-component text-sm font-medium text-primary-800">경험에서 시작하는 직무 탐색</p>
+        <p class="font-component text-sm font-medium text-primary-800">
+          경험에서 시작하는 직무 탐색
+        </p>
         <h1 class="font-heading text-landing tracking-tighter text-ink">
           해본 일이 다음<br /><span class="text-primary-800">직무를 알려줘요.</span>
         </h1>
@@ -21,9 +23,7 @@ const FLOW = ['경험 기록', '직무 분석', '직무 실험', '회고 · 재�
         </p>
         <div class="flex items-center gap-2.5">
           <BaseButton :to="{ name: 'Signup' }">직무 탐색 시작</BaseButton>
-          <BaseButton variant="secondary" :to="{ name: 'Signup' }">
-            예시 경험 체험하기
-          </BaseButton>
+          <BaseButton variant="secondary" :to="{ name: 'Signup' }"> 예시 경험 체험하기 </BaseButton>
         </div>
         <p class="text-label text-ink-soft">로그인 없이 경험 기록부터 시작할 수 있어요.</p>
       </div>

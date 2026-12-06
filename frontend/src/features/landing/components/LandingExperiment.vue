@@ -21,12 +21,7 @@ const STEPS = [
           API 계약 구현 미션에서 실제 작업을 체험해 보세요. 실험에서 확인한 작업과 회고가 직무
           지도의 새 근거가 됩니다.
         </p>
-        <BaseButton
-          variant="secondary"
-         
-          class="mt-6 text-primary-800"
-          :to="{ name: 'Signup' }"
-        >
+        <BaseButton variant="secondary" class="mt-6 text-primary-800" :to="{ name: 'Signup' }">
           실험 리스트 보기
         </BaseButton>
       </div>

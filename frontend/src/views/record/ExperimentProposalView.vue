@@ -70,7 +70,6 @@ const {
         </div>
         <BaseButton
           :variant="proposalsLoaded || ai.status.value !== 'idle' ? 'secondary' : 'primary'"
-         
           :loading="busy"
           :disabled="proposalsLoading || !jobRoleId"
           @click="page.requestProposals"
@@ -100,18 +99,11 @@ const {
       <BaseButton
         v-if="proposalsError.status !== 404 && aiJobId"
         variant="secondary"
-       
         @click="page.loadProposals(aiJobId)"
       >
         다시 시도
       </BaseButton>
-      <BaseButton
-        v-else
-        variant="secondary"
-       
-        :disabled="!jobRoleId"
-        @click="page.requestProposals"
-      >
+      <BaseButton v-else variant="secondary" :disabled="!jobRoleId" @click="page.requestProposals">
         새로 받기
       </BaseButton>
     </LoadError>
@@ -120,9 +112,7 @@ const {
       v-else-if="proposalsLoaded && proposals.length === 0"
       message="이번에는 맞는 제안을 만들지 못했어요."
     >
-      <BaseButton :disabled="!jobRoleId" @click="page.requestProposals"
-        >다시 제안 받기</BaseButton
-      >
+      <BaseButton :disabled="!jobRoleId" @click="page.requestProposals">다시 제안 받기</BaseButton>
     </BaseEmpty>
 
     <ul v-else-if="proposals.length" class="m-0 grid list-none gap-5 p-0 lg:grid-cols-2">

@@ -54,9 +54,7 @@ function submit() {
         <BaseButton variant="secondary" :disabled="loading" @click="open = false">
           취소
         </BaseButton>
-        <BaseButton type="submit" :form="formId" :loading="loading"
-          >중단하기</BaseButton
-        >
+        <BaseButton type="submit" :form="formId" :loading="loading">중단하기</BaseButton>
       </div>
     </template>
   </BaseModal>

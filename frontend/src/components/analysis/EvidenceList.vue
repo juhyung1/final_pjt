@@ -29,12 +29,7 @@ const router = useRouter()
     :message="error.status === 404 ? '이 직무의 근거를 찾을 수 없어요.' : error.message"
     :request-id="error.requestId"
   >
-    <BaseButton
-      v-if="error.status !== 404"
-      variant="secondary"
-      size="sm"
-      @click="$emit('retry')"
-    >
+    <BaseButton v-if="error.status !== 404" variant="secondary" size="sm" @click="$emit('retry')">
       다시 시도
     </BaseButton>
   </LoadError>

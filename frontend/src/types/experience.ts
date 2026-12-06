@@ -47,6 +47,8 @@ export interface Experience {
   doneDate: string
   type: ExperienceType
   task: string
+  /** 경험 제목. 서버 Experience 에는 아직 없는 칸이라 없을 수 있다(없으면 한 일 첫 줄로 대신 보여 준다). utils/experienceTitle.ts */
+  title?: string | null
   outputLink: string | null
   revision?: number
   createdAt?: string
@@ -71,6 +73,8 @@ export interface CompetencyTagInput {
 export interface ExperiencePayload {
   doneDate: string
   type: ExperienceType | ''
+  /** 제목(선택). 서버가 모르는 칸이라 무시할 수 있고, 그래도 요청에는 항상 실어 보낸다. */
+  title?: string
   task: string
   outputLink: string | null
   competencies: CompetencyTagInput[]

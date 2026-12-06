@@ -12,8 +12,17 @@ import type { NotificationItem } from '@/features/notification/types/notificatio
 // S-31 알림 목록(Figma 282:7547): 너비 880 가운데, 제목 + "안 읽은 알림 N개" + 모두 읽음, 오늘·이번 주 묶음(흰 카드), 더 보기.
 // 항목을 누르면 읽음 처리 뒤 targetType 에 맞는 화면으로 간다(API 명세 2.15 "type → 이동 화면").
 const router = useRouter()
-const { items, unreadCount, isLoading, hasError, hasMore, refresh, loadMore, markRead, markAllRead } =
-  useNotifications()
+const {
+  items,
+  unreadCount,
+  isLoading,
+  hasError,
+  hasMore,
+  refresh,
+  loadMore,
+  markRead,
+  markAllRead,
+} = useNotifications()
 const groups = computed(() => groupNotifications(items.value))
 
 onMounted(refresh)
@@ -44,12 +53,19 @@ async function onOpen(item: NotificationItem) {
     <div v-else-if="isLoading && items.length === 0" class="flex justify-center py-10">
       <BaseSpinner label="알림을 불러오는 중" />
     </div>
-    <BaseEmpty v-else-if="items.length === 0" message="새 알림이 없어요. 팀 피드백, 댓글, 마감 소식이 오면 여기에 알려 드려요." />
+    <BaseEmpty
+      v-else-if="items.length === 0"
+      message="새 알림이 없어요. 팀 피드백, 댓글, 마감 소식이 오면 여기에 알려 드려요."
+    />
 
     <section v-for="group in groups" :key="group.period" class="flex flex-col gap-2">
       <h2 class="text-sm text-text-muted">{{ group.period }}</h2>
       <ul class="overflow-hidden rounded-lg border border-border bg-surface">
-        <li v-for="item in group.items" :key="item.id" class="not-last:border-b not-last:border-border">
+        <li
+          v-for="item in group.items"
+          :key="item.id"
+          class="not-last:border-b not-last:border-border"
+        >
           <NotificationRow :item="item" @open="onOpen" />
         </li>
       </ul>

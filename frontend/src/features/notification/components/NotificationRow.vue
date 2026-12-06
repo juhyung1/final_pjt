@@ -26,13 +26,21 @@ const kind = notificationKind(item.type)
     @click="$emit('open', item)"
   >
     <span
-      :class="cn('flex size-9 shrink-0 items-center justify-center rounded-full', kind.circleClass, kind.textClass)"
+      :class="
+        cn(
+          'flex size-9 shrink-0 items-center justify-center rounded-full',
+          kind.circleClass,
+          kind.textClass,
+        )
+      "
     >
       <BaseIcon :name="kind.icon" />
     </span>
     <span class="flex min-w-0 flex-1 flex-col gap-1">
       <span :class="cn('text-xs font-semibold', kind.textClass)">{{ kind.label }}</span>
-      <span :class="cn('text-sm text-text', !item.readAt && 'font-semibold')">{{ item.message }}</span>
+      <span :class="cn('text-sm text-text', !item.readAt && 'font-semibold')">{{
+        item.message
+      }}</span>
       <span class="text-xs text-text-muted">{{ formatNotificationTime(item.createdAt) }}</span>
     </span>
     <span

@@ -1,6 +1,7 @@
 // 경험 기록 API (F1301~F1304) + 역량 선택지. 경로와 필드는 API 명세 초안 v1.3 2.2·2.4절을 따른다.
 // 응답 필드 이름이 명세에 정해지지 않은 곳(역량 이름, 체크인 필드)은 normalize* 에서 한 번에 맞춘다.
 import http from './http'
+import { EXPERIENCE_TITLE_MAX } from '@/utils/experienceTitle'
 import type { FieldError, PageResponse } from '@/types/api'
 import type { Option } from '@/types/common'
 import type {
@@ -60,7 +61,7 @@ export const reasonLabel = (value: CheckinReason) => labelOf(CHECKIN_REASONS, va
 /**
  * 작성·수정 요청 값을 서버 규칙대로 검사한다. 오류가 없으면 빈 배열.
  * 반환 모양은 서버의 fieldErrors 와 같다: [{ field, reason }]
- * 규칙: 날짜·종류·한 일 필수, 결과물 링크는 있으면 http(s) 주소, 역량 태그 1개 이상(중복 없음, 수준 1 또는 2).
+ * 규칙: 날짜·종류·한 일 필수, 제목은 선택(100자까지), 결과물 링크는 있으면 http(s) 주소, 역량 태그 1개 이상(중복 없음, 수준 1 또는 2).
  */
 export function validateExperience(payload: ExperiencePayload): FieldError[] {
   const errors: FieldError[] = []
@@ -69,6 +70,9 @@ export function validateExperience(payload: ExperiencePayload): FieldError[] {
   }
   if (!EXPERIENCE_TYPES.some((t) => t.value === payload.type)) {
     errors.push({ field: 'type', reason: '종류를 골라 주세요.' })
+  }
+  if (payload.title && payload.title.trim().length > EXPERIENCE_TITLE_MAX) {
+    errors.push({ field: 'title', reason: `제목은 ${EXPERIENCE_TITLE_MAX}자까지 적을 수 있어요.` })
   }
   if (!payload.task || !payload.task.trim()) {
     errors.push({ field: 'task', reason: '한 일을 적어 주세요.' })

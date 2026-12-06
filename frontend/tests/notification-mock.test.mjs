@@ -2,10 +2,14 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { handleNotificationRequest, noteMockJobFinished } from '../src/api/mock/notifications.js'
 
-const call = (method, url, params) => handleNotificationRequest({ method, url, params, loggedIn: true })
+const call = (method, url, params) =>
+  handleNotificationRequest({ method, url, params, loggedIn: true })
 
 test('비로그인은 401, 알림이 아닌 경로는 null 이다', () => {
-  assert.equal(handleNotificationRequest({ method: 'get', url: '/notifications', loggedIn: false }).status, 401)
+  assert.equal(
+    handleNotificationRequest({ method: 'get', url: '/notifications', loggedIn: false }).status,
+    401,
+  )
   assert.equal(call('get', '/home'), null)
 })
 

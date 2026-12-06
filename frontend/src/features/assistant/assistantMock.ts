@@ -2,7 +2,11 @@
 // Figma "챗봇 / 패널"의 예시 문장과 추천 질문 3개를 그대로 썼다.
 import type { ChatReply } from './types/assistant'
 
-export const SUGGESTED_QUESTIONS = ['내 공백 역량은?', '이번 주 마감 공고', '실험 추천해 줘'] as const
+export const SUGGESTED_QUESTIONS = [
+  '내 공백 역량은?',
+  '이번 주 마감 공고',
+  '실험 추천해 줘',
+] as const
 
 export const GREETING: ChatReply = {
   text: '공고와 내 기록을 근거로 답해 드려요. 아래 추천 질문을 눌러 보거나 궁금한 점을 적어 주세요.',

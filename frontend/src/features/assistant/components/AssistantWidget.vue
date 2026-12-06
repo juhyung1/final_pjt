@@ -17,7 +17,9 @@ watch(isOpen, async (value, previous) => {
 </script>
 
 <template>
-  <div class="pointer-events-none fixed right-4 bottom-20 left-4 z-header flex justify-end md:right-8 md:bottom-8 md:left-auto print:hidden">
+  <div
+    class="pointer-events-none fixed right-4 bottom-20 left-4 z-header flex justify-end md:right-8 md:bottom-8 md:left-auto print:hidden"
+  >
     <AssistantPanel v-if="isOpen" class="pointer-events-auto w-full md:w-95" />
     <button
       v-else

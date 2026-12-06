@@ -22,7 +22,12 @@ const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
 const panelId = useId()
 
-useDismissible(open, root, () => (open.value = false), () => trigger.value?.focus())
+useDismissible(
+  open,
+  root,
+  () => (open.value = false),
+  () => trigger.value?.focus(),
+)
 </script>
 
 <template>

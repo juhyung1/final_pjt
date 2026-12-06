@@ -149,11 +149,20 @@ test('배지: 연속 3일·7일 획득과 미획득 안내', () => {
 
 test('배지: 기간이 그 일수보다 짧으면 연속 배지를 숨긴다', () => {
   const short = run([], { startDate: '2026-12-01', endDate: '2026-12-05' })
-  assert.deepEqual(short.badges.map((b) => b.key), ['goal', 'streak3'])
+  assert.deepEqual(
+    short.badges.map((b) => b.key),
+    ['goal', 'streak3'],
+  )
   const tiny = run([], { startDate: '2026-12-01', endDate: '2026-12-02' })
-  assert.deepEqual(tiny.badges.map((b) => b.key), ['goal'])
+  assert.deepEqual(
+    tiny.badges.map((b) => b.key),
+    ['goal'],
+  )
   const exactly = run([], { startDate: '2026-12-01', endDate: '2026-12-07' })
-  assert.deepEqual(exactly.badges.map((b) => b.key), ['goal', 'streak3', 'streak7'])
+  assert.deepEqual(
+    exactly.badges.map((b) => b.key),
+    ['goal', 'streak3', 'streak7'],
+  )
 })
 
 test('달력: 월요일 시작 7열, 기간 밖 칸은 null, 오늘·미래 표시', () => {
@@ -184,11 +193,19 @@ test('달력: 월요일 시작 7열, 기간 밖 칸은 null, 오늘·미래 표�
 })
 
 test('달력: 12주(84일) 이하는 접지 않고, 넘으면 기준 주 앞 8주~뒤 3주를 보인다', () => {
-  const short = buildCalendar({ startDate: '2026-11-02', endDate: '2027-01-24', today: '2026-12-03' })
+  const short = buildCalendar({
+    startDate: '2026-11-02',
+    endDate: '2027-01-24',
+    today: '2026-12-03',
+  })
   assert.equal(short.length, 12)
   assert.deepEqual(visibleWeekRange(short, '2026-12-03'), { from: 0, to: 12, collapsible: false })
 
-  const long = buildCalendar({ startDate: '2026-09-07', endDate: '2027-03-28', today: '2026-12-03' })
+  const long = buildCalendar({
+    startDate: '2026-09-07',
+    endDate: '2027-03-28',
+    today: '2026-12-03',
+  })
   assert.equal(long.length, 29)
   const range = visibleWeekRange(long, '2026-12-03')
   assert.equal(range.collapsible, true)

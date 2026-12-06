@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import { RETRO_LINK_MAX } from '@/api/experiments'
+import BaseButton from '@/components/common/BaseButton.vue'
+import BaseInput from '@/components/common/BaseInput.vue'
+import BaseTextButton from '@/components/common/BaseTextButton.vue'
+import type { RetroFormValues } from '@/features/experiment/types/view'
+
+// S-15 결과물 링크 칸: 첫 링크 + "+ 링크 추가"로 더 적는 링크들(Figma 는 칸 둘 + 추가 버튼). 서버는 링크를 하나만 받으므로
+// 첫 링크만 서버에 저장되고 나머지는 mock 만 저장한다(api/experiments.ts saveRetrospective 주석). 최대 5개.
+interface Props {
+  fieldErrors: Record<string, string>
+  disabled?: boolean
+}
+
+const MAX_LINKS = 5
+const { fieldErrors, disabled = false } = defineProps<Props>()
+defineEmits<{ (e: 'edit', field: string): void }>()
+const form = defineModel<RetroFormValues>({ required: true })
+
+function addLink() {
+  if (form.value.extraLinks.length < MAX_LINKS - 1) form.value.extraLinks.push('')
+}
+function removeLink(index: number) {
+  form.value.extraLinks.splice(index, 1)
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-2">
+    <BaseInput
+      v-model="form.outputLink"
+      label="결과물 링크"
+      type="url"
+      inputmode="url"
+      placeholder="https://"
+      :maxlength="RETRO_LINK_MAX"
+      :error="fieldErrors.outputLink"
+      :disabled="disabled"
+      @input="$emit('edit', 'outputLink')"
+    />
+    <div v-for="(_, index) in form.extraLinks" :key="index" class="flex items-start gap-2">
+      <BaseInput
+        v-model="form.extraLinks[index]"
+        class="flex-1"
+        type="url"
+        inputmode="url"
+        placeholder="https://"
+        :aria-label="`결과물 링크 ${index + 2}`"
+        :maxlength="RETRO_LINK_MAX"
+        :error="fieldErrors[`extraLinks.${index}`]"
+        :disabled="disabled"
+        @input="$emit('edit', `extraLinks.${index}`)"
+      />
+      <BaseButton variant="ghost" :disabled="disabled" @click="removeLink(index)">삭제</BaseButton>
+    </div>
+    <div v-if="form.extraLinks.length < MAX_LINKS - 1">
+      <BaseTextButton :disabled="disabled" @click="addLink">+ 링크 추가</BaseTextButton>
+    </div>
+  </div>
+</template>

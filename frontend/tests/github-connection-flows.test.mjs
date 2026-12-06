@@ -66,7 +66,12 @@ test('불러오기 실패는 오류를 두고 연결 정보를 비운다', async
 test('조용한 불러오기는 스피너를 켜지 않고, 실패해도 지금 화면을 지우지 않는다', async () => {
   const state = loaded(on)
   const gate = deferred()
-  const running = runLoadConnection(state, () => gate.promise, (e) => e, { quiet: true })
+  const running = runLoadConnection(
+    state,
+    () => gate.promise,
+    (e) => e,
+    { quiet: true },
+  )
   assert.equal(state.loading, false)
   gate.reject(new Error('x'))
   await running
@@ -89,7 +94,11 @@ test('늦게 온 오래된 응답은 반영하지 않는다(번호표)', async (
 test('늦게 온 오래된 오류도 반영하지 않는다', async () => {
   const state = emptyConnectionState()
   const slow = deferred()
-  const first = runLoadConnection(state, () => slow.promise, (e) => e)
+  const first = runLoadConnection(
+    state,
+    () => slow.promise,
+    (e) => e,
+  )
   await runLoadConnection(state, async () => on)
   slow.reject(new Error('late'))
   await first
@@ -133,7 +142,9 @@ test('시작: 승인 화면 주소로 브라우저 이동하고 starting 은 켠
     navigate: (target) => moves.push(target),
   })
   assert.equal(ok, true)
-  assert.deepEqual(moves, [{ type: 'external', to: 'https://github.com/login/oauth/authorize?client_id=x' }])
+  assert.deepEqual(moves, [
+    { type: 'external', to: 'https://github.com/login/oauth/authorize?client_id=x' },
+  ])
   assert.equal(state.starting, true, '페이지를 떠나는 동안 다시 누르지 못하게')
 })
 
@@ -153,7 +164,10 @@ test('시작: 이동할 수 없는 주소는 이동하지 않고 오류 문구�
   for (const url of ['javascript:alert(1)', '', null, 'http://github.com/x']) {
     const state = loaded(off)
     const moves = []
-    const ok = await runStartConnection(state, { start: async () => url, navigate: (t) => moves.push(t) })
+    const ok = await runStartConnection(state, {
+      start: async () => url,
+      navigate: (t) => moves.push(t),
+    })
     assert.equal(ok, false, String(url))
     assert.deepEqual(moves, [])
     assert.equal(state.starting, false)
@@ -248,7 +262,12 @@ test('해제: 성공하면 연결 안 됨으로 바꾸고 true 를 돌려준다'
   })
   assert.equal(ok, true)
   assert.equal(sent, 1)
-  assert.deepEqual(state.connection, { configured: true, connected: false, login: '', connectedAt: '' })
+  assert.deepEqual(state.connection, {
+    configured: true,
+    connected: false,
+    login: '',
+    connectedAt: '',
+  })
   assert.equal(state.disconnecting, false)
 })
 
@@ -284,7 +303,12 @@ test('해제: 해제 중이거나 불러오는 중이면 다시 보내지 않는
 test('해제 직전에 보낸 늦은 상태 응답이 해제 결과를 연결됨으로 되돌리지 못한다', async () => {
   const state = loaded(on)
   const slow = deferred()
-  const stale = runLoadConnection(state, () => slow.promise, (e) => e, { quiet: true })
+  const stale = runLoadConnection(
+    state,
+    () => slow.promise,
+    (e) => e,
+    { quiet: true },
+  )
   assert.equal(await runDisconnect(state, { send: async () => {} }), true)
   slow.resolve(on)
   await stale

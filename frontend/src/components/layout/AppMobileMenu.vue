@@ -23,7 +23,8 @@ defineEmits<{ (e: 'close'): void }>()
 
 const ITEM =
   'flex min-h-11 items-center rounded-md px-4 py-2 font-component text-md font-semibold no-underline hover:bg-neutral-100'
-const itemClass = (active: boolean) => cn(ITEM, active ? 'bg-primary-50 text-primary-800' : 'text-text')
+const itemClass = (active: boolean) =>
+  cn(ITEM, active ? 'bg-primary-50 text-primary-800' : 'text-text')
 
 async function onLogout() {
   loggingOut.value = true

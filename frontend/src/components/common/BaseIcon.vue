@@ -28,7 +28,12 @@ const icon = computed(() => ICONS[name])
     class="shrink-0"
   >
     <template v-for="(shape, i) in icon.shapes" :key="i">
-      <path v-if="shape.kind === 'path'" :d="shape.d" :fill="shape.fill ? 'currentColor' : 'none'" :stroke="shape.fill ? 'none' : undefined" />
+      <path
+        v-if="shape.kind === 'path'"
+        :d="shape.d"
+        :fill="shape.fill ? 'currentColor' : 'none'"
+        :stroke="shape.fill ? 'none' : undefined"
+      />
       <circle v-else :cx="shape.cx" :cy="shape.cy" :r="shape.r" />
     </template>
   </svg>

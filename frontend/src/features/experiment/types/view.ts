@@ -7,6 +7,8 @@ export interface FactRow {
   emptyText: string
   /** 있으면 값을 새 창 링크로 보여 준다. */
   href?: string
+  /** 링크가 여러 개일 때 줄마다 새 창 링크로 보여 준다(값 대신). */
+  links?: { text: string; href: string }[]
   /** 줄바꿈을 그대로 보여 준다. */
   long?: boolean
 }
@@ -15,6 +17,8 @@ export interface FactRow {
 export interface RetroFormValues {
   actual: string
   outputLink: string
+  /** "+ 링크 추가"로 더 적은 링크들. 첫 링크는 outputLink */
+  extraLinks: string[]
   difficulty: string
   retryIntent: number | null
 }

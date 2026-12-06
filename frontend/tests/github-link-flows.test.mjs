@@ -149,23 +149,27 @@ test('붙이기 전 검사에서 걸리면 요청을 보내지 않고 문구를 
 })
 
 // 두 번째 호출이 막히지 않으면 아직 끝나지 않은 첫 요청을 기다리며 멈추므로, 멈춤이 아니라 실패로 보이게 시간 제한을 둔다
-test('붙이는 중에 또 눌러도 한 번만 보낸다(Enter 와 클릭이 겹쳐도)', { timeout: 3000 }, async () => {
-  const state = await loaded([])
-  const sending = deferred()
-  let calls = 0
-  const send = () => {
-    calls++
-    return sending.promise
-  }
-  const first = runAddLink(state, 'https://github.com/octo/a', { send })
-  assert.equal(state.adding, true)
-  const second = await runAddLink(state, 'https://github.com/octo/b', { send })
-  assert.equal(second, false)
-  sending.resolve(link(1, 'a'))
-  assert.equal(await first, true)
-  assert.equal(calls, 1)
-  assert.equal(state.items.length, 1)
-})
+test(
+  '붙이는 중에 또 눌러도 한 번만 보낸다(Enter 와 클릭이 겹쳐도)',
+  { timeout: 3000 },
+  async () => {
+    const state = await loaded([])
+    const sending = deferred()
+    let calls = 0
+    const send = () => {
+      calls++
+      return sending.promise
+    }
+    const first = runAddLink(state, 'https://github.com/octo/a', { send })
+    assert.equal(state.adding, true)
+    const second = await runAddLink(state, 'https://github.com/octo/b', { send })
+    assert.equal(second, false)
+    sending.resolve(link(1, 'a'))
+    assert.equal(await first, true)
+    assert.equal(calls, 1)
+    assert.equal(state.items.length, 1)
+  },
+)
 
 test('불러오는 중이거나 떼는 중에는 붙이지 않는다', async () => {
   const loading = emptyLinkState() // loading=true

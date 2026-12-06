@@ -76,15 +76,21 @@ const FALLBACK_KIND: NotificationKind = {
   circleClass: 'bg-neutral-100',
 }
 
+function isKnownType(type: string): type is NotificationType {
+  return type in NOTIFICATION_KINDS
+}
+
 export function notificationKind(type: string): NotificationKind {
-  return type in NOTIFICATION_KINDS ? NOTIFICATION_KINDS[type as NotificationType] : FALLBACK_KIND
+  return isKnownType(type) ? NOTIFICATION_KINDS[type] : FALLBACK_KIND
 }
 
 /**
  * 알림을 눌렀을 때 갈 경로. 모르는 targetType 은 null("이동 없음").
  * AI 작업(AI_JOB)은 알림에 작업 종류(feature)가 없어 가장 흔한 직무 분석 화면으로 보낸다(확인 필요: 서버가 feature 를 주면 바꾼다).
  */
-export function notificationTarget(item: Pick<NotificationItem, 'targetType' | 'targetId'>): string | null {
+export function notificationTarget(
+  item: Pick<NotificationItem, 'targetType' | 'targetId'>,
+): string | null {
   switch (item.targetType) {
     case 'EXPERIENCE':
       return `/experiences/${item.targetId}`

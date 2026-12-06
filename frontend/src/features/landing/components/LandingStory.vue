@@ -49,9 +49,7 @@ import LandingMap from './LandingMap.vue'
             직무 지도에서 경험 근거와 해보고 싶은 일을 비교하세요. 가까운 후보를 고르면 연결된
             경험을 볼 수 있어요.
           </p>
-          <BaseButton variant="secondary" :to="{ name: 'Signup' }"
-            >예시 지도로 이동</BaseButton
-          >
+          <BaseButton variant="secondary" :to="{ name: 'Signup' }">예시 지도로 이동</BaseButton>
         </div>
       </div>
     </div>

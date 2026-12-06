@@ -16,7 +16,9 @@ function openTarget() {
 </script>
 
 <template>
-  <div class="pointer-events-none fixed inset-x-4 top-20 z-toast flex justify-end md:top-47.5 md:right-8 md:left-auto">
+  <div
+    class="pointer-events-none fixed inset-x-4 top-20 z-toast flex justify-end md:top-47.5 md:right-8 md:left-auto"
+  >
     <div
       v-if="toast"
       role="status"

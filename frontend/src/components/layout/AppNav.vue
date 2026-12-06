@@ -3,7 +3,14 @@ import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/utils/cn'
 import AppDropdown from './AppDropdown.vue'
-import { ADMIN_MENU, COMMUNITY_ITEMS, COMMUNITY_MATCH, MENUS, isMenuActive, pathMatches } from './navMenus'
+import {
+  ADMIN_MENU,
+  COMMUNITY_ITEMS,
+  COMMUNITY_MATCH,
+  MENUS,
+  isMenuActive,
+  pathMatches,
+} from './navMenus'
 
 // 데스크톱 상단바 가운데 메뉴(Figma "상단바 / 메뉴 항목"): 높이 48·안쪽 여백 16×12·모서리 8·S-Core Dream 16 굵게.
 // 현재 위치는 primary-50 배경·primary-800 글자, 마우스를 올리면 neutral-100.
@@ -12,7 +19,8 @@ const route = useRoute()
 
 const ITEM =
   'flex min-h-12 items-center gap-1 rounded-md px-4 py-3 font-component text-md font-semibold whitespace-nowrap no-underline hover:bg-neutral-100'
-const itemClass = (active: boolean) => cn(ITEM, active ? 'bg-primary-50 text-primary-800' : 'text-text')
+const itemClass = (active: boolean) =>
+  cn(ITEM, active ? 'bg-primary-50 text-primary-800' : 'text-text')
 </script>
 
 <template>

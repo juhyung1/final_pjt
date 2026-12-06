@@ -7,7 +7,8 @@ import { parsePageSize } from '../src/api/mock/pageParams.js'
 test('1~50 은 받고 51 이상·0·음수·숫자 아님은 null(=400 INVALID_PAGE)', () => {
   assert.equal(parsePageSize(50), 50)
   assert.equal(parsePageSize('1'), 1)
-  for (const raw of [51, 100, 0, -1, 'abc', 2.5]) assert.equal(parsePageSize(raw), null, String(raw))
+  for (const raw of [51, 100, 0, -1, 'abc', 2.5])
+    assert.equal(parsePageSize(raw), null, String(raw))
 })
 
 test('size 를 안 보내면 기본 20', () => {

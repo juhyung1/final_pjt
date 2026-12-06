@@ -27,13 +27,7 @@ const status = computed(() => (analysis ? statusOf(analysis.status) : null))
   >
     <div class="flex flex-wrap items-center gap-2">
       <BaseChip v-if="status" :tone="chipToneOf(status.tone)">{{ status.label }}</BaseChip>
-      <BaseButton
-        v-if="analysis"
-        variant="secondary"
-       
-        :loading="running"
-        @click="$emit('rerun')"
-      >
+      <BaseButton v-if="analysis" variant="secondary" :loading="running" @click="$emit('rerun')">
         다시 분석
       </BaseButton>
       <BaseButton variant="ghost" size="sm" :to="{ name: 'AnalysisProgress' }">

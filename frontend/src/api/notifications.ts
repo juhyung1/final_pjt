@@ -8,7 +8,10 @@ import type {
   UnreadCount,
 } from '@/features/notification/types/notification'
 
-export async function fetchNotifications(page = 0, size = 20): Promise<PageResponse<NotificationItem>> {
+export async function fetchNotifications(
+  page = 0,
+  size = 20,
+): Promise<PageResponse<NotificationItem>> {
   const { data } = await http.get<PageResponse<NotificationItem>>('/notifications', {
     params: { page, size },
   })

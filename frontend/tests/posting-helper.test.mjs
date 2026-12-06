@@ -32,7 +32,12 @@ test('공고 도우미 결과: 서버 모양을 화면 모양으로 바꾼다', 
     summary: '요약',
     hasExperience: true,
     gaps: [
-      { competencyId: 3, competencyName: '메시지 처리', requirementType: 'REQUIRED', sentence: '문장' },
+      {
+        competencyId: 3,
+        competencyName: '메시지 처리',
+        requirementType: 'REQUIRED',
+        sentence: '문장',
+      },
       { competencyId: 4, competencyName: 'UI', requirementType: 'PREFERRED', sentence: null },
     ],
     questions: [

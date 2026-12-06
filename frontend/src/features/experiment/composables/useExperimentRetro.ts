@@ -15,6 +15,7 @@ import type { Experiment, RawCoaching } from '@/types/experiment'
 const emptyForm = (): RetroFormValues => ({
   actual: '',
   outputLink: '',
+  extraLinks: [],
   difficulty: '',
   retryIntent: null,
 })

@@ -63,7 +63,10 @@ watch(
       </ul>
     </div>
 
-    <form class="flex items-center gap-2 border-t border-border px-4 py-3" @submit.prevent="submit(draft)">
+    <form
+      class="flex items-center gap-2 border-t border-border px-4 py-3"
+      @submit.prevent="submit(draft)"
+    >
       <label class="sr-only" for="assistant-input">질문 입력</label>
       <input
         id="assistant-input"

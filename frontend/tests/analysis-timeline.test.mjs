@@ -185,9 +185,30 @@ test('실험 표시: 시작은 beforeSnapshotId, 완료는 afterSnapshotId 에 �
       analysis(42, '2026-11-30', '2026-11-30T09:00:00', { 3: [62, 70] }),
     ],
     experiments: [
-      { id: 30, jobRoleId: 3, task: '차트', status: 'COMPLETED', beforeSnapshotId: 41, afterSnapshotId: 42 },
-      { id: 31, jobRoleId: 3, task: '다른 실험', status: 'IN_PROGRESS', beforeSnapshotId: 42, afterSnapshotId: null },
-      { id: 32, jobRoleId: 1, task: '다른 직무', status: 'COMPLETED', beforeSnapshotId: 41, afterSnapshotId: 42 },
+      {
+        id: 30,
+        jobRoleId: 3,
+        task: '차트',
+        status: 'COMPLETED',
+        beforeSnapshotId: 41,
+        afterSnapshotId: 42,
+      },
+      {
+        id: 31,
+        jobRoleId: 3,
+        task: '다른 실험',
+        status: 'IN_PROGRESS',
+        beforeSnapshotId: 42,
+        afterSnapshotId: null,
+      },
+      {
+        id: 32,
+        jobRoleId: 1,
+        task: '다른 직무',
+        status: 'COMPLETED',
+        beforeSnapshotId: 41,
+        afterSnapshotId: 42,
+      },
     ],
   })
   const summary = (point) => point.markers.map((m) => `${m.experimentId}:${m.kind}:${m.current}`)
@@ -242,10 +263,9 @@ test('readAllPages: 상한까지 읽고도 더 있으면 truncated 다', async (
 })
 
 test('readAllPages: 딱 상한 쪽수에서 다 읽었으면 truncated 가 아니다', async () => {
-  const result = await readAllPages(
-    async (page) => ({ content: [page], totalElements: 2 }),
-    { maxPages: 2 },
-  )
+  const result = await readAllPages(async (page) => ({ content: [page], totalElements: 2 }), {
+    maxPages: 2,
+  })
   assert.deepEqual(result, { items: [0, 1], truncated: false })
 })
 

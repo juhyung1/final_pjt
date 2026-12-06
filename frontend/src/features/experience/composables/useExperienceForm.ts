@@ -12,7 +12,7 @@ import type { ExperiencePayload } from '@/types/experience'
 import { todayString } from '@/utils/formatDate'
 import type { ExperienceFormState, FieldErrorMap } from '../types/form'
 
-const FIELD_NAMES = ['doneDate', 'type', 'task', 'outputLink'] as const
+const FIELD_NAMES = ['doneDate', 'type', 'title', 'task', 'outputLink'] as const
 
 function isTagField(field: string): boolean {
   return (
@@ -36,6 +36,7 @@ export function useExperienceForm(onInvalid: () => void) {
   const form = reactive<ExperienceFormState>({
     doneDate: todayString(),
     type: '',
+    title: '',
     task: '',
     outputLink: '',
     competencies: [],
@@ -80,6 +81,7 @@ export function useExperienceForm(onInvalid: () => void) {
   function resetForm() {
     form.doneDate = todayString()
     form.type = ''
+    form.title = ''
     form.task = ''
     form.outputLink = ''
     form.competencies = []
@@ -107,6 +109,7 @@ export function useExperienceForm(onInvalid: () => void) {
       if (seq !== requestSeq) return
       form.doneDate = record.doneDate
       form.type = record.type
+      form.title = record.title ?? ''
       form.task = record.task
       form.outputLink = record.outputLink ?? ''
       form.competencies = record.competencies.map((t) => ({ ...t }))
@@ -134,6 +137,7 @@ export function useExperienceForm(onInvalid: () => void) {
     return {
       doneDate: form.doneDate,
       type: form.type,
+      title: form.title.trim(),
       task: form.task.trim(),
       outputLink: form.outputLink.trim() || null,
       competencies: form.competencies.map((t) => ({

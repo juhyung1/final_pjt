@@ -118,15 +118,8 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
             <BaseButton block :to="{ name: 'ExperimentCompare', params: { id } }">
               전후 비교 보기 →
             </BaseButton>
-            <BaseButton variant="secondary" block @click="toShare"
-              >후기 공유하기</BaseButton
-            >
-            <BaseButton
-              variant="ghost"
-             
-              block
-              :to="{ name: 'ExperimentDetail', params: { id } }"
-            >
+            <BaseButton variant="secondary" block @click="toShare">후기 공유하기</BaseButton>
+            <BaseButton variant="ghost" block :to="{ name: 'ExperimentDetail', params: { id } }">
               실험으로 돌아가기
             </BaseButton>
           </div>

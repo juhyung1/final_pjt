@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { RETRO_ACTUAL_MAX, RETRO_DIFFICULTY_MAX, RETRO_LINK_MAX } from '@/api/experiments'
+import { RETRO_ACTUAL_MAX, RETRO_DIFFICULTY_MAX } from '@/api/experiments'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseInput from '@/components/common/BaseInput.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import type { RetroFormValues } from '@/features/experiment/types/view'
+import RetroLinkFields from './RetroLinkFields.vue'
 import RetryIntentInput from './RetryIntentInput.vue'
 
 // S-15 회고 폼 카드(Figma "회고 폼": 안쪽 여백 24·간격 20). 값은 v-model 로 부모(useExperimentRetro)의 form 을 그대로 고친다.
 // conflict 는 저장하려는데 이미 진행 중이 아니라고 한 경우(409), formError 는 그 밖의 오류 한 줄이다.
-// 저장이 끝나면(saved) 입력칸을 잠가 두고 오른쪽에 코칭이 열린다. 결과물 링크는 서버가 한 개만 받아서 입력칸이 하나다("+ 링크 추가"는 백엔드 필요).
+// 저장이 끝나면(saved) 입력칸을 잠가 두고 오른쪽에 코칭이 열린다. 결과물 링크는 여러 개 적을 수 있고(RetroLinkFields) 서버에는 첫 링크만 저장된다.
 interface Props {
   experimentId: string
   fieldErrors: Record<string, string>
@@ -73,16 +73,11 @@ const form = defineModel<RetroFormValues>({ required: true })
       :disabled="saving || saved"
       @input="$emit('edit', 'actual')"
     />
-    <BaseInput
-      v-model="form.outputLink"
-      label="결과물 링크"
-      type="url"
-      inputmode="url"
-      placeholder="https://"
-      :maxlength="RETRO_LINK_MAX"
-      :error="fieldErrors.outputLink"
+    <RetroLinkFields
+      v-model="form"
+      :field-errors="fieldErrors"
       :disabled="saving || saved"
-      @input="$emit('edit', 'outputLink')"
+      @edit="$emit('edit', $event)"
     />
     <BaseTextarea
       v-model="form.difficulty"

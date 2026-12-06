@@ -14,6 +14,7 @@ import ExperienceSummaryCard from '@/features/experience/components/ExperienceSu
 import ExperienceTagsCard from '@/features/experience/components/ExperienceTagsCard.vue'
 import { useCheckinActions } from '@/features/experience/composables/useCheckinActions'
 import { useExperienceDetail } from '@/features/experience/composables/useExperienceDetail'
+import { experienceTitle } from '@/utils/experienceTitle'
 
 // S-08 경험 기록 상세. 기록·역량 태그·체크인을 보여 주고 수정·삭제로 이어 준다.
 // 불러오기·삭제는 useExperienceDetail, 체크인 동작은 useCheckinActions 가 맡는다.
@@ -50,21 +51,21 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div class="flex min-w-0 flex-1 flex-col gap-1.5">
           <p class="text-xs font-semibold text-primary-600">경험 기록 · 상세</p>
-          <h1 class="line-clamp-2 font-heading text-display text-ink" :title="record.task">
-            {{ record.task }}
+          <h1
+            class="line-clamp-2 font-heading text-display text-ink"
+            :title="experienceTitle(record)"
+          >
+            {{ experienceTitle(record) }}
           </h1>
         </div>
         <div class="flex items-center gap-4">
           <BaseButton
             variant="secondary"
-           
             :to="{ name: 'ExperienceEdit', params: { id: record.id } }"
           >
             수정
           </BaseButton>
-          <BaseButton variant="danger" @click="detail.askDelete">
-            삭제
-          </BaseButton>
+          <BaseButton variant="danger" @click="detail.askDelete"> 삭제 </BaseButton>
         </div>
       </header>
 

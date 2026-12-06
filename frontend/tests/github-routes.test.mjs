@@ -22,5 +22,8 @@ test('/github 은 회원 전용 S-33 이고 승인 결과 쿼리를 그대로 �
 })
 
 test('이 파일은 /github 경로 하나만 등록한다', () => {
-  assert.deepEqual(githubRoutes.map((r) => r.path), ['/github'])
+  assert.deepEqual(
+    githubRoutes.map((r) => r.path),
+    ['/github'],
+  )
 })

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { MOCK_GITHUB_LOGIN, createGithubConnectionStore } from '../src/api/mock/githubConnectionStore.js'
+import {
+  MOCK_GITHUB_LOGIN,
+  createGithubConnectionStore,
+} from '../src/api/mock/githubConnectionStore.js'
 
 // GitHub 연결 mock 이 서버(GithubConnectionController·GithubOAuthService)와 같은 규칙으로 답하는지 본다.
 // 사용자: 2(나) · 3(다른 회원).
@@ -99,7 +102,11 @@ test('이 기능의 요청이 아니거나 메서드가 맞지 않으면 null �
   assert.equal(call(ME, 'post', '/github/connection'), null)
   assert.equal(call(ME, 'patch', '/github/connection'), null)
   assert.equal(call(ME, 'delete', '/github/connection/start'), null)
-  assert.equal(call(null, 'put', '/github/connection'), null, '맞지 않는 메서드는 로그인 여부와 상관없이 null')
+  assert.equal(
+    call(null, 'put', '/github/connection'),
+    null,
+    '맞지 않는 메서드는 로그인 여부와 상관없이 null',
+  )
 })
 
 test('시각은 시간대 없는 yyyy-MM-ddTHH:mm:ss 이다', () => {

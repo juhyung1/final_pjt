@@ -9,18 +9,99 @@ const DAY = 24 * HOUR
 
 // 이 화면 값은 Figma S-31(알림 목록) 프레임의 문구를 따랐다.
 const SEED = [
-  [1, 'TEAM_FEEDBACK', 'EXPERIENCE', 1, '민지', '민지님이 「API 계약 실험」에 팀 피드백을 남겼어요', 5 * MINUTE, false],
+  [
+    1,
+    'TEAM_FEEDBACK',
+    'EXPERIENCE',
+    1,
+    '민지',
+    '민지님이 「API 계약 실험」에 팀 피드백을 남겼어요',
+    5 * MINUTE,
+    false,
+  ],
   [2, 'AI_JOB_SUCCEEDED', 'AI_JOB', 1, null, '직무 분석 결과가 준비됐어요', 32 * MINUTE, false],
-  [3, 'AI_JOB_FAILED', 'AI_JOB', 2, null, '직무 분석을 만들지 못했어요. 다시 시도해 주세요', HOUR, false],
-  [4, 'DEADLINE_D1', 'POSTING', 1, null, '「파인워크 백엔드 인턴」 지원 마감이 내일이에요', 3 * HOUR, true],
-  [5, 'POST_COMMENT', 'POST', 1, '도윤', '도윤님이 내 글 「포트폴리오 질문」에 댓글을 달았어요', DAY + 2 * HOUR, true],
-  [6, 'TEAM_JOINED', 'TEAM', 1, '서연', '서연님이 「백엔드 스터디」 팀에 합류했어요', 3 * DAY, true],
+  [
+    3,
+    'AI_JOB_FAILED',
+    'AI_JOB',
+    2,
+    null,
+    '직무 분석을 만들지 못했어요. 다시 시도해 주세요',
+    HOUR,
+    false,
+  ],
+  [
+    4,
+    'DEADLINE_D1',
+    'POSTING',
+    1,
+    null,
+    '「파인워크 백엔드 인턴」 지원 마감이 내일이에요',
+    3 * HOUR,
+    true,
+  ],
+  [
+    5,
+    'POST_COMMENT',
+    'POST',
+    1,
+    '도윤',
+    '도윤님이 내 글 「포트폴리오 질문」에 댓글을 달았어요',
+    DAY + 2 * HOUR,
+    true,
+  ],
+  [
+    6,
+    'TEAM_JOINED',
+    'TEAM',
+    1,
+    '서연',
+    '서연님이 「백엔드 스터디」 팀에 합류했어요',
+    3 * DAY,
+    true,
+  ],
   [7, 'FOLLOWED', 'USER', 3, '하린', '하린님이 나를 팔로우했어요', 4 * DAY, true],
-  [8, 'FEEDBACK_ADOPTED', 'EXPERIENCE', 1, '지후', '지후님이 내 피드백을 채택했어요', 9 * DAY, true],
-  [9, 'POST_COMMENT', 'POST', 2, '수아', '수아님이 내 글 「면접 후기」에 댓글을 달았어요', 11 * DAY, true],
-  [10, 'TEAM_FEEDBACK', 'EXPERIENCE', 2, '민지', '민지님이 「테스트 작성 실험」에 팀 피드백을 남겼어요', 13 * DAY, true],
+  [
+    8,
+    'FEEDBACK_ADOPTED',
+    'EXPERIENCE',
+    1,
+    '지후',
+    '지후님이 내 피드백을 채택했어요',
+    9 * DAY,
+    true,
+  ],
+  [
+    9,
+    'POST_COMMENT',
+    'POST',
+    2,
+    '수아',
+    '수아님이 내 글 「면접 후기」에 댓글을 달았어요',
+    11 * DAY,
+    true,
+  ],
+  [
+    10,
+    'TEAM_FEEDBACK',
+    'EXPERIENCE',
+    2,
+    '민지',
+    '민지님이 「테스트 작성 실험」에 팀 피드백을 남겼어요',
+    13 * DAY,
+    true,
+  ],
   [11, 'FOLLOWED', 'USER', 4, '유진', '유진님이 나를 팔로우했어요', 15 * DAY, true],
-  [12, 'DEADLINE_D1', 'POSTING', 2, null, '「브릿지소프트 QA 엔지니어」 지원 마감이 내일이에요', 17 * DAY, true],
+  [
+    12,
+    'DEADLINE_D1',
+    'POSTING',
+    2,
+    null,
+    '「브릿지소프트 QA 엔지니어」 지원 마감이 내일이에요',
+    17 * DAY,
+    true,
+  ],
 ]
 
 let store = null
@@ -70,7 +151,12 @@ export function noteMockJobFinished(job, view) {
 function notFound() {
   return {
     status: 404,
-    data: { code: 'NOTIFICATION_NOT_FOUND', message: '알림을 찾을 수 없어요.', fieldErrors: [], requestId: 'mock' },
+    data: {
+      code: 'NOTIFICATION_NOT_FOUND',
+      message: '알림을 찾을 수 없어요.',
+      fieldErrors: [],
+      requestId: 'mock',
+    },
   }
 }
 
@@ -83,7 +169,12 @@ export function handleNotificationRequest({ method, url, params = {}, loggedIn }
   if (!loggedIn) {
     return {
       status: 401,
-      data: { code: 'UNAUTHORIZED', message: '로그인이 필요해요.', fieldErrors: [], requestId: 'mock' },
+      data: {
+        code: 'UNAUTHORIZED',
+        message: '로그인이 필요해요.',
+        fieldErrors: [],
+        requestId: 'mock',
+      },
     }
   }
   const all = rows()
@@ -98,13 +189,26 @@ export function handleNotificationRequest({ method, url, params = {}, loggedIn }
     if (size === null || !Number.isInteger(page) || page < 0) {
       return {
         status: 400,
-        data: { code: 'INVALID_PAGE', message: 'page 또는 size 가 범위를 벗어났어요.', fieldErrors: [], requestId: 'mock' },
+        data: {
+          code: 'INVALID_PAGE',
+          message: 'page 또는 size 가 범위를 벗어났어요.',
+          fieldErrors: [],
+          requestId: 'mock',
+        },
       }
     }
-    const list = params.unreadOnly === true || params.unreadOnly === 'true' ? all.filter((n) => !n.readAt) : all
+    const list =
+      params.unreadOnly === true || params.unreadOnly === 'true'
+        ? all.filter((n) => !n.readAt)
+        : all
     return {
       status: 200,
-      data: { content: list.slice(page * size, page * size + size), page, size, totalElements: list.length },
+      data: {
+        content: list.slice(page * size, page * size + size),
+        page,
+        size,
+        totalElements: list.length,
+      },
     }
   }
 

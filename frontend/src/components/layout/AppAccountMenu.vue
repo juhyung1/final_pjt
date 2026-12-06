@@ -35,7 +35,9 @@ async function onLogout(close: () => void) {
     <span class="font-component text-sm font-semibold text-text">{{ auth.user?.nickname }}</span>
     <template #header>
       <div class="flex flex-col border-b border-border px-3 pt-1 pb-2">
-        <span class="font-component text-sm font-semibold text-text">{{ auth.user?.nickname }}</span>
+        <span class="font-component text-sm font-semibold text-text">{{
+          auth.user?.nickname
+        }}</span>
         <span class="text-xs text-text-muted">{{ auth.user?.loginId }}</span>
       </div>
     </template>

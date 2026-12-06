@@ -20,7 +20,12 @@ const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const menuButton = ref<HTMLButtonElement | null>(null)
 
-useDismissible(open, root, () => (open.value = false), () => menuButton.value?.focus())
+useDismissible(
+  open,
+  root,
+  () => (open.value = false),
+  () => menuButton.value?.focus(),
+)
 
 // 화면을 옮기면 모바일 메뉴를 닫는다.
 watch(
@@ -32,7 +37,10 @@ watch(
 </script>
 
 <template>
-  <header ref="root" class="sticky top-0 z-header flex min-h-14 border-b border-border bg-surface md:min-h-18 print:hidden">
+  <header
+    ref="root"
+    class="sticky top-0 z-header flex min-h-14 border-b border-border bg-surface md:min-h-18 print:hidden"
+  >
     <div class="container relative flex items-center gap-6 max-md:gap-1 max-md:pr-3">
       <RouterLink to="/" class="shrink-0" aria-label="fitroute 홈">
         <img :src="logo" alt="fitroute" width="126" height="26" class="block h-6.5 w-auto" />

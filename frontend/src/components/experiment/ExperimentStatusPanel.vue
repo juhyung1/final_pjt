@@ -24,11 +24,12 @@ const STATE_TEXT: Record<string, string> = {
 }
 
 const retro = computed(() => experiment.retrospective)
-// http(s) 로 시작하는 링크만 누를 수 있게 한다.
-const retroLink = computed(() => {
-  const link = retro.value?.outputLink
-  return typeof link === 'string' && /^https?:\/\//i.test(link) ? link : ''
-})
+// http(s) 로 시작하는 링크만 누를 수 있게 한다. 링크를 여러 개 적었으면(mock 만 여러 개를 저장한다) 줄마다 보여 준다.
+const retroLinks = computed(() =>
+  (retro.value?.outputLinks ?? [])
+    .filter((link) => /^https?:\/\//i.test(link))
+    .map((link) => ({ text: link, href: link })),
+)
 
 const retroRows = computed<FactRow[]>(() => {
   const r = retro.value
@@ -39,7 +40,7 @@ const retroRows = computed<FactRow[]>(() => {
       label: '결과물 링크',
       value: r.outputLink,
       emptyText: '없어요',
-      href: retroLink.value || undefined,
+      links: retroLinks.value,
     },
     { label: '어려웠던 점', value: r.difficulty, emptyText: '적지 않았어요' },
     {
@@ -80,14 +81,12 @@ const retroRows = computed<FactRow[]>(() => {
     <template v-else-if="experiment.status === 'COMPLETED'">
       <BaseButton
         variant="secondary"
-       
         :to="{ name: 'ExperimentRetro', params: { id: experiment.id } }"
       >
         회고 보기
       </BaseButton>
       <BaseButton
         variant="secondary"
-       
         :to="{ name: 'ExperimentCompare', params: { id: experiment.id } }"
       >
         전후 비교 보기

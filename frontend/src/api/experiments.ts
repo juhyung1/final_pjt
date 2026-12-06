@@ -151,6 +151,7 @@ function normalizeRetrospective(r: RawRetrospective | null | undefined): Retrosp
   return {
     actual: r.actual ?? '',
     outputLink: r.outputLink ?? null,
+    outputLinks: r.outputLinks?.length ? r.outputLinks : r.outputLink ? [r.outputLink] : [],
     difficulty: r.difficulty ?? null,
     retryIntent: r.retryIntent ?? null,
     createdAt: r.createdAt ?? null,
@@ -311,6 +312,20 @@ export function validateRetrospective(payload: RetrospectiveInput): FieldError[]
   } else if (link.length > RETRO_LINK_MAX) {
     errors.push({ field: 'outputLink', reason: `링크는 ${RETRO_LINK_MAX}자까지 적을 수 있어요.` })
   }
+  ;(payload.extraLinks ?? []).forEach((extra, index) => {
+    const value = extra.trim()
+    if (value && !isHttpUrl(value)) {
+      errors.push({
+        field: `extraLinks.${index}`,
+        reason: 'http:// 또는 https:// 로 시작하는 주소를 적어 주세요.',
+      })
+    } else if (value.length > RETRO_LINK_MAX) {
+      errors.push({
+        field: `extraLinks.${index}`,
+        reason: `링크는 ${RETRO_LINK_MAX}자까지 적을 수 있어요.`,
+      })
+    }
+  })
   if ((payload.difficulty ?? '').length > RETRO_DIFFICULTY_MAX) {
     errors.push({
       field: 'difficulty',
@@ -337,9 +352,15 @@ export async function saveRetrospective(
   id: number | string,
   payload: RetrospectiveInput,
 ): Promise<Experiment> {
+  // 서버 계약은 링크 하나(outputLink)다. 첫 링크만 그 칸으로 보내고, 여러 개를 적었으면 전체를 outputLinks 로 같이 실어 보낸다.
+  // 지금 서버는 outputLinks 를 무시하므로 저장되는 것은 첫 링크뿐이고 나머지는 mock 이 저장한다(docs 의 임시 처리 목록).
+  const links = [payload.outputLink ?? '', ...(payload.extraLinks ?? [])]
+    .map((link) => link.trim())
+    .filter(Boolean)
   const body = {
     actual: payload.actual.trim(),
-    outputLink: payload.outputLink?.trim() || null,
+    outputLink: links[0] ?? null,
+    ...(links.length > 1 ? { outputLinks: links } : {}),
     difficulty: payload.difficulty?.trim() || null,
     retryIntent: payload.retryIntent ?? null,
   }

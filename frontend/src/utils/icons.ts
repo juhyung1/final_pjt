@@ -103,7 +103,11 @@ export const ICONS: Record<IconName, IconDef> = {
     strokeWidth: 2,
     shapes: [
       p('M12 3L13.9 8.1L19 10L13.9 11.9L12 17L10.1 11.9L5 10L10.1 8.1L12 3Z'),
-      { kind: 'path', d: 'M19 15L19.8 17.2L22 18L19.8 18.8L19 21L18.2 18.8L16 18L18.2 17.2L19 15Z', fill: true },
+      {
+        kind: 'path',
+        d: 'M19 15L19.8 17.2L22 18L19.8 18.8L19 21L18.2 18.8L16 18L18.2 17.2L19 15Z',
+        fill: true,
+      },
     ],
   },
   feedback: {

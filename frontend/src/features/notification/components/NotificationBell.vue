@@ -29,7 +29,12 @@ const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const button = ref<HTMLButtonElement | null>(null)
 
-useDismissible(open, root, () => (open.value = false), () => button.value?.focus())
+useDismissible(
+  open,
+  root,
+  () => (open.value = false),
+  () => button.value?.focus(),
+)
 
 watch(
   () => auth.user?.id,
@@ -40,7 +45,10 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(stopPolling)
-watch(() => route.fullPath, () => (open.value = false))
+watch(
+  () => route.fullPath,
+  () => (open.value = false),
+)
 
 async function onOpen(item: NotificationItem) {
   open.value = false

@@ -78,15 +78,11 @@ const selectTab = (value: string) => {
         v-else-if="items.length === 0 && !loading && status === ''"
         message="아직 실험이 없어요. 작게 시작해 볼까요?"
       >
-        <BaseButton @click="router.push({ name: 'ExperimentProposal' })">
-          AI 제안 받기
-        </BaseButton>
+        <BaseButton @click="router.push({ name: 'ExperimentProposal' })"> AI 제안 받기 </BaseButton>
       </BaseEmpty>
 
       <BaseEmpty v-else-if="items.length === 0 && !loading" message="이 상태의 실험이 없어요.">
-        <BaseButton variant="secondary" @click="list.selectStatus('')"
-          >전체 보기</BaseButton
-        >
+        <BaseButton variant="secondary" @click="list.selectStatus('')">전체 보기</BaseButton>
       </BaseEmpty>
 
       <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>

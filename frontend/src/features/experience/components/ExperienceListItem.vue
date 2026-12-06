@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { experienceTitle } from '@/utils/experienceTitle'
 import { formatMonthDay } from '@/utils/formatDate'
 import CompetencyTagList from '@/components/record/CompetencyTagList.vue'
 import ExperienceTypeBadge from '@/components/record/ExperienceTypeBadge.vue'
@@ -31,7 +32,7 @@ defineProps<Props>()
             class="line-clamp-1 text-ink no-underline after:absolute after:inset-0"
             :to="{ name: 'ExperienceDetail', params: { id: item.id } }"
           >
-            {{ item.task }}
+            {{ experienceTitle(item) }}
           </RouterLink>
         </h2>
       </div>

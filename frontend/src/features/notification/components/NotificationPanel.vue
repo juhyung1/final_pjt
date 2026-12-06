@@ -33,7 +33,12 @@ const recent = computed(() => items.slice(0, 4))
   >
     <div class="flex items-center justify-between border-b border-border px-4 py-3">
       <h2 class="font-body text-md font-bold text-text">알림</h2>
-      <BaseButton variant="ghost" size="sm" :disabled="unreadCount === 0" @click="$emit('read-all')">
+      <BaseButton
+        variant="ghost"
+        size="sm"
+        :disabled="unreadCount === 0"
+        @click="$emit('read-all')"
+      >
         모두 읽음
       </BaseButton>
     </div>
@@ -42,8 +47,13 @@ const recent = computed(() => items.slice(0, 4))
       <p class="text-sm font-semibold text-text">알림을 불러오지 못했어요</p>
       <BaseButton variant="secondary" size="sm" @click="$emit('retry')">다시 시도</BaseButton>
     </div>
-    <div v-else-if="recent.length === 0" class="flex flex-col items-center gap-2 px-6 py-10 text-center">
-      <span class="flex size-11 items-center justify-center rounded-full bg-neutral-100 text-text-muted">
+    <div
+      v-else-if="recent.length === 0"
+      class="flex flex-col items-center gap-2 px-6 py-10 text-center"
+    >
+      <span
+        class="flex size-11 items-center justify-center rounded-full bg-neutral-100 text-text-muted"
+      >
         <BaseIcon name="bell" />
       </span>
       <p class="text-sm font-semibold text-text">새 알림이 없어요</p>
