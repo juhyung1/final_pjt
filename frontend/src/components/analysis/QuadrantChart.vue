@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { holdReasonText, QUADRANTS, scoreText } from '@/api/analyses'
-import type { AnalysisScore, QuadrantTone } from '@/types/analysis'
+import { QUADRANT_HINTS, QUADRANTS } from '@/api/analyses'
+import BaseCard from '@/components/common/BaseCard.vue'
+import type { AnalysisScore, Quadrant } from '@/types/analysis'
 import { cn } from '@/utils/cn'
+import AnalysisCardTitle from './AnalysisCardTitle.vue'
+import QuadrantHoldList from './QuadrantHoldList.vue'
 
-// S-10 4분면. x = 해본 정도, y = 다시 하고 싶은 정도(0~100), 점 = 직무.
-// 두 축 값이 모두 있는 직무만 찍고, 보류(근거 부족)는 아래 목록에 따로 보여 준다.
-// 점은 <button> 이라 키보드로 닿고, 누르면 select 로 직무 id 를 알린다.
+// S-10 4분면 카드. x = 해본 정도, y = 다시 하고 싶은 정도(0~100), 점 = 직무. 그림은 Figma 처럼 712×370 안에
+// 칸 네 개(왼쪽 34·위 6 여백)를 두고 점을 칸 안의 % 위치에 둔다. 두 축 값이 모두 있는 직무만 찍고,
+// 보류(근거 부족)는 카드 아래 줄로 따로 보여 준다. 점과 보류 줄은 <button> 이라 키보드로 닿고, 누르면 select 로 직무 id 를 알린다.
 interface Props {
   scores: AnalysisScore[]
   selectedId?: number | null
@@ -15,125 +18,115 @@ interface Props {
 const { scores, selectedId = null } = defineProps<Props>()
 defineEmits<{ (e: 'select', jobRoleId: number): void }>()
 
-const plotted = computed(() =>
-  scores
-    .filter((s) => s.plottable)
-    .map((score) => ({
-      score,
-      tone: score.quadrant ? QUADRANTS[score.quadrant].tone : ('neutral' as const),
-    })),
-)
+const plotted = computed(() => scores.filter((s) => s.plottable))
 const held = computed(() => scores.filter((s) => !s.plottable))
 
-// 점 색은 4분면 이름의 tone 을 토큰 색으로 바꾼다.
-const DOT_CLASSES: Record<QuadrantTone, string> = {
-  primary: 'bg-primary-600',
-  success: 'bg-success-600',
-  warning: 'bg-warning-600',
-  neutral: 'bg-ink-muted',
-}
+// 점 색은 직무 순서대로 돌려 쓴다(Figma: 백엔드 blue-600, 프론트엔드 blue-400, QA purple-300).
+const DOT_COLORS = ['bg-primary-600', 'bg-blue-400', 'bg-purple-300', 'bg-indigo-500'] as const
 
-// 칸 배경과 이름 위치. 위쪽 두 칸은 아래 가로 점선, 왼쪽 두 칸은 오른쪽 세로 점선을 가진다.
-const CELLS = [
-  { key: 'EXPAND_EXPERIENCE', class: 'bg-success-50 border-r border-b' },
-  { key: 'NEXT_CANDIDATE', class: 'justify-end bg-primary-50 border-b' },
-  { key: 'LOW_PRIORITY', class: 'items-end bg-surface-soft border-r' },
-  { key: 'CHECK_PREFERENCE', class: 'items-end justify-end bg-warning-50' },
-] as const
+// 칸 이름은 4분면 이름 뒤에 두 축의 높낮이를 붙인다(Figma 임시 문구).
+const CELLS: { key: Quadrant; class: string }[] = [
+  { key: 'EXPAND_EXPERIENCE', class: 'bg-surface-soft' },
+  { key: 'NEXT_CANDIDATE', class: 'bg-primary-50' },
+  { key: 'LOW_PRIORITY', class: 'bg-surface-faint' },
+  { key: 'CHECK_PREFERENCE', class: 'bg-surface-soft' },
+]
 
-// 오른쪽 절반의 점은 이름을 왼쪽에 둬서 차트 밖으로 나가지 않게 한다.
-const labelOnLeft = (score: AnalysisScore) => (score.experienceScore ?? 0) > 55
+// 오른쪽 끝에 가까운 점은 이름을 왼쪽에 둬서 그림 밖으로 나가지 않게 한다.
+const labelOnLeft = (score: AnalysisScore) => (score.experienceScore ?? 0) > 85
 
 function label(score: AnalysisScore): string {
-  return `${score.jobRoleName}, 해본 정도 ${scoreText(score.experienceScore)}, 다시 하고 싶은 정도 ${scoreText(score.preferenceScore)}`
+  return `${score.jobRoleName}, 해본 정도 ${score.experienceScore}, 다시 하고 싶은 정도 ${score.preferenceScore}`
 }
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-2">
-    <p class="text-sm text-ink-muted">↑ 다시 하고 싶은 정도</p>
+  <BaseCard gap="md">
+    <template #header>
+      <AnalysisCardTitle title="4분면" hint="점을 누르면 오른쪽에 근거가 열려요" />
+    </template>
 
-    <!-- 가장자리에 찍힌 점이 잘리지 않게 바깥 여백(m-3)을 둔다. -->
-    <div
-      class="relative m-3 grid aspect-square grid-cols-2 grid-rows-2 border border-line bg-white md:aspect-16/10"
-      role="group"
-      aria-label="직무 4분면 차트"
-    >
-      <div
-        v-for="cell in CELLS"
-        :key="cell.key"
-        :class="
-          cn(
-            'pointer-events-none flex border-dashed border-line p-2 text-xs font-semibold text-ink-soft',
-            cell.class,
-          )
-        "
-      >
-        <span>{{ QUADRANTS[cell.key].label }}</span>
-      </div>
-
-      <!-- 점 버튼: 누르기 쉽게 28px 영역을 잡고, 눈에 보이는 점은 그 안의 16px 이다. -->
-      <button
-        v-for="{ score, tone } in plotted"
-        :key="score.jobRoleId"
-        type="button"
-        class="absolute flex size-7 -translate-x-1/2 translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent p-0"
-        :style="{ left: `${score.experienceScore}%`, bottom: `${score.preferenceScore}%` }"
-        :aria-label="label(score)"
-        :aria-pressed="score.jobRoleId === selectedId"
-        @click="$emit('select', score.jobRoleId)"
-      >
-        <span
+    <div class="relative h-92.5 w-full max-w-178" role="group" aria-label="직무 4분면 차트">
+      <div class="absolute top-1.5 right-1.5 bottom-11 left-8.5">
+        <div class="grid size-full grid-cols-2 grid-rows-2">
+          <div
+            v-for="cell in CELLS"
+            :key="cell.key"
+            :class="
+              cn(
+                'border border-line px-2.75 py-2.25 text-xs font-semibold text-ink-muted',
+                cell.class,
+              )
+            "
+          >
+            {{ QUADRANTS[cell.key].label }} · {{ QUADRANT_HINTS[cell.key] }}
+          </div>
+        </div>
+        <!-- 점 버튼: 누르기 쉽게 30px 영역을 잡고, 눈에 보이는 점은 그 안의 14px 이다. 고르면 바깥 원이 생긴다. -->
+        <button
+          v-for="(score, index) in plotted"
+          :key="score.jobRoleId"
+          type="button"
           :class="
             cn(
-              'size-4 rounded-full border-2 border-white',
-              DOT_CLASSES[tone],
-              score.jobRoleId === selectedId && 'outline-2 outline-offset-2 outline-ink',
+              'absolute flex size-7.5 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0',
+              score.jobRoleId === selectedId && 'bg-select-ring',
             )
           "
-          aria-hidden="true"
-        ></span>
-        <span
-          :class="
-            cn(
-              'absolute top-1/2 -translate-y-1/2 rounded-control bg-white px-1 text-xs whitespace-nowrap text-ink',
-              labelOnLeft(score) ? 'right-full' : 'left-full',
-            )
-          "
-          aria-hidden="true"
+          :style="{
+            left: `${score.experienceScore}%`,
+            top: `${100 - (score.preferenceScore ?? 0)}%`,
+          }"
+          :aria-label="label(score)"
+          :aria-pressed="score.jobRoleId === selectedId"
+          @click="$emit('select', score.jobRoleId)"
         >
-          {{ score.jobRoleName }}
-        </span>
-      </button>
+          <span
+            :class="
+              cn(
+                'size-3.5 rounded-full border-2 border-white',
+                DOT_COLORS[index % DOT_COLORS.length],
+              )
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            :class="
+              cn(
+                'absolute top-1/2 -translate-y-1/2 text-xs font-semibold whitespace-nowrap text-ink',
+                labelOnLeft(score) ? 'right-full -mr-0.75' : 'left-full -ml-0.75',
+              )
+            "
+            aria-hidden="true"
+          >
+            {{ score.jobRoleName }}
+          </span>
+        </button>
+      </div>
+      <p
+        class="absolute top-1.5 bottom-11 left-1.5 flex w-4.5 items-center justify-center text-xs font-semibold text-ink-soft"
+        aria-hidden="true"
+      >
+        <span class="-rotate-90 whitespace-nowrap">다시 하고 싶은 정도 →</span>
+      </p>
+      <p
+        class="absolute top-84 right-1.5 left-8.5 text-center text-micro text-ink-faint"
+        aria-hidden="true"
+      >
+        50
+      </p>
+      <p class="absolute top-84 right-1.5 text-xs font-semibold whitespace-nowrap text-ink-soft">
+        해본 정도 →
+      </p>
     </div>
 
-    <p class="text-right text-sm text-ink-muted">해본 정도 →</p>
-
-    <p v-if="plotted.length === 0" class="rounded-row bg-surface-soft p-3 text-sm text-ink-muted">
+    <p
+      v-if="plotted.length === 0"
+      class="rounded-control bg-surface-soft p-3 text-label text-ink-soft"
+    >
       아직 4분면에 찍을 수 있는 직무가 없어요. 아래 보류 이유를 확인해 주세요.
     </p>
 
-    <section v-if="held.length" class="mt-2" aria-labelledby="hold-title">
-      <h3 id="hold-title" class="text-body-md font-bold text-ink">보류</h3>
-      <p class="text-sm text-ink-muted">근거가 부족해서 4분면에 찍지 않았어요.</p>
-      <ul class="mt-2 flex flex-col gap-2">
-        <li v-for="score in held" :key="score.jobRoleId">
-          <button
-            type="button"
-            :class="
-              cn(
-                'flex w-full cursor-pointer flex-col gap-1 rounded-row border border-line bg-surface-soft p-3 text-left hover:bg-chip-neutral',
-                score.jobRoleId === selectedId && 'border-ink',
-              )
-            "
-            :aria-pressed="score.jobRoleId === selectedId"
-            @click="$emit('select', score.jobRoleId)"
-          >
-            <span class="font-semibold text-ink">{{ score.jobRoleName }}</span>
-            <span class="text-sm text-ink-muted">{{ holdReasonText(score.holdReason) }}</span>
-          </button>
-        </li>
-      </ul>
-    </section>
-  </div>
+    <QuadrantHoldList :held="held" :selected-id="selectedId" @select="$emit('select', $event)" />
+  </BaseCard>
 </template>

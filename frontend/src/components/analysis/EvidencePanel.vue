@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { holdReasonText } from '@/api/analyses'
+import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
 import { useEvidence } from '@/features/analysis/composables/useEvidence'
 import { usePanelSheet } from '@/features/analysis/composables/usePanelSheet'
@@ -9,7 +10,7 @@ import { cn } from '@/utils/cn'
 import EvidenceList from './EvidenceList.vue'
 import EvidenceSummary from './EvidenceSummary.vue'
 
-// S-11 근거 상세 패널. 한 직무의 점수가 어떤 기록에서 나왔는지 보여 준다.
+// S-11 근거 패널(Figma "S-11 근거 패널": 너비 368, primary-600 테두리, 안쪽 여백 24, 간격 14). 한 직무의 점수가 어떤 기록에서 나왔는지 보여 준다.
 // 1024px 이상에서는 S-10 오른쪽 칸, 그보다 좁으면 아래에서 올라오는 전체 화면 시트다(화면 설계서 S-11 배치).
 // 근거를 읽는 일은 useEvidence, 시트의 포커스·스크롤 잠금은 usePanelSheet 가 맡는다.
 interface Props {
@@ -35,8 +36,6 @@ const { items, questions, loading, error, load } = useEvidence(
 const { isSheet, onKeydown } = usePanelSheet(panelRef, titleRef, () => emit('close'))
 
 const holdText = computed(() => holdReasonText(props.role.holdReason))
-
-const SECTION_TITLE = 'text-body-md font-bold text-ink'
 </script>
 
 <template>
@@ -44,8 +43,10 @@ const SECTION_TITLE = 'text-body-md font-bold text-ink'
     ref="panelRef"
     :class="
       cn(
-        'flex min-w-0 flex-col rounded-lg border border-line-card bg-white',
-        isSheet ? 'fixed inset-0 z-modal animate-sheet-up rounded-none border-0' : 'sticky',
+        'flex min-w-0 flex-col gap-3.5 rounded-lg border border-primary-600 bg-surface p-6',
+        isSheet
+          ? 'fixed inset-0 z-modal animate-sheet-up overflow-y-auto rounded-none border-0'
+          : 'sticky',
       )
     "
     :style="
@@ -54,6 +55,7 @@ const SECTION_TITLE = 'text-body-md font-bold text-ink'
         : {
             top: 'calc(var(--header-height) + 1rem)',
             maxHeight: 'calc(100vh - var(--header-height) - 2rem)',
+            overflowY: 'auto',
           }
     "
     :role="isSheet ? 'dialog' : 'complementary'"
@@ -61,50 +63,41 @@ const SECTION_TITLE = 'text-body-md font-bold text-ink'
     :aria-labelledby="titleId"
     @keydown="onKeydown"
   >
-    <header class="flex items-center justify-between gap-3 border-b border-line-card px-5 py-4">
+    <header class="flex items-center justify-between gap-3">
       <h2
         :id="titleId"
         ref="titleRef"
-        class="font-heading text-title-sm font-bold wrap-anywhere text-ink"
+        class="m-0 font-heading text-title-lg wrap-anywhere text-ink"
         tabindex="-1"
       >
-        {{ role.jobRoleName }} 근거
+        <RouterLink
+          :to="{ name: 'JobDetail', params: { id: role.jobRoleId } }"
+          class="text-inherit no-underline hover:underline"
+        >
+          {{ role.jobRoleName }}
+        </RouterLink>
       </h2>
       <BaseCloseButton label="근거 패널 닫기" @click="emit('close')" />
     </header>
 
-    <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
-      <EvidenceSummary :role="role" :period-start="periodStart" :period-end="periodEnd" />
+    <EvidenceSummary :role="role" :period-start="periodStart" :period-end="periodEnd" />
 
-      <p v-if="holdText" class="rounded-row bg-warning-50 p-3 text-sm text-warning-600">
-        {{ holdText }}
+    <p v-if="holdText" class="rounded-row bg-warning-50 p-3 text-xs text-warning-600">
+      {{ holdText }}
+    </p>
+
+    <h3 class="m-0 text-sm font-bold text-ink">근거</h3>
+    <EvidenceList :items="items" :loading="loading" :error="error" @retry="load" />
+
+    <section v-if="questions.length" class="flex flex-col gap-1 rounded-row bg-danger-50 p-3">
+      <h3 class="m-0 text-xs font-bold text-danger-600">다음 질문</h3>
+      <p v-for="question in questions" :key="question" class="m-0 text-label text-ink">
+        {{ question }}
       </p>
+    </section>
 
-      <section class="flex flex-col gap-3" :aria-labelledby="`${titleId}-list`">
-        <h3 :id="`${titleId}-list`" :class="SECTION_TITLE">근거 목록</h3>
-        <EvidenceList :items="items" :loading="loading" :error="error" @retry="load" />
-      </section>
-
-      <section
-        v-if="questions.length"
-        class="flex flex-col gap-3"
-        :aria-labelledby="`${titleId}-questions`"
-      >
-        <h3 :id="`${titleId}-questions`" :class="SECTION_TITLE">다음 질문</h3>
-        <ul class="flex list-disc flex-col gap-2 pl-4 text-body-md text-ink">
-          <li v-for="question in questions" :key="question">{{ question }}</li>
-        </ul>
-        <RouterLink :to="{ name: 'ExperienceNew' }" class="text-sm text-primary-600">
-          기록하러 가기
-        </RouterLink>
-      </section>
-
-      <RouterLink
-        :to="{ name: 'JobDetail', params: { id: role.jobRoleId } }"
-        class="text-sm text-primary-600"
-      >
-        {{ role.jobRoleName }} 직무 보기
-      </RouterLink>
-    </div>
+    <BaseButton variant="outline" size="frame" block :to="{ name: 'ExperienceNew' }">
+      기록하러 가기
+    </BaseButton>
   </aside>
 </template>

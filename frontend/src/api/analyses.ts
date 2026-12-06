@@ -29,6 +29,14 @@ import type { Option } from '@/types/common'
 export const QUADRANT_THRESHOLD = 50
 
 // 4분면 이름과 설명. 표시 문구는 Figma 에서 정하기로 했으므로 임시 문구다. tone 은 배지·점 색을 고른다.
+// 4분면 칸·칩 이름 뒤에 붙는 두 축의 높낮이(Figma: "더 해보기 · 선호만 높음"). 이름과 같이 임시 문구다.
+export const QUADRANT_HINTS: Record<Quadrant, string> = {
+  EXPAND_EXPERIENCE: '선호만 높음',
+  NEXT_CANDIDATE: '둘 다 높음',
+  LOW_PRIORITY: '둘 다 낮음',
+  CHECK_PREFERENCE: '경험만 높음',
+}
+
 export const QUADRANTS: Record<Quadrant, QuadrantInfo> = {
   NEXT_CANDIDATE: {
     label: '다음 후보',
@@ -122,6 +130,11 @@ export function holdQuestion(code: string | null | undefined): string {
 export function scoreText(value: number | null | undefined): string {
   if (value === null || value === undefined) return '미확인'
   return Number.isInteger(value) ? String(value) : value.toFixed(1)
+}
+
+/** 표·근거 패널의 점수 표시(Figma "72.0"). 값이 없으면 "미확인", 있으면 늘 소수 첫째 자리까지. */
+export function scoreFixedText(value: number | null | undefined): string {
+  return value === null || value === undefined ? '미확인' : value.toFixed(1)
 }
 
 function pad(n: number): string {

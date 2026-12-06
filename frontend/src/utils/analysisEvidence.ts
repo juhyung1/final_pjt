@@ -34,3 +34,37 @@ export function evidenceLink(item: EvidenceItem): RouteLocationRaw | null {
   }
   return null
 }
+
+/** "2026-12-03" → "12/03". 날짜 모양이 아니면 그대로 돌려준다. */
+export function shortDate(value: string): string {
+  const m = /^\d{4}-(\d{2})-(\d{2})/.exec(value)
+  return m ? `${m[1]}/${m[2]}` : value
+}
+
+/**
+ * S-11 근거 카드 위쪽 흐린 글자(Figma). 경험은 "12/03 · REST API 설계 2 독립", 체크인은 "12/03 · 스스로",
+ * 회고는 "12/11 · 다시 하고 싶은 정도 4". 값이 없는 조각은 뺀다.
+ */
+export function evidenceHead(item: EvidenceItem): string {
+  const parts = [shortDate(item.doneDate)]
+  if (item.sourceType === 'EXPERIENCE') {
+    const tag = item.tags[0]
+    if (tag)
+      parts.push([tag.name, tag.level, evidenceLevelLabel(tag.level)].filter(Boolean).join(' '))
+  } else if (item.sourceType === 'CHECKIN') {
+    const reason = evidenceFacts(item).find(([name]) => name === '경위')
+    if (reason) parts.push(reason[1])
+  } else if (item.retryIntent !== null) {
+    parts.push(`다시 하고 싶은 정도 ${item.retryIntent}`)
+  }
+  return parts.filter(Boolean).join(' · ')
+}
+
+/** S-11 근거 카드의 굵은 글자. 체크인은 "몰입 4 · 또 하고 싶음 5", 나머지는 기록·실험 제목. */
+export function evidenceBody(item: EvidenceItem): string {
+  if (item.sourceType !== 'CHECKIN') return item.title
+  const parts: string[] = []
+  if (item.immersion !== null) parts.push(`몰입 ${item.immersion}`)
+  if (item.retryIntent !== null) parts.push(`또 하고 싶음 ${item.retryIntent}`)
+  return parts.join(' · ') || item.title
+}

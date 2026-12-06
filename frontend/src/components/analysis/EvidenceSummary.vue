@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { scoreText } from '@/api/analyses'
+import { scoreFixedText } from '@/api/analyses'
 import type { AnalysisScore } from '@/types/analysis'
-import QuadrantBadge from './QuadrantBadge.vue'
+import { shortDate } from '@/utils/analysisEvidence'
 
-// S-11 위쪽 요약: 구분 · 해본 정도 · 다시 하고 싶은 정도 · 근거 수 · 기간.
+// S-11 위쪽 요약(Figma): 해본 정도·다시 하고 싶은 정도 두 칸(22px 굵게 blue-800)과 "기간 12/01 - 12/14 · 근거 9건".
 interface Props {
   role: AnalysisScore
   periodStart?: string
@@ -12,36 +12,26 @@ interface Props {
 
 const { periodStart = '', periodEnd = '' } = defineProps<Props>()
 
-const ROW = 'flex items-center justify-between gap-3 text-sm'
-const TERM = 'text-ink-muted'
-const DESC = 'm-0 text-right font-semibold text-ink'
+const BOX = 'flex min-w-0 flex-1 flex-col gap-0.5 rounded-row bg-surface-soft p-3'
+const VALUE = 'font-body text-xl font-bold text-blue-800'
 </script>
 
 <template>
-  <dl class="m-0 flex flex-col gap-2">
-    <div :class="ROW">
-      <dt :class="TERM">구분</dt>
-      <dd :class="DESC"><QuadrantBadge :quadrant="role.quadrant" /></dd>
-    </div>
-    <div :class="ROW">
-      <dt :class="TERM">해본 정도</dt>
-      <dd :class="[DESC, role.experienceScore === null && 'text-ink-muted']">
-        {{ scoreText(role.experienceScore) }}
-      </dd>
-    </div>
-    <div :class="ROW">
-      <dt :class="TERM">다시 하고 싶은 정도</dt>
-      <dd :class="[DESC, role.preferenceScore === null && 'text-ink-muted']">
-        {{ scoreText(role.preferenceScore) }}
-      </dd>
-    </div>
-    <div :class="ROW">
-      <dt :class="TERM">근거 수</dt>
-      <dd :class="DESC">{{ role.evidenceCount }}건</dd>
-    </div>
-    <div v-if="periodStart" :class="ROW">
-      <dt :class="TERM">기간</dt>
-      <dd :class="DESC">{{ periodStart }} ~ {{ periodEnd }}</dd>
-    </div>
-  </dl>
+  <div class="flex flex-col gap-3.5">
+    <dl class="m-0 flex gap-2.5">
+      <div :class="BOX">
+        <dt class="text-xs text-ink-soft">해본 정도</dt>
+        <dd :class="[VALUE, 'm-0']">{{ scoreFixedText(role.experienceScore) }}</dd>
+      </div>
+      <div :class="BOX">
+        <dt class="text-xs text-ink-soft">다시 하고 싶은 정도</dt>
+        <dd :class="[VALUE, 'm-0']">{{ scoreFixedText(role.preferenceScore) }}</dd>
+      </div>
+    </dl>
+    <p class="text-xs text-ink-muted">
+      <template v-if="periodStart"
+        >기간 {{ shortDate(periodStart) }} - {{ shortDate(periodEnd) }} · </template
+      >근거 {{ role.evidenceCount }}건
+    </p>
+  </div>
 </template>

@@ -13,8 +13,8 @@ import BaseOptionGroup from '@/components/common/BaseOptionGroup.vue'
 import type { AnalysisPeriod } from '@/types/analysis'
 import type { Option } from '@/types/common'
 
-// 분석 기간 고르기. 최근 7·14·30일 바로 고르기와 직접 지정(시작일~종료일)이 있다. 기본은 최근 14일이다.
-// 바로 고르기는 공통 BaseOptionGroup(숨긴 라디오 + 칸)이다. 직접 지정을 고르면 날짜 칸 두 개가 열린다.
+// 분석 기간 고르기(Figma "분석 기간"): 최근 7·14·30일 바로 고르기 + 직접 지정, 오른쪽에 날짜 칸 두 개.
+// 날짜 칸은 늘 보이고 지금 기간을 보여 준다. 칸을 고치면 "직접 지정"으로 바뀐다. 기본은 최근 14일이다.
 type Mode = number | 'custom'
 
 interface Props {
@@ -28,10 +28,7 @@ const model = defineModel<AnalysisPeriod>({ required: true })
 const name = useId()
 
 const options: Option<Mode>[] = [
-  ...PERIOD_PRESETS.map((days) => ({
-    value: days,
-    label: days === DEFAULT_PERIOD_DAYS ? `최근 ${days}일 (기본)` : `최근 ${days}일`,
-  })),
+  ...PERIOD_PRESETS.map((days) => ({ value: days, label: `최근 ${days}일` })),
   { value: 'custom', label: '직접 지정' },
 ]
 
@@ -59,50 +56,53 @@ watch(model, (value) => {
   draft.value = { ...value }
 })
 
-function setStart(value: string | number) {
-  draft.value = { ...draft.value, periodStart: String(value) }
-  model.value = { ...draft.value }
-}
-function setEnd(value: string | number) {
-  draft.value = { ...draft.value, periodEnd: String(value) }
+function setDate(key: keyof AnalysisPeriod, value: string | number) {
+  mode.value = 'custom'
+  draft.value = { ...draft.value, [key]: String(value) }
   model.value = { ...draft.value }
 }
 
-const summary = computed(() => {
-  const days = periodDays(model.value.periodStart, model.value.periodEnd)
-  return days && days > 0 ? `${model.value.periodStart} ~ ${model.value.periodEnd} (${days}일)` : ''
-})
+const hint = `기본은 오늘까지 최근 ${DEFAULT_PERIOD_DAYS}일 · 직접 지정을 고르면 날짜 칸이 열려요`
 </script>
 
 <template>
   <fieldset
-    class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0 disabled:opacity-60"
+    class="m-0 flex min-w-0 flex-wrap items-center gap-3 border-0 p-0 disabled:opacity-60"
     :disabled="disabled"
   >
-    <legend class="mb-2 p-0 text-label font-semibold text-ink">분석 기간</legend>
-    <BaseOptionGroup v-model="mode" :options="options" :name="name" label="분석 기간 바로 고르기" />
-
-    <div v-if="mode === 'custom'" class="flex flex-wrap items-end gap-2">
-      <BaseInput
-        label="시작일"
-        type="date"
-        :model-value="model.periodStart"
-        :min="earliest"
-        :max="today"
-        @update:model-value="setStart"
-      />
-      <span class="pb-2.5 text-ink-soft" aria-hidden="true">~</span>
-      <BaseInput
-        label="종료일"
-        type="date"
-        :model-value="model.periodEnd"
-        :min="earliest"
-        :max="today"
-        @update:model-value="setEnd"
-      />
+    <legend class="sr-only">분석 기간</legend>
+    <span class="text-label font-semibold text-ink" aria-hidden="true">분석 기간</span>
+    <BaseOptionGroup
+      v-model="mode"
+      :options="options"
+      :name="name"
+      label="분석 기간 바로 고르기"
+      variant="chip"
+    />
+    <div class="flex items-center gap-1.5">
+      <div class="w-35">
+        <BaseInput
+          type="date"
+          aria-label="시작일"
+          :model-value="model.periodStart"
+          :min="earliest"
+          :max="today"
+          @update:model-value="setDate('periodStart', $event)"
+        />
+      </div>
+      <span class="text-sm text-ink-soft" aria-hidden="true">~</span>
+      <div class="w-35">
+        <BaseInput
+          type="date"
+          aria-label="종료일"
+          :model-value="model.periodEnd"
+          :min="earliest"
+          :max="today"
+          @update:model-value="setDate('periodEnd', $event)"
+        />
+      </div>
     </div>
-
-    <p v-if="error" class="text-sm text-danger-ink" role="alert">{{ error }}</p>
-    <p v-else-if="summary" class="text-sm text-ink-soft">{{ summary }}</p>
+    <p v-if="error" class="ml-auto text-xs text-danger-ink" role="alert">{{ error }}</p>
+    <p v-else class="ml-auto text-xs text-ink-muted">{{ hint }}</p>
   </fieldset>
 </template>

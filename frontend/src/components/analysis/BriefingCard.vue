@@ -1,21 +1,26 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 import { normalizeBriefing } from '@/api/analyses'
-import type { RawBriefing } from '@/types/analysis'
-import { useAiJob } from '@/composables/useAiJob'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseChip from '@/components/common/BaseChip.vue'
+import { useAiJob } from '@/composables/useAiJob'
+import type { RawBriefing } from '@/types/analysis'
+import AnalysisCardTitle from './AnalysisCardTitle.vue'
 import BriefingResult from './BriefingResult.vue'
 
-// S-10 AI 브리핑. 서버가 계산한 점수를 AI 가 풀어 쓴 해석·불확실성·확인 질문을 보여 준다.
+// S-10 AI 브리핑(Figma "AI 브리핑"). 서버가 계산한 점수를 AI 가 풀어 쓴 해석·불확실성·확인 질문을 보여 준다.
 // 이전 결과를 다시 불러올 API 가 없고 재요청마다 호출 한도를 쓰므로(화면 설계서 확인 필요 8번),
 // 화면에 들어올 때 자동으로 요청하지 않고 버튼을 눌렀을 때만 요청한다.
-// AI 가 실패해도 점수·4분면·표는 이 카드 밖에 그대로 보인다.
+// AI 가 실패해도 점수·4분면·표는 이 카드 밖에 그대로 보인다. 아래 "실험 제안 받기 →"는 S-12 로 간다.
 interface Props {
   analysisId: number
   /** 최신 분석일 때만 요청할 수 있다 */
   current?: boolean
+  /** "실험 제안 받기 →"가 가는 곳(고른 직무를 같이 넘긴다) */
+  proposalTo: RouteLocationRaw
 }
 
 const { analysisId, current = true } = defineProps<Props>()
@@ -41,31 +46,38 @@ function request() {
 </script>
 
 <template>
-  <BaseCard title="AI 브리핑">
-    <div class="flex flex-col gap-3">
+  <BaseCard gap="md">
+    <template #header>
+      <AnalysisCardTitle title="AI 브리핑">
+        <BaseChip v-if="briefing" tone="success">AI 분석이 끝났어요.</BaseChip>
+      </AnalysisCardTitle>
+    </template>
+
+    <BriefingResult v-if="briefing" :briefing="briefing" />
+    <div v-else class="flex flex-wrap items-center gap-3">
       <p class="text-sm text-ink-soft">
         서버가 계산한 점수를 AI가 풀어서 설명해 드려요. 점수는 AI가 바꾸지 않아요.
       </p>
+      <BaseButton size="frame" :disabled="!current || busy" :loading="busy" @click="request">
+        AI 브리핑 받기
+      </BaseButton>
+    </div>
+    <p v-if="!current" class="text-xs text-ink-soft">
+      기록이 바뀐 분석에서는 받을 수 없어요. 먼저 다시 분석해 주세요.
+    </p>
 
-      <div class="flex flex-wrap items-center gap-3">
-        <BaseButton v-if="!briefing" :disabled="!current || busy" :loading="busy" @click="request">
-          AI 브리핑 받기
-        </BaseButton>
-        <RouterLink :to="{ name: 'ExperimentProposal' }" class="text-sm text-primary-600">
-          실험 제안 받기
-        </RouterLink>
-      </div>
-      <p v-if="!current" class="text-sm text-ink-soft">
-        기록이 바뀐 분석에서는 받을 수 없어요. 먼저 다시 분석해 주세요.
+    <AiStatus
+      v-if="!briefing"
+      :status="ai.status.value"
+      :error="ai.error.value ?? undefined"
+      @retry="ai.retry()"
+    />
+
+    <div class="flex flex-wrap items-center gap-3">
+      <p class="text-xs text-ink-muted">
+        AI가 실패하거나 시간이 오래 걸려도 점수·4분면·표는 그대로 보여요.
       </p>
-
-      <AiStatus
-        :status="ai.status.value"
-        :error="ai.error.value ?? undefined"
-        @retry="ai.retry()"
-      />
-
-      <BriefingResult v-if="briefing" :briefing="briefing" />
+      <BaseButton class="ml-auto" size="frame" :to="proposalTo">실험 제안 받기 →</BaseButton>
     </div>
   </BaseCard>
 </template>

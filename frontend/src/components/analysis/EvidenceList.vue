@@ -8,7 +8,7 @@ import type { EvidenceItem } from '@/types/analysis'
 import type { ApiError } from '@/types/api'
 import EvidenceListItem from './EvidenceListItem.vue'
 
-// S-11 근거 목록: 불러오는 중 · 오류(다시 시도) · 비어 있음(기록하러 가기) · 목록.
+// S-11 근거 목록: 불러오는 중 · 오류(다시 시도) · 비어 있음(기록하러 가기) · 카드 목록(간격 14).
 interface Props {
   items: EvidenceItem[]
   loading: boolean
@@ -29,24 +29,23 @@ const router = useRouter()
     :message="error.status === 404 ? '이 직무의 근거를 찾을 수 없어요.' : error.message"
     :request-id="error.requestId"
   >
-    <BaseButton v-if="error.status !== 404" variant="secondary" size="sm" @click="$emit('retry')">
+    <BaseButton
+      v-if="error.status !== 404"
+      variant="outline"
+      size="frame-sm"
+      @click="$emit('retry')"
+    >
       다시 시도
     </BaseButton>
   </LoadError>
 
   <BaseEmpty v-else-if="items.length === 0" message="아직 근거가 없어요.">
-    <BaseButton variant="secondary" @click="router.push({ name: 'ExperienceNew' })">
+    <BaseButton variant="outline" size="frame" @click="router.push({ name: 'ExperienceNew' })">
       기록하러 가기
     </BaseButton>
   </BaseEmpty>
 
-  <ul v-else class="flex flex-col">
-    <li
-      v-for="item in items"
-      :key="item.key"
-      class="border-t border-line-card py-3 first:border-t-0 first:pt-0"
-    >
-      <EvidenceListItem :item="item" />
-    </li>
+  <ul v-else class="m-0 flex list-none flex-col gap-3.5 p-0">
+    <li v-for="item in items" :key="item.key"><EvidenceListItem :item="item" /></li>
   </ul>
 </template>

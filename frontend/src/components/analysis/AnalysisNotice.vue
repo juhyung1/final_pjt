@@ -1,28 +1,30 @@
 <script setup lang="ts">
+import BaseChip from '@/components/common/BaseChip.vue'
 import { cn } from '@/utils/cn'
 
-// S-10 위쪽 안내 띠. warning 은 노란 안내, danger 는 빨간 글자(연한 빨간 배경 토큰이 아직 없어 테두리로 구분).
+// S-10 위쪽 안내 띠(Figma "오래됨(STALE) 안내"): 칩 + 굵은 한 줄 + 오른쪽 끝 버튼. 안쪽 여백 18×14, 모서리 10, 간격 12.
+// warning 은 노란 안내(오래됨), danger 는 연한 빨강(무효·실패).
 interface Props {
   tone: 'warning' | 'danger'
+  chip?: string
 }
 
-defineProps<Props>()
+const { chip = '' } = defineProps<Props>()
 
 const TONE_CLASSES = {
-  warning: 'border-notice-line bg-warning-50 text-warning-600',
-  danger: 'border-danger-line bg-white text-danger-ink',
+  warning: 'border-notice-line bg-notice-bg text-warning-600',
+  danger: 'border-danger-line bg-danger-50 text-danger-ink',
 } as const
 </script>
 
 <template>
-  <p
+  <div
     :class="
-      cn(
-        'flex flex-wrap items-center justify-between gap-3 rounded-row border px-4 py-3 text-sm',
-        TONE_CLASSES[tone],
-      )
+      cn('flex flex-wrap items-center gap-3 rounded-row border px-4.5 py-3.5', TONE_CLASSES[tone])
     "
   >
-    <slot />
-  </p>
+    <BaseChip v-if="chip" :tone="tone === 'warning' ? 'alert' : 'danger'">{{ chip }}</BaseChip>
+    <p class="min-w-0 text-sm font-semibold"><slot /></p>
+    <div v-if="$slots.action" class="ml-auto flex items-center"><slot name="action" /></div>
+  </div>
 </template>
