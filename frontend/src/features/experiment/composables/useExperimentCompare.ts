@@ -1,12 +1,11 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
-import { getCompare, hasAnyChange, holdReasonText, quadrantInfo, scoreText } from '@/api/compare'
+import { getCompare, hasAnyChange, holdReasonText } from '@/api/compare'
 import { getExperiment } from '@/api/experiments'
 import type { ApiError } from '@/types/api'
-import type { Compare, CompareEvidence, CompareSnapshot, Pair } from '@/types/compare'
+import type { Compare, CompareEvidence, CompareSnapshot } from '@/types/compare'
 import type { Experiment } from '@/types/experiment'
-import type { CompareRow } from '../types/view'
 
 /** 비교할 수 없는 이유: 'reanalyzing'(회고 후 분석이 아직 없음) | 'no-before'(시작 전 분석이 없음) | ''(비교 가능) */
 export type CompareBlocked = 'reanalyzing' | 'no-before' | ''
@@ -14,15 +13,11 @@ export type CompareBlocked = 'reanalyzing' | 'no-before' | ''
 // 분석 뒤에 근거 기록을 고치면 STALE, 지우면 INVALIDATED 가 된다.
 const UNRELIABLE = ['STALE', 'INVALIDATED']
 
-function pick(pair: Pair<number | null>) {
-  return { before: scoreText(pair.before), after: scoreText(pair.after) }
-}
-
-/** 분석 기간을 "MM/DD~MM/DD" 로. 기간이 없으면 빈 문자열. */
+/** 분석 기간을 "MM/DD - MM/DD"(Figma 칩 "전 12/01 - 12/14")로. 기간이 없으면 빈 문자열. */
 export function periodText(snapshot: CompareSnapshot | null | undefined): string {
   const fmt = (text: string) => text.slice(5, 10).replace('-', '/')
   return snapshot?.periodStart && snapshot.periodEnd
-    ? `${fmt(snapshot.periodStart)}~${fmt(snapshot.periodEnd)}`
+    ? `${fmt(snapshot.periodStart)} - ${fmt(snapshot.periodEnd)}`
     : ''
 }
 
@@ -99,20 +94,7 @@ export function useExperimentCompare() {
 
   const changed = computed(() => (compare.value ? hasAnyChange(compare.value) : false))
   const role = computed(() => compare.value?.role ?? null)
-
-  const rows = computed<CompareRow[]>(() => {
-    const r = role.value
-    if (!r) return []
-    return [
-      { key: 'experience', label: '해본 정도', ...pick(r.experience), change: r.experienceChange },
-      {
-        key: 'preference',
-        label: '다시 하고 싶은 정도',
-        ...pick(r.preference),
-        change: r.preferenceChange,
-      },
-    ]
-  })
+  const roles = computed(() => compare.value?.roles ?? [])
 
   // 점수가 미확인인 이유. 전·후 이유가 같으면 한 번만 보여 준다.
   const holdNotes = computed(() => {
@@ -130,9 +112,6 @@ export function useExperimentCompare() {
       (s) => s !== undefined && UNRELIABLE.includes(s),
     ),
   )
-
-  const beforeQuadrant = computed(() => quadrantInfo(role.value?.quadrant.before))
-  const afterQuadrant = computed(() => quadrantInfo(role.value?.quadrant.after))
 
   // 새 근거를 눌렀을 때 가는 곳: 경험·체크인은 경험 상세(S-08), 회고는 실험 상세(S-14).
   function evidenceLink(item: CompareEvidence) {
@@ -166,11 +145,9 @@ export function useExperimentCompare() {
     blocked,
     changed,
     role,
-    rows,
+    roles,
     holdNotes,
     unreliable,
-    beforeQuadrant,
-    afterQuadrant,
     proposalLink,
     roleCardLink,
     load,

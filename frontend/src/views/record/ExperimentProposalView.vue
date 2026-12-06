@@ -4,14 +4,15 @@ import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
+import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
-import ExperimentPageShell from '@/components/experiment/ExperimentPageShell.vue'
 import ProposalCard from '@/components/experiment/ProposalCard.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useExperimentProposals } from '@/features/experiment/composables/useExperimentProposals'
 
-// S-12 AI 실험 제안. 직무 선택·AI 요청·제안 읽기는 useExperimentProposals 가 맡고 이 파일은 화면을 조립한다.
+// S-12 실험 제안(AI 실험 제안). 직무 선택·AI 요청·제안 읽기는 useExperimentProposals 가 맡고 이 파일은 화면을 조립한다.
+// S-10 "실험 제안 받기 →"가 ?jobRoleId= 로 직무를 넘기면 그 직무가 미리 골라진다.
 const router = useRouter()
 const page = useExperimentProposals()
 const {
@@ -23,6 +24,7 @@ const {
   rolesError,
   busy,
   proposals,
+  availableMinutes,
   proposalsLoading,
   proposalsLoaded,
   proposalsError,
@@ -32,15 +34,16 @@ const {
 </script>
 
 <template>
-  <ExperimentPageShell>
-    <header>
-      <h1 class="font-heading text-display font-bold text-ink">AI 실험 제안</h1>
-      <p class="mt-1 text-sm text-ink-muted">{{ basis }}</p>
-    </header>
+  <div class="flex w-full flex-col gap-6">
+    <BasePageHeader
+      eyebrow="실험 · AI 제안"
+      title="실험 제안"
+      description="내 가용 시간에 맞는 실험 1-2개를 받아, 고쳐서 수락해요."
+    />
 
-    <BaseCard>
-      <div class="flex flex-wrap items-end gap-3">
-        <div class="min-w-0 flex-1 basis-56">
+    <BaseCard padding="sm" gap="md">
+      <div class="flex flex-wrap items-end gap-4">
+        <div class="w-55 shrink-0">
           <!-- 제안을 받는 동안에는 직무를 못 바꾸게 한다. 바꾸면 이전 직무의 제안이 새 직무 이름 아래 뜬다. -->
           <BaseSelect
             :model-value="jobRoleId"
@@ -61,7 +64,13 @@ const {
             </option>
           </BaseSelect>
         </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <p class="text-xs font-semibold text-ink-muted">기준</p>
+          <p class="text-body-md font-semibold text-ink">{{ basis }}</p>
+        </div>
         <BaseButton
+          :variant="proposalsLoaded || ai.status.value !== 'idle' ? 'outline' : 'primary'"
+          size="frame"
           :loading="busy"
           :disabled="proposalsLoading || !jobRoleId"
           @click="page.requestProposals"
@@ -90,12 +99,19 @@ const {
     >
       <BaseButton
         v-if="proposalsError.status !== 404 && aiJobId"
-        variant="secondary"
+        variant="outline"
+        size="frame"
         @click="page.loadProposals(aiJobId)"
       >
         다시 시도
       </BaseButton>
-      <BaseButton v-else variant="secondary" :disabled="!jobRoleId" @click="page.requestProposals">
+      <BaseButton
+        v-else
+        variant="outline"
+        size="frame"
+        :disabled="!jobRoleId"
+        @click="page.requestProposals"
+      >
         새로 받기
       </BaseButton>
     </LoadError>
@@ -104,22 +120,27 @@ const {
       v-else-if="proposalsLoaded && proposals.length === 0"
       message="이번에는 맞는 제안을 만들지 못했어요."
     >
-      <BaseButton :disabled="!jobRoleId" @click="page.requestProposals">다시 제안 받기</BaseButton>
+      <BaseButton size="frame" :disabled="!jobRoleId" @click="page.requestProposals"
+        >다시 제안 받기</BaseButton
+      >
     </BaseEmpty>
 
-    <ul v-else-if="proposals.length" class="flex flex-col gap-4">
-      <li v-for="proposal in proposals" :key="proposal.id">
+    <ul v-else-if="proposals.length" class="m-0 grid list-none gap-5 p-0 lg:grid-cols-2">
+      <li v-for="(proposal, i) in proposals" :key="proposal.id" class="flex">
         <ProposalCard
+          class="w-full"
+          :index="i + 1"
           :proposal="proposal"
+          :available-minutes="availableMinutes"
           @accepted="page.onAccepted"
           @forbidden="router.push('/')"
         />
       </li>
     </ul>
 
-    <p class="text-center text-sm text-ink-muted">
+    <div class="flex items-center gap-2.5 text-sm text-ink-soft">
       직접 정하고 싶다면
-      <RouterLink class="text-primary-600" :to="writeLink">직접 작성하기</RouterLink>
-    </p>
-  </ExperimentPageShell>
+      <BaseButton variant="outline" size="frame" :to="writeLink">직접 작성하기</BaseButton>
+    </div>
+  </div>
 </template>

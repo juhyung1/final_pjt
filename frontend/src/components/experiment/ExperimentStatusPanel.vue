@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import type { FactRow } from '@/features/experiment/types/view'
 import type { Experiment } from '@/types/experiment'
 import ExperimentFacts from './ExperimentFacts.vue'
 
-// S-14 상태별 영역: 계획이면 시작, 진행 중이면 중단·회고, 완료면 회고 내용과 전후 비교, 중단이면 사유.
+// S-14 상태별 영역(Figma "상태별 버튼": 연한 바탕 카드, 안쪽 여백 24·간격 10). 왼쪽에 "지금은 ○○이에요", 오른쪽에 그 상태에서 누를 수 있는 버튼.
+//   계획: 시작하기 / 진행 중: 중단하기·회고 쓰고 완료하기(S-15) / 완료: 회고 보기(S-15)·전후 비교 보기(S-16) / 중단: 사유만.
+// 완료한 실험의 회고 내용은 Figma 에 없어서(추가 제작 필요) 카드 아래에 그대로 둔다.
 interface Props {
   experiment: Experiment
   starting?: boolean
@@ -16,7 +16,12 @@ interface Props {
 const { experiment, starting = false } = defineProps<Props>()
 defineEmits<{ (e: 'start'): void; (e: 'stop'): void }>()
 
-const router = useRouter()
+const STATE_TEXT: Record<string, string> = {
+  PLANNED: '지금은 계획 상태예요',
+  IN_PROGRESS: '지금은 진행 중이에요',
+  COMPLETED: '지금은 완료 상태예요',
+  STOPPED: '지금은 중단 상태예요',
+}
 
 const retro = computed(() => experiment.retrospective)
 // http(s) 로 시작하는 링크만 누를 수 있게 한다.
@@ -47,42 +52,54 @@ const retroRows = computed<FactRow[]>(() => {
 </script>
 
 <template>
-  <BaseCard v-if="experiment.status === 'PLANNED'" title="다음 단계">
-    <p class="text-ink-muted">준비가 되면 시작하고, 끝나면 회고를 남겨 완료해요.</p>
-    <div class="flex flex-wrap justify-end gap-2">
-      <BaseButton :loading="starting" @click="$emit('start')">시작하기</BaseButton>
+  <section
+    class="flex flex-wrap items-center gap-2.5 rounded-lg border border-line-card bg-surface-soft p-6"
+  >
+    <div class="flex min-w-0 flex-1 flex-col gap-1">
+      <p class="m-0 text-body-md font-semibold text-ink">{{ STATE_TEXT[experiment.status] }}</p>
+      <p
+        v-if="experiment.status === 'STOPPED'"
+        class="m-0 text-label text-ink-soft wrap-anywhere whitespace-pre-wrap"
+      >
+        {{
+          experiment.stopReason
+            ? `중단 사유: ${experiment.stopReason}`
+            : '중단한 사유를 적지 않았어요.'
+        }}
+      </p>
     </div>
-  </BaseCard>
-
-  <BaseCard v-else-if="experiment.status === 'IN_PROGRESS'" title="진행 중이에요">
-    <p class="text-ink-muted">회고를 저장하면 실험이 완료돼요.</p>
-    <div class="flex flex-wrap justify-end gap-2">
-      <BaseButton variant="secondary" @click="$emit('stop')">중단하기</BaseButton>
-      <BaseButton @click="router.push({ name: 'ExperimentRetro', params: { id: experiment.id } })">
+    <template v-if="experiment.status === 'PLANNED'">
+      <BaseButton size="frame" :loading="starting" @click="$emit('start')">시작하기</BaseButton>
+    </template>
+    <template v-else-if="experiment.status === 'IN_PROGRESS'">
+      <BaseButton variant="outline-danger" size="frame" @click="$emit('stop')">중단하기</BaseButton>
+      <BaseButton size="frame" :to="{ name: 'ExperimentRetro', params: { id: experiment.id } }">
         회고 쓰고 완료하기
       </BaseButton>
-    </div>
-  </BaseCard>
-
-  <template v-else-if="experiment.status === 'COMPLETED'">
-    <BaseCard title="회고">
-      <ExperimentFacts v-if="retro" :rows="retroRows" />
-      <p v-else class="text-ink-muted">회고 내용을 찾지 못했어요.</p>
-    </BaseCard>
-    <div class="flex flex-wrap justify-end gap-2">
+    </template>
+    <template v-else-if="experiment.status === 'COMPLETED'">
       <BaseButton
-        variant="secondary"
-        @click="router.push({ name: 'ExperimentCompare', params: { id: experiment.id } })"
+        variant="outline"
+        size="frame"
+        :to="{ name: 'ExperimentRetro', params: { id: experiment.id } }"
+      >
+        회고 보기
+      </BaseButton>
+      <BaseButton
+        variant="outline"
+        size="frame"
+        :to="{ name: 'ExperimentCompare', params: { id: experiment.id } }"
       >
         전후 비교 보기
       </BaseButton>
-    </div>
-  </template>
-
-  <BaseCard v-else-if="experiment.status === 'STOPPED'" title="중단했어요">
-    <p v-if="experiment.stopReason" class="break-words whitespace-pre-wrap">
-      {{ experiment.stopReason }}
-    </p>
-    <p v-else class="text-ink-muted">중단한 사유를 적지 않았어요.</p>
-  </BaseCard>
+    </template>
+  </section>
+  <section
+    v-if="experiment.status === 'COMPLETED'"
+    class="flex flex-col gap-4.5 rounded-lg border border-line-card bg-surface p-6"
+  >
+    <h2 class="font-heading text-lg text-ink">회고</h2>
+    <ExperimentFacts v-if="retro" :rows="retroRows" />
+    <p v-else class="text-sm text-ink-muted">회고 내용을 찾지 못했어요.</p>
+  </section>
 </template>

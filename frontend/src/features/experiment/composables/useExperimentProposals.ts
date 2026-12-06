@@ -2,11 +2,13 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listProposals } from '@/api/experiments'
+import { getLatestAnalysis } from '@/api/analyses'
 import { listJobRoles } from '@/api/jobRoles'
 import { useAiJob } from '@/composables/useAiJob'
 import type { ApiError } from '@/types/api'
 import type { JobRoleOption } from '@/types/experience'
 import type { Experiment, Proposal } from '@/types/experiment'
+import { shortDate } from '@/utils/analysisEvidence'
 
 const one = (value: unknown): string => (typeof value === 'string' ? value : '')
 
@@ -35,12 +37,21 @@ export function useExperimentProposals() {
     () => roles.value.find((r) => String(r.id) === jobRoleId.value)?.name ?? '',
   )
 
+  // "12/14 분석 · 백엔드 · 주 120분"의 앞부분: 가장 최근 분석의 기준 날짜. 분석이 없거나 못 읽어도 제안은 받을 수 있다.
+  const analysisDate = ref('')
+
   onMounted(async () => {
     try {
       roles.value = await listJobRoles()
     } catch {
       // 직무 목록을 못 받으면 직무를 고를 수 없어서 제안도 받을 수 없다(백엔드가 직무를 필수로 받는다).
       rolesError.value = true
+    }
+    try {
+      const latest = await getLatestAnalysis()
+      analysisDate.value = latest ? shortDate(latest.periodEnd) : ''
+    } catch {
+      analysisDate.value = ''
     }
   })
 
@@ -153,9 +164,9 @@ export function useExperimentProposals() {
   }
 
   const basis = computed(() => {
-    const parts = [
-      roleName.value ? `기준: ${roleName.value}` : '직무를 고르면 그 직무에 맞춰 제안해요',
-    ]
+    if (!roleName.value) return '직무를 고르면 그 직무에 맞춰 제안해요'
+    const parts = [roleName.value]
+    if (analysisDate.value) parts.unshift(`${analysisDate.value} 분석`)
     if (availableMinutes.value) parts.push(`주 ${availableMinutes.value}분`)
     return parts.join(' · ')
   })
@@ -174,6 +185,7 @@ export function useExperimentProposals() {
     proposalsError,
     writeLink,
     basis,
+    availableMinutes,
     onRoleChange,
     loadProposals,
     requestProposals,

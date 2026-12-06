@@ -1,36 +1,52 @@
 <script setup lang="ts">
-import BaseCard from '@/components/common/BaseCard.vue'
+import { computed } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
+import { statusInfo } from '@/api/experiments'
+import BaseButton from '@/components/common/BaseButton.vue'
 import type { Experiment } from '@/types/experiment'
-import ExperimentStatusBadge from './ExperimentStatusBadge.vue'
+import { experimentSummary } from '@/utils/experimentSummary'
 
-// S-13 목록의 실험 한 줄. 카드 어디를 눌러도 상세로 가도록 링크를 카드 전체로 넓힌다(after 가상 요소).
+// S-13 목록의 실험 한 줄(Figma "실험 / 계획"·"진행 중"·"완료"·"중단": 안쪽 여백 24, 간격 24, 모서리 12).
+// 왼쪽 상태 상자, 가운데 제목(Jalnan 2 21px)과 파란 보조 줄, 오른쪽 이동 버튼. 진행 중만 파란 "이어서 하기"이고
+// 계획·중단은 "실험 상세", 완료는 "회고 보기"(S-15)로 간다. 제목도 상세(S-14)로 가는 링크다.
 interface Props {
   item: Experiment
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+
+const detail = computed<RouteLocationRaw>(() => ({
+  name: 'ExperimentDetail',
+  params: { id: props.item.id },
+}))
+const action = computed(() => {
+  if (props.item.status === 'IN_PROGRESS') {
+    return { label: '이어서 하기', variant: 'primary' as const, to: detail.value }
+  }
+  if (props.item.status === 'COMPLETED') {
+    return {
+      label: '회고 보기',
+      variant: 'plain' as const,
+      to: { name: 'ExperimentRetro', params: { id: props.item.id } } as RouteLocationRaw,
+    }
+  }
+  return { label: '실험 상세', variant: 'plain' as const, to: detail.value }
+})
 </script>
 
 <template>
-  <BaseCard
-    as="article"
-    class="relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
-  >
-    <div class="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-      <ExperimentStatusBadge :status="item.status" />
-      <span v-if="item.jobRoleName">{{ item.jobRoleName }}</span>
-      <template v-if="item.budgetMinutes">
-        <span aria-hidden="true">·</span>
-        <span>{{ item.budgetMinutes }}분</span>
-      </template>
+  <article class="flex items-center gap-6 rounded-lg border border-border bg-neutral-0 p-6">
+    <span class="shrink-0 rounded-md bg-primary-50 p-3 text-body-md font-bold text-blue-800">
+      {{ statusInfo(item.status).label }}
+    </span>
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+      <h2 class="m-0 font-heading text-title-md wrap-anywhere text-neutral-900">
+        <RouterLink class="text-inherit no-underline" :to="detail">{{ item.task }}</RouterLink>
+      </h2>
+      <p class="m-0 text-sm text-blue-800">{{ experimentSummary(item) }}</p>
     </div>
-    <h2 class="text-body-md font-medium text-ink">
-      <RouterLink
-        class="line-clamp-2 text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none"
-        :to="{ name: 'ExperimentDetail', params: { id: item.id } }"
-      >
-        {{ item.task }}
-      </RouterLink>
-    </h2>
-  </BaseCard>
+    <BaseButton :variant="action.variant" size="frame-lg" :to="action.to">
+      {{ action.label }}
+    </BaseButton>
+  </article>
 </template>

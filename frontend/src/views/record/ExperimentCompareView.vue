@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
 import AnalysisTimelineCard from '@/components/analysis/AnalysisTimelineCard.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import CompareBlocked from '@/components/experiment/CompareBlocked.vue'
 import CompareEvidenceList from '@/components/experiment/CompareEvidenceList.vue'
+import CompareHeader from '@/components/experiment/CompareHeader.vue'
 import CompareQuadrant from '@/components/experiment/CompareQuadrant.vue'
-import CompareScoreTable from '@/components/experiment/CompareScoreTable.vue'
+import CompareRolesTable from '@/components/experiment/CompareRolesTable.vue'
 import ExperimentLoadError from '@/components/experiment/ExperimentLoadError.vue'
 import ExperimentPageShell from '@/components/experiment/ExperimentPageShell.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -18,7 +18,6 @@ import {
 
 // S-16 전후 비교. 데이터는 useExperimentCompare 가 만들고 이 파일은 화면을 조립한다.
 // 아래에는 이 직무의 분석 이력을 잇는 "변화 흐름" 카드(AnalysisTimelineCard)가 따로 붙는다.
-const router = useRouter()
 const page = useExperimentCompare()
 const {
   id,
@@ -29,22 +28,20 @@ const {
   blocked,
   changed,
   role,
-  rows,
+  roles,
   holdNotes,
   unreliable,
-  beforeQuadrant,
-  afterQuadrant,
   proposalLink,
   roleCardLink,
 } = page
 
-const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3'
+const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
 </script>
 
 <template>
   <ExperimentPageShell
     :back-to="{ name: 'ExperimentDetail', params: { id } }"
-    back-label="← 실험 상세"
+    back-label="실험 상세"
   >
     <div v-if="loading && !experiment" class="flex justify-center p-10">
       <BaseSpinner size="lg" />
@@ -53,26 +50,12 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3'
     <ExperimentLoadError v-else-if="error && !experiment" :error="error" @retry="page.load" />
 
     <template v-else-if="experiment">
-      <header>
-        <h1 class="font-heading text-display font-bold text-ink">전후 비교</h1>
-        <p class="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-          <span class="font-medium break-words">{{ experiment.task }}</span>
-          <RouterLink
-            v-if="experiment.jobRoleId"
-            class="text-sm text-primary-600"
-            :to="{ name: 'JobDetail', params: { id: experiment.jobRoleId } }"
-          >
-            {{ experiment.jobRoleName || '직무 보기' }}
-          </RouterLink>
-        </p>
-        <p
-          v-if="compare && (periodText(compare.before) || periodText(compare.after))"
-          class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted"
-        >
-          <span v-if="periodText(compare.before)">전: {{ periodText(compare.before) }} 분석</span>
-          <span v-if="periodText(compare.after)">후: {{ periodText(compare.after) }} 분석</span>
-        </p>
-      </header>
+      <CompareHeader
+        :title="experiment.task"
+        :job-role-name="experiment.jobRoleName"
+        :before="periodText(compare?.before)"
+        :after="periodText(compare?.after)"
+      />
 
       <!-- 비교할 수 없을 때 -->
       <CompareBlocked
@@ -92,7 +75,7 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3'
         :message="error.status === 404 ? '비교할 분석을 찾을 수 없어요.' : error.message"
         :request-id="error.requestId"
       >
-        <BaseButton variant="secondary" @click="page.load">다시 시도</BaseButton>
+        <BaseButton variant="outline" size="frame" @click="page.load">다시 시도</BaseButton>
       </LoadError>
 
       <BaseEmpty v-else-if="compare && !role" message="이 직무의 비교 정보가 없어요." />
@@ -104,12 +87,13 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3'
         </p>
         <p v-if="!changed" :class="NOTICE" role="status">달라진 점이 아직 없어요.</p>
 
-        <CompareScoreTable :rows="rows" :hold-notes="holdNotes" />
         <CompareQuadrant
-          :before="beforeQuadrant"
-          :after="afterQuadrant"
+          :job-role-name="role.jobRoleName"
+          :before="role.quadrant.before"
+          :after="role.quadrant.after"
           :changed="role.quadrantChanged"
         />
+        <CompareRolesTable :roles="roles" :highlight-id="role.jobRoleId" :hold-notes="holdNotes" />
         <CompareEvidenceList
           v-if="compare.newEvidence.length"
           :items="compare.newEvidence"
@@ -117,7 +101,7 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3'
         />
       </template>
 
-      <!-- 변화 흐름(JL10 확장): 위쪽 비교와 따로 불러온다. 이 카드가 실패해도 비교는 그대로 보인다. -->
+      <!-- 변화 흐름(JL10 확장): 위쪽 비교와 따로 불러온다. 이 카드가 실패해도 비교는 그대로 보인다. Figma 에 없는 카드라 새 근거 아래에 둔다. -->
       <AnalysisTimelineCard
         v-if="experiment.jobRoleId"
         :job-role-id="experiment.jobRoleId"
@@ -126,14 +110,14 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3'
         :after-snapshot-id="experiment.afterSnapshotId"
       />
 
-      <div class="flex flex-wrap justify-end gap-2">
-        <BaseButton variant="secondary" @click="router.push({ name: 'Analysis' })">
-          분석 보기
-        </BaseButton>
-        <BaseButton variant="secondary" @click="router.push(roleCardLink)">
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <!-- 역할 희망 카드 만들기: Figma 버튼 줄에 없는 기능이라 줄 맨 왼쪽에 둔다(인벤토리 "추가 제작 필요"). -->
+        <BaseButton class="mr-auto" variant="ghost" size="sm" :to="roleCardLink">
           역할 희망 카드 만들기
         </BaseButton>
-        <BaseButton @click="router.push(proposalLink)">다음 실험 제안받기</BaseButton>
+        <BaseButton variant="ghost" :to="{ name: 'AnalysisProgress' }">진행 기록 보기</BaseButton>
+        <BaseButton variant="outline" size="frame" :to="{ name: 'Analysis' }">분석 보기</BaseButton>
+        <BaseButton size="frame" :to="proposalLink">다음 실험 제안받기 →</BaseButton>
       </div>
     </template>
   </ExperimentPageShell>

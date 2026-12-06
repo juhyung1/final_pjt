@@ -3,8 +3,10 @@ import { ref, useId } from 'vue'
 import { proposalEvidenceLabel } from '@/api/experiments'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import type { ProposalEvidence } from '@/types/experiment'
+import { proposalEvidenceSummary } from '@/utils/proposalEvidence'
 
-// 제안 카드의 근거 건수와 접고 펴는 근거 목록. 경험·체크인은 경험 기록(S-08)으로, 공고 문장은 공고 상세(S-20)로 잇는다.
+// 제안 카드의 근거 줄(Figma "근거 · 기록 2건 · 체크인 1건 · 보기 →")과 펴 보는 근거 목록.
+// 경험·체크인은 경험 기록(S-08)으로, 공고 문장은 공고 상세(S-20)로 잇는다.
 interface Props {
   evidence: ProposalEvidence[]
 }
@@ -16,19 +18,20 @@ const open = ref(false)
 </script>
 
 <template>
-  <div class="text-sm">
+  <div class="flex flex-col gap-2 text-label">
     <p class="flex items-center gap-2">
-      근거 {{ evidence.length }}건
+      <span class="font-semibold text-ink">근거</span>
+      <span class="text-ink-soft">{{ proposalEvidenceSummary(evidence) }}</span>
       <BaseTextButton
         v-if="evidence.length"
         :aria-expanded="open"
         :aria-controls="listId"
         @click="open = !open"
       >
-        {{ open ? '접기' : '보기' }}
+        {{ open ? '접기' : '보기 →' }}
       </BaseTextButton>
     </p>
-    <ul v-if="open" :id="listId" class="mt-2 flex list-disc flex-col gap-1 pl-4">
+    <ul v-if="open" :id="listId" class="m-0 flex list-disc flex-col gap-1 pl-4 text-sm">
       <li v-for="item in evidence" :key="item.key">
         <RouterLink
           v-if="item.experienceId != null"

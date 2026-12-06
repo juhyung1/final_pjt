@@ -19,9 +19,12 @@ const hint = computed(() => RETRY_INTENT_LEVELS.find((l) => l.value === model.va
 </script>
 
 <template>
-  <fieldset class="m-0 min-w-0 border-0 p-0" :disabled="disabled">
-    <legend class="mb-1 p-0 text-sm font-medium text-ink">{{ label }} (선택)</legend>
-    <div class="flex flex-wrap items-center gap-2">
+  <fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" :disabled="disabled">
+    <legend class="float-left mb-2 flex items-center gap-1.5 p-0">
+      <span class="text-label font-semibold text-ink">{{ label }}</span>
+      <span class="text-xs font-normal text-ink-muted">1 전혀 · 5 무척</span>
+    </legend>
+    <div class="flex clear-left flex-wrap items-center gap-2">
       <label v-for="level in RETRY_INTENT_LEVELS" :key="level.value" class="relative inline-flex">
         <input
           v-model="model"
@@ -32,7 +35,7 @@ const hint = computed(() => RETRY_INTENT_LEVELS.find((l) => l.value === model.va
           :aria-label="`${level.value}점, ${level.hint}`"
         />
         <span
-          class="inline-flex h-11 min-w-11 items-center justify-center rounded-control border border-line bg-white px-3 text-body-md font-semibold text-ink peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white peer-hover:bg-surface-soft peer-checked:peer-hover:bg-primary-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600"
+          class="inline-flex h-11 w-12 items-center justify-center rounded-control border border-line bg-surface text-body-md font-semibold text-ink peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white peer-hover:bg-surface-soft peer-checked:peer-hover:bg-primary-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600"
           aria-hidden="true"
         >
           {{ level.label }}
@@ -40,9 +43,7 @@ const hint = computed(() => RETRY_INTENT_LEVELS.find((l) => l.value === model.va
       </label>
       <BaseTextButton v-if="model !== null" @click="model = null">선택 안 함</BaseTextButton>
     </div>
-    <p class="mt-1 text-label text-ink-muted">
-      {{ hint || '1은 다시 하고 싶지 않아요, 5는 꼭 다시 하고 싶어요. 건너뛰어도 돼요.' }}
-    </p>
-    <p v-if="error" class="mt-1 text-label text-danger-ink" role="alert">{{ error }}</p>
+    <p v-if="hint" class="text-xs text-ink-muted">{{ hint }}</p>
+    <p v-if="error" class="text-label text-danger-600" role="alert">{{ error }}</p>
   </fieldset>
 </template>

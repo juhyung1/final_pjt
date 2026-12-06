@@ -106,5 +106,7 @@ export interface Compare {
   before: CompareSnapshot | null
   after: CompareSnapshot | null
   role: CompareRole | null
+  /** 비교한 두 분석의 모든 직무(S-16 "역할별 변화" 표). 요청한 직무는 role 과 같은 값이다. */
+  roles: CompareRole[]
   newEvidence: CompareEvidence[]
 }

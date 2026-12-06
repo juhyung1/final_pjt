@@ -1,5 +1,3 @@
-import type { ScoreChange } from '@/types/compare'
-
 // 실험 화면 안에서만 쓰는 화면용 타입.
 
 /** 라벨과 값을 한 줄씩 보여 주는 목록(계획·회고)의 한 줄. 값이 비면 emptyText 를 흐리게 보여 준다. */
@@ -19,13 +17,4 @@ export interface RetroFormValues {
   outputLink: string
   difficulty: string
   retryIntent: number | null
-}
-
-/** 전후 비교 표의 한 줄(두 축 중 하나). before·after 는 화면에 보이는 점수 글자("미확인" 포함)다. */
-export interface CompareRow {
-  key: 'experience' | 'preference'
-  label: string
-  before: string
-  after: string
-  change: ScoreChange
 }

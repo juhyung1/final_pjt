@@ -131,6 +131,7 @@ export function normalizeCompare(
     before: normalizeSnapshot(data?.before),
     after: normalizeSnapshot(data?.after),
     role,
+    roles,
     newEvidence,
   }
 }

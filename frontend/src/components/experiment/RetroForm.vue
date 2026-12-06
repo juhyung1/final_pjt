@@ -6,8 +6,9 @@ import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import type { RetroFormValues } from '@/features/experiment/types/view'
 import RetryIntentInput from './RetryIntentInput.vue'
 
-// S-15 회고 입력 폼. 값은 v-model 로 부모(useExperimentRetro)의 form 을 그대로 고친다.
+// S-15 회고 폼 카드(Figma "회고 폼": 안쪽 여백 24·간격 20). 값은 v-model 로 부모(useExperimentRetro)의 form 을 그대로 고친다.
 // conflict 는 저장하려는데 이미 진행 중이 아니라고 한 경우(409), formError 는 그 밖의 오류 한 줄이다.
+// 저장이 끝나면(saved) 입력칸을 잠가 두고 오른쪽에 코칭이 열린다. 결과물 링크는 서버가 한 개만 받아서 입력칸이 하나다("+ 링크 추가"는 백엔드 필요).
 interface Props {
   experimentId: string
   fieldErrors: Record<string, string>
@@ -15,6 +16,7 @@ interface Props {
   conflict?: string
   requestId?: string | null
   saving?: boolean
+  saved?: boolean
 }
 
 const {
@@ -23,16 +25,21 @@ const {
   conflict = '',
   requestId = null,
   saving = false,
+  saved = false,
 } = defineProps<Props>()
-defineEmits<{ (e: 'submit'): void; (e: 'cancel'): void; (e: 'edit', field: string): void }>()
+defineEmits<{ (e: 'submit'): void; (e: 'edit', field: string): void }>()
 const form = defineModel<RetroFormValues>({ required: true })
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" novalidate @submit.prevent="$emit('submit')">
+  <form
+    class="flex min-w-0 flex-col gap-5 rounded-lg border border-line-card bg-surface p-6"
+    novalidate
+    @submit.prevent="$emit('submit')"
+  >
     <div
       v-if="conflict"
-      class="rounded-row border border-danger-line bg-white p-3 text-sm text-danger-ink"
+      class="rounded-row border border-danger-line bg-danger-50 p-3 text-sm text-danger-ink"
       role="alert"
     >
       <p>{{ conflict }}</p>
@@ -47,7 +54,7 @@ const form = defineModel<RetroFormValues>({ required: true })
     </div>
     <div
       v-else-if="formError"
-      class="rounded-row border border-danger-line bg-white p-3 text-sm text-danger-ink"
+      class="rounded-row border border-danger-line bg-danger-50 p-3 text-sm text-danger-ink"
       role="alert"
     >
       <p>{{ formError }}</p>
@@ -58,43 +65,44 @@ const form = defineModel<RetroFormValues>({ required: true })
       v-model="form.actual"
       label="실제로 한 일"
       required
-      rows="5"
+      rows="3"
+      class="min-h-24"
+      placeholder="실제로 한 일을 적어 주세요 (여러 줄)"
       :maxlength="RETRO_ACTUAL_MAX"
       :error="fieldErrors.actual"
-      :disabled="saving"
+      :disabled="saving || saved"
       @input="$emit('edit', 'actual')"
     />
     <BaseInput
       v-model="form.outputLink"
-      label="결과물 링크 (선택)"
+      label="결과물 링크"
       type="url"
       inputmode="url"
       placeholder="https://"
       :maxlength="RETRO_LINK_MAX"
       :error="fieldErrors.outputLink"
-      :disabled="saving"
+      :disabled="saving || saved"
       @input="$emit('edit', 'outputLink')"
     />
     <BaseTextarea
       v-model="form.difficulty"
-      label="어려웠던 점 (선택)"
+      label="어려웠던 점"
       rows="3"
+      class="min-h-24"
+      placeholder="예: 예외 응답 형식을 정하는 게 어려웠어요"
       :maxlength="RETRO_DIFFICULTY_MAX"
       :error="fieldErrors.difficulty"
-      :disabled="saving"
+      :disabled="saving || saved"
       @input="$emit('edit', 'difficulty')"
     />
     <RetryIntentInput
       v-model="form.retryIntent"
       :error="fieldErrors.retryIntent"
-      :disabled="saving"
+      :disabled="saving || saved"
     />
 
-    <div class="flex flex-wrap justify-end gap-2">
-      <BaseButton variant="secondary" :disabled="saving" @click="$emit('cancel')">취소</BaseButton>
-      <BaseButton type="submit" :loading="saving" :disabled="!!conflict"
-        >저장하고 완료하기</BaseButton
-      >
-    </div>
+    <BaseButton type="submit" size="frame" block :loading="saving" :disabled="!!conflict || saved">
+      저장하고 완료하기
+    </BaseButton>
   </form>
 </template>

@@ -9,7 +9,7 @@ interface Handlers {
 }
 
 /**
- * S-12 제안 카드 하나의 입력값과 수락. 할 일·시간을 카드 안에서 고칠 수 있고, 고쳤으면 "수정해서 수락", 아니면 "이대로 수락"이다.
+ * S-12 제안 카드 하나의 입력값과 수락. 할 일·시간을 카드 안에서 고칠 수 있고, "이대로 수락"(accept(true))은 고친 값을 버리고 제안 그대로, "수정해서 수락"(accept())은 고친 값을 보낸다.
  * 수락 요청에는 Idempotency-Key 를 붙인다. 응답이 끊겨 다시 눌러도 같은 키로 보내서 실험이 둘이 되지 않는다.
  */
 export function useProposalAccept(proposal: () => Proposal, handlers: Handlers) {
@@ -31,11 +31,15 @@ export function useProposalAccept(proposal: () => Proposal, handlers: Handlers) 
       form.budgetMinutes.trim() !== String(proposal().budgetMinutes ?? ''),
   )
 
-  async function accept() {
+  async function accept(asIs = false) {
     if (submitting.value || accepted.value) return
     formError.value = ''
+    if (asIs) {
+      form.task = proposal().task
+      form.budgetMinutes = String(proposal().budgetMinutes ?? '')
+    }
     const next = { task: form.task.trim(), budgetMinutes: Number(form.budgetMinutes) }
-    const edits: AcceptEdits | undefined = changed.value ? next : undefined
+    const edits: AcceptEdits | undefined = changed.value && !asIs ? next : undefined
     if (edits) {
       const problems = validatePlan(next)
       if (problems.length) {

@@ -4,6 +4,7 @@ import { toApiError } from '@/api/http'
 import { EXPERIMENT_STATUSES, listExperiments } from '@/api/experiments'
 import type { ApiError } from '@/types/api'
 import type { Experiment } from '@/types/experiment'
+import { useExperimentCounts } from './useExperimentCounts'
 
 export const PAGE_SIZE = 10
 
@@ -17,6 +18,7 @@ export function useExperimentList() {
   const route = useRoute()
   const router = useRouter()
 
+  const { counts, loadCounts } = useExperimentCounts()
   const items = ref<Experiment[]>([])
   const totalElements = ref(0)
   const loading = ref(false)
@@ -80,6 +82,7 @@ export function useExperimentList() {
       items.value = data.content
       totalElements.value = data.totalElements ?? data.content.length
       loaded.value = true
+      loadCounts()
       // 지워서 쪽수가 줄었을 때처럼 없는 쪽을 보고 있으면 마지막 쪽으로 옮긴다.
       if (data.content.length === 0 && page.value > 0 && totalElements.value > 0) {
         router.replace({
@@ -112,6 +115,7 @@ export function useExperimentList() {
   return {
     items,
     totalElements,
+    counts,
     loading,
     loaded,
     error,

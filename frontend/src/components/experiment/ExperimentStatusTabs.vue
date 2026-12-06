@@ -2,35 +2,43 @@
 import { EXPERIMENT_STATUSES } from '@/api/experiments'
 import { cn } from '@/utils/cn'
 
-// 실험 목록의 상태별 보기 탭. 눌린 탭은 aria-pressed 로 알린다. 전체는 값이 빈 문자열이다.
+// S-13 실험 상태 필터(Figma "실험 상태 필터"): 안쪽 여백 12·모서리 8 상자에 "전체 4"·"계획 1" 처럼 건수를 붙인다.
+// 고른 칸은 primary-600 바탕 흰 글자, 나머지는 primary-50 바탕 파란 글자(15px 굵게). 눌린 칸은 aria-pressed 로 알린다. 전체는 값이 빈 문자열이다.
 interface Props {
   modelValue: string
+  /** 상태별 건수. 모르는 값은 null(건수를 붙이지 않는다) */
+  counts?: Record<string, number | null>
 }
 
-const { modelValue } = defineProps<Props>()
+const { modelValue, counts = {} } = defineProps<Props>()
 defineEmits<{ (e: 'update:modelValue', value: string): void }>()
 
 const TABS = [{ value: '', label: '전체' }, ...EXPERIMENT_STATUSES]
+
+const textOf = (tab: { value: string; label: string }) => {
+  const count = counts[tab.value]
+  return count === null || count === undefined ? tab.label : `${tab.label} ${count}`
+}
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-2" role="group" aria-label="상태별 보기">
+  <div class="flex flex-wrap gap-3" role="group" aria-label="상태별 보기">
     <button
       v-for="tab in TABS"
       :key="tab.value"
       type="button"
       :class="
         cn(
-          'min-h-9 cursor-pointer rounded-full border px-4 py-1 text-sm',
+          'cursor-pointer rounded-md border-0 p-3 font-body text-body-md leading-normal font-bold',
           tab.value === modelValue
-            ? 'border-primary-600 bg-primary-50 font-semibold text-primary-600'
-            : 'border-line bg-white text-ink-soft hover:bg-surface-soft',
+            ? 'bg-primary-600 text-white'
+            : 'bg-primary-50 text-blue-800 hover:bg-primary-100',
         )
       "
       :aria-pressed="tab.value === modelValue"
       @click="$emit('update:modelValue', tab.value)"
     >
-      {{ tab.label }}
+      {{ textOf(tab) }}
     </button>
   </div>
 </template>
