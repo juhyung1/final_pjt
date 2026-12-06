@@ -22,7 +22,6 @@ const {
   markAllRead,
   startPolling,
   stopPolling,
-  resetNotifications,
 } = useNotifications()
 
 const open = ref(false)
@@ -36,11 +35,11 @@ useDismissible(
   () => button.value?.focus(),
 )
 
+// 알림 상태 비우기는 벨이 아니라 App.vue 가 계정이 바뀔 때 한다(로그아웃하면 벨이 먼저 사라진다).
 watch(
   () => auth.user?.id,
   (id) => {
-    if (id === undefined) resetNotifications()
-    else startPolling()
+    if (id !== undefined) startPolling()
   },
   { immediate: true },
 )

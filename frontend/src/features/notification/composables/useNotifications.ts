@@ -6,6 +6,7 @@ import {
   markNotificationRead,
 } from '@/api/notifications'
 import { notificationTarget } from '../notificationView'
+import { createRequestGuard } from '../requestGuard'
 import type { NotificationItem } from '../types/notification'
 import { useToast } from './useToast'
 
@@ -21,6 +22,8 @@ const isLoading = ref(false)
 const hasError = ref(false)
 let nextPage = 0
 let pollTimer: ReturnType<typeof setInterval> | undefined
+// 계정이 바뀌면(resetNotifications) 그 전에 보낸 요청의 응답은 버린다.
+const guard = createRequestGuard()
 
 const hasMore = computed(() => items.value.length < totalElements.value)
 
@@ -32,19 +35,21 @@ function replaceFirstPage(content: NotificationItem[], total: number) {
 
 /** 처음 쪽과 안 읽은 수를 다시 읽는다. announce 가 true 면 새로 생긴 AI 작업 알림을 토스트로도 알린다. */
 async function refresh(announce = false) {
+  const generation = guard.current()
   isLoading.value = true
   hasError.value = false
   try {
     const knownIds = new Set(items.value.map((item) => item.id))
     const [page, count] = await Promise.all([fetchNotifications(0, PAGE_SIZE), fetchUnreadCount()])
+    if (!guard.isCurrent(generation)) return
     replaceFirstPage(page.content, page.totalElements)
     unreadCount.value = count
     // 처음 읽을 때(knownIds 가 비었을 때)는 예전 알림을 새 알림으로 착각하지 않게 알리지 않는다.
     if (announce && knownIds.size > 0) announceNewAiResult(page.content, knownIds)
   } catch {
-    hasError.value = true
+    if (guard.isCurrent(generation)) hasError.value = true
   } finally {
-    isLoading.value = false
+    if (guard.isCurrent(generation)) isLoading.value = false
   }
 }
 
@@ -60,24 +65,28 @@ function announceNewAiResult(content: NotificationItem[], knownIds: Set<number>)
 
 async function loadMore() {
   if (isLoading.value || !hasMore.value) return
+  const generation = guard.current()
   isLoading.value = true
   try {
     const page = await fetchNotifications(nextPage, PAGE_SIZE)
+    if (!guard.isCurrent(generation)) return
     const known = new Set(items.value.map((item) => item.id))
     items.value = [...items.value, ...page.content.filter((item) => !known.has(item.id))]
     totalElements.value = page.totalElements
     nextPage += 1
   } catch {
-    hasError.value = true
+    if (guard.isCurrent(generation)) hasError.value = true
   } finally {
-    isLoading.value = false
+    if (guard.isCurrent(generation)) isLoading.value = false
   }
 }
 
 async function markRead(item: NotificationItem) {
   if (item.readAt) return
+  const generation = guard.current()
   try {
     const updated = await markNotificationRead(item.id)
+    if (!guard.isCurrent(generation)) return
     items.value = items.value.map((row) => (row.id === item.id ? updated : row))
     unreadCount.value = Math.max(0, unreadCount.value - 1)
   } catch {
@@ -86,20 +95,24 @@ async function markRead(item: NotificationItem) {
 }
 
 async function markAllRead() {
+  const generation = guard.current()
   try {
     await markAllNotificationsRead()
+    if (!guard.isCurrent(generation)) return
     const at = new Date().toISOString()
     items.value = items.value.map((row) => (row.readAt ? row : { ...row, readAt: at }))
     unreadCount.value = 0
   } catch {
-    hasError.value = true
+    if (guard.isCurrent(generation)) hasError.value = true
   }
 }
 
 /** 안 읽은 수가 바뀌었으면 목록도 다시 읽는다. */
 async function pollUnread() {
+  const generation = guard.current()
   try {
     const count = await fetchUnreadCount()
+    if (!guard.isCurrent(generation)) return
     if (count !== unreadCount.value) await refresh(true)
   } catch {
     // 네트워크가 잠깐 끊겨도 벨 숫자를 그대로 둔다.
@@ -117,9 +130,11 @@ function stopPolling() {
   pollTimer = undefined
 }
 
-/** 로그아웃·다른 계정 로그인 때 이전 계정의 알림이 남지 않게 비운다. */
+/** 로그아웃·다른 계정 로그인 때 이전 계정의 알림이 남지 않게 비우고, 아직 오지 않은 응답도 버리게 한다. */
 function resetNotifications() {
+  guard.invalidate()
   stopPolling()
+  isLoading.value = false
   items.value = []
   unreadCount.value = 0
   totalElements.value = 0
