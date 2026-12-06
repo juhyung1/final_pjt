@@ -25,11 +25,11 @@ const barWidth = computed(() => `${Math.max(0, Math.min(100, progress.rate))}%`)
         :aria-valuetext="`인증 ${progress.achieved}건, 목표 ${progress.targetCount}건`"
       >
         <div
-          class="h-full rounded-full bg-primary transition-all duration-300"
+          class="h-full rounded-full bg-primary-600 transition-all duration-300"
           :style="{ width: barWidth }"
         ></div>
       </div>
-      <p class="text-body-sm">
+      <p class="text-sm">
         인증 <strong>{{ progress.achieved }}</strong
         >건 / 목표 {{ progress.targetCount }}건 ({{ progress.rate }}%)
       </p>

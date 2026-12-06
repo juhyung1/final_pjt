@@ -3,7 +3,8 @@ import { createChallenge, imageError } from '@/api/challenges'
 import { toApiError } from '@/api/http'
 import type { ChallengeForm } from '@/types/challenge'
 
-type FormField = 'title' | 'description' | 'jobRoleId' | 'startDate' | 'endDate' | 'targetCount' | 'image'
+type FormField =
+  'title' | 'description' | 'jobRoleId' | 'startDate' | 'endDate' | 'targetCount' | 'image'
 
 // 서버 오류 코드 → 오류를 보여 줄 입력칸
 const FIELD_OF_CODE: Record<string, FormField> = {

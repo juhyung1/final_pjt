@@ -10,7 +10,7 @@ defineProps<Props>()
 defineEmits<{ (e: 'select', name: 'draft' | 'review'): void }>()
 
 const TAB =
-  'min-h-10 cursor-pointer border-0 border-b-2 bg-transparent px-4 py-2 text-body-sm font-semibold'
+  'min-h-10 cursor-pointer border-0 border-b-2 bg-transparent px-4 py-2 text-sm font-semibold'
 </script>
 
 <template>
@@ -18,7 +18,7 @@ const TAB =
     <button
       id="tab-draft"
       :class="
-        cn(TAB, !isReview ? 'border-primary text-primary-ink' : 'border-transparent text-ink-soft')
+        cn(TAB, !isReview ? 'border-primary-600 text-blue-800' : 'border-transparent text-ink-soft')
       "
       type="button"
       role="tab"
@@ -31,7 +31,7 @@ const TAB =
     <button
       id="tab-review"
       :class="
-        cn(TAB, isReview ? 'border-primary text-primary-ink' : 'border-transparent text-ink-soft')
+        cn(TAB, isReview ? 'border-primary-600 text-blue-800' : 'border-transparent text-ink-soft')
       "
       type="button"
       role="tab"

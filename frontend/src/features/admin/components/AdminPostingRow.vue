@@ -31,12 +31,17 @@ const STATUSES: Record<string, string> = {
 }
 
 const splitText = SPLITS[item.evalSplit ?? 'NONE'] || item.evalSplit
-const statusText = item.extractStatus ? STATUSES[item.extractStatus] || item.extractStatus : '실행 전'
+const statusText = item.extractStatus
+  ? STATUSES[item.extractStatus] || item.extractStatus
+  : '실행 전'
 </script>
 
 <template>
   <div class="flex flex-col gap-2 rounded-row border border-line p-4">
-    <RouterLink class="font-semibold text-primary" :to="{ name: 'PostingDetail', params: { id: item.id } }">
+    <RouterLink
+      class="font-semibold text-primary-600"
+      :to="{ name: 'PostingDetail', params: { id: item.id } }"
+    >
       {{ item.title }}
     </RouterLink>
     <p>{{ item.company }} · {{ item.jobRoleName }} · 마감 {{ item.expiresAt || '미정' }}</p>
@@ -51,7 +56,10 @@ const statusText = item.extractStatus ? STATUSES[item.extractStatus] || item.ext
       >
         AI 추출 실행
       </BaseButton>
-      <RouterLink class="text-primary" :to="{ name: 'AdminRequirement', query: { postingId: item.id } }">
+      <RouterLink
+        class="text-primary-600"
+        :to="{ name: 'AdminRequirement', query: { postingId: item.id } }"
+      >
         추출 검수
       </RouterLink>
     </div>

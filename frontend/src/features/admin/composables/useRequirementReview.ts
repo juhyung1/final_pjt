@@ -56,7 +56,8 @@ export function useRequirementReview(list: RequirementList) {
         payload.competencyId = Number(form.competencyId)
       }
     }
-    if (form.requirementType !== item.requirementType) payload.requirementType = form.requirementType
+    if (form.requirementType !== item.requirementType)
+      payload.requirementType = form.requirementType
     return { payload }
   }
 

@@ -29,9 +29,9 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
 
     <template v-else-if="result">
       <header class="flex flex-col gap-1">
-        <p class="text-body-sm text-ink-muted">멘토에게 공유된 직무 분석 (읽기 전용)</p>
+        <p class="text-sm text-ink-muted">멘토에게 공유된 직무 분석 (읽기 전용)</p>
         <h1 class="font-heading text-display font-bold text-ink">{{ result.jobRoleName }}</h1>
-        <p class="flex flex-wrap gap-x-4 gap-y-1 text-body-sm text-ink-muted">
+        <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
           <span>{{ result.sharedBy }}님이 공유했어요</span>
           <span>
             기간
@@ -44,7 +44,7 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
 
       <p
         v-if="isStale"
-        class="rounded-row bg-notice-soft px-4 py-3 text-body-sm text-notice-ink"
+        class="rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600"
         role="status"
       >
         작성 뒤 기록이 바뀌었어요. 지금 값과 다를 수 있어요.
@@ -53,8 +53,8 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
       <SharedScoreCard :result="result" :is-hold="isHold" :quadrant="quadrant" />
       <SharedExperienceList v-if="result.experiences" :experiences="result.experiences" />
 
-      <p class="text-body-sm text-ink-muted">{{ RANKING_NOTE }}</p>
-      <p class="text-body-sm text-ink-muted">
+      <p class="text-sm text-ink-muted">{{ RANKING_NOTE }}</p>
+      <p class="text-sm text-ink-muted">
         이 링크는 {{ dateTimeText(result.expiresAt) }}까지 볼 수 있어요.
       </p>
     </template>

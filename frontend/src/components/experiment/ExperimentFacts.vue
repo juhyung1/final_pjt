@@ -13,11 +13,11 @@ defineProps<Props>()
 <template>
   <dl class="m-0 flex flex-col gap-4">
     <div v-for="row in rows" :key="row.label" class="flex flex-col gap-1 sm:flex-row sm:gap-3">
-      <dt class="text-body-sm font-medium text-ink-muted sm:w-32 sm:shrink-0">{{ row.label }}</dt>
+      <dt class="text-sm font-medium text-ink-muted sm:w-32 sm:shrink-0">{{ row.label }}</dt>
       <dd :class="cn('m-0 min-w-0 flex-1 break-words', row.long && 'whitespace-pre-wrap')">
         <a
           v-if="row.value && row.href"
-          class="text-primary"
+          class="text-primary-600"
           :href="row.href"
           target="_blank"
           rel="noopener noreferrer"

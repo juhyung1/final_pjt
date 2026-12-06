@@ -842,7 +842,11 @@ export function checkHelperPosting(postingId) {
   const posting = postings.find((p) => p.id === Number(postingId))
   if (!posting) return error(404, 'POSTING_NOT_FOUND', '공고를 찾을 수 없어요.')
   if (posting.requirements.length === 0) {
-    return error(409, 'POSTING_REQUIREMENTS_EMPTY', '요구 역량을 검수하는 중인 공고라 AI 도우미를 쓸 수 없어요.')
+    return error(
+      409,
+      'POSTING_REQUIREMENTS_EMPTY',
+      '요구 역량을 검수하는 중인 공고라 AI 도우미를 쓸 수 없어요.',
+    )
   }
   return null
 }
@@ -853,7 +857,11 @@ export function postingHelperResult(postingId) {
   const reqs = posting?.requirements ?? []
   const gaps = reqs
     .filter((r) => !MY_SKILL_IDS.has(r.skillId))
-    .sort((a, b) => TYPE_RANK[a.requirementType] - TYPE_RANK[b.requirementType] || a.competencyId - b.competencyId)
+    .sort(
+      (a, b) =>
+        TYPE_RANK[a.requirementType] - TYPE_RANK[b.requirementType] ||
+        a.competencyId - b.competencyId,
+    )
     .slice(0, 3)
     .map((r) => ({
       competencyId: r.competencyId,
@@ -868,8 +876,12 @@ export function postingHelperResult(postingId) {
     return {
       question: `(가짜 예시) ${r.skillName}을(를) 써 본 경험을 말해 주세요.`,
       requirements: [{ id: r.id, name: r.skillName }],
-      experiences: experienceId ? [{ id: experienceId, name: HELPER_EXPERIENCES[experienceId] }] : [],
-      answerHint: experienceId ? `(가짜 예시) "${HELPER_EXPERIENCES[experienceId]}" 경험으로 답해 보세요.` : null,
+      experiences: experienceId
+        ? [{ id: experienceId, name: HELPER_EXPERIENCES[experienceId] }]
+        : [],
+      answerHint: experienceId
+        ? `(가짜 예시) "${HELPER_EXPERIENCES[experienceId]}" 경험으로 답해 보세요.`
+        : null,
     }
   })
   return {

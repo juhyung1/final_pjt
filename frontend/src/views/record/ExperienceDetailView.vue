@@ -28,7 +28,7 @@ const { record, loading, error, showUpdatedNotice, safeLink } = detail
   <div class="flex flex-col gap-6">
     <nav aria-label="이동">
       <RouterLink
-        class="inline-flex h-8 items-center pr-2 pl-1 text-body-sm font-semibold text-primary no-underline"
+        class="inline-flex h-8 items-center pr-2 pl-1 text-sm font-semibold text-primary-600 no-underline"
         :to="{ name: 'ExperienceList' }"
       >
         ‹ 경험 기록 목록
@@ -53,7 +53,7 @@ const { record, loading, error, showUpdatedNotice, safeLink } = detail
     <template v-else-if="record">
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-          <p class="text-caption font-semibold text-primary">경험 기록 · 상세</p>
+          <p class="text-xs font-semibold text-primary-600">경험 기록 · 상세</p>
           <h1
             class="line-clamp-2 font-heading text-display font-bold text-ink"
             :title="record.task"
@@ -74,13 +74,13 @@ const { record, loading, error, showUpdatedNotice, safeLink } = detail
 
       <div
         v-if="showUpdatedNotice"
-        class="flex flex-wrap items-center gap-2.5 rounded-row border border-notice-line bg-notice-soft p-3.5 text-body-sm font-semibold text-notice-ink"
+        class="flex flex-wrap items-center gap-2.5 rounded-row border border-notice-line bg-warning-50 p-3.5 text-sm font-semibold text-warning-600"
         role="status"
       >
         <BaseChip>안내</BaseChip>
         <span>기록이 바뀌어 분석이 오래됐어요.</span>
         <RouterLink
-          class="ml-auto rounded-control border border-line-card bg-white px-3 py-2 text-label font-semibold text-primary no-underline"
+          class="ml-auto rounded-control border border-line-card bg-white px-3 py-2 text-label font-semibold text-primary-600 no-underline"
           :to="{ name: 'Analysis' }"
         >
           직무 분석 보기

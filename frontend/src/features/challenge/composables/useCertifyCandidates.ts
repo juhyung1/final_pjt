@@ -57,11 +57,9 @@ export function useCertifyCandidates(
     }
   }
 
-  watch(
-    () => `${challenge.value?.id}|${canCertify.value}|${activityType.value}`,
-    loadCandidates,
-    { immediate: true },
-  )
+  watch(() => `${challenge.value?.id}|${canCertify.value}|${activityType.value}`, loadCandidates, {
+    immediate: true,
+  })
 
   return {
     activityType,

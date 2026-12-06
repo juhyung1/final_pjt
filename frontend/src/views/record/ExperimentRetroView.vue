@@ -50,7 +50,7 @@ const toCompare = () => router.push({ name: 'ExperimentCompare', params: { id: i
         <h1 class="font-heading text-display font-bold text-ink">회고 작성</h1>
         <p class="mt-2 flex flex-col gap-1">
           <span class="font-medium break-words">{{ experiment.task }}</span>
-          <span class="text-body-sm text-ink-muted">
+          <span class="text-sm text-ink-muted">
             {{ experiment.jobRoleName }}<template v-if="experiment.jobRoleName"> · </template
             >{{ experiment.budgetMinutes }}분
           </span>
@@ -75,7 +75,7 @@ const toCompare = () => router.push({ name: 'ExperimentCompare', params: { id: i
 
       <!-- 저장 후: 완료 안내 + AI 코칭 -->
       <template v-else>
-        <p class="rounded-row bg-success-soft px-4 py-3 text-success-ink" role="status">
+        <p class="rounded-row bg-success-50 px-4 py-3 text-success-600" role="status">
           회고를 저장했어요. 실험이 완료됐어요.
         </p>
 

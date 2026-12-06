@@ -24,7 +24,7 @@ const { auth } = scrap
 <template>
   <div class="mx-auto flex w-full max-w-260 flex-col gap-4">
     <nav aria-label="이동">
-      <RouterLink class="text-body-sm text-primary" :to="{ name: 'PostingList' }">
+      <RouterLink class="text-sm text-primary-600" :to="{ name: 'PostingList' }">
         ← 공고 검색
       </RouterLink>
     </nav>
@@ -52,10 +52,10 @@ const { auth } = scrap
           v-if="scrap.result.value"
           :class="
             cn(
-              'flex flex-wrap gap-x-3 gap-y-2 rounded-row px-4 py-3 text-body-sm',
+              'flex flex-wrap gap-x-3 gap-y-2 rounded-row px-4 py-3 text-sm',
               scrap.result.value === 'saved'
-                ? 'bg-success-soft text-success-ink'
-                : 'bg-notice-soft text-notice-ink',
+                ? 'bg-success-50 text-success-600'
+                : 'bg-warning-50 text-warning-600',
             )
           "
           role="status"
@@ -77,7 +77,7 @@ const { auth } = scrap
           </BaseButton>
           <a
             v-if="detail.link.value"
-            class="inline-flex min-h-10 items-center text-primary"
+            class="inline-flex min-h-10 items-center text-primary-600"
             :href="detail.link.value"
             target="_blank"
             rel="noopener noreferrer"
@@ -85,7 +85,7 @@ const { auth } = scrap
             원문 보기<span class="sr-only"> (새 탭에서 열려요)</span> ↗
           </a>
         </div>
-        <p v-if="!auth.isLoggedIn" class="text-body-sm text-ink-muted">
+        <p v-if="!auth.isLoggedIn" class="text-sm text-ink-muted">
           로그인하면 관심 공고로 저장할 수 있어요.
         </p>
 

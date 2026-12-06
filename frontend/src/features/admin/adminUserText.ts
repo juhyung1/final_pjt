@@ -1,6 +1,10 @@
 // A-04 회원 권한 화면의 문구 규칙. 화면 상태 없이 글자만 다루는 순수 함수다.
 
-export const ROLE_LABELS: Record<string, string> = { USER: '일반 회원', MENTOR: '멘토', ADMIN: '운영자' }
+export const ROLE_LABELS: Record<string, string> = {
+  USER: '일반 회원',
+  MENTOR: '멘토',
+  ADMIN: '운영자',
+}
 
 export const roleLabel = (role: string): string => ROLE_LABELS[role] ?? role
 

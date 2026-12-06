@@ -57,7 +57,7 @@ const {
     </LoadError>
 
     <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="app.save">
-      <p class="text-body-sm text-ink-muted">{{ APPLICATION_NOTE }}</p>
+      <p class="text-sm text-ink-muted">{{ APPLICATION_NOTE }}</p>
 
       <ApplicationNotice :notice="notice" />
 
@@ -99,7 +99,7 @@ const {
 
       <p
         v-if="saveError"
-        class="rounded-row border border-danger-line bg-white px-4 py-3 text-body-sm text-danger-ink"
+        class="rounded-row border border-danger-line bg-white px-4 py-3 text-sm text-danger-ink"
         role="alert"
       >
         {{ saveError }}
@@ -118,7 +118,7 @@ const {
           삭제
         </BaseButton>
       </div>
-      <p v-if="app.updatedText.value" class="text-body-sm text-ink-muted">
+      <p v-if="app.updatedText.value" class="text-sm text-ink-muted">
         마지막 저장 {{ app.updatedText.value }}
       </p>
     </form>

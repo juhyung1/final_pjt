@@ -38,16 +38,16 @@ const rows = computed(() =>
       :class="
         cn(
           'rounded-row border p-3',
-          item.adopted ? 'border-primary bg-primary-soft' : 'border-line bg-white',
+          item.adopted ? 'border-primary-600 bg-primary-50' : 'border-line bg-white',
         )
       "
     >
-      <div class="flex flex-wrap items-center gap-2 text-body-sm text-ink-muted">
+      <div class="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
         <PostAuthor :author="item.author" />
         <time :datetime="item.createdAt ?? undefined">{{ formatDateTime(item.createdAt) }}</time>
         <span
           v-if="item.adopted"
-          class="rounded-full bg-primary px-2 text-caption font-medium text-white"
+          class="rounded-full bg-primary-600 px-2 text-xs font-medium text-white"
         >
           채택됨
         </span>

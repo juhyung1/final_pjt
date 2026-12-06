@@ -102,7 +102,7 @@ const summary = computed(() => {
       />
     </div>
 
-    <p v-if="error" class="text-body-sm text-danger-ink" role="alert">{{ error }}</p>
-    <p v-else-if="summary" class="text-body-sm text-ink-soft">{{ summary }}</p>
+    <p v-if="error" class="text-sm text-danger-ink" role="alert">{{ error }}</p>
+    <p v-else-if="summary" class="text-sm text-ink-soft">{{ summary }}</p>
   </fieldset>
 </template>

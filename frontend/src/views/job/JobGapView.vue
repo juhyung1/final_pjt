@@ -17,7 +17,7 @@ const { id, gap, loading, error, isEmpty } = jobGap
 <template>
   <div class="mx-auto flex w-full max-w-180 flex-col gap-4">
     <nav aria-label="이동">
-      <RouterLink class="text-body-sm text-primary" :to="{ name: 'JobDetail', params: { id } }">
+      <RouterLink class="text-sm text-primary-600" :to="{ name: 'JobDetail', params: { id } }">
         ← 직무 상세
       </RouterLink>
     </nav>
@@ -41,11 +41,14 @@ const { id, gap, loading, error, isEmpty } = jobGap
       <header class="flex flex-col gap-1">
         <h1 class="font-heading text-display font-bold text-ink">경험 공백 분석</h1>
         <p class="font-semibold text-ink">{{ gap.jobRoleName }}</p>
-        <p class="text-body-sm text-ink-muted">기준 공고 {{ gap.postingCount }}건 (마감 포함)</p>
+        <p class="text-sm text-ink-muted">기준 공고 {{ gap.postingCount }}건 (마감 포함)</p>
       </header>
 
       <BaseEmpty v-if="isEmpty" message="아직 요구 역량을 확인한 공고가 없어요.">
-        <RouterLink class="text-primary" :to="{ name: 'PostingList', query: { jobRoleId: id } }">
+        <RouterLink
+          class="text-primary-600"
+          :to="{ name: 'PostingList', query: { jobRoleId: id } }"
+        >
           공고 보러 가기
         </RouterLink>
       </BaseEmpty>
@@ -53,11 +56,11 @@ const { id, gap, loading, error, isEmpty } = jobGap
       <template v-else>
         <p
           v-if="!gap.hasExperience"
-          class="rounded-row bg-primary-soft px-4 py-3 break-words text-primary-ink"
+          class="rounded-row bg-primary-50 px-4 py-3 break-words text-blue-800"
           role="status"
         >
           아직 기록이 없어서 모두 공백이에요.
-          <RouterLink class="text-primary-ink underline" :to="{ name: 'ExperienceNew' }">
+          <RouterLink class="text-blue-800 underline" :to="{ name: 'ExperienceNew' }">
             경험 기록하러 가기
           </RouterLink>
         </p>

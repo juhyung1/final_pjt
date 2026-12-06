@@ -15,7 +15,7 @@ defineProps<Props>()
 <template>
   <BaseCard as="article">
     <div class="flex items-start justify-between gap-3">
-      <p class="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-body-sm text-ink-soft">
+      <p class="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
         <span class="font-semibold text-ink">{{ item.institution }}</span>
         <span v-if="item.recruitType">{{ item.recruitType }}</span>
         <span v-if="item.hireTypes.length">{{ item.hireTypes.join(', ') }}</span>
@@ -23,7 +23,7 @@ defineProps<Props>()
       </p>
       <DeadlineBadge :end-date="item.endDate" />
     </div>
-    <h2 class="font-heading text-body-lg font-semibold break-words text-ink">
+    <h2 class="font-heading text-md font-semibold break-words text-ink">
       <a
         v-if="safeUrl(item.sourceUrl)"
         class="text-ink"

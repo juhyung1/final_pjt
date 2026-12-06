@@ -48,8 +48,8 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
 <template>
   <fieldset class="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">
     <legend class="mb-2.5 flex items-baseline gap-2 p-0 text-label font-semibold text-ink">
-      역량 태그<span class="font-bold text-required" aria-hidden="true">*</span>
-      <span class="text-caption font-normal text-ink-muted">1개 이상 골라 주세요</span>
+      역량 태그<span class="font-bold text-coral-500" aria-hidden="true">*</span>
+      <span class="text-xs font-normal text-ink-muted">1개 이상 골라 주세요</span>
     </legend>
 
     <div ref="searchWrap" class="flex items-center gap-2">
@@ -66,21 +66,21 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       <BaseButton variant="secondary" @click="addFirstSuggestion">+ 추가</BaseButton>
     </div>
 
-    <p v-if="searchError" class="text-caption text-danger-ink" role="alert">
+    <p v-if="searchError" class="text-xs text-danger-ink" role="alert">
       {{ searchError }}
       <BaseButton variant="ghost" size="sm" @click="fetchSuggestions">다시 시도</BaseButton>
     </p>
-    <p v-else-if="searching && !availableSuggestions.length" class="text-caption text-ink-muted">
+    <p v-else-if="searching && !availableSuggestions.length" class="text-xs text-ink-muted">
       <BaseSpinner size="sm" /> 불러오는 중이에요.
     </p>
-    <p v-else-if="!availableSuggestions.length" class="text-caption text-ink-muted">
+    <p v-else-if="!availableSuggestions.length" class="text-xs text-ink-muted">
       추가할 수 있는 역량이 없어요.
     </p>
     <ul v-else class="flex max-h-32 flex-wrap gap-2 overflow-y-auto" aria-label="역량 검색 결과">
       <li v-for="c in availableSuggestions" :key="c.id">
         <button
           type="button"
-          class="min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 text-label text-ink-soft hover:border-primary hover:bg-primary-soft"
+          class="min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 text-label text-ink-soft hover:border-primary-600 hover:bg-primary-50"
           @click="addTag(c)"
         >
           + {{ c.name }}
@@ -99,6 +99,6 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       />
     </ul>
 
-    <p v-if="error" class="text-caption text-danger-ink" role="alert">{{ error }}</p>
+    <p v-if="error" class="text-xs text-danger-ink" role="alert">{{ error }}</p>
   </fieldset>
 </template>

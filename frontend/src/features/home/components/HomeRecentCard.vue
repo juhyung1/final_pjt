@@ -36,7 +36,7 @@ const router = useRouter()
     </BaseEmpty>
     <RouterLink
       v-if="items.length"
-      class="text-body-sm font-semibold text-primary"
+      class="text-sm font-semibold text-primary-600"
       :to="{ name: 'ExperienceList' }"
     >
       더 보기

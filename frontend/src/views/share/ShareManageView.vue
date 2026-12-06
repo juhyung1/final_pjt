@@ -32,7 +32,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
       description="멘토에게 보낸 읽기 전용 링크를 확인하고 닫아요."
     />
 
-    <p class="rounded-row bg-primary-soft px-4 py-3 text-body-sm text-primary-ink" role="note">
+    <p class="rounded-row bg-primary-50 px-4 py-3 text-sm text-blue-800" role="note">
       {{ LOST_LINK_GUIDE }}
     </p>
 
@@ -60,14 +60,14 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
       <BaseEmpty
         message="아직 만든 공유 링크가 없어요. 직무 분석 화면에서 '멘토에게 공유'로 만들어요."
       >
-        <RouterLink class="text-body-sm font-semibold text-primary" :to="{ name: 'Analysis' }">
+        <RouterLink class="text-sm font-semibold text-primary-600" :to="{ name: 'Analysis' }">
           직무 분석으로 가기
         </RouterLink>
       </BaseEmpty>
     </BaseCard>
 
     <template v-else>
-      <p v-if="page.openCount.value !== null" class="text-body-sm text-ink-muted" role="status">
+      <p v-if="page.openCount.value !== null" class="text-sm text-ink-muted" role="status">
         열려 있는 링크 {{ page.openCount.value }}개 (최대 {{ MAX_OPEN_SHARES }}개)
       </p>
 

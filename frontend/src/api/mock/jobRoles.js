@@ -207,7 +207,8 @@ function baseline(role) {
       baselineType: role.baselineType,
       source: role.baselineSource,
       baseDate: role.baselineBaseDate,
-      status: item.competencyId !== null && recorded.has(item.competencyId) ? 'MY_RECORD' : 'UNCONFIRMED',
+      status:
+        item.competencyId !== null && recorded.has(item.competencyId) ? 'MY_RECORD' : 'UNCONFIRMED',
     })),
   }
 }

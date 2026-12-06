@@ -22,6 +22,6 @@ defineProps<Props>()
       <span class="sr-only">에서</span>
       <BaseChip :tone="chipToneOf(after.tone)">{{ after.label }}</BaseChip>
     </p>
-    <p v-if="!changed" class="text-body-sm text-ink-muted">4분면 자리는 그대로예요.</p>
+    <p v-if="!changed" class="text-sm text-ink-muted">4분면 자리는 그대로예요.</p>
   </BaseCard>
 </template>

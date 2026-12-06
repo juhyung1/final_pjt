@@ -41,7 +41,7 @@ const VIEWS = [
             type="button"
             :class="
               cn(
-                'min-h-8 cursor-pointer rounded-control border-0 bg-transparent px-4 text-body-sm text-ink-soft',
+                'min-h-8 cursor-pointer rounded-control border-0 bg-transparent px-4 text-sm text-ink-soft',
                 view === option.value && 'bg-white font-semibold text-ink',
               )
             "

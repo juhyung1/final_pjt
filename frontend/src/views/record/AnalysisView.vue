@@ -87,7 +87,7 @@ const openRoleCard = () =>
       <AnalysisNotice v-if="runError" tone="danger" role="alert">
         <span>
           {{ runError.message }}
-          <span v-if="runError.requestId" class="block text-caption">
+          <span v-if="runError.requestId" class="block text-xs">
             문의 번호 {{ runError.requestId }}
           </span>
         </span>
@@ -106,7 +106,7 @@ const openRoleCard = () =>
       <AnalysisNotice v-if="runError" tone="danger" role="alert">
         <span>
           {{ runError.message }}
-          <span v-if="runError.requestId" class="block text-caption">
+          <span v-if="runError.requestId" class="block text-xs">
             문의 번호 {{ runError.requestId }}
           </span>
         </span>

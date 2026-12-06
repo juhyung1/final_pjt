@@ -52,11 +52,11 @@ const { form, fieldErrors, formError, formRequestId, submitting, jobRoles, jobRo
     <form :id="formId" class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <div
         v-if="formError"
-        class="rounded-row border border-danger-line bg-white p-3 text-body-sm text-danger-ink"
+        class="rounded-row border border-danger-line bg-white p-3 text-sm text-danger-ink"
         role="alert"
       >
         <p>{{ formError }}</p>
-        <p v-if="formRequestId" class="text-caption">문의 번호 {{ formRequestId }}</p>
+        <p v-if="formRequestId" class="text-xs">문의 번호 {{ formRequestId }}</p>
       </div>
 
       <BaseSelect
@@ -71,7 +71,7 @@ const { form, fieldErrors, formError, formRequestId, submitting, jobRoles, jobRo
           {{ role.name }}
         </option>
       </BaseSelect>
-      <p v-else class="flex gap-3 text-body-sm">
+      <p v-else class="flex gap-3 text-sm">
         <span class="text-ink-muted">직무</span>
         {{ experiment?.jobRoleName }}
       </p>

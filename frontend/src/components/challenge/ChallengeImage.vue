@@ -30,7 +30,7 @@ watch(
     />
     <div
       v-else
-      class="flex size-full items-center justify-center text-body-sm text-ink-muted"
+      class="flex size-full items-center justify-center text-sm text-ink-muted"
       aria-hidden="true"
     >
       이미지 없음

@@ -41,21 +41,21 @@ const facts = computed(() =>
 <template>
   <BaseCard as="article">
     <form class="flex flex-col gap-3" novalidate @submit.prevent="accept">
-      <p v-if="proposal.jobRoleName" class="text-body-sm font-medium text-primary-ink">
+      <p v-if="proposal.jobRoleName" class="text-sm font-medium text-blue-800">
         {{ proposal.jobRoleName }}
       </p>
 
       <div
         v-if="formError"
-        class="rounded-row border border-danger-line bg-white p-3 text-body-sm text-danger-ink"
+        class="rounded-row border border-danger-line bg-white p-3 text-sm text-danger-ink"
         role="alert"
       >
         {{ formError }}
       </div>
-      <p v-if="accepted" class="rounded-row bg-primary-soft p-3 text-body-sm" role="status">
+      <p v-if="accepted" class="rounded-row bg-primary-50 p-3 text-sm" role="status">
         이미 수락한 제안이에요.
         <RouterLink
-          class="text-primary"
+          class="text-primary-600"
           :to="{ name: 'ExperimentDetail', params: { id: proposal.experimentId } }"
         >
           만든 실험 보기
@@ -84,7 +84,7 @@ const facts = computed(() =>
         />
       </div>
 
-      <dl class="m-0 flex flex-col gap-2 text-body-sm">
+      <dl class="m-0 flex flex-col gap-2 text-sm">
         <div v-for="fact in facts" :key="fact.label" class="flex flex-wrap gap-x-3 gap-y-1">
           <dt class="min-w-20 text-ink-muted">{{ fact.label }}</dt>
           <dd class="m-0 min-w-48 flex-1 break-words">{{ fact.value }}</dd>

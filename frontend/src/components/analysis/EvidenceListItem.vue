@@ -18,7 +18,7 @@ const link = computed(() => evidenceLink(props.item))
 
 <template>
   <div class="flex flex-col gap-2">
-    <p class="flex items-center gap-2 text-body-sm text-ink-muted">
+    <p class="flex items-center gap-2 text-sm text-ink-muted">
       <BaseChip tone="neutral">{{ evidenceTypeLabel(item.sourceType) }}</BaseChip>
       <time v-if="item.doneDate" :datetime="item.doneDate">{{ item.doneDate }}</time>
     </p>
@@ -30,12 +30,12 @@ const link = computed(() => evidenceLink(props.item))
         </BaseChip>
       </li>
     </ul>
-    <dl v-if="facts.length" class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-body-sm">
+    <dl v-if="facts.length" class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-sm">
       <div v-for="[label, value] in facts" :key="label" class="flex gap-2">
         <dt class="text-ink-muted">{{ label }}</dt>
         <dd class="m-0 text-ink">{{ value }}</dd>
       </div>
     </dl>
-    <RouterLink v-if="link" :to="link" class="text-body-sm text-primary"> 기록 보기 </RouterLink>
+    <RouterLink v-if="link" :to="link" class="text-sm text-primary-600"> 기록 보기 </RouterLink>
   </div>
 </template>

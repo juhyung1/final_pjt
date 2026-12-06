@@ -13,8 +13,8 @@ interface Props {
 defineProps<Props>()
 
 const CHANGE_CLASSES: Record<ScoreChangeKind, string> = {
-  up: 'font-medium text-success-ink',
-  new: 'font-medium text-success-ink',
+  up: 'font-medium text-success-600',
+  new: 'font-medium text-success-600',
   down: 'font-medium text-danger-ink',
   lost: 'font-medium text-danger-ink',
   same: 'text-ink-muted',
@@ -34,10 +34,10 @@ const UNKNOWN = '미확인'
         </caption>
         <thead>
           <tr>
-            <th scope="col" :class="cn(CELL, 'text-body-sm font-normal text-ink-muted')">항목</th>
-            <th scope="col" :class="cn(CELL, 'text-body-sm font-normal text-ink-muted')">전</th>
-            <th scope="col" :class="cn(CELL, 'text-body-sm font-normal text-ink-muted')">후</th>
-            <th scope="col" :class="cn(CELL, 'text-body-sm font-normal text-ink-muted')">변화</th>
+            <th scope="col" :class="cn(CELL, 'text-sm font-normal text-ink-muted')">항목</th>
+            <th scope="col" :class="cn(CELL, 'text-sm font-normal text-ink-muted')">전</th>
+            <th scope="col" :class="cn(CELL, 'text-sm font-normal text-ink-muted')">후</th>
+            <th scope="col" :class="cn(CELL, 'text-sm font-normal text-ink-muted')">변화</th>
           </tr>
         </thead>
         <tbody>
@@ -54,7 +54,7 @@ const UNKNOWN = '미확인'
         </tbody>
       </table>
     </div>
-    <ul v-if="holdNotes.length" class="text-body-sm text-ink-muted">
+    <ul v-if="holdNotes.length" class="text-sm text-ink-muted">
       <li v-for="note in holdNotes" :key="note">미확인: {{ note }}</li>
     </ul>
   </BaseCard>

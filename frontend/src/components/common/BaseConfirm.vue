@@ -34,10 +34,10 @@ function onUpdate(value: boolean) {
 </script>
 
 <template>
-  <BaseModal :model-value="open" :title="title" @update:model-value="onUpdate">
-    <p v-if="message" class="text-body-sm whitespace-pre-line text-ink-soft">{{ message }}</p>
+  <BaseModal :model-value="open" :title="title" size="sm" @update:model-value="onUpdate">
+    <p v-if="message" class="text-sm whitespace-pre-line text-text-muted">{{ message }}</p>
     <slot />
-    <p v-if="error" class="text-caption text-danger-ink" role="alert">{{ error }}</p>
+    <p v-if="error" class="text-label text-danger-600" role="alert">{{ error }}</p>
     <template #footer>
       <div class="ml-auto flex gap-2">
         <BaseButton variant="secondary" :disabled="loading" @click="open = false">

@@ -17,34 +17,32 @@ const { result, isHold, quadrant } = defineProps<Props>()
 
 <template>
   <BaseCard title="두 가지 점수">
-    <p v-if="isHold" class="flex flex-wrap items-center gap-2 text-body-sm text-ink">
+    <p v-if="isHold" class="flex flex-wrap items-center gap-2 text-sm text-ink">
       <QuadrantBadge :quadrant="null" />
       <span>{{ holdReasonText(result.holdReason) }}</span>
     </p>
     <template v-else>
       <dl class="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="flex flex-col gap-1">
-          <dt class="text-body-sm text-ink-muted">해본 정도</dt>
-          <dd class="m-0 font-number text-display font-bold text-ink">
+          <dt class="text-sm text-ink-muted">해본 정도</dt>
+          <dd class="m-0 text-display font-bold text-ink">
             {{ scoreText(result.experienceScore)
-            }}<small class="ml-1 text-body-sm font-normal text-ink-muted">/ 100</small>
+            }}<small class="ml-1 text-sm font-normal text-ink-muted">/ 100</small>
           </dd>
         </div>
         <div class="flex flex-col gap-1">
-          <dt class="text-body-sm text-ink-muted">다시 하고 싶은 정도</dt>
-          <dd class="m-0 font-number text-display font-bold text-ink">
+          <dt class="text-sm text-ink-muted">다시 하고 싶은 정도</dt>
+          <dd class="m-0 text-display font-bold text-ink">
             {{ scoreText(result.preferenceScore)
-            }}<small class="ml-1 text-body-sm font-normal text-ink-muted">/ 100</small>
+            }}<small class="ml-1 text-sm font-normal text-ink-muted">/ 100</small>
           </dd>
         </div>
       </dl>
-      <p v-if="quadrant" class="flex flex-wrap items-center gap-2 text-body-sm text-ink">
+      <p v-if="quadrant" class="flex flex-wrap items-center gap-2 text-sm text-ink">
         <QuadrantBadge :quadrant="result.quadrant" />
         <span>{{ quadrant.description }}</span>
       </p>
     </template>
-    <p class="text-body-sm text-ink-muted">
-      근거 {{ result.evidenceCount }}건을 바탕으로 계산했어요.
-    </p>
+    <p class="text-sm text-ink-muted">근거 {{ result.evidenceCount }}건을 바탕으로 계산했어요.</p>
   </BaseCard>
 </template>

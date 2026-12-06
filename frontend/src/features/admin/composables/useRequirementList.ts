@@ -72,9 +72,7 @@ export function useRequirementList() {
   watch(() => [status.value, postingId.value, page.value], load)
   onMounted(load)
 
-  const lastPage = computed(() =>
-    Math.max(0, Math.ceil(total.value / REQUIREMENT_PAGE_SIZE) - 1),
-  )
+  const lastPage = computed(() => Math.max(0, Math.ceil(total.value / REQUIREMENT_PAGE_SIZE) - 1))
 
   return {
     status,

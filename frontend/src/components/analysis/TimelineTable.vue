@@ -15,10 +15,10 @@ const { points, jobRoleName = '' } = defineProps<Props>()
 
 const rows = computed(() => buildRows(points))
 
-const HEAD = 'p-2 px-3 text-left align-top text-body-sm font-normal text-ink-muted'
+const HEAD = 'p-2 px-3 text-left align-top text-sm font-normal text-ink-muted'
 const CELL =
   'border-b border-line-card px-3 py-2 text-left align-top max-sm:flex max-sm:gap-3 max-sm:border-b-0 max-sm:px-0 max-sm:py-1'
-const LABEL = 'text-body-sm text-ink-muted sm:hidden max-sm:flex-none max-sm:basis-32'
+const LABEL = 'text-sm text-ink-muted sm:hidden max-sm:flex-none max-sm:basis-32'
 </script>
 
 <template>
@@ -48,13 +48,13 @@ const LABEL = 'text-body-sm text-ink-muted sm:hidden max-sm:flex-none max-sm:bas
         </th>
         <td :class="cn(CELL, row.point.experience === null && 'text-ink-muted')">
           <span :class="LABEL">해본 정도</span>
-          <span class="font-number">{{ row.experience }}</span>
+          <span>{{ row.experience }}</span>
         </td>
         <td :class="cn(CELL, row.point.preference === null && 'text-ink-muted')">
           <span :class="LABEL">다시 하고 싶은 정도</span>
-          <span class="font-number">{{ row.preference }}</span>
+          <span>{{ row.preference }}</span>
         </td>
-        <td :class="cn(CELL, 'text-body-sm wrap-anywhere')">
+        <td :class="cn(CELL, 'text-sm wrap-anywhere')">
           <span :class="LABEL">표시</span>
           <div class="flex min-w-0 flex-col max-sm:flex-1">
             <span v-for="m in row.markers" :key="m.key">
@@ -62,21 +62,21 @@ const LABEL = 'text-body-sm text-ink-muted sm:hidden max-sm:flex-none max-sm:bas
               <template v-else>
                 {{ m.label }}:
                 <RouterLink
-                  class="text-primary"
+                  class="text-primary-600"
                   :to="{ name: 'ExperimentDetail', params: { id: m.experimentId } }"
                 >
                   {{ m.name }}
                 </RouterLink>
                 <RouterLink
                   v-if="m.kind === 'COMPLETE'"
-                  class="ml-2 text-primary"
+                  class="ml-2 text-primary-600"
                   :to="{ name: 'ExperimentCompare', params: { id: m.experimentId } }"
                 >
                   전후 비교
                 </RouterLink>
               </template>
             </span>
-            <span v-if="row.statusNote" class="text-notice-ink">{{ row.statusNote }}</span>
+            <span v-if="row.statusNote" class="text-warning-600">{{ row.statusNote }}</span>
             <span v-if="row.hold" class="text-ink-muted">미확인: {{ row.hold }}</span>
             <span v-if="!row.markers.length && !row.statusNote && !row.hold" class="text-ink-muted">
               -

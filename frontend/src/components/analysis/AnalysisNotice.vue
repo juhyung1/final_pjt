@@ -9,7 +9,7 @@ interface Props {
 defineProps<Props>()
 
 const TONE_CLASSES = {
-  warning: 'border-notice-line bg-notice-soft text-notice-ink',
+  warning: 'border-notice-line bg-warning-50 text-warning-600',
   danger: 'border-danger-line bg-white text-danger-ink',
 } as const
 </script>
@@ -18,7 +18,7 @@ const TONE_CLASSES = {
   <p
     :class="
       cn(
-        'flex flex-wrap items-center justify-between gap-3 rounded-row border px-4 py-3 text-body-sm',
+        'flex flex-wrap items-center justify-between gap-3 rounded-row border px-4 py-3 text-sm',
         TONE_CLASSES[tone],
       )
     "

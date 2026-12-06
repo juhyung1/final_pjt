@@ -20,7 +20,7 @@ const filters = defineModel<ExperienceFilters>({ required: true })
 
 <template>
   <form
-    class="flex flex-wrap items-end gap-3 rounded-card border border-line-card bg-white p-4.5"
+    class="flex flex-wrap items-end gap-3 rounded-lg border border-line-card bg-white p-4.5"
     role="search"
     aria-label="경험 기록 필터"
     @submit.prevent

@@ -43,7 +43,7 @@ function request() {
 <template>
   <BaseCard title="AI 브리핑">
     <div class="flex flex-col gap-3">
-      <p class="text-body-sm text-ink-soft">
+      <p class="text-sm text-ink-soft">
         서버가 계산한 점수를 AI가 풀어서 설명해 드려요. 점수는 AI가 바꾸지 않아요.
       </p>
 
@@ -51,11 +51,11 @@ function request() {
         <BaseButton v-if="!briefing" :disabled="!current || busy" :loading="busy" @click="request">
           AI 브리핑 받기
         </BaseButton>
-        <RouterLink :to="{ name: 'ExperimentProposal' }" class="text-body-sm text-primary">
+        <RouterLink :to="{ name: 'ExperimentProposal' }" class="text-sm text-primary-600">
           실험 제안 받기
         </RouterLink>
       </div>
-      <p v-if="!current" class="text-body-sm text-ink-soft">
+      <p v-if="!current" class="text-sm text-ink-soft">
         기록이 바뀐 분석에서는 받을 수 없어요. 먼저 다시 분석해 주세요.
       </p>
 

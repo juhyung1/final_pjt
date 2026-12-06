@@ -23,6 +23,6 @@ defineProps<Props>()
         }}</BaseChip>
       </li>
     </ul>
-    <p v-else class="text-body-sm text-ink-muted">붙은 역량 태그가 없어요.</p>
+    <p v-else class="text-sm text-ink-muted">붙은 역량 태그가 없어요.</p>
   </BaseCard>
 </template>

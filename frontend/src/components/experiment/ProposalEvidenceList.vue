@@ -16,7 +16,7 @@ const open = ref(false)
 </script>
 
 <template>
-  <div class="text-body-sm">
+  <div class="text-sm">
     <p class="flex items-center gap-2">
       근거 {{ evidence.length }}건
       <BaseTextButton
@@ -32,14 +32,14 @@ const open = ref(false)
       <li v-for="item in evidence" :key="item.key">
         <RouterLink
           v-if="item.experienceId != null"
-          class="text-primary"
+          class="text-primary-600"
           :to="{ name: 'ExperienceDetail', params: { id: item.experienceId } }"
         >
           {{ item.title || `경험 기록 ${item.experienceId}` }}
         </RouterLink>
         <RouterLink
           v-else-if="item.postingId != null"
-          class="text-primary"
+          class="text-primary-600"
           :to="{ name: 'PostingDetail', params: { id: item.postingId } }"
         >
           {{ item.title || `공고 ${item.postingId}` }}

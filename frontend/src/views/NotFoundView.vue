@@ -8,7 +8,7 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
   <div class="mx-auto w-full max-w-180">
     <h1 class="font-heading text-display font-bold text-ink">페이지를 찾을 수 없어요</h1>
     <BaseEmpty message="주소가 바뀌었거나 없는 페이지예요.">
-      <RouterLink class="text-body-sm font-semibold text-primary" :to="{ name: 'Home' }">
+      <RouterLink class="text-sm font-semibold text-primary-600" :to="{ name: 'Home' }">
         홈으로 가기
       </RouterLink>
     </BaseEmpty>

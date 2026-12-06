@@ -40,7 +40,7 @@ const experienceTo = computed(() => ({
   >
     <div class="flex min-w-0 flex-1 basis-48 flex-col gap-1">
       <span class="font-semibold break-words text-ink">{{ item.name }}</span>
-      <span class="text-body-sm text-ink-muted">
+      <span class="text-sm text-ink-muted">
         {{ item.postingCount }}건
         <template v-if="ratioText(item.ratio)"> · {{ ratioText(item.ratio) }}</template>
         <template v-if="item.requiredPostingCount > 0">
@@ -48,13 +48,13 @@ const experienceTo = computed(() => ({
         </template>
       </span>
     </div>
-    <p v-if="kind === 'evidenced' && item.experienceIds.length" class="text-body-sm text-ink-muted">
+    <p v-if="kind === 'evidenced' && item.experienceIds.length" class="text-sm text-ink-muted">
       내 기록 {{ item.experienceIds.length }}건
-      <RouterLink class="text-primary" :to="experienceTo">(보기)</RouterLink>
+      <RouterLink class="text-primary-600" :to="experienceTo">(보기)</RouterLink>
     </p>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <BaseButton v-if="kind === 'gap'" size="sm" @click="$emit('fill')">이 역량 채우기</BaseButton>
-      <RouterLink class="text-body-sm text-primary" :to="postingsTo">
+      <RouterLink class="text-sm text-primary-600" :to="postingsTo">
         이 역량이 필요한 공고 보기
       </RouterLink>
     </div>

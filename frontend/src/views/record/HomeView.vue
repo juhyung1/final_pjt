@@ -21,10 +21,10 @@ const { home, loading, error, hasNotices, load } = useHome()
 
     <!-- 홈 API 가 없는 서버(배포 시점 차이 등)는 404 를 준다. 오류 대신 주요 화면 바로가기를 보여 준다. -->
     <BaseCard v-else-if="error && error.status === 404" title="바로가기">
-      <p class="text-body-sm text-ink-muted">
+      <p class="text-sm text-ink-muted">
         홈 요약은 아직 준비 중이에요. 아래에서 바로 시작할 수 있어요.
       </p>
-      <ul class="flex flex-wrap gap-x-4 gap-y-2 text-body-sm font-semibold text-primary">
+      <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-primary-600">
         <li><RouterLink :to="{ name: 'ExperienceNew' }">경험 기록하기</RouterLink></li>
         <li><RouterLink :to="{ name: 'ExperienceList' }">내 기록 보기</RouterLink></li>
         <li><RouterLink :to="{ name: 'ExperimentList' }">내 실험 보기</RouterLink></li>

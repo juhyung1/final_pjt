@@ -26,11 +26,11 @@ const note = defineModel<string>('note', { default: '' })
     <form id="scrap-form" class="flex flex-col gap-4" novalidate @submit.prevent="$emit('save')">
       <div
         v-if="error"
-        class="rounded-row border border-danger-line bg-white p-3 text-body-sm text-danger-ink"
+        class="rounded-row border border-danger-line bg-white p-3 text-sm text-danger-ink"
         role="alert"
       >
         <p>{{ error }}</p>
-        <p v-if="requestId" class="text-caption">문의 번호 {{ requestId }}</p>
+        <p v-if="requestId" class="text-xs">문의 번호 {{ requestId }}</p>
       </div>
       <ScrapReasonInput v-model="reason" :error="fieldErrors.reason" :disabled="isSaving" />
       <BaseTextarea

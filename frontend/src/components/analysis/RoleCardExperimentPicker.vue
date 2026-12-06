@@ -20,7 +20,7 @@ defineEmits<{ (e: 'pick', id: number | null): void; (e: 'retry'): void }>()
     <legend class="mb-2 p-0 text-body-md font-semibold text-ink">해 본 실험 (선택)</legend>
     <p
       v-if="error"
-      class="flex flex-wrap items-center gap-3 rounded-row border border-danger-line bg-white px-4 py-3 text-body-sm text-danger-ink"
+      class="flex flex-wrap items-center gap-3 rounded-row border border-danger-line bg-white px-4 py-3 text-sm text-danger-ink"
       role="alert"
     >
       {{ error.message }}
@@ -50,7 +50,7 @@ defineEmits<{ (e: 'pick', id: number | null): void; (e: 'retry'): void }>()
           />
           <span>
             {{ exp.task }}
-            <span class="block text-body-sm text-ink-muted">
+            <span class="block text-sm text-ink-muted">
               {{ exp.jobRoleName }} · {{ exp.budgetMinutes }}분
               <template v-if="exp.completedDate">· {{ exp.completedDate }}</template>
             </span>
@@ -58,13 +58,13 @@ defineEmits<{ (e: 'pick', id: number | null): void; (e: 'retry'): void }>()
         </label>
       </li>
     </ul>
-    <p v-if="!error && options.length === 0" class="mt-1 text-body-sm text-ink-muted">
+    <p v-if="!error && options.length === 0" class="mt-1 text-sm text-ink-muted">
       고른 직무에서 완료한 실험이 없어요.
-      <RouterLink class="font-semibold text-primary" :to="{ name: 'ExperimentProposal' }">
+      <RouterLink class="font-semibold text-primary-600" :to="{ name: 'ExperimentProposal' }">
         실험하러 가기
       </RouterLink>
     </p>
-    <p v-else-if="!error" class="mt-1 text-body-sm text-ink-muted">
+    <p v-else-if="!error" class="mt-1 text-sm text-ink-muted">
       실험 이름·시간·완료 날짜만 카드에 들어가요. 회고 내용과 링크는 넣지 않아요.
     </p>
   </fieldset>

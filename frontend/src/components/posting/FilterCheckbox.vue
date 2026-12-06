@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { cn } from '@/utils/cn'
+import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 
-// 공고 검색 조건의 체크 칸. 꺼 둔(disabled) 칸은 글자를 흐리게 보여 준다.
+// 공고 검색 조건의 체크 칸. 꺼 둔(disabled) 칸은 BaseCheckbox 가 글자와 칸을 흐리게 보여 준다.
 interface Props {
   label: string
   disabled?: boolean
@@ -12,15 +12,5 @@ const checked = defineModel<boolean>({ default: false })
 </script>
 
 <template>
-  <label
-    :class="
-      cn(
-        'inline-flex min-h-8 items-center gap-2 text-body-sm text-ink',
-        disabled && 'text-ink-muted',
-      )
-    "
-  >
-    <input v-model="checked" class="size-4.5" type="checkbox" :disabled="disabled" />
-    {{ label }}
-  </label>
+  <BaseCheckbox v-model="checked" :label="label" :disabled="disabled" class="min-h-8" />
 </template>

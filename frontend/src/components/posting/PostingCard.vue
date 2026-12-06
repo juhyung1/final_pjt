@@ -46,17 +46,17 @@ const matchText = computed(() =>
 <template>
   <BaseCard
     as="article"
-    class="relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+    class="relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
   >
     <div class="flex items-start justify-between gap-3">
-      <p class="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-body-sm text-ink-soft">
+      <p class="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
         <span class="font-semibold text-ink">{{ posting.company }}</span>
         <span v-if="posting.jobRoleName">{{ posting.jobRoleName }}</span>
         <span>{{ careerLabel(posting.careerCondition) }}</span>
       </p>
       <DeadlineBadge :end-date="posting.expiresAt" :expired="posting.expired" />
     </div>
-    <h2 class="font-heading text-body-lg font-semibold break-words text-ink">
+    <h2 class="font-heading text-md font-semibold break-words text-ink">
       <!-- 카드 어디를 눌러도 상세로 가도록 링크를 카드 전체로 넓힌다(after 가상 요소). -->
       <RouterLink
         class="text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none"
@@ -65,10 +65,10 @@ const matchText = computed(() =>
         {{ posting.title }}
       </RouterLink>
     </h2>
-    <p v-if="summary.length" class="text-body-sm break-words text-ink-soft">
+    <p v-if="summary.length" class="text-sm break-words text-ink-soft">
       {{ summary.join(' · ') }}
     </p>
-    <p v-else class="text-body-sm text-ink-muted">요구 역량을 검수하고 있어요</p>
-    <p v-if="matchText" class="text-caption font-semibold text-primary-ink">{{ matchText }}</p>
+    <p v-else class="text-sm text-ink-muted">요구 역량을 검수하고 있어요</p>
+    <p v-if="matchText" class="text-xs font-semibold text-blue-800">{{ matchText }}</p>
   </BaseCard>
 </template>

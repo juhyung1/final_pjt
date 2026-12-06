@@ -28,12 +28,12 @@ defineEmits<{
 <template>
   <fieldset class="m-0 flex min-w-0 flex-col gap-4 border-0 p-0" :disabled="isSaving">
     <fieldset class="m-0 flex flex-wrap gap-x-4 gap-y-2 border-0 p-0">
-      <legend class="mb-1 w-full text-body-sm font-medium">게시판</legend>
+      <legend class="mb-1 w-full text-sm font-medium">게시판</legend>
       <label v-for="b in BOARD_TYPES" :key="b.value" class="inline-flex min-h-9 items-center gap-1">
         <input v-model="form.boardType" type="radio" name="boardType" :value="b.value" />
         {{ b.label }}
       </label>
-      <p v-if="errors.boardType" class="w-full text-body-sm text-danger-ink" role="alert">
+      <p v-if="errors.boardType" class="w-full text-sm text-danger-ink" role="alert">
         {{ errors.boardType }}
       </p>
     </fieldset>
@@ -88,7 +88,7 @@ defineEmits<{
     <label class="inline-flex min-h-9 flex-wrap items-center gap-1">
       <input v-model="form.anonymous" type="checkbox" />
       익명으로 쓰기
-      <span class="w-full pl-5 text-caption text-ink-muted">
+      <span class="w-full pl-5 text-xs text-ink-muted">
         다른 사람에게 닉네임과 프로필 링크가 보이지 않아요. 댓글은 익명이 아니에요.
       </span>
     </label>

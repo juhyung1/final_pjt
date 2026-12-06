@@ -19,12 +19,12 @@ const expiresText = computed(() => {
 
 <template>
   <header class="flex flex-col gap-1">
-    <p class="text-body-sm font-semibold text-ink-soft">{{ posting.company }}</p>
-    <h1 class="font-heading text-title-md font-bold break-words text-ink">{{ posting.title }}</h1>
-    <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink-soft">
+    <p class="text-sm font-semibold text-ink-soft">{{ posting.company }}</p>
+    <h1 class="font-heading text-xl font-bold break-words text-ink">{{ posting.title }}</h1>
+    <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
       <RouterLink
         v-if="posting.jobRoleId"
-        class="text-primary"
+        class="text-primary-600"
         :to="{ name: 'JobDetail', params: { id: posting.jobRoleId } }"
       >
         {{ posting.jobRoleName || '직무 보기' }}

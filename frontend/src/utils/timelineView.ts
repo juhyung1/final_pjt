@@ -24,13 +24,19 @@ export const AXES: {
   /** 선·점 색(Tailwind 글자색 클래스). SVG 는 stroke-current·fill-current 로 이 색을 따른다. */
   colorClass: string
 }[] = [
-  { key: 'experience', label: '해본 정도', dash: '', shape: 'circle', colorClass: 'text-primary' },
+  {
+    key: 'experience',
+    label: '해본 정도',
+    dash: '',
+    shape: 'circle',
+    colorClass: 'text-primary-600',
+  },
   {
     key: 'preference',
     label: '다시 하고 싶은 정도',
     dash: '5 4',
     shape: 'diamond',
-    colorClass: 'text-success-ink',
+    colorClass: 'text-success-600',
   },
 ]
 

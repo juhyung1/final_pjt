@@ -17,7 +17,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
 <template>
   <div class="mx-auto flex w-full max-w-180 flex-col gap-4">
     <nav aria-label="이동">
-      <RouterLink class="text-body-sm text-primary" :to="{ name: 'JobList' }"
+      <RouterLink class="text-sm text-primary-600" :to="{ name: 'JobList' }"
         >← 직무 목록</RouterLink
       >
     </nav>
@@ -40,7 +40,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
     <template v-else-if="role">
       <header class="flex flex-col gap-1">
         <h1 class="font-heading text-display font-bold text-ink">{{ role.name }}</h1>
-        <p v-if="detail.sourceSummary.value" class="text-body-sm text-ink-muted">
+        <p v-if="detail.sourceSummary.value" class="text-sm text-ink-muted">
           {{ detail.sourceSummary.value }}
         </p>
         <p v-if="role.summary" class="mt-2 text-ink">{{ role.summary }}</p>
@@ -71,7 +71,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
           </li>
         </ul>
         <p v-else class="text-ink-muted">출처 정보가 아직 없어요.</p>
-        <p class="text-body-sm text-ink-muted">
+        <p class="text-sm text-ink-muted">
           공공데이터(NCS)와 커리어넷 정보를 바탕으로 보여 줘요. 실제 채용 요건과 다를 수 있어요.
         </p>
       </BaseCard>
@@ -84,7 +84,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
             이 직무 실험 제안
           </BaseButton>
         </div>
-        <p v-if="!auth.isLoggedIn" class="mt-2 text-body-sm text-ink-muted">
+        <p v-if="!auth.isLoggedIn" class="mt-2 text-sm text-ink-muted">
           경험 공백 보기와 실험 제안은 로그인하면 쓸 수 있어요.
         </p>
       </section>

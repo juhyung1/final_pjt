@@ -27,18 +27,18 @@ const held = computed(() => scores.filter((s) => !s.plottable))
 
 // 점 색은 4분면 이름의 tone 을 토큰 색으로 바꾼다.
 const DOT_CLASSES: Record<QuadrantTone, string> = {
-  primary: 'bg-primary',
-  success: 'bg-success-ink',
-  warning: 'bg-notice-ink',
+  primary: 'bg-primary-600',
+  success: 'bg-success-600',
+  warning: 'bg-warning-600',
   neutral: 'bg-ink-muted',
 }
 
 // 칸 배경과 이름 위치. 위쪽 두 칸은 아래 가로 점선, 왼쪽 두 칸은 오른쪽 세로 점선을 가진다.
 const CELLS = [
-  { key: 'EXPAND_EXPERIENCE', class: 'bg-success-soft border-r border-b' },
-  { key: 'NEXT_CANDIDATE', class: 'justify-end bg-primary-soft border-b' },
+  { key: 'EXPAND_EXPERIENCE', class: 'bg-success-50 border-r border-b' },
+  { key: 'NEXT_CANDIDATE', class: 'justify-end bg-primary-50 border-b' },
   { key: 'LOW_PRIORITY', class: 'items-end bg-surface-soft border-r' },
-  { key: 'CHECK_PREFERENCE', class: 'items-end justify-end bg-notice-soft' },
+  { key: 'CHECK_PREFERENCE', class: 'items-end justify-end bg-warning-50' },
 ] as const
 
 // 오른쪽 절반의 점은 이름을 왼쪽에 둬서 차트 밖으로 나가지 않게 한다.
@@ -51,7 +51,7 @@ function label(score: AnalysisScore): string {
 
 <template>
   <div class="flex min-w-0 flex-col gap-2">
-    <p class="text-body-sm text-ink-muted">↑ 다시 하고 싶은 정도</p>
+    <p class="text-sm text-ink-muted">↑ 다시 하고 싶은 정도</p>
 
     <!-- 가장자리에 찍힌 점이 잘리지 않게 바깥 여백(m-3)을 둔다. -->
     <div
@@ -64,7 +64,7 @@ function label(score: AnalysisScore): string {
         :key="cell.key"
         :class="
           cn(
-            'pointer-events-none flex border-dashed border-line p-2 text-caption font-semibold text-ink-soft',
+            'pointer-events-none flex border-dashed border-line p-2 text-xs font-semibold text-ink-soft',
             cell.class,
           )
         "
@@ -96,7 +96,7 @@ function label(score: AnalysisScore): string {
         <span
           :class="
             cn(
-              'absolute top-1/2 -translate-y-1/2 rounded-control bg-white px-1 text-caption whitespace-nowrap text-ink',
+              'absolute top-1/2 -translate-y-1/2 rounded-control bg-white px-1 text-xs whitespace-nowrap text-ink',
               labelOnLeft(score) ? 'right-full' : 'left-full',
             )
           "
@@ -107,18 +107,15 @@ function label(score: AnalysisScore): string {
       </button>
     </div>
 
-    <p class="text-right text-body-sm text-ink-muted">해본 정도 →</p>
+    <p class="text-right text-sm text-ink-muted">해본 정도 →</p>
 
-    <p
-      v-if="plotted.length === 0"
-      class="rounded-row bg-surface-soft p-3 text-body-sm text-ink-muted"
-    >
+    <p v-if="plotted.length === 0" class="rounded-row bg-surface-soft p-3 text-sm text-ink-muted">
       아직 4분면에 찍을 수 있는 직무가 없어요. 아래 보류 이유를 확인해 주세요.
     </p>
 
     <section v-if="held.length" class="mt-2" aria-labelledby="hold-title">
       <h3 id="hold-title" class="text-body-md font-bold text-ink">보류</h3>
-      <p class="text-body-sm text-ink-muted">근거가 부족해서 4분면에 찍지 않았어요.</p>
+      <p class="text-sm text-ink-muted">근거가 부족해서 4분면에 찍지 않았어요.</p>
       <ul class="mt-2 flex flex-col gap-2">
         <li v-for="score in held" :key="score.jobRoleId">
           <button
@@ -133,7 +130,7 @@ function label(score: AnalysisScore): string {
             @click="$emit('select', score.jobRoleId)"
           >
             <span class="font-semibold text-ink">{{ score.jobRoleName }}</span>
-            <span class="text-body-sm text-ink-muted">{{ holdReasonText(score.holdReason) }}</span>
+            <span class="text-sm text-ink-muted">{{ holdReasonText(score.holdReason) }}</span>
           </button>
         </li>
       </ul>

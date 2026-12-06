@@ -24,18 +24,18 @@ function toneOf(type: string): 'notice' | 'primary' | 'neutral' {
 
 <template>
   <BaseCard>
-    <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink-muted">
+    <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
       <BaseChip :tone="toneOf(item.type)">{{ scheduleTypeLabel(item.type) }}</BaseChip>
       <span>{{ timeLabel(item.scheduleTime) }}</span>
     </p>
-    <h4 class="text-body-lg font-semibold wrap-anywhere text-ink">{{ item.title }}</h4>
-    <p v-if="item.postingId" class="text-body-sm wrap-anywhere text-ink-muted">
+    <h4 class="text-md font-semibold wrap-anywhere text-ink">{{ item.title }}</h4>
+    <p v-if="item.postingId" class="text-sm wrap-anywhere text-ink-muted">
       연결한 공고
-      <RouterLink class="font-semibold text-primary" :to="`/postings/${item.postingId}`">
+      <RouterLink class="font-semibold text-primary-600" :to="`/postings/${item.postingId}`">
         {{ item.postingTitle || '공고 보기' }}
       </RouterLink>
     </p>
-    <p v-if="item.memo" class="text-body-sm wrap-anywhere whitespace-pre-wrap text-ink">
+    <p v-if="item.memo" class="text-sm wrap-anywhere whitespace-pre-wrap text-ink">
       {{ item.memo }}
     </p>
     <div class="flex flex-wrap gap-2">

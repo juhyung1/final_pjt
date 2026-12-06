@@ -1,121 +1,196 @@
 /*
- * 디자인 토큰. 색·간격·글자 크기는 하드코딩하지 말고 여기 변수를 쓴다.
+ * 디자인 토큰. 색·간격·글자 크기는 하드코딩하지 말고 여기 변수를 쓴다. 값은 이 파일 한 곳에서만 고친다.
+ * Tailwind 이름은 styles/main.css 의 `@theme inline` 이 붙인다. 토큰을 더하면 utils/cn.ts 의 이름 목록도 고친다.
+ *
+ * 출처: Figma "final PJT"(파일 G3fAFOCpGuwUDiEyE3fL69) 의 변수 컬렉션 3개
+ *   - "직무실험실 / Color Palette"(색 52개), "직무실험실 / Tokens"(간격·모서리·글자 크기·크기 24개),
+ *     "서체 역할 (제목·본문·기타)"(글꼴 17개, 모드 "최종 서체"), 효과 스타일 shadow/sm·md·lg
+ *   - 변수로 묶이지 않고 화면(최종 화면 및 스크린 플로우)에 값이 그대로 쓰인 것은 "화면 값" 절에 따로 적었다.
+ * 변수 이름은 Figma 의 웹 코드 이름(codeSyntax, 예: blue/600 → primary-600)을 따른다. 코드 이름이 없는 point/* 는
+ * 경로 이름(point/coral-600 → coral-600)을 쓴다. 이름 대응표는 docs/inji0212/changes/2026-12-06-Figma-기반-토큰-폰트-브랜드.md.
  *
  * 반응형 기준 (CSS 변수는 @media 안에서 쓸 수 없어 숫자로 적는다)
  *   - mobile : 최소 360px 에서 깨지지 않게 만든다
  *   - tablet : 768px 이하에서 GNB 를 햄버거로 접는다
- *   - desktop: 1280px 이 컨테이너 최대 너비
+ *   - desktop: Figma 화면 프레임은 1440px 너비, 좌우 여백 120px(콘텐츠 1200px)
  */
 :root {
+  /* ─── Figma 변수: 색 (직무실험실 / Color Palette) ─────────────────────────── */
+
+  /* 브랜드 파랑. 변수 이름은 blue/50 … blue/800, 코드 이름은 primary-* 또는 blue-* */
+  --ds-color-primary-50: #eef1fa; /* blue/50 */
+  --ds-color-primary-100: #c9d1f0; /* blue/200 */
+  --ds-color-blue-300: #a8b4e8; /* blue/300 */
+  --ds-color-blue-400: #8495e0; /* blue/400 */
+  --ds-color-primary-500: #5a75ef; /* blue/500 */
+  --ds-color-primary-600: #4361ee; /* blue/600 */
+  --ds-color-primary-700: #3450d1; /* blue/700 */
+  --ds-color-blue-800: #2a3fa8; /* blue/800 */
+  --ds-color-indigo-500: #5b5bd6; /* indigo/500 */
+  --ds-color-purple-300: #a29bf5; /* purple/300 */
+
+  /* 포인트 색 (point/*) */
+  --ds-color-coral-500: #ff6b4a;
+  --ds-color-coral-600: #e2512f;
+  --ds-color-coral-50: #fff1ec;
+  --ds-color-coral-700: #c2401f;
+  --ds-color-mint-600: #138a72;
+  --ds-color-mint-50: #e4f5ef;
+  --ds-color-amber-400: #ffb020;
+  --ds-color-amber-50: #fff6e0;
+  --ds-color-amber-600: #8a5a00;
+
+  /* 중립 (neutral/*) */
+  --ds-color-black: #000000;
+  --ds-color-white: #ffffff; /* neutral/white */
+  --ds-color-neutral-0: #ffffff;
+  --ds-color-neutral-50: #f7f8fb;
+  --ds-color-neutral-100: #eef0f4;
+  --ds-color-neutral-200: #e2e5ec;
+  --ds-color-neutral-300: #c3c9d3;
+  --ds-color-neutral-500: #6b7280;
+  --ds-color-neutral-700: #374151;
+  --ds-color-neutral-900: #111827;
+
+  /* 상태 (status/*) — point 색의 별칭 */
+  --ds-color-success-50: var(--ds-color-mint-50);
+  --ds-color-success-600: var(--ds-color-mint-600);
+  --ds-color-danger-50: var(--ds-color-coral-50);
+  --ds-color-danger-600: var(--ds-color-coral-600);
+  --ds-color-danger-700: var(--ds-color-coral-700);
+  --ds-color-warning-50: var(--ds-color-amber-50);
+  --ds-color-warning-600: var(--ds-color-amber-600);
+
+  /* 의미 (semantic/*) — 중립·브랜드 색의 별칭 */
+  --ds-color-text: var(--ds-color-neutral-900);
+  --ds-color-text-muted: var(--ds-color-neutral-500);
+  --ds-color-text-inverse: var(--ds-color-neutral-0);
+  --ds-color-bg: var(--ds-color-neutral-50);
+  --ds-color-surface: var(--ds-color-neutral-0);
+  --ds-color-border: var(--ds-color-neutral-200);
+  --ds-color-border-strong: var(--ds-color-neutral-300);
+  --ds-color-link: var(--ds-color-primary-600);
+  --ds-color-focus: var(--ds-color-primary-500);
+
+  /* 알림 종류 색 (notify/*) */
+  --ds-color-notify-feedback: var(--ds-color-primary-600);
+  --ds-color-notify-team: var(--ds-color-indigo-500);
+  --ds-color-notify-comment: var(--ds-color-purple-300);
+  --ds-color-notify-follow: var(--ds-color-blue-400);
+  --ds-color-notify-ai-success: var(--ds-color-mint-600);
+  --ds-color-notify-ai-fail: var(--ds-color-coral-600);
+  --ds-color-notify-deadline: var(--ds-color-amber-600);
+
+  /* ─── 화면 값: 변수 없이 화면 프레임에 그대로 쓰인 색 (등장 횟수는 2026-12-06 측정) ─────── */
+  --ds-color-ink: #112239; /* 제목·강조 글자 (글자 535곳) */
+  --ds-color-ink-soft: #45576a; /* 보조 글자 (글자 632곳, 가장 많이 쓰인 글자색) */
+  --ds-color-ink-muted: #748498; /* 흐린 글자·입력 안내 (151곳). 흰 배경 대비 3.8:1 — 작은 본문 글자에는 쓰지 않는다 */
+  --ds-color-ink-faint: #94a3b8; /* 목록 행 끝의 › 화살표 (14곳) */
+  --ds-color-line: #dde4ec; /* 입력칸·선택 칸·쪽 번호 테두리 (199곳) */
+  --ds-color-line-card: #d9e7f4; /* 카드·보조 버튼 테두리 (194곳) */
+  --ds-color-line-soft: #e9eff5; /* 표·구분선 테두리 (63곳) */
+  --ds-color-surface-soft: #f7fafd; /* 카드 안 보조 영역 (74곳) */
+  --ds-color-chip-neutral: #eef1f5; /* 중립 칩 배경 (76곳). 글자는 ink-soft */
+  --ds-color-chip-idle: #eef2f6; /* "미지원" 칩 배경(공고 상태 칩 컴포넌트, 9곳). 글자는 ink-soft */
+  --ds-color-danger-ink: #c2412b; /* 삭제·중단 같은 파괴 동작 글자 (글자 29곳) */
+  --ds-color-danger-line: #f3c7bd; /* 파괴 동작 버튼 테두리 (10곳) */
+  --ds-color-notice-line: #f2d68a; /* 안내 박스 테두리 */
+  --ds-color-scrim: rgb(27 31 39 / 55%); /* 모달 뒤 어두운 막 */
+
+  /* ─── Figma 변수: 글자 크기 (직무실험실 / Tokens, font-size/*) ─────────────── */
+  --ds-font-size-xs: 0.75rem; /* 12px */
+  --ds-font-size-sm: 0.875rem; /* 14px */
+  --ds-font-size-md: 1rem; /* 16px */
+  --ds-font-size-lg: 1.125rem; /* 18px */
+  --ds-font-size-xl: 1.375rem; /* 22px */
+  --ds-font-size-2xl: 1.75rem; /* 28px */
+
+  /* 화면 값: 변수 없이 화면 프레임에 쓰인 크기 */
+  --ds-font-size-micro: 0.6875rem; /* 11px 알림 배지 숫자 */
+  --ds-font-size-label: 0.8125rem; /* 13px 입력 라벨·카드 보조 글자 */
+  --ds-font-size-body-md: 0.9375rem; /* 15px 부제·날짜 */
+  --ds-font-size-title-sm: 1.0625rem; /* 17px 카드 제목 */
+  --ds-font-size-title-lg: 1.25rem; /* 20px 확인창 제목·목록 행 끝 › */
+  --ds-font-size-display: 2.125rem; /* 34px 화면 제목 */
+
+  /* 줄 간격: 화면은 본문 150%, 버튼·칩 글자는 100% */
+  --ds-leading-body: 1.5;
+
+  /* ─── 글꼴: Figma 변수 "서체 역할", 모드 "최종 서체" ───────────────────────────
+   * 제목  family/제목   = Jalnan 2 (굵기 하나뿐인 글꼴. 굵기를 바꾸지 않는다)
+   * 본문  family/본문   = NanumSquare Neo, 기타 family/기타 도 같은 글꼴
+   * 컴포넌트 family/컴포넌트 = S-Core Dream (버튼·메뉴·탭·배지)
+   * 숫자 전용 글꼴은 Figma 에 없다. 숫자도 역할 글꼴을 그대로 쓴다.
+   * 웹폰트는 styles/fonts.css 가 불러온다. 앞 글꼴이 없을 때를 위한 대체 글꼴을 뒤에 붙였다. */
+  --ds-font-heading:
+    'Jalnan 2', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif;
+  --ds-font-body:
+    'NanumSquare Neo', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic',
+    sans-serif;
+  --ds-font-component:
+    'S-Core Dream', 'NanumSquare Neo', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI',
+    'Malgun Gothic', sans-serif;
+
   /*
-   * 전역 CSS(base.css·main.css)가 쓰는 변수. 색은 아래 --ds-* 를 그대로 가리키고, --ds-* 에 대응하는 값이 없는
-   * 배경색·모달 막만 여기 값을 둔다. (옛 --color-primary-500/600, --color-neutral-*, --font-family 는 --ds-* 와
-   * 같은 역할이라 지웠다. 포커스 링·링크·기본 글자색이 Figma 값(#4361ee, #112239)으로 맞춰진다.)
+   * 굵기. Figma 스타일 이름 → CSS 굵기 → 실제 글꼴 파일
+   *   S-Core Dream : 4 Regular 400 · 5 Medium 500 · 6 Bold 600 · 7 ExtraBold 700
+   *   NanumSquare Neo : Regular 400 · "SemiBold"(변수 값 Bold) 600 · "Bold"(변수 값 ExtraBold) 700
+   * 그래서 font-semibold(600)·font-bold(700) 를 쓰면 Figma 가 정한 파일이 그려진다. (styles/fonts.css 의 굵기 매핑)
    */
-  --color-text: var(--ds-color-ink);
-  --color-bg: #f7f8fa;
-  --color-link: var(--ds-color-primary);
-  --color-focus: var(--ds-color-primary);
-  --color-overlay: rgb(27 31 39 / 55%);
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-semibold: 600;
+  --ds-weight-bold: 700;
 
-  --space-4: calc(var(--ds-spacing) * 4); /* .container 좌우 여백 */
+  /* ─── Figma 변수: 간격 (space/0 … space/16) ───────────────────────────────────
+   * space/N 은 N×4px 이다. Tailwind 의 p-N, gap-N 이 그대로 같은 값이라 변수를 따로 만들지 않고 기준 한 줄만 둔다. */
+  --ds-spacing: 0.25rem;
 
-  /* 글꼴은 --ds-font-body 를 base.css 가 직접 쓴다. 웹폰트는 index.html 에서 불러온다 */
-  --font-size-md: 1rem;
-  --line-height-base: 1.6;
+  /* ─── Figma 변수: 모서리 (radius/*) 와 화면 값 ─────────────────────────────── */
+  --ds-radius-sm: 4px;
+  --ds-radius-md: 8px;
+  --ds-radius-lg: 12px;
+  --ds-radius-full: 9999px;
+  /* 화면 값 */
+  --ds-radius-control: 9px; /* 화면 프레임의 버튼·입력칸·쪽 번호 (프레임 369곳) */
+  --ds-radius-row: 10px; /* 카드 안 행·안내 박스 */
+  --ds-radius-chip: 13px; /* 칩 (프레임 188곳) */
+  --ds-radius-dialog: 14px; /* 확인창·토스트 */
+  --ds-radius-modal: 16px; /* 모달·삭제 확인 */
+  --ds-radius-fab: 28px; /* AI 도우미 열기 버튼 */
+
+  /* ─── Figma 효과 스타일: 그림자 (shadow/sm·md·lg) 와 화면 값 ─────────────────── */
+  --ds-shadow-sm: 0 1px 2px 0 rgb(27 31 39 / 8%);
+  --ds-shadow-md: 0 4px 12px 0 rgb(27 31 39 / 10%); /* 드롭다운 패널(알림 목록·커뮤니티 하위 메뉴) */
+  --ds-shadow-lg: 0 12px 32px 0 rgb(27 31 39 / 18%); /* 떠 있는 패널(챗봇 패널·관심 공고 저장 창) */
+  /* 화면 값 */
+  --ds-shadow-modal: 0 12px 32px 0 rgb(0 0 0 / 16%); /* 1분 체크인 모달 */
+  --ds-shadow-confirm: 0 8px 24px 0 rgb(0 0 0 / 16%); /* 삭제 확인 모달 */
+  --ds-shadow-dialog: 0 10px 28px 0 rgb(13 33 56 / 12%); /* 중단 사유·탈퇴 확인·공고 등록·역할 변경 모달 */
+  --ds-shadow-toast: 0 8px 24px 0 rgb(13 33 56 / 14%); /* 토스트 */
+  --ds-shadow-fab: 0 6px 16px 0 rgb(0 0 0 / 20%); /* AI 도우미 열기 버튼 */
+
+  /* ─── Figma 변수: 크기 (size/*) 와 화면 값 ─────────────────────────────────── */
+  --ds-size-control-height: 40px; /* 버튼 md·입력칸 높이 */
+  --ds-size-header-height: 56px; /* 모바일 상단바. 데스크톱은 아래 @media 에서 72px */
+  --ds-size-container-max: 1280px;
+  /* 화면 값: 데스크톱 프레임(1440)의 상단바 높이와 좌우 여백 */
+  --ds-size-header-height-lg: 72px;
+  --ds-size-page-width: 1440px;
+  --ds-size-page-gutter: 120px;
 
   /* 레이어 */
   --z-header: 100;
   --z-modal: 1000;
   --z-toast: 1100;
 
-  /* 레이아웃 */
-  --container-max: 1280px;
-  --header-height: 56px; /* 768px 이상은 아래 @media 에서 72px(헤더 min-h-18) */
-
-  /*
-   * ─── Figma 디자인 토큰(--ds-*) ───────────────────────────────────────────
-   * 출처: Figma "최종 화면 및 스크린 플로우"(파일 G3fAFOCpGuwUDiEyE3fL69, 노드 201:6362)의 경험 기록 흐름
-   * 화면(S-06·S-07·S-08/S-09)에서 2번 이상 반복해 쓰인 값. Tailwind 는 styles/main.css 의 @theme inline 으로
-   * 이 변수를 가리키므로(값을 다시 적지 않는다) 디자인 값은 이 파일 한 곳에서만 고친다.
-   */
-
-  /* 색: 브랜드(Figma 변수 primary-600 / primary-50 / blue-800 의 값) */
-  --ds-color-primary: #4361ee;
-  --ds-color-primary-soft: #eef1fa;
-  --ds-color-primary-ink: #2a3fa8;
-
-  /* 색: 글자. 피그마에 변수가 없는 원시 hex 라 이름은 용도 기준으로 붙였다 */
-  --ds-color-ink: #112239;
-  --ds-color-ink-soft: #45576a;
-  --ds-color-ink-muted: #748498; /* 흰 배경 대비 3.8:1 — 작은 본문 글자에는 쓰지 않는다 */
-  --ds-color-ink-faint: #94a3b8; /* 목록 행 끝의 › 화살표 */
-  --ds-color-white: #ffffff;
-  --ds-color-required: #ff6b4a;
-
-  /* 색: 선과 면 */
-  --ds-color-line: #dde4ec; /* 입력칸·선택 버튼 테두리 */
-  --ds-color-line-card: #d9e7f4; /* 카드·보조 버튼 테두리 */
-  --ds-color-surface-soft: #f7fafd; /* 카드 안 보조 영역 */
-  --ds-color-chip-neutral: #eef1f5;
-
-  /* 색: 상태 */
-  --ds-color-danger-ink: #c2412b;
-  --ds-color-danger-line: #f3c7bd;
-  --ds-color-notice-soft: #fff6dd;
-  --ds-color-notice-line: #f2d68a;
-  --ds-color-notice-ink: #8a5a00;
-  --ds-color-success-soft: #e4f5ef;
-  --ds-color-success-ink: #138a72;
-
-  /*
-   * 글꼴. 제목 Gothic A1, 본문·버튼 IBM Plex Sans KR, 숫자 Manrope — index.html 의 Google Fonts 로 불러온다.
-   * 확인 필요: 위 Figma 화면의 글꼴 변수는 현재 제목 Jalnan 2, 본문 NanumSquare Neo, 컴포넌트 S-Core Dream 이다.
-   * 두 값이 다르다. 바꾸려면 이 세 줄과 index.html 의 글꼴 링크만 고치면 된다.
-   */
-  --ds-font-heading:
-    'Gothic A1', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif;
-  --ds-font-body:
-    'IBM Plex Sans KR', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic',
-    sans-serif;
-  --ds-font-number:
-    Manrope, 'IBM Plex Sans KR', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', sans-serif;
-
-  /* 글자 굵기와 줄 간격 */
-  --ds-weight-regular: 400;
-  --ds-weight-medium: 500;
-  --ds-weight-semibold: 600;
-  --ds-weight-bold: 700;
-  --ds-leading-body: 1.5;
-
-  /* 글자 크기 */
-  --ds-text-caption: 0.75rem; /* 12px */
-  --ds-text-label: 0.8125rem; /* 13px */
-  --ds-text-body-sm: 0.875rem; /* 14px */
-  --ds-text-body-md: 0.9375rem; /* 15px */
-  --ds-text-body-lg: 1rem; /* 16px */
-  --ds-text-title-sm: 1.0625rem; /* 17px */
-  --ds-text-title-md: 1.375rem; /* 22px */
-  --ds-text-display: 2.125rem; /* 34px */
-
-  /* 간격: Tailwind 의 p-4, gap-3.5 같은 클래스는 이 값의 배수(4px)다 */
-  --ds-spacing: 0.25rem;
-
-  /* 모서리 */
-  --ds-radius-control: 9px; /* 입력칸·버튼·선택 버튼 */
-  --ds-radius-row: 10px; /* 카드 안 행·안내 박스 */
-  --ds-radius-card: 12px;
-  --ds-radius-chip: 13px;
-  --ds-radius-modal: 16px;
-  --ds-radius-full: 9999px;
-
-  /* 그림자 */
-  --ds-shadow-modal: 0 12px 32px 0 rgb(0 0 0 / 16%);
+  /* 전역 CSS(base.css)·근거 패널(EvidencePanel)이 쓰는 현재 헤더 높이. 값은 위 size 토큰을 따른다 */
+  --header-height: var(--ds-size-header-height);
 }
 
 /* 헤더 높이는 AppHeader 의 min-h-14 md:min-h-18 과 같다. 근거 패널(S-11)의 sticky 위치가 이 값을 쓴다. */
 @media (min-width: 768px) {
   :root {
-    --header-height: 72px;
+    --header-height: var(--ds-size-header-height-lg);
   }
 }

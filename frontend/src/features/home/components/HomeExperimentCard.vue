@@ -40,6 +40,6 @@ const routeName = kind === 'planned' ? 'ExperimentDetail' : 'ExperimentRetro'
     <BaseEmpty v-else-if="kind === 'planned'" message="시작 전 실험이 없어요.">
       <BaseButton @click="router.push({ name: 'ExperimentProposal' })">실험 제안 받기</BaseButton>
     </BaseEmpty>
-    <p v-else class="text-body-sm text-ink-muted">회고할 실험이 없어요.</p>
+    <p v-else class="text-sm text-ink-muted">회고할 실험이 없어요.</p>
   </BaseCard>
 </template>

@@ -300,7 +300,11 @@ export function handleChallengeRequest({ method, url, params = {}, body, loggedI
   }
   // 서버는 오늘(Asia/Seoul) 이후 날짜의 활동 인증을 막는다(체크인은 미래 날짜도 저장된다).
   if (activity.date > today()) {
-    return error(409, 'ACTIVITY_IN_FUTURE', '오늘 이후 날짜의 활동은 그날이 된 뒤에 인증할 수 있어요.')
+    return error(
+      409,
+      'ACTIVITY_IN_FUTURE',
+      '오늘 이후 날짜의 활동은 그날이 된 뒤에 인증할 수 있어요.',
+    )
   }
   if (
     participation.certifications.some(

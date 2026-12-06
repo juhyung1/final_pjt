@@ -65,7 +65,7 @@ const planRows = computed<FactRow[]>(() =>
 
       <p
         v-if="actionError"
-        class="rounded-row border border-danger-line bg-white px-4 py-3 text-body-sm text-danger-ink"
+        class="rounded-row border border-danger-line bg-white px-4 py-3 text-sm text-danger-ink"
         role="alert"
       >
         {{ actionError }}

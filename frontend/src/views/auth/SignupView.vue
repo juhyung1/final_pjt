@@ -36,7 +36,7 @@ const {
         <BaseButton variant="secondary" :loading="checking" @click="checkId">
           아이디 중복 확인
         </BaseButton>
-        <p v-if="availability" class="text-body-sm text-ink-soft" role="status">
+        <p v-if="availability" class="text-sm text-ink-soft" role="status">
           {{ availability }}
         </p>
         <BaseInput
@@ -54,16 +54,16 @@ const {
           required
           :error="fieldErrors.name"
         />
-        <p class="text-caption text-ink-muted">이름은 계정 관리에만 사용하며 공개하지 않아요.</p>
+        <p class="text-xs text-ink-muted">이름은 계정 관리에만 사용하며 공개하지 않아요.</p>
         <BaseInput v-model="form.nickname" label="닉네임" required :error="fieldErrors.nickname" />
-        <p v-if="formError" class="text-body-sm text-danger-ink" role="alert">{{ formError }}</p>
+        <p v-if="formError" class="text-sm text-danger-ink" role="alert">{{ formError }}</p>
         <BaseButton type="submit" block :loading="submitting">가입하기</BaseButton>
-        <RouterLink class="text-body-sm font-semibold text-primary" to="/login">로그인</RouterLink>
+        <RouterLink class="text-sm font-semibold text-primary-600" to="/login">로그인</RouterLink>
       </form>
       <form v-else class="flex flex-col gap-4" @submit.prevent="saveProfile">
         <h2 class="font-heading text-title-sm font-bold text-ink">내 상황 입력 (선택)</h2>
         <ProfileFields v-model="profile" />
-        <p v-if="formError" class="text-body-sm text-danger-ink" role="alert">{{ formError }}</p>
+        <p v-if="formError" class="text-sm text-danger-ink" role="alert">{{ formError }}</p>
         <BaseButton type="submit" :loading="submitting">저장하고 시작</BaseButton>
         <BaseButton variant="secondary" :disabled="submitting" @click="skipProfile">
           건너뛰기

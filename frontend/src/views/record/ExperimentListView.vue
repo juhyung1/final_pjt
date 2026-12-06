@@ -38,7 +38,7 @@ const {
 
     <ExperimentStatusTabs :model-value="status" @update:model-value="list.selectStatus" />
 
-    <p v-if="loaded && !error" class="text-body-sm text-ink-muted" aria-live="polite">
+    <p v-if="loaded && !error" class="text-sm text-ink-muted" aria-live="polite">
       총 {{ totalElements }}건
     </p>
 

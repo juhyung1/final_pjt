@@ -24,7 +24,7 @@ const status = computed(() => (analysis ? statusOf(analysis.status) : null))
       <h1 class="font-heading text-display font-bold text-ink">직무 분석</h1>
       <p
         v-if="analysis && status"
-        class="flex flex-wrap items-center gap-x-3 gap-y-2 text-body-sm text-ink-soft"
+        class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-soft"
       >
         <span>
           기간

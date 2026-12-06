@@ -26,10 +26,7 @@ const { analysis, showNickname } = card
           직무 1~2개와 해 본 실험 1건을 한 장으로 모아 멘토·팀원에게 보여 줄 수 있어요.
         </p>
       </div>
-      <p
-        v-if="analysis"
-        class="flex flex-wrap items-center gap-x-3 gap-y-2 text-body-sm text-ink-muted"
-      >
+      <p v-if="analysis" class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-muted">
         <span>
           기준
           <time :datetime="analysis.periodStart">{{ analysis.periodStart }}</time>
@@ -58,7 +55,7 @@ const { analysis, showNickname } = card
     <!-- 분석 없음 -->
     <BaseCard v-else-if="!analysis" class="print:hidden">
       <BaseEmpty message="분석을 먼저 해 보세요. 분석한 점수로 카드를 만들어 드려요.">
-        <RouterLink class="text-body-sm font-semibold text-primary" :to="{ name: 'Analysis' }">
+        <RouterLink class="text-sm font-semibold text-primary-600" :to="{ name: 'Analysis' }">
           직무 분석으로 가기
         </RouterLink>
       </BaseEmpty>
@@ -73,7 +70,7 @@ const { analysis, showNickname } = card
             : '기록이 바뀌었어요. 다시 분석해 주세요.'
         "
       >
-        <RouterLink class="text-body-sm font-semibold text-primary" :to="{ name: 'Analysis' }">
+        <RouterLink class="text-sm font-semibold text-primary-600" :to="{ name: 'Analysis' }">
           직무 분석에서 다시 분석하기
         </RouterLink>
       </BaseEmpty>
@@ -84,7 +81,7 @@ const { analysis, showNickname } = card
       <BaseEmpty
         message="카드에 쓸 점수가 아직 없어요. 해본 정도는 경험이 2건 이상, 다시 하고 싶은 정도는 체크인이 2일 이상 쌓이면 보여 드려요."
       >
-        <RouterLink class="text-body-sm font-semibold text-primary" :to="{ name: 'Analysis' }">
+        <RouterLink class="text-sm font-semibold text-primary-600" :to="{ name: 'Analysis' }">
           직무 분석 보기
         </RouterLink>
       </BaseEmpty>
@@ -111,7 +108,7 @@ const { analysis, showNickname } = card
               <input v-model="showNickname" class="mt-1 size-4.5 flex-none" type="checkbox" />
               <span>카드에 내 닉네임 보이기</span>
             </label>
-            <p class="mt-1 text-body-sm text-ink-muted">
+            <p class="mt-1 text-sm text-ink-muted">
               기본은 숨김이에요. 실명·아이디는 어떤 경우에도 넣지 않아요.
             </p>
           </div>
@@ -126,13 +123,13 @@ const { analysis, showNickname } = card
         :period-end="analysis.periodEnd"
         :nickname="card.cardNickname.value"
       />
-      <p v-else class="text-body-sm text-ink-muted print:hidden" role="status">
+      <p v-else class="text-sm text-ink-muted print:hidden" role="status">
         직무를 하나 이상 골라 주세요.
       </p>
 
       <div class="flex flex-wrap items-center gap-3 print:hidden">
         <BaseButton :disabled="!card.canPrint.value" @click="card.printCard">인쇄하기</BaseButton>
-        <p class="text-body-sm text-ink-muted">
+        <p class="text-sm text-ink-muted">
           인쇄 창에서 PDF로 저장하거나 화면을 캡처해 공유할 수 있어요. 카드는 저장되지 않아요.
         </p>
       </div>

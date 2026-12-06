@@ -16,7 +16,7 @@ defineProps<Props>()
 
 <template>
   <article
-    class="relative min-w-0 overflow-hidden rounded-card border border-line-card bg-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+    class="relative min-w-0 overflow-hidden rounded-lg border border-line-card bg-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
   >
     <ChallengeImage :src="item.imageUrl" :alt="`${item.title} 챌린지 이미지`" />
     <div class="flex flex-col gap-2 p-4">
@@ -27,7 +27,7 @@ defineProps<Props>()
           목표 달성
         </BaseChip>
       </div>
-      <h2 class="font-heading text-body-lg font-medium">
+      <h2 class="font-heading text-md font-medium">
         <RouterLink
           class="line-clamp-2 text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none"
           :to="{ name: 'ChallengeDetail', params: { id: item.id } }"

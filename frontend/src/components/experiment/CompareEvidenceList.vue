@@ -31,11 +31,11 @@ const TYPE_LABELS: Record<string, string> = {
         class="flex flex-wrap items-baseline gap-x-3 gap-y-1 break-words"
       >
         <BaseChip tone="neutral">{{ TYPE_LABELS[item.sourceType] ?? '근거' }}</BaseChip>
-        <RouterLink v-if="to" class="text-primary" :to="to">
+        <RouterLink v-if="to" class="text-primary-600" :to="to">
           {{ item.title || '제목 없음' }}
         </RouterLink>
         <span v-else>{{ item.title || '제목 없음' }}</span>
-        <span v-if="item.date" class="text-body-sm text-ink-muted">{{ item.date }}</span>
+        <span v-if="item.date" class="text-sm text-ink-muted">{{ item.date }}</span>
       </li>
     </ul>
   </BaseCard>

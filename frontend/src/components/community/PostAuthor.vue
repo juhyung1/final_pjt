@@ -15,7 +15,7 @@ defineProps<Props>()
   <span class="inline-flex min-w-0 items-center gap-1">
     <RouterLink
       v-if="author.kind === 'USER'"
-      class="truncate text-primary"
+      class="truncate text-primary-600"
       :to="`/users/${author.id}`"
     >
       {{ author.nickname }}
@@ -23,7 +23,7 @@ defineProps<Props>()
     <span v-else class="truncate text-ink-muted">{{ author.nickname }}</span>
     <span
       v-if="author.mentor"
-      class="flex-none rounded-full bg-primary-soft px-2 text-caption font-medium text-primary"
+      class="flex-none rounded-full bg-primary-50 px-2 text-xs font-medium text-primary-600"
     >
       멘토
     </span>

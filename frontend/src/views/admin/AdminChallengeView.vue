@@ -22,10 +22,10 @@ const { confirmOpen, loadError, deleteTarget } = list
     <ChallengeCreateForm :job-roles="list.jobRoles.value" :reload-items="list.reloadItems" />
 
     <section class="flex flex-col gap-3" aria-labelledby="challenge-list-title">
-      <h2 id="challenge-list-title" class="font-heading text-body-lg font-bold text-ink">
+      <h2 id="challenge-list-title" class="font-heading text-md font-bold text-ink">
         챌린지 목록<span
           v-if="!list.loading.value && !loadError"
-          class="text-body-sm font-normal text-ink-muted"
+          class="text-sm font-normal text-ink-muted"
         >
           {{ list.items.value.length }}건</span
         >

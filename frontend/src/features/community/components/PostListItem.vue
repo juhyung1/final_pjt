@@ -20,13 +20,13 @@ defineProps<Props>()
       {{ post.title }}
       <span
         v-if="post.commentCount"
-        class="text-body-sm text-primary"
+        class="text-sm text-primary-600"
         :aria-label="`댓글 ${post.commentCount}개`"
       >
         [{{ post.commentCount }}]
       </span>
     </RouterLink>
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink-muted">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
       <PostAuthor :author="post.author" />
       <span v-if="post.jobRoleName">{{ post.jobRoleName }}</span>
       <time :datetime="post.createdAt ?? undefined">{{ formatDateTime(post.createdAt) }}</time>

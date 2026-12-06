@@ -21,9 +21,9 @@ const TABS = [{ value: '', label: '전체' }, ...EXPERIMENT_STATUSES]
       type="button"
       :class="
         cn(
-          'min-h-9 cursor-pointer rounded-full border px-4 py-1 text-body-sm',
+          'min-h-9 cursor-pointer rounded-full border px-4 py-1 text-sm',
           tab.value === modelValue
-            ? 'border-primary bg-primary-soft font-semibold text-primary'
+            ? 'border-primary-600 bg-primary-50 font-semibold text-primary-600'
             : 'border-line bg-white text-ink-soft hover:bg-surface-soft',
         )
       "

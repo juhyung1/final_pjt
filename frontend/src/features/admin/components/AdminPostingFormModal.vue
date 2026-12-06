@@ -38,7 +38,13 @@ defineEmits<{
     <form class="flex flex-col gap-4" @submit.prevent="$emit('save')">
       <p v-if="formError" class="text-danger-ink" role="alert">{{ formError }}</p>
       <BaseInput v-model="form.title" label="제목" required maxlength="255" :error="errors.title" />
-      <BaseInput v-model="form.company" label="회사" required maxlength="255" :error="errors.company" />
+      <BaseInput
+        v-model="form.company"
+        label="회사"
+        required
+        maxlength="255"
+        :error="errors.company"
+      />
       <BaseSelect v-model="form.jobRoleId" label="직무" required :error="errors.jobRoleId">
         <option value="">선택해 주세요</option>
         <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
@@ -52,9 +58,20 @@ defineEmits<{
         <option value="NEWCOMER">신입</option>
         <option value="EXPERIENCED">경력</option>
       </BaseSelect>
-      <BaseInput v-model="form.sourceUrl" label="원문 링크" type="url" maxlength="2048" :error="errors.sourceUrl" />
+      <BaseInput
+        v-model="form.sourceUrl"
+        label="원문 링크"
+        type="url"
+        maxlength="2048"
+        :error="errors.sourceUrl"
+      />
       <BaseTextarea v-model="form.body" label="본문" rows="8" :error="errors.body" />
-      <BaseInput v-model="form.publishedAt" label="게시일" type="date" :error="errors.publishedAt" />
+      <BaseInput
+        v-model="form.publishedAt"
+        label="게시일"
+        type="date"
+        :error="errors.publishedAt"
+      />
       <BaseInput v-model="form.expiresAt" label="마감일" type="date" :error="errors.expiresAt" />
       <BaseSelect v-model="form.evalSplit" label="공고 구분">
         <option value="NONE">미지정</option>
@@ -63,7 +80,9 @@ defineEmits<{
       </BaseSelect>
       <div class="flex flex-wrap gap-3">
         <BaseButton type="submit" :loading="isSaving" :disabled="!roles.length">저장</BaseButton>
-        <BaseButton variant="secondary" :disabled="isSaving" @click="$emit('update:open', false)">취소</BaseButton>
+        <BaseButton variant="secondary" :disabled="isSaving" @click="$emit('update:open', false)"
+          >취소</BaseButton
+        >
       </div>
     </form>
   </BaseModal>

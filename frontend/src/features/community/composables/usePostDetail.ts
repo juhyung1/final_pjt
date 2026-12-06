@@ -13,7 +13,9 @@ export function usePostDetail() {
   const route = useRoute()
   const router = useRouter()
   const idParam = computed(() => route.params.id)
-  const id = computed(() => (Array.isArray(idParam.value) ? (idParam.value[0] ?? '') : idParam.value))
+  const id = computed(() =>
+    Array.isArray(idParam.value) ? (idParam.value[0] ?? '') : idParam.value,
+  )
 
   const post = ref<Post | null>(null)
   const loading = ref(false)
@@ -81,5 +83,16 @@ export function usePostDetail() {
     { immediate: true },
   )
 
-  return { id, post, loading, error, notFound, load, deleteOpen, deleting, deleteError, onDeletePost }
+  return {
+    id,
+    post,
+    loading,
+    error,
+    notFound,
+    load,
+    deleteOpen,
+    deleting,
+    deleteError,
+    onDeletePost,
+  }
 }

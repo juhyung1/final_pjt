@@ -14,12 +14,12 @@ defineProps<Props>()
     <li
       v-for="notice in notices"
       :key="notice.key"
-      class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-row bg-primary-soft px-4 py-3"
+      class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-row bg-primary-50 px-4 py-3"
     >
-      <p class="min-w-0 flex-1 basis-56 text-body-sm wrap-anywhere text-primary-ink">
+      <p class="min-w-0 flex-1 basis-56 text-sm wrap-anywhere text-blue-800">
         {{ notice.text }}
       </p>
-      <RouterLink v-if="notice.to" class="text-body-sm font-medium text-primary" :to="notice.to">
+      <RouterLink v-if="notice.to" class="text-sm font-medium text-primary-600" :to="notice.to">
         {{ notice.actionLabel }}
       </RouterLink>
     </li>

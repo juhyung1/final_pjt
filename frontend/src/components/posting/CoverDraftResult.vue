@@ -23,23 +23,21 @@ defineEmits<{
   (e: 'retry'): void
 }>()
 
-const REFS = 'flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-muted'
+const REFS = 'flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted'
 </script>
 
 <template>
   <BaseCard v-for="(a, i) in draft.answers" :key="a.no" :title="`문항 ${a.no}`">
     <div class="flex min-w-0 flex-col gap-3">
       <p class="font-semibold break-words text-ink">{{ a.question }}</p>
-      <p
-        :class="cn('text-caption text-ink-muted', a.overBy > 0 && 'font-semibold text-danger-ink')"
-      >
+      <p :class="cn('text-xs text-ink-muted', a.overBy > 0 && 'font-semibold text-danger-ink')">
         {{ a.charCount }} / {{ a.limit }}자
         <span v-if="a.overBy > 0"> · 한도보다 {{ a.overBy }}자 많아요. 줄여서 쓰세요.</span>
       </p>
       <div
         v-for="(p, j) in a.paragraphs"
         :key="j"
-        :class="cn('border-l-3 pl-3', p.grounded ? 'border-primary-soft' : 'border-notice-ink')"
+        :class="cn('border-l-3 pl-3', p.grounded ? 'border-primary-50' : 'border-warning-600')"
       >
         <p class="break-words whitespace-pre-wrap text-ink">{{ p.text }}</p>
         <p v-if="p.grounded" :class="cn(REFS, 'mt-1')">
@@ -71,7 +69,7 @@ const REFS = 'flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-
     </p>
   </BaseCard>
 
-  <p class="text-body-sm text-ink-muted">
+  <p class="text-sm text-ink-muted">
     AI가 쓴 초안이에요. 근거로 보인 경험과 공고 요구는 서버가 확인했고, 입력에 없는 숫자는 쓰지
     않도록 걸렀어요. 그래도 내 경험과 맞는지 직접 확인하고 고쳐 쓰세요. 고친 글은 저장되지 않아요.
   </p>

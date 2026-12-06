@@ -24,8 +24,8 @@ const useMock = import.meta.env.VITE_USE_MOCK === 'true'
 
 // 결과 띠 색. 연한 빨간 배경 토큰이 아직 없어 오류 띠는 흰 배경에 테두리로 구분한다(확인 필요: danger-soft 토큰).
 const BANNER_CLASSES = {
-  success: 'bg-success-soft text-success-ink',
-  info: 'bg-primary-soft text-primary-ink',
+  success: 'bg-success-50 text-success-600',
+  info: 'bg-primary-50 text-blue-800',
   error: 'border border-danger-line bg-white text-danger-ink',
 } as const
 </script>
@@ -36,18 +36,18 @@ const BANNER_CLASSES = {
 
     <p
       v-if="useMock"
-      class="flex flex-col gap-1 rounded-row bg-notice-soft px-4 py-3 text-body-sm text-notice-ink"
+      class="flex flex-col gap-1 rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600"
       role="status"
     >
       <strong>{{ GITHUB_MOCK_BAND }}</strong>
       <span>{{ GITHUB_MOCK_BAND_DETAIL }}</span>
     </p>
 
-    <p class="text-body-sm text-ink-muted">{{ GITHUB_PRIVACY_NOTE }}</p>
+    <p class="text-sm text-ink-muted">{{ GITHUB_PRIVACY_NOTE }}</p>
 
     <p
       v-if="page.banner.value"
-      :class="cn('rounded-row px-4 py-3 text-body-sm', BANNER_CLASSES[page.banner.value.tone])"
+      :class="cn('rounded-row px-4 py-3 text-sm', BANNER_CLASSES[page.banner.value.tone])"
       :role="page.banner.value.tone === 'error' ? 'alert' : 'status'"
     >
       {{ page.banner.value.message }}
@@ -78,11 +78,11 @@ const BANNER_CLASSES = {
         @disconnect="page.askDisconnect"
       />
 
-      <p class="text-body-sm text-ink-muted">{{ GITHUB_PRIVACY_DETAIL }}</p>
+      <p class="text-sm text-ink-muted">{{ GITHUB_PRIVACY_DETAIL }}</p>
     </template>
 
-    <p class="text-body-sm">
-      <RouterLink class="font-semibold text-primary" to="/experiences"
+    <p class="text-sm">
+      <RouterLink class="font-semibold text-primary-600" to="/experiences"
         >내 경험으로 돌아가기</RouterLink
       >
     </p>

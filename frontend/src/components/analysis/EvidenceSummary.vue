@@ -12,7 +12,7 @@ interface Props {
 
 const { periodStart = '', periodEnd = '' } = defineProps<Props>()
 
-const ROW = 'flex items-center justify-between gap-3 text-body-sm'
+const ROW = 'flex items-center justify-between gap-3 text-sm'
 const TERM = 'text-ink-muted'
 const DESC = 'm-0 text-right font-semibold text-ink'
 </script>

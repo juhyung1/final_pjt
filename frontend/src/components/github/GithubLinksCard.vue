@@ -77,7 +77,7 @@ function onInput() {
     </LoadError>
 
     <div v-else class="flex flex-col gap-4">
-      <p class="text-body-sm text-ink-muted">{{ GITHUB_LINK_NOTE }}</p>
+      <p class="text-sm text-ink-muted">{{ GITHUB_LINK_NOTE }}</p>
 
       <ul v-if="items.length" class="flex flex-col gap-2" aria-label="붙인 GitHub 링크">
         <li
@@ -85,12 +85,12 @@ function onInput() {
           :key="item.id"
           class="flex items-center gap-3 rounded-row border border-line px-3 py-2"
         >
-          <span class="flex-none rounded-control bg-chip-neutral px-2 text-caption text-ink-muted">
+          <span class="flex-none rounded-control bg-chip-neutral px-2 text-xs text-ink-muted">
             {{ linkKindLabel(item.kind) }}
           </span>
           <a
             v-if="safeLinkHref(item)"
-            class="min-w-0 flex-1 text-primary wrap-anywhere"
+            class="min-w-0 flex-1 text-primary-600 wrap-anywhere"
             :href="safeLinkHref(item)"
             target="_blank"
             rel="noopener noreferrer"
@@ -110,11 +110,11 @@ function onInput() {
           </BaseButton>
         </li>
       </ul>
-      <p v-else class="text-body-sm text-ink-muted">아직 붙인 링크가 없어요.</p>
+      <p v-else class="text-sm text-ink-muted">아직 붙인 링크가 없어요.</p>
 
       <p
         v-if="removeError"
-        class="rounded-row border border-danger-line bg-white px-4 py-3 text-body-sm text-danger-ink"
+        class="rounded-row border border-danger-line bg-white px-4 py-3 text-sm text-danger-ink"
         role="alert"
       >
         {{ removeError }}
@@ -146,9 +146,7 @@ function onInput() {
           >
             붙이기
           </BaseButton>
-          <span class="text-body-sm text-ink-muted"
-            >{{ items.length }} / {{ MAX_GITHUB_LINKS }}개</span
-          >
+          <span class="text-sm text-ink-muted">{{ items.length }} / {{ MAX_GITHUB_LINKS }}개</span>
         </div>
       </form>
     </div>

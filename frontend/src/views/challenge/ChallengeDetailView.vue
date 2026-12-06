@@ -22,7 +22,7 @@ const { activityType, selected } = certify
 
 <template>
   <div class="mx-auto flex w-full max-w-190 flex-col gap-4">
-    <RouterLink class="self-start text-body-sm text-primary" :to="{ name: 'ChallengeList' }">
+    <RouterLink class="self-start text-sm text-primary-600" :to="{ name: 'ChallengeList' }">
       ← 챌린지 목록
     </RouterLink>
 
@@ -51,10 +51,10 @@ const { activityType, selected } = certify
         v-if="actionError || notice"
         :class="
           cn(
-            'rounded-row px-4 py-3 text-body-sm',
+            'rounded-row px-4 py-3 text-sm',
             actionError
               ? 'border border-danger-line bg-white text-danger-ink'
-              : 'bg-primary-soft text-primary-ink',
+              : 'bg-primary-50 text-blue-800',
           )
         "
         :role="actionError ? 'alert' : 'status'"

@@ -39,16 +39,16 @@ const typeTone = (type: string) =>
     <template #header>
       <div class="flex flex-wrap items-baseline gap-2">
         <RouterLink
-          class="font-medium text-primary"
+          class="font-medium text-primary-600"
           :to="{ name: 'PostingDetail', params: { id: item.postingId } }"
         >
           {{ item.postingTitle }}
         </RouterLink>
-        <span class="text-body-sm text-ink-muted">{{ item.company }} · {{ item.jobRoleName }}</span>
+        <span class="text-sm text-ink-muted">{{ item.company }} · {{ item.jobRoleName }}</span>
       </div>
     </template>
 
-    <dl class="m-0 flex flex-wrap gap-x-5 gap-y-2 text-body-sm">
+    <dl class="m-0 flex flex-wrap gap-x-5 gap-y-2 text-sm">
       <div class="flex gap-2">
         <dt class="text-ink-muted">역량</dt>
         <dd class="m-0 font-medium">{{ item.competencyName || '역량 없음' }}</dd>
@@ -71,7 +71,7 @@ const typeTone = (type: string) =>
       </div>
     </dl>
     <blockquote
-      class="m-0 border-l-3 border-primary bg-surface-soft px-3 py-2 text-body-sm wrap-anywhere whitespace-pre-wrap"
+      class="m-0 border-l-3 border-primary-600 bg-surface-soft px-3 py-2 text-sm wrap-anywhere whitespace-pre-wrap"
     >
       {{ item.quote }}
     </blockquote>
@@ -87,10 +87,15 @@ const typeTone = (type: string) =>
       @cancel="$emit('cancel')"
     />
 
-    <p v-if="error" class="text-body-sm text-danger-ink" role="alert">{{ error }}</p>
+    <p v-if="error" class="text-sm text-danger-ink" role="alert">{{ error }}</p>
 
     <div v-if="!isEditing" class="flex flex-wrap gap-2">
-      <BaseButton size="sm" :loading="isBusy" :disabled="isAnyBusy && !isBusy" @click="$emit('approve', item)">
+      <BaseButton
+        size="sm"
+        :loading="isBusy"
+        :disabled="isAnyBusy && !isBusy"
+        @click="$emit('approve', item)"
+      >
         승인
       </BaseButton>
       <BaseButton variant="secondary" size="sm" :disabled="isAnyBusy" @click="$emit('edit', item)">

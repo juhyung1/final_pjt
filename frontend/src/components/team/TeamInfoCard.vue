@@ -53,7 +53,7 @@ async function onLeave() {
 }
 
 const ROW = 'flex flex-col gap-1 sm:flex-row sm:gap-3'
-const TERM = 'text-body-sm font-medium text-ink-muted sm:w-36 sm:flex-none'
+const TERM = 'text-sm font-medium text-ink-muted sm:w-36 sm:flex-none'
 const DESC = 'm-0 min-w-0 flex-1 wrap-anywhere'
 </script>
 
@@ -68,13 +68,13 @@ const DESC = 'm-0 min-w-0 flex-1 wrap-anywhere'
         <dt :class="TERM">초대 코드</dt>
         <dd :class="cn(DESC, 'flex flex-wrap items-center gap-2')">
           <code
-            class="rounded-row bg-chip-neutral px-3 py-1 text-body-lg font-bold tracking-widest"
+            class="rounded-row bg-chip-neutral px-3 py-1 text-md font-bold tracking-widest"
             aria-label="초대 코드"
           >
             {{ team.inviteCode }}
           </code>
           <BaseButton size="sm" variant="secondary" @click="onCopy">복사</BaseButton>
-          <span class="text-body-sm text-ink-muted" role="status">
+          <span class="text-sm text-ink-muted" role="status">
             <template v-if="copyState === 'done'">복사했어요</template>
             <template v-else-if="copyState === 'failed'">
               복사하지 못했어요. 코드를 직접 선택해 복사해 주세요.
@@ -89,10 +89,10 @@ const DESC = 'm-0 min-w-0 flex-1 wrap-anywhere'
             <li
               v-for="member in team.members"
               :key="member.id"
-              class="rounded-full bg-primary-soft px-3 py-1 text-primary-ink"
+              class="rounded-full bg-primary-50 px-3 py-1 text-blue-800"
             >
               {{ member.nickname
-              }}<span v-if="member.me" class="ml-1 text-caption text-ink-muted">나</span>
+              }}<span v-if="member.me" class="ml-1 text-xs text-ink-muted">나</span>
             </li>
           </ul>
         </dd>

@@ -27,11 +27,7 @@ const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading
   <div class="flex flex-col gap-4">
     <BasePageHeader title="커뮤니티">
       <BaseButton v-if="auth.isLoggedIn" @click="router.push(writeLink)">글쓰기</BaseButton>
-      <RouterLink
-        v-else
-        class="self-center text-body-sm font-semibold text-primary"
-        :to="loginLink"
-      >
+      <RouterLink v-else class="self-center text-sm font-semibold text-primary-600" :to="loginLink">
         로그인하고 글쓰기
       </RouterLink>
     </BasePageHeader>
@@ -78,9 +74,7 @@ const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading
     </LoadError>
 
     <template v-else-if="list.loaded.value">
-      <p class="text-body-sm text-ink-muted" aria-live="polite">
-        총 {{ list.totalElements.value }}건
-      </p>
+      <p class="text-sm text-ink-muted" aria-live="polite">총 {{ list.totalElements.value }}건</p>
 
       <BaseEmpty
         v-if="items.length === 0"
@@ -96,7 +90,7 @@ const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading
         <BaseButton v-else-if="auth.isLoggedIn" @click="router.push(writeLink)"
           >첫 글 쓰기</BaseButton
         >
-        <RouterLink v-else class="text-body-sm font-semibold text-primary" :to="loginLink">
+        <RouterLink v-else class="text-sm font-semibold text-primary-600" :to="loginLink">
           로그인하고 첫 글 쓰기
         </RouterLink>
       </BaseEmpty>
@@ -105,7 +99,7 @@ const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading
         v-else
         :class="
           cn(
-            'flex flex-col divide-y divide-line rounded-card border border-line bg-white',
+            'flex flex-col divide-y divide-line rounded-lg border border-line bg-white',
             loading && 'opacity-60',
           )
         "

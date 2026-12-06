@@ -90,12 +90,12 @@ const flag = (checked: boolean): string => (checked ? 'true' : '')
         @update:model-value="$emit('change', { includeExpired: flag($event) })"
       />
     </div>
-    <p v-if="!filters.skillId" class="text-body-sm text-ink-muted">
+    <p v-if="!filters.skillId" class="text-sm text-ink-muted">
       필수만 보려면 먼저 기술을 골라 주세요.
     </p>
-    <p v-if="!isLoggedIn" class="text-body-sm text-ink-muted">
+    <p v-if="!isLoggedIn" class="text-sm text-ink-muted">
       추천순과 내 공백 역량은
-      <RouterLink class="text-primary" :to="loginLink">로그인</RouterLink>하면 쓸 수 있어요.
+      <RouterLink class="text-primary-600" :to="loginLink">로그인</RouterLink>하면 쓸 수 있어요.
     </p>
 
     <div class="flex flex-wrap items-end justify-between gap-3">

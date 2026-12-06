@@ -16,7 +16,7 @@ const MAX_CHIPS = 3
 <template>
   <BaseCard
     as="article"
-    class="relative h-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+    class="relative h-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
   >
     <h2 class="font-heading text-title-sm font-semibold text-ink">
       <RouterLink
@@ -26,7 +26,7 @@ const MAX_CHIPS = 3
         {{ job.name }}
       </RouterLink>
     </h2>
-    <p class="text-body-sm text-ink-soft">{{ job.summary || job.description }}</p>
+    <p class="text-sm text-ink-soft">{{ job.summary || job.description }}</p>
     <ul v-if="job.coreCompetencies.length" class="flex flex-wrap gap-2" aria-label="핵심 역량">
       <li v-for="c in job.coreCompetencies.slice(0, MAX_CHIPS)" :key="c.competencyId">
         <BaseChip>{{ c.name }}</BaseChip>
@@ -37,7 +37,7 @@ const MAX_CHIPS = 3
     </ul>
     <!-- 카드 전체 링크 위에 올려서 따로 눌리게 한다. -->
     <RouterLink
-      class="relative mt-auto self-start text-body-sm text-primary"
+      class="relative mt-auto self-start text-sm text-primary-600"
       :to="{ name: 'PostingList', query: { jobRoleId: String(job.id) } }"
     >
       공고 보기

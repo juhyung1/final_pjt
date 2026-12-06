@@ -15,7 +15,7 @@ defineProps<Props>()
 </script>
 
 <template>
-  <dl class="m-0 flex flex-col gap-1 text-body-sm text-ink-muted">
+  <dl class="m-0 flex flex-col gap-1 text-sm text-ink-muted">
     <div v-if="jobRoleName" class="flex gap-2">
       <dt class="min-w-10 flex-none">직무</dt>
       <dd class="m-0 min-w-0 text-ink">{{ jobRoleName }}</dd>
@@ -27,7 +27,9 @@ defineProps<Props>()
     <div class="flex gap-2">
       <dt class="min-w-10 flex-none">목표</dt>
       <dd class="m-0 min-w-0 text-ink">
-        {{ targetCount }}건<template v-if="achieved !== undefined"> (지금 {{ achieved }}건)</template>
+        {{ targetCount }}건<template v-if="achieved !== undefined">
+          (지금 {{ achieved }}건)</template
+        >
       </dd>
     </div>
   </dl>

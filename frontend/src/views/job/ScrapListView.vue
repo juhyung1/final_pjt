@@ -19,8 +19,8 @@ const { tab, items, page, total, totalPages, loading, busy, error, editOpen, del
 <template>
   <div class="mx-auto flex w-full max-w-180 flex-col gap-4">
     <BasePageHeader :title="tab === 'scraps' ? '관심 공고' : '지원 현황'">
-      <RouterLink class="text-body-sm text-primary" to="/postings">공고 검색하기</RouterLink>
-      <RouterLink class="text-body-sm text-primary" to="/schedules">내 일정 보기</RouterLink>
+      <RouterLink class="text-sm text-primary-600" to="/postings">공고 검색하기</RouterLink>
+      <RouterLink class="text-sm text-primary-600" to="/schedules">내 일정 보기</RouterLink>
     </BasePageHeader>
 
     <div class="flex gap-2" role="group" aria-label="공고 모아보기">
@@ -45,7 +45,7 @@ const { tab, items, page, total, totalPages, loading, busy, error, editOpen, del
     <template v-if="tab === 'scraps'">
       <p
         v-if="error && !editOpen && !deleteOpen"
-        class="flex items-center gap-3 text-body-sm text-danger-ink"
+        class="flex items-center gap-3 text-sm text-danger-ink"
         role="alert"
       >
         {{ error }}

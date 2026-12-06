@@ -31,7 +31,7 @@ const { form } = review
       />
     </BasePageHeader>
 
-    <p class="flex flex-wrap items-center gap-3 text-body-sm text-ink-muted">
+    <p class="flex flex-wrap items-center gap-3 text-sm text-ink-muted">
       <span v-if="!loading && !loadError">
         {{ reviewStatusLabel(status) }} {{ list.total.value }}건
       </span>

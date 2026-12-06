@@ -15,9 +15,9 @@ defineProps<Props>()
       <span class="font-semibold break-words text-ink">{{ req.name }}</span>
       <p
         v-if="req.quote"
-        class="mt-1 border-l-3 border-line py-1 pl-3 text-body-sm break-words text-ink-soft"
+        class="mt-1 border-l-3 border-line py-1 pl-3 text-sm break-words text-ink-soft"
       >
-        <span class="mr-2 text-caption font-semibold text-ink-muted">출처</span>{{ req.quote }}
+        <span class="mr-2 text-xs font-semibold text-ink-muted">출처</span>{{ req.quote }}
       </p>
     </li>
   </ul>

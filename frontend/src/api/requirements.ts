@@ -61,6 +61,9 @@ export async function listRequirements(params: ReviewListParams): Promise<Review
  * APPROVED 로 보내도 값이 바뀌었으면 서버가 EDITED 로 저장한다.
  */
 export async function reviewRequirement(id: number, payload: ReviewPayload): Promise<ReviewItem> {
-  const { data } = await http.patch<RawReviewItem>(`/admin/requirements/${id}`, cleanParams(payload))
+  const { data } = await http.patch<RawReviewItem>(
+    `/admin/requirements/${id}`,
+    cleanParams(payload),
+  )
   return normalizeItem(data)
 }

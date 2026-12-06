@@ -2,8 +2,9 @@
 import { cn } from '@/utils/cn'
 import type { Option } from '@/types/common'
 
-// 선택지가 몇 개 안 되는 전환 탭(게시판·검수 상태 등). 눌린 칸은 aria-pressed 로 알린다.
-// preflight 가 없어서 버튼의 기본 테두리·배경을 직접 지운다.
+// 선택지가 몇 개 안 되는 전환 탭(게시판·검수 상태 등). Figma "탭 / 상태 필터": 알약 모양, 안쪽 여백 12×8, 글자 14px 굵게(S-Core Dream),
+// 눌린 탭은 primary-600 배경·흰 글자, 안 눌린 탭은 흰 배경·테두리. option.count 가 있으면 라벨 뒤에 건수가 붙는다.
+// 눌린 칸은 aria-pressed 로 알린다.
 interface Props {
   options: Option<T>[]
   modelValue: T
@@ -13,32 +14,34 @@ interface Props {
 defineProps<Props>()
 defineEmits<{ (e: 'select', value: T): void }>()
 
-const BUTTON =
-  'min-h-9 cursor-pointer rounded-control border-0 px-4 py-1 text-body-sm whitespace-nowrap'
+const TAB =
+  'inline-flex items-center gap-1 rounded-full border px-3 py-2 font-component text-sm whitespace-nowrap'
 </script>
 
 <template>
-  <div
-    class="inline-flex max-w-full self-start overflow-x-auto rounded-row bg-chip-neutral p-0.5"
-    role="group"
-    :aria-label="label"
-  >
+  <div class="flex max-w-full gap-2 self-start overflow-x-auto" role="group" :aria-label="label">
     <button
       v-for="option in options"
       :key="option.value"
       type="button"
       :class="
         cn(
-          BUTTON,
+          TAB,
           option.value === modelValue
-            ? 'bg-white font-semibold text-ink'
-            : 'bg-transparent text-ink-soft',
+            ? 'border-primary-600 bg-primary-600 text-text-inverse'
+            : 'border-border bg-surface text-text hover:bg-neutral-100',
         )
       "
       :aria-pressed="option.value === modelValue"
       @click="$emit('select', option.value)"
     >
-      {{ option.label }}
+      <span class="font-semibold">{{ option.label }}</span>
+      <span
+        v-if="option.count !== undefined"
+        :class="option.value === modelValue ? '' : 'text-text-muted'"
+      >
+        {{ option.count }}
+      </span>
     </button>
   </div>
 </template>

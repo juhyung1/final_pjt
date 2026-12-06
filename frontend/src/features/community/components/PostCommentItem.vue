@@ -25,7 +25,7 @@ defineEmits<{
 
 <template>
   <div class="flex flex-col gap-1 border-b border-line py-3">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink-muted">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
       <PostAuthor :author="comment.author" />
       <time :datetime="comment.createdAt ?? undefined">{{
         formatDateTime(comment.createdAt)

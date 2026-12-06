@@ -18,9 +18,7 @@ defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void }>()
 <template>
   <BaseModal v-model="open" title="회원 탈퇴" :close-on-backdrop="!withdrawing">
     <form class="flex flex-col gap-4" @submit.prevent="$emit('confirm')">
-      <p class="text-body-sm text-ink-soft">
-        개인 기록은 삭제되고 글·댓글은 '탈퇴한 사용자'로 남아요.
-      </p>
+      <p class="text-sm text-ink-soft">개인 기록은 삭제되고 글·댓글은 '탈퇴한 사용자'로 남아요.</p>
       <BaseInput
         v-model="password"
         label="비밀번호"
@@ -28,7 +26,7 @@ defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void }>()
         autocomplete="current-password"
         required
       />
-      <p v-if="error" class="text-body-sm text-danger-ink" role="alert">{{ error }}</p>
+      <p v-if="error" class="text-sm text-danger-ink" role="alert">{{ error }}</p>
       <div class="flex justify-end gap-2">
         <BaseButton variant="secondary" :disabled="withdrawing" @click="$emit('cancel')">
           취소

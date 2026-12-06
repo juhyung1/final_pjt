@@ -40,7 +40,7 @@ const formatDate = (value: string | null): string => (value ? value.slice(0, 10)
         커리어넷 직업명: {{ role.careernet.jobName }}
       </p>
       <p class="break-words whitespace-pre-line text-ink">{{ role.careernet.summary }}</p>
-      <p v-if="role.careernet.syncedAt" class="text-body-sm text-ink-muted">
+      <p v-if="role.careernet.syncedAt" class="text-sm text-ink-muted">
         {{ formatDate(role.careernet.syncedAt) }}에 가져왔어요.
       </p>
     </template>

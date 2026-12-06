@@ -54,17 +54,17 @@ const { form, isEdit, loading, loadError, submitting, fieldErrors, formError, fo
     <div v-else class="flex flex-col items-start gap-6 lg:flex-row">
       <form
         ref="formRef"
-        class="flex w-full min-w-0 flex-1 flex-col gap-4.5 rounded-card border border-line-card bg-white p-6 lg:max-w-190"
+        class="flex w-full min-w-0 flex-1 flex-col gap-4.5 rounded-lg border border-line-card bg-white p-6 lg:max-w-190"
         novalidate
         @submit.prevent="state.onSubmit"
       >
         <div
           v-if="formError"
-          class="rounded-row border border-danger-line p-3.5 text-body-sm text-danger-ink"
+          class="rounded-row border border-danger-line p-3.5 text-sm text-danger-ink"
           role="alert"
         >
           <p>{{ formError }}</p>
-          <p v-if="formRequestId" class="text-caption">문의 번호 {{ formRequestId }}</p>
+          <p v-if="formRequestId" class="text-xs">문의 번호 {{ formRequestId }}</p>
         </div>
 
         <ExperienceFormFields v-model="form" :errors="fieldErrors" @clear="state.clearError" />
@@ -78,7 +78,7 @@ const { form, isEdit, loading, loadError, submitting, fieldErrors, formError, fo
 
         <p
           v-if="isEdit"
-          class="rounded-row border border-notice-line bg-notice-soft p-3.5 text-body-sm text-notice-ink"
+          class="rounded-row border border-notice-line bg-warning-50 p-3.5 text-sm text-warning-600"
         >
           저장하면 이 기록으로 만든 분석이 오래된 것으로 바뀌어요.
         </p>

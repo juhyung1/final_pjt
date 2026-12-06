@@ -90,7 +90,9 @@ export const expiredOn = (
  * 입력을 검사한다. 오류가 없으면 빈 배열. 반환 모양은 서버의 fieldErrors 와 같다: [{ field, reason }].
  * 메모는 앞뒤 공백을 지운 뒤 센다(보낼 때도 지운다).
  */
-export function validateApplication(form: Partial<ApplicationForm> | null | undefined): FieldError[] {
+export function validateApplication(
+  form: Partial<ApplicationForm> | null | undefined,
+): FieldError[] {
   const errors: FieldError[] = []
   const status = form?.status ?? ''
   if (!isApplicationStatus(status)) {

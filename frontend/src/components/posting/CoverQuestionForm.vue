@@ -40,7 +40,7 @@ const questions = defineModel<CoverQuestionInput[]>('questions', { required: tru
         :key="i"
         class="m-0 flex min-w-0 flex-col gap-2 rounded-row border border-line p-3"
       >
-        <legend class="flex items-center gap-2 px-1 text-body-sm font-semibold text-ink">
+        <legend class="flex items-center gap-2 px-1 text-sm font-semibold text-ink">
           문항 {{ i + 1 }}
           <BaseButton
             v-if="questions.length > 1"
@@ -79,7 +79,7 @@ const questions = defineModel<CoverQuestionInput[]>('questions', { required: tru
           <p
             :class="
               cn(
-                'text-caption text-ink-muted',
+                'text-xs text-ink-muted',
                 charCount(q.text) > Number(q.limit) && 'font-semibold text-danger-ink',
               )
             "
@@ -102,8 +102,8 @@ const questions = defineModel<CoverQuestionInput[]>('questions', { required: tru
           {{ isReview ? '첨삭받기' : '초안 만들기' }}
         </BaseButton>
       </div>
-      <p v-if="formError" class="text-body-sm text-danger-ink" role="alert">{{ formError }}</p>
-      <p class="text-body-sm text-ink-muted">
+      <p v-if="formError" class="text-sm text-danger-ink" role="alert">{{ formError }}</p>
+      <p class="text-sm text-ink-muted">
         문항은 최대 {{ MAX_QUESTIONS }}개예요. 요청 한 번이 하루 AI 한도를 써요. 같은 입력을 다시
         보내면 이전 결과를 그대로 보여 줘요.
       </p>

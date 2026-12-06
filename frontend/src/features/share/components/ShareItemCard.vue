@@ -29,16 +29,16 @@ function viewText(share: ShareItem): string {
 <template>
   <BaseCard as="div">
     <div class="flex flex-wrap items-center gap-2">
-      <h2 class="font-heading text-body-lg font-bold text-ink">{{ item.jobRole.name }}</h2>
+      <h2 class="font-heading text-md font-bold text-ink">{{ item.jobRole.name }}</h2>
       <BaseChip :tone="shareStatusOf(item.status).tone">
         {{ shareStatusOf(item.status).label }}
       </BaseChip>
     </div>
-    <p class="text-body-sm wrap-anywhere text-ink">{{ statusText(item) }}</p>
-    <p class="text-body-sm wrap-anywhere text-ink-muted">
+    <p class="text-sm wrap-anywhere text-ink">{{ statusText(item) }}</p>
+    <p class="text-sm wrap-anywhere text-ink-muted">
       {{ shareFlagLabels(item).join(' · ') }} · 만든 때 {{ dateTimeText(item.createdAt) }}
     </p>
-    <p class="text-body-sm wrap-anywhere text-ink-muted">{{ viewText(item) }}</p>
+    <p class="text-sm wrap-anywhere text-ink-muted">{{ viewText(item) }}</p>
     <div class="flex flex-wrap gap-2">
       <BaseButton
         v-if="shareActions(item).canRevoke"

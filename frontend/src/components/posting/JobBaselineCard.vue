@@ -29,7 +29,7 @@ const recordedCount = computed(() => baseline?.items.filter((i) => i.hasRecord).
   <BaseCard title="내 기록과 비교">
     <template v-if="!isLoggedIn">
       <p class="text-ink">로그인하면 이 직무의 기준선과 내 경험 기록을 견줘 볼 수 있어요.</p>
-      <p><RouterLink class="text-primary" :to="loginTo">로그인하기</RouterLink></p>
+      <p><RouterLink class="text-primary-600" :to="loginTo">로그인하기</RouterLink></p>
     </template>
 
     <div v-else-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
@@ -39,7 +39,7 @@ const recordedCount = computed(() => baseline?.items.filter((i) => i.hasRecord).
     </LoadError>
 
     <template v-else-if="baseline">
-      <p class="text-body-sm text-ink-muted">
+      <p class="text-sm text-ink-muted">
         {{ baselineTypeLabel(baseline.baselineType) }}
         <template v-if="baseline.source"> · 출처 {{ baseline.source }}</template>
         <template v-if="baseline.baseDate"> · 기준일 {{ baseline.baseDate }}</template>
@@ -68,7 +68,7 @@ const recordedCount = computed(() => baseline?.items.filter((i) => i.hasRecord).
         </ul>
       </template>
       <p v-else class="text-ink-muted">이 직무의 기준선 항목이 아직 없어요.</p>
-      <p class="text-body-sm text-ink-muted">
+      <p class="text-sm text-ink-muted">
         '미확인'은 기록이 없다는 뜻이 아니라, 아직 기록에서 확인하지 못했다는 뜻이에요.
       </p>
     </template>

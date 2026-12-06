@@ -59,7 +59,7 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3'
           <span class="font-medium break-words">{{ experiment.task }}</span>
           <RouterLink
             v-if="experiment.jobRoleId"
-            class="text-body-sm text-primary"
+            class="text-sm text-primary-600"
             :to="{ name: 'JobDetail', params: { id: experiment.jobRoleId } }"
           >
             {{ experiment.jobRoleName || '직무 보기' }}
@@ -67,7 +67,7 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3'
         </p>
         <p
           v-if="compare && (periodText(compare.before) || periodText(compare.after))"
-          class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-body-sm text-ink-muted"
+          class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted"
         >
           <span v-if="periodText(compare.before)">전: {{ periodText(compare.before) }} 분석</span>
           <span v-if="periodText(compare.after)">후: {{ periodText(compare.after) }} 분석</span>

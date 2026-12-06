@@ -32,7 +32,10 @@ const CELL = 'border-b border-line p-3 text-left'
       <tbody>
         <tr v-for="user in users" :key="user.id">
           <td :class="CELL">
-            <RouterLink class="text-primary" :to="{ name: 'UserProfile', params: { id: user.id } }">
+            <RouterLink
+              class="text-primary-600"
+              :to="{ name: 'UserProfile', params: { id: user.id } }"
+            >
               {{ user.nickname }}
             </RouterLink>
           </td>
@@ -41,7 +44,7 @@ const CELL = 'border-b border-line p-3 text-left'
             <span
               :class="
                 cn(
-                  'rounded-row border border-line px-2 py-0.5 text-body-sm',
+                  'rounded-row border border-line px-2 py-0.5 text-sm',
                   user.role === 'MENTOR' && 'font-semibold',
                 )
               "
@@ -51,7 +54,7 @@ const CELL = 'border-b border-line p-3 text-left'
           </td>
           <td :class="CELL">{{ joinedAt(user.createdAt) }}</td>
           <td :class="CELL">
-            <span v-if="user.role === 'ADMIN'" class="text-body-sm text-ink-muted">변경 불가</span>
+            <span v-if="user.role === 'ADMIN'" class="text-sm text-ink-muted">변경 불가</span>
             <BaseButton
               v-else
               size="sm"

@@ -32,7 +32,7 @@ const { keywordInput, confirmOpen, loadError } = u
       <BaseButton type="submit" :disabled="u.loading.value">검색</BaseButton>
     </form>
 
-    <p v-if="u.notice.value" class="text-success-ink" role="status">{{ u.notice.value }}</p>
+    <p v-if="u.notice.value" class="text-success-600" role="status">{{ u.notice.value }}</p>
     <p v-if="u.failure.value" class="text-danger-ink" role="alert">{{ u.failure.value }}</p>
 
     <BaseSpinner v-if="u.loading.value" />

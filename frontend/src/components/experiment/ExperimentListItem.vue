@@ -14,9 +14,9 @@ defineProps<Props>()
 <template>
   <BaseCard
     as="article"
-    class="relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+    class="relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
   >
-    <div class="flex flex-wrap items-center gap-2 text-body-sm text-ink-muted">
+    <div class="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
       <ExperimentStatusBadge :status="item.status" />
       <span v-if="item.jobRoleName">{{ item.jobRoleName }}</span>
       <template v-if="item.budgetMinutes">

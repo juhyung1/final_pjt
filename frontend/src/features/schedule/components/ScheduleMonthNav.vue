@@ -19,7 +19,7 @@ defineEmits<{ (e: 'move', delta: number): void; (e: 'today'): void }>()
     <BaseButton variant="secondary" size="sm" :disabled="!canPrev" @click="$emit('move', -1)">
       이전 달
     </BaseButton>
-    <h2 class="font-heading text-title-md font-bold text-ink" aria-live="polite">
+    <h2 class="font-heading text-xl font-bold text-ink" aria-live="polite">
       {{ monthLabel(month) }}
     </h2>
     <BaseButton variant="secondary" size="sm" :disabled="!canNext" @click="$emit('move', 1)">

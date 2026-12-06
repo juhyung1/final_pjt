@@ -27,15 +27,15 @@ const { form, submitting, formError, fieldErrors, useMock, justRegistered, submi
           required
           :error="fieldErrors.password"
         />
-        <p v-if="formError" class="text-body-sm text-danger-ink" role="alert">{{ formError }}</p>
-        <p v-if="justRegistered" class="text-body-sm text-ink-soft">
+        <p v-if="formError" class="text-sm text-danger-ink" role="alert">{{ formError }}</p>
+        <p v-if="justRegistered" class="text-sm text-ink-soft">
           가입이 완료됐어요. 로그인해 주세요.
         </p>
         <BaseButton type="submit" block :loading="submitting">로그인</BaseButton>
-        <p v-if="useMock" class="text-body-sm text-ink-muted">
+        <p v-if="useMock" class="text-sm text-ink-muted">
           mock 모드: 아무 아이디나 되고, <code>admin</code>이면 운영자로 로그인돼요.
         </p>
-        <RouterLink class="text-body-sm font-semibold text-primary" to="/signup"
+        <RouterLink class="text-sm font-semibold text-primary-600" to="/signup"
           >회원가입</RouterLink
         >
       </form>

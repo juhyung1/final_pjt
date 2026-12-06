@@ -24,9 +24,8 @@ function evidenceLabel(evidence: CoachingEvidence): string {
 }
 
 const CHIP_LINK =
-  'inline-block rounded-full bg-primary-soft px-3 py-0.5 text-caption text-primary-ink no-underline'
-const CHIP_PLAIN =
-  'inline-block rounded-full bg-chip-neutral px-3 py-0.5 text-caption text-ink-soft'
+  'inline-block rounded-full bg-primary-50 px-3 py-0.5 text-xs text-blue-800 no-underline'
+const CHIP_PLAIN = 'inline-block rounded-full bg-chip-neutral px-3 py-0.5 text-xs text-ink-soft'
 </script>
 
 <template>

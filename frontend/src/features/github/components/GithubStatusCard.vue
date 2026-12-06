@@ -39,32 +39,32 @@ defineEmits<{ (e: 'start'): void; (e: 'disconnect'): void }>()
         <BaseChip tone="success">연결됨</BaseChip>
         <a
           v-if="profile"
-          class="text-body-lg font-medium wrap-anywhere text-primary"
+          class="text-md font-medium wrap-anywhere text-primary-600"
           :href="profile"
           target="_blank"
           rel="noopener noreferrer"
         >
           {{ connection.login }}
         </a>
-        <span v-else class="text-body-lg font-medium wrap-anywhere text-ink">
+        <span v-else class="text-md font-medium wrap-anywhere text-ink">
           {{ connection.login }}
         </span>
       </p>
-      <p v-if="since" class="text-body-sm text-ink-muted">{{ since }}에 연결했어요.</p>
+      <p v-if="since" class="text-sm text-ink-muted">{{ since }}에 연결했어요.</p>
     </div>
     <div v-else class="flex flex-col gap-2">
       <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <BaseChip tone="neutral">연결 안 됨</BaseChip>
       </p>
-      <p v-if="notConfigured" class="text-body-sm text-ink-muted" role="status">
+      <p v-if="notConfigured" class="text-sm text-ink-muted" role="status">
         {{ GITHUB_NOT_CONFIGURED_MESSAGE }}
       </p>
-      <p v-else class="text-body-sm text-ink-muted">
+      <p v-else class="text-sm text-ink-muted">
         GitHub 계정을 연결하면 경험에 붙인 링크를 한곳에서 확인할 수 있어요.
       </p>
     </div>
 
-    <p v-if="actionError" class="text-body-sm text-danger-ink" role="alert">{{ actionError }}</p>
+    <p v-if="actionError" class="text-sm text-danger-ink" role="alert">{{ actionError }}</p>
 
     <div class="flex flex-wrap justify-end gap-2">
       <BaseButton

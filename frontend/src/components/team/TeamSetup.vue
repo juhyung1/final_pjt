@@ -77,7 +77,7 @@ const FORM = 'flex flex-col items-start gap-3 *:first:self-stretch'
           autocomplete="off"
         />
         <BaseButton type="submit" :loading="creating" :disabled="joining">팀 만들기</BaseButton>
-        <p class="text-body-sm text-ink-muted">
+        <p class="text-sm text-ink-muted">
           만들면 초대 코드가 생겨요. 코드를 팀원에게 알려 주세요.
         </p>
       </form>

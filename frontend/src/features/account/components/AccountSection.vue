@@ -25,7 +25,7 @@ const learningStage = computed({
 
 <template>
   <BaseCard title="내 정보" as="form" @submit.prevent="$emit('save')">
-    <p class="text-body-sm text-ink-soft">아이디: {{ account.loginId }}</p>
+    <p class="text-sm text-ink-soft">아이디: {{ account.loginId }}</p>
     <BaseInput v-model="account.nickname" label="닉네임" required maxlength="50" />
     <BaseInput v-model="learningStage" label="학습 단계" maxlength="50" />
     <div><BaseButton type="submit" :disabled="!loaded">저장</BaseButton></div>

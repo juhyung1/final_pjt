@@ -10,7 +10,7 @@ interface Props {
 const props = defineProps<Props>()
 const { experienceIdOf } = useBriefingLinks(() => props.briefing)
 
-const CHIP = 'inline-flex items-center rounded-chip px-2.5 py-1 text-caption font-semibold'
+const CHIP = 'inline-flex items-center rounded-chip px-2.5 py-1 text-xs font-semibold'
 </script>
 
 <template>
@@ -31,7 +31,7 @@ const CHIP = 'inline-flex items-center rounded-chip px-2.5 py-1 text-caption fon
               <RouterLink
                 v-if="experienceIdOf(evidence) !== null"
                 :to="{ name: 'ExperienceDetail', params: { id: experienceIdOf(evidence) } }"
-                :class="`${CHIP} bg-primary-soft text-primary-ink no-underline`"
+                :class="`${CHIP} bg-primary-50 text-blue-800 no-underline`"
               >
                 근거 {{ evidence.raw }}
               </RouterLink>

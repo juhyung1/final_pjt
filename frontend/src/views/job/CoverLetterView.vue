@@ -23,7 +23,7 @@ const { questions, formError, job, isBusy, blocking, statusError, draft, review 
   <div class="mx-auto flex w-full max-w-260 flex-col gap-4">
     <nav aria-label="이동">
       <RouterLink
-        class="text-body-sm text-primary"
+        class="text-sm text-primary-600"
         :to="{ name: 'PostingDetail', params: { id: postingId } }"
       >
         ← 공고로 돌아가기
@@ -47,11 +47,11 @@ const { questions, formError, job, isBusy, blocking, statusError, draft, review 
 
     <template v-else-if="posting">
       <header class="flex flex-col gap-1">
-        <p class="text-body-sm text-ink-muted">{{ posting.company }}</p>
-        <h1 class="font-heading text-title-md font-bold break-words text-ink">
+        <p class="text-sm text-ink-muted">{{ posting.company }}</p>
+        <h1 class="font-heading text-xl font-bold break-words text-ink">
           {{ posting.title }} 자소서
         </h1>
-        <p class="text-body-sm text-ink-muted">
+        <p class="text-sm text-ink-muted">
           이 공고의 요구 역량과 내 경험 기록으로 자소서 초안을 만들거나, 내가 쓴 글을 첨삭받아요.
           다른 사람의 자소서는 쓰지 않고, 내 경험에 없는 사실은 만들지 않아요.
         </p>
@@ -59,7 +59,7 @@ const { questions, formError, job, isBusy, blocking, statusError, draft, review 
 
       <p
         v-if="!hasRequirements"
-        class="rounded-row bg-chip-neutral px-4 py-3 text-body-sm text-ink"
+        class="rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink"
         role="status"
       >
         요구 역량을 검수하고 있는 공고라 아직 쓸 수 없어요.
@@ -85,15 +85,11 @@ const { questions, formError, job, isBusy, blocking, statusError, draft, review 
         />
 
         <div class="flex min-w-0 flex-col gap-3">
-          <p
-            v-if="blocking"
-            class="rounded-row bg-chip-neutral p-3 text-body-sm text-ink"
-            role="alert"
-          >
+          <p v-if="blocking" class="rounded-row bg-chip-neutral p-3 text-sm text-ink" role="alert">
             {{ blocking }}
             <RouterLink
               v-if="job.error.value?.code === 'COVER_EXPERIENCE_EMPTY'"
-              class="text-primary"
+              class="text-primary-600"
               :to="{ name: 'ExperienceNew' }"
             >
               경험 기록하기

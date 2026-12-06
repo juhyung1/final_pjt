@@ -20,7 +20,7 @@ const hint = computed(() => RETRY_INTENT_LEVELS.find((l) => l.value === model.va
 
 <template>
   <fieldset class="m-0 min-w-0 border-0 p-0" :disabled="disabled">
-    <legend class="mb-1 p-0 text-body-sm font-medium text-ink">{{ label }} (선택)</legend>
+    <legend class="mb-1 p-0 text-sm font-medium text-ink">{{ label }} (선택)</legend>
     <div class="flex flex-wrap items-center gap-2">
       <label v-for="level in RETRY_INTENT_LEVELS" :key="level.value" class="relative inline-flex">
         <input
@@ -32,7 +32,7 @@ const hint = computed(() => RETRY_INTENT_LEVELS.find((l) => l.value === model.va
           :aria-label="`${level.value}점, ${level.hint}`"
         />
         <span
-          class="inline-flex h-11 min-w-11 items-center justify-center rounded-control border border-line bg-white px-3 font-number text-body-md font-semibold text-ink peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-hover:bg-surface-soft peer-checked:peer-hover:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
+          class="inline-flex h-11 min-w-11 items-center justify-center rounded-control border border-line bg-white px-3 text-body-md font-semibold text-ink peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white peer-hover:bg-surface-soft peer-checked:peer-hover:bg-primary-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600"
           aria-hidden="true"
         >
           {{ level.label }}

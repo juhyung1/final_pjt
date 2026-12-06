@@ -37,19 +37,19 @@ const expiryText = computed(() => dateTimeText(expiresAt))
 
 <template>
   <section
-    class="flex flex-col gap-2 rounded-row border border-line-card bg-primary-soft p-4"
+    class="flex flex-col gap-2 rounded-row border border-line-card bg-primary-50 p-4"
     aria-labelledby="reveal-title"
   >
-    <h3 id="reveal-title" class="font-heading text-body-lg font-bold text-primary-ink">
+    <h3 id="reveal-title" class="font-heading text-md font-bold text-blue-800">
       {{ title }}
     </h3>
-    <p class="text-body-sm">
+    <p class="text-sm">
       이 링크는 지금 한 번만 보여요. 복사해서 멘토에게 보내 주세요. 닫으면 다시 볼 수 없어요.
     </p>
     <div class="flex flex-wrap items-center gap-2">
       <input
         ref="inputRef"
-        class="min-h-10 min-w-0 basis-full rounded-row border border-line bg-white px-3 text-body-sm text-ink sm:flex-1 sm:basis-auto"
+        class="min-h-10 min-w-0 basis-full rounded-row border border-line bg-white px-3 text-sm text-ink sm:flex-1 sm:basis-auto"
         type="text"
         readonly
         :value="url"
@@ -58,13 +58,13 @@ const expiryText = computed(() => dateTimeText(expiresAt))
       />
       <BaseButton size="sm" @click="onCopy">복사</BaseButton>
     </div>
-    <p class="min-h-6 text-body-sm text-ink-muted" role="status">
+    <p class="min-h-6 text-sm text-ink-muted" role="status">
       <template v-if="copyState === 'done'">복사했어요</template>
       <template v-else-if="copyState === 'failed'">
         복사하지 못했어요. 주소를 직접 선택해 복사해 주세요.
       </template>
     </p>
-    <p v-if="expiryText" class="text-body-sm text-ink-muted">
+    <p v-if="expiryText" class="text-sm text-ink-muted">
       {{ expiryText }}까지 볼 수 있어요. 언제든 회수할 수 있어요.
     </p>
   </section>

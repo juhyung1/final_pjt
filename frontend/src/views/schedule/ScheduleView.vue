@@ -34,10 +34,12 @@ const NOTICES = {
     <BasePageHeader title="내 일정">
       <BaseButton @click="page.openForm(null)">일정 추가</BaseButton>
     </BasePageHeader>
-    <p class="text-body-sm text-ink-muted">{{ SCHEDULE_NOTE }}</p>
-    <p class="flex flex-wrap gap-x-4 gap-y-2 text-body-sm">
-      <RouterLink class="font-semibold text-primary" to="/scraps">관심 공고·지원 현황</RouterLink>
-      <RouterLink class="font-semibold text-primary" to="/postings">공고 검색하기</RouterLink>
+    <p class="text-sm text-ink-muted">{{ SCHEDULE_NOTE }}</p>
+    <p class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+      <RouterLink class="font-semibold text-primary-600" to="/scraps"
+        >관심 공고·지원 현황</RouterLink
+      >
+      <RouterLink class="font-semibold text-primary-600" to="/postings">공고 검색하기</RouterLink>
     </p>
 
     <ScheduleMonthNav
@@ -51,7 +53,7 @@ const NOTICES = {
 
     <p
       v-if="page.notice.value"
-      class="rounded-row bg-success-soft px-4 py-3 text-body-sm text-success-ink"
+      class="rounded-row bg-success-50 px-4 py-3 text-sm text-success-600"
       role="status"
     >
       {{ NOTICES[page.notice.value] }}

@@ -63,14 +63,14 @@ const cards = computed(() =>
 
 <template>
   <article
-    class="flex flex-col gap-5 rounded-card border border-line-card bg-white p-5"
+    class="flex flex-col gap-5 rounded-lg border border-line-card bg-white p-5"
     aria-labelledby="role-card-title"
   >
     <header class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 id="role-card-title" class="font-heading text-title-md font-bold wrap-anywhere text-ink">
+      <h2 id="role-card-title" class="font-heading text-xl font-bold wrap-anywhere text-ink">
         {{ title }}
       </h2>
-      <p v-if="periodStart" class="text-body-sm text-ink-muted">
+      <p v-if="periodStart" class="text-sm text-ink-muted">
         기준
         <time :datetime="periodStart">{{ periodStart }}</time>
         ~
@@ -85,49 +85,49 @@ const cards = computed(() =>
         :key="role.jobRoleId"
         class="flex min-w-0 flex-1 basis-60 flex-col gap-3 rounded-row border border-line-card bg-surface-soft p-4"
       >
-        <h3 class="text-body-lg font-bold text-ink">{{ role.jobRoleName }}</h3>
+        <h3 class="text-md font-bold text-ink">{{ role.jobRoleName }}</h3>
         <dl class="m-0 flex flex-col gap-3">
           <div v-for="axis in axes" :key="axis.key" class="flex flex-col gap-1">
-            <dt class="text-body-sm font-semibold text-ink">
+            <dt class="text-sm font-semibold text-ink">
               {{ axis.label }}
-              <span class="ml-1 text-caption font-normal text-ink-muted">{{ axis.hint }}</span>
+              <span class="ml-1 text-xs font-normal text-ink-muted">{{ axis.hint }}</span>
             </dt>
             <dd class="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span
                 :class="
                   cn(
-                    'font-number text-title-md leading-tight font-bold text-ink',
-                    axis.value === null && 'font-body text-body-lg font-semibold text-ink-muted',
+                    'text-xl leading-tight font-bold text-ink',
+                    axis.value === null && 'font-body text-md font-semibold text-ink-muted',
                   )
                 "
               >
                 {{ scoreText(axis.value) }}
               </span>
-              <span v-if="axis.value !== null" class="text-caption text-ink-muted">/ 100</span>
+              <span v-if="axis.value !== null" class="text-xs text-ink-muted">/ 100</span>
               <span
                 class="print-exact block h-2 basis-full overflow-hidden rounded-full bg-line"
                 aria-hidden="true"
               >
                 <span
                   v-if="axis.value !== null"
-                  class="print-exact block h-full rounded-full bg-primary"
+                  class="print-exact block h-full rounded-full bg-primary-600"
                   :style="{ width: widthOf(axis.value) }"
                 />
               </span>
             </dd>
           </div>
         </dl>
-        <p v-if="hold" class="text-caption text-ink-muted">{{ hold }}</p>
+        <p v-if="hold" class="text-xs text-ink-muted">{{ hold }}</p>
       </section>
     </div>
 
     <p
       v-if="experiment"
-      class="print-exact flex flex-col gap-1 rounded-row border-l-4 border-primary bg-primary-soft px-4 py-3"
+      class="print-exact flex flex-col gap-1 rounded-row border-l-4 border-primary-600 bg-primary-50 px-4 py-3"
     >
-      <span class="text-caption text-ink-muted">해 본 실험</span>
+      <span class="text-xs text-ink-muted">해 본 실험</span>
       <span class="font-semibold wrap-anywhere text-ink">{{ experiment.task }}</span>
-      <span class="text-body-sm text-ink-muted">
+      <span class="text-sm text-ink-muted">
         {{ experiment.budgetMinutes }}분
         <template v-if="experiment.completedDate">
           · <time :datetime="experiment.completedDate">{{ experiment.completedDate }}</time> 완료
@@ -136,8 +136,6 @@ const cards = computed(() =>
       </span>
     </p>
 
-    <footer class="text-caption text-ink-muted">
-      탐색용 참고 값이에요. 직무끼리 순위가 아니에요.
-    </footer>
+    <footer class="text-xs text-ink-muted">탐색용 참고 값이에요. 직무끼리 순위가 아니에요.</footer>
   </article>
 </template>

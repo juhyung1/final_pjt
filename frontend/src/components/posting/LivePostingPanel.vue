@@ -48,16 +48,16 @@ const {
         <BaseButton type="submit">검색</BaseButton>
       </div>
       <div class="flex flex-wrap items-center gap-2" role="group" aria-label="추천 키워드">
-        <span class="text-body-sm text-ink-soft">추천 키워드</span>
+        <span class="text-sm text-ink-soft">추천 키워드</span>
         <button
           v-for="word in LIVE_KEYWORDS"
           :key="word"
           type="button"
           :class="
             cn(
-              'min-h-8 cursor-pointer rounded-full border px-3 py-1 text-body-sm',
+              'min-h-8 cursor-pointer rounded-full border px-3 py-1 text-sm',
               keyword === word
-                ? 'border-primary bg-primary text-white'
+                ? 'border-primary-600 bg-primary-600 text-white'
                 : 'border-line bg-white text-ink-soft hover:bg-surface-soft',
             )
           "
@@ -71,12 +71,12 @@ const {
 
     <p
       v-if="stale"
-      class="rounded-row border border-notice-line bg-notice-soft px-4 py-3 text-body-sm text-notice-ink"
+      class="rounded-row border border-notice-line bg-warning-50 px-4 py-3 text-sm text-warning-600"
       role="status"
     >
       최신이 아닐 수 있어요. 새로 받아 오지 못해서 마지막으로 받은 내용을 보여 드려요.
     </p>
-    <p v-if="loaded && !error" class="text-body-sm text-ink-muted" aria-live="polite">
+    <p v-if="loaded && !error" class="text-sm text-ink-muted" aria-live="polite">
       총 {{ items.length }}건
       <span v-if="fetchedAt">· 기준 {{ formatFetchedAt(fetchedAt) }}</span>
     </p>

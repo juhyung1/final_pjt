@@ -18,16 +18,16 @@ defineProps<Props>()
       :key="badge.key"
       :class="
         cn(
-          'inline-flex min-w-0 flex-wrap items-baseline gap-1 rounded-full border px-3 py-1 text-body-sm',
+          'inline-flex min-w-0 flex-wrap items-baseline gap-1 rounded-full border px-3 py-1 text-sm',
           badge.earned
-            ? 'border-success-ink bg-success-soft text-success-ink'
+            ? 'border-success-600 bg-success-50 text-success-600'
             : 'border-line bg-surface-soft text-ink-muted',
         )
       "
     >
-      <span class="text-caption font-bold">{{ badge.earned ? '획득' : '아직' }}</span>
+      <span class="text-xs font-bold">{{ badge.earned ? '획득' : '아직' }}</span>
       <span class="font-medium">{{ badge.label }}</span>
-      <span v-if="!badge.earned && badge.hint" class="text-caption">({{ badge.hint }})</span>
+      <span v-if="!badge.earned && badge.hint" class="text-xs">({{ badge.hint }})</span>
     </li>
   </ul>
 </template>

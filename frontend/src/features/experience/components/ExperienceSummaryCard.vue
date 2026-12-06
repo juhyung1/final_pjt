@@ -17,28 +17,28 @@ defineProps<Props>()
     <dl class="m-0 flex flex-col gap-4.5">
       <div class="flex gap-4">
         <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <dt class="text-caption font-semibold text-ink-muted">날짜</dt>
+          <dt class="text-xs font-semibold text-ink-muted">날짜</dt>
           <dd class="m-0 text-body-md text-ink">
             <time :datetime="record.doneDate">{{ record.doneDate }}</time>
           </dd>
         </div>
         <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <dt class="text-caption font-semibold text-ink-muted">종류</dt>
+          <dt class="text-xs font-semibold text-ink-muted">종류</dt>
           <dd class="m-0"><ExperienceTypeBadge :type="record.type" /></dd>
         </div>
       </div>
       <div class="flex flex-col gap-1">
-        <dt class="text-caption font-semibold text-ink-muted">한 일</dt>
+        <dt class="text-xs font-semibold text-ink-muted">한 일</dt>
         <dd class="m-0 text-body-md wrap-anywhere whitespace-pre-wrap text-ink">
           {{ record.task }}
         </dd>
       </div>
       <div class="flex flex-col gap-1">
-        <dt class="text-caption font-semibold text-ink-muted">결과물 링크</dt>
-        <dd class="m-0 text-body-sm wrap-anywhere">
+        <dt class="text-xs font-semibold text-ink-muted">결과물 링크</dt>
+        <dd class="m-0 text-sm wrap-anywhere">
           <a
             v-if="safeLink"
-            class="font-semibold text-primary"
+            class="font-semibold text-primary-600"
             :href="safeLink"
             target="_blank"
             rel="noopener noreferrer"

@@ -19,7 +19,7 @@ const { post, error, deleteOpen } = detail
   <div class="flex flex-col gap-4">
     <nav aria-label="이동">
       <RouterLink
-        class="text-primary"
+        class="text-primary-600"
         :to="{ name: 'CommunityList', query: post ? { board: post.boardType } : {} }"
       >
         ← 목록
@@ -42,16 +42,16 @@ const { post, error, deleteOpen } = detail
     </LoadError>
 
     <template v-else-if="post">
-      <article class="flex flex-col gap-4 rounded-card border border-line bg-white px-4 py-5">
+      <article class="flex flex-col gap-4 rounded-lg border border-line bg-white px-4 py-5">
         <header class="flex flex-col gap-1 border-b border-line pb-3">
-          <p class="text-body-sm text-primary">
+          <p class="text-sm text-primary-600">
             {{ boardLabel(post.boardType)
             }}<template v-if="post.jobRoleName"> · {{ post.jobRoleName }}</template>
           </p>
-          <h1 class="wrap-anywhere font-heading text-title-md font-bold text-ink">
+          <h1 class="wrap-anywhere font-heading text-xl font-bold text-ink">
             {{ post.title }}
           </h1>
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink-muted">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
             <PostAuthor :author="post.author" />
             <time :datetime="post.createdAt ?? undefined">{{
               formatDateTime(post.createdAt)

@@ -44,9 +44,9 @@ const view = computed<View | null>(() => {
 
 // 연한 빨간 배경 토큰이 아직 없어 실패는 흰 배경에 테두리로 구분한다(확인 필요: danger-soft 토큰).
 const TONE_CLASSES: Record<Tone, string> = {
-  info: 'border-line-card bg-primary-soft text-ink',
-  success: 'border-transparent bg-success-soft text-success-ink',
-  warning: 'border-transparent bg-notice-soft text-notice-ink',
+  info: 'border-line-card bg-primary-50 text-ink',
+  success: 'border-transparent bg-success-50 text-success-600',
+  warning: 'border-transparent bg-warning-50 text-warning-600',
   danger: 'border-danger-line bg-white text-danger-ink',
 }
 </script>
@@ -54,7 +54,7 @@ const TONE_CLASSES: Record<Tone, string> = {
 <template>
   <div
     v-if="view"
-    :class="cn('rounded-row border px-4 py-3 text-body-sm', TONE_CLASSES[view.tone])"
+    :class="cn('rounded-row border px-4 py-3 text-sm', TONE_CLASSES[view.tone])"
     role="status"
   >
     <div class="flex flex-wrap items-center gap-3">

@@ -41,7 +41,7 @@ const page = useTeamPage()
         <h2 id="shared-title" class="font-heading text-title-sm font-bold text-ink">
           공유된 작업 {{ page.shareTotal.value }}
         </h2>
-        <p class="text-body-sm text-ink-muted">
+        <p class="text-sm text-ink-muted">
           팀원에게는 한 일·날짜·종류·역량 태그만 보여요. 체크인과 결과물 링크는 보이지 않아요.
         </p>
 
@@ -58,7 +58,7 @@ const page = useTeamPage()
           message="아직 공유된 작업이 없어요. 내 경험 기록에서 팀에 공유해 보세요."
         >
           <RouterLink
-            class="text-body-sm font-semibold text-primary"
+            class="text-sm font-semibold text-primary-600"
             :to="{ name: 'ExperienceList' }"
           >
             경험 기록으로 가기

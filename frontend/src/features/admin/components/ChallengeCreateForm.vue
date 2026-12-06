@@ -21,7 +21,7 @@ const { form, errors, formError, submitting, preview, fileInput, onImage, clearI
 <template>
   <BaseCard as="section" aria-labelledby="challenge-form-title">
     <template #header>
-      <h2 id="challenge-form-title" class="font-heading text-body-lg font-bold text-ink">새 챌린지</h2>
+      <h2 id="challenge-form-title" class="font-heading text-md font-bold text-ink">새 챌린지</h2>
     </template>
     <form class="flex flex-col gap-3" novalidate @submit.prevent="submit">
       <BaseInput v-model="form.title" label="제목" :error="errors.title" maxlength="255" required />
@@ -48,7 +48,13 @@ const { form, errors, formError, submitting, preview, fileInput, onImage, clearI
         />
       </div>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <BaseInput v-model="form.startDate" type="date" label="시작일" :error="errors.startDate" required />
+        <BaseInput
+          v-model="form.startDate"
+          type="date"
+          label="시작일"
+          :error="errors.startDate"
+          required
+        />
         <BaseInput
           v-model="form.endDate"
           type="date"
@@ -60,19 +66,21 @@ const { form, errors, formError, submitting, preview, fileInput, onImage, clearI
       </div>
 
       <div class="flex flex-col gap-1">
-        <label class="text-body-sm font-medium" for="challenge-image">이미지</label>
+        <label class="text-sm font-medium" for="challenge-image">이미지</label>
         <input
           id="challenge-image"
           ref="fileInput"
-          class="text-body-sm"
+          class="text-sm"
           type="file"
           accept="image/jpeg,image/png,image/webp"
           :aria-invalid="errors.image ? 'true' : undefined"
           aria-describedby="challenge-image-hint"
           @change="onImage"
         />
-        <p id="challenge-image-hint" class="text-body-sm text-ink-muted">jpg·png·webp, 5MB 이하 (선택)</p>
-        <p v-if="errors.image" class="text-body-sm text-danger-ink" role="alert">{{ errors.image }}</p>
+        <p id="challenge-image-hint" class="text-sm text-ink-muted">
+          jpg·png·webp, 5MB 이하 (선택)
+        </p>
+        <p v-if="errors.image" class="text-sm text-danger-ink" role="alert">{{ errors.image }}</p>
         <div v-if="preview" class="flex items-end gap-3">
           <img
             class="max-h-40 max-w-60 rounded-row object-cover"
@@ -83,7 +91,7 @@ const { form, errors, formError, submitting, preview, fileInput, onImage, clearI
         </div>
       </div>
 
-      <p v-if="formError" class="text-body-sm text-danger-ink" role="alert">{{ formError }}</p>
+      <p v-if="formError" class="text-sm text-danger-ink" role="alert">{{ formError }}</p>
       <div class="flex justify-end">
         <BaseButton type="submit" :loading="submitting">등록</BaseButton>
       </div>

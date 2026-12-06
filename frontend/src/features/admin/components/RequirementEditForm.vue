@@ -44,7 +44,9 @@ defineEmits<{ (e: 'save'): void; (e: 'cancel'): void }>()
       <BaseButton type="submit" size="sm" :loading="isBusy" :disabled="isOtherBusy">
         수정해서 승인
       </BaseButton>
-      <BaseButton variant="ghost" size="sm" :disabled="isBusy" @click="$emit('cancel')">취소</BaseButton>
+      <BaseButton variant="ghost" size="sm" :disabled="isBusy" @click="$emit('cancel')"
+        >취소</BaseButton
+      >
     </div>
   </form>
 </template>

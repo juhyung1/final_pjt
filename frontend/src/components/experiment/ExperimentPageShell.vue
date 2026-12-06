@@ -13,7 +13,7 @@ defineProps<Props>()
 <template>
   <div class="mx-auto flex w-full max-w-180 flex-col gap-4">
     <nav v-if="backTo" aria-label="이동">
-      <RouterLink class="text-body-sm text-primary" :to="backTo">{{ backLabel }}</RouterLink>
+      <RouterLink class="text-sm text-primary-600" :to="backTo">{{ backLabel }}</RouterLink>
     </nav>
     <slot />
   </div>

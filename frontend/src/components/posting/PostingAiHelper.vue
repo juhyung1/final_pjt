@@ -22,16 +22,16 @@ const { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter } = useP
 <template>
   <BaseCard title="AI 공고 도우미">
     <div class="flex flex-col gap-3">
-      <p class="text-body-sm text-ink-muted">
+      <p class="text-sm text-ink-muted">
         이 공고를 한 줄로 요약하고, 내 기록과 비교한 공백 역량과 예상 면접 질문을 알려 드려요.
         역량과 숫자는 서버가 계산하고, AI는 문장만 써요.
       </p>
 
-      <p v-if="!auth.isLoggedIn" class="text-body-sm text-ink-muted">
+      <p v-if="!auth.isLoggedIn" class="text-sm text-ink-muted">
         로그인하면 쓸 수 있어요.
-        <RouterLink class="text-primary" :to="loginTarget">로그인하기</RouterLink>
+        <RouterLink class="text-primary-600" :to="loginTarget">로그인하기</RouterLink>
       </p>
-      <p v-else-if="!ready" class="text-body-sm text-ink-muted">
+      <p v-else-if="!ready" class="text-sm text-ink-muted">
         요구 역량을 검수하고 있는 공고라 아직 쓸 수 없어요.
       </p>
       <template v-else>
@@ -45,7 +45,7 @@ const { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter } = useP
           <BaseButton size="sm" variant="secondary" @click="openCoverLetter">
             자소서 초안 만들기
           </BaseButton>
-          <span class="text-body-sm text-ink-muted">
+          <span class="text-sm text-ink-muted">
             문항을 넣으면 내 경험으로 초안을 쓰고, 내가 쓴 글도 첨삭해요.
           </span>
         </p>

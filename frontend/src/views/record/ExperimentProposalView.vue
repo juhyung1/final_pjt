@@ -35,7 +35,7 @@ const {
   <ExperimentPageShell>
     <header>
       <h1 class="font-heading text-display font-bold text-ink">AI 실험 제안</h1>
-      <p class="mt-1 text-body-sm text-ink-muted">{{ basis }}</p>
+      <p class="mt-1 text-sm text-ink-muted">{{ basis }}</p>
     </header>
 
     <BaseCard>
@@ -73,7 +73,7 @@ const {
 
     <AiStatus :status="ai.status.value" :error="aiError" @retry="ai.retry()">
       AI 제안이 안 돼도
-      <RouterLink class="text-primary" :to="writeLink">직접 작성</RouterLink>
+      <RouterLink class="text-primary-600" :to="writeLink">직접 작성</RouterLink>
       할 수 있어요.
     </AiStatus>
 
@@ -117,9 +117,9 @@ const {
       </li>
     </ul>
 
-    <p class="text-center text-body-sm text-ink-muted">
+    <p class="text-center text-sm text-ink-muted">
       직접 정하고 싶다면
-      <RouterLink class="text-primary" :to="writeLink">직접 작성하기</RouterLink>
+      <RouterLink class="text-primary-600" :to="writeLink">직접 작성하기</RouterLink>
     </p>
   </ExperimentPageShell>
 </template>

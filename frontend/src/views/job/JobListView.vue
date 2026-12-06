@@ -39,7 +39,7 @@ const { keyword, keywordInput, items, loading, loaded, error } = jobs
       </div>
     </BaseCard>
 
-    <p v-if="loaded && !error" class="text-body-sm text-ink-muted" aria-live="polite">
+    <p v-if="loaded && !error" class="text-sm text-ink-muted" aria-live="polite">
       총 {{ items.length }}개
     </p>
 

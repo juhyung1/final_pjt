@@ -44,7 +44,7 @@ const SECTION_TITLE = 'text-body-md font-bold text-ink'
     ref="panelRef"
     :class="
       cn(
-        'flex min-w-0 flex-col rounded-card border border-line-card bg-white',
+        'flex min-w-0 flex-col rounded-lg border border-line-card bg-white',
         isSheet ? 'fixed inset-0 z-modal animate-sheet-up rounded-none border-0' : 'sticky',
       )
     "
@@ -76,7 +76,7 @@ const SECTION_TITLE = 'text-body-md font-bold text-ink'
     <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5">
       <EvidenceSummary :role="role" :period-start="periodStart" :period-end="periodEnd" />
 
-      <p v-if="holdText" class="rounded-row bg-notice-soft p-3 text-body-sm text-notice-ink">
+      <p v-if="holdText" class="rounded-row bg-warning-50 p-3 text-sm text-warning-600">
         {{ holdText }}
       </p>
 
@@ -94,14 +94,14 @@ const SECTION_TITLE = 'text-body-md font-bold text-ink'
         <ul class="flex list-disc flex-col gap-2 pl-4 text-body-md text-ink">
           <li v-for="question in questions" :key="question">{{ question }}</li>
         </ul>
-        <RouterLink :to="{ name: 'ExperienceNew' }" class="text-body-sm text-primary">
+        <RouterLink :to="{ name: 'ExperienceNew' }" class="text-sm text-primary-600">
           기록하러 가기
         </RouterLink>
       </section>
 
       <RouterLink
         :to="{ name: 'JobDetail', params: { id: role.jobRoleId } }"
-        class="text-body-sm text-primary"
+        class="text-sm text-primary-600"
       >
         {{ role.jobRoleName }} 직무 보기
       </RouterLink>

@@ -32,9 +32,9 @@ const { open, draft, removeOpen } = f
 </script>
 
 <template>
-  <li class="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
+  <li class="flex flex-col gap-3 rounded-lg border border-line bg-white p-4">
     <div class="flex flex-col gap-2">
-      <p class="flex flex-wrap items-center gap-2 text-body-sm text-ink-muted">
+      <p class="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
         <span class="font-medium text-ink">{{ share.mine ? '나' : share.owner.nickname }}</span>
         <time :datetime="share.doneDate">{{ share.doneDate }}</time>
         <ExperienceTypeBadge v-if="share.type" :type="share.type" />
@@ -45,13 +45,13 @@ const { open, draft, removeOpen } = f
 
     <button
       type="button"
-      class="flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-row border border-line bg-white px-3 py-2 text-primary hover:bg-surface-soft"
+      class="flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-row border border-line bg-white px-3 py-2 text-primary-600 hover:bg-surface-soft"
       :aria-expanded="open"
       :aria-controls="f.panelId"
       @click="f.toggle"
     >
       <span>{{ open ? '접기' : '펼치기' }}</span>
-      <span class="text-body-sm text-ink-muted">피드백 {{ f.count.value }}</span>
+      <span class="text-sm text-ink-muted">피드백 {{ f.count.value }}</span>
     </button>
 
     <div v-show="open" :id="f.panelId" class="flex flex-col gap-3">
@@ -70,7 +70,7 @@ const { open, draft, removeOpen } = f
         <BaseButton variant="secondary" size="sm" @click="f.load">다시 시도</BaseButton>
       </LoadError>
       <template v-else-if="f.items.value !== null">
-        <p v-if="f.items.value.length === 0" class="text-body-sm text-ink-muted">
+        <p v-if="f.items.value.length === 0" class="text-sm text-ink-muted">
           아직 피드백이 없어요.
         </p>
         <FeedbackList v-else :items="f.items.value" @delete="f.askRemove" />
@@ -91,10 +91,10 @@ const { open, draft, removeOpen } = f
           />
           <BaseButton type="submit" size="sm" :loading="f.saving.value">등록</BaseButton>
         </form>
-        <p v-else class="text-body-sm text-ink-muted">
+        <p v-else class="text-sm text-ink-muted">
           내 작업이에요. 피드백은 팀원이 남기고, 채택은
           <RouterLink
-            class="text-primary"
+            class="text-primary-600"
             :to="{ name: 'ExperienceDetail', params: { id: share.experienceId } }"
           >
             내 경험 기록

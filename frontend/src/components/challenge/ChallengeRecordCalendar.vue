@@ -49,7 +49,7 @@ function describe(cell: CalendarDay): string {
           <th
             v-for="name in WEEKDAYS"
             :key="name"
-            class="py-1 text-caption font-medium text-ink-muted"
+            class="py-1 text-xs font-medium text-ink-muted"
             scope="col"
           >
             {{ name }}
@@ -63,8 +63,8 @@ function describe(cell: CalendarDay): string {
               v-if="cell"
               :class="
                 cn(
-                  'flex min-h-10 flex-col items-center justify-center rounded-control border border-line bg-white py-0.5 text-caption text-ink',
-                  cell.recorded > 0 && 'border-primary bg-primary-soft text-primary-ink',
+                  'flex min-h-10 flex-col items-center justify-center rounded-control border border-line bg-white py-0.5 text-xs text-ink',
+                  cell.recorded > 0 && 'border-primary-600 bg-primary-50 text-blue-800',
                   cell.isToday && 'border-2 border-ink',
                   cell.isFuture && 'opacity-50',
                 )

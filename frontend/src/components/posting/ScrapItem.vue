@@ -18,15 +18,15 @@ defineEmits<{
 
 <template>
   <BaseCard>
-    <p class="text-body-sm break-words text-ink-soft">{{ item.company }}</p>
+    <p class="text-sm break-words text-ink-soft">{{ item.company }}</p>
     <h2 class="font-heading text-title-sm font-semibold break-words text-ink">
       <RouterLink class="text-ink no-underline" :to="`/postings/${item.postingId}`">{{
         item.title
       }}</RouterLink>
     </h2>
     <p><DeadlineBadge :end-date="item.expiresAt" :expired="item.expired" /></p>
-    <p class="text-body-sm break-words text-ink">저장 이유: {{ item.reason }}</p>
-    <p v-if="item.note" class="text-body-sm break-words text-ink">메모: {{ item.note }}</p>
+    <p class="text-sm break-words text-ink">저장 이유: {{ item.reason }}</p>
+    <p v-if="item.note" class="text-sm break-words text-ink">메모: {{ item.note }}</p>
     <div class="flex items-center gap-2">
       <BaseButton variant="secondary" size="sm" @click="$emit('edit')">수정</BaseButton>
       <BaseButton variant="secondary" size="sm" @click="$emit('delete')">삭제</BaseButton>

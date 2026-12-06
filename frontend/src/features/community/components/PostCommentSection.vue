@@ -26,7 +26,7 @@ const loginLink = computed(() => ({ path: '/login', query: { redirect: route.ful
 
 <template>
   <section class="flex flex-col gap-3" aria-labelledby="comments-title">
-    <h2 id="comments-title" class="font-heading text-body-lg font-bold text-ink">
+    <h2 id="comments-title" class="font-heading text-md font-bold text-ink">
       댓글 {{ c.commentTotal.value }}
     </h2>
 
@@ -86,7 +86,8 @@ const loginLink = computed(() => ({ path: '/login', query: { redirect: route.ful
       <BaseButton type="submit" :loading="c.commentSaving.value">댓글 등록</BaseButton>
     </form>
     <p v-else class="text-ink-muted">
-      <RouterLink class="text-primary" :to="loginLink">로그인</RouterLink>하면 댓글을 쓸 수 있어요.
+      <RouterLink class="text-primary-600" :to="loginLink">로그인</RouterLink>하면 댓글을 쓸 수
+      있어요.
     </p>
 
     <BaseConfirm

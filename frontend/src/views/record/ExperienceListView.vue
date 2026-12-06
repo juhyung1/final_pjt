@@ -49,7 +49,7 @@ const {
     />
 
     <p v-if="loaded && !error" class="flex items-center gap-2" aria-live="polite">
-      <strong class="font-number text-body-lg font-bold text-ink">{{ totalElements }}건</strong>
+      <strong class="text-md font-bold text-ink">{{ totalElements }}건</strong>
       <span class="text-label text-ink-muted">최신 날짜 먼저</span>
     </p>
 

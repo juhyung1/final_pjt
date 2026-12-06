@@ -25,14 +25,23 @@ defineEmits<{ (e: 'submit'): void; (e: 'retry'): void }>()
 
 <template>
   <BaseCard title="활동 인증">
-    <p v-if="lockedReason" class="text-body-sm text-ink-muted">{{ lockedReason }}</p>
+    <p v-if="lockedReason" class="text-sm text-ink-muted">{{ lockedReason }}</p>
     <form class="mt-3 flex flex-col items-start gap-3" @submit.prevent="$emit('submit')">
       <fieldset
-        :class="cn('m-0 flex min-w-0 flex-wrap gap-4 border-0 p-0', (!canCertify || isBusy) && 'text-ink-muted')"
+        :class="
+          cn(
+            'm-0 flex min-w-0 flex-wrap gap-4 border-0 p-0',
+            (!canCertify || isBusy) && 'text-ink-muted',
+          )
+        "
         :disabled="!canCertify || isBusy"
       >
-        <legend class="mb-1 p-0 text-body-sm font-medium">활동 종류</legend>
-        <label v-for="type in ACTIVITY_TYPES" :key="type.value" class="inline-flex min-h-8 items-center gap-2">
+        <legend class="mb-1 p-0 text-sm font-medium">활동 종류</legend>
+        <label
+          v-for="type in ACTIVITY_TYPES"
+          :key="type.value"
+          class="inline-flex min-h-8 items-center gap-2"
+        >
           <input v-model="activityType" type="radio" name="activityType" :value="type.value" />
           {{ type.label }}
         </label>
@@ -58,7 +67,11 @@ defineEmits<{ (e: 'submit'): void; (e: 'retry'): void }>()
         </BaseSelect>
       </div>
 
-      <div v-if="loadError" class="flex flex-wrap items-center gap-2 text-body-sm text-danger-ink" role="alert">
+      <div
+        v-if="loadError"
+        class="flex flex-wrap items-center gap-2 text-sm text-danger-ink"
+        role="alert"
+      >
         <p>{{ loadError }}</p>
         <BaseButton variant="secondary" size="sm" @click="$emit('retry')">다시 시도</BaseButton>
       </div>

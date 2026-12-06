@@ -49,7 +49,7 @@ const { importOpen, importPicks } = retro
         @import="retro.openImport"
       />
 
-      <p v-if="formError" class="w-full text-body-sm text-danger-ink" role="alert">
+      <p v-if="formError" class="w-full text-sm text-danger-ink" role="alert">
         {{ formError }}
       </p>
 

@@ -93,6 +93,6 @@ const otherText = computed({
         placeholder="저장 이유를 직접 적어 주세요"
       />
     </div>
-    <p v-if="error" :id="errorId" class="text-caption text-danger-ink" role="alert">{{ error }}</p>
+    <p v-if="error" :id="errorId" class="text-xs text-danger-ink" role="alert">{{ error }}</p>
   </fieldset>
 </template>

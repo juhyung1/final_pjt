@@ -25,7 +25,7 @@ function scoreSummary(): string {
 <template>
   <li class="flex flex-col gap-2 rounded-row bg-surface-soft p-3.5">
     <div class="flex items-center gap-2">
-      <time class="font-number text-label font-bold text-primary-ink" :datetime="checkin.doneDate">
+      <time class="text-label font-bold text-blue-800" :datetime="checkin.doneDate">
         {{ formatMonthDay(checkin.doneDate) }}
       </time>
       <BaseChip tone="neutral">{{ reasonLabel(checkin.reason) }}</BaseChip>
@@ -35,7 +35,7 @@ function scoreSummary(): string {
       </span>
     </div>
     <p v-if="scoreSummary()" class="text-label text-ink">{{ scoreSummary() }}</p>
-    <p v-if="checkin.difficulty" class="text-caption text-ink-soft">
+    <p v-if="checkin.difficulty" class="text-xs text-ink-soft">
       어려웠던 이유: {{ checkin.difficulty }}
     </p>
   </li>

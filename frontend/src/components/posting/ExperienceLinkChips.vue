@@ -13,7 +13,7 @@ defineProps<Props>()
   <RouterLink
     v-for="e in items"
     :key="e.id"
-    class="inline-flex rounded-chip bg-primary-soft px-2.5 py-1 text-caption font-semibold break-words text-primary-ink"
+    class="inline-flex rounded-chip bg-primary-50 px-2.5 py-1 text-xs font-semibold break-words text-blue-800"
     :to="{ name: 'ExperienceDetail', params: { id: e.id } }"
   >
     {{ e.name }}

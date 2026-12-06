@@ -13,7 +13,7 @@ interface Props {
 
 defineProps<Props>()
 
-const TITLE = 'mb-3 border-b-2 pb-2 font-heading text-body-lg font-semibold'
+const TITLE = 'mb-3 border-b-2 pb-2 font-heading text-md font-semibold'
 </script>
 
 <template>
@@ -22,17 +22,17 @@ const TITLE = 'mb-3 border-b-2 pb-2 font-heading text-body-lg font-semibold'
     <div v-else class="flex flex-col gap-5">
       <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <section aria-labelledby="reqs-required">
-          <h3 id="reqs-required" :class="cn(TITLE, 'border-primary-ink text-primary-ink')">필수</h3>
-          <p v-if="groups.required.length === 0" class="text-body-sm text-ink-muted">
+          <h3 id="reqs-required" :class="cn(TITLE, 'border-blue-800 text-blue-800')">필수</h3>
+          <p v-if="groups.required.length === 0" class="text-sm text-ink-muted">
             적힌 필수 요건이 없어요.
           </p>
           <RequirementList v-else :items="groups.required" />
         </section>
         <section aria-labelledby="reqs-preferred">
-          <h3 id="reqs-preferred" :class="cn(TITLE, 'border-success-ink text-success-ink')">
+          <h3 id="reqs-preferred" :class="cn(TITLE, 'border-success-600 text-success-600')">
             우대
           </h3>
-          <p v-if="groups.preferred.length === 0" class="text-body-sm text-ink-muted">
+          <p v-if="groups.preferred.length === 0" class="text-sm text-ink-muted">
             적힌 우대 사항이 없어요.
           </p>
           <RequirementList v-else :items="groups.preferred" />

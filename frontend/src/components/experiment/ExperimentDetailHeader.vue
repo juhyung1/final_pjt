@@ -16,17 +16,17 @@ defineEmits<{ (e: 'edit'): void; (e: 'delete'): void }>()
 <template>
   <header class="flex flex-wrap items-start justify-between gap-3">
     <div class="min-w-0 flex-1 basis-64">
-      <p class="mb-2 flex flex-wrap items-center gap-2 text-body-sm">
+      <p class="mb-2 flex flex-wrap items-center gap-2 text-sm">
         <ExperimentStatusBadge :status="experiment.status" />
         <RouterLink
           v-if="experiment.jobRoleId"
-          class="text-primary"
+          class="text-primary-600"
           :to="{ name: 'JobDetail', params: { id: experiment.jobRoleId } }"
         >
           {{ experiment.jobRoleName || '직무 보기' }}
         </RouterLink>
       </p>
-      <h1 class="font-heading text-title-md font-bold break-words text-ink">
+      <h1 class="font-heading text-xl font-bold break-words text-ink">
         {{ experiment.task }}
       </h1>
     </div>

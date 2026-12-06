@@ -32,13 +32,13 @@ const form = defineModel<RetroFormValues>({ required: true })
   <form class="flex flex-col gap-4" novalidate @submit.prevent="$emit('submit')">
     <div
       v-if="conflict"
-      class="rounded-row border border-danger-line bg-white p-3 text-body-sm text-danger-ink"
+      class="rounded-row border border-danger-line bg-white p-3 text-sm text-danger-ink"
       role="alert"
     >
       <p>{{ conflict }}</p>
       <p>
         <RouterLink
-          class="text-primary"
+          class="text-primary-600"
           :to="{ name: 'ExperimentDetail', params: { id: experimentId } }"
         >
           실험 상세에서 상태 확인하기
@@ -47,11 +47,11 @@ const form = defineModel<RetroFormValues>({ required: true })
     </div>
     <div
       v-else-if="formError"
-      class="rounded-row border border-danger-line bg-white p-3 text-body-sm text-danger-ink"
+      class="rounded-row border border-danger-line bg-white p-3 text-sm text-danger-ink"
       role="alert"
     >
       <p>{{ formError }}</p>
-      <p v-if="requestId" class="text-caption">문의 번호 {{ requestId }}</p>
+      <p v-if="requestId" class="text-xs">문의 번호 {{ requestId }}</p>
     </div>
 
     <BaseTextarea

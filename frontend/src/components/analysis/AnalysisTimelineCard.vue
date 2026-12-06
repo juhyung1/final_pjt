@@ -32,7 +32,7 @@ const { loading, error, loaded, truncated, timeline, load } = useAnalysisTimelin
 )
 
 const NOTICE =
-  'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-row bg-surface-soft px-3 py-2 text-body-sm text-ink'
+  'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-row bg-surface-soft px-3 py-2 text-sm text-ink'
 </script>
 
 <template>
@@ -52,9 +52,7 @@ const NOTICE =
       role="alert"
     >
       <p class="text-danger-ink">{{ error.message || '변화 흐름을 불러오지 못했어요.' }}</p>
-      <p v-if="error.requestId" class="text-body-sm text-ink-muted">
-        문의 번호 {{ error.requestId }}
-      </p>
+      <p v-if="error.requestId" class="text-sm text-ink-muted">문의 번호 {{ error.requestId }}</p>
       <BaseButton variant="secondary" :loading="loading" @click="load">다시 불러오기</BaseButton>
     </div>
 
@@ -63,7 +61,7 @@ const NOTICE =
     </p>
 
     <template v-else-if="loaded">
-      <p class="text-body-sm text-ink-muted">
+      <p class="text-sm text-ink-muted">
         최근 {{ timeline.points.length }}번의 분석 · 가로는 분석 기간의 끝 날짜 순서예요.
       </p>
 
@@ -94,11 +92,11 @@ const NOTICE =
 
       <TimelineTable :points="timeline.points" :job-role-name="jobRoleName" />
 
-      <p v-if="timeline.hiddenCount > 0" class="text-body-sm text-ink-muted">
+      <p v-if="timeline.hiddenCount > 0" class="text-sm text-ink-muted">
         더 오래된 분석 {{ timeline.hiddenCount }}건은 보이지 않아요. 최근 {{ VISIBLE_POINTS }}번만
         보여 드려요.
       </p>
-      <p v-if="truncated" class="text-body-sm text-ink-muted">
+      <p v-if="truncated" class="text-sm text-ink-muted">
         분석이 많아서 가장 오래된 일부는 불러오지 못했어요.
       </p>
     </template>

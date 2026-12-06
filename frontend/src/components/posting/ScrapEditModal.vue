@@ -22,7 +22,7 @@ const note = defineModel<string>('note', { default: '' })
 <template>
   <BaseModal v-model="open" title="관심 공고 수정" :close-on-backdrop="!busy">
     <form id="edit-scrap" class="flex flex-col gap-4" @submit.prevent="$emit('save')">
-      <p v-if="error" class="text-body-sm text-danger-ink" role="alert">{{ error }}</p>
+      <p v-if="error" class="text-sm text-danger-ink" role="alert">{{ error }}</p>
       <ScrapReasonInput v-model="reason" />
       <BaseTextarea v-model="note" label="메모 (선택)" :maxlength="SCRAP_NOTE_MAX" />
     </form>

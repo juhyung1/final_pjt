@@ -18,8 +18,8 @@ defineEmits<{ (e: 'select', jobRoleId: number): void }>()
 // 칸 공통 모양. 넓은 화면은 표 칸, 좁은 화면은 "이름 ... 값" 한 줄이 된다.
 const CELL =
   'p-3 text-left align-top max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:p-0 max-sm:text-right'
-const LABEL = 'text-body-sm font-normal text-ink-muted sm:hidden max-sm:text-left'
-const HEAD = 'p-3 text-left align-top text-body-sm font-semibold whitespace-nowrap text-ink-muted'
+const LABEL = 'text-sm font-normal text-ink-muted sm:hidden max-sm:text-left'
+const HEAD = 'p-3 text-left align-top text-sm font-semibold whitespace-nowrap text-ink-muted'
 </script>
 
 <template>
@@ -47,14 +47,14 @@ const HEAD = 'p-3 text-left align-top text-body-sm font-semibold whitespace-nowr
             'border-b border-line-card',
             'max-sm:mb-3 max-sm:flex max-sm:flex-col max-sm:gap-2 max-sm:rounded-row max-sm:border max-sm:bg-white max-sm:p-3',
             score.jobRoleId === selectedId &&
-              'bg-primary-soft max-sm:border-primary max-sm:bg-primary-soft',
+              'bg-primary-50 max-sm:border-primary-600 max-sm:bg-primary-50',
           )
         "
       >
         <th scope="row" :class="cn(CELL, 'font-semibold')">
           <span :class="LABEL">직무</span>
           <RouterLink
-            class="text-primary"
+            class="text-primary-600"
             :to="{ name: 'JobDetail', params: { id: score.jobRoleId } }"
           >
             {{ score.jobRoleName }}
@@ -66,17 +66,17 @@ const HEAD = 'p-3 text-left align-top text-body-sm font-semibold whitespace-nowr
         </td>
         <td :class="cn(CELL, score.experienceScore === null && 'text-ink-muted')">
           <span :class="LABEL">해본 정도</span>
-          <span class="font-number">{{ scoreText(score.experienceScore) }}</span>
+          <span>{{ scoreText(score.experienceScore) }}</span>
         </td>
         <td :class="cn(CELL, score.preferenceScore === null && 'text-ink-muted')">
           <span :class="LABEL">다시 하고 싶은 정도</span>
-          <span class="font-number">{{ scoreText(score.preferenceScore) }}</span>
+          <span>{{ scoreText(score.preferenceScore) }}</span>
         </td>
         <td :class="CELL">
           <span :class="LABEL">근거 수</span>
           <span>{{ score.evidenceCount }}건</span>
         </td>
-        <td :class="cn(CELL, 'text-body-sm text-ink-muted')">
+        <td :class="cn(CELL, 'text-sm text-ink-muted')">
           <span :class="LABEL">보류 이유</span>
           <span>{{ holdReasonText(score.holdReason) || '-' }}</span>
         </td>

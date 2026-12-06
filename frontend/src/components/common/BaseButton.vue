@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { cn } from '@/utils/cn'
 import BaseSpinner from './BaseSpinner.vue'
 
+// Figma "버튼 / BaseButton" 컴포넌트 세트: variant(primary·secondary·ghost·danger) × size(sm·md·lg) × state(default·hover·disabled·loading).
+// to 를 주면 <a>(RouterLink)로 그려 링크 안에 버튼을 넣는 일(잘못된 HTML)을 피한다.
 interface Props {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'lg'
   type?: 'button' | 'submit' | 'reset'
+  to?: RouteLocationRaw
   loading?: boolean
   disabled?: boolean
   block?: boolean
@@ -16,43 +20,62 @@ const {
   variant = 'primary',
   size = 'md',
   type = 'button',
+  to = undefined,
   loading = false,
   disabled = false,
   block = false,
 } = defineProps<Props>()
 
-// Figma 버튼: 기본은 18×11 안쪽 여백, 모서리 9px, 글자 14px 굵게. sm 은 12×8, 글자 13px.
+// 호버: primary 는 primary-700, danger 는 danger-700, secondary 는 neutral-100, ghost 는 primary-50 (Figma state=hover)
 const VARIANT_CLASSES = {
-  primary: 'border-primary bg-primary text-white',
-  secondary: 'border-line-card bg-white text-primary',
-  ghost: 'border-transparent bg-transparent text-primary',
-  danger: 'border-danger-line bg-white text-danger-ink',
+  primary: 'bg-primary-600 text-text-inverse hover:bg-primary-700',
+  secondary: 'border border-border-strong bg-surface text-text hover:bg-neutral-100',
+  ghost: 'bg-transparent text-primary-600 hover:bg-primary-50',
+  danger: 'bg-danger-600 text-text-inverse hover:bg-danger-700',
 } as const
 
+// sm 높이 32·안쪽 여백 12×4·글자 14, md 높이 40·16×8·16, lg 높이 48·24×12·18
 const SIZE_CLASSES = {
-  md: 'px-4.5 py-2.75 text-body-sm',
-  sm: 'px-3 py-2 text-label',
+  sm: 'min-h-8 px-3 py-1 text-sm',
+  md: 'min-h-control px-4 py-2 text-md',
+  lg: 'min-h-12 px-6 py-3 text-lg',
 } as const
+
+const isDisabled = computed(() => disabled || loading)
 
 const classes = computed(() =>
   cn(
-    'inline-flex items-center justify-center gap-2 rounded-control border font-semibold whitespace-nowrap',
-    'enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50',
+    'inline-flex items-center justify-center gap-2 rounded-md font-component leading-none font-medium whitespace-nowrap no-underline',
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
+    isDisabled.value && 'pointer-events-none opacity-50',
     block && 'flex w-full',
   ),
 )
 </script>
 
 <template>
+  <RouterLink
+    v-if="to !== undefined"
+    :to="to"
+    :class="classes"
+    :aria-disabled="isDisabled || undefined"
+  >
+    <slot />
+  </RouterLink>
   <button
+    v-else
     :class="classes"
     :type="type"
-    :disabled="disabled || loading"
+    :disabled="isDisabled"
     :aria-busy="loading || undefined"
   >
-    <BaseSpinner v-if="loading" size="sm" label="처리 중" />
+    <BaseSpinner
+      v-if="loading"
+      :size="size === 'sm' ? 'xs' : 'sm'"
+      tone="inverse"
+      label="처리 중"
+    />
     <slot />
   </button>
 </template>

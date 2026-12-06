@@ -25,7 +25,7 @@ const { loading, error, items, total, page, status, totalPages } = list
 
 <template>
   <section class="flex flex-col gap-4" aria-label="지원 현황">
-    <p class="text-body-sm text-ink-muted">{{ APPLICATION_NOTE }}</p>
+    <p class="text-sm text-ink-muted">{{ APPLICATION_NOTE }}</p>
 
     <div class="flex flex-wrap gap-2" role="group" aria-label="지원 상태로 거르기">
       <BaseButton
@@ -44,7 +44,7 @@ const { loading, error, items, total, page, status, totalPages } = list
 
     <p
       v-else-if="error"
-      class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-row border border-danger-line bg-white px-4 py-3 text-body-sm text-danger-ink"
+      class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-row border border-danger-line bg-white px-4 py-3 text-sm text-danger-ink"
       role="alert"
     >
       {{ applicationErrorMessage(error) }}
@@ -59,26 +59,26 @@ const { loading, error, items, total, page, status, totalPages } = list
           : '아직 지원 상태를 남긴 공고가 없어요.'
       "
     >
-      <RouterLink class="text-primary" to="/postings">공고 검색하기</RouterLink>
+      <RouterLink class="text-primary-600" to="/postings">공고 검색하기</RouterLink>
     </BaseEmpty>
 
     <template v-else>
       <ul class="flex flex-col gap-3" :aria-busy="loading || undefined">
         <li v-for="item in items" :key="item.id">
           <BaseCard>
-            <p class="text-body-sm break-words text-ink-soft">{{ item.company }}</p>
+            <p class="text-sm break-words text-ink-soft">{{ item.company }}</p>
             <h2 class="font-heading text-title-sm font-semibold break-words text-ink">
               <RouterLink class="text-ink no-underline" :to="`/postings/${item.postingId}`">
                 {{ item.title }}
               </RouterLink>
             </h2>
-            <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink-soft">
+            <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
               <BaseChip>{{ applicationStatusLabel(item.status) }}</BaseChip>
               <span v-if="item.appliedAt">지원일 {{ item.appliedAt }}</span>
               <DeadlineBadge :end-date="item.expiresAt" :expired="item.expired" />
               <span v-if="item.updatedAt">수정 {{ updatedAtText(item.updatedAt) }}</span>
             </p>
-            <p v-if="item.memo" class="text-body-sm break-words whitespace-pre-wrap text-ink">
+            <p v-if="item.memo" class="text-sm break-words whitespace-pre-wrap text-ink">
               메모: {{ item.memo }}
             </p>
           </BaseCard>

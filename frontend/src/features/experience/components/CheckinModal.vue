@@ -47,11 +47,11 @@ const {
 
 <template>
   <BaseModal v-model="open" title="1분 체크인" :close-on-backdrop="!saving">
-    <p class="text-body-sm text-ink-soft">기록 직후 느낌을 남겨요. 60초면 충분해요.</p>
+    <p class="text-sm text-ink-soft">기록 직후 느낌을 남겨요. 60초면 충분해요.</p>
     <form id="checkin-form" class="flex flex-col gap-4.5" @submit.prevent="save">
       <div class="flex flex-col gap-2">
-        <span class="text-body-sm font-semibold text-ink">
-          어떻게 하게 됐나요?<span class="ml-1 font-bold text-required" aria-hidden="true">*</span>
+        <span class="text-sm font-semibold text-ink">
+          어떻게 하게 됐나요?<span class="ml-1 font-bold text-coral-500" aria-hidden="true">*</span>
         </span>
         <BaseOptionGroup
           v-model="reason"
@@ -61,8 +61,8 @@ const {
         />
       </div>
       <div class="flex flex-col gap-2">
-        <span class="text-body-sm font-semibold text-ink">
-          얼마나 몰입했나요? <span class="text-caption font-normal text-ink-muted">(선택)</span>
+        <span class="text-sm font-semibold text-ink">
+          얼마나 몰입했나요? <span class="text-xs font-normal text-ink-muted">(선택)</span>
         </span>
         <BaseOptionGroup
           v-model="immersion"
@@ -74,8 +74,8 @@ const {
         />
       </div>
       <div class="flex flex-col gap-2">
-        <span class="text-body-sm font-semibold text-ink">
-          또 하고 싶은가요? <span class="text-caption font-normal text-ink-muted">(선택)</span>
+        <span class="text-sm font-semibold text-ink">
+          또 하고 싶은가요? <span class="text-xs font-normal text-ink-muted">(선택)</span>
         </span>
         <BaseOptionGroup
           v-model="retryIntent"
@@ -93,14 +93,14 @@ const {
           {{ role.name }}
         </option>
       </BaseSelect>
-      <p v-if="rolesError" class="text-caption text-danger-ink" role="alert">
+      <p v-if="rolesError" class="text-xs text-danger-ink" role="alert">
         {{ rolesError }}
         <BaseTextButton @click="loadRoles">다시 시도</BaseTextButton>
       </p>
-      <p v-if="checkin" class="text-caption text-notice-ink">
+      <p v-if="checkin" class="text-xs text-warning-600">
         수정하면 관련 분석이 오래된 상태로 표시돼요.
       </p>
-      <p v-if="error" class="text-caption text-danger-ink" role="alert">{{ error }}</p>
+      <p v-if="error" class="text-xs text-danger-ink" role="alert">{{ error }}</p>
     </form>
     <template #footer>
       <BaseButton variant="secondary" :disabled="saving" @click="open = false">

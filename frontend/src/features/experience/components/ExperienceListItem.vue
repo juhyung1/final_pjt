@@ -14,10 +14,10 @@ defineProps<Props>()
 
 <template>
   <article
-    class="relative flex items-center gap-4 rounded-card border border-line-card bg-white p-4.5"
+    class="relative flex items-center gap-4 rounded-lg border border-line-card bg-white p-4.5"
   >
     <time
-      class="w-14 shrink-0 text-center font-number text-body-md font-bold text-primary-ink"
+      class="w-14 shrink-0 text-center text-body-md font-bold text-blue-800"
       :datetime="item.doneDate"
       :title="item.doneDate"
     >
@@ -26,7 +26,7 @@ defineProps<Props>()
     <div class="flex min-w-0 flex-1 flex-col gap-1.5">
       <div class="flex min-w-0 items-center gap-2">
         <ExperienceTypeBadge :type="item.type" />
-        <h2 class="min-w-0 text-body-lg font-semibold text-ink">
+        <h2 class="min-w-0 text-md font-semibold text-ink">
           <RouterLink
             class="line-clamp-2 text-ink no-underline after:absolute after:inset-0"
             :to="{ name: 'ExperienceDetail', params: { id: item.id } }"
@@ -37,6 +37,6 @@ defineProps<Props>()
       </div>
       <CompetencyTagList :tags="item.competencies" />
     </div>
-    <span class="shrink-0 text-title-md text-ink-faint" aria-hidden="true">›</span>
+    <span class="shrink-0 text-xl text-ink-faint" aria-hidden="true">›</span>
   </article>
 </template>

@@ -34,7 +34,7 @@ function choose(skill: Skill) {
     <div v-if="skillName" class="flex flex-col gap-1.5">
       <span class="text-label font-semibold text-ink">기술</span>
       <span
-        class="inline-flex min-h-10 items-center justify-between gap-2 rounded-control bg-primary-soft pr-1 pl-3 text-body-sm font-semibold text-primary-ink"
+        class="inline-flex min-h-10 items-center justify-between gap-2 rounded-control bg-primary-50 pr-1 pl-3 text-sm font-semibold text-blue-800"
       >
         {{ skillName }}
         <BaseCloseButton label="기술 필터 해제" @click="emit('clear')" />
@@ -60,20 +60,18 @@ function choose(skill: Skill) {
         <li v-for="skill in results" :key="skill.id">
           <button
             type="button"
-            class="min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 py-1 text-body-sm text-ink-soft hover:bg-surface-soft"
+            class="min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 py-1 text-sm text-ink-soft hover:bg-surface-soft"
             @click="choose(skill)"
           >
             {{ skill.name }}
           </button>
         </li>
       </ul>
-      <p v-else-if="loading" class="text-body-sm text-ink-muted" role="status">찾는 중이에요.</p>
-      <p v-else-if="failed" class="text-body-sm text-danger-ink" role="alert">
+      <p v-else-if="loading" class="text-sm text-ink-muted" role="status">찾는 중이에요.</p>
+      <p v-else-if="failed" class="text-sm text-danger-ink" role="alert">
         기술을 찾지 못했어요. 잠시 뒤에 다시 입력해 주세요.
       </p>
-      <p v-else-if="searched" class="text-body-sm text-ink-muted" role="status">
-        맞는 기술이 없어요.
-      </p>
+      <p v-else-if="searched" class="text-sm text-ink-muted" role="status">맞는 기술이 없어요.</p>
     </template>
   </div>
 </template>

@@ -9,7 +9,7 @@ interface Props {
 defineProps<Props>()
 defineEmits<{ (e: 'select', live: boolean): void }>()
 
-const BUTTON = 'min-h-9 cursor-pointer rounded-control border-0 px-4 py-1 text-body-sm'
+const BUTTON = 'min-h-9 cursor-pointer rounded-control border-0 px-4 py-1 text-sm'
 </script>
 
 <template>

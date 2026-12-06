@@ -16,15 +16,15 @@ const { account, profile, showWithdrawal, password } = page
   <section class="flex max-w-128 flex-col gap-4">
     <BasePageHeader title="마이페이지" />
     <RouterLink
-      class="inline-flex min-h-10 items-center text-body-sm font-medium text-primary"
+      class="inline-flex min-h-10 items-center text-sm font-medium text-primary-600"
       :to="{ name: 'Team' }"
     >
       내 팀 보기 →
     </RouterLink>
-    <p v-if="page.error.value" class="text-body-sm text-danger-ink" role="alert">
+    <p v-if="page.error.value" class="text-sm text-danger-ink" role="alert">
       {{ page.error.value }}
     </p>
-    <p v-if="page.message.value" class="text-body-sm text-success-ink" role="status">
+    <p v-if="page.message.value" class="text-sm text-success-600" role="status">
       {{ page.message.value }}
     </p>
     <AccountSection v-model="account" :loaded="page.accountLoaded.value" @save="page.saveAccount" />

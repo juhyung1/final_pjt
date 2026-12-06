@@ -21,7 +21,11 @@ defineEmits<{ (e: 'delete', item: RawChallengeSummary): void }>()
       :src="item.imageUrl"
       alt=""
     />
-    <div v-else class="h-12 w-16 flex-none rounded-control bg-chip-neutral" aria-hidden="true"></div>
+    <div
+      v-else
+      class="h-12 w-16 flex-none rounded-control bg-chip-neutral"
+      aria-hidden="true"
+    ></div>
     <div class="min-w-0 flex-1">
       <RouterLink
         class="font-medium text-ink"
@@ -29,7 +33,7 @@ defineEmits<{ (e: 'delete', item: RawChallengeSummary): void }>()
       >
         {{ item.title }}
       </RouterLink>
-      <p class="mt-1 text-body-sm text-ink-muted">
+      <p class="mt-1 text-sm text-ink-muted">
         <BaseChip class="mr-1" :tone="item.period === 'ONGOING' ? 'primary' : 'neutral'">
           {{ periodLabel(item.period) }}
         </BaseChip>

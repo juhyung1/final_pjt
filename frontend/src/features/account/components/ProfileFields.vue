@@ -22,7 +22,7 @@ const model = defineModel<ProfileForm>({ required: true })
       {{ goal.label }}
     </option>
   </BaseSelect>
-  <p v-if="legacyGoal" class="text-body-sm text-ink-soft">
+  <p v-if="legacyGoal" class="text-sm text-ink-soft">
     전에 입력한 탐색 목표 "{{ legacyGoal }}"는 선택지에 없어 비워 두었어요. 다시 골라 주세요.
   </p>
   <BaseInput v-model="model.projectName" label="프로젝트명" maxlength="255" />

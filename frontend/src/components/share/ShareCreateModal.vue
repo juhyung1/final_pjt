@@ -7,6 +7,7 @@ import {
   shareRoleLabel,
 } from '@/api/shares'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import ShareLinkReveal from '@/components/share/ShareLinkReveal.vue'
@@ -40,16 +41,16 @@ const {
   () => props.initialRoleId ?? null,
 )
 
-const NOTICE = 'rounded-row bg-notice-soft px-4 py-3 text-body-sm text-notice-ink'
+const NOTICE = 'rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600'
 </script>
 
 <template>
   <BaseModal v-model="open" title="멘토에게 공유">
     <div v-if="created" class="flex flex-col gap-4">
       <ShareLinkReveal :url="created.url" :expires-at="created.expiresAt" />
-      <p class="text-body-sm text-ink-muted">
+      <p class="text-sm text-ink-muted">
         만든 링크는
-        <RouterLink class="text-primary" :to="{ name: 'Shares' }" @click="open = false">
+        <RouterLink class="text-primary-600" :to="{ name: 'Shares' }" @click="open = false">
           공유 관리
         </RouterLink>
         에서 회수하거나 다시 만들 수 있어요.
@@ -57,7 +58,7 @@ const NOTICE = 'rounded-row bg-notice-soft px-4 py-3 text-body-sm text-notice-in
     </div>
 
     <form v-else id="share-create-form" class="flex flex-col gap-4" @submit.prevent="onCreate">
-      <p class="text-body-sm text-ink-muted">
+      <p class="text-sm text-ink-muted">
         멘토가 로그인 없이 읽기만 할 수 있는 링크를 만들어요. {{ VISIBLE_TO_MENTOR }}
       </p>
 
@@ -77,21 +78,15 @@ const NOTICE = 'rounded-row bg-notice-soft px-4 py-3 text-body-sm text-notice-in
         class="m-0 flex flex-col gap-2 border-0 p-0"
         :disabled="Boolean(blockReason) || creating"
       >
-        <legend class="mb-1 p-0 text-body-sm font-medium">공개 범위</legend>
-        <label class="flex items-start gap-2 text-body-sm">
-          <input v-model="includeExperiences" class="mt-1" type="checkbox" />
-          <span>
-            근거가 된 경험도 보여 주기
-            <small class="text-ink-muted">(날짜·종류·한 일·역량 태그만, 결과물 링크는 빼요)</small>
-          </span>
-        </label>
-        <label class="flex items-start gap-2 text-body-sm">
-          <input v-model="showNickname" class="mt-1" type="checkbox" />
-          <span>
-            내 닉네임 보여 주기
-            <small class="text-ink-muted">(끄면 '익명의 탐색자'로 보여요)</small>
-          </span>
-        </label>
+        <legend class="mb-1 p-0 text-sm font-medium">공개 범위</legend>
+        <BaseCheckbox v-model="includeExperiences">
+          근거가 된 경험도 보여 주기
+          <small class="text-ink-muted">(날짜·종류·한 일·역량 태그만, 결과물 링크는 빼요)</small>
+        </BaseCheckbox>
+        <BaseCheckbox v-model="showNickname">
+          내 닉네임 보여 주기
+          <small class="text-ink-muted">(끄면 '익명의 탐색자'로 보여요)</small>
+        </BaseCheckbox>
       </fieldset>
 
       <BaseSelect
@@ -107,7 +102,7 @@ const NOTICE = 'rounded-row bg-notice-soft px-4 py-3 text-body-sm text-notice-in
 
       <p v-if="limitReached" :class="NOTICE" role="alert">
         열려 있는 공유가 {{ MAX_OPEN_SHARES }}개예요. 쓰지 않는 링크를
-        <RouterLink class="text-primary" :to="{ name: 'Shares' }" @click="open = false">
+        <RouterLink class="text-primary-600" :to="{ name: 'Shares' }" @click="open = false">
           공유 관리
         </RouterLink>
         에서 회수한 뒤 만들어 주세요.
@@ -117,7 +112,7 @@ const NOTICE = 'rounded-row bg-notice-soft px-4 py-3 text-body-sm text-notice-in
 
     <template #footer>
       <RouterLink
-        class="self-center text-body-sm text-primary"
+        class="self-center text-sm text-primary-600"
         :to="{ name: 'Shares' }"
         @click="open = false"
       >

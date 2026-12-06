@@ -16,7 +16,7 @@ interface Props {
 
 const props = defineProps<Props>()
 const t = useExperienceTeam(() => props.experienceId)
-const HINT = 'basis-full text-body-sm text-ink-muted'
+const HINT = 'basis-full text-sm text-ink-muted'
 </script>
 
 <template>
@@ -64,13 +64,13 @@ const HINT = 'basis-full text-body-sm text-ink-muted'
         </template>
         <p v-else :class="HINT">
           팀에 합류하면 공유할 수 있어요.
-          <RouterLink class="text-primary" :to="{ name: 'Team' }">내 팀으로 가기</RouterLink>
+          <RouterLink class="text-primary-600" :to="{ name: 'Team' }">내 팀으로 가기</RouterLink>
         </p>
       </div>
 
       <p
         v-if="t.actionError.value"
-        class="rounded-row border border-danger-line bg-white px-4 py-3 text-body-sm text-danger-ink"
+        class="rounded-row border border-danger-line bg-white px-4 py-3 text-sm text-danger-ink"
         role="alert"
       >
         {{ t.actionError.value }}
@@ -78,10 +78,10 @@ const HINT = 'basis-full text-body-sm text-ink-muted'
 
       <!-- 2. 받은 피드백 -->
       <section class="flex flex-col gap-2" aria-labelledby="received-title">
-        <h3 id="received-title" class="font-heading text-body-lg font-bold">
+        <h3 id="received-title" class="font-heading text-md font-bold">
           받은 피드백 {{ t.items.value.length }}건
         </h3>
-        <p v-if="t.items.value.length === 0" class="text-body-sm text-ink-muted">
+        <p v-if="t.items.value.length === 0" class="text-sm text-ink-muted">
           {{
             t.shared.value
               ? '아직 받은 피드백이 없어요.'
@@ -101,23 +101,23 @@ const HINT = 'basis-full text-body-sm text-ink-muted'
 
       <!-- 3. 채택한 피드백 (표시만. 점수에는 반영되지 않는다) -->
       <section class="flex flex-col gap-2" aria-labelledby="adopted-title">
-        <h3 id="adopted-title" class="font-heading text-body-lg font-bold">
+        <h3 id="adopted-title" class="font-heading text-md font-bold">
           채택한 피드백 {{ t.adopted.value.length }}건
         </h3>
         <ul v-if="t.adopted.value.length" class="flex flex-col gap-2">
           <li
             v-for="item in t.adopted.value"
             :key="item.id"
-            class="rounded-row bg-primary-soft px-3 py-2 wrap-anywhere"
+            class="rounded-row bg-primary-50 px-3 py-2 wrap-anywhere"
           >
             “{{ item.body }}”
-            <span class="text-body-sm text-ink-muted">- {{ item.author.nickname }}</span>
+            <span class="text-sm text-ink-muted">- {{ item.author.nickname }}</span>
           </li>
         </ul>
-        <p v-else class="text-body-sm text-ink-muted">
+        <p v-else class="text-sm text-ink-muted">
           받은 피드백 중 내 기록의 근거로 남기고 싶은 것을 채택해 보세요.
         </p>
-        <p class="text-body-sm font-medium text-ink-muted">점수에는 반영되지 않아요.</p>
+        <p class="text-sm font-medium text-ink-muted">점수에는 반영되지 않아요.</p>
       </section>
     </div>
   </BaseCard>

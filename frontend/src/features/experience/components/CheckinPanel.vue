@@ -28,9 +28,9 @@ defineEmits<{
         <BaseTextButton class="ml-auto" @click="$emit('add')">+ 체크인 추가</BaseTextButton>
       </div>
     </template>
-    <p v-if="saved" class="text-body-sm text-ink-soft" role="status">
+    <p v-if="saved" class="text-sm text-ink-soft" role="status">
       체크인을 저장했어요.
-      <RouterLink class="font-semibold text-primary" :to="{ name: 'Analysis' }">
+      <RouterLink class="font-semibold text-primary-600" :to="{ name: 'Analysis' }">
         직무 분석 보기
       </RouterLink>
     </p>
@@ -43,7 +43,7 @@ defineEmits<{
         @delete="$emit('delete', checkin)"
       />
     </ul>
-    <div v-else class="rounded-row border border-line-card p-3.5 text-caption">
+    <div v-else class="rounded-row border border-line-card p-3.5 text-xs">
       <p class="font-bold text-ink">아직 체크인이 없어요.</p>
       <p class="text-ink-soft">1분만 남기면 분석이 더 정확해져요.</p>
     </div>

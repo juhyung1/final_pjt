@@ -26,7 +26,7 @@ defineEmits<{ (e: 'join'): void; (e: 'leave'): void }>()
         >
           참여하기
         </BaseButton>
-        <p class="text-body-sm text-ink-muted">
+        <p class="text-sm text-ink-muted">
           {{
             period === 'ENDED'
               ? '끝난 챌린지에는 참여할 수 없어요.'
@@ -45,7 +45,7 @@ defineEmits<{ (e: 'join'): void; (e: 'leave'): void }>()
         >
           참여 취소
         </BaseButton>
-        <p class="text-body-sm text-ink-muted">
+        <p class="text-sm text-ink-muted">
           취소해도 인증 기록은 남아 있다가 다시 참여하면 되살아나요.
         </p>
       </template>

@@ -158,7 +158,11 @@ export function draftAnswerText(answer: { paragraphs: { text: string }[] }): str
  * 답변 순서가 다를 수 있다. 그래서 답변에 함께 온 문항·글자 수·글을 한 묶음으로 쓴다.
  */
 export function questionsFromDraft(draft: CoverDraft): CoverQuestionInput[] {
-  return draft.answers.map((a) => ({ question: a.question, limit: a.limit, text: draftAnswerText(a) }))
+  return draft.answers.map((a) => ({
+    question: a.question,
+    limit: a.limit,
+    text: draftAnswerText(a),
+  }))
 }
 
 /** 한 공고에서 초안이 쓴 공고 요구(중복 없이, 처음 나온 순서). */
