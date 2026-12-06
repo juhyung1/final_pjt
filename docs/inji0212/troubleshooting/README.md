@@ -41,3 +41,4 @@
 | 2026-12-06 | [Figma 기반 재작업 2구간: 진행 기록 size 50, 열린 채 마운트되는 모달 포커스, 360px 넘침, 실험 제안 직무 전달, 개발 메모 박스, 중단 사유 필수](2026-12-06-Figma-2구간-분석-실험.md) | 브랜치 feature/frontend-ts-tailwind-setup · 고친 것 7건 |
 | 2026-12-06 | [Figma 결정 반영·임시 UI: CRLF 일괄 치환, 알림을 실제 API 로, 임의 값 교체, 확인 도구 키 입력, 토큰 삭제 테스트, node 테스트 가져오기](2026-12-06-Figma-결정-반영-임시-UI.md) | 브랜치 feature/frontend-ts-tailwind-setup · 방식을 바꾼 것과 고친 것 6건 |
 | 2026-12-06 | [Figma 기반 재작업 3구간: 자소서 세 칸 재구성, 달력 D-day 줄바꿈, 360px 직무 상세 넘침, 모달 푸터 정렬, 임의 값 교체, 확인 도구](2026-12-06-Figma-3구간-공고-직무.md) | 브랜치 feature/frontend-ts-tailwind-setup · 방식을 바꾼 것과 고친 것 6건 |
+| 2026-12-06 | [Figma 기반 재작업 4구간: 탈퇴 카드, 학습 단계 네 칸, 홈 규칙 순수 파일 분리, 팔로우 수 맞추기, BaseInput 클래스, 확인 도구가 남은 크롬에 붙음](2026-12-06-Figma-4구간-계정-팀-공유-팔로우.md) | 브랜치 feature/frontend-ts-tailwind-setup · 방식을 바꾸거나 고친 것 7건 |
