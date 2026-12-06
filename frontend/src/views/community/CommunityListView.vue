@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { BOARD_TYPES, KEYWORD_MAX } from '@/api/posts'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseInput from '@/components/common/BaseInput.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
-import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
+import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import PostListHead from '@/features/community/components/PostListHead.vue'
 import PostListItem from '@/features/community/components/PostListItem.vue'
 import { usePostList } from '@/features/community/composables/usePostList'
 import { useAuthStore } from '@/stores/auth'
@@ -24,46 +24,48 @@ const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <BasePageHeader title="커뮤니티">
+  <div class="flex flex-col gap-6">
+    <BasePageHeader
+      eyebrow="커뮤니티"
+      title="커뮤니티"
+      description="실험 후기·멘토 Q&A·자유 글을 찾아요."
+    >
       <BaseButton v-if="auth.isLoggedIn" @click="router.push(writeLink)">글쓰기</BaseButton>
       <RouterLink v-else class="self-center text-sm font-semibold text-primary-600" :to="loginLink">
         로그인하고 글쓰기
       </RouterLink>
     </BasePageHeader>
-    <BaseSegmentedControl
+
+    <BaseToggleGroup
       :options="BOARD_TYPES"
       :model-value="filters.board"
       label="게시판"
-      @select="list.selectBoard"
+      @update:model-value="list.selectBoard"
     />
 
-    <BaseCard as="form" role="search" aria-label="게시글 검색" @submit.prevent="list.search">
-      <div class="flex flex-wrap items-end gap-2">
-        <div class="w-full flex-none sm:w-44">
-          <BaseSelect
-            :model-value="filters.jobRoleId"
-            label="직무"
-            @update:model-value="list.setQuery({ jobRoleId: String($event) })"
-          >
-            <option value="">전체</option>
-            <option v-for="role in roles" :key="role.id" :value="String(role.id)">
-              {{ role.name }}
-            </option>
-          </BaseSelect>
-        </div>
-        <div class="min-w-0 flex-1">
-          <BaseInput
-            v-model="keywordInput"
-            label="검색어"
-            type="search"
-            placeholder="제목이나 본문"
-            :maxlength="KEYWORD_MAX"
-          />
-        </div>
-        <BaseButton type="submit">검색</BaseButton>
+    <div class="flex flex-wrap items-stretch gap-2.5">
+      <div class="w-full flex-none sm:w-50">
+        <BaseSelect
+          :model-value="filters.jobRoleId"
+          aria-label="직무"
+          @update:model-value="list.setQuery({ jobRoleId: String($event) })"
+        >
+          <option value="">직무 전체</option>
+          <option v-for="role in roles" :key="role.id" :value="String(role.id)">
+            {{ role.name }}
+          </option>
+        </BaseSelect>
       </div>
-    </BaseCard>
+      <div class="min-w-0 flex-1">
+        <BaseSearchBar
+          v-model="keywordInput"
+          label="게시글 검색"
+          placeholder="검색어"
+          :maxlength="KEYWORD_MAX"
+          @search="list.search"
+        />
+      </div>
+    </div>
 
     <div v-if="loading && !list.loaded.value" class="flex justify-center p-6">
       <BaseSpinner size="lg" />
@@ -74,11 +76,12 @@ const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading
     </LoadError>
 
     <template v-else-if="list.loaded.value">
-      <p class="text-sm text-ink-muted" aria-live="polite">총 {{ list.totalElements.value }}건</p>
+      <p class="sr-only" aria-live="polite">총 {{ list.totalElements.value }}건</p>
 
       <BaseEmpty
         v-if="items.length === 0"
-        :message="list.hasFilter.value ? '조건에 맞는 글이 없어요' : '아직 글이 없어요'"
+        :title="list.hasFilter.value ? '조건에 맞는 글이 없어요' : '아직 글이 없어요'"
+        message="다른 조건으로 찾아보거나 첫 글을 남겨 보세요."
       >
         <BaseButton
           v-if="list.hasFilter.value"
@@ -95,20 +98,20 @@ const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading
         </RouterLink>
       </BaseEmpty>
 
-      <ul
+      <div
         v-else
         :class="
-          cn(
-            'flex flex-col divide-y divide-line rounded-lg border border-line bg-white',
-            loading && 'opacity-60',
-          )
+          cn('overflow-hidden rounded-lg border border-line-card bg-surface', loading && 'opacity-60')
         "
         :aria-busy="loading"
       >
-        <li v-for="post in items" :key="post.id" class="min-w-0">
-          <PostListItem :post="post" />
-        </li>
-      </ul>
+        <PostListHead />
+        <ul class="flex flex-col divide-y divide-line-card">
+          <li v-for="post in items" :key="post.id" class="min-w-0">
+            <PostListItem :post="post" />
+          </li>
+        </ul>
+      </div>
 
       <BasePager
         v-if="list.totalPages.value > 1"

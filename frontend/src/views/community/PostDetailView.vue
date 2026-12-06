@@ -1,30 +1,31 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { boardLabel, formatDateTime, isEdited } from '@/api/posts'
+import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
-import PostAuthor from '@/components/community/PostAuthor.vue'
 import PostCommentSection from '@/features/community/components/PostCommentSection.vue'
+import PostDetailHeader from '@/features/community/components/PostDetailHeader.vue'
 import { usePostDetail } from '@/features/community/composables/usePostDetail'
 
 // S-24 게시글 상세 (공개, 댓글 쓰기는 회원). 글 불러오기·삭제는 usePostDetail, 댓글은 PostCommentSection 이 맡는다.
 const router = useRouter()
 const detail = usePostDetail()
 const { post, error, deleteOpen } = detail
+
+// 머리의 "댓글 N" 은 댓글을 쓰거나 지울 때마다 댓글 영역이 알려 주는 값을 따른다(없으면 글이 가진 값).
+const liveCount = ref<number | null>(null)
+watch(detail.id, () => (liveCount.value = null))
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <nav aria-label="이동">
-      <RouterLink
-        class="text-primary-600"
-        :to="{ name: 'CommunityList', query: post ? { board: post.boardType } : {} }"
-      >
-        ← 목록
-      </RouterLink>
-    </nav>
+  <div class="flex flex-col gap-6">
+    <BaseBackLink :to="{ name: 'CommunityList', query: post ? { board: post.boardType } : {} }">
+      커뮤니티
+    </BaseBackLink>
 
     <div v-if="detail.loading.value" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
 
@@ -42,40 +43,21 @@ const { post, error, deleteOpen } = detail
     </LoadError>
 
     <template v-else-if="post">
-      <article class="flex flex-col gap-4 rounded-lg border border-line bg-white px-4 py-5">
-        <header class="flex flex-col gap-1 border-b border-line pb-3">
-          <p class="text-sm text-primary-600">
-            {{ boardLabel(post.boardType)
-            }}<template v-if="post.jobRoleName"> · {{ post.jobRoleName }}</template>
-          </p>
-          <h1 class="wrap-anywhere font-heading text-xl font-bold text-ink">
-            {{ post.title }}
-          </h1>
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
-            <PostAuthor :author="post.author" />
-            <time :datetime="post.createdAt ?? undefined">{{
-              formatDateTime(post.createdAt)
-            }}</time>
-            <span v-if="isEdited(post)">(수정됨)</span>
-          </div>
-        </header>
+      <PostDetailHeader
+        :post="post"
+        :comment-count="liveCount ?? post.commentCount"
+        @edit="router.push({ name: 'PostEdit', params: { id: post.id } })"
+        @delete="deleteOpen = true"
+      />
 
+      <BaseCard as="article">
         <!-- 줄바꿈을 그대로 보인다. 본문은 글자로만 그리므로(v-html 아님) 스크립트가 실행되지 않는다. -->
-        <p class="wrap-anywhere whitespace-pre-wrap">{{ post.body }}</p>
+        <p class="text-body-md leading-relaxed wrap-anywhere whitespace-pre-wrap text-ink">
+          {{ post.body }}
+        </p>
+      </BaseCard>
 
-        <div v-if="post.mine" class="flex justify-end gap-2">
-          <BaseButton
-            variant="secondary"
-            size="sm"
-            @click="router.push({ name: 'PostEdit', params: { id: post.id } })"
-          >
-            수정
-          </BaseButton>
-          <BaseButton variant="danger" size="sm" @click="deleteOpen = true">삭제</BaseButton>
-        </div>
-      </article>
-
-      <PostCommentSection :post-id="detail.id.value" />
+      <PostCommentSection :post-id="detail.id.value" @count="liveCount = $event" />
     </template>
 
     <BaseConfirm

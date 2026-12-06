@@ -6,21 +6,24 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import PostFormFields from '@/features/community/components/PostFormFields.vue'
-import RetroImportModal from '@/features/community/components/RetroImportModal.vue'
+import RetroImportPanel from '@/features/community/components/RetroImportPanel.vue'
 import { usePostForm } from '@/features/community/composables/usePostForm'
 import { useRetroImport } from '@/features/community/composables/useRetroImport'
 
-// S-25 게시글 작성·수정 (회원). 입력·저장은 usePostForm, "회고에서 불러오기"(JL14)는 useRetroImport 가 맡는다.
+// S-25 게시글 작성·수정 (회원). 입력·저장은 usePostForm, 오른쪽 "회고에서 불러오기"(JL14)는 useRetroImport 가 맡는다.
 const router = useRouter()
 const post = usePostForm()
 const { form, errors, loadError, formError, saving } = post
 const retro = useRetroImport(form, errors)
-const { importOpen, importPicks } = retro
+const { importPicks } = retro
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <BasePageHeader :title="post.isEdit.value ? '글 수정' : '글쓰기'" />
+  <div class="flex flex-col gap-6">
+    <BasePageHeader
+      :eyebrow="post.isEdit.value ? '커뮤니티 · 글 수정' : '커뮤니티 · 글쓰기'"
+      :title="post.isEdit.value ? '글 수정' : '글쓰기'"
+    />
 
     <div v-if="post.loading.value" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
 
@@ -37,39 +40,41 @@ const { importOpen, importPicks } = retro
       <BaseButton variant="secondary" @click="post.init">다시 시도</BaseButton>
     </LoadError>
 
-    <BaseCard v-else as="form" novalidate @submit.prevent="post.submit">
-      <PostFormFields
-        v-model:form="form"
-        :is-review="post.isReview.value"
-        :is-saving="saving"
-        :roles="post.roles.value"
+    <div v-else class="flex flex-col items-start gap-6 lg:flex-row">
+      <BaseCard as="form" class="w-full min-w-0 lg:flex-1" novalidate @submit.prevent="post.submit">
+        <PostFormFields
+          v-model:form="form"
+          :is-review="post.isReview.value"
+          :is-saving="saving"
+          :roles="post.roles.value"
+          :errors="errors"
+        />
+
+        <p v-if="formError" class="w-full text-sm text-danger-ink" role="alert">
+          {{ formError }}
+        </p>
+
+        <div class="flex justify-end gap-2">
+          <BaseButton variant="secondary" :disabled="saving" @click="post.cancel">취소</BaseButton>
+          <BaseButton type="submit" :loading="saving">{{
+            post.isEdit.value ? '수정' : '등록'
+          }}</BaseButton>
+        </div>
+      </BaseCard>
+
+      <RetroImportPanel
+        v-if="post.isReview.value"
+        v-model:picks="importPicks"
+        class="w-full lg:w-100 lg:flex-none"
+        :experiment-id="form.experimentId"
         :experiment-options="post.experimentOptions.value"
-        :errors="errors"
+        :is-loading="retro.importLoading.value"
+        :error="retro.importError.value"
+        :choices="retro.importChoices.value"
+        :can-apply="Boolean(retro.importPreview.value)"
         @experiment-change="post.onExperimentChange"
-        @import="retro.openImport"
+        @apply="retro.applyImport"
       />
-
-      <p v-if="formError" class="w-full text-sm text-danger-ink" role="alert">
-        {{ formError }}
-      </p>
-
-      <div class="flex justify-end gap-2">
-        <BaseButton variant="ghost" :disabled="saving" @click="post.cancel">취소</BaseButton>
-        <BaseButton type="submit" :loading="saving">{{
-          post.isEdit.value ? '수정' : '등록'
-        }}</BaseButton>
-      </div>
-    </BaseCard>
-
-    <RetroImportModal
-      v-model:open="importOpen"
-      v-model:picks="importPicks"
-      :is-loading="retro.importLoading.value"
-      :has-experiment="retro.importExperiment.value !== null"
-      :error="retro.importError.value"
-      :choices="retro.importChoices.value"
-      :preview="retro.importPreview.value"
-      @apply="retro.applyImport"
-    />
+    </div>
   </div>
 </template>
