@@ -35,7 +35,7 @@ function onUpdate(value: boolean) {
 
 <template>
   <BaseModal :model-value="open" :title="title" size="sm" @update:model-value="onUpdate">
-    <p v-if="message" class="text-sm whitespace-pre-line text-text-muted">{{ message }}</p>
+    <p v-if="message" class="text-xs whitespace-pre-line text-text-muted">{{ message }}</p>
     <slot />
     <p v-if="error" class="text-label text-danger-600" role="alert">{{ error }}</p>
     <template #footer>

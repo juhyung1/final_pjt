@@ -37,7 +37,7 @@ const describedBy = computed(() => describedByIds(id, error, hint))
         <slot />
       </select>
       <svg
-        class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-text-muted"
+        class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-ink-soft"
         width="10"
         height="5"
         viewBox="0 0 10 5"

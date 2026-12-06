@@ -7,14 +7,20 @@ import { cn } from '@/utils/cn'
 // v-model 로 열고 닫는다. Esc·배경 클릭으로 닫히고, 열릴 때 안쪽으로 포커스를 옮기며
 // Tab 이 모달 밖으로 나가지 않게 한다(useModalFocus). 닫히면 원래 요소로 포커스를 돌려 준다.
 // Figma 모달: size="md" 는 1분 체크인 모달(너비 560, 모서리 16, shadow-modal),
-// size="sm" 는 "모달 / 삭제 확인"(너비 420, 안쪽 여백 24, 간격 12, shadow-confirm, 제목 Jalnan 2 20px).
+// size="card" 는 "온보딩 / 안내 카드", size="sm" 는 "모달 / 삭제 확인"(너비 420, 안쪽 여백 24, 간격 12, shadow-confirm, 제목 Jalnan 2 20px).
 interface Props {
   title?: string
   closeOnBackdrop?: boolean
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'card'
+  labelledBy?: string // title 대신 header 슬롯으로 제목을 그릴 때 그 제목 요소의 id
 }
 
-const { title = '', closeOnBackdrop = true, size = 'md' } = defineProps<Props>()
+const {
+  title = '',
+  closeOnBackdrop = true,
+  size = 'md',
+  labelledBy = undefined,
+} = defineProps<Props>()
 const open = defineModel<boolean>({ default: false })
 
 const titleId = useId()
@@ -26,10 +32,17 @@ function close() {
 
 const { onKeydown } = useModalFocus(open, dialogRef, close)
 
+// sm: 삭제 확인(너비 420), md: 1분 체크인(560), card: 온보딩 안내 카드(520, 테두리 1px, 모서리 12, 가운데 정렬)
+const SIZE_CLASSES = {
+  sm: 'max-w-105 gap-3 p-6 shadow-confirm',
+  md: 'max-w-140 gap-4.5 p-7 shadow-modal',
+  card: 'max-w-130 items-center gap-6 rounded-lg border border-border p-8',
+} as const
+
 const dialogClass = computed(() =>
   cn(
     'flex max-h-full w-full flex-col overflow-y-auto rounded-modal bg-surface',
-    size === 'sm' ? 'max-w-105 gap-3 p-6 shadow-confirm' : 'max-w-140 gap-4.5 p-7 shadow-modal',
+    SIZE_CLASSES[size],
   ),
 )
 </script>
@@ -38,7 +51,12 @@ const dialogClass = computed(() =>
   <Teleport to="body">
     <div
       v-if="open"
-      class="fixed inset-0 z-modal flex items-center justify-center bg-scrim p-4"
+      :class="
+        cn(
+          'fixed inset-0 z-modal flex justify-center bg-scrim p-4',
+          size === 'card' ? 'items-start pt-37.5' : 'items-center',
+        )
+      "
       @mousedown.self="closeOnBackdrop && close()"
       @keydown="onKeydown"
     >
@@ -47,7 +65,7 @@ const dialogClass = computed(() =>
         :class="dialogClass"
         role="dialog"
         aria-modal="true"
-        :aria-labelledby="title ? titleId : undefined"
+        :aria-labelledby="title ? titleId : labelledBy"
         tabindex="-1"
       >
         <header v-if="title || $slots.header" class="flex items-center justify-between gap-3">

@@ -30,12 +30,18 @@ export const COMPETENCY_LEVELS: Option<CompetencyLevel>[] = [
   { value: 2, label: '독립' },
 ]
 
+// 작성 폼 선택지·상세 칩은 Figma 처럼 숫자를 앞에 붙인다("1 도움 받아"). 목록 칩은 숫자 없이 "독립"만 쓴다.
+export const COMPETENCY_LEVEL_CHOICES: Option<CompetencyLevel>[] = COMPETENCY_LEVELS.map((l) => ({
+  value: l.value,
+  label: `${l.value} ${l.label}`,
+}))
+
 // 체크인 경위: ERD 초안 v1.3 checkin.reason 의 값 목록. (S-08 에서 체크인을 읽어 보여 줄 때 쓴다)
 export const CHECKIN_REASONS: Option<CheckinReason>[] = [
-  { value: 'VOLUNTEER', label: '스스로 하고 싶어서' },
+  { value: 'VOLUNTEER', label: '스스로' },
   { value: 'ASSIGNED', label: '맡겨져서' },
-  { value: 'REQUIRED', label: '꼭 해야 해서' },
-  { value: 'OTHER', label: '그 밖의 이유' },
+  { value: 'REQUIRED', label: '필수라서' },
+  { value: 'OTHER', label: '기타' },
 ]
 
 function labelOf<T extends string | number>(
@@ -47,6 +53,8 @@ function labelOf<T extends string | number>(
 
 export const typeLabel = (value: ExperienceType) => labelOf(EXPERIENCE_TYPES, value)
 export const levelLabel = (value: CompetencyLevel | null) => labelOf(COMPETENCY_LEVELS, value)
+export const levelChoiceLabel = (value: CompetencyLevel | null) =>
+  labelOf(COMPETENCY_LEVEL_CHOICES, value)
 export const reasonLabel = (value: CheckinReason) => labelOf(CHECKIN_REASONS, value)
 
 /**

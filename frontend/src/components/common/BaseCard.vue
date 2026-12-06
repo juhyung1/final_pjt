@@ -7,13 +7,19 @@ interface Props {
   title?: string
   as?: string
   padding?: 'sm' | 'md' | 'lg'
+  gap?: 'tight' | 'base' | 'loose' // 카드 안 간격 10·12·18 (화면마다 다르다)
 }
 
-const { title = '', as = 'section', padding = 'lg' } = defineProps<Props>()
+const { title = '', as = 'section', padding = 'lg', gap = 'base' } = defineProps<Props>()
 
 const PADDING_CLASSES = { sm: 'p-4.5', md: 'p-5', lg: 'p-6' } as const
+const GAP_CLASSES = { tight: 'gap-2.5', base: 'gap-3', loose: 'gap-4.5' } as const
 const classes = computed(() =>
-  cn('flex flex-col gap-3 rounded-lg border border-line-card bg-surface', PADDING_CLASSES[padding]),
+  cn(
+    'flex flex-col rounded-lg border border-line-card bg-surface',
+    GAP_CLASSES[gap],
+    PADDING_CLASSES[padding],
+  ),
 )
 </script>
 

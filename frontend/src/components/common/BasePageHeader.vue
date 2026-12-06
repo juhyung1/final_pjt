@@ -17,6 +17,6 @@ const { eyebrow = '', description = '' } = defineProps<Props>()
       <h1 class="font-heading text-display text-ink">{{ title }}</h1>
       <p v-if="description" class="text-body-md text-ink-soft">{{ description }}</p>
     </div>
-    <div v-if="$slots.default" class="flex gap-2"><slot /></div>
+    <div v-if="$slots.default" class="flex items-center gap-4"><slot /></div>
   </header>
 </template>
