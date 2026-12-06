@@ -173,7 +173,7 @@ onMounted(load)
         <h1>직무 분석</h1>
         <p v-if="analysis" class="page__meta">
           <span>
-            기간
+            마지막 분석 기간
             <time :datetime="analysis.periodStart">{{ analysis.periodStart }}</time>
             ~
             <time :datetime="analysis.periodEnd">{{ analysis.periodEnd }}</time>
@@ -193,6 +193,7 @@ onMounted(load)
     <!-- 분석 기간: 기록이 있을 때만 보인다. 분석하기·다시 분석이 이 기간으로 요청한다. -->
     <BaseCard v-if="loaded && !error && (analysis || hasRecords !== false)">
       <PeriodPicker v-model="selectedPeriod" :error="periodError" :disabled="running" />
+      <p class="hint">고른 기간은 다시 분석할 때 적용돼요</p>
     </BaseCard>
 
     <div v-if="loading && !loaded" class="page__center"><BaseSpinner size="lg" /></div>
@@ -333,6 +334,12 @@ onMounted(load)
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.hint {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 
 .page__meta {

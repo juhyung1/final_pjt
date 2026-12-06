@@ -3,7 +3,13 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
-import { CAREER_CONDITIONS, listPostings, POSTING_SORTS } from '@/api/postings'
+import {
+  CAREER_CONDITIONS,
+  getMyInterestRoleIds,
+  listPostings,
+  POSTING_SORTS,
+} from '@/api/postings'
+import { showInterestRoleHint } from '@/api/postingListRules'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
@@ -121,6 +127,28 @@ onMounted(async () => {
     // 직무 목록을 못 받아도 검색은 쓸 수 있다. 직무 선택칸만 비어 있다.
   }
 })
+
+// --- 추천순 안내: 관심 직무가 없으면 추천순이 일치율 순서와 같아 보인다 ---
+const interestRoleIds = ref(null) // null = 아직 모름
+const interestHint = computed(() =>
+  showInterestRoleHint({
+    sort: filters.value.sort,
+    isLoggedIn: auth.isLoggedIn,
+    interestRoleIds: interestRoleIds.value,
+  }),
+)
+watch(
+  () => filters.value.sort === 'recommended' && auth.isLoggedIn,
+  async (needed) => {
+    if (!needed || interestRoleIds.value !== null) return
+    try {
+      interestRoleIds.value = await getMyInterestRoleIds()
+    } catch {
+      // 안내용이라 실패하면 안내만 보이지 않는다.
+    }
+  },
+  { immediate: true },
+)
 
 // --- 목록 ---
 const items = ref([])
@@ -308,6 +336,10 @@ watch(
             필터 초기화
           </BaseButton>
         </div>
+        <p v-if="interestHint" class="hint">
+          관심 직무를 고르면 그 직무 공고를 먼저 보여 드려요
+          <RouterLink :to="{ name: 'MyPage' }">관심 직무 고르기</RouterLink>
+        </p>
       </BaseCard>
 
       <p v-if="loaded && !error" class="page__count" aria-live="polite">총 {{ totalElements }}건</p>
@@ -496,6 +528,12 @@ watch(
 }
 
 .note {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.hint {
   margin-top: var(--space-2);
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
