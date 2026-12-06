@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseChip from '@/components/common/BaseChip.vue'
+import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import JobBaselineCard from '@/components/posting/JobBaselineCard.vue'
 import JobOverviewCards from '@/components/posting/JobOverviewCards.vue'
@@ -11,16 +15,20 @@ import { useJobDetail } from '@/features/posting/composables/useJobDetail'
 // S-18 직무 상세. 불러오기·기준선·이동은 useJobDetail 이 맡고 이 파일은 화면을 조립한다.
 const router = useRouter()
 const detail = useJobDetail()
+const sourceNames = computed(() => detail.role.value?.sources.map((s) => s.name).join(' · ') ?? '')
+const latestDate = computed(
+  () =>
+    [...(detail.role.value?.sources ?? [])]
+      .map((s) => s.baseDate ?? '')
+      .sort()
+      .at(-1) ?? '',
+)
 const { auth, role, loading, error, baseline, baselineLoading, baselineError, loginTo } = detail
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-180 flex-col gap-4">
-    <nav aria-label="이동">
-      <RouterLink class="text-sm text-primary-600" :to="{ name: 'JobList' }"
-        >← 직무 목록</RouterLink
-      >
-    </nav>
+  <div class="flex w-full flex-col gap-6">
+    <BaseBackLink :to="{ name: 'JobList' }">직무 목록</BaseBackLink>
 
     <div v-if="loading && !role" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
 
@@ -38,56 +46,58 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
     </LoadError>
 
     <template v-else-if="role">
-      <header class="flex flex-col gap-1">
-        <h1 class="font-heading text-display font-bold text-ink">{{ role.name }}</h1>
-        <p v-if="detail.sourceSummary.value" class="text-sm text-ink-muted">
-          {{ detail.sourceSummary.value }}
+      <div class="flex flex-col gap-3">
+        <BasePageHeader eyebrow="직무" :title="role.name" :description="role.summary" />
+        <p v-if="sourceNames" class="flex flex-wrap gap-2">
+          <BaseChip tone="neutral">출처 {{ sourceNames }}</BaseChip>
+          <BaseChip v-if="latestDate" tone="neutral">기준일 {{ latestDate }}</BaseChip>
         </p>
-        <p v-if="role.summary" class="mt-2 text-ink">{{ role.summary }}</p>
-      </header>
+      </div>
 
-      <JobOverviewCards :role="role" />
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <div class="flex min-w-0 flex-1 flex-col gap-6">
+          <JobOverviewCards :role="role" />
+        </div>
+        <div class="w-full lg:w-100 lg:shrink-0">
+          <JobBaselineCard
+            :is-logged-in="auth.isLoggedIn"
+            :login-to="loginTo"
+            :baseline="baseline"
+            :loading="baselineLoading"
+            :error="baselineError"
+            @retry="detail.loadBaseline"
+          />
+        </div>
+      </div>
 
-      <JobBaselineCard
-        :is-logged-in="auth.isLoggedIn"
-        :login-to="loginTo"
-        :baseline="baseline"
-        :loading="baselineLoading"
-        :error="baselineError"
-        @retry="detail.loadBaseline"
-      />
+      <section aria-label="다음 단계" class="flex flex-col items-end gap-2">
+        <div class="flex flex-wrap justify-end gap-3">
+          <BaseButton variant="ghost" @click="detail.goExperiment">이 직무 실험 제안</BaseButton>
+          <BaseButton variant="secondary" @click="detail.goGap">경험 공백 보기</BaseButton>
+          <BaseButton @click="detail.goPostings">공고 보기</BaseButton>
+        </div>
+        <p v-if="!auth.isLoggedIn" class="text-sm text-ink-muted">
+          경험 공백 보기와 실험 제안은 로그인하면 쓸 수 있어요.
+        </p>
+      </section>
 
-      <BaseCard title="출처·기준일">
-        <ul v-if="role.sources.length" class="flex flex-col gap-2">
+      <BaseCard v-if="role.sources.length" title="출처·기준일" padding="md" gap="tight">
+        <ul class="flex flex-col gap-2 text-sm">
           <li
             v-for="s in role.sources"
             :key="s.name"
             class="flex flex-wrap justify-between gap-x-3 gap-y-1"
           >
             <span class="text-ink">{{ s.name }}</span>
-            <span class="text-ink-muted">
+            <span class="text-text-muted">
               {{ s.baseDate ? `기준일 ${s.baseDate}` : '기준일 확인 중' }}
             </span>
           </li>
         </ul>
-        <p v-else class="text-ink-muted">출처 정보가 아직 없어요.</p>
-        <p class="text-sm text-ink-muted">
+        <p class="text-xs text-text-muted">
           공공데이터(NCS)와 커리어넷 정보를 바탕으로 보여 줘요. 실제 채용 요건과 다를 수 있어요.
         </p>
       </BaseCard>
-
-      <section aria-label="다음 단계">
-        <div class="flex flex-wrap gap-2">
-          <BaseButton @click="detail.goPostings">공고 보기</BaseButton>
-          <BaseButton variant="secondary" @click="detail.goGap">경험 공백 보기</BaseButton>
-          <BaseButton variant="secondary" @click="detail.goExperiment">
-            이 직무 실험 제안
-          </BaseButton>
-        </div>
-        <p v-if="!auth.isLoggedIn" class="mt-2 text-sm text-ink-muted">
-          경험 공백 보기와 실험 제안은 로그인하면 쓸 수 있어요.
-        </p>
-      </section>
     </template>
   </div>
 </template>

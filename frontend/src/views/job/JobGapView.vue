@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
+import BaseBackLink from '@/components/common/BaseBackLink.vue'
+import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import GapRow from '@/components/posting/GapRow.vue'
@@ -12,15 +14,16 @@ import { useJobGap } from '@/features/posting/composables/useJobGap'
 const router = useRouter()
 const jobGap = useJobGap()
 const { id, gap, loading, error, isEmpty } = jobGap
+const stats = computed(() => [
+  { label: '기준 공고', value: `${gap.value?.postingCount ?? 0}건 (마감 포함)` },
+  { label: '기록 없는 요구 역량', value: `${gap.value?.gaps.length ?? 0}개` },
+  { label: '근거 있는 역량', value: `${gap.value?.evidenced.length ?? 0}개` },
+])
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-180 flex-col gap-4">
-    <nav aria-label="이동">
-      <RouterLink class="text-sm text-primary-600" :to="{ name: 'JobDetail', params: { id } }">
-        ← 직무 상세
-      </RouterLink>
-    </nav>
+  <div class="flex w-full flex-col gap-6">
+    <BaseBackLink :to="{ name: 'JobDetail', params: { id } }">직무 상세</BaseBackLink>
 
     <div v-if="loading && !gap" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
 
@@ -38,11 +41,11 @@ const { id, gap, loading, error, isEmpty } = jobGap
     </LoadError>
 
     <template v-else-if="gap">
-      <header class="flex flex-col gap-1">
-        <h1 class="font-heading text-display font-bold text-ink">경험 공백 분석</h1>
-        <p class="font-semibold text-ink">{{ gap.jobRoleName }}</p>
-        <p class="text-sm text-ink-muted">기준 공고 {{ gap.postingCount }}건 (마감 포함)</p>
-      </header>
+      <BasePageHeader
+        eyebrow="직무 · 경험 공백"
+        :title="`${gap.jobRoleName} 경험 공백`"
+        description="공고가 요구하는 역량 중 내 기록에 근거가 없는 것을 찾아요."
+      />
 
       <BaseEmpty v-if="isEmpty" message="아직 요구 역량을 확인한 공고가 없어요.">
         <RouterLink
@@ -54,6 +57,28 @@ const { id, gap, loading, error, isEmpty } = jobGap
       </BaseEmpty>
 
       <template v-else>
+        <section
+          class="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-lg border border-line-card bg-surface-soft p-5"
+          aria-label="요약"
+        >
+          <dl class="flex flex-wrap gap-x-8 gap-y-3">
+            <div v-for="stat in stats" :key="stat.label" class="flex flex-col gap-1">
+              <dt class="text-xs text-text-muted">{{ stat.label }}</dt>
+              <dd class="font-heading text-xl text-ink">{{ stat.value }}</dd>
+            </div>
+          </dl>
+          <BaseButton
+            class="ml-auto"
+            variant="secondary"
+            :to="{
+              name: 'PostingList',
+              query: { jobRoleId: id, gapOnly: 'true', includeExpired: 'true' },
+            }"
+          >
+            이 역량이 필요한 공고 보기
+          </BaseButton>
+        </section>
+
         <p
           v-if="!gap.hasExperience"
           class="rounded-row bg-primary-50 px-4 py-3 break-words text-primary-800"
@@ -65,8 +90,12 @@ const { id, gap, loading, error, isEmpty } = jobGap
           </RouterLink>
         </p>
 
-        <BaseCard title="기록이 없는 요구 역량">
-          <ul v-if="gap.gaps.length" class="flex flex-col gap-2">
+        <section class="rounded-lg border border-line-card bg-surface p-6">
+          <h2 class="flex items-baseline gap-2 font-heading text-title-lg text-ink">
+            기록이 없는 요구 역량
+            <span class="font-body text-xs text-text-muted">공고 수가 많은 순</span>
+          </h2>
+          <ul v-if="gap.gaps.length" class="mt-3 flex flex-col">
             <GapRow
               v-for="item in gap.gaps"
               :key="item.competencyId"
@@ -76,11 +105,17 @@ const { id, gap, loading, error, isEmpty } = jobGap
               @fill="jobGap.fill"
             />
           </ul>
-          <p v-else class="text-ink-muted">기록이 없는 요구 역량이 없어요. 모두 근거가 있어요.</p>
-        </BaseCard>
+          <p v-else class="mt-3 text-sm text-text-muted">
+            기록이 없는 요구 역량이 없어요. 모두 근거가 있어요.
+          </p>
+        </section>
 
-        <BaseCard title="근거가 있는 역량">
-          <ul v-if="gap.evidenced.length" class="flex flex-col gap-2">
+        <section class="rounded-lg border border-line-card bg-surface p-6">
+          <h2 class="flex items-baseline gap-2 font-heading text-title-lg text-ink">
+            근거가 있는 역량
+            <span class="font-body text-xs text-text-muted">내 기록과 연결된 역량</span>
+          </h2>
+          <ul v-if="gap.evidenced.length" class="mt-3 flex flex-col">
             <GapRow
               v-for="item in gap.evidenced"
               :key="item.competencyId"
@@ -89,8 +124,8 @@ const { id, gap, loading, error, isEmpty } = jobGap
               :job-role-id="id"
             />
           </ul>
-          <p v-else class="text-ink-muted">아직 근거가 확인된 역량이 없어요.</p>
-        </BaseCard>
+          <p v-else class="mt-3 text-sm text-text-muted">아직 근거가 확인된 역량이 없어요.</p>
+        </section>
       </template>
     </template>
   </div>

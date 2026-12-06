@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseInput from '@/components/common/BaseInput.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
+import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import JobCard from '@/components/posting/JobCard.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -16,32 +15,19 @@ const { keyword, keywordInput, items, loading, loaded, error } = jobs
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-6">
     <BasePageHeader
-      title="직무"
-      description="직무 4종이 하는 일과 필요한 역량을 나란히 살펴봐요."
+      eyebrow="직무·공고"
+      title="직무 목록"
+      :description="`직무 ${loaded ? items.length : ''}종을 나란히 비교하고 찾아요.`"
     />
 
-    <BaseCard as="form" role="search" aria-label="직무 검색" @submit.prevent="jobs.search">
-      <div class="flex items-end gap-3">
-        <div class="min-w-0 flex-1">
-          <BaseInput
-            v-model="keywordInput"
-            label="검색어"
-            type="search"
-            placeholder="직무 이름이나 역량으로 찾아요"
-          />
-        </div>
-        <BaseButton type="submit" class="shrink-0">검색</BaseButton>
-      </div>
-      <div v-if="keyword" class="flex justify-end">
-        <BaseButton variant="ghost" size="sm" @click="jobs.resetSearch">검색 초기화</BaseButton>
-      </div>
-    </BaseCard>
-
-    <p v-if="loaded && !error" class="text-sm text-ink-muted" aria-live="polite">
-      총 {{ items.length }}개
-    </p>
+    <BaseSearchBar
+      v-model="keywordInput"
+      label="직무 검색"
+      placeholder="직무·역량 검색 (예: API)"
+      @search="jobs.search"
+    />
 
     <div v-if="loading && !loaded" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
 
@@ -59,7 +45,11 @@ const { keyword, keywordInput, items, loading, loaded, error } = jobs
         message="아직 등록된 직무가 없어요."
       />
 
-      <BaseEmpty v-else-if="items.length === 0 && !loading" message="조건에 맞는 직무가 없어요.">
+      <BaseEmpty
+        v-else-if="items.length === 0 && !loading"
+        title="조건에 맞는 직무가 없어요"
+        message="다른 직무 이름이나 역량으로 다시 찾아 보세요."
+      >
         <BaseButton variant="secondary" @click="jobs.resetSearch">검색 초기화</BaseButton>
       </BaseEmpty>
 

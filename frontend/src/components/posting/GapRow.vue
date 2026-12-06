@@ -3,8 +3,10 @@ import { computed } from 'vue'
 import { ratioText } from '@/api/postings'
 import BaseButton from '@/components/common/BaseButton.vue'
 import type { GapItem } from '@/types/posting'
+import { cn } from '@/utils/cn'
 
-// S-22 역량 한 줄. gap(기록 없음)은 "이 역량 채우기" 를, evidenced(근거 있음)는 내 기록 링크를 함께 보여 준다.
+// S-22 역량 한 줄: 이름 · 공고 건수 · 비율 막대와 % · 오른쪽 버튼. gap(기록 없음)은 주황 막대 + "이 역량이 필요한 공고"·"이 역량 채우기",
+// evidenced(근거 있음)는 파랑 막대 + "내 기록 N건"·"내 기록 보기"를 보여 준다. 막대 너비는 서버가 준 비율(0~100)이다.
 interface Props {
   item: GapItem
   kind: 'gap' | 'evidenced'
@@ -27,36 +29,42 @@ const postingsTo = computed(() => ({
   },
 }))
 
-// 근거 있는 역량의 "보기"는 가장 최근 기록(experienceIds[0]) 하나로만 연결한다. 여러 건이면 건수만 보여 준다.
+// 근거 있는 역량의 "내 기록 보기"는 가장 최근 기록(experienceIds[0]) 하나로만 연결한다. 여러 건이면 건수만 보여 준다.
 const experienceTo = computed(() => ({
   name: 'ExperienceDetail',
   params: { id: String(item.experienceIds[0]) },
 }))
+const percent = computed(() => Math.max(0, Math.min(100, item.ratio ?? 0)))
 </script>
 
 <template>
   <li
-    class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-row border border-line px-3 py-2"
+    class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft py-3.5 first:border-t-0"
   >
-    <div class="flex min-w-0 flex-1 basis-48 flex-col gap-1">
-      <span class="font-semibold break-words text-ink">{{ item.name }}</span>
-      <span class="text-sm text-ink-muted">
-        {{ item.postingCount }}건
-        <template v-if="ratioText(item.ratio)"> · {{ ratioText(item.ratio) }}</template>
-        <template v-if="item.requiredPostingCount > 0">
-          · 필수 {{ item.requiredPostingCount }}건
-        </template>
-      </span>
-    </div>
-    <p v-if="kind === 'evidenced' && item.experienceIds.length" class="text-sm text-ink-muted">
-      내 기록 {{ item.experienceIds.length }}건
-      <RouterLink class="text-primary-600" :to="experienceTo">(보기)</RouterLink>
-    </p>
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <BaseButton v-if="kind === 'gap'" size="sm" @click="$emit('fill')">이 역량 채우기</BaseButton>
-      <RouterLink class="text-sm text-primary-600" :to="postingsTo">
-        이 역량이 필요한 공고 보기
-      </RouterLink>
+    <span class="w-36 min-w-0 text-sm font-bold break-words text-ink">{{ item.name }}</span>
+    <span class="w-10 text-sm text-text-muted">{{ item.postingCount }}건</span>
+    <span class="h-1.5 w-40 overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
+      <span
+        :class="cn('block h-full rounded-full', kind === 'gap' ? 'bg-coral-500' : 'bg-primary-600')"
+        :style="{ width: `${percent}%` }"
+      />
+    </span>
+    <span
+      :class="cn('w-12 text-sm font-bold', kind === 'gap' ? 'text-danger-600' : 'text-primary-600')"
+    >
+      {{ ratioText(item.ratio) }}
+    </span>
+    <div class="ml-auto flex flex-wrap items-center gap-2">
+      <template v-if="kind === 'gap'">
+        <BaseButton variant="secondary" size="sm" :to="postingsTo"
+          >이 역량이 필요한 공고</BaseButton
+        >
+        <BaseButton size="sm" @click="$emit('fill')">이 역량 채우기</BaseButton>
+      </template>
+      <template v-else-if="item.experienceIds.length">
+        <span class="text-xs text-text-muted">내 기록 {{ item.experienceIds.length }}건</span>
+        <BaseButton variant="secondary" size="sm" :to="experienceTo">내 기록 보기</BaseButton>
+      </template>
     </div>
   </li>
 </template>
