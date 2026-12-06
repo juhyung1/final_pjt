@@ -113,6 +113,11 @@
   --color-scrim: var(--ds-color-scrim);
   --color-notice-ink: var(--ds-color-notice-ink);
   --color-point-halo: var(--ds-color-point-halo);
+  --color-notice-bg: var(--ds-color-notice-bg);
+  --color-surface-faint: var(--ds-color-surface-faint);
+  --color-select-ring: var(--ds-color-select-ring);
+  --color-dot-hold: var(--ds-color-dot-hold);
+  --color-table-hl: var(--ds-color-table-hl);
 
   /* Tailwind preflight 가 html 에 쓰는 기본 글꼴 */
   --default-font-family: var(--ds-font-body);
@@ -147,6 +152,8 @@
   --text-body-md--line-height: var(--ds-leading-body);
   --text-title-sm: var(--ds-font-size-title-sm);
   --text-title-sm--line-height: var(--ds-leading-body);
+  --text-title-md: var(--ds-font-size-title-md);
+  --text-title-md--line-height: var(--ds-leading-body);
   --text-title-lg: var(--ds-font-size-title-lg);
   --text-title-lg--line-height: var(--ds-leading-body);
   --text-display: var(--ds-font-size-display);

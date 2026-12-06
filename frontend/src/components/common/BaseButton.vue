@@ -6,12 +6,12 @@ import BaseSpinner from './BaseSpinner.vue'
 
 // Figma "버튼 / BaseButton" 컴포넌트 세트: variant(primary·secondary·ghost·danger) × size(sm·md·lg) × state(default·hover·disabled·loading).
 // 최종 화면 프레임에는 이 세트와 다른, 손으로 그린 버튼이 더 많다(모서리 9·안쪽 여백 18×11·글자 NanumSquare 14 굵게).
-// 그 모양은 size="frame"(큰 버튼)·"frame-sm"(카드 안 작은 버튼)과 variant="outline"(흰 바탕 + line-card 테두리 + 파란 글자)·
+// 그 모양은 size="frame"(큰 버튼)·"frame-lg"(15px 큰 버튼)·"frame-sm"(카드 안 작은 버튼)과 variant="outline"(흰 바탕 + line-card 테두리 + 파란 글자)·
 // "outline-danger"(삭제)로 만든다. 값은 인벤토리 4절 "값이 서로 다른 곳".
 // to 를 주면 <a>(RouterLink)로 그려 링크 안에 버튼을 넣는 일(잘못된 HTML)을 피한다.
 interface Props {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline' | 'outline-danger'
-  size?: 'sm' | 'md' | 'lg' | 'frame' | 'frame-sm'
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline' | 'outline-danger' | 'plain'
+  size?: 'sm' | 'md' | 'lg' | 'frame' | 'frame-sm' | 'frame-lg'
   type?: 'button' | 'submit' | 'reset'
   to?: RouteLocationRaw
   loading?: boolean
@@ -36,6 +36,8 @@ const VARIANT_CLASSES = {
   ghost: 'bg-transparent text-primary-600 hover:bg-primary-50',
   danger: 'bg-danger-600 text-text-inverse hover:bg-danger-700',
   outline: 'border border-line-card bg-surface text-primary-600 hover:bg-primary-50',
+  // 테두리·바탕 없는 검은 글자 버튼(실험 목록의 "실험 상세"·"회고 보기")
+  plain: 'bg-transparent text-ink hover:bg-surface-soft',
   'outline-danger': 'border border-danger-line bg-surface text-danger-ink hover:bg-danger-50',
 } as const
 
@@ -46,6 +48,8 @@ const SIZE_CLASSES = {
   lg: 'min-h-12 px-6 py-3 text-lg',
   frame: 'rounded-control px-4.5 py-2.75 font-body text-sm leading-normal font-semibold',
   'frame-sm': 'rounded-control px-3 py-2 font-body text-label leading-normal font-semibold',
+  // 실험 목록(S-13)처럼 글자 15px·위아래 12 로 그린 큰 버튼
+  'frame-lg': 'rounded-control px-4.5 py-3 font-body text-body-md leading-normal font-semibold',
 } as const
 
 const isDisabled = computed(() => disabled || loading)

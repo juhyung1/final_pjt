@@ -98,6 +98,11 @@
   --ds-color-scrim: rgb(27 31 39 / 55%); /* 모달 뒤 어두운 막 */
   --ds-color-notice-ink: #a86a0c; /* 1분 체크인 모달 하단 "오래됨" 안내 글자 (1곳) */
   --ds-color-point-halo: #ecf5fd; /* 진행 기록 그래프에서 고르지 않은 점의 바깥 원 */
+  --ds-color-notice-bg: #fff6dd; /* 오래됨(STALE) 안내 띠 배경(S-10) */
+  --ds-color-surface-faint: #fbfcfd; /* 4분면 "나중에" 칸 배경(S-10) */
+  --ds-color-select-ring: rgb(54 110 184 / 18%); /* 4분면에서 고른 점의 바깥 원(S-10) */
+  --ds-color-dot-hold: #b8c3d1; /* 보류 직무 점(S-10) */
+  --ds-color-table-hl: #f2f7fd; /* 전후 비교 표에서 이 실험 직무의 행(S-16) */
 
   /* ─── Figma 변수: 글자 크기 (직무실험실 / Tokens, font-size/*) ─────────────── */
   --ds-font-size-xs: 0.75rem; /* 12px */
@@ -112,6 +117,7 @@
   --ds-font-size-label: 0.8125rem; /* 13px 입력 라벨·카드 보조 글자 */
   --ds-font-size-body-md: 0.9375rem; /* 15px 부제·날짜 */
   --ds-font-size-title-sm: 1.0625rem; /* 17px 카드 제목 */
+  --ds-font-size-title-md: 1.3125rem; /* 21px 실험 목록 행 제목(S-13) */
   --ds-font-size-title-lg: 1.25rem; /* 20px 확인창 제목·목록 행 끝 › */
   --ds-font-size-display: 2.125rem; /* 34px 화면 제목 */
   --ds-font-size-hero: 2.6875rem; /* 43px 진행 기록 화면 제목(WF28) */

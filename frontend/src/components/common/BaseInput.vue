@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import { cn } from '@/utils/cn'
 import { controlClass, describedByIds } from '@/utils/field'
 import BaseField from './BaseField.vue'
 
@@ -13,9 +14,17 @@ interface Props {
   error?: string
   hint?: string
   required?: boolean
+  suffix?: string // 입력칸 오른쪽 안에 붙는 단위 글자(예: 분)
 }
 
-const { label = '', type = 'text', error = '', hint = '', required = false } = defineProps<Props>()
+const {
+  label = '',
+  type = 'text',
+  error = '',
+  hint = '',
+  required = false,
+  suffix = '',
+} = defineProps<Props>()
 const model = defineModel<string | number>({ default: '' })
 
 const id = useId()
@@ -24,15 +33,24 @@ const describedBy = computed(() => describedByIds(id, error, hint))
 
 <template>
   <BaseField :id="id" :label="label" :error="error" :hint="hint" :required="required">
-    <input
-      :id="id"
-      v-model="model"
-      :class="controlClass(Boolean(error))"
-      :type="type"
-      :required="required"
-      :aria-invalid="error ? 'true' : undefined"
-      :aria-describedby="describedBy"
-      v-bind="$attrs"
-    />
+    <div class="relative">
+      <input
+        :id="id"
+        v-model="model"
+        :class="cn(controlClass(Boolean(error)), suffix && 'pr-9')"
+        :type="type"
+        :required="required"
+        :aria-invalid="error ? 'true' : undefined"
+        :aria-describedby="describedBy"
+        v-bind="$attrs"
+      />
+      <span
+        v-if="suffix"
+        class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm text-ink-soft"
+        aria-hidden="true"
+      >
+        {{ suffix }}
+      </span>
+    </div>
   </BaseField>
 </template>

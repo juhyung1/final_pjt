@@ -7,11 +7,11 @@ import { cn } from '@/utils/cn'
 // v-model 로 열고 닫는다. Esc·배경 클릭으로 닫히고, 열릴 때 안쪽으로 포커스를 옮기며
 // Tab 이 모달 밖으로 나가지 않게 한다(useModalFocus). 닫히면 원래 요소로 포커스를 돌려 준다.
 // Figma 모달: size="md" 는 1분 체크인 모달(너비 560, 모서리 16, shadow-modal),
-// size="card" 는 "온보딩 / 안내 카드", size="sm" 는 "모달 / 삭제 확인"(너비 420, 안쪽 여백 24, 간격 12, shadow-confirm, 제목 Jalnan 2 20px).
+// size="card" 는 "온보딩 / 안내 카드", size="dialog" 는 중단 사유 같은 입력 모달(380), size="sm" 는 "모달 / 삭제 확인"(너비 420, 안쪽 여백 24, 간격 12, shadow-confirm, 제목 Jalnan 2 20px).
 interface Props {
   title?: string
   closeOnBackdrop?: boolean
-  size?: 'sm' | 'md' | 'card'
+  size?: 'sm' | 'md' | 'card' | 'dialog'
   labelledBy?: string // title 대신 header 슬롯으로 제목을 그릴 때 그 제목 요소의 id
 }
 
@@ -37,6 +37,8 @@ const SIZE_CLASSES = {
   sm: 'max-w-105 gap-3 p-6 shadow-confirm',
   md: 'max-w-140 gap-4.5 p-7 shadow-modal',
   card: 'max-w-130 items-center gap-6 rounded-lg border border-border p-8',
+  // 중단 사유처럼 입력칸이 들어가는 작은 모달(너비 380, 안쪽 여백 24, 간격 14, 모서리 14, shadow-dialog, 제목 18px)
+  dialog: 'max-w-95 gap-3.5 rounded-dialog border border-line p-6 shadow-dialog',
 } as const
 
 const dialogClass = computed(() =>
@@ -70,7 +72,14 @@ const dialogClass = computed(() =>
       >
         <header v-if="title || $slots.header" class="flex items-center justify-between gap-3">
           <slot name="header">
-            <h2 :id="titleId" class="font-heading text-title-lg text-neutral-900">{{ title }}</h2>
+            <h2
+              :id="titleId"
+              :class="
+                cn('font-heading text-neutral-900', size === 'dialog' ? 'text-lg' : 'text-title-lg')
+              "
+            >
+              {{ title }}
+            </h2>
           </slot>
           <BaseCloseButton @click="close" />
         </header>

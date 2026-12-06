@@ -10,7 +10,7 @@ interface Props {
   name: string
   label: string // 스크린 리더용 그룹 이름
   clearable?: boolean
-  variant?: 'soft' | 'solid' // soft: 연한 파란 배경, solid: 진한 파란 배경(점수)
+  variant?: 'soft' | 'solid' | 'chip' // soft: 연한 파란 배경, solid: 진한 파란 배경(점수), chip: 작은 알약 선택(분석 기간, 13px)
 }
 
 const { clearable = false, variant = 'soft' } = defineProps<Props>()
@@ -24,11 +24,16 @@ const BOX_CLASSES = {
   soft: 'px-4 py-2.5 text-sm peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:font-semibold peer-checked:text-primary-600',
   solid:
     'h-11 w-12 text-body-md font-semibold text-ink peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white',
+  chip: 'px-3.5 py-2 text-label leading-normal font-semibold peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-blue-800',
 } as const
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-2" role="radiogroup" :aria-label="label">
+  <div
+    :class="cn('flex flex-wrap', variant === 'chip' ? 'gap-1.5' : 'gap-2')"
+    role="radiogroup"
+    :aria-label="label"
+  >
     <label v-for="option in options" :key="option.value" class="cursor-pointer">
       <input
         class="peer sr-only"
