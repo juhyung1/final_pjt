@@ -1,45 +1,50 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseEmpty from '@/components/common/BaseEmpty.vue'
+import BaseIcon from '@/components/common/BaseIcon.vue'
 import DeadlineBadge from '@/components/posting/DeadlineBadge.vue'
 import type { HomePosting } from '@/types/home'
-import HomeRow from './HomeRow.vue'
+import HomeCardHeader from './HomeCardHeader.vue'
 
-// 홈 "저장한 공고": 관심 공고 3건(마감 배지·회사·제목)과 "더 보기"(관심 공고 목록).
+// 홈 "관심 공고"(Figma): 공고 행(회사, 제목, 오른쪽에 마감 칩 + 별 표시). "전체 N개 →" 는 관심 공고 목록으로 간다.
+// 지원 상태 칩("지원 예정"·"지원 완료")과 메모 줄은 홈 응답에 없어 그리지 않는다(백엔드 필요).
 interface Props {
   items: HomePosting[]
+  total: number | null
 }
 
 defineProps<Props>()
-const router = useRouter()
 </script>
 
 <template>
-  <BaseCard title="저장한 공고">
+  <BaseCard radius="lg" class="min-w-0 flex-1 self-stretch">
+    <HomeCardHeader
+      title="관심 공고"
+      :link-label="total ? `전체 ${total}개 →` : '전체 보기 →'"
+      :to="{ name: 'ScrapList' }"
+    />
     <ul v-if="items.length" class="flex flex-col gap-3">
-      <HomeRow
+      <li
         v-for="item in items"
         :key="item.id"
-        :to="{ name: 'PostingDetail', params: { id: String(item.id) } }"
+        class="flex items-center gap-4 rounded-lg border border-line px-3.5 py-3"
       >
-        <template #meta>
-          <DeadlineBadge :end-date="item.expiresAt" :expired="item.expired" />
-          <span v-if="item.company">{{ item.company }}</span>
-        </template>
-        {{ item.title }}
-      </HomeRow>
+        <RouterLink
+          class="flex min-w-0 flex-1 flex-col gap-1 no-underline"
+          :to="{ name: 'PostingDetail', params: { id: String(item.id) } }"
+        >
+          <span v-if="item.company" class="truncate text-xs text-ink-soft">{{ item.company }}</span>
+          <span class="truncate text-md text-ink">{{ item.title }}</span>
+        </RouterLink>
+        <DeadlineBadge :end-date="item.expiresAt" :expired="item.expired" />
+        <span class="text-amber-400"><BaseIcon name="star" label="관심 공고" /></span>
+      </li>
     </ul>
-    <BaseEmpty v-else message="저장한 공고가 없어요.">
-      <BaseButton @click="router.push({ name: 'PostingList' })">공고 검색하기</BaseButton>
-    </BaseEmpty>
-    <RouterLink
-      v-if="items.length"
-      class="text-sm font-semibold text-primary-600"
-      :to="{ name: 'ScrapList' }"
-    >
-      더 보기
-    </RouterLink>
+    <template v-else>
+      <p class="text-label text-ink-soft">저장한 관심 공고가 없어요.</p>
+      <div>
+        <BaseButton variant="secondary" :to="{ name: 'PostingList' }">공고 둘러보기</BaseButton>
+      </div>
+    </template>
   </BaseCard>
 </template>

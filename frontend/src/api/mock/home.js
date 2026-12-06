@@ -62,9 +62,30 @@ export function handleHomeRequest({ method, url, loggedIn, userId }) {
     if (needCheckin) notices.push({ code: 'NEED_CHECKIN', experienceId: needCheckin.id })
   }
 
+  // Figma S-05 가 보여 주는 값. 서버에는 아직 없는 필드라 mock 만 준다(홈 응답에 새 맞춤 공고·강점 작업·실험 단계 추가 필요).
+  notices.unshift({
+    code: 'NEW_MATCHED_POSTINGS',
+    count: 2,
+    items: ['백엔드 개발자 · 파인워크', 'QA 엔지니어 · 브릿지소프트'],
+  })
+  const seoulToday = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date())
+  const withProgress = (list) =>
+    list.map((item, index) =>
+      index === 0
+        ? {
+            ...item,
+            taskKind: '직접 구현',
+            stepsDone: 2,
+            stepsTotal: 4,
+            nextAt: `${seoulToday}T19:30:00`,
+          }
+        : item,
+    )
+
   return {
     status: 200,
     data: {
+      strengthTags: experiences.length ? ['직접 구현', '결과 검증', '문제 해결'] : [],
       notices,
       recentExperiences: recent.map(({ id, doneDate, type, task }) => ({
         id,
@@ -72,9 +93,9 @@ export function handleHomeRequest({ method, url, loggedIn, userId }) {
         type,
         task,
       })),
-      ongoingExperiments: ongoing,
+      ongoingExperiments: withProgress(ongoing),
       // 회고는 진행 중인 실험에만 쓸 수 있다(S-15).
-      retroExperiments: inProgress,
+      retroExperiments: withProgress(inProgress),
       savedPostings: saved,
     },
   }

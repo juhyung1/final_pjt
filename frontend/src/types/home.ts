@@ -7,6 +7,9 @@ export interface RawHomeNotice {
   code?: string | null
   message?: string | null
   experienceId?: number | null
+  /** NEW_MATCHED_POSTINGS(새 맞춤 공고) 전용: 새로 도착한 건수와 "직무 · 회사" 목록. 서버에는 아직 없다(백엔드 필요). */
+  count?: number | null
+  items?: string[] | null
 }
 
 /** 서버 HomeDtos.RecentExperience. */
@@ -25,6 +28,11 @@ export interface RawHomeExperiment {
   status?: string | null
   jobRoleName?: string | null
   budgetMinutes?: number | null
+  /** 아래 넷은 서버에 아직 없는 값이다(백엔드 필요). 있으면 홈 "진행 중인 실험" 카드가 단계 진행과 다음 시각을 보여 준다. */
+  taskKind?: string | null
+  stepsDone?: number | null
+  stepsTotal?: number | null
+  nextAt?: string | null
 }
 
 /** 서버 HomeDtos.SavedPosting. 스크랩 모양(id 가 스크랩 id)으로 오면 postingId 가 공고 id 다. */
@@ -55,6 +63,8 @@ export interface RawHome {
   savedPostings?: RawHomePosting[] | null
   scraps?: RawHomePosting[] | null
   scrapPostings?: RawHomePosting[] | null
+  /** 내 직무 분석 카드의 "강점 작업" 칩. 서버에는 아직 없다(백엔드 필요). */
+  strengthTags?: string[] | null
 }
 
 /** 안내 문구 코드 하나의 화면 문구와 이동 위치. to 가 돌려주는 값은 router.push 에 그대로 넘긴다. */
@@ -71,6 +81,8 @@ export interface HomeNotice {
   text: string
   actionLabel: string
   to: RouteLocationRaw | null
+  /** 띠 안의 보조 설명(새 맞춤 공고 목록). 없으면 빈 문자열. */
+  detail: string
 }
 
 export interface HomeExperience {
@@ -86,6 +98,10 @@ export interface HomeExperiment {
   status: string
   jobRoleName: string
   budgetMinutes: number | null
+  taskKind: string
+  stepsDone: number | null
+  stepsTotal: number | null
+  nextAt: string | null
 }
 
 export interface HomePosting {
@@ -104,4 +120,7 @@ export interface Home {
   ongoingExperiments: HomeExperiment[]
   retroExperiments: HomeExperiment[]
   savedPostings: HomePosting[]
+  strengthTags: string[]
+  /** 새 맞춤 공고 건수(NEW_MATCHED_POSTINGS 안내의 count). 없으면 0. */
+  matchedCount: number
 }

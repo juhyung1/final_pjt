@@ -17,7 +17,7 @@ const router = useRouter()
 </script>
 
 <template>
-  <BaseCard title="최근 기록">
+  <BaseCard radius="lg" title="최근 기록">
     <ul v-if="items.length" class="flex flex-col gap-3">
       <HomeRow
         v-for="item in items"
