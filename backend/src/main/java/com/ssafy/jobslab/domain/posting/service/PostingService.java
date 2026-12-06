@@ -44,13 +44,15 @@ public class PostingService {
 	public static final String SORT_RECOMMENDED = "recommended";
 
 	static final int MAX_PAGE_SIZE = 50;
+	/** 한 번에 거를 수 있는 기술 수(중복은 하나로 센다). */
+	static final int MAX_SKILLS = 10;
 	/** 근거 일치율에서 필수 역량의 가중치. 우대·미표기는 1. */
 	static final int REQUIRED_WEIGHT = 2;
 
 	private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 	private static final Set<String> SORTS = Set.of(SORT_DEADLINE, SORT_LATEST, SORT_RECOMMENDED);
 	private static final Set<String> CAREERS = Set.of("NEWCOMER", "EXPERIENCED", "ANY");
-	private static final Set<String> REQUIREMENT_TYPES = Set.of("REQUIRED", "ANY");
+	private static final Set<String> REQUIREMENT_TYPES = Set.of("REQUIRED", "PREFERRED", "ANY");
 
 	private final PostingMapper mapper;
 	private final Clock clock;
@@ -71,7 +73,8 @@ public class PostingService {
 	}
 
 	/** 검색 조건 값을 먼저 검사한다. 로그인 확인(401)보다 형식 오류(400)를 먼저 알려 준다. */
-	public static void validate(String sort, String career, String requirementType, int page, int size) {
+	public static void validate(String sort, String career, String requirementType, List<Long> skillIds, int page,
+			int size) {
 		if (!SORTS.contains(sort)) {
 			throw badRequest("INVALID_SORT", "sort 는 deadline·latest·recommended 중 하나로 주세요.");
 		}
@@ -79,20 +82,23 @@ public class PostingService {
 			throw badRequest("INVALID_CAREER", "career 는 NEWCOMER·EXPERIENCED·ANY 중 하나로 주세요.");
 		}
 		if (requirementType != null && !REQUIREMENT_TYPES.contains(requirementType)) {
-			throw badRequest("INVALID_REQUIREMENT_TYPE", "requirementType 은 REQUIRED·ANY 중 하나로 주세요.");
+			throw badRequest("INVALID_REQUIREMENT_TYPE", "requirementType 은 REQUIRED·PREFERRED·ANY 중 하나로 주세요.");
+		}
+		if (distinctSkillIds(skillIds).size() > MAX_SKILLS) {
+			throw badRequest("TOO_MANY_SKILLS", "skillId 는 최대 " + MAX_SKILLS + "개까지 보낼 수 있어요.");
 		}
 		if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
 			throw badRequest("INVALID_PAGE", "page 는 0 이상, size 는 1~" + MAX_PAGE_SIZE + " 사이로 주세요.");
 		}
 	}
 
-	public PageResponse<PostingItem> search(Long userId, Long jobRoleId, String keyword, Long skillId,
+	public PageResponse<PostingItem> search(Long userId, Long jobRoleId, String keyword, List<Long> skillIds,
 			Long competencyId, String requirementType, String career, boolean gapOnly, boolean includeExpired, String sort, int page,
 			int size) {
-		validate(sort, career, requirementType, page, size);
+		validate(sort, career, requirementType, skillIds, page, size);
 		LocalDate today = LocalDate.now(clock);
-		SearchCondition condition = new SearchCondition(jobRoleId, blankToNull(keyword), skillId, competencyId,
-				"REQUIRED".equals(requirementType), "ANY".equals(career) ? null : career, gapOnly, userId,
+		SearchCondition condition = new SearchCondition(jobRoleId, blankToNull(keyword),
+				distinctSkillIds(skillIds), competencyId, skillRequirementType(requirementType), "ANY".equals(career) ? null : career, gapOnly, userId,
 				includeExpired, today, sort);
 		long total = mapper.countPostings(condition);
 
@@ -187,6 +193,16 @@ public class PostingService {
 
 	private static BigDecimal zero(BigDecimal value) {
 		return value == null ? BigDecimal.ZERO : value;
+	}
+
+	/** 기술 id 에서 null 과 중복을 빼고 받은 순서를 지킨다. 없으면 빈 목록(매퍼가 거르지 않는다). */
+	private static List<Long> distinctSkillIds(List<Long> skillIds) {
+		return skillIds == null ? List.of() : skillIds.stream().filter(id -> id != null).distinct().toList();
+	}
+
+	/** 기술에 적용할 요구 종류. ANY·생략은 null 이라 종류를 거르지 않는다. */
+	private static String skillRequirementType(String requirementType) {
+		return "REQUIRED".equals(requirementType) || "PREFERRED".equals(requirementType) ? requirementType : null;
 	}
 
 	private static String blankToNull(String value) {

@@ -28,11 +28,12 @@
       <if test="c.career != null">
         AND (jp.career_condition = #{c.career} OR jp.career_condition = 'ANY')
       </if>
-      <if test="c.skillId != null">
+      <!-- 기술: 고른 기술마다 확정된 요구가 있어야 한다(AND). skillRequirementType 이 있으면 각 기술의 요구 종류도 그 값이어야 한다. -->
+      <foreach collection="c.skillIds" item="skillId">
         AND EXISTS (SELECT 1 FROM posting_requirement pr
-                    WHERE pr.posting_id = jp.id AND pr.skill_id = #{c.skillId} AND <include refid="confirmed"/>
-                    <if test="c.requiredOnly">AND pr.requirement_type = 'REQUIRED'</if>)
-      </if>
+                    WHERE pr.posting_id = jp.id AND pr.skill_id = #{skillId} AND <include refid="confirmed"/>
+                    <if test="c.skillRequirementType != null">AND pr.requirement_type = #{c.skillRequirementType}</if>)
+      </foreach>
       <!-- 역량: 확정된 요구 중 그 역량이 직접 걸렸거나, 그 역량에 속한 기술이 걸린 공고 (JL06 공백 분석과 같은 역량 판단).
            S-22 "이 역량이 필요한 공고"가 줄마다 다른 결과를 보여 주려고 (W2-10, 12/03). requirementType 은 적용하지 않는다. -->
       <if test="c.competencyId != null">

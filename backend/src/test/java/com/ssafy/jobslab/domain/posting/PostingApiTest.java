@@ -125,6 +125,66 @@ class PostingApiTest {
 	}
 
 	@Test
+	void 기술은_우대만으로도_거른다() throws Exception {
+		// 기술(Spring Boot)은 A 에서 우대, B 에서 필수. 종류를 각 기술의 요구 종류에 적용한다.
+		mockMvc.perform(get("/api/postings").param("skillId", String.valueOf(skill))
+				.param("requirementType", "PREFERRED"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) a)));
+		mockMvc.perform(get("/api/postings").param("skillId", String.valueOf(skill))
+				.param("requirementType", "ANY"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) b, (int) a)));
+		// 기술 없이 보낸 requirementType 은 거르지 않는다 (기존 규칙).
+		mockMvc.perform(get("/api/postings").param("requirementType", "PREFERRED"))
+				.andExpect(jsonPath("$.totalElements").value(4));
+	}
+
+	@Test
+	void 여러_기술은_모두_요구하는_공고만_남긴다() throws Exception {
+		long docker = insertSkill("Docker", 1);
+		long kafka = insertSkill("Kafka", 1);
+		requirement(a, null, docker, "REQUIRED", "AI", "APPROVED", "Docker 필수");
+		requirement(b, null, kafka, "PREFERRED", "AI", "PENDING", "검수 전 Kafka");
+		// A: Spring Boot 우대 + Docker 필수, B: Spring Boot 필수만 (둘 중 하나만 가진 공고는 빠진다)
+		mockMvc.perform(get("/api/postings").param("skillId", String.valueOf(skill), String.valueOf(docker)))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) a)));
+		mockMvc.perform(get("/api/postings").param("skillId", String.valueOf(docker)))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) a)));
+		// 종류는 기술마다 적용: 둘 다 필수인 공고는 없다(Spring Boot 는 A 에서 우대)
+		mockMvc.perform(get("/api/postings").param("skillId", String.valueOf(skill), String.valueOf(docker))
+				.param("requirementType", "REQUIRED")).andExpect(jsonPath("$.totalElements").value(0));
+		// 같은 기술을 반복해도 하나로 센다. 확정되지 않은 요구(검수 전)로는 걸리지 않는다.
+		mockMvc.perform(get("/api/postings").param("skillId", String.valueOf(docker), String.valueOf(docker)))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) a)));
+		mockMvc.perform(get("/api/postings").param("skillId", String.valueOf(skill), String.valueOf(kafka)))
+				.andExpect(jsonPath("$.totalElements").value(0));
+		// 쉼표로 이어 보내도 받는다. 빈 값은 거르지 않는다.
+		mockMvc.perform(get("/api/postings").param("skillId", skill + "," + docker))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) a)));
+		mockMvc.perform(get("/api/postings").param("skillId", ""))
+				.andExpect(jsonPath("$.totalElements").value(4));
+	}
+
+	@Test
+	void 기술은_열_개까지만_받는다() throws Exception {
+		String[] ten = new String[10];
+		for (int i = 0; i < 10; i++) {
+			ten[i] = String.valueOf(900 + i);
+		}
+		mockMvc.perform(get("/api/postings").param("skillId", ten)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.totalElements").value(0));
+		String[] eleven = new String[11];
+		for (int i = 0; i < 11; i++) {
+			eleven[i] = String.valueOf(900 + i);
+		}
+		mockMvc.perform(get("/api/postings").param("skillId", eleven).with(anonymous()))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TOO_MANY_SKILLS"));
+		// 중복은 하나로 세므로 같은 기술 11번은 통과한다.
+		String[] same = new String[11];
+		java.util.Arrays.fill(same, String.valueOf(skill));
+		mockMvc.perform(get("/api/postings").param("skillId", same)).andExpect(status().isOk());
+	}
+
+	@Test
 	void 공백_역량을_요구하는_공고만() throws Exception {
 		mockMvc.perform(get("/api/postings").param("gapOnly", "true"))
 				.andExpect(jsonPath("$.content[*].id").value(contains((int) a, (int) c)));
@@ -214,8 +274,8 @@ class PostingApiTest {
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_SORT"));
 		mockMvc.perform(get("/api/postings").param("career", "JUNIOR"))
 				.andExpect(jsonPath("$.code").value("INVALID_CAREER"));
-		mockMvc.perform(get("/api/postings").param("requirementType", "PREFERRED"))
-				.andExpect(jsonPath("$.code").value("INVALID_REQUIREMENT_TYPE"));
+		mockMvc.perform(get("/api/postings").param("requirementType", "UNSPECIFIED"))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUIREMENT_TYPE"));
 		mockMvc.perform(get("/api/postings").param("size", "51"))
 				.andExpect(jsonPath("$.code").value("INVALID_PAGE"));
 	}

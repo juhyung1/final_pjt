@@ -11,10 +11,11 @@ public final class PostingDtos {
 
 	/**
 	 * 검색 조건. 매퍼 XML 이 필드 이름으로 읽는다.
-	 * skillId 가 있을 때만 requiredOnly 를 본다. gapOnly 이면 userId 가 있어야 한다.
+	 * skillIds 가 비어 있지 않을 때만 skillRequirementType(REQUIRED·PREFERRED, 없으면 전부)을 본다.
+	 * skillIds 는 모두(AND) 요구하는 공고만 남긴다. gapOnly 이면 userId 가 있어야 한다.
 	 */
-	public record SearchCondition(Long jobRoleId, String keyword, Long skillId, Long competencyId, boolean requiredOnly,
-			String career,
+	public record SearchCondition(Long jobRoleId, String keyword, List<Long> skillIds, Long competencyId,
+			String skillRequirementType, String career,
 			boolean gapOnly, Long userId, boolean includeExpired, LocalDate today, String sort) {
 	}
 
