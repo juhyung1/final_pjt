@@ -3,7 +3,8 @@
 // 실제 API 명세(직무실험실_API명세_초안_v1.3)의 경로·필드 이름을 따른다.
 import { AxiosError } from 'axios'
 import { briefingResult, handleAnalysisRequest } from './analyses'
-import { handleExperienceRequest } from './experiences'
+import { handleExperienceRequest, peekExperienceData } from './experiences'
+import { checkSkillTagRequest, handleSkillTagRequest, registerSkillTagJob } from './skillTags'
 import { handleCompareRequest } from './compare'
 import { handleAdminRequest } from './admin'
 import { handleChallengeRequest } from './challenges'
@@ -257,6 +258,11 @@ function handle(config) {
       const rejected = checkCoverRequest(body)
       if (rejected) return respond(config, rejected.status, rejected.data)
     }
+    if (body.feature === 'SKILL_TAG') {
+      if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+      const rejected = checkSkillTagRequest(body.experienceId, peekExperienceData())
+      if (rejected) return respond(config, rejected.status, rejected.data)
+    }
     const job = {
       id: nextJobId++,
       body,
@@ -270,6 +276,9 @@ function handle(config) {
     jobs.set(job.id, job)
     // 실험 제안 작업이면 이 작업의 제안 목록을 함께 만들어 둔다(GET /experiment-proposals?aiJobId=).
     if (job.feature === 'EXPERIMENT') registerProposalJob(job.id, body.jobRoleId)
+    // 역량 추천 작업이면 이 작업의 추천(GET /experiences/{id}/skill-tags)을 함께 만들어 둔다.
+    if (job.feature === 'SKILL_TAG')
+      registerSkillTagJob(job.id, body.experienceId, peekExperienceData())
     if (key) jobsByKey.set(key, job.id)
     return respond(config, 202, jobView(job))
   }
@@ -290,6 +299,16 @@ function handle(config) {
       return respond(config, 202, jobView(job))
     }
   }
+
+  // 경험의 AI 역량 추천 조회·수락·거절(B1)
+  const skillTagResult = handleSkillTagRequest({
+    method,
+    url,
+    body,
+    loggedIn: sessionUser !== null,
+    data: peekExperienceData(),
+  })
+  if (skillTagResult) return respond(config, skillTagResult.status, skillTagResult.data)
 
   // 경험 기록(F1301~F1304)과 역량 선택지
   const experienceResult = handleExperienceRequest({

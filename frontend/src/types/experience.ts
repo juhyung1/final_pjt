@@ -113,3 +113,26 @@ export interface JobRoleOption {
   id: number
   name: string
 }
+
+/** 역량 추천 한 건의 결정. 서버 SkillTagService.Item.decision 은 PENDING(아직 안 정함) · ACCEPTED · REJECTED 다. */
+export type SkillTagDecision = 'PENDING' | 'ACCEPTED' | 'REJECTED'
+
+/** GET /experiences/{id}/skill-tags 의 추천 한 건. 서버 SkillTagService.Item. */
+export interface RawSkillTagItem {
+  id: number
+  competencyId: number
+  competencyName: string
+  suggestedLevel: CompetencyLevel
+  reason: string
+  rank: number
+  decision: SkillTagDecision
+  decidedAt: string | null
+}
+
+/** GET /experiences/{id}/skill-tags 응답. 서버 SkillTagService.Suggestions. stale 이면 추천을 받은 뒤 경험이 고쳐져 수락할 수 없다. */
+export interface RawSkillTagSuggestions {
+  experienceRevision: number
+  jobId: number | null
+  stale: boolean
+  items: RawSkillTagItem[]
+}

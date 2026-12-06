@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
@@ -35,7 +35,14 @@ const {
   formError,
   formRequestId,
   leaveOpen,
+  editId,
 } = state
+
+// AI 역량 추천은 저장된 기록(수정 화면)에서만 받을 수 있다.
+const savedExperienceId = computed(() => {
+  const id = Number(editId.value)
+  return editId.value !== null && Number.isInteger(id) ? id : null
+})
 </script>
 
 <template>
@@ -82,7 +89,7 @@ const {
         <CompetencyTagEditor
           ref="tagEditor"
           v-model="form.competencies"
-          :task="form.task"
+          :experience-id="savedExperienceId"
           :error="fieldErrors.competencies"
           @change="state.clearError('competencies')"
         />

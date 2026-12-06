@@ -239,6 +239,7 @@ export function useExperienceForm(onInvalid: () => void) {
 
   return {
     form,
+    editId,
     isEdit,
     loading,
     loadError,
