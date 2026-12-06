@@ -11,9 +11,17 @@ interface Props {
   error?: string
   requestId?: string | null
   fieldErrors?: Record<string, string>
+  /** 제목 아래에 보여 줄 공고 이름("공고 제목 · 회사") */
+  subtitle?: string
 }
 
-const { isSaving = false, error = '', requestId = null, fieldErrors = {} } = defineProps<Props>()
+const {
+  isSaving = false,
+  error = '',
+  requestId = null,
+  fieldErrors = {},
+  subtitle = '',
+} = defineProps<Props>()
 defineEmits<{ (e: 'save'): void }>()
 
 const open = defineModel<boolean>({ default: false })
@@ -22,7 +30,13 @@ const note = defineModel<string>('note', { default: '' })
 </script>
 
 <template>
-  <BaseModal v-model="open" title="관심 공고로 저장" :close-on-backdrop="!isSaving">
+  <BaseModal
+    v-model="open"
+    title="관심 공고로 저장"
+    size="form"
+    :subtitle="subtitle"
+    :close-on-backdrop="!isSaving"
+  >
     <form id="scrap-form" class="flex flex-col gap-4" novalidate @submit.prevent="$emit('save')">
       <div
         v-if="error"
@@ -38,12 +52,17 @@ const note = defineModel<string>('note', { default: '' })
         label="메모 (선택)"
         rows="3"
         :maxlength="SCRAP_NOTE_MAX"
+        :hint="`${note.length} / ${SCRAP_NOTE_MAX}`"
         :error="fieldErrors.note"
       />
     </form>
     <template #footer>
-      <BaseButton variant="secondary" :disabled="isSaving" @click="open = false">취소</BaseButton>
-      <BaseButton type="submit" form="scrap-form" :loading="isSaving">저장하기</BaseButton>
+      <div class="ml-auto flex items-center gap-2">
+        <BaseButton variant="secondary" :disabled="isSaving" @click="open = false">
+          취소
+        </BaseButton>
+        <BaseButton type="submit" form="scrap-form" :loading="isSaving">저장</BaseButton>
+      </div>
     </template>
   </BaseModal>
 </template>

@@ -4,7 +4,7 @@ import { careerLabel } from '@/api/postings'
 import type { Posting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
 
-// S-20 공고 머리: 회사 · 제목 · 직무 링크 · 경력 · 마감일과 D-n.
+// S-20 공고 머리(간격 6): 회사(14) · 제목(Jalnan 34) · "직무 · 경력 · 12월 21일 마감" + D-n 칩.
 interface Props {
   posting: Posting
 }
@@ -13,23 +13,29 @@ const { posting } = defineProps<Props>()
 
 const expiresText = computed(() => {
   const date = posting.expiresAt
-  return typeof date === 'string' ? `마감일 ${date.slice(0, 10)}` : '마감일 없음 (상시 채용)'
+  if (typeof date !== 'string') return '마감일 없음 (상시 채용)'
+  const [, month, day] = date.slice(0, 10).split('-')
+  return `${Number(month)}월 ${Number(day)}일 마감`
 })
 </script>
 
 <template>
-  <header class="flex flex-col gap-1">
-    <p class="text-sm font-semibold text-ink-soft">{{ posting.company }}</p>
-    <h1 class="font-heading text-xl font-bold break-words text-ink">{{ posting.title }}</h1>
-    <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
+  <header class="flex flex-col gap-1.5">
+    <p class="text-sm font-semibold text-text-muted">{{ posting.company }}</p>
+    <h1 class="font-heading text-display break-words text-ink">{{ posting.title }}</h1>
+    <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted">
       <RouterLink
         v-if="posting.jobRoleId"
-        class="text-primary-600"
+        class="text-text-muted"
         :to="{ name: 'JobDetail', params: { id: posting.jobRoleId } }"
       >
         {{ posting.jobRoleName || '직무 보기' }}
       </RouterLink>
-      <span>{{ careerLabel(posting.careerCondition) }}</span>
+      <template v-if="careerLabel(posting.careerCondition)">
+        <span aria-hidden="true">·</span>
+        <span>{{ careerLabel(posting.careerCondition) }}</span>
+      </template>
+      <span aria-hidden="true">·</span>
       <span>{{ expiresText }}</span>
       <DeadlineBadge :end-date="posting.expiresAt" :expired="posting.expired" />
     </p>

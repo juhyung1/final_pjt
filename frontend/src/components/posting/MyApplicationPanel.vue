@@ -1,51 +1,56 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import {
   APPLICATION_MEMO_MAX,
-  APPLICATION_NOTE,
   APPLICATION_STATUSES,
-  APPLIED_MAX,
-  APPLIED_MIN,
   applicationErrorMessage,
 } from '@/api/applications'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
-import ApplicationNotice from './ApplicationNotice.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useMyApplication } from '@/features/posting/composables/useMyApplication'
+import ApplicationNotice from './ApplicationNotice.vue'
+import InterviewScheduleModal from './InterviewScheduleModal.vue'
 
-// S-20 사이드의 "내 공고 관리" (JL19). 이 공고에 내가 남기는 지원 상태·지원일·메모를 저장하고 지운다.
+// S-20 사이드의 "내 공고 관리" (JL19). 이 공고에 내가 남기는 지원 상태·메모를 저장하고 지운다.
 // 회원만 쓴다. 비회원에게는 아무것도 그리지 않고 회원 전용 API 도 부르지 않는다(공개 화면 규칙).
-// 지원 상태는 이 화면과 S-21 "지원 현황" 탭에만 보여 주고 분석 점수·AI 브리핑에는 쓰지 않는다.
+// 상태를 "면접"으로 처음 저장하면 면접 일정 만들기 창이 뜬다. 지원 상태는 이 화면과 S-21 "지원 현황"에만 보여 주고 점수·AI 브리핑에는 쓰지 않는다.
+// 지원일 입력칸은 Figma 에 없어 그리지 않는다(저장된 지원일 값은 그대로 보존된다).
 interface Props {
-  postingId: number | string
+  postingId: number
+  postingTitle: string
 }
 
 const props = defineProps<Props>()
 
 const app = useMyApplication(() => props.postingId)
-const {
-  auth,
-  loading,
-  loadError,
-  saved,
-  saving,
-  deleting,
-  saveError,
-  fieldErrors,
-  deleteError,
-  notice,
-  form,
-  confirmOpen,
-} = app
+const { auth, loading, loadError, saved, saving, deleting, saveError, fieldErrors, notice, form } =
+  app
+const { deleteError, confirmOpen } = app
+const interviewOpen = ref(false)
+
+async function save() {
+  const before = saved.value?.status
+  const done = await app.save()
+  if (done && saved.value?.status === 'INTERVIEW' && before !== 'INTERVIEW') {
+    interviewOpen.value = true
+  }
+}
 </script>
 
 <template>
-  <BaseCard v-if="auth.isLoggedIn" title="내 공고 관리">
+  <BaseCard v-if="auth.isLoggedIn" gap="md">
+    <template #header>
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="font-heading text-title-lg text-ink">내 공고 관리</h2>
+        <span class="text-xs text-text-muted">나만 볼 수 있어요</span>
+      </div>
+    </template>
+
     <div v-if="loading" class="flex justify-center p-4"><BaseSpinner /></div>
 
     <LoadError
@@ -56,14 +61,13 @@ const {
       <BaseButton variant="secondary" size="sm" @click="app.load">다시 시도</BaseButton>
     </LoadError>
 
-    <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="app.save">
-      <p class="text-sm text-ink-muted">{{ APPLICATION_NOTE }}</p>
-
+    <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="save">
       <ApplicationNotice :notice="notice" />
 
       <BaseSelect
         v-model="form.status"
         label="지원 상태"
+        :hint="APPLICATION_STATUSES.map((s) => s.label).join(' · ')"
         :error="fieldErrors.status"
         :disabled="saving || deleting"
         @change="app.onEdit('status')"
@@ -74,24 +78,13 @@ const {
         </option>
       </BaseSelect>
 
-      <BaseInput
-        v-model="form.appliedAt"
-        label="지원일 (선택)"
-        type="date"
-        :min="APPLIED_MIN"
-        :max="APPLIED_MAX"
-        :hint="app.appliedAtHint.value"
-        :error="fieldErrors.appliedAt"
-        :disabled="!app.hasAppliedAt.value || saving || deleting"
-        @input="app.onEdit('appliedAt')"
-      />
-
       <BaseTextarea
         v-model="form.memo"
         label="메모 (선택)"
         rows="4"
+        placeholder="메모를 적어 주세요"
         :maxlength="APPLICATION_MEMO_MAX"
-        :hint="`${app.memoCount.value} / ${APPLICATION_MEMO_MAX}자`"
+        :hint="`${app.memoCount.value} / ${APPLICATION_MEMO_MAX}`"
         :error="fieldErrors.memo"
         :disabled="saving || deleting"
         @input="app.onEdit('memo')"
@@ -105,21 +98,27 @@ const {
         {{ saveError }}
       </p>
 
-      <div class="flex flex-wrap gap-x-3 gap-y-2">
-        <BaseButton type="submit" :loading="saving" :disabled="deleting || app.isUnchanged.value">
-          저장
-        </BaseButton>
+      <div class="flex items-center justify-between gap-3">
         <BaseButton
           v-if="saved"
-          variant="secondary"
+          variant="ghost"
           :disabled="saving || deleting"
           @click="confirmOpen = true"
         >
-          삭제
+          관리 기록 삭제
+        </BaseButton>
+        <BaseButton
+          class="ml-auto"
+          type="submit"
+          :loading="saving"
+          :disabled="deleting || app.isUnchanged.value"
+        >
+          저장
         </BaseButton>
       </div>
-      <p v-if="app.updatedText.value" class="text-sm text-ink-muted">
-        마지막 저장 {{ app.updatedText.value }}
+      <p class="text-xs text-text-muted">
+        <template v-if="app.updatedText.value">{{ app.updatedText.value }} 저장 · </template>지원
+        상태는 내 일정 · 지원 현황에도 보여요
       </p>
     </form>
 
@@ -132,6 +131,11 @@ const {
       :loading="deleting"
       :error="deleteError"
       @confirm="app.remove"
+    />
+    <InterviewScheduleModal
+      v-model="interviewOpen"
+      :posting-id="postingId"
+      :posting-title="postingTitle"
     />
   </BaseCard>
 </template>

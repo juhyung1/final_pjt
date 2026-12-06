@@ -11,7 +11,8 @@ import { cn } from '@/utils/cn'
 interface Props {
   title?: string
   closeOnBackdrop?: boolean
-  size?: 'sm' | 'md' | 'card' | 'dialog'
+  size?: 'sm' | 'md' | 'card' | 'dialog' | 'form'
+  subtitle?: string // 제목 아래 흐린 한 줄(관심 공고 저장 창의 공고 이름)
   labelledBy?: string // title 대신 header 슬롯으로 제목을 그릴 때 그 제목 요소의 id
 }
 
@@ -19,6 +20,7 @@ const {
   title = '',
   closeOnBackdrop = true,
   size = 'md',
+  subtitle = '',
   labelledBy = undefined,
 } = defineProps<Props>()
 const open = defineModel<boolean>({ default: false })
@@ -39,6 +41,8 @@ const SIZE_CLASSES = {
   card: 'max-w-130 items-center gap-6 rounded-lg border border-border p-8',
   // 중단 사유처럼 입력칸이 들어가는 작은 모달(너비 380, 안쪽 여백 24, 간격 14, 모서리 14, shadow-dialog, 제목 18px)
   dialog: 'max-w-95 gap-3.5 rounded-dialog border border-line p-6 shadow-dialog',
+  // 입력 칸이 여럿인 모달(관심 공고 저장·면접 일정): 너비 480, 안쪽 여백 24, 간격 16
+  form: 'max-w-120 gap-4 p-6 shadow-modal',
 } as const
 
 const dialogClass = computed(() =>
@@ -72,14 +76,20 @@ const dialogClass = computed(() =>
       >
         <header v-if="title || $slots.header" class="flex items-center justify-between gap-3">
           <slot name="header">
-            <h2
-              :id="titleId"
-              :class="
-                cn('font-heading text-neutral-900', size === 'dialog' ? 'text-lg' : 'text-title-lg')
-              "
-            >
-              {{ title }}
-            </h2>
+            <div class="flex min-w-0 flex-col gap-1">
+              <h2
+                :id="titleId"
+                :class="
+                  cn(
+                    'font-heading text-neutral-900',
+                    size === 'dialog' ? 'text-lg' : 'text-title-lg',
+                  )
+                "
+              >
+                {{ title }}
+              </h2>
+              <p v-if="subtitle" class="text-label break-words text-text-muted">{{ subtitle }}</p>
+            </div>
           </slot>
           <BaseCloseButton @click="close" />
         </header>

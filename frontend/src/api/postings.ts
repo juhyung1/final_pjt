@@ -109,6 +109,8 @@ function normalizeRequirement(item: RawRequirement, index: number): Requirement 
   return {
     id: item.id ?? index,
     name: item.skillName ?? item.competencyName ?? item.name ?? '',
+    skillName: item.skillName ?? '',
+    competencyName: item.competencyName ?? '',
     skillId: item.skillId ?? null,
     competencyId: item.competencyId ?? null,
     requirementType: item.requirementType ?? 'UNSPECIFIED',

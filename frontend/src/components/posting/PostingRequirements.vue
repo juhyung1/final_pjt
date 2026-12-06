@@ -1,49 +1,40 @@
 <script setup lang="ts">
-import BaseCard from '@/components/common/BaseCard.vue'
+import { computed } from 'vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import { cn } from '@/utils/cn'
 import type { RequirementGroups } from '@/types/posting'
-import RequirementList from './RequirementList.vue'
+import RequirementCard from './RequirementCard.vue'
 
-// S-20 요구 역량: 필수 · 우대는 2열로, 구분 없음(요건인지 우대인지 알 수 없는 것)은 2열 아래 별도 줄로 보여 준다.
+// S-20 요구 역량: 제목 + 카드 2열(필수 → 우대 → 구분 없음 순) + 아래 출처 안내 한 줄.
 interface Props {
   groups: RequirementGroups
   hasRequirements: boolean
+  company: string
+  collectedAt: string | null
 }
 
-defineProps<Props>()
+const { groups, company, collectedAt } = defineProps<Props>()
 
-const TITLE = 'mb-3 border-b-2 pb-2 font-heading text-md font-semibold'
+const items = computed(() => [...groups.required, ...groups.preferred, ...groups.unspecified])
+const source = computed(() => `${company} 채용 페이지 원문`)
+const collected = computed(() => {
+  if (!collectedAt) return ''
+  const [, month, day] = collectedAt.slice(0, 10).split('-')
+  return ` · ${Number(month)}월 ${Number(day)}일 수집`
+})
 </script>
 
 <template>
-  <BaseCard title="요구 역량">
+  <section class="flex flex-col gap-4" aria-labelledby="posting-requirements">
+    <h2 id="posting-requirements" class="font-heading text-xl text-ink">요구 역량</h2>
     <BaseEmpty v-if="!hasRequirements" message="요구 역량을 검수하고 있어요." />
-    <div v-else class="flex flex-col gap-5">
-      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <section aria-labelledby="reqs-required">
-          <h3 id="reqs-required" :class="cn(TITLE, 'border-primary-800 text-primary-800')">필수</h3>
-          <p v-if="groups.required.length === 0" class="text-sm text-ink-muted">
-            적힌 필수 요건이 없어요.
-          </p>
-          <RequirementList v-else :items="groups.required" />
-        </section>
-        <section aria-labelledby="reqs-preferred">
-          <h3 id="reqs-preferred" :class="cn(TITLE, 'border-success-600 text-success-600')">
-            우대
-          </h3>
-          <p v-if="groups.preferred.length === 0" class="text-sm text-ink-muted">
-            적힌 우대 사항이 없어요.
-          </p>
-          <RequirementList v-else :items="groups.preferred" />
-        </section>
+    <template v-else>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <RequirementCard v-for="req in items" :key="req.id" :item="req" :source="source" />
       </div>
-      <section v-if="groups.unspecified.length" aria-labelledby="reqs-other">
-        <h3 id="reqs-other" :class="cn(TITLE, 'border-line text-ink')">
-          필수·우대 구분이 적히지 않은 기술
-        </h3>
-        <RequirementList :items="groups.unspecified" />
-      </section>
-    </div>
-  </BaseCard>
+      <p class="text-xs text-text-muted">
+        출처 · {{ company }} 채용 페이지{{ collected }} · 요구 역량은 원문에서 추출해 운영자가
+        검수했어요
+      </p>
+    </template>
+  </section>
 </template>

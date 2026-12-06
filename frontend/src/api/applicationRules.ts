@@ -16,7 +16,7 @@ import type {
 /** 지원 상태 값과 화면 글자. 값은 서버가 받는 다섯 가지(대문자 그대로)이고 순서는 지원 흐름 순이다. */
 export const APPLICATION_STATUSES: ApplicationStatusOption[] = [
   { value: 'PLANNED', label: '지원 예정' },
-  { value: 'APPLIED', label: '지원 완료' },
+  { value: 'APPLIED', label: '지원함' },
   { value: 'INTERVIEW', label: '면접' },
   { value: 'OFFER', label: '합격' },
   { value: 'REJECTED', label: '불합격' },

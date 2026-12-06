@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { SCRAP_REASON_MAX, SCRAP_REASON_OPTIONS } from '@/api/postings'
-import BaseOptionGroup from '@/components/common/BaseOptionGroup.vue'
+import BaseRadio from '@/components/common/BaseRadio.vue'
 import { controlClass } from '@/utils/field'
 
 // 관심 공고 저장 이유: 선택지 3개 + 기타(직접 입력). v-model 은 서버에 보낼 reason 글자다.
@@ -72,25 +72,29 @@ const otherText = computed({
     :aria-invalid="error ? 'true' : undefined"
     :aria-describedby="error ? errorId : undefined"
   >
-    <legend class="mb-2 p-0 text-label font-semibold text-ink">
+    <legend class="mb-2 p-0 text-sm font-semibold text-text">
       저장 이유 <span class="font-normal text-ink-muted">(필수)</span>
     </legend>
-    <BaseOptionGroup
-      :model-value="choice"
-      :options="options"
-      :name="name"
-      label="저장 이유"
-      @update:model-value="pick"
-    />
-    <div v-if="isOther">
-      <label :for="otherId" class="sr-only">기타 저장 이유</label>
+    <div class="flex flex-col gap-2" role="radiogroup" aria-label="저장 이유">
+      <BaseRadio
+        v-for="option in options"
+        :key="option.value"
+        :model-value="choice"
+        :value="option.value"
+        :name="name"
+        :label="option.label"
+        @update:model-value="pick"
+      />
+    </div>
+    <div v-if="isOther" class="flex flex-col gap-1">
+      <label :for="otherId" class="text-label font-semibold text-text-muted">입력</label>
       <input
         :id="otherId"
         :class="controlClass(false)"
         type="text"
         v-model="otherText"
         :maxlength="SCRAP_REASON_MAX"
-        placeholder="저장 이유를 직접 적어 주세요"
+        placeholder="내용을 입력하세요"
       />
     </div>
     <p v-if="error" :id="errorId" class="text-xs text-danger-ink" role="alert">{{ error }}</p>

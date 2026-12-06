@@ -13,6 +13,7 @@ interface Props {
   size?: 'sm' | 'md' | 'lg'
   type?: 'button' | 'submit' | 'reset'
   to?: RouteLocationRaw
+  href?: string // 밖으로 나가는 주소: <a> 를 새 탭으로 연다(noopener)
   loading?: boolean
   disabled?: boolean
   block?: boolean
@@ -23,6 +24,7 @@ const {
   size = 'md',
   type = 'button',
   to = undefined,
+  href = undefined,
   loading = false,
   disabled = false,
   block = false,
@@ -67,6 +69,16 @@ const classes = computed(() =>
   >
     <slot />
   </RouterLink>
+  <a
+    v-else-if="href !== undefined"
+    :href="href"
+    :class="classes"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    <slot />
+    <span class="sr-only"> (새 탭에서 열려요)</span>
+  </a>
   <button
     v-else
     :class="classes"

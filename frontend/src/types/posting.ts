@@ -34,6 +34,8 @@ export interface Requirement {
   name: string
   skillId: number | null
   competencyId: number | null
+  skillName: string
+  competencyName: string
   requirementType: string
   quote: string
 }

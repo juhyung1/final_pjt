@@ -2,6 +2,7 @@
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseIcon from '@/components/common/BaseIcon.vue'
 import { usePostingHelper } from '@/features/posting/composables/usePostingHelper'
 import PostingHelperResult from './PostingHelperResult.vue'
 
@@ -20,7 +21,12 @@ const { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter } = useP
 </script>
 
 <template>
-  <BaseCard title="AI 공고 도우미">
+  <BaseCard gap="md">
+    <template #header>
+      <h2 class="flex items-center gap-2 font-heading text-title-lg text-ink">
+        <BaseIcon class="text-primary-600" name="sparkle" />AI 공고 도우미
+      </h2>
+    </template>
     <div class="flex flex-col gap-3">
       <p class="text-sm text-ink-muted">
         이 공고를 한 줄로 요약하고, 내 기록과 비교한 공백 역량과 예상 면접 질문을 알려 드려요.
@@ -41,7 +47,7 @@ const { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter } = useP
           </BaseButton>
         </div>
 
-        <p class="flex flex-col items-start gap-1">
+        <p v-if="!helper" class="flex flex-col items-start gap-1">
           <BaseButton size="sm" variant="secondary" @click="openCoverLetter">
             자소서 초안 만들기
           </BaseButton>
@@ -50,7 +56,12 @@ const { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter } = useP
           </span>
         </p>
 
-        <AiStatus :status="ai.status.value" :error="ai.error.value" @retry="ai.retry()">
+        <AiStatus
+          v-if="ai.status.value !== 'succeeded'"
+          :status="ai.status.value"
+          :error="ai.error.value"
+          @retry="ai.retry()"
+        >
           AI 도우미가 안 돼도 공고 본문과 요구 역량은 그대로 보여 드려요.
         </AiStatus>
       </template>
