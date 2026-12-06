@@ -3,7 +3,8 @@ import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { listPostings } from '@/api/postings'
-import type { PostingFilters } from '@/features/posting/types/view'
+import { addSkill, parseSkills, removeSkill } from '@/features/posting/postingView'
+import type { PostingFilters, SkillOption } from '@/features/posting/types/view'
 import { useAuthStore } from '@/stores/auth'
 import type { ApiError } from '@/types/api'
 import type { JobRole } from '@/types/jobRole'
@@ -32,7 +33,8 @@ export function usePostingList() {
   // --- 주소에서 읽은 조건. 비회원이 못 쓰는 값은 주소에 있어도 쓰지 않는다. ---
   const filters = computed<PostingFilters>(() => {
     const q = route.query
-    const skillId = /^\d+$/.test(one(q.skillId)) ? one(q.skillId) : ''
+    const skills = parseSkills(q.skillId, q.skillName)
+    const skillId = skills[0]?.id ?? ''
     const competencyId = /^[1-9]\d*$/.test(one(q.competencyId)) ? one(q.competencyId) : ''
     const career = one(q.career)
     const sortText = one(q.sort)
@@ -45,8 +47,9 @@ export function usePostingList() {
     return {
       keyword: one(q.keyword),
       jobRoleId: /^\d+$/.test(one(q.jobRoleId)) ? one(q.jobRoleId) : '',
+      skills,
       skillId,
-      skillName: skillId ? one(q.skillName) : '',
+      skillName: skills[0]?.name ?? '',
       // 필수/우대 구분은 기술을 고른 뒤에만 적용된다.
       requirementType:
         skillId && one(q.requirementType) === 'REQUIRED'
@@ -81,11 +84,13 @@ export function usePostingList() {
   })
 
   // --- 조건 바꾸기: 주소를 바꾸면 아래 watch 가 다시 불러온다 ---
-  function setQuery(patch: Record<string, string>) {
+  function setQuery(patch: Record<string, string | string[]>) {
     const query: LocationQueryRaw = { ...route.query, ...patch }
     if (!('page' in patch)) delete query.page
     for (const key of Object.keys(query)) {
-      if (query[key] === '' || query[key] === null) delete query[key]
+      const value = query[key]
+      if (value === '' || value === null || (Array.isArray(value) && value.length === 0))
+        delete query[key]
     }
     router.push({ name: 'PostingList', query })
   }
@@ -113,10 +118,17 @@ export function usePostingList() {
   )
 
   const search = () => setQuery({ keyword: keywordInput.value.trim() })
+  // 기술은 칩으로 여러 개 고른다. 주소에는 skillId·skillName 을 같은 순서의 반복 키로 둔다(?skillId=3&skillName=Java&skillId=5&skillName=SQL).
+  const writeSkills = (skills: SkillOption[]) =>
+    setQuery({
+      skillId: skills.map((skill) => skill.id),
+      skillName: skills.map((skill) => skill.name),
+      requirementType: skills.length ? filters.value.requirementType : '',
+    })
   const selectSkill = (skill: { id: number; name: string }) =>
-    setQuery({ skillId: String(skill.id), skillName: skill.name, requirementType: '' })
+    writeSkills(addSkill(filters.value.skills, { id: String(skill.id), name: skill.name }))
+  const removeSkillChip = (id: string) => writeSkills(removeSkill(filters.value.skills, id))
   const clearCompetency = () => setQuery({ competencyId: '', competencyName: '' })
-  const clearSkill = () => setQuery({ skillId: '', skillName: '', requirementType: '' })
 
   // 로그인하면 돌아올 수 있도록 지금 주소를 redirect 로 넘긴다.
   const loginLink = computed(() => ({ path: '/login', query: { redirect: route.fullPath } }))
@@ -217,7 +229,7 @@ export function usePostingList() {
     search,
     selectSkill,
     clearCompetency,
-    clearSkill,
+    removeSkillChip,
     goToPage,
     load,
   }

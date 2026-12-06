@@ -1,11 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { conditionChips, requirementGroups } from '../src/features/posting/postingView.ts'
+import {
+  addSkill,
+  conditionChips,
+  parseSkills,
+  removeSkill,
+  requirementGroups,
+} from '../src/features/posting/postingView.ts'
 import { addDays, dayTitle, monthTitle, monthWeeks, shiftMonth } from '../src/utils/calendar.ts'
 
 const filters = (patch = {}) => ({
   keyword: '',
   jobRoleId: '',
+  skills: [],
   skillId: '',
   skillName: '',
   requirementType: '',
@@ -27,6 +34,7 @@ test('직무·기술(필수)·경력·검색어가 칩이 된다', () => {
   const chips = conditionChips(
     filters({
       jobRoleId: '1',
+      skills: [{ id: '3', name: 'Java' }],
       skillId: '3',
       skillName: 'Java',
       requirementType: 'REQUIRED',
@@ -43,7 +51,12 @@ test('직무·기술(필수)·경력·검색어가 칩이 된다', () => {
 
 test('우대만을 켜면 기술 칩에 우대가 붙는다', () => {
   const [chip] = conditionChips(
-    filters({ skillId: '3', skillName: 'SQL', requirementType: 'PREFERRED' }),
+    filters({
+      skills: [{ id: '3', name: 'SQL' }],
+      skillId: '3',
+      skillName: 'SQL',
+      requirementType: 'PREFERRED',
+    }),
     roles,
   )
   assert.equal(chip.text, 'SQL 우대')
@@ -88,4 +101,51 @@ test('달 이동·날짜 더하기·제목', () => {
   assert.equal(addDays('2026-03-01', -1), '2026-02-28')
   assert.equal(monthTitle('2026-12'), '2026년 12월')
   assert.equal(dayTitle('2026-12-07'), '12월 7일')
+})
+
+test('기술을 여러 개 고르면 칩이 하나씩 생기고 필수 표시는 첫 번째에만 붙는다', () => {
+  const chips = conditionChips(
+    filters({
+      skills: [
+        { id: '3', name: 'Java' },
+        { id: '5', name: 'SQL' },
+      ],
+      skillId: '3',
+      skillName: 'Java',
+      requirementType: 'REQUIRED',
+    }),
+    roles,
+  )
+  assert.deepEqual(
+    chips.map((c) => c.text),
+    ['Java 필수', 'SQL'],
+  )
+})
+
+test('주소의 skillId·skillName 반복 키를 칩 목록으로 읽는다', () => {
+  assert.deepEqual(parseSkills(['3', '5'], ['Java', 'SQL']), [
+    { id: '3', name: 'Java' },
+    { id: '5', name: 'SQL' },
+  ])
+  // 한 개는 문자열로 온다. 옛 링크(?skillId=3&skillName=Java)도 그대로 읽는다.
+  assert.deepEqual(parseSkills('3', 'Java'), [{ id: '3', name: 'Java' }])
+  assert.deepEqual(parseSkills(undefined, undefined), [])
+})
+
+test('숫자가 아니거나 같은 id 인 기술은 버리고 최대 5개까지만 받는다', () => {
+  assert.deepEqual(parseSkills(['x', '3', '3'], ['a', 'Java', 'Java2']), [
+    { id: '3', name: 'Java' },
+  ])
+  const many = parseSkills(['1', '2', '3', '4', '5', '6'], [])
+  assert.equal(many.length, 5)
+})
+
+test('기술 더하기는 중복과 한도를 막고, 빼기는 그 기술만 지운다', () => {
+  const java = { id: '3', name: 'Java' }
+  const sql = { id: '5', name: 'SQL' }
+  assert.deepEqual(addSkill([java], sql), [java, sql])
+  assert.deepEqual(addSkill([java], java), [java])
+  const full = parseSkills(['1', '2', '3', '4', '5'], [])
+  assert.equal(addSkill(full, sql), full)
+  assert.deepEqual(removeSkill([java, sql], '3'), [sql])
 })

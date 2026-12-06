@@ -22,7 +22,7 @@ defineProps<Props>()
 defineEmits<{
   (e: 'change', patch: Record<string, string>): void
   (e: 'select-skill', skill: Skill): void
-  (e: 'clear-skill'): void
+  (e: 'remove-skill', id: string): void
   (e: 'reset'): void
 }>()
 
@@ -51,9 +51,9 @@ const flag = (checked: boolean): string => (checked ? 'true' : '')
     </BaseSelect>
 
     <SkillPicker
-      :skill-name="filters.skillName || (filters.skillId ? `기술 ${filters.skillId}` : '')"
+      :skills="filters.skills"
       @select="$emit('select-skill', $event)"
-      @clear="$emit('clear-skill')"
+      @remove="$emit('remove-skill', $event)"
     />
 
     <fieldset class="flex min-w-0 flex-col gap-2 border-0 p-0">

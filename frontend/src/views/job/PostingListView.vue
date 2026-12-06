@@ -80,7 +80,7 @@ const onSort = (sort: PostingSortValue) => list.setQuery({ sort: sort === 'deadl
           :login-link="list.loginLink.value"
           @change="list.setQuery"
           @select-skill="list.selectSkill"
-          @clear-skill="list.clearSkill"
+          @remove-skill="list.removeSkillChip"
           @reset="list.resetFilters"
         />
 
