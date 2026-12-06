@@ -64,7 +64,7 @@ const summary = computed(() => {
 
 <template>
   <fieldset class="period" :disabled="disabled">
-    <legend class="period__legend">분석 기간</legend>
+    <legend class="period__legend">새로 분석할 기간</legend>
     <div class="period__row">
       <label v-for="days in PERIOD_PRESETS" :key="days" class="period__option">
         <input v-model="mode" class="period__input" type="radio" :name="name" :value="days" />

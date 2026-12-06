@@ -155,6 +155,16 @@ export async function listLivePostings(keyword) {
 }
 
 /**
+ * GET /users/me — 내 관심 직무 id 목록(jobRoleIds). 추천순 안내 문구에만 쓴다. 로그인 전용.
+ * 안내용이라 401 이어도 로그인 화면으로 보내지 않는다.
+ * @returns {Promise<number[]>}
+ */
+export async function getMyInterestRoleIds() {
+  const { data } = await http.get('/users/me', { skipAuthRedirect: true })
+  return Array.isArray(data.jobRoleIds) ? data.jobRoleIds : []
+}
+
+/**
  * GET /skills?keyword= — 기술 검색(이름·별칭에 keyword 가 들어 있는 것, 이름순 최대 50개). 공고 검색처럼 비회원도 쓴다.
  * 응답은 { content: [{ id, name, competencyId, competencyName }], page, size, totalElements }. 배열로 와도 받는다.
  * @returns {Promise<Array<{ id: number, name: string, competencyId: number|null, competencyName: string }>>}
