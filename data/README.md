@@ -7,6 +7,7 @@
 | `seed/dictionary_v1/` | 역량 사전 v1 시드 (CSV 5개 + `seed_dictionary_v1.sql`) | 포함 |
 | `seed/postings_v1/` | 공고 40건 (W2-01). `postings_meta.csv` + `bodies/NN.txt` → `job_posting.csv`, `seed_postings_v1.sql` | 포함 |
 | `seed/requirements_v1/` | 공고 40건의 요구 역량·기술 (`extract-v5` 추출 결과 + 사람 정답 필터) → `seed_requirements_v1.sql` | 포함 |
+| `perf/` | NF1303 p95 측정용 시드(공고·글·경험 1,000건)·정리 SQL·측정 스크립트 (WT-03). 측정 전용 DB에서만 쓴다 | 포함 |
 
 ## 공고 40건 (`seed/postings_v1/`)
 

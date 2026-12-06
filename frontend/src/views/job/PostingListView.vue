@@ -14,6 +14,7 @@ import PostingCard from '@/components/posting/PostingCard.vue'
 import PostingFilterPanel from '@/components/posting/PostingFilterPanel.vue'
 import PostingResultHeader from '@/components/posting/PostingResultHeader.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { useInterestRoleHint } from '@/features/posting/composables/useInterestRoleHint'
 import { usePostingList } from '@/features/posting/composables/usePostingList'
 import { conditionChips } from '@/features/posting/postingView'
 import { cn } from '@/utils/cn'
@@ -39,6 +40,10 @@ const kind = computed({
 })
 const chips = computed(() => conditionChips(filters.value, roles.value))
 const onSort = (sort: PostingSortValue) => list.setQuery({ sort: sort === 'deadline' ? '' : sort })
+const interestHint = useInterestRoleHint(
+  computed(() => filters.value.sort),
+  computed(() => auth.isLoggedIn),
+)
 </script>
 
 <template>
@@ -93,6 +98,12 @@ const onSort = (sort: PostingSortValue) => list.setQuery({ sort: sort === 'deadl
             @sort="onSort"
             @clear-competency="list.clearCompetency"
           />
+          <p v-if="interestHint" class="text-sm text-text-muted">
+            관심 직무를 고르면 그 직무 공고를 먼저 보여 드려요
+            <RouterLink :to="{ name: 'MyPage' }" class="text-primary-600 underline"
+              >관심 직무 고르기</RouterLink
+            >
+          </p>
 
           <div v-if="loading && !loaded" class="flex justify-center p-6">
             <BaseSpinner size="lg" />
