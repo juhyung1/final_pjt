@@ -36,3 +36,19 @@ export async function updateCheckin(id: number, payload: CheckinPayload): Promis
 export async function deleteCheckin(id: number): Promise<void> {
   await http.delete(`/checkins/${id}`)
 }
+
+/** GET /checkins — 내 체크인 전체(쪽당 최대 50건, maxPages 쪽까지). 진행 기록(WF28)의 "작업 선호"가 읽는다. */
+export async function listCheckins({ maxPages = 4 }: { maxPages?: number } = {}): Promise<
+  Checkin[]
+> {
+  const all: Checkin[] = []
+  for (let page = 0; page < maxPages; page++) {
+    const { data } = await http.get<PageResponse<Checkin>>('/checkins', {
+      params: { page, size: 50 },
+    })
+    const rows = data?.content ?? []
+    all.push(...rows)
+    if (rows.length < 50 || (page + 1) * 50 >= (data?.totalElements ?? 0)) break
+  }
+  return all
+}

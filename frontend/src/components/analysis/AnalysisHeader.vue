@@ -35,12 +35,15 @@ const status = computed(() => (analysis ? statusOf(analysis.status) : null))
         <BaseChip :tone="chipToneOf(status.tone)">{{ status.label }}</BaseChip>
       </p>
     </div>
-    <div v-if="analysis" class="flex flex-wrap gap-2">
-      <BaseButton variant="secondary" @click="$emit('role-card')">카드 만들기</BaseButton>
-      <BaseButton variant="secondary" @click="$emit('share')">멘토에게 공유</BaseButton>
-      <BaseButton variant="secondary" :loading="running" @click="$emit('rerun')">
-        다시 분석
-      </BaseButton>
+    <div class="flex flex-wrap gap-2">
+      <BaseButton variant="secondary" :to="{ name: 'AnalysisProgress' }">진행 기록</BaseButton>
+      <template v-if="analysis">
+        <BaseButton variant="secondary" @click="$emit('role-card')">카드 만들기</BaseButton>
+        <BaseButton variant="secondary" @click="$emit('share')">멘토에게 공유</BaseButton>
+        <BaseButton variant="secondary" :loading="running" @click="$emit('rerun')">
+          다시 분석
+        </BaseButton>
+      </template>
     </div>
   </header>
 </template>
