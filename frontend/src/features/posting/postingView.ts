@@ -1,5 +1,4 @@
 // 공고 검색 화면용 순수 함수(Vue 와 무관). node 테스트로 확인한다.
-import { careerLabel } from '@/api/postings'
 import type { PostingFilters } from '@/features/posting/types/view'
 import type { JobRole } from '@/types/jobRole'
 import type { Requirement } from '@/types/posting'
@@ -8,6 +7,9 @@ export interface ConditionChip {
   key: string
   text: string
 }
+
+// 경력 조건 글자(api/postings 의 CAREER_CONDITIONS 와 같다. 이 파일을 node 테스트에서 바로 가져오려고 따로 둔다)
+const CAREER_LABELS = { NEWCOMER: '신입', EXPERIENCED: '경력' } as const
 
 const REQUIREMENT_SUFFIX = { REQUIRED: ' 필수', PREFERRED: ' 우대', '': '' } as const
 
@@ -24,7 +26,7 @@ export function conditionChips(filters: PostingFilters, roles: JobRole[]): Condi
   if (filters.competencyId) {
     chips.push({ key: 'competency', text: `역량: ${filters.competencyName || '선택한 역량'}` })
   }
-  if (filters.career) chips.push({ key: 'career', text: careerLabel(filters.career) })
+  if (filters.career) chips.push({ key: 'career', text: CAREER_LABELS[filters.career] })
   if (filters.gapOnly) chips.push({ key: 'gap', text: '내 공백 역량' })
   if (filters.includeExpired) chips.push({ key: 'expired', text: '마감 포함' })
   return chips

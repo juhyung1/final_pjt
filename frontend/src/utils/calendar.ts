@@ -33,3 +33,9 @@ export function dayTitle(date: string): string {
   const [, mon, day] = date.split('-')
   return `${Number(mon)}월 ${Number(day)}일`
 }
+
+/** 'YYYY-MM-DD' 에서 n 일 뒤(음수면 앞) 날짜. 시간대와 상관없이 UTC 날짜로 계산한다. */
+export function addDays(date: string, n: number): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
+}

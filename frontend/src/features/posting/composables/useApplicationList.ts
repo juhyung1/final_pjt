@@ -1,7 +1,8 @@
-import { computed, onMounted, reactive, toRefs } from 'vue'
+import { computed, onMounted, reactive, ref, toRefs } from 'vue'
 import { toApiError } from '@/api/http'
 import {
   APPLICATION_PAGE_SIZE,
+  APPLICATION_STATUS_FILTERS,
   emptyApplicationListState,
   goApplicationPage,
   listMyApplications,
@@ -16,8 +17,26 @@ export function useApplicationList() {
   const state = reactive(emptyApplicationListState())
   const { loading, error, items, total, page, status } = toRefs(state)
 
+  // 상태별 건수("전체 12 · 지원 예정 3 …"). 건수 API 가 없어 상태마다 1쪽을 불러 totalElements 만 읽는다(백엔드 추가 필요).
+  const counts = ref<Record<string, number>>({})
+  async function loadCounts() {
+    try {
+      const pages = await Promise.all(
+        APPLICATION_STATUS_FILTERS.map((f) => listMyApplications({ status: f.value, page: 0 })),
+      )
+      counts.value = Object.fromEntries(
+        APPLICATION_STATUS_FILTERS.map((f, i) => [f.value, pages[i].totalElements]),
+      )
+    } catch {
+      // 건수를 못 받아도 목록은 쓸 수 있다. 탭에 건수만 빠진다.
+    }
+  }
+
   const load = () => runLoadApplicationList(state, listMyApplications, toApiError)
-  onMounted(load)
+  onMounted(() => {
+    load()
+    loadCounts()
+  })
 
   function selectStatus(value: string) {
     if (selectApplicationStatus(state, value)) load()
@@ -29,5 +48,17 @@ export function useApplicationList() {
 
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / APPLICATION_PAGE_SIZE)))
 
-  return { loading, error, items, total, page, status, totalPages, load, selectStatus, goToPage }
+  return {
+    loading,
+    error,
+    items,
+    total,
+    page,
+    status,
+    totalPages,
+    counts,
+    load,
+    selectStatus,
+    goToPage,
+  }
 }

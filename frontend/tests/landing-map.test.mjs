@@ -8,7 +8,10 @@ test('예시 경험·시점마다 지도 점이 3개이고 가장 가까운 직�
       const { layout, role } = exampleMap(e, p)
       assert.equal(layout.points.length, 3)
       const big = layout.points.filter((pt) => pt.halo === 32)
-      assert.deepEqual(big.map((pt) => pt.label), [role])
+      assert.deepEqual(
+        big.map((pt) => pt.label),
+        [role],
+      )
     }
   }
 })
@@ -27,7 +30,10 @@ test('점은 모두 그림 영역 안에 있다', () => {
       const { layout } = exampleMap(e, p)
       const { x, y, w, h } = layout.plot
       for (const pt of layout.points) {
-        assert.ok(pt.x >= x && pt.x <= x + w && pt.y >= y && pt.y <= y + h, `${pt.label} ${pt.x},${pt.y}`)
+        assert.ok(
+          pt.x >= x && pt.x <= x + w && pt.y >= y && pt.y <= y + h,
+          `${pt.label} ${pt.x},${pt.y}`,
+        )
       }
     }
   }

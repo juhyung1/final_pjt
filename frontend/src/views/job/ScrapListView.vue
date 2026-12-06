@@ -5,6 +5,7 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import ApplicationListTab from '@/components/posting/ApplicationListTab.vue'
 import ScrapEditModal from '@/components/posting/ScrapEditModal.vue'
 import ScrapItem from '@/components/posting/ScrapItem.vue'
@@ -12,33 +13,37 @@ import { SCRAP_PAGE_SIZE, useScrapList } from '@/features/posting/composables/us
 
 // S-21 관심 공고 · 지원 현황. 탭·목록·수정·삭제는 useScrapList 가 맡고 이 파일은 화면을 조립한다.
 const scraps = useScrapList()
+const onTab = (value: string) =>
+  scraps.selectTab(value === 'applications' ? 'applications' : 'scraps')
+const TABS = [
+  { value: 'scraps', label: '관심 공고' },
+  { value: 'applications', label: '지원 현황' },
+]
 const { tab, items, page, total, totalPages, loading, busy, error, editOpen, deleteOpen, form } =
   scraps
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-180 flex-col gap-4">
-    <BasePageHeader :title="tab === 'scraps' ? '관심 공고' : '지원 현황'">
-      <RouterLink class="text-sm text-primary-600" to="/postings">공고 검색하기</RouterLink>
-      <RouterLink class="text-sm text-primary-600" to="/schedules">내 일정 보기</RouterLink>
+  <div class="flex w-full flex-col gap-6">
+    <BasePageHeader
+      eyebrow="채용 공고"
+      :title="tab === 'scraps' ? '관심 공고' : '지원 현황'"
+      description="저장한 공고와 지원 상태를 모아 봐요."
+    >
+      <RouterLink class="text-sm font-semibold text-primary-600" to="/postings"
+        >공고 검색하기</RouterLink
+      >
+      <RouterLink class="text-sm font-semibold text-primary-600" to="/schedules"
+        >내 일정 보기</RouterLink
+      >
     </BasePageHeader>
 
-    <div class="flex gap-2" role="group" aria-label="공고 모아보기">
-      <BaseButton
-        :aria-pressed="tab === 'scraps'"
-        :variant="tab === 'scraps' ? 'primary' : 'secondary'"
-        @click="scraps.selectTab('scraps')"
-      >
-        관심 공고
-      </BaseButton>
-      <BaseButton
-        :aria-pressed="tab === 'applications'"
-        :variant="tab === 'applications' ? 'primary' : 'secondary'"
-        @click="scraps.selectTab('applications')"
-      >
-        지원 현황
-      </BaseButton>
-    </div>
+    <BaseToggleGroup
+      label="공고 모아보기"
+      :options="TABS"
+      :model-value="tab"
+      @update:model-value="onTab"
+    />
 
     <ApplicationListTab v-if="tab === 'applications'" />
 
@@ -54,13 +59,15 @@ const { tab, items, page, total, totalPages, loading, busy, error, editOpen, del
       <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
       <BaseEmpty v-else-if="!items.length && !error" message="저장한 공고가 없어요." />
       <template v-else>
-        <ScrapItem
-          v-for="item in items"
-          :key="item.id"
-          :item="item"
-          @edit="scraps.openEdit(item)"
-          @delete="scraps.openDelete(item)"
-        />
+        <ul class="flex flex-col gap-3.5">
+          <li v-for="item in items" :key="item.id">
+            <ScrapItem
+              :item="item"
+              @edit="scraps.openEdit(item)"
+              @delete="scraps.openDelete(item)"
+            />
+          </li>
+        </ul>
         <BasePager
           v-if="total > SCRAP_PAGE_SIZE"
           :page="page"

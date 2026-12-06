@@ -1,44 +1,44 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import {
-  APPLICATION_NOTE,
   APPLICATION_PAGE_SIZE,
   APPLICATION_STATUS_FILTERS,
   applicationErrorMessage,
   applicationStatusLabel,
-  updatedAtText,
 } from '@/api/applications'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePager from '@/components/common/BasePager.vue'
+import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import { useApplicationList } from '@/features/posting/composables/useApplicationList'
 import DeadlineBadge from './DeadlineBadge.vue'
 
-// S-21 "지원 현황" 탭 (JL19). 내가 공고마다 남긴 지원 상태를 상태별로 거르고(전체·지원 예정·지원 완료·면접·합격·불합격)
-// 수정이 최근인 순서로 쪽을 넘기며 본다. 수정·삭제는 공고 상세(S-20)의 "내 공고 관리"에서 한다.
-// 제목·회사·마감은 지금 공고 값이다(관심 공고처럼 저장 때의 복사본이 아니다). 점수·AI 에는 쓰지 않는다.
+// S-21 오른쪽 "지원 현황"(JL19). 제목 + 상태 탭(전체·지원 예정·지원함·면접·합격·불합격, 건수 표시) + 공고 카드.
+// 카드: 회사 · 제목(Jalnan 17) · 메모 한 줄 · 오른쪽에 마감 칩, 상태 칩, "자소서 쓰기". 수정·삭제는 공고 상세(S-20)의 "내 공고 관리"에서 한다.
+// 제목·회사·마감은 지금 공고 값이다. 점수·AI 에는 쓰지 않는다.
 const list = useApplicationList()
-const { loading, error, items, total, page, status, totalPages } = list
+const { loading, error, items, total, page, status, totalPages, counts } = list
+
+const options = computed(() =>
+  APPLICATION_STATUS_FILTERS.map((f) => ({
+    value: f.value,
+    label: f.label,
+    count: counts.value[f.value],
+  })),
+)
 </script>
 
 <template>
-  <section class="flex flex-col gap-4" aria-label="지원 현황">
-    <p class="text-sm text-ink-muted">{{ APPLICATION_NOTE }}</p>
-
-    <div class="flex flex-wrap gap-2" role="group" aria-label="지원 상태로 거르기">
-      <BaseButton
-        v-for="f in APPLICATION_STATUS_FILTERS"
-        :key="f.value"
-        size="sm"
-        :variant="status === f.value ? 'primary' : 'secondary'"
-        :aria-pressed="status === f.value"
-        @click="list.selectStatus(f.value)"
-      >
-        {{ f.label }}
-      </BaseButton>
-    </div>
+  <section class="flex min-w-0 flex-1 flex-col gap-3" aria-label="지원 현황">
+    <h2 class="font-heading text-title-lg text-ink">지원 현황</h2>
+    <BaseSegmentedControl
+      label="지원 상태로 거르기"
+      :options="options"
+      :model-value="status"
+      @select="list.selectStatus"
+    />
 
     <div v-if="loading && items.length === 0" class="flex justify-center p-6"><BaseSpinner /></div>
 
@@ -63,25 +63,32 @@ const { loading, error, items, total, page, status, totalPages } = list
     </BaseEmpty>
 
     <template v-else>
-      <ul class="flex flex-col gap-3" :aria-busy="loading || undefined">
-        <li v-for="item in items" :key="item.id">
-          <BaseCard>
-            <p class="text-sm break-words text-ink-soft">{{ item.company }}</p>
-            <h2 class="font-heading text-title-sm font-semibold break-words text-ink">
+      <ul class="flex flex-col gap-3.5" :aria-busy="loading || undefined">
+        <li
+          v-for="item in items"
+          :key="item.id"
+          class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line-card bg-surface p-5"
+        >
+          <div class="flex min-w-0 flex-1 basis-48 flex-col gap-1">
+            <p class="text-xs break-words text-text-muted">{{ item.company }}</p>
+            <h3 class="font-heading text-title-sm break-words text-ink">
               <RouterLink class="text-ink no-underline" :to="`/postings/${item.postingId}`">
                 {{ item.title }}
               </RouterLink>
-            </h2>
-            <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
-              <BaseChip>{{ applicationStatusLabel(item.status) }}</BaseChip>
-              <span v-if="item.appliedAt">지원일 {{ item.appliedAt }}</span>
-              <DeadlineBadge :end-date="item.expiresAt" :expired="item.expired" />
-              <span v-if="item.updatedAt">수정 {{ updatedAtText(item.updatedAt) }}</span>
+            </h3>
+            <p v-if="item.memo" class="text-xs break-words text-primary-600">
+              메모 · {{ item.memo }}
             </p>
-            <p v-if="item.memo" class="text-sm break-words whitespace-pre-wrap text-ink">
-              메모: {{ item.memo }}
-            </p>
-          </BaseCard>
+          </div>
+          <DeadlineBadge :end-date="item.expiresAt" :expired="item.expired" />
+          <BaseChip>{{ applicationStatusLabel(item.status) }}</BaseChip>
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            :to="{ name: 'CoverLetter', params: { id: item.postingId } }"
+          >
+            자소서 쓰기
+          </BaseButton>
         </li>
       </ul>
 

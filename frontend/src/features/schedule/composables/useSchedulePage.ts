@@ -19,6 +19,7 @@ import {
   shiftMonth,
   updateSchedule,
 } from '@/api/schedules'
+import { addDays } from '@/utils/calendar'
 import type { Schedule, ScheduleForm } from '@/types/schedule'
 import { useScheduleChoices } from './useScheduleChoices'
 
@@ -51,7 +52,44 @@ export function useSchedulePage() {
   function load() {
     return runLoadSchedules(state, getSchedules, toApiError)
   }
-  onMounted(load)
+  // ---- 목록 보기: 다가오는 일정(오늘부터 90일)과 지난 일정(그 전 90일) ----
+  const UPCOMING_DAYS = 90
+  const upcoming = ref<Schedule[]>([])
+  const past = ref<Schedule[]>([])
+  const showPast = ref(false)
+  async function loadUpcoming() {
+    try {
+      upcoming.value = (
+        await getSchedules({ from: today, to: addDays(today, UPCOMING_DAYS) })
+      ).items
+    } catch {
+      // 목록 보기만 비어 보인다. 달력 보기는 자기 달을 따로 받는다.
+    }
+  }
+  async function loadPast() {
+    try {
+      const rows = await getSchedules({
+        from: addDays(today, -UPCOMING_DAYS),
+        to: addDays(today, -1),
+      })
+      past.value = [...rows.items].reverse()
+    } catch {
+      // 지난 일정을 못 받으면 빈 목록으로 둔다.
+    }
+  }
+  function togglePast() {
+    showPast.value = !showPast.value
+    if (showPast.value) loadPast()
+  }
+  function refresh() {
+    load()
+    loadUpcoming()
+    if (showPast.value) loadPast()
+  }
+  onMounted(() => {
+    load()
+    loadUpcoming()
+  })
 
   function goMonth(delta: number) {
     state.notice = ''
@@ -102,10 +140,10 @@ export function useSchedulePage() {
     const sameTarget = scheduleTargetKey(editing.value) === key
     if (result === 'saved') {
       if (sameTarget) formOpen.value = false
-      load()
+      refresh()
     } else if (result === 'gone') {
       // 다른 곳에서 이미 지운 일정: 오류 문구는 입력창에 두고, 목록은 새로 받아 지워진 모습으로 맞춘다
-      load()
+      refresh()
     } else if (result === 'failed' && sameTarget) {
       // 저장 중에 Esc 로 닫았어도 실패 문구가 보이게 다시 연다. 열 때 남겨 둔 초안(formDraft)이 입력을 되돌린다
       formOpen.value = true
@@ -131,7 +169,7 @@ export function useSchedulePage() {
     })
     if (result === 'deleted') {
       confirmOpen.value = false
-      load()
+      refresh()
     }
   }
 
@@ -149,6 +187,10 @@ export function useSchedulePage() {
     deleteError,
     notice,
     groups,
+    upcoming,
+    past,
+    showPast,
+    togglePast,
     canPrev,
     canNext,
     load,

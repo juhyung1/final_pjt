@@ -1,26 +1,34 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
+import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ScheduleFormModal from '@/components/schedule/ScheduleFormModal.vue'
-import ScheduleItemCard from '@/features/schedule/components/ScheduleItemCard.vue'
-import ScheduleMonthNav from '@/features/schedule/components/ScheduleMonthNav.vue'
+import ApplicationListTab from '@/components/posting/ApplicationListTab.vue'
+import ScheduleCalendarView from '@/features/schedule/components/ScheduleCalendarView.vue'
+import ScheduleRow from '@/features/schedule/components/ScheduleRow.vue'
 import { useSchedulePage } from '@/features/schedule/composables/useSchedulePage'
-import {
-  SCHEDULE_NOTE,
-  dateLabel,
-  defaultNewDate,
-  monthLabel,
-  scheduleErrorMessage,
-} from '@/api/schedules'
+import { dateLabel, defaultNewDate, scheduleErrorMessage } from '@/api/schedules'
 
-// S-34 내 일정 (JL20, 회원 전용). 공고 마감·면접 같은 내 일정을 달 단위로 모아 날짜별로 보고, 만들고 고치고 지운다.
-// 상태와 요청은 useSchedulePage 가 맡고 이 파일은 화면을 조립한다.
+// S-21 내 일정 · 지원 현황 (JL19·JL20, 회원 전용). 목록으로 보기: 왼쪽 다가오는 일정 + 오른쪽 지원 현황. 달력으로 보기: 마감·면접 일정 달력.
+// 일정 상태와 요청은 useSchedulePage, 지원 현황은 ApplicationListTab(useApplicationList)이 맡고 이 파일은 화면을 조립한다.
 const page = useSchedulePage()
 const { formOpen, confirmOpen } = page
+const route = useRoute()
+const router = useRouter()
+
+const isCalendar = computed(() => route.query.view === 'calendar')
+const VIEWS = [
+  { value: 'list', label: '목록으로 보기' },
+  { value: 'calendar', label: '달력으로 보기' },
+]
+const selectView = (value: string) =>
+  router.replace({ query: value === 'calendar' ? { view: 'calendar' } : {} })
 
 const NOTICES = {
   created: '일정을 만들었어요.',
@@ -30,25 +38,19 @@ const NOTICES = {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-180 flex-col gap-4">
-    <BasePageHeader title="내 일정">
+  <div class="flex w-full flex-col gap-6">
+    <BasePageHeader
+      title="내 일정 · 지원 현황"
+      description="마감과 면접 일정, 공고별 지원 상태를 한곳에서 봐요."
+    >
       <BaseButton @click="page.openForm(null)">일정 추가</BaseButton>
     </BasePageHeader>
-    <p class="text-sm text-ink-muted">{{ SCHEDULE_NOTE }}</p>
-    <p class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-      <RouterLink class="font-semibold text-primary-600" to="/scraps"
-        >관심 공고·지원 현황</RouterLink
-      >
-      <RouterLink class="font-semibold text-primary-600" to="/postings">공고 검색하기</RouterLink>
-    </p>
 
-    <ScheduleMonthNav
-      :month="page.month.value"
-      :is-this-month="page.month.value === page.thisMonth"
-      :can-prev="page.canPrev.value"
-      :can-next="page.canNext.value"
-      @move="page.goMonth"
-      @today="page.goThisMonth"
+    <BaseSegmentedControl
+      label="보기 방식"
+      :options="VIEWS"
+      :model-value="isCalendar ? 'calendar' : 'list'"
+      @select="selectView"
     />
 
     <p
@@ -59,39 +61,59 @@ const NOTICES = {
       {{ NOTICES[page.notice.value] }}
     </p>
 
-    <div v-if="page.loading.value && page.items.value.length === 0" class="flex justify-center p-6">
-      <BaseSpinner />
-    </div>
-
     <LoadError
-      v-else-if="page.error.value"
+      v-if="page.error.value"
       :message="scheduleErrorMessage(page.error.value)"
       :request-id="page.error.value.requestId"
     >
       <BaseButton variant="secondary" size="sm" @click="page.load">다시 시도</BaseButton>
     </LoadError>
 
-    <BaseEmpty
-      v-else-if="page.groups.value.length === 0"
-      :message="`${monthLabel(page.month.value)}에는 일정이 없어요.`"
-    >
-      <BaseButton variant="secondary" size="sm" @click="page.openForm(null)">일정 추가</BaseButton>
-    </BaseEmpty>
+    <ScheduleCalendarView
+      v-else-if="isCalendar"
+      :month="page.month.value"
+      :today="page.today"
+      :items="page.items.value"
+      :loading="page.loading.value"
+      @move="page.goMonth"
+      @add="page.openForm(null)"
+      @edit="page.openForm"
+      @remove="page.askDelete"
+    />
 
-    <div v-else class="flex flex-col gap-6" :aria-busy="page.loading.value || undefined">
-      <section
-        v-for="g in page.groups.value"
-        :key="g.date"
-        class="flex flex-col gap-2"
-        :aria-label="g.label"
-      >
-        <h3 class="font-heading text-title-sm font-bold text-ink">{{ g.label }}</h3>
-        <ul class="flex flex-col gap-3">
-          <li v-for="item in g.items" :key="item.id">
-            <ScheduleItemCard :item="item" @edit="page.openForm" @remove="page.askDelete" />
+    <div v-else class="flex flex-col gap-8 lg:flex-row lg:items-start">
+      <section class="flex w-full shrink-0 flex-col gap-3 lg:w-140" aria-label="다가오는 일정">
+        <h2 class="font-heading text-title-lg text-ink">다가오는 일정</h2>
+        <div
+          v-if="page.loading.value && page.upcoming.value.length === 0"
+          class="flex justify-center p-6"
+        >
+          <BaseSpinner />
+        </div>
+        <BaseEmpty v-else-if="page.upcoming.value.length === 0" message="다가오는 일정이 없어요.">
+          <BaseButton variant="secondary" size="sm" @click="page.openForm(null)"
+            >일정 추가</BaseButton
+          >
+        </BaseEmpty>
+        <ul v-else class="flex flex-col gap-3.5">
+          <li v-for="item in page.upcoming.value" :key="item.id">
+            <ScheduleRow :item="item" @edit="page.openForm" @remove="page.askDelete" />
+          </li>
+        </ul>
+        <BaseButton class="self-start" variant="ghost" size="sm" @click="page.togglePast">
+          {{ page.showPast.value ? '지난 일정 접기' : '지난 일정 보기' }}
+        </BaseButton>
+        <ul v-if="page.showPast.value" class="flex flex-col gap-3.5" aria-label="지난 일정">
+          <li v-for="item in page.past.value" :key="item.id">
+            <ScheduleRow :item="item" past @edit="page.openForm" @remove="page.askDelete" />
+          </li>
+          <li v-if="page.past.value.length === 0" class="text-sm text-text-muted">
+            최근 90일에는 지난 일정이 없어요.
           </li>
         </ul>
       </section>
+
+      <ApplicationListTab />
     </div>
 
     <ScheduleFormModal

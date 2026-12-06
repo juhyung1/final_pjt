@@ -20,15 +20,17 @@ const note = defineModel<string>('note', { default: '' })
 </script>
 
 <template>
-  <BaseModal v-model="open" title="관심 공고 수정" :close-on-backdrop="!busy">
+  <BaseModal v-model="open" title="관심 공고 수정" size="form" :close-on-backdrop="!busy">
     <form id="edit-scrap" class="flex flex-col gap-4" @submit.prevent="$emit('save')">
       <p v-if="error" class="text-sm text-danger-ink" role="alert">{{ error }}</p>
       <ScrapReasonInput v-model="reason" />
       <BaseTextarea v-model="note" label="메모 (선택)" :maxlength="SCRAP_NOTE_MAX" />
     </form>
     <template #footer>
-      <BaseButton variant="secondary" :disabled="busy" @click="open = false">취소</BaseButton>
-      <BaseButton type="submit" form="edit-scrap" :loading="busy">저장</BaseButton>
+      <div class="ml-auto flex items-center gap-2">
+        <BaseButton variant="secondary" :disabled="busy" @click="open = false">취소</BaseButton>
+        <BaseButton type="submit" form="edit-scrap" :loading="busy">저장</BaseButton>
+      </div>
     </template>
   </BaseModal>
 </template>
