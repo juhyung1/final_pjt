@@ -1,0 +1,98 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { listPostingChoices } from '@/api/schedules'
+import BaseButton from '@/components/common/BaseButton.vue'
+import BaseSelect from '@/components/common/BaseSelect.vue'
+import BaseTextarea from '@/components/common/BaseTextarea.vue'
+import { COVER_LIMIT } from '@/features/posting/composables/useCoverWorkspace'
+import type { PostingChoice } from '@/types/schedule'
+import type { HelperRef } from '@/types/posting'
+import { cn } from '@/utils/cn'
+
+// S-32 왼쪽 입력 카드(너비 340, 안쪽 24): 지원 공고(고르면 그 공고의 자소서 화면으로) · 문항 · 사용할 경험(눌러서 빼고 "되돌리기") · 초안 만들기.
+interface Props {
+  postingId: string
+  postingLabel: string
+  choices: HelperRef[]
+  excluded: number[]
+  isBusy: boolean
+  error: string
+}
+
+const props = defineProps<Props>()
+defineEmits<{ (e: 'toggle', id: number): void; (e: 'submit'): void }>()
+const question = defineModel<string>('question', { required: true })
+
+const router = useRouter()
+const postings = ref<PostingChoice[]>([])
+onMounted(async () => {
+  try {
+    postings.value = await listPostingChoices()
+  } catch {
+    // 공고 목록을 못 받아도 지금 공고로 쓸 수 있다. 선택 칸에 지금 공고만 보인다.
+  }
+})
+const options = computed(() => {
+  const own = Number(props.postingId)
+  const rest = postings.value.filter((p) => p.postingId !== own)
+  return [
+    { id: own, label: props.postingLabel },
+    ...rest.map((p) => ({ id: p.postingId, label: `${p.company} · ${p.title}` })),
+  ]
+})
+const go = (id: string | number) => router.push({ name: 'CoverLetter', params: { id: String(id) } })
+</script>
+
+<template>
+  <form
+    class="flex w-full shrink-0 flex-col gap-4 rounded-lg border border-line-card bg-surface p-6 lg:w-85"
+    novalidate
+    @submit.prevent="$emit('submit')"
+  >
+    <BaseSelect label="지원 공고" :model-value="Number(postingId)" @update:model-value="go">
+      <option v-for="o in options" :key="o.id" :value="o.id">{{ o.label }}</option>
+    </BaseSelect>
+
+    <BaseTextarea
+      v-model="question"
+      label="문항"
+      rows="4"
+      placeholder="지원 동기와 직무 역량을 구체적인 경험과 함께 작성해 주세요."
+      :hint="`글자 수 제한 ${COVER_LIMIT}자`"
+      :error="error"
+    />
+
+    <fieldset v-if="choices.length" class="flex min-w-0 flex-col gap-2 border-0 p-0">
+      <legend class="mb-2 text-sm font-semibold text-text">사용할 경험</legend>
+      <ul class="flex flex-wrap gap-2">
+        <li v-for="c in choices" :key="c.id">
+          <button
+            type="button"
+            :class="
+              cn(
+                'inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-label font-semibold',
+                excluded.includes(c.id)
+                  ? 'bg-neutral-100 text-text-muted'
+                  : 'bg-primary-600 text-text-inverse',
+              )
+            "
+            :aria-pressed="!excluded.includes(c.id)"
+            @click="$emit('toggle', c.id)"
+          >
+            <span :class="cn('min-w-0 truncate', excluded.includes(c.id) && 'line-through')">{{
+              c.name
+            }}</span>
+            <span v-if="excluded.includes(c.id)" class="text-xs font-normal text-primary-600">
+              되돌리기
+            </span>
+          </button>
+        </li>
+      </ul>
+    </fieldset>
+
+    <BaseButton type="submit" size="md" class="self-start" :loading="isBusy"
+      >초안 만들기</BaseButton
+    >
+  </form>
+</template>

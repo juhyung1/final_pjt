@@ -1,34 +1,32 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import AiStatus from '@/components/ai/AiStatus.vue'
+import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
-import CoverDraftResult from '@/components/posting/CoverDraftResult.vue'
-import CoverQuestionForm from '@/components/posting/CoverQuestionForm.vue'
-import CoverReviewResult from '@/components/posting/CoverReviewResult.vue'
-import CoverTabs from '@/components/posting/CoverTabs.vue'
+import CoverDraftPanel from '@/components/posting/CoverDraftPanel.vue'
+import CoverInputPanel from '@/components/posting/CoverInputPanel.vue'
+import CoverReviewPanel from '@/components/posting/CoverReviewPanel.vue'
 import LoadError from '@/components/record/LoadError.vue'
-import { useCoverJobs } from '@/features/posting/composables/useCoverJobs'
 import { useCoverPage } from '@/features/posting/composables/useCoverPage'
+import { useCoverWorkspace } from '@/features/posting/composables/useCoverWorkspace'
 
-// S-35 공고 맞춤 자소서 초안·첨삭. 공고·탭은 useCoverPage, AI 요청과 결과는 useCoverJobs 가 맡고 이 파일은 화면을 조립한다.
+// S-32 자기소개서 초안·첨삭: 왼쪽 입력 · 가운데 초안 · 오른쪽 첨삭 세 칸. 공고는 useCoverPage, AI 요청과 결과는 useCoverWorkspace 가 맡는다.
 const router = useRouter()
 const page = useCoverPage()
-const { postingId, posting, loading, loadError, hasRequirements, isReview } = page
-const cover = useCoverJobs(postingId, isReview, page.selectTab)
-const { questions, formError, job, isBusy, blocking, statusError, draft, review } = cover
+const { postingId, posting, loading, loadError, hasRequirements } = page
+const work = useCoverWorkspace(postingId)
+const label = computed(() =>
+  posting.value ? `${posting.value.company} · ${posting.value.title}` : '',
+)
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-260 flex-col gap-4">
-    <nav aria-label="이동">
-      <RouterLink
-        class="text-sm text-primary-600"
-        :to="{ name: 'PostingDetail', params: { id: postingId } }"
-      >
-        ← 공고로 돌아가기
-      </RouterLink>
-    </nav>
+  <div class="flex w-full flex-col gap-6">
+    <BaseBackLink :to="{ name: 'PostingDetail', params: { id: postingId } }"
+      >공고 상세</BaseBackLink
+    >
 
     <div v-if="loading && !posting" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
 
@@ -46,16 +44,10 @@ const { questions, formError, job, isBusy, blocking, statusError, draft, review 
     </LoadError>
 
     <template v-else-if="posting">
-      <header class="flex flex-col gap-1">
-        <p class="text-sm text-ink-muted">{{ posting.company }}</p>
-        <h1 class="font-heading text-xl font-bold break-words text-ink">
-          {{ posting.title }} 자소서
-        </h1>
-        <p class="text-sm text-ink-muted">
-          이 공고의 요구 역량과 내 경험 기록으로 자소서 초안을 만들거나, 내가 쓴 글을 첨삭받아요.
-          다른 사람의 자소서는 쓰지 않고, 내 경험에 없는 사실은 만들지 않아요.
-        </p>
-      </header>
+      <BasePageHeader
+        title="자기소개서 초안"
+        description="공고와 내 경험 기록으로 초안을 만들고, 문장별 첨삭을 받아요."
+      />
 
       <p
         v-if="!hasRequirements"
@@ -65,57 +57,41 @@ const { questions, formError, job, isBusy, blocking, statusError, draft, review 
         요구 역량을 검수하고 있는 공고라 아직 쓸 수 없어요.
       </p>
 
-      <CoverTabs :is-review="isReview" @select="page.selectTab" />
-
-      <div
-        id="panel"
-        class="grid grid-cols-1 items-start gap-4 md:grid-cols-2"
-        role="tabpanel"
-        :aria-labelledby="isReview ? 'tab-review' : 'tab-draft'"
-      >
-        <CoverQuestionForm
-          v-model:questions="questions"
-          :is-review="isReview"
-          :is-busy="isBusy"
-          :has-requirements="hasRequirements"
-          :form-error="formError"
-          @add="cover.addQuestion"
-          @remove="cover.removeQuestion"
-          @submit="cover.submit()"
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <CoverInputPanel
+          v-model:question="work.question.value"
+          :posting-id="postingId"
+          :posting-label="label"
+          :choices="work.choices.value"
+          :excluded="work.excluded.value"
+          :is-busy="work.draftBusy.value"
+          :error="work.formError.value"
+          @toggle="work.toggleExperience"
+          @submit="work.requestDraft()"
         />
-
-        <div class="flex min-w-0 flex-col gap-3">
-          <p v-if="blocking" class="rounded-row bg-chip-neutral p-3 text-sm text-ink" role="alert">
-            {{ blocking }}
-            <RouterLink
-              v-if="job.error.value?.code === 'COVER_EXPERIENCE_EMPTY'"
-              class="text-primary-600"
-              :to="{ name: 'ExperienceNew' }"
-            >
-              경험 기록하기
-            </RouterLink>
-          </p>
-          <AiStatus v-else :status="job.status.value" :error="statusError" @retry="job.retry()">
-            자소서 도우미가 안 돼도 공고와 내 경험 기록은 그대로 볼 수 있어요.
-          </AiStatus>
-
-          <CoverDraftResult
-            v-if="!isReview && draft"
-            :draft="draft"
-            :requirements="cover.draftRequirements.value"
-            :is-busy="isBusy"
-            :copied="cover.copied.value"
-            @copy="cover.copyAnswer"
-            @move-to-review="cover.moveToReview"
-            @retry="cover.submit(true)"
-          />
-          <CoverReviewResult
-            v-if="isReview && review"
-            :review="review"
-            :is-busy="isBusy"
-            @retry="cover.submit(true)"
-          />
-        </div>
+        <CoverDraftPanel
+          v-model:text="work.text.value"
+          :status="work.draftJob.status.value"
+          :status-error="work.statusError(work.draftJob)"
+          :blocking="work.blockingOf(work.draftJob)"
+          :is-busy="work.draftBusy.value || work.reviewBusy.value"
+          :review-busy="work.reviewBusy.value"
+          :has-draft="work.draft.value !== null"
+          :has-ungrounded="work.hasUngrounded.value"
+          :copied="work.copied.value"
+          error=""
+          @review="work.requestReview()"
+          @regenerate="work.requestDraft(true)"
+          @retry="work.draftJob.retry()"
+          @copy="work.copy"
+        />
+        <CoverReviewPanel
+          :claims="work.claims.value"
+          :status="work.reviewJob.status.value"
+          :status-error="work.statusError(work.reviewJob)"
+          :blocking="work.blockingOf(work.reviewJob)"
+          @retry="work.reviewJob.retry()"
+        />
       </div>
     </template>
   </div>

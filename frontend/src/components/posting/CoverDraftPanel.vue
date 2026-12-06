@@ -1,0 +1,90 @@
+<script setup lang="ts">
+import AiStatus from '@/components/ai/AiStatus.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import BaseTextarea from '@/components/common/BaseTextarea.vue'
+import { COVER_LIMIT } from '@/features/posting/composables/useCoverWorkspace'
+import type { AiJobError, AiJobStatus } from '@/types/ai'
+import { cn } from '@/utils/cn'
+
+// S-32 가운데 초안 카드(너비 452, 안쪽 24): 제목 "초안" + 글자 수("642 / 1000자") · 글(고쳐 쓸 수 있다) · 첨삭 받기 · 다시 만들기 · 복사.
+// 초안을 만드는 동안은 AiStatus 띠(대기 칩 + "AI가 분석하는 중이에요")를 보여 준다. 직접 쓴 글을 붙여 넣고 첨삭만 받을 수도 있다.
+interface Props {
+  status: AiJobStatus
+  statusError: (AiJobError & { message: string }) | null
+  blocking: string
+  isBusy: boolean
+  reviewBusy: boolean
+  hasDraft: boolean
+  hasUngrounded: boolean
+  copied: '' | 'done' | 'failed'
+  error: string
+}
+
+defineProps<Props>()
+defineEmits<{
+  (e: 'review'): void
+  (e: 'retry'): void
+  (e: 'copy'): void
+  (e: 'regenerate'): void
+}>()
+const text = defineModel<string>('text', { required: true })
+</script>
+
+<template>
+  <section
+    class="flex min-w-0 flex-1 flex-col gap-3 self-start rounded-lg border border-line-card bg-surface p-6"
+    aria-label="초안"
+  >
+    <header class="flex items-baseline justify-between gap-3">
+      <h2 class="font-heading text-title-lg text-ink">초안</h2>
+      <span
+        :class="
+          cn(
+            'text-xs text-text-muted',
+            text.length > COVER_LIMIT && 'font-semibold text-danger-600',
+          )
+        "
+      >
+        {{ text.length }} / {{ COVER_LIMIT }}자
+      </span>
+    </header>
+
+    <p v-if="blocking" class="rounded-row bg-chip-neutral p-3 text-sm text-ink" role="alert">
+      {{ blocking }}
+      <RouterLink class="text-primary-600" :to="{ name: 'ExperienceNew' }"
+        >경험 기록하기</RouterLink
+      >
+    </p>
+    <AiStatus
+      v-else-if="status !== 'idle' && status !== 'succeeded'"
+      :status="status"
+      :error="statusError"
+      @retry="$emit('retry')"
+    >
+      자소서 도우미가 안 돼도 공고와 내 경험 기록은 그대로 볼 수 있어요.
+    </AiStatus>
+
+    <BaseTextarea
+      v-model="text"
+      aria-label="초안 글"
+      rows="10"
+      placeholder="초안 만들기를 누르면 여기에 초안이 나와요. 직접 쓴 글을 붙여 넣고 첨삭만 받을 수도 있어요."
+      :error="error"
+    />
+    <p v-if="hasUngrounded" class="text-xs text-warning-600">
+      내 경험 기록에서 근거를 찾지 못한 문단이 있어요. 사실과 맞는지 확인하고 고쳐 주세요.
+    </p>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <BaseButton :loading="reviewBusy" :disabled="isBusy || !text.trim()" @click="$emit('review')"
+        >첨삭 받기</BaseButton
+      >
+      <BaseButton variant="secondary" :disabled="isBusy || !hasDraft" @click="$emit('regenerate')">
+        다시 만들기
+      </BaseButton>
+      <BaseButton variant="ghost" :disabled="!text" @click="$emit('copy')">
+        {{ copied === 'done' ? '복사했어요' : copied === 'failed' ? '직접 복사해 주세요' : '복사' }}
+      </BaseButton>
+    </div>
+  </section>
+</template>
