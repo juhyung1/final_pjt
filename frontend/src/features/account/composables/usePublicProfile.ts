@@ -25,5 +25,20 @@ export function usePublicProfile() {
     { immediate: true },
   )
 
-  return { profile, error }
+  /** 팔로우 뒤 서버의 팔로워·팔로잉 수와 팔로우 상태로 맞춘다(낙관적 값이 어긋났을 때 바로잡는다). */
+  async function refreshFollow() {
+    const id = route.params.id
+    if (typeof id !== 'string' || !profile.value) return
+    try {
+      const fresh = await getPublicProfile(id)
+      if (!profile.value || profile.value.id !== fresh.id) return
+      profile.value.following = fresh.following
+      profile.value.followerCount = fresh.followerCount
+      profile.value.followingCount = fresh.followingCount
+    } catch {
+      // 못 읽어도 지금 보이는 값을 그대로 둔다.
+    }
+  }
+
+  return { profile, error, refreshFollow }
 }

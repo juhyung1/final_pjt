@@ -23,6 +23,7 @@ import { handleGithubLinkRequest } from './githubLinks'
 import { handleGithubConnectionRequest } from './githubConnection'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
+import { handleFollowRequest } from './follows'
 import { handleNotificationRequest, noteMockJobFinished } from './notifications'
 
 const LATENCY_MS = 300
@@ -146,6 +147,13 @@ function handle(config) {
       ]
       return respond(config, 400, response)
     }
+    // 로그인 실패 화면(S-01 · 로그인 실패)을 확인하려고 비밀번호가 'wrong' 이면 서버처럼 401 을 준다.
+    if (body.password === 'wrong')
+      return respond(
+        config,
+        401,
+        errorBody('INVALID_CREDENTIALS', '아이디 또는 비밀번호가 맞지 않아요. 다시 입력해 주세요.'),
+      )
     const isAdmin = body.loginId === 'admin'
     writeSession({
       id: isAdmin ? 1 : 2,
@@ -209,14 +217,14 @@ function handle(config) {
       return respond(config, 204, null)
     }
   }
-  if (method === 'get' && /^\/users\/\d+$/.test(url)) {
-    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
-    return respond(config, 200, {
-      id: Number(url.split('/').pop()),
-      nickname: '테스트사용자',
-      activities: [],
-    })
-  }
+  // 공개 프로필과 팔로우(W3-01): 모두 회원 전용. 409·404 규칙은 mock/followStore.js 가 서버처럼 돌려준다.
+  const followResult = handleFollowRequest({
+    method,
+    url,
+    params: config.params,
+    user: sessionUser,
+  })
+  if (followResult) return respond(config, followResult.status, followResult.data)
 
   if (method === 'post' && url === '/ai-jobs') {
     const key = config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key']

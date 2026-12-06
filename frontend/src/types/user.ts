@@ -85,11 +85,17 @@ export interface AccountPayload {
 export interface ProfileActivity {
   id: number
   title: string
+  /** 게시판 종류(REVIEW·MENTOR_QA·FREE). 서버에 아직 없다(백엔드 필요), 있으면 칩으로 보인다. */
+  category?: string
+  /** 'YYYY-MM-DD' 작성일. 서버에 아직 없다(백엔드 필요). */
+  createdAt?: string
+  /** 댓글 수. 서버에 아직 없다(백엔드 필요). */
+  commentCount?: number
 }
 
 /**
  * GET /users/{id} 응답(서버 Map). id·nickname·activities 는 이 화면이 쓰고,
- * me·following·followerCount·followingCount 는 W3-01 팔로우용이라 화면에서 아직 쓰지 않는다.
+ * me(내 프로필인지)·following(내가 팔로우 중인지)·followerCount·followingCount 는 W3-01 팔로우 버튼과 수에 쓴다.
  */
 export interface PublicProfile {
   id: number
