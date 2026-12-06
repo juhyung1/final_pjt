@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import { cn } from '@/utils/cn'
-import { WIDE_MAP } from '../mapData'
+import { EXAMPLE_EXPERIENCES, EXAMPLE_POINTS, exampleMap } from '../mapData'
 import LandingMap from './LandingMap.vue'
 
-// WF01 "사분면 예시 체험": 예시 경험·시점을 고르면 오른쪽 설명이 바뀐다(그림 안 점은 고정 예시).
-const EXPERIENCES = ['로그인 API 구현', '릴리스 전 기능 점검']
-const POINTS = ['첫 분석', '회고 후']
+// WF01 "사분면 예시 체험": 예시 경험·시점을 고르면 지도 그림의 점과 오른쪽 설명이 함께 바뀐다(모두 체험용 가짜 값).
+const EXPERIENCES = EXAMPLE_EXPERIENCES
+const POINTS = EXAMPLE_POINTS
 const experience = ref(0)
 const point = ref(0)
+const example = computed(() => exampleMap(experience.value, point.value))
 
 const TAB = 'rounded-md px-4 py-3 text-sm font-semibold'
 </script>
@@ -69,17 +70,13 @@ const TAB = 'rounded-md px-4 py-3 text-sm font-semibold'
       </div>
       <div class="grid gap-4 lg:grid-cols-3">
         <div class="rounded-lg border border-line-card bg-surface p-2">
-          <LandingMap :layout="WIDE_MAP" />
+          <LandingMap :layout="example.layout" />
         </div>
         <aside class="flex flex-col gap-3 rounded-lg border border-line-card bg-surface p-5">
           <BaseChip>예시 · {{ POINTS[point] }}</BaseChip>
-          <p class="font-heading text-title-lg text-ink">{{ point === 0 ? '백엔드' : 'QA' }}</p>
+          <p class="font-heading text-title-lg text-ink">{{ example.role }}</p>
           <p class="text-xs text-ink-soft">
-            {{
-              point === 0
-                ? '백엔드 요청의 입력과 응답을 구현한 기록이 있어요.'
-                : '실험 뒤 확인한 작업 근거가 더해졌어요.'
-            }}
+            {{ example.note }}
           </p>
           <p class="border-t border-line-soft pt-3 text-label font-semibold text-primary-800">
             선택한 경험

@@ -9,20 +9,18 @@ import {
   emptyLinkState,
   githubLinkErrorMessage,
   githubLinkLimitReached,
-  linkKindLabel,
-  linkLabel,
   listGithubLinks,
   removeGithubLink,
   runAddLink,
   runLoadLinks,
   runRemoveLink,
-  safeLinkHref,
 } from '@/api/githubLinks'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import GithubLinkList from './GithubLinkList.vue'
 import type { GithubLink } from '@/types/github'
 
 // S-08 경험 기록 상세의 "GitHub 근거" 카드 (JL16a). 이 기록의 주인만 보는 화면이다.
@@ -79,38 +77,7 @@ function onInput() {
     <div v-else class="flex flex-col gap-4">
       <p class="text-sm text-ink-muted">{{ GITHUB_LINK_NOTE }}</p>
 
-      <ul v-if="items.length" class="flex flex-col gap-2" aria-label="붙인 GitHub 링크">
-        <li
-          v-for="item in items"
-          :key="item.id"
-          class="flex items-center gap-3 rounded-row border border-line px-3 py-2"
-        >
-          <span class="flex-none rounded-md bg-chip-neutral px-2 text-xs text-ink-muted">
-            {{ linkKindLabel(item.kind) }}
-          </span>
-          <a
-            v-if="safeLinkHref(item)"
-            class="min-w-0 flex-1 text-primary-600 wrap-anywhere"
-            :href="safeLinkHref(item)"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {{ linkLabel(item) }}
-          </a>
-          <span v-else class="min-w-0 flex-1 wrap-anywhere">{{ linkLabel(item) }}</span>
-          <BaseButton
-            variant="secondary"
-            size="sm"
-            :loading="removingId === item.id"
-            :disabled="adding || removingId !== null"
-            :aria-label="`${linkLabel(item)} 링크 떼기`"
-            @click="onRemove(item)"
-          >
-            떼기
-          </BaseButton>
-        </li>
-      </ul>
-      <p v-else class="text-sm text-ink-muted">아직 붙인 링크가 없어요.</p>
+      <GithubLinkList :items="items" :removing-id="removingId" :busy="adding" @remove="onRemove" />
 
       <p
         v-if="removeError"
