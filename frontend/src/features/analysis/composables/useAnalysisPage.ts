@@ -67,13 +67,16 @@ export function useAnalysisPage() {
 
   // 다른 화면에서 경험·체크인을 고치고 돌아왔을 때 최신 분석을 다시 읽는다(12/04 결정).
   // 읽기 요청만 하고, 보던 내용·고른 기간은 그대로 둔다. 실패해도 지금 화면을 지우지 않는다.
+  // 분석을 실행하면 번호를 올려, 그 전에 시작한 새로고침의 오래된 응답이 실행 결과를 덮지 못하게 한다.
+  let runEpoch = 0
   async function refresh() {
     if (loading.value || running.value || !loaded.value) return
     const seq = ++requestSeq
+    const epoch = runEpoch
     loading.value = true
     try {
       const data = await getLatestAnalysis()
-      if (seq !== requestSeq || running.value) return
+      if (seq !== requestSeq || epoch !== runEpoch || running.value) return
       error.value = null
       if (JSON.stringify(data) !== JSON.stringify(analysis.value)) analysis.value = data
       if (data === null) await checkRecords(seq)
@@ -99,6 +102,7 @@ export function useAnalysisPage() {
   async function runAnalysis() {
     if (running.value) return
     running.value = true
+    runEpoch++
     runError.value = null
     // 고른 기간을 서버 규칙대로 먼저 검사한다. 틀리면 요청하지 않는다.
     periodError.value = validatePeriod(selectedPeriod.value)
