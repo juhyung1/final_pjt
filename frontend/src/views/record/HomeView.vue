@@ -7,6 +7,7 @@ import HomeExperimentCard from '@/features/home/components/HomeExperimentCard.vu
 import HomeNotices from '@/features/home/components/HomeNotices.vue'
 import HomePostingsCard from '@/features/home/components/HomePostingsCard.vue'
 import HomeRecentCard from '@/features/home/components/HomeRecentCard.vue'
+import OnboardingModal from '@/features/onboarding/components/OnboardingModal.vue'
 import { useHome } from '@/features/home/composables/useHome'
 
 // S-05 홈. 불러오기는 useHome 이 맡고 이 파일은 카드를 조립한다.
@@ -46,5 +47,7 @@ const { home, loading, error, hasNotices, load } = useHome()
         <HomePostingsCard :items="home.savedPostings" />
       </div>
     </template>
+
+    <OnboardingModal />
   </div>
 </template>
