@@ -37,3 +37,4 @@
 | 2026-12-06 | [프론트엔드 커뮤니티·챌린지·운영 이관: 글 번호표 분리, 제목 속 한자, 회원 표 넘침, 구조 변경](2026-12-06-프론트엔드-커뮤니티-챌린지-운영-이관-고친-것.md) | 브랜치 feature/frontend-ts-tailwind-setup, 커밋 전에 방식을 바꾼 5건 |
 | 2026-12-06 | [프론트엔드 TS·Tailwind 이관 최종 검수: 글꼴 굵기 링크, 체크인 빈 상태 문구, 근거 패널 위치, 옛 전역 변수, allowJs·as](2026-12-06-프론트엔드-최종-검수-고친-것.md) | 브랜치 feature/frontend-ts-tailwind-setup · 브라우저 측정(computed·platform fonts)·Figma 대조로 찾은 이관 중 생긴 문제 6건 |
 | 2026-12-06 | [Figma 기반 재작업 0단계: Jalnan 2 웹폰트 호스팅, 토큰 이름 정리, cn 테스트, 상단바 높이, 링크 안 버튼, 에셋 배경, 라디오 임의 값](2026-12-06-Figma-기반-재작업-0단계.md) | 브랜치 feature/frontend-ts-tailwind-setup · 방식을 바꾼 것과 고친 것 7건 |
+| 2026-12-06 | [Figma 기반 재작업 1구간: 온보딩 모달, 임의 값 격자, 프레임 값 버튼·입력칸, 프레임 문구 불일치, Vite 잠금](2026-12-06-Figma-1구간-경험-체크인.md) | 브랜치 feature/frontend-ts-tailwind-setup · 방식을 바꾼 것과 고친 것 5건 |
