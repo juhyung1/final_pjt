@@ -40,13 +40,13 @@ src/
   composables/  useAiJob (AI 작업 요청 + 폴링)
   router/       라우트 + 로그인·권한 가드
   stores/       auth (Pinia)
-  styles/       tokens.css (--ds-* 디자인 토큰), main.css (Tailwind 연결), base.css (리셋·공통)
+  styles/       tokens.css (--ds-* 디자인 토큰), main.css (Tailwind 연결), fonts.css (웹폰트), base.css (전역 기본값, preflight 뒤)
   views/        화면. 폴더는 auth · record · job · community · challenge · admin
 ```
 
 ## 디자인 토큰 사용 규칙
 
-디자인 값은 `src/styles/tokens.css` 의 `--ds-*` 에만 적고, `src/styles/main.css` 의 `@theme inline` 이 Tailwind 이름(`bg-primary`, `text-ink`, `text-body-md`, `rounded-control`, `font-heading` 등)을 붙인다. 화면에서는 이 클래스만 쓰고 색·px 을 직접 적지 않는다(임의 값 `bg-[#...]` 금지). 필요한 토큰이 없으면 임의 값 대신 토큰 추가를 먼저 요청한다.
+디자인 값은 `src/styles/tokens.css` 의 `--ds-*` 에만 적고, `src/styles/main.css` 의 `@theme inline` 이 Tailwind 이름(`bg-primary-600`, `text-text-muted`, `text-sm`, `rounded-md`, `font-heading` 등 — Figma 변수 이름)을 붙인다. 화면에서는 이 클래스만 쓰고 색·px 을 직접 적지 않는다(임의 값 `bg-[#...]` 금지). 필요한 토큰이 없으면 임의 값 대신 토큰 추가를 먼저 요청한다.
 
 ```html
 <!-- X --> <p class="text-[15px] text-[#45576a]">

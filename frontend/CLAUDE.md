@@ -37,8 +37,10 @@
 
 ## 4. 기존 코드와의 관계
 - 앱 화면은 모두 옮겼다(2단계 끝). 도구(TypeScript 6.0, vue-tsc, Tailwind 4, clsx, tailwind-merge)와 ESLint·빌드 설정, 화면별 이관 현황은 [이관 기록](../docs/inji0212/changes/2026-12-06-프론트엔드-TS-Tailwind-이관-첫-단계.md)부터 이어진 기록(마지막: [최종 검수](../docs/inji0212/changes/2026-12-06-프론트엔드-TS-Tailwind-이관-최종-검수.md))에 있다. 남은 JS 는 `src/api/mock/` 뿐이고, 앱 TS 가 쓰는 `adapter.js` 의 타입은 `adapter.d.ts` 로 선언한다(`allowJs` 는 꺼 둠).
-- 디자인 값은 `src/styles/tokens.css` 의 `--ds-*` 에만 적는다. `src/styles/main.css` 의 `@theme inline` 이 이름만 붙인다. 토큰을 더하면 `src/utils/cn.ts` 의 토큰 이름 목록도 고친다.
-- 새 공통 UI 는 `components/common/` 에 만든다. 옛 `components/base/` 는 사용처가 없어져 지웠다.
-- 전역 CSS 는 `@layer base` 안에만 추가한다. 레이어 밖 CSS 는 Tailwind 유틸리티를 이긴다. preflight 는 쓰지 않으므로(켜면 체크박스 여백·버튼 안쪽 여백이 달라진다. 최종 검수 기록 참고) 맨 `<button>` 은 `BaseTextButton`·`BaseCloseButton` 을 쓴다.
-- 클래스에서 새 글꼴 굵기를 쓰면 `index.html` 의 Google Fonts 링크에도 그 굵기를 넣는다(없으면 가까운 굵기로 그려진다). 헤더 높이처럼 같은 값을 클래스와 CSS 변수에 이중으로 적지 않는다.
+- 최종 기준은 Figma `final PJT > 최종 화면 및 스크린 플로우`다. 화면은 이 페이지와 똑같이 만든다. 화면 ↔ 라우트 ↔ Vue 파일 대응은 [Figma 화면 인벤토리](../docs/inji0212/decisions/2026-12-06-Figma-화면-인벤토리.md), 토큰·글꼴·브랜드·공통 컴포넌트는 [Figma 기반 기록](../docs/inji0212/changes/2026-12-06-Figma-기반-토큰-폰트-브랜드.md)에 있다.
+- 디자인 값은 `src/styles/tokens.css` 의 `--ds-*` 에만 적는다. `src/styles/main.css` 의 `@theme inline` 이 이름만 붙인다. 토큰 이름은 Figma 변수 이름(웹 코드 이름)을 따른다(`bg-primary-600`, `text-text-muted`, `text-sm`, `rounded-md`, `shadow-lg`). Figma 에 변수가 없고 화면에만 쓰인 값은 `tokens.css` 의 "화면 값" 절에 용도 이름(`ink`, `line-card`, `chip-neutral` 등)으로 둔다. 토큰을 더하면 `src/utils/cn.ts` 의 토큰 이름 목록도 고친다.
+- 글꼴은 Figma "서체 역할" 변수(최종 서체)를 따른다: 제목 `font-heading`=Jalnan 2, 본문 `font-body`=NanumSquare Neo, 컴포넌트(버튼·메뉴·탭·배지) `font-component`=S-Core Dream. 숫자 전용 글꼴은 없다. `@font-face` 는 `src/styles/fonts.css`, 굵기 매핑(`font-semibold`·`font-bold` 가 Figma 가 정한 굵기 파일을 그림)도 거기에 적었다. Jalnan 2 는 굵기가 하나뿐이라 `font-bold` 를 붙여도 합성 굵기가 생기지 않는다. `index.html` 에 글꼴 링크를 따로 넣지 않는다.
+- 새 공통 UI 는 `components/common/` 에 만든다. 값은 Figma 컴포넌트 세트(`화면` 페이지)를 따른다. 옛 `components/base/` 는 사용처가 없어져 지웠다.
+- 전역 CSS 는 `@layer base` 안에만 추가한다. 레이어 밖 CSS 는 Tailwind 유틸리티를 이긴다. Tailwind preflight 는 켜져 있다(base 레이어 맨 앞). 그래서 맨 `<button>` 은 글꼴·색을 상속하고 테두리가 없으며, 링크는 밑줄이 없다. 모양은 `BaseButton`·`BaseTextButton`·`BaseCloseButton`·`BaseCheckbox`·`BaseRadio` 를 쓴다.
+- 헤더 높이처럼 같은 값을 클래스와 CSS 변수에 이중으로 적지 않는다.
 - 아직 안 옮긴 파일(`api/mock/*.js`)은 방식을 따르되, 건드리는 김에 한꺼번에 바꾸지 않는다. 한 PR 에서 여러 화면을 옮기지 않는다.
