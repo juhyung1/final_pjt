@@ -1,4 +1,5 @@
 import './styles/tokens.css'
+import './styles/fonts.css'
 import './styles/main.css'
 
 import { createApp } from 'vue'
