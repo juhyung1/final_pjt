@@ -1,54 +1,70 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
+import BaseChip from '@/components/common/BaseChip.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import AdminChallengeRow from '@/features/admin/components/AdminChallengeRow.vue'
+import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import ChallengeCreateForm from '@/features/admin/components/ChallengeCreateForm.vue'
 import { useAdminChallengeList } from '@/features/admin/composables/useAdminChallengeList'
 
-// A-03 챌린지 등록 (F1312, 화면설계서 3.5). 등록 폼 + 목록·삭제(소프트).
+// A-03 챌린지 등록 (F1312, 화면설계서 3.5). 왼쪽 등록 폼 + 오른쪽 목록·삭제(소프트).
 // 목록·삭제는 useAdminChallengeList, 등록 폼은 ChallengeCreateForm(useChallengeCreateForm)이 맡는다.
 const list = useAdminChallengeList()
 const { confirmOpen, loadError, deleteTarget } = list
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <BasePageHeader title="챌린지 등록" />
+  <div class="flex flex-col gap-6">
+    <BasePageHeader eyebrow="운영자" title="챌린지 등록" description="챌린지를 등록하고 지워요." />
 
-    <ChallengeCreateForm :job-roles="list.jobRoles.value" :reload-items="list.reloadItems" />
+    <AdminTabs />
 
-    <section class="flex flex-col gap-3" aria-labelledby="challenge-list-title">
-      <h2 id="challenge-list-title" class="font-heading text-md font-bold text-ink">
-        챌린지 목록<span
-          v-if="!list.loading.value && !loadError"
-          class="text-sm font-normal text-ink-muted"
-        >
-          {{ list.items.value.length }}건</span
-        >
-      </h2>
+    <div class="flex flex-col items-start gap-6 lg:flex-row">
+      <div class="w-full min-w-0 lg:flex-1">
+        <ChallengeCreateForm :job-roles="list.jobRoles.value" :reload-items="list.reloadItems" />
+      </div>
 
-      <div v-if="list.loading.value" class="flex justify-center p-6"><BaseSpinner /></div>
-
-      <LoadError
-        v-else-if="loadError"
-        :message="loadError.message"
-        :request-id="loadError.requestId"
+      <BaseCard
+        as="section"
+        gap="md"
+        class="w-full lg:w-110 lg:flex-none"
+        aria-labelledby="challenge-list-title"
       >
-        <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
-      </LoadError>
+        <template #header>
+          <div class="flex items-center gap-2">
+            <h2 id="challenge-list-title" class="font-heading text-title-sm text-ink">
+              챌린지 목록
+            </h2>
+            <BaseChip v-if="!list.loading.value && !loadError" tone="strong" shape="pill">
+              {{ list.items.value.length }}
+            </BaseChip>
+          </div>
+        </template>
 
-      <BaseEmpty v-else-if="!list.items.value.length" message="등록한 챌린지가 없어요" />
+        <div v-if="list.loading.value" class="flex justify-center p-6"><BaseSpinner /></div>
 
-      <ul v-else class="flex flex-col gap-2">
-        <li v-for="item in list.items.value" :key="item.id">
-          <AdminChallengeRow :item="item" @delete="list.askDelete" />
-        </li>
-      </ul>
-    </section>
+        <LoadError
+          v-else-if="loadError"
+          :message="loadError.message"
+          :request-id="loadError.requestId"
+        >
+          <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
+        </LoadError>
+
+        <BaseEmpty v-else-if="!list.items.value.length" message="등록한 챌린지가 없어요" />
+
+        <ul v-else class="flex flex-col divide-y divide-line-card border-t border-line-card">
+          <li v-for="item in list.items.value" :key="item.id">
+            <AdminChallengeRow :item="item" @delete="list.askDelete" />
+          </li>
+        </ul>
+      </BaseCard>
+    </div>
 
     <BaseConfirm
       v-model="confirmOpen"

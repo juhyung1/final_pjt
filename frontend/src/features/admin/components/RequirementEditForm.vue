@@ -6,7 +6,8 @@ import SkillPicker from '@/components/posting/SkillPicker.vue'
 import type { CompetencyOption } from '@/types/experience'
 import type { ReviewEditForm } from '@/types/requirement'
 
-// A-02 "수정해서 승인" 입력칸: 기술·역량·필수/우대. 기술을 고르면 역량은 그 기술의 역량을 따른다.
+// A-02 "수정해서 승인" 입력칸: 역량·기술·필수/우대 세 칸과 오른쪽 취소·수정해서 승인.
+// 기술을 고르면 역량은 그 기술의 역량을 따른다.
 interface Props {
   competencies: CompetencyOption[]
   competencyError: string
@@ -21,32 +22,34 @@ defineEmits<{ (e: 'save'): void; (e: 'cancel'): void }>()
 </script>
 
 <template>
-  <form class="grid gap-3 border-t border-line pt-3" @submit.prevent="$emit('save')">
-    <SkillPicker
-      :skill-name="form.skill?.name ?? ''"
-      @select="(skill) => (form.skill = skill)"
-      @clear="form.skill = null"
-    />
-    <BaseSelect
-      v-model="form.competencyId"
-      label="역량"
-      :disabled="Boolean(form.skill)"
-      :hint="form.skill ? '기술을 고르면 역량은 그 기술의 역량을 따라요.' : ''"
-      :error="form.skill ? '' : competencyError"
-    >
-      <option value="">역량 고르기</option>
-      <option v-for="c in competencies" :key="c.id" :value="c.id">{{ c.name }}</option>
-    </BaseSelect>
-    <BaseSelect v-model="form.requirementType" label="필수/우대">
-      <option v-for="t in REQUIREMENT_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
-    </BaseSelect>
-    <div class="flex flex-wrap gap-2">
+  <form class="flex flex-col gap-3" @submit.prevent="$emit('save')">
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <BaseSelect
+        v-model="form.competencyId"
+        label="역량"
+        :disabled="Boolean(form.skill)"
+        :hint="form.skill ? '기술을 고르면 역량은 그 기술의 역량을 따라요.' : ''"
+        :error="form.skill ? '' : competencyError"
+      >
+        <option value="">역량 고르기</option>
+        <option v-for="c in competencies" :key="c.id" :value="c.id">{{ c.name }}</option>
+      </BaseSelect>
+      <SkillPicker
+        :skill-name="form.skill?.name ?? ''"
+        @select="(skill) => (form.skill = skill)"
+        @clear="form.skill = null"
+      />
+      <BaseSelect v-model="form.requirementType" label="필수/우대">
+        <option v-for="t in REQUIREMENT_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
+      </BaseSelect>
+    </div>
+    <div class="flex justify-end gap-2">
+      <BaseButton variant="secondary" size="sm" :disabled="isBusy" @click="$emit('cancel')">
+        취소
+      </BaseButton>
       <BaseButton type="submit" size="sm" :loading="isBusy" :disabled="isOtherBusy">
         수정해서 승인
       </BaseButton>
-      <BaseButton variant="ghost" size="sm" :disabled="isBusy" @click="$emit('cancel')"
-        >취소</BaseButton
-      >
     </div>
   </form>
 </template>

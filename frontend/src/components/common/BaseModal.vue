@@ -11,7 +11,7 @@ import { cn } from '@/utils/cn'
 interface Props {
   title?: string
   closeOnBackdrop?: boolean
-  size?: 'sm' | 'md' | 'card' | 'dialog' | 'form'
+  size?: 'sm' | 'md' | 'card' | 'dialog' | 'form' | 'wide'
   subtitle?: string // 제목 아래 흐린 한 줄(관심 공고 저장 창의 공고 이름)
   labelledBy?: string // title 대신 header 슬롯으로 제목을 그릴 때 그 제목 요소의 id
 }
@@ -43,6 +43,8 @@ const SIZE_CLASSES = {
   dialog: 'max-w-95 gap-3.5 rounded-dialog border border-line p-6 shadow-dialog',
   // 입력 칸이 여럿인 모달(관심 공고 저장·면접 일정): 너비 480, 안쪽 여백 24, 간격 16
   form: 'max-w-120 gap-4 p-6 shadow-modal',
+  // 입력 칸이 4열로 놓이는 운영 모달(A-01 공고 등록): 너비 720, 안쪽 여백 24, 간격 16
+  wide: 'max-w-180 gap-4 p-6 shadow-modal',
 } as const
 
 const dialogClass = computed(() =>

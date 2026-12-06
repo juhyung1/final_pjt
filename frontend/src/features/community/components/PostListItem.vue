@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { formatDateTime } from '@/api/posts'
+import { monthDayOf } from '@/utils/shortDate'
 import PostAuthor from '@/components/community/PostAuthor.vue'
 import type { PostItem } from '@/types/community'
+import { POST_COLUMN } from '../postListColumns'
 
-// S-23 목록의 글 한 줄: 제목(댓글 수)과 작성자·직무·시각.
+// S-23 목록의 글 한 줄: 제목(굵게) · 작성자 · 직무 · 댓글 수 · 날짜(12/11). 좁은 화면에서는 제목 아래에 한 줄로 쌓는다.
 interface Props {
   post: PostItem
 }
@@ -12,24 +13,24 @@ defineProps<Props>()
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-1 px-4 py-3">
+  <div
+    class="flex min-w-0 flex-col gap-1 px-5 py-3.5 text-label text-ink md:flex-row md:items-center md:gap-0"
+  >
     <RouterLink
-      class="truncate font-medium text-ink no-underline hover:underline"
+      class="min-w-0 flex-1 truncate text-body-md font-bold text-ink no-underline hover:underline"
       :to="{ name: 'PostDetail', params: { id: post.id } }"
     >
       {{ post.title }}
-      <span
-        v-if="post.commentCount"
-        class="text-sm text-primary-600"
-        :aria-label="`댓글 ${post.commentCount}개`"
-      >
-        [{{ post.commentCount }}]
-      </span>
     </RouterLink>
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
-      <PostAuthor :author="post.author" />
-      <span v-if="post.jobRoleName">{{ post.jobRoleName }}</span>
-      <time :datetime="post.createdAt ?? undefined">{{ formatDateTime(post.createdAt) }}</time>
+    <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 md:contents">
+      <PostAuthor :author="post.author" :class="['min-w-0', POST_COLUMN.author]" />
+      <span :class="POST_COLUMN.job">{{ post.jobRoleName }}</span>
+      <span :class="POST_COLUMN.comment" :aria-label="`댓글 ${post.commentCount}개`">
+        <span class="md:hidden">댓글 </span>{{ post.commentCount }}
+      </span>
+      <time :class="POST_COLUMN.date" :datetime="post.createdAt ?? undefined">{{
+        monthDayOf(post.createdAt)
+      }}</time>
     </div>
   </div>
 </template>

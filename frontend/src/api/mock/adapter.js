@@ -5,6 +5,7 @@ import { AxiosError } from 'axios'
 import { briefingResult, handleAnalysisRequest } from './analyses'
 import { handleExperienceRequest } from './experiences'
 import { handleCompareRequest } from './compare'
+import { handleAdminRequest } from './admin'
 import { handleChallengeRequest } from './challenges'
 import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
@@ -376,6 +377,17 @@ function handle(config) {
     userId: sessionUser?.id,
   })
   if (postingResult) return respond(config, postingResult.status, postingResult.data)
+
+  // 운영자 화면(A-01·A-02·A-04): 공고 관리·추출 검수·회원 권한. 운영자 전용
+  const adminResult = handleAdminRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+    isAdmin: sessionUser?.role === 'ADMIN',
+  })
+  if (adminResult) return respond(config, adminResult.status, adminResult.data)
 
   // 챌린지(F1312·F1313): 목록·상세, 참여·취소, 인증·인증 취소. 회원 전용
   const challengeResult = handleChallengeRequest({

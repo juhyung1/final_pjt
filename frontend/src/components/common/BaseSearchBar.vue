@@ -8,9 +8,10 @@ interface Props {
   label: string
   placeholder?: string
   buttonLabel?: string
+  maxlength?: number
 }
 
-const { placeholder = '', buttonLabel = '검색' } = defineProps<Props>()
+const { placeholder = '', buttonLabel = '검색', maxlength = undefined } = defineProps<Props>()
 defineEmits<{ (e: 'search'): void }>()
 const keyword = defineModel<string>({ default: '' })
 </script>
@@ -23,7 +24,13 @@ const keyword = defineModel<string>({ default: '' })
     @submit.prevent="$emit('search')"
   >
     <div class="min-w-0 flex-1">
-      <BaseInput v-model="keyword" type="search" :aria-label="label" :placeholder="placeholder" />
+      <BaseInput
+        v-model="keyword"
+        type="search"
+        :aria-label="label"
+        :placeholder="placeholder"
+        :maxlength="maxlength"
+      />
     </div>
     <BaseButton type="submit">{{ buttonLabel }}</BaseButton>
   </form>

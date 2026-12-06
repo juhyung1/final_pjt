@@ -96,16 +96,19 @@ export function useAdminUsers() {
       if (!open) target.value = null
     },
   })
-  const confirmTitle = computed(() =>
-    target.value?.nextRole === 'MENTOR' ? '멘토 권한 부여' : '멘토 권한 회수',
-  )
-  const confirmMessage = computed(() => {
+  // Figma A-04 확인창 문구: "민지에게 MENTOR 권한을 줄까요?" + 한 줄 설명.
+  const confirmTitle = computed(() => {
     if (!target.value) return ''
     const { user, nextRole } = target.value
     return nextRole === 'MENTOR'
-      ? `‘${user.nickname}’ 님에게 멘토 권한을 줄까요?`
-      : `‘${user.nickname}’ 님의 멘토 권한을 거둘까요?`
+      ? `${user.nickname}에게 MENTOR 권한을 줄까요?`
+      : `${user.nickname}의 MENTOR 권한을 거둘까요?`
   })
+  const confirmMessage = computed(() =>
+    target.value?.nextRole === 'MENTOR'
+      ? '멘토 배지가 붙고 멘토 Q&A에 답할 수 있어요.'
+      : '멘토 배지가 없어지고 멘토 Q&A에 답할 수 없게 돼요.',
+  )
 
   function askChange(user: AdminUser) {
     if (changing.value) return
