@@ -18,7 +18,7 @@ defineEmits<{ (e: 'toggle', id: number, checked: boolean): void }>()
 
 <template>
   <fieldset class="m-0 min-w-0 border-0 p-0">
-    <legend class="mb-2 p-0 text-body-md font-semibold text-ink">직무 (1~2개)</legend>
+    <legend class="mb-2 p-0 text-label font-semibold text-ink">직무 (1~2개)</legend>
     <ul class="flex flex-col gap-2">
       <li v-for="role in roles" :key="role.jobRoleId">
         <BaseCheckbox
@@ -27,15 +27,15 @@ defineEmits<{ (e: 'toggle', id: number, checked: boolean): void }>()
             !role.selectable || (!selectedIds.includes(role.jobRoleId) && selectedIds.length >= max)
           "
           :label="role.jobRoleName"
-          :class="cn('min-h-10 text-body-md', !role.selectable && 'text-ink-muted')"
+          :class="cn('min-h-8 text-body-md', !role.selectable && 'text-ink-muted')"
           @update:model-value="$emit('toggle', role.jobRoleId, $event === true)"
         />
-        <p v-if="!role.selectable" class="mt-1 text-sm text-ink-muted">
+        <p v-if="!role.selectable" class="mt-1 text-xs text-ink-muted">
           {{ holdReasonText(role.holdReason) || '아직 보여 줄 점수가 없어요.' }}
         </p>
       </li>
     </ul>
-    <p class="mt-1 text-sm text-ink-muted">
+    <p class="mt-1 text-xs text-ink-muted">
       최대 {{ max }}개까지 고를 수 있어요. 두 직무는 나란히 보이고 순위는 매기지 않아요.
     </p>
   </fieldset>

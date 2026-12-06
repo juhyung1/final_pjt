@@ -20,26 +20,19 @@ interface Props {
     'jobRoleId' | 'jobRoleName' | 'experienceScore' | 'preferenceScore' | 'holdReason'
   >[]
   experiment?: CardExperiment | null
-  periodStart?: string
   periodEnd?: string
   /** 비어 있으면 카드에 이름을 쓰지 않는다 */
   nickname?: string
 }
 
-const {
-  roles,
-  experiment = null,
-  periodStart = '',
-  periodEnd = '',
-  nickname = '',
-} = defineProps<Props>()
+const { roles, experiment = null, periodEnd = '', nickname = '' } = defineProps<Props>()
 
 const AXES = [
   { key: 'experienceScore', label: '해본 정도', hint: '핵심 역량 기준' },
   { key: 'preferenceScore', label: '다시 하고 싶은 정도', hint: '체크인 기준' },
 ] as const
 
-const title = computed(() => (nickname ? `${nickname}의 역할 희망 카드` : '역할 희망 카드'))
+const title = computed(() => (nickname ? `${nickname}님의 역할 희망` : '역할 희망 카드'))
 
 function widthOf(value: number): string {
   return `${Math.min(100, Math.max(0, value))}%`
@@ -63,49 +56,47 @@ const cards = computed(() =>
 
 <template>
   <article
-    class="flex flex-col gap-5 rounded-lg border border-line-card bg-white p-5"
+    class="flex flex-col gap-6 rounded-lg border border-line-card bg-surface p-8"
     aria-labelledby="role-card-title"
   >
-    <header class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 id="role-card-title" class="font-heading text-xl font-bold wrap-anywhere text-ink">
-        {{ title }}
-      </h2>
-      <p v-if="periodStart" class="text-sm text-ink-muted">
-        기준
-        <time :datetime="periodStart">{{ periodStart }}</time>
-        ~
-        <time :datetime="periodEnd">{{ periodEnd }}</time>
-      </p>
+    <header class="flex items-start justify-between gap-4">
+      <div class="flex min-w-0 flex-col gap-1">
+        <h2 id="role-card-title" class="m-0 font-heading text-xl wrap-anywhere text-ink">
+          {{ title }}
+        </h2>
+        <p v-if="periodEnd" class="m-0 text-label text-ink-soft">
+          <time :datetime="periodEnd">{{ periodEnd }}</time> 기준
+        </p>
+      </div>
+      <span class="text-body-md font-bold text-primary-600">fitroute</span>
     </header>
 
     <!-- 직무가 둘이면 넓은 화면에서 나란히, 좁은 화면(360px)에서는 위아래로 쌓인다. -->
-    <div class="flex flex-wrap gap-4">
+    <div class="flex flex-wrap gap-5">
       <section
         v-for="{ role, hold, axes } in cards"
         :key="role.jobRoleId"
-        class="flex min-w-0 flex-1 basis-60 flex-col gap-3 rounded-row border border-line-card bg-surface-soft p-4"
+        class="print-exact flex min-w-0 flex-1 basis-60 flex-col gap-3.5 rounded-row bg-primary-50 p-5"
       >
-        <h3 class="text-md font-bold text-ink">{{ role.jobRoleName }}</h3>
+        <h3 class="m-0 font-heading text-lg text-ink">{{ role.jobRoleName }}</h3>
         <dl class="m-0 flex flex-col gap-3">
-          <div v-for="axis in axes" :key="axis.key" class="flex flex-col gap-1">
-            <dt class="text-sm font-semibold text-ink">
+          <div v-for="axis in axes" :key="axis.key" class="flex flex-col gap-1.5">
+            <dt class="flex items-baseline gap-2 text-label text-ink-soft">
               {{ axis.label }}
-              <span class="ml-1 text-xs font-normal text-ink-muted">{{ axis.hint }}</span>
-            </dt>
-            <dd class="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span
                 :class="
                   cn(
-                    'text-xl leading-tight font-bold text-ink',
-                    axis.value === null && 'font-body text-md font-semibold text-ink-muted',
+                    'font-bold text-ink',
+                    axis.value === null ? 'text-label font-semibold text-ink-muted' : 'text-sm',
                   )
                 "
               >
                 {{ scoreText(axis.value) }}
               </span>
-              <span v-if="axis.value !== null" class="text-xs text-ink-muted">/ 100</span>
+            </dt>
+            <dd class="m-0">
               <span
-                class="print-exact block h-2 basis-full overflow-hidden rounded-full bg-line"
+                class="print-exact block h-2 overflow-hidden rounded-full bg-line-card"
                 aria-hidden="true"
               >
                 <span
@@ -117,17 +108,17 @@ const cards = computed(() =>
             </dd>
           </div>
         </dl>
-        <p v-if="hold" class="text-xs text-ink-muted">{{ hold }}</p>
+        <p v-if="hold" class="m-0 text-xs text-ink-muted">{{ hold }}</p>
       </section>
     </div>
 
     <p
       v-if="experiment"
-      class="print-exact flex flex-col gap-1 rounded-row border-l-4 border-primary-600 bg-primary-50 px-4 py-3"
+      class="print-exact m-0 flex flex-col gap-1.5 rounded-row bg-primary-50 p-5"
     >
-      <span class="text-xs text-ink-muted">해 본 실험</span>
-      <span class="font-semibold wrap-anywhere text-ink">{{ experiment.task }}</span>
-      <span class="text-sm text-ink-muted">
+      <span class="text-xs font-bold text-primary-600">해 본 실험</span>
+      <span class="font-heading text-lg wrap-anywhere text-ink">{{ experiment.task }}</span>
+      <span class="text-label text-ink-soft">
         {{ experiment.budgetMinutes }}분
         <template v-if="experiment.completedDate">
           · <time :datetime="experiment.completedDate">{{ experiment.completedDate }}</time> 완료

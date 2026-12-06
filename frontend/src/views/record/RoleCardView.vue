@@ -4,7 +4,9 @@ import RoleCardPreview from '@/components/analysis/RoleCardPreview.vue'
 import RoleCardRolePicker from '@/components/analysis/RoleCardRolePicker.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -18,15 +20,17 @@ const { analysis, showNickname } = card
 </script>
 
 <template>
-  <div class="flex w-full max-w-192 flex-col gap-4 print:max-w-none">
-    <header class="flex flex-wrap items-start justify-between gap-3 print:hidden">
-      <div class="flex flex-col gap-1.5">
-        <h1 class="font-heading text-display font-bold text-ink">역할 희망 카드</h1>
-        <p class="text-body-md text-ink-soft">
-          직무 1~2개와 해 본 실험 1건을 한 장으로 모아 멘토·팀원에게 보여 줄 수 있어요.
-        </p>
-      </div>
-      <p v-if="analysis" class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-muted">
+  <div class="flex w-full flex-col gap-6 print:max-w-none">
+    <BasePageHeader
+      class="print:hidden"
+      eyebrow="직무 분석 · 역할 희망 카드"
+      title="역할 희망 카드"
+      description="직무 1~2개와 해 본 실험 1건을 한 장으로 모아 멘토·팀원에게 보여 줄 수 있어요."
+    >
+      <p
+        v-if="analysis"
+        class="m-0 flex flex-wrap items-center gap-x-3 gap-y-2 text-label text-ink-muted"
+      >
         <span>
           기준
           <time :datetime="analysis.periodStart">{{ analysis.periodStart }}</time>
@@ -37,7 +41,7 @@ const { analysis, showNickname } = card
           {{ card.statusView.value.label }}
         </BaseChip>
       </p>
-    </header>
+    </BasePageHeader>
 
     <div
       v-if="card.loading.value && !card.loaded.value"
@@ -48,7 +52,7 @@ const { analysis, showNickname } = card
 
     <div v-else-if="card.error.value" class="print:hidden">
       <LoadError :message="card.error.value.message" :request-id="card.error.value.requestId">
-        <BaseButton variant="secondary" @click="card.load">다시 시도</BaseButton>
+        <BaseButton variant="outline" size="frame" @click="card.load">다시 시도</BaseButton>
       </LoadError>
     </div>
 
@@ -88,50 +92,51 @@ const { analysis, showNickname } = card
     </BaseCard>
 
     <template v-else>
-      <BaseCard title="카드에 넣을 것" class="print:hidden">
-        <form class="flex flex-col gap-5" @submit.prevent>
-          <RoleCardRolePicker
-            :roles="card.roleOptions.value"
-            :selected-ids="card.selectedIds.value"
-            :max="MAX_ROLES"
-            @toggle="card.toggleRole"
-          />
-          <RoleCardExperimentPicker
-            :options="card.experimentOptions.value"
-            :chosen-id="card.chosenExperiment.value?.id ?? null"
-            :error="card.experimentsError.value"
-            @pick="card.pickExperiment"
-            @retry="card.load"
-          />
-          <div>
-            <label class="flex min-h-10 items-start gap-2 py-1 text-body-md text-ink">
-              <input v-model="showNickname" class="mt-1 size-4.5 flex-none" type="checkbox" />
-              <span>카드에 내 닉네임 보이기</span>
-            </label>
-            <p class="mt-1 text-sm text-ink-muted">
-              기본은 숨김이에요. 실명·아이디는 어떤 경우에도 넣지 않아요.
-            </p>
-          </div>
-        </form>
-      </BaseCard>
+      <div class="flex flex-col items-start gap-5 lg:flex-row print:block">
+        <BaseCard title="카드에 넣을 것" class="w-full lg:w-105 lg:shrink-0 print:hidden">
+          <form class="flex flex-col gap-5" @submit.prevent>
+            <RoleCardRolePicker
+              :roles="card.roleOptions.value"
+              :selected-ids="card.selectedIds.value"
+              :max="MAX_ROLES"
+              @toggle="card.toggleRole"
+            />
+            <RoleCardExperimentPicker
+              :options="card.experimentOptions.value"
+              :chosen-id="card.chosenExperiment.value?.id ?? null"
+              :error="card.experimentsError.value"
+              @pick="card.pickExperiment"
+              @retry="card.load"
+            />
+            <div>
+              <BaseCheckbox v-model="showNickname" label="카드에 내 닉네임 보이기" />
+              <p class="mt-1 text-xs text-ink-muted">
+                기본은 숨김이에요. 실명·아이디는 어떤 경우에도 넣지 않아요.
+              </p>
+            </div>
+            <div class="flex flex-col items-start gap-3">
+              <BaseButton size="frame-lg" :disabled="!card.canPrint.value" @click="card.printCard">
+                인쇄하기
+              </BaseButton>
+              <p class="text-xs text-ink-muted">
+                브라우저 인쇄·캡처로 공유해요. 따로 저장하지 않아요.
+              </p>
+            </div>
+          </form>
+        </BaseCard>
 
-      <RoleCardPreview
-        v-if="card.selectedRoles.value.length > 0"
-        :roles="card.selectedRoles.value"
-        :experiment="card.cardExperiment.value"
-        :period-start="analysis.periodStart"
-        :period-end="analysis.periodEnd"
-        :nickname="card.cardNickname.value"
-      />
-      <p v-else class="text-sm text-ink-muted print:hidden" role="status">
-        직무를 하나 이상 골라 주세요.
-      </p>
-
-      <div class="flex flex-wrap items-center gap-3 print:hidden">
-        <BaseButton :disabled="!card.canPrint.value" @click="card.printCard">인쇄하기</BaseButton>
-        <p class="text-sm text-ink-muted">
-          인쇄 창에서 PDF로 저장하거나 화면을 캡처해 공유할 수 있어요. 카드는 저장되지 않아요.
-        </p>
+        <div class="w-full min-w-0 lg:flex-1">
+          <RoleCardPreview
+            v-if="card.selectedRoles.value.length > 0"
+            :roles="card.selectedRoles.value"
+            :experiment="card.cardExperiment.value"
+            :period-end="analysis.periodEnd"
+            :nickname="card.cardNickname.value"
+          />
+          <p v-else class="text-sm text-ink-muted print:hidden" role="status">
+            직무를 하나 이상 골라 주세요.
+          </p>
+        </div>
       </div>
     </template>
   </div>
