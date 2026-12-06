@@ -22,6 +22,7 @@ export function useSignup() {
   const fieldErrors = ref<Record<string, string>>({})
   const checkedId = ref('')
   const availability = ref('')
+  const isAvailable = ref(false) // 중복 확인 결과가 '사용 가능'인지(문구 색을 정한다)
   const checking = ref(false)
 
   // 아이디를 고치면 앞에서 한 중복 확인은 무효가 된다.
@@ -29,6 +30,7 @@ export function useSignup() {
     () => form.loginId,
     () => {
       availability.value = ''
+      isAvailable.value = false
       checkedId.value = ''
     },
   )
@@ -47,6 +49,7 @@ export function useSignup() {
       const { available } = await checkLoginId(value)
       if (form.loginId.trim() !== value) return
       checkedId.value = available ? value : ''
+      isAvailable.value = available
       availability.value = available ? '사용할 수 있어요.' : '이미 사용 중인 아이디예요.'
     } catch (error) {
       availability.value = toApiError(error).message
@@ -112,6 +115,7 @@ export function useSignup() {
     formError,
     fieldErrors,
     availability,
+    isAvailable,
     checking,
     checkId,
     submit,
