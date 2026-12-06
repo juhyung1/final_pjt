@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { decideSkillTag, getSkillTags } from '@/api/skillTags'
 import { toApiError } from '@/api/http'
 import { useAiJob } from '@/composables/useAiJob'
-import { skillTagDecideMessage, toSkillTagView } from '../skillTagRules'
+import { skillTagDecideMessage, toSkillTagView, toStaleSkillTagView } from '../skillTagRules'
 import type { AiSuggestion } from '../types/ai'
 
 /**
@@ -12,6 +12,7 @@ import type { AiSuggestion } from '../types/ai'
  * 서버는 한 번 정한 결정을 되돌리지 못한다(409 SUGGESTION_ALREADY_DECIDED). 그래서 "되돌리기"·"확정 취소"는 없고,
  * 확정한 태그를 빼려면 태그 줄에서 빼고 폼을 저장한다(release 가 칩을 거둔다).
  * 추천을 받은 뒤 경험이 고쳐지면 서버가 stale 로 알리고 수락은 409 SUGGESTION_STALE 이라, 문구를 보여 주고 추천을 다시 읽는다.
+ * 수정 화면을 열 때도 한 번 읽어서, 고쳐진 기록에 정하지 못한 추천이 남아 있으면 안내 문구와 잠긴 칩으로 보여 준다.
  */
 export function useAiCompetencySuggestions(
   experienceId: () => number | null,
@@ -64,16 +65,37 @@ export function useAiCompetencySuggestions(
     }
   }
 
+  // 화면을 열 때(또는 다른 경험으로 바뀔 때) 낡은 추천이 남았는지 읽는다. 실패하면 조용히 넘어가고, 추천을 받으면(clear) 결과를 버린다.
+  async function restoreStale() {
+    const id = experienceId()
+    if (id === null) return
+    const seq = ++loadSeq
+    try {
+      const view = toStaleSkillTagView(await getSkillTags(id), isSelected)
+      if (seq !== loadSeq || !view) return
+      items.value = view.items
+      isStale.value = view.isStale
+      requested.value = true
+    } catch {
+      // 안내용 조회라서 실패해도 화면 흐름은 그대로 둔다.
+    }
+  }
+
   // 작업이 끝나면 추천을 읽는다. 작업 실패·시간 초과는 job.status 와 job.error 로 화면이 보여 준다.
   watch(job.status, (status) => {
     if (status === 'succeeded') load(job.jobId.value)
   })
 
   // 다른 경험 화면으로 바뀌면 이전 추천은 버린다.
-  watch(experienceId, () => {
-    job.cancel()
-    clear()
-  })
+  watch(
+    experienceId,
+    () => {
+      job.cancel()
+      clear()
+      restoreStale()
+    },
+    { immediate: true },
+  )
 
   function request() {
     const id = experienceId()

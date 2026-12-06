@@ -38,7 +38,8 @@ const CHIP =
     <p v-else-if="!items.length" class="font-component text-sm text-text-muted">
       이 기록에서 더 추천할 역량이 없어요.
     </p>
-    <ul v-else class="flex flex-wrap gap-x-2 gap-y-2">
+    <!-- 낡은 추천(isStale)도 칩은 보여 주고 ✓·✕ 만 잠근다. -->
+    <ul v-if="items.length" class="flex flex-wrap gap-x-2 gap-y-2">
       <li v-for="item in items" :key="item.id">
         <span
           v-if="item.state === 'confirmed'"

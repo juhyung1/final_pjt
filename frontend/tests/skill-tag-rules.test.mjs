@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { skillTagDecideMessage, toSkillTagView } from '../src/features/experience/skillTagRules.ts'
+import {
+  skillTagDecideMessage,
+  toSkillTagView,
+  toStaleSkillTagView,
+} from '../src/features/experience/skillTagRules.ts'
 
 const item = (id, competencyId, decision, rank) => ({
   id,
@@ -58,4 +62,26 @@ test('수락·거절 오류: STALE·이미 처리는 안내 문구, 나머지는
   assert.match(skillTagDecideMessage({ code: 'SUGGESTION_STALE', message: 'x' }), /다시 받아/)
   assert.match(skillTagDecideMessage({ code: 'SUGGESTION_ALREADY_DECIDED', message: 'x' }), /이미/)
   assert.equal(skillTagDecideMessage({ code: 'INVALID_LEVEL', message: '서버 문구' }), '서버 문구')
+})
+
+test('화면을 열 때: 고쳐진 기록에 PENDING 추천이 남아 있으면 낡은 추천을 그대로 보여 준다(jobId 로 거르지 않는다)', () => {
+  const view = toStaleSkillTagView(
+    raw([item(1, 1, 'PENDING', 1), item(2, 2, 'ACCEPTED', 2), item(3, 3, 'REJECTED', 3)], { stale: true }),
+    (id) => id === 2,
+  )
+  assert.equal(view?.isStale, true)
+  assert.deepEqual(
+    view?.items.map((i) => [i.id, i.state]),
+    [
+      [1, 'suggested'],
+      [2, 'confirmed'],
+      [3, 'excluded'],
+    ],
+  )
+})
+
+test('화면을 열 때: stale 이 아니거나 PENDING 이 없으면 추천 영역을 두지 않는다', () => {
+  assert.equal(toStaleSkillTagView(raw([item(1, 1, 'PENDING', 1)]), none), null)
+  assert.equal(toStaleSkillTagView(raw([item(1, 1, 'ACCEPTED', 1)], { stale: true }), none), null)
+  assert.equal(toStaleSkillTagView(raw([], { stale: true, jobId: null }), none), null)
 })

@@ -38,6 +38,19 @@ export function toSkillTagView(
   return { items, isStale: raw.stale }
 }
 
+/**
+ * 수정 화면을 처음 열 때 보여 줄 낡은 추천. 추천을 받은 뒤 기록이 고쳐졌고(stale) 아직 정하지 않은(PENDING) 추천이 남아 있으면
+ * 그 목록을 주고, 아니면 null 이다(null 이면 화면은 예전처럼 추천 영역을 두지 않는다).
+ * 이 화면에는 "이번 작업"이 없어서 jobId 로 거르지 않는다.
+ */
+export function toStaleSkillTagView(
+  raw: RawSkillTagSuggestions,
+  isSelected: (competencyId: number) => boolean,
+): SkillTagView | null {
+  if (!raw.stale || !raw.items.some((item) => item.decision === 'PENDING')) return null
+  return toSkillTagView(raw, isSelected)
+}
+
 /** 수락·거절 오류 문구. 서버 문구가 이미 한국어라서 화면 흐름이 달라지는 코드만 바꾼다. */
 export function skillTagDecideMessage(error: Pick<ApiError, 'code' | 'message'>): string {
   if (error.code === 'SUGGESTION_STALE')
