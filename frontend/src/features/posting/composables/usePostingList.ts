@@ -26,6 +26,8 @@ export function usePostingList() {
   const auth = useAuthStore()
 
   const isLive = computed(() => one(route.query.tab) === 'live')
+  // 등록 공고 탭의 보기 방식: 목록(기본) 또는 달력(?view=calendar)
+  const isCalendar = computed(() => !isLive.value && one(route.query.view) === 'calendar')
 
   // --- 주소에서 읽은 조건. 비회원이 못 쓰는 값은 주소에 있어도 쓰지 않는다. ---
   const filters = computed<PostingFilters>(() => {
@@ -46,7 +48,12 @@ export function usePostingList() {
       skillId,
       skillName: skillId ? one(q.skillName) : '',
       // 필수/우대 구분은 기술을 고른 뒤에만 적용된다.
-      requirementType: skillId && one(q.requirementType) === 'REQUIRED' ? 'REQUIRED' : '',
+      requirementType:
+        skillId && one(q.requirementType) === 'REQUIRED'
+          ? 'REQUIRED'
+          : skillId && one(q.requirementType) === 'PREFERRED'
+            ? 'PREFERRED'
+            : '',
       // 공백 분석(S-22)에서 넘어오는 역량 조건. 양의 정수 문자열일 때만 받는다. 이름은 칩에 보여 줄 표시 전용이다.
       competencyId,
       competencyName: competencyId
@@ -86,6 +93,16 @@ export function usePostingList() {
   const resetFilters = () => router.push({ name: 'PostingList' })
   const selectTab = (live: boolean) =>
     router.push({ name: 'PostingList', query: live ? { tab: 'live' } : {} })
+  // 달력 보기는 검색어만 이어받는다(조건·쪽은 목록 보기 몫).
+  const selectView = (calendar: boolean) =>
+    router.push({
+      name: 'PostingList',
+      query: calendar
+        ? { view: 'calendar', ...(filters.value.keyword ? { keyword: filters.value.keyword } : {}) }
+        : filters.value.keyword
+          ? { keyword: filters.value.keyword }
+          : {},
+    })
 
   const keywordInput = ref(filters.value.keyword)
   watch(
@@ -170,7 +187,7 @@ export function usePostingList() {
 
   // 등록 탭의 조건·쪽·로그인 여부가 바뀔 때만 다시 부른다.
   watch(
-    () => (isLive.value ? null : JSON.stringify([filters.value, page.value])),
+    () => (isLive.value || isCalendar.value ? null : JSON.stringify([filters.value, page.value])),
     (key) => {
       if (key !== null && route.name === 'PostingList') load()
     },
@@ -180,6 +197,7 @@ export function usePostingList() {
   return {
     auth,
     isLive,
+    isCalendar,
     filters,
     page,
     hasFilter,
@@ -195,6 +213,7 @@ export function usePostingList() {
     setQuery,
     resetFilters,
     selectTab,
+    selectView,
     search,
     selectSkill,
     clearCompetency,

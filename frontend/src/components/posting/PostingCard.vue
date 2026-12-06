@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { careerLabel } from '@/api/postings'
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseChip from '@/components/common/BaseChip.vue'
+import { requirementGroups } from '@/features/posting/postingView'
 import type { Posting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
 
-// S-19 등록 공고 카드: 회사 · 제목 · 직무 · 마감(D-n) · 요구 역량 일부. 카드 어디를 눌러도 S-20 으로 간다.
+// S-19 등록 공고 카드(안쪽 20, 간격 10): 머리(회사 · 직무 칩 · 마감 칩) · 제목 · 요구 역량 줄("필수 Java SQL 우대 Docker").
+// 카드 어디를 눌러도 S-20 으로 간다.
 interface Props {
   posting: Posting
   /** 추천순일 때 일치율을 보여 준다 */
@@ -14,49 +16,34 @@ interface Props {
 
 const { posting, showMatch = false } = defineProps<Props>()
 
-const MAX_NAMES = 3
-
-function names(type: string): string[] {
-  return posting.requirements.filter((r) => r.requirementType === type).map((r) => r.name)
-}
-
-// "필수: Java, SQL +1 · 우대: Docker" 모양으로 요약한다. 구분이 없는 요구 역량은 우대 뒤에 붙인다.
-const summary = computed(() => {
-  const groups: [string, string[]][] = [
-    ['필수', names('REQUIRED')],
-    ['우대', names('PREFERRED')],
-    ['요구', names('UNSPECIFIED')],
-  ]
-  return groups
-    .filter(([, list]) => list.length)
-    .map(([label, list]) => {
-      const shown = list.slice(0, MAX_NAMES).join(', ')
-      const rest = list.length - MAX_NAMES
-      return `${label}: ${shown}${rest > 0 ? ` 외 ${rest}` : ''}`
-    })
-})
-
+const groups = computed(() => requirementGroups(posting.requirements))
 const matchText = computed(() =>
   showMatch && posting.matchRate !== null
     ? `내 기록 일치 ${Math.round(posting.matchRate * 100)}%`
     : '',
 )
+
+const LABEL_TONES = {
+  REQUIRED: 'text-danger-600',
+  PREFERRED: 'text-primary-800',
+  UNSPECIFIED: 'text-ink-soft',
+} as const
 </script>
 
 <template>
   <BaseCard
     as="article"
+    padding="md"
+    gap="tight"
     class="relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
   >
-    <div class="flex items-start justify-between gap-3">
-      <p class="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
-        <span class="font-semibold text-ink">{{ posting.company }}</span>
-        <span v-if="posting.jobRoleName">{{ posting.jobRoleName }}</span>
-        <span>{{ careerLabel(posting.careerCondition) }}</span>
-      </p>
-      <DeadlineBadge :end-date="posting.expiresAt" :expired="posting.expired" />
+    <div class="flex items-center gap-2">
+      <span class="text-label font-semibold text-ink-soft">{{ posting.company }}</span>
+      <BaseChip v-if="posting.jobRoleName">{{ posting.jobRoleName }}</BaseChip>
+      <BaseChip v-if="matchText" tone="strong">{{ matchText }}</BaseChip>
+      <DeadlineBadge class="ml-auto" :end-date="posting.expiresAt" :expired="posting.expired" />
     </div>
-    <h2 class="font-heading text-md font-semibold break-words text-ink">
+    <h2 class="font-heading text-lg break-words text-ink">
       <!-- 카드 어디를 눌러도 상세로 가도록 링크를 카드 전체로 넓힌다(after 가상 요소). -->
       <RouterLink
         class="text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none"
@@ -65,10 +52,23 @@ const matchText = computed(() =>
         {{ posting.title }}
       </RouterLink>
     </h2>
-    <p v-if="summary.length" class="text-sm break-words text-ink-soft">
-      {{ summary.join(' · ') }}
-    </p>
+    <div v-if="groups.length" class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+      <template v-for="(group, i) in groups" :key="group.type">
+        <span
+          :class="['text-xs font-bold whitespace-pre', LABEL_TONES[group.type], i > 0 && 'ml-2']"
+        >
+          {{ group.label }}
+        </span>
+        <BaseChip
+          v-for="name in group.names"
+          :key="name"
+          :tone="group.type === 'PREFERRED' ? 'primary' : 'neutral'"
+        >
+          {{ name }}
+        </BaseChip>
+        <BaseChip v-if="group.rest" tone="neutral">+{{ group.rest }}</BaseChip>
+      </template>
+    </div>
     <p v-else class="text-sm text-ink-muted">요구 역량을 검수하고 있어요</p>
-    <p v-if="matchText" class="text-xs font-semibold text-primary-800">{{ matchText }}</p>
   </BaseCard>
 </template>

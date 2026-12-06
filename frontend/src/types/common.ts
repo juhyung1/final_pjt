@@ -5,4 +5,11 @@ export interface Option<T extends string | number> {
   value: T
   label: string
   count?: number
+  disabled?: boolean
+}
+
+/** 달력 칸에 붙는 한 줄 표시(예: "마감 3건"). tone 은 색이다. */
+export interface CalendarMark {
+  text: string
+  tone: 'danger' | 'primary' | 'warning'
 }

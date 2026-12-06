@@ -6,6 +6,6 @@ export const scheduleRoutes: RouteRecordRaw[] = [
     path: '/schedules',
     name: 'Schedules',
     component: () => import('@/views/schedule/ScheduleView.vue'),
-    meta: { auth: true, footer: 'notice' },
+    meta: { auth: true, footer: 'notice', tint: true },
   },
 ]

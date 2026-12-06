@@ -139,7 +139,7 @@ const routes: RouteRecordRaw[] = [
     path: '/postings/:id',
     name: 'PostingDetail',
     component: () => import('@/views/job/PostingDetailView.vue'),
-    meta: { footer: 'notice' },
+    meta: { footer: 'notice', tint: true },
   },
   ...coverLetterRoutes,
   ...scheduleRoutes,

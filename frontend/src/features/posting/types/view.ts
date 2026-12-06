@@ -7,7 +7,7 @@ export interface PostingFilters {
   jobRoleId: string
   skillId: string
   skillName: string
-  requirementType: Extract<RequirementType, 'REQUIRED'> | ''
+  requirementType: Extract<RequirementType, 'REQUIRED' | 'PREFERRED'> | ''
   competencyId: string
   competencyName: string
   career: Exclude<CareerCondition, 'ANY'> | ''

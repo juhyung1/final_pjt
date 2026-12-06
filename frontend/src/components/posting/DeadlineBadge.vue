@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { daysLeft } from '@/api/postings'
 import BaseChip from '@/components/common/BaseChip.vue'
 
-// 마감 표시 배지: 상시 채용 · D-n · D-day · 마감됨. 3일 이내는 눈에 띄는 색, 마감됨은 흐린 색이다.
+// 마감 표시 배지: 상시 채용 · D-n · D-day · 마감됨. Figma 칩: 7일 이내(D-7)는 연한 빨강(danger), 그 밖(D-12 …)·상시·마감됨은 중립색이다.
 // 색만으로 구분하지 않고 글자도 함께 보여 준다.
 interface Props {
   endDate?: string | null
@@ -11,6 +11,8 @@ interface Props {
   // (서버는 서울 날짜, 기기는 자기 날짜라 자정 무렵 하루가 어긋날 수 있다). null 이면 날짜로만 계산한다.
   expired?: boolean | null
 }
+
+const URGENT_DAYS = 7
 
 const { endDate = null, expired = null } = defineProps<Props>()
 
@@ -31,7 +33,7 @@ const tone = computed(() => {
   if (expired === true) return 'neutral'
   const days = left.value
   if (days === null || days < 0) return 'neutral'
-  return days <= 3 ? 'notice' : 'primary'
+  return days <= URGENT_DAYS ? 'danger' : 'neutral'
 })
 </script>
 

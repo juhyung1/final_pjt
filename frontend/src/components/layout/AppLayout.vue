@@ -24,9 +24,12 @@ const auth = useAuthStore()
       본문으로 건너뛰기
     </a>
     <AppHeader />
-    <main id="main" class="container flex-1 pt-9 pb-14">
-      <RouterView />
-    </main>
+    <!-- meta.tint 인 화면(공고 상세·자소서·내 일정)은 Figma 가 본문 바탕을 bg(#f7f8fb)로 깐다. 상단바·푸터는 흰색 그대로. -->
+    <div :class="cn('flex-1', route.meta.tint === true && 'bg-bg')">
+      <main id="main" class="container pt-9 pb-14">
+        <RouterView />
+      </main>
+    </div>
     <AppFooter />
     <template v-if="auth.isLoggedIn">
       <AppMobileTabBar />

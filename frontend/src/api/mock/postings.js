@@ -697,7 +697,11 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
     .toLowerCase()
   const skillId = params.skillId ? Number(params.skillId) : null
   const competencyId = params.competencyId ? Number(params.competencyId) : null
-  const requiredOnly = params.requirementType === 'REQUIRED'
+  // 우대만(PREFERRED)은 서버가 아직 받지 않는 값이라 화면 확인용으로만 mock 이 처리한다(백엔드 추가 필요 (B)).
+  const typeOnly =
+    params.requirementType === 'REQUIRED' || params.requirementType === 'PREFERRED'
+      ? params.requirementType
+      : ''
 
   const rows = postings
     .filter((p) => includeExpired || !isExpired(p, today))
@@ -715,7 +719,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
       (p) =>
         skillId === null ||
         p.requirements.some(
-          (r) => r.skillId === skillId && (!requiredOnly || r.requirementType === 'REQUIRED'),
+          (r) => r.skillId === skillId && (!typeOnly || r.requirementType === typeOnly),
         ),
     )
     // 역량 필터: 요구 역량이 그 역량이면 통과한다. mock 은 역량 id 가 기술 id 와 같아 요구 항목의 competencyId 만 본다.
