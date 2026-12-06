@@ -39,3 +39,4 @@
 | 2026-12-06 | [Figma 기반 재작업 0단계: Jalnan 2 웹폰트 호스팅, 토큰 이름 정리, cn 테스트, 상단바 높이, 링크 안 버튼, 에셋 배경, 라디오 임의 값](2026-12-06-Figma-기반-재작업-0단계.md) | 브랜치 feature/frontend-ts-tailwind-setup · 방식을 바꾼 것과 고친 것 7건 |
 | 2026-12-06 | [Figma 기반 재작업 1구간: 온보딩 모달, 임의 값 격자, 프레임 값 버튼·입력칸, 프레임 문구 불일치, Vite 잠금](2026-12-06-Figma-1구간-경험-체크인.md) | 브랜치 feature/frontend-ts-tailwind-setup · 방식을 바꾼 것과 고친 것 5건 |
 | 2026-12-06 | [Figma 기반 재작업 2구간: 진행 기록 size 50, 열린 채 마운트되는 모달 포커스, 360px 넘침, 실험 제안 직무 전달, 개발 메모 박스, 중단 사유 필수](2026-12-06-Figma-2구간-분석-실험.md) | 브랜치 feature/frontend-ts-tailwind-setup · 고친 것 7건 |
+| 2026-12-06 | [Figma 결정 반영·임시 UI: CRLF 일괄 치환, 알림을 실제 API 로, 임의 값 교체, 확인 도구 키 입력, 토큰 삭제 테스트, node 테스트 가져오기](2026-12-06-Figma-결정-반영-임시-UI.md) | 브랜치 feature/frontend-ts-tailwind-setup · 방식을 바꾼 것과 고친 것 6건 |
