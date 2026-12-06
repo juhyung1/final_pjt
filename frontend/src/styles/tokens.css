@@ -116,6 +116,7 @@
   --ds-color-dot-hold: #b8c3d1; /* 보류 직무 점(S-10) */
   --ds-color-table-hl: #f2f7fd; /* 전후 비교 표에서 이 실험 직무의 행(S-16) */
   --ds-color-tab-idle: #94aaca; /* 모바일 하단 탭바에서 현재가 아닌 탭의 아이콘 */
+  --ds-color-ink-on: #d9e7f7; /* 어두운 면(로그인 브랜드 면) 위의 설명 글자 */
 
   /* ─── Figma 변수: 글자 크기 (직무실험실 / Tokens, font-size/*) ─────────────── */
   --ds-font-size-xs: 0.75rem; /* 12px */
@@ -132,10 +133,13 @@
   --ds-font-size-body-md: 0.9375rem; /* 15px 부제·날짜 */
   --ds-font-size-title-sm: 1.0625rem; /* 17px 카드 제목 */
   --ds-font-size-title-md: 1.3125rem; /* 21px 실험 목록 행 제목(S-13) */
+  --ds-font-size-title-card: 1.1875rem; /* 19px 홈·마이페이지 카드 제목(S-05·S-03) */
   --ds-font-size-title-lg: 1.25rem; /* 20px 확인창 제목·목록 행 끝 › */
   --ds-font-size-display: 2.125rem; /* 34px 화면 제목 */
+  --ds-font-size-greeting: 2.5rem; /* 40px 홈 인사 제목(S-05) */
   --ds-font-size-hero: 2.6875rem; /* 43px 진행 기록 화면 제목(WF28) */
   --ds-font-size-hero-lg: 2.8125rem; /* 45px 진행 기록 선택값(WF28) */
+  --ds-font-size-hero-xl: 3.3125rem; /* 53px 로그인 브랜드 면 제목(S-01) */
   --ds-font-size-landing: 4.25rem; /* 68px 랜딩 첫 화면 제목(WF01, 줄 높이 82) */
   --ds-font-size-landing-sm: 2.75rem; /* 44px 랜딩 구역 제목(WF01) */
 

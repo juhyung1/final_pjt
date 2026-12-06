@@ -29,6 +29,11 @@ export type IconName =
   | 'ai-success'
   | 'ai-fail'
   | 'deadline'
+  | 'flask'
+  | 'activity'
+  | 'star'
+  | 'check'
+  | 'monitor'
 
 const p = (d: string): IconShape => ({ kind: 'path', d })
 
@@ -154,5 +159,37 @@ export const ICONS: Record<IconName, IconDef> = {
     size: 20,
     strokeWidth: 1.6,
     shapes: [p('M3 5H17V17H3V5Z'), p('M3 8.5H17'), p('M7 3V6'), p('M13 3V6')],
+  },
+  // 홈 바로가기·관심 공고·체크인 카드 아이콘(S-05). 20×20 선 아이콘, 별은 채움.
+  flask: {
+    size: 20,
+    strokeWidth: 1.6,
+    shapes: [p('M7.5 2.5H12.5'), p('M8.5 2.5V8L4 16.5H16L11.5 8V2.5'), p('M6 12.5H14')],
+  },
+  activity: {
+    size: 20,
+    strokeWidth: 1.6,
+    shapes: [p('M2 10H5.5L8 4.5L12 15.5L14.5 10H18')],
+  },
+  star: {
+    size: 24,
+    strokeWidth: 1.5,
+    shapes: [
+      {
+        kind: 'path',
+        d: 'M12 3.2L14.6 8.7L20.6 9.5L16.2 13.7L17.3 19.7L12 16.8L6.7 19.7L7.8 13.7L3.4 9.5L9.4 8.7L12 3.2Z',
+        fill: true,
+      },
+    ],
+  },
+  check: {
+    size: 16,
+    strokeWidth: 2,
+    shapes: [p('M3.5 8.5L6.5 11.5L12.5 4.5')],
+  },
+  monitor: {
+    size: 20,
+    strokeWidth: 1.6,
+    shapes: [p('M2.5 3.5H17.5V13.5H2.5V3.5Z'), p('M7 17H13'), p('M10 13.5V17')],
   },
 }

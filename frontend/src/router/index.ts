@@ -19,7 +19,7 @@ const routes: RouteRecordRaw[] = [
     path: '/login',
     name: 'Login',
     component: () => import('@/views/auth/LoginView.vue'),
-    meta: { guestOnly: true, footer: 'notice' },
+    meta: { guestOnly: true, footer: 'notice', bleed: true },
   },
   {
     path: '/signup',
@@ -175,6 +175,7 @@ const routes: RouteRecordRaw[] = [
     path: '/shared/:token',
     name: 'SharedResult',
     component: () => import('@/views/share/SharedResultView.vue'),
+    meta: { header: 'minimal' },
   },
   {
     path: '/admin/postings',

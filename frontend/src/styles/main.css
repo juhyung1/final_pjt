@@ -120,6 +120,7 @@
   --color-dot-hold: var(--ds-color-dot-hold);
   --color-table-hl: var(--ds-color-table-hl);
   --color-tab-idle: var(--ds-color-tab-idle);
+  --color-ink-on: var(--ds-color-ink-on);
 
   /* Tailwind preflight 가 html 에 쓰는 기본 글꼴 */
   --default-font-family: var(--ds-font-body);
@@ -158,14 +159,20 @@
   --text-title-sm--line-height: var(--ds-leading-body);
   --text-title-md: var(--ds-font-size-title-md);
   --text-title-md--line-height: var(--ds-leading-body);
+  --text-title-card: var(--ds-font-size-title-card);
+  --text-title-card--line-height: var(--ds-leading-body);
   --text-title-lg: var(--ds-font-size-title-lg);
   --text-title-lg--line-height: var(--ds-leading-body);
   --text-display: var(--ds-font-size-display);
   --text-display--line-height: var(--ds-leading-body);
+  --text-greeting: var(--ds-font-size-greeting);
+  --text-greeting--line-height: 1.2;
   --text-hero: var(--ds-font-size-hero);
   --text-hero--line-height: 1.14;
   --text-hero-lg: var(--ds-font-size-hero-lg);
   --text-hero-lg--line-height: 1.14;
+  --text-hero-xl: var(--ds-font-size-hero-xl);
+  --text-hero-xl--line-height: 1.14;
   --text-landing: var(--ds-font-size-landing);
   --text-landing--line-height: 1.2;
   --text-landing-sm: var(--ds-font-size-landing-sm);

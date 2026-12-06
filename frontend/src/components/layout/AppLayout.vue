@@ -25,8 +25,12 @@ const auth = useAuthStore()
     </a>
     <AppHeader />
     <!-- meta.tint 인 화면(공고 상세·자소서·내 일정)은 Figma 가 본문 바탕을 bg(#f7f8fb)로 깐다. 상단바·푸터는 흰색 그대로. -->
-    <div :class="cn('flex-1', route.meta.tint === true && 'bg-bg')">
-      <main id="main" class="container pt-9 pb-14">
+    <!-- meta.bleed 인 화면(로그인)은 본문 너비 제한 없이 화면 끝까지 쓴다(왼쪽 브랜드 면이 가장자리에 붙는다). -->
+    <div :class="cn('flex flex-1 flex-col', route.meta.tint === true && 'bg-bg')">
+      <main v-if="route.meta.bleed === true" id="main" class="flex flex-1 flex-col">
+        <RouterView />
+      </main>
+      <main v-else id="main" class="container pt-9 pb-14">
         <RouterView />
       </main>
     </div>
