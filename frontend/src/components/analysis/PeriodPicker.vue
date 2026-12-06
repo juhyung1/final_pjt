@@ -13,7 +13,7 @@ import BaseOptionGroup from '@/components/common/BaseOptionGroup.vue'
 import type { AnalysisPeriod } from '@/types/analysis'
 import type { Option } from '@/types/common'
 
-// 분석 기간 고르기(Figma "분석 기간"): 최근 7·14·30일 바로 고르기 + 직접 지정, 오른쪽에 날짜 칸 두 개.
+// 분석 기간 고르기(제목은 "새로 분석할 기간", 2026-12-06 팀 결정으로 #272 문구 유지): 최근 7·14·30일 바로 고르기 + 직접 지정, 오른쪽에 날짜 칸 두 개.
 // 날짜 칸은 늘 보이고 지금 기간을 보여 준다. 칸을 고치면 "직접 지정"으로 바뀐다. 기본은 최근 14일이다.
 type Mode = number | 'custom'
 
@@ -70,8 +70,8 @@ const hint = `기본은 오늘까지 최근 ${DEFAULT_PERIOD_DAYS}일 · 직접 
     class="m-0 flex min-w-0 flex-wrap items-center gap-3 border-0 p-0 disabled:opacity-60"
     :disabled="disabled"
   >
-    <legend class="sr-only">분석 기간</legend>
-    <span class="text-label font-semibold text-ink" aria-hidden="true">분석 기간</span>
+    <legend class="sr-only">새로 분석할 기간</legend>
+    <span class="text-label font-semibold text-ink" aria-hidden="true">새로 분석할 기간</span>
     <BaseOptionGroup
       v-model="mode"
       :options="options"

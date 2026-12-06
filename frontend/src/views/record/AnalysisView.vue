@@ -74,6 +74,7 @@ const openRoleCard = () =>
     <!-- 분석 기간: 기록이 있을 때만 보인다. 분석하기·다시 분석이 이 기간으로 요청한다. -->
     <BaseCard v-if="loaded && !error && (analysis || hasRecords !== false)" padding="xs">
       <PeriodPicker v-model="selectedPeriod" :error="periodError" :disabled="running" />
+      <p class="mt-2 text-sm text-text-muted">고른 기간은 다시 분석할 때 적용돼요</p>
     </BaseCard>
 
     <div v-if="loading && !loaded" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
