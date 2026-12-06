@@ -43,6 +43,7 @@
 - 버튼·입력칸 값이 Figma 안에서 충돌하면 **컴포넌트 세트 값**을 따른다(사용자 결정). `BaseButton` 은 세트의 `sm·md·lg`(모서리 8, 안쪽 여백 12×4·16×8·24×12, 글자 14·16·18)와 `primary·secondary·ghost·danger`(+ 검은 글자 `plain`)만 쓴다. 입력칸(`BaseInput` 계열, `utils/field.ts`)은 모서리 8·안쪽 여백 12×8·글자 16·테두리 `border-strong`·라벨 14. 옛 `size="frame"`·`"frame-sm"`·`"frame-lg"`와 `variant="outline"`·`"outline-danger"`, 모서리 9 토큰은 없앴다. 근거는 [결정 반영 기록](../docs/inji0212/changes/2026-12-06-Figma-결정-반영-임시-UI.md).
 - 본문 최대 너비는 `--ds-size-container-max` 1200 하나다(최종 화면 1200 폭 블록 127곳, 1280 은 0곳). `.container` 는 여기에 좌우 여백 120 둘을 더한 1440 이 최대다. 색은 원색(`--ds-color-blue-200`, tokens.css 안에서만)과 의미 이름(`primary-100`, 클래스는 이것만 쓴다) 두 층이고 의미 이름은 `var()` 로 원색을 가리키기만 한다.
 - 2구간에서 모달에 `size="dialog"`(380, 입력 모달), 칩에 `tone="danger-inverse"`, 카드에 `padding="xs"`·`gap="md"`, 입력칸에 `suffix`, 보기 전환에 `BaseToggleGroup` 을 더했다. 근거는 [2구간 기록](../docs/inji0212/changes/2026-12-06-Figma-2구간-분석-실험.md).
+- 3구간에서 공통 `BaseSearchBar`(검색 줄)·`BaseMonthCalendar`(월간 달력, `utils/calendar.ts`)·`BaseModal size="form"`(480)·`BaseButton href`(새 탭)를 더했고, 라우트 `meta.tint` 는 본문 바탕을 `bg-bg` 로 깐다(공고 상세·자소서·내 일정). 근거는 [3구간 기록](../docs/inji0212/changes/2026-12-06-Figma-3구간-공고-직무.md).
 - 새 공통 UI 는 `components/common/` 에 만든다. 값은 Figma 컴포넌트 세트(`화면` 페이지)를 따른다. 옛 `components/base/` 는 사용처가 없어져 지웠다.
 - 전역 CSS 는 `@layer base` 안에만 추가한다. 레이어 밖 CSS 는 Tailwind 유틸리티를 이긴다. Tailwind preflight 는 켜져 있다(base 레이어 맨 앞). 그래서 맨 `<button>` 은 글꼴·색을 상속하고 테두리가 없으며, 링크는 밑줄이 없다. 모양은 `BaseButton`·`BaseTextButton`·`BaseCloseButton`·`BaseCheckbox`·`BaseRadio` 를 쓴다.
 - 헤더 높이처럼 같은 값을 클래스와 CSS 변수에 이중으로 적지 않는다.
