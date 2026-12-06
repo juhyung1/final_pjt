@@ -1,4 +1,4 @@
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
@@ -31,25 +31,27 @@ export function useMyPage() {
     jobRoleIds: [],
   })
   const profile = reactive(emptyProfileForm())
+  const userId = computed(() => auth.user?.id ?? 0)
   const roles = ref<JobRole[]>([])
   const accountLoaded = ref(false)
   const profileLoaded = ref(false)
   const rolesLoaded = ref(false)
   const legacyGoal = ref('')
-  const message = ref('')
+  // 마지막으로 저장에 성공한 영역. 그 카드에만 "저장했어요"가 보인다.
+  const savedSection = ref<'account' | 'profile' | 'roles' | ''>('')
   const error = ref('')
 
   const showWithdrawal = ref(false)
   const password = ref('')
   const withdrawing = ref(false)
 
-  // 저장 동작을 감싼다: 이전 안내를 지우고, 성공하면 "저장했어요.", 실패하면 서버 문구를 보여 준다.
-  async function run(action: () => Promise<unknown>) {
-    message.value = ''
+  // 저장 동작을 감싼다: 이전 안내를 지우고, 성공하면 그 영역 카드에 "저장했어요", 실패하면 서버 문구를 보여 준다.
+  async function run(section: 'account' | 'profile' | 'roles', action: () => Promise<unknown>) {
+    savedSection.value = ''
     error.value = ''
     try {
       await action()
-      message.value = '저장했어요.'
+      savedSection.value = section
     } catch (e) {
       error.value = toApiError(e).message
     }
@@ -91,7 +93,7 @@ export function useMyPage() {
 
   function saveAccount() {
     if (!accountLoaded.value) return
-    return run(async () => {
+    return run('account', async () => {
       const data = await updateMyAccount({
         nickname: account.nickname,
         learningStage: account.learningStage,
@@ -100,14 +102,20 @@ export function useMyPage() {
     })
   }
 
+  /** 학습 단계 카드에서 칸을 눌렀을 때: 단계만 바꿔 내 정보와 같이 저장한다. */
+  function changeStage(stage: string) {
+    account.learningStage = stage
+    return saveAccount()
+  }
+
   function saveProfile() {
     if (!profileLoaded.value) return
-    return run(() => saveMyProfile(profileToPayload(profile)))
+    return run('profile', () => saveMyProfile(profileToPayload(profile)))
   }
 
   function saveRoles() {
     if (!accountLoaded.value || !rolesLoaded.value) return
-    return run(() => saveInterestRoles({ jobRoleIds: account.jobRoleIds }))
+    return run('roles', () => saveInterestRoles({ jobRoleIds: account.jobRoleIds }))
   }
 
   async function withdraw() {
@@ -131,6 +139,7 @@ export function useMyPage() {
   }
 
   return {
+    userId,
     account,
     profile,
     roles,
@@ -138,13 +147,14 @@ export function useMyPage() {
     profileLoaded,
     rolesLoaded,
     legacyGoal,
-    message,
+    savedSection,
     error,
     showWithdrawal,
     password,
     withdrawing,
     logout,
     saveAccount,
+    changeStage,
     saveProfile,
     saveRoles,
     withdraw,
