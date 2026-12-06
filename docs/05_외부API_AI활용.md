@@ -577,12 +577,14 @@ questions 는 3~5개.
 
 ### 3.8 B1 경험→역량 추천 (`SKILL_TAG`)
 
+> 내용 작성: 이인지 (B1 백엔드)
+
 | 항목 | 내용 |
 |---|---|
 | `prompt_version` | `skill-tag-v1` |
 | 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 3000, 도구 없음 |
 | 코드 | [SkillTagPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/SkillTagPrompt.java) · [SkillTagValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/SkillTagValidator.java) |
-| 변경 이력 | 2026-12-07 v1 ([변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md)). 경험 한 건에서 드러난 역량을 역량 사전에서 최대 3개 고르고 수준(1·2)과 이유를 쓴다 |
+| 변경 이력 | 2026-12-05 v1 (#246 머지일, [변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md). 파일 이름의 12-07은 작업 일정으로 지은 이름이라 그대로 둔다). 경험 한 건에서 드러난 역량을 역량 사전에서 최대 3개 고르고 수준(1·2)과 이유를 쓴다 |
 | 호출 | `POST /api/ai-jobs` `{feature: "SKILL_TAG", experienceId}`. 회원만, 하루 한도 20회에 센다. 결과는 `skill_tag_suggestion`에 PENDING으로 저장하고, 사람이 `PATCH /api/experiences/{id}/skill-tags/{suggestionId}`로 수락해야 경험 태그가 된다 |
 
 시스템 프롬프트:
