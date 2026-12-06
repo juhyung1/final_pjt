@@ -317,7 +317,8 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | JL05 | GET | `/api/admin/requirements?reviewStatus=&postingId=&page=&size=` | - | 200 페이지. `reviewStatus` 기본 `PENDING`(`PENDING`·`APPROVED`·`EDITED`·`EXCLUDED`), `postingId` 선택. 공고 id, 요구 id 순 | 임주형 |
 | JL05 | PATCH | `/api/admin/requirements/{id}` | reviewStatus(`APPROVED`·`EDITED`·`EXCLUDED`), competencyId?, skillId?, requirementType?(`REQUIRED`·`PREFERRED`·`UNSPECIFIED`) | 200 / 404 `REQUIREMENT_NOT_FOUND` | 임주형 |
 
-- `requirementType`: `REQUIRED`(DB `REQUIRED`만) · `ANY`(DB `REQUIRED`·`PREFERRED`·`UNSPECIFIED` 전부, 기본). `skillId`를 함께 보낼 때만 적용한다.
+- `skillId`: 반복해서 여러 개를 보낼 수 있다(`skillId=1&skillId=2`, 쉼표 `1,2`도 받는다). 고른 기술을 **모두** 확정된 요구로 가진 공고만 나온다(AND). 같은 id를 반복하면 하나로 센다. 최대 10개이고 넘으면 400 `TOO_MANY_SKILLS`. 하나만 보내는 기존 요청은 그대로 된다 (12/06).
+- `requirementType`: `REQUIRED`(DB `REQUIRED`만) · `PREFERRED`(DB `PREFERRED`만, "우대만") · `ANY`(DB `REQUIRED`·`PREFERRED`·`UNSPECIFIED` 전부, 기본). `skillId`를 함께 보낼 때만 적용하고, 기술이 여러 개면 기술마다 그 기술의 요구 종류에 적용한다(Java 필수 + SQL 필수). 그 밖의 값은 400 `INVALID_REQUIREMENT_TYPE`.
 - `career`: `NEWCOMER` · `EXPERIENCED` · `ANY`. `job_posting.career_condition`도 이 세 값으로 고정한다. `NEWCOMER`·`EXPERIENCED`를 고르면 경력 무관(`ANY`) 공고도 함께 나온다. `career=ANY`나 생략은 거르지 않는다 (12/02 유예린 요청).
 - `competencyId`: 확정된 요구 중 그 역량이 직접 걸렸거나 그 역량에 속한 기술이 걸린 공고만. 공백 분석(JL06)과 같은 역량 판단이라 S-22 "이 역량이 필요한 공고"에 쓴다. `requirementType`은 적용하지 않는다 (12/03).
 - `gapOnly=true`: 내 공백 역량(JL06 공백 분석 결과)이 요구되는 공고만. 로그인 필요, 비회원은 401.
@@ -326,7 +327,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - `includeExpired`: 기본 `false`(마감 공고 숨김). `true`면 마감 공고도 보인다. 통계(JL06·공고 비교)에는 마감 공고도 포함한다.
 - 실시간 탭(`/api/postings/live`)은 NCS `R600020` 고정 + `keyword`만 받는다. 추천순은 적용하지 않는다.
 - 공고 목록(JL03) 페이지: `page` 기본 0, `size` 기본 20(1~50). 로그인이 필요한 조건(`recommended`·`gapOnly`)을 비회원이 보내면 401 `UNAUTHORIZED`. 값 형식 검사가 로그인 확인보다 먼저다.
-- 공고 목록(JL03) 오류: 400 `INVALID_SORT`·`INVALID_CAREER`·`INVALID_REQUIREMENT_TYPE`(`REQUIRED`·`ANY` 밖)·`INVALID_PAGE`.
+- 공고 목록(JL03) 오류: 400 `INVALID_SORT`·`INVALID_CAREER`·`INVALID_REQUIREMENT_TYPE`(`REQUIRED`·`PREFERRED`·`ANY` 밖)·`TOO_MANY_SKILLS`(`skillId` 11개 이상)·`INVALID_PAGE`.
 - 검수(JL05) 오류: 400 `INVALID_REVIEW_STATUS`·`INVALID_REQUIREMENT_TYPE`·`INVALID_PAGE`(목록 `size` 1~50)·`SKILL_NOT_FOUND`·`COMPETENCY_NOT_FOUND`·`SKILL_COMPETENCY_MISMATCH`(기술과 다른 역량을 함께 보냄). `skillId`를 보내면 역량은 그 기술의 역량을 쓰고, `competencyId`만 보내면 기술 없는 요구가 된다.
 - 운영자 공고(JL18) 입력 (12/03 W0-08b 대조, `AdminPostingService` 기준): `title`·`company` 필수 1~255자(앞뒤 공백 제거), `jobRoleId` 필수·있는 직무, `careerCondition`은 `NEWCOMER`·`EXPERIENCED`·`ANY`(POST에서 생략하면 `ANY`), `sourceUrl`은 http(s) 주소 2048자 이하, `publishedAt`·`expiresAt`은 `YYYY-MM-DD`이고 마감일이 게시일보다 빠를 수 없다, `evalSplit`은 `TUNE`·`EVAL`·`NONE`(기본 `NONE`, ERD와 같음). POST에서 생략하거나 null·빈 문자열을 보내면 `NONE`으로 저장한다(12/03, `job_posting.eval_split` NOT NULL 기본 `NONE`). 응답의 `evalSplit`도 null이 아니다. 빈 문자열은 null로 본다. `provider`는 서버가 `MANUAL`로 넣는다.
 - 운영자 공고(JL18) 부분 수정(PATCH): 보낸 필드만 바꾸고 안 보낸 필드는 그대로 둔다. null을 보내면 그 값을 지운다(필수 필드면 400, `evalSplit`은 `NONE`, `careerCondition`은 400). 바꾼 뒤의 공고 전체를 POST와 같은 규칙으로 다시 검사한다.
