@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, shallowRef } from 'vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import { NO_SKIPS, skipClaim, skippedIndexes } from '@/features/posting/coverClaimSkips'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import type { CoverClaim } from '@/types/cover'
 
@@ -15,10 +16,12 @@ interface Props {
   blocking: string
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 defineEmits<{ (e: 'retry'): void }>()
 
-const skipped = ref<number[]>([])
+// 넘긴 카드는 결과마다 따로 기억한다(다시 받으면 새 결과라 처음부터).
+const skips = shallowRef(NO_SKIPS)
+const skipped = computed(() => skippedIndexes(skips.value, props.claims))
 </script>
 
 <template>
@@ -68,7 +71,7 @@ const skipped = ref<number[]>([])
           <BaseButton v-else variant="secondary" size="sm" :to="{ name: 'ExperienceNew' }">
             경험 기록하기
           </BaseButton>
-          <BaseButton variant="ghost" size="sm" @click="skipped.push(i)">넘기기</BaseButton>
+          <BaseButton variant="ghost" size="sm" @click="skips = skipClaim(skips, claims, i)">넘기기</BaseButton>
         </div>
       </article>
     </template>

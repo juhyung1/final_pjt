@@ -3,6 +3,7 @@ import { REQUIREMENT_TYPES } from '@/api/postings'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import SkillPicker from '@/components/posting/SkillPicker.vue'
+import { pickSkill, removeSkill, skillChips } from '@/features/admin/requirementEditSkill'
 import type { CompetencyOption } from '@/types/experience'
 import type { ReviewEditForm } from '@/types/requirement'
 
@@ -35,9 +36,9 @@ defineEmits<{ (e: 'save'): void; (e: 'cancel'): void }>()
         <option v-for="c in competencies" :key="c.id" :value="c.id">{{ c.name }}</option>
       </BaseSelect>
       <SkillPicker
-        :skill-name="form.skill?.name ?? ''"
-        @select="(skill) => (form.skill = skill)"
-        @clear="form.skill = null"
+        :skills="skillChips(form.skill)"
+        @select="(skill) => (form.skill = pickSkill(skill))"
+        @remove="(id) => (form.skill = removeSkill(form.skill, id))"
       />
       <BaseSelect v-model="form.requirementType" label="필수/우대">
         <option v-for="t in REQUIREMENT_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
