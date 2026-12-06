@@ -9,9 +9,10 @@ interface Props {
   options: Option<T>[]
   modelValue: T
   label: string // 스크린 리더용 그룹 이름
+  tone?: 'primary' | 'dark' // dark: 2단 상태 필터(A-02 대기·승인·제외), 눌린 칸이 ink 바탕
 }
+const { tone = 'primary' } = defineProps<Props>()
 
-defineProps<Props>()
 defineEmits<{ (e: 'select', value: T): void }>()
 
 const TAB =
@@ -28,7 +29,9 @@ const TAB =
         cn(
           TAB,
           option.value === modelValue
-            ? 'border-primary-600 bg-primary-600 text-text-inverse'
+            ? tone === 'dark'
+              ? 'border-ink bg-ink text-text-inverse'
+              : 'border-primary-600 bg-primary-600 text-text-inverse'
             : 'border-border bg-surface text-text hover:bg-neutral-100',
         )
       "
