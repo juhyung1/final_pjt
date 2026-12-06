@@ -7,8 +7,9 @@ import type { Experience } from '@/types/experience'
 import { buildActivityPoints, buildPreferencePoints, plotPoints, yMaxOf } from '../points'
 import type { ProgressTab } from '../types/progress'
 
-const PAGE_SIZE = 100
-const MAX_PAGES = 5
+// 백엔드 ExperienceService 가 size 1~50 만 받는다(100 을 보내면 400 INVALID_PAGE). 쪽당 50, 최대 10쪽(500건)까지 읽는다.
+const PAGE_SIZE = 50
+const MAX_PAGES = 10
 
 /**
  * WF28 진행 기록. 경험 기록(GET /experiences)으로 "활동 기록", 체크인(GET /checkins)으로 "작업 선호"를 만든다.

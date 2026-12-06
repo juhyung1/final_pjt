@@ -1,6 +1,7 @@
 // 경험 기록(F1301~F1304)과 역량 선택지의 mock 응답. adapter.js 가 불러 쓴다.
 // 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아간다. 모두 가짜 값이다.
 import { validateExperience } from '../experiences'
+import { parsePageSize } from './pageParams.js'
 
 const competencies = [
   { id: 1, displayName: 'REST API 설계' },
@@ -243,7 +244,9 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
 
   if (method === 'get' && url === '/experiences') {
     const page = Math.max(0, Number(params.page) || 0)
-    const size = Math.max(1, Number(params.size) || 20)
+    // 백엔드(ExperienceService)는 size 가 1~50 이 아니면 400 INVALID_PAGE 를 준다.
+    const size = parsePageSize(params.size)
+    if (size === null) return error(400, 'INVALID_PAGE', 'size 는 1~50 사이여야 해요.')
     const rows = experiences
       .filter((e) => !params.from || e.doneDate >= params.from)
       .filter((e) => !params.to || e.doneDate <= params.to)
