@@ -15,6 +15,7 @@ import java.util.function.IntConsumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,7 @@ import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProposalInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RequirementInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.SkillInsert;
 import com.ssafy.jobslab.domain.ai.mapper.AiJobMapper;
+import com.ssafy.jobslab.domain.notification.event.AiJobFinishedEvent;
 import com.ssafy.jobslab.global.client.ai.AiChatClient;
 import com.ssafy.jobslab.global.client.ai.AiChatClient.AiCompletion;
 import com.ssafy.jobslab.global.client.ai.AiClientException;
@@ -67,11 +69,12 @@ public class AiJobRunner {
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
 	private final TransactionTemplate transaction;
+	private final ApplicationEventPublisher events;
 
 	public AiJobRunner(AiJobMapper aiJobMapper, BriefingPrompt briefingPrompt, ExperimentPrompt experimentPrompt,
 			ExtractPrompt extractPrompt, RetroPrompt retroPrompt, PostingHelperPrompt postingHelperPrompt,
 			CoverDraftPrompt coverDraftPrompt, CoverReviewPrompt coverReviewPrompt, SkillTagPrompt skillTagPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
-			PlatformTransactionManager transactionManager) {
+			PlatformTransactionManager transactionManager, ApplicationEventPublisher events) {
 		this.aiJobMapper = aiJobMapper;
 		this.briefingPrompt = briefingPrompt;
 		this.experimentPrompt = experimentPrompt;
@@ -85,6 +88,7 @@ public class AiJobRunner {
 		this.properties = properties;
 		this.objectMapper = objectMapper;
 		this.transaction = new TransactionTemplate(transactionManager);
+		this.events = events;
 	}
 
 	public void run(long jobId) {
@@ -337,7 +341,11 @@ public class AiJobRunner {
 			} else {
 				aiJobMapper.insertResult(job.id(), body, true);
 			}
-			aiJobMapper.changeStatus(job.id(), "RUNNING", "SUCCEEDED");
+			if (aiJobMapper.changeStatus(job.id(), "RUNNING", "SUCCEEDED") == 1) {
+				// 이 트랜잭션 안에서 발행한다. 알림 리스너는 AFTER_COMMIT 이라 결과·상태가 커밋된 뒤에만 알림이 생기고,
+				// 잠금 실패로 롤백돼 다시 저장하면(retryOnLockFailure) 롤백된 시도의 이벤트는 버려져 한 번만 나간다.
+				events.publishEvent(new AiJobFinishedEvent(job.id(), true));
+			}
 		});
 	}
 
@@ -406,7 +414,10 @@ public class AiJobRunner {
 			return; // 작업 행이 없으면 기록할 곳이 없다. SKILL_TAG 는 경험을 지워도 작업 행을 남기므로(experience_id 만 비운다) 보통 여기 오지 않는다
 		}
 		aiJobMapper.insertCallLog(jobId, tokens, latencyMs, error);
-		aiJobMapper.changeStatus(jobId, "RUNNING", "FAILED");
+		if (aiJobMapper.changeStatus(jobId, "RUNNING", "FAILED") == 1) {
+			// 여기는 트랜잭션 밖이라 위 변경은 이미 커밋돼 있다. 리스너의 fallbackExecution 으로 바로 알림이 만들어진다.
+			events.publishEvent(new AiJobFinishedEvent(jobId, false));
+		}
 	}
 
 	private static int elapsedMs(long startNanos) {

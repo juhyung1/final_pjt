@@ -3,6 +3,7 @@ package com.ssafy.jobslab.domain.community;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import com.ssafy.jobslab.domain.notification.event.UserFollowedEvent;
 import com.ssafy.jobslab.global.auth.CurrentUser;
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
@@ -28,7 +30,10 @@ public class FollowController {
 
     private final JdbcTemplate db;
     private final CurrentUser currentUser;
-    public FollowController(JdbcTemplate db, CurrentUser currentUser) { this.db = db; this.currentUser = currentUser; }
+    private final ApplicationEventPublisher events;
+    public FollowController(JdbcTemplate db, CurrentUser currentUser, ApplicationEventPublisher events) {
+        this.db = db; this.currentUser = currentUser; this.events = events;
+    }
 
     private void requireActive(long id) {
         if (db.queryForObject("SELECT COUNT(*) FROM users WHERE id = ? AND status = 'ACTIVE'", Integer.class, id) == 0)
@@ -70,6 +75,8 @@ public class FollowController {
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_FOLLOWING", "이미 팔로우하고 있어요.");
         }
+        // 새 행이 들어간 경우에만 여기까지 온다(중복은 위에서 409). 알림은 커밋된 뒤 리스너가 만든다.
+        events.publishEvent(new UserFollowedEvent(me, id));
         return ResponseEntity.status(HttpStatus.CREATED).body(status(me, id));
     }
 
