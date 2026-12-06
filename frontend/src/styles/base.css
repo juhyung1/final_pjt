@@ -1,102 +1,39 @@
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html {
-  -webkit-text-size-adjust: 100%;
-}
-
+/*
+ * 전역 기본 스타일. main.css 가 이 파일을 `base` 레이어로 가져오고, 그 앞에 Tailwind preflight 를 둔다.
+ * 그래서 box-sizing·여백 초기화·목록·이미지·버튼과 입력칸의 글꼴 상속은 preflight 가 하고, 여기에는 서비스 기본값만 둔다.
+ * 값은 모두 styles/tokens.css 의 --ds-* 에서 온다.
+ */
 body {
-  margin: 0;
   min-width: 360px;
-  font-family: var(--font-family);
-  font-size: var(--font-size-md);
-  line-height: var(--line-height-base);
-  color: var(--color-text);
-  background: var(--color-bg);
+  font-family: var(--ds-font-body);
+  font-size: var(--ds-font-size-md);
+  line-height: var(--ds-leading-body);
+  color: var(--ds-color-text);
+  background: var(--ds-color-surface);
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 
-h1,
-h2,
-h3,
-h4,
-p {
-  margin: 0;
-}
-
-h1,
-h2,
-h3,
-h4 {
-  line-height: var(--line-height-tight);
-}
-
-h1 {
-  font-size: var(--font-size-2xl);
-}
-
-h2 {
-  font-size: var(--font-size-xl);
-}
-
-h3 {
-  font-size: var(--font-size-lg);
-}
-
 a {
-  color: var(--color-link);
+  color: var(--ds-color-link);
 }
 
-ul,
-ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-img,
-svg {
-  max-width: 100%;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-
-button {
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']) {
   cursor: pointer;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--ds-color-focus);
   outline-offset: 2px;
 }
 
+/* 화면 프레임(1440px)의 콘텐츠 영역: 좌우 여백 120px, 가로가 좁아지면 여백도 줄어 16px 아래로는 내려가지 않는다 */
 .container {
   width: 100%;
-  max-width: var(--container-max);
+  max-width: calc(var(--ds-size-container-max) + 2 * var(--ds-size-page-gutter));
   margin-inline: auto;
-  padding-inline: var(--space-4);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
+  padding-inline: clamp(calc(var(--ds-spacing) * 4), 8.3334vw, var(--ds-size-page-gutter));
 }
 
 @media (prefers-reduced-motion: reduce) {

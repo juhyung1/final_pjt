@@ -1,28 +1,56 @@
-<script setup>
-import { ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import http, { toApiError } from '@/api/http'
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import BaseButton from '@/components/common/BaseButton.vue'
+import BaseEmpty from '@/components/common/BaseEmpty.vue'
+import { usePublicProfile } from '@/features/account/composables/usePublicProfile'
+import FollowListPanel from '@/features/follow/components/FollowListPanel.vue'
+import ProfileActivityCard from '@/features/follow/components/ProfileActivityCard.vue'
+import ProfileHeaderCard from '@/features/follow/components/ProfileHeaderCard.vue'
+import { useFollowButton } from '@/features/follow/composables/useFollowButton'
+import { useFollowList } from '@/features/follow/composables/useFollowList'
 
-const route = useRoute()
-const profile = ref(null)
-const error = ref('')
-watch(() => route.params.id, async (id) => {
-  profile.value = null
-  error.value = ''
-  try { profile.value = (await http.get(`/users/${id}`)).data }
-  catch (e) { error.value = toApiError(e).message }
-}, { immediate: true })
+// S-04 공개 프로필: 위에 프로필 카드(닉네임·팔로워·팔로잉·팔로우 버튼), 아래 왼쪽 공개 활동, 오른쪽 팔로워/팔로잉 목록.
+// 불러오기는 usePublicProfile, 팔로우 버튼은 useFollowButton, 목록은 useFollowList 가 맡는다.
+const router = useRouter()
+const { profile, error, refreshFollow } = usePublicProfile()
+const list = useFollowList(computed(() => profile.value?.id ?? null))
+const follow = useFollowButton(profile, () => {
+  void refreshFollow()
+  void list.reload()
+})
+
+// 이전 화면이 이 사이트 안에 없으면(주소로 바로 들어옴) 커뮤니티로 간다.
+function back() {
+  if (window.history.state?.back) router.back()
+  else void router.push('/community')
+}
 </script>
 
 <template>
-  <section>
-    <p v-if="error" role="alert">{{ error }}</p>
+  <section class="flex flex-col gap-6">
+    <div><BaseButton variant="ghost" size="sm" @click="back">‹ 이전</BaseButton></div>
+    <BaseEmpty v-if="error" title="찾을 수 없어요" :message="error" />
     <template v-else-if="profile">
-      <h1>{{ profile.nickname }}님의 프로필</h1>
-      <h2>공개 활동</h2>
-      <p v-if="!profile.activities?.length">공개 활동이 없어요.</p>
-      <ul v-else><li v-for="post in profile.activities" :key="post.id"><RouterLink :to="`/community/${post.id}`">{{ post.title }}</RouterLink></li></ul>
+      <ProfileHeaderCard
+        :profile="profile"
+        :pending="follow.pending.value"
+        @toggle="follow.toggle"
+      />
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <ProfileActivityCard :activities="profile.activities ?? []" />
+        <FollowListPanel
+          v-model="list.kind.value"
+          :items="list.items.value"
+          :follower-count="profile.followerCount ?? 0"
+          :following-count="profile.followingCount ?? 0"
+          :loading="list.loading.value"
+          :error="list.error.value"
+          :has-more="list.hasMore.value"
+          @more="list.loadMore"
+        />
+      </div>
     </template>
-    <p v-else>불러오는 중이에요.</p>
+    <p v-else class="text-sm text-ink-muted">불러오는 중이에요.</p>
   </section>
 </template>

@@ -68,9 +68,30 @@ const posts = [
 ]
 
 const comments = [
-  { id: 1, postId: 3, authorId: 7, body: '테스트용 멘토 답변이에요. 배포까지 해 본 경험이면 좋아요.', createdAt: '2026-12-01T14:00:00', updatedAt: '2026-12-01T14:00:00' },
-  { id: 2, postId: 3, authorId: 8, body: '테스트용 탈퇴 회원 댓글이에요.', createdAt: '2026-12-01T15:00:00', updatedAt: '2026-12-01T15:00:00' },
-  { id: 3, postId: 1, authorId: 2, body: '테스트용 내 댓글이에요. 수정·삭제할 수 있어요.', createdAt: '2026-11-30T10:00:00', updatedAt: '2026-11-30T10:00:00' },
+  {
+    id: 1,
+    postId: 3,
+    authorId: 7,
+    body: '테스트용 멘토 답변이에요. 배포까지 해 본 경험이면 좋아요.',
+    createdAt: '2026-12-01T14:00:00',
+    updatedAt: '2026-12-01T14:00:00',
+  },
+  {
+    id: 2,
+    postId: 3,
+    authorId: 8,
+    body: '테스트용 탈퇴 회원 댓글이에요.',
+    createdAt: '2026-12-01T15:00:00',
+    updatedAt: '2026-12-01T15:00:00',
+  },
+  {
+    id: 3,
+    postId: 1,
+    authorId: 2,
+    body: '테스트용 내 댓글이에요. 수정·삭제할 수 있어요.',
+    createdAt: '2026-11-30T10:00:00',
+    updatedAt: '2026-11-30T10:00:00',
+  },
 ]
 
 let nextPostId = 5
@@ -91,7 +112,8 @@ function jobRoleName(id) {
 function author(anonymous, authorId) {
   if (anonymous) return null
   const u = users[authorId]
-  if (!u || u.status !== 'ACTIVE') return { id: null, nickname: '탈퇴한 사용자', mentor: false, withdrawn: true }
+  if (!u || u.status !== 'ACTIVE')
+    return { id: null, nickname: '탈퇴한 사용자', mentor: false, withdrawn: true }
   return { id: u.id, nickname: u.nickname, mentor: u.role === 'MENTOR', withdrawn: false }
 }
 
@@ -136,23 +158,56 @@ function commentView(c, userId) {
 function page(rows, params, defaultSize) {
   const p = Number(params.page ?? 0)
   const size = Number(params.size ?? defaultSize)
-  if (!(p >= 0) || !(size >= 1 && size <= 50)) return error(400, 'INVALID_PAGE', 'page 는 0 이상, size 는 1~50 사이로 주세요.')
-  return ok(200, { content: rows.slice(p * size, p * size + size), page: p, size, totalElements: rows.length })
+  if (!(p >= 0) || !(size >= 1 && size <= 50))
+    return error(400, 'INVALID_PAGE', 'page 는 0 이상, size 는 1~50 사이로 주세요.')
+  return ok(200, {
+    content: rows.slice(p * size, p * size + size),
+    page: p,
+    size,
+    totalElements: rows.length,
+  })
 }
 
 /** PostService.validate 와 같은 순서로 확인한다. 통과하면 저장할 값, 아니면 { error } */
 function validate(body, userId) {
-  if (!BOARD_TYPES.includes(body.boardType)) return { error: error(400, 'INVALID_BOARD_TYPE', 'boardType 은 REVIEW·MENTOR_QA·FREE 중 하나로 주세요.') }
+  if (!BOARD_TYPES.includes(body.boardType))
+    return {
+      error: error(
+        400,
+        'INVALID_BOARD_TYPE',
+        'boardType 은 REVIEW·MENTOR_QA·FREE 중 하나로 주세요.',
+      ),
+    }
   if (!String(body.title ?? '').trim() || !String(body.body ?? '').trim()) {
-    return { error: { status: 400, data: { code: 'VALIDATION_FAILED', message: '입력값을 확인해 주세요.', fieldErrors: [], requestId: 'mock' } } }
+    return {
+      error: {
+        status: 400,
+        data: {
+          code: 'VALIDATION_FAILED',
+          message: '입력값을 확인해 주세요.',
+          fieldErrors: [],
+          requestId: 'mock',
+        },
+      },
+    }
   }
-  if (body.boardType === 'REVIEW' && body.jobRoleId == null) return { error: error(400, 'JOB_ROLE_REQUIRED', '실험 후기는 직무를 골라야 해요.') }
-  if (body.jobRoleId != null && !jobRoleName(body.jobRoleId)) return { error: error(404, 'JOB_ROLE_NOT_FOUND', '직무를 찾을 수 없어요.') }
+  if (body.boardType === 'REVIEW' && body.jobRoleId == null)
+    return { error: error(400, 'JOB_ROLE_REQUIRED', '실험 후기는 직무를 골라야 해요.') }
+  if (body.jobRoleId != null && !jobRoleName(body.jobRoleId))
+    return { error: error(404, 'JOB_ROLE_NOT_FOUND', '직무를 찾을 수 없어요.') }
   if (body.experimentId != null) {
     // 실험 mock 은 로그인한 한 사람의 실험이다.
     const exp = listMockExperiments().find((e) => e.id === Number(body.experimentId))
-    if (!exp || userId == null) return { error: error(404, 'EXPERIMENT_NOT_FOUND', '실험을 찾을 수 없어요.') }
-    if (exp.status !== 'COMPLETED') return { error: error(409, 'EXPERIMENT_NOT_COMPLETED', '회고를 마친 실험만 후기에 연결할 수 있어요.') }
+    if (!exp || userId == null)
+      return { error: error(404, 'EXPERIMENT_NOT_FOUND', '실험을 찾을 수 없어요.') }
+    if (exp.status !== 'COMPLETED')
+      return {
+        error: error(
+          409,
+          'EXPERIMENT_NOT_COMPLETED',
+          '회고를 마친 실험만 후기에 연결할 수 있어요.',
+        ),
+      }
   }
   return {
     value: {
@@ -180,8 +235,15 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
 
   if (listMatch && method === 'get') {
     const boardType = params.boardType || null
-    if (boardType && !BOARD_TYPES.includes(boardType)) return error(400, 'INVALID_BOARD_TYPE', 'boardType 은 REVIEW·MENTOR_QA·FREE 중 하나로 주세요.')
-    const keyword = String(params.keyword ?? '').trim().toLowerCase()
+    if (boardType && !BOARD_TYPES.includes(boardType))
+      return error(
+        400,
+        'INVALID_BOARD_TYPE',
+        'boardType 은 REVIEW·MENTOR_QA·FREE 중 하나로 주세요.',
+      )
+    const keyword = String(params.keyword ?? '')
+      .trim()
+      .toLowerCase()
     if (keyword.length > 50) return error(400, 'INVALID_KEYWORD', '검색어는 50자 이하로 주세요.')
     const rows = posts
       .filter((p) => !boardType || p.boardType === boardType)
@@ -196,7 +258,13 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     if (!userId) return needLogin()
     const checked = validate(body, userId)
     if (checked.error) return checked.error
-    const p = { id: nextPostId++, authorId: userId, ...checked.value, createdAt: now(), updatedAt: now() }
+    const p = {
+      id: nextPostId++,
+      authorId: userId,
+      ...checked.value,
+      createdAt: now(),
+      updatedAt: now(),
+    }
     posts.push(p)
     return ok(201, detail(p, userId))
   }
@@ -215,7 +283,8 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     }
     if (method === 'delete') {
       posts.splice(posts.indexOf(p), 1)
-      for (let i = comments.length - 1; i >= 0; i--) if (comments[i].postId === p.id) comments.splice(i, 1)
+      for (let i = comments.length - 1; i >= 0; i--)
+        if (comments[i].postId === p.id) comments.splice(i, 1)
       return ok(204, null)
     }
   }
@@ -232,8 +301,16 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     }
     if (method === 'post') {
       if (!userId) return needLogin()
-      if (!String(body.body ?? '').trim()) return error(400, 'VALIDATION_FAILED', '댓글을 적어 주세요.')
-      const c = { id: nextCommentId++, postId, authorId: userId, body: body.body, createdAt: now(), updatedAt: now() }
+      if (!String(body.body ?? '').trim())
+        return error(400, 'VALIDATION_FAILED', '댓글을 적어 주세요.')
+      const c = {
+        id: nextCommentId++,
+        postId,
+        authorId: userId,
+        body: body.body,
+        createdAt: now(),
+        updatedAt: now(),
+      }
       comments.push(c)
       return ok(201, commentView(c, userId))
     }
@@ -245,7 +322,8 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     if (!c) return error(404, 'COMMENT_NOT_FOUND', '댓글을 찾을 수 없어요.')
     if (c.authorId !== userId) return notAuthor()
     if (method === 'patch') {
-      if (!String(body.body ?? '').trim()) return error(400, 'VALIDATION_FAILED', '댓글을 적어 주세요.')
+      if (!String(body.body ?? '').trim())
+        return error(400, 'VALIDATION_FAILED', '댓글을 적어 주세요.')
       Object.assign(c, { body: body.body, updatedAt: now() })
       return ok(200, commentView(c, userId))
     }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { showInterestRoleHint } from '../src/api/postingListRules.js'
+import { showInterestRoleHint } from '../src/api/postingListRules.ts'
 
 const src = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -23,16 +23,19 @@ test('S-19 추천순 안내: 관심 직무를 아직 모르면(불러오는 중�
 
 test('S-19 화면: 안내 문구는 hint 요소 하나이고 마이페이지로 잇는다', () => {
   const view = src('../src/views/job/PostingListView.vue')
-  assert.match(view, /<p v-if="interestHint" class="hint">/)
+  // Figma 이관 뒤: scoped .hint 대신 Tailwind 토큰 클래스, 로직은 useInterestRoleHint 로 옮김.
+  assert.match(view, /<p v-if="interestHint"/)
   assert.match(view, /관심 직무를 고르면 그 직무 공고를 먼저 보여 드려요/)
-  assert.match(view, /<RouterLink :to="\{ name: 'MyPage' \}">/)
+  assert.match(view, /<RouterLink :to="\{ name: 'MyPage' \}"/)
 })
 
+// 2026-12-06 팀 결정(유예린): S-10 문구는 master PR #272 를 유지한다.
 test('S-10 화면: 마지막 분석 기간 · 새로 분석할 기간 · 적용 안내가 있다', () => {
   const view = src('../src/views/record/AnalysisView.vue')
+  const header = src('../src/components/analysis/AnalysisHeader.vue')
   const picker = src('../src/components/analysis/PeriodPicker.vue')
-  assert.match(view, /마지막 분석 기간/)
-  assert.match(view, /<p class="hint">고른 기간은 다시 분석할 때 적용돼요<\/p>/)
-  assert.match(picker, /<legend class="period__legend">새로 분석할 기간<\/legend>/)
+  assert.match(header, /마지막 분석 기간/)
+  assert.match(view, /<p class="[^"]*text-text-muted[^"]*">고른 기간은 다시 분석할 때 적용돼요<\/p>/)
+  assert.match(picker, /<legend class="sr-only">새로 분석할 기간<\/legend>/)
   assert.doesNotMatch(picker, /<legend[^>]*>분석 기간<\/legend>/)
 })

@@ -19,7 +19,7 @@ import {
   validateFeedbackBody,
   validateInviteCode,
   validateTeamName,
-} from '../src/api/teamRules.js'
+} from '../src/api/teamRules.ts'
 
 test('초대 코드 글자는 헷갈리는 0·O·1·I 를 뺀 32종이다', () => {
   assert.equal(INVITE_CODE_ALPHABET.length, 32)
@@ -38,7 +38,16 @@ test('초대 코드 검사: 8자·허용 글자만 통과하고 소문자 입력
   assert.equal(validateInviteCode(' abcd2345 '), '')
   assert.match(validateInviteCode(''), /적어 주세요/)
   assert.match(validateInviteCode('   '), /적어 주세요/)
-  for (const bad of ['ABC', 'ABCDEFGHJ', 'ABCDEFG0', 'ABCDEFGO', 'ABCDEFG1', 'ABCDEFGI', 'ABCD EFG', 'ABCD-234']) {
+  for (const bad of [
+    'ABC',
+    'ABCDEFGHJ',
+    'ABCDEFG0',
+    'ABCDEFGO',
+    'ABCDEFG1',
+    'ABCDEFGI',
+    'ABCD EFG',
+    'ABCD-234',
+  ]) {
     assert.match(validateInviteCode(bad), /8자/, `${bad} 는 거절돼야 한다`)
   }
 })
@@ -63,8 +72,16 @@ test('피드백 검사: 공백뿐이면 거절, 500자까지 통과', () => {
 
 test('서버가 내는 팀 오류 코드마다 화면 문구가 있다', () => {
   const codes = [
-    'ALREADY_IN_TEAM', 'TEAM_FULL', 'INVITE_CODE_NOT_FOUND', 'NOT_IN_TEAM', 'ALREADY_SHARED',
-    'EXPERIENCE_NOT_FOUND', 'FEEDBACK_NOT_FOUND', 'OWN_EXPERIENCE', 'NOT_AUTHOR', 'NOT_OWNER',
+    'ALREADY_IN_TEAM',
+    'TEAM_FULL',
+    'INVITE_CODE_NOT_FOUND',
+    'NOT_IN_TEAM',
+    'ALREADY_SHARED',
+    'EXPERIENCE_NOT_FOUND',
+    'FEEDBACK_NOT_FOUND',
+    'OWN_EXPERIENCE',
+    'NOT_AUTHOR',
+    'NOT_OWNER',
   ]
   for (const code of codes) assert.ok(TEAM_ERROR_MESSAGES[code], `${code} 문구가 없다`)
   assert.match(teamErrorMessage({ code: 'TEAM_FULL', message: 'server' }), /정원/)
@@ -84,7 +101,10 @@ test('채택한 피드백만 모은다', () => {
     { id: 2, adopted: false },
     { id: 3, adopted: true },
   ]
-  assert.deepEqual(adoptedFeedbacks(items).map((i) => i.id), [1, 3])
+  assert.deepEqual(
+    adoptedFeedbacks(items).map((i) => i.id),
+    [1, 3],
+  )
   assert.deepEqual(adoptedFeedbacks([]), [])
   assert.deepEqual(adoptedFeedbacks(undefined), [])
 })
@@ -96,9 +116,18 @@ test('내 작업에는 피드백을 쓰지 못하고 남의 작업에는 쓴다'
 })
 
 test('지우기는 쓴 사람만, 채택은 기록 주인만 보인다', () => {
-  assert.deepEqual(feedbackActions({ mine: true }, { isOwner: false }), { canDelete: true, canAdopt: false })
-  assert.deepEqual(feedbackActions({ mine: false }, { isOwner: true }), { canDelete: false, canAdopt: true })
-  assert.deepEqual(feedbackActions({ mine: false }, { isOwner: false }), { canDelete: false, canAdopt: false })
+  assert.deepEqual(feedbackActions({ mine: true }, { isOwner: false }), {
+    canDelete: true,
+    canAdopt: false,
+  })
+  assert.deepEqual(feedbackActions({ mine: false }, { isOwner: true }), {
+    canDelete: false,
+    canAdopt: true,
+  })
+  assert.deepEqual(feedbackActions({ mine: false }, { isOwner: false }), {
+    canDelete: false,
+    canAdopt: false,
+  })
 })
 
 test('팀원 수 문구에 정원이 들어간다', () => {
@@ -113,7 +142,9 @@ function fakeServer(ids) {
     ids,
     page(page, size) {
       return {
-        content: this.ids.slice(page * size, page * size + size).map((experienceId) => ({ experienceId })),
+        content: this.ids
+          .slice(page * size, page * size + size)
+          .map((experienceId) => ({ experienceId })),
         totalElements: this.ids.length,
       }
     },
@@ -160,7 +191,10 @@ test('공유 목록: 중간에 공유가 더해져 쪽이 겹쳐도 다음 클�
 test('공유 목록: 겹치거나 빠져 받은 개수가 전체보다 적어도 "더 보기"가 끝나고 같은 쪽을 되풀이하지 않는다', () => {
   const size = 5
   // 17건이 19건(2건 더해짐, 4쪽)이나 14건(3건 빠짐, 3쪽)으로 바뀐다.
-  for (const [change, expected] of [['add', [1, 2, 3]], ['remove', [1, 2]]]) {
+  for (const [change, expected] of [
+    ['add', [1, 2, 3]],
+    ['remove', [1, 2]],
+  ]) {
     const server = fakeServer(Array.from({ length: 17 }, (_, i) => 17 - i))
     const first = appendSharePage(emptySharePaging(), server.page(0, size), size)
     if (change === 'add') server.ids.unshift(18, 19)
@@ -178,7 +212,11 @@ test('공유 목록: 쪽 번호는 응답이 한 번 올 때마다 하나씩 오
   assert.equal(empty.nextPage, 1)
   assert.equal(hasMoreShares(empty), false)
   // 전체 개수가 알려 준 것보다 쪽이 일찍 비면(그 사이 줄었다) 전체 개수에 못 미쳐도 멈춘다.
-  const shrunk = appendSharePage(emptySharePaging(), { content: [], totalElements: 99 }, SHARE_PAGE_SIZE)
+  const shrunk = appendSharePage(
+    emptySharePaging(),
+    { content: [], totalElements: 99 },
+    SHARE_PAGE_SIZE,
+  )
   assert.equal(hasMoreShares(shrunk), false)
   // totalElements 가 없는 응답은 받은 개수를 전체로 본다.
   const noTotal = appendSharePage(emptySharePaging(), { content: [{ experienceId: 1 }] }, 20)

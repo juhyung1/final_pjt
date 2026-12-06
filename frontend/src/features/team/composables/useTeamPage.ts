@@ -1,0 +1,106 @@
+import { computed, onMounted, ref } from 'vue'
+import { toApiError } from '@/api/http'
+import { getMyTeam, listShares } from '@/api/teams'
+import { SHARE_PAGE_SIZE, appendSharePage, emptySharePaging, hasMoreShares } from '@/api/teamRules'
+import type { ApiError } from '@/types/api'
+import type { Team } from '@/types/team'
+
+/**
+ * S-30 팀 화면의 상태. 팀이 없으면(GET /teams/me 404 NOT_IN_TEAM → getMyTeam 이 null) 팀 만들기·합류를 보이고,
+ * 있으면 팀 정보와 팀에 공유된 작업(내 것 포함)을 쪽 단위로 이어서 받는다. 피드백은 공유 한 줄(TeamSharedItem)이 직접 불러온다.
+ */
+export function useTeamPage() {
+  const loading = ref(true)
+  const loadError = ref<ApiError | null>(null)
+  const team = ref<Team | null>(null)
+
+  // 공유 목록: 받은 항목과 "다음에 요청할 쪽 번호"를 함께 들고 있다(teamRules.appendSharePage).
+  const paging = ref(emptySharePaging())
+  const shares = computed(() => paging.value.items)
+  const shareTotal = computed(() => paging.value.total)
+  const hasMore = computed(() => hasMoreShares(paging.value, SHARE_PAGE_SIZE))
+  const sharesLoading = ref(false)
+  const sharesError = ref<ApiError | null>(null)
+
+  // 번호표: 팀이 바뀌거나 다시 불러온 뒤에 도착한 옛 응답은 버린다.
+  let seq = 0
+  async function load() {
+    const mySeq = ++seq
+    loading.value = true
+    loadError.value = null
+    try {
+      const mine = await getMyTeam()
+      if (mySeq !== seq) return
+      team.value = mine
+      paging.value = emptySharePaging()
+      if (mine) loadShares()
+    } catch (e) {
+      if (mySeq !== seq) return
+      loadError.value = toApiError(e)
+    } finally {
+      if (mySeq === seq) loading.value = false
+    }
+  }
+
+  // 다음 쪽 번호는 중복을 뺀 항목 수로 계산하지 않고 따로 들고 있다. 목록이 중간에 바뀌어 쪽이 겹쳐도
+  // (겹친 항목은 한 번만 남는다) 다음 "더 보기"는 항상 다음 쪽을 부른다. 실패하면 번호가 그대로라 같은 쪽을 다시 부른다.
+  async function loadShares() {
+    const mySeq = seq
+    sharesLoading.value = true
+    sharesError.value = null
+    try {
+      const data = await listShares({ page: paging.value.nextPage, size: SHARE_PAGE_SIZE })
+      if (mySeq !== seq) return
+      paging.value = appendSharePage(paging.value, data, SHARE_PAGE_SIZE)
+    } catch (e) {
+      if (mySeq !== seq) return
+      const err = toApiError(e)
+      // 그 사이 팀을 나갔거나 팀이 없어졌다: 처음부터 다시 본다
+      if (err.status === 404 && err.code === 'NOT_IN_TEAM') load()
+      else sharesError.value = err
+    } finally {
+      if (mySeq === seq) sharesLoading.value = false
+    }
+  }
+
+  // 만들기·합류 성공: 팀을 바로 보이고 공유 목록을 받는다. 값이 없으면 팀 상태가 바뀌었으니 다시 불러온다.
+  function onJoined(joined?: Team | null) {
+    if (!joined) {
+      load()
+      return
+    }
+    seq++
+    team.value = joined
+    paging.value = emptySharePaging()
+    loadShares()
+  }
+
+  function onLeft() {
+    seq++
+    team.value = null
+    paging.value = emptySharePaging()
+  }
+
+  function onCountChanged(experienceId: number, count: number) {
+    const share = shares.value.find((s) => s.experienceId === experienceId)
+    if (share) share.feedbackCount = count
+  }
+
+  onMounted(load)
+
+  return {
+    loading,
+    loadError,
+    team,
+    shares,
+    shareTotal,
+    hasMore,
+    sharesLoading,
+    sharesError,
+    load,
+    loadShares,
+    onJoined,
+    onLeft,
+    onCountChanged,
+  }
+}

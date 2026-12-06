@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import { computed, shallowRef } from 'vue'
+import AiStatus from '@/components/ai/AiStatus.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import BaseChip from '@/components/common/BaseChip.vue'
+import { NO_SKIPS, skipClaim, skippedIndexes } from '@/features/posting/coverClaimSkips'
+import type { AiJobError, AiJobStatus } from '@/types/ai'
+import type { CoverClaim } from '@/types/cover'
+
+// S-32 오른쪽 "첨삭 N건"(너비 360): 카드마다 "근거 부족" 칩 · 인용(노란 왼쪽 선) · 이유 · 버튼 둘(경험 보기 / 넘기기).
+// 서버가 문장별로 짚어 준 claims 를 그대로 보여 주고, "넘기기"는 화면에서만 카드를 접는다.
+interface Props {
+  claims: CoverClaim[]
+  status: AiJobStatus
+  statusError: (AiJobError & { message: string }) | null
+  blocking: string
+}
+
+const props = defineProps<Props>()
+defineEmits<{ (e: 'retry'): void }>()
+
+// 넘긴 카드는 결과마다 따로 기억한다(다시 받으면 새 결과라 처음부터).
+const skips = shallowRef(NO_SKIPS)
+const skipped = computed(() => skippedIndexes(skips.value, props.claims))
+</script>
+
+<template>
+  <section class="flex w-full shrink-0 flex-col gap-3 lg:w-90" aria-label="첨삭">
+    <h2 class="font-heading text-title-lg text-ink">
+      첨삭 {{ claims.filter((_, i) => !skipped.includes(i)).length }}건
+    </h2>
+    <p v-if="blocking" class="rounded-row bg-chip-neutral p-3 text-sm text-ink" role="alert">
+      {{ blocking }}
+    </p>
+    <AiStatus
+      v-else-if="status !== 'idle' && status !== 'succeeded'"
+      :status="status"
+      :error="statusError"
+      @retry="$emit('retry')"
+    >
+      첨삭이 안 돼도 쓴 글은 그대로 남아 있어요.
+    </AiStatus>
+    <p v-else-if="status === 'idle'" class="text-sm text-text-muted">
+      초안이나 내 글이 있으면 "첨삭 받기"로 문장마다 근거가 있는지 확인해 드려요.
+    </p>
+    <p v-else-if="claims.length === 0" class="text-sm text-text-muted">
+      짚을 문장이 없어요. 글이 경험 기록과 잘 맞아요.
+    </p>
+
+    <template v-for="(claim, i) in claims" :key="i">
+      <article
+        v-if="!skipped.includes(i)"
+        class="flex flex-col items-start gap-2.5 rounded-lg border border-line-card bg-surface p-4"
+      >
+        <BaseChip tone="notice" shape="pill">근거 부족</BaseChip>
+        <blockquote
+          class="m-0 border-l-3 border-amber-400 pl-3 text-sm font-semibold break-words text-ink"
+        >
+          “{{ claim.quote }}”
+        </blockquote>
+        <p class="text-sm break-words text-ink">{{ claim.reason }}</p>
+        <div class="flex items-center gap-3">
+          <BaseButton
+            v-if="claim.experiences.length"
+            variant="secondary"
+            size="sm"
+            :to="{ name: 'ExperienceDetail', params: { id: claim.experiences[0].id } }"
+          >
+            경험 보기
+          </BaseButton>
+          <BaseButton v-else variant="secondary" size="sm" :to="{ name: 'ExperienceNew' }">
+            경험 기록하기
+          </BaseButton>
+          <BaseButton variant="ghost" size="sm" @click="skips = skipClaim(skips, claims, i)">넘기기</BaseButton>
+        </div>
+      </article>
+    </template>
+  </section>
+</template>

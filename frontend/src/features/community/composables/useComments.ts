@@ -1,0 +1,207 @@
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { toApiError } from '@/api/http'
+import { createComment, deleteComment, listComments, updateComment } from '@/api/posts'
+import type { ApiError } from '@/types/api'
+import type { PostComment } from '@/types/community'
+
+const COMMENT_PAGE = 50
+
+/**
+ * S-24 댓글 목록과 쓰기·고치기·지우기 상태. 글이 바뀌면 이 상태를 쓰는 컴포넌트가 다시 만들어지므로
+ * (PostDetailView 가 글을 새로 불러오는 동안 댓글 영역을 치운다) 화면을 떠난 뒤 도착한 응답은 seq 로 버린다.
+ */
+export function useComments(postId: () => string) {
+  const comments = ref<PostComment[]>([])
+  const commentTotal = ref(0)
+  const commentsLoading = ref(false)
+  const commentsError = ref<ApiError | null>(null)
+  const hasMoreComments = computed(() => comments.value.length < commentTotal.value)
+
+  // 화면을 떠난 뒤 도착한 응답이 상태를 바꾸지 않게 한다.
+  let seq = 0
+  onBeforeUnmount(() => {
+    seq++
+  })
+
+  // 다음 쪽 번호는 "지금까지 받은 개수"로 정한다. 댓글을 지우거나 쓰면 서버 쪽 위치(offset)가 밀리므로,
+  // 쪽 번호를 따로 들고 있으면 한 개를 건너뛰거나 빈 쪽만 계속 부른다. 겹쳐 받은 댓글은 id 로 한 번만 남긴다.
+  // 댓글을 쓰거나 고치거나 지우면 commentsVer 를 올린다. 그 사이 받던 댓글 목록 응답은 요청 전 목록(base)을
+  // 바탕으로 만든 것이라 방금 바꾼 내용을 되돌리므로 버린다("더 보기"를 다시 누르면 지금 목록 기준으로 받는다).
+  // 버린 것이 첫 목록(reset)이면 기존 댓글을 아예 못 보게 되므로 지금 상태로 첫 목록을 다시 받는다.
+  let commentsVer = 0
+  // 목록 응답을 화면에 반영한 횟수. 댓글 등록 중에 목록이 반영됐으면 그 목록에 새 댓글이 이미 들어 있을 수 있다.
+  let readsDone = 0
+  async function loadComments(reset = false) {
+    const mySeq = seq
+    const myVer = reset ? ++commentsVer : commentsVer
+    const base = reset ? [] : comments.value
+    let reloadFirst = false
+    commentsLoading.value = true
+    commentsError.value = null
+    try {
+      const data = await listComments(postId(), {
+        page: Math.floor(base.length / COMMENT_PAGE),
+        size: COMMENT_PAGE,
+      })
+      if (mySeq !== seq) return
+      if (myVer !== commentsVer) {
+        reloadFirst = reset
+        return
+      }
+      const seen = new Set(base.map((c) => c.id))
+      comments.value = [...base, ...data.content.filter((c) => !seen.has(c.id))]
+      commentTotal.value = data.totalElements ?? comments.value.length
+      readsDone++
+    } catch (e) {
+      if (mySeq !== seq) return
+      if (myVer !== commentsVer) {
+        reloadFirst = reset
+        return
+      }
+      commentsError.value = toApiError(e)
+    } finally {
+      if (mySeq === seq) {
+        commentsLoading.value = false
+        if (reloadFirst) loadComments(true)
+      }
+    }
+  }
+  onMounted(() => loadComments(true))
+
+  // --- 댓글 쓰기 ---
+  const newComment = ref('')
+  const commentSaving = ref(false)
+  const commentError = ref('')
+
+  async function onAddComment() {
+    const body = newComment.value
+    if (!body.trim()) {
+      commentError.value = '댓글을 적어 주세요.'
+      return
+    }
+    const mySeq = seq
+    const myReads = readsDone
+    commentSaving.value = true
+    commentError.value = ''
+    try {
+      const created = await createComment(postId(), body)
+      if (mySeq !== seq) return
+      commentsVer++
+      if (readsDone !== myReads) {
+        // 기다리는 동안 목록이 반영됐으면 새 댓글이 이미 목록·총 개수에 들어 있는지 알 수 없다. 서버 기준으로 다시 받는다.
+        loadComments(true)
+      } else if (!comments.value.some((c) => c.id === created.id)) {
+        // 오래된 순 목록이라 끝까지 불러왔을 때만 바로 붙인다. 아니면 개수만 늘리고 "더 보기"로 본다.
+        if (!hasMoreComments.value) comments.value = [...comments.value, created]
+        commentTotal.value += 1
+      }
+      // 등록을 기다리는 동안 더 쓴 내용은 지우지 않는다. 보낸 글과 같을 때만 비운다.
+      if (newComment.value === body) newComment.value = ''
+    } catch (e) {
+      if (mySeq !== seq) return
+      const err = toApiError(e)
+      commentError.value = err.fieldErrors[0]?.reason ?? err.message
+    } finally {
+      commentSaving.value = false
+    }
+  }
+
+  // --- 댓글 수정·삭제 (본인 댓글만, mine) ---
+  const editingId = ref<number | null>(null)
+  const editBody = ref('')
+  const editSaving = ref(false)
+  const editError = ref('')
+
+  function startEdit(comment: PostComment) {
+    editingId.value = comment.id
+    editBody.value = comment.body
+    editError.value = ''
+  }
+
+  async function saveEdit(comment: PostComment) {
+    if (!editBody.value.trim()) {
+      editError.value = '댓글을 적어 주세요.'
+      return
+    }
+    const mySeq = seq
+    const body = editBody.value
+    editSaving.value = true
+    editError.value = ''
+    try {
+      const updated = await updateComment(comment.id, body)
+      if (mySeq !== seq) return
+      commentsVer++
+      comments.value = comments.value.map((c) => (c.id === updated.id ? updated : c))
+      // 저장을 기다리는 동안 다른 댓글 수정 칸을 열었거나 같은 칸에 더 썼으면 칸을 닫지 않는다(쓰던 내용을 지우지 않게).
+      if (editingId.value === comment.id && editBody.value === body) editingId.value = null
+    } catch (e) {
+      if (mySeq !== seq || editingId.value !== comment.id) return
+      const err = toApiError(e)
+      editError.value = err.fieldErrors[0]?.reason ?? err.message
+    } finally {
+      editSaving.value = false
+    }
+  }
+
+  const removeTarget = ref<PostComment | null>(null)
+  const removeOpen = ref(false)
+  const removing = ref(false)
+  const removeError = ref('')
+  function askRemove(comment: PostComment) {
+    removeTarget.value = comment
+    removeError.value = ''
+    removeOpen.value = true
+  }
+  async function onRemoveComment() {
+    const mySeq = seq
+    const target = removeTarget.value
+    if (!target) return
+    removing.value = true
+    removeError.value = ''
+    try {
+      await deleteComment(target.id)
+      if (mySeq !== seq) return
+      commentsVer++
+      comments.value = comments.value.filter((c) => c.id !== target.id)
+      commentTotal.value = Math.max(0, commentTotal.value - 1)
+      removeOpen.value = false
+    } catch (e) {
+      if (mySeq !== seq) return
+      const err = toApiError(e)
+      // 이미 지워졌으면 목록에서만 빼고 닫는다.
+      if (err.status === 404) {
+        commentsVer++
+        comments.value = comments.value.filter((c) => c.id !== target.id)
+        removeOpen.value = false
+      } else {
+        removeError.value = err.message
+      }
+    } finally {
+      removing.value = false
+    }
+  }
+
+  return {
+    comments,
+    commentTotal,
+    commentsLoading,
+    commentsError,
+    hasMoreComments,
+    loadComments,
+    newComment,
+    commentSaving,
+    commentError,
+    onAddComment,
+    editingId,
+    editBody,
+    editSaving,
+    editError,
+    startEdit,
+    saveEdit,
+    removeOpen,
+    removing,
+    removeError,
+    askRemove,
+    onRemoveComment,
+  }
+}

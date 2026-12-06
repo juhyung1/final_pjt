@@ -1,54 +1,28 @@
-<script setup>
-import { computed, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { fieldErrorMap, toApiError } from '@/api/http'
-import { useAuthStore } from '@/stores/auth'
-import BaseButton from '@/components/base/BaseButton.vue'
-import BaseCard from '@/components/base/BaseCard.vue'
-import BaseInput from '@/components/base/BaseInput.vue'
+<script setup lang="ts">
+import BaseButton from '@/components/common/BaseButton.vue'
+import BaseInput from '@/components/common/BaseInput.vue'
+import AuthBrandPanel from '@/features/account/components/AuthBrandPanel.vue'
+import { useLoginForm } from '@/features/account/composables/useLoginForm'
 
-// TODO(S-01): 최소한의 로그인 폼. 디자인·가입 링크 문구 등은 담당자가 다듬는다.
-const auth = useAuthStore()
-const route = useRoute()
-const router = useRouter()
-
-const form = reactive({ loginId: '', password: '' })
-const submitting = ref(false)
-const formError = ref('')
-const fieldErrors = ref({})
-const useMock = import.meta.env.VITE_USE_MOCK === 'true'
-
-// 같은 사이트 안의 경로만 허용한다(//evil.com 같은 값 차단).
-const redirectTo = computed(() => {
-  const r = route.query.redirect
-  return typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : '/'
-})
-
-async function onSubmit() {
-  submitting.value = true
-  formError.value = ''
-  fieldErrors.value = {}
-  try {
-    await auth.login(form.loginId, form.password)
-    await router.replace(redirectTo.value)
-  } catch (e) {
-    const err = toApiError(e)
-    fieldErrors.value = fieldErrorMap(err.fieldErrors)
-    formError.value = err.message
-  } finally {
-    submitting.value = false
-  }
-}
+// S-01 로그인: 왼쪽 브랜드 면 + 오른쪽 폼. 실패하면 비밀번호 칸이 빨갛게 되고 그 아래에 문구가 붙는다(S-01 · 로그인 실패).
+// 제출·이동 규칙은 useLoginForm 이 맡고 이 파일은 화면을 조립한다.
+const { form, submitting, formError, fieldErrors, useMock, justRegistered, submit } = useLoginForm()
 </script>
 
 <template>
-  <div class="login">
-    <BaseCard title="로그인">
-      <form class="login__form" novalidate @submit.prevent="onSubmit">
+  <div class="flex flex-1 flex-col lg:flex-row">
+    <AuthBrandPanel />
+    <div class="flex-1 px-4 py-10 sm:px-8 lg:pt-32 lg:pl-44.75">
+      <form class="flex w-full max-w-109.5 flex-col gap-5.5" novalidate @submit.prevent="submit">
+        <div class="flex flex-col gap-5.5">
+          <h1 class="font-heading text-hero text-ink">로그인</h1>
+          <p class="text-title-sm text-ink-soft">저장한 기록을 다시 열고 탐색을 이어가세요.</p>
+        </div>
         <BaseInput
           v-model="form.loginId"
           label="아이디"
           autocomplete="username"
+          placeholder="아이디를 입력하세요"
           required
           :error="fieldErrors.loginId"
         />
@@ -57,40 +31,25 @@ async function onSubmit() {
           label="비밀번호"
           type="password"
           autocomplete="current-password"
+          placeholder="비밀번호 입력"
           required
-          :error="fieldErrors.password"
+          :error="fieldErrors.password || formError"
         />
-        <p v-if="formError" class="login__error" role="alert">{{ formError }}</p>
-        <p v-if="route.query.registered">가입이 완료됐어요. 로그인해 주세요.</p>
+        <p v-if="justRegistered" class="text-sm text-ink-soft" role="status">
+          가입이 완료됐어요. 로그인해 주세요.
+        </p>
         <BaseButton type="submit" block :loading="submitting">로그인</BaseButton>
-        <p v-if="useMock" class="login__hint">
+        <p class="flex gap-1.5 text-sm text-text-muted">
+          계정이 없나요?
+          <RouterLink class="font-bold text-primary-600" to="/signup">회원가입</RouterLink>
+        </p>
+        <div>
+          <BaseButton to="/welcome" variant="plain">‹ 비로그인으로 돌아가기</BaseButton>
+        </div>
+        <p v-if="useMock" class="text-sm text-ink-muted">
           mock 모드: 아무 아이디나 되고, <code>admin</code>이면 운영자로 로그인돼요.
         </p>
-        <RouterLink to="/signup">회원가입</RouterLink>
       </form>
-    </BaseCard>
+    </div>
   </div>
 </template>
-
-<style scoped>
-.login {
-  max-width: 400px;
-  margin-inline: auto;
-}
-
-.login__form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.login__error {
-  color: var(--color-danger-600);
-  font-size: var(--font-size-sm);
-}
-
-.login__hint {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-</style>

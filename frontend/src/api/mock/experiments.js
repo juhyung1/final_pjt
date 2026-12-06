@@ -350,6 +350,10 @@ export function handleExperimentRequest({ method, url, params = {}, body, logged
     const input = {
       actual: body.actual,
       outputLink: body.outputLink ?? '',
+      // 실제 서버는 outputLinks 를 모른다. mock 만 여러 링크를 저장해 돌려준다.
+      outputLinks: Array.isArray(body.outputLinks)
+        ? body.outputLinks.filter((l) => typeof l === 'string')
+        : [],
       difficulty: body.difficulty ?? '',
       retryIntent: body.retryIntent ?? null,
     }
@@ -363,6 +367,7 @@ export function handleExperimentRequest({ method, url, params = {}, body, logged
     experiment.retrospective = {
       actual: input.actual.trim(),
       outputLink: input.outputLink.trim() || null,
+      outputLinks: input.outputLinks.map((l) => l.trim()).filter(Boolean),
       difficulty: input.difficulty.trim() || null,
       retryIntent: input.retryIntent,
       createdAt: new Date().toISOString().slice(0, 19),

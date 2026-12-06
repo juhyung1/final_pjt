@@ -1,0 +1,117 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { monthTitle, monthWeeks } from '@/utils/calendar'
+import { cn } from '@/utils/cn'
+import type { CalendarMark } from '@/types/common'
+import BaseButton from './BaseButton.vue'
+
+// Figma "달력 / 월간": 흰 카드(안쪽 20, 간격 12, 모서리 12). 위에 "2026년 12월" + ‹ 이전 달 / 다음 달 › 버튼, 요일 줄(월요일 시작),
+// 날짜 칸(높이 84, 간격 4, 모서리 8)과 아래 범례. 날짜 칸은 눌러서 고르고, 고른 칸은 primary 테두리와 연한 파랑 바탕이다.
+// marks 는 날짜별 표시(칸 안 한 줄 칩)다. 두 개까지만 그리고 더 있으면 "+n" 으로 줄인다.
+interface Props {
+  month: string // 'YYYY-MM'
+  marks: Record<string, CalendarMark[]>
+  legend?: CalendarMark[]
+  loading?: boolean
+}
+
+const { month, marks, legend = [], loading = false } = defineProps<Props>()
+defineEmits<{ (e: 'move', delta: number): void }>()
+const selected = defineModel<string>('selected', { default: '' })
+
+const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
+const MAX_MARKS = 2
+const weeks = computed(() => monthWeeks(month))
+
+const CHIP_TONES = {
+  danger: 'bg-danger-50 text-danger-700',
+  primary: 'bg-primary-50 text-primary-800',
+  warning: 'bg-warning-50 text-warning-600',
+} as const
+const DOT_TONES = {
+  danger: 'bg-danger-600',
+  primary: 'bg-primary-600',
+  warning: 'bg-warning-600',
+} as const
+</script>
+
+<template>
+  <section
+    class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5"
+    :aria-busy="loading || undefined"
+  >
+    <header class="flex items-center gap-3">
+      <h2 class="mr-auto font-heading text-xl text-text">{{ monthTitle(month) }}</h2>
+      <BaseButton variant="secondary" size="sm" @click="$emit('move', -1)">‹ 이전 달</BaseButton>
+      <BaseButton variant="secondary" size="sm" @click="$emit('move', 1)">다음 달 ›</BaseButton>
+    </header>
+
+    <div class="grid grid-cols-7" aria-hidden="true">
+      <span
+        v-for="day in WEEKDAYS"
+        :key="day"
+        class="text-center text-xs font-semibold text-text-muted"
+      >
+        {{ day }}
+      </span>
+    </div>
+
+    <div class="flex flex-col gap-1" role="grid" :aria-label="monthTitle(month)">
+      <div v-for="(week, w) in weeks" :key="w" class="grid grid-cols-7 gap-1" role="row">
+        <template v-for="(date, d) in week" :key="d">
+          <span v-if="!date" class="h-21" role="gridcell" />
+          <button
+            v-else
+            type="button"
+            role="gridcell"
+            :class="
+              cn(
+                'flex h-21 min-w-0 cursor-pointer flex-col items-stretch gap-1 overflow-hidden rounded-md border p-2 text-left',
+                selected === date
+                  ? 'border-primary-600 bg-primary-50'
+                  : 'border-border bg-surface hover:bg-neutral-50',
+              )
+            "
+            :aria-pressed="selected === date"
+            :aria-label="`${monthTitle(month)} ${Number(date.slice(8))}일${marks[date]?.length ? ', ' + marks[date].map((m) => m.text).join(', ') : ''}`"
+            @click="selected = date"
+          >
+            <span
+              :class="
+                cn(
+                  'text-sm',
+                  selected === date ? 'font-bold text-primary-700' : 'font-semibold text-text',
+                )
+              "
+            >
+              {{ Number(date.slice(8)) }}
+            </span>
+            <span
+              v-for="mark in (marks[date] ?? []).slice(0, MAX_MARKS)"
+              :key="mark.text"
+              :class="
+                cn(
+                  'truncate rounded-sm px-1.5 py-0.5 text-micro font-semibold',
+                  CHIP_TONES[mark.tone],
+                )
+              "
+            >
+              {{ mark.text }}
+            </span>
+          </button>
+        </template>
+      </div>
+    </div>
+
+    <ul v-if="legend.length" class="flex flex-wrap items-center gap-4">
+      <li
+        v-for="item in legend"
+        :key="item.text"
+        class="flex items-center gap-1 text-xs text-text-muted"
+      >
+        <span :class="cn('size-2 rounded-full', DOT_TONES[item.tone])" aria-hidden="true" />
+        {{ item.text }}
+      </li>
+    </ul>
+  </section>
+</template>

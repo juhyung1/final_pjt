@@ -15,7 +15,7 @@ import {
   expiredOn,
   isApplicationStatus,
   isRealDate,
-} from '../applicationRules.js'
+} from '../applicationRules.ts'
 
 const reply = (status, data = null) => ({ status, data })
 const error = (status, code, message, fieldErrors = []) =>

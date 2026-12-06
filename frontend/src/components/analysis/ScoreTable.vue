@@ -1,173 +1,77 @@
-<script setup>
-import { holdReasonText, scoreText } from '@/api/analyses'
-import BaseButton from '@/components/base/BaseButton.vue'
-import QuadrantBadge from './QuadrantBadge.vue'
+<script setup lang="ts">
+import { holdReasonText, scoreFixedText } from '@/api/analyses'
+import BaseCard from '@/components/common/BaseCard.vue'
+import type { AnalysisScore } from '@/types/analysis'
+import { cn } from '@/utils/cn'
+import AnalysisCardTitle from './AnalysisCardTitle.vue'
 
-// S-10 표 보기: 직무 · 해본 정도 · 다시 하고 싶은 정도 · 근거 수 · 보류 이유.
-// 좁은 화면(640px 이하)에서는 한 줄이 카드 하나로 바뀌고, 칸 이름은 data-label 로 붙인다.
-defineProps({
-  scores: { type: Array, required: true },
-  selectedId: { type: Number, default: null },
-})
+// S-10 "표로 보기" 카드: 직무 · 해본 정도 · 다시 하고 싶은 정도 · 근거 수 · 보류 이유(칸 너비 150·110·150·80·나머지).
+// 4분면과 같은 값이다. 행(직무 이름 버튼)을 누르면 S-11 근거 패널이 열린다.
+interface Props {
+  scores: AnalysisScore[]
+  selectedId?: number | null
+}
 
-defineEmits(['select'])
+const { selectedId = null } = defineProps<Props>()
+defineEmits<{ (e: 'select', jobRoleId: number): void }>()
+
+const HEAD = 'px-3 py-2.75 text-left text-label font-semibold text-ink-soft'
+const CELL = 'px-3 py-2.75 text-left align-top text-label'
 </script>
 
 <template>
-  <table class="table">
-    <caption class="sr-only">
-      직무별 분석 점수
-    </caption>
-    <thead>
-      <tr>
-        <th scope="col">직무</th>
-        <th scope="col">구분</th>
-        <th scope="col">해본 정도</th>
-        <th scope="col">다시 하고 싶은 정도</th>
-        <th scope="col">근거 수</th>
-        <th scope="col">보류 이유</th>
-        <th scope="col"><span class="sr-only">근거 보기</span></th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr
-        v-for="score in scores"
-        :key="score.jobRoleId"
-        :class="{ 'is-selected': score.jobRoleId === selectedId }"
-      >
-        <th scope="row" class="table__role" data-label="직무">
-          <RouterLink :to="{ name: 'JobDetail', params: { id: score.jobRoleId } }">
-            {{ score.jobRoleName }}
-          </RouterLink>
-        </th>
-        <td data-label="구분"><QuadrantBadge :quadrant="score.quadrant" /></td>
-        <td data-label="해본 정도" :class="{ 'is-unknown': score.experienceScore === null }">
-          {{ scoreText(score.experienceScore) }}
-        </td>
-        <td
-          data-label="다시 하고 싶은 정도"
-          :class="{ 'is-unknown': score.preferenceScore === null }"
-        >
-          {{ scoreText(score.preferenceScore) }}
-        </td>
-        <td data-label="근거 수">{{ score.evidenceCount }}건</td>
-        <td data-label="보류 이유" class="table__hold">
-          {{ holdReasonText(score.holdReason) || '-' }}
-        </td>
-        <td class="table__action">
-          <BaseButton
-            size="sm"
-            variant="secondary"
-            :aria-label="`${score.jobRoleName} 근거 보기`"
+  <BaseCard gap="md">
+    <template #header>
+      <AnalysisCardTitle title="표로 보기" hint="4분면과 같은 값 · 화면 읽기 프로그램용" />
+    </template>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-170 table-fixed border-collapse text-ink">
+        <caption class="sr-only">
+          직무별 분석 점수
+        </caption>
+        <thead>
+          <tr class="border-b border-line-soft bg-surface-soft">
+            <th scope="col" :class="cn(HEAD, 'w-37.5')">직무</th>
+            <th scope="col" :class="cn(HEAD, 'w-27.5')">해본 정도</th>
+            <th scope="col" :class="cn(HEAD, 'w-37.5')">다시 하고 싶은 정도</th>
+            <th scope="col" :class="cn(HEAD, 'w-20')">근거 수</th>
+            <th scope="col" :class="HEAD">보류 이유</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="score in scores"
+            :key="score.jobRoleId"
+            :class="
+              cn(
+                'cursor-pointer border-b border-line-soft',
+                score.jobRoleId === selectedId && 'bg-primary-50',
+              )
+            "
             @click="$emit('select', score.jobRoleId)"
           >
-            근거 보기
-          </BaseButton>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+            <th scope="row" :class="cn(CELL, 'font-semibold')">
+              <button
+                type="button"
+                class="cursor-pointer border-0 bg-transparent p-0 text-left font-body text-label font-semibold text-ink"
+                :aria-pressed="score.jobRoleId === selectedId"
+                :aria-label="`${score.jobRoleName} 근거 보기`"
+                @click.stop="$emit('select', score.jobRoleId)"
+              >
+                {{ score.jobRoleName }}
+              </button>
+            </th>
+            <td :class="cn(CELL, score.experienceScore === null && 'text-ink-faint')">
+              {{ scoreFixedText(score.experienceScore) }}
+            </td>
+            <td :class="cn(CELL, score.preferenceScore === null && 'text-ink-faint')">
+              {{ scoreFixedText(score.preferenceScore) }}
+            </td>
+            <td :class="CELL">{{ score.evidenceCount }}</td>
+            <td :class="CELL">{{ holdReasonText(score.holdReason) || '-' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </BaseCard>
 </template>
-
-<style scoped>
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.table th,
-.table td {
-  padding: var(--space-3);
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
-  vertical-align: top;
-}
-
-.table thead th {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.table__role {
-  font-weight: var(--font-weight-medium);
-}
-
-.table__hold {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.is-unknown {
-  color: var(--color-text-muted);
-}
-
-.is-selected {
-  background: var(--color-primary-50);
-}
-
-@media (max-width: 640px) {
-  .table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .table,
-  .table tbody {
-    display: block;
-  }
-
-  .table tr {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    margin-bottom: var(--space-3);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-  }
-
-  .table tr.is-selected {
-    background: var(--color-primary-50);
-    border-color: var(--color-primary-500);
-  }
-
-  .table th,
-  .table td {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: 0;
-    border-bottom: 0;
-    text-align: right;
-  }
-
-  .table td::before,
-  .table th[data-label]::before {
-    flex: none;
-    content: attr(data-label);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-regular);
-    color: var(--color-text-muted);
-    text-align: left;
-  }
-
-  .table__action {
-    justify-content: flex-end;
-  }
-}
-</style>

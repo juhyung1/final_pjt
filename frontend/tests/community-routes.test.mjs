@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { communityRoutes } from '../src/router/communityRoutes.js'
+import { communityRoutes } from '../src/router/communityRoutes.ts'
 
 // 화면(.vue)은 노드에서 불러올 수 없어서 빈 컴포넌트로 바꿔 경로 규칙만 확인한다.
 const stub = { render: () => null }

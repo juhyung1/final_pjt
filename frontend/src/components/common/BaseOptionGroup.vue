@@ -1,0 +1,59 @@
+<script setup lang="ts" generic="T extends string | number">
+import { cn } from '@/utils/cn'
+import type { Option } from '@/types/common'
+
+// 라디오 버튼 묶음을 Figma 의 "선택 그룹" 모양(칸 하나 = 선택지 하나)으로 보여 준다.
+// 눈에 보이는 칸은 <span> 이고 실제 입력은 숨긴 <input type="radio"> 라서 키보드·스크린 리더가 그대로 동작한다.
+// clearable 이면 선택된 칸을 다시 누를 때 선택이 풀려 null 이 된다(선택 입력용).
+interface Props {
+  options: Option<T>[]
+  name: string
+  label: string // 스크린 리더용 그룹 이름
+  clearable?: boolean
+  variant?: 'soft' | 'solid' | 'chip' // soft: 연한 파란 배경, solid: 진한 파란 배경(점수), chip: 작은 알약 선택(분석 기간, 13px)
+}
+
+const { clearable = false, variant = 'soft' } = defineProps<Props>()
+const model = defineModel<T | null>({ default: null })
+
+function select(value: T) {
+  model.value = clearable && model.value === value ? null : value
+}
+
+const BOX_CLASSES = {
+  soft: 'px-4 py-2.5 text-sm peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:font-semibold peer-checked:text-primary-600',
+  solid:
+    'h-11 w-12 text-body-md font-semibold text-ink peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white',
+  chip: 'px-3.5 py-2 text-label leading-normal font-semibold peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-800',
+} as const
+</script>
+
+<template>
+  <div
+    :class="cn('flex flex-wrap', variant === 'chip' ? 'gap-1.5' : 'gap-2')"
+    role="radiogroup"
+    :aria-label="label"
+  >
+    <label v-for="option in options" :key="option.value" class="cursor-pointer">
+      <input
+        class="peer sr-only"
+        type="radio"
+        :name="name"
+        :value="option.value"
+        :checked="model === option.value"
+        @click="select(option.value)"
+      />
+      <span
+        :class="
+          cn(
+            'flex items-center justify-center rounded-md border border-line bg-surface text-ink-soft',
+            'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600-600',
+            BOX_CLASSES[variant],
+          )
+        "
+      >
+        {{ option.label }}
+      </span>
+    </label>
+  </div>
+</template>

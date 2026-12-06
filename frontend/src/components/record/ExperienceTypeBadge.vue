@@ -1,23 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { typeLabel } from '@/api/experiences'
+import BaseChip from '@/components/common/BaseChip.vue'
+import type { ExperienceType } from '@/types/experience'
 
-defineProps({
-  type: { type: String, required: true },
-})
+interface Props {
+  type: ExperienceType
+}
+
+defineProps<Props>()
 </script>
 
 <template>
-  <span class="badge">{{ typeLabel(type) }}</span>
+  <BaseChip tone="neutral">{{ typeLabel(type) }}</BaseChip>
 </template>
-
-<style scoped>
-.badge {
-  display: inline-block;
-  padding: var(--space-1) var(--space-2);
-  background: var(--color-neutral-100);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-neutral-700);
-}
-</style>

@@ -1,0 +1,108 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import axios from 'axios'
+import { toPostingParams } from '../src/features/posting/postingView.ts'
+import { REPEAT_ARRAY_PARAMS } from '../src/utils/cleanParams.ts'
+import { hasAllSkills, parseSkillFilter } from '../src/api/mock/postingFilter.js'
+
+const filters = (patch = {}) => ({
+  keyword: '',
+  jobRoleId: '',
+  skills: [],
+  skillId: '',
+  skillName: '',
+  requirementType: '',
+  competencyId: '',
+  competencyName: '',
+  career: '',
+  gapOnly: false,
+  includeExpired: false,
+  sort: 'deadline',
+  ...patch,
+})
+const java = { id: '3', name: 'Java' }
+const sql = { id: '5', name: 'SQL' }
+
+test('기술을 모두 skillId 배열로 보내고 우대만도 그대로 보낸다', () => {
+  const params = toPostingParams(
+    filters({ skills: [java, sql], skillId: '3', requirementType: 'PREFERRED' }),
+    0,
+    10,
+  )
+  assert.deepEqual(params.skillId, ['3', '5'])
+  assert.equal(params.requirementType, 'PREFERRED')
+  assert.equal(params.sort, undefined)
+  assert.equal(params.gapOnly, undefined)
+})
+
+test('기술이 없으면 skillId 도 requirementType 도 보내지 않는다', () => {
+  const params = toPostingParams(filters({ requirementType: 'REQUIRED' }), 0, 10)
+  assert.equal(params.skillId, undefined)
+  assert.equal(params.requirementType, '')
+})
+
+test('쿼리 문자열은 skillId 를 반복해 쓴다(skillId[] 가 아니다)', () => {
+  const params = toPostingParams(
+    filters({ skills: [java, sql], skillId: '3', requirementType: 'REQUIRED', career: 'NEWCOMER' }),
+    1,
+    10,
+  )
+  const clean = Object.fromEntries(
+    Object.entries(params).filter(([, v]) => v !== '' && v !== undefined),
+  )
+  const uri = axios.getUri({
+    url: '/postings',
+    params: clean,
+    paramsSerializer: REPEAT_ARRAY_PARAMS,
+  })
+  assert.match(uri, /skillId=3&skillId=5/)
+  assert.doesNotMatch(uri, /%5B|\[/)
+  assert.match(uri, /requirementType=REQUIRED/)
+})
+
+const req = (skillId, requirementType) => ({ skillId, requirementType })
+
+test('mock: 기술 여러 개는 모두 요구하는 공고만 남긴다', () => {
+  const both = [req(3, 'REQUIRED'), req(5, 'PREFERRED')]
+  const onlyJava = [req(3, 'REQUIRED')]
+  assert.equal(hasAllSkills(both, [3, 5], ''), true)
+  assert.equal(hasAllSkills(onlyJava, [3, 5], ''), false)
+  assert.equal(hasAllSkills(onlyJava, [3], ''), true)
+  assert.equal(hasAllSkills(onlyJava, [], ''), true)
+})
+
+test('mock: 우대만·필수만은 기술마다 그 기술의 요구 종류에 적용한다', () => {
+  const both = [req(3, 'REQUIRED'), req(5, 'PREFERRED')]
+  assert.equal(hasAllSkills(both, [5], 'PREFERRED'), true)
+  assert.equal(hasAllSkills(both, [3], 'PREFERRED'), false)
+  assert.equal(hasAllSkills(both, [3, 5], 'PREFERRED'), false)
+  assert.equal(hasAllSkills(both, [3, 5], 'REQUIRED'), false)
+  assert.equal(hasAllSkills([req(3, 'PREFERRED'), req(5, 'PREFERRED')], [3, 5], 'PREFERRED'), true)
+})
+
+test('mock: skillId 는 반복·쉼표·한 개를 받고 같은 id 는 하나로 센다', () => {
+  assert.deepEqual(parseSkillFilter({ skillId: ['3', '5'] }).skillIds, [3, 5])
+  assert.deepEqual(parseSkillFilter({ skillId: '3,5' }).skillIds, [3, 5])
+  assert.deepEqual(parseSkillFilter({ skillId: '3' }).skillIds, [3])
+  assert.deepEqual(parseSkillFilter({ skillId: ['3', '3'] }).skillIds, [3])
+  assert.deepEqual(parseSkillFilter({}).skillIds, [])
+  assert.deepEqual(parseSkillFilter({ skillId: '' }).skillIds, [])
+})
+
+test('mock: requirementType 은 REQUIRED·PREFERRED 만 거르고 ANY·생략은 거르지 않는다', () => {
+  assert.equal(parseSkillFilter({ requirementType: 'PREFERRED' }).typeOnly, 'PREFERRED')
+  assert.equal(parseSkillFilter({ requirementType: 'REQUIRED' }).typeOnly, 'REQUIRED')
+  assert.equal(parseSkillFilter({ requirementType: 'ANY' }).typeOnly, '')
+  assert.equal(parseSkillFilter({}).typeOnly, '')
+})
+
+test('mock: 기술 열한 개와 모르는 종류는 서버처럼 400 코드를 낸다', () => {
+  const eleven = Array.from({ length: 11 }, (_, i) => String(i + 1))
+  assert.equal(parseSkillFilter({ skillId: eleven }).error.code, 'TOO_MANY_SKILLS')
+  assert.equal(parseSkillFilter({ skillId: eleven.slice(0, 10) }).error, undefined)
+  assert.equal(parseSkillFilter({ skillId: Array(11).fill('1') }).error, undefined)
+  assert.equal(
+    parseSkillFilter({ requirementType: 'UNSPECIFIED' }).error.code,
+    'INVALID_REQUIREMENT_TYPE',
+  )
+})

@@ -1,0 +1,150 @@
+import { computed, ref, watch } from 'vue'
+import { decideSkillTag, getSkillTags } from '@/api/skillTags'
+import { toApiError } from '@/api/http'
+import { useAiJob } from '@/composables/useAiJob'
+import { skillTagDecideMessage, toSkillTagView, toStaleSkillTagView } from '../skillTagRules'
+import type { AiSuggestion } from '../types/ai'
+
+/**
+ * S-07 "AI 역량 추천 받기"(B1, ai_job SKILL_TAG). 저장된 경험(experienceId)을 서버가 읽어 추천을 만든다.
+ * 흐름: POST /ai-jobs 로 작업을 접수(useAiJob 이 2초 간격 폴링) → 성공하면 GET /experiences/{id}/skill-tags 로 추천을 읽고
+ * → ✓확정·✕제외를 누르면 PATCH 로 서버에 바로 알린다(확정은 서버가 경험에 태그를 붙이고, onConfirmed 로 폼 태그에도 같이 반영한다).
+ * 서버는 한 번 정한 결정을 되돌리지 못한다(409 SUGGESTION_ALREADY_DECIDED). 그래서 "되돌리기"·"확정 취소"는 없고,
+ * 확정한 태그를 빼려면 태그 줄에서 빼고 폼을 저장한다(release 가 칩을 거둔다).
+ * 추천을 받은 뒤 경험이 고쳐지면 서버가 stale 로 알리고 수락은 409 SUGGESTION_STALE 이라, 문구를 보여 주고 추천을 다시 읽는다.
+ * 수정 화면을 열 때도 한 번 읽어서, 고쳐진 기록에 정하지 못한 추천이 남아 있으면 안내 문구와 잠긴 칩으로 보여 준다.
+ */
+export function useAiCompetencySuggestions(
+  experienceId: () => number | null,
+  isSelected: (competencyId: number) => boolean,
+  onConfirmed: (item: AiSuggestion) => void,
+) {
+  const job = useAiJob()
+  const items = ref<AiSuggestion[]>([])
+  const isStale = ref(false)
+  const isLoadingList = ref(false)
+  const isDeciding = ref(false)
+  const error = ref('')
+  const requested = ref(false)
+  let loadSeq = 0
+
+  const isBusy = computed(
+    () => ['pending', 'running'].includes(job.status.value) || isLoadingList.value,
+  )
+  const confirmedIds = computed(
+    () => new Set(items.value.filter((i) => i.state === 'confirmed').map((i) => i.competency.id)),
+  )
+  const confirmedCount = computed(() => confirmedIds.value.size)
+  const excludedCount = computed(() => items.value.filter((i) => i.state === 'excluded').length)
+
+  function clear() {
+    loadSeq++
+    items.value = []
+    isStale.value = false
+    isLoadingList.value = false
+    error.value = ''
+    requested.value = false
+  }
+
+  async function load(jobId: number | null) {
+    const id = experienceId()
+    if (id === null) return
+    const seq = ++loadSeq
+    isLoadingList.value = true
+    try {
+      const view = toSkillTagView(await getSkillTags(id), isSelected, jobId)
+      if (seq !== loadSeq) return
+      items.value = view.items
+      isStale.value = view.isStale
+      requested.value = true
+    } catch (e) {
+      if (seq !== loadSeq) return
+      error.value = toApiError(e).message
+    } finally {
+      if (seq === loadSeq) isLoadingList.value = false
+    }
+  }
+
+  // 화면을 열 때(또는 다른 경험으로 바뀔 때) 낡은 추천이 남았는지 읽는다. 실패하면 조용히 넘어가고, 추천을 받으면(clear) 결과를 버린다.
+  async function restoreStale() {
+    const id = experienceId()
+    if (id === null) return
+    const seq = ++loadSeq
+    try {
+      const view = toStaleSkillTagView(await getSkillTags(id), isSelected)
+      if (seq !== loadSeq || !view) return
+      items.value = view.items
+      isStale.value = view.isStale
+      requested.value = true
+    } catch {
+      // 안내용 조회라서 실패해도 화면 흐름은 그대로 둔다.
+    }
+  }
+
+  // 작업이 끝나면 추천을 읽는다. 작업 실패·시간 초과는 job.status 와 job.error 로 화면이 보여 준다.
+  watch(job.status, (status) => {
+    if (status === 'succeeded') load(job.jobId.value)
+  })
+
+  // 다른 경험 화면으로 바뀌면 이전 추천은 버린다.
+  watch(
+    experienceId,
+    () => {
+      job.cancel()
+      clear()
+      restoreStale()
+    },
+    { immediate: true },
+  )
+
+  function request() {
+    const id = experienceId()
+    if (id === null || isBusy.value) return
+    clear()
+    job.start('SKILL_TAG', { experienceId: id })
+  }
+
+  async function decide(item: AiSuggestion, state: 'confirmed' | 'excluded') {
+    const id = experienceId()
+    if (id === null || isDeciding.value || item.state !== 'suggested') return
+    isDeciding.value = true
+    error.value = ''
+    try {
+      if (state === 'confirmed') await decideSkillTag(id, item.id, 'ACCEPTED', item.level)
+      else await decideSkillTag(id, item.id, 'REJECTED')
+      item.state = state
+      if (state === 'confirmed') onConfirmed(item)
+    } catch (e) {
+      const err = toApiError(e)
+      error.value = skillTagDecideMessage(err)
+      // 낡았거나 이미 정한 추천이면 서버 상태를 다시 읽어 칩을 맞춘다.
+      if (err.code === 'SUGGESTION_STALE' || err.code === 'SUGGESTION_ALREADY_DECIDED')
+        await load(job.jobId.value)
+    } finally {
+      isDeciding.value = false
+    }
+  }
+
+  /** 확정한 태그를 폼에서 뺐으면 칩도 거둔다. */
+  function release(competencyId: number) {
+    items.value = items.value.filter(
+      (i) => !(i.state === 'confirmed' && i.competency.id === competencyId),
+    )
+  }
+
+  return {
+    job,
+    items,
+    isStale,
+    isBusy,
+    isDeciding,
+    error,
+    requested,
+    confirmedIds,
+    confirmedCount,
+    excludedCount,
+    request,
+    decide,
+    release,
+  }
+}

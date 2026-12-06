@@ -40,25 +40,23 @@ src/
   composables/  useAiJob (AI 작업 요청 + 폴링)
   router/       라우트 + 로그인·권한 가드
   stores/       auth (Pinia)
-  styles/       tokens.css (디자인 토큰), base.css (리셋·공통)
+  styles/       tokens.css (--ds-* 디자인 토큰), main.css (Tailwind 연결), fonts.css (웹폰트), base.css (전역 기본값, preflight 뒤)
   views/        화면. 폴더는 auth · record · job · community · challenge · admin
 ```
 
 ## 디자인 토큰 사용 규칙
 
-`src/styles/tokens.css` 의 CSS 변수를 쓴다. 색과 px 값을 직접 적지 않는다.
+디자인 값은 `src/styles/tokens.css` 의 `--ds-*` 에만 적고, `src/styles/main.css` 의 `@theme inline` 이 Tailwind 이름(`bg-primary-600`, `text-text-muted`, `text-sm`, `rounded-md`, `font-heading` 등 — Figma 변수 이름)을 붙인다. 화면에서는 이 클래스만 쓰고 색·px 을 직접 적지 않는다(임의 값 `bg-[#...]` 금지). 필요한 토큰이 없으면 임의 값 대신 토큰 추가를 먼저 요청한다.
 
-```css
-/* X */ padding: 12px; color: #3151c4;
-/* O */ padding: var(--space-3); color: var(--color-primary-600);
+```html
+<!-- X --> <p class="text-[15px] text-[#45576a]">
+<!-- O --> <p class="text-body-md text-ink-soft">
 ```
 
-- 색: `--color-*` (용도 별칭 `--color-text`, `--color-border`, `--color-surface` 등을 먼저 쓴다)
-- 간격: `--space-1`(4px) ~ `--space-16`, 모서리 `--radius-*`, 그림자 `--shadow-*`
-- 글자: `--font-size-*`, `--font-weight-*`. 글꼴은 Pretendard → Noto Sans KR → 시스템 글꼴 순이고 웹폰트는 내려받지 않는다.
-- 레이어: `--z-*`. 숫자 z-index 를 새로 만들지 않는다.
+- 글꼴: 제목 Gothic A1, 본문·버튼 IBM Plex Sans KR, 숫자 Manrope(`font-heading`·`font-body`·`font-number`). `index.html` 의 Google Fonts 링크에 쓰는 굵기를 함께 넣는다.
+- 레이어: `z-header`·`z-modal`·`z-toast`. 숫자 z-index 를 새로 만들지 않는다.
 - 반응형 기준: 모바일 최소 360px, 768px 이하에서 GNB 햄버거, 데스크톱 컨테이너 최대 1280px(`.container`).
-  `@media` 안에서는 CSS 변수를 쓸 수 없으니 숫자로 적는다.
+- 자세한 규칙은 [frontend/CLAUDE.md](CLAUDE.md) 를 따른다.
 
 ## 공통 컴포넌트
 

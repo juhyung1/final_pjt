@@ -2,7 +2,7 @@
 // 응답 모양과 오류 코드는 백엔드 ChallengeDtos·ChallengeService 를 따른다.
 // 인증할 활동은 경험 mock(체크인)과 실험 mock(완료한 실험)의 실제 데이터를 읽어서 확인한다.
 // 챌린지 날짜는 mock 활동 날짜(2026-11 말)에 맞춘 고정값이라 시간이 지나면 기간 상태가 달라진다. 상태(period)는 오늘 날짜로 계산한다.
-// 운영자 등록·삭제(POST·DELETE /challenges)는 multipart 본문이라 넣지 않았다(요청하면 "mock 에 없는 요청" 404).
+// 운영자 등록·삭제(POST·DELETE /challenges)는 이미지 없이 제목·기간·목표만 받아 목록에 더한다(multipart 본문은 FormData 로 읽는다).
 import { peekExperienceData } from './experiences'
 import { listMockExperiments } from './experiments'
 
@@ -11,6 +11,8 @@ const fakeImage = (label, color) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="${color}"/><text x="320" y="190" font-size="32" text-anchor="middle" fill="#ffffff">${label}</text></svg>`,
   )}`
+
+const ROLE_NAMES_BY_ID = { 1: '백엔드 개발자', 2: '프론트엔드 개발자', 3: '데이터 분석가', 4: 'QA 엔지니어' }
 
 const challenges = [
   {
@@ -217,12 +219,34 @@ export function handleChallengeRequest({ method, url, params = {}, body, loggedI
   const [, idText, part] = match
 
   if (!idText) {
+    if (method === 'post' && typeof body?.get === 'function') {
+      // 운영자 등록(multipart). 이미지는 저장하지 않고 없는 것으로 둔다.
+      const roleId = Number(body.get('jobRoleId'))
+      const created = {
+        id: Math.max(0, ...challenges.map((item) => item.id)) + 1,
+        title: String(body.get('title') ?? ''),
+        description: String(body.get('description') ?? ''),
+        jobRoleId: roleId,
+        jobRoleName: ROLE_NAMES_BY_ID[roleId] ?? '',
+        imageUrl: null,
+        startDate: String(body.get('startDate') ?? ''),
+        endDate: String(body.get('endDate') ?? ''),
+        targetCount: Number(body.get('targetCount')),
+      }
+      challenges.push(created)
+      return { status: 201, data: detail(created) }
+    }
     return method === 'get' ? { status: 200, data: sorted().map(summary) } : null
   }
 
   const c = challenges.find((item) => item.id === Number(idText))
 
   if (!part) {
+    if (method === 'delete') {
+      if (!c) return notFound()
+      challenges.splice(challenges.indexOf(c), 1)
+      return { status: 204, data: null }
+    }
     if (method !== 'get') return null
     return c ? { status: 200, data: detail(c) } : notFound()
   }
@@ -300,7 +324,11 @@ export function handleChallengeRequest({ method, url, params = {}, body, loggedI
   }
   // 서버는 오늘(Asia/Seoul) 이후 날짜의 활동 인증을 막는다(체크인은 미래 날짜도 저장된다).
   if (activity.date > today()) {
-    return error(409, 'ACTIVITY_IN_FUTURE', '오늘 이후 날짜의 활동은 그날이 된 뒤에 인증할 수 있어요.')
+    return error(
+      409,
+      'ACTIVITY_IN_FUTURE',
+      '오늘 이후 날짜의 활동은 그날이 된 뒤에 인증할 수 있어요.',
+    )
   }
   if (
     participation.certifications.some(

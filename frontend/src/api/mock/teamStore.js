@@ -8,9 +8,11 @@ import {
   TEAM_CAPACITY,
   TEAM_NAME_MAX,
   WITHDRAWN_NICKNAME,
-} from '../teamRules.js'
+} from '../teamRules.ts'
 
-const CODE_INPUT = new RegExp(`^[${INVITE_CODE_ALPHABET}${INVITE_CODE_ALPHABET.toLowerCase()}]{${INVITE_CODE_LENGTH}}$`)
+const CODE_INPUT = new RegExp(
+  `^[${INVITE_CODE_ALPHABET}${INVITE_CODE_ALPHABET.toLowerCase()}]{${INVITE_CODE_LENGTH}}$`,
+)
 
 const reply = (status, data = null) => ({ status, data })
 const error = (status, code, message, fieldErrors = []) =>
@@ -29,7 +31,13 @@ const fieldError = (field, reason) =>
  *   화면을 눌러 보기 위한 시작 피드백. { 초대 코드: { 경험 id: [피드백] } } — 그 팀에 그 경험을 처음 공유하는 순간 한 번 달린다.
  *   공유하기 전에 피드백이 있으면 서버와 다르므로(공유해야 피드백이 생긴다) 시작 데이터로 미리 넣지 않는다.
  */
-export function createTeamStore({ lookupExperience, users, now = defaultNow, newCode = randomCode, shareSeeds = {} }) {
+export function createTeamStore({
+  lookupExperience,
+  users,
+  now = defaultNow,
+  newCode = randomCode,
+  shareSeeds = {},
+}) {
   let nextTeamId = 1
   let nextFeedbackId = 1
   let seq = 1
@@ -49,7 +57,15 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
     shares.push({ teamId, experienceId, seq: seq++ })
   }
   function seedFeedback(experienceId, teamId, authorId, body, createdAt, adopted = false) {
-    feedbacks.push({ id: nextFeedbackId++, experienceId, teamId, authorId, body, adopted, createdAt })
+    feedbacks.push({
+      id: nextFeedbackId++,
+      experienceId,
+      teamId,
+      authorId,
+      body,
+      adopted,
+      createdAt,
+    })
   }
 
   // 합류해 볼 수 있는 팀 하나(TESTTEAM)와 정원이 찬 팀 하나(FULLTEAM)
@@ -57,7 +73,13 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
   seedTeam('(테스트) 가득 찬 팀', 'FULLTEAM', [21, 22, 23, 24, 25, 26, 27, 28, 29, 30])
   seedShare(open.id, 101)
   seedShare(open.id, 102)
-  seedFeedback(101, open.id, 11, '(테스트) 에러 코드를 표로 정리하면 더 잘 보여요.', '2026-12-02T10:00:00')
+  seedFeedback(
+    101,
+    open.id,
+    11,
+    '(테스트) 에러 코드를 표로 정리하면 더 잘 보여요.',
+    '2026-12-02T10:00:00',
+  )
   seedFeedback(101, open.id, 8, '(테스트) 탈퇴한 팀원이 남긴 피드백이에요.', '2026-12-02T11:00:00')
 
   // 처음 공유하는 순간 한 번만 시작 피드백을 단다(공유를 껐다 켜도 다시 달지 않는다)
@@ -68,7 +90,8 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
     const list = shareSeeds[code]?.[experienceId]
     if (!list || planted.has(key)) return
     planted.add(key)
-    for (const f of list) seedFeedback(experienceId, teamId, f.authorId, f.body, f.createdAt, f.adopted === true)
+    for (const f of list)
+      seedFeedback(experienceId, teamId, f.authorId, f.body, f.createdAt, f.adopted === true)
   }
 
   // ---- 조회 도우미 ----
@@ -108,11 +131,18 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
     const list = members
       .filter((m) => m.teamId === teamId && isActive(m.userId))
       .map((m) => ({ id: m.userId, nickname: nickname(m.userId), me: m.userId === viewerId }))
-    return { id: team.id, name: team.name, inviteCode: team.inviteCode, memberCount: list.length, members: list }
+    return {
+      id: team.id,
+      name: team.name,
+      inviteCode: team.inviteCode,
+      memberCount: list.length,
+      members: list,
+    }
   }
 
   const notInTeam = () => error(404, 'NOT_IN_TEAM', '아직 팀이 없어요.')
-  const alreadyInTeam = () => error(409, 'ALREADY_IN_TEAM', '이미 팀에 들어 있어요. 한 사람은 한 팀에만 들 수 있어요.')
+  const alreadyInTeam = () =>
+    error(409, 'ALREADY_IN_TEAM', '이미 팀에 들어 있어요. 한 사람은 한 팀에만 들 수 있어요.')
   const experienceNotFound = () => error(404, 'EXPERIENCE_NOT_FOUND', '경험 기록을 찾을 수 없어요.')
   const feedbackNotFound = () => error(404, 'FEEDBACK_NOT_FOUND', '피드백을 찾을 수 없어요.')
 
@@ -127,7 +157,8 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
   function createTeam(userId, body) {
     const name = typeof body.name === 'string' ? body.name : ''
     if (!name.trim()) return fieldError('name', '팀 이름을 적어 주세요.')
-    if ([...name].length > TEAM_NAME_MAX) return fieldError('name', '팀 이름은 30자까지 쓸 수 있어요.')
+    if ([...name].length > TEAM_NAME_MAX)
+      return fieldError('name', '팀 이름은 30자까지 쓸 수 있어요.')
     if (teamOf(userId) != null) return alreadyInTeam()
     let inviteCode = newCode()
     while (teams.some((t) => t.inviteCode === inviteCode)) inviteCode = newCode()
@@ -164,13 +195,22 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
     if (teamId == null) return reply(204)
     for (let i = shares.length - 1; i >= 0; i--) {
       const s = shares[i]
-      if (s.teamId === teamId && lookupExperience(s.experienceId, userId)?.ownerId === userId) shares.splice(i, 1)
+      if (s.teamId === teamId && lookupExperience(s.experienceId, userId)?.ownerId === userId)
+        shares.splice(i, 1)
     }
-    members.splice(members.findIndex((m) => m.userId === userId), 1)
+    members.splice(
+      members.findIndex((m) => m.userId === userId),
+      1,
+    )
     if (!members.some((m) => m.teamId === teamId)) {
-      for (let i = feedbacks.length - 1; i >= 0; i--) if (feedbacks[i].teamId === teamId) feedbacks.splice(i, 1)
-      for (let i = shares.length - 1; i >= 0; i--) if (shares[i].teamId === teamId) shares.splice(i, 1)
-      teams.splice(teams.findIndex((t) => t.id === teamId), 1)
+      for (let i = feedbacks.length - 1; i >= 0; i--)
+        if (feedbacks[i].teamId === teamId) feedbacks.splice(i, 1)
+      for (let i = shares.length - 1; i >= 0; i--)
+        if (shares[i].teamId === teamId) shares.splice(i, 1)
+      teams.splice(
+        teams.findIndex((t) => t.id === teamId),
+        1,
+      )
     }
     return reply(204)
   }
@@ -185,7 +225,8 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
     if (teamId == null) return notInTeam()
     const exp = lookupExperience(experienceId, userId)
     if (!exp || exp.ownerId !== userId) return experienceNotFound()
-    if (isShared(teamId, experienceId)) return error(409, 'ALREADY_SHARED', '이미 팀에 공유한 기록이에요.')
+    if (isShared(teamId, experienceId))
+      return error(409, 'ALREADY_SHARED', '이미 팀에 공유한 기록이에요.')
     shares.push({ teamId, experienceId, seq: seq++ })
     plantShareSeeds(teamId, experienceId)
     return reply(201, { experienceId, shared: true })
@@ -218,7 +259,8 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
         type: exp.type,
         task: exp.task,
         competencies: exp.competencies,
-        feedbackCount: feedbacks.filter((f) => f.experienceId === exp.id && f.teamId === teamId).length,
+        feedbackCount: feedbacks.filter((f) => f.experienceId === exp.id && f.teamId === teamId)
+          .length,
         mine: exp.ownerId === userId,
       }
     })
@@ -233,7 +275,8 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
     const shared = isShared(teamId, experienceId)
     let rows
     if (exp.ownerId === userId) rows = feedbacks.filter((f) => f.experienceId === experienceId)
-    else if (shared) rows = feedbacks.filter((f) => f.experienceId === experienceId && f.teamId === teamId)
+    else if (shared)
+      rows = feedbacks.filter((f) => f.experienceId === experienceId && f.teamId === teamId)
     else return experienceNotFound()
     rows = [...rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)
     return reply(200, { shared, items: rows.map((f) => feedbackView(f, userId)) })
@@ -242,13 +285,23 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
   function createFeedback(userId, experienceId, body) {
     const text = typeof body.body === 'string' ? body.body : ''
     if (!text.trim()) return fieldError('body', '피드백을 적어 주세요.')
-    if ([...text].length > FEEDBACK_MAX) return fieldError('body', '피드백은 500자까지 쓸 수 있어요.')
+    if ([...text].length > FEEDBACK_MAX)
+      return fieldError('body', '피드백은 500자까지 쓸 수 있어요.')
     const exp = lookupExperience(experienceId, userId)
     if (!exp) return experienceNotFound()
-    if (exp.ownerId === userId) return error(403, 'OWN_EXPERIENCE', '내 기록에는 피드백을 쓸 수 없어요.')
+    if (exp.ownerId === userId)
+      return error(403, 'OWN_EXPERIENCE', '내 기록에는 피드백을 쓸 수 없어요.')
     const teamId = teamOf(userId)
     if (!isShared(teamId, experienceId)) return experienceNotFound()
-    const created = { id: nextFeedbackId++, experienceId, teamId, authorId: userId, body: text.trim(), adopted: false, createdAt: now() }
+    const created = {
+      id: nextFeedbackId++,
+      experienceId,
+      teamId,
+      authorId: userId,
+      body: text.trim(),
+      adopted: false,
+      createdAt: now(),
+    }
     feedbacks.push(created)
     return reply(201, feedbackView(created, userId))
   }
@@ -257,7 +310,9 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
     const f = feedbacks.find((item) => item.id === id)
     if (!f) return feedbackNotFound()
     if (f.authorId !== userId) {
-      return canSee(userId, f) ? error(403, 'NOT_AUTHOR', '작성자만 지울 수 있어요.') : feedbackNotFound()
+      return canSee(userId, f)
+        ? error(403, 'NOT_AUTHOR', '작성자만 지울 수 있어요.')
+        : feedbackNotFound()
     }
     feedbacks.splice(feedbacks.indexOf(f), 1)
     return reply(204)
@@ -268,7 +323,9 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
     if (!f) return feedbackNotFound()
     const exp = lookupExperience(f.experienceId, userId)
     if (!exp || exp.ownerId !== userId) {
-      return canSee(userId, f) ? error(403, 'NOT_OWNER', '기록 주인만 채택할 수 있어요.') : feedbackNotFound()
+      return canSee(userId, f)
+        ? error(403, 'NOT_OWNER', '기록 주인만 채택할 수 있어요.')
+        : feedbackNotFound()
     }
     f.adopted = adopted
     return adopted ? reply(200, feedbackView(f, userId)) : reply(204)
@@ -284,19 +341,32 @@ export function createTeamStore({ lookupExperience, users, now = defaultNow, new
     if (userId == null) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
     prune(userId)
     switch (route.name) {
-      case 'createTeam': return createTeam(userId, body)
-      case 'joinTeam': return joinTeam(userId, body)
-      case 'myTeam': return myTeam(userId)
-      case 'leave': return leave(userId)
-      case 'listShares': return listShares(userId, params)
-      case 'share': return share(userId, body)
-      case 'unshare': return unshare(userId, route.id)
-      case 'listFeedbacks': return listFeedbacks(userId, route.id)
-      case 'createFeedback': return createFeedback(userId, route.id, body)
-      case 'deleteFeedback': return deleteFeedback(userId, route.id)
-      case 'adopt': return setAdoption(userId, route.id, true)
-      case 'unadopt': return setAdoption(userId, route.id, false)
-      default: return null
+      case 'createTeam':
+        return createTeam(userId, body)
+      case 'joinTeam':
+        return joinTeam(userId, body)
+      case 'myTeam':
+        return myTeam(userId)
+      case 'leave':
+        return leave(userId)
+      case 'listShares':
+        return listShares(userId, params)
+      case 'share':
+        return share(userId, body)
+      case 'unshare':
+        return unshare(userId, route.id)
+      case 'listFeedbacks':
+        return listFeedbacks(userId, route.id)
+      case 'createFeedback':
+        return createFeedback(userId, route.id, body)
+      case 'deleteFeedback':
+        return deleteFeedback(userId, route.id)
+      case 'adopt':
+        return setAdoption(userId, route.id, true)
+      case 'unadopt':
+        return setAdoption(userId, route.id, false)
+      default:
+        return null
     }
   }
 

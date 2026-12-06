@@ -1,6 +1,7 @@
 // 경험 기록(F1301~F1304)과 역량 선택지의 mock 응답. adapter.js 가 불러 쓴다.
 // 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아간다. 모두 가짜 값이다.
 import { validateExperience } from '../experiences'
+import { parsePageSize } from './pageParams.js'
 
 const competencies = [
   { id: 1, displayName: 'REST API 설계' },
@@ -20,6 +21,7 @@ const experiences = [
     id: 5,
     doneDate: '2026-11-28',
     type: 'PROJECT',
+    title: '경험 기록 목록 조회 API 설계',
     task: '팀 프로젝트에서 경험 기록 목록 조회 API를 설계하고 구현했어요. 날짜·종류·역량 필터와 페이지 처리를 넣고, 응답 형식을 팀원과 맞췄어요.',
     outputLink: 'https://example.com/jobslab/pull/52',
     revision: 1,
@@ -32,6 +34,7 @@ const experiences = [
     id: 4,
     doneDate: '2026-11-25',
     type: 'ASSIGNMENT',
+    title: '쇼핑몰 주문 테이블 설계',
     task: '데이터베이스 수업 과제로 쇼핑몰 주문 테이블 6개를 설계하고, 조인 쿼리를 직접 작성해 실행 계획을 비교했어요.',
     outputLink: null,
     revision: 1,
@@ -41,6 +44,7 @@ const experiences = [
     id: 3,
     doneDate: '2026-11-18',
     type: 'CLASS',
+    title: '로그인·회원가입 화면 구현',
     task: '웹 서비스 수업에서 화면 와이어프레임을 보고 로그인·회원가입 화면을 구현했어요.\n입력 오류 문구와 모바일 화면 배치까지 확인했어요.',
     outputLink: 'https://example.com/jobslab/login-screen',
     revision: 2,
@@ -53,6 +57,7 @@ const experiences = [
     id: 2,
     doneDate: '2026-11-10',
     type: 'SELF',
+    title: '월별 추이 차트 그리기',
     task: '공개 데이터를 내려받아 월별 추이를 차트로 그려 보았어요. 같은 데이터를 막대와 선으로 그려 보며 어떤 차트가 읽기 쉬운지 비교했어요.',
     outputLink: null,
     revision: 1,
@@ -65,6 +70,7 @@ const experiences = [
     id: 1,
     doneDate: '2026-10-30',
     type: 'PROJECT',
+    title: '서비스 요구사항 기능 목록 정리',
     task: '팀 프로젝트 첫 주에 서비스 요구사항을 정리해 기능 목록 표로 만들고, 팀원 4명과 우선순위를 정했어요.',
     outputLink: null,
     revision: 1,
@@ -129,8 +135,18 @@ function toTags(tags) {
 }
 
 function listItem(e) {
-  const { id, doneDate, type, task, outputLink, revision } = e
-  return { id, doneDate, type, task, outputLink, revision, competencies: toTags(e.competencies) }
+  const { id, doneDate, type, title, task, outputLink, revision } = e
+  // title 은 실제 서버에 아직 없는 칸이다. mock 만 저장·반환한다(서버가 무시해도 화면은 한 일 첫 줄로 대신 보인다).
+  return {
+    id,
+    doneDate,
+    type,
+    title,
+    task,
+    outputLink,
+    revision,
+    competencies: toTags(e.competencies),
+  }
 }
 
 function detail(e) {
@@ -152,6 +168,7 @@ function checkPayload(body) {
   const payload = {
     doneDate: body.doneDate,
     type: body.type,
+    title: typeof body.title === 'string' ? body.title.trim() : '',
     task: body.task,
     outputLink: body.outputLink ?? null,
     competencies: Array.isArray(body.competencies) ? body.competencies : [],
@@ -177,23 +194,47 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
     if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
     const target = checkins.find((item) => item.id === Number(checkinMatch[1]))
     if (method === 'get' && !checkinMatch[1]) {
-      const rows = checkins.filter((item) => (!params.experienceId || item.experienceId === Number(params.experienceId)) && (!params.jobRoleId || item.jobRoleId === Number(params.jobRoleId)))
+      const rows = checkins.filter(
+        (item) =>
+          (!params.experienceId || item.experienceId === Number(params.experienceId)) &&
+          (!params.jobRoleId || item.jobRoleId === Number(params.jobRoleId)),
+      )
       const page = Number(params.page) || 0
       const size = Number(params.size) || 20
-      return { status: 200, data: { content: rows.slice(page * size, (page + 1) * size), page, size, totalElements: rows.length } }
+      return {
+        status: 200,
+        data: {
+          content: rows.slice(page * size, (page + 1) * size),
+          page,
+          size,
+          totalElements: rows.length,
+        },
+      }
     }
-    if (checkinMatch[1] && !target) return error(404, 'CHECKIN_NOT_FOUND', '체크인을 찾을 수 없어요.')
+    if (checkinMatch[1] && !target)
+      return error(404, 'CHECKIN_NOT_FOUND', '체크인을 찾을 수 없어요.')
     if (method === 'get') return { status: 200, data: target }
-    if (method === 'delete') { checkins.splice(checkins.indexOf(target), 1); return { status: 204, data: null } }
+    if (method === 'delete') {
+      checkins.splice(checkins.indexOf(target), 1)
+      return { status: 204, data: null }
+    }
     if (method === 'post' || method === 'patch') {
       const experience = experiences.find((item) => item.id === body.experienceId)
       if (!experience) return notFound()
-      if (!['VOLUNTEER', 'ASSIGNED', 'REQUIRED', 'OTHER'].includes(body.reason) ||
-          [body.immersion, body.retryIntent].some((n) => n != null && (!Number.isInteger(n) || n < 1 || n > 5)) ||
-          (body.difficulty?.length ?? 0) > 255 || (target && target.experienceId !== body.experienceId)) {
+      if (
+        !['VOLUNTEER', 'ASSIGNED', 'REQUIRED', 'OTHER'].includes(body.reason) ||
+        [body.immersion, body.retryIntent].some(
+          (n) => n != null && (!Number.isInteger(n) || n < 1 || n > 5),
+        ) ||
+        (body.difficulty?.length ?? 0) > 255 ||
+        (target && target.experienceId !== body.experienceId)
+      ) {
         return validationError([])
       }
-      if (target) { Object.assign(target, body); return { status: 200, data: target } }
+      if (target) {
+        Object.assign(target, body)
+        return { status: 200, data: target }
+      }
       const created = { id: nextCheckinId++, ...body }
       checkins.push(created)
       return { status: 201, data: created }
@@ -219,7 +260,9 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
 
   if (method === 'get' && url === '/experiences') {
     const page = Math.max(0, Number(params.page) || 0)
-    const size = Math.max(1, Number(params.size) || 20)
+    // 백엔드(ExperienceService)는 size 가 1~50 이 아니면 400 INVALID_PAGE 를 준다.
+    const size = parsePageSize(params.size)
+    if (size === null) return error(400, 'INVALID_PAGE', 'size 는 1~50 사이여야 해요.')
     const rows = experiences
       .filter((e) => !params.from || e.doneDate >= params.from)
       .filter((e) => !params.to || e.doneDate <= params.to)

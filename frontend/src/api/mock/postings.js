@@ -3,6 +3,7 @@
 // 요구 역량·인용 문장·일부 마감일·실시간 공고는 화면 확인용 가짜 값이다(요구 역량은 시드에 없다).
 // 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아간다.
 import { daysLeft, todayText, validateScrap } from '../postings'
+import { hasAllSkills, parseSkillFilter } from './postingFilter'
 
 const ROLE_NAMES = {
   1: '백엔드 개발자',
@@ -695,9 +696,11 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
   const keyword = String(params.keyword ?? '')
     .trim()
     .toLowerCase()
-  const skillId = params.skillId ? Number(params.skillId) : null
+  // 기술·필수/우대 조건은 서버와 같은 규칙이다(postingFilter.js).
+  const skillFilter = parseSkillFilter(params)
+  if (skillFilter.error) return error(400, skillFilter.error.code, skillFilter.error.message)
+  const { skillIds, typeOnly } = skillFilter
   const competencyId = params.competencyId ? Number(params.competencyId) : null
-  const requiredOnly = params.requirementType === 'REQUIRED'
 
   const rows = postings
     .filter((p) => includeExpired || !isExpired(p, today))
@@ -711,13 +714,8 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
         p.careerCondition === 'ANY' ||
         p.careerCondition === params.career,
     )
-    .filter(
-      (p) =>
-        skillId === null ||
-        p.requirements.some(
-          (r) => r.skillId === skillId && (!requiredOnly || r.requirementType === 'REQUIRED'),
-        ),
-    )
+    // 고른 기술을 모두 요구하는 공고만(서버와 같은 AND).
+    .filter((p) => hasAllSkills(p.requirements, skillIds, typeOnly))
     // 역량 필터: 요구 역량이 그 역량이면 통과한다. mock 은 역량 id 가 기술 id 와 같아 요구 항목의 competencyId 만 본다.
     .filter(
       (p) => competencyId === null || p.requirements.some((r) => r.competencyId === competencyId),
@@ -842,7 +840,11 @@ export function checkHelperPosting(postingId) {
   const posting = postings.find((p) => p.id === Number(postingId))
   if (!posting) return error(404, 'POSTING_NOT_FOUND', '공고를 찾을 수 없어요.')
   if (posting.requirements.length === 0) {
-    return error(409, 'POSTING_REQUIREMENTS_EMPTY', '요구 역량을 검수하는 중인 공고라 AI 도우미를 쓸 수 없어요.')
+    return error(
+      409,
+      'POSTING_REQUIREMENTS_EMPTY',
+      '요구 역량을 검수하는 중인 공고라 AI 도우미를 쓸 수 없어요.',
+    )
   }
   return null
 }
@@ -853,7 +855,11 @@ export function postingHelperResult(postingId) {
   const reqs = posting?.requirements ?? []
   const gaps = reqs
     .filter((r) => !MY_SKILL_IDS.has(r.skillId))
-    .sort((a, b) => TYPE_RANK[a.requirementType] - TYPE_RANK[b.requirementType] || a.competencyId - b.competencyId)
+    .sort(
+      (a, b) =>
+        TYPE_RANK[a.requirementType] - TYPE_RANK[b.requirementType] ||
+        a.competencyId - b.competencyId,
+    )
     .slice(0, 3)
     .map((r) => ({
       competencyId: r.competencyId,
@@ -868,8 +874,12 @@ export function postingHelperResult(postingId) {
     return {
       question: `(가짜 예시) ${r.skillName}을(를) 써 본 경험을 말해 주세요.`,
       requirements: [{ id: r.id, name: r.skillName }],
-      experiences: experienceId ? [{ id: experienceId, name: HELPER_EXPERIENCES[experienceId] }] : [],
-      answerHint: experienceId ? `(가짜 예시) "${HELPER_EXPERIENCES[experienceId]}" 경험으로 답해 보세요.` : null,
+      experiences: experienceId
+        ? [{ id: experienceId, name: HELPER_EXPERIENCES[experienceId] }]
+        : [],
+      answerHint: experienceId
+        ? `(가짜 예시) "${HELPER_EXPERIENCES[experienceId]}" 경험으로 답해 보세요.`
+        : null,
     }
   })
   return {

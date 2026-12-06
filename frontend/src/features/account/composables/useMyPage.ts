@@ -1,0 +1,163 @@
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { toApiError } from '@/api/http'
+import { listJobRoles } from '@/api/jobRoles'
+import {
+  getMyAccount,
+  getMyProfile,
+  saveInterestRoles,
+  saveMyProfile,
+  updateMyAccount,
+  withdrawAccount,
+} from '@/api/users'
+import { useAuthStore } from '@/stores/auth'
+import type { JobRole } from '@/types/jobRole'
+import type { AccountForm } from '@/types/user'
+import { loadMyPage } from '../loadMyPage'
+import { emptyProfileForm, profileToForm, profileToPayload } from '../profileForm'
+
+/**
+ * S-03 마이페이지. 내 정보·실험 제약(프로필)·관심 직무는 따로 불러오고 따로 저장한다.
+ * 한 영역이 못 불러와도 다른 영역은 저장할 수 있게 영역마다 loaded 를 둔다(loadMyPage).
+ */
+export function useMyPage() {
+  const router = useRouter()
+  const auth = useAuthStore()
+
+  const account = reactive<AccountForm>({
+    loginId: '',
+    nickname: '',
+    learningStage: '',
+    jobRoleIds: [],
+  })
+  const profile = reactive(emptyProfileForm())
+  const userId = computed(() => auth.user?.id ?? 0)
+  const roles = ref<JobRole[]>([])
+  const accountLoaded = ref(false)
+  const profileLoaded = ref(false)
+  const rolesLoaded = ref(false)
+  const legacyGoal = ref('')
+  // 마지막으로 저장에 성공한 영역. 그 카드에만 "저장했어요"가 보인다.
+  const savedSection = ref<'account' | 'profile' | 'roles' | ''>('')
+  const error = ref('')
+
+  const showWithdrawal = ref(false)
+  const password = ref('')
+  const withdrawing = ref(false)
+
+  // 저장 동작을 감싼다: 이전 안내를 지우고, 성공하면 그 영역 카드에 "저장했어요", 실패하면 서버 문구를 보여 준다.
+  async function run(section: 'account' | 'profile' | 'roles', action: () => Promise<unknown>) {
+    savedSection.value = ''
+    error.value = ''
+    try {
+      await action()
+      savedSection.value = section
+    } catch (e) {
+      error.value = toApiError(e).message
+    }
+  }
+
+  onMounted(() => {
+    loadMyPage({
+      loadAccount: getMyAccount,
+      loadProfile: getMyProfile,
+      loadRoles: listJobRoles,
+      onAccount: (data) => {
+        account.loginId = data.loginId
+        account.nickname = data.nickname
+        account.learningStage = data.learningStage
+        account.jobRoleIds = data.jobRoleIds
+        accountLoaded.value = true
+      },
+      onProfile: (data) => {
+        // 선택지 밖의 옛 값은 그대로 다시 보내면 400 이라 비우고 안내한다
+        const loaded = profileToForm(data)
+        Object.assign(profile, loaded.form)
+        legacyGoal.value = loaded.legacyGoal
+        profileLoaded.value = true
+      },
+      onRoles: (jobs) => {
+        roles.value = jobs
+        rolesLoaded.value = true
+      },
+      onError: (e) => {
+        error.value = toApiError(e).message
+      },
+    })
+  })
+
+  async function logout() {
+    await auth.logout()
+    await router.replace('/login')
+  }
+
+  function saveAccount() {
+    if (!accountLoaded.value) return
+    return run('account', async () => {
+      const data = await updateMyAccount({
+        nickname: account.nickname,
+        learningStage: account.learningStage,
+      })
+      if (auth.user) auth.user.nickname = data.nickname
+    })
+  }
+
+  /** 학습 단계 카드에서 칸을 눌렀을 때: 단계만 바꿔 내 정보와 같이 저장한다. */
+  function changeStage(stage: string) {
+    account.learningStage = stage
+    return saveAccount()
+  }
+
+  function saveProfile() {
+    if (!profileLoaded.value) return
+    return run('profile', () => saveMyProfile(profileToPayload(profile)))
+  }
+
+  function saveRoles() {
+    if (!accountLoaded.value || !rolesLoaded.value) return
+    return run('roles', () => saveInterestRoles({ jobRoleIds: account.jobRoleIds }))
+  }
+
+  async function withdraw() {
+    withdrawing.value = true
+    error.value = ''
+    try {
+      await withdrawAccount(password.value)
+      password.value = ''
+      auth.user = null
+      await router.replace('/login')
+    } catch (e) {
+      error.value = toApiError(e).message
+    } finally {
+      withdrawing.value = false
+    }
+  }
+
+  function cancelWithdrawal() {
+    showWithdrawal.value = false
+    password.value = ''
+  }
+
+  return {
+    userId,
+    account,
+    profile,
+    roles,
+    accountLoaded,
+    profileLoaded,
+    rolesLoaded,
+    legacyGoal,
+    savedSection,
+    error,
+    showWithdrawal,
+    password,
+    withdrawing,
+    logout,
+    saveAccount,
+    changeStage,
+    saveProfile,
+    saveRoles,
+    withdraw,
+    cancelWithdrawal,
+  }
+}

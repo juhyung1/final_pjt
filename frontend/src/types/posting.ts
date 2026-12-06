@@ -1,0 +1,299 @@
+// 공고·스크랩·경험 공백 타입. 근거: PostingDtos.java(PostingItem·PostingDetail·RequirementItem), LivePostingItem.java·
+// LivePostingResponse.java, SkillResponse.java, ScrapController.java(Create·Edit·Scrap), PostingGapResponse.java, API 명세 초안 v1.3 2.8절.
+// 서버 모양(Raw*)과 화면 모양을 나눴다. 값 목록(경력·요구 종류)은 서버가 문자열로 주므로 모르는 값이 와도 화면이 깨지지 않게 string 으로 둔다.
+
+/** 경력 조건. ERD 초안 v1.3 job_posting.career_condition 의 값 목록. */
+export type CareerCondition = 'NEWCOMER' | 'EXPERIENCED' | 'ANY'
+
+/** 요구 종류. ERD 초안 v1.3 posting_requirement.requirement_type 의 값 목록. */
+export type RequirementType = 'REQUIRED' | 'PREFERRED' | 'UNSPECIFIED'
+
+/** 정렬. API 명세 2.8절 sort 값. recommended 는 로그인한 회원만 쓴다. */
+export type PostingSortValue = 'deadline' | 'latest' | 'recommended'
+
+export interface PostingSortOption {
+  value: PostingSortValue
+  label: string
+  memberOnly?: boolean
+}
+
+/** 서버 PostingDtos.RequirementItem. 빠진 값은 normalize 가 채운다. name 은 옛 mock 의 이름이다. */
+export interface RawRequirement {
+  id?: number
+  skillId?: number | null
+  skillName?: string | null
+  competencyId?: number | null
+  competencyName?: string | null
+  name?: string
+  requirementType?: string | null
+  quote?: string | null
+}
+
+export interface Requirement {
+  id: number
+  name: string
+  skillId: number | null
+  competencyId: number | null
+  skillName: string
+  competencyName: string
+  requirementType: string
+  quote: string
+}
+
+/**
+ * 서버 PostingDtos.PostingItem(목록)·PostingDetail(상세). 목록에는 matchRate 가, 상세에는 body 가 있다.
+ * career 는 서버 record 에는 없고 옛 mock 이 쓰던 이름이다.
+ */
+export interface RawPosting {
+  id: number
+  title?: string | null
+  company?: string | null
+  jobRoleId?: number | null
+  jobRoleName?: string | null
+  careerCondition?: string | null
+  career?: string | null
+  sourceUrl?: string | null
+  publishedAt?: string | null
+  expiresAt?: string | null
+  expired?: boolean | null
+  body?: string | null
+  requirements?: RawRequirement[] | null
+  matchRate?: number | null
+}
+
+export interface Posting {
+  id: number
+  title: string
+  company: string
+  jobRoleId: number | null
+  jobRoleName: string
+  careerCondition: string
+  sourceUrl: string
+  publishedAt: string | null
+  expiresAt: string | null
+  /** 서버가 정한 마감 여부(서울 기준). 값이 없을 때만 null 이고 그때는 날짜로 계산한다. */
+  expired: boolean | null
+  /** 공고 본문. 상세에만 온다. */
+  body: string
+  requirements: Requirement[]
+  /** 추천순에서만 온다(0~1). 요구 역량이 없는 공고는 null. */
+  matchRate: number | null
+}
+
+/** GET /postings 쿼리. 빈 문자열·undefined 는 보내지 않는다. 주소 쿼리에서 읽은 문자열을 그대로 받는다. */
+export interface PostingListParams {
+  jobRoleId?: string
+  keyword?: string
+  /** 고른 기술 id. 여러 개는 skillId 를 반복해 보낸다(서버는 모두 요구하는 공고만, 최대 10개). */
+  skillId?: string[]
+  competencyId?: string
+  requirementType?: string
+  career?: string
+  gapOnly?: boolean
+  includeExpired?: boolean
+  sort?: string
+  page?: number
+  size?: number
+}
+
+/** 서버 LivePostingItem. */
+export interface RawLivePosting {
+  id: number
+  title?: string | null
+  institution?: string | null
+  hireTypes?: string[] | null
+  recruitType?: string | null
+  regions?: string[] | null
+  startDate?: string | null
+  endDate?: string | null
+  sourceUrl?: string | null
+}
+
+export interface LivePosting {
+  id: number
+  title: string
+  institution: string
+  hireTypes: string[]
+  recruitType: string
+  regions: string[]
+  startDate: string | null
+  endDate: string | null
+  sourceUrl: string
+}
+
+/** 서버 LivePostingResponse. stale 이 true 면 외부 호출이 실패해서 마지막 성공 데이터를 준 것이다. */
+export interface RawLivePostingResponse {
+  content?: RawLivePosting[] | null
+  fetchedAt?: string | null
+  stale?: boolean
+}
+
+export interface LivePostingList {
+  content: LivePosting[]
+  fetchedAt: string | null
+  stale: boolean
+}
+
+/** 서버 SkillResponse. 배열로 오거나 페이지 응답({ content })으로 올 수 있다. */
+export interface RawSkill {
+  id: number
+  name?: string | null
+  competencyId?: number | null
+  competencyName?: string | null
+}
+
+export interface Skill {
+  id: number
+  name: string
+  competencyId: number | null
+  competencyName: string
+}
+
+/** 서버 ScrapController.Scrap. */
+export interface RawScrap {
+  id: number
+  postingId: number
+  title?: string | null
+  company?: string | null
+  expiresAt?: string | null
+  expired?: boolean | null
+  reason?: string | null
+  note?: string | null
+  savedAt?: string | null
+}
+
+export interface Scrap {
+  id: number
+  postingId: number
+  title: string
+  company: string
+  expiresAt: string | null
+  expired: boolean | null
+  reason: string
+  note: string | null
+  savedAt: string | null
+}
+
+/** 스크랩 입력 검사 대상. 서버 Create·Edit 의 reason(필수 50자)과 note(500자). */
+export interface ScrapInput {
+  reason?: string | null
+  note?: string | null
+}
+
+/** POST /scraps 본문. 서버 ScrapController.Create. */
+export interface ScrapCreateRequest {
+  postingId: number
+  reason: string
+  note: string | null
+}
+
+/** PATCH /scraps/{id} 본문. 서버 ScrapController.Edit. */
+export interface ScrapEditRequest {
+  reason: string
+  note: string | null
+}
+
+/** 서버 PostingGapResponse.CompetencyItem. */
+export interface RawGapItem {
+  competencyId: number
+  competencyName?: string | null
+  name?: string | null
+  postingCount?: number | null
+  requiredPostingCount?: number | null
+  ratio?: number | null
+  experienceIds?: number[] | null
+}
+
+export interface GapItem {
+  competencyId: number
+  name: string
+  postingCount: number
+  requiredPostingCount: number
+  /** 퍼센트 숫자(예: 66.7). 값이 없으면 null 이라 화면에서 비율을 숨긴다. */
+  ratio: number | null
+  /** evidenced 에서는 최근 경험이 먼저다. gaps 에서는 빈 배열이다. */
+  experienceIds: number[]
+}
+
+/** 서버 PostingGapResponse. */
+export interface RawGap {
+  jobRoleId: number
+  jobRoleName?: string | null
+  postingCount?: number | null
+  hasExperience?: boolean
+  gaps?: RawGapItem[] | null
+  evidenced?: RawGapItem[] | null
+}
+
+export interface Gap {
+  jobRoleId: number
+  jobRoleName: string
+  /** 확정된 요구 역량이 1개 이상인 직무 공고 수(마감 포함). 등록 공고 수보다 작을 수 있다. */
+  postingCount: number
+  hasExperience: boolean
+  gaps: GapItem[]
+  evidenced: GapItem[]
+}
+
+/** 요구 역량 묶음(S-20 본문). */
+export interface RequirementGroups {
+  required: Requirement[]
+  preferred: Requirement[]
+  unspecified: Requirement[]
+}
+
+// ---- AI 공고 도우미(POSTING_HELPER, posting-helper-v1) ----
+
+/** AI 결과에 든 근거 한 건(요구 또는 경험). 이름은 서버가 입력에서 채운 값이다. */
+export interface RawHelperRef {
+  id?: number | null
+  name?: string | null
+}
+
+export interface RawHelperGap {
+  competencyId: number
+  competencyName?: string | null
+  requirementType?: string | null
+  sentence?: string | null
+}
+
+export interface RawHelperQuestion {
+  question?: string | null
+  requirements?: RawHelperRef[] | null
+  experiences?: RawHelperRef[] | null
+  answerHint?: string | null
+}
+
+export interface RawPostingHelper {
+  summary?: string | null
+  hasExperience?: boolean
+  gaps?: RawHelperGap[] | null
+  questions?: RawHelperQuestion[] | null
+}
+
+/** 근거 한 건(화면 모양). */
+export interface HelperRef {
+  id: number
+  name: string
+}
+
+export interface HelperGap {
+  competencyId: number
+  competencyName: string
+  requirementType: string
+  sentence: string
+}
+
+export interface HelperQuestion {
+  question: string
+  requirements: HelperRef[]
+  experiences: HelperRef[]
+  answerHint: string
+}
+
+export interface PostingHelper {
+  summary: string
+  hasExperience: boolean
+  gaps: HelperGap[]
+  questions: HelperQuestion[]
+}

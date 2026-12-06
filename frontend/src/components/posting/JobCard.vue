@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import BaseCard from '@/components/common/BaseCard.vue'
+import BaseChip from '@/components/common/BaseChip.vue'
+import type { JobRole } from '@/types/jobRole'
+
+// S-17 직무 카드(안쪽 20, 간격 14): 이름 · 요약 · "핵심 역량" 칩(한 줄에 하나씩, 3개까지) · 아래 "자세히 →"(왼쪽)와 "공고 보기"(오른쪽).
+// 카드 어디를 눌러도 상세로 가고, "공고 보기"만 따로 눌린다.
+interface Props {
+  job: JobRole
+}
+
+defineProps<Props>()
+
+const MAX_CHIPS = 3
+</script>
+
+<template>
+  <BaseCard
+    as="article"
+    padding="lg"
+    gap="md"
+    class="relative h-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
+  >
+    <h2 class="font-heading text-title-lg text-ink">{{ job.name }}</h2>
+    <p class="text-sm text-ink-soft">{{ job.summary || job.description }}</p>
+    <div v-if="job.coreCompetencies.length" class="flex flex-col gap-2">
+      <p class="text-xs text-text-muted">핵심 역량</p>
+      <ul class="flex flex-col items-start gap-2" aria-label="핵심 역량">
+        <li v-for="c in job.coreCompetencies.slice(0, MAX_CHIPS)" :key="c.competencyId">
+          <BaseChip>{{ c.name }}</BaseChip>
+        </li>
+        <li v-if="job.coreCompetencies.length > MAX_CHIPS">
+          <BaseChip tone="neutral">+{{ job.coreCompetencies.length - MAX_CHIPS }}</BaseChip>
+        </li>
+      </ul>
+    </div>
+    <div class="mt-auto flex items-center justify-between gap-3 text-label font-semibold">
+      <RouterLink
+        class="text-primary-600 no-underline after:absolute after:inset-0 focus-visible:outline-none"
+        :to="{ name: 'JobDetail', params: { id: job.id } }"
+      >
+        자세히 →<span class="sr-only"> {{ job.name }}</span>
+      </RouterLink>
+      <!-- 카드 전체 링크 위에 올려서 따로 눌리게 한다. -->
+      <RouterLink
+        class="relative text-ink no-underline"
+        :to="{ name: 'PostingList', query: { jobRoleId: String(job.id) } }"
+      >
+        공고 보기
+      </RouterLink>
+    </div>
+  </BaseCard>
+</template>

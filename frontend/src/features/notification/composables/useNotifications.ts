@@ -1,0 +1,165 @@
+import { computed, ref } from 'vue'
+import {
+  fetchNotifications,
+  fetchUnreadCount,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '@/api/notifications'
+import { notificationTarget } from '../notificationView'
+import { createRequestGuard } from '../requestGuard'
+import type { NotificationItem } from '../types/notification'
+import { useToast } from './useToast'
+
+// 알림 상태(앱 전체에서 하나). 벨(상단바)과 알림 목록 화면(S-31)이 같은 값을 본다.
+// 서버가 주는 값: 목록(최신순)·안 읽은 수·읽음 처리. 실시간(SSE)은 아직 안 붙여서 60초마다 안 읽은 수를 다시 읽는다.
+const PAGE_SIZE = 7 // S-31 프레임이 한 번에 7건을 보여 주고 "더 보기"로 더 읽는다
+const POLL_MS = 60 * 1000
+
+const items = ref<NotificationItem[]>([])
+const unreadCount = ref(0)
+const totalElements = ref(0)
+const isLoading = ref(false)
+const hasError = ref(false)
+let nextPage = 0
+let pollTimer: ReturnType<typeof setInterval> | undefined
+// 계정이 바뀌면(resetNotifications) 그 전에 보낸 요청의 응답은 버린다.
+const guard = createRequestGuard()
+
+const hasMore = computed(() => items.value.length < totalElements.value)
+
+function replaceFirstPage(content: NotificationItem[], total: number) {
+  items.value = content
+  totalElements.value = total
+  nextPage = 1
+}
+
+/** 처음 쪽과 안 읽은 수를 다시 읽는다. announce 가 true 면 새로 생긴 AI 작업 알림을 토스트로도 알린다. */
+async function refresh(announce = false) {
+  const generation = guard.current()
+  isLoading.value = true
+  hasError.value = false
+  try {
+    const knownIds = new Set(items.value.map((item) => item.id))
+    const [page, count] = await Promise.all([fetchNotifications(0, PAGE_SIZE), fetchUnreadCount()])
+    if (!guard.isCurrent(generation)) return
+    replaceFirstPage(page.content, page.totalElements)
+    unreadCount.value = count
+    // 처음 읽을 때(knownIds 가 비었을 때)는 예전 알림을 새 알림으로 착각하지 않게 알리지 않는다.
+    if (announce && knownIds.size > 0) announceNewAiResult(page.content, knownIds)
+  } catch {
+    if (guard.isCurrent(generation)) hasError.value = true
+  } finally {
+    if (guard.isCurrent(generation)) isLoading.value = false
+  }
+}
+
+function announceNewAiResult(content: NotificationItem[], knownIds: Set<number>) {
+  const fresh = content.find(
+    (item) =>
+      !knownIds.has(item.id) && (item.type === 'AI_JOB_SUCCEEDED' || item.type === 'AI_JOB_FAILED'),
+  )
+  if (!fresh) return
+  const { showToast } = useToast()
+  showToast({ title: fresh.message, to: notificationTarget(fresh) ?? undefined })
+}
+
+async function loadMore() {
+  if (isLoading.value || !hasMore.value) return
+  const generation = guard.current()
+  isLoading.value = true
+  try {
+    const page = await fetchNotifications(nextPage, PAGE_SIZE)
+    if (!guard.isCurrent(generation)) return
+    const known = new Set(items.value.map((item) => item.id))
+    items.value = [...items.value, ...page.content.filter((item) => !known.has(item.id))]
+    totalElements.value = page.totalElements
+    nextPage += 1
+  } catch {
+    if (guard.isCurrent(generation)) hasError.value = true
+  } finally {
+    if (guard.isCurrent(generation)) isLoading.value = false
+  }
+}
+
+async function markRead(item: NotificationItem) {
+  if (item.readAt) return
+  const generation = guard.current()
+  try {
+    const updated = await markNotificationRead(item.id)
+    if (!guard.isCurrent(generation)) return
+    items.value = items.value.map((row) => (row.id === item.id ? updated : row))
+    unreadCount.value = Math.max(0, unreadCount.value - 1)
+  } catch {
+    // 읽음 처리에 실패해도 이동은 막지 않는다. 다음 새로고침 때 서버 값으로 맞춘다.
+  }
+}
+
+async function markAllRead() {
+  const generation = guard.current()
+  try {
+    await markAllNotificationsRead()
+    if (!guard.isCurrent(generation)) return
+    const at = new Date().toISOString()
+    items.value = items.value.map((row) => (row.readAt ? row : { ...row, readAt: at }))
+    unreadCount.value = 0
+  } catch {
+    if (guard.isCurrent(generation)) hasError.value = true
+  }
+}
+
+/** 안 읽은 수가 바뀌었으면 목록도 다시 읽는다. */
+async function pollUnread() {
+  const generation = guard.current()
+  try {
+    const count = await fetchUnreadCount()
+    if (!guard.isCurrent(generation)) return
+    if (count !== unreadCount.value) await refresh(true)
+  } catch {
+    // 네트워크가 잠깐 끊겨도 벨 숫자를 그대로 둔다.
+  }
+}
+
+function startPolling() {
+  stopPolling()
+  void refresh()
+  pollTimer = setInterval(() => void pollUnread(), POLL_MS)
+}
+
+function stopPolling() {
+  clearInterval(pollTimer)
+  pollTimer = undefined
+}
+
+/** 로그아웃·다른 계정 로그인 때 이전 계정의 알림이 남지 않게 비우고, 아직 오지 않은 응답도 버리게 한다. */
+function resetNotifications() {
+  guard.invalidate()
+  stopPolling()
+  isLoading.value = false
+  items.value = []
+  unreadCount.value = 0
+  totalElements.value = 0
+  nextPage = 0
+  hasError.value = false
+}
+
+/** AI 작업이 끝난 직후 호출한다(useAiJob). 로그인 상태가 아니면 아무 일도 하지 않는다. */
+export function announceAiJobFinished() {
+  void refresh(true)
+}
+
+export function useNotifications() {
+  return {
+    items,
+    unreadCount,
+    isLoading,
+    hasError,
+    hasMore,
+    refresh,
+    loadMore,
+    markRead,
+    markAllRead,
+    startPolling,
+    stopPolling,
+    resetNotifications,
+  }
+}

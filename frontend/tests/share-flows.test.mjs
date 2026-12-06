@@ -8,7 +8,7 @@ import {
   runLoad,
   runLoadMore,
   startCreateSession,
-} from '../src/api/shareFlows.js'
+} from '../src/api/shareFlows.ts'
 
 // 응답 시점을 시험이 정하려고 쓰는 "나중에 풀 수 있는" 약속
 function deferred() {

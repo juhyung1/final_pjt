@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import {
   DEFAULT_PERIOD_DAYS,
@@ -8,32 +8,41 @@ import {
   periodDays,
   todayText,
 } from '@/api/analyses'
+import BaseInput from '@/components/common/BaseInput.vue'
+import BaseOptionGroup from '@/components/common/BaseOptionGroup.vue'
+import type { AnalysisPeriod } from '@/types/analysis'
+import type { Option } from '@/types/common'
 
-// 분석 기간 고르기. 최근 7·14·30일 바로 고르기와 직접 지정(시작일~종료일)이 있다. 기본은 최근 14일이다.
-// 라디오를 버튼처럼 꾸몄다. 직접 지정을 고르면 날짜 칸 두 개가 열린다.
-const model = defineModel({ type: Object, required: true }) // { periodStart, periodEnd }
+// 분석 기간 고르기(제목은 "새로 분석할 기간", 2026-12-06 팀 결정으로 #272 문구 유지): 최근 7·14·30일 바로 고르기 + 직접 지정, 오른쪽에 날짜 칸 두 개.
+// 날짜 칸은 늘 보이고 지금 기간을 보여 준다. 칸을 고치면 "직접 지정"으로 바뀐다. 기본은 최근 14일이다.
+type Mode = number | 'custom'
 
-defineProps({
-  error: { type: String, default: '' },
-  disabled: { type: Boolean, default: false },
-})
-
-const name = useId()
-const startId = useId()
-const endId = useId()
-
-// 지금 기간이 바로 고르기 중 하나와 맞으면 그 값, 아니면 'custom'.
-function modeOf(period) {
-  const today = todayText()
-  if (period.periodEnd !== today) return 'custom'
-  const days = periodDays(period.periodStart, period.periodEnd)
-  return PERIOD_PRESETS.includes(days) ? days : 'custom'
+interface Props {
+  error?: string
+  disabled?: boolean
 }
 
-const mode = ref(modeOf(model.value))
+const { error = '', disabled = false } = defineProps<Props>()
+const model = defineModel<AnalysisPeriod>({ required: true })
+
+const name = useId()
+
+const options: Option<Mode>[] = [
+  ...PERIOD_PRESETS.map((days) => ({ value: days, label: `최근 ${days}일` })),
+  { value: 'custom', label: '직접 지정' },
+]
+
+// 지금 기간이 바로 고르기 중 하나와 맞으면 그 값, 아니면 'custom'.
+function modeOf(period: AnalysisPeriod): Mode {
+  if (period.periodEnd !== todayText()) return 'custom'
+  const days = periodDays(period.periodStart, period.periodEnd)
+  return days !== null && PERIOD_PRESETS.includes(days) ? days : 'custom'
+}
+
+const mode = ref<Mode | null>(modeOf(model.value))
 
 watch(mode, (value) => {
-  if (value === 'custom') return
+  if (value === null || value === 'custom') return
   model.value = defaultPeriod(value)
 })
 
@@ -42,166 +51,58 @@ const today = computed(() => todayText())
 const earliest = computed(() => defaultPeriod(MAX_PERIOD_DAYS).periodStart)
 
 // 시작일·종료일을 잇달아 바꿀 때 앞의 값이 부모에 반영되기 전이라도 잃지 않도록 여기 값을 기준으로 합친다.
-const draft = ref({ ...model.value })
+const draft = ref<AnalysisPeriod>({ ...model.value })
 watch(model, (value) => {
   draft.value = { ...value }
 })
 
-function setStart(value) {
-  draft.value = { ...draft.value, periodStart: value }
-  model.value = { ...draft.value }
-}
-function setEnd(value) {
-  draft.value = { ...draft.value, periodEnd: value }
+function setDate(key: keyof AnalysisPeriod, value: string | number) {
+  mode.value = 'custom'
+  draft.value = { ...draft.value, [key]: String(value) }
   model.value = { ...draft.value }
 }
 
-const summary = computed(() => {
-  const days = periodDays(model.value.periodStart, model.value.periodEnd)
-  return days && days > 0 ? `${model.value.periodStart} ~ ${model.value.periodEnd} (${days}일)` : ''
-})
+const hint = `기본은 오늘까지 최근 ${DEFAULT_PERIOD_DAYS}일 · 직접 지정을 고르면 날짜 칸이 열려요`
 </script>
 
 <template>
-  <fieldset class="period" :disabled="disabled">
-    <legend class="period__legend">새로 분석할 기간</legend>
-    <div class="period__row">
-      <label v-for="days in PERIOD_PRESETS" :key="days" class="period__option">
-        <input v-model="mode" class="period__input" type="radio" :name="name" :value="days" />
-        <span class="period__button">
-          최근 {{ days }}일<template v-if="days === DEFAULT_PERIOD_DAYS"> (기본)</template>
-        </span>
-      </label>
-      <label class="period__option">
-        <input v-model="mode" class="period__input" type="radio" :name="name" value="custom" />
-        <span class="period__button">직접 지정</span>
-      </label>
-    </div>
-
-    <div v-if="mode === 'custom'" class="period__dates">
-      <div class="period__field">
-        <label :for="startId">시작일</label>
-        <input
-          :id="startId"
+  <fieldset
+    class="m-0 flex min-w-0 flex-wrap items-center gap-3 border-0 p-0 disabled:opacity-60"
+    :disabled="disabled"
+  >
+    <legend class="sr-only">새로 분석할 기간</legend>
+    <span class="text-label font-semibold text-ink" aria-hidden="true">새로 분석할 기간</span>
+    <BaseOptionGroup
+      v-model="mode"
+      :options="options"
+      :name="name"
+      label="분석 기간 바로 고르기"
+      variant="chip"
+    />
+    <div class="flex items-center gap-1.5">
+      <div class="w-35">
+        <BaseInput
           type="date"
-          :value="model.periodStart"
+          aria-label="시작일"
+          :model-value="model.periodStart"
           :min="earliest"
           :max="today"
-          @input="setStart($event.target.value)"
+          @update:model-value="setDate('periodStart', $event)"
         />
       </div>
-      <span class="period__tilde" aria-hidden="true">~</span>
-      <div class="period__field">
-        <label :for="endId">종료일</label>
-        <input
-          :id="endId"
+      <span class="text-sm text-ink-soft" aria-hidden="true">~</span>
+      <div class="w-35">
+        <BaseInput
           type="date"
-          :value="model.periodEnd"
+          aria-label="종료일"
+          :model-value="model.periodEnd"
           :min="earliest"
           :max="today"
-          @input="setEnd($event.target.value)"
+          @update:model-value="setDate('periodEnd', $event)"
         />
       </div>
     </div>
-
-    <p v-if="error" class="period__error" role="alert">{{ error }}</p>
-    <p v-else-if="summary" class="period__summary">{{ summary }}</p>
+    <p v-if="error" class="ml-auto text-xs text-danger-ink" role="alert">{{ error }}</p>
+    <p v-else class="ml-auto text-xs text-ink-muted">{{ hint }}</p>
   </fieldset>
 </template>
-
-<style scoped>
-.period {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.period__legend {
-  padding: 0;
-  margin-bottom: var(--space-2);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.period__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.period__option {
-  position: relative;
-}
-
-.period__input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-
-.period__button {
-  display: inline-block;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-  background: var(--color-surface);
-}
-
-.period__input:checked + .period__button {
-  border-color: var(--color-primary-600);
-  background: var(--color-primary-600);
-  color: var(--color-text-inverse);
-}
-
-.period__input:focus-visible + .period__button {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.period__input:disabled + .period__button {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.period__dates {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.period__field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--font-size-sm);
-}
-
-.period__field input {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font: inherit;
-}
-
-.period__tilde {
-  padding-bottom: var(--space-1);
-}
-
-.period__summary {
-  margin-top: var(--space-2);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.period__error {
-  margin-top: var(--space-2);
-  font-size: var(--font-size-sm);
-  color: var(--color-danger-600);
-}
-</style>

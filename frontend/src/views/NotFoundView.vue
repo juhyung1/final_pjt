@@ -1,22 +1,18 @@
-<script setup>
-import BaseEmpty from '@/components/base/BaseEmpty.vue'
+<script setup lang="ts">
+import BaseButton from '@/components/common/BaseButton.vue'
 
-// 없는 경로(라우터 catch-all). 화면 ID 는 없다.
+// 없는 경로(라우터 catch-all). Figma 에 프레임이 없어 다른 상태 화면(0건·실패)과 같은 모양으로 임시 제작했다:
+// 가운데 정렬, 큰 숫자 404, 제목(Jalnan), 설명, 버튼 둘.
 </script>
 
 <template>
-  <div class="page">
-    <h1>페이지를 찾을 수 없어요</h1>
-    <BaseEmpty message="주소가 바뀌었거나 없는 페이지예요.">
-      <RouterLink :to="{ name: 'Home' }">홈으로 가기</RouterLink>
-    </BaseEmpty>
-  </div>
+  <section class="mx-auto flex w-full max-w-180 flex-col items-center gap-3 py-20 text-center">
+    <p class="font-heading text-landing-sm text-primary-600">404</p>
+    <h1 class="font-heading text-display text-ink">페이지를 찾을 수 없어요</h1>
+    <p class="text-body-md text-ink-soft">주소가 바뀌었거나 없는 페이지예요.</p>
+    <div class="mt-3 flex gap-2">
+      <BaseButton :to="{ name: 'Home' }">홈으로 가기</BaseButton>
+      <BaseButton variant="secondary" @click="$router.back()">이전으로</BaseButton>
+    </div>
+  </section>
 </template>
-
-<style scoped>
-.page {
-  max-width: 720px;
-  width: 100%;
-  margin-inline: auto;
-}
-</style>

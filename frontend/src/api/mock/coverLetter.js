@@ -34,7 +34,8 @@ export function checkCoverRequest(body) {
 
 /** 자소서 초안·첨삭의 가짜 결과. */
 export function coverLetterResult(feature, body) {
-  const { postings, MY_SKILL_IDS, MOCK_EXPERIENCE_IDS, HELPER_EXPERIENCES, TYPE_RANK } = coverMockData()
+  const { postings, MY_SKILL_IDS, MOCK_EXPERIENCE_IDS, HELPER_EXPERIENCES, TYPE_RANK } =
+    coverMockData()
   const posting = postings.find((p) => p.id === Number(body.postingId))
   const reqs = posting?.requirements ?? []
   const base = { postingId: Number(body.postingId), requestHash: 'mock' }
@@ -73,7 +74,10 @@ export function coverLetterResult(feature, body) {
     }
   }
 
-  const all = body.questions.map((q) => q.text ?? '').join('\n').toLowerCase()
+  const all = body.questions
+    .map((q) => q.text ?? '')
+    .join('\n')
+    .toLowerCase()
   const missing = reqs
     .filter((r) => !all.includes(String(r.skillName).toLowerCase()))
     .sort((a, b) => TYPE_RANK[a.requirementType] - TYPE_RANK[b.requirementType] || a.id - b.id)

@@ -23,19 +23,51 @@ for (let id = 21; id <= 30; id++) users[id] = { nickname: `채움${id}`, active:
 function makeStore() {
   // 경험 5·6 은 2번의 것, 7 은 12번의 것, 101 은 9번의 것(시작 데이터가 공유해 둔 기록)
   const experiences = {
-    5: { id: 5, ownerId: ME, doneDate: '2026-11-28', type: 'PROJECT', task: '내 기록 5', competencies: [{ competencyId: 1, name: 'REST API 설계', level: 2 }] },
-    6: { id: 6, ownerId: ME, doneDate: '2026-11-25', type: 'CLASS', task: '내 기록 6', competencies: [] },
-    7: { id: 7, ownerId: MATE, doneDate: '2026-11-20', type: 'SELF', task: '팀원 기록 7', competencies: [] },
-    101: { id: 101, ownerId: 9, doneDate: '2026-11-30', type: 'PROJECT', task: '시작 데이터 기록', competencies: [] },
+    5: {
+      id: 5,
+      ownerId: ME,
+      doneDate: '2026-11-28',
+      type: 'PROJECT',
+      task: '내 기록 5',
+      competencies: [{ competencyId: 1, name: 'REST API 설계', level: 2 }],
+    },
+    6: {
+      id: 6,
+      ownerId: ME,
+      doneDate: '2026-11-25',
+      type: 'CLASS',
+      task: '내 기록 6',
+      competencies: [],
+    },
+    7: {
+      id: 7,
+      ownerId: MATE,
+      doneDate: '2026-11-20',
+      type: 'SELF',
+      task: '팀원 기록 7',
+      competencies: [],
+    },
+    101: {
+      id: 101,
+      ownerId: 9,
+      doneDate: '2026-11-30',
+      type: 'PROJECT',
+      task: '시작 데이터 기록',
+      competencies: [],
+    },
   }
   let tick = 0
   const store = createTeamStore({
     lookupExperience: (id) => experiences[id] ?? null,
     users,
     now: () => `2026-12-05T10:00:${String(tick++).padStart(2, '0')}`,
-    newCode: (() => { let n = 0; return () => `ABCDEFG${n++ % 8 + 2}` })(),
+    newCode: (() => {
+      let n = 0
+      return () => `ABCDEFG${(n++ % 8) + 2}`
+    })(),
   })
-  const call = (userId, method, url, body = {}, params = {}) => store.handle({ method, url, body, params, userId })
+  const call = (userId, method, url, body = {}, params = {}) =>
+    store.handle({ method, url, body, params, userId })
   return { store, call, experiences }
 }
 
@@ -60,7 +92,12 @@ test('팀 관련이 아닌 요청은 null 이라 다른 mock 이 받는다', () 
 
 test('로그인 전에는 401', () => {
   const { call } = makeStore()
-  for (const [method, url] of [['get', '/teams/me'], ['post', '/teams'], ['get', '/experiences/5/feedbacks'], ['delete', '/feedbacks/1']]) {
+  for (const [method, url] of [
+    ['get', '/teams/me'],
+    ['post', '/teams'],
+    ['get', '/experiences/5/feedbacks'],
+    ['delete', '/feedbacks/1'],
+  ]) {
     const r = call(null, method, url)
     assert.equal(r.status, 401, `${method} ${url}`)
     assert.equal(codeOf(r), 'UNAUTHORIZED')
@@ -134,11 +171,20 @@ test('공유: 내 경험만, 중복 409 ALREADY_SHARED, 팀 없음 404 NOT_IN_TE
   assert.equal(shared.status, 201)
   assert.deepEqual(shared.data, { experienceId: 5, shared: true })
   assert.equal(codeOf(call(ME, 'post', '/teams/me/shares', { experienceId: 5 })), 'ALREADY_SHARED')
-  assert.equal(codeOf(call(ME, 'post', '/teams/me/shares', { experienceId: 7 })), 'EXPERIENCE_NOT_FOUND') // 남의 경험
-  assert.equal(codeOf(call(ME, 'post', '/teams/me/shares', { experienceId: 999 })), 'EXPERIENCE_NOT_FOUND')
+  assert.equal(
+    codeOf(call(ME, 'post', '/teams/me/shares', { experienceId: 7 })),
+    'EXPERIENCE_NOT_FOUND',
+  ) // 남의 경험
+  assert.equal(
+    codeOf(call(ME, 'post', '/teams/me/shares', { experienceId: 999 })),
+    'EXPERIENCE_NOT_FOUND',
+  )
   assert.equal(call(ME, 'post', '/teams/me/shares', {}).status, 400)
   assert.equal(call(ME, 'post', '/teams/me/shares', { experienceId: 0 }).status, 400)
-  assert.equal(codeOf(call(NO_TEAM, 'post', '/teams/me/shares', { experienceId: 5 })), 'NOT_IN_TEAM')
+  assert.equal(
+    codeOf(call(NO_TEAM, 'post', '/teams/me/shares', { experienceId: 5 })),
+    'NOT_IN_TEAM',
+  )
 
   assert.equal(call(ME, 'delete', '/teams/me/shares/5').status, 204)
   assert.equal(call(ME, 'delete', '/teams/me/shares/5').status, 204)
@@ -153,13 +199,31 @@ test('공유 목록은 팀원만 보고 체크인·결과물 링크 칸이 없�
   call(ME, 'post', '/teams/me/shares', { experienceId: 6 })
   const list = call(MATE, 'get', '/teams/me/shares')
   assert.equal(list.status, 200)
-  assert.deepEqual(list.data.content.map((s) => s.experienceId), [6, 7, 5])
-  assert.deepEqual(list.data.content.map((s) => s.mine), [false, true, false])
+  assert.deepEqual(
+    list.data.content.map((s) => s.experienceId),
+    [6, 7, 5],
+  )
+  assert.deepEqual(
+    list.data.content.map((s) => s.mine),
+    [false, true, false],
+  )
   assert.equal(list.data.totalElements, 3)
   for (const item of list.data.content) {
-    assert.deepEqual(Object.keys(item).sort(), ['competencies', 'doneDate', 'experienceId', 'feedbackCount', 'mine', 'owner', 'task', 'type'])
+    assert.deepEqual(Object.keys(item).sort(), [
+      'competencies',
+      'doneDate',
+      'experienceId',
+      'feedbackCount',
+      'mine',
+      'owner',
+      'task',
+      'type',
+    ])
   }
-  assert.equal(call(MATE, 'get', '/teams/me/shares', {}, { page: 1, size: 2 }).data.content.length, 1)
+  assert.equal(
+    call(MATE, 'get', '/teams/me/shares', {}, { page: 1, size: 2 }).data.content.length,
+    1,
+  )
   assert.equal(call(MATE, 'get', '/teams/me/shares', {}, { size: 51 }).status, 400)
   assert.equal(codeOf(call(NO_TEAM, 'get', '/teams/me/shares')), 'NOT_IN_TEAM')
 })
@@ -169,7 +233,9 @@ test('피드백 쓰기: 팀원은 201, 내 기록 403 OWN_EXPERIENCE, 다른 팀
   call(ME, 'post', '/teams/me/shares', { experienceId: 5 })
   call(OTHER_TEAM, 'post', '/teams', { name: '다른 팀' })
 
-  const created = call(MATE, 'post', '/experiences/5/feedbacks', { body: '  테스트 범위가 궁금해요.  ' })
+  const created = call(MATE, 'post', '/experiences/5/feedbacks', {
+    body: '  테스트 범위가 궁금해요.  ',
+  })
   assert.equal(created.status, 201)
   assert.equal(created.data.body, '테스트 범위가 궁금해요.')
   assert.equal(created.data.adopted, false)
@@ -179,8 +245,16 @@ test('피드백 쓰기: 팀원은 201, 내 기록 403 OWN_EXPERIENCE, 다른 팀
   const own = call(ME, 'post', '/experiences/5/feedbacks', { body: '내 기록' })
   assert.equal(own.status, 403)
   assert.equal(codeOf(own), 'OWN_EXPERIENCE')
-  assert.equal(call(ME, 'post', '/experiences/6/feedbacks', { body: '공유 안 한 내 기록' }).status, 403)
-  for (const [who, expId] of [[OTHER_TEAM, 5], [NO_TEAM, 5], [MATE, 6], [MATE, 999]]) {
+  assert.equal(
+    call(ME, 'post', '/experiences/6/feedbacks', { body: '공유 안 한 내 기록' }).status,
+    403,
+  )
+  for (const [who, expId] of [
+    [OTHER_TEAM, 5],
+    [NO_TEAM, 5],
+    [MATE, 6],
+    [MATE, 999],
+  ]) {
     const r = call(who, 'post', `/experiences/${expId}/feedbacks`, { body: '못 씀' })
     assert.equal(r.status, 404, `${who} → ${expId}`)
     assert.equal(codeOf(r), 'EXPERIENCE_NOT_FOUND')
@@ -190,7 +264,10 @@ test('피드백 쓰기: 팀원은 201, 내 기록 403 OWN_EXPERIENCE, 다른 팀
     assert.equal(r.status, 400)
     assert.equal(r.data.fieldErrors[0].field, 'body')
   }
-  assert.equal(call(MATE, 'post', '/experiences/5/feedbacks', { body: '가'.repeat(500) }).status, 201)
+  assert.equal(
+    call(MATE, 'post', '/experiences/5/feedbacks', { body: '가'.repeat(500) }).status,
+    201,
+  )
 })
 
 test('피드백 읽기: 주인·같은 팀원만, shared 는 지금 내 팀에 공유 중인지, 공유를 끄면 팀원은 404 주인은 계속 본다', () => {
@@ -238,7 +315,10 @@ test('나가면 내 공유는 취소되고, 마지막 팀원이 나가면 팀·�
   call(MATE, 'post', '/experiences/5/feedbacks', { body: '피드백' })
   call(ME, 'delete', '/teams/me/membership')
   const left = call(MATE, 'get', '/teams/me/shares')
-  assert.deepEqual(left.data.content.map((s) => s.experienceId), [7]) // 내(2) 공유 5 는 취소, 팀원 것은 그대로
+  assert.deepEqual(
+    left.data.content.map((s) => s.experienceId),
+    [7],
+  ) // 내(2) 공유 5 는 취소, 팀원 것은 그대로
 
   call(MATE, 'delete', '/teams/me/membership') // 마지막 팀원
   assert.equal(call(NO_TEAM, 'post', '/teams/join', { inviteCode: code }).status, 404) // 팀이 지워져 코드가 없다
@@ -308,7 +388,10 @@ test('시작 데이터: 탈퇴한 작성자는 id 없이 "탈퇴한 사용자"�
   assert.deepEqual(withdrawn.author, { id: null, nickname: '탈퇴한 사용자', withdrawn: true })
   assert.equal(withdrawn.mine, false)
   // 팀원 목록에는 탈퇴한 사용자가 없다
-  assert.equal(call(NO_TEAM, 'get', '/teams/me').data.members.some((m) => m.nickname === '탈퇴한 사용자'), false)
+  assert.equal(
+    call(NO_TEAM, 'get', '/teams/me').data.members.some((m) => m.nickname === '탈퇴한 사용자'),
+    false,
+  )
 })
 
 test('경험이 지워지면 그 공유와 피드백도 사라진다(서버가 경험 삭제 때 함께 지우는 것처럼)', () => {
@@ -322,14 +405,24 @@ test('경험이 지워지면 그 공유와 피드백도 사라진다(서버가 �
 
 test('시작 피드백은 그 팀에 처음 공유하는 순간 한 번만 달린다(공유 전에는 피드백이 없다)', () => {
   const experiences = {
-    5: { id: 5, ownerId: ME, doneDate: '2026-11-28', type: 'PROJECT', task: '내 기록 5', competencies: [] },
+    5: {
+      id: 5,
+      ownerId: ME,
+      doneDate: '2026-11-28',
+      type: 'PROJECT',
+      task: '내 기록 5',
+      competencies: [],
+    },
   }
   const store = createTeamStore({
     lookupExperience: (id) => experiences[id] ?? null,
     users,
-    shareSeeds: { TESTTEAM: { 5: [{ authorId: 9, body: '시작 피드백', createdAt: '2026-12-03T09:00:00' }] } },
+    shareSeeds: {
+      TESTTEAM: { 5: [{ authorId: 9, body: '시작 피드백', createdAt: '2026-12-03T09:00:00' }] },
+    },
   })
-  const call = (userId, method, url, body = {}) => store.handle({ method, url, body, params: {}, userId })
+  const call = (userId, method, url, body = {}) =>
+    store.handle({ method, url, body, params: {}, userId })
 
   assert.equal(call(ME, 'post', '/teams/join', { inviteCode: 'TESTTEAM' }).status, 200)
   assert.equal(call(ME, 'get', '/experiences/5/feedbacks').data.items.length, 0) // 공유 전

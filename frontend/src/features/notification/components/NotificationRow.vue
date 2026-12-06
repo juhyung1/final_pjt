@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import { cn } from '@/utils/cn'
+import BaseIcon from '@/components/common/BaseIcon.vue'
+import { formatNotificationTime, notificationKind } from '../notificationView'
+import type { NotificationItem } from '../types/notification'
+
+// Figma "알림 / 항목"(type × read): 종류 아이콘 36 + 종류 글자(12 굵게) + 문구(14, 안 읽음은 굵게) + 시간(12). 안 읽음은 primary-50 바탕과 오른쪽 점.
+interface Props {
+  item: NotificationItem
+}
+
+const { item } = defineProps<Props>()
+defineEmits<{ (e: 'open', item: NotificationItem): void }>()
+const kind = notificationKind(item.type)
+</script>
+
+<template>
+  <button
+    type="button"
+    :class="
+      cn(
+        'relative flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-neutral-100',
+        !item.readAt && 'bg-primary-50',
+      )
+    "
+    @click="$emit('open', item)"
+  >
+    <span
+      :class="
+        cn(
+          'flex size-9 shrink-0 items-center justify-center rounded-full',
+          kind.circleClass,
+          kind.textClass,
+        )
+      "
+    >
+      <BaseIcon :name="kind.icon" />
+    </span>
+    <span class="flex min-w-0 flex-1 flex-col gap-1">
+      <span :class="cn('text-xs font-semibold', kind.textClass)">{{ kind.label }}</span>
+      <span :class="cn('text-sm text-text', !item.readAt && 'font-semibold')">{{
+        item.message
+      }}</span>
+      <span class="text-xs text-text-muted">{{ formatNotificationTime(item.createdAt) }}</span>
+    </span>
+    <span
+      v-if="!item.readAt"
+      class="absolute top-4 right-4 size-2 rounded-full bg-primary-600"
+      role="img"
+      aria-label="안 읽음"
+    />
+  </button>
+</template>

@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import { holdReasonText } from '@/api/analyses'
+import BaseChip from '@/components/common/BaseChip.vue'
+import type { AnalysisScore } from '@/types/analysis'
+import { cn } from '@/utils/cn'
+
+// S-10 4분면 카드 아래 "보류" 줄(Figma: 회색 점 + 직무 이름 + 보류 칩 + 이유). 누르면 S-11 근거 패널이 열린다.
+interface Props {
+  held: AnalysisScore[]
+  selectedId?: number | null
+}
+
+const { held, selectedId = null } = defineProps<Props>()
+defineEmits<{ (e: 'select', jobRoleId: number): void }>()
+</script>
+
+<template>
+  <ul v-if="held.length" class="m-0 flex list-none flex-col gap-2 p-0" aria-label="보류한 직무">
+    <li v-for="score in held" :key="score.jobRoleId">
+      <button
+        type="button"
+        :class="
+          cn(
+            'flex w-full cursor-pointer items-center gap-2.5 rounded-md border border-line bg-surface-soft p-3 text-left font-body',
+            score.jobRoleId === selectedId && 'border-primary-600',
+          )
+        "
+        :aria-pressed="score.jobRoleId === selectedId"
+        @click="$emit('select', score.jobRoleId)"
+      >
+        <span class="size-3 shrink-0 rounded-full bg-dot-hold" aria-hidden="true"></span>
+        <span class="text-label font-semibold text-ink-soft">{{ score.jobRoleName }}</span>
+        <BaseChip tone="neutral">보류</BaseChip>
+        <span class="min-w-0 flex-1 text-xs text-ink-soft">
+          {{ holdReasonText(score.holdReason) }}
+        </span>
+      </button>
+    </li>
+  </ul>
+</template>

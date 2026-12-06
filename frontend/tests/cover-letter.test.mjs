@@ -13,8 +13,8 @@ import {
   toRequestQuestions,
   usedRequirements,
   validateQuestions,
-} from '../src/api/coverLetter.js'
-import { coverLetterRoutes } from '../src/router/coverLetterRoutes.js'
+} from '../src/api/coverLetter.ts'
+import { coverLetterRoutes } from '../src/router/coverLetterRoutes.ts'
 
 const q = (question = '지원 동기', limit = 500, text = '') => ({ question, limit, text })
 
@@ -64,7 +64,11 @@ test('초안 결과: 근거 없는 문단은 grounded=false, 글자 수 초과�
         limit: 10,
         charCount: 14,
         paragraphs: [
-          { text: '근거 있는 문단', experiences: [{ id: 3, name: '경험' }], requirements: [{ id: 5, name: 'Spring' }] },
+          {
+            text: '근거 있는 문단',
+            experiences: [{ id: 3, name: '경험' }],
+            requirements: [{ id: 5, name: 'Spring' }],
+          },
           { text: '근거 없는 문단', experiences: [], requirements: [] },
           { text: '' },
         ],
@@ -85,14 +89,25 @@ test('초안 결과: 근거 없는 문단은 grounded=false, 글자 수 초과�
 
 test('첨삭 결과: 빠진 요구·근거 없는 주장·제안', () => {
   const review = normalizeCoverReview({
-    missing: [{ requirementId: 5, name: 'Spring', requirementType: 'REQUIRED', hasExperience: true, sentence: '문장' }],
+    missing: [
+      {
+        requirementId: 5,
+        name: 'Spring',
+        requirementType: 'REQUIRED',
+        hasExperience: true,
+        sentence: '문장',
+      },
+    ],
     answers: [
       {
         no: 1,
         question: '동기',
         limit: 100,
         charCount: 90,
-        claims: [{ quote: '인용', reason: '이유', experiences: [{ id: 3, name: '경험' }] }, { quote: '' }],
+        claims: [
+          { quote: '인용', reason: '이유', experiences: [{ id: 3, name: '경험' }] },
+          { quote: '' },
+        ],
         suggestions: ['제안', ''],
       },
     ],
@@ -132,8 +147,18 @@ test('S-35 경로: 로그인 필요, 숫자 id 만, 공고 상세와 겹치지 �
 
 test('초안을 첨삭으로 옮길 때 빈 문항을 뺀 답변의 문항·글자 수·글을 한 묶음으로 쓴다', () => {
   // 1번을 비우고 2번만 넣어 생성하면 답변은 2번 하나뿐이다. 입력 칸 순서로 넣으면 빈 1번에 들어간다.
-  const draft = { answers: [{ question: '협업 경험', limit: 500, paragraphs: [{ text: '첫 문단' }, { text: '둘째 문단' }] }] }
-  assert.deepEqual(questionsFromDraft(draft), [{ question: '협업 경험', limit: 500, text: '첫 문단\n\n둘째 문단' }])
+  const draft = {
+    answers: [
+      {
+        question: '협업 경험',
+        limit: 500,
+        paragraphs: [{ text: '첫 문단' }, { text: '둘째 문단' }],
+      },
+    ],
+  }
+  assert.deepEqual(questionsFromDraft(draft), [
+    { question: '협업 경험', limit: 500, text: '첫 문단\n\n둘째 문단' },
+  ])
   const review = toRequestQuestions(questionsFromDraft(draft), true)
   assert.equal(review.length, 1)
   assert.equal(review[0].question, '협업 경험')

@@ -338,7 +338,14 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
  * 맞는 요청이 없으면 null. 맞으면 { status, data }.
  * @param {{ method: string, url: string, params?: object, body: object, idempotencyKey?: string, loggedIn: boolean }} req
  */
-export function handleAnalysisRequest({ method, url, params = {}, body, idempotencyKey, loggedIn }) {
+export function handleAnalysisRequest({
+  method,
+  url,
+  params = {},
+  body,
+  idempotencyKey,
+  loggedIn,
+}) {
   const match = url.match(/^\/analyses(?:\/(latest|compare|\d+)(?:\/roles\/(\d+)\/evidence)?)?$/)
   if (!match) return null
   if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')

@@ -30,7 +30,7 @@ import {
   shiftMonth,
   timeLabel,
   validateSchedule,
-} from '../src/api/scheduleRules.js'
+} from '../src/api/scheduleRules.ts'
 
 // 내 일정 값 규칙(백엔드 ScheduleService 와 같은 규칙)과 월 보기·공고 선택지 도우미를 직접 확인한다.
 

@@ -1,0 +1,239 @@
+/*
+ * Tailwind CSS 진입점. 디자인 토큰(@theme)도 여기에 둔다. (frontend/CLAUDE.md 1절)
+ *
+ * 레이어 순서를 먼저 선언한다. 나중에 적은 레이어가 이긴다.
+ *   theme < base < components < utilities
+ * 레이어 밖(unlayered) CSS 는 모든 레이어를 이긴다. 그래서 전역 스타일 base.css 는 base 레이어로 넣는다.
+ * preflight(Tailwind 의 기본 초기화: 여백·테두리·버튼·입력칸 글꼴 초기화)는 base 레이어 맨 앞에 가져온다.
+ * 이관 때는 켜면 체크박스 여백·버튼 안쪽 여백이 달라져 보류했다. 공통 컴포넌트를 Figma 기준으로 다시 만들면서
+ * 켰다(docs/inji0212/changes/2026-12-06-Figma-기반-토큰-폰트-브랜드.md "preflight").
+ */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import './base.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+
+/* 클래스 후보는 src 와 index.html 에서만 찾는다(문서·테스트의 예시 코드가 유틸리티로 생성되지 않게). */
+@source '../';
+@source '../../index.html';
+
+/*
+ * 기존 base.css 의 .container(레이아웃 최대 너비)와 이름이 같다. Tailwind 의 .container 는 utilities 레이어라
+ * base 레이어의 것을 이겨 최대 너비를 바꿔 버리므로 만들지 않는다.
+ */
+@source not inline('container');
+
+/*
+ * 디자인 토큰 연결. 값은 styles/tokens.css 의 --ds-* 변수 한 곳에만 있고, 여기서는 Tailwind 이름을 붙여 줄 뿐이다.
+ * `@theme inline` 은 변수를 :root 에 새로 내보내지 않고 유틸리티가 var(--ds-*) 를 바로 쓰게 한다.
+ * 이름은 Figma 변수 이름(tokens.css 머리말의 대응표)을 따른다. 클래스 예: bg-primary-600, text-text-muted, text-sm, rounded-md.
+ *
+ * Tailwind 기본 색·글자 크기·글꼴·모서리·그림자는 initial 로 비워 기본값 클래스(bg-blue-500 등)가
+ * 디자인 토큰 밖의 값을 만들지 못하게 한다. utils/cn.ts 의 토큰 이름 목록도 여기와 함께 고친다.
+ */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+}
+
+@theme inline {
+  /* Figma 변수: 색 */
+  /* 파랑은 의미 이름 primary-* 만 노출한다. 원색(--ds-color-blue-*)은 tokens.css 에서 이 이름이 가리킨다. */
+  --color-primary-50: var(--ds-color-primary-50);
+  --color-primary-100: var(--ds-color-primary-100);
+  --color-primary-300: var(--ds-color-primary-300);
+  --color-primary-400: var(--ds-color-primary-400);
+  --color-primary-500: var(--ds-color-primary-500);
+  --color-primary-600: var(--ds-color-primary-600);
+  --color-primary-700: var(--ds-color-primary-700);
+  --color-primary-800: var(--ds-color-primary-800);
+  --color-indigo-500: var(--ds-color-indigo-500);
+  --color-purple-300: var(--ds-color-purple-300);
+  --color-coral-50: var(--ds-color-coral-50);
+  --color-coral-500: var(--ds-color-coral-500);
+  --color-coral-600: var(--ds-color-coral-600);
+  --color-coral-700: var(--ds-color-coral-700);
+  --color-mint-50: var(--ds-color-mint-50);
+  --color-mint-600: var(--ds-color-mint-600);
+  --color-amber-50: var(--ds-color-amber-50);
+  --color-amber-400: var(--ds-color-amber-400);
+  --color-amber-600: var(--ds-color-amber-600);
+  --color-black: var(--ds-color-black);
+  --color-white: var(--ds-color-white);
+  --color-neutral-0: var(--ds-color-neutral-0);
+  --color-neutral-50: var(--ds-color-neutral-50);
+  --color-neutral-100: var(--ds-color-neutral-100);
+  --color-neutral-200: var(--ds-color-neutral-200);
+  --color-neutral-300: var(--ds-color-neutral-300);
+  --color-neutral-500: var(--ds-color-neutral-500);
+  --color-neutral-700: var(--ds-color-neutral-700);
+  --color-neutral-900: var(--ds-color-neutral-900);
+  --color-success-50: var(--ds-color-success-50);
+  --color-success-600: var(--ds-color-success-600);
+  --color-danger-50: var(--ds-color-danger-50);
+  --color-danger-600: var(--ds-color-danger-600);
+  --color-danger-700: var(--ds-color-danger-700);
+  --color-warning-50: var(--ds-color-warning-50);
+  --color-warning-600: var(--ds-color-warning-600);
+  --color-text: var(--ds-color-text);
+  --color-text-muted: var(--ds-color-text-muted);
+  --color-text-inverse: var(--ds-color-text-inverse);
+  --color-bg: var(--ds-color-bg);
+  --color-surface: var(--ds-color-surface);
+  --color-border: var(--ds-color-border);
+  --color-border-strong: var(--ds-color-border-strong);
+  --color-link: var(--ds-color-link);
+  --color-focus: var(--ds-color-focus);
+  --color-notify-feedback: var(--ds-color-notify-feedback);
+  --color-notify-team: var(--ds-color-notify-team);
+  --color-notify-comment: var(--ds-color-notify-comment);
+  --color-notify-follow: var(--ds-color-notify-follow);
+  --color-notify-ai-success: var(--ds-color-notify-ai-success);
+  --color-notify-ai-fail: var(--ds-color-notify-ai-fail);
+  --color-notify-deadline: var(--ds-color-notify-deadline);
+
+  /* 화면 값: 변수 없이 화면에 쓰인 색 */
+  --color-ink: var(--ds-color-ink);
+  --color-ink-soft: var(--ds-color-ink-soft);
+  --color-ink-muted: var(--ds-color-ink-muted);
+  --color-ink-faint: var(--ds-color-ink-faint);
+  --color-line: var(--ds-color-line);
+  --color-line-card: var(--ds-color-line-card);
+  --color-line-soft: var(--ds-color-line-soft);
+  --color-surface-soft: var(--ds-color-surface-soft);
+  --color-chip-neutral: var(--ds-color-chip-neutral);
+  --color-chip-idle: var(--ds-color-chip-idle);
+  --color-danger-ink: var(--ds-color-danger-ink);
+  --color-danger-line: var(--ds-color-danger-line);
+  --color-notice-line: var(--ds-color-notice-line);
+  --color-scrim: var(--ds-color-scrim);
+  --color-notice-ink: var(--ds-color-notice-ink);
+  --color-point-halo: var(--ds-color-point-halo);
+  --color-notice-bg: var(--ds-color-notice-bg);
+  --color-surface-faint: var(--ds-color-surface-faint);
+  --color-select-ring: var(--ds-color-select-ring);
+  --color-dot-hold: var(--ds-color-dot-hold);
+  --color-table-hl: var(--ds-color-table-hl);
+  --color-tab-idle: var(--ds-color-tab-idle);
+  --color-ink-on: var(--ds-color-ink-on);
+
+  /* Tailwind preflight 가 html 에 쓰는 기본 글꼴 */
+  --default-font-family: var(--ds-font-body);
+
+  /* 글꼴: 제목(Jalnan 2) · 본문(NanumSquare Neo) · 컴포넌트(S-Core Dream) */
+  --font-heading: var(--ds-font-heading);
+  --font-body: var(--ds-font-body);
+  --font-component: var(--ds-font-component);
+  --font-weight-normal: var(--ds-weight-regular);
+  --font-weight-medium: var(--ds-weight-medium);
+  --font-weight-semibold: var(--ds-weight-semibold);
+  --font-weight-bold: var(--ds-weight-bold);
+
+  /* 글자 크기: Figma 변수 font-size/xs~2xl, 그 아래는 화면 값 */
+  --text-xs: var(--ds-font-size-xs);
+  --text-xs--line-height: var(--ds-leading-body);
+  --text-sm: var(--ds-font-size-sm);
+  --text-sm--line-height: var(--ds-leading-body);
+  --text-md: var(--ds-font-size-md);
+  --text-md--line-height: var(--ds-leading-body);
+  --text-lg: var(--ds-font-size-lg);
+  --text-lg--line-height: var(--ds-leading-body);
+  --text-xl: var(--ds-font-size-xl);
+  --text-xl--line-height: var(--ds-leading-body);
+  --text-2xl: var(--ds-font-size-2xl);
+  --text-2xl--line-height: var(--ds-leading-body);
+  --text-tab: var(--ds-font-size-tab);
+  --text-tab--line-height: 1;
+  --text-micro: var(--ds-font-size-micro);
+  --text-micro--line-height: var(--ds-leading-body);
+  --text-label: var(--ds-font-size-label);
+  --text-label--line-height: var(--ds-leading-body);
+  --text-body-md: var(--ds-font-size-body-md);
+  --text-body-md--line-height: var(--ds-leading-body);
+  --text-title-sm: var(--ds-font-size-title-sm);
+  --text-title-sm--line-height: var(--ds-leading-body);
+  --text-title-md: var(--ds-font-size-title-md);
+  --text-title-md--line-height: var(--ds-leading-body);
+  --text-title-card: var(--ds-font-size-title-card);
+  --text-title-card--line-height: var(--ds-leading-body);
+  --text-title-lg: var(--ds-font-size-title-lg);
+  --text-title-lg--line-height: var(--ds-leading-body);
+  --text-display: var(--ds-font-size-display);
+  --text-display--line-height: var(--ds-leading-body);
+  --text-greeting: var(--ds-font-size-greeting);
+  --text-greeting--line-height: 1.2;
+  --text-hero: var(--ds-font-size-hero);
+  --text-hero--line-height: 1.14;
+  --text-hero-lg: var(--ds-font-size-hero-lg);
+  --text-hero-lg--line-height: 1.14;
+  --text-hero-xl: var(--ds-font-size-hero-xl);
+  --text-hero-xl--line-height: 1.14;
+  --text-landing: var(--ds-font-size-landing);
+  --text-landing--line-height: 1.2;
+  --text-landing-sm: var(--ds-font-size-landing-sm);
+  --text-landing-sm--line-height: 1.2;
+
+  --spacing: var(--ds-spacing);
+
+  /* 모서리: Figma 변수 radius/sm·md·lg·full, 그 아래는 화면 값 */
+  --radius-sm: var(--ds-radius-sm);
+  --radius-md: var(--ds-radius-md);
+  --radius-lg: var(--ds-radius-lg);
+  --radius-full: var(--ds-radius-full);
+  --radius-row: var(--ds-radius-row);
+  --radius-chip: var(--ds-radius-chip);
+  --radius-dialog: var(--ds-radius-dialog);
+  --radius-modal: var(--ds-radius-modal);
+  --radius-fab: var(--ds-radius-fab);
+
+  /* 그림자: Figma 효과 스타일 shadow/sm·md·lg, 그 아래는 화면 값 */
+  --shadow-sm: var(--ds-shadow-sm);
+  --shadow-md: var(--ds-shadow-md);
+  --shadow-lg: var(--ds-shadow-lg);
+  --shadow-modal: var(--ds-shadow-modal);
+  --shadow-confirm: var(--ds-shadow-confirm);
+  --shadow-dialog: var(--ds-shadow-dialog);
+  --shadow-toast: var(--ds-shadow-toast);
+  --shadow-fab: var(--ds-shadow-fab);
+}
+
+/* z-index 는 tokens.css 의 --z-* 를 그대로 쓴다. Tailwind 에는 z-index 테마 영역이 없어 유틸리티로만 노출한다. */
+@utility z-header {
+  z-index: var(--z-header);
+}
+@utility z-modal {
+  z-index: var(--z-modal);
+}
+@utility z-toast {
+  z-index: var(--z-toast);
+}
+
+/* Figma 변수 size/control-height(40px): 버튼 md·입력칸 높이 */
+@utility h-control {
+  height: var(--ds-size-control-height);
+}
+@utility min-h-control {
+  min-height: var(--ds-size-control-height);
+}
+
+/* 인쇄할 때도 배경색(막대 등)이 지워지지 않게 한다. 역할 희망 카드(S-28)가 쓴다. */
+@utility print-exact {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* 좁은 화면에서 근거 패널(S-11)이 아래에서 올라오는 움직임. 움직임 줄이기 설정은 base.css 가 처리한다. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@utility animate-sheet-up {
+  animation: sheet-up 0.2s ease-out;
+}

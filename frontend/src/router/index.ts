@@ -1,0 +1,240 @@
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { communityRoutes } from './communityRoutes'
+import { coverLetterRoutes } from './coverLetterRoutes'
+import { scheduleRoutes } from './scheduleRoutes'
+import { githubRoutes } from './githubRoutes'
+
+// S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
+// meta.auth: 회원 전용, meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면, 없으면 공개.
+const routes: RouteRecordRaw[] = [
+  // WF01 랜딩. 비회원이 `/` 로 오면 여기로 보낸다(아래 가드). meta.layout 'landing' 은 공통 상단바·하단을 쓰지 않는다.
+  {
+    path: '/welcome',
+    name: 'Landing',
+    component: () => import('@/views/landing/LandingView.vue'),
+    meta: { layout: 'landing' },
+  },
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/auth/LoginView.vue'),
+    meta: { guestOnly: true, footer: 'notice', bleed: true },
+  },
+  {
+    path: '/signup',
+    name: 'Signup',
+    component: () => import('@/views/auth/SignupView.vue'),
+    meta: { guestOnly: true },
+  },
+  {
+    path: '/me',
+    name: 'MyPage',
+    component: () => import('@/views/auth/MyPageView.vue'),
+    meta: { auth: true, footer: 'notice' },
+  },
+  {
+    path: '/users/:id',
+    name: 'UserProfile',
+    component: () => import('@/views/auth/UserProfileView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/',
+    name: 'Home',
+    component: () => import('@/views/record/HomeView.vue'),
+    meta: { auth: true },
+  },
+  // S-31 알림 목록. 상단바 벨의 "알림 전체 보기"가 연다.
+  {
+    path: '/notifications',
+    name: 'NotificationList',
+    component: () => import('@/views/notification/NotificationListView.vue'),
+    meta: { auth: true, footer: 'notice' },
+  },
+  {
+    path: '/experiences',
+    name: 'ExperienceList',
+    component: () => import('@/views/record/ExperienceListView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiences/new',
+    name: 'ExperienceNew',
+    component: () => import('@/views/record/ExperienceFormView.vue'),
+    meta: { auth: true, footer: 'notice' },
+  },
+  {
+    path: '/experiences/:id/edit',
+    name: 'ExperienceEdit',
+    component: () => import('@/views/record/ExperienceFormView.vue'),
+    meta: { auth: true, footer: 'notice' },
+  },
+  {
+    path: '/experiences/:id',
+    name: 'ExperienceDetail',
+    component: () => import('@/views/record/ExperienceDetailView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/analysis/progress',
+    name: 'AnalysisProgress',
+    component: () => import('@/views/record/ProgressView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/analysis',
+    name: 'Analysis',
+    component: () => import('@/views/record/AnalysisView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/cards',
+    name: 'RoleCard',
+    component: () => import('@/views/record/RoleCardView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiments/proposals',
+    name: 'ExperimentProposal',
+    component: () => import('@/views/record/ExperimentProposalView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiments',
+    name: 'ExperimentList',
+    component: () => import('@/views/record/ExperimentListView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiments/:id',
+    name: 'ExperimentDetail',
+    component: () => import('@/views/record/ExperimentDetailView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiments/:id/retro',
+    name: 'ExperimentRetro',
+    component: () => import('@/views/record/ExperimentRetroView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/experiments/:id/compare',
+    name: 'ExperimentCompare',
+    component: () => import('@/views/record/ExperimentCompareView.vue'),
+    meta: { auth: true },
+  },
+  { path: '/jobs', name: 'JobList', component: () => import('@/views/job/JobListView.vue') },
+  {
+    path: '/jobs/:id',
+    name: 'JobDetail',
+    component: () => import('@/views/job/JobDetailView.vue'),
+  },
+  {
+    path: '/postings',
+    name: 'PostingList',
+    component: () => import('@/views/job/PostingListView.vue'),
+  },
+  {
+    path: '/postings/:id',
+    name: 'PostingDetail',
+    component: () => import('@/views/job/PostingDetailView.vue'),
+    meta: { footer: 'notice', tint: true },
+  },
+  ...coverLetterRoutes,
+  ...scheduleRoutes,
+  ...githubRoutes,
+  {
+    path: '/scraps',
+    name: 'ScrapList',
+    component: () => import('@/views/job/ScrapListView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/jobs/:id/gap',
+    name: 'JobGap',
+    component: () => import('@/views/job/JobGapView.vue'),
+    meta: { auth: true },
+  },
+  // 커뮤니티·챌린지 경로는 communityRoutes.ts 에 모았다 (경로 규칙을 노드 테스트로 확인하려고)
+  ...communityRoutes,
+  {
+    path: '/team',
+    name: 'Team',
+    component: () => import('@/views/team/TeamView.vue'),
+    meta: { auth: true },
+  },
+  // 멘토 읽기 전용 공유(JL15): 공유 관리는 회원, 공유 결과 보기는 링크만 있으면 누구나(meta.auth 없음)
+  {
+    path: '/shares',
+    name: 'Shares',
+    component: () => import('@/views/share/ShareManageView.vue'),
+    meta: { auth: true },
+  },
+  {
+    path: '/shared/:token',
+    name: 'SharedResult',
+    component: () => import('@/views/share/SharedResultView.vue'),
+    meta: { header: 'minimal' },
+  },
+  {
+    path: '/admin/postings',
+    name: 'AdminPosting',
+    component: () => import('@/views/admin/AdminPostingView.vue'),
+    meta: { admin: true },
+  },
+  {
+    path: '/admin/requirements',
+    name: 'AdminRequirement',
+    component: () => import('@/views/admin/AdminRequirementView.vue'),
+    meta: { admin: true },
+  },
+  {
+    path: '/admin/challenges',
+    name: 'AdminChallenge',
+    component: () => import('@/views/admin/AdminChallengeView.vue'),
+    meta: { admin: true },
+  },
+  {
+    path: '/admin/users',
+    name: 'AdminUser',
+    component: () => import('@/views/admin/AdminUserView.vue'),
+    meta: { admin: true },
+  },
+  // 없는 경로. 맨 마지막에 둔다.
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'NotFound',
+    component: () => import('@/views/NotFoundView.vue'),
+  },
+]
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+})
+
+// 가드는 세션 확인(GET /auth/me)을 앱 시작 후 한 번만 기다린다.
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+  await auth.ensureLoaded()
+
+  // 비회원 첫 화면은 랜딩이다. 로그인 화면으로 바로 보내지 않는다.
+  if (to.name === 'Home' && !auth.isLoggedIn) return { name: 'Landing' }
+
+  // 회원·운영자 화면에 비로그인으로 오면 로그인으로 보내고, 로그인 뒤 원래 경로로 돌아오게 한다.
+  if ((to.meta.auth || to.meta.admin) && !auth.isLoggedIn) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  // 로그인한 일반 회원이 운영자 화면에 오면 홈으로 보낸다.
+  if (to.meta.admin && !auth.isAdmin) {
+    return { path: '/' }
+  }
+  // 이미 로그인했으면 로그인·가입 화면 대신 돌아갈 곳(redirect, 같은 사이트 경로만) 또는 홈으로 보낸다.
+  if (to.meta.guestOnly && auth.isLoggedIn) {
+    const r = to.query.redirect
+    return typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : '/'
+  }
+})
+
+export default router

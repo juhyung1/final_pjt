@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { EXPLORE_GOALS, toExploreGoalField } from '../src/views/auth/exploreGoals.js'
+import { EXPLORE_GOALS, toExploreGoalField } from '../src/features/account/exploreGoals.ts'
 
 test('선택지는 서버가 받는 세 값이다', () => {
-  assert.deepEqual(EXPLORE_GOALS.map((goal) => goal.value), ['BROAD', 'COMPARE', 'PREPARE'])
+  assert.deepEqual(
+    EXPLORE_GOALS.map((goal) => goal.value),
+    ['BROAD', 'COMPARE', 'PREPARE'],
+  )
 })
 
 test('허용 값은 그대로, 비어 있으면 미선택이다', () => {

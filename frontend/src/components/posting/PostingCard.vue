@@ -1,136 +1,74 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
-import { careerLabel } from '@/api/postings'
-import BaseCard from '@/components/base/BaseCard.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
+import BaseChip from '@/components/common/BaseChip.vue'
+import { requirementGroups } from '@/features/posting/postingView'
+import type { Posting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
 
-// S-19 등록 공고 카드: 회사 · 제목 · 직무 · 마감(D-n) · 요구 역량 일부. 카드 어디를 눌러도 S-20 으로 간다.
-const props = defineProps({
-  posting: { type: Object, required: true },
-  showMatch: { type: Boolean, default: false }, // 추천순일 때 일치율을 보여 준다
-})
-
-const MAX_NAMES = 3
-
-function names(type) {
-  return props.posting.requirements.filter((r) => r.requirementType === type).map((r) => r.name)
+// S-19 등록 공고 카드(안쪽 20, 간격 10): 머리(회사 · 직무 칩 · 마감 칩) · 제목 · 요구 역량 줄("필수 Java SQL 우대 Docker").
+// 카드 어디를 눌러도 S-20 으로 간다.
+interface Props {
+  posting: Posting
+  /** 추천순일 때 일치율을 보여 준다 */
+  showMatch?: boolean
 }
 
-// "필수: Java, SQL +1 · 우대: Docker" 모양으로 요약한다. 구분이 없는 요구 역량은 우대 뒤에 붙인다.
-const summary = computed(() => {
-  const groups = [
-    ['필수', names('REQUIRED')],
-    ['우대', names('PREFERRED')],
-    ['요구', names('UNSPECIFIED')],
-  ]
-  return groups
-    .filter(([, list]) => list.length)
-    .map(([label, list]) => {
-      const shown = list.slice(0, MAX_NAMES).join(', ')
-      const rest = list.length - MAX_NAMES
-      return `${label}: ${shown}${rest > 0 ? ` 외 ${rest}` : ''}`
-    })
-})
+const { posting, showMatch = false } = defineProps<Props>()
 
+const groups = computed(() => requirementGroups(posting.requirements))
 const matchText = computed(() =>
-  props.showMatch && props.posting.matchRate !== null
-    ? `내 기록 일치 ${Math.round(props.posting.matchRate * 100)}%`
+  showMatch && posting.matchRate !== null
+    ? `내 기록 일치 ${Math.round(posting.matchRate * 100)}%`
     : '',
 )
+
+const LABEL_TONES = {
+  REQUIRED: 'text-danger-600',
+  PREFERRED: 'text-primary-800',
+  UNSPECIFIED: 'text-ink-soft',
+} as const
 </script>
 
 <template>
-  <BaseCard as="article" class="card">
-    <div class="card__top">
-      <p class="card__meta">
-        <span class="card__company">{{ posting.company }}</span>
-        <span v-if="posting.jobRoleName">{{ posting.jobRoleName }}</span>
-        <span>{{ careerLabel(posting.careerCondition) }}</span>
-      </p>
-      <DeadlineBadge :end-date="posting.expiresAt" :expired="posting.expired" />
+  <BaseCard
+    as="article"
+    padding="md"
+    gap="tight"
+    class="relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
+  >
+    <div class="flex items-center gap-2">
+      <span class="text-label font-semibold text-ink-soft">{{ posting.company }}</span>
+      <BaseChip v-if="posting.jobRoleName">{{ posting.jobRoleName }}</BaseChip>
+      <BaseChip v-if="matchText" tone="strong">{{ matchText }}</BaseChip>
+      <DeadlineBadge class="ml-auto" :end-date="posting.expiresAt" :expired="posting.expired" />
     </div>
-    <h2 class="card__title">
-      <RouterLink class="card__link" :to="{ name: 'PostingDetail', params: { id: posting.id } }">
+    <h2 class="font-heading text-lg break-words text-ink">
+      <!-- 카드 어디를 눌러도 상세로 가도록 링크를 카드 전체로 넓힌다(after 가상 요소). -->
+      <RouterLink
+        class="text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none"
+        :to="{ name: 'PostingDetail', params: { id: posting.id } }"
+      >
         {{ posting.title }}
       </RouterLink>
     </h2>
-    <p v-if="summary.length" class="card__reqs">{{ summary.join(' · ') }}</p>
-    <p v-else class="card__reqs card__reqs--empty">요구 역량을 검수하고 있어요</p>
-    <p v-if="matchText" class="card__match">{{ matchText }}</p>
+    <div v-if="groups.length" class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+      <template v-for="(group, i) in groups" :key="group.type">
+        <span
+          :class="['text-xs font-bold whitespace-pre', LABEL_TONES[group.type], i > 0 && 'ml-2']"
+        >
+          {{ group.label }}
+        </span>
+        <BaseChip
+          v-for="name in group.names"
+          :key="name"
+          :tone="group.type === 'PREFERRED' ? 'primary' : 'neutral'"
+        >
+          {{ name }}
+        </BaseChip>
+        <BaseChip v-if="group.rest" tone="neutral">+{{ group.rest }}</BaseChip>
+      </template>
+    </div>
+    <p v-else class="text-sm text-ink-muted">요구 역량을 검수하고 있어요</p>
   </BaseCard>
 </template>
-
-<style scoped>
-.card {
-  position: relative;
-}
-
-.card:has(.card__link:focus-visible) {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-  border-radius: var(--radius-lg);
-}
-
-.card__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  min-width: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.card__company {
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text);
-}
-
-.card__title {
-  margin-top: var(--space-2);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-base);
-  overflow-wrap: anywhere;
-}
-
-.card__link {
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-/* 카드 어디를 눌러도 상세로 가도록 링크를 카드 전체로 넓힌다. */
-.card__link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-.card__link:focus-visible {
-  outline: none;
-}
-
-.card__reqs {
-  margin-top: var(--space-2);
-  font-size: var(--font-size-sm);
-  color: var(--color-neutral-700);
-  overflow-wrap: anywhere;
-}
-
-.card__reqs--empty {
-  color: var(--color-text-muted);
-}
-
-.card__match {
-  margin-top: var(--space-1);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-primary-700);
-}
-</style>

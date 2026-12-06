@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import { computed, useId } from 'vue'
+import { cn } from '@/utils/cn'
+import { controlClass, describedByIds } from '@/utils/field'
+import BaseField from './BaseField.vue'
+
+// error 는 문자열 하나. 서버 fieldErrors([{ field, reason }])는 부모에서 해당 field 의 reason 을 골라 넘긴다.
+// type, placeholder 같은 나머지 속성은 <input> 으로 그대로 넘어간다.
+defineOptions({ inheritAttrs: false })
+
+interface Props {
+  label?: string
+  type?: string
+  error?: string
+  hint?: string
+  required?: boolean
+  suffix?: string // 입력칸 오른쪽 안에 붙는 단위 글자(예: 분)
+}
+
+const {
+  label = '',
+  type = 'text',
+  error = '',
+  hint = '',
+  required = false,
+  suffix = '',
+} = defineProps<Props>()
+const model = defineModel<string | number>({ default: '' })
+
+const id = useId()
+const describedBy = computed(() => describedByIds(id, error, hint))
+</script>
+
+<template>
+  <BaseField :id="id" :label="label" :error="error" :hint="hint" :required="required">
+    <div class="relative">
+      <input
+        :id="id"
+        v-model="model"
+        :class="cn(controlClass(Boolean(error)), suffix && 'pr-9')"
+        :type="type"
+        :required="required"
+        :aria-invalid="error ? 'true' : undefined"
+        :aria-describedby="describedBy"
+        v-bind="$attrs"
+      />
+      <span
+        v-if="suffix"
+        class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-md text-text-muted"
+        aria-hidden="true"
+      >
+        {{ suffix }}
+      </span>
+    </div>
+  </BaseField>
+</template>

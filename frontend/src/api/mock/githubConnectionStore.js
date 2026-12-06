@@ -11,7 +11,8 @@
 export const MOCK_GITHUB_LOGIN = 'mock-user'
 
 const reply = (status, data = null) => ({ status, data })
-const error = (status, code, message) => reply(status, { code, message, fieldErrors: [], requestId: 'mock' })
+const error = (status, code, message) =>
+  reply(status, { code, message, fieldErrors: [], requestId: 'mock' })
 
 /** @param {{ now?: () => Date }} [options] now 는 테스트가 연결 시각을 고정할 때 쓴다 */
 export function createGithubConnectionStore({ now = () => new Date() } = {}) {
@@ -26,12 +27,21 @@ export function createGithubConnectionStore({ now = () => new Date() } = {}) {
 
   function status(userId) {
     const mine = connections.get(userId)
-    return reply(200, mine ? { configured: true, connected: true, login: mine.login, connectedAt: mine.connectedAt } : { configured: true, connected: false })
+    return reply(
+      200,
+      mine
+        ? { configured: true, connected: true, login: mine.login, connectedAt: mine.connectedAt }
+        : { configured: true, connected: false },
+    )
   }
 
   function start(userId) {
     if (connections.has(userId)) {
-      return error(409, 'GITHUB_ALREADY_CONNECTED', '이미 GitHub 계정이 연결돼 있어요. 다른 계정으로 바꾸려면 먼저 연결을 해제해 주세요.')
+      return error(
+        409,
+        'GITHUB_ALREADY_CONNECTED',
+        '이미 GitHub 계정이 연결돼 있어요. 다른 계정으로 바꾸려면 먼저 연결을 해제해 주세요.',
+      )
     }
     connections.set(userId, { login: MOCK_GITHUB_LOGIN, connectedAt: stamp() })
     return reply(200, { authorizeUrl: '/github?result=connected' })
@@ -44,11 +54,17 @@ export function createGithubConnectionStore({ now = () => new Date() } = {}) {
 
   /** 맞는 요청이 없으면 null. 맞으면 { status, data }. */
   function handle({ method, url, userId }) {
-    const target = url === '/github/connection' ? 'connection' : url === '/github/connection/start' ? 'start' : null
+    const target =
+      url === '/github/connection'
+        ? 'connection'
+        : url === '/github/connection/start'
+          ? 'start'
+          : null
     if (!target) return null
     const allowed = target === 'start' ? method === 'post' : method === 'get' || method === 'delete'
     if (!allowed) return null
-    if (userId === null || userId === undefined) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+    if (userId === null || userId === undefined)
+      return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
     if (target === 'start') return start(userId)
     return method === 'get' ? status(userId) : disconnect(userId)
   }

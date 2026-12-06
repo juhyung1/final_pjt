@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import { fieldErrorMap, toApiError } from '@/api/http'
 import {
@@ -11,13 +11,14 @@ import {
   validateInviteCode,
   validateTeamName,
 } from '@/api/teams'
-import BaseButton from '@/components/base/BaseButton.vue'
-import BaseCard from '@/components/base/BaseCard.vue'
-import BaseInput from '@/components/base/BaseInput.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
+import BaseInput from '@/components/common/BaseInput.vue'
+import type { Team } from '@/types/team'
 
 // S-30 팀이 없을 때: 팀 만들기(이름) · 초대 코드로 합류(코드). 성공하면 팀을 위로 알린다.
 // 합류 실패는 입력 아래에 보인다: 코드를 찾을 수 없어요(404) · 이미 팀이 있어요(409) · 정원이 찼어요(409).
-const emit = defineEmits(['joined'])
+const emit = defineEmits<{ (e: 'joined', team: Team | null): void }>()
 
 const name = ref('')
 const nameError = ref('')
@@ -59,30 +60,36 @@ async function onJoin() {
     joining.value = false
   }
 }
+
+const FORM = 'flex flex-col items-start gap-3 *:first:self-stretch'
 </script>
 
 <template>
-  <div class="setup">
-    <BaseCard title="팀 만들기">
-      <form class="setup__form" novalidate @submit.prevent="onCreate">
+  <div class="flex flex-col gap-4">
+    <BaseCard radius="lg" gap="md" title="팀 만들기">
+      <form :class="FORM" novalidate @submit.prevent="onCreate">
         <BaseInput
           v-model="name"
           label="팀 이름"
+          placeholder="예) 백엔드 스터디"
           :maxlength="TEAM_NAME_MAX"
           :hint="`${name.length} / ${TEAM_NAME_MAX}`"
           :error="nameError"
           autocomplete="off"
         />
         <BaseButton type="submit" :loading="creating" :disabled="joining">팀 만들기</BaseButton>
-        <p class="setup__note">만들면 초대 코드가 생겨요. 코드를 팀원에게 알려 주세요.</p>
+        <p class="text-label text-ink-soft">
+          만들면 초대 코드가 생겨요. 코드를 팀원에게 알려 주세요.
+        </p>
       </form>
     </BaseCard>
 
-    <BaseCard title="초대 코드로 합류">
-      <form class="setup__form" novalidate @submit.prevent="onJoin">
+    <BaseCard radius="lg" gap="md" title="초대 코드로 합류">
+      <form :class="FORM" novalidate @submit.prevent="onJoin">
         <BaseInput
           v-model="code"
           label="초대 코드"
+          placeholder="K7M2QX9A"
           :maxlength="INVITE_CODE_LENGTH"
           :hint="`영문 대문자와 숫자 ${INVITE_CODE_LENGTH}자`"
           :error="codeError"
@@ -90,39 +97,10 @@ async function onJoin() {
           autocapitalize="characters"
           spellcheck="false"
         />
-        <BaseButton type="submit" variant="secondary" :loading="joining" :disabled="creating">합류하기</BaseButton>
+        <BaseButton type="submit" variant="secondary" :loading="joining" :disabled="creating">
+          합류하기
+        </BaseButton>
       </form>
     </BaseCard>
   </div>
 </template>
-
-<style scoped>
-.setup {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.setup__form {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.setup__form :deep(.field) {
-  align-self: stretch;
-}
-
-.setup__note {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-@media (max-width: 640px) {
-  .setup {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-</style>

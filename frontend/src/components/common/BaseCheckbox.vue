@@ -1,0 +1,42 @@
+<script setup lang="ts">
+// Figma "체크박스": 18×18, 모서리 4. 체크되면 primary-600 으로 채우고 흰 체크(1.5px 선)를 그린다. 안 체크됐을 때는 border-strong 테두리.
+// 눈에 보이는 칸은 숨긴 <input type="checkbox"> 옆의 <span> 이라 키보드·스크린 리더가 그대로 동작한다.
+// v-model 은 true/false 이거나, value 를 같이 주면 선택된 값들의 배열이다(<input type="checkbox"> 의 v-model 과 같다).
+interface Props {
+  label?: string
+  value?: string | number
+  disabled?: boolean
+}
+
+const { label = '', value = undefined, disabled = false } = defineProps<Props>()
+const model = defineModel<boolean | (string | number)[]>({ default: false })
+</script>
+
+<template>
+  <label class="inline-flex items-center gap-2" :class="disabled ? 'opacity-50' : 'cursor-pointer'">
+    <input
+      v-model="model"
+      class="peer sr-only"
+      type="checkbox"
+      :value="value"
+      :disabled="disabled"
+    />
+    <span
+      class="flex size-4.5 shrink-0 items-center justify-center rounded-sm border border-border-strong bg-surface text-transparent peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+      aria-hidden="true"
+    >
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <path
+          d="M2.5 6.25 5 8.5l4.5-5"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </span>
+    <span v-if="label || $slots.default" class="text-sm text-text">
+      <slot>{{ label }}</slot>
+    </span>
+  </label>
+</template>

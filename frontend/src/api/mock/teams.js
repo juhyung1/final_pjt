@@ -14,7 +14,8 @@ const users = {
   9: { nickname: '다른사용자(테스트)', active: true },
   11: { nickname: '또다른사용자(테스트)', active: true },
 }
-for (let id = 21; id <= 30; id++) users[id] = { nickname: `정원 채움 ${id - 20}(테스트)`, active: true }
+for (let id = 21; id <= 30; id++)
+  users[id] = { nickname: `정원 채움 ${id - 20}(테스트)`, active: true }
 
 // 다른 팀원의 기록 (경험 mock 에는 없다)
 const otherExperiences = [
@@ -64,9 +65,21 @@ function lookupExperience(id, viewerId) {
 const shareSeeds = {
   TESTTEAM: {
     5: [
-      { authorId: 9, body: '(테스트) 필터 조건을 합치는 부분이 궁금해요. 테스트는 어떻게 했나요?', createdAt: '2026-12-03T09:00:00' },
-      { authorId: 11, body: '(테스트) 응답 형식을 팀과 맞춘 점이 좋아 보여요.', createdAt: '2026-12-03T09:30:00' },
-      { authorId: 8, body: '(테스트) 탈퇴한 팀원이 남긴 피드백이에요.', createdAt: '2026-12-03T10:00:00' },
+      {
+        authorId: 9,
+        body: '(테스트) 필터 조건을 합치는 부분이 궁금해요. 테스트는 어떻게 했나요?',
+        createdAt: '2026-12-03T09:00:00',
+      },
+      {
+        authorId: 11,
+        body: '(테스트) 응답 형식을 팀과 맞춘 점이 좋아 보여요.',
+        createdAt: '2026-12-03T09:30:00',
+      },
+      {
+        authorId: 8,
+        body: '(테스트) 탈퇴한 팀원이 남긴 피드백이에요.',
+        createdAt: '2026-12-03T10:00:00',
+      },
     ],
   },
 }

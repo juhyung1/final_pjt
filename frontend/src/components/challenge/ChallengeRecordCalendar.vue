@@ -1,28 +1,33 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { visibleWeekRange } from '@/api/challengeStreak'
+import BaseTextButton from '@/components/common/BaseTextButton.vue'
+import type { CalendarDay, CalendarWeek } from '@/types/challenge'
+import { cn } from '@/utils/cn'
 
 // S-27 기록 현황의 기간 달력(JL13). 월요일 시작 7열. 기록한 날은 색과 함께 "기록" 글자를 보이고, 오늘은 테두리,
-// 오늘 이후는 흐리게 보인다. 칸은 누르는 요소가 아니다. 계산은 challengeStreak.js 가 하고 여기서는 그리기만 한다.
-const props = defineProps({
-  weeks: { type: Array, required: true },
-  today: { type: String, required: true },
-})
+// 오늘 이후는 흐리게 보인다. 칸은 누르는 요소가 아니다. 계산은 api/challengeStreak.ts 가 하고 여기서는 그리기만 한다.
+interface Props {
+  weeks: CalendarWeek[]
+  today: string
+}
+
+const { weeks, today } = defineProps<Props>()
 
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
 
 const expanded = ref(false)
-const range = computed(() => visibleWeekRange(props.weeks, props.today))
+const range = computed(() => visibleWeekRange(weeks, today))
 const shown = computed(() =>
   expanded.value || !range.value.collapsible
-    ? props.weeks
-    : props.weeks.slice(range.value.from, range.value.to),
+    ? weeks
+    : weeks.slice(range.value.from, range.value.to),
 )
-const hiddenWeeks = computed(() => props.weeks.length - shown.value.length)
+const hiddenWeeks = computed(() => weeks.length - shown.value.length)
 
-const shortDate = (date) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`
+const shortDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`
 
-function describe(cell) {
+function describe(cell: CalendarDay): string {
   const date = `${Number(cell.date.slice(5, 7))}월 ${Number(cell.date.slice(8, 10))}일`
   const parts = [date]
   if (cell.isToday) parts.push('오늘')
@@ -34,135 +39,54 @@ function describe(cell) {
 </script>
 
 <template>
-  <div class="calendar">
-    <table class="calendar__table">
+  <div class="flex min-w-0 flex-col items-start gap-2">
+    <table class="w-full table-fixed border-separate border-spacing-0.5 text-center">
       <caption class="sr-only">
         챌린지 기간의 기록한 날 달력
       </caption>
       <thead>
         <tr>
-          <th v-for="name in WEEKDAYS" :key="name" scope="col">{{ name }}</th>
+          <th
+            v-for="name in WEEKDAYS"
+            :key="name"
+            class="py-1 text-xs font-medium text-ink-muted"
+            scope="col"
+          >
+            {{ name }}
+          </th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="(row, index) in shown" :key="index">
-          <td v-for="(cell, col) in row" :key="col" class="cell-wrap">
+          <td v-for="(cell, col) in row" :key="col" class="p-0 align-top">
             <div
               v-if="cell"
-              class="cell"
-              :class="{
-                'cell--recorded': cell.recorded > 0,
-                'cell--today': cell.isToday,
-                'cell--future': cell.isFuture,
-              }"
+              :class="
+                cn(
+                  'flex min-h-10 flex-col items-center justify-center rounded-md border border-line bg-white py-0.5 text-xs text-ink',
+                  cell.recorded > 0 && 'border-primary-600 bg-primary-50 text-primary-800',
+                  cell.isToday && 'border-2 border-ink',
+                  cell.isFuture && 'opacity-50',
+                )
+              "
             >
-              <span aria-hidden="true" class="cell__date">{{ shortDate(cell.date) }}</span>
-              <span aria-hidden="true" class="cell__mark">{{ cell.recorded > 0 ? '기록' : '' }}</span>
+              <span aria-hidden="true" class="whitespace-nowrap">{{ shortDate(cell.date) }}</span>
+              <span aria-hidden="true" class="min-h-3 font-bold">
+                {{ cell.recorded > 0 ? '기록' : '' }}
+              </span>
               <span class="sr-only">{{ describe(cell) }}</span>
             </div>
           </td>
         </tr>
       </tbody>
     </table>
-    <button
+    <BaseTextButton
       v-if="range.collapsible"
-      type="button"
-      class="calendar__toggle"
+      class="underline"
       :aria-expanded="expanded"
       @click="expanded = !expanded"
     >
       {{ expanded ? '먼 주 접기' : `전체 기간 펼치기 (${hiddenWeeks}주 더)` }}
-    </button>
+    </BaseTextButton>
   </div>
 </template>
-
-<style scoped>
-.calendar {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.calendar__table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: separate;
-  border-spacing: 2px;
-  text-align: center;
-}
-
-.calendar__table th {
-  padding: var(--space-1) 0;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted);
-}
-
-.cell-wrap {
-  padding: 0;
-  vertical-align: top;
-}
-
-.cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 2px 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font-size: var(--font-size-xs);
-  line-height: var(--line-height-tight);
-  color: var(--color-text);
-}
-
-.cell__date {
-  white-space: nowrap;
-}
-
-.cell__mark {
-  min-height: 1em;
-  font-weight: var(--font-weight-bold);
-}
-
-.cell--recorded {
-  background: var(--color-primary-50);
-  border-color: var(--color-primary-500);
-  color: var(--color-primary-700);
-}
-
-.cell--today {
-  border: 2px solid var(--color-text);
-}
-
-.cell--future {
-  opacity: 0.5;
-}
-
-.calendar__toggle {
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--color-link);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-</style>

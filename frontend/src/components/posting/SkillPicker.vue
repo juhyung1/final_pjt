@@ -1,182 +1,75 @@
-<script setup>
-import { onBeforeUnmount, ref, useId, watch } from 'vue'
-import { searchSkills } from '@/api/postings'
-import BaseInput from '@/components/base/BaseInput.vue'
+<script setup lang="ts">
+import { useId } from 'vue'
+import BaseInput from '@/components/common/BaseInput.vue'
+import { useSkillSearch } from '@/features/posting/composables/useSkillSearch'
+import type { SkillOption } from '@/features/posting/types/view'
+import type { Skill } from '@/types/posting'
 
-// 기술을 검색해서 하나 고르는 칸(S-19 기술 필터). 입력을 멈추면 GET /skills?keyword= 로 찾고,
-// 결과 버튼을 누르면 select 로 { id, name } 을 알린다. 고른 기술은 칩으로 보이고 ×로 해제한다.
-defineProps({
-  skillName: { type: String, default: '' }, // 지금 고른 기술 이름. 없으면 입력칸을 보여 준다
-  disabled: { type: Boolean, default: false }, // 기술을 찾을 수 없는 상태
-})
-
-const emit = defineEmits(['select', 'clear'])
-
-const listId = useId()
-const query = ref('')
-const results = ref([])
-const loading = ref(false)
-const failed = ref(false)
-const searched = ref(false)
-
-let timer = null
-let requestSeq = 0
-
-async function search(keyword) {
-  const seq = ++requestSeq
-  loading.value = true
-  failed.value = false
-  try {
-    const rows = await searchSkills(keyword)
-    if (seq !== requestSeq) return
-    results.value = rows
-    searched.value = true
-  } catch {
-    if (seq !== requestSeq) return
-    results.value = []
-    failed.value = true
-  } finally {
-    if (seq === requestSeq) loading.value = false
-  }
+// 기술을 검색해서 여러 개 고르는 칸(S-19 기술 필터). Figma: 입력칸 아래에 고른 기술이 "Java ×" "SQL ×" 칩으로 줄지어 붙는다.
+// 입력을 멈추면 GET /skills?keyword= 로 찾고, 결과 버튼을 누르면 select 로 { id, name } 을 알린다. 칩을 누르면 그 기술만 뺀다(remove).
+// 고른 기술은 모두 서버로 보내고, 서버는 그 기술을 모두 요구하는 공고만 돌려준다.
+interface Props {
+  /** 지금 고른 기술들. 없으면 칩을 그리지 않는다 */
+  skills?: SkillOption[]
 }
 
-watch(query, (value) => {
-  clearTimeout(timer)
-  const keyword = value.trim()
-  if (!keyword) {
-    requestSeq++
-    results.value = []
-    searched.value = false
-    failed.value = false
-    loading.value = false
-    return
-  }
-  timer = setTimeout(() => search(keyword), 250)
-})
+const { skills = [] } = defineProps<Props>()
+const emit = defineEmits<{
+  (e: 'select', skill: Skill): void
+  (e: 'remove', id: string): void
+}>()
 
-function choose(skill) {
+const listId = useId()
+const { query, results, loading, failed, searched } = useSkillSearch()
+
+function choose(skill: Skill) {
   query.value = ''
   emit('select', skill)
 }
-
-onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="picker">
-    <div v-if="skillName" class="picker__chosen">
-      <span class="picker__label">기술</span>
-      <span class="picker__chip">
-        {{ skillName }}
+  <div class="flex min-w-0 flex-col gap-2">
+    <BaseInput
+      v-model="query"
+      label="기술"
+      type="search"
+      autocomplete="off"
+      placeholder="기술 검색 (예: Docker)"
+      :aria-controls="listId"
+    />
+    <ul
+      v-if="results.length"
+      :id="listId"
+      class="flex flex-wrap gap-1.5"
+      aria-label="기술 검색 결과"
+    >
+      <li v-for="skill in results" :key="skill.id">
         <button
           type="button"
-          class="picker__clear"
-          aria-label="기술 필터 해제"
-          @click="emit('clear')"
+          class="min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 py-1 text-sm text-ink-soft hover:bg-surface-soft"
+          @click="choose(skill)"
         >
-          ×
+          {{ skill.name }}
         </button>
-      </span>
-    </div>
-
-    <template v-else>
-      <BaseInput
-        v-model="query"
-        label="기술"
-        type="search"
-        autocomplete="off"
-        placeholder="예: Java, React"
-        :disabled="disabled"
-        :aria-controls="listId"
-      />
-      <ul v-if="results.length" :id="listId" class="picker__results" aria-label="기술 검색 결과">
-        <li v-for="skill in results" :key="skill.id">
-          <button type="button" class="picker__option" @click="choose(skill)">
-            {{ skill.name }}
-          </button>
-        </li>
-      </ul>
-      <p v-else-if="loading" class="picker__note" role="status">찾는 중이에요.</p>
-      <p v-else-if="failed" class="picker__note picker__note--error" role="alert">
-        기술을 찾지 못했어요. 잠시 뒤에 다시 입력해 주세요.
-      </p>
-      <p v-else-if="searched" class="picker__note" role="status">맞는 기술이 없어요.</p>
-    </template>
+      </li>
+    </ul>
+    <p v-else-if="loading" class="text-xs text-text-muted" role="status">찾는 중이에요.</p>
+    <p v-else-if="failed" class="text-xs text-danger-ink" role="alert">
+      기술을 찾지 못했어요. 잠시 뒤에 다시 입력해 주세요.
+    </p>
+    <p v-else-if="searched" class="text-xs text-text-muted" role="status">맞는 기술이 없어요.</p>
+    <ul v-if="skills.length" class="flex flex-wrap gap-1.5" aria-label="고른 기술">
+      <li v-for="skill in skills" :key="skill.id">
+        <button
+          type="button"
+          class="inline-flex cursor-pointer items-center rounded-chip bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-800"
+          :aria-label="`기술 ${skill.name || skill.id} 필터 해제`"
+          @click="emit('remove', skill.id)"
+        >
+          {{ skill.name || `기술 ${skill.id}` }} ×
+        </button>
+      </li>
+    </ul>
   </div>
 </template>
-
-<style scoped>
-.picker {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.picker__chosen {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.picker__label {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.picker__chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: var(--control-height);
-  padding: 0 var(--space-2) 0 var(--space-3);
-  background: var(--color-primary-50);
-  border-radius: var(--radius-md);
-  color: var(--color-primary-700);
-  font-weight: var(--font-weight-medium);
-}
-
-.picker__clear {
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  font-size: var(--font-size-lg);
-  line-height: 1;
-  color: inherit;
-}
-
-.picker__clear:hover {
-  background: var(--color-primary-100);
-}
-
-.picker__results {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.picker__option {
-  min-height: 32px;
-  padding: var(--space-1) var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-full);
-  font-size: var(--font-size-sm);
-}
-
-.picker__option:hover {
-  background: var(--color-neutral-100);
-}
-
-.picker__note {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.picker__note--error {
-  color: var(--color-danger-600);
-}
-</style>

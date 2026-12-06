@@ -1,283 +1,129 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
-import { holdReasonText, QUADRANTS, scoreText } from '@/api/analyses'
+import { QUADRANT_HINTS, QUADRANTS } from '@/api/analyses'
+import BaseCard from '@/components/common/BaseCard.vue'
+import type { AnalysisScore, Quadrant } from '@/types/analysis'
+import { cn } from '@/utils/cn'
+import AnalysisCardTitle from './AnalysisCardTitle.vue'
+import QuadrantHoldList from './QuadrantHoldList.vue'
 
-// S-10 4분면. x = 해본 정도, y = 다시 하고 싶은 정도(0~100), 점 = 직무.
-// 두 축 값이 모두 있는 직무만 찍고, 보류(근거 부족)는 아래 목록에 따로 보여 준다.
-// 점은 <button> 이라 키보드로 닿고, 누르면 select 로 직무 id 를 알린다.
-const props = defineProps({
-  scores: { type: Array, required: true },
-  selectedId: { type: Number, default: null },
-})
+// S-10 4분면 카드. x = 해본 정도, y = 다시 하고 싶은 정도(0~100), 점 = 직무. 그림은 Figma 처럼 712×370 안에
+// 칸 네 개(왼쪽 34·위 6 여백)를 두고 점을 칸 안의 % 위치에 둔다. 두 축 값이 모두 있는 직무만 찍고,
+// 보류(근거 부족)는 카드 아래 줄로 따로 보여 준다. 점과 보류 줄은 <button> 이라 키보드로 닿고, 누르면 select 로 직무 id 를 알린다.
+interface Props {
+  scores: AnalysisScore[]
+  selectedId?: number | null
+}
 
-defineEmits(['select'])
+const { scores, selectedId = null } = defineProps<Props>()
+defineEmits<{ (e: 'select', jobRoleId: number): void }>()
 
-const plotted = computed(() => props.scores.filter((s) => s.plottable))
-const held = computed(() => props.scores.filter((s) => !s.plottable))
+const plotted = computed(() => scores.filter((s) => s.plottable))
+const held = computed(() => scores.filter((s) => !s.plottable))
 
-// 오른쪽 절반의 점은 이름을 왼쪽에 둬서 차트 밖으로 나가지 않게 한다.
-const labelOnLeft = (score) => score.experienceScore > 55
+// 점 색은 직무 순서대로 돌려 쓴다(Figma: 백엔드 blue-600, 프론트엔드 blue-400(primary-400), QA purple-300).
+const DOT_COLORS = ['bg-primary-600', 'bg-primary-400', 'bg-purple-300', 'bg-indigo-500'] as const
 
-function label(score) {
-  return `${score.jobRoleName}, 해본 정도 ${scoreText(score.experienceScore)}, 다시 하고 싶은 정도 ${scoreText(score.preferenceScore)}`
+// 칸 이름은 4분면 이름 뒤에 두 축의 높낮이를 붙인다(Figma 임시 문구).
+const CELLS: { key: Quadrant; class: string }[] = [
+  { key: 'EXPAND_EXPERIENCE', class: 'bg-surface-soft' },
+  { key: 'NEXT_CANDIDATE', class: 'bg-primary-50' },
+  { key: 'LOW_PRIORITY', class: 'bg-surface-faint' },
+  { key: 'CHECK_PREFERENCE', class: 'bg-surface-soft' },
+]
+
+// 오른쪽 끝에 가까운 점은 이름을 왼쪽에 둬서 그림 밖으로 나가지 않게 한다.
+const labelOnLeft = (score: AnalysisScore) => (score.experienceScore ?? 0) > 85
+
+function label(score: AnalysisScore): string {
+  return `${score.jobRoleName}, 해본 정도 ${score.experienceScore}, 다시 하고 싶은 정도 ${score.preferenceScore}`
 }
 </script>
 
 <template>
-  <div class="chart">
-    <p class="chart__axis">↑ 다시 하고 싶은 정도</p>
+  <BaseCard gap="md">
+    <template #header>
+      <AnalysisCardTitle title="4분면" hint="점을 누르면 오른쪽에 근거가 열려요" />
+    </template>
 
-    <div class="chart__plot" role="group" aria-label="직무 4분면 차트">
-      <div class="chart__cell chart__cell--top-left">
-        <span>{{ QUADRANTS.EXPAND_EXPERIENCE.label }}</span>
-      </div>
-      <div class="chart__cell chart__cell--top-right">
-        <span>{{ QUADRANTS.NEXT_CANDIDATE.label }}</span>
-      </div>
-      <div class="chart__cell chart__cell--bottom-left">
-        <span>{{ QUADRANTS.LOW_PRIORITY.label }}</span>
-      </div>
-      <div class="chart__cell chart__cell--bottom-right">
-        <span>{{ QUADRANTS.CHECK_PREFERENCE.label }}</span>
-      </div>
-
-      <button
-        v-for="score in plotted"
-        :key="score.jobRoleId"
-        type="button"
-        class="point"
-        :class="[
-          `point--${QUADRANTS[score.quadrant].tone}`,
-          { 'point--selected': score.jobRoleId === selectedId },
-        ]"
-        :style="{ left: `${score.experienceScore}%`, bottom: `${score.preferenceScore}%` }"
-        :aria-label="label(score)"
-        :aria-pressed="score.jobRoleId === selectedId"
-        @click="$emit('select', score.jobRoleId)"
-      >
-        <span class="point__dot" aria-hidden="true"></span>
-        <span
-          class="point__name"
-          :class="{ 'point__name--left': labelOnLeft(score) }"
-          aria-hidden="true"
+    <div class="relative h-92.5 w-full max-w-178" role="group" aria-label="직무 4분면 차트">
+      <div class="absolute top-1.5 right-1.5 bottom-11 left-8.5">
+        <div class="grid size-full grid-cols-2 grid-rows-2">
+          <div
+            v-for="cell in CELLS"
+            :key="cell.key"
+            :class="
+              cn(
+                'border border-line px-2.75 py-2.25 text-xs font-semibold text-ink-muted',
+                cell.class,
+              )
+            "
+          >
+            {{ QUADRANTS[cell.key].label }} · {{ QUADRANT_HINTS[cell.key] }}
+          </div>
+        </div>
+        <!-- 점 버튼: 누르기 쉽게 30px 영역을 잡고, 눈에 보이는 점은 그 안의 14px 이다. 고르면 바깥 원이 생긴다. -->
+        <button
+          v-for="(score, index) in plotted"
+          :key="score.jobRoleId"
+          type="button"
+          :class="
+            cn(
+              'absolute flex size-7.5 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0',
+              score.jobRoleId === selectedId && 'bg-select-ring',
+            )
+          "
+          :style="{
+            left: `${score.experienceScore}%`,
+            top: `${100 - (score.preferenceScore ?? 0)}%`,
+          }"
+          :aria-label="label(score)"
+          :aria-pressed="score.jobRoleId === selectedId"
+          @click="$emit('select', score.jobRoleId)"
         >
-          {{ score.jobRoleName }}
-        </span>
-      </button>
+          <span
+            :class="
+              cn(
+                'size-3.5 rounded-full border-2 border-white',
+                DOT_COLORS[index % DOT_COLORS.length],
+              )
+            "
+            aria-hidden="true"
+          ></span>
+          <span
+            :class="
+              cn(
+                'absolute top-1/2 -translate-y-1/2 text-xs font-semibold whitespace-nowrap text-ink',
+                labelOnLeft(score) ? 'right-full -mr-0.75' : 'left-full -ml-0.75',
+              )
+            "
+            aria-hidden="true"
+          >
+            {{ score.jobRoleName }}
+          </span>
+        </button>
+      </div>
+      <p
+        class="absolute top-1.5 bottom-11 left-1.5 flex w-4.5 items-center justify-center text-xs font-semibold text-ink-soft"
+        aria-hidden="true"
+      >
+        <span class="-rotate-90 whitespace-nowrap">다시 하고 싶은 정도 →</span>
+      </p>
+      <p
+        class="absolute top-84 right-1.5 left-8.5 text-center text-micro text-ink-faint"
+        aria-hidden="true"
+      >
+        50
+      </p>
+      <p class="absolute top-84 right-1.5 text-xs font-semibold whitespace-nowrap text-ink-soft">
+        해본 정도 →
+      </p>
     </div>
 
-    <p class="chart__axis chart__axis--x">해본 정도 →</p>
-
-    <p v-if="plotted.length === 0" class="chart__none">
+    <p v-if="plotted.length === 0" class="rounded-md bg-surface-soft p-3 text-label text-ink-soft">
       아직 4분면에 찍을 수 있는 직무가 없어요. 아래 보류 이유를 확인해 주세요.
     </p>
 
-    <section v-if="held.length" class="hold" aria-labelledby="hold-title">
-      <h3 id="hold-title" class="hold__title">보류</h3>
-      <p class="hold__desc">근거가 부족해서 4분면에 찍지 않았어요.</p>
-      <ul class="hold__list">
-        <li v-for="score in held" :key="score.jobRoleId">
-          <button
-            type="button"
-            class="hold__item"
-            :class="{ 'hold__item--selected': score.jobRoleId === selectedId }"
-            :aria-pressed="score.jobRoleId === selectedId"
-            @click="$emit('select', score.jobRoleId)"
-          >
-            <span class="hold__name">{{ score.jobRoleName }}</span>
-            <span class="hold__reason">{{ holdReasonText(score.holdReason) }}</span>
-          </button>
-        </li>
-      </ul>
-    </section>
-  </div>
+    <QuadrantHoldList :held="held" :selected-id="selectedId" @select="$emit('select', $event)" />
+  </BaseCard>
 </template>
-
-<style scoped>
-.chart {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.chart__axis {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.chart__axis--x {
-  text-align: right;
-}
-
-.chart__none {
-  padding: var(--space-3);
-  background: var(--color-neutral-50);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-/* 가장자리에 찍힌 점이 잘리지 않게 바깥 여백을 둔다. */
-.chart__plot {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  aspect-ratio: 1;
-  margin: var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-}
-
-.chart__cell {
-  display: flex;
-  padding: var(--space-2);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted);
-  pointer-events: none;
-}
-
-.chart__cell--top-left {
-  background: var(--color-success-50);
-}
-
-.chart__cell--top-right {
-  justify-content: flex-end;
-  background: var(--color-primary-50);
-}
-
-.chart__cell--bottom-left {
-  align-items: flex-end;
-  background: var(--color-neutral-50);
-}
-
-.chart__cell--bottom-right {
-  align-items: flex-end;
-  justify-content: flex-end;
-  background: var(--color-warning-50);
-}
-
-.chart__cell--top-left,
-.chart__cell--top-right {
-  border-bottom: 1px dashed var(--color-border-strong);
-}
-
-.chart__cell--top-left,
-.chart__cell--bottom-left {
-  border-right: 1px dashed var(--color-border-strong);
-}
-
-/* 점 버튼: 누르기 쉽게 28px 영역을 잡고, 눈에 보이는 점은 그 안의 16px 이다. */
-.point {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  transform: translate(-50%, 50%);
-}
-
-.point__dot {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--color-surface);
-  border-radius: var(--radius-full);
-  box-shadow: var(--shadow-sm);
-  background: var(--color-neutral-500);
-}
-
-.point--primary .point__dot {
-  background: var(--color-primary-600);
-}
-
-.point--success .point__dot {
-  background: var(--color-success-600);
-}
-
-.point--warning .point__dot {
-  background: var(--color-warning-600);
-}
-
-.point--selected .point__dot {
-  outline: 2px solid var(--color-text);
-  outline-offset: 2px;
-}
-
-.point__name {
-  position: absolute;
-  left: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 0 var(--space-1);
-  background: var(--color-surface);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-xs);
-  white-space: nowrap;
-}
-
-.point__name--left {
-  left: auto;
-  right: 100%;
-}
-
-.hold {
-  margin-top: var(--space-2);
-}
-
-.hold__title {
-  font-size: var(--font-size-md);
-}
-
-.hold__desc {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.hold__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.hold__item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  width: 100%;
-  padding: var(--space-3);
-  background: var(--color-neutral-50);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  text-align: left;
-}
-
-.hold__item:hover {
-  background: var(--color-neutral-100);
-}
-
-.hold__item--selected {
-  border-color: var(--color-text);
-}
-
-.hold__name {
-  font-weight: var(--font-weight-medium);
-}
-
-.hold__reason {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-@media (min-width: 768px) {
-  .chart__plot {
-    aspect-ratio: 16 / 10;
-  }
-}
-</style>

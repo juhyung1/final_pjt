@@ -1,10 +1,12 @@
-// 백엔드가 없을 때 쓰는 axios 어댑터. VITE_USE_MOCK=true 일 때만 http.js 가 연결한다.
+// 백엔드가 없을 때 쓰는 axios 어댑터. VITE_USE_MOCK=true 일 때만 http.ts 가 연결한다.
 // 데이터는 화면 흐름을 확인할 만큼만 두고, 모두 가짜 값이다.
 // 실제 API 명세(직무실험실_API명세_초안_v1.3)의 경로·필드 이름을 따른다.
 import { AxiosError } from 'axios'
 import { briefingResult, handleAnalysisRequest } from './analyses'
-import { handleExperienceRequest } from './experiences'
+import { handleExperienceRequest, peekExperienceData } from './experiences'
+import { checkSkillTagRequest, handleSkillTagRequest, registerSkillTagJob } from './skillTags'
 import { handleCompareRequest } from './compare'
+import { handleAdminRequest } from './admin'
 import { handleChallengeRequest } from './challenges'
 import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
@@ -23,13 +25,21 @@ import { handleGithubLinkRequest } from './githubLinks'
 import { handleGithubConnectionRequest } from './githubConnection'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
+import { handleFollowRequest } from './follows'
+import { handleNotificationRequest, noteMockJobFinished } from './notifications'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
 
 // --- 가짜 세션 (새로고침해도 유지되도록 sessionStorage 에 둔다) ---
 let sessionUser = readSession()
-let mockProfile = { weeklyMinutes: null, exploreGoal: '', projectName: '', projectEndDate: null, currentRole: '' }
+let mockProfile = {
+  weeklyMinutes: null,
+  exploreGoal: '',
+  projectName: '',
+  projectEndDate: null,
+  currentRole: '',
+}
 let mockRoles = []
 let mockStage = ''
 
@@ -139,6 +149,13 @@ function handle(config) {
       ]
       return respond(config, 400, response)
     }
+    // 로그인 실패 화면(S-01 · 로그인 실패)을 확인하려고 비밀번호가 'wrong' 이면 서버처럼 401 을 준다.
+    if (body.password === 'wrong')
+      return respond(
+        config,
+        401,
+        errorBody('INVALID_CREDENTIALS', '아이디 또는 비밀번호가 맞지 않아요. 다시 입력해 주세요.'),
+      )
     const isAdmin = body.loginId === 'admin'
     writeSession({
       id: isAdmin ? 1 : 2,
@@ -157,30 +174,59 @@ function handle(config) {
   // /auth/me 는 공개 세션 확인용, /users/me 는 로그인 전용. 둘 다 같은 세션을 본다.
   if (method === 'get' && (url === '/auth/me' || url === '/users/me')) {
     if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
-    return respond(config, 200, url === '/users/me' ? { ...sessionUser, learningStage: mockStage, jobRoleIds: mockRoles } : sessionUser)
+    return respond(
+      config,
+      200,
+      url === '/users/me'
+        ? { ...sessionUser, learningStage: mockStage, jobRoleIds: mockRoles }
+        : sessionUser,
+    )
   }
 
   if (url === '/users/me/profile' || url === '/users/me/interest-roles' || url === '/users/me') {
     if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
     if (url === '/users/me/profile' && method === 'get') return respond(config, 200, mockProfile)
-    if (url === '/users/me/profile' && method === 'put') { mockProfile = { ...body }; return respond(config, 200, mockProfile) }
-    if (url === '/users/me/interest-roles' && method === 'put') { mockRoles = body.jobRoleIds; return respond(config, 200, { ...sessionUser, jobRoleIds: mockRoles }) }
+    if (url === '/users/me/profile' && method === 'put') {
+      mockProfile = { ...body }
+      return respond(config, 200, mockProfile)
+    }
+    if (url === '/users/me/interest-roles' && method === 'put') {
+      mockRoles = body.jobRoleIds
+      return respond(config, 200, { ...sessionUser, jobRoleIds: mockRoles })
+    }
     if (url === '/users/me' && method === 'patch') {
       mockStage = body.learningStage
       writeSession({ ...sessionUser, nickname: body.nickname })
-      return respond(config, 200, { ...sessionUser, learningStage: mockStage, jobRoleIds: mockRoles })
+      return respond(config, 200, {
+        ...sessionUser,
+        learningStage: mockStage,
+        jobRoleIds: mockRoles,
+      })
     }
     if (url === '/users/me' && method === 'delete') {
-      if (!body.password) return respond(config, 400, errorBody('INVALID_PASSWORD', '비밀번호를 입력해 주세요.'))
-      writeSession(null); mockRoles = []; mockStage = ''
-      mockProfile = { weeklyMinutes: null, exploreGoal: '', projectName: '', projectEndDate: null, currentRole: '' }
+      if (!body.password)
+        return respond(config, 400, errorBody('INVALID_PASSWORD', '비밀번호를 입력해 주세요.'))
+      writeSession(null)
+      mockRoles = []
+      mockStage = ''
+      mockProfile = {
+        weeklyMinutes: null,
+        exploreGoal: '',
+        projectName: '',
+        projectEndDate: null,
+        currentRole: '',
+      }
       return respond(config, 204, null)
     }
   }
-  if (method === 'get' && /^\/users\/\d+$/.test(url)) {
-    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
-    return respond(config, 200, { id: Number(url.split('/').pop()), nickname: '테스트사용자', activities: [] })
-  }
+  // 공개 프로필과 팔로우(W3-01): 모두 회원 전용. 409·404 규칙은 mock/followStore.js 가 서버처럼 돌려준다.
+  const followResult = handleFollowRequest({
+    method,
+    url,
+    params: config.params,
+    user: sessionUser,
+  })
+  if (followResult) return respond(config, followResult.status, followResult.data)
 
   if (method === 'post' && url === '/ai-jobs') {
     const key = config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key']
@@ -198,7 +244,11 @@ function handle(config) {
     if (body.feature === 'POSTING_HELPER') {
       if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
       if (!body.postingId) {
-        return respond(config, 400, errorBody('POSTING_REQUIRED', '도우미를 쓸 공고(postingId)를 골라 주세요.'))
+        return respond(
+          config,
+          400,
+          errorBody('POSTING_REQUIRED', '도우미를 쓸 공고(postingId)를 골라 주세요.'),
+        )
       }
       const rejected = checkHelperPosting(body.postingId)
       if (rejected) return respond(config, rejected.status, rejected.data)
@@ -206,6 +256,11 @@ function handle(config) {
     if (body.feature === 'COVER_DRAFT' || body.feature === 'COVER_REVIEW') {
       if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
       const rejected = checkCoverRequest(body)
+      if (rejected) return respond(config, rejected.status, rejected.data)
+    }
+    if (body.feature === 'SKILL_TAG') {
+      if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+      const rejected = checkSkillTagRequest(body.experienceId, peekExperienceData())
       if (rejected) return respond(config, rejected.status, rejected.data)
     }
     const job = {
@@ -221,6 +276,9 @@ function handle(config) {
     jobs.set(job.id, job)
     // 실험 제안 작업이면 이 작업의 제안 목록을 함께 만들어 둔다(GET /experiment-proposals?aiJobId=).
     if (job.feature === 'EXPERIMENT') registerProposalJob(job.id, body.jobRoleId)
+    // 역량 추천 작업이면 이 작업의 추천(GET /experiences/{id}/skill-tags)을 함께 만들어 둔다.
+    if (job.feature === 'SKILL_TAG')
+      registerSkillTagJob(job.id, body.experienceId, peekExperienceData())
     if (key) jobsByKey.set(key, job.id)
     return respond(config, 202, jobView(job))
   }
@@ -229,7 +287,11 @@ function handle(config) {
   if (jobMatch) {
     const job = jobs.get(Number(jobMatch[1]))
     if (!job) return respond(config, 404, errorBody('AI_JOB_NOT_FOUND', '작업을 찾을 수 없어요.'))
-    if (method === 'get' && !jobMatch[2]) return respond(config, 200, jobView(job))
+    if (method === 'get' && !jobMatch[2]) {
+      const view = jobView(job)
+      noteMockJobFinished(job, view)
+      return respond(config, 200, view)
+    }
     if (method === 'post' && jobMatch[2]) {
       // 다시 시도하면 이번에는 성공하게 둔다.
       job.fail = false
@@ -237,6 +299,16 @@ function handle(config) {
       return respond(config, 202, jobView(job))
     }
   }
+
+  // 경험의 AI 역량 추천 조회·수락·거절(B1)
+  const skillTagResult = handleSkillTagRequest({
+    method,
+    url,
+    body,
+    loggedIn: sessionUser !== null,
+    data: peekExperienceData(),
+  })
+  if (skillTagResult) return respond(config, skillTagResult.status, skillTagResult.data)
 
   // 경험 기록(F1301~F1304)과 역량 선택지
   const experienceResult = handleExperienceRequest({
@@ -256,6 +328,15 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (jobRoleResult) return respond(config, jobRoleResult.status, jobRoleResult.data)
+
+  // 알림(2.15): 회원 전용
+  const notificationResult = handleNotificationRequest({
+    method,
+    url,
+    params: config.params,
+    loggedIn: sessionUser !== null,
+  })
+  if (notificationResult) return respond(config, notificationResult.status, notificationResult.data)
 
   // 홈(JL12): 경험·실험·스크랩 mock 의 값을 모아 만든다. 회원 전용
   const homeResult = handleHomeRequest({
@@ -316,6 +397,17 @@ function handle(config) {
   })
   if (postingResult) return respond(config, postingResult.status, postingResult.data)
 
+  // 운영자 화면(A-01·A-02·A-04): 공고 관리·추출 검수·회원 권한. 운영자 전용
+  const adminResult = handleAdminRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+    isAdmin: sessionUser?.role === 'ADMIN',
+  })
+  if (adminResult) return respond(config, adminResult.status, adminResult.data)
+
   // 챌린지(F1312·F1313): 목록·상세, 참여·취소, 인증·인증 취소. 회원 전용
   const challengeResult = handleChallengeRequest({
     method,
@@ -357,7 +449,8 @@ function handle(config) {
 
   // GitHub 계정 연결(JL16b): 상태·시작·해제. 모두 회원 전용이고 실제 GitHub 로 가지 않는다. 규칙은 mock/githubConnectionStore.js 가 서버처럼 돌려준다
   const githubConnectionResult = handleGithubConnectionRequest({ method, url, user: sessionUser })
-  if (githubConnectionResult) return respond(config, githubConnectionResult.status, githubConnectionResult.data)
+  if (githubConnectionResult)
+    return respond(config, githubConnectionResult.status, githubConnectionResult.data)
 
   // 지원 상태(JL19): 공고 하나의 내 지원 상태(GET·PUT·DELETE /postings/{id}/application)와 내 지원 현황(GET /applications). 모두 회원 전용.
   // 401·404·400 규칙은 mock/applicationStore.js 가 서버처럼 돌려준다
