@@ -31,8 +31,12 @@ const BANNER_CLASSES = {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-160 flex-col gap-4">
-    <BasePageHeader title="GitHub 연결" />
+  <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
+    <BasePageHeader
+      eyebrow="마이 · GitHub"
+      title="GitHub 연결"
+      description="GitHub 계정을 연결하면 경험에 붙인 링크를 한곳에서 확인할 수 있어요."
+    />
 
     <p
       v-if="useMock"

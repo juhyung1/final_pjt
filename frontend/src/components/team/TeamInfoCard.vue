@@ -53,28 +53,28 @@ async function onLeave() {
 }
 
 const ROW = 'flex flex-col gap-1 sm:flex-row sm:gap-3'
-const TERM = 'text-sm font-medium text-ink-muted sm:w-36 sm:flex-none'
+const TERM = 'text-sm text-ink-muted sm:w-24 sm:flex-none'
 const DESC = 'm-0 min-w-0 flex-1 wrap-anywhere'
 </script>
 
 <template>
-  <BaseCard title="내 팀">
+  <BaseCard radius="lg" gap="md" title="내 팀">
     <dl class="m-0 flex flex-col gap-4">
       <div :class="ROW">
         <dt :class="TERM">팀 이름</dt>
-        <dd :class="cn(DESC, 'font-bold')">{{ team.name }}</dd>
+        <dd :class="cn(DESC, 'font-heading text-lg text-ink')">{{ team.name }}</dd>
       </div>
       <div :class="ROW">
         <dt :class="TERM">초대 코드</dt>
         <dd :class="cn(DESC, 'flex flex-wrap items-center gap-2')">
           <code
-            class="rounded-row bg-chip-neutral px-3 py-1 text-md font-bold tracking-widest"
+            class="rounded-row bg-chip-neutral px-3 py-1.5 text-md font-bold tracking-wider text-ink"
             aria-label="초대 코드"
           >
             {{ team.inviteCode }}
           </code>
           <BaseButton size="sm" variant="secondary" @click="onCopy">복사</BaseButton>
-          <span class="text-sm text-ink-muted" role="status">
+          <span class="text-label font-bold text-success-600" role="status">
             <template v-if="copyState === 'done'">복사했어요</template>
             <template v-else-if="copyState === 'failed'">
               복사하지 못했어요. 코드를 직접 선택해 복사해 주세요.
@@ -89,10 +89,14 @@ const DESC = 'm-0 min-w-0 flex-1 wrap-anywhere'
             <li
               v-for="member in team.members"
               :key="member.id"
-              class="rounded-full bg-primary-50 px-3 py-1 text-primary-800"
+              :class="
+                cn(
+                  'rounded-full px-3 py-1 text-xs font-semibold',
+                  member.me ? 'bg-primary-50 text-primary-800' : 'bg-chip-neutral text-ink-soft',
+                )
+              "
             >
-              {{ member.nickname
-              }}<span v-if="member.me" class="ml-1 text-xs text-ink-muted">나</span>
+              {{ member.me ? '나' : member.nickname }}
             </li>
           </ul>
         </dd>

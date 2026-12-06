@@ -33,7 +33,7 @@ defineEmits<{ (e: 'start'): void; (e: 'disconnect'): void }>()
 </script>
 
 <template>
-  <BaseCard title="연결 상태">
+  <BaseCard radius="lg" title="연결 상태">
     <div v-if="connected" class="flex flex-col gap-2">
       <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <BaseChip tone="success">연결됨</BaseChip>

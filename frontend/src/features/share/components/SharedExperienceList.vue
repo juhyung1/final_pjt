@@ -13,7 +13,7 @@ const { experiences } = defineProps<Props>()
 </script>
 
 <template>
-  <BaseCard title="근거가 된 경험">
+  <BaseCard radius="lg" title="근거가 된 경험">
     <p v-if="experiences.length === 0" class="text-sm text-ink-muted">보여 줄 경험이 없어요.</p>
     <ul v-else class="flex flex-col gap-4">
       <li

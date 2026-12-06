@@ -16,7 +16,7 @@ const { result, isHold, quadrant } = defineProps<Props>()
 </script>
 
 <template>
-  <BaseCard title="두 가지 점수">
+  <BaseCard radius="lg" title="두 가지 점수">
     <p v-if="isHold" class="flex flex-wrap items-center gap-2 text-sm text-ink">
       <QuadrantBadge :quadrant="null" />
       <span>{{ holdReasonText(result.holdReason) }}</span>

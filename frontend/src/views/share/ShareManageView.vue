@@ -26,8 +26,9 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-180 flex-col gap-4">
+  <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
     <BasePageHeader
+      eyebrow="마이 · 공유"
       title="공유 관리"
       description="멘토에게 보낸 읽기 전용 링크를 확인하고 닫아요."
     />
@@ -56,7 +57,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
       <BaseButton variant="secondary" @click="page.load">다시 시도</BaseButton>
     </LoadError>
 
-    <BaseCard v-else-if="page.items.value.length === 0">
+    <BaseCard v-else-if="page.items.value.length === 0" radius="lg">
       <BaseEmpty
         message="아직 만든 공유 링크가 없어요. 직무 분석 화면에서 '멘토에게 공유'로 만들어요."
       >

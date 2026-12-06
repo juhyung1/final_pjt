@@ -27,7 +27,7 @@ function viewText(share: ShareItem): string {
 </script>
 
 <template>
-  <BaseCard as="div">
+  <BaseCard as="div" radius="lg">
     <div class="flex flex-wrap items-center gap-2">
       <h2 class="font-heading text-md font-bold text-ink">{{ item.jobRole.name }}</h2>
       <BaseChip :tone="shareStatusOf(item.status).tone">

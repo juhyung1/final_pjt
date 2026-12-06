@@ -65,29 +65,31 @@ const FORM = 'flex flex-col items-start gap-3 *:first:self-stretch'
 </script>
 
 <template>
-  <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-    <BaseCard title="팀 만들기">
+  <div class="flex flex-col gap-4">
+    <BaseCard radius="lg" gap="md" title="팀 만들기">
       <form :class="FORM" novalidate @submit.prevent="onCreate">
         <BaseInput
           v-model="name"
           label="팀 이름"
+          placeholder="예) 백엔드 스터디"
           :maxlength="TEAM_NAME_MAX"
           :hint="`${name.length} / ${TEAM_NAME_MAX}`"
           :error="nameError"
           autocomplete="off"
         />
         <BaseButton type="submit" :loading="creating" :disabled="joining">팀 만들기</BaseButton>
-        <p class="text-sm text-ink-muted">
+        <p class="text-label text-ink-soft">
           만들면 초대 코드가 생겨요. 코드를 팀원에게 알려 주세요.
         </p>
       </form>
     </BaseCard>
 
-    <BaseCard title="초대 코드로 합류">
+    <BaseCard radius="lg" gap="md" title="초대 코드로 합류">
       <form :class="FORM" novalidate @submit.prevent="onJoin">
         <BaseInput
           v-model="code"
           label="초대 코드"
+          placeholder="K7M2QX9A"
           :maxlength="INVITE_CODE_LENGTH"
           :hint="`영문 대문자와 숫자 ${INVITE_CODE_LENGTH}자`"
           :error="codeError"

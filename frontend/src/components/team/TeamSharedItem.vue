@@ -32,29 +32,31 @@ const { open, draft, removeOpen } = f
 </script>
 
 <template>
-  <li class="flex flex-col gap-3 rounded-lg border border-line bg-white p-4">
+  <li class="flex flex-col gap-3 rounded-modal border border-line bg-surface p-5">
     <div class="flex flex-col gap-2">
-      <p class="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-        <span class="font-medium text-ink">{{ share.mine ? '나' : share.owner.nickname }}</span>
+      <p class="flex flex-wrap items-center gap-2 text-label text-ink-muted">
+        <span class="font-bold text-ink">{{ share.mine ? '나' : share.owner.nickname }}</span>
         <time :datetime="share.doneDate">{{ share.doneDate }}</time>
         <ExperienceTypeBadge v-if="share.type" :type="share.type" />
       </p>
-      <p class="wrap-anywhere whitespace-pre-wrap">{{ share.task }}</p>
+      <p class="text-title-sm font-bold wrap-anywhere whitespace-pre-wrap text-ink">
+        {{ share.task }}
+      </p>
       <CompetencyTagList :tags="share.competencies" />
     </div>
 
     <button
       type="button"
-      class="flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-row border border-line bg-white px-3 py-2 text-primary-600 hover:bg-surface-soft"
+      class="flex min-h-8 cursor-pointer items-center gap-3 self-start text-label"
       :aria-expanded="open"
       :aria-controls="f.panelId"
       @click="f.toggle"
     >
-      <span>{{ open ? '접기' : '펼치기' }}</span>
-      <span class="text-sm text-ink-muted">피드백 {{ f.count.value }}</span>
+      <span class="font-bold text-primary-600">{{ open ? '접기' : '펼치기' }}</span>
+      <span class="text-ink-muted">피드백 {{ f.count.value }}</span>
     </button>
 
-    <div v-show="open" :id="f.panelId" class="flex flex-col gap-3">
+    <div v-show="open" :id="f.panelId" class="flex flex-col gap-3 rounded-lg bg-surface-soft p-4">
       <div v-if="f.loading.value && f.items.value === null" class="flex justify-center p-4">
         <BaseSpinner />
       </div>

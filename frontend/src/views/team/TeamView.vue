@@ -16,8 +16,9 @@ const page = useTeamPage()
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-180 flex-col gap-4">
+  <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
     <BasePageHeader
+      eyebrow="경험 기록 · 팀"
       title="내 팀"
       description="초대 코드로 모인 팀원과 경험 기록을 나누고 피드백을 주고받아요."
     />
@@ -38,10 +39,10 @@ const page = useTeamPage()
       <TeamInfoCard :team="page.team.value" @left="page.onLeft" />
 
       <section class="flex flex-col gap-3" aria-labelledby="shared-title">
-        <h2 id="shared-title" class="font-heading text-title-sm font-bold text-ink">
+        <h2 id="shared-title" class="font-heading text-title-card text-ink">
           공유된 작업 {{ page.shareTotal.value }}
         </h2>
-        <p class="text-sm text-ink-muted">
+        <p class="text-label text-ink-soft">
           팀원에게는 한 일·날짜·종류·역량 태그만 보여요. 체크인과 결과물 링크는 보이지 않아요.
         </p>
 

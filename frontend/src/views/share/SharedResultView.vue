@@ -14,12 +14,12 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-160 flex-col gap-4">
+  <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
     <div v-if="loading" class="flex justify-center p-10" role="status">
       <BaseSpinner size="lg" label="불러오는 중" />
     </div>
 
-    <BaseCard v-else-if="failure">
+    <BaseCard v-else-if="failure" radius="lg">
       <div class="flex flex-col items-center gap-3 px-2 py-6 text-center" :data-kind="failure.kind">
         <h1 class="font-heading text-title-sm font-bold text-ink">공유 링크</h1>
         <p class="text-body-md text-ink-muted" role="alert">{{ failure.message }}</p>
@@ -28,10 +28,10 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
     </BaseCard>
 
     <template v-else-if="result">
-      <header class="flex flex-col gap-1">
-        <p class="text-sm text-ink-muted">멘토에게 공유된 직무 분석 (읽기 전용)</p>
-        <h1 class="font-heading text-display font-bold text-ink">{{ result.jobRoleName }}</h1>
-        <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+      <header class="flex flex-col gap-1.5">
+        <p class="text-xs font-semibold text-primary-600">멘토에게 공유된 직무 분석 · 읽기 전용</p>
+        <h1 class="font-heading text-display text-ink">{{ result.jobRoleName }}</h1>
+        <p class="flex flex-wrap gap-x-4 gap-y-1 text-body-md text-ink-soft">
           <span>{{ result.sharedBy }}님이 공유했어요</span>
           <span>
             기간
