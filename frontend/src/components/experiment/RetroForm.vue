@@ -101,7 +101,7 @@ const form = defineModel<RetroFormValues>({ required: true })
       :disabled="saving || saved"
     />
 
-    <BaseButton type="submit" size="frame" block :loading="saving" :disabled="!!conflict || saved">
+    <BaseButton type="submit" block :loading="saving" :disabled="!!conflict || saved">
       저장하고 완료하기
     </BaseButton>
   </form>

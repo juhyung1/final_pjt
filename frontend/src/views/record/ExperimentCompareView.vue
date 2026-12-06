@@ -75,7 +75,7 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
         :message="error.status === 404 ? '비교할 분석을 찾을 수 없어요.' : error.message"
         :request-id="error.requestId"
       >
-        <BaseButton variant="outline" size="frame" @click="page.load">다시 시도</BaseButton>
+        <BaseButton variant="secondary" @click="page.load">다시 시도</BaseButton>
       </LoadError>
 
       <BaseEmpty v-else-if="compare && !role" message="이 직무의 비교 정보가 없어요." />
@@ -116,8 +116,8 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
           역할 희망 카드 만들기
         </BaseButton>
         <BaseButton variant="ghost" :to="{ name: 'AnalysisProgress' }">진행 기록 보기</BaseButton>
-        <BaseButton variant="outline" size="frame" :to="{ name: 'Analysis' }">분석 보기</BaseButton>
-        <BaseButton size="frame" :to="proposalLink">다음 실험 제안받기 →</BaseButton>
+        <BaseButton variant="secondary" :to="{ name: 'Analysis' }">분석 보기</BaseButton>
+        <BaseButton :to="proposalLink">다음 실험 제안받기 →</BaseButton>
       </div>
     </template>
   </ExperimentPageShell>

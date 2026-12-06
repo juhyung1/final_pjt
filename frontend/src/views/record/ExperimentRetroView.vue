@@ -115,15 +115,15 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
           />
 
           <div class="flex flex-col gap-2">
-            <BaseButton size="frame" block :to="{ name: 'ExperimentCompare', params: { id } }">
+            <BaseButton block :to="{ name: 'ExperimentCompare', params: { id } }">
               전후 비교 보기 →
             </BaseButton>
-            <BaseButton variant="outline" size="frame" block @click="toShare"
+            <BaseButton variant="secondary" block @click="toShare"
               >후기 공유하기</BaseButton
             >
             <BaseButton
               variant="ghost"
-              size="frame"
+             
               block
               :to="{ name: 'ExperimentDetail', params: { id } }"
             >

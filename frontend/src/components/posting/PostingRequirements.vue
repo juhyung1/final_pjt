@@ -22,7 +22,7 @@ const TITLE = 'mb-3 border-b-2 pb-2 font-heading text-md font-semibold'
     <div v-else class="flex flex-col gap-5">
       <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <section aria-labelledby="reqs-required">
-          <h3 id="reqs-required" :class="cn(TITLE, 'border-blue-800 text-blue-800')">필수</h3>
+          <h3 id="reqs-required" :class="cn(TITLE, 'border-primary-800 text-primary-800')">필수</h3>
           <p v-if="groups.required.length === 0" class="text-sm text-ink-muted">
             적힌 필수 요건이 없어요.
           </p>

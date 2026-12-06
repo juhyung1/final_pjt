@@ -21,7 +21,7 @@ defineEmits<{ (e: 'refresh'): void }>()
         <p class="m-0 text-sm text-ink-soft">
           회고를 저장하면 새 기록으로 다시 분석해요. 끝나면 비교가 보여요.
         </p>
-        <BaseButton variant="outline" size="frame" :loading="loading" @click="$emit('refresh')">
+        <BaseButton variant="secondary" :loading="loading" @click="$emit('refresh')">
           새로고침
         </BaseButton>
       </template>
@@ -30,7 +30,7 @@ defineEmits<{ (e: 'refresh'): void }>()
         <p class="m-0 text-sm text-ink-soft">
           이 실험을 시작할 때의 분석 기록이 없어서 전후를 비교할 수 없어요.
         </p>
-        <BaseButton variant="outline" size="frame" :to="{ name: 'Analysis' }">분석 보기</BaseButton>
+        <BaseButton variant="secondary" :to="{ name: 'Analysis' }">분석 보기</BaseButton>
       </template>
     </div>
   </BaseCard>

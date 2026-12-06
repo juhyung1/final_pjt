@@ -29,8 +29,8 @@ const status = computed(() => (analysis ? statusOf(analysis.status) : null))
       <BaseChip v-if="status" :tone="chipToneOf(status.tone)">{{ status.label }}</BaseChip>
       <BaseButton
         v-if="analysis"
-        variant="outline"
-        size="frame"
+        variant="secondary"
+       
         :loading="running"
         @click="$emit('rerun')"
       >

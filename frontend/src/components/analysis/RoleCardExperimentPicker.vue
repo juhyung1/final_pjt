@@ -24,7 +24,7 @@ defineEmits<{ (e: 'pick', id: number | null): void; (e: 'retry'): void }>()
       role="alert"
     >
       {{ error.message }}
-      <BaseButton size="frame-sm" variant="outline" @click="$emit('retry')">다시 시도</BaseButton>
+      <BaseButton size="sm" variant="secondary" @click="$emit('retry')">다시 시도</BaseButton>
     </p>
     <ul v-else class="flex flex-col gap-2">
       <li>

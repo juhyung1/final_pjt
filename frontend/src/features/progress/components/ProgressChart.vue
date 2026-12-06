@@ -50,7 +50,7 @@ const unit = (value: number, tab: ProgressTab) => (tab === 'activity' ? `${value
     />
     <g v-for="p in points" :key="p.date">
       <template v-if="p.date === selectedDate">
-        <line :x1="p.x" :x2="p.x" :y1="p.y" :y2="CHART.zeroY" class="stroke-blue-300" />
+        <line :x1="p.x" :x2="p.x" :y1="p.y" :y2="CHART.zeroY" class="stroke-primary-300" />
         <rect :x="p.x - 23" :y="p.y - 45" width="79" height="31" rx="7" class="fill-ink" />
         <text :x="p.x - 13" :y="p.y - 25" class="fill-white text-label font-semibold">
           {{ unit(p.value, tab) }}

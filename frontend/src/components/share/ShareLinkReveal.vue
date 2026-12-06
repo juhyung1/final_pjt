@@ -40,7 +40,7 @@ const expiryText = computed(() => dateTimeText(expiresAt))
     class="flex flex-col gap-2 rounded-row border border-line-card bg-primary-50 p-4"
     aria-labelledby="reveal-title"
   >
-    <h3 id="reveal-title" class="font-heading text-md font-bold text-blue-800">
+    <h3 id="reveal-title" class="font-heading text-md font-bold text-primary-800">
       {{ title }}
     </h3>
     <p class="text-sm">

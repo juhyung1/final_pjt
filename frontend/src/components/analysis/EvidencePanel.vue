@@ -96,7 +96,7 @@ const holdText = computed(() => holdReasonText(props.role.holdReason))
       </p>
     </section>
 
-    <BaseButton variant="outline" size="frame" block :to="{ name: 'ExperienceNew' }">
+    <BaseButton variant="secondary" block :to="{ name: 'ExperienceNew' }">
       기록하러 가기
     </BaseButton>
   </aside>

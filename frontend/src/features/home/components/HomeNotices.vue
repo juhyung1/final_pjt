@@ -16,7 +16,7 @@ defineProps<Props>()
       :key="notice.key"
       class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-row bg-primary-50 px-4 py-3"
     >
-      <p class="min-w-0 flex-1 basis-56 text-sm wrap-anywhere text-blue-800">
+      <p class="min-w-0 flex-1 basis-56 text-sm wrap-anywhere text-primary-800">
         {{ notice.text }}
       </p>
       <RouterLink v-if="notice.to" class="text-sm font-medium text-primary-600" :to="notice.to">

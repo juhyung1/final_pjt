@@ -12,7 +12,7 @@ import logo from '@/assets/brand/fitroute-logo.svg'
       <p class="text-md text-ink-soft">
         남긴 기록은 분석의 근거가 되고, 다음 실험을 고르는 데 쓰입니다.
       </p>
-      <BaseButton size="frame" :to="{ name: 'Signup' }">경험 기록 시작</BaseButton>
+      <BaseButton :to="{ name: 'Signup' }">경험 기록 시작</BaseButton>
     </div>
     <footer class="mt-8 flex flex-wrap items-start justify-between gap-6 border-t border-line pt-8">
       <div class="flex flex-col gap-4">

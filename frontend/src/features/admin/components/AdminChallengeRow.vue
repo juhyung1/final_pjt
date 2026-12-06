@@ -17,13 +17,13 @@ defineEmits<{ (e: 'delete', item: RawChallengeSummary): void }>()
   <div class="flex items-center gap-3 rounded-row border border-line bg-white p-3">
     <img
       v-if="item.imageUrl"
-      class="h-12 w-16 flex-none rounded-control object-cover"
+      class="h-12 w-16 flex-none rounded-md object-cover"
       :src="item.imageUrl"
       alt=""
     />
     <div
       v-else
-      class="h-12 w-16 flex-none rounded-control bg-chip-neutral"
+      class="h-12 w-16 flex-none rounded-md bg-chip-neutral"
       aria-hidden="true"
     ></div>
     <div class="min-w-0 flex-1">

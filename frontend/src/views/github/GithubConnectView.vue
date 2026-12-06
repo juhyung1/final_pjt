@@ -25,7 +25,7 @@ const useMock = import.meta.env.VITE_USE_MOCK === 'true'
 // 결과 띠 색. 연한 빨간 배경 토큰이 아직 없어 오류 띠는 흰 배경에 테두리로 구분한다(확인 필요: danger-soft 토큰).
 const BANNER_CLASSES = {
   success: 'bg-success-50 text-success-600',
-  info: 'bg-primary-50 text-blue-800',
+  info: 'bg-primary-50 text-primary-800',
   error: 'border border-danger-line bg-white text-danger-ink',
 } as const
 </script>

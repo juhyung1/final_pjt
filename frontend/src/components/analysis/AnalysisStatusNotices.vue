@@ -17,13 +17,13 @@ defineEmits<{ (e: 'rerun'): void }>()
   <AnalysisNotice v-if="status === 'STALE'" tone="warning" chip="오래됨" role="status">
     기록이 바뀌었어요. 다시 분석해 주세요.
     <template #action>
-      <BaseButton size="frame" :loading="running" @click="$emit('rerun')">다시 분석</BaseButton>
+      <BaseButton :loading="running" @click="$emit('rerun')">다시 분석</BaseButton>
     </template>
   </AnalysisNotice>
   <AnalysisNotice v-else-if="status === 'INVALIDATED'" tone="danger" chip="무효" role="status">
     근거로 쓴 기록이 지워져서 이 분석은 믿기 어려워요. 다시 분석해 주세요.
     <template #action>
-      <BaseButton size="frame" :loading="running" @click="$emit('rerun')">다시 분석</BaseButton>
+      <BaseButton :loading="running" @click="$emit('rerun')">다시 분석</BaseButton>
     </template>
   </AnalysisNotice>
   <AnalysisNotice v-if="runError" tone="danger" role="alert">

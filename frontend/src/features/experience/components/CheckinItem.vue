@@ -25,7 +25,7 @@ function scoreSummary(): string {
 <template>
   <li class="flex flex-col gap-2 rounded-row bg-surface-soft p-3.5">
     <div class="flex items-center gap-2">
-      <time class="text-label font-bold text-blue-800" :datetime="checkin.doneDate">
+      <time class="text-label font-bold text-primary-800" :datetime="checkin.doneDate">
         {{ formatMonthDay(checkin.doneDate) }}
       </time>
       <BaseChip tone="neutral">{{ reasonLabel(checkin.reason) }}</BaseChip>

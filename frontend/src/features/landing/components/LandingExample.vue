@@ -37,7 +37,7 @@ const TAB = 'rounded-md px-4 py-3 text-sm font-semibold'
               cn(
                 TAB,
                 experience === i
-                  ? 'bg-primary-50 text-blue-800'
+                  ? 'bg-primary-50 text-primary-800'
                   : 'border border-line bg-surface text-ink-soft',
               )
             "
@@ -56,7 +56,7 @@ const TAB = 'rounded-md px-4 py-3 text-sm font-semibold'
               cn(
                 TAB,
                 point === i
-                  ? 'bg-primary-50 text-blue-800'
+                  ? 'bg-primary-50 text-primary-800'
                   : 'border border-line bg-surface text-ink-soft',
               )
             "
@@ -81,7 +81,7 @@ const TAB = 'rounded-md px-4 py-3 text-sm font-semibold'
                 : '실험 뒤 확인한 작업 근거가 더해졌어요.'
             }}
           </p>
-          <p class="border-t border-line-soft pt-3 text-label font-semibold text-blue-800">
+          <p class="border-t border-line-soft pt-3 text-label font-semibold text-primary-800">
             선택한 경험
           </p>
           <p class="text-sm font-bold text-ink">{{ EXPERIENCES[experience] }}</p>

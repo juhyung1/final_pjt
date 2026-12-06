@@ -63,8 +63,8 @@ function describe(cell: CalendarDay): string {
               v-if="cell"
               :class="
                 cn(
-                  'flex min-h-10 flex-col items-center justify-center rounded-control border border-line bg-white py-0.5 text-xs text-ink',
-                  cell.recorded > 0 && 'border-primary-600 bg-primary-50 text-blue-800',
+                  'flex min-h-10 flex-col items-center justify-center rounded-md border border-line bg-white py-0.5 text-xs text-ink',
+                  cell.recorded > 0 && 'border-primary-600 bg-primary-50 text-primary-800',
                   cell.isToday && 'border-2 border-ink',
                   cell.isFuture && 'opacity-50',
                 )

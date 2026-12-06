@@ -54,7 +54,7 @@ const { activityType, selected } = certify
             'rounded-row px-4 py-3 text-sm',
             actionError
               ? 'border border-danger-line bg-white text-danger-ink'
-              : 'bg-primary-50 text-blue-800',
+              : 'bg-primary-50 text-primary-800',
           )
         "
         :role="actionError ? 'alert' : 'status'"

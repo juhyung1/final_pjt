@@ -69,6 +69,6 @@ const matchText = computed(() =>
       {{ summary.join(' · ') }}
     </p>
     <p v-else class="text-sm text-ink-muted">요구 역량을 검수하고 있어요</p>
-    <p v-if="matchText" class="text-xs font-semibold text-blue-800">{{ matchText }}</p>
+    <p v-if="matchText" class="text-xs font-semibold text-primary-800">{{ matchText }}</p>
   </BaseCard>
 </template>

@@ -85,7 +85,7 @@ function onInput() {
           :key="item.id"
           class="flex items-center gap-3 rounded-row border border-line px-3 py-2"
         >
-          <span class="flex-none rounded-control bg-chip-neutral px-2 text-xs text-ink-muted">
+          <span class="flex-none rounded-md bg-chip-neutral px-2 text-xs text-ink-muted">
             {{ linkKindLabel(item.kind) }}
           </span>
           <a

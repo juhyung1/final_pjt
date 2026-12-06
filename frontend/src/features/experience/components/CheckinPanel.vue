@@ -50,7 +50,7 @@ defineEmits<{
       <p class="text-ink-soft">1분만 남기면 분석이 더 정확해져요.</p>
     </div>
     <div v-if="fromAnalysis" class="flex justify-end">
-      <BaseButton variant="outline" size="frame-sm" :to="{ name: 'Analysis' }">
+      <BaseButton variant="secondary" size="sm" :to="{ name: 'Analysis' }">
         분석으로 돌아가기
       </BaseButton>
     </div>

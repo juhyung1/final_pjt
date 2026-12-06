@@ -21,7 +21,7 @@ defineEmits<{ (e: 'select', jobRoleId: number): void }>()
         type="button"
         :class="
           cn(
-            'flex w-full cursor-pointer items-center gap-2.5 rounded-control border border-line bg-surface-soft p-3 text-left font-body',
+            'flex w-full cursor-pointer items-center gap-2.5 rounded-md border border-line bg-surface-soft p-3 text-left font-body',
             score.jobRoleId === selectedId && 'border-primary-600',
           )
         "

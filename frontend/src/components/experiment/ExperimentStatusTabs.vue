@@ -32,7 +32,7 @@ const textOf = (tab: { value: string; label: string }) => {
           'cursor-pointer rounded-md border-0 p-3 font-body text-body-md leading-normal font-bold',
           tab.value === modelValue
             ? 'bg-primary-600 text-white'
-            : 'bg-primary-50 text-blue-800 hover:bg-primary-100',
+            : 'bg-primary-50 text-primary-800 hover:bg-primary-100',
         )
       "
       :aria-pressed="tab.value === modelValue"

@@ -17,13 +17,13 @@ const TABS: { value: ProgressTab; label: string }[] = [
   { value: 'activity', label: '활동 기록' },
   { value: 'preference', label: '작업 선호' },
 ]
-const TAB = 'rounded-control px-4.5 py-3 text-body-md font-semibold'
+const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
     <header class="flex flex-col gap-2">
-      <p class="text-label font-semibold text-blue-800">직무 분석 / 진행 기록</p>
+      <p class="text-label font-semibold text-primary-800">직무 분석 / 진행 기록</p>
       <h1 class="font-heading text-hero tracking-tighter text-ink">기록으로 보는 나의 변화</h1>
       <p class="text-md text-ink-soft">점마다 확인한 경험과 회고를 한 시점씩 살펴보세요.</p>
     </header>
@@ -39,7 +39,7 @@ const TAB = 'rounded-control px-4.5 py-3 text-body-md font-semibold'
           cn(
             TAB,
             tab === item.value
-              ? 'bg-primary-50 text-blue-800'
+              ? 'bg-primary-50 text-primary-800'
               : 'border border-line bg-white text-ink-soft',
           )
         "

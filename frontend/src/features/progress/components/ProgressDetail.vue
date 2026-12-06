@@ -41,7 +41,7 @@ defineProps<Props>()
         </RouterLink>
       </li>
     </ul>
-    <BaseButton variant="outline" size="frame" :to="{ name: 'Analysis' }">
+    <BaseButton variant="secondary" :to="{ name: 'Analysis' }">
       재분석으로 돌아가기
     </BaseButton>
   </aside>

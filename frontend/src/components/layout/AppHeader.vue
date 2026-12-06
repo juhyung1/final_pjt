@@ -8,7 +8,7 @@ import { cn } from '@/utils/cn'
 import AppDropdown, { type DropdownItem } from './AppDropdown.vue'
 
 // 상단바: Figma "공통 / 상단바 · 12/04 결정 반영"(auth=guest·member·admin). 높이 72, 메뉴 항목 48(안쪽 여백 16×12, 모서리 8,
-// 글자 S-Core Dream 16 굵게). 현재 위치는 primary-50 배경·blue-800 글자, 마우스를 올리면 neutral-100.
+// 글자 S-Core Dream 16 굵게). 현재 위치는 primary-50 배경·primary-800 글자, 마우스를 올리면 neutral-100.
 // match 는 그 메뉴가 "현재 위치"로 표시될 경로 접두사.
 interface Menu {
   label: string
@@ -79,7 +79,7 @@ watch(
 const ITEM =
   'flex min-h-12 items-center gap-1 rounded-md px-4 py-3 font-component text-md font-semibold whitespace-nowrap no-underline max-md:min-h-11 hover:bg-neutral-100'
 const itemClass = (active: boolean) =>
-  cn(ITEM, active ? 'bg-primary-50 text-blue-800' : 'text-text')
+  cn(ITEM, active ? 'bg-primary-50 text-primary-800' : 'text-text')
 // 햄버거 막대 세 개. 열리면 위·아래 막대가 X 모양으로 돌아가고 가운데 막대는 사라진다.
 const BAR = 'block h-0.5 w-5 bg-text transition-transform'
 </script>

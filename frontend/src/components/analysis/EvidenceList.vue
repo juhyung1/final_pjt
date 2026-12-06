@@ -31,8 +31,8 @@ const router = useRouter()
   >
     <BaseButton
       v-if="error.status !== 404"
-      variant="outline"
-      size="frame-sm"
+      variant="secondary"
+      size="sm"
       @click="$emit('retry')"
     >
       다시 시도
@@ -40,7 +40,7 @@ const router = useRouter()
   </LoadError>
 
   <BaseEmpty v-else-if="items.length === 0" message="아직 근거가 없어요.">
-    <BaseButton variant="outline" size="frame" @click="router.push({ name: 'ExperienceNew' })">
+    <BaseButton variant="secondary" @click="router.push({ name: 'ExperienceNew' })">
       기록하러 가기
     </BaseButton>
   </BaseEmpty>

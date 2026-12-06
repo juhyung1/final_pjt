@@ -79,7 +79,7 @@ const openRoleCard = () =>
     <div v-if="loading && !loaded" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
 
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
-      <BaseButton variant="outline" size="frame" @click="page.load">다시 시도</BaseButton>
+      <BaseButton variant="secondary" @click="page.load">다시 시도</BaseButton>
     </LoadError>
 
     <!-- 분석 없음 -->

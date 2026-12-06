@@ -12,7 +12,7 @@ const route = useRoute()
   <div v-else class="flex min-h-screen flex-col">
     <a
       href="#main"
-      class="absolute -top-25 left-2 z-toast rounded-control bg-white px-3 py-2 text-sm font-semibold text-primary-600 focus:top-2"
+      class="absolute -top-25 left-2 z-toast rounded-md bg-white px-3 py-2 text-sm font-semibold text-primary-600 focus:top-2"
     >
       본문으로 건너뛰기
     </a>

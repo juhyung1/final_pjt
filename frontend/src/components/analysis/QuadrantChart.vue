@@ -21,8 +21,8 @@ defineEmits<{ (e: 'select', jobRoleId: number): void }>()
 const plotted = computed(() => scores.filter((s) => s.plottable))
 const held = computed(() => scores.filter((s) => !s.plottable))
 
-// 점 색은 직무 순서대로 돌려 쓴다(Figma: 백엔드 blue-600, 프론트엔드 blue-400, QA purple-300).
-const DOT_COLORS = ['bg-primary-600', 'bg-blue-400', 'bg-purple-300', 'bg-indigo-500'] as const
+// 점 색은 직무 순서대로 돌려 쓴다(Figma: 백엔드 blue-600, 프론트엔드 blue-400(primary-400), QA purple-300).
+const DOT_COLORS = ['bg-primary-600', 'bg-primary-400', 'bg-purple-300', 'bg-indigo-500'] as const
 
 // 칸 이름은 4분면 이름 뒤에 두 축의 높낮이를 붙인다(Figma 임시 문구).
 const CELLS: { key: Quadrant; class: string }[] = [
@@ -122,7 +122,7 @@ function label(score: AnalysisScore): string {
 
     <p
       v-if="plotted.length === 0"
-      class="rounded-control bg-surface-soft p-3 text-label text-ink-soft"
+      class="rounded-md bg-surface-soft p-3 text-label text-ink-soft"
     >
       아직 4분면에 찍을 수 있는 직무가 없어요. 아래 보류 이유를 확인해 주세요.
     </p>

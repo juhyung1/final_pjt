@@ -40,9 +40,9 @@ const CHIP =
         </button>
         <span
           v-else-if="item.state === 'suggested'"
-          :class="cn(CHIP, 'border-dashed border-blue-400 bg-surface')"
+          :class="cn(CHIP, 'border-dashed border-primary-400 bg-surface')"
         >
-          <span class="font-semibold text-blue-800">{{ item.competency.name }}</span>
+          <span class="font-semibold text-primary-800">{{ item.competency.name }}</span>
           <button
             type="button"
             class="font-bold text-mint-600"

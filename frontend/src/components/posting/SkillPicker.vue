@@ -34,7 +34,7 @@ function choose(skill: Skill) {
     <div v-if="skillName" class="flex flex-col gap-1.5">
       <span class="text-label font-semibold text-ink">기술</span>
       <span
-        class="inline-flex min-h-10 items-center justify-between gap-2 rounded-control bg-primary-50 pr-1 pl-3 text-sm font-semibold text-blue-800"
+        class="inline-flex min-h-10 items-center justify-between gap-2 rounded-md bg-primary-50 pr-1 pl-3 text-sm font-semibold text-primary-800"
       >
         {{ skillName }}
         <BaseCloseButton label="기술 필터 해제" @click="emit('clear')" />

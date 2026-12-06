@@ -36,7 +36,7 @@ const {
       title="경험 기록"
       description="내 기록을 기간·종류·역량으로 거르고 찾아요."
     >
-      <BaseButton size="frame" :to="{ name: 'ExperienceNew' }">+ 기록 작성</BaseButton>
+      <BaseButton :to="{ name: 'ExperienceNew' }">+ 기록 작성</BaseButton>
       <BaseButton variant="ghost" :to="{ name: 'Team' }">내 팀 보기</BaseButton>
     </BasePageHeader>
 

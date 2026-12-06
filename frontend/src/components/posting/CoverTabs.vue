@@ -18,7 +18,7 @@ const TAB =
     <button
       id="tab-draft"
       :class="
-        cn(TAB, !isReview ? 'border-primary-600 text-blue-800' : 'border-transparent text-ink-soft')
+        cn(TAB, !isReview ? 'border-primary-600 text-primary-800' : 'border-transparent text-ink-soft')
       "
       type="button"
       role="tab"
@@ -31,7 +31,7 @@ const TAB =
     <button
       id="tab-review"
       :class="
-        cn(TAB, isReview ? 'border-primary-600 text-blue-800' : 'border-transparent text-ink-soft')
+        cn(TAB, isReview ? 'border-primary-600 text-primary-800' : 'border-transparent text-ink-soft')
       "
       type="button"
       role="tab"

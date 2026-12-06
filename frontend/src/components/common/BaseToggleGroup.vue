@@ -15,7 +15,7 @@ const model = defineModel<T>({ required: true })
 
 <template>
   <div
-    class="inline-flex self-start overflow-hidden rounded-control border border-line"
+    class="inline-flex self-start overflow-hidden rounded-md border border-line"
     role="group"
     :aria-label="label"
   >

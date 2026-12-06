@@ -101,7 +101,7 @@ const CORE: Record<MapPoint['tone'], string> = {
       :y2="layout.trace.to[1]"
       stroke-dasharray="4 3"
       stroke-width="1.5"
-      class="stroke-blue-800"
+      class="stroke-primary-800"
     />
     <g v-for="point in layout.points" :key="point.label">
       <circle :cx="point.x" :cy="point.y" :r="point.halo / 2" :class="HALO[point.tone]" />
@@ -111,7 +111,7 @@ const CORE: Record<MapPoint['tone'], string> = {
         :y="point.y + 5"
         :class="[
           'text-label font-bold',
-          point.labelTone === 'primary' ? 'fill-blue-800' : 'fill-ink',
+          point.labelTone === 'primary' ? 'fill-primary-800' : 'fill-ink',
         ]"
       >
         {{ point.label }}

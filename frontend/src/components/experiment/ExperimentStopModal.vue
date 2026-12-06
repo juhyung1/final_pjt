@@ -51,10 +51,10 @@ function submit() {
     </form>
     <template #footer>
       <div class="ml-auto flex gap-2">
-        <BaseButton variant="outline" size="frame" :disabled="loading" @click="open = false">
+        <BaseButton variant="secondary" :disabled="loading" @click="open = false">
           취소
         </BaseButton>
-        <BaseButton size="frame" type="submit" :form="formId" :loading="loading"
+        <BaseButton type="submit" :form="formId" :loading="loading"
           >중단하기</BaseButton
         >
       </div>

@@ -32,7 +32,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
       description="멘토에게 보낸 읽기 전용 링크를 확인하고 닫아요."
     />
 
-    <p class="rounded-row bg-primary-50 px-4 py-3 text-sm text-blue-800" role="note">
+    <p class="rounded-row bg-primary-50 px-4 py-3 text-sm text-primary-800" role="note">
       {{ LOST_LINK_GUIDE }}
     </p>
 

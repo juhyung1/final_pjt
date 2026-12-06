@@ -122,14 +122,14 @@ const FACT_LABEL = 'text-label font-semibold text-ink'
 
     <div class="flex items-center justify-end gap-2">
       <BaseButton
-        variant="outline"
-        size="frame"
+        variant="secondary"
+       
         :disabled="accepted || submitting"
         @click="editAndAccept"
       >
         수정해서 수락
       </BaseButton>
-      <BaseButton size="frame" :loading="submitting" :disabled="accepted" @click="accept(true)">
+      <BaseButton :loading="submitting" :disabled="accepted" @click="accept(true)">
         이대로 수락
       </BaseButton>
     </div>

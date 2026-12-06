@@ -24,7 +24,7 @@ const BOX_CLASSES = {
   soft: 'px-4 py-2.5 text-sm peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:font-semibold peer-checked:text-primary-600',
   solid:
     'h-11 w-12 text-body-md font-semibold text-ink peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white',
-  chip: 'px-3.5 py-2 text-label leading-normal font-semibold peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-blue-800',
+  chip: 'px-3.5 py-2 text-label leading-normal font-semibold peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-800',
 } as const
 </script>
 
@@ -46,7 +46,7 @@ const BOX_CLASSES = {
       <span
         :class="
           cn(
-            'flex items-center justify-center rounded-control border border-line bg-surface text-ink-soft',
+            'flex items-center justify-center rounded-md border border-line bg-surface text-ink-soft',
             'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600-600',
             BOX_CLASSES[variant],
           )

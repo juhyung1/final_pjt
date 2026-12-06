@@ -29,12 +29,12 @@ const router = useRouter()
     >
       <BaseButton
         v-if="hasRecords === false"
-        size="frame"
+       
         @click="router.push({ name: 'ExperienceNew' })"
       >
         첫 경험 기록하기
       </BaseButton>
-      <BaseButton v-else size="frame" :loading="running" @click="$emit('run')">분석하기</BaseButton>
+      <BaseButton v-else :loading="running" @click="$emit('run')">분석하기</BaseButton>
     </BaseEmpty>
     <AnalysisStatusNotices :running="running" :run-error="runError" />
   </BaseCard>

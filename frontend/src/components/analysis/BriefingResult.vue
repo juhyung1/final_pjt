@@ -13,7 +13,7 @@ const props = defineProps<Props>()
 const { experienceIdOf } = useBriefingLinks(() => props.briefing)
 
 const BOX = 'flex min-w-0 flex-1 basis-60 flex-col gap-2 rounded-row p-4'
-const TITLE = 'm-0 text-label font-bold text-blue-800'
+const TITLE = 'm-0 text-label font-bold text-primary-800'
 const TEXT = 'm-0 text-sm text-ink'
 const LINK = 'text-xs font-semibold text-primary-600 no-underline'
 

@@ -69,25 +69,25 @@ const retroRows = computed<FactRow[]>(() => {
       </p>
     </div>
     <template v-if="experiment.status === 'PLANNED'">
-      <BaseButton size="frame" :loading="starting" @click="$emit('start')">시작하기</BaseButton>
+      <BaseButton :loading="starting" @click="$emit('start')">시작하기</BaseButton>
     </template>
     <template v-else-if="experiment.status === 'IN_PROGRESS'">
-      <BaseButton variant="outline-danger" size="frame" @click="$emit('stop')">중단하기</BaseButton>
-      <BaseButton size="frame" :to="{ name: 'ExperimentRetro', params: { id: experiment.id } }">
+      <BaseButton variant="danger" @click="$emit('stop')">중단하기</BaseButton>
+      <BaseButton :to="{ name: 'ExperimentRetro', params: { id: experiment.id } }">
         회고 쓰고 완료하기
       </BaseButton>
     </template>
     <template v-else-if="experiment.status === 'COMPLETED'">
       <BaseButton
-        variant="outline"
-        size="frame"
+        variant="secondary"
+       
         :to="{ name: 'ExperimentRetro', params: { id: experiment.id } }"
       >
         회고 보기
       </BaseButton>
       <BaseButton
-        variant="outline"
-        size="frame"
+        variant="secondary"
+       
         :to="{ name: 'ExperimentCompare', params: { id: experiment.id } }"
       >
         전후 비교 보기

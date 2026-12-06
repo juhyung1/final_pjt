@@ -45,9 +45,9 @@ const selectTab = (value: string) => {
     <p class="m-0 text-sm font-bold text-primary-600">실험실 / 내 실험</p>
     <div class="flex items-center gap-6">
       <h1 class="m-0 min-w-0 flex-1 font-heading text-display text-neutral-900">내 실험</h1>
-      <BaseButton size="frame-lg" @click="list.openForm">직접 작성하기</BaseButton>
+      <BaseButton size="lg" @click="list.openForm">직접 작성하기</BaseButton>
     </div>
-    <p class="m-0 text-lg text-blue-800">
+    <p class="m-0 text-lg text-primary-800">
       계획부터 완료·중단까지, 내가 수락한 실험을 상태별로 확인해요.
     </p>
 
@@ -66,25 +66,25 @@ const selectTab = (value: string) => {
     <div v-if="loading && !loaded" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
 
     <LoadError v-else-if="error && !loaded" :message="error.message" :request-id="error.requestId">
-      <BaseButton variant="outline" size="frame" @click="list.load">다시 시도</BaseButton>
+      <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
     </LoadError>
 
     <template v-else>
       <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
-        <BaseButton variant="outline" size="frame" @click="list.load">다시 시도</BaseButton>
+        <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
       </LoadError>
 
       <BaseEmpty
         v-else-if="items.length === 0 && !loading && status === ''"
         message="아직 실험이 없어요. 작게 시작해 볼까요?"
       >
-        <BaseButton size="frame" @click="router.push({ name: 'ExperimentProposal' })">
+        <BaseButton @click="router.push({ name: 'ExperimentProposal' })">
           AI 제안 받기
         </BaseButton>
       </BaseEmpty>
 
       <BaseEmpty v-else-if="items.length === 0 && !loading" message="이 상태의 실험이 없어요.">
-        <BaseButton variant="outline" size="frame" @click="list.selectStatus('')"
+        <BaseButton variant="secondary" @click="list.selectStatus('')"
           >전체 보기</BaseButton
         >
       </BaseEmpty>
@@ -109,7 +109,7 @@ const selectTab = (value: string) => {
       <!-- AI 제안 진입: Figma 목록에는 없는 자리라 목록 아래에 둔다(인벤토리 "추가 제작 필요"). -->
       <div v-if="items.length" class="flex items-center gap-2.5 text-sm text-ink-soft">
         AI 에게 실험을 제안받고 싶다면
-        <BaseButton variant="outline" size="frame" :to="{ name: 'ExperimentProposal' }">
+        <BaseButton variant="secondary" :to="{ name: 'ExperimentProposal' }">
           AI 제안 받기
         </BaseButton>
       </div>

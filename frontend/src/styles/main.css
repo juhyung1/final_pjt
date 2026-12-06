@@ -43,14 +43,15 @@
 
 @theme inline {
   /* Figma 변수: 색 */
+  /* 파랑은 의미 이름 primary-* 만 노출한다. 원색(--ds-color-blue-*)은 tokens.css 에서 이 이름이 가리킨다. */
   --color-primary-50: var(--ds-color-primary-50);
   --color-primary-100: var(--ds-color-primary-100);
-  --color-blue-300: var(--ds-color-blue-300);
-  --color-blue-400: var(--ds-color-blue-400);
+  --color-primary-300: var(--ds-color-primary-300);
+  --color-primary-400: var(--ds-color-primary-400);
   --color-primary-500: var(--ds-color-primary-500);
   --color-primary-600: var(--ds-color-primary-600);
   --color-primary-700: var(--ds-color-primary-700);
-  --color-blue-800: var(--ds-color-blue-800);
+  --color-primary-800: var(--ds-color-primary-800);
   --color-indigo-500: var(--ds-color-indigo-500);
   --color-purple-300: var(--ds-color-purple-300);
   --color-coral-50: var(--ds-color-coral-50);
@@ -174,7 +175,6 @@
   --radius-md: var(--ds-radius-md);
   --radius-lg: var(--ds-radius-lg);
   --radius-full: var(--ds-radius-full);
-  --radius-control: var(--ds-radius-control);
   --radius-row: var(--ds-radius-row);
   --radius-chip: var(--ds-radius-chip);
   --radius-dialog: var(--ds-radius-dialog);

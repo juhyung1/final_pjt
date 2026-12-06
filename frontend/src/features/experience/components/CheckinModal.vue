@@ -109,10 +109,10 @@ const {
       <p v-if="error" class="text-xs text-danger-ink" role="alert">{{ error }}</p>
     </form>
     <template #footer>
-      <BaseButton variant="outline" size="frame" :disabled="saving" @click="open = false">
+      <BaseButton variant="secondary" :disabled="saving" @click="open = false">
         {{ checkin ? '취소' : '건너뛰기' }}
       </BaseButton>
-      <BaseButton type="submit" size="frame" form="checkin-form" :loading="saving">저장</BaseButton>
+      <BaseButton type="submit" form="checkin-form" :loading="saving">저장</BaseButton>
     </template>
   </BaseModal>
 </template>

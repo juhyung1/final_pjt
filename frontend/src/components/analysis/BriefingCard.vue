@@ -58,7 +58,7 @@ function request() {
       <p class="text-sm text-ink-soft">
         서버가 계산한 점수를 AI가 풀어서 설명해 드려요. 점수는 AI가 바꾸지 않아요.
       </p>
-      <BaseButton size="frame" :disabled="!current || busy" :loading="busy" @click="request">
+      <BaseButton :disabled="!current || busy" :loading="busy" @click="request">
         AI 브리핑 받기
       </BaseButton>
     </div>
@@ -77,7 +77,7 @@ function request() {
       <p class="text-xs text-ink-muted">
         AI가 실패하거나 시간이 오래 걸려도 점수·4분면·표는 그대로 보여요.
       </p>
-      <BaseButton class="ml-auto" size="frame" :to="proposalTo">실험 제안 받기 →</BaseButton>
+      <BaseButton class="ml-auto" :to="proposalTo">실험 제안 받기 →</BaseButton>
     </div>
   </BaseCard>
 </template>

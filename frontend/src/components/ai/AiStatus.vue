@@ -62,7 +62,7 @@ const view = computed<View | null>(() => {
 
 // 띠 배경·글자색과 칩 모양(실패는 연한 빨강 위라 흰 칩).
 const TONE_CLASSES: Record<Tone, string> = {
-  info: 'bg-primary-50 text-blue-800',
+  info: 'bg-primary-50 text-primary-800',
   success: 'bg-success-50 text-success-600',
   warning: 'bg-notice-bg text-warning-600',
   danger: 'bg-danger-50 text-danger-ink',
@@ -88,7 +88,7 @@ const CHIP_TONES = {
       <BaseSpinner v-if="view.busy" size="sm" label="AI 처리 중" />
       <BaseChip v-else :tone="CHIP_TONES[view.tone]">{{ view.chip }}</BaseChip>
       <p class="min-w-0 flex-auto text-sm font-semibold">{{ view.text }}</p>
-      <BaseButton v-if="view.retry" variant="outline" size="frame-sm" @click="$emit('retry')">
+      <BaseButton v-if="view.retry" variant="secondary" size="sm" @click="$emit('retry')">
         다시 시도
       </BaseButton>
     </div>

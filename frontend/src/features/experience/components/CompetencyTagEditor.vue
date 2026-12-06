@@ -83,7 +83,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
           @keydown.enter.prevent="addFirstSuggestion"
         />
       </div>
-      <BaseButton variant="outline" size="frame" @click="addFirstSuggestion">+ 추가</BaseButton>
+      <BaseButton variant="secondary" @click="addFirstSuggestion">+ 추가</BaseButton>
       <BaseButton variant="secondary" :loading="ai.loading.value" @click="ai.request">
         AI 역량 추천 받기
       </BaseButton>

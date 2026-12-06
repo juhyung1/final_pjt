@@ -23,8 +23,8 @@ const STEPS = [
         </p>
         <BaseButton
           variant="secondary"
-          size="frame"
-          class="mt-6 text-blue-800"
+         
+          class="mt-6 text-primary-800"
           :to="{ name: 'Signup' }"
         >
           실험 리스트 보기

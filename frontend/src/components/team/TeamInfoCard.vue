@@ -89,7 +89,7 @@ const DESC = 'm-0 min-w-0 flex-1 wrap-anywhere'
             <li
               v-for="member in team.members"
               :key="member.id"
-              class="rounded-full bg-primary-50 px-3 py-1 text-blue-800"
+              class="rounded-full bg-primary-50 px-3 py-1 text-primary-800"
             >
               {{ member.nickname
               }}<span v-if="member.me" class="ml-1 text-xs text-ink-muted">나</span>

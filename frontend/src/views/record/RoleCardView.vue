@@ -52,7 +52,7 @@ const { analysis, showNickname } = card
 
     <div v-else-if="card.error.value" class="print:hidden">
       <LoadError :message="card.error.value.message" :request-id="card.error.value.requestId">
-        <BaseButton variant="outline" size="frame" @click="card.load">다시 시도</BaseButton>
+        <BaseButton variant="secondary" @click="card.load">다시 시도</BaseButton>
       </LoadError>
     </div>
 
@@ -115,7 +115,7 @@ const { analysis, showNickname } = card
               </p>
             </div>
             <div class="flex flex-col items-start gap-3">
-              <BaseButton size="frame-lg" :disabled="!card.canPrint.value" @click="card.printCard">
+              <BaseButton size="lg" :disabled="!card.canPrint.value" @click="card.printCard">
                 인쇄하기
               </BaseButton>
               <p class="text-xs text-ink-muted">

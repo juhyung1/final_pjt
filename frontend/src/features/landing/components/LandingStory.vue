@@ -20,7 +20,7 @@ import LandingMap from './LandingMap.vue'
           </p>
         </div>
         <article class="flex flex-col gap-5 rounded-lg border border-line-card bg-surface p-7">
-          <p class="text-sm font-semibold text-blue-800">경험 제목</p>
+          <p class="text-sm font-semibold text-primary-800">경험 제목</p>
           <h3 class="border-b border-line-soft pb-6 font-heading text-2xl text-ink">
             팀 프로젝트 로그인 API 구현
           </h3>
@@ -39,7 +39,7 @@ import LandingMap from './LandingMap.vue'
           <LandingMap :layout="WIDE_MAP" />
         </div>
         <div class="flex flex-col items-start gap-5 lg:col-span-2">
-          <p class="rounded-md bg-primary-50 px-2 py-1 text-xs font-semibold text-blue-800">
+          <p class="rounded-md bg-primary-50 px-2 py-1 text-xs font-semibold text-primary-800">
             경험으로 직무 좁히기
           </p>
           <h2 class="font-heading text-landing-sm tracking-tighter text-ink">
@@ -49,7 +49,7 @@ import LandingMap from './LandingMap.vue'
             직무 지도에서 경험 근거와 해보고 싶은 일을 비교하세요. 가까운 후보를 고르면 연결된
             경험을 볼 수 있어요.
           </p>
-          <BaseButton variant="outline" size="frame" :to="{ name: 'Signup' }"
+          <BaseButton variant="secondary" :to="{ name: 'Signup' }"
             >예시 지도로 이동</BaseButton
           >
         </div>

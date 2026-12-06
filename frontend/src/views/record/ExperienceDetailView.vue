@@ -56,13 +56,13 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
         </div>
         <div class="flex items-center gap-4">
           <BaseButton
-            variant="outline"
-            size="frame"
+            variant="secondary"
+           
             :to="{ name: 'ExperienceEdit', params: { id: record.id } }"
           >
             수정
           </BaseButton>
-          <BaseButton variant="outline-danger" size="frame" @click="detail.askDelete">
+          <BaseButton variant="danger" @click="detail.askDelete">
             삭제
           </BaseButton>
         </div>
@@ -76,7 +76,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
         <BaseChip tone="alert">안내</BaseChip>
         <span>기록이 바뀌어 분석이 오래됐어요.</span>
         <span class="ml-auto text-xs font-normal">수정 저장 뒤에만 보여요</span>
-        <BaseButton variant="outline" size="frame-sm" :to="{ name: 'Analysis' }">
+        <BaseButton variant="secondary" size="sm" :to="{ name: 'Analysis' }">
           직무 분석 보기
         </BaseButton>
       </div>

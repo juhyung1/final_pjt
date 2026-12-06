@@ -31,7 +31,7 @@ button:not(:disabled),
 /* 화면 프레임(1440px)의 콘텐츠 영역: 좌우 여백 120px, 가로가 좁아지면 여백도 줄어 16px 아래로는 내려가지 않는다 */
 .container {
   width: 100%;
-  max-width: var(--ds-size-page-width);
+  max-width: calc(var(--ds-size-container-max) + 2 * var(--ds-size-page-gutter));
   margin-inline: auto;
   padding-inline: clamp(calc(var(--ds-spacing) * 4), 8.3334vw, var(--ds-size-page-gutter));
 }

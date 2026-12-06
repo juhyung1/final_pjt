@@ -95,10 +95,10 @@ const {
         </p>
 
         <div class="flex justify-end gap-2.5">
-          <BaseButton variant="outline" size="frame" :disabled="submitting" @click="state.onCancel">
+          <BaseButton variant="secondary" :disabled="submitting" @click="state.onCancel">
             취소
           </BaseButton>
-          <BaseButton type="submit" size="frame" :loading="submitting">저장하기</BaseButton>
+          <BaseButton type="submit" :loading="submitting">저장하기</BaseButton>
         </div>
       </form>
       <ExperienceLevelGuide />

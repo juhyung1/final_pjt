@@ -69,8 +69,8 @@ const {
           <p class="text-body-md font-semibold text-ink">{{ basis }}</p>
         </div>
         <BaseButton
-          :variant="proposalsLoaded || ai.status.value !== 'idle' ? 'outline' : 'primary'"
-          size="frame"
+          :variant="proposalsLoaded || ai.status.value !== 'idle' ? 'secondary' : 'primary'"
+         
           :loading="busy"
           :disabled="proposalsLoading || !jobRoleId"
           @click="page.requestProposals"
@@ -99,16 +99,16 @@ const {
     >
       <BaseButton
         v-if="proposalsError.status !== 404 && aiJobId"
-        variant="outline"
-        size="frame"
+        variant="secondary"
+       
         @click="page.loadProposals(aiJobId)"
       >
         다시 시도
       </BaseButton>
       <BaseButton
         v-else
-        variant="outline"
-        size="frame"
+        variant="secondary"
+       
         :disabled="!jobRoleId"
         @click="page.requestProposals"
       >
@@ -120,7 +120,7 @@ const {
       v-else-if="proposalsLoaded && proposals.length === 0"
       message="이번에는 맞는 제안을 만들지 못했어요."
     >
-      <BaseButton size="frame" :disabled="!jobRoleId" @click="page.requestProposals"
+      <BaseButton :disabled="!jobRoleId" @click="page.requestProposals"
         >다시 제안 받기</BaseButton
       >
     </BaseEmpty>
@@ -140,7 +140,7 @@ const {
 
     <div class="flex items-center gap-2.5 text-sm text-ink-soft">
       직접 정하고 싶다면
-      <BaseButton variant="outline" size="frame" :to="writeLink">직접 작성하기</BaseButton>
+      <BaseButton variant="secondary" :to="writeLink">직접 작성하기</BaseButton>
     </div>
   </div>
 </template>

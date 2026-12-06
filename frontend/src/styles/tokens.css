@@ -6,8 +6,9 @@
  *   - "직무실험실 / Color Palette"(색 52개), "직무실험실 / Tokens"(간격·모서리·글자 크기·크기 24개),
  *     "서체 역할 (제목·본문·기타)"(글꼴 17개, 모드 "최종 서체"), 효과 스타일 shadow/sm·md·lg
  *   - 변수로 묶이지 않고 화면(최종 화면 및 스크린 플로우)에 값이 그대로 쓰인 것은 "화면 값" 절에 따로 적었다.
- * 변수 이름은 Figma 의 웹 코드 이름(codeSyntax, 예: blue/600 → primary-600)을 따른다. 코드 이름이 없는 point/* 는
- * 경로 이름(point/coral-600 → coral-600)을 쓴다. 이름 대응표는 docs/inji0212/changes/2026-12-06-Figma-기반-토큰-폰트-브랜드.md.
+ * 색 이름은 두 층이다. 원색은 Figma 변수 이름 그대로(blue/200 → --ds-color-blue-200)이고, 컴포넌트가 쓰는 의미 이름
+ * (primary-100 처럼 Figma 코드 이름을 따르되 숫자가 어긋나는 곳)은 원색을 var() 로 가리키기만 한다(값 중복 없음).
+ * 코드 이름이 없는 point/* 는 경로 이름(point/coral-600 → coral-600)을 쓴다. 이름 대응표는 docs/inji0212/changes/2026-12-06-Figma-기반-토큰-폰트-브랜드.md.
  *
  * 반응형 기준 (CSS 변수는 @media 안에서 쓸 수 없어 숫자로 적는다)
  *   - mobile : 최소 360px 에서 깨지지 않게 만든다
@@ -17,17 +18,28 @@
 :root {
   /* ─── Figma 변수: 색 (직무실험실 / Color Palette) ─────────────────────────── */
 
-  /* 브랜드 파랑. 변수 이름은 blue/50 … blue/800, 코드 이름은 primary-* 또는 blue-* */
-  --ds-color-primary-50: #eef1fa; /* blue/50 */
-  --ds-color-primary-100: #c9d1f0; /* blue/200 */
-  --ds-color-blue-300: #a8b4e8; /* blue/300 */
-  --ds-color-blue-400: #8495e0; /* blue/400 */
-  --ds-color-primary-500: #5a75ef; /* blue/500 */
-  --ds-color-primary-600: #4361ee; /* blue/600 */
-  --ds-color-primary-700: #3450d1; /* blue/700 */
-  --ds-color-blue-800: #2a3fa8; /* blue/800 */
+  /* 원색 파랑: Figma 변수 이름 그대로(blue/50 … blue/800). 값은 여기에만 있다. 컴포넌트는 아래 의미 이름(primary-*)으로만 쓴다. */
+  --ds-color-blue-50: #eef1fa;
+  --ds-color-blue-200: #c9d1f0;
+  --ds-color-blue-300: #a8b4e8;
+  --ds-color-blue-400: #8495e0;
+  --ds-color-blue-500: #5a75ef;
+  --ds-color-blue-600: #4361ee;
+  --ds-color-blue-700: #3450d1;
+  --ds-color-blue-800: #2a3fa8;
   --ds-color-indigo-500: #5b5bd6; /* indigo/500 */
   --ds-color-purple-300: #a29bf5; /* purple/300 */
+
+  /* 의미 이름 primary-*: 원색 파랑을 가리키기만 한다(값 중복 없음). 이름의 숫자는 Figma 코드 이름을 따라
+   * primary-100 = blue/200 처럼 원색 숫자와 다를 수 있다. 클래스는 항상 primary-* 로 쓴다. */
+  --ds-color-primary-50: var(--ds-color-blue-50);
+  --ds-color-primary-100: var(--ds-color-blue-200);
+  --ds-color-primary-300: var(--ds-color-blue-300);
+  --ds-color-primary-400: var(--ds-color-blue-400);
+  --ds-color-primary-500: var(--ds-color-blue-500);
+  --ds-color-primary-600: var(--ds-color-blue-600);
+  --ds-color-primary-700: var(--ds-color-blue-700);
+  --ds-color-primary-800: var(--ds-color-blue-800);
 
   /* 포인트 색 (point/*) */
   --ds-color-coral-500: #ff6b4a;
@@ -43,7 +55,7 @@
   /* 중립 (neutral/*) */
   --ds-color-black: #000000;
   --ds-color-white: #ffffff; /* neutral/white */
-  --ds-color-neutral-0: #ffffff;
+  --ds-color-neutral-0: var(--ds-color-white);
   --ds-color-neutral-50: #f7f8fb;
   --ds-color-neutral-100: #eef0f4;
   --ds-color-neutral-200: #e2e5ec;
@@ -76,7 +88,7 @@
   --ds-color-notify-feedback: var(--ds-color-primary-600);
   --ds-color-notify-team: var(--ds-color-indigo-500);
   --ds-color-notify-comment: var(--ds-color-purple-300);
-  --ds-color-notify-follow: var(--ds-color-blue-400);
+  --ds-color-notify-follow: var(--ds-color-primary-400);
   --ds-color-notify-ai-success: var(--ds-color-mint-600);
   --ds-color-notify-ai-fail: var(--ds-color-coral-600);
   --ds-color-notify-deadline: var(--ds-color-amber-600);
@@ -164,7 +176,6 @@
   --ds-radius-lg: 12px;
   --ds-radius-full: 9999px;
   /* 화면 값 */
-  --ds-radius-control: 9px; /* 화면 프레임의 버튼·입력칸·쪽 번호 (프레임 369곳) */
   --ds-radius-row: 10px; /* 카드 안 행·안내 박스 */
   --ds-radius-chip: 13px; /* 칩 (프레임 188곳) */
   --ds-radius-dialog: 14px; /* 확인창·토스트 */
@@ -185,10 +196,12 @@
   /* ─── Figma 변수: 크기 (size/*) 와 화면 값 ─────────────────────────────────── */
   --ds-size-control-height: 40px; /* 버튼 md·입력칸 높이 */
   --ds-size-header-height: 56px; /* 모바일 상단바. 데스크톱은 아래 @media 에서 72px */
-  --ds-size-container-max: 1280px;
+  /* 본문 최대 너비. Figma 변수 size/container-max 는 1280 이지만 최종 화면 127곳 모두가 1200(x 120)이고 1280 을 쓰는
+   * 곳이 없어 1200 으로 정했다(근거: changes/2026-12-06-Figma-결정-반영-임시-UI.md 2절). .container 의 최대 너비는
+   * 이 값에 좌우 여백 둘을 더한 1440 이다. */
+  --ds-size-container-max: 1200px;
   /* 화면 값: 데스크톱 프레임(1440)의 상단바 높이와 좌우 여백 */
   --ds-size-header-height-lg: 72px;
-  --ds-size-page-width: 1440px;
   --ds-size-page-gutter: 120px;
 
   /* 레이어 */

@@ -47,7 +47,7 @@ const filters = defineModel<ExperienceFilters>({ required: true })
         </option>
       </BaseSelect>
     </div>
-    <BaseButton variant="ghost" size="frame" :aria-disabled="!hasFilter" @click="$emit('reset')">
+    <BaseButton variant="ghost" :aria-disabled="!hasFilter" @click="$emit('reset')">
       필터 초기화
     </BaseButton>
   </form>

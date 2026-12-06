@@ -26,7 +26,7 @@ function evidenceLabel(evidence: CoachingEvidence): string {
 }
 
 const BOX = 'flex flex-col gap-1.5 rounded-row p-3.5 text-label text-ink'
-const BOX_TITLE = 'm-0 font-bold text-blue-800'
+const BOX_TITLE = 'm-0 font-bold text-primary-800'
 </script>
 
 <template>

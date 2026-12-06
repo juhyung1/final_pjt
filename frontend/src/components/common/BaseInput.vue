@@ -46,7 +46,7 @@ const describedBy = computed(() => describedByIds(id, error, hint))
       />
       <span
         v-if="suffix"
-        class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm text-ink-soft"
+        class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-md text-text-muted"
         aria-hidden="true"
       >
         {{ suffix }}

@@ -56,11 +56,11 @@ const { id, gap, loading, error, isEmpty } = jobGap
       <template v-else>
         <p
           v-if="!gap.hasExperience"
-          class="rounded-row bg-primary-50 px-4 py-3 break-words text-blue-800"
+          class="rounded-row bg-primary-50 px-4 py-3 break-words text-primary-800"
           role="status"
         >
           아직 기록이 없어서 모두 공백이에요.
-          <RouterLink class="text-blue-800 underline" :to="{ name: 'ExperienceNew' }">
+          <RouterLink class="text-primary-800 underline" :to="{ name: 'ExperienceNew' }">
             경험 기록하러 가기
           </RouterLink>
         </p>
