@@ -119,6 +119,7 @@
   --color-select-ring: var(--ds-color-select-ring);
   --color-dot-hold: var(--ds-color-dot-hold);
   --color-table-hl: var(--ds-color-table-hl);
+  --color-tab-idle: var(--ds-color-tab-idle);
 
   /* Tailwind preflight 가 html 에 쓰는 기본 글꼴 */
   --default-font-family: var(--ds-font-body);
@@ -145,6 +146,8 @@
   --text-xl--line-height: var(--ds-leading-body);
   --text-2xl: var(--ds-font-size-2xl);
   --text-2xl--line-height: var(--ds-leading-body);
+  --text-tab: var(--ds-font-size-tab);
+  --text-tab--line-height: 1;
   --text-micro: var(--ds-font-size-micro);
   --text-micro--line-height: var(--ds-leading-body);
   --text-label: var(--ds-font-size-label);

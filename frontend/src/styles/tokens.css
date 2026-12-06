@@ -115,6 +115,7 @@
   --ds-color-select-ring: rgb(54 110 184 / 18%); /* 4분면에서 고른 점의 바깥 원(S-10) */
   --ds-color-dot-hold: #b8c3d1; /* 보류 직무 점(S-10) */
   --ds-color-table-hl: #f2f7fd; /* 전후 비교 표에서 이 실험 직무의 행(S-16) */
+  --ds-color-tab-idle: #94aaca; /* 모바일 하단 탭바에서 현재가 아닌 탭의 아이콘 */
 
   /* ─── Figma 변수: 글자 크기 (직무실험실 / Tokens, font-size/*) ─────────────── */
   --ds-font-size-xs: 0.75rem; /* 12px */
@@ -125,6 +126,7 @@
   --ds-font-size-2xl: 1.75rem; /* 28px */
 
   /* 화면 값: 변수 없이 화면 프레임에 쓰인 크기 */
+  --ds-font-size-tab: 0.625rem; /* 10px 모바일 하단 탭바 글자 */
   --ds-font-size-micro: 0.6875rem; /* 11px 알림 배지 숫자 */
   --ds-font-size-label: 0.8125rem; /* 13px 입력 라벨·카드 보조 글자 */
   --ds-font-size-body-md: 0.9375rem; /* 15px 부제·날짜 */

@@ -23,6 +23,7 @@ import { handleGithubLinkRequest } from './githubLinks'
 import { handleGithubConnectionRequest } from './githubConnection'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
+import { handleNotificationRequest, noteMockJobFinished } from './notifications'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
@@ -268,7 +269,11 @@ function handle(config) {
   if (jobMatch) {
     const job = jobs.get(Number(jobMatch[1]))
     if (!job) return respond(config, 404, errorBody('AI_JOB_NOT_FOUND', '작업을 찾을 수 없어요.'))
-    if (method === 'get' && !jobMatch[2]) return respond(config, 200, jobView(job))
+    if (method === 'get' && !jobMatch[2]) {
+      const view = jobView(job)
+      noteMockJobFinished(job, view)
+      return respond(config, 200, view)
+    }
     if (method === 'post' && jobMatch[2]) {
       // 다시 시도하면 이번에는 성공하게 둔다.
       job.fail = false
@@ -295,6 +300,15 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (jobRoleResult) return respond(config, jobRoleResult.status, jobRoleResult.data)
+
+  // 알림(2.15): 회원 전용
+  const notificationResult = handleNotificationRequest({
+    method,
+    url,
+    params: config.params,
+    loggedIn: sessionUser !== null,
+  })
+  if (notificationResult) return respond(config, notificationResult.status, notificationResult.data)
 
   // 홈(JL12): 경험·실험·스크랩 mock 의 값을 모아 만든다. 회원 전용
   const homeResult = handleHomeRequest({

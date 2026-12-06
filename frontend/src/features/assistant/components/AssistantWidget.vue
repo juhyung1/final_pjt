@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
+import BaseIcon from '@/components/common/BaseIcon.vue'
+import { useAssistant } from '../composables/useAssistant'
+import AssistantPanel from './AssistantPanel.vue'
+
+// 화면 오른쪽 아래의 "AI 도우미 / 열기 버튼"(Figma 24×56 파랑 알약, 모서리 28, shadow-fab)과 챗봇 패널(380×560).
+// 패널이 열리면 열기 버튼은 숨고, 닫히면 포커스가 열기 버튼으로 돌아온다. 모바일은 하단 탭바(64) 위에 뜬다.
+const { isOpen, open } = useAssistant()
+const launcher = ref<HTMLButtonElement | null>(null)
+
+watch(isOpen, async (value, previous) => {
+  if (value || !previous) return
+  await nextTick()
+  launcher.value?.focus()
+})
+</script>
+
+<template>
+  <div class="pointer-events-none fixed right-4 bottom-20 left-4 z-header flex justify-end md:right-8 md:bottom-8 md:left-auto print:hidden">
+    <AssistantPanel v-if="isOpen" class="pointer-events-auto w-full md:w-95" />
+    <button
+      v-else
+      ref="launcher"
+      type="button"
+      class="pointer-events-auto flex h-14 w-6 items-center justify-center rounded-fab bg-primary-600 text-white shadow-fab hover:bg-primary-700"
+      aria-label="AI 도우미 열기"
+      @click="open"
+    >
+      <BaseIcon name="sparkle" />
+    </button>
+  </div>
+</template>

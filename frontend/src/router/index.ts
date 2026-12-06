@@ -19,7 +19,7 @@ const routes: RouteRecordRaw[] = [
     path: '/login',
     name: 'Login',
     component: () => import('@/views/auth/LoginView.vue'),
-    meta: { guestOnly: true },
+    meta: { guestOnly: true, footer: 'notice' },
   },
   {
     path: '/signup',
@@ -31,7 +31,7 @@ const routes: RouteRecordRaw[] = [
     path: '/me',
     name: 'MyPage',
     component: () => import('@/views/auth/MyPageView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, footer: 'notice' },
   },
   {
     path: '/users/:id',
@@ -44,6 +44,13 @@ const routes: RouteRecordRaw[] = [
     name: 'Home',
     component: () => import('@/views/record/HomeView.vue'),
     meta: { auth: true },
+  },
+  // S-31 알림 목록. 상단바 벨의 "알림 전체 보기"가 연다.
+  {
+    path: '/notifications',
+    name: 'NotificationList',
+    component: () => import('@/views/notification/NotificationListView.vue'),
+    meta: { auth: true, footer: 'notice' },
   },
   {
     path: '/experiences',
@@ -132,6 +139,7 @@ const routes: RouteRecordRaw[] = [
     path: '/postings/:id',
     name: 'PostingDetail',
     component: () => import('@/views/job/PostingDetailView.vue'),
+    meta: { footer: 'notice' },
   },
   ...coverLetterRoutes,
   ...scheduleRoutes,

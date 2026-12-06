@@ -1,19 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, useId, watch } from 'vue'
+import { ref, useId } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useDismissible } from '@/composables/useDismissible'
 import { cn } from '@/utils/cn'
+import type { NavLinkItem } from './navMenus'
 
 // 상단바 드롭다운. Figma "상단바 / 커뮤니티 하위 메뉴"(r12, 안쪽 여백 8, 항목 안쪽 여백 12×8, 그림자 shadow/md)를 따른다.
-// 트리거 안은 기본 슬롯, 패널 아래 덧붙일 것(로그아웃 같은 동작)은 footer 슬롯으로 넘긴다.
-// 바깥 클릭·Esc 로 닫히고, 항목을 누르면 닫힌다.
-export interface DropdownItem {
-  to: string
-  title: string
-  description?: string
-}
-
+// 트리거 안은 기본 슬롯, 패널 위에 덧붙일 것(내 계정 머리말)은 header 슬롯, 아래에 덧붙일 것(로그아웃 같은 동작)은 footer 슬롯으로 넘긴다.
+// 바깥 클릭·Esc 로 닫히고(Esc 는 트리거로 포커스를 돌려 준다), 항목을 누르면 닫힌다.
 interface Props {
-  items: DropdownItem[]
+  items: NavLinkItem[]
   label: string // 트리거 버튼의 접근성 이름
   triggerClass?: string
   align?: 'left' | 'right'
@@ -23,24 +19,16 @@ const { items, label, triggerClass = '', align = 'left' } = defineProps<Props>()
 
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
+const trigger = ref<HTMLButtonElement | null>(null)
 const panelId = useId()
 
-function onDocumentPointerDown(event: Event) {
-  if (event.target instanceof Node && root.value && !root.value.contains(event.target)) {
-    open.value = false
-  }
-}
-
-watch(open, (isOpen) => {
-  if (isOpen) document.addEventListener('pointerdown', onDocumentPointerDown)
-  else document.removeEventListener('pointerdown', onDocumentPointerDown)
-})
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPointerDown))
+useDismissible(open, root, () => (open.value = false), () => trigger.value?.focus())
 </script>
 
 <template>
-  <div ref="root" class="relative" @keydown.esc="open = false">
+  <div ref="root" class="relative">
     <button
+      ref="trigger"
       type="button"
       :class="triggerClass"
       :aria-label="label"
@@ -60,6 +48,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
         )
       "
     >
+      <slot name="header" />
       <RouterLink
         v-for="item in items"
         :key="item.to"

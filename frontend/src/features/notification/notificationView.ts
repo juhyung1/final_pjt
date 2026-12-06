@@ -1,0 +1,151 @@
+// 알림을 화면에 보여 줄 때 쓰는 순수 함수: 종류별 라벨·아이콘·색, 이동 경로, 시간 표시, 날짜 구간 묶기, 벨 배지 글자.
+// 색은 Figma 알림 색 토큰(notify-*)이다. 이동 경로는 API 명세 2.15 "type → 이동 화면(제안)" 표를 따른다.
+import type { IconName } from '@/utils/icons'
+import type {
+  NotificationGroup,
+  NotificationItem,
+  NotificationPeriod,
+  NotificationType,
+} from './types/notification'
+
+export interface NotificationKind {
+  label: string
+  icon: IconName
+  /** 종류 글자와 아이콘 색 */
+  textClass: string
+  /** 아이콘 동그라미 배경(같은 색 12%) */
+  circleClass: string
+}
+
+export const NOTIFICATION_KINDS: Record<NotificationType, NotificationKind> = {
+  TEAM_FEEDBACK: {
+    label: '팀 피드백',
+    icon: 'feedback',
+    textClass: 'text-notify-feedback',
+    circleClass: 'bg-notify-feedback/12',
+  },
+  FEEDBACK_ADOPTED: {
+    label: '피드백 채택',
+    icon: 'feedback',
+    textClass: 'text-notify-feedback',
+    circleClass: 'bg-notify-feedback/12',
+  },
+  TEAM_JOINED: {
+    label: '팀 합류',
+    icon: 'team',
+    textClass: 'text-notify-team',
+    circleClass: 'bg-notify-team/12',
+  },
+  POST_COMMENT: {
+    label: '댓글',
+    icon: 'comment',
+    textClass: 'text-notify-comment',
+    circleClass: 'bg-notify-comment/12',
+  },
+  FOLLOWED: {
+    label: '팔로우',
+    icon: 'follow',
+    textClass: 'text-notify-follow',
+    circleClass: 'bg-notify-follow/12',
+  },
+  AI_JOB_SUCCEEDED: {
+    label: 'AI 완료',
+    icon: 'ai-success',
+    textClass: 'text-notify-ai-success',
+    circleClass: 'bg-notify-ai-success/12',
+  },
+  AI_JOB_FAILED: {
+    label: 'AI 실패',
+    icon: 'ai-fail',
+    textClass: 'text-notify-ai-fail',
+    circleClass: 'bg-notify-ai-fail/12',
+  },
+  DEADLINE_D1: {
+    label: '마감 D-1',
+    icon: 'deadline',
+    textClass: 'text-notify-deadline',
+    circleClass: 'bg-notify-deadline/12',
+  },
+}
+
+/** 서버에 없는 종류가 와도 화면이 깨지지 않게 하는 기본 모양 */
+const FALLBACK_KIND: NotificationKind = {
+  label: '알림',
+  icon: 'bell',
+  textClass: 'text-text-muted',
+  circleClass: 'bg-neutral-100',
+}
+
+export function notificationKind(type: string): NotificationKind {
+  return type in NOTIFICATION_KINDS ? NOTIFICATION_KINDS[type as NotificationType] : FALLBACK_KIND
+}
+
+/**
+ * 알림을 눌렀을 때 갈 경로. 모르는 targetType 은 null("이동 없음").
+ * AI 작업(AI_JOB)은 알림에 작업 종류(feature)가 없어 가장 흔한 직무 분석 화면으로 보낸다(확인 필요: 서버가 feature 를 주면 바꾼다).
+ */
+export function notificationTarget(item: Pick<NotificationItem, 'targetType' | 'targetId'>): string | null {
+  switch (item.targetType) {
+    case 'EXPERIENCE':
+      return `/experiences/${item.targetId}`
+    case 'POST':
+      return `/community/${item.targetId}`
+    case 'USER':
+      return `/users/${item.targetId}`
+    case 'TEAM':
+      return '/team'
+    case 'POSTING':
+      return `/postings/${item.targetId}`
+    case 'SCHEDULE':
+      return '/schedules'
+    case 'AI_JOB':
+      return '/analysis'
+    default:
+      return null
+  }
+}
+
+const MINUTE = 60 * 1000
+const HOUR = 60 * MINUTE
+
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+}
+
+/** "방금" · "5분 전" · "1시간 전" · "어제" · "12월 2일" */
+export function formatNotificationTime(createdAt: string, now: Date = new Date()): string {
+  const created = new Date(createdAt)
+  const diff = now.getTime() - created.getTime()
+  if (diff < MINUTE) return '방금'
+  const sameDay = startOfDay(created) === startOfDay(now)
+  if (diff < HOUR) return `${Math.floor(diff / MINUTE)}분 전`
+  if (sameDay) return `${Math.floor(diff / HOUR)}시간 전`
+  if (startOfDay(now) - startOfDay(created) === 24 * HOUR) return '어제'
+  return `${created.getMonth() + 1}월 ${created.getDate()}일`
+}
+
+/** 오늘(같은 날) · 이번 주(오늘 포함 7일 이내) · 이전 */
+export function notificationPeriod(createdAt: string, now: Date = new Date()): NotificationPeriod {
+  const days = (startOfDay(now) - startOfDay(new Date(createdAt))) / (24 * HOUR)
+  if (days < 1) return '오늘'
+  return days < 7 ? '이번 주' : '이전'
+}
+
+const PERIODS: NotificationPeriod[] = ['오늘', '이번 주', '이전']
+
+/** 최신순 목록을 구간별로 묶는다. 빈 구간은 뺀다. */
+export function groupNotifications(
+  items: NotificationItem[],
+  now: Date = new Date(),
+): NotificationGroup[] {
+  return PERIODS.map((period) => ({
+    period,
+    items: items.filter((item) => notificationPeriod(item.createdAt, now) === period),
+  })).filter((group) => group.items.length > 0)
+}
+
+/** 벨 배지 글자. 0 이면 배지를 그리지 않는다(빈 문자열). 99 를 넘으면 "99+". */
+export function unreadBadgeText(count: number): string {
+  if (count <= 0) return ''
+  return count > 99 ? '99+' : String(count)
+}
