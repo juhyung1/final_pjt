@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { createAnalysis, defaultPeriod, getLatestAnalysis, validatePeriod } from '@/api/analyses'
 import { toApiError } from '@/api/http'
 import { listExperiences } from '@/api/experiences'
+import { useRefetchOnVisible } from '@/composables/useRefetchOnVisible'
 import type { Analysis, AnalysisPeriod } from '@/types/analysis'
 import type { ApiError } from '@/types/api'
 
@@ -64,6 +65,26 @@ export function useAnalysisPage() {
     }
   }
 
+  // 다른 화면에서 경험·체크인을 고치고 돌아왔을 때 최신 분석을 다시 읽는다(12/04 결정).
+  // 읽기 요청만 하고, 보던 내용·고른 기간은 그대로 둔다. 실패해도 지금 화면을 지우지 않는다.
+  async function refresh() {
+    if (loading.value || running.value || !loaded.value) return
+    const seq = ++requestSeq
+    loading.value = true
+    try {
+      const data = await getLatestAnalysis()
+      if (seq !== requestSeq || running.value) return
+      error.value = null
+      if (JSON.stringify(data) !== JSON.stringify(analysis.value)) analysis.value = data
+      if (data === null) await checkRecords(seq)
+    } catch (e) {
+      if (seq !== requestSeq) return
+      if (toApiError(e).status === 403) router.push('/')
+    } finally {
+      if (seq === requestSeq) loading.value = false
+    }
+  }
+
   // 분석이 없을 때, 경험 기록이 하나도 없으면 분석 대신 기록하러 가자고 안내한다.
   async function checkRecords(seq: number) {
     try {
@@ -120,6 +141,9 @@ export function useAnalysisPage() {
   }
 
   onMounted(load)
+  // 이 화면은 keep-alive 가 아니라 라우트로 돌아오면 다시 만들어져 onMounted 의 load 가 읽는다.
+  // 그래서 여기서는 같은 화면을 열어 둔 채 탭을 떠났다 돌아오는 경우만 맡는다.
+  useRefetchOnVisible({ refetch: refresh, isBusy: () => loading.value || running.value })
 
   return {
     analysis,
@@ -132,6 +156,7 @@ export function useAnalysisPage() {
     selectedPeriod,
     periodError,
     load,
+    refresh,
     runAnalysis,
   }
 }
