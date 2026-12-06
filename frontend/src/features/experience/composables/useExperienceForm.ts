@@ -1,5 +1,5 @@
 import { computed, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter, type RouteLocationNormalized } from 'vue-router'
 import { toApiError } from '@/api/http'
 import {
   createExperience,
@@ -40,6 +40,14 @@ export function useExperienceForm(onInvalid: () => void) {
     outputLink: '',
     competencies: [],
   })
+
+  // 입력 중 나가기(취소 버튼·다른 화면으로 이동)를 막고 확인을 묻는다. Figma S-07 상태 메모 "작성 중인 내용이 사라져요".
+  const snapshot = ref('')
+  const serialize = () => JSON.stringify(form)
+  const isDirty = computed(() => serialize() !== snapshot.value)
+  const leaveOpen = ref(false)
+  let leaveTarget: RouteLocationNormalized | null = null
+  let leaveAllowed = false
 
   const loading = ref(false) // 수정할 기록을 불러오는 중
   const loadError = ref<ApiError | null>(null)
@@ -88,7 +96,11 @@ export function useExperienceForm(onInvalid: () => void) {
     const seq = ++requestSeq
     resetForm()
     loading.value = false
-    if (editId.value === null) return
+    leaveAllowed = false
+    if (editId.value === null) {
+      snapshot.value = serialize()
+      return
+    }
     loading.value = true
     try {
       const record = await getExperience(editId.value)
@@ -98,6 +110,7 @@ export function useExperienceForm(onInvalid: () => void) {
       form.task = record.task
       form.outputLink = record.outputLink ?? ''
       form.competencies = record.competencies.map((t) => ({ ...t }))
+      snapshot.value = serialize()
     } catch (e) {
       if (seq !== requestSeq) return
       const err = toApiError(e)
@@ -190,11 +203,34 @@ export function useExperienceForm(onInvalid: () => void) {
     }
   }
 
-  function onCancel() {
+  function goBack() {
     if (window.history.state?.back) router.back()
     else if (editId.value !== null)
       router.push({ name: 'ExperienceDetail', params: { id: editId.value } })
     else router.push({ name: 'ExperienceList' })
+  }
+
+  function onCancel() {
+    if (!isDirty.value) goBack()
+    else {
+      leaveTarget = null
+      leaveOpen.value = true
+    }
+  }
+
+  // 작성 중에 다른 화면으로 가려 하면 막고 확인창을 연다. 저장 중(submitting)·확인한 뒤(leaveAllowed)에는 통과시킨다.
+  onBeforeRouteLeave((to) => {
+    if (leaveAllowed || submitting.value || !isDirty.value) return true
+    leaveTarget = to
+    leaveOpen.value = true
+    return false
+  })
+
+  function confirmLeave() {
+    leaveAllowed = true
+    leaveOpen.value = false
+    if (leaveTarget) router.push(leaveTarget)
+    else goBack()
   }
 
   return {
@@ -210,5 +246,7 @@ export function useExperienceForm(onInvalid: () => void) {
     init,
     onSubmit,
     onCancel,
+    leaveOpen,
+    confirmLeave,
   }
 }

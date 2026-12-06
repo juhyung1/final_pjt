@@ -21,6 +21,8 @@ export function useExperienceDetail(onCheckinRequested: () => void) {
   // S-07 이 저장하고 넘어올 때 붙이는 쿼리 표시. 한 번 읽고 주소에서 지워서 새로고침하면 다시 뜨지 않게 한다.
   //   ?updated=1  수정하고 왔다 → "분석이 오래됐어요" 안내
   //   ?checkin=new 새로 작성하고 왔다 → 1분 체크인(S-09)을 연다
+  //   ?from=analysis 직무 분석 근거 링크로 왔다 → "분석으로 돌아가기" 버튼
+  const fromAnalysis = ref(route.query.from === 'analysis')
   const showUpdatedNotice = ref(route.query.updated === '1')
   let checkinRequested = route.query.checkin === 'new'
   if (showUpdatedNotice.value || checkinRequested) {
@@ -118,6 +120,7 @@ export function useExperienceDetail(onCheckinRequested: () => void) {
     loading,
     error,
     showUpdatedNotice,
+    fromAnalysis,
     safeLink,
     confirmOpen,
     deleting,

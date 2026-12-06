@@ -43,10 +43,10 @@ const form = defineModel<ExperienceFormState>({ required: true })
     <BaseTextarea
       v-model="form.task"
       label="한 일"
-      rows="5"
+      rows="3"
+      class="min-h-24"
       required
       placeholder="오늘 한 일을 적어 주세요 (여러 줄)"
-      hint="무엇을 어떻게 했는지 내가 한 일을 적어요."
       :error="errors.task"
       @input="$emit('clear', 'task')"
     />
@@ -57,7 +57,6 @@ const form = defineModel<ExperienceFormState>({ required: true })
       type="url"
       inputmode="url"
       placeholder="https://"
-      hint="저장소·문서·발표 자료 주소를 넣을 수 있어요."
       :error="errors.outputLink"
       @input="$emit('clear', 'outputLink')"
     />

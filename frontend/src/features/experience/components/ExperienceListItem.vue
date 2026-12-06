@@ -28,7 +28,7 @@ defineProps<Props>()
         <ExperienceTypeBadge :type="item.type" />
         <h2 class="min-w-0 text-md font-semibold text-ink">
           <RouterLink
-            class="line-clamp-2 text-ink no-underline after:absolute after:inset-0"
+            class="line-clamp-1 text-ink no-underline after:absolute after:inset-0"
             :to="{ name: 'ExperienceDetail', params: { id: item.id } }"
           >
             {{ item.task }}
@@ -37,6 +37,6 @@ defineProps<Props>()
       </div>
       <CompetencyTagList :tags="item.competencies" />
     </div>
-    <span class="shrink-0 text-xl text-ink-faint" aria-hidden="true">›</span>
+    <span class="shrink-0 text-title-lg text-ink-faint" aria-hidden="true">›</span>
   </article>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
+import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
@@ -21,18 +22,13 @@ const router = useRouter()
 // 체크인 동작이 상세 불러오기를, 상세 불러오기가 체크인 모달 열기를 서로 부르므로 함수로 늦게 이어 준다.
 const checkins = useCheckinActions(() => detail.load())
 const detail = useExperienceDetail(() => checkins.openModal())
-const { record, loading, error, showUpdatedNotice, safeLink } = detail
+const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = detail
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
     <nav aria-label="이동">
-      <RouterLink
-        class="inline-flex h-8 items-center pr-2 pl-1 text-sm font-semibold text-primary-600 no-underline"
-        :to="{ name: 'ExperienceList' }"
-      >
-        ‹ 경험 기록 목록
-      </RouterLink>
+      <BaseBackLink :to="{ name: 'ExperienceList' }">경험 기록 목록</BaseBackLink>
     </nav>
 
     <div v-if="loading && !record" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
@@ -54,21 +50,21 @@ const { record, loading, error, showUpdatedNotice, safeLink } = detail
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div class="flex min-w-0 flex-1 flex-col gap-1.5">
           <p class="text-xs font-semibold text-primary-600">경험 기록 · 상세</p>
-          <h1
-            class="line-clamp-2 font-heading text-display font-bold text-ink"
-            :title="record.task"
-          >
+          <h1 class="line-clamp-2 font-heading text-display text-ink" :title="record.task">
             {{ record.task }}
           </h1>
         </div>
-        <div class="flex gap-2">
+        <div class="flex items-center gap-4">
           <BaseButton
-            variant="secondary"
-            @click="router.push({ name: 'ExperienceEdit', params: { id: record.id } })"
+            variant="outline"
+            size="frame"
+            :to="{ name: 'ExperienceEdit', params: { id: record.id } }"
           >
             수정
           </BaseButton>
-          <BaseButton variant="danger" @click="detail.askDelete">삭제</BaseButton>
+          <BaseButton variant="outline-danger" size="frame" @click="detail.askDelete">
+            삭제
+          </BaseButton>
         </div>
       </header>
 
@@ -77,14 +73,12 @@ const { record, loading, error, showUpdatedNotice, safeLink } = detail
         class="flex flex-wrap items-center gap-2.5 rounded-row border border-notice-line bg-warning-50 p-3.5 text-sm font-semibold text-warning-600"
         role="status"
       >
-        <BaseChip>안내</BaseChip>
+        <BaseChip tone="alert">안내</BaseChip>
         <span>기록이 바뀌어 분석이 오래됐어요.</span>
-        <RouterLink
-          class="ml-auto rounded-control border border-line-card bg-white px-3 py-2 text-label font-semibold text-primary-600 no-underline"
-          :to="{ name: 'Analysis' }"
-        >
+        <span class="ml-auto text-xs font-normal">수정 저장 뒤에만 보여요</span>
+        <BaseButton variant="outline" size="frame-sm" :to="{ name: 'Analysis' }">
           직무 분석 보기
-        </RouterLink>
+        </BaseButton>
       </div>
 
       <div class="flex flex-col items-start gap-6 lg:flex-row">
@@ -96,6 +90,7 @@ const { record, loading, error, showUpdatedNotice, safeLink } = detail
           <CheckinPanel
             :checkins="record.checkins"
             :saved="checkins.saved.value"
+            :from-analysis="fromAnalysis"
             @add="checkins.openModal()"
             @edit="checkins.openModal"
             @delete="checkins.askDelete"
@@ -131,8 +126,8 @@ const { record, loading, error, showUpdatedNotice, safeLink } = detail
 
     <BaseConfirm
       v-model="detail.confirmOpen.value"
-      title="이 기록을 삭제할까요?"
-      message="삭제하면 되돌릴 수 없어요.&#10;관련 AI 결과는 숨겨져요."
+      title="이 기록을 지울까요?"
+      message='지운 기록은 되돌릴 수 없고, 관련 분석이 "오래됨"으로 바뀌어요.'
       confirm-label="삭제"
       danger
       :loading="detail.deleting.value"

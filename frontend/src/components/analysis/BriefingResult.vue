@@ -30,7 +30,11 @@ const CHIP = 'inline-flex items-center rounded-chip px-2.5 py-1 text-xs font-sem
             <li v-for="evidence in claim.evidences" :key="evidence.raw">
               <RouterLink
                 v-if="experienceIdOf(evidence) !== null"
-                :to="{ name: 'ExperienceDetail', params: { id: experienceIdOf(evidence) } }"
+                :to="{
+                  name: 'ExperienceDetail',
+                  params: { id: experienceIdOf(evidence) },
+                  query: { from: 'analysis' },
+                }"
                 :class="`${CHIP} bg-primary-50 text-blue-800 no-underline`"
               >
                 근거 {{ evidence.raw }}

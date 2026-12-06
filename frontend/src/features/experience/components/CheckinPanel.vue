@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
@@ -9,6 +10,7 @@ import CheckinItem from './CheckinItem.vue'
 interface Props {
   checkins: Checkin[]
   saved?: boolean
+  fromAnalysis?: boolean // S-11 근거 패널에서 왔으면 "분석으로 돌아가기"를 보여 준다
 }
 
 defineProps<Props>()
@@ -23,7 +25,7 @@ defineEmits<{
   <BaseCard>
     <template #header>
       <div class="flex items-center gap-2">
-        <h2 class="font-heading text-title-sm font-bold text-ink">체크인</h2>
+        <h2 class="font-heading text-title-sm text-ink">체크인</h2>
         <BaseChip>{{ checkins.length }}건</BaseChip>
         <BaseTextButton class="ml-auto" @click="$emit('add')">+ 체크인 추가</BaseTextButton>
       </div>
@@ -43,9 +45,14 @@ defineEmits<{
         @delete="$emit('delete', checkin)"
       />
     </ul>
-    <div v-else class="rounded-row border border-line-card p-3.5 text-xs">
-      <p class="font-bold text-ink">아직 체크인이 없어요.</p>
+    <div v-else class="flex flex-col gap-1.5 rounded-row border border-line-soft p-3.5 text-xs">
+      <p class="font-bold text-ink-muted">아직 체크인이 없어요.</p>
       <p class="text-ink-soft">1분만 남기면 분석이 더 정확해져요.</p>
+    </div>
+    <div v-if="fromAnalysis" class="flex justify-end">
+      <BaseButton variant="outline" size="frame-sm" :to="{ name: 'Analysis' }">
+        분석으로 돌아가기
+      </BaseButton>
     </div>
   </BaseCard>
 </template>

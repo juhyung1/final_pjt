@@ -2,10 +2,10 @@
 import { CHECKIN_REASONS } from '@/api/experiences'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
+import BaseInput from '@/components/common/BaseInput.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import BaseOptionGroup from '@/components/common/BaseOptionGroup.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
-import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import type { Option } from '@/types/common'
 import type { Checkin, CheckinScore } from '@/types/experience'
 import { useCheckinForm } from '../composables/useCheckinForm'
@@ -46,7 +46,10 @@ const {
 </script>
 
 <template>
-  <BaseModal v-model="open" title="1분 체크인" :close-on-backdrop="!saving">
+  <BaseModal v-model="open" labelled-by="checkin-title" :close-on-backdrop="!saving">
+    <template #header>
+      <h2 id="checkin-title" class="font-heading text-xl text-ink">1분 체크인</h2>
+    </template>
     <p class="text-sm text-ink-soft">기록 직후 느낌을 남겨요. 60초면 충분해요.</p>
     <form id="checkin-form" class="flex flex-col gap-4.5" @submit.prevent="save">
       <div class="flex flex-col gap-2">
@@ -86,9 +89,14 @@ const {
           clearable
         />
       </div>
-      <BaseTextarea v-model="difficulty" label="어려웠던 이유" rows="2" :maxlength="255" />
+      <BaseInput
+        v-model="difficulty"
+        label="어려웠던 이유"
+        placeholder="예: 에러 원인을 찾기 어려웠어요"
+        :maxlength="255"
+      />
       <BaseSelect v-model="jobRoleId" label="관련 직무">
-        <option value="">선택하지 않음</option>
+        <option value="">선택</option>
         <option v-for="role in roles" :key="role.id" :value="role.id">
           {{ role.name }}
         </option>
@@ -97,16 +105,14 @@ const {
         {{ rolesError }}
         <BaseTextButton @click="loadRoles">다시 시도</BaseTextButton>
       </p>
-      <p v-if="checkin" class="text-xs text-warning-600">
-        수정하면 관련 분석이 오래된 상태로 표시돼요.
-      </p>
+      <p class="text-xs text-notice-ink">수정·삭제하면 관련 분석이 "오래됨"으로 바뀌어요.</p>
       <p v-if="error" class="text-xs text-danger-ink" role="alert">{{ error }}</p>
     </form>
     <template #footer>
-      <BaseButton variant="secondary" :disabled="saving" @click="open = false">
+      <BaseButton variant="outline" size="frame" :disabled="saving" @click="open = false">
         {{ checkin ? '취소' : '건너뛰기' }}
       </BaseButton>
-      <BaseButton type="submit" form="checkin-form" :loading="saving">저장</BaseButton>
+      <BaseButton type="submit" size="frame" form="checkin-form" :loading="saving">저장</BaseButton>
     </template>
   </BaseModal>
 </template>

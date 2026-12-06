@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { levelLabel } from '@/api/experiences'
+import { levelChoiceLabel } from '@/api/experiences'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import type { CompetencyTag } from '@/types/experience'
@@ -13,13 +13,16 @@ defineProps<Props>()
 </script>
 
 <template>
-  <BaseCard title="역량 태그">
+  <BaseCard gap="tight">
+    <template #header>
+      <h2 class="font-heading text-title-sm text-ink">역량 태그</h2>
+    </template>
     <ul v-if="tags.length" class="flex flex-col gap-2.5">
       <li v-for="tag in tags" :key="tag.competencyId" class="flex items-center gap-2.5">
         <BaseChip>{{ tag.name }}</BaseChip>
         <span class="ml-auto text-label text-ink-muted">수준</span>
         <BaseChip :tone="tag.level === 2 ? 'success' : 'neutral'">{{
-          levelLabel(tag.level)
+          levelChoiceLabel(tag.level)
         }}</BaseChip>
       </li>
     </ul>

@@ -2,6 +2,7 @@
 import { nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -24,8 +25,17 @@ async function focusFirstInvalid() {
 }
 
 const state = useExperienceForm(focusFirstInvalid)
-const { form, isEdit, loading, loadError, submitting, fieldErrors, formError, formRequestId } =
-  state
+const {
+  form,
+  isEdit,
+  loading,
+  loadError,
+  submitting,
+  fieldErrors,
+  formError,
+  formRequestId,
+  leaveOpen,
+} = state
 </script>
 
 <template>
@@ -72,6 +82,7 @@ const { form, isEdit, loading, loadError, submitting, fieldErrors, formError, fo
         <CompetencyTagEditor
           ref="tagEditor"
           v-model="form.competencies"
+          :task="form.task"
           :error="fieldErrors.competencies"
           @change="state.clearError('competencies')"
         />
@@ -84,13 +95,23 @@ const { form, isEdit, loading, loadError, submitting, fieldErrors, formError, fo
         </p>
 
         <div class="flex justify-end gap-2.5">
-          <BaseButton variant="secondary" :disabled="submitting" @click="state.onCancel">
+          <BaseButton variant="outline" size="frame" :disabled="submitting" @click="state.onCancel">
             취소
           </BaseButton>
-          <BaseButton type="submit" :loading="submitting">저장하기</BaseButton>
+          <BaseButton type="submit" size="frame" :loading="submitting">저장하기</BaseButton>
         </div>
       </form>
       <ExperienceLevelGuide />
     </div>
+
+    <BaseConfirm
+      v-model="leaveOpen"
+      title="작성 중인 내용이 사라져요"
+      message="나가면 지금까지 쓴 내용이 저장되지 않아요."
+      confirm-label="나가기"
+      cancel-label="계속 쓰기"
+      danger
+      @confirm="state.confirmLeave"
+    />
   </div>
 </template>
