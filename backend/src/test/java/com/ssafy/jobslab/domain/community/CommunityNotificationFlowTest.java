@@ -1,0 +1,154 @@
+package com.ssafy.jobslab.domain.community;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRequest;
+import com.ssafy.jobslab.domain.community.service.PostService;
+import com.ssafy.jobslab.domain.notification.NotificationType;
+import com.ssafy.jobslab.global.error.ApiException;
+
+/**
+ * 팔로우·댓글 알림 이벤트 연결 (WD-06 후속): 실제 서비스 → 이벤트 → AFTER_COMMIT 리스너 → notification 행까지 본다.
+ * AFTER_COMMIT 은 진짜 커밋이 있어야 실행되므로 @Transactional 을 붙이지 않는다. 행은 매번 새로 만든 회원 id 로만 센다.
+ */
+@SpringBootTest
+@ActiveProfiles("test")
+class CommunityNotificationFlowTest {
+    @Autowired JdbcTemplate db;
+    @Autowired FollowController follows;
+    @Autowired PostService posts;
+    @Autowired PasswordEncoder encoder;
+    @Autowired TransactionTemplate tx;
+
+    record Member(long id, Authentication auth) {}
+
+    final List<Long> created = new ArrayList<>();
+
+    /** 커밋된 행이 남으면 게시글·회원 수를 전역으로 세는 다른 테스트가 깨질 수 있다. 이 테스트가 만든 회원의 행을 모두 지운다. */
+    @AfterEach void cleanup() {
+        for (long id : created) {
+            db.update("DELETE FROM notification WHERE user_id=? OR actor_id=?", id, id);
+            db.update("DELETE FROM comment WHERE author_id=? OR post_id IN (SELECT id FROM post WHERE author_id=?)", id, id);
+            db.update("DELETE FROM post WHERE author_id=?", id);
+            db.update("DELETE FROM follow WHERE follower_id=? OR followee_id=?", id, id);
+            db.update("DELETE FROM users WHERE id=?", id);
+        }
+        created.clear();
+    }
+
+    Member member() {
+        String login = "wd06-community-" + UUID.randomUUID();
+        db.update("INSERT INTO users(login_id,password_hash,name,nickname) VALUES (?,?,?,?)", login, encoder.encode("password123"), "name", "nick");
+        long id = db.queryForObject("SELECT id FROM users WHERE login_id=?", Long.class, login);
+        created.add(id);
+        return new Member(id, UsernamePasswordAuthenticationToken.authenticated(login, null, List.of()));
+    }
+
+    int received(long userId, NotificationType type) {
+        return db.queryForObject("SELECT COUNT(*) FROM notification WHERE user_id=? AND type=?", Integer.class, userId, type.name());
+    }
+
+    long post(Member author) {
+        return posts.create(author.id(), new PostRequest("FREE", null, null, "알림 글", "본문", false)).id();
+    }
+
+    // ---- 팔로우 ----
+
+    @Test void 팔로우하면_팔로우_당한_사람에게_FOLLOWED_알림이_한_건_생긴다() {
+        Member follower = member(), followee = member();
+
+        follows.follow(follower.auth(), followee.id());
+
+        assertThat(received(followee.id(), NotificationType.FOLLOWED)).isEqualTo(1);
+        var row = db.queryForMap("SELECT target_type,target_id,actor_id FROM notification WHERE user_id=? AND type='FOLLOWED'", followee.id());
+        assertThat(row.get("target_type")).isEqualTo("USER");
+        assertThat(((Number) row.get("target_id")).longValue()).isEqualTo(follower.id());
+        assertThat(((Number) row.get("actor_id")).longValue()).isEqualTo(follower.id());
+        assertThat(received(follower.id(), NotificationType.FOLLOWED)).isZero();
+    }
+
+    @Test void 이미_팔로우_중이면_409이고_알림이_늘지_않는다() {
+        Member follower = member(), followee = member();
+        follows.follow(follower.auth(), followee.id());
+
+        assertThatThrownBy(() -> follows.follow(follower.auth(), followee.id())).isInstanceOfSatisfying(ApiException.class,
+                e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+
+        assertThat(received(followee.id(), NotificationType.FOLLOWED)).isEqualTo(1);
+    }
+
+    @Test void 팔로우를_취소해도_알림은_추가되지_않는다() {
+        Member follower = member(), followee = member();
+        follows.follow(follower.auth(), followee.id());
+
+        follows.unfollow(follower.auth(), followee.id());
+
+        assertThat(received(followee.id(), NotificationType.FOLLOWED)).isEqualTo(1);
+        assertThat(received(follower.id(), NotificationType.FOLLOWED)).isZero();
+    }
+
+    @Test void 팔로우가_롤백되면_알림이_없다() {
+        Member follower = member(), followee = member();
+
+        tx.executeWithoutResult(status -> {
+            follows.follow(follower.auth(), followee.id());
+            status.setRollbackOnly();
+        });
+
+        assertThat(received(followee.id(), NotificationType.FOLLOWED)).isZero();
+    }
+
+    // ---- 댓글 ----
+
+    @Test void 남의_글에_댓글을_달면_글_작성자에게_POST_COMMENT_알림이_한_건_생긴다() {
+        Member author = member(), commenter = member();
+        long postId = post(author);
+
+        long commentId = posts.addComment(commenter.id(), postId, "댓글이에요").id();
+
+        assertThat(received(author.id(), NotificationType.POST_COMMENT)).isEqualTo(1);
+        var row = db.queryForMap("SELECT target_type,target_id,actor_id FROM notification WHERE user_id=? AND type='POST_COMMENT'", author.id());
+        assertThat(row.get("target_type")).isEqualTo("POST");
+        assertThat(((Number) row.get("target_id")).longValue()).isEqualTo(postId);
+        assertThat(((Number) row.get("actor_id")).longValue()).isEqualTo(commenter.id());
+        assertThat(commentId).isPositive();
+        assertThat(received(commenter.id(), NotificationType.POST_COMMENT)).isZero();
+    }
+
+    @Test void 내_글에_내가_댓글을_달면_알림이_없다() {
+        Member author = member();
+        long postId = post(author);
+
+        posts.addComment(author.id(), postId, "내 글에 내가 쓴 댓글");
+
+        assertThat(received(author.id(), NotificationType.POST_COMMENT)).isZero();
+    }
+
+    @Test void 없는_글에_댓글을_달려다_404면_알림이_없다() {
+        Member author = member(), commenter = member();
+        long postId = post(author);
+        posts.delete(author.id(), postId);
+
+        assertThatThrownBy(() -> posts.addComment(commenter.id(), postId, "늦었어요")).isInstanceOfSatisfying(ApiException.class,
+                e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+        assertThat(received(author.id(), NotificationType.POST_COMMENT)).isZero();
+    }
+}

@@ -1,5 +1,6 @@
 package com.ssafy.jobslab.domain.community.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +18,7 @@ import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRequest;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRow;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostWrite;
 import com.ssafy.jobslab.domain.community.mapper.PostMapper;
+import com.ssafy.jobslab.domain.notification.event.PostCommentedEvent;
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
 
@@ -40,10 +42,12 @@ public class PostService {
 
 	private final PostMapper mapper;
 	private final AnalysisInputLock userLock;
+	private final ApplicationEventPublisher events;
 
-	public PostService(PostMapper mapper, AnalysisInputLock userLock) {
+	public PostService(PostMapper mapper, AnalysisInputLock userLock, ApplicationEventPublisher events) {
 		this.mapper = mapper;
 		this.userLock = userLock;
+		this.events = events;
 	}
 
 	@Transactional(readOnly = true)
@@ -118,6 +122,7 @@ public class PostService {
 		}
 		CommentWrite write = new CommentWrite(postId, userId, body);
 		mapper.insertComment(write);
+		events.publishEvent(new PostCommentedEvent(write.getId(), postId, userId));
 		return comment(userId, mapper.findComment(write.getId()).orElseThrow());
 	}
 
