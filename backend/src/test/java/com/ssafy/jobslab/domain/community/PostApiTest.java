@@ -186,6 +186,45 @@ class PostApiTest {
         mvc.perform(get("/api/posts/{id}", id)).andExpect(jsonPath("$.mine").value(true)).andExpect(jsonPath("$.author").doesNotExist());
     }
 
+    @Test void 익명_글에_글쓴이가_단_댓글은_작성자를_뺀다() throws Exception {
+        long id = create(postJson("FREE", null, null, "익명 글", "본문", true));
+        // 글쓴이(나)의 댓글: 작성 응답·수정 응답·목록 모두 작성자가 없고, 본인에게는 mine 만 true.
+        mvc.perform(body(post("/api/posts/{id}/comments", id), "{\"body\":\"글쓴이 댓글\"}")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.author").doesNotExist()).andExpect(jsonPath("$.mine").value(true));
+        mvc.perform(body(post("/api/posts/{id}/comments", id), "{\"body\":\"남의 댓글\"}").with(user("post-other")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.author.nickname").value("상대"));
+        long authorComment = db.queryForObject("SELECT id FROM comment WHERE post_id = ? AND author_id = ?", Long.class, id, me);
+        mvc.perform(body(patch("/api/comments/{id}", authorComment), "{\"body\":\"고침\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.author").doesNotExist());
+
+        // 다른 사람·비로그인이 보는 목록에는 글쓴이의 닉네임·id 가 없다. 다른 댓글 작성자는 그대로 보인다.
+        for (var viewer : new org.springframework.test.web.servlet.request.RequestPostProcessor[] { anonymous(), user("post-other") }) {
+            String list = mvc.perform(get("/api/posts/{id}/comments", id).with(viewer)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content[0].author").doesNotExist())
+                    .andExpect(jsonPath("$.content[0].mine").value(false))
+                    .andExpect(jsonPath("$.content[1].author.nickname").value("상대"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(list).doesNotContain("\"나\"").doesNotContain("post-me").doesNotContain("\"authorId\":" + me);
+        }
+        // 본인이 보는 목록: 작성자는 없지만 mine 이라 수정·삭제 버튼은 보인다.
+        mvc.perform(get("/api/posts/{id}/comments", id)).andExpect(jsonPath("$.content[0].author").doesNotExist())
+                .andExpect(jsonPath("$.content[0].mine").value(true));
+
+        // 글을 공개로 바꾸면 같은 댓글에 작성자가 드러난다 (익명 여부는 글의 현재 값을 따른다).
+        mvc.perform(body(patch("/api/posts/{id}", id), postJson("FREE", null, null, "익명 글", "본문", false))).andExpect(status().isOk());
+        mvc.perform(get("/api/posts/{id}/comments", id).with(anonymous()))
+                .andExpect(jsonPath("$.content[0].author.nickname").value("나"));
+    }
+
+    @Test void 익명이_아닌_글의_글쓴이_댓글은_작성자를_보인다() throws Exception {
+        long id = create(postJson("FREE", null, null, "공개 글", "본문", false));
+        mvc.perform(body(post("/api/posts/{id}/comments", id), "{\"body\":\"글쓴이 댓글\"}")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.author.nickname").value("나"));
+        mvc.perform(get("/api/posts/{id}/comments", id).with(anonymous()))
+                .andExpect(jsonPath("$.content[0].author.nickname").value("나"))
+                .andExpect(jsonPath("$.content[0].author.id").value(me));
+    }
+
     @Test void 멘토_배지와_탈퇴한_작성자() throws Exception {
         // 작성자는 JdbcTemplate 로 바꾸지 않고 멘토 계정으로 쓴다. 테스트 전체가 한 트랜잭션이라
         // MyBatis 1차 캐시가 앞서 읽은 글 행을 다시 돌려줄 수 있기 때문이다 (실제 요청은 요청마다 트랜잭션이 따로다).

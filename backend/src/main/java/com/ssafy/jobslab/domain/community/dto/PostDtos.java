@@ -91,9 +91,13 @@ public final class PostDtos {
 
 	}
 
-	/** comment 한 행 + 작성자. SELECT 칸 순서를 맞춘다. */
+	/**
+	 * comment 한 행 + 작성자. SELECT 칸 순서를 맞춘다.
+	 * anonymousPostAuthor 는 익명 글의 글쓴이가 쓴 댓글이면 true (글과 같이 작성자를 숨긴다).
+	 */
 	public record CommentRow(long id, long postId, long authorId, String authorNickname, String authorRole,
-			String authorStatus, String body, LocalDateTime createdAt, LocalDateTime updatedAt) {
+			String authorStatus, String body, LocalDateTime createdAt, LocalDateTime updatedAt,
+			boolean anonymousPostAuthor) {
 	}
 
 	/** post INSERT·UPDATE 값. INSERT 후 id 가 채워진다(useGeneratedKeys). */

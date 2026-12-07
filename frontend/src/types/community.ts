@@ -43,7 +43,7 @@ export interface RawPost extends RawPostItem {
   updatedAt?: string | null
 }
 
-/** 서버 PostDtos.CommentResponse. */
+/** 서버 PostDtos.CommentResponse. 익명 글의 글쓴이가 쓴 댓글은 author 가 null 이다(글과 같은 익명 표시). */
 export interface RawComment {
   id: number
   postId?: number | null

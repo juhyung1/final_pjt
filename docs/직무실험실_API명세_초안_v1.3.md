@@ -382,7 +382,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - 구현 (W3-02, 12/02): 결정 근거는 [게시판·댓글 API 결정](inji0212/decisions/2026-12-02-게시판-댓글-API.md).
   - 권한: GET(목록·상세·댓글 목록)은 공개(비로그인 가능). 작성·수정·삭제는 회원 + CSRF. 수정·삭제는 작성자만이고 남의 글·댓글은 403 `NOT_AUTHOR`(글이 공개라 404로 숨기지 않는다). 없는 글 404 `POST_NOT_FOUND`, 없는 댓글 404 `COMMENT_NOT_FOUND`.
   - `boardType`: `REVIEW`(실험 후기) · `MENTOR_QA`(멘토 Q&A) · `FREE`(자유). 그 밖은 400 `INVALID_BOARD_TYPE`. 글쓰기·답변 자격은 제한하지 않는다(MENTOR_QA 제한 확인 필요).
-  - 작성자 `author`: `{id, nickname, mentor, withdrawn}`. 익명 글은 `author: null` + `anonymous: true`(서버가 뺀다). 탈퇴 회원은 `{id: null, nickname: "탈퇴한 사용자", mentor: false, withdrawn: true}`. `mentor`는 role이 `MENTOR`일 때 true(멘토 배지). 댓글에는 익명이 없다.
+  - 작성자 `author`: `{id, nickname, mentor, withdrawn}`. 익명 글은 `author: null` + `anonymous: true`(서버가 뺀다). 탈퇴 회원은 `{id: null, nickname: "탈퇴한 사용자", mentor: false, withdrawn: true}`. `mentor`는 role이 `MENTOR`일 때 true(멘토 배지). 댓글에는 익명 칸이 없다. 다만 익명 글(`anonymous: true`)의 글쓴이가 쓴 댓글은 글과 같이 `author: null`로 보낸다(서버가 뺀다, F1315, 12/07 결정). 다른 사람의 댓글은 그대로 `author`를 보내고, 글을 공개로 바꾸면 그 댓글에도 작성자가 나타난다. 본인에게는 `mine: true`라 수정·삭제 버튼이 보인다.
   - `mine`(상세·댓글): 지금 보는 회원이 작성자인지. 익명 글도 작성자 본인에게는 true라 수정·삭제 버튼을 보일 수 있다. 비로그인은 false.
   - 목록: 최신순, `size` 기본 20·1~50. `keyword`는 앞뒤 공백을 지우고 제목·본문 부분 일치(`%`·`_`는 글자 그대로), 50자 이하. 400 `INVALID_PAGE`·`INVALID_KEYWORD`. 목록 행에는 본문이 없다.
   - 작성·수정 입력: title 1~100자(앞뒤 공백 제거), body 1~5000자, anonymous 기본 false. `REVIEW`인데 `jobRoleId`가 없으면 400 `JOB_ROLE_REQUIRED`, 없는 직무 404 `JOB_ROLE_NOT_FOUND`. `experimentId`는 내 `COMPLETED` 실험만: 없거나 남의 실험 404 `EXPERIMENT_NOT_FOUND`, 완료 전 409 `EXPERIMENT_NOT_COMPLETED`. 빈 칸·길이 초과는 400 `VALIDATION_FAILED`.
