@@ -69,7 +69,7 @@ function label(score: AnalysisScore): string {
           type="button"
           :class="
             cn(
-              'absolute flex size-7.5 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0',
+              'absolute flex size-7.5 -translate-x-1/2 -translate-y-1/2 animate-dot-in cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0',
               score.jobRoleId === selectedId && 'bg-select-ring',
             )
           "

@@ -6,6 +6,7 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LivePostingPanel from '@/components/posting/LivePostingPanel.vue'
@@ -105,9 +106,7 @@ const interestHint = useInterestRoleHint(
             >
           </p>
 
-          <div v-if="loading && !loaded" class="flex justify-center p-6">
-            <BaseSpinner size="lg" />
-          </div>
+          <BaseSkeletonList v-if="loading && !loaded" item-class="h-28" />
 
           <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
             <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>

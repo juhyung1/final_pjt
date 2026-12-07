@@ -57,49 +57,51 @@ const dialogClass = computed(() =>
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="open"
-      :class="
-        cn(
-          'fixed inset-0 z-modal flex justify-center bg-scrim p-4',
-          size === 'card' ? 'items-start pt-37.5' : 'items-center',
-        )
-      "
-      @mousedown.self="closeOnBackdrop && close()"
-      @keydown="onKeydown"
-    >
+    <Transition name="modal">
       <div
-        ref="dialogRef"
-        :class="dialogClass"
-        role="dialog"
-        aria-modal="true"
-        :aria-labelledby="title ? titleId : labelledBy"
-        tabindex="-1"
+        v-if="open"
+        :class="
+          cn(
+            'fixed inset-0 z-modal flex justify-center bg-scrim p-4',
+            size === 'card' ? 'items-start pt-37.5' : 'items-center',
+          )
+        "
+        @mousedown.self="closeOnBackdrop && close()"
+        @keydown="onKeydown"
       >
-        <header v-if="title || $slots.header" class="flex items-center justify-between gap-3">
-          <slot name="header">
-            <div class="flex min-w-0 flex-col gap-1">
-              <h2
-                :id="titleId"
-                :class="
-                  cn(
-                    'font-heading text-neutral-900',
-                    size === 'dialog' ? 'text-lg' : 'text-title-lg',
-                  )
-                "
-              >
-                {{ title }}
-              </h2>
-              <p v-if="subtitle" class="text-label break-words text-text-muted">{{ subtitle }}</p>
-            </div>
-          </slot>
-          <BaseCloseButton @click="close" />
-        </header>
-        <slot />
-        <footer v-if="$slots.footer" class="flex justify-between gap-2">
-          <slot name="footer" />
-        </footer>
+        <div
+          ref="dialogRef"
+          :class="dialogClass"
+          role="dialog"
+          aria-modal="true"
+          :aria-labelledby="title ? titleId : labelledBy"
+          tabindex="-1"
+        >
+          <header v-if="title || $slots.header" class="flex items-center justify-between gap-3">
+            <slot name="header">
+              <div class="flex min-w-0 flex-col gap-1">
+                <h2
+                  :id="titleId"
+                  :class="
+                    cn(
+                      'font-heading text-neutral-900',
+                      size === 'dialog' ? 'text-lg' : 'text-title-lg',
+                    )
+                  "
+                >
+                  {{ title }}
+                </h2>
+                <p v-if="subtitle" class="text-label break-words text-text-muted">{{ subtitle }}</p>
+              </div>
+            </slot>
+            <BaseCloseButton @click="close" />
+          </header>
+          <slot />
+          <footer v-if="$slots.footer" class="flex justify-between gap-2">
+            <slot name="footer" />
+          </footer>
+        </div>
       </div>
-    </div>
+    </Transition>
   </Teleport>
 </template>

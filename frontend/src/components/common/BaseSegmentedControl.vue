@@ -16,7 +16,7 @@ const { tone = 'primary' } = defineProps<Props>()
 defineEmits<{ (e: 'select', value: T): void }>()
 
 const TAB =
-  'inline-flex items-center gap-1 rounded-full border px-3 py-2 font-component text-sm whitespace-nowrap'
+  'inline-flex items-center gap-1 rounded-full border px-3 py-2 font-component text-sm whitespace-nowrap transition-colors duration-fast ease-out-soft'
 </script>
 
 <template>

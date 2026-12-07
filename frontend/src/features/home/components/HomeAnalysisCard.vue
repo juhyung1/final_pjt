@@ -2,6 +2,7 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BaseCountUp from '@/components/common/BaseCountUp.vue'
 import { cn } from '@/utils/cn'
 import type { HomeJobScore } from '../homeView'
 import HomeCardHeader from './HomeCardHeader.vue'
@@ -36,7 +37,9 @@ const BAR_COLORS = ['bg-primary-600', 'bg-purple-300', 'bg-primary-400']
             :style="{ width: `${score.percent}%` }"
           />
         </span>
-        <span class="w-10 text-right text-body-md font-bold text-ink">{{ score.percent }}%</span>
+        <span class="w-10 text-right text-body-md font-bold text-ink"
+          ><BaseCountUp :value="score.percent" />%</span
+        >
       </li>
     </ul>
     <template v-else>

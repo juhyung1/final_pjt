@@ -29,7 +29,7 @@ const textOf = (tab: { value: string; label: string }) => {
       type="button"
       :class="
         cn(
-          'cursor-pointer rounded-md border-0 p-3 font-body text-body-md leading-normal font-bold',
+          'cursor-pointer rounded-md border-0 p-3 transition-colors duration-fast ease-out-soft font-body text-body-md leading-normal font-bold',
           tab.value === modelValue
             ? 'bg-primary-600 text-white'
             : 'bg-primary-50 text-primary-800 hover:bg-primary-100',

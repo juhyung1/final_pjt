@@ -116,15 +116,17 @@ const openRoleCard = () =>
             @select="selectRole"
           />
         </div>
-        <EvidencePanel
-          v-if="selectedRole"
-          class="w-full lg:w-92 lg:shrink-0"
-          :analysis-id="analysis.id"
-          :role="selectedRole"
-          :period-start="analysis.periodStart"
-          :period-end="analysis.periodEnd"
-          @close="closePanel"
-        />
+        <Transition enter-active-class="animate-sheet-up" leave-active-class="animate-sheet-down">
+          <EvidencePanel
+            v-if="selectedRole"
+            class="w-full lg:w-92 lg:shrink-0"
+            :analysis-id="analysis.id"
+            :role="selectedRole"
+            :period-start="analysis.periodStart"
+            :period-end="analysis.periodEnd"
+            @close="closePanel"
+          />
+        </Transition>
       </div>
 
       <BriefingCard

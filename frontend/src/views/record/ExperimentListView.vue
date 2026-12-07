@@ -4,6 +4,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import ExperimentFormModal from '@/components/experiment/ExperimentFormModal.vue'
 import ExperimentListItem from '@/components/experiment/ExperimentListItem.vue'
@@ -63,7 +64,7 @@ const selectTab = (value: string) => {
       @update:model-value="list.selectStatus"
     />
 
-    <div v-if="loading && !loaded" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="loading && !loaded" item-class="h-28" />
 
     <LoadError v-else-if="error && !loaded" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>

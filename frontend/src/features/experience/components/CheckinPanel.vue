@@ -36,7 +36,7 @@ defineEmits<{
         직무 분석 보기
       </RouterLink>
     </p>
-    <ul v-if="checkins.length" class="flex flex-col gap-3">
+    <TransitionGroup v-if="checkins.length" tag="ul" name="rise" class="flex flex-col gap-3">
       <CheckinItem
         v-for="checkin in checkins"
         :key="checkin.id"
@@ -44,7 +44,7 @@ defineEmits<{
         @edit="$emit('edit', checkin)"
         @delete="$emit('delete', checkin)"
       />
-    </ul>
+    </TransitionGroup>
     <div v-else class="flex flex-col gap-1.5 rounded-row border border-line-soft p-3.5 text-xs">
       <p class="font-bold text-ink-muted">아직 체크인이 없어요.</p>
       <p class="text-ink-soft">1분만 남기면 분석이 더 정확해져요.</p>

@@ -25,25 +25,27 @@ function openTarget() {
       )
     "
   >
-    <div
-      v-if="toast"
-      role="status"
-      class="pointer-events-auto flex w-105 max-w-full items-center gap-3.5 rounded-dialog bg-surface py-3.5 pr-3 pl-4 shadow-toast"
-    >
-      <BaseIcon :name="toast.icon ?? 'ai-success'" class="text-text" />
-      <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <p class="text-body-md font-bold text-ink">{{ toast.title }}</p>
-        <p v-if="toast.description" class="text-xs text-ink-soft">{{ toast.description }}</p>
-      </div>
-      <button
-        v-if="toast.to"
-        type="button"
-        class="shrink-0 text-label font-semibold text-danger-600"
-        @click="openTarget"
+    <Transition name="rise">
+      <div
+        v-if="toast"
+        role="status"
+        class="pointer-events-auto flex w-105 max-w-full items-center gap-3.5 rounded-dialog bg-surface py-3.5 pr-3 pl-4 shadow-toast"
       >
-        보기
-      </button>
-      <BaseCloseButton label="알림 닫기" @click="hideToast" />
-    </div>
+        <BaseIcon :name="toast.icon ?? 'ai-success'" class="text-text" />
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <p class="text-body-md font-bold text-ink">{{ toast.title }}</p>
+          <p v-if="toast.description" class="text-xs text-ink-soft">{{ toast.description }}</p>
+        </div>
+        <button
+          v-if="toast.to"
+          type="button"
+          class="shrink-0 text-label font-semibold text-danger-600"
+          @click="openTarget"
+        >
+          보기
+        </button>
+        <BaseCloseButton label="알림 닫기" @click="hideToast" />
+      </div>
+    </Transition>
   </div>
 </template>

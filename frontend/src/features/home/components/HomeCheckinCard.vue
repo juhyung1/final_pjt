@@ -36,7 +36,9 @@ defineProps<Props>()
             )
           "
         >
-          <BaseIcon v-if="day.checked" name="check" />
+          <Transition enter-active-class="animate-pop">
+            <BaseIcon v-if="day.checked" name="check" />
+          </Transition>
         </span>
         <span :class="cn('text-micro', day.isToday ? 'font-bold text-white' : 'text-line-card')">
           {{ day.label }}

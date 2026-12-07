@@ -25,21 +25,23 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div
-    v-if="visible"
-    class="pointer-events-none fixed inset-x-4 bottom-10 z-toast flex justify-center"
-  >
+  <Transition name="rise">
     <div
-      class="pointer-events-auto flex items-center gap-4 rounded-dialog bg-ink px-5 py-3.5 text-sm text-white shadow-toast"
-      role="status"
+      v-if="visible"
+      class="pointer-events-none fixed inset-x-4 bottom-10 z-toast flex justify-center"
     >
-      <span>{{ result === 'saved' ? '관심 공고에 저장했어요' : '이미 저장한 공고예요' }}</span>
-      <RouterLink
-        class="font-bold whitespace-nowrap text-primary-300 no-underline"
-        :to="{ name: 'ScrapList' }"
+      <div
+        class="pointer-events-auto flex items-center gap-4 rounded-dialog bg-ink px-5 py-3.5 text-sm text-white shadow-toast"
+        role="status"
       >
-        관심 공고 보기 →
-      </RouterLink>
+        <span>{{ result === 'saved' ? '관심 공고에 저장했어요' : '이미 저장한 공고예요' }}</span>
+        <RouterLink
+          class="font-bold whitespace-nowrap text-primary-300 no-underline"
+          :to="{ name: 'ScrapList' }"
+        >
+          관심 공고 보기 →
+        </RouterLink>
+      </div>
     </div>
-  </div>
+  </Transition>
 </template>

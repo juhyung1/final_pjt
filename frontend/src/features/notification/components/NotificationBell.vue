@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseIcon from '@/components/common/BaseIcon.vue'
+import { cn } from '@/utils/cn'
 import { useDismissible } from '@/composables/useDismissible'
 import { notificationTarget, unreadBadgeText } from '../notificationView'
 import { useNotifications } from '../composables/useNotifications'
@@ -13,16 +14,8 @@ import NotificationPanel from './NotificationPanel.vue'
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
-const {
-  items,
-  unreadCount,
-  hasError,
-  refresh,
-  markRead,
-  markAllRead,
-  startPolling,
-  stopPolling,
-} = useNotifications()
+const { items, unreadCount, hasError, refresh, markRead, markAllRead, startPolling, stopPolling } =
+  useNotifications()
 
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
@@ -67,6 +60,12 @@ async function toggle() {
 }
 
 const badge = computed(() => unreadBadgeText(unreadCount.value))
+
+// 안 읽은 수가 늘 때만 배지가 살짝 커지며 나타난다(key 를 바꿔 요소를 새로 그림). 줄거나 처음 읽어 올 때는 움직이지 않는다.
+const popKey = ref(0)
+watch(unreadCount, (now, before) => {
+  if (before > 0 && now > before) popKey.value += 1
+})
 </script>
 
 <template>
@@ -82,22 +81,30 @@ const badge = computed(() => unreadBadgeText(unreadCount.value))
       <BaseIcon name="bell" />
       <span
         v-if="badge"
-        class="absolute top-0.5 left-5.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full border-2 border-white bg-danger-600 px-1.25 font-component text-micro leading-none font-semibold text-white"
+        :key="popKey"
+        :class="
+          cn(
+            'absolute top-0.5 left-5.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full border-2 border-white bg-danger-600 px-1.25 font-component text-micro leading-none font-semibold text-white',
+            popKey > 0 && 'animate-pop',
+          )
+        "
         aria-hidden="true"
       >
         {{ badge }}
       </span>
     </button>
-    <NotificationPanel
-      v-if="open"
-      class="absolute top-full right-0 z-header mt-2 w-95 max-md:fixed max-md:inset-x-4 max-md:top-14 max-md:w-auto"
-      :items="items"
-      :unread-count="unreadCount"
-      :has-error="hasError"
-      @open="onOpen"
-      @read-all="markAllRead"
-      @view-all="viewAll"
-      @retry="refresh"
-    />
+    <Transition name="drop">
+      <NotificationPanel
+        v-if="open"
+        class="absolute top-full right-0 z-header mt-2 w-95 max-md:fixed max-md:inset-x-4 max-md:top-14 max-md:w-auto"
+        :items="items"
+        :unread-count="unreadCount"
+        :has-error="hasError"
+        @open="onOpen"
+        @read-all="markAllRead"
+        @view-all="viewAll"
+        @retry="refresh"
+      />
+    </Transition>
   </div>
 </template>
