@@ -72,8 +72,12 @@ public final class PostDtos {
 			LocalDateTime createdAt, LocalDateTime updatedAt) {
 	}
 
+	/**
+	 * anonymousPostAuthor 는 익명 글의 글쓴이가 쓴 댓글이면 true 다. 이때 author 는 null 이고,
+	 * 화면은 이 값으로 "글쓴이" 표시를 붙인다 (닉네임·id 는 보내지 않는다).
+	 */
 	public record CommentResponse(long id, long postId, Author author, String body, boolean mine,
-			LocalDateTime createdAt, LocalDateTime updatedAt) {
+			LocalDateTime createdAt, LocalDateTime updatedAt, boolean anonymousPostAuthor) {
 	}
 
 	/** post 한 행 + 직무 이름 + 작성자 + 댓글 수. SELECT 칸 순서를 PostMapper.xml 과 맞춘다. 목록은 body 가 null. */
@@ -91,9 +95,13 @@ public final class PostDtos {
 
 	}
 
-	/** comment 한 행 + 작성자. SELECT 칸 순서를 맞춘다. */
+	/**
+	 * comment 한 행 + 작성자. SELECT 칸 순서를 맞춘다.
+	 * anonymousPostAuthor 는 익명 글의 글쓴이가 쓴 댓글이면 true (글과 같이 작성자를 숨긴다).
+	 */
 	public record CommentRow(long id, long postId, long authorId, String authorNickname, String authorRole,
-			String authorStatus, String body, LocalDateTime createdAt, LocalDateTime updatedAt) {
+			String authorStatus, String body, LocalDateTime createdAt, LocalDateTime updatedAt,
+			boolean anonymousPostAuthor) {
 	}
 
 	/** post INSERT·UPDATE 값. INSERT 후 id 가 채워진다(useGeneratedKeys). */
