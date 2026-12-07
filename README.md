@@ -294,7 +294,7 @@ com.ssafy.jobslab/
 | 구현 | Back-End 소스 코드 | [backend/](backend/) | 진행 |
 | 구현 | Front-End 소스 코드 | [frontend/](frontend/) | 진행 |
 | 구현 | DB `schema.sql` (테이블 + 초기 데이터 INSERT) | [schema.sql](schema.sql) · 시드 [data/seed/](data/seed/) | 진행 |
-| 구현 | 활용 데이터셋 (csv, sql, 출처·가공 설명. 공고 40건 CSV(docs 또는 data 폴더)·`schema.sql` insert 포함) | (작성 예정) | 대기 |
+| 구현 | 활용 데이터셋 (csv, sql, 출처·가공 설명. 공고 40건 CSV(docs 또는 data 폴더)·`schema.sql` insert 포함) | 설명: [data/README.md](data/README.md) · 외부 데이터 정리: [docs/05_외부API_AI활용.md](docs/05_외부API_AI활용.md#11-외부-데이터와-api)<br>① 역량 사전: 공공데이터포털 NCS 능력단위·구인표준직무기술서 CSV(원본은 `data/raw/`, 용량 때문에 Git 제외)에서 [build_dictionary_v1.py](data/scripts/build_dictionary_v1.py)로 직무 4·능력단위 25·기준선 27항목을 골라 [seed_dictionary_v1.sql](data/seed/dictionary_v1/seed_dictionary_v1.sql) 생성 ([선정 기준](docs/08_역량사전_v1.md))<br>② 공고 40건(직무별 10건, 직접 수집): [job_posting.csv](data/seed/postings_v1/job_posting.csv) · [seed_postings_v1.sql](data/seed/postings_v1/seed_postings_v1.sql) · [설계](docs/juhyung1/decisions/2026-12-01-공고-40건-시드.md)<br>③ 공고의 요구 역량·기술(공고 39건·349행, 12/05 기준): [seed_requirements_v1.sql](data/seed/requirements_v1/seed_requirements_v1.sql) · 기술 별칭 106개: [seed_skill_alias_v1.sql](data/seed/skill_alias_v1/seed_skill_alias_v1.sql)<br>적재: `schema.sql`(테이블)에 이어 위 SQL 4개를 [docker-compose.yml](docker-compose.yml)이 새 DB 초기화 때 순서대로 넣는다. 공공기관 채용정보(ALIO)·커리어넷 API는 호출 시점에 가져오며 시드가 아니다 | 완료 |
 | 정리 | 발표 자료 (PPT/PDF) | (작성 예정) | 대기 |
 
 ## 9. 팀원별 느낀점
