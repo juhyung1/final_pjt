@@ -5,14 +5,16 @@ import { listPostingChoices } from '@/api/schedules'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
+import { coverSourceLink } from '@/features/posting/coverSourceLink'
 import type { PostingChoice } from '@/types/schedule'
 import type { HelperRef } from '@/types/posting'
 import { cn } from '@/utils/cn'
 
-// S-32 왼쪽 입력 카드(너비 340, 안쪽 24): 지원 공고(고르면 그 공고의 자소서 화면으로) · 문항 · 사용할 경험(눌러서 빼고 "되돌리기") · 초안 만들기.
+// S-32 왼쪽 입력 카드(너비 340, 안쪽 24): 지원 공고(고르면 그 공고의 자소서 화면으로) · 공고 원문 보기(http(s) 주소일 때만) · 문항 · 사용할 경험(눌러서 빼고 "되돌리기") · 초안 만들기.
 interface Props {
   postingId: string
   postingLabel: string
+  sourceUrl?: string | null
   limit: number
   choices: HelperRef[]
   excluded: number[]
@@ -25,6 +27,7 @@ defineEmits<{ (e: 'toggle', id: number): void; (e: 'submit'): void }>()
 const question = defineModel<string>('question', { required: true })
 
 const router = useRouter()
+const sourceLink = computed(() => coverSourceLink(props.sourceUrl))
 const postings = ref<PostingChoice[]>([])
 onMounted(async () => {
   try {
@@ -50,9 +53,14 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
     novalidate
     @submit.prevent="$emit('submit')"
   >
-    <BaseSelect label="지원 공고" :model-value="Number(postingId)" @update:model-value="go">
-      <option v-for="o in options" :key="o.id" :value="o.id">{{ o.label }}</option>
-    </BaseSelect>
+    <div class="flex flex-col gap-1">
+      <BaseSelect label="지원 공고" :model-value="Number(postingId)" @update:model-value="go">
+        <option v-for="o in options" :key="o.id" :value="o.id">{{ o.label }}</option>
+      </BaseSelect>
+      <BaseButton v-if="sourceLink" variant="ghost" size="sm" class="self-start" :href="sourceLink"
+        >공고 원문 보기 ↗</BaseButton
+      >
+    </div>
 
     <BaseTextarea
       v-model="question"
