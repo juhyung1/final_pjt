@@ -43,6 +43,15 @@ export function coverTabQuery(kind: CoverJobKind): 'review' | undefined {
   return kind === 'review' ? 'review' : undefined
 }
 
+/**
+ * 같은 화면에서 aiJobId 쿼리가 바뀌었을 때 작업에 묶인 입력(문항·내 글·안내)을 비워야 하는지.
+ * 새 알림 작업을 열 때(값이 있고 이전과 다름)만 true 다. 쿼리가 사라지면(일반 진입) 같은 공고라서 입력은 그대로 둔다.
+ * 처음 마운트는 변경이 아니라서 부르지 않는다(입력 칸이 이미 비어 있다).
+ */
+export function shouldResetCoverInputs(previous: string, next: string): boolean {
+  return next !== '' && next !== previous
+}
+
 /** 결과에 담긴 첫 문항. 입력 칸을 채우는 데 쓴다(첨삭 때 낸 내 글은 결과에 없어 채우지 않는다). */
 export function coverResultQuestion(
   result: { answers?: { question?: string | null }[] | null } | null | undefined,

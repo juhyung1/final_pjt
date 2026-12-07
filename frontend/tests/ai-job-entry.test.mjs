@@ -7,6 +7,7 @@ import {
   coverTabQuery,
   coverTryOrder,
   isHelperJobOf,
+  shouldResetCoverInputs,
 } from '../src/features/posting/aiJobEntry.ts'
 
 test('aiJobId 쿼리는 숫자 문자열만 쓴다', () => {
@@ -58,4 +59,12 @@ test('결과의 첫 문항만 입력 칸에 채운다', () => {
   assert.equal(coverResultQuestion({ answers: [] }), '')
   assert.equal(coverResultQuestion({ answers: [{ question: null }] }), '')
   assert.equal(coverResultQuestion(null), '')
+})
+
+test('다른 알림 작업을 열면 자소서 입력을 비우고, 쿼리가 사라지거나 그대로면 두며, 처음 진입은 비울 게 없다', () => {
+  assert.equal(shouldResetCoverInputs('31', '32'), true) // 알림 → 다른 알림
+  assert.equal(shouldResetCoverInputs('', '32'), true) // 일반 진입 → 알림
+  assert.equal(shouldResetCoverInputs('32', ''), false) // 알림 → 일반 진입(입력 유지)
+  assert.equal(shouldResetCoverInputs('32', '32'), false)
+  assert.equal(shouldResetCoverInputs('', ''), false)
 })

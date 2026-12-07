@@ -14,7 +14,13 @@ import {
 } from '@/api/coverLetter'
 import { useAiJob } from '@/composables/useAiJob'
 import { experienceTitle } from '@/utils/experienceTitle'
-import { coverJobKind, coverResultQuestion, coverTryOrder, type CoverJobKind } from '../aiJobEntry'
+import {
+  coverJobKind,
+  coverResultQuestion,
+  coverTryOrder,
+  shouldResetCoverInputs,
+  type CoverJobKind,
+} from '../aiJobEntry'
 import type { HelperRef } from '@/types/posting'
 import type { RawCoverDraft, RawCoverReview } from '@/types/cover'
 
@@ -97,11 +103,19 @@ export function useCoverWorkspace(
     reviewJob.cancel()
     text.value = ''
   })
-  // 같은 화면에서 다른 알림을 눌러 작업이 바뀌면 비우고 새 작업을 읽는다.
-  watch(aiJobId, () => {
+  // 같은 화면에서 다른 알림을 눌러 작업이 바뀌면 이전 작업의 결과와 입력(문항·내 글)을 비운 뒤 새 작업을 읽는다.
+  // 결과 watcher 는 문항이 비었을 때만 채우므로 먼저 비워 두지 않으면 새 결과가 이전 문항 아래 붙는다.
+  // 알림 쿼리가 사라지면(일반 진입) 같은 공고라서 입력은 두고 작업 결과만 비운다.
+  watch(aiJobId, (next, previous) => {
     openSeq++
     draftJob.cancel()
     reviewJob.cancel()
+    if (shouldResetCoverInputs(previous, next)) {
+      question.value = ''
+      text.value = ''
+      formError.value = ''
+      copied.value = ''
+    }
     openNotified()
   })
 
