@@ -584,7 +584,7 @@ questions 는 3~5개.
 | `prompt_version` | `skill-tag-v1` |
 | 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 3000, 도구 없음 |
 | 코드 | [SkillTagPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/SkillTagPrompt.java) · [SkillTagValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/SkillTagValidator.java) |
-| 변경 이력 | 2026-12-05 v1 (#246 머지일, [변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md). 파일 이름의 12-07은 작업 일정으로 지은 이름이라 그대로 둔다). 경험 한 건에서 드러난 역량을 역량 사전에서 최대 3개 고르고 수준(1·2)과 이유를 쓴다 |
+| 변경 이력 | 2026-12-05 v1 (#246 머지일, [변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md). 파일 이름의 12-07은 작업 일정으로 지은 이름이라 그대로 둔다). 경험 한 건에서 드러난 역량을 역량 사전에서 최대 3개 고르고 수준(1·2)과 이유를 쓴다. 2026-12-05 수락 시 분석 STALE 표시 (#265) |
 | 호출 | `POST /api/ai-jobs` `{feature: "SKILL_TAG", experienceId}`. 회원만, 하루 한도 20회에 센다. 결과는 `skill_tag_suggestion`에 PENDING으로 저장하고, 사람이 `PATCH /api/experiences/{id}/skill-tags/{suggestionId}`로 수락해야 경험 태그가 된다 |
 
 시스템 프롬프트:
@@ -622,6 +622,7 @@ questions 는 3~5개.
 - 입력의 `competencies`에 없는 `competencyId`(지어낸 역량), 이미 나온 역량, `level`이 1·2가 아닌 항목은 버리고 최대 3개만 남긴다. `reason`은 앞뒤 공백을 지우고 200자에서 자른다.
 - 남은 추천이 하나도 없거나 JSON 모양이 틀리면 실패(`NO_VALID_SUGGESTION`·`INVALID_JSON`·`INVALID_SUGGESTIONS`). 1회 재호출 뒤에도 틀리면 `FAILED`(`AI_INVALID_OUTPUT`).
 - 결과의 역량 이름은 모델 값이 아니라 입력에서 서버가 채운다. `promptVersion`도 서버가 넣는다. 추천에는 모델이 읽은 때의 경험 `revision`을 적어, 그 뒤 경험이 고쳐지면 수락을 막는다(409 `SUGGESTION_STALE`).
+- 추천을 수락하면 같은 트랜잭션에서 그 경험의 `done_date`를 기간에 포함하는 CURRENT 분석(`analysis_snapshot`)을 STALE로 표시한다(`CheckinService`와 같은 방식). 이미 붙은 역량의 레벨만 바뀌는 수락도 포함한다(경험 점수가 핵심 역량별 최고 level로 계산되기 때문). 경험 `revision`은 올리지 않는다(올리면 같은 작업의 남은 PENDING 추천이 모두 409가 되기 때문). 거절은 태그가 바뀌지 않아 표시하지 않는다.
 - 같은 입력(종류·내용·역량 후보)은 입력 해시 캐시로 모델을 부르지 않는다. 후보 목록이 바뀌면 해시가 달라져 다시 호출한다.
 - 요청 단계 오류: 400 `EXPERIENCE_REQUIRED`, 404 `EXPERIENCE_NOT_FOUND`(남의 경험 포함).
 
