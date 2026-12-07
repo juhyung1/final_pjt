@@ -26,12 +26,11 @@ export const MENUS: NavMenu[] = [
   { label: '채용 공고', to: '/postings', match: ['/postings', '/scraps', '/schedules'] },
 ]
 export const ADMIN_MENU: NavMenu = { label: '운영', to: '/admin/postings', match: ['/admin'] }
-export const COMMUNITY_MATCH = ['/community', '/challenges']
+export const COMMUNITY_MATCH = ['/community']
 
 // Figma "상단바 / 커뮤니티 하위 메뉴"
 export const COMMUNITY_ITEMS: NavLinkItem[] = [
   { to: '/community', title: '게시판', description: '자유 글·질문' },
-  { to: '/community/challenges', title: '챌린지', description: '함께 하는 실험 챌린지' },
 ]
 
 // Figma "상단바 / 내 계정" 은 알약 하나뿐이고 펼친 메뉴 프레임이 없다. 지금 경로가 있는 화면을 모아 임시로 만들었다.
