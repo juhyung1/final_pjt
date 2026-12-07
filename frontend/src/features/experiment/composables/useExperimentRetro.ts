@@ -8,6 +8,7 @@ import {
   validateRetrospective,
 } from '@/api/experiments'
 import { useAiJob } from '@/composables/useAiJob'
+import { isRetroJobOf, retroEntry } from '../retroEntry'
 import type { RetroFormValues } from '../types/view'
 import type { ApiError } from '@/types/api'
 import type { Experiment, RawCoaching } from '@/types/experiment'
@@ -25,6 +26,8 @@ const emptyForm = (): RetroFormValues => ({
  * 회고를 저장하고(서버가 실험을 완료로 바꾸고 재분석을 요청한다), 이어서 AI 회고 코칭(POST /ai-jobs, feature=RETRO)을 요청한다.
  * AI 가 실패하거나 시간이 초과돼도 회고는 이미 저장된 상태라서 "다시 시도"만 보여 준다.
  * 진행 중이 아닌 실험으로 들어오면 S-14 로 보낸다. 방금 이 화면에서 저장한 경우만 완료 상태로 남아 코칭을 보여 준다.
+ * 예외: 알림에서 ?aiJobId= 를 달고 들어온 완료 실험은 그 RETRO 작업을 GET 으로 읽어 코칭 결과만 보여 준다(viewOnly).
+ * 작업이 없거나(404) 이 실험의 RETRO 작업이 아니면 S-14 로 보낸다.
  */
 export function useExperimentRetro() {
   const route = useRoute()
@@ -32,6 +35,10 @@ export function useExperimentRetro() {
   const ai = useAiJob<RawCoaching>()
 
   const id = computed(() => String(route.params.id))
+  const aiJobId = computed(() => {
+    const value = route.query.aiJobId
+    return typeof value === 'string' && /^\d+$/.test(value) ? value : ''
+  })
   const experiment = ref<Experiment | null>(null)
   const loading = ref(false)
   const error = ref<ApiError | null>(null)
@@ -43,6 +50,7 @@ export function useExperimentRetro() {
   const saving = ref(false)
   const saved = ref(false) // 이 화면에서 회고 저장에 성공했다
   const conflict = ref('') // 저장하려는데 이미 진행 중이 아니라고 한 경우(409) 문구
+  const viewOnly = ref(false) // 알림으로 들어온 완료 실험: 폼 없이 저장된 코칭 결과만 본다
 
   let requestSeq = 0
   async function load() {
@@ -53,7 +61,17 @@ export function useExperimentRetro() {
       const data = await getExperiment(id.value)
       if (seq !== requestSeq) return
       // 진행 중이 아니면 회고를 쓸 수 없다. 상세 화면(S-14)이 상태별로 안내한다.
-      if (data.status !== 'IN_PROGRESS') {
+      const entry = retroEntry(data.status, aiJobId.value)
+      if (entry === 'result') {
+        const opened = await openSavedCoaching(data.id)
+        if (seq !== requestSeq) return
+        if (opened) {
+          experiment.value = data
+          viewOnly.value = true
+          return
+        }
+      }
+      if (entry !== 'input') {
         router.replace({ name: 'ExperimentDetail', params: { id: id.value } })
         return
       }
@@ -72,9 +90,21 @@ export function useExperimentRetro() {
     }
   }
 
-  // 다른 실험으로 바뀌면 입력·저장 결과·AI 요청을 모두 비운다. 화면과 저장 대상이 어긋나지 않게 한다.
+  // 알림이 가리킨 코칭 작업을 읽는다. 없거나(404) 이 실험의 RETRO 작업이 아니면 false.
+  async function openSavedCoaching(experimentId: number): Promise<boolean> {
+    try {
+      return await ai.open(Number(aiJobId.value), 'RETRO', { experimentId }, (job) =>
+        isRetroJobOf(job, experimentId),
+      )
+    } catch (e) {
+      if (toApiError(e).status === 404) return false
+      throw e
+    }
+  }
+
+  // 다른 실험(또는 다른 알림 작업)으로 바뀌면 입력·저장 결과·AI 요청을 모두 비운다. 화면과 저장 대상이 어긋나지 않게 한다.
   watch(
-    id,
+    [id, aiJobId],
     () => {
       if (route.name !== 'ExperimentRetro') return
       Object.assign(form, emptyForm())
@@ -83,6 +113,7 @@ export function useExperimentRetro() {
       requestId.value = null
       saved.value = false
       conflict.value = ''
+      viewOnly.value = false
       experiment.value = null
       ai.cancel()
       load()
@@ -198,6 +229,7 @@ export function useExperimentRetro() {
     saving,
     saved,
     conflict,
+    viewOnly,
     load,
     save,
     clearError,

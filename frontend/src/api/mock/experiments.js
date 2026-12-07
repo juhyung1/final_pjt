@@ -275,6 +275,7 @@ export function retroCoachingResult(experimentId) {
   const e = experiments.find((item) => item.id === Number(experimentId))
   const evidenceIds = e ? (COACHING_EVIDENCE[e.jobRoleId] ?? []).map((id) => `EXP-${id}`) : []
   return {
+    experimentId: Number(experimentId),
     summary: '(가짜 코칭) 회고를 남긴 덕분에 이 직무에서 해본 일이 근거로 더 또렷해졌어요.',
     claims: [
       {

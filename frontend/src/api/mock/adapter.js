@@ -70,17 +70,19 @@ const jobsByKey = new Map() // Idempotency-Key → id
 
 function jobView(job) {
   const elapsed = Date.now() - job.startedAt
-  if (elapsed < PENDING_MS) return { id: job.id, status: 'PENDING' }
-  if (elapsed < FINISH_MS) return { id: job.id, status: 'RUNNING' }
+  if (elapsed < PENDING_MS) return { id: job.id, feature: job.feature, status: 'PENDING' }
+  if (elapsed < FINISH_MS) return { id: job.id, feature: job.feature, status: 'RUNNING' }
   if (job.fail) {
     return {
       id: job.id,
+      feature: job.feature,
       status: 'FAILED',
       error: { code: 'AI_JOB_FAILED', message: '테스트용 실패 응답이에요.' },
     }
   }
   return {
     id: job.id,
+    feature: job.feature,
     status: 'SUCCEEDED',
     // 브리핑은 분석별, 회고 코칭은 실험별 가짜 결과, 나머지는 공통 문구
     result:

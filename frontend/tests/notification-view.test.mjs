@@ -53,8 +53,102 @@ test('이동 경로는 targetType 으로 만들고 모르는 값은 null 이다'
   assert.equal(notificationTarget({ targetType: 'USER', targetId: 15 }), '/users/15')
   assert.equal(notificationTarget({ targetType: 'TEAM', targetId: 2 }), '/team')
   assert.equal(notificationTarget({ targetType: 'POSTING', targetId: 9 }), '/postings/9')
-  assert.equal(notificationTarget({ targetType: 'AI_JOB', targetId: 31 }), '/analysis')
   assert.equal(notificationTarget({ targetType: 'UNKNOWN', targetId: 1 }), null)
+})
+
+const aiJob = (aiFeature, ids = {}) => ({
+  targetType: 'AI_JOB',
+  targetId: 31,
+  aiFeature,
+  postingId: null,
+  experienceId: null,
+  experimentId: null,
+  ...ids,
+})
+
+test('AI 작업 알림은 aiFeature 별 결과 화면으로 간다', () => {
+  assert.equal(notificationTarget(aiJob('BRIEFING')), '/analysis')
+  assert.equal(notificationTarget(aiJob('EXPERIMENT')), '/experiments/proposals?aiJobId=31')
+  assert.equal(
+    notificationTarget(aiJob('RETRO', { experimentId: 4 })),
+    '/experiments/4/retro?aiJobId=31',
+  )
+  assert.equal(notificationTarget(aiJob('SKILL_TAG', { experienceId: 7 })), '/experiences/7')
+  assert.equal(
+    notificationTarget(aiJob('COVER_DRAFT', { postingId: 9 })),
+    '/postings/9/cover-letter?aiJobId=31',
+  )
+  assert.equal(
+    notificationTarget(aiJob('COVER_REVIEW', { postingId: 9 })),
+    '/postings/9/cover-letter?tab=review&aiJobId=31',
+  )
+  assert.equal(
+    notificationTarget(aiJob('POSTING_HELPER', { postingId: 9 })),
+    '/postings/9?aiJobId=31',
+  )
+})
+
+test('작업 id 가 숫자가 아니면 자소서·공고 도우미도 쿼리를 붙이지 않는다(첨삭은 탭만)', () => {
+  const bad = { targetId: null, postingId: 9 }
+  assert.equal(notificationTarget(aiJob('COVER_DRAFT', bad)), '/postings/9/cover-letter')
+  assert.equal(
+    notificationTarget(aiJob('COVER_REVIEW', bad)),
+    '/postings/9/cover-letter?tab=review',
+  )
+  assert.equal(notificationTarget(aiJob('POSTING_HELPER', bad)), '/postings/9')
+})
+
+test('AI 작업 알림에 필요한 id 가 null 이면 RETRO 만 실험 목록으로, 나머지는 이동 없음이다', () => {
+  assert.equal(notificationTarget(aiJob('RETRO')), '/experiments')
+  assert.equal(notificationTarget(aiJob('SKILL_TAG')), null)
+  assert.equal(notificationTarget(aiJob('COVER_DRAFT')), null)
+  assert.equal(notificationTarget(aiJob('COVER_REVIEW')), null)
+  assert.equal(notificationTarget(aiJob('POSTING_HELPER')), null)
+})
+
+test('id 가 0 이 아니라 null 일 때만 비어 있다고 본다', () => {
+  assert.equal(
+    notificationTarget(aiJob('RETRO', { experimentId: 0 })),
+    '/experiments/0/retro?aiJobId=31',
+  )
+})
+
+test('EXPERIMENT·RETRO 는 알림의 작업 id(targetId)를 aiJobId 쿼리로 싣고, 없으면 쿼리 없이 간다', () => {
+  assert.equal(
+    notificationTarget(aiJob('EXPERIMENT', { targetId: 77 })),
+    '/experiments/proposals?aiJobId=77',
+  )
+  assert.equal(
+    notificationTarget(aiJob('RETRO', { experimentId: 4, targetId: 77 })),
+    '/experiments/4/retro?aiJobId=77',
+  )
+  assert.equal(
+    notificationTarget(aiJob('EXPERIMENT', { targetId: null })),
+    '/experiments/proposals',
+  )
+  assert.equal(
+    notificationTarget(aiJob('RETRO', { experimentId: 4, targetId: undefined })),
+    '/experiments/4/retro',
+  )
+  assert.equal(notificationTarget(aiJob('RETRO', { targetId: 77 })), '/experiments')
+})
+
+test('모르는 aiFeature·null aiFeature·필드가 없는 AI 알림은 이동 없음이다', () => {
+  assert.equal(notificationTarget(aiJob('EXTRACT', { postingId: 9 })), null)
+  assert.equal(notificationTarget(aiJob('SOMETHING_NEW')), null)
+  assert.equal(notificationTarget(aiJob(null)), null)
+  assert.equal(notificationTarget({ targetType: 'AI_JOB', targetId: 31 }), null)
+})
+
+test('AI_JOB 이 아닌 알림은 aiFeature·id 칸이 있어도 targetType 대로 간다', () => {
+  assert.equal(
+    notificationTarget({ targetType: 'EXPERIENCE', targetId: 7, aiFeature: 'BRIEFING' }),
+    '/experiences/7',
+  )
+  assert.equal(
+    notificationTarget({ targetType: 'POSTING', targetId: 9, postingId: 1, aiFeature: null }),
+    '/postings/9',
+  )
 })
 
 test('종류 표시는 Figma 라벨을 쓰고 모르는 종류는 기본 모양이다', () => {
