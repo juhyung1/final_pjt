@@ -1,4 +1,4 @@
-# 직무실험실 frontend
+# 핏루트 frontend
 
 Vue 3 + Vite + Pinia + Vue Router. JavaScript, Composition API(`<script setup>`).
 CSS 라이브러리는 쓰지 않고, 일반 CSS와 디자인 토큰으로 만든다.
