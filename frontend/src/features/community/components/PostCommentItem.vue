@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { COMMENT_MAX, isEdited } from '@/api/posts'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseChip from '@/components/common/BaseChip.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import PostAuthor from '@/components/community/PostAuthor.vue'
@@ -30,6 +31,7 @@ defineEmits<{
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <div class="flex min-w-0 flex-wrap items-center gap-x-2 text-label text-text-muted">
         <PostAuthor class="font-bold" :author="comment.author" />
+        <BaseChip v-if="comment.anonymousPostAuthor" tone="primary" shape="pill">글쓴이</BaseChip>
         <span v-if="isEdited(comment)">(수정됨)</span>
       </div>
       <div v-if="comment.mine && !isEditing" class="flex gap-2">
