@@ -639,7 +639,7 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 
 - S-18(직무 상세)은 AI 알림의 이동 대상이 아니다. `jobRoleId`·`snapshotId`는 이동에는 쓰지 않고 알림 문구·분류용으로 함께 준다.
 - **`RETRO` 작업 중 12/07 이전에 만든 행은 `experimentId`가 `null`**이다(`ai_job.experiment_id` 칸을 이때 추가했다). 이 알림은 실험 목록으로 이동한다. 마이그레이션은 `backend/migrations/2026-12-07-ai-job-experiment-id.sql`.
-- **지워진 대상**: `experiment_id`·`experience_id`에는 FK가 없다. 실험을 지운 뒤에도 알림의 `experimentId`는 남아 있어, 그 화면의 조회가 404를 돌려주면 프론트가 목록(`/experiments`)으로 되돌린다. 경험을 지우면 서버가 `SKILL_TAG` 작업의 `experienceId`를 `null`로 만든다(경험 삭제 때 처리, B1). 공고(`postingId`)는 `ai_job.posting_id`에 FK가 있다.
+- **지워진 대상**: `experiment_id`·`experience_id`에는 FK가 없다. 실험을 지운 뒤에도 알림의 `experimentId`는 남아 있어, 그 화면의 조회가 404를 돌려주면 화면이 "찾을 수 없어요" 안내와 목록으로 가는 버튼을 보여 준다. 경험을 지우면 서버가 `SKILL_TAG` 작업의 `experienceId`를 `null`로 만든다(경험 삭제 때 처리, B1). 공고(`postingId`)는 `ai_job.posting_id`에 FK가 있다.
 - 모르는 `aiFeature` 값(`EXTRACT` 등)이나 필요한 id가 `null`이면 화면은 "이동 없음"으로 처리한다(읽음 처리는 그대로).
 
 #### 실시간(SSE)
