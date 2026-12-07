@@ -62,6 +62,7 @@ const label = computed(() =>
           v-model:question="work.question.value"
           :posting-id="postingId"
           :posting-label="label"
+          :source-url="posting.sourceUrl"
           :limit="work.limit.value"
           :choices="work.choices.value"
           :excluded="work.excluded.value"
