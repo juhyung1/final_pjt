@@ -69,8 +69,11 @@ public class NotificationEventListener {
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(UserFollowedEvent event) {
+		// 팔로우를 취소했다가 다시 해도 새 팔로워 알림은 한 번만 간다. 팔로워와 팔로우 당한 사람 한 쌍당 알림 하나로 dedupe_key 를 정한다.
+		// 90일 정리로 이전 알림이 지워진 뒤에 다시 팔로우하면 키가 비어 있으므로 새 알림이 한 번 더 갈 수 있다.
 		guard(event, () ->
-				send(event, event.followeeId(), NotificationType.FOLLOWED, TargetType.USER, event.followerId(), event.followerId()));
+				send(event, event.followeeId(), NotificationType.FOLLOWED, TargetType.USER, event.followerId(), event.followerId(),
+						"FOLLOWED:" + event.followerId() + ":" + event.followeeId()));
 	}
 
 	// AiJobRunner 의 FAILED 변경(fail())은 트랜잭션 밖에서 일어난다(실행기 스레드에서 mapper 가 auto-commit).
