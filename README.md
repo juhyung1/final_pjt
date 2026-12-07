@@ -153,8 +153,8 @@ flowchart LR
 | S-23 | 게시판 목록 | `/community` | 공개 | F1314 |
 | S-24 | 게시글 상세 | `/community/:id` | 공개 (작성은 회원) | F1314, F1315 |
 | S-25 | 게시글 작성·수정 | `/community/new`, `/community/:id/edit` | 회원 | F1314, JL14 |
-| S-26 | 챌린지 목록 | `/challenges` | 회원 | F1312, JL13 |
-| S-27 | 챌린지 상세 | `/challenges/:id` | 회원 | F1312, F1313, JL13 |
+| S-26 | 챌린지 목록 | `/experiments/challenges` | 회원 | F1312, JL13 |
+| S-27 | 챌린지 상세 | `/experiments/challenges/:id` | 회원 | F1312, F1313, JL13 |
 | S-28 | 역할 희망 카드 | `/cards` | 회원 | JL17 |
 | S-30 | 팀 | `/team` | 회원 | JL11 |
 | S-31 | 공유 관리 | `/shares` | 회원 | JL15 |

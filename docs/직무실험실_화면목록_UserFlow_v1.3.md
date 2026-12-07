@@ -58,8 +58,8 @@
 | S-23 | 게시판 목록 | `/community?board=` | 탭: 실험 후기·멘토 Q&A·자유, 직무 필터, 검색 | `GET /posts` | 공개 | 이인지 |
 | S-24 | 게시글 상세 | `/community/:id` | 본문, 댓글 작성·수정·삭제, 멘토 표시 | `GET·DELETE /posts/{id}`, `/posts/{id}/comments`, `/comments/{id}` | 공개 (작성은 회원) | 이인지 |
 | S-25 | 게시글 작성·수정 | `/community/new`, `/community/:id/edit` | 게시판 선택, 후기면 직무 필수, 익명, 회고에서 불러오기 | `POST·PATCH /posts` | 회원 | 이인지 (후기 부분은 유예린과 공동) |
-| S-26 | 챌린지 목록 | `/community/challenges` (12/04 이동) | 진행 중 챌린지 | `GET /challenges` | 회원 | 유예린 |
-| S-27 | 챌린지 상세 | `/community/challenges/:id` (12/04 이동) | 참여·취소, 체크인·실험으로 인증, 달성도 | `GET /challenges/{id}`, `/participation`, `/certifications` | 회원 | 유예린 |
+| S-26 | 챌린지 목록 | `/experiments/challenges` (12/04 `/community/challenges`로 이동, 12/07 실험실 아래로 이동 제안) | 진행 중 챌린지 | `GET /challenges` | 회원 | 유예린 |
+| S-27 | 챌린지 상세 | `/experiments/challenges/:id` (12/04 `/community/challenges/:id`로 이동, 12/07 실험실 아래로 이동 제안) | 참여·취소, 체크인·실험으로 인증, 달성도 | `GET /challenges/{id}`, `/participation`, `/certifications` | 회원 | 유예린 |
 
 ### 1.5 운영자 (A-01 이인지 · A-02~A-04 임주형)
 
