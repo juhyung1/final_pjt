@@ -39,15 +39,16 @@ export function toSkillTagView(
 }
 
 /**
- * 수정 화면을 처음 열 때 보여 줄 낡은 추천. 추천을 받은 뒤 기록이 고쳐졌고(stale) 아직 정하지 않은(PENDING) 추천이 남아 있으면
- * 그 목록을 주고, 아니면 null 이다(null 이면 화면은 예전처럼 추천 영역을 두지 않는다).
+ * 수정 화면을 처음 열 때 보여 줄 이전 추천. 아직 정하지 않은(PENDING) 추천이 남아 있으면 그 목록을 주고, 아니면 null 이다
+ * (null 이면 화면은 "추천 받기"를 누르기 전까지 추천 영역을 두지 않는다). 알림(SKILL_TAG)에서 수정 화면으로 들어오면 이 추천이 바로 보인다.
+ * 추천을 받은 뒤 기록이 고쳐졌으면(stale) isStale 이 true 라서 화면이 안내 문구를 보이고 ✓·✕ 를 잠근다.
  * 이 화면에는 "이번 작업"이 없어서 jobId 로 거르지 않는다.
  */
-export function toStaleSkillTagView(
+export function toRestoredSkillTagView(
   raw: RawSkillTagSuggestions,
   isSelected: (competencyId: number) => boolean,
 ): SkillTagView | null {
-  if (!raw.stale || !raw.items.some((item) => item.decision === 'PENDING')) return null
+  if (!raw.items.some((item) => item.decision === 'PENDING')) return null
   return toSkillTagView(raw, isSelected)
 }
 

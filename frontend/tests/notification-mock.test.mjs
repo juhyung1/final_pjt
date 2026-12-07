@@ -42,3 +42,25 @@ test('AI 작업이 끝났다고 처음 알려 줄 때만 알림이 하나 생긴
   assert.equal(call('get', '/notifications/unread-count').data.count, 1)
   assert.equal(call('get', '/notifications', { size: 1 }).data.content[0].type, 'AI_JOB_SUCCEEDED')
 })
+
+test('mock 알림 응답은 AI 칸을 항상 싣고 AI_JOB 만 aiFeature 를 채운다', () => {
+  const all = call('get', '/notifications', { size: 50 }).data.content
+  for (const n of all) {
+    for (const key of [
+      'aiFeature',
+      'snapshotId',
+      'jobRoleId',
+      'postingId',
+      'experienceId',
+      'experimentId',
+    ])
+      assert.ok(key in n, `${key} 없음`)
+    assert.equal(n.aiFeature !== null, n.targetType === 'AI_JOB')
+  }
+  const job = { id: 88, feature: 'COVER_DRAFT', postingId: 5, body: { postingId: 5 } }
+  noteMockJobFinished(job, { status: 'SUCCEEDED' })
+  const made = call('get', '/notifications', { size: 1 }).data.content[0]
+  assert.equal(made.aiFeature, 'COVER_DRAFT')
+  assert.equal(made.postingId, 5)
+  assert.equal(made.experimentId, null)
+})

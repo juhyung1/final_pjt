@@ -7,7 +7,7 @@ import AppDropdown from './AppDropdown.vue'
 import { ACCOUNT_ITEMS } from './navMenus'
 
 // 상단바 "내 계정"(Figma 245:3629: 프로필 원 28 + 닉네임 알약) 과 펼친 메뉴.
-// Figma 에 펼친 메뉴 프레임이 없어 커뮤니티 하위 메뉴(AppDropdown)와 같은 스타일로 임시로 만들었다: 머리말(닉네임·아이디) · 이동 5개 · 로그아웃.
+// Figma 에 펼친 메뉴 프레임이 없어 같은 드롭다운(AppDropdown) 스타일로 임시로 만들었다: 머리말(닉네임·아이디) · 이동 5개 · 로그아웃.
 const auth = useAuthStore()
 const router = useRouter()
 const loggingOut = ref(false)

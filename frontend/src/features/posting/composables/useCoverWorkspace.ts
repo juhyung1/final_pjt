@@ -1,5 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { listExperiences } from '@/api/experiences'
+import { toApiError } from '@/api/http'
 import {
   coverErrorMessage,
   draftAnswerText,
@@ -12,6 +14,13 @@ import {
 } from '@/api/coverLetter'
 import { useAiJob } from '@/composables/useAiJob'
 import { experienceTitle } from '@/utils/experienceTitle'
+import {
+  coverJobKind,
+  coverResultQuestion,
+  coverTryOrder,
+  shouldResetCoverInputs,
+  type CoverJobKind,
+} from '../aiJobEntry'
 import type { HelperRef } from '@/types/posting'
 import type { RawCoverDraft, RawCoverReview } from '@/types/cover'
 
@@ -27,9 +36,16 @@ const EXPERIENCE_CHOICES = 30
 /**
  * S-32 자기소개서 작업 화면의 상태(문항 하나). 왼쪽 입력(문항·사용할 경험) → 가운데 초안/내 글(편집 가능) → 오른쪽 첨삭.
  * 초안(C1)·첨삭(C2) 요청은 버튼을 눌렀을 때만 보낸다(요청 한 번이 하루 AI 한도를 쓴다). 내가 고친 글은 저장하지 않는다(복사해서 쓴다).
+ * 알림에서 ?aiJobId= 로 들어오면 그 작업을 읽어 초안(COVER_DRAFT)은 초안 칸에, 첨삭(COVER_REVIEW)은 첨삭 칸에 보여 준다.
+ * 작업이 없거나(404) 이 공고의 자소서 작업이 아니면 빈 작업 공간 그대로 둔다. 서버 결과에 있는 문항만 입력 칸에 채운다.
  * 사용할 경험은 화면 선택이다. 일부를 뺐을 때만 요청에 experienceIds 를 실어 보내고 서버가 아직 모르면 무시한다(백엔드 추가 필요).
  */
-export function useCoverWorkspace(postingId: Ref<string>) {
+export function useCoverWorkspace(
+  postingId: Ref<string>,
+  aiJobId: Ref<string> = ref(''),
+  onOpened: (kind: CoverJobKind) => void = () => {},
+) {
+  const route = useRoute()
   const question = ref('')
   const text = ref('')
   const formError = ref('')
@@ -42,7 +58,37 @@ export function useCoverWorkspace(postingId: Ref<string>) {
   const draftBusy = computed(() => ['pending', 'running'].includes(draftJob.status.value))
   const reviewBusy = computed(() => ['pending', 'running'].includes(reviewJob.status.value))
 
+  // 알림이 가리킨 작업을 읽는다. 탭이 가리키는 쪽부터 시도하고, 종류가 다르면 다른 쪽으로 읽는다.
+  let openSeq = 0
+  async function openNotified() {
+    const id = aiJobId.value
+    if (!id) return
+    const seq = ++openSeq
+    const target = Number(postingId.value)
+    try {
+      for (const kind of coverTryOrder(route.query.tab)) {
+        const job = kind === 'review' ? reviewJob : draftJob
+        const feature = kind === 'review' ? FEATURES.review : FEATURES.draft
+        const seen: { kind: CoverJobKind | null } = { kind: null }
+        const opened = await job.open(Number(id), feature, { postingId: target }, (data) => {
+          seen.kind = coverJobKind(data, target)
+          return seen.kind === kind
+        })
+        if (seq !== openSeq) return
+        if (opened) {
+          onOpened(kind)
+          return
+        }
+        if (seen.kind === null) return // 다른 feature 이거나 다른 공고의 작업
+      }
+    } catch (e) {
+      if (seq !== openSeq) return
+      if (toApiError(e).status !== 404) formError.value = '알림의 AI 결과를 불러오지 못했어요.'
+    }
+  }
+
   onMounted(async () => {
+    openNotified()
     try {
       const page = await listExperiences({ page: 0, size: EXPERIENCE_CHOICES })
       choices.value = page.content.map((e) => ({ id: e.id, name: experienceTitle(e) }))
@@ -52,9 +98,25 @@ export function useCoverWorkspace(postingId: Ref<string>) {
   })
 
   watch(postingId, () => {
+    openSeq++
     draftJob.cancel()
     reviewJob.cancel()
     text.value = ''
+  })
+  // 같은 화면에서 다른 알림을 눌러 작업이 바뀌면 이전 작업의 결과와 입력(문항·내 글)을 비운 뒤 새 작업을 읽는다.
+  // 결과 watcher 는 문항이 비었을 때만 채우므로 먼저 비워 두지 않으면 새 결과가 이전 문항 아래 붙는다.
+  // 알림 쿼리가 사라지면(일반 진입) 같은 공고라서 입력은 두고 작업 결과만 비운다.
+  watch(aiJobId, (next, previous) => {
+    openSeq++
+    draftJob.cancel()
+    reviewJob.cancel()
+    if (shouldResetCoverInputs(previous, next)) {
+      question.value = ''
+      text.value = ''
+      formError.value = ''
+      copied.value = ''
+    }
+    openNotified()
   })
 
   const draft = computed(() =>
@@ -68,6 +130,13 @@ export function useCoverWorkspace(postingId: Ref<string>) {
     const answer = value?.answers[0]
     if (answer) text.value = draftAnswerText(answer)
   })
+  // 알림으로 연 작업이 끝나면 결과에 담긴 문항을 입력 칸에 채운다. 직접 요청할 때는 문항이 이미 있어서 건드리지 않는다.
+  watch(
+    () => draftJob.result.value ?? reviewJob.result.value,
+    (result) => {
+      if (!question.value.trim()) question.value = coverResultQuestion(result)
+    },
+  )
   const hasUngrounded = computed(
     () => draft.value?.answers[0]?.paragraphs.some((p) => !p.grounded) ?? false,
   )

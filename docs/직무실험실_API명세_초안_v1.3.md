@@ -382,7 +382,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - 구현 (W3-02, 12/02): 결정 근거는 [게시판·댓글 API 결정](inji0212/decisions/2026-12-02-게시판-댓글-API.md).
   - 권한: GET(목록·상세·댓글 목록)은 공개(비로그인 가능). 작성·수정·삭제는 회원 + CSRF. 수정·삭제는 작성자만이고 남의 글·댓글은 403 `NOT_AUTHOR`(글이 공개라 404로 숨기지 않는다). 없는 글 404 `POST_NOT_FOUND`, 없는 댓글 404 `COMMENT_NOT_FOUND`.
   - `boardType`: `REVIEW`(실험 후기) · `MENTOR_QA`(멘토 Q&A) · `FREE`(자유). 그 밖은 400 `INVALID_BOARD_TYPE`. 글쓰기·답변 자격은 제한하지 않는다(MENTOR_QA 제한 확인 필요).
-  - 작성자 `author`: `{id, nickname, mentor, withdrawn}`. 익명 글은 `author: null` + `anonymous: true`(서버가 뺀다). 탈퇴 회원은 `{id: null, nickname: "탈퇴한 사용자", mentor: false, withdrawn: true}`. `mentor`는 role이 `MENTOR`일 때 true(멘토 배지). 댓글에는 익명이 없다.
+  - 작성자 `author`: `{id, nickname, mentor, withdrawn}`. 익명 글은 `author: null` + `anonymous: true`(서버가 뺀다). 탈퇴 회원은 `{id: null, nickname: "탈퇴한 사용자", mentor: false, withdrawn: true}`. `mentor`는 role이 `MENTOR`일 때 true(멘토 배지). 댓글에는 익명 칸이 없다. 다만 익명 글(`anonymous: true`)의 글쓴이가 쓴 댓글은 글과 같이 `author: null`로 보내고, 대신 댓글 응답의 `anonymousPostAuthor: true`로 "글쓴이 댓글"임을 알린다(서버가 뺀다, F1315, 12/07 결정, Figma S-24 확정안: 화면은 "익명"과 "글쓴이" 칩). 이 값은 익명 글의 글쓴이 댓글에서만 true이고 그 밖에는 false다. 다른 사람의 댓글은 그대로 `author`를 보내고, 글을 공개로 바꾸면 그 댓글에도 작성자가 나타난다. 본인에게는 `mine: true`라 수정·삭제 버튼이 보인다.
   - `mine`(상세·댓글): 지금 보는 회원이 작성자인지. 익명 글도 작성자 본인에게는 true라 수정·삭제 버튼을 보일 수 있다. 비로그인은 false.
   - 목록: 최신순, `size` 기본 20·1~50. `keyword`는 앞뒤 공백을 지우고 제목·본문 부분 일치(`%`·`_`는 글자 그대로), 50자 이하. 400 `INVALID_PAGE`·`INVALID_KEYWORD`. 목록 행에는 본문이 없다.
   - 작성·수정 입력: title 1~100자(앞뒤 공백 제거), body 1~5000자, anonymous 기본 false. `REVIEW`인데 `jobRoleId`가 없으면 400 `JOB_ROLE_REQUIRED`, 없는 직무 404 `JOB_ROLE_NOT_FOUND`. `experimentId`는 내 `COMPLETED` 실험만: 없거나 남의 실험 404 `EXPERIMENT_NOT_FOUND`, 완료 전 409 `EXPERIMENT_NOT_COMPLETED`. 빈 칸·길이 초과는 400 `VALIDATION_FAILED`.
@@ -547,6 +547,7 @@ GET /api/shared/<token>
 - **쪽·값 검사**: `page`는 0 이상, `size`는 1~50이고 벗어나면 400 `INVALID_PAGE`(다른 목록 API와 같은 코드·범위). `page`·`size`가 숫자가 아니거나 `unreadOnly`가 `true`·`false`가 아니면 Spring 기본 형식 오류 처리로 400이고 코드는 `BAD_REQUEST`다(`GlobalExceptionHandler.handleExceptionInternal`이 상태 이름을 코드로 쓴다. 코드를 읽고 정한 것이라 구현 때 테스트로 확인한다). 새 코드는 만들지 않는다.
 - **보관 기간**: 만든 지 90일이 지난 알림은 서버가 매일 새벽 3시 30분(서울)에 지운다(`created_at` 기준, 1000건씩 나눠 지움). 지우기 전까지는 목록에 보일 수 있으므로 화면은 90일을 가정하지 않는다.
 - **마감 D-1 알림**: 서버가 매일 오전 9시(서울)에 "내일 날짜(`schedule_date`)인 내 일정(2.18)"마다 `DEADLINE_D1` 알림을 한 건 만든다(12/04 회의 결정, 일정 날짜 기준). 일정에 공고가 연결돼 있으면 `targetType=POSTING`·`targetId=공고 id`, 연결이 없으면 `targetType=SCHEDULE`·`targetId=일정 id`다. 같은 일정·같은 날짜는 `dedupe_key`(`DEADLINE_D1:{일정 id}:{날짜}`)로 한 번만 만들고, 날짜를 옮긴 일정은 새 날짜 하루 전에 다시 알린다. 일정 종류(`DEADLINE`·`INTERVIEW`·`ETC`)와 상관없이 내일 일정이면 모두 알린다. 탈퇴한 회원은 제외한다. 오전 9시가 지난 뒤에 내일 일정을 새로 만들면 그 알림은 만들어지지 않는다.
+- **중복 방지**: `FEEDBACK_ADOPTED`는 피드백 한 건당(`FEEDBACK_ADOPTED:{피드백 id}`), `FOLLOWED`는 팔로워와 팔로우 당한 사람 한 쌍당(`FOLLOWED:{팔로워 id}:{팔로우 당한 사람 id}`) 알림을 한 번만 만든다. 채택을 취소했다가 다시 하거나, 팔로우를 취소했다가 다시 해도 알림은 늘지 않는다. 90일 정리로 이전 알림이 지워진 뒤에 다시 팔로우하면 새 알림이 한 번 더 갈 수 있다.
 - **읽음 처리 시각**: `readAt`은 처음 읽은 시각이다. 이미 읽은 알림을 다시 `PATCH`해도 `readAt`을 덮어쓰지 않는다. 읽음을 되돌리는 API는 없다.
 
 #### NotificationItem
@@ -632,13 +633,13 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 | `BRIEFING` | `/analysis` | (없음) | S-10 |
 | `EXPERIMENT` | `/experiments/proposals` | (없음) | S-12 |
 | `RETRO` | `/experiments/:experimentId/retro` | `experimentId`. `null`이면 `/experiments`(실험 목록) | S-15 |
-| `SKILL_TAG` | `/experiences/:experienceId` | `experienceId` | S-08 |
+| `SKILL_TAG` | `/experiences/:experienceId/edit` | `experienceId` | S-07. 추천 칩은 수정 화면에만 있고, 화면을 열면 `GET /api/experiences/{id}/skill-tags`로 정하지 않은 추천을 바로 보여 준다(12/07 임주형과 합의) |
 | `COVER_DRAFT`·`COVER_REVIEW` | `/postings/:postingId/cover-letter` | `postingId` | S-35 |
 | `POSTING_HELPER` | `/postings/:postingId` | `postingId` | S-20 |
 
 - S-18(직무 상세)은 AI 알림의 이동 대상이 아니다. `jobRoleId`·`snapshotId`는 이동에는 쓰지 않고 알림 문구·분류용으로 함께 준다.
 - **`RETRO` 작업 중 12/07 이전에 만든 행은 `experimentId`가 `null`**이다(`ai_job.experiment_id` 칸을 이때 추가했다). 이 알림은 실험 목록으로 이동한다. 마이그레이션은 `backend/migrations/2026-12-07-ai-job-experiment-id.sql`.
-- **지워진 대상**: `experiment_id`·`experience_id`에는 FK가 없다. 실험을 지운 뒤에도 알림의 `experimentId`는 남아 있어, 그 화면의 조회가 404를 돌려주면 프론트가 목록(`/experiments`)으로 되돌린다. 경험을 지우면 서버가 `SKILL_TAG` 작업의 `experienceId`를 `null`로 만든다(경험 삭제 때 처리, B1). 공고(`postingId`)는 `ai_job.posting_id`에 FK가 있다.
+- **지워진 대상**: `experiment_id`·`experience_id`에는 FK가 없다. 실험을 지운 뒤에도 알림의 `experimentId`는 남아 있어, 그 화면의 조회가 404를 돌려주면 화면이 "찾을 수 없어요" 안내와 목록으로 가는 버튼을 보여 준다. 경험을 지우면 서버가 `SKILL_TAG` 작업의 `experienceId`를 `null`로 만든다(경험 삭제 때 처리, B1). 공고(`postingId`)는 `ai_job.posting_id`에 FK가 있다.
 - 모르는 `aiFeature` 값(`EXTRACT` 등)이나 필요한 id가 `null`이면 화면은 "이동 없음"으로 처리한다(읽음 처리는 그대로).
 
 #### 실시간(SSE)

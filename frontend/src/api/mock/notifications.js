@@ -108,6 +108,18 @@ let store = null
 let nextId = SEED.length + 1
 const notedJobs = new Set()
 
+/** 응답의 끝 여섯 칸. AI_JOB 알림이 아니면 모두 null. */
+function aiFields(aiFeature, ids = {}) {
+  return {
+    aiFeature,
+    snapshotId: ids.snapshotId ?? null,
+    jobRoleId: ids.jobRoleId ?? null,
+    postingId: ids.postingId ?? null,
+    experienceId: ids.experienceId ?? null,
+    experimentId: ids.experimentId ?? null,
+  }
+}
+
 function build() {
   const now = Date.now()
   return SEED.map(([id, type, targetType, targetId, actorNickname, message, ago, read]) => ({
@@ -120,6 +132,8 @@ function build() {
     message,
     readAt: read ? new Date(now - ago + MINUTE).toISOString() : null,
     createdAt: new Date(now - ago).toISOString(),
+    // 서버는 AI_JOB 알림에만 AI 기능과 이동용 id 를 채운다(2.15). 시드의 AI 알림은 둘 다 직무 분석이다.
+    ...aiFields(targetType === 'AI_JOB' ? 'BRIEFING' : null),
   }))
 }
 
@@ -145,6 +159,13 @@ export function noteMockJobFinished(job, view) {
     message: ok ? `${name} 결과가 준비됐어요` : `${name}을 만들지 못했어요. 다시 시도해 주세요`,
     readAt: null,
     createdAt: new Date().toISOString(),
+    ...aiFields(job.feature ?? null, {
+      snapshotId: job.snapshotId,
+      jobRoleId: job.body?.jobRoleId,
+      postingId: job.postingId ?? job.body?.postingId,
+      experienceId: job.body?.experienceId,
+      experimentId: job.experimentId,
+    }),
   })
 }
 

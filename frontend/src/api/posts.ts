@@ -98,6 +98,7 @@ function normalizeComment(item: RawComment): PostComment {
     author: normalizeAuthor(item.author),
     body: item.body ?? '',
     mine: item.mine === true,
+    anonymousPostAuthor: item.anonymousPostAuthor === true,
     createdAt: item.createdAt ?? null,
     updatedAt: item.updatedAt ?? null,
   }

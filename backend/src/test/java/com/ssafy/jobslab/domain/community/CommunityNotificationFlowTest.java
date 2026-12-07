@@ -104,6 +104,32 @@ class CommunityNotificationFlowTest {
         assertThat(received(follower.id(), NotificationType.FOLLOWED)).isZero();
     }
 
+    @Test void 팔로우를_취소했다가_다시_해도_FOLLOWED_알림은_한_건이다() {
+        Member follower = member(), followee = member();
+
+        follows.follow(follower.auth(), followee.id());
+        follows.unfollow(follower.auth(), followee.id());
+        follows.follow(follower.auth(), followee.id());
+
+        assertThat(received(followee.id(), NotificationType.FOLLOWED)).isEqualTo(1);
+        assertThat(db.queryForObject("SELECT dedupe_key FROM notification WHERE user_id=? AND type='FOLLOWED'", String.class, followee.id()))
+                .isEqualTo("FOLLOWED:" + follower.id() + ":" + followee.id());
+    }
+
+    @Test void 다른_사람이_팔로우하면_따로_알림이_가고_지워진_알림은_다시_팔로우하면_다시_간다() {
+        Member follower = member(), other = member(), followee = member();
+        follows.follow(follower.auth(), followee.id());
+        follows.follow(other.auth(), followee.id());
+        assertThat(received(followee.id(), NotificationType.FOLLOWED)).isEqualTo(2);
+
+        // 90일 정리처럼 이전 알림이 지워진 뒤에는 같은 팔로워가 다시 팔로우하면 알림이 새로 간다.
+        db.update("DELETE FROM notification WHERE user_id=? AND actor_id=?", followee.id(), follower.id());
+        follows.unfollow(follower.auth(), followee.id());
+        follows.follow(follower.auth(), followee.id());
+
+        assertThat(received(followee.id(), NotificationType.FOLLOWED)).isEqualTo(2);
+    }
+
     @Test void 팔로우가_롤백되면_알림이_없다() {
         Member follower = member(), followee = member();
 
