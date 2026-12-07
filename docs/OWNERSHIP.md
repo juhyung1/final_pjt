@@ -83,6 +83,7 @@
 | WT-01 담당 범위 표 갱신·metrics.md 출처 확인 (12/07) | [양식](ares-0410/WT-01-기능-테스트-양식.md) · [metrics.md](ares-0410/metrics.md) | [변경 기록](ares-0410/changes/2026-12-07-WT-01-담당-수치-확인.md) |
 | WT-01 담당 범위 확정 (12/07) | [양식](ares-0410/WT-01-기능-테스트-양식.md) | [변경 기록](ares-0410/changes/2026-12-07-WT-01-담당-확정.md) |
 | WT-01 JL17 확인 범위 (12/07) | [양식](ares-0410/WT-01-기능-테스트-양식.md) | [변경 기록](ares-0410/changes/2026-12-07-WT-01-JL17-확인-범위.md) |
+| WBS 정리: W3-01 완료 (12/07) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-07-WBS-W3-01-완료.md) |
 | 비기능 NF1305·NF1306 (권한·세션·CSRF 교차 테스트, WT-02) | [SecurityCrossTest.java](../backend/src/test/java/com/ssafy/jobslab/global/SecurityCrossTest.java) · [SecurityConfig.java](../backend/src/main/java/com/ssafy/jobslab/global/config/SecurityConfig.java) | [검증 기록](inji0212/changes/2026-12-03-권한-세션-CSRF-교차-테스트.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-03-교차-테스트-실패와-격리.md) |
 | 비기능 NF1303 (목록·검색 p95 측정 준비, WT-03. 공식 측정은 12/15~17) | [nf1303_p95.py](../data/perf/nf1303_p95.py) · [nf1303-seed.sql](../data/perf/nf1303-seed.sql) · [nf1303-cleanup.sql](../data/perf/nf1303-cleanup.sql) | [측정 준비·사전 측정](inji0212/changes/2026-12-05-WT-03-NF1303-p95-측정-준비.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-05-WT-03-시드-임시표-1137.md) |
 | 비기능 NF1302 (화면 폭·키보드) | [base.css](../frontend/src/styles/base.css) | [1차 점검](ares-0410/changes/2026-12-02-NF1302-화면폭-키보드-점검.md) |
