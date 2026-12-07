@@ -76,6 +76,8 @@
 | 2026-12-07 | WT-01 NF1307 점검 스크립트 (저장소 키·로그 평문·DB 해시 3건, 이인지 님 최종 실행용) | [변경](changes/2026-12-07-WT-01-NF1307-점검-스크립트.md) |
 | 2026-12-07 | WT-01 담당 조정(JL13·NF1309 임주형, NF1307 이인지 실행), 브라우저 확인 5건 처리, 동결 뒤 첨삭 v2·문항 여러 개 분담 | [결정](decisions/2026-12-07-WT-01-담당-조정과-동결-뒤-분담.md) |
 | 2026-12-07 | 핏루트 표기 (README 제목·프로젝트명, Swagger 제목, backend·frontend README) | [변경](changes/2026-12-07-핏루트-표기.md) |
+| 2026-12-07 | 최종 테스트 준비: Docker 새 DB(3307)·커리어넷 동기화, ALIO 상세 API 확인(목록에 본문 있음), 평가용 20건 추출 F1 사전 실행(0.755) | [변경](changes/2026-12-07-최종-테스트-준비-Docker-ALIO-F1.md) |
+| 2026-12-07 | 동결 뒤 기능 설계 초안 (챗봇 API·알림 SSE 전환·집계 API, 팀 결정 대기) | [결정](decisions/2026-12-07-동결-뒤-기능-설계-초안.md) |
 
 ## 남은 일
 
@@ -83,7 +85,7 @@
 |---|---|---|
 | 팀원 로컬 MySQL | `ALTER TABLE ai_job ADD COLUMN posting_id BIGINT NULL AFTER job_role_id, ADD FOREIGN KEY (posting_id) REFERENCES job_posting(id);` (W2-09) | - |
 | 12/17~19 | 평가용 공고 6번 정답은 임주형 단독 라벨(12/03 평가 전 노출): [노출 기록](../../data/eval/extract_gold/README.md#평가-전-노출-기록) | 유예린 (12/03) |
-| 12/17~19 | 평가용 20건 공고 추출 F1 (05 문서 4.2). 정답 양식·채점 스크립트 준비됨: [정답 README](../../data/eval/extract_gold/README.md) | - |
+| 12/17~19 | 평가용 20건 공고 추출 F1 (05 문서 4.2). 정답 양식·채점 스크립트 준비됨: [정답 README](../../data/eval/extract_gold/README.md) 12/07 사전 실행 F1 0.755. 공식 실행은 날짜 붙인 새 폴더에 3회 평균: [준비 기록](changes/2026-12-07-최종-테스트-준비-Docker-ALIO-F1.md#3-평가용-20건-추출-f1-사전-실행) | - |
 
 ## 트러블슈팅
 
