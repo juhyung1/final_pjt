@@ -73,7 +73,7 @@ test('AI 작업 알림은 aiFeature 별 결과 화면으로 간다', () => {
     notificationTarget(aiJob('RETRO', { experimentId: 4 })),
     '/experiments/4/retro?aiJobId=31',
   )
-  assert.equal(notificationTarget(aiJob('SKILL_TAG', { experienceId: 7 })), '/experiences/7')
+  assert.equal(notificationTarget(aiJob('SKILL_TAG', { experienceId: 7 })), '/experiences/7/edit')
   assert.equal(
     notificationTarget(aiJob('COVER_DRAFT', { postingId: 9 })),
     '/postings/9/cover-letter?aiJobId=31',

@@ -117,7 +117,7 @@ function aiJobTarget(
         ? `/experiments/${item.experimentId}/retro${aiJobQuery(item.targetId)}`
         : '/experiments'
     case 'SKILL_TAG':
-      return item.experienceId != null ? `/experiences/${item.experienceId}` : null
+      return item.experienceId != null ? `/experiences/${item.experienceId}/edit` : null
     case 'COVER_DRAFT':
       return item.postingId != null
         ? `/postings/${item.postingId}/cover-letter${aiJobQuery(item.targetId)}`
