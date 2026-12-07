@@ -1,0 +1,6 @@
+api,path,auth,total,n,min,avg,p50,p95,max,pass
+postings-keyword,/api/postings?keyword=Backend&jobRoleId=1&sort=deadline&page=0&size=20,공개,128,100,12.0,29.7,31.0,34.8,39.6,True
+postings-skill,/api/postings?skillId=125&requirementType=REQUIRED&career=NEWCOMER&sort=latest&page=0&size=20,공개,66,100,11.9,23.6,27.4,34.9,38.1,True
+postings-recommended,/api/postings?sort=recommended&page=0&size=20,회원,988,100,51.9,71.2,72.5,85.5,97.0,True
+posts-keyword,/api/posts?keyword=%EB%A9%B4%EC%A0%91&page=0&size=20,공개,200,100,10.0,24.1,30.4,34.1,37.0,True
+experiences-list,/api/experiences?type=PROJECT&page=0&size=20,회원,250,100,39.4,58.1,60.8,70.4,85.3,True
