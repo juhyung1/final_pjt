@@ -90,6 +90,7 @@
 | 2026-12-05 | 내 일정 (WD-05, JL20) | `GET·POST /api/schedules`·`PATCH·DELETE /api/schedules/{id}`(종류 3개·제목 100자·날짜·시각 선택·메모 500자·공고 연결 선택, 날짜 범위 조회는 366일까지, 한 사람 500개, PATCH는 통째로 바꾸기, 남의 일정은 404), S-34 `/schedules`(달 단위 날짜별 목록·입력창·삭제 확인, S-21에 "내 일정 보기" 링크), mock. 탈퇴 때 일정 삭제(`WithdrawalService` +2줄), 분석·AI는 `user_schedule`을 읽지 않음(허용 목록 테스트). 실제 MySQL에서 45개 확인(동시 POST 12번 5xx 없음) | [변경](changes/2026-12-05-JL20-내-일정.md) |
 | 2026-12-05 | GitHub 계정 연결 (WD-01, JL16b) | `GET·DELETE /api/github/connection`·`POST /api/github/connection/start`·`GET /api/github/callback`(OAuth, 토큰은 저장하지 않고 범위 없이 로그인 이름만 읽음, `state` 256비트·10분·한 번만, 이미 연결이면 409·바꿔치기 없음, 같은 계정 동시 연결은 한 명만 `ACCOUNT_IN_USE`), S-33 `/github`(상태·연결·해제·승인 결과 띠·준비 중 안내), `ExternalApiKeyChecker`에 이름 3개, mock. 가짜 GitHub 서버로 시험하고 로그·DB에 토큰이 없음을 확인. 실제 GitHub 앱·MySQL 확인은 아직 못 함(유예린 확인 필요) | [변경](changes/2026-12-05-JL16b-GitHub-연결.md) · [설계](decisions/2026-12-04-JL15-JL16-설계.md) |
 | 2026-12-05 | WT-01 기능 테스트 기록 양식 | 요구사항 ID별 테스트를 팀이 같은 표로 쓰도록 양식(8칸·캡처 규칙·일정·담당 범위)을 만듦. WBS WT-01 산출물에 링크, 상태는 대기 그대로. 코드 변경 없음 | [양식](WT-01-기능-테스트-양식.md) · [변경](changes/2026-12-05-WT-01-테스트-양식.md) |
+| 2026-12-07 | WT-01 담당 범위·metrics.md 출처 확인 | 담당 범위 표에 이인지 20개 ID를 넣고 미배정을 7개로 줄임(NF1307·NF1309는 임주형 행과 겹쳐 확인 필요). metrics.md 14행을 출처 기록·PR과 맞춰 NF1302 구분(공식→사전)과 JL15 새 테스트 건수 표기를 고침. 코드 변경 없음 | [변경](changes/2026-12-07-WT-01-담당-수치-확인.md) |
 
 ## 트러블슈팅
 
