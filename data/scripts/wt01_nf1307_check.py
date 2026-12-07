@@ -111,11 +111,13 @@ def check_logs(logs, env: dict, passwords):
     total_hits = 0
     pattern_hits = 0
     read = 0
+    missing = []
     for log in logs:
         p = Path(log)
         if not p.is_file():
-            print(f"    로그 파일 없음: {p.name}")
-            return None
+            # 없는 파일이 있어도 나머지 로그는 끝까지 본다. 이미 찾은 평문이 미완료에 가려지지 않게 한다.
+            missing.append(p.name)
+            continue
         data = p.read_bytes()
         read += 1
         for name, needle in needles.items():
@@ -127,12 +129,21 @@ def check_logs(logs, env: dict, passwords):
     ok = total_hits == 0 and pattern_hits == 0
     print(f"[2] 로그 검사: 로그 {read}개, 검색 값 {len(needles)}개(.env {len(usable)}개 + 테스트 비밀번호 {len(passwords)}개, 짧은 .env 값 {skipped}개 제외)")
     print(f"    평문이 들어 있는 (값, 로그) 쌍 {total_hits}건, 키 패턴 {pattern_hits}건")
-    if ok and not passwords:
+    if missing:
+        print(f"    로그 파일 없음 {len(missing)}개: {', '.join(missing)}")
+    if not ok:
+        # 찾은 노출이 있으면 다른 입력이 빠졌어도 실패가 먼저다.
+        print("    결과: 실패")
+        return False
+    if missing or read == 0:
+        print("    결과: 미완료(없는 로그 파일이 있어 전부 검사하지 못함)")
+        return None
+    if not passwords:
         # 시나리오 WT01-NF1307-02 는 테스트 회원 비밀번호 평문 검사가 핵심이라, 비밀번호 없이 통과로 보지 않는다.
         print("    결과: 미완료(테스트 회원 비밀번호를 WT_TEST_PASSWORDS 나 --password 로 주지 않아 그 평문은 검사하지 못함)")
         return None
-    print(f"    결과: {'통과' if ok else '실패'}")
-    return ok
+    print("    결과: 통과")
+    return True
 
 
 def db_endpoint(env: dict, host: str, port: str, db: str):
@@ -154,7 +165,7 @@ def check_db(env: dict, db: str, mysql: str, host: str = "", port: str = ""):
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(f'[client]\nuser={user}\npassword="{pw}"\nhost={host}\nport={port}\n')
         out = subprocess.run(
-            [exe, f"--defaults-extra-file={cfg}", "-N", "-B", db, "-e", "SELECT password_hash FROM users"],
+            [exe, f"--defaults-extra-file={cfg}", "-N", "-B", db, "-e", "SELECT status, password_hash FROM users"],
             capture_output=True, text=True,
         )
     finally:
@@ -162,14 +173,18 @@ def check_db(env: dict, db: str, mysql: str, host: str = "", port: str = ""):
     if out.returncode != 0:
         print(f"[3] DB 검사: 조회 실패(접속 {host}:{port}, DB 이름 확인)")
         return None
-    # 빈 문자열 해시도 한 행으로 세어 평문 의심으로 본다(password_hash 는 NOT NULL 이지만 빈 문자열은 들어갈 수 있다).
-    hashes = out.stdout.splitlines()
-    good = sum(1 for h in hashes if len(h) == 60 and BCRYPT.match(h))
-    bad = len(hashes) - good
-    ok = len(hashes) > 0 and bad == 0
-    print(f"[3] DB users.password_hash: {len(hashes)}행, BCrypt($2a/$2b/$2y, 60자) {good}행, 평문 의심 {bad}행")
-    print(f"    결과: {'통과' if ok else ('실패' if hashes else '확인할 행이 없음')}")
-    return ok if hashes else None
+    # 탈퇴(WithdrawalService)는 행을 남기고 status='WITHDRAWN', password_hash='' 로 지운다. 이건 정상이라 따로 센다.
+    # 그 밖의 빈 문자열 해시는 한 행으로 세어 평문 의심으로 본다(password_hash 는 NOT NULL 이지만 빈 문자열은 들어갈 수 있다).
+    rows = [line.split("\t", 1) for line in out.stdout.splitlines()]
+    rows = [(r[0], r[1] if len(r) > 1 else "") for r in rows]
+    wiped = sum(1 for status, h in rows if status == "WITHDRAWN" and h == "")
+    checked = [h for status, h in rows if not (status == "WITHDRAWN" and h == "")]
+    good = sum(1 for h in checked if len(h) == 60 and BCRYPT.match(h))
+    bad = len(checked) - good
+    ok = len(checked) > 0 and bad == 0
+    print(f"[3] DB users.password_hash: {len(rows)}행 중 탈퇴로 지운 행 {wiped}개 제외 {len(checked)}행, BCrypt($2a/$2b/$2y, 60자) {good}행, 평문 의심 {bad}행")
+    print(f"    결과: {'통과' if ok else ('실패' if checked else '확인할 행이 없음')}")
+    return ok if checked else None
 
 
 def main():
@@ -194,7 +209,7 @@ def main():
         print("종합: 실패 있음")
         sys.exit(1)
     if any(r is None for r in results):
-        print("종합: 통과(실행 못 한 검사 있음)")
+        print("종합: 미완료(실행 못 한 검사가 있어 통과로 보지 않음)")
         sys.exit(2)
     print("종합: 3건 모두 통과")
 
