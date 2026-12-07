@@ -163,6 +163,27 @@ class NotificationStreamTest {
         assertThat(stream.connectionCount(1)).isZero();
     }
 
+    @Test void 회원의_연결을_모두_bye와_함께_닫고_다른_회원은_그대로_둔다() {
+        FakeEmitter a1 = open(1, 0), a2 = open(1, 0), other = open(2, 0);
+
+        stream.close(1, "LOGGED_OUT");
+
+        assertThat(a1.all()).endsWith("event:bye\ndata: {\"reason\":\"LOGGED_OUT\"}\n\n");
+        assertThat(a2.all()).endsWith("event:bye\ndata: {\"reason\":\"LOGGED_OUT\"}\n\n");
+        assertThat(a1.completed && a2.completed).isTrue();
+        assertThat(stream.hasConnections(1)).isFalse();
+        assertThat(other.completed).isFalse();
+        assertThat(stream.connectionCount(2)).isEqualTo(1);
+        // 다시 연결하면 새 연결로 받는다
+        open(1, 0);
+        assertThat(stream.connectionCount(1)).isEqualTo(1);
+    }
+
+    @Test void 연결이_없는_회원을_닫아도_아무_일이_없다() {
+        stream.close(9, "LOGGED_OUT");
+        assertThat(stream.hasConnections(9)).isFalse();
+    }
+
     @Test void 종료하면_모든_연결을_닫는다() {
         FakeEmitter a = open(1, 0), b = open(2, 0);
 

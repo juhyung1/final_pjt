@@ -34,6 +34,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import tools.jackson.databind.ObjectMapper;
 
+import com.ssafy.jobslab.domain.notification.service.NotificationStreamLogoutHandler;
 import com.ssafy.jobslab.global.error.ErrorResponse;
 
 /**
@@ -51,12 +52,13 @@ public class SecurityConfig {
 	private static final String[] SWAGGER_PATHS = { "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**" };
 
 	@Bean
-	public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper, JdbcTemplate db) {
+	public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper, JdbcTemplate db, NotificationStreamLogoutHandler streamLogout) {
 		http
 				.formLogin(AbstractHttpConfigurer::disable)
 				.httpBasic(AbstractHttpConfigurer::disable)
 				.logout(logout -> logout
 						.logoutUrl("/api/auth/logout")
+						.addLogoutHandler(streamLogout)
 						.logoutSuccessHandler((request, response, authentication) -> response.setStatus(HttpStatus.NO_CONTENT.value()))
 						.deleteCookies("JSESSIONID"))
 				.cors(Customizer.withDefaults())

@@ -81,4 +81,18 @@
     UPDATE notification SET read_at = CURRENT_TIMESTAMP WHERE user_id = #{userId} AND read_at IS NULL
   </update>
 
+  <!-- ===== 스케줄러 (WD-01) ===== -->
+
+  <!-- 탈퇴 회원은 일정이 이미 지워지지만(WithdrawalService) 탈퇴 직전에 겹쳐도 알림이 가지 않게 ACTIVE 만 읽는다. idx_user_schedule_date 를 쓴다. -->
+  <select id="findSchedulesOn" flushCache="true" resultType="com.ssafy.jobslab.domain.notification.dto.NotificationDtos$DeadlineSchedule">
+    SELECT s.id, s.user_id, s.posting_id
+    FROM user_schedule s JOIN users u ON u.id = s.user_id AND u.status = 'ACTIVE'
+    WHERE s.schedule_date = #{date}
+    ORDER BY s.id
+  </select>
+
+  <delete id="deleteCreatedBefore">
+    DELETE FROM notification WHERE created_at &lt; #{cutoff} LIMIT #{limit}
+  </delete>
+
 </mapper>
