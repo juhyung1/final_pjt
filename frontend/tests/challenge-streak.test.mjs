@@ -6,6 +6,8 @@ import {
   dayNumber,
   goalReached,
   lastCertifiableDate,
+  progressLabel,
+  progressValueText,
   seoulToday,
   summarizeStreak,
   visibleWeekRange,
@@ -232,4 +234,17 @@ test('자정 경계: 서울 날짜가 바뀌는 순간(UTC 15시)부터 다음 �
   const after = seoulToday(new Date('2026-12-03T15:00:00Z'))
   assert.equal(lastCertifiableDate('2026-12-20', before), '2026-12-03')
   assert.equal(lastCertifiableDate('2026-12-20', after), '2026-12-04')
+})
+
+test('S-27 달성도 글자: 목표 전·딱 맞음·초과·목표 0', () => {
+  assert.equal(progressLabel(3, 6), '3 / 6')
+  assert.equal(progressLabel(0, 6), '0 / 6')
+  assert.equal(progressLabel(6, 6), '목표 달성 · 인증 6회')
+  assert.equal(progressLabel(8, 6), '목표 달성 · 인증 8회')
+  assert.equal(progressLabel(0, 0), '0 / 0')
+  assert.equal(progressLabel(5, 0), '5 / 0')
+  assert.equal(progressValueText(3, 6), '인증 3건, 목표 6건')
+  assert.equal(progressValueText(6, 6), '목표 달성, 인증 6건')
+  assert.equal(progressValueText(8, 6), '목표 달성, 인증 8건')
+  assert.equal(progressValueText(0, 0), '인증 0건, 목표 0건')
 })

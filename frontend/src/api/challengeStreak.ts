@@ -59,6 +59,20 @@ export function goalReached(achieved: number, targetCount: number): boolean {
   return targetCount > 0 && achieved >= targetCount
 }
 
+/** S-27 달성도 글자. 목표를 채우면 "목표 달성 · 인증 8회", 아니면 "3 / 6"(목표 0 이하도 이쪽). */
+export function progressLabel(achieved: number, targetCount: number): string {
+  return goalReached(achieved, targetCount)
+    ? `목표 달성 · 인증 ${achieved}회`
+    : `${achieved} / ${targetCount}`
+}
+
+/** S-27 달성도 막대의 읽어 주는 글자(aria-valuetext). 목표를 채우면 "목표 달성, 인증 8건". */
+export function progressValueText(achieved: number, targetCount: number): string {
+  return goalReached(achieved, targetCount)
+    ? `목표 달성, 인증 ${achieved}건`
+    : `인증 ${achieved}건, 목표 ${targetCount}건`
+}
+
 /** 인증 내역 → 날짜별 건수(일 번호 → 그날 인증 건수, 기간·오늘 필터 전). 형식이 틀린 날짜는 뺀다. */
 function countByDay(certifications: StreakCertification[] | null | undefined): Map<number, number> {
   const counts = new Map<number, number>()
