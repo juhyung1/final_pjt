@@ -92,7 +92,8 @@ class AiJobNotificationTest {
 
 		assertThat(received(NotificationType.AI_JOB_SUCCEEDED)).isEqualTo(1);
 		assertThat(received(NotificationType.AI_JOB_FAILED)).isZero();
-		var row = jdbc.queryForMap("SELECT target_type,target_id,actor_id FROM notification WHERE user_id = ? AND type = 'AI_JOB_SUCCEEDED'", owner);
+		var row = jdbc.queryForMap("SELECT target_type,target_id,actor_id,message FROM notification WHERE user_id = ? AND type = 'AI_JOB_SUCCEEDED'", owner);
+		assertThat(row.get("message")).isEqualTo("직무 분석 브리핑 결과가 준비됐어요.");
 		assertThat(row.get("target_type")).isEqualTo("AI_JOB");
 		assertThat(((Number) row.get("target_id")).longValue()).isEqualTo(jobId);
 		assertThat(row.get("actor_id")).isNull();
@@ -123,6 +124,8 @@ class AiJobNotificationTest {
 		assertThat(received(NotificationType.AI_JOB_SUCCEEDED)).isZero();
 		assertThat(jdbc.queryForObject("SELECT target_id FROM notification WHERE user_id = ? AND type = 'AI_JOB_FAILED'", Long.class, owner))
 				.isEqualTo(jobId);
+		assertThat(jdbc.queryForObject("SELECT message FROM notification WHERE user_id = ? AND type = 'AI_JOB_FAILED'", String.class, owner))
+				.isEqualTo("직무 분석 브리핑 작업이 실패했어요. 다시 시도해 주세요.");
 	}
 
 	@Test

@@ -36,6 +36,13 @@ public class NotificationService {
 	// 그래서 새 트랜잭션을 연다.
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public boolean create(long recipientId, NotificationType type, TargetType targetType, long targetId, Long actorId, String dedupeKey) {
+		return create(recipientId, type, targetType, targetId, actorId, dedupeKey, NotificationMessages.of(type));
+	}
+
+	/** 문장을 직접 정해 저장한다(AI 작업 알림처럼 문장이 기능마다 다를 때). 나머지 규칙은 위와 같다. */
+	@Transactional(propagation = Propagation.REQUIRES_NEW)
+	public boolean create(long recipientId, NotificationType type, TargetType targetType, long targetId, Long actorId, String dedupeKey,
+			String message) {
 		if (actorId != null && actorId == recipientId) {
 			return false;
 		}
@@ -46,7 +53,7 @@ public class NotificationService {
 		}
 		try {
 			NotificationInsert row = new NotificationInsert(recipientId, type.name(), targetType.name(), targetId, actorId,
-					NotificationMessages.of(type), dedupeKey);
+					message, dedupeKey);
 			mapper.insert(row);
 			pushAfterCommit(recipientId, row.getId());
 			return true;

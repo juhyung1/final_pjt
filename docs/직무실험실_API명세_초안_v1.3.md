@@ -559,7 +559,7 @@ GET /api/shared/<token>
 | `targetType`, `targetId` | 알림이 가리키는 대상. 이동할 경로는 서버가 주지 않고 프론트가 이 둘로 만든다 |
 | `actorId` | 알림을 일으킨 회원 id. AI 작업·마감처럼 사람이 없으면 `null` |
 | `actorNickname` | 행위자의 지금 닉네임(`users`와 조인). 탈퇴한 회원이면 `"탈퇴한 사용자"`, `actorId`가 `null`이면 `null`. 알림 문구(`message`)에는 닉네임을 넣지 않는다 |
-| `message` | 알림을 만들 때 저장한 고정 문구(`NotificationMessages`) |
+| `message` | 알림을 만들 때 저장한 고정 문구(`NotificationMessages`). AI 작업 알림은 기능 이름이 들어간다: 성공 `○○ 결과가 준비됐어요.`, 실패 `○○ 작업이 실패했어요. 다시 시도해 주세요.` (○○: `BRIEFING` 직무 분석 브리핑 · `EXPERIMENT` 실험 제안 · `RETRO` 회고 코칭 · `SKILL_TAG` 역량 추천 · `COVER_DRAFT` 자소서 초안 · `COVER_REVIEW` 자소서 첨삭 · `POSTING_HELPER` 공고 도우미). 그 밖의 기능(`EXTRACT` 등)은 `AI 작업이 완료됐어요.` / `AI 작업이 실패했어요. 다시 시도해 주세요.` |
 | `readAt` | 읽은 시각. `null`이면 안 읽음 |
 | `createdAt` | 만든 시각 (`Asia/Seoul`, ISO-8601) |
 | `aiFeature` | `targetType`이 `AI_JOB`일 때만: 그 작업의 AI 기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`SKILL_TAG`·`COVER_DRAFT`·`COVER_REVIEW`·`POSTING_HELPER`·`EXTRACT`·그 밖의 값). 다른 알림은 `null` |
@@ -578,7 +578,7 @@ GET /api/notifications?page=0&size=20&unreadOnly=false
        "message": "새 팔로워가 생겼어요.", "readAt": "2026-12-05T09:30:00", "createdAt": "2026-12-05T09:00:00",
        "aiFeature": null, "snapshotId": null, "jobRoleId": null, "postingId": null, "experienceId": null, "experimentId": null},
       {"id": 40, "type": "AI_JOB_SUCCEEDED", "targetType": "AI_JOB", "targetId": 31, "actorId": null, "actorNickname": null,
-       "message": "AI 작업이 완료됐어요.", "readAt": null, "createdAt": "2026-12-05T08:00:00",
+       "message": "회고 코칭 결과가 준비됐어요.", "readAt": null, "createdAt": "2026-12-05T08:00:00",
        "aiFeature": "RETRO", "snapshotId": 12, "jobRoleId": 1, "postingId": null, "experienceId": null, "experimentId": 9}],
      "page": 0, "size": 20, "totalElements": 3}
 

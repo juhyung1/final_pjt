@@ -16,6 +16,7 @@ import { useAiJob } from '@/composables/useAiJob'
 import { experienceTitle } from '@/utils/experienceTitle'
 import {
   coverJobKind,
+  coverResultLimit,
   coverResultQuestion,
   coverTryOrder,
   shouldResetCoverInputs,
@@ -24,7 +25,7 @@ import {
 import type { HelperRef } from '@/types/posting'
 import type { RawCoverDraft, RawCoverReview } from '@/types/cover'
 
-/** Figma S-32 는 문항 하나·글자 수 1000자로 고정이다(서버는 문항 1~3개·100~2000자를 받는다). */
+/** Figma S-32 는 문항 하나·글자 수 1000자가 기본이다. 알림으로 연 작업 결과에 제한이 있으면 그 값을 쓴다(서버는 문항 1~3개·100~2000자를 받는다). */
 export const COVER_LIMIT = 1000
 const BLOCKING_CODES = [
   'EVAL_POSTING_LOCKED',
@@ -47,6 +48,7 @@ export function useCoverWorkspace(
 ) {
   const route = useRoute()
   const question = ref('')
+  const limit = ref(COVER_LIMIT)
   const text = ref('')
   const formError = ref('')
   const choices = ref<HelperRef[]>([])
@@ -112,6 +114,7 @@ export function useCoverWorkspace(
     reviewJob.cancel()
     if (shouldResetCoverInputs(previous, next)) {
       question.value = ''
+      limit.value = COVER_LIMIT
       text.value = ''
       formError.value = ''
       copied.value = ''
@@ -130,11 +133,14 @@ export function useCoverWorkspace(
     const answer = value?.answers[0]
     if (answer) text.value = draftAnswerText(answer)
   })
-  // 알림으로 연 작업이 끝나면 결과에 담긴 문항을 입력 칸에 채운다. 직접 요청할 때는 문항이 이미 있어서 건드리지 않는다.
+  // 알림으로 연 작업이 끝나면 결과에 담긴 문항과 글자 수 제한을 입력 칸에 채운다(결과에 제한이 없으면 기본값).
+  // 직접 요청할 때는 문항이 이미 있어서 건드리지 않는다.
   watch(
     () => draftJob.result.value ?? reviewJob.result.value,
     (result) => {
-      if (!question.value.trim()) question.value = coverResultQuestion(result)
+      if (question.value.trim()) return
+      question.value = coverResultQuestion(result)
+      limit.value = coverResultLimit(result) ?? COVER_LIMIT
     },
   )
   const hasUngrounded = computed(
@@ -150,7 +156,7 @@ export function useCoverWorkspace(
 
   function start(review: boolean, fresh: boolean) {
     const questions = [
-      { question: question.value, limit: COVER_LIMIT, text: review ? text.value : '' },
+      { question: question.value, limit: limit.value, text: review ? text.value : '' },
     ]
     formError.value = validateQuestions(questions, review)
     if (formError.value) return
@@ -196,6 +202,7 @@ export function useCoverWorkspace(
 
   return {
     question,
+    limit,
     text,
     formError,
     choices,
