@@ -14,6 +14,10 @@ public final class NotificationDtos {
 	public record FeedbackRef(long authorId, long experienceId) {
 	}
 
+	/** AI 작업의 주인과 기능(BRIEFING 등). 알림 받는 사람과 문장에 쓴다. SELECT 칸 순서를 맞춰 생성자로 채운다. */
+	public record AiJobRef(long ownerId, String feature) {
+	}
+
 	/**
 	 * 알림 한 건의 응답 모양(API 명세 2.15 NotificationItem). 목록·읽음·SSE notification 이벤트가 같은 모양을 쓴다.
 	 * SELECT 칸 순서를 맞춰 생성자로 채운다. actorNickname 은 users 와 조인한 지금 닉네임이고,

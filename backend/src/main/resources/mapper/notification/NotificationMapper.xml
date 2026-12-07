@@ -20,8 +20,8 @@
     SELECT author_id FROM post WHERE id = #{postId}
   </select>
 
-  <select id="findAiJobOwner" flushCache="true" resultType="long">
-    SELECT owner_id FROM ai_job WHERE id = #{jobId}
+  <select id="findAiJob" flushCache="true" resultType="com.ssafy.jobslab.domain.notification.dto.NotificationDtos$AiJobRef">
+    SELECT owner_id, feature FROM ai_job WHERE id = #{jobId}
   </select>
 
   <select id="lockActiveUser" flushCache="true" resultType="long">

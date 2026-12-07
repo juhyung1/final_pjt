@@ -9,6 +9,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.DeadlineSchedule;
+import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.AiJobRef;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.FeedbackRef;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.NotificationInsert;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.NotificationItem;
@@ -32,8 +33,8 @@ public interface NotificationMapper {
 	/** 글 작성자 id. */
 	Optional<Long> findPostAuthor(long postId);
 
-	/** AI 작업 주인 id. */
-	Optional<Long> findAiJobOwner(long jobId);
+	/** AI 작업 주인 id와 기능. */
+	Optional<AiJobRef> findAiJob(long jobId);
 
 	/**
 	 * 활동 중인 회원 행을 FOR UPDATE 로 잠그고 id 를 돌려준다. 없거나 탈퇴했으면 빈 값.
