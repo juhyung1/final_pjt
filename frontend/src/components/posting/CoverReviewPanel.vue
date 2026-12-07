@@ -3,14 +3,17 @@ import { computed, shallowRef } from 'vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
-import { NO_SKIPS, skipClaim, skippedIndexes } from '@/features/posting/coverClaimSkips'
+import { NO_SKIPS, skipClaim, skippedIndexes, type ClaimSkips } from '@/features/posting/coverClaimSkips'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import type { CoverClaim } from '@/types/cover'
 
 // S-32 오른쪽 "첨삭 N건"(너비 360): 카드마다 "근거 부족" 칩 · 인용(노란 왼쪽 선) · 이유 · 버튼 둘(경험 보기 / 넘기기).
 // 서버가 문장별로 짚어 준 claims 를 그대로 보여 주고, "넘기기"는 화면에서만 카드를 접는다.
+// 문항별 고칠 제안(suggestions)은 "제안" 칩 카드로 이어 붙이고 "무시"는 같은 방식으로 화면에서만 접는다(새로고침하면 다시 보인다).
+// 제안에는 원문 문장이 없어 "원문"·"반영하기"는 두지 않는다.
 interface Props {
   claims: CoverClaim[]
+  suggestions: string[]
   status: AiJobStatus
   statusError: (AiJobError & { message: string }) | null
   blocking: string
@@ -20,8 +23,13 @@ const props = defineProps<Props>()
 defineEmits<{ (e: 'retry'): void }>()
 
 // 넘긴 카드는 결과마다 따로 기억한다(다시 받으면 새 결과라 처음부터).
-const skips = shallowRef(NO_SKIPS)
+const skips = shallowRef<ClaimSkips<CoverClaim>>(NO_SKIPS)
 const skipped = computed(() => skippedIndexes(skips.value, props.claims))
+const dismissals = shallowRef<ClaimSkips<string>>(NO_SKIPS)
+const dismissed = computed(() => skippedIndexes(dismissals.value, props.suggestions))
+const hasCards = computed(
+  () => props.claims.length > 0 || props.suggestions.length > 0,
+)
 </script>
 
 <template>
@@ -43,7 +51,7 @@ const skipped = computed(() => skippedIndexes(skips.value, props.claims))
     <p v-else-if="status === 'idle'" class="text-sm text-text-muted">
       초안이나 내 글이 있으면 "첨삭 받기"로 문장마다 근거가 있는지 확인해 드려요.
     </p>
-    <p v-else-if="claims.length === 0" class="text-sm text-text-muted">
+    <p v-else-if="!hasCards" class="text-sm text-text-muted">
       짚을 문장이 없어요. 글이 경험 기록과 잘 맞아요.
     </p>
 
@@ -73,6 +81,23 @@ const skipped = computed(() => skippedIndexes(skips.value, props.claims))
           </BaseButton>
           <BaseButton variant="ghost" size="sm" @click="skips = skipClaim(skips, claims, i)">넘기기</BaseButton>
         </div>
+      </article>
+    </template>
+
+    <template v-for="(suggestion, i) in suggestions" :key="`s${i}`">
+      <article
+        v-if="!dismissed.includes(i)"
+        class="flex flex-col items-start gap-2.5 rounded-lg border border-line-card bg-surface p-4"
+      >
+        <BaseChip tone="primary" shape="pill">제안</BaseChip>
+        <p class="text-sm break-words text-ink">{{ suggestion }}</p>
+        <BaseButton
+          variant="ghost"
+          size="sm"
+          @click="dismissals = skipClaim(dismissals, suggestions, i)"
+        >
+          무시
+        </BaseButton>
       </article>
     </template>
   </section>
