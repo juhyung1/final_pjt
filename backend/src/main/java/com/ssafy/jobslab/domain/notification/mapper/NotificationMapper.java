@@ -1,11 +1,14 @@
 package com.ssafy.jobslab.domain.notification.mapper;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.DeadlineSchedule;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.FeedbackRef;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.NotificationInsert;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.NotificationItem;
@@ -58,4 +61,12 @@ public interface NotificationMapper {
 
 	/** 안 읽은 본인 알림 전부를 읽음 처리하고 바꾼 건수를 돌려준다. */
 	int markAllRead(long userId);
+
+	// ---- 스케줄러 (WD-01) ----
+
+	/** schedule_date 가 date 인 일정 중 활동 중인 회원의 것. 한 번의 쿼리로 모두 읽는다. */
+	List<DeadlineSchedule> findSchedulesOn(LocalDate date);
+
+	/** created_at 이 cutoff 보다 이른 알림을 최대 limit 건 지우고 지운 건수를 돌려준다. 한 번에 오래 잠그지 않게 나눠 지운다. */
+	int deleteCreatedBefore(@Param("cutoff") LocalDateTime cutoff, @Param("limit") int limit);
 }
