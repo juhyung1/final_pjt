@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { progressLabel, progressValueText } from '@/api/challengeStreak'
 import { formatShortRange } from '@/utils/shortDate'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
@@ -7,7 +8,7 @@ import ChallengeImage from '@/components/challenge/ChallengeImage.vue'
 import type { ChallengeAction, ChallengeDetail, Progress } from '@/types/challenge'
 
 // S-27 상세 위쪽: 이미지 칸(360×200) 옆에 "챌린지 · 직무" 줄, 제목, 설명, 기간·목표·참여 중 칩,
-// 참여 중이면 달성도 막대("4 / 7"), 그리고 참여하기·참여 취소 버튼과 안내. 변경 요청이 진행 중이면(isBusy) 버튼을 잠근다.
+// 참여 중이면 달성도 막대("4 / 7", 목표를 채우면 "목표 달성 · 인증 8회"), 그리고 참여하기·참여 취소 버튼과 안내. 변경 요청이 진행 중이면(isBusy) 버튼을 잠근다.
 interface Props {
   challenge: ChallengeDetail
   isJoined: boolean
@@ -50,7 +51,7 @@ const barWidth = computed(() => `${Math.max(0, Math.min(100, progress?.rate ?? 0
       <div v-if="isJoined && progress" class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between text-label">
           <span class="font-bold text-ink">달성도</span>
-          <span class="font-bold text-primary-700">{{ progress.achieved }} / {{ progress.targetCount }}</span>
+          <span class="font-bold text-primary-700">{{ progressLabel(progress.achieved, progress.targetCount) }}</span>
         </div>
         <div
           class="h-2.5 overflow-hidden rounded-full bg-neutral-100"
@@ -59,7 +60,7 @@ const barWidth = computed(() => `${Math.max(0, Math.min(100, progress?.rate ?? 0
           aria-valuemin="0"
           :aria-valuemax="progress.targetCount"
           :aria-valuenow="Math.min(progress.achieved, progress.targetCount)"
-          :aria-valuetext="`인증 ${progress.achieved}건, 목표 ${progress.targetCount}건`"
+          :aria-valuetext="progressValueText(progress.achieved, progress.targetCount)"
         >
           <div
             class="h-full rounded-full bg-primary-600 transition-all duration-300"
