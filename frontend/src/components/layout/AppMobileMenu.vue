@@ -7,14 +7,12 @@ import { cn } from '@/utils/cn'
 import {
   ACCOUNT_ITEMS,
   ADMIN_MENU,
-  COMMUNITY_ITEMS,
   MENUS,
   isMenuActive,
-  pathMatches,
 } from './navMenus'
 
 // 모바일 상단바(Figma "모바일 / 상단바")의 메뉴 버튼이 여는 전체 메뉴. Figma 에 펼친 모양이 없어 임시로 만들었다:
-// 메인 메뉴 · 커뮤니티 · 내 계정 이동(회원) 또는 로그인·회원가입(비회원) · 로그아웃.
+// 메인 메뉴(커뮤니티 포함) · 내 계정 이동(회원) 또는 로그인·회원가입(비회원) · 로그아웃.
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
@@ -52,15 +50,6 @@ async function onLogout() {
             @click="$emit('close')"
           >
             {{ menu.label }}
-          </RouterLink>
-        </li>
-        <li v-for="item in COMMUNITY_ITEMS" :key="item.to">
-          <RouterLink
-            :to="item.to"
-            :class="itemClass(pathMatches(route.path, [item.to]))"
-            @click="$emit('close')"
-          >
-            커뮤니티 · {{ item.title }}
           </RouterLink>
         </li>
       </ul>

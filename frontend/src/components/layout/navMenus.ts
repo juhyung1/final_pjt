@@ -18,20 +18,18 @@ export interface TabItem extends NavMenu {
   icon: IconName
 }
 
+// 커뮤니티는 펼침 없이 게시판(`/community`)으로 바로 간다. 챌린지는 실험실(`/experiments/challenges`) 탭이라 여기에 없다.
+export const COMMUNITY_MATCH = ['/community']
+
 export const MENUS: NavMenu[] = [
   { label: '홈', to: '/', match: [] },
   { label: '경험 기록', to: '/experiences', match: ['/experiences'] },
   { label: '직무 분석', to: '/analysis', match: ['/analysis', '/jobs', '/cards'] },
   { label: '실험실', to: '/experiments', match: ['/experiments'] },
   { label: '채용 공고', to: '/postings', match: ['/postings', '/scraps', '/schedules'] },
+  { label: '커뮤니티', to: '/community', match: COMMUNITY_MATCH },
 ]
 export const ADMIN_MENU: NavMenu = { label: '운영', to: '/admin/postings', match: ['/admin'] }
-export const COMMUNITY_MATCH = ['/community']
-
-// Figma "상단바 / 커뮤니티 하위 메뉴"
-export const COMMUNITY_ITEMS: NavLinkItem[] = [
-  { to: '/community', title: '게시판', description: '자유 글·질문' },
-]
 
 // Figma "상단바 / 내 계정" 은 알약 하나뿐이고 펼친 메뉴 프레임이 없다. 지금 경로가 있는 화면을 모아 임시로 만들었다.
 export const ACCOUNT_ITEMS: NavLinkItem[] = [

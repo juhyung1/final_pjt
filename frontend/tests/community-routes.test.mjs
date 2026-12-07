@@ -3,7 +3,6 @@ import test from 'node:test'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { communityRoutes } from '../src/router/communityRoutes.ts'
 import {
-  COMMUNITY_ITEMS,
   COMMUNITY_MATCH,
   MENUS,
   isMenuActive,
@@ -111,13 +110,29 @@ test('로그인이 필요한 화면 표시는 그대로다', () => {
 
 test('챌린지는 커뮤니티 메뉴가 아니라 실험실 메뉴에서 강조된다', () => {
   const lab = MENUS.find((m) => m.label === '실험실')
+  const community = MENUS.find((m) => m.label === '커뮤니티')
   for (const path of ['/experiments/challenges', '/experiments/challenges/7']) {
     assert.equal(isMenuActive(lab, path), true, path)
+    assert.equal(isMenuActive(community, path), false, path)
     assert.equal(pathMatches(path, COMMUNITY_MATCH), false, path)
   }
+})
+
+test('커뮤니티는 펼침 없이 게시판으로 바로 가는 메뉴 링크다', () => {
+  const community = MENUS.find((m) => m.label === '커뮤니티')
+  assert.equal(community.to, '/community')
+  assert.deepEqual(community.match, COMMUNITY_MATCH)
+  // 챌린지는 헤더 메뉴에 따로 없다
   assert.equal(
-    COMMUNITY_ITEMS.some((i) => i.to.includes('challenges')),
+    MENUS.some((m) => m.to.includes('challenges')),
     false,
   )
-  assert.equal(pathMatches('/community/15', COMMUNITY_MATCH), true)
+  for (const path of ['/community', '/community/12', '/community/new', '/community/12/edit']) {
+    assert.equal(isMenuActive(community, path), true, path)
+  }
+  // 다른 메뉴는 커뮤니티 아래 경로에서 강조되지 않는다
+  for (const menu of MENUS.filter((m) => m !== community)) {
+    assert.equal(isMenuActive(menu, '/community/12'), false, menu.label)
+  }
+  assert.equal(isMenuActive(community, '/communityx'), false)
 })

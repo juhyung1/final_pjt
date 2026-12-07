@@ -5,7 +5,7 @@ import { useDismissible } from '@/composables/useDismissible'
 import { cn } from '@/utils/cn'
 import type { NavLinkItem } from './navMenus'
 
-// 상단바 드롭다운. Figma "상단바 / 커뮤니티 하위 메뉴"(r12, 안쪽 여백 8, 항목 안쪽 여백 12×8, 그림자 shadow/md)를 따른다.
+// 상단바 드롭다운. Figma "상단바 / 커뮤니티 하위 메뉴"(r12, 지금은 내 계정 메뉴만 씀, 안쪽 여백 8, 항목 안쪽 여백 12×8, 그림자 shadow/md)를 따른다.
 // 트리거 안은 기본 슬롯, 패널 위에 덧붙일 것(내 계정 머리말)은 header 슬롯, 아래에 덧붙일 것(로그아웃 같은 동작)은 footer 슬롯으로 넘긴다.
 // 바깥 클릭·Esc 로 닫히고(Esc 는 트리거로 포커스를 돌려 준다), 항목을 누르면 닫힌다.
 interface Props {
