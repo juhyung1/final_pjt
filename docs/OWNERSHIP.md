@@ -80,6 +80,7 @@
 | WBS 정리: W3-05 완료 (12/06) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-06-WBS-W3-05-완료.md) |
 | WP-04 설계 문서에 최근 머지 반영 (12/05: 탈퇴 삭제 범위·ERD ⑧·유스케이스 목록) | [01_요구사항정의서.md](01_요구사항정의서.md) · [02_UseCase.md](02_UseCase.md) · [ERD 초안](직무실험실_ERD_초안_v1.3.md) | [변경 기록](ares-0410/changes/2026-12-05-WP-04-최근-기능-설계-문서-반영.md) |
 | WT-01 기능 테스트 기록 양식 (12/05) | [03_WBS_Gantt.md](03_WBS_Gantt.md) · [양식](ares-0410/WT-01-기능-테스트-양식.md) | [변경 기록](ares-0410/changes/2026-12-05-WT-01-테스트-양식.md) |
+| WT-01 담당 범위 표 갱신·metrics.md 출처 확인 (12/07) | [양식](ares-0410/WT-01-기능-테스트-양식.md) · [metrics.md](ares-0410/metrics.md) | [변경 기록](ares-0410/changes/2026-12-07-WT-01-담당-수치-확인.md) |
 | 비기능 NF1305·NF1306 (권한·세션·CSRF 교차 테스트, WT-02) | [SecurityCrossTest.java](../backend/src/test/java/com/ssafy/jobslab/global/SecurityCrossTest.java) · [SecurityConfig.java](../backend/src/main/java/com/ssafy/jobslab/global/config/SecurityConfig.java) | [검증 기록](inji0212/changes/2026-12-03-권한-세션-CSRF-교차-테스트.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-03-교차-테스트-실패와-격리.md) |
 | 비기능 NF1303 (목록·검색 p95 측정 준비, WT-03. 공식 측정은 12/15~17) | [nf1303_p95.py](../data/perf/nf1303_p95.py) · [nf1303-seed.sql](../data/perf/nf1303-seed.sql) · [nf1303-cleanup.sql](../data/perf/nf1303-cleanup.sql) | [측정 준비·사전 측정](inji0212/changes/2026-12-05-WT-03-NF1303-p95-측정-준비.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-05-WT-03-시드-임시표-1137.md) |
 | 비기능 NF1302 (화면 폭·키보드) | [base.css](../frontend/src/styles/base.css) | [1차 점검](ares-0410/changes/2026-12-02-NF1302-화면폭-키보드-점검.md) |
