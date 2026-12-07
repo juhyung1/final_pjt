@@ -197,11 +197,11 @@ public class PostService {
 		return Author.of(r.anonymous(), r.authorId(), r.authorNickname(), r.authorRole(), r.authorStatus());
 	}
 
-	/** 댓글에는 익명이 없다 (comment 테이블에 칸이 없음). 탈퇴 회원 처리만 한다. */
+	/** 댓글에는 익명 칸이 없다. 익명 글의 글쓴이가 쓴 댓글만 글과 같이 작성자를 빼고, 대신 글쓴이 댓글임을 알리는 표시(anonymousPostAuthor)를 보낸다 (F1315). 그 밖에는 탈퇴 회원 처리만 한다. */
 	private static CommentResponse comment(Long viewerId, CommentRow c) {
 		return new CommentResponse(c.id(), c.postId(),
-				Author.of(false, c.authorId(), c.authorNickname(), c.authorRole(), c.authorStatus()), c.body(),
-				viewerId != null && viewerId == c.authorId(), c.createdAt(), c.updatedAt());
+				Author.of(c.anonymousPostAuthor(), c.authorId(), c.authorNickname(), c.authorRole(), c.authorStatus()), c.body(),
+				viewerId != null && viewerId == c.authorId(), c.createdAt(), c.updatedAt(), c.anonymousPostAuthor());
 	}
 
 	private static void checkBoardType(String boardType) {

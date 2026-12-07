@@ -61,6 +61,14 @@ class NotificationStreamHttpTest {
                 .filter(c -> c.getName().equals("XSRF-TOKEN")).findFirst().orElseThrow().getValue()).orElseThrow();
     }
 
+    /** 로그인한 브라우저로 쓰기 요청을 보낸다. CSRF 토큰을 새로 받아 헤더에 싣는다. */
+    int send(HttpClient browser, String method, String path, String body) throws Exception {
+        browser.send(HttpRequest.newBuilder(uri("/api/auth/csrf")).GET().build(), HttpResponse.BodyHandlers.discarding());
+        var request = HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/json").header("X-XSRF-TOKEN", xsrf(browser))
+                .method(method, HttpRequest.BodyPublishers.ofString(body)).build();
+        return browser.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+
     /** 스트림 한 개. 받은 줄이 lines 큐에 쌓이고, 연결이 끝나면 done 이 완료된다. */
     record Stream(BlockingQueue<String> lines, HttpResponse<?> response) {
         /** 큐에서 줄을 꺼내며 want 가 나올 때까지 기다린다. 그동안 받은 줄을 돌려준다. */
@@ -141,5 +149,45 @@ class NotificationStreamHttpTest {
 
         List<String> seen = oldest.readUntil("[closed]");
         assertThat(seen).contains("event:bye").contains("data: {\"reason\":\"TOO_MANY_CONNECTIONS\"}");
+    }
+
+    // 연결이 끝나는 줄은 [closed] 또는 [error] 다. 세션이 이미 끝나 서버가 연결을 닫을 때의 ASYNC 디스패치가 인증에서 거부될 수 있기 때문이다. 확인할 것은 bye 를 받고 끝난다는 점이다.
+    @Test void 로그아웃하면_그_회원의_연결만_bye를_받고_닫힌다() throws Exception {
+        HttpClient mine = browser(), other = browser();
+        login(mine, newUser());
+        long otherId = login(other, newUser());
+        Stream mineStream = open(mine), otherStream = open(other);
+        mineStream.readUntil("data: {\"count\":0}");
+        otherStream.readUntil("data: {\"count\":0}");
+
+        assertThat(send(mine, "POST", "/api/auth/logout", "")).isEqualTo(204);
+
+        assertThat(mineStream.readUntil("[")).contains("event:bye").contains("data: {\"reason\":\"LOGGED_OUT\"}");
+        // 다른 회원의 연결은 그대로 알림을 받는다
+        notifications.create(otherId, NotificationType.FOLLOWED, TargetType.USER, 1, null, null);
+        otherStream.readUntil("data: {\"count\":1}");
+    }
+
+    @Test void 탈퇴하면_연결이_bye를_받고_닫힌다() throws Exception {
+        HttpClient browser = browser();
+        login(browser, newUser());
+        Stream stream = open(browser);
+        stream.readUntil("data: {\"count\":0}");
+
+        assertThat(send(browser, "DELETE", "/api/users/me", "{\"password\":\"password123\"}")).isEqualTo(204);
+
+        assertThat(stream.readUntil("[")).contains("event:bye").contains("data: {\"reason\":\"WITHDRAWN\"}");
+    }
+
+    @Test void 탈퇴가_실패하면_연결은_그대로다() throws Exception {
+        HttpClient browser = browser();
+        long me = login(browser, newUser());
+        Stream stream = open(browser);
+        stream.readUntil("data: {\"count\":0}");
+
+        assertThat(send(browser, "DELETE", "/api/users/me", "{\"password\":\"wrong-password\"}")).isEqualTo(400);
+
+        notifications.create(me, NotificationType.FOLLOWED, TargetType.USER, 1, null, null);
+        stream.readUntil("data: {\"count\":1}");
     }
 }
