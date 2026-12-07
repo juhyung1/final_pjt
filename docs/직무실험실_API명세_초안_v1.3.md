@@ -547,6 +547,7 @@ GET /api/shared/<token>
 - **쪽·값 검사**: `page`는 0 이상, `size`는 1~50이고 벗어나면 400 `INVALID_PAGE`(다른 목록 API와 같은 코드·범위). `page`·`size`가 숫자가 아니거나 `unreadOnly`가 `true`·`false`가 아니면 Spring 기본 형식 오류 처리로 400이고 코드는 `BAD_REQUEST`다(`GlobalExceptionHandler.handleExceptionInternal`이 상태 이름을 코드로 쓴다. 코드를 읽고 정한 것이라 구현 때 테스트로 확인한다). 새 코드는 만들지 않는다.
 - **보관 기간**: 만든 지 90일이 지난 알림은 서버가 매일 새벽 3시 30분(서울)에 지운다(`created_at` 기준, 1000건씩 나눠 지움). 지우기 전까지는 목록에 보일 수 있으므로 화면은 90일을 가정하지 않는다.
 - **마감 D-1 알림**: 서버가 매일 오전 9시(서울)에 "내일 날짜(`schedule_date`)인 내 일정(2.18)"마다 `DEADLINE_D1` 알림을 한 건 만든다(12/04 회의 결정, 일정 날짜 기준). 일정에 공고가 연결돼 있으면 `targetType=POSTING`·`targetId=공고 id`, 연결이 없으면 `targetType=SCHEDULE`·`targetId=일정 id`다. 같은 일정·같은 날짜는 `dedupe_key`(`DEADLINE_D1:{일정 id}:{날짜}`)로 한 번만 만들고, 날짜를 옮긴 일정은 새 날짜 하루 전에 다시 알린다. 일정 종류(`DEADLINE`·`INTERVIEW`·`ETC`)와 상관없이 내일 일정이면 모두 알린다. 탈퇴한 회원은 제외한다. 오전 9시가 지난 뒤에 내일 일정을 새로 만들면 그 알림은 만들어지지 않는다.
+- **중복 방지**: `FEEDBACK_ADOPTED`는 피드백 한 건당(`FEEDBACK_ADOPTED:{피드백 id}`), `FOLLOWED`는 팔로워와 팔로우 당한 사람 한 쌍당(`FOLLOWED:{팔로워 id}:{팔로우 당한 사람 id}`) 알림을 한 번만 만든다. 채택을 취소했다가 다시 하거나, 팔로우를 취소했다가 다시 해도 알림은 늘지 않는다. 90일 정리로 이전 알림이 지워진 뒤에 다시 팔로우하면 새 알림이 한 번 더 갈 수 있다.
 - **읽음 처리 시각**: `readAt`은 처음 읽은 시각이다. 이미 읽은 알림을 다시 `PATCH`해도 `readAt`을 덮어쓰지 않는다. 읽음을 되돌리는 API는 없다.
 
 #### NotificationItem
@@ -632,7 +633,7 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 | `BRIEFING` | `/analysis` | (없음) | S-10 |
 | `EXPERIMENT` | `/experiments/proposals` | (없음) | S-12 |
 | `RETRO` | `/experiments/:experimentId/retro` | `experimentId`. `null`이면 `/experiments`(실험 목록) | S-15 |
-| `SKILL_TAG` | `/experiences/:experienceId` | `experienceId` | S-08 |
+| `SKILL_TAG` | `/experiences/:experienceId/edit` | `experienceId` | S-07. 추천 칩은 수정 화면에만 있고, 화면을 열면 `GET /api/experiences/{id}/skill-tags`로 정하지 않은 추천을 바로 보여 준다(12/07 임주형과 합의) |
 | `COVER_DRAFT`·`COVER_REVIEW` | `/postings/:postingId/cover-letter` | `postingId` | S-35 |
 | `POSTING_HELPER` | `/postings/:postingId` | `postingId` | S-20 |
 
