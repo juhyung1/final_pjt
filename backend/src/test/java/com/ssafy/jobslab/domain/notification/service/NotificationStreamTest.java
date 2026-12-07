@@ -70,7 +70,8 @@ class NotificationStreamTest {
     FakeEmitter open(long user, int unread) { return (FakeEmitter) stream.open(user, () -> unread); }
 
     NotificationItem item(long id) {
-        return new NotificationItem(id, "POST_COMMENT", "POST", 7, 12L, "김멘토", "내 글에 새 댓글이 달렸어요.", null, LocalDateTime.of(2026, 12, 5, 10, 0));
+        return new NotificationItem(id, "POST_COMMENT", "POST", 7, 12L, "김멘토", "내 글에 새 댓글이 달렸어요.", null, LocalDateTime.of(2026, 12, 5, 10, 0),
+                null, null, null, null, null, null);
     }
 
     @Test void 연결하면_retry와_안_읽은_수를_그_연결에만_보낸다() {
@@ -89,7 +90,8 @@ class NotificationStreamTest {
         stream.sendUnreadCount(1, 3);
 
         String expected = "id:42\nevent:notification\ndata: {\"id\":42,\"type\":\"POST_COMMENT\",\"targetType\":\"POST\",\"targetId\":7,\"actorId\":12,"
-                + "\"actorNickname\":\"김멘토\",\"message\":\"내 글에 새 댓글이 달렸어요.\",\"readAt\":null,\"createdAt\":\"2026-12-05T10:00:00\"}\n\n";
+                + "\"actorNickname\":\"김멘토\",\"message\":\"내 글에 새 댓글이 달렸어요.\",\"readAt\":null,\"createdAt\":\"2026-12-05T10:00:00\","
+                + "\"aiFeature\":null,\"snapshotId\":null,\"jobRoleId\":null,\"postingId\":null,\"experienceId\":null,\"experimentId\":null}\n\n";
         assertThat(tab1.all()).contains(expected).endsWith("event:unread-count\ndata: {\"count\":3}\n\n");
         assertThat(tab2.all()).contains(expected).endsWith("event:unread-count\ndata: {\"count\":3}\n\n");
         assertThat(someoneElse.all()).doesNotContain("notification").doesNotContain("\"count\":3");

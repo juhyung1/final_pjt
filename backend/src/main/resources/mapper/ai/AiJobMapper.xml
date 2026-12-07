@@ -3,12 +3,12 @@
 <!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 AiJobDtos 의 record 와 맞춘다. -->
 <mapper namespace="com.ssafy.jobslab.domain.ai.mapper.AiJobMapper">
 
-  <sql id="jobColumns">id, owner_id, snapshot_id, job_role_id, posting_id, experience_id, feature, status, input_hash, idempotency_key, created_at</sql>
+  <sql id="jobColumns">id, owner_id, snapshot_id, job_role_id, posting_id, experience_id, experiment_id, feature, status, input_hash, idempotency_key, created_at</sql>
 
   <insert id="insertJob" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-    INSERT INTO ai_job (owner_id, snapshot_id, job_role_id, posting_id, experience_id, feature, status, prompt_version, model,
+    INSERT INTO ai_job (owner_id, snapshot_id, job_role_id, posting_id, experience_id, experiment_id, feature, status, prompt_version, model,
       idempotency_key)
-    VALUES (#{ownerId}, #{snapshotId}, #{jobRoleId}, #{postingId}, #{experienceId}, #{feature}, 'PENDING', #{promptVersion}, #{model}, #{idempotencyKey})
+    VALUES (#{ownerId}, #{snapshotId}, #{jobRoleId}, #{postingId}, #{experienceId}, #{experimentId}, #{feature}, 'PENDING', #{promptVersion}, #{model}, #{idempotencyKey})
   </insert>
 
   <select id="findJob" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$JobRow">

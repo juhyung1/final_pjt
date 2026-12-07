@@ -82,6 +82,50 @@ class NotificationApiTest {
                 .andExpect(jsonPath("$.content[3].actorId").doesNotExist()).andExpect(jsonPath("$.content[3].actorNickname").doesNotExist());
     }
 
+    long aiJob(long owner, String feature, String key, Long snapshot, Long jobRole, Long posting, Long experience, Long experiment) {
+        db.update("INSERT INTO ai_job(owner_id,snapshot_id,job_role_id,posting_id,experience_id,experiment_id,feature,status,idempotency_key) VALUES (?,?,?,?,?,?,?,'SUCCEEDED',?)",
+                owner, snapshot, jobRole, posting, experience, experiment, feature, key);
+        return db.queryForObject("SELECT id FROM ai_job WHERE idempotency_key=?", Long.class, key);
+    }
+
+    @Test void AI_JOB_알림은_작업의_기능과_이동용_id를_돌려주고_다른_알림은_null이다() throws Exception {
+        db.update("INSERT INTO job_posting (provider, title, company, job_role_id, career_condition, body) VALUES ('MANUAL', '테스트 공고', '테스트', 1, 'ANY', 'b')");
+        long posting = db.queryForObject("SELECT MAX(id) FROM job_posting", Long.class);
+        long tag = aiJob(me, "SKILL_TAG", "ids-tag", null, null, null, 41L, null);
+        long helper = aiJob(me, "POSTING_HELPER", "ids-helper", null, null, posting, null, null);
+        long retro = aiJob(me, "RETRO", "ids-retro", null, 1L, null, null, 52L);
+        long oldRetro = aiJob(me, "RETRO", "ids-old-retro", null, 1L, null, null, null);
+        long foreign = aiJob(other, "SKILL_TAG", "ids-foreign", null, null, null, 99L, null);
+        notification(me, "AI_JOB_SUCCEEDED", "AI_JOB", tag, null, null, "2026-12-07 10:00:00");
+        notification(me, "AI_JOB_SUCCEEDED", "AI_JOB", helper, null, null, "2026-12-07 10:01:00");
+        notification(me, "AI_JOB_SUCCEEDED", "AI_JOB", retro, null, null, "2026-12-07 10:02:00");
+        notification(me, "AI_JOB_FAILED", "AI_JOB", oldRetro, null, null, "2026-12-07 10:03:00");
+        notification(me, "AI_JOB_SUCCEEDED", "AI_JOB", foreign, null, null, "2026-12-07 10:04:00"); // 남의 작업 id 는 새지 않는다
+        notification(me, "AI_JOB_SUCCEEDED", "AI_JOB", 987654, null, null, "2026-12-07 10:05:00"); // 지워진 작업
+        notification(me, "POST_COMMENT", "POST", tag, actor, null, "2026-12-07 10:06:00"); // target_id 가 ai_job id 와 같아도 조인하지 않는다
+
+        mvc.perform(get("/api/notifications")).andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(7)))
+                .andExpect(jsonPath("$.content[6].aiFeature").value("SKILL_TAG")).andExpect(jsonPath("$.content[6].experienceId").value(41))
+                .andExpect(jsonPath("$.content[6].postingId").doesNotExist()).andExpect(jsonPath("$.content[6].experimentId").doesNotExist())
+                .andExpect(jsonPath("$.content[5].aiFeature").value("POSTING_HELPER")).andExpect(jsonPath("$.content[5].postingId").value(posting))
+                .andExpect(jsonPath("$.content[5].experienceId").doesNotExist())
+                .andExpect(jsonPath("$.content[4].aiFeature").value("RETRO")).andExpect(jsonPath("$.content[4].experimentId").value(52))
+                .andExpect(jsonPath("$.content[4].jobRoleId").value(1)).andExpect(jsonPath("$.content[4].snapshotId").doesNotExist())
+                .andExpect(jsonPath("$.content[3].aiFeature").value("RETRO")).andExpect(jsonPath("$.content[3].experimentId").doesNotExist()) // 이전 RETRO 행
+                .andExpect(jsonPath("$.content[2].aiFeature").doesNotExist()).andExpect(jsonPath("$.content[2].experienceId").doesNotExist())
+                .andExpect(jsonPath("$.content[1].aiFeature").doesNotExist())
+                .andExpect(jsonPath("$.content[0].type").value("POST_COMMENT")).andExpect(jsonPath("$.content[0].aiFeature").doesNotExist())
+                .andExpect(jsonPath("$.content[0].experienceId").doesNotExist());
+    }
+
+    @Test void 읽음_처리_응답에도_AI_이동용_id가_있다() throws Exception {
+        long job = aiJob(me, "RETRO", "ids-read", null, 1L, null, null, 61L);
+        long n = notification(me, "AI_JOB_SUCCEEDED", "AI_JOB", job, null, null, "2026-12-07 11:00:00");
+
+        mvc.perform(patch("/api/notifications/" + n + "/read").with(this::realCsrf)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.aiFeature").value("RETRO")).andExpect(jsonPath("$.experimentId").value(61));
+    }
+
     @Test void 페이지와_unreadOnly() throws Exception {
         for (int i = 0; i < 5; i++) notification(me, "FOLLOWED", "USER", actor, actor, i % 2 == 0 ? "2026-12-05 12:00:00" : null, "2026-12-05 09:0" + i + ":00");
 

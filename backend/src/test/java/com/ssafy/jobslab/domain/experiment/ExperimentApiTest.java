@@ -428,6 +428,8 @@ class ExperimentApiTest {
 				.andExpect(jsonPath("$.result.claims[0].evidenceIds[1]").value("EXP-" + x[2]))
 				.andExpect(jsonPath("$.result.nextActions.length()").value(2))
 				.andExpect(jsonPath("$.result.promptVersion").value("retro-v1"));
+		// 알림에서 회고 화면으로 이동할 수 있게 대상 실험 id 를 작업 행에 남긴다 (WD-01)
+		assertThat(jdbc.queryForObject("SELECT experiment_id FROM ai_job WHERE feature = 'RETRO'", Long.class)).isEqualTo(x[0]);
 
 		ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
 		verify(aiChatClient).complete(anyString(), prompt.capture());

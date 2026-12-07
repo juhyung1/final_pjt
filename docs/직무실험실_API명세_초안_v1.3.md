@@ -560,6 +560,8 @@ GET /api/shared/<token>
 | `message` | 알림을 만들 때 저장한 고정 문구(`NotificationMessages`) |
 | `readAt` | 읽은 시각. `null`이면 안 읽음 |
 | `createdAt` | 만든 시각 (`Asia/Seoul`, ISO-8601) |
+| `aiFeature` | `targetType`이 `AI_JOB`일 때만: 그 작업의 AI 기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`SKILL_TAG`·`COVER_DRAFT`·`COVER_REVIEW`·`POSTING_HELPER`·`EXTRACT`·그 밖의 값). 다른 알림은 `null` |
+| `snapshotId`, `jobRoleId`, `postingId`, `experienceId`, `experimentId` | `targetType`이 `AI_JOB`일 때만, 그 작업(`ai_job` 행)에 저장된 값. 없는 칸은 `null`. 다른 알림은 모두 `null`. 화면 이동용 id이고, 기능별로 채워지는 칸은 아래 "AI 알림 이동" 표를 본다 |
 
 `type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전).
 `targetType` 값(코드의 `TargetType`과 같다): `EXPERIENCE` · `POST` · `AI_JOB` · `POSTING` · `USER` · `TEAM` · `SCHEDULE`. 값 목록은 DB에 CHECK가 없고 서버 enum만 지킨다. 화면은 모르는 값이 와도 깨지지 않게 "이동 없음"으로 처리한다.
@@ -568,11 +570,14 @@ GET /api/shared/<token>
 GET /api/notifications?page=0&size=20&unreadOnly=false
 200 {"content": [
       {"id": 42, "type": "POST_COMMENT", "targetType": "POST", "targetId": 7, "actorId": 12, "actorNickname": "김멘토",
-       "message": "내 글에 새 댓글이 달렸어요.", "readAt": null, "createdAt": "2026-12-05T10:00:00"},
+       "message": "내 글에 새 댓글이 달렸어요.", "readAt": null, "createdAt": "2026-12-05T10:00:00",
+       "aiFeature": null, "snapshotId": null, "jobRoleId": null, "postingId": null, "experienceId": null, "experimentId": null},
       {"id": 41, "type": "FOLLOWED", "targetType": "USER", "targetId": 15, "actorId": 15, "actorNickname": "탈퇴한 사용자",
-       "message": "새 팔로워가 생겼어요.", "readAt": "2026-12-05T09:30:00", "createdAt": "2026-12-05T09:00:00"},
+       "message": "새 팔로워가 생겼어요.", "readAt": "2026-12-05T09:30:00", "createdAt": "2026-12-05T09:00:00",
+       "aiFeature": null, "snapshotId": null, "jobRoleId": null, "postingId": null, "experienceId": null, "experimentId": null},
       {"id": 40, "type": "AI_JOB_SUCCEEDED", "targetType": "AI_JOB", "targetId": 31, "actorId": null, "actorNickname": null,
-       "message": "AI 작업이 완료됐어요.", "readAt": null, "createdAt": "2026-12-05T08:00:00"}],
+       "message": "AI 작업이 완료됐어요.", "readAt": null, "createdAt": "2026-12-05T08:00:00",
+       "aiFeature": "RETRO", "snapshotId": 12, "jobRoleId": 1, "postingId": null, "experienceId": null, "experimentId": 9}],
      "page": 0, "size": 20, "totalElements": 3}
 
 GET /api/notifications/unread-count
@@ -580,7 +585,8 @@ GET /api/notifications/unread-count
 
 PATCH /api/notifications/42/read
 200 {"id": 42, "type": "POST_COMMENT", "targetType": "POST", "targetId": 7, "actorId": 12, "actorNickname": "김멘토",
-     "message": "내 글에 새 댓글이 달렸어요.", "readAt": "2026-12-05T10:05:00", "createdAt": "2026-12-05T10:00:00"}
+     "message": "내 글에 새 댓글이 달렸어요.", "readAt": "2026-12-05T10:05:00", "createdAt": "2026-12-05T10:00:00",
+     "aiFeature": null, "snapshotId": null, "jobRoleId": null, "postingId": null, "experienceId": null, "experimentId": null}
 
 PATCH /api/notifications/read-all
 200 {"updatedCount": 1}
@@ -612,9 +618,27 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 | `TEAM_JOINED` | `TEAM` (팀 id) | `/team` (S-30, 내 팀 하나라 id를 쓰지 않음) | 라우트 있음 |
 | `POST_COMMENT` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
 | `FOLLOWED` | `USER` (**팔로워의 회원 id**) | `/users/:id` (S-04) | 라우트 있음 |
-| `AI_JOB_SUCCEEDED`·`AI_JOB_FAILED` | `AI_JOB` (작업 id) | 확인 필요 | 작업 종류(`feature`)에 따라 화면이 다르고(`BRIEFING` → `/analysis`, `EXPERIMENT` → `/experiments/proposals`, `RETRO` → `/experiments/:id/retro`, `POSTING_HELPER` → `/postings/:id`, `COVER_*` → `/postings/:id/cover-letter`), 알림에는 `feature`가 없다. 프론트가 `GET /api/ai-jobs/{id}`로 `feature`를 보고 정할지, 알림 응답에 칸을 더할지 정해야 한다 |
+| `AI_JOB_SUCCEEDED`·`AI_JOB_FAILED` | `AI_JOB` (작업 id) | `aiFeature`로 갈린다. 아래 "AI 알림 이동" 표 | 12/07 알림 응답에 `aiFeature`와 이동용 id를 더해 정했다 |
 | `DEADLINE_D1` | `POSTING` (공고 id) | `/postings/:id` (S-20) | 라우트 있음. 마감 스케줄러는 아직 없음(다음 PR) |
 | `DEADLINE_D1` | `SCHEDULE` (일정 id) | `/schedules` (S-34) | 제안. S-34는 JL20(2.18)으로 `/schedules` 라우트가 생겼다. 날짜로 바로 이동할지는 확인 필요 |
+
+#### AI 알림 이동 (12/07 확정, WD-01)
+
+`targetType`이 `AI_JOB`인 알림은 서버가 `ai_job`을 `targetId`로 조인해 어느 AI 기능인지(`aiFeature`)와 이동에 쓸 id를 함께 준다. 프론트가 `GET /api/ai-jobs/{id}`를 한 번 더 부르지 않아도 된다. 조인은 알림 받는 사람이 그 작업의 주인일 때만 하므로(`ai_job.owner_id = notification.user_id`) 남의 작업 id는 나오지 않는다. 작업 행이 지워졌으면 여섯 칸이 모두 `null`이다. 응답 칸은 목록·읽음 처리 응답·SSE `notification` 이벤트가 같다.
+
+| `aiFeature` | 이동 | 쓰는 칸 | 화면 |
+|---|---|---|---|
+| `BRIEFING` | `/analysis` | (없음) | S-10 |
+| `EXPERIMENT` | `/experiments/proposals` | (없음) | S-12 |
+| `RETRO` | `/experiments/:experimentId/retro` | `experimentId`. `null`이면 `/experiments`(실험 목록) | S-15 |
+| `SKILL_TAG` | `/experiences/:experienceId` | `experienceId` | S-08 |
+| `COVER_DRAFT`·`COVER_REVIEW` | `/postings/:postingId/cover-letter` | `postingId` | S-35 |
+| `POSTING_HELPER` | `/postings/:postingId` | `postingId` | S-20 |
+
+- S-18(직무 상세)은 AI 알림의 이동 대상이 아니다. `jobRoleId`·`snapshotId`는 이동에는 쓰지 않고 알림 문구·분류용으로 함께 준다.
+- **`RETRO` 작업 중 12/07 이전에 만든 행은 `experimentId`가 `null`**이다(`ai_job.experiment_id` 칸을 이때 추가했다). 이 알림은 실험 목록으로 이동한다. 마이그레이션은 `backend/migrations/2026-12-07-ai-job-experiment-id.sql`.
+- **지워진 대상**: `experiment_id`·`experience_id`에는 FK가 없다. 실험을 지운 뒤에도 알림의 `experimentId`는 남아 있어, 그 화면의 조회가 404를 돌려주면 프론트가 목록(`/experiments`)으로 되돌린다. 경험을 지우면 서버가 `SKILL_TAG` 작업의 `experienceId`를 `null`로 만든다(경험 삭제 때 처리, B1). 공고(`postingId`)는 `ai_job.posting_id`에 FK가 있다.
+- 모르는 `aiFeature` 값(`EXTRACT` 등)이나 필요한 id가 `null`이면 화면은 "이동 없음"으로 처리한다(읽음 처리는 그대로).
 
 #### 실시간(SSE)
 
@@ -654,7 +678,7 @@ data: {"count":2}
 
 id: 42
 event: notification
-data: {"id":42,"type":"POST_COMMENT","targetType":"POST","targetId":7,"actorId":12,"actorNickname":"김멘토","message":"내 글에 새 댓글이 달렸어요.","readAt":null,"createdAt":"2026-12-05T10:00:00"}
+data: {"id":42,"type":"POST_COMMENT","targetType":"POST","targetId":7,"actorId":12,"actorNickname":"김멘토","message":"내 글에 새 댓글이 달렸어요.","readAt":null,"createdAt":"2026-12-05T10:00:00","aiFeature":null,"snapshotId":null,"jobRoleId":null,"postingId":null,"experienceId":null,"experimentId":null}
 
 event: unread-count
 data: {"count":3}

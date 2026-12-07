@@ -18,9 +18,12 @@ public final class NotificationDtos {
 	 * 알림 한 건의 응답 모양(API 명세 2.15 NotificationItem). 목록·읽음·SSE notification 이벤트가 같은 모양을 쓴다.
 	 * SELECT 칸 순서를 맞춰 생성자로 채운다. actorNickname 은 users 와 조인한 지금 닉네임이고,
 	 * 탈퇴한 회원이면 "탈퇴한 사용자", actorId 가 null 이면 null 이다.
+	 * 끝의 여섯 칸은 targetType 이 AI_JOB 일 때만 채운다(ai_job 을 target_id 로 조인). 어느 AI 기능인지(aiFeature)와
+	 * 화면 이동에 쓸 id 들이고, 그 작업에 없는 id 와 다른 알림 종류는 모두 null 이다.
 	 */
 	public record NotificationItem(long id, String type, String targetType, long targetId, Long actorId, String actorNickname,
-			String message, LocalDateTime readAt, LocalDateTime createdAt) {
+			String message, LocalDateTime readAt, LocalDateTime createdAt, String aiFeature, Long snapshotId, Long jobRoleId,
+			Long postingId, Long experienceId, Long experimentId) {
 	}
 
 	/** GET /api/notifications/unread-count 응답, SSE unread-count 이벤트 data. */
