@@ -56,55 +56,57 @@ const { open, draft, removeOpen } = f
       <span class="text-ink-muted">피드백 {{ f.count.value }}</span>
     </button>
 
-    <div v-show="open" :id="f.panelId" class="flex flex-col gap-3 rounded-lg bg-surface-soft p-4">
-      <div v-if="f.loading.value && f.items.value === null" class="flex justify-center p-4">
-        <BaseSpinner />
-      </div>
-      <LoadError
-        v-else-if="f.loadError.value"
-        :message="
-          f.loadError.value.status === 404
-            ? teamErrorMessage(f.loadError.value)
-            : f.loadError.value.message
-        "
-        :request-id="f.loadError.value.requestId"
-      >
-        <BaseButton variant="secondary" size="sm" @click="f.load">다시 시도</BaseButton>
-      </LoadError>
-      <template v-else-if="f.items.value !== null">
-        <p v-if="f.items.value.length === 0" class="text-sm text-ink-muted">
-          아직 피드백이 없어요.
-        </p>
-        <FeedbackList v-else :items="f.items.value" @delete="f.askRemove" />
-
-        <form
-          v-if="f.writable.value"
-          class="flex flex-col items-start gap-2 *:first:self-stretch"
-          novalidate
-          @submit.prevent="f.onSubmit"
+    <Transition name="fade">
+      <div v-show="open" :id="f.panelId" class="flex flex-col gap-3 rounded-lg bg-surface-soft p-4">
+        <div v-if="f.loading.value && f.items.value === null" class="flex justify-center p-4">
+          <BaseSpinner />
+        </div>
+        <LoadError
+          v-else-if="f.loadError.value"
+          :message="
+            f.loadError.value.status === 404
+              ? teamErrorMessage(f.loadError.value)
+              : f.loadError.value.message
+          "
+          :request-id="f.loadError.value.requestId"
         >
-          <BaseTextarea
-            v-model="draft"
-            label="피드백 남기기"
-            rows="3"
-            :maxlength="f.FEEDBACK_MAX"
-            :hint="`${draft.length} / ${f.FEEDBACK_MAX}`"
-            :error="f.draftError.value"
-          />
-          <BaseButton type="submit" size="sm" :loading="f.saving.value">등록</BaseButton>
-        </form>
-        <p v-else class="text-sm text-ink-muted">
-          내 작업이에요. 피드백은 팀원이 남기고, 채택은
-          <RouterLink
-            class="text-primary-600"
-            :to="{ name: 'ExperienceDetail', params: { id: share.experienceId } }"
+          <BaseButton variant="secondary" size="sm" @click="f.load">다시 시도</BaseButton>
+        </LoadError>
+        <template v-else-if="f.items.value !== null">
+          <p v-if="f.items.value.length === 0" class="text-sm text-ink-muted">
+            아직 피드백이 없어요.
+          </p>
+          <FeedbackList v-else :items="f.items.value" @delete="f.askRemove" />
+
+          <form
+            v-if="f.writable.value"
+            class="flex flex-col items-start gap-2 *:first:self-stretch"
+            novalidate
+            @submit.prevent="f.onSubmit"
           >
-            내 경험 기록
-          </RouterLink>
-          에서 해요.
-        </p>
-      </template>
-    </div>
+            <BaseTextarea
+              v-model="draft"
+              label="피드백 남기기"
+              rows="3"
+              :maxlength="f.FEEDBACK_MAX"
+              :hint="`${draft.length} / ${f.FEEDBACK_MAX}`"
+              :error="f.draftError.value"
+            />
+            <BaseButton type="submit" size="sm" :loading="f.saving.value">등록</BaseButton>
+          </form>
+          <p v-else class="text-sm text-ink-muted">
+            내 작업이에요. 피드백은 팀원이 남기고, 채택은
+            <RouterLink
+              class="text-primary-600"
+              :to="{ name: 'ExperienceDetail', params: { id: share.experienceId } }"
+            >
+              내 경험 기록
+            </RouterLink>
+            에서 해요.
+          </p>
+        </template>
+      </div>
+    </Transition>
 
     <BaseConfirm
       v-model="removeOpen"

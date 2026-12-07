@@ -35,7 +35,7 @@ const LABEL_TONES = {
     as="article"
     padding="md"
     gap="tight"
-    class="relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
+    class="relative transition duration-fast ease-out-soft hover:-translate-y-0.5 hover:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
   >
     <div class="flex items-center gap-2">
       <span class="text-label font-semibold text-ink-soft">{{ posting.company }}</span>

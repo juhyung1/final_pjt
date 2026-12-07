@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import { useErrorShake } from '@/composables/useErrorShake'
 import { cn } from '@/utils/cn'
 import { controlClass, describedByIds } from '@/utils/field'
 import BaseField from './BaseField.vue'
@@ -29,11 +30,12 @@ const model = defineModel<string | number>({ default: '' })
 
 const id = useId()
 const describedBy = computed(() => describedByIds(id, error, hint))
+const { isShaking, onShakeEnd } = useErrorShake(() => error)
 </script>
 
 <template>
   <BaseField :id="id" :label="label" :error="error" :hint="hint" :required="required">
-    <div class="relative">
+    <div :class="cn('relative', isShaking && 'animate-shake')" @animationend="onShakeEnd">
       <input
         :id="id"
         v-model="model"

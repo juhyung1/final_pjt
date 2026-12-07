@@ -15,7 +15,9 @@ const auth = useAuthStore()
 </script>
 
 <template>
-  <RouterView v-if="route.meta.layout === 'landing'" />
+  <RouterView v-if="route.meta.layout === 'landing'" v-slot="{ Component }">
+    <Transition name="fade-fast" mode="out-in"><component :is="Component" /></Transition>
+  </RouterView>
   <div v-else :class="cn('flex min-h-screen flex-col', auth.isLoggedIn && 'max-md:pb-16')">
     <a
       href="#main"
@@ -28,10 +30,14 @@ const auth = useAuthStore()
     <!-- meta.bleed 인 화면(로그인)은 본문 너비 제한 없이 화면 끝까지 쓴다(왼쪽 브랜드 면이 가장자리에 붙는다). -->
     <div :class="cn('flex flex-1 flex-col', route.meta.tint === true && 'bg-bg')">
       <main v-if="route.meta.bleed === true" id="main" class="flex flex-1 flex-col">
-        <RouterView />
+        <RouterView v-slot="{ Component }">
+          <Transition name="fade-fast" mode="out-in"><component :is="Component" /></Transition>
+        </RouterView>
       </main>
       <main v-else id="main" class="container pt-9 pb-14">
-        <RouterView />
+        <RouterView v-slot="{ Component }">
+          <Transition name="fade-fast" mode="out-in"><component :is="Component" /></Transition>
+        </RouterView>
       </main>
     </div>
     <AppFooter />

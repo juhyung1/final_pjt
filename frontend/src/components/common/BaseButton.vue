@@ -51,7 +51,7 @@ const isDisabled = computed(() => disabled || loading)
 
 const classes = computed(() =>
   cn(
-    'inline-flex items-center justify-center gap-2 rounded-md font-component leading-none font-medium whitespace-nowrap no-underline',
+    'inline-flex items-center justify-center gap-2 rounded-md font-component leading-none font-medium whitespace-nowrap no-underline transition duration-fast ease-out-soft active:scale-98',
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     isDisabled.value && 'pointer-events-none opacity-50',

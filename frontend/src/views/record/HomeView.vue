@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import HomeAnalysisCard from '@/features/home/components/HomeAnalysisCard.vue'
 import HomeBackupCards from '@/features/home/components/HomeBackupCards.vue'
@@ -45,7 +45,7 @@ const featured = computed(
 
 <template>
   <div class="flex flex-col gap-6">
-    <div v-if="loading && !home" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="loading && !home" :count="2" item-class="h-40" />
 
     <!-- 홈 API 가 없는 서버(배포 시점 차이 등)는 404 를 준다. 오류 대신 주요 화면 바로가기를 보여 준다. -->
     <BaseCard v-else-if="error && error.status === 404" title="바로가기">

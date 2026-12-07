@@ -54,7 +54,10 @@ const percent = computed(() =>
         aria-valuemin="0"
         aria-valuemax="100"
       >
-        <div class="h-full rounded-sm bg-primary-600" :style="{ width: `${percent}%` }" />
+        <div
+          class="h-full w-full origin-left bg-primary-600 transition-transform duration-slow ease-out-soft"
+          :style="{ transform: `scaleX(${percent / 100})` }"
+        />
       </div>
       <p class="flex items-center gap-1.5 text-xs text-ink-soft">
         <BaseIcon name="monitor" /> 실험 수행은 PC에서 할 수 있어요

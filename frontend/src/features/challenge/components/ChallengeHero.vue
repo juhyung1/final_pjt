@@ -20,7 +20,8 @@ interface Props {
 const { challenge, progress } = defineProps<Props>()
 defineEmits<{ (e: 'join'): void; (e: 'leave'): void }>()
 
-const barWidth = computed(() => `${Math.max(0, Math.min(100, progress?.rate ?? 0))}%`)
+// 막대는 길이를 바꾸지 않고 가로로만 늘려(scaleX) 그린다. 레이아웃을 흔들지 않아 움직임이 부드럽다.
+const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) / 100)
 </script>
 
 <template>
@@ -63,8 +64,8 @@ const barWidth = computed(() => `${Math.max(0, Math.min(100, progress?.rate ?? 0
           :aria-valuetext="progressValueText(progress.achieved, progress.targetCount)"
         >
           <div
-            class="h-full rounded-full bg-primary-600 transition-all duration-300"
-            :style="{ width: barWidth }"
+            class="h-full w-full origin-left bg-primary-600 transition-transform duration-slow ease-out-soft"
+            :style="{ transform: `scaleX(${barScale})` }"
           ></div>
         </div>
       </div>

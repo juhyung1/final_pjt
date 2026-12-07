@@ -27,7 +27,7 @@ const model = defineModel<T>({ required: true })
       :disabled="option.disabled"
       :class="
         cn(
-          'cursor-pointer border-0 bg-surface font-body text-sm leading-normal font-semibold text-ink-soft disabled:cursor-default disabled:opacity-50',
+          'cursor-pointer border-0 bg-surface transition-colors duration-fast ease-out-soft font-body text-sm leading-normal font-semibold text-ink-soft disabled:cursor-default disabled:opacity-50',
           size === 'sm' ? 'px-3 py-1.75' : 'px-5 py-2.25',
           model === option.value && 'bg-primary-600 text-white',
         )

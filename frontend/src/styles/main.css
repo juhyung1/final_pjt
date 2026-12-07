@@ -39,6 +39,12 @@
   --font-*: initial;
   --radius-*: initial;
   --shadow-*: initial;
+
+  /* 움직임 토큰: 느낌은 차분하게(튀어 오름·번쩍임 없음). ease-out-soft, duration-fast(150)·base(200)·slow(300) */
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-duration-fast: 150ms;
+  --transition-duration-base: 200ms;
+  --transition-duration-slow: 300ms;
 }
 
 @theme inline {
@@ -227,13 +233,125 @@
   -webkit-print-color-adjust: exact;
 }
 
-/* 좁은 화면에서 근거 패널(S-11)이 아래에서 올라오는 움직임. 움직임 줄이기 설정은 base.css 가 처리한다. */
+/*
+ * 움직임. transform 과 opacity 만 움직이고 길이는 150~300ms 로 둔다. 움직임 줄이기 설정은 base.css 가 처리한다.
+ * 키프레임은 아래 @utility 로 animate-* 클래스를 만들고, 컴포넌트는 <Transition enter-active-class="animate-pop"> 처럼 쓴다.
+ */
 @keyframes sheet-up {
   from {
-    transform: translateY(24px);
+    transform: translateY(8px);
     opacity: 0;
   }
 }
+@keyframes sheet-down {
+  to {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes dot-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
 @utility animate-sheet-up {
-  animation: sheet-up 0.2s ease-out;
+  animation: sheet-up var(--transition-duration-base) var(--ease-out-soft);
+}
+@utility animate-sheet-down {
+  animation: sheet-down var(--transition-duration-fast) var(--ease-out-soft) forwards;
+}
+@utility animate-pop {
+  animation: pop var(--transition-duration-fast) var(--ease-out-soft);
+}
+@utility animate-dot-in {
+  animation: dot-in var(--transition-duration-base) var(--ease-out-soft) backwards;
+}
+@utility animate-shake {
+  animation: shake var(--transition-duration-slow) var(--ease-out-soft);
+}
+@utility animate-skeleton-pulse {
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+/*
+ * <Transition name="..."> 클래스. 레이어 밖 CSS 는 유틸리티를 이기므로 base 레이어에 둔다.
+ *   fade       배경·토스트 퇴장처럼 투명도만(들어올 때 200, 나갈 때 150)
+ *   fade-fast  화면 전환(150, 이동 없음)
+ *   drop       드롭다운 패널(위로 4px 에서 내려옴, 150)
+ *   rise       토스트·목록 항목(아래 8px 에서 올라옴 200, 나갈 때는 투명도만 150)
+ *   modal      모달: 배경 페이드 + 안쪽 패널 scale .96→1(들어올 때 200, 나갈 때 150)
+ * 목록(TransitionGroup)은 rise 에 더해 -move 로 이웃 항목이 transform 으로 자리를 옮긴다.
+ */
+@layer base {
+  .fade-enter-active,
+  .rise-enter-active,
+  .modal-enter-active {
+    transition:
+      opacity var(--transition-duration-base) var(--ease-out-soft),
+      transform var(--transition-duration-base) var(--ease-out-soft);
+  }
+  .fade-leave-active,
+  .rise-leave-active,
+  .modal-leave-active,
+  .fade-fast-enter-active,
+  .fade-fast-leave-active,
+  .drop-enter-active,
+  .drop-leave-active {
+    transition:
+      opacity var(--transition-duration-fast) var(--ease-out-soft),
+      transform var(--transition-duration-fast) var(--ease-out-soft);
+  }
+  .fade-enter-from,
+  .fade-leave-to,
+  .fade-fast-enter-from,
+  .fade-fast-leave-to,
+  .rise-enter-from,
+  .rise-leave-to,
+  .drop-enter-from,
+  .drop-leave-to,
+  .modal-enter-from,
+  .modal-leave-to {
+    opacity: 0;
+  }
+  .drop-enter-from,
+  .drop-leave-to {
+    transform: translateY(-4px);
+  }
+  .rise-enter-from {
+    transform: translateY(8px);
+  }
+  /* 모달 패널은 바깥 배경이 사라질 때 같이 scale 만 줄었다 커진다(중첩 전환은 하위 선택자로) */
+  .modal-enter-active [role='dialog'],
+  .modal-leave-active [role='dialog'] {
+    transition: transform var(--transition-duration-base) var(--ease-out-soft);
+  }
+  .modal-leave-active [role='dialog'] {
+    transition-duration: var(--transition-duration-fast);
+  }
+  .modal-enter-from [role='dialog'],
+  .modal-leave-to [role='dialog'] {
+    transform: scale(0.96);
+  }
+  .rise-move {
+    transition: transform var(--transition-duration-base) var(--ease-out-soft);
+  }
 }

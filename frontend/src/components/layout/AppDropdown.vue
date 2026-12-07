@@ -43,28 +43,32 @@ useDismissible(
     >
       <slot />
     </button>
-    <div
-      v-if="open"
-      :id="panelId"
-      :class="
-        cn(
-          'absolute top-full z-header mt-1 flex min-w-45 flex-col gap-1 rounded-lg border border-border bg-surface p-2 shadow-md',
-          align === 'right' ? 'right-0' : 'left-0',
-        )
-      "
-    >
-      <slot name="header" />
-      <RouterLink
-        v-for="item in items"
-        :key="item.to"
-        :to="item.to"
-        class="flex flex-col rounded-md px-3 py-2 no-underline hover:bg-neutral-100"
-        @click="open = false"
+    <Transition name="drop">
+      <div
+        v-if="open"
+        :id="panelId"
+        :class="
+          cn(
+            'absolute top-full z-header mt-1 flex min-w-45 flex-col gap-1 rounded-lg border border-border bg-surface p-2 shadow-md',
+            align === 'right' ? 'right-0' : 'left-0',
+          )
+        "
       >
-        <span class="font-component text-sm font-semibold text-text">{{ item.title }}</span>
-        <span v-if="item.description" class="text-xs text-text-muted">{{ item.description }}</span>
-      </RouterLink>
-      <slot name="footer" :close="() => (open = false)" />
-    </div>
+        <slot name="header" />
+        <RouterLink
+          v-for="item in items"
+          :key="item.to"
+          :to="item.to"
+          class="flex flex-col rounded-md px-3 py-2 no-underline hover:bg-neutral-100"
+          @click="open = false"
+        >
+          <span class="font-component text-sm font-semibold text-text">{{ item.title }}</span>
+          <span v-if="item.description" class="text-xs text-text-muted">{{
+            item.description
+          }}</span>
+        </RouterLink>
+        <slot name="footer" :close="() => (open = false)" />
+      </div>
+    </Transition>
   </div>
 </template>

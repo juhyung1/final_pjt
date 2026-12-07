@@ -31,27 +31,29 @@ const open = ref(false)
         {{ open ? '접기' : '보기 →' }}
       </BaseTextButton>
     </p>
-    <ul v-if="open" :id="listId" class="m-0 flex list-disc flex-col gap-1 pl-4 text-sm">
-      <li v-for="item in evidence" :key="item.key">
-        <RouterLink
-          v-if="item.experienceId != null"
-          class="text-primary-600"
-          :to="{ name: 'ExperienceDetail', params: { id: item.experienceId } }"
-        >
-          {{ item.title || `경험 기록 ${item.experienceId}` }}
-        </RouterLink>
-        <RouterLink
-          v-else-if="item.postingId != null"
-          class="text-primary-600"
-          :to="{ name: 'PostingDetail', params: { id: item.postingId } }"
-        >
-          {{ item.title || `공고 ${item.postingId}` }}
-        </RouterLink>
-        <span v-else>{{ item.title }}</span>
-        <span v-if="proposalEvidenceLabel(item.sourceType)" class="text-ink-muted">
-          ({{ proposalEvidenceLabel(item.sourceType) }})
-        </span>
-      </li>
-    </ul>
+    <Transition name="fade">
+      <ul v-if="open" :id="listId" class="m-0 flex list-disc flex-col gap-1 pl-4 text-sm">
+        <li v-for="item in evidence" :key="item.key">
+          <RouterLink
+            v-if="item.experienceId != null"
+            class="text-primary-600"
+            :to="{ name: 'ExperienceDetail', params: { id: item.experienceId } }"
+          >
+            {{ item.title || `경험 기록 ${item.experienceId}` }}
+          </RouterLink>
+          <RouterLink
+            v-else-if="item.postingId != null"
+            class="text-primary-600"
+            :to="{ name: 'PostingDetail', params: { id: item.postingId } }"
+          >
+            {{ item.title || `공고 ${item.postingId}` }}
+          </RouterLink>
+          <span v-else>{{ item.title }}</span>
+          <span v-if="proposalEvidenceLabel(item.sourceType)" class="text-ink-muted">
+            ({{ proposalEvidenceLabel(item.sourceType) }})
+          </span>
+        </li>
+      </ul>
+    </Transition>
   </div>
 </template>

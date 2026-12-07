@@ -44,9 +44,7 @@ const holdText = computed(() => holdReasonText(props.role.holdReason))
     :class="
       cn(
         'flex min-w-0 flex-col gap-3.5 rounded-lg border border-primary-600 bg-surface p-6',
-        isSheet
-          ? 'fixed inset-0 z-modal animate-sheet-up overflow-y-auto rounded-none border-0'
-          : 'sticky',
+        isSheet ? 'fixed inset-0 z-modal overflow-y-auto rounded-none border-0' : 'sticky',
       )
     "
     :style="
