@@ -19,6 +19,7 @@ import org.springframework.security.core.Authentication;
 import com.ssafy.jobslab.global.auth.CurrentUser;
 import com.ssafy.jobslab.global.error.ApiException;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
+import com.ssafy.jobslab.domain.notification.service.NotificationStream;
 
 @RestController
 @RequestMapping("/api/users")
@@ -27,7 +28,8 @@ public class UserController {
     private final WithdrawalService withdrawals;
     private final AnalysisInputLock inputLock;
     private final CurrentUser currentUser;
-    public UserController(JdbcTemplate db, WithdrawalService withdrawals, AnalysisInputLock inputLock, CurrentUser currentUser) { this.db = db; this.withdrawals = withdrawals; this.inputLock = inputLock; this.currentUser = currentUser; }
+    private final NotificationStream notificationStream;
+    public UserController(JdbcTemplate db, WithdrawalService withdrawals, AnalysisInputLock inputLock, CurrentUser currentUser, NotificationStream notificationStream) { this.db = db; this.withdrawals = withdrawals; this.inputLock = inputLock; this.currentUser = currentUser; this.notificationStream = notificationStream; }
     /** 탐색 목표 값 목록 (ERD user_profile.explore_goal). null·빈 문자열은 "고르지 않음"으로 보고 null로 저장한다. */
     static final Set<String> EXPLORE_GOALS = Set.of("BROAD", "COMPARE", "PREPARE");
     public record Profile(@Min(0) Integer weeklyMinutes, String exploreGoal,
@@ -40,6 +42,8 @@ public class UserController {
     @DeleteMapping("/me")
     public ResponseEntity<Void> withdraw(@AuthenticationPrincipal AuthController.UserResponse user, @Valid @RequestBody Withdrawal input, HttpServletRequest request) {
         withdrawals.withdraw(user.id(), input.password());
+        // withdraw() 는 @Transactional 이라 여기 올 때 이미 커밋됐다. 커밋 전에 닫으면 롤백돼도 연결만 끊긴다.
+        notificationStream.close(user.id(), "WITHDRAWN");
         var session = request.getSession(false);
         if (session != null) session.invalidate();
         SecurityContextHolder.clearContext();

@@ -545,7 +545,8 @@ GET /api/shared/<token>
 - **로그인한 본인 알림만**: 다섯 API 모두 `/api/**` 규칙으로 로그인이 필요하고(비로그인 401 `UNAUTHORIZED`), 조회·수정 조건에 `user_id = 로그인 회원 id`가 들어간다. 남의 알림 id와 없는 id는 구분하지 않고 둘 다 404다(1.4의 "타인의 자원 404, 존재 여부를 숨긴다"와 같은 관례. 경험 기록·스크랩·공유 링크와 같다). 탈퇴한 회원의 세션은 `CurrentUser.requireId`에서 401이다.
 - **CSRF**: 상태를 바꾸는 `PATCH` 둘은 1.1의 CSRF 규칙을 따른다(쿠키 `XSRF-TOKEN` → 헤더 `X-XSRF-TOKEN`, 없으면 403 `FORBIDDEN`). `GET`(목록·`unread-count`·`stream`)은 CSRF 대상이 아니다.
 - **쪽·값 검사**: `page`는 0 이상, `size`는 1~50이고 벗어나면 400 `INVALID_PAGE`(다른 목록 API와 같은 코드·범위). `page`·`size`가 숫자가 아니거나 `unreadOnly`가 `true`·`false`가 아니면 Spring 기본 형식 오류 처리로 400이고 코드는 `BAD_REQUEST`다(`GlobalExceptionHandler.handleExceptionInternal`이 상태 이름을 코드로 쓴다. 코드를 읽고 정한 것이라 구현 때 테스트로 확인한다). 새 코드는 만들지 않는다.
-- **보관 기간**: 만든 지 90일이 지난 알림은 서버가 지운다(삭제 스케줄러는 다음 작업, 12/04 회의). 지우기 전까지는 목록에 보일 수 있으므로 화면은 90일을 가정하지 않는다.
+- **보관 기간**: 만든 지 90일이 지난 알림은 서버가 매일 새벽 3시 30분(서울)에 지운다(`created_at` 기준, 1000건씩 나눠 지움). 지우기 전까지는 목록에 보일 수 있으므로 화면은 90일을 가정하지 않는다.
+- **마감 D-1 알림**: 서버가 매일 오전 9시(서울)에 "내일 날짜(`schedule_date`)인 내 일정(2.18)"마다 `DEADLINE_D1` 알림을 한 건 만든다(12/04 회의 결정, 일정 날짜 기준). 일정에 공고가 연결돼 있으면 `targetType=POSTING`·`targetId=공고 id`, 연결이 없으면 `targetType=SCHEDULE`·`targetId=일정 id`다. 같은 일정·같은 날짜는 `dedupe_key`(`DEADLINE_D1:{일정 id}:{날짜}`)로 한 번만 만들고, 날짜를 옮긴 일정은 새 날짜 하루 전에 다시 알린다. 일정 종류(`DEADLINE`·`INTERVIEW`·`ETC`)와 상관없이 내일 일정이면 모두 알린다. 탈퇴한 회원은 제외한다. 오전 9시가 지난 뒤에 내일 일정을 새로 만들면 그 알림은 만들어지지 않는다.
 - **읽음 처리 시각**: `readAt`은 처음 읽은 시각이다. 이미 읽은 알림을 다시 `PATCH`해도 `readAt`을 덮어쓰지 않는다. 읽음을 되돌리는 API는 없다.
 
 #### NotificationItem
@@ -619,8 +620,8 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 | `POST_COMMENT` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
 | `FOLLOWED` | `USER` (**팔로워의 회원 id**) | `/users/:id` (S-04) | 라우트 있음 |
 | `AI_JOB_SUCCEEDED`·`AI_JOB_FAILED` | `AI_JOB` (작업 id) | `aiFeature`로 갈린다. 아래 "AI 알림 이동" 표 | 12/07 알림 응답에 `aiFeature`와 이동용 id를 더해 정했다 |
-| `DEADLINE_D1` | `POSTING` (공고 id) | `/postings/:id` (S-20) | 라우트 있음. 마감 스케줄러는 아직 없음(다음 PR) |
-| `DEADLINE_D1` | `SCHEDULE` (일정 id) | `/schedules` (S-34) | 제안. S-34는 JL20(2.18)으로 `/schedules` 라우트가 생겼다. 날짜로 바로 이동할지는 확인 필요 |
+| `DEADLINE_D1` | `POSTING` (공고 id) | `/postings/:id` (S-20) | 라우트 있음. 일정에 공고가 연결된 경우 |
+| `DEADLINE_D1` | `SCHEDULE` (일정 id) | `/schedules` (S-34) | 일정에 공고가 없는 경우(`posting_id`가 null). S-34는 JL20(2.18)으로 `/schedules` 라우트가 생겼다. 날짜로 바로 이동할지는 확인 필요 |
 
 #### AI 알림 이동 (12/07 확정, WD-01)
 
@@ -707,7 +708,7 @@ $1
 - 세션 쿠키로 인증한다. `EventSource`는 요청 헤더를 직접 붙일 수 없는데 이 API는 헤더 대신 쿠키를 쓰므로 문제없다. 같은 출처(개발은 Vite `/api` 프록시, 운영은 Nginx)라 쿠키는 자동으로 간다. 다른 출처로 직접 부를 때만 `new EventSource(url, { withCredentials: true })`가 필요하다.
 - `GET`이라 CSRF 대상이 아니다. 인증은 **연결을 맺을 때 한 번** 확인한다.
 - 비로그인 연결은 401 `UNAUTHORIZED`(공통 오류 JSON, `Content-Type: application/json`)다. 주의: `EventSource`는 응답이 200이 아니거나 `text/event-stream`이 아니면 **재연결하지 않고 연결을 닫는다**(`readyState` = `CLOSED`). 그래서 프론트는 `onerror`에서 `CLOSED`이면 `GET /api/auth/me`나 `unread-count`로 세션을 확인해, 401이면 로그인으로 보내고 아니면 새 `EventSource`를 만든다(제안). 서버 쪽 주의: 요청의 `Accept`가 `text/event-stream`일 때 컨트롤러에서 난 오류(예: `GlobalExceptionHandler`의 JSON 오류 응답)가 406 같은 다른 상태로 바뀌지 않는지 구현 때 테스트로 확인했다. 실제로 바뀌었다: 공통 핸들러의 JSON 오류가 `HttpMediaTypeNotAcceptableException`으로 실패해 오류 응답을 쓰지 못했다. 그래서 `NotificationController`에 `ApiException` 전용 핸들러를 두고 `Content-Type: application/json`을 못 박았다([트러블슈팅](inji0212/troubleshooting/2026-12-05-WD-01-알림-API-SSE-구현-중-문제.md) 1). 보안 필터가 쓰는 401은 `Accept`와 무관하게 JSON이다(`SecurityConfig.authenticationEntryPoint`).
-- 세션이 만료돼도 이미 열린 연결은 계속 열려 있다. 타임아웃(아래)으로 최대 30분 안에 서버가 연결을 끝내고, 재연결 때 401이 나온다(제안). 로그아웃·탈퇴 때 그 회원의 열린 연결을 서버가 닫을지는 확인 필요.
+- 세션이 만료돼도 이미 열린 연결은 계속 열려 있다. 타임아웃(아래)으로 최대 30분 안에 서버가 연결을 끝내고, 재연결 때 401이 나온다(제안). 로그아웃(`POST /api/auth/logout`)·탈퇴(`DELETE /api/users/me`, 커밋 뒤)하면 서버가 그 회원의 열린 연결을 모두 `event: bye`(`{"reason":"LOGGED_OUT"}` 또는 `{"reason":"WITHDRAWN"}`)를 보내고 닫는다. 같은 회원이 다른 브라우저에서 연 연결도 함께 닫힌다(연결을 세션별로 구분하지 않는다). 프론트는 `bye`를 받으면 재연결하지 않는다.
 $1 확인 결과: 실제 톰캣(`NotificationStreamHttpTest`)에서 서버가 연결을 끝낼 때 "응답이 이미 커밋됨" 오류가 나지 않았고 MockMvc `asyncDispatch`(`NotificationStreamApiTest`)도 통과해, `SecurityConfig`에 `dispatcherTypeMatchers`는 넣지 않았다. 운영에서 그 오류 로그가 보이면 그때 넣는다.$2
 **연결 수·타임아웃·heartbeat (제안, 결정 대기)**
 

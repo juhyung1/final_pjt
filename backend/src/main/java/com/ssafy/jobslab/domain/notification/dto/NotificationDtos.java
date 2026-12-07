@@ -26,6 +26,10 @@ public final class NotificationDtos {
 			Long postingId, Long experienceId, Long experimentId) {
 	}
 
+	/** 마감 D-1 알림 대상 일정 한 건. postingId 는 일정에 연결된 공고이고 연결이 없으면 null 이다. */
+	public record DeadlineSchedule(long scheduleId, long userId, Long postingId) {
+	}
+
 	/** GET /api/notifications/unread-count 응답, SSE unread-count 이벤트 data. */
 	public record UnreadCount(int count) {
 	}
