@@ -84,12 +84,39 @@ export function notificationKind(type: string): NotificationKind {
   return isKnownType(type) ? NOTIFICATION_KINDS[type] : FALLBACK_KIND
 }
 
+type AiNotificationFields = Pick<
+  NotificationItem,
+  'aiFeature' | 'postingId' | 'experienceId' | 'experimentId'
+>
+
 /**
- * 알림을 눌렀을 때 갈 경로. 모르는 targetType 은 null("이동 없음").
- * AI 작업(AI_JOB)은 알림에 작업 종류(feature)가 없어 가장 흔한 직무 분석 화면으로 보낸다(확인 필요: 서버가 feature 를 주면 바꾼다).
+ * AI 작업(AI_JOB) 알림의 이동 경로. API 명세 2.15 "AI 알림 이동" 표를 따른다.
+ * 필요한 id 가 null 이면 이동 없음(null)이고, RETRO 만 실험 목록으로 보낸다(12/07 이전 작업은 experimentId 가 없다).
+ * 모르는 aiFeature(EXTRACT 등)와 aiFeature 가 null 인 경우(작업 행이 지워짐)도 이동 없음이다.
  */
+function aiJobTarget(item: Partial<AiNotificationFields>): string | null {
+  switch (item.aiFeature) {
+    case 'BRIEFING':
+      return '/analysis'
+    case 'EXPERIMENT':
+      return '/experiments/proposals'
+    case 'RETRO':
+      return item.experimentId != null ? `/experiments/${item.experimentId}/retro` : '/experiments'
+    case 'SKILL_TAG':
+      return item.experienceId != null ? `/experiences/${item.experienceId}` : null
+    case 'COVER_DRAFT':
+    case 'COVER_REVIEW':
+      return item.postingId != null ? `/postings/${item.postingId}/cover-letter` : null
+    case 'POSTING_HELPER':
+      return item.postingId != null ? `/postings/${item.postingId}` : null
+    default:
+      return null
+  }
+}
+
+/** 알림을 눌렀을 때 갈 경로. 모르는 targetType 은 null("이동 없음"). */
 export function notificationTarget(
-  item: Pick<NotificationItem, 'targetType' | 'targetId'>,
+  item: Pick<NotificationItem, 'targetType' | 'targetId'> & Partial<AiNotificationFields>,
 ): string | null {
   switch (item.targetType) {
     case 'EXPERIENCE':
@@ -105,7 +132,7 @@ export function notificationTarget(
     case 'SCHEDULE':
       return '/schedules'
     case 'AI_JOB':
-      return '/analysis'
+      return aiJobTarget(item)
     default:
       return null
   }

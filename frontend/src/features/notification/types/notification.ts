@@ -20,6 +20,14 @@ export interface NotificationItem {
   message: string
   readAt: string | null
   createdAt: string
+  /** targetType 이 AI_JOB 일 때만 값이 있고(그 작업의 AI 기능), 다른 알림은 null. 모르는 값이 올 수 있어 string 으로 받는다. */
+  aiFeature: string | null
+  /** 아래 다섯 칸도 AI_JOB 알림에서만, 그 작업에 저장된 값이 있을 때만 채워진다(없으면 null). 화면 이동용 id 다. */
+  snapshotId: number | null
+  jobRoleId: number | null
+  postingId: number | null
+  experienceId: number | null
+  experimentId: number | null
 }
 
 export interface UnreadCount {
