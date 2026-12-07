@@ -14,6 +14,7 @@ import { chipToneOf } from '@/utils/analysisTone'
 
 // S-15 회고 작성. 읽기·저장·AI 코칭은 useExperimentRetro 가 맡고 이 파일은 화면을 조립한다.
 // Figma 는 왼쪽에 회고 폼(756), 오른쪽(420)에 "저장 후" 영역(완료 안내·AI 코칭·이동 버튼)을 둔다. 오른쪽은 저장해야 열린다.
+// 알림에서 ?aiJobId= 로 들어온 완료 실험(viewOnly)은 폼과 완료 안내 없이 저장된 코칭 결과와 이동 버튼만 보여 준다.
 const router = useRouter()
 const retro = useExperimentRetro()
 const {
@@ -31,6 +32,7 @@ const {
   saving,
   saved,
   conflict,
+  viewOnly,
 } = retro
 
 const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.value } })
@@ -51,7 +53,11 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
       <BasePageHeader
         eyebrow="실험 · 회고"
         title="회고 작성"
-        description="돌아보고 저장하면 실험이 완료되고, 분석이 다시 돌아가요."
+        :description="
+          viewOnly
+            ? '저장한 회고에 대한 AI 코칭이에요.'
+            : '돌아보고 저장하면 실험이 완료되고, 분석이 다시 돌아가요.'
+        "
       />
 
       <section
@@ -82,7 +88,7 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
       </section>
 
       <div class="flex flex-col items-start gap-6 lg:flex-row">
-        <div class="w-full min-w-0 lg:max-w-189 lg:flex-1">
+        <div v-if="!viewOnly" class="w-full min-w-0 lg:max-w-189 lg:flex-1">
           <RetroForm
             v-model="form"
             :experiment-id="id"
@@ -98,8 +104,9 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
         </div>
 
         <!-- 저장 후: 완료 안내 + AI 코칭 + 이동 버튼 -->
-        <div v-if="saved" class="flex w-full flex-col gap-3 lg:w-105 lg:shrink-0">
+        <div v-if="saved || viewOnly" class="flex w-full flex-col gap-3 lg:w-105 lg:shrink-0">
           <p
+            v-if="saved"
             class="m-0 flex items-center gap-2 rounded-row bg-success-50 p-3.5 text-label font-semibold text-success-600"
             role="status"
           >

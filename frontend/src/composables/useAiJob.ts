@@ -30,6 +30,7 @@ interface LastRequest {
  * start(feature, payload): feature 는 BRIEFING · EXPERIMENT · RETRO 등. payload 는 요청 본문에 그대로 합친다.
  * retry(): 실패면 POST /ai-jobs/{id}/retry, 시간 초과면 같은 작업을 다시 기다리고, 접수 전 실패면 처음부터 다시 요청한다.
  * cancel(): 폴링만 멈추고 idle 로 돌아간다(서버 작업은 취소하지 않는다).
+ * open(id, feature, payload, accept): 이미 있는 작업을 GET 으로 읽어 이어서 보여 준다(알림에서 들어올 때). accept 가 거절하면 아무것도 바꾸지 않고 false 를 돌려주고, 조회 오류(404 등)는 던진다.
  * jobId: 서버가 접수한 작업 id(접수 전에는 null). 결과를 다른 API 로 읽는 화면(예: 실험 제안 목록)이 쓴다.
  * TResult: 작업 결과(result)의 모양. feature 마다 달라서 부르는 화면이 정한다.
  */
@@ -188,6 +189,23 @@ export function useAiJob<TResult = unknown>() {
     }
   }
 
+  async function open(
+    existingId: number,
+    feature: AiFeature,
+    payload: AiJobPayload = {},
+    accept: (job: AiJobResponse<TResult>) => boolean = () => true,
+  ): Promise<boolean> {
+    reset()
+    const token = runToken
+    const { data } = await http.get<AiJobResponse<TResult>>(`/ai-jobs/${existingId}`)
+    if (token !== runToken || !accept(data)) return false
+    lastRequest = { feature, payload, idempotencyKey: crypto.randomUUID() }
+    jobId.value = data.id
+    applyJob(data)
+    if (!isFinished()) poll(token)
+    return true
+  }
+
   function cancel() {
     reset()
     jobId.value = null
@@ -199,5 +217,5 @@ export function useAiJob<TResult = unknown>() {
     runToken++
   })
 
-  return { status, result, error, jobId, start, startExtract, retry, cancel }
+  return { status, result, error, jobId, start, startExtract, open, retry, cancel }
 }

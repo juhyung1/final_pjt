@@ -68,8 +68,11 @@ const aiJob = (aiFeature, ids = {}) => ({
 
 test('AI 작업 알림은 aiFeature 별 결과 화면으로 간다', () => {
   assert.equal(notificationTarget(aiJob('BRIEFING')), '/analysis')
-  assert.equal(notificationTarget(aiJob('EXPERIMENT')), '/experiments/proposals')
-  assert.equal(notificationTarget(aiJob('RETRO', { experimentId: 4 })), '/experiments/4/retro')
+  assert.equal(notificationTarget(aiJob('EXPERIMENT')), '/experiments/proposals?aiJobId=31')
+  assert.equal(
+    notificationTarget(aiJob('RETRO', { experimentId: 4 })),
+    '/experiments/4/retro?aiJobId=31',
+  )
   assert.equal(notificationTarget(aiJob('SKILL_TAG', { experienceId: 7 })), '/experiences/7')
   assert.equal(
     notificationTarget(aiJob('COVER_DRAFT', { postingId: 9 })),
@@ -91,7 +94,30 @@ test('AI 작업 알림에 필요한 id 가 null 이면 RETRO 만 실험 목록�
 })
 
 test('id 가 0 이 아니라 null 일 때만 비어 있다고 본다', () => {
-  assert.equal(notificationTarget(aiJob('RETRO', { experimentId: 0 })), '/experiments/0/retro')
+  assert.equal(
+    notificationTarget(aiJob('RETRO', { experimentId: 0 })),
+    '/experiments/0/retro?aiJobId=31',
+  )
+})
+
+test('EXPERIMENT·RETRO 는 알림의 작업 id(targetId)를 aiJobId 쿼리로 싣고, 없으면 쿼리 없이 간다', () => {
+  assert.equal(
+    notificationTarget(aiJob('EXPERIMENT', { targetId: 77 })),
+    '/experiments/proposals?aiJobId=77',
+  )
+  assert.equal(
+    notificationTarget(aiJob('RETRO', { experimentId: 4, targetId: 77 })),
+    '/experiments/4/retro?aiJobId=77',
+  )
+  assert.equal(
+    notificationTarget(aiJob('EXPERIMENT', { targetId: null })),
+    '/experiments/proposals',
+  )
+  assert.equal(
+    notificationTarget(aiJob('RETRO', { experimentId: 4, targetId: undefined })),
+    '/experiments/4/retro',
+  )
+  assert.equal(notificationTarget(aiJob('RETRO', { targetId: 77 })), '/experiments')
 })
 
 test('모르는 aiFeature·null aiFeature·필드가 없는 AI 알림은 이동 없음이다', () => {
