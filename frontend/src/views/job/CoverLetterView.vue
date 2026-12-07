@@ -62,6 +62,7 @@ const label = computed(() =>
           v-model:question="work.question.value"
           :posting-id="postingId"
           :posting-label="label"
+          :limit="work.limit.value"
           :choices="work.choices.value"
           :excluded="work.excluded.value"
           :is-busy="work.draftBusy.value"
@@ -71,6 +72,7 @@ const label = computed(() =>
         />
         <CoverDraftPanel
           v-model:text="work.text.value"
+          :limit="work.limit.value"
           :status="work.draftJob.status.value"
           :status-error="work.statusError(work.draftJob)"
           :blocking="work.blockingOf(work.draftJob)"

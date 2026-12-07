@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   aiJobIdParam,
   coverJobKind,
+  coverResultLimit,
   coverResultQuestion,
   coverTabQuery,
   coverTryOrder,
@@ -59,6 +60,26 @@ test('결과의 첫 문항만 입력 칸에 채운다', () => {
   assert.equal(coverResultQuestion({ answers: [] }), '')
   assert.equal(coverResultQuestion({ answers: [{ question: null }] }), '')
   assert.equal(coverResultQuestion(null), '')
+})
+
+test('결과의 첫 문항 글자 수 제한을 숫자로 읽는다(문자열도 받는다)', () => {
+  assert.equal(coverResultLimit({ answers: [{ limit: 500 }] }), 500)
+  assert.equal(coverResultLimit({ answers: [{ limit: '500' }] }), 500)
+  assert.equal(coverResultLimit({ answers: [{ limit: 100 }, { limit: 700 }] }), 100)
+  assert.equal(coverResultLimit({ answers: [{ limit: 2000 }] }), 2000)
+})
+
+test('결과에 글자 수 제한이 없거나 서버 범위 밖이면 null 이라 기본값을 둔다', () => {
+  assert.equal(coverResultLimit({ answers: [{}] }), null)
+  assert.equal(coverResultLimit({ answers: [{ limit: null }] }), null)
+  assert.equal(coverResultLimit({ answers: [{ limit: '' }] }), null)
+  assert.equal(coverResultLimit({ answers: [{ limit: 'abc' }] }), null)
+  assert.equal(coverResultLimit({ answers: [{ limit: 50.5 }] }), null)
+  assert.equal(coverResultLimit({ answers: [{ limit: 99 }] }), null)
+  assert.equal(coverResultLimit({ answers: [{ limit: 2001 }] }), null)
+  assert.equal(coverResultLimit({ answers: [] }), null)
+  assert.equal(coverResultLimit(null), null)
+  assert.equal(coverResultLimit(undefined), null)
 })
 
 test('다른 알림 작업을 열면 자소서 입력을 비우고, 쿼리가 사라지거나 그대로면 두며, 처음 진입은 비울 게 없다', () => {
