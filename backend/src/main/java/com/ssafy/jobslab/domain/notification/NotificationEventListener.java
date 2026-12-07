@@ -82,8 +82,10 @@ public class NotificationEventListener {
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void on(AiJobFinishedEvent event) {
 		NotificationType type = event.succeeded() ? NotificationType.AI_JOB_SUCCEEDED : NotificationType.AI_JOB_FAILED;
-		guard(event, () -> mapper.findAiJobOwner(event.jobId()).ifPresent(owner ->
-				send(event, owner, type, TargetType.AI_JOB, event.jobId(), null)));
+		// 어떤 기능의 결과인지 문장에 넣으려고 작업의 기능(feature)도 함께 읽는다. 이벤트에는 jobId 만 있다.
+		guard(event, () -> mapper.findAiJob(event.jobId()).ifPresent(job ->
+				send(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), null, null,
+						NotificationMessages.ofAiJob(type, job.feature()))));
 	}
 
 	/** 받는 사람 조회가 실패해도 예외를 밖으로 내보내지 않는다(이유는 send 와 같다). */
@@ -106,8 +108,18 @@ public class NotificationEventListener {
 
 	/** dedupeKey 가 있으면 같은 키의 알림은 한 번만 저장된다. null 이면 매번 저장한다. */
 	private void send(Object event, long recipientId, NotificationType type, TargetType targetType, long targetId, Long actorId, String dedupeKey) {
+		send(event, recipientId, type, targetType, targetId, actorId, dedupeKey, null);
+	}
+
+	/** message 가 null 이면 종류별 기본 문장을 쓴다. */
+	private void send(Object event, long recipientId, NotificationType type, TargetType targetType, long targetId, Long actorId, String dedupeKey,
+			String message) {
 		try {
-			notifications.create(recipientId, type, targetType, targetId, actorId, dedupeKey);
+			if (message == null) {
+				notifications.create(recipientId, type, targetType, targetId, actorId, dedupeKey);
+			} else {
+				notifications.create(recipientId, type, targetType, targetId, actorId, dedupeKey, message);
+			}
 		} catch (RuntimeException e) {
 			log.warn("알림 저장 실패 event={} recipient={}", event, recipientId, e);
 		}

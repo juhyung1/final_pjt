@@ -57,8 +57,11 @@ class NotificationEventTest {
         return teamId;
     }
     private long aiJob(long ownerId) {
+        return aiJob(ownerId, "GAP");
+    }
+    private long aiJob(long ownerId, String feature) {
         String key = "notification-" + UUID.randomUUID();
-        db.update("INSERT INTO ai_job(owner_id,feature,status,idempotency_key) VALUES (?,'GAP','RUNNING',?)", ownerId, key);
+        db.update("INSERT INTO ai_job(owner_id,feature,status,idempotency_key) VALUES (?,?,'RUNNING',?)", ownerId, feature, key);
         return db.queryForObject("SELECT id FROM ai_job WHERE idempotency_key=?", Long.class, key);
     }
     /** 트랜잭션 안에서 발행하고 커밋한다. 커밋 뒤에 AFTER_COMMIT 리스너가 돈다. */
@@ -128,6 +131,20 @@ class NotificationEventTest {
         assertThat(db.queryForObject("SELECT type FROM notification WHERE user_id=? AND target_id=?", String.class, owner, ok)).isEqualTo("AI_JOB_SUCCEEDED");
         assertThat(db.queryForObject("SELECT type FROM notification WHERE user_id=? AND target_id=?", String.class, owner, failed)).isEqualTo("AI_JOB_FAILED");
         assertThat(db.queryForObject("SELECT COUNT(*) FROM notification WHERE user_id=? AND actor_id IS NULL AND target_type='AI_JOB'", Integer.class, owner)).isEqualTo(2);
+        // 알 수 없는 기능(여기서는 GAP)은 기능 이름 없는 기본 문장이다.
+        assertThat(db.queryForObject("SELECT message FROM notification WHERE user_id=? AND target_id=?", String.class, owner, ok)).isEqualTo("AI 작업이 완료됐어요.");
+        assertThat(db.queryForObject("SELECT message FROM notification WHERE user_id=? AND target_id=?", String.class, owner, failed)).isEqualTo("AI 작업이 실패했어요. 다시 시도해 주세요.");
+    }
+
+    @Test void AI_알림_문장에는_작업의_기능_이름이_들어간다() {
+        long owner = user("nt-ai-name");
+        long ok = aiJob(owner, "SKILL_TAG"), failed = aiJob(owner, "BRIEFING");
+
+        publishInTx(new AiJobFinishedEvent(ok, true));
+        publishInTx(new AiJobFinishedEvent(failed, false));
+
+        assertThat(db.queryForObject("SELECT message FROM notification WHERE user_id=? AND target_id=?", String.class, owner, ok)).isEqualTo("역량 추천 결과가 준비됐어요.");
+        assertThat(db.queryForObject("SELECT message FROM notification WHERE user_id=? AND target_id=?", String.class, owner, failed)).isEqualTo("직무 분석 브리핑 작업이 실패했어요. 다시 시도해 주세요.");
     }
 
     // ---- 2. 롤백되면 알림이 없다 ----
