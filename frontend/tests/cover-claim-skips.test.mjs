@@ -30,3 +30,11 @@ test('새 결과에서 넘기면 새 결과 기준으로만 기억한다', () =>
   const state = skipClaim(skipClaim(NO_SKIPS, first, 0), second, 1)
   assert.deepEqual(skippedIndexes(state, second), [1])
 })
+
+test('제안(문자열 목록)도 같은 방식으로 무시하고, 다시 받은 결과에는 적용되지 않는다', () => {
+  const first = ['더 구체적으로 쓰세요', '역할을 밝히세요']
+  const state = skipClaim(skipClaim(NO_SKIPS, first, 1), first, 1)
+  assert.deepEqual(skippedIndexes(state, first), [1])
+  assert.deepEqual(skippedIndexes(state, ['더 구체적으로 쓰세요', '역할을 밝히세요']), [])
+  assert.deepEqual(skippedIndexes(NO_SKIPS, []), [])
+})
