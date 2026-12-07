@@ -34,7 +34,7 @@ public final class AiJobDtos {
 	}
 
 	/** ai_job 한 행. SELECT 칸 순서를 맞춘다. */
-	public record JobRow(long id, long ownerId, Long snapshotId, Long jobRoleId, Long postingId, Long experienceId, String feature, String status, String inputHash,
+	public record JobRow(long id, long ownerId, Long snapshotId, Long jobRoleId, Long postingId, Long experienceId, Long experimentId, String feature, String status, String inputHash,
 			String idempotencyKey, LocalDateTime createdAt) {
 	}
 
@@ -46,6 +46,7 @@ public final class AiJobDtos {
 		private final Long jobRoleId;
 		private Long postingId;
 		private Long experienceId;
+		private Long experimentId;
 		private final String feature;
 		private final String idempotencyKey;
 		private final String promptVersion;
@@ -99,6 +100,16 @@ public final class AiJobDtos {
 		/** 역량 추천(SKILL_TAG) 작업만 채운다. 대상 경험 id. */
 		public JobInsert withExperienceId(Long experienceId) {
 			this.experienceId = experienceId;
+			return this;
+		}
+
+		public Long getExperimentId() {
+			return experimentId;
+		}
+
+		/** 회고 코칭(RETRO) 작업만 채운다. 대상 실험 id. 알림에서 회고 화면으로 이동할 때 쓴다. */
+		public JobInsert withExperimentId(Long experimentId) {
+			this.experimentId = experimentId;
 			return this;
 		}
 

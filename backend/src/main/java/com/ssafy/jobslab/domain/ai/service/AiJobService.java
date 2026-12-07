@@ -134,7 +134,7 @@ public class AiJobService {
 
 	/**
 	 * 회고 코칭 (F1317, S-15). 회고를 저장해 완료한 내 실험만 받는다.
-	 * 작업에는 실험 칸이 없어서 회고 때 만든 재분석(afterSnapshotId)과 실험 직무를 저장하고, 실행할 때 그 분석으로 실험을 찾는다.
+	 * 회고 때 만든 재분석(afterSnapshotId)과 실험 직무를 저장하고, 실행할 때 그 분석으로 실험을 찾는다. 대상 실험 id 도 experiment_id 에 저장한다(알림에서 회고 화면으로 이동용).
 	 */
 	private JobResponse createRetro(long userId, Long experimentId, String idempotencyKey) {
 		if (experimentId == null) {
@@ -152,7 +152,7 @@ public class AiJobService {
 					"근거 기록이 지워진 분석이에요. 분석을 다시 실행한 뒤 요청해 주세요.");
 		}
 		JobInsert insert = new JobInsert(userId, experiment.afterSnapshotId(), experiment.jobRoleId(), "RETRO",
-				storedKey, RetroPrompt.VERSION, properties.model());
+				storedKey, RetroPrompt.VERSION, properties.model()).withExperimentId(experiment.id());
 		try {
 			transaction.executeWithoutResult(status -> insertWithinDailyLimit(userId, insert));
 		} catch (DuplicateKeyException e) {

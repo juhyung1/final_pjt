@@ -545,7 +545,8 @@ GET /api/shared/<token>
 - **로그인한 본인 알림만**: 다섯 API 모두 `/api/**` 규칙으로 로그인이 필요하고(비로그인 401 `UNAUTHORIZED`), 조회·수정 조건에 `user_id = 로그인 회원 id`가 들어간다. 남의 알림 id와 없는 id는 구분하지 않고 둘 다 404다(1.4의 "타인의 자원 404, 존재 여부를 숨긴다"와 같은 관례. 경험 기록·스크랩·공유 링크와 같다). 탈퇴한 회원의 세션은 `CurrentUser.requireId`에서 401이다.
 - **CSRF**: 상태를 바꾸는 `PATCH` 둘은 1.1의 CSRF 규칙을 따른다(쿠키 `XSRF-TOKEN` → 헤더 `X-XSRF-TOKEN`, 없으면 403 `FORBIDDEN`). `GET`(목록·`unread-count`·`stream`)은 CSRF 대상이 아니다.
 - **쪽·값 검사**: `page`는 0 이상, `size`는 1~50이고 벗어나면 400 `INVALID_PAGE`(다른 목록 API와 같은 코드·범위). `page`·`size`가 숫자가 아니거나 `unreadOnly`가 `true`·`false`가 아니면 Spring 기본 형식 오류 처리로 400이고 코드는 `BAD_REQUEST`다(`GlobalExceptionHandler.handleExceptionInternal`이 상태 이름을 코드로 쓴다. 코드를 읽고 정한 것이라 구현 때 테스트로 확인한다). 새 코드는 만들지 않는다.
-- **보관 기간**: 만든 지 90일이 지난 알림은 서버가 지운다(삭제 스케줄러는 다음 작업, 12/04 회의). 지우기 전까지는 목록에 보일 수 있으므로 화면은 90일을 가정하지 않는다.
+- **보관 기간**: 만든 지 90일이 지난 알림은 서버가 매일 새벽 3시 30분(서울)에 지운다(`created_at` 기준, 1000건씩 나눠 지움). 지우기 전까지는 목록에 보일 수 있으므로 화면은 90일을 가정하지 않는다.
+- **마감 D-1 알림**: 서버가 매일 오전 9시(서울)에 "내일 날짜(`schedule_date`)인 내 일정(2.18)"마다 `DEADLINE_D1` 알림을 한 건 만든다(12/04 회의 결정, 일정 날짜 기준). 일정에 공고가 연결돼 있으면 `targetType=POSTING`·`targetId=공고 id`, 연결이 없으면 `targetType=SCHEDULE`·`targetId=일정 id`다. 같은 일정·같은 날짜는 `dedupe_key`(`DEADLINE_D1:{일정 id}:{날짜}`)로 한 번만 만들고, 날짜를 옮긴 일정은 새 날짜 하루 전에 다시 알린다. 일정 종류(`DEADLINE`·`INTERVIEW`·`ETC`)와 상관없이 내일 일정이면 모두 알린다. 탈퇴한 회원은 제외한다. 오전 9시가 지난 뒤에 내일 일정을 새로 만들면 그 알림은 만들어지지 않는다.
 - **읽음 처리 시각**: `readAt`은 처음 읽은 시각이다. 이미 읽은 알림을 다시 `PATCH`해도 `readAt`을 덮어쓰지 않는다. 읽음을 되돌리는 API는 없다.
 
 #### NotificationItem
@@ -560,6 +561,8 @@ GET /api/shared/<token>
 | `message` | 알림을 만들 때 저장한 고정 문구(`NotificationMessages`) |
 | `readAt` | 읽은 시각. `null`이면 안 읽음 |
 | `createdAt` | 만든 시각 (`Asia/Seoul`, ISO-8601) |
+| `aiFeature` | `targetType`이 `AI_JOB`일 때만: 그 작업의 AI 기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`SKILL_TAG`·`COVER_DRAFT`·`COVER_REVIEW`·`POSTING_HELPER`·`EXTRACT`·그 밖의 값). 다른 알림은 `null` |
+| `snapshotId`, `jobRoleId`, `postingId`, `experienceId`, `experimentId` | `targetType`이 `AI_JOB`일 때만, 그 작업(`ai_job` 행)에 저장된 값. 없는 칸은 `null`. 다른 알림은 모두 `null`. 화면 이동용 id이고, 기능별로 채워지는 칸은 아래 "AI 알림 이동" 표를 본다 |
 
 `type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전).
 `targetType` 값(코드의 `TargetType`과 같다): `EXPERIENCE` · `POST` · `AI_JOB` · `POSTING` · `USER` · `TEAM` · `SCHEDULE`. 값 목록은 DB에 CHECK가 없고 서버 enum만 지킨다. 화면은 모르는 값이 와도 깨지지 않게 "이동 없음"으로 처리한다.
@@ -568,11 +571,14 @@ GET /api/shared/<token>
 GET /api/notifications?page=0&size=20&unreadOnly=false
 200 {"content": [
       {"id": 42, "type": "POST_COMMENT", "targetType": "POST", "targetId": 7, "actorId": 12, "actorNickname": "김멘토",
-       "message": "내 글에 새 댓글이 달렸어요.", "readAt": null, "createdAt": "2026-12-05T10:00:00"},
+       "message": "내 글에 새 댓글이 달렸어요.", "readAt": null, "createdAt": "2026-12-05T10:00:00",
+       "aiFeature": null, "snapshotId": null, "jobRoleId": null, "postingId": null, "experienceId": null, "experimentId": null},
       {"id": 41, "type": "FOLLOWED", "targetType": "USER", "targetId": 15, "actorId": 15, "actorNickname": "탈퇴한 사용자",
-       "message": "새 팔로워가 생겼어요.", "readAt": "2026-12-05T09:30:00", "createdAt": "2026-12-05T09:00:00"},
+       "message": "새 팔로워가 생겼어요.", "readAt": "2026-12-05T09:30:00", "createdAt": "2026-12-05T09:00:00",
+       "aiFeature": null, "snapshotId": null, "jobRoleId": null, "postingId": null, "experienceId": null, "experimentId": null},
       {"id": 40, "type": "AI_JOB_SUCCEEDED", "targetType": "AI_JOB", "targetId": 31, "actorId": null, "actorNickname": null,
-       "message": "AI 작업이 완료됐어요.", "readAt": null, "createdAt": "2026-12-05T08:00:00"}],
+       "message": "AI 작업이 완료됐어요.", "readAt": null, "createdAt": "2026-12-05T08:00:00",
+       "aiFeature": "RETRO", "snapshotId": 12, "jobRoleId": 1, "postingId": null, "experienceId": null, "experimentId": 9}],
      "page": 0, "size": 20, "totalElements": 3}
 
 GET /api/notifications/unread-count
@@ -580,7 +586,8 @@ GET /api/notifications/unread-count
 
 PATCH /api/notifications/42/read
 200 {"id": 42, "type": "POST_COMMENT", "targetType": "POST", "targetId": 7, "actorId": 12, "actorNickname": "김멘토",
-     "message": "내 글에 새 댓글이 달렸어요.", "readAt": "2026-12-05T10:05:00", "createdAt": "2026-12-05T10:00:00"}
+     "message": "내 글에 새 댓글이 달렸어요.", "readAt": "2026-12-05T10:05:00", "createdAt": "2026-12-05T10:00:00",
+     "aiFeature": null, "snapshotId": null, "jobRoleId": null, "postingId": null, "experienceId": null, "experimentId": null}
 
 PATCH /api/notifications/read-all
 200 {"updatedCount": 1}
@@ -612,9 +619,27 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 | `TEAM_JOINED` | `TEAM` (팀 id) | `/team` (S-30, 내 팀 하나라 id를 쓰지 않음) | 라우트 있음 |
 | `POST_COMMENT` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
 | `FOLLOWED` | `USER` (**팔로워의 회원 id**) | `/users/:id` (S-04) | 라우트 있음 |
-| `AI_JOB_SUCCEEDED`·`AI_JOB_FAILED` | `AI_JOB` (작업 id) | 확인 필요 | 작업 종류(`feature`)에 따라 화면이 다르고(`BRIEFING` → `/analysis`, `EXPERIMENT` → `/experiments/proposals`, `RETRO` → `/experiments/:id/retro`, `POSTING_HELPER` → `/postings/:id`, `COVER_*` → `/postings/:id/cover-letter`), 알림에는 `feature`가 없다. 프론트가 `GET /api/ai-jobs/{id}`로 `feature`를 보고 정할지, 알림 응답에 칸을 더할지 정해야 한다 |
-| `DEADLINE_D1` | `POSTING` (공고 id) | `/postings/:id` (S-20) | 라우트 있음. 마감 스케줄러는 아직 없음(다음 PR) |
-| `DEADLINE_D1` | `SCHEDULE` (일정 id) | `/schedules` (S-34) | 제안. S-34는 JL20(2.18)으로 `/schedules` 라우트가 생겼다. 날짜로 바로 이동할지는 확인 필요 |
+| `AI_JOB_SUCCEEDED`·`AI_JOB_FAILED` | `AI_JOB` (작업 id) | `aiFeature`로 갈린다. 아래 "AI 알림 이동" 표 | 12/07 알림 응답에 `aiFeature`와 이동용 id를 더해 정했다 |
+| `DEADLINE_D1` | `POSTING` (공고 id) | `/postings/:id` (S-20) | 라우트 있음. 일정에 공고가 연결된 경우 |
+| `DEADLINE_D1` | `SCHEDULE` (일정 id) | `/schedules` (S-34) | 일정에 공고가 없는 경우(`posting_id`가 null). S-34는 JL20(2.18)으로 `/schedules` 라우트가 생겼다. 날짜로 바로 이동할지는 확인 필요 |
+
+#### AI 알림 이동 (12/07 확정, WD-01)
+
+`targetType`이 `AI_JOB`인 알림은 서버가 `ai_job`을 `targetId`로 조인해 어느 AI 기능인지(`aiFeature`)와 이동에 쓸 id를 함께 준다. 프론트가 `GET /api/ai-jobs/{id}`를 한 번 더 부르지 않아도 된다. 조인은 알림 받는 사람이 그 작업의 주인일 때만 하므로(`ai_job.owner_id = notification.user_id`) 남의 작업 id는 나오지 않는다. 작업 행이 지워졌으면 여섯 칸이 모두 `null`이다. 응답 칸은 목록·읽음 처리 응답·SSE `notification` 이벤트가 같다.
+
+| `aiFeature` | 이동 | 쓰는 칸 | 화면 |
+|---|---|---|---|
+| `BRIEFING` | `/analysis` | (없음) | S-10 |
+| `EXPERIMENT` | `/experiments/proposals` | (없음) | S-12 |
+| `RETRO` | `/experiments/:experimentId/retro` | `experimentId`. `null`이면 `/experiments`(실험 목록) | S-15 |
+| `SKILL_TAG` | `/experiences/:experienceId` | `experienceId` | S-08 |
+| `COVER_DRAFT`·`COVER_REVIEW` | `/postings/:postingId/cover-letter` | `postingId` | S-35 |
+| `POSTING_HELPER` | `/postings/:postingId` | `postingId` | S-20 |
+
+- S-18(직무 상세)은 AI 알림의 이동 대상이 아니다. `jobRoleId`·`snapshotId`는 이동에는 쓰지 않고 알림 문구·분류용으로 함께 준다.
+- **`RETRO` 작업 중 12/07 이전에 만든 행은 `experimentId`가 `null`**이다(`ai_job.experiment_id` 칸을 이때 추가했다). 이 알림은 실험 목록으로 이동한다. 마이그레이션은 `backend/migrations/2026-12-07-ai-job-experiment-id.sql`.
+- **지워진 대상**: `experiment_id`·`experience_id`에는 FK가 없다. 실험을 지운 뒤에도 알림의 `experimentId`는 남아 있어, 그 화면의 조회가 404를 돌려주면 프론트가 목록(`/experiments`)으로 되돌린다. 경험을 지우면 서버가 `SKILL_TAG` 작업의 `experienceId`를 `null`로 만든다(경험 삭제 때 처리, B1). 공고(`postingId`)는 `ai_job.posting_id`에 FK가 있다.
+- 모르는 `aiFeature` 값(`EXTRACT` 등)이나 필요한 id가 `null`이면 화면은 "이동 없음"으로 처리한다(읽음 처리는 그대로).
 
 #### 실시간(SSE)
 
@@ -654,7 +679,7 @@ data: {"count":2}
 
 id: 42
 event: notification
-data: {"id":42,"type":"POST_COMMENT","targetType":"POST","targetId":7,"actorId":12,"actorNickname":"김멘토","message":"내 글에 새 댓글이 달렸어요.","readAt":null,"createdAt":"2026-12-05T10:00:00"}
+data: {"id":42,"type":"POST_COMMENT","targetType":"POST","targetId":7,"actorId":12,"actorNickname":"김멘토","message":"내 글에 새 댓글이 달렸어요.","readAt":null,"createdAt":"2026-12-05T10:00:00","aiFeature":null,"snapshotId":null,"jobRoleId":null,"postingId":null,"experienceId":null,"experimentId":null}
 
 event: unread-count
 data: {"count":3}
@@ -683,7 +708,7 @@ $1
 - 세션 쿠키로 인증한다. `EventSource`는 요청 헤더를 직접 붙일 수 없는데 이 API는 헤더 대신 쿠키를 쓰므로 문제없다. 같은 출처(개발은 Vite `/api` 프록시, 운영은 Nginx)라 쿠키는 자동으로 간다. 다른 출처로 직접 부를 때만 `new EventSource(url, { withCredentials: true })`가 필요하다.
 - `GET`이라 CSRF 대상이 아니다. 인증은 **연결을 맺을 때 한 번** 확인한다.
 - 비로그인 연결은 401 `UNAUTHORIZED`(공통 오류 JSON, `Content-Type: application/json`)다. 주의: `EventSource`는 응답이 200이 아니거나 `text/event-stream`이 아니면 **재연결하지 않고 연결을 닫는다**(`readyState` = `CLOSED`). 그래서 프론트는 `onerror`에서 `CLOSED`이면 `GET /api/auth/me`나 `unread-count`로 세션을 확인해, 401이면 로그인으로 보내고 아니면 새 `EventSource`를 만든다(제안). 서버 쪽 주의: 요청의 `Accept`가 `text/event-stream`일 때 컨트롤러에서 난 오류(예: `GlobalExceptionHandler`의 JSON 오류 응답)가 406 같은 다른 상태로 바뀌지 않는지 구현 때 테스트로 확인했다. 실제로 바뀌었다: 공통 핸들러의 JSON 오류가 `HttpMediaTypeNotAcceptableException`으로 실패해 오류 응답을 쓰지 못했다. 그래서 `NotificationController`에 `ApiException` 전용 핸들러를 두고 `Content-Type: application/json`을 못 박았다([트러블슈팅](inji0212/troubleshooting/2026-12-05-WD-01-알림-API-SSE-구현-중-문제.md) 1). 보안 필터가 쓰는 401은 `Accept`와 무관하게 JSON이다(`SecurityConfig.authenticationEntryPoint`).
-- 세션이 만료돼도 이미 열린 연결은 계속 열려 있다. 타임아웃(아래)으로 최대 30분 안에 서버가 연결을 끝내고, 재연결 때 401이 나온다(제안). 로그아웃·탈퇴 때 그 회원의 열린 연결을 서버가 닫을지는 확인 필요.
+- 세션이 만료돼도 이미 열린 연결은 계속 열려 있다. 타임아웃(아래)으로 최대 30분 안에 서버가 연결을 끝내고, 재연결 때 401이 나온다(제안). 로그아웃(`POST /api/auth/logout`)·탈퇴(`DELETE /api/users/me`, 커밋 뒤)하면 서버가 그 회원의 열린 연결을 모두 `event: bye`(`{"reason":"LOGGED_OUT"}` 또는 `{"reason":"WITHDRAWN"}`)를 보내고 닫는다. 같은 회원이 다른 브라우저에서 연 연결도 함께 닫힌다(연결을 세션별로 구분하지 않는다). 프론트는 `bye`를 받으면 재연결하지 않는다.
 $1 확인 결과: 실제 톰캣(`NotificationStreamHttpTest`)에서 서버가 연결을 끝낼 때 "응답이 이미 커밋됨" 오류가 나지 않았고 MockMvc `asyncDispatch`(`NotificationStreamApiTest`)도 통과해, `SecurityConfig`에 `dispatcherTypeMatchers`는 넣지 않았다. 운영에서 그 오류 로그가 보이면 그때 넣는다.$2
 **연결 수·타임아웃·heartbeat (제안, 결정 대기)**
 

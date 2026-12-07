@@ -70,7 +70,8 @@ class NotificationStreamTest {
     FakeEmitter open(long user, int unread) { return (FakeEmitter) stream.open(user, () -> unread); }
 
     NotificationItem item(long id) {
-        return new NotificationItem(id, "POST_COMMENT", "POST", 7, 12L, "김멘토", "내 글에 새 댓글이 달렸어요.", null, LocalDateTime.of(2026, 12, 5, 10, 0));
+        return new NotificationItem(id, "POST_COMMENT", "POST", 7, 12L, "김멘토", "내 글에 새 댓글이 달렸어요.", null, LocalDateTime.of(2026, 12, 5, 10, 0),
+                null, null, null, null, null, null);
     }
 
     @Test void 연결하면_retry와_안_읽은_수를_그_연결에만_보낸다() {
@@ -89,7 +90,8 @@ class NotificationStreamTest {
         stream.sendUnreadCount(1, 3);
 
         String expected = "id:42\nevent:notification\ndata: {\"id\":42,\"type\":\"POST_COMMENT\",\"targetType\":\"POST\",\"targetId\":7,\"actorId\":12,"
-                + "\"actorNickname\":\"김멘토\",\"message\":\"내 글에 새 댓글이 달렸어요.\",\"readAt\":null,\"createdAt\":\"2026-12-05T10:00:00\"}\n\n";
+                + "\"actorNickname\":\"김멘토\",\"message\":\"내 글에 새 댓글이 달렸어요.\",\"readAt\":null,\"createdAt\":\"2026-12-05T10:00:00\","
+                + "\"aiFeature\":null,\"snapshotId\":null,\"jobRoleId\":null,\"postingId\":null,\"experienceId\":null,\"experimentId\":null}\n\n";
         assertThat(tab1.all()).contains(expected).endsWith("event:unread-count\ndata: {\"count\":3}\n\n");
         assertThat(tab2.all()).contains(expected).endsWith("event:unread-count\ndata: {\"count\":3}\n\n");
         assertThat(someoneElse.all()).doesNotContain("notification").doesNotContain("\"count\":3");
@@ -159,6 +161,27 @@ class NotificationStreamTest {
     @Test void 안_읽은_수를_세다_실패하면_연결이_남지_않는다() {
         assertThatThrownBy(() -> stream.open(1, () -> { throw new IllegalStateException("db down"); })).isInstanceOf(IllegalStateException.class);
         assertThat(stream.connectionCount(1)).isZero();
+    }
+
+    @Test void 회원의_연결을_모두_bye와_함께_닫고_다른_회원은_그대로_둔다() {
+        FakeEmitter a1 = open(1, 0), a2 = open(1, 0), other = open(2, 0);
+
+        stream.close(1, "LOGGED_OUT");
+
+        assertThat(a1.all()).endsWith("event:bye\ndata: {\"reason\":\"LOGGED_OUT\"}\n\n");
+        assertThat(a2.all()).endsWith("event:bye\ndata: {\"reason\":\"LOGGED_OUT\"}\n\n");
+        assertThat(a1.completed && a2.completed).isTrue();
+        assertThat(stream.hasConnections(1)).isFalse();
+        assertThat(other.completed).isFalse();
+        assertThat(stream.connectionCount(2)).isEqualTo(1);
+        // 다시 연결하면 새 연결로 받는다
+        open(1, 0);
+        assertThat(stream.connectionCount(1)).isEqualTo(1);
+    }
+
+    @Test void 연결이_없는_회원을_닫아도_아무_일이_없다() {
+        stream.close(9, "LOGGED_OUT");
+        assertThat(stream.hasConnections(9)).isFalse();
     }
 
     @Test void 종료하면_모든_연결을_닫는다() {

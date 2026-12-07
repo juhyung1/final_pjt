@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * 허용 목록으로 못 박는다 (ApplicationIsolationTest 와 같은 방식).
  * 허용: 일정 기능 자신(domain/schedule, mapper/schedule)과 탈퇴 때 행을 지우는 WithdrawalService. 다른 곳(분석·AI·공유·홈·팀 …)이
  * 이 테이블이나 서비스를 쓰면 이 테스트가 실패한다. 그때는 "일정은 점수·AI 에 쓰지 않는다"는 결정을 먼저 다시 본다.
- * 마감 D-1 알림(이인지)이 일정 날짜를 읽게 되면 그 파일은 허용 목록에 더해야 하고, 그 PR 이 이 테스트를 함께 고친다(알림은 점수·AI 가 아니다).
+ * 마감 D-1 알림(이인지)은 NotificationMapper.xml 로 일정 날짜를 읽으므로 그 파일 하나만 허용 목록에 있다(알림은 점수·AI 가 아니다).
  * 테이블은 SQL 키워드 뒤에 user_schedule 이 오는 모양(FROM·JOIN·INTO·UPDATE·TABLE)으로 찾는다.
  */
 class ScheduleIsolationTest {
@@ -29,6 +29,7 @@ class ScheduleIsolationTest {
     static final List<String> ALLOWED = List.of(
             "src/main/java/com/ssafy/jobslab/domain/schedule/",
             "src/main/resources/mapper/schedule/",
+            "src/main/resources/mapper/notification/NotificationMapper.xml", // 마감 D-1 알림이 일정 날짜만 읽는다(알림은 점수·AI 가 아니다)
             "src/main/java/com/ssafy/jobslab/domain/auth/WithdrawalService.java");
 
     static String slash(Path path) { return path.toString().replace('\\', '/'); }

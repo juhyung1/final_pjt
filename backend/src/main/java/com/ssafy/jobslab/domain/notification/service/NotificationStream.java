@@ -183,14 +183,32 @@ public class NotificationStream {
 			return target;
 		});
 		for (SseEmitter oldest : evicted) {
-			try {
-				synchronized (oldest) {
-					oldest.send(SseEmitter.event().name("bye").data("{\"reason\":\"TOO_MANY_CONNECTIONS\"}"));
-				}
-				oldest.complete();
-			} catch (IOException | RuntimeException e) {
-				log.debug("가장 오래된 SSE 연결 정리 중 오류 userId={}", userId, e);
+			sayByeAndComplete(userId, oldest, "TOO_MANY_CONNECTIONS");
+		}
+	}
+
+	/**
+	 * 그 회원의 열린 연결을 모두 닫는다(로그아웃·탈퇴). 목록에서 먼저 뺀 뒤 연결마다 {@code event: bye} 를 보내고 끝낸다.
+	 * 프론트는 bye 를 보면 재연결하지 않는다. 같은 회원의 다른 브라우저 세션 연결도 함께 닫힌다(연결을 세션별로 구분하지 않는다).
+	 */
+	public void close(long userId, String reason) {
+		List<SseEmitter> removed = connections.remove(userId);
+		if (removed == null) {
+			return;
+		}
+		for (SseEmitter emitter : removed) {
+			sayByeAndComplete(userId, emitter, reason);
+		}
+	}
+
+	private void sayByeAndComplete(long userId, SseEmitter emitter, String reason) {
+		try {
+			synchronized (emitter) {
+				emitter.send(SseEmitter.event().name("bye").data("{\"reason\":\"" + reason + "\"}"));
 			}
+			emitter.complete();
+		} catch (IOException | RuntimeException e) {
+			log.debug("SSE 연결 종료 중 오류 userId={} reason={}", userId, reason, e);
 		}
 	}
 
