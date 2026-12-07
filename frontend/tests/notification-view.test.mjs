@@ -76,13 +76,26 @@ test('AI 작업 알림은 aiFeature 별 결과 화면으로 간다', () => {
   assert.equal(notificationTarget(aiJob('SKILL_TAG', { experienceId: 7 })), '/experiences/7')
   assert.equal(
     notificationTarget(aiJob('COVER_DRAFT', { postingId: 9 })),
-    '/postings/9/cover-letter',
+    '/postings/9/cover-letter?aiJobId=31',
   )
   assert.equal(
     notificationTarget(aiJob('COVER_REVIEW', { postingId: 9 })),
-    '/postings/9/cover-letter',
+    '/postings/9/cover-letter?tab=review&aiJobId=31',
   )
-  assert.equal(notificationTarget(aiJob('POSTING_HELPER', { postingId: 9 })), '/postings/9')
+  assert.equal(
+    notificationTarget(aiJob('POSTING_HELPER', { postingId: 9 })),
+    '/postings/9?aiJobId=31',
+  )
+})
+
+test('작업 id 가 숫자가 아니면 자소서·공고 도우미도 쿼리를 붙이지 않는다(첨삭은 탭만)', () => {
+  const bad = { targetId: null, postingId: 9 }
+  assert.equal(notificationTarget(aiJob('COVER_DRAFT', bad)), '/postings/9/cover-letter')
+  assert.equal(
+    notificationTarget(aiJob('COVER_REVIEW', bad)),
+    '/postings/9/cover-letter?tab=review',
+  )
+  assert.equal(notificationTarget(aiJob('POSTING_HELPER', bad)), '/postings/9')
 })
 
 test('AI 작업 알림에 필요한 id 가 null 이면 RETRO 만 실험 목록으로, 나머지는 이동 없음이다', () => {

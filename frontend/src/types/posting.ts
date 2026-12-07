@@ -265,6 +265,7 @@ export interface RawHelperQuestion {
 }
 
 export interface RawPostingHelper {
+  postingId?: number | null
   summary?: string | null
   hasExperience?: boolean
   gaps?: RawHelperGap[] | null

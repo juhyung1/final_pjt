@@ -39,6 +39,7 @@ export interface RawCoverDraftAnswer {
 }
 
 export interface RawCoverDraft {
+  postingId?: number | null
   answers?: RawCoverDraftAnswer[] | null
 }
 
@@ -90,6 +91,7 @@ export interface RawCoverReviewAnswer {
 }
 
 export interface RawCoverReview {
+  postingId?: number | null
   missing?: RawCoverMissing[] | null
   answers?: RawCoverReviewAnswer[] | null
 }

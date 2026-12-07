@@ -15,8 +15,8 @@ import { useCoverWorkspace } from '@/features/posting/composables/useCoverWorksp
 // S-32 자기소개서 초안·첨삭: 왼쪽 입력 · 가운데 초안 · 오른쪽 첨삭 세 칸. 공고는 useCoverPage, AI 요청과 결과는 useCoverWorkspace 가 맡는다.
 const router = useRouter()
 const page = useCoverPage()
-const { postingId, posting, loading, loadError, hasRequirements } = page
-const work = useCoverWorkspace(postingId)
+const { postingId, posting, loading, loadError, hasRequirements, aiJobId } = page
+const work = useCoverWorkspace(postingId, aiJobId, page.alignTab)
 const label = computed(() =>
   posting.value ? `${posting.value.company} · ${posting.value.title}` : '',
 )

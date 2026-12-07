@@ -90,14 +90,17 @@ type AiNotificationFields = Pick<
 >
 
 /** AI_JOB 알림의 targetId 는 AI 작업 id 다. 숫자가 아니면 쿼리를 붙이지 않는다. */
-function aiJobQuery(aiJobId: number | null | undefined): string {
-  return typeof aiJobId === 'number' && Number.isInteger(aiJobId) ? `?aiJobId=${aiJobId}` : ''
+function aiJobQuery(aiJobId: number | null | undefined, ...extra: string[]): string {
+  const params =
+    typeof aiJobId === 'number' && Number.isInteger(aiJobId) ? [`aiJobId=${aiJobId}`] : []
+  const all = [...extra, ...params]
+  return all.length ? `?${all.join('&')}` : ''
 }
 
 /**
  * AI 작업(AI_JOB) 알림의 이동 경로. API 명세 2.15 "AI 알림 이동" 표를 따른다.
  * EXPERIMENT 는 제안 화면이 ?aiJobId= 가 있어야 기존 제안을 읽으므로 알림의 작업 id 를 붙이고,
- * RETRO 도 완료된 실험의 코칭 결과를 열도록 같은 쿼리를 붙인다.
+ * RETRO·COVER_*·POSTING_HELPER 도 그 결과를 다시 열도록 같은 쿼리를 붙인다(COVER_REVIEW 는 tab=review 도).
  * 필요한 id 가 null 이면 이동 없음(null)이고, RETRO 만 실험 목록으로 보낸다(12/07 이전 작업은 experimentId 가 없다).
  * 모르는 aiFeature(EXTRACT 등)와 aiFeature 가 null 인 경우(작업 행이 지워짐)도 이동 없음이다.
  */
@@ -116,10 +119,17 @@ function aiJobTarget(
     case 'SKILL_TAG':
       return item.experienceId != null ? `/experiences/${item.experienceId}` : null
     case 'COVER_DRAFT':
+      return item.postingId != null
+        ? `/postings/${item.postingId}/cover-letter${aiJobQuery(item.targetId)}`
+        : null
     case 'COVER_REVIEW':
-      return item.postingId != null ? `/postings/${item.postingId}/cover-letter` : null
+      return item.postingId != null
+        ? `/postings/${item.postingId}/cover-letter${aiJobQuery(item.targetId, 'tab=review')}`
+        : null
     case 'POSTING_HELPER':
-      return item.postingId != null ? `/postings/${item.postingId}` : null
+      return item.postingId != null
+        ? `/postings/${item.postingId}${aiJobQuery(item.targetId)}`
+        : null
     default:
       return null
   }

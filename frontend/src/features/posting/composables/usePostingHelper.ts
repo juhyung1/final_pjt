@@ -3,11 +3,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { normalizePostingHelper } from '@/api/postingHelper'
 import { useAiJob } from '@/composables/useAiJob'
 import { useAuthStore } from '@/stores/auth'
+import { aiJobIdParam, isHelperJobOf } from '../aiJobEntry'
 import type { RawPostingHelper } from '@/types/posting'
 
 /**
  * S-20 사이드 "AI 공고 도우미"의 상태. 한 번 요청으로 C4(한 줄 요약 + 내 공백 역량 3개)와 C3(예상 면접 질문 + 답할 경험)를 받는다.
  * 요청 한 번이 하루 AI 한도를 쓰므로 화면에 들어올 때 자동으로 요청하지 않고 버튼을 눌렀을 때만 요청한다.
+ * 예외: 알림에서 ?aiJobId= 를 달고 들어오면 새 요청 없이 그 작업(GET)을 읽어 결과를 보여 준다. 없거나(404) 이 공고의 도우미 작업이 아니면 버튼 화면 그대로다.
  */
 export function usePostingHelper(getPostingId: () => number | string) {
   const route = useRoute()
@@ -15,8 +17,23 @@ export function usePostingHelper(getPostingId: () => number | string) {
   const auth = useAuthStore()
   const ai = useAiJob<RawPostingHelper>()
 
-  // 다른 공고로 바뀌면 이전 공고의 결과는 버린다(서버 작업은 그대로 둔다).
+  const aiJobId = computed(() => aiJobIdParam(route.query.aiJobId))
+
+  async function openNotified() {
+    if (!aiJobId.value || !auth.isLoggedIn) return
+    const postingId = Number(getPostingId())
+    try {
+      await ai.open(Number(aiJobId.value), 'POSTING_HELPER', { postingId }, (job) =>
+        isHelperJobOf(job, postingId),
+      )
+    } catch {
+      // 없는(404)·남의 작업이거나 읽지 못해도 버튼으로 새로 받을 수 있어서 조용히 넘어간다.
+    }
+  }
+
+  // 다른 공고로 바뀌면 이전 공고의 결과는 버린다(서버 작업은 그대로 둔다). 알림으로 연 작업이 있으면 다시 읽는다.
   watch(getPostingId, () => ai.cancel())
+  watch([getPostingId, aiJobId], openNotified, { immediate: true })
 
   const isBusy = computed(() => ['pending', 'running'].includes(ai.status.value))
   const helper = computed(() =>
