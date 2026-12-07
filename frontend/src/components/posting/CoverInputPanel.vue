@@ -5,7 +5,6 @@ import { listPostingChoices } from '@/api/schedules'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
-import { COVER_LIMIT } from '@/features/posting/composables/useCoverWorkspace'
 import type { PostingChoice } from '@/types/schedule'
 import type { HelperRef } from '@/types/posting'
 import { cn } from '@/utils/cn'
@@ -14,6 +13,7 @@ import { cn } from '@/utils/cn'
 interface Props {
   postingId: string
   postingLabel: string
+  limit: number
   choices: HelperRef[]
   excluded: number[]
   isBusy: boolean
@@ -59,7 +59,7 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
       label="문항"
       rows="4"
       placeholder="지원 동기와 직무 역량을 구체적인 경험과 함께 작성해 주세요."
-      :hint="`글자 수 제한 ${COVER_LIMIT}자`"
+      :hint="`글자 수 제한 ${limit}자`"
       :error="error"
     />
 

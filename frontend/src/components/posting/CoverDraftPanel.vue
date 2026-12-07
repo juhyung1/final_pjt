@@ -2,13 +2,13 @@
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
-import { COVER_LIMIT } from '@/features/posting/composables/useCoverWorkspace'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import { cn } from '@/utils/cn'
 
 // S-32 가운데 초안 카드(너비 452, 안쪽 24): 제목 "초안" + 글자 수("642 / 1000자") · 글(고쳐 쓸 수 있다) · 첨삭 받기 · 다시 만들기 · 복사.
 // 초안을 만드는 동안은 AiStatus 띠(대기 칩 + "AI가 분석하는 중이에요")를 보여 준다. 직접 쓴 글을 붙여 넣고 첨삭만 받을 수도 있다.
 interface Props {
+  limit: number
   status: AiJobStatus
   statusError: (AiJobError & { message: string }) | null
   blocking: string
@@ -20,7 +20,7 @@ interface Props {
   error: string
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 defineEmits<{
   (e: 'review'): void
   (e: 'retry'): void
@@ -41,11 +41,11 @@ const text = defineModel<string>('text', { required: true })
         :class="
           cn(
             'text-xs text-text-muted',
-            text.length > COVER_LIMIT && 'font-semibold text-danger-600',
+            text.length > props.limit && 'font-semibold text-danger-600',
           )
         "
       >
-        {{ text.length }} / {{ COVER_LIMIT }}자
+        {{ text.length }} / {{ limit }}자
       </span>
     </header>
 

@@ -1,6 +1,7 @@
 // 알림에서 ?aiJobId= 를 달고 공고 화면(S-20 공고 도우미, S-35 자소서)에 들어올 때의 판단(순수 함수).
 // 서버 GET /ai-jobs/{id} 응답은 feature 와 결과(result)를 준다. 끝난 작업의 result 에는 postingId 가 있다.
 import type { AiJobResponse } from '@/types/ai'
+import { MAX_LIMIT, MIN_LIMIT } from '../../api/coverLetter.ts'
 
 /** 자소서 작업의 종류: 초안(COVER_DRAFT)은 draft, 첨삭(COVER_REVIEW)은 review. */
 export type CoverJobKind = 'draft' | 'review'
@@ -57,4 +58,17 @@ export function coverResultQuestion(
   result: { answers?: { question?: string | null }[] | null } | null | undefined,
 ): string {
   return result?.answers?.[0]?.question ?? ''
+}
+
+/**
+ * 결과에 담긴 첫 문항의 글자 수 제한. 서버가 받는 범위(MIN_LIMIT~MAX_LIMIT)의 정수일 때만 쓰고(문자열 "500" 도 숫자로 읽는다),
+ * 없거나 범위 밖이면 null 이라 화면이 기본값을 그대로 둔다.
+ */
+export function coverResultLimit(
+  result: { answers?: { limit?: number | string | null }[] | null } | null | undefined,
+): number | null {
+  const raw = result?.answers?.[0]?.limit
+  if (raw === undefined || raw === null || raw === '') return null
+  const limit = Number(raw)
+  return Number.isInteger(limit) && limit >= MIN_LIMIT && limit <= MAX_LIMIT ? limit : null
 }
