@@ -100,6 +100,7 @@ class NotificationStreamApiTest {
     @AfterEach void cleanUp() {
         String ids = "SELECT id FROM users WHERE login_id LIKE 'sse-%'";
         db.update("DELETE FROM notification WHERE user_id IN (" + ids + ") OR actor_id IN (" + ids + ")");
+        db.update("DELETE FROM ai_job WHERE owner_id IN (" + ids + ")");
         db.update("DELETE FROM users WHERE login_id LIKE 'sse-%'");
     }
 
@@ -145,6 +146,18 @@ class NotificationStreamApiTest {
             awaitBody(tab, b -> b.contains(expected) && b.endsWith("event:unread-count\ndata: {\"count\":1}\n\n"));
         }
         assertThat(body(others)).doesNotContain("event:notification").doesNotContain("\"count\":1");
+    }
+
+    @Test void AI_작업_알림의_notification_이벤트에도_기능과_이동용_id가_들어_있다() throws Exception {
+        Me me = newUser();
+        db.update("INSERT INTO ai_job(owner_id,job_role_id,experiment_id,feature,status,idempotency_key) VALUES (?,1,52,'RETRO','SUCCEEDED',?)", me.id(), "sse-ids-" + UUID.randomUUID());
+        long job = count("SELECT MAX(id) FROM ai_job WHERE owner_id=?", me.id());
+        MvcResult tab = open(me);
+
+        assertThat(notifications.create(me.id(), NotificationType.AI_JOB_SUCCEEDED, TargetType.AI_JOB, job, null, null)).isTrue();
+
+        awaitBody(tab, b -> b.contains("\"aiFeature\":\"RETRO\"") && b.contains("\"jobRoleId\":1") && b.contains("\"experimentId\":52")
+                && b.contains("\"experienceId\":null") && b.endsWith("event:unread-count\ndata: {\"count\":1}\n\n"));
     }
 
     @Test void 저장하지_않은_알림은_보내지_않는다_자기_자신과_중복_키() throws Exception {

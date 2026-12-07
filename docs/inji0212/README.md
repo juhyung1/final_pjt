@@ -16,6 +16,7 @@
 | 2026-12-05 | WD-01 알림 API 명세·SSE 결정 (제안) | 알림 조회·`unread-count`·읽음·전체 읽음·SSE `stream` 5개 API를 [명세 2.15](../직무실험실_API명세_초안_v1.3.md)에 제안으로 적었다. 응답 필드·오류(새 코드 `NOTIFICATION_NOT_FOUND` 제안)·SSE 이벤트 원문, 재연결 A/B안 비교(결정 대기), Nginx 운영 설정 목록. 구현·프론트는 다음 작업. 문서만 바꿈 | [결정](decisions/2026-12-05-WD-01-알림-API-SSE.md) · [트러블슈팅](troubleshooting/2026-12-05-WD-01-알림-명세-병합-충돌.md) |
 | 2026-12-04 | WD-01 알림 기반 | `notification` 테이블과 이벤트 6개·AFTER_COMMIT 리스너·`NotificationService`(REQUIRES_NEW, 자기 자신·탈퇴자·중복 dedupe_key 건너뜀). 탈퇴 때 받은 알림을 지운다. 발행 줄은 각 담당자가 넣고, 조회 API·화면은 다음 PR. 전체 테스트 568건 통과(건너뜀 2) | [변경](changes/2026-12-04-WD-01-알림-기반.md) · [트러블슈팅](troubleshooting/2026-12-04-WD-01-알림-ERD-병합-충돌.md) |
 | 2026-12-07 | WD-01 경험→역량 추천 (B1) | `ai_job` 기능 `SKILL_TAG`와 `skill_tag_suggestion` 테이블. 경험의 type·task만 AI에 보내 역량 최대 3개를 추천받고, 사람이 수락(경험 태그 추가)·거절한다. 추천 조회·수락 API 2개, 경험 삭제·탈퇴 삭제 순서, 채택률 집계 쿼리. 전체 테스트 653건 통과(건너뜀 2) | [변경](changes/2026-12-07-WD-01-역량-추천.md) · [트러블슈팅](troubleshooting/2026-12-07-WD-01-역량-추천-채택률-쿼리와-revision-기준.md) · [수락 시 분석 STALE](troubleshooting/2026-12-05-WD-01-역량-추천-수락-시-분석-STALE.md) |
+| 2026-12-07 | WD-01 알림에서 AI 화면으로 이동 | 알림 응답에 `aiFeature`와 이동용 id 5칸(`snapshotId`·`jobRoleId`·`postingId`·`experienceId`·`experimentId`)을 `ai_job` 조인으로 더했다(목록·읽음·SSE 공통). 회고(RETRO) 작업이 실험을 가리키도록 `ai_job.experiment_id`(FK 없음)를 추가하고 명세 2.15에 기능별 이동 표를 적었다. 전체 테스트 1083건 통과(건너뜀 2) | [변경](changes/2026-12-07-WD-01-알림-AI-이동-id.md) |
 
 ## 백엔드
 
