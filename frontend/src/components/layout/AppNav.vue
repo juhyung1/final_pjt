@@ -2,15 +2,7 @@
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/utils/cn'
-import AppDropdown from './AppDropdown.vue'
-import {
-  ADMIN_MENU,
-  COMMUNITY_ITEMS,
-  COMMUNITY_MATCH,
-  MENUS,
-  isMenuActive,
-  pathMatches,
-} from './navMenus'
+import { ADMIN_MENU, MENUS, isMenuActive } from './navMenus'
 
 // 데스크톱 상단바 가운데 메뉴(Figma "상단바 / 메뉴 항목"): 높이 48·안쪽 여백 16×12·모서리 8·S-Core Dream 16 굵게.
 // 현재 위치는 primary-50 배경·primary-800 글자, 마우스를 올리면 neutral-100.
@@ -34,24 +26,6 @@ const itemClass = (active: boolean) =>
         >
           {{ menu.label }}
         </RouterLink>
-      </li>
-      <li>
-        <AppDropdown
-          :items="COMMUNITY_ITEMS"
-          label="커뮤니티 메뉴"
-          :trigger-class="itemClass(pathMatches(route.path, COMMUNITY_MATCH))"
-        >
-          커뮤니티
-          <svg width="8" height="4" viewBox="0 0 8 4" fill="none" aria-hidden="true">
-            <path
-              d="M1 .75 4 3.25 7 .75"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </AppDropdown>
       </li>
       <li v-if="auth.isAdmin">
         <RouterLink

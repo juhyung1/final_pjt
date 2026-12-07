@@ -74,7 +74,7 @@ watch(
         v-model="draft"
         type="text"
         autocomplete="off"
-        placeholder="내용을 입력하세요"
+        placeholder="궁금한 것을 물어보세요"
         class="min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 py-2 text-md text-text placeholder:text-text-muted"
       />
       <BaseButton type="submit" :disabled="!draft.trim() || isReplying">보내기</BaseButton>
