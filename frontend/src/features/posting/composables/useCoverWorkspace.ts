@@ -147,6 +147,7 @@ export function useCoverWorkspace(
     () => draft.value?.answers[0]?.paragraphs.some((p) => !p.grounded) ?? false,
   )
   const claims = computed(() => review.value?.answers[0]?.claims ?? [])
+  const suggestions = computed(() => review.value?.answers[0]?.suggestions ?? [])
 
   function toggleExperience(id: number) {
     excluded.value = excluded.value.includes(id)
@@ -214,6 +215,7 @@ export function useCoverWorkspace(
     reviewBusy,
     draft,
     claims,
+    suggestions,
     hasUngrounded,
     toggleExperience,
     requestDraft: (fresh = false) => start(false, fresh),

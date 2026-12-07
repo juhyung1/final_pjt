@@ -89,6 +89,7 @@ const label = computed(() =>
         />
         <CoverReviewPanel
           :claims="work.claims.value"
+          :suggestions="work.suggestions.value"
           :status="work.reviewJob.status.value"
           :status-error="work.statusError(work.reviewJob)"
           :blocking="work.blockingOf(work.reviewJob)"
