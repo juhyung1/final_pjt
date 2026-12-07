@@ -6,6 +6,7 @@
 
 | 날짜 | 주제 | PR | 키워드 |
 |---|---|---|---|
+| 2026-12-07 | [SSE 읽음 테스트 간헐 실패: heartbeat 주석](2026-12-07-WD-01-SSE-읽음-테스트-간헐-실패-heartbeat.md) | WD-01 SSE 테스트 안정화 PR | flaky 테스트, `: ping`, `endsWith`, 반복 실행 재현, 비동기 순서 가설 기각 |
 | 2026-12-07 | [백엔드 기동 실패: .env를 셸 source로 읽으면 DB_URL이 비어 있음](2026-12-07-env-DB_URL-셸-source-실패.md) | WT-03 NF1303 공식 측정 PR | .env, source, 값 속 &, jdbc url |
 | 2026-12-05 | [NF1303 시드 SQL의 임시 표 재참조 오류](2026-12-05-WT-03-시드-임시표-1137.md) | WT-03 NF1303 측정 준비 PR | MySQL ERROR 1137, TEMPORARY TABLE |
 | 2026-12-01 | [MySQL·H2 스키마 차이(예약어·업서트 문법)](2026-12-01-mysql-h2-스키마-차이.md) | #14 | H2 NON_KEYWORDS, VALUES(), schema.sql 통합 |

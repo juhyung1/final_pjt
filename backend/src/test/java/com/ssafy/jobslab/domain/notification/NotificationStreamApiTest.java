@@ -79,8 +79,13 @@ class NotificationStreamApiTest {
         return result;
     }
 
+    /**
+     * 지금까지 온 본문. 25초마다 모든 연결에 가는 heartbeat 주석(": ping")은 뺀다. 이 클래스의 연결은 테스트가 끝나도 열려 있고
+     * 같은 컨텍스트를 같이 쓰므로 ping 이 어느 순간에든 끝에 붙을 수 있다. 그러면 endsWith 로 "마지막 이벤트"를 보는 확인이
+     * 이벤트 순서와 상관없이 가끔 실패한다(heartbeat 자체는 NotificationStreamTest 가 본다).
+     */
     String body(MvcResult stream) throws Exception {
-        return stream.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return stream.getResponse().getContentAsString(StandardCharsets.UTF_8).replace(":ping\n\n", "");
     }
 
     /** 전송은 커밋 뒤 별도 스레드(AfterCommit)에서 하므로 도착을 기다린다. 부정 확인(안 온다)은 보낼 일이 아예 안 생긴 경우에만 즉시 본다. */
