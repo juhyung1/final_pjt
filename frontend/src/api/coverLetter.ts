@@ -48,6 +48,20 @@ export function toRequestQuestions(
     .map((q) => (review ? q : { question: q.question, limit: q.limit }))
 }
 
+/**
+ * 초안은 경험 근거가 있어야 해서, "사용할 경험"을 모두 빼면 요청 전에 막는다(서버도 409 COVER_EXPERIENCE_EMPTY).
+ * 고를 경험이 처음부터 없으면(choiceCount 0) 여기서 막지 않고 서버 안내("경험을 먼저 기록해 주세요")를 따른다.
+ * 첨삭은 경험 없이도 되므로 막지 않는다.
+ */
+export function validateExperienceChoice(
+  choiceCount: number,
+  keptCount: number,
+  review: boolean,
+): string {
+  if (review || choiceCount === 0 || keptCount > 0) return ''
+  return '사용할 경험을 하나 이상 남겨 주세요.'
+}
+
 /** 요청 전에 입력을 검사한다. 문제가 없으면 빈 문자열, 있으면 화면에 보일 문구 하나. */
 export function validateQuestions(questions: CoverQuestionInput[], review: boolean): string {
   const list = toRequestQuestions(questions, review)
