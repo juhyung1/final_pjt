@@ -1,6 +1,5 @@
 package com.ssafy.jobslab.domain.ai.service;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,7 +46,7 @@ public class AiJobRecovery implements SmartInitializingSingleton {
 			return;
 		}
 		try {
-			recover(aiJobMapper.findDbNow());
+			recover(aiJobMapper.findMaxJobId());
 		} catch (RuntimeException e) {
 			// 정리는 시연 안전장치라 DB 조회가 실패해도 서버가 뜨는 것은 막지 않는다
 			log.warn("재시작 정리를 건너뛰었어요: {}", e.getClass().getSimpleName());
@@ -55,15 +54,15 @@ public class AiJobRecovery implements SmartInitializingSingleton {
 	}
 
 	/**
-	 * before 까지 만든 PENDING·RUNNING 작업을 FAILED 로 바꾼다. 그 뒤에 만든 작업은 건드리지 않는다.
+	 * id 가 maxId 이하인 PENDING·RUNNING 작업을 FAILED 로 바꾼다. 그 뒤에 만든 작업(id 가 더 큼)은 건드리지 않는다.
 	 * 한 작업이 실패해도 서버가 뜨는 것을 막지 않는다.
 	 *
 	 * @return FAILED 로 바꾼 작업 id
 	 */
-	public List<Long> recover(LocalDateTime before) {
+	public List<Long> recover(long maxId) {
 		List<Long> recovered = new ArrayList<>();
 		for (String from : List.of("PENDING", "RUNNING")) {
-			for (long id : aiJobMapper.findJobIdsByStatusCreatedUntil(from, before)) {
+			for (long id : aiJobMapper.findJobIdsByStatusUpTo(from, maxId)) {
 				try {
 					runner.failFrom(id, from, null, null, ERROR_CODE);
 					recovered.add(id);

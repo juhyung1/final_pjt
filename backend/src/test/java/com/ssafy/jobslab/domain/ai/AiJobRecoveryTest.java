@@ -94,7 +94,7 @@ class AiJobRecoveryTest {
 		long pending = insertJob("BRIEFING", "PENDING", LocalDateTime.now().minusMinutes(5));
 		long running = insertJob("EXTRACT", "RUNNING", LocalDateTime.now().minusMinutes(5));
 
-		List<Long> recovered = recovery.recover(aiJobMapper.findDbNow());
+		List<Long> recovered = recovery.recover(aiJobMapper.findMaxJobId());
 
 		assertThat(recovered).contains(pending, running);
 		for (long id : List.of(pending, running)) {
@@ -114,11 +114,13 @@ class AiJobRecoveryTest {
 		LocalDateTime past = LocalDateTime.now().minusMinutes(5);
 		long succeeded = insertJob("BRIEFING", "SUCCEEDED", past);
 		long failed = insertJob("BRIEFING", "FAILED", past);
-		long laterPending = insertJob("BRIEFING", "PENDING", LocalDateTime.now().plusDays(1));
-		long laterRunning = insertJob("BRIEFING", "RUNNING", LocalDateTime.now().plusDays(1));
 		long oldPending = insertJob("BRIEFING", "PENDING", past);
+		long cutoff = aiJobMapper.findMaxJobId();
+		// 기준을 잡은 뒤에 만든 작업(서버가 뜬 뒤 들어온 요청)
+		long laterPending = insertJob("BRIEFING", "PENDING", past);
+		long laterRunning = insertJob("BRIEFING", "RUNNING", past);
 
-		List<Long> recovered = recovery.recover(aiJobMapper.findDbNow());
+		List<Long> recovered = recovery.recover(cutoff);
 
 		assertThat(recovered).contains(oldPending).doesNotContain(succeeded, failed, laterPending, laterRunning);
 		assertThat(statusOf(succeeded)).isEqualTo("SUCCEEDED");
@@ -141,7 +143,7 @@ class AiJobRecoveryTest {
 		// 서버가 멈춘 채 남은 RUNNING 으로 돌려 놓고 정리한다
 		jdbc.update("UPDATE ai_job SET status = 'RUNNING' WHERE id = ?", jobId);
 
-		assertThat(recovery.recover(aiJobMapper.findDbNow())).contains(jobId);
+		assertThat(recovery.recover(aiJobMapper.findMaxJobId())).contains(jobId);
 
 		mockMvc.perform(get("/api/ai-jobs/" + jobId).with(user(login)))
 				.andExpect(jsonPath("$.status").value("FAILED"))
@@ -158,7 +160,7 @@ class AiJobRecoveryTest {
 
 	@Test
 	void 정리할_작업이_없으면_빈_목록이다() {
-		assertThat(recovery.recover(aiJobMapper.findDbNow().minusYears(1))).isEmpty();
+		assertThat(recovery.recover(0)).isEmpty();
 	}
 
 	// ---- 도우미 ----
