@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
+import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import DraftNotice from '@/components/common/DraftNotice.vue'
+import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import CompetencyTagEditor from '@/features/experience/components/CompetencyTagEditor.vue'
 import ExperienceFormFields from '@/features/experience/components/ExperienceFormFields.vue'
 import ExperienceLevelGuide from '@/features/experience/components/ExperienceLevelGuide.vue'
+import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import { useExperienceForm } from '@/features/experience/composables/useExperienceForm'
 
 // S-07 경험 기록 작성·수정. 상태와 저장은 useExperienceForm, 입력칸은 features/experience/components 가 맡는다.
@@ -16,15 +20,13 @@ const router = useRouter()
 const formRef = ref<HTMLFormElement | null>(null)
 const tagEditor = ref<InstanceType<typeof CompetencyTagEditor> | null>(null)
 
-// 오류가 생기면 첫 오류 칸으로, 태그 영역 오류면 역량 검색칸으로 포커스를 옮긴다.
-async function focusFirstInvalid() {
-  await nextTick()
-  const invalid = formRef.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
-  if (invalid) invalid.focus()
-  else if (state.fieldErrors.value.competencies) tagEditor.value?.focusSearch()
+// 오류가 생기면 첫 오류 칸으로(스크롤 + 초점), 태그 영역 오류면 역량 검색칸으로 포커스를 옮긴다.
+async function onInvalid() {
+  const isFocused = await focusFirstInvalid(formRef.value)
+  if (!isFocused && state.fieldErrors.value.competencies) tagEditor.value?.focusSearch()
 }
 
-const state = useExperienceForm(focusFirstInvalid)
+const state = useExperienceForm(onInvalid)
 const {
   form,
   isEdit,
@@ -52,6 +54,9 @@ const savedExperienceId = computed(() => {
       :title="isEdit ? '경험 기록 수정' : '경험 기록 작성'"
       description="한 일을 날짜와 역량 태그와 함께 남겨요."
     />
+
+    <DraftNotice v-if="state.draftRestored.value" @discard="state.discardDraft" />
+    <DraftSavedStatus class="self-end" :saved-at="state.draftSavedAt.value" />
 
     <div v-if="loading" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
 
@@ -84,7 +89,12 @@ const savedExperienceId = computed(() => {
           <p v-if="formRequestId" class="text-xs">문의 번호 {{ formRequestId }}</p>
         </div>
 
-        <ExperienceFormFields v-model="form" :errors="fieldErrors" @clear="state.clearError" />
+        <ExperienceFormFields
+          v-model="form"
+          :errors="fieldErrors"
+          @clear="state.clearError"
+          @blur="state.validateField"
+        />
 
         <CompetencyTagEditor
           ref="tagEditor"
@@ -101,14 +111,14 @@ const savedExperienceId = computed(() => {
           저장하면 이 기록으로 만든 분석이 오래된 것으로 바뀌어요.
         </p>
 
-        <div class="flex justify-end gap-2.5">
+        <BaseStickyActions>
           <BaseButton variant="secondary" :disabled="submitting" @click="state.onCancel">
             취소
           </BaseButton>
           <BaseButton type="submit" :loading="submitting" loading-text="저장 중…"
             >저장하기</BaseButton
           >
-        </div>
+        </BaseStickyActions>
       </form>
       <ExperienceLevelGuide />
     </div>

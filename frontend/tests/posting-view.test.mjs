@@ -149,3 +149,33 @@ test('기술 더하기는 중복과 한도를 막고, 빼기는 그 기술만 �
   assert.equal(addSkill(full, sql), full)
   assert.deepEqual(removeSkill([java, sql], '3'), [sql])
 })
+
+test('chipRemovalPatch: 칩 종류별로 지울 쿼리 키를 돌려주고 기술 칩은 null', async () => {
+  const { chipRemovalPatch } = await import('../src/features/posting/postingView.ts')
+  assert.deepEqual(chipRemovalPatch('keyword'), { keyword: '' })
+  assert.deepEqual(chipRemovalPatch('role'), { jobRoleId: '' })
+  assert.deepEqual(chipRemovalPatch('competency'), { competencyId: '', competencyName: '' })
+  assert.deepEqual(chipRemovalPatch('career'), { career: '' })
+  assert.deepEqual(chipRemovalPatch('gap'), { gapOnly: '' })
+  assert.deepEqual(chipRemovalPatch('expired'), { includeExpired: '' })
+  assert.equal(chipRemovalPatch('skill-3'), null)
+})
+
+test('clearAllChipsPatch: 보이는 칩을 모두 지우되 정렬은 건드리지 않는다', async () => {
+  const { clearAllChipsPatch } = await import('../src/features/posting/postingView.ts')
+  const patch = clearAllChipsPatch([
+    { key: 'keyword', text: '"a"' },
+    { key: 'skill-1', text: 'Java' },
+    { key: 'skill-2', text: 'SQL' },
+    { key: 'career', text: '신입' },
+  ])
+  assert.deepEqual(patch, {
+    keyword: '',
+    skillId: [],
+    skillName: [],
+    requirementType: '',
+    career: '',
+  })
+  assert.equal('sort' in patch, false)
+  assert.deepEqual(clearAllChipsPatch([]), {})
+})

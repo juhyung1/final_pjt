@@ -5,6 +5,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import GithubLinksCard from '@/components/github/GithubLinksCard.vue'
 import ExperienceTeamCard from '@/components/team/ExperienceTeamCard.vue'
@@ -32,79 +33,82 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
       <BaseBackLink :to="{ name: 'ExperienceList' }">경험 기록 목록</BaseBackLink>
     </nav>
 
-    <BaseSkeletonList v-if="loading && !record" :count="2" item-class="h-40" />
+    <LoadingSwap :loading="loading && !record" class="flex flex-col gap-6">
+      <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
 
-    <LoadError
-      v-else-if="error"
-      :message="error.status === 404 ? '기록을 찾을 수 없어요.' : error.message"
-      :request-id="error.requestId"
-    >
-      <BaseButton v-if="error.status !== 404" variant="secondary" @click="detail.load">
-        다시 시도
-      </BaseButton>
-      <BaseButton variant="secondary" @click="router.push({ name: 'ExperienceList' })">
-        목록으로
-      </BaseButton>
-    </LoadError>
-
-    <template v-else-if="record">
-      <header class="flex flex-wrap items-end justify-between gap-4">
-        <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-          <p class="text-xs font-semibold text-primary-600">경험 기록 · 상세</p>
-          <h1
-            class="line-clamp-2 font-heading text-display text-ink"
-            :title="experienceTitle(record)"
-          >
-            {{ experienceTitle(record) }}
-          </h1>
-        </div>
-        <div class="flex items-center gap-4">
-          <BaseButton
-            variant="secondary"
-            :to="{ name: 'ExperienceEdit', params: { id: record.id } }"
-          >
-            수정
-          </BaseButton>
-          <BaseButton variant="danger" @click="detail.askDelete"> 삭제 </BaseButton>
-        </div>
-      </header>
-
-      <div
-        v-if="showUpdatedNotice"
-        class="flex flex-wrap items-center gap-2.5 rounded-row border border-notice-line bg-warning-50 p-3.5 text-sm font-semibold text-warning-600"
-        role="status"
+      <LoadError
+        v-if="error"
+        :message="error.status === 404 ? '기록을 찾을 수 없어요.' : error.message"
+        :request-id="error.requestId"
       >
-        <BaseChip tone="alert">안내</BaseChip>
-        <span>기록이 바뀌어 분석이 오래됐어요.</span>
-        <span class="ml-auto text-xs font-normal">수정 저장 뒤에만 보여요</span>
-        <BaseButton variant="secondary" size="sm" :to="{ name: 'Analysis' }">
-          직무 분석 보기
+        <BaseButton v-if="error.status !== 404" variant="secondary" @click="detail.load">
+          다시 시도
         </BaseButton>
-      </div>
+        <BaseButton variant="secondary" @click="router.push({ name: 'ExperienceList' })">
+          목록으로
+        </BaseButton>
+      </LoadError>
 
-      <div class="flex flex-col items-start gap-6 lg:flex-row">
-        <div class="flex w-full min-w-0 flex-1 flex-col gap-6">
-          <ExperienceSummaryCard :record="record" :safe-link="safeLink" />
-          <ExperienceTagsCard :tags="record.competencies" />
+      <template v-else-if="record">
+        <header class="flex flex-wrap items-end justify-between gap-4">
+          <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+            <p class="text-xs font-semibold text-primary-600">경험 기록 · 상세</p>
+            <h1
+              class="line-clamp-2 font-heading text-display text-ink"
+              :title="experienceTitle(record)"
+            >
+              {{ experienceTitle(record) }}
+            </h1>
+          </div>
+          <div class="flex items-center gap-4">
+            <BaseButton
+              variant="secondary"
+              :to="{ name: 'ExperienceEdit', params: { id: record.id } }"
+            >
+              수정
+            </BaseButton>
+            <BaseButton variant="danger" @click="detail.askDelete"> 삭제 </BaseButton>
+          </div>
+        </header>
+
+        <div
+          v-if="showUpdatedNotice"
+          class="flex flex-wrap items-center gap-2.5 rounded-row border border-notice-line bg-warning-50 p-3.5 text-sm font-semibold text-warning-600"
+          role="status"
+        >
+          <BaseChip tone="alert">안내</BaseChip>
+          <span>기록이 바뀌어 분석이 오래됐어요.</span>
+          <span class="ml-auto text-xs font-normal">수정 저장 뒤에만 보여요</span>
+          <BaseButton variant="secondary" size="sm" :to="{ name: 'Analysis' }">
+            직무 분석 보기
+          </BaseButton>
         </div>
-        <div class="w-full lg:w-100 lg:shrink-0">
-          <CheckinPanel
-            :checkins="record.checkins"
-            :saved="checkins.saved.value"
-            :from-analysis="fromAnalysis"
-            @add="checkins.openModal()"
-            @edit="checkins.openModal"
-            @delete="checkins.askDelete"
-          />
+
+        <div class="flex flex-col items-start gap-6 lg:flex-row">
+          <div class="flex w-full min-w-0 flex-1 flex-col gap-6">
+            <ExperienceSummaryCard :record="record" :safe-link="safeLink" />
+            <ExperienceTagsCard :tags="record.competencies" />
+          </div>
+          <div class="w-full lg:w-100 lg:shrink-0">
+            <CheckinPanel
+              :checkins="record.checkins"
+              :saved="checkins.saved.value"
+              :is-new="checkins.isNewCheckin"
+              :from-analysis="fromAnalysis"
+              @add="checkins.openModal()"
+              @edit="checkins.openModal"
+              @delete="checkins.askDelete"
+            />
+          </div>
         </div>
-      </div>
 
-      <!-- JL11 팀 공유·피드백. 기록이 바뀌면 카드를 새로 만들어 이전 기록의 피드백이 남지 않게 한다 -->
-      <ExperienceTeamCard :key="record.id" :experience-id="record.id" />
+        <!-- JL11 팀 공유·피드백. 기록이 바뀌면 카드를 새로 만들어 이전 기록의 피드백이 남지 않게 한다 -->
+        <ExperienceTeamCard :key="record.id" :experience-id="record.id" />
 
-      <!-- JL16a GitHub 근거 링크. 표시만 하고 점수·AI 에는 쓰지 않는다. 기록이 바뀌면 카드를 새로 만들어 이전 기록의 링크가 남지 않게 한다 -->
-      <GithubLinksCard :key="record.id" :experience-id="record.id" />
-    </template>
+        <!-- JL16a GitHub 근거 링크. 표시만 하고 점수·AI 에는 쓰지 않는다. 기록이 바뀌면 카드를 새로 만들어 이전 기록의 링크가 남지 않게 한다 -->
+        <GithubLinksCard :key="record.id" :experience-id="record.id" />
+      </template>
+    </LoadingSwap>
 
     <CheckinModal
       v-if="record"

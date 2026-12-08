@@ -20,26 +20,30 @@ const { form, profile, registered } = signup
       description="계정을 만들고, 원하면 내 상황까지 알려 주세요."
     />
     <BaseCard :class="cn('w-full', registered ? 'max-w-142 bg-surface-soft' : 'max-w-140')">
-      <SignupProfileForm
-        v-if="registered"
-        v-model="profile"
-        :submitting="signup.submitting.value"
-        :form-error="signup.formError.value"
-        @save="signup.saveProfile"
-        @skip="signup.skipProfile"
-      />
-      <SignupAccountForm
-        v-else
-        v-model="form"
-        :availability="signup.availability.value"
-        :is-available="signup.isAvailable.value"
-        :checking="signup.checking.value"
-        :submitting="signup.submitting.value"
-        :form-error="signup.formError.value"
-        :field-errors="signup.fieldErrors.value"
-        @check="signup.checkId"
-        @submit="signup.submit"
-      />
+      <!-- 1단계 → 2단계로 넘어갈 때 오른쪽에서 8px 밀려 들어온다(가입은 앞으로만 간다) -->
+      <Transition name="slide-next" mode="out-in">
+        <SignupProfileForm
+          v-if="registered"
+          v-model="profile"
+          :submitting="signup.submitting.value"
+          :form-error="signup.formError.value"
+          @save="signup.saveProfile"
+          @skip="signup.skipProfile"
+        />
+        <SignupAccountForm
+          v-else
+          v-model="form"
+          :availability="signup.availability.value"
+          :is-available="signup.isAvailable.value"
+          :checking="signup.checking.value"
+          :submitting="signup.submitting.value"
+          :form-error="signup.formError.value"
+          :field-errors="signup.fieldErrors.value"
+          @check="signup.checkId"
+          @blur="signup.onBlur"
+          @submit="signup.submit"
+        />
+      </Transition>
     </BaseCard>
   </div>
 </template>

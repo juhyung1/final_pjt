@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { visibleWeekRange } from '@/api/challengeStreak'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
+import { useRememberedFlag } from '@/composables/useRememberedFlag'
 import type { CalendarDay, CalendarWeek } from '@/types/challenge'
 import { cn } from '@/utils/cn'
 
@@ -16,7 +17,7 @@ const { weeks, today } = defineProps<Props>()
 
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
 
-const expanded = ref(false)
+const expanded = useRememberedFlag('record-calendar-expanded')
 const range = computed(() => visibleWeekRange(weeks, today))
 const shown = computed(() =>
   expanded.value || !range.value.collapsible

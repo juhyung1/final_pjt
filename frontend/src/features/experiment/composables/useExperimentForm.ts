@@ -2,6 +2,8 @@ import { reactive, ref, watch, type Ref } from 'vue'
 import { fieldErrorMap, toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { createExperiment, updateExperiment, validatePlan } from '@/api/experiments'
+import { useBlurValidation } from '@/composables/useBlurValidation'
+import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import type { ApiError, FieldError } from '@/types/api'
 import type { JobRoleOption } from '@/types/experience'
 import type { Experiment, ExperimentPlanInput } from '@/types/experiment'
@@ -84,6 +86,13 @@ export function useExperimentForm(
     return payload
   }
 
+  // 칸을 벗어나면 그 칸의 오류를 보이고, 오류가 보이는 칸은 고치는 즉시 지운다(composables/useBlurValidation.ts)
+  const validation = useBlurValidation({
+    values: () => ({ ...form }),
+    validate: () => fieldErrorMap(validatePlan(buildPayload(), { requireJobRole: !isEdit() })),
+    errors: fieldErrors,
+  })
+
   function applyFieldErrors(list: FieldError[]): string[] {
     fieldErrors.value = fieldErrorMap(list)
     return list.filter((f) => !KNOWN_FIELDS.includes(f.field)).map((f) => f.reason)
@@ -98,6 +107,7 @@ export function useExperimentForm(
     if (problems.length) {
       applyFieldErrors(problems)
       formError.value = '입력한 내용을 확인해 주세요.'
+      void focusFirstInvalid()
       return
     }
     fieldErrors.value = {}
@@ -123,6 +133,7 @@ export function useExperimentForm(
         err.status === 400 && err.fieldErrors.length && loose.length === 0
           ? '입력한 내용을 확인해 주세요.'
           : [err.message, ...loose].join(' ')
+      void focusFirstInvalid()
     } finally {
       submitting.value = false
     }
@@ -136,6 +147,7 @@ export function useExperimentForm(
     submitting,
     jobRoles,
     jobRolesError,
+    onBlur: validation.onBlur,
     submit,
   }
 }

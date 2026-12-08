@@ -39,7 +39,7 @@ export interface ReadAllResult {
 }
 
 /** 화면 묶음 제목. 목록은 최신순이라 날짜 구간으로 나눠 보여 준다. */
-export type NotificationPeriod = '오늘' | '이번 주' | '이전'
+export type NotificationPeriod = '오늘' | '어제' | '이번 주' | '이전'
 
 export interface NotificationGroup {
   period: NotificationPeriod

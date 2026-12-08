@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { aiErrorMessage } from '../src/utils/aiErrorMessage.ts'
+
+test('AI_INVALID_OUTPUT: feature 가 없으면 공통 문구, 있으면 더 구체적인 문구', () => {
+  const generic = aiErrorMessage('AI_INVALID_OUTPUT', undefined, '서버 문구')
+  assert.match(generic, /형식에 맞지 않아/)
+  assert.doesNotMatch(generic, /근거 확인/)
+  assert.match(aiErrorMessage('AI_INVALID_OUTPUT', 'COVER_REVIEW'), /첨삭 결과를 정리하지 못했어요/)
+  assert.match(aiErrorMessage('AI_INVALID_OUTPUT', 'RETRO'), /회고/)
+  assert.match(aiErrorMessage('AI_INVALID_OUTPUT', 'EXPERIMENT'), /실험/)
+  assert.match(aiErrorMessage('AI_INVALID_OUTPUT', 'SKILL_TAG'), /역량/)
+})
+
+test('AI_INVALID_OUTPUT: 모든 feature 가 서로 다른 문구이고 기술 용어가 없다', () => {
+  const features = [
+    'BRIEFING',
+    'EXPERIMENT',
+    'RETRO',
+    'POSTING_HELPER',
+    'COVER_DRAFT',
+    'COVER_REVIEW',
+    'SKILL_TAG',
+    'EXTRACT',
+  ]
+  const messages = features.map((f) => aiErrorMessage('AI_INVALID_OUTPUT', f))
+  assert.equal(new Set(messages).size, features.length)
+  for (const m of messages) assert.doesNotMatch(m, /검증|validator|근거 확인/)
+})
+
+test('서버가 보내는 나머지 AI 오류 코드는 쉬운 문구로 바뀐다', () => {
+  assert.match(aiErrorMessage('AI_UNAVAILABLE', 'BRIEFING'), /다시 시도/)
+  assert.match(aiErrorMessage('AI_NOT_CONFIGURED', 'BRIEFING'), /쓸 수 없어요/)
+  assert.match(aiErrorMessage('AI_BUSY', 'BRIEFING'), /사람이 많아요/)
+  assert.match(aiErrorMessage('AI_JOB_FAILED', 'BRIEFING'), /한 번 더/)
+  assert.match(aiErrorMessage('AI_TIMEOUT', 'BRIEFING'), /늦어지고/)
+  assert.match(aiErrorMessage('NETWORK_ERROR', 'RETRO'), /인터넷 연결/)
+})
+
+test('한도 초과는 서버 문구를 그대로 쓰고, 없으면 기본 문구', () => {
+  const server = '오늘 AI 요청 한도(20회)를 다 썼어요. 점수와 근거는 계속 볼 수 있어요.'
+  assert.equal(aiErrorMessage('AI_RATE_LIMITED', 'BRIEFING', server), server)
+  assert.match(aiErrorMessage('AI_RATE_LIMITED', 'BRIEFING', ''), /내일 다시/)
+})
+
+test('모르는 코드는 서버 문구를 그대로 쓰고, 문구도 없으면 기본 실패 문구', () => {
+  assert.equal(
+    aiErrorMessage('POSTING_NOT_FOUND', 'POSTING_HELPER', '공고를 찾을 수 없어요.'),
+    '공고를 찾을 수 없어요.',
+  )
+  assert.equal(aiErrorMessage('toString', 'BRIEFING', '서버 문구'), '서버 문구')
+  assert.match(aiErrorMessage('UNKNOWN_CODE', undefined, undefined), /결과를 만들지 못했어요/)
+  assert.match(aiErrorMessage(undefined, undefined, undefined), /결과를 만들지 못했어요/)
+})

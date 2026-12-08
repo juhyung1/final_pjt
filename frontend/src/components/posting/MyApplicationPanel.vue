@@ -84,7 +84,7 @@ async function save() {
         rows="4"
         placeholder="메모를 적어 주세요"
         :maxlength="APPLICATION_MEMO_MAX"
-        :hint="`${app.memoCount.value} / ${APPLICATION_MEMO_MAX}`"
+        :counter="APPLICATION_MEMO_MAX"
         :error="fieldErrors.memo"
         :disabled="saving || deleting"
         @input="app.onEdit('memo')"
@@ -113,6 +113,7 @@ async function save() {
           :loading="saving"
           loading-text="저장 중…"
           :disabled="deleting || app.isUnchanged.value"
+          :disabled-reason="app.isUnchanged.value ? '바뀐 내용이 없어요' : ''"
         >
           저장
         </BaseButton>

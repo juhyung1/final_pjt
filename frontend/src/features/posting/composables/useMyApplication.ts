@@ -61,7 +61,6 @@ export function useMyApplication(getPostingId: () => number | string) {
       ? '지원 예정 상태에는 지원일을 적지 않아요.'
       : '지원 상태를 먼저 골라 주세요.'
   })
-  const memoCount = computed(() => form.memo.trim().length)
   const updatedText = computed(() => updatedAtText(saved.value?.updatedAt))
 
   // 지원 예정(또는 상태 미선택)이 되면 지원일 칸을 비운다(서버도 지원 예정에는 지원일을 받지 않는다).
@@ -110,7 +109,6 @@ export function useMyApplication(getPostingId: () => number | string) {
     hasAppliedAt,
     isUnchanged,
     appliedAtHint,
-    memoCount,
     updatedText,
     load,
     onEdit,

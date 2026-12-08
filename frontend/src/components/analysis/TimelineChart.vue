@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { TimelinePoint } from '@/types/analysis'
 import { cn } from '@/utils/cn'
 import {
@@ -22,6 +22,15 @@ interface Props {
 }
 
 const { points, jobRoleName = '' } = defineProps<Props>()
+
+// 실선은 그래프가 처음 나타날 때만 한 번 그려지고, 직무가 바뀌어 다시 그릴 때는 이전처럼 나타나기만 한다.
+const lineMotion = ref<'draw' | 'fade'>('draw')
+watch(
+  () => jobRoleName,
+  () => {
+    lineMotion.value = 'fade'
+  },
+)
 
 const series = computed(() => buildSeries(points))
 const ticks = computed(() => buildTicks(points))
@@ -82,8 +91,11 @@ const label = computed(() => chartLabel(points, jobRoleName))
           v-for="(segment, i) in s.segments"
           :key="i"
           :points="segment"
+          pathLength="1"
           fill="none"
-          class="stroke-current"
+          :class="
+            cn('stroke-current', !s.axis.dash && lineMotion === 'draw' && 'animate-line-draw')
+          "
           stroke-width="2"
           :stroke-dasharray="s.axis.dash || undefined"
         />

@@ -1,0 +1,48 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import BaseIconSwap from './BaseIconSwap.vue'
+import BaseInput from './BaseInput.vue'
+
+// 비밀번호 입력칸: [보기]/[숨기기] 전환과 Caps Lock 안내가 붙은 BaseInput. 나머지 속성(label·error·autocomplete 등)은 BaseInput 으로 넘어간다.
+// 보기 버튼의 이름은 눈에 보이는 글자("보기"/"숨기기") 앞에 "비밀번호"를 붙여 읽힌다. Caps Lock 안내는 role=status 라 나타날 때 낭독된다.
+// Caps Lock 은 키를 누르거나 뗄 때 getModifierState('CapsLock') 으로 읽고, 칸을 벗어나면 안내를 지운다.
+defineOptions({ inheritAttrs: false })
+
+const model = defineModel<string>({ default: '' })
+const isShown = ref(false)
+const isCapsLockOn = ref(false)
+
+function readCapsLock(event: KeyboardEvent) {
+  // 조합 입력 키 등 getModifierState 가 없는 이벤트는 무시한다
+  if (typeof event.getModifierState === 'function') {
+    isCapsLockOn.value = event.getModifierState('CapsLock')
+  }
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-1">
+    <BaseInput
+      v-bind="$attrs"
+      v-model="model"
+      :type="isShown ? 'text' : 'password'"
+      @keydown="readCapsLock"
+      @keyup="readCapsLock"
+      @blur="isCapsLockOn = false"
+    >
+      <template #trailing>
+        <button
+          type="button"
+          class="absolute top-1/2 right-1 flex min-h-8 min-w-12 -translate-y-1/2 items-center justify-center rounded-sm px-2 text-xs font-semibold text-text-muted hover:text-text"
+          @click="isShown = !isShown"
+        >
+          <span class="sr-only">비밀번호 </span>
+          <BaseIconSwap :state="isShown">{{ isShown ? '숨기기' : '보기' }}</BaseIconSwap>
+        </button>
+      </template>
+    </BaseInput>
+    <p v-if="isCapsLockOn" class="text-xs text-warning-600" role="status">
+      Caps Lock 이 켜져 있어요.
+    </p>
+  </div>
+</template>

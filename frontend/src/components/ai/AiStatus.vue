@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
-import type { AiJobError, AiJobStatus } from '@/types/ai'
+import AiWaitStages from './AiWaitStages.vue'
+import { useToast } from '@/features/notification/composables/useToast'
+import type { AiFeature, AiJobError, AiJobStatus } from '@/types/ai'
+import { aiErrorMessage } from '@/utils/aiErrorMessage'
 import { cn } from '@/utils/cn'
 
 // useAiJob 의 status 를 받아 요청 중 / 완료 / 실패·재시도 / 시간 초과를 보여 준다(Figma "AI 상태 / AiStatus").
@@ -12,11 +15,44 @@ import { cn } from '@/utils/cn'
 interface Props {
   status: AiJobStatus
   error?: AiJobError | null
+  /** 주면 오류 문구를 이 기능에 맞게 더 구체적으로 보인다(없으면 공통 문구) */
+  feature?: AiFeature
+  /** 주면 요청 중 3초 뒤부터 이 문구들을 띠 아래에 차례로 보여 준다(AiWaitStages, 시간 기반 안내) */
+  stages?: readonly string[]
+  /** true 면 요청 중에 [취소] 버튼을 보인다. 누르면 cancel 을 알리고 "요청을 취소했어요" 토스트를 띄운다(요청을 끊고 처음 상태로 돌리는 일은 부모가 한다) */
+  cancelable?: boolean
 }
 
-const { status, error = null } = defineProps<Props>()
+const {
+  status,
+  error = null,
+  feature = undefined,
+  stages = undefined,
+  cancelable = false,
+} = defineProps<Props>()
 
-defineEmits<{ (e: 'retry'): void }>()
+const emit = defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void }>()
+
+// 요청 중(pending·running)이 30초 넘게 이어지면 기다려 달라는 안내를 보인다. 요청이 끝나거나 취소되면 지운다.
+const SLOW_NOTICE_MS = 30_000
+const isSlow = ref(false)
+let slowTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => status === 'pending' || status === 'running',
+  (isBusy) => {
+    clearTimeout(slowTimer)
+    isSlow.value = false
+    if (isBusy) slowTimer = setTimeout(() => (isSlow.value = true), SLOW_NOTICE_MS)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => clearTimeout(slowTimer))
+
+const { showToast } = useToast()
+function cancel() {
+  emit('cancel')
+  showToast({ title: '요청을 취소했어요', icon: 'bell' })
+}
 
 type Tone = 'info' | 'success' | 'warning' | 'danger'
 
@@ -45,14 +81,14 @@ const view = computed<View | null>(() => {
       return {
         tone: 'danger',
         chip: '실패',
-        text: error?.message || '이번에는 결과를 만들지 못했어요.',
+        text: aiErrorMessage(error?.code, feature, error?.message),
         retry: true,
       }
     case 'timeout':
       return {
         tone: 'warning',
         chip: '시간 초과',
-        text: '시간이 너무 오래 걸려요. 다시 시도해 볼까요?',
+        text: aiErrorMessage('AI_TIMEOUT', feature),
         retry: true,
       }
     default:
@@ -91,7 +127,17 @@ const CHIP_TONES = {
       <BaseButton v-if="view.retry" variant="secondary" size="sm" @click="$emit('retry')">
         다시 시도
       </BaseButton>
+      <BaseButton v-if="view.busy && cancelable" variant="ghost" size="sm" @click="cancel">
+        취소
+      </BaseButton>
     </div>
+    <AiWaitStages v-if="view.busy && stages?.length" :stages="stages" />
+    <p v-if="view.busy && isSlow" class="text-xs text-ink-soft">
+      오래 걸리고 있어요. 잠시만 더 기다려 주세요.
+    </p>
+    <p v-if="view.busy && cancelable" class="text-xs text-ink-muted">
+      취소해도 이미 시작된 작업은 서버에서 끝날 수 있어요.
+    </p>
     <p v-if="view.retry" class="text-xs text-ink-muted">
       <slot>AI 분석이 안 돼도 규칙 점수는 그대로 보여 드려요.</slot>
     </p>

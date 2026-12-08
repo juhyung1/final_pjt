@@ -2,6 +2,7 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ProgressChart from '@/features/progress/components/ProgressChart.vue'
 import ProgressDetail from '@/features/progress/components/ProgressDetail.vue'
@@ -49,30 +50,32 @@ const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
       </button>
     </div>
 
-    <BaseSkeletonList v-if="loading" :count="1" item-class="h-96" />
+    <LoadingSwap :loading="loading" class="flex flex-col gap-6">
+      <template #skeleton><BaseSkeletonList :count="1" item-class="h-96" /></template>
 
-    <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
-      <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>
-    </LoadError>
+      <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
+        <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>
+      </LoadError>
 
-    <BaseEmpty
-      v-else-if="!selected"
-      :message="
-        tab === 'activity' ? '아직 남긴 경험 기록이 없어요.' : '아직 점수를 남긴 체크인이 없어요.'
-      "
-    >
-      <BaseButton :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
-    </BaseEmpty>
+      <BaseEmpty
+        v-else-if="!selected"
+        :message="
+          tab === 'activity' ? '아직 남긴 경험 기록이 없어요.' : '아직 점수를 남긴 체크인이 없어요.'
+        "
+      >
+        <BaseButton :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
+      </BaseEmpty>
 
-    <div v-else class="flex flex-col items-start gap-6.75 lg:flex-row">
-      <ProgressChart
-        :tab="tab"
-        :points="plotted"
-        :y-max="yMax"
-        :selected-date="selectedDate || selected.date"
-        @select="selectedDate = $event"
-      />
-      <ProgressDetail :tab="tab" :selected="selected" :experiences="dayExperiences" />
-    </div>
+      <div v-else class="flex flex-col items-start gap-6.75 lg:flex-row">
+        <ProgressChart
+          :tab="tab"
+          :points="plotted"
+          :y-max="yMax"
+          :selected-date="selectedDate || selected.date"
+          @select="selectedDate = $event"
+        />
+        <ProgressDetail :tab="tab" :selected="selected" :experiences="dayExperiences" />
+      </div>
+    </LoadingSwap>
   </div>
 </template>

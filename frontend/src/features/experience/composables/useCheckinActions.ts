@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { deleteCheckin } from '@/api/checkins'
+import { useHighlightNew } from '@/composables/useHighlightNew'
 import type { Checkin } from '@/types/experience'
 
 /**
@@ -11,6 +12,7 @@ export function useCheckinActions(reload: () => Promise<void>) {
   const modalOpen = ref(false)
   const selected = ref<Checkin | null>(null)
   const saved = ref(false)
+  const highlight = useHighlightNew()
 
   const deleteOpen = ref(false)
   const deleting = ref(false)
@@ -22,8 +24,10 @@ export function useCheckinActions(reload: () => Promise<void>) {
     modalOpen.value = true
   }
 
-  function onSaved() {
+  /** 새로 만든 체크인이면 id 를 받아 그 줄을 1초 동안 강조한다(수정은 id 없음) */
+  function onSaved(createdId?: number) {
     saved.value = true
+    highlight.mark(createdId)
     reload()
   }
 
@@ -56,6 +60,7 @@ export function useCheckinActions(reload: () => Promise<void>) {
     deleteError,
     openModal,
     onSaved,
+    isNewCheckin: highlight.isNew,
     askDelete,
     onDelete,
   }

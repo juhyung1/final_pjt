@@ -89,6 +89,42 @@ export function conditionChips(filters: PostingFilters, roles: JobRole[]): Condi
   return chips
 }
 
+/**
+ * 조건 칩 하나를 뺄 때 주소 쿼리에 적용할 변경(setQuery 의 patch). 빈 문자열은 그 키를 지운다.
+ * 기술 칩(skill-<id>)은 같은 순서의 skillId·skillName 반복 키라 id 하나만 빼야 해서 여기서 다루지 않고 null 을 돌려준다.
+ */
+export function chipRemovalPatch(key: string): Record<string, string> | null {
+  switch (key) {
+    case 'keyword':
+      return { keyword: '' }
+    case 'role':
+      return { jobRoleId: '' }
+    case 'competency':
+      return { competencyId: '', competencyName: '' }
+    case 'career':
+      return { career: '' }
+    case 'gap':
+      return { gapOnly: '' }
+    case 'expired':
+      return { includeExpired: '' }
+    default:
+      return null
+  }
+}
+
+/** "전체 해제": 지금 보이는 모든 조건 칩을 한 번에 지우는 변경. 정렬은 조건이 아니라서 그대로 둔다. */
+export function clearAllChipsPatch(chips: ConditionChip[]): Record<string, string | string[]> {
+  const patch: Record<string, string | string[]> = {}
+  for (const chip of chips) {
+    if (chip.key.startsWith('skill-')) {
+      patch.skillId = []
+      patch.skillName = []
+      patch.requirementType = ''
+    } else Object.assign(patch, chipRemovalPatch(chip.key))
+  }
+  return patch
+}
+
 export interface RequirementGroup {
   type: 'REQUIRED' | 'PREFERRED' | 'UNSPECIFIED'
   label: string

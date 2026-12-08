@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { experienceTitle } from '@/utils/experienceTitle'
 import { formatMonthDay } from '@/utils/formatDate'
 import CompetencyTagList from '@/components/record/CompetencyTagList.vue'
@@ -10,12 +12,18 @@ interface Props {
   item: Experience
 }
 
-defineProps<Props>()
+const { item } = defineProps<Props>()
+
+// 마우스를 올리거나 초점이 들어오면 상세 화면 코드를 미리 받아 둔다
+const { prefetch } = useRoutePrefetch()
+const detailTo = computed(() => ({ name: 'ExperienceDetail', params: { id: item.id } }))
 </script>
 
 <template>
   <article
     class="relative flex items-center gap-4 rounded-lg border border-line-card bg-white p-4.5"
+    @mouseenter="prefetch(detailTo)"
+    @focusin="prefetch(detailTo)"
   >
     <time
       class="w-14 shrink-0 text-center text-body-md font-bold text-primary-800"

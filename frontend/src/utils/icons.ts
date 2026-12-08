@@ -34,6 +34,7 @@ export type IconName =
   | 'star'
   | 'check'
   | 'monitor'
+  | 'arrow-up'
 
 const p = (d: string): IconShape => ({ kind: 'path', d })
 
@@ -191,5 +192,11 @@ export const ICONS: Record<IconName, IconDef> = {
     size: 20,
     strokeWidth: 1.6,
     shapes: [p('M2.5 3.5H17.5V13.5H2.5V3.5Z'), p('M7 17H13'), p('M10 13.5V17')],
+  },
+  // 맨 위로 버튼(Figma 아이콘 세트에 없어 같은 선 굵기의 화살표로 직접 그림: 추가 제작)
+  'arrow-up': {
+    size: 20,
+    strokeWidth: 1.75,
+    shapes: [p('M10 16V4'), p('M4.5 9.5L10 4L15.5 9.5')],
   },
 }

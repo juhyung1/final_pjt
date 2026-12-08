@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import type { RequirementGroups } from '@/types/posting'
+import { requirementTerms } from '@/utils/highlightTerms'
 import RequirementCard from './RequirementCard.vue'
 
 // S-20 요구 역량: 제목 + 카드 2열(필수 → 우대 → 구분 없음 순) + 아래 출처 안내 한 줄.
@@ -15,6 +16,7 @@ interface Props {
 const { groups, company, collectedAt } = defineProps<Props>()
 
 const items = computed(() => [...groups.required, ...groups.preferred, ...groups.unspecified])
+const terms = computed(() => requirementTerms(items.value))
 const source = computed(() => `${company} 채용 페이지 원문`)
 const collected = computed(() => {
   if (!collectedAt) return ''
@@ -29,7 +31,7 @@ const collected = computed(() => {
     <BaseEmpty v-if="!hasRequirements" message="요구 역량을 검수하고 있어요." />
     <template v-else>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <RequirementCard v-for="req in items" :key="req.id" :item="req" :source="source" />
+        <RequirementCard v-for="req in items" :key="req.id" :item="req" :source="source" :terms="terms" />
       </div>
       <p class="text-xs text-text-muted">
         출처 · {{ company }} 채용 페이지{{ collected }} · 요구 역량은 원문에서 추출해 운영자가

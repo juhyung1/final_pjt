@@ -10,6 +10,7 @@ import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useAuthStore } from '@/stores/auth'
+import { submitOnShortcut } from '@/utils/formShortcut'
 import { useComments } from '../composables/useComments'
 import PostCommentItem from './PostCommentItem.vue'
 
@@ -57,6 +58,7 @@ watch(c.commentTotal, (total) => emit('count', total))
         <PostCommentItem
           v-model:edit-body="editBody"
           :comment="comment"
+          :is-new="c.isNewComment(comment.id)"
           :is-editing="c.editingId.value === comment.id"
           :is-saving="c.editSaving.value"
           :error="c.editError.value"
@@ -92,6 +94,8 @@ watch(c.commentTotal, (total) => emit('count', total))
             placeholder="댓글을 남겨 주세요"
             :maxlength="COMMENT_MAX"
             :aria-invalid="c.commentError.value ? 'true' : undefined"
+            enterkeyhint="send"
+            @keydown="submitOnShortcut"
           />
         </div>
         <BaseButton type="submit" :loading="c.commentSaving.value" loading-text="등록 중…"

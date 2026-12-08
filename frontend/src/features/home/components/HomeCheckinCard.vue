@@ -36,7 +36,7 @@ defineProps<Props>()
             )
           "
         >
-          <Transition enter-active-class="animate-pop">
+          <Transition enter-active-class="animate-draw">
             <BaseIcon v-if="day.checked" name="check" />
           </Transition>
         </span>

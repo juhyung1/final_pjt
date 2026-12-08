@@ -64,6 +64,7 @@ const { form, errors, formError, submitting, preview, fileInput, onImage, clearI
         <BaseInput
           v-model="form.targetCount"
           type="number"
+          inputmode="numeric"
           label="목표 횟수"
           :error="errors.targetCount"
           min="1"

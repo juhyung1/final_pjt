@@ -97,6 +97,7 @@ const FORM = 'flex flex-col items-start gap-3 *:first:self-stretch'
           :error="codeError"
           autocomplete="off"
           autocapitalize="characters"
+          enterkeyhint="go"
           spellcheck="false"
         />
         <BaseButton

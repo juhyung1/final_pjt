@@ -85,7 +85,13 @@ const status = computed(() =>
         <BaseTextButton tone="danger" @click="$emit('delete', item)">삭제</BaseTextButton>
       </div>
     </div>
-    <AiStatus v-if="showAi" :status="aiStatus" :error="aiError" @retry="$emit('retry')">
+    <AiStatus
+      v-if="showAi"
+      :status="aiStatus"
+      :error="aiError"
+      feature="EXTRACT"
+      @retry="$emit('retry')"
+    >
       <span>검수 화면에서 기존 결과를 확인할 수 있어요.</span>
     </AiStatus>
   </div>

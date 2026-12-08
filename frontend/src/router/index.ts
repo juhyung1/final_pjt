@@ -4,6 +4,9 @@ import { communityRoutes } from './communityRoutes'
 import { coverLetterRoutes } from './coverLetterRoutes'
 import { scheduleRoutes } from './scheduleRoutes'
 import { githubRoutes } from './githubRoutes'
+import { armRouteReady, scrollBehavior } from './scrollBehavior'
+import { safeRedirect } from '@/utils/redirect'
+import { finishRouteRender, startViewTransitionFor } from '@/composables/useViewTransition'
 
 // S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
 // meta.auth: 회원 전용, meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면, 없으면 공개.
@@ -50,25 +53,25 @@ const routes: RouteRecordRaw[] = [
     path: '/notifications',
     name: 'NotificationList',
     component: () => import('@/views/notification/NotificationListView.vue'),
-    meta: { auth: true, footer: 'notice' },
+    meta: { auth: true, footer: 'notice', backToTop: true },
   },
   {
     path: '/experiences',
     name: 'ExperienceList',
     component: () => import('@/views/record/ExperienceListView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, backToTop: true },
   },
   {
     path: '/experiences/new',
     name: 'ExperienceNew',
     component: () => import('@/views/record/ExperienceFormView.vue'),
-    meta: { auth: true, footer: 'notice' },
+    meta: { auth: true, footer: 'notice', stickyBar: true },
   },
   {
     path: '/experiences/:id/edit',
     name: 'ExperienceEdit',
     component: () => import('@/views/record/ExperienceFormView.vue'),
-    meta: { auth: true, footer: 'notice' },
+    meta: { auth: true, footer: 'notice', stickyBar: true },
   },
   {
     path: '/experiences/:id',
@@ -104,7 +107,7 @@ const routes: RouteRecordRaw[] = [
     path: '/experiments',
     name: 'ExperimentList',
     component: () => import('@/views/record/ExperimentListView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, backToTop: true },
   },
   {
     path: '/experiments/:id',
@@ -116,7 +119,7 @@ const routes: RouteRecordRaw[] = [
     path: '/experiments/:id/retro',
     name: 'ExperimentRetro',
     component: () => import('@/views/record/ExperimentRetroView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, stickyBar: true },
   },
   {
     path: '/experiments/:id/compare',
@@ -124,7 +127,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/record/ExperimentCompareView.vue'),
     meta: { auth: true },
   },
-  { path: '/jobs', name: 'JobList', component: () => import('@/views/job/JobListView.vue') },
+  {
+    path: '/jobs',
+    name: 'JobList',
+    component: () => import('@/views/job/JobListView.vue'),
+    meta: { backToTop: true },
+  },
   {
     path: '/jobs/:id',
     name: 'JobDetail',
@@ -134,6 +142,7 @@ const routes: RouteRecordRaw[] = [
     path: '/postings',
     name: 'PostingList',
     component: () => import('@/views/job/PostingListView.vue'),
+    meta: { backToTop: true },
   },
   {
     path: '/postings/:id',
@@ -148,7 +157,7 @@ const routes: RouteRecordRaw[] = [
     path: '/scraps',
     name: 'ScrapList',
     component: () => import('@/views/job/ScrapListView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, backToTop: true },
   },
   {
     path: '/jobs/:id/gap',
@@ -201,6 +210,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/admin/AdminUserView.vue'),
     meta: { admin: true },
   },
+  // 권한 없음(운영자 전용 화면에 일반 회원이 온 경우)
+  {
+    path: '/forbidden',
+    name: 'Forbidden',
+    component: () => import('@/views/ForbiddenView.vue'),
+  },
   // 없는 경로. 맨 마지막에 둔다.
   {
     path: '/:pathMatch(.*)*',
@@ -212,10 +227,12 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+  scrollBehavior,
 })
 
 // 가드는 세션 확인(GET /auth/me)을 앱 시작 후 한 번만 기다린다.
 router.beforeEach(async (to) => {
+  armRouteReady()
   const auth = useAuthStore()
   await auth.ensureLoaded()
 
@@ -226,15 +243,19 @@ router.beforeEach(async (to) => {
   if ((to.meta.auth || to.meta.admin) && !auth.isLoggedIn) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
-  // 로그인한 일반 회원이 운영자 화면에 오면 홈으로 보낸다.
+  // 로그인한 일반 회원이 운영자 화면에 오면 403(권한 없음) 화면으로 보낸다.
   if (to.meta.admin && !auth.isAdmin) {
-    return { path: '/' }
+    return { name: 'Forbidden' }
   }
   // 이미 로그인했으면 로그인·가입 화면 대신 돌아갈 곳(redirect, 같은 사이트 경로만) 또는 홈으로 보낸다.
   if (to.meta.guestOnly && auth.isLoggedIn) {
-    const r = to.query.redirect
-    return typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : '/'
+    return safeRedirect(to.query.redirect)
   }
 })
+
+// 목록 카드 → 상세 이동은 제목이 이어지는 화면 전환(View Transitions)으로 한다. 지원하지 않으면 아무것도 하지 않아 기존 페이드가 쓰인다.
+// 가드 리다이렉트가 끝난 뒤(beforeResolve)에 시작해야 이동이 확정된 경우에만 전환이 돈다.
+router.beforeResolve((to) => startViewTransitionFor(to.name))
+router.afterEach(() => finishRouteRender())
 
 export default router

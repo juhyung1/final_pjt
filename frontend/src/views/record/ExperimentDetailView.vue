@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import ExperimentDetailHeader from '@/components/experiment/ExperimentDetailHeader.vue'
 import ExperimentPlanCard from '@/components/experiment/ExperimentPlanCard.vue'
 import ExperimentFormModal from '@/components/experiment/ExperimentFormModal.vue'
@@ -32,37 +33,39 @@ const {
 
 <template>
   <ExperimentPageShell :back-to="{ name: 'ExperimentList' }" back-label="실험 목록">
-    <BaseSkeletonList v-if="loading && !experiment" :count="2" item-class="h-40" />
+    <LoadingSwap :loading="loading && !experiment" class="flex w-full flex-col gap-6">
+      <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
 
-    <ExperimentLoadError v-else-if="error" :error="error" @retry="detail.load" />
+      <ExperimentLoadError v-if="error" :error="error" @retry="detail.load" />
 
-    <template v-else-if="experiment">
-      <ExperimentDetailHeader :experiment="experiment" />
+      <template v-else-if="experiment">
+        <ExperimentDetailHeader :experiment="experiment" />
 
-      <p
-        v-if="actionError"
-        class="rounded-row border border-danger-line bg-danger-50 px-4 py-3 text-sm text-danger-ink"
-        role="alert"
-      >
-        {{ actionError }}
-      </p>
+        <p
+          v-if="actionError"
+          class="rounded-row border border-danger-line bg-danger-50 px-4 py-3 text-sm text-danger-ink"
+          role="alert"
+        >
+          {{ actionError }}
+        </p>
 
-      <!-- Figma 는 왼쪽 796px 칸에 카드를 쌓고 오른쪽 380px 은 모달 설명용이라, 카드 너비를 796 에 맞춘다. -->
-      <div class="flex w-full max-w-199 flex-col gap-6">
-        <ExperimentPlanCard
-          :experiment="experiment"
-          :editable="editable"
-          @edit="editOpen = true"
-          @delete="detail.askDelete"
-        />
-        <ExperimentStatusPanel
-          :experiment="experiment"
-          :starting="starting"
-          @start="detail.start"
-          @stop="detail.askStop"
-        />
-      </div>
-    </template>
+        <!-- Figma 는 왼쪽 796px 칸에 카드를 쌓고 오른쪽 380px 은 모달 설명용이라, 카드 너비를 796 에 맞춘다. -->
+        <div class="flex w-full max-w-199 flex-col gap-6">
+          <ExperimentPlanCard
+            :experiment="experiment"
+            :editable="editable"
+            @edit="editOpen = true"
+            @delete="detail.askDelete"
+          />
+          <ExperimentStatusPanel
+            :experiment="experiment"
+            :starting="starting"
+            @start="detail.start"
+            @stop="detail.askStop"
+          />
+        </div>
+      </template>
+    </LoadingSwap>
 
     <ExperimentFormModal
       v-model="editOpen"

@@ -97,6 +97,8 @@ defineEmits<{
             v-model="form.sourceUrl"
             label="원문 링크"
             type="url"
+            inputmode="url"
+            autocapitalize="none"
             required
             placeholder="https://"
             maxlength="2048"

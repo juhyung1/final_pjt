@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import type { JobRole } from '@/types/jobRole'
 
 // S-17 직무 카드(안쪽 20, 간격 14): 이름 · 요약 · "핵심 역량" 칩(한 줄에 하나씩, 3개까지) · 아래 "자세히 →"(왼쪽)와 "공고 보기"(오른쪽).
@@ -9,7 +11,11 @@ interface Props {
   job: JobRole
 }
 
-defineProps<Props>()
+const { job } = defineProps<Props>()
+
+// 마우스를 올리거나 초점이 들어오면 상세 화면 코드를 미리 받아 둔다
+const { prefetch } = useRoutePrefetch()
+const detailTo = computed(() => ({ name: 'JobDetail', params: { id: job.id } }))
 
 const MAX_CHIPS = 3
 </script>
@@ -20,6 +26,8 @@ const MAX_CHIPS = 3
     padding="lg"
     gap="md"
     class="relative h-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
+    @mouseenter="prefetch(detailTo)"
+    @focusin="prefetch(detailTo)"
   >
     <h2 class="font-heading text-title-lg text-ink">{{ job.name }}</h2>
     <p class="text-sm text-ink-soft">{{ job.summary || job.description }}</p>

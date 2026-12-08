@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseClampText from '@/components/common/BaseClampText.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import type { JobRole } from '@/types/jobRole'
 
@@ -19,7 +20,7 @@ const LABEL = 'text-xs text-text-muted'
     <template #header>
       <h2 class="font-heading text-title-lg text-ink">하는 일</h2>
     </template>
-    <p class="text-sm break-words whitespace-pre-line text-ink">{{ role.description }}</p>
+    <BaseClampText class="text-sm break-words text-ink" :text="role.description" preserve-lines />
     <div class="flex flex-col gap-2.5">
       <p :class="LABEL">핵심 역량</p>
       <ul v-if="role.coreCompetencies.length" class="flex flex-wrap gap-2">
@@ -44,9 +45,11 @@ const LABEL = 'text-xs text-text-muted'
       <p v-if="role.careernet.jobName" class="text-sm font-semibold text-ink">
         커리어넷 직업명: {{ role.careernet.jobName }}
       </p>
-      <p class="text-sm break-words whitespace-pre-line text-ink-soft">
-        {{ role.careernet.summary }}
-      </p>
+      <BaseClampText
+        class="text-sm break-words text-ink-soft"
+        :text="role.careernet.summary"
+        preserve-lines
+      />
       <p v-if="role.careernet.syncedAt" class="text-xs text-text-muted">
         {{ formatDate(role.careernet.syncedAt) }}에 가져왔어요.
       </p>

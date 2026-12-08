@@ -40,6 +40,7 @@ const open = defineModel<boolean>({ default: false })
 const emit = defineEmits<{
   (e: 'submit', form: ScheduleForm): void
   (e: 'edit', field: string): void
+  (e: 'blur', field: string, form: ScheduleForm): void
 }>()
 
 const form = reactive<ScheduleForm>(emptyScheduleForm())
@@ -72,6 +73,7 @@ watch(open, (isOpen) => {
         :saving="saving"
         :field-errors="fieldErrors"
         @edit="emit('edit', $event)"
+        @blur="emit('blur', $event, { ...form })"
       />
 
       <p

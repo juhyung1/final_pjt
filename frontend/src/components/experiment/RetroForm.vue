@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { RETRO_ACTUAL_MAX, RETRO_DIFFICULTY_MAX } from '@/api/experiments'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import type { RetroFormValues } from '@/features/experiment/types/view'
+import { submitOnShortcut } from '@/utils/formShortcut'
 import RetroLinkFields from './RetroLinkFields.vue'
 import RetryIntentInput from './RetryIntentInput.vue'
 
@@ -27,7 +29,11 @@ const {
   saving = false,
   saved = false,
 } = defineProps<Props>()
-defineEmits<{ (e: 'submit'): void; (e: 'edit', field: string): void }>()
+defineEmits<{
+  (e: 'submit'): void
+  (e: 'edit', field: string): void
+  (e: 'blur', field: string): void
+}>()
 const form = defineModel<RetroFormValues>({ required: true })
 </script>
 
@@ -71,13 +77,17 @@ const form = defineModel<RetroFormValues>({ required: true })
       :maxlength="RETRO_ACTUAL_MAX"
       :error="fieldErrors.actual"
       :disabled="saving || saved"
+      :counter="RETRO_ACTUAL_MAX"
       @input="$emit('edit', 'actual')"
+      @blur="$emit('blur', 'actual')"
+      @keydown="submitOnShortcut"
     />
     <RetroLinkFields
       v-model="form"
       :field-errors="fieldErrors"
       :disabled="saving || saved"
       @edit="$emit('edit', $event)"
+      @blur="$emit('blur', $event)"
     />
     <BaseTextarea
       v-model="form.difficulty"
@@ -88,7 +98,10 @@ const form = defineModel<RetroFormValues>({ required: true })
       :maxlength="RETRO_DIFFICULTY_MAX"
       :error="fieldErrors.difficulty"
       :disabled="saving || saved"
+      :counter="RETRO_DIFFICULTY_MAX"
       @input="$emit('edit', 'difficulty')"
+      @blur="$emit('blur', 'difficulty')"
+      @keydown="submitOnShortcut"
     />
     <RetryIntentInput
       v-model="form.retryIntent"
@@ -96,14 +109,18 @@ const form = defineModel<RetroFormValues>({ required: true })
       :disabled="saving || saved"
     />
 
-    <BaseButton
-      type="submit"
-      block
-      :loading="saving"
-      loading-text="저장 중…"
-      :disabled="!!conflict || saved"
-    >
-      저장하고 완료하기
-    </BaseButton>
+    <BaseStickyActions>
+      <BaseButton
+        type="submit"
+        block
+        :loading="saving"
+        loading-text="저장 중…"
+        :success="saved"
+        success-text="저장됨"
+        :disabled="!!conflict || saved"
+      >
+        저장하고 완료하기
+      </BaseButton>
+    </BaseStickyActions>
   </form>
 </template>

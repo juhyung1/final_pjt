@@ -2,11 +2,16 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { cn } from '@/utils/cn'
 import BaseButton from '@/components/common/BaseButton.vue'
+import closeIcon from '@/assets/icons/close.svg'
 import BaseIcon from '@/components/common/BaseIcon.vue'
+import BaseIconSwap from '@/components/common/BaseIconSwap.vue'
+import BaseTooltip from '@/components/common/BaseTooltip.vue'
 import logo from '@/assets/brand/fitroute-logo.svg'
 import NotificationBell from '@/features/notification/components/NotificationBell.vue'
 import { useDismissible } from '@/composables/useDismissible'
+import { useStuckSentinel } from '@/composables/useStuckSentinel'
 import AppAccountMenu from './AppAccountMenu.vue'
 import AppMobileMenu from './AppMobileMenu.vue'
 import AppNav from './AppNav.vue'
@@ -21,6 +26,8 @@ const isMinimal = computed(() => route.meta.header === 'minimal' && !auth.isLogg
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const menuButton = ref<HTMLButtonElement | null>(null)
+// 스크롤하면 상단바 아래에 그림자가 서서히 나타난다: 맨 위의 감시 요소가 화면을 벗어나면 그림자 층의 투명도를 올린다.
+const { sentinel, isStuck } = useStuckSentinel()
 
 useDismissible(
   open,
@@ -39,10 +46,24 @@ watch(
 </script>
 
 <template>
+  <div
+    ref="sentinel"
+    class="pointer-events-none absolute inset-x-0 top-0 h-px"
+    aria-hidden="true"
+  />
   <header
     ref="root"
     class="sticky top-0 z-header flex min-h-14 border-b border-border bg-surface md:min-h-18 print:hidden"
   >
+    <span
+      :class="
+        cn(
+          'pointer-events-none absolute inset-0 shadow-md transition-opacity duration-base ease-out-soft',
+          isStuck ? 'opacity-100' : 'opacity-0',
+        )
+      "
+      aria-hidden="true"
+    />
     <div class="container relative flex items-center gap-6 max-md:gap-1 max-md:pr-3">
       <RouterLink :to="isMinimal ? '/welcome' : '/'" class="shrink-0" aria-label="fitroute 홈">
         <img :src="logo" alt="fitroute" width="126" height="26" class="block h-6.5 w-auto" />
@@ -57,17 +78,24 @@ watch(
           <BaseButton to="/login" variant="ghost">로그인</BaseButton>
           <BaseButton to="/signup">회원가입</BaseButton>
         </div>
-        <button
-          ref="menuButton"
-          type="button"
-          class="flex size-11 items-center justify-center rounded-full text-text transition-colors duration-fast ease-out-soft hover:bg-neutral-100 lg:hidden"
-          :aria-expanded="open"
-          aria-controls="gnb"
-          aria-label="메뉴"
-          @click="open = !open"
-        >
-          <BaseIcon name="menu" />
-        </button>
+        <BaseTooltip v-slot="{ describedby }" text="메뉴">
+          <button
+            ref="menuButton"
+            type="button"
+            class="flex size-11 items-center justify-center rounded-full text-text transition-colors duration-fast ease-out-soft hover:bg-neutral-100 lg:hidden"
+            :aria-expanded="open"
+            aria-controls="gnb"
+            aria-label="메뉴"
+            :aria-describedby="describedby"
+            @click="open = !open"
+          >
+            <!-- 햄버거 ↔ 닫기는 회전 없이 투명도와 크기(.9→1)로 겹쳐 바뀐다 -->
+            <BaseIconSwap :state="open">
+              <img v-if="open" :src="closeIcon" alt="" class="size-5" />
+              <BaseIcon v-else name="menu" />
+            </BaseIconSwap>
+          </button>
+        </BaseTooltip>
       </div>
 
       <Transition name="drop">

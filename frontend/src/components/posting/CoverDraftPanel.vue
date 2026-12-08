@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AiStatus from '@/components/ai/AiStatus.vue'
+import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
@@ -25,6 +26,7 @@ const props = defineProps<Props>()
 defineEmits<{
   (e: 'review'): void
   (e: 'retry'): void
+  (e: 'cancel'): void
   (e: 'copy'): void
   (e: 'regenerate'): void
 }>()
@@ -57,7 +59,11 @@ const text = defineModel<string>('text', { required: true })
       v-else-if="status !== 'idle' && status !== 'succeeded'"
       :status="status"
       :error="statusError"
+      feature="COVER_DRAFT"
+      :stages="AI_STAGES.coverReview"
+      cancelable
       @retry="$emit('retry')"
+      @cancel="$emit('cancel')"
     >
       자소서 도우미가 안 돼도 공고와 내 경험 기록은 그대로 볼 수 있어요.
     </AiStatus>
@@ -78,6 +84,7 @@ const text = defineModel<string>('text', { required: true })
         :loading="reviewBusy"
         loading-text="첨삭 중…"
         :disabled="isBusy || !text.trim()"
+        :disabled-reason="text.trim() ? '' : '첨삭할 글을 먼저 써 주세요'"
         @click="$emit('review')"
         >첨삭 받기</BaseButton
       >

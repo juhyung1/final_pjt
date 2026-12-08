@@ -7,6 +7,6 @@ export const coverLetterRoutes: RouteRecordRaw[] = [
     path: '/postings/:id(\\d+)/cover-letter',
     name: 'CoverLetter',
     component: () => import('@/views/job/CoverLetterView.vue'),
-    meta: { auth: true, footer: 'notice', tint: true },
+    meta: { auth: true, footer: 'notice', tint: true, stickyBar: true },
   },
 ]

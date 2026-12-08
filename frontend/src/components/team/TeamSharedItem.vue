@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { teamErrorMessage } from '@/api/teams'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCollapse from '@/components/common/BaseCollapse.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
@@ -56,8 +57,8 @@ const { open, draft, removeOpen } = f
       <span class="text-ink-muted">피드백 {{ f.count.value }}</span>
     </button>
 
-    <Transition name="fade">
-      <div v-show="open" :id="f.panelId" class="flex flex-col gap-3 rounded-lg bg-surface-soft p-4">
+    <BaseCollapse :open="open" :id="f.panelId" class="-mt-3">
+      <div class="mt-3 flex flex-col gap-3 rounded-lg bg-surface-soft p-4">
         <div v-if="f.loading.value && f.items.value === null" class="flex justify-center p-4">
           <BaseSpinner />
         </div>
@@ -108,7 +109,7 @@ const { open, draft, removeOpen } = f
           </p>
         </template>
       </div>
-    </Transition>
+    </BaseCollapse>
 
     <BaseConfirm
       v-model="removeOpen"

@@ -92,6 +92,7 @@ const otherText = computed({
         :id="otherId"
         :class="controlClass(false)"
         type="text"
+        enterkeyhint="done"
         v-model="otherText"
         :maxlength="SCRAP_REASON_MAX"
         placeholder="내용을 입력하세요"

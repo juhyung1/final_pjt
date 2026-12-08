@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import { statusInfo } from '@/api/experiments'
+import { viewTransitionName } from '@/composables/useViewTransition'
 import type { Experiment } from '@/types/experiment'
 import { chipToneOf } from '@/utils/analysisTone'
 
@@ -9,7 +11,10 @@ interface Props {
   experiment: Experiment
 }
 
-defineProps<Props>()
+const { experiment } = defineProps<Props>()
+
+// 목록 카드 제목과 이어지는 화면 전환 이름(composables/useViewTransition.ts)
+const vtName = computed(() => viewTransitionName('experiment', experiment.id))
 </script>
 
 <template>
@@ -27,6 +32,12 @@ defineProps<Props>()
         · 직무 보기 →
       </RouterLink>
     </p>
-    <h1 class="m-0 font-heading text-display wrap-anywhere text-ink">{{ experiment.task }}</h1>
+    <h1
+      class="m-0 font-heading text-display wrap-anywhere text-ink"
+      :style="{ viewTransitionName: vtName }"
+      :data-vt-name="vtName"
+    >
+      {{ experiment.task }}
+    </h1>
   </header>
 </template>

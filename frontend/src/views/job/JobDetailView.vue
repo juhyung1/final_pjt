@@ -7,6 +7,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import JobBaselineCard from '@/components/posting/JobBaselineCard.vue'
 import JobOverviewCards from '@/components/posting/JobOverviewCards.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -30,78 +31,80 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
   <div class="flex w-full flex-col gap-6">
     <BaseBackLink :to="{ name: 'JobList' }">직무 목록</BaseBackLink>
 
-    <BaseSkeletonList v-if="loading && !role" :count="2" item-class="h-40" />
+    <LoadingSwap :loading="loading && !role" class="flex w-full flex-col gap-6">
+      <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
 
-    <LoadError
-      v-else-if="error"
-      :message="error.status === 404 ? '직무를 찾을 수 없어요.' : error.message"
-      :request-id="error.requestId"
-    >
-      <BaseButton v-if="error.status !== 404" variant="secondary" @click="detail.load">
-        다시 시도
-      </BaseButton>
-      <BaseButton variant="secondary" @click="router.push({ name: 'JobList' })">
-        목록으로
-      </BaseButton>
-    </LoadError>
+      <LoadError
+        v-if="error"
+        :message="error.status === 404 ? '직무를 찾을 수 없어요.' : error.message"
+        :request-id="error.requestId"
+      >
+        <BaseButton v-if="error.status !== 404" variant="secondary" @click="detail.load">
+          다시 시도
+        </BaseButton>
+        <BaseButton variant="secondary" @click="router.push({ name: 'JobList' })">
+          목록으로
+        </BaseButton>
+      </LoadError>
 
-    <template v-else-if="role">
-      <div class="flex flex-col gap-3">
-        <BasePageHeader eyebrow="직무" :title="role.name" :description="role.summary" />
-        <p v-if="sourceNames" class="flex flex-wrap gap-2">
-          <span
-            class="rounded-chip bg-chip-neutral px-2.5 py-1 text-xs font-semibold break-words text-ink-soft"
-          >
-            출처 {{ sourceNames }}
-          </span>
-          <BaseChip v-if="latestDate" tone="neutral">기준일 {{ latestDate }}</BaseChip>
-        </p>
-      </div>
-
-      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <div class="flex min-w-0 flex-1 flex-col gap-6">
-          <JobOverviewCards :role="role" />
-        </div>
-        <div class="w-full lg:w-100 lg:shrink-0">
-          <JobBaselineCard
-            :is-logged-in="auth.isLoggedIn"
-            :login-to="loginTo"
-            :baseline="baseline"
-            :loading="baselineLoading"
-            :error="baselineError"
-            @retry="detail.loadBaseline"
-          />
-        </div>
-      </div>
-
-      <section aria-label="다음 단계" class="flex flex-col items-end gap-2">
-        <div class="flex flex-wrap justify-end gap-3">
-          <BaseButton variant="ghost" @click="detail.goExperiment">이 직무 실험 제안</BaseButton>
-          <BaseButton variant="secondary" @click="detail.goGap">경험 공백 보기</BaseButton>
-          <BaseButton @click="detail.goPostings">공고 보기</BaseButton>
-        </div>
-        <p v-if="!auth.isLoggedIn" class="text-sm text-ink-muted">
-          경험 공백 보기와 실험 제안은 로그인하면 쓸 수 있어요.
-        </p>
-      </section>
-
-      <BaseCard v-if="role.sources.length" title="출처·기준일" padding="md" gap="tight">
-        <ul class="flex flex-col gap-2 text-sm">
-          <li
-            v-for="s in role.sources"
-            :key="s.name"
-            class="flex flex-wrap justify-between gap-x-3 gap-y-1"
-          >
-            <span class="text-ink">{{ s.name }}</span>
-            <span class="text-text-muted">
-              {{ s.baseDate ? `기준일 ${s.baseDate}` : '기준일 확인 중' }}
+      <template v-else-if="role">
+        <div class="flex flex-col gap-3">
+          <BasePageHeader eyebrow="직무" :title="role.name" :description="role.summary" />
+          <p v-if="sourceNames" class="flex flex-wrap gap-2">
+            <span
+              class="rounded-chip bg-chip-neutral px-2.5 py-1 text-xs font-semibold break-words text-ink-soft"
+            >
+              출처 {{ sourceNames }}
             </span>
-          </li>
-        </ul>
-        <p class="text-xs text-text-muted">
-          공공데이터(NCS)와 커리어넷 정보를 바탕으로 보여 줘요. 실제 채용 요건과 다를 수 있어요.
-        </p>
-      </BaseCard>
-    </template>
+            <BaseChip v-if="latestDate" tone="neutral">기준일 {{ latestDate }}</BaseChip>
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+          <div class="flex min-w-0 flex-1 flex-col gap-6">
+            <JobOverviewCards :role="role" />
+          </div>
+          <div class="w-full lg:w-100 lg:shrink-0">
+            <JobBaselineCard
+              :is-logged-in="auth.isLoggedIn"
+              :login-to="loginTo"
+              :baseline="baseline"
+              :loading="baselineLoading"
+              :error="baselineError"
+              @retry="detail.loadBaseline"
+            />
+          </div>
+        </div>
+
+        <section aria-label="다음 단계" class="flex flex-col items-end gap-2">
+          <div class="flex flex-wrap justify-end gap-3">
+            <BaseButton variant="ghost" @click="detail.goExperiment">이 직무 실험 제안</BaseButton>
+            <BaseButton variant="secondary" @click="detail.goGap">경험 공백 보기</BaseButton>
+            <BaseButton @click="detail.goPostings">공고 보기</BaseButton>
+          </div>
+          <p v-if="!auth.isLoggedIn" class="text-sm text-ink-muted">
+            경험 공백 보기와 실험 제안은 로그인하면 쓸 수 있어요.
+          </p>
+        </section>
+
+        <BaseCard v-if="role.sources.length" title="출처·기준일" padding="md" gap="tight">
+          <ul class="flex flex-col gap-2 text-sm">
+            <li
+              v-for="s in role.sources"
+              :key="s.name"
+              class="flex flex-wrap justify-between gap-x-3 gap-y-1"
+            >
+              <span class="text-ink">{{ s.name }}</span>
+              <span class="text-text-muted">
+                {{ s.baseDate ? `기준일 ${s.baseDate}` : '기준일 확인 중' }}
+              </span>
+            </li>
+          </ul>
+          <p class="text-xs text-text-muted">
+            공공데이터(NCS)와 커리어넷 정보를 바탕으로 보여 줘요. 실제 채용 요건과 다를 수 있어요.
+          </p>
+        </BaseCard>
+      </template>
+    </LoadingSwap>
   </div>
 </template>

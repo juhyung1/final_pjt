@@ -34,6 +34,7 @@ function choose(skill: Skill) {
       v-model="query"
       label="기술"
       type="search"
+      enterkeyhint="search"
       autocomplete="off"
       placeholder="기술 검색 (예: Docker)"
       :aria-controls="listId"
@@ -59,7 +60,14 @@ function choose(skill: Skill) {
       기술을 찾지 못했어요. 잠시 뒤에 다시 입력해 주세요.
     </p>
     <p v-else-if="searched" class="text-xs text-text-muted" role="status">맞는 기술이 없어요.</p>
-    <ul v-if="skills.length" class="flex flex-wrap gap-1.5" aria-label="고른 기술">
+    <!-- 고른 기술 칩: 들어올 때 .95 배에서 커지며 나타나고, 빠질 때 줄며 사라진다. 이웃 칩은 transform 으로 자리를 옮긴다(chip 전환). -->
+    <TransitionGroup
+      v-if="skills.length"
+      tag="ul"
+      name="chip"
+      class="relative flex flex-wrap gap-1.5"
+      aria-label="고른 기술"
+    >
       <li v-for="skill in skills" :key="skill.id">
         <button
           type="button"
@@ -70,6 +78,6 @@ function choose(skill: Skill) {
           {{ skill.name || `기술 ${skill.id}` }} ×
         </button>
       </li>
-    </ul>
+    </TransitionGroup>
   </div>
 </template>

@@ -3,7 +3,10 @@ import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
+import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import DraftNotice from '@/components/common/DraftNotice.vue'
+import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import PostFormFields from '@/features/community/components/PostFormFields.vue'
 import RetroImportPanel from '@/features/community/components/RetroImportPanel.vue'
@@ -24,6 +27,9 @@ const { importPicks } = retro
       :eyebrow="post.isEdit.value ? '커뮤니티 · 글 수정' : '커뮤니티 · 글쓰기'"
       :title="post.isEdit.value ? '글 수정' : '글쓰기'"
     />
+
+    <DraftNotice v-if="post.draftRestored.value" @discard="post.discardDraft" />
+    <DraftSavedStatus class="self-end" :saved-at="post.draftSavedAt.value" />
 
     <div v-if="post.loading.value" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
 
@@ -48,18 +54,19 @@ const { importPicks } = retro
           :is-saving="saving"
           :roles="post.roles.value"
           :errors="errors"
+          @blur="post.onBlur"
         />
 
         <p v-if="formError" class="w-full text-sm text-danger-ink" role="alert">
           {{ formError }}
         </p>
 
-        <div class="flex justify-end gap-2">
+        <BaseStickyActions>
           <BaseButton variant="secondary" :disabled="saving" @click="post.cancel">취소</BaseButton>
           <BaseButton type="submit" :loading="saving" loading-text="저장 중…">{{
             post.isEdit.value ? '수정' : '등록'
           }}</BaseButton>
-        </div>
+        </BaseStickyActions>
       </BaseCard>
 
       <RetroImportPanel

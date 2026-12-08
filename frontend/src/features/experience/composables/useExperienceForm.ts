@@ -7,8 +7,12 @@ import {
   updateExperience,
   validateExperience,
 } from '@/api/experiences'
+import { useDraft } from '@/composables/useDraft'
+import { useAuthStore } from '@/stores/auth'
 import type { ApiError, FieldError } from '@/types/api'
 import type { ExperiencePayload } from '@/types/experience'
+import { draftKey } from '@/utils/draft'
+import { applyBlurError } from '@/utils/fieldValidation'
 import { todayString } from '@/utils/formatDate'
 import type { ExperienceFormState, FieldErrorMap } from '../types/form'
 
@@ -42,6 +46,20 @@ export function useExperienceForm(onInvalid: () => void) {
     competencies: [],
   })
 
+  // 작성 중인 내용은 sessionStorage 에 임시저장한다(useDraft). 나갈 때 확인은 아래 기존 확인창이 맡아서 guard 를 끈다.
+  const auth = useAuthStore()
+  let serverUpdatedAt: number | undefined
+  const draft = useDraft<ExperienceFormState>({
+    key: () =>
+      auth.user === null ? null : draftKey('experience', auth.user.id, editId.value ?? 'new'),
+    source: () => ({ ...form, competencies: form.competencies.map((t) => ({ ...t })) }),
+    apply: (value) => {
+      Object.assign(form, value, { competencies: value.competencies.map((t) => ({ ...t })) })
+    },
+    serverUpdatedAt: () => serverUpdatedAt,
+    guard: false,
+  })
+
   // 입력 중 나가기(취소 버튼·다른 화면으로 이동)를 막고 확인을 묻는다. Figma S-07 상태 메모 "작성 중인 내용이 사라져요".
   const snapshot = ref('')
   const serialize = () => JSON.stringify(form)
@@ -59,6 +77,12 @@ export function useExperienceForm(onInvalid: () => void) {
 
   function clearError(field: keyof FieldErrorMap) {
     if (fieldErrors.value[field]) fieldErrors.value = { ...fieldErrors.value, [field]: '' }
+  }
+
+  // 칸을 벗어나면(blur) 그 칸만 검사해 오류를 보인다. 오류가 보이는 칸은 입력하는 즉시 지워진다(clearError).
+  function validateField(field: keyof FieldErrorMap) {
+    const reason = validateExperience(buildPayload()).find((p) => p.field === field)?.reason ?? ''
+    fieldErrors.value = applyBlurError(fieldErrors.value, { [field]: reason }, field)
   }
 
   // 서버·클라이언트 fieldErrors([{ field, reason }])를 입력칸별 문구로 바꾼다.
@@ -99,8 +123,10 @@ export function useExperienceForm(onInvalid: () => void) {
     resetForm()
     loading.value = false
     leaveAllowed = false
+    serverUpdatedAt = undefined
     if (editId.value === null) {
       snapshot.value = serialize()
+      draft.start()
       return
     }
     loading.value = true
@@ -114,6 +140,9 @@ export function useExperienceForm(onInvalid: () => void) {
       form.outputLink = record.outputLink ?? ''
       form.competencies = record.competencies.map((t) => ({ ...t }))
       snapshot.value = serialize()
+      const updated = Date.parse(record.updatedAt ?? '')
+      serverUpdatedAt = Number.isNaN(updated) ? undefined : updated
+      draft.start()
     } catch (e) {
       if (seq !== requestSeq) return
       const err = toApiError(e)
@@ -185,6 +214,7 @@ export function useExperienceForm(onInvalid: () => void) {
     try {
       if (editId.value !== null) {
         await updateExperience(editId.value, payload)
+        draft.markSubmitted()
         // 수정하면 관련 분석이 오래된 것으로 바뀐다. S-08 이 query.updated 를 보고 안내한다.
         await router.replace({
           name: 'ExperienceDetail',
@@ -193,6 +223,7 @@ export function useExperienceForm(onInvalid: () => void) {
         })
       } else {
         const { id } = await createExperience(payload)
+        draft.markSubmitted()
         // S-08 이 query.checkin=new 를 보고 1분 체크인(S-09)을 연다.
         await router.replace({
           name: 'ExperienceDetail',
@@ -247,7 +278,11 @@ export function useExperienceForm(onInvalid: () => void) {
     fieldErrors,
     formError,
     formRequestId,
+    draftRestored: draft.restored,
+    discardDraft: draft.discard,
+    draftSavedAt: draft.lastSavedAt,
     clearError,
+    validateField,
     init,
     onSubmit,
     onCancel,

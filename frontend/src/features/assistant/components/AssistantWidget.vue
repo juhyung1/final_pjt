@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import BaseIcon from '@/components/common/BaseIcon.vue'
+import BaseTooltip from '@/components/common/BaseTooltip.vue'
 import { useAssistant } from '../composables/useAssistant'
 import AssistantPanel from './AssistantPanel.vue'
 
@@ -24,15 +25,17 @@ watch(isOpen, async (value, previous) => {
     <Transition enter-active-class="animate-sheet-up">
       <AssistantPanel v-if="isOpen" class="pointer-events-auto w-full md:w-95" />
     </Transition>
-    <button
-      v-if="!isOpen"
-      ref="launcher"
-      type="button"
-      class="pointer-events-auto flex h-14 w-6 items-center justify-center rounded-fab bg-primary-600 text-white shadow-fab transition-colors duration-fast ease-out-soft hover:bg-primary-700"
-      aria-label="AI 도우미 열기"
-      @click="open"
-    >
-      <BaseIcon name="sparkle" />
-    </button>
+    <BaseTooltip v-if="!isOpen" v-slot="{ describedby }" text="AI 도우미 열기">
+      <button
+        ref="launcher"
+        type="button"
+        class="pointer-events-auto flex h-14 w-6 items-center justify-center rounded-fab bg-primary-600 text-white shadow-fab transition-colors duration-fast ease-out-soft hover:bg-primary-700"
+        aria-label="AI 도우미 열기"
+        :aria-describedby="describedby"
+        @click="open"
+      >
+        <BaseIcon name="sparkle" />
+      </button>
+    </BaseTooltip>
   </div>
 </template>

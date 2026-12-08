@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { monthDayOf } from '@/utils/shortDate'
 import PostAuthor from '@/components/community/PostAuthor.vue'
 import type { PostItem } from '@/types/community'
@@ -9,12 +11,18 @@ interface Props {
   post: PostItem
 }
 
-defineProps<Props>()
+const { post } = defineProps<Props>()
+
+// 마우스를 올리거나 초점이 들어오면 글 상세 화면 코드를 미리 받아 둔다
+const { prefetch } = useRoutePrefetch()
+const detailTo = computed(() => ({ name: 'PostDetail', params: { id: post.id } }))
 </script>
 
 <template>
   <div
     class="flex min-w-0 flex-col gap-1 px-5 py-3.5 text-label text-ink md:flex-row md:items-center md:gap-0"
+    @mouseenter="prefetch(detailTo)"
+    @focusin="prefetch(detailTo)"
   >
     <RouterLink
       class="min-w-0 flex-1 truncate text-body-md font-bold text-ink no-underline hover:underline"

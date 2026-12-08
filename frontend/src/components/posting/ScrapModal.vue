@@ -52,7 +52,7 @@ const note = defineModel<string>('note', { default: '' })
         label="메모 (선택)"
         rows="3"
         :maxlength="SCRAP_NOTE_MAX"
-        :hint="`${note.length} / ${SCRAP_NOTE_MAX}`"
+        :counter="SCRAP_NOTE_MAX"
         :error="fieldErrors.note"
       />
     </form>

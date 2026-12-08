@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
+import { markViewTransition, viewTransitionName } from '@/composables/useViewTransition'
 import { requirementGroups } from '@/features/posting/postingView'
 import type { Posting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
@@ -15,6 +17,19 @@ interface Props {
 }
 
 const { posting, showMatch = false } = defineProps<Props>()
+
+// 카드를 누르면 제목이 상세 제목으로 이어지게 이름을 붙인다(composables/useViewTransition.ts)
+function onOpen(e: MouseEvent) {
+  markViewTransition(
+    e.currentTarget as Element,
+    viewTransitionName('posting', posting.id),
+    'PostingDetail',
+  )
+}
+
+// 마우스를 올리거나 초점이 들어오면 상세 화면 코드를 미리 받아 둔다
+const { prefetch } = useRoutePrefetch()
+const detailTo = computed(() => ({ name: 'PostingDetail', params: { id: posting.id } }))
 
 const groups = computed(() => requirementGroups(posting.requirements))
 const matchText = computed(() =>
@@ -36,6 +51,8 @@ const LABEL_TONES = {
     padding="md"
     gap="tight"
     class="relative transition duration-fast ease-out-soft hover:-translate-y-0.5 hover:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
+    @mouseenter="prefetch(detailTo)"
+    @focusin="prefetch(detailTo)"
   >
     <div class="flex items-center gap-2">
       <span class="text-label font-semibold text-ink-soft">{{ posting.company }}</span>
@@ -48,6 +65,7 @@ const LABEL_TONES = {
       <RouterLink
         class="text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none"
         :to="{ name: 'PostingDetail', params: { id: posting.id } }"
+        @click="onOpen"
       >
         {{ posting.title }}
       </RouterLink>

@@ -81,6 +81,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
         <BaseInput
           v-model="search"
           type="search"
+          enterkeyhint="search"
           aria-label="역량 검색"
           placeholder="역량 검색 (예: REST API)"
           autocomplete="off"
@@ -108,7 +109,10 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       v-if="['pending', 'running', 'failed', 'timeout'].includes(ai.job.status.value)"
       :status="ai.job.status.value"
       :error="ai.job.error.value"
+      feature="SKILL_TAG"
+      cancelable
       @retry="ai.job.retry"
+      @cancel="ai.job.cancel"
     >
       역량은 위 검색에서 직접 골라 추가할 수 있어요.
     </AiStatus>
@@ -146,17 +150,18 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       </ul>
     </template>
 
-    <ul v-if="tags.length" class="flex flex-col gap-2.5">
+    <TransitionGroup v-if="tags.length" tag="ul" name="chip" class="relative flex flex-col gap-2.5">
       <CompetencyTagRow
         v-for="(tag, index) in tags"
         :key="tag.competencyId"
+        class="w-full"
         :tag="tag"
         :ai="ai.confirmedIds.value.has(tag.competencyId)"
         :level="tag.level"
         @update:level="setLevel(tag, $event)"
         @remove="removeTag(index)"
       />
-    </ul>
+    </TransitionGroup>
 
     <AiCompetencySuggestions
       v-if="ai.requested.value"

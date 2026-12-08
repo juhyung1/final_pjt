@@ -18,7 +18,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), { checkin: null })
-const emit = defineEmits<{ (e: 'saved'): void }>()
+const emit = defineEmits<{ (e: 'saved', createdId?: number): void }>()
 const open = defineModel<boolean>({ default: false })
 
 const SCORES: Option<CheckinScore>[] = ([1, 2, 3, 4, 5] as const).map((n) => ({
@@ -41,7 +41,7 @@ const {
 } = useCheckinForm(
   open,
   () => props,
-  () => emit('saved'),
+  (createdId) => emit('saved', createdId),
 )
 </script>
 

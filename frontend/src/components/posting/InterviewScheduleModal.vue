@@ -72,6 +72,7 @@ async function submit() {
           :loading="saving"
           loading-text="만드는 중…"
           :disabled="!canSubmit"
+          :disabled-reason="date === '' ? '면접 날짜를 골라 주세요' : ''"
         >
           일정 만들기
         </BaseButton>

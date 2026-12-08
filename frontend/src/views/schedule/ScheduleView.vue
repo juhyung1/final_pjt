@@ -97,7 +97,12 @@ const NOTICES = {
         </BaseEmpty>
         <ul v-else class="flex flex-col gap-3.5">
           <li v-for="item in page.upcoming.value" :key="item.id">
-            <ScheduleRow :item="item" @edit="page.openForm" @remove="page.askDelete" />
+            <ScheduleRow
+              :item="item"
+              :is-new="page.isNewSchedule(item.id)"
+              @edit="page.openForm"
+              @remove="page.askDelete"
+            />
           </li>
         </ul>
         <BaseButton class="self-start" variant="ghost" size="sm" @click="page.togglePast">
@@ -129,6 +134,7 @@ const NOTICES = {
       :field-errors="page.fieldErrors.value"
       @submit="page.onSubmit"
       @edit="page.onEdit"
+      @blur="page.onBlurField"
     />
 
     <BaseConfirm

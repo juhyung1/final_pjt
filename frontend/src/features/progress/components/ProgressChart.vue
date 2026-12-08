@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { CHART } from '../points'
+import { cn } from '@/utils/cn'
 import type { PlotPoint, ProgressTab } from '../types/progress'
 
 // Figma "진행 그래프"(852×523): 눈금 0~yMax 6줄, 점 사이를 잇는 선, 고른 점의 안내선·값 말풍선, 날짜 라벨.
@@ -11,7 +12,7 @@ interface Props {
   selectedDate: string
 }
 
-const { points, yMax } = defineProps<Props>()
+const { tab, points, yMax } = defineProps<Props>()
 defineEmits<{ (e: 'select', date: string): void }>()
 
 const ticks = computed(() =>
@@ -19,6 +20,14 @@ const ticks = computed(() =>
     value: (yMax / 5) * i,
     y: CHART.zeroY - ((CHART.zeroY - CHART.topY) / 5) * i,
   })),
+)
+// 선은 화면이 처음 열릴 때만 한 번 그려지고, 탭을 바꿔 다시 그릴 때는 이전처럼 부드럽게 나타나기만 한다.
+const lineMotion = ref<'draw' | 'fade'>('draw')
+watch(
+  () => tab,
+  () => {
+    lineMotion.value = 'fade'
+  },
 )
 const path = computed(() => points.map((p) => `${p.x},${p.y}`).join(' '))
 const unit = (value: number, tab: ProgressTab) => (tab === 'activity' ? `${value}건` : `${value}점`)
@@ -43,11 +52,14 @@ const unit = (value: number, tab: ProgressTab) => (tab === 'activity' ? `${value
       v-if="points.length > 1"
       :key="tab"
       :points="path"
+      pathLength="1"
       fill="none"
       stroke-width="3.5"
       stroke-linecap="round"
       stroke-linejoin="round"
-      class="animate-dot-in stroke-primary-600"
+      :class="
+        cn(lineMotion === 'draw' ? 'animate-line-draw' : 'animate-dot-in', 'stroke-primary-600')
+      "
     />
     <g v-for="p in points" :key="`${tab}-${p.date}`" class="animate-dot-in">
       <template v-if="p.date === selectedDate">

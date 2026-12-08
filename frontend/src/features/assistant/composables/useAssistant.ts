@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { GREETING, mockReply } from '../assistantMock'
-import type { ChatMessage } from '../types/assistant'
+import type { ChatMessage, ChatSource } from '../types/assistant'
 
 // AI 도우미 대화 상태(앱 전체에서 하나, 다른 화면으로 가도 이어진다). 답은 mock 이라 0.6초 뒤에 돌아온다.
 const REPLY_DELAY_MS = 600
@@ -12,7 +12,7 @@ const messages = ref<ChatMessage[]>([
 ])
 let nextId = 2
 
-function push(role: ChatMessage['role'], text: string, sources: string[] = []) {
+function push(role: ChatMessage['role'], text: string, sources: ChatSource[] = []) {
   messages.value = [...messages.value, { id: nextId++, role, text, sources }]
 }
 

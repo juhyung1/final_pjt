@@ -59,7 +59,10 @@ const options = computed(() =>
           : '아직 지원 상태를 남긴 공고가 없어요.'
       "
     >
-      <RouterLink class="text-primary-600" to="/postings">공고 검색하기</RouterLink>
+      <BaseButton v-if="status" variant="secondary" @click="list.selectStatus('')">
+        전체 보기
+      </BaseButton>
+      <BaseButton v-else to="/postings">공고 검색하기</BaseButton>
     </BaseEmpty>
 
     <template v-else>

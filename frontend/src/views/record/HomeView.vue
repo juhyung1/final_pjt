@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import HomeAnalysisCard from '@/features/home/components/HomeAnalysisCard.vue'
 import HomeBackupCards from '@/features/home/components/HomeBackupCards.vue'
@@ -45,49 +46,55 @@ const featured = computed(
 
 <template>
   <div class="flex flex-col gap-6">
-    <BaseSkeletonList v-if="loading && !home" :count="2" item-class="h-40" />
+    <LoadingSwap :loading="loading && !home" class="flex flex-col gap-6">
+      <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
 
-    <!-- 홈 API 가 없는 서버(배포 시점 차이 등)는 404 를 준다. 오류 대신 주요 화면 바로가기를 보여 준다. -->
-    <BaseCard v-else-if="error && error.status === 404" title="바로가기">
-      <p class="text-sm text-ink-muted">
-        홈 요약은 아직 준비 중이에요. 아래에서 바로 시작할 수 있어요.
-      </p>
-      <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-primary-600">
-        <li><RouterLink :to="{ name: 'ExperienceNew' }">경험 기록하기</RouterLink></li>
-        <li><RouterLink :to="{ name: 'ExperienceList' }">내 기록 보기</RouterLink></li>
-        <li><RouterLink :to="{ name: 'ExperimentList' }">내 실험 보기</RouterLink></li>
-        <li><RouterLink :to="{ name: 'PostingList' }">공고 검색하기</RouterLink></li>
-      </ul>
-    </BaseCard>
+      <!-- 홈 API 가 없는 서버(배포 시점 차이 등)는 404 를 준다. 오류 대신 주요 화면 바로가기를 보여 준다. -->
+      <BaseCard v-if="error && error.status === 404" title="바로가기">
+        <p class="text-sm text-ink-muted">
+          홈 요약은 아직 준비 중이에요. 아래에서 바로 시작할 수 있어요.
+        </p>
+        <ul class="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-primary-600">
+          <li><RouterLink :to="{ name: 'ExperienceNew' }">경험 기록하기</RouterLink></li>
+          <li><RouterLink :to="{ name: 'ExperienceList' }">내 기록 보기</RouterLink></li>
+          <li><RouterLink :to="{ name: 'ExperimentList' }">내 실험 보기</RouterLink></li>
+          <li><RouterLink :to="{ name: 'PostingList' }">공고 검색하기</RouterLink></li>
+        </ul>
+      </BaseCard>
 
-    <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
-      <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>
-    </LoadError>
+      <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
+        <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>
+      </LoadError>
 
-    <template v-else-if="home">
-      <HomeGreeting
-        :nickname="auth.user?.nickname ?? ''"
-        :date-label="extras.dateLabel"
-        :first-visit="firstVisit"
-        :checkin-to="checkinTo"
-      />
-      <HomeNoticeBand v-if="hasNotices" :notices="home.notices" />
-      <div class="flex flex-col gap-4 lg:flex-row">
-        <HomeAnalysisCard
-          :scores="extras.jobScores.value"
-          :date-text="extras.analysisText.value"
-          :strength-tags="home.strengthTags"
+      <template v-else-if="home">
+        <HomeGreeting
+          :nickname="auth.user?.nickname ?? ''"
+          :date-label="extras.dateLabel"
+          :first-visit="firstVisit"
+          :checkin-to="checkinTo"
         />
-        <HomeCheckinCard :week="extras.week.value" :streak="extras.streak.value" :to="checkinTo" />
-      </div>
-      <div class="flex flex-col gap-4 lg:flex-row">
-        <HomeProgressCard :experiment="featured" :today="extras.today" />
-        <HomeScheduleCard :rows="extras.scheduleRows.value" />
-        <HomePostingsCard :items="home.savedPostings" :total="extras.scrapTotal.value" />
-      </div>
-      <HomeShortcuts :matched-count="home.matchedCount" />
-      <HomeBackupCards :home="home" />
-    </template>
+        <HomeNoticeBand v-if="hasNotices" :notices="home.notices" />
+        <div class="flex flex-col gap-4 lg:flex-row">
+          <HomeAnalysisCard
+            :scores="extras.jobScores.value"
+            :date-text="extras.analysisText.value"
+            :strength-tags="home.strengthTags"
+          />
+          <HomeCheckinCard
+            :week="extras.week.value"
+            :streak="extras.streak.value"
+            :to="checkinTo"
+          />
+        </div>
+        <div class="flex flex-col gap-4 lg:flex-row">
+          <HomeProgressCard :experiment="featured" :today="extras.today" />
+          <HomeScheduleCard :rows="extras.scheduleRows.value" />
+          <HomePostingsCard :items="home.savedPostings" :total="extras.scrapTotal.value" />
+        </div>
+        <HomeShortcuts :matched-count="home.matchedCount" />
+        <HomeBackupCards :home="home" />
+      </template>
+    </LoadingSwap>
 
     <OnboardingModal />
   </div>
