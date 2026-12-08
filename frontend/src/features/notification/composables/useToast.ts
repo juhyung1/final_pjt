@@ -2,7 +2,7 @@ import { readonly, ref } from 'vue'
 import type { IconName } from '@/utils/icons'
 
 // Figma "토스트 / AI 작업 완료": 오른쪽 위에 잠깐 떴다 사라지는 안내 한 줄. 한 번에 하나만 보인다.
-// 새 알림은 벨 배지만 바뀌고, AI 작업 완료·실패만 이 토스트로도 알린다(S-31 메모).
+// 새 알림은 벨 배지만 바뀌고, AI 작업 완료·실패만 이 토스트로도 알린다(S-38 메모).
 export interface ToastMessage {
   title: string
   description?: string

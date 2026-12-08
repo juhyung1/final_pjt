@@ -15,7 +15,7 @@ import ScheduleRow from '@/features/schedule/components/ScheduleRow.vue'
 import { useSchedulePage } from '@/features/schedule/composables/useSchedulePage'
 import { dateLabel, defaultNewDate, scheduleErrorMessage } from '@/api/schedules'
 
-// S-21 내 일정 · 지원 현황 (JL19·JL20, 회원 전용). 목록으로 보기: 왼쪽 다가오는 일정 + 오른쪽 지원 현황. 달력으로 보기: 마감·면접 일정 달력.
+// S-34 내 일정 · 지원 현황 (JL19·JL20, 회원 전용). 목록으로 보기: 왼쪽 다가오는 일정 + 오른쪽 지원 현황. 달력으로 보기: 마감·면접 일정 달력.
 // 일정 상태와 요청은 useSchedulePage, 지원 현황은 ApplicationListTab(useApplicationList)이 맡고 이 파일은 화면을 조립한다.
 const page = useSchedulePage()
 const { formOpen, confirmOpen } = page

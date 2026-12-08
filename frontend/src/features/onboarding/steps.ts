@@ -3,7 +3,7 @@ import checkinIcon from '@/assets/onboarding/icon-checkin.svg'
 import experimentIcon from '@/assets/onboarding/icon-experiment.svg'
 import recordIcon from '@/assets/onboarding/icon-record.svg'
 
-/** Figma S-33 온보딩 4단계(기록 → 체크인 → 분석 → 실험). 문구·그림은 프레임 4개 그대로다. */
+/** Figma 온보딩 4단계(기록 → 체크인 → 분석 → 실험). 문구·그림은 프레임 4개 그대로다. */
 export interface OnboardingStep {
   tag: string
   title: string
