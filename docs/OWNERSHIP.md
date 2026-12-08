@@ -84,6 +84,8 @@
 | WT-01 담당 범위 표 갱신·metrics.md 출처 확인 (12/07) | [양식](ares-0410/WT-01-기능-테스트-양식.md) · [metrics.md](ares-0410/metrics.md) | [변경 기록](ares-0410/changes/2026-12-07-WT-01-담당-수치-확인.md) |
 | WT-01 담당 범위 확정 (12/07) | [양식](ares-0410/WT-01-기능-테스트-양식.md) | [변경 기록](ares-0410/changes/2026-12-07-WT-01-담당-확정.md) |
 | WT-01 JL17 확인 범위 (12/07) | [양식](ares-0410/WT-01-기능-테스트-양식.md) | [변경 기록](ares-0410/changes/2026-12-07-WT-01-JL17-확인-범위.md) |
+| WT-01 NF1307 점검 스크립트 (12/07, 이인지 최종 실행용) | [wt01_nf1307_check.py](../data/scripts/wt01_nf1307_check.py) | [변경 기록](juhyung1/changes/2026-12-07-WT-01-NF1307-점검-스크립트.md) |
+| WT-01 최종 테스트 데이터 준비 스크립트 (12/08) | [wt01_setup_testdata.py](../data/scripts/wt01_setup_testdata.py) | [변경 기록](juhyung1/changes/2026-12-08-WT-01-테스트-데이터-준비-스크립트.md) |
 | WBS 정리: W3-01 완료 (12/07) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-07-WBS-W3-01-완료.md) |
 | WBS 정리: WP-04 진행 (12/08) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-08-WBS-WP-04-진행.md) |
 | 설계 문서에 12/08 팀 결정 반영 (12/08) | [화면 설계서](07_화면설계서.md) · [요구사항 정의서](01_요구사항정의서.md) · [UserFlow v1.3](직무실험실_화면목록_UserFlow_v1.3.md) | [변경 기록](ares-0410/changes/2026-12-08-설계-문서-결정-반영.md) |
