@@ -89,6 +89,7 @@
 | WBS 정리: W3-01 완료 (12/07) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-07-WBS-W3-01-완료.md) |
 | WBS 정리: WP-04 진행 (12/08) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-08-WBS-WP-04-진행.md) |
 | 설계 문서에 12/08 팀 결정 반영 (12/08) | [화면 설계서](07_화면설계서.md) · [요구사항 정의서](01_요구사항정의서.md) · [UserFlow v1.3](직무실험실_화면목록_UserFlow_v1.3.md) | [변경 기록](ares-0410/changes/2026-12-08-설계-문서-결정-반영.md) |
+| README 새 환경 실행 확인 (12/08) | [README 5절](../README.md) | [변경 기록](ares-0410/changes/2026-12-08-README-새-환경-실행-확인.md) |
 | 비기능 NF1305·NF1306 (권한·세션·CSRF 교차 테스트, WT-02) | [SecurityCrossTest.java](../backend/src/test/java/com/ssafy/jobslab/global/SecurityCrossTest.java) · [SecurityConfig.java](../backend/src/main/java/com/ssafy/jobslab/global/config/SecurityConfig.java) | [검증 기록](inji0212/changes/2026-12-03-권한-세션-CSRF-교차-테스트.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-03-교차-테스트-실패와-격리.md) |
 | 비기능 NF1303 (목록·검색 p95 측정 준비, WT-03. 공식 측정은 12/15~17) | [nf1303_p95.py](../data/perf/nf1303_p95.py) · [nf1303-seed.sql](../data/perf/nf1303-seed.sql) · [nf1303-cleanup.sql](../data/perf/nf1303-cleanup.sql) | [측정 준비·사전 측정](inji0212/changes/2026-12-05-WT-03-NF1303-p95-측정-준비.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-05-WT-03-시드-임시표-1137.md) |
 | 비기능 NF1302 (화면 폭·키보드) | [base.css](../frontend/src/styles/base.css) | [1차 점검](ares-0410/changes/2026-12-02-NF1302-화면폭-키보드-점검.md) |

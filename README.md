@@ -208,7 +208,7 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 
 1. `.env`에 `DB_USERNAME`(root 말고), `DB_PASSWORD`, `DB_ROOT_PASSWORD`를 넣는다.
 2. 이미 설치된 MySQL 이 3306 포트를 쓰고 있으면 `.env`의 `DB_PORT`를 3307 처럼 바꾸고, `DB_URL`의 포트도 같은 값으로 바꾼다. 둘 중 하나만 바꾸면 접속에 실패한다. 띄우기 전에 바꿔야 한다.
-3. 저장소 루트에서 `docker compose up -d`를 실행한다.
+3. Docker Desktop을 먼저 실행해 두고(꺼져 있으면 `failed to connect to the docker API` 오류) 저장소 루트에서 `docker compose up -d`를 실행한다. 컨테이너 이름이 `jobslab-mysql` 로 고정이라, 같은 PC의 다른 폴더에서 띄운 컨테이너가 남아 있으면 `container name "/jobslab-mysql" is already in use` 로 실패한다. 한 PC에서는 한 폴더에서만 띄운다.
 4. 처음 뜰 때 `jobslab` DB를 만들고 `schema.sql`, 역량 사전 시드, 공고 40건 시드, 조정용 20건 요구 역량·기술 시드를 차례로 넣는다. 이미 띄운 DB에는 마지막 파일만 따로 넣으면 된다([data/README](data/README.md)).
 5. 처음부터 다시 넣으려면 `docker compose down -v`로 데이터까지 지우고 다시 띄운다.
 6. 시연 데이터는 (작성 예정)이다.
@@ -224,7 +224,7 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 
 ### 5.5 Front-End
 
-1. `frontend` 폴더에서 의존성을 설치한다: `npm install`
+1. `frontend` 폴더에서 의존성을 설치한다: `npm ci`. 잠금 파일(`package-lock.json`) 그대로 설치한다. `npm install` 은 npm 버전에 따라 이 파일을 바꿔 변경된 파일이 생긴다.
 2. 개발 서버를 실행한다: `npm run dev`. `/api` 요청은 `http://localhost:8080` 으로 넘긴다(`VITE_API_PROXY` 로 바꿀 수 있다).
 3. 접속 주소: `http://localhost:5173`
 4. 백엔드 없이 화면만 볼 때는 mock 모드로 띄운다. Git Bash·macOS: `VITE_USE_MOCK=true npm run dev`. PowerShell: `$env:VITE_USE_MOCK="true"; npm run dev`. 명령 프롬프트: `set VITE_USE_MOCK=true && npm run dev`. 매번 쓰기 싫으면 `frontend/.env.local`에 `VITE_USE_MOCK=true` 한 줄을 넣는다(커밋하지 않는다). 로그인 아이디·비밀번호는 비어 있지 않으면 되고, 아이디 `admin`은 운영자 권한이다. mock 데이터는 모두 가짜다.
