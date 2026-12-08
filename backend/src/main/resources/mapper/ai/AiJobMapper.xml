@@ -212,6 +212,14 @@
     WHERE user_id = #{userId} ORDER BY done_date DESC, id DESC LIMIT #{limit}
   </select>
 
+  <!-- 자소서가 고른 경험만. 남의 것·지운 것은 조건에서 빠진다. 정렬·건수는 위와 같다. ids 는 비어 있지 않아야 한다 -->
+  <select id="findSelectedExperiencesForHelper" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperExperienceRow">
+    SELECT id, done_date, type, task FROM experience
+    WHERE user_id = #{userId}
+      AND id IN <foreach collection="experienceIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY done_date DESC, id DESC LIMIT #{limit}
+  </select>
+
   <select id="findExperienceCompetencyNames" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperCompetencyRow">
     SELECT ec.experience_id, c.display_name AS name
     FROM experience_competency ec JOIN competency c ON c.id = ec.competency_id

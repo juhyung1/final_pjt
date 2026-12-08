@@ -24,7 +24,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverQuestion;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProposalInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RequirementInsert;
@@ -157,29 +156,31 @@ public class AiJobRunner {
 	}
 
 	/** 자소서 작업의 문항·글은 ai_job 에 칸이 없어서, 만들 때 ai_result(validated=false)에 둔 입력을 읽는다. */
-	private List<CoverQuestion> coverQuestions(JobRow job) {
-		return aiJobMapper.findResultBody(job.id()).map(b -> CoverRequests.readQuestions(objectMapper, b)).orElse(null);
+	private CoverRequests.Input coverInput(JobRow job) {
+		return aiJobMapper.findResultBody(job.id()).map(b -> CoverRequests.readInput(objectMapper, b)).orElse(null);
 	}
 
 	private void runCoverDraft(JobRow job) {
-		List<CoverQuestion> questions = coverQuestions(job);
-		if (questions == null) {
+		CoverRequests.Input saved = coverInput(job);
+		if (saved == null) {
 			fail(job.id(), null, null, "AI_JOB_FAILED");
 			return;
 		}
-		CoverDraftPrompt.Input input = coverDraftPrompt.build(job.ownerId(), job.postingId(), questions);
+		CoverDraftPrompt.Input input = coverDraftPrompt.build(job.ownerId(), job.postingId(), saved.questions(),
+				saved.experienceIds());
 		execute(job, new Call(CoverDraftPrompt.VERSION, CoverDraftPrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(), content -> CoverDraftValidator.validate(objectMapper, content, input),
 				COVER_DRAFT_RETRY_HINT, COVER_DRAFT_MAX_TOKENS));
 	}
 
 	private void runCoverReview(JobRow job) {
-		List<CoverQuestion> questions = coverQuestions(job);
-		if (questions == null) {
+		CoverRequests.Input saved = coverInput(job);
+		if (saved == null) {
 			fail(job.id(), null, null, "AI_JOB_FAILED");
 			return;
 		}
-		CoverReviewPrompt.Input input = coverReviewPrompt.build(job.ownerId(), job.postingId(), questions);
+		CoverReviewPrompt.Input input = coverReviewPrompt.build(job.ownerId(), job.postingId(), saved.questions(),
+				saved.experienceIds());
 		execute(job, new Call(CoverReviewPrompt.VERSION, CoverReviewPrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(), content -> CoverReviewValidator.validate(objectMapper, content, input),
 				COVER_REVIEW_RETRY_HINT));
