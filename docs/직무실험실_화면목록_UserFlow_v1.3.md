@@ -58,8 +58,8 @@
 | S-23 | 게시판 목록 | `/community?board=` | 탭: 실험 후기·멘토 Q&A·자유, 직무 필터, 검색 | `GET /posts` | 공개 | 이인지 |
 | S-24 | 게시글 상세 | `/community/:id` | 본문, 댓글 작성·수정·삭제, 멘토 표시 | `GET·DELETE /posts/{id}`, `/posts/{id}/comments`, `/comments/{id}` | 공개 (작성은 회원) | 이인지 |
 | S-25 | 게시글 작성·수정 | `/community/new`, `/community/:id/edit` | 게시판 선택, 후기면 직무 필수, 익명, 회고에서 불러오기 | `POST·PATCH /posts` | 회원 | 이인지 (후기 부분은 유예린과 공동) |
-| S-26 | 챌린지 목록 | `/experiments/challenges` (12/04 `/community/challenges`로 이동, 12/07 실험실 아래로 이동 제안) | 진행 중 챌린지 | `GET /challenges` | 회원 | 유예린 |
-| S-27 | 챌린지 상세 | `/experiments/challenges/:id` (12/04 `/community/challenges/:id`로 이동, 12/07 실험실 아래로 이동 제안) | 참여·취소, 체크인·실험으로 인증, 달성도 | `GET /challenges/{id}`, `/participation`, `/certifications` | 회원 | 유예린 |
+| S-26 | 챌린지 목록 | `/experiments/challenges` (12/04 `/community/challenges`로 이동, 12/07 실험실 아래로 이동 확정) | 진행 중 챌린지 | `GET /challenges` | 회원 | 유예린 |
+| S-27 | 챌린지 상세 | `/experiments/challenges/:id` (12/04 `/community/challenges/:id`로 이동, 12/07 실험실 아래로 이동 확정) | 참여·취소, 체크인·실험으로 인증, 달성도 | `GET /challenges/{id}`, `/participation`, `/certifications` | 회원 | 유예린 |
 
 ### 1.5 운영자 (A-01 이인지 · A-02~A-04 임주형)
 
@@ -93,7 +93,7 @@
 
 ## 2. 공통 레이아웃
 
-- **상단 메뉴:** 홈 · 경험 기록 · 직무 분석 · 실험 · 직무·공고 · 커뮤니티 · 챌린지 · 마이
+- **상단 메뉴:** 홈 · 경험 기록 · 직무 분석 · 실험 · 직무·공고 · 커뮤니티 · 마이. 챌린지는 실험 안(`/experiments/challenges`)에 있고, 커뮤니티는 펼침 없이 게시판으로 바로 간다
 - **운영자:** ADMIN이면 상단 메뉴에 "운영" 추가 → A-01~A-04
 - **알림 벨 (계획, 12/05):** 헤더에 알림 벨과 알림 패널을 더한다(별도 화면 번호 없음). 알림 패널: Figma 작업 중, API는 [명세 2.15절](직무실험실_API명세_초안_v1.3.md)(제안). 12/04 회의에서 넣기로 한 사이트 기능이다.
 - **라우터 가드:** 회원 화면에서 401이면 S-01로 이동하고, 로그인 후 원래 화면으로 돌아온다. 운영자 화면에서 403이면 홈으로 보낸다.
