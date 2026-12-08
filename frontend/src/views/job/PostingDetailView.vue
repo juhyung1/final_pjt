@@ -5,6 +5,7 @@ import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseClampText from '@/components/common/BaseClampText.vue'
+import BaseHighlightText from '@/components/common/BaseHighlightText.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import MyApplicationPanel from '@/components/posting/MyApplicationPanel.vue'
@@ -17,6 +18,7 @@ import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { usePostingDetail } from '@/features/posting/composables/usePostingDetail'
 import { useScrapForm } from '@/features/posting/composables/useScrapForm'
+import { requirementTerms } from '@/utils/highlightTerms'
 
 // S-20 공고 상세(왼쪽 본문 + 오른쪽 360 사이드). 공개 화면이라 비회원도 본다.
 // 불러오기는 usePostingDetail, 관심 공고 저장은 useScrapForm 이 맡는다.
@@ -25,6 +27,8 @@ const detail = usePostingDetail()
 const { id, posting, loading, error } = detail
 const scrap = useScrapForm(posting, id)
 const { auth } = scrap
+// 본문에서 굵게 할 이름: 이 공고의 요구 역량 이름(기술명·역량명).
+const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ?? []))
 const subtitle = computed(() =>
   posting.value ? `${posting.value.title} · ${posting.value.company}` : '',
 )
@@ -70,7 +74,9 @@ const subtitle = computed(() =>
               class="text-sm leading-relaxed break-words text-ink"
               :text="posting.body"
               preserve-lines
-            />
+            >
+              <BaseHighlightText :text="posting.body" :terms="bodyTerms" />
+            </BaseClampText>
           </BaseCard>
 
           <PostingRequirements

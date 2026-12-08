@@ -13,12 +13,18 @@ import CoverReviewPanel from '@/components/posting/CoverReviewPanel.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useCoverPage } from '@/features/posting/composables/useCoverPage'
 import { useCoverWorkspace } from '@/features/posting/composables/useCoverWorkspace'
+import { requirementTerms } from '@/utils/highlightTerms'
 
 // S-32 자기소개서 초안·첨삭: 왼쪽 입력 · 가운데 초안 · 오른쪽 첨삭 세 칸. 공고는 useCoverPage, AI 요청과 결과는 useCoverWorkspace 가 맡는다.
 const router = useRouter()
 const page = useCoverPage()
 const { postingId, posting, loading, loadError, hasRequirements, aiJobId } = page
 const work = useCoverWorkspace(postingId, aiJobId, page.alignTab)
+// 첨삭 글에서 굵게 할 이름: 공고의 요구 역량 + AI 결과가 가리킨 역량.
+const terms = computed(() => [
+  ...requirementTerms(posting.value?.requirements ?? []),
+  ...work.resultTerms.value,
+])
 const label = computed(() =>
   posting.value ? `${posting.value.company} · ${posting.value.title}` : '',
 )
@@ -100,6 +106,7 @@ const label = computed(() =>
           :status="work.reviewJob.status.value"
           :status-error="work.statusError(work.reviewJob)"
           :blocking="work.blockingOf(work.reviewJob)"
+          :terms="terms"
           @retry="work.reviewJob.retry()"
           @cancel="work.reviewJob.cancel()"
         />

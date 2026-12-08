@@ -16,6 +16,7 @@ import { useAiJob } from '@/composables/useAiJob'
 import { useDraft } from '@/composables/useDraft'
 import { useAuthStore } from '@/stores/auth'
 import { draftKey } from '@/utils/draft'
+import { requirementTerms } from '@/utils/highlightTerms'
 import { experienceTitle } from '@/utils/experienceTitle'
 import {
   coverJobKind,
@@ -179,6 +180,13 @@ export function useCoverWorkspace(
   const hasUngrounded = computed(
     () => draft.value?.answers[0]?.paragraphs.some((p) => !p.grounded) ?? false,
   )
+  // 굵게 할 이름: AI 가 문단에 연결한 요구 역량과 첨삭이 짚은 빠진 역량(화면이 이미 가진 값만 쓴다).
+  const resultTerms = computed(() =>
+    requirementTerms([
+      ...(draft.value?.answers.flatMap((a) => a.paragraphs.flatMap((p) => p.requirements)) ?? []),
+      ...(review.value?.missing ?? []),
+    ]),
+  )
   const claims = computed(() => review.value?.answers[0]?.claims ?? [])
   const suggestions = computed(() => review.value?.answers[0]?.suggestions ?? [])
 
@@ -252,6 +260,7 @@ export function useCoverWorkspace(
     draft,
     claims,
     suggestions,
+    resultTerms,
     hasUngrounded,
     toggleExperience,
     requestDraft: (fresh = false) => start(false, fresh),

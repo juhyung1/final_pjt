@@ -5,6 +5,7 @@ import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseCopyButton from '@/components/common/BaseCopyButton.vue'
+import BaseHighlightText from '@/components/common/BaseHighlightText.vue'
 import {
   NO_SKIPS,
   skipClaim,
@@ -25,6 +26,8 @@ interface Props {
   status: AiJobStatus
   statusError: (AiJobError & { message: string }) | null
   blocking: string
+  /** 이유·제안 글에서 굵게 할 중요 역량 이름 */
+  terms: string[]
 }
 
 const props = defineProps<Props>()
@@ -50,6 +53,7 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
       v-else-if="status !== 'idle' && status !== 'succeeded'"
       :status="status"
       :error="statusError"
+      feature="COVER_REVIEW"
       :stages="AI_STAGES.coverReview"
       cancelable
       @retry="$emit('retry')"
@@ -78,7 +82,9 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
         >
           “{{ claim.quote }}”
         </blockquote>
-        <p class="text-sm break-words text-ink">{{ claim.reason }}</p>
+        <p class="text-sm break-words text-ink">
+          <BaseHighlightText :text="claim.reason" :terms="terms" />
+        </p>
         <div class="flex items-center gap-3">
           <BaseButton
             v-if="claim.experiences.length"
@@ -107,7 +113,9 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
         class="items-start"
       >
         <BaseChip tone="primary" shape="pill">제안</BaseChip>
-        <p class="text-sm break-words text-ink">{{ suggestion }}</p>
+        <p class="text-sm break-words text-ink">
+          <BaseHighlightText :text="suggestion" :terms="terms" />
+        </p>
         <div class="flex items-center gap-3">
           <BaseCopyButton :text="suggestion" :aria-label="`제안 ${i + 1} 복사`" />
           <BaseButton

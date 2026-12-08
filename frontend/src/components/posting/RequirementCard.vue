@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BaseHighlightText from '@/components/common/BaseHighlightText.vue'
 import type { Requirement } from '@/types/posting'
 
 // S-20 요구 역량 카드 한 장(안쪽 24, 간격 8): 필수/우대 칩 · 역량 이름(Jalnan 18) · "기술 · Spring" · 원문 인용(왼쪽 선) · 출처.
 interface Props {
   item: Requirement
   source: string
+  /** 원문 인용에서 굵게 할 이름(이 공고의 요구 역량 이름들) */
+  terms: string[]
 }
 
-const { item } = defineProps<Props>()
+const { item, terms } = defineProps<Props>()
 
 const TYPE_LABELS = { REQUIRED: '필수', PREFERRED: '우대' } as const
 const label = computed(
@@ -35,7 +38,9 @@ const skill = computed(() =>
       class="m-0 flex flex-col gap-1 border-l-3 border-neutral-300 pl-3"
     >
       <span class="text-xs text-text-muted">원문 인용</span>
-      <p class="text-sm break-words text-ink">“{{ item.quote }}”</p>
+      <p class="text-sm break-words text-ink">
+        “<BaseHighlightText :text="item.quote" :terms="terms" />”
+      </p>
     </blockquote>
     <p v-if="item.quote" class="text-xs text-text-muted">출처 · {{ source }}</p>
   </article>
