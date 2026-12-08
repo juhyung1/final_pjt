@@ -11,7 +11,7 @@ import type { HelperRef } from '@/types/posting'
 import { cn } from '@/utils/cn'
 import BaseCard from '@/components/common/BaseCard.vue'
 
-// S-32 왼쪽 입력 카드(너비 340, 안쪽 24): 지원 공고(고르면 그 공고의 자소서 화면으로) · 공고 원문 보기(http(s) 주소일 때만) · 문항 · 사용할 경험(눌러서 빼고 "되돌리기") · 초안 만들기.
+// S-35 왼쪽 입력 카드(너비 340, 안쪽 24): 지원 공고(고르면 그 공고의 자소서 화면으로) · 공고 원문 보기(http(s) 주소일 때만) · 문항 · 사용할 경험(눌러서 빼고 "되돌리기") · 초안 만들기.
 interface Props {
   postingId: string
   postingLabel: string

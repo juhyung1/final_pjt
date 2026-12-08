@@ -26,7 +26,7 @@ import {
 import type { HelperRef } from '@/types/posting'
 import type { RawCoverDraft, RawCoverReview } from '@/types/cover'
 
-/** Figma S-32 는 문항 하나·글자 수 1000자가 기본이다. 알림으로 연 작업 결과에 제한이 있으면 그 값을 쓴다(서버는 문항 1~3개·100~2000자를 받는다). */
+/** S-35(Figma 프레임 이름은 S-32)는 문항 하나·글자 수 1000자가 기본이다. 알림으로 연 작업 결과에 제한이 있으면 그 값을 쓴다(서버는 문항 1~3개·100~2000자를 받는다). */
 export const COVER_LIMIT = 1000
 const BLOCKING_CODES = [
   'EVAL_POSTING_LOCKED',
@@ -36,7 +36,7 @@ const BLOCKING_CODES = [
 const EXPERIENCE_CHOICES = 30
 
 /**
- * S-32 자기소개서 작업 화면의 상태(문항 하나). 왼쪽 입력(문항·사용할 경험) → 가운데 초안/내 글(편집 가능) → 오른쪽 첨삭.
+ * S-35 자기소개서 작업 화면의 상태(문항 하나). 왼쪽 입력(문항·사용할 경험) → 가운데 초안/내 글(편집 가능) → 오른쪽 첨삭.
  * 초안(C1)·첨삭(C2) 요청은 버튼을 눌렀을 때만 보낸다(요청 한 번이 하루 AI 한도를 쓴다). 내가 고친 글은 저장하지 않는다(복사해서 쓴다).
  * 알림에서 ?aiJobId= 로 들어오면 그 작업을 읽어 초안(COVER_DRAFT)은 초안 칸에, 첨삭(COVER_REVIEW)은 첨삭 칸에 보여 준다.
  * 작업이 없거나(404) 이 공고의 자소서 작업이 아니면 빈 작업 공간 그대로 둔다. 서버 결과에 있는 문항만 입력 칸에 채운다.

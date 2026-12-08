@@ -13,7 +13,7 @@ import type { AiJobError, AiJobStatus } from '@/types/ai'
 import type { CoverClaim } from '@/types/cover'
 import BaseCard from '@/components/common/BaseCard.vue'
 
-// S-32 오른쪽 "첨삭 N건"(너비 360): 카드마다 "근거 부족" 칩 · 인용(노란 왼쪽 선) · 이유 · 버튼 둘(경험 보기 / 넘기기).
+// S-35 오른쪽 "첨삭 N건"(너비 360): 카드마다 "근거 부족" 칩 · 인용(노란 왼쪽 선) · 이유 · 버튼 둘(경험 보기 / 넘기기).
 // 서버가 문장별로 짚어 준 claims 를 그대로 보여 주고, "넘기기"는 화면에서만 카드를 접는다.
 // 문항별 고칠 제안(suggestions)은 "제안" 칩 카드로 이어 붙이고 "무시"는 같은 방식으로 화면에서만 접는다(새로고침하면 다시 보인다).
 // 제안에는 원문 문장이 없어 "원문"·"반영하기"는 두지 않는다.

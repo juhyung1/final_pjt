@@ -12,7 +12,7 @@ import LoadError from '@/components/record/LoadError.vue'
 import { useCoverPage } from '@/features/posting/composables/useCoverPage'
 import { useCoverWorkspace } from '@/features/posting/composables/useCoverWorkspace'
 
-// S-32 자기소개서 초안·첨삭: 왼쪽 입력 · 가운데 초안 · 오른쪽 첨삭 세 칸. 공고는 useCoverPage, AI 요청과 결과는 useCoverWorkspace 가 맡는다.
+// S-35 자기소개서 초안·첨삭(Figma 프레임 이름은 S-32): 왼쪽 입력 · 가운데 초안 · 오른쪽 첨삭 세 칸. 공고는 useCoverPage, AI 요청과 결과는 useCoverWorkspace 가 맡는다.
 const router = useRouter()
 const page = useCoverPage()
 const { postingId, posting, loading, loadError, hasRequirements, aiJobId } = page
