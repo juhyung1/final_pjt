@@ -16,22 +16,59 @@ export interface ToastMessage {
   action?: { label: string; onClick: () => void }
 }
 
-const SHOW_MS = 6000
+export const TOAST_SHOW_MS = 6000
 const current = ref<ToastMessage | null>(null)
+// 새 토스트마다 1 씩 늘어 남은 시간 막대를 처음부터 다시 그리게 한다(key)
+const toastId = ref(0)
+const isPaused = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
+let remainingMs = TOAST_SHOW_MS
+let startedAt = 0
 
 function hideToast() {
   clearTimeout(timer)
   timer = undefined
+  isPaused.value = false
   current.value = null
+}
+
+function startTimer() {
+  startedAt = Date.now()
+  timer = setTimeout(hideToast, remainingMs)
 }
 
 function showToast(message: ToastMessage) {
   clearTimeout(timer)
   current.value = message
-  timer = setTimeout(hideToast, SHOW_MS)
+  toastId.value += 1
+  isPaused.value = false
+  remainingMs = TOAST_SHOW_MS
+  startTimer()
+}
+
+// 마우스를 올리거나 키보드 초점이 들어와 있는 동안은 사라지지 않는다. 남은 시간을 기억했다가 이어서 센다.
+function pauseToast() {
+  if (current.value === null || isPaused.value) return
+  clearTimeout(timer)
+  timer = undefined
+  remainingMs = Math.max(0, remainingMs - (Date.now() - startedAt))
+  isPaused.value = true
+}
+
+function resumeToast() {
+  if (current.value === null || !isPaused.value) return
+  isPaused.value = false
+  startTimer()
 }
 
 export function useToast() {
-  return { toast: readonly(current), showToast, hideToast }
+  return {
+    toast: readonly(current),
+    toastId: readonly(toastId),
+    isPaused: readonly(isPaused),
+    showToast,
+    hideToast,
+    pauseToast,
+    resumeToast,
+  }
 }

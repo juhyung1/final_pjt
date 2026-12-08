@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseInput from '@/components/common/BaseInput.vue'
+import BasePasswordInput from '@/components/common/BasePasswordInput.vue'
 
 // 회원 탈퇴 확인(Figma S-03 "정말 탈퇴할까요?"): 계정 카드 아래에 펼쳐지는 카드. 비밀번호를 한 번 더 받는다.
 // Figma 는 "탈퇴하기"도 파랑 버튼이다. 처리 중에는 닫을 수 없다.
@@ -21,10 +21,9 @@ defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void }>()
     <p class="text-label text-ink-soft">
       개인 기록은 삭제되고 글·댓글은 "탈퇴한 사용자"로 남아요. 되돌릴 수 없어요.
     </p>
-    <BaseInput
+    <BasePasswordInput
       v-model="password"
       label="비밀번호 확인"
-      type="password"
       autocomplete="current-password"
       enterkeyhint="done"
       placeholder="비밀번호"

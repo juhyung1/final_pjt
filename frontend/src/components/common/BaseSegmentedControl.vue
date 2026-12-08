@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string | number">
 import { ref } from 'vue'
+import BaseNumberRoll from './BaseNumberRoll.vue'
 import { useTabIndicator } from '@/composables/useTabIndicator'
 import { cn } from '@/utils/cn'
 import type { Option } from '@/types/common'
@@ -67,7 +68,7 @@ const isActive = (value: T) => value === modelValue
           v-if="option.count !== undefined"
           :class="isActive(option.value) ? '' : 'text-text-muted'"
         >
-          {{ option.count }}
+          <BaseNumberRoll :value="option.count" />
         </span>
       </span>
     </button>

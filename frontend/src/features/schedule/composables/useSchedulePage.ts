@@ -23,6 +23,7 @@ import { fieldErrorsToMap } from '@/api/applicationRules'
 import { validateSchedule } from '@/api/scheduleRules'
 import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import { addDays } from '@/utils/calendar'
+import { useHighlightNew } from '@/composables/useHighlightNew'
 import { applyBlurError } from '@/utils/fieldValidation'
 import type { Schedule, ScheduleForm } from '@/types/schedule'
 import { useScheduleChoices } from './useScheduleChoices'
@@ -32,6 +33,7 @@ import { useScheduleChoices } from './useScheduleChoices'
  * 여기서는 그 함수들을 화면 상태(reactive)에 연결한다. 일정은 이 화면에만 보여 주고 분석 점수·AI 브리핑에는 쓰지 않는다.
  */
 export function useSchedulePage() {
+  const highlight = useHighlightNew()
   const today = todayText()
   const thisMonth = monthOf(today)
 
@@ -146,7 +148,12 @@ export function useSchedulePage() {
     const key = scheduleTargetKey(editing.value)
     const result = await runSaveSchedule(state, form, {
       id,
-      send: (payload) => (id === null ? createSchedule(payload) : updateSchedule(id, payload)),
+      send: async (payload) => {
+        if (id !== null) return updateSchedule(id, payload)
+        const created = await createSchedule(payload)
+        highlight.mark(created.id) // 새로 만든 일정 줄을 1초 동안 강조한다
+        return created
+      },
       toError: toApiError,
     })
     if (result === 'invalid' || result === 'failed') void focusFirstInvalid()
@@ -188,6 +195,7 @@ export function useSchedulePage() {
   }
 
   return {
+    isNewSchedule: highlight.isNew,
     today,
     thisMonth,
     loading,

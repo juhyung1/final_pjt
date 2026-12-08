@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { POSTING_SORTS } from '@/api/postings'
-import BaseChip from '@/components/common/BaseChip.vue'
-import BaseTextButton from '@/components/common/BaseTextButton.vue'
+import BaseAppliedFilters from '@/components/common/BaseAppliedFilters.vue'
+import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import type { ConditionChip } from '@/features/posting/postingView'
 import type { PostingSortValue } from '@/types/posting'
@@ -17,7 +17,8 @@ interface Props {
 const { isLoggedIn } = defineProps<Props>()
 defineEmits<{
   (e: 'sort', value: PostingSortValue): void
-  (e: 'clear-competency'): void
+  (e: 'remove-chip', key: string): void
+  (e: 'clear-chips'): void
 }>()
 
 const options = POSTING_SORTS.map((s) => ({
@@ -30,21 +31,13 @@ const options = POSTING_SORTS.map((s) => ({
 <template>
   <div class="flex flex-wrap items-center gap-x-2.5 gap-y-2">
     <p v-if="total !== null" class="font-heading text-title-sm text-ink" aria-live="polite">
-      {{ total }}건
+      <BaseNumberRoll :value="total" />건
     </p>
-    <template v-for="chip in chips" :key="chip.key">
-      <BaseChip tone="neutral">
-        {{ chip.text }}
-        <BaseTextButton
-          v-if="chip.key === 'competency'"
-          class="ml-1 text-ink-soft"
-          aria-label="역량 조건 빼기"
-          @click="$emit('clear-competency')"
-        >
-          ×
-        </BaseTextButton>
-      </BaseChip>
-    </template>
+    <BaseAppliedFilters
+      :chips="chips"
+      @remove="$emit('remove-chip', $event)"
+      @clear="$emit('clear-chips')"
+    />
     <div class="ml-auto flex items-center gap-3">
       <span class="text-label font-semibold text-ink-soft">정렬</span>
       <BaseToggleGroup

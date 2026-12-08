@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { createComment, deleteComment, listComments, updateComment } from '@/api/posts'
+import { useHighlightNew } from '@/composables/useHighlightNew'
 import type { ApiError } from '@/types/api'
 import type { PostComment } from '@/types/community'
 
@@ -11,6 +12,7 @@ const COMMENT_PAGE = 50
  * (PostDetailView 가 글을 새로 불러오는 동안 댓글 영역을 치운다) 화면을 떠난 뒤 도착한 응답은 seq 로 버린다.
  */
 export function useComments(postId: () => string) {
+  const highlight = useHighlightNew()
   const comments = ref<PostComment[]>([])
   const commentTotal = ref(0)
   const commentsLoading = ref(false)
@@ -86,6 +88,7 @@ export function useComments(postId: () => string) {
     try {
       const created = await createComment(postId(), body)
       if (mySeq !== seq) return
+      highlight.mark(created.id)
       commentsVer++
       if (readsDone !== myReads) {
         // 기다리는 동안 목록이 반영됐으면 새 댓글이 이미 목록·총 개수에 들어 있는지 알 수 없다. 서버 기준으로 다시 받는다.
@@ -182,6 +185,7 @@ export function useComments(postId: () => string) {
   }
 
   return {
+    isNewComment: highlight.isNew,
     comments,
     commentTotal,
     commentsLoading,

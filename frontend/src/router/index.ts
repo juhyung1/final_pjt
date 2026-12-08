@@ -210,6 +210,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/admin/AdminUserView.vue'),
     meta: { admin: true },
   },
+  // 권한 없음(운영자 전용 화면에 일반 회원이 온 경우)
+  {
+    path: '/forbidden',
+    name: 'Forbidden',
+    component: () => import('@/views/ForbiddenView.vue'),
+  },
   // 없는 경로. 맨 마지막에 둔다.
   {
     path: '/:pathMatch(.*)*',
@@ -237,9 +243,9 @@ router.beforeEach(async (to) => {
   if ((to.meta.auth || to.meta.admin) && !auth.isLoggedIn) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
-  // 로그인한 일반 회원이 운영자 화면에 오면 홈으로 보낸다.
+  // 로그인한 일반 회원이 운영자 화면에 오면 403(권한 없음) 화면으로 보낸다.
   if (to.meta.admin && !auth.isAdmin) {
-    return { path: '/' }
+    return { name: 'Forbidden' }
   }
   // 이미 로그인했으면 로그인·가입 화면 대신 돌아갈 곳(redirect, 같은 사이트 경로만) 또는 홈으로 보낸다.
   if (to.meta.guestOnly && auth.isLoggedIn) {

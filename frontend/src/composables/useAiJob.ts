@@ -29,7 +29,7 @@ interface LastRequest {
  * status: idle · pending · running · succeeded · failed · timeout
  * start(feature, payload): feature 는 BRIEFING · EXPERIMENT · RETRO 등. payload 는 요청 본문에 그대로 합친다.
  * retry(): 실패면 POST /ai-jobs/{id}/retry, 시간 초과면 같은 작업을 다시 기다리고, 접수 전 실패면 처음부터 다시 요청한다.
- * cancel(): 폴링만 멈추고 idle 로 돌아간다(서버 작업은 취소하지 않는다).
+ * cancel(): 폴링을 멈추고 아직 가는 중인 요청(접수 POST·상태 GET)을 AbortController 로 끊은 뒤 idle 로 돌아간다. 이미 접수된 서버 작업은 취소하지 않아 서버에서 끝날 수 있다.
  * open(id, feature, payload, accept): 이미 있는 작업을 GET 으로 읽어 이어서 보여 준다(알림에서 들어올 때). accept 가 거절하면 아무것도 바꾸지 않고 false 를 돌려주고, 조회 오류(404 등)는 던진다.
  * jobId: 서버가 접수한 작업 id(접수 전에는 null). 결과를 다른 API 로 읽는 화면(예: 실험 제안 목록)이 쓴다.
  * TResult: 작업 결과(result)의 모양. feature 마다 달라서 부르는 화면이 정한다.
@@ -44,6 +44,8 @@ export function useAiJob<TResult = unknown>() {
   let timer: ReturnType<typeof setTimeout> | undefined
   let runToken = 0 // cancel/재시작 시 이전 폴링 루프를 무효화한다
   let retryPollOnly = false
+  // 요청마다 signal 을 넘겨 cancel·재시작·화면 이탈 때 진행 중인 요청을 끊는다(axios 가 signal 을 그대로 지원한다)
+  let controller = new AbortController()
 
   function clearTimer() {
     clearTimeout(timer)
@@ -53,6 +55,8 @@ export function useAiJob<TResult = unknown>() {
   function reset() {
     clearTimer()
     runToken++
+    controller.abort()
+    controller = new AbortController()
     result.value = null
     error.value = null
     retryPollOnly = false
@@ -97,7 +101,7 @@ export function useAiJob<TResult = unknown>() {
       const { data } = await http.post<AiJobResponse<TResult>>(
         extract ? `/admin/postings/${request.postingId}/extract` : '/ai-jobs',
         extract ? null : { feature: request.feature, ...request.payload },
-        { headers: { 'Idempotency-Key': request.idempotencyKey } },
+        { headers: { 'Idempotency-Key': request.idempotencyKey }, signal: controller.signal },
       )
       if (token !== runToken) return
       jobId.value = data.id
@@ -120,7 +124,9 @@ export function useAiJob<TResult = unknown>() {
         return
       }
       try {
-        const { data } = await http.get<AiJobResponse<TResult>>(`/ai-jobs/${jobId.value}`)
+        const { data } = await http.get<AiJobResponse<TResult>>(`/ai-jobs/${jobId.value}`, {
+          signal: controller.signal,
+        })
         if (token !== runToken) return
         errorCount = 0
         applyJob(data)
@@ -180,7 +186,8 @@ export function useAiJob<TResult = unknown>() {
     error.value = null
     status.value = 'pending'
     try {
-      if (!wasTimeout) await http.post(`/ai-jobs/${jobId.value}/retry`)
+      if (!wasTimeout)
+        await http.post(`/ai-jobs/${jobId.value}/retry`, undefined, { signal: controller.signal })
       if (token !== runToken) return
       poll(token)
     } catch (e) {
@@ -197,7 +204,9 @@ export function useAiJob<TResult = unknown>() {
   ): Promise<boolean> {
     reset()
     const token = runToken
-    const { data } = await http.get<AiJobResponse<TResult>>(`/ai-jobs/${existingId}`)
+    const { data } = await http.get<AiJobResponse<TResult>>(`/ai-jobs/${existingId}`, {
+      signal: controller.signal,
+    })
     if (token !== runToken || !accept(data)) return false
     lastRequest = { feature, payload, idempotencyKey: crypto.randomUUID() }
     jobId.value = data.id
@@ -215,6 +224,7 @@ export function useAiJob<TResult = unknown>() {
   onScopeDispose(() => {
     clearTimer()
     runToken++
+    controller.abort()
   })
 
   return { status, result, error, jobId, start, startExtract, open, retry, cancel }

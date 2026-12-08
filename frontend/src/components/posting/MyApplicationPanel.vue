@@ -113,6 +113,7 @@ async function save() {
           :loading="saving"
           loading-text="저장 중…"
           :disabled="deleting || app.isUnchanged.value"
+          :disabled-reason="app.isUnchanged.value ? '바뀐 내용이 없어요' : ''"
         >
           저장
         </BaseButton>

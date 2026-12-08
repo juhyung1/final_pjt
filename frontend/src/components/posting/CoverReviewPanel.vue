@@ -28,7 +28,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-defineEmits<{ (e: 'retry'): void }>()
+defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void }>()
 
 // 넘긴 카드는 결과마다 따로 기억한다(다시 받으면 새 결과라 처음부터).
 const skips = shallowRef<ClaimSkips<CoverClaim>>(NO_SKIPS)
@@ -51,7 +51,9 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
       :status="status"
       :error="statusError"
       :stages="AI_STAGES.coverReview"
+      cancelable
       @retry="$emit('retry')"
+      @cancel="$emit('cancel')"
     >
       첨삭이 안 돼도 쓴 글은 그대로 남아 있어요.
     </AiStatus>

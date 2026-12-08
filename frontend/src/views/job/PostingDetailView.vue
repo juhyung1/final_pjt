@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseClampText from '@/components/common/BaseClampText.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import MyApplicationPanel from '@/components/posting/MyApplicationPanel.vue'
@@ -65,9 +66,11 @@ const subtitle = computed(() =>
           </div>
 
           <BaseCard v-if="posting.body" title="주요 업무" padding="lg">
-            <p class="text-sm leading-relaxed break-words whitespace-pre-wrap text-ink">
-              {{ posting.body }}
-            </p>
+            <BaseClampText
+              class="text-sm leading-relaxed break-words text-ink"
+              :text="posting.body"
+              preserve-lines
+            />
           </BaseCard>
 
           <PostingRequirements

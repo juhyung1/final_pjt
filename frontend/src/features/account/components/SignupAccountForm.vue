@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
+import BasePasswordInput from '@/components/common/BasePasswordInput.vue'
 import { cn } from '@/utils/cn'
 import type { SignupForm } from '@/types/user'
+import PasswordRuleList from './PasswordRuleList.vue'
 
 // S-02 1단계 "계정 정보": 아이디(+ 중복 확인)·비밀번호·이름·닉네임. 결과 문구는 사용 가능이면 success-600, 아니면 danger-600.
 interface Props {
@@ -60,10 +62,9 @@ defineEmits<{
         {{ availability }}
       </p>
     </div>
-    <BaseInput
+    <BasePasswordInput
       v-model="form.password"
       label="비밀번호"
-      type="password"
       autocomplete="new-password"
       enterkeyhint="next"
       placeholder="8자 이상, 영문·숫자 포함"
@@ -71,6 +72,7 @@ defineEmits<{
       :error="fieldErrors.password"
       @blur="$emit('blur', 'password')"
     />
+    <PasswordRuleList :password="form.password" class="-mt-2" />
     <BaseInput
       v-model="form.name"
       label="이름"

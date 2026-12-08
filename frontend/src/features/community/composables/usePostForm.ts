@@ -269,6 +269,7 @@ export function usePostForm() {
     onBlur: validation.onBlur,
     draftRestored: draft.restored,
     discardDraft: draft.discard,
+    draftSavedAt: draft.lastSavedAt,
     onExperimentChange,
     submit,
     cancel,

@@ -8,6 +8,7 @@ import {
   SCHEDULE_TYPES,
   postingChoiceLabel,
 } from '@/api/schedules'
+import BaseDatePresets from '@/components/common/BaseDatePresets.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
@@ -94,6 +95,16 @@ const postingHint = computed(() => {
         @blur="emit('blur', 'scheduleTime')"
       />
     </div>
+    <BaseDatePresets
+      kind="single"
+      label="날짜 빠른 선택"
+      @pick="
+        (date) => {
+          form.scheduleDate = date
+          emit('edit', 'scheduleDate')
+        }
+      "
+    />
 
     <BaseSelect
       v-model="form.postingId"

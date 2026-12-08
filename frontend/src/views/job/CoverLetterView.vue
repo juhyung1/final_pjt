@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import DraftNotice from '@/components/common/DraftNotice.vue'
+import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
@@ -59,6 +60,7 @@ const label = computed(() =>
       </p>
 
       <DraftNotice v-if="work.draftRestored.value" @discard="work.discardDraft" />
+      <DraftSavedStatus class="self-end" :saved-at="work.draftSavedAt.value" />
 
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
         <CoverInputPanel
@@ -89,6 +91,7 @@ const label = computed(() =>
           @review="work.requestReview()"
           @regenerate="work.requestDraft(true)"
           @retry="work.draftJob.retry()"
+          @cancel="work.draftJob.cancel()"
           @copy="work.copy"
         />
         <CoverReviewPanel
@@ -98,6 +101,7 @@ const label = computed(() =>
           :status-error="work.statusError(work.reviewJob)"
           :blocking="work.blockingOf(work.reviewJob)"
           @retry="work.reviewJob.retry()"
+          @cancel="work.reviewJob.cancel()"
         />
       </div>
     </template>

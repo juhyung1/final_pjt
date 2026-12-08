@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, Fragment, onScopeDispose, ref, useAttrs, useId, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { cn } from '@/utils/cn'
 import { useDelayedFlag } from '@/composables/useDelayedFlag'
@@ -20,8 +20,13 @@ interface Props {
   success?: boolean // 저장이 끝나면 true 로 준다. successText 가 있으면 1.2초 동안 "✓ 문구" 로 바뀐다
   successText?: string // 저장 끝 확인 문구("저장됨")
   disabled?: boolean
+  /** 비활성인 이유("제목을 입력해 주세요"). 주면 버튼 아래에 작은 글로 보이고 aria-describedby 로 이어진다(처리 중에는 숨김) */
+  disabledReason?: string
   block?: boolean
 }
+
+// disabledReason 을 주면 버튼과 안내 글을 한 상자(div)로 묶는다. 이때 class 는 상자에, 나머지 속성(onClick·aria-* 등)은 버튼에 간다.
+defineOptions({ inheritAttrs: false })
 
 const {
   variant = 'primary',
@@ -34,6 +39,7 @@ const {
   success = false,
   successText = undefined,
   disabled = false,
+  disabledReason = undefined,
   block = false,
 } = defineProps<Props>()
 
@@ -56,6 +62,16 @@ const SIZE_CLASSES = {
 
 // 누르는 즉시 막아 중복 전송을 피하되, 스피너·문구는 0.3초 넘게 걸릴 때만 보여 준다(짧은 요청에 깜빡이지 않게).
 const isDisabled = computed(() => disabled || loading)
+const attrs = useAttrs()
+const reasonId = useId()
+const hasReasonSlot = computed(() => disabledReason !== undefined)
+const isReasonShown = computed(() => disabled && !loading && Boolean(disabledReason))
+const Wrapper = computed(() => (hasReasonSlot.value ? 'div' : Fragment))
+const wrapperAttrs = computed(() => (hasReasonSlot.value ? { class: attrs.class } : {}))
+const innerAttrs = computed(() => {
+  if (!hasReasonSlot.value) return attrs
+  return Object.fromEntries(Object.entries(attrs).filter(([name]) => name !== 'class'))
+})
 const isIndicatorShown = useDelayedFlag(() => loading)
 // 처리 중 문구 층은 라벨 층과 같은 칸에 겹쳐 둔다. 버튼 너비가 둘 중 넓은 쪽으로 정해져 문구가 바뀌어도 너비가 튀지 않는다.
 const hasLoadingLayer = computed(() => loading || loadingText !== undefined)
@@ -109,55 +125,70 @@ const classes = computed(() =>
 </script>
 
 <template>
-  <RouterLink
-    v-if="to !== undefined"
-    :to="to"
-    :class="classes"
-    :aria-disabled="isDisabled || undefined"
+  <component
+    :is="Wrapper"
+    v-bind="wrapperAttrs"
+    :class="
+      hasReasonSlot ? cn('flex flex-col gap-1', block ? 'items-stretch' : 'items-start') : undefined
+    "
   >
-    <slot />
-  </RouterLink>
-  <a
-    v-else-if="href !== undefined"
-    :href="href"
-    :class="classes"
-    target="_blank"
-    rel="noopener noreferrer"
-  >
-    <slot />
-    <span class="sr-only"> (새 탭에서 열려요)</span>
-  </a>
-  <button
-    v-else
-    :class="classes"
-    :type="type"
-    :disabled="isDisabled"
-    :aria-busy="loading || undefined"
-  >
-    <span v-if="hasLayers" class="inline-grid">
-      <span
-        :class="cn(LAYER_CLASSES, (isIndicatorShown || isSuccessShown) && 'opacity-0')"
-        :aria-hidden="isIndicatorShown || isSuccessShown || undefined"
-      >
-        <slot />
+    <RouterLink
+      v-if="to !== undefined"
+      v-bind="innerAttrs"
+      :to="to"
+      :class="classes"
+      :aria-disabled="isDisabled || undefined"
+    >
+      <slot />
+    </RouterLink>
+    <a
+      v-else-if="href !== undefined"
+      v-bind="innerAttrs"
+      :href="href"
+      :class="classes"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <slot />
+      <span class="sr-only"> (새 탭에서 열려요)</span>
+    </a>
+    <button
+      v-else
+      v-bind="innerAttrs"
+      :class="classes"
+      :type="type"
+      :disabled="isDisabled"
+      :aria-busy="loading || undefined"
+      :aria-describedby="isReasonShown ? reasonId : undefined"
+    >
+      <span v-if="hasLayers" class="inline-grid">
+        <span
+          :class="cn(LAYER_CLASSES, (isIndicatorShown || isSuccessShown) && 'opacity-0')"
+          :aria-hidden="isIndicatorShown || isSuccessShown || undefined"
+        >
+          <slot />
+        </span>
+        <span
+          :class="cn(LAYER_CLASSES, !isIndicatorShown && 'opacity-0')"
+          :aria-hidden="!isIndicatorShown || undefined"
+        >
+          <BaseSpinner :size="spinnerSize" :tone="spinnerTone" :label="loadingText ?? '처리 중'" />
+          <span v-if="loadingText !== undefined" aria-hidden="true">{{ loadingText }}</span>
+          <slot v-else />
+        </span>
+        <span
+          v-if="successText !== undefined"
+          :class="cn(LAYER_CLASSES, !isSuccessShown && 'opacity-0')"
+          :aria-hidden="!isSuccessShown || undefined"
+          :role="isSuccessShown ? 'status' : undefined"
+        >
+          <span aria-hidden="true">✓</span>{{ successText }}
+        </span>
       </span>
-      <span
-        :class="cn(LAYER_CLASSES, !isIndicatorShown && 'opacity-0')"
-        :aria-hidden="!isIndicatorShown || undefined"
-      >
-        <BaseSpinner :size="spinnerSize" :tone="spinnerTone" :label="loadingText ?? '처리 중'" />
-        <span v-if="loadingText !== undefined" aria-hidden="true">{{ loadingText }}</span>
-        <slot v-else />
-      </span>
-      <span
-        v-if="successText !== undefined"
-        :class="cn(LAYER_CLASSES, !isSuccessShown && 'opacity-0')"
-        :aria-hidden="!isSuccessShown || undefined"
-        :role="isSuccessShown ? 'status' : undefined"
-      >
-        <span aria-hidden="true">✓</span>{{ successText }}
-      </span>
-    </span>
-    <slot v-else />
-  </button>
+      <slot v-else />
+    </button>
+    <span v-if="isReasonShown" :id="reasonId" class="text-xs text-text-muted">{{
+      disabledReason
+    }}</span>
+  </component>
 </template>

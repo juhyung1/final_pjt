@@ -30,6 +30,7 @@ const keyword = defineModel<string>({ default: '' })
     <BaseSearchBar
       v-model="keyword"
       label="실시간 공고 키워드"
+      recent-scope="live-posting"
       placeholder="키워드"
       @search="$emit('search')"
     />

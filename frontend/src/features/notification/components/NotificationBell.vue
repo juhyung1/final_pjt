@@ -3,7 +3,8 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseIcon from '@/components/common/BaseIcon.vue'
-import { cn } from '@/utils/cn'
+import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
+import BaseTooltip from '@/components/common/BaseTooltip.vue'
 import { useDismissible } from '@/composables/useDismissible'
 import { notificationTarget, unreadBadgeText } from '../notificationView'
 import { useNotifications } from '../composables/useNotifications'
@@ -70,7 +71,7 @@ async function toggle() {
 
 const badge = computed(() => unreadBadgeText(unreadCount.value))
 
-// 안 읽은 수가 늘 때만 배지가 살짝 커지며 나타나고 종이 한 번 기운다(key 를 바꿔 요소를 새로 그림). 줄거나 처음 읽어 올 때는 움직이지 않는다.
+// 안 읽은 수가 늘 때만 종이 한 번 기운다(key 를 바꿔 요소를 새로 그림). 줄거나 처음 읽어 올 때는 움직이지 않는다.
 const popKey = ref(0)
 watch(unreadCount, (now, before) => {
   if (before > 0 && now > before) popKey.value += 1
@@ -79,29 +80,29 @@ watch(unreadCount, (now, before) => {
 
 <template>
   <div ref="root" class="relative">
-    <button
-      ref="button"
-      type="button"
-      class="relative flex size-11 items-center justify-center rounded-full text-text transition-colors duration-fast ease-out-soft hover:bg-neutral-100"
-      :aria-label="unreadCount > 0 ? `알림, 안 읽은 알림 ${unreadCount}개` : '알림'"
-      :aria-expanded="open"
-      @click="toggle"
-    >
-      <BaseIcon :key="`bell-${popKey}`" name="bell" :class="popKey > 0 && 'animate-bell-nudge'" />
-      <span
-        v-if="badge"
-        :key="popKey"
-        :class="
-          cn(
-            'absolute top-0.5 left-5.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full border-2 border-white bg-danger-600 px-1.25 font-component text-micro leading-none font-semibold text-white',
-            popKey > 0 && 'animate-pop',
-          )
-        "
-        aria-hidden="true"
+    <BaseTooltip v-slot="{ describedby }" text="알림">
+      <button
+        ref="button"
+        type="button"
+        class="relative flex size-11 items-center justify-center rounded-full text-text transition-colors duration-fast ease-out-soft hover:bg-neutral-100"
+        :aria-label="unreadCount > 0 ? `알림, 안 읽은 알림 ${unreadCount}개` : '알림'"
+        :aria-describedby="describedby"
+        :aria-expanded="open"
+        @click="toggle"
       >
-        {{ badge }}
-      </span>
-    </button>
+        <BaseIcon :key="`bell-${popKey}`" name="bell" :class="popKey > 0 && 'animate-bell-nudge'" />
+        <!-- 배지는 처음 나타날 때만 살짝 커지고, 숫자가 바뀔 때는 숫자만 위로 굴러 바뀐다(BaseNumberRoll) -->
+        <Transition enter-active-class="animate-pop">
+          <span
+            v-if="badge"
+            class="absolute top-0.5 left-5.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full border-2 border-white bg-danger-600 px-1.25 font-component text-micro leading-none font-semibold text-white"
+            aria-hidden="true"
+          >
+            <BaseNumberRoll :value="badge" />
+          </span>
+        </Transition>
+      </button>
+    </BaseTooltip>
     <Transition name="drop">
       <NotificationPanel
         v-if="open"

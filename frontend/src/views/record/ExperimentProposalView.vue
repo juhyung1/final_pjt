@@ -87,7 +87,9 @@ const roleHint = computed(() => {
       :status="ai.status.value"
       :error="aiError"
       :stages="AI_STAGES.experiment"
+      cancelable
       @retry="ai.retry()"
+      @cancel="ai.cancel()"
     >
       AI 제안이 안 돼도
       <RouterLink class="text-primary-600" :to="writeLink">직접 작성</RouterLink>

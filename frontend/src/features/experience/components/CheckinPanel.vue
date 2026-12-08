@@ -11,9 +11,10 @@ interface Props {
   checkins: Checkin[]
   saved?: boolean
   fromAnalysis?: boolean // S-11 근거 패널에서 왔으면 "분석으로 돌아가기"를 보여 준다
+  isNew?: (id: number) => boolean // 방금 만든 체크인인지(줄 강조)
 }
 
-defineProps<Props>()
+const { isNew = () => false } = defineProps<Props>()
 defineEmits<{
   (e: 'add'): void
   (e: 'edit', checkin: Checkin): void
@@ -41,6 +42,7 @@ defineEmits<{
         v-for="checkin in checkins"
         :key="checkin.id"
         :checkin="checkin"
+        :is-new="isNew(checkin.id)"
         @edit="$emit('edit', checkin)"
         @delete="$emit('delete', checkin)"
       />

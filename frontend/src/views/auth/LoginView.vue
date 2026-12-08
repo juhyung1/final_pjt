@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
+import BasePasswordInput from '@/components/common/BasePasswordInput.vue'
 import AuthBrandPanel from '@/features/account/components/AuthBrandPanel.vue'
 import { useLoginForm } from '@/features/account/composables/useLoginForm'
 
@@ -31,10 +32,9 @@ const { form, submitting, formError, fieldErrors, useMock, justRegistered, onBlu
           :error="fieldErrors.loginId"
           @blur="onBlur('loginId')"
         />
-        <BaseInput
+        <BasePasswordInput
           v-model="form.password"
           label="비밀번호"
-          type="password"
           autocomplete="current-password"
           enterkeyhint="go"
           placeholder="비밀번호 입력"

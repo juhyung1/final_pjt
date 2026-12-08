@@ -7,6 +7,7 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import DraftNotice from '@/components/common/DraftNotice.vue'
+import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import CompetencyTagEditor from '@/features/experience/components/CompetencyTagEditor.vue'
 import ExperienceFormFields from '@/features/experience/components/ExperienceFormFields.vue'
@@ -55,6 +56,7 @@ const savedExperienceId = computed(() => {
     />
 
     <DraftNotice v-if="state.draftRestored.value" @discard="state.discardDraft" />
+    <DraftSavedStatus class="self-end" :saved-at="state.draftSavedAt.value" />
 
     <div v-if="loading" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
 

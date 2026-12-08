@@ -280,6 +280,7 @@ export function useExperienceForm(onInvalid: () => void) {
     formRequestId,
     draftRestored: draft.restored,
     discardDraft: draft.discard,
+    draftSavedAt: draft.lastSavedAt,
     clearError,
     validateField,
     init,

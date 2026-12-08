@@ -93,6 +93,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
             <CheckinPanel
               :checkins="record.checkins"
               :saved="checkins.saved.value"
+              :is-new="checkins.isNewCheckin"
               :from-analysis="fromAnalysis"
               @add="checkins.openModal()"
               @edit="checkins.openModal"

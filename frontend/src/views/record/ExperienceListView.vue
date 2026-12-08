@@ -1,15 +1,23 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { EXPERIENCE_TYPES } from '@/api/experiences'
+import BaseAppliedFilters from '@/components/common/BaseAppliedFilters.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCollapse from '@/components/common/BaseCollapse.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
+import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ExperienceFilterBar from '@/features/experience/components/ExperienceFilterBar.vue'
 import ExperienceListItem from '@/features/experience/components/ExperienceListItem.vue'
+import { experienceFilterChips, withoutChip } from '@/features/experience/experienceFilterChips'
+import { useIsDesktop } from '@/composables/useIsDesktop'
 import { useExperienceList } from '@/features/experience/composables/useExperienceList'
 import { cn } from '@/utils/cn'
 
@@ -29,6 +37,27 @@ const {
   rangeError,
   hasFilter,
 } = list
+
+// 적용한 조건 칩. × 는 그 조건만(기간은 시작·끝 함께), "전체 해제"는 필터 초기화와 같다. 값은 주소 쿼리가 진짜라 apply 로 주소를 바꾼다.
+const appliedChips = computed(() =>
+  experienceFilterChips(filters, {
+    types: EXPERIENCE_TYPES,
+    competencies: competencyOptions.value,
+  }),
+)
+function removeApplied(key: 'period' | 'type' | 'competencyId') {
+  Object.assign(filters, withoutChip(filters, key))
+  list.applyFilters()
+}
+
+// 모바일: 필터 카드는 접혀 있고 "필터 (N)" 버튼으로 연다. 데스크톱(lg)은 늘 펼쳐 둔다. 펼친 모바일 카드는 길어서 상단바 아래에 붙이지 않는다.
+const isDesktop = useIsDesktop()
+const isFilterOpen = ref(false)
+// 쪽·조건이 바뀌어 목록 내용이 달라질 때만 바뀌는 키(150ms 로 사라졌다 나타난다). 같은 목록을 다시 불러온 경우에는 그대로다.
+const listKey = computed(
+  () => `${items.value[0]?.id ?? ''}:${items.value.length}:${items.value.at(-1)?.id ?? ''}`,
+)
+const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
 </script>
 
 <template>
@@ -42,17 +71,37 @@ const {
       <BaseButton variant="ghost" :to="{ name: 'Team' }">내 팀 보기</BaseButton>
     </BasePageHeader>
 
-    <ExperienceFilterBar
-      v-model="filters"
-      :competency-options="competencyOptions"
-      :range-error="rangeError"
-      :has-filter="hasFilter"
-      @apply="list.applyFilters"
-      @reset="list.resetFilters"
+    <BaseStickyBar :class="isFilterOpen && 'max-lg:static'">
+      <BaseButton
+        class="lg:hidden"
+        variant="secondary"
+        aria-controls="experience-filter"
+        :aria-expanded="isFilterOpen"
+        @click="isFilterOpen = !isFilterOpen"
+      >
+        필터 ({{ appliedChips.length }})
+      </BaseButton>
+      <BaseCollapse id="experience-filter" :open="showFilters" :class="isDesktop ? '' : 'pt-2'">
+        <ExperienceFilterBar
+          v-model="filters"
+          :competency-options="competencyOptions"
+          :range-error="rangeError"
+          :has-filter="hasFilter"
+          @apply="list.applyFilters"
+          @reset="list.resetFilters"
+        />
+      </BaseCollapse>
+    </BaseStickyBar>
+    <BaseAppliedFilters
+      :chips="appliedChips"
+      @remove="removeApplied($event as 'period' | 'type' | 'competencyId')"
+      @clear="list.resetFilters"
     />
 
     <p v-if="loaded && !error" class="flex items-center gap-2" aria-live="polite">
-      <strong class="text-md font-bold text-ink">{{ totalElements }}건</strong>
+      <strong class="text-md font-bold text-ink"
+        ><BaseNumberRoll :value="totalElements" />건</strong
+      >
       <span class="text-label text-ink-muted">최신 날짜 먼저</span>
     </p>
 
@@ -81,18 +130,21 @@ const {
 
         <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
 
-        <ul
-          v-if="items.length"
-          :class="
-            cn(
-              'flex flex-col gap-3 transition-opacity duration-fast ease-out-soft',
-              loading && 'opacity-60',
-            )
-          "
-          :aria-busy="loading"
-        >
-          <li v-for="item in items" :key="item.id"><ExperienceListItem :item="item" /></li>
-        </ul>
+        <Transition name="fade-fast" mode="out-in">
+          <ul
+            v-if="items.length"
+            :key="listKey"
+            :class="
+              cn(
+                'flex flex-col gap-3 transition-opacity duration-fast ease-out-soft',
+                loading && 'opacity-60',
+              )
+            "
+            :aria-busy="loading"
+          >
+            <li v-for="item in items" :key="item.id"><ExperienceListItem :item="item" /></li>
+          </ul>
+        </Transition>
 
         <BasePager
           v-if="totalPages > 1"

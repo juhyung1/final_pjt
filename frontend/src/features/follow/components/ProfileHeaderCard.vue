@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
 import type { PublicProfile } from '@/types/user'
 import FollowButton from './FollowButton.vue'
 
@@ -20,8 +21,8 @@ defineEmits<{ (e: 'toggle'): void }>()
     <div class="flex min-w-0 flex-1 flex-col gap-1.5">
       <h1 class="font-heading text-2xl wrap-anywhere text-ink">{{ profile.nickname }}</h1>
       <p class="flex gap-4 text-label font-bold text-ink-soft">
-        <span>팔로워 {{ profile.followerCount ?? 0 }}</span>
-        <span>팔로잉 {{ profile.followingCount ?? 0 }}</span>
+        <span>팔로워 <BaseNumberRoll :value="profile.followerCount ?? 0" /></span>
+        <span>팔로잉 <BaseNumberRoll :value="profile.followingCount ?? 0" /></span>
       </p>
     </div>
     <FollowButton

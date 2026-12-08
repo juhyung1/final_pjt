@@ -50,15 +50,21 @@ function onRouteEntered() {
   <div v-else :class="cn('flex min-h-screen flex-col', hasTabBar && 'max-md:pb-16')">
     <a
       href="#main"
-      class="absolute -top-25 left-2 z-toast rounded-md bg-white px-3 py-2 text-sm font-semibold text-primary-600 focus:top-2"
+      class="absolute -top-25 left-2 z-toast rounded-md bg-surface px-3 py-2 text-sm font-semibold text-primary-600 shadow-md focus:top-2"
     >
       본문으로 건너뛰기
     </a>
     <AppHeader />
+    <!-- 본문으로 건너뛰기 링크(위): 키보드 초점이 올 때만 왼쪽 위에 나타나고, #main(tabindex -1)으로 초점을 옮긴다. -->
     <!-- meta.tint 인 화면(공고 상세·자소서·내 일정)은 Figma 가 본문 바탕을 bg(#f7f8fb)로 깐다. 상단바·푸터는 흰색 그대로. -->
     <!-- meta.bleed 인 화면(로그인)은 본문 너비 제한 없이 화면 끝까지 쓴다(왼쪽 브랜드 면이 가장자리에 붙는다). -->
     <div :class="cn('flex flex-1 flex-col', route.meta.tint === true && 'bg-bg')">
-      <main v-if="route.meta.bleed === true" id="main" class="flex flex-1 flex-col">
+      <main
+        v-if="route.meta.bleed === true"
+        id="main"
+        tabindex="-1"
+        class="flex flex-1 flex-col focus:outline-none"
+      >
         <RouterView v-slot="{ Component }">
           <Transition
             name="fade-fast"
@@ -69,7 +75,7 @@ function onRouteEntered() {
           /></Transition>
         </RouterView>
       </main>
-      <main v-else id="main" class="container pt-9 pb-14">
+      <main v-else id="main" tabindex="-1" class="container pt-9 pb-14 focus:outline-none">
         <RouterView v-slot="{ Component }">
           <Transition
             name="fade-fast"

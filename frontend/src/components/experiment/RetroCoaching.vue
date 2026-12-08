@@ -17,7 +17,7 @@ interface Props {
 }
 
 defineProps<Props>()
-defineEmits<{ (e: 'retry'): void }>()
+defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void }>()
 
 const EVIDENCE_LABELS: Record<string, string> = { EXP: '경험', RETRO: '회고', CHK: '체크인' }
 
@@ -44,7 +44,9 @@ const BOX_TITLE = 'm-0 font-bold text-primary-800'
       :status="status"
       :error="error"
       :stages="AI_STAGES.retro"
+      cancelable
       @retry="$emit('retry')"
+      @cancel="$emit('cancel')"
     >
       회고는 이미 저장됐어요. 코칭만 다시 시도해 볼 수 있어요.
     </AiStatus>

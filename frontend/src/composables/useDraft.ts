@@ -31,6 +31,8 @@ export function useDraft<T>(options: Options<T>) {
   const isStarted = ref(false)
   const isSubmitted = ref(false)
   const restored = ref(false)
+  /** 마지막으로 임시저장한 시각(ms). 한 번도 저장하지 않았으면 null("임시저장됨 · 방금 전" 표시용) */
+  const lastSavedAt = ref<number | null>(null)
   const baselineJson = ref('')
   let timer: ReturnType<typeof setTimeout> | undefined
   let activeKey: string | null = null
@@ -61,12 +63,14 @@ export function useDraft<T>(options: Options<T>) {
     cancelSave()
     if (!isStarted.value || isSubmitted.value || activeKey === null) return
     const current = JSON.stringify(source())
-    write(
-      activeKey,
-      current === baselineJson.value
-        ? null
-        : JSON.stringify({ savedAt: Date.now(), value: JSON.parse(current) as T }),
-    )
+    if (current === baselineJson.value) {
+      write(activeKey, null)
+      lastSavedAt.value = null
+      return
+    }
+    const savedAt = Date.now()
+    write(activeKey, JSON.stringify({ savedAt, value: JSON.parse(current) as T }))
+    lastSavedAt.value = savedAt
   }
 
   // 폼 값이 바뀌면 500ms 뒤 저장한다(타이핑하는 동안은 계속 미뤄진다)
@@ -85,6 +89,7 @@ export function useDraft<T>(options: Options<T>) {
     cancelSave()
     isSubmitted.value = false
     restored.value = false
+    lastSavedAt.value = null
     activeKey = key()
     baselineJson.value = JSON.stringify(baseline ?? source())
     isStarted.value = true
@@ -102,6 +107,7 @@ export function useDraft<T>(options: Options<T>) {
     if (activeKey !== null) write(activeKey, null)
     apply(JSON.parse(baselineJson.value) as T)
     restored.value = false
+    lastSavedAt.value = null
   }
 
   /** 저장·제출에 성공했다: 임시저장을 지우고 더는 저장·확인하지 않는다 */
@@ -124,5 +130,5 @@ export function useDraft<T>(options: Options<T>) {
   // 화면을 떠날 때 예약된 저장을 바로 해 둔다
   onBeforeUnmount(flush)
 
-  return { start, restored, isDirty, discard, markSubmitted }
+  return { start, restored, lastSavedAt, isDirty, discard, markSubmitted }
 }

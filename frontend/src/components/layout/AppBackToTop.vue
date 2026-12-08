@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import BaseIcon from '@/components/common/BaseIcon.vue'
+import BaseTooltip from '@/components/common/BaseTooltip.vue'
 import { useAuthStore } from '@/stores/auth'
 import { shouldShowBackToTop } from '@/utils/backToTop'
 import { cn } from '@/utils/cn'
@@ -46,16 +47,19 @@ const isShown = computed(() => route.meta.backToTop === true && isScrolledDown.v
       )
     "
   >
-    <Transition name="rise">
-      <button
-        v-if="isShown"
-        type="button"
-        class="pointer-events-auto flex size-11 items-center justify-center rounded-full border border-border bg-surface text-text shadow-md transition-colors duration-fast ease-out-soft hover:bg-neutral-100"
-        aria-label="맨 위로"
-        @click="toTop"
-      >
-        <BaseIcon name="arrow-up" />
-      </button>
-    </Transition>
+    <BaseTooltip v-slot="{ describedby }" text="맨 위로">
+      <Transition name="rise">
+        <button
+          v-if="isShown"
+          type="button"
+          class="pointer-events-auto flex size-11 items-center justify-center rounded-full border border-border bg-surface text-text shadow-md transition-colors duration-fast ease-out-soft hover:bg-neutral-100"
+          aria-label="맨 위로"
+          :aria-describedby="describedby"
+          @click="toTop"
+        >
+          <BaseIcon name="arrow-up" />
+        </button>
+      </Transition>
+    </BaseTooltip>
   </div>
 </template>

@@ -220,6 +220,11 @@
   z-index: var(--z-toast);
 }
 
+/* 상단바 높이(tokens.css 의 --header-height, 데스크톱 72·모바일 56) 바로 아래에 붙는 막대(sticky)의 top */
+@utility top-header {
+  top: var(--header-height);
+}
+
 /* Figma 변수 size/control-height(40px): 버튼 md·입력칸 높이 */
 @utility h-control {
   height: var(--ds-size-control-height);
@@ -355,6 +360,25 @@
     transform var(--transition-duration-base) var(--ease-out-soft),
     width var(--transition-duration-base) var(--ease-out-soft);
 }
+/* 새로 생긴 줄 강조: 연한 파랑 바탕이 1초에 걸쳐 원래 바탕으로 돌아온다. 키프레임에 to 가 없어 줄의 원래 바탕색이 도착점이다. */
+@keyframes highlight-fade {
+  from {
+    background-color: var(--ds-color-primary-50);
+  }
+}
+@utility animate-highlight {
+  animation: highlight-fade 1s var(--ease-out-soft);
+}
+/* 토스트 남은 시간 막대. 길이는 style 의 --timer-ms 로 받고, 위에 마우스를 올리면 멈춘다(호출하는 쪽이 animation-play-state 를 바꾼다). */
+@keyframes timer-shrink {
+  to {
+    transform: scaleX(0);
+  }
+}
+@utility animate-timer-shrink {
+  transform-origin: left center;
+  animation: timer-shrink var(--timer-ms, 6000ms) linear forwards;
+}
 @utility animate-skeleton-pulse {
   animation: skeleton-pulse 1.2s ease-in-out infinite;
 }
@@ -420,6 +444,73 @@
   }
   .rise-move {
     transition: transform var(--transition-duration-base) var(--ease-out-soft);
+  }
+
+  /*
+   * 숫자 바뀜(BaseNumberRoll): 이전 값은 위로 4px 올라가며 사라지고, 새 값은 아래 4px 에서 올라온다(150).
+   * 아이콘 바꿔치기(BaseIconSwap): 투명도 + 크기 .9→1 로 겹쳐 바뀐다(150, 회전 없음).
+   * 칩 추가·삭제(<TransitionGroup name="chip">): 투명도 + 크기 .95, 나가는 칩은 흐름에서 빠져 이웃이 transform 으로 자리를 옮긴다.
+   * 달 넘김·단계 넘김(slide-next / slide-prev): 진행 방향으로 8px 밀리며 투명도만 바뀐다(나갈 때 150, 들어올 때 200).
+   */
+  .roll-enter-active,
+  .roll-leave-active,
+  .icon-swap-enter-active,
+  .icon-swap-leave-active,
+  .chip-enter-active,
+  .chip-leave-active {
+    transition:
+      opacity var(--transition-duration-fast) var(--ease-out-soft),
+      transform var(--transition-duration-fast) var(--ease-out-soft);
+  }
+  .roll-enter-from,
+  .roll-leave-to,
+  .icon-swap-enter-from,
+  .icon-swap-leave-to,
+  .chip-enter-from,
+  .chip-leave-to {
+    opacity: 0;
+  }
+  .roll-enter-from {
+    transform: translateY(4px);
+  }
+  .roll-leave-to {
+    transform: translateY(-4px);
+  }
+  .icon-swap-enter-from,
+  .icon-swap-leave-to {
+    transform: scale(0.9);
+  }
+  .chip-enter-from,
+  .chip-leave-to {
+    transform: scale(0.95);
+  }
+  .chip-leave-active {
+    position: absolute;
+  }
+  .chip-move {
+    transition: transform var(--transition-duration-base) var(--ease-out-soft);
+  }
+  .slide-next-enter-active,
+  .slide-prev-enter-active {
+    transition:
+      opacity var(--transition-duration-base) var(--ease-out-soft),
+      transform var(--transition-duration-base) var(--ease-out-soft);
+  }
+  .slide-next-leave-active,
+  .slide-prev-leave-active {
+    transition:
+      opacity var(--transition-duration-fast) var(--ease-out-soft),
+      transform var(--transition-duration-fast) var(--ease-out-soft);
+  }
+  .slide-next-enter-from,
+  .slide-prev-leave-to {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  .slide-next-leave-to,
+  .slide-prev-enter-from {
+    opacity: 0;
+    transform: translateX(-8px);
   }
 }
 

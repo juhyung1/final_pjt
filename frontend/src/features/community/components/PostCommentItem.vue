@@ -6,6 +6,7 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import PostAuthor from '@/components/community/PostAuthor.vue'
+import { cn } from '@/utils/cn'
 import { submitOnShortcut } from '@/utils/formShortcut'
 import type { PostComment } from '@/types/community'
 
@@ -16,9 +17,11 @@ interface Props {
   isEditing: boolean
   isSaving: boolean
   error: string
+  /** 방금 쓴 댓글이면 바탕이 1초 동안 연한 파랑에서 돌아온다 */
+  isNew?: boolean
 }
 
-defineProps<Props>()
+const { isNew = false } = defineProps<Props>()
 const editBody = defineModel<string>('editBody', { default: '' })
 defineEmits<{
   (e: 'edit', comment: PostComment): void
@@ -29,7 +32,14 @@ defineEmits<{
 </script>
 
 <template>
-  <div class="flex flex-col gap-1.5 rounded-lg bg-surface-soft px-3.5 py-3">
+  <div
+    :class="
+      cn(
+        'flex flex-col gap-1.5 rounded-lg bg-surface-soft px-3.5 py-3',
+        isNew && 'animate-highlight',
+      )
+    "
+  >
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <div class="flex min-w-0 flex-wrap items-center gap-x-2 text-label text-text-muted">
         <PostAuthor class="font-bold" :author="comment.author" />

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCollapse from '@/components/common/BaseCollapse.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
@@ -8,6 +9,7 @@ import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LivePostingPanel from '@/components/posting/LivePostingPanel.vue'
 import PostingCalendar from '@/components/posting/PostingCalendar.vue'
@@ -15,6 +17,7 @@ import PostingCard from '@/components/posting/PostingCard.vue'
 import PostingFilterPanel from '@/components/posting/PostingFilterPanel.vue'
 import PostingResultHeader from '@/components/posting/PostingResultHeader.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { useIsDesktop } from '@/composables/useIsDesktop'
 import { useInterestRoleHint } from '@/features/posting/composables/useInterestRoleHint'
 import { usePostingList } from '@/features/posting/composables/usePostingList'
 import { conditionChips } from '@/features/posting/postingView'
@@ -40,6 +43,15 @@ const kind = computed({
   set: (value) => list.selectTab(value === 'live'),
 })
 const chips = computed(() => conditionChips(filters.value, roles.value))
+// 모바일: 필터 카드는 접혀 있고 검색줄 옆 "필터 (N)" 버튼으로 연다(N = 검색어를 뺀 적용 조건 수). 데스크톱(lg)은 늘 펼쳐 둔다.
+const isDesktop = useIsDesktop()
+const isFilterOpen = ref(false)
+const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
+// 쪽·조건이 바뀌어 목록 내용이 달라질 때만 바뀌는 키(150ms 로 사라졌다 나타난다). 같은 목록을 다시 불러온 경우에는 그대로다.
+const listKey = computed(
+  () => `${items.value[0]?.id ?? ''}:${items.value.length}:${items.value.at(-1)?.id ?? ''}`,
+)
+const filterCount = computed(() => chips.value.filter((chip) => chip.key !== 'keyword').length)
 const onSort = (sort: PostingSortValue) => list.setQuery({ sort: sort === 'deadline' ? '' : sort })
 const interestHint = useInterestRoleHint(
   computed(() => filters.value.sort),
@@ -65,12 +77,30 @@ const interestHint = useInterestRoleHint(
         :model-value="isCalendar ? 'calendar' : 'list'"
         @select="list.selectView($event === 'calendar')"
       />
-      <BaseSearchBar
-        v-model="keywordInput"
-        label="공고 검색어"
-        placeholder="검색어 (예: 백엔드 신입)"
-        @search="list.search"
-      />
+      <!-- 검색 줄은 스크롤하면 상단바 아래에 붙는다(붙은 동안 흰 바탕·아래 선) -->
+      <BaseStickyBar>
+        <div class="flex items-start gap-2">
+          <div class="min-w-0 flex-1">
+            <BaseSearchBar
+              v-model="keywordInput"
+              label="공고 검색어"
+              recent-scope="posting"
+              placeholder="검색어 (예: 백엔드 신입)"
+              @search="list.search"
+            />
+          </div>
+          <BaseButton
+            v-if="!isCalendar"
+            class="lg:hidden"
+            variant="secondary"
+            aria-controls="posting-filter"
+            :aria-expanded="isFilterOpen"
+            @click="isFilterOpen = !isFilterOpen"
+          >
+            필터 ({{ filterCount }})
+          </BaseButton>
+        </div>
+      </BaseStickyBar>
 
       <PostingCalendar
         v-if="isCalendar"
@@ -79,16 +109,22 @@ const interestHint = useInterestRoleHint(
       />
 
       <div v-else class="flex flex-col gap-6 lg:flex-row">
-        <PostingFilterPanel
-          :filters="filters"
-          :roles="roles"
-          :is-logged-in="auth.isLoggedIn"
-          :login-link="list.loginLink.value"
-          @change="list.setQuery"
-          @select-skill="list.selectSkill"
-          @remove-skill="list.removeSkillChip"
-          @reset="list.resetFilters"
-        />
+        <BaseCollapse
+          id="posting-filter"
+          :open="showFilters"
+          :class="cn('shrink-0 lg:w-75', !showFilters && 'max-lg:-mb-6')"
+        >
+          <PostingFilterPanel
+            :filters="filters"
+            :roles="roles"
+            :is-logged-in="auth.isLoggedIn"
+            :login-link="list.loginLink.value"
+            @change="list.setQuery"
+            @select-skill="list.selectSkill"
+            @remove-skill="list.removeSkillChip"
+            @reset="list.resetFilters"
+          />
+        </BaseCollapse>
 
         <div class="flex min-w-0 flex-1 flex-col gap-3.5">
           <PostingResultHeader
@@ -97,7 +133,8 @@ const interestHint = useInterestRoleHint(
             :sort="filters.sort"
             :is-logged-in="auth.isLoggedIn"
             @sort="onSort"
-            @clear-competency="list.clearCompetency"
+            @remove-chip="list.removeChip"
+            @clear-chips="list.clearChips"
           />
           <p v-if="interestHint" class="text-sm text-text-muted">
             관심 직무를 고르면 그 직무 공고를 먼저 보여 드려요
@@ -129,20 +166,23 @@ const interestHint = useInterestRoleHint(
 
             <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
 
-            <ul
-              v-if="items.length"
-              :class="
-                cn(
-                  'flex flex-col gap-3.5 transition-opacity duration-fast ease-out-soft',
-                  loading && 'opacity-60',
-                )
-              "
-              :aria-busy="loading"
-            >
-              <li v-for="item in items" :key="item.id">
-                <PostingCard :posting="item" :show-match="filters.sort === 'recommended'" />
-              </li>
-            </ul>
+            <Transition name="fade-fast" mode="out-in">
+              <ul
+                v-if="items.length"
+                :key="listKey"
+                :class="
+                  cn(
+                    'flex flex-col gap-3.5 transition-opacity duration-fast ease-out-soft',
+                    loading && 'opacity-60',
+                  )
+                "
+                :aria-busy="loading"
+              >
+                <li v-for="item in items" :key="item.id">
+                  <PostingCard :posting="item" :show-match="filters.sort === 'recommended'" />
+                </li>
+              </ul>
+            </Transition>
 
             <BasePager
               v-if="totalPages > 1"

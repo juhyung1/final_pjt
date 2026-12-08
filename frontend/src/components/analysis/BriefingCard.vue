@@ -77,7 +77,9 @@ function request() {
       :status="ai.status.value"
       :error="ai.error.value ?? undefined"
       :stages="AI_STAGES.analysis"
+      cancelable
       @retry="ai.retry()"
+      @cancel="ai.cancel()"
     />
 
     <div class="flex flex-wrap items-center gap-3">

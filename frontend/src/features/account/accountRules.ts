@@ -38,3 +38,28 @@ export function validateSignup(form: {
   else if (nickname.length > NAME_MAX) errors.nickname = `닉네임은 ${NAME_MAX}자까지 쓸 수 있어요.`
   return errors
 }
+
+export interface PasswordCheck {
+  key: 'min' | 'max'
+  label: string
+  ok: boolean
+}
+
+const encoder = new TextEncoder()
+
+/**
+ * 가입 비밀번호 규칙을 항목별로 확인한다(서버 AuthController.Registration 의 @Size(min = 8, max = 72)와
+ * AccountService.register 의 "UTF-8 72바이트 이하"를 그대로 옮겼다). 영문·숫자 조합 같은 규칙은 서버에 없어 만들지 않았다.
+ * 비어 있으면 모든 항목이 미충족이다.
+ */
+export function passwordChecks(password: string): PasswordCheck[] {
+  const bytes = encoder.encode(password).length
+  return [
+    { key: 'min', label: `${PASSWORD_MIN}자 이상`, ok: password.length >= PASSWORD_MIN },
+    {
+      key: 'max',
+      label: `${PASSWORD_MAX}자·${PASSWORD_MAX}바이트 이하`,
+      ok: password.length <= PASSWORD_MAX && bytes <= PASSWORD_MAX,
+    },
+  ]
+}

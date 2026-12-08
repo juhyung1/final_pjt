@@ -26,6 +26,7 @@ const props = defineProps<Props>()
 defineEmits<{
   (e: 'review'): void
   (e: 'retry'): void
+  (e: 'cancel'): void
   (e: 'copy'): void
   (e: 'regenerate'): void
 }>()
@@ -59,7 +60,9 @@ const text = defineModel<string>('text', { required: true })
       :status="status"
       :error="statusError"
       :stages="AI_STAGES.coverReview"
+      cancelable
       @retry="$emit('retry')"
+      @cancel="$emit('cancel')"
     >
       자소서 도우미가 안 돼도 공고와 내 경험 기록은 그대로 볼 수 있어요.
     </AiStatus>
@@ -80,6 +83,7 @@ const text = defineModel<string>('text', { required: true })
         :loading="reviewBusy"
         loading-text="첨삭 중…"
         :disabled="isBusy || !text.trim()"
+        :disabled-reason="text.trim() ? '' : '첨삭할 글을 먼저 써 주세요'"
         @click="$emit('review')"
         >첨삭 받기</BaseButton
       >

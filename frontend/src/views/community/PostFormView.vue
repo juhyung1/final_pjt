@@ -6,6 +6,7 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import DraftNotice from '@/components/common/DraftNotice.vue'
+import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import PostFormFields from '@/features/community/components/PostFormFields.vue'
 import RetroImportPanel from '@/features/community/components/RetroImportPanel.vue'
@@ -28,6 +29,7 @@ const { importPicks } = retro
     />
 
     <DraftNotice v-if="post.draftRestored.value" @discard="post.discardDraft" />
+    <DraftSavedStatus class="self-end" :saved-at="post.draftSavedAt.value" />
 
     <div v-if="post.loading.value" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
 

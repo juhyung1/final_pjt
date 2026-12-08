@@ -58,6 +58,7 @@ watch(c.commentTotal, (total) => emit('count', total))
         <PostCommentItem
           v-model:edit-body="editBody"
           :comment="comment"
+          :is-new="c.isNewComment(comment.id)"
           :is-editing="c.editingId.value === comment.id"
           :is-saving="c.editSaving.value"
           :error="c.editError.value"

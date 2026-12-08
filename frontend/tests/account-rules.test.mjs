@@ -32,3 +32,16 @@ test('validateSignup: 길이 상한(아이디 50, 비밀번호 72)', () => {
     {},
   )
 })
+
+test('passwordChecks: 8자 이상, 72자·72바이트 이하를 항목별로 확인', async () => {
+  const { passwordChecks } = await import('../src/features/account/accountRules.ts')
+  const okOf = (password) => Object.fromEntries(passwordChecks(password).map((c) => [c.key, c.ok]))
+  assert.deepEqual(okOf(''), { min: false, max: true })
+  assert.deepEqual(okOf('1234567'), { min: false, max: true })
+  assert.deepEqual(okOf('12345678'), { min: true, max: true })
+  assert.deepEqual(okOf('a'.repeat(72)), { min: true, max: true })
+  assert.deepEqual(okOf('a'.repeat(73)), { min: true, max: false })
+  // 한글은 글자당 3바이트라 24자(72바이트)까지, 25자는 바이트 초과
+  assert.deepEqual(okOf('가'.repeat(24)), { min: true, max: true })
+  assert.deepEqual(okOf('가'.repeat(25)), { min: true, max: false })
+})

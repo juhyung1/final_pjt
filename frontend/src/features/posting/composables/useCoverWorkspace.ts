@@ -244,6 +244,7 @@ export function useCoverWorkspace(
     copied,
     draftRestored: draftState.restored,
     discardDraft: draftState.discard,
+    draftSavedAt: draftState.lastSavedAt,
     draftJob,
     reviewJob,
     draftBusy,

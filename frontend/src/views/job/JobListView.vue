@@ -3,6 +3,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
+import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import JobCard from '@/components/posting/JobCard.vue'
@@ -23,12 +24,15 @@ const { keyword, keywordInput, items, loading, loaded, error } = jobs
       :description="`직무 ${loaded ? items.length : ''}종을 나란히 비교하고 찾아요.`"
     />
 
-    <BaseSearchBar
-      v-model="keywordInput"
-      label="직무 검색"
-      placeholder="직무·역량 검색 (예: API)"
-      @search="jobs.search"
-    />
+    <BaseStickyBar>
+      <BaseSearchBar
+        v-model="keywordInput"
+        label="직무 검색"
+        recent-scope="job"
+        placeholder="직무·역량 검색 (예: API)"
+        @search="jobs.search"
+      />
+    </BaseStickyBar>
 
     <div
       v-if="loading && !loaded"

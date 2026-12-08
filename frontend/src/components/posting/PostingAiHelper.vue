@@ -67,7 +67,9 @@ const { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter } = useP
           :status="ai.status.value"
           :error="ai.error.value"
           :stages="AI_STAGES.posting"
+          cancelable
           @retry="ai.retry()"
+          @cancel="ai.cancel()"
         >
           AI 도우미가 안 돼도 공고 본문과 요구 역량은 그대로 보여 드려요.
         </AiStatus>
