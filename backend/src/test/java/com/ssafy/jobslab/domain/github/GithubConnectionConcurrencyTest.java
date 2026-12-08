@@ -179,4 +179,44 @@ class GithubConnectionConcurrencyTest {
         } finally { executor.shutdownNow(); }
     }
 
+    @Test void 탈퇴_처리_중인_회원의_연결_해제는_탈퇴가_끝난_뒤_401로_실패한다() throws Exception {
+        long owner = user();
+        connections.connect(owner, account(900_010));
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> withdrawal = holdOpen(executor, ready, release, () -> withdrawals.withdraw(owner, "password123"));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<?> disconnect = executor.submit(() -> connections.disconnect(owner));
+            assertBlocked(disconnect);
+            release.countDown();
+            withdrawal.get(5, TimeUnit.SECONDS);
+            assertThatThrownBy(() -> disconnect.get(5, TimeUnit.SECONDS)).isInstanceOf(ExecutionException.class).cause()
+                    .isInstanceOfSatisfying(ApiException.class, e -> { assertThat(e.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED); assertThat(e.getCode()).isEqualTo("UNAUTHORIZED"); });
+            assertThat(count("SELECT COUNT(*) FROM oauth_account WHERE user_id=?", owner)).isZero();
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
+    @Test void 연결_저장이_커밋되기_전에_탈퇴가_오면_탈퇴가_기다렸다가_오류_없이_끝나고_연결이_남지_않는다() throws Exception {
+        long owner = user();
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> connect = holdOpen(executor, ready, release, () -> connections.connect(owner, account(900_011)));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<?> withdrawal = executor.submit(() -> withdrawals.withdraw(owner, "password123"));
+            assertBlocked(withdrawal);
+            release.countDown();
+            connect.get(5, TimeUnit.SECONDS);
+            withdrawal.get(5, TimeUnit.SECONDS);
+            assertThat(count("SELECT COUNT(*) FROM oauth_account WHERE user_id=?", owner)).isZero();
+            // 같은 GitHub 계정은 탈퇴로 풀려 다른 회원이 바로 연결할 수 있다.
+            long other = user();
+            connections.connect(other, account(900_011));
+            assertThat(count("SELECT COUNT(*) FROM oauth_account WHERE user_id=?", other)).isEqualTo(1);
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
 }

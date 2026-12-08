@@ -33,6 +33,7 @@ import com.ssafy.jobslab.domain.experience.ExperienceService;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.CreatedShare;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareRequest;
 import com.ssafy.jobslab.domain.share.service.ShareService;
+import com.ssafy.jobslab.domain.share.service.SharedViewService;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
@@ -48,6 +49,7 @@ class ShareConcurrencyTest {
 
     @Autowired JdbcTemplate db;
     @Autowired ShareService shares;
+    @Autowired SharedViewService views;
     @Autowired ExperienceService experiences;
     @Autowired AnalysisService analyses;
     @Autowired WithdrawalService withdrawals;
@@ -169,6 +171,92 @@ class ShareConcurrencyTest {
             // 옛 행 1개는 회수, 새 행 2개는 열림. users 잠금이 둘을 차례로 처리해 FK 오류·교착이 없다
             assertThat(count("SELECT COUNT(*) FROM share_link WHERE owner_id=? AND revoked_at IS NOT NULL", owner)).isEqualTo(1);
             assertThat(count("SELECT COUNT(*) FROM share_link WHERE owner_id=? AND revoked_at IS NULL", owner)).isEqualTo(2);
+        } finally { executor.shutdownNow(); }
+    }
+
+    // ---- 탈퇴와 겹치는 경쟁의 나머지 (JL15 × 탈퇴) ----
+
+    @Test void 탈퇴_처리_중인_회원의_회수는_탈퇴가_끝난_뒤_401로_실패하고_공유_행이_남지_않는다() throws Exception {
+        long owner = user();
+        CreatedShare share = shares.create(owner, request(analysisOf(owner)));
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> withdrawal = holdOpen(executor, ready, release, () -> withdrawals.withdraw(owner, "password123"));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<?> revoke = executor.submit(() -> shares.revoke(owner, share.id()));
+            assertBlocked(revoke);
+            release.countDown();
+            withdrawal.get(5, TimeUnit.SECONDS);
+            assertApiError(revoke, HttpStatus.UNAUTHORIZED, "UNAUTHORIZED");
+            assertThat(count("SELECT COUNT(*) FROM share_link WHERE owner_id=?", owner)).isZero();
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
+    @Test void 만들기가_커밋되기_전에_탈퇴가_오면_탈퇴가_기다렸다가_오류_없이_끝나고_공유_행이_남지_않는다() throws Exception {
+        long owner = user();
+        long analysis = analysisOf(owner);
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> create = holdOpen(executor, ready, release, () -> shares.create(owner, request(analysis)));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<?> withdrawal = executor.submit(() -> withdrawals.withdraw(owner, "password123"));
+            assertBlocked(withdrawal); // 만들기가 users 행을 잠가 두었다
+            release.countDown();
+            create.get(5, TimeUnit.SECONDS);
+            withdrawal.get(5, TimeUnit.SECONDS); // 새 share_link 행 때문에 FK 오류가 나면 여기서 실패한다
+            assertThat(count("SELECT COUNT(*) FROM share_link WHERE owner_id=?", owner)).isZero();
+            assertThat(count("SELECT COUNT(*) FROM analysis_snapshot WHERE user_id=?", owner)).isZero();
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
+    @Test void 탈퇴가_커밋되기_전에_시작한_공개_조회는_열람_횟수_기록에서_기다렸다가_오류_없이_끝나고_커밋_뒤_링크는_404다() throws Exception {
+        long owner = user();
+        CreatedShare share = shares.create(owner, request(analysisOf(owner)));
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> withdrawal = holdOpen(executor, ready, release, () -> withdrawals.withdraw(owner, "password123"));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            // 공개 조회는 users 잠금에 끼지 않아 커밋된 옛 상태를 읽지만, 끝에서 share_link 행(탈퇴가 지우는 중)의 열람 횟수를 올리려 기다린다.
+            Future<?> view = executor.submit(() -> views.view(share.token()));
+            assertBlocked(view);
+            release.countDown();
+            withdrawal.get(5, TimeUnit.SECONDS);
+            assertThat(view.get(5, TimeUnit.SECONDS)).isNotNull(); // 지워진 행에 대한 UPDATE 는 0건일 뿐 오류가 아니다
+            assertThatThrownBy(() -> views.view(share.token())).isInstanceOfSatisfying(ApiException.class,
+                    e -> { assertThat(e.getStatus()).isEqualTo(HttpStatus.NOT_FOUND); assertThat(e.getCode()).isEqualTo("SHARE_NOT_FOUND"); });
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
+    @Test void 탈퇴와_공개_조회를_여러_번_동시에_겹쳐도_허용된_상태_코드만_나오고_끝나면_링크는_404다() throws Exception {
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            for (int round = 0; round < 5; round++) {
+                long owner = user();
+                CreatedShare share = shares.create(owner, request(analysisOf(owner)));
+                var start = new CountDownLatch(1);
+                Future<?> withdrawal = executor.submit(() -> { start.await(); withdrawals.withdraw(owner, "password123"); return null; });
+                Future<Object> view = executor.submit(() -> {
+                    start.await();
+                    try { return views.view(share.token()); }
+                    catch (ApiException e) { return e; }
+                });
+                start.countDown();
+                withdrawal.get(5, TimeUnit.SECONDS);
+                Object result = view.get(5, TimeUnit.SECONDS);
+                // 200(탈퇴 전에 읽음), 404(탈퇴 뒤), 410(읽는 사이 분석이 지워짐)만 허용한다. 500 이나 FK 오류는 실패다.
+                if (result instanceof ApiException e) {
+                    assertThat(e.getStatus()).isIn(HttpStatus.NOT_FOUND, HttpStatus.GONE);
+                }
+                assertThat(count("SELECT COUNT(*) FROM share_link WHERE owner_id=?", owner)).isZero();
+                assertThatThrownBy(() -> views.view(share.token())).isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+            }
         } finally { executor.shutdownNow(); }
     }
 
