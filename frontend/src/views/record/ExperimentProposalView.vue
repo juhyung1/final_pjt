@@ -64,7 +64,7 @@ const {
             </option>
           </BaseSelect>
         </div>
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <div class="flex min-w-40 flex-1 flex-col gap-1">
           <p class="text-xs font-semibold text-ink-muted">기준</p>
           <p class="text-body-md font-semibold text-ink">{{ basis }}</p>
         </div>

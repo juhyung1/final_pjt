@@ -36,7 +36,7 @@ const action = computed(() => {
 
 <template>
   <article
-    class="flex items-center gap-6 rounded-lg border border-border bg-neutral-0 p-6 transition duration-fast ease-out-soft hover:-translate-y-0.5 hover:shadow-sm"
+    class="flex flex-col items-start gap-6 rounded-lg border border-border bg-neutral-0 p-6 transition duration-fast ease-out-soft hover:-translate-y-0.5 hover:shadow-sm sm:flex-row sm:items-center"
   >
     <span class="shrink-0 rounded-md bg-primary-50 p-3 text-body-md font-bold text-primary-800">
       {{ statusInfo(item.status).label }}
