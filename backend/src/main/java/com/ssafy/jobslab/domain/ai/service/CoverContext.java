@@ -20,7 +20,7 @@ import com.ssafy.jobslab.domain.posting.mapper.PostingMapper;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
- * S-35 자소서 초안·첨삭이 같이 쓰는 입력: 공고 제목·회사·직무, 승인된 요구 역량(최대 20개), 내 최근 경험(15건, 산출물 링크 제외).
+ * S-35 자소서 초안·첨삭이 같이 쓰는 입력: 공고 제목·회사·직무, 승인된 요구 역량(최대 20개), 내 경험(기본은 최근 15건, 화면에서 고른 id 가 오면 그중 내 것만 최대 15건, 산출물 링크 제외).
  * POSTING_HELPER 와 같은 범위·건수 규칙이다. 공고 본문과 요구의 인용 문장은 보내지 않는다.
  */
 @Component
@@ -63,13 +63,33 @@ public class CoverContext {
 
 	/** 초안은 경험이 하나도 없으면 쓸 근거가 없어서 409 COVER_EXPERIENCE_EMPTY. */
 	public void requireExperience(long userId) {
-		if (aiJobMapper.findRecentExperiencesForHelper(userId, 1).isEmpty()) {
+		requireExperience(userId, null);
+	}
+
+	/** experienceIds 가 null 이면 최근 경험, 있으면 그중 내 경험만 센다. 걸러서 0건이면 409 COVER_EXPERIENCE_EMPTY. */
+	public void requireExperience(long userId, List<Long> experienceIds) {
+		if (loadExperiences(userId, experienceIds, 1).isEmpty()) {
 			throw new ApiException(HttpStatus.CONFLICT, "COVER_EXPERIENCE_EMPTY",
 					"경험 기록이 있어야 자소서 초안을 만들 수 있어요. 경험을 먼저 기록해 주세요.");
 		}
 	}
 
+	/** experienceIds 가 null 이면 최근 15건, 있으면 그중 내 경험만 같은 최근 순으로 최대 15건. 비어 있으면 DB 를 부르지 않는다. */
+	private List<HelperExperienceRow> loadExperiences(long userId, List<Long> experienceIds, int limit) {
+		if (experienceIds == null) {
+			return aiJobMapper.findRecentExperiencesForHelper(userId, limit);
+		}
+		if (experienceIds.isEmpty()) {
+			return List.of();
+		}
+		return aiJobMapper.findSelectedExperiencesForHelper(userId, experienceIds, limit);
+	}
+
 	public Data build(long userId, long postingId) {
+		return build(userId, postingId, null);
+	}
+
+	public Data build(long userId, long postingId, List<Long> experienceIds) {
 		HelperPostingRow posting = requireUsablePosting(postingId);
 		List<RequirementRow> requirements = postingMapper.findRequirements(List.of(postingId));
 		List<RequirementRow> shown = requirements.stream()
@@ -94,7 +114,7 @@ public class CoverContext {
 			reqData.add(m);
 		}
 
-		List<HelperExperienceRow> experiences = aiJobMapper.findRecentExperiencesForHelper(userId,
+		List<HelperExperienceRow> experiences = loadExperiences(userId, experienceIds,
 				PostingHelperPrompt.MAX_EXPERIENCES);
 		Map<Long, List<String>> competencyNames = experiences.isEmpty() ? Map.of()
 				: aiJobMapper.findExperienceCompetencyNames(experiences.stream().map(HelperExperienceRow::id).toList())
@@ -123,7 +143,21 @@ public class CoverContext {
 		postingData.put("company", posting.company());
 		postingData.put("jobRole", posting.jobRoleName());
 		return new Data(postingId, postingData, shown, reqData, expData, requirementNames, experienceTitles, readable,
-				Set.copyOf(postingMapper.findEvidencedCompetencyIds(userId)));
+				evidencedCompetencies(userId, experienceIds, experiences));
+	}
+
+	/**
+	 * '내 경험에 있는 역량'(첨삭의 hasExperience 등). 고른 경험이 없으면(null) 내 경험 전체, 있으면 모델에 보내는 고른 경험의 역량만 센다.
+	 * 뺀 경험이 근거로 계속 쓰이지 않게 한다.
+	 */
+	private Set<Long> evidencedCompetencies(long userId, List<Long> experienceIds, List<HelperExperienceRow> experiences) {
+		if (experienceIds == null) {
+			return Set.copyOf(postingMapper.findEvidencedCompetencyIds(userId));
+		}
+		if (experiences.isEmpty()) {
+			return Set.of();
+		}
+		return Set.copyOf(aiJobMapper.findCompetencyIdsOfExperiences(experiences.stream().map(HelperExperienceRow::id).toList()));
 	}
 
 	static String requirementName(RequirementRow r) {

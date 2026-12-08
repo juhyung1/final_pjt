@@ -26,6 +26,7 @@ public final class CoverRequests {
 	public static final int MIN_LIMIT = 100;
 	public static final int MAX_LIMIT = 2000;
 	public static final int MAX_TEXT_CHARS = 3000;
+	public static final int MAX_EXPERIENCE_IDS = 50;
 
 	private CoverRequests() {
 	}
@@ -57,31 +58,73 @@ public final class CoverRequests {
 		return out;
 	}
 
-	/** 같은 문항·글자 수·글이면 같은 값. 같은 키로 다른 요청을 보내는 것을 가려내는 데 쓴다. */
-	public static String hash(ObjectMapper objectMapper, List<CoverQuestion> questions) {
-		return AiJobRunner.sha256(objectMapper.writeValueAsString(questions));
+	/**
+	 * 화면에서 고른 경험 id 를 검사하고 정렬·중복 제거한 새 목록을 돌려준다. null(안 보냄)이면 null 그대로 두어 최근 경험을 쓴다.
+	 * null 원소·0 이하 id 가 있거나 {@value #MAX_EXPERIENCE_IDS}개를 넘으면 400 COVER_EXPERIENCES_INVALID. 중복은 하나로 합친다.
+	 */
+	public static List<Long> normalizeExperienceIds(List<Long> experienceIds) {
+		if (experienceIds == null) {
+			return null;
+		}
+		if (experienceIds.size() > MAX_EXPERIENCE_IDS || experienceIds.stream().anyMatch(id -> id == null || id <= 0)) {
+			throw bad("COVER_EXPERIENCES_INVALID", "사용할 경험 목록이 올바르지 않아요.");
+		}
+		return experienceIds.stream().distinct().sorted().toList();
 	}
 
-	/** ai_result 에 둘 작업 입력. */
-	public static String payload(ObjectMapper objectMapper, List<CoverQuestion> questions) {
+	/** 같은 문항·글자 수·글이면 같은 값. 같은 키로 다른 요청을 보내는 것을 가려내는 데 쓴다. */
+	public static String hash(ObjectMapper objectMapper, List<CoverQuestion> questions) {
+		return hash(objectMapper, questions, null);
+	}
+
+	/**
+	 * 고른 경험까지 포함한 값. experienceIds 가 null 이면 문항만 해시해서 예전 작업의 값과 같다.
+	 * 목록은 normalizeExperienceIds 를 거친(정렬·중복 제거) 것이어야 순서와 상관없이 같은 값이 된다.
+	 */
+	public static String hash(ObjectMapper objectMapper, List<CoverQuestion> questions, List<Long> experienceIds) {
+		if (experienceIds == null) {
+			return AiJobRunner.sha256(objectMapper.writeValueAsString(questions));
+		}
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("questions", questions);
+		body.put("experienceIds", experienceIds);
+		return AiJobRunner.sha256(objectMapper.writeValueAsString(body));
+	}
+
+	/** ai_result 에 둘 작업 입력. experienceIds 는 null 이 아닐 때만 넣는다. */
+	public static String payload(ObjectMapper objectMapper, List<CoverQuestion> questions, List<Long> experienceIds) {
 		Map<String, Object> input = new LinkedHashMap<>();
-		input.put("requestHash", hash(objectMapper, questions));
+		input.put("requestHash", hash(objectMapper, questions, experienceIds));
 		input.put("questions", questions);
+		if (experienceIds != null) {
+			input.put("experienceIds", experienceIds);
+		}
 		return objectMapper.writeValueAsString(Map.of("input", input));
 	}
 
+	/** 읽어 온 작업 입력. experienceIds 가 null 이면 최근 경험을 쓴다(칸이 없던 이전 입력도 null). */
+	public record Input(List<CoverQuestion> questions, List<Long> experienceIds) {
+	}
+
 	/** 작업 입력을 읽는다. 입력이 없으면(이미 결과로 덮였거나 지워짐) null. */
-	public static List<CoverQuestion> readQuestions(ObjectMapper objectMapper, String body) {
+	public static Input readInput(ObjectMapper objectMapper, String body) {
 		JsonNode input = AiJobService.readBody(objectMapper, body).get("input");
 		if (input == null || !input.has("questions")) {
 			return null;
 		}
-		List<CoverQuestion> out = new ArrayList<>();
+		List<CoverQuestion> questions = new ArrayList<>();
 		for (JsonNode q : input.get("questions")) {
-			out.add(new CoverQuestion(q.get("question").asString(), q.get("limit").asInt(),
+			questions.add(new CoverQuestion(q.get("question").asString(), q.get("limit").asInt(),
 					q.hasNonNull("text") ? q.get("text").asString() : null));
 		}
-		return out;
+		List<Long> experienceIds = null;
+		if (input.hasNonNull("experienceIds")) {
+			experienceIds = new ArrayList<>();
+			for (JsonNode id : input.get("experienceIds")) {
+				experienceIds.add(id.asLong());
+			}
+		}
+		return new Input(questions, experienceIds);
 	}
 
 	/** 저장된 입력이나 결과에 적힌 요청 해시. 없으면 null. */

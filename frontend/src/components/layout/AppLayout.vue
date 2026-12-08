@@ -21,13 +21,21 @@ const auth = useAuthStore()
 
 // meta.stickyBar 인 화면(긴 폼)은 제출 버튼 줄(BaseStickyActions)이 모바일 화면 아래에 붙으므로 하단 탭바를 숨긴다.
 const hasTabBar = computed(() => auth.isLoggedIn && route.meta.stickyBar !== true)
-// 하단 탭바(fixed, h-16)에 키보드 포커스가 가려지지 않게 한다(WCAG 2.4.11).
-// 스크롤하는 쪽은 문서(html)라서 scroll-padding 을 html 에 줘야 하고, 본문 pb-16 과 같은 조건(모바일·로그인·탭바가 보이는 화면)으로 켠다.
+// 고정 헤더·하단 탭바에 키보드 포커스가 가려지지 않게 한다(WCAG 2.4.11).
+// 스크롤하는 쪽은 문서(html)라서 scroll-padding 을 html 에 줘야 한다. #hash 이동·scrollIntoView 에도 같이 적용된다.
+// - 상단: AppHeader(sticky, min-h-14 md:min-h-18)와 같은 높이. 헤더를 그리는 화면(landing 이 아닌 화면)에서만 켠다.
+// - 하단: 탭바(fixed, h-16). 본문 pb-16 과 같은 조건(모바일·로그인·탭바가 보이는 화면)으로 켠다.
+const HEADER_SCROLL_PADDING = ['scroll-pt-14', 'md:scroll-pt-18']
 const TAB_BAR_SCROLL_PADDING = 'max-md:scroll-pb-16'
 watchEffect(() => {
-  document.documentElement.classList.toggle(TAB_BAR_SCROLL_PADDING, hasTabBar.value)
+  const html = document.documentElement
+  const hasHeader = route.meta.layout !== 'landing'
+  for (const name of HEADER_SCROLL_PADDING) html.classList.toggle(name, hasHeader)
+  html.classList.toggle(TAB_BAR_SCROLL_PADDING, hasTabBar.value)
 })
-onBeforeUnmount(() => document.documentElement.classList.remove(TAB_BAR_SCROLL_PADDING))
+onBeforeUnmount(() =>
+  document.documentElement.classList.remove(...HEADER_SCROLL_PADDING, TAB_BAR_SCROLL_PADDING),
+)
 
 // 새 화면이 들어오면 스크롤 복원에 알리고, 본문 제목으로 초점을 옮긴다(낭독기가 새 화면 제목을 읽는다).
 function onRouteEntered() {

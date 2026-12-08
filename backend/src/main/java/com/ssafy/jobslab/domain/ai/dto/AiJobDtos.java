@@ -13,10 +13,12 @@ public final class AiJobDtos {
 
 	/**
 	 * feature 는 BRIEFING(snapshotId)·EXPERIMENT(snapshotId?·jobRoleId)·RETRO(experimentId)·POSTING_HELPER(postingId)·
-	 * COVER_DRAFT(postingId·questions)·COVER_REVIEW(postingId·questions, 문항마다 text)·SKILL_TAG(experienceId)를 받는다.
+	 * COVER_DRAFT(postingId·questions·experienceIds?)·COVER_REVIEW(postingId·questions, 문항마다 text, experienceIds?)·
+	 * SKILL_TAG(experienceId)를 받는다. experienceIds 는 자소서에서 쓸 경험 id(선택)이고 다른 feature 는 무시한다.
 	 */
 	public record CreateRequest(@NotBlank String feature, Long snapshotId, Long jobRoleId, Long experimentId,
-			Long postingId, java.util.List<CoverQuestion> questions, Long experienceId) {
+			Long postingId, java.util.List<CoverQuestion> questions, Long experienceId,
+			java.util.List<Long> experienceIds) {
 	}
 
 	/** S-35 자소서 문항 한 개. text 는 첨삭(COVER_REVIEW)에서 사용자가 쓴 글이다. 초안(COVER_DRAFT)은 쓰지 않는다. */

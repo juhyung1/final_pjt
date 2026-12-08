@@ -50,6 +50,14 @@
     UPDATE ai_job SET status = #{to}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id} AND status = #{from}
   </update>
 
+  <select id="findMaxJobId" resultType="long">
+    SELECT COALESCE(MAX(id), 0) FROM ai_job
+  </select>
+
+  <select id="findJobIdsByStatusUpTo" resultType="long">
+    SELECT id FROM ai_job WHERE status = #{status} AND id &lt;= #{maxId} ORDER BY id
+  </select>
+
   <update id="updateInput">
     UPDATE ai_job SET input_hash = #{inputHash}, prompt_version = #{promptVersion}, model = #{model},
       updated_at = CURRENT_TIMESTAMP
@@ -210,6 +218,20 @@
   <select id="findRecentExperiencesForHelper" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperExperienceRow">
     SELECT id, done_date, type, task FROM experience
     WHERE user_id = #{userId} ORDER BY done_date DESC, id DESC LIMIT #{limit}
+  </select>
+
+  <!-- 자소서가 고른 경험만. 남의 것·지운 것은 조건에서 빠진다. 정렬·건수는 위와 같다. ids 는 비어 있지 않아야 한다 -->
+  <select id="findSelectedExperiencesForHelper" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperExperienceRow">
+    SELECT id, done_date, type, task FROM experience
+    WHERE user_id = #{userId}
+      AND id IN <foreach collection="experienceIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY done_date DESC, id DESC LIMIT #{limit}
+  </select>
+
+  <!-- 자소서가 고른 경험의 역량만 '내 경험에 있는 역량'으로 센다. ids 는 비어 있지 않아야 한다 -->
+  <select id="findCompetencyIdsOfExperiences" resultType="long">
+    SELECT DISTINCT competency_id FROM experience_competency
+    WHERE experience_id IN <foreach collection="experienceIds" item="id" open="(" separator="," close=")">#{id}</foreach>
   </select>
 
   <select id="findExperienceCompetencyNames" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperCompetencyRow">

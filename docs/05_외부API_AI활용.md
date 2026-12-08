@@ -49,15 +49,15 @@
 | 우선순위 | 원본 심화 → 팀 필수 | 원본 심화 → 팀 필수 | 팀 필수 | 12/04 회의 추가 기능 | 12/04 회의 추가 기능 | 여유 시 기능 |
 | 담당 | API 임주형 · 화면 유예린 | API 임주형 · 화면 유예린 | API 임주형 · 화면 이인지 (A-01)·임주형 (A-02) | API·화면 임주형 | API·화면 임주형 | WBS 담당 유예린, 구현 기록 이인지 |
 | 화면 | S-10 | S-12, S-15 | A-01, A-02 | S-20 | S-35 | S-07 경험 기록 작성·수정의 AI 역량 추천 |
-| 호출 | `POST /api/ai-jobs` (`feature=BRIEFING`) | `POST /api/ai-jobs` (`feature=EXPERIMENT`, `feature=RETRO`) | `POST /api/admin/postings/{id}/extract` (`feature=EXTRACT`) | `POST /api/ai-jobs` (`feature=POSTING_HELPER`, `postingId`) | `POST /api/ai-jobs` (`feature=COVER_DRAFT` 또는 `COVER_REVIEW`, `postingId`, `questions`) | `POST /api/ai-jobs` (`feature=SKILL_TAG`, `experienceId`) |
-| 입력 | 선택 기간, 서버가 계산한 두 축 점수·표본 수, 경험·체크인 ID, 선택 직무의 검수된 공고 문장 | 선택 직무의 점수·보류 이유·근거, 가용 시간, 프로필의 학습 단계·프로젝트 정보, 이전 실험. 회고 코칭은 실험 계획·실제 회고·점수 변화·새 근거를 쓴다 | 공고 제목·회사·직무·본문, 팀 역량 사전 | 공고 제목·회사·직무, 승인된 요구 역량(이름·인용), 내 경험 15건(링크 제외), 서버가 계산한 공백 역량. 공고 본문은 보내지 않는다. 평가용 공고는 평가가 끝날 때까지 막는다 | 공고 제목·회사·직무, 승인된 요구 역량(이름·필수/우대, 인용 없음), 내 경험 15건(링크 제외), 사용자가 넣은 문항(최대 3개)·문항별 글자 수 제한. 첨삭은 문항별 사용자 글(최대 3000자)과 서버가 찾은 글에 나오지 않는 요구. 공고 본문과 다른 사람의 자소서는 보내지 않는다. 평가용 공고는 평가가 끝날 때까지 막는다 | 내 경험 한 건의 종류(`type`)와 내용(`task`, 2000자까지), 역량 사전 전체(id·이름, 시드 25개). 산출물 링크·날짜·이름·아이디·닉네임은 보내지 않는다 |
+| 호출 | `POST /api/ai-jobs` (`feature=BRIEFING`) | `POST /api/ai-jobs` (`feature=EXPERIMENT`, `feature=RETRO`) | `POST /api/admin/postings/{id}/extract` (`feature=EXTRACT`) | `POST /api/ai-jobs` (`feature=POSTING_HELPER`, `postingId`) | `POST /api/ai-jobs` (`feature=COVER_DRAFT` 또는 `COVER_REVIEW`, `postingId`, `questions`, `experienceIds`(선택)) | `POST /api/ai-jobs` (`feature=SKILL_TAG`, `experienceId`) |
+| 입력 | 선택 기간, 서버가 계산한 두 축 점수·표본 수, 경험·체크인 ID, 선택 직무의 검수된 공고 문장 | 선택 직무의 점수·보류 이유·근거, 가용 시간, 프로필의 학습 단계·프로젝트 정보, 이전 실험. 회고 코칭은 실험 계획·실제 회고·점수 변화·새 근거를 쓴다 | 공고 제목·회사·직무·본문, 팀 역량 사전 | 공고 제목·회사·직무, 승인된 요구 역량(이름·인용), 내 경험 15건(링크 제외), 서버가 계산한 공백 역량. 공고 본문은 보내지 않는다. 평가용 공고는 평가가 끝날 때까지 막는다 | 공고 제목·회사·직무, 승인된 요구 역량(이름·필수/우대, 인용 없음), 내 경험(사용자가 고른 경험만, 고르지 않으면 최근 15건, 링크 제외), 사용자가 넣은 문항(최대 3개)·문항별 글자 수 제한. 첨삭은 문항별 사용자 글(최대 3000자)과 서버가 찾은 글에 나오지 않는 요구. 공고 본문과 다른 사람의 자소서는 보내지 않는다. 평가용 공고는 평가가 끝날 때까지 막는다 | 내 경험 한 건의 종류(`type`)와 내용(`task`, 2000자까지), 역량 사전 전체(id·이름, 시드 25개). 산출물 링크·날짜·이름·아이디·닉네임은 보내지 않는다 |
 | 출력 | 직무별 요약, 해본 일과 선호의 일치·불일치, 근거 없는 요구 역량, 확인 질문, 근거 ID | 실험 1\~2개(추천 이유, 예상 시간, 결과물, 완료 조건, 회고 질문). 회고 후에는 전후 근거와 다음 행동 | 정규화한 기술명, 필수·우대·미표기, 원문 인용 문장 | 공고 한 줄 요약, 예상 면접 질문 3~5개(요구 근거, 내 경험 근거, 답변 힌트), 공백 역량 최대 3개와 역량별 한 문장 | 초안: 문항별 문단(근거 경험 id, 보여 주려는 공고 요구 id). 첨삭: 빠진 요구마다 한 문장, 근거 없어 보이는 주장(인용·이유·이어 쓸 경험), 문항별 고칠 제안 1~3개 | 경험에서 드러난 역량 최대 3개(역량 id, 수준 1·2, 이유 한 문장) |
 | 서버 검증 | 출력 구조와 근거 ID를 검사한다. 서버가 제공한 근거만 허용한다. 주장에 적힌 점수와 해석의 정확성은 사람이 원문·점수표와 대조한다 | 가용 시간을 넘는 제안, 결과물·완료 조건이 없는 제안은 검증 실패로 처리한다. 제안과 수락한 계획을 구분해 저장한다 | 인용 위치를 원문에서 확인한다. 유효한 인용이 있는 항목은 운영자가 검수한다 | 요구·경험 근거 ID를 입력에 준 것만 허용한다. 공백 역량은 서버가 정하고 AI는 문장만 쓴다. 입력 텍스트에 없는 수(id·날짜 안 숫자 제외)는 검증 실패로 처리한다 | 근거 id를 입력에 준 것만 허용한다. 초안은 글자 수가 한도의 105%를 넘으면, 문항에 경험 근거 문단이 없으면 실패한다(경험 근거 없는 문단은 빼지 않고 표시). 첨삭은 인용이 사용자 글에 그대로 있어야 하고 빠진 요구는 서버가 정한다. 입력 텍스트에 없는 수(id·날짜 안 숫자 제외)는 실패 | 사전에 없는 역량 id·중복·1과 2가 아닌 수준은 버리고, 하나도 안 남으면 1회 재호출 뒤 실패한다. 추천에 경험 `revision`을 적어 경험이 고쳐지면 수락을 막는다(409) |
 | 사람이 하는 일 | 문장별 근거를 열어 확인한다 | 제안을 수정해 수락한다 | 운영자가 승인·수정·제외한다 | 질문·힌트의 근거 요구와 경험을 열어 확인한다 | 근거 경험을 열어 문단이 내 경험과 맞는지 확인하고 고쳐 쓴다. 고친 글은 저장되지 않는다(복사) | 추천을 수락해야 경험의 역량 태그가 된다. 거절할 수 있다 |
 
 ### 2.2 공통 규칙
 
-- AI 작업은 접수(202) 후 프론트가 2초 간격으로 `GET /api/ai-jobs/{id}`를 조회한다. 최대 60초까지 기다린다. AI 작업 결과에는 SSE를 쓰지 않는다. 알림(JL21, AI 작업 완료 알림 포함)은 서버에 SSE 스트림(`GET /api/notifications/stream`)이 있고, 화면은 지금 60초 간격으로 안 읽은 알림 수를 조회한다(SSE 연결은 동결 뒤 검토).
+- AI 작업은 접수(202) 후 프론트가 2초 간격으로 `GET /api/ai-jobs/{id}`를 조회한다. 최대 60초까지 기다린다. AI 작업 결과에는 SSE를 쓰지 않는다. 서버가 다시 시작되면 실행 중이던 작업이 멈춘 채 남으므로, 서버가 뜰 때(요청을 받기 전) 남은 `PENDING`·`RUNNING` 작업을 `FAILED`(`error.code` `AI_JOB_INTERRUPTED`)로 바꾸고 실패 알림을 보낸다. 사용자는 `POST /api/ai-jobs/{id}/retry`로 다시 시도하고, 서버가 자동으로 다시 실행하지는 않는다. 하루 한도는 그대로다(작업 행 수로 세므로 실패한 작업도 센다). `app.ai.recover-on-startup=false`로 끈다. 알림(JL21, AI 작업 완료 알림 포함)은 서버에 SSE 스트림(`GET /api/notifications/stream`)이 있고, 화면은 지금 60초 간격으로 안 읽은 알림 수를 조회한다(SSE 연결은 동결 뒤 검토).
 - 작업 상태는 `PENDING`, `RUNNING`, `SUCCEEDED`, `FAILED`다. 실패하면 `POST /api/ai-jobs/{id}/retry`로 다시 요청한다.
 - 근거 ID 검증에 실패하면 1회 재시도한 뒤 `FAILED`로 바꾼다. 실패해도 규칙 점수와 기존 기록은 그대로 보여 준다.
 - 분석·AI 요청·실험 수락은 `Idempotency-Key`로 중복을 막는다. 서버는 UUID 형식을 검사하지 않고, AI 요청·실험 수락은 1~200자가 아니면(빈 값 포함) 400 `INVALID_IDEMPOTENCY_KEY`다. 헤더가 없으면 AI 요청은 서버가 키를 만들고, 실험 수락은 제안 하나에 실험 하나만 생기며, 분석 요청은 중복 방지 없이 새로 만든다. 호출 한도를 넘으면 429를 돌려준다. [API 명세](직무실험실_API명세_초안_v1.3.md)
@@ -493,7 +493,7 @@ questions 는 3~5개.
 | 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 8000(답이 문항 3개 × 2000자까지 길어질 수 있어서 이 기능만 올렸다), 도구 없음 |
 | 코드 | [CoverDraftPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/CoverDraftPrompt.java) · [CoverDraftValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/CoverDraftValidator.java) · [CoverContext.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/CoverContext.java) |
 | 변경 이력 | 2026-12-04 v1 ([결정 기록](juhyung1/decisions/2026-12-04-C1C2-자소서-초안-첨삭.md)). 첨삭(3.7)과 feature를 나눴다 |
-| 호출 | `POST /api/ai-jobs` `{feature: "COVER_DRAFT", postingId, questions: [{question, limit}]}`. 회원만, 하루 한도 20회에 센다. 같은 공고·같은 문항이면 입력 해시로 만든 `Idempotency-Key`로 이전 결과를 쓰고 "다시 만들기"는 새 키를 쓴다. 문항·글자 수 제한은 작업을 만들 때 `ai_result`에 `validated=false`로 두고 성공하면 결과로 덮는다(새 테이블 없음) |
+| 호출 | `POST /api/ai-jobs` `{feature: "COVER_DRAFT", postingId, questions: [{question, limit}], experienceIds?}`. 회원만, 하루 한도 20회에 센다. `experienceIds`(선택)는 화면에서 고른 경험 id로, 주면 내 경험 중 그 id만 최근 순으로 최대 15건 쓰고 남의 경험·지운 경험 id는 조용히 뺀다. 안 주면 최근 15건을 쓴다. null 원소·0 이하 id·51개 이상이면 400 `COVER_EXPERIENCES_INVALID`, 중복은 하나로 합친다. 걸러서 0건이면 409 `COVER_EXPERIENCE_EMPTY`다. 같은 공고·같은 문항·같은 경험 선택이면 입력 해시로 만든 `Idempotency-Key`로 이전 결과를 쓰고 "다시 만들기"는 새 키를 쓴다. 같은 키로 다른 경험 선택을 보내면 409 `IDEMPOTENCY_KEY_REUSED`다. 문항·글자 수 제한은 작업을 만들 때 `ai_result`에 `validated=false`로 두고 성공하면 결과로 덮는다(새 테이블 없음) |
 
 시스템 프롬프트:
 
@@ -525,8 +525,9 @@ questions 는 3~5개.
 |---|---|
 | `posting` | `{title, company, jobRole}` (공고 본문과 사용자 정보 없음) |
 | `requirements` | 승인된 요구 역량 최대 20개 `[{id: "REQ-n", name, competency, type}]`. 필수 → 우대 → 구분 없음 순. 인용 문장은 보내지 않는다 |
-| `experiences` | 내 최근 경험 15건 `[{id: "EXP-n", date, type, title, competencies}]`. 제목은 200자에서 자르고 산출물 링크는 보내지 않는다 |
+| `experiences` | 사용자가 고른 내 경험(고르지 않으면 최근 경험) 최대 15건 `[{id: "EXP-n", date, type, title, competencies}]`. 제목은 200자에서 자르고 산출물 링크는 보내지 않는다 |
 | `questions` | 사용자가 넣은 문항 `[{no, question, limit}]`. 문항 1~3개, 문항 1~200자, `limit` 100~2000 |
+| `experienceIds`(요청 필드, 선택) | 사용자가 "사용할 경험"에 남긴 경험 id. 모델에는 보내지 않고 `experiences`에 넣을 경험을 가린다. 규칙은 위 호출 줄과 같다. 작업을 만들 때 `ai_result` 입력에 두고(없으면 칸을 넣지 않는다) 해시에 포함한다 |
 
 출력 스키마:
 
@@ -552,7 +553,7 @@ questions 는 3~5개.
 | 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 3000, 도구 없음 |
 | 코드 | [CoverReviewPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/CoverReviewPrompt.java) · [CoverReviewValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/CoverReviewValidator.java) · [CoverChecks.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/CoverChecks.java) |
 | 변경 이력 | 2026-12-04 v1 ([결정 기록](juhyung1/decisions/2026-12-04-C1C2-자소서-초안-첨삭.md)) |
-| 호출 | `POST /api/ai-jobs` `{feature: "COVER_REVIEW", postingId, questions: [{question, limit, text}]}`. 회원만, 하루 한도 20회에 센다. 키·입력 보관은 3.6과 같다. 사용자가 쓴 글은 서버에 따로 저장하지 않는다(실패한 작업에는 재시도를 위해 입력이 남는다) |
+| 호출 | `POST /api/ai-jobs` `{feature: "COVER_REVIEW", postingId, questions: [{question, limit, text}], experienceIds?}`. 회원만, 하루 한도 20회에 센다. 키·입력 보관·`experienceIds`(선택) 규칙은 3.6과 같다. 걸러서 0건이어도 첨삭은 진행한다(경험 없이 글만 본다). 사용자가 쓴 글은 서버에 따로 저장하지 않는다(실패한 작업에는 재시도를 위해 입력이 남는다) |
 
 시스템 프롬프트:
 
@@ -583,7 +584,7 @@ questions 는 3~5개.
 
 | 필드 | 내용 |
 |---|---|
-| `posting`·`requirements`·`experiences` | 3.6과 같다 |
+| `posting`·`requirements`·`experiences` | 3.6과 같다(`experiences`는 `experienceIds`를 주면 그 경험만) |
 | `missing` | 서버가 정한 글에 나오지 않는 공고 요구 최대 5개 `[{id: "REQ-n", name, type, hasExperience}]`. 요구의 기술 이름·별칭(없으면 역량 이름)이 사용자 글에 글자로 나오지 않으면 빠진 것(영문은 단어 경계, 한글은 공백을 빼고 비교, 대소문자 무시). 필수 → 우대 순, 같은 이름은 한 번. `hasExperience`는 그 요구의 역량 태그가 내 경험에 있는지 |
 | `answers` | `[{no, question, limit, text}]`. `text`는 사용자가 쓴 글(1~3000자) |
 

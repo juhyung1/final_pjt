@@ -246,7 +246,8 @@ public class AiJobService {
 
 	/**
 	 * S-35 공고 맞춤 자소서 초안(COVER_DRAFT, C1)과 첨삭(COVER_REVIEW, C2). 회원 본인 경험만 쓰고 하루 한도에 센다.
-	 * 문항 수·길이·글자 수 제한을 서버가 검사한다(400). 평가용(EVAL) 공고는 409 EVAL_POSTING_LOCKED, 승인된 요구가 없으면
+	 * 문항 수·길이·글자 수 제한을 서버가 검사한다(400). 화면에서 고른 경험 id(experienceIds, 선택)가 오면 그중 내 경험만 쓰고
+	 * (목록이 잘못되면 400 COVER_EXPERIENCES_INVALID), 안 오면 최근 경험 15건을 쓴다. 평가용(EVAL) 공고는 409 EVAL_POSTING_LOCKED, 승인된 요구가 없으면
 	 * 409 POSTING_REQUIREMENTS_EMPTY, 초안은 경험이 없으면 409 COVER_EXPERIENCE_EMPTY.
 	 * 같은 Idempotency-Key 를 같은 공고·같은 입력에 다시 쓰면 처음 작업을, 다른 공고나 다른 입력에 쓰면 409 를 준다.
 	 * 입력(문항·사용자의 글)은 ai_job 에 칸이 없어서 만들 때 ai_result(validated=false)에 두고, 성공하면 결과로 덮어쓴다.
@@ -259,7 +260,8 @@ public class AiJobService {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "POSTING_REQUIRED", "자소서를 쓸 공고(postingId)를 골라 주세요.");
 		}
 		List<CoverQuestion> questions = CoverRequests.normalize(review, request.questions());
-		String requestHash = CoverRequests.hash(objectMapper, questions);
+		List<Long> experienceIds = CoverRequests.normalizeExperienceIds(request.experienceIds());
+		String requestHash = CoverRequests.hash(objectMapper, questions, experienceIds);
 		String storedKey = storedKey(userId, idempotencyKey);
 		JobRow existing = aiJobMapper.findJobByKey(storedKey).orElse(null);
 		if (existing != null) {
@@ -267,11 +269,11 @@ public class AiJobService {
 		}
 		coverContext.requireUsablePosting(postingId);
 		if (!review) {
-			coverContext.requireExperience(userId);
+			coverContext.requireExperience(userId, experienceIds);
 		}
 		JobInsert insert = new JobInsert(userId, null, null, feature, storedKey,
 				review ? CoverReviewPrompt.VERSION : CoverDraftPrompt.VERSION, properties.model()).withPostingId(postingId);
-		String payload = CoverRequests.payload(objectMapper, questions);
+		String payload = CoverRequests.payload(objectMapper, questions, experienceIds);
 		try {
 			transaction.executeWithoutResult(status -> {
 				insertWithinDailyLimit(userId, insert);
