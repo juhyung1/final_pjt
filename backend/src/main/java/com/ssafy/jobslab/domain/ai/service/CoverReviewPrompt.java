@@ -27,7 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class CoverReviewPrompt {
 
-	public static final String VERSION = "cover-review-v1";
+	public static final String VERSION = "cover-review-v2";
 
 	static final int MAX_MISSING = 5;
 
@@ -44,7 +44,8 @@ public class CoverReviewPrompt {
 			   기간, 사용 기술을 말하는 문장을 고른다. quote 에는 그 문장을 지원자의 글에서 한 글자도 바꾸지 말고 그대로 복사하고, no 에는 그 글의
 			   문항 번호를 쓴다. reason 에는 왜 근거가 없어 보이는지 한 문장으로 쓴다. 그 문장과 이어질 수 있는 경험이 있으면 experienceIds 에
 			   그 id(EXP-로 시작)를 넣고, 없으면 빈 배열로 둔다. 근거 없는 주장이 없으면 빈 배열로 둔다. 일반적인 다짐이나 지원 동기는 고르지 않는다.
-			5. suggestions 는 문항마다 고칠 제안을 1~3개 쓴다. 제안마다 no 와 text 를 쓴다. 입력에 없는 숫자와 사실을 만들지 않는다.
+			5. suggestions 는 문항마다 고칠 제안을 1~3개 쓴다. 제안마다 no 와 text 를 쓴다. no 는 제안의 순번이 아니라 그 제안이 고치는
+			   문항의 번호다(문항이 1개면 제안이 여러 개여도 no 는 모두 1이다). 입력에 없는 숫자와 사실을 만들지 않는다.
 			6. 합격 가능성이나 점수를 말하지 않는다. 사람 이름, 연락처는 쓰지 않는다.
 			7. 한국어 존댓말로, 문장 하나는 100자 이내로 쓴다.
 
@@ -73,8 +74,9 @@ public class CoverReviewPrompt {
 			Set<java.math.BigDecimal> allowedNumbers) {
 
 		public String userPrompt() {
-			return "아래 <data> 는 채용 공고, 내 경험, 자소서 문항과 지원자가 쓴 글 데이터다. 규칙에 맞춰 JSON 으로 첨삭 결과를 써라.\n<data>\n"
-					+ inputJson + "\n</data>";
+			return "아래 <data> 는 채용 공고, 내 경험, 자소서 문항과 지원자가 쓴 글 데이터다. 규칙에 맞춰 JSON 으로 첨삭 결과를 써라. 문항은 "
+					+ questions.size() + "개이므로 unsupportedClaims 와 suggestions 의 no 는 1~" + questions.size()
+					+ " 중 하나다(제안 순번이 아니다).\n<data>\n" + inputJson + "\n</data>";
 		}
 	}
 

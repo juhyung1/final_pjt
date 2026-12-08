@@ -169,8 +169,10 @@ public class AiJobRunner {
 		CoverDraftPrompt.Input input = coverDraftPrompt.build(job.ownerId(), job.postingId(), saved.questions(),
 				saved.experienceIds());
 		execute(job, new Call(CoverDraftPrompt.VERSION, CoverDraftPrompt.SYSTEM, null, input.inputJson(),
-				input.userPrompt(), content -> CoverDraftValidator.validate(objectMapper, content, input),
-				COVER_DRAFT_RETRY_HINT, COVER_DRAFT_MAX_TOKENS, null, null, null, withRequestHash(input.requestHash())));
+				input.userPrompt(),
+				content -> withExperienceIds(CoverDraftValidator.validate(objectMapper, content, input), saved.experienceIds()),
+				COVER_DRAFT_RETRY_HINT, COVER_DRAFT_MAX_TOKENS, null, null, null,
+				withRequest(input.requestHash(), saved.experienceIds())));
 	}
 
 	private void runCoverReview(JobRow job) {
@@ -182,19 +184,33 @@ public class AiJobRunner {
 		CoverReviewPrompt.Input input = coverReviewPrompt.build(job.ownerId(), job.postingId(), saved.questions(),
 				saved.experienceIds());
 		execute(job, new Call(CoverReviewPrompt.VERSION, CoverReviewPrompt.SYSTEM, null, input.inputJson(),
-				input.userPrompt(), content -> CoverReviewValidator.validate(objectMapper, content, input),
-				COVER_REVIEW_RETRY_HINT, null, null, null, null, withRequestHash(input.requestHash())));
+				input.userPrompt(),
+				content -> withExperienceIds(CoverReviewValidator.validate(objectMapper, content, input), saved.experienceIds()),
+				COVER_REVIEW_RETRY_HINT, null, null, null, null, withRequest(input.requestHash(), saved.experienceIds())));
+	}
+
+	/**
+	 * 자소서 결과에 이 요청의 "사용할 경험" 선택(experienceIds, 안 보냈으면 null)을 담는다. 알림으로 결과를 다시 열 때 화면이 뺀 경험을
+	 * 복원하는 데 쓴다.
+	 */
+	private static ValidationResult withExperienceIds(ValidationResult result, List<Long> experienceIds) {
+		if (result.ok()) {
+			result.body().put("experienceIds", experienceIds);
+		}
+		return result;
 	}
 
 	/**
 	 * 같은 입력 캐시는 모델 입력(inputJson)으로 찾아서, 고른 경험 목록만 다르고 걸러진 결과가 같은 요청(예: 안 보냄과 같은 경험을 직접 고름)도
-	 * 이전 결과를 쓴다. 그 결과의 requestHash 는 이전 요청 값이라, 이 작업의 값으로 바꿔 같은 키 재요청이 409 가 되지 않게 한다.
+	 * 이전 결과를 쓴다. 그 결과의 requestHash 와 experienceIds 는 이전 요청 값이라, 이 작업의 값으로 바꿔 같은 키 재요청이 409 가 되지
+	 * 않고 화면이 이 요청의 선택을 복원하게 한다.
 	 */
-	private UnaryOperator<String> withRequestHash(String requestHash) {
+	private UnaryOperator<String> withRequest(String requestHash, List<Long> experienceIds) {
 		return cached -> {
 			@SuppressWarnings("unchecked")
 			Map<String, Object> body = objectMapper.readValue(cached, LinkedHashMap.class);
 			body.put("requestHash", requestHash);
+			body.put("experienceIds", experienceIds);
 			return objectMapper.writeValueAsString(body);
 		};
 	}
@@ -237,7 +253,7 @@ public class AiJobRunner {
 			+ "answers 는 questions 와 같은 개수로 문항마다 하나씩만 쓰고(요구마다 답을 나누지 말고 문단으로 나누고), 글자 수는 limit 을 넘지 말고, 문항마다 경험 근거가 있는 문단을 하나 이상 두고, "
 			+ "입력에 없는 숫자를 쓰지 말고, 출력 모양과 규칙을 지켜 다시 써라.";
 	static final String COVER_REVIEW_RETRY_HINT = "quote 는 answers 의 text 에서 글자 그대로 복사하고, requirementId 는 missing 의 id, "
-			+ "experienceIds 는 experiences 의 id 만 쓰고, 입력에 없는 숫자를 쓰지 말고, suggestions 를 하나 이상 쓰고, "
+			+ "experienceIds 는 experiences 의 id 만 쓰고, 입력에 없는 숫자를 쓰지 말고, suggestions 를 하나 이상 쓰고, no 는 제안 순번이 아니라 문항 번호로 쓰고, "
 			+ "출력 모양과 규칙을 지켜 다시 써라.";
 	static final String SKILL_TAG_RETRY_HINT = "competencyId 는 competencies 의 id 만 쓰고, level 은 1 또는 2 만 쓰고, "
 			+ "suggestions 를 하나 이상 쓰고, 출력 모양과 규칙을 지켜 다시 써라.";
