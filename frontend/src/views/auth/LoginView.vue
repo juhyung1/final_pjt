@@ -38,7 +38,9 @@ const { form, submitting, formError, fieldErrors, useMock, justRegistered, submi
         <p v-if="justRegistered" class="text-sm text-ink-soft" role="status">
           가입이 완료됐어요. 로그인해 주세요.
         </p>
-        <BaseButton type="submit" block :loading="submitting">로그인</BaseButton>
+        <BaseButton type="submit" block :loading="submitting" loading-text="로그인 중…"
+          >로그인</BaseButton
+        >
         <p class="flex gap-1.5 text-sm text-text-muted">
           계정이 없나요?
           <RouterLink class="font-bold text-primary-600" to="/signup">회원가입</RouterLink>

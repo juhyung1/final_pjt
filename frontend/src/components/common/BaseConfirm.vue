@@ -12,6 +12,7 @@ interface Props {
   cancelLabel?: string
   danger?: boolean
   loading?: boolean
+  loadingText?: string // 처리 중에 확인 버튼에 보일 문구("삭제 중…")
   error?: string
 }
 
@@ -22,6 +23,7 @@ const {
   cancelLabel = '취소',
   danger = false,
   loading = false,
+  loadingText = '처리 중…',
   error = '',
 } = defineProps<Props>()
 
@@ -46,6 +48,7 @@ function onUpdate(value: boolean) {
         <BaseButton
           :variant="danger ? 'danger' : 'primary'"
           :loading="loading"
+          :loading-text="loadingText"
           @click="$emit('confirm')"
         >
           {{ confirmLabel }}

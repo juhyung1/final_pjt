@@ -124,7 +124,12 @@ const FACT_LABEL = 'text-label font-semibold text-ink'
       <BaseButton variant="secondary" :disabled="accepted || submitting" @click="editAndAccept">
         수정해서 수락
       </BaseButton>
-      <BaseButton :loading="submitting" :disabled="accepted" @click="accept(true)">
+      <BaseButton
+        :loading="submitting"
+        loading-text="수락 중…"
+        :disabled="accepted"
+        @click="accept(true)"
+      >
         이대로 수락
       </BaseButton>
     </div>

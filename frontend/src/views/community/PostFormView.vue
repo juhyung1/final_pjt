@@ -56,7 +56,7 @@ const { importPicks } = retro
 
         <div class="flex justify-end gap-2">
           <BaseButton variant="secondary" :disabled="saving" @click="post.cancel">취소</BaseButton>
-          <BaseButton type="submit" :loading="saving">{{
+          <BaseButton type="submit" :loading="saving" loading-text="저장 중…">{{
             post.isEdit.value ? '수정' : '등록'
           }}</BaseButton>
         </div>

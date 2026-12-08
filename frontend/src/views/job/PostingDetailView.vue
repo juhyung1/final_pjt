@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import MyApplicationPanel from '@/components/posting/MyApplicationPanel.vue'
 import PostingActions from '@/components/posting/PostingActions.vue'
 import PostingAiHelper from '@/components/posting/PostingAiHelper.vue'
@@ -32,7 +32,7 @@ const subtitle = computed(() =>
   <div class="flex w-full flex-col gap-4.5">
     <BaseBackLink :to="{ name: 'PostingList' }">공고 검색</BaseBackLink>
 
-    <div v-if="loading && !posting" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="loading && !posting" :count="2" item-class="h-40" />
 
     <LoadError
       v-else-if="error"

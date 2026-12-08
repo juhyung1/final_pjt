@@ -19,7 +19,7 @@ const kind = notificationKind(item.type)
     type="button"
     :class="
       cn(
-        'relative flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-neutral-100',
+        'relative flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-fast ease-out-soft hover:bg-neutral-100',
         !item.readAt && 'bg-primary-50',
       )
     "
@@ -36,7 +36,7 @@ const kind = notificationKind(item.type)
     >
       <BaseIcon :name="kind.icon" />
     </span>
-    <span class="flex min-w-0 flex-1 flex-col gap-1">
+    <span :class="cn('flex min-w-0 flex-1 flex-col gap-1', !item.readAt && 'pr-4')">
       <span :class="cn('text-xs font-semibold', kind.textClass)">{{ kind.label }}</span>
       <span :class="cn('text-sm text-text', !item.readAt && 'font-semibold')">{{
         item.message

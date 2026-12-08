@@ -33,7 +33,13 @@ const status = computed(() => (analysis ? statusOf(analysis.status) : null))
         <time :datetime="analysis.periodEnd">{{ analysis.periodEnd }}</time>
       </p>
       <BaseChip v-if="status" :tone="chipToneOf(status.tone)">{{ status.label }}</BaseChip>
-      <BaseButton v-if="analysis" variant="secondary" :loading="running" @click="$emit('rerun')">
+      <BaseButton
+        v-if="analysis"
+        variant="secondary"
+        :loading="running"
+        loading-text="분석 중…"
+        @click="$emit('rerun')"
+      >
         다시 분석
       </BaseButton>
       <BaseButton variant="ghost" size="sm" :to="{ name: 'AnalysisProgress' }">

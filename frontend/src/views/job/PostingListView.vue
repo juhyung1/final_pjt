@@ -129,7 +129,12 @@ const interestHint = useInterestRoleHint(
 
             <ul
               v-if="items.length"
-              :class="cn('flex flex-col gap-3.5', loading && 'opacity-60')"
+              :class="
+                cn(
+                  'flex flex-col gap-3.5 transition-opacity duration-fast ease-out-soft',
+                  loading && 'opacity-60',
+                )
+              "
               :aria-busy="loading"
             >
               <li v-for="item in items" :key="item.id">

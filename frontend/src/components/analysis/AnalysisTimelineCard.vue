@@ -53,7 +53,9 @@ const NOTICE =
     >
       <p class="text-danger-ink">{{ error.message || '변화 흐름을 불러오지 못했어요.' }}</p>
       <p v-if="error.requestId" class="text-sm text-ink-muted">문의 번호 {{ error.requestId }}</p>
-      <BaseButton variant="secondary" :loading="loading" @click="load">다시 불러오기</BaseButton>
+      <BaseButton variant="secondary" :loading="loading" loading-text="불러오는 중…" @click="load"
+        >다시 불러오기</BaseButton
+      >
     </div>
 
     <p v-else-if="loaded && !timeline.points.length" class="text-ink-muted">
@@ -67,7 +69,13 @@ const NOTICE =
 
       <p v-if="error" :class="NOTICE" role="alert">
         다시 불러오지 못해서 이전에 불러온 내용을 보여 드려요.
-        <BaseButton size="sm" variant="secondary" :loading="loading" @click="load">
+        <BaseButton
+          size="sm"
+          variant="secondary"
+          :loading="loading"
+          loading-text="불러오는 중…"
+          @click="load"
+        >
           다시 불러오기
         </BaseButton>
       </p>

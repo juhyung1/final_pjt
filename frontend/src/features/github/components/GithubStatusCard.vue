@@ -75,7 +75,13 @@ defineEmits<{ (e: 'start'): void; (e: 'disconnect'): void }>()
       >
         연결 해제
       </BaseButton>
-      <BaseButton v-else :loading="starting" :disabled="!canStart" @click="$emit('start')">
+      <BaseButton
+        v-else
+        :loading="starting"
+        loading-text="연결 중…"
+        :disabled="!canStart"
+        @click="$emit('start')"
+      >
         GitHub 연결
       </BaseButton>
     </div>

@@ -46,6 +46,7 @@ const { account, profile, showWithdrawal, password } = page
           v-model="account"
           :loaded="page.accountLoaded.value"
           :saved="page.savedSection.value === 'account'"
+          :saving="page.savingSection.value === 'account'"
           @save="page.saveAccount"
         />
         <ProfileSection
@@ -53,6 +54,7 @@ const { account, profile, showWithdrawal, password } = page
           :loaded="page.profileLoaded.value"
           :legacy-goal="page.legacyGoal.value"
           :saved="page.savedSection.value === 'profile'"
+          :saving="page.savingSection.value === 'profile'"
           @save="page.saveProfile"
         />
       </div>
@@ -63,9 +65,14 @@ const { account, profile, showWithdrawal, password } = page
           :roles="page.roles.value"
           :loaded="page.accountLoaded.value && page.rolesLoaded.value"
           :saved="page.savedSection.value === 'roles'"
+          :saving="page.savingSection.value === 'roles'"
           @save="page.saveRoles"
         />
-        <AccountActionsCard @logout="page.logout" @withdraw="showWithdrawal = true" />
+        <AccountActionsCard
+          :logging-out="page.loggingOut.value"
+          @logout="page.logout"
+          @withdraw="showWithdrawal = true"
+        />
         <WithdrawCard
           v-if="showWithdrawal"
           v-model:password="password"

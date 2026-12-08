@@ -114,7 +114,7 @@ const { form, fieldErrors, formError, formRequestId, submitting, jobRoles, jobRo
 
     <template #footer>
       <BaseButton variant="secondary" :disabled="submitting" @click="open = false">취소</BaseButton>
-      <BaseButton type="submit" :form="formId" :loading="submitting">
+      <BaseButton type="submit" :form="formId" :loading="submitting" loading-text="저장 중…">
         {{ isEdit ? '수정하기' : '저장하기' }}
       </BaseButton>
     </template>

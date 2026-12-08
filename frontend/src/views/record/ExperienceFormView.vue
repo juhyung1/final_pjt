@@ -105,7 +105,9 @@ const savedExperienceId = computed(() => {
           <BaseButton variant="secondary" :disabled="submitting" @click="state.onCancel">
             취소
           </BaseButton>
-          <BaseButton type="submit" :loading="submitting">저장하기</BaseButton>
+          <BaseButton type="submit" :loading="submitting" loading-text="저장 중…"
+            >저장하기</BaseButton
+          >
         </div>
       </form>
       <ExperienceLevelGuide />

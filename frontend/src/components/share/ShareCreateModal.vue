@@ -127,6 +127,7 @@ const NOTICE = 'rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600'
           type="submit"
           form="share-create-form"
           :loading="creating"
+          loading-text="만드는 중…"
           :disabled="Boolean(blockReason) || limitReached || jobRoleId === null"
         >
           링크 만들기

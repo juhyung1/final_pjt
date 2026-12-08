@@ -6,7 +6,7 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import PostListHead from '@/features/community/components/PostListHead.vue'
@@ -67,9 +67,7 @@ const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading
       </div>
     </div>
 
-    <div v-if="loading && !list.loaded.value" class="flex justify-center p-6">
-      <BaseSpinner size="lg" />
-    </div>
+    <BaseSkeletonList v-if="loading && !list.loaded.value" :count="5" item-class="h-14" />
 
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
@@ -101,7 +99,10 @@ const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading
       <div
         v-else
         :class="
-          cn('overflow-hidden rounded-lg border border-line-card bg-surface', loading && 'opacity-60')
+          cn(
+            'overflow-hidden rounded-lg border border-line-card bg-surface transition-opacity duration-fast ease-out-soft',
+            loading && 'opacity-60',
+          )
         "
         :aria-busy="loading"
       >

@@ -5,7 +5,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import GapRow from '@/components/posting/GapRow.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useJobGap } from '@/features/posting/composables/useJobGap'
@@ -25,7 +25,7 @@ const stats = computed(() => [
   <div class="flex w-full flex-col gap-6">
     <BaseBackLink :to="{ name: 'JobDetail', params: { id } }">직무 상세</BaseBackLink>
 
-    <div v-if="loading && !gap" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="loading && !gap" :count="2" item-class="h-40" />
 
     <LoadError
       v-else-if="error"

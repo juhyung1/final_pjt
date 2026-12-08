@@ -92,7 +92,9 @@ const { open, draft, removeOpen } = f
               :hint="`${draft.length} / ${f.FEEDBACK_MAX}`"
               :error="f.draftError.value"
             />
-            <BaseButton type="submit" size="sm" :loading="f.saving.value">등록</BaseButton>
+            <BaseButton type="submit" size="sm" :loading="f.saving.value" loading-text="등록 중…"
+              >등록</BaseButton
+            >
           </form>
           <p v-else class="text-sm text-ink-muted">
             내 작업이에요. 피드백은 팀원이 남기고, 채택은
@@ -115,6 +117,7 @@ const { open, draft, removeOpen } = f
       confirm-label="삭제"
       danger
       :loading="f.removing.value"
+      loading-text="삭제 중…"
       :error="f.removeError.value"
       @confirm="f.onRemove"
     />

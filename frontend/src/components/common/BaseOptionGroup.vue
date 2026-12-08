@@ -46,8 +46,8 @@ const BOX_CLASSES = {
       <span
         :class="
           cn(
-            'flex items-center justify-center rounded-md border border-line bg-surface text-ink-soft',
-            'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600-600',
+            'flex items-center justify-center rounded-md border border-line bg-surface text-ink-soft transition-colors duration-fast ease-out-soft',
+            'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600',
             BOX_CLASSES[variant],
           )
         "

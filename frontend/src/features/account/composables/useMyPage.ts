@@ -40,6 +40,9 @@ export function useMyPage() {
   // 마지막으로 저장에 성공한 영역. 그 카드에만 "저장했어요"가 보인다.
   const savedSection = ref<'account' | 'profile' | 'roles' | ''>('')
   const error = ref('')
+  // 저장 요청이 진행 중인 영역. 그 카드의 저장 버튼에 스피너가 돈다.
+  const savingSection = ref<'account' | 'profile' | 'roles' | ''>('')
+  const loggingOut = ref(false)
 
   const showWithdrawal = ref(false)
   const password = ref('')
@@ -49,11 +52,14 @@ export function useMyPage() {
   async function run(section: 'account' | 'profile' | 'roles', action: () => Promise<unknown>) {
     savedSection.value = ''
     error.value = ''
+    savingSection.value = section
     try {
       await action()
       savedSection.value = section
     } catch (e) {
       error.value = toApiError(e).message
+    } finally {
+      savingSection.value = ''
     }
   }
 
@@ -87,8 +93,13 @@ export function useMyPage() {
   })
 
   async function logout() {
-    await auth.logout()
-    await router.replace('/login')
+    loggingOut.value = true
+    try {
+      await auth.logout()
+      await router.replace('/login')
+    } finally {
+      loggingOut.value = false
+    }
   }
 
   function saveAccount() {
@@ -148,6 +159,8 @@ export function useMyPage() {
     rolesLoaded,
     legacyGoal,
     savedSection,
+    savingSection,
+    loggingOut,
     error,
     showWithdrawal,
     password,

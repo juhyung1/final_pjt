@@ -35,7 +35,7 @@ const hint = computed(() => RETRY_INTENT_LEVELS.find((l) => l.value === model.va
           :aria-label="`${level.value}점, ${level.hint}`"
         />
         <span
-          class="inline-flex h-11 w-12 items-center justify-center rounded-md border border-line bg-surface text-body-md font-semibold text-ink peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white peer-hover:bg-surface-soft peer-checked:peer-hover:bg-primary-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600"
+          class="inline-flex h-11 w-12 items-center justify-center rounded-md border border-line bg-surface text-body-md font-semibold text-ink transition-colors duration-fast ease-out-soft peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white peer-hover:bg-surface-soft peer-checked:peer-hover:bg-primary-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600"
           aria-hidden="true"
         >
           {{ level.label }}

@@ -4,7 +4,7 @@ import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import ApplicationListTab from '@/components/posting/ApplicationListTab.vue'
 import ScrapEditModal from '@/components/posting/ScrapEditModal.vue'
@@ -56,7 +56,7 @@ const { tab, items, page, total, totalPages, loading, busy, error, editOpen, del
         {{ error }}
         <BaseButton variant="secondary" size="sm" @click="scraps.load">다시 시도</BaseButton>
       </p>
-      <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
+      <BaseSkeletonList v-if="loading" :count="3" item-class="h-28" />
       <BaseEmpty v-else-if="!items.length && !error" message="저장한 공고가 없어요." />
       <template v-else>
         <ul class="flex flex-col gap-3.5">
@@ -90,6 +90,7 @@ const { tab, items, page, total, totalPages, loading, busy, error, editOpen, del
         message="저장한 공고를 삭제할까요?"
         confirm-label="삭제"
         :loading="busy"
+        loading-text="삭제 중…"
         :error="error"
         @confirm="scraps.remove"
       />

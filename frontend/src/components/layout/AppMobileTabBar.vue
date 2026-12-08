@@ -21,7 +21,7 @@ const route = useRoute()
       :aria-current="isMenuActive(tab, route.path) ? 'page' : undefined"
       :class="
         cn(
-          'flex h-10 w-19 flex-col items-center gap-0.75 no-underline',
+          'flex h-11 w-19 flex-col items-center gap-0.75 no-underline',
           isMenuActive(tab, route.path) ? 'text-primary-600' : 'text-tab-idle',
         )
       "

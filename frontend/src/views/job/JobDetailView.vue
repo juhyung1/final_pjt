@@ -6,7 +6,7 @@ import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import JobBaselineCard from '@/components/posting/JobBaselineCard.vue'
 import JobOverviewCards from '@/components/posting/JobOverviewCards.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -30,7 +30,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
   <div class="flex w-full flex-col gap-6">
     <BaseBackLink :to="{ name: 'JobList' }">직무 목록</BaseBackLink>
 
-    <div v-if="loading && !role" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="loading && !role" :count="2" item-class="h-40" />
 
     <LoadError
       v-else-if="error"

@@ -112,7 +112,9 @@ const {
       <BaseButton variant="secondary" :disabled="saving" @click="open = false">
         {{ checkin ? '취소' : '건너뛰기' }}
       </BaseButton>
-      <BaseButton type="submit" form="checkin-form" :loading="saving">저장</BaseButton>
+      <BaseButton type="submit" form="checkin-form" :loading="saving" loading-text="저장 중…"
+        >저장</BaseButton
+      >
     </template>
   </BaseModal>
 </template>

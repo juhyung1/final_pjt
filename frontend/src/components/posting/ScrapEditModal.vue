@@ -29,7 +29,9 @@ const note = defineModel<string>('note', { default: '' })
     <template #footer>
       <div class="ml-auto flex items-center gap-2">
         <BaseButton variant="secondary" :disabled="busy" @click="open = false">취소</BaseButton>
-        <BaseButton type="submit" form="edit-scrap" :loading="busy">저장</BaseButton>
+        <BaseButton type="submit" form="edit-scrap" :loading="busy" loading-text="저장 중…"
+          >저장</BaseButton
+        >
       </div>
     </template>
   </BaseModal>

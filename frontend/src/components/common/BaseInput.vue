@@ -14,6 +14,7 @@ interface Props {
   type?: string
   error?: string
   hint?: string
+  invalid?: boolean // 오류 문구를 입력칸 밖에 따로 둘 때: 테두리·aria-invalid 만 오류로 바꾼다
   required?: boolean
   suffix?: string // 입력칸 오른쪽 안에 붙는 단위 글자(예: 분)
 }
@@ -23,6 +24,7 @@ const {
   type = 'text',
   error = '',
   hint = '',
+  invalid = false,
   required = false,
   suffix = '',
 } = defineProps<Props>()
@@ -39,10 +41,10 @@ const { isShaking, onShakeEnd } = useErrorShake(() => error)
       <input
         :id="id"
         v-model="model"
-        :class="cn(controlClass(Boolean(error)), suffix && 'pr-9')"
+        :class="cn(controlClass(Boolean(error) || invalid), suffix && 'pr-9')"
         :type="type"
         :required="required"
-        :aria-invalid="error ? 'true' : undefined"
+        :aria-invalid="error || invalid ? 'true' : undefined"
         :aria-describedby="describedBy"
         v-bind="$attrs"
       />

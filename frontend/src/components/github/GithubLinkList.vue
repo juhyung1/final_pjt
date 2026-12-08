@@ -38,6 +38,7 @@ defineEmits<{ (e: 'remove', item: GithubLink): void }>()
         variant="secondary"
         size="sm"
         :loading="removingId === item.id"
+        loading-text="떼는 중…"
         :disabled="busy || removingId !== null"
         :aria-label="`${linkLabel(item)} 링크 떼기`"
         @click="$emit('remove', item)"

@@ -61,7 +61,9 @@ const note = defineModel<string>('note', { default: '' })
         <BaseButton variant="secondary" :disabled="isSaving" @click="open = false">
           취소
         </BaseButton>
-        <BaseButton type="submit" form="scrap-form" :loading="isSaving">저장</BaseButton>
+        <BaseButton type="submit" form="scrap-form" :loading="isSaving" loading-text="저장 중…"
+          >저장</BaseButton
+        >
       </div>
     </template>
   </BaseModal>

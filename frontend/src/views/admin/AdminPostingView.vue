@@ -24,7 +24,12 @@ const { form, ai, error } = p
       title="공고 관리"
       description="공고를 등록·수정·삭제하고 AI 추출을 실행해요."
     >
-      <BaseButton variant="secondary" :disabled="p.loading.value" @click="p.load">
+      <BaseButton
+        variant="secondary"
+        :loading="p.loading.value"
+        loading-text="불러오는 중…"
+        @click="p.load"
+      >
         새로고침
       </BaseButton>
       <BaseButton @click="p.create">+ 공고 등록</BaseButton>
@@ -86,6 +91,7 @@ const { form, ai, error } = p
       confirm-label="삭제"
       danger
       :loading="p.saving.value"
+      loading-text="삭제 중…"
       :error="p.formError.value"
       @update:model-value="p.setDeleteOpen"
       @confirm="p.remove"

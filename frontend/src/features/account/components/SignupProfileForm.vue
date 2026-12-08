@@ -30,7 +30,9 @@ defineEmits<{ (e: 'save'): void; (e: 'skip'): void }>()
       <BaseButton variant="secondary" :disabled="submitting" @click="$emit('skip')">
         건너뛰기
       </BaseButton>
-      <BaseButton type="submit" :loading="submitting">저장하고 시작</BaseButton>
+      <BaseButton type="submit" :loading="submitting" loading-text="저장 중…"
+        >저장하고 시작</BaseButton
+      >
     </div>
   </form>
 </template>

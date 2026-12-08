@@ -66,7 +66,7 @@ const DOT_TONES = {
             role="gridcell"
             :class="
               cn(
-                'flex h-21 min-w-0 cursor-pointer flex-col items-stretch gap-1 overflow-hidden rounded-md border p-2 text-left',
+                'flex h-21 min-w-0 cursor-pointer flex-col items-stretch gap-1 overflow-hidden rounded-md border p-2 text-left transition-colors duration-fast ease-out-soft',
                 selected === date
                   ? 'border-primary-600 bg-primary-50'
                   : 'border-border bg-surface hover:bg-neutral-50',

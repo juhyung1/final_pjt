@@ -12,9 +12,10 @@ interface Props {
   items: readonly NotificationItem[]
   unreadCount: number
   hasError: boolean
+  isMarkingAll?: boolean
 }
 
-const { items, unreadCount, hasError } = defineProps<Props>()
+const { items, unreadCount, hasError, isMarkingAll = false } = defineProps<Props>()
 defineEmits<{
   (e: 'open', item: NotificationItem): void
   (e: 'read-all'): void
@@ -37,6 +38,8 @@ const recent = computed(() => items.slice(0, 4))
         variant="ghost"
         size="sm"
         :disabled="unreadCount === 0"
+        :loading="isMarkingAll"
+        loading-text="처리 중…"
         @click="$emit('read-all')"
       >
         모두 읽음

@@ -10,6 +10,7 @@ interface Props {
   loaded: boolean
   legacyGoal: string
   saved: boolean
+  saving: boolean
 }
 
 defineProps<Props>()
@@ -30,7 +31,9 @@ defineEmits<{ (e: 'save'): void }>()
     </div>
     <div class="flex items-center justify-end gap-3">
       <p v-if="saved" class="text-label font-bold text-success-600" role="status">저장했어요</p>
-      <BaseButton type="submit" :disabled="!loaded">저장</BaseButton>
+      <BaseButton type="submit" :disabled="!loaded" :loading="saving" loading-text="저장 중…">
+        저장
+      </BaseButton>
     </div>
   </BaseCard>
 </template>

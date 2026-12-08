@@ -77,6 +77,7 @@ const { confirmOpen, loadError, deleteTarget } = list
       confirm-label="삭제"
       danger
       :loading="list.deleting.value"
+      loading-text="삭제 중…"
       :error="list.deleteError.value"
       @confirm="list.confirmDelete"
     />

@@ -10,7 +10,7 @@ const auth = useAuthStore()
 const route = useRoute()
 
 const ITEM =
-  'flex min-h-12 items-center gap-1 rounded-md px-4 py-3 font-component text-md font-semibold whitespace-nowrap no-underline hover:bg-neutral-100'
+  'flex min-h-12 items-center gap-1 rounded-md px-4 py-3 font-component text-md font-semibold whitespace-nowrap no-underline transition-colors duration-fast ease-out-soft hover:bg-neutral-100'
 const itemClass = (active: boolean) =>
   cn(ITEM, active ? 'bg-primary-50 text-primary-800' : 'text-text')
 </script>

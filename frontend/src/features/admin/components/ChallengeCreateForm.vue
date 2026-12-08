@@ -117,7 +117,7 @@ const { form, errors, formError, submitting, preview, fileInput, onImage, clearI
 
       <p v-if="formError" class="text-sm text-danger-ink" role="alert">{{ formError }}</p>
       <div class="flex justify-end">
-        <BaseButton type="submit" :loading="submitting">등록</BaseButton>
+        <BaseButton type="submit" :loading="submitting" loading-text="등록 중…">등록</BaseButton>
       </div>
     </form>
   </BaseCard>

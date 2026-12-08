@@ -23,7 +23,7 @@ const model = defineModel<T | null>({ default: null })
       :disabled="disabled"
     />
     <span
-      class="size-4.5 shrink-0 rounded-full border-2 border-border-strong bg-surface peer-checked:border-5 peer-checked:border-primary-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+      class="size-4.5 shrink-0 rounded-full border-2 border-border-strong bg-surface transition-colors duration-fast ease-out-soft peer-checked:border-5 peer-checked:border-primary-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
       aria-hidden="true"
     />
     <span v-if="label || $slots.default" class="text-sm text-text">

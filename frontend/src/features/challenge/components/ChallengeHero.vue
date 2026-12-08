@@ -45,14 +45,20 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
         </BaseChip>
         <BaseChip tone="neutral" shape="pill">목표 {{ challenge.targetCount }}회</BaseChip>
         <BaseChip v-if="isJoined" tone="success" shape="pill">참여 중</BaseChip>
-        <BaseChip v-if="challenge.period === 'UPCOMING'" tone="notice" shape="pill">시작 전</BaseChip>
-        <BaseChip v-else-if="challenge.period === 'ENDED'" tone="neutral" shape="pill">종료</BaseChip>
+        <BaseChip v-if="challenge.period === 'UPCOMING'" tone="notice" shape="pill"
+          >시작 전</BaseChip
+        >
+        <BaseChip v-else-if="challenge.period === 'ENDED'" tone="neutral" shape="pill"
+          >종료</BaseChip
+        >
       </div>
 
       <div v-if="isJoined && progress" class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between text-label">
           <span class="font-bold text-ink">달성도</span>
-          <span class="font-bold text-primary-700">{{ progressLabel(progress.achieved, progress.targetCount) }}</span>
+          <span class="font-bold text-primary-700">{{
+            progressLabel(progress.achieved, progress.targetCount)
+          }}</span>
         </div>
         <div
           class="h-2.5 overflow-hidden rounded-full bg-neutral-100"
@@ -74,6 +80,7 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
         <BaseButton
           v-if="!isJoined"
           :loading="busyKey === 'join'"
+          loading-text="참여 중…"
           :disabled="isBusy || challenge.period === 'ENDED'"
           @click="$emit('join')"
         >
@@ -83,15 +90,22 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
           v-else
           variant="secondary"
           :loading="busyKey === 'leave'"
+          loading-text="취소 중…"
           :disabled="isBusy"
           @click="$emit('leave')"
         >
           참여 취소
         </BaseButton>
         <p class="text-xs text-text-muted">
-          <template v-if="isJoined">취소해도 인증 기록은 남아 있다가 다시 참여하면 되살아나요.</template>
-          <template v-else-if="challenge.period === 'ENDED'">끝난 챌린지에는 참여할 수 없어요.</template>
-          <template v-else-if="challenge.period === 'UPCOMING'">시작 전에도 미리 참여할 수 있어요.</template>
+          <template v-if="isJoined"
+            >취소해도 인증 기록은 남아 있다가 다시 참여하면 되살아나요.</template
+          >
+          <template v-else-if="challenge.period === 'ENDED'"
+            >끝난 챌린지에는 참여할 수 없어요.</template
+          >
+          <template v-else-if="challenge.period === 'UPCOMING'"
+            >시작 전에도 미리 참여할 수 있어요.</template
+          >
           <template v-else>참여한 뒤에 체크인·실험을 인증할 수 있어요.</template>
         </p>
       </div>

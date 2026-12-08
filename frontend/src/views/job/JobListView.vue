@@ -3,6 +3,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import JobCard from '@/components/posting/JobCard.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -29,7 +30,14 @@ const { keyword, keywordInput, items, loading, loaded, error } = jobs
       @search="jobs.search"
     />
 
-    <div v-if="loading && !loaded" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
+    <div
+      v-if="loading && !loaded"
+      role="status"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+    >
+      <span class="sr-only">불러오는 중</span>
+      <BaseSkeleton v-for="n in 8" :key="n" shape="block" size-class="h-32" />
+    </div>
 
     <LoadError v-else-if="error && !loaded" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="jobs.load">다시 시도</BaseButton>
@@ -57,7 +65,12 @@ const { keyword, keywordInput, items, loading, loaded, error } = jobs
 
       <ul
         v-if="items.length"
-        :class="cn('grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4', loading && 'opacity-60')"
+        :class="
+          cn(
+            'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 transition-opacity duration-fast ease-out-soft',
+            loading && 'opacity-60',
+          )
+        "
         :aria-busy="loading"
       >
         <li v-for="job in items" :key="job.id" class="flex">
