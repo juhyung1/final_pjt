@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onBeforeUnmount, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AssistantWidget from '@/features/assistant/components/AssistantWidget.vue'
@@ -12,6 +13,14 @@ import AppMobileTabBar from './AppMobileTabBar.vue'
 // 로그인한 회원에게는 AI 도우미 열기 버튼(오른쪽 아래), 알림 토스트(오른쪽 위), 모바일 하단 탭바를 더 붙인다.
 const route = useRoute()
 const auth = useAuthStore()
+
+// 하단 탭바(fixed, h-16)에 키보드 포커스가 가려지지 않게 한다(WCAG 2.4.11).
+// 스크롤하는 쪽은 문서(html)라서 scroll-padding 을 html 에 줘야 하고, 본문 pb-16 과 같은 조건(모바일·로그인)으로 켠다.
+const TAB_BAR_SCROLL_PADDING = 'max-md:scroll-pb-16'
+watchEffect(() => {
+  document.documentElement.classList.toggle(TAB_BAR_SCROLL_PADDING, auth.isLoggedIn)
+})
+onBeforeUnmount(() => document.documentElement.classList.remove(TAB_BAR_SCROLL_PADDING))
 </script>
 
 <template>
