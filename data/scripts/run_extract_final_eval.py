@@ -3,11 +3,18 @@
 한 번에 실행한다 (기본 3회, 공고당 GMS 호출 1회 = 약 60회):
   python -X utf8 data/scripts/run_extract_final_eval.py --final-eval
 
+설정을 여럿 비교한다 (12/17 공식 평가: 05 문서 4.2). --config 를 여러 번 주면 설정마다 --runs 회씩 돌리고 한 폴더에 모아 비교한다:
+  python -X utf8 data/scripts/run_extract_final_eval.py --final-eval --config v5-mini --config v6-mini --config v6-4o
+  설정: v5-mini (extract-v5, gpt-4o-mini, temperature 0.2, 후처리 없음 = 예전 서버), v6-mini (extract-v6, gpt-4o-mini, 0, 허용 목록 후처리 = 현재 서버 기본),
+        v6-4o (extract-v6, gpt-4o, 0, 후처리). 설정마다 공고당 호출 1회이므로 3설정×3회 = 약 180회.
+
 결과 (12/05 폴더 extract-v5/ 는 건드리지 않는다. 같은 날 다시 돌리면 폴더가 있어 거부한다):
-  data/eval/extract_eval/<프롬프트 버전>-final-<YYYYMMDD>/
+  data/eval/extract_eval/<프롬프트 버전>-final-<YYYYMMDD>/          (--config 없이: 현재 서버 기본 설정 하나)
     run1/ ... runN/      공고별 결과 json + summary.json (tune_extract.py) + score.json (eval_extract.py --baseline)
     summary.json         정밀도·재현율·micro F1·유형 일치율·호출·토큰의 실행별 값과 평균 ± 표준편차
     summary.md           같은 내용을 05 문서 5.3 에 옮기기 좋은 표로
+  data/eval/extract_eval/extract-configs-final-<YYYYMMDD>/<설정>/   (--config 를 줄 때: 설정마다 위와 같은 구조)
+    summary.json, summary.md   (바로 아래 폴더에) 설정끼리 비교 표: 평균 ± 표준편차, 호출·토큰
 
 도중에 끊기면 같은 폴더에서 --resume 으로 이어 간다 (있는 결과 파일은 덮어쓰지 않고, 점수까지 난 run 은 건너뛴다).
 
@@ -27,11 +34,17 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tune_extract import OUT_EVAL, read_prompt  # noqa: E402
+from tune_extract import OUT_EVAL, base_url_host, read_prompt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "data/scripts"
 METRICS = ["precision", "recall", "microF1", "typeMatchRate"]
+# 비교할 설정 (tune_extract.py 의 --prompt-version·--model·--temperature). v6-mini 가 서버 기본 (AI_EXTRACT_MODEL·AI_EXTRACT_TEMPERATURE)
+CONFIGS = {
+    "v5-mini": {"promptVersion": "v5", "model": "gpt-4o-mini", "temperature": 0.2},
+    "v6-mini": {"promptVersion": "v6", "model": "gpt-4o-mini", "temperature": 0.0},
+    "v6-4o": {"promptVersion": "v6", "model": "gpt-4o", "temperature": 0.0},
+}
 
 
 def type_match(score):
@@ -84,7 +97,10 @@ def fmt(stat):
 
 
 def markdown(meta, runs, agg):
-    lines = [f"# 공고 추출 공식 평가 ({meta['promptVersion']}, {meta['model']}, 평가용 20건, {agg['runs']}회)", "",
+    setting = f"{meta['promptVersion']}, {meta['model']}" + (f", temperature {meta['temperature']}" if meta.get("temperature") is not None else "")
+    setting += ", 허용 목록 후처리" if meta.get("postProcess") else ""
+    setting += f", 호스트 {meta['baseUrlHost']}" if meta.get("baseUrlHost") else ""
+    lines = [f"# 공고 추출 공식 평가 ({setting}, 평가용 20건, {agg['runs']}회)", "",
              f"- 실행일 {meta['date']}, 폴더 `{meta['folder']}`. 평균 ± 표본 표준편차(n-1).", "",
              "## 요약", "", "| 지표 | 평균 ± 표준편차 | 최소 ~ 최대 |", "|---|---|---|"]
     for m, label in [("precision", "정밀도"), ("recall", "재현율"), ("microF1", "micro F1"), ("typeMatchRate", "유형 일치율")]:
@@ -109,6 +125,45 @@ def write_summary(base, meta, runs):
     return agg
 
 
+def compare_markdown(meta, configs):
+    """설정끼리 비교 표 (05 문서 5.3). configs: [(설정 이름, 설정 meta, aggregate)]."""
+    lines = [f"# 공고 추출 공식 평가 설정 비교 (평가용 20건, 설정마다 {configs[0][2]['runs']}회)", "",
+             f"- 실행일 {meta['date']}, 폴더 `{meta['folder']}`, 호출 호스트 {meta.get('baseUrlHost')}. 평균 ± 표본 표준편차(n-1).", "",
+             "| 설정 | 프롬프트 | 모델 | temperature | 후처리 | 정밀도 | 재현율 | micro F1 | 유형 일치율 | 토큰/run | 실패 |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for name, cfg, agg in configs:
+        lines.append(f"| {name} | {cfg['promptVersion']} | {cfg['model']} | {cfg['temperature']} | {'허용 목록' if cfg['postProcess'] else '-'} | "
+                     f"{fmt(agg['precision'])} | {fmt(agg['recall'])} | {fmt(agg['microF1'])} | {fmt(agg['typeMatchRate'])} | "
+                     f"{agg['tokens']['meanPerRun']:,} | {sum(agg['failed'])} |")
+    return "\n".join(lines) + "\n"
+
+
+def tune_flags(cfg):
+    return ["--prompt-version", cfg["promptVersion"], "--model", cfg["model"], "--temperature", str(cfg["temperature"])]
+
+
+def run_runs(base, cfg, args):
+    """base/run1..runN 을 돌려 채점하고 run 별 숫자를 모은다 (--resume 이면 점수까지 난 run 은 건너뛴다)."""
+    runs = []
+    for i in range(1, args.runs + 1):
+        out = base / f"run{i}"
+        score_path = out / "score.json"
+        if args.resume and score_path.exists() and (out / "summary.json").exists():
+            print(f"{base.name}/run{i}: 점수까지 있어 건너뛴다")
+        else:
+            cmd = [sys.executable, "-X", "utf8", str(SCRIPTS / "tune_extract.py"), "--split", "EVAL", "--final-eval",
+                   "--out-dir", str(out), *tune_flags(cfg)]
+            if args.resume:
+                cmd.append("--skip-existing")
+            if (code := run(cmd, args.dry_run)):
+                raise SystemExit(f"{base.name}/run{i} 추출 실패(코드 {code}). 같은 폴더에서 --resume 으로 이어 갈 수 있다")
+            if (code := score(out, score_path, args.dry_run)):
+                raise SystemExit(f"{base.name}/run{i} 채점 실패(코드 {code}). --resume 으로 다시 채점한다")
+        if not args.dry_run:
+            runs.append({"name": f"run{i}", **run_metrics(json.loads(score_path.read_text(encoding="utf-8")), out)})
+    return runs
+
+
 def score(pred_dir, score_path, dry):
     cmd = [sys.executable, "-X", "utf8", str(SCRIPTS / "eval_extract.py"), "--pred", str(pred_dir), "--baseline", "--out", str(score_path)]
     return run(cmd, dry)
@@ -121,10 +176,48 @@ def run(cmd, dry):
     return subprocess.run(cmd, cwd=ROOT).returncode
 
 
+def run_configs(args):
+    """--config 마다 --runs 회씩 돌려 base/<설정>/ 에 모으고 설정 비교 요약을 base/ 에 쓴다."""
+    folder = f"extract-configs-final-{args.date}"
+    base = OUT_EVAL / folder
+    if base.exists() and not args.resume:
+        raise SystemExit(f"{base} 가 이미 있다. 덮어쓰지 않는다 (다른 --date 를 주거나, 끊긴 실행이면 --resume)")
+    if args.resume and not base.exists():
+        raise SystemExit(f"{base} 가 없어 이어 갈 수 없다 (--resume 을 빼고 새로 시작)")
+    if not args.dry_run and not args.final_eval:
+        raise SystemExit("평가용(EVAL) 실제 호출은 최종 평가 때만 돌린다. 맞으면 --final-eval 을 함께 준다")
+    calls = 20 * args.runs * len(args.config)
+    print(f"설정 {args.config}, 설정마다 {args.runs}회, 폴더 {base}, 호출 약 {calls}회" + (" (이어 가기)" if args.resume else "")
+          + (" [dry-run]" if args.dry_run else ""))
+    results = []
+    for name in args.config:
+        cfg = {**CONFIGS[name], "postProcess": CONFIGS[name]["promptVersion"] == "v6"}
+        label = read_prompt(cfg["promptVersion"])[0]
+        meta = {"promptVersion": label, "model": cfg["model"], "temperature": cfg["temperature"],
+                "postProcess": "allowlist-v1" if cfg["postProcess"] else None, "baseUrlHost": base_url_host(),
+                "date": args.date, "split": "EVAL",
+                "folder": f"{folder}/{name}", "config": name}
+        runs = run_runs(base / name, CONFIGS[name], args)
+        if not args.dry_run:
+            results.append((name, {**cfg, "promptVersion": label}, write_summary(base / name, meta, runs)))
+    if args.dry_run:
+        print(f"[dry-run] 끝나면 {base / 'summary.json'}, {base / 'summary.md'} 를 쓴다")
+        return
+    top = {"date": args.date, "split": "EVAL", "folder": folder, "baseUrlHost": base_url_host()}
+    (base / "summary.json").write_text(json.dumps({**top, "configs": {n: {"config": c, "aggregate": a} for n, c, a in results}},
+                                                  ensure_ascii=False, indent=2), encoding="utf-8")
+    (base / "summary.md").write_text(compare_markdown(top, results), encoding="utf-8")
+    for name, _, agg in results:
+        print(f"{name}: F1 {fmt(agg['microF1'])}")
+    print(f"요약: {base / 'summary.md'}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="평가용 20건 공고 추출을 N번 돌려 채점·집계한다")
     parser.add_argument("--final-eval", action="store_true", help="평가용 실행 확인 (정답 확정 뒤, 프롬프트 고정 후). 실제 호출에 필요하다")
-    parser.add_argument("--runs", type=int, default=3, help="반복 횟수 (기본 3)")
+    parser.add_argument("--runs", type=int, default=3, help="반복 횟수 (기본 3, --config 면 설정마다)")
+    parser.add_argument("--config", action="append", choices=sorted(CONFIGS), metavar="NAME",
+                        help="비교할 설정 (여러 번 줄 수 있다): " + ", ".join(CONFIGS) + ". 없으면 현재 서버 기본 설정 하나")
     parser.add_argument("--date", default=date.today().strftime("%Y%m%d"), help="폴더 이름의 날짜 YYYYMMDD (기본: 오늘)")
     parser.add_argument("--resume", action="store_true", help="끊긴 실행을 같은 폴더에서 이어 간다 (있는 파일은 덮어쓰지 않는다)")
     parser.add_argument("--dry-run", action="store_true", help="호출 없이 실행할 명령만 출력")
@@ -136,8 +229,12 @@ def main():
     if len(args.date) != 8 or not args.date.isdigit():
         parser.error("--date 는 YYYYMMDD")
 
-    version, _ = read_prompt()
-    meta = {"promptVersion": version, "model": "gpt-4o-mini", "date": args.date, "split": "EVAL"}
+    if args.config and (args.aggregate_only or len(set(args.config)) != len(args.config)):
+        parser.error("--config 는 중복 없이 주고, --aggregate-only 와 함께 쓰지 않는다")
+    default = CONFIGS["v6-mini"]  # --config 없이: 현재 서버 기본 설정
+    version, _ = read_prompt(default["promptVersion"])
+    meta = {"promptVersion": version, "model": default["model"], "temperature": default["temperature"], "postProcess": "allowlist-v1",
+            "baseUrlHost": base_url_host(), "date": args.date, "split": "EVAL"}
 
     if args.aggregate_only:
         if not args.summary_dir:
@@ -151,10 +248,12 @@ def main():
             if not (d / "summary.json").exists():
                 parser.error(f"{d} 에 summary.json 이 없다 (tune_extract.py 결과 폴더가 아니다)")
             head = json.loads((d / "summary.json").read_text(encoding="utf-8"))
-            provenance.append((head.get("promptVersion"), head.get("model")))
+            provenance.append((head.get("promptVersion"), head.get("model"), head.get("temperature"), head.get("postProcess"),
+                               head.get("baseUrlHost")))
         if len(set(provenance)) > 1:
             parser.error(f"프롬프트 버전·모델이 다른 결과를 한 묶음으로 집계하지 않는다: {provenance}")
-        meta["promptVersion"], meta["model"] = provenance[0]  # 지금 Java 프롬프트가 아니라 저장된 결과가 만들어진 값
+        # 지금 Java 프롬프트가 아니라 저장된 결과가 만들어진 값 (예전 결과는 temperature·postProcess 가 없다)
+        meta["promptVersion"], meta["model"], meta["temperature"], meta["postProcess"], meta["baseUrlHost"] = provenance[0]
         if not args.dry_run:
             base.mkdir(parents=True)
         runs = []
@@ -169,6 +268,9 @@ def main():
             print(f"요약: {base / 'summary.md'}  F1 {fmt(agg['microF1'])}")
         return
 
+    if args.config:
+        run_configs(args)
+        return
     folder = f"{version}-final-{args.date}"
     base = OUT_EVAL / folder
     meta["folder"] = folder
@@ -180,22 +282,7 @@ def main():
         parser.error("평가용(EVAL) 실제 호출은 최종 평가 때만 돌린다. 맞으면 --final-eval 을 함께 준다")
     print(f"프롬프트 {version}, {args.runs}회, 폴더 {base}" + (" (이어 가기)" if args.resume else "") + (" [dry-run]" if args.dry_run else ""))
 
-    runs = []
-    for i in range(1, args.runs + 1):
-        out = base / f"run{i}"
-        score_path = out / "score.json"
-        if args.resume and score_path.exists() and (out / "summary.json").exists():
-            print(f"run{i}: 점수까지 있어 건너뛴다")
-        else:
-            cmd = [sys.executable, "-X", "utf8", str(SCRIPTS / "tune_extract.py"), "--split", "EVAL", "--final-eval", "--out-dir", str(out)]
-            if args.resume:
-                cmd.append("--skip-existing")
-            if (code := run(cmd, args.dry_run)):
-                raise SystemExit(f"run{i} 추출 실패(코드 {code}). 같은 폴더에서 --resume 으로 이어 갈 수 있다")
-            if (code := score(out, score_path, args.dry_run)):
-                raise SystemExit(f"run{i} 채점 실패(코드 {code}). --resume 으로 다시 채점한다")
-        if not args.dry_run:
-            runs.append({"name": f"run{i}", **run_metrics(json.loads(score_path.read_text(encoding="utf-8")), out)})
+    runs = run_runs(base, default, args)
     if args.dry_run:
         print(f"[dry-run] 끝나면 {base / 'summary.json'}, {base / 'summary.md'} 를 쓴다")
         return

@@ -26,8 +26,11 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class ExtractPrompt {
 
-	/** v5: 조정용 20건으로 v1~v4 를 고쳤다. v5 는 기술 나열 재현율을 높였다 (05 문서 3.4 변경 이력). */
-	public static final String VERSION = "extract-v5";
+	/**
+	 * v6: 프롬프트 글은 v5 와 같고, AI 결과 뒤에 허용 목록 이름을 본문에서 찾아 더하는 후처리(ExtractPostProcessor)와
+	 * 추출 전용 temperature 0 을 더했다 (05 문서 3.4 변경 이력). v5 는 후처리 없이 temperature 0.2 였다.
+	 */
+	public static final String VERSION = "extract-v6";
 
 	/** 본문이 이보다 길면 자른다 (공고 40건 최장 약 9,000자). */
 	static final int MAX_BODY = 12_000;

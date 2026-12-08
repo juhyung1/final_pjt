@@ -18,6 +18,13 @@ public interface AiChatClient {
 		return complete(systemPrompt, userPrompt);
 	}
 
+	/**
+	 * 모델과 temperature 를 이 호출에만 정할 때 쓴다 (공고 추출). 기본 구현은 둘을 무시하고 첫 메서드를 부른다.
+	 */
+	default AiCompletion complete(String systemPrompt, String userPrompt, String model, double temperature) {
+		return complete(systemPrompt, userPrompt);
+	}
+
 	/** 모델 응답 본문과 사용 토큰 수(모르면 null). */
 	record AiCompletion(String content, Integer totalTokens) {
 	}

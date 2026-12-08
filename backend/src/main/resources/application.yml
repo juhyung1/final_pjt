@@ -43,6 +43,9 @@ app:
     # SSAFY GMS 의 OpenAI 호환 주소와 기본 모델. 키가 아니므로 기본값을 여기 둔다.
     base-url: ${AI_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
     model: ${AI_MODEL:gpt-4o-mini}
+    # 공고 추출(EXTRACT)만 쓰는 모델과 temperature. 다른 AI 기능은 위 model 과 기본 temperature 를 쓴다 (05 문서 3.4).
+    extract-model: ${AI_EXTRACT_MODEL:gpt-4o-mini}
+    extract-temperature: ${AI_EXTRACT_TEMPERATURE:0}
     # 사용자 한 명이 하루(Asia/Seoul)에 만들 수 있는 AI 작업 수. 넘으면 429 AI_RATE_LIMITED
     daily-limit: ${AI_DAILY_LIMIT:20}
     # 평가용(EVAL) 공고 추출 허용. 최종 평가(12/17~19, 스크립트가 GMS 를 직접 부름) 전에는 false 로 둬서

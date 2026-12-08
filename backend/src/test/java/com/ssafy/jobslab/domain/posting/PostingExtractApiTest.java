@@ -3,7 +3,9 @@ package com.ssafy.jobslab.domain.posting;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -73,6 +75,9 @@ class PostingExtractApiTest {
 
 	@Autowired
 	org.mybatis.spring.SqlSessionTemplate sqlSession;
+
+	@Autowired
+	com.ssafy.jobslab.global.client.ai.AiProperties properties;
 
 	@MockitoBean
 	AiChatClient aiChatClient;
@@ -172,8 +177,30 @@ class PostingExtractApiTest {
 		extract(posting, "k1").andExpect(jsonPath("$.status").value("SUCCEEDED"));
 
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM skill", Integer.class)).isEqualTo(2);
-		assertThat(jdbc.queryForObject("SELECT skill_id FROM posting_requirement WHERE posting_id = ?", Long.class,
-				posting)).isEqualTo(boot);
+		// 허용 목록의 Spring(UNSPECIFIED)도 더해지므로 AI 가 뽑은 REQUIRED 항목으로 본다
+		assertThat(jdbc.queryForObject("SELECT skill_id FROM posting_requirement WHERE posting_id = ?"
+				+ " AND requirement_type = 'REQUIRED'", Long.class, posting)).isEqualTo(boot);
+	}
+
+	@Test
+	void 허용_목록_이름은_AI가_안_뽑아도_UNSPECIFIED로_더하고_추출_전용_모델과_temperature로_부른다() throws Exception {
+		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (1, 'Java'), (5, 'Kubernetes'), (1, 'Rust')");
+		long java = jdbc.queryForObject("SELECT id FROM skill WHERE name = 'Java'", Long.class);
+		answer("""
+				{"requirements": [{"competencyId": 1, "skill": "Spring Boot", "requirementType": "REQUIRED",
+				  "quote": "Java와 Spring Boot 기반 서버 개발 경험 3년 이상"}]}""");
+		extract(posting, "k1").andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.result.promptVersion").value("extract-v6"));
+
+		// Spring Boot(AI), Java·Kubernetes(허용 목록, 사전에 있음), Spring(사전에 없어 건너뜀), Rust(허용 목록에 없음)
+		assertThat(jdbc.queryForList("SELECT CONCAT(s.name, ':', r.requirement_type) FROM posting_requirement r"
+				+ " JOIN skill s ON s.id = r.skill_id WHERE r.posting_id = ? AND r.extracted_by = 'AI' ORDER BY r.id",
+				String.class, posting)).containsExactlyInAnyOrder("Spring Boot:REQUIRED", "Java:UNSPECIFIED",
+						"Kubernetes:UNSPECIFIED");
+		assertThat(jdbc.queryForObject("SELECT quote FROM posting_requirement WHERE skill_id = ?", String.class, java))
+				.isEqualTo("- Java와 Spring Boot 기반 서버 개발 경험 3년 이상");
+		verify(aiChatClient).complete(anyString(), anyString(), eq(properties.extractModel()), eq(0.0));
+		verify(aiChatClient, never()).complete(anyString(), anyString());
 	}
 
 	@Test
@@ -211,7 +238,7 @@ class PostingExtractApiTest {
 				  "quote": "본문에 없는 문장"}]}""");
 		extract(posting, "k1").andExpect(jsonPath("$.status").value("FAILED"))
 				.andExpect(jsonPath("$.error.code").value("AI_INVALID_OUTPUT"));
-		verify(aiChatClient, times(2)).complete(anyString(), anyString());
+		verify(aiChatClient, times(2)).complete(anyString(), anyString(), anyString(), anyDouble());
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM posting_requirement", Integer.class)).isZero();
 	}
 
@@ -221,7 +248,7 @@ class PostingExtractApiTest {
 				.andExpect(jsonPath("$.code").value("POSTING_NOT_FOUND"));
 		extract(insertPosting(null), null).andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("POSTING_BODY_EMPTY"));
-		verify(aiChatClient, never()).complete(anyString(), anyString());
+		verify(aiChatClient, never()).complete(anyString(), anyString(), anyString(), anyDouble());
 
 		answer(RESPONSE);
 		extract(posting, "same").andExpect(status().isAccepted());
@@ -328,7 +355,7 @@ class PostingExtractApiTest {
 	}
 
 	void answer(String content) {
-		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(content, 300));
+		when(aiChatClient.complete(anyString(), anyString(), anyString(), anyDouble())).thenReturn(new AiCompletion(content, 300));
 	}
 
 	@Test
