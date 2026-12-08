@@ -1,0 +1,107 @@
+{
+  "postingId": 8,
+  "title": "Backend Software Engineer",
+  "company": "LINE Pay (Thailand) Korea Office",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o-mini",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2240,
+    "completion_tokens": 398,
+    "total_tokens": 2638,
+    "prompt_tokens_details": {
+      "cached_tokens": 2176,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5481,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 5,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "Java 생태계(Java 8 이상, Spring Framework)에 능숙하며, 이를 활용해 복잡한 문제를 효과적으로 해결한 경험이 있는 분",
+      "quoteStart": 1345,
+      "quoteEnd": 1423
+    },
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "관계형 데이터베이스와 SQL에 대한 깊은 설계 지식과 경험을 보유하신 분",
+      "quoteStart": 1424,
+      "quoteEnd": 1464
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring Framework",
+      "requirementType": "REQUIRED",
+      "quote": "Java 생태계(Java 8 이상, Spring Framework)에 능숙하며, 이를 활용해 복잡한 문제를 효과적으로 해결한 경험이 있는 분",
+      "quoteStart": 1345,
+      "quoteEnd": 1423
+    },
+    {
+      "competencyId": 13,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "서버 개발자로 4년 이상~12년 미만의 개발 경험이 있으신 분",
+      "quoteStart": 996,
+      "quoteEnd": 1030
+    },
+    {
+      "competencyId": 19,
+      "skill": null,
+      "requirementType": "PREFERRED",
+      "quote": "단위 테스트, 통합 테스트 작성에 익숙한 분",
+      "quoteStart": 1539,
+      "quoteEnd": 1563
+    },
+    {
+      "competencyId": 13,
+      "skill": "Redis",
+      "requirementType": "PREFERRED",
+      "quote": "NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분",
+      "quoteStart": 1678,
+      "quoteEnd": 1740
+    },
+    {
+      "competencyId": 13,
+      "skill": "MongoDB",
+      "requirementType": "PREFERRED",
+      "quote": "NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분",
+      "quoteStart": 1678,
+      "quoteEnd": 1740
+    },
+    {
+      "competencyId": 13,
+      "skill": "HBase",
+      "requirementType": "PREFERRED",
+      "quote": "NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분",
+      "quoteStart": 1678,
+      "quoteEnd": 1740
+    },
+    {
+      "competencyId": 13,
+      "skill": "Elasticsearch",
+      "requirementType": "PREFERRED",
+      "quote": "NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분",
+      "quoteStart": 1678,
+      "quoteEnd": 1740
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":5,\"skill\":\"Java\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java 생태계(Java 8 이상, Spring Framework)에 능숙하며, 이를 활용해 복잡한 문제를 효과적으로 해결한 경험이 있는 분\"},{\"competencyId\":4,\"skill\":\"SQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"관계형 데이터베이스와 SQL에 대한 깊은 설계 지식과 경험을 보유하신 분\"},{\"competencyId\":1,\"skill\":\"Spring Framework\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java 생태계(Java 8 이상, Spring Framework)에 능숙하며, 이를 활용해 복잡한 문제를 효과적으로 해결한 경험이 있는 분\"},{\"competencyId\":13,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"서버 개발자로 4년 이상~12년 미만의 개발 경험이 있으신 분\"},{\"competencyId\":19,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"단위 테스트, 통합 테스트 작성에 익숙한 분\"},{\"competencyId\":13,\"skill\":\"Redis\",\"requirementType\":\"PREFERRED\",\"quote\":\"NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분\"},{\"competencyId\":13,\"skill\":\"MongoDB\",\"requirementType\":\"PREFERRED\",\"quote\":\"NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분\"},{\"competencyId\":13,\"skill\":\"HBase\",\"requirementType\":\"PREFERRED\",\"quote\":\"NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분\"},{\"competencyId\":13,\"skill\":\"Elasticsearch\",\"requirementType\":\"PREFERRED\",\"quote\":\"NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분\"}]}"
+}

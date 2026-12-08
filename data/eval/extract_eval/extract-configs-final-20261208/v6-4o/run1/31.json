@@ -1,0 +1,43 @@
+{
+  "postingId": 31,
+  "title": "QA Manager (Product)",
+  "company": "토스",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2153,
+    "completion_tokens": 71,
+    "total_tokens": 2224,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 1109,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 24,
+      "skill": null,
+      "requirementType": "UNSPECIFIED",
+      "quote": "필요하다면 자동화 테스트나 QA를 위한 내부 툴을 직접 개발·구축하여 더 효율적이고 체계적인 품질 관리 방식을 만들어가요.",
+      "quoteStart": 924,
+      "quoteEnd": 992
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\": [{\"competencyId\": 24, \"skill\": null, \"requirementType\": \"UNSPECIFIED\", \"quote\": \"필요하다면 자동화 테스트나 QA를 위한 내부 툴을 직접 개발·구축하여 더 효율적이고 체계적인 품질 관리 방식을 만들어가요.\"}]}"
+}

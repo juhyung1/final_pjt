@@ -1,0 +1,132 @@
+{
+  "postingId": 6,
+  "title": "[2027 상반기 채용연계형 인턴십] 네이버웹툰 백엔드 서버 개발",
+  "company": "네이버웹툰",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o-mini",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 1850,
+    "completion_tokens": 560,
+    "total_tokens": 2410,
+    "prompt_tokens_details": {
+      "cached_tokens": 1792,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 6533,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)",
+      "quoteStart": 551,
+      "quoteEnd": 631
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kotlin",
+      "requirementType": "REQUIRED",
+      "quote": "- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)",
+      "quoteStart": 551,
+      "quoteEnd": 631
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring Boot",
+      "requirementType": "REQUIRED",
+      "quote": "- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)",
+      "quoteStart": 551,
+      "quoteEnd": 631
+    },
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "- RDB와 SQL 기본기를 갖추고, REST API를 설계·구현해 본 경험이 있으신 분",
+      "quoteStart": 694,
+      "quoteEnd": 743
+    },
+    {
+      "competencyId": 4,
+      "skill": "REST API",
+      "requirementType": "REQUIRED",
+      "quote": "- RDB와 SQL 기본기를 갖추고, REST API를 설계·구현해 본 경험이 있으신 분",
+      "quoteStart": 694,
+      "quoteEnd": 743
+    },
+    {
+      "competencyId": 1,
+      "skill": "HTTP",
+      "requirementType": "REQUIRED",
+      "quote": "- 웹 서비스가 동작하는 구조(HTTP, 웹 서버·WAS, DB, 캐시 등)에 대한 기본적인 이해가 있으신 분",
+      "quoteStart": 632,
+      "quoteEnd": 693
+    },
+    {
+      "competencyId": 1,
+      "skill": "웹 서버",
+      "requirementType": "REQUIRED",
+      "quote": "- 웹 서비스가 동작하는 구조(HTTP, 웹 서버·WAS, DB, 캐시 등)에 대한 기본적인 이해가 있으신 분",
+      "quoteStart": 632,
+      "quoteEnd": 693
+    },
+    {
+      "competencyId": 1,
+      "skill": "WAS",
+      "requirementType": "REQUIRED",
+      "quote": "- 웹 서비스가 동작하는 구조(HTTP, 웹 서버·WAS, DB, 캐시 등)에 대한 기본적인 이해가 있으신 분",
+      "quoteStart": 632,
+      "quoteEnd": 693
+    },
+    {
+      "competencyId": 1,
+      "skill": "DB",
+      "requirementType": "REQUIRED",
+      "quote": "- 웹 서비스가 동작하는 구조(HTTP, 웹 서버·WAS, DB, 캐시 등)에 대한 기본적인 이해가 있으신 분",
+      "quoteStart": 632,
+      "quoteEnd": 693
+    },
+    {
+      "competencyId": 1,
+      "skill": "캐시",
+      "requirementType": "REQUIRED",
+      "quote": "- 웹 서비스가 동작하는 구조(HTTP, 웹 서버·WAS, DB, 캐시 등)에 대한 기본적인 이해가 있으신 분",
+      "quoteStart": 632,
+      "quoteEnd": 693
+    },
+    {
+      "competencyId": 1,
+      "skill": "AI",
+      "requirementType": "PREFERRED",
+      "quote": "- AI 코딩 도구를 활용해 개발 생산성을 높여 본 경험이 있으신 분",
+      "quoteStart": 857,
+      "quoteEnd": 895
+    },
+    {
+      "competencyId": null,
+      "skill": "Spring",
+      "requirementType": "UNSPECIFIED",
+      "quote": "- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)",
+      "quoteStart": 551,
+      "quoteEnd": 631,
+      "source": "allowlist"
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Java\",\"requirementType\":\"REQUIRED\",\"quote\":\"- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)\"},{\"competencyId\":1,\"skill\":\"Kotlin\",\"requirementType\":\"REQUIRED\",\"quote\":\"- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)\"},{\"competencyId\":1,\"skill\":\"Spring Boot\",\"requirementType\":\"REQUIRED\",\"quote\":\"- Java 또는 Kotlin, Spring Boot로 웹 서버를 개발할 수 있거나 개발해 본 경험이 있으신 분 (학교·개인·팀 프로젝트 포함)\"},{\"competencyId\":4,\"skill\":\"SQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"- RDB와 SQL 기본기를 갖추고, REST API를 설계·구현해 본 경험이 있으신 분\"},{\"competencyId\":4,\"skill\":\"REST API\",\"requirementType\":\"REQUIRED\",\"quote\":\"- RDB와 SQL 기본기를 갖추고, REST API를 설계·구현해 본 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"HTTP\",\"requirementType\":\"REQUIRED\",\"quote\":\"- 웹 서비스가 동작하는 구조(HTTP, 웹 서버·WAS, DB, 캐시 등)에 대한 기본적인 이해가 있으신 분\"},{\"competencyId\":1,\"skill\":\"웹 서버\",\"requirementType\":\"REQUIRED\",\"quote\":\"- 웹 서비스가 동작하는 구조(HTTP, 웹 서버·WAS, DB, 캐시 등)에 대한 기본적인 이해가 있으신 분\"},{\"competencyId\":1,\"skill\":\"WAS\",\"requirementType\":\"REQUIRED\",\"quote\":\"- 웹 서비스가 동작하는 구조(HTTP, 웹 서버·WAS, DB, 캐시 등)에 대한 기본적인 이해가 있으신 분\"},{\"competencyId\":1,\"skill\":\"DB\",\"requirementType\":\"REQUIRED\",\"quote\":\"- 웹 서비스가 동작하는 구조(HTTP, 웹 서버·WAS, DB, 캐시 등)에 대한 기본적인 이해가 있으신 분\"},{\"competencyId\":1,\"skill\":\"캐시\",\"requirementType\":\"REQUIRED\",\"quote\":\"- 웹 서비스가 동작하는 구조(HTTP, 웹 서버·WAS, DB, 캐시 등)에 대한 기본적인 이해가 있으신 분\"},{\"competencyId\":1,\"skill\":\"AI\",\"requirementType\":\"PREFERRED\",\"quote\":\"- AI 코딩 도구를 활용해 개발 생산성을 높여 본 경험이 있으신 분\"}]}"
+}

@@ -1,0 +1,105 @@
+{
+  "postingId": 8,
+  "title": "Backend Software Engineer",
+  "company": "LINE Pay (Thailand) Korea Office",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "temperature": 0.2,
+  "postProcess": null,
+  "allowListDigest": null,
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2240,
+    "completion_tokens": 344,
+    "total_tokens": 2584,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5693,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 5,
+      "skill": "Java",
+      "requirementType": "REQUIRED",
+      "quote": "Java 생태계(Java 8 이상, Spring Framework)에 능숙하며, 이를 활용해 복잡한 문제를 효과적으로 해결한 경험이 있는 분",
+      "quoteStart": 1345,
+      "quoteEnd": 1423
+    },
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "관계형 데이터베이스와 SQL에 대한 깊은 설계 지식과 경험을 보유하신 분",
+      "quoteStart": 1424,
+      "quoteEnd": 1464
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "서버 개발자로 4년 이상~12년 미만의 개발 경험이 있으신 분",
+      "quoteStart": 996,
+      "quoteEnd": 1030
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "금융/핀테크 도메인 경험 또는 결제/정산 시스템 개발 경험과 보안 지식이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "대용량 트래픽 서비스 시스템 개발 및 운영 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "UNSPECIFIED",
+        "quote": "빠르게 변화하는 환경에 적응하고 학습하는 능력이 뛰어난 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "UNSPECIFIED",
+        "quote": "적극적인 리더십과 강한 문제 해결 능력을 보유하신 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":5,\"skill\":\"Java\",\"requirementType\":\"REQUIRED\",\"quote\":\"Java 생태계(Java 8 이상, Spring Framework)에 능숙하며, 이를 활용해 복잡한 문제를 효과적으로 해결한 경험이 있는 분\"},{\"competencyId\":4,\"skill\":\"SQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"관계형 데이터베이스와 SQL에 대한 깊은 설계 지식과 경험을 보유하신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"서버 개발자로 4년 이상~12년 미만의 개발 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"금융/핀테크 도메인 경험 또는 결제/정산 시스템 개발 경험과 보안 지식이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"대용량 트래픽 서비스 시스템 개발 및 운영 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"UNSPECIFIED\",\"quote\":\"빠르게 변화하는 환경에 적응하고 학습하는 능력이 뛰어난 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"UNSPECIFIED\",\"quote\":\"적극적인 리더십과 강한 문제 해결 능력을 보유하신 분\"}]}"
+}

@@ -1,0 +1,452 @@
+{
+  "ai": {
+    "postings": 20,
+    "tp": 121,
+    "fp": 15,
+    "fn": 20,
+    "precision": 0.89,
+    "recall": 0.858,
+    "microF1": 0.874,
+    "noGoldFalsePositives": 0,
+    "confusion": {
+      "PREFERRED->PREFERRED": 37,
+      "PREFERRED->UNSPECIFIED": 6,
+      "REQUIRED->REQUIRED": 36,
+      "REQUIRED->UNSPECIFIED": 8,
+      "UNSPECIFIED->UNSPECIFIED": 34
+    },
+    "perPosting": {
+      "6": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 1,
+        "missing": [
+          "rest"
+        ],
+        "extra": [
+          "spring"
+        ]
+      },
+      "8": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 1,
+        "missing": [
+          "rest"
+        ],
+        "extra": []
+      },
+      "9": {
+        "tp": 8,
+        "fp": 1,
+        "fn": 0,
+        "missing": [],
+        "extra": [
+          "spring"
+        ]
+      },
+      "15": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      },
+      "16": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 1,
+        "missing": [
+          "webview"
+        ],
+        "extra": []
+      },
+      "20": {
+        "tp": 22,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      },
+      "25": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      },
+      "29": {
+        "tp": 7,
+        "fp": 4,
+        "fn": 3,
+        "missing": [
+          "elasticsearch",
+          "jvm",
+          "kubernetes"
+        ],
+        "extra": [
+          "es",
+          "graphdb",
+          "k8s",
+          "nosql"
+        ]
+      },
+      "30": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      },
+      "34": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      },
+      "36": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 2,
+        "missing": [
+          "android",
+          "ios"
+        ],
+        "extra": []
+      },
+      "38": {
+        "tp": 5,
+        "fp": 7,
+        "fn": 0,
+        "missing": [],
+        "extra": [
+          "ai",
+          "api",
+          "bdd",
+          "cicd",
+          "e2e",
+          "llm",
+          "ui"
+        ]
+      },
+      "1": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      },
+      "5": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 1,
+        "missing": [
+          "rest"
+        ],
+        "extra": []
+      },
+      "11": {
+        "tp": 17,
+        "fp": 0,
+        "fn": 1,
+        "missing": [
+          "webview"
+        ],
+        "extra": []
+      },
+      "14": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 7,
+        "missing": [
+          "apollo",
+          "estoolkit",
+          "graphql",
+          "mcp",
+          "relay",
+          "tspattern",
+          "urql"
+        ],
+        "extra": []
+      },
+      "23": {
+        "tp": 11,
+        "fp": 2,
+        "fn": 1,
+        "missing": [
+          "kafkaclient"
+        ],
+        "extra": [
+          "cdc",
+          "spring"
+        ]
+      },
+      "24": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 2,
+        "missing": [
+          "mariadb",
+          "sql"
+        ],
+        "extra": []
+      },
+      "31": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      },
+      "33": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      }
+    }
+  },
+  "dictionary": {
+    "postings": 20,
+    "tp": 102,
+    "fp": 19,
+    "fn": 39,
+    "precision": 0.843,
+    "recall": 0.723,
+    "microF1": 0.779,
+    "noGoldFalsePositives": 0,
+    "confusion": {
+      "PREFERRED->UNSPECIFIED": 32,
+      "REQUIRED->UNSPECIFIED": 40,
+      "UNSPECIFIED->UNSPECIFIED": 30
+    },
+    "perPosting": {
+      "6": {
+        "tp": 4,
+        "fp": 2,
+        "fn": 1,
+        "missing": [
+          "rest"
+        ],
+        "extra": [
+          "ai",
+          "spring"
+        ]
+      },
+      "8": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 2,
+        "missing": [
+          "hbase",
+          "rest"
+        ],
+        "extra": []
+      },
+      "9": {
+        "tp": 7,
+        "fp": 1,
+        "fn": 1,
+        "missing": [
+          "jpa"
+        ],
+        "extra": [
+          "spring"
+        ]
+      },
+      "15": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      },
+      "16": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 5,
+        "missing": [
+          "apollo",
+          "graphql",
+          "relay",
+          "urql",
+          "webview"
+        ],
+        "extra": [
+          "ai"
+        ]
+      },
+      "20": {
+        "tp": 21,
+        "fp": 1,
+        "fn": 1,
+        "missing": [
+          "githubcopilot"
+        ],
+        "extra": [
+          "ai"
+        ]
+      },
+      "25": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 1,
+        "missing": [
+          "datahub"
+        ],
+        "extra": []
+      },
+      "29": {
+        "tp": 7,
+        "fp": 1,
+        "fn": 3,
+        "missing": [
+          "elasticsearch",
+          "jvm",
+          "kubernetes"
+        ],
+        "extra": [
+          "k8s"
+        ]
+      },
+      "30": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 3,
+        "missing": [
+          "hive",
+          "sparksql",
+          "trino"
+        ],
+        "extra": []
+      },
+      "34": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      },
+      "36": {
+        "tp": 3,
+        "fp": 3,
+        "fn": 2,
+        "missing": [
+          "android",
+          "ios"
+        ],
+        "extra": [
+          "ai",
+          "cicd",
+          "llm"
+        ]
+      },
+      "38": {
+        "tp": 5,
+        "fp": 3,
+        "fn": 0,
+        "missing": [],
+        "extra": [
+          "ai",
+          "cicd",
+          "llm"
+        ]
+      },
+      "1": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      },
+      "5": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 1,
+        "missing": [
+          "rest"
+        ],
+        "extra": [
+          "ai"
+        ]
+      },
+      "11": {
+        "tp": 14,
+        "fp": 2,
+        "fn": 4,
+        "missing": [
+          "esbuild",
+          "flow",
+          "reactquery",
+          "webview"
+        ],
+        "extra": [
+          "ai",
+          "cicd"
+        ]
+      },
+      "14": {
+        "tp": 2,
+        "fp": 2,
+        "fn": 6,
+        "missing": [
+          "apollo",
+          "estoolkit",
+          "graphql",
+          "relay",
+          "tspattern",
+          "urql"
+        ],
+        "extra": [
+          "ai",
+          "llm"
+        ]
+      },
+      "23": {
+        "tp": 4,
+        "fp": 2,
+        "fn": 8,
+        "missing": [
+          "ansible",
+          "clickhouse",
+          "jvm",
+          "kafkaclient",
+          "kafkaconnect",
+          "linux",
+          "mirrormaker2",
+          "opentelemetry"
+        ],
+        "extra": [
+          "ai",
+          "spring"
+        ]
+      },
+      "24": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 1,
+        "missing": [
+          "mariadb"
+        ],
+        "extra": []
+      },
+      "31": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      },
+      "33": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "extra": []
+      }
+    }
+  },
+  "dictionarySize": 109
+}

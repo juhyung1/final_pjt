@@ -70,20 +70,24 @@
   - 주소: `https://gms.ssafy.io/gmsapi/api.openai.com/v1` (`AI_BASE_URL`로 바꿀 수 있다). 12/01 `gpt-4o-mini` 1토큰 요청으로 응답 200 확인.
   - 쓸 수 있는 모델: `gpt-4o`, `gpt-4o-mini`, `claude-3-5-sonnet-latest`. GMS 화면 기준 모두 "다량 호출 가능", 1회 평균 0.0 크레딧.
   - 기본 모델: `gpt-4o-mini` (12/02 확정, `AI_MODEL`로 바꿀 수 있다). 품질이 부족한 기능만 프롬프트 구현 때 다른 모델로 바꾼다.
-  - 공고 추출(`EXTRACT`)만 따로 정한다 (12/08): `AI_EXTRACT_MODEL`(기본 `gpt-4o-mini`)·`AI_EXTRACT_TEMPERATURE`(기본 0). 다른 기능은 `AI_MODEL`과 temperature 0.2 그대로다. [3.4](#34-jl05-공고-요구-역량-추출-extract)
-  - 비용: 사용한 토큰 수 × 단가만큼 크레딧이 차감된다. `gpt-4o-mini` 단가는 입력 0.0015, 출력 0.006 크레딧 (12/02 GMS 안내 확인).
-  - 한도: 30,000 크레딧 (12/02 임주형 확인).
+  - 공고 추출(`EXTRACT`)만 따로 정한다 (12/08): `AI_EXTRACT_MODEL`(기본 **`gpt-4o`**, 12/08 공식 평가 결과로 정함)·`AI_EXTRACT_TEMPERATURE`(기본 0). 다른 기능은 `AI_MODEL`(`gpt-4o-mini`)과 temperature 0.2 그대로다. 크레딧을 아끼려면 `.env`에 `AI_EXTRACT_MODEL=gpt-4o-mini`로 되돌린다(코드 변경 없음). [3.4](#34-jl05-공고-요구-역량-추출-extract) · [결정 기록](juhyung1/decisions/2026-12-08-운영-추출-모델-gpt-4o.md)
+  - 비용: 사용한 토큰 수 × 단가만큼 크레딧이 차감된다. `gpt-4o-mini` 단가는 입력 0.0015, 출력 0.006 크레딧 (12/02 GMS 안내 확인). **단가는 토큰 1개 기준이다** (12/08 GMS 화면 https://gms.ssafy.io/web 확인). 같은 화면의 모델별 1회 평균: `gpt-4o` 약 139 크레딧, `gpt-4o-mini` 약 6 크레딧(공고 추출 호출 기준 약 23배 차이).
+  - 한도: 30,000 크레딧 (12/02 임주형 확인, 12/08 GMS 화면에서 총량 30,000으로 확인). 12/08 공식 추출 평가(`gpt-4o` 60회 + `gpt-4o-mini` 120회)에 약 9,000 크레딧을 썼다(1회 평균으로 계산한 추정, 화면 차감량은 따로 대조하지 않음).
+  - 팀 키 만료: **2026-12-09**. 연장은 교육 운영 담당자 소관이고, 운영 쪽 안내로는 최종 프로젝트용 새 키가 아직 미확정이다(12/11 또는 12/18 예상, 미확인). 새 키가 나오기 전에는 AI 호출을 쓰는 검증을 다시 할 수 없다.
   - 예상 사용량: 아래 표는 단가를 토큰 1개 기준으로 보고, 한국어 약 1.5~2자 = 1토큰으로 어림한 값이다. 실제 값은 응답의 `usage`로 확인한다.
 
     | 용도 | 1회 토큰 (입력 + 출력) | 1회 크레딧 | 전체 크레딧 |
     |---|---|---|---|
-    | JL05 공고 추출 40건 (공고 본문 평균 약 3,700자 + 역량 사전) | 약 3,500 + 500 | 약 8 | 약 330 |
+    | JL05 공고 추출 40건 (공고 본문 평균 약 3,700자 + 역량 사전). 기본 모델이 `gpt-4o-mini`일 때의 어림값 | 약 3,500 + 500 | 약 8 | 약 330 |
+    | JL05 공고 추출 40건, 추출 기본 모델 `gpt-4o` (12/08 GMS 1회 평균 약 139 크레딧) | 약 2,500 (잰 값: 평가 1회 20건 합계 약 51,000토큰) | 약 139 | 약 5,600 |
     | F1316 브리핑 사람 검토 10건 | 약 2,500 + 700 | 약 8 | 약 80 |
     | F1317 코칭 | 약 1,500 + 500 | 약 5 | 시연·테스트에 포함 |
     | 개발 테스트·프롬프트 조정·시연 (수백 회) | | | 약 2,000~3,000 |
-    | **합계** | | | **약 3,000 (한도의 약 10%)** |
+    | **합계 (옛 어림값, 추출 `gpt-4o-mini` 기준)** | | | **약 3,000 (한도의 약 10%)** |
 
-  - 미확인: 단가가 토큰 1개 기준인지 1,000개 기준인지 (1,000개 기준이면 사용량은 표보다 적다), `gpt-4o`·`claude-3-5-sonnet-latest`의 단가, 30,000이 기간 전체 총량인지.
+    12/08 이후 추출 기본이 `gpt-4o`라 추출 40건 어림값이 약 330 → 약 5,600으로 커졌다. 합계는 이 표를 다시 더하지 않고 GMS 화면의 남은 크레딧으로 본다(공식 평가에 이미 약 9,000을 썼다).
+
+  - 확인(12/08): 단가는 토큰 1개 기준이다. 미확인: `gpt-4o`·`claude-3-5-sonnet-latest`의 입력·출력 단가(1회 평균만 화면에서 확인), 30,000이 기간 전체 총량인지(화면은 총량 30,000으로 표시).
   - 크레딧을 아끼는 장치는 따로 두지 않는다. 다만 AI 결과는 DB에 저장해 같은 입력으로 다시 호출하지 않는다.
 
 ## 3. 사용한 프롬프트
@@ -312,7 +316,7 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 | 항목 | 내용 |
 |---|---|
 | `prompt_version` | `extract-v6` (프롬프트 글은 `extract-v5`와 같고, 후처리와 추출 전용 temperature가 달라졌다) |
-| 모델 | 추출 전용 `AI_EXTRACT_MODEL`(기본 `gpt-4o-mini`), temperature `AI_EXTRACT_TEMPERATURE`(기본 0). `response_format: json_object`, max_tokens 3000, 도구 없음. v5까지는 `AI_MODEL`, temperature 0.2였다 |
+| 모델 | 추출 전용 `AI_EXTRACT_MODEL`(기본 **`gpt-4o`**, 12/08 공식 평가 결과로 정했다. `gpt-4o-mini`로 되돌릴 수 있다), temperature `AI_EXTRACT_TEMPERATURE`(기본 0). `response_format: json_object`, max_tokens 3000, 도구 없음. v5까지는 `AI_MODEL`, temperature 0.2였다 |
 | 코드 | [ExtractPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/ExtractPrompt.java) · [ExtractValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/ExtractValidator.java) · [ExtractPostProcessor.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/ExtractPostProcessor.java) · [허용 목록](../backend/src/main/resources/ai/extract-allowlist-v1.txt) · 조정 실행기 [tune_extract.py](../data/scripts/tune_extract.py) |
 | 변경 이력 | 2026-12-02 v1 (W2-09, [결정 기록](juhyung1/decisions/2026-12-02-공고-추출-검수-API.md)) → 같은 날 조정용 20건으로 v2~v4 ([조정 기록](juhyung1/decisions/2026-12-02-공고-추출-프롬프트-조정.md)) → 12/05 v5: 평가용 v4 재현율 0.582를 올리려고 조정용 10건 사람 라벨로 고침 ([12/05 기록](juhyung1/decisions/2026-12-02-공고-추출-프롬프트-조정.md#1205-extract-v5-재현율-개선)) → 12/08 v6: 프롬프트 글은 그대로, AI 결과 뒤에 허용 목록 이름을 본문에서 찾아 더하는 후처리와 추출 전용 temperature 0 ([변경 기록](juhyung1/changes/2026-12-08-추출-v6-하이브리드.md)) |
 | 조정에 쓴 공고 | 조정용(TUNE) 20건. 결과 파일: `data/eval/extract_tune/<버전>/` |
@@ -404,7 +408,7 @@ AI 호출은 늘지 않는다. 검증을 통과한 AI 항목 뒤에서 서버가
 
 허용 목록 `extract-allowlist-v1.txt`의 출처(67개): ① 별칭 사전 `skill_alias_manual.csv`의 canonical·alias 199개 중 조정용(TUNE) 정답 56 + 조정용 본문 20건에 나오는 이름 42 + NCS 시드(`ncs_unit.csv`·`competency.csv`) 문서에 나오는 이름 2 = 100개(strict) → ② 그중 조정용 20건 `extract-v4` AI 결과의 기술명 109개와 겹치는 73개(실험 1c의 사전. 이 교집합이 정밀도를 지킨다) → ③ 그중 시드 DB(`seed_requirements_v1.sql`의 기술, `seed_skill_alias_v1.sql`의 별칭·합치기)에서 이름·별칭으로 찾아지지 않는 6개(Angular, Aurora MySQL, OAuth 2.0, OpenID Connect, Vue, WebSocket)를 뺀 67개. 서버는 사전에 없는 이름을 더하지 못하므로, 뺀 덕에 서버와 파이썬 평가가 같은 동작이다. 평가용(EVAL) 정답·본문의 정보는 쓰지 않았다. 서버와 파이썬 평가(`tune_extract.py`)가 같은 파일을 읽는다. 고치면 파일 이름의 버전을 올리고 이 문서에 적는다. 한계: `skill_alias_manual.csv`가 12/05 이후 평가용 결과에 영향을 받았는지는 git 이력만으로 배제하지 못해 조정용·NCS 근거가 있는 이름만 남겼다. 시드 DB 확인은 시드 SQL 파일의 이름 존재 여부만 봤다.
 
-추출 전용 설정: `AI_EXTRACT_MODEL`(기본 `gpt-4o-mini`)·`AI_EXTRACT_TEMPERATURE`(기본 0). 입력 해시에 모델·temperature가 들어가 설정을 바꾸면 캐시를 다시 쓰지 않는다. 추출 결과의 `ai_job.model`에도 추출 모델이 남는다. 다른 AI 기능은 바뀌지 않는다. 파이썬 평가(`tune_extract.py`)는 호출 주소로 `.env`의 `AI_BASE_URL`(없으면 GMS)을 쓰고, 결과·요약에 호스트(`baseUrlHost`)만 적는다(키·경로 없음).
+추출 전용 설정: `AI_EXTRACT_MODEL`(기본 `gpt-4o`)·`AI_EXTRACT_TEMPERATURE`(기본 0). 기본을 `gpt-4o`로 정한 이유: 12/08 공식 평가(평가용 20건, 3회)에서 목표 F1 0.80을 넘은 설정이 `gpt-4o` 하나뿐이었다([5.3 공식 평가](#공식-평가-1208-설정-3개-비교)). 조정용 10건에서는 mini와 gpt-4o가 비슷했지만(0.899 대 0.893) 평가용에서는 뒤집혔다. 치르는 값은 호출당 크레딧 약 23배(1회 평균 약 139 대 약 6)와 더 긴 응답 시간이다. 되돌리기는 `.env`의 `AI_EXTRACT_MODEL=gpt-4o-mini` 한 줄(코드 변경 없음, 입력 해시에 모델이 들어 있어 캐시는 따로 쌓인다). 결정 기록: [2026-12-08 운영 추출 모델 gpt-4o](juhyung1/decisions/2026-12-08-운영-추출-모델-gpt-4o.md). 입력 해시에 모델·temperature가 들어가 설정을 바꾸면 캐시를 다시 쓰지 않는다. 추출 결과의 `ai_job.model`에도 추출 모델이 남는다. 다른 AI 기능은 바뀌지 않는다. 파이썬 평가(`tune_extract.py`)는 호출 주소로 `.env`의 `AI_BASE_URL`(없으면 GMS)을 쓰고, 결과·요약에 호스트(`baseUrlHost`)만 적는다(키·경로 없음).
 
 조정용 사람 정답 10건(정답 121줄) 결과(저장된 실행 11개를 같은 채점기 `eval_extract.py`의 `score`·`merge`로 다시 채점, AI 호출 없음). 평균 ± 모집단 표준편차, micro F1. 10건이라 0.02 안팎은 잡음이다.
 
@@ -683,7 +687,7 @@ questions 는 3~5개.
 - 예외 (12/03): 평가용 공고 6번은 12/03 통합 점검 때 유예린이 AI 추출을 한 번 돌려 본문·추출 결과를 봤다. 프롬프트는 `extract-v4`로 고정된 뒤라 모델·프롬프트에는 영향이 없다. 6번 정답은 본문·결과를 보지 않은 임주형이 단독으로 만들고(`labeler=임주형`) 교차 라벨·합의에서 뺀다. 결과 표에 이 사실을 함께 적는다. 경위: [정답 README](../data/eval/extract_gold/README.md#평가-전-노출-기록)
 - F1 = 2 × 정밀도 × 재현율 ÷ (정밀도 + 재현율). 정답 기술이 없는 공고의 오탐도 따로 기록한다.
 - 같은 정답으로 단순 기술명 사전 매칭도 평가해 비교한다. 개선이 없으면 사전 매칭과 검수를 먼저 쓴다.
-- 도구 (12/02 준비): 정답은 `data/eval/extract_gold/labels.csv`, 평가용 추출은 `tune_extract.py --split EVAL --final-eval`(이 플래그 없이는 거부), 채점은 `data/scripts/eval_extract.py`. 사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다. 순서: [정답 README](../data/eval/extract_gold/README.md). 공식 실행(12/17~19)은 v5와 v6 설정을 비교한다: `run_extract_final_eval.py --final-eval --config v5-mini --config v6-mini --config v6-4o`(설정마다 3회, 폴더 `extract-configs-final-<날짜>/<설정>/`와 설정 비교 `summary.md`; v5-mini는 후처리 없음·temperature 0.2로 예전 서버와 같다). 설정 없이 부르면 현재 서버 기본(v6-mini) 하나다. 평가용에서 v6는 한 번도 돌리지 않았다. 설정 하나의 실행은 `run_extract_final_eval.py --final-eval` 한 번으로 새 날짜 폴더에 3회 추출·채점해 평균 ± 표준편차를 낸다
+- 도구 (12/02 준비): 정답은 `data/eval/extract_gold/labels.csv`, 평가용 추출은 `tune_extract.py --split EVAL --final-eval`(이 플래그 없이는 거부), 채점은 `data/scripts/eval_extract.py`. 사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다. 순서: [정답 README](../data/eval/extract_gold/README.md). 공식 실행은 12/08에 앞당겨 했다(계획은 12/17~19, 이유는 5.3 공식 평가). v5와 v6 설정을 비교했다: `run_extract_final_eval.py --final-eval --config v5-mini --config v6-mini --config v6-4o`(설정마다 3회, 폴더 `extract-configs-final-<날짜>/<설정>/`와 설정 비교 `summary.md`; v5-mini는 후처리 없음·temperature 0.2로 예전 서버와 같다). 설정 없이 부르면 현재 서버 기본(v6-4o) 하나다. 평가용 v6는 12/08 공식 실행이 처음이다. 결과는 [5.3 공식 평가](#공식-평가-1208-설정-3개-비교). 서버 기본은 이 결과로 `gpt-4o`로 정했고 `--config` 없이 도는 기본 설정도 v6-4o로 맞췄다. 추출 코드·프롬프트를 12/18 동결 전에 바꾸면 이 평가를 다시 해야 하고, 그때는 새 GMS 키가 필요하다(12/09 만료). 설정 하나의 실행은 `run_extract_final_eval.py --final-eval` 한 번으로 새 날짜 폴더에 3회 추출·채점해 평균 ± 표준편차를 낸다
 - 목표에 못 미치면 운영자 검수를 거친 결과만 화면에 보여 준다.
 
 ### 4.3 사람 검토 규칙
@@ -804,6 +808,29 @@ v5: 정답과 맞은 기술(tp) 105, 오탐(fp) 29, 누락(fn) 36. 실패 0/20�
 - 정답 기술이 없는 공고에서 AI가 낸 기술: 8개, 모두 공고 15다(서비스 화면 이름 `banner`·`feed`·`notification` 등). v4는 0개였다.
 - 조정용 라벨 10건으로 잰 값은 F1 0.763(v4) → 0.835(v5)다 (조정용 정답: [labels.csv](../data/eval/extract_tune_gold/labels.csv)). 평가용에서는 재현율이 0.582 → 0.745로 올랐고 정밀도가 0.863 → 0.784로 내렸다.
 
+#### 공식 평가 (12/08, 설정 3개 비교)
+
+계획(12/17~19)보다 앞당겨 2026-12-08에 실행했다. 이유: 팀 GMS 키가 2026-12-09에 만료되는데 교육 운영 쪽 안내로는 최종 프로젝트용 새 키가 미확정(12/11 또는 12/18 예상)이어서, 키가 있는 오늘 끝내야 했다. 같은 정답(145줄)·같은 평가용 20건, 설정마다 3회, 호출 180회, 실패 0, 호출 호스트 gms.ssafy.io.
+
+```
+python -X utf8 data/scripts/run_extract_final_eval.py --final-eval --config v5-mini --config v6-mini --config v6-4o --runs 3
+```
+
+결과 폴더: [extract-configs-final-20261208](../data/eval/extract_eval/extract-configs-final-20261208/) ([summary.md](../data/eval/extract_eval/extract-configs-final-20261208/summary.md) · [summary.json](../data/eval/extract_eval/extract-configs-final-20261208/summary.json) · 설정별 `run1~3`). 평균 ± 표본 표준편차(n-1), micro F1.
+
+| 설정 | 프롬프트 · 모델 · temperature · 후처리 | 정밀도 | 재현율 | micro F1 | 유형 일치율 | 토큰/run | 목표 0.80 |
+|---|---|---|---|---|---|---|---|
+| v5-mini | extract-v5 · gpt-4o-mini · 0.2 · 없음 | 0.800 | 0.735 | 0.766 ± 0.007 | 0.724 | 49,948 | 미달 |
+| v6-mini | extract-v6 · gpt-4o-mini · 0 · 허용 목록 67개 | 0.776 | 0.794 | 0.785 ± 0.012 | 0.705 | 49,704 | 미달 |
+| **v6-4o** | extract-v6 · **gpt-4o** · 0 · 허용 목록 67개 | **0.923** | **0.867** | **0.894 ± 0.017** | **0.893** | 51,167 | **달성** |
+| 기술명 사전 매칭 (비교) | - | - | - | 0.779 | - | - | - |
+
+- 읽는 법: v6-mini는 v5-mini보다 F1이 0.766 → 0.785(+0.019, 표준편차 0.012 안팎이라 작은 차이)이고 유형 일치율은 오히려 0.724 → 0.705다. `gpt-4o`는 F1이 0.894로 사전 매칭(0.779)과 목표(0.80)를 모두 넘고 유형 일치율이 0.893으로 크게 올랐다. 목표를 넘은 것은 v6-4o 하나다.
+- 조정용 10건 신호와 반대다: 조정용에서는 v6 mini 0.899 대 gpt-4o 0.893으로 비슷했는데(in-place, 3.4절) 평가용에서는 0.785 대 0.894다. 조정용 정답 10건이 모델을 가르기에는 너무 작았다고 본다(원인은 추정, 별도 검증 안 함).
+- 선택 편향(한계): 세 설정은 평가용을 돌리기 전에 정해 모두 보고했다. 하지만 운영 모델을 평가용 결과를 본 뒤에 골랐다. 평가용 20건이 모델 선택에 쓰인 셈이라 0.894는 처음 보는 공고의 F1보다 낙관적일 수 있다. 허용 목록 67개는 조정용 데이터에서만 만들었고 평가용 정보는 들어가지 않았다.
+- 비용: 평가 한 번에 `gpt-4o` 60회 + `gpt-4o-mini` 120회, 약 9,000 크레딧(1회 평균 약 139·6 크레딧으로 계산한 추정). 이 결과로 운영 추출 기본을 `gpt-4o`로 바꿨다: [결정 기록](juhyung1/decisions/2026-12-08-운영-추출-모델-gpt-4o.md).
+- 재실행: 추출 코드·프롬프트를 12/18 동결 전에 바꾸면 이 평가를 다시 해야 하고 새 GMS 키가 필요하다. 평가 결과를 본 뒤 다시 고치지 않는다는 원칙(v5 때와 같음)은 유지한다.
+
 ### 5.4 실패 사례와 한계
 
 - 브리핑 리허설에서 `briefing-v1`은 기록이 없거나 판단을 보류한 직무를 근거 ID 없는 주장으로 써 3건 중 2건이 재시도까지 실패했다. `briefing-v2`는 이런 내용을 `uncertainties`에 쓰도록 한다. 검사기는 근거 ID나 본문이 비어 있는 주장만 제거하고, 기존 주장이 모두 제거되거나 입력에 없는 ID를 쓰면 응답을 실패 처리한다. 같은 테스트 회원 3명으로 두 번씩 다시 실행했을 때 6건이 모두 성공했다. [브리핑 처리 결정](juhyung1/decisions/2026-12-03-브리핑-근거-없는-주장.md)
@@ -813,6 +840,7 @@ v5: 정답과 맞은 기술(tp) 105, 오탐(fp) 29, 누락(fn) 36. 실패 0/20�
 - 브리핑 사람 검토(5.2)에서 지원 안 됨 주장은 없었다. 부분 지원 4개는 두 모양이다. 하나는 점수를 말로 바꿔 뜻이 넓어진 경우다(F1 "점수가 낮습니다": 해본 정도 42.9까지 낮다고 묶음). 다른 하나는 축을 밝히지 않은 경우다(I1·J2 "직무 점수 57.1/33.3": 2축 중 해본 정도인데 직무 점수 하나처럼 읽힘). F2 "선호도가 부족하여"도 앞의 모양이다. 점수표의 보류 이유는 선호 응답이 1일로 2일 미만이라는 것인데, 선호 정도가 낮다는 뜻으로 바뀌었다. [검토표](../data/eval/briefing_review/review-sheet.md)
 - 같은 검토에서 요약 줄 10개 중 4개가 규칙을 어겼다. 단정은 A0 "긍정적인 평가를 받았습니다"와 B0 "다음 후보로 적합합니다", 순위는 H0 "낮은 우선순위로 평가"와 I0 "가장 높은 점수를 기록"이다. `briefing-v2` 시스템 프롬프트가 순위·단정을 금지해도 요약에서는 4분면 이름을 평가 문장으로 바꿔 썼다. 검사기는 이런 문장을 거르지 않는다. 또 보류 이유를 틀리게 적은 요약·주장이 있었다(A0·F0·I0: 선호 응답 2일 미만인 직무를 "경험 부족"으로 씀). 규칙 위반은 아니라서 메모로만 남겼다.
 - 평가용 공고 추출(5.3)은 F1 0.695로 목표 0.80에 못 미쳤다. 누락 59개는 기술 스택을 길게 나열한 공고에 몰렸고(공고 11에서 12개, GraphQL 클라이언트 Apollo·Relay·urql, Sentry·Datadog·dbt 같은 도구 이름), 오탐 13개 중 6개는 같은 기술의 다른 표기(`k8s`·`ES` 등), 나머지는 개념어(`AI`·`LLM`·`CI/CD` 등)였다. 정답이 기술 스택 소개(`UNSPECIFIED`)인 기술 17개 중 16개를 필수·우대로 골랐다. 프롬프트를 고치면 조정용 20건으로만 고치고 평가용 결과는 남긴다. [채점 결과](../data/eval/extract_eval/extract-v4/score.json)
+- 공식 평가(12/08, 5.3): v6 `gpt-4o` F1 0.894로 목표 0.80을 넘었다. 같은 v6에서 `gpt-4o-mini`는 0.785로 미달이다. 운영 모델을 결과를 본 뒤 골랐다는 선택 편향이 남고, 추출은 `gpt-4o`에서 호출당 크레딧이 약 23배다.
 - `extract-v5`(12/05)는 평가용에서 재현율 0.745로 올랐으나(F1 0.764) 정밀도가 0.784로 내려 목표 0.80에는 못 미쳤다. 오탐 29개 중 8개는 공고 15의 서비스 화면 이름(`banner`·`feed`·`notification` 등)이고, `웹서버`·`캐시`·`장애`·`성능문제` 같은 개념어도 늘었다. 담당 업무 문장까지 읽게 한 결과로 보인다(추정). 이 수치는 v4 평가 결과를 본 뒤 잰 두 번째 평가라 낙관적일 수 있다. 평가용 결과를 보고 다시 고치지 않기로 했다(그러면 평가용이 조정 데이터가 된다). 유형 구분은 여전히 약하다(UNSPECIFIED 32개 중 11개만 맞음). [채점 결과](../data/eval/extract_eval/extract-v5/score.json) · [12/05 기록](juhyung1/decisions/2026-12-02-공고-추출-프롬프트-조정.md#1205-extract-v5-재현율-개선)
 
 ### 5.5 prompt_version별 평가 리포트 (B7)

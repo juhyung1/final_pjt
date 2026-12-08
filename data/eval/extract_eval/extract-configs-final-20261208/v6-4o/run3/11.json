@@ -1,0 +1,191 @@
+{
+  "postingId": 11,
+  "title": "Frontend Developer",
+  "company": "토스",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2498,
+    "completion_tokens": 638,
+    "total_tokens": 3136,
+    "prompt_tokens_details": {
+      "cached_tokens": 2304,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5243,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "PREFERRED",
+      "quote": "React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.",
+      "quoteStart": 1040,
+      "quoteEnd": 1089
+    },
+    {
+      "competencyId": 10,
+      "skill": "Vue",
+      "requirementType": "PREFERRED",
+      "quote": "React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.",
+      "quoteStart": 1040,
+      "quoteEnd": 1089
+    },
+    {
+      "competencyId": 10,
+      "skill": "Angular",
+      "requirementType": "PREFERRED",
+      "quote": "React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.",
+      "quoteStart": 1040,
+      "quoteEnd": 1089
+    },
+    {
+      "competencyId": 10,
+      "skill": "TypeScript",
+      "requirementType": "PREFERRED",
+      "quote": "TypeScript, Flow를 이용한 JavaScript 정적 타입 분석을 경험해보신 분이면 좋아요.",
+      "quoteStart": 1090,
+      "quoteEnd": 1147
+    },
+    {
+      "competencyId": 10,
+      "skill": "Flow",
+      "requirementType": "PREFERRED",
+      "quote": "TypeScript, Flow를 이용한 JavaScript 정적 타입 분석을 경험해보신 분이면 좋아요.",
+      "quoteStart": 1090,
+      "quoteEnd": 1147
+    },
+    {
+      "competencyId": 10,
+      "skill": "Next.js",
+      "requirementType": "UNSPECIFIED",
+      "quote": "코어: React, TypeScript, Next.js",
+      "quoteStart": 2087,
+      "quoteEnd": 2117
+    },
+    {
+      "competencyId": 10,
+      "skill": "Tanstack Query",
+      "requirementType": "UNSPECIFIED",
+      "quote": "상태 관리: Tanstack Query, Jotai",
+      "quoteStart": 2118,
+      "quoteEnd": 2146
+    },
+    {
+      "competencyId": 10,
+      "skill": "Jotai",
+      "requirementType": "UNSPECIFIED",
+      "quote": "상태 관리: Tanstack Query, Jotai",
+      "quoteStart": 2118,
+      "quoteEnd": 2146
+    },
+    {
+      "competencyId": 10,
+      "skill": "Vanilla Extract",
+      "requirementType": "UNSPECIFIED",
+      "quote": "스타일링: Vanilla Extract, Emotion",
+      "quoteStart": 2147,
+      "quoteEnd": 2177
+    },
+    {
+      "competencyId": 10,
+      "skill": "Emotion",
+      "requirementType": "UNSPECIFIED",
+      "quote": "스타일링: Vanilla Extract, Emotion",
+      "quoteStart": 2147,
+      "quoteEnd": 2177
+    },
+    {
+      "competencyId": 10,
+      "skill": "Yarn Berry",
+      "requirementType": "UNSPECIFIED",
+      "quote": "패키지 매니저: Yarn Berry, PNPM",
+      "quoteStart": 2178,
+      "quoteEnd": 2203
+    },
+    {
+      "competencyId": 10,
+      "skill": "PNPM",
+      "requirementType": "UNSPECIFIED",
+      "quote": "패키지 매니저: Yarn Berry, PNPM",
+      "quoteStart": 2178,
+      "quoteEnd": 2203
+    },
+    {
+      "competencyId": 10,
+      "skill": "Vite",
+      "requirementType": "UNSPECIFIED",
+      "quote": "빌드: Vite, ESBuild, SWC",
+      "quoteStart": 2204,
+      "quoteEnd": 2226
+    },
+    {
+      "competencyId": 10,
+      "skill": "ESBuild",
+      "requirementType": "UNSPECIFIED",
+      "quote": "빌드: Vite, ESBuild, SWC",
+      "quoteStart": 2204,
+      "quoteEnd": 2226
+    },
+    {
+      "competencyId": 10,
+      "skill": "SWC",
+      "requirementType": "UNSPECIFIED",
+      "quote": "빌드: Vite, ESBuild, SWC",
+      "quoteStart": 2204,
+      "quoteEnd": 2226
+    },
+    {
+      "competencyId": 7,
+      "skill": "GitHub Actions",
+      "requirementType": "UNSPECIFIED",
+      "quote": "CI/CD: GitHub Actions",
+      "quoteStart": 2227,
+      "quoteEnd": 2248
+    },
+    {
+      "competencyId": null,
+      "skill": "JavaScript",
+      "requirementType": "UNSPECIFIED",
+      "quote": "TypeScript, Flow를 이용한 JavaScript 정적 타입 분석을 경험해보신 분이면 좋아요.",
+      "quoteStart": 1090,
+      "quoteEnd": 1147,
+      "source": "allowlist"
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 10,
+        "skill": "React",
+        "requirementType": "UNSPECIFIED",
+        "quote": "코어: React, TypeScript, Next.js"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 10,
+        "skill": "TypeScript",
+        "requirementType": "UNSPECIFIED",
+        "quote": "코어: React, TypeScript, Next.js"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"PREFERRED\",\"quote\":\"React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.\"},{\"competencyId\":10,\"skill\":\"Vue\",\"requirementType\":\"PREFERRED\",\"quote\":\"React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.\"},{\"competencyId\":10,\"skill\":\"Angular\",\"requirementType\":\"PREFERRED\",\"quote\":\"React, Vue, Angular 등 SPA 프레임워크 사용에 능숙하신 분이면 좋아요.\"},{\"competencyId\":10,\"skill\":\"TypeScript\",\"requirementType\":\"PREFERRED\",\"quote\":\"TypeScript, Flow를 이용한 JavaScript 정적 타입 분석을 경험해보신 분이면 좋아요.\"},{\"competencyId\":10,\"skill\":\"Flow\",\"requirementType\":\"PREFERRED\",\"quote\":\"TypeScript, Flow를 이용한 JavaScript 정적 타입 분석을 경험해보신 분이면 좋아요.\"},{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"코어: React, TypeScript, Next.js\"},{\"competencyId\":10,\"skill\":\"TypeScript\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"코어: React, TypeScript, Next.js\"},{\"competencyId\":10,\"skill\":\"Next.js\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"코어: React, TypeScript, Next.js\"},{\"competencyId\":10,\"skill\":\"Tanstack Query\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"상태 관리: Tanstack Query, Jotai\"},{\"competencyId\":10,\"skill\":\"Jotai\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"상태 관리: Tanstack Query, Jotai\"},{\"competencyId\":10,\"skill\":\"Vanilla Extract\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"스타일링: Vanilla Extract, Emotion\"},{\"competencyId\":10,\"skill\":\"Emotion\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"스타일링: Vanilla Extract, Emotion\"},{\"competencyId\":10,\"skill\":\"Yarn Berry\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"패키지 매니저: Yarn Berry, PNPM\"},{\"competencyId\":10,\"skill\":\"PNPM\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"패키지 매니저: Yarn Berry, PNPM\"},{\"competencyId\":10,\"skill\":\"Vite\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"빌드: Vite, ESBuild, SWC\"},{\"competencyId\":10,\"skill\":\"ESBuild\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"빌드: Vite, ESBuild, SWC\"},{\"competencyId\":10,\"skill\":\"SWC\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"빌드: Vite, ESBuild, SWC\"},{\"competencyId\":7,\"skill\":\"GitHub Actions\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"CI/CD: GitHub Actions\"}]}"
+}

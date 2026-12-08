@@ -1,0 +1,131 @@
+{
+  "postingId": 23,
+  "title": "Kafka Engineer",
+  "company": "토스뱅크",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "temperature": 0.2,
+  "postProcess": null,
+  "allowListDigest": null,
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2020,
+    "completion_tokens": 620,
+    "total_tokens": 2640,
+    "prompt_tokens_details": {
+      "cached_tokens": 1920,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 6977,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 13,
+      "skill": "Kafka",
+      "requirementType": "REQUIRED",
+      "quote": "Real-Time Data 팀은 Kafka, Flink, CDC, Kafka Connect, ClickHouse, OpenTelemetry, Langfuse 등 실시간 Data Platform을 운영하고 있어요.",
+      "quoteStart": 83,
+      "quoteEnd": 201
+    },
+    {
+      "competencyId": 7,
+      "skill": "Ansible",
+      "requirementType": "REQUIRED",
+      "quote": "Broker 증설, partition reassign, rolling upgrade, 용량 계획을 주도하고 Ansible 기반으로 자동화해요.",
+      "quoteStart": 355,
+      "quoteEnd": 434
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring Boot",
+      "requirementType": "REQUIRED",
+      "quote": "Broker와 Client(Spring Boot) 사이에서 발생하는 지연, rebalance, consumer lag 문제의 근본 원인을 JVM, OS, 네트워크 수준까지 추적해 해결해요.",
+      "quoteStart": 435,
+      "quoteEnd": 540
+    },
+    {
+      "competencyId": 15,
+      "skill": "Kafka Connect",
+      "requirementType": "REQUIRED",
+      "quote": "데이터 미러링과 offset sync 애플리케이션을 Kafka Connect 기반으로 개발하고 운영해요.",
+      "quoteStart": 604,
+      "quoteEnd": 662
+    },
+    {
+      "competencyId": 1,
+      "skill": "Linux",
+      "requirementType": "REQUIRED",
+      "quote": "Linux, 네트워크, 디스크 I/O 등 탄탄한 시스템 지식을 가진 분이 필요해요.",
+      "quoteStart": 1088,
+      "quoteEnd": 1134
+    },
+    {
+      "competencyId": 1,
+      "skill": "JVM",
+      "requirementType": "REQUIRED",
+      "quote": "JVM 기반 언어로 개발할 수 있고, GC와 메모리 문제를 분석할 수 있는 분이 필요해요.",
+      "quoteStart": 1037,
+      "quoteEnd": 1087
+    },
+    {
+      "competencyId": 1,
+      "skill": "Flink",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Real-Time Data 팀은 Kafka, Flink, CDC, Kafka Connect, ClickHouse, OpenTelemetry, Langfuse 등 실시간 Data Platform을 운영하고 있어요.",
+      "quoteStart": 83,
+      "quoteEnd": 201
+    },
+    {
+      "competencyId": 1,
+      "skill": "ClickHouse",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Real-Time Data 팀은 Kafka, Flink, CDC, Kafka Connect, ClickHouse, OpenTelemetry, Langfuse 등 실시간 Data Platform을 운영하고 있어요.",
+      "quoteStart": 83,
+      "quoteEnd": 201
+    },
+    {
+      "competencyId": 1,
+      "skill": "OpenTelemetry",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Real-Time Data 팀은 Kafka, Flink, CDC, Kafka Connect, ClickHouse, OpenTelemetry, Langfuse 등 실시간 Data Platform을 운영하고 있어요.",
+      "quoteStart": 83,
+      "quoteEnd": 201
+    },
+    {
+      "competencyId": 1,
+      "skill": "Langfuse",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Real-Time Data 팀은 Kafka, Flink, CDC, Kafka Connect, ClickHouse, OpenTelemetry, Langfuse 등 실시간 Data Platform을 운영하고 있어요.",
+      "quoteStart": 83,
+      "quoteEnd": 201
+    },
+    {
+      "competencyId": 1,
+      "skill": "MirrorMaker2",
+      "requirementType": "PREFERRED",
+      "quote": "멀티 데이터센터 이중화나 미러링(MirrorMaker2 등)을 설계하거나 운영해 본 경험",
+      "quoteStart": 1202,
+      "quoteEnd": 1251
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kafka Client",
+      "requirementType": "PREFERRED",
+      "quote": "Spring Boot 환경에서 Kafka Client를 활용하거나 Client 가이드를 제공해 본 경험",
+      "quoteStart": 1305,
+      "quoteEnd": 1362
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":13,\"skill\":\"Kafka\",\"requirementType\":\"REQUIRED\",\"quote\":\"Real-Time Data 팀은 Kafka, Flink, CDC, Kafka Connect, ClickHouse, OpenTelemetry, Langfuse 등 실시간 Data Platform을 운영하고 있어요.\"},{\"competencyId\":7,\"skill\":\"Ansible\",\"requirementType\":\"REQUIRED\",\"quote\":\"Broker 증설, partition reassign, rolling upgrade, 용량 계획을 주도하고 Ansible 기반으로 자동화해요.\"},{\"competencyId\":1,\"skill\":\"Spring Boot\",\"requirementType\":\"REQUIRED\",\"quote\":\"Broker와 Client(Spring Boot) 사이에서 발생하는 지연, rebalance, consumer lag 문제의 근본 원인을 JVM, OS, 네트워크 수준까지 추적해 해결해요.\"},{\"competencyId\":15,\"skill\":\"Kafka Connect\",\"requirementType\":\"REQUIRED\",\"quote\":\"데이터 미러링과 offset sync 애플리케이션을 Kafka Connect 기반으로 개발하고 운영해요.\"},{\"competencyId\":1,\"skill\":\"Linux\",\"requirementType\":\"REQUIRED\",\"quote\":\"Linux, 네트워크, 디스크 I/O 등 탄탄한 시스템 지식을 가진 분이 필요해요.\"},{\"competencyId\":1,\"skill\":\"JVM\",\"requirementType\":\"REQUIRED\",\"quote\":\"JVM 기반 언어로 개발할 수 있고, GC와 메모리 문제를 분석할 수 있는 분이 필요해요.\"},{\"competencyId\":1,\"skill\":\"Flink\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"Real-Time Data 팀은 Kafka, Flink, CDC, Kafka Connect, ClickHouse, OpenTelemetry, Langfuse 등 실시간 Data Platform을 운영하고 있어요.\"},{\"competencyId\":1,\"skill\":\"ClickHouse\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"Real-Time Data 팀은 Kafka, Flink, CDC, Kafka Connect, ClickHouse, OpenTelemetry, Langfuse 등 실시간 Data Platform을 운영하고 있어요.\"},{\"competencyId\":1,\"skill\":\"OpenTelemetry\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"Real-Time Data 팀은 Kafka, Flink, CDC, Kafka Connect, ClickHouse, OpenTelemetry, Langfuse 등 실시간 Data Platform을 운영하고 있어요.\"},{\"competencyId\":1,\"skill\":\"Langfuse\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"Real-Time Data 팀은 Kafka, Flink, CDC, Kafka Connect, ClickHouse, OpenTelemetry, Langfuse 등 실시간 Data Platform을 운영하고 있어요.\"},{\"competencyId\":1,\"skill\":\"MirrorMaker2\",\"requirementType\":\"PREFERRED\",\"quote\":\"멀티 데이터센터 이중화나 미러링(MirrorMaker2 등)을 설계하거나 운영해 본 경험\"},{\"competencyId\":1,\"skill\":\"Kafka Client\",\"requirementType\":\"PREFERRED\",\"quote\":\"Spring Boot 환경에서 Kafka Client를 활용하거나 Client 가이드를 제공해 본 경험\"}]}"
+}

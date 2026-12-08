@@ -1,0 +1,150 @@
+{
+  "postingId": 8,
+  "title": "Backend Software Engineer",
+  "company": "LINE Pay (Thailand) Korea Office",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2240,
+    "completion_tokens": 602,
+    "total_tokens": 2842,
+    "prompt_tokens_details": {
+      "cached_tokens": 2048,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 4109,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Java",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Java와 Spring을 비롯한 다양한 분산 시스템을 활용해 LINE Pay 코어를 설계 및 최적화하여 빠르고 안전한 거래 지원",
+      "quoteStart": 744,
+      "quoteEnd": 815
+    },
+    {
+      "competencyId": 1,
+      "skill": "Spring",
+      "requirementType": "UNSPECIFIED",
+      "quote": "Java와 Spring을 비롯한 다양한 분산 시스템을 활용해 LINE Pay 코어를 설계 및 최적화하여 빠르고 안전한 거래 지원",
+      "quoteStart": 744,
+      "quoteEnd": 815
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "Java 생태계(Java 8 이상, Spring Framework)에 능숙하며, 이를 활용해 복잡한 문제를 효과적으로 해결한 경험이 있는 분",
+      "quoteStart": 1345,
+      "quoteEnd": 1423
+    },
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "관계형 데이터베이스와 SQL에 대한 깊은 설계 지식과 경험을 보유하신 분",
+      "quoteStart": 1424,
+      "quoteEnd": 1464
+    },
+    {
+      "competencyId": 4,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "관계형 데이터베이스와 SQL에 대한 깊은 설계 지식과 경험을 보유하신 분",
+      "quoteStart": 1424,
+      "quoteEnd": 1464
+    },
+    {
+      "competencyId": 2,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "RESTful API 설계 및 구현 경험이 있으신 분",
+      "quoteStart": 1509,
+      "quoteEnd": 1538
+    },
+    {
+      "competencyId": 22,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "단위 테스트, 통합 테스트 작성에 익숙한 분",
+      "quoteStart": 1539,
+      "quoteEnd": 1563
+    },
+    {
+      "competencyId": 23,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "단위 테스트, 통합 테스트 작성에 익숙한 분",
+      "quoteStart": 1539,
+      "quoteEnd": 1563
+    },
+    {
+      "competencyId": 14,
+      "skill": "Redis",
+      "requirementType": "PREFERRED",
+      "quote": "NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분",
+      "quoteStart": 1678,
+      "quoteEnd": 1740
+    },
+    {
+      "competencyId": 14,
+      "skill": "MongoDB",
+      "requirementType": "PREFERRED",
+      "quote": "NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분",
+      "quoteStart": 1678,
+      "quoteEnd": 1740
+    },
+    {
+      "competencyId": 14,
+      "skill": "HBase",
+      "requirementType": "PREFERRED",
+      "quote": "NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분",
+      "quoteStart": 1678,
+      "quoteEnd": 1740
+    },
+    {
+      "competencyId": 14,
+      "skill": "Elasticsearch",
+      "requirementType": "PREFERRED",
+      "quote": "NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분",
+      "quoteStart": 1678,
+      "quoteEnd": 1740
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "금융/핀테크 도메인 경험 또는 결제/정산 시스템 개발 경험과 보안 지식이 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "대용량 트래픽 서비스 시스템 개발 및 운영 경험이 있으신 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Java\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"Java와 Spring을 비롯한 다양한 분산 시스템을 활용해 LINE Pay 코어를 설계 및 최적화하여 빠르고 안전한 거래 지원\"},{\"competencyId\":1,\"skill\":\"Spring\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"Java와 Spring을 비롯한 다양한 분산 시스템을 활용해 LINE Pay 코어를 설계 및 최적화하여 빠르고 안전한 거래 지원\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"Java 생태계(Java 8 이상, Spring Framework)에 능숙하며, 이를 활용해 복잡한 문제를 효과적으로 해결한 경험이 있는 분\"},{\"competencyId\":4,\"skill\":\"SQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"관계형 데이터베이스와 SQL에 대한 깊은 설계 지식과 경험을 보유하신 분\"},{\"competencyId\":4,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"관계형 데이터베이스와 SQL에 대한 깊은 설계 지식과 경험을 보유하신 분\"},{\"competencyId\":2,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"RESTful API 설계 및 구현 경험이 있으신 분\"},{\"competencyId\":22,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"단위 테스트, 통합 테스트 작성에 익숙한 분\"},{\"competencyId\":23,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"단위 테스트, 통합 테스트 작성에 익숙한 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"금융/핀테크 도메인 경험 또는 결제/정산 시스템 개발 경험과 보안 지식이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"대용량 트래픽 서비스 시스템 개발 및 운영 경험이 있으신 분\"},{\"competencyId\":14,\"skill\":\"Redis\",\"requirementType\":\"PREFERRED\",\"quote\":\"NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분\"},{\"competencyId\":14,\"skill\":\"MongoDB\",\"requirementType\":\"PREFERRED\",\"quote\":\"NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분\"},{\"competencyId\":14,\"skill\":\"HBase\",\"requirementType\":\"PREFERRED\",\"quote\":\"NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분\"},{\"competencyId\":14,\"skill\":\"Elasticsearch\",\"requirementType\":\"PREFERRED\",\"quote\":\"NoSQL 데이터베이스(Redis, MongoDB, HBase, Elasticsearch 등) 경험이 있으신 분\"}]}"
+}

@@ -1,0 +1,91 @@
+{
+  "postingId": 24,
+  "title": "DBA",
+  "company": "토스",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "temperature": 0.2,
+  "postProcess": null,
+  "allowListDigest": null,
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 1711,
+    "completion_tokens": 262,
+    "total_tokens": 1973,
+    "prompt_tokens_details": {
+      "cached_tokens": 1664,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 3814,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 3,
+      "skill": "MySQL",
+      "requirementType": "REQUIRED",
+      "quote": "주요 DBMS는 MySQL과 MongoDB 입니다.",
+      "quoteStart": 132,
+      "quoteEnd": 160
+    },
+    {
+      "competencyId": 3,
+      "skill": "MongoDB",
+      "requirementType": "REQUIRED",
+      "quote": "주요 DBMS는 MySQL과 MongoDB 입니다.",
+      "quoteStart": 132,
+      "quoteEnd": 160
+    },
+    {
+      "competencyId": 3,
+      "skill": "MariaDB",
+      "requirementType": "REQUIRED",
+      "quote": "특히 MySQL DB(MariaDB) 경험이 있으신 분이 필요해요.",
+      "quoteStart": 379,
+      "quoteEnd": 416
+    },
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "대용량 DB 운영 경험을 가지고 계시고 SQL 튜닝이 가능하신 분이 필요해요.",
+      "quoteStart": 417,
+      "quoteEnd": 460
+    },
+    {
+      "competencyId": 3,
+      "skill": "PostgreSQL",
+      "requirementType": "PREFERRED",
+      "quote": "PostgreSQL 운영 경험이 있으면 좋아요.",
+      "quoteStart": 522,
+      "quoteEnd": 548
+    },
+    {
+      "competencyId": 3,
+      "skill": "Python",
+      "requirementType": "PREFERRED",
+      "quote": "Python으로 운영 자동화 스크립트 개발 경험이 있으면 좋아요.",
+      "quoteStart": 485,
+      "quoteEnd": 521
+    },
+    {
+      "competencyId": 3,
+      "skill": "클라우드",
+      "requirementType": "PREFERRED",
+      "quote": "클라우드 환경에서의 운영 경험이 있으면 좋아요.",
+      "quoteStart": 549,
+      "quoteEnd": 575
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":3,\"skill\":\"MySQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"주요 DBMS는 MySQL과 MongoDB 입니다.\"},{\"competencyId\":3,\"skill\":\"MongoDB\",\"requirementType\":\"REQUIRED\",\"quote\":\"주요 DBMS는 MySQL과 MongoDB 입니다.\"},{\"competencyId\":3,\"skill\":\"MariaDB\",\"requirementType\":\"REQUIRED\",\"quote\":\"특히 MySQL DB(MariaDB) 경험이 있으신 분이 필요해요.\"},{\"competencyId\":4,\"skill\":\"SQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"대용량 DB 운영 경험을 가지고 계시고 SQL 튜닝이 가능하신 분이 필요해요.\"},{\"competencyId\":3,\"skill\":\"PostgreSQL\",\"requirementType\":\"PREFERRED\",\"quote\":\"PostgreSQL 운영 경험이 있으면 좋아요.\"},{\"competencyId\":3,\"skill\":\"Python\",\"requirementType\":\"PREFERRED\",\"quote\":\"Python으로 운영 자동화 스크립트 개발 경험이 있으면 좋아요.\"},{\"competencyId\":3,\"skill\":\"클라우드\",\"requirementType\":\"PREFERRED\",\"quote\":\"클라우드 환경에서의 운영 경험이 있으면 좋아요.\"}]}"
+}

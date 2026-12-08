@@ -1,0 +1,111 @@
+{
+  "postingId": 15,
+  "title": "Software Engineer, Frontend - Cross Product Growth (Engagement Part)",
+  "company": "당근",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "temperature": 0.2,
+  "postProcess": null,
+  "allowListDigest": null,
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2070,
+    "completion_tokens": 403,
+    "total_tokens": 2473,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 5855,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "Chat",
+      "requirementType": "REQUIRED",
+      "quote": "당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요",
+      "quoteStart": 686,
+      "quoteEnd": 760
+    },
+    {
+      "competencyId": 10,
+      "skill": "Notification",
+      "requirementType": "REQUIRED",
+      "quote": "당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요",
+      "quoteStart": 686,
+      "quoteEnd": 760
+    },
+    {
+      "competencyId": 10,
+      "skill": "My Karrot",
+      "requirementType": "REQUIRED",
+      "quote": "당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요",
+      "quoteStart": 686,
+      "quoteEnd": 760
+    },
+    {
+      "competencyId": 10,
+      "skill": "Banner",
+      "requirementType": "REQUIRED",
+      "quote": "당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요",
+      "quoteStart": 686,
+      "quoteEnd": 760
+    },
+    {
+      "competencyId": 10,
+      "skill": "Growth & CRM",
+      "requirementType": "REQUIRED",
+      "quote": "User Segment, Banner, Event Flow 등 Growth & CRM 시스템의 프론트엔드를 개발해요",
+      "quoteStart": 848,
+      "quoteEnd": 912
+    },
+    {
+      "competencyId": 8,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "유저의 “다음 행동”이 자연스럽게 이어지도록 제품 간 연결 경험과 진입 흐름을 만들어요",
+      "quoteStart": 761,
+      "quoteEnd": 809
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 8,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "Push Notification, Chat, Feed, CRM 등 Engagement 성격의 제품을 개발해본 경험이 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 8,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "다양한 서비스가 연결되는 플랫폼성 프론트엔드를 개발해본 경험이 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 8,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "대규모 사용자 환경에서 성능 최적화나 상태 관리 문제를 해결해본 경험이 있는 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"Chat\",\"requirementType\":\"REQUIRED\",\"quote\":\"당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요\"},{\"competencyId\":10,\"skill\":\"Notification\",\"requirementType\":\"REQUIRED\",\"quote\":\"당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요\"},{\"competencyId\":10,\"skill\":\"My Karrot\",\"requirementType\":\"REQUIRED\",\"quote\":\"당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요\"},{\"competencyId\":10,\"skill\":\"Banner\",\"requirementType\":\"REQUIRED\",\"quote\":\"당근의 Chat, Notification, My Karrot, Banner 등 다양한 Engagement 경험의 프론트엔드를 개발해요\"},{\"competencyId\":10,\"skill\":\"Growth & CRM\",\"requirementType\":\"REQUIRED\",\"quote\":\"User Segment, Banner, Event Flow 등 Growth & CRM 시스템의 프론트엔드를 개발해요\"},{\"competencyId\":8,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"유저의 “다음 행동”이 자연스럽게 이어지도록 제품 간 연결 경험과 진입 흐름을 만들어요\"},{\"competencyId\":8,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"Push Notification, Chat, Feed, CRM 등 Engagement 성격의 제품을 개발해본 경험이 있는 분\"},{\"competencyId\":8,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"다양한 서비스가 연결되는 플랫폼성 프론트엔드를 개발해본 경험이 있는 분\"},{\"competencyId\":8,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"대규모 사용자 환경에서 성능 최적화나 상태 관리 문제를 해결해본 경험이 있는 분\"}]}"
+}

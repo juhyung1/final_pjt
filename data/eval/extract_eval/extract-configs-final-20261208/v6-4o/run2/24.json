@@ -1,0 +1,112 @@
+{
+  "postingId": 24,
+  "title": "DBA",
+  "company": "토스",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 1711,
+    "completion_tokens": 414,
+    "total_tokens": 2125,
+    "prompt_tokens_details": {
+      "cached_tokens": 1536,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 2784,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 14,
+      "skill": "MySQL",
+      "requirementType": "UNSPECIFIED",
+      "quote": "DBA팀에서는 다양한 성격의 업무가 진행되는데요, 그 중 DBA는 서비스 DB를 운영하고 있고 주요 DBMS는 MySQL과 MongoDB 입니다.",
+      "quoteStart": 79,
+      "quoteEnd": 160
+    },
+    {
+      "competencyId": 14,
+      "skill": "MongoDB",
+      "requirementType": "UNSPECIFIED",
+      "quote": "DBA팀에서는 다양한 성격의 업무가 진행되는데요, 그 중 DBA는 서비스 DB를 운영하고 있고 주요 DBMS는 MySQL과 MongoDB 입니다.",
+      "quoteStart": 79,
+      "quoteEnd": 160
+    },
+    {
+      "competencyId": 14,
+      "skill": null,
+      "requirementType": "UNSPECIFIED",
+      "quote": "안정적인 데이터베이스를 위해서 이중화 솔루션 운영, 성능 모니터링, 튜닝, 백업 및 복구 업무를 수행해요.",
+      "quoteStart": 177,
+      "quoteEnd": 236
+    },
+    {
+      "competencyId": 3,
+      "skill": "Python",
+      "requirementType": "PREFERRED",
+      "quote": "Python으로 운영 자동화 스크립트 개발 경험이 있으면 좋아요.",
+      "quoteStart": 485,
+      "quoteEnd": 521
+    },
+    {
+      "competencyId": 14,
+      "skill": "PostgreSQL",
+      "requirementType": "PREFERRED",
+      "quote": "PostgreSQL 운영 경험이 있으면 좋아요.",
+      "quoteStart": 522,
+      "quoteEnd": 548
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 14,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "DBA로서 10년 이상의 경험을 가지고 계시며, 특히 MySQL DB(MariaDB) 경험이 있으신 분이 필요해요."
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 14,
+        "skill": null,
+        "requirementType": "REQUIRED",
+        "quote": "대용량 DB 운영 경험을 가지고 계시고 SQL 튜닝이 가능하신 분이 필요해요."
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 14,
+        "skill": "MongoDB",
+        "requirementType": "PREFERRED",
+        "quote": "MongoDB 운영 경험이 있으면 좋아요."
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 14,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "클라우드 환경에서의 운영 경험이 있으면 좋아요."
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":14,\"skill\":\"MySQL\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"DBA팀에서는 다양한 성격의 업무가 진행되는데요, 그 중 DBA는 서비스 DB를 운영하고 있고 주요 DBMS는 MySQL과 MongoDB 입니다.\"},{\"competencyId\":14,\"skill\":\"MongoDB\",\"requirementType\":\"UNSPECIFIED\",\"quote\":\"DBA팀에서는 다양한 성격의 업무가 진행되는데요, 그 중 DBA는 서비스 DB를 운영하고 있고 주요 DBMS는 MySQL과 MongoDB 입니다.\"},{\"competencyId\":14,\"skill\":null,\"requirementType\":\"UNSPECIFIED\",\"quote\":\"안정적인 데이터베이스를 위해서 이중화 솔루션 운영, 성능 모니터링, 튜닝, 백업 및 복구 업무를 수행해요.\"},{\"competencyId\":14,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"DBA로서 10년 이상의 경험을 가지고 계시며, 특히 MySQL DB(MariaDB) 경험이 있으신 분이 필요해요.\"},{\"competencyId\":14,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"대용량 DB 운영 경험을 가지고 계시고 SQL 튜닝이 가능하신 분이 필요해요.\"},{\"competencyId\":14,\"skill\":\"MongoDB\",\"requirementType\":\"PREFERRED\",\"quote\":\"MongoDB 운영 경험이 있으면 좋아요.\"},{\"competencyId\":3,\"skill\":\"Python\",\"requirementType\":\"PREFERRED\",\"quote\":\"Python으로 운영 자동화 스크립트 개발 경험이 있으면 좋아요.\"},{\"competencyId\":14,\"skill\":\"PostgreSQL\",\"requirementType\":\"PREFERRED\",\"quote\":\"PostgreSQL 운영 경험이 있으면 좋아요.\"},{\"competencyId\":14,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"클라우드 환경에서의 운영 경험이 있으면 좋아요.\"}]}"
+}

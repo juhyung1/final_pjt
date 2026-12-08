@@ -1,0 +1,99 @@
+{
+  "postingId": 25,
+  "title": "Data Analytics Engineer - 데이터 가치화",
+  "company": "당근",
+  "jobRoleId": 3,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2107,
+    "completion_tokens": 376,
+    "total_tokens": 2483,
+    "prompt_tokens_details": {
+      "cached_tokens": 1920,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 2915,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 13,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "데이터 모델링과 품질 관리를 통해 신뢰도 높은 데이터 환경을 구축하고, 운영 중 관측성(Observability)과 자동화된 품질 체크를 통해 문제를 조기에 발견하고 해결해요",
+      "quoteStart": 887,
+      "quoteEnd": 984
+    },
+    {
+      "competencyId": 4,
+      "skill": "SQL",
+      "requirementType": "REQUIRED",
+      "quote": "SQL, Python을 활용해 데이터를 분석하고 처리할 수 있으신 분",
+      "quoteStart": 1132,
+      "quoteEnd": 1170
+    },
+    {
+      "competencyId": 15,
+      "skill": "Python",
+      "requirementType": "REQUIRED",
+      "quote": "SQL, Python을 활용해 데이터를 분석하고 처리할 수 있으신 분",
+      "quoteStart": 1132,
+      "quoteEnd": 1170
+    },
+    {
+      "competencyId": 15,
+      "skill": "Airflow",
+      "requirementType": "PREFERRED",
+      "quote": "대규모 데이터를 Airflow나 DBT와 같은 도구를 효율적으로 분석에 활용하실 수 있는 분",
+      "quoteStart": 1267,
+      "quoteEnd": 1318
+    },
+    {
+      "competencyId": 15,
+      "skill": "DBT",
+      "requirementType": "PREFERRED",
+      "quote": "대규모 데이터를 Airflow나 DBT와 같은 도구를 효율적으로 분석에 활용하실 수 있는 분",
+      "quoteStart": 1267,
+      "quoteEnd": 1318
+    },
+    {
+      "competencyId": 13,
+      "skill": "AWS",
+      "requirementType": "PREFERRED",
+      "quote": "AWS, GCP 등 클라우드 환경에서 데이터 파이프라인 및 인프라를 운영해본 경험이 있으신 분",
+      "quoteStart": 1345,
+      "quoteEnd": 1397
+    },
+    {
+      "competencyId": 13,
+      "skill": "GCP",
+      "requirementType": "PREFERRED",
+      "quote": "AWS, GCP 등 클라우드 환경에서 데이터 파이프라인 및 인프라를 운영해본 경험이 있으신 분",
+      "quoteStart": 1345,
+      "quoteEnd": 1397
+    },
+    {
+      "competencyId": 13,
+      "skill": "DataHub",
+      "requirementType": "PREFERRED",
+      "quote": "데이터 거버넌스 및 메타데이터 관리 시스템(DataHub 등) 운영 경험이 있으신 분",
+      "quoteStart": 1398,
+      "quoteEnd": 1445
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":13,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"데이터 모델링과 품질 관리를 통해 신뢰도 높은 데이터 환경을 구축하고, 운영 중 관측성(Observability)과 자동화된 품질 체크를 통해 문제를 조기에 발견하고 해결해요\"},{\"competencyId\":4,\"skill\":\"SQL\",\"requirementType\":\"REQUIRED\",\"quote\":\"SQL, Python을 활용해 데이터를 분석하고 처리할 수 있으신 분\"},{\"competencyId\":15,\"skill\":\"Python\",\"requirementType\":\"REQUIRED\",\"quote\":\"SQL, Python을 활용해 데이터를 분석하고 처리할 수 있으신 분\"},{\"competencyId\":15,\"skill\":\"Airflow\",\"requirementType\":\"PREFERRED\",\"quote\":\"대규모 데이터를 Airflow나 DBT와 같은 도구를 효율적으로 분석에 활용하실 수 있는 분\"},{\"competencyId\":15,\"skill\":\"DBT\",\"requirementType\":\"PREFERRED\",\"quote\":\"대규모 데이터를 Airflow나 DBT와 같은 도구를 효율적으로 분석에 활용하실 수 있는 분\"},{\"competencyId\":13,\"skill\":\"AWS\",\"requirementType\":\"PREFERRED\",\"quote\":\"AWS, GCP 등 클라우드 환경에서 데이터 파이프라인 및 인프라를 운영해본 경험이 있으신 분\"},{\"competencyId\":13,\"skill\":\"GCP\",\"requirementType\":\"PREFERRED\",\"quote\":\"AWS, GCP 등 클라우드 환경에서 데이터 파이프라인 및 인프라를 운영해본 경험이 있으신 분\"},{\"competencyId\":13,\"skill\":\"DataHub\",\"requirementType\":\"PREFERRED\",\"quote\":\"데이터 거버넌스 및 메타데이터 관리 시스템(DataHub 등) 운영 경험이 있으신 분\"}]}"
+}
