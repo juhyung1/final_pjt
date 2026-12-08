@@ -122,6 +122,13 @@ public interface AiJobMapper {
 	/** 내 경험 최근순. 다른 사람 것은 읽지 않는다. */
 	List<HelperExperienceRow> findRecentExperiencesForHelper(@Param("userId") long userId, @Param("limit") int limit);
 
+	/** 자소서가 고른 경험(내 것만)을 최근순으로. experienceIds 는 비어 있지 않아야 한다. */
+	List<HelperExperienceRow> findSelectedExperiencesForHelper(@Param("userId") long userId,
+			@Param("experienceIds") List<Long> experienceIds, @Param("limit") int limit);
+
+	/** 이 경험들에 태그된 역량 id(중복 없이). 자소서가 고른 경험만 역량 근거로 셀 때 쓴다. experienceIds 는 비어 있지 않아야 한다. */
+	List<Long> findCompetencyIdsOfExperiences(@Param("experienceIds") List<Long> experienceIds);
+
 	List<HelperCompetencyRow> findExperienceCompetencyNames(@Param("experienceIds") List<Long> experienceIds);
 
 	// ---- 역량 추천 (SKILL_TAG, B1) ----

@@ -79,7 +79,12 @@ public class CoverReviewPrompt {
 	}
 
 	public Input build(long userId, long postingId, List<CoverQuestion> questions) {
-		CoverContext.Data c = context.build(userId, postingId);
+		return build(userId, postingId, questions, null);
+	}
+
+	/** experienceIds 는 화면에서 고른 경험 id(정렬·중복 제거 끝난 것). null 이면 최근 경험. 걸러서 0건이어도 첨삭은 한다. */
+	public Input build(long userId, long postingId, List<CoverQuestion> questions, List<Long> experienceIds) {
+		CoverContext.Data c = context.build(userId, postingId, experienceIds);
 		String allText = questions.stream().map(CoverQuestion::text).collect(Collectors.joining("\n"));
 		List<Missing> missing = findMissing(c, allText);
 
@@ -110,7 +115,7 @@ public class CoverReviewPrompt {
 			return m;
 		}).toList());
 		data.put("answers", answerData);
-		return new Input(postingId, objectMapper.writeValueAsString(data), CoverRequests.hash(objectMapper, questions),
+		return new Input(postingId, objectMapper.writeValueAsString(data), CoverRequests.hash(objectMapper, questions, experienceIds),
 				questions, c.experienceTitles(), c.requirementNames(), missing, CoverChecks.numbersOf(readable));
 	}
 

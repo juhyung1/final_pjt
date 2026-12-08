@@ -24,7 +24,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverQuestion;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ProposalInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RequirementInsert;
@@ -157,32 +156,47 @@ public class AiJobRunner {
 	}
 
 	/** 자소서 작업의 문항·글은 ai_job 에 칸이 없어서, 만들 때 ai_result(validated=false)에 둔 입력을 읽는다. */
-	private List<CoverQuestion> coverQuestions(JobRow job) {
-		return aiJobMapper.findResultBody(job.id()).map(b -> CoverRequests.readQuestions(objectMapper, b)).orElse(null);
+	private CoverRequests.Input coverInput(JobRow job) {
+		return aiJobMapper.findResultBody(job.id()).map(b -> CoverRequests.readInput(objectMapper, b)).orElse(null);
 	}
 
 	private void runCoverDraft(JobRow job) {
-		List<CoverQuestion> questions = coverQuestions(job);
-		if (questions == null) {
+		CoverRequests.Input saved = coverInput(job);
+		if (saved == null) {
 			fail(job.id(), null, null, "AI_JOB_FAILED");
 			return;
 		}
-		CoverDraftPrompt.Input input = coverDraftPrompt.build(job.ownerId(), job.postingId(), questions);
+		CoverDraftPrompt.Input input = coverDraftPrompt.build(job.ownerId(), job.postingId(), saved.questions(),
+				saved.experienceIds());
 		execute(job, new Call(CoverDraftPrompt.VERSION, CoverDraftPrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(), content -> CoverDraftValidator.validate(objectMapper, content, input),
-				COVER_DRAFT_RETRY_HINT, COVER_DRAFT_MAX_TOKENS));
+				COVER_DRAFT_RETRY_HINT, COVER_DRAFT_MAX_TOKENS, null, null, null, withRequestHash(input.requestHash())));
 	}
 
 	private void runCoverReview(JobRow job) {
-		List<CoverQuestion> questions = coverQuestions(job);
-		if (questions == null) {
+		CoverRequests.Input saved = coverInput(job);
+		if (saved == null) {
 			fail(job.id(), null, null, "AI_JOB_FAILED");
 			return;
 		}
-		CoverReviewPrompt.Input input = coverReviewPrompt.build(job.ownerId(), job.postingId(), questions);
+		CoverReviewPrompt.Input input = coverReviewPrompt.build(job.ownerId(), job.postingId(), saved.questions(),
+				saved.experienceIds());
 		execute(job, new Call(CoverReviewPrompt.VERSION, CoverReviewPrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(), content -> CoverReviewValidator.validate(objectMapper, content, input),
-				COVER_REVIEW_RETRY_HINT));
+				COVER_REVIEW_RETRY_HINT, null, null, null, null, withRequestHash(input.requestHash())));
+	}
+
+	/**
+	 * 같은 입력 캐시는 모델 입력(inputJson)으로 찾아서, 고른 경험 목록만 다르고 걸러진 결과가 같은 요청(예: 안 보냄과 같은 경험을 직접 고름)도
+	 * 이전 결과를 쓴다. 그 결과의 requestHash 는 이전 요청 값이라, 이 작업의 값으로 바꿔 같은 키 재요청이 409 가 되지 않게 한다.
+	 */
+	private UnaryOperator<String> withRequestHash(String requestHash) {
+		return cached -> {
+			@SuppressWarnings("unchecked")
+			Map<String, Object> body = objectMapper.readValue(cached, LinkedHashMap.class);
+			body.put("requestHash", requestHash);
+			return objectMapper.writeValueAsString(body);
+		};
 	}
 
 	/** 경험이 지워졌거나 남의 것이면 build 가 ApiException(EXPERIENCE_NOT_FOUND)을 던져 run 이 FAILED 로 바꾼다. */

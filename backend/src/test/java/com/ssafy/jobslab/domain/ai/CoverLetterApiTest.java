@@ -69,6 +69,7 @@ class CoverLetterApiTest {
 	long reqPreferred; // 역량 3, 우대, 승인 (경험 없는 역량)
 	long reqPending; // 역량 4, 검수 전 (모델에 보내지 않는다)
 	long e1;
+	long otherExperience; // 남의 경험
 
 	@BeforeEach
 	void setUp() {
@@ -76,7 +77,7 @@ class CoverLetterApiTest {
 		long other = insertUser("other", "김철수");
 		e1 = insertExperience(tester, "2026-11-02", "회원 API 만들기 3개월");
 		tag(e1, 1, 2);
-		long otherExperience = insertExperience(other, "2026-11-03", "남의 비공개 경험");
+		otherExperience = insertExperience(other, "2026-11-03", "남의 비공개 경험");
 		tag(otherExperience, 3, 2);
 
 		posting = insertPosting("EVAL_NONE_BODY_SECRET 본문 전체는 보내지 않는다");
@@ -259,6 +260,97 @@ class CoverLetterApiTest {
 	}
 
 	@Test
+	void 고른_경험만_모델에_보내고_남의_경험_id는_조용히_빠진다() throws Exception {
+		long e2 = insertExperience(tester, "2026-11-10", "고르지 않은 경험 기록");
+		answer(goodDraft());
+		postJob(bodyWithExperiences("COVER_DRAFT", "[" + Q1 + "]", "[" + e1 + "," + e1 + "," + otherExperience + "]"), "k1")
+				.andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
+		verify(aiChatClient).complete(anyString(), userPrompt.capture(), anyInt());
+		assertThat(userPrompt.getValue()).contains("EXP-" + e1, "회원 API 만들기 3개월")
+				.doesNotContain("EXP-" + e2, "고르지 않은 경험 기록", "EXP-" + otherExperience, "남의 비공개 경험");
+	}
+
+	@Test
+	void experienceIds를_안_보내면_최근_경험을_모두_쓴다() throws Exception {
+		long e2 = insertExperience(tester, "2026-11-10", "고르지 않은 경험 기록");
+		answer(goodDraft());
+		draft(posting, "k1", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
+		verify(aiChatClient).complete(anyString(), userPrompt.capture(), anyInt());
+		assertThat(userPrompt.getValue()).contains("EXP-" + e1, "EXP-" + e2);
+	}
+
+	@Test
+	void 고른_경험_목록이_잘못되면_400이고_작업을_만들지_않는다() throws Exception {
+		String fiftyOne = java.util.stream.LongStream.rangeClosed(1, 51).mapToObj(String::valueOf)
+				.collect(java.util.stream.Collectors.joining(","));
+		for (String ids : new String[] { "[0]", "[-3]", "[" + e1 + ",null]", "[" + fiftyOne + "]" }) {
+			post400(bodyWithExperiences("COVER_DRAFT", "[" + Q1 + "]", ids), "COVER_EXPERIENCES_INVALID");
+			post400(bodyWithExperiences("COVER_REVIEW", "[" + R1 + "]", ids), "COVER_EXPERIENCES_INVALID");
+		}
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Integer.class)).isZero();
+		verifyNoInteractions(aiChatClient);
+	}
+
+	@Test
+	void 고른_경험이_걸러서_0건이면_초안은_409이고_첨삭은_진행한다() throws Exception {
+		for (String ids : new String[] { "[" + otherExperience + "]", "[999999]", "[]" }) {
+			postJob(bodyWithExperiences("COVER_DRAFT", "[" + Q1 + "]", ids), "d" + ids).andExpect(status().isConflict())
+					.andExpect(jsonPath("$.code").value("COVER_EXPERIENCE_EMPTY"));
+		}
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Integer.class)).isZero();
+		verifyNoInteractions(aiChatClient);
+
+		answer(goodReview().replace("\"experienceIds\": [\"EXP-" + e1 + "\"]", "\"experienceIds\": []"));
+		postJob(bodyWithExperiences("COVER_REVIEW", "[" + R1 + "]", "[" + otherExperience + "]"), "r1")
+				.andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
+		verify(aiChatClient).complete(anyString(), userPrompt.capture());
+		assertThat(userPrompt.getValue()).doesNotContain("EXP-" + e1, "EXP-" + otherExperience);
+	}
+
+	@Test
+	void 같은_키에_다른_경험_선택을_보내면_409이고_순서나_중복이_달라도_같은_선택이면_같은_작업() throws Exception {
+		long e2 = insertExperience(tester, "2026-11-10", "두 번째 경험 기록");
+		answer(goodDraft());
+		long first = id(postJob(bodyWithExperiences("COVER_DRAFT", "[" + Q1 + "]", "[" + e2 + "," + e1 + "]"), "same"));
+		long again = id(postJob(bodyWithExperiences("COVER_DRAFT", "[" + Q1 + "]", "[" + e1 + "," + e2 + "," + e1 + "]"),
+				"same"));
+		assertThat(again).isEqualTo(first);
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt());
+
+		postJob(bodyWithExperiences("COVER_DRAFT", "[" + Q1 + "]", "[" + e1 + "]"), "same").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+		draft(posting, "same", Q1).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+	}
+
+	@Test
+	void 첨삭은_고른_경험의_역량만_내_경험에_있는_역량으로_센다() throws Exception {
+		long untagged = insertExperience(tester, "2026-11-10", "역량 태그 없는 경험");
+		answer(goodReview().replace("\"experienceIds\": [\"EXP-" + e1 + "\"]", "\"experienceIds\": []"));
+		long jobId = id(postJob(bodyWithExperiences("COVER_REVIEW", "[" + R1 + "]", "[" + untagged + "]"), "r1")
+				.andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		// e1(역량 1)을 뺐으니 필수 요구(역량 1)도 내 경험에 없는 역량으로 본다
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(jsonPath("$.result.missing[0].requirementId").value(reqRequired))
+				.andExpect(jsonPath("$.result.missing[0].hasExperience").value(false));
+	}
+
+	@Test
+	void 캐시_결과를_쓰면_이_작업의_요청_해시로_바꿔_같은_키로_다시_요청할_수_있다() throws Exception {
+		answer(goodDraft());
+		draft(posting, "k1", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		// 경험이 e1 하나뿐이라 직접 고른 [e1]도 모델 입력이 같아 캐시를 쓴다
+		String picked = bodyWithExperiences("COVER_DRAFT", "[" + Q1 + "]", "[" + e1 + "]");
+		long second = id(postJob(picked, "k2").andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt());
+		long again = id(postJob(picked, "k2").andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		assertThat(again).isEqualTo(second);
+	}
+
+	@Test
 	void 하루_한도에_센다() throws Exception {
 		for (int i = 0; i < 20; i++) {
 			jdbc.update("INSERT INTO ai_job (owner_id, feature, status, idempotency_key) VALUES (?, 'BRIEFING', 'FAILED', ?)",
@@ -326,6 +418,11 @@ class CoverLetterApiTest {
 
 	String body(String feature, long postingId, String questions) {
 		return "{\"feature\":\"" + feature + "\",\"postingId\":" + postingId + ",\"questions\":" + questions + "}";
+	}
+
+	String bodyWithExperiences(String feature, String questions, String experienceIds) {
+		return "{\"feature\":\"" + feature + "\",\"postingId\":" + posting + ",\"questions\":" + questions
+				+ ",\"experienceIds\":" + experienceIds + "}";
 	}
 
 	void post400(String body, String code) throws Exception {

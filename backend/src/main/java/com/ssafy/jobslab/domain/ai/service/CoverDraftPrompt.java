@@ -66,8 +66,13 @@ public class CoverDraftPrompt {
 	}
 
 	public Input build(long userId, long postingId, List<CoverQuestion> questions) {
-		context.requireExperience(userId);
-		CoverContext.Data c = context.build(userId, postingId);
+		return build(userId, postingId, questions, null);
+	}
+
+	/** experienceIds 는 화면에서 고른 경험 id(정렬·중복 제거 끝난 것). null 이면 최근 경험. */
+	public Input build(long userId, long postingId, List<CoverQuestion> questions, List<Long> experienceIds) {
+		context.requireExperience(userId, experienceIds);
+		CoverContext.Data c = context.build(userId, postingId, experienceIds);
 
 		List<Map<String, Object>> questionData = new ArrayList<>();
 		List<String> readable = new ArrayList<>(c.readableTexts());
@@ -86,7 +91,7 @@ public class CoverDraftPrompt {
 		data.put("requirements", c.requirements());
 		data.put("experiences", c.experiences());
 		data.put("questions", questionData);
-		return new Input(postingId, objectMapper.writeValueAsString(data), CoverRequests.hash(objectMapper, questions),
+		return new Input(postingId, objectMapper.writeValueAsString(data), CoverRequests.hash(objectMapper, questions, experienceIds),
 				questions, c.experienceTitles(), c.requirementNames(), CoverChecks.numbersOf(readable));
 	}
 
