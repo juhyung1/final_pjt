@@ -208,7 +208,7 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 
 1. `.env`에 `DB_USERNAME`(root 말고), `DB_PASSWORD`, `DB_ROOT_PASSWORD`를 넣는다.
 2. 이미 설치된 MySQL 이 3306 포트를 쓰고 있으면 `.env`의 `DB_PORT`를 3307 처럼 바꾸고, `DB_URL`의 포트도 같은 값으로 바꾼다. 둘 중 하나만 바꾸면 접속에 실패한다. 띄우기 전에 바꿔야 한다.
-3. Docker Desktop을 먼저 실행해 두고(꺼져 있으면 `failed to connect to the docker API` 오류) 저장소 루트에서 `docker compose up -d`를 실행한다. 컨테이너 이름이 `jobslab-mysql` 로 고정이라, 같은 PC의 다른 폴더에서 띄운 컨테이너가 남아 있으면 `container name "/jobslab-mysql" is already in use` 로 실패한다. 한 PC에서는 한 폴더에서만 띄운다.
+3. Docker Desktop을 먼저 실행해 두고(꺼져 있으면 `failed to connect to the docker API` 오류) 저장소 루트에서 `docker compose up -d`를 실행한다. 컨테이너 이름이 `jobslab-mysql` 로 고정이라, 같은 PC의 다른 폴더에서 띄운 컨테이너가 남아 있으면 `container name "/jobslab-mysql" is already in use` 로 실패한다. 다른 폴더(다른 클론·워크트리)에서 띄우려면 기존 폴더에서 먼저 `docker compose down`을 실행한다(`-v`는 붙이지 않는다. DB 데이터 볼륨까지 지워진다).
 4. 처음 뜰 때 `jobslab` DB를 만들고 `schema.sql`, 역량 사전 시드, 공고 40건 시드, 조정용 20건 요구 역량·기술 시드를 차례로 넣는다. 이미 띄운 DB에는 마지막 파일만 따로 넣으면 된다([data/README](data/README.md)).
 5. 처음부터 다시 넣으려면 `docker compose down -v`로 데이터까지 지우고 다시 띄운다.
 6. 시연 데이터는 (작성 예정)이다.

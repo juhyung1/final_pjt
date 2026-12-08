@@ -400,7 +400,7 @@ AI 호출은 늘지 않는다. 검증을 통과한 AI 항목 뒤에서 서버가
 1. 허용 목록(67개) 이름마다 본문에 한 단어로 있는지 본다(`containsName`: 대소문자·공백·점·하이픈 무시, 앞뒤가 영문자·숫자면 다른 이름이라 Go ≠ Google).
 2. AI가 이미 뽑은 같은 기술(이름·별칭이 같으면 같은 기술)이면 건너뛴다.
 3. 기술 사전(`skill`·`skill_alias`)에 없는 이름은 건너뛴다. 항목에 필요한 역량을 사전의 그 기술에서 가져오는데, AI 항목처럼 모델이 역량을 골라 새 기술을 만들 수 없기 때문이다.
-4. 남은 이름은 유형 `UNSPECIFIED`, 인용 = 그 이름이 처음 나오는 본문 한 줄로 더한다. 저장은 AI 항목과 같은 경로라 검수 전(PENDING)이고 `droppedCount`에는 영향이 없다.
+4. 남은 이름은 유형 `UNSPECIFIED`, 인용 = 그 이름이 처음 나오는 본문 한 줄로 더한다. 더한 항목에는 `source: allowlist`를 적는다. 저장은 AI 항목과 같은 경로라 검수 전(PENDING)이고 `droppedCount`에는 영향이 없다. 같은 입력의 캐시가 맞으면 더한 항목만 빼고 기술 사전의 지금 상태로 다시 더한다.
 
 허용 목록 `extract-allowlist-v1.txt`의 출처(67개): ① 별칭 사전 `skill_alias_manual.csv`의 canonical·alias 199개 중 조정용(TUNE) 정답 56 + 조정용 본문 20건에 나오는 이름 42 + NCS 시드(`ncs_unit.csv`·`competency.csv`) 문서에 나오는 이름 2 = 100개(strict) → ② 그중 조정용 20건 `extract-v4` AI 결과의 기술명 109개와 겹치는 73개(실험 1c의 사전. 이 교집합이 정밀도를 지킨다) → ③ 그중 시드 DB(`seed_requirements_v1.sql`의 기술, `seed_skill_alias_v1.sql`의 별칭·합치기)에서 이름·별칭으로 찾아지지 않는 6개(Angular, Aurora MySQL, OAuth 2.0, OpenID Connect, Vue, WebSocket)를 뺀 67개. 서버는 사전에 없는 이름을 더하지 못하므로, 뺀 덕에 서버와 파이썬 평가가 같은 동작이다. 평가용(EVAL) 정답·본문의 정보는 쓰지 않았다. 서버와 파이썬 평가(`tune_extract.py`)가 같은 파일을 읽는다. 고치면 파일 이름의 버전을 올리고 이 문서에 적는다. 한계: `skill_alias_manual.csv`가 12/05 이후 평가용 결과에 영향을 받았는지는 git 이력만으로 배제하지 못해 조정용·NCS 근거가 있는 이름만 남겼다. 시드 DB 확인은 시드 SQL 파일의 이름 존재 여부만 봤다.
 
