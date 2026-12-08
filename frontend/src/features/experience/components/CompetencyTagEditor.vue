@@ -109,6 +109,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       v-if="['pending', 'running', 'failed', 'timeout'].includes(ai.job.status.value)"
       :status="ai.job.status.value"
       :error="ai.job.error.value"
+      feature="SKILL_TAG"
       cancelable
       @retry="ai.job.retry"
       @cancel="ai.job.cancel"

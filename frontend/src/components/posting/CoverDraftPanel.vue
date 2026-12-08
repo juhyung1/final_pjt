@@ -59,6 +59,7 @@ const text = defineModel<string>('text', { required: true })
       v-else-if="status !== 'idle' && status !== 'succeeded'"
       :status="status"
       :error="statusError"
+      feature="COVER_DRAFT"
       :stages="AI_STAGES.coverReview"
       cancelable
       @retry="$emit('retry')"

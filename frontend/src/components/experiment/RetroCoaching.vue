@@ -43,6 +43,7 @@ const BOX_TITLE = 'm-0 font-bold text-primary-800'
       v-if="!coaching"
       :status="status"
       :error="error"
+      feature="RETRO"
       :stages="AI_STAGES.retro"
       cancelable
       @retry="$emit('retry')"

@@ -66,6 +66,7 @@ const { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter } = useP
           v-if="ai.status.value !== 'succeeded'"
           :status="ai.status.value"
           :error="ai.error.value"
+          feature="POSTING_HELPER"
           :stages="AI_STAGES.posting"
           cancelable
           @retry="ai.retry()"

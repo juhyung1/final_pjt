@@ -86,6 +86,7 @@ const roleHint = computed(() => {
     <AiStatus
       :status="ai.status.value"
       :error="aiError"
+      feature="EXPERIMENT"
       :stages="AI_STAGES.experiment"
       cancelable
       @retry="ai.retry()"

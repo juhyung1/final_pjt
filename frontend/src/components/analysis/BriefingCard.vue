@@ -76,6 +76,7 @@ function request() {
       v-if="!briefing"
       :status="ai.status.value"
       :error="ai.error.value ?? undefined"
+      feature="BRIEFING"
       :stages="AI_STAGES.analysis"
       cancelable
       @retry="ai.retry()"
