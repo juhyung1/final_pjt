@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, Fragment, onScopeDispose, ref, useAttrs, useId, watch } from 'vue'
+import { computed, onScopeDispose, ref, useAttrs, useId, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { cn } from '@/utils/cn'
 import { useDelayedFlag } from '@/composables/useDelayedFlag'
@@ -66,7 +66,6 @@ const attrs = useAttrs()
 const reasonId = useId()
 const hasReasonSlot = computed(() => disabledReason !== undefined)
 const isReasonShown = computed(() => disabled && !loading && Boolean(disabledReason))
-const Wrapper = computed(() => (hasReasonSlot.value ? 'div' : Fragment))
 const wrapperAttrs = computed(() => (hasReasonSlot.value ? { class: attrs.class } : {}))
 const innerAttrs = computed(() => {
   if (!hasReasonSlot.value) return attrs
@@ -125,11 +124,11 @@ const classes = computed(() =>
 </script>
 
 <template>
-  <component
-    :is="Wrapper"
+  <!-- 동적 component 에 Fragment 를 넘기면 자식이 그려지지 않는다. 안내 글이 없을 땐 display:contents 로 상자를 없는 것처럼 둔다 -->
+  <div
     v-bind="wrapperAttrs"
     :class="
-      hasReasonSlot ? cn('flex flex-col gap-1', block ? 'items-stretch' : 'items-start') : undefined
+      hasReasonSlot ? cn('flex flex-col gap-1', block ? 'items-stretch' : 'items-start') : 'contents'
     "
   >
     <RouterLink
@@ -190,5 +189,5 @@ const classes = computed(() =>
     <span v-if="isReasonShown" :id="reasonId" class="text-xs text-text-muted">{{
       disabledReason
     }}</span>
-  </component>
+  </div>
 </template>
