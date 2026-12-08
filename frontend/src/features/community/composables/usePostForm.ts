@@ -148,6 +148,8 @@ export function usePostForm() {
   async function init() {
     const seq = ++initSeq
     const current = () => seq === initSeq
+    // 폼 값을 바꾸기 전에 앞 글의 임시저장을 마무리하고 멈춘다(바뀐 값이 앞 글 칸을 덮어쓰지 않게)
+    draft.stop()
     errors.value = {}
     formError.value = ''
     loadError.value = null

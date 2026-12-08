@@ -123,6 +123,8 @@ export function useExperimentRetro() {
     [id, aiJobId],
     () => {
       if (route.name !== 'ExperimentRetro') return
+      // 폼을 비우기 전에 앞 실험의 임시저장을 마무리하고 멈춘다(비워진 값이 앞 칸을 덮어쓰지 않게)
+      draft.stop()
       Object.assign(form, emptyForm())
       fieldErrors.value = {}
       formError.value = ''
