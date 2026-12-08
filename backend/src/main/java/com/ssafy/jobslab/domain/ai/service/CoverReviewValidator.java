@@ -13,7 +13,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * S-35 C2 자소서 첨삭 응답 검사 (cover-review-v1).
+ * S-35 C2 자소서 첨삭 응답 검사 (cover-review-v2).
  * <ul>
  * <li>빠진 요구는 서버가 정한 목록을 그대로 쓰고, 모델은 요구마다 문장만 쓴다. 목록에 없는 요구 id 는 UNKNOWN_MISSING_REQUIREMENT.</li>
  * <li>근거 없는 주장의 인용(quote)은 그 문항의 사용자 글에 공백을 한 칸으로 줄인 뒤 그대로 들어 있어야 한다 (QUOTE_NOT_IN_TEXT).
@@ -156,6 +156,7 @@ public final class CoverReviewValidator {
 			item.put("no", i + 1);
 			item.put("question", q.question());
 			item.put("limit", q.limit());
+			item.put("text", q.text()); // 첨삭한 글. 알림으로 결과를 다시 열 때 화면이 글 칸을 복원한다
 			item.put("charCount", chars);
 			item.put("overBy", Math.max(0, chars - q.limit()));
 			item.put("claims", claims.get(i));
