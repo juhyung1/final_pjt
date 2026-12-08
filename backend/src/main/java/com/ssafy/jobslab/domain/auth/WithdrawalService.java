@@ -20,6 +20,10 @@ public class WithdrawalService {
         if (hashes.isEmpty() || password.getBytes(StandardCharsets.UTF_8).length > 72 || !encoder.matches(password, hashes.get(0)))
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD", "비밀번호가 올바르지 않아요.");
 
+        // 내 경험 행을 먼저 잠근다(ExperienceService.delete 와 같은 순서: users → experience). 팀원의 피드백 쓰기(FeedbackService.create)가
+        // 경험 행을 잠그고 커밋하기 전이면 여기서 기다렸다가 그 피드백까지 지운다. 잠그지 않으면 아래 DELETE 가 커밋 전 피드백을 못 보고
+        // 경험을 지우다 FK 오류(500)로 탈퇴가 실패한다.
+        db.queryForList("SELECT id FROM experience WHERE user_id=? FOR UPDATE", Long.class, id);
         // 글은 보존하되 삭제할 실험에 대한 연결을 끊는다.
         db.update("UPDATE post SET experiment_id=NULL WHERE experiment_id IN (SELECT id FROM experiment WHERE owner_id=?)", id);
         db.update("DELETE FROM certification WHERE participation_id IN (SELECT id FROM participation WHERE user_id=?)", id);

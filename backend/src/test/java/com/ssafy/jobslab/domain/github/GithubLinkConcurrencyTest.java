@@ -216,4 +216,23 @@ class GithubLinkConcurrencyTest {
         } finally { executor.shutdownNow(); }
     }
 
+    @Test void 링크_붙이기가_커밋되기_전에_탈퇴가_오면_탈퇴가_기다렸다가_오류_없이_끝나고_링크가_남지_않는다() throws Exception {
+        long owner = user();
+        long experience = experienceOf(owner);
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> add = holdOpen(executor, ready, release, () -> links.add(owner, experience, url("before-withdrawal")));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<?> withdrawal = executor.submit(() -> withdrawals.withdraw(owner, "password123"));
+            assertBlocked(withdrawal); // 붙이기가 users 행을 잠가 두었다
+            release.countDown();
+            add.get(5, TimeUnit.SECONDS);
+            withdrawal.get(5, TimeUnit.SECONDS); // 새 evidence_link 행 때문에 FK 오류가 나면 여기서 실패한다
+            assertThat(count("SELECT COUNT(*) FROM evidence_link WHERE user_id=? OR experience_id=?", owner, experience)).isZero();
+            assertThat(count("SELECT COUNT(*) FROM experience WHERE id=?", experience)).isZero();
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
 }

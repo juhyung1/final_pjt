@@ -214,4 +214,116 @@ class TeamConcurrencyTest {
         } finally { release.countDown(); executor.shutdownNow(); }
     }
 
+    // ---- 탈퇴와 겹치는 경쟁 (JL11 × 탈퇴) ----
+
+    @Test void 탈퇴_처리_중인_회원의_팀_만들기와_공유와_나가기는_탈퇴가_끝난_뒤_401이고_행이_남지_않는다() throws Exception {
+        long creator = user(), sharer = user(), leaver = user();
+        teams.join(sharer, codeOf(teamWithMembers(creator, 1)));
+        teams.join(leaver, codeOf(teamWithMembers(user(), 1)));
+        long exp = experience(sharer);
+        var ready = new CountDownLatch(3);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(6);
+        try {
+            List<Future<?>> withdrawals3 = List.of(
+                    holdOpen(executor, ready, release, () -> withdrawals.withdraw(creator, "password123")),
+                    holdOpen(executor, ready, release, () -> withdrawals.withdraw(sharer, "password123")),
+                    holdOpen(executor, ready, release, () -> withdrawals.withdraw(leaver, "password123")));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<?> create = executor.submit(() -> teams.create(creator, "탈퇴와 겹친 팀"));
+            Future<?> share = executor.submit(() -> teams.share(sharer, exp));
+            Future<?> leave = executor.submit(() -> teams.leave(leaver));
+            for (Future<?> f : List.of(create, share, leave)) assertBlocked(f);
+            release.countDown();
+            for (Future<?> f : withdrawals3) f.get(5, TimeUnit.SECONDS);
+            for (Future<?> f : List.of(create, share, leave)) assertApiError(f, HttpStatus.UNAUTHORIZED, "UNAUTHORIZED");
+            assertThat(count("SELECT COUNT(*) FROM team WHERE name=?", "탈퇴와 겹친 팀")).isZero();
+            assertThat(count("SELECT COUNT(*) FROM team_share WHERE experience_id=?", exp)).isZero();
+            assertThat(count("SELECT COUNT(*) FROM team_member WHERE user_id IN (?,?,?)", creator, sharer, leaver)).isZero();
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
+    @Test void 탈퇴_처리_중인_팀원의_피드백_쓰기는_탈퇴가_끝난_뒤_401로_실패하고_피드백이_남지_않는다() throws Exception {
+        long owner = user(), mate = user();
+        teams.join(mate, codeOf(teamWithMembers(owner, 1)));
+        long exp = experience(owner);
+        teams.share(owner, exp);
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> withdrawal = holdOpen(executor, ready, release, () -> withdrawals.withdraw(mate, "password123"));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<?> write = executor.submit(() -> feedbacks.create(mate, exp, "탈퇴와 겹친 피드백"));
+            assertBlocked(write); // 작성자의 users 행 잠금을 기다린다
+            release.countDown();
+            withdrawal.get(5, TimeUnit.SECONDS);
+            assertApiError(write, HttpStatus.UNAUTHORIZED, "UNAUTHORIZED");
+            assertThat(count("SELECT COUNT(*) FROM peer_feedback WHERE author_id=?", mate)).isZero();
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
+    @Test void 경험_주인이_탈퇴_처리_중이면_팀원의_피드백_쓰기는_기다렸다가_404이고_FK_오류가_아니다() throws Exception {
+        long owner = user(), mate = user();
+        teams.join(mate, codeOf(teamWithMembers(owner, 1)));
+        long exp = experience(owner);
+        teams.share(owner, exp);
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> withdrawal = holdOpen(executor, ready, release, () -> withdrawals.withdraw(owner, "password123"));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<?> write = executor.submit(() -> feedbacks.create(mate, exp, "주인 탈퇴와 겹친 피드백"));
+            assertBlocked(write); // 지워지는 경험 행 잠금을 기다린다
+            release.countDown();
+            withdrawal.get(5, TimeUnit.SECONDS);
+            assertApiError(write, HttpStatus.NOT_FOUND, "EXPERIENCE_NOT_FOUND");
+            assertThat(count("SELECT COUNT(*) FROM peer_feedback WHERE experience_id=?", exp)).isZero();
+            assertThat(count("SELECT COUNT(*) FROM experience WHERE id=?", exp)).isZero();
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
+    @Test void 팀원의_피드백이_커밋되기_전에_주인이_탈퇴하면_탈퇴가_기다렸다가_오류_없이_끝나고_피드백이_남지_않는다() throws Exception {
+        long owner = user(), mate = user();
+        teams.join(mate, codeOf(teamWithMembers(owner, 1)));
+        long exp = experience(owner);
+        teams.share(owner, exp);
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> write = holdOpen(executor, ready, release, () -> feedbacks.create(mate, exp, "탈퇴보다 먼저 쓴 피드백"));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<?> withdrawal = executor.submit(() -> withdrawals.withdraw(owner, "password123"));
+            assertBlocked(withdrawal); // 피드백이 잡은 경험 행 잠금을 기다린다
+            release.countDown();
+            write.get(5, TimeUnit.SECONDS);
+            withdrawal.get(5, TimeUnit.SECONDS); // FK 오류(500)가 나면 여기서 실패한다
+            assertThat(count("SELECT COUNT(*) FROM users WHERE id=? AND status='WITHDRAWN'", owner)).isEqualTo(1);
+            assertThat(count("SELECT COUNT(*) FROM peer_feedback WHERE experience_id=?", exp)).isZero();
+            assertThat(count("SELECT COUNT(*) FROM experience WHERE id=?", exp)).isZero();
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
+    @Test void 합류가_커밋되기_전에_탈퇴가_오면_탈퇴가_기다렸다가_오류_없이_끝나고_팀원_행이_남지_않는다() throws Exception {
+        long creator = user(), joiner = user();
+        long team = teamWithMembers(creator, 1);
+        String code = codeOf(team);
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> join = holdOpen(executor, ready, release, () -> teams.join(joiner, code));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<?> withdrawal = executor.submit(() -> withdrawals.withdraw(joiner, "password123"));
+            assertBlocked(withdrawal); // 합류가 users 행을 잠가 두었다
+            release.countDown();
+            join.get(5, TimeUnit.SECONDS);
+            withdrawal.get(5, TimeUnit.SECONDS);
+            assertThat(count("SELECT COUNT(*) FROM team_member WHERE user_id=?", joiner)).isZero();
+            assertThat(count("SELECT COUNT(*) FROM team WHERE id=?", team)).isEqualTo(1); // 만든 사람의 팀은 남는다
+        } finally { release.countDown(); executor.shutdownNow(); }
+    }
+
 }
