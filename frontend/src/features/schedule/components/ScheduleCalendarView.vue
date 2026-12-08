@@ -10,7 +10,7 @@ import type { CalendarMark } from '@/types/common'
 import type { Schedule } from '@/types/schedule'
 import { dayTitle } from '@/utils/calendar'
 
-// S-21 달력으로 보기: 왼쪽 월간 달력(날짜 칸마다 일정 종류 칩) + 오른쪽 "선택한 날짜" 카드와 "이번 달 지원 일정" 카드.
+// S-34 달력으로 보기: 왼쪽 월간 달력(날짜 칸마다 일정 종류 칩) + 오른쪽 "선택한 날짜" 카드와 "이번 달 지원 일정" 카드.
 interface Props {
   month: string
   today: string
