@@ -45,6 +45,7 @@
   --transition-duration-fast: 150ms;
   --transition-duration-base: 200ms;
   --transition-duration-slow: 300ms;
+  --transition-duration-draw: 400ms;
 }
 
 @theme inline {
@@ -268,6 +269,22 @@
     transform: translateX(4px);
   }
 }
+@keyframes bell-nudge {
+  30% {
+    transform: rotate(8deg);
+  }
+  70% {
+    transform: rotate(-8deg);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 @keyframes skeleton-pulse {
   50% {
     opacity: 0.6;
@@ -282,11 +299,61 @@
 @utility animate-pop {
   animation: pop var(--transition-duration-fast) var(--ease-out-soft);
 }
+/* 그래프 선이 처음 한 번 그려지는 모양. 선에 pathLength="1" 을 줘야 한다(길이를 몰라도 되게). 점선에는 쓰지 않는다. */
+@utility animate-line-draw {
+  stroke-dasharray: 1;
+  animation: draw var(--transition-duration-draw) var(--ease-out-soft) backwards;
+}
+@utility animate-fade-in {
+  animation: dot-in var(--transition-duration-fast) var(--ease-out-soft) backwards;
+}
 @utility animate-dot-in {
   animation: dot-in var(--transition-duration-base) var(--ease-out-soft) backwards;
 }
 @utility animate-shake {
   animation: shake var(--transition-duration-slow) var(--ease-out-soft);
+}
+@utility animate-bell-nudge {
+  transform-origin: top center;
+  animation: bell-nudge var(--transition-duration-slow) var(--ease-out-soft);
+}
+/*
+ * 선이 그려지는 모양(체크 표시). svg 요소 자체에 건다(<Transition> 이 요소의 animation 길이를 읽어 끝을 안다).
+ * stroke-dash* 는 자식에게 상속되고, BaseIcon 의 path 는 pathLength 1 로 정규화돼 있어 길이를 몰라도 된다.
+ */
+@utility animate-draw {
+  stroke-dasharray: 1;
+  animation: draw var(--transition-duration-base) var(--ease-out-soft) backwards;
+}
+/*
+ * 접기·펴기(BaseCollapse). grid-template-rows 를 0fr ↔ 1fr 로 바꿔 높이를 잰 값 없이 움직인다.
+ * 안쪽 상자는 min-height 0 + overflow hidden 이어야 줄어든다.
+ */
+@utility collapse-closed {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--transition-duration-base) var(--ease-out-soft);
+}
+@utility collapse-open {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--transition-duration-base) var(--ease-out-soft);
+}
+/* 랜딩 구역 처음 한 번 나타나기(useRevealOnce). 숨김은 JS 가 켜진 뒤에만 걸려서 JS 가 없으면 그대로 보인다. */
+@utility reveal {
+  transition:
+    opacity var(--transition-duration-slow) var(--ease-out-soft),
+    transform var(--transition-duration-slow) var(--ease-out-soft);
+}
+@utility reveal-hidden {
+  opacity: 0;
+  transform: translateY(8px);
+}
+/* 탭 표시 막대(useTabIndicator)가 눌린 탭으로 미끄러지는 전환: 위치(transform)와 너비 */
+@utility transition-indicator {
+  transition:
+    transform var(--transition-duration-base) var(--ease-out-soft),
+    width var(--transition-duration-base) var(--ease-out-soft);
 }
 @utility animate-skeleton-pulse {
   animation: skeleton-pulse 1.2s ease-in-out infinite;

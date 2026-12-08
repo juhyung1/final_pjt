@@ -8,6 +8,7 @@ import ExperimentLoadError from '@/components/experiment/ExperimentLoadError.vue
 import ExperimentPageShell from '@/components/experiment/ExperimentPageShell.vue'
 import RetroCoaching from '@/components/experiment/RetroCoaching.vue'
 import RetroForm from '@/components/experiment/RetroForm.vue'
+import DraftNotice from '@/components/common/DraftNotice.vue'
 import { useExperimentRetro } from '@/features/experiment/composables/useExperimentRetro'
 import { statusInfo } from '@/api/experiments'
 import { chipToneOf } from '@/utils/analysisTone'
@@ -88,7 +89,8 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
       </section>
 
       <div class="flex flex-col items-start gap-6 lg:flex-row">
-        <div v-if="!viewOnly" class="w-full min-w-0 lg:max-w-189 lg:flex-1">
+        <div v-if="!viewOnly" class="flex w-full min-w-0 flex-col gap-4 lg:max-w-189 lg:flex-1">
+          <DraftNotice v-if="retro.draftRestored.value" @discard="retro.discardDraft" />
           <RetroForm
             v-model="form"
             :experiment-id="id"

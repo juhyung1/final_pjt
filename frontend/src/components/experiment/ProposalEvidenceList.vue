@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref, useId } from 'vue'
+import { useId } from 'vue'
 import { proposalEvidenceLabel } from '@/api/experiments'
+import BaseCollapse from '@/components/common/BaseCollapse.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
+import { useRememberedFlag } from '@/composables/useRememberedFlag'
 import type { ProposalEvidence } from '@/types/experiment'
 import { proposalEvidenceSummary } from '@/utils/proposalEvidence'
 
@@ -11,10 +13,11 @@ interface Props {
   evidence: ProposalEvidence[]
 }
 
-defineProps<Props>()
+const { evidence } = defineProps<Props>()
 
 const listId = useId()
-const open = ref(false)
+// 펼쳐 둔 근거는 상세에 다녀와도 그대로 둔다(제안마다 따로 기억)
+const open = useRememberedFlag(`proposal-evidence-${evidence[0]?.key ?? 'none'}`)
 </script>
 
 <template>
@@ -31,8 +34,8 @@ const open = ref(false)
         {{ open ? '접기' : '보기 →' }}
       </BaseTextButton>
     </p>
-    <Transition name="fade">
-      <ul v-if="open" :id="listId" class="m-0 flex list-disc flex-col gap-1 pl-4 text-sm">
+    <BaseCollapse :open="open" :id="listId" class="-mt-2">
+      <ul class="m-0 flex list-disc flex-col gap-1 pt-2 pl-4 text-sm">
         <li v-for="item in evidence" :key="item.key">
           <RouterLink
             v-if="item.experienceId != null"
@@ -54,6 +57,6 @@ const open = ref(false)
           </span>
         </li>
       </ul>
-    </Transition>
+    </BaseCollapse>
   </div>
 </template>

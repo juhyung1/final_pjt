@@ -101,6 +101,8 @@ const form = defineModel<RetroFormValues>({ required: true })
       block
       :loading="saving"
       loading-text="저장 중…"
+      :success="saved"
+      success-text="저장됨"
       :disabled="!!conflict || saved"
     >
       저장하고 완료하기

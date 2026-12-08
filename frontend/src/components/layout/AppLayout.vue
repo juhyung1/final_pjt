@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
+import { isViewTransitioning } from '@/composables/useViewTransition'
+import { signalRouteReady } from '@/router/scrollBehavior'
+import { focusPageHeading } from '@/utils/focusHeading'
 import { useAuthStore } from '@/stores/auth'
 import AssistantWidget from '@/features/assistant/components/AssistantWidget.vue'
 import NotificationToast from '@/features/notification/components/NotificationToast.vue'
@@ -21,11 +24,23 @@ watchEffect(() => {
   document.documentElement.classList.toggle(TAB_BAR_SCROLL_PADDING, auth.isLoggedIn)
 })
 onBeforeUnmount(() => document.documentElement.classList.remove(TAB_BAR_SCROLL_PADDING))
+
+// 새 화면이 들어오면 스크롤 복원에 알리고, 본문 제목으로 초점을 옮긴다(낭독기가 새 화면 제목을 읽는다).
+function onRouteEntered() {
+  signalRouteReady()
+  focusPageHeading()
+}
 </script>
 
 <template>
   <RouterView v-if="route.meta.layout === 'landing'" v-slot="{ Component }">
-    <Transition name="fade-fast" mode="out-in"><component :is="Component" /></Transition>
+    <Transition
+      name="fade-fast"
+      mode="out-in"
+      :css="!isViewTransitioning"
+      @after-enter="onRouteEntered"
+      ><component :is="Component"
+    /></Transition>
   </RouterView>
   <div v-else :class="cn('flex min-h-screen flex-col', auth.isLoggedIn && 'max-md:pb-16')">
     <a
@@ -40,12 +55,24 @@ onBeforeUnmount(() => document.documentElement.classList.remove(TAB_BAR_SCROLL_P
     <div :class="cn('flex flex-1 flex-col', route.meta.tint === true && 'bg-bg')">
       <main v-if="route.meta.bleed === true" id="main" class="flex flex-1 flex-col">
         <RouterView v-slot="{ Component }">
-          <Transition name="fade-fast" mode="out-in"><component :is="Component" /></Transition>
+          <Transition
+            name="fade-fast"
+            mode="out-in"
+            :css="!isViewTransitioning"
+            @after-enter="onRouteEntered"
+            ><component :is="Component"
+          /></Transition>
         </RouterView>
       </main>
       <main v-else id="main" class="container pt-9 pb-14">
         <RouterView v-slot="{ Component }">
-          <Transition name="fade-fast" mode="out-in"><component :is="Component" /></Transition>
+          <Transition
+            name="fade-fast"
+            mode="out-in"
+            :css="!isViewTransitioning"
+            @after-enter="onRouteEntered"
+            ><component :is="Component"
+          /></Transition>
         </RouterView>
       </main>
     </div>

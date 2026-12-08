@@ -70,7 +70,7 @@ async function toggle() {
 
 const badge = computed(() => unreadBadgeText(unreadCount.value))
 
-// 안 읽은 수가 늘 때만 배지가 살짝 커지며 나타난다(key 를 바꿔 요소를 새로 그림). 줄거나 처음 읽어 올 때는 움직이지 않는다.
+// 안 읽은 수가 늘 때만 배지가 살짝 커지며 나타나고 종이 한 번 기운다(key 를 바꿔 요소를 새로 그림). 줄거나 처음 읽어 올 때는 움직이지 않는다.
 const popKey = ref(0)
 watch(unreadCount, (now, before) => {
   if (before > 0 && now > before) popKey.value += 1
@@ -87,7 +87,7 @@ watch(unreadCount, (now, before) => {
       :aria-expanded="open"
       @click="toggle"
     >
-      <BaseIcon name="bell" />
+      <BaseIcon :key="`bell-${popKey}`" name="bell" :class="popKey > 0 && 'animate-bell-nudge'" />
       <span
         v-if="badge"
         :key="popKey"

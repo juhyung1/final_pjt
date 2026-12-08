@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import DraftNotice from '@/components/common/DraftNotice.vue'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
@@ -56,6 +57,8 @@ const label = computed(() =>
       >
         요구 역량을 검수하고 있는 공고라 아직 쓸 수 없어요.
       </p>
+
+      <DraftNotice v-if="work.draftRestored.value" @discard="work.discardDraft" />
 
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
         <CoverInputPanel

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRevealOnce } from '@/composables/useRevealOnce'
 import { computed, ref } from 'vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import { cn } from '@/utils/cn'
@@ -14,10 +15,13 @@ const point = ref(0)
 const example = computed(() => exampleMap(experience.value, point.value))
 
 const TAB = 'rounded-md px-4 py-3 text-sm font-semibold'
+
+const root = ref<HTMLElement | null>(null)
+const reveal = useRevealOnce(root)
 </script>
 
 <template>
-  <section class="container py-16">
+  <section ref="root" :class="cn('container py-16', reveal)">
     <BaseChip>직무 지도 체험용 예시</BaseChip>
     <h2 class="mt-5 font-heading text-landing-sm tracking-tighter text-ink">
       경험을 바꾸고, 실험 전후를 비교해 보세요

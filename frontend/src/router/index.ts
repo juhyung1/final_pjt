@@ -4,6 +4,8 @@ import { communityRoutes } from './communityRoutes'
 import { coverLetterRoutes } from './coverLetterRoutes'
 import { scheduleRoutes } from './scheduleRoutes'
 import { githubRoutes } from './githubRoutes'
+import { armRouteReady, scrollBehavior } from './scrollBehavior'
+import { finishRouteRender, startViewTransitionFor } from '@/composables/useViewTransition'
 
 // S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
 // meta.auth: 회원 전용, meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면, 없으면 공개.
@@ -212,10 +214,12 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+  scrollBehavior,
 })
 
 // 가드는 세션 확인(GET /auth/me)을 앱 시작 후 한 번만 기다린다.
 router.beforeEach(async (to) => {
+  armRouteReady()
   const auth = useAuthStore()
   await auth.ensureLoaded()
 
@@ -236,5 +240,10 @@ router.beforeEach(async (to) => {
     return typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : '/'
   }
 })
+
+// 목록 카드 → 상세 이동은 제목이 이어지는 화면 전환(View Transitions)으로 한다. 지원하지 않으면 아무것도 하지 않아 기존 페이드가 쓰인다.
+// 가드 리다이렉트가 끝난 뒤(beforeResolve)에 시작해야 이동이 확정된 경우에만 전환이 돈다.
+router.beforeResolve((to) => startViewTransitionFor(to.name))
+router.afterEach(() => finishRouteRender())
 
 export default router

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { cn } from '@/utils/cn'
 import { useDelayedFlag } from '@/composables/useDelayedFlag'
@@ -17,6 +17,8 @@ interface Props {
   href?: string // 밖으로 나가는 주소: <a> 를 새 탭으로 연다(noopener)
   loading?: boolean
   loadingText?: string // 처리 중에 라벨 대신 보여 줄 문구("전송 중…"). 없으면 스피너 + 원래 라벨
+  success?: boolean // 저장이 끝나면 true 로 준다. successText 가 있으면 1.2초 동안 "✓ 문구" 로 바뀐다
+  successText?: string // 저장 끝 확인 문구("저장됨")
   disabled?: boolean
   block?: boolean
 }
@@ -29,6 +31,8 @@ const {
   href = undefined,
   loading = false,
   loadingText = undefined,
+  success = false,
+  successText = undefined,
   disabled = false,
   block = false,
 } = defineProps<Props>()
@@ -55,6 +59,32 @@ const isDisabled = computed(() => disabled || loading)
 const isIndicatorShown = useDelayedFlag(() => loading)
 // 처리 중 문구 층은 라벨 층과 같은 칸에 겹쳐 둔다. 버튼 너비가 둘 중 넓은 쪽으로 정해져 문구가 바뀌어도 너비가 튀지 않는다.
 const hasLoadingLayer = computed(() => loading || loadingText !== undefined)
+// 저장 끝 확인: success 가 true 가 되면 1.2초만 "✓ 문구" 층을 보이고 바탕만 초록으로 바꾼다(크기·위치 움직임 없음, 같은 칸에 겹쳐 너비 유지).
+const SUCCESS_SHOWN_MS = 1200
+const isSuccessShown = ref(false)
+let successTimer: ReturnType<typeof setTimeout> | undefined
+function clearSuccessTimer() {
+  if (successTimer !== undefined) {
+    clearTimeout(successTimer)
+    successTimer = undefined
+  }
+}
+watch(
+  () => success && successText !== undefined,
+  (now) => {
+    clearSuccessTimer()
+    isSuccessShown.value = now
+    if (now) {
+      successTimer = setTimeout(() => {
+        successTimer = undefined
+        isSuccessShown.value = false
+      }, SUCCESS_SHOWN_MS)
+    }
+  },
+  { immediate: true },
+)
+onScopeDispose(clearSuccessTimer)
+const hasLayers = computed(() => hasLoadingLayer.value || successText !== undefined)
 const spinnerSize = computed(() => (size === 'sm' ? 'xs' : 'sm'))
 // 흰 스피너는 진한 바탕(primary·danger)에서만 보인다. 밝은 바탕 버튼은 기본 톤을 쓴다.
 const spinnerTone = computed(() =>
@@ -66,7 +96,9 @@ const LAYER_CLASSES =
 const classes = computed(() =>
   cn(
     'inline-flex items-center justify-center gap-2 rounded-md font-component font-medium whitespace-nowrap no-underline transition duration-fast ease-out-soft active:scale-98',
-    VARIANT_CLASSES[variant],
+    isSuccessShown.value && (variant === 'primary' || variant === 'danger')
+      ? 'bg-success-600 text-text-inverse hover:bg-success-600'
+      : VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     // 글자 크기 뒤에 둔다: 앞에 두면 tailwind-merge 가 text-* 를 줄 높이도 정하는 클래스로 보고 leading-none 을 지운다
     'leading-none',
@@ -102,10 +134,10 @@ const classes = computed(() =>
     :disabled="isDisabled"
     :aria-busy="loading || undefined"
   >
-    <span v-if="hasLoadingLayer" class="inline-grid">
+    <span v-if="hasLayers" class="inline-grid">
       <span
-        :class="cn(LAYER_CLASSES, isIndicatorShown && 'opacity-0')"
-        :aria-hidden="isIndicatorShown || undefined"
+        :class="cn(LAYER_CLASSES, (isIndicatorShown || isSuccessShown) && 'opacity-0')"
+        :aria-hidden="isIndicatorShown || isSuccessShown || undefined"
       >
         <slot />
       </span>
@@ -116,6 +148,14 @@ const classes = computed(() =>
         <BaseSpinner :size="spinnerSize" :tone="spinnerTone" :label="loadingText ?? '처리 중'" />
         <span v-if="loadingText !== undefined" aria-hidden="true">{{ loadingText }}</span>
         <slot v-else />
+      </span>
+      <span
+        v-if="successText !== undefined"
+        :class="cn(LAYER_CLASSES, !isSuccessShown && 'opacity-0')"
+        :aria-hidden="!isSuccessShown || undefined"
+        :role="isSuccessShown ? 'status' : undefined"
+      >
+        <span aria-hidden="true">✓</span>{{ successText }}
       </span>
     </span>
     <slot v-else />

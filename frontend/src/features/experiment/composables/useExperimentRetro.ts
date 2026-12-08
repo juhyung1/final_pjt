@@ -8,6 +8,9 @@ import {
   validateRetrospective,
 } from '@/api/experiments'
 import { useAiJob } from '@/composables/useAiJob'
+import { useDraft } from '@/composables/useDraft'
+import { useAuthStore } from '@/stores/auth'
+import { draftKey } from '@/utils/draft'
 import { isRetroJobOf, retroEntry } from '../retroEntry'
 import type { RetroFormValues } from '../types/view'
 import type { ApiError } from '@/types/api'
@@ -52,6 +55,16 @@ export function useExperimentRetro() {
   const conflict = ref('') // 저장하려는데 이미 진행 중이 아니라고 한 경우(409) 문구
   const viewOnly = ref(false) // 알림으로 들어온 완료 실험: 폼 없이 저장된 코칭 결과만 본다
 
+  // 쓰던 회고는 sessionStorage 에 임시저장한다(useDraft). 실험 번호별로 따로 두고, 저장에 성공하면 지운다.
+  const auth = useAuthStore()
+  const draft = useDraft<RetroFormValues>({
+    key: () => (auth.user === null ? null : draftKey('retro', auth.user.id, id.value)),
+    source: () => ({ ...form, extraLinks: [...form.extraLinks] }),
+    apply: (value) => {
+      Object.assign(form, value, { extraLinks: [...value.extraLinks] })
+    },
+  })
+
   let requestSeq = 0
   async function load() {
     const seq = ++requestSeq
@@ -76,6 +89,7 @@ export function useExperimentRetro() {
         return
       }
       experiment.value = data
+      draft.start()
     } catch (e) {
       if (seq !== requestSeq) return
       const err = toApiError(e)
@@ -144,6 +158,7 @@ export function useExperimentRetro() {
       if (String(targetId) !== id.value) return
       experiment.value = next
       saved.value = true
+      draft.markSubmitted()
       requestCoaching()
     } catch (e) {
       if (String(targetId) !== id.value) return
@@ -161,6 +176,7 @@ export function useExperimentRetro() {
         if (recovered) {
           experiment.value = recovered
           saved.value = true
+          draft.markSubmitted()
           requestCoaching()
         } else {
           conflict.value = err.message
@@ -230,6 +246,8 @@ export function useExperimentRetro() {
     saved,
     conflict,
     viewOnly,
+    draftRestored: draft.restored,
+    discardDraft: draft.discard,
     load,
     save,
     clearError,

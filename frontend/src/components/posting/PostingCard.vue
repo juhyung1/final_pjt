@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import { markViewTransition, viewTransitionName } from '@/composables/useViewTransition'
 import { requirementGroups } from '@/features/posting/postingView'
 import type { Posting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
@@ -15,6 +16,15 @@ interface Props {
 }
 
 const { posting, showMatch = false } = defineProps<Props>()
+
+// 카드를 누르면 제목이 상세 제목으로 이어지게 이름을 붙인다(composables/useViewTransition.ts)
+function onOpen(e: MouseEvent) {
+  markViewTransition(
+    e.currentTarget as Element,
+    viewTransitionName('posting', posting.id),
+    'PostingDetail',
+  )
+}
 
 const groups = computed(() => requirementGroups(posting.requirements))
 const matchText = computed(() =>
@@ -48,6 +58,7 @@ const LABEL_TONES = {
       <RouterLink
         class="text-ink no-underline after:absolute after:inset-0 focus-visible:outline-none"
         :to="{ name: 'PostingDetail', params: { id: posting.id } }"
+        @click="onOpen"
       >
         {{ posting.title }}
       </RouterLink>

@@ -4,6 +4,7 @@ import { holdReasonText } from '@/api/analyses'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
 import { useEvidence } from '@/features/analysis/composables/useEvidence'
+import { useSwipeToClose } from '@/composables/useSwipeToClose'
 import { usePanelSheet } from '@/features/analysis/composables/usePanelSheet'
 import type { AnalysisScore } from '@/types/analysis'
 import { cn } from '@/utils/cn'
@@ -35,6 +36,9 @@ const { items, questions, loading, error, load } = useEvidence(
 )
 const { isSheet, onKeydown } = usePanelSheet(panelRef, titleRef, () => emit('close'))
 
+// 시트일 때만 맨 위 손잡이를 아래로 끌어 닫는다(useSwipeToClose).
+const swipe = useSwipeToClose(panelRef, () => emit('close'))
+
 const holdText = computed(() => holdReasonText(props.role.holdReason))
 </script>
 
@@ -61,6 +65,17 @@ const holdText = computed(() => holdReasonText(props.role.holdReason))
     :aria-labelledby="titleId"
     @keydown="onKeydown"
   >
+    <div
+      v-if="isSheet"
+      class="-mt-3 -mb-1 flex h-6 shrink-0 touch-none items-center justify-center self-stretch"
+      aria-hidden="true"
+      @pointerdown="swipe.onPointerdown"
+      @pointermove="swipe.onPointermove"
+      @pointerup="swipe.onPointerup"
+      @pointercancel="swipe.onPointercancel"
+    >
+      <span class="h-1 w-10 rounded-full bg-border-strong"></span>
+    </div>
     <header class="flex items-center justify-between gap-3">
       <h2
         :id="titleId"

@@ -5,6 +5,7 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import ExperimentFormModal from '@/components/experiment/ExperimentFormModal.vue'
 import ExperimentListItem from '@/components/experiment/ExperimentListItem.vue'
@@ -64,58 +65,62 @@ const selectTab = (value: string) => {
       @update:model-value="list.selectStatus"
     />
 
-    <BaseSkeletonList v-if="loading && !loaded" item-class="h-28" />
+    <LoadingSwap :loading="loading && !loaded" class="flex flex-col gap-7">
+      <template #skeleton><BaseSkeletonList item-class="h-28" /></template>
 
-    <LoadError v-else-if="error && !loaded" :message="error.message" :request-id="error.requestId">
-      <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
-    </LoadError>
-
-    <template v-else>
-      <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
+      <LoadError v-if="error && !loaded" :message="error.message" :request-id="error.requestId">
         <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
       </LoadError>
 
-      <BaseEmpty
-        v-else-if="items.length === 0 && !loading && status === ''"
-        message="아직 실험이 없어요. 작게 시작해 볼까요?"
-      >
-        <BaseButton @click="router.push({ name: 'ExperimentProposal' })"> AI 제안 받기 </BaseButton>
-      </BaseEmpty>
+      <template v-else>
+        <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
+          <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
+        </LoadError>
 
-      <BaseEmpty v-else-if="items.length === 0 && !loading" message="이 상태의 실험이 없어요.">
-        <BaseButton variant="secondary" @click="list.selectStatus('')">전체 보기</BaseButton>
-      </BaseEmpty>
+        <BaseEmpty
+          v-else-if="items.length === 0 && !loading && status === ''"
+          message="아직 실험이 없어요. 작게 시작해 볼까요?"
+        >
+          <BaseButton @click="router.push({ name: 'ExperimentProposal' })">
+            AI 제안 받기
+          </BaseButton>
+        </BaseEmpty>
 
-      <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
+        <BaseEmpty v-else-if="items.length === 0 && !loading" message="이 상태의 실험이 없어요.">
+          <BaseButton variant="secondary" @click="list.selectStatus('')">전체 보기</BaseButton>
+        </BaseEmpty>
 
-      <ul
-        v-if="items.length"
-        :class="
-          cn(
-            'm-0 flex list-none flex-col gap-7 p-0 transition-opacity duration-fast ease-out-soft',
-            loading && 'opacity-60',
-          )
-        "
-        :aria-busy="loading"
-      >
-        <li v-for="item in items" :key="item.id"><ExperimentListItem :item="item" /></li>
-      </ul>
+        <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
 
-      <BasePager
-        v-if="totalPages > 1"
-        :page="page"
-        :total-pages="totalPages"
-        @change="list.goToPage"
-      />
+        <ul
+          v-if="items.length"
+          :class="
+            cn(
+              'm-0 flex list-none flex-col gap-7 p-0 transition-opacity duration-fast ease-out-soft',
+              loading && 'opacity-60',
+            )
+          "
+          :aria-busy="loading"
+        >
+          <li v-for="item in items" :key="item.id"><ExperimentListItem :item="item" /></li>
+        </ul>
 
-      <!-- AI 제안 진입: Figma 목록에는 없는 자리라 목록 아래에 둔다(인벤토리 "추가 제작 필요"). -->
-      <div v-if="items.length" class="flex items-center gap-2.5 text-sm text-ink-soft">
-        AI 에게 실험을 제안받고 싶다면
-        <BaseButton variant="secondary" :to="{ name: 'ExperimentProposal' }">
-          AI 제안 받기
-        </BaseButton>
-      </div>
-    </template>
+        <BasePager
+          v-if="totalPages > 1"
+          :page="page"
+          :total-pages="totalPages"
+          @change="list.goToPage"
+        />
+
+        <!-- AI 제안 진입: Figma 목록에는 없는 자리라 목록 아래에 둔다(인벤토리 "추가 제작 필요"). -->
+        <div v-if="items.length" class="flex items-center gap-2.5 text-sm text-ink-soft">
+          AI 에게 실험을 제안받고 싶다면
+          <BaseButton variant="secondary" :to="{ name: 'ExperimentProposal' }">
+            AI 제안 받기
+          </BaseButton>
+        </div>
+      </template>
+    </LoadingSwap>
 
     <ExperimentFormModal
       v-model="formOpen"

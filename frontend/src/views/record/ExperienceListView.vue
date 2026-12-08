@@ -5,6 +5,7 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ExperienceFilterBar from '@/features/experience/components/ExperienceFilterBar.vue'
@@ -55,49 +56,51 @@ const {
       <span class="text-label text-ink-muted">최신 날짜 먼저</span>
     </p>
 
-    <BaseSkeletonList v-if="loading && !loaded" :count="4" item-class="h-24" />
+    <LoadingSwap :loading="loading && !loaded" class="flex flex-col gap-6">
+      <template #skeleton><BaseSkeletonList :count="4" item-class="h-24" /></template>
 
-    <LoadError v-else-if="error && !loaded" :message="error.message" :request-id="error.requestId">
-      <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
-    </LoadError>
-
-    <template v-else>
-      <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
+      <LoadError v-if="error && !loaded" :message="error.message" :request-id="error.requestId">
         <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
       </LoadError>
 
-      <BaseEmpty
-        v-else-if="items.length === 0 && !loading && !hasFilter"
-        message="아직 기록이 없어요."
-      >
-        <BaseButton @click="router.push({ name: 'ExperienceNew' })">첫 경험 기록하기</BaseButton>
-      </BaseEmpty>
+      <template v-else>
+        <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
+          <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
+        </LoadError>
 
-      <BaseEmpty v-else-if="items.length === 0 && !loading" message="조건에 맞는 항목이 없어요.">
-        <BaseButton variant="secondary" @click="list.resetFilters">필터 초기화</BaseButton>
-      </BaseEmpty>
+        <BaseEmpty
+          v-else-if="items.length === 0 && !loading && !hasFilter"
+          message="아직 기록이 없어요."
+        >
+          <BaseButton @click="router.push({ name: 'ExperienceNew' })">첫 경험 기록하기</BaseButton>
+        </BaseEmpty>
 
-      <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
+        <BaseEmpty v-else-if="items.length === 0 && !loading" message="조건에 맞는 항목이 없어요.">
+          <BaseButton variant="secondary" @click="list.resetFilters">필터 초기화</BaseButton>
+        </BaseEmpty>
 
-      <ul
-        v-if="items.length"
-        :class="
-          cn(
-            'flex flex-col gap-3 transition-opacity duration-fast ease-out-soft',
-            loading && 'opacity-60',
-          )
-        "
-        :aria-busy="loading"
-      >
-        <li v-for="item in items" :key="item.id"><ExperienceListItem :item="item" /></li>
-      </ul>
+        <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
 
-      <BasePager
-        v-if="totalPages > 1"
-        :page="page"
-        :total-pages="totalPages"
-        @change="list.goToPage"
-      />
-    </template>
+        <ul
+          v-if="items.length"
+          :class="
+            cn(
+              'flex flex-col gap-3 transition-opacity duration-fast ease-out-soft',
+              loading && 'opacity-60',
+            )
+          "
+          :aria-busy="loading"
+        >
+          <li v-for="item in items" :key="item.id"><ExperienceListItem :item="item" /></li>
+        </ul>
+
+        <BasePager
+          v-if="totalPages > 1"
+          :page="page"
+          :total-pages="totalPages"
+          @change="list.goToPage"
+        />
+      </template>
+    </LoadingSwap>
   </div>
 </template>

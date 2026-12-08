@@ -48,6 +48,11 @@ button:not(:disabled),
   }
 }
 
+/* 화면이 바뀐 뒤 제목으로 옮기는 초점(focusPageHeading)은 눈에 보이는 테두리가 필요 없다 */
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,0 +1,128 @@
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
+import { parseDraft, shouldRestoreDraft } from '@/utils/draft'
+
+const SAVE_DELAY_MS = 500
+const LEAVE_MESSAGE =
+  '작성 중인 내용이 있어요. 이 화면을 나갈까요? (임시저장돼 있어 돌아오면 이어서 쓸 수 있어요)'
+
+interface Options<T> {
+  /** 저장 칸 이름. 계정·글 번호가 들어 있어야 한다(utils/draft.ts draftKey). 아직 모르면 null → 저장하지 않는다 */
+  key: () => string | null
+  /** 지금 폼 값(JSON 으로 저장할 수 있는 값). 안에서 읽은 반응형 값이 바뀌면 저장이 예약된다 */
+  source: () => T
+  /** 불러온 임시저장을 폼에 써 넣는다 */
+  apply: (value: T) => void
+  /** 수정 화면에서 서버 글을 마지막으로 고친 시각(ms). 모르면 임시저장을 새것으로 본다 */
+  serverUpdatedAt?: () => number | undefined
+  /** false 면 나갈 때 확인(onBeforeRouteLeave·beforeunload)을 붙이지 않는다. 이미 따로 있는 화면용 */
+  guard?: boolean
+}
+
+/**
+ * 작성 중인 폼을 sessionStorage 에 500ms 뒤 임시저장하고(탭을 닫으면 사라짐), 화면이 다시 열리면 이어서 쓰게 한다.
+ * 쓰는 순서: 폼의 처음 값이 정해진 뒤(새 글이면 바로, 수정이면 서버 글을 채운 뒤) start() 를 부른다 → 그 값이 "처음 값"이 되고,
+ * 임시저장이 있고 처음 값과 다르면 불러와서 restored 가 true 가 된다. 저장에 성공하면 markSubmitted() 로 지우고 확인을 끈다.
+ * storage 를 못 쓰는 환경(사생활 보호 모드 등)이면 조용히 저장 없이 동작한다.
+ */
+export function useDraft<T>(options: Options<T>) {
+  const { key, source, apply, serverUpdatedAt = () => undefined, guard = true } = options
+
+  const isStarted = ref(false)
+  const isSubmitted = ref(false)
+  const restored = ref(false)
+  const baselineJson = ref('')
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let activeKey: string | null = null
+
+  const read = (k: string): string | null => {
+    try {
+      return sessionStorage.getItem(k)
+    } catch {
+      return null
+    }
+  }
+  function write(k: string, json: string | null) {
+    try {
+      if (json === null) sessionStorage.removeItem(k)
+      else sessionStorage.setItem(k, json)
+    } catch {
+      // 저장 공간을 못 쓰면 임시저장만 건너뛴다
+    }
+  }
+
+  function cancelSave() {
+    clearTimeout(timer)
+    timer = undefined
+  }
+
+  /** 지금 값을 한 번 저장(처음 값과 같으면 저장해 둔 것을 지운다) */
+  function flush() {
+    cancelSave()
+    if (!isStarted.value || isSubmitted.value || activeKey === null) return
+    const current = JSON.stringify(source())
+    write(
+      activeKey,
+      current === baselineJson.value
+        ? null
+        : JSON.stringify({ savedAt: Date.now(), value: JSON.parse(current) as T }),
+    )
+  }
+
+  // 폼 값이 바뀌면 500ms 뒤 저장한다(타이핑하는 동안은 계속 미뤄진다)
+  const currentJson = computed(() => (isStarted.value ? JSON.stringify(source()) : ''))
+  const isDirty = computed(
+    () => isStarted.value && !isSubmitted.value && currentJson.value !== baselineJson.value,
+  )
+  watch(currentJson, () => {
+    if (!isStarted.value || isSubmitted.value) return
+    cancelSave()
+    timer = setTimeout(flush, SAVE_DELAY_MS)
+  })
+
+  /** 폼의 처음 값이 정해진 뒤 부른다. baseline 을 주면 그 값이, 안 주면 지금 폼 값이 처음 값이다. */
+  function start(baseline?: T) {
+    cancelSave()
+    isSubmitted.value = false
+    restored.value = false
+    activeKey = key()
+    baselineJson.value = JSON.stringify(baseline ?? source())
+    isStarted.value = true
+    if (activeKey === null) return
+    const stored = parseDraft<T>(read(activeKey))
+    if (shouldRestoreDraft(stored, baselineJson.value, serverUpdatedAt())) {
+      apply(stored!.value)
+      restored.value = true
+    }
+  }
+
+  /** 불러온 임시저장을 버리고 처음 값으로 되돌린다 */
+  function discard() {
+    cancelSave()
+    if (activeKey !== null) write(activeKey, null)
+    apply(JSON.parse(baselineJson.value) as T)
+    restored.value = false
+  }
+
+  /** 저장·제출에 성공했다: 임시저장을 지우고 더는 저장·확인하지 않는다 */
+  function markSubmitted() {
+    isSubmitted.value = true
+    cancelSave()
+    if (activeKey !== null) write(activeKey, null)
+  }
+
+  if (guard) {
+    onBeforeRouteLeave(() => (isDirty.value ? window.confirm(LEAVE_MESSAGE) : true))
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!isDirty.value) return
+      flush()
+      e.preventDefault()
+    }
+    onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
+    onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
+  }
+  // 화면을 떠날 때 예약된 저장을 바로 해 둔다
+  onBeforeUnmount(flush)
+
+  return { start, restored, isDirty, discard, markSubmitted }
+}

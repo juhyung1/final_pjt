@@ -5,6 +5,8 @@ import { listExperiences } from '@/api/experiences'
 import type { ApiError } from '@/types/api'
 import type { Experience } from '@/types/experience'
 import { buildActivityPoints, buildPreferencePoints, plotPoints, yMaxOf } from '../points'
+import { useQueryState } from '@/composables/useQueryState'
+import { parseOneOf } from '@/utils/queryState'
 import type { ProgressTab } from '../types/progress'
 
 // 백엔드 ExperienceService 가 size 1~50 만 받는다(100 을 보내면 400 INVALID_PAGE). 쪽당 50, 최대 10쪽(500건)까지 읽는다.
@@ -16,7 +18,12 @@ const MAX_PAGES = 10
  * 점을 누르면 그 날짜가 선택되고 오른쪽에 그 날의 기록이 나온다. 새 API 는 없다.
  */
 export function useProgress() {
-  const tab = ref<ProgressTab>('activity')
+  // 탭은 주소의 ?tab= 에 둔다(새로고침·뒤로 가기 때 같은 탭). 기본 탭(활동 기록)이면 주소에서 지운다.
+  const tab = useQueryState<ProgressTab>('tab', {
+    fallback: 'activity',
+    parse: (raw) => parseOneOf<ProgressTab>(raw, ['activity', 'preference'], 'activity'),
+    serialize: String,
+  })
   const experiences = ref<Experience[]>([])
   const checkins = ref<Awaited<ReturnType<typeof listCheckins>>>([])
   const loading = ref(false)

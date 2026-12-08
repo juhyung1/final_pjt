@@ -23,7 +23,13 @@ const { label = '', error = '', hint = '', required = false } = defineProps<Prop
     </label>
     <slot />
     <p v-if="hint" :id="`${id}-hint`" class="text-xs text-text-muted">{{ hint }}</p>
-    <p v-if="error" :id="`${id}-error`" class="text-label text-danger-600" role="alert">
+    <p
+      v-if="error"
+      :id="`${id}-error`"
+      :key="error"
+      class="animate-fade-in text-label text-danger-600"
+      role="alert"
+    >
       {{ error }}
     </p>
   </div>

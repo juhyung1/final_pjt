@@ -4,6 +4,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import { statusInfo } from '@/api/experiments'
 import BaseButton from '@/components/common/BaseButton.vue'
 import type { Experiment } from '@/types/experiment'
+import { markViewTransition, viewTransitionName } from '@/composables/useViewTransition'
 import { experimentSummary } from '@/utils/experimentSummary'
 
 // S-13 목록의 실험 한 줄(Figma "실험 / 계획"·"진행 중"·"완료"·"중단": 안쪽 여백 24, 간격 24, 모서리 12).
@@ -14,6 +15,15 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+// 카드를 누르면 제목이 상세 제목으로 이어지게 이름을 붙인다(실험 상세로 갈 때만 쓰인다)
+function onOpen(e: MouseEvent) {
+  markViewTransition(
+    e.currentTarget as Element,
+    viewTransitionName('experiment', props.item.id),
+    'ExperimentDetail',
+  )
+}
 
 const detail = computed<RouteLocationRaw>(() => ({
   name: 'ExperimentDetail',
@@ -37,6 +47,7 @@ const action = computed(() => {
 <template>
   <article
     class="flex flex-col items-start gap-6 rounded-lg border border-border bg-neutral-0 p-6 transition duration-fast ease-out-soft hover:-translate-y-0.5 hover:shadow-sm sm:flex-row sm:items-center"
+    @click.capture="onOpen"
   >
     <span class="shrink-0 rounded-md bg-primary-50 p-3 text-body-md font-bold text-primary-800">
       {{ statusInfo(item.status).label }}

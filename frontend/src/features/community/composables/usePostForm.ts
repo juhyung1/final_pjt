@@ -3,6 +3,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { fieldErrorMap, toApiError } from '@/api/http'
 import { listExperiments } from '@/api/experiments'
 import { listJobRoles } from '@/api/jobRoles'
+import { useDraft } from '@/composables/useDraft'
+import { useAuthStore } from '@/stores/auth'
+import { draftKey } from '@/utils/draft'
 import {
   DEFAULT_BOARD,
   POST_ERROR_FIELDS,
@@ -49,6 +52,24 @@ export function usePostForm() {
   const isEdit = computed(() => editId.value !== null)
 
   const form = ref<PostForm>(emptyForm())
+  // 작성 중인 글은 sessionStorage 에 임시저장한다(useDraft). 새 글이면 board·experimentId 쿼리별로, 수정이면 글 번호별로 따로 둔다.
+  const auth = useAuthStore()
+  let serverUpdatedAt: number | undefined
+  const draft = useDraft<PostForm>({
+    key: () =>
+      auth.user === null
+        ? null
+        : draftKey(
+            'post',
+            auth.user.id,
+            editId.value ?? `new-${one(route.query.board)}-${one(route.query.experimentId)}`,
+          ),
+    source: () => ({ ...form.value }),
+    apply: (value) => {
+      form.value = { ...value }
+    },
+    serverUpdatedAt: () => serverUpdatedAt,
+  })
   const errors = ref<PostFormErrors>({})
   const formError = ref('')
   const saving = ref(false)
@@ -118,6 +139,7 @@ export function usePostForm() {
     formError.value = ''
     loadError.value = null
     notEditable.value = false
+    serverUpdatedAt = undefined
     const postId = editId.value
     if (postId === null) {
       loading.value = false
@@ -134,6 +156,7 @@ export function usePostForm() {
         await loadExperiments()
         if (current()) onExperimentChange(experimentId)
       }
+      if (current()) draft.start()
       return
     }
     loading.value = true
@@ -153,6 +176,9 @@ export function usePostForm() {
         body: post.body,
         anonymous: post.anonymous,
       }
+      const updated = Date.parse(post.updatedAt ?? '')
+      serverUpdatedAt = Number.isNaN(updated) ? undefined : updated
+      draft.start()
     } catch (e) {
       if (!current()) return
       const err = toApiError(e)
@@ -182,6 +208,7 @@ export function usePostForm() {
       const saved =
         postId !== null ? await updatePost(postId, form.value) : await createPost(form.value)
       if (mySeq !== initSeq) return
+      draft.markSubmitted()
       router.push({ name: 'PostDetail', params: { id: saved.id } })
     } catch (e) {
       if (mySeq !== initSeq) return
@@ -222,6 +249,8 @@ export function usePostForm() {
     roles,
     experimentOptions,
     init,
+    draftRestored: draft.restored,
+    discardDraft: draft.discard,
     onExperimentChange,
     submit,
     cancel,

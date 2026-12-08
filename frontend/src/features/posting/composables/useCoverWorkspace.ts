@@ -13,6 +13,9 @@ import {
   validateQuestions,
 } from '@/api/coverLetter'
 import { useAiJob } from '@/composables/useAiJob'
+import { useDraft } from '@/composables/useDraft'
+import { useAuthStore } from '@/stores/auth'
+import { draftKey } from '@/utils/draft'
 import { experienceTitle } from '@/utils/experienceTitle'
 import {
   coverJobKind,
@@ -55,6 +58,34 @@ export function useCoverWorkspace(
   const excluded = ref<number[]>([])
   const copied = ref<'' | 'done' | 'failed'>('')
 
+  // 쓰던 문항·글·뺀 경험은 sessionStorage 에 임시저장한다(useDraft). 공고별로 따로 두고, 알림으로 연 작업(aiJobId)이 있으면 쓰지 않는다.
+  // 이 화면은 서버에 저장하는 폼이 아니라(AI 초안·첨삭 요청) 제출 성공 시점이 없으므로 지우는 것은 사용자의 "버리기"뿐이다.
+  const auth = useAuthStore()
+  const draftState = useDraft<{
+    question: string
+    limit: number
+    text: string
+    excluded: number[]
+  }>({
+    key: () =>
+      auth.user === null || aiJobId.value !== ''
+        ? null
+        : draftKey('cover', auth.user.id, postingId.value),
+    source: () => ({
+      question: question.value,
+      limit: limit.value,
+      text: text.value,
+      excluded: [...excluded.value],
+    }),
+    apply: (value) => {
+      question.value = value.question
+      limit.value = value.limit
+      text.value = value.text
+      excluded.value = [...value.excluded]
+    },
+    guard: false,
+  })
+
   const draftJob = useAiJob<RawCoverDraft>()
   const reviewJob = useAiJob<RawCoverReview>()
   const draftBusy = computed(() => ['pending', 'running'].includes(draftJob.status.value))
@@ -90,6 +121,7 @@ export function useCoverWorkspace(
   }
 
   onMounted(async () => {
+    draftState.start()
     openNotified()
     try {
       const page = await listExperiences({ page: 0, size: EXPERIENCE_CHOICES })
@@ -104,6 +136,7 @@ export function useCoverWorkspace(
     draftJob.cancel()
     reviewJob.cancel()
     text.value = ''
+    draftState.start()
   })
   // 같은 화면에서 다른 알림을 눌러 작업이 바뀌면 이전 작업의 결과와 입력(문항·내 글)을 비운 뒤 새 작업을 읽는다.
   // 결과 watcher 는 문항이 비었을 때만 채우므로 먼저 비워 두지 않으면 새 결과가 이전 문항 아래 붙는다.
@@ -209,6 +242,8 @@ export function useCoverWorkspace(
     choices,
     excluded,
     copied,
+    draftRestored: draftState.restored,
+    discardDraft: draftState.discard,
     draftJob,
     reviewJob,
     draftBusy,

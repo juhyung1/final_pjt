@@ -11,6 +11,7 @@ import ScoreOverview from '@/components/analysis/ScoreOverview.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ShareCreateModal from '@/components/share/ShareCreateModal.vue'
@@ -77,69 +78,71 @@ const openRoleCard = () =>
       <p class="mt-2 text-sm text-text-muted">고른 기간은 다시 분석할 때 적용돼요</p>
     </BaseCard>
 
-    <BaseSkeletonList v-if="loading && !loaded" :count="2" item-class="h-48" />
+    <LoadingSwap :loading="loading && !loaded" class="flex w-full flex-col gap-6">
+      <template #skeleton><BaseSkeletonList :count="2" item-class="h-48" /></template>
 
-    <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
-      <BaseButton variant="secondary" @click="page.load">다시 시도</BaseButton>
-    </LoadError>
+      <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
+        <BaseButton variant="secondary" @click="page.load">다시 시도</BaseButton>
+      </LoadError>
 
-    <!-- 분석 없음 -->
-    <AnalysisEmpty
-      v-else-if="!analysis"
-      :has-records="hasRecords"
-      :running="running"
-      :run-error="runError"
-      @run="page.runAnalysis"
-    />
-
-    <template v-else>
-      <AnalysisStatusNotices
-        :status="analysis.status"
+      <!-- 분석 없음 -->
+      <AnalysisEmpty
+        v-else-if="!analysis"
+        :has-records="hasRecords"
         :running="running"
         :run-error="runError"
-        @rerun="page.runAnalysis"
+        @run="page.runAnalysis"
       />
 
-      <BaseToggleGroup
-        :model-value="view"
-        :options="VIEWS"
-        label="보기 전환"
-        @update:model-value="setView"
-      />
+      <template v-else>
+        <AnalysisStatusNotices
+          :status="analysis.status"
+          :running="running"
+          :run-error="runError"
+          @rerun="page.runAnalysis"
+        />
 
-      <div class="flex flex-col items-start gap-6 lg:flex-row">
-        <div class="w-full min-w-0 lg:flex-1">
-          <ScoreOverview
-            :scores="analysis.scores"
-            :view="view"
-            :selected-id="selectedId"
-            @select="selectRole"
-          />
+        <BaseToggleGroup
+          :model-value="view"
+          :options="VIEWS"
+          label="보기 전환"
+          @update:model-value="setView"
+        />
+
+        <div class="flex flex-col items-start gap-6 lg:flex-row">
+          <div class="w-full min-w-0 lg:flex-1">
+            <ScoreOverview
+              :scores="analysis.scores"
+              :view="view"
+              :selected-id="selectedId"
+              @select="selectRole"
+            />
+          </div>
+          <Transition enter-active-class="animate-sheet-up" leave-active-class="animate-sheet-down">
+            <EvidencePanel
+              v-if="selectedRole"
+              class="w-full lg:w-92 lg:shrink-0"
+              :analysis-id="analysis.id"
+              :role="selectedRole"
+              :period-start="analysis.periodStart"
+              :period-end="analysis.periodEnd"
+              @close="closePanel"
+            />
+          </Transition>
         </div>
-        <Transition enter-active-class="animate-sheet-up" leave-active-class="animate-sheet-down">
-          <EvidencePanel
-            v-if="selectedRole"
-            class="w-full lg:w-92 lg:shrink-0"
-            :analysis-id="analysis.id"
-            :role="selectedRole"
-            :period-start="analysis.periodStart"
-            :period-end="analysis.periodEnd"
-            @close="closePanel"
-          />
-        </Transition>
-      </div>
 
-      <BriefingCard
-        :analysis-id="analysis.id"
-        :current="analysis.status === 'CURRENT'"
-        :proposal-to="proposalTo"
-      />
+        <BriefingCard
+          :analysis-id="analysis.id"
+          :current="analysis.status === 'CURRENT'"
+          :proposal-to="proposalTo"
+        />
 
-      <!-- 멘토 읽기 전용 공유(JL15): Figma 에 없는 기능이라 화면 맨 아래에 둔다(인벤토리 "추가 제작 필요"). -->
-      <div class="flex justify-end">
-        <BaseButton variant="ghost" size="sm" @click="shareOpen = true">멘토에게 공유</BaseButton>
-      </div>
-    </template>
+        <!-- 멘토 읽기 전용 공유(JL15): Figma 에 없는 기능이라 화면 맨 아래에 둔다(인벤토리 "추가 제작 필요"). -->
+        <div class="flex justify-end">
+          <BaseButton variant="ghost" size="sm" @click="shareOpen = true">멘토에게 공유</BaseButton>
+        </div>
+      </template>
+    </LoadingSwap>
 
     <ShareCreateModal
       v-if="analysis"

@@ -5,6 +5,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import DraftNotice from '@/components/common/DraftNotice.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import CompetencyTagEditor from '@/features/experience/components/CompetencyTagEditor.vue'
 import ExperienceFormFields from '@/features/experience/components/ExperienceFormFields.vue'
@@ -52,6 +53,8 @@ const savedExperienceId = computed(() => {
       :title="isEdit ? '경험 기록 수정' : '경험 기록 작성'"
       description="한 일을 날짜와 역량 태그와 함께 남겨요."
     />
+
+    <DraftNotice v-if="state.draftRestored.value" @discard="state.discardDraft" />
 
     <div v-if="loading" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
 

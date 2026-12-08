@@ -31,6 +31,7 @@ const icon = computed(() => ICONS[name])
       <path
         v-if="shape.kind === 'path'"
         :d="shape.d"
+        pathLength="1"
         :fill="shape.fill ? 'currentColor' : 'none'"
         :stroke="shape.fill ? 'none' : undefined"
       />

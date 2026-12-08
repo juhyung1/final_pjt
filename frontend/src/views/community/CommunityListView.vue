@@ -7,6 +7,7 @@ import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import PostListHead from '@/features/community/components/PostListHead.vue'
@@ -67,59 +68,61 @@ const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading
       </div>
     </div>
 
-    <BaseSkeletonList v-if="loading && !list.loaded.value" :count="5" item-class="h-14" />
+    <LoadingSwap :loading="loading && !list.loaded.value" class="flex flex-col gap-6">
+      <template #skeleton><BaseSkeletonList :count="5" item-class="h-14" /></template>
 
-    <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
-      <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
-    </LoadError>
+      <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
+        <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
+      </LoadError>
 
-    <template v-else-if="list.loaded.value">
-      <p class="sr-only" aria-live="polite">총 {{ list.totalElements.value }}건</p>
+      <template v-else-if="list.loaded.value">
+        <p class="sr-only" aria-live="polite">총 {{ list.totalElements.value }}건</p>
 
-      <BaseEmpty
-        v-if="items.length === 0"
-        :title="list.hasFilter.value ? '조건에 맞는 글이 없어요' : '아직 글이 없어요'"
-        message="다른 조건으로 찾아보거나 첫 글을 남겨 보세요."
-      >
-        <BaseButton
-          v-if="list.hasFilter.value"
-          variant="secondary"
-          @click="router.push({ name: 'CommunityList', query: { board: filters.board } })"
+        <BaseEmpty
+          v-if="items.length === 0"
+          :title="list.hasFilter.value ? '조건에 맞는 글이 없어요' : '아직 글이 없어요'"
+          message="다른 조건으로 찾아보거나 첫 글을 남겨 보세요."
         >
-          조건 지우기
-        </BaseButton>
-        <BaseButton v-else-if="auth.isLoggedIn" @click="router.push(writeLink)"
-          >첫 글 쓰기</BaseButton
+          <BaseButton
+            v-if="list.hasFilter.value"
+            variant="secondary"
+            @click="router.push({ name: 'CommunityList', query: { board: filters.board } })"
+          >
+            조건 지우기
+          </BaseButton>
+          <BaseButton v-else-if="auth.isLoggedIn" @click="router.push(writeLink)"
+            >첫 글 쓰기</BaseButton
+          >
+          <RouterLink v-else class="text-sm font-semibold text-primary-600" :to="loginLink">
+            로그인하고 첫 글 쓰기
+          </RouterLink>
+        </BaseEmpty>
+
+        <div
+          v-else
+          :class="
+            cn(
+              'overflow-hidden rounded-lg border border-line-card bg-surface transition-opacity duration-fast ease-out-soft',
+              loading && 'opacity-60',
+            )
+          "
+          :aria-busy="loading"
         >
-        <RouterLink v-else class="text-sm font-semibold text-primary-600" :to="loginLink">
-          로그인하고 첫 글 쓰기
-        </RouterLink>
-      </BaseEmpty>
+          <PostListHead />
+          <ul class="flex flex-col divide-y divide-line-card">
+            <li v-for="post in items" :key="post.id" class="min-w-0">
+              <PostListItem :post="post" />
+            </li>
+          </ul>
+        </div>
 
-      <div
-        v-else
-        :class="
-          cn(
-            'overflow-hidden rounded-lg border border-line-card bg-surface transition-opacity duration-fast ease-out-soft',
-            loading && 'opacity-60',
-          )
-        "
-        :aria-busy="loading"
-      >
-        <PostListHead />
-        <ul class="flex flex-col divide-y divide-line-card">
-          <li v-for="post in items" :key="post.id" class="min-w-0">
-            <PostListItem :post="post" />
-          </li>
-        </ul>
-      </div>
-
-      <BasePager
-        v-if="list.totalPages.value > 1"
-        :page="page"
-        :total-pages="list.totalPages.value"
-        @change="list.goToPage"
-      />
-    </template>
+        <BasePager
+          v-if="list.totalPages.value > 1"
+          :page="page"
+          :total-pages="list.totalPages.value"
+          @change="list.goToPage"
+        />
+      </template>
+    </LoadingSwap>
   </div>
 </template>
