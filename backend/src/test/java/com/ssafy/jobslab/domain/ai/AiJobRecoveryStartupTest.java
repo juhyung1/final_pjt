@@ -22,6 +22,7 @@ class AiJobRecoveryStartupTest {
 
 	@Test
 	void 켜면_컨텍스트가_뜰_때_정리가_돌아_건수_로그를_남긴다(CapturedOutput output) {
-		assertThat(output.getOut()).contains("재시작 정리: 멈춘 AI 작업 0건을 FAILED 로 바꿨어요");
+		// 테스트 DB 는 다른 테스트와 같이 써서 남은 작업 수가 순서에 따라 다르다. 정리가 돌았는지만 본다
+		assertThat(output.getOut()).containsPattern("재시작 정리: 멈춘 AI 작업 \\d+건을 FAILED 로 바꿨어요");
 	}
 }

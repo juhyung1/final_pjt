@@ -46,7 +46,12 @@ public class AiJobRecovery implements SmartInitializingSingleton {
 		if (!properties.recoverOnStartup()) {
 			return;
 		}
-		recover(aiJobMapper.findDbNow());
+		try {
+			recover(aiJobMapper.findDbNow());
+		} catch (RuntimeException e) {
+			// 정리는 시연 안전장치라 DB 조회가 실패해도 서버가 뜨는 것은 막지 않는다
+			log.warn("재시작 정리를 건너뛰었어요: {}", e.getClass().getSimpleName());
+		}
 	}
 
 	/**
