@@ -17,6 +17,7 @@
 | 2026-12-05 | A3 별칭 재생성 (시드 40건 기준) | 요구 시드가 40건·extract-v5로 바뀐 입력으로 생성기를 다시 돌려 별칭 112→106개, 병합 6→4쌍, 검수 목록 29줄(새 판정 7건은 API·HTTP 유지, 나머지 5쌍은 따로 둠). 이미 쓰던 DB는 새 DB로 갱신하도록 안내 | [결정 기록 절](decisions/2026-12-04-A3-기술명-정규화.md#1205-요구-역량-시드-40건-기준-재생성) |
 | 2026-12-07 | README 활용 데이터셋 칸 | 루트 README 8절 "활용 데이터셋" 행에 출처·가공 스크립트·시드 SQL·적재 방식 링크를 채움. 칸 설명과 달리 `schema.sql`에는 INSERT가 없고 별도 시드 SQL 4개를 docker-compose가 넣는다는 점을 확인 | [변경](changes/2026-12-07-README-활용-데이터셋.md) |
 | 2026-12-07 | 기술 수 기준 정리 | 05 문서의 "기술 124개"가 별칭 합치기 전 값이라 새 DB의 120과 달랐다. 124·121·120이 각각 무엇인지 적고 기준을 120으로 고쳤다 | [변경](changes/2026-12-07-기술-수-기준.md) |
+| 2026-12-08 | 추출 공식 평가 실행 준비 | 12/17~19 평가용 20건 추출을 새 날짜 폴더에 3회 돌려 채점·평균 ± 표준편차를 한 명령으로 내는 실행기(`run_extract_final_eval.py`)와 `tune_extract.py --out-dir`. 12/05·12/07 결과로 F1 0.764·0.755 재현 확인, AI 호출 없음 | [변경](changes/2026-12-08-추출-공식-평가-실행-준비.md) |
 
 ## 백엔드
 
@@ -86,7 +87,7 @@
 |---|---|---|
 | 팀원 로컬 MySQL | `ALTER TABLE ai_job ADD COLUMN posting_id BIGINT NULL AFTER job_role_id, ADD FOREIGN KEY (posting_id) REFERENCES job_posting(id);` (W2-09) | - |
 | 12/17~19 | 평가용 공고 6번 정답은 임주형 단독 라벨(12/03 평가 전 노출): [노출 기록](../../data/eval/extract_gold/README.md#평가-전-노출-기록) | 유예린 (12/03) |
-| 12/17~19 | 평가용 20건 공고 추출 F1 (05 문서 4.2). 정답 양식·채점 스크립트 준비됨: [정답 README](../../data/eval/extract_gold/README.md) 12/07 사전 실행 F1 0.755. 공식 실행은 날짜 붙인 새 폴더에 3회 평균: [준비 기록](changes/2026-12-07-최종-테스트-준비-Docker-ALIO-F1.md#3-평가용-20건-추출-f1-사전-실행) | - |
+| 12/17~19 | 평가용 20건 공고 추출 F1 (05 문서 4.2). 정답 양식·채점 스크립트 준비됨: [정답 README](../../data/eval/extract_gold/README.md) 12/07 사전 실행 F1 0.755. 공식 실행은 한 명령 `python -X utf8 data/scripts/run_extract_final_eval.py --final-eval`(날짜 붙인 새 폴더에 3회 평균, `summary.md`): [실행 준비](changes/2026-12-08-추출-공식-평가-실행-준비.md) · [준비 기록](changes/2026-12-07-최종-테스트-준비-Docker-ALIO-F1.md#3-평가용-20건-추출-f1-사전-실행) | - |
 
 ## 트러블슈팅
 
