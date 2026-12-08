@@ -70,6 +70,7 @@
   - 주소: `https://gms.ssafy.io/gmsapi/api.openai.com/v1` (`AI_BASE_URL`로 바꿀 수 있다). 12/01 `gpt-4o-mini` 1토큰 요청으로 응답 200 확인.
   - 쓸 수 있는 모델: `gpt-4o`, `gpt-4o-mini`, `claude-3-5-sonnet-latest`. GMS 화면 기준 모두 "다량 호출 가능", 1회 평균 0.0 크레딧.
   - 기본 모델: `gpt-4o-mini` (12/02 확정, `AI_MODEL`로 바꿀 수 있다). 품질이 부족한 기능만 프롬프트 구현 때 다른 모델로 바꾼다.
+  - 공고 추출(`EXTRACT`)만 따로 정한다 (12/08): `AI_EXTRACT_MODEL`(기본 `gpt-4o-mini`)·`AI_EXTRACT_TEMPERATURE`(기본 0). 다른 기능은 `AI_MODEL`과 temperature 0.2 그대로다. [3.4](#34-jl05-공고-요구-역량-추출-extract)
   - 비용: 사용한 토큰 수 × 단가만큼 크레딧이 차감된다. `gpt-4o-mini` 단가는 입력 0.0015, 출력 0.006 크레딧 (12/02 GMS 안내 확인).
   - 한도: 30,000 크레딧 (12/02 임주형 확인).
   - 예상 사용량: 아래 표는 단가를 토큰 1개 기준으로 보고, 한국어 약 1.5~2자 = 1토큰으로 어림한 값이다. 실제 값은 응답의 `usage`로 확인한다.
@@ -310,10 +311,10 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 
 | 항목 | 내용 |
 |---|---|
-| `prompt_version` | `extract-v5` |
-| 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 3000, 도구 없음 |
-| 코드 | [ExtractPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/ExtractPrompt.java) · [ExtractValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/ExtractValidator.java) · 조정 실행기 [tune_extract.py](../data/scripts/tune_extract.py) |
-| 변경 이력 | 2026-12-02 v1 (W2-09, [결정 기록](juhyung1/decisions/2026-12-02-공고-추출-검수-API.md)) → 같은 날 조정용 20건으로 v2~v4 ([조정 기록](juhyung1/decisions/2026-12-02-공고-추출-프롬프트-조정.md)) → 12/05 v5: 평가용 v4 재현율 0.582를 올리려고 조정용 10건 사람 라벨로 고침 ([12/05 기록](juhyung1/decisions/2026-12-02-공고-추출-프롬프트-조정.md#1205-extract-v5-재현율-개선)) |
+| `prompt_version` | `extract-v6` (프롬프트 글은 `extract-v5`와 같고, 후처리와 추출 전용 temperature가 달라졌다) |
+| 모델 | 추출 전용 `AI_EXTRACT_MODEL`(기본 `gpt-4o-mini`), temperature `AI_EXTRACT_TEMPERATURE`(기본 0). `response_format: json_object`, max_tokens 3000, 도구 없음. v5까지는 `AI_MODEL`, temperature 0.2였다 |
+| 코드 | [ExtractPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/ExtractPrompt.java) · [ExtractValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/ExtractValidator.java) · [ExtractPostProcessor.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/ExtractPostProcessor.java) · [허용 목록](../backend/src/main/resources/ai/extract-allowlist-v1.txt) · 조정 실행기 [tune_extract.py](../data/scripts/tune_extract.py) |
+| 변경 이력 | 2026-12-02 v1 (W2-09, [결정 기록](juhyung1/decisions/2026-12-02-공고-추출-검수-API.md)) → 같은 날 조정용 20건으로 v2~v4 ([조정 기록](juhyung1/decisions/2026-12-02-공고-추출-프롬프트-조정.md)) → 12/05 v5: 평가용 v4 재현율 0.582를 올리려고 조정용 10건 사람 라벨로 고침 ([12/05 기록](juhyung1/decisions/2026-12-02-공고-추출-프롬프트-조정.md#1205-extract-v5-재현율-개선)) → 12/08 v6: 프롬프트 글은 그대로, AI 결과 뒤에 허용 목록 이름을 본문에서 찾아 더하는 후처리와 추출 전용 temperature 0 ([변경 기록](juhyung1/changes/2026-12-08-추출-v6-하이브리드.md)) |
 | 조정에 쓴 공고 | 조정용(TUNE) 20건. 결과 파일: `data/eval/extract_tune/<버전>/` |
 
 시스템 프롬프트:
@@ -391,6 +392,31 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 | v4 | 229 | 0 | 0 / 196 | 0 | 32 | 34% | 53,470 |
 
 v5(12/05)는 위 자동 지표로 보면 남은 항목 231, 본문·인용에 없는 기술 0, 실패 0, 버린 항목 `DUPLICATE` 18, 인용 옮김 9, 토큰 약 57.3k이다. v5의 효과는 조정용 10건 사람 라벨(F1 0.763 → 0.835)과 평가용 두 번째 평가로 본다. 근거: 5.3·[12/05 기록](juhyung1/decisions/2026-12-02-공고-추출-프롬프트-조정.md#1205-extract-v5-재현율-개선)
+
+#### v6 하이브리드 후처리 (12/08)
+
+AI 호출은 늘지 않는다. 검증을 통과한 AI 항목 뒤에서 서버가 아래를 한다 ([ExtractPostProcessor](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/ExtractPostProcessor.java)).
+
+1. 허용 목록(67개) 이름마다 본문에 한 단어로 있는지 본다(`containsName`: 대소문자·공백·점·하이픈 무시, 앞뒤가 영문자·숫자면 다른 이름이라 Go ≠ Google).
+2. AI가 이미 뽑은 같은 기술(이름·별칭이 같으면 같은 기술)이면 건너뛴다.
+3. 기술 사전(`skill`·`skill_alias`)에 없는 이름은 건너뛴다. 항목에 필요한 역량을 사전의 그 기술에서 가져오는데, AI 항목처럼 모델이 역량을 골라 새 기술을 만들 수 없기 때문이다.
+4. 남은 이름은 유형 `UNSPECIFIED`, 인용 = 그 이름이 처음 나오는 본문 한 줄로 더한다. 더한 항목에는 `source: allowlist`를 적는다. 저장은 AI 항목과 같은 경로라 검수 전(PENDING)이고 `droppedCount`에는 영향이 없다. 같은 입력의 캐시가 맞으면 더한 항목만 빼고 기술 사전의 지금 상태로 다시 더한다.
+
+허용 목록 `extract-allowlist-v1.txt`의 출처(67개): ① 별칭 사전 `skill_alias_manual.csv`의 canonical·alias 199개 중 조정용(TUNE) 정답 56 + 조정용 본문 20건에 나오는 이름 42 + NCS 시드(`ncs_unit.csv`·`competency.csv`) 문서에 나오는 이름 2 = 100개(strict) → ② 그중 조정용 20건 `extract-v4` AI 결과의 기술명 109개와 겹치는 73개(실험 1c의 사전. 이 교집합이 정밀도를 지킨다) → ③ 그중 시드 DB(`seed_requirements_v1.sql`의 기술, `seed_skill_alias_v1.sql`의 별칭·합치기)에서 이름·별칭으로 찾아지지 않는 6개(Angular, Aurora MySQL, OAuth 2.0, OpenID Connect, Vue, WebSocket)를 뺀 67개. 서버는 사전에 없는 이름을 더하지 못하므로, 뺀 덕에 서버와 파이썬 평가가 같은 동작이다. 평가용(EVAL) 정답·본문의 정보는 쓰지 않았다. 서버와 파이썬 평가(`tune_extract.py`)가 같은 파일을 읽는다. 고치면 파일 이름의 버전을 올리고 이 문서에 적는다. 한계: `skill_alias_manual.csv`가 12/05 이후 평가용 결과에 영향을 받았는지는 git 이력만으로 배제하지 못해 조정용·NCS 근거가 있는 이름만 남겼다. 시드 DB 확인은 시드 SQL 파일의 이름 존재 여부만 봤다.
+
+추출 전용 설정: `AI_EXTRACT_MODEL`(기본 `gpt-4o-mini`)·`AI_EXTRACT_TEMPERATURE`(기본 0). 입력 해시에 모델·temperature가 들어가 설정을 바꾸면 캐시를 다시 쓰지 않는다. 추출 결과의 `ai_job.model`에도 추출 모델이 남는다. 다른 AI 기능은 바뀌지 않는다. 파이썬 평가(`tune_extract.py`)는 호출 주소로 `.env`의 `AI_BASE_URL`(없으면 GMS)을 쓰고, 결과·요약에 호스트(`baseUrlHost`)만 적는다(키·경로 없음).
+
+조정용 사람 정답 10건(정답 121줄) 결과(저장된 실행 11개를 같은 채점기 `eval_extract.py`의 `score`·`merge`로 다시 채점, AI 호출 없음). 평균 ± 모집단 표준편차, micro F1. 10건이라 0.02 안팎은 잡음이다.
+
+| 설정 (횟수) | AI만 | 허용 목록 67 in-place (서버와 같은 동작) | 실험 1c LOO (옛 strict 100 ∩ 자기 공고를 뺀 v4 사전) |
+|---|---|---|---|
+| v5 mini t0.2 (실험 3) | 0.765 ± 0.044 (P .933 R .650) | 0.869 ± 0.013 (P .929 R .818) | 0.866 ± 0.015 (P .928 R .813) |
+| mini t0 (실험 2) | 0.827 ± 0.021 | 0.881 ± 0.004 | 0.881 ± 0.004 |
+| gpt-4o t0.2 (실험 2) | 0.877 ± 0.020 | 0.903 ± 0.001 | 0.898 ± 0.004 |
+| v6 mini t0 (새 호출 2) | 0.855 (P .946 R .781) | 0.899 ± 0.001 (P .933 R .868) | 0.899 ± 0.001 |
+| v6 gpt-4o t0 (새 호출 2) | 0.827 ± 0.001 (P .938 R .740) | 0.893 ± 0.001 (P .929 R .859) | 0.878 ± 0.006 |
+
+읽는 법: 조정용 추정치는 LOO 값(마지막 열)을 쓴다. 허용 목록 67개가 조정용 20건 AI 결과에서 나온 이름이라 in-place 값은 그 공고의 정보가 들어 있어 낙관적이다. LOO는 그 공고 자신의 AI 결과를 사전에서 뺀 값이라 처음 보는 공고에 가깝다. 새 목록 in-place와 LOO는 거의 같다(0~0.015). 후처리가 없던 처음 구현(허용 목록 100개 전체, 사전 제한 없음, 12/08 오전)은 정밀도가 0.83으로 내려가 F1 0.83~0.86이었다. 이름을 조정용 AI 결과에 나온 것으로 줄여 정밀도 0.93을 지켰다. temperature 0은 AI만 쟀을 때 mini에서 오르고(0.765 → 0.827, 실험 / 0.855 새 호출) gpt-4o에서는 내려(0.877 → 0.827) 방향이 일정하지 않다. 평가용 수치는 12/17 공식 평가에서 처음 나온다.
 
 ### 3.5 S-20 AI 공고 도우미 (`POSTING_HELPER`)
 
@@ -657,7 +683,7 @@ questions 는 3~5개.
 - 예외 (12/03): 평가용 공고 6번은 12/03 통합 점검 때 유예린이 AI 추출을 한 번 돌려 본문·추출 결과를 봤다. 프롬프트는 `extract-v4`로 고정된 뒤라 모델·프롬프트에는 영향이 없다. 6번 정답은 본문·결과를 보지 않은 임주형이 단독으로 만들고(`labeler=임주형`) 교차 라벨·합의에서 뺀다. 결과 표에 이 사실을 함께 적는다. 경위: [정답 README](../data/eval/extract_gold/README.md#평가-전-노출-기록)
 - F1 = 2 × 정밀도 × 재현율 ÷ (정밀도 + 재현율). 정답 기술이 없는 공고의 오탐도 따로 기록한다.
 - 같은 정답으로 단순 기술명 사전 매칭도 평가해 비교한다. 개선이 없으면 사전 매칭과 검수를 먼저 쓴다.
-- 도구 (12/02 준비): 정답은 `data/eval/extract_gold/labels.csv`, 평가용 추출은 `tune_extract.py --split EVAL --final-eval`(이 플래그 없이는 거부), 채점은 `data/scripts/eval_extract.py`. 사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다. 순서: [정답 README](../data/eval/extract_gold/README.md). 공식 실행(12/17~19)은 `run_extract_final_eval.py --final-eval` 한 번으로 새 날짜 폴더에 3회 추출·채점해 평균 ± 표준편차를 낸다
+- 도구 (12/02 준비): 정답은 `data/eval/extract_gold/labels.csv`, 평가용 추출은 `tune_extract.py --split EVAL --final-eval`(이 플래그 없이는 거부), 채점은 `data/scripts/eval_extract.py`. 사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다. 순서: [정답 README](../data/eval/extract_gold/README.md). 공식 실행(12/17~19)은 v5와 v6 설정을 비교한다: `run_extract_final_eval.py --final-eval --config v5-mini --config v6-mini --config v6-4o`(설정마다 3회, 폴더 `extract-configs-final-<날짜>/<설정>/`와 설정 비교 `summary.md`; v5-mini는 후처리 없음·temperature 0.2로 예전 서버와 같다). 설정 없이 부르면 현재 서버 기본(v6-mini) 하나다. 평가용에서 v6는 한 번도 돌리지 않았다. 설정 하나의 실행은 `run_extract_final_eval.py --final-eval` 한 번으로 새 날짜 폴더에 3회 추출·채점해 평균 ± 표준편차를 낸다
 - 목표에 못 미치면 운영자 검수를 거친 결과만 화면에 보여 준다.
 
 ### 4.3 사람 검토 규칙

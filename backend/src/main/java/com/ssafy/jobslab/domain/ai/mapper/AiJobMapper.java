@@ -97,6 +97,9 @@ public interface AiJobMapper {
 	/** 이름이나 별칭이 같은(대소문자 무시) 기술. */
 	Optional<Long> findSkillIdByName(String name);
 
+	/** 기술이 속한 역량 id. extract-v6 후처리가 허용 목록 이름의 역량을 정할 때 쓴다. */
+	Optional<Long> findSkillCompetencyId(long skillId);
+
 	/** 이름이 같은 기술을 잠금 읽기로 찾는다. 동시에 만든 다른 트랜잭션의 커밋된 행도 보인다. */
 	Optional<Long> findSkillIdByNameForUpdate(String name);
 

@@ -23,6 +23,9 @@ public class OpenAiChatClient implements AiChatClient {
 		this.properties = properties;
 	}
 
+	/** 기능별로 정하지 않는 호출의 temperature. */
+	static final double DEFAULT_TEMPERATURE = 0.2;
+
 	/** 출력 상한 기본값. 공고 추출(최대 30항목)이 1,200에서 잘려 JSON 이 깨지지 않게 올렸다. 상한일 뿐 쓴 만큼만 과금된다. */
 	static final int DEFAULT_MAX_TOKENS = 3000;
 
@@ -33,12 +36,21 @@ public class OpenAiChatClient implements AiChatClient {
 
 	@Override
 	public AiCompletion complete(String systemPrompt, String userPrompt, int maxTokens) {
+		return post(systemPrompt, userPrompt, maxTokens, properties.model(), DEFAULT_TEMPERATURE);
+	}
+
+	@Override
+	public AiCompletion complete(String systemPrompt, String userPrompt, String model, double temperature) {
+		return post(systemPrompt, userPrompt, DEFAULT_MAX_TOKENS, model, temperature);
+	}
+
+	private AiCompletion post(String systemPrompt, String userPrompt, int maxTokens, String model, double temperature) {
 		if (!properties.hasApiKey()) {
 			throw new AiClientException("AI_NOT_CONFIGURED", "AI_API_KEY 가 비어 있다");
 		}
 		Map<String, Object> body = Map.of(
-				"model", properties.model(),
-				"temperature", 0.2,
+				"model", model,
+				"temperature", temperature,
 				"max_tokens", maxTokens,
 				"response_format", Map.of("type", "json_object"),
 				"messages", List.of(

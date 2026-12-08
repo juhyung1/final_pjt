@@ -12,15 +12,19 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param async false 면 AI 작업을 요청 스레드에서 바로 실행한다 (테스트용)
  * @param allowEvalExtract true 일 때만 평가용(EVAL) 공고 추출을 받는다. 기본 false: 최종 평가 전에 평가용 공고의
  *        추출 결과가 보이지 않게 409 EVAL_POSTING_LOCKED (12/03 공고 6번 노출 뒤)
+ * @param extractModel 공고 추출(EXTRACT)만 쓰는 모델. 비우면 model. 다른 AI 기능은 항상 model 을 쓴다
+ * @param extractTemperature 공고 추출만 쓰는 temperature. 비우면 0 (12/08 조정용 실험: 0.2 보다 재현율이 높다)
  */
 @ConfigurationProperties("app.ai")
 public record AiProperties(String apiKey, String baseUrl, String model, Integer dailyLimit, Boolean async,
-		Boolean allowEvalExtract) {
+		Boolean allowEvalExtract, String extractModel, Double extractTemperature) {
 
 	public AiProperties {
 		dailyLimit = dailyLimit == null ? 20 : dailyLimit;
 		async = async == null ? Boolean.TRUE : async;
 		allowEvalExtract = allowEvalExtract != null && allowEvalExtract;
+		extractModel = extractModel == null || extractModel.isBlank() ? model : extractModel.strip();
+		extractTemperature = extractTemperature == null ? 0.0 : extractTemperature;
 	}
 
 	public boolean hasApiKey() {
