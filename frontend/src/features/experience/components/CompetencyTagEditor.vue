@@ -71,8 +71,8 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       <span class="text-xs font-normal text-ink-muted">1개 이상 골라 주세요</span>
     </legend>
 
-    <div ref="searchWrap" class="flex items-center gap-2">
-      <div class="min-w-0 flex-1">
+    <div ref="searchWrap" class="flex flex-wrap items-center gap-2">
+      <div class="min-w-full flex-1 sm:min-w-0">
         <BaseInput
           v-model="search"
           type="search"
