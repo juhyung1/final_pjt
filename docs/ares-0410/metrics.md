@@ -20,3 +20,6 @@
 | 2026-12-05 | 교차 권한 테스트 SecurityCrossTest 건수 | 233건 (JL19) → 245건 (JL20) | 254건 통과 (JL16b, 9건 추가) | 새 기능 행을 추가할 때마다 늘어남. 각 PR 시점 값 | `./gradlew test` | 공식 | [JL20](changes/2026-12-05-JL20-내-일정.md) (PR #235) · [JL16b](changes/2026-12-05-JL16b-GitHub-연결.md) (PR #241) |
 | 2026-12-05 | 백엔드 전체 테스트(JL20 내 일정) | - | 896건, 실패 0, 건너뜀 2 | H2. 프론트 node 테스트 332건 통과 | `./gradlew test` | 공식 | [변경 기록](changes/2026-12-05-JL20-내-일정.md) (PR #235) |
 | 2026-12-05 | 백엔드 전체 테스트(JL16b GitHub 연결) | - | 974건, 실패 0, 건너뜀 2 | H2. 프론트 node 테스트 374건 통과 | `./gradlew test` | 공식 | [변경 기록](changes/2026-12-05-JL16b-GitHub-연결.md) (PR #241) |
+| 2026-12-08 | 백엔드 시작 시간(새 환경) | - | 6.2초 (1회 측정) | 새로 clone 한 폴더, 시드 넣은 MySQL 8.4 컨테이너, Windows 11 · JDK 25, Gradle 빌드·의존성 받기 시간은 제외, 키는 채워진 `.env` | `./gradlew bootRun` 로그의 `Started JobslabApplication in … seconds` | 사전 | [변경 기록](changes/2026-12-08-README-새-환경-실행-확인.md) |
+| 2026-12-08 | docker compose 시드 적재 결과 | - | `jobslab` 테이블 43개, `job_posting` 40건 | 새 볼륨에 `docker compose up -d` 후 healthy 상태 | `docker exec`로 `mysql` 에서 `count(*)` 조회 | 사전 | [변경 기록](changes/2026-12-08-README-새-환경-실행-확인.md) |
+| 2026-12-08 | 프론트 제출 전 검사(새 환경) | - | `oxlint`·`eslint`·`npm run build` 모두 종료 코드 0 | 새 clone, `npm ci`, Node 24.18 · npm 11.16 | `npx oxlint .` · `npx eslint .` · `npm run build` | 사전 | [변경 기록](changes/2026-12-08-README-새-환경-실행-확인.md) |
