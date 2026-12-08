@@ -21,7 +21,7 @@ function writeSeen(key: string) {
   }
 }
 
-/** S-33 온보딩. 로그인한 회원이 처음 홈에 오면 열리고, 건너뛰기·마지막 단계를 누르면 다시 열리지 않는다. */
+/** 온보딩(화면 번호 없는 모달). 로그인한 회원이 처음 홈에 오면 열리고, 건너뛰기·마지막 단계를 누르면 다시 열리지 않는다. */
 export function useOnboarding(userKey: () => string | number | null) {
   const step = ref(0)
   const dismissed = ref(false)

@@ -6,7 +6,7 @@ import BaseModal from '@/components/common/BaseModal.vue'
 import { cn } from '@/utils/cn'
 import { useOnboarding } from '../composables/useOnboarding'
 
-// S-33 온보딩(Figma "온보딩 / 안내 카드" 4단계). 첫 로그인 뒤 홈에서 한 번 열린다.
+// 온보딩(화면 번호 없는 모달, Figma "온보딩 / 안내 카드" 4단계). 첫 로그인 뒤 홈에서 한 번 열린다.
 const router = useRouter()
 const auth = useAuthStore()
 const { open, step, total, current, isFirst, isLast, next, prev, close } = useOnboarding(

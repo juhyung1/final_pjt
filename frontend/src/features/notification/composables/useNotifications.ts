@@ -10,9 +10,9 @@ import { createRequestGuard } from '../requestGuard'
 import type { NotificationItem } from '../types/notification'
 import { useToast } from './useToast'
 
-// 알림 상태(앱 전체에서 하나). 벨(상단바)과 알림 목록 화면(S-31)이 같은 값을 본다.
+// 알림 상태(앱 전체에서 하나). 벨(상단바)과 알림 목록 화면(S-38)이 같은 값을 본다.
 // 서버가 주는 값: 목록(최신순)·안 읽은 수·읽음 처리. 실시간(SSE)은 아직 안 붙여서 60초마다 안 읽은 수를 다시 읽는다.
-const PAGE_SIZE = 7 // S-31 프레임이 한 번에 7건을 보여 주고 "더 보기"로 더 읽는다
+const PAGE_SIZE = 7 // S-38 프레임이 한 번에 7건을 보여 주고 "더 보기"로 더 읽는다
 const POLL_MS = 60 * 1000
 
 const items = ref<NotificationItem[]>([])
