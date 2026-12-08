@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { parseOneOf, parsePage, queryRaw, withQueryValue } from '../src/utils/queryState.ts'
+import {
+  applyQueryPatches,
+  parseOneOf,
+  parsePage,
+  queryRaw,
+  withQueryValue,
+} from '../src/utils/queryState.ts'
 
 test('queryRaw: 문자열·배열·없음을 첫 문자열로 만든다', () => {
   assert.equal(queryRaw('3'), '3')
@@ -45,4 +51,33 @@ test('withQueryValue: 원래 쿼리를 바꾸지 않는다', () => {
   const q = { page: '2' }
   withQueryValue(q, 'page', '0', '0')
   assert.deepEqual(q, { page: '2' })
+})
+
+const patch = (key, serialized, resetKeys = [], fallbackSerialized = '') => ({
+  key,
+  serialized,
+  fallbackSerialized,
+  resetKeys,
+})
+
+test('applyQueryPatches: 같은 틱의 두 키 변경이 한 쿼리에 모두 남는다(상태 필터 + 쪽 리셋)', () => {
+  const query = { status: 'APPLIED', appPage: '3', tab: 'applications' }
+  // 상태를 바꾸면 appPage 가 지워지고, 이어서 쪽 번호 0 이 쓰인다(기본값이라 키 없음)
+  const next = applyQueryPatches(query, [
+    patch('status', 'PASSED', ['appPage']),
+    patch('appPage', '0', [], '0'),
+  ])
+  assert.deepEqual(next, { status: 'PASSED', tab: 'applications' })
+})
+
+test('applyQueryPatches: 뒤 값이 앞 값을 덮고, 빈 값은 키를 지운다', () => {
+  assert.deepEqual(applyQueryPatches({}, [patch('q', 'a'), patch('q', 'b')]), { q: 'b' })
+  assert.deepEqual(applyQueryPatches({ q: 'a', page: '2' }, [patch('q', '')]), { page: '2' })
+  assert.deepEqual(applyQueryPatches({ q: 'a' }, []), { q: 'a' })
+})
+
+test('applyQueryPatches: 원래 쿼리를 바꾸지 않는다', () => {
+  const query = { q: 'a' }
+  applyQueryPatches(query, [patch('q', 'b')])
+  assert.deepEqual(query, { q: 'a' })
 })

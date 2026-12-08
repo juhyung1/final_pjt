@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
 import { useRecentSearches } from '@/composables/useRecentSearches'
-import { isEscape } from '@/utils/keyboard'
+import { isEscape, isImeComposing } from '@/utils/keyboard'
 import { cn } from '@/utils/cn'
 import BaseButton from './BaseButton.vue'
 import BaseInput from './BaseInput.vue'
@@ -64,7 +64,8 @@ function onFocus() {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (!isListShown.value) return
+  // 한글·일본어 조합 중의 Enter·방향키는 글자 확정·후보 선택용이라 목록 조작으로 쓰지 않는다
+  if (!isListShown.value || isImeComposing(event)) return
   const count = recent.terms.value.length
   if (isEscape(event)) {
     event.stopPropagation()

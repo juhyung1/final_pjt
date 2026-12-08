@@ -76,6 +76,7 @@ export function useComments(postId: () => string) {
   const commentError = ref('')
 
   async function onAddComment() {
+    if (commentSaving.value) return // 저장 중 Enter·단축키 연타로 같은 글이 여러 번 등록되지 않게
     const body = newComment.value
     if (!body.trim()) {
       commentError.value = '댓글을 적어 주세요.'
@@ -122,6 +123,7 @@ export function useComments(postId: () => string) {
   }
 
   async function saveEdit(comment: PostComment) {
+    if (editSaving.value) return
     if (!editBody.value.trim()) {
       editError.value = '댓글을 적어 주세요.'
       return

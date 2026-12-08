@@ -19,6 +19,7 @@ import { draftKey } from '@/utils/draft'
 import { requirementTerms } from '@/utils/highlightTerms'
 import { experienceTitle } from '@/utils/experienceTitle'
 import {
+  coverDraftAction,
   coverJobKind,
   coverResultLimit,
   coverResultQuestion,
@@ -143,6 +144,10 @@ export function useCoverWorkspace(
   // 결과 watcher 는 문항이 비었을 때만 채우므로 먼저 비워 두지 않으면 새 결과가 이전 문항 아래 붙는다.
   // 알림 쿼리가 사라지면(일반 진입) 같은 공고라서 입력은 두고 작업 결과만 비운다.
   watch(aiJobId, (next, previous) => {
+    // useDraft 는 키를 start() 때만 정해 두므로 알림 결과로 입력이 바뀌기 전에 일반 임시저장을 마무리하고 멈춘다.
+    // 알림이 사라지면 키를 다시 정해 일반 임시저장을 이어 간다.
+    const action = coverDraftAction(previous, next)
+    if (action === 'stop') draftState.stop()
     openSeq++
     draftJob.cancel()
     reviewJob.cancel()
@@ -153,6 +158,7 @@ export function useCoverWorkspace(
       formError.value = ''
       copied.value = ''
     }
+    if (action === 'start') draftState.start()
     openNotified()
   })
 

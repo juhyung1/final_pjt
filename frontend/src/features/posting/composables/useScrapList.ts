@@ -107,9 +107,11 @@ export function useScrapList() {
     }
   }
 
-  // 쪽 번호가 바뀌면(쪽 이동·뒤로 가기) 다시 불러온다. 지원 현황 탭에서는 건드리지 않는다.
-  watch(page, () => {
-    if (tab.value === 'scraps') void load()
+  // 쪽 번호가 바뀌거나(쪽 이동·뒤로 가기) 관심 공고 탭으로 돌아오면 다시 불러온다. 지원 현황 탭에서는 건드리지 않는다.
+  // 탭을 바꾸면 쪽이 0 으로 리셋되는데 지원 탭 동안은 불러오지 않으므로, 돌아올 때 불러와야 목록과 쪽 번호가 맞는다.
+  // 둘이 한꺼번에 바뀌어도 watch 하나라 한 번만 불러온다.
+  watch([tab, page], ([nextTab]) => {
+    if (nextTab === 'scraps') void load()
   })
   function changePage(next: number) {
     page.value = next

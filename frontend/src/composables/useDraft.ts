@@ -101,6 +101,18 @@ export function useDraft<T>(options: Options<T>) {
     }
   }
 
+  /**
+   * 지금 값을 한 번 저장하고 멈춘다(키가 바뀌어 이 칸에 더 저장하면 안 될 때). 다시 start() 하기 전까지 저장·복원하지 않는다.
+   * 키를 바꾸는 쪽이 값을 비우기 전에 불러야 한다(캐시된 옛 키로 마지막 값을 남긴다).
+   */
+  function stop() {
+    flush()
+    isStarted.value = false
+    activeKey = null
+    restored.value = false
+    lastSavedAt.value = null
+  }
+
   /** 불러온 임시저장을 버리고 처음 값으로 되돌린다 */
   function discard() {
     cancelSave()
@@ -130,5 +142,5 @@ export function useDraft<T>(options: Options<T>) {
   // 화면을 떠날 때 예약된 저장을 바로 해 둔다
   onBeforeUnmount(flush)
 
-  return { start, restored, lastSavedAt, isDirty, discard, markSubmitted }
+  return { start, stop, restored, lastSavedAt, isDirty, discard, markSubmitted }
 }

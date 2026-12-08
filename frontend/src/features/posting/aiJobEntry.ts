@@ -53,6 +53,15 @@ export function shouldResetCoverInputs(previous: string, next: string): boolean 
   return next !== '' && next !== previous
 }
 
+/**
+ * aiJobId 가 바뀌었을 때 일반 임시저장(useDraft)을 어떻게 할지. 알림 결과 화면(aiJobId 있음)은 일반 임시저장 키로 저장하면 안 된다.
+ * 'stop' = 알림으로 들어감(일반 임시저장을 한 번 저장하고 멈춤), 'start' = 알림에서 일반 화면으로 돌아옴(키를 다시 정해 시작), 'none' = 그대로.
+ */
+export function coverDraftAction(previous: string, next: string): 'stop' | 'start' | 'none' {
+  if (previous === next) return 'none'
+  return next !== '' ? 'stop' : 'start'
+}
+
 /** 결과에 담긴 첫 문항. 입력 칸을 채우는 데 쓴다(첨삭 때 낸 내 글은 결과에 없어 채우지 않는다). */
 export function coverResultQuestion(
   result: { answers?: { question?: string | null }[] | null } | null | undefined,

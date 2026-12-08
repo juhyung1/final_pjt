@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   aiJobIdParam,
+  coverDraftAction,
   coverJobKind,
   coverResultLimit,
   coverResultQuestion,
@@ -88,4 +89,12 @@ test('다른 알림 작업을 열면 자소서 입력을 비우고, 쿼리가 �
   assert.equal(shouldResetCoverInputs('32', ''), false) // 알림 → 일반 진입(입력 유지)
   assert.equal(shouldResetCoverInputs('32', '32'), false)
   assert.equal(shouldResetCoverInputs('', ''), false)
+})
+
+test('coverDraftAction: 알림으로 들어가면 일반 임시저장을 멈추고, 알림이 사라지면 다시 시작한다', () => {
+  assert.equal(coverDraftAction('', '32'), 'stop') // 일반 → 알림
+  assert.equal(coverDraftAction('31', '32'), 'stop') // 알림 → 다른 알림
+  assert.equal(coverDraftAction('32', ''), 'start') // 알림 → 일반
+  assert.equal(coverDraftAction('32', '32'), 'none')
+  assert.equal(coverDraftAction('', ''), 'none')
 })

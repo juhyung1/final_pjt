@@ -1,6 +1,24 @@
 import { onScopeDispose, ref, watch, type Ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { queryRaw, withQueryValue } from '@/utils/queryState'
+import { useRoute, useRouter, type Router } from 'vue-router'
+import { applyQueryPatches, queryRaw, type QueryPatch } from '@/utils/queryState'
+
+// 같은 틱에 여러 쿼리 키가 바뀌면(필터 + 쪽 번호 등) 패치를 모아 router.replace 를 한 번만 부른다.
+// 따로 부르면 둘 다 아직 바뀌지 않은 route.query 에서 출발해서 뒤 이동이 앞 이동의 값을 지운다.
+const queues = new WeakMap<Router, QueryPatch[]>()
+
+function enqueue(router: Router, patch: QueryPatch) {
+  const queue = queues.get(router)
+  if (queue) {
+    queue.push(patch)
+    return
+  }
+  queues.set(router, [patch])
+  void Promise.resolve().then(() => {
+    const patches = queues.get(router) ?? []
+    queues.delete(router)
+    void router.replace({ query: applyQueryPatches(router.currentRoute.value.query, patches) })
+  })
+}
 
 interface Options<T> {
   /** 기본값. 이 값이면 주소에서 key 를 지운다 */
@@ -33,10 +51,10 @@ export function useQueryState<T>(key: string, options: Options<T>): Ref<T> {
   function write(value: T) {
     const text = serialize(value)
     lastWritten = text
-    if (text === (queryRaw(route.query[key]) || fallbackText)) return
-    void router.replace({
-      query: withQueryValue(route.query, key, text, fallbackText, resetKeys),
-    })
+    // 같은 틱에 먼저 대기시킨 패치까지 겹친 쿼리 기준으로 "이미 그 값인지"를 본다
+    const effective = applyQueryPatches(route.query, queues.get(router) ?? [])
+    if (text === (queryRaw(effective[key]) || fallbackText)) return
+    enqueue(router, { key, serialized: text, fallbackSerialized: fallbackText, resetKeys })
   }
 
   watch(state, (value) => {
