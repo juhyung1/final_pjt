@@ -142,6 +142,7 @@ const NOTICES = {
       confirm-label="삭제"
       danger
       :loading="page.deleting.value"
+      loading-text="삭제 중…"
       :error="page.deleteError.value"
       @confirm="page.onDelete"
     />

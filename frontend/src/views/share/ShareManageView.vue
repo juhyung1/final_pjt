@@ -103,6 +103,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
       confirm-label="회수"
       danger
       :loading="page.revoking.value"
+      loading-text="회수 중…"
       :error="page.revokeError.value"
       @confirm="page.onRevoke"
     />
@@ -113,6 +114,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
       :message="RENEW_CONFIRM"
       confirm-label="링크 다시 만들기"
       :loading="page.renewing.value"
+      loading-text="만드는 중…"
       :error="page.renewError.value"
       @confirm="page.onRenew"
     >

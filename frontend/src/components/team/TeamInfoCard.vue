@@ -113,6 +113,7 @@ const DESC = 'm-0 min-w-0 flex-1 wrap-anywhere'
       confirm-label="나가기"
       danger
       :loading="leaving"
+      loading-text="나가는 중…"
       :error="leaveError"
       @confirm="onLeave"
     />

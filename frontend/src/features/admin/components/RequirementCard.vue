@@ -91,7 +91,12 @@ const typeTone = (type: string) => (type === 'REQUIRED' ? 'danger' : 'success')
         </dd>
       </dl>
       <div class="flex gap-2">
-        <BaseButton variant="danger" size="sm" :disabled="isAnyBusy" @click="$emit('exclude', item)">
+        <BaseButton
+          variant="danger"
+          size="sm"
+          :disabled="isAnyBusy"
+          @click="$emit('exclude', item)"
+        >
           제외
         </BaseButton>
         <BaseButton
@@ -105,6 +110,7 @@ const typeTone = (type: string) => (type === 'REQUIRED' ? 'danger' : 'success')
         <BaseButton
           size="sm"
           :loading="isBusy"
+          loading-text="승인 중…"
           :disabled="isAnyBusy && !isBusy"
           @click="$emit('approve', item)"
         >

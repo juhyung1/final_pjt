@@ -42,7 +42,12 @@ const { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter } = useP
       </p>
       <template v-else>
         <div v-if="!helper">
-          <BaseButton :disabled="isBusy" :loading="isBusy" @click="request()">
+          <BaseButton
+            :disabled="isBusy"
+            :loading="isBusy"
+            loading-text="도우미 준비 중…"
+            @click="request()"
+          >
             AI 도우미 받기
           </BaseButton>
         </div>

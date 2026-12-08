@@ -4,6 +4,7 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import { cn } from '@/utils/cn'
 import { EXAMPLE_EXPERIENCES, EXAMPLE_POINTS, exampleMap } from '../mapData'
 import LandingMap from './LandingMap.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
 
 // WF01 "사분면 예시 체험": 예시 경험·시점을 고르면 지도 그림의 점과 오른쪽 설명이 함께 바뀐다(모두 체험용 가짜 값).
 const EXPERIENCES = EXAMPLE_EXPERIENCES
@@ -16,7 +17,7 @@ const TAB = 'rounded-md px-4 py-3 text-sm font-semibold'
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-308 px-4 py-16">
+  <section class="container py-16">
     <BaseChip>직무 지도 체험용 예시</BaseChip>
     <h2 class="mt-5 font-heading text-landing-sm tracking-tighter text-ink">
       경험을 바꾸고, 실험 전후를 비교해 보세요
@@ -72,7 +73,7 @@ const TAB = 'rounded-md px-4 py-3 text-sm font-semibold'
         <div class="rounded-lg border border-line-card bg-surface p-2">
           <LandingMap :layout="example.layout" />
         </div>
-        <aside class="flex flex-col gap-3 rounded-lg border border-line-card bg-surface p-5">
+        <BaseCard as="aside" padding="md">
           <BaseChip>예시 · {{ POINTS[point] }}</BaseChip>
           <p class="font-heading text-title-lg text-ink">{{ example.role }}</p>
           <p class="text-xs text-ink-soft">
@@ -83,7 +84,7 @@ const TAB = 'rounded-md px-4 py-3 text-sm font-semibold'
           </p>
           <p class="text-sm font-bold text-ink">{{ EXPERIENCES[experience] }}</p>
           <p class="text-xs text-ink-soft">지금 연결되는 근거부터 확인해요.</p>
-        </aside>
+        </BaseCard>
       </div>
     </div>
   </section>

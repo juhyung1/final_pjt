@@ -8,6 +8,7 @@ import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import type { ApiError } from '@/types/api'
 import type { Baseline } from '@/types/jobRole'
+import BaseCard from '@/components/common/BaseCard.vue'
 
 // S-18 오른쪽 "기준선 대비 내 기록"(회원 칩): 직무 기준선 항목마다 내 기록이 있는지 한 줄씩(이름 · 상태 칩) 보여 준다.
 // 회원 전용이라 비회원에게는 연한 안내 상자에 로그인 안내만 둔다.
@@ -26,7 +27,7 @@ const recordedCount = computed(() => baseline?.items.filter((i) => i.hasRecord).
 </script>
 
 <template>
-  <section class="flex flex-col gap-3 rounded-lg border border-line-card bg-surface p-6">
+  <BaseCard>
     <header class="flex items-center gap-2">
       <h2 class="font-heading text-title-lg text-ink">기준선 대비 내 기록</h2>
       <BaseChip tone="strong">회원</BaseChip>
@@ -77,5 +78,5 @@ const recordedCount = computed(() => baseline?.items.filter((i) => i.hasRecord).
         '미확인'은 기록이 없다는 뜻이 아니라, 아직 기록에서 확인하지 못했다는 뜻이에요.
       </p>
     </template>
-  </section>
+  </BaseCard>
 </template>

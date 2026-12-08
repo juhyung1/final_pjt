@@ -60,7 +60,9 @@ defineEmits<{
         <BaseButton variant="secondary" size="sm" :disabled="isSaving" @click="$emit('cancel')">
           취소
         </BaseButton>
-        <BaseButton type="submit" size="sm" :loading="isSaving">저장</BaseButton>
+        <BaseButton type="submit" size="sm" :loading="isSaving" loading-text="저장 중…"
+          >저장</BaseButton
+        >
       </div>
     </form>
     <!-- 줄바꿈을 그대로 보인다. 본문은 글자로만 그리므로(v-html 아님) 스크립트가 실행되지 않는다. -->

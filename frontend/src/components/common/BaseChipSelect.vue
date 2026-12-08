@@ -17,7 +17,7 @@ const model = defineModel<T[]>({ required: true })
     <label v-for="option in options" :key="option.value" class="cursor-pointer">
       <input v-model="model" class="peer sr-only" type="checkbox" :value="option.value" />
       <span
-        class="flex items-center rounded-md border border-line bg-surface px-3.5 py-2 text-label leading-normal font-semibold text-ink-soft peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-800 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600"
+        class="flex items-center rounded-md border border-line bg-surface px-3.5 py-2 text-label leading-normal font-semibold text-ink-soft transition-colors duration-fast ease-out-soft peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-800 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600"
       >
         {{ option.label }}
       </span>

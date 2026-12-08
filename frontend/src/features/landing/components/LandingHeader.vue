@@ -2,7 +2,7 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import logo from '@/assets/brand/fitroute-logo.svg'
 
-// WF01 랜딩 헤더(높이 80, 아래 선 1px). 가운데 메뉴 3개는 같은 페이지의 구역으로 이동한다.
+// WF01 랜딩 헤더(높이 72 = 앱 상단바와 같음, 아래 선 1px). 가운데 메뉴 3개는 같은 페이지의 구역으로 이동한다.
 const MENUS = [
   { label: '사용 방법', href: '#how' },
   { label: '직무 지도 체험', href: '#map' },
@@ -12,7 +12,7 @@ const MENUS = [
 
 <template>
   <header class="border-b border-line bg-surface">
-    <div class="mx-auto flex h-19.75 w-full max-w-308 items-center justify-between px-4">
+    <div class="container flex h-14 items-center md:h-18 justify-between">
       <RouterLink to="/welcome" aria-label="fitroute 첫 화면"
         ><img :src="logo" alt="fitroute"
       /></RouterLink>
@@ -21,7 +21,7 @@ const MENUS = [
           v-for="menu in MENUS"
           :key="menu.href"
           :href="menu.href"
-          class="rounded-md px-4 py-3 font-component text-sm font-medium text-ink no-underline hover:bg-primary-50"
+          class="rounded-md px-4 py-3 font-component text-sm font-medium text-ink no-underline transition-colors duration-fast ease-out-soft hover:bg-primary-50"
         >
           {{ menu.label }}
         </a>

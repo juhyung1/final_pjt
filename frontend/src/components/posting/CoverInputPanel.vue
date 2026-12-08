@@ -9,6 +9,7 @@ import { coverSourceLink } from '@/features/posting/coverSourceLink'
 import type { PostingChoice } from '@/types/schedule'
 import type { HelperRef } from '@/types/posting'
 import { cn } from '@/utils/cn'
+import BaseCard from '@/components/common/BaseCard.vue'
 
 // S-32 왼쪽 입력 카드(너비 340, 안쪽 24): 지원 공고(고르면 그 공고의 자소서 화면으로) · 공고 원문 보기(http(s) 주소일 때만) · 문항 · 사용할 경험(눌러서 빼고 "되돌리기") · 초안 만들기.
 interface Props {
@@ -48,8 +49,10 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
 </script>
 
 <template>
-  <form
-    class="flex w-full shrink-0 flex-col gap-4 rounded-lg border border-line-card bg-surface p-6 lg:w-85"
+  <BaseCard
+    as="form"
+    gap="md"
+    class="w-full shrink-0 lg:w-85"
     novalidate
     @submit.prevent="$emit('submit')"
   >
@@ -99,8 +102,13 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
       </ul>
     </fieldset>
 
-    <BaseButton type="submit" size="md" class="self-start" :loading="isBusy"
+    <BaseButton
+      type="submit"
+      size="md"
+      class="self-start"
+      :loading="isBusy"
+      loading-text="초안 만드는 중…"
       >초안 만들기</BaseButton
     >
-  </form>
+  </BaseCard>
 </template>

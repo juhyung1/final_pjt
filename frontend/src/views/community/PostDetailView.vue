@@ -67,6 +67,7 @@ watch(detail.id, () => (liveCount.value = null))
       confirm-label="삭제"
       danger
       :loading="detail.deleting.value"
+      loading-text="삭제 중…"
       :error="detail.deleteError.value"
       @confirm="detail.onDeletePost"
     />

@@ -8,7 +8,7 @@ const FLOW = ['경험 기록', '직무 분석', '직무 실험', '회고 · 재�
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-308 px-4 pt-20">
+  <section class="container pt-20">
     <div class="grid items-center gap-12 lg:grid-cols-2">
       <div class="flex flex-col gap-5">
         <p class="font-component text-sm font-medium text-primary-800">

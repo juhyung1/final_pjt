@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ProgressChart from '@/features/progress/components/ProgressChart.vue'
 import ProgressDetail from '@/features/progress/components/ProgressDetail.vue'
@@ -49,7 +49,7 @@ const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
       </button>
     </div>
 
-    <div v-if="loading" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="loading" :count="1" item-class="h-96" />
 
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>

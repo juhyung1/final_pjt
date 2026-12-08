@@ -4,7 +4,7 @@ import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import GithubLinksCard from '@/components/github/GithubLinksCard.vue'
 import ExperienceTeamCard from '@/components/team/ExperienceTeamCard.vue'
@@ -32,7 +32,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
       <BaseBackLink :to="{ name: 'ExperienceList' }">경험 기록 목록</BaseBackLink>
     </nav>
 
-    <div v-if="loading && !record" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="loading && !record" :count="2" item-class="h-40" />
 
     <LoadError
       v-else-if="error"
@@ -121,6 +121,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
       confirm-label="삭제"
       danger
       :loading="checkins.deleting.value"
+      loading-text="삭제 중…"
       :error="checkins.deleteError.value"
       @confirm="checkins.onDelete"
     />
@@ -132,6 +133,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
       confirm-label="삭제"
       danger
       :loading="detail.deleting.value"
+      loading-text="삭제 중…"
       :error="detail.deleteError.value"
       @confirm="detail.onDelete"
     />

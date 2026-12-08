@@ -43,7 +43,7 @@ const shortcuts: Shortcut[] = [
     <ul class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
       <li v-for="item in shortcuts" :key="item.title">
         <RouterLink
-          class="flex h-full flex-col gap-2.5 rounded-dialog border border-line bg-surface p-4.5 no-underline hover:bg-surface-soft"
+          class="flex h-full flex-col gap-2.5 rounded-dialog border border-line bg-surface p-4.5 no-underline transition-colors duration-fast ease-out-soft hover:bg-surface-soft"
           :to="item.to"
         >
           <span

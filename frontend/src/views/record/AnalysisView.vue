@@ -10,7 +10,7 @@ import PeriodPicker from '@/components/analysis/PeriodPicker.vue'
 import ScoreOverview from '@/components/analysis/ScoreOverview.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ShareCreateModal from '@/components/share/ShareCreateModal.vue'
@@ -77,7 +77,7 @@ const openRoleCard = () =>
       <p class="mt-2 text-sm text-text-muted">고른 기간은 다시 분석할 때 적용돼요</p>
     </BaseCard>
 
-    <div v-if="loading && !loaded" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="loading && !loaded" :count="2" item-class="h-48" />
 
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="page.load">다시 시도</BaseButton>

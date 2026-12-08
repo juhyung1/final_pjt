@@ -11,7 +11,7 @@ const STEPS = [
 
 <template>
   <section id="experiment" class="bg-ink py-18 text-white">
-    <div class="mx-auto grid w-full max-w-308 gap-12 px-4 lg:grid-cols-2">
+    <div class="container grid gap-12 lg:grid-cols-2">
       <div class="flex flex-col items-start gap-6">
         <p class="text-sm text-primary-100">실험 예시 · 백엔드</p>
         <h2 class="font-heading text-landing-sm tracking-tighter">
@@ -29,7 +29,7 @@ const STEPS = [
         <li
           v-for="step in STEPS"
           :key="step.no"
-          class="flex gap-8 border-t border-white/20 py-4.5 first:mt-6"
+          class="flex items-baseline gap-8 border-t border-white/20 py-4.5 first:mt-6"
         >
           <span class="w-10 shrink-0 font-heading text-xl text-primary-100">{{ step.no }}</span>
           <div class="flex flex-col gap-1.5">

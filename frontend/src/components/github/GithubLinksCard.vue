@@ -109,6 +109,7 @@ function onInput() {
             type="submit"
             variant="secondary"
             :loading="adding"
+            loading-text="붙이는 중…"
             :disabled="githubLinkLimitReached(items) || removingId !== null"
           >
             붙이기

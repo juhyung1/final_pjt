@@ -20,6 +20,7 @@ const unreadCount = ref(0)
 const totalElements = ref(0)
 const isLoading = ref(false)
 const hasError = ref(false)
+const isMarkingAll = ref(false) // "모두 읽음" 요청 중
 let nextPage = 0
 let pollTimer: ReturnType<typeof setInterval> | undefined
 // 계정이 바뀌면(resetNotifications) 그 전에 보낸 요청의 응답은 버린다.
@@ -96,6 +97,7 @@ async function markRead(item: NotificationItem) {
 
 async function markAllRead() {
   const generation = guard.current()
+  isMarkingAll.value = true
   try {
     await markAllNotificationsRead()
     if (!guard.isCurrent(generation)) return
@@ -104,6 +106,8 @@ async function markAllRead() {
     unreadCount.value = 0
   } catch {
     if (guard.isCurrent(generation)) hasError.value = true
+  } finally {
+    isMarkingAll.value = false
   }
 }
 
@@ -153,6 +157,7 @@ export function useNotifications() {
     unreadCount,
     isLoading,
     hasError,
+    isMarkingAll,
     hasMore,
     refresh,
     loadMore,

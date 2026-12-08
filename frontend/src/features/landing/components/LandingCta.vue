@@ -4,7 +4,7 @@ import logo from '@/assets/brand/fitroute-logo.svg'
 </script>
 
 <template>
-  <section class="mx-auto w-full max-w-308 px-4 pb-14">
+  <section class="container pb-14">
     <div class="flex flex-col items-start gap-5 rounded-modal bg-primary-50 p-8">
       <h2 class="font-heading text-landing-sm tracking-tighter text-ink">
         내가 해본 일 하나로 시작하세요

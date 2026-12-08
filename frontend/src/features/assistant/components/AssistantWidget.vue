@@ -20,12 +20,15 @@ watch(isOpen, async (value, previous) => {
   <div
     class="pointer-events-none fixed right-4 bottom-20 left-4 z-header flex justify-end md:right-8 md:bottom-8 md:left-auto print:hidden"
   >
-    <AssistantPanel v-if="isOpen" class="pointer-events-auto w-full md:w-95" />
+    <!-- 열릴 때만 아래 8px 에서 올라온다(닫을 때는 바로 사라지고 포커스가 열기 버튼으로 돌아간다) -->
+    <Transition enter-active-class="animate-sheet-up">
+      <AssistantPanel v-if="isOpen" class="pointer-events-auto w-full md:w-95" />
+    </Transition>
     <button
-      v-else
+      v-if="!isOpen"
       ref="launcher"
       type="button"
-      class="pointer-events-auto flex h-14 w-6 items-center justify-center rounded-fab bg-primary-600 text-white shadow-fab hover:bg-primary-700"
+      class="pointer-events-auto flex h-14 w-6 items-center justify-center rounded-fab bg-primary-600 text-white shadow-fab transition-colors duration-fast ease-out-soft hover:bg-primary-700"
       aria-label="AI 도우미 열기"
       @click="open"
     >

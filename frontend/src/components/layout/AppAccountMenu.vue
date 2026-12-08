@@ -29,7 +29,7 @@ async function onLogout(close: () => void) {
     :items="ACCOUNT_ITEMS"
     label="내 계정 메뉴"
     align="right"
-    trigger-class="flex min-h-11 items-center gap-2 rounded-full px-3 py-2 hover:bg-neutral-100"
+    trigger-class="flex min-h-11 items-center gap-2 rounded-full px-3 py-2 transition-colors duration-fast ease-out-soft hover:bg-neutral-100"
   >
     <span class="size-7 rounded-full bg-primary-100" aria-hidden="true" />
     <span class="font-component text-sm font-semibold text-text">{{ auth.user?.nickname }}</span>
@@ -44,7 +44,7 @@ async function onLogout(close: () => void) {
     <template #footer="{ close }">
       <button
         type="button"
-        class="mt-1 flex items-center gap-2 rounded-md border-t border-border px-3 py-2 pt-3 text-left font-component text-sm font-semibold text-danger-600 hover:bg-danger-50"
+        class="mt-1 flex items-center gap-2 rounded-md border-t border-border px-3 py-2 pt-3 text-left font-component text-sm font-semibold text-danger-600 transition-colors duration-fast ease-out-soft hover:bg-danger-50"
         :disabled="loggingOut"
         @click="onLogout(close)"
       >

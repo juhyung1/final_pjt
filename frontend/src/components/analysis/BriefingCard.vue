@@ -58,7 +58,12 @@ function request() {
       <p class="text-sm text-ink-soft">
         서버가 계산한 점수를 AI가 풀어서 설명해 드려요. 점수는 AI가 바꾸지 않아요.
       </p>
-      <BaseButton :disabled="!current || busy" :loading="busy" @click="request">
+      <BaseButton
+        :disabled="!current || busy"
+        :loading="busy"
+        loading-text="브리핑 만드는 중…"
+        @click="request"
+      >
         AI 브리핑 받기
       </BaseButton>
     </div>

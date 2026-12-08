@@ -47,7 +47,7 @@ function choose(skill: Skill) {
       <li v-for="skill in results" :key="skill.id">
         <button
           type="button"
-          class="min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 py-1 text-sm text-ink-soft hover:bg-surface-soft"
+          class="min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 py-1 text-sm text-ink-soft transition-colors duration-fast ease-out-soft hover:bg-surface-soft"
           @click="choose(skill)"
         >
           {{ skill.name }}

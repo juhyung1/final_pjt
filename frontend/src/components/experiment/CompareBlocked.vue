@@ -21,7 +21,12 @@ defineEmits<{ (e: 'refresh'): void }>()
         <p class="m-0 text-sm text-ink-soft">
           회고를 저장하면 새 기록으로 다시 분석해요. 끝나면 비교가 보여요.
         </p>
-        <BaseButton variant="secondary" :loading="loading" @click="$emit('refresh')">
+        <BaseButton
+          variant="secondary"
+          :loading="loading"
+          loading-text="불러오는 중…"
+          @click="$emit('refresh')"
+        >
           새로고침
         </BaseButton>
       </template>

@@ -39,7 +39,7 @@ defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void }>()
       >
         취소
       </BaseButton>
-      <BaseButton type="submit" :loading="withdrawing">탈퇴하기</BaseButton>
+      <BaseButton type="submit" :loading="withdrawing" loading-text="탈퇴 중…">탈퇴하기</BaseButton>
     </div>
   </BaseCard>
 </template>

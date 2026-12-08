@@ -98,6 +98,7 @@ const BANNER_CLASSES = {
       confirm-label="해제"
       danger
       :loading="page.disconnecting.value"
+      loading-text="해제 중…"
       :error="page.actionError.value"
       @confirm="page.onDisconnect"
     />

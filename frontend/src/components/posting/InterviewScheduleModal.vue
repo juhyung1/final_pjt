@@ -66,7 +66,13 @@ async function submit() {
     <template #footer>
       <div class="ml-auto flex items-center gap-2">
         <BaseButton variant="ghost" :disabled="saving" @click="open = false">건너뛰기</BaseButton>
-        <BaseButton type="submit" form="interview-form" :loading="saving" :disabled="!canSubmit">
+        <BaseButton
+          type="submit"
+          form="interview-form"
+          :loading="saving"
+          loading-text="만드는 중…"
+          :disabled="!canSubmit"
+        >
           일정 만들기
         </BaseButton>
       </div>

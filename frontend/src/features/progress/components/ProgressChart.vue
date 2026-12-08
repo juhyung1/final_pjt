@@ -41,14 +41,15 @@ const unit = (value: number, tab: ProgressTab) => (tab === 'activity' ? `${value
     </g>
     <polyline
       v-if="points.length > 1"
+      :key="tab"
       :points="path"
       fill="none"
       stroke-width="3.5"
       stroke-linecap="round"
       stroke-linejoin="round"
-      class="stroke-primary-600"
+      class="animate-dot-in stroke-primary-600"
     />
-    <g v-for="p in points" :key="p.date">
+    <g v-for="p in points" :key="`${tab}-${p.date}`" class="animate-dot-in">
       <template v-if="p.date === selectedDate">
         <line :x1="p.x" :x2="p.x" :y1="p.y" :y2="CHART.zeroY" class="stroke-primary-300" />
         <rect :x="p.x - 23" :y="p.y - 45" width="79" height="31" rx="7" class="fill-ink" />

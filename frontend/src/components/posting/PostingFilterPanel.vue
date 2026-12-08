@@ -8,6 +8,7 @@ import type { JobRole } from '@/types/jobRole'
 import type { Skill } from '@/types/posting'
 import FilterCheckbox from './FilterCheckbox.vue'
 import SkillPicker from './SkillPicker.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
 
 // S-19 왼쪽 필터 카드(너비 300, 안쪽 24, 간격 18): 직무 · 기술 · 필수/우대 · 경력 · 내 공백 역량만 · 마감 공고 포함.
 // 조건은 주소 쿼리가 진짜 값이라 이 컴포넌트는 값을 들고 있지 않고, 바꾸고 싶은 값(patch)만 알린다.
@@ -31,8 +32,10 @@ const flag = (checked: boolean): string => (checked ? 'true' : '')
 </script>
 
 <template>
-  <form
-    class="flex w-full shrink-0 flex-col gap-4.5 self-start rounded-lg border border-line-card bg-surface p-6 lg:w-75"
+  <BaseCard
+    as="form"
+    gap="loose"
+    class="w-full shrink-0 self-start lg:w-75"
     aria-label="공고 필터"
     @submit.prevent
   >
@@ -99,5 +102,5 @@ const flag = (checked: boolean): string => (checked ? 'true' : '')
         "내 공백 역량"과 추천순을 쓸 수 있어요
       </p>
     </div>
-  </form>
+  </BaseCard>
 </template>

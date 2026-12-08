@@ -56,7 +56,12 @@ function removeTag(index: number) {
 function applyConfirmed(item: AiSuggestion) {
   const existing = tags.value.find((t) => t.competencyId === item.competency.id)
   if (existing) existing.level = item.level
-  else tags.value.push({ competencyId: item.competency.id, name: item.competency.name, level: item.level })
+  else
+    tags.value.push({
+      competencyId: item.competency.id,
+      name: item.competency.name,
+      level: item.level,
+    })
   emit('change')
 }
 
@@ -86,6 +91,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       <BaseButton
         variant="secondary"
         :loading="ai.isBusy.value"
+        loading-text="추천 중…"
         :disabled="experienceId === null"
         @click="ai.request"
       >
@@ -110,7 +116,15 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
 
     <p v-if="searchError" class="text-xs text-danger-ink" role="alert">
       {{ searchError }}
-      <BaseButton variant="ghost" size="sm" @click="fetchSuggestions">다시 시도</BaseButton>
+      <BaseButton
+        variant="ghost"
+        size="sm"
+        :loading="searching"
+        loading-text="불러오는 중…"
+        @click="fetchSuggestions"
+      >
+        다시 시도
+      </BaseButton>
     </p>
     <template v-else-if="search.trim()">
       <p v-if="searching && !availableSuggestions.length" class="text-xs text-ink-muted">
@@ -123,7 +137,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
         <li v-for="c in availableSuggestions" :key="c.id">
           <button
             type="button"
-            class="min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 text-label text-ink-soft hover:border-primary-600 hover:bg-primary-50"
+            class="min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 text-label text-ink-soft transition-colors duration-fast ease-out-soft hover:border-primary-600 hover:bg-primary-50"
             @click="addTag(c)"
           >
             + {{ c.name }}

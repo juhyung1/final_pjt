@@ -13,7 +13,8 @@ const { tone = 'primary', size = 'md', type = 'button' } = defineProps<Props>()
 
 const classes = computed(() =>
   cn(
-    'font-semibold',
+    // 모바일에서는 글자 둘레 ::before 로 누르는 영역만 넓힌다(세로 44 이상). 줄 간격·화면 모양은 그대로다.
+    'relative font-semibold max-md:before:absolute max-md:before:-inset-x-2 max-md:before:-inset-y-3.5',
     tone === 'danger' ? 'text-danger-ink' : 'text-primary-600',
     size === 'sm' ? 'text-xs' : 'text-label',
   ),

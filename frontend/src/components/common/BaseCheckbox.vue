@@ -22,7 +22,7 @@ const model = defineModel<boolean | (string | number)[]>({ default: false })
       :disabled="disabled"
     />
     <span
-      class="flex size-4.5 shrink-0 items-center justify-center rounded-sm border border-border-strong bg-surface text-transparent peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+      class="flex size-4.5 shrink-0 items-center justify-center rounded-sm border border-border-strong bg-surface text-transparent transition-colors duration-fast ease-out-soft peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
       aria-hidden="true"
     >
       <svg width="12" height="12" viewBox="0 0 12 12" fill="none">

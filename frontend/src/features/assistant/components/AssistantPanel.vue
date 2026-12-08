@@ -53,7 +53,7 @@ watch(
         <li v-for="question in SUGGESTED_QUESTIONS" :key="question">
           <button
             type="button"
-            class="rounded-full border border-primary-100 px-3 py-1 text-xs font-semibold text-primary-800 hover:bg-primary-50"
+            class="rounded-full border border-primary-100 px-3 py-1 text-xs font-semibold text-primary-800 transition-colors duration-fast ease-out-soft hover:bg-primary-50"
             :disabled="isReplying"
             @click="submit(question)"
           >
@@ -77,7 +77,14 @@ watch(
         placeholder="궁금한 것을 물어보세요"
         class="min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 py-2 text-md text-text placeholder:text-text-muted"
       />
-      <BaseButton type="submit" :disabled="!draft.trim() || isReplying">보내기</BaseButton>
+      <BaseButton
+        type="submit"
+        :disabled="!draft.trim()"
+        :loading="isReplying"
+        loading-text="전송 중…"
+      >
+        보내기
+      </BaseButton>
     </form>
   </section>
 </template>

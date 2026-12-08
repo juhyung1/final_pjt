@@ -90,7 +90,12 @@ const selectTab = (value: string) => {
 
       <ul
         v-if="items.length"
-        :class="cn('m-0 flex list-none flex-col gap-7 p-0', loading && 'opacity-60')"
+        :class="
+          cn(
+            'm-0 flex list-none flex-col gap-7 p-0 transition-opacity duration-fast ease-out-soft',
+            loading && 'opacity-60',
+          )
+        "
         :aria-busy="loading"
       >
         <li v-for="item in items" :key="item.id"><ExperimentListItem :item="item" /></li>

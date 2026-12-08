@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -6,7 +7,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import ProposalCard from '@/components/experiment/ProposalCard.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useExperimentProposals } from '@/features/experiment/composables/useExperimentProposals'
@@ -31,6 +32,12 @@ const {
   writeLink,
   basis,
 } = page
+
+// 직무 칸 도움말은 행 밖(아래)에 둔다. 선택칸 아래에 붙이면 행이 커져 items-end 인 버튼이 선택칸에서 떨어진다.
+const roleHint = computed(() => {
+  if (rolesError.value) return '직무 목록을 불러오지 못했어요. 새로고침한 뒤 다시 골라 주세요.'
+  return jobRoleId.value ? '' : '제안받을 직무를 먼저 골라 주세요.'
+})
 </script>
 
 <template>
@@ -41,7 +48,7 @@ const {
       description="내 가용 시간에 맞는 실험 1-2개를 받아, 고쳐서 수락해요."
     />
 
-    <BaseCard padding="sm" gap="md">
+    <BaseCard padding="sm" gap="tight">
       <div class="flex flex-wrap items-end gap-4">
         <div class="w-55 shrink-0">
           <!-- 제안을 받는 동안에는 직무를 못 바꾸게 한다. 바꾸면 이전 직무의 제안이 새 직무 이름 아래 뜬다. -->
@@ -49,13 +56,7 @@ const {
             :model-value="jobRoleId"
             :disabled="busy"
             label="직무"
-            :hint="
-              rolesError
-                ? '직무 목록을 불러오지 못했어요. 새로고침한 뒤 다시 골라 주세요.'
-                : jobRoleId
-                  ? ''
-                  : '제안받을 직무를 먼저 골라 주세요.'
-            "
+            :aria-describedby="roleHint ? 'proposal-role-hint' : undefined"
             @update:model-value="page.onRoleChange"
           >
             <option value="" disabled>직무를 골라 주세요</option>
@@ -71,12 +72,14 @@ const {
         <BaseButton
           :variant="proposalsLoaded || ai.status.value !== 'idle' ? 'secondary' : 'primary'"
           :loading="busy"
+          loading-text="제안 받는 중…"
           :disabled="proposalsLoading || !jobRoleId"
           @click="page.requestProposals"
         >
           {{ proposalsLoaded || ai.status.value !== 'idle' ? '다시 제안 받기' : 'AI 제안 받기' }}
         </BaseButton>
       </div>
+      <p v-if="roleHint" id="proposal-role-hint" class="text-xs text-text-muted">{{ roleHint }}</p>
     </BaseCard>
 
     <AiStatus :status="ai.status.value" :error="aiError" @retry="ai.retry()">
@@ -85,7 +88,7 @@ const {
       할 수 있어요.
     </AiStatus>
 
-    <div v-if="proposalsLoading" class="flex justify-center p-8"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="proposalsLoading" :count="2" item-class="h-40" />
 
     <LoadError
       v-else-if="proposalsError"
@@ -103,7 +106,14 @@ const {
       >
         다시 시도
       </BaseButton>
-      <BaseButton v-else variant="secondary" :disabled="!jobRoleId" @click="page.requestProposals">
+      <BaseButton
+        v-else
+        variant="secondary"
+        :disabled="!jobRoleId"
+        :loading="busy"
+        loading-text="제안 받는 중…"
+        @click="page.requestProposals"
+      >
         새로 받기
       </BaseButton>
     </LoadError>
@@ -112,7 +122,14 @@ const {
       v-else-if="proposalsLoaded && proposals.length === 0"
       message="이번에는 맞는 제안을 만들지 못했어요."
     >
-      <BaseButton :disabled="!jobRoleId" @click="page.requestProposals">다시 제안 받기</BaseButton>
+      <BaseButton
+        :disabled="!jobRoleId"
+        :loading="busy"
+        loading-text="제안 받는 중…"
+        @click="page.requestProposals"
+      >
+        다시 제안 받기
+      </BaseButton>
     </BaseEmpty>
 
     <ul v-else-if="proposals.length" class="m-0 grid list-none gap-5 p-0 lg:grid-cols-2">

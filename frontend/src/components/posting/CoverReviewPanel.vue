@@ -3,9 +3,15 @@ import { computed, shallowRef } from 'vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
-import { NO_SKIPS, skipClaim, skippedIndexes, type ClaimSkips } from '@/features/posting/coverClaimSkips'
+import {
+  NO_SKIPS,
+  skipClaim,
+  skippedIndexes,
+  type ClaimSkips,
+} from '@/features/posting/coverClaimSkips'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import type { CoverClaim } from '@/types/cover'
+import BaseCard from '@/components/common/BaseCard.vue'
 
 // S-32 오른쪽 "첨삭 N건"(너비 360): 카드마다 "근거 부족" 칩 · 인용(노란 왼쪽 선) · 이유 · 버튼 둘(경험 보기 / 넘기기).
 // 서버가 문장별로 짚어 준 claims 를 그대로 보여 주고, "넘기기"는 화면에서만 카드를 접는다.
@@ -27,9 +33,7 @@ const skips = shallowRef<ClaimSkips<CoverClaim>>(NO_SKIPS)
 const skipped = computed(() => skippedIndexes(skips.value, props.claims))
 const dismissals = shallowRef<ClaimSkips<string>>(NO_SKIPS)
 const dismissed = computed(() => skippedIndexes(dismissals.value, props.suggestions))
-const hasCards = computed(
-  () => props.claims.length > 0 || props.suggestions.length > 0,
-)
+const hasCards = computed(() => props.claims.length > 0 || props.suggestions.length > 0)
 </script>
 
 <template>
@@ -56,9 +60,12 @@ const hasCards = computed(
     </p>
 
     <template v-for="(claim, i) in claims" :key="i">
-      <article
+      <BaseCard
+        as="article"
+        padding="xs"
+        gap="tight"
         v-if="!skipped.includes(i)"
-        class="flex flex-col items-start gap-2.5 rounded-lg border border-line-card bg-surface p-4"
+        class="items-start"
       >
         <BaseChip tone="notice" shape="pill">근거 부족</BaseChip>
         <blockquote
@@ -79,15 +86,20 @@ const hasCards = computed(
           <BaseButton v-else variant="secondary" size="sm" :to="{ name: 'ExperienceNew' }">
             경험 기록하기
           </BaseButton>
-          <BaseButton variant="ghost" size="sm" @click="skips = skipClaim(skips, claims, i)">넘기기</BaseButton>
+          <BaseButton variant="ghost" size="sm" @click="skips = skipClaim(skips, claims, i)"
+            >넘기기</BaseButton
+          >
         </div>
-      </article>
+      </BaseCard>
     </template>
 
     <template v-for="(suggestion, i) in suggestions" :key="`s${i}`">
-      <article
+      <BaseCard
+        as="article"
+        padding="xs"
+        gap="tight"
         v-if="!dismissed.includes(i)"
-        class="flex flex-col items-start gap-2.5 rounded-lg border border-line-card bg-surface p-4"
+        class="items-start"
       >
         <BaseChip tone="primary" shape="pill">제안</BaseChip>
         <p class="text-sm break-words text-ink">{{ suggestion }}</p>
@@ -98,7 +110,7 @@ const hasCards = computed(
         >
           무시
         </BaseButton>
-      </article>
+      </BaseCard>
     </template>
   </section>
 </template>

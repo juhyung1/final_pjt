@@ -4,6 +4,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import type { FactRow } from '@/features/experiment/types/view'
 import type { Experiment } from '@/types/experiment'
 import ExperimentFacts from './ExperimentFacts.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
 
 // S-14 상태별 영역(Figma "상태별 버튼": 연한 바탕 카드, 안쪽 여백 24·간격 10). 왼쪽에 "지금은 ○○이에요", 오른쪽에 그 상태에서 누를 수 있는 버튼.
 //   계획: 시작하기 / 진행 중: 중단하기·회고 쓰고 완료하기(S-15) / 완료: 회고 보기(S-15)·전후 비교 보기(S-16) / 중단: 사유만.
@@ -70,7 +71,9 @@ const retroRows = computed<FactRow[]>(() => {
       </p>
     </div>
     <template v-if="experiment.status === 'PLANNED'">
-      <BaseButton :loading="starting" @click="$emit('start')">시작하기</BaseButton>
+      <BaseButton :loading="starting" loading-text="시작 중…" @click="$emit('start')"
+        >시작하기</BaseButton
+      >
     </template>
     <template v-else-if="experiment.status === 'IN_PROGRESS'">
       <BaseButton variant="danger" @click="$emit('stop')">중단하기</BaseButton>
@@ -93,12 +96,9 @@ const retroRows = computed<FactRow[]>(() => {
       </BaseButton>
     </template>
   </section>
-  <section
-    v-if="experiment.status === 'COMPLETED'"
-    class="flex flex-col gap-4.5 rounded-lg border border-line-card bg-surface p-6"
-  >
+  <BaseCard gap="loose" v-if="experiment.status === 'COMPLETED'">
     <h2 class="font-heading text-lg text-ink">회고</h2>
     <ExperimentFacts v-if="retro" :rows="retroRows" />
     <p v-else class="text-sm text-ink-muted">회고 내용을 찾지 못했어요.</p>
-  </section>
+  </BaseCard>
 </template>

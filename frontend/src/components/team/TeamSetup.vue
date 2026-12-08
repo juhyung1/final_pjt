@@ -77,7 +77,9 @@ const FORM = 'flex flex-col items-start gap-3 *:first:self-stretch'
           :error="nameError"
           autocomplete="off"
         />
-        <BaseButton type="submit" :loading="creating" :disabled="joining">팀 만들기</BaseButton>
+        <BaseButton type="submit" :loading="creating" loading-text="만드는 중…" :disabled="joining"
+          >팀 만들기</BaseButton
+        >
         <p class="text-label text-ink-soft">
           만들면 초대 코드가 생겨요. 코드를 팀원에게 알려 주세요.
         </p>
@@ -97,7 +99,13 @@ const FORM = 'flex flex-col items-start gap-3 *:first:self-stretch'
           autocapitalize="characters"
           spellcheck="false"
         />
-        <BaseButton type="submit" variant="secondary" :loading="joining" :disabled="creating">
+        <BaseButton
+          type="submit"
+          variant="secondary"
+          :loading="joining"
+          loading-text="합류 중…"
+          :disabled="creating"
+        >
           합류하기
         </BaseButton>
       </form>

@@ -67,6 +67,7 @@ const { keywordInput, confirmOpen, loadError } = u
       :confirm-label="u.target.value?.nextRole === 'MENTOR' ? '부여하기' : '회수하기'"
       :danger="u.target.value?.nextRole === 'USER'"
       :loading="u.changing.value"
+      loading-text="변경 중…"
       :error="u.changeError.value"
       @confirm="u.confirmChange"
     />

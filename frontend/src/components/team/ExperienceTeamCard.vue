@@ -50,6 +50,7 @@ const HINT = 'basis-full text-sm text-ink-muted'
             :variant="t.shared.value ? 'secondary' : 'primary'"
             size="sm"
             :loading="t.toggling.value"
+            loading-text="처리 중…"
             @click="t.onToggleShare"
           >
             {{ t.shared.value ? '공유 끄기' : '공유 켜기' }}
