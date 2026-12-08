@@ -1,0 +1,109 @@
+{
+  "postingId": 16,
+  "title": "Software Engineer, Frontend - 로컬 잡스 (레슨/과외 팀)",
+  "company": "당근",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 3123,
+    "completion_tokens": 415,
+    "total_tokens": 3538,
+    "prompt_tokens_details": {
+      "cached_tokens": 2944,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 3192,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분",
+      "quoteStart": 2276,
+      "quoteEnd": 2327
+    },
+    {
+      "competencyId": 10,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분",
+      "quoteStart": 2276,
+      "quoteEnd": 2327
+    },
+    {
+      "competencyId": 10,
+      "skill": "GraphQL",
+      "requirementType": "PREFERRED",
+      "quote": "GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분",
+      "quoteStart": 2728,
+      "quoteEnd": 2784
+    },
+    {
+      "competencyId": 10,
+      "skill": "Relay",
+      "requirementType": "PREFERRED",
+      "quote": "GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분",
+      "quoteStart": 2728,
+      "quoteEnd": 2784
+    },
+    {
+      "competencyId": 10,
+      "skill": "Apollo",
+      "requirementType": "PREFERRED",
+      "quote": "GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분",
+      "quoteStart": 2728,
+      "quoteEnd": 2784
+    },
+    {
+      "competencyId": 10,
+      "skill": "urql",
+      "requirementType": "PREFERRED",
+      "quote": "GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분",
+      "quoteStart": 2728,
+      "quoteEnd": 2784
+    },
+    {
+      "competencyId": 10,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "복잡한 비즈니스 요구사항을 빠르게 이해하고 구현하기 위한 적절한 기술적 의사결정을 하시는 분",
+      "quoteStart": 2328,
+      "quoteEnd": 2379
+    },
+    {
+      "competencyId": 24,
+      "skill": null,
+      "requirementType": "PREFERRED",
+      "quote": "A/B 테스트를 설계하고 분석 결과를 근거로 프로덕트를 개선해 본 경험이 있는 분",
+      "quoteStart": 2895,
+      "quoteEnd": 2940
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 10,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "인앱 웹뷰 환경(권한, 버전 호환, 네이티브 연동)을 다뤄 보거나 브릿지를 직접 설계해 본 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분\"},{\"competencyId\":10,\"skill\":\"TypeScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분\"},{\"competencyId\":10,\"skill\":\"GraphQL\",\"requirementType\":\"PREFERRED\",\"quote\":\"GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분\"},{\"competencyId\":10,\"skill\":\"Relay\",\"requirementType\":\"PREFERRED\",\"quote\":\"GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분\"},{\"competencyId\":10,\"skill\":\"Apollo\",\"requirementType\":\"PREFERRED\",\"quote\":\"GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분\"},{\"competencyId\":10,\"skill\":\"urql\",\"requirementType\":\"PREFERRED\",\"quote\":\"GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분\"},{\"competencyId\":10,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"복잡한 비즈니스 요구사항을 빠르게 이해하고 구현하기 위한 적절한 기술적 의사결정을 하시는 분\"},{\"competencyId\":10,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"인앱 웹뷰 환경(권한, 버전 호환, 네이티브 연동)을 다뤄 보거나 브릿지를 직접 설계해 본 분\"},{\"competencyId\":24,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"A/B 테스트를 설계하고 분석 결과를 근거로 프로덕트를 개선해 본 경험이 있는 분\"}]}"
+}

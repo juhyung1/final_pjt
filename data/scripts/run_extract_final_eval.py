@@ -5,8 +5,8 @@
 
 설정을 여럿 비교한다 (12/17 공식 평가: 05 문서 4.2). --config 를 여러 번 주면 설정마다 --runs 회씩 돌리고 한 폴더에 모아 비교한다:
   python -X utf8 data/scripts/run_extract_final_eval.py --final-eval --config v5-mini --config v6-mini --config v6-4o
-  설정: v5-mini (extract-v5, gpt-4o-mini, temperature 0.2, 후처리 없음 = 예전 서버), v6-mini (extract-v6, gpt-4o-mini, 0, 허용 목록 후처리 = 현재 서버 기본),
-        v6-4o (extract-v6, gpt-4o, 0, 후처리). 설정마다 공고당 호출 1회이므로 3설정×3회 = 약 180회.
+  설정: v5-mini (extract-v5, gpt-4o-mini, temperature 0.2, 후처리 없음 = 예전 서버), v6-mini (extract-v6, gpt-4o-mini, 0, 허용 목록 후처리),
+        v6-4o (extract-v6, gpt-4o, 0, 후처리 = 12/08 이후 서버 기본). 설정마다 공고당 호출 1회이므로 3설정×3회 = 약 180회.
 
 결과 (12/05 폴더 extract-v5/ 는 건드리지 않는다. 같은 날 다시 돌리면 폴더가 있어 거부한다):
   data/eval/extract_eval/<프롬프트 버전>-final-<YYYYMMDD>/          (--config 없이: 현재 서버 기본 설정 하나)
@@ -39,7 +39,7 @@ from tune_extract import OUT_EVAL, base_url_host, read_allowlist, read_prompt, r
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "data/scripts"
 METRICS = ["precision", "recall", "microF1", "typeMatchRate"]
-# 비교할 설정 (tune_extract.py 의 --prompt-version·--model·--temperature). v6-mini 가 서버 기본 (AI_EXTRACT_MODEL·AI_EXTRACT_TEMPERATURE)
+# 비교할 설정 (tune_extract.py 의 --prompt-version·--model·--temperature). v6-4o 가 서버 기본 (AI_EXTRACT_MODEL 기본 gpt-4o, 12/08 공식 평가 결과)
 CONFIGS = {
     "v5-mini": {"promptVersion": "v5", "model": "gpt-4o-mini", "temperature": 0.2},
     "v6-mini": {"promptVersion": "v6", "model": "gpt-4o-mini", "temperature": 0.0},
@@ -293,7 +293,7 @@ def main():
 
     if args.config and (args.aggregate_only or len(set(args.config)) != len(args.config)):
         parser.error("--config 는 중복 없이 주고, --aggregate-only 와 함께 쓰지 않는다")
-    default = CONFIGS["v6-mini"]  # --config 없이: 현재 서버 기본 설정
+    default = CONFIGS["v6-4o"]  # --config 없이: 현재 서버 기본 설정
     version, _ = read_prompt(default["promptVersion"])
     meta = {"promptVersion": version, "model": default["model"], "temperature": default["temperature"], "postProcess": "allowlist-v1",
             "baseUrlHost": base_url_host(), "date": args.date, "split": "EVAL"}

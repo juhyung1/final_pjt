@@ -1,0 +1,62 @@
+{
+  "postingId": 34,
+  "title": "QA 어시스턴트",
+  "company": "토스뱅크",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 1876,
+    "completion_tokens": 149,
+    "total_tokens": 2025,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 1530,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 23,
+      "skill": null,
+      "requirementType": "UNSPECIFIED",
+      "quote": "토스뱅크 주요 상품을 대상으로 Regression Test를 수행해요.",
+      "quoteStart": 153,
+      "quoteEnd": 192
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 23,
+        "skill": null,
+        "requirementType": "UNSPECIFIED",
+        "quote": "계좌 개설, 송금, 카드 발급, 승인결제, 대출 신청 등 고객이 자주 사용하는 주요 기능을 테스트해요."
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 23,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "모바일 앱이나 웹 서비스를 테스트해 본 경험이 있는 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\": [{\"competencyId\": 23, \"skill\": null, \"requirementType\": \"UNSPECIFIED\", \"quote\": \"토스뱅크 주요 상품을 대상으로 Regression Test를 수행해요.\"}, {\"competencyId\": 23, \"skill\": null, \"requirementType\": \"UNSPECIFIED\", \"quote\": \"계좌 개설, 송금, 카드 발급, 승인결제, 대출 신청 등 고객이 자주 사용하는 주요 기능을 테스트해요.\"}, {\"competencyId\": 23, \"skill\": null, \"requirementType\": \"PREFERRED\", \"quote\": \"모바일 앱이나 웹 서비스를 테스트해 본 경험이 있는 분\"}]}"
+}

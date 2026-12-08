@@ -1,0 +1,67 @@
+{
+  "postingId": 33,
+  "title": "QA Tester",
+  "company": "토스증권",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 1794,
+    "completion_tokens": 196,
+    "total_tokens": 1990,
+    "prompt_tokens_details": {
+      "cached_tokens": 1664,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 1961,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 23,
+      "skill": null,
+      "requirementType": "UNSPECIFIED",
+      "quote": "토스증권 서비스의 배포주기에 맞춰 매주 Regression Test를 수행해요.",
+      "quoteStart": 304,
+      "quoteEnd": 348
+    },
+    {
+      "competencyId": 21,
+      "skill": null,
+      "requirementType": "UNSPECIFIED",
+      "quote": "QA Manager와 함께 신규 기능의 테스트 케이스를 수행하고, 플랫폼별 환경을 고려해 결함을 찾아 공유해요.",
+      "quoteStart": 349,
+      "quoteEnd": 411
+    },
+    {
+      "competencyId": 25,
+      "skill": null,
+      "requirementType": "UNSPECIFIED",
+      "quote": "QA팀에서 문서를 정리하고 최신 상태로 관리해요.",
+      "quoteStart": 444,
+      "quoteEnd": 471
+    },
+    {
+      "competencyId": 6,
+      "skill": null,
+      "requirementType": "PREFERRED",
+      "quote": "품질 관련 조직에서 일했거나 테스트 경험이 있다면 좋아요.",
+      "quoteStart": 729,
+      "quoteEnd": 761
+    }
+  ],
+  "dropped": [],
+  "movedQuotes": [],
+  "raw": "{\"requirements\": [{\"competencyId\": 23, \"skill\": null, \"requirementType\": \"UNSPECIFIED\", \"quote\": \"토스증권 서비스의 배포주기에 맞춰 매주 Regression Test를 수행해요.\"}, {\"competencyId\": 21, \"skill\": null, \"requirementType\": \"UNSPECIFIED\", \"quote\": \"QA Manager와 함께 신규 기능의 테스트 케이스를 수행하고, 플랫폼별 환경을 고려해 결함을 찾아 공유해요.\"}, {\"competencyId\": 25, \"skill\": null, \"requirementType\": \"UNSPECIFIED\", \"quote\": \"QA팀에서 문서를 정리하고 최신 상태로 관리해요.\"}, {\"competencyId\": 6, \"skill\": null, \"requirementType\": \"PREFERRED\", \"quote\": \"품질 관련 조직에서 일했거나 테스트 경험이 있다면 좋아요.\"}]}"
+}

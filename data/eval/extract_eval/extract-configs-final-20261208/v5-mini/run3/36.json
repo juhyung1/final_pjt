@@ -1,0 +1,104 @@
+{
+  "postingId": 36,
+  "title": "Test Automation Engineer",
+  "company": "당근",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "temperature": 0.2,
+  "postProcess": null,
+  "allowListDigest": null,
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2112,
+    "completion_tokens": 336,
+    "total_tokens": 2448,
+    "prompt_tokens_details": {
+      "cached_tokens": 2048,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 4297,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 24,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "자동화 테스트 프레임워크와 도구에 대한 이해가 있고, 이를 활용해 테스트를 구현해본 분",
+      "quoteStart": 945,
+      "quoteEnd": 993
+    },
+    {
+      "competencyId": 6,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "소프트웨어 QA와 테스트 방법론에 대한 기본기를 갖추고, 좋은 품질이 무엇인지 고민하는 분",
+      "quoteStart": 994,
+      "quoteEnd": 1044
+    },
+    {
+      "competencyId": 24,
+      "skill": "Java",
+      "requirementType": "PREFERRED",
+      "quote": "Java, Kotlin 등 하나 이상의 프로그래밍 언어를 활용한 개발 경험이 있는 분",
+      "quoteStart": 1219,
+      "quoteEnd": 1266
+    },
+    {
+      "competencyId": 24,
+      "skill": "Kotlin",
+      "requirementType": "PREFERRED",
+      "quote": "Java, Kotlin 등 하나 이상의 프로그래밍 언어를 활용한 개발 경험이 있는 분",
+      "quoteStart": 1219,
+      "quoteEnd": 1266
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 24,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "CI/CD 파이프라인에 자동화 테스트를 통합하고 운영해본 경험이 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 24,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "클라우드 환경이나 디바이스팜 등 테스트 인프라를 구축·운영해본 경험이 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 24,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "LLM이나 AI Agent를 테스트 자동화에 적용하거나 관련 시스템을 직접 만들어본 경험이 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 24,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "SQL과 스크립트 작성에 능숙하신 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":24,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"자동화 테스트 프레임워크와 도구에 대한 이해가 있고, 이를 활용해 테스트를 구현해본 분\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"소프트웨어 QA와 테스트 방법론에 대한 기본기를 갖추고, 좋은 품질이 무엇인지 고민하는 분\"},{\"competencyId\":24,\"skill\":\"Java\",\"requirementType\":\"PREFERRED\",\"quote\":\"Java, Kotlin 등 하나 이상의 프로그래밍 언어를 활용한 개발 경험이 있는 분\"},{\"competencyId\":24,\"skill\":\"Kotlin\",\"requirementType\":\"PREFERRED\",\"quote\":\"Java, Kotlin 등 하나 이상의 프로그래밍 언어를 활용한 개발 경험이 있는 분\"},{\"competencyId\":24,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"CI/CD 파이프라인에 자동화 테스트를 통합하고 운영해본 경험이 있는 분\"},{\"competencyId\":24,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"클라우드 환경이나 디바이스팜 등 테스트 인프라를 구축·운영해본 경험이 있는 분\"},{\"competencyId\":24,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"LLM이나 AI Agent를 테스트 자동화에 적용하거나 관련 시스템을 직접 만들어본 경험이 있는 분\"},{\"competencyId\":24,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"SQL과 스크립트 작성에 능숙하신 분\"}]}"
+}

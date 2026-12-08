@@ -1,0 +1,104 @@
+{
+  "postingId": 16,
+  "title": "Software Engineer, Frontend - 로컬 잡스 (레슨/과외 팀)",
+  "company": "당근",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "temperature": 0.2,
+  "postProcess": null,
+  "allowListDigest": null,
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 3123,
+    "completion_tokens": 359,
+    "total_tokens": 3482,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 6809,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분",
+      "quoteStart": 2276,
+      "quoteEnd": 2327
+    },
+    {
+      "competencyId": 10,
+      "skill": "TypeScript",
+      "requirementType": "REQUIRED",
+      "quote": "React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분",
+      "quoteStart": 2276,
+      "quoteEnd": 2327
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "PREFERRED",
+      "quote": "복잡한 비즈니스 요구사항을 빠르게 이해하고 구현하기 위한 적절한 기술적 의사결정을 하시는 분",
+      "quoteStart": 2328,
+      "quoteEnd": 2379
+    },
+    {
+      "competencyId": 10,
+      "skill": "GraphQL",
+      "requirementType": "PREFERRED",
+      "quote": "GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분",
+      "quoteStart": 2728,
+      "quoteEnd": 2784
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "스스로 문제를 찾아 정의하고, 해결까지 밀고 나가 본 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "맡은 자리에서 동료가 믿을 수 있는 결과를 먼저 만들고, 필요할 때 그 범위를 넓혀 본 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "정답이 정해지지 않은 문제에서 첫 구조를 잡고 기술적 의사결정을 주도해 본 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "데이터를 바탕으로 가설을 세우고 실험과 개선을 주도해 본 경험이 있는 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분\"},{\"competencyId\":10,\"skill\":\"TypeScript\",\"requirementType\":\"REQUIRED\",\"quote\":\"React와 TypeScript로 실제 사용자가 쓰는 제품을 3년 이상 만들고 운영해 본 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"복잡한 비즈니스 요구사항을 빠르게 이해하고 구현하기 위한 적절한 기술적 의사결정을 하시는 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"스스로 문제를 찾아 정의하고, 해결까지 밀고 나가 본 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"맡은 자리에서 동료가 믿을 수 있는 결과를 먼저 만들고, 필요할 때 그 범위를 넓혀 본 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"정답이 정해지지 않은 문제에서 첫 구조를 잡고 기술적 의사결정을 주도해 본 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"데이터를 바탕으로 가설을 세우고 실험과 개선을 주도해 본 경험이 있는 분\"},{\"competencyId\":10,\"skill\":\"GraphQL\",\"requirementType\":\"PREFERRED\",\"quote\":\"GraphQL 클라이언트(Relay, Apollo, urql 등)로 제품을 만들어 본 경험이 있는 분\"}]}"
+}

@@ -44,7 +44,7 @@ app:
     base-url: ${AI_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
     model: ${AI_MODEL:gpt-4o-mini}
     # 공고 추출(EXTRACT)만 쓰는 모델과 temperature. 다른 AI 기능은 위 model 과 기본 temperature 를 쓴다 (05 문서 3.4).
-    extract-model: ${AI_EXTRACT_MODEL:gpt-4o-mini}
+    extract-model: ${AI_EXTRACT_MODEL:gpt-4o}
     extract-temperature: ${AI_EXTRACT_TEMPERATURE:0}
     # 사용자 한 명이 하루(Asia/Seoul)에 만들 수 있는 AI 작업 수. 넘으면 429 AI_RATE_LIMITED
     daily-limit: ${AI_DAILY_LIMIT:20}

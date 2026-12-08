@@ -1,0 +1,131 @@
+{
+  "postingId": 14,
+  "title": "Software Engineer, Frontend - 로컬 잡스",
+  "company": "당근",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "temperature": 0.2,
+  "postProcess": null,
+  "allowListDigest": null,
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 1965,
+    "completion_tokens": 633,
+    "total_tokens": 2598,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 8655,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": "React",
+      "requirementType": "REQUIRED",
+      "quote": "React 기반으로 실제 사용자가 쓰는 제품과 서비스들을 3년 이상 만들어본 분(또는 그에 준하는 역량을 가지신 분)과 함께하고 싶어요.",
+      "quoteStart": 554,
+      "quoteEnd": 630
+    },
+    {
+      "competencyId": 1,
+      "skill": "LLM",
+      "requirementType": "PREFERRED",
+      "quote": "LLM, MCP, 에이전트 등 AI 도구를 개발만이 아니라 업무 전반에 활용하는 분과 함께하고 싶어요.",
+      "quoteStart": 849,
+      "quoteEnd": 906
+    },
+    {
+      "competencyId": 1,
+      "skill": "MCP",
+      "requirementType": "PREFERRED",
+      "quote": "LLM, MCP, 에이전트 등 AI 도구를 개발만이 아니라 업무 전반에 활용하는 분과 함께하고 싶어요.",
+      "quoteStart": 849,
+      "quoteEnd": 906
+    },
+    {
+      "competencyId": 1,
+      "skill": "에이전트",
+      "requirementType": "PREFERRED",
+      "quote": "LLM, MCP, 에이전트 등 AI 도구를 개발만이 아니라 업무 전반에 활용하는 분과 함께하고 싶어요.",
+      "quoteStart": 849,
+      "quoteEnd": 906
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 8,
+        "skill": "es-toolkit",
+        "requirementType": "PREFERRED",
+        "quote": "에이전트가 일하기 쉬운 하네스에 대한 고민이 깊은 분과 함께하고 싶어요. es-toolkit, ts-pattern, 함수형 프로그래밍 등 선언적 개발이 손에 익은 분이었으면 해요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 8,
+        "skill": "ts-pattern",
+        "requirementType": "PREFERRED",
+        "quote": "에이전트가 일하기 쉬운 하네스에 대한 고민이 깊은 분과 함께하고 싶어요. es-toolkit, ts-pattern, 함수형 프로그래밍 등 선언적 개발이 손에 익은 분이었으면 해요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 8,
+        "skill": "함수형 프로그래밍",
+        "requirementType": "PREFERRED",
+        "quote": "에이전트가 일하기 쉬운 하네스에 대한 고민이 깊은 분과 함께하고 싶어요. es-toolkit, ts-pattern, 함수형 프로그래밍 등 선언적 개발이 손에 익은 분이었으면 해요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 8,
+        "skill": "Relay",
+        "requirementType": "PREFERRED",
+        "quote": "Relay, Apollo, urql 같은 GraphQL 클라이언트로 제품을 만들어본 분이면 더 좋아요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 8,
+        "skill": "Apollo",
+        "requirementType": "PREFERRED",
+        "quote": "Relay, Apollo, urql 같은 GraphQL 클라이언트로 제품을 만들어본 분이면 더 좋아요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 8,
+        "skill": "urql",
+        "requirementType": "PREFERRED",
+        "quote": "Relay, Apollo, urql 같은 GraphQL 클라이언트로 제품을 만들어본 분이면 더 좋아요."
+      }
+    },
+    {
+      "reason": "QUOTE_NOT_FOUND",
+      "item": {
+        "competencyId": 1,
+        "skill": "CI",
+        "requirementType": "PREFERRED",
+        "quote": "다양한 lint 룰과 CI 워크플로우를 직접 만들어본 분이면 좋아요. 많이 만들어본 분이면 더 좋아요."
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":10,\"skill\":\"React\",\"requirementType\":\"REQUIRED\",\"quote\":\"React 기반으로 실제 사용자가 쓰는 제품과 서비스들을 3년 이상 만들어본 분(또는 그에 준하는 역량을 가지신 분)과 함께하고 싶어요.\"},{\"competencyId\":8,\"skill\":\"es-toolkit\",\"requirementType\":\"PREFERRED\",\"quote\":\"에이전트가 일하기 쉬운 하네스에 대한 고민이 깊은 분과 함께하고 싶어요. es-toolkit, ts-pattern, 함수형 프로그래밍 등 선언적 개발이 손에 익은 분이었으면 해요.\"},{\"competencyId\":8,\"skill\":\"ts-pattern\",\"requirementType\":\"PREFERRED\",\"quote\":\"에이전트가 일하기 쉬운 하네스에 대한 고민이 깊은 분과 함께하고 싶어요. es-toolkit, ts-pattern, 함수형 프로그래밍 등 선언적 개발이 손에 익은 분이었으면 해요.\"},{\"competencyId\":8,\"skill\":\"함수형 프로그래밍\",\"requirementType\":\"PREFERRED\",\"quote\":\"에이전트가 일하기 쉬운 하네스에 대한 고민이 깊은 분과 함께하고 싶어요. es-toolkit, ts-pattern, 함수형 프로그래밍 등 선언적 개발이 손에 익은 분이었으면 해요.\"},{\"competencyId\":1,\"skill\":\"LLM\",\"requirementType\":\"PREFERRED\",\"quote\":\"LLM, MCP, 에이전트 등 AI 도구를 개발만이 아니라 업무 전반에 활용하는 분과 함께하고 싶어요.\"},{\"competencyId\":1,\"skill\":\"MCP\",\"requirementType\":\"PREFERRED\",\"quote\":\"LLM, MCP, 에이전트 등 AI 도구를 개발만이 아니라 업무 전반에 활용하는 분과 함께하고 싶어요.\"},{\"competencyId\":1,\"skill\":\"에이전트\",\"requirementType\":\"PREFERRED\",\"quote\":\"LLM, MCP, 에이전트 등 AI 도구를 개발만이 아니라 업무 전반에 활용하는 분과 함께하고 싶어요.\"},{\"competencyId\":8,\"skill\":\"Relay\",\"requirementType\":\"PREFERRED\",\"quote\":\"Relay, Apollo, urql 같은 GraphQL 클라이언트로 제품을 만들어본 분이면 더 좋아요.\"},{\"competencyId\":8,\"skill\":\"Apollo\",\"requirementType\":\"PREFERRED\",\"quote\":\"Relay, Apollo, urql 같은 GraphQL 클라이언트로 제품을 만들어본 분이면 더 좋아요.\"},{\"competencyId\":8,\"skill\":\"urql\",\"requirementType\":\"PREFERRED\",\"quote\":\"Relay, Apollo, urql 같은 GraphQL 클라이언트로 제품을 만들어본 분이면 더 좋아요.\"},{\"competencyId\":1,\"skill\":\"CI\",\"requirementType\":\"PREFERRED\",\"quote\":\"다양한 lint 룰과 CI 워크플로우를 직접 만들어본 분이면 좋아요. 많이 만들어본 분이면 더 좋아요.\"}]}"
+}

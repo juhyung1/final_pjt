@@ -1,0 +1,62 @@
+{
+  "postingId": 15,
+  "title": "Software Engineer, Frontend - Cross Product Growth (Engagement Part)",
+  "company": "당근",
+  "jobRoleId": 2,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2070,
+    "completion_tokens": 152,
+    "total_tokens": 2222,
+    "prompt_tokens_details": {
+      "cached_tokens": 1920,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 1835,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 10,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "푸시 알림부터 알림함, 채팅까지 유저 여정 전체를 설계하고 구현해요",
+      "quoteStart": 810,
+      "quoteEnd": 847
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 10,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "Push Notification, Chat, Feed, CRM 등 Engagement 성격의 제품을 개발해본 경험이 있는 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 10,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "다양한 서비스가 연결되는 플랫폼성 프론트엔드를 개발해본 경험이 있는 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\": [{\"competencyId\": 10, \"skill\": null, \"requirementType\": \"REQUIRED\", \"quote\": \"푸시 알림부터 알림함, 채팅까지 유저 여정 전체를 설계하고 구현해요\"}, {\"competencyId\": 10, \"skill\": null, \"requirementType\": \"PREFERRED\", \"quote\": \"Push Notification, Chat, Feed, CRM 등 Engagement 성격의 제품을 개발해본 경험이 있는 분\"}, {\"competencyId\": 10, \"skill\": null, \"requirementType\": \"PREFERRED\", \"quote\": \"다양한 서비스가 연결되는 플랫폼성 프론트엔드를 개발해본 경험이 있는 분\"}]}"
+}

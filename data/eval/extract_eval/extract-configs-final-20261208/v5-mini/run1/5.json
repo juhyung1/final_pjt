@@ -1,0 +1,103 @@
+{
+  "postingId": 5,
+  "title": "Software Engineer, Backend - 광고",
+  "company": "당근",
+  "jobRoleId": 1,
+  "promptVersion": "extract-v5",
+  "model": "gpt-4o-mini",
+  "temperature": 0.2,
+  "postProcess": null,
+  "allowListDigest": null,
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2851,
+    "completion_tokens": 333,
+    "total_tokens": 3184,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 4357,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 1,
+      "skill": "Spring Boot",
+      "requirementType": "REQUIRED",
+      "quote": "하나 이상의 프로그래밍 언어에 능숙하신 분",
+      "quoteStart": 2375,
+      "quoteEnd": 2398
+    },
+    {
+      "competencyId": 1,
+      "skill": "Kubernetes",
+      "requirementType": "PREFERRED",
+      "quote": "Kubernetes, AWS, GCP 등 클라우드 환경에서의 운영 경험이 있으신 분",
+      "quoteStart": 2692,
+      "quoteEnd": 2738
+    },
+    {
+      "competencyId": 1,
+      "skill": "AWS",
+      "requirementType": "PREFERRED",
+      "quote": "Kubernetes, AWS, GCP 등 클라우드 환경에서의 운영 경험이 있으신 분",
+      "quoteStart": 2692,
+      "quoteEnd": 2738
+    },
+    {
+      "competencyId": 1,
+      "skill": "GCP",
+      "requirementType": "PREFERRED",
+      "quote": "Kubernetes, AWS, GCP 등 클라우드 환경에서의 운영 경험이 있으신 분",
+      "quoteStart": 2692,
+      "quoteEnd": 2738
+    },
+    {
+      "competencyId": 1,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "5년 이상의 서버 개발 경험, 혹은 이에 준하는 역량을 보유하신 분",
+      "quoteStart": 2337,
+      "quoteEnd": 2374
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "Code Level Architecture (layered architecture, clean architecture 등)에 대한 이해가 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "대용량 데이터 처리를 위한 효율적인 애플리케이션 아키텍처 및 데이터베이스 구성에 대한 이해도가 있으신 분"
+      }
+    },
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 1,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "데이터 파이프라인 구축/운영을 실제로 경험했거나 높은 이해도가 있으신 분"
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":1,\"skill\":\"Spring Boot\",\"requirementType\":\"REQUIRED\",\"quote\":\"하나 이상의 프로그래밍 언어에 능숙하신 분\"},{\"competencyId\":1,\"skill\":\"Kubernetes\",\"requirementType\":\"PREFERRED\",\"quote\":\"Kubernetes, AWS, GCP 등 클라우드 환경에서의 운영 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"AWS\",\"requirementType\":\"PREFERRED\",\"quote\":\"Kubernetes, AWS, GCP 등 클라우드 환경에서의 운영 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":\"GCP\",\"requirementType\":\"PREFERRED\",\"quote\":\"Kubernetes, AWS, GCP 등 클라우드 환경에서의 운영 경험이 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"5년 이상의 서버 개발 경험, 혹은 이에 준하는 역량을 보유하신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"Code Level Architecture (layered architecture, clean architecture 등)에 대한 이해가 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"대용량 데이터 처리를 위한 효율적인 애플리케이션 아키텍처 및 데이터베이스 구성에 대한 이해도가 있으신 분\"},{\"competencyId\":1,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"데이터 파이프라인 구축/운영을 실제로 경험했거나 높은 이해도가 있으신 분\"}]}"
+}

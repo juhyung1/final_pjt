@@ -1,0 +1,146 @@
+{
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "baseUrlHost": "gms.ssafy.io",
+  "date": "20261208",
+  "split": "EVAL",
+  "folder": "extract-configs-final-20261208/v6-4o",
+  "config": "v6-4o",
+  "aggregate": {
+    "runs": 3,
+    "precision": {
+      "mean": 0.923,
+      "std": 0.028,
+      "min": 0.89,
+      "max": 0.939
+    },
+    "recall": {
+      "mean": 0.867,
+      "std": 0.008,
+      "min": 0.858,
+      "max": 0.872
+    },
+    "microF1": {
+      "mean": 0.894,
+      "std": 0.017,
+      "min": 0.874,
+      "max": 0.904
+    },
+    "typeMatchRate": {
+      "mean": 0.893,
+      "std": 0.009,
+      "min": 0.884,
+      "max": 0.902
+    },
+    "tp": {
+      "mean": 122.333,
+      "std": 1.155,
+      "min": 121,
+      "max": 123
+    },
+    "fp": {
+      "mean": 10.333,
+      "std": 4.041,
+      "min": 8,
+      "max": 15
+    },
+    "fn": {
+      "mean": 18.667,
+      "std": 1.155,
+      "min": 18,
+      "max": 20
+    },
+    "noGoldFalsePositives": {
+      "mean": 0,
+      "std": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "calls": {
+      "total": 60,
+      "perRun": [
+        20,
+        20,
+        20
+      ]
+    },
+    "tokens": {
+      "total": 153500,
+      "meanPerRun": 51167,
+      "perRun": [
+        51578,
+        51183,
+        50739
+      ]
+    },
+    "failed": [
+      0,
+      0,
+      0
+    ],
+    "dropped": [
+      39,
+      30,
+      25
+    ],
+    "dictionaryF1": 0.779
+  },
+  "runs": [
+    {
+      "name": "run1",
+      "precision": 0.939,
+      "recall": 0.872,
+      "microF1": 0.904,
+      "typeMatchRate": 0.902,
+      "tp": 123,
+      "fp": 8,
+      "fn": 18,
+      "typeMatched": 111,
+      "noGoldFalsePositives": 0,
+      "calls": 20,
+      "tokens": 51578,
+      "failed": 0,
+      "dropped": 39,
+      "avgLatencyMs": 3278,
+      "dictionaryF1": 0.779
+    },
+    {
+      "name": "run2",
+      "precision": 0.89,
+      "recall": 0.858,
+      "microF1": 0.874,
+      "typeMatchRate": 0.884,
+      "tp": 121,
+      "fp": 15,
+      "fn": 20,
+      "typeMatched": 107,
+      "noGoldFalsePositives": 0,
+      "calls": 20,
+      "tokens": 51183,
+      "failed": 0,
+      "dropped": 30,
+      "avgLatencyMs": 3080,
+      "dictionaryF1": 0.779
+    },
+    {
+      "name": "run3",
+      "precision": 0.939,
+      "recall": 0.872,
+      "microF1": 0.904,
+      "typeMatchRate": 0.894,
+      "tp": 123,
+      "fp": 8,
+      "fn": 18,
+      "typeMatched": 110,
+      "noGoldFalsePositives": 0,
+      "calls": 20,
+      "tokens": 50739,
+      "failed": 0,
+      "dropped": 25,
+      "avgLatencyMs": 3679,
+      "dictionaryF1": 0.779
+    }
+  ]
+}

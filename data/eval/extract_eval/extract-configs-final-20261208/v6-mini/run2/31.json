@@ -1,0 +1,61 @@
+{
+  "postingId": 31,
+  "title": "QA Manager (Product)",
+  "company": "토스",
+  "jobRoleId": 4,
+  "promptVersion": "extract-v6",
+  "model": "gpt-4o-mini",
+  "temperature": 0.0,
+  "postProcess": "allowlist-v1",
+  "allowListDigest": "6f650ca5b234",
+  "baseUrlHost": "gms.ssafy.io",
+  "usage": {
+    "prompt_tokens": 2153,
+    "completion_tokens": 174,
+    "total_tokens": 2327,
+    "prompt_tokens_details": {
+      "cached_tokens": 2048,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "finish_reason": "stop"
+  },
+  "latencyMs": 2485,
+  "failure": null,
+  "kept": [
+    {
+      "competencyId": 6,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "복잡한 구조의 제품 QA를 기획부터 릴리즈까지 A-Z 전 과정에 참여해 성공적으로 출시해본 경험이 있으신 분을 찾고 있어요.",
+      "quoteStart": 1077,
+      "quoteEnd": 1146
+    },
+    {
+      "competencyId": 19,
+      "skill": null,
+      "requirementType": "REQUIRED",
+      "quote": "제품 팀과 협업하며 여러 프로젝트의 일정과 테스트 커버리지를 효율적으로 관리해본 경험이 있으신 분을 찾고 있어요.",
+      "quoteStart": 1147,
+      "quoteEnd": 1210
+    }
+  ],
+  "dropped": [
+    {
+      "reason": "DUPLICATE",
+      "item": {
+        "competencyId": 6,
+        "skill": null,
+        "requirementType": "PREFERRED",
+        "quote": "배포 주기가 빠르거나 변경이 잦은 환경에서, 제품 특성에 맞는 QA 프로세스를 구축하고 개선한 경험이 있으신 분이면 좋아요."
+      }
+    }
+  ],
+  "movedQuotes": [],
+  "raw": "{\"requirements\":[{\"competencyId\":6,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"복잡한 구조의 제품 QA를 기획부터 릴리즈까지 A-Z 전 과정에 참여해 성공적으로 출시해본 경험이 있으신 분을 찾고 있어요.\"},{\"competencyId\":19,\"skill\":null,\"requirementType\":\"REQUIRED\",\"quote\":\"제품 팀과 협업하며 여러 프로젝트의 일정과 테스트 커버리지를 효율적으로 관리해본 경험이 있으신 분을 찾고 있어요.\"},{\"competencyId\":6,\"skill\":null,\"requirementType\":\"PREFERRED\",\"quote\":\"배포 주기가 빠르거나 변경이 잦은 환경에서, 제품 특성에 맞는 QA 프로세스를 구축하고 개선한 경험이 있으신 분이면 좋아요.\"}]}"
+}

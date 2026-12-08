@@ -52,7 +52,7 @@
 | Front-End | Vue 3, Vue Router, Pinia, Axios, HTML·CSS·JavaScript |
 | Database | MySQL 8.4 |
 | 외부 데이터 | NCS 능력단위, 구인표준직무기술서, 공공기관 채용정보 API, 커리어넷 직업백과 |
-| 생성형 AI | SSAFY GMS `gpt-4o-mini`, `AI_API_KEY` 하나. 한도 30,000 크레딧, 예상 사용량 약 3,000 크레딧 ([외부 API·AI 활용 §2](docs/05_외부API_AI활용.md)) |
+| 생성형 AI | SSAFY GMS, 공고 추출은 `gpt-4o`·그 밖의 AI 기능은 `gpt-4o-mini`, `AI_API_KEY` 하나. 한도 30,000 크레딧(토큰당 단가, 호출 1회 평균 `gpt-4o` 약 139·mini 약 6). 팀 키는 12/09 만료 ([외부 API·AI 활용 §2](docs/05_외부API_AI활용.md)) |
 | 개발 도구 | STS, Visual Studio Code, MySQL Workbench, Git, GitHub (개발), GitLab (최종 제출), Figma (와이어프레임·디자인 기준) |
 
 - 개발은 GitHub([juhyung1/final_pjt](https://github.com/juhyung1/final_pjt)), 최종 제출은 SSAFY GitLab에서 한다.
@@ -195,7 +195,7 @@ flowchart LR
 | 커리어넷 API 키 | `CAREERNET_API_KEY` |
 | 생성형 AI API 키 (SSAFY GMS) | `AI_API_KEY` |
 | 생성형 AI 주소·모델 (선택, 기본값 있음) | `AI_BASE_URL`, `AI_MODEL` |
-| 공고 추출만 쓰는 모델·temperature (선택, 기본값 `gpt-4o-mini`·`0`) | `AI_EXTRACT_MODEL`, `AI_EXTRACT_TEMPERATURE` |
+| 공고 추출만 쓰는 모델·temperature (선택, 기본값 `gpt-4o`·`0`. 크레딧을 아끼려면 `gpt-4o-mini`) | `AI_EXTRACT_MODEL`, `AI_EXTRACT_TEMPERATURE` |
 | 커리어넷 직무 설명 받기 (선택, 기본 `false`. 처음 한 번만 `true`) | `CAREERNET_SYNC_ON_STARTUP` |
 | GitHub 계정 연결 OAuth (셋 중 하나라도 비면 연결 버튼이 꺼진다) | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` |
 
