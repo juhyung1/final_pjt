@@ -50,6 +50,12 @@ public interface AiJobMapper {
 	/** 상태가 from 일 때만 to 로 바꾼다. 바꾼 행 수(0 이면 다른 스레드가 먼저 바꿨다). */
 	int changeStatus(@Param("id") long id, @Param("from") String from, @Param("to") String to);
 
+	/** DB 현재 시각. 시작 때 정리의 기준 시각을 DB 시계로 잡는다(created_at 기본값과 같은 시계). */
+	LocalDateTime findDbNow();
+
+	/** 상태가 status 이고 before 까지 만든 작업 id. 시작 때 정리가 이전 프로세스에서 남은 작업을 찾는다. */
+	List<Long> findJobIdsByStatusCreatedUntil(@Param("status") String status, @Param("before") LocalDateTime before);
+
 	void updateInput(@Param("id") long id, @Param("inputHash") String inputHash,
 			@Param("promptVersion") String promptVersion, @Param("model") String model);
 
