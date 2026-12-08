@@ -657,7 +657,7 @@ questions 는 3~5개.
 - 예외 (12/03): 평가용 공고 6번은 12/03 통합 점검 때 유예린이 AI 추출을 한 번 돌려 본문·추출 결과를 봤다. 프롬프트는 `extract-v4`로 고정된 뒤라 모델·프롬프트에는 영향이 없다. 6번 정답은 본문·결과를 보지 않은 임주형이 단독으로 만들고(`labeler=임주형`) 교차 라벨·합의에서 뺀다. 결과 표에 이 사실을 함께 적는다. 경위: [정답 README](../data/eval/extract_gold/README.md#평가-전-노출-기록)
 - F1 = 2 × 정밀도 × 재현율 ÷ (정밀도 + 재현율). 정답 기술이 없는 공고의 오탐도 따로 기록한다.
 - 같은 정답으로 단순 기술명 사전 매칭도 평가해 비교한다. 개선이 없으면 사전 매칭과 검수를 먼저 쓴다.
-- 도구 (12/02 준비): 정답은 `data/eval/extract_gold/labels.csv`, 평가용 추출은 `tune_extract.py --split EVAL --final-eval`(이 플래그 없이는 거부), 채점은 `data/scripts/eval_extract.py`. 사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다. 순서: [정답 README](../data/eval/extract_gold/README.md)
+- 도구 (12/02 준비): 정답은 `data/eval/extract_gold/labels.csv`, 평가용 추출은 `tune_extract.py --split EVAL --final-eval`(이 플래그 없이는 거부), 채점은 `data/scripts/eval_extract.py`. 사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다. 순서: [정답 README](../data/eval/extract_gold/README.md). 공식 실행(12/17~19)은 `run_extract_final_eval.py --final-eval` 한 번으로 새 날짜 폴더에 3회 추출·채점해 평균 ± 표준편차를 낸다
 - 목표에 못 미치면 운영자 검수를 거친 결과만 화면에 보여 준다.
 
 ### 4.3 사람 검토 규칙
