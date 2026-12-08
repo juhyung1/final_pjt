@@ -142,12 +142,23 @@ def main():
     if args.aggregate_only:
         if not args.summary_dir:
             parser.error("--aggregate-only 는 --summary-dir 가 필요하다")
-        base = Path(args.summary_dir)
+        base = Path(args.summary_dir).resolve()  # 하위 스크립트는 cwd=ROOT 라 상대 경로는 먼저 절대 경로로 바꾼다
         if base.exists():
             parser.error(f"{base} 가 이미 있다. 덮어쓰지 않는다")
-        base.mkdir(parents=True)
+        dirs = [Path(d).resolve() for d in args.aggregate_only]
+        provenance = []
+        for d in dirs:
+            if not (d / "summary.json").exists():
+                parser.error(f"{d} 에 summary.json 이 없다 (tune_extract.py 결과 폴더가 아니다)")
+            head = json.loads((d / "summary.json").read_text(encoding="utf-8"))
+            provenance.append((head.get("promptVersion"), head.get("model")))
+        if len(set(provenance)) > 1:
+            parser.error(f"프롬프트 버전·모델이 다른 결과를 한 묶음으로 집계하지 않는다: {provenance}")
+        meta["promptVersion"], meta["model"] = provenance[0]  # 지금 Java 프롬프트가 아니라 저장된 결과가 만들어진 값
+        if not args.dry_run:
+            base.mkdir(parents=True)
         runs = []
-        for i, d in enumerate(args.aggregate_only, 1):
+        for i, d in enumerate(dirs, 1):
             if run_failed := score(d, base / f"score{i}.json", args.dry_run):
                 raise SystemExit(f"채점 실패 ({d}), 코드 {run_failed}")
             if not args.dry_run:
