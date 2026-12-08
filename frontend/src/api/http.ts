@@ -1,6 +1,7 @@
 import axios from 'axios'
 
 import type { ApiError, FieldError } from '@/types/api'
+import { isTransientApiError, shouldShowApiErrorToast } from '../utils/apiErrorNotice.ts'
 
 const baseURL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 const useMock = import.meta.env.VITE_USE_MOCK === 'true'
@@ -37,11 +38,48 @@ http.interceptors.request.use(async (config) => {
   return config
 })
 
+// 화면이 toApiError 로 오류를 읽었다면 그 화면이 직접 안내하는 것이다. 읽은 오류는 여기에 적어 두고 전역 토스트를 건너뛴다.
+const handledErrors = new WeakSet<object>()
+
+let lastErrorToastAt: number | null = null
+
+/**
+ * 5xx·네트워크 오류인데 화면이 아무 안내도 하지 않을 때만(= 같은 오류를 toApiError 로 읽지 않았을 때만) "일시적인 오류" 토스트를 띄운다.
+ * 화면의 catch 는 오류가 던져진 직후 마이크로태스크로 돌기 때문에, 토스트 판단은 다음 태스크(setTimeout 0)로 미룬다.
+ * 연달아 실패해도 8초에 한 번만 띄운다. 오프라인이면 상단 띠(AppOfflineBanner)가 알리므로 띄우지 않는다.
+ */
+function announceTransientError(error: unknown) {
+  if (typeof error !== 'object' || error === null) return
+  const { config, response, code } = error as {
+    config?: { skipErrorToast?: boolean; onRetry?: () => void }
+    response?: { status?: number }
+    code?: string
+  }
+  if (config?.skipErrorToast) return
+  if (!isTransientApiError(response?.status, code === 'ERR_CANCELED')) return
+  setTimeout(async () => {
+    if (handledErrors.has(error)) return
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return
+    const now = Date.now()
+    if (!shouldShowApiErrorToast(now, lastErrorToastAt)) return
+    lastErrorToastAt = now
+    const retry = config?.onRetry
+    // 토스트는 화면 쪽 코드(vue)라서 필요할 때 불러온다(이 파일을 vue 없는 node 테스트도 읽는다)
+    const { useToast } = await import('../features/notification/composables/useToast.ts')
+    useToast().showToast({
+      title: '일시적인 오류가 발생했어요',
+      icon: 'ai-fail',
+      action: retry ? { label: '다시 시도', onClick: retry } : undefined,
+    })
+  }, 0)
+}
+
 // 요청 설정에 skipAuthRedirect: true 를 주면 401 이어도 로그인 화면으로 보내지 않는다.
 // (세션 확인용 GET /auth/me, 로그인 요청 등 401 이 정상 응답인 호출용)
 http.interceptors.response.use(
   (response) => response,
   async (error) => {
+    announceTransientError(error)
     if (error.response?.status === 401 && !error.config?.skipAuthRedirect) {
       // 라우터·스토어와 순환 참조가 생기지 않도록 필요할 때 불러온다.
       const [{ default: router }, { useAuthStore }] = await Promise.all([
@@ -83,6 +121,7 @@ function readResponse(error: unknown): { status: number; data: ErrorBody | undef
  * 서버 응답이 없으면(네트워크 오류) status 0, code 'NETWORK_ERROR'.
  */
 export function toApiError(error: unknown): ApiError {
+  if (typeof error === 'object' && error !== null) handledErrors.add(error)
   const { status, data } = readResponse(error)
   return {
     status,

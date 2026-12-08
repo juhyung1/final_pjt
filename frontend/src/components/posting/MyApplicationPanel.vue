@@ -84,7 +84,7 @@ async function save() {
         rows="4"
         placeholder="메모를 적어 주세요"
         :maxlength="APPLICATION_MEMO_MAX"
-        :hint="`${app.memoCount.value} / ${APPLICATION_MEMO_MAX}`"
+        :counter="APPLICATION_MEMO_MAX"
         :error="fieldErrors.memo"
         :disabled="saving || deleting"
         @input="app.onEdit('memo')"

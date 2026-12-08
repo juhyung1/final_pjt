@@ -9,8 +9,10 @@ import {
 } from '@/api/experiments'
 import { useAiJob } from '@/composables/useAiJob'
 import { useDraft } from '@/composables/useDraft'
+import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import { useAuthStore } from '@/stores/auth'
 import { draftKey } from '@/utils/draft'
+import { applyBlurError } from '@/utils/fieldValidation'
 import { isRetroJobOf, retroEntry } from '../retroEntry'
 import type { RetroFormValues } from '../types/view'
 import type { ApiError } from '@/types/api'
@@ -139,6 +141,12 @@ export function useExperimentRetro() {
     if (fieldErrors.value[field]) fieldErrors.value = { ...fieldErrors.value, [field]: '' }
   }
 
+  // 칸을 벗어나면(blur) 그 칸만 검사해 오류를 보인다. 오류가 보이는 칸은 입력하는 즉시 지워진다(clearError).
+  function validateField(field: string) {
+    const fresh = fieldErrorMap(validateRetrospective(form))
+    fieldErrors.value = applyBlurError(fieldErrors.value, fresh, field)
+  }
+
   async function save() {
     if (saving.value || saved.value || !experiment.value) return
     formError.value = ''
@@ -147,6 +155,7 @@ export function useExperimentRetro() {
     if (problems.length) {
       fieldErrors.value = fieldErrorMap(problems)
       formError.value = '입력한 내용을 확인해 주세요.'
+      void focusFirstInvalid()
       return
     }
     fieldErrors.value = {}
@@ -189,6 +198,7 @@ export function useExperimentRetro() {
           err.status === 400 && err.fieldErrors.length && loose.length === 0
             ? '입력한 내용을 확인해 주세요.'
             : [err.message, ...loose.map((f) => f.reason)].join(' ')
+        void focusFirstInvalid()
       }
     } finally {
       saving.value = false
@@ -251,5 +261,6 @@ export function useExperimentRetro() {
     load,
     save,
     clearError,
+    validateField,
   }
 }

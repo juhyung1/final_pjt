@@ -5,6 +5,7 @@ import { coverLetterRoutes } from './coverLetterRoutes'
 import { scheduleRoutes } from './scheduleRoutes'
 import { githubRoutes } from './githubRoutes'
 import { armRouteReady, scrollBehavior } from './scrollBehavior'
+import { safeRedirect } from '@/utils/redirect'
 import { finishRouteRender, startViewTransitionFor } from '@/composables/useViewTransition'
 
 // S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
@@ -52,25 +53,25 @@ const routes: RouteRecordRaw[] = [
     path: '/notifications',
     name: 'NotificationList',
     component: () => import('@/views/notification/NotificationListView.vue'),
-    meta: { auth: true, footer: 'notice' },
+    meta: { auth: true, footer: 'notice', backToTop: true },
   },
   {
     path: '/experiences',
     name: 'ExperienceList',
     component: () => import('@/views/record/ExperienceListView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, backToTop: true },
   },
   {
     path: '/experiences/new',
     name: 'ExperienceNew',
     component: () => import('@/views/record/ExperienceFormView.vue'),
-    meta: { auth: true, footer: 'notice' },
+    meta: { auth: true, footer: 'notice', stickyBar: true },
   },
   {
     path: '/experiences/:id/edit',
     name: 'ExperienceEdit',
     component: () => import('@/views/record/ExperienceFormView.vue'),
-    meta: { auth: true, footer: 'notice' },
+    meta: { auth: true, footer: 'notice', stickyBar: true },
   },
   {
     path: '/experiences/:id',
@@ -106,7 +107,7 @@ const routes: RouteRecordRaw[] = [
     path: '/experiments',
     name: 'ExperimentList',
     component: () => import('@/views/record/ExperimentListView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, backToTop: true },
   },
   {
     path: '/experiments/:id',
@@ -118,7 +119,7 @@ const routes: RouteRecordRaw[] = [
     path: '/experiments/:id/retro',
     name: 'ExperimentRetro',
     component: () => import('@/views/record/ExperimentRetroView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, stickyBar: true },
   },
   {
     path: '/experiments/:id/compare',
@@ -126,7 +127,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/record/ExperimentCompareView.vue'),
     meta: { auth: true },
   },
-  { path: '/jobs', name: 'JobList', component: () => import('@/views/job/JobListView.vue') },
+  {
+    path: '/jobs',
+    name: 'JobList',
+    component: () => import('@/views/job/JobListView.vue'),
+    meta: { backToTop: true },
+  },
   {
     path: '/jobs/:id',
     name: 'JobDetail',
@@ -136,6 +142,7 @@ const routes: RouteRecordRaw[] = [
     path: '/postings',
     name: 'PostingList',
     component: () => import('@/views/job/PostingListView.vue'),
+    meta: { backToTop: true },
   },
   {
     path: '/postings/:id',
@@ -150,7 +157,7 @@ const routes: RouteRecordRaw[] = [
     path: '/scraps',
     name: 'ScrapList',
     component: () => import('@/views/job/ScrapListView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, backToTop: true },
   },
   {
     path: '/jobs/:id/gap',
@@ -236,8 +243,7 @@ router.beforeEach(async (to) => {
   }
   // 이미 로그인했으면 로그인·가입 화면 대신 돌아갈 곳(redirect, 같은 사이트 경로만) 또는 홈으로 보낸다.
   if (to.meta.guestOnly && auth.isLoggedIn) {
-    const r = to.query.redirect
-    return typeof r === 'string' && r.startsWith('/') && !r.startsWith('//') ? r : '/'
+    return safeRedirect(to.query.redirect)
   }
 })
 

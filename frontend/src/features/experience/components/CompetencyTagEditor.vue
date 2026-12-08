@@ -81,6 +81,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
         <BaseInput
           v-model="search"
           type="search"
+          enterkeyhint="search"
           aria-label="역량 검색"
           placeholder="역량 검색 (예: REST API)"
           autocomplete="off"

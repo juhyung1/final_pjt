@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/auth'
 import type { ApiError, FieldError } from '@/types/api'
 import type { ExperiencePayload } from '@/types/experience'
 import { draftKey } from '@/utils/draft'
+import { applyBlurError } from '@/utils/fieldValidation'
 import { todayString } from '@/utils/formatDate'
 import type { ExperienceFormState, FieldErrorMap } from '../types/form'
 
@@ -76,6 +77,12 @@ export function useExperienceForm(onInvalid: () => void) {
 
   function clearError(field: keyof FieldErrorMap) {
     if (fieldErrors.value[field]) fieldErrors.value = { ...fieldErrors.value, [field]: '' }
+  }
+
+  // 칸을 벗어나면(blur) 그 칸만 검사해 오류를 보인다. 오류가 보이는 칸은 입력하는 즉시 지워진다(clearError).
+  function validateField(field: keyof FieldErrorMap) {
+    const reason = validateExperience(buildPayload()).find((p) => p.field === field)?.reason ?? ''
+    fieldErrors.value = applyBlurError(fieldErrors.value, { [field]: reason }, field)
   }
 
   // 서버·클라이언트 fieldErrors([{ field, reason }])를 입력칸별 문구로 바꾼다.
@@ -274,6 +281,7 @@ export function useExperienceForm(onInvalid: () => void) {
     draftRestored: draft.restored,
     discardDraft: draft.discard,
     clearError,
+    validateField,
     init,
     onSubmit,
     onCancel,

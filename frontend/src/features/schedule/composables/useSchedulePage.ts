@@ -19,7 +19,11 @@ import {
   shiftMonth,
   updateSchedule,
 } from '@/api/schedules'
+import { fieldErrorsToMap } from '@/api/applicationRules'
+import { validateSchedule } from '@/api/scheduleRules'
+import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import { addDays } from '@/utils/calendar'
+import { applyBlurError } from '@/utils/fieldValidation'
 import type { Schedule, ScheduleForm } from '@/types/schedule'
 import { useScheduleChoices } from './useScheduleChoices'
 
@@ -128,6 +132,15 @@ export function useSchedulePage() {
     if (field && state.fieldErrors[field]) state.fieldErrors = { ...state.fieldErrors, [field]: '' }
   }
 
+  // 칸을 벗어나면(blur) 그 칸만 검사해 오류를 보인다. 오류가 보이는 칸은 입력하는 즉시 지워진다(onEdit).
+  function onBlurField(field: string, form: ScheduleForm) {
+    state.fieldErrors = applyBlurError(
+      state.fieldErrors,
+      fieldErrorsToMap(validateSchedule(form)),
+      field,
+    )
+  }
+
   async function onSubmit(form: ScheduleForm) {
     const id = editing.value?.id ?? null
     const key = scheduleTargetKey(editing.value)
@@ -136,6 +149,7 @@ export function useSchedulePage() {
       send: (payload) => (id === null ? createSchedule(payload) : updateSchedule(id, payload)),
       toError: toApiError,
     })
+    if (result === 'invalid' || result === 'failed') void focusFirstInvalid()
     // 응답을 기다리는 사이 다른 대상의 입력창을 열었으면 그 입력창은 건드리지 않는다
     const sameTarget = scheduleTargetKey(editing.value) === key
     if (result === 'saved') {
@@ -198,6 +212,7 @@ export function useSchedulePage() {
     goThisMonth,
     formOpen,
     editing,
+    onBlurField,
     formDraft,
     choiceState,
     choiceOptions,

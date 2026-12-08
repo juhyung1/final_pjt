@@ -116,7 +116,9 @@ const interestHint = useInterestRoleHint(
             <BaseEmpty
               v-if="items.length === 0 && !loading && !hasFilter"
               message="등록된 공고가 아직 없어요."
-            />
+            >
+              <BaseButton variant="secondary" to="/jobs">직무 둘러보기</BaseButton>
+            </BaseEmpty>
             <BaseEmpty
               v-else-if="items.length === 0 && !loading"
               title="조건에 맞는 공고가 없어요"

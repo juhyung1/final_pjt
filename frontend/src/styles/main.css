@@ -422,3 +422,11 @@
     transition: transform var(--transition-duration-base) var(--ease-out-soft);
   }
 }
+
+/*
+ * 모바일 하단 고정 버튼 줄(BaseStickyActions): 아이폰 홈 막대(safe-area)만큼 아래 여백을 더한다.
+ * env() 는 index.html 의 viewport-fit=cover 가 있어야 0 이 아닌 값이 된다.
+ */
+@utility pb-safe-bar {
+  padding-bottom: calc(var(--ds-spacing) * 3 + env(safe-area-inset-bottom));
+}

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { COMMENT_MAX, isEdited } from '@/api/posts'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import PostAuthor from '@/components/community/PostAuthor.vue'
+import { submitOnShortcut } from '@/utils/formShortcut'
 import type { PostComment } from '@/types/community'
 
 // S-24 댓글 한 건: 연한 파란 바탕 칸에 작성자(멘토 칩)와 본문. 본인 댓글(mine)만 오른쪽 위에 수정·삭제가 보이고,
@@ -32,6 +34,7 @@ defineEmits<{
       <div class="flex min-w-0 flex-wrap items-center gap-x-2 text-label text-text-muted">
         <PostAuthor class="font-bold" :author="comment.author" />
         <BaseChip v-if="comment.anonymousPostAuthor" tone="primary" shape="pill">글쓴이</BaseChip>
+        <BaseRelativeTime :value="comment.createdAt" />
         <span v-if="isEdited(comment)">(수정됨)</span>
       </div>
       <div v-if="comment.mine && !isEditing" class="flex gap-2">
@@ -53,7 +56,9 @@ defineEmits<{
           aria-label="댓글 수정"
           rows="3"
           :maxlength="COMMENT_MAX"
+          :counter="COMMENT_MAX"
           :error="error"
+          @keydown="submitOnShortcut"
         />
       </div>
       <div class="flex gap-2">

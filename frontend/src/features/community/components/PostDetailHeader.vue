@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { boardLabel, isEdited } from '@/api/posts'
-import { monthDayOf } from '@/utils/shortDate'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import PostAuthor from '@/components/community/PostAuthor.vue'
 import type { Post } from '@/types/community'
 
@@ -25,7 +25,7 @@ defineEmits<{ (e: 'edit'): void; (e: 'delete'): void }>()
     <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label text-text-muted">
       <PostAuthor :author="post.author" tone="link" />
       <span aria-hidden="true">·</span>
-      <time :datetime="post.createdAt ?? undefined">{{ monthDayOf(post.createdAt) }}</time>
+      <BaseRelativeTime :value="post.createdAt" />
       <span v-if="isEdited(post)">(수정됨)</span>
       <span aria-hidden="true">·</span>
       <span>댓글 {{ commentCount }}</span>

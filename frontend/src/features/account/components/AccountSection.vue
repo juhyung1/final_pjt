@@ -20,7 +20,14 @@ defineEmits<{ (e: 'save'): void }>()
 <template>
   <BaseCard radius="lg" gap="md" title="내 정보" as="form" @submit.prevent="$emit('save')">
     <BaseInput :model-value="account.loginId" label="아이디" disabled />
-    <BaseInput v-model="account.nickname" label="닉네임" required maxlength="50" />
+    <BaseInput
+      v-model="account.nickname"
+      label="닉네임"
+      autocomplete="nickname"
+      enterkeyhint="done"
+      required
+      maxlength="50"
+    />
     <div class="flex items-center justify-between gap-3">
       <p v-if="saved" class="text-label font-bold text-success-600" role="status">저장했어요</p>
       <span v-else />

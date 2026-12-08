@@ -38,6 +38,7 @@ const { form, profile, registered } = signup
         :form-error="signup.formError.value"
         :field-errors="signup.fieldErrors.value"
         @check="signup.checkId"
+        @blur="signup.onBlur"
         @submit="signup.submit"
       />
     </BaseCard>

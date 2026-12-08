@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AiStatus from '@/components/ai/AiStatus.vue'
+import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseIcon from '@/components/common/BaseIcon.vue'
@@ -65,6 +66,7 @@ const { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter } = useP
           v-if="ai.status.value !== 'succeeded'"
           :status="ai.status.value"
           :error="ai.error.value"
+          :stages="AI_STAGES.posting"
           @retry="ai.retry()"
         >
           AI 도우미가 안 돼도 공고 본문과 요구 역량은 그대로 보여 드려요.

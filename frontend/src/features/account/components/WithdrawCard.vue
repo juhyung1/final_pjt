@@ -26,6 +26,7 @@ defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void }>()
       label="비밀번호 확인"
       type="password"
       autocomplete="current-password"
+      enterkeyhint="done"
       placeholder="비밀번호"
       required
       :error="error"

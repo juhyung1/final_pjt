@@ -102,6 +102,7 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
             :saved="saved"
             @submit="retro.save"
             @edit="retro.clearError"
+            @blur="retro.validateField"
           />
         </div>
 

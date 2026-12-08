@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import AiStatus from '@/components/ai/AiStatus.vue'
+import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
@@ -82,7 +83,12 @@ const roleHint = computed(() => {
       <p v-if="roleHint" id="proposal-role-hint" class="text-xs text-text-muted">{{ roleHint }}</p>
     </BaseCard>
 
-    <AiStatus :status="ai.status.value" :error="aiError" @retry="ai.retry()">
+    <AiStatus
+      :status="ai.status.value"
+      :error="aiError"
+      :stages="AI_STAGES.experiment"
+      @retry="ai.retry()"
+    >
       AI 제안이 안 돼도
       <RouterLink class="text-primary-600" :to="writeLink">직접 작성</RouterLink>
       할 수 있어요.

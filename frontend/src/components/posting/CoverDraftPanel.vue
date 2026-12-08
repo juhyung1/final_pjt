@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AiStatus from '@/components/ai/AiStatus.vue'
+import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
@@ -57,6 +58,7 @@ const text = defineModel<string>('text', { required: true })
       v-else-if="status !== 'idle' && status !== 'succeeded'"
       :status="status"
       :error="statusError"
+      :stages="AI_STAGES.coverReview"
       @retry="$emit('retry')"
     >
       자소서 도우미가 안 돼도 공고와 내 경험 기록은 그대로 볼 수 있어요.

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { requirementTypeLabel } from '@/api/postings'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCopyButton from '@/components/common/BaseCopyButton.vue'
 import type { PostingHelper } from '@/types/posting'
 
 // AI 공고 도우미 결과(Figma "AI 공고 도우미" 카드, 간격 16): 한 줄 요약 · 내 공백 역량 N개(노란 칩 + 이유) · 예상 면접 질문(연한 카드, Q. 굵게 +
@@ -61,7 +62,13 @@ const LABEL = 'text-xs font-semibold text-text-muted'
     </section>
 
     <section class="flex flex-col gap-2" aria-labelledby="helper-questions">
-      <h3 id="helper-questions" :class="LABEL">예상 면접 질문</h3>
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="helper-questions" :class="LABEL">예상 면접 질문</h3>
+        <BaseCopyButton
+          :text="helper.questions.map((q) => `Q. ${q.question}`).join('\n')"
+          aria-label="예상 면접 질문 복사"
+        />
+      </div>
       <ul class="flex flex-col gap-2.5">
         <li
           v-for="(q, i) in helper.questions"

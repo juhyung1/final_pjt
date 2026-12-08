@@ -34,6 +34,7 @@ function choose(skill: Skill) {
       v-model="query"
       label="기술"
       type="search"
+      enterkeyhint="search"
       autocomplete="off"
       placeholder="기술 검색 (예: Docker)"
       :aria-controls="listId"

@@ -9,6 +9,12 @@ import { useToast } from '../composables/useToast'
 const { toast, hideToast } = useToast()
 const router = useRouter()
 
+function runAction() {
+  const action = toast.value?.action
+  hideToast()
+  action?.onClick()
+}
+
 function openTarget() {
   const to = toast.value?.to
   hideToast()
@@ -36,6 +42,14 @@ function openTarget() {
           <p class="text-body-md font-bold text-ink">{{ toast.title }}</p>
           <p v-if="toast.description" class="text-xs text-ink-soft">{{ toast.description }}</p>
         </div>
+        <button
+          v-if="toast.action"
+          type="button"
+          class="shrink-0 text-label font-semibold text-primary-600"
+          @click="runAction"
+        >
+          {{ toast.action.label }}
+        </button>
         <button
           v-if="toast.to"
           type="button"

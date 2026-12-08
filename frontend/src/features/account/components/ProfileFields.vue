@@ -22,6 +22,8 @@ const model = defineModel<ProfileForm>({ required: true })
     :label="unitInLabel ? '주당 가용 시간 (분)' : '주당 가용 시간'"
     :suffix="unitInLabel ? '' : '분'"
     type="number"
+    inputmode="numeric"
+    enterkeyhint="next"
     min="0"
   />
   <BaseSelect v-model="model.exploreGoal" label="탐색 목표">

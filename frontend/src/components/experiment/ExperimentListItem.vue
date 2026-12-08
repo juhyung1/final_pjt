@@ -4,6 +4,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import { statusInfo } from '@/api/experiments'
 import BaseButton from '@/components/common/BaseButton.vue'
 import type { Experiment } from '@/types/experiment'
+import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { markViewTransition, viewTransitionName } from '@/composables/useViewTransition'
 import { experimentSummary } from '@/utils/experimentSummary'
 
@@ -24,6 +25,9 @@ function onOpen(e: MouseEvent) {
     'ExperimentDetail',
   )
 }
+
+// 마우스를 올리거나 초점이 들어오면 상세 화면 코드를 미리 받아 둔다
+const { prefetch } = useRoutePrefetch()
 
 const detail = computed<RouteLocationRaw>(() => ({
   name: 'ExperimentDetail',
@@ -48,6 +52,8 @@ const action = computed(() => {
   <article
     class="flex flex-col items-start gap-6 rounded-lg border border-border bg-neutral-0 p-6 transition duration-fast ease-out-soft hover:-translate-y-0.5 hover:shadow-sm sm:flex-row sm:items-center"
     @click.capture="onOpen"
+    @mouseenter="prefetch(detail)"
+    @focusin="prefetch(detail)"
   >
     <span class="shrink-0 rounded-md bg-primary-50 p-3 text-body-md font-bold text-primary-800">
       {{ statusInfo(item.status).label }}

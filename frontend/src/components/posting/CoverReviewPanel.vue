@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
+import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BaseCopyButton from '@/components/common/BaseCopyButton.vue'
 import {
   NO_SKIPS,
   skipClaim,
@@ -48,6 +50,7 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
       v-else-if="status !== 'idle' && status !== 'succeeded'"
       :status="status"
       :error="statusError"
+      :stages="AI_STAGES.coverReview"
       @retry="$emit('retry')"
     >
       첨삭이 안 돼도 쓴 글은 그대로 남아 있어요.
@@ -103,13 +106,16 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
       >
         <BaseChip tone="primary" shape="pill">제안</BaseChip>
         <p class="text-sm break-words text-ink">{{ suggestion }}</p>
-        <BaseButton
-          variant="ghost"
-          size="sm"
-          @click="dismissals = skipClaim(dismissals, suggestions, i)"
-        >
-          무시
-        </BaseButton>
+        <div class="flex items-center gap-3">
+          <BaseCopyButton :text="suggestion" :aria-label="`제안 ${i + 1} 복사`" />
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            @click="dismissals = skipClaim(dismissals, suggestions, i)"
+          >
+            무시
+          </BaseButton>
+        </div>
       </BaseCard>
     </template>
   </section>

@@ -129,6 +129,7 @@ const NOTICES = {
       :field-errors="page.fieldErrors.value"
       @submit="page.onSubmit"
       @edit="page.onEdit"
+      @blur="page.onBlurField"
     />
 
     <BaseConfirm

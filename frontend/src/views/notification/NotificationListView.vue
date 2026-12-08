@@ -62,7 +62,9 @@ async function onOpen(item: NotificationItem) {
     <BaseEmpty
       v-else-if="items.length === 0"
       message="새 알림이 없어요. 팀 피드백, 댓글, 마감 소식이 오면 여기에 알려 드려요."
-    />
+    >
+      <BaseButton variant="secondary" to="/">홈으로 가기</BaseButton>
+    </BaseEmpty>
 
     <section v-for="group in groups" :key="group.period" class="flex flex-col gap-2">
       <h2 class="text-sm text-text-muted">{{ group.period }}</h2>

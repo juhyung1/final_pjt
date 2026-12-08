@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { cn } from '@/utils/cn'
+import { counterAnnouncement, counterState } from '@/utils/charCounter'
 import { controlClass, describedByIds } from '@/utils/field'
 import BaseField from './BaseField.vue'
 
@@ -12,13 +13,22 @@ interface Props {
   error?: string
   hint?: string
   required?: boolean
+  counter?: number // 글자 수 제한. 주면 입력칸 아래에 "312 / 1000" 을 보인다(90% 부터 주의색, 넘으면 위험색)
 }
 
-const { label = '', error = '', hint = '', required = false } = defineProps<Props>()
+const { label = '', error = '', hint = '', required = false, counter = 0 } = defineProps<Props>()
 const model = defineModel<string>({ default: '' })
 
 const id = useId()
 const describedBy = computed(() => describedByIds(id, error, hint))
+
+// 글자 수 표시는 화면용(aria-hidden)이고, 낭독기에는 상태가 바뀌는 순간(90% 도달·초과·되돌아옴)에만 한 번 알린다.
+const length = computed(() => model.value.length)
+const state = computed(() => counterState(length.value, counter))
+const announcement = ref('')
+watch(state, () => {
+  announcement.value = counterAnnouncement(length.value, counter)
+})
 </script>
 
 <template>
@@ -32,5 +42,20 @@ const describedBy = computed(() => describedByIds(id, error, hint))
       :aria-describedby="describedBy"
       v-bind="$attrs"
     ></textarea>
+    <template v-if="counter > 0">
+      <p
+        :class="
+          cn(
+            'text-right text-xs text-text-muted',
+            state === 'warn' && 'text-warning-600',
+            state === 'over' && 'text-danger-600',
+          )
+        "
+        aria-hidden="true"
+      >
+        {{ length.toLocaleString('ko-KR') }} / {{ counter.toLocaleString('ko-KR') }}
+      </p>
+      <span class="sr-only" aria-live="polite">{{ announcement }}</span>
+    </template>
   </BaseField>
 </template>

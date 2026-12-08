@@ -12,6 +12,8 @@ export interface ToastMessage {
   icon?: IconName
   /** 'content' 면 본문 위쪽(상단바 바로 아래, 공개 프로필의 "이미 팔로우한 회원이에요"), 기본은 알림 토스트 위치 */
   placement?: 'default' | 'content'
+  /** 있으면 토스트에 버튼이 붙어 누르면 onClick 을 부르고 토스트를 닫는다("다시 시도") */
+  action?: { label: string; onClick: () => void }
 }
 
 const SHOW_MS = 6000

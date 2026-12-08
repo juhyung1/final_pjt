@@ -27,6 +27,8 @@ const keyword = defineModel<string>({ default: '' })
       <BaseInput
         v-model="keyword"
         type="search"
+        enterkeyhint="search"
+        autocomplete="off"
         :aria-label="label"
         :placeholder="placeholder"
         :maxlength="maxlength"

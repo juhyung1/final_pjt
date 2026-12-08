@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { isViewTransitioning } from '@/composables/useViewTransition'
 import { signalRouteReady } from '@/router/scrollBehavior'
@@ -8,20 +8,24 @@ import { useAuthStore } from '@/stores/auth'
 import AssistantWidget from '@/features/assistant/components/AssistantWidget.vue'
 import NotificationToast from '@/features/notification/components/NotificationToast.vue'
 import { cn } from '@/utils/cn'
+import AppBackToTop from './AppBackToTop.vue'
 import AppFooter from './AppFooter.vue'
 import AppHeader from './AppHeader.vue'
 import AppMobileTabBar from './AppMobileTabBar.vue'
+import AppOfflineBanner from './AppOfflineBanner.vue'
 
 // meta.layout 'landing'(WF01)은 자기 헤더·푸터를 그리므로 공통 상단바·하단을 빼고 화면만 보여 준다.
 // 로그인한 회원에게는 AI 도우미 열기 버튼(오른쪽 아래), 알림 토스트(오른쪽 위), 모바일 하단 탭바를 더 붙인다.
 const route = useRoute()
 const auth = useAuthStore()
 
+// meta.stickyBar 인 화면(긴 폼)은 제출 버튼 줄(BaseStickyActions)이 모바일 화면 아래에 붙으므로 하단 탭바를 숨긴다.
+const hasTabBar = computed(() => auth.isLoggedIn && route.meta.stickyBar !== true)
 // 하단 탭바(fixed, h-16)에 키보드 포커스가 가려지지 않게 한다(WCAG 2.4.11).
-// 스크롤하는 쪽은 문서(html)라서 scroll-padding 을 html 에 줘야 하고, 본문 pb-16 과 같은 조건(모바일·로그인)으로 켠다.
+// 스크롤하는 쪽은 문서(html)라서 scroll-padding 을 html 에 줘야 하고, 본문 pb-16 과 같은 조건(모바일·로그인·탭바가 보이는 화면)으로 켠다.
 const TAB_BAR_SCROLL_PADDING = 'max-md:scroll-pb-16'
 watchEffect(() => {
-  document.documentElement.classList.toggle(TAB_BAR_SCROLL_PADDING, auth.isLoggedIn)
+  document.documentElement.classList.toggle(TAB_BAR_SCROLL_PADDING, hasTabBar.value)
 })
 onBeforeUnmount(() => document.documentElement.classList.remove(TAB_BAR_SCROLL_PADDING))
 
@@ -33,6 +37,7 @@ function onRouteEntered() {
 </script>
 
 <template>
+  <AppOfflineBanner />
   <RouterView v-if="route.meta.layout === 'landing'" v-slot="{ Component }">
     <Transition
       name="fade-fast"
@@ -42,7 +47,7 @@ function onRouteEntered() {
       ><component :is="Component"
     /></Transition>
   </RouterView>
-  <div v-else :class="cn('flex min-h-screen flex-col', auth.isLoggedIn && 'max-md:pb-16')">
+  <div v-else :class="cn('flex min-h-screen flex-col', hasTabBar && 'max-md:pb-16')">
     <a
       href="#main"
       class="absolute -top-25 left-2 z-toast rounded-md bg-white px-3 py-2 text-sm font-semibold text-primary-600 focus:top-2"
@@ -77,8 +82,9 @@ function onRouteEntered() {
       </main>
     </div>
     <AppFooter />
+    <AppBackToTop />
     <template v-if="auth.isLoggedIn">
-      <AppMobileTabBar />
+      <AppMobileTabBar v-if="hasTabBar" />
       <AssistantWidget />
       <NotificationToast />
     </template>

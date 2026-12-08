@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import AiWaitStages from './AiWaitStages.vue'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import { cn } from '@/utils/cn'
 
@@ -12,9 +13,11 @@ import { cn } from '@/utils/cn'
 interface Props {
   status: AiJobStatus
   error?: AiJobError | null
+  /** 주면 요청 중 3초 뒤부터 이 문구들을 띠 아래에 차례로 보여 준다(AiWaitStages, 시간 기반 안내) */
+  stages?: readonly string[]
 }
 
-const { status, error = null } = defineProps<Props>()
+const { status, error = null, stages = undefined } = defineProps<Props>()
 
 defineEmits<{ (e: 'retry'): void }>()
 
@@ -92,6 +95,7 @@ const CHIP_TONES = {
         다시 시도
       </BaseButton>
     </div>
+    <AiWaitStages v-if="view.busy && stages?.length" :stages="stages" />
     <p v-if="view.retry" class="text-xs text-ink-muted">
       <slot>AI 분석이 안 돼도 규칙 점수는 그대로 보여 드려요.</slot>
     </p>

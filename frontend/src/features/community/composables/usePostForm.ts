@@ -3,7 +3,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { fieldErrorMap, toApiError } from '@/api/http'
 import { listExperiments } from '@/api/experiments'
 import { listJobRoles } from '@/api/jobRoles'
+import { useBlurValidation } from '@/composables/useBlurValidation'
 import { useDraft } from '@/composables/useDraft'
+import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import { useAuthStore } from '@/stores/auth'
 import { draftKey } from '@/utils/draft'
 import {
@@ -71,6 +73,17 @@ export function usePostForm() {
     serverUpdatedAt: () => serverUpdatedAt,
   })
   const errors = ref<PostFormErrors>({})
+  // 칸을 벗어나면 그 칸의 오류를 보이고, 오류가 보이는 칸은 고치는 즉시 지운다(composables/useBlurValidation.ts)
+  const validation = useBlurValidation({
+    values: () => ({
+      boardType: form.value.boardType,
+      jobRoleId: form.value.jobRoleId,
+      title: form.value.title,
+      body: form.value.body,
+    }),
+    validate: () => validatePost(form.value),
+    errors,
+  })
   const formError = ref('')
   const saving = ref(false)
 
@@ -201,7 +214,10 @@ export function usePostForm() {
     const mySeq = initSeq
     formError.value = ''
     errors.value = validatePost(form.value)
-    if (Object.keys(errors.value).length) return
+    if (Object.keys(errors.value).length) {
+      void focusFirstInvalid()
+      return
+    }
     saving.value = true
     try {
       const postId = editId.value
@@ -221,6 +237,7 @@ export function usePostForm() {
       else if (err.code === 'POST_NOT_FOUND')
         formError.value = '글을 찾을 수 없어요. 이미 지워졌을 수 있어요.'
       else formError.value = err.message
+      void focusFirstInvalid()
     } finally {
       saving.value = false
     }
@@ -249,6 +266,7 @@ export function usePostForm() {
     roles,
     experimentOptions,
     init,
+    onBlur: validation.onBlur,
     draftRestored: draft.restored,
     discardDraft: draft.discard,
     onExperimentChange,

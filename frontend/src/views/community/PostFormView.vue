@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
+import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import DraftNotice from '@/components/common/DraftNotice.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -51,18 +52,19 @@ const { importPicks } = retro
           :is-saving="saving"
           :roles="post.roles.value"
           :errors="errors"
+          @blur="post.onBlur"
         />
 
         <p v-if="formError" class="w-full text-sm text-danger-ink" role="alert">
           {{ formError }}
         </p>
 
-        <div class="flex justify-end gap-2">
+        <BaseStickyActions>
           <BaseButton variant="secondary" :disabled="saving" @click="post.cancel">취소</BaseButton>
           <BaseButton type="submit" :loading="saving" loading-text="저장 중…">{{
             post.isEdit.value ? '수정' : '등록'
           }}</BaseButton>
-        </div>
+        </BaseStickyActions>
       </BaseCard>
 
       <RetroImportPanel
