@@ -201,6 +201,7 @@ erDiagram
   job_role ||--o{ ai_job : "실험 제안 대상 직무"
   job_posting ||--o{ ai_job : "추출 대상 공고"
   experience ||--o{ ai_job : "역량 추천 대상 경험(FK 없음, SKILL_TAG)"
+  experiment ||--o{ ai_job : "회고 대상 실험(FK 없음, RETRO)"
   experience ||--o{ skill_tag_suggestion : "추천 받음"
   ai_job ||--o{ skill_tag_suggestion : "추천을 만든 작업"
   competency ||--o{ skill_tag_suggestion : "추천된 역량"
@@ -243,6 +244,7 @@ erDiagram
     bigint job_role_id FK "NULL 허용, EXPERIMENT"
     bigint posting_id FK "NULL 허용, EXTRACT"
     bigint experience_id "NULL 허용, SKILL_TAG 대상 경험, FK 없음, 인덱스 idx_ai_job_experience"
+    bigint experiment_id "NULL 허용, RETRO 대상 실험, FK 없음"
     varchar feature "BRIEFING·EXPERIMENT·RETRO·EXTRACT·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·SKILL_TAG"
     varchar status "PENDING·RUNNING·SUCCEEDED·FAILED"
     varchar input_hash
@@ -287,6 +289,7 @@ erDiagram
 erDiagram
   ai_job ||--o{ experiment_proposal : "AI 제안"
   users ||--o{ experiment_proposal : "받음"
+  job_role ||--o{ experiment_proposal : "제안 대상 직무"
   experiment_proposal ||--o| experiment : "수락"
   users ||--o{ experiment : "소유"
   job_role ||--o{ experiment : "목표 직무"
@@ -640,6 +643,7 @@ erDiagram
 | JL15 share_link, JL16 oauth_account·evidence_link 3개 추가 (WD-01) | 멘토 읽기 전용 공유와 GitHub 연결. 설계는 [JL15·JL16 설계 2.5·3.7](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md). share_link는 token_hash(SHA-256)만 저장하고, oauth_account에는 토큰 칸이 없다. 운영 DB는 `backend/migrations/2026-12-05-jl15-jl16-tables.sql`. 12/05 |
 | 알림 notification 추가 (WD-01) | 피드백·팀 합류·댓글·팔로우·AI 작업 완료 알림. 이벤트 리스너가 커밋 뒤에 만든다. dedupe_key는 마감 D-1 스케줄러 중복 방지용. 운영 DB는 `backend/migrations/2026-12-06-notification.sql`. 변경 기록은 [알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md) (12/04) |
 | skill_tag_suggestion 추가, ai_job.experience_id 추가 (WD-01) | 경험→역량 추천(B1)을 저장하고 수락·거절을 기록한다. experience_id는 FK 없이 SKILL_TAG 작업의 대상 경험을 가리킨다. 변경 기록은 [역량 추천](inji0212/changes/2026-12-07-WD-01-역량-추천.md), 운영 DB는 `backend/migrations/2026-12-07-skill-tag-suggestion.sql` (12/07) |
+| ai_job.experiment_id 추가 (WD-01) | 알림에서 AI 화면(RETRO)으로 이동하려고 RETRO 작업의 대상 실험을 담는다. experience_id처럼 FK는 없다. 12/07 이전 RETRO 행은 NULL. 운영 DB는 `backend/migrations/2026-12-07-ai-job-experiment-id.sql` (12/07) |
 | JL19 application, JL20 user_schedule 2개 추가 (WD-03) | 지원 상태 관리와 내 일정. ⑧에 그렸고 12/05에 만들었다. status·type은 DB CHECK 없이 서버가 검사한다. 공고 FK는 ON DELETE 없음. 탈퇴 삭제는 12/05에 구현(`WithdrawalService`), 마감 D-1 알림은 이인지 담당. 운영 DB는 `backend/migrations/2026-12-05-application-user-schedule.sql`. 12/04 이인지 제안·유예린 결정 |
 
 ## 여유 시 테이블 (지금은 만들지 않음)
