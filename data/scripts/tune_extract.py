@@ -209,17 +209,19 @@ def summary_row(d):
             "ms": d.get("latencyMs")}
 
 
-def report(version, root=OUT):
+def report(version, root=OUT, directory=None):
     """버전의 결과 파일을 모아 자동 지표를 낸다. 정답 라벨이 없으므로 F1 이 아니라 품질 신호다.
+    directory 를 주면 root/version 대신 그 폴더를 읽고 쓴다 (--out-dir).
 
     - 본문에 없는 기술: 기술 이름(공백·점·하이픈 무시)이 본문 어디에도 없다 → 지어냈거나 knownSkills 를 베꼈을 가능성
     - 인용에 없는 기술: 기술 이름이 인용 문장에 없다 → 근거 문장을 잘못 골랐을 가능성 (한글 표기 등 정규화 때문일 수도 있다)
     """
+    directory = directory or root / version
     csv.field_size_limit(10 ** 8)
     bodies = {p["id"]: p["body"][:MAX_BODY] for p in csv.DictReader(POSTINGS.open(encoding="utf-8"))}
     total = {"postings": 0, "failed": 0, "kept": 0, "dropped": {}, "types": {t: 0 for t in sorted(TYPES)},
              "skills": 0, "skillNotInBody": [], "skillNotInQuote": 0, "movedQuotes": 0, "tokens": 0}
-    for f in sorted((root / version).glob("[0-9]*.json"), key=lambda x: int(x.stem)):
+    for f in sorted(directory.glob("[0-9]*.json"), key=lambda x: int(x.stem)):
         d = json.loads(f.read_text(encoding="utf-8"))
         total["postings"] += 1
         total["tokens"] += d["usage"].get("total_tokens", 0)
@@ -239,7 +241,7 @@ def report(version, root=OUT):
                 if norm(k["skill"]) not in norm(k["quote"]):
                     total["skillNotInQuote"] += 1
     print(json.dumps(total, ensure_ascii=False, indent=1))
-    (root / version / "report.json").write_text(json.dumps(total, ensure_ascii=False, indent=2), encoding="utf-8")
+    (directory / "report.json").write_text(json.dumps(total, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def main():
@@ -250,12 +252,17 @@ def main():
                         help="평가용(EVAL)은 최종 평가 때만, --final-eval 과 함께")
     parser.add_argument("--final-eval", action="store_true", help="평가용 실행 확인 (정답 확정 뒤, 프롬프트 고정 후 한 번)")
     parser.add_argument("--report", metavar="VERSION", help="호출하지 않고 그 버전 결과의 자동 지표만 낸다")
+    parser.add_argument("--out-dir", type=Path, metavar="DIR",
+                        help="결과를 <버전> 하위 폴더 대신 이 폴더에 바로 쓴다 (공식 평가 반복 실행용, run_extract_final_eval.py). "
+                             "결과 파일이 이미 있으면 --skip-existing 없이는 거부한다")
     args = parser.parse_args()
     if args.split == "EVAL" and not args.final_eval:
         parser.error("평가용(EVAL)은 최종 평가 때만 돌린다. 맞으면 --final-eval 을 함께 준다")
     if args.report:
-        report(args.report, OUT_EVAL if args.split == "EVAL" else OUT)
+        report(args.report, OUT_EVAL if args.split == "EVAL" else OUT, args.out_dir)
         return
+    if args.out_dir and args.out_dir.exists() and not args.skip_existing and any(args.out_dir.glob("[0-9]*.json")):
+        parser.error(f"{args.out_dir} 에 결과 파일이 이미 있다. 덮어쓰지 않는다 (다른 폴더를 주거나 --skip-existing)")
 
     key = read_env_key()
     version, system = read_prompt()
@@ -267,7 +274,7 @@ def main():
         wanted = set(args.ids.split(","))
         postings = [p for p in postings if p["id"] in wanted]
 
-    out = (OUT_EVAL if args.split == "EVAL" else OUT) / version
+    out = args.out_dir or (OUT_EVAL if args.split == "EVAL" else OUT) / version
     out.mkdir(parents=True, exist_ok=True)
     known_skills, summary = [], []
     for p in postings:

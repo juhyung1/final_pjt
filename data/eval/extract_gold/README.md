@@ -50,6 +50,8 @@
 3. 채점: `python -X utf8 data/scripts/eval_extract.py --pred data/eval/extract_eval/<버전> --baseline --out data/eval/extract_eval/<버전>/score.json`
 4. 05 문서 5.3 표·혼동행렬·실패 사례 채우기
 
+공식 실행(12/17~19)은 2~3을 한 번에 하는 `python -X utf8 data/scripts/run_extract_final_eval.py --final-eval`로 한다. 날짜 붙인 새 폴더 `data/eval/extract_eval/<버전>-final-<날짜>/run1~3`에 3회 추출·채점하고 `summary.json`·`summary.md`에 평균 ± 표준편차를 쓴다(12/05 `extract-v5/`는 덮어쓰지 않고, 폴더가 있으면 거부). 호출 없이 명령만 보려면 `--dry-run`. 설계: [변경 기록](../../../docs/juhyung1/changes/2026-12-08-추출-공식-평가-실행-준비.md)
+
 사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다 (평가용 정답에서 만들면 누설). 같은 기술의 다른 표기(`Spring Boot`·`스프링부트`)도 모두 남겨 본문에서 찾고, 찾은 뒤 `aliases.csv`로 합친다 (Codex PR #60 지적: 첫 표기만 남기면 사전 매칭 재현율이 낮게 나온다).
 
 연습 (12/03): 조정용 공고 10건으로 1~3을 가짜 라벨로 돌려 봤다. `--collect --sheets-dir <폴더> --gold-dir <폴더>`, `eval_extract.py --gold-dir <폴더> --rehearsal`로 실제 정답 폴더와 섞이지 않게 하고, 연습 정답에 평가용 공고가 있으면 멈춘다.
