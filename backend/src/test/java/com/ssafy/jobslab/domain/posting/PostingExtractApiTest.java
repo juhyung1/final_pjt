@@ -204,6 +204,24 @@ class PostingExtractApiTest {
 	}
 
 	@Test
+	void 캐시가_맞아도_허용_목록_이름은_지금_사전으로_다시_더한다() throws Exception {
+		answer("""
+				{"requirements": [{"competencyId": 1, "skill": "Spring Boot", "requirementType": "REQUIRED",
+				  "quote": "Java와 Spring Boot 기반 서버 개발 경험 3년 이상"}]}""");
+		extract(posting, "k1").andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		// 처음에는 사전에 Java 가 없어 더해지지 않았다
+		assertThat(jdbc.queryForList("SELECT s.name FROM posting_requirement r JOIN skill s ON s.id = r.skill_id"
+				+ " WHERE r.posting_id = ?", String.class, posting)).containsExactly("Spring Boot");
+
+		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (1, 'Java')");
+		extract(posting, "k2").andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.result.requirements[?(@.skill == 'Java')].source").value("allowlist"));
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyString(), anyDouble()); // 두 번째는 캐시
+		assertThat(jdbc.queryForList("SELECT s.name || '' FROM posting_requirement r JOIN skill s ON s.id = r.skill_id"
+				+ " WHERE r.posting_id = ? ORDER BY s.name", String.class, posting)).containsExactly("Java", "Spring Boot");
+	}
+
+	@Test
 	void 글자가_더_붙은_이름은_다른_기술로_새로_만든다() throws Exception {
 		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (1, 'Java')");
 		answer("""

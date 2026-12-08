@@ -135,6 +135,22 @@ class ExtractPostProcessorTest {
 	}
 
 	@Test
+	void 더한_항목만_빼면_AI_항목은_남고_다시_더하면_지금_사전을_따른다() {
+		ValidationResult stored = run(ai("Spring Boot"), "Kafka", "Java");
+		assertThat(names(stored)).containsExactly("Spring Boot", "Kafka", "Java");
+		assertThat(items(stored).get(1).get("source")).isEqualTo("allowlist");
+		assertThat(items(stored).get(0)).doesNotContainKey("source");
+
+		ValidationResult stripped = ExtractPostProcessor.withoutAdded(stored);
+		assertThat(names(stripped)).containsExactly("Spring Boot");
+		// 사전에서 Kafka 가 빠졌다고 보면 다시 더할 때 Java 만 더해진다
+		SkillLookup noKafka = name -> name.equals("Kafka") ? Optional.empty() : LOOKUP.find(name);
+		ValidationResult again = ExtractPostProcessor.addAllowListItems(stripped, BODY, List.of("Kafka", "Java"),
+				COMPETENCIES, noKafka);
+		assertThat(names(again)).containsExactly("Spring Boot", "Java");
+	}
+
+	@Test
 	void 검증에_실패한_결과는_그대로_돌려준다() {
 		ValidationResult fail = ValidationResult.fail("NO_VALID_REQUIREMENT");
 		assertThat(run(fail, "Kafka")).isSameAs(fail);

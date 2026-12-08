@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 class ExtractAllowListTest {
 
 	@Test
-	void 리소스를_읽어_주석과_빈_줄을_뺀_이름_100개를_준다() {
+	void 리소스를_읽어_주석과_빈_줄을_뺀_이름_67개를_준다() {
 		List<String> names = new ExtractAllowList().names();
-		assertThat(names).hasSize(100).doesNotContain("").allSatisfy(n -> assertThat(n).doesNotStartWith("#"));
-		assertThat(names).contains("Spring Boot", "Kafka", "JS", "뷰", "k8s").doesNotHaveDuplicates();
+		assertThat(names).hasSize(67).doesNotContain("").allSatisfy(n -> assertThat(n).doesNotStartWith("#"));
+		assertThat(names).contains("Spring Boot", "Kafka", "k8s").doesNotContain("Vue", "WebSocket", "JS").doesNotHaveDuplicates();
 	}
 
 	@Test

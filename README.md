@@ -195,6 +195,9 @@ flowchart LR
 | 커리어넷 API 키 | `CAREERNET_API_KEY` |
 | 생성형 AI API 키 (SSAFY GMS) | `AI_API_KEY` |
 | 생성형 AI 주소·모델 (선택, 기본값 있음) | `AI_BASE_URL`, `AI_MODEL` |
+| 공고 추출만 쓰는 모델·temperature (선택, 기본값 `gpt-4o-mini`·`0`) | `AI_EXTRACT_MODEL`, `AI_EXTRACT_TEMPERATURE` |
+| 커리어넷 직무 설명 받기 (선택, 기본 `false`. 처음 한 번만 `true`) | `CAREERNET_SYNC_ON_STARTUP` |
+| GitHub 계정 연결 OAuth (셋 중 하나라도 비면 연결 버튼이 꺼진다) | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` |
 
 - 키 값은 키 담당(임주형)에게 Mattermost 개인 메시지로 받는다. 채널·문서·커밋에는 붙이지 않는다.
 - 키가 비어 있어도 서버는 뜬다. 비어 있는 키 이름이 시작 로그에 WARN으로 나온다.

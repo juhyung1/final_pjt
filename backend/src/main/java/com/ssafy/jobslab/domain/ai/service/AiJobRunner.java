@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -12,6 +13,7 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
+import java.util.function.UnaryOperator;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -195,11 +197,21 @@ public class AiJobRunner {
 		ExtractPrompt.Input input = extractPrompt.build(job.postingId());
 		ExtractPostProcessor.SkillLookup lookup = name -> aiJobMapper.findSkillIdByName(name).map(
 				id -> new ExtractPostProcessor.SkillRef(id, aiJobMapper.findSkillCompetencyId(id).orElse(null)));
+		// 캐시에는 후처리를 거친 결과가 들어가지만 그 결과는 기술 사전의 그때 상태에 의존한다. 캐시가 맞으면 더한 항목만 빼고 지금 사전으로 다시 더한다.
+		UnaryOperator<String> refreshCached = cached -> {
+			@SuppressWarnings("unchecked")
+			Map<String, Object> body = objectMapper.readValue(cached, LinkedHashMap.class);
+			ValidationResult refreshed = ExtractPostProcessor.addAllowListItems(
+					ExtractPostProcessor.withoutAdded(new ValidationResult(body, null)), input.body(),
+					extractAllowList.names(), input.competencyIds(), lookup);
+			return objectMapper.writeValueAsString(refreshed.body());
+		};
 		execute(job, new Call(ExtractPrompt.VERSION, ExtractPrompt.SYSTEM, null,
 				input.postingId() + "\n" + input.inputJson(), input.userPrompt(),
 				content -> ExtractPostProcessor.addAllowListItems(ExtractValidator.validate(objectMapper, content, input),
 						input.body(), extractAllowList.names(), input.competencyIds(), lookup),
-				EXTRACT_RETRY_HINT, null, null, properties.extractModel(), properties.extractTemperature()));
+				EXTRACT_RETRY_HINT, null, null, properties.extractModel(), properties.extractTemperature(),
+				refreshCached));
 	}
 
 	static final String EVIDENCE_RETRY_HINT = "근거 id 는 <data> 안의 id 만 쓰고, 출력 모양과 규칙을 지켜 다시 써라.";
@@ -225,27 +237,27 @@ public class AiJobRunner {
 	 */
 	private record Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 			Function<String, ValidationResult> validator, String retryHint, Integer maxTokens, Integer sourceRevision,
-			String model, Double temperature) {
+			String model, Double temperature, UnaryOperator<String> refreshCached) {
 
 		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 				Function<String, ValidationResult> validator) {
-			this(version, system, analysisId, hashSource, userPrompt, validator, EVIDENCE_RETRY_HINT, null, null, null, null);
+			this(version, system, analysisId, hashSource, userPrompt, validator, EVIDENCE_RETRY_HINT, null, null, null, null, null);
 		}
 
 		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 				Function<String, ValidationResult> validator, String retryHint) {
-			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, null, null, null, null);
+			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, null, null, null, null, null);
 		}
 
 		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 				Function<String, ValidationResult> validator, String retryHint, Integer maxTokens) {
-			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, maxTokens, null, null, null);
+			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, maxTokens, null, null, null, null);
 		}
 
 		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 				Function<String, ValidationResult> validator, String retryHint, Integer maxTokens, Integer sourceRevision) {
 			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, maxTokens, sourceRevision, null,
-					null);
+					null, null);
 		}
 
 		String modelOr(String defaultModel) {
@@ -266,7 +278,9 @@ public class AiJobRunner {
 			if (call.analysisId() != null) {
 				body.put("analysisId", call.analysisId());
 			}
-			succeed(job, objectMapper.writeValueAsString(body), call.sourceRevision());
+			String cachedBody = objectMapper.writeValueAsString(body);
+			succeed(job, call.refreshCached() == null ? cachedBody : call.refreshCached().apply(cachedBody),
+					call.sourceRevision());
 			log.info("ai_job={} feature={} cache=hit", job.id(), job.feature());
 			return;
 		}

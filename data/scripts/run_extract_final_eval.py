@@ -61,6 +61,15 @@ def cost_of(pred_dir):
             "dropped": sum(r["dropped"] for r in rows), "avgLatencyMs": round(sum(ms) / len(ms)) if ms else None}
 
 
+PROVENANCE_KEYS = ("promptVersion", "model", "temperature", "postProcess", "allowListDigest", "baseUrlHost")
+
+
+def dir_provenance(d):
+    """결과 폴더의 summary.json 과 공고별 결과 파일이 적은 설정 값들 (설정이 섞이면 서로 다른 값이 나온다)."""
+    files = [d / "summary.json", *sorted(d.glob("[0-9]*.json"))]
+    return [tuple(json.loads(f.read_text(encoding="utf-8")).get(k) for k in PROVENANCE_KEYS) for f in files]
+
+
 def run_metrics(score_json, pred_dir):
     """eval_extract.py --out 이 쓴 점수 파일 + 결과 폴더 → 한 run 의 숫자 (공고별 정답·기술명은 가져오지 않는다)."""
     ai = score_json["ai"]
@@ -212,6 +221,23 @@ def run_configs(args):
     print(f"요약: {base / 'summary.md'}")
 
 
+def self_test():
+    """--aggregate-only 의 설정 섞임 검사 (AI 호출 없음)."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        a, b = Path(tmp) / "a", Path(tmp) / "b"
+        for d, model in ((a, "gpt-4o-mini"), (b, "gpt-4o")):
+            d.mkdir()
+            meta = {"promptVersion": "extract-v6", "model": model, "temperature": 0.0, "postProcess": "allowlist-v1",
+                    "allowListDigest": "abc", "baseUrlHost": "gms.ssafy.io"}
+            (d / "summary.json").write_text(json.dumps(meta), encoding="utf-8")
+            (d / "1.json").write_text(json.dumps(meta), encoding="utf-8")
+        assert len(set(dir_provenance(a))) == 1 and len(set(dir_provenance(a) + dir_provenance(b))) == 2  # 모델이 다르면 두 값
+        (a / "2.json").write_text(json.dumps({"promptVersion": "extract-v6", "model": "gpt-4o-mini"}), encoding="utf-8")  # 설정 정보가 빠진 공고 파일
+        assert len(set(dir_provenance(a))) == 2  # 한 폴더 안에서 섞여도 걸린다
+    print("self-test ok")
+
+
 def main():
     parser = argparse.ArgumentParser(description="평가용 20건 공고 추출을 N번 돌려 채점·집계한다")
     parser.add_argument("--final-eval", action="store_true", help="평가용 실행 확인 (정답 확정 뒤, 프롬프트 고정 후). 실제 호출에 필요하다")
@@ -222,8 +248,12 @@ def main():
     parser.add_argument("--resume", action="store_true", help="끊긴 실행을 같은 폴더에서 이어 간다 (있는 파일은 덮어쓰지 않는다)")
     parser.add_argument("--dry-run", action="store_true", help="호출 없이 실행할 명령만 출력")
     parser.add_argument("--aggregate-only", nargs="+", metavar="DIR", help="이미 있는 결과 폴더들을 run 으로 채점·집계만 (AI 호출 없음)")
+    parser.add_argument("--self-test", action="store_true", help="설정 섞임 검사 자체 점검 (AI 호출 없음)")
     parser.add_argument("--summary-dir", help="--aggregate-only 의 요약·점수 저장 폴더 (없어야 한다)")
     args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return
     if args.runs < 1:
         parser.error("--runs 는 1 이상")
     if len(args.date) != 8 or not args.date.isdigit():
@@ -247,13 +277,13 @@ def main():
         for d in dirs:
             if not (d / "summary.json").exists():
                 parser.error(f"{d} 에 summary.json 이 없다 (tune_extract.py 결과 폴더가 아니다)")
-            head = json.loads((d / "summary.json").read_text(encoding="utf-8"))
-            provenance.append((head.get("promptVersion"), head.get("model"), head.get("temperature"), head.get("postProcess"),
-                               head.get("baseUrlHost")))
+            provenance += dir_provenance(d)
         if len(set(provenance)) > 1:
-            parser.error(f"프롬프트 버전·모델이 다른 결과를 한 묶음으로 집계하지 않는다: {provenance}")
-        # 지금 Java 프롬프트가 아니라 저장된 결과가 만들어진 값 (예전 결과는 temperature·postProcess 가 없다)
-        meta["promptVersion"], meta["model"], meta["temperature"], meta["postProcess"], meta["baseUrlHost"] = provenance[0]
+            parser.error("설정(프롬프트 버전·모델·temperature·후처리·허용 목록·호스트)이 다른 결과를 한 묶음으로 집계하지 않는다: "
+                         + "; ".join(sorted(map(str, set(provenance)))))
+        # 지금 Java 프롬프트가 아니라 저장된 결과가 만들어진 값 (예전 결과는 temperature·postProcess 등이 없어 None)
+        (meta["promptVersion"], meta["model"], meta["temperature"], meta["postProcess"], meta["allowListDigest"],
+         meta["baseUrlHost"]) = provenance[0]
         if not args.dry_run:
             base.mkdir(parents=True)
         runs = []
