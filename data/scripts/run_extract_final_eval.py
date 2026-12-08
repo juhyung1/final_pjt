@@ -34,7 +34,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tune_extract import OUT_EVAL, base_url_host, read_prompt  # noqa: E402
+from tune_extract import OUT_EVAL, base_url_host, read_allowlist, read_prompt, run_settings  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "data/scripts"
@@ -151,6 +151,22 @@ def tune_flags(cfg):
     return ["--prompt-version", cfg["promptVersion"], "--model", cfg["model"], "--temperature", str(cfg["temperature"])]
 
 
+def expected_provenance(cfg):
+    """이 설정으로 지금 돌리면 결과 파일에 적히는 설정 값 (PROVENANCE_KEYS 순서)."""
+    v6 = cfg["promptVersion"] == "v6"
+    s = run_settings(read_prompt(cfg["promptVersion"])[0], cfg["model"], cfg["temperature"], v6, read_allowlist() if v6 else [],
+                     base_url_host())
+    return tuple(s[k] for k in PROVENANCE_KEYS)
+
+
+def check_run_reusable(out, cfg, label):
+    """--resume 으로 이미 끝난 run 을 건너뛰기 전에: 그 run 의 설정(요약·공고별 파일)이 지금 설정과 같지 않으면 거부한다."""
+    found = set(dir_provenance(out))
+    want = expected_provenance(cfg)
+    if found != {want}:
+        raise SystemExit(f"{label}: 저장된 결과의 설정이 지금과 달라 이어 갈 수 없다 (저장 {sorted(map(str, found))} ≠ 지금 {want}). 다른 --date 로 새로 돌린다")
+
+
 def run_runs(base, cfg, args):
     """base/run1..runN 을 돌려 채점하고 run 별 숫자를 모은다 (--resume 이면 점수까지 난 run 은 건너뛴다)."""
     runs = []
@@ -158,6 +174,7 @@ def run_runs(base, cfg, args):
         out = base / f"run{i}"
         score_path = out / "score.json"
         if args.resume and score_path.exists() and (out / "summary.json").exists():
+            check_run_reusable(out, cfg, f"{base.name}/run{i}")
             print(f"{base.name}/run{i}: 점수까지 있어 건너뛴다")
         else:
             cmd = [sys.executable, "-X", "utf8", str(SCRIPTS / "tune_extract.py"), "--split", "EVAL", "--final-eval",
@@ -235,6 +252,21 @@ def self_test():
         assert len(set(dir_provenance(a))) == 1 and len(set(dir_provenance(a) + dir_provenance(b))) == 2  # 모델이 다르면 두 값
         (a / "2.json").write_text(json.dumps({"promptVersion": "extract-v6", "model": "gpt-4o-mini"}), encoding="utf-8")  # 설정 정보가 빠진 공고 파일
         assert len(set(dir_provenance(a))) == 2  # 한 폴더 안에서 섞여도 걸린다
+        # --resume: 끝난 run 의 설정이 지금과 다르면(호스트·모델 등) 거부, 같으면 통과
+        cfg = {"promptVersion": "v5", "model": "gpt-4o-mini", "temperature": 0.2}
+        want = dict(zip(PROVENANCE_KEYS, expected_provenance(cfg)))
+        ok = Path(tmp) / "ok"
+        ok.mkdir()
+        for name in ("summary.json", "1.json"):
+            (ok / name).write_text(json.dumps(want), encoding="utf-8")
+        check_run_reusable(ok, cfg, "ok")
+        for key, other in (("baseUrlHost", "api.openai.com"), ("model", "gpt-4o"), ("temperature", 0.0)):
+            (ok / "1.json").write_text(json.dumps({**want, key: other}), encoding="utf-8")
+            try:
+                check_run_reusable(ok, cfg, "x")
+                raise AssertionError(f"{key} 가 달라도 이어 가려 했다")
+            except SystemExit as e:
+                assert "달라" in str(e)
     print("self-test ok")
 
 

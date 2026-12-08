@@ -114,11 +114,12 @@ def allowlist_digest(names):
     return hashlib.sha256("\n".join(names).encode("utf-8")).hexdigest()[:12]
 
 
-def run_settings(version, model, temperature, post_process, allow_names):
+def run_settings(version, model, temperature, post_process, allow_names, host):
     """결과 파일에 적는 실행 설정. --skip-existing 으로 이어 돌릴 때 현재 인자와 같아야 한다."""
     return {"promptVersion": version, "model": model, "temperature": temperature,
             "postProcess": "allowlist-v1" if post_process else None,
-            "allowListDigest": allowlist_digest(allow_names) if post_process else None}
+            "allowListDigest": allowlist_digest(allow_names) if post_process else None,
+            "baseUrlHost": host}  # 호스트가 다르면(GMS ↔ OpenAI 직접) 공급자가 섞이므로 이어 돌리지 않는다
 
 
 def check_resumable(prev, settings, label):
@@ -386,7 +387,7 @@ def main():
     temperature = setting["temperature"] if args.temperature is None else args.temperature
     allow_names = read_allowlist() if setting["post_process"] else []
     alias_keys = load_alias_keys() if setting["post_process"] else {}
-    settings = run_settings(version, args.model, temperature, setting["post_process"], allow_names)
+    settings = run_settings(version, args.model, temperature, setting["post_process"], allow_names, base_url_host())
     competencies = read_competencies()
     competency_ids = {c["id"] for c in competencies}
     csv.field_size_limit(10 ** 8)
@@ -424,14 +425,14 @@ def main():
             if k["skill"] and k["skill"].lower() not in {s.lower() for s in known_skills}:
                 known_skills.append(k["skill"])
         result = {"postingId": int(p["id"]), "title": p["title"], "company": p["company"], "jobRoleId": int(p["job_role_id"]),
-             **settings, "baseUrlHost": base_url_host(), "usage": usage, "latencyMs": latency,
+             **settings, "usage": usage, "latencyMs": latency,
                   "failure": failure, "kept": kept, "dropped": dropped, "movedQuotes": moved, "raw": content}
         (out / f"{p['id']}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         row = summary_row(result)
         summary.append(row)
         print(json.dumps(row, ensure_ascii=False))
     (out / "summary.json").write_text(json.dumps({**settings,
-                                                  "baseUrlHost": base_url_host(), "postings": summary,
+                                                  "postings": summary,
                                                   "knownSkills": known_skills}, ensure_ascii=False, indent=2),
                                       encoding="utf-8")
 
@@ -465,11 +466,11 @@ def self_test():
     assert read_prompt("v5")[1] == read_prompt("v6")[1]
     # 이어 돌리기(--skip-existing): 저장된 결과의 설정이 지금과 다르거나 설정 정보가 없으면 멈춘다
     names = read_allowlist()
-    now = run_settings("extract-v6", "gpt-4o-mini", 0.0, True, names)
-    assert now["allowListDigest"] == allowlist_digest(names) and run_settings("extract-v5", "gpt-4o-mini", 0.2, False, names)["allowListDigest"] is None
+    now = run_settings("extract-v6", "gpt-4o-mini", 0.0, True, names, "gms.ssafy.io")
+    assert now["allowListDigest"] == allowlist_digest(names) and run_settings("extract-v5", "gpt-4o-mini", 0.2, False, names, "gms.ssafy.io")["allowListDigest"] is None
     check_resumable({**now, "kept": []}, now, "ok.json")  # 같으면 통과
     for changed in ({"model": "gpt-4o"}, {"temperature": 0.2}, {"promptVersion": "extract-v5"}, {"postProcess": None},
-                    {"allowListDigest": "000000000000"}):
+                    {"allowListDigest": "000000000000"}, {"baseUrlHost": "api.openai.com"}):
         try:
             check_resumable({**now, **changed}, now, "x.json")
             raise AssertionError(f"설정이 달라도 이어 돌리려 했다: {changed}")
