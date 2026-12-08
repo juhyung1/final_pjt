@@ -40,7 +40,7 @@ class CoverValidatorTest {
 	void 맞는_초안은_이름을_서버_값으로_채워_통과한다() {
 		ValidationResult r = CoverDraftValidator.validate(MAPPER, draft(GOOD), DRAFT);
 		assertThat(r.ok()).isTrue();
-		assertThat(r.body()).containsEntry("kind", "DRAFT").containsEntry("promptVersion", "cover-draft-v1")
+		assertThat(r.body()).containsEntry("kind", "DRAFT").containsEntry("promptVersion", "cover-draft-v2")
 				.containsEntry("requestHash", "hash");
 		assertThat(r.body().toString()).contains("name=회원 API 3개월 만들기", "name=Spring Boot", "grounded=true",
 				"overBy=0");
@@ -108,6 +108,16 @@ class CoverValidatorTest {
 		assertThat(CoverDraftValidator.validate(MAPPER, "{\"answers\":[{\"no\":3,\"paragraphs\":[]}]}", two).error())
 				.isEqualTo("INVALID_ANSWERS");
 		assertThat(CoverDraftValidator.validate(MAPPER, "not json", two).error()).isEqualTo("INVALID_JSON");
+	}
+
+	@Test
+	void 요구마다_답을_나누면_실패하고_프롬프트는_답_개수를_문항_수로_못박는다() {
+		// 12/08 실제 호출: 문항 1개에 요구 9개마다 답을 하나씩(no 1~9) 써서 INVALID_ANSWERS 로 두 번 다 실패했다.
+		String perRequirement = "{\"answers\":[{\"no\":1,\"paragraphs\":[" + GOOD + "]},{\"no\":2,\"paragraphs\":[" + GOOD
+				+ "]}]}";
+		assertThat(CoverDraftValidator.validate(MAPPER, perRequirement, DRAFT).error()).isEqualTo("INVALID_ANSWERS");
+		assertThat(DRAFT.userPrompt()).contains("문항은 1개이므로 answers 도 정확히 1개다.");
+		assertThat(CoverDraftPrompt.SYSTEM).contains("공고 요구나 경험마다 답을").contains("문항이 1개면 answers 도 1개다");
 	}
 
 	// ---- 첨삭 ----

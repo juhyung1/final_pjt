@@ -35,7 +35,7 @@ import com.ssafy.jobslab.global.client.ai.AiChatClient.AiCompletion;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * S-35 자소서 초안·첨삭 (COVER_DRAFT cover-draft-v1, COVER_REVIEW cover-review-v1). 모델 호출은 가짜(AiChatClient mock)라
+ * S-35 자소서 초안·첨삭 (COVER_DRAFT cover-draft-v2, COVER_REVIEW cover-review-v1). 모델 호출은 가짜(AiChatClient mock)라
  * 실제 GMS 를 부르지 않는다.
  */
 @SpringBootTest
@@ -97,7 +97,7 @@ class CoverLetterApiTest {
 				.andExpect(jsonPath("$.feature").value("COVER_DRAFT"))
 				.andExpect(jsonPath("$.result.kind").value("DRAFT"))
 				.andExpect(jsonPath("$.result.postingId").value(posting))
-				.andExpect(jsonPath("$.result.promptVersion").value("cover-draft-v1"))
+				.andExpect(jsonPath("$.result.promptVersion").value("cover-draft-v2"))
 				.andExpect(jsonPath("$.result.answers[0].question").value("지원 동기를 쓰세요"))
 				.andExpect(jsonPath("$.result.answers[0].limit").value(200))
 				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].experiences[0].id").value(e1))
@@ -107,7 +107,7 @@ class CoverLetterApiTest {
 				.andExpect(jsonPath("$.result.answers[0].paragraphs[1].grounded").value(false))
 				.andExpect(jsonPath("$.result.input").doesNotExist());
 		assertThat(jdbc.queryForObject("SELECT prompt_version FROM ai_job WHERE id = ?", String.class, jobId))
-				.isEqualTo("cover-draft-v1");
+				.isEqualTo("cover-draft-v2");
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_result WHERE ai_job_id = ? AND validated = TRUE",
 				Long.class, jobId)).isEqualTo(1L);
 	}

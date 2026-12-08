@@ -234,7 +234,7 @@ public class AiJobRunner {
 	/** 초안은 문항 3개 × 2000자까지 쓸 수 있어서 기본 상한(3000)으로는 JSON 이 잘릴 수 있다. */
 	static final int COVER_DRAFT_MAX_TOKENS = 8000;
 	static final String COVER_DRAFT_RETRY_HINT = "experienceIds 는 experiences 의 id, requirementIds 는 requirements 의 id 만 쓰고, "
-			+ "문항마다 답을 하나씩 쓰고, 글자 수는 limit 을 넘지 말고, 문항마다 경험 근거가 있는 문단을 하나 이상 두고, "
+			+ "answers 는 questions 와 같은 개수로 문항마다 하나씩만 쓰고(요구마다 답을 나누지 말고 문단으로 나누고), 글자 수는 limit 을 넘지 말고, 문항마다 경험 근거가 있는 문단을 하나 이상 두고, "
 			+ "입력에 없는 숫자를 쓰지 말고, 출력 모양과 규칙을 지켜 다시 써라.";
 	static final String COVER_REVIEW_RETRY_HINT = "quote 는 answers 의 text 에서 글자 그대로 복사하고, requirementId 는 missing 의 id, "
 			+ "experienceIds 는 experiences 의 id 만 쓰고, 입력에 없는 숫자를 쓰지 말고, suggestions 를 하나 이상 쓰고, "
