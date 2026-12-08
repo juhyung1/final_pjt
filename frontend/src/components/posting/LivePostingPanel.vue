@@ -72,7 +72,15 @@ const {
 
       <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
 
-      <ul v-if="visible.length" :class="cn('flex flex-col gap-3.5', loading && 'opacity-60')">
+      <ul
+        v-if="visible.length"
+        :class="
+          cn(
+            'flex flex-col gap-3.5 transition-opacity duration-fast ease-out-soft',
+            loading && 'opacity-60',
+          )
+        "
+      >
         <li v-for="item in visible" :key="item.id"><LivePostingItem :item="item" /></li>
       </ul>
 

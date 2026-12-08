@@ -14,8 +14,17 @@ import NotificationPanel from './NotificationPanel.vue'
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
-const { items, unreadCount, hasError, refresh, markRead, markAllRead, startPolling, stopPolling } =
-  useNotifications()
+const {
+  items,
+  unreadCount,
+  hasError,
+  isMarkingAll,
+  refresh,
+  markRead,
+  markAllRead,
+  startPolling,
+  stopPolling,
+} = useNotifications()
 
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
@@ -73,7 +82,7 @@ watch(unreadCount, (now, before) => {
     <button
       ref="button"
       type="button"
-      class="relative flex size-11 items-center justify-center rounded-full text-text hover:bg-neutral-100"
+      class="relative flex size-11 items-center justify-center rounded-full text-text transition-colors duration-fast ease-out-soft hover:bg-neutral-100"
       :aria-label="unreadCount > 0 ? `알림, 안 읽은 알림 ${unreadCount}개` : '알림'"
       :aria-expanded="open"
       @click="toggle"
@@ -100,6 +109,7 @@ watch(unreadCount, (now, before) => {
         :items="items"
         :unread-count="unreadCount"
         :has-error="hasError"
+        :is-marking-all="isMarkingAll"
         @open="onOpen"
         @read-all="markAllRead"
         @view-all="viewAll"

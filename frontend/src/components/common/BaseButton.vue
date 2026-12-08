@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { cn } from '@/utils/cn'
+import { useDelayedFlag } from '@/composables/useDelayedFlag'
 import BaseSpinner from './BaseSpinner.vue'
 
 // Figma "버튼 / BaseButton" 컴포넌트 세트: variant(primary·secondary·ghost·danger) × size(sm·md·lg) × state(default·hover·disabled·loading).
@@ -15,6 +16,7 @@ interface Props {
   to?: RouteLocationRaw
   href?: string // 밖으로 나가는 주소: <a> 를 새 탭으로 연다(noopener)
   loading?: boolean
+  loadingText?: string // 처리 중에 라벨 대신 보여 줄 문구("전송 중…"). 없으면 스피너 + 원래 라벨
   disabled?: boolean
   block?: boolean
 }
@@ -26,6 +28,7 @@ const {
   to = undefined,
   href = undefined,
   loading = false,
+  loadingText = undefined,
   disabled = false,
   block = false,
 } = defineProps<Props>()
@@ -47,13 +50,26 @@ const SIZE_CLASSES = {
   lg: 'min-h-12 px-6 py-3 text-lg',
 } as const
 
+// 누르는 즉시 막아 중복 전송을 피하되, 스피너·문구는 0.3초 넘게 걸릴 때만 보여 준다(짧은 요청에 깜빡이지 않게).
 const isDisabled = computed(() => disabled || loading)
+const isIndicatorShown = useDelayedFlag(() => loading)
+// 처리 중 문구 층은 라벨 층과 같은 칸에 겹쳐 둔다. 버튼 너비가 둘 중 넓은 쪽으로 정해져 문구가 바뀌어도 너비가 튀지 않는다.
+const hasLoadingLayer = computed(() => loading || loadingText !== undefined)
+const spinnerSize = computed(() => (size === 'sm' ? 'xs' : 'sm'))
+// 흰 스피너는 진한 바탕(primary·danger)에서만 보인다. 밝은 바탕 버튼은 기본 톤을 쓴다.
+const spinnerTone = computed(() =>
+  variant === 'primary' || variant === 'danger' ? 'inverse' : 'default',
+)
+const LAYER_CLASSES =
+  'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-opacity duration-fast ease-out-soft'
 
 const classes = computed(() =>
   cn(
-    'inline-flex items-center justify-center gap-2 rounded-md font-component leading-none font-medium whitespace-nowrap no-underline transition duration-fast ease-out-soft active:scale-98',
+    'inline-flex items-center justify-center gap-2 rounded-md font-component font-medium whitespace-nowrap no-underline transition duration-fast ease-out-soft active:scale-98',
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
+    // 글자 크기 뒤에 둔다: 앞에 두면 tailwind-merge 가 text-* 를 줄 높이도 정하는 클래스로 보고 leading-none 을 지운다
+    'leading-none',
     isDisabled.value && 'pointer-events-none opacity-50',
     block && 'flex w-full',
   ),
@@ -86,12 +102,22 @@ const classes = computed(() =>
     :disabled="isDisabled"
     :aria-busy="loading || undefined"
   >
-    <BaseSpinner
-      v-if="loading"
-      :size="size === 'sm' ? 'xs' : 'sm'"
-      tone="inverse"
-      label="처리 중"
-    />
-    <slot />
+    <span v-if="hasLoadingLayer" class="inline-grid">
+      <span
+        :class="cn(LAYER_CLASSES, isIndicatorShown && 'opacity-0')"
+        :aria-hidden="isIndicatorShown || undefined"
+      >
+        <slot />
+      </span>
+      <span
+        :class="cn(LAYER_CLASSES, !isIndicatorShown && 'opacity-0')"
+        :aria-hidden="!isIndicatorShown || undefined"
+      >
+        <BaseSpinner :size="spinnerSize" :tone="spinnerTone" :label="loadingText ?? '처리 중'" />
+        <span v-if="loadingText !== undefined" aria-hidden="true">{{ loadingText }}</span>
+        <slot v-else />
+      </span>
+    </span>
+    <slot v-else />
   </button>
 </template>

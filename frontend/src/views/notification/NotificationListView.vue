@@ -3,7 +3,7 @@ import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import NotificationRow from '@/features/notification/components/NotificationRow.vue'
 import { useNotifications } from '@/features/notification/composables/useNotifications'
 import { groupNotifications, notificationTarget } from '@/features/notification/notificationView'
@@ -17,6 +17,7 @@ const {
   unreadCount,
   isLoading,
   hasError,
+  isMarkingAll,
   hasMore,
   refresh,
   loadMore,
@@ -41,7 +42,14 @@ async function onOpen(item: NotificationItem) {
         <h1 class="font-heading text-display text-ink">알림</h1>
         <p class="text-sm text-text-muted">안 읽은 알림 {{ unreadCount }}개</p>
       </div>
-      <BaseButton variant="secondary" size="sm" :disabled="unreadCount === 0" @click="markAllRead">
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        :disabled="unreadCount === 0"
+        :loading="isMarkingAll"
+        loading-text="처리 중…"
+        @click="markAllRead"
+      >
         모두 읽음
       </BaseButton>
     </header>
@@ -50,9 +58,7 @@ async function onOpen(item: NotificationItem) {
       <p class="text-sm text-text-muted">알림을 불러오지 못했어요.</p>
       <BaseButton variant="secondary" @click="refresh">다시 시도</BaseButton>
     </div>
-    <div v-else-if="isLoading && items.length === 0" class="flex justify-center py-10">
-      <BaseSpinner label="알림을 불러오는 중" />
-    </div>
+    <BaseSkeletonList v-else-if="isLoading && items.length === 0" :count="4" item-class="h-16" />
     <BaseEmpty
       v-else-if="items.length === 0"
       message="새 알림이 없어요. 팀 피드백, 댓글, 마감 소식이 오면 여기에 알려 드려요."
@@ -72,7 +78,13 @@ async function onOpen(item: NotificationItem) {
     </section>
 
     <div v-if="hasMore" class="flex justify-center">
-      <BaseButton variant="secondary" :loading="isLoading" @click="loadMore">더 보기</BaseButton>
+      <BaseButton
+        variant="secondary"
+        :loading="isLoading"
+        loading-text="불러오는 중…"
+        @click="loadMore"
+        >더 보기</BaseButton
+      >
     </div>
   </div>
 </template>

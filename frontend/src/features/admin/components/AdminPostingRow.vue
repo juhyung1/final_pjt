@@ -56,7 +56,8 @@ const status = computed(() =>
       <p :class="POSTING_COLUMN.company">{{ item.company }}</p>
       <p :class="POSTING_COLUMN.job">{{ item.jobRoleName }}</p>
       <p :class="POSTING_COLUMN.due">
-        <span class="text-text-muted lg:hidden">마감 </span>{{ monthDayOf(item.expiresAt) || '미정' }}
+        <span class="text-text-muted lg:hidden">마감 </span
+        >{{ monthDayOf(item.expiresAt) || '미정' }}
       </p>
       <p :class="POSTING_COLUMN.split">{{ splitText }}</p>
       <div :class="['flex items-center gap-2', POSTING_COLUMN.status]">
@@ -73,7 +74,9 @@ const status = computed(() =>
         <BaseButton
           size="sm"
           variant="secondary"
-          :disabled="aiBusy || ['PENDING', 'RUNNING'].includes(item.extractStatus ?? '')"
+          :disabled="aiBusy"
+          :loading="['PENDING', 'RUNNING'].includes(item.extractStatus ?? '')"
+          loading-text="추출 중…"
           @click="$emit('extract', item)"
         >
           {{ item.extractStatus === 'FAILED' ? '다시 시도' : 'AI 추출' }}

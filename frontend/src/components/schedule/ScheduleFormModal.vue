@@ -86,7 +86,7 @@ watch(open, (isOpen) => {
     <template #footer>
       <div class="ml-auto flex gap-2">
         <BaseButton variant="secondary" :disabled="saving" @click="open = false">취소</BaseButton>
-        <BaseButton type="submit" form="schedule-form" :loading="saving">
+        <BaseButton type="submit" form="schedule-form" :loading="saving" loading-text="저장 중…">
           {{ schedule ? '저장' : '만들기' }}
         </BaseButton>
       </div>

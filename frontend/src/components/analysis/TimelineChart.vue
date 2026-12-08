@@ -72,7 +72,12 @@ const label = computed(() => chartLabel(points, jobRoleName))
         </text>
       </g>
 
-      <g v-for="s in series" :key="s.axis.key" :class="s.axis.colorClass" aria-hidden="true">
+      <g
+        v-for="s in series"
+        :key="`${jobRoleName}-${s.axis.key}`"
+        :class="cn('animate-dot-in', s.axis.colorClass)"
+        aria-hidden="true"
+      >
         <polyline
           v-for="(segment, i) in s.segments"
           :key="i"

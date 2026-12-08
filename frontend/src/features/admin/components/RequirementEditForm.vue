@@ -41,14 +41,22 @@ defineEmits<{ (e: 'save'): void; (e: 'cancel'): void }>()
         @remove="(id) => (form.skill = removeSkill(form.skill, id))"
       />
       <BaseSelect v-model="form.requirementType" label="필수/우대">
-        <option v-for="t in REQUIREMENT_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
+        <option v-for="t in REQUIREMENT_TYPES" :key="t.value" :value="t.value">
+          {{ t.label }}
+        </option>
       </BaseSelect>
     </div>
     <div class="flex justify-end gap-2">
       <BaseButton variant="secondary" size="sm" :disabled="isBusy" @click="$emit('cancel')">
         취소
       </BaseButton>
-      <BaseButton type="submit" size="sm" :loading="isBusy" :disabled="isOtherBusy">
+      <BaseButton
+        type="submit"
+        size="sm"
+        :loading="isBusy"
+        loading-text="승인 중…"
+        :disabled="isOtherBusy"
+      >
         수정해서 승인
       </BaseButton>
     </div>

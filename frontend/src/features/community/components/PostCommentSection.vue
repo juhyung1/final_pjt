@@ -94,7 +94,9 @@ watch(c.commentTotal, (total) => emit('count', total))
             :aria-invalid="c.commentError.value ? 'true' : undefined"
           />
         </div>
-        <BaseButton type="submit" :loading="c.commentSaving.value">등록</BaseButton>
+        <BaseButton type="submit" :loading="c.commentSaving.value" loading-text="등록 중…"
+          >등록</BaseButton
+        >
       </div>
       <p v-if="c.commentError.value" class="text-label text-danger-600" role="alert">
         {{ c.commentError.value }}
@@ -112,6 +114,7 @@ watch(c.commentTotal, (total) => emit('count', total))
       confirm-label="삭제"
       danger
       :loading="c.removing.value"
+      loading-text="삭제 중…"
       :error="c.removeError.value"
       @confirm="c.onRemoveComment"
     />

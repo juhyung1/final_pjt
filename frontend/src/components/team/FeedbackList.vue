@@ -59,6 +59,7 @@ const rows = computed(() =>
           size="sm"
           variant="secondary"
           :loading="busyId === item.id"
+          loading-text="채택 중…"
           @click="$emit('adopt', item)"
         >
           채택
@@ -68,6 +69,7 @@ const rows = computed(() =>
           size="sm"
           variant="ghost"
           :loading="busyId === item.id"
+          loading-text="취소 중…"
           @click="$emit('unadopt', item)"
         >
           채택 취소

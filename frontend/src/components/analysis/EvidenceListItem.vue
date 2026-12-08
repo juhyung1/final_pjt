@@ -22,7 +22,7 @@ const link = computed(() => evidenceLink(props.item))
     :to="link ?? undefined"
     :class="
       cn(
-        'flex flex-col gap-1 rounded-row border border-line-soft bg-surface p-3 no-underline',
+        'flex flex-col gap-1 rounded-row border border-line-soft bg-surface p-3 no-underline transition-colors duration-fast ease-out-soft',
         link && 'hover:bg-surface-soft',
       )
     "

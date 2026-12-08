@@ -4,7 +4,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ChallengeCard from '@/features/challenge/components/ChallengeCard.vue'
 import { useChallengeList } from '@/features/challenge/composables/useChallengeList'
@@ -40,7 +40,14 @@ const selectTab = (value: string) => {
       @select="selectTab"
     />
 
-    <div v-if="loading && !loaded" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
+    <div
+      v-if="loading && !loaded"
+      role="status"
+      class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+    >
+      <span class="sr-only">불러오는 중</span>
+      <BaseSkeleton v-for="n in 6" :key="n" shape="block" size-class="h-48" />
+    </div>
 
     <LoadError v-else-if="error && !loaded" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>
@@ -61,7 +68,7 @@ const selectTab = (value: string) => {
         v-if="items.length"
         :class="
           cn(
-            'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3',
+            'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 transition-opacity duration-fast ease-out-soft',
             loading && 'opacity-60',
           )
         "
@@ -71,9 +78,7 @@ const selectTab = (value: string) => {
           <ChallengeCard :item="item" />
         </li>
       </ul>
-      <p v-if="items.length" class="-mt-3 text-xs text-text-muted">
-        진행 중인 챌린지가 먼저 와요.
-      </p>
+      <p v-if="items.length" class="-mt-3 text-xs text-text-muted">진행 중인 챌린지가 먼저 와요.</p>
     </template>
   </div>
 </template>

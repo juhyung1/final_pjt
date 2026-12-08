@@ -116,9 +116,13 @@ defineEmits<{
         <BaseButton variant="secondary" :disabled="isSaving" @click="$emit('update:open', false)">
           취소
         </BaseButton>
-        <BaseButton type="submit" :loading="isSaving" :disabled="!roles.length">{{
-          isEdit ? '저장' : '등록'
-        }}</BaseButton>
+        <BaseButton
+          type="submit"
+          :loading="isSaving"
+          loading-text="저장 중…"
+          :disabled="!roles.length"
+          >{{ isEdit ? '저장' : '등록' }}</BaseButton
+        >
       </div>
     </form>
   </BaseModal>

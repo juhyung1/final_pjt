@@ -51,7 +51,12 @@ const tabs = computed(() => [
       </li>
     </ul>
     <div v-if="hasMore">
-      <BaseButton variant="secondary" size="sm" :loading="loading" @click="$emit('more')"
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        :loading="loading"
+        loading-text="불러오는 중…"
+        @click="$emit('more')"
         >더 보기</BaseButton
       >
     </div>

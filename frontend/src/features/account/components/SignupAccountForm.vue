@@ -34,7 +34,13 @@ defineEmits<{ (e: 'check'): void; (e: 'submit'): void }>()
             :error="fieldErrors.loginId"
           />
         </div>
-        <BaseButton class="mt-6.25" variant="secondary" :loading="checking" @click="$emit('check')">
+        <BaseButton
+          class="mt-6.25"
+          variant="secondary"
+          :loading="checking"
+          loading-text="확인 중…"
+          @click="$emit('check')"
+        >
           중복 확인
         </BaseButton>
       </div>
@@ -72,7 +78,9 @@ defineEmits<{ (e: 'check'): void; (e: 'submit'): void }>()
       :error="fieldErrors.nickname"
     />
     <p v-if="formError" class="text-label text-danger-600" role="alert">{{ formError }}</p>
-    <BaseButton type="submit" block :loading="submitting">가입하기</BaseButton>
+    <BaseButton type="submit" block :loading="submitting" loading-text="가입 중…"
+      >가입하기</BaseButton
+    >
     <p class="text-center text-sm text-ink-soft">
       이미 계정이 있어요
       <RouterLink class="ml-1 font-semibold text-primary-600" to="/login">로그인</RouterLink>

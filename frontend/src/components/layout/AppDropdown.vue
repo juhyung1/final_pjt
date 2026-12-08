@@ -59,7 +59,7 @@ useDismissible(
           v-for="item in items"
           :key="item.to"
           :to="item.to"
-          class="flex flex-col rounded-md px-3 py-2 no-underline hover:bg-neutral-100"
+          class="flex flex-col rounded-md px-3 py-2 no-underline transition-colors duration-fast ease-out-soft hover:bg-neutral-100"
           @click="open = false"
         >
           <span class="font-component text-sm font-semibold text-text">{{ item.title }}</span>

@@ -8,7 +8,7 @@ import LandingMap from './LandingMap.vue'
 
 <template>
   <section id="how" class="mt-16 bg-surface-soft py-14">
-    <div class="mx-auto flex w-full max-w-308 flex-col gap-14 px-4">
+    <div class="container flex flex-col gap-14">
       <div class="grid items-start gap-12 lg:grid-cols-2">
         <div class="flex flex-col gap-8">
           <h2 class="font-heading text-landing-sm tracking-tighter text-ink">

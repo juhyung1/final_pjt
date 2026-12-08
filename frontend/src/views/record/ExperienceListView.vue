@@ -4,6 +4,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ExperienceFilterBar from '@/features/experience/components/ExperienceFilterBar.vue'
@@ -54,7 +55,7 @@ const {
       <span class="text-label text-ink-muted">최신 날짜 먼저</span>
     </p>
 
-    <div v-if="loading && !loaded" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="loading && !loaded" :count="4" item-class="h-24" />
 
     <LoadError v-else-if="error && !loaded" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
@@ -80,7 +81,12 @@ const {
 
       <ul
         v-if="items.length"
-        :class="cn('flex flex-col gap-3', loading && 'opacity-60')"
+        :class="
+          cn(
+            'flex flex-col gap-3 transition-opacity duration-fast ease-out-soft',
+            loading && 'opacity-60',
+          )
+        "
         :aria-busy="loading"
       >
         <li v-for="item in items" :key="item.id"><ExperienceListItem :item="item" /></li>

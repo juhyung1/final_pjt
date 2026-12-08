@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import ExperimentDetailHeader from '@/components/experiment/ExperimentDetailHeader.vue'
 import ExperimentPlanCard from '@/components/experiment/ExperimentPlanCard.vue'
 import ExperimentFormModal from '@/components/experiment/ExperimentFormModal.vue'
@@ -32,9 +32,7 @@ const {
 
 <template>
   <ExperimentPageShell :back-to="{ name: 'ExperimentList' }" back-label="실험 목록">
-    <div v-if="loading && !experiment" class="flex justify-center p-10">
-      <BaseSpinner size="lg" />
-    </div>
+    <BaseSkeletonList v-if="loading && !experiment" :count="2" item-class="h-40" />
 
     <ExperimentLoadError v-else-if="error" :error="error" @retry="detail.load" />
 
@@ -87,6 +85,7 @@ const {
       confirm-label="삭제"
       danger
       :loading="deleting"
+      loading-text="삭제 중…"
       :error="deleteError"
       @confirm="detail.remove"
     />

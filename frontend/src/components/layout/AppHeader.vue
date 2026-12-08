@@ -12,7 +12,7 @@ import AppMobileMenu from './AppMobileMenu.vue'
 import AppNav from './AppNav.vue'
 
 // 상단바: Figma "공통 / 상단바 · 12/04 결정 반영"(auth=guest·member·admin)과 "모바일 / 상단바".
-// 데스크톱(768 이상)은 높이 72에 로고 · 가운데 메뉴 · 알림 벨 + 내 계정, 모바일은 높이 56에 로고 · 알림 벨 · 메뉴 버튼이다.
+// 데스크톱(1024 이상)은 로고 · 가운데 메뉴 · 알림 벨 + 내 계정, 1024 미만은 로고 · 알림 벨 · 메뉴 버튼(높이는 768 미만 56, 이상 72)이다.
 // 메뉴 목록·현재 위치 판단은 navMenus.ts, 메뉴 칸은 AppNav, 내 계정 메뉴는 AppAccountMenu, 모바일 전체 메뉴는 AppMobileMenu 가 맡는다.
 const auth = useAuthStore()
 const route = useRoute()
@@ -48,19 +48,19 @@ watch(
         <img :src="logo" alt="fitroute" width="126" height="26" class="block h-6.5 w-auto" />
       </RouterLink>
 
-      <div v-if="!isMinimal" class="hidden flex-1 justify-center md:flex"><AppNav /></div>
+      <div v-if="!isMinimal" class="hidden flex-1 justify-center lg:flex"><AppNav /></div>
 
-      <div v-if="!isMinimal" class="ml-auto flex items-center gap-2 md:ml-0">
+      <div v-if="!isMinimal" class="ml-auto flex items-center gap-2 lg:ml-0">
         <NotificationBell v-if="auth.isLoggedIn" />
-        <AppAccountMenu v-if="auth.isLoggedIn" class="max-md:hidden" />
-        <div v-else class="flex gap-2 max-md:hidden">
+        <AppAccountMenu v-if="auth.isLoggedIn" class="max-lg:hidden" />
+        <div v-else class="flex gap-2 max-lg:hidden">
           <BaseButton to="/login" variant="ghost">로그인</BaseButton>
           <BaseButton to="/signup">회원가입</BaseButton>
         </div>
         <button
           ref="menuButton"
           type="button"
-          class="flex size-11 items-center justify-center rounded-full text-text hover:bg-neutral-100 md:hidden"
+          class="flex size-11 items-center justify-center rounded-full text-text transition-colors duration-fast ease-out-soft hover:bg-neutral-100 lg:hidden"
           :aria-expanded="open"
           aria-controls="gnb"
           aria-label="메뉴"
@@ -70,7 +70,9 @@ watch(
         </button>
       </div>
 
-      <AppMobileMenu v-if="open && !isMinimal" @close="open = false" />
+      <Transition name="drop">
+        <AppMobileMenu v-if="open && !isMinimal" @close="open = false" />
+      </Transition>
     </div>
   </header>
 </template>

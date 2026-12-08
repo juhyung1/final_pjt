@@ -15,6 +15,7 @@ defineEmits<{ (e: 'toggle'): void }>()
   <BaseButton
     :variant="following ? 'secondary' : 'primary'"
     :loading="pending"
+    loading-text="처리 중…"
     :aria-pressed="following"
     @click="$emit('toggle')"
   >
