@@ -10,6 +10,7 @@ import {
   normalizeCoverReview,
   requestKey,
   toRequestQuestions,
+  validateExperienceChoice,
   validateQuestions,
 } from '@/api/coverLetter'
 import { useAiJob } from '@/composables/useAiJob'
@@ -159,18 +160,15 @@ export function useCoverWorkspace(
     const questions = [
       { question: question.value, limit: limit.value, text: review ? text.value : '' },
     ]
-    formError.value = validateQuestions(questions, review)
+    const kept = choices.value.map((c) => c.id).filter((id) => !excluded.value.includes(id))
+    formError.value =
+      validateQuestions(questions, review) ||
+      validateExperienceChoice(choices.value.length, kept.length, review)
     if (formError.value) return
     const body = toRequestQuestions(questions, review)
     const feature = review ? FEATURES.review : FEATURES.draft
     const job = review ? reviewJob : draftJob
-    const picked = excluded.value.length
-      ? {
-          experienceIds: choices.value
-            .map((c) => c.id)
-            .filter((id) => !excluded.value.includes(id)),
-        }
-      : {}
+    const picked = excluded.value.length ? { experienceIds: kept } : {}
     const salt = `${excluded.value.join('.')}${fresh ? `-${Date.now()}` : ''}`
     job.start(
       feature,

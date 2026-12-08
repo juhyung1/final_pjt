@@ -12,6 +12,7 @@ import {
   requestKey,
   toRequestQuestions,
   usedRequirements,
+  validateExperienceChoice,
   validateQuestions,
 } from '../src/api/coverLetter.ts'
 import { coverLetterRoutes } from '../src/router/coverLetterRoutes.ts'
@@ -29,6 +30,13 @@ test('초안 요청은 text 를 보내지 않고 빈 문항을 뺀다', () => {
   assert.deepEqual(list, [{ question: '동기', limit: 300 }])
   const review = toRequestQuestions([q('동기', 300, ' 글 ')], true)
   assert.deepEqual(review, [{ question: '동기', limit: 300, text: '글' }])
+})
+
+test('사용할 경험을 모두 빼면 초안은 요청 전에 막고, 첨삭·경험 없는 회원은 막지 않는다', () => {
+  assert.equal(validateExperienceChoice(3, 1, false), '')
+  assert.match(validateExperienceChoice(3, 0, false), /하나 이상 남겨/)
+  assert.equal(validateExperienceChoice(3, 0, true), '')
+  assert.equal(validateExperienceChoice(0, 0, false), '')
 })
 
 test('문항 입력 검사: 개수·길이·글자 수 제한·첨삭할 글', () => {
