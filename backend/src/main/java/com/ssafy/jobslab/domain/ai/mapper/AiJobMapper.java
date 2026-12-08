@@ -50,6 +50,12 @@ public interface AiJobMapper {
 	/** 상태가 from 일 때만 to 로 바꾼다. 바꾼 행 수(0 이면 다른 스레드가 먼저 바꿨다). */
 	int changeStatus(@Param("id") long id, @Param("from") String from, @Param("to") String to);
 
+	/** 지금 가장 큰 작업 id(없으면 0). 시작 때 정리의 기준이다. id 는 늘기만 해서 시계·시간대와 상관없이 그 뒤에 만든 작업을 가린다. */
+	long findMaxJobId();
+
+	/** 상태가 status 이고 id 가 maxId 이하인 작업 id. 시작 때 정리가 이전 프로세스에서 남은 작업을 찾는다. */
+	List<Long> findJobIdsByStatusUpTo(@Param("status") String status, @Param("maxId") long maxId);
+
 	void updateInput(@Param("id") long id, @Param("inputHash") String inputHash,
 			@Param("promptVersion") String promptVersion, @Param("model") String model);
 

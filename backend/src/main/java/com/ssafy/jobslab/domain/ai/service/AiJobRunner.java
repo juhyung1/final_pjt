@@ -462,11 +462,19 @@ public class AiJobRunner {
 	}
 
 	private void fail(long jobId, Integer tokens, Integer latencyMs, String error) {
+		failFrom(jobId, "RUNNING", tokens, latencyMs, error);
+	}
+
+	/**
+	 * 작업을 FAILED 로 만드는 공통 경로. 실행 중 실패는 RUNNING 에서, 재시작 정리(AiJobRecovery)는 PENDING·RUNNING 에서 온다.
+	 * 실패 때 다른 테이블을 바꾸는 기능은 없다(EXTRACT 도 요구 사항은 성공 저장 트랜잭션에서만 바뀐다).
+	 */
+	void failFrom(long jobId, String from, Integer tokens, Integer latencyMs, String error) {
 		if (aiJobMapper.findJob(jobId).isEmpty()) {
 			return; // 작업 행이 없으면 기록할 곳이 없다. SKILL_TAG 는 경험을 지워도 작업 행을 남기므로(experience_id 만 비운다) 보통 여기 오지 않는다
 		}
 		aiJobMapper.insertCallLog(jobId, tokens, latencyMs, error);
-		if (aiJobMapper.changeStatus(jobId, "RUNNING", "FAILED") == 1) {
+		if (aiJobMapper.changeStatus(jobId, from, "FAILED") == 1) {
 			// 여기는 트랜잭션 밖이라 위 변경은 이미 커밋돼 있다. 리스너의 fallbackExecution 으로 바로 알림이 만들어진다.
 			events.publishEvent(new AiJobFinishedEvent(jobId, false));
 		}
@@ -491,6 +499,7 @@ public class AiJobRunner {
 			Map.entry("AI_UNAVAILABLE", "AI 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."),
 			Map.entry("AI_NOT_CONFIGURED", "AI 설정이 아직 준비되지 않았어요."),
 			Map.entry("AI_BUSY", "AI 요청이 많아요. 잠시 후 다시 시도해 주세요."),
+			Map.entry("AI_JOB_INTERRUPTED", "서버가 다시 시작되어 AI 작업이 멈췄어요. 다시 시도해 주세요."),
 			Map.entry("ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없어요."),
 			Map.entry("POSTING_NOT_FOUND", "공고를 찾을 수 없어요."),
 			Map.entry("EXPERIMENT_NOT_FOUND", "실험을 찾을 수 없어요. 지운 실험의 코칭은 볼 수 없어요."),

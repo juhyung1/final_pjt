@@ -50,6 +50,14 @@
     UPDATE ai_job SET status = #{to}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id} AND status = #{from}
   </update>
 
+  <select id="findMaxJobId" resultType="long">
+    SELECT COALESCE(MAX(id), 0) FROM ai_job
+  </select>
+
+  <select id="findJobIdsByStatusUpTo" resultType="long">
+    SELECT id FROM ai_job WHERE status = #{status} AND id &lt;= #{maxId} ORDER BY id
+  </select>
+
   <update id="updateInput">
     UPDATE ai_job SET input_hash = #{inputHash}, prompt_version = #{promptVersion}, model = #{model},
       updated_at = CURRENT_TIMESTAMP

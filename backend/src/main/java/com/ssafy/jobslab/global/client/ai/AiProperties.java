@@ -14,10 +14,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *        추출 결과가 보이지 않게 409 EVAL_POSTING_LOCKED (12/03 공고 6번 노출 뒤)
  * @param extractModel 공고 추출(EXTRACT)만 쓰는 모델. 비우면 model (application.yml 의 운영 기본값은 gpt-4o, 12/08). 다른 AI 기능은 항상 model 을 쓴다
  * @param extractTemperature 공고 추출만 쓰는 temperature. 비우면 0 (12/08 조정용 실험: 0.2 보다 재현율이 높다)
+ * @param recoverOnStartup 서버가 뜰 때 이전 프로세스에서 남은 PENDING·RUNNING 작업을 FAILED(AI_JOB_INTERRUPTED)로 바꾼다. 비우면 true
  */
 @ConfigurationProperties("app.ai")
 public record AiProperties(String apiKey, String baseUrl, String model, Integer dailyLimit, Boolean async,
-		Boolean allowEvalExtract, String extractModel, Double extractTemperature) {
+		Boolean allowEvalExtract, String extractModel, Double extractTemperature, Boolean recoverOnStartup) {
 
 	public AiProperties {
 		dailyLimit = dailyLimit == null ? 20 : dailyLimit;
@@ -25,6 +26,7 @@ public record AiProperties(String apiKey, String baseUrl, String model, Integer 
 		allowEvalExtract = allowEvalExtract != null && allowEvalExtract;
 		extractModel = extractModel == null || extractModel.isBlank() ? model : extractModel.strip();
 		extractTemperature = extractTemperature == null ? 0.0 : extractTemperature;
+		recoverOnStartup = recoverOnStartup == null || recoverOnStartup;
 	}
 
 	public boolean hasApiKey() {
