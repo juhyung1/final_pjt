@@ -143,7 +143,21 @@ public class CoverContext {
 		postingData.put("company", posting.company());
 		postingData.put("jobRole", posting.jobRoleName());
 		return new Data(postingId, postingData, shown, reqData, expData, requirementNames, experienceTitles, readable,
-				Set.copyOf(postingMapper.findEvidencedCompetencyIds(userId)));
+				evidencedCompetencies(userId, experienceIds, experiences));
+	}
+
+	/**
+	 * '내 경험에 있는 역량'(첨삭의 hasExperience 등). 고른 경험이 없으면(null) 내 경험 전체, 있으면 모델에 보내는 고른 경험의 역량만 센다.
+	 * 뺀 경험이 근거로 계속 쓰이지 않게 한다.
+	 */
+	private Set<Long> evidencedCompetencies(long userId, List<Long> experienceIds, List<HelperExperienceRow> experiences) {
+		if (experienceIds == null) {
+			return Set.copyOf(postingMapper.findEvidencedCompetencyIds(userId));
+		}
+		if (experiences.isEmpty()) {
+			return Set.of();
+		}
+		return Set.copyOf(aiJobMapper.findCompetencyIdsOfExperiences(experiences.stream().map(HelperExperienceRow::id).toList()));
 	}
 
 	static String requirementName(RequirementRow r) {

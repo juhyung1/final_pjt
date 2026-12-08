@@ -126,6 +126,9 @@ public interface AiJobMapper {
 	List<HelperExperienceRow> findSelectedExperiencesForHelper(@Param("userId") long userId,
 			@Param("experienceIds") List<Long> experienceIds, @Param("limit") int limit);
 
+	/** 이 경험들에 태그된 역량 id(중복 없이). 자소서가 고른 경험만 역량 근거로 셀 때 쓴다. experienceIds 는 비어 있지 않아야 한다. */
+	List<Long> findCompetencyIdsOfExperiences(@Param("experienceIds") List<Long> experienceIds);
+
 	List<HelperCompetencyRow> findExperienceCompetencyNames(@Param("experienceIds") List<Long> experienceIds);
 
 	// ---- 역량 추천 (SKILL_TAG, B1) ----

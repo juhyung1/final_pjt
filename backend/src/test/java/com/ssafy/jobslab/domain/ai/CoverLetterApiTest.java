@@ -327,6 +327,30 @@ class CoverLetterApiTest {
 	}
 
 	@Test
+	void 첨삭은_고른_경험의_역량만_내_경험에_있는_역량으로_센다() throws Exception {
+		long untagged = insertExperience(tester, "2026-11-10", "역량 태그 없는 경험");
+		answer(goodReview().replace("\"experienceIds\": [\"EXP-" + e1 + "\"]", "\"experienceIds\": []"));
+		long jobId = id(postJob(bodyWithExperiences("COVER_REVIEW", "[" + R1 + "]", "[" + untagged + "]"), "r1")
+				.andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		// e1(역량 1)을 뺐으니 필수 요구(역량 1)도 내 경험에 없는 역량으로 본다
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(jsonPath("$.result.missing[0].requirementId").value(reqRequired))
+				.andExpect(jsonPath("$.result.missing[0].hasExperience").value(false));
+	}
+
+	@Test
+	void 캐시_결과를_쓰면_이_작업의_요청_해시로_바꿔_같은_키로_다시_요청할_수_있다() throws Exception {
+		answer(goodDraft());
+		draft(posting, "k1", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		// 경험이 e1 하나뿐이라 직접 고른 [e1]도 모델 입력이 같아 캐시를 쓴다
+		String picked = bodyWithExperiences("COVER_DRAFT", "[" + Q1 + "]", "[" + e1 + "]");
+		long second = id(postJob(picked, "k2").andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt());
+		long again = id(postJob(picked, "k2").andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		assertThat(again).isEqualTo(second);
+	}
+
+	@Test
 	void 하루_한도에_센다() throws Exception {
 		for (int i = 0; i < 20; i++) {
 			jdbc.update("INSERT INTO ai_job (owner_id, feature, status, idempotency_key) VALUES (?, 'BRIEFING', 'FAILED', ?)",

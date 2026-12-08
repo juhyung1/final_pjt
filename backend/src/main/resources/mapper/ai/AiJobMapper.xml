@@ -220,6 +220,12 @@
     ORDER BY done_date DESC, id DESC LIMIT #{limit}
   </select>
 
+  <!-- 자소서가 고른 경험의 역량만 '내 경험에 있는 역량'으로 센다. ids 는 비어 있지 않아야 한다 -->
+  <select id="findCompetencyIdsOfExperiences" resultType="long">
+    SELECT DISTINCT competency_id FROM experience_competency
+    WHERE experience_id IN <foreach collection="experienceIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </select>
+
   <select id="findExperienceCompetencyNames" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$HelperCompetencyRow">
     SELECT ec.experience_id, c.display_name AS name
     FROM experience_competency ec JOIN competency c ON c.id = ec.competency_id
