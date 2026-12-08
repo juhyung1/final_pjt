@@ -91,7 +91,7 @@ const label = computed(() => chartLabel(points, jobRoleName))
           v-for="(segment, i) in s.segments"
           :key="i"
           :points="segment"
-          pathLength="1"
+          :pathLength="s.axis.dash ? undefined : 1"
           fill="none"
           :class="
             cn('stroke-current', !s.axis.dash && lineMotion === 'draw' && 'animate-line-draw')

@@ -120,6 +120,8 @@ export function useExperienceForm(onInvalid: () => void) {
   let requestSeq = 0
   async function init() {
     const seq = ++requestSeq
+    // 폼을 비우기 전에 앞 기록의 임시저장을 마무리하고 멈춘다(비워진 값이 앞 기록 칸을 덮어쓰지 않게)
+    draft.stop()
     resetForm()
     loading.value = false
     leaveAllowed = false
