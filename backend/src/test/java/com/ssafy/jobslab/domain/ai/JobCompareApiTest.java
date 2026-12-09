@@ -149,7 +149,7 @@ class JobCompareApiTest {
 	}
 
 	@Test
-	void 순서를_바꾼_같은_쌍은_같은_입력이라_이전_결과를_다시_쓴다() throws Exception {
+	void 순서를_바꾼_같은_쌍은_같은_입력이고_새_키는_다시_받기라_AI를_새로_부른다() throws Exception {
 		answer(good());
 		long first = id(request(r1, r2, "k1").andExpect(jsonPath("$.status").value("SUCCEEDED")));
 		long second = id(request(r2, r1, "k2").andExpect(jsonPath("$.status").value("SUCCEEDED")));
@@ -157,7 +157,7 @@ class JobCompareApiTest {
 		assertThat(second).isNotEqualTo(first);
 		assertThat(jdbc.queryForObject("SELECT input_hash FROM ai_job WHERE id = ?", String.class, second))
 				.isEqualTo(jdbc.queryForObject("SELECT input_hash FROM ai_job WHERE id = ?", String.class, first));
-		verify(aiChatClient, times(1)).complete(anyString(), anyString()); // 같은 사용자의 같은 입력은 캐시
+		verify(aiChatClient, times(2)).complete(anyString(), anyString()); // 캐시를 쓰지 않는다: 새 키는 계약의 "다시 받기"(새 답, 한도 +1)
 		mockMvc.perform(get("/api/ai-jobs/" + second))
 				.andExpect(jsonPath("$.result.jobRoles[0].id").value(r1))
 				.andExpect(jsonPath("$.result.items.length()").value(3))

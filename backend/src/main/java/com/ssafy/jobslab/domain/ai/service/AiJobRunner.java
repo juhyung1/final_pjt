@@ -229,7 +229,7 @@ public class AiJobRunner {
 		}
 		execute(job, new Call(JobComparePrompt.VERSION, JobComparePrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(), content -> JobCompareValidator.validate(objectMapper, content, input),
-				JOB_COMPARE_RETRY_HINT));
+				JOB_COMPARE_RETRY_HINT).withoutCache()); // 처음 요청은 고정 키(job-compare-a-b)로 재생되고, 새 키는 "다시 받기"라 새 답을 받는다
 	}
 
 	private void runExtract(JobRow job) {
