@@ -30,7 +30,7 @@ const title = computed(() =>
     </div>
     <div class="flex gap-2">
       <BaseButton variant="secondary" :to="{ name: 'ExperienceNew' }">경험 기록하기</BaseButton>
-      <BaseButton :to="checkinTo">1분 체크인 시작</BaseButton>
+      <BaseButton :to="checkinTo">체크인 시작</BaseButton>
     </div>
   </header>
 </template>

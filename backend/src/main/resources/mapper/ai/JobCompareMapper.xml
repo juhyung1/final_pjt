@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 JobCompareMapper 의 record 와 맞춘다. -->
+<mapper namespace="com.ssafy.jobslab.domain.ai.mapper.JobCompareMapper">
+
+  <select id="findJobRoles" resultType="com.ssafy.jobslab.domain.ai.mapper.JobCompareMapper$JobRoleRow">
+    SELECT id, name, description FROM job_role
+    WHERE id IN <foreach item="id" collection="ids" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY id
+  </select>
+
+  <!-- 같은 능력단위가 역량 여러 개에 걸려 있어도 한 번만 나오게 DISTINCT -->
+  <select id="findNcsUnits" resultType="com.ssafy.jobslab.domain.ai.mapper.JobCompareMapper$NcsRow">
+    SELECT DISTINCT nu.id, nu.unit_name, nu.definition
+    FROM role_competency rc
+      JOIN competency c ON c.id = rc.competency_id
+      JOIN ncs_unit nu ON nu.id = c.ncs_unit_id
+    WHERE rc.job_role_id = #{jobRoleId}
+    ORDER BY nu.id LIMIT #{limit}
+  </select>
+
+  <select id="findBaselines" resultType="com.ssafy.jobslab.domain.ai.mapper.JobCompareMapper$BaselineRow">
+    SELECT id, unit_name, element_name
+    FROM baseline_job_ability
+    WHERE job_role_id = #{jobRoleId}
+    ORDER BY id LIMIT #{limit}
+  </select>
+
+  <!-- AiJobMapper.findReviewedQuotes 와 같은 조건(승인·EVAL 제외)에 기술 이름이 있는 줄만(skill 조인)·필수 우선 정렬을 더했다 -->
+  <select id="findRequirements" resultType="com.ssafy.jobslab.domain.ai.mapper.JobCompareMapper$RequirementRow">
+    SELECT pr.id, pr.skill_id, sk.name AS skill_name, pr.posting_id, pr.requirement_type, pr.quote
+    FROM posting_requirement pr
+      JOIN job_posting jp ON jp.id = pr.posting_id
+      JOIN skill sk ON sk.id = pr.skill_id
+    WHERE jp.job_role_id = #{jobRoleId} AND jp.eval_split &lt;&gt; 'EVAL'
+      AND pr.review_status IN ('APPROVED', 'EDITED')
+      AND pr.quote IS NOT NULL AND pr.quote &lt;&gt; ''
+    ORDER BY CASE WHEN pr.requirement_type = 'REQUIRED' THEN 0 ELSE 1 END, pr.id LIMIT #{limit}
+  </select>
+
+</mapper>

@@ -5,7 +5,7 @@ import BaseIcon from '@/components/common/BaseIcon.vue'
 import { cn } from '@/utils/cn'
 import type { WeekDay } from '@/utils/homeDates'
 
-// 홈 "경험 1분 체크인"(Figma 파랑 카드 440): 이번 주 일~토 원(체크인한 날은 흰 원 + 체크), 연속 기록 칩, 체크인 버튼.
+// 홈 "1분 체크인"(Figma 파랑 카드 440): 이번 주 일~토 원(체크인한 날은 흰 원 + 체크), 연속 기록 칩, 체크인 버튼.
 interface Props {
   week: WeekDay[]
   streak: number
@@ -20,8 +20,8 @@ defineProps<Props>()
     class="flex w-full flex-col gap-4.5 rounded-modal bg-primary-600 p-6 text-white lg:w-110"
   >
     <div class="flex flex-col gap-1">
-      <h2 class="font-heading text-title-card">경험 1분 체크인</h2>
-      <p class="text-label text-line-card">오늘 한 일을 1분만 남기면 분석이 더 정확해져요</p>
+      <h2 class="font-heading text-title-card">1분 체크인</h2>
+      <p class="text-label text-line-card">오늘 한 일을 남기면 분석에 몰입도가 반영돼요</p>
     </div>
     <ul
       class="flex justify-between gap-1.5 sm:justify-start sm:gap-2.5"

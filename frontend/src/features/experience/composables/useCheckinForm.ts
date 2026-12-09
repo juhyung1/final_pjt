@@ -57,7 +57,7 @@ export function useCheckinForm(
   async function save() {
     if (saving.value) return
     if (!reason.value) {
-      error.value = '경위를 골라 주세요.'
+      error.value = '하게 된 계기를 골라 주세요.'
       return
     }
     saving.value = true

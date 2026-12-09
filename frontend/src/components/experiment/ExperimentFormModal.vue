@@ -56,7 +56,7 @@ const {
 <template>
   <BaseModal
     v-model="open"
-    :title="isEdit ? '실험 계획 수정' : '실험 직접 작성'"
+    :title="isEdit ? '실험 계획 수정' : '직접 작성하기'"
     :close-on-backdrop="!submitting"
   >
     <form :id="formId" class="flex flex-col gap-4" novalidate @submit.prevent="submit">
@@ -121,11 +121,11 @@ const {
       />
       <BaseInput
         v-model="form.criterion"
-        label="판단 기준"
+        label="성공 기준"
         :maxlength="TEXT_MAX"
         :error="fieldErrors.criterion"
         @blur="onBlur('criterion')"
-        hint="무엇이 되면 해냈다고 볼지 적어요."
+        hint="어떤 모습이면 해냈다고 볼지 적어요."
       />
     </form>
 

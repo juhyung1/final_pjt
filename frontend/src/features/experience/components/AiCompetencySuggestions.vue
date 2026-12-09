@@ -88,7 +88,7 @@ const CHIP =
       </li>
     </ul>
     <p class="font-component text-xs text-text-muted">
-      확정한 역량은 이 경험에 연결돼 직무 분석에 쓰여요. 한 번 정하면 되돌릴 수 없고, 확정한 태그는 위 목록에서 빼고 저장하면 지워져요.
+      확정한 역량은 이 경험에 연결돼 직무 분석에 쓰여요. 확정한 태그는 되돌릴 수 없어요. 지우려면 위 목록에서 빼고 저장해 주세요.
     </p>
   </section>
 </template>

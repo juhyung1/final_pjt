@@ -4,7 +4,7 @@ import { HERO_MAP } from '../mapData'
 import LandingMap from './LandingMap.vue'
 
 // WF01 첫 화면: 왼쪽 브랜드 메시지 + 오른쪽 직무 지도 예시. 아래에 서비스 흐름 한 줄.
-const FLOW = ['경험 기록', '직무 분석', '직무 실험', '회고 · 재분석']
+const FLOW = ['경험 기록', '직무 분석', '직무 실험', '회고 · 다시 분석']
 </script>
 
 <template>

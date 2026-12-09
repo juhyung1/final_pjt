@@ -24,7 +24,7 @@ const { result, isHold, quadrant } = defineProps<Props>()
     <template v-else>
       <dl class="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="flex flex-col gap-1">
-          <dt class="text-sm text-ink-muted">해본 정도</dt>
+          <dt class="text-sm text-ink-muted">해 본 정도</dt>
           <dd class="m-0 text-display font-bold text-ink">
             {{ scoreText(result.experienceScore)
             }}<small class="ml-1 text-sm font-normal text-ink-muted">/ 100</small>

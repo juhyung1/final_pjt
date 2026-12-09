@@ -84,7 +84,7 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
               >결과물: {{ experiment.expectedOutput }}</template
             >
             <template v-if="experiment.expectedOutput && experiment.criterion"> · </template>
-            <template v-if="experiment.criterion">판단 기준: {{ experiment.criterion }}</template>
+            <template v-if="experiment.criterion">성공 기준: {{ experiment.criterion }}</template>
           </p>
         </div>
       </section>
@@ -116,7 +116,7 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
             role="status"
           >
             <BaseChip tone="success">완료</BaseChip>
-            회고를 저장했어요. 분석을 다시 돌리는 중이에요.
+            회고를 저장했어요. 분석을 다시 하는 중이에요.
           </p>
 
           <RetroCoaching
@@ -134,7 +134,7 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
             <BaseButton block :to="{ name: 'ExperimentCompare', params: { id } }">
               전후 비교 보기 →
             </BaseButton>
-            <BaseButton variant="secondary" block @click="toShare">후기 공유하기</BaseButton>
+            <BaseButton variant="secondary" block @click="toShare">회고 공유하기</BaseButton>
             <BaseButton variant="ghost" block :to="{ name: 'ExperimentDetail', params: { id } }">
               실험으로 돌아가기
             </BaseButton>

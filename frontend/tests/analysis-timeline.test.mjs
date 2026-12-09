@@ -7,7 +7,7 @@ import {
   readAllPages,
 } from '../src/api/analysisTimeline.ts'
 
-// 분석 한 건. scores 는 { 직무id: [해본 정도, 다시 하고 싶은 정도] } 로 줄여 쓴다.
+// 분석 한 건. scores 는 { 직무id: [해 본 정도, 다시 하고 싶은 정도] } 로 줄여 쓴다.
 function analysis(id, periodEnd, createdAt, scores, status = 'CURRENT') {
   return {
     id,

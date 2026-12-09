@@ -63,7 +63,6 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader
-      eyebrow="경험 기록"
       title="경험 기록"
       description="내 기록을 기간·종류·역량으로 거르고 찾아요."
     >
@@ -124,7 +123,7 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
           <BaseButton @click="router.push({ name: 'ExperienceNew' })">첫 경험 기록하기</BaseButton>
         </BaseEmpty>
 
-        <BaseEmpty v-else-if="items.length === 0 && !loading" message="조건에 맞는 항목이 없어요.">
+        <BaseEmpty v-else-if="items.length === 0 && !loading" message="조건에 맞는 기록이 없어요.">
           <BaseButton variant="secondary" @click="list.resetFilters">필터 초기화</BaseButton>
         </BaseEmpty>
 

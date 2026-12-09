@@ -11,7 +11,7 @@ interface Props {
 
 const { quadrant = null } = defineProps<Props>()
 
-const view = computed(() => quadrantOf(quadrant) ?? { label: '보류', tone: 'neutral' as const })
+const view = computed(() => quadrantOf(quadrant) ?? { label: '근거 부족', tone: 'neutral' as const })
 </script>
 
 <template>

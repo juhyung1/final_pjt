@@ -1,7 +1,7 @@
 # 제목 글꼴을 Jalnan Gothic 으로 바꿈 (2026-12-09)
 
 - 한 줄 요약: Figma 에서 제목 글꼴이 Jalnan 2 → Jalnan Gothic(잘난고딕)으로 바뀌어 프론트의 제목 글꼴 토큰과 파일을 맞췄다.
-- 브랜치: `feature/front-heading-font-jalnan-gothic`
+- 브랜치: `feature/front-design-develop`(처음 `feature/front-heading-font-jalnan-gothic` 에서 만들었다가 합침)
 - 기준: Figma "서체 역할"의 제목 글꼴(이인지 확인: Jalnan Gothic)
 
 ## 개념

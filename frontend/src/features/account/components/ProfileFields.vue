@@ -6,7 +6,7 @@ import { EXPLORE_GOALS } from '../exploreGoals'
 
 // 실험 제약(프로필) 입력칸. 가입 2단계(S-02)와 마이페이지(S-03)가 함께 쓴다. 부모가 2열 격자 안에 놓는다.
 // legacyGoal 은 선택지에 없어 비운 옛 탐색 목표(있으면 안내 문구를 보여 준다).
-// unitInLabel 이면 단위를 라벨에 적고("주당 가용 시간 (분)", S-02), 아니면 칸 안 오른쪽에 "분"을 붙인다(S-03).
+// unitInLabel 이면 단위를 라벨에 적고("주당 쓸 수 있는 시간 (분)", S-02), 아니면 칸 안 오른쪽에 "분"을 붙인다(S-03).
 interface Props {
   legacyGoal?: string
   unitInLabel?: boolean
@@ -19,7 +19,7 @@ const model = defineModel<ProfileForm>({ required: true })
 <template>
   <BaseInput
     v-model="model.weeklyMinutes"
-    :label="unitInLabel ? '주당 가용 시간 (분)' : '주당 가용 시간'"
+    :label="unitInLabel ? '주당 쓸 수 있는 시간 (분)' : '주당 쓸 수 있는 시간'"
     :suffix="unitInLabel ? '' : '분'"
     type="number"
     inputmode="numeric"

@@ -59,7 +59,7 @@ const NOTICE =
     </div>
 
     <p v-else-if="loaded && !timeline.points.length" class="text-ink-muted">
-      아직 이어서 볼 분석이 없어요. 이 직무가 들어간 분석이 쌓이면 흐름이 보여요.
+      비교할 이전 분석이 아직 없어요. 이 직무가 들어간 분석이 쌓이면 흐름이 보여요.
     </p>
 
     <template v-else-if="loaded">
@@ -84,7 +84,7 @@ const NOTICE =
         {{
           timeline.plotted === 1
             ? '분석이 2번 이상 쌓이면 흐름이 보여요.'
-            : '아직 이어서 볼 점수가 없어요.'
+            : '비교할 이전 점수가 아직 없어요.'
         }}
       </p>
 

@@ -60,6 +60,20 @@ class SkillTagDeletionTest {
         assertThat(count("SELECT COUNT(*) FROM ai_job WHERE id=?", otherJob)).isEqualTo(1);
     }
 
+    @Test void 경험을_지워도_끝난_SKILL_TAG_작업의_updated_at은_바뀌지_않는다() {
+        long owner = user("st-time");
+        long exp = experience(owner);
+        long job = skillTagJob(owner, exp);
+        // ON UPDATE CURRENT_TIMESTAMP 가 바꿀 수 있게 과거의 고정 시각을 넣는다. finishedAt(완료 시각)이 이 값이다.
+        db.update("UPDATE ai_job SET updated_at = TIMESTAMP '2026-12-08 17:57:27' WHERE id = ?", job);
+
+        experiences.delete(owner, exp);
+
+        assertThat(count("SELECT COUNT(*) FROM ai_job WHERE id=? AND experience_id IS NULL", job)).isEqualTo(1);
+        assertThat(db.queryForObject("SELECT updated_at FROM ai_job WHERE id=?", java.sql.Timestamp.class, job).toLocalDateTime())
+                .isEqualTo(java.time.LocalDateTime.of(2026, 12, 8, 17, 57, 27));
+    }
+
     @Test void 탈퇴하면_추천과_작업이_모두_지워지고_다른_회원의_것은_그대로다() {
         long leaver = user("st-leave"), other = user("st-other");
         long mine = experience(leaver), theirs = experience(other);

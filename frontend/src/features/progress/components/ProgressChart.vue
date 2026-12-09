@@ -42,7 +42,7 @@ const unit = (value: number, tab: ProgressTab) => (tab === 'activity' ? `${value
   >
     <text x="17" y="38" class="fill-ink font-heading text-title-lg">기록이 쌓인 시점</text>
     <text x="17" y="59" class="fill-ink-soft text-label">
-      {{ tab === 'activity' ? '기록 누적 건수' : '또 하고 싶음 평균 점수(1~5)' }}
+      {{ tab === 'activity' ? '기록 누적 건수' : '다시 하고 싶은 정도 평균 점수(1~5)' }}
     </text>
     <g v-for="tick in ticks" :key="tick.y">
       <line :x1="CHART.left" :x2="CHART.right" :y1="tick.y" :y2="tick.y" class="stroke-line-card" />

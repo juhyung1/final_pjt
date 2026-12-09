@@ -83,7 +83,7 @@ export function validatePlan(
   }
   const textFields: { field: 'expectedOutput' | 'criterion'; label: string }[] = [
     { field: 'expectedOutput', label: '기대 결과물' },
-    { field: 'criterion', label: '판단 기준' },
+    { field: 'criterion', label: '성공 기준' },
   ]
   for (const { field, label } of textFields) {
     if ((payload[field] ?? '').length > TEXT_MAX) {
@@ -307,7 +307,7 @@ export function validateRetrospective(payload: RetrospectiveInput): FieldError[]
   if (link && !isHttpUrl(link)) {
     errors.push({
       field: 'outputLink',
-      reason: 'http:// 또는 https:// 로 시작하는 주소를 적어 주세요.',
+      reason: 'http:// 또는 https://로 시작하는 링크를 적어 주세요.',
     })
   } else if (link.length > RETRO_LINK_MAX) {
     errors.push({ field: 'outputLink', reason: `링크는 ${RETRO_LINK_MAX}자까지 적을 수 있어요.` })
@@ -317,7 +317,7 @@ export function validateRetrospective(payload: RetrospectiveInput): FieldError[]
     if (value && !isHttpUrl(value)) {
       errors.push({
         field: `extraLinks.${index}`,
-        reason: 'http:// 또는 https:// 로 시작하는 주소를 적어 주세요.',
+        reason: 'http:// 또는 https://로 시작하는 링크를 적어 주세요.',
       })
     } else if (value.length > RETRO_LINK_MAX) {
       errors.push({

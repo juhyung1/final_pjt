@@ -4,7 +4,7 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import type { Experience } from '@/types/experience'
 import type { PlotPoint, ProgressTab } from '../types/progress'
 
-// Figma "선택한 기록": 날짜 라벨, 큰 값, 한 줄 설명, 구분선, 안내 문구, 재분석으로 돌아가기.
+// Figma "선택한 기록": 날짜 라벨, 큰 값, 한 줄 설명, 구분선, 안내 문구, 다시 분석으로 돌아가기.
 // 고른 날짜의 경험 기록 제목은 안내 문구 아래에 링크로 이어 붙인다(Figma: "선택한 시점의 경험과 작업을 여기에 표시해요").
 interface Props {
   tab: ProgressTab
@@ -25,7 +25,7 @@ defineProps<Props>()
       {{
         tab === 'activity'
           ? `경험 기록 ${selected.count}건을 남겼어요.`
-          : `체크인 ${selected.count}건의 또 하고 싶음 평균이에요.`
+          : `체크인 ${selected.count}건의 다시 하고 싶은 정도 평균이에요.`
       }}
     </p>
     <hr class="w-full border-t border-line" />
@@ -41,6 +41,6 @@ defineProps<Props>()
         </RouterLink>
       </li>
     </ul>
-    <BaseButton variant="secondary" :to="{ name: 'Analysis' }"> 재분석으로 돌아가기 </BaseButton>
+    <BaseButton variant="secondary" :to="{ name: 'Analysis' }"> 다시 분석으로 돌아가기 </BaseButton>
   </aside>
 </template>
