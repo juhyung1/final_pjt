@@ -30,9 +30,9 @@ export const quadrantInfo = (value: string | null | undefined): QuadrantLabel =>
  * kind: up · down · same(차이 없음) · new(미확인 → 값) · lost(값 → 미확인) · unknown(둘 다 미확인)
  */
 export function scoreChange(before: number | null, after: number | null): ScoreChange {
-  if (before === null && after === null) return { kind: 'unknown', text: '미확인' }
+  if (before === null && after === null) return { kind: 'unknown', text: '근거 부족' }
   if (before === null) return { kind: 'new', text: '새로 확인' }
-  if (after === null) return { kind: 'lost', text: '미확인으로 바뀜' }
+  if (after === null) return { kind: 'lost', text: '근거 부족으로 바뀜' }
   // 표에 보이는 값(소수 첫째 자리)끼리 빼서, 표의 숫자와 변화 문구가 어긋나지 않게 한다.
   const round1 = (v: number) => Math.round(v * 10) / 10
   const diff = Math.round((round1(after) - round1(before)) * 10) / 10

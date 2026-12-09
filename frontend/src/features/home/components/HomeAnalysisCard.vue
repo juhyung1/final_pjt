@@ -44,7 +44,7 @@ const BAR_COLORS = ['bg-primary-600', 'bg-purple-300', 'bg-primary-400']
     </ul>
     <template v-else>
       <p class="text-label text-ink-soft">
-        기록이 쌓이면 직무별로 해본 정도와 다시 하고 싶은 정도를 보여 드려요.
+        기록이 쌓이면 직무별로 해 본 정도와 다시 하고 싶은 정도를 보여 드려요.
       </p>
       <div>
         <BaseButton variant="secondary" :to="{ name: 'ExperienceNew' }"

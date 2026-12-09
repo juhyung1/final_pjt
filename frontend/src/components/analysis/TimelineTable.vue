@@ -32,7 +32,7 @@ const LABEL = 'text-sm text-ink-muted sm:hidden max-sm:flex-none max-sm:basis-32
     <thead class="max-sm:sr-only">
       <tr>
         <th scope="col" :class="HEAD">분석 기간</th>
-        <th scope="col" :class="HEAD">해본 정도</th>
+        <th scope="col" :class="HEAD">해 본 정도</th>
         <th scope="col" :class="HEAD">다시 하고 싶은 정도</th>
         <th scope="col" :class="HEAD">표시</th>
       </tr>
@@ -47,7 +47,7 @@ const LABEL = 'text-sm text-ink-muted sm:hidden max-sm:flex-none max-sm:basis-32
           <span :class="LABEL">분석 기간</span>{{ row.period }}
         </th>
         <td :class="cn(CELL, row.point.experience === null && 'text-ink-muted')">
-          <span :class="LABEL">해본 정도</span>
+          <span :class="LABEL">해 본 정도</span>
           <span>{{ row.experience }}</span>
         </td>
         <td :class="cn(CELL, row.point.preference === null && 'text-ink-muted')">
@@ -77,7 +77,7 @@ const LABEL = 'text-sm text-ink-muted sm:hidden max-sm:flex-none max-sm:basis-32
               </template>
             </span>
             <span v-if="row.statusNote" class="text-warning-600">{{ row.statusNote }}</span>
-            <span v-if="row.hold" class="text-ink-muted">미확인: {{ row.hold }}</span>
+            <span v-if="row.hold" class="text-ink-muted">근거 부족: {{ row.hold }}</span>
             <span v-if="!row.markers.length && !row.statusNote && !row.hold" class="text-ink-muted">
               -
             </span>

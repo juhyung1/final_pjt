@@ -38,8 +38,8 @@ export const LOST_LINK_GUIDE =
   "링크는 만들 때 한 번만 보여요. 잃어버리면 회수하고 '링크 다시 만들기'로 새로 만들어 주세요."
 /** 공유 만들기 모달에서 멘토에게 무엇이 보이는지 */
 export const VISIBLE_TO_MENTOR =
-  '멘토에게는 직무 이름, 분석 기간, 두 점수, 4분면(또는 보류 이유), 근거 개수만 보여요. AI 브리핑, 체크인 메모, 결과물 링크, 실명, 아이디는 보이지 않아요.'
-export const RANKING_NOTE = '탐색용 참고 값이에요. 순위가 아니에요.'
+  '멘토에게는 직무 이름, 분석 기간, 두 점수, 4분면(또는 근거 부족 이유), 근거 개수만 보여요. AI 브리핑, 체크인 메모, 결과물 링크, 실명, 아이디는 보이지 않아요.'
+export const RANKING_NOTE = '직무를 고르기 위한 참고 값이에요. 직무 사이의 순위는 아니에요.'
 export const RENEW_CONFIRM = '이전 링크는 바로 닫혀요. 새 링크를 만들까요?'
 
 export const EXPIRY_LABELS: Record<number, string> = { 1: '1일', 7: '7일', 30: '30일' }
@@ -175,7 +175,7 @@ export function defaultShareRoleId(
 
 /** 직무 선택지 문구. 보류인 직무는 점수가 없다고 알려 준다. */
 export function shareRoleLabel(score: ShareRoleScore): string {
-  return score.holdReason ? `${score.jobRoleName} (판단 보류)` : score.jobRoleName
+  return score.holdReason ? `${score.jobRoleName} (근거 부족)` : score.jobRoleName
 }
 
 /** POST /shares 본문. 체크박스는 꺼 둔 것이 기본이고(근거 경험·닉네임은 켠 사람만 공개), 만료는 7일이 기본이다. */

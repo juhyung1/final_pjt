@@ -28,11 +28,11 @@ interface Props {
 const { roles, experiment = null, periodEnd = '', nickname = '' } = defineProps<Props>()
 
 const AXES = [
-  { key: 'experienceScore', label: '해본 정도', hint: '핵심 역량 기준' },
+  { key: 'experienceScore', label: '해 본 정도', hint: '핵심 역량 기준' },
   { key: 'preferenceScore', label: '다시 하고 싶은 정도', hint: '체크인 기준' },
 ] as const
 
-const title = computed(() => (nickname ? `${nickname}님의 역할 희망` : '역할 희망 카드'))
+const title = computed(() => (nickname ? `${nickname}님의 직무 희망` : '직무 희망 카드'))
 
 function widthOf(value: number): string {
   return `${Math.min(100, Math.max(0, value))}%`
@@ -127,6 +127,6 @@ const cards = computed(() =>
       </span>
     </p>
 
-    <footer class="text-xs text-ink-muted">탐색용 참고 값이에요. 직무끼리 순위가 아니에요.</footer>
+    <footer class="text-xs text-ink-muted">직무를 고르기 위한 참고 값이에요. 직무 사이의 순위는 아니에요.</footer>
   </article>
 </template>

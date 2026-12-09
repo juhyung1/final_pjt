@@ -26,7 +26,7 @@ export const AXES: {
 }[] = [
   {
     key: 'experience',
-    label: '해본 정도',
+    label: '해 본 정도',
     dash: '',
     shape: 'circle',
     colorClass: 'text-primary-600',
@@ -123,7 +123,7 @@ export function buildMarkerGlyphs(points: TimelinePoint[]) {
 export function chartLabel(points: TimelinePoint[], jobRoleName: string): string {
   const parts = AXES.map((axis) => {
     const values = points.filter((p) => p.line && p[axis.key] !== null)
-    if (!values.length) return `${axis.label} 미확인`
+    if (!values.length) return `${axis.label} 근거 부족`
     const first = scoreText(values[0][axis.key])
     const last = scoreText(values[values.length - 1][axis.key])
     return `${axis.label} ${first}에서 ${last}`

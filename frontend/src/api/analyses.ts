@@ -29,7 +29,7 @@ import type { Option } from '@/types/common'
 export const QUADRANT_THRESHOLD = 50
 
 // 4분면 이름과 설명. 표시 문구는 Figma 에서 정하기로 했으므로 임시 문구다. tone 은 배지·점 색을 고른다.
-// 4분면 칸·칩 이름 뒤에 붙는 두 축의 높낮이(Figma: "더 해보기 · 선호만 높음"). 이름과 같이 임시 문구다.
+// 4분면 칸·칩 이름 뒤에 붙는 두 축의 높낮이(Figma: "더 해 보고 판단 · 선호만 높음"). 이름과 같이 임시 문구다.
 export const QUADRANT_HINTS: Record<Quadrant, string> = {
   EXPAND_EXPERIENCE: '선호만 높음',
   NEXT_CANDIDATE: '둘 다 높음',
@@ -39,23 +39,23 @@ export const QUADRANT_HINTS: Record<Quadrant, string> = {
 
 export const QUADRANTS: Record<Quadrant, QuadrantInfo> = {
   NEXT_CANDIDATE: {
-    label: '다음 후보',
-    description: '해본 정도와 다시 하고 싶은 정도가 모두 높아요.',
+    label: '다시 해 볼 만해요',
+    description: '해 본 정도와 다시 하고 싶은 정도가 모두 높아요.',
     tone: 'primary',
   },
   CHECK_PREFERENCE: {
-    label: '취향 확인',
+    label: '나와 맞는지 살펴봐요',
     description: '많이 해봤지만 다시 하고 싶은 정도는 낮아요.',
     tone: 'warning',
   },
   EXPAND_EXPERIENCE: {
-    label: '더 해보기',
+    label: '더 해 보고 판단',
     description: '다시 하고 싶지만 아직 해본 경험이 적어요.',
     tone: 'success',
   },
   LOW_PRIORITY: {
-    label: '나중에',
-    description: '해본 정도와 다시 하고 싶은 정도가 모두 낮아요.',
+    label: '지금은 아니에요',
+    description: '해 본 정도와 다시 하고 싶은 정도가 모두 낮아요.',
     tone: 'neutral',
   },
 }
@@ -63,7 +63,7 @@ export const QUADRANTS: Record<Quadrant, QuadrantInfo> = {
 // 분석 상태: ERD 초안 v1.3 analysis_snapshot.status 의 값 목록.
 export const ANALYSIS_STATUSES: Record<AnalysisStatus, StatusInfo> = {
   CURRENT: { label: '최신', tone: 'success' },
-  STALE: { label: '오래됨', tone: 'warning' },
+  STALE: { label: '다시 분석 필요', tone: 'warning' },
   INVALIDATED: { label: '다시 분석 필요', tone: 'danger' },
 }
 
@@ -82,7 +82,7 @@ const HOLD_REASONS: Record<HoldReason, { text: string; question: string }> = {
     question: '이 직무와 가까운 작업을 하고 나서, 다시 하고 싶은지 1분 체크인으로 남겨 보셨나요?',
   },
   EXPERIENCE_COUNT_LT_2: {
-    text: '해본 정도는 이 직무와 이어지는 경험이 2건 이상 쌓이면 보여 드려요.',
+    text: '해 본 정도는 이 직무와 이어지는 경험이 2건 이상 쌓이면 보여 드려요.',
     question: '이 직무와 가까운 작업을 한 적이 있나요? 있다면 경험으로 기록해 보세요.',
   },
   DICTIONARY_EMPTY: {
@@ -126,15 +126,15 @@ export function holdQuestion(code: string | null | undefined): string {
   return (isHoldReason(code) ? HOLD_REASONS[code] : UNKNOWN_HOLD).question
 }
 
-/** 점수 표시. 값이 없으면 "미확인", 정수가 아니면 소수 첫째 자리까지. */
+/** 점수 표시. 값이 없으면 "근거 부족", 정수가 아니면 소수 첫째 자리까지. */
 export function scoreText(value: number | null | undefined): string {
-  if (value === null || value === undefined) return '미확인'
+  if (value === null || value === undefined) return '근거 부족'
   return Number.isInteger(value) ? String(value) : value.toFixed(1)
 }
 
-/** 표·근거 패널의 점수 표시(Figma "72.0"). 값이 없으면 "미확인", 있으면 늘 소수 첫째 자리까지. */
+/** 표·근거 패널의 점수 표시(Figma "72.0"). 값이 없으면 "근거 부족", 있으면 늘 소수 첫째 자리까지. */
 export function scoreFixedText(value: number | null | undefined): string {
-  return value === null || value === undefined ? '미확인' : value.toFixed(1)
+  return value === null || value === undefined ? '근거 부족' : value.toFixed(1)
 }
 
 function pad(n: number): string {

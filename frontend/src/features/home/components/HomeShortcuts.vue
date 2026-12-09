@@ -30,7 +30,7 @@ const shortcuts: Shortcut[] = [
   { title: '내 일정', text: '실험·마감 일정 확인', icon: 'calendar', to: { name: 'Schedules' } },
   {
     title: '진행 기록',
-    text: '작업 선호 변화 보기',
+    text: '하고 싶은 일 변화 보기',
     icon: 'activity',
     to: { name: 'AnalysisProgress' },
   },
