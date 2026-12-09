@@ -31,6 +31,7 @@ interface LastRequest {
  * retry(): 실패면 POST /ai-jobs/{id}/retry, 시간 초과면 같은 작업을 다시 기다리고, 접수 전 실패면 처음부터 다시 요청한다.
  * cancel(): 폴링을 멈추고 아직 가는 중인 요청(접수 POST·상태 GET)을 AbortController 로 끊은 뒤 idle 로 돌아간다. 이미 접수된 서버 작업은 취소하지 않아 서버에서 끝날 수 있다.
  * open(id, feature, payload, accept): 이미 있는 작업을 GET 으로 읽어 이어서 보여 준다(알림에서 들어올 때). accept 가 거절하면 아무것도 바꾸지 않고 false 를 돌려주고, 조회 오류(404 등)는 던진다.
+ * finishedAt: 서버가 알려 준 작업 완료 시각(SUCCEEDED·FAILED 일 때만, 아니면 null). 다시 열어 본 지난 작업의 "생성 시각"을 보여 줄 때 쓴다.
  * jobId: 서버가 접수한 작업 id(접수 전에는 null). 결과를 다른 API 로 읽는 화면(예: 실험 제안 목록)이 쓴다.
  * TResult: 작업 결과(result)의 모양. feature 마다 달라서 부르는 화면이 정한다.
  */
@@ -39,6 +40,7 @@ export function useAiJob<TResult = unknown>() {
   const result = ref<TResult | null>(null)
   const error = ref<AiJobError | null>(null)
   const jobId = ref<number | null>(null)
+  const finishedAt = ref<string | null>(null)
 
   let lastRequest: LastRequest | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -59,6 +61,7 @@ export function useAiJob<TResult = unknown>() {
     controller = new AbortController()
     result.value = null
     error.value = null
+    finishedAt.value = null
     retryPollOnly = false
   }
 
@@ -146,6 +149,7 @@ export function useAiJob<TResult = unknown>() {
   }
 
   function applyJob(job: AiJobResponse<TResult>) {
+    finishedAt.value = job.finishedAt ?? null
     if (job.status === 'SUCCEEDED') {
       status.value = 'succeeded'
       result.value = job.result ?? null
@@ -227,5 +231,5 @@ export function useAiJob<TResult = unknown>() {
     controller.abort()
   })
 
-  return { status, result, error, jobId, start, startExtract, open, retry, cancel }
+  return { status, result, error, jobId, finishedAt, start, startExtract, open, retry, cancel }
 }

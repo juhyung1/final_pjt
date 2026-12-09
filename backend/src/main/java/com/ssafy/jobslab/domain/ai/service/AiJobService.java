@@ -372,14 +372,15 @@ public class AiJobService {
 			}
 			if (hidden != null) { // 근거가 지워진 뒤에는 저장된 브리핑을 보여 주지 않는다 (F1304)
 				return new JobResponse(job.id(), job.feature(), "FAILED", null,
-						new Error(hidden, AiJobRunner.ERROR_MESSAGES.get(hidden)));
+						new Error(hidden, AiJobRunner.ERROR_MESSAGES.get(hidden)), job.updatedAt());
 			}
 			result = aiJobMapper.findResultBody(id).map(b -> readBody(objectMapper, b)).orElse(null);
 		} else if ("FAILED".equals(job.status())) {
 			String code = aiJobMapper.findLastError(id).map(e -> e.split(":", 2)[0]).orElse("AI_JOB_FAILED");
 			error = new Error(code, AiJobRunner.ERROR_MESSAGES.getOrDefault(code, "AI 작업이 실패했어요."));
 		}
-		return new JobResponse(job.id(), job.feature(), job.status(), result, error);
+		boolean finished = "SUCCEEDED".equals(job.status()) || "FAILED".equals(job.status());
+		return new JobResponse(job.id(), job.feature(), job.status(), result, error, finished ? job.updatedAt() : null);
 	}
 
 	/** FAILED 작업만 다시 실행한다. 일일 한도는 새 작업에만 센다. */
