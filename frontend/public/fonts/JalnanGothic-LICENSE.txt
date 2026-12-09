@@ -1,0 +1,10 @@
+여기어때 잘난고딕 (Jalnan Gothic)
+Copyright (c) GC COMPANY All rights reserved. Font Designed by Sandoll Inc.
+
+글꼴 파일에 들어 있는 라이선스 문구(name 테이블 ID 13):
+  The intellectual property rights of Jalnan Gothic is with GC COMPANY.
+  Jalnan Gothic is provided free of charge to all users, including individual and corporate users,
+  and can be freely modified and redistributed.
+
+이 폴더의 JalnanGothic.woff2 는 공식 배포처(https://gccompany.co.kr/font)에서 받은 JalnanGothicTTF.ttf 를
+WOFF2 로만 바꾼 것이다(글자 모양·글리프는 그대로). 출처: (주)여기어때컴퍼니.

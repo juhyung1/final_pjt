@@ -147,13 +147,13 @@
   --ds-leading-body: 1.5;
 
   /* ─── 글꼴: Figma 변수 "서체 역할", 모드 "최종 서체" ───────────────────────────
-   * 제목  family/제목   = Jalnan 2 (굵기 하나뿐인 글꼴. 굵기를 바꾸지 않는다)
+   * 제목  family/제목   = Jalnan Gothic (굵기 하나뿐인 글꼴. 굵기를 바꾸지 않는다)
    * 본문  family/본문   = NanumSquare Neo, 기타 family/기타 도 같은 글꼴
    * 컴포넌트 family/컴포넌트 = S-Core Dream (버튼·메뉴·탭·배지)
    * 숫자 전용 글꼴은 Figma 에 없다. 숫자도 역할 글꼴을 그대로 쓴다.
    * 웹폰트는 styles/fonts.css 가 불러온다. 앞 글꼴이 없을 때를 위한 대체 글꼴을 뒤에 붙였다. */
   --ds-font-heading:
-    'Jalnan 2', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif;
+    'Jalnan Gothic', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif;
   --ds-font-body:
     'NanumSquare Neo', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic',
     sans-serif;
