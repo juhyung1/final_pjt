@@ -45,8 +45,7 @@ public final class JobCompareValidator {
 	private static final Pattern SENTENCE_BREAK = Pattern.compile("(?<=[.!?])\\s+");
 	private static final Pattern PLACEHOLDER = Pattern.compile("[\\s.…·]*");
 	/** 회사 이름의 첫 단어로 흔해서 그것만으로는 회사를 가리키지 않는 말. */
-	private static final Set<String> GENERIC_COMPANY_WORDS = Set.of("주식회사", "(주)", "㈜", "유한회사", "(유)", "재단법인", "(재)",
-			"사단법인", "(사)", "농업회사법인", "한국", "대한");
+	private static final Set<String> GENERIC_COMPANY_WORDS = Set.of("재단법인", "사단법인", "농업회사법인", "한국", "대한");
 
 	private JobCompareValidator() {
 	}
@@ -300,7 +299,10 @@ public final class JobCompareValidator {
 		return names;
 	}
 
-	/** 회사 이름 전체와, 공백으로 나뉘면 첫 단어(2자 이상)를 검사할 말로 모은다. 시험용 이름("테스트")과 흔한 접두어는 뺀다. */
+	/**
+	 * 회사 이름 전체와, "(주)"·"주식회사" 같은 말을 뗀 이름, 그 첫 단어(2자 이상)를 검사할 말로 모은다. 시험용 이름("테스트")과
+	 * 그것만으로는 회사를 가리키지 않는 말(한국·대한 등)은 뺀다.
+	 */
 	static List<String> companyWords(Set<String> companies) {
 		Set<String> words = new LinkedHashSet<>();
 		for (String company : companies) {
@@ -308,12 +310,11 @@ public final class JobCompareValidator {
 				continue;
 			}
 			String name = company.strip();
-			if (name.length() >= 2 && !GENERIC_COMPANY_WORDS.contains(name)) {
-				words.add(name);
-			}
-			String first = name.split("\\s+")[0];
-			if (first.length() >= 2 && !GENERIC_COMPANY_WORDS.contains(first)) {
-				words.add(first);
+			String cleaned = name.replace("(주)", "").replace("㈜", "").replace("주식회사", "").replace("유한회사", "").strip();
+			for (String word : List.of(name, cleaned, cleaned.isEmpty() ? "" : cleaned.split("\s+")[0])) {
+				if (word.length() >= 2 && !GENERIC_COMPANY_WORDS.contains(word)) {
+					words.add(word);
+				}
 			}
 		}
 		return List.copyOf(words);
