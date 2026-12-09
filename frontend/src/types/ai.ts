@@ -29,6 +29,8 @@ export interface AiJobResponse<TResult> {
   status: string
   result?: TResult | null
   error?: AiJobError | null
+  /** 작업이 SUCCEEDED·FAILED 가 된 시각(ISO-8601, 서버 시간대). 진행 중이거나 이전 서버면 없다. */
+  finishedAt?: string | null
 }
 
 /** start() 에 합쳐 보내는 요청 본문 값(snapshotId·jobRoleId·experimentId·postingId·questions 등). */

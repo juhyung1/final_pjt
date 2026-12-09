@@ -4,22 +4,24 @@ import { requirementTypeLabel } from '@/api/postings'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCopyButton from '@/components/common/BaseCopyButton.vue'
 import type { PostingHelper } from '@/types/posting'
+import { formatMonthDayTime } from '@/utils/formatDate'
 
 // AI 공고 도우미 결과(Figma "AI 공고 도우미" 카드, 간격 16): 한 줄 요약 · 내 공백 역량 N개(노란 칩 + 이유) · 예상 면접 질문(연한 카드, Q. 굵게 +
 // "내 경험 소재 · …" 파란 글자) · 맨 아래 "생성 시각 + 다시 만들기". 공백 역량은 서버가 정한 값이고 AI 는 문장만 쓴다.
 interface Props {
   helper: PostingHelper
   isBusy: boolean
+  /** 서버가 알려 준 작업 완료 시각(ISO-8601). 없으면 생성 시각을 보여 주지 않는다. */
+  finishedAt?: string | null
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 defineEmits<{ (e: 'retry'): void }>()
 
-// 서버가 작업 완료 시각을 주지 않아 결과를 처음 그린 때를 "생성"으로 보여 준다(백엔드 추가 필요).
-const shownAt = computed(() => {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${pad(d.getHours())}:${pad(d.getMinutes())}`
+// "N월 N일 HH:MM 생성"은 서버가 준 작업 완료 시각이다. 완료 시각이 없으면(이전 서버·읽을 수 없는 값) 지금 시각으로 때우지 않고 안내 문장만 보여 준다.
+const footnote = computed(() => {
+  const at = formatMonthDayTime(props.finishedAt)
+  return at ? `${at} 생성 · AI가 쓴 문장이에요` : 'AI가 쓴 문장이에요'
 })
 
 const LABEL = 'text-xs font-semibold text-text-muted'
@@ -95,7 +97,7 @@ const LABEL = 'text-xs font-semibold text-text-muted'
     </section>
 
     <div class="flex items-center justify-between gap-3">
-      <p class="text-xs text-text-muted">{{ shownAt }} 생성 · AI가 쓴 문장이에요</p>
+      <p class="text-xs text-text-muted">{{ footnote }}</p>
       <BaseButton size="sm" variant="ghost" :disabled="isBusy" @click="$emit('retry')">
         다시 만들기
       </BaseButton>

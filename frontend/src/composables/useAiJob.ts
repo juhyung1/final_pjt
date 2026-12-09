@@ -37,6 +37,7 @@ interface LastRequest {
  * resume(): "결과 다시 보기". 멈추기 전에 작업 id 를 알았으면 POST 없이 GET 으로 이어 읽고 폴링한다. 모르면 기억한 요청을 같은 Idempotency-Key 로 다시 보내 서버가 기존 작업을 돌려주게 한다(새 작업·한도 소모 없음). 기억한 요청이 없으면(새로고침 등) 아무것도 하지 않고 false.
  * discard(): 화면의 대상이 바뀌어 이전 요청을 버릴 때. cancel 과 같지만 요청을 잊고 stoppedWaiting 도 켜지 않는다.
  * open(id, feature, payload, accept): 이미 있는 작업을 GET 으로 읽어 이어서 보여 준다(알림에서 들어올 때). accept 가 거절하면 아무것도 바꾸지 않고 false 를 돌려주고, 조회 오류(404 등)는 던진다.
+ * finishedAt: 서버가 알려 준 작업 완료 시각(SUCCEEDED·FAILED 일 때만, 아니면 null). 다시 열어 본 지난 작업의 "생성 시각"을 보여 줄 때 쓴다.
  * jobId: 서버가 접수한 작업 id(접수 전에는 null). 결과를 다른 API 로 읽는 화면(예: 실험 제안 목록)이 쓴다.
  * TResult: 작업 결과(result)의 모양. feature 마다 달라서 부르는 화면이 정한다.
  */
@@ -46,6 +47,7 @@ export function useAiJob<TResult = unknown>() {
   const error = ref<AiJobError | null>(null)
   const jobId = ref<number | null>(null)
   const stoppedWaiting = ref(false)
+  const finishedAt = ref<string | null>(null)
 
   let lastRequest: LastRequest | null = null
   // cancel 이 jobId 를 비우기 전에 기억한 서버 작업 id. 있으면 resume 이 POST 대신 이 작업을 GET 으로 이어 읽는다.
@@ -68,6 +70,7 @@ export function useAiJob<TResult = unknown>() {
     controller = new AbortController()
     result.value = null
     error.value = null
+    finishedAt.value = null
     retryPollOnly = false
   }
 
@@ -154,6 +157,7 @@ export function useAiJob<TResult = unknown>() {
   }
 
   function applyJob(job: AiJobResponse<TResult>) {
+    finishedAt.value = job.finishedAt ?? null
     if (job.status === 'SUCCEEDED') {
       status.value = 'succeeded'
       result.value = job.result ?? null
@@ -287,6 +291,7 @@ export function useAiJob<TResult = unknown>() {
     result,
     error,
     jobId,
+    finishedAt,
     stoppedWaiting,
     start,
     startExtract,

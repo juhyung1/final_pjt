@@ -43,6 +43,9 @@ export function usePostingHelper(getPostingId: () => number | string) {
     ai.status.value === 'succeeded' ? normalizePostingHelper(ai.result.value) : null,
   )
 
+  // 결과를 보여 줄 때 쓰는 "생성 시각": 서버가 알려 준 작업 완료 시각이다(없으면 보여 주지 않는다).
+  const finishedAt = computed(() => ai.finishedAt.value)
+
   // 같은 공고를 다시 열면 서버가 처음 작업을 돌려줘서 한도를 다시 쓰지 않는다.
   // 경험을 더한 뒤 새로 받고 싶을 때만 "다시 받기"로 새 키를 보낸다.
   function request(fresh = false) {
@@ -58,5 +61,5 @@ export function usePostingHelper(getPostingId: () => number | string) {
 
   const loginTarget = computed(() => ({ path: '/login', query: { redirect: route.fullPath } }))
 
-  return { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter }
+  return { auth, ai, isBusy, helper, finishedAt, loginTarget, request, openCoverLetter }
 }
