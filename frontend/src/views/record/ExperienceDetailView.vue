@@ -2,7 +2,6 @@
 import { useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
@@ -76,9 +75,8 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
           class="flex flex-wrap items-center gap-2.5 rounded-row border border-notice-line bg-warning-50 p-3.5 text-sm font-semibold text-warning-600"
           role="status"
         >
-          <BaseChip tone="alert">안내</BaseChip>
-          <span>기록이 바뀌어 분석이 오래됐어요.</span>
-          <span class="ml-auto text-xs font-normal">수정 저장 뒤에만 보여요</span>
+          <span>기록이 바뀌어서 다시 분석해야 해요.</span>
+          <span class="ml-auto text-xs font-normal">수정해서 저장하면 보여요</span>
           <BaseButton variant="secondary" size="sm" :to="{ name: 'Analysis' }">
             직무 분석 보기
           </BaseButton>
@@ -121,7 +119,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
     <BaseConfirm
       v-model="checkins.deleteOpen.value"
       title="체크인을 삭제할까요?"
-      message="관련 분석이 오래되거나 무효화될 수 있어요."
+      message="삭제하면 관련 분석을 다시 해야 해요."
       confirm-label="삭제"
       danger
       :loading="checkins.deleting.value"
@@ -133,7 +131,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
     <BaseConfirm
       v-model="detail.confirmOpen.value"
       title="이 기록을 지울까요?"
-      message='지운 기록은 되돌릴 수 없고, 관련 분석이 "오래됨"으로 바뀌어요.'
+      message="지운 기록은 되돌릴 수 없고, 관련 분석을 다시 해야 해요."
       confirm-label="삭제"
       danger
       :loading="detail.deleting.value"

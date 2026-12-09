@@ -49,7 +49,7 @@ const linkText = computed(() => `${safeLink.replace(/^https?:\/\//, '')} ↗`)
             {{ linkText }}
           </a>
           <span v-else-if="record.outputLink" class="text-ink">{{ record.outputLink }}</span>
-          <span v-else class="text-ink-muted">없어요</span>
+          <span v-else class="text-ink-muted">아직 없어요</span>
         </dd>
       </div>
     </dl>

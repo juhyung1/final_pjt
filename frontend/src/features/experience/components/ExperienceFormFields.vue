@@ -64,7 +64,7 @@ const form = defineModel<ExperienceFormState>({ required: true })
       rows="3"
       class="min-h-24"
       required
-      placeholder="오늘 한 일을 적어 주세요 (여러 줄)"
+      placeholder="이날 한 일을 적어 주세요."
       :error="errors.task"
       @input="$emit('clear', 'task')"
       @blur="$emit('blur', 'task')"

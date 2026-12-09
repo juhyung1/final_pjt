@@ -23,12 +23,12 @@ defineEmits<{ (e: 'remove'): void }>()
     <BaseChip class="gap-1">
       <span v-if="ai" class="text-micro font-bold text-primary-600">AI</span>{{ tag.name }}
     </BaseChip>
-    <span class="ml-auto text-label text-ink-soft">수준</span>
+    <span class="ml-auto text-label text-ink-soft">참여 수준</span>
     <BaseOptionGroup
       v-model="level"
       :options="COMPETENCY_LEVEL_CHOICES"
       :name="`level-${tag.competencyId}`"
-      :label="`${tag.name} 수준`"
+      :label="`${tag.name} 참여 수준`"
     />
     <BaseCloseButton :label="`${tag.name} 태그 빼기`" @click="$emit('remove')" />
   </li>

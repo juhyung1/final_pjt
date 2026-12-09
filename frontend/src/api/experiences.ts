@@ -25,23 +25,23 @@ export const EXPERIENCE_TYPES: Option<ExperienceType>[] = [
   { value: 'SELF', label: '자율 학습' },
 ]
 
-// 역량 태그 수준: 1 도움 받아 · 2 독립
+// 역량 태그 참여 수준: 1 도움을 받아 했어요 · 2 혼자 했어요
 export const COMPETENCY_LEVELS: Option<CompetencyLevel>[] = [
-  { value: 1, label: '도움 받아' },
-  { value: 2, label: '독립' },
+  { value: 1, label: '도움을 받아 했어요' },
+  { value: 2, label: '혼자 했어요' },
 ]
 
-// 작성 폼 선택지·상세 칩은 Figma 처럼 숫자를 앞에 붙인다("1 도움 받아"). 목록 칩은 숫자 없이 "독립"만 쓴다.
+// 작성 폼 선택지·상세 칩은 숫자를 앞에 붙인다("1 · 도움을 받아 했어요"). 목록 칩·근거 카드는 숫자 없이 "혼자 했어요"만 쓴다.
 export const COMPETENCY_LEVEL_CHOICES: Option<CompetencyLevel>[] = COMPETENCY_LEVELS.map((l) => ({
   value: l.value,
-  label: `${l.value} ${l.label}`,
+  label: `${l.value} · ${l.label}`,
 }))
 
-// 체크인 경위: ERD 초안 v1.3 checkin.reason 의 값 목록. (S-08 에서 체크인을 읽어 보여 줄 때 쓴다)
+// 체크인 계기: ERD 초안 v1.3 checkin.reason 의 값 목록. (S-08 에서 체크인을 읽어 보여 줄 때 쓴다)
 export const CHECKIN_REASONS: Option<CheckinReason>[] = [
-  { value: 'VOLUNTEER', label: '스스로' },
-  { value: 'ASSIGNED', label: '맡겨져서' },
-  { value: 'REQUIRED', label: '필수라서' },
+  { value: 'VOLUNTEER', label: '스스로 했어요' },
+  { value: 'ASSIGNED', label: '맡게 됐어요' },
+  { value: 'REQUIRED', label: '필수였어요' },
   { value: 'OTHER', label: '기타' },
 ]
 
@@ -80,16 +80,16 @@ export function validateExperience(payload: ExperiencePayload): FieldError[] {
   if (payload.outputLink && !/^https?:\/\/\S+$/i.test(payload.outputLink)) {
     errors.push({
       field: 'outputLink',
-      reason: 'http:// 또는 https:// 로 시작하는 주소를 적어 주세요.',
+      reason: 'http:// 또는 https://로 시작하는 링크를 적어 주세요.',
     })
   }
   const tags = payload.competencies ?? []
   if (tags.length === 0) {
     errors.push({ field: 'competencies', reason: '역량 태그를 1개 이상 추가해 주세요.' })
   } else if (new Set(tags.map((t) => t.competencyId)).size !== tags.length) {
-    errors.push({ field: 'competencies', reason: '같은 역량을 두 번 넣을 수 없어요.' })
+    errors.push({ field: 'competencies', reason: '이미 고른 역량이에요.' })
   } else if (tags.some((t) => !COMPETENCY_LEVELS.some((l) => l.value === t.level))) {
-    errors.push({ field: 'competencies', reason: '역량마다 수준을 골라 주세요.' })
+    errors.push({ field: 'competencies', reason: '역량마다 참여 수준을 골라 주세요.' })
   }
   return errors
 }

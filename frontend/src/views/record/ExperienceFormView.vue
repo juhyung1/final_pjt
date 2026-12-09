@@ -50,9 +50,9 @@ const savedExperienceId = computed(() => {
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader
-      :eyebrow="isEdit ? '경험 기록 · 수정' : '경험 기록 · 새 기록'"
+      :eyebrow="isEdit ? '수정' : '새 기록'"
       :title="isEdit ? '경험 기록 수정' : '경험 기록 작성'"
-      description="한 일을 날짜와 역량 태그와 함께 남겨요."
+      description="날짜, 역량 태그와 함께 한 일을 남겨요."
     />
 
     <DraftNotice v-if="state.draftRestored.value" @discard="state.discardDraft" />
