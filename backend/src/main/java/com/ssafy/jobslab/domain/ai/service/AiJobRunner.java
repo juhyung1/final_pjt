@@ -45,7 +45,7 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>
  * 근거 검증에 실패하면 한 번만 다시 부르고, 또 실패하면 FAILED(AI_INVALID_OUTPUT)다.
  * 호출마다 ai_call_log 에 토큰·지연·실패 코드만 남기고 프롬프트·응답 원문은 남기지 않는다.
- * 기능(BRIEFING·EXPERIMENT·RETRO·EXTRACT·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·SKILL_TAG)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
+ * 기능(BRIEFING·EXPERIMENT·RETRO·EXTRACT·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·SKILL_TAG·JOB_COMPARE)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
  * 실패 코드는 마지막 호출 기록의 validation_error 에 "코드:세부" 로 적고, 조회 API 가 앞부분을 error.code 로 쓴다.
  */
 @Component
@@ -67,6 +67,7 @@ public class AiJobRunner {
 	private final CoverDraftPrompt coverDraftPrompt;
 	private final CoverReviewPrompt coverReviewPrompt;
 	private final SkillTagPrompt skillTagPrompt;
+	private final JobComparePrompt jobComparePrompt;
 	private final AiChatClient aiChatClient;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
@@ -75,7 +76,7 @@ public class AiJobRunner {
 
 	public AiJobRunner(AiJobMapper aiJobMapper, BriefingPrompt briefingPrompt, ExperimentPrompt experimentPrompt,
 			ExtractPrompt extractPrompt, ExtractAllowList extractAllowList, RetroPrompt retroPrompt, PostingHelperPrompt postingHelperPrompt,
-			CoverDraftPrompt coverDraftPrompt, CoverReviewPrompt coverReviewPrompt, SkillTagPrompt skillTagPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
+			CoverDraftPrompt coverDraftPrompt, CoverReviewPrompt coverReviewPrompt, SkillTagPrompt skillTagPrompt, JobComparePrompt jobComparePrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager, ApplicationEventPublisher events) {
 		this.aiJobMapper = aiJobMapper;
 		this.briefingPrompt = briefingPrompt;
@@ -87,6 +88,7 @@ public class AiJobRunner {
 		this.coverDraftPrompt = coverDraftPrompt;
 		this.coverReviewPrompt = coverReviewPrompt;
 		this.skillTagPrompt = skillTagPrompt;
+		this.jobComparePrompt = jobComparePrompt;
 		this.aiChatClient = aiChatClient;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
@@ -115,6 +117,8 @@ public class AiJobRunner {
 				runCoverReview(job);
 			} else if ("SKILL_TAG".equals(job.feature())) {
 				runSkillTag(job);
+			} else if ("JOB_COMPARE".equals(job.feature())) {
+				runJobCompare(job);
 			} else {
 				runBriefing(job);
 			}
@@ -207,6 +211,27 @@ public class AiJobRunner {
 				SKILL_TAG_RETRY_HINT, null, input.revision()));
 	}
 
+	/**
+	 * 직무 비교의 직무 쌍은 만들 때 ai_result(validated=false)에 둔 입력에서 읽고, 입력은 그 쌍에서 같은 JSON 으로 다시 만든다.
+	 * 직무가 지워졌으면 build 가 ApiException(JOB_ROLE_NOT_FOUND)을 던져 run 이 FAILED 로 바꾸고, 그 뒤에 근거가 비었거나 공고 요구 근거가 없으면 JOB_COMPARE_EVIDENCE_EMPTY 다.
+	 */
+	private void runJobCompare(JobRow job) {
+		JobCompareRequests.Pair pair = aiJobMapper.findResultBody(job.id())
+				.map(b -> JobCompareRequests.readPair(objectMapper, b)).orElse(null);
+		if (pair == null) {
+			fail(job.id(), null, null, "AI_JOB_FAILED");
+			return;
+		}
+		JobComparePrompt.Input input = jobComparePrompt.build(pair.low(), pair.high());
+		if (!input.emptyRoleKeys().isEmpty()) {
+			fail(job.id(), null, null, "JOB_COMPARE_EVIDENCE_EMPTY");
+			return;
+		}
+		execute(job, new Call(JobComparePrompt.VERSION, JobComparePrompt.SYSTEM, null, input.inputJson(),
+				input.userPrompt(), content -> JobCompareValidator.validate(objectMapper, content, input),
+				JOB_COMPARE_RETRY_HINT).withoutCache()); // 처음 요청은 고정 키(job-compare-a-b)로 재생되고, 새 키는 "다시 받기"라 새 답을 받는다
+	}
+
 	private void runExtract(JobRow job) {
 		ExtractPrompt.Input input = extractPrompt.build(job.postingId());
 		ExtractPostProcessor.SkillLookup lookup = name -> aiJobMapper.findSkillIdByName(name).map(
@@ -241,6 +266,8 @@ public class AiJobRunner {
 			+ "출력 모양과 규칙을 지켜 다시 써라.";
 	static final String SKILL_TAG_RETRY_HINT = "competencyId 는 competencies 의 id 만 쓰고, level 은 1 또는 2 만 쓰고, "
 			+ "suggestions 를 하나 이상 쓰고, 출력 모양과 규칙을 지켜 다시 써라.";
+	static final String JOB_COMPARE_RETRY_HINT = "items 는 WORK·COMPETENCY·POSTING 3개를 순서대로 쓰고, 각 직무 문장에는 그 직무 근거 id 만 1~3개 붙이고, "
+			+ "문장에 적은 기술 이름마다 그 이름이 있는 근거 id 를 붙이고, 근거 문장을 그대로 옮기지 말고, 회사 이름·연차·입력에 없는 숫자를 쓰지 말고, 존댓말로 끝내요.";
 	static final String EXTRACT_RETRY_HINT = "competencyId 는 competencies 의 id 만 쓰고, quote 는 body 의 문장을 "
 			+ "글자 그대로 복사하고, 출력 모양과 규칙을 지켜 다시 써라.";
 
@@ -404,7 +431,7 @@ public class AiJobRunner {
 			if ("EXTRACT".equals(job.feature())) {
 				saveRequirements(job.postingId(), AiJobService.readBody(objectMapper, body).get("requirements"));
 			}
-			if (job.feature().startsWith("COVER_")) {
+			if (job.feature().startsWith("COVER_") || "JOB_COMPARE".equals(job.feature())) {
 				aiJobMapper.updateResult(job.id(), body, true); // 만들 때 둔 입력을 결과로 덮는다
 			} else {
 				aiJobMapper.insertResult(job.id(), body, true);
@@ -518,6 +545,8 @@ public class AiJobRunner {
 			Map.entry("AI_JOB_INTERRUPTED", "서버가 다시 시작되어 AI 작업이 멈췄어요. 다시 시도해 주세요."),
 			Map.entry("ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없어요."),
 			Map.entry("POSTING_NOT_FOUND", "공고를 찾을 수 없어요."),
+			Map.entry("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요."),
+			Map.entry("JOB_COMPARE_EVIDENCE_EMPTY", "비교할 근거가 없는 직무가 있어요."),
 			Map.entry("EXPERIMENT_NOT_FOUND", "실험을 찾을 수 없어요. 지운 실험의 코칭은 볼 수 없어요."),
 			Map.entry("EXPERIENCE_NOT_FOUND", "경험 기록을 찾을 수 없어요. 지운 경험의 역량 추천은 볼 수 없어요."),
 			Map.entry("POSTING_BODY_EMPTY", "본문이 없는 공고는 추출할 수 없어요."),

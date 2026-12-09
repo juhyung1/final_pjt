@@ -16,7 +16,8 @@ class NotificationMessagesTest {
             "SKILL_TAG", "역량 추천",
             "COVER_DRAFT", "자소서 초안",
             "COVER_REVIEW", "자소서 첨삭",
-            "POSTING_HELPER", "공고 도우미");
+            "POSTING_HELPER", "공고 도우미",
+            "JOB_COMPARE", "직무 비교");
 
     @Test void 기능마다_성공_실패_문장에_기능_이름이_들어간다() {
         NAMES.forEach((feature, name) -> {
