@@ -2,10 +2,10 @@
  * 웹폰트. 역할과 굵기는 Figma 변수 "서체 역할"(모드 "최종 서체")을 따른다. 변수와 대체 글꼴은 tokens.css 의 --ds-font-*.
  * 레이어 밖에 둔다(@font-face 는 레이어와 상관없이 동작한다).
  *
- * 1) 제목 Jalnan 2: 굵기가 하나뿐인 글꼴이다. 굵기 범위를 100~900 으로 선언해 두면 font-bold 를 써도
+ * 1) 제목 Jalnan Gothic(잘난고딕): 굵기가 하나뿐인 글꼴이다. 굵기 범위를 100~900 으로 선언해 두면 font-bold 를 써도
  *    브라우저가 굵게 "흉내"(합성 굵기)를 내지 않는다.
- *    공식 배포처 gccompany.co.kr/font 의 파일을 woff2 로 바꿔 public/fonts 에 두었다(라이선스: 같은 폴더 Jalnan2-LICENSE.txt).
- *    눈누·jsDelivr 에는 잘난체 2 가 없다(있는 것은 이전 판 "잘난체").
+ *    공식 배포처 gccompany.co.kr/font 의 파일을 woff2 로 바꿔 public/fonts 에 두었다(라이선스: 같은 폴더 JalnanGothic-LICENSE.txt).
+ *    눈누·jsDelivr 에는 잘난고딕 최신 파일이 없을 수 있어 공식 배포 파일을 직접 둔다.
  * 2) 본문 NanumSquare Neo: jsDelivr 의 npm 패키지 nanumsquareneo(네이버 나눔스퀘어 네오 웹폰트 패키지)를 버전 고정으로 쓴다.
  *    Figma 굵기 이름과 CSS 굵기를 맞췄다: SemiBold 스타일(변수 값 Bold)=600, Bold 스타일(변수 값 ExtraBold)=700.
  *    파일 이름: bRg Regular · cBd Bold · dEb ExtraBold.
@@ -13,8 +13,8 @@
  *    를 CSS 굵기 400·500·600·700 으로 둔다.
  */
 @font-face {
-  font-family: 'Jalnan 2';
-  src: url('/fonts/Jalnan2.woff2') format('woff2');
+  font-family: 'Jalnan Gothic';
+  src: url('/fonts/JalnanGothic.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;

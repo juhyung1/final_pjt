@@ -1,0 +1,36 @@
+/* RecordMock 전용 스타일. 클래스 접두사로 겹치지 않게 했다. */
+.rec-form {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 12px;
+}
+.rec-form .fm-input {
+  height: 24px;
+}
+.rec-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.rec-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rec-form .rec-area {
+  height: 30px;
+  align-items: flex-start;
+  padding-top: 5px;
+  line-height: 1.35;
+}
+.rec-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rec-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}

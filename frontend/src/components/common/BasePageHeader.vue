@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Figma 화면 제목 블록(간격 6px): 위에 작은 경로 글자(12px 굵게 primary-600), 큰 제목(Jalnan 2 34px, ink),
+// Figma 화면 제목 블록(간격 6px): 위에 작은 경로 글자(12px 굵게 primary-600), 큰 제목(Jalnan Gothic 34px, ink),
 // 설명 한 줄(15px, ink-soft). 오른쪽 버튼은 기본 슬롯으로 넘긴다.
 interface Props {
   eyebrow?: string
