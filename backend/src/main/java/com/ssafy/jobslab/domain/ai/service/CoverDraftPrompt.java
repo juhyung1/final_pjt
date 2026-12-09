@@ -57,9 +57,12 @@ public class CoverDraftPrompt {
 	/**
 	 * @param inputJson 모델에 보내는 데이터. 같은 입력 캐시의 해시도 이 값으로 만든다
 	 * @param allowedNumbers 출력에 나와도 되는 수 값 (사람이 읽는 입력 텍스트에서만)
+	 * @param experienceTexts 경험 id → 모델에 보낸 경험 글(제목 + 역량 이름)
+	 * @param skillTerms 공고 요구 기술 이름 → 그 이름과 별칭. 문단이 인용한 경험에 없는 기술을 썼는지 볼 때 쓴다
 	 */
 	public record Input(long postingId, String inputJson, String requestHash, List<CoverQuestion> questions,
-			Map<String, String> experienceTitles, Map<String, String> requirementNames, Set<java.math.BigDecimal> allowedNumbers) {
+			Map<String, String> experienceTitles, Map<String, String> requirementNames, Set<java.math.BigDecimal> allowedNumbers,
+			Map<String, String> experienceTexts, Map<String, List<String>> skillTerms) {
 
 		public String userPrompt() {
 			StringBuilder targets = new StringBuilder();
@@ -103,7 +106,8 @@ public class CoverDraftPrompt {
 		data.put("experiences", c.experiences());
 		data.put("questions", questionData);
 		return new Input(postingId, objectMapper.writeValueAsString(data), CoverRequests.hash(objectMapper, questions, experienceIds),
-				questions, c.experienceTitles(), c.requirementNames(), CoverChecks.numbersOf(readable));
+				questions, c.experienceTitles(), c.requirementNames(), CoverChecks.numbersOf(readable),
+				c.experienceTexts(), context.skillTerms(c));
 	}
 
 }

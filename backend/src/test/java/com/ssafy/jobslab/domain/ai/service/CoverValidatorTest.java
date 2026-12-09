@@ -22,8 +22,14 @@ class CoverValidatorTest {
 	/** 숫자는 사람이 읽는 텍스트(경험 제목 "3개월", 한도 300)에서만 온다. EXP-12 의 12, REQ-5 의 5, 날짜 2026 은 없다. */
 	static final Set<java.math.BigDecimal> NUMBERS = CoverChecks.numbersOf(List.of("회원 API 3개월 만들기", "300", "1,000"));
 
+	/** 모델에 보낸 경험 글(제목 + 역량 이름). */
+	static final Map<String, String> EXPERIENCE_TEXTS = Map.of("EXP-12", "회원 API 3개월 만들기\n서버 구현");
+	/** 요구 기술 이름 → 이름과 별칭. */
+	static final Map<String, List<String>> SKILLS = Map.of("Spring Boot", List.of("Spring Boot", "스프링 부트"));
+
 	static final CoverDraftPrompt.Input DRAFT = new CoverDraftPrompt.Input(7, "{}", "hash",
-			List.of(new CoverQuestion("지원 동기", 100, null)), EXPERIENCES, REQUIREMENTS, NUMBERS);
+			List.of(new CoverQuestion("지원 동기", 100, null)), EXPERIENCES, REQUIREMENTS, NUMBERS, EXPERIENCE_TEXTS,
+			SKILLS);
 
 	static String draft(String paragraphs) {
 		return "{\"answers\":[{\"no\":1,\"paragraphs\":[" + paragraphs + "]}]}";
@@ -100,10 +106,36 @@ class CoverValidatorTest {
 	}
 
 	@Test
+	void 인용한_경험에_없는_공고_기술을_쓴_문단은_근거_없음으로_표시하되_실패하지_않는다() {
+		String claims = paragraph("회원 API 를 만들며 Spring Boot 로 서버를 개발했습니다.", "[\"EXP-12\"]", "[\"REQ-5\"]");
+		ValidationResult r = CoverDraftValidator.validate(MAPPER, draft(claims), DRAFT);
+		// 문단이 하나뿐이고 근거 없음으로 표시돼도 "근거 있는 문단이 하나 이상" 규칙(anyGrounded)에는 영향이 없다
+		assertThat(r.ok()).isTrue();
+		assertThat(r.error()).isNull();
+		assertThat(r.body().toString()).contains("grounded=false", "unsupportedSkills=[Spring Boot]");
+		assertThat(r.body().toString()).contains("experiences=[{id=12", "requirements=[{id=5");
+
+		// 인용한 경험 글(제목·역량 이름)이나 그 기술 별칭에 있으면 그대로 근거 있음
+		Map<String, String> withTech = Map.of("EXP-12", "Spring Boot 회원 API 3개월 만들기");
+		CoverDraftPrompt.Input supported = new CoverDraftPrompt.Input(7, "{}", "hash",
+				List.of(new CoverQuestion("지원 동기", 100, null)), EXPERIENCES, REQUIREMENTS, NUMBERS, withTech, SKILLS);
+		assertThat(CoverDraftValidator.validate(MAPPER, draft(claims), supported).body().toString())
+				.contains("grounded=true").doesNotContain("unsupportedSkills");
+		Map<String, String> viaAlias = Map.of("EXP-12", "스프링 부트로 회원 API 만들기");
+		CoverDraftPrompt.Input aliased = new CoverDraftPrompt.Input(7, "{}", "hash",
+				List.of(new CoverQuestion("지원 동기", 100, null)), EXPERIENCES, REQUIREMENTS, NUMBERS, viaAlias, SKILLS);
+		assertThat(CoverDraftValidator.validate(MAPPER, draft(claims), aliased).body().toString())
+				.contains("grounded=true").doesNotContain("unsupportedSkills");
+		// 기술을 안 쓴 문단은 지금 규칙(경험 id 가 있으면 근거 있음) 그대로
+		assertThat(CoverDraftValidator.validate(MAPPER, draft(GOOD), DRAFT).body().toString()).contains("grounded=true")
+				.doesNotContain("unsupportedSkills");
+	}
+
+	@Test
 	void 문항마다_답이_하나씩_있어야_한다() {
 		CoverDraftPrompt.Input two = new CoverDraftPrompt.Input(7, "{}", "hash",
 				List.of(new CoverQuestion("a", 100, null), new CoverQuestion("b", 100, null)), EXPERIENCES, REQUIREMENTS,
-				NUMBERS);
+				NUMBERS, EXPERIENCE_TEXTS, SKILLS);
 		assertThat(CoverDraftValidator.validate(MAPPER, draft(GOOD), two).error()).isEqualTo("MISSING_ANSWER");
 		assertThat(CoverDraftValidator.validate(MAPPER, "{\"answers\":[{\"no\":3,\"paragraphs\":[]}]}", two).error())
 				.isEqualTo("INVALID_ANSWERS");

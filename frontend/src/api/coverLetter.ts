@@ -127,7 +127,8 @@ const refs = (list: RawHelperRef[] | null | undefined): HelperRef[] => {
 
 /**
  * 초안 결과를 화면 모양으로 바꾼다. 문단마다 근거 경험(experiences)·공고 요구(requirements)가 있고,
- * 경험 근거가 없는 문단은 grounded=false 다. 글자 수는 서버가 센 값(charCount)을 쓰되 없으면 직접 센다.
+ * 경험 근거가 없는 문단은 grounded=false 다. 서버가 인용한 경험에 없는 공고 기술을 쓴 문단을 grounded=false·unsupportedSkills 로
+ * 표시하므로 서버 값이 false 면 따른다(이전 결과처럼 값이 없으면 경험 유무로 정한다). 글자 수는 서버가 센 값(charCount)을 쓰되 없으면 직접 센다.
  */
 export function normalizeCoverDraft(result: RawCoverDraft | null | undefined): CoverDraft {
   const answers = result?.answers
@@ -142,7 +143,10 @@ export function normalizeCoverDraft(result: RawCoverDraft | null | undefined): C
             text: p.text,
             experiences,
             requirements: refs(p.requirements),
-            grounded: experiences.length > 0,
+            grounded: p.grounded !== false && experiences.length > 0,
+            unsupportedSkills: Array.isArray(p.unsupportedSkills)
+              ? p.unsupportedSkills.filter((s): s is string => typeof s === 'string' && s !== '')
+              : [],
           },
         ]
       })

@@ -543,6 +543,7 @@ questions 는 3~5개.
 - 문항마다 답이 하나씩 있어야 한다(`MISSING_ANSWER`·`INVALID_ANSWERS`). 문단은 문항마다 1~8개(`INVALID_PARAGRAPHS`).
 - 글자 수는 문단 글을 이어 붙인 길이(공백 포함, 문단 사이 줄바꿈은 세지 않음)다. 한도(`limit`)의 105%를 넘으면 실패(`LENGTH_EXCEEDED`). 한도를 넘었지만 105% 안이면 통과하고 결과의 `overBy`로 화면이 알린다.
 - 문항의 모든 문단에 경험 id가 없으면 실패(`ANSWER_WITHOUT_EXPERIENCE`). 경험 id가 없는 문단은 빼지 않고 `grounded=false`로 표시한다.
+- 경험 id가 있어도 문단 글에 공고 요구 기술(이름·기술 별칭, 대소문자 무시, 영문·숫자 이름은 앞뒤가 영문·숫자가 아닐 때만)이 나오는데 인용한 경험의 제목·역량 이름에 그 기술이 없으면 서버가 그 문단을 `grounded=false`로 바꾸고 `unsupportedSkills: ["Node.js", …]`(요구 목록의 기술 이름, 문단에 처음 나온 순서, 중복 없음)를 붙인다. 표시만 바꾸며 검사 실패·재시도·"근거 있는 문단이 하나 이상" 규칙에는 영향이 없다. 경험 id가 없는 문단은 이미 `grounded=false`라서 `unsupportedSkills`를 붙이지 않는다. 프롬프트 글은 그대로라 `cover-draft-v3`를 유지한다.
 - 문단의 숫자를 완전한 수 값(3, 3.5, 1,000)으로 뽑아, 사람이 읽는 입력 텍스트(공고 제목·회사·직무, 요구 이름, 경험 제목·역량 이름, 문항, 글자 수 제한)에 없는 수가 있으면 실패(`NUMBER_NOT_IN_INPUT`). 근거 id·날짜와 그 안의 숫자는 비교에서 뺀다.
 - 결과에 들어가는 요구·경험의 이름은 모델 값이 아니라 입력에서 서버가 채운다. `charCount`·`overBy`·`requestHash`·`promptVersion`도 서버가 넣는다.
 - 요청 단계 오류: 400 `POSTING_REQUIRED`·`COVER_QUESTIONS_INVALID`·`COVER_LIMIT_INVALID`, 404 `POSTING_NOT_FOUND`, 409 `POSTING_REQUIREMENTS_EMPTY`·`EVAL_POSTING_LOCKED`(평가용 공고, `app.ai.allow-eval-extract=true`일 때만 허용, 기본 false)·`COVER_EXPERIENCE_EMPTY`(경험 기록이 하나도 없음)·`IDEMPOTENCY_KEY_REUSED`(같은 키로 다른 입력).

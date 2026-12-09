@@ -92,6 +92,7 @@ const label = computed(() =>
           :review-busy="work.reviewBusy.value"
           :has-draft="work.draft.value !== null"
           :has-ungrounded="work.hasUngrounded.value"
+          :unsupported-skills="work.unsupportedSkills.value"
           :copied="work.copied.value"
           error=""
           @review="work.requestReview()"

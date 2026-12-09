@@ -190,6 +190,10 @@ export function useCoverWorkspace(
   const hasUngrounded = computed(
     () => draft.value?.answers[0]?.paragraphs.some((p) => !p.grounded) ?? false,
   )
+  // 경험 기록에 없는데 초안에 쓴 공고 기술 이름(문단 순서, 중복 없이). 근거 안내 문구 옆에 보인다.
+  const unsupportedSkills = computed(() => [
+    ...new Set(draft.value?.answers[0]?.paragraphs.flatMap((p) => p.unsupportedSkills) ?? []),
+  ])
   // 굵게 할 이름: AI 가 문단에 연결한 요구 역량과 첨삭이 짚은 빠진 역량(화면이 이미 가진 값만 쓴다).
   const resultTerms = computed(() =>
     requirementTerms([
@@ -269,6 +273,7 @@ export function useCoverWorkspace(
     suggestions,
     resultTerms,
     hasUngrounded,
+    unsupportedSkills,
     toggleExperience,
     requestDraft: (fresh = false) => start(false, fresh),
     requestReview: (fresh = false) => start(true, fresh),
