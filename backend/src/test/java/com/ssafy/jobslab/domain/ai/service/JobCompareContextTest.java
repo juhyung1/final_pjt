@@ -188,6 +188,16 @@ class JobCompareContextTest {
 	}
 
 	@Test
+	void aspects는_정해진_키_순서의_문자열로_직렬화된다() {
+		long r1 = role("비교A");
+		long r2 = role("비교B");
+
+		assertThat(context.build(r1, r2).inputJson()).startsWith("{\"aspects\":[{\"key\":\"WORK\",\"label\":\"하는 일\"},"
+				+ "{\"key\":\"COMPETENCY\",\"label\":\"필요한 역량\"},"
+				+ "{\"key\":\"POSTING\",\"label\":\"공고가 요구하는 것\"}],\"roles\":");
+	}
+
+	@Test
 	void 같은_입력이면_JSON이_완전히_같다() {
 		long r1 = role("비교A");
 		long r2 = role("비교B");

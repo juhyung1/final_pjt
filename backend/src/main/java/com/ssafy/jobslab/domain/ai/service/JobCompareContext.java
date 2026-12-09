@@ -36,10 +36,14 @@ public class JobCompareContext {
 	static final int REQ_CANDIDATES = 500;
 	static final int MAX_TEXT = 200;
 
-	private static final List<Map<String, String>> ASPECTS = List.of(
-			Map.of("key", "WORK", "label", "하는 일"),
-			Map.of("key", "COMPETENCY", "label", "필요한 역량"),
-			Map.of("key", "POSTING", "label", "공고가 요구하는 것"));
+	/** record 는 선언한 칸 순서(key, label)대로 직렬화돼 JVM 이 달라도 JSON 이 같다. Map.of 는 순서가 실행마다 달라질 수 있어 쓰지 않는다. */
+	record Aspect(String key, String label) {
+	}
+
+	private static final List<Aspect> ASPECTS = List.of(
+			new Aspect("WORK", "하는 일"),
+			new Aspect("COMPETENCY", "필요한 역량"),
+			new Aspect("POSTING", "공고가 요구하는 것"));
 
 	private final JobCompareMapper mapper;
 	private final ObjectMapper objectMapper;
