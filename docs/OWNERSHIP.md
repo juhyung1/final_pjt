@@ -150,3 +150,5 @@
 | 화면 문구 정리 (12/09, 이인지 정리안 반영) | [analyses.ts](../frontend/src/api/analyses.ts) · [experiences.ts](../frontend/src/api/experiences.ts) · [experiments.ts](../frontend/src/api/experiments.ts) · [ui-copy-align.test.mjs](../frontend/tests/ui-copy-align.test.mjs) | [변경 기록](juhyung1/changes/2026-12-09-화면-문구-정리.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
+
+소급 리뷰 문제: [팀 공유·잠금](ares-0410/troubleshooting/2026-12-04-팀-공유-쪽번호와-잠금-순서.md) · [기술 검수 보존](juhyung1/troubleshooting/2026-12-04-기술-병합과-수동-검수-보존.md) · [평가·보안 점검](juhyung1/troubleshooting/2026-12-08-평가-실행기와-보안-점검-경계.md) · [자소서 검증](juhyung1/troubleshooting/2026-12-09-AI-자소서-검증과-재사용-경계.md).
