@@ -6,7 +6,7 @@ import type { Checkin } from '@/types/experience'
 import { cn } from '@/utils/cn'
 import { formatMonthDay } from '@/utils/formatDate'
 
-// S-08 체크인 한 건: 날짜·경위, 점수 요약, 어려웠던 이유와 수정·삭제 버튼.
+// S-08 체크인 한 건: 날짜·계기, 점수 요약, 어려웠던 이유와 수정·삭제 버튼.
 interface Props {
   checkin: Checkin
   isNew?: boolean // 방금 만든 체크인이면 바탕이 1초 동안 연한 파랑에서 돌아온다
@@ -15,11 +15,11 @@ interface Props {
 const { checkin, isNew = false } = defineProps<Props>()
 defineEmits<{ (e: 'edit'): void; (e: 'delete'): void }>()
 
-// "몰입 4 · 또 하고 싶음 5" 처럼 값이 있는 점수만 이어 붙인다.
+// "몰입 4 · 다시 하고 싶은 정도 5" 처럼 값이 있는 점수만 이어 붙인다.
 function scoreSummary(): string {
   const parts: string[] = []
   if (checkin.immersion != null) parts.push(`몰입 ${checkin.immersion}`)
-  if (checkin.retryIntent != null) parts.push(`또 하고 싶음 ${checkin.retryIntent}`)
+  if (checkin.retryIntent != null) parts.push(`다시 하고 싶은 정도 ${checkin.retryIntent}`)
   return parts.join(' · ')
 }
 </script>

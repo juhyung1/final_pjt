@@ -19,7 +19,7 @@ defineProps<Props>()
 function chip(value: Quadrant | null): { text: string; tone: QuadrantTone } {
   const info = quadrantInfo(value)
   return {
-    text: value ? `${info.label} · ${QUADRANT_HINTS[value]}` : `${info.label} (보류)`,
+    text: value ? `${info.label} · ${QUADRANT_HINTS[value]}` : `${info.label} (근거 부족)`,
     tone: info.tone,
   }
 }

@@ -123,7 +123,7 @@ export function useExperimentDetail() {
   async function stop(reason: string) {
     if (stopping.value || !experiment.value) return
     if (reason.length > STOP_REASON_MAX) {
-      stopError.value = `사유는 ${STOP_REASON_MAX}자까지 적을 수 있어요.`
+      stopError.value = `이유는 ${STOP_REASON_MAX}자까지 적을 수 있어요.`
       return
     }
     stopping.value = true

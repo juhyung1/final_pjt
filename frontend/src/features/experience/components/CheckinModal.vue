@@ -50,22 +50,23 @@ const {
     <template #header>
       <h2 id="checkin-title" class="font-heading text-xl text-ink">1분 체크인</h2>
     </template>
-    <p class="text-sm text-ink-soft">기록 직후 느낌을 남겨요. 60초면 충분해요.</p>
+    <p class="text-sm text-ink-soft">기록 직후 느낌을 남겨요.</p>
     <form id="checkin-form" class="flex flex-col gap-4.5" @submit.prevent="save">
       <div class="flex flex-col gap-2">
         <span class="text-sm font-semibold text-ink">
-          어떻게 하게 됐나요?<span class="ml-1 font-bold text-coral-500" aria-hidden="true">*</span>
+          이 일을 어떻게 하게 됐나요?<span class="ml-1 font-bold text-coral-500" aria-hidden="true">*</span>
         </span>
         <BaseOptionGroup
           v-model="reason"
           :options="CHECKIN_REASONS"
           name="checkin-reason"
-          label="어떻게 하게 됐나요?"
+          label="이 일을 어떻게 하게 됐나요?"
         />
       </div>
       <div class="flex flex-col gap-2">
         <span class="text-sm font-semibold text-ink">
-          얼마나 몰입했나요? <span class="text-xs font-normal text-ink-muted">(선택)</span>
+          얼마나 몰입했나요?
+          <span class="text-xs font-normal text-ink-muted">1 전혀 · 5 무척 (선택)</span>
         </span>
         <BaseOptionGroup
           v-model="immersion"
@@ -105,7 +106,7 @@ const {
         {{ rolesError }}
         <BaseTextButton @click="loadRoles">다시 시도</BaseTextButton>
       </p>
-      <p class="text-xs text-notice-ink">수정·삭제하면 관련 분석이 "오래됨"으로 바뀌어요.</p>
+      <p class="text-xs text-notice-ink">수정하거나 삭제하면 관련 분석을 다시 해야 해요.</p>
       <p v-if="error" class="text-xs text-danger-ink" role="alert">{{ error }}</p>
     </form>
     <template #footer>

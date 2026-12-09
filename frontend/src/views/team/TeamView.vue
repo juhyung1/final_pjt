@@ -40,7 +40,7 @@ const page = useTeamPage()
 
       <section class="flex flex-col gap-3" aria-labelledby="shared-title">
         <h2 id="shared-title" class="font-heading text-title-card text-ink">
-          공유된 작업 {{ page.shareTotal.value }}
+          공유된 기록 {{ page.shareTotal.value }}
         </h2>
         <p class="text-label text-ink-soft">
           팀원에게는 한 일·날짜·종류·역량 태그만 보여요. 체크인과 결과물 링크는 보이지 않아요.
@@ -56,7 +56,7 @@ const page = useTeamPage()
 
         <BaseEmpty
           v-else-if="!page.sharesLoading.value && page.shares.value.length === 0"
-          message="아직 공유된 작업이 없어요. 내 경험 기록에서 팀에 공유해 보세요."
+          message="아직 공유된 기록이 없어요. 내 경험 기록에서 팀에 공유해 보세요."
         >
           <RouterLink
             class="text-sm font-semibold text-primary-600"

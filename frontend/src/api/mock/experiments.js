@@ -283,7 +283,7 @@ export function retroCoachingResult(experimentId) {
         evidenceIds: e ? [`RETRO-${e.id}`] : [],
       },
       ...(evidenceIds.length
-        ? [{ text: '이전 경험과 같은 방향의 작업이라 해본 정도가 함께 올라갔어요.', evidenceIds }]
+        ? [{ text: '이전 경험과 같은 방향의 작업이라 해 본 정도가 함께 올라갔어요.', evidenceIds }]
         : []),
     ],
     nextActions: [
@@ -512,7 +512,7 @@ export function handleExperimentRequest({ method, url, params = {}, body, logged
       return error(409, 'INVALID_STATUS_TRANSITION', '지금 상태에서는 바꿀 수 없어요.')
     }
     if (next === 'STOPPED' && String(body.stopReason ?? '').length > 200) {
-      return validationError([{ field: 'stopReason', reason: '사유는 200자까지 적을 수 있어요.' }])
+      return validationError([{ field: 'stopReason', reason: '이유는 200자까지 적을 수 있어요.' }])
     }
     target.status = next
     if (next === 'IN_PROGRESS') target.beforeSnapshotId = 42

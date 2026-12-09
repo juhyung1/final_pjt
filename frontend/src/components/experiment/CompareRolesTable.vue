@@ -7,7 +7,7 @@ import type { CompareRole, ScoreChange, ScoreChangeKind } from '@/types/compare'
 import { cn } from '@/utils/cn'
 import AnalysisCardTitle from '../analysis/AnalysisCardTitle.vue'
 
-// S-16 "역할별 변화" 표(Figma): 직무 · 해본 정도 전 → 후 · 변화 · 다시 하고 싶은 정도 전 → 후 · 변화 · 4분면(칸 너비 150·200·100·230·110·나머지).
+// S-16 "역할별 변화" 표(Figma): 직무 · 해 본 정도 전 → 후 · 변화 · 다시 하고 싶은 정도 전 → 후 · 변화 · 4분면(칸 너비 150·200·100·230·110·나머지).
 // 이 실험의 직무(highlightId)는 연한 파랑 행이다. 변화 글자는 늘면 초록, 줄면 빨강, 그대로면 "0", 둘 다 미확인이면 "-".
 interface Props {
   roles: CompareRole[]
@@ -46,7 +46,7 @@ const CELL = 'px-3 py-3 text-left text-label text-ink'
 <template>
   <BaseCard gap="md">
     <template #header>
-      <AnalysisCardTitle title="역할별 변화" hint="미확인은 근거가 부족한 축이에요" />
+      <AnalysisCardTitle title="직무별 변화" hint="근거 부족은 점수를 낼 근거가 없는 축이에요" />
     </template>
     <div class="overflow-x-auto">
       <table class="w-full min-w-225 table-fixed border-collapse">
@@ -56,7 +56,7 @@ const CELL = 'px-3 py-3 text-left text-label text-ink'
         <thead>
           <tr class="border-b border-line-soft bg-surface-soft">
             <th scope="col" :class="cn(HEAD, 'w-37.5')">직무</th>
-            <th scope="col" :class="cn(HEAD, 'w-50')">해본 정도 전 → 후</th>
+            <th scope="col" :class="cn(HEAD, 'w-50')">해 본 정도 전 → 후</th>
             <th scope="col" :class="cn(HEAD, 'w-25')">변화</th>
             <th scope="col" :class="cn(HEAD, 'w-57.5')">다시 하고 싶은 정도 전 → 후</th>
             <th scope="col" :class="cn(HEAD, 'w-27.5')">변화</th>
@@ -88,7 +88,7 @@ const CELL = 'px-3 py-3 text-left text-label text-ink'
       </table>
     </div>
     <ul v-if="holdNotes.length" class="m-0 list-none p-0 text-xs text-ink-muted">
-      <li v-for="note in holdNotes" :key="note">미확인: {{ note }}</li>
+      <li v-for="note in holdNotes" :key="note">근거 부족: {{ note }}</li>
     </ul>
   </BaseCard>
 </template>

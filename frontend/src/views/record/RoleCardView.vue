@@ -13,7 +13,7 @@ import LoadError from '@/components/record/LoadError.vue'
 import { MAX_ROLES, useRoleCard } from '@/features/analysis/composables/useRoleCard'
 import { chipToneOf } from '@/utils/analysisTone'
 
-// S-28 역할 희망 카드 (JL17, A안). 저장 없이 최신 분석과 완료한 실험으로 카드를 그리고, 브라우저 인쇄·캡처로 공유한다.
+// S-28 직무 희망 카드 (JL17, A안). 저장 없이 최신 분석과 완료한 실험으로 카드를 그리고, 브라우저 인쇄·캡처로 공유한다.
 // 상태와 요청은 useRoleCard 가 맡고 이 파일은 화면을 조립한다. 인쇄할 때는 print:hidden 인 것(컨트롤)이 숨고 카드만 남는다.
 const card = useRoleCard()
 const { analysis, showNickname } = card
@@ -23,8 +23,8 @@ const { analysis, showNickname } = card
   <div class="flex w-full flex-col gap-6 print:max-w-none">
     <BasePageHeader
       class="print:hidden"
-      eyebrow="직무 분석 · 역할 희망 카드"
-      title="역할 희망 카드"
+      eyebrow="직무 분석"
+      title="직무 희망 카드"
       description="직무 1~2개와 해 본 실험 1건을 한 장으로 모아 멘토·팀원에게 보여 줄 수 있어요."
     >
       <p
@@ -83,7 +83,7 @@ const { analysis, showNickname } = card
     <!-- 고를 수 있는 직무가 없음: 경험 2건·체크인 2일 미만 -->
     <BaseCard v-else-if="!card.hasSelectable.value" class="print:hidden">
       <BaseEmpty
-        message="카드에 쓸 점수가 아직 없어요. 해본 정도는 경험이 2건 이상, 다시 하고 싶은 정도는 체크인이 2일 이상 쌓이면 보여 드려요."
+        message="카드에 쓸 점수가 아직 없어요. 해 본 정도는 경험이 2건 이상, 다시 하고 싶은 정도는 체크인이 2일 이상 쌓이면 보여 드려요."
       >
         <RouterLink class="text-sm font-semibold text-primary-600" :to="{ name: 'Analysis' }">
           직무 분석 보기

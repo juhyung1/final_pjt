@@ -36,7 +36,7 @@ function editAndAccept() {
   else cardRef.value?.querySelector('input')?.focus()
 }
 
-// 제안한 시간이 내 주간 가용 시간 안이면 "주 N분 안" 칩을 단다.
+// 제안한 시간이 내 주간 가용 시간 안이면 "주 N분 이내" 칩을 단다.
 const withinBudget = computed(
   () =>
     props.availableMinutes !== null &&
@@ -48,7 +48,7 @@ const withinBudget = computed(
 const facts = computed(() =>
   [
     { label: '제안 이유', value: props.proposal.reason },
-    { label: '판단 기준', value: props.proposal.criterion },
+    { label: '성공 기준', value: props.proposal.criterion },
   ].filter((fact) => fact.value),
 )
 const FACT_LABEL = 'text-label font-semibold text-ink'
@@ -63,7 +63,7 @@ const FACT_LABEL = 'text-label font-semibold text-ink'
       <h2 class="m-0 font-heading text-title-sm text-ink">제안 {{ index }}</h2>
       <BaseChip v-if="proposal.jobRoleName">{{ proposal.jobRoleName }}</BaseChip>
       <BaseChip v-if="withinBudget" tone="neutral" class="ml-auto"
-        >주 {{ availableMinutes }}분 안</BaseChip
+        >주 {{ availableMinutes }}분 이내</BaseChip
       >
     </div>
 

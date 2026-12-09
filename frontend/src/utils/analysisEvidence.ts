@@ -4,19 +4,19 @@ import type { EvidenceItem } from '@/types/analysis'
 
 // 근거 한 줄(S-11)을 화면에 보여 주기 위한 순수 함수들.
 
-/** 체크인 근거의 "경위 · 몰입도 · 다시 하고 싶은 정도". 값이 있는 것만 [이름, 값] 으로 돌려준다. */
+/** 체크인 근거의 "계기 · 몰입도 · 다시 하고 싶은 정도". 값이 있는 것만 [이름, 값] 으로 돌려준다. */
 export function evidenceFacts(item: EvidenceItem): [string, string][] {
   const facts: [string, string][] = []
   if (item.reason) {
     const label = CHECKIN_REASONS.find((r) => r.value === item.reason)?.label ?? item.reason
-    facts.push(['경위', label])
+    facts.push(['계기', label])
   }
   if (item.immersion !== null) facts.push(['몰입도', `${item.immersion} / 5`])
   if (item.retryIntent !== null) facts.push(['다시 하고 싶은 정도', `${item.retryIntent} / 5`])
   return facts
 }
 
-/** 역량 태그 수준(1 도움 받아 · 2 독립)의 이름. 모르는 값이면 빈 문자열. */
+/** 역량 태그 참여 수준(1 도움을 받아 했어요 · 2 혼자 했어요)의 이름. 모르는 값이면 빈 문자열. */
 export function evidenceLevelLabel(level: number | null): string {
   return COMPETENCY_LEVELS.find((l) => l.value === level)?.label ?? ''
 }
@@ -42,7 +42,7 @@ export function shortDate(value: string): string {
 }
 
 /**
- * S-11 근거 카드 위쪽 흐린 글자(Figma). 경험은 "12/03 · REST API 설계 2 독립", 체크인은 "12/03 · 스스로",
+ * S-11 근거 카드 위쪽 흐린 글자(Figma). 경험은 "12/03 · REST API 설계 · 혼자 했어요", 체크인은 "12/03 · 스스로 했어요",
  * 회고는 "12/11 · 다시 하고 싶은 정도 4". 값이 없는 조각은 뺀다.
  */
 export function evidenceHead(item: EvidenceItem): string {
@@ -50,9 +50,9 @@ export function evidenceHead(item: EvidenceItem): string {
   if (item.sourceType === 'EXPERIENCE') {
     const tag = item.tags[0]
     if (tag)
-      parts.push([tag.name, tag.level, evidenceLevelLabel(tag.level)].filter(Boolean).join(' '))
+      parts.push([tag.name, evidenceLevelLabel(tag.level)].filter(Boolean).join(' · '))
   } else if (item.sourceType === 'CHECKIN') {
-    const reason = evidenceFacts(item).find(([name]) => name === '경위')
+    const reason = evidenceFacts(item).find(([name]) => name === '계기')
     if (reason) parts.push(reason[1])
   } else if (item.retryIntent !== null) {
     parts.push(`다시 하고 싶은 정도 ${item.retryIntent}`)
@@ -60,11 +60,11 @@ export function evidenceHead(item: EvidenceItem): string {
   return parts.filter(Boolean).join(' · ')
 }
 
-/** S-11 근거 카드의 굵은 글자. 체크인은 "몰입 4 · 또 하고 싶음 5", 나머지는 기록·실험 제목. */
+/** S-11 근거 카드의 굵은 글자. 체크인은 "몰입 4 · 다시 하고 싶은 정도 5", 나머지는 기록·실험 제목. */
 export function evidenceBody(item: EvidenceItem): string {
   if (item.sourceType !== 'CHECKIN') return item.title
   const parts: string[] = []
   if (item.immersion !== null) parts.push(`몰입 ${item.immersion}`)
-  if (item.retryIntent !== null) parts.push(`또 하고 싶음 ${item.retryIntent}`)
+  if (item.retryIntent !== null) parts.push(`다시 하고 싶은 정도 ${item.retryIntent}`)
   return parts.join(' · ') || item.title
 }

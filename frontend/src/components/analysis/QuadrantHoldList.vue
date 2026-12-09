@@ -15,7 +15,7 @@ defineEmits<{ (e: 'select', jobRoleId: number): void }>()
 </script>
 
 <template>
-  <ul v-if="held.length" class="m-0 flex list-none flex-col gap-2 p-0" aria-label="보류한 직무">
+  <ul v-if="held.length" class="m-0 flex list-none flex-col gap-2 p-0" aria-label="근거가 부족한 직무">
     <li v-for="score in held" :key="score.jobRoleId">
       <button
         type="button"
@@ -30,7 +30,7 @@ defineEmits<{ (e: 'select', jobRoleId: number): void }>()
       >
         <span class="size-3 shrink-0 rounded-full bg-dot-hold" aria-hidden="true"></span>
         <span class="text-label font-semibold text-ink-soft">{{ score.jobRoleName }}</span>
-        <BaseChip tone="neutral">보류</BaseChip>
+        <BaseChip tone="neutral">근거 부족</BaseChip>
         <span class="min-w-0 flex-1 text-xs text-ink-soft">
           {{ holdReasonText(score.holdReason) }}
         </span>

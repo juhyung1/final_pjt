@@ -114,7 +114,7 @@ const selectTab = (value: string) => {
 
         <!-- AI 제안 진입: Figma 목록에는 없는 자리라 목록 아래에 둔다(인벤토리 "추가 제작 필요"). -->
         <div v-if="items.length" class="flex items-center gap-2.5 text-sm text-ink-soft">
-          AI 에게 실험을 제안받고 싶다면
+          AI에게 실험을 제안받고 싶다면
           <BaseButton variant="secondary" :to="{ name: 'ExperimentProposal' }">
             AI 제안 받기
           </BaseButton>

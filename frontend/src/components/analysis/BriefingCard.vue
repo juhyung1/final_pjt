@@ -15,12 +15,12 @@ import BriefingResult from './BriefingResult.vue'
 // S-10 AI 브리핑(Figma "AI 브리핑"). 서버가 계산한 점수를 AI 가 풀어 쓴 해석·불확실성·확인 질문을 보여 준다.
 // 이전 결과를 다시 불러올 API 가 없고 재요청마다 호출 한도를 쓰므로(화면 설계서 확인 필요 8번),
 // 화면에 들어올 때 자동으로 요청하지 않고 버튼을 눌렀을 때만 요청한다.
-// AI 가 실패해도 점수·4분면·표는 이 카드 밖에 그대로 보인다. 아래 "실험 제안 받기 →"는 S-12 로 간다.
+// AI 가 실패해도 점수·4분면·표는 이 카드 밖에 그대로 보인다. 아래 "AI 제안 받기 →"는 S-12 로 간다.
 interface Props {
   analysisId: number
   /** 최신 분석일 때만 요청할 수 있다 */
   current?: boolean
-  /** "실험 제안 받기 →"가 가는 곳(고른 직무를 같이 넘긴다) */
+  /** "AI 제안 받기 →"가 가는 곳(고른 직무를 같이 넘긴다) */
   proposalTo: RouteLocationRaw
 }
 
@@ -89,7 +89,7 @@ function request() {
       <p class="text-xs text-ink-muted">
         AI가 실패하거나 시간이 오래 걸려도 점수·4분면·표는 그대로 보여요.
       </p>
-      <BaseButton class="ml-auto" :to="proposalTo">실험 제안 받기 →</BaseButton>
+      <BaseButton class="ml-auto" :to="proposalTo">AI 제안 받기 →</BaseButton>
     </div>
   </BaseCard>
 </template>

@@ -7,7 +7,7 @@ import { cn } from '@/utils/cn'
 import AnalysisCardTitle from './AnalysisCardTitle.vue'
 import QuadrantHoldList from './QuadrantHoldList.vue'
 
-// S-10 4분면 카드. x = 해본 정도, y = 다시 하고 싶은 정도(0~100), 점 = 직무. 그림은 Figma 처럼 712×370 안에
+// S-10 4분면 카드. x = 해 본 정도, y = 다시 하고 싶은 정도(0~100), 점 = 직무. 그림은 Figma 처럼 712×370 안에
 // 칸 네 개(왼쪽 34·위 6 여백)를 두고 점을 칸 안의 % 위치에 둔다. 두 축 값이 모두 있는 직무만 찍고,
 // 보류(근거 부족)는 카드 아래 줄로 따로 보여 준다. 점과 보류 줄은 <button> 이라 키보드로 닿고, 누르면 select 로 직무 id 를 알린다.
 interface Props {
@@ -36,7 +36,7 @@ const CELLS: { key: Quadrant; class: string }[] = [
 const labelOnLeft = (score: AnalysisScore) => (score.experienceScore ?? 0) > 85
 
 function label(score: AnalysisScore): string {
-  return `${score.jobRoleName}, 해본 정도 ${score.experienceScore}, 다시 하고 싶은 정도 ${score.preferenceScore}`
+  return `${score.jobRoleName}, 해 본 정도 ${score.experienceScore}, 다시 하고 싶은 정도 ${score.preferenceScore}`
 }
 </script>
 
@@ -116,12 +116,12 @@ function label(score: AnalysisScore): string {
         50
       </p>
       <p class="absolute top-84 right-1.5 text-xs font-semibold whitespace-nowrap text-ink-soft">
-        해본 정도 →
+        해 본 정도 →
       </p>
     </div>
 
     <p v-if="plotted.length === 0" class="rounded-md bg-surface-soft p-3 text-label text-ink-soft">
-      아직 4분면에 찍을 수 있는 직무가 없어요. 아래 보류 이유를 확인해 주세요.
+      아직 4분면에 찍을 수 있는 직무가 없어요. 아래 근거 부족 이유를 확인해 주세요.
     </p>
 
     <QuadrantHoldList :held="held" :selected-id="selectedId" @select="$emit('select', $event)" />

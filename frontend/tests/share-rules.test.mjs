@@ -172,7 +172,7 @@ test('처음 고르는 직무: 보던 직무가 있으면 그것, 없으면 첫 
   assert.equal(defaultShareRoleId(analysis, null), 3)
   assert.equal(defaultShareRoleId({ scores: [] }, 1), null)
   assert.equal(shareRoleLabel({ jobRoleName: '백엔드', holdReason: null }), '백엔드')
-  assert.equal(shareRoleLabel({ jobRoleName: 'QA', holdReason: 'NO_EVIDENCE' }), 'QA (판단 보류)')
+  assert.equal(shareRoleLabel({ jobRoleName: 'QA', holdReason: 'NO_EVIDENCE' }), 'QA (근거 부족)')
 })
 
 test('요청 본문은 숫자·불리언으로 맞추고 체크박스는 꺼 둔 것이 기본이다', () => {
