@@ -18,6 +18,7 @@ interface Props {
   reviewBusy: boolean
   hasDraft: boolean
   hasUngrounded: boolean
+  unsupportedSkills: string[]
   copied: '' | 'done' | 'failed'
   error: string
 }
@@ -77,6 +78,9 @@ const text = defineModel<string>('text', { required: true })
     />
     <p v-if="hasUngrounded" class="text-xs text-warning-600">
       내 경험 기록에서 근거를 찾지 못한 문단이 있어요. 사실과 맞는지 확인하고 고쳐 주세요.
+      <template v-if="unsupportedSkills.length">
+        경험 기록에 없는 기술: {{ unsupportedSkills.join(', ') }}
+      </template>
     </p>
 
     <div class="flex flex-wrap items-center gap-2">

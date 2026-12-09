@@ -28,6 +28,8 @@ export interface RawCoverParagraph {
   text?: string | null
   experiences?: RawHelperRef[] | null
   requirements?: RawHelperRef[] | null
+  grounded?: boolean | null
+  unsupportedSkills?: string[] | null
 }
 
 export interface RawCoverDraftAnswer {
@@ -49,6 +51,8 @@ export interface CoverParagraph {
   requirements: HelperRef[]
   /** 경험 근거가 있는 문단인지. 없으면 화면이 확인하라는 안내를 보인다. */
   grounded: boolean
+  /** 문단에 썼지만 인용한 경험 기록에는 없는 공고 기술 이름(서버가 채운다). */
+  unsupportedSkills: string[]
 }
 
 export interface CoverDraftAnswer {
