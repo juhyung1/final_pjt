@@ -51,6 +51,7 @@ public final class NotificationMessages {
 			case "COVER_DRAFT" -> "자소서 초안";
 			case "COVER_REVIEW" -> "자소서 첨삭";
 			case "POSTING_HELPER" -> "공고 도우미";
+			case "JOB_COMPARE" -> "직무 비교";
 			default -> null;
 		};
 	}
