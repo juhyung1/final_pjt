@@ -1,5 +1,7 @@
 # ares-0410 (유예린) 개발 기록
 
+- 12/04~06 문제 소급 정리: [공유·GitHub 연결](troubleshooting/2026-12-05-공유와-GitHub-연결-경계.md) · [일정·탈퇴](troubleshooting/2026-12-05-일정-저장-실패와-회원-탈퇴.md) · [분석 응답 경합](troubleshooting/2026-12-06-분석-새로고침과-실행-응답-경합.md).
+
 - GitHub ID: ares-0410 (GitHub 커밋 작성자 정보 확인)
 - 작성 기준: [팀 핸드북](../TEAM_HANDBOOK.md). 날짜 이름의 파일은 이 폴더 바로 아래와 유형별 폴더(changes·decisions·troubleshooting)에 있고, 아래 목차는 영역별로 묶었다.
 

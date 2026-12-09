@@ -1,5 +1,7 @@
 # juhyung1 (임주형) 개발 기록
 
+- 12/05~06 문제 소급 정리: [분석 근거 ID](troubleshooting/2026-12-05-분석-근거-역량-ID-충돌.md) · [알림 계정 전환](troubleshooting/2026-12-06-계정-전환-알림-늦은-응답.md).
+
 - GitHub ID: juhyung1. 과거 커밋 작성자 이름 LimJuHyung도 같은 사람(임주형)이다. 기록은 이 폴더 하나에 모은다 (2026-12-01 `docs/LimJuHyung/`, `docs/임주형/`을 합침).
 - 작성 기준: [팀 핸드북](../TEAM_HANDBOOK.md). 파일은 유형별 폴더(decisions·changes·troubleshooting·handoffs)에 있고, 아래 목차는 주제별로 묶었다.
 

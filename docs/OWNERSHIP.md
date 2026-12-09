@@ -1,5 +1,7 @@
 # 기능과 기록 찾아보기
 
+소급 트러블슈팅: [분석 응답 경합](ares-0410/troubleshooting/2026-12-06-분석-새로고침과-실행-응답-경합.md) · [공유와 GitHub 연결](ares-0410/troubleshooting/2026-12-05-공유와-GitHub-연결-경계.md) · [일정과 탈퇴](ares-0410/troubleshooting/2026-12-05-일정-저장-실패와-회원-탈퇴.md) · [알림 계정 전환](juhyung1/troubleshooting/2026-12-06-계정-전환-알림-늦은-응답.md) · [분석 근거 ID](juhyung1/troubleshooting/2026-12-05-분석-근거-역량-ID-충돌.md).
+
 기능별 코드 경로와 관련 문서를 찾기 위한 표다. 실제 작업과 기록이 생기면 확인된 항목을 추가한다.
 
 | 기능 | 코드 경로 | 관련 문서 |
