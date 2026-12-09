@@ -18,6 +18,14 @@ class SkillMentionsTest {
 	}
 
 	@Test
+	void 탭이나_줄바꿈으로_나뉜_이름도_한_칸_공백으로_본다() {
+		assertThat(SkillMentions.mentions("저는 Spring\tBoot 를 썼습니다", "Spring Boot")).isTrue();
+		assertThat(SkillMentions.mentions("저는 Spring\nBoot 를 썼습니다", "Spring Boot")).isTrue();
+		assertThat(SkillMentions.mentions("저는 Spring \r\n Boot 를 썼습니다", "Spring Boot")).isTrue();
+		assertThat(SkillMentions.mentions("저는 Spring Boot 를 썼습니다", "Spring\nBoot")).isTrue();
+	}
+
+	@Test
 	void 영문_숫자_이름은_앞뒤가_영문_숫자면_인정하지_않는다() {
 		assertThat(SkillMentions.mentions("JavaScript 를 썼습니다", "Java")).isFalse();
 		assertThat(SkillMentions.mentions("Google 검색을 썼습니다", "Go")).isFalse();

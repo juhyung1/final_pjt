@@ -75,7 +75,7 @@ final class SkillMentions {
 	}
 
 	private static String normalize(String s) {
-		return s.toLowerCase(Locale.ROOT).replaceAll("\s+", " ").strip();
+		return s.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
 	}
 
 	private static boolean isAsciiAlnum(int c) {
