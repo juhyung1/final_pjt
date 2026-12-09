@@ -20,7 +20,8 @@ import tools.jackson.databind.ObjectMapper;
  * 정확히 세지 못하므로), 넘으면 LENGTH_EXCEEDED. 한도를 넘었지만 105% 안이면 화면이 overBy 로 알린다.</li>
  * <li>숫자는 사람이 읽는 입력 텍스트에 있는 수 값만 허용한다 (NUMBER_NOT_IN_INPUT). 근거 id·날짜의 숫자는 집합에 넣지 않는다.</li>
  * </ul>
- * 경험 근거가 없는 문단은 빼지 않고 grounded=false 로 표시해 화면이 구분한다. 경험·요구 이름은 모델 값이 아니라 입력에서 서버가 채운다.
+ * 경험 근거가 없는 문단은 빼지 않고 grounded=false 로 표시해 화면이 구분한다. 인용한 경험이 있어도 문단이 공고 요구 기술(이름·별칭)을 쓰는데
+ * 인용한 경험의 제목·역량 이름에 그 기술이 없으면 grounded=false 와 unsupportedSkills 로 표시한다(검사 실패나 재시도는 아니다). 경험·요구 이름은 모델 값이 아니라 입력에서 서버가 채운다.
  */
 public final class CoverDraftValidator {
 
@@ -30,6 +31,17 @@ public final class CoverDraftValidator {
 	static final int MAX_PARAGRAPH_CHARS = 2200;
 
 	private CoverDraftValidator() {
+	}
+
+	/** 문단 글에 나오는 공고 기술 중 인용한 경험(제목·역량 이름)에 없는 것. 인용한 경험이 없으면 비어 있다(이미 근거 없음). */
+	private static List<String> unsupportedSkills(String text, List<Map<String, Object>> experiences,
+			CoverDraftPrompt.Input input) {
+		if (experiences.isEmpty() || input.skillTerms().isEmpty()) {
+			return List.of();
+		}
+		List<String> texts = experiences.stream().map(e -> input.experienceTexts().get("EXP-" + e.get("id"))).filter(java.util.Objects::nonNull)
+				.toList();
+		return SkillMentions.unsupported(text, texts, input.skillTerms());
 	}
 
 	public static ValidationResult validate(ObjectMapper objectMapper, String content, CoverDraftPrompt.Input input) {
@@ -87,7 +99,12 @@ public final class CoverDraftValidator {
 				anyGrounded |= !experiences.isEmpty();
 				Map<String, Object> item = new LinkedHashMap<>();
 				item.put("text", text);
-				item.put("grounded", !experiences.isEmpty());
+				// 인용한 경험 글에 없는 공고 기술을 쓴 문단은 근거 없음으로만 표시한다. 검사 실패나 재시도로 번지지 않게 anyGrounded 는 위에서 정했다.
+				List<String> unsupported = unsupportedSkills(text, experiences, input);
+				item.put("grounded", !experiences.isEmpty() && unsupported.isEmpty());
+				if (!unsupported.isEmpty()) {
+					item.put("unsupportedSkills", unsupported);
+				}
 				item.put("experiences", experiences);
 				item.put("requirements", requirements);
 				paragraphs.add(item);

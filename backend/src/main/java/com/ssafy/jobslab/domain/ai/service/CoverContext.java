@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperCompetencyRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperExperienceRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperPostingRow;
@@ -43,13 +44,14 @@ public class CoverContext {
 	 * @param experiences 모델에 보내는 경험 목록 [{id:"EXP-1", date, type, title, competencies}]
 	 * @param requirementNames 응답에 써도 되는 요구 id → 이름
 	 * @param experienceTitles 응답에 써도 되는 경험 id → 제목
+	 * @param experienceTexts 경험 id → 모델에 보낸 경험 글(제목 + 역량 이름). 문단이 쓴 기술이 인용한 경험에 있는지 볼 때 쓴다
 	 * @param readableTexts 숫자 검사에 쓰는, 사람이 읽는 입력 텍스트 (id·날짜는 넣지 않는다)
 	 * @param evidencedCompetencies 내 경험에 태그가 있는 역량 id
 	 */
 	public record Data(long postingId, Map<String, String> postingData, List<RequirementRow> shownRequirements,
 			List<Map<String, Object>> requirements, List<Map<String, Object>> experiences,
-			Map<String, String> requirementNames, Map<String, String> experienceTitles, List<String> readableTexts,
-			Set<Long> evidencedCompetencies) {
+			Map<String, String> requirementNames, Map<String, String> experienceTitles,
+			Map<String, String> experienceTexts, List<String> readableTexts, Set<Long> evidencedCompetencies) {
 
 		public boolean hasExperience() {
 			return !experiences.isEmpty();
@@ -121,6 +123,7 @@ public class CoverContext {
 						.stream().collect(Collectors.groupingBy(HelperCompetencyRow::experienceId,
 								Collectors.mapping(HelperCompetencyRow::name, Collectors.toList())));
 		Map<String, String> experienceTitles = new LinkedHashMap<>();
+		Map<String, String> experienceTexts = new LinkedHashMap<>();
 		List<Map<String, Object>> expData = new ArrayList<>();
 		for (HelperExperienceRow e : experiences) {
 			String id = "EXP-" + e.id();
@@ -129,6 +132,7 @@ public class CoverContext {
 			readable.add(title);
 			List<String> names = competencyNames.getOrDefault(e.id(), List.of());
 			readable.addAll(names);
+			experienceTexts.put(id, title == null ? String.join("\n", names) : String.join("\n", title, String.join("\n", names)));
 			Map<String, Object> m = new LinkedHashMap<>();
 			m.put("id", id);
 			m.put("date", e.doneDate().toString()); // 날짜는 모델에 주되 숫자 검사 집합에는 넣지 않는다
@@ -142,8 +146,8 @@ public class CoverContext {
 		postingData.put("title", posting.title());
 		postingData.put("company", posting.company());
 		postingData.put("jobRole", posting.jobRoleName());
-		return new Data(postingId, postingData, shown, reqData, expData, requirementNames, experienceTitles, readable,
-				evidencedCompetencies(userId, experienceIds, experiences));
+		return new Data(postingId, postingData, shown, reqData, expData, requirementNames, experienceTitles,
+				experienceTexts, readable, evidencedCompetencies(userId, experienceIds, experiences));
 	}
 
 	/**
@@ -158,6 +162,34 @@ public class CoverContext {
 			return Set.of();
 		}
 		return Set.copyOf(aiJobMapper.findCompetencyIdsOfExperiences(experiences.stream().map(HelperExperienceRow::id).toList()));
+	}
+
+	/**
+	 * 모델에 보낸 요구 중 기술(skill)이 있는 것의 이름 → 그 이름과 기술 별칭 목록. 같은 이름은 한 번만. 역량 이름만 있는 요구(기술 없음)는
+	 * 기술 이름이 아니라서 넣지 않는다.
+	 */
+	Map<String, List<String>> skillTerms(Data c) {
+		List<Long> skillIds = c.shownRequirements().stream().map(RequirementRow::skillId).filter(java.util.Objects::nonNull)
+				.distinct().toList();
+		if (skillIds.isEmpty()) {
+			return Map.of();
+		}
+		Map<Long, List<String>> aliases = aiJobMapper.findSkillAliases(skillIds).stream().collect(Collectors
+				.groupingBy(AiJobDtos.SkillAliasRow::skillId, Collectors.mapping(AiJobDtos.SkillAliasRow::alias, Collectors.toList())));
+		Map<String, List<String>> terms = new LinkedHashMap<>();
+		for (RequirementRow r : c.shownRequirements()) {
+			if (r.skillId() == null) {
+				continue;
+			}
+			String name = requirementName(r);
+			List<String> list = terms.computeIfAbsent(name, k -> new ArrayList<>(List.of(name)));
+			for (String alias : aliases.getOrDefault(r.skillId(), List.of())) {
+				if (!list.contains(alias)) {
+					list.add(alias);
+				}
+			}
+		}
+		return terms;
 	}
 
 	static String requirementName(RequirementRow r) {

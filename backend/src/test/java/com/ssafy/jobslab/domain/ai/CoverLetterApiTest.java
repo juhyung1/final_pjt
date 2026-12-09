@@ -113,6 +113,40 @@ class CoverLetterApiTest {
 	}
 
 	@Test
+	void 인용한_경험에_없는_공고_기술을_쓴_문단은_근거_없음과_unsupportedSkills로_표시하고_작업은_성공한다() throws Exception {
+		long node = skillRequirement(posting, 1, "Node.js", "NodeJS");
+		answer(skillDraft("백엔드 수업에서 Node.js와 MongoDB 를 활용해 회원 API 를 만들었습니다.", e1, node));
+		long jobId = id(draft(posting, "k1", Q1).andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.status").value("SUCCEEDED")));
+
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].experiences[0].id").value(e1))
+				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].grounded").value(false))
+				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].unsupportedSkills.length()").value(1))
+				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].unsupportedSkills[0]").value("Node.js"))
+				.andExpect(jsonPath("$.result.answers[0].paragraphs[1].grounded").value(false))
+				.andExpect(jsonPath("$.result.answers[0].paragraphs[1].unsupportedSkills").doesNotExist());
+		// 검증 실패·재시도가 아니라서 모델은 한 번만 부르고, 근거 없음으로 표시된 문단만 있어도 작업은 실패하지 않는다
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt());
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_call_log WHERE ai_job_id = ?", Integer.class, jobId))
+				.isEqualTo(1);
+	}
+
+	@Test
+	void 인용한_경험의_글이나_기술_별칭에_공고_기술이_있으면_근거_있음을_유지한다() throws Exception {
+		long node = skillRequirement(posting, 1, "Node.js", "NodeJS");
+		long withTech = insertExperience(tester, "2026-11-05", "NodeJS 로 REST API 서버 만들기");
+		answer(skillDraft("백엔드 수업에서 Node.js와 REST API 를 만들었습니다.", withTech, node));
+		long jobId = id(draft(posting, "k1", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED")));
+
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].grounded").value(true))
+				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].unsupportedSkills").doesNotExist());
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt());
+	}
+
+	@Test
 	void 모델에는_승인된_요구와_내_경험과_문항만_보내고_본문과_남의_기록과_이름은_보내지_않는다() throws Exception {
 		answer(goodDraft());
 		draft(posting, "k1", Q1);
@@ -421,6 +455,15 @@ class CoverLetterApiTest {
 				.formatted(e1, reqRequired);
 	}
 
+	/** 문단 하나(경험 근거 있음)와 근거 없는 문단 하나. */
+	String skillDraft(String text, long experienceId, long requirementId) {
+		return """
+				{"answers": [{"no": 1, "paragraphs": [
+				  {"text": "%s", "experienceIds": ["EXP-%d"], "requirementIds": ["REQ-%d"]},
+				  {"text": "성장하는 개발자가 되고 싶습니다.", "experienceIds": [], "requirementIds": []}]}]}"""
+				.formatted(text, experienceId, requirementId);
+	}
+
 	String goodReview() {
 		return """
 				{"missingNotes": [{"requirementId": "REQ-%d", "text": "회원 API 경험으로 보여 주세요."}],
@@ -502,6 +545,17 @@ class CoverLetterApiTest {
 		jdbc.update("INSERT INTO job_posting (provider, title, company, job_role_id, career_condition, body)"
 				+ " VALUES ('MANUAL', '테스트 공고', '테스트', 1, 'ANY', ?)", body);
 		return jdbc.queryForObject("SELECT MAX(id) FROM job_posting", Long.class);
+	}
+
+	/** 기술(skill)이 있는 승인된 필수 요구. 기술 별칭을 하나 둔다. */
+	long skillRequirement(long postingId, long competencyId, String skillName, String alias) {
+		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (?, ?)", competencyId, skillName);
+		long skillId = jdbc.queryForObject("SELECT id FROM skill WHERE name = ?", Long.class, skillName);
+		jdbc.update("INSERT INTO skill_alias (skill_id, alias) VALUES (?, ?)", skillId, alias);
+		jdbc.update("INSERT INTO posting_requirement (posting_id, skill_id, competency_id, requirement_type, quote,"
+				+ " extracted_by, review_status) VALUES (?, ?, ?, 'REQUIRED', ?, 'AI', 'APPROVED')", postingId, skillId,
+				competencyId, skillName + " 사용 경험");
+		return jdbc.queryForObject("SELECT MAX(id) FROM posting_requirement", Long.class);
 	}
 
 	long requirement(long postingId, long competencyId, String type, String reviewStatus, String quote) {
