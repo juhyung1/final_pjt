@@ -97,7 +97,9 @@ const label = computed(() =>
           @review="work.requestReview()"
           @regenerate="work.requestDraft(true)"
           @retry="work.draftJob.retry()"
+          :resumable="work.draftJob.stoppedWaiting.value"
           @cancel="work.draftJob.cancel()"
+          @resume="work.draftJob.resume()"
           @copy="work.copy"
         />
         <CoverReviewPanel
@@ -108,7 +110,9 @@ const label = computed(() =>
           :blocking="work.blockingOf(work.reviewJob)"
           :terms="terms"
           @retry="work.reviewJob.retry()"
+          :resumable="work.reviewJob.stoppedWaiting.value"
           @cancel="work.reviewJob.cancel()"
+          @resume="work.reviewJob.resume()"
         />
       </div>
     </template>

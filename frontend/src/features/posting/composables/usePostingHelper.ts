@@ -4,6 +4,7 @@ import { normalizePostingHelper } from '@/api/postingHelper'
 import { useAiJob } from '@/composables/useAiJob'
 import { useAuthStore } from '@/stores/auth'
 import { aiJobIdParam, isHelperJobOf } from '../aiJobEntry'
+import { helperRequestKey } from '@/utils/aiRequestKey'
 import type { RawPostingHelper } from '@/types/posting'
 
 /**
@@ -32,9 +33,9 @@ export function usePostingHelper(getPostingId: () => number | string) {
   }
 
   // 다른 공고로 바뀌면 이전 공고의 결과는 버린다(서버 작업은 그대로 둔다). 알림으로 연 작업이 있으면 다시 읽는다.
-  watch(getPostingId, () => ai.cancel())
+  watch(getPostingId, () => ai.discard())
   // 같은 공고에서 다른 알림 작업으로 바뀌면 이전 결과를 먼저 버린다(새 작업을 못 읽어도 이전 결과가 남지 않게).
-  watch(aiJobId, () => ai.cancel())
+  watch(aiJobId, () => ai.discard())
   watch([getPostingId, aiJobId], openNotified, { immediate: true })
 
   const isBusy = computed(() => ['pending', 'running'].includes(ai.status.value))
@@ -46,7 +47,7 @@ export function usePostingHelper(getPostingId: () => number | string) {
   // 경험을 더한 뒤 새로 받고 싶을 때만 "다시 받기"로 새 키를 보낸다.
   function request(fresh = false) {
     const postingId = getPostingId()
-    const key = `posting-helper-${postingId}${fresh ? `-${Date.now()}` : ''}`
+    const key = helperRequestKey(postingId, fresh, Date.now())
     ai.start('POSTING_HELPER', { postingId: Number(postingId) }, { idempotencyKey: key })
   }
 

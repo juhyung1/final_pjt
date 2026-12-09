@@ -31,7 +31,7 @@ const ai = useAiJob<RawBriefing>()
 // 다른 분석으로 바뀌면 이전 분석의 브리핑은 버린다(서버 작업은 그대로 둔다).
 watch(
   () => analysisId,
-  () => ai.cancel(),
+  () => ai.discard(),
 )
 
 const busy = computed(() => ['pending', 'running'].includes(ai.status.value))
@@ -79,8 +79,10 @@ function request() {
       feature="BRIEFING"
       :stages="AI_STAGES.analysis"
       cancelable
+      :resumable="ai.stoppedWaiting.value"
       @retry="ai.retry()"
       @cancel="ai.cancel()"
+      @resume="ai.resume()"
     />
 
     <div class="flex flex-wrap items-center gap-3">

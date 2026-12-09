@@ -21,6 +21,8 @@ interface Props {
   stages?: readonly string[]
   /** true 면 요청 중에 [그만 기다리기] 버튼을 보인다. 누르면 cancel 을 알리고 "기다리기를 멈췄어요" 토스트를 띄운다(서버에 작업 취소 API 가 없어서 기다림만 멈춘다. 폴링을 끊고 처음 상태로 돌리는 일은 부모가 한다) */
   cancelable?: boolean
+  /** true 이고 status 가 idle 이면 "기다리기를 멈췄어요" 줄과 [결과 다시 보기] 버튼을 보인다. 부모가 useAiJob 의 stoppedWaiting 을 넘기고 resume 이벤트에서 ai.resume() 을 부른다(같은 Idempotency-Key 로 다시 보내 서버가 기존 작업을 돌려주므로 한도를 다시 쓰지 않는다) */
+  resumable?: boolean
 }
 
 const {
@@ -29,9 +31,10 @@ const {
   feature = undefined,
   stages = undefined,
   cancelable = false,
+  resumable = false,
 } = defineProps<Props>()
 
-const emit = defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void }>()
+const emit = defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void; (e: 'resume'): void }>()
 
 // 요청 중(pending·running)이 30초 넘게 이어지면 기다려 달라는 안내를 보인다. 요청이 끝나거나 기다리기를 멈추면 지운다.
 const SLOW_NOTICE_MS = 30_000
@@ -112,8 +115,23 @@ const CHIP_TONES = {
 </script>
 
 <template>
-  <div v-if="view" role="status" class="flex flex-col gap-2">
+  <div v-if="view || (status === 'idle' && resumable)" role="status" class="flex flex-col gap-2">
     <div
+      v-if="!view"
+      :class="
+        cn(
+          'flex flex-wrap items-center gap-2.5 rounded-row py-3.5 pr-3.5 pl-4.5',
+          TONE_CLASSES.info,
+        )
+      "
+    >
+      <p class="min-w-0 flex-auto text-sm font-semibold">
+        기다리기를 멈췄어요. 작업은 서버에서 계속돼요.
+      </p>
+      <BaseButton variant="secondary" size="sm" @click="$emit('resume')">결과 다시 보기</BaseButton>
+    </div>
+    <div
+      v-else
       :class="
         cn(
           'flex flex-wrap items-center gap-2.5 rounded-row py-3.5 pr-3.5 pl-4.5',
@@ -131,14 +149,14 @@ const CHIP_TONES = {
         그만 기다리기
       </BaseButton>
     </div>
-    <AiWaitStages v-if="view.busy && stages?.length" :stages="stages" />
-    <p v-if="view.busy && isSlow" class="text-xs text-ink-soft">
+    <AiWaitStages v-if="view?.busy && stages?.length" :stages="stages" />
+    <p v-if="view?.busy && isSlow" class="text-xs text-ink-soft">
       오래 걸리고 있어요. 잠시만 더 기다려 주세요.
     </p>
-    <p v-if="view.busy && cancelable" class="text-xs text-ink-muted">
+    <p v-if="view?.busy && cancelable" class="text-xs text-ink-muted">
       결과는 완료되면 알림으로 알려 드려요.
     </p>
-    <p v-if="view.retry" class="text-xs text-ink-muted">
+    <p v-if="view?.retry" class="text-xs text-ink-muted">
       <slot>AI 분석이 안 돼도 규칙 점수는 그대로 보여 드려요.</slot>
     </p>
   </div>

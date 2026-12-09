@@ -10,6 +10,12 @@ import type {
   AiJobStatus,
 } from '@/types/ai'
 import { startPolling } from '@/utils/aiPolling'
+import {
+  newRequestKey,
+  pickRequestKey,
+  planResume,
+  stoppedWaitingAfter,
+} from '@/utils/aiRequestKey'
 
 // 마지막 요청. 재시도할 때 같은 내용·같은 Idempotency-Key 로 다시 보내려고 기억한다.
 interface LastRequest {
@@ -27,6 +33,9 @@ interface LastRequest {
  * start(feature, payload): feature 는 BRIEFING · EXPERIMENT · RETRO 등. payload 는 요청 본문에 그대로 합친다.
  * retry(): 실패면 POST /ai-jobs/{id}/retry, 시간 초과면 같은 작업을 다시 기다리고, 접수 전 실패면 처음부터 다시 요청한다.
  * cancel(): "그만 기다리기". 폴링을 멈추고 아직 가는 중인 요청(접수 POST·상태 GET)을 AbortController 로 끊은 뒤 idle 로 돌아간다. 서버에는 작업 취소 API 가 없어서 이미 접수된 작업은 서버에서 끝나고, 완료되면 알림으로 알려 준다.
+ * stoppedWaiting: cancel() 로 기다리기를 멈춘 상태(요청이 가는 중이었을 때만 true). start·startExtract·open·retry·resume·discard 가 지운다.
+ * resume(): "결과 다시 보기". 멈춘 뒤 기억해 둔 요청을 같은 Idempotency-Key 로 다시 보내 서버가 기존 작업을 돌려주게 한다(새 작업·한도 소모 없음). 기억한 요청이 없으면(새로고침 등) 아무것도 하지 않고 false.
+ * discard(): 화면의 대상이 바뀌어 이전 요청을 버릴 때. cancel 과 같지만 요청을 잊고 stoppedWaiting 도 켜지 않는다.
  * open(id, feature, payload, accept): 이미 있는 작업을 GET 으로 읽어 이어서 보여 준다(알림에서 들어올 때). accept 가 거절하면 아무것도 바꾸지 않고 false 를 돌려주고, 조회 오류(404 등)는 던진다.
  * jobId: 서버가 접수한 작업 id(접수 전에는 null). 결과를 다른 API 로 읽는 화면(예: 실험 제안 목록)이 쓴다.
  * TResult: 작업 결과(result)의 모양. feature 마다 달라서 부르는 화면이 정한다.
@@ -36,6 +45,7 @@ export function useAiJob<TResult = unknown>() {
   const result = ref<TResult | null>(null)
   const error = ref<AiJobError | null>(null)
   const jobId = ref<number | null>(null)
+  const stoppedWaiting = ref(false)
 
   let lastRequest: LastRequest | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -69,8 +79,9 @@ export function useAiJob<TResult = unknown>() {
     lastRequest = {
       feature,
       payload,
-      idempotencyKey: options.idempotencyKey ?? crypto.randomUUID(),
+      idempotencyKey: pickRequestKey(options.idempotencyKey),
     }
+    stoppedWaiting.value = stoppedWaitingAfter('start', status.value)
     jobId.value = null
     status.value = 'pending'
     return submit()
@@ -82,8 +93,9 @@ export function useAiJob<TResult = unknown>() {
       feature: 'EXTRACT',
       payload: {},
       postingId,
-      idempotencyKey: crypto.randomUUID(),
+      idempotencyKey: newRequestKey(),
     }
+    stoppedWaiting.value = stoppedWaitingAfter('start', status.value)
     jobId.value = null
     status.value = 'pending'
     return submit()
@@ -162,6 +174,7 @@ export function useAiJob<TResult = unknown>() {
 
   async function retry() {
     if (!lastRequest) return
+    stoppedWaiting.value = stoppedWaitingAfter('retry', status.value)
     // 접수 응답을 못 받았으면(jobId 없음) 같은 Idempotency-Key로 다시 보낸다.
     // 서버가 이미 접수했다면 첫 작업을 그대로 돌려주므로 AI 작업이 두 번 생기지 않는다.
     if (jobId.value === null) {
@@ -200,7 +213,8 @@ export function useAiJob<TResult = unknown>() {
       signal: controller.signal,
     })
     if (token !== runToken || !accept(data)) return false
-    lastRequest = { feature, payload, idempotencyKey: crypto.randomUUID() }
+    lastRequest = { feature, payload, idempotencyKey: newRequestKey() }
+    stoppedWaiting.value = stoppedWaitingAfter('open', status.value)
     jobId.value = data.id
     applyJob(data)
     if (!isFinished()) poll(token)
@@ -208,9 +222,29 @@ export function useAiJob<TResult = unknown>() {
   }
 
   function cancel() {
+    const stopped = stoppedWaitingAfter('cancel', status.value)
     reset()
     jobId.value = null
     status.value = 'idle'
+    stoppedWaiting.value = stopped
+  }
+
+  // 같은 키로 다시 보내면 서버가 이미 접수한 작업(진행 중·성공·실패)을 그대로 돌려준다. cancel 이 jobId 를 비워서 retry 의 "접수 전 실패" 길로 간다.
+  async function resume(): Promise<boolean> {
+    if (planResume(lastRequest, status.value, stoppedWaiting.value) === null) return false
+    stoppedWaiting.value = stoppedWaitingAfter('resume', status.value)
+    clearTimer()
+    error.value = null
+    jobId.value = null
+    status.value = 'pending'
+    await submit()
+    return true
+  }
+
+  function discard() {
+    cancel()
+    lastRequest = null
+    stoppedWaiting.value = stoppedWaitingAfter('reset', status.value)
   }
 
   onScopeDispose(() => {
@@ -219,5 +253,18 @@ export function useAiJob<TResult = unknown>() {
     controller.abort()
   })
 
-  return { status, result, error, jobId, start, startExtract, open, retry, cancel }
+  return {
+    status,
+    result,
+    error,
+    jobId,
+    stoppedWaiting,
+    start,
+    startExtract,
+    open,
+    retry,
+    resume,
+    cancel,
+    discard,
+  }
 }

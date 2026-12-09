@@ -116,7 +116,7 @@ export function useExperimentProposals() {
         return
       }
       if (String(ai.jobId.value) === value) return
-      ai.cancel()
+      ai.discard()
       loadProposals(value)
     },
     { immediate: true },

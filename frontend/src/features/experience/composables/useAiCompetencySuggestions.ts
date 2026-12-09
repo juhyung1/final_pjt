@@ -91,7 +91,7 @@ export function useAiCompetencySuggestions(
   watch(
     experienceId,
     () => {
-      job.cancel()
+      job.discard()
       clear()
       restoreSuggestions()
     },
