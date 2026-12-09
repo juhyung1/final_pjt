@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,11 +46,13 @@ class JobCompareContextTest {
 	}
 
 	@Test
-	void 같은_직무거나_없는_직무면_400이다() {
+	void 같은_직무면_400_없는_직무면_404다() {
 		long r1 = role("비교A");
 		assertThatThrownBy(() -> context.build(r1, r1)).isInstanceOf(ApiException.class)
 				.hasMessageContaining("서로 다른");
-		assertThatThrownBy(() -> context.build(r1, 999_999L)).isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> context.build(r1, 999_999L)).isInstanceOf(ApiException.class)
+				.hasFieldOrPropertyWithValue("status", HttpStatus.NOT_FOUND)
+				.hasFieldOrPropertyWithValue("code", "JOB_ROLE_NOT_FOUND");
 	}
 
 	@Test
@@ -65,7 +68,7 @@ class JobCompareContextTest {
 		assertThat(in.allowedIdsByRole().get("a")).containsExactly("NCS-" + ncs, "BASE-" + base, "REQ-" + req);
 		assertThat(in.allowedIdsByRole().get("b")).isEmpty();
 		JsonNode root = objectMapper.readTree(in.inputJson());
-		assertThat(root.get("aspects")).hasSize(4);
+		assertThat(root.get("aspects")).hasSize(3);
 		assertThat(root.get("aspects").get(0).get("key").asText()).isEqualTo("WORK");
 		JsonNode ev = root.get("roles").get(0).get("evidence");
 		assertThat(ev.get(0).get("type").asText()).isEqualTo("NCS");
@@ -74,22 +77,21 @@ class JobCompareContextTest {
 	}
 
 	@Test
-	void 개수_상한은_NCS_6_BASE_6_REQ_8이다() {
+	void 개수_상한은_NCS_8_BASE_10_REQ_8이다() {
 		long r1 = role("비교A");
 		long r2 = role("비교B");
-		for (int i = 0; i < 9; i++) {
+		for (int i = 0; i < 12; i++) {
 			ncs(r1, "NC" + i, "단위" + i, "정의");
 			baseline(r1, "기초" + i, "요소");
 		}
-		long p = posting(r1, "NONE");
-		for (int i = 0; i < 12; i++) {
-			requirement(p, i < 3 ? "PREFERRED" : "REQUIRED", "문장" + i, "APPROVED");
+		for (int i = 0; i < 12; i++) { // 공고당 2개 제한에 걸리지 않게 공고를 나눈다
+			requirement(posting(r1, "NONE"), i < 3 ? "PREFERRED" : "REQUIRED", "문장" + i, "APPROVED");
 		}
 
 		List<String> ids = List.copyOf(context.build(r1, r2).allowedIdsByRole().get("a"));
 
-		assertThat(ids.stream().filter(s -> s.startsWith("NCS-"))).hasSize(6);
-		assertThat(ids.stream().filter(s -> s.startsWith("BASE-"))).hasSize(6);
+		assertThat(ids.stream().filter(s -> s.startsWith("NCS-"))).hasSize(8);
+		assertThat(ids.stream().filter(s -> s.startsWith("BASE-"))).hasSize(10);
 		assertThat(ids.stream().filter(s -> s.startsWith("REQ-"))).hasSize(8);
 	}
 
@@ -124,6 +126,52 @@ class JobCompareContextTest {
 		long ok = requirement(p, "REQUIRED", "승인", "APPROVED");
 
 		assertThat(context.build(r1, r2).allowedIdsByRole().get("a")).containsExactly("REQ-" + ok);
+	}
+
+	@Test
+	void 기술_이름이_없는_요구_문장은_빠진다() {
+		long r1 = role("비교A");
+		long r2 = role("비교B");
+		long p = posting(r1, "NONE");
+		jdbc.update("INSERT INTO posting_requirement (posting_id, competency_id, requirement_type, quote, extracted_by,"
+				+ " review_status) VALUES (?, ?, 'REQUIRED', '토스페이 결제 서비스', 'AI', 'APPROVED')", p, anyCompetency());
+		long ok = requirement(p, "REQUIRED", "Java 능숙", "APPROVED");
+
+		assertThat(context.build(r1, r2).allowedIdsByRole().get("a")).containsExactly("REQ-" + ok);
+	}
+
+	@Test
+	void 같은_기술은_직무_안에서_한_번만_나온다() {
+		long r1 = role("비교A");
+		long r2 = role("비교B");
+		long skill = skill("Spring");
+		long first = requirementWithSkill(posting(r1, "NONE"), "REQUIRED", "Spring 경험", skill);
+		requirementWithSkill(posting(r1, "NONE"), "REQUIRED", "Spring 우대", skill);
+
+		assertThat(context.build(r1, r2).allowedIdsByRole().get("a")).containsExactly("REQ-" + first);
+	}
+
+	@Test
+	void 공고당_2개까지만_고른다() {
+		long r1 = role("비교A");
+		long r2 = role("비교B");
+		long p = posting(r1, "NONE");
+		long a = requirement(p, "REQUIRED", "문장1", "APPROVED");
+		long b = requirement(p, "REQUIRED", "문장2", "APPROVED");
+		requirement(p, "REQUIRED", "문장3", "APPROVED");
+
+		assertThat(context.build(r1, r2).allowedIdsByRole().get("a")).containsExactly("REQ-" + a, "REQ-" + b);
+	}
+
+	@Test
+	void REQ의_title은_기술_이름이다() {
+		long r1 = role("비교A");
+		long r2 = role("비교B");
+		requirementWithSkill(posting(r1, "NONE"), "REQUIRED", "문장", skill("Kotlin"));
+
+		JsonNode ev = objectMapper.readTree(context.build(r1, r2).inputJson()).get("roles").get(0).get("evidence");
+		assertThat(ev.get(0).get("title").asText()).isEqualTo("Kotlin");
+		assertThat(ev.get(0).get("text").asText()).isEqualTo("문장");
 	}
 
 	@Test
@@ -192,10 +240,29 @@ class JobCompareContextTest {
 		return jdbc.queryForObject("SELECT MAX(id) FROM job_posting", Long.class);
 	}
 
+	long anyCompetency() {
+		return jdbc.queryForObject("SELECT MIN(id) FROM competency", Long.class);
+	}
+
+	long skill(String name) {
+		jdbc.update("INSERT INTO skill (competency_id, name) VALUES (?, ?)", anyCompetency(), name);
+		return jdbc.queryForObject("SELECT MAX(id) FROM skill", Long.class);
+	}
+
+	long requirementWithSkill(long postingId, String type, String quote, long skillId) {
+		jdbc.update("INSERT INTO posting_requirement (posting_id, competency_id, skill_id, requirement_type, quote,"
+				+ " extracted_by, review_status) VALUES (?, ?, ?, ?, ?, 'AI', 'APPROVED')", postingId,
+				anyCompetency(), skillId, type, quote);
+		return jdbc.queryForObject("SELECT MAX(id) FROM posting_requirement", Long.class);
+	}
+
+	/** 기술 이름이 있는 요구 문장(기술은 문장마다 새로 만든다). */
 	long requirement(long postingId, String type, String quote, String status) {
-		long competency = jdbc.queryForObject("SELECT MIN(id) FROM competency", Long.class);
-		jdbc.update("INSERT INTO posting_requirement (posting_id, competency_id, requirement_type, quote, extracted_by,"
-				+ " review_status) VALUES (?, ?, ?, ?, 'AI', ?)", postingId, competency, type, quote, status);
+		long competency = anyCompetency();
+		long skillId = skill("기술" + System.nanoTime());
+		jdbc.update("INSERT INTO posting_requirement (posting_id, competency_id, skill_id, requirement_type, quote,"
+				+ " extracted_by, review_status) VALUES (?, ?, ?, ?, ?, 'AI', ?)", postingId, competency, skillId, type,
+				quote, status);
 		return jdbc.queryForObject("SELECT MAX(id) FROM posting_requirement", Long.class);
 	}
 

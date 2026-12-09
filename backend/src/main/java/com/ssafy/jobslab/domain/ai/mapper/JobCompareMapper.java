@@ -16,7 +16,10 @@ public interface JobCompareMapper {
 
 	List<BaselineRow> findBaselines(@Param("jobRoleId") long jobRoleId, @Param("limit") int limit);
 
-	/** 승인(APPROVED·EDITED)된 공고 요구 문장. 평가용(EVAL) 공고 제외, 필수 우선, id 순. */
+	/**
+	 * 승인(APPROVED·EDITED)된 공고 요구 문장 후보. 평가용(EVAL) 공고 제외, 기술 이름이 있는 줄만, 필수 우선·id 순.
+	 * 같은 기술·공고당 개수 제한은 서비스가 이 순서대로 걸러 정한다.
+	 */
 	List<RequirementRow> findRequirements(@Param("jobRoleId") long jobRoleId, @Param("limit") int limit);
 
 	record JobRoleRow(long id, String name, String description) {
@@ -28,7 +31,8 @@ public interface JobCompareMapper {
 	record BaselineRow(long id, String unitName, String elementName) {
 	}
 
-	record RequirementRow(long id, String requirementType, String quote) {
+	record RequirementRow(long id, long skillId, String skillName, long postingId, String requirementType,
+			String quote) {
 	}
 
 }

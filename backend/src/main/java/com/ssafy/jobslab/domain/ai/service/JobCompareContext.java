@@ -28,16 +28,18 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class JobCompareContext {
 
-	static final int MAX_NCS = 6;
-	static final int MAX_BASE = 6;
+	static final int MAX_NCS = 8;
+	static final int MAX_BASE = 10;
 	static final int MAX_REQ = 8;
+	static final int MAX_REQ_PER_POSTING = 2;
+	/** 걸러내기 전 후보 수. 필수 우선·id 순으로 가져오므로 직무당 8개를 채우기에 충분하다. */
+	static final int REQ_CANDIDATES = 500;
 	static final int MAX_TEXT = 200;
 
 	private static final List<Map<String, String>> ASPECTS = List.of(
 			Map.of("key", "WORK", "label", "하는 일"),
 			Map.of("key", "COMPETENCY", "label", "필요한 역량"),
-			Map.of("key", "POSTING", "label", "공고가 요구하는 것"),
-			Map.of("key", "START", "label", "처음 시작할 지점"));
+			Map.of("key", "POSTING", "label", "공고가 요구하는 것"));
 
 	private final JobCompareMapper mapper;
 	private final ObjectMapper objectMapper;
@@ -72,7 +74,7 @@ public class JobCompareContext {
 			found.put(r.id(), r);
 		}
 		if (found.size() != 2) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "JOB_COMPARE_INVALID", "존재하지 않는 직무가 있어요.");
+			throw ApiException.notFound("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요.");
 		}
 
 		Map<String, Set<String>> allowed = new LinkedHashMap<>();
@@ -91,8 +93,8 @@ public class JobCompareContext {
 			for (BaselineRow b : mapper.findBaselines(role.id(), MAX_BASE)) {
 				evidence.add(item(allowedIds, "BASE-" + b.id(), "BASE", b.unitName(), cut(b.elementName()), null));
 			}
-			for (RequirementRow q : mapper.findRequirements(role.id(), MAX_REQ)) {
-				evidence.add(item(allowedIds, "REQ-" + q.id(), "REQ", null, cut(q.quote()), q.requirementType()));
+			for (RequirementRow q : pickRequirements(mapper.findRequirements(role.id(), REQ_CANDIDATES))) {
+				evidence.add(item(allowedIds, "REQ-" + q.id(), "REQ", q.skillName(), cut(q.quote()), q.requirementType()));
 			}
 			Map<String, Object> m = new LinkedHashMap<>();
 			m.put("key", keys[i]);
@@ -110,6 +112,25 @@ public class JobCompareContext {
 		data.put("aspects", ASPECTS);
 		data.put("roles", roles);
 		return new Input(objectMapper.writeValueAsString(data), allowed, refs, empty);
+	}
+
+	/** 후보(필수 우선·id 순)에서 같은 기술은 한 번만, 공고당 2개까지, 모두 합쳐 8개까지 고른다. */
+	static List<RequirementRow> pickRequirements(List<RequirementRow> candidates) {
+		Set<Long> skills = new LinkedHashSet<>();
+		Map<Long, Integer> perPosting = new LinkedHashMap<>();
+		List<RequirementRow> picked = new ArrayList<>();
+		for (RequirementRow q : candidates) {
+			if (picked.size() >= MAX_REQ) {
+				break;
+			}
+			if (skills.contains(q.skillId()) || perPosting.getOrDefault(q.postingId(), 0) >= MAX_REQ_PER_POSTING) {
+				continue;
+			}
+			skills.add(q.skillId());
+			perPosting.merge(q.postingId(), 1, Integer::sum);
+			picked.add(q);
+		}
+		return picked;
 	}
 
 	private static Map<String, Object> item(Set<String> allowedIds, String id, String type, String title, String text,
