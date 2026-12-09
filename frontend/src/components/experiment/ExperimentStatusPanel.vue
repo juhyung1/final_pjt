@@ -18,10 +18,10 @@ const { experiment, starting = false } = defineProps<Props>()
 defineEmits<{ (e: 'start'): void; (e: 'stop'): void }>()
 
 const STATE_TEXT: Record<string, string> = {
-  PLANNED: '지금은 계획 상태예요',
-  IN_PROGRESS: '지금은 진행 중이에요',
-  COMPLETED: '지금은 완료 상태예요',
-  STOPPED: '지금은 중단 상태예요',
+  PLANNED: '계획 중이에요',
+  IN_PROGRESS: '진행 중이에요',
+  COMPLETED: '완료했어요',
+  STOPPED: '중단했어요',
 }
 
 const retro = computed(() => experiment.retrospective)
@@ -40,14 +40,14 @@ const retroRows = computed<FactRow[]>(() => {
     {
       label: '결과물 링크',
       value: r.outputLink,
-      emptyText: '없어요',
+      emptyText: '아직 없어요',
       links: retroLinks.value,
     },
     { label: '어려웠던 점', value: r.difficulty, emptyText: '적지 않았어요' },
     {
       label: '다시 하고 싶은 정도',
       value: r.retryIntent != null ? `${r.retryIntent} / 5` : null,
-      emptyText: '답하지 않았어요',
+      emptyText: '적지 않았어요',
     },
   ]
 })
@@ -65,8 +65,8 @@ const retroRows = computed<FactRow[]>(() => {
       >
         {{
           experiment.stopReason
-            ? `중단 사유: ${experiment.stopReason}`
-            : '중단한 사유를 적지 않았어요.'
+            ? `중단 이유: ${experiment.stopReason}`
+            : '중단한 이유를 적지 않았어요.'
         }}
       </p>
     </div>

@@ -107,13 +107,13 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
       />
 
       <div class="flex flex-wrap items-center justify-end gap-2">
-        <!-- 역할 희망 카드 만들기: Figma 버튼 줄에 없는 기능이라 줄 맨 왼쪽에 둔다(인벤토리 "추가 제작 필요"). -->
+        <!-- 직무 희망 카드 만들기: Figma 버튼 줄에 없는 기능이라 줄 맨 왼쪽에 둔다(인벤토리 "추가 제작 필요"). -->
         <BaseButton class="mr-auto" variant="ghost" size="sm" :to="roleCardLink">
-          역할 희망 카드 만들기
+          직무 희망 카드 만들기
         </BaseButton>
         <BaseButton variant="ghost" :to="{ name: 'AnalysisProgress' }">진행 기록 보기</BaseButton>
         <BaseButton variant="secondary" :to="{ name: 'Analysis' }">분석 보기</BaseButton>
-        <BaseButton :to="proposalLink">다음 실험 제안받기 →</BaseButton>
+        <BaseButton :to="proposalLink">AI 제안 받기 →</BaseButton>
       </div>
     </template>
   </ExperimentPageShell>

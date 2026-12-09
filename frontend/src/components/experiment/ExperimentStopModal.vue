@@ -28,7 +28,7 @@ watch(open, (isOpen) => {
 
 function submit() {
   const trimmed = reason.value.trim()
-  missing.value = trimmed ? '' : '중단 사유를 적어 주세요.'
+  missing.value = trimmed ? '' : '중단 이유를 적어 주세요.'
   if (trimmed) emit('confirm', trimmed)
 }
 </script>
@@ -36,12 +36,12 @@ function submit() {
 <template>
   <BaseModal v-model="open" title="실험을 중단할까요?" size="dialog" :close-on-backdrop="!loading">
     <p class="m-0 text-label text-ink-soft">
-      중단한 실험은 다시 시작할 수 없어요. 사유는 회고처럼 분석에 쓰지 않아요.
+      중단한 실험은 다시 시작할 수 없어요. 중단 이유는 분석에 반영되지 않아요.
     </p>
     <form :id="formId" novalidate @submit.prevent="submit">
       <BaseTextarea
         v-model="reason"
-        label="중단 사유"
+        label="중단 이유"
         required
         rows="3"
         placeholder="예: 시간이 부족했어요"

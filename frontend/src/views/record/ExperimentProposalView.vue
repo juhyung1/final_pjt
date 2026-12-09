@@ -46,7 +46,7 @@ const roleHint = computed(() => {
     <BasePageHeader
       eyebrow="실험 · AI 제안"
       title="실험 제안"
-      description="내 가용 시간에 맞는 실험 1-2개를 받아, 고쳐서 수락해요."
+      description="쓸 수 있는 시간에 맞는 실험을 1~2개 받아서 고친 뒤 수락해요."
     />
 
     <BaseCard padding="sm" gap="tight">
@@ -95,8 +95,7 @@ const roleHint = computed(() => {
       @resume="ai.resume()"
     >
       AI 제안이 안 돼도
-      <RouterLink class="text-primary-600" :to="writeLink">직접 작성</RouterLink>
-      할 수 있어요.
+      <RouterLink class="text-primary-600" :to="writeLink">직접 작성하기</RouterLink>로 실험을 만들 수 있어요.
     </AiStatus>
 
     <BaseSkeletonList v-if="proposalsLoading" :count="2" item-class="h-40" />

@@ -24,7 +24,7 @@ const rows = computed(() => [
   ],
   [
     { label: '기대 결과물', value: props.experiment.expectedOutput },
-    { label: '판단 기준', value: props.experiment.criterion },
+    { label: '성공 기준', value: props.experiment.criterion },
   ],
 ])
 </script>
@@ -49,7 +49,7 @@ const rows = computed(() => [
       </div>
     </dl>
     <p class="text-xs text-ink-muted">
-      수정은 계획 상태에서만 할 수 있어요. 삭제는 모든 상태에서 되고, 완료한 실험을 지우면 회고도
+      계획 중일 때만 수정할 수 있어요. 삭제는 모든 상태에서 되고, 완료한 실험을 지우면 회고도
       함께 지워져요.
     </p>
   </BaseCard>
