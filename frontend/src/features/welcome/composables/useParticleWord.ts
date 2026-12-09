@@ -170,7 +170,8 @@ export function useParticleWord(canvasRef: Ref<HTMLCanvasElement | null>, option
     if (!canvas || !c) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-    const e = easeOutQuad(Math.min(1, Math.max(0, options.dissolve())))
+    // 동작 줄이기에서는 프레임 루프가 없어 한 번만 그린다. 흩어진 상태로 굳지 않게 항상 완성된 글자를 그린다.
+    const e = reduced ? 0 : easeOutQuad(Math.min(1, Math.max(0, options.dissolve())))
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, width, height)
     const radius = 120
