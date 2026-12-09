@@ -144,15 +144,8 @@ export function useExperimentProposals() {
     },
   )
 
-  // 429(요청 한도 초과)는 따로 안내한다. 한도 기준(횟수·기간)이 명세에 없어 구체적인 숫자는 쓰지 않는다.
-  const aiError = computed(() =>
-    ai.error.value?.status === 429
-      ? {
-          ...ai.error.value,
-          message: 'AI 요청 한도를 넘었어요. 잠시 뒤에 다시 시도하거나 직접 작성해 주세요.',
-        }
-      : ai.error.value,
-  )
+  // 한도 초과(429 AI_RATE_LIMITED) 문구는 AiStatus 가 공통 함수(aiErrorMessage)로 만든다. 여기서 따로 덮어쓰지 않는다.
+  const aiError = computed(() => ai.error.value)
 
   const writeLink = computed(() => ({
     name: 'ExperimentList',

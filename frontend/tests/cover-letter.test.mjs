@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { aiErrorMessage } from '../src/utils/aiErrorMessage.ts'
 import {
   charCount,
   coverErrorMessage,
@@ -132,6 +133,15 @@ test('오류 코드별 안내 문구', () => {
   assert.match(coverErrorMessage({ code: 'POSTING_REQUIREMENTS_EMPTY' }), /검수/)
   assert.match(coverErrorMessage({ code: 'COVER_EXPERIENCE_EMPTY' }), /경험/)
   assert.equal(coverErrorMessage({ code: 'X', message: '서버 문구' }), '서버 문구')
+})
+
+test('한도 초과(AI_RATE_LIMITED)는 AI 화면 공통 문구를 쓴다', () => {
+  assert.equal(
+    coverErrorMessage({ code: 'AI_RATE_LIMITED' }),
+    aiErrorMessage('AI_RATE_LIMITED', 'COVER_DRAFT'),
+  )
+  assert.match(coverErrorMessage({ code: 'AI_RATE_LIMITED' }), /내일 다시/)
+  assert.equal(coverErrorMessage({ code: 'AI_RATE_LIMITED', message: '남은 횟수 0' }), '남은 횟수 0')
 })
 
 const stub = { render: () => null }

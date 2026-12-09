@@ -1,5 +1,6 @@
 // S-35 자소서 초안(C1, COVER_DRAFT)·첨삭(C2, COVER_REVIEW)의 순수 규칙. http 를 불러오지 않아 노드 테스트로 확인한다.
 // 길이 한도는 서버(CoverRequests)와 같다. 서버도 다시 검사하므로 여기서는 입력 중에 안내하는 용도다. 타입은 types/cover.ts 에 있다.
+import { aiErrorMessage } from '../utils/aiErrorMessage.ts'
 import type { HelperRef, RawHelperRef } from '@/types/posting'
 import type {
   CoverDraft,
@@ -237,7 +238,7 @@ export function coverErrorMessage(error: CoverError | null | undefined): string 
     case 'COVER_EXPERIENCE_EMPTY':
       return '경험 기록이 있어야 초안을 만들 수 있어요. 경험을 먼저 기록해 주세요.'
     case 'AI_RATE_LIMITED':
-      return error.message || '오늘 AI 요청 한도를 다 썼어요.'
+      return aiErrorMessage('AI_RATE_LIMITED', undefined, error.message)
     default:
       return error?.message || '요청하지 못했어요. 잠시 후 다시 시도해 주세요.'
   }
