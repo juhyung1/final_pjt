@@ -246,11 +246,11 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
 | POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`·`SKILL_TAG`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions?, experienceId? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
-| GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error}` |
+| GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error, finishedAt}` |
 | POST | `/api/ai-jobs/{id}/retry` | - | 202 (조회와 같은 모양) |
 
 - 프론트는 `GET /api/ai-jobs/{id}`를 2초 간격으로 조회한다. 최대 60초까지 기다린다.
-- `status`: `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED`. `result`는 `SUCCEEDED`일 때만 있고 기능별 JSON(통합명세서 17.2절 스키마)이다. `error`는 `FAILED`일 때만 있고 `{code, message}`다.
+- `status`: `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED`. `result`는 `SUCCEEDED`일 때만 있고 기능별 JSON(통합명세서 17.2절 스키마)이다. `error`는 `FAILED`일 때만 있고 `{code, message}`다. `finishedAt`은 작업이 `SUCCEEDED`·`FAILED`가 된 시각(`ai_job.updated_at`, `Asia/Seoul`, ISO-8601 예 `2026-12-08T09:05:07`)이고 `PENDING`·`RUNNING`이면 `null`이다. 요청(202)·재시도 응답도 같은 모양이다. 화면은 이 값으로 "N월 N일 HH:MM 생성"을 보여 준다.
 - 서버가 근거 ID를 검증한다. 실패하면 1회 재시도 후 `FAILED`로 바꾼다.
 - 구현 (W1-12·W1-13, 12/02): `BRIEFING`(`snapshotId` 필수)과 `EXPERIMENT`(`jobRoleId` 필수, `snapshotId`를 생략하면 최신 분석, 분석이 없으면 404 `ANALYSIS_NOT_FOUND`)를 받는다. `RETRO`(`experimentId` 필수, 회고를 저장해 완료한 내 실험만. 400 `EXPERIMENT_REQUIRED`·404 `EXPERIMENT_NOT_FOUND`·409 `RETROSPECTIVE_REQUIRED`, W2-02 12/02)도 받는다. 결과 모양은 05 문서 3.3.
   - `POSTING_HELPER` (S-20 AI 공고 도우미, 12/04): `postingId` 필수. 공고 하나의 예상 면접 질문(C3)과 한 줄 요약·공백 역량(C4)을 한 번 호출로 받는다. 같은 공고는 고정 `Idempotency-Key`로만 이전 결과를 다시 받고(입력 해시 캐시는 쓰지 않는다), "다시 받기"는 새 키라서 같은 입력이어도 AI를 다시 부르고 한도를 차감한다. `result`: `{postingId, summary, questions[{question, requirements[{id, name}], experiences[{id, name}], answerHint}], gaps[{competencyId, competencyName, requirementType, sentence}], hasExperience, promptVersion}` (모양과 프롬프트는 05 문서 3.5). 요청 오류: 400 `POSTING_REQUIRED`, 404 `POSTING_NOT_FOUND`, 409 `POSTING_REQUIREMENTS_EMPTY`(승인된 요구 없음)·`EVAL_POSTING_LOCKED`(평가용 공고, 평가가 끝날 때까지). 작업 실패 `error.code`: `AI_INVALID_OUTPUT` 등 (검증 실패 사유는 3.5).

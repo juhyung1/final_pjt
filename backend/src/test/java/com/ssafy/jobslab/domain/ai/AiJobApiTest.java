@@ -98,12 +98,40 @@ class AiJobApiTest {
 				.andExpect(jsonPath("$.result.claims[0].evidenceType").value("MIXED"))
 				.andExpect(jsonPath("$.result.uncertainties[0]").value("선호 응답이 더 필요합니다."))
 				.andExpect(jsonPath("$.result.nextQuestions[0]").value("다시 해 보고 싶은가요?"))
-				.andExpect(jsonPath("$.result.promptVersion").value("briefing-v2"));
+				.andExpect(jsonPath("$.result.promptVersion").value("briefing-v2"))
+				.andExpect(jsonPath("$.finishedAt").isString());
 
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_call_log WHERE ai_job_id = ? AND validation_error IS NULL",
 				Long.class, jobId)).isEqualTo(1L);
 		assertThat(jdbc.queryForObject("SELECT prompt_version FROM ai_job WHERE id = ?", String.class, jobId))
 				.isEqualTo("briefing-v2");
+	}
+
+	@Test
+	void finishedAt은_끝난_작업은_완료_시각_ISO이고_진행_중이면_null이다() throws Exception {
+		answer(good());
+		long done = id(requestBriefing("k1"));
+		jdbc.update("UPDATE ai_job SET updated_at = '2026-12-08 09:05:07' WHERE id = ?", done);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/ai-jobs/" + done)).andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.finishedAt").value("2026-12-08T09:05:07"));
+
+		// 진행 중인 작업(PENDING, RUNNING)은 완료 시각이 없다
+		for (String running : new String[] { "PENDING", "RUNNING" }) {
+			jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key) VALUES (?, ?, 'BRIEFING', ?, ?)",
+					tester, snapshotId, running, "run-" + running);
+			long pending = jdbc.queryForObject("SELECT id FROM ai_job WHERE idempotency_key = ?", Long.class, "run-" + running);
+			mockMvc.perform(get("/api/ai-jobs/" + pending)).andExpect(jsonPath("$.status").value(running))
+					.andExpect(jsonPath("$.finishedAt").value((Object) null)).andExpect(jsonPath("$.result").doesNotExist());
+		}
+	}
+
+	@Test
+	void 실패한_작업도_finishedAt이_있다() throws Exception {
+		when(aiChatClient.complete(anyString(), anyString())).thenThrow(new AiClientException("AI_UNAVAILABLE", "x"));
+		long jobId = id(requestBriefing("k1"));
+		mockMvc.perform(get("/api/ai-jobs/" + jobId)).andExpect(jsonPath("$.status").value("FAILED"))
+				.andExpect(jsonPath("$.finishedAt").isString());
 	}
 
 	@Test

@@ -17,7 +17,7 @@ test('날짜 빠른 선택은 saving 중 막히고, 두 종류 버튼 모두 dis
   assert.match(fields, /label="날짜 빠른 선택"\s+:disabled="saving"/)
 })
 
-test('회고 코칭은 대기를 취소해 idle 이 되면 다시 받기 버튼을 보인다', () => {
+test('회고 코칭은 그만 기다려 idle 이 되면 다시 받기 버튼을 보인다', () => {
   const card = read('../src/components/experiment/RetroCoaching.vue')
   assert.match(card, /status === 'idle'/)
   assert.match(card, /\$emit\('restart'\)/)

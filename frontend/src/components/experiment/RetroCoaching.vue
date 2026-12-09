@@ -52,7 +52,7 @@ const BOX_TITLE = 'm-0 font-bold text-primary-800'
     >
       회고는 이미 저장됐어요. 코칭만 다시 시도해 볼 수 있어요.
     </AiStatus>
-    <!-- 대기를 취소하면 상태가 idle 로 돌아가 AiStatus 가 비므로, 코칭을 다시 받을 길을 따로 둔다 -->
+    <!-- 그만 기다리면 상태가 idle 로 돌아가 AiStatus 가 비므로, 코칭을 다시 받을 길을 따로 둔다 -->
     <div v-if="!coaching && status === 'idle'" class="flex flex-col items-start gap-2">
       <p class="m-0 text-label text-ink-soft">코칭 요청을 멈췄어요. 회고는 이미 저장돼 있어요.</p>
       <BaseButton variant="secondary" size="sm" @click="$emit('restart')">코칭 다시 받기</BaseButton>

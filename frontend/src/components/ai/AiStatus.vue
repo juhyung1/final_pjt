@@ -19,7 +19,7 @@ interface Props {
   feature?: AiFeature
   /** 주면 요청 중 3초 뒤부터 이 문구들을 띠 아래에 차례로 보여 준다(AiWaitStages, 시간 기반 안내) */
   stages?: readonly string[]
-  /** true 면 요청 중에 [취소] 버튼을 보인다. 누르면 cancel 을 알리고 "요청을 취소했어요" 토스트를 띄운다(요청을 끊고 처음 상태로 돌리는 일은 부모가 한다) */
+  /** true 면 요청 중에 [그만 기다리기] 버튼을 보인다. 누르면 cancel 을 알리고 "기다리기를 멈췄어요" 토스트를 띄운다(서버에 작업 취소 API 가 없어서 기다림만 멈춘다. 폴링을 끊고 처음 상태로 돌리는 일은 부모가 한다) */
   cancelable?: boolean
 }
 
@@ -33,7 +33,7 @@ const {
 
 const emit = defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void }>()
 
-// 요청 중(pending·running)이 30초 넘게 이어지면 기다려 달라는 안내를 보인다. 요청이 끝나거나 취소되면 지운다.
+// 요청 중(pending·running)이 30초 넘게 이어지면 기다려 달라는 안내를 보인다. 요청이 끝나거나 기다리기를 멈추면 지운다.
 const SLOW_NOTICE_MS = 30_000
 const isSlow = ref(false)
 let slowTimer: ReturnType<typeof setTimeout> | undefined
@@ -51,7 +51,7 @@ onBeforeUnmount(() => clearTimeout(slowTimer))
 const { showToast } = useToast()
 function cancel() {
   emit('cancel')
-  showToast({ title: '요청을 취소했어요', icon: 'bell' })
+  showToast({ title: '기다리기를 멈췄어요', icon: 'bell' })
 }
 
 type Tone = 'info' | 'success' | 'warning' | 'danger'
@@ -128,7 +128,7 @@ const CHIP_TONES = {
         다시 시도
       </BaseButton>
       <BaseButton v-if="view.busy && cancelable" variant="ghost" size="sm" @click="cancel">
-        취소
+        그만 기다리기
       </BaseButton>
     </div>
     <AiWaitStages v-if="view.busy && stages?.length" :stages="stages" />
@@ -136,7 +136,7 @@ const CHIP_TONES = {
       오래 걸리고 있어요. 잠시만 더 기다려 주세요.
     </p>
     <p v-if="view.busy && cancelable" class="text-xs text-ink-muted">
-      취소해도 이미 시작된 작업은 서버에서 끝날 수 있어요.
+      결과는 완료되면 알림으로 알려 드려요.
     </p>
     <p v-if="view.retry" class="text-xs text-ink-muted">
       <slot>AI 분석이 안 돼도 규칙 점수는 그대로 보여 드려요.</slot>
