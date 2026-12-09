@@ -16,9 +16,8 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { ready: true })
 
-const { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter } = usePostingHelper(
-  () => props.postingId,
-)
+const { auth, ai, isBusy, helper, finishedAt, loginTarget, request, openCoverLetter } =
+  usePostingHelper(() => props.postingId)
 </script>
 
 <template>
@@ -80,6 +79,7 @@ const { auth, ai, isBusy, helper, loginTarget, request, openCoverLetter } = useP
         v-if="helper"
         :helper="helper"
         :is-busy="isBusy"
+        :finished-at="finishedAt"
         @retry="request(true)"
       />
     </div>
