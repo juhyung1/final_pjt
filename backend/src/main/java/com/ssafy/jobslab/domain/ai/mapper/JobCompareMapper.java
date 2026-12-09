@@ -22,6 +22,9 @@ public interface JobCompareMapper {
 	 */
 	List<RequirementRow> findRequirements(@Param("jobRoleId") long jobRoleId, @Param("limit") int limit);
 
+	/** 공고에 나온 회사 이름(중복 없이). 결과 문장에 회사 이름이 새어 들어가는지 검사하는 데 쓴다. */
+	List<String> findCompanies();
+
 	record JobRoleRow(long id, String name, String description) {
 	}
 
