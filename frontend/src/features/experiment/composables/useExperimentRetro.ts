@@ -233,14 +233,8 @@ export function useExperimentRetro() {
   const coaching = computed(() =>
     ai.status.value === 'succeeded' ? normalizeCoaching(ai.result.value, Number(id.value)) : null,
   )
-  const aiError = computed(() =>
-    ai.error.value?.status === 429
-      ? {
-          ...ai.error.value,
-          message: 'AI 요청 한도를 넘었어요. 잠시 뒤에 다시 시도해 주세요.',
-        }
-      : ai.error.value,
-  )
+  // 한도 초과(429 AI_RATE_LIMITED) 문구는 AiStatus 가 공통 함수(aiErrorMessage)로 만든다. 여기서 따로 덮어쓰지 않는다.
+  const aiError = computed(() => ai.error.value)
 
   return {
     id,
