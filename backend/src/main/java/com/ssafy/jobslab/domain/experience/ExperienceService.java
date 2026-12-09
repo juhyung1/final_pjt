@@ -109,7 +109,8 @@ public class ExperienceService {
         db.update("DELETE FROM skill_tag_suggestion WHERE experience_id = ?", id);
         db.update("DELETE FROM ai_result WHERE ai_job_id IN (SELECT id FROM ai_job WHERE feature = 'SKILL_TAG' AND experience_id = ?)", id);
         db.update("DELETE FROM ai_call_log WHERE ai_job_id IN (SELECT id FROM ai_job WHERE feature = 'SKILL_TAG' AND experience_id = ?)", id);
-        db.update("UPDATE ai_job SET experience_id = NULL WHERE feature = 'SKILL_TAG' AND experience_id = ?", id);
+        // updated_at = updated_at 는 일부러 쓴다. 끝난 작업의 updated_at 이 응답의 finishedAt(완료 시각)이라, ON UPDATE 로 바뀌지 않게 막는다.
+        db.update("UPDATE ai_job SET experience_id = NULL, updated_at = updated_at WHERE feature = 'SKILL_TAG' AND experience_id = ?", id);
         db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);
         db.update("DELETE FROM experience WHERE id = ? AND user_id = ?", id, userId);
     }

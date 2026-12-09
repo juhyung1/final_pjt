@@ -225,6 +225,23 @@ class AiJobApiTest {
 	}
 
 	@Test
+	void 실행_중인_작업에_같은_키로_다시_요청하면_같은_작업을_주고_새_작업도_모델_호출도_없다() throws Exception {
+		answer(good());
+		long first = id(requestBriefing("running"));
+		// 화면의 [결과 다시 보기]처럼 작업이 RUNNING 인 동안 같은 키로 다시 요청한다.
+		jdbc.update("UPDATE ai_job SET status = 'RUNNING' WHERE id = ?", first);
+		sqlSession.clearCache();
+		int rows = jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Integer.class);
+
+		long again = id(requestBriefing("running").andExpect(jsonPath("$.status").value("RUNNING"))
+				.andExpect(jsonPath("$.finishedAt").doesNotExist()));
+
+		assertThat(again).isEqualTo(first);
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Integer.class)).isEqualTo(rows); // 새 작업도 하루 한도 소모도 없다
+		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+	}
+
+	@Test
 	void 호출_실패는_FAILED_AI_UNAVAILABLE이고_retry로_다시_실행한다() throws Exception {
 		when(aiChatClient.complete(anyString(), anyString()))
 				.thenThrow(new AiClientException("AI_UNAVAILABLE", "x"))

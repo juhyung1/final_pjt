@@ -211,6 +211,23 @@ class PostingHelperApiTest {
 	}
 
 	@Test
+	void 실행_중인_작업에_같은_키로_다시_요청하면_같은_작업을_주고_새_작업도_모델_호출도_없다() throws Exception {
+		answer(good());
+		long first = id(request(posting, "running"));
+		// 화면의 [결과 다시 보기]처럼 작업이 RUNNING 인 동안 같은 키로 다시 요청한다.
+		jdbc.update("UPDATE ai_job SET status = 'RUNNING' WHERE id = ?", first);
+		sqlSession.clearCache();
+		int rows = jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Integer.class);
+
+		long again = id(request(posting, "running").andExpect(jsonPath("$.status").value("RUNNING"))
+				.andExpect(jsonPath("$.finishedAt").doesNotExist()));
+
+		assertThat(again).isEqualTo(first);
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Integer.class)).isEqualTo(rows); // 새 작업도 하루 한도 소모도 없다
+		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+	}
+
+	@Test
 	void 새_키로_같은_입력을_다시_요청하면_이전_결과를_쓰지_않고_모델을_다시_불러_새_결과를_저장한다() throws Exception {
 		String regenerated = good().replace("백엔드 API 개발자를 찾는 공고입니다.", "API 를 만드는 백엔드 개발자를 찾습니다.");
 		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(good(), 200),

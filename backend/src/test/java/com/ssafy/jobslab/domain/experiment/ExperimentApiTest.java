@@ -443,6 +443,24 @@ class ExperimentApiTest {
 	}
 
 	@Test
+	void 실행_중인_작업에_같은_키로_다시_요청하면_같은_작업을_주고_새_작업도_모델_호출도_없다() throws Exception {
+		long[] x = completedExperiment();
+		answer(coaching("RETRO-" + x[1], "EXP-" + x[2]));
+		long first = id(postJob("{\"feature\":\"RETRO\",\"experimentId\":" + x[0] + "}", "running"));
+		// 화면의 [결과 다시 보기]처럼 작업이 RUNNING 인 동안 같은 키로 다시 요청한다.
+		jdbc.update("UPDATE ai_job SET status = 'RUNNING' WHERE id = ?", first);
+		sqlSession.clearCache();
+		int rows = jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Integer.class);
+
+		long again = id(postJob("{\"feature\":\"RETRO\",\"experimentId\":" + x[0] + "}", "running").andExpect(jsonPath("$.status").value("RUNNING"))
+				.andExpect(jsonPath("$.finishedAt").doesNotExist()));
+
+		assertThat(again).isEqualTo(first);
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Integer.class)).isEqualTo(rows); // 새 작업도 하루 한도 소모도 없다
+		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+	}
+
+	@Test
 	void 회고_코칭이_새_근거가_아닌_id를_쓰면_한번_더_묻고_또_틀리면_FAILED() throws Exception {
 		long[] x = completedExperiment();
 		answer(coaching("EXP-" + e1));
