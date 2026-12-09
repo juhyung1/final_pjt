@@ -8,9 +8,11 @@ interface Props {
   kind: 'range' | 'single'
   maxDate?: string
   label?: string
+  /** true 면 버튼을 모두 막는다(저장 중에 날짜 칸이 바뀌지 않게) */
+  disabled?: boolean
 }
 
-const { kind, maxDate = undefined, label = '날짜 빠른 선택' } = defineProps<Props>()
+const { kind, maxDate = undefined, label = '날짜 빠른 선택', disabled = false } = defineProps<Props>()
 const emit = defineEmits<{ (e: 'pick', from: string, to: string): void }>()
 
 function pickRange(key: (typeof RANGE_PRESETS)[number]['key']) {
@@ -32,6 +34,7 @@ function pickSingle(key: (typeof SINGLE_PRESETS)[number]['key']) {
         :key="preset.key"
         variant="secondary"
         size="sm"
+        :disabled="disabled"
         @click="pickRange(preset.key)"
       >
         {{ preset.label }}
@@ -43,6 +46,7 @@ function pickSingle(key: (typeof SINGLE_PRESETS)[number]['key']) {
         :key="preset.key"
         variant="secondary"
         size="sm"
+        :disabled="disabled"
         @click="pickSingle(preset.key)"
       >
         {{ preset.label }}

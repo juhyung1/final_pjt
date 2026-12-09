@@ -246,6 +246,7 @@ export function useExperimentRetro() {
     id,
     ai,
     aiError,
+    requestCoaching,
     coaching,
     experiment,
     loading,

@@ -124,6 +124,7 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
             :error="aiError"
             :coaching="coaching"
             @retry="ai.retry()"
+            @restart="retro.requestCoaching()"
             @cancel="ai.cancel()"
           />
 

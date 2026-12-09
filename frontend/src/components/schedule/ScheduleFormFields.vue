@@ -98,6 +98,7 @@ const postingHint = computed(() => {
     <BaseDatePresets
       kind="single"
       label="날짜 빠른 선택"
+      :disabled="saving"
       @pick="
         (date) => {
           form.scheduleDate = date
