@@ -178,6 +178,7 @@ class AiJobApiTest {
 				.andExpect(jsonPath("$.result.summary").value("백엔드 경험 기록이 있습니다.")));
 		assertThat(second).isNotEqualTo(first);
 		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_call_log WHERE ai_job_id = ?", Integer.class, second)).isZero();
 		mockMvc.perform(get("/api/ai-jobs/" + second)).andExpect(jsonPath("$.result.summary").exists());
 	}
 
