@@ -123,9 +123,11 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
             :status="ai.status.value"
             :error="aiError"
             :coaching="coaching"
+            :resumable="ai.stoppedWaiting.value"
             @retry="ai.retry()"
             @restart="retro.requestCoaching()"
             @cancel="ai.cancel()"
+            @resume="ai.resume()"
           />
 
           <div class="flex flex-col gap-2">

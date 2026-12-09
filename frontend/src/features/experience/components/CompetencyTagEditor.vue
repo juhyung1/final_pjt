@@ -106,13 +106,18 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       저장된 기록의 종류와 한 일을 바탕으로 추천해요. 고친 내용은 저장한 뒤에 반영돼요.
     </p>
     <AiStatus
-      v-if="['pending', 'running', 'failed', 'timeout'].includes(ai.job.status.value)"
+      v-if="
+        ['pending', 'running', 'failed', 'timeout'].includes(ai.job.status.value) ||
+        ai.job.stoppedWaiting.value
+      "
       :status="ai.job.status.value"
       :error="ai.job.error.value"
       feature="SKILL_TAG"
       cancelable
+      :resumable="ai.job.stoppedWaiting.value"
       @retry="ai.job.retry"
       @cancel="ai.job.cancel"
+      @resume="ai.job.resume"
     >
       역량은 위 검색에서 직접 골라 추가할 수 있어요.
     </AiStatus>

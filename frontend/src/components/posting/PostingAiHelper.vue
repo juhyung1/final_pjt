@@ -68,8 +68,10 @@ const { auth, ai, isBusy, helper, finishedAt, loginTarget, request, openCoverLet
           feature="POSTING_HELPER"
           :stages="AI_STAGES.posting"
           cancelable
+          :resumable="ai.stoppedWaiting.value"
           @retry="ai.retry()"
           @cancel="ai.cancel()"
+          @resume="ai.resume()"
         >
           AI 도우미가 안 돼도 공고 본문과 요구 역량은 그대로 보여 드려요.
         </AiStatus>

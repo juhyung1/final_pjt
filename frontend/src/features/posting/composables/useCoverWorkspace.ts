@@ -16,6 +16,7 @@ import {
 import { useAiJob } from '@/composables/useAiJob'
 import { useDraft } from '@/composables/useDraft'
 import { useAuthStore } from '@/stores/auth'
+import { coverKeySalt } from '@/utils/aiRequestKey'
 import { draftKey } from '@/utils/draft'
 import { requirementTerms } from '@/utils/highlightTerms'
 import { experienceTitle } from '@/utils/experienceTitle'
@@ -138,8 +139,8 @@ export function useCoverWorkspace(
     // 글을 비우기 전에 앞 공고의 임시저장을 마무리하고 멈춘다(start() 는 예약된 저장을 버리고 키만 바꾼다)
     draftState.stop()
     openSeq++
-    draftJob.cancel()
-    reviewJob.cancel()
+    draftJob.discard()
+    reviewJob.discard()
     text.value = ''
     draftState.start()
   })
@@ -152,8 +153,8 @@ export function useCoverWorkspace(
     const action = coverDraftAction(previous, next)
     if (action === 'stop') draftState.stop()
     openSeq++
-    draftJob.cancel()
-    reviewJob.cancel()
+    draftJob.discard()
+    reviewJob.discard()
     if (shouldResetCoverInputs(previous, next)) {
       question.value = ''
       limit.value = COVER_LIMIT
@@ -222,7 +223,7 @@ export function useCoverWorkspace(
     const feature = review ? FEATURES.review : FEATURES.draft
     const job = review ? reviewJob : draftJob
     const picked = excluded.value.length ? { experienceIds: kept } : {}
-    const salt = `${excluded.value.join('.')}${fresh ? `-${Date.now()}` : ''}`
+    const salt = coverKeySalt(excluded.value, fresh, Date.now())
     job.start(
       feature,
       { postingId: Number(postingId.value), questions: body, ...picked },

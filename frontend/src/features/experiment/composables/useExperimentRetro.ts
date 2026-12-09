@@ -133,7 +133,7 @@ export function useExperimentRetro() {
       conflict.value = ''
       viewOnly.value = false
       experiment.value = null
-      ai.cancel()
+      ai.discard()
       load()
     },
     { immediate: true },

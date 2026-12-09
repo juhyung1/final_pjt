@@ -28,10 +28,12 @@ interface Props {
   blocking: string
   /** 이유·제안 글에서 굵게 할 중요 역량 이름 */
   terms: string[]
+  /** useAiJob 의 stoppedWaiting. true 면 [결과 다시 보기]를 보인다 */
+  resumable?: boolean
 }
 
 const props = defineProps<Props>()
-defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void }>()
+defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void; (e: 'resume'): void }>()
 
 // 넘긴 카드는 결과마다 따로 기억한다(다시 받으면 새 결과라 처음부터).
 const skips = shallowRef<ClaimSkips<CoverClaim>>(NO_SKIPS)
@@ -50,14 +52,16 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
       {{ blocking }}
     </p>
     <AiStatus
-      v-else-if="status !== 'idle' && status !== 'succeeded'"
+      v-else-if="(status !== 'idle' && status !== 'succeeded') || resumable"
       :status="status"
       :error="statusError"
       feature="COVER_REVIEW"
       :stages="AI_STAGES.coverReview"
       cancelable
+      :resumable="resumable"
       @retry="$emit('retry')"
       @cancel="$emit('cancel')"
+      @resume="$emit('resume')"
     >
       첨삭이 안 돼도 쓴 글은 그대로 남아 있어요.
     </AiStatus>
