@@ -49,7 +49,7 @@ defineEmits<{
     </TransitionGroup>
     <div v-else class="flex flex-col gap-1.5 rounded-row border border-line-soft p-3.5 text-xs">
       <p class="font-bold text-ink-muted">아직 체크인이 없어요.</p>
-      <p class="text-ink-soft">1분만 남기면 분석이 더 정확해져요.</p>
+      <p class="text-ink-soft">분석에 몰입도가 반영돼요.</p>
     </div>
     <div v-if="fromAnalysis" class="flex justify-end">
       <BaseButton variant="secondary" size="sm" :to="{ name: 'Analysis' }">
