@@ -356,8 +356,8 @@ public class AiJobRunner {
 				}
 			} catch (AiClientException e) {
 				fail(job.id(), null, elapsedMs(start), e.getCode());
-				log.info("ai_job={} feature={} attempt={} latencyMs={} ok=false error={}", job.id(), job.feature(),
-						attempt, elapsedMs(start), e.getCode());
+				log.info("ai_job={} feature={} attempt={} latencyMs={} ok=false error={} detail={}", job.id(), job.feature(),
+						attempt, elapsedMs(start), e.getCode(), e.getMessage()); // detail: HTTP 상태 코드 또는 예외 종류만
 				return;
 			}
 			int latency = elapsedMs(start);
