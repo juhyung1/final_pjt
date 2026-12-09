@@ -1,0 +1,169 @@
+/* CompareMock 전용 스타일. 클래스 접두사로 겹치지 않게 했다. */
+.cp-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.cp-grid {
+  display: grid;
+  grid-template-columns: 188px 1fr;
+  gap: 8px;
+}
+.cp-chart {
+  position: relative;
+  height: 212px;
+  padding: 10px 10px 22px;
+}
+.cp-plot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.cp-cells {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  border: 1px solid var(--ds-color-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.cp-cells span {
+  border: 0.5px solid var(--ds-color-line);
+}
+.cp-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cp-path {
+  stroke: var(--ds-color-primary-600);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.cp-path.is-on {
+  opacity: 1;
+}
+.cp-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  opacity: 0;
+  transition:
+    left 1.2s var(--fm-ease),
+    top 1.2s var(--fm-ease),
+    opacity 0.4s;
+}
+.cp-dot.is-on {
+  opacity: 1;
+}
+.cp-dot--before {
+  border: 2px solid var(--ds-color-dot-hold);
+  background: #fff;
+}
+.cp-dot--after {
+  left: 48%;
+  top: 48%;
+  background: var(--ds-color-primary-600);
+  border: 2px solid #fff;
+  box-shadow: 0 0 10px 2px rgb(67 97 238 / 55%);
+}
+.cp-dot--after.is-go {
+  left: 66%;
+  top: 30%;
+}
+.cp-tag {
+  position: absolute;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ds-color-ink-muted);
+}
+.cp-tag--after {
+  color: var(--ds-color-primary-700);
+}
+.cp-cap {
+  position: absolute;
+  left: 10px;
+  bottom: 5px;
+  font-size: 9px;
+}
+.cp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cp-row {
+  padding: 9px 11px;
+}
+.cp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cp-nums {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 3px 0 5px;
+}
+.cp-b {
+  font-family: var(--ds-font-heading);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ds-color-ink-muted);
+}
+.cp-a {
+  font-family: var(--ds-font-heading);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--ds-color-primary-700);
+}
+.cp-bar {
+  position: relative;
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ds-color-chip-neutral);
+  overflow: hidden;
+}
+.cp-bar u {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1.3s var(--fm-ease);
+}
+.cp-bar__b {
+  background: var(--ds-color-dot-hold);
+}
+.cp-bar__a {
+  background: var(--ds-color-primary-600);
+  opacity: 0.9;
+}
+.cp-badge {
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 0.2s,
+    transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.cp-badge.is-on {
+  opacity: 1;
+  transform: scale(1);
+}
+.cp-move {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 2px;
+  color: var(--ds-color-ink-muted);
+}

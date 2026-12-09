@@ -6,7 +6,7 @@ import { viewTransitionName } from '@/composables/useViewTransition'
 import type { Experiment } from '@/types/experiment'
 import { chipToneOf } from '@/utils/analysisTone'
 
-// S-14 제목 줄(Figma "화면 제목", 간격 6): 위에 상태 칩 · 직무 이름 · "· 직무 보기 →", 아래에 할 일을 제목(Jalnan 2 34px)으로.
+// S-14 제목 줄(Figma "화면 제목", 간격 6): 위에 상태 칩 · 직무 이름 · "· 직무 보기 →", 아래에 할 일을 제목(Jalnan Gothic 34px)으로.
 interface Props {
   experiment: Experiment
 }

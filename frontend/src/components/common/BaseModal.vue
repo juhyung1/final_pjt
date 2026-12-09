@@ -7,7 +7,7 @@ import { cn } from '@/utils/cn'
 // v-model 로 열고 닫는다. Esc·배경 클릭으로 닫히고, 열릴 때 안쪽으로 포커스를 옮기며
 // Tab 이 모달 밖으로 나가지 않게 한다(useModalFocus). 닫히면 원래 요소로 포커스를 돌려 준다.
 // Figma 모달: size="md" 는 1분 체크인 모달(너비 560, 모서리 16, shadow-modal),
-// size="card" 는 "온보딩 / 안내 카드", size="dialog" 는 중단 사유 같은 입력 모달(380), size="sm" 는 "모달 / 삭제 확인"(너비 420, 안쪽 여백 24, 간격 12, shadow-confirm, 제목 Jalnan 2 20px).
+// size="card" 는 "온보딩 / 안내 카드", size="dialog" 는 중단 사유 같은 입력 모달(380), size="sm" 는 "모달 / 삭제 확인"(너비 420, 안쪽 여백 24, 간격 12, shadow-confirm, 제목 Jalnan Gothic 20px).
 interface Props {
   title?: string
   closeOnBackdrop?: boolean

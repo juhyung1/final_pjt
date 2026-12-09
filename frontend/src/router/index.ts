@@ -15,7 +15,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/welcome',
     name: 'Landing',
-    component: () => import('@/views/landing/LandingView.vue'),
+    component: () => import('@/views/landing/WelcomeView.vue'),
     meta: { layout: 'landing' },
   },
   {

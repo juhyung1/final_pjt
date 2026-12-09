@@ -132,7 +132,7 @@
   /* Tailwind preflight 가 html 에 쓰는 기본 글꼴 */
   --default-font-family: var(--ds-font-body);
 
-  /* 글꼴: 제목(Jalnan 2) · 본문(NanumSquare Neo) · 컴포넌트(S-Core Dream) */
+  /* 글꼴: 제목(Jalnan Gothic) · 본문(NanumSquare Neo) · 컴포넌트(S-Core Dream) */
   --font-heading: var(--ds-font-heading);
   --font-body: var(--ds-font-body);
   --font-component: var(--ds-font-component);
