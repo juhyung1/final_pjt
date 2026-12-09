@@ -5,13 +5,15 @@ import java.util.Map;
 
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * OpenAI 호환 {@code POST /chat/completions} (SSAFY GMS). 응답 형식은 {@code json_object} 로 고정한다.
- * 실패는 {@link AiClientException} 으로 감싸고, 메시지에는 예외 종류만 넣는다.
+ * 실패는 {@link AiClientException} 으로 감싸고, 메시지에는 GMS 가 돌려준 HTTP 상태 코드(응답을 받았을 때) 또는 예외 종류만 넣는다.
+ * 응답 본문·요청·키는 넣지 않는다. 12/09 키 만료 때 상태 코드가 남지 않아 원인(키·한도·서버 오류)을 가리지 못해 더했다.
  */
 public class OpenAiChatClient implements AiChatClient {
 
@@ -65,6 +67,8 @@ public class OpenAiChatClient implements AiChatClient {
 					.body(body)
 					.retrieve()
 					.body(ChatResponse.class);
+		} catch (RestClientResponseException e) {
+			throw new AiClientException("AI_UNAVAILABLE", "AI 호출 실패: HTTP " + e.getStatusCode().value());
 		} catch (RuntimeException e) {
 			throw new AiClientException("AI_UNAVAILABLE", "AI 호출 실패: " + e.getClass().getSimpleName());
 		}
