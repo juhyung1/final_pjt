@@ -28,8 +28,10 @@ public final class AiJobDtos {
 	/**
 	 * 요청·재시도(202)와 조회 응답. result 는 SUCCEEDED 일 때만, error 는 FAILED 일 때만 채운다.
 	 * 요청 응답도 이 모양이라, 캐시나 같은 키 재요청으로 이미 끝난 작업도 결과를 바로 받는다.
+	 * finishedAt 은 작업이 SUCCEEDED 나 FAILED 가 된 시각(서버 시간대, ISO-8601)이고 PENDING·RUNNING 이면 null 이다.
 	 */
-	public record JobResponse(long id, String feature, String status, JsonNode result, Error error) {
+	public record JobResponse(long id, String feature, String status, JsonNode result, Error error,
+			LocalDateTime finishedAt) {
 	}
 
 	public record Error(String code, String message) {
@@ -37,7 +39,7 @@ public final class AiJobDtos {
 
 	/** ai_job 한 행. SELECT 칸 순서를 맞춘다. */
 	public record JobRow(long id, long ownerId, Long snapshotId, Long jobRoleId, Long postingId, Long experienceId, Long experimentId, String feature, String status, String inputHash,
-			String idempotencyKey, LocalDateTime createdAt) {
+			String idempotencyKey, LocalDateTime createdAt, LocalDateTime updatedAt) {
 	}
 
 	/** ai_job INSERT. id 는 생성 후 채워진다. */

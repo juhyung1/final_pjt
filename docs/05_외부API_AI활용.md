@@ -58,7 +58,7 @@
 ### 2.2 공통 규칙
 
 - AI 작업은 접수(202) 후 프론트가 2초 간격으로 `GET /api/ai-jobs/{id}`를 조회한다. 최대 60초까지 기다린다. AI 작업 결과에는 SSE를 쓰지 않는다. 서버가 다시 시작되면 실행 중이던 작업이 멈춘 채 남으므로, 서버가 뜰 때(요청을 받기 전) 남은 `PENDING`·`RUNNING` 작업을 `FAILED`(`error.code` `AI_JOB_INTERRUPTED`)로 바꾸고 실패 알림을 보낸다. 사용자는 `POST /api/ai-jobs/{id}/retry`로 다시 시도하고, 서버가 자동으로 다시 실행하지는 않는다. 하루 한도는 그대로다(작업 행 수로 세므로 실패한 작업도 센다). `app.ai.recover-on-startup=false`로 끈다. 알림(JL21, AI 작업 완료 알림 포함)은 서버에 SSE 스트림(`GET /api/notifications/stream`)이 있고, 화면은 지금 60초 간격으로 안 읽은 알림 수를 조회한다(SSE 연결은 동결 뒤 검토).
-- 작업 상태는 `PENDING`, `RUNNING`, `SUCCEEDED`, `FAILED`다. 실패하면 `POST /api/ai-jobs/{id}/retry`로 다시 요청한다.
+- 작업 상태는 `PENDING`, `RUNNING`, `SUCCEEDED`, `FAILED`다. 실패하면 `POST /api/ai-jobs/{id}/retry`로 다시 요청한다. 작업 응답은 `{id, feature, status, result, error, finishedAt}`이며, `finishedAt`은 `SUCCEEDED`·`FAILED`가 된 시각(`Asia/Seoul`, ISO-8601)이고 진행 중이면 `null`이다.
 - 근거 ID 검증에 실패하면 1회 재시도한 뒤 `FAILED`로 바꾼다. 실패해도 규칙 점수와 기존 기록은 그대로 보여 준다.
 - 분석·AI 요청·실험 수락은 `Idempotency-Key`로 중복을 막는다. 서버는 UUID 형식을 검사하지 않고, AI 요청·실험 수락은 1~200자가 아니면(빈 값 포함) 400 `INVALID_IDEMPOTENCY_KEY`다. 헤더가 없으면 AI 요청은 서버가 키를 만들고, 실험 수락은 제안 하나에 실험 하나만 생기며, 분석 요청은 중복 방지 없이 새로 만든다. 호출 한도를 넘으면 429를 돌려준다. [API 명세](직무실험실_API명세_초안_v1.3.md)
 - 점수 계산·소유권 검사·상태 변경은 서버가 한다. AI는 점수나 권한을 정하지 않는다.
