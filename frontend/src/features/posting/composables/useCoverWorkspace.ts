@@ -135,6 +135,8 @@ export function useCoverWorkspace(
   })
 
   watch(postingId, () => {
+    // 글을 비우기 전에 앞 공고의 임시저장을 마무리하고 멈춘다(start() 는 예약된 저장을 버리고 키만 바꾼다)
+    draftState.stop()
     openSeq++
     draftJob.cancel()
     reviewJob.cancel()
