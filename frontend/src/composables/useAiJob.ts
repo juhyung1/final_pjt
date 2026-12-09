@@ -9,10 +9,7 @@ import type {
   AiJobStartOptions,
   AiJobStatus,
 } from '@/types/ai'
-
-const POLL_INTERVAL_MS = 2000
-const POLL_TIMEOUT_MS = 60000
-const MAX_POLL_ERRORS = 3
+import { startPolling } from '@/utils/aiPolling'
 
 // 마지막 요청. 재시도할 때 같은 내용·같은 Idempotency-Key 로 다시 보내려고 기억한다.
 interface LastRequest {
@@ -29,7 +26,7 @@ interface LastRequest {
  * status: idle · pending · running · succeeded · failed · timeout
  * start(feature, payload): feature 는 BRIEFING · EXPERIMENT · RETRO 등. payload 는 요청 본문에 그대로 합친다.
  * retry(): 실패면 POST /ai-jobs/{id}/retry, 시간 초과면 같은 작업을 다시 기다리고, 접수 전 실패면 처음부터 다시 요청한다.
- * cancel(): 폴링을 멈추고 아직 가는 중인 요청(접수 POST·상태 GET)을 AbortController 로 끊은 뒤 idle 로 돌아간다. 이미 접수된 서버 작업은 취소하지 않아 서버에서 끝날 수 있다.
+ * cancel(): "그만 기다리기". 폴링을 멈추고 아직 가는 중인 요청(접수 POST·상태 GET)을 AbortController 로 끊은 뒤 idle 로 돌아간다. 서버에는 작업 취소 API 가 없어서 이미 접수된 작업은 서버에서 끝나고, 완료되면 알림으로 알려 준다.
  * open(id, feature, payload, accept): 이미 있는 작업을 GET 으로 읽어 이어서 보여 준다(알림에서 들어올 때). accept 가 거절하면 아무것도 바꾸지 않고 false 를 돌려주고, 조회 오류(404 등)는 던진다.
  * jobId: 서버가 접수한 작업 id(접수 전에는 null). 결과를 다른 API 로 읽는 화면(예: 실험 제안 목록)이 쓴다.
  * TResult: 작업 결과(result)의 모양. feature 마다 달라서 부르는 화면이 정한다.
@@ -114,35 +111,30 @@ export function useAiJob<TResult = unknown>() {
   }
 
   function poll(token: number) {
-    const deadline = Date.now() + POLL_TIMEOUT_MS
-    let errorCount = 0
-
-    const tick = async () => {
-      if (token !== runToken) return
-      if (Date.now() >= deadline) {
-        status.value = 'timeout'
-        return
-      }
-      try {
+    startPolling<AiJobResponse<TResult>>({
+      fetchJob: async () => {
         const { data } = await http.get<AiJobResponse<TResult>>(`/ai-jobs/${jobId.value}`, {
           signal: controller.signal,
         })
-        if (token !== runToken) return
-        errorCount = 0
-        applyJob(data)
-        if (isFinished()) return
-      } catch (e) {
-        if (token !== runToken) return
-        // 일시적인 네트워크 오류는 몇 번 더 기다려 본다.
-        if (++errorCount >= MAX_POLL_ERRORS) {
-          retryPollOnly = true
-          return fail(toApiError(e))
-        }
-      }
-      timer = setTimeout(tick, POLL_INTERVAL_MS)
-    }
-
-    timer = setTimeout(tick, POLL_INTERVAL_MS)
+        return data
+      },
+      isCurrent: () => token === runToken,
+      onJob: (job) => {
+        applyJob(job)
+        return isFinished()
+      },
+      onTimeout: () => {
+        status.value = 'timeout'
+      },
+      onFailure: (e) => {
+        retryPollOnly = true
+        fail(toApiError(e))
+      },
+      now: Date.now,
+      setTimer: (run, delayMs) => {
+        timer = setTimeout(run, delayMs)
+      },
+    })
   }
 
   function applyJob(job: AiJobResponse<TResult>) {
