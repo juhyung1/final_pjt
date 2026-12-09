@@ -152,7 +152,7 @@ public class AiJobRunner {
 		PostingHelperPrompt.Input input = postingHelperPrompt.build(job.ownerId(), job.postingId());
 		execute(job, new Call(PostingHelperPrompt.VERSION, PostingHelperPrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(), content -> PostingHelperValidator.validate(objectMapper, content, input),
-				HELPER_RETRY_HINT));
+				HELPER_RETRY_HINT).withoutCache());
 	}
 
 	/** 자소서 작업의 문항·글은 ai_job 에 칸이 없어서, 만들 때 ai_result(validated=false)에 둔 입력을 읽는다. */
@@ -171,8 +171,7 @@ public class AiJobRunner {
 		execute(job, new Call(CoverDraftPrompt.VERSION, CoverDraftPrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(),
 				content -> withExperienceIds(CoverDraftValidator.validate(objectMapper, content, input), saved.experienceIds()),
-				COVER_DRAFT_RETRY_HINT, COVER_DRAFT_MAX_TOKENS, null, null, null,
-				withRequest(input.requestHash(), saved.experienceIds())));
+				COVER_DRAFT_RETRY_HINT, COVER_DRAFT_MAX_TOKENS, null, null, null, null).withoutCache());
 	}
 
 	private void runCoverReview(JobRow job) {
@@ -186,7 +185,7 @@ public class AiJobRunner {
 		execute(job, new Call(CoverReviewPrompt.VERSION, CoverReviewPrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(),
 				content -> withExperienceIds(CoverReviewValidator.validate(objectMapper, content, input), saved.experienceIds()),
-				COVER_REVIEW_RETRY_HINT, null, null, null, null, withRequest(input.requestHash(), saved.experienceIds())));
+				COVER_REVIEW_RETRY_HINT, null, null, null, null, null).withoutCache());
 	}
 
 	/**
@@ -198,21 +197,6 @@ public class AiJobRunner {
 			result.body().put("experienceIds", experienceIds);
 		}
 		return result;
-	}
-
-	/**
-	 * 같은 입력 캐시는 모델 입력(inputJson)으로 찾아서, 고른 경험 목록만 다르고 걸러진 결과가 같은 요청(예: 안 보냄과 같은 경험을 직접 고름)도
-	 * 이전 결과를 쓴다. 그 결과의 requestHash 와 experienceIds 는 이전 요청 값이라, 이 작업의 값으로 바꿔 같은 키 재요청이 409 가 되지
-	 * 않고 화면이 이 요청의 선택을 복원하게 한다.
-	 */
-	private UnaryOperator<String> withRequest(String requestHash, List<Long> experienceIds) {
-		return cached -> {
-			@SuppressWarnings("unchecked")
-			Map<String, Object> body = objectMapper.readValue(cached, LinkedHashMap.class);
-			body.put("requestHash", requestHash);
-			body.put("experienceIds", experienceIds);
-			return objectMapper.writeValueAsString(body);
-		};
 	}
 
 	/** 경험이 지워졌거나 남의 것이면 build 가 ApiException(EXPERIENCE_NOT_FOUND)을 던져 run 이 FAILED 로 바꾼다. */
@@ -264,30 +248,44 @@ public class AiJobRunner {
 	 * 기능마다 다른 부분: 프롬프트 버전·시스템 프롬프트·입력·검사기·재호출 안내. hashSource 는 같은 입력 캐시의 키가 된다.
 	 * analysisId 는 분석 기반 기능만 (캐시 결과에 그 분석 id 를 다시 적는다).
 	 * sourceRevision 은 역량 추천(SKILL_TAG)만: 모델이 읽은 경험의 판 번호. 추천을 저장할 때 그대로 적어, 읽은 뒤에 경험이 고쳐지면 낡은 추천으로 보이게 한다.
+	 * reuseCached 가 false 면 같은 입력 캐시를 쓰지 않고 항상 AI 를 부른다 (withoutCache). 자소서 초안·첨삭과 공고 도우미는 같은 입력의
+	 * 재요청을 같은 Idempotency-Key 의 재생이 맡고, 새 키로 오는 "다시 만들기"는 AI 를 다시 불러야 해서 캐시를 끈다.
 	 */
 	private record Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 			Function<String, ValidationResult> validator, String retryHint, Integer maxTokens, Integer sourceRevision,
-			String model, Double temperature, UnaryOperator<String> refreshCached) {
+			String model, Double temperature, UnaryOperator<String> refreshCached, boolean reuseCached) {
 
 		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 				Function<String, ValidationResult> validator) {
-			this(version, system, analysisId, hashSource, userPrompt, validator, EVIDENCE_RETRY_HINT, null, null, null, null, null);
+			this(version, system, analysisId, hashSource, userPrompt, validator, EVIDENCE_RETRY_HINT, null, null, null, null, null, true);
 		}
 
 		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 				Function<String, ValidationResult> validator, String retryHint) {
-			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, null, null, null, null, null);
+			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, null, null, null, null, null, true);
 		}
 
 		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 				Function<String, ValidationResult> validator, String retryHint, Integer maxTokens) {
-			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, maxTokens, null, null, null, null);
+			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, maxTokens, null, null, null, null, true);
 		}
 
 		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
 				Function<String, ValidationResult> validator, String retryHint, Integer maxTokens, Integer sourceRevision) {
 			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, maxTokens, sourceRevision, null,
-					null, null);
+					null, null, true);
+		}
+
+		Call(String version, String system, Long analysisId, String hashSource, String userPrompt,
+				Function<String, ValidationResult> validator, String retryHint, Integer maxTokens, Integer sourceRevision,
+				String model, Double temperature, UnaryOperator<String> refreshCached) {
+			this(version, system, analysisId, hashSource, userPrompt, validator, retryHint, maxTokens, sourceRevision, model,
+					temperature, refreshCached, true);
+		}
+
+		Call withoutCache() {
+			return new Call(version, system, analysisId, hashSource, userPrompt, validator, retryHint, maxTokens,
+					sourceRevision, model, temperature, refreshCached, false);
 		}
 
 		String modelOr(String defaultModel) {
@@ -302,7 +300,9 @@ public class AiJobRunner {
 		String inputHash = sha256(call.version() + "\n" + model + temperatureKey + "\n" + call.hashSource());
 		aiJobMapper.updateInput(job.id(), inputHash, call.version(), model);
 
-		Optional<String> cached = aiJobMapper.findCachedBody(job.ownerId(), job.feature(), inputHash, job.id());
+		Optional<String> cached = call.reuseCached()
+				? aiJobMapper.findCachedBody(job.ownerId(), job.feature(), inputHash, job.id())
+				: Optional.empty();
 		if (cached.isPresent()) {
 			ObjectNode body = (ObjectNode) AiJobService.readBody(objectMapper, cached.get());
 			if (call.analysisId() != null) {
