@@ -1,0 +1,34 @@
+package com.ssafy.jobslab.domain.ai.mapper;
+
+import java.util.List;
+
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/** 직무 비교(D4) 근거 컨텍스트용 조회. 쿼리는 resources/mapper/ai/JobCompareMapper.xml 에 있다. */
+@Mapper
+public interface JobCompareMapper {
+
+	List<JobRoleRow> findJobRoles(@Param("ids") List<Long> ids);
+
+	/** role_competency → competency → ncs_unit 로 직무에 연결된 능력단위. id 순. */
+	List<NcsRow> findNcsUnits(@Param("jobRoleId") long jobRoleId, @Param("limit") int limit);
+
+	List<BaselineRow> findBaselines(@Param("jobRoleId") long jobRoleId, @Param("limit") int limit);
+
+	/** 승인(APPROVED·EDITED)된 공고 요구 문장. 평가용(EVAL) 공고 제외, 필수 우선, id 순. */
+	List<RequirementRow> findRequirements(@Param("jobRoleId") long jobRoleId, @Param("limit") int limit);
+
+	record JobRoleRow(long id, String name, String description) {
+	}
+
+	record NcsRow(long id, String unitName, String definition) {
+	}
+
+	record BaselineRow(long id, String unitName, String elementName) {
+	}
+
+	record RequirementRow(long id, String requirementType, String quote) {
+	}
+
+}
