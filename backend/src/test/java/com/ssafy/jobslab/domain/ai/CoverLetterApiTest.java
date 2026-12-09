@@ -250,14 +250,34 @@ class CoverLetterApiTest {
 	}
 
 	@Test
-	void 새_키로_같은_입력을_다시_요청하면_모델을_다시_부르지_않고_이전_결과를_쓰며_한도에는_센다() throws Exception {
-		answer(goodDraft());
-		draft(posting, "k1", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED"));
-		draft(posting, "k2", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED"))
-				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].grounded").value(true));
-		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt());
+	void 새_키로_같은_입력을_다시_요청하면_이전_결과를_쓰지_않고_모델을_다시_불러_새_결과를_저장한다() throws Exception {
+		String regenerated = goodDraft().replace("회원 API 를 만들며 서버 개발을 익혔습니다.", "회원 API 를 설계하며 서버 개발을 익혔습니다.");
+		when(aiChatClient.complete(anyString(), anyString(), anyInt())).thenReturn(new AiCompletion(goodDraft(), 200),
+				new AiCompletion(regenerated, 200));
+		long first = id(draft(posting, "k1", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		long second = id(draft(posting, "k2", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].grounded").value(true)));
+		assertThat(second).isNotEqualTo(first);
+		verify(aiChatClient, times(2)).complete(anyString(), anyString(), anyInt());
+		mockMvc.perform(get("/api/ai-jobs/" + first))
+				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].text").value("회원 API 를 만들며 서버 개발을 익혔습니다."));
+		mockMvc.perform(get("/api/ai-jobs/" + second))
+				.andExpect(jsonPath("$.result.answers[0].paragraphs[0].text").value("회원 API 를 설계하며 서버 개발을 익혔습니다."));
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job WHERE feature = 'COVER_DRAFT'", Integer.class))
 				.isEqualTo(2);
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_call_log WHERE ai_job_id = ?", Integer.class, second))
+				.isEqualTo(1);
+	}
+
+	@Test
+	void 새_키로_같은_입력의_첨삭을_다시_요청해도_모델을_다시_부른다() throws Exception {
+		answer(goodDraft());
+		draft(posting, "d1", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		answer(goodReview());
+		review(posting, "r1", R1).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		review(posting, "r2", R1).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt());
+		verify(aiChatClient, times(2)).complete(anyString(), anyString());
 	}
 
 	@Test
@@ -346,17 +366,17 @@ class CoverLetterApiTest {
 	}
 
 	@Test
-	void 캐시_결과를_쓰면_이_작업의_요청_해시로_바꿔_같은_키로_다시_요청할_수_있다() throws Exception {
+	void 모델_입력이_같아도_다시_만들면_이_요청의_경험_선택을_담고_같은_키_재요청은_같은_작업이다() throws Exception {
 		answer(goodDraft());
 		long first = id(draft(posting, "k1", Q1).andExpect(jsonPath("$.status").value("SUCCEEDED")));
 		mockMvc.perform(get("/api/ai-jobs/" + first)).andExpect(jsonPath("$.result.experienceIds").isEmpty());
-		// 경험이 e1 하나뿐이라 직접 고른 [e1]도 모델 입력이 같아 캐시를 쓴다
+		// 경험이 e1 하나뿐이라 직접 고른 [e1]도 모델 입력은 같지만, 새 키라서 모델을 다시 부른다
 		String picked = bodyWithExperiences("COVER_DRAFT", "[" + Q1 + "]", "[" + e1 + "]");
 		long second = id(postJob(picked, "k2").andExpect(jsonPath("$.status").value("SUCCEEDED")));
-		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt());
+		verify(aiChatClient, times(2)).complete(anyString(), anyString(), anyInt());
 		long again = id(postJob(picked, "k2").andExpect(jsonPath("$.status").value("SUCCEEDED")));
 		assertThat(again).isEqualTo(second);
-		// 캐시 결과의 선택(안 보냄)이 아니라 이 요청의 선택 [e1]을 담는다
+		verify(aiChatClient, times(2)).complete(anyString(), anyString(), anyInt());
 		mockMvc.perform(get("/api/ai-jobs/" + second)).andExpect(jsonPath("$.result.experienceIds[0]").value(e1));
 	}
 

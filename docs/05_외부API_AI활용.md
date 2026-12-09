@@ -88,7 +88,7 @@
     12/08 이후 추출 기본이 `gpt-4o`라 추출 40건 어림값이 약 330 → 약 5,600으로 커졌다. 합계는 이 표를 다시 더하지 않고 GMS 화면의 남은 크레딧으로 본다(공식 평가에 이미 약 9,000을 썼다).
 
   - 확인(12/08): 단가는 토큰 1개 기준이다. 미확인: `gpt-4o`·`claude-3-5-sonnet-latest`의 입력·출력 단가(1회 평균만 화면에서 확인), 30,000이 기간 전체 총량인지(화면은 총량 30,000으로 표시).
-  - 크레딧을 아끼는 장치는 따로 두지 않는다. 다만 AI 결과는 DB에 저장해 같은 입력으로 다시 호출하지 않는다.
+  - 크레딧을 아끼는 장치는 따로 두지 않는다. 다만 AI 결과는 DB에 저장해 같은 입력으로 다시 호출하지 않는다. 단 `POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`는 입력 해시 캐시를 쓰지 않는다(3.5·3.6).
 
 ## 3. 사용한 프롬프트
 
@@ -430,7 +430,7 @@ AI 호출은 늘지 않는다. 검증을 통과한 AI 항목 뒤에서 서버가
 | 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 3000, 도구 없음 |
 | 코드 | [PostingHelperPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/PostingHelperPrompt.java) · [PostingHelperValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/PostingHelperValidator.java) |
 | 변경 이력 | 2026-12-04 v1 ([결정 기록](juhyung1/decisions/2026-12-04-S20-AI-공고-도우미.md)). C3 예상 면접 질문과 C4 한 줄 요약·공백 역량 문장을 한 번 호출로 받는다 |
-| 호출 | `POST /api/ai-jobs` `{feature: "POSTING_HELPER", postingId}`. 회원만, 하루 한도 20회에 센다. 같은 공고는 고정 `Idempotency-Key`로 이전 결과를 쓰고 "다시 받기"는 새 키를 쓴다 |
+| 호출 | `POST /api/ai-jobs` `{feature: "POSTING_HELPER", postingId}`. 회원만, 하루 한도 20회에 센다. 입력 해시 캐시는 쓰지 않는다. 같은 공고는 고정 `Idempotency-Key`로만 이전 결과를 다시 받고(작업·AI 호출 없음), "다시 받기"는 새 키라서 같은 입력이어도 AI를 다시 부르고 한도에 센다 |
 
 시스템 프롬프트:
 
@@ -493,7 +493,7 @@ questions 는 3~5개.
 | 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 8000(답이 문항 3개 × 2000자까지 길어질 수 있어서 이 기능만 올렸다), 도구 없음 |
 | 코드 | [CoverDraftPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/CoverDraftPrompt.java) · [CoverDraftValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/CoverDraftValidator.java) · [CoverContext.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/CoverContext.java) |
 | 변경 이력 | 2026-12-04 v1 ([결정 기록](juhyung1/decisions/2026-12-04-C1C2-자소서-초안-첨삭.md)). 첨삭(3.7)과 feature를 나눴다. 2026-12-08 v2: 문항 1개에 요구 역량마다 답을 나눠 써 형식 검사(`INVALID_ANSWERS`)에서 떨어져, 답 개수를 문항 수로 못박았다([변경 기록](juhyung1/changes/2026-12-08-자소서-초안-답-개수-고정.md)). 2026-12-08 v3: 초안이 한도의 41%로 짧아, 사용자 프롬프트에 문항마다 목표 글자 수(한도의 80%, 범위 70~90%)와 문단 수를 적고 "모자라면 문단을 늘린다"를 더했다. 결과에 사용할 경험 선택(`experienceIds`)을 담는다([변경 기록](juhyung1/changes/2026-12-08-자소서-초안-길이-첨삭-번호-복원-필드.md)) |
-| 호출 | `POST /api/ai-jobs` `{feature: "COVER_DRAFT", postingId, questions: [{question, limit}], experienceIds?}`. 회원만, 하루 한도 20회에 센다. `experienceIds`(선택)는 화면에서 고른 경험 id로, 주면 내 경험 중 그 id만 최근 순으로 최대 15건 쓰고 남의 경험·지운 경험 id는 조용히 뺀다. 안 주면 최근 15건을 쓴다. null 원소·0 이하 id·51개 이상이면 400 `COVER_EXPERIENCES_INVALID`, 중복은 하나로 합친다. 걸러서 0건이면 409 `COVER_EXPERIENCE_EMPTY`다. 같은 공고·같은 문항·같은 경험 선택이면 입력 해시로 만든 `Idempotency-Key`로 이전 결과를 쓰고 "다시 만들기"는 새 키를 쓴다. 같은 키로 다른 경험 선택을 보내면 409 `IDEMPOTENCY_KEY_REUSED`다. 문항·글자 수 제한은 작업을 만들 때 `ai_result`에 `validated=false`로 두고 성공하면 결과로 덮는다(새 테이블 없음) |
+| 호출 | `POST /api/ai-jobs` `{feature: "COVER_DRAFT", postingId, questions: [{question, limit}], experienceIds?}`. 회원만, 하루 한도 20회에 센다. `experienceIds`(선택)는 화면에서 고른 경험 id로, 주면 내 경험 중 그 id만 최근 순으로 최대 15건 쓰고 남의 경험·지운 경험 id는 조용히 뺀다. 안 주면 최근 15건을 쓴다. null 원소·0 이하 id·51개 이상이면 400 `COVER_EXPERIENCES_INVALID`, 중복은 하나로 합친다. 걸러서 0건이면 409 `COVER_EXPERIENCE_EMPTY`다. 입력 해시 캐시는 쓰지 않는다. 같은 공고·같은 문항·같은 경험 선택이면 입력 해시로 만든 `Idempotency-Key`로만 이전 결과를 다시 받고(작업·AI 호출 없음), "다시 만들기"는 새 키라서 같은 입력이어도 AI를 다시 부르고 한도에 센다. 같은 키로 다른 경험 선택을 보내면 409 `IDEMPOTENCY_KEY_REUSED`다. 문항·글자 수 제한은 작업을 만들 때 `ai_result`에 `validated=false`로 두고 성공하면 결과로 덮는다(새 테이블 없음) |
 
 시스템 프롬프트:
 

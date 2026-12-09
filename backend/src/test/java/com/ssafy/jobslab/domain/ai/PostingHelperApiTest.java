@@ -211,6 +211,23 @@ class PostingHelperApiTest {
 	}
 
 	@Test
+	void 새_키로_같은_입력을_다시_요청하면_이전_결과를_쓰지_않고_모델을_다시_불러_새_결과를_저장한다() throws Exception {
+		String regenerated = good().replace("백엔드 API 개발자를 찾는 공고입니다.", "API 를 만드는 백엔드 개발자를 찾습니다.");
+		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(good(), 200),
+				new AiCompletion(regenerated, 200));
+		long first = id(request(posting, "k1").andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		long second = id(request(posting, "k2").andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		assertThat(second).isNotEqualTo(first);
+		verify(aiChatClient, times(2)).complete(anyString(), anyString());
+		mockMvc.perform(get("/api/ai-jobs/" + first))
+				.andExpect(jsonPath("$.result.summary").value("백엔드 API 개발자를 찾는 공고입니다."));
+		mockMvc.perform(get("/api/ai-jobs/" + second))
+				.andExpect(jsonPath("$.result.summary").value("API 를 만드는 백엔드 개발자를 찾습니다."));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_call_log WHERE ai_job_id = ?", Integer.class, second))
+				.isEqualTo(1);
+	}
+
+	@Test
 	void 하루_한도에_센다() throws Exception {
 		for (int i = 0; i < 20; i++) {
 			jdbc.update("INSERT INTO ai_job (owner_id, feature, status, idempotency_key) VALUES (?, 'BRIEFING', 'FAILED', ?)",
