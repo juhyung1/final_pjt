@@ -12,12 +12,13 @@ export const communityRoutes: RouteRecordRaw[] = [
     path: '/community',
     name: 'CommunityList',
     component: () => import('@/views/community/CommunityListView.vue'),
+    meta: { backToTop: true },
   },
   {
     path: '/community/new',
     name: 'PostNew',
     component: () => import('@/views/community/PostFormView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, stickyBar: true },
   },
   {
     path: '/community/:id(\\d+)',
@@ -28,13 +29,13 @@ export const communityRoutes: RouteRecordRaw[] = [
     path: '/community/:id(\\d+)/edit',
     name: 'PostEdit',
     component: () => import('@/views/community/PostFormView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, stickyBar: true },
   },
   {
     path: '/experiments/challenges',
     name: 'ChallengeList',
     component: () => import('@/views/challenge/ChallengeListView.vue'),
-    meta: { auth: true },
+    meta: { auth: true, backToTop: true },
   },
   {
     path: '/experiments/challenges/:id',

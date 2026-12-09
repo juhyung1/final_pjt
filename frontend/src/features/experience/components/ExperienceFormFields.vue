@@ -3,6 +3,7 @@ import { EXPERIENCE_TYPES } from '@/api/experiences'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
+import { submitOnShortcut } from '@/utils/formShortcut'
 import { EXPERIENCE_TITLE_MAX } from '@/utils/experienceTitle'
 import type { ExperienceFormState, FieldErrorMap } from '../types/form'
 
@@ -12,7 +13,10 @@ interface Props {
 }
 
 defineProps<Props>()
-defineEmits<{ (e: 'clear', field: keyof FieldErrorMap): void }>()
+defineEmits<{
+  (e: 'clear', field: keyof FieldErrorMap): void
+  (e: 'blur', field: keyof FieldErrorMap): void
+}>()
 const form = defineModel<ExperienceFormState>({ required: true })
 </script>
 
@@ -26,6 +30,7 @@ const form = defineModel<ExperienceFormState>({ required: true })
         required
         :error="errors.doneDate"
         @input="$emit('clear', 'doneDate')"
+        @blur="$emit('blur', 'doneDate')"
       />
       <BaseSelect
         v-model="form.type"
@@ -33,6 +38,7 @@ const form = defineModel<ExperienceFormState>({ required: true })
         required
         :error="errors.type"
         @change="$emit('clear', 'type')"
+        @blur="$emit('blur', 'type')"
       >
         <option value="" disabled>선택</option>
         <option v-for="t in EXPERIENCE_TYPES" :key="t.value" :value="t.value">
@@ -49,6 +55,7 @@ const form = defineModel<ExperienceFormState>({ required: true })
       placeholder="예: 팀 프로젝트 로그인 API 구현"
       :error="errors.title"
       @input="$emit('clear', 'title')"
+      @blur="$emit('blur', 'title')"
     />
 
     <BaseTextarea
@@ -60,6 +67,8 @@ const form = defineModel<ExperienceFormState>({ required: true })
       placeholder="오늘 한 일을 적어 주세요 (여러 줄)"
       :error="errors.task"
       @input="$emit('clear', 'task')"
+      @blur="$emit('blur', 'task')"
+      @keydown="submitOnShortcut"
     />
 
     <BaseInput
@@ -70,6 +79,7 @@ const form = defineModel<ExperienceFormState>({ required: true })
       placeholder="https://"
       :error="errors.outputLink"
       @input="$emit('clear', 'outputLink')"
+      @blur="$emit('blur', 'outputLink')"
     />
   </div>
 </template>

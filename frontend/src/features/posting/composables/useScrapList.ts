@@ -1,6 +1,8 @@
-import { computed, reactive, ref, onMounted } from 'vue'
+import { computed, reactive, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
+import { useQueryState } from '@/composables/useQueryState'
+import { parsePage } from '@/utils/queryState'
 import { SCRAP_NOTE_MAX, validateScrap } from '@/api/postings'
 import { deleteScrap, listScraps, updateScrap } from '@/api/scraps'
 import type { ScrapTab } from '@/features/posting/types/view'
@@ -24,7 +26,8 @@ export function useScrapList() {
   }
 
   const items = ref<Scrap[]>([])
-  const page = ref(0)
+  // 쪽 번호는 주소의 ?page= 와 이어 둔다(새로고침·뒤로 가기 때 같은 쪽). 0쪽이면 주소에서 지운다.
+  const page = useQueryState('page', { fallback: 0, parse: parsePage, serialize: String })
   const total = ref(0)
   const loading = ref(false)
   const busy = ref(false)
@@ -42,8 +45,8 @@ export function useScrapList() {
     try {
       const data = await listScraps(page.value)
       if (!data.content.length && page.value > 0) {
-        page.value--
-        return await load()
+        page.value-- // watch(page) 가 앞 쪽을 다시 불러온다
+        return
       }
       items.value = data.content
       total.value = data.totalElements
@@ -104,9 +107,14 @@ export function useScrapList() {
     }
   }
 
+  // 쪽 번호가 바뀌거나(쪽 이동·뒤로 가기) 관심 공고 탭으로 돌아오면 다시 불러온다. 지원 현황 탭에서는 건드리지 않는다.
+  // 탭을 바꾸면 쪽이 0 으로 리셋되는데 지원 탭 동안은 불러오지 않으므로, 돌아올 때 불러와야 목록과 쪽 번호가 맞는다.
+  // 둘이 한꺼번에 바뀌어도 watch 하나라 한 번만 불러온다.
+  watch([tab, page], ([nextTab]) => {
+    if (nextTab === 'scraps') void load()
+  })
   function changePage(next: number) {
     page.value = next
-    load()
   }
 
   onMounted(load)

@@ -17,7 +17,7 @@ test('상단 여백은 헤더를 그리는 화면(landing 이 아닌 화면)에�
   assert.match(layout, /<RouterView v-if="route\.meta\.layout === 'landing'"/)
 })
 
-test('하단 탭바 여백은 그대로 로그인 조건이고, 사라질 때 두 여백을 모두 정리한다', () => {
-  assert.match(layout, /classList\.toggle\(TAB_BAR_SCROLL_PADDING, auth\.isLoggedIn\)/)
+test('하단 탭바 여백은 탭바가 보일 때(로그인, 긴 폼 제외)만 켜고, 사라질 때 두 여백을 모두 정리한다', () => {
+  assert.match(layout, /classList\.toggle\(TAB_BAR_SCROLL_PADDING, hasTabBar\.value\)/)
   assert.match(layout, /remove\(\.\.\.HEADER_SCROLL_PADDING, TAB_BAR_SCROLL_PADDING\)/)
 })

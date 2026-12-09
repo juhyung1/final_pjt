@@ -3,7 +3,15 @@ import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { listPostings } from '@/api/postings'
-import { addSkill, parseSkills, removeSkill, toPostingParams } from '@/features/posting/postingView'
+import {
+  addSkill,
+  chipRemovalPatch,
+  clearAllChipsPatch,
+  conditionChips,
+  parseSkills,
+  removeSkill,
+  toPostingParams,
+} from '@/features/posting/postingView'
 import type { PostingFilters, SkillOption } from '@/features/posting/types/view'
 import { useAuthStore } from '@/stores/auth'
 import type { ApiError } from '@/types/api'
@@ -129,6 +137,13 @@ export function usePostingList() {
     writeSkills(addSkill(filters.value.skills, { id: String(skill.id), name: skill.name }))
   const removeSkillChip = (id: string) => writeSkills(removeSkill(filters.value.skills, id))
   const clearCompetency = () => setQuery({ competencyId: '', competencyName: '' })
+  // 적용한 조건 칩의 × 와 "전체 해제". 기술 칩은 같은 순서의 반복 키라 id 하나만 뺀다.
+  function removeChip(key: string) {
+    if (key.startsWith('skill-')) return removeSkillChip(key.slice('skill-'.length))
+    const patch = chipRemovalPatch(key)
+    if (patch) setQuery(patch)
+  }
+  const clearChips = () => setQuery(clearAllChipsPatch(conditionChips(filters.value, roles.value)))
 
   // 로그인하면 돌아올 수 있도록 지금 주소를 redirect 로 넘긴다.
   const loginLink = computed(() => ({ path: '/login', query: { redirect: route.fullPath } }))
@@ -216,6 +231,8 @@ export function usePostingList() {
     search,
     selectSkill,
     clearCompetency,
+    removeChip,
+    clearChips,
     removeSkillChip,
     goToPage,
     load,

@@ -2,8 +2,11 @@ import { reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { fieldErrorMap, toApiError } from '@/api/http'
 import { checkLoginId, saveMyProfile, signup } from '@/api/users'
+import { useBlurValidation } from '@/composables/useBlurValidation'
+import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import { useAuthStore } from '@/stores/auth'
 import type { SignupForm } from '@/types/user'
+import { validateSignup } from '../accountRules'
 import { emptyProfileForm, profileToPayload } from '../profileForm'
 
 /**
@@ -24,6 +27,13 @@ export function useSignup() {
   const availability = ref('')
   const isAvailable = ref(false) // 중복 확인 결과가 '사용 가능'인지(문구 색을 정한다)
   const checking = ref(false)
+
+  // 칸을 벗어나면 그 칸의 오류를 보이고, 고치는 즉시 지운다(composables/useBlurValidation.ts)
+  const validation = useBlurValidation({
+    values: () => ({ ...form }),
+    validate: () => validateSignup(form),
+    errors: fieldErrors,
+  })
 
   // 아이디를 고치면 앞에서 한 중복 확인은 무효가 된다.
   watch(
@@ -59,8 +69,16 @@ export function useSignup() {
   }
 
   async function submit() {
+    formError.value = ''
+    fieldErrors.value = validateSignup(form)
+    if (Object.keys(fieldErrors.value).length) {
+      void focusFirstInvalid()
+      return
+    }
     if (!checkedId.value || checkedId.value !== form.loginId.trim()) {
-      formError.value = '아이디 중복 확인을 해 주세요.'
+      // 아이디 칸에 붙여서 그 칸으로 초점이 가게 한다
+      fieldErrors.value = { loginId: '아이디 중복 확인을 해 주세요.' }
+      void focusFirstInvalid()
       return
     }
     form.loginId = form.loginId.trim()
@@ -85,6 +103,7 @@ export function useSignup() {
         checkedId.value = ''
         availability.value = result.message
       }
+      void focusFirstInvalid()
     } finally {
       submitting.value = false
     }
@@ -118,6 +137,7 @@ export function useSignup() {
     isAvailable,
     checking,
     checkId,
+    onBlur: validation.onBlur,
     submit,
     saveProfile,
     skipProfile,

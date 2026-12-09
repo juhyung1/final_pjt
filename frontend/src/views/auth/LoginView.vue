@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
+import BasePasswordInput from '@/components/common/BasePasswordInput.vue'
 import AuthBrandPanel from '@/features/account/components/AuthBrandPanel.vue'
 import { useLoginForm } from '@/features/account/composables/useLoginForm'
 
 // S-01 로그인: 왼쪽 브랜드 면 + 오른쪽 폼. 실패하면 비밀번호 칸이 빨갛게 되고 그 아래에 문구가 붙는다(S-01 · 로그인 실패).
 // 제출·이동 규칙은 useLoginForm 이 맡고 이 파일은 화면을 조립한다.
-const { form, submitting, formError, fieldErrors, useMock, justRegistered, submit } = useLoginForm()
+const { form, submitting, formError, fieldErrors, useMock, justRegistered, onBlur, submit } =
+  useLoginForm()
 </script>
 
 <template>
@@ -22,18 +24,23 @@ const { form, submitting, formError, fieldErrors, useMock, justRegistered, submi
           v-model="form.loginId"
           label="아이디"
           autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="next"
           placeholder="아이디를 입력하세요"
           required
           :error="fieldErrors.loginId"
+          @blur="onBlur('loginId')"
         />
-        <BaseInput
+        <BasePasswordInput
           v-model="form.password"
           label="비밀번호"
-          type="password"
           autocomplete="current-password"
+          enterkeyhint="go"
           placeholder="비밀번호 입력"
           required
           :error="fieldErrors.password || formError"
+          @blur="onBlur('password')"
         />
         <p v-if="justRegistered" class="text-sm text-ink-soft" role="status">
           가입이 완료됐어요. 로그인해 주세요.

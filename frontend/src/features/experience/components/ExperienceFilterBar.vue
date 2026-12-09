@@ -2,6 +2,7 @@
 import { EXPERIENCE_TYPES } from '@/api/experiences'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseDatePresets from '@/components/common/BaseDatePresets.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import type { CompetencyOption } from '@/types/experience'
@@ -57,6 +58,17 @@ const filters = defineModel<ExperienceFilters>({ required: true })
         필터 초기화
       </BaseButton>
     </div>
+    <BaseDatePresets
+      kind="range"
+      label="기간 빠른 선택"
+      @pick="
+        (from, to) => {
+          filters.from = from
+          filters.to = to
+          $emit('apply')
+        }
+      "
+    />
     <p
       v-if="rangeError"
       id="experience-range-error"

@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
+import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BaseCopyButton from '@/components/common/BaseCopyButton.vue'
+import BaseHighlightText from '@/components/common/BaseHighlightText.vue'
 import {
   NO_SKIPS,
   skipClaim,
@@ -23,10 +26,12 @@ interface Props {
   status: AiJobStatus
   statusError: (AiJobError & { message: string }) | null
   blocking: string
+  /** 이유·제안 글에서 굵게 할 중요 역량 이름 */
+  terms: string[]
 }
 
 const props = defineProps<Props>()
-defineEmits<{ (e: 'retry'): void }>()
+defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void }>()
 
 // 넘긴 카드는 결과마다 따로 기억한다(다시 받으면 새 결과라 처음부터).
 const skips = shallowRef<ClaimSkips<CoverClaim>>(NO_SKIPS)
@@ -48,7 +53,11 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
       v-else-if="status !== 'idle' && status !== 'succeeded'"
       :status="status"
       :error="statusError"
+      feature="COVER_REVIEW"
+      :stages="AI_STAGES.coverReview"
+      cancelable
       @retry="$emit('retry')"
+      @cancel="$emit('cancel')"
     >
       첨삭이 안 돼도 쓴 글은 그대로 남아 있어요.
     </AiStatus>
@@ -73,7 +82,9 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
         >
           “{{ claim.quote }}”
         </blockquote>
-        <p class="text-sm break-words text-ink">{{ claim.reason }}</p>
+        <p class="text-sm break-words text-ink">
+          <BaseHighlightText :text="claim.reason" :terms="terms" />
+        </p>
         <div class="flex items-center gap-3">
           <BaseButton
             v-if="claim.experiences.length"
@@ -102,14 +113,19 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
         class="items-start"
       >
         <BaseChip tone="primary" shape="pill">제안</BaseChip>
-        <p class="text-sm break-words text-ink">{{ suggestion }}</p>
-        <BaseButton
-          variant="ghost"
-          size="sm"
-          @click="dismissals = skipClaim(dismissals, suggestions, i)"
-        >
-          무시
-        </BaseButton>
+        <p class="text-sm break-words text-ink">
+          <BaseHighlightText :text="suggestion" :terms="terms" />
+        </p>
+        <div class="flex items-center gap-3">
+          <BaseCopyButton :text="suggestion" :aria-label="`제안 ${i + 1} 복사`" />
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            @click="dismissals = skipClaim(dismissals, suggestions, i)"
+          >
+            무시
+          </BaseButton>
+        </div>
       </BaseCard>
     </template>
   </section>

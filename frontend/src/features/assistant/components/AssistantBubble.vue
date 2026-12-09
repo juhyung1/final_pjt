@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
 import { cn } from '@/utils/cn'
 import type { ChatMessage } from '../types/assistant'
 
@@ -9,6 +10,9 @@ interface Props {
 }
 
 const { message } = defineProps<Props>()
+// 링크 이름은 보이는 글자 그대로 "근거 · 직무 분석"이다. 근거 링크를 누르면 화면이 바뀌므로 패널을 닫아 새 화면을 가리지 않게 한다.
+const emit = defineEmits<{ (e: 'navigate'): void }>()
+const CHIP_CLASS = 'rounded-full border border-border bg-surface px-2 py-1 text-xs text-primary-600'
 </script>
 
 <template>
@@ -24,12 +28,21 @@ const { message } = defineProps<Props>()
   >
     <p>{{ message.text }}</p>
     <ul v-if="message.sources.length" class="flex flex-wrap gap-1">
-      <li
-        v-for="source in message.sources"
-        :key="source"
-        class="rounded-full border border-border bg-surface px-2 py-1 text-xs text-primary-600"
-      >
-        {{ source }}
+      <li v-for="source in message.sources" :key="source.label">
+        <RouterLink
+          v-if="source.to"
+          :to="source.to"
+          :class="
+            cn(
+              CHIP_CLASS,
+              'inline-flex min-h-8 items-center font-semibold transition-colors duration-fast ease-out-soft hover:bg-primary-50',
+            )
+          "
+          @click="emit('navigate')"
+        >
+          근거 · {{ source.label }}
+        </RouterLink>
+        <span v-else :class="cn(CHIP_CLASS, 'inline-block')">근거 · {{ source.label }}</span>
       </li>
     </ul>
   </div>

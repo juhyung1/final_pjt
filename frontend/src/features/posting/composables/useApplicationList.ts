@@ -1,5 +1,7 @@
-import { computed, onMounted, reactive, ref, toRefs } from 'vue'
+import { computed, onMounted, reactive, ref, toRefs, watch } from 'vue'
 import { toApiError } from '@/api/http'
+import { useQueryState } from '@/composables/useQueryState'
+import { parseOneOf, parsePage } from '@/utils/queryState'
 import {
   APPLICATION_PAGE_SIZE,
   APPLICATION_STATUS_FILTERS,
@@ -16,6 +18,28 @@ import {
 export function useApplicationList() {
   const state = reactive(emptyApplicationListState())
   const { loading, error, items, total, page, status } = toRefs(state)
+
+  // 상태·쪽은 주소(?status=, ?appPage=)와 이어 둔다. 처음에는 주소 값으로 시작하고, 바뀌면 주소에 반영하며, 뒤로 가기로 주소가 바뀌면 따라간다.
+  const statusValues = APPLICATION_STATUS_FILTERS.map((f) => f.value)
+  const urlStatus = useQueryState('status', {
+    fallback: '',
+    parse: (raw) => parseOneOf(raw, statusValues, ''),
+    serialize: String,
+    resetKeys: ['appPage'],
+  })
+  const urlPage = useQueryState('appPage', { fallback: 0, parse: parsePage, serialize: String })
+  state.status = urlStatus.value
+  state.page = urlPage.value
+  watch([() => state.status, () => state.page], ([nextStatus, nextPage]) => {
+    urlStatus.value = nextStatus
+    urlPage.value = nextPage
+  })
+  watch([urlStatus, urlPage], ([nextStatus, nextPage]) => {
+    if (nextStatus === state.status && nextPage === state.page) return
+    state.status = nextStatus
+    state.page = nextPage
+    load()
+  })
 
   // 상태별 건수("전체 12 · 지원 예정 3 …"). 건수 API 가 없어 상태마다 1쪽을 불러 totalElements 만 읽는다(백엔드 추가 필요).
   const counts = ref<Record<string, number>>({})

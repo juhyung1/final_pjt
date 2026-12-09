@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -12,6 +13,12 @@ const auth = useAuthStore()
 const { open, step, total, current, isFirst, isLast, next, prev, close } = useOnboarding(
   () => auth.user?.id ?? null,
 )
+
+// 단계가 바뀌면 안내 카드 내용이 진행 방향으로 8px 밀리며 바뀐다(다음은 오른쪽에서, 이전은 왼쪽에서; main.css 의 slide-next/prev).
+const direction = ref<'next' | 'prev'>('next')
+watch(step, (now, before) => {
+  direction.value = now >= before ? 'next' : 'prev'
+})
 
 function onUpdate(value: boolean) {
   if (!value) close() // Esc·바깥 클릭도 건너뛰기와 같다
@@ -30,22 +37,29 @@ async function start() {
     labelled-by="onboarding-title"
     @update:model-value="onUpdate"
   >
-    <div class="flex h-45 w-full items-center justify-center rounded-lg bg-primary-50">
-      <img :src="current.icon" alt="" class="size-16" />
-    </div>
-    <div class="flex w-full flex-col items-center gap-2 text-center">
-      <p class="font-component text-xs font-semibold text-primary-600">
-        {{ step + 1 }} / {{ total }} · {{ current.tag }}
-      </p>
-      <h2 id="onboarding-title" class="font-heading text-xl text-text">{{ current.title }}</h2>
-      <p class="text-sm text-text-muted">{{ current.description }}</p>
-    </div>
+    <Transition :name="`slide-${direction}`" mode="out-in">
+      <div :key="step" class="flex w-full flex-col items-center gap-6">
+        <div class="flex h-45 w-full items-center justify-center rounded-lg bg-primary-50">
+          <img :src="current.icon" alt="" class="size-16" />
+        </div>
+        <div class="flex w-full flex-col items-center gap-2 text-center">
+          <p class="font-component text-xs font-semibold text-primary-600">
+            {{ step + 1 }} / {{ total }} · {{ current.tag }}
+          </p>
+          <h2 id="onboarding-title" class="font-heading text-xl text-text">{{ current.title }}</h2>
+          <p class="text-sm text-text-muted">{{ current.description }}</p>
+        </div>
+      </div>
+    </Transition>
     <ol class="flex items-center gap-1" :aria-label="`${total}단계 중 ${step + 1}단계`">
       <li
         v-for="n in total"
         :key="n"
         :class="
-          cn('h-2 rounded-full', n - 1 === step ? 'w-5 bg-primary-600' : 'w-2 bg-neutral-200')
+          cn(
+            'h-2 rounded-full transition-colors duration-base ease-out-soft',
+            n - 1 === step ? 'w-5 bg-primary-600' : 'w-2 bg-neutral-200',
+          )
         "
       />
     </ol>

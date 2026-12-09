@@ -3,10 +3,15 @@ import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
+import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import NotificationRow from '@/features/notification/components/NotificationRow.vue'
 import { useNotifications } from '@/features/notification/composables/useNotifications'
-import { groupNotifications, notificationTarget } from '@/features/notification/notificationView'
+import {
+  groupNotifications,
+  notificationTarget,
+  readDividerId,
+} from '@/features/notification/notificationView'
 import type { NotificationItem } from '@/features/notification/types/notification'
 
 // S-38 알림 목록(Figma 282:7547): 너비 880 가운데, 제목 + "안 읽은 알림 N개" + 모두 읽음, 오늘·이번 주 묶음(흰 카드), 더 보기.
@@ -25,6 +30,8 @@ const {
   markAllRead,
 } = useNotifications()
 const groups = computed(() => groupNotifications(items.value))
+// 안 읽은 알림과 읽은 알림 사이에 "여기까지 읽었어요" 구분선을 넣을 자리(읽은 첫 알림의 id)
+const dividerId = computed(() => readDividerId(items.value))
 
 onMounted(refresh)
 
@@ -40,7 +47,9 @@ async function onOpen(item: NotificationItem) {
     <header class="flex items-start justify-between gap-4">
       <div class="flex flex-col gap-1">
         <h1 class="font-heading text-display text-ink">알림</h1>
-        <p class="text-sm text-text-muted">안 읽은 알림 {{ unreadCount }}개</p>
+        <p class="text-sm text-text-muted">
+          안 읽은 알림 <BaseNumberRoll :value="unreadCount" />개
+        </p>
       </div>
       <BaseButton
         variant="secondary"
@@ -62,7 +71,9 @@ async function onOpen(item: NotificationItem) {
     <BaseEmpty
       v-else-if="items.length === 0"
       message="새 알림이 없어요. 팀 피드백, 댓글, 마감 소식이 오면 여기에 알려 드려요."
-    />
+    >
+      <BaseButton variant="secondary" to="/">홈으로 가기</BaseButton>
+    </BaseEmpty>
 
     <section v-for="group in groups" :key="group.period" class="flex flex-col gap-2">
       <h2 class="text-sm text-text-muted">{{ group.period }}</h2>
@@ -72,6 +83,13 @@ async function onOpen(item: NotificationItem) {
           :key="item.id"
           class="not-last:border-b not-last:border-border"
         >
+          <p
+            v-if="item.id === dividerId"
+            class="flex items-center gap-2 bg-surface-soft px-4 py-1.5 text-xs font-semibold text-text-muted"
+            role="separator"
+          >
+            여기까지 읽었어요
+          </p>
           <NotificationRow :item="item" @open="onOpen" />
         </li>
       </ul>

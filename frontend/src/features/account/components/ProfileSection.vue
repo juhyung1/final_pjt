@@ -31,7 +31,14 @@ defineEmits<{ (e: 'save'): void }>()
     </div>
     <div class="flex items-center justify-end gap-3">
       <p v-if="saved" class="text-label font-bold text-success-600" role="status">저장했어요</p>
-      <BaseButton type="submit" :disabled="!loaded" :loading="saving" loading-text="저장 중…">
+      <BaseButton
+        type="submit"
+        :disabled="!loaded"
+        :loading="saving"
+        loading-text="저장 중…"
+        :success="saved"
+        success-text="저장됨"
+      >
         저장
       </BaseButton>
     </div>

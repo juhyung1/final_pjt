@@ -45,6 +45,7 @@
   --transition-duration-fast: 150ms;
   --transition-duration-base: 200ms;
   --transition-duration-slow: 300ms;
+  --transition-duration-draw: 400ms;
 }
 
 @theme inline {
@@ -219,6 +220,11 @@
   z-index: var(--z-toast);
 }
 
+/* 상단바 높이(tokens.css 의 --header-height, 데스크톱 72·모바일 56) 바로 아래에 붙는 막대(sticky)의 top */
+@utility top-header {
+  top: var(--header-height);
+}
+
 /* Figma 변수 size/control-height(40px): 버튼 md·입력칸 높이 */
 @utility h-control {
   height: var(--ds-size-control-height);
@@ -268,6 +274,22 @@
     transform: translateX(4px);
   }
 }
+@keyframes bell-nudge {
+  30% {
+    transform: rotate(8deg);
+  }
+  70% {
+    transform: rotate(-8deg);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 @keyframes skeleton-pulse {
   50% {
     opacity: 0.6;
@@ -282,11 +304,80 @@
 @utility animate-pop {
   animation: pop var(--transition-duration-fast) var(--ease-out-soft);
 }
+/* 그래프 선이 처음 한 번 그려지는 모양. 선에 pathLength="1" 을 줘야 한다(길이를 몰라도 되게). 점선에는 쓰지 않는다. */
+@utility animate-line-draw {
+  stroke-dasharray: 1;
+  animation: draw var(--transition-duration-draw) var(--ease-out-soft) backwards;
+}
+@utility animate-fade-in {
+  animation: dot-in var(--transition-duration-fast) var(--ease-out-soft) backwards;
+}
 @utility animate-dot-in {
   animation: dot-in var(--transition-duration-base) var(--ease-out-soft) backwards;
 }
 @utility animate-shake {
   animation: shake var(--transition-duration-slow) var(--ease-out-soft);
+}
+@utility animate-bell-nudge {
+  transform-origin: top center;
+  animation: bell-nudge var(--transition-duration-slow) var(--ease-out-soft);
+}
+/*
+ * 선이 그려지는 모양(체크 표시). svg 요소 자체에 건다(<Transition> 이 요소의 animation 길이를 읽어 끝을 안다).
+ * stroke-dash* 는 자식에게 상속되고, BaseIcon 의 path 는 pathLength 1 로 정규화돼 있어 길이를 몰라도 된다.
+ */
+@utility animate-draw {
+  stroke-dasharray: 1;
+  animation: draw var(--transition-duration-base) var(--ease-out-soft) backwards;
+}
+/*
+ * 접기·펴기(BaseCollapse). grid-template-rows 를 0fr ↔ 1fr 로 바꿔 높이를 잰 값 없이 움직인다.
+ * 안쪽 상자는 min-height 0 + overflow hidden 이어야 줄어든다.
+ */
+@utility collapse-closed {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--transition-duration-base) var(--ease-out-soft);
+}
+@utility collapse-open {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--transition-duration-base) var(--ease-out-soft);
+}
+/* 랜딩 구역 처음 한 번 나타나기(useRevealOnce). 숨김은 JS 가 켜진 뒤에만 걸려서 JS 가 없으면 그대로 보인다. */
+@utility reveal {
+  transition:
+    opacity var(--transition-duration-slow) var(--ease-out-soft),
+    transform var(--transition-duration-slow) var(--ease-out-soft);
+}
+@utility reveal-hidden {
+  opacity: 0;
+  transform: translateY(8px);
+}
+/* 탭 표시 막대(useTabIndicator)가 눌린 탭으로 미끄러지는 전환: 위치(transform)와 너비 */
+@utility transition-indicator {
+  transition:
+    transform var(--transition-duration-base) var(--ease-out-soft),
+    width var(--transition-duration-base) var(--ease-out-soft);
+}
+/* 새로 생긴 줄 강조: 연한 파랑 바탕이 1초에 걸쳐 원래 바탕으로 돌아온다. 키프레임에 to 가 없어 줄의 원래 바탕색이 도착점이다. */
+@keyframes highlight-fade {
+  from {
+    background-color: var(--ds-color-primary-50);
+  }
+}
+@utility animate-highlight {
+  animation: highlight-fade 1s var(--ease-out-soft);
+}
+/* 토스트 남은 시간 막대. 길이는 style 의 --timer-ms 로 받고, 위에 마우스를 올리면 멈춘다(호출하는 쪽이 animation-play-state 를 바꾼다). */
+@keyframes timer-shrink {
+  to {
+    transform: scaleX(0);
+  }
+}
+@utility animate-timer-shrink {
+  transform-origin: left center;
+  animation: timer-shrink var(--timer-ms, 6000ms) linear forwards;
 }
 @utility animate-skeleton-pulse {
   animation: skeleton-pulse 1.2s ease-in-out infinite;
@@ -354,4 +445,79 @@
   .rise-move {
     transition: transform var(--transition-duration-base) var(--ease-out-soft);
   }
+
+  /*
+   * 숫자 바뀜(BaseNumberRoll): 이전 값은 위로 4px 올라가며 사라지고, 새 값은 아래 4px 에서 올라온다(150).
+   * 아이콘 바꿔치기(BaseIconSwap): 투명도 + 크기 .9→1 로 겹쳐 바뀐다(150, 회전 없음).
+   * 칩 추가·삭제(<TransitionGroup name="chip">): 투명도 + 크기 .95, 나가는 칩은 흐름에서 빠져 이웃이 transform 으로 자리를 옮긴다.
+   * 달 넘김·단계 넘김(slide-next / slide-prev): 진행 방향으로 8px 밀리며 투명도만 바뀐다(나갈 때 150, 들어올 때 200).
+   */
+  .roll-enter-active,
+  .roll-leave-active,
+  .icon-swap-enter-active,
+  .icon-swap-leave-active,
+  .chip-enter-active,
+  .chip-leave-active {
+    transition:
+      opacity var(--transition-duration-fast) var(--ease-out-soft),
+      transform var(--transition-duration-fast) var(--ease-out-soft);
+  }
+  .roll-enter-from,
+  .roll-leave-to,
+  .icon-swap-enter-from,
+  .icon-swap-leave-to,
+  .chip-enter-from,
+  .chip-leave-to {
+    opacity: 0;
+  }
+  .roll-enter-from {
+    transform: translateY(4px);
+  }
+  .roll-leave-to {
+    transform: translateY(-4px);
+  }
+  .icon-swap-enter-from,
+  .icon-swap-leave-to {
+    transform: scale(0.9);
+  }
+  .chip-enter-from,
+  .chip-leave-to {
+    transform: scale(0.95);
+  }
+  .chip-leave-active {
+    position: absolute;
+  }
+  .chip-move {
+    transition: transform var(--transition-duration-base) var(--ease-out-soft);
+  }
+  .slide-next-enter-active,
+  .slide-prev-enter-active {
+    transition:
+      opacity var(--transition-duration-base) var(--ease-out-soft),
+      transform var(--transition-duration-base) var(--ease-out-soft);
+  }
+  .slide-next-leave-active,
+  .slide-prev-leave-active {
+    transition:
+      opacity var(--transition-duration-fast) var(--ease-out-soft),
+      transform var(--transition-duration-fast) var(--ease-out-soft);
+  }
+  .slide-next-enter-from,
+  .slide-prev-leave-to {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  .slide-next-leave-to,
+  .slide-prev-enter-from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+/*
+ * 모바일 하단 고정 버튼 줄(BaseStickyActions): 아이폰 홈 막대(safe-area)만큼 아래 여백을 더한다.
+ * env() 는 index.html 의 viewport-fit=cover 가 있어야 0 이 아닌 값이 된다.
+ */
+@utility pb-safe-bar {
+  padding-bottom: calc(var(--ds-spacing) * 3 + env(safe-area-inset-bottom));
 }

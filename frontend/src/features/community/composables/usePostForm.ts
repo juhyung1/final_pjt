@@ -3,6 +3,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { fieldErrorMap, toApiError } from '@/api/http'
 import { listExperiments } from '@/api/experiments'
 import { listJobRoles } from '@/api/jobRoles'
+import { useBlurValidation } from '@/composables/useBlurValidation'
+import { useDraft } from '@/composables/useDraft'
+import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
+import { useAuthStore } from '@/stores/auth'
+import { draftKey } from '@/utils/draft'
 import {
   DEFAULT_BOARD,
   POST_ERROR_FIELDS,
@@ -49,7 +54,36 @@ export function usePostForm() {
   const isEdit = computed(() => editId.value !== null)
 
   const form = ref<PostForm>(emptyForm())
+  // 작성 중인 글은 sessionStorage 에 임시저장한다(useDraft). 새 글이면 board·experimentId 쿼리별로, 수정이면 글 번호별로 따로 둔다.
+  const auth = useAuthStore()
+  let serverUpdatedAt: number | undefined
+  const draft = useDraft<PostForm>({
+    key: () =>
+      auth.user === null
+        ? null
+        : draftKey(
+            'post',
+            auth.user.id,
+            editId.value ?? `new-${one(route.query.board)}-${one(route.query.experimentId)}`,
+          ),
+    source: () => ({ ...form.value }),
+    apply: (value) => {
+      form.value = { ...value }
+    },
+    serverUpdatedAt: () => serverUpdatedAt,
+  })
   const errors = ref<PostFormErrors>({})
+  // 칸을 벗어나면 그 칸의 오류를 보이고, 오류가 보이는 칸은 고치는 즉시 지운다(composables/useBlurValidation.ts)
+  const validation = useBlurValidation({
+    values: () => ({
+      boardType: form.value.boardType,
+      jobRoleId: form.value.jobRoleId,
+      title: form.value.title,
+      body: form.value.body,
+    }),
+    validate: () => validatePost(form.value),
+    errors,
+  })
   const formError = ref('')
   const saving = ref(false)
 
@@ -114,10 +148,13 @@ export function usePostForm() {
   async function init() {
     const seq = ++initSeq
     const current = () => seq === initSeq
+    // 폼 값을 바꾸기 전에 앞 글의 임시저장을 마무리하고 멈춘다(바뀐 값이 앞 글 칸을 덮어쓰지 않게)
+    draft.stop()
     errors.value = {}
     formError.value = ''
     loadError.value = null
     notEditable.value = false
+    serverUpdatedAt = undefined
     const postId = editId.value
     if (postId === null) {
       loading.value = false
@@ -134,6 +171,7 @@ export function usePostForm() {
         await loadExperiments()
         if (current()) onExperimentChange(experimentId)
       }
+      if (current()) draft.start()
       return
     }
     loading.value = true
@@ -153,6 +191,9 @@ export function usePostForm() {
         body: post.body,
         anonymous: post.anonymous,
       }
+      const updated = Date.parse(post.updatedAt ?? '')
+      serverUpdatedAt = Number.isNaN(updated) ? undefined : updated
+      draft.start()
     } catch (e) {
       if (!current()) return
       const err = toApiError(e)
@@ -175,13 +216,17 @@ export function usePostForm() {
     const mySeq = initSeq
     formError.value = ''
     errors.value = validatePost(form.value)
-    if (Object.keys(errors.value).length) return
+    if (Object.keys(errors.value).length) {
+      void focusFirstInvalid()
+      return
+    }
     saving.value = true
     try {
       const postId = editId.value
       const saved =
         postId !== null ? await updatePost(postId, form.value) : await createPost(form.value)
       if (mySeq !== initSeq) return
+      draft.markSubmitted()
       router.push({ name: 'PostDetail', params: { id: saved.id } })
     } catch (e) {
       if (mySeq !== initSeq) return
@@ -194,6 +239,7 @@ export function usePostForm() {
       else if (err.code === 'POST_NOT_FOUND')
         formError.value = '글을 찾을 수 없어요. 이미 지워졌을 수 있어요.'
       else formError.value = err.message
+      void focusFirstInvalid()
     } finally {
       saving.value = false
     }
@@ -222,6 +268,10 @@ export function usePostForm() {
     roles,
     experimentOptions,
     init,
+    onBlur: validation.onBlur,
+    draftRestored: draft.restored,
+    discardDraft: draft.discard,
+    draftSavedAt: draft.lastSavedAt,
     onExperimentChange,
     submit,
     cancel,

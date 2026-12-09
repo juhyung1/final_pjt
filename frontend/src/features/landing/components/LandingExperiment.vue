@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import { useRevealOnce } from '@/composables/useRevealOnce'
+import { cn } from '@/utils/cn'
 import BaseButton from '@/components/common/BaseButton.vue'
 
 // WF01 "실험 과정 예시": 어두운 면 위에 실험 3단계.
@@ -7,10 +10,13 @@ const STEPS = [
   { no: '02', title: '응답 실행하기', text: '정상·실패·경계 입력을 넣고 결과를 확인해요.' },
   { no: '03', title: '회고 남기기', text: '흥미로웠던 작업과 다시 해보고 싶은 정도를 기록해요.' },
 ]
+
+const root = ref<HTMLElement | null>(null)
+const reveal = useRevealOnce(root)
 </script>
 
 <template>
-  <section id="experiment" class="bg-ink py-18 text-white">
+  <section id="experiment" ref="root" :class="cn('bg-ink py-18 text-white', reveal)">
     <div class="container grid gap-12 lg:grid-cols-2">
       <div class="flex flex-col items-start gap-6">
         <p class="text-sm text-primary-100">실험 예시 · 백엔드</p>

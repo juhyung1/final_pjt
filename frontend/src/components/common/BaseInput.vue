@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, useId, useSlots } from 'vue'
 import { useErrorShake } from '@/composables/useErrorShake'
 import { cn } from '@/utils/cn'
 import { controlClass, describedByIds } from '@/utils/field'
@@ -31,6 +31,7 @@ const {
 const model = defineModel<string | number>({ default: '' })
 
 const id = useId()
+const slots = useSlots()
 const describedBy = computed(() => describedByIds(id, error, hint))
 const { isShaking, onShakeEnd } = useErrorShake(() => error)
 </script>
@@ -41,7 +42,9 @@ const { isShaking, onShakeEnd } = useErrorShake(() => error)
       <input
         :id="id"
         v-model="model"
-        :class="cn(controlClass(Boolean(error) || invalid), suffix && 'pr-9')"
+        :class="
+          cn(controlClass(Boolean(error) || invalid), suffix && 'pr-9', slots.trailing && 'pr-16')
+        "
         :type="type"
         :required="required"
         :aria-invalid="error || invalid ? 'true' : undefined"
@@ -55,6 +58,8 @@ const { isShaking, onShakeEnd } = useErrorShake(() => error)
       >
         {{ suffix }}
       </span>
+      <!-- 입력칸 오른쪽 안에 붙는 버튼 자리(비밀번호 보기 등) -->
+      <slot name="trailing" />
     </div>
   </BaseField>
 </template>

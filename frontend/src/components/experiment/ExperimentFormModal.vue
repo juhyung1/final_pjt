@@ -8,6 +8,7 @@ import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import { useExperimentForm } from '@/features/experiment/composables/useExperimentForm'
 import type { ApiError } from '@/types/api'
+import { submitOnShortcut } from '@/utils/formShortcut'
 import type { Experiment } from '@/types/experiment'
 
 // 실험 계획 입력 모달. 직접 작성(S-13)과 계획 수정(S-14)이 같이 쓴다. 입력값·검사·저장은 useExperimentForm 이 맡는다.
@@ -29,18 +30,27 @@ const open = defineModel<boolean>({ default: false })
 const formId = useId()
 const isEdit = computed(() => props.experiment !== null)
 
-const { form, fieldErrors, formError, formRequestId, submitting, jobRoles, jobRolesError, submit } =
-  useExperimentForm(
-    open,
-    () => ({ experiment: props.experiment, defaultJobRoleId: props.defaultJobRoleId }),
-    {
-      onSaved: (saved) => {
-        emit('saved', saved)
-        open.value = false
-      },
-      onConflict: (error) => emit('conflict', error),
+const {
+  form,
+  fieldErrors,
+  formError,
+  formRequestId,
+  submitting,
+  jobRoles,
+  jobRolesError,
+  onBlur,
+  submit,
+} = useExperimentForm(
+  open,
+  () => ({ experiment: props.experiment, defaultJobRoleId: props.defaultJobRoleId }),
+  {
+    onSaved: (saved) => {
+      emit('saved', saved)
+      open.value = false
     },
-  )
+    onConflict: (error) => emit('conflict', error),
+  },
+)
 </script>
 
 <template>
@@ -65,6 +75,7 @@ const { form, fieldErrors, formError, formRequestId, submitting, jobRoles, jobRo
         label="직무"
         required
         :error="fieldErrors.jobRoleId || jobRolesError"
+        @blur="onBlur('jobRoleId')"
       >
         <option value="">직무를 골라 주세요</option>
         <option v-for="role in jobRoles" :key="role.id" :value="String(role.id)">
@@ -82,8 +93,11 @@ const { form, fieldErrors, formError, formRequestId, submitting, jobRoles, jobRo
         required
         rows="3"
         :maxlength="TASK_MAX"
+        :counter="TASK_MAX"
         :error="fieldErrors.task"
         hint="한 번에 끝낼 수 있게 작게 적어 보세요."
+        @blur="onBlur('task')"
+        @keydown="submitOnShortcut"
       />
       <BaseInput
         v-model="form.budgetMinutes"
@@ -95,12 +109,14 @@ const { form, fieldErrors, formError, formRequestId, submitting, jobRoles, jobRo
         :max="BUDGET_MAX"
         step="5"
         :error="fieldErrors.budgetMinutes"
+        @blur="onBlur('budgetMinutes')"
       />
       <BaseInput
         v-model="form.expectedOutput"
         label="기대 결과물"
         :maxlength="TEXT_MAX"
         :error="fieldErrors.expectedOutput"
+        @blur="onBlur('expectedOutput')"
         hint="예: 동작하는 API 1개"
       />
       <BaseInput
@@ -108,6 +124,7 @@ const { form, fieldErrors, formError, formRequestId, submitting, jobRoles, jobRo
         label="판단 기준"
         :maxlength="TEXT_MAX"
         :error="fieldErrors.criterion"
+        @blur="onBlur('criterion')"
         hint="무엇이 되면 해냈다고 볼지 적어요."
       />
     </form>

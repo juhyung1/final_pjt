@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { normalizeBriefing } from '@/api/analyses'
 import AiStatus from '@/components/ai/AiStatus.vue'
+import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
@@ -75,7 +76,11 @@ function request() {
       v-if="!briefing"
       :status="ai.status.value"
       :error="ai.error.value ?? undefined"
+      feature="BRIEFING"
+      :stages="AI_STAGES.analysis"
+      cancelable
       @retry="ai.retry()"
+      @cancel="ai.cancel()"
     />
 
     <div class="flex flex-wrap items-center gap-3">

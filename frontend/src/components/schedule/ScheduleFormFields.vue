@@ -8,10 +8,12 @@ import {
   SCHEDULE_TYPES,
   postingChoiceLabel,
 } from '@/api/schedules'
+import BaseDatePresets from '@/components/common/BaseDatePresets.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import type { PostingChoice, ScheduleForm } from '@/types/schedule'
+import { submitOnShortcut } from '@/utils/formShortcut'
 
 // S-34 일정 입력창의 칸들(종류·제목·날짜·시각·연결할 공고·메모). 값은 v-model 로 부모(ScheduleFormModal)의 form 을 그대로 고친다.
 interface Props {
@@ -29,11 +31,10 @@ const {
   saving = false,
   fieldErrors = {},
 } = defineProps<Props>()
-const emit = defineEmits<{ (e: 'edit', field: string): void }>()
+const emit = defineEmits<{ (e: 'edit', field: string): void; (e: 'blur', field: string): void }>()
 const form = defineModel<ScheduleForm>({ required: true })
 
 const titleCount = computed(() => form.value.title.trim().length)
-const memoCount = computed(() => form.value.memo.trim().length)
 const postingHint = computed(() => {
   if (choicesLoading) return '공고 목록을 불러오는 중이에요.'
   if (choicesFailed)
@@ -52,6 +53,7 @@ const postingHint = computed(() => {
       :error="fieldErrors.type"
       :disabled="saving"
       @change="emit('edit', 'type')"
+      @blur="emit('blur', 'type')"
     >
       <option value="" disabled>종류를 골라 주세요</option>
       <option v-for="t in SCHEDULE_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
@@ -66,6 +68,7 @@ const postingHint = computed(() => {
       :error="fieldErrors.title"
       :disabled="saving"
       @input="emit('edit', 'title')"
+      @blur="emit('blur', 'title')"
     />
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -79,6 +82,7 @@ const postingHint = computed(() => {
         :error="fieldErrors.scheduleDate"
         :disabled="saving"
         @input="emit('edit', 'scheduleDate')"
+        @blur="emit('blur', 'scheduleDate')"
       />
       <BaseInput
         v-model="form.scheduleTime"
@@ -88,8 +92,20 @@ const postingHint = computed(() => {
         :error="fieldErrors.scheduleTime"
         :disabled="saving"
         @input="emit('edit', 'scheduleTime')"
+        @blur="emit('blur', 'scheduleTime')"
       />
     </div>
+    <BaseDatePresets
+      kind="single"
+      label="날짜 빠른 선택"
+      :disabled="saving"
+      @pick="
+        (date) => {
+          form.scheduleDate = date
+          emit('edit', 'scheduleDate')
+        }
+      "
+    />
 
     <BaseSelect
       v-model="form.postingId"
@@ -110,10 +126,12 @@ const postingHint = computed(() => {
       label="메모 (선택)"
       rows="4"
       :maxlength="SCHEDULE_MEMO_MAX"
-      :hint="`${memoCount} / ${SCHEDULE_MEMO_MAX}자`"
+      :counter="SCHEDULE_MEMO_MAX"
       :error="fieldErrors.memo"
       :disabled="saving"
       @input="emit('edit', 'memo')"
+      @blur="emit('blur', 'memo')"
+      @keydown="submitOnShortcut"
     />
   </div>
 </template>

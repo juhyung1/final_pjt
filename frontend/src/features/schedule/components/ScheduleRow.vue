@@ -10,9 +10,10 @@ import type { Schedule } from '@/types/schedule'
 interface Props {
   item: Schedule
   past?: boolean
+  isNew?: boolean // 방금 만든 일정이면 바탕이 1초 동안 연한 파랑에서 돌아온다
 }
 
-const { item, past = false } = defineProps<Props>()
+const { item, past = false, isNew = false } = defineProps<Props>()
 defineEmits<{ (e: 'edit', item: Schedule): void; (e: 'remove', item: Schedule): void }>()
 
 const TONES = { DEADLINE: 'danger', INTERVIEW: 'notice' } as const
@@ -34,6 +35,7 @@ const sub = computed(() =>
     :class="[
       'flex items-center gap-4 rounded-lg border border-line-card bg-surface p-4',
       past && 'opacity-70',
+      isNew && 'animate-highlight',
     ]"
   >
     <div class="flex w-14 shrink-0 flex-col items-center">

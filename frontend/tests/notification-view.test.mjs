@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   formatNotificationTime,
   groupNotifications,
+  readDividerId,
   notificationKind,
   notificationPeriod,
   notificationTarget,
@@ -24,9 +25,10 @@ test('시간 표시는 방금·분·시간·어제·날짜 순이다', () => {
   assert.equal(formatNotificationTime(ago(4 * DAY), NOW), '12월 2일')
 })
 
-test('날짜 구간은 오늘·이번 주(7일 미만)·이전이다', () => {
+test('날짜 구간은 오늘·어제·이번 주(2~6일 전)·이전이다', () => {
   assert.equal(notificationPeriod(ago(HOUR), NOW), '오늘')
-  assert.equal(notificationPeriod(ago(DAY), NOW), '이번 주')
+  assert.equal(notificationPeriod(ago(DAY), NOW), '어제')
+  assert.equal(notificationPeriod(ago(2 * DAY), NOW), '이번 주')
   assert.equal(notificationPeriod(ago(6 * DAY), NOW), '이번 주')
   assert.equal(notificationPeriod(ago(7 * DAY), NOW), '이전')
 })
@@ -163,4 +165,27 @@ test('벨 배지는 0 이면 없고 99 를 넘으면 99+ 이다', () => {
   assert.equal(unreadBadgeText(2), '2')
   assert.equal(unreadBadgeText(99), '99')
   assert.equal(unreadBadgeText(120), '99+')
+})
+
+test('묶기는 어제 구간도 따로 만든다', () => {
+  const items = [
+    { id: 1, createdAt: ago(HOUR) },
+    { id: 2, createdAt: ago(DAY) },
+    { id: 3, createdAt: ago(3 * DAY) },
+  ]
+  assert.deepEqual(
+    groupNotifications(items, NOW).map((g) => g.period),
+    ['오늘', '어제', '이번 주'],
+  )
+})
+
+test('읽음 구분선: 안 읽은 알림 뒤에 처음 나오는 읽은 알림 앞에만 둔다', () => {
+  const unread = (id) => ({ id, readAt: null })
+  const read = (id) => ({ id, readAt: '2026-12-06T00:00:00' })
+  assert.equal(readDividerId([unread(1), unread(2), read(3), read(4)]), 3)
+  assert.equal(readDividerId([unread(1), read(2), unread(3), read(4)]), 2)
+  assert.equal(readDividerId([unread(1), unread(2)]), null)
+  assert.equal(readDividerId([read(1), read(2)]), null)
+  assert.equal(readDividerId([read(1), unread(2)]), null)
+  assert.equal(readDividerId([]), null)
 })

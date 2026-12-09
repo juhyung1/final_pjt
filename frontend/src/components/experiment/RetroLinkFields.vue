@@ -14,7 +14,7 @@ interface Props {
 
 const MAX_LINKS = 5
 const { fieldErrors, disabled = false } = defineProps<Props>()
-defineEmits<{ (e: 'edit', field: string): void }>()
+defineEmits<{ (e: 'edit', field: string): void; (e: 'blur', field: string): void }>()
 const form = defineModel<RetroFormValues>({ required: true })
 
 function addLink() {
@@ -37,6 +37,7 @@ function removeLink(index: number) {
       :error="fieldErrors.outputLink"
       :disabled="disabled"
       @input="$emit('edit', 'outputLink')"
+      @blur="$emit('blur', 'outputLink')"
     />
     <div v-for="(_, index) in form.extraLinks" :key="index" class="flex items-start gap-2">
       <BaseInput
@@ -50,6 +51,7 @@ function removeLink(index: number) {
         :error="fieldErrors[`extraLinks.${index}`]"
         :disabled="disabled"
         @input="$emit('edit', `extraLinks.${index}`)"
+        @blur="$emit('blur', `extraLinks.${index}`)"
       />
       <BaseButton variant="ghost" :disabled="disabled" @click="removeLink(index)">삭제</BaseButton>
     </div>

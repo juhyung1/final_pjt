@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import { useRevealOnce } from '@/composables/useRevealOnce'
+import { cn } from '@/utils/cn'
 import BaseButton from '@/components/common/BaseButton.vue'
 import logo from '@/assets/brand/fitroute-logo.svg'
+
+const root = ref<HTMLElement | null>(null)
+const reveal = useRevealOnce(root)
 </script>
 
 <template>
-  <section class="container pb-14">
+  <section ref="root" :class="cn('container pb-14', reveal)">
     <div class="flex flex-col items-start gap-5 rounded-modal bg-primary-50 p-8">
       <h2 class="font-heading text-landing-sm tracking-tighter text-ink">
         내가 해본 일 하나로 시작하세요

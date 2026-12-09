@@ -57,7 +57,9 @@ const { tab, items, page, total, totalPages, loading, busy, error, editOpen, del
         <BaseButton variant="secondary" size="sm" @click="scraps.load">다시 시도</BaseButton>
       </p>
       <BaseSkeletonList v-if="loading" :count="3" item-class="h-28" />
-      <BaseEmpty v-else-if="!items.length && !error" message="저장한 공고가 없어요." />
+      <BaseEmpty v-else-if="!items.length && !error" message="저장한 공고가 없어요.">
+        <BaseButton to="/postings">공고 둘러보기</BaseButton>
+      </BaseEmpty>
       <template v-else>
         <ul class="flex flex-col gap-3.5">
           <li v-for="item in items" :key="item.id">

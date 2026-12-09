@@ -14,8 +14,13 @@ import {
   validateQuestions,
 } from '@/api/coverLetter'
 import { useAiJob } from '@/composables/useAiJob'
+import { useDraft } from '@/composables/useDraft'
+import { useAuthStore } from '@/stores/auth'
+import { draftKey } from '@/utils/draft'
+import { requirementTerms } from '@/utils/highlightTerms'
 import { experienceTitle } from '@/utils/experienceTitle'
 import {
+  coverDraftAction,
   coverJobKind,
   coverResultLimit,
   coverResultQuestion,
@@ -56,6 +61,34 @@ export function useCoverWorkspace(
   const excluded = ref<number[]>([])
   const copied = ref<'' | 'done' | 'failed'>('')
 
+  // 쓰던 문항·글·뺀 경험은 sessionStorage 에 임시저장한다(useDraft). 공고별로 따로 두고, 알림으로 연 작업(aiJobId)이 있으면 쓰지 않는다.
+  // 이 화면은 서버에 저장하는 폼이 아니라(AI 초안·첨삭 요청) 제출 성공 시점이 없으므로 지우는 것은 사용자의 "버리기"뿐이다.
+  const auth = useAuthStore()
+  const draftState = useDraft<{
+    question: string
+    limit: number
+    text: string
+    excluded: number[]
+  }>({
+    key: () =>
+      auth.user === null || aiJobId.value !== ''
+        ? null
+        : draftKey('cover', auth.user.id, postingId.value),
+    source: () => ({
+      question: question.value,
+      limit: limit.value,
+      text: text.value,
+      excluded: [...excluded.value],
+    }),
+    apply: (value) => {
+      question.value = value.question
+      limit.value = value.limit
+      text.value = value.text
+      excluded.value = [...value.excluded]
+    },
+    guard: false,
+  })
+
   const draftJob = useAiJob<RawCoverDraft>()
   const reviewJob = useAiJob<RawCoverReview>()
   const draftBusy = computed(() => ['pending', 'running'].includes(draftJob.status.value))
@@ -91,6 +124,7 @@ export function useCoverWorkspace(
   }
 
   onMounted(async () => {
+    draftState.start()
     openNotified()
     try {
       const page = await listExperiences({ page: 0, size: EXPERIENCE_CHOICES })
@@ -101,15 +135,22 @@ export function useCoverWorkspace(
   })
 
   watch(postingId, () => {
+    // 글을 비우기 전에 앞 공고의 임시저장을 마무리하고 멈춘다(start() 는 예약된 저장을 버리고 키만 바꾼다)
+    draftState.stop()
     openSeq++
     draftJob.cancel()
     reviewJob.cancel()
     text.value = ''
+    draftState.start()
   })
   // 같은 화면에서 다른 알림을 눌러 작업이 바뀌면 이전 작업의 결과와 입력(문항·내 글)을 비운 뒤 새 작업을 읽는다.
   // 결과 watcher 는 문항이 비었을 때만 채우므로 먼저 비워 두지 않으면 새 결과가 이전 문항 아래 붙는다.
   // 알림 쿼리가 사라지면(일반 진입) 같은 공고라서 입력은 두고 작업 결과만 비운다.
   watch(aiJobId, (next, previous) => {
+    // useDraft 는 키를 start() 때만 정해 두므로 알림 결과로 입력이 바뀌기 전에 일반 임시저장을 마무리하고 멈춘다.
+    // 알림이 사라지면 키를 다시 정해 일반 임시저장을 이어 간다.
+    const action = coverDraftAction(previous, next)
+    if (action === 'stop') draftState.stop()
     openSeq++
     draftJob.cancel()
     reviewJob.cancel()
@@ -120,6 +161,7 @@ export function useCoverWorkspace(
       formError.value = ''
       copied.value = ''
     }
+    if (action === 'start') draftState.start()
     openNotified()
   })
 
@@ -146,6 +188,13 @@ export function useCoverWorkspace(
   )
   const hasUngrounded = computed(
     () => draft.value?.answers[0]?.paragraphs.some((p) => !p.grounded) ?? false,
+  )
+  // 굵게 할 이름: AI 가 문단에 연결한 요구 역량과 첨삭이 짚은 빠진 역량(화면이 이미 가진 값만 쓴다).
+  const resultTerms = computed(() =>
+    requirementTerms([
+      ...(draft.value?.answers.flatMap((a) => a.paragraphs.flatMap((p) => p.requirements)) ?? []),
+      ...(review.value?.missing ?? []),
+    ]),
   )
   const claims = computed(() => review.value?.answers[0]?.claims ?? [])
   const suggestions = computed(() => review.value?.answers[0]?.suggestions ?? [])
@@ -207,6 +256,9 @@ export function useCoverWorkspace(
     choices,
     excluded,
     copied,
+    draftRestored: draftState.restored,
+    discardDraft: draftState.discard,
+    draftSavedAt: draftState.lastSavedAt,
     draftJob,
     reviewJob,
     draftBusy,
@@ -214,6 +266,7 @@ export function useCoverWorkspace(
     draft,
     claims,
     suggestions,
+    resultTerms,
     hasUngrounded,
     toggleExperience,
     requestDraft: (fresh = false) => start(false, fresh),

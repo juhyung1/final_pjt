@@ -17,7 +17,7 @@ interface CheckinFormSource {
 export function useCheckinForm(
   open: Ref<boolean>,
   source: () => CheckinFormSource,
-  onSaved: () => void,
+  onSaved: (createdId?: number) => void,
 ) {
   const roles = ref<JobRoleOption[]>([])
   const reason = ref<CheckinReason | null>(null)
@@ -73,10 +73,11 @@ export function useCheckinForm(
       difficulty: difficulty.value.trim() || null,
     }
     try {
+      let createdId: number | undefined
       if (checkin) await updateCheckin(checkin.id, payload)
-      else await createCheckin(payload)
+      else createdId = (await createCheckin(payload)).id
       open.value = false
-      onSaved()
+      onSaved(createdId)
     } catch (e) {
       error.value = toApiError(e).message
     } finally {

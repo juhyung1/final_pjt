@@ -105,7 +105,8 @@ test('로그인이 필요한 화면 표시는 그대로다', () => {
     assert.equal(byName[name].meta?.auth, true, name)
   }
   assert.equal(byName.PostDetail.meta, undefined)
-  assert.equal(byName.CommunityList.meta, undefined)
+  // 목록 화면은 누구나 볼 수 있다(meta.auth 없음). backToTop 같은 표시용 meta 는 있어도 된다.
+  assert.equal(byName.CommunityList.meta?.auth, undefined)
 })
 
 test('챌린지는 커뮤니티 메뉴가 아니라 실험실 메뉴에서 강조된다', () => {

@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { MAX_QUESTION_CHARS } from '@/api/coverLetter'
 import { listPostingChoices } from '@/api/schedules'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
+import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import { coverSourceLink } from '@/features/posting/coverSourceLink'
 import type { PostingChoice } from '@/types/schedule'
 import type { HelperRef } from '@/types/posting'
 import { cn } from '@/utils/cn'
+import { submitOnShortcut } from '@/utils/formShortcut'
 import BaseCard from '@/components/common/BaseCard.vue'
 
 // S-35 왼쪽 입력 카드(너비 340, 안쪽 24): 지원 공고(고르면 그 공고의 자소서 화면으로) · 공고 원문 보기(http(s) 주소일 때만) · 문항 · 사용할 경험(눌러서 빼고 "되돌리기") · 초안 만들기.
@@ -71,7 +74,9 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
       rows="4"
       placeholder="지원 동기와 직무 역량을 구체적인 경험과 함께 작성해 주세요."
       :hint="`글자 수 제한 ${limit}자`"
+      :counter="MAX_QUESTION_CHARS"
       :error="error"
+      @keydown="submitOnShortcut"
     />
 
     <fieldset v-if="choices.length" class="flex min-w-0 flex-col gap-2 border-0 p-0">
@@ -102,13 +107,10 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
       </ul>
     </fieldset>
 
-    <BaseButton
-      type="submit"
-      size="md"
-      class="self-start"
-      :loading="isBusy"
-      loading-text="초안 만드는 중…"
-      >초안 만들기</BaseButton
-    >
+    <BaseStickyActions class="justify-start">
+      <BaseButton type="submit" size="md" :loading="isBusy" loading-text="초안 만드는 중…"
+        >초안 만들기</BaseButton
+      >
+    </BaseStickyActions>
   </BaseCard>
 </template>

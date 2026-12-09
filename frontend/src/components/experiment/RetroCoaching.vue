@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import AiStatus from '@/components/ai/AiStatus.vue'
+import { AI_STAGES } from '@/utils/aiWaitStages'
+import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BaseCopyButton from '@/components/common/BaseCopyButton.vue'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import type { Coaching, CoachingEvidence } from '@/types/experiment'
 
@@ -15,7 +18,7 @@ interface Props {
 }
 
 defineProps<Props>()
-defineEmits<{ (e: 'retry'): void }>()
+defineEmits<{ (e: 'retry'): void; (e: 'restart'): void; (e: 'cancel'): void }>()
 
 const EVIDENCE_LABELS: Record<string, string> = { EXP: '경험', RETRO: '회고', CHK: '체크인' }
 
@@ -37,9 +40,23 @@ const BOX_TITLE = 'm-0 font-bold text-primary-800'
         <BaseChip v-if="coaching" tone="success" class="ml-auto">AI 분석이 끝났어요.</BaseChip>
       </div>
     </template>
-    <AiStatus v-if="!coaching" :status="status" :error="error" @retry="$emit('retry')">
+    <AiStatus
+      v-if="!coaching"
+      :status="status"
+      :error="error"
+      feature="RETRO"
+      :stages="AI_STAGES.retro"
+      cancelable
+      @retry="$emit('retry')"
+      @cancel="$emit('cancel')"
+    >
       회고는 이미 저장됐어요. 코칭만 다시 시도해 볼 수 있어요.
     </AiStatus>
+    <!-- 대기를 취소하면 상태가 idle 로 돌아가 AiStatus 가 비므로, 코칭을 다시 받을 길을 따로 둔다 -->
+    <div v-if="!coaching && status === 'idle'" class="flex flex-col items-start gap-2">
+      <p class="m-0 text-label text-ink-soft">코칭 요청을 멈췄어요. 회고는 이미 저장돼 있어요.</p>
+      <BaseButton variant="secondary" size="sm" @click="$emit('restart')">코칭 다시 받기</BaseButton>
+    </div>
 
     <template v-if="coaching">
       <p v-if="coaching.summary" class="m-0 text-label text-ink wrap-anywhere">
@@ -81,7 +98,13 @@ const BOX_TITLE = 'm-0 font-bold text-primary-800'
         :class="[BOX, 'bg-surface-soft']"
         aria-labelledby="coach-next"
       >
-        <h3 id="coach-next" :class="BOX_TITLE">다음 행동</h3>
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="coach-next" :class="BOX_TITLE">다음 행동</h3>
+          <BaseCopyButton
+            :text="coaching.nextActions.map((a) => `· ${a}`).join('\n')"
+            aria-label="다음 행동 복사"
+          />
+        </div>
         <p v-for="(action, index) in coaching.nextActions" :key="index" class="m-0 wrap-anywhere">
           · {{ action }}
         </p>

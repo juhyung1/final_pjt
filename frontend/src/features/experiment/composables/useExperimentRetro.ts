@@ -8,6 +8,11 @@ import {
   validateRetrospective,
 } from '@/api/experiments'
 import { useAiJob } from '@/composables/useAiJob'
+import { useDraft } from '@/composables/useDraft'
+import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
+import { useAuthStore } from '@/stores/auth'
+import { draftKey } from '@/utils/draft'
+import { applyBlurError } from '@/utils/fieldValidation'
 import { isRetroJobOf, retroEntry } from '../retroEntry'
 import type { RetroFormValues } from '../types/view'
 import type { ApiError } from '@/types/api'
@@ -52,6 +57,16 @@ export function useExperimentRetro() {
   const conflict = ref('') // 저장하려는데 이미 진행 중이 아니라고 한 경우(409) 문구
   const viewOnly = ref(false) // 알림으로 들어온 완료 실험: 폼 없이 저장된 코칭 결과만 본다
 
+  // 쓰던 회고는 sessionStorage 에 임시저장한다(useDraft). 실험 번호별로 따로 두고, 저장에 성공하면 지운다.
+  const auth = useAuthStore()
+  const draft = useDraft<RetroFormValues>({
+    key: () => (auth.user === null ? null : draftKey('retro', auth.user.id, id.value)),
+    source: () => ({ ...form, extraLinks: [...form.extraLinks] }),
+    apply: (value) => {
+      Object.assign(form, value, { extraLinks: [...value.extraLinks] })
+    },
+  })
+
   let requestSeq = 0
   async function load() {
     const seq = ++requestSeq
@@ -76,6 +91,7 @@ export function useExperimentRetro() {
         return
       }
       experiment.value = data
+      draft.start()
     } catch (e) {
       if (seq !== requestSeq) return
       const err = toApiError(e)
@@ -107,6 +123,8 @@ export function useExperimentRetro() {
     [id, aiJobId],
     () => {
       if (route.name !== 'ExperimentRetro') return
+      // 폼을 비우기 전에 앞 실험의 임시저장을 마무리하고 멈춘다(비워진 값이 앞 칸을 덮어쓰지 않게)
+      draft.stop()
       Object.assign(form, emptyForm())
       fieldErrors.value = {}
       formError.value = ''
@@ -125,6 +143,12 @@ export function useExperimentRetro() {
     if (fieldErrors.value[field]) fieldErrors.value = { ...fieldErrors.value, [field]: '' }
   }
 
+  // 칸을 벗어나면(blur) 그 칸만 검사해 오류를 보인다. 오류가 보이는 칸은 입력하는 즉시 지워진다(clearError).
+  function validateField(field: string) {
+    const fresh = fieldErrorMap(validateRetrospective(form))
+    fieldErrors.value = applyBlurError(fieldErrors.value, fresh, field)
+  }
+
   async function save() {
     if (saving.value || saved.value || !experiment.value) return
     formError.value = ''
@@ -133,6 +157,7 @@ export function useExperimentRetro() {
     if (problems.length) {
       fieldErrors.value = fieldErrorMap(problems)
       formError.value = '입력한 내용을 확인해 주세요.'
+      void focusFirstInvalid()
       return
     }
     fieldErrors.value = {}
@@ -144,6 +169,7 @@ export function useExperimentRetro() {
       if (String(targetId) !== id.value) return
       experiment.value = next
       saved.value = true
+      draft.markSubmitted()
       requestCoaching()
     } catch (e) {
       if (String(targetId) !== id.value) return
@@ -161,6 +187,7 @@ export function useExperimentRetro() {
         if (recovered) {
           experiment.value = recovered
           saved.value = true
+          draft.markSubmitted()
           requestCoaching()
         } else {
           conflict.value = err.message
@@ -173,6 +200,7 @@ export function useExperimentRetro() {
           err.status === 400 && err.fieldErrors.length && loose.length === 0
             ? '입력한 내용을 확인해 주세요.'
             : [err.message, ...loose.map((f) => f.reason)].join(' ')
+        void focusFirstInvalid()
       }
     } finally {
       saving.value = false
@@ -218,6 +246,7 @@ export function useExperimentRetro() {
     id,
     ai,
     aiError,
+    requestCoaching,
     coaching,
     experiment,
     loading,
@@ -230,8 +259,12 @@ export function useExperimentRetro() {
     saved,
     conflict,
     viewOnly,
+    draftRestored: draft.restored,
+    discardDraft: draft.discard,
+    draftSavedAt: draft.lastSavedAt,
     load,
     save,
     clearError,
+    validateField,
   }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { monthTitle, monthWeeks } from '@/utils/calendar'
 import { cn } from '@/utils/cn'
 import type { CalendarMark } from '@/types/common'
@@ -22,6 +22,16 @@ const selected = defineModel<string>('selected', { default: '' })
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
 const MAX_MARKS = 2
 const weeks = computed(() => monthWeeks(month))
+
+// 달이 바뀌면 날짜 칸이 진행 방향으로 8px 밀리며 바뀐다(다음 달은 오른쪽에서, 이전 달은 왼쪽에서). 'YYYY-MM' 은 문자열 비교가 곧 시간순이다.
+// watch 는 화면을 다시 그리기 전에 돌아서 이 방향이 새 달이 들어오는 전환에 이미 반영돼 있다.
+const direction = ref<'next' | 'prev'>('next')
+watch(
+  () => month,
+  (now, before) => {
+    direction.value = now >= before ? 'next' : 'prev'
+  },
+)
 
 const CHIP_TONES = {
   danger: 'bg-danger-50 text-danger-700',
@@ -56,52 +66,54 @@ const DOT_TONES = {
       </span>
     </div>
 
-    <div class="flex flex-col gap-1" role="grid" :aria-label="monthTitle(month)">
-      <div v-for="(week, w) in weeks" :key="w" class="grid grid-cols-7 gap-1" role="row">
-        <template v-for="(date, d) in week" :key="d">
-          <span v-if="!date" class="h-21" role="gridcell" />
-          <button
-            v-else
-            type="button"
-            role="gridcell"
-            :class="
-              cn(
-                'flex h-21 min-w-0 cursor-pointer flex-col items-stretch gap-1 overflow-hidden rounded-md border p-2 text-left transition-colors duration-fast ease-out-soft',
-                selected === date
-                  ? 'border-primary-600 bg-primary-50'
-                  : 'border-border bg-surface hover:bg-neutral-50',
-              )
-            "
-            :aria-pressed="selected === date"
-            :aria-label="`${monthTitle(month)} ${Number(date.slice(8))}일${marks[date]?.length ? ', ' + marks[date].map((m) => m.text).join(', ') : ''}`"
-            @click="selected = date"
-          >
-            <span
+    <Transition :name="`slide-${direction}`" mode="out-in">
+      <div :key="month" class="flex flex-col gap-1" role="grid" :aria-label="monthTitle(month)">
+        <div v-for="(week, w) in weeks" :key="w" class="grid grid-cols-7 gap-1" role="row">
+          <template v-for="(date, d) in week" :key="d">
+            <span v-if="!date" class="h-21" role="gridcell" />
+            <button
+              v-else
+              type="button"
+              role="gridcell"
               :class="
                 cn(
-                  'text-sm',
-                  selected === date ? 'font-bold text-primary-700' : 'font-semibold text-text',
+                  'flex h-21 min-w-0 cursor-pointer flex-col items-stretch gap-1 overflow-hidden rounded-md border p-2 text-left transition-colors duration-fast ease-out-soft',
+                  selected === date
+                    ? 'border-primary-600 bg-primary-50'
+                    : 'border-border bg-surface hover:bg-neutral-50',
                 )
               "
+              :aria-pressed="selected === date"
+              :aria-label="`${monthTitle(month)} ${Number(date.slice(8))}일${marks[date]?.length ? ', ' + marks[date].map((m) => m.text).join(', ') : ''}`"
+              @click="selected = date"
             >
-              {{ Number(date.slice(8)) }}
-            </span>
-            <span
-              v-for="mark in (marks[date] ?? []).slice(0, MAX_MARKS)"
-              :key="mark.text"
-              :class="
-                cn(
-                  'truncate rounded-sm px-1.5 py-0.5 text-micro font-semibold',
-                  CHIP_TONES[mark.tone],
-                )
-              "
-            >
-              {{ mark.text }}
-            </span>
-          </button>
-        </template>
+              <span
+                :class="
+                  cn(
+                    'text-sm',
+                    selected === date ? 'font-bold text-primary-700' : 'font-semibold text-text',
+                  )
+                "
+              >
+                {{ Number(date.slice(8)) }}
+              </span>
+              <span
+                v-for="mark in (marks[date] ?? []).slice(0, MAX_MARKS)"
+                :key="mark.text"
+                :class="
+                  cn(
+                    'truncate rounded-sm px-1.5 py-0.5 text-micro font-semibold',
+                    CHIP_TONES[mark.tone],
+                  )
+                "
+              >
+                {{ mark.text }}
+              </span>
+            </button>
+          </template>
+        </div>
       </div>
-    </div>
+    </Transition>
 
     <ul v-if="legend.length" class="flex flex-wrap items-center gap-4">
       <li

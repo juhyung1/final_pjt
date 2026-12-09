@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import DraftNotice from '@/components/common/DraftNotice.vue'
+import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
@@ -11,12 +13,18 @@ import CoverReviewPanel from '@/components/posting/CoverReviewPanel.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useCoverPage } from '@/features/posting/composables/useCoverPage'
 import { useCoverWorkspace } from '@/features/posting/composables/useCoverWorkspace'
+import { requirementTerms } from '@/utils/highlightTerms'
 
 // S-35 자기소개서 초안·첨삭(Figma 프레임 이름은 S-32): 왼쪽 입력 · 가운데 초안 · 오른쪽 첨삭 세 칸. 공고는 useCoverPage, AI 요청과 결과는 useCoverWorkspace 가 맡는다.
 const router = useRouter()
 const page = useCoverPage()
 const { postingId, posting, loading, loadError, hasRequirements, aiJobId } = page
 const work = useCoverWorkspace(postingId, aiJobId, page.alignTab)
+// 첨삭 글에서 굵게 할 이름: 공고의 요구 역량 + AI 결과가 가리킨 역량.
+const terms = computed(() => [
+  ...requirementTerms(posting.value?.requirements ?? []),
+  ...work.resultTerms.value,
+])
 const label = computed(() =>
   posting.value ? `${posting.value.company} · ${posting.value.title}` : '',
 )
@@ -57,6 +65,9 @@ const label = computed(() =>
         요구 역량을 검수하고 있는 공고라 아직 쓸 수 없어요.
       </p>
 
+      <DraftNotice v-if="work.draftRestored.value" @discard="work.discardDraft" />
+      <DraftSavedStatus class="self-end" :saved-at="work.draftSavedAt.value" />
+
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
         <CoverInputPanel
           v-model:question="work.question.value"
@@ -86,6 +97,7 @@ const label = computed(() =>
           @review="work.requestReview()"
           @regenerate="work.requestDraft(true)"
           @retry="work.draftJob.retry()"
+          @cancel="work.draftJob.cancel()"
           @copy="work.copy"
         />
         <CoverReviewPanel
@@ -94,7 +106,9 @@ const label = computed(() =>
           :status="work.reviewJob.status.value"
           :status-error="work.statusError(work.reviewJob)"
           :blocking="work.blockingOf(work.reviewJob)"
+          :terms="terms"
           @retry="work.reviewJob.retry()"
+          @cancel="work.reviewJob.cancel()"
         />
       </div>
     </template>

@@ -1,13 +1,19 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import { useRevealOnce } from '@/composables/useRevealOnce'
+import { cn } from '@/utils/cn'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { WIDE_MAP } from '../mapData'
 import LandingMap from './LandingMap.vue'
 
 // WF01 "기록에서 분석까지": 경험 기록 서식 예시와 직무 지도 설명 두 덩어리.
+
+const root = ref<HTMLElement | null>(null)
+const reveal = useRevealOnce(root)
 </script>
 
 <template>
-  <section id="how" class="mt-16 bg-surface-soft py-14">
+  <section id="how" ref="root" :class="cn('mt-16 bg-surface-soft py-14', reveal)">
     <div class="container flex flex-col gap-14">
       <div class="grid items-start gap-12 lg:grid-cols-2">
         <div class="flex flex-col gap-8">

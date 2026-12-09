@@ -1,0 +1,65 @@
+import type { RouterScrollBehavior } from 'vue-router'
+import {
+  ROUTE_READY_TIMEOUT,
+  SCROLL_RESTORE_TIMEOUT,
+  canScrollTo,
+  scrollPlan,
+} from '@/utils/scrollRestore'
+
+// 화면 전환(AppLayout 의 RouterView 페이드)이 끝났다는 신호. 이동이 시작될 때마다 새로 만든다.
+let ready: Promise<void> = Promise.resolve()
+let markReady: () => void = () => {}
+
+/** 이동이 시작될 때(router.beforeEach) 부른다. */
+export function armRouteReady() {
+  ready = new Promise<void>((resolve) => {
+    markReady = resolve
+  })
+}
+
+/** 새 화면의 들어오는 전환이 끝났을 때(AppLayout <Transition @after-enter>) 부른다. */
+export function signalRouteReady() {
+  markReady()
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** 문서가 top 까지 스크롤될 만큼 길어지길 기다린다(스켈레톤 → 내용). 시간이 넘으면 그냥 돌아간다. */
+function waitForHeight(top: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const startedAt = performance.now()
+    const check = () => {
+      if (
+        canScrollTo(document.documentElement.scrollHeight, window.innerHeight, top) ||
+        performance.now() - startedAt > SCROLL_RESTORE_TIMEOUT
+      ) {
+        resolve()
+        return
+      }
+      requestAnimationFrame(check)
+    }
+    check()
+  })
+}
+
+function headerOffset(): number {
+  const header = document.querySelector('header')
+  return (header?.getBoundingClientRect().height ?? 0) + 8
+}
+
+/**
+ * 이동 뒤 스크롤 규칙(scrollPlan). 뒤로·앞으로 가기는 화면 전환과 비동기 내용이 자리 잡은 뒤에 저장된 위치로 돌아가고,
+ * #해시 는 상단바(sticky) 높이만큼 비켜 그 요소로 가며, 같은 화면의 쿼리 변경은 스크롤을 두고, 새 화면은 맨 위로 간다.
+ */
+export const scrollBehavior: RouterScrollBehavior = async (to, from, savedPosition) => {
+  const plan = scrollPlan(to.path, from.path, to.hash, savedPosition !== null)
+  if (plan === 'keep') return false
+  if (plan === 'top') return { left: 0, top: 0 }
+  if (plan === 'hash') {
+    await Promise.race([ready, sleep(ROUTE_READY_TIMEOUT)])
+    return { el: to.hash, top: headerOffset() }
+  }
+  await Promise.race([ready, sleep(ROUTE_READY_TIMEOUT)])
+  await waitForHeight(savedPosition?.top ?? 0)
+  return savedPosition ?? false
+}

@@ -178,14 +178,15 @@ export function formatNotificationTime(createdAt: string, now: Date = new Date()
   return `${created.getMonth() + 1}월 ${created.getDate()}일`
 }
 
-/** 오늘(같은 날) · 이번 주(오늘 포함 7일 이내) · 이전 */
+/** 오늘(같은 날) · 어제(달력상 하루 전) · 이번 주(2~6일 전) · 이전(7일 이상) */
 export function notificationPeriod(createdAt: string, now: Date = new Date()): NotificationPeriod {
   const days = (startOfDay(now) - startOfDay(new Date(createdAt))) / (24 * HOUR)
   if (days < 1) return '오늘'
+  if (days < 2) return '어제'
   return days < 7 ? '이번 주' : '이전'
 }
 
-const PERIODS: NotificationPeriod[] = ['오늘', '이번 주', '이전']
+const PERIODS: NotificationPeriod[] = ['오늘', '어제', '이번 주', '이전']
 
 /** 최신순 목록을 구간별로 묶는다. 빈 구간은 뺀다. */
 export function groupNotifications(
@@ -196,6 +197,19 @@ export function groupNotifications(
     period,
     items: items.filter((item) => notificationPeriod(item.createdAt, now) === period),
   })).filter((group) => group.items.length > 0)
+}
+
+/**
+ * 목록 안에서 "여기까지 읽었어요" 구분선을 넣을 자리: 앞에 안 읽은 알림이 하나 이상 있고 처음으로 나오는 읽은 알림의 id.
+ * 전부 안 읽었거나 전부 읽었거나 읽은 알림이 맨 앞부터면(안 읽은 것이 없으면) 구분선이 필요 없어 null 이다. 목록은 최신순이다.
+ */
+export function readDividerId(items: Pick<NotificationItem, 'id' | 'readAt'>[]): number | null {
+  let hasUnread = false
+  for (const item of items) {
+    if (item.readAt === null) hasUnread = true
+    else if (hasUnread) return item.id
+  }
+  return null
 }
 
 /** 벨 배지 글자. 0 이면 배지를 그리지 않는다(빈 문자열). 99 를 넘으면 "99+". */

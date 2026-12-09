@@ -1,4 +1,6 @@
 <script setup lang="ts" generic="T extends string | number">
+import { ref } from 'vue'
+import { useTabIndicator } from '@/composables/useTabIndicator'
 import { cn } from '@/utils/cn'
 import type { Option } from '@/types/common'
 
@@ -12,14 +14,29 @@ interface Props {
 
 const { size = 'md' } = defineProps<Props>()
 const model = defineModel<T>({ required: true })
+
+// 고른 칸의 바탕은 칸마다 칠하지 않고 막대 하나(useTabIndicator)가 칸 사이를 미끄러진다.
+const root = ref<HTMLElement | null>(null)
+const { style: indicatorStyle, isAnimated } = useTabIndicator(root, () => model.value)
 </script>
 
 <template>
   <div
-    class="inline-flex self-start overflow-hidden rounded-md border border-line"
+    ref="root"
+    class="relative inline-flex self-start overflow-hidden rounded-md border border-line"
     role="group"
     :aria-label="label"
   >
+    <span
+      aria-hidden="true"
+      :class="
+        cn(
+          'pointer-events-none absolute top-0 left-0 bg-primary-600',
+          isAnimated && 'transition-indicator',
+        )
+      "
+      :style="indicatorStyle"
+    />
     <button
       v-for="option in options"
       :key="option.value"
@@ -27,15 +44,16 @@ const model = defineModel<T>({ required: true })
       :disabled="option.disabled"
       :class="
         cn(
-          'cursor-pointer border-0 bg-surface transition-colors duration-fast ease-out-soft font-body text-sm leading-normal font-semibold text-ink-soft disabled:cursor-default disabled:opacity-50',
+          'cursor-pointer border-0 bg-surface transition-colors duration-base ease-out-soft font-body text-sm leading-normal font-semibold text-ink-soft disabled:cursor-default disabled:opacity-50',
           size === 'sm' ? 'px-3 py-1.75' : 'px-5 py-2.25',
-          model === option.value && 'bg-primary-600 text-white',
+          model === option.value && 'text-white',
         )
       "
       :aria-pressed="model === option.value"
+      :data-tab-active="model === option.value"
       @click="model = option.value"
     >
-      {{ option.label }}
+      <span class="relative z-10">{{ option.label }}</span>
     </button>
   </div>
 </template>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { cn } from '@/utils/cn'
 import BaseIcon from '@/components/common/BaseIcon.vue'
-import { formatNotificationTime, notificationKind } from '../notificationView'
+import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
+import { notificationKind } from '../notificationView'
 import type { NotificationItem } from '../types/notification'
 
 // Figma "알림 / 항목"(type × read): 종류 아이콘 36 + 종류 글자(12 굵게) + 문구(14, 안 읽음은 굵게) + 시간(12). 안 읽음은 primary-50 바탕과 오른쪽 점.
@@ -41,7 +42,7 @@ const kind = notificationKind(item.type)
       <span :class="cn('text-sm text-text', !item.readAt && 'font-semibold')">{{
         item.message
       }}</span>
-      <span class="text-xs text-text-muted">{{ formatNotificationTime(item.createdAt) }}</span>
+      <BaseRelativeTime class="text-xs text-text-muted" :value="item.createdAt" />
     </span>
     <span
       v-if="!item.readAt"

@@ -24,7 +24,12 @@ const note = defineModel<string>('note', { default: '' })
     <form id="edit-scrap" class="flex flex-col gap-4" @submit.prevent="$emit('save')">
       <p v-if="error" class="text-sm text-danger-ink" role="alert">{{ error }}</p>
       <ScrapReasonInput v-model="reason" />
-      <BaseTextarea v-model="note" label="메모 (선택)" :maxlength="SCRAP_NOTE_MAX" />
+      <BaseTextarea
+        v-model="note"
+        label="메모 (선택)"
+        :maxlength="SCRAP_NOTE_MAX"
+        :counter="SCRAP_NOTE_MAX"
+      />
     </form>
     <template #footer>
       <div class="ml-auto flex items-center gap-2">
