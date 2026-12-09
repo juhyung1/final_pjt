@@ -44,6 +44,7 @@ public final class NotificationMessages {
 			return null;
 		}
 		return switch (feature) {
+			case "ASSISTANT" -> "AI 도우미 답변";
 			case "BRIEFING" -> "직무 분석 브리핑";
 			case "EXPERIMENT" -> "실험 제안";
 			case "RETRO" -> "회고 코칭";

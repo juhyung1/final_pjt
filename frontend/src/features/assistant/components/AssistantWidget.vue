@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { assistantJobId } from '../assistantResponse'
 import BaseIcon from '@/components/common/BaseIcon.vue'
 import BaseTooltip from '@/components/common/BaseTooltip.vue'
 import { useAssistant } from '../composables/useAssistant'
@@ -7,7 +10,17 @@ import AssistantPanel from './AssistantPanel.vue'
 
 // 화면 오른쪽 아래의 "AI 도우미 / 열기 버튼"(Figma 24×56 파랑 알약, 모서리 28, shadow-fab)과 챗봇 패널(380×560).
 // 패널이 열리면 열기 버튼은 숨고, 닫히면 포커스가 열기 버튼으로 돌아온다. 모바일은 하단 탭바(64) 위에 뜬다.
-const { isOpen, open } = useAssistant()
+const { isOpen, open, openJob } = useAssistant()
+const route = useRoute()
+const auth = useAuthStore()
+watch(
+  [() => route.query.assistantJobId, () => auth.user?.id],
+  ([value]) => {
+    const id = assistantJobId(value)
+    if (id !== null && auth.isLoggedIn) void openJob(id)
+  },
+  { immediate: true },
+)
 const launcher = ref<HTMLButtonElement | null>(null)
 
 watch(isOpen, async (value, previous) => {

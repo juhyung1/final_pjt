@@ -68,6 +68,7 @@ public class AiJobRunner {
 	private final CoverReviewPrompt coverReviewPrompt;
 	private final SkillTagPrompt skillTagPrompt;
 	private final JobComparePrompt jobComparePrompt;
+	private final AssistantPrompt assistantPrompt;
 	private final AiChatClient aiChatClient;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
@@ -76,7 +77,7 @@ public class AiJobRunner {
 
 	public AiJobRunner(AiJobMapper aiJobMapper, BriefingPrompt briefingPrompt, ExperimentPrompt experimentPrompt,
 			ExtractPrompt extractPrompt, ExtractAllowList extractAllowList, RetroPrompt retroPrompt, PostingHelperPrompt postingHelperPrompt,
-			CoverDraftPrompt coverDraftPrompt, CoverReviewPrompt coverReviewPrompt, SkillTagPrompt skillTagPrompt, JobComparePrompt jobComparePrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
+			CoverDraftPrompt coverDraftPrompt, CoverReviewPrompt coverReviewPrompt, SkillTagPrompt skillTagPrompt, JobComparePrompt jobComparePrompt, AssistantPrompt assistantPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager, ApplicationEventPublisher events) {
 		this.aiJobMapper = aiJobMapper;
 		this.briefingPrompt = briefingPrompt;
@@ -89,6 +90,7 @@ public class AiJobRunner {
 		this.coverReviewPrompt = coverReviewPrompt;
 		this.skillTagPrompt = skillTagPrompt;
 		this.jobComparePrompt = jobComparePrompt;
+		this.assistantPrompt = assistantPrompt;
 		this.aiChatClient = aiChatClient;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
@@ -103,7 +105,9 @@ public class AiJobRunner {
 		}
 		JobRow job = found.get();
 		try {
-			if ("EXPERIMENT".equals(job.feature())) {
+			if ("ASSISTANT".equals(job.feature())) {
+				runAssistant(job);
+			} else if ("EXPERIMENT".equals(job.feature())) {
 				runExperiment(job);
 			} else if ("EXTRACT".equals(job.feature())) {
 				runExtract(job);
@@ -130,6 +134,19 @@ public class AiJobRunner {
 			log.warn("ai_job={} 실행 오류: {}", jobId, e.getClass().getSimpleName());
 			fail(jobId, null, null, "AI_JOB_FAILED");
 		}
+	}
+
+	private void runAssistant(JobRow job) {
+		if (!assistantPrompt.isEnabled()) {
+			fail(job.id(), null, null, "ASSISTANT_NOT_READY");
+			return;
+		}
+		String question = aiJobMapper.findResultBody(job.id())
+				.map(b -> AiJobService.readBody(objectMapper, b).path("question").asString()).orElse(null);
+		AssistantPrompt.Input input = assistantPrompt.build(question);
+		execute(job, new Call(AssistantPrompt.VERSION, AssistantPrompt.SYSTEM, null, input.inputJson(),
+				"<data>\n" + input.inputJson() + "\n</data>",
+				content -> AssistantValidator.validate(objectMapper, content, input)).withoutCache());
 	}
 
 	private void runBriefing(JobRow job) {
@@ -431,7 +448,7 @@ public class AiJobRunner {
 			if ("EXTRACT".equals(job.feature())) {
 				saveRequirements(job.postingId(), AiJobService.readBody(objectMapper, body).get("requirements"));
 			}
-			if (job.feature().startsWith("COVER_") || "JOB_COMPARE".equals(job.feature())) {
+			if (job.feature().startsWith("COVER_") || "JOB_COMPARE".equals(job.feature()) || "ASSISTANT".equals(job.feature())) {
 				aiJobMapper.updateResult(job.id(), body, true); // 만들 때 둔 입력을 결과로 덮는다
 			} else {
 				aiJobMapper.insertResult(job.id(), body, true);

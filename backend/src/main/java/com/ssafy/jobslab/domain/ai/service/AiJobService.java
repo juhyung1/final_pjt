@@ -52,6 +52,7 @@ public class AiJobService {
 	private final SkillTagPrompt skillTagPrompt;
 	private final CoverContext coverContext;
 	private final JobCompareContext jobCompareContext;
+	private final AssistantPrompt assistantPrompt;
 	private final TaskExecutor executor;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
@@ -65,6 +66,7 @@ public class AiJobService {
 
 	public AiJobService(AiJobMapper aiJobMapper, AnalysisService analysisService, AiJobRunner runner,
 			PostingHelperPrompt postingHelperPrompt, SkillTagPrompt skillTagPrompt, CoverContext coverContext, JobCompareContext jobCompareContext,
+			AssistantPrompt assistantPrompt,
 			@Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager) {
 		this.aiJobMapper = aiJobMapper;
@@ -74,6 +76,7 @@ public class AiJobService {
 		this.skillTagPrompt = skillTagPrompt;
 		this.coverContext = coverContext;
 		this.jobCompareContext = jobCompareContext;
+		this.assistantPrompt = assistantPrompt;
 		this.executor = executor;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
@@ -83,6 +86,9 @@ public class AiJobService {
 	}
 
 	public JobResponse create(long userId, CreateRequest request, String idempotencyKey) {
+		if ("ASSISTANT".equals(request.feature())) {
+			return createAssistant(userId, request.question(), idempotencyKey);
+		}
 		boolean experiment = "EXPERIMENT".equals(request.feature());
 		if ("RETRO".equals(request.feature())) {
 			return createRetro(userId, request.experimentId(), idempotencyKey);
@@ -448,6 +454,37 @@ public class AiJobService {
 		});
 		submit(id);
 		return get(userId, id);
+	}
+
+	private JobResponse createAssistant(long userId, String question, String idempotencyKey) {
+		if (!assistantPrompt.isEnabled()) {
+			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ASSISTANT_NOT_READY", "AI 도우미는 준비 중이에요.");
+		}
+		String normalized = AssistantPrompt.normalize(question);
+		String key = storedKey(userId, idempotencyKey);
+		JobRow existing = aiJobMapper.findJobByKey(key).orElse(null);
+		if (existing != null) return replayAssistant(userId, existing, normalized);
+		JobInsert insert = new JobInsert(userId, null, null, "ASSISTANT", key, AssistantPrompt.VERSION, properties.model());
+		String payload = objectMapper.writeValueAsString(java.util.Map.of("question", normalized));
+		try {
+			transaction.executeWithoutResult(status -> {
+				insertWithinDailyLimit(userId, insert);
+				aiJobMapper.insertResult(insert.getId(), payload, false);
+			});
+		} catch (DuplicateKeyException e) {
+			return replayAssistant(userId, aiJobMapper.findJobByKey(key).orElseThrow(), normalized);
+		}
+		submit(insert.getId());
+		return get(userId, insert.getId());
+	}
+
+	private JobResponse replayAssistant(long userId, JobRow existing, String question) {
+		String saved = aiJobMapper.findResultBody(existing.id())
+				.map(b -> readBody(objectMapper, b).path("question").asString()).orElse(null);
+		if (!"ASSISTANT".equals(existing.feature()) || !question.equals(saved)) {
+			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 질문에 쓸 수 없어요.");
+		}
+		return get(userId, existing.id());
 	}
 
 	private void lockPosting(long postingId) {

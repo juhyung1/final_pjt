@@ -39,6 +39,8 @@ app:
   upload:
     dir: ${UPLOAD_DIR:uploads}
   ai:
+    # 실호출 품질 확인 전 기본 비활성. 새 GMS 키 준비 후 운영자가 켠다.
+    assistant-enabled: ${AI_ASSISTANT_ENABLED:false}
     api-key: ${AI_API_KEY:}
     # SSAFY GMS 의 OpenAI 호환 주소와 기본 모델. 키가 아니므로 기본값을 여기 둔다.
     base-url: ${AI_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}

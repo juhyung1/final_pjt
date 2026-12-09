@@ -26,7 +26,7 @@ const CHIP_CLASS = 'rounded-full border border-border bg-surface px-2 py-1 text-
       )
     "
   >
-    <p>{{ message.text }}</p>
+    <p class="whitespace-pre-line">{{ message.text }}</p>
     <ul v-if="message.sources.length" class="flex flex-wrap gap-1">
       <li v-for="source in message.sources" :key="source.label">
         <RouterLink
@@ -43,6 +43,10 @@ const CHIP_CLASS = 'rounded-full border border-border bg-surface px-2 py-1 text-
           근거 · {{ source.label }}
         </RouterLink>
         <span v-else :class="cn(CHIP_CLASS, 'inline-block')">근거 · {{ source.label }}</span>
+        <details v-if="source.text" class="mt-1 text-xs text-text-muted">
+          <summary class="cursor-pointer">근거 원문</summary>
+          <p class="mt-1 whitespace-pre-line">{{ source.text }}</p>
+        </details>
       </li>
     </ul>
   </div>

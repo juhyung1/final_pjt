@@ -18,6 +18,7 @@ const GENERIC: Record<string, string> = {
 
 // AI_INVALID_OUTPUT 은 무엇을 만들다 실패했는지 알면 할 일을 더 구체적으로 안내할 수 있다.
 const INVALID_OUTPUT_BY_FEATURE: Partial<Record<AiFeature, string>> = {
+  ASSISTANT: '공개 자료로 답변을 정리하지 못했어요. 질문을 더 구체적으로 적어 주세요.',
   COVER_REVIEW: '첨삭 결과를 정리하지 못했어요. 글을 한두 문장 더 쓴 뒤 다시 시도해 주세요.',
   COVER_DRAFT:
     '초안을 정리하지 못했어요. 문항과 고른 경험을 확인하고 다시 시도해 주세요. 계속되면 직접 써서 첨삭을 받아 보세요.',

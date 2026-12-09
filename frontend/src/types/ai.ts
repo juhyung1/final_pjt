@@ -2,6 +2,7 @@
 
 /** 요청 feature. AiJobDtos.CreateRequest 의 값 목록이고, EXTRACT 는 공고 요구 추출(/admin/postings/{id}/extract)이다. */
 export type AiFeature =
+  | 'ASSISTANT'
   | 'BRIEFING'
   | 'EXPERIMENT'
   | 'RETRO'

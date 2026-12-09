@@ -108,6 +108,12 @@ function aiJobTarget(
   item: Partial<AiNotificationFields> & { targetId?: number | null },
 ): string | null {
   switch (item.aiFeature) {
+    case 'ASSISTANT':
+      return typeof item.targetId === 'number' &&
+        Number.isSafeInteger(item.targetId) &&
+        item.targetId > 0
+        ? `/?assistantJobId=${item.targetId}`
+        : null
     case 'BRIEFING':
       return '/analysis'
     case 'EXPERIMENT':
