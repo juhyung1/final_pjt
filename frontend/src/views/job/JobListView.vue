@@ -6,14 +6,18 @@ import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import JobCompareBar from '@/features/jobCompare/components/JobCompareBar.vue'
 import JobCard from '@/components/posting/JobCard.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { useCompareSelection } from '@/features/jobCompare/composables/useCompareSelection'
 import { useJobList } from '@/features/posting/composables/useJobList'
 import { cn } from '@/utils/cn'
 
 // S-17 직무 목록. 검색·불러오기는 useJobList 가 맡고 이 파일은 화면을 조립한다.
 const jobs = useJobList()
 const { keyword, keywordInput, items, loading, loaded, error } = jobs
+// D4 직무 비교: 카드의 체크박스로 직무 두 개를 골라 S-39 로 간다.
+const compare = useCompareSelection()
 </script>
 
 <template>
@@ -33,6 +37,15 @@ const { keyword, keywordInput, items, loading, loaded, error } = jobs
         @search="jobs.search"
       />
     </BaseStickyBar>
+
+    <JobCompareBar
+      v-if="loaded || compare.selected.value.length"
+      :selected="compare.selected.value"
+      :state="compare.state.value"
+      :login-to="compare.loginTarget.value"
+      @remove="compare.remove"
+      @compare="compare.go"
+    />
 
     <div
       v-if="loading && !loaded"
@@ -78,7 +91,14 @@ const { keyword, keywordInput, items, loading, loaded, error } = jobs
         :aria-busy="loading"
       >
         <li v-for="job in items" :key="job.id" class="flex">
-          <JobCard :job="job" class="flex-1" />
+          <JobCard
+            :job="job"
+            class="flex-1"
+            selectable
+            :selected="compare.isSelected(job.id)"
+            :locked="compare.isLocked(job.id)"
+            @toggle="compare.toggle(job)"
+          />
         </li>
       </ul>
     </template>

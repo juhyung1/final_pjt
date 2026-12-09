@@ -9,6 +9,7 @@ export type AiFeature =
   | 'COVER_DRAFT'
   | 'COVER_REVIEW'
   | 'SKILL_TAG'
+  | 'JOB_COMPARE'
   | 'EXTRACT'
 
 /** 화면이 보는 작업 상태. 서버 상태(PENDING·RUNNING·SUCCEEDED·FAILED)에 접수 전(idle)과 시간 초과(timeout)를 더했다. */
