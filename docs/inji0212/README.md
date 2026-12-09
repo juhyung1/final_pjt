@@ -111,3 +111,4 @@
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)
 
 - [WT-03 직무 비교(D4) API 계약·입력 JSON 초안](decisions/2026-12-09-직무-비교-API-계약-입력JSON-초안.md)
+- [WT-03 AI 한도 초과(429) 실서버 확인](changes/2026-12-09-AI-한도-초과-429-실서버-확인.md)
