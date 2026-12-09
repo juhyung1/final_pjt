@@ -13,11 +13,12 @@ import com.ssafy.jobslab.domain.ai.service.AiJobService;
 import tools.jackson.databind.JsonNode;
 
 /**
- * WT-04 AI 자동 검사 (05_외부API_AI활용 4.1·5.1). 성공한 BRIEFING·EXPERIMENT·RETRO 작업을 사용자가 조회하는 그대로
+ * WT-04 AI 자동 검사 (05_외부API_AI활용 4.1·5.1). 성공한 BRIEFING·EXPERIMENT·RETRO·JOB_COMPARE 작업을 사용자가 조회하는 그대로
  * ({@link AiJobService#get}) 보고, 화면에 보이는 결과만 네 가지로 센다. DB 에는 쓰지 않는다.
  * <ul>
  * <li>출력 필드: 기능별 필수 칸</li>
- * <li>근거 ID 존재·소유권: 접두어가 맞고, 행이 있으면 작업 주인 것 (REQ 는 공개 공고라 검토 통과만)</li>
+ * <li>근거 ID 존재·소유권: 접두어가 맞고, 행이 있으면 작업 주인 것 (REQ 는 공개 공고라 검토 통과만).
+ * 직무 비교(JOB_COMPARE)는 주인이 아니라 직무로 본다: NCS-·BASE-·REQ- 근거가 결과의 그 쪽(a·b) 직무에 딸려 있어야 한다</li>
  * <li>실험 제안 구조·가용 시간: 결과물·완료 조건·회고 질문, 5분 이상, 합이 availableMinutes 이하</li>
  * <li>삭제 근거 재노출: 보이는 결과의 근거 행이 지워졌거나 REQ 가 검토에서 빠졌으면 실패</li>
  * </ul>
@@ -77,7 +78,7 @@ public class AiOutputAudit {
 			checks.put(name, new Check());
 		}
 		List<Job> rows = jdbc.query("SELECT id, owner_id, feature FROM ai_job WHERE status = 'SUCCEEDED'"
-				+ " AND feature IN ('BRIEFING', 'EXPERIMENT', 'RETRO') ORDER BY id",
+				+ " AND feature IN ('BRIEFING', 'EXPERIMENT', 'RETRO', 'JOB_COMPARE') ORDER BY id",
 				(rs, i) -> new Job(rs.getLong(1), rs.getLong(2), rs.getString(3)));
 		for (Job job : rows) {
 			JobResponse shown = aiJobService.get(job.ownerId(), job.id());
@@ -110,9 +111,12 @@ public class AiOutputAudit {
 					missing.add("nextActions");
 				}
 			}
+			case "JOB_COMPARE" -> compare(job, r, missing, checks);
 			default -> proposals(job, r, missing, evidenceIds, checks.get(PROPOSAL));
 		}
-		need(r, "promptVersion", missing);
+		if (!"JOB_COMPARE".equals(job.feature())) { // 직무 비교 결과에는 promptVersion 칸이 없다(계약 모양)
+			need(r, "promptVersion", missing);
+		}
 		Check fields = checks.get(FIELDS);
 		fields.total++;
 		if (!missing.isEmpty()) {
@@ -128,6 +132,101 @@ public class AiOutputAudit {
 				checks.get(REEXPOSED).failures.add(at + " " + id);
 			}
 		}
+	}
+
+	/**
+	 * 직무 비교: 직무 둘·항목 세 개(WORK·COMPETENCY·POSTING)·각 쪽의 문장과 근거 id·기준선·근거 원문 맵이 있는지 보고,
+	 * 인용한 id(와 기준선 id)가 결과의 그 쪽 직무에 딸려 있는지 검사한다. 근거 원문 맵에 없는 인용도 빠진 칸으로 센다.
+	 */
+	private void compare(Job job, JsonNode r, List<String> missing, Map<String, Check> checks) {
+		JsonNode roles = r.path("jobRoles");
+		Map<String, Long> roleIds = new LinkedHashMap<>();
+		if (roles.isArray() && roles.size() == 2) {
+			roles.forEach(role -> roleIds.put(role.path("key").asString(), role.path("id").asLong()));
+		}
+		if (!roleIds.keySet().equals(java.util.Set.of("a", "b"))) {
+			missing.add("jobRoles");
+		}
+		JsonNode evidence = r.path("evidence");
+		if (!evidence.isObject()) {
+			missing.add("evidence");
+		}
+		List<String> aspects = List.of("WORK", "COMPETENCY", "POSTING");
+		JsonNode items = r.path("items");
+		if (!items.isArray() || items.size() != aspects.size()) {
+			missing.add("items(" + (items.isArray() ? items.size() : 0) + ")");
+			items = tools.jackson.databind.node.JsonNodeFactory.instance.arrayNode();
+		}
+		List<String[]> cited = new ArrayList<>(); // {id, 직무 키}
+		for (int i = 0; i < items.size(); i++) {
+			JsonNode item = items.get(i);
+			String at = "items[" + i + "]";
+			if (!aspects.get(i).equals(item.path("aspect").asString())) {
+				missing.add(at + ".aspect");
+			}
+			need(item, "label", missing, at + ".label");
+			for (String key : List.of("a", "b")) {
+				JsonNode side = item.path(key);
+				need(side, "text", missing, at + "." + key + ".text");
+				JsonNode ids = side.path("evidenceIds");
+				if (!ids.isArray() || ids.isEmpty() || ids.size() > 3) {
+					missing.add(at + "." + key + ".evidenceIds");
+				}
+				ids.forEach(id -> cited.add(new String[] { id.asString(), key }));
+			}
+		}
+		JsonNode baseline = r.path("baseline");
+		need(baseline, "label", missing, "baseline.label");
+		for (String key : List.of("a", "b")) {
+			if (!baseline.path(key).isArray()) {
+				missing.add("baseline." + key);
+			}
+			baseline.path(key).forEach(id -> cited.add(new String[] { id.asString(), key }));
+		}
+		for (String[] c : cited) {
+			if (evidence.isObject() && !evidence.has(c[0])) {
+				missing.add("evidence[" + c[0] + "]");
+			}
+			checks.get(OWNERSHIP).total++;
+			checks.get(REEXPOSED).total++;
+			String state = compareEvidenceState(c[0], roleIds.get(c[1]));
+			String at = "job " + job.id() + " " + job.feature() + " " + c[1];
+			if ("WRONG_ROLE".equals(state) || "BAD_ID".equals(state)) {
+				checks.get(OWNERSHIP).failures.add(at + " " + c[0] + " " + state);
+			} else if ("GONE".equals(state)) {
+				checks.get(REEXPOSED).failures.add(at + " " + c[0]);
+			}
+		}
+	}
+
+	/** OK·WRONG_ROLE·GONE·BAD_ID. 직무 비교 근거가 그 직무에 딸려 있는지 본다(NCS 는 능력단위가 직무에 연결돼 있는지). */
+	String compareEvidenceState(String id, Long roleId) {
+		int dash = id == null ? -1 : id.indexOf('-');
+		long key;
+		try {
+			key = Long.parseLong(id.substring(dash + 1));
+		} catch (RuntimeException e) {
+			return "BAD_ID";
+		}
+		String prefix = dash < 0 ? "" : id.substring(0, dash);
+		String sql = switch (prefix) {
+			case "NCS" -> "SELECT rc.job_role_id FROM role_competency rc JOIN competency c ON c.id = rc.competency_id"
+					+ " WHERE c.ncs_unit_id = ?";
+			case "BASE" -> "SELECT job_role_id FROM baseline_job_ability WHERE id = ?";
+			case "REQ" -> "SELECT jp.job_role_id FROM posting_requirement pr JOIN job_posting jp ON jp.id = pr.posting_id"
+					+ " WHERE pr.id = ? AND pr.review_status IN ('APPROVED', 'EDITED')";
+			default -> null;
+		};
+		if (sql == null) {
+			return "BAD_ID";
+		}
+		List<Long> roles = jdbc.queryForList(sql, Long.class, key);
+		if (roles.isEmpty()) {
+			boolean unitExists = "NCS".equals(prefix)
+					&& jdbc.queryForObject("SELECT COUNT(*) FROM ncs_unit WHERE id = ?", Integer.class, key) > 0;
+			return unitExists ? "WRONG_ROLE" : "GONE"; // 연결이 모두 끊긴 능력단위는 어느 직무에도 딸려 있지 않다
+		}
+		return roleId != null && roles.contains(roleId) ? "OK" : "WRONG_ROLE";
 	}
 
 	private static void claims(JsonNode r, List<String> missing, List<String> evidenceIds, boolean required) {
