@@ -1,5 +1,7 @@
 # ares-0410 (유예린) 개발 기록
 
+- 12/04~06 문제 소급 정리: [공유·GitHub 연결](troubleshooting/2026-12-05-공유와-GitHub-연결-경계.md) · [일정·탈퇴](troubleshooting/2026-12-05-일정-저장-실패와-회원-탈퇴.md) · [분석 응답 경합](troubleshooting/2026-12-06-분석-새로고침과-실행-응답-경합.md).
+
 - GitHub ID: ares-0410 (GitHub 커밋 작성자 정보 확인)
 - 작성 기준: [팀 핸드북](../TEAM_HANDBOOK.md). 날짜 이름의 파일은 이 폴더 바로 아래와 유형별 폴더(changes·decisions·troubleshooting)에 있고, 아래 목차는 영역별로 묶었다.
 
@@ -112,5 +114,7 @@
 
 ## 트러블슈팅
 
-- [트러블슈팅 기록 목록](troubleshooting/README.md): 소급 10건(PR #1~#88). 위 표의 기록 열에서 작업별로 연결했다.
+- [트러블슈팅 기록 목록](troubleshooting/README.md): 초기 소급 기록과 이후 추가 기록. 위 표의 기록 열에서 작업별로 연결했다.
 - 주요 주제: 화면에 남은 이전 결과와 늦게 온 응답([기록](troubleshooting/2026-12-01-화면-이전-결과와-늦은-응답.md)), CI 실패(oxlint·Maven 429), 화면이 짐작한 응답 모양 불일치, 라우터 가드
+
+- 12/04 [팀 공유 쪽 번호와 피드백 잠금 순서](troubleshooting/2026-12-04-팀-공유-쪽번호와-잠금-순서.md) (소급 정리).

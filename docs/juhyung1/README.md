@@ -1,5 +1,7 @@
 # juhyung1 (임주형) 개발 기록
 
+- 12/05~06 문제 소급 정리: [분석 근거 ID](troubleshooting/2026-12-05-분석-근거-역량-ID-충돌.md) · [알림 계정 전환](troubleshooting/2026-12-06-계정-전환-알림-늦은-응답.md).
+
 - GitHub ID: juhyung1. 과거 커밋 작성자 이름 LimJuHyung도 같은 사람(임주형)이다. 기록은 이 폴더 하나에 모은다 (2026-12-01 `docs/LimJuHyung/`, `docs/임주형/`을 합침).
 - 작성 기준: [팀 핸드북](../TEAM_HANDBOOK.md). 파일은 유형별 폴더(decisions·changes·troubleshooting·handoffs)에 있고, 아래 목차는 주제별로 묶었다.
 
@@ -105,7 +107,7 @@
 
 ## 트러블슈팅
 
-- [트러블슈팅 기록 목록](troubleshooting/README.md): 소급 16건(PR #13~#106, 2026-12-03 정리)과 공공데이터 키 403
+- [트러블슈팅 기록 목록](troubleshooting/README.md): 초기 소급 기록과 이후 추가 기록
 - 직무·역량 API: H2 테스트 "테이블이 이미 있음" → [직무·역량 API 결정의 트러블슈팅](decisions/2026-12-01-직무-역량-API.md#트러블슈팅)
 - 로컬 MySQL: PowerShell `&` 누락, root 비밀번호 재설정 → [인수인계](handoffs/2026-12-01-직무-역량-API와-로컬-MySQL.md#자주-막히는-곳)
 - 공고 시드: 토스 통합 공고 URL, 보이지 않는 문자, Excel 파일 잠금 → [공고 40건 결정의 트러블슈팅](decisions/2026-12-01-공고-40건-시드.md#트러블슈팅)
@@ -117,3 +119,5 @@
 
 - [이전 프로젝트 기능과 데이터](changes/2026-11-19-이전-프로젝트-기능과-데이터.md)
 - [이전 프로젝트 종료와 저장소 관리](changes/2026-11-30-이전-프로젝트-종료와-저장소-관리.md)
+
+- 소급 기록: [기술 병합과 수동 검수](troubleshooting/2026-12-04-기술-병합과-수동-검수-보존.md) · [평가 실행기와 보안 점검](troubleshooting/2026-12-08-평가-실행기와-보안-점검-경계.md) · [자소서 검증과 재사용](troubleshooting/2026-12-09-AI-자소서-검증과-재사용-경계.md).

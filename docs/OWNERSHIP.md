@@ -1,5 +1,7 @@
 # 기능과 기록 찾아보기
 
+소급 트러블슈팅: [분석 응답 경합](ares-0410/troubleshooting/2026-12-06-분석-새로고침과-실행-응답-경합.md) · [공유와 GitHub 연결](ares-0410/troubleshooting/2026-12-05-공유와-GitHub-연결-경계.md) · [일정과 탈퇴](ares-0410/troubleshooting/2026-12-05-일정-저장-실패와-회원-탈퇴.md) · [알림 계정 전환](juhyung1/troubleshooting/2026-12-06-계정-전환-알림-늦은-응답.md) · [분석 근거 ID](juhyung1/troubleshooting/2026-12-05-분석-근거-역량-ID-충돌.md).
+
 기능별 코드 경로와 관련 문서를 찾기 위한 표다. 실제 작업과 기록이 생기면 확인된 항목을 추가한다.
 
 | 기능 | 코드 경로 | 관련 문서 |
@@ -148,3 +150,5 @@
 | 화면 문구 정리 (12/09, 이인지 정리안 반영) | [analyses.ts](../frontend/src/api/analyses.ts) · [experiences.ts](../frontend/src/api/experiences.ts) · [experiments.ts](../frontend/src/api/experiments.ts) · [ui-copy-align.test.mjs](../frontend/tests/ui-copy-align.test.mjs) | [변경 기록](juhyung1/changes/2026-12-09-화면-문구-정리.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
+
+소급 리뷰 문제: [팀 공유·잠금](ares-0410/troubleshooting/2026-12-04-팀-공유-쪽번호와-잠금-순서.md) · [기술 검수 보존](juhyung1/troubleshooting/2026-12-04-기술-병합과-수동-검수-보존.md) · [평가·보안 점검](juhyung1/troubleshooting/2026-12-08-평가-실행기와-보안-점검-경계.md) · [자소서 검증](juhyung1/troubleshooting/2026-12-09-AI-자소서-검증과-재사용-경계.md).
