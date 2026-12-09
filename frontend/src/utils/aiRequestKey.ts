@@ -39,14 +39,25 @@ interface KeyedRequest {
   idempotencyKey: string
 }
 
+/** 결과 다시 보기가 할 일: 이미 접수된 작업을 GET 으로 이어 읽거나(get), 같은 키로 POST 하거나(post). */
+export type ResumePlan<T extends KeyedRequest> =
+  | { kind: 'get'; jobId: number }
+  | { kind: 'post'; request: T }
+
 /**
- * "결과 다시 보기"로 다시 보낼 요청. 기다리기를 멈춘 상태이고(idle) 기억해 둔 요청이 있을 때만 그 요청(같은 키 포함)을 돌려준다.
- * 새로고침 등으로 기억해 둔 요청이 없으면 null 이다(아무것도 하지 않는다).
+ * "결과 다시 보기"가 할 일을 정한다. 기다리기를 멈춘 상태이고(idle) 기억해 둔 요청이 있을 때만 일을 한다(아니면 null).
+ * - 멈추기 전에 서버가 작업 id 를 알려 줬으면(stoppedJobId) POST 하지 않고 그 작업을 GET 으로 이어 읽는다.
+ *   알림에서 연 작업(open)은 요청 본문이 불완전하고 키도 서버가 모르는 랜덤 키라 POST 하면 새 작업을 만들거나 검증에 실패한다.
+ * - id 를 못 받았으면(접수 응답 전에 멈춤) 같은 Idempotency-Key 로 POST 한다. 서버가 이미 접수했다면 그 작업을 돌려준다.
  */
 export function planResume<T extends KeyedRequest>(
   request: T | null,
   status: string,
   stoppedWaiting: boolean,
-): T | null {
-  return request !== null && stoppedWaiting && status === 'idle' ? request : null
+  stoppedJobId: number | null,
+): ResumePlan<T> | null {
+  if (request === null || !stoppedWaiting || status !== 'idle') return null
+  return stoppedJobId !== null
+    ? { kind: 'get', jobId: stoppedJobId }
+    : { kind: 'post', request }
 }

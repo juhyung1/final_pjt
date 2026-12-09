@@ -18,25 +18,30 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const remembered = { feature: 'BRIEFING', payload: { snapshotId: 7 }, idempotencyKey: 'key-first' }
 
 test('그만 기다린 뒤 결과 다시 보기는 같은 Idempotency-Key 를 쓰고 새 키를 만들지 않는다', () => {
-  const plan = planResume(remembered, 'idle', true)
-  assert.equal(plan, remembered)
-  assert.equal(plan.idempotencyKey, 'key-first')
+  // 접수 응답(작업 id)을 못 받고 멈췄으면 같은 요청을 같은 키로 POST 한다
+  const plan = planResume(remembered, 'idle', true, null)
+  assert.equal(plan.kind, 'post')
+  assert.equal(plan.request, remembered)
+  assert.equal(plan.request.idempotencyKey, 'key-first')
   const src = read('../src/composables/useAiJob.ts')
   const resume = src.slice(src.indexOf('async function resume'), src.indexOf('function discard'))
   assert.match(resume, /planResume\(lastRequest/)
+  assert.match(resume, /plan\.kind === 'post'/)
   assert.match(resume, /await submit\(\)/) // submit 은 lastRequest 의 키를 그대로 보낸다
   assert.doesNotMatch(resume, /newRequestKey|randomUUID|pickRequestKey/)
 })
 
 test('기억한 요청이 없으면(새로고침 뒤) 결과 다시 보기는 아무것도 하지 않고 false 다', () => {
-  assert.equal(planResume(null, 'idle', true), null)
+  assert.equal(planResume(null, 'idle', true, null), null)
+  assert.equal(planResume(null, 'idle', true, 5), null)
   // 그만 기다리지 않았거나(처음부터 idle) 진행 중·완료 상태에서도 다시 보내지 않는다
-  assert.equal(planResume(remembered, 'idle', false), null)
+  assert.equal(planResume(remembered, 'idle', false, 5), null)
   for (const status of ['pending', 'running', 'succeeded', 'failed', 'timeout']) {
-    assert.equal(planResume(remembered, status, true), null)
+    assert.equal(planResume(remembered, status, true, 5), null)
   }
   const src = read('../src/composables/useAiJob.ts')
-  assert.match(src, /if \(planResume\(lastRequest, status\.value, stoppedWaiting\.value\) === null\) return false/)
+  assert.match(src, /planResume\(lastRequest, status\.value, stoppedWaiting\.value, stoppedJobId\)/)
+  assert.match(src, /if \(plan === null\) return false/)
 })
 
 test('다시 만들기와 새 요청은 새 키를 만든다', () => {
@@ -139,4 +144,30 @@ test('화면 대상이 바뀌어 이전 요청을 버릴 때는 cancel 대신 di
     assert.match(src, /\.discard\(\)/, path)
     assert.doesNotMatch(src, /\.cancel\(\)/, path)
   }
+})
+
+test('알림으로 연 작업을 그만 기다린 뒤 결과 다시 보기는 POST 가 아니라 작업 id 로 GET 하는 경로다', () => {
+  // open() 이 만든 요청은 본문이 불완전하고 키도 서버가 모르는 랜덤 키라 POST 하면 안 된다
+  const opened = { feature: 'POSTING_HELPER', payload: { postingId: 3 }, idempotencyKey: 'random-from-open' }
+  assert.deepEqual(planResume(opened, 'idle', true, 41), { kind: 'get', jobId: 41 })
+  const src = read('../src/composables/useAiJob.ts')
+  // cancel 은 jobId 를 비우기 전에 기억하고, 멈춘 상태일 때만 남긴다
+  assert.match(src, /const acceptedId = jobId\.value/)
+  assert.match(src, /stoppedJobId = stopped \? acceptedId : null/)
+  // resume 의 GET 경로는 http.get 으로 읽고 끝나지 않았으면 poll 로 잇는다
+  const resume = src.slice(src.indexOf('async function resume'), src.indexOf('function discard'))
+  assert.match(resume, /http\.get<AiJobResponse<TResult>>\(`\/ai-jobs\/\$\{plan\.jobId\}`/)
+  assert.match(resume, /if \(!isFinished\(\)\) poll\(token\)/)
+  // start·startExtract·open·retry·resume·discard 는 기억한 id 를 지운다
+  assert.equal((src.match(/stoppedJobId = null/g) ?? []).length >= 6, true)
+})
+
+test('작업 id 를 모르고 멈췄으면(접수 응답 전) 결과 다시 보기는 같은 키로 POST 한다', () => {
+  const plan = planResume(remembered, 'idle', true, null)
+  assert.deepEqual(plan, { kind: 'post', request: remembered })
+})
+
+test('실험 제안은 직무가 바뀌면 기억한 요청을 버려 이전 직무의 제안을 다시 보내지 않는다', () => {
+  const src = read('../src/features/experiment/composables/useExperimentProposals.ts')
+  assert.match(src, /watch\(jobRoleId, \(\) => ai\.discard\(\)\)/)
 })

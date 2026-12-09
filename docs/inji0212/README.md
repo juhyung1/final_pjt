@@ -99,6 +99,7 @@
 - 2026-12-08 [경험 주인의 탈퇴와 팀원의 피드백 쓰기가 겹치면 탈퇴가 FK 오류(500)로 실패](troubleshooting/2026-12-08-탈퇴와-팀원-피드백-겹침-FK-오류.md): 탈퇴가 경험 행을 먼저 잠그도록 수정
 - 2026-12-08 [프론트엔드 정렬: 버튼 `leading-none`이 merge에 지워짐, 로딩 문구가 버튼 너비를 흔듦, 글자 버튼 터치 영역](troubleshooting/2026-12-08-버튼-글줄-높이-정렬과-로딩-너비.md)
 - 2026-12-08 [프론트엔드 상태·전환·사용성 개선 중 문제: 버튼 Fragment 렌더 실종, 5180 CORS, DB 포트·AI 키 설정, 보고 정정, 머지 충돌, npm ci 파일 잠김, 커밋 전 방식 변경](troubleshooting/2026-12-08-상태-전환-사용성-개선-중-문제.md)
+- 2026-12-09 [AI 결과 다시 보기 PR Codex P2 두 건: 알림으로 연 작업이 POST 를 다시 보냄, 직무가 바뀌어도 이전 요청이 남음](troubleshooting/2026-12-09-AI-결과-다시-보기-Codex-지적.md)
 - 주요 주제: 행 잠금 순서와 경합, MySQL·H2 차이, 테스트 공유 컨텍스트(`csrf()`), 늦게 온 응답
 
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)
