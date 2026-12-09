@@ -6,7 +6,7 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import type { Schedule } from '@/types/schedule'
 
-// S-21 일정 한 줄(카드, 안쪽 16): 왼쪽 날짜 칸("12월 / 21") · 종류 칩 + D-n · 제목 · "18:00 · 메모". 수정·삭제는 오른쪽 글자 버튼이다.
+// S-34 일정 한 줄(카드, 안쪽 16): 왼쪽 날짜 칸("12월 / 21") · 종류 칩 + D-n · 제목 · "18:00 · 메모". 수정·삭제는 오른쪽 글자 버튼이다.
 interface Props {
   item: Schedule
   past?: boolean

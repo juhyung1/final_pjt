@@ -48,7 +48,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/record/HomeView.vue'),
     meta: { auth: true },
   },
-  // S-31 알림 목록. 상단바 벨의 "알림 전체 보기"가 연다.
+  // S-38 알림 목록. 상단바 벨의 "알림 전체 보기"가 연다.
   {
     path: '/notifications',
     name: 'NotificationList',

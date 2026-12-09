@@ -7,7 +7,7 @@ import type { AiJobError, AiJobStatus } from '@/types/ai'
 import { cn } from '@/utils/cn'
 import BaseCard from '@/components/common/BaseCard.vue'
 
-// S-32 가운데 초안 카드(너비 452, 안쪽 24): 제목 "초안" + 글자 수("642 / 1000자") · 글(고쳐 쓸 수 있다) · 첨삭 받기 · 다시 만들기 · 복사.
+// S-35 가운데 초안 카드(너비 452, 안쪽 24): 제목 "초안" + 글자 수("642 / 1000자") · 글(고쳐 쓸 수 있다) · 첨삭 받기 · 다시 만들기 · 복사.
 // 초안을 만드는 동안은 AiStatus 띠(대기 칩 + "AI가 분석하는 중이에요")를 보여 준다. 직접 쓴 글을 붙여 넣고 첨삭만 받을 수도 있다.
 interface Props {
   limit: number

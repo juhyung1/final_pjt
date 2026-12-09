@@ -40,7 +40,7 @@ class CoverValidatorTest {
 	void 맞는_초안은_이름을_서버_값으로_채워_통과한다() {
 		ValidationResult r = CoverDraftValidator.validate(MAPPER, draft(GOOD), DRAFT);
 		assertThat(r.ok()).isTrue();
-		assertThat(r.body()).containsEntry("kind", "DRAFT").containsEntry("promptVersion", "cover-draft-v1")
+		assertThat(r.body()).containsEntry("kind", "DRAFT").containsEntry("promptVersion", "cover-draft-v3")
 				.containsEntry("requestHash", "hash");
 		assertThat(r.body().toString()).contains("name=회원 API 3개월 만들기", "name=Spring Boot", "grounded=true",
 				"overBy=0");
@@ -110,6 +110,17 @@ class CoverValidatorTest {
 		assertThat(CoverDraftValidator.validate(MAPPER, "not json", two).error()).isEqualTo("INVALID_JSON");
 	}
 
+	@Test
+	void 요구마다_답을_나누면_실패하고_프롬프트는_답_개수를_문항_수로_못박는다() {
+		// 12/08 실제 호출: 문항 1개에 요구 9개마다 답을 하나씩(no 1~9) 써서 INVALID_ANSWERS 로 두 번 다 실패했다.
+		String perRequirement = "{\"answers\":[{\"no\":1,\"paragraphs\":[" + GOOD + "]},{\"no\":2,\"paragraphs\":[" + GOOD
+				+ "]}]}";
+		assertThat(CoverDraftValidator.validate(MAPPER, perRequirement, DRAFT).error()).isEqualTo("INVALID_ANSWERS");
+		assertThat(DRAFT.userPrompt()).contains("문항은 1개이므로 answers 도 정확히 1개다.")
+				.contains("문항 1 은 공백 포함 약 80자(70~90자), 문단 약 1개로 쓴다.");
+		assertThat(CoverDraftPrompt.SYSTEM).contains("공고 요구나 경험마다 답을").contains("문항이 1개면 answers 도 1개다");
+	}
+
 	// ---- 첨삭 ----
 
 	static final String TEXT = "저는 회원 서비스를 혼자서 만들었습니다.\n  그리고 트래픽을 10배 줄였습니다.";
@@ -132,7 +143,7 @@ class CoverValidatorTest {
 	void 맞는_첨삭은_서버가_정한_빠진_요구에_문장을_붙여_통과한다() {
 		ValidationResult r = CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, SUGGESTION), REVIEW);
 		assertThat(r.ok()).isTrue();
-		assertThat(r.body()).containsEntry("kind", "REVIEW").containsEntry("promptVersion", "cover-review-v1");
+		assertThat(r.body()).containsEntry("kind", "REVIEW").containsEntry("promptVersion", "cover-review-v2");
 		assertThat(r.body().toString()).contains("sentence=회원 API 경험으로 보여 주세요.", "name=Spring Boot",
 				"name=회원 API 3개월 만들기", "quote=그리고 트래픽을 10배 줄였습니다.");
 	}
@@ -190,6 +201,19 @@ class CoverValidatorTest {
 				.isEqualTo("INVALID_SUGGESTIONS");
 		assertThat(CoverReviewValidator.validate(MAPPER,
 				review(NOTE, CLAIM, SUGGESTION + "," + SUGGESTION.replace("\"no\":1", "\"no\":2")), two).error()).isNull();
+	}
+
+	@Test
+	void 제안에_순번을_no로_쓰면_실패하고_프롬프트는_no가_문항_번호라고_못박는다() {
+		// 12/08 실제 호출: 문항 1개에 제안 3개를 no 1·2·3 으로 써서 INVALID_SUGGESTIONS 로 실패했다(글이 길어 제안이 여러 개일 때)
+		String numbered = SUGGESTION + "," + SUGGESTION.replace("\"no\":1", "\"no\":2") + ","
+				+ SUGGESTION.replace("\"no\":1", "\"no\":3");
+		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, numbered), REVIEW).error())
+				.isEqualTo("INVALID_SUGGESTIONS");
+		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, SUGGESTION + "," + SUGGESTION), REVIEW).ok())
+				.isTrue();
+		assertThat(REVIEW.userPrompt()).contains("문항은 1개이므로 unsupportedClaims 와 suggestions 의 no 는 1~1 중 하나다");
+		assertThat(CoverReviewPrompt.SYSTEM).contains("no 는 제안의 순번이 아니라");
 	}
 
 	@Test

@@ -7,7 +7,7 @@ const MINUTE = 60 * 1000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
-// 이 화면 값은 Figma S-31(알림 목록) 프레임의 문구를 따랐다.
+// 이 화면 값은 Figma S-38(알림 목록) 프레임의 문구를 따랐다.
 const SEED = [
   [
     1,

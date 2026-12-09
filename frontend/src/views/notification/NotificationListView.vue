@@ -14,7 +14,7 @@ import {
 } from '@/features/notification/notificationView'
 import type { NotificationItem } from '@/features/notification/types/notification'
 
-// S-31 알림 목록(Figma 282:7547): 너비 880 가운데, 제목 + "안 읽은 알림 N개" + 모두 읽음, 오늘·이번 주 묶음(흰 카드), 더 보기.
+// S-38 알림 목록(Figma 282:7547): 너비 880 가운데, 제목 + "안 읽은 알림 N개" + 모두 읽음, 오늘·이번 주 묶음(흰 카드), 더 보기.
 // 항목을 누르면 읽음 처리 뒤 targetType 에 맞는 화면으로 간다(API 명세 2.15 "type → 이동 화면").
 const router = useRouter()
 const {
