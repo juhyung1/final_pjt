@@ -58,6 +58,9 @@ class JobCompareValidatorTest {
 		ValidationResult blank = validate(good().replaceAll("\"summary\":\"[^\"]*\"", "\"summary\":\"  \""));
 		assertThat(blank.ok()).isTrue();
 		assertThat(blank.body()).doesNotContainKey("summary");
+		ValidationResult dots = validate(good().replaceAll("\"summary\":\"[^\"]*\"", "\"summary\":\"...\""));
+		assertThat(dots.ok()).isTrue();
+		assertThat(dots.body()).doesNotContainKey("summary");
 	}
 
 	@Test
@@ -92,6 +95,8 @@ class JobCompareValidatorTest {
 		assertThat(validate(good().replace("서버가 돌아가는 구조를 짜고 구현해요.", "가".repeat(120) + "요")).error())
 				.contains("LONG_TEXT WORK/a 121");
 		assertThat(validate(good().replace("서버가 돌아가는 구조를 짜고 구현해요.", " ")).error()).contains("EMPTY_TEXT WORK/a");
+		assertThat(validate(good().replace("서버가 돌아가는 구조를 짜고 구현해요.", "...")).error()).contains("EMPTY_TEXT WORK/a");
+		assertThat(validate(good().replace("서버가 돌아가는 구조를 짜고 구현해요.", "…")).error()).contains("EMPTY_TEXT WORK/a");
 	}
 
 	@Test

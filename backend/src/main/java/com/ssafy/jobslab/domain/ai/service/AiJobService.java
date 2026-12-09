@@ -317,7 +317,7 @@ public class AiJobService {
 			return replayJobCompare(userId, existing, pair);
 		}
 		JobCompareContext.Input input = jobCompareContext.build(pair.low(), pair.high()); // 없는 직무면 404
-		if (!input.emptyRoleKeys().isEmpty()) {
+		if (!JobComparePrompt.unusableRoleKeys(input).isEmpty()) { // 근거가 없거나 공고 요구가 없는 직무
 			throw new ApiException(HttpStatus.CONFLICT, "JOB_COMPARE_EVIDENCE_EMPTY", "비교할 근거가 없는 직무가 있어요.");
 		}
 		JobInsert insert = new JobInsert(userId, null, pair.low(), "JOB_COMPARE", storedKey, JobComparePrompt.VERSION,

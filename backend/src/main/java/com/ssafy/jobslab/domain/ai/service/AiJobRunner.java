@@ -213,7 +213,7 @@ public class AiJobRunner {
 
 	/**
 	 * 직무 비교의 직무 쌍은 만들 때 ai_result(validated=false)에 둔 입력에서 읽고, 입력은 그 쌍에서 같은 JSON 으로 다시 만든다.
-	 * 직무가 지워졌으면 build 가 ApiException(JOB_ROLE_NOT_FOUND)을 던져 run 이 FAILED 로 바꾸고, 그 뒤에 근거가 모두 비었으면 JOB_COMPARE_EVIDENCE_EMPTY 다.
+	 * 직무가 지워졌으면 build 가 ApiException(JOB_ROLE_NOT_FOUND)을 던져 run 이 FAILED 로 바꾸고, 그 뒤에 근거가 비었거나 공고 요구 근거가 없으면 JOB_COMPARE_EVIDENCE_EMPTY 다.
 	 */
 	private void runJobCompare(JobRow job) {
 		JobCompareRequests.Pair pair = aiJobMapper.findResultBody(job.id())

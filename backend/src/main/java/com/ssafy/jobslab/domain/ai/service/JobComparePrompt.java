@@ -62,7 +62,7 @@ public class JobComparePrompt {
 	 * @param aspects 입력의 비교 관점(WORK·COMPETENCY·POSTING 순서)
 	 * @param evidenceByRole 직무 키("a"·"b")별 근거. 입력에 준 순서대로이고 키가 그 직무의 허용 id 다
 	 * @param companies 공고에 나온 회사 이름(결과 문장에 쓰면 안 된다)
-	 * @param emptyRoleKeys 근거가 하나도 없는 직무 키
+	 * @param emptyRoleKeys 비교할 수 없는 직무 키({@link #unusableRoleKeys})
 	 */
 	public record Input(String inputJson, List<RoleRef> jobRoles, List<Aspect> aspects,
 			Map<String, Map<String, Evidence>> evidenceByRole, Set<String> companies, List<String> emptyRoleKeys) {
@@ -105,7 +105,21 @@ public class JobComparePrompt {
 			evidenceByRole.put(role.get("key").asString(), evidence);
 		}
 		Set<String> companies = new LinkedHashSet<>(mapper.findCompanies());
-		return new Input(in.inputJson(), in.jobRoles(), aspects, evidenceByRole, companies, in.emptyRoleKeys());
+		return new Input(in.inputJson(), in.jobRoles(), aspects, evidenceByRole, companies, unusableRoleKeys(in));
+	}
+
+	/**
+	 * 비교할 수 없는 직무 키. 근거가 하나도 없거나, 공고 요구(REQ) 근거가 없어 "공고가 요구하는 것" 칸을 쓸 수 없는 직무다.
+	 * 검사기가 POSTING 칸마다 REQ 인용을 요구하므로, 이런 직무는 어떤 응답도 통과하지 못한다. 접수(409)와 다시 시도(FAILED)가 쓴다.
+	 */
+	public static List<String> unusableRoleKeys(JobCompareContext.Input in) {
+		List<String> keys = new ArrayList<>();
+		for (RoleRef role : in.jobRoles()) {
+			if (in.allowedIdsByRole().getOrDefault(role.key(), Set.of()).stream().noneMatch(id -> id.startsWith("REQ-"))) {
+				keys.add(role.key());
+			}
+		}
+		return keys;
 	}
 
 	private static String text(JsonNode node, String key) {

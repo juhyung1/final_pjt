@@ -178,12 +178,17 @@ class JobCompareApiTest {
 	}
 
 	@Test
-	void 없는_직무는_404_근거가_없는_직무는_409이고_작업을_만들지_않는다() throws Exception {
+	void 없는_직무는_404_근거나_공고_요구가_없는_직무는_409이고_작업을_만들지_않는다() throws Exception {
+		long noPosting = role("공고없음"); // 능력단위·기준선은 있지만 공고 요구(REQ)가 없다: POSTING 칸을 쓸 수 없다
+		ncs(noPosting, "화면 구현", "화면을 만드는 단위");
+		baseline(noPosting, "화면 설계", "화면을 그린다");
 		request(r1, 999999, "k1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("JOB_ROLE_NOT_FOUND"));
 		request(r1, r3, "k2").andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("JOB_COMPARE_EVIDENCE_EMPTY"))
 				.andExpect(jsonPath("$.message").value("비교할 근거가 없는 직무가 있어요."));
 		request(r3, r2, "k3").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("JOB_COMPARE_EVIDENCE_EMPTY"));
+		request(r1, noPosting, "k4").andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("JOB_COMPARE_EVIDENCE_EMPTY"));
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Integer.class)).isZero();
 		verifyNoInteractions(aiChatClient);
@@ -268,11 +273,9 @@ class JobCompareApiTest {
 	}
 
 	@Test
-	void 근거가_사라진_뒤_retry하면_이유를_알려_FAILED() throws Exception {
+	void 공고_요구가_사라진_뒤_retry하면_이유를_알려_FAILED() throws Exception { // 능력단위·기준선은 남아도 POSTING 칸을 쓸 수 없다
 		answer(unknownId());
 		long jobId = id(request(r1, r2, "k1").andExpect(jsonPath("$.status").value("FAILED")));
-		jdbc.update("DELETE FROM baseline_job_ability WHERE job_role_id = ?", r1);
-		jdbc.update("DELETE FROM role_competency WHERE job_role_id = ?", r1);
 		jdbc.update("DELETE FROM posting_requirement WHERE posting_id IN (SELECT id FROM job_posting WHERE job_role_id = ?)", r1);
 		sqlSession.clearCache();
 		answer(good());

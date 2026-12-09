@@ -87,8 +87,8 @@ public final class JobCompareValidator {
 				issues.add("INVALID_SUMMARY");
 			}
 		}
-		if (summary != null && summary.isEmpty()) {
-			summary = null;
+		if (summary != null && PLACEHOLDER.matcher(summary).matches()) {
+			summary = null; // 비었거나 "..." 같은 자리 표시 값이면 요약 없이 둔다(요약은 선택 칸)
 		}
 		if (summary != null) {
 			writings.put("summary", summary);
@@ -108,7 +108,7 @@ public final class JobCompareValidator {
 					continue;
 				}
 				String text = string(side.get("text"));
-				if (text == null || text.isEmpty()) {
+				if (text == null || PLACEHOLDER.matcher(text).matches()) { // 프롬프트의 자리 표시 값 "..." 를 그대로 두면 빈 글로 본다
 					issues.add("EMPTY_TEXT " + tag);
 					text = null;
 				} else {

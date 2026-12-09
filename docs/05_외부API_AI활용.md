@@ -714,14 +714,15 @@ summary 는 두 직무의 차이를 1~2문장, items 는 정확히 3개(WORK, CO
 
 서버 검증(하나라도 걸리면 1회 재호출, 다시 걸리면 `FAILED` `AI_INVALID_OUTPUT`):
 
-- 항목 3개가 WORK·COMPETENCY·POSTING 순서인지(`ASPECTS`), 칸마다 글이 있고 120자 이내인지(`EMPTY_TEXT`·`LONG_TEXT`), 근거 id가 1~3개인지(`EVIDENCE_COUNT`).
+- 항목 3개가 WORK·COMPETENCY·POSTING 순서인지(`ASPECTS`), 칸마다 글이 있고(빈 글이나 프롬프트의 자리 표시 값 `...`이면 `EMPTY_TEXT`) 120자 이내인지(`LONG_TEXT`), 근거 id가 1~3개인지(`EVIDENCE_COUNT`).
 - 근거 id는 그 직무 목록(`allowedIdsByRole`) 안에 있어야 한다. 두 직무가 같은 능력단위를 가지면(예: SQL활용) 양쪽에서 인용할 수 있다. 다른 직무 것이면 `WRONG_ROLE_EVIDENCE`, 입력 밖이면 `UNKNOWN_EVIDENCE`. POSTING 칸은 `REQ-`를 하나 이상 인용한다(`NO_REQ`).
 - 문장에 적은 기술 이름(입력 REQ의 `title`)이 인용한 근거의 이름·글에 없으면 `UNCITED_SKILL`(`SkillMentions`로 맞춰 Java와 JavaScript를 구분).
 - 입력에 없는 숫자(`NEW_NUMBER`, `NumericClaims`), 순위·추천 말(`RANKING`), 존댓말로 끝나지 않는 문장(`NOT_POLITE`), 공고 회사 이름(`COMPANY_NAME`), 경력 연차(`CAREER`), 인용 근거와 25자 이상 같은 문장(`COPIED`, 기술 이름은 가리고 잰다), 불확실한 점의 자리 표시·3개 이상(`PLACEHOLDER_UNCERTAINTY`·`TOO_MANY_UNCERTAINTIES`).
+- 요약(`summary`)은 선택 칸이다. 비었거나 자리 표시 값이면 결과에서 뺀다.
 - 결과는 서버가 조립한다: `jobRoles`, 항목별 `label`, `baseline`(`label` "신입 기준선", 두 직무의 `BASE-` id 전부. AI 문장 없음), `evidence` 맵(인용한 id와 기준선 id의 `{type, title, text}`. REQ 제목이 없으면 필수 요구·우대 요구·공고 요구).
 - 직무 쌍은 새 칸 없이 저장한다: 작은 id는 `ai_job.job_role_id`, 두 id는 `ai_result`(validated=false)의 `{"input": {"jobRoleIds": [a, b]}}`이고 성공하면 결과로 덮는다(자소서와 같은 방식). 다시 시도하면 이 쌍으로 입력을 다시 만든다.
 - 같은 입력 캐시를 쓰지 않는다. 처음 요청은 고정 키로 재생되므로 새 키는 "다시 받기"다.
-- 요청 단계 오류: 400 `JOB_COMPARE_INVALID`(두 개가 아님·같은 직무·빈 값), 404 `JOB_ROLE_NOT_FOUND`, 409 `JOB_COMPARE_EVIDENCE_EMPTY`(한쪽 근거가 0), 429 `AI_RATE_LIMITED`, 409 `IDEMPOTENCY_KEY_REUSED`(같은 키, 다른 쌍). 다시 시도할 때 직무나 근거가 사라졌으면 `FAILED`(`JOB_ROLE_NOT_FOUND`·`JOB_COMPARE_EVIDENCE_EMPTY`).
+- 요청 단계 오류: 400 `JOB_COMPARE_INVALID`(두 개가 아님·같은 직무·빈 값), 404 `JOB_ROLE_NOT_FOUND`, 409 `JOB_COMPARE_EVIDENCE_EMPTY`(한쪽 직무의 근거가 0이거나 공고 요구(REQ) 근거가 0. POSTING 칸은 REQ 인용이 필요해 어떤 응답도 통과할 수 없으므로 작업을 만들기 전에 막는다), 429 `AI_RATE_LIMITED`, 409 `IDEMPOTENCY_KEY_REUSED`(같은 키, 다른 쌍). 다시 시도할 때 직무나 근거가 사라졌으면 `FAILED`(`JOB_ROLE_NOT_FOUND`·`JOB_COMPARE_EVIDENCE_EMPTY`).
 - 12/09 서버 경로 실제 호출 1건(백엔드·데이터): 첫 응답이 `UNCITED_SKILL`(Terraform)로 걸려 1회 재호출로 통과했다. 쌍 6개 사람 검토와 `AiOutputAudit` 실행은 새 키 뒤다.
 
 ## 4. AI 평가 방법
