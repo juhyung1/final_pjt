@@ -175,6 +175,8 @@
 | S-10 4분면 가까운 이름 겹침 수정 (12/12) | [quadrantLabels.ts](../frontend/src/api/quadrantLabels.ts), [QuadrantChart.vue](../frontend/src/components/analysis/QuadrantChart.vue) | [변경 기록](ares-0410/changes/2026-12-12-4분면-가까운-이름.md) |
 | S-16 4분면 변화 흐름 같은 날 라벨 (12/12) | [pointLabels.ts](../frontend/src/utils/pointLabels.ts) · [timelineView.ts](../frontend/src/utils/timelineView.ts) · [TimelineTable.vue](../frontend/src/components/analysis/TimelineTable.vue) · [TimelineChart.vue](../frontend/src/components/analysis/TimelineChart.vue) · [timeline-point-labels.test.mjs](../frontend/tests/timeline-point-labels.test.mjs) | [변경 기록](inji0212/changes/2026-12-12-4분면-같은-날-라벨.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-12-4분면-라벨-Codex-지적.md) |
 
+| 공개 근거 AI 도우미 (ASSISTANT, 기본 비활성) | [AssistantPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/AssistantPrompt.java) · [features/assistant](../frontend/src/features/assistant/) | [범위·계약·검증](inji0212/decisions/2026-12-09-AI-도우미-공개-근거-질문.md) |
+
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
 
 소급 리뷰 문제: [팀 공유·잠금](ares-0410/troubleshooting/2026-12-04-팀-공유-쪽번호와-잠금-순서.md) · [기술 검수 보존](juhyung1/troubleshooting/2026-12-04-기술-병합과-수동-검수-보존.md) · [평가·보안 점검](juhyung1/troubleshooting/2026-12-08-평가-실행기와-보안-점검-경계.md) · [자소서 검증](juhyung1/troubleshooting/2026-12-09-AI-자소서-검증과-재사용-경계.md).

@@ -1,0 +1,36 @@
+import type { ChatReply, ChatSource } from './types/assistant'
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function assistantJobId(value: unknown): number | null {
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null
+  const id = Number(value)
+  return Number.isSafeInteger(id) ? id : null
+}
+
+export function assistantQuestion(value: unknown): string | null {
+  return record(value) && typeof value.question === 'string' ? value.question : null
+}
+
+/** 서버가 조립한 공개 직무·공고와 알려진 서비스 경로만 링크로 허용한다. */
+export function assistantReply(value: unknown): ChatReply | null {
+  if (!record(value) || typeof value.text !== 'string' || !value.text.trim()) return null
+  if (!['ANSWERED', 'OUT_OF_SCOPE', 'INSUFFICIENT_EVIDENCE'].includes(String(value.status)))
+    return null
+  if (!Array.isArray(value.sources)) return null
+  const sources: ChatSource[] = []
+  for (const source of value.sources) {
+    if (!record(source) || typeof source.label !== 'string' || typeof source.text !== 'string')
+      return null
+    if (
+      typeof source.to !== 'string' ||
+      !/^\/(?:jobs(?:\/\d+)?|postings(?:\/\d+)?|analysis|experiences|experiments)$/.test(source.to)
+    )
+      return null
+    sources.push({ label: source.label, text: source.text, to: source.to })
+  }
+  if (value.status === 'ANSWERED' && sources.length === 0) return null
+  return { text: value.text, sources }
+}
