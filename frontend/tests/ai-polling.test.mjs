@@ -171,7 +171,7 @@ test('useAiJob.cancel 은 폴링을 무효화하고 idle 로 돌아가며, 폴�
   assert.match(src, /isCurrent: \(\) => token === runToken/)
   assert.match(
     src,
-    /function cancel\(\) \{\s+reset\(\)\s+jobId\.value = null\s+status\.value = 'idle'\s+\}/,
+    /function cancel\(\) \{[^}]*reset\(\)\s+jobId\.value = null\s+status\.value = 'idle'\s+stoppedWaiting\.value = stopped\s+stoppedJobId = [^}]*\}/,
   )
   assert.match(src, /function reset\(\) \{\s+clearTimer\(\)\s+runToken\+\+\s+controller\.abort\(\)/)
 })

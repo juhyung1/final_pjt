@@ -57,6 +57,9 @@ export function useExperimentProposals() {
 
   const busy = computed(() => ['pending', 'running'].includes(ai.status.value))
 
+  // 직무가 바뀌면 이전 직무로 기억한 요청은 버린다. 안 버리면 [결과 다시 보기]·[다시 시도]가 이전 직무의 요청을 보내 새 직무 이름 아래 이전 제안이 뜬다.
+  watch(jobRoleId, () => ai.discard())
+
   function onRoleChange(value: string | number) {
     if (busy.value) return
     const query = { ...route.query }
@@ -116,7 +119,7 @@ export function useExperimentProposals() {
         return
       }
       if (String(ai.jobId.value) === value) return
-      ai.cancel()
+      ai.discard()
       loadProposals(value)
     },
     { immediate: true },

@@ -20,6 +20,8 @@ interface Props {
   hasUngrounded: boolean
   copied: '' | 'done' | 'failed'
   error: string
+  /** useAiJob 의 stoppedWaiting. true 면 [결과 다시 보기]를 보인다 */
+  resumable?: boolean
 }
 
 const props = defineProps<Props>()
@@ -27,6 +29,7 @@ defineEmits<{
   (e: 'review'): void
   (e: 'retry'): void
   (e: 'cancel'): void
+  (e: 'resume'): void
   (e: 'copy'): void
   (e: 'regenerate'): void
 }>()
@@ -56,14 +59,16 @@ const text = defineModel<string>('text', { required: true })
       >
     </p>
     <AiStatus
-      v-else-if="status !== 'idle' && status !== 'succeeded'"
+      v-else-if="(status !== 'idle' && status !== 'succeeded') || resumable"
       :status="status"
       :error="statusError"
       feature="COVER_DRAFT"
       :stages="AI_STAGES.coverReview"
       cancelable
+      :resumable="resumable"
       @retry="$emit('retry')"
       @cancel="$emit('cancel')"
+      @resume="$emit('resume')"
     >
       자소서 도우미가 안 돼도 공고와 내 경험 기록은 그대로 볼 수 있어요.
     </AiStatus>

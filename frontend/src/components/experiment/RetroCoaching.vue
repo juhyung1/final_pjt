@@ -15,10 +15,17 @@ interface Props {
   status: AiJobStatus
   error: AiJobError | null
   coaching: Coaching | null
+  /** useAiJob 의 stoppedWaiting. true 면 같은 요청을 이어서 볼 수 있다(결과 다시 보기) */
+  resumable?: boolean
 }
 
 defineProps<Props>()
-defineEmits<{ (e: 'retry'): void; (e: 'restart'): void; (e: 'cancel'): void }>()
+defineEmits<{
+  (e: 'retry'): void
+  (e: 'restart'): void
+  (e: 'cancel'): void
+  (e: 'resume'): void
+}>()
 
 const EVIDENCE_LABELS: Record<string, string> = { EXP: '경험', RETRO: '회고', CHK: '체크인' }
 
@@ -47,13 +54,15 @@ const BOX_TITLE = 'm-0 font-bold text-primary-800'
       feature="RETRO"
       :stages="AI_STAGES.retro"
       cancelable
+      :resumable="resumable"
       @retry="$emit('retry')"
       @cancel="$emit('cancel')"
+      @resume="$emit('resume')"
     >
       회고는 이미 저장됐어요. 코칭만 다시 시도해 볼 수 있어요.
     </AiStatus>
-    <!-- 그만 기다리면 상태가 idle 로 돌아가 AiStatus 가 비므로, 코칭을 다시 받을 길을 따로 둔다 -->
-    <div v-if="!coaching && status === 'idle'" class="flex flex-col items-start gap-2">
+    <!-- 요청한 적이 없는 idle(그만 기다린 것이 아님)일 때만 새로 받는 길을 둔다. 그만 기다린 뒤에는 위 AiStatus 의 [결과 다시 보기]가 같은 요청을 이어서 보여 준다 -->
+    <div v-if="!coaching && status === 'idle' && !resumable" class="flex flex-col items-start gap-2">
       <p class="m-0 text-label text-ink-soft">코칭 요청을 멈췄어요. 회고는 이미 저장돼 있어요.</p>
       <BaseButton variant="secondary" size="sm" @click="$emit('restart')">코칭 다시 받기</BaseButton>
     </div>
