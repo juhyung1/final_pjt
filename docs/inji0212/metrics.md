@@ -66,3 +66,5 @@
 | 2026-12-09 | 429 한도 재현·정리 | 비교 측정 없음 | 한도용 행 20건, 새 ai_call_log 0건, 삭제 후 삽입 행 0건·분석 스냅샷 0건 | 로컬 MySQL 3307, 테스트 계정, 외부 AI 차단 | 작업자 제공 실서버·DB 확인 결과(재실행 안 함) | 사전 | [확인 기록](changes/2026-12-09-AI-한도-초과-429-실서버-확인.md) |
 | 2026-12-09 | WT-03 GMS 실호출 6개 기능 | ai_call_log 전체 12건·테스트 계정 0건 | 정리 전 18건(+6)·7075토큰·자동 재시도 0회; EXPERIMENT 6초/1041, COVER_DRAFT 4초/1296, POSTING_HELPER 5초/1451, RETRO 3초/756, BRIEFING 3초/1737, SKILL_TAG 1초/794; 정상 정리 후 전체 로그 12건 | master ec7268dd, 로컬 MySQL·gpt-4o-mini; 입력/출력 토큰 미수집 | ai_job 생성→완료, ai_call_log token_usage·latency_ms·validation_error 조회; 정상 정리 API로 원본 로그 삭제 | 사전 | [직접 점검](changes/2026-12-09-AI-실호출-점검.md) · [제약 조사](troubleshooting/2026-12-09-AI-실호출-측정-정리-제약.md) |
 | 2026-12-10 | 기존 경험 테스트 | 미측정 | 7건 통과, 실패 0 | 로컬 Node, 경험 관련 파일 | node --test tests/experience*.test.mjs | 사전 | [역량 선택](changes/2026-12-10-경험-역량-선택.md) |
+
+| 2026-12-10 | 경험 API 테스트 | 미측정 | 3건 통과, 실패 0 | H2 테스트 DB | gradlew test --tests '*ExperienceApiTest' | 사전 | [경험 기록 API](changes/2026-12-02-경험-기록-api.md) |

@@ -44,6 +44,24 @@ class ExperienceApiTest {
                 .andExpect(status().isCreated()).andExpect(header().exists("Location")).andReturn().getResponse();
         return json.readTree(response.getContentAsString()).get("id").asLong();
     }
+    @Test void 제목을_저장하고_목록과_상세에서_조회하며_기존_요청과_호환한다() throws Exception {
+        String titled = BODY.replace("\"task\":\"API\"", "\"task\":\"API\",\"title\":\"  계약 구현  \"");
+        var response = mvc.perform(post("/api/experiences").with(this::csrf).contentType(MediaType.APPLICATION_JSON).content(titled))
+                .andExpect(status().isCreated()).andReturn().getResponse();
+        long id = json.readTree(response.getContentAsString()).get("id").asLong();
+        mvc.perform(get("/api/experiences/{id}", id)).andExpect(jsonPath("$.title").value("계약 구현"));
+        mvc.perform(get("/api/experiences")).andExpect(jsonPath("$.content[0].title").value("계약 구현"));
+        mvc.perform(patch("/api/experiences/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("계약 구현"));
+        mvc.perform(patch("/api/experiences/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON)
+                .content(BODY.replace("\"task\":\"API\"", "\"task\":\"API\",\"title\":\"\"")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.title").doesNotExist());
+        long oldId = create();
+        mvc.perform(get("/api/experiences/{id}", oldId)).andExpect(jsonPath("$.title").doesNotExist());
+        String tooLong = BODY.replace("\"task\":\"API\"", "\"task\":\"API\",\"title\":\"" + "가".repeat(101) + "\"");
+        mvc.perform(post("/api/experiences").with(this::csrf).contentType(MediaType.APPLICATION_JSON).content(tooLong))
+                .andExpect(status().isBadRequest());
+    }
     @Test void crud_필터_소유권과_분석_근거() throws Exception {
         long id = create();
         db.update("INSERT INTO checkin (user_id,experience_id,reason,done_date) VALUES (?,?,'OTHER','2026-11-02')", user,id);
