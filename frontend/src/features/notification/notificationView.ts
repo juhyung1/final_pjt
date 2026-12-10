@@ -110,6 +110,9 @@ function aiJobTarget(
   switch (item.aiFeature) {
     case 'BRIEFING':
       return '/analysis'
+    case 'JOB_COMPARE':
+      // 임시: ai_job 에 직무 id 하나만 저장돼 a/b 를 복원할 수 없으므로 직무 목록으로 보낸다(동결 이후 개선).
+      return '/jobs'
     case 'EXPERIMENT':
       return `/experiments/proposals${aiJobQuery(item.targetId)}`
     case 'RETRO':
