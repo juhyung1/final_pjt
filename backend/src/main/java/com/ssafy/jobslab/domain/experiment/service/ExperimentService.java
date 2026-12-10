@@ -193,19 +193,21 @@ public class ExperimentService {
 		inputLock.lock(userId);
 		ExperimentRow row = findOwned(userId, id);
 		String actual = request.actual().strip();
-		String outputLink = blankToNull(request.outputLink());
+		List<String> links = request.links();
 		String difficulty = blankToNull(request.difficulty());
 		if (experimentMapper.complete(id) == 0) {
 			ExperimentRow now = findOwned(userId, id); // 동시 저장이면 앞 요청의 커밋 뒤 상태
 			if ("COMPLETED".equals(now.status()) && actual.equals(now.actual())
-					&& Objects.equals(outputLink, now.outputLink()) && Objects.equals(difficulty, now.difficulty())
+					&& links.equals(linksOf(now)) && Objects.equals(difficulty, now.difficulty())
 					&& Objects.equals(request.retryIntent(), now.retryIntent())) {
 				return toResponse(now);
 			}
 			throw new ApiException(HttpStatus.CONFLICT, "EXPERIMENT_NOT_IN_PROGRESS",
 					"진행 중인 실험만 회고를 저장하고 완료할 수 있어요.");
 		}
-		experimentMapper.insertRetrospective(id, actual, outputLink, difficulty, request.retryIntent());
+		// output_link 에는 첫 링크를 계속 적는다(AI 회고 코칭·되돌리기가 이 칸을 읽는다). 전체 목록은 output_links.
+		experimentMapper.insertRetrospective(id, actual, links.isEmpty() ? null : links.get(0), RetroLinks.toJson(links),
+				difficulty, request.retryIntent());
 		LocalDate from = row.beforeSnapshotId() == null ? null
 				: analysisService.getAnalysis(userId, row.beforeSnapshotId()).periodStart();
 		experimentMapper.setAfterSnapshot(id, analysisService.createUntilToday(userId, from));
@@ -254,11 +256,17 @@ public class ExperimentService {
 	}
 
 	static ExperimentResponse toResponse(ExperimentRow r) {
+		List<String> links = linksOf(r);
 		Retrospective retro = r.retroId() == null ? null
-				: new Retrospective(r.actual(), r.outputLink(), r.difficulty(), r.retryIntent(), r.retroCreatedAt());
+				: new Retrospective(r.actual(), links.isEmpty() ? null : links.get(0), links, r.difficulty(),
+						r.retryIntent(), r.retroCreatedAt());
 		return new ExperimentResponse(r.id(), r.jobRoleId(), r.jobRoleName(), r.proposalId(), r.task(),
 				r.budgetMinutes(), r.expectedOutput(), r.criterion(), r.status(), r.stopReason(), r.beforeSnapshotId(),
 				r.afterSnapshotId(), retro, r.createdAt(), r.updatedAt());
+	}
+
+	private static List<String> linksOf(ExperimentRow r) {
+		return RetroLinks.read(r.outputLinks(), r.outputLink());
 	}
 
 	private static String pick(String edited, String original) {

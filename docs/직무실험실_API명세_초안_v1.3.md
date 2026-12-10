@@ -280,7 +280,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | GET | `/api/experiments?status=` | - | 200 페이지 |
 | GET·PATCH·DELETE | `/api/experiments/{id}` | - | 200 / 200 / 204 |
 | PATCH | `/api/experiments/{id}/status` | status, stopReason? | 200 / 409 잘못된 전이 |
-| PUT | `/api/experiments/{id}/retrospective` | actual, outputLink, difficulty, retryIntent | 200 (자동 재분석 요청) |
+| PUT | `/api/experiments/{id}/retrospective` | actual, outputLinks(최대 5개, 선택), outputLink(예전 한 개, 선택), difficulty, retryIntent | 200 (자동 재분석 요청) |
 
 - 상태 전이: `PLANNED → IN_PROGRESS → COMPLETED / STOPPED`
 - `COMPLETED`는 회고가 있어야 한다. 없으면 409.
@@ -288,7 +288,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - 구현 (W1-13, 12/02): 제안 조회·수락, 직접 작성, 목록·상세·수정·삭제. 본인 것만 보이고 남의 것은 404다.
   - 제안 목록: `{content[{id, aiJobId, jobRoleId, jobRoleName, task, reason, budgetMinutes, expectedOutput, criterion, retroQuestion, evidence, experimentId}], availableMinutes}`. `experimentId`는 이미 수락한 실험이다. 400 `NOT_EXPERIMENT_JOB`, 404 `AI_JOB_NOT_FOUND`, 409 `AI_JOB_NOT_SUCCEEDED`·`ANALYSIS_INVALIDATED`.
   - 수락: 보낸 칸만 바꾸고 나머지는 제안 값. 한 제안에서 실험은 하나(`proposal_id` UNIQUE)라 다시 수락하면 처음 만든 실험을 201로 준다. 404 `PROPOSAL_NOT_FOUND`.
-  - 실험 응답: `{id, jobRoleId, jobRoleName, proposalId, task, budgetMinutes, expectedOutput, criterion, status, stopReason, beforeSnapshotId, afterSnapshotId, retrospective{actual, outputLink, difficulty, retryIntent, createdAt}|null, createdAt, updatedAt}`.
+  - 실험 응답: `{id, jobRoleId, jobRoleName, proposalId, task, budgetMinutes, expectedOutput, criterion, status, stopReason, beforeSnapshotId, afterSnapshotId, retrospective{actual, outputLink, outputLinks, difficulty, retryIntent, createdAt}|null, createdAt, updatedAt}`.
   - 입력 범위: task 1~500자, budgetMinutes 5~600, expectedOutput·criterion 200자. 어기면 400 `VALIDATION_FAILED`. 직접 작성의 없는 직무는 404 `JOB_ROLE_NOT_FOUND`.
   - 목록: 최신순 페이지(`page`·`size` 최대 50). 400 `INVALID_STATUS`·`INVALID_PAGE`.
   - 수정(PATCH): `PLANNED`일 때만, 보낸 칸만 바꾼다. 결과물·완료 조건을 빈 문자열로 보내면 지운다. 아니면 409 `EXPERIMENT_NOT_EDITABLE`. 404 `EXPERIMENT_NOT_FOUND`.
@@ -298,6 +298,13 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 시작 때 서버가 분석을 새로 만들어 `beforeSnapshotId`로 둔다. 기간은 최신 분석의 시작일 ~ 오늘(분석이 없으면 최근 14일, 최대 366일).
   - 회고(PUT `/retrospective`): `IN_PROGRESS`에서만. 저장과 함께 `COMPLETED`가 되고, 같은 요청 안에서 재분석(시작 분석의 시작일 ~ 오늘)을 만들어 `afterSnapshotId`로 둔다. 응답을 받으면 두 id가 모두 있다. 이미 완료됐고 같은 내용이면 200(재시도), 다르면 409 `EXPERIMENT_NOT_IN_PROGRESS`.
   - 회고 입력: actual 필수 2000자, outputLink http(s) 500자, difficulty 200자, retryIntent 1~5. 빈 문자열은 없음(null). 어기면 400 `VALIDATION_FAILED`.
+- 구현 (12/10): 회고 결과물 링크를 최대 5개까지 저장한다.
+  - 요청: `outputLinks`(문자열 배열, 선택)와 예전 `outputLink`(문자열, 선택, 계속 받는다). `outputLinks`가 있으면(null이 아니면, 빈 배열 포함) 그것이 이기고, 없으면 `outputLink`가 비어 있지 않을 때 한 개짜리 목록으로 본다. 그래서 지금 화면이 보내는 값(`outputLink`는 항상 첫 링크, `outputLinks`는 링크가 2개 이상일 때만)이 그대로 맞다.
+  - 항목 처리: 각 항목의 앞뒤 공백을 지우고 빈 항목(공백만 있는 것 포함)은 버린다. 순서는 그대로다. 버린 뒤 5개를 넘으면 400. 각 항목은 `http(s)://`로 시작하는 주소 500자 이하(`outputLink`와 같은 규칙).
+  - 400 `VALIDATION_FAILED`의 `fieldErrors[].field`와 `reason`: 6개 이상은 `outputLinks` / `결과물 링크는 최대 5개까지 적을 수 있어요.`, 형식 오류는 항목 위치를 붙여 `outputLinks[1]`(0부터) / `http:// 또는 https:// 로 시작하는 주소를 적어 주세요.`, 500자 초과는 같은 이름에 길이 오류. `outputLink`(예전)의 오류는 그대로 `outputLink`다.
+  - 응답 `retrospective`: `outputLinks`(문자열 배열, 항상 있고 링크가 없으면 `[]`)와 `outputLink`(첫 링크, 없으면 `null`, 호환용). 나머지 칸은 그대로다.
+  - 저장: `retrospective.output_links`(TEXT, JSON 배열 글자)에 목록을, `output_link`에 첫 링크를 적는다(AI 회고 코칭이 `output_link`를 읽는다). `output_links`가 NULL인 옛 행은 읽을 때 `output_link` 한 개짜리 목록으로 돌려준다(이전 실행 여부와 상관없이 같은 응답). 공유·팀 응답은 링크를 읽지 않는 것을 그대로 지킨다.
+  - 재시도: 이미 완료된 실험에 같은 내용(링크 목록 전체와 순서 포함)을 다시 보내면 200, 다르면 409 `EXPERIMENT_NOT_IN_PROGRESS`.
 
 ### 2.8 공고 = JL03~JL06·JL18
 
