@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextTick, useTemplateRef } from 'vue'
 import { RETRO_LINK_MAX } from '@/api/experiments'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
@@ -17,8 +18,15 @@ const { fieldErrors, disabled = false } = defineProps<Props>()
 defineEmits<{ (e: 'edit', field: string): void; (e: 'blur', field: string): void }>()
 const form = defineModel<RetroFormValues>({ required: true })
 
-function addLink() {
-  if (form.value.extraLinks.length < MAX_LINKS - 1) form.value.extraLinks.push('')
+const root = useTemplateRef<HTMLElement>('root')
+
+// 새 칸을 열고 바로 입력할 수 있게 마지막 칸에 커서를 둔다. 앞 칸에 커서가 있었다면 이때 칸을 벗어나(blur) 그 칸의 오류가 이제야 보인다.
+async function addLink() {
+  if (form.value.extraLinks.length >= MAX_LINKS - 1) return
+  form.value.extraLinks.push('')
+  await nextTick()
+  const fields = root.value?.querySelectorAll<HTMLInputElement>('input[aria-label^="결과물 링크 "]')
+  fields?.[fields.length - 1]?.focus()
 }
 function removeLink(index: number) {
   form.value.extraLinks.splice(index, 1)
@@ -26,7 +34,7 @@ function removeLink(index: number) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2">
+  <div ref="root" class="flex flex-col gap-2">
     <BaseInput
       v-model="form.outputLink"
       label="결과물 링크"
@@ -56,7 +64,10 @@ function removeLink(index: number) {
       <BaseButton variant="ghost" :disabled="disabled" @click="removeLink(index)">삭제</BaseButton>
     </div>
     <div v-if="form.extraLinks.length < MAX_LINKS - 1">
-      <BaseTextButton :disabled="disabled" @click="addLink">+ 링크 추가</BaseTextButton>
+      <!-- mousedown 의 기본 동작(커서 옮기기)을 막아 칸에서 커서가 빠지지 않게 한다. 누르는 동안 오류 문구가 생겨 버튼이 밀리면 클릭이 빗나가기 때문이다. -->
+      <BaseTextButton :disabled="disabled" @mousedown.prevent @click="addLink">
+        + 링크 추가
+      </BaseTextButton>
     </div>
   </div>
 </template>
