@@ -1,5 +1,6 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import test from 'node:test'
+import process from 'node:process'
 import { ref, nextTick } from 'vue'
 import { createServer } from 'vite'
 
