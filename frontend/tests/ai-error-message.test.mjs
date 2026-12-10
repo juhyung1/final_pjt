@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { aiErrorMessage } from '../src/utils/aiErrorMessage.ts'
+import { aiErrorMessage, canRetryAiError } from '../src/utils/aiErrorMessage.ts'
 
 test('AI_INVALID_OUTPUT: feature 가 없으면 공통 문구, 있으면 더 구체적인 문구', () => {
   const generic = aiErrorMessage('AI_INVALID_OUTPUT', undefined, '서버 문구')
@@ -71,5 +71,23 @@ test('직무 비교: AI_INVALID_OUTPUT 은 직무 비교 문구, 한도 초과�
   assert.match(
     aiErrorMessage('AI_RATE_LIMITED', 'JOB_COMPARE', '오늘 AI 요청 한도(20회)를 다 썼어요.'),
     /20회/,
+  )
+})
+
+test('canRetryAiError: 하루 한도 429 는 다시 시도를 숨기고, 형식 오류·네트워크 오류는 보인다', () => {
+  assert.equal(canRetryAiError({ code: 'AI_RATE_LIMITED' }), false)
+  assert.equal(canRetryAiError({ code: 'AI_RATE_LIMITED', status: 429 }), false)
+  assert.equal(canRetryAiError({ code: 'SOMETHING', status: 429 }), false)
+  assert.equal(canRetryAiError({ code: 'AI_INVALID_OUTPUT' }), true)
+  assert.equal(canRetryAiError({ code: 'NETWORK_ERROR' }), true)
+  assert.equal(canRetryAiError({ code: 'AI_UNAVAILABLE', status: 503 }), true)
+  assert.equal(canRetryAiError(null), true)
+  assert.equal(canRetryAiError(undefined), true)
+})
+
+test('429 문구는 서버 문구를 그대로 쓴다', () => {
+  assert.equal(
+    aiErrorMessage('AI_RATE_LIMITED', 'JOB_COMPARE', '내일 다시 요청할 수 있어요.'),
+    '내일 다시 요청할 수 있어요.',
   )
 })
