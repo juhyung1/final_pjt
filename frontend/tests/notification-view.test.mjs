@@ -100,6 +100,10 @@ test('작업 id 가 숫자가 아니면 자소서·공고 도우미도 쿼리를
   assert.equal(notificationTarget(aiJob('POSTING_HELPER', bad)), '/postings/9')
 })
 
+test('JOB_COMPARE 알림은 직무 목록(/jobs)으로 간다(a/b 직무 복원 불가, 임시)', () => {
+  assert.equal(notificationTarget(aiJob('JOB_COMPARE')), '/jobs')
+})
+
 test('AI 작업 알림에 필요한 id 가 null 이면 RETRO 만 실험 목록으로, 나머지는 이동 없음이다', () => {
   assert.equal(notificationTarget(aiJob('RETRO')), '/experiments')
   assert.equal(notificationTarget(aiJob('SKILL_TAG')), null)
