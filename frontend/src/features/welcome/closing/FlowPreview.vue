@@ -5,13 +5,13 @@ import PreviewJobs from './PreviewJobs.vue'
 import PreviewRecord from './PreviewRecord.vue'
 
 // 경험 기록 → 분석 단서 → 직무 탐색 순서의 미리보기. 데스크톱은 가로 3열 + 화살표, 모바일은 세로 순서.
-// data-reveal 4·5·6 은 카드 순서. 모바일에서는 카드가 따로 도달하고, 데스크톱에서는 CSS 지연(.wc-fade--n)으로 순서를 낸다.
+// data-reveal 1·2·3 은 카드 순서(스크롤을 올리면 기준선 아래로 내려간 카드부터 다시 사라진다). 모바일에서는 카드가 따로 도달하고, 데스크톱에서는 CSS 지연(.wc-fade--n)으로 순서를 낸다.
 defineProps<{ stage: number }>()
 
 const STEPS = [
-  { n: 1, name: '경험 기록', reveal: 4 },
-  { n: 2, name: '분석 단서', reveal: 5 },
-  { n: 3, name: '직무 탐색', reveal: 6 },
+  { n: 1, name: '경험 기록', reveal: 1 },
+  { n: 2, name: '분석 단서', reveal: 2 },
+  { n: 3, name: '직무 탐색', reveal: 3 },
 ]
 </script>
 

@@ -1,31 +1,10 @@
 /*
- * 마지막 구간 공통 스타일(접두사 wc- = welcome closing). 등장 동작은 전부 `.is-in` 클래스 하나로 켠다.
- * 기본(`is-in` 없음)이 숨김 상태, `is-in` 이 완성 상태다. 한 번 켜진 클래스는 되돌리지 않는다(stage 가 줄지 않으므로).
+ * 마지막 구간(서비스 미리보기) 공통 스타일(접두사 wc- = welcome closing). 등장 동작은 전부 `.is-in` 클래스 하나로 켠다.
+ * 기본(`is-in` 없음)이 숨김 상태, `is-in` 이 완성 상태다. stage 는 화면 위치로 매번 다시 정해지므로 `is-in` 은 스크롤을 올리면 다시 빠진다(가역).
  */
 .wc-root {
   --wc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --wc-dur: 0.85s;
-}
-
-/* 줄 마스크: 글자가 마스크 아래에서 올라온다. 위아래 여백은 글자 꼬리(ㅈ·ㅂ 받침 등)가 잘리지 않게 한다 */
-.wc-line {
-  display: block;
-  overflow: hidden;
-  padding-block: 0.12em;
-  margin-block: -0.12em;
-}
-.wc-line > span {
-  display: block;
-  opacity: 0;
-  transform: translateY(110%);
-  transition:
-    transform var(--wc-dur) var(--wc-ease),
-    opacity var(--wc-dur) var(--wc-ease);
-  transition-delay: var(--wc-d, 0s);
-}
-.is-in .wc-line > span {
-  opacity: 1;
-  transform: none;
 }
 
 /* 보조 문구·미리보기 카드: 작은 위치 이동 + opacity 만 쓴다 */
@@ -76,7 +55,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wc-line > span,
   .wc-fade {
     opacity: 1;
     transform: none;

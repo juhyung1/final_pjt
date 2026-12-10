@@ -36,7 +36,7 @@ export function useBranch({ canvas, section }: BranchRefs) {
   let dpr = 1
   let family = 'sans-serif'
   let elapsed = 0
-  let visible = true
+  let visible = false
   let shineT = -1
   /** 캔버스 기준 커서 위치(없으면 null) */
   let cursor: Pt | null = null
@@ -151,6 +151,21 @@ export function useBranch({ canvas, section }: BranchRefs) {
     })
   }
 
+  /** 히어로가 화면 아래로 완전히 빠졌을 때: 시간·스프링·스크롤 진행도를 처음 상태로 되돌린다(눈에 보이지 않는 동안) */
+  function restart() {
+    elapsed = 0
+    pReady = false
+    shineT = -1
+    const el = canvas.value
+    ctx?.clearRect(0, 0, el ? el.width : 0, el ? el.height : 0)
+    scene?.springs.forEach((s) => {
+      s.x = 0
+      s.y = 0
+      s.vx = 0
+      s.vy = 0
+    })
+  }
+
   /** CTA 에 올렸을 때: 조립된 선 전체에 빛이 한 번 스친다. 이미 진행 중이면 무시한다. */
   function shine() {
     if (reduced || shineT >= 0) return
@@ -172,12 +187,16 @@ export function useBranch({ canvas, section }: BranchRefs) {
     window.addEventListener('pointerdown', onDown, { passive: true })
     window.addEventListener('pointerup', onUp, { passive: true })
     document.documentElement.addEventListener('pointerleave', onLeave)
-    io = new IntersectionObserver(([entry]) => {
-      visible = entry!.isIntersecting
+    // 히어로는 첫 페이지(후크 문장) 아래에 있다. 화면 아래쪽 30% 를 지나 올라올 때부터 재조립 시간이 흐르고,
+    // 다시 아래로 완전히 내려가면(스크롤을 후크 쪽으로 되돌리면) 처음 상태로 돌려 올 때마다 재조립이 새로 시작된다.
+    io = new IntersectionObserver(([entry]) => (visible = entry!.isIntersecting), {
+      rootMargin: '0px 0px -30% 0px',
     })
     if (canvas.value) io.observe(canvas.value)
     stop = subscribeFrame(({ dt }) => {
       if (visible) frame(dt)
+      else if (elapsed > 0 && section.value && section.value.getBoundingClientRect().top > 0)
+        restart()
     })
   })
   onBeforeUnmount(() => {

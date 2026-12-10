@@ -1,6 +1,6 @@
-// 마지막 구간의 "어디까지 보여 줄까"를 정하는 순수 함수. DOM 없이 테스트할 수 있게 따로 뒀다.
-// 핵심 규칙: 도달한 가장 먼 단계까지는 항상 "표시 완료"로 본다. 스크롤을 한 번에 멀리 점프해도
-// 그 앞 문장이 숨어 있지 않고, 위로 되돌려도 한 번 나온 문구는 사라지지 않는다.
+// 서비스 미리보기 카드가 "어디까지 보일지"를 정하는 순수 함수. DOM 없이 테스트할 수 있게 따로 뒀다.
+// 핵심 규칙: 지금 화면 위치만으로 정한다. 이전에 어디까지 봤는지는 기억하지 않으므로, 스크롤을 올려 카드가 기준선 아래로
+// 내려가면 단계가 줄어 카드가 다시 사라지고, 내리면 다시 나온다(예전에는 최댓값을 보존해 한 번 나오면 남는 버그가 있었다).
 
 export interface RevealTarget {
   /** 요소 윗변의 뷰포트 기준 y(getBoundingClientRect().top) */
@@ -16,11 +16,6 @@ export function reachedStage(targets: RevealTarget[], vh: number): number {
     if (target.top <= vh * target.at) reached = index + 1
   })
   return reached
-}
-
-/** 이전 단계와 새로 도달한 단계 중 큰 값. 줄어들지 않는다(최댓값 보존). */
-export function advanceStage(previous: number, reached: number): number {
-  return Math.max(previous, reached)
 }
 
 /** n번째(1부터) 요소를 보여 줄지. */
