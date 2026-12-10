@@ -83,12 +83,12 @@ jobs:
 ```yaml
 tags: |
   type=sha,prefix=sha-,format=short   # sha-1a2b3c4  (되돌릴 때 쓰는 고정 태그)
-  type=raw,value=release              # 이동 태그. VM이 따라가는 태그
+  # release 이동 태그는 여기서 올리지 않는다. 두 이미지가 모두 성공한 뒤 release job이 옮긴다(Codex P2 반영).
 labels: |
   org.opencontainers.image.source=<저장소 URL>   # GHCR가 이미지를 이 저장소에 연결
 ```
 
-`:release`는 "가장 최근 이미지"를 가리키며 새로 푸시할 때마다 옮겨간다. `sha-…`는 한 커밋에 고정되어 영영 움직이지 않는다. 빌드 캐시는 `cache-from/to: type=gha`로 GitHub의 캐시 저장소를 쓴다. 소유자 이름은 GHCR이 소문자만 허용해서 `${GITHUB_REPOSITORY_OWNER,,}`(bash의 소문자 변환)로 바꾼다. 푸시한 태그와 digest는 job 요약(`GITHUB_STEP_SUMMARY`)에 출력한다. `linux/amd64`만 빌드하는 이유는 VM이 x86_64이기 때문이다(Ampere A1이 확보되면 `linux/arm64`를 추가해야 한다).
+`:release`는 "가장 최근 배포 후보"를 가리키며, backend·web 빌드가 둘 다 성공한 뒤 `release` job이 `docker buildx imagetools create`로 같은 `sha-…` 이미지에 태그만 붙여 옮긴다(재빌드 없음). VM은 두 이미지의 `org.opencontainers.image.revision` 라벨이 같을 때만 교체한다. `sha-…`는 한 커밋에 고정되어 영영 움직이지 않는다. 빌드 캐시는 `cache-from/to: type=gha`로 GitHub의 캐시 저장소를 쓴다. 소유자 이름은 GHCR이 소문자만 허용해서 `${GITHUB_REPOSITORY_OWNER,,}`(bash의 소문자 변환)로 바꾼다. 푸시한 태그와 digest는 job 요약(`GITHUB_STEP_SUMMARY`)에 출력한다. `linux/amd64`만 빌드하는 이유는 VM이 x86_64이기 때문이다(Ampere A1이 확보되면 `linux/arm64`를 추가해야 한다).
 
 ### 3. `compose.production.yml`
 

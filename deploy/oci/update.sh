@@ -68,19 +68,38 @@ for s in "${SERVICES[@]}"; do
   OLD[$s]="$(running_image_id "$s")"
 done
 
+
+# pull이 로컬 :release 태그를 새 이미지로 옮겼다. 실제로 교체하지 않기로 했을 때 실행 중인 이미지로 되돌려
+# 수동 compose up 이 엉뚱한 이미지를 올리지 않게 한다.
+restore_local_tags() {
+  local s
+  for s in "${SERVICES[@]}"; do
+    [ -z "${OLD[$s]}" ] || docker tag "${OLD[$s]}" "$(image_ref "$s"):$TAG"
+  done
+}
+
 # 같으면 조용히 종료.
 changed=0
 for s in "${SERVICES[@]}"; do [ "${NEW[$s]}" = "${OLD[$s]}" ] || changed=1; done
 [ "$changed" -eq 1 ] || exit 0
+
+# 두 이미지가 같은 커밋(revision 라벨)에서 나왔을 때만 교체한다. release 태그를 옮기는 순간의 섞인 상태,
+# 라벨이 없는 이미지는 이번 회차를 건너뛰고 다음 회차에 다시 본다.
+revision_of() { docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1" 2>/dev/null || true; }
+rev_backend="$(revision_of "$(image_ref backend):$TAG")"
+rev_web="$(revision_of "$(image_ref web):$TAG")"
+if [ -z "$rev_backend" ] || [ "$rev_backend" != "$rev_web" ]; then
+  log "WARN backend(${rev_backend:0:7})와 web(${rev_web:0:7})의 커밋이 달라 이번 회차는 건너뛴다."
+  restore_local_tags
+  exit 0
+fi
 
 # 이미 실패해 롤백한 이미지면 다시 시도하지 않는다. 새 이미지가 오면 이 조건이 깨져 재시도한다.
 pair="${NEW[backend]} ${NEW[web]}"
 if [ -f "$FAILED_FILE" ] && [ "$(cat "$FAILED_FILE")" = "$pair" ]; then
   # pull이 로컬 태그를 실패한 이미지로 옮겼으므로, 수동 compose up 때 잘못 올라가지 않게
   # 로컬 태그를 실행 중인 이미지로 되돌려 둔다.
-  for s in "${SERVICES[@]}"; do
-    [ -z "${OLD[$s]}" ] || docker tag "${OLD[$s]}" "$(image_ref "$s"):$TAG"
-  done
+  restore_local_tags
   exit 0
 fi
 
@@ -103,9 +122,7 @@ if [ -n "$mysql_cid" ] && [ "$(docker inspect --format '{{.State.Running}}' "$my
     rm -f "$backup.tmp"
     log "ERROR DB 백업 실패. 배포를 중단한다(이미지는 교체하지 않음)."
     # 로컬 태그가 새 이미지로 옮겨졌으므로 실행 중인 이미지로 되돌려 둔다.
-    for s in "${SERVICES[@]}"; do
-      [ -z "${OLD[$s]}" ] || docker tag "${OLD[$s]}" "$(image_ref "$s"):$TAG"
-    done
+    restore_local_tags
     exit 1
   fi
   # 최근 KEEP_BACKUPS개만 남긴다.
@@ -142,10 +159,13 @@ wait_healthy() {
 
 # 5) 교체. 이미지는 이미 받았으므로 빌드·pull 없이 컨테이너만 다시 만든다. mysql은 설정이 같으면 그대로 둔다.
 log "교체 시작"
-compose up -d --no-build --pull never
+# up 이 실패해도(web이 backend healthy를 기다리다 포기하는 경우 등) set -e 로 여기서 끝나지 않게 하고
+# 헬스체크 실패와 같은 롤백 경로로 보낸다.
+up_ok=0
+compose up -d --no-build --pull never && up_ok=1
 
 # 6) 헬스체크
-if wait_healthy "$HEALTH_TIMEOUT"; then
+if [ "$up_ok" -eq 1 ] && wait_healthy "$HEALTH_TIMEOUT"; then
   rm -f "$FAILED_FILE"
   # 8) 이전에 :release 였던 이미지는 이제 :previous 만 가진다. 그 전 세대(태그 없는 dangling)만 지운다.
   docker image prune -f >/dev/null
@@ -154,7 +174,7 @@ if wait_healthy "$HEALTH_TIMEOUT"; then
 fi
 
 # 7) 실패: :previous 를 :release 로 되돌려 다시 띄운다. 첫 배포라 이전 이미지가 없으면 되돌릴 수 없다.
-log "ERROR 헬스체크 ${HEALTH_TIMEOUT}초 안에 통과하지 못함. 이전 이미지로 되돌린다."
+log "ERROR 교체 실패(compose up 실패 또는 헬스체크 ${HEALTH_TIMEOUT}초 초과). 이전 이미지로 되돌린다."
 echo "$pair" >"$FAILED_FILE"
 rolled=0
 for s in "${SERVICES[@]}"; do
@@ -167,8 +187,9 @@ if [ "$rolled" -eq 0 ]; then
   log "ERROR 이전 이미지가 없어 되돌릴 수 없다(첫 배포). 수동 확인 필요."
   exit 1
 fi
-compose up -d --no-build --pull never
-if wait_healthy 90; then
+rollback_up_ok=0
+compose up -d --no-build --pull never && rollback_up_ok=1
+if [ "$rollback_up_ok" -eq 1 ] && wait_healthy 90; then
   log "롤백 성공. 실패한 이미지는 같은 이미지가 다시 오면 시도하지 않는다. 새 이미지가 오면 재시도한다."
 else
   log "ERROR 롤백 후에도 헬스체크 실패. 수동 확인 필요: docker compose logs backend"

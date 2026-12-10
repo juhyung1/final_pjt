@@ -54,7 +54,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # 태그와 라벨을 계산한다. sha-<7자리>는 되돌릴 때 쓰는 고정 태그, release는 VM이 따라가는 이동 태그다.
+      # 태그와 라벨을 계산한다. 여기서는 되돌릴 때 쓰는 고정 태그 sha-<7자리>만 올린다.
+      # VM이 따라가는 이동 태그 release는 두 이미지가 모두 올라간 뒤 아래 release job에서 옮긴다(섞인 배포 방지).
       - name: Docker metadata
         id: meta
         uses: docker/metadata-action@v5
@@ -62,7 +63,6 @@ jobs:
           images: ${{ env.IMAGE_NAME }}
           tags: |
             type=sha,prefix=sha-,format=short
-            type=raw,value=release
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
       - name: Build and push
@@ -85,3 +85,33 @@ jobs:
             echo '```'
             echo "digest: ${{ steps.build.outputs.digest }}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # backend·web이 둘 다 성공해야만 release 태그를 같은 커밋으로 옮긴다.
+  # 한쪽만 새 커밋이거나 한쪽 빌드가 실패한 상태가 VM에 배포되지 않게 한다.
+  release:
+    name: Move release tag
+    needs: publish
+    if: github.ref == 'refs/heads/release/deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # 이미지를 다시 빌드하지 않고 sha 태그가 가리키는 매니페스트에 release 태그만 붙인다.
+      - name: Point release at this commit
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          sha_tag="sha-${GITHUB_SHA::7}"
+          for img in backend web; do
+            docker buildx imagetools create \
+              --tag "ghcr.io/${owner}/final_pjt-${img}:release" \
+              "ghcr.io/${owner}/final_pjt-${img}:${sha_tag}"
+          done
+          echo "release -> ${sha_tag}" >> "$GITHUB_STEP_SUMMARY"
