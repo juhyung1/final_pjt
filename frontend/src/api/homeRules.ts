@@ -7,7 +7,7 @@
 //     recentExperiences: [{ id, doneDate, type, task }],           // 최대 3건
 //     ongoingExperiments: [{ id, task, status, jobRoleName, budgetMinutes }],
 //     retroExperiments: [{ id, task, status, jobRoleName, budgetMinutes }],
-//     savedPostings: [{ postingId | id, title, company, expiresAt, expired }]   // 최대 3건
+//     savedPostings: [{ postingId | id, title, company, expiresAt, expired, applicationStatus, applicationMemo }]   // 최대 3건(지원 상태·메모는 없으면 null)
 //   }
 import type {
   Home,
@@ -22,6 +22,7 @@ import type {
   RawHomeNotice,
   RawHomePosting,
 } from '@/types/home'
+import { isApplicationStatus } from './applicationRules.ts'
 
 // 안내 문구 코드 → 화면 문구와 이동 위치. 서버가 코드만 주므로 문구는 화면이 정한다.
 // to(notice) 가 돌려주는 값은 router.push 에 그대로 넘긴다.
@@ -109,6 +110,12 @@ function normalizePosting(item: RawHomePosting): HomePosting {
     expiresAt: item.expiresAt ?? null,
     // 서버가 정한 마감 여부. 없으면 null 이라 DeadlineBadge 가 날짜로 계산한다.
     expired: typeof item.expired === 'boolean' ? item.expired : null,
+    // 내 공고 관리에 같은 공고가 있을 때만 서버가 채운다. 모르는 상태 값은 보이지 않게 null 로 둔다.
+    applicationStatus: isApplicationStatus(item.applicationStatus) ? item.applicationStatus : null,
+    applicationMemo:
+      typeof item.applicationMemo === 'string' && item.applicationMemo.trim()
+        ? item.applicationMemo.trim()
+        : null,
   }
 }
 

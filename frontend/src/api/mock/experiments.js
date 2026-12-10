@@ -2,6 +2,7 @@
 // 직무 id 1~4 는 직무 mock, 근거로 가리키는 경험 id 1~5 는 경험 mock(experiences.js)과 같다.
 // 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아간다.
 import { validateRetrospective, validatePlan } from '../experiments'
+import { parseRetroLinks, savedRetroLinks } from '../retroLinkRules'
 import { createAfterSnapshot, currentRecordSignature, isCurrentBuilt } from './compare'
 
 const ROLE_NAMES = {
@@ -309,7 +310,14 @@ function view(e) {
     stopReason: e.stopReason ?? null,
     beforeSnapshotId: e.beforeSnapshotId ?? null,
     afterSnapshotId: e.afterSnapshotId ?? null,
-    retrospective: e.retrospective ?? null,
+    // outputLinks 는 항상 배열, outputLink 는 그 첫 링크(없으면 null). outputLink 만 있는 예전 회고도 같은 모양으로 돌려준다.
+    retrospective: e.retrospective
+      ? {
+          ...e.retrospective,
+          outputLink: savedRetroLinks(e.retrospective)[0] ?? null,
+          outputLinks: savedRetroLinks(e.retrospective),
+        }
+      : null,
   }
 }
 
@@ -320,6 +328,20 @@ function error(status, code, message, fieldErrors = []) {
 const notFound = () => error(404, 'EXPERIMENT_NOT_FOUND', '실험을 찾을 수 없어요.')
 const validationError = (errors) =>
   error(400, 'VALIDATION_ERROR', '입력한 내용을 확인해 주세요.', errors)
+// 회고 저장은 서버가 VALIDATION_FAILED 로 돌려준다(입력값을 확인해 주세요.).
+const validationFailed = (errors) => error(400, 'VALIDATION_FAILED', '입력값을 확인해 주세요.', errors)
+
+// 서버의 재시도 판정: 실제 한 일·어려웠던 점·다시 하고 싶은 정도가 같고 링크 목록이 순서까지 같으면 같은 회고다.
+function sameRetro(saved, next) {
+  const links = savedRetroLinks(saved)
+  return (
+    saved.actual === next.actual &&
+    links.length === next.outputLinks.length &&
+    links.every((link, i) => link === next.outputLinks[i]) &&
+    (saved.difficulty ?? null) === next.difficulty &&
+    (saved.retryIntent ?? null) === next.retryIntent
+  )
+}
 
 function planOf(body) {
   return {
@@ -367,33 +389,32 @@ export function handleExperimentRequest({ method, url, params = {}, body, logged
   // --- 회고 저장: 진행 중인 실험만. 저장하면 실험이 완료로 바뀌고 재분석이 시작된다 ---
   if (retroMatch) {
     if (method !== 'put') return null
-    const experiment = experiments.find((e) => e.id === Number(retroMatch[1]))
-    if (!experiment) return notFound()
     const input = {
       actual: body.actual,
-      outputLink: body.outputLink ?? '',
-      // 실제 서버는 outputLinks 를 모른다. mock 만 여러 링크를 저장해 돌려준다.
-      outputLinks: Array.isArray(body.outputLinks)
-        ? body.outputLinks.filter((l) => typeof l === 'string')
-        : [],
       difficulty: body.difficulty ?? '',
       retryIntent: body.retryIntent ?? null,
     }
-    const errors = validateRetrospective(input)
-    // 진행 중이 아니면 입력보다 상태 오류(409)를 먼저 알린다. 이미 완료된 실험에 다시 저장하는 것도 막는다(확인 필요).
-    if (experiment.status !== 'IN_PROGRESS') {
-      return error(409, 'INVALID_STATUS_TRANSITION', '진행 중인 실험만 회고를 저장할 수 있어요.')
-    }
-    if (errors.length) return validationError(errors)
-    experiment.status = 'COMPLETED'
-    experiment.retrospective = {
+    // 서버처럼 입력 검사(400)가 먼저고, 그다음 없는 실험(404), 진행 중이 아닌 실험(409)이다.
+    const parsed = parseRetroLinks(body)
+    const errors = [...validateRetrospective(input), ...parsed.errors]
+    if (errors.length) return validationFailed(errors)
+    const experiment = experiments.find((e) => e.id === Number(retroMatch[1]))
+    if (!experiment) return notFound()
+    const retro = {
       actual: input.actual.trim(),
-      outputLink: input.outputLink.trim() || null,
-      outputLinks: input.outputLinks.map((l) => l.trim()).filter(Boolean),
+      outputLink: parsed.links[0] ?? null,
+      outputLinks: parsed.links,
       difficulty: input.difficulty.trim() || null,
       retryIntent: input.retryIntent,
-      createdAt: new Date().toISOString().slice(0, 19),
     }
+    if (experiment.status !== 'IN_PROGRESS') {
+      // 이미 완료됐고 같은 회고(링크는 순서까지)를 다시 보내면 재시도로 보고 그대로 200 이다. 아니면 409.
+      const saved = experiment.status === 'COMPLETED' ? experiment.retrospective : null
+      if (saved && sameRetro(saved, retro)) return { status: 200, data: view(experiment) }
+      return error(409, 'EXPERIMENT_NOT_IN_PROGRESS', '진행 중인 실험만 회고를 저장하고 완료할 수 있어요.')
+    }
+    experiment.status = 'COMPLETED'
+    experiment.retrospective = { ...retro, createdAt: new Date().toISOString().slice(0, 19) }
     experiment.afterSnapshotId = null
     // 회고를 저장한 순간의 기록 모양. 이 뒤에 경험·체크인을 더하면 회고 후 분석이 STALE 이 된다.
     experiment.afterSignature = currentRecordSignature()

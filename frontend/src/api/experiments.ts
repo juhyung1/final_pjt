@@ -2,6 +2,7 @@
 // 경로와 요청 필드는 API 명세 초안 v1.3 2.7절을 따른다. AI 제안 요청(POST /ai-jobs, feature=EXPERIMENT)은 useAiJob 이 맡는다.
 // 응답은 백엔드 ExperimentDtos(ProposalResponse·ExperimentResponse·Retrospective)를 따른다. 필드 이름은 normalize* 에서 한 번에 맞춘다.
 import http from './http'
+import { collectRetroLinks } from './retroLinkRules'
 import type { FieldError, PageResponse } from '@/types/api'
 import type {
   AcceptEdits,
@@ -364,15 +365,13 @@ export async function saveRetrospective(
   id: number | string,
   payload: RetrospectiveInput,
 ): Promise<Experiment> {
-  // 서버 계약은 링크 하나(outputLink)다. 첫 링크만 그 칸으로 보내고, 여러 개를 적었으면 전체를 outputLinks 로 같이 실어 보낸다.
-  // 지금 서버는 outputLinks 를 무시하므로 저장되는 것은 첫 링크뿐이고 나머지는 mock 이 저장한다(docs 의 임시 처리 목록).
-  const links = [payload.outputLink ?? '', ...(payload.extraLinks ?? [])]
-    .map((link) => link.trim())
-    .filter(Boolean)
+  // 서버는 outputLinks(최대 5개, 앞뒤 공백 제거·빈 항목 버림)를 받아 그대로 저장한다. outputLinks 가 있으면(빈 배열도) 그것이 이기므로
+  // 적은 링크 전체를 항상 보내고, 예전 칸 outputLink 에는 첫 링크를 같이 실어 둔다(목록이 이기니 서버는 쓰지 않는다).
+  const links = collectRetroLinks(payload)
   const body = {
     actual: payload.actual.trim(),
     outputLink: links[0] ?? null,
-    ...(links.length > 1 ? { outputLinks: links } : {}),
+    outputLinks: links,
     difficulty: payload.difficulty?.trim() || null,
     retryIntent: payload.retryIntent ?? null,
   }

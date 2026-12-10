@@ -43,6 +43,10 @@ export interface RawHomePosting {
   company?: string | null
   expiresAt?: string | null
   expired?: boolean | null
+  /** 내 공고 관리(지원 상태)에 이 공고가 있을 때만 온다: PLANNED·APPLIED·INTERVIEW·OFFER·REJECTED. 없으면 null. */
+  applicationStatus?: string | null
+  /** 지원 상태에 남긴 메모. 행이 없거나 메모가 비어 있으면 null. */
+  applicationMemo?: string | null
 }
 
 /**
@@ -112,6 +116,10 @@ export interface HomePosting {
   expiresAt: string | null
   /** 서버가 정한 마감 여부. 없으면 null 이라 마감 배지가 날짜로 계산한다. */
   expired: boolean | null
+  /** 지원 상태 값(ApplicationStatus). 지원 상태가 없거나 모르는 값이면 null. 홈은 보여 주기만 한다. */
+  applicationStatus: string | null
+  /** 지원 메모(앞뒤 공백 없음). 없으면 null. */
+  applicationMemo: string | null
 }
 
 export interface Home {

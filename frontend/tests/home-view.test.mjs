@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import { normalizeHome } from '../src/api/homeRules.ts'
 import { dayDiff, topJobScores, upcomingRows } from '../src/features/home/homeView.ts'
 import {
@@ -129,4 +130,50 @@ test('서버가 새 필드를 안 주면 비어 있고, 건수 0인 맞춤 공�
     normalizeHome({ ongoingExperiments: [{ id: 3, task: 't' }] }).ongoingExperiments[0].stepsDone,
     null,
   )
+})
+
+test('홈 관심 공고: 지원 상태와 메모를 읽고, 없거나 모르는 값은 null 로 둔다', () => {
+  const { savedPostings } = normalizeHome({
+    savedPostings: [
+      {
+        postingId: 1,
+        title: 'a',
+        applicationStatus: 'APPLIED',
+        applicationMemo: '  서류 제출 완료  ',
+      },
+      { postingId: 2, title: 'b', applicationStatus: 'INTERVIEW', applicationMemo: null },
+      { postingId: 3, title: 'c', applicationStatus: null, applicationMemo: null },
+      { postingId: 4, title: 'd', applicationStatus: 'SOMETHING_NEW', applicationMemo: '   ' },
+      { postingId: 5, title: 'e' },
+    ],
+  })
+  assert.equal(savedPostings[0].applicationStatus, 'APPLIED')
+  assert.equal(savedPostings[0].applicationMemo, '서류 제출 완료')
+  assert.equal(savedPostings[1].applicationStatus, 'INTERVIEW')
+  assert.equal(savedPostings[1].applicationMemo, null)
+  assert.equal(savedPostings[2].applicationStatus, null)
+  assert.equal(savedPostings[3].applicationStatus, null)
+  assert.equal(savedPostings[3].applicationMemo, null)
+  assert.equal(savedPostings[4].applicationStatus, null)
+  assert.equal(savedPostings[4].applicationMemo, null)
+})
+
+test('홈 관심 공고 카드는 지원 상태 칩과 한 줄 메모를 보여 주고 고치는 곳은 두지 않는다', () => {
+  const card = readFileSync(
+    new URL('../src/features/home/components/HomePostingsCard.vue', import.meta.url),
+    'utf8',
+  )
+  assert.match(card, /applicationStatusLabel\(item\.applicationStatus\)/)
+  assert.match(card, /v-if="item\.applicationStatus"/)
+  assert.match(card, /v-if="item\.applicationMemo"/)
+  assert.match(card, /truncate/)
+  assert.doesNotMatch(card, /백엔드 필요/)
+  assert.doesNotMatch(card, /<(textarea|input|select)/)
+})
+
+test('홈 mock 은 저장 공고에 지원 상태·메모를 붙이고 없으면 둘 다 null 이다', () => {
+  const mock = readFileSync(new URL('../src/api/mock/home.js', import.meta.url), 'utf8')
+  assert.match(mock, /applicationStatus: application\?\.status \?\? null/)
+  assert.match(mock, /applicationMemo: application\?\.memo\?\.trim\(\) \? application\.memo : null/)
+  assert.match(mock, /savedPostings: saved\.map\(/)
 })

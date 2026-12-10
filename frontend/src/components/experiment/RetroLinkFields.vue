@@ -5,8 +5,8 @@ import BaseInput from '@/components/common/BaseInput.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import type { RetroFormValues } from '@/features/experiment/types/view'
 
-// S-15 결과물 링크 칸: 첫 링크 + "+ 링크 추가"로 더 적는 링크들(Figma 는 칸 둘 + 추가 버튼). 서버는 링크를 하나만 받으므로
-// 첫 링크만 서버에 저장되고 나머지는 mock 만 저장한다(api/experiments.ts saveRetrospective 주석). 최대 5개.
+// S-15 결과물 링크 칸: 첫 링크 + "+ 링크 추가"로 더 적는 링크들(Figma 는 칸 둘 + 추가 버튼). 적은 링크는 모두 outputLinks(최대 5개)로
+// 서버에 저장된다(api/experiments.ts saveRetrospective). 서버가 알려 주는 outputLinks[i] 오류는 mapRetroLinkErrors 가 이 칸들로 이어 준다.
 interface Props {
   fieldErrors: Record<string, string>
   disabled?: boolean

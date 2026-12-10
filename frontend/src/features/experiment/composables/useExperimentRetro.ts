@@ -7,6 +7,7 @@ import {
   saveRetrospective,
   validateRetrospective,
 } from '@/api/experiments'
+import { collectRetroLinks, mapRetroLinkErrors } from '@/api/retroLinkRules'
 import { useAiJob } from '@/composables/useAiJob'
 import { useDraft } from '@/composables/useDraft'
 import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
@@ -194,8 +195,10 @@ export function useExperimentRetro() {
         }
       } else {
         requestId.value = err.requestId
-        fieldErrors.value = fieldErrorMap(err.fieldErrors)
-        const loose = err.fieldErrors.filter((f) => !(f.field in form))
+        // 서버의 outputLinks[i] 오류는 그 링크를 적은 칸(outputLink·extraLinks.n)으로 옮긴다.
+        const mapped = mapRetroLinkErrors(err.fieldErrors, form)
+        fieldErrors.value = fieldErrorMap(mapped)
+        const loose = mapped.filter((f) => !(f.field in form) && !f.field.startsWith('extraLinks.'))
         formError.value =
           err.status === 400 && err.fieldErrors.length && loose.length === 0
             ? '입력한 내용을 확인해 주세요.'
@@ -216,7 +219,7 @@ export function useExperimentRetro() {
       const same =
         retro !== null &&
         text(retro.actual) === text(form.actual) &&
-        text(retro.outputLink) === text(form.outputLink) &&
+        retro.outputLinks.join('\n') === collectRetroLinks(form).join('\n') &&
         text(retro.difficulty) === text(form.difficulty) &&
         (retro.retryIntent ?? null) === (form.retryIntent ?? null)
       return current.status === 'COMPLETED' && same ? current : null
