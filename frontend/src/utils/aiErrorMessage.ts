@@ -30,6 +30,14 @@ const INVALID_OUTPUT_BY_FEATURE: Partial<Record<AiFeature, string>> = {
   SKILL_TAG:
     '역량 추천을 정리하지 못했어요. 경험 내용을 조금 더 적은 뒤 다시 시도하거나 직접 골라 주세요.',
   EXTRACT: '공고에서 요구 역량을 정리하지 못했어요. 한 번 더 시도해 주세요.',
+  JOB_COMPARE: '직무 비교를 정리하지 못했어요. 한 번 더 시도해 주세요. 계속되면 다른 직무 쌍으로 해 보세요.',
+}
+
+// 직무 비교 접수 단계(409·404·400)의 오류. 서버가 이유를 문장으로 주므로 서버 문구를 우선하고, 없을 때만 기본 문구를 쓴다.
+const SERVER_FIRST: Record<string, string> = {
+  JOB_COMPARE_INVALID: '서로 다른 직무 두 개를 골라 주세요.',
+  JOB_ROLE_NOT_FOUND: '고른 직무를 찾지 못했어요. 직무 목록에서 다시 골라 주세요.',
+  JOB_COMPARE_EVIDENCE_EMPTY: '비교할 근거가 없는 직무가 있어요. 다른 직무를 골라 주세요.',
 }
 
 /** 한도 초과는 서버 문구에 오늘 남은 횟수 같은 정보가 있어 서버 문구를 우선한다. 없을 때만 기본 문구. */
@@ -44,6 +52,15 @@ export function aiErrorMessage(
   if (code === 'AI_INVALID_OUTPUT') {
     return (feature && INVALID_OUTPUT_BY_FEATURE[feature]) || GENERIC.AI_INVALID_OUTPUT
   }
+  if (code && Object.hasOwn(SERVER_FIRST, code)) return serverMessage || SERVER_FIRST[code]
   if (code && Object.hasOwn(GENERIC, code)) return GENERIC[code]
   return serverMessage || GENERIC.AI_JOB_FAILED
+}
+
+/**
+ * [다시 시도] 버튼을 보일지. 하루 한도를 넘긴 429(AI_RATE_LIMITED)는 같은 날 다시 보내도 늘 실패해서 숨긴다.
+ * 형식 오류(AI_INVALID_OUTPUT)·네트워크 오류·시간 초과는 다시 보내면 될 수 있어 보인다.
+ */
+export function canRetryAiError(error: { code?: string; status?: number } | null | undefined): boolean {
+  return !(error?.code === 'AI_RATE_LIMITED' || error?.status === 429)
 }

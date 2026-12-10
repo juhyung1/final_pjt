@@ -10,6 +10,12 @@ import { handleAdminRequest } from './admin'
 import { handleChallengeRequest } from './challenges'
 import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
+import {
+  checkJobCompareRequest,
+  jobCompareResult,
+  jobComparePair,
+  registerCompareJob,
+} from './jobCompare'
 import { checkCoverRequest, coverLetterResult } from './coverLetter'
 import {
   checkHelperPosting,
@@ -77,13 +83,15 @@ function jobView(job) {
       id: job.id,
       feature: job.feature,
       status: 'FAILED',
-      error: { code: 'AI_JOB_FAILED', message: '테스트용 실패 응답이에요.' },
+      error: { code: job.failCode ?? 'AI_JOB_FAILED', message: '테스트용 실패 응답이에요.' },
     }
   }
   return {
     id: job.id,
     feature: job.feature,
     status: 'SUCCEEDED',
+    // 직무 비교 화면의 "생성 시각" 줄을 볼 수 있게 완료 시각을 준다(서버는 모든 기능에서 준다)
+    ...(job.feature === 'JOB_COMPARE' ? { finishedAt: new Date(job.startedAt + FINISH_MS).toISOString() } : {}),
     // 브리핑은 분석별, 회고 코칭은 실험별 가짜 결과, 나머지는 공통 문구
     result:
       job.feature === 'BRIEFING'
@@ -94,7 +102,9 @@ function jobView(job) {
             ? postingHelperResult(job.postingId)
             : job.feature === 'COVER_DRAFT' || job.feature === 'COVER_REVIEW'
               ? coverLetterResult(job.feature, job.body)
-              : { summary: '테스트용 AI 결과입니다. (mock)' },
+              : job.feature === 'JOB_COMPARE'
+                ? jobCompareResult(job.pair)
+                : { summary: '테스트용 AI 결과입니다. (mock)' },
   }
 }
 
@@ -233,7 +243,16 @@ function handle(config) {
   if (method === 'post' && url === '/ai-jobs') {
     const key = config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key']
     if (key && jobsByKey.has(key)) {
-      return respond(config, 202, jobView(jobs.get(jobsByKey.get(key))))
+      const existing = jobs.get(jobsByKey.get(key))
+      if (body.feature === 'JOB_COMPARE') {
+        const rejected = checkJobCompareRequest({
+          body,
+          loggedIn: sessionUser !== null,
+          existing,
+        })
+        if (rejected) return respond(config, rejected.status, rejected.data)
+      }
+      return respond(config, 202, jobView(existing))
     }
     // 백엔드(AiJobService)처럼 실험 제안은 직무가 필수다.
     if (body.feature === 'EXPERIMENT' && !body.jobRoleId) {
@@ -265,13 +284,26 @@ function handle(config) {
       const rejected = checkSkillTagRequest(body.experienceId, peekExperienceData())
       if (rejected) return respond(config, rejected.status, rejected.data)
     }
+    // 직무 비교(D4)는 회원 전용이고 직무 쌍·근거·하루 한도(모든 AI 작업이 함께 센다)를 서버처럼 먼저 검사한다.
+    let compareFailCode = null
+    if (body.feature === 'JOB_COMPARE') {
+      const rejected = checkJobCompareRequest({
+        body,
+        loggedIn: sessionUser !== null,
+        usedToday: jobs.size,
+      })
+      if (rejected) return respond(config, rejected.status, rejected.data)
+      compareFailCode = registerCompareJob(jobComparePair(body))
+    }
     const job = {
       id: nextJobId++,
       body,
       feature: body.feature,
       postingId: body.postingId ?? null,
       snapshotId: body.snapshotId ?? null,
-      fail: body.fail === true,
+      fail: body.fail === true || compareFailCode !== null,
+      failCode: compareFailCode,
+      pair: body.feature === 'JOB_COMPARE' ? jobComparePair(body) : null,
       experimentId: body.experimentId ?? null,
       startedAt: Date.now(),
     }

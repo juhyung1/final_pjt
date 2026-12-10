@@ -38,4 +38,8 @@
     ORDER BY CASE WHEN pr.requirement_type = 'REQUIRED' THEN 0 ELSE 1 END, pr.id LIMIT #{limit}
   </select>
 
+  <select id="findCompanies" resultType="string">
+    SELECT DISTINCT company FROM job_posting WHERE company IS NOT NULL AND company &lt;&gt; ''
+  </select>
+
 </mapper>

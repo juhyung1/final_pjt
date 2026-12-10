@@ -109,3 +109,8 @@
 - 주요 주제: 행 잠금 순서와 경합, MySQL·H2 차이, 테스트 공유 컨텍스트(`csrf()`), 늦게 온 응답
 
 [기술 의사결정](decisions/README.md) · [기능·코드 변경](changes/README.md) · [문제 해결](troubleshooting/README.md) · [인수인계](handoffs/README.md)
+
+- [WT-03 직무 비교(D4) API 계약·입력 JSON (채택)](decisions/2026-12-09-직무-비교-API-계약-입력JSON-초안.md)
+- [WT-03 AI 한도 초과(429) 실서버 확인](changes/2026-12-09-AI-한도-초과-429-실서버-확인.md)
+
+- [WT-03 AI 실호출 점검](changes/2026-12-09-AI-실호출-점검.md) · [측정·정리 제약](troubleshooting/2026-12-09-AI-실호출-측정-정리-제약.md)

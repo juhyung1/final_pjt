@@ -51,6 +51,7 @@ public class AiJobService {
 	private final PostingHelperPrompt postingHelperPrompt;
 	private final SkillTagPrompt skillTagPrompt;
 	private final CoverContext coverContext;
+	private final JobCompareContext jobCompareContext;
 	private final TaskExecutor executor;
 	private final AiProperties properties;
 	private final ObjectMapper objectMapper;
@@ -63,7 +64,8 @@ public class AiJobService {
 	private final TransactionTemplate extractTransaction;
 
 	public AiJobService(AiJobMapper aiJobMapper, AnalysisService analysisService, AiJobRunner runner,
-			PostingHelperPrompt postingHelperPrompt, SkillTagPrompt skillTagPrompt, CoverContext coverContext, @Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
+			PostingHelperPrompt postingHelperPrompt, SkillTagPrompt skillTagPrompt, CoverContext coverContext, JobCompareContext jobCompareContext,
+			@Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager) {
 		this.aiJobMapper = aiJobMapper;
 		this.analysisService = analysisService;
@@ -71,6 +73,7 @@ public class AiJobService {
 		this.postingHelperPrompt = postingHelperPrompt;
 		this.skillTagPrompt = skillTagPrompt;
 		this.coverContext = coverContext;
+		this.jobCompareContext = jobCompareContext;
 		this.executor = executor;
 		this.properties = properties;
 		this.objectMapper = objectMapper;
@@ -93,9 +96,12 @@ public class AiJobService {
 		if ("SKILL_TAG".equals(request.feature())) {
 			return createSkillTag(userId, request.experienceId(), idempotencyKey);
 		}
+		if ("JOB_COMPARE".equals(request.feature())) {
+			return createJobCompare(userId, request.jobRoleIds(), idempotencyKey);
+		}
 		if (!experiment && !"BRIEFING".equals(request.feature())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "UNSUPPORTED_FEATURE",
-					"BRIEFING·EXPERIMENT·RETRO·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·SKILL_TAG 만 요청할 수 있어요.");
+					"BRIEFING·EXPERIMENT·RETRO·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·SKILL_TAG·JOB_COMPARE 만 요청할 수 있어요.");
 		}
 		if (!experiment && request.snapshotId() == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "SNAPSHOT_REQUIRED", "기준이 될 분석(snapshotId)을 골라 주세요.");
@@ -297,6 +303,48 @@ public class AiJobService {
 	}
 
 	/**
+	 * D4 직무 비교(JOB_COMPARE). 회원만, 하루 한도에 센다. 직무 id 두 개는 작은 쪽이 a 가 되도록 정렬해 같은 쌍은 같은 입력으로 본다.
+	 * 서로 다른 직무 두 개가 아니면 400 JOB_COMPARE_INVALID, 없는 직무면 404 JOB_ROLE_NOT_FOUND, 한쪽이라도 근거가 비면 409 JOB_COMPARE_EVIDENCE_EMPTY.
+	 * 같은 Idempotency-Key 를 같은 쌍에 다시 쓰면 처음 작업을, 다른 쌍에 쓰면 409 를 준다(순서는 달라도 같은 쌍).
+	 * 직무 쌍은 ai_job.job_role_id 에 작은 id 를, 두 id 는 ai_result(validated=false)에 두고(칸을 더하지 않는다) 성공하면 결과로 덮는다.
+	 * 실행 때 입력은 그 쌍에서 다시 만든다.
+	 */
+	private JobResponse createJobCompare(long userId, List<Long> jobRoleIds, String idempotencyKey) {
+		String storedKey = storedKey(userId, idempotencyKey);
+		JobCompareRequests.Pair pair = JobCompareRequests.normalize(jobRoleIds);
+		JobRow existing = aiJobMapper.findJobByKey(storedKey).orElse(null);
+		if (existing != null) {
+			return replayJobCompare(userId, existing, pair);
+		}
+		JobCompareContext.Input input = jobCompareContext.build(pair.low(), pair.high()); // 없는 직무면 404
+		if (!JobComparePrompt.unusableRoleKeys(input).isEmpty()) { // 근거가 없거나 공고 요구가 없는 직무
+			throw new ApiException(HttpStatus.CONFLICT, "JOB_COMPARE_EVIDENCE_EMPTY", "비교할 근거가 없는 직무가 있어요.");
+		}
+		JobInsert insert = new JobInsert(userId, null, pair.low(), "JOB_COMPARE", storedKey, JobComparePrompt.VERSION,
+				properties.model());
+		String payload = JobCompareRequests.payload(objectMapper, pair);
+		try {
+			transaction.executeWithoutResult(status -> {
+				insertWithinDailyLimit(userId, insert);
+				aiJobMapper.insertResult(insert.getId(), payload, false);
+			});
+		} catch (DuplicateKeyException e) {
+			return replayJobCompare(userId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), pair);
+		}
+		submit(insert.getId());
+		return get(userId, insert.getId());
+	}
+
+	private JobResponse replayJobCompare(long userId, JobRow existing, JobCompareRequests.Pair pair) {
+		JobCompareRequests.Pair saved = aiJobMapper.findResultBody(existing.id())
+				.map(b -> JobCompareRequests.readPair(objectMapper, b)).orElse(null);
+		if (!"JOB_COMPARE".equals(existing.feature()) || !pair.equals(saved)) {
+			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
+		}
+		return get(userId, existing.id());
+	}
+
+	/**
 	 * 운영자 공고 추출 (JL05, POST /api/admin/postings/{id}/extract). 하루 한도는 세지 않는다.
 	 * 같은 Idempotency-Key 를 같은 공고에 다시 쓰면 처음 작업을, 다른 공고에 쓰면 409 를 준다.
 	 */
@@ -352,9 +400,17 @@ public class AiJobService {
 		long today = aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay());
 		if (today >= properties.dailyLimit()) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMITED",
-					"오늘 AI 요청 한도(" + properties.dailyLimit() + "회)를 다 썼어요. 점수와 근거는 계속 볼 수 있어요.");
+					rateLimitMessage(properties.dailyLimit()));
 		}
 		aiJobMapper.insertJob(insert);
+	}
+
+	/**
+	 * 한도 초과 안내. 모든 기능이 같은 문장을 쓴다. 화면의 AiStatus가 기능별 안내를 따로 보여 주므로 서버는 중복하지 않는다.
+	 * 한도는 한국 시간 자정에 새로 시작한다.
+	 */
+	static String rateLimitMessage(int dailyLimit) {
+		return "오늘 AI 요청 한도(" + dailyLimit + "회)를 다 썼어요. 내일 다시 요청할 수 있어요.";
 	}
 
 	public JobResponse get(long userId, long id) {

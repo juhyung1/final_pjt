@@ -133,6 +133,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/job/JobListView.vue'),
     meta: { backToTop: true },
   },
+  // D4 직무 비교(S-39). `/jobs/:id` 보다 먼저 둬야 compare 가 직무 id 로 읽히지 않는다. 회원 전용 기능이지만 비회원이 주소로 오면 화면이 로그인 안내를 보인다(meta.auth 없음).
+  {
+    path: '/jobs/compare',
+    name: 'JobCompare',
+    component: () => import('@/views/job/JobCompareView.vue'),
+  },
   {
     path: '/jobs/:id',
     name: 'JobDetail',
