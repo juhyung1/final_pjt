@@ -1,9 +1,12 @@
 package com.ssafy.jobslab.domain.home;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -151,6 +154,26 @@ class HomeApiTest {
 	}
 
 	@Test
+	void 저장_공고에_지원_상태와_메모가_붙고_행이_없으면_둘_다_null() throws Exception {
+		long applied = scrap(me, "지원한 공고", null, "2026-11-03 10:00:00");
+		long noRow = scrap(me, "지원 정보 없는 공고", null, "2026-11-02 10:00:00");
+		long emptyMemo = scrap(me, "메모 빈 공고", null, "2026-11-01 10:00:00");
+		application(me, applied, "INTERVIEW", "면접 준비");
+		application(me, emptyMemo, "PLANNED", "");
+		// 같은 공고에 남이 만든 지원 상태는 내 홈에 섞이지 않는다
+		application(other, noRow, "OFFER", "남의 메모");
+		mvc.perform(get("/api/home"))
+			.andExpect(jsonPath("$.savedPostings[*].postingId").value(contains((int) applied, (int) noRow, (int) emptyMemo)))
+			.andExpect(jsonPath("$.savedPostings[0].applicationStatus").value("INTERVIEW"))
+			.andExpect(jsonPath("$.savedPostings[0].applicationMemo").value("면접 준비"))
+			.andExpect(jsonPath("$.savedPostings[1].applicationStatus").value(nullValue()))
+			.andExpect(jsonPath("$.savedPostings[1].applicationMemo").value(nullValue()))
+			.andExpect(jsonPath("$.savedPostings[2].applicationStatus").value("PLANNED"))
+			.andExpect(jsonPath("$.savedPostings[2].applicationMemo").value(nullValue()))
+			.andExpect(content().string(containsString("\"applicationStatus\":null")));
+	}
+
+	@Test
 	void 다른_사용자_데이터는_보이지_않는다() throws Exception {
 		long othersExperience = experience(other, "2026-11-01", "남의 기록");
 		checkin(other, othersExperience);
@@ -190,6 +213,11 @@ class HomeApiTest {
 		db.update("INSERT INTO experiment (owner_id, job_role_id, task, budget_minutes, status, updated_at) "
 				+ "VALUES (?, 1, ?, 30, ?, ?)", userId, "실험 " + status, status, updatedAt);
 		return db.queryForObject("SELECT MAX(id) FROM experiment", Long.class);
+	}
+
+	private void application(long userId, long postingId, String status, String memo) {
+		db.update("INSERT INTO application (user_id, posting_id, status, memo) VALUES (?, ?, ?, ?)", userId, postingId, status,
+				memo);
 	}
 
 	/** 공고를 만들고 그 공고를 저장한다. 돌려주는 값은 공고 id. */

@@ -92,7 +92,10 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
       <div class="flex flex-col items-start gap-6 lg:flex-row">
         <div v-if="!viewOnly" class="flex w-full min-w-0 flex-col gap-4 lg:max-w-189 lg:flex-1">
           <DraftNotice v-if="retro.draftRestored.value" @discard="retro.discardDraft" />
-          <DraftSavedStatus class="self-end" :saved-at="retro.draftSavedAt.value" />
+          <!-- 임시저장됨 줄이 뜰 때 폼이 밀리지 않게, 글이 없어도 한 줄 높이를 비워 둔다. -->
+          <div class="flex min-h-4.5 justify-end">
+            <DraftSavedStatus :saved-at="retro.draftSavedAt.value" />
+          </div>
           <RetroForm
             v-model="form"
             :experiment-id="id"

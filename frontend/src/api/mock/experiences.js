@@ -16,6 +16,13 @@ const competencies = [
   { id: 10, displayName: '문제 해결' },
 ]
 
+const roleCompetencyIds = {
+  1: [1, 2, 7, 5, 10],
+  2: [4, 1, 7, 9, 10],
+  3: [2, 6, 3, 8, 10],
+  4: [5, 3, 8, 9, 7],
+}
+
 const experiences = [
   {
     id: 5,
@@ -251,7 +258,11 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
       .toLowerCase()
     return {
       status: 200,
-      data: competencies.filter((c) => c.displayName.toLowerCase().includes(keyword)),
+      data: competencies.filter(
+        (c) =>
+          c.displayName.toLowerCase().includes(keyword) &&
+          (!params.jobRoleId || (roleCompetencyIds[params.jobRoleId] ?? []).includes(c.id)),
+      ),
     }
   }
 

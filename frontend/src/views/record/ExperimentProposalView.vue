@@ -14,7 +14,7 @@ import LoadError from '@/components/record/LoadError.vue'
 import { useExperimentProposals } from '@/features/experiment/composables/useExperimentProposals'
 
 // S-12 실험 제안(AI 실험 제안). 직무 선택·AI 요청·제안 읽기는 useExperimentProposals 가 맡고 이 파일은 화면을 조립한다.
-// S-10 "실험 제안 받기 →"가 ?jobRoleId= 로 직무를 넘기면 그 직무가 미리 골라진다.
+// S-10 "실험 제안으로 →"가 ?jobRoleId= 로 직무를 넘기면 그 직무가 미리 골라진다. S-22 "이 역량 채우기"는 고른 역량도 안내로 보여 준다.
 const router = useRouter()
 const page = useExperimentProposals()
 const {
@@ -22,6 +22,7 @@ const {
   aiError,
   aiJobId,
   jobRoleId,
+  competencyHint,
   roles,
   rolesError,
   busy,
@@ -81,6 +82,10 @@ const roleHint = computed(() => {
         </BaseButton>
       </div>
       <p v-if="roleHint" id="proposal-role-hint" class="text-xs text-text-muted">{{ roleHint }}</p>
+      <p v-if="competencyHint" class="text-sm text-ink-soft" role="status">
+        경험 공백에서 고른 역량: <strong class="text-ink">{{ competencyHint.name }}</strong>. 제안은
+        직무 기준으로 받아요. 이 역량을 채우는 실험을 골라 보세요.
+      </p>
     </BaseCard>
 
     <AiStatus
