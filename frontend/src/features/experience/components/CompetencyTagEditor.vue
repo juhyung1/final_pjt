@@ -16,8 +16,6 @@ interface Props {
   error?: string
   jobRoleId?: number | string | null
   experienceId?: number | null // 저장된 기록의 id. 새로 쓰는 중이면 없어서 AI 추천을 받을 수 없다
-  // 실험에서 온 기록이면 그 실험의 직무 id. 지금은 아무 일도 하지 않고, 관련 역량 표시(이인지)가 이어서 쓴다.
-  jobId?: number | null
 }
 
 const props = withDefaults(defineProps<Props>(), { error: '', experienceId: null, jobRoleId: null })

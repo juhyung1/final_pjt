@@ -105,11 +105,11 @@ test('비교·회고 화면의 버튼과 안내 문구', () => {
   assert.match(compare, /새 기록 반영해 다시 비교/)
 })
 
-test('역량 태그 영역은 jobId 를 받기만 하고 쓰지 않는다', () => {
+test('역량 태그 영역에는 실험의 직무를 이인지의 jobRoleId 속성으로 넘긴다', () => {
   const editor = read('../src/features/experience/components/CompetencyTagEditor.vue')
-  assert.match(editor, /jobId\?: number \| null/)
-  assert.doesNotMatch(editor.replace(/jobId\?: number \| null/, ''), /jobId/)
-  assert.match(read('../src/views/record/ExperienceFormView.vue'), /:job-id="experimentJobId"/)
+  assert.match(editor, /jobRoleId\?: number \| string \| null/)
+  assert.doesNotMatch(editor, /jobId/)
+  assert.match(read('../src/views/record/ExperienceFormView.vue'), /:job-role-id="experimentJobId"/)
 })
 
 test('회고 후 분석 다시 만들기 API 와 mock 이 같은 경로를 쓴다', () => {
@@ -169,4 +169,36 @@ test('체크인 저장 중에는 X·Esc 로 닫히지 않고, 마무리는 저�
   // 다시 만들기 전에 저장이 끝나기를 기다린다
   const ret = read('../src/features/experience/composables/useExperimentReturn.ts')
   assert.match(ret, /await untilSaved\(\)\s*if \(cancelled\) return\s*const ok = await rebuild\(id\)/)
+})
+
+test('다시 만들기가 실패했으면 비교 결과가 없거나 불러오지 못했어도 "새 기록 반영해 다시 비교"가 보인다', () => {
+  const view = read('../src/views/record/ExperimentCompareView.vue')
+  const button = view.indexOf('v-if="canRecompare"')
+  assert.ok(button > 0)
+  // 안내와 버튼은 헤더 바로 아래, 상태별 분기(비교 불가·불러오는 중·오류·결과 없음·결과) 앞에 있다
+  assert.ok(view.indexOf('<CompareHeader') < button)
+  for (const branch of ['<CompareBlocked', '<BaseSkeletonList v-else-if="loading && !compare"', '<LoadError', '<BaseEmpty v-else-if="compare && !role"', '<template v-else-if="compare && role">']) {
+    assert.ok(button < view.indexOf(branch), `${branch} 앞에 있어야 한다`)
+  }
+  // 결과가 있는 분기 안에는 같은 버튼이 다시 없다(두 번 보이지 않는다)
+  assert.equal(view.split('새 기록 반영해 다시 비교').length - 1, 1)
+  // 실패해서 돌아왔다는 사실만으로 보인다. 비교 결과(compare)에 기대지 않는다
+  const src = read('../src/features/experiment/composables/useExperimentCompare.ts')
+  assert.match(src, /canRecompare = computed\(\s*\(\) => rebuildFailed\.value \|\| compare\.value\?\.after\?\.status === 'STALE'/)
+  // 누르면 다시 만든 뒤 비교를 새로 읽는다(결과가 없었거나 읽기에 실패했어도 다시 읽는다)
+  assert.match(src, /async function recompare\(\) \{\s*const ok = await afterRebuild\.rebuild\(id\.value\)\s*if \(ok\) rebuildFailed\.value = false\s*await load\(\)/)
+})
+
+test('다시 만들기 실패 + 비교 결과 없음, 다시 만들기 실패 + 비교 읽기 오류 모두 같은 버튼을 쓴다', () => {
+  const view = read('../src/views/record/ExperimentCompareView.vue')
+  // 결과 없음: 후 분석 id 가 없어 비교를 건너뛰는 경우(CompareBlocked)와 직무 정보가 없는 경우(BaseEmpty)
+  const blocked = view.indexOf('<CompareBlocked')
+  const empty = view.indexOf('<BaseEmpty')
+  // 읽기 오류: 비교 오류 분기(LoadError)
+  const loadError = view.indexOf('<LoadError')
+  const notice = view.indexOf('v-if="canRecompare"')
+  assert.ok(notice < blocked && notice < empty && notice < loadError)
+  // 비교 읽기 오류는 error 에 담기고, 버튼은 error 에도 기대지 않는다
+  const notWrapped = view.slice(notice - 40, notice + 40)
+  assert.doesNotMatch(notWrapped, /error|compare &&/)
 })
