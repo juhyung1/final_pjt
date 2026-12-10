@@ -11,6 +11,9 @@
 - 기술 이름은 대소문자 무시로 찾고, 없으면 그 항목의 역량 아래 새 기술로 만든다.
 - 기술이 있으면 competency_id 는 비우고, 없으면 역량만 둔다.
 - 한 공고 안에서 같은 기술(없으면 같은 역량)은 처음 것만 넣는다.
+- 기술의 역량은 처음 나온 AI 항목의 역량을 쓰되, 수동 지정표(skill_competency_manual.csv)에 있는 기술은 지정표를 따른다.
+  AI가 협업 도구·화면 디자인 도구 등을 엉뚱한 역량에 묶은 것을 고친다 (12/10 실제 화면 점검 11번).
+  이미 시드가 들어간 DB도 맞도록 지정 기술은 UPDATE 문도 함께 쓴다.
 다른 점: 검수 상태를 APPROVED 로 넣는다 (시연용 시드. 항목마다 사람이 승인한 것은 아니다).
 
 사람 정답 필터 (기본 켬, --no-gold-filter 로 끔):
@@ -45,6 +48,8 @@ EXTRACT = {"TUNE": ROOT / "data/eval/extract_tune", "EVAL": ROOT / "data/eval/ex
 GOLD_DIRS = {"TUNE": ROOT / "data/eval/extract_tune_gold", "EVAL": ROOT / "data/eval/extract_gold"}
 POSTINGS = ROOT / "data/seed/postings_v1/job_posting.csv"
 A3_MANUAL = ROOT / "data/seed/skill_alias_v1/skill_alias_manual.csv"
+SKILL_COMPETENCY = ROOT / "data/seed/requirements_v1/skill_competency_manual.csv"
+COMPETENCIES = ROOT / "data/seed/dictionary_v1/competency.csv"
 OUT = ROOT / "data/seed/requirements_v1/seed_requirements_v1.sql"
 TYPES = {"REQUIRED", "PREFERRED", "UNSPECIFIED"}
 
@@ -70,6 +75,20 @@ def load_a3_canon():
         if (r["decision"] or "").strip() == "AUTO":
             claims.setdefault(a3_key(r["alias"].strip()), set()).add(r["canonical"].strip())
     return {k: next(iter(v)) for k, v in claims.items() if len(v) == 1}
+
+
+def load_skill_competency():
+    """수동 지정표 {소문자 기술 이름: 역량 id}. 역량 사전에 없는 id·같은 기술 두 줄은 멈춘다."""
+    known = {int(r["id"]) for r in csv.DictReader(COMPETENCIES.open(encoding="utf-8"))}
+    manual = {}
+    for r in csv.DictReader(SKILL_COMPETENCY.open(encoding="utf-8")):
+        name, competency_id = r["skill"].strip(), int(r["competency_id"])
+        if competency_id not in known:
+            sys.exit(f"{SKILL_COMPETENCY.name}: {name} 의 역량 {competency_id} 가 역량 사전에 없습니다")
+        if name.lower() in manual:
+            sys.exit(f"{SKILL_COMPETENCY.name}: {name} 이 두 번 있습니다")
+        manual[name.lower()] = competency_id
+    return manual
 
 
 def load_gold(split, postings):
@@ -188,6 +207,17 @@ def main():
         if gold is not None:
             st["missed"] += [f"{posting_id}:{k}" for k in sorted(gold) if a3_key(a3_name(k)) not in matched]
 
+    manual = load_skill_competency()
+    missing = sorted(set(manual) - set(skills))
+    if missing:
+        sys.exit(f"{SKILL_COMPETENCY.name}: 시드에 없는 기술입니다 {missing}. 이름을 확인하거나 줄을 지우세요")
+    overridden = []  # (이름, AI 역량, 지정 역량)
+    for k, competency_id in sorted(manual.items()):
+        name, ai_competency_id = skills[k]
+        if ai_competency_id != competency_id:
+            overridden.append((name, ai_competency_id, competency_id))
+        skills[k] = (name, competency_id)
+
     lines = [
         f"-- {'조정용(TUNE) 공고 20건' if args.tune_only else '조정용·평가용 공고 40건'}의 요구 역량·기술 시드."
         " data/scripts/build_requirements_tune_v1.py 가 생성한다. 직접 고치지 않는다.",
@@ -203,6 +233,11 @@ def main():
     for name, competency_id in sorted(skills.values(), key=lambda s: (s[0].lower(), s[0])):
         lines.append(f"INSERT INTO skill (competency_id, name) SELECT {competency_id}, {sql(name)} FROM DUAL "
                      f"WHERE NOT EXISTS (SELECT 1 FROM skill WHERE LOWER(name) = LOWER({sql(name)}));")
+    lines += ["", "-- 기술 역량 수동 지정 (skill_competency_manual.csv). 이 시드가 이미 들어간 DB도 같은 역량으로 맞춘다"]
+    for k in sorted(manual):
+        name, competency_id = skills[k]
+        lines.append(f"UPDATE skill SET competency_id = {competency_id} "
+                     f"WHERE LOWER(name) = LOWER({sql(name)}) AND competency_id <> {competency_id};")
     lines += ["", "-- 요구 역량 (같은 공고에 같은 기술·역량 요구가 이미 있으면 건너뛴다)"]
     for posting_id, competency_id, name, rtype, quote, start, end in rows:
         skill_id = "NULL" if name is None else f"(SELECT id FROM skill WHERE LOWER(name) = LOWER({sql(name)}))"
@@ -217,6 +252,8 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"공고 {len(files)}건, 기술 {len(skills)}개, 요구 {len(rows)}개 → {OUT.relative_to(ROOT)}")
+    print(f"기술 역량 수동 지정 {len(manual)}개 (AI 역량과 다른 것 {len(overridden)}개):",
+          ", ".join(f"{n} {a}→{b}" for n, a, b in overridden))
     for (split, has_gold), st in sorted(stats.items()):
         label = f"{split} {'정답 있음' if has_gold else '정답 없음'}"
         print(f"[{label}] 공고 {st['postings']}건, v5 kept {st['kept']} (역량만 {st['competencyOnly']}), "
