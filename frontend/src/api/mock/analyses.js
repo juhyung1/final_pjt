@@ -3,7 +3,7 @@
 // 근거는 분석 기간 안의 기록만 쓴다. 처음에는 분석이 하나도 없다. "분석하기"를 누르면 아래 점수표 A 로 분석이 만들어지고,
 // 다시 분석할 때마다 점수표 B 로 만들어진다. 새로고침하면 처음 상태로 돌아간다.
 import { peekExperienceData } from './experiences'
-import { SNAPSHOTS as COMPARE_SNAPSHOTS } from './compare'
+import { SNAPSHOTS as COMPARE_SNAPSHOTS, builtSnapshots } from './compare'
 
 // 직무별 핵심 역량 id (직무 mock 과 같다). 근거 목록에서 이 직무와 이어진 역량 태그만 보여 주려고 쓴다.
 const CORE_COMPETENCY_IDS = {
@@ -405,7 +405,15 @@ export function handleAnalysisRequest({
     }
     const all = [
       ...snapshots.map(snapshotView),
-      ...seedHistory.map((s) => ({
+      // 회고 저장·"다시 비교"로 만든 분석도 이력에 있어야 변화 흐름에 실험 완료 표시가 남는다
+      ...[
+        ...seedHistory,
+        ...builtSnapshots().map((s) => ({
+          ...s,
+          scores: seedScores(s.scores),
+          createdAt: `${s.periodEnd}T09:00:00`,
+        })),
+      ].map((s) => ({
         ...s,
         exploreGoal: 'COMPARE',
         formulaVersion: 'f1',

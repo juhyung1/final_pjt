@@ -1,4 +1,4 @@
-import { ref, watch, type Ref } from 'vue'
+import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAfterRebuild } from '@/features/experiment/composables/useAfterRebuild'
 
@@ -14,12 +14,19 @@ export function useExperimentReturn(modalOpen: Ref<boolean>, experimentId: numbe
   const returning = ref(false)
   let wasOpened = false
   let done = false
+  let cancelled = false
+
+  // 사용자가 이 화면을 떠나면(다른 메뉴로 이동) 요청이 늦게 끝나도 비교 화면으로 끌고 가지 않는다
+  onBeforeUnmount(() => {
+    cancelled = true
+  })
 
   async function finish(id: number) {
     if (done) return
     done = true
     returning.value = true
     const ok = await rebuild(id)
+    if (cancelled) return
     await router.replace({
       name: 'ExperimentCompare',
       params: { id },

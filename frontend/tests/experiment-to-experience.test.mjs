@@ -118,3 +118,14 @@ test('회고 후 분석 다시 만들기 API 와 mock 이 같은 경로를 쓴�
   assert.match(mock, /after-snapshot/)
   assert.match(mock, /status !== 'COMPLETED'[\s\S]{0,80}error\(409/)
 })
+
+test('화면을 떠나면 늦게 끝난 다시 만들기가 전후 비교로 끌고 가지 않는다', () => {
+  const src = read('../src/features/experience/composables/useExperimentReturn.ts')
+  assert.match(src, /onBeforeUnmount\(\(\) => \{\s*cancelled = true/)
+  assert.match(src, /await rebuild\(id\)\s*if \(cancelled\) return\s*await router\.replace/)
+})
+
+test('다시 만든 분석도 분석 이력 mock 에 나온다', () => {
+  assert.match(read('../src/api/mock/compare.js'), /export function builtSnapshots\(\)/)
+  assert.match(read('../src/api/mock/analyses.js'), /\.\.\.builtSnapshots\(\)\.map/)
+})

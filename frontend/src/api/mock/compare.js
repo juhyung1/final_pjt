@@ -76,6 +76,17 @@ export function createAfterSnapshot({ jobRoleId, signature = currentRecordSignat
   return id
 }
 
+/** 다시 만든 분석들. 분석 이력 mock(analyses.js)이 이력(GET /analyses)에 함께 보여 준다. */
+export function builtSnapshots() {
+  return [...builtSignatures.keys()].map((id) => ({
+    id,
+    status: statusOfSnapshot(id),
+    periodStart: SNAPSHOTS[id].periodStart,
+    periodEnd: SNAPSHOTS[id].periodEnd,
+    scores: SNAPSHOTS[id].scores,
+  }))
+}
+
 function statusOfSnapshot(id) {
   const built = builtSignatures.get(id)
   return built !== undefined && built !== currentRecordSignature() ? 'STALE' : 'CURRENT'
