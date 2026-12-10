@@ -4,6 +4,7 @@ import {
   COMPARE_SIZE,
   compareButtonState,
   compareLocation,
+  compareToggleLabel,
   comparePayload,
   compareQuery,
   compareRequestKey,
@@ -137,4 +138,10 @@ test('접수 단계 오류 분류: 400·404·409(근거 없음)는 막힘, 키 �
     assert.equal(requestProblem({ code }), null, code)
   }
   assert.equal(requestProblem(null), null)
+})
+
+test('체크박스 읽기 라벨은 조사 없이 이름을 뒤에 둔다(받침 있는 이름도 같은 꼴)', () => {
+  assert.equal(compareToggleLabel('백엔드 개발자'), '직무 비교에 담기: 백엔드 개발자')
+  assert.equal(compareToggleLabel('데이터 분석가'), '직무 비교에 담기: 데이터 분석가')
+  assert.doesNotMatch(compareToggleLabel('백엔드 개발자'), /을\(를\)/)
 })

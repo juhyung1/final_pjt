@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import { compareToggleLabel } from '@/features/jobCompare/jobCompareRules'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import type { JobRole } from '@/types/jobRole'
 
@@ -45,7 +46,7 @@ const MAX_CHIPS = 3
         :disabled="locked"
         @update:model-value="$emit('toggle')"
       >
-        <span class="sr-only">{{ job.name }}을(를) 직무 비교에 담기, </span>
+        <span class="sr-only">{{ compareToggleLabel(job.name) }}, </span>
         <span aria-hidden="true">비교</span>
       </BaseCheckbox>
     </div>

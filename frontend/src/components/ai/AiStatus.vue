@@ -6,7 +6,7 @@ import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import AiWaitStages from './AiWaitStages.vue'
 import { useToast } from '@/features/notification/composables/useToast'
 import type { AiFeature, AiJobError, AiJobStatus } from '@/types/ai'
-import { aiErrorMessage } from '@/utils/aiErrorMessage'
+import { aiErrorMessage, canRetryAiError } from '@/utils/aiErrorMessage'
 import { cn } from '@/utils/cn'
 
 // useAiJob 의 status 를 받아 요청 중 / 완료 / 실패·재시도 / 시간 초과를 보여 준다(Figma "AI 상태 / AiStatus").
@@ -64,7 +64,10 @@ interface View {
   chip: string
   text: string
   busy?: boolean
+  /** 실패·시간 초과 띠(아래 안내 문구를 함께 보인다) */
   retry?: boolean
+  /** [다시 시도] 버튼을 보일지(하루 한도 429 는 다시 보내도 소용없어 숨긴다) */
+  canRetry?: boolean
 }
 
 const view = computed<View | null>(() => {
@@ -86,6 +89,7 @@ const view = computed<View | null>(() => {
         chip: '실패',
         text: aiErrorMessage(error?.code, feature, error?.message),
         retry: true,
+        canRetry: canRetryAiError(error),
       }
     case 'timeout':
       return {
@@ -93,6 +97,7 @@ const view = computed<View | null>(() => {
         chip: '시간 초과',
         text: aiErrorMessage('AI_TIMEOUT', feature),
         retry: true,
+        canRetry: true,
       }
     default:
       return null
@@ -142,7 +147,7 @@ const CHIP_TONES = {
       <BaseSpinner v-if="view.busy" size="sm" label="AI 처리 중" />
       <BaseChip v-else :tone="CHIP_TONES[view.tone]">{{ view.chip }}</BaseChip>
       <p class="min-w-0 flex-auto text-sm font-semibold">{{ view.text }}</p>
-      <BaseButton v-if="view.retry" variant="secondary" size="sm" @click="$emit('retry')">
+      <BaseButton v-if="view.canRetry" variant="secondary" size="sm" @click="$emit('retry')">
         다시 시도
       </BaseButton>
       <BaseButton v-if="view.busy && cancelable" variant="ghost" size="sm" @click="cancel">
