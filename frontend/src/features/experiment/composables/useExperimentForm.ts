@@ -73,7 +73,7 @@ export function useExperimentForm(
     formError.value = ''
     formRequestId.value = null
     if (!experiment && jobRoles.value.length === 0) loadJobRoles()
-  })
+  }, { immediate: true })
 
   function buildPayload(): ExperimentPlanInput {
     const payload: ExperimentPlanInput = {
