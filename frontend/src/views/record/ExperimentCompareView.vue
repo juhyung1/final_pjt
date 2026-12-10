@@ -60,6 +60,30 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
         :after="periodText(compare?.after)"
       />
 
+      <!-- 다시 만들기가 실패해서 돌아왔거나 후 분석이 오래됐으면 비교 결과가 없거나 불러오지 못한 상태에서도 다시 시도할 수 있어야 한다 -->
+      <div
+        v-if="canRecompare"
+        :class="[NOTICE, 'flex flex-col items-start gap-3 sm:flex-row sm:items-center']"
+        role="status"
+      >
+        <p class="m-0 min-w-0 flex-1">
+          <template v-if="rebuildFailed || recompareError">
+            새 기록을 비교에 반영하지 못했어요. 기록은 저장돼 있으니 다시 시도해 주세요.
+          </template>
+          <template v-else>
+            회고를 저장한 뒤에 기록이 바뀌었어요. 새 기록을 반영해서 다시 비교할 수 있어요.
+          </template>
+        </p>
+        <BaseButton
+          size="sm"
+          :loading="recompareBusy"
+          loading-text="반영 중…"
+          @click="page.recompare"
+        >
+          새 기록 반영해 다시 비교
+        </BaseButton>
+      </div>
+
       <!-- 비교할 수 없을 때 -->
       <CompareBlocked
         v-if="blocked !== ''"
@@ -82,28 +106,6 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
       <BaseEmpty v-else-if="compare && !role" message="이 직무의 비교 정보가 없어요." />
 
       <template v-else-if="compare && role">
-        <div
-          v-if="canRecompare"
-          :class="[NOTICE, 'flex flex-col items-start gap-3 sm:flex-row sm:items-center']"
-          role="status"
-        >
-          <p class="m-0 min-w-0 flex-1">
-            <template v-if="rebuildFailed || recompareError">
-              새 기록을 비교에 반영하지 못했어요. 기록은 저장돼 있으니 다시 시도해 주세요.
-            </template>
-            <template v-else>
-              회고를 저장한 뒤에 기록이 바뀌었어요. 새 기록을 반영해서 다시 비교할 수 있어요.
-            </template>
-          </p>
-          <BaseButton
-            size="sm"
-            :loading="recompareBusy"
-            loading-text="반영 중…"
-            @click="page.recompare"
-          >
-            새 기록 반영해 다시 비교
-          </BaseButton>
-        </div>
         <p v-if="unreliable && !canRecompare" :class="NOTICE" role="status">
           분석 뒤에 기록이 바뀌거나 지워졌어요. 이 비교는 분석할 때의 기록 기준이라 지금 기록과 다를
           수 있어요.
