@@ -130,7 +130,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|---|
-| F1301 | POST | `/api/experiences` | doneDate, type, task, outputLink, competencies[{competencyId, level}] | 201 `{id}` |
+| F1301 | POST | `/api/experiences` | doneDate, type, task, outputLink, title(선택, 100자), competencies[{competencyId, level}] | 201 `{id}` |
 | F1302 | GET | `/api/experiences?from=&to=&type=&competencyId=` | - | 200 페이지 |
 | F1302 | GET | `/api/experiences/{id}` | - | 200 기록 + 태그 + 체크인 |
 | F1303 | PATCH | `/api/experiences/{id}` | 작성 항목과 같음 | 200 (revision +1, 관련 분석 STALE) |
