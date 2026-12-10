@@ -24,7 +24,7 @@
 | 2026-12-12 | [코치마크 Codex P2 3건: 초기 active, 늦은 대상, 포커스 타이밍](2026-12-12-코치마크-Codex-지적.md) | #579 | watch, nextTick, 비동기 DOM |
 | 2026-12-12 | [후기 직무 무관 Codex P2: 상세 머리말 template](2026-12-12-후기-직무-무관-Codex-지적.md) | #580 | Vue template, v-if |
 | 2026-12-10 | [DB 자동 마이그레이션 기준선 오류](2026-12-10-db-자동-마이그레이션-기준선.md) | 브랜치 `feature/auto-db-migration` | 기준선, schema_migrations |
-| 2026-12-10 | [Oracle VM 첫 배포 시행착오 7건: 뒤처진 로컬 master 빌드·스키마 미반영, IP 접속 TLS 오류(SNI), 방화벽 두 겹, 1GB 메모리, CSRF 재발급 403](2026-12-10-oracle-배포-시행착오.md) | PR 대기(`feature/oci-ghcr-auto-deploy`) | default_sni, iptables, 스왑, 시드 SQL 최초 1회 |
+| 2026-12-10 | [Oracle VM 첫 배포 시행착오 7건: 뒤처진 로컬 master 빌드·스키마 미반영, IP 접속 TLS 오류(SNI), 방화벽 두 겹, 1GB 메모리, CSRF 재발급 403](2026-12-10-oracle-배포-시행착오.md) | #473 | default_sni, iptables, 스왑, 시드 SQL 최초 1회 |
 | 2026-12-09 | [새 랜딩 1차 Codex 지적: 기능 찾아보기 누락, 동작 줄이기 글자, 낮은 화면 잘림](2026-12-09-새-랜딩-Codex-지적.md) | #415 | OWNERSHIP, reduced-motion, max-height 미디어쿼리 |
 | 2026-12-10 | [새 랜딩 2차: 되감기 버그, 성능, 버린 방식](2026-12-10-새-랜딩-2차-되감기와-성능.md) | 이번 PR | 진행도 순수 함수, multiply 제거 |
 | 2026-12-07 | [SSE 읽음 테스트 간헐 실패: heartbeat 주석](2026-12-07-WD-01-SSE-읽음-테스트-간헐-실패-heartbeat.md) | WD-01 SSE 테스트 안정화 PR | flaky 테스트, `: ping`, `endsWith`, 반복 실행 재현, 비동기 순서 가설 기각 |
