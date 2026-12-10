@@ -313,7 +313,8 @@ class AiJobApiTest {
 		sqlSession.clearCache();
 		requestBriefing("k1")
 				.andExpect(status().isTooManyRequests())
-				.andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+				.andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"))
+				.andExpect(jsonPath("$.message").value("오늘 AI 요청 한도(20회)를 다 썼어요. 점수와 근거는 계속 볼 수 있어요."));
 	}
 
 	// ---- 도우미 ----

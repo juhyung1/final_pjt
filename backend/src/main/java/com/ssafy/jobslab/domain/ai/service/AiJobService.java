@@ -400,9 +400,27 @@ public class AiJobService {
 		long today = aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay());
 		if (today >= properties.dailyLimit()) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMITED",
-					"오늘 AI 요청 한도(" + properties.dailyLimit() + "회)를 다 썼어요. 점수와 근거는 계속 볼 수 있어요.");
+					rateLimitMessage(properties.dailyLimit(), insert.getFeature()));
 		}
 		aiJobMapper.insertJob(insert);
+	}
+
+	/**
+	 * 한도 초과 안내. 첫 문장은 모든 기능이 같고, 둘째 문장은 그 화면에서 AI 없이 계속 할 수 있는 일을 말한다
+	 * (화면의 AiStatus 안내와 같은 내용). 화면에서 확인하지 못한 기능은 공통 문장을 쓴다. 한도는 한국 시간 자정에 새로 시작한다.
+	 */
+	static String rateLimitMessage(int dailyLimit, String feature) {
+		String hint = switch (feature == null ? "" : feature) {
+			case "BRIEFING" -> "점수와 근거는 계속 볼 수 있어요.";
+			case "EXPERIMENT" -> "실험은 직접 작성해서 만들 수 있어요.";
+			case "RETRO" -> "회고는 이미 저장돼 있어요.";
+			case "POSTING_HELPER" -> "공고 본문과 요구 역량은 계속 볼 수 있어요.";
+			case "SKILL_TAG" -> "역량은 직접 골라 추가할 수 있어요.";
+			case "COVER_DRAFT" -> "공고와 내 경험 기록은 계속 볼 수 있어요.";
+			case "JOB_COMPARE" -> "직무 목록과 직무 상세는 계속 볼 수 있어요.";
+			default -> "내일 다시 요청할 수 있어요."; // COVER_REVIEW 등
+		};
+		return "오늘 AI 요청 한도(" + dailyLimit + "회)를 다 썼어요. " + hint;
 	}
 
 	public JobResponse get(long userId, long id) {

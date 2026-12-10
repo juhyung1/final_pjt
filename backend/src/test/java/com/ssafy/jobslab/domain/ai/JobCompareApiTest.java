@@ -201,7 +201,8 @@ class JobCompareApiTest {
 					tester, "seed-" + i);
 		}
 		sqlSession.clearCache();
-		request(r1, r2, "k1").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+		request(r1, r2, "k1").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"))
+				.andExpect(jsonPath("$.message").value("오늘 AI 요청 한도(20회)를 다 썼어요. 직무 목록과 직무 상세는 계속 볼 수 있어요."));
 		verifyNoInteractions(aiChatClient);
 	}
 
