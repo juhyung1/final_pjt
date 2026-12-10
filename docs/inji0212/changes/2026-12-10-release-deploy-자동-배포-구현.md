@@ -175,9 +175,9 @@ MySQL 공식 이미지는 데이터 폴더가 비어 있을 때만 `/docker-entr
 | `backend/Dockerfile`, `backend/.dockerignore` | `backend/migrations/*.sql`을 이미지의 `/app/migrations`에 넣는다 |
 | `deploy/oci/migrate.sh`(신규) | 이미지에서 파일을 꺼내 `schema_migrations`에 없는 것만 이름 순서로 실행하고 기록한다 |
 | `deploy/oci/update.sh` | 백업 직후·교체 직전에 `migrate.sh`를 호출한다. 실패하면 교체를 중단하고 실패 이미지를 기록한다 |
-| `deploy/oci/tests/migrate.test.sh`(신규) | 실제 MySQL 8.4 컨테이너로 9개 시나리오 검증 |
+| `deploy/oci/tests/migrate.test.sh`(신규) | 실제 MySQL 8.4 컨테이너로 13개 시나리오 검증 |
 | `backend/migrations/README.md`(신규) | 팀 작성 규칙 |
 
-핵심: `update.sh`의 `if ! bash migrate.sh <이미지>; then 교체 중단` — 마이그레이션이 앱 교체보다 먼저이므로 새 앱이 시작할 때 필요한 칸이 이미 있다. 검증: 옛 스키마(경험 제목·회고 링크 칸이 없던 시점)에서 시작해 두 칸이 자동으로 추가되고, 재실행은 아무것도 하지 않으며, 실패 파일은 기록되지 않고 뒤 파일도 실행되지 않는 것을 확인했다. 실서버 적용은 병합·배포 후 확인한다.
+핵심: `update.sh`의 `if ! bash migrate.sh <이미지>; then 교체 중단` — 마이그레이션이 앱 교체보다 먼저이므로 새 앱이 시작할 때 필요한 칸이 이미 있다. Codex 리뷰 반영으로 `-- depends-on:` 순서 지정, 기준선 초기화의 트랜잭션·완료 표지, 적용 기록 조회 실패 시 중단을 더했다(트러블슈팅 참고). 검증: 옛 스키마(경험 제목·회고 링크 칸이 없던 시점)에서 시작해 두 칸이 자동으로 추가되고, 재실행은 아무것도 하지 않으며, 실패 파일은 기록되지 않고 뒤 파일도 실행되지 않는 것을 확인했다. 실서버 적용은 병합·배포 후 확인한다.
 
 면접 설명: "DB 스키마 버전 관리를 Flyway 같은 도구 대신 팀이 쓰던 SQL 파일 규칙에 맞춘 경량 러너로 자동화했다. 적용 기록 표로 한 번만 실행하게 하고, 백업 → 마이그레이션 → 앱 교체 → 헬스체크 순서로 두어 실패하면 앱을 바꾸지 않는다. DDL은 되돌릴 수 없어 추가 위주(expand) 규칙을 두었다."

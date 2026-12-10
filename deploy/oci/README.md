@@ -81,8 +81,9 @@ docker compose --env-file deploy/.env -f compose.production.yml up -d --no-build
 - MySQL의 DDL(ALTER·CREATE)은 되돌릴 수 없어 파일 하나가 중간에 실패하면 일부만 적용된 채 멈출 수 있다. 그때는 백업으로 사람이 복구한다(복원 절차는 아직 실제로 해 보지 않았다).
 - 앱을 롤백해도 스키마는 되돌리지 않는다. 그래서 마이그레이션은 "칸·표 추가"처럼 옛 앱도 동작하는 변경으로 쓴다. 칸 삭제·이름 변경은 두 번에 나눠(먼저 새 칸 추가, 앱이 안 쓰게 된 뒤 삭제) 배포한다.
 - **첫 설치 때 한 번**: `deploy/.env`에 `MIGRATION_BASELINE=<이미 반영된 마지막 파일 이름>`을 적는다. 그 파일까지는 "이미 적용됨"으로만 기록하고 실행하지 않는다. (빈 DB는 `schema.sql`로 만들어져 그 시점까지의 파일이 이미 들어 있다.) `schema_migrations` 표가 생긴 뒤에는 쓰이지 않는다.
+- 실행 순서는 이름 순서이고, 선행 관계는 파일 맨 위 `-- depends-on:` 헤더로 정한다. 기준선 기록은 한 트랜잭션으로 넣고 완료 표지 행(`__initialized__`)을 남긴다. 표지 없이 기록만 일부 있으면 자동으로 이어 가지 않고 멈춘다. 적용 기록을 읽지 못해도 멈춘다.
 - 시드 데이터(`data/seed`)는 자동으로 다시 넣지 않는다. 시드를 바꿔야 하면 데이터 변경 SQL을 마이그레이션 파일로 만든다.
-- 로컬 검증: `bash deploy/oci/tests/migrate.test.sh` (docker 필요. 실제 MySQL 8.4에서 9개 시나리오를 돌린다.)
+- 로컬 검증: `bash deploy/oci/tests/migrate.test.sh` (docker 필요. 실제 MySQL 8.4에서 13개 시나리오를 돌린다.)
 - 수동 백업이 필요하면:
   ```bash
   cd /home/ubuntu/fitroute

@@ -74,5 +74,45 @@ touch "$WORK/mig/2099-04-01-x;rm.sql"
 out="$(run)"; rc=$?
 [ $rc -ne 0 ] && ok "허용되지 않는 파일 이름을 거부한다" || bad "파일 이름 검사"
 
+
+# ---- Codex 지적 반영 시나리오 -------------------------------------------------------------
+reset_db() {  # $1 = schema.sql 을 꺼낼 git 커밋
+  echo "DROP DATABASE jobslab; CREATE DATABASE jobslab" | docker exec -i "$NAME" mysql -uroot -ptest 2>/dev/null
+  git -C "$ROOT" show "$1:schema.sql" | docker exec -i "$NAME" mysql -uroot -ptest jobslab 2>/dev/null
+}
+export FITROUTE_MIGRATIONS_DIR="$ROOT/backend/migrations"
+
+# 9) depends-on: 이름 순서로는 ai-job-experiment-id 가 skill-tag-suggestion 보다 먼저지만, 선행 파일이 먼저 실행돼야 한다
+#    (ai_job.experience_id 를 만드는 파일이 skill-tag-suggestion 이다). 옛 DB(12-04 시점)를 기준선 2026-12-06-notification 으로 올린다.
+reset_db d2a78950
+echo "MIGRATION_BASELINE=2026-12-06-notification" > "$WORK/app/deploy/.env"
+out="$(run)"; rc=$?
+st=$(echo "$out" | grep -n "마이그레이션 적용: 2026-12-07-skill-tag-suggestion" | cut -d: -f1); ai=$(echo "$out" | grep -n "마이그레이션 적용: 2026-12-07-ai-job-experiment-id" | cut -d: -f1)
+[ $rc -eq 0 ] && [ -n "$st" ] && [ -n "$ai" ] && [ "$st" -lt "$ai" ] && [ "$(col ai_job experience_id)" = 1 ] && [ "$(col ai_job experiment_id)" = 1 ] \
+  && ok "depends-on 으로 선행 파일(skill-tag-suggestion)이 먼저 실행된다" || { bad "의존성 순서 (rc=$rc st=$st ai=$ai)"; echo "$out"; }
+
+# 10) 기준선 초기화가 중간에 끊긴 상태(표는 있고 기록 일부만, 완료 표지 없음)면 이어 가지 않고 멈춘다
+reset_db d2a78950
+echo "CREATE TABLE schema_migrations (filename VARCHAR(255) NOT NULL PRIMARY KEY, checksum CHAR(64) NOT NULL, source VARCHAR(20) NOT NULL, applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP); INSERT INTO schema_migrations (filename, checksum, source) VALUES ('2026-12-02-scrap-snapshot.sql','x','baseline');" | sql
+out="$(run)"; rc=$?
+[ $rc -ne 0 ] && echo "$out" | grep -q "완료 표지" && [ "$(col ai_job experience_id)" = 0 ] && ok "불완전한 기준선 기록이 있으면 실행하지 않고 멈춘다" || { bad "불완전 기준선 거부 (rc=$rc)"; echo "$out"; }
+# 표만 있고 기록이 비어 있으면(끊긴 직후) 다시 초기화하고 이어서 진행한다
+echo "DELETE FROM schema_migrations" | sql
+out="$(run)"; rc=$?
+mk="$(echo "SELECT COUNT(*) FROM schema_migrations WHERE filename='__initialized__'" | sql)"
+[ $rc -eq 0 ] && [ "$mk" = 1 ] && [ "$(col ai_job experience_id)" = 1 ] && ok "빈 표는 다시 초기화하고 완료 표지를 남긴다" || { bad "빈 표 재초기화 (rc=$rc mk=$mk)"; echo "$out"; }
+
+# 11) 적용 기록을 읽지 못하면 이미 적용한 파일을 다시 실행하지 않고 즉시 중단한다(가짜 docker 로 조회만 실패시킨다)
+mkdir -p "$WORK/shim"; REAL_DOCKER="$(command -v docker)"
+cat > "$WORK/shim/docker" <<EOS
+#!/bin/bash
+in="\$(cat)"
+if [[ "\$in" == *"SELECT filename, checksum"* ]]; then echo "simulated connection failure" >&2; exit 1; fi
+printf '%s' "\$in" | "$REAL_DOCKER" "\$@"
+EOS
+chmod +x "$WORK/shim/docker"
+out="$(PATH="$WORK/shim:$PATH" run)"; rc=$?
+[ $rc -ne 0 ] && echo "$out" | grep -q "읽지 못했다" && ! echo "$out" | grep -q "마이그레이션 적용" && ok "적용 기록 조회 실패 시 아무것도 실행하지 않고 중단한다" || { bad "이력 조회 실패 처리 (rc=$rc)"; echo "$out"; }
+
 [ $fail -eq 0 ] && echo "ALL PASS" || echo "FAILED"
 exit $fail
