@@ -78,6 +78,7 @@
 | WBS 문서 일정 당김 (WP-01·04·07, 12/04) · README 문제 정의 동기 문장 | [03_WBS_Gantt.md](03_WBS_Gantt.md) · [README.md](../README.md) | [변경 기록](ares-0410/changes/2026-12-04-README-동기-WP-일정-당김.md) |
 | 개발 마감 12/13 당김 (WD-02, 12/04, 팀원 확인 대기) | [03_WBS_Gantt.md](03_WBS_Gantt.md) · [명세서 요약 v1.3](직무실험실_명세서_요약_v1.3.md) · [README.md](../README.md) · [README 초안](04_README_초안.md) | [변경 기록](ares-0410/changes/2026-12-04-개발-마감-1213-당김.md) |
 | 개발 마감 12/18 늦춤·새 기능 JL19 지원 상태·JL20 내 일정 (WD-02~WD-06, 12/04, 팀원 확인 대기, 아직 코드 없음) | [03_WBS_Gantt.md](03_WBS_Gantt.md) · [요구사항 정의서](01_요구사항정의서.md) · [ERD 초안 ⑧](직무실험실_ERD_초안_v1.3.md) · [화면 설계서 S-34](07_화면설계서.md) | [변경 기록](ares-0410/changes/2026-12-04-동결-1218-새-기능-추가.md) |
+| 기능 동결 12/12 당김·D4 직무 비교 WBS·JL25 반영 (WD-01·WD-02·WD-07~WD-09·WT-08, 12/10) | [03_WBS_Gantt.md](03_WBS_Gantt.md) · [요구사항 정의서](01_요구사항정의서.md) · [Use-Case](02_UseCase.md) · [명세서 요약 v1.3](직무실험실_명세서_요약_v1.3.md) · [화면 설계서 S-39](07_화면설계서.md) | [변경 기록](ares-0410/changes/2026-12-10-WBS-동결-D4-반영.md) |
 | WBS 정리: WD-06 완료·WD-01 산출물 (12/05) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-05-WBS-WD-06-완료.md) |
 | WBS 정리: WD-01 완료·JL16b 실제 확인 (12/05) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-05-WBS-WD-01-완료.md) |
 | WBS 정리: WT-05·WT-06 완료 (12/05) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-05-WBS-WT-05-06-완료.md) |
