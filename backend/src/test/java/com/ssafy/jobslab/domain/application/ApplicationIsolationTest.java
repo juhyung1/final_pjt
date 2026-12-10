@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
  * 분석·AI 입력이 지원 상태 때문에 달라질 수 있으므로, 운영 코드(src/main)에서 application 테이블이나 이 기능의 클래스를 건드리는 파일을
  * 허용 목록으로 못 박는다 (GithubLinkIsolationTest 와 같은 방식).
  * 허용: 지원 상태 기능 자신(domain/application, mapper/application)과 보호 설정(SecurityConfig, GET 경로 하나), 그리고 탈퇴 때 행을 지울
- * WithdrawalService, 공고 삭제 안내를 구체적으로 바꿀 AdminPostingService(이인지 후속). 다른 곳(분석·AI·공유·홈·팀 …)이 이 테이블이나 서비스를
+ * WithdrawalService, 공고 삭제 안내를 구체적으로 바꿀 AdminPostingService(이인지 후속), 그리고 홈 저장 공고에 지원 상태·메모를 표시만 하는
+ * HomeMapper.xml 한 파일(홈 화면 표시 전용, 점수·AI 입력에는 쓰지 않는다). 다른 곳(분석·AI·공유·팀 …)이 이 테이블이나 서비스를
  * 쓰면 이 테스트가 실패한다. 그때는 "지원 상태는 점수·AI 에 쓰지 않는다"는 결정을 먼저 다시 본다.
  * 테이블은 SQL 키워드 뒤에 application 이 오는 모양(FROM·JOIN·INTO·UPDATE·TABLE)으로 찾아서 spring.application.name 같은 설정은 걸리지 않는다.
  */
@@ -30,7 +31,8 @@ class ApplicationIsolationTest {
             "src/main/java/com/ssafy/jobslab/domain/application/",
             "src/main/resources/mapper/application/",
             "src/main/java/com/ssafy/jobslab/domain/auth/WithdrawalService.java",
-            "src/main/java/com/ssafy/jobslab/domain/posting/service/AdminPostingService.java");
+            "src/main/java/com/ssafy/jobslab/domain/posting/service/AdminPostingService.java",
+            "src/main/resources/mapper/home/HomeMapper.xml");
 
     static String slash(Path path) { return path.toString().replace('\\', '/'); }
 
@@ -58,10 +60,11 @@ class ApplicationIsolationTest {
         assertThat(outside).as("분석·AI·공유 코드가 지원 상태를 읽으면 점수·브리핑이 지원 상태 때문에 달라질 수 있다").isEmpty();
     }
 
-    @Test void 분석_AI_공유_홈_코드_폴더는_지원_상태를_전혀_언급하지_않는다() throws IOException {
+    @Test void 분석_AI_공유_코드_폴더는_지원_상태를_전혀_언급하지_않는다() throws IOException {
         List<String> found = filesMentioningApplications();
-        for (String area : List.of("domain/analysis/", "domain/ai/", "domain/share/", "domain/home/", "domain/experiment/", "domain/checkin/", "domain/experience/", "domain/team/",
-                "mapper/analysis/", "mapper/ai/", "mapper/share/", "mapper/home/")) {
+        // 홈은 저장 공고에 지원 상태·메모를 표시만 하므로 목록에서 뺐다(허용은 HomeMapper.xml 한 파일, 위 ALLOWED)
+        for (String area : List.of("domain/analysis/", "domain/ai/", "domain/share/", "domain/experiment/", "domain/checkin/", "domain/experience/", "domain/team/",
+                "mapper/analysis/", "mapper/ai/", "mapper/share/")) {
             assertThat(found.stream().filter(f -> f.contains(area)).toList()).as(area).isEmpty();
         }
     }
