@@ -4,6 +4,7 @@ import { toApiError } from '@/api/http'
 import { deleteExperience, getExperience } from '@/api/experiences'
 import type { ApiError } from '@/types/api'
 import type { Experience } from '@/types/experience'
+import { parseFromExperiment } from '@/utils/experimentToExperience'
 
 /**
  * S-08 경험 기록 상세의 불러오기와 삭제. onCheckinRequested 는 S-07 이 ?checkin=new 로 넘겨 줬을 때
@@ -21,10 +22,14 @@ export function useExperienceDetail(onCheckinRequested: () => void) {
   // S-07 이 저장하고 넘어올 때 붙이는 쿼리 표시. 한 번 읽고 주소에서 지워서 새로고침하면 다시 뜨지 않게 한다.
   //   ?updated=1  수정하고 왔다 → "분석이 오래됐어요" 안내
   //   ?checkin=new 새로 작성하고 왔다 → 1분 체크인(S-09)을 연다
+  //   ?fromExperiment=<id>&jobRoleId=<id> "이 실험을 경험으로 기록하기"로 저장하고 왔다 → 체크인 뒤 그 실험의 전후 비교로 돌아가고, 체크인 관련 직무를 실험 직무로 미리 고른다
   //   ?from=analysis 직무 분석 근거 링크로 왔다 → "분석으로 돌아가기" 버튼
   const fromAnalysis = ref(route.query.from === 'analysis')
   const showUpdatedNotice = ref(route.query.updated === '1')
   let checkinRequested = route.query.checkin === 'new'
+  // 체크인을 여는 흐름(checkin=new)에서만 뜻이 있다. 직무 id 는 실험에서 왔고 숫자일 때만 받는다.
+  const fromExperiment = checkinRequested ? parseFromExperiment(route.query.fromExperiment) : null
+  const jobRoleId = fromExperiment === null ? null : parseFromExperiment(route.query.jobRoleId)
   if (showUpdatedNotice.value || checkinRequested) {
     router.replace({ query: {} })
   }
@@ -121,6 +126,8 @@ export function useExperienceDetail(onCheckinRequested: () => void) {
     error,
     showUpdatedNotice,
     fromAnalysis,
+    fromExperiment,
+    jobRoleId,
     safeLink,
     confirmOpen,
     deleting,

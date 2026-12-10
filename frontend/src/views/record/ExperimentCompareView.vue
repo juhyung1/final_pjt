@@ -8,6 +8,7 @@ import CompareEvidenceList from '@/components/experiment/CompareEvidenceList.vue
 import CompareHeader from '@/components/experiment/CompareHeader.vue'
 import CompareQuadrant from '@/components/experiment/CompareQuadrant.vue'
 import CompareRolesTable from '@/components/experiment/CompareRolesTable.vue'
+import RecordAsExperience from '@/components/experiment/RecordAsExperience.vue'
 import ExperimentLoadError from '@/components/experiment/ExperimentLoadError.vue'
 import ExperimentPageShell from '@/components/experiment/ExperimentPageShell.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -31,6 +32,10 @@ const {
   roles,
   holdNotes,
   unreliable,
+  canRecompare,
+  recompareBusy,
+  recompareError,
+  rebuildFailed,
   proposalLink,
   roleCardLink,
 } = page
@@ -77,11 +82,36 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
       <BaseEmpty v-else-if="compare && !role" message="이 직무의 비교 정보가 없어요." />
 
       <template v-else-if="compare && role">
-        <p v-if="unreliable" :class="NOTICE" role="status">
+        <div
+          v-if="canRecompare"
+          :class="[NOTICE, 'flex flex-col items-start gap-3 sm:flex-row sm:items-center']"
+          role="status"
+        >
+          <p class="m-0 min-w-0 flex-1">
+            <template v-if="rebuildFailed || recompareError">
+              새 기록을 비교에 반영하지 못했어요. 기록은 저장돼 있으니 다시 시도해 주세요.
+            </template>
+            <template v-else>
+              회고를 저장한 뒤에 기록이 바뀌었어요. 새 기록을 반영해서 다시 비교할 수 있어요.
+            </template>
+          </p>
+          <BaseButton
+            size="sm"
+            :loading="recompareBusy"
+            loading-text="반영 중…"
+            @click="page.recompare"
+          >
+            새 기록 반영해 다시 비교
+          </BaseButton>
+        </div>
+        <p v-if="unreliable && !canRecompare" :class="NOTICE" role="status">
           분석 뒤에 기록이 바뀌거나 지워졌어요. 이 비교는 분석할 때의 기록 기준이라 지금 기록과 다를
           수 있어요.
         </p>
-        <p v-if="!changed" :class="NOTICE" role="status">달라진 점이 아직 없어요.</p>
+        <div v-if="!changed" :class="[NOTICE, 'flex flex-col items-start gap-3']" role="status">
+          <p class="m-0">달라진 점이 아직 없어요.</p>
+          <RecordAsExperience :experiment-id="id" />
+        </div>
 
         <CompareQuadrant
           :job-role-name="role.jobRoleName"

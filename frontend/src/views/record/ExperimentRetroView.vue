@@ -7,6 +7,7 @@ import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import ExperimentLoadError from '@/components/experiment/ExperimentLoadError.vue'
 import ExperimentPageShell from '@/components/experiment/ExperimentPageShell.vue'
 import RetroCoaching from '@/components/experiment/RetroCoaching.vue'
+import RecordAsExperience from '@/components/experiment/RecordAsExperience.vue'
 import RetroForm from '@/components/experiment/RetroForm.vue'
 import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
@@ -137,6 +138,7 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
             <BaseButton block :to="{ name: 'ExperimentCompare', params: { id } }">
               전후 비교 보기 →
             </BaseButton>
+            <RecordAsExperience :experiment-id="id" block />
             <BaseButton variant="secondary" block @click="toShare">회고 공유하기</BaseButton>
             <BaseButton variant="ghost" block :to="{ name: 'ExperimentDetail', params: { id } }">
               실험으로 돌아가기

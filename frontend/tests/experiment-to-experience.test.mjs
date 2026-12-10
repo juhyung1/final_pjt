@@ -1,0 +1,172 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import {
+  EXPERIENCE_TASK_MAX,
+  experienceFromExperimentLink,
+  experimentToExperienceDraft,
+  parseFromExperiment,
+} from '../src/utils/experimentToExperience.ts'
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+
+const experiment = {
+  task: '공개 데이터로 차트 두 개 그리기',
+  jobRoleId: 3,
+  retrospective: {
+    actual: '막대와 선으로 그렸어요.',
+    outputLink: 'https://example.com/charts',
+    outputLinks: ['https://example.com/charts'],
+    difficulty: '축 눈금 맞추기',
+    retryIntent: 4,
+    createdAt: null,
+  },
+}
+
+test('parseFromExperiment 는 양의 정수 문자열만 받는다', () => {
+  assert.equal(parseFromExperiment('12'), 12)
+  assert.equal(parseFromExperiment(['7', '9']), 7)
+  for (const bad of [undefined, null, '', '0', '-3', '1.5', 'abc', '12abc', '9'.repeat(30), 5]) {
+    assert.equal(parseFromExperiment(bad), null)
+  }
+})
+
+test('이 실험을 경험으로 기록하기 링크는 fromExperiment 하나만 싣는다', () => {
+  assert.deepEqual(experienceFromExperimentLink(5), {
+    name: 'ExperienceNew',
+    query: { fromExperiment: '5' },
+  })
+})
+
+test('실험 + 회고는 한 일 초안과 직무, 결과물 링크가 된다', () => {
+  const draft = experimentToExperienceDraft(experiment)
+  assert.equal(
+    draft.task,
+    '실험: 공개 데이터로 차트 두 개 그리기\n한 일: 막대와 선으로 그렸어요.\n어려웠던 점: 축 눈금 맞추기',
+  )
+  assert.equal(draft.outputLink, 'https://example.com/charts')
+  assert.equal(draft.jobRoleId, 3)
+})
+
+test('회고나 직무가 없으면 실험 이름만 채운다', () => {
+  const draft = experimentToExperienceDraft({ task: '  로그인 테스트  ', jobRoleId: null, retrospective: null })
+  assert.deepEqual(draft, { task: '실험: 로그인 테스트', outputLink: '', jobRoleId: null })
+})
+
+test('회고의 빈 칸·http 가 아닌 링크는 건너뛴다', () => {
+  const draft = experimentToExperienceDraft({
+    ...experiment,
+    retrospective: {
+      ...experiment.retrospective,
+      difficulty: '   ',
+      outputLink: 'javascript:alert(1)',
+      outputLinks: ['javascript:alert(1)', 'ftp://x.test/a', 'https://ok.test/a'],
+    },
+  })
+  assert.doesNotMatch(draft.task, /어려웠던 점/)
+  assert.equal(draft.outputLink, 'https://ok.test/a')
+})
+
+test('긴 회고는 한 일 제한에서 자르고 실험 이름은 남긴다', () => {
+  const draft = experimentToExperienceDraft({
+    ...experiment,
+    retrospective: { ...experiment.retrospective, actual: '가'.repeat(5000) },
+  })
+  assert.ok(draft.task.length <= EXPERIENCE_TASK_MAX)
+  assert.ok(draft.task.startsWith('실험: 공개 데이터로 차트 두 개 그리기\n'))
+})
+
+test('2048자를 넘는 결과물 링크는 채우지 않는다', () => {
+  const link = `https://example.com/${'a'.repeat(2100)}`
+  const draft = experimentToExperienceDraft({
+    ...experiment,
+    retrospective: { ...experiment.retrospective, outputLink: link, outputLinks: [link] },
+  })
+  assert.equal(draft.outputLink, '')
+})
+
+// --- 소스 가드: 제목 칸을 건드리지 않고, 처음 한 번만 채운다 ---
+test('작성 폼은 제목을 채우지 않고 복원한 임시저장·입력을 덮어쓰지 않는다', () => {
+  const form = read('../src/features/experience/composables/useExperienceForm.ts')
+  const start = form.indexOf('async function prefillFromExperiment')
+  const body = form.slice(start, form.indexOf('async function init()'))
+  assert.doesNotMatch(body, /form\.title/)
+  assert.match(body, /draft\.restored\.value \|\| serialize\(\) !== snapshot\.value/)
+  assert.match(body, /form\.task = filled\.task/)
+})
+
+test('비교·회고 화면의 버튼과 안내 문구', () => {
+  const button = read('../src/components/experiment/RecordAsExperience.vue')
+  assert.match(button, /이 실험을 경험으로 기록하기/)
+  assert.match(button, /실험한 내용을 경험으로 기록해야 분석에 반영돼요/)
+  assert.match(read('../src/views/record/ExperimentRetroView.vue'), /<RecordAsExperience/)
+  const compare = read('../src/views/record/ExperimentCompareView.vue')
+  assert.match(compare, /<RecordAsExperience/)
+  assert.match(compare, /새 기록 반영해 다시 비교/)
+})
+
+test('역량 태그 영역은 jobId 를 받기만 하고 쓰지 않는다', () => {
+  const editor = read('../src/features/experience/components/CompetencyTagEditor.vue')
+  assert.match(editor, /jobId\?: number \| null/)
+  assert.doesNotMatch(editor.replace(/jobId\?: number \| null/, ''), /jobId/)
+  assert.match(read('../src/views/record/ExperienceFormView.vue'), /:job-id="experimentJobId"/)
+})
+
+test('회고 후 분석 다시 만들기 API 와 mock 이 같은 경로를 쓴다', () => {
+  assert.match(read('../src/api/experiments.ts'), /\/experiments\/\$\{id\}\/after-snapshot/)
+  const mock = read('../src/api/mock/experiments.js')
+  assert.match(mock, /after-snapshot/)
+  // 서버(#453)와 같은 코드: 완료 전 409 EXPERIMENT_NOT_COMPLETED, 없으면 404 EXPERIMENT_NOT_FOUND
+  assert.match(mock, /status !== 'COMPLETED'[\s\S]{0,80}error\(409, 'EXPERIMENT_NOT_COMPLETED'/)
+  assert.doesNotMatch(mock, /afterMatch[\s\S]{0,900}INVALID_STATUS_TRANSITION/)
+  assert.match(mock, /EXPERIMENT_NOT_FOUND/)
+})
+
+test('다시 만들기는 실험 응답을 돌려주고, 이미 최신이면 같은 분석 id 를 그대로 둔다', () => {
+  const api = read('../src/api/experiments.ts')
+  assert.match(api, /rebuildAfterSnapshot\(id: number \| string\): Promise<Experiment>/)
+  const mock = read('../src/api/mock/experiments.js')
+  assert.match(mock, /isCurrentBuilt\(current\)/)
+  assert.match(mock, /data: view\(experiment\)/)
+  assert.doesNotMatch(mock, /병합 전|추정/)
+})
+
+test('화면을 떠나면 늦게 끝난 다시 만들기가 전후 비교로 끌고 가지 않는다', () => {
+  const src = read('../src/features/experience/composables/useExperimentReturn.ts')
+  assert.match(src, /onBeforeUnmount\(\(\) => \{\s*cancelled = true/)
+  assert.match(src, /await rebuild\(id\)\s*if \(cancelled\) return\s*await router\.replace/)
+})
+
+test('다시 만든 분석도 분석 이력 mock 에 나온다', () => {
+  assert.match(read('../src/api/mock/compare.js'), /export function builtSnapshots\(\)/)
+  assert.match(read('../src/api/mock/analyses.js'), /\.\.\.builtSnapshots\(\)\.map/)
+})
+
+test('체크인 모달은 직무 목록을 읽는 동안에도 미리 고른 직무를 비우지 않고, 읽기에 실패하면 보이지 않는 값을 비운다', () => {
+  const form = read('../src/features/experience/composables/useCheckinForm.ts')
+  assert.match(form, /rolesLoading\.value = true[\s\S]*?finally \{\s*rolesLoading\.value = false/)
+  // 실패 때 비우는 것은 새 체크인(수정 대상 없음)뿐이다
+  assert.match(form, /catch \{[\s\S]*?if \(!source\(\)\.checkin\) jobRoleId\.value = ''/)
+  const modal = read('../src/features/experience/components/CheckinModal.vue')
+  assert.match(modal, /v-if="rolesLoading && !roles\.length && jobRoleId !== ''" :value="jobRoleId"/)
+  // 선택 칸의 값 타입이 직무 id(숫자)와 같아서 목록이 오면 그 직무가 골라진다
+  assert.match(modal, /<option v-for="role in roles" :key="role\.id" :value="role\.id">/)
+})
+
+test('체크인 저장 중에는 X·Esc 로 닫히지 않고, 마무리는 저장이 끝나기를 기다린 뒤 다시 만든다', () => {
+  const modal = read('../src/features/experience/components/CheckinModal.vue')
+  // 닫으려는 값(false)은 저장 중이면 버리고, 모달은 v-model 대신 이 함수를 거친다
+  assert.match(modal, /function onModalUpdate\(value: boolean\) \{\s*if \(!value && saving\.value\) return\s*open\.value = value/)
+  assert.match(modal, /:model-value="open"[\s\S]{0,120}@update:model-value="onModalUpdate"/)
+  assert.doesNotMatch(modal, /<BaseModal v-model="open"/)
+  assert.match(modal, /:close-on-backdrop="!saving"/)
+  // 저장 상태를 부모에게 알린다
+  assert.match(modal, /defineModel<boolean>\('saving'/)
+  assert.match(modal, /watch\(saving, \(value\) => \(savingModel\.value = value\)/)
+  const view = read('../src/views/record/ExperienceDetailView.vue')
+  assert.match(view, /v-model:saving="checkins\.modalSaving\.value"/)
+  assert.match(view, /useExperimentReturn\(\s*checkins\.modalOpen,\s*detail\.fromExperiment,\s*checkins\.modalSaving,?\s*\)/)
+  // 다시 만들기 전에 저장이 끝나기를 기다린다
+  const ret = read('../src/features/experience/composables/useExperimentReturn.ts')
+  assert.match(ret, /await untilSaved\(\)\s*if \(cancelled\) return\s*const ok = await rebuild\(id\)/)
+})

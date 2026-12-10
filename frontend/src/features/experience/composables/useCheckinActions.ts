@@ -10,6 +10,8 @@ import type { Checkin } from '@/types/experience'
  */
 export function useCheckinActions(reload: () => Promise<void>) {
   const modalOpen = ref(false)
+  /** 체크인 모달이 저장 중인지. 모달이 알려 준다 */
+  const modalSaving = ref(false)
   const selected = ref<Checkin | null>(null)
   const saved = ref(false)
   const highlight = useHighlightNew()
@@ -53,6 +55,7 @@ export function useCheckinActions(reload: () => Promise<void>) {
 
   return {
     modalOpen,
+    modalSaving,
     selected,
     saved,
     deleteOpen,

@@ -14,6 +14,7 @@ import ExperienceSummaryCard from '@/features/experience/components/ExperienceSu
 import ExperienceTagsCard from '@/features/experience/components/ExperienceTagsCard.vue'
 import { useCheckinActions } from '@/features/experience/composables/useCheckinActions'
 import { useExperienceDetail } from '@/features/experience/composables/useExperienceDetail'
+import { useExperimentReturn } from '@/features/experience/composables/useExperimentReturn'
 import { experienceTitle } from '@/utils/experienceTitle'
 
 // S-08 경험 기록 상세. 기록·역량 태그·체크인을 보여 주고 수정·삭제로 이어 준다.
@@ -24,6 +25,12 @@ const router = useRouter()
 const checkins = useCheckinActions(() => detail.load())
 const detail = useExperienceDetail(() => checkins.openModal())
 const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = detail
+// 실험에서 기록하러 왔으면 체크인이 끝난 뒤(저장·건너뛰기) 회고 후 분석을 다시 만들고 비교 화면으로 돌아간다.
+const { returning } = useExperimentReturn(
+  checkins.modalOpen,
+  detail.fromExperiment,
+  checkins.modalSaving,
+)
 </script>
 
 <template>
@@ -31,6 +38,14 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
     <nav aria-label="이동">
       <BaseBackLink :to="{ name: 'ExperienceList' }">경험 기록 목록</BaseBackLink>
     </nav>
+
+    <p
+      v-if="returning"
+      class="m-0 rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft"
+      role="status"
+    >
+      새 기록을 전후 비교에 반영하는 중이에요…
+    </p>
 
     <LoadingSwap :loading="loading && !record" class="flex flex-col gap-6">
       <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
@@ -111,9 +126,11 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
     <CheckinModal
       v-if="record"
       v-model="checkins.modalOpen.value"
+      v-model:saving="checkins.modalSaving.value"
       :experience-id="record.id"
       :done-date="record.doneDate"
       :checkin="checkins.selected.value"
+      :default-job-role-id="detail.jobRoleId"
       @saved="checkins.onSaved"
     />
     <BaseConfirm

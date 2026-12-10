@@ -8,6 +8,8 @@ interface CheckinFormSource {
   experienceId: number | string
   doneDate: string
   checkin: Checkin | null
+  /** 새 체크인일 때 관련 직무에 미리 고를 직무 id(실험에서 온 기록). 수정이면 체크인의 값이 먼저다 */
+  defaultJobRoleId?: number | null
 }
 
 /**
@@ -27,14 +29,21 @@ export function useCheckinForm(
   const difficulty = ref('')
   const error = ref('')
   const rolesError = ref('')
+  // 직무 목록을 읽는 동안은 미리 고른 직무가 목록에 없어서 선택 칸이 빈 채로 보인다. 모달이 이 값으로 "불러오는 중…"을 보인다.
+  const rolesLoading = ref(false)
   const saving = ref(false)
 
   async function loadRoles() {
     rolesError.value = ''
+    rolesLoading.value = true
     try {
       roles.value = await listJobRoles()
     } catch {
       rolesError.value = '직무 목록을 불러오지 못했어요.'
+      // 새 체크인에 미리 고른 직무는 목록이 없으면 화면에 안 보이는 채로 저장되므로 비운다. 수정 중인 체크인의 값은 그대로 둔다.
+      if (!source().checkin) jobRoleId.value = ''
+    } finally {
+      rolesLoading.value = false
     }
   }
 
@@ -42,9 +51,9 @@ export function useCheckinForm(
     open,
     (value) => {
       if (!value) return
-      const { checkin } = source()
+      const { checkin, defaultJobRoleId } = source()
       reason.value = checkin?.reason ?? null
-      jobRoleId.value = checkin?.jobRoleId ?? ''
+      jobRoleId.value = checkin ? (checkin.jobRoleId ?? '') : (defaultJobRoleId ?? '')
       immersion.value = checkin?.immersion ?? null
       retryIntent.value = checkin?.retryIntent ?? null
       difficulty.value = checkin?.difficulty ?? ''
@@ -94,6 +103,7 @@ export function useCheckinForm(
     difficulty,
     error,
     rolesError,
+    rolesLoading,
     saving,
     loadRoles,
     save,

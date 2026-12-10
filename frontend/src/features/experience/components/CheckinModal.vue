@@ -6,6 +6,7 @@ import BaseInput from '@/components/common/BaseInput.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import BaseOptionGroup from '@/components/common/BaseOptionGroup.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
+import { watch } from 'vue'
 import type { Option } from '@/types/common'
 import type { Checkin, CheckinScore } from '@/types/experience'
 import { useCheckinForm } from '../composables/useCheckinForm'
@@ -15,11 +16,14 @@ interface Props {
   experienceId: number | string
   doneDate: string
   checkin?: Checkin | null
+  defaultJobRoleId?: number | null // 새 체크인의 관련 직무에 미리 고를 직무(실험에서 온 기록)
 }
 
-const props = withDefaults(defineProps<Props>(), { checkin: null })
+const props = withDefaults(defineProps<Props>(), { checkin: null, defaultJobRoleId: null })
 const emit = defineEmits<{ (e: 'saved', createdId?: number): void }>()
 const open = defineModel<boolean>({ default: false })
+// 저장 중인지를 부모에게 알린다(실험에서 온 기록의 마무리가 저장이 끝나기를 기다리는 데 쓴다)
+const savingModel = defineModel<boolean>('saving', { default: false })
 
 const SCORES: Option<CheckinScore>[] = ([1, 2, 3, 4, 5] as const).map((n) => ({
   value: n,
@@ -35,6 +39,7 @@ const {
   difficulty,
   error,
   rolesError,
+  rolesLoading,
   saving,
   loadRoles,
   save,
@@ -43,10 +48,22 @@ const {
   () => props,
   (createdId) => emit('saved', createdId),
 )
+watch(saving, (value) => (savingModel.value = value), { immediate: true })
+
+// 저장하는 동안에는 X·Esc 로도 닫히지 않는다. 닫히면 저장이 끝나기 전에 뒤 흐름이 시작돼 새 체크인이 빠질 수 있다.
+function onModalUpdate(value: boolean) {
+  if (!value && saving.value) return
+  open.value = value
+}
 </script>
 
 <template>
-  <BaseModal v-model="open" labelled-by="checkin-title" :close-on-backdrop="!saving">
+  <BaseModal
+    :model-value="open"
+    labelled-by="checkin-title"
+    :close-on-backdrop="!saving"
+    @update:model-value="onModalUpdate"
+  >
     <template #header>
       <h2 id="checkin-title" class="font-heading text-xl text-ink">1분 체크인</h2>
     </template>
@@ -98,6 +115,9 @@ const {
       />
       <BaseSelect v-model="jobRoleId" label="관련 직무">
         <option value="">선택</option>
+        <option v-if="rolesLoading && !roles.length && jobRoleId !== ''" :value="jobRoleId">
+          불러오는 중…
+        </option>
         <option v-for="role in roles" :key="role.id" :value="role.id">
           {{ role.name }}
         </option>

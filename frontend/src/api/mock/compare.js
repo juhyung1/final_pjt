@@ -3,6 +3,8 @@
 // 실험 mock(experiments.js)의 실험 3(완료, 41 → 42)과 방금 회고를 저장한 실험(시작 때 42 → 회고 후 43)을 비교할 수 있다.
 // 43 은 프론트엔드 직무(2)만 점수가 바뀐다. 다른 직무의 실험은 "달라진 점이 아직 없어요"를 확인할 수 있다.
 
+import { peekExperienceData } from './experiences'
+
 const ROLE_NAMES = {
   1: '백엔드 개발자',
   2: '프론트엔드 개발자',
@@ -45,6 +47,54 @@ export const SNAPSHOTS = {
       4: { experience: 10, preference: null, quadrant: null },
     },
   },
+}
+
+// --- 회고 후 분석을 새로 만드는 흐름(POST /experiments/{id}/after-snapshot 을 본뜬 mock) ---
+// 만든 분석은 만들 때의 기록 모양(경험 수정 번호·체크인)을 기억해 두고, 그 뒤에 기록이 바뀌면 STALE 로 돌려준다.
+// 41~43 은 고정 분석이라 늘 CURRENT 다.
+const builtSignatures = new Map()
+let nextBuiltSnapshotId = 100
+
+/** 지금 mock 기록(경험·체크인)의 모양. 분석 mock(analyses.js)의 서명과 같은 값이다. */
+export function currentRecordSignature() {
+  const { experiences, checkins } = peekExperienceData()
+  return JSON.stringify([experiences.map((e) => [e.id, e.revision]), checkins])
+}
+
+/**
+ * 43 번 분석을 바탕으로 새 회고 후 분석을 만든다. bump 면 그 직무의 경험 점수를 올려서 "달라졌다"를 보이게 한다(mock 값).
+ * signature 를 주면 그 시점의 기록으로 만든 것으로 본다(회고 저장 때의 모양).
+ */
+export function createAfterSnapshot({ jobRoleId, signature = currentRecordSignature(), bump = false }) {
+  const base = SNAPSHOTS[43]
+  const id = nextBuiltSnapshotId++
+  const scores = Object.fromEntries(Object.entries(base.scores).map(([k, v]) => [k, { ...v }]))
+  const own = scores[jobRoleId]
+  if (bump && own && own.experience !== null) own.experience = Math.min(100, own.experience + 5)
+  SNAPSHOTS[id] = { ...base, id, scores }
+  builtSignatures.set(id, signature)
+  return id
+}
+
+/** 다시 만든 분석들. 분석 이력 mock(analyses.js)이 이력(GET /analyses)에 함께 보여 준다. */
+export function builtSnapshots() {
+  return [...builtSignatures.keys()].map((id) => ({
+    id,
+    status: statusOfSnapshot(id),
+    periodStart: SNAPSHOTS[id].periodStart,
+    periodEnd: SNAPSHOTS[id].periodEnd,
+    scores: SNAPSHOTS[id].scores,
+  }))
+}
+
+/** 이 mock 이 만든 분석이고 지금 기록과 같으면 true. 서버가 "오늘 만든 최신 분석이면 새로 만들지 않는다"고 하는 경우다. */
+export function isCurrentBuilt(id) {
+  return builtSignatures.has(id) && statusOfSnapshot(id) === 'CURRENT'
+}
+
+function statusOfSnapshot(id) {
+  const built = builtSignatures.get(id)
+  return built !== undefined && built !== currentRecordSignature() ? 'STALE' : 'CURRENT'
 }
 
 // 새 근거(후 분석에만 있는 근거). 백엔드(W2-03)와 같이 경험(EXPERIENCE)·체크인(CHECKIN)만 온다.
@@ -118,7 +168,7 @@ export function handleCompareRequest({ method, url, params = {}, loggedIn }) {
   })
   const summary = (s) => ({
     id: s.id,
-    status: s.status ?? 'CURRENT',
+    status: s.status ?? statusOfSnapshot(s.id),
     periodStart: s.periodStart,
     periodEnd: s.periodEnd,
     createdAt: `${s.periodEnd}T09:00:00`,
