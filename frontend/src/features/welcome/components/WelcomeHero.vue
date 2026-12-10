@@ -57,14 +57,15 @@ function rise(index: number) {
   <section
     ref="section"
     class="relative"
-    :style="reduced ? undefined : { height: `${HERO_VH}vh` }"
+    :class="{ 'hero-section--pinned': !reduced }"
+    :style="reduced ? undefined : { '--hero-height': `${HERO_VH}vh` }"
     aria-labelledby="welcome-title"
   >
     <div
       :class="
         reduced
           ? 'relative flex min-h-[max(100svh,720px)] flex-col overflow-hidden'
-          : 'sticky top-0 flex h-screen flex-col overflow-clip'
+          : 'hero-panel--pinned sticky top-0 flex h-screen flex-col overflow-clip'
       "
     >
       <canvas
@@ -73,7 +74,7 @@ function rise(index: number) {
         aria-hidden="true"
       ></canvas>
 
-      <div class="pointer-events-none relative z-10 w-full px-5 pt-24 md:px-10 md:pt-32">
+      <div class="hero-copy pointer-events-none relative z-10 w-full px-5 pt-24 md:px-10 md:pt-32">
         <p class="m-0 w-label text-[12px] tracking-[0.28em] text-[var(--w-mute)] uppercase">
           Job Experiment Lab
         </p>
@@ -115,6 +116,26 @@ function rise(index: number) {
 </template>
 
 <style scoped>
+.hero-section--pinned {
+  height: var(--hero-height);
+}
+
+@media (max-height: 600px) {
+  .hero-section--pinned {
+    height: auto;
+  }
+
+  .hero-panel--pinned {
+    position: relative;
+    height: auto;
+    min-height: 100svh;
+  }
+
+  .hero-panel--pinned .hero-copy {
+    padding-block: 2rem 4rem;
+  }
+}
+
 .hero-cta {
   transition:
     transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
