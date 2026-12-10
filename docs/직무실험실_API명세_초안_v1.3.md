@@ -354,7 +354,10 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   "recentExperiences": [ { "id": 12, "doneDate": "2026-12-01", "type": "PROJECT", "task": "팀 프로젝트 API 설계" } ],
   "ongoingExperiments": [ { "id": 5, "task": "SQL 튜닝 따라 하기", "status": "PLANNED", "jobRoleName": "백엔드 개발자", "budgetMinutes": 60 } ],
   "retroExperiments": [ { "id": 4, "task": "화면 하나 접근성 점검", "status": "IN_PROGRESS", "jobRoleName": "프론트엔드 개발자", "budgetMinutes": 30 } ],
-  "savedPostings": [ { "postingId": 7, "title": "백엔드 신입 채용", "company": "회사", "expiresAt": "2026-12-20", "expired": false } ]
+  "savedPostings": [
+    { "postingId": 7, "title": "백엔드 신입 채용", "company": "회사", "expiresAt": "2026-12-20", "expired": false, "applicationStatus": "APPLIED", "applicationMemo": "서류 제출 완료" },
+    { "postingId": 9, "title": "프론트엔드 인턴", "company": "회사", "expiresAt": null, "expired": false, "applicationStatus": null, "applicationMemo": null }
+  ]
 }
 ```
 
@@ -364,7 +367,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | `recentExperiences` | 최대 3건, `doneDate` 내림차순·`id` 내림차순 |
 | `ongoingExperiments` | (제안, 확인 필요) `PLANNED`만. 최대 5건, 최근 수정(`updatedAt`) 내림차순·`id` 내림차순 |
 | `retroExperiments` | (제안, 확인 필요) `IN_PROGRESS`만(회고 저장이 되는 상태). 최대 5건, 정렬은 위와 같다. 두 실험 목록은 겹치지 않는다. `COMPLETED`·`STOPPED`는 홈에 없다 |
-| `savedPostings` | 최대 3건, 저장 시각 내림차순. `postingId`는 공고 id. 제목·회사·마감일은 `GET /api/scraps`처럼 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`) |
+| `savedPostings` | 최대 3건, 저장 시각 내림차순. `postingId`는 공고 id. 제목·회사·마감일은 `GET /api/scraps`처럼 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`). `applicationStatus`·`applicationMemo`는 내 공고 관리(2.x `application`)에 같은 공고가 있을 때만 채운다: `applicationStatus`는 `PLANNED`·`APPLIED`·`INTERVIEW`·`OFFER`·`REJECTED` 중 하나이고 행이 없으면 `null`, `applicationMemo`는 행이 없거나 메모가 비어 있으면 `null`. 홈은 표시만 하고 수정은 `PUT /api/postings/{postingId}/application`(내 공고 관리)에서 한다 |
 
 ### 2.10 커뮤니티 = F1311·F1314·F1315 (이인지)
 
@@ -799,7 +802,7 @@ GET /api/applications?status=APPLIED&page=0&size=20
 - **소유**: 경로에 id가 없고 항상 로그인한 사람의 행만 읽고 쓴다. 남의 지원 상태는 "남긴 적 없음"과 구분되지 않는다. `job_posting`에는 숨김 칸이 없어 없는 공고(지워진 공고 포함)만 404 `POSTING_NOT_FOUND`다.
 - **동시성**: PUT·DELETE는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `application` 행을 잠근다. 같은 사람이 같은 공고에 동시에 저장해도 UNIQUE 충돌(500) 없이 한 줄만 남는다(`201` 한 번, 나머지 `200`). 탈퇴·팔로우·공유와 같은 순서다.
 - **공고 삭제와의 관계**: 공고 FK에 ON DELETE가 없어 지원 상태가 걸린 공고는 운영자가 지울 수 없다(409 `POSTING_IN_USE`). PUT이 공고를 확인한 직후 지워지면 500이 아니라 404 `POSTING_NOT_FOUND`다.
-- **쓰이는 곳**: S-20 "내 공고 관리"와 S-21 "지원 현황" 탭에 표시만 한다. 분석 점수·AI 브리핑·공유·홈 응답에는 쓰이지 않는다(`ApplicationIsolationTest`가 코드가 `application`을 읽지 않음을 지킨다).
+- **쓰이는 곳**: S-20 "내 공고 관리"와 S-21 "지원 현황" 탭에 표시만 한다. 분석 점수·AI 브리핑·공유 응답에는 쓰이지 않는다. 홈 `savedPostings`는 같은 공고의 상태·메모를 표시만 한다(`HomeMapper.xml`의 LEFT JOIN 한 곳, `ApplicationIsolationTest`가 이 파일 말고는 코드가 `application`을 읽지 않음을 지킨다).
 - **삭제 연쇄**: 탈퇴하면 이 행도 지워진다(`WithdrawalService`의 `DELETE FROM application WHERE user_id=?`, PR 리뷰 지적으로 같은 PR에서 더했다).
 - **오류 코드**: 새로 생긴 것은 `INVALID_APPLIED_AT`(400)·`APPLICATION_NOT_FOUND`(404). `INVALID_STATUS`·`INVALID_PAGE`·`VALIDATION_FAILED`·`POSTING_NOT_FOUND`·`UNAUTHORIZED`는 기존 코드다. 화면 문구는 `applicationRules.js`의 `APPLICATION_ERROR_MESSAGES`, mock은 `mock/applicationStore.js`.
 
