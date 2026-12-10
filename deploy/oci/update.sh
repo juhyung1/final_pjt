@@ -3,10 +3,10 @@
 #
 # 하는 일: GHCR의 :release 이미지를 가져와 지금 실행 중인 이미지와 비교하고,
 #         다르면 DB 백업 -> 교체 -> 헬스체크 -> 실패 시 이전 이미지로 되돌리기까지 한다.
-# 하지 않는 일: DB 스키마 변경 반영.
-#   schema.sql과 시드 SQL은 MySQL 볼륨이 비어 있을 때 "최초 1회"만 실행된다.
-#   스키마를 바꾸는 배포는 이 스크립트가 자동으로 반영하지 못한다(수동 절차 + 사전 백업).
-#   Flyway 같은 마이그레이션 도구는 팀 합의 전이라 도입하지 않았다. deploy/oci/README.md 참고.
+# DB 스키마 변경: backend/migrations/*.sql 을 migrate.sh 가 앱 교체 전에 한 번씩 자동 적용한다(아래 3-1).
+#   앱을 되돌려도 스키마는 되돌리지 않으므로 마이그레이션은 "칸·표 추가" 위주(앱이 옛 버전이어도 동작)로 쓴다.
+# 하지 않는 일: 시드 데이터(data/seed) 갱신. 필요하면 데이터 변경을 마이그레이션 파일로 만든다.
+#   자세한 규칙: backend/migrations/README.md, deploy/oci/README.md
 #
 # 환경변수(모두 선택): FITROUTE_DIR, FITROUTE_BACKUP_DIR, FITROUTE_STATE_DIR, FITROUTE_LOG_FILE
 set -euo pipefail
@@ -129,6 +129,16 @@ if [ -n "$mysql_cid" ] && [ "$(docker inspect --format '{{.State.Running}}' "$my
   ls -1t "$BACKUP_DIR"/fitroute-*.sql.gz 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -- || true
 else
   log "WARN MySQL 컨테이너가 실행 중이 아니라 백업을 건너뛴다."
+fi
+
+# 3-1) DB 마이그레이션. 새 앱이 요구하는 칸·표를 앱 교체 전에 만든다. 실패하면 앱은 교체하지 않는다.
+#      실패한 이미지 쌍은 기록해 같은 이미지를 3분마다 다시 시도하지 않는다(새 이미지가 오면 재시도).
+export FITROUTE_DIR="$APP_DIR"
+if ! bash "$(dirname "$0")/migrate.sh" "$(image_ref backend):$TAG"; then
+  log "ERROR DB 마이그레이션 실패로 이번 배포를 중단한다. 현재 앱은 그대로 둔다. 백업: ${backup:-없음}"
+  echo "$pair" >"$FAILED_FILE"
+  restore_local_tags
+  exit 1
 fi
 
 # 4) 지금 실행 중인 이미지를 :previous 로 남긴다(롤백용). 서비스마다 한 세대만 보관한다.
