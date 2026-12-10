@@ -14,6 +14,7 @@
 - 기술의 역량은 처음 나온 AI 항목의 역량을 쓰되, 수동 지정표(skill_competency_manual.csv)에 있는 기술은 지정표를 따른다.
   AI가 협업 도구·화면 디자인 도구 등을 엉뚱한 역량에 묶은 것을 고친다 (12/10 실제 화면 점검 11번).
   이미 시드가 들어간 DB도 맞도록 지정 기술은 UPDATE 문도 함께 쓴다.
+  지정표에 있는데 입력에 없는 기술은 기본 실행에서는 멈추고(오타 방지), --tune-only·--no-gold-filter 에서는 건너뛴다.
 다른 점: 검수 상태를 APPROVED 로 넣는다 (시연용 시드. 항목마다 사람이 승인한 것은 아니다).
 
 사람 정답 필터 (기본 켬, --no-gold-filter 로 끔):
@@ -209,8 +210,11 @@ def main():
 
     manual = load_skill_competency()
     missing = sorted(set(manual) - set(skills))
-    if missing:
+    # 지정표는 기본 실행(40건 + 정답 필터, 커밋하는 시드)에 맞춰 쓴다. 그때만 없는 이름을 오타로 보고 멈춘다.
+    # --tune-only·--no-gold-filter 는 입력이 달라 지정표의 일부 기술이 없을 수 있으므로 건너뛰고 알린다.
+    if missing and not args.tune_only and use_gold:
         sys.exit(f"{SKILL_COMPETENCY.name}: 시드에 없는 기술입니다 {missing}. 이름을 확인하거나 줄을 지우세요")
+    manual = {k: v for k, v in manual.items() if k in skills}
     overridden = []  # (이름, AI 역량, 지정 역량)
     for k, competency_id in sorted(manual.items()):
         name, ai_competency_id = skills[k]
@@ -254,6 +258,8 @@ def main():
     print(f"공고 {len(files)}건, 기술 {len(skills)}개, 요구 {len(rows)}개 → {OUT.relative_to(ROOT)}")
     print(f"기술 역량 수동 지정 {len(manual)}개 (AI 역량과 다른 것 {len(overridden)}개):",
           ", ".join(f"{n} {a}→{b}" for n, a, b in overridden))
+    if missing:
+        print(f"   이번 입력에 없어 건너뛴 지정 {len(missing)}개:", ", ".join(missing))
     for (split, has_gold), st in sorted(stats.items()):
         label = f"{split} {'정답 있음' if has_gold else '정답 없음'}"
         print(f"[{label}] 공고 {st['postings']}건, v5 kept {st['kept']} (역량만 {st['competencyOnly']}), "
