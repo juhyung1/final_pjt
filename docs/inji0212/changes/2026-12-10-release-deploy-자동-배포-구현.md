@@ -1,8 +1,8 @@
 # release/deploy 자동 배포 구현
 
 - 기록 주체: inji0212
-- 브랜치: `feature/oci-ghcr-auto-deploy` (PR 대기. 머지 전이며 `release/deploy` 브랜치는 아직 만들지 않았다)
-- 상태: 구현·로컬 검증까지 완료. GitHub Actions 실제 실행, GHCR 푸시, 서버 설치·교체는 미검증
+- 브랜치: `feature/oci-ghcr-auto-deploy` (PR #473으로 병합됨, 이후 `release/deploy` 생성)
+- 상태: 구현·병합 완료. Actions 첫 실행과 GHCR 푸시, VM 설치·교체는 확인(결과는 설계 결정 문서 하단). 실서버 롤백은 미검증
 - 설계 이유와 대안 비교: [자동 배포 설계 결정](../decisions/2026-12-10-release-deploy-자동-배포-설계.md) · 시행착오: [Oracle 배포 시행착오](../troubleshooting/2026-12-10-oracle-배포-시행착오.md)
 
 ## 변경 전후
