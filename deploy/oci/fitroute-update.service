@@ -1,0 +1,16 @@
+[Unit]
+Description=Fitroute 이미지 업데이트 확인 (GHCR에서 가져와 교체)
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# docker 소켓에 접근해야 하므로 root로 실행한다. docker login 정보도 root 홈에 저장된다.
+User=root
+# 경로가 다르면 서버에서 systemctl edit fitroute-update.service 로 바꾼다.
+Environment=FITROUTE_DIR=/home/ubuntu/fitroute
+Environment=FITROUTE_BACKUP_DIR=/home/ubuntu/fitroute-backups
+ExecStart=/home/ubuntu/fitroute/deploy/oci/update.sh
+# pull + 백업 + 헬스체크 120초 + 롤백 90초를 넉넉히 포함한다.
+TimeoutStartSec=900

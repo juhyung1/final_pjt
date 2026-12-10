@@ -1,0 +1,4 @@
+# Apply with compose.production.yml. Images must be loaded before startup.
+services:
+  backend:
+    image: jobslab-backend:${IMAGE_TAG:?Set IMAGE_TAG to the exported version}
