@@ -146,7 +146,7 @@ public class AiJobRunner {
 	}
 
 	private void runRetro(JobRow job) {
-		RetroPrompt.Input input = retroPrompt.build(job.ownerId(), job.snapshotId());
+		RetroPrompt.Input input = retroPrompt.build(job.ownerId(), job.experimentId(), job.snapshotId());
 		execute(job, new Call(RetroPrompt.VERSION, RetroPrompt.SYSTEM, input.analysisId(),
 				input.experimentId() + "\n" + input.inputJson(), input.userPrompt(),
 				content -> RetroValidator.validate(objectMapper, content, input)));

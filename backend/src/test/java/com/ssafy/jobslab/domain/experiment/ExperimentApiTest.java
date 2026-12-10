@@ -62,6 +62,9 @@ class ExperimentApiTest {
 	@Autowired
 	org.mybatis.spring.SqlSessionTemplate sqlSession;
 
+	@Autowired
+	com.ssafy.jobslab.domain.ai.service.RetroPrompt retroPrompt;
+
 	long tester;
 	long e1;
 	long checkin;
@@ -389,6 +392,148 @@ class ExperimentApiTest {
 		sqlSession.clearCache();
 		saveRetro(id, "{\"actual\":\"해 봤다\"}").andExpect(status().isNotFound());
 		changeStatus(id, "{\"status\":\"STOPPED\"}").andExpect(status().isNotFound());
+	}
+
+	// ---- '후' 분석 다시 만들기 (POST /api/experiments/{id}/after-snapshot) ----
+
+	@Test
+	void 완료한_뒤_기록한_경험과_체크인은_후_분석을_다시_만들어야_비교에_들어간다() throws Exception {
+		long id = id(create("{\"jobRoleId\":1,\"task\":\"실험\",\"budgetMinutes\":30}"));
+		long before = jsonLong(changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk()),
+				"beforeSnapshotId");
+		long oldAfter = jsonLong(saveRetro(id, "{\"actual\":\"해 봤다\",\"retryIntent\":4}").andExpect(status().isOk()),
+				"afterSnapshotId");
+		int oldCount = evidenceCount(oldAfter);
+
+		// 완료한 뒤에 실험한 일을 경험으로 남기고 체크인한다 (둘 다 오늘)
+		String today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString();
+		long e2 = id(mockMvc.perform(post("/api/experiences").with(this::realCsrf)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"doneDate\":\"" + today + "\",\"type\":\"SELF\",\"task\":\"실험한 일 기록\","
+						+ "\"competencies\":[{\"competencyId\":1,\"level\":2}]}"))
+				.andExpect(status().isCreated()));
+		mockMvc.perform(post("/api/checkins").with(this::realCsrf).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"experienceId\":" + e2 + ",\"jobRoleId\":1,\"reason\":\"OTHER\",\"retryIntent\":5,"
+						+ "\"doneDate\":\"" + today + "\"}"))
+				.andExpect(status().isCreated());
+
+		sqlSession.clearCache(); // jdbc 로 바뀐 상태를 MyBatis 1차 캐시가 가리지 않게
+		// 고정된 '후' 분석은 새 기록을 모르고, 오래됐다고만 표시된다
+		mockMvc.perform(get("/api/analyses/" + oldAfter)).andExpect(jsonPath("$.status").value("STALE"));
+		assertThat(evidenceCount(oldAfter)).isEqualTo(oldCount);
+
+		long newAfter = jsonLong(rebuildAfter(id).andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("COMPLETED"))
+				.andExpect(jsonPath("$.beforeSnapshotId").value(before))
+				.andExpect(jsonPath("$.retrospective.actual").value("해 봤다")), "afterSnapshotId");
+		assertThat(newAfter).isNotEqualTo(oldAfter);
+		assertThat(evidenceCount(newAfter)).isGreaterThan(oldCount); // 새 경험이 점수 근거에 들어왔다
+		mockMvc.perform(get("/api/analyses/" + newAfter)).andExpect(jsonPath("$.status").value("CURRENT"));
+		assertThat(jdbc.queryForObject("SELECT period_start FROM analysis_snapshot WHERE id = ?", String.class,
+				newAfter)).isEqualTo("2026-11-01"); // 회고 때와 같이 시작 때 분석의 시작일부터
+		mockMvc.perform(get("/api/experiments/" + id)).andExpect(jsonPath("$.afterSnapshotId").value(newAfter));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM retrospective WHERE experiment_id = ?", Long.class, id))
+				.isOne();
+	}
+
+	@Test
+	void 후_분석이_이미_오늘_기준_CURRENT면_다시_눌러도_새로_만들지_않는다() throws Exception {
+		long id = id(create("{\"jobRoleId\":1,\"task\":\"실험\",\"budgetMinutes\":30}"));
+		changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk());
+		long after = jsonLong(saveRetro(id, "{\"actual\":\"해 봤다\"}").andExpect(status().isOk()), "afterSnapshotId");
+		long snapshots = snapshotCount();
+
+		// 회고 직후는 이미 오늘 기준 CURRENT 라 그대로
+		rebuildAfter(id).andExpect(status().isOk()).andExpect(jsonPath("$.afterSnapshotId").value(after));
+		assertThat(snapshotCount()).isEqualTo(snapshots);
+
+		// 기록이 늘어 STALE 이 되면 한 번만 새로 만들고, 연달아 누른 두 번째는 그대로
+		jdbc.update("UPDATE analysis_snapshot SET status = 'STALE' WHERE id = ?", after);
+		sqlSession.clearCache();
+		long rebuilt = jsonLong(rebuildAfter(id).andExpect(status().isOk()), "afterSnapshotId");
+		assertThat(rebuilt).isNotEqualTo(after);
+		assertThat(snapshotCount()).isEqualTo(snapshots + 1);
+		rebuildAfter(id).andExpect(status().isOk()).andExpect(jsonPath("$.afterSnapshotId").value(rebuilt));
+		assertThat(snapshotCount()).isEqualTo(snapshots + 1);
+	}
+
+	@Test
+	void 완료하지_않은_실험은_후_분석을_다시_만들_수_없다() throws Exception {
+		long id = id(create("{\"jobRoleId\":1,\"task\":\"실험\",\"budgetMinutes\":30}"));
+		rebuildAfter(id).andExpect(status().isConflict()) // PLANNED
+				.andExpect(jsonPath("$.code").value("EXPERIMENT_NOT_COMPLETED"));
+		changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk());
+		long snapshots = snapshotCount();
+		rebuildAfter(id).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("EXPERIMENT_NOT_COMPLETED"))
+				.andExpect(jsonPath("$.message").value("완료한 실험만 '후' 분석을 다시 만들 수 있어요."));
+		changeStatus(id, "{\"status\":\"STOPPED\"}").andExpect(status().isOk());
+		rebuildAfter(id).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("EXPERIMENT_NOT_COMPLETED"));
+		assertThat(snapshotCount()).isEqualTo(snapshots);
+	}
+
+	@Test
+	void 남의_실험이나_없는_실험은_후_분석을_다시_만들_수_없다() throws Exception {
+		long id = id(create("{\"jobRoleId\":1,\"task\":\"실험\",\"budgetMinutes\":30}"));
+		changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk());
+		saveRetro(id, "{\"actual\":\"해 봤다\"}").andExpect(status().isOk());
+		jdbc.update("UPDATE experiment SET owner_id = (SELECT id FROM users WHERE login_id = 'other') WHERE id = ?",
+				id);
+		sqlSession.clearCache();
+		rebuildAfter(id).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("EXPERIMENT_NOT_FOUND"));
+		rebuildAfter(id + 9999).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void 완료한_뒤_경험만_기록해도_후_분석은_오래된_것이라_다시_만들면_근거가_늘어난다() throws Exception {
+		long id = id(create("{\"jobRoleId\":1,\"task\":\"실험\",\"budgetMinutes\":30}"));
+		changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk());
+		long oldAfter = jsonLong(saveRetro(id, "{\"actual\":\"해 봤다\"}").andExpect(status().isOk()),
+				"afterSnapshotId");
+		int oldCount = evidenceCount(oldAfter);
+		mockMvc.perform(get("/api/analyses/" + oldAfter)).andExpect(jsonPath("$.status").value("CURRENT"));
+
+		// 체크인 없이 경험만 오늘 날짜로 남긴다 (역량 1 은 직무 1 과 이어진다)
+		String today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString();
+		mockMvc.perform(post("/api/experiences").with(this::realCsrf).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"doneDate\":\"" + today + "\",\"type\":\"SELF\",\"task\":\"실험한 일 기록\","
+						+ "\"competencies\":[{\"competencyId\":1,\"level\":2}]}"))
+				.andExpect(status().isCreated());
+
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/analyses/" + oldAfter)).andExpect(jsonPath("$.status").value("STALE"));
+		long newAfter = jsonLong(rebuildAfter(id).andExpect(status().isOk()), "afterSnapshotId");
+		assertThat(newAfter).isNotEqualTo(oldAfter);
+		assertThat(evidenceCount(newAfter)).isGreaterThan(oldCount);
+	}
+
+	@Test
+	void 후_분석을_다시_만들어도_이전에_받은_회고_코칭은_그대로_보인다() throws Exception {
+		long[] x = completedExperiment();
+		answer(coaching("RETRO-" + x[1], "EXP-" + x[2]));
+		long job = id(postJob("{\"feature\":\"RETRO\",\"experimentId\":" + x[0] + "}", "retro-rebuild")
+				.andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		long oldAfter = jdbc.queryForObject("SELECT after_snapshot_id FROM experiment WHERE id = ?", Long.class, x[0]);
+
+		jdbc.update("UPDATE analysis_snapshot SET status = 'STALE' WHERE id = ?", oldAfter);
+		sqlSession.clearCache();
+		long newAfter = jsonLong(rebuildAfter(x[0]).andExpect(status().isOk()), "afterSnapshotId");
+		assertThat(newAfter).isNotEqualTo(oldAfter);
+
+		// 실험의 '후' 분석이 바뀌어도 코칭은 실험 id 로 실험을 찾아 숨기지 않는다
+		mockMvc.perform(get("/api/ai-jobs/" + job)).andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.error").doesNotExist())
+				.andExpect(jsonPath("$.result.experimentId").value(x[0]))
+				.andExpect(jsonPath("$.result.claims[0].evidenceIds[0]").value("RETRO-" + x[1]));
+
+		// 다시 만든 뒤에 도는 대기 작업도 작업이 가리킨 분석(옛 '후' 분석)으로 실험을 찾는다
+		assertThat(retroPrompt.build(tester, x[0], oldAfter).experimentId()).isEqualTo(x[0]);
+		// experimentId 가 없는 옛 작업은 분석으로 찾으므로 바뀐 분석으로는 못 찾는다 (옛 분석이 가리키는 실험이 없다)
+		org.junit.jupiter.api.Assertions.assertThrows(com.ssafy.jobslab.global.error.ApiException.class,
+				() -> retroPrompt.build(tester, null, oldAfter));
+		assertThat(retroPrompt.build(tester, null, newAfter).experimentId()).isEqualTo(x[0]);
 	}
 
 	// ---- 회고 결과물 링크 여러 개 (최대 5개) ----
@@ -734,6 +879,24 @@ class ExperimentApiTest {
 	ResultActions saveRetro(long id, String body) throws Exception {
 		return mockMvc.perform(put("/api/experiments/" + id + "/retrospective").with(this::realCsrf)
 				.contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+	ResultActions rebuildAfter(long id) throws Exception {
+		return mockMvc.perform(post("/api/experiments/" + id + "/after-snapshot").with(this::realCsrf));
+	}
+
+	/** 분석 하나에서 직무 1 의 근거 개수. */
+	int evidenceCount(long snapshot) throws Exception {
+		JsonNode scores = objectMapper.readTree(mockMvc.perform(get("/api/analyses/" + snapshot))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("scores");
+		for (JsonNode s : scores) {
+			if (s.get("jobRoleId").asLong() == ROLE) return s.get("evidenceCount").asInt();
+		}
+		throw new IllegalStateException("직무 " + ROLE + " 점수가 없다");
+	}
+
+	long snapshotCount() {
+		return jdbc.queryForObject("SELECT COUNT(*) FROM analysis_snapshot WHERE user_id = ?", Long.class, tester);
 	}
 
 	long jsonLong(ResultActions result, String field) throws Exception {

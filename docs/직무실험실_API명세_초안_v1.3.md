@@ -281,6 +281,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | GET·PATCH·DELETE | `/api/experiments/{id}` | - | 200 / 200 / 204 |
 | PATCH | `/api/experiments/{id}/status` | status, stopReason? | 200 / 409 잘못된 전이 |
 | PUT | `/api/experiments/{id}/retrospective` | actual, outputLinks(최대 5개, 선택), outputLink(예전 한 개, 선택), difficulty, retryIntent | 200 (자동 재분석 요청) |
+| POST | `/api/experiments/{id}/after-snapshot` | - | 200 (완료한 실험의 `afterSnapshotId`를 지금 기준 분석으로 다시 만듦, 이미 오늘 기준 CURRENT면 그대로) / 409 `EXPERIMENT_NOT_COMPLETED` |
 
 - 상태 전이: `PLANNED → IN_PROGRESS → COMPLETED / STOPPED`
 - `COMPLETED`는 회고가 있어야 한다. 없으면 409.

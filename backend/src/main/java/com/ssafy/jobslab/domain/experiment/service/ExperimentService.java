@@ -1,6 +1,7 @@
 package com.ssafy.jobslab.domain.experiment.service;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobResponse;
 import com.ssafy.jobslab.domain.ai.service.AiJobService;
+import com.ssafy.jobslab.domain.analysis.dto.AnalysisResponse;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisService;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.AcceptRequest;
@@ -40,6 +42,7 @@ import tools.jackson.databind.JsonNode;
 @Service
 public class ExperimentService {
 
+	static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 	static final int MAX_PAGE_SIZE = 50;
 	static final Set<String> STATUSES = Set.of("PLANNED", "IN_PROGRESS", "COMPLETED", "STOPPED");
 
@@ -208,6 +211,31 @@ public class ExperimentService {
 		// output_link 에는 첫 링크를 계속 적는다(AI 회고 코칭·되돌리기가 이 칸을 읽는다). 전체 목록은 output_links.
 		experimentMapper.insertRetrospective(id, actual, links.isEmpty() ? null : links.get(0), RetroLinks.toJson(links),
 				difficulty, request.retryIntent());
+		LocalDate from = row.beforeSnapshotId() == null ? null
+				: analysisService.getAnalysis(userId, row.beforeSnapshotId()).periodStart();
+		experimentMapper.setAfterSnapshot(id, analysisService.createUntilToday(userId, from));
+		return get(userId, id);
+	}
+
+	/**
+	 * 완료한 실험의 '후' 분석을 지금 기준으로 다시 만든다. 회고는 점수에 쓰이지 않아서, 완료한 뒤에 기록한 경험·체크인을
+	 * 전후 비교에 넣으려면 '후' 분석을 다시 만들어야 한다. 기간은 회고 때와 같이 시작 때 분석의 시작일 ~ 오늘이고,
+	 * beforeSnapshotId 와 회고는 건드리지 않는다. 지금 '후' 분석이 이미 오늘 기준이고 CURRENT 면 새로 만들지 않는다 (두 번 누름).
+	 */
+	@Transactional
+	public ExperimentResponse rebuildAfterSnapshot(long userId, long id) {
+		inputLock.lock(userId);
+		ExperimentRow row = findOwned(userId, id);
+		if (!"COMPLETED".equals(row.status())) {
+			throw new ApiException(HttpStatus.CONFLICT, "EXPERIMENT_NOT_COMPLETED",
+					"완료한 실험만 '후' 분석을 다시 만들 수 있어요.");
+		}
+		if (row.afterSnapshotId() != null) {
+			AnalysisResponse current = analysisService.getAnalysis(userId, row.afterSnapshotId());
+			if ("CURRENT".equals(current.status()) && LocalDate.now(SEOUL).equals(current.periodEnd())) {
+				return toResponse(row);
+			}
+		}
 		LocalDate from = row.beforeSnapshotId() == null ? null
 				: analysisService.getAnalysis(userId, row.beforeSnapshotId()).periodStart();
 		experimentMapper.setAfterSnapshot(id, analysisService.createUntilToday(userId, from));

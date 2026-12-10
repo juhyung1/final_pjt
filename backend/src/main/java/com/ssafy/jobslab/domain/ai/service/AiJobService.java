@@ -413,14 +413,23 @@ public class AiJobService {
 		return "오늘 AI 요청 한도(" + dailyLimit + "회)를 다 썼어요. 내일 다시 요청할 수 있어요.";
 	}
 
+	/**
+	 * 코칭이 가리키던 실험이 사라졌는지. '후' 분석을 다시 만들면 실험의 afterSnapshotId 가 바뀌므로
+	 * experimentId 가 있으면 그것으로 찾고, 없는 옛 작업만 분석으로 찾는다.
+	 */
+	private boolean retroExperimentGone(long userId, JobRow job) {
+		return (job.experimentId() != null
+				? aiJobMapper.findRetroExperiment(userId, job.experimentId(), null)
+				: aiJobMapper.findRetroExperiment(userId, null, job.snapshotId())).isEmpty();
+	}
+
 	public JobResponse get(long userId, long id) {
 		JobRow job = findOwned(userId, id);
 		JsonNode result = null;
 		Error error = null;
 		if ("SUCCEEDED".equals(job.status())) {
 			String hidden = hiddenReason(userId, job.snapshotId());
-			if (hidden == null && "RETRO".equals(job.feature())
-					&& aiJobMapper.findRetroExperiment(userId, null, job.snapshotId()).isEmpty()) {
+			if (hidden == null && "RETRO".equals(job.feature()) && retroExperimentGone(userId, job)) {
 				hidden = "EXPERIMENT_NOT_FOUND"; // 실험(과 회고)을 지운 뒤에는 코칭을 보여 주지 않는다
 			}
 			if (hidden == null && "SKILL_TAG".equals(job.feature()) && job.experienceId() == null) {
