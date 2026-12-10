@@ -95,6 +95,8 @@ public final class ExperimentDtos {
 			if (outputLinks != null) {
 				outputLinks = outputLinks.stream().filter(Objects::nonNull).map(String::strip).filter(s -> !s.isEmpty())
 						.toList();
+				// 목록이 이기면 예전 칸은 쓰지 않으므로 검사(@Valid)에서도 빼려고 비운다. 남겨 두면 쓰지도 않는 값 때문에 400 이 난다.
+				outputLink = null;
 			}
 		}
 

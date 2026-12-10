@@ -442,6 +442,22 @@ class ExperimentApiTest {
 	}
 
 	@Test
+	void outputLinks가_있으면_쓰지_않는_outputLink는_형식이_틀려도_검사하지_않는다() throws Exception {
+		long id = startedExperiment();
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLinks\":[\"https://a.example.com\"],\"outputLink\":\"옛 값\"}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.retrospective.outputLinks.length()").value(1))
+				.andExpect(jsonPath("$.retrospective.outputLinks[0]").value("https://a.example.com"))
+				.andExpect(jsonPath("$.retrospective.outputLink").value("https://a.example.com"));
+	}
+
+	@Test
+	void outputLinks가_없으면_outputLink는_계속_형식을_검사한다() throws Exception {
+		long id = startedExperiment();
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLink\":\"옛 값\"}").andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void 링크가_없으면_outputLinks는_빈_배열이고_outputLink는_없다() throws Exception {
 		long id = startedExperiment();
 		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLink\":\"\",\"outputLinks\":[\"\",\" \"]}")
