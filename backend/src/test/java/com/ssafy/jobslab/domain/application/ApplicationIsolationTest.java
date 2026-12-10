@@ -51,7 +51,7 @@ class ApplicationIsolationTest {
         }
     }
 
-    @Test void 지원_상태_테이블을_건드리는_운영_코드는_지원_상태_기능과_허용된_두_곳뿐이다() throws IOException {
+    @Test void 지원_상태_테이블을_건드리는_운영_코드는_지원_상태_기능과_허용_목록의_파일뿐이다() throws IOException {
         List<String> found = filesMentioningApplications();
         // 경로를 잘못 읽어 아무것도 못 찾고 통과하는 것을 막는다
         assertThat(found).contains("src/main/java/com/ssafy/jobslab/domain/application/service/ApplicationService.java",
