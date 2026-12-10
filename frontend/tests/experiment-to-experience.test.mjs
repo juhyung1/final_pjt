@@ -105,11 +105,11 @@ test('비교·회고 화면의 버튼과 안내 문구', () => {
   assert.match(compare, /새 기록 반영해 다시 비교/)
 })
 
-test('역량 태그 영역은 jobId 를 받기만 하고 쓰지 않는다', () => {
+test('역량 태그 영역에는 실험의 직무를 이인지의 jobRoleId 속성으로 넘긴다', () => {
   const editor = read('../src/features/experience/components/CompetencyTagEditor.vue')
-  assert.match(editor, /jobId\?: number \| null/)
-  assert.doesNotMatch(editor.replace(/jobId\?: number \| null/, ''), /jobId/)
-  assert.match(read('../src/views/record/ExperienceFormView.vue'), /:job-id="experimentJobId"/)
+  assert.match(editor, /jobRoleId\?: number \| string \| null/)
+  assert.doesNotMatch(editor, /jobId/)
+  assert.match(read('../src/views/record/ExperienceFormView.vue'), /:job-role-id="experimentJobId"/)
 })
 
 test('회고 후 분석 다시 만들기 API 와 mock 이 같은 경로를 쓴다', () => {

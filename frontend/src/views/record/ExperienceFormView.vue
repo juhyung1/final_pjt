@@ -115,7 +115,7 @@ const savedExperienceId = computed(() => {
           ref="tagEditor"
           v-model="form.competencies"
           :experience-id="savedExperienceId"
-          :job-id="experimentJobId"
+          :job-role-id="experimentJobId"
           :error="fieldErrors.competencies"
           @change="state.clearError('competencies')"
         />
