@@ -1,0 +1,160 @@
+import { onBeforeUnmount, onMounted, type Ref } from 'vue'
+import {
+  ASSEMBLE_START,
+  ASSEMBLE_TIME,
+  NODES,
+  SHINE_TIME,
+  assembleOf,
+  dprCap,
+  springStep,
+  tiltTarget,
+  toCanvas,
+  type Pt,
+} from '../hero/branch'
+import { MAIN_NODE_TIME, createScene, drawScene, type Scene } from '../hero/branchDraw'
+import { prefersReducedMotion, subscribeFrame } from './useScrollEngine'
+
+// 히어로 캔버스(Canvas 2D). 페이지가 열리고 0.5초 뒤, 떠다니던 점과 경험 태그가 자석에 이끌리듯 모여 로고의 가지 모양 선과 노드로 재조립된다.
+// 완성되면 메인 노드에 파란 파동이 퍼지고, 마우스를 움직이면 노드가 커서 쪽으로 탄성 있게 기운다. CTA 에 올리면 선 전체를 빛이 한 번 스친다(shine).
+// 상태 계산은 hero/branch.ts(순수 함수), 그리기는 hero/branchDraw.ts. 여기서는 프레임 루프·포인터·크기·화면 밖 정지만 다룬다.
+// 동작 줄이기 설정이면 프레임 루프 없이 재조립이 끝난 장면을 한 번만 그린다.
+
+interface BranchRefs {
+  canvas: Ref<HTMLCanvasElement | null>
+}
+
+export function useBranch({ canvas }: BranchRefs) {
+  const reduced = prefersReducedMotion()
+  let ctx: CanvasRenderingContext2D | null = null
+  let scene: Scene | null = null
+  let dpr = 1
+  let family = 'sans-serif'
+  let elapsed = 0
+  let visible = true
+  let shineT = -1
+  /** 캔버스 기준 커서 위치(없으면 null) */
+  let cursor: Pt | null = null
+  let clientX = 0
+  let clientY = 0
+  let hasPointer = false
+  let stop: (() => void) | null = null
+  let ro: ResizeObserver | null = null
+  let io: IntersectionObserver | null = null
+
+  const mainTime = ASSEMBLE_START + MAIN_NODE_TIME * ASSEMBLE_TIME + 0.25
+
+  function resize() {
+    const el = canvas.value
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    dpr = dprCap(rect.width, window.devicePixelRatio)
+    el.width = Math.round(rect.width * dpr)
+    el.height = Math.round(rect.height * dpr)
+    ctx = el.getContext('2d')
+    ctx?.setTransform(dpr, 0, 0, dpr, 0, 0)
+    family = getComputedStyle(el).fontFamily || 'sans-serif'
+    scene = createScene(rect.width, rect.height, family)
+    if (reduced) drawStatic()
+  }
+
+  function drawStatic() {
+    if (!ctx || !scene) return
+    // 동작 줄이기: 재조립이 끝난 상태, 파동은 한 겹이 보이는 위상에 멈춘다
+    drawScene(ctx, scene, { a: 1, time: 0, pulseTime: 0.9, shine: -1, float: false })
+  }
+
+  function onMove(event: PointerEvent) {
+    if (event.pointerType === 'touch') return
+    clientX = event.clientX
+    clientY = event.clientY
+    hasPointer = true
+  }
+  function onLeave() {
+    hasPointer = false
+  }
+  // 터치는 누르고 있는 동안만 커서처럼 반응하고, 떼면 부드럽게 돌아온다.
+  function onDown(event: PointerEvent) {
+    if (event.pointerType !== 'touch') return
+    clientX = event.clientX
+    clientY = event.clientY
+    hasPointer = true
+  }
+  function onUp(event: PointerEvent) {
+    if (event.pointerType === 'touch') hasPointer = false
+  }
+
+  function frame(dt: number) {
+    const el = canvas.value
+    if (!el || !ctx || !scene) return
+    elapsed += Math.min(dt, 0.1)
+    const a = assembleOf(elapsed)
+
+    // 커서 → 캔버스 좌표. 노드마다 커서 방향으로 기울어 가는 스프링 목표를 정한다.
+    if (hasPointer) {
+      const rect = el.getBoundingClientRect()
+      cursor = [clientX - rect.left, clientY - rect.top]
+    } else {
+      cursor = null
+    }
+    const reach = scene.box.size * 0.8
+    NODES.forEach((node, i) => {
+      const base = toCanvas(scene!.box, node.pos)
+      const max = node.kind === 'main' ? 9 : node.kind === 'dot' ? 3.5 : 7
+      scene!.springs[i] = springStep(scene!.springs[i]!, tiltTarget(base, a >= 0.5 ? cursor : null, reach, max), dt)
+    })
+
+    let shine = -1
+    if (shineT >= 0) {
+      shineT += dt
+      shine = shineT / SHINE_TIME
+      if (shine >= 1) {
+        shineT = -1
+        shine = -1
+      }
+    }
+
+    drawScene(ctx, scene, { a, time: elapsed, pulseTime: elapsed - mainTime, shine, float: true })
+  }
+
+  /** CTA 에 올렸을 때: 조립된 선 전체에 빛이 한 번 스친다. 이미 진행 중이면 무시한다. */
+  function shine() {
+    if (reduced || shineT >= 0) return
+    shineT = 0
+  }
+
+  onMounted(() => {
+    resize()
+    ro = new ResizeObserver(resize)
+    if (canvas.value) ro.observe(canvas.value)
+    if (reduced) {
+      // 글꼴이 늦게 로드될 수 있어 한 번 더 그린다
+      void document.fonts?.ready.then(() => {
+        resize()
+      })
+      return
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    window.addEventListener('pointerdown', onDown, { passive: true })
+    window.addEventListener('pointerup', onUp, { passive: true })
+    document.documentElement.addEventListener('pointerleave', onLeave)
+    io = new IntersectionObserver(([entry]) => {
+      visible = entry!.isIntersecting
+    })
+    if (canvas.value) io.observe(canvas.value)
+    stop = subscribeFrame(({ dt }) => {
+      if (visible) frame(dt)
+    })
+  })
+  onBeforeUnmount(() => {
+    stop?.()
+    ro?.disconnect()
+    io?.disconnect()
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerdown', onDown)
+    window.removeEventListener('pointerup', onUp)
+    document.documentElement.removeEventListener('pointerleave', onLeave)
+  })
+
+  return { shine }
+}

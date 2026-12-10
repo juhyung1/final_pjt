@@ -1,92 +1,102 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { useParticleWord } from '../composables/useParticleWord'
-import { pinnedProgress, scrollToElement, subscribeFrame } from '../composables/useScrollEngine'
+import { ref } from 'vue'
+import { prefersReducedMotion, scrollToElement } from '../composables/useScrollEngine'
+import { useBranch } from '../composables/useBranch'
+import { ENTRANCE_DURATION, ENTRANCE_EASE, ENTRANCE_RISE_PX, entranceDelay } from '../hero/branch'
 
-// 첫 화면. 핏루트 글자가 입자로 모여 있다가 스크롤하면 흩어진다(파티클 분해).
-// 섹션이 화면 2.2배 높이이고 안쪽이 sticky 라, 스크롤하는 동안 글자가 그 자리에서 부서진다.
-const section = ref<HTMLElement | null>(null)
+// 첫 화면(로고의 f 줄기 + 가지 + 노드에서 착안). 페이지가 열리면 카피가 한 줄씩 떠오르고(0.15초 간격), 허공에 떠다니던 점과 경험 태그가
+// 0.5초 뒤 자석에 이끌리듯 모여 가지 모양의 선과 노드로 재조립된다. 완성되면 메인 노드에 파동이 퍼지고, 마우스를 따라 노드가 기울며,
+// CTA 에 올리면 선 전체를 빛이 한 번 스친다. 글자는 모두 HTML 이고 그림은 캔버스(2D)다. 일반 한 화면(100vh) 구간이라 다음 섹션으로 바로 이어진다.
+// 동작 줄이기 설정이면 모든 모션 없이 재조립이 끝난 장면을 보여 준다.
+const reduced = prefersReducedMotion()
 const canvas = ref<HTMLCanvasElement | null>(null)
-const cue = ref<HTMLElement | null>(null)
-let progress = 0
-let stop: (() => void) | null = null
+const { shine } = useBranch({ canvas })
 
-useParticleWord(canvas, { text: '핏루트', dissolve: () => Math.min(1, Math.max(0, (progress - 0.08) / 0.7)) })
-
-onMounted(() => {
-  stop = subscribeFrame(({ vh }) => {
-    if (!section.value) return
-    progress = pinnedProgress(section.value, vh)
-    if (cue.value) cue.value.style.opacity = String(Math.max(0, 1 - progress * 6))
-  })
-})
-onBeforeUnmount(() => stop?.())
+/** i 번째 요소의 떠오르는 진입 모션(동작 줄이기면 없음). 0 = 첫 줄, 1 = 둘째 줄, 2 = 서브 카피, 3 = CTA */
+function rise(index: number) {
+  if (reduced) return undefined
+  return {
+    animationName: 'hero-rise',
+    animationDuration: `${ENTRANCE_DURATION}s`,
+    animationTimingFunction: ENTRANCE_EASE,
+    animationDelay: `${entranceDelay(index)}s`,
+    animationFillMode: 'both',
+    '--rise': `${ENTRANCE_RISE_PX}px`,
+  }
+}
 </script>
 
 <template>
-  <section ref="section" class="relative h-[220vh]" aria-labelledby="welcome-title">
-    <div class="sticky top-0 h-screen overflow-hidden">
-      <div class="welcome-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
-      <h1 id="welcome-title" class="sr-only">핏루트. 추천이 아니라, 직접 해 본 경험으로 고르는 직무.</h1>
-      <canvas ref="canvas" class="absolute inset-0 h-full w-full" aria-hidden="true"></canvas>
+  <section
+    class="relative flex min-h-[max(100svh,720px)] flex-col overflow-hidden"
+    aria-labelledby="welcome-title"
+  >
+    <canvas
+      ref="canvas"
+      class="absolute right-0 bottom-0 h-[52%] w-full min-[700px]:top-0 min-[700px]:h-full min-[700px]:w-[62%]"
+      aria-hidden="true"
+    ></canvas>
 
-      <div class="pointer-events-none absolute inset-x-5 top-24 flex justify-between w-label text-[11px] tracking-[0.2em] text-[var(--w-mute)] uppercase md:inset-x-10 md:top-28">
-        <span>(00) Job Experiment Lab</span>
-        <span class="max-md:hidden">N 37°30′ — E 127°02′</span>
-      </div>
-
-      <div class="pointer-events-none absolute inset-x-5 bottom-10 flex items-end justify-between gap-6 md:inset-x-10 md:bottom-14">
-        <p class="welcome-rise m-0 max-w-[16ch] font-heading text-2xl leading-tight text-[var(--w-fg)] md:max-w-[22ch] md:text-[2.5rem]">
-          추천이 아니라,<br />해 본 경험으로 고릅니다.
-        </p>
-        <button
-          ref="cue"
-          type="button"
-          class="pointer-events-auto flex items-center gap-3 border-0 bg-transparent p-0 w-label text-[11px] tracking-[0.3em] text-[var(--w-mute)] uppercase"
-          @click="scrollToElement('manifesto')"
+    <div class="pointer-events-none relative z-10 w-full px-5 pt-24 md:px-10 md:pt-32">
+      <p class="m-0 w-label text-[12px] tracking-[0.28em] text-[var(--w-mute)] uppercase">Job Experiment Lab</p>
+      <h1
+        id="welcome-title"
+        class="m-0 mt-5 max-w-[11em] font-heading text-[clamp(2rem,4.4vw,4.1rem)] leading-[1.22] text-[var(--w-fg)]"
+      >
+        <span class="block" :style="rise(0)">흩어져 있던 경험이</span>
+        <span class="block" :style="rise(1)">나의 직무 방향이 됩니다</span>
+      </h1>
+      <p
+        class="m-0 mt-5 max-w-[27em] text-[14px] leading-relaxed text-[var(--w-mute)] md:text-[16px]"
+        :style="rise(2)"
+      >
+        사소한 경험 하나도 놓치지 않도록, AI가 당신의 커리어 데이터를 분석해 가장 잘 맞는 IT 직무를 제안합니다.
+      </p>
+      <div class="mt-7 md:mt-9" :style="rise(3)">
+        <RouterLink
+          :to="{ name: 'Signup' }"
+          class="hero-cta pointer-events-auto inline-flex items-center rounded-full bg-[var(--w-fg)] px-7 py-3.5 text-[15px] font-extrabold text-white no-underline"
+          @pointerenter="shine"
+          @focus="shine"
         >
-          Scroll<span class="welcome-cue-line block h-10 w-px bg-[var(--w-mute)]"></span>
-        </button>
+          내 경험으로 직무 찾기
+        </RouterLink>
       </div>
     </div>
+
+    <button
+      type="button"
+      class="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 cursor-pointer border-0 bg-transparent p-2 w-label text-[11px] tracking-[0.3em] text-[var(--w-mute)] uppercase"
+      @click="scrollToElement('manifesto')"
+    >
+      Scroll
+    </button>
   </section>
 </template>
 
 <style scoped>
-.welcome-grid {
-  background-image: linear-gradient(to right, rgb(11 20 38 / 0.05) 1px, transparent 1px);
-  background-size: calc(100% / 12) 100%;
+.hero-cta {
+  transition:
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.3s;
 }
-.welcome-rise {
-  animation: welcome-rise 1.1s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.hero-cta:hover,
+.hero-cta:focus-visible {
+  transform: scale(1.02);
+  background-color: var(--w-accent);
 }
-.welcome-cue-line {
-  animation: welcome-cue 2.2s ease-in-out infinite;
-  transform-origin: top;
-}
-@keyframes welcome-rise {
+</style>
+
+<style>
+/* 진입 모션: 아래에서 위로 떠오르며 나타난다(scoped 가 아니어야 인라인 animation-name 이 키프레임을 찾는다). */
+@keyframes hero-rise {
   from {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(24px);
+    opacity: 0;
+    transform: translateY(var(--rise, 16px));
   }
   to {
-    clip-path: inset(0 0 -20% 0);
+    opacity: 1;
     transform: none;
-  }
-}
-@keyframes welcome-cue {
-  0%,
-  100% {
-    transform: scaleY(0.2);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .welcome-rise,
-  .welcome-cue-line {
-    animation: none;
   }
 }
 </style>
