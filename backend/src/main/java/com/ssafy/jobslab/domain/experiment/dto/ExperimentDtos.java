@@ -2,6 +2,7 @@ package com.ssafy.jobslab.domain.experiment.dto;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -24,6 +25,9 @@ public final class ExperimentDtos {
 	static final int MAX_STOP_REASON = 255;
 	static final int MAX_ACTUAL = 2000;
 	static final int MAX_LINK = 500;
+	/** 회고 결과물 링크 개수 상한 (빈 항목을 뺀 뒤 센다). */
+	public static final int MAX_LINKS = 5;
+	static final String LINK_MESSAGE = "http:// 또는 https:// 로 시작하는 주소를 적어 주세요.";
 	/** 빈 값이거나 http(s)://호스트... 형식. 호스트가 비면(https://?) 거른다. */
 	static final String HTTP_URL = "^$|^(?i)https?://[^\\s/?#]+\\S*$";
 	/** 공백만 있는 값을 막는다. null 은 통과한다(수정하지 않음). */
@@ -75,12 +79,34 @@ public final class ExperimentDtos {
 			@Size(max = MAX_STOP_REASON) String stopReason) {
 	}
 
-	/** PUT /api/experiments/{id}/retrospective. 실제 한 일만 필수. 길이는 화면(experiments.js)과 같다. */
+	/**
+	 * PUT /api/experiments/{id}/retrospective. 실제 한 일만 필수. 길이는 화면(experiments.js)과 같다.
+	 * 결과물 링크는 outputLinks(최대 5개)가 있으면(null 이 아니면) 그것이 이기고, 없으면 예전 단일 outputLink 를 한 개짜리 목록으로 본다.
+	 * outputLinks 는 만들 때 각 항목의 앞뒤 공백을 지우고 빈 항목을 버린다(순서 유지). 검사는 그 뒤 값으로 한다.
+	 */
 	public record RetrospectiveRequest(
 			@NotBlank(message = "실제로 한 일을 적어 주세요.") @Size(max = MAX_ACTUAL) String actual,
-			@Size(max = MAX_LINK) @Pattern(regexp = HTTP_URL, message = "http:// 또는 https:// 로 시작하는 주소를 적어 주세요.") String outputLink,
+			@Size(max = MAX_LINK) @Pattern(regexp = HTTP_URL, message = LINK_MESSAGE) String outputLink,
+			@Size(max = MAX_LINKS, message = "결과물 링크는 최대 5개까지 적을 수 있어요.") List<@Size(max = MAX_LINK) @Pattern(regexp = HTTP_URL, message = LINK_MESSAGE) String> outputLinks,
 			@Size(max = MAX_TEXT) String difficulty,
 			@Min(1) @Max(5) Integer retryIntent) {
+
+		public RetrospectiveRequest {
+			if (outputLinks != null) {
+				outputLinks = outputLinks.stream().filter(Objects::nonNull).map(String::strip).filter(s -> !s.isEmpty())
+						.toList();
+				// 목록이 이기면 예전 칸은 쓰지 않으므로 검사(@Valid)에서도 빼려고 비운다. 남겨 두면 쓰지도 않는 값 때문에 400 이 난다.
+				outputLink = null;
+			}
+		}
+
+		/** 저장할 링크 목록. outputLinks 가 이기고, 없으면 outputLink(비어 있지 않을 때)를 한 개짜리로 본다. 항상 새로 만든 불변 목록. */
+		public List<String> links() {
+			if (outputLinks != null) {
+				return outputLinks;
+			}
+			return outputLink == null || outputLink.isBlank() ? List.of() : List.of(outputLink.strip());
+		}
 	}
 
 	public record ExperimentResponse(long id, long jobRoleId, String jobRoleName, Long proposalId, String task,
@@ -89,9 +115,12 @@ public final class ExperimentDtos {
 			LocalDateTime updatedAt) {
 	}
 
-	/** 회고 (W2-02 에서 저장). 없으면 null. */
-	public record Retrospective(String actual, String outputLink, String difficulty, Integer retryIntent,
-			LocalDateTime createdAt) {
+	/**
+	 * 회고 (W2-02 에서 저장). 없으면 null. outputLinks 는 항상 있고(없으면 []), outputLink 는 그 첫 링크(없으면 null)로
+	 * 예전 화면과의 호환을 위해 남긴다.
+	 */
+	public record Retrospective(String actual, String outputLink, List<String> outputLinks, String difficulty,
+			Integer retryIntent, LocalDateTime createdAt) {
 	}
 
 	/** experiment_proposal 한 행과 수락한 실험 id. SELECT 칸 순서를 맞춘다. */
@@ -103,7 +132,7 @@ public final class ExperimentDtos {
 	public record ExperimentRow(long id, long ownerId, long jobRoleId, String jobRoleName, Long proposalId,
 			String task, int budgetMinutes, String expectedOutput, String criterion, String status, String stopReason,
 			Long beforeSnapshotId, Long afterSnapshotId, LocalDateTime createdAt, LocalDateTime updatedAt,
-			Long retroId, String actual, String outputLink, String difficulty, Integer retryIntent,
+			Long retroId, String actual, String outputLink, String outputLinks, String difficulty, Integer retryIntent,
 			LocalDateTime retroCreatedAt) {
 	}
 

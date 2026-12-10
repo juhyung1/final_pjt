@@ -46,7 +46,8 @@ public interface ExperimentMapper {
 	void setAfterSnapshot(@Param("id") long id, @Param("afterSnapshotId") long afterSnapshotId);
 
 	void insertRetrospective(@Param("experimentId") long experimentId, @Param("actual") String actual,
-			@Param("outputLink") String outputLink, @Param("difficulty") String difficulty,
+			@Param("outputLink") String outputLink, @Param("outputLinks") String outputLinks,
+			@Param("difficulty") String difficulty,
 			@Param("retryIntent") Integer retryIntent);
 
 	long countPostsByExperiment(long experimentId);

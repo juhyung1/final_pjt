@@ -15,7 +15,7 @@
   <sql id="experimentSelect">
     SELECT e.id, e.owner_id, e.job_role_id, jr.name AS job_role_name, e.proposal_id, e.task, e.budget_minutes, e.expected_output,
       e.criterion, e.status, e.stop_reason, e.before_snapshot_id, e.after_snapshot_id, e.created_at, e.updated_at,
-      r.id AS retro_id, r.actual, r.output_link, r.difficulty, r.retry_intent, r.created_at AS retro_created_at
+      r.id AS retro_id, r.actual, r.output_link, r.output_links, r.difficulty, r.retry_intent, r.created_at AS retro_created_at
     FROM experiment e
       JOIN job_role jr ON jr.id = e.job_role_id
       LEFT JOIN retrospective r ON r.experiment_id = e.id
@@ -81,8 +81,8 @@
   </update>
 
   <insert id="insertRetrospective">
-    INSERT INTO retrospective (experiment_id, actual, output_link, difficulty, retry_intent)
-    VALUES (#{experimentId}, #{actual}, #{outputLink}, #{difficulty}, #{retryIntent})
+    INSERT INTO retrospective (experiment_id, actual, output_link, output_links, difficulty, retry_intent)
+    VALUES (#{experimentId}, #{actual}, #{outputLink}, #{outputLinks}, #{difficulty}, #{retryIntent})
   </insert>
 
   <select id="countPostsByExperiment" resultType="long">
