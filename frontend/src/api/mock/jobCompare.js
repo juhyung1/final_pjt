@@ -116,7 +116,7 @@ export function checkJobCompareRequest({ body, loggedIn, existing = null, usedTo
     return error(
       429,
       'AI_RATE_LIMITED',
-      `오늘 AI 요청 한도(${DAILY_LIMIT}회)를 다 썼어요. 직무 목록과 직무 상세는 계속 볼 수 있어요.`,
+      `오늘 AI 요청 한도(${DAILY_LIMIT}회)를 다 썼어요. 내일 다시 요청할 수 있어요.`,
     )
   return null
 }
