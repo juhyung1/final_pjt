@@ -47,7 +47,6 @@ const form = defineModel<ExperienceFormState>({ required: true })
       </BaseSelect>
     </div>
 
-    <!-- Figma S-07 에는 제목 칸이 없다(S-06·S-08 에는 제목이 있음). 임시로 한 일 위에 더했다. 서버는 아직 title 을 저장하지 않는다. -->
     <BaseInput
       v-model="form.title"
       label="제목 (선택)"
