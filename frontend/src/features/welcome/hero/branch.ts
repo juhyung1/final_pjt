@@ -57,7 +57,10 @@ interface PathSpec {
   endNode: number
 }
 
-/** 줄기(왼쪽 아래에서 올라와 위에서 오른쪽으로 꺾임) + 두 가지 + 한 번 합류하는 가지. 로고의 f 와 같은 둥근 꺾임을 쓴다. */
+/**
+ * 줄기(master, 왼쪽 아래에서 올라와 위에서 오른쪽으로 꺾임) + 두 feature 가지(0~2번, 진입 때 조립됨) +
+ * 스크롤로 그려지는 머지 연결선 둘(3~4번): feature/기획 → feature/코드리뷰 → master. 로고의 f 와 같은 둥근 꺾임을 쓴다.
+ */
 const PATH_SPECS: PathSpec[] = [
   {
     start: [12, 96],
@@ -88,13 +91,21 @@ const PATH_SPECS: PathSpec[] = [
     endNode: 2,
   },
   {
-    start: [44, 46],
-    segs: [{ kind: 'C', c1: [58, 46], c2: [60, 14], to: [76, 14] }],
-    startNode: 6,
-    endNode: 7,
+    start: [60, 66],
+    segs: [{ kind: 'C', c1: [70, 66], c2: [74, 60], to: [74, 46] }],
+    startNode: 2,
+    endNode: 1,
+  },
+  {
+    start: [74, 46],
+    segs: [{ kind: 'C', c1: [74, 32], c2: [88, 30], to: [88, 14] }],
+    startNode: 1,
+    endNode: 0,
   },
 ]
 export const PATH_COUNT = PATH_SPECS.length
+/** 진입 때 점이 모여 조립되는 경로 수(0~2번). 3번 이후 머지 연결선은 스크롤로 그려진다. */
+export const ASSEMBLY_PATHS = 3
 
 export type NodeKind = 'main' | 'end' | 'base' | 'dot'
 export interface NodeSpec {
@@ -110,8 +121,6 @@ export const NODES: NodeSpec[] = [
   { pos: [12, 96], kind: 'base', label: '#팀리딩' },
   { pos: [12, 62], kind: 'dot', label: null },
   { pos: [12, 80], kind: 'dot', label: null },
-  { pos: [44, 46], kind: 'dot', label: null },
-  { pos: [76, 14], kind: 'dot', label: null },
 ]
 export const MAIN_NODE = 0
 /** 노드 반지름(설계 좌표) */
@@ -145,7 +154,8 @@ export function flatten(spec: PathSpec): FlatPath {
   for (const seg of spec.segs) {
     if (seg.kind === 'L') {
       const n = Math.max(2, Math.ceil(Math.hypot(seg.to[0] - cur[0], seg.to[1] - cur[1]) / 1.5))
-      for (let i = 1; i <= n; i += 1) pts.push([lerp(cur[0], seg.to[0], i / n), lerp(cur[1], seg.to[1], i / n)])
+      for (let i = 1; i <= n; i += 1)
+        pts.push([lerp(cur[0], seg.to[0], i / n), lerp(cur[1], seg.to[1], i / n)])
     } else {
       const n = 24
       for (let i = 1; i <= n; i += 1) pts.push(bez(cur, seg.c1, seg.c2, seg.to, i / n))
@@ -157,7 +167,13 @@ export function flatten(spec: PathSpec): FlatPath {
     acc.push(acc[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]))
   }
   const length = acc[acc.length - 1]!
-  return { pts, cum: acc.map((v) => v / length), length, startNode: spec.startNode, endNode: spec.endNode }
+  return {
+    pts,
+    cum: acc.map((v) => v / length),
+    length,
+    startNode: spec.startNode,
+    endNode: spec.endNode,
+  }
 }
 
 export const PATHS: FlatPath[] = PATH_SPECS.map(flatten)
@@ -188,12 +204,11 @@ export function assembleOf(elapsed: number): number {
   return clamp((elapsed - ASSEMBLE_START) / ASSEMBLE_TIME, 0, 1)
 }
 
-/** 경로마다 선이 그려지는 구간(a 값): 줄기가 먼저, 이어서 가지들이 차례로 */
+/** 진입 조립에서 경로(0~2번)마다 선이 그려지는 구간(a 값): 줄기가 먼저, 이어서 가지들이 차례로 */
 export const LINE_WINDOWS: Array<[number, number]> = [
   [0.06, 0.58],
   [0.3, 0.7],
   [0.42, 0.8],
-  [0.56, 0.88],
 ]
 /** 경로 j 에서 선이 그려진 길이 비율(0~1). 일정한 속도로 그려진다. */
 export function lineHead(a: number, j: number): number {
@@ -207,7 +222,7 @@ export function lineTime(j: number, u: number): number {
 }
 /** 노드가 나타나기 시작하는 때(a 값): 선이 그 노드에 닿는 순간 */
 export function nodeTime(node: number): number {
-  for (let j = 0; j < PATH_COUNT; j += 1) {
+  for (let j = 0; j < ASSEMBLY_PATHS; j += 1) {
     if (PATHS[j]!.startNode === node) return lineTime(j, 0)
     if (PATHS[j]!.endNode === node) return lineTime(j, 1)
   }
@@ -239,7 +254,11 @@ export function floatOffset(seed: number, t: number, amp: number): Pt {
 }
 
 /** 점 하나의 이동 진행(0~1, 부드러운 가감속): 모두 거의 동시에 출발하고 선이 그 지점에 닿는 때 도착한다. */
-export function moveProgress(a: number, m: Pick<Mover, 'path' | 'u' | 'seed'>, arrive?: number): number {
+export function moveProgress(
+  a: number,
+  m: Pick<Mover, 'path' | 'u' | 'seed'>,
+  arrive?: number,
+): number {
   const end = arrive ?? lineTime(m.path, m.u)
   const begin = Math.min(0.02 + 0.1 * m.seed, end - 0.25)
   return easeInOutCubic((a - begin) / Math.max(0.05, end - begin))
@@ -253,7 +272,10 @@ export function absorbed(a: number, arrive: number): number {
 export function magnetPosition(start: Pt, target: Pt, center: Pt, e: number): Pt {
   const c: Pt = [lerp(center[0], start[0], 0.3), lerp(center[1], start[1], 0.3)]
   const u = 1 - e
-  return [u * u * start[0] + 2 * u * e * c[0] + e * e * target[0], u * u * start[1] + 2 * u * e * c[1] + e * e * target[1]]
+  return [
+    u * u * start[0] + 2 * u * e * c[0] + e * e * target[0],
+    u * u * start[1] + 2 * u * e * c[1] + e * e * target[1],
+  ]
 }
 
 export interface TagState {
@@ -280,16 +302,20 @@ export const DOT_COUNT_NARROW = 64
 export const TAG_COUNT_NARROW = 4
 
 /** 점과 태그의 출발 위치·도착 지점을 만든다(시드로 정해진다). 점의 약 25% 는 도착하지 않고 배경에 떠다닌다. */
-export function makeMovers(dots: number, extraTags: number, seed = 11): { dots: Mover[]; ambient: Mover[]; extra: Mover[] } {
+export function makeMovers(
+  dots: number,
+  extraTags: number,
+  seed = 11,
+): { dots: Mover[]; ambient: Mover[]; extra: Mover[] } {
   const rand = seededRandom(seed)
-  const total = PATHS.reduce((sum, p) => sum + p.length, 0)
+  const total = PATHS.slice(0, ASSEMBLY_PATHS).reduce((sum, p) => sum + p.length, 0)
   const pickPath = () => {
     let r = rand() * total
-    for (let j = 0; j < PATHS.length; j += 1) {
+    for (let j = 0; j < ASSEMBLY_PATHS; j += 1) {
       r -= PATHS[j]!.length
       if (r <= 0) return j
     }
-    return PATHS.length - 1
+    return ASSEMBLY_PATHS - 1
   }
   const make = (absorb: boolean): Mover => ({
     start: [0.04 + rand() * 0.94, 0.04 + rand() * 0.92],
@@ -318,7 +344,11 @@ export function sceneBox(w: number, h: number): Box {
   const narrow = w < 700
   const size = narrow ? Math.min(w * 0.7, h * 0.84) : Math.min(w * 0.66, h * 0.74)
   // 형상은 세로로 14~96 구간을 쓰므로 위로 조금 올리고, 가로는 제목과 겹치지 않게 오른쪽으로 둔다.
-  return { x: (w - size) / 2 + size * (narrow ? -0.04 : 0.02), y: (h - size) / 2 - size * 0.04, size }
+  return {
+    x: (w - size) / 2 + size * (narrow ? -0.04 : 0.02),
+    y: (h - size) / 2 - size * 0.04,
+    size,
+  }
 }
 export function toCanvas(box: Box, p: Pt): Pt {
   return [box.x + (p[0] / 100) * box.size, box.y + (p[1] / 100) * box.size]
@@ -363,7 +393,9 @@ export const PULSE_PERIOD = 2.8
 /** 메인 노드에서 퍼지는 파동. t0 이후 경과 시간 t 에서 반지름 배율(1 → 3.4)과 투명도. 두 겹이 반 주기 간격으로 퍼진다. */
 export function pulseAt(elapsed: number, layer: number): { grow: number; alpha: number } {
   if (elapsed < 0) return { grow: 0, alpha: 0 }
-  const phase = (((elapsed + layer * (PULSE_PERIOD / 2)) % PULSE_PERIOD) + PULSE_PERIOD) % PULSE_PERIOD / PULSE_PERIOD
+  const phase =
+    ((((elapsed + layer * (PULSE_PERIOD / 2)) % PULSE_PERIOD) + PULSE_PERIOD) % PULSE_PERIOD) /
+    PULSE_PERIOD
   return { grow: phase, alpha: 0.38 * (1 - phase) ** 1.6 }
 }
 
@@ -379,3 +411,159 @@ export function shineBand(h: number): { center: number; alpha: number } {
 export function dprCap(width: number, ratio: number): number {
   return Math.min(ratio || 1, width < 700 ? 1.5 : 2)
 }
+
+// ── 스크롤: 커밋이 가지를 따라 흐르고, 가지가 차례로 합쳐져 master 로, 마지막에 직무가 선택된다 ──
+// 히어로는 짧은 sticky 구간(약 340vh)이고 p(0~1)는 그 구간의 진행도다. 모든 값은 p 만으로 정해져 되감으면 같은 모양으로 돌아온다.
+//   0 ~ 0.08  조립된 브랜치가 머문다
+//   0.10 ~ 0.72  커밋 점이 가지를 따라 흐른다 · 0.26 ~ 0.38 feature/기획 이 feature/코드리뷰 와 만나는 연결선 · 0.48 ~ 0.60 그 가지가 master 와 만나는 연결선
+//   0.60 ~ 0.80  master 선이 굵어지고 밝아진다 · 0.82 ~ 0.92  직무 선택 확정(끝 노드가 커지고 파동, 라벨 하나) · 0.92 ~ 1  머문다
+
+/** 머지 연결선(3·4번 경로)이 그려지는 p 구간 */
+export const CONNECTOR_WINDOWS: Record<number, [number, number]> = {
+  3: [0.26, 0.38],
+  4: [0.48, 0.6],
+}
+/** 연결선 j 가 그려진 길이 비율. 연결선이 아닌 경로는 0 */
+export function connectorHead(p: number, j: number): number {
+  const w = CONNECTOR_WINDOWS[j]
+  if (!w) return 0
+  return clamp((p - w[0]) / (w[1] - w[0]), 0, 1)
+}
+
+interface Stage {
+  path: number
+  t0: number
+  t1: number
+}
+export interface CommitRoute {
+  stages: Stage[]
+  /** 이 경로를 흐르는 커밋 점 수(데스크톱) */
+  count: number
+  /** 점 사이 간격(p 단위): 앞선 점부터 차례로 출발한다 */
+  gap: number
+}
+/** 커밋 점의 이동 경로. 단계 사이에서는 가지 끝(머지 지점)에서 연결선이 그려질 때까지 기다린다. 연결선은 점이 도착하기 전에 먼저 완성된다. */
+export const COMMIT_ROUTES: CommitRoute[] = [
+  { stages: [{ path: 0, t0: 0.1, t1: 0.58 }], count: 6, gap: 0.014 },
+  {
+    stages: [
+      { path: 1, t0: 0.12, t1: 0.3 },
+      { path: 4, t0: 0.62, t1: 0.72 },
+    ],
+    count: 5,
+    gap: 0.012,
+  },
+  {
+    stages: [
+      { path: 2, t0: 0.1, t1: 0.28 },
+      { path: 3, t0: 0.4, t1: 0.5 },
+      { path: 4, t0: 0.62, t1: 0.72 },
+    ],
+    count: 4,
+    gap: 0.012,
+  },
+]
+
+export interface CommitDot {
+  /** 지금 따라가는 경로 번호(없으면 아직 출발 전이거나 흡수됨) */
+  path: number
+  u: number
+  alpha: number
+}
+/** 커밋 점 하나의 상태. stag 는 점마다 다른 출발 지연(p 단위). 시작 전과 끝난 뒤에는 alpha 0. */
+export function commitDot(p: number, stages: Stage[], stag: number): CommitDot {
+  const q = p - stag
+  const first = stages[0]!
+  const last = stages[stages.length - 1]!
+  if (q <= first.t0 - 0.03) return { path: first.path, u: 0, alpha: 0 }
+  const fadeIn = smoothstep((q - (first.t0 - 0.03)) / 0.03)
+  if (q >= last.t1) {
+    const out = 1 - smoothstep((q - last.t1) / 0.03)
+    return { path: last.path, u: 1, alpha: out }
+  }
+  let cur = first
+  for (const st of stages) {
+    if (q >= st.t0) cur = st
+  }
+  const u = smoothstep((q - cur.t0) / (cur.t1 - cur.t0))
+  return { path: cur.path, u, alpha: fadeIn }
+}
+
+/** 한 경로의 모든 커밋 점(모바일은 절반 정도만) */
+export function commitDots(p: number, narrow: boolean): CommitDot[] {
+  const out: CommitDot[] = []
+  for (const route of COMMIT_ROUTES) {
+    const n = narrow ? Math.max(2, Math.ceil(route.count / 2)) : route.count
+    for (let i = 0; i < n; i += 1)
+      out.push(commitDot(p, route.stages, i * route.gap * (route.count / n)))
+  }
+  return out
+}
+
+/** 머지 순간 노드 링이 한 번 반짝이는 때(p)와 노드 번호: 연결선이 완성되는 순간 */
+export const MERGE_FLASHES: Array<{ node: number; t: number }> = [
+  { node: 1, t: CONNECTOR_WINDOWS[3]![1] },
+  { node: 0, t: CONNECTOR_WINDOWS[4]![1] },
+]
+export const FLASH_SPAN = 0.07
+/** 노드 번호의 머지 반짝임: 링이 퍼지며 옅어진다. 해당 없으면 alpha 0 */
+export function mergeFlash(p: number, node: number): { grow: number; alpha: number } {
+  const f = MERGE_FLASHES.find((m) => m.node === node)
+  if (!f) return { grow: 0, alpha: 0 }
+  const x = (p - f.t) / FLASH_SPAN
+  if (x < 0 || x > 1) return { grow: 0, alpha: 0 }
+  return { grow: x, alpha: 0.6 * (1 - x) ** 1.5 }
+}
+
+/** master 선이 굵어지고 밝아지는 정도 */
+export function masterGlow(p: number): number {
+  return smoothstep((p - 0.6) / 0.2)
+}
+/** 합쳐진 feature 가지·연결선이 옅어지는 정도(1 = 그대로, 0.55 까지) */
+export function branchStrength(p: number): number {
+  return 1 - 0.45 * smoothstep((p - 0.64) / 0.2)
+}
+/** 직무 선택 확정 정도(끝 노드가 커지고 로고 블루로 확정) */
+export function selectOf(p: number): number {
+  return smoothstep((p - 0.82) / 0.1)
+}
+/** 선택 순간 한 번 퍼지는 큰 링 */
+export function selectBurst(p: number): { grow: number; alpha: number } {
+  const x = (p - 0.82) / 0.12
+  if (x < 0 || x > 1) return { grow: 0, alpha: 0 }
+  return { grow: x, alpha: 0.5 * (1 - x) ** 1.4 }
+}
+
+// ── 라벨(가지 이름) ───────────────────────────────────────────────────
+
+export interface ScrollLabel {
+  text: string
+  /** 붙는 노드 번호, 노드 없이 선 위에 놓이면 -1 */
+  node: number
+  /** node 가 -1 일 때의 설계 좌표(글자 가운데 기준) */
+  at?: Pt
+  kind: 'branch' | 'chip'
+  fadeIn: [number, number]
+  fadeOut: [number, number] | null
+}
+/** 동시에 보이는 라벨이 5개를 넘지 않도록 시간대를 나눈다(진입 태그 4개는 p 0.1~0.22 에 사라진다). */
+export const SCROLL_LABELS: ScrollLabel[] = [
+  { text: 'feature/기획', node: 2, kind: 'branch', fadeIn: [0.2, 0.3], fadeOut: [0.54, 0.64] },
+  { text: 'feature/코드리뷰', node: 1, kind: 'branch', fadeIn: [0.22, 0.32], fadeOut: [0.6, 0.7] },
+  { text: 'master', node: -1, at: [50, 9], kind: 'branch', fadeIn: [0.3, 0.4], fadeOut: null },
+  { text: '직무 선택', node: 0, kind: 'chip', fadeIn: [0.86, 0.94], fadeOut: null },
+]
+export function labelAlpha(p: number, l: Pick<ScrollLabel, 'fadeIn' | 'fadeOut'>): number {
+  const a = smoothstep((p - l.fadeIn[0]) / (l.fadeIn[1] - l.fadeIn[0]))
+  const o = l.fadeOut ? smoothstep((p - l.fadeOut[0]) / (l.fadeOut[1] - l.fadeOut[0])) : 0
+  return a * (1 - o)
+}
+/** 진입 때 정착한 경험 태그(#기획 등)가 스크롤 초반에 사라지는 정도(1 = 보임) */
+export function tagFade(p: number): number {
+  return 1 - smoothstep((p - 0.1) / 0.12)
+}
+
+/** 동작 줄이기에서 보여 줄 진행도: master 로 합쳐지고 직무가 선택된 최종 상태 */
+export const STATIC_PROGRESS = 1
+/** 히어로 sticky 구간 높이(vh). 정지 구간을 포함해 여유 있게 */
+export const HERO_VH = 340

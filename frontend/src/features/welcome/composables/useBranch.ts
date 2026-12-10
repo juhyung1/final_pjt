@@ -4,6 +4,7 @@ import {
   ASSEMBLE_TIME,
   NODES,
   SHINE_TIME,
+  STATIC_PROGRESS,
   assembleOf,
   dprCap,
   springStep,
@@ -12,19 +13,24 @@ import {
   type Pt,
 } from '../hero/branch'
 import { MAIN_NODE_TIME, createScene, drawScene, type Scene } from '../hero/branchDraw'
-import { prefersReducedMotion, subscribeFrame } from './useScrollEngine'
+import { pinnedProgress, prefersReducedMotion, subscribeFrame } from './useScrollEngine'
 
 // 히어로 캔버스(Canvas 2D). 페이지가 열리고 0.5초 뒤, 떠다니던 점과 경험 태그가 자석에 이끌리듯 모여 로고의 가지 모양 선과 노드로 재조립된다.
 // 완성되면 메인 노드에 파란 파동이 퍼지고, 마우스를 움직이면 노드가 커서 쪽으로 탄성 있게 기운다. CTA 에 올리면 선 전체를 빛이 한 번 스친다(shine).
+// 스크롤하면 깃 그래프처럼 커밋 점이 가지를 따라 흐르고, 가지가 차례로 합쳐져 master 가 되며 끝 노드에서 직무가 선택된다(진행도 p).
 // 상태 계산은 hero/branch.ts(순수 함수), 그리기는 hero/branchDraw.ts. 여기서는 프레임 루프·포인터·크기·화면 밖 정지만 다룬다.
 // 동작 줄이기 설정이면 프레임 루프 없이 재조립이 끝난 장면을 한 번만 그린다.
 
 interface BranchRefs {
   canvas: Ref<HTMLCanvasElement | null>
+  /** 히어로 섹션(sticky 구간 전체). 스크롤 진행도를 여기서 구한다 */
+  section: Ref<HTMLElement | null>
 }
 
-export function useBranch({ canvas }: BranchRefs) {
+export function useBranch({ canvas, section }: BranchRefs) {
   const reduced = prefersReducedMotion()
+  let p = 0
+  let pReady = false
   let ctx: CanvasRenderingContext2D | null = null
   let scene: Scene | null = null
   let dpr = 1
@@ -60,8 +66,15 @@ export function useBranch({ canvas }: BranchRefs) {
 
   function drawStatic() {
     if (!ctx || !scene) return
-    // 동작 줄이기: 재조립이 끝난 상태, 파동은 한 겹이 보이는 위상에 멈춘다
-    drawScene(ctx, scene, { a: 1, time: 0, pulseTime: 0.9, shine: -1, float: false })
+    // 동작 줄이기: 재조립이 끝나고 master 로 합쳐져 직무가 선택된 최종 상태, 파동은 한 겹이 보이는 위상에 멈춘다
+    drawScene(ctx, scene, {
+      a: 1,
+      p: STATIC_PROGRESS,
+      time: 0,
+      pulseTime: 0.9,
+      shine: -1,
+      float: false,
+    })
   }
 
   function onMove(event: PointerEvent) {
@@ -101,7 +114,11 @@ export function useBranch({ canvas }: BranchRefs) {
     NODES.forEach((node, i) => {
       const base = toCanvas(scene!.box, node.pos)
       const max = node.kind === 'main' ? 9 : node.kind === 'dot' ? 3.5 : 7
-      scene!.springs[i] = springStep(scene!.springs[i]!, tiltTarget(base, a >= 0.5 ? cursor : null, reach, max), dt)
+      scene!.springs[i] = springStep(
+        scene!.springs[i]!,
+        tiltTarget(base, a >= 0.5 ? cursor : null, reach, max),
+        dt,
+      )
     })
 
     let shine = -1
@@ -114,7 +131,24 @@ export function useBranch({ canvas }: BranchRefs) {
       }
     }
 
-    drawScene(ctx, scene, { a, time: elapsed, pulseTime: elapsed - mainTime, shine, float: true })
+    // 스크롤 진행도: 섹션 위치에서 구한 목표를 부드럽게 따라간다(튕김 없음). p 만으로 모양이 정해지므로 되감으면 같은 모양으로 돌아온다.
+    const target = section.value ? pinnedProgress(section.value, window.innerHeight) : 0
+    if (!pReady) {
+      p = target
+      pReady = true
+    } else {
+      p += (target - p) * (1 - Math.exp(-Math.min(dt, 0.1) * 10))
+      if (Math.abs(target - p) < 0.0005) p = target
+    }
+
+    drawScene(ctx, scene, {
+      a,
+      p,
+      time: elapsed,
+      pulseTime: elapsed - mainTime,
+      shine,
+      float: true,
+    })
   }
 
   /** CTA 에 올렸을 때: 조립된 선 전체에 빛이 한 번 스친다. 이미 진행 중이면 무시한다. */

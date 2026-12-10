@@ -2,15 +2,24 @@
 import { ref } from 'vue'
 import { prefersReducedMotion, scrollToElement } from '../composables/useScrollEngine'
 import { useBranch } from '../composables/useBranch'
-import { ENTRANCE_DURATION, ENTRANCE_EASE, ENTRANCE_RISE_PX, entranceDelay } from '../hero/branch'
+import {
+  ENTRANCE_DURATION,
+  ENTRANCE_EASE,
+  ENTRANCE_RISE_PX,
+  HERO_VH,
+  entranceDelay,
+} from '../hero/branch'
 
 // 첫 화면(로고의 f 줄기 + 가지 + 노드에서 착안). 페이지가 열리면 카피가 한 줄씩 떠오르고(0.15초 간격), 허공에 떠다니던 점과 경험 태그가
 // 0.5초 뒤 자석에 이끌리듯 모여 가지 모양의 선과 노드로 재조립된다. 완성되면 메인 노드에 파동이 퍼지고, 마우스를 따라 노드가 기울며,
-// CTA 에 올리면 선 전체를 빛이 한 번 스친다. 글자는 모두 HTML 이고 그림은 캔버스(2D)다. 일반 한 화면(100vh) 구간이라 다음 섹션으로 바로 이어진다.
-// 동작 줄이기 설정이면 모든 모션 없이 재조립이 끝난 장면을 보여 준다.
+// CTA 에 올리면 선 전체를 빛이 한 번 스친다. 글자는 모두 HTML 이고 그림은 캔버스(2D)다.
+// 스크롤: 섹션은 HERO_VH(340vh) 높이이고 안쪽 한 화면이 sticky 로 붙어 있는 동안 커밋 점이 가지를 따라 흐르고, 가지가 차례로 합쳐져
+// master 가 되며, 끝 노드에서 직무가 선택된다. 구간이 끝나면 다음 섹션으로 자연스럽게 이어진다.
+// 동작 줄이기 설정이면 모든 모션·sticky 없이 master 로 합쳐지고 직무가 선택된 최종 장면을 보여 준다.
 const reduced = prefersReducedMotion()
 const canvas = ref<HTMLCanvasElement | null>(null)
-const { shine } = useBranch({ canvas })
+const section = ref<HTMLElement | null>(null)
+const { shine } = useBranch({ canvas, section })
 
 /** i 번째 요소의 떠오르는 진입 모션(동작 줄이기면 없음). 0 = 첫 줄, 1 = 둘째 줄, 2 = 서브 카피, 3 = CTA */
 function rise(index: number) {
@@ -28,49 +37,62 @@ function rise(index: number) {
 
 <template>
   <section
-    class="relative flex min-h-[max(100svh,720px)] flex-col overflow-hidden"
+    ref="section"
+    class="relative"
+    :style="reduced ? undefined : { height: `${HERO_VH}vh` }"
     aria-labelledby="welcome-title"
   >
-    <canvas
-      ref="canvas"
-      class="absolute right-0 bottom-0 h-[52%] w-full min-[700px]:top-0 min-[700px]:h-full min-[700px]:w-[62%]"
-      aria-hidden="true"
-    ></canvas>
-
-    <div class="pointer-events-none relative z-10 w-full px-5 pt-24 md:px-10 md:pt-32">
-      <p class="m-0 w-label text-[12px] tracking-[0.28em] text-[var(--w-mute)] uppercase">Job Experiment Lab</p>
-      <h1
-        id="welcome-title"
-        class="m-0 mt-5 max-w-[11em] font-heading text-[clamp(2rem,4.4vw,4.1rem)] leading-[1.22] text-[var(--w-fg)]"
-      >
-        <span class="block" :style="rise(0)">흩어져 있던 경험이</span>
-        <span class="block" :style="rise(1)">나의 직무 방향이 됩니다</span>
-      </h1>
-      <p
-        class="m-0 mt-5 max-w-[27em] text-[14px] leading-relaxed text-[var(--w-mute)] md:text-[16px]"
-        :style="rise(2)"
-      >
-        사소한 경험 하나도 놓치지 않도록, AI가 당신의 커리어 데이터를 분석해 가장 잘 맞는 IT 직무를 제안합니다.
-      </p>
-      <div class="mt-7 md:mt-9" :style="rise(3)">
-        <RouterLink
-          :to="{ name: 'Signup' }"
-          class="hero-cta pointer-events-auto inline-flex items-center rounded-full bg-[var(--w-fg)] px-7 py-3.5 text-[15px] font-extrabold text-white no-underline"
-          @pointerenter="shine"
-          @focus="shine"
-        >
-          내 경험으로 직무 찾기
-        </RouterLink>
-      </div>
-    </div>
-
-    <button
-      type="button"
-      class="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 cursor-pointer border-0 bg-transparent p-2 w-label text-[11px] tracking-[0.3em] text-[var(--w-mute)] uppercase"
-      @click="scrollToElement('manifesto')"
+    <div
+      :class="
+        reduced
+          ? 'relative flex min-h-[max(100svh,720px)] flex-col overflow-hidden'
+          : 'sticky top-0 flex h-screen flex-col overflow-clip'
+      "
     >
-      Scroll
-    </button>
+      <canvas
+        ref="canvas"
+        class="absolute right-0 bottom-0 h-[52%] w-full min-[700px]:top-0 min-[700px]:h-full min-[700px]:w-[62%]"
+        aria-hidden="true"
+      ></canvas>
+
+      <div class="pointer-events-none relative z-10 w-full px-5 pt-24 md:px-10 md:pt-32">
+        <p class="m-0 w-label text-[12px] tracking-[0.28em] text-[var(--w-mute)] uppercase">
+          Job Experiment Lab
+        </p>
+        <h1
+          id="welcome-title"
+          class="m-0 mt-5 max-w-[11em] font-heading text-[clamp(2rem,4.4vw,4.1rem)] leading-[1.22] text-[var(--w-fg)]"
+        >
+          <span class="block" :style="rise(0)">흩어져 있던 경험이</span>
+          <span class="block" :style="rise(1)">나의 직무 방향이 됩니다</span>
+        </h1>
+        <p
+          class="m-0 mt-5 max-w-[27em] text-[14px] leading-relaxed text-[var(--w-mute)] md:text-[16px]"
+          :style="rise(2)"
+        >
+          사소한 경험 하나도 놓치지 않도록, AI가 당신의 커리어 데이터를 분석해 가장 잘 맞는 IT
+          직무를 제안합니다.
+        </p>
+        <div class="mt-7 md:mt-9" :style="rise(3)">
+          <RouterLink
+            :to="{ name: 'Signup' }"
+            class="hero-cta pointer-events-auto inline-flex items-center rounded-full bg-[var(--w-fg)] px-7 py-3.5 text-[15px] font-extrabold text-white no-underline"
+            @pointerenter="shine"
+            @focus="shine"
+          >
+            내 경험으로 직무 찾기
+          </RouterLink>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 cursor-pointer border-0 bg-transparent p-2 w-label text-[11px] tracking-[0.3em] text-[var(--w-mute)] uppercase"
+        @click="scrollToElement('manifesto')"
+      >
+        Scroll
+      </button>
+    </div>
   </section>
 </template>
 
