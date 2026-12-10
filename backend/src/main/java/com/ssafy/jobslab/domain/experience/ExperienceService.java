@@ -24,11 +24,16 @@ import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 public class ExperienceService {
     public record TagInput(@NotNull @Positive Long competencyId, @NotNull @Min(1) @Max(2) Integer level) {}
     public record Request(@NotNull LocalDate doneDate, @NotBlank String type, @NotBlank String task,
-            @Size(max = 2048) String outputLink, @NotEmpty List<@NotNull @Valid TagInput> competencies) {}
+            @Size(max = 2048) String outputLink, @NotEmpty List<@NotNull @Valid TagInput> competencies,
+            @Size(max = 100) String title) {
+        public Request(LocalDate doneDate, String type, String task, String outputLink, List<TagInput> competencies) {
+            this(doneDate, type, task, outputLink, competencies, null);
+        }
+    }
     public record Tag(long competencyId, String name, int level) {}
     public record Checkin(long id, Long jobRoleId, String reason, Integer retryIntent, Integer immersion,
             String difficulty, LocalDate doneDate) {}
-    public record Experience(long id, LocalDate doneDate, String type, String task, String outputLink,
+    public record Experience(long id, LocalDate doneDate, String type, String task, String outputLink, String title,
             int revision, LocalDateTime createdAt, LocalDateTime updatedAt, List<Tag> competencies, List<Checkin> checkins) {}
 
     private static final Set<String> TYPES = Set.of("CLASS", "ASSIGNMENT", "PROJECT", "SELF");
@@ -43,9 +48,10 @@ public class ExperienceService {
         var key = new GeneratedKeyHolder();
         db.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO experience (user_id, done_date, type, task, output_link) VALUES (?, ?, ?, ?, ?)", new String[] { "id" });
+                    "INSERT INTO experience (user_id, done_date, type, task, output_link, title) VALUES (?, ?, ?, ?, ?, ?)", new String[] { "id" });
             ps.setLong(1, userId); ps.setObject(2, request.doneDate()); ps.setString(3, request.type());
-            ps.setString(4, request.task()); ps.setString(5, request.outputLink()); return ps;
+            ps.setString(4, request.task()); ps.setString(5, request.outputLink());
+            ps.setString(6, normalizeTitle(request.title())); return ps;
         }, key);
         long id = key.getKey().longValue();
         saveTags(id, request.competencies());
@@ -54,15 +60,15 @@ public class ExperienceService {
 
     @Transactional(readOnly = true)
     public Experience get(long userId, long id) {
-        List<Experience> rows = db.query("SELECT id, done_date, type, task, output_link, revision, created_at, updated_at FROM experience WHERE id = ? AND user_id = ?",
-                (rs, n) -> new Experience(rs.getLong(1), rs.getObject(2, LocalDate.class), rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6), rs.getObject(7, LocalDateTime.class), rs.getObject(8, LocalDateTime.class), List.of(), List.of()), id, userId);
+        List<Experience> rows = db.query("SELECT id, done_date, type, task, output_link, revision, created_at, updated_at, title FROM experience WHERE id = ? AND user_id = ?",
+                (rs, n) -> new Experience(rs.getLong(1), rs.getObject(2, LocalDate.class), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(9), rs.getInt(6), rs.getObject(7, LocalDateTime.class), rs.getObject(8, LocalDateTime.class), List.of(), List.of()), id, userId);
         if (rows.isEmpty()) throw notFound();
         Experience e = rows.getFirst();
         List<Tag> tags = db.query("SELECT c.id, c.display_name, ec.level FROM experience_competency ec JOIN competency c ON c.id = ec.competency_id WHERE ec.experience_id = ? ORDER BY c.id",
                 (rs, n) -> new Tag(rs.getLong(1), rs.getString(2), rs.getInt(3)), id);
         List<Checkin> checkins = db.query("SELECT id, job_role_id, reason, retry_intent, immersion, difficulty, done_date FROM checkin WHERE experience_id = ? AND user_id = ? ORDER BY done_date, id",
                 (rs, n) -> new Checkin(rs.getLong(1), rs.getObject(2, Long.class), rs.getString(3), rs.getObject(4, Integer.class), rs.getObject(5, Integer.class), rs.getString(6), rs.getObject(7, LocalDate.class)), id, userId);
-        return new Experience(e.id(), e.doneDate(), e.type(), e.task(), e.outputLink(), e.revision(), e.createdAt(), e.updatedAt(), tags, checkins);
+        return new Experience(e.id(), e.doneDate(), e.type(), e.task(), e.outputLink(), e.title(), e.revision(), e.createdAt(), e.updatedAt(), tags, checkins);
     }
 
     @Transactional(readOnly = true)
@@ -89,8 +95,8 @@ public class ExperienceService {
     public Experience update(long userId, long id, Request request) {
         inputLock.lock(userId);
         lockOwned(userId, id); validate(request);
-        db.update("UPDATE experience SET done_date = ?, type = ?, task = ?, output_link = ?, revision = revision + 1 WHERE id = ? AND user_id = ?",
-                request.doneDate(), request.type(), request.task(), request.outputLink(), id, userId);
+        db.update("UPDATE experience SET done_date = ?, type = ?, task = ?, output_link = ?, title = CASE WHEN ? IS NULL THEN title ELSE ? END, revision = revision + 1 WHERE id = ? AND user_id = ?",
+                request.doneDate(), request.type(), request.task(), request.outputLink(), request.title(), normalizeTitle(request.title()), id, userId);
         db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);
         saveTags(id, request.competencies());
         return get(userId, id);
@@ -117,6 +123,9 @@ public class ExperienceService {
 
     private void lockOwned(long userId, long id) {
         if (db.queryForList("SELECT id FROM experience WHERE id = ? AND user_id = ? FOR UPDATE", Long.class, id, userId).isEmpty()) throw notFound();
+    }
+    private static String normalizeTitle(String title) {
+        return title == null || title.isBlank() ? null : title.strip();
     }
     private void saveTags(long id, List<TagInput> tags) {
         for (TagInput tag : tags) db.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, ?, ?)", id, tag.competencyId(), tag.level());
