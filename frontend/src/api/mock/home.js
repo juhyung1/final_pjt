@@ -3,6 +3,7 @@
 // 응답 모양은 백엔드 HomeResponse 와 같고 api/home.ts 가 읽는다.
 import { peekExperienceData, handleExperienceRequest } from './experiences'
 import { handleExperimentRequest } from './experiments'
+import { handleApplicationRequest } from './applications'
 import { handlePostingRequest } from './postings'
 
 function unauthorized() {
@@ -18,6 +19,24 @@ function unauthorized() {
 }
 
 const rows = (result) => result?.data?.content ?? []
+
+// 저장 공고에 내 공고 관리(지원 상태)의 상태·메모를 붙인다. 백엔드 HomeService 와 같다: 같은 공고의 지원 상태가 있을 때만 채우고,
+// 없으면 둘 다 null 이다. 메모가 비어 있으면 applicationMemo 만 null 이다.
+function withApplication(posting, userId) {
+  const found = handleApplicationRequest({
+    method: 'get',
+    url: `/postings/${posting.postingId ?? posting.id}/application`,
+    params: {},
+    body: {},
+    user: userId === undefined ? null : { id: userId },
+  })
+  const application = found?.status === 200 ? found.data : null
+  return {
+    ...posting,
+    applicationStatus: application?.status ?? null,
+    applicationMemo: application?.memo?.trim() ? application.memo : null,
+  }
+}
 
 /**
  * 맞는 요청이 없으면 null. 맞으면 { status, data }.
@@ -96,7 +115,7 @@ export function handleHomeRequest({ method, url, loggedIn, userId }) {
       ongoingExperiments: withProgress(ongoing),
       // 회고는 진행 중인 실험에만 쓸 수 있다(S-15).
       retroExperiments: withProgress(inProgress),
-      savedPostings: saved,
+      savedPostings: saved.map((posting) => withApplication(posting, userId)),
     },
   }
 }

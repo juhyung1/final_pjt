@@ -18,7 +18,7 @@ export interface ExperimentStatusInfo {
 export interface RawRetrospective {
   actual?: string
   outputLink?: string | null
-  /** 서버에는 없는 칸(단일 outputLink 계약). 링크를 여러 개 받는 mock 만 준다. */
+  /** 결과물 링크 전체(최대 5개). 서버는 항상 주고, 없으면 []. outputLink 는 그 첫 링크. */
   outputLinks?: string[] | null
   difficulty?: string | null
   retryIntent?: number | null
@@ -45,7 +45,7 @@ export interface RawExperiment {
 export interface Retrospective {
   actual: string
   outputLink: string | null
-  /** 결과물 링크 전체. 서버가 하나만 저장하면 [outputLink] 하나다. */
+  /** 결과물 링크 전체(최대 5개). 예전 회고처럼 outputLink 만 있으면 [outputLink] 하나다. */
   outputLinks: string[]
   difficulty: string | null
   retryIntent: number | null
@@ -166,7 +166,7 @@ export interface ExperimentListParams {
 export interface RetrospectiveInput {
   actual: string
   outputLink?: string
-  /** 첫 링크 말고 더 적은 링크들("+ 링크 추가"). 서버 계약은 링크 하나라 첫 링크만 outputLink 로 가고 전체는 outputLinks 로 같이 실어 보낸다. */
+  /** 첫 링크 말고 더 적은 링크들("+ 링크 추가"). 첫 링크와 합쳐 outputLinks(최대 5개)로 보낸다. */
   extraLinks?: string[]
   difficulty?: string
   retryIntent?: number | null
