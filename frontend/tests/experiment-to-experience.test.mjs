@@ -141,3 +141,14 @@ test('다시 만든 분석도 분석 이력 mock 에 나온다', () => {
   assert.match(read('../src/api/mock/compare.js'), /export function builtSnapshots\(\)/)
   assert.match(read('../src/api/mock/analyses.js'), /\.\.\.builtSnapshots\(\)\.map/)
 })
+
+test('체크인 모달은 직무 목록을 읽는 동안에도 미리 고른 직무를 비우지 않고, 읽기에 실패하면 보이지 않는 값을 비운다', () => {
+  const form = read('../src/features/experience/composables/useCheckinForm.ts')
+  assert.match(form, /rolesLoading\.value = true[\s\S]*?finally \{\s*rolesLoading\.value = false/)
+  // 실패 때 비우는 것은 새 체크인(수정 대상 없음)뿐이다
+  assert.match(form, /catch \{[\s\S]*?if \(!source\(\)\.checkin\) jobRoleId\.value = ''/)
+  const modal = read('../src/features/experience/components/CheckinModal.vue')
+  assert.match(modal, /v-if="rolesLoading && !roles\.length && jobRoleId !== ''" :value="jobRoleId"/)
+  // 선택 칸의 값 타입이 직무 id(숫자)와 같아서 목록이 오면 그 직무가 골라진다
+  assert.match(modal, /<option v-for="role in roles" :key="role\.id" :value="role\.id">/)
+})

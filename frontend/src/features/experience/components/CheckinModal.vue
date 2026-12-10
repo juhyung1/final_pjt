@@ -36,6 +36,7 @@ const {
   difficulty,
   error,
   rolesError,
+  rolesLoading,
   saving,
   loadRoles,
   save,
@@ -99,6 +100,9 @@ const {
       />
       <BaseSelect v-model="jobRoleId" label="관련 직무">
         <option value="">선택</option>
+        <option v-if="rolesLoading && !roles.length && jobRoleId !== ''" :value="jobRoleId">
+          불러오는 중…
+        </option>
         <option v-for="role in roles" :key="role.id" :value="role.id">
           {{ role.name }}
         </option>
