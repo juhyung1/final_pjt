@@ -4,6 +4,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import type { Checkin } from '@/types/experience'
+import { ANALYSIS_NEEDS_HINT } from '@/utils/analysisRules'
 import CheckinItem from './CheckinItem.vue'
 
 // S-08 오른쪽 체크인 카드. 저장 직후에는 직무 분석으로 가는 링크를 보여 준다.
@@ -36,6 +37,7 @@ defineEmits<{
       <RouterLink class="font-semibold text-primary-600" :to="{ name: 'Analysis' }">
         직무 분석 보기
       </RouterLink>
+      <span class="mt-1 block text-xs text-ink-muted">{{ ANALYSIS_NEEDS_HINT }}</span>
     </p>
     <TransitionGroup v-if="checkins.length" tag="ul" name="rise" class="flex flex-col gap-3">
       <CheckinItem

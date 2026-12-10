@@ -9,13 +9,15 @@ import type { ApiError } from '@/types/api'
 import type { JobRoleOption } from '@/types/experience'
 import type { Experiment, Proposal } from '@/types/experiment'
 import { shortDate } from '@/utils/analysisEvidence'
+import { readCompetencyHint } from '@/utils/proposalQuery'
 
 const one = (value: unknown): string => (typeof value === 'string' ? value : '')
 
 /**
  * S-12 AI 실험 제안의 상태와 동작. 직무를 고르고 "AI 제안 받기"를 누르면 POST /ai-jobs(EXPERIMENT)로 요청하고,
  * 끝나면 GET /experiment-proposals?aiJobId= 로 제안 카드를 읽는다.
- * 주소 쿼리: ?jobRoleId= 직무 상세·분석에서 넘어올 때 미리 고른 직무, ?aiJobId= 이미 받은 제안.
+ * 주소 쿼리: ?jobRoleId= 직무 상세·분석에서 넘어올 때 미리 고른 직무, ?aiJobId= 이미 받은 제안,
+ * ?competencyId=·competencyName= 경험 공백(S-22)에서 고른 역량(안내 문구로만 쓴다. 제안 요청에는 직무만 간다).
  * 제안을 받으면 주소에 aiJobId 를 남겨서, 새로고침해도 AI 를 다시 부르지 않고 같은 제안을 읽는다.
  */
 export function useExperimentProposals() {
@@ -29,6 +31,8 @@ export function useExperimentProposals() {
   const aiJobId = computed(() =>
     /^\d+$/.test(one(route.query.aiJobId)) ? one(route.query.aiJobId) : '',
   )
+
+  const competencyHint = computed(() => readCompetencyHint(route.query))
 
   // --- 직무 선택지 ---
   const roles = ref<JobRoleOption[]>([])
@@ -65,6 +69,9 @@ export function useExperimentProposals() {
     const query = { ...route.query }
     if (value) query.jobRoleId = String(value)
     else delete query.jobRoleId
+    // 고른 역량은 이전 직무의 것이라 직무를 바꾸면 버린다.
+    delete query.competencyId
+    delete query.competencyName
     router.replace({ name: 'ExperimentProposal', query })
   }
 
@@ -172,6 +179,7 @@ export function useExperimentProposals() {
     aiError,
     aiJobId,
     jobRoleId,
+    competencyHint,
     roles,
     rolesError,
     busy,
