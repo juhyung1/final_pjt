@@ -82,7 +82,7 @@ const selectTab = (value: string) => {
           message="아직 실험이 없어요. 작게 시작해 볼까요?"
         >
           <BaseButton @click="router.push({ name: 'ExperimentProposal' })">
-            AI 제안 받기
+            실험 제안으로
           </BaseButton>
         </BaseEmpty>
 
@@ -116,7 +116,7 @@ const selectTab = (value: string) => {
         <div v-if="items.length" class="flex items-center gap-2.5 text-sm text-ink-soft">
           AI에게 실험을 제안받고 싶다면
           <BaseButton variant="secondary" :to="{ name: 'ExperimentProposal' }">
-            AI 제안 받기
+            실험 제안으로
           </BaseButton>
         </div>
       </template>

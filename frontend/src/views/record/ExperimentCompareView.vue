@@ -113,7 +113,7 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
         </BaseButton>
         <BaseButton variant="ghost" :to="{ name: 'AnalysisProgress' }">진행 기록 보기</BaseButton>
         <BaseButton variant="secondary" :to="{ name: 'Analysis' }">분석 보기</BaseButton>
-        <BaseButton :to="proposalLink">AI 제안 받기 →</BaseButton>
+        <BaseButton :to="proposalLink">실험 제안으로 →</BaseButton>
       </div>
     </template>
   </ExperimentPageShell>
