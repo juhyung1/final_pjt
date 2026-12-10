@@ -391,6 +391,145 @@ class ExperimentApiTest {
 		changeStatus(id, "{\"status\":\"STOPPED\"}").andExpect(status().isNotFound());
 	}
 
+	// ---- 회고 결과물 링크 여러 개 (최대 5개) ----
+
+	/** 만들어 시작까지 한 실험 id. */
+	long startedExperiment() throws Exception {
+		long id = id(create("{\"jobRoleId\":1,\"task\":\"실험\",\"budgetMinutes\":30}"));
+		changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk());
+		return id;
+	}
+
+	@Test
+	void 회고_링크_세_개는_순서대로_저장되고_outputLink는_첫_링크다() throws Exception {
+		long id = startedExperiment();
+		// outputLinks 가 있으면 outputLink 보다 이긴다. 공백은 지우고 빈 항목은 버린다.
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLink\":\"https://ignored.example.com\","
+				+ "\"outputLinks\":[\" https://github.com/a \",\"\",\"https://blog.example.com/b\",\"   \",\"http://c.example.com\"]}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.retrospective.outputLinks.length()").value(3))
+				.andExpect(jsonPath("$.retrospective.outputLinks[0]").value("https://github.com/a"))
+				.andExpect(jsonPath("$.retrospective.outputLinks[1]").value("https://blog.example.com/b"))
+				.andExpect(jsonPath("$.retrospective.outputLinks[2]").value("http://c.example.com"))
+				.andExpect(jsonPath("$.retrospective.outputLink").value("https://github.com/a"));
+		assertThat(jdbc.queryForObject("SELECT output_link FROM retrospective WHERE experiment_id = ?", String.class,
+				id)).isEqualTo("https://github.com/a");
+		mockMvc.perform(get("/api/experiments/" + id)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.retrospective.outputLinks[1]").value("https://blog.example.com/b"))
+				.andExpect(jsonPath("$.retrospective.outputLink").value("https://github.com/a"));
+		mockMvc.perform(get("/api/experiments")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].retrospective.outputLinks.length()").value(3));
+	}
+
+	@Test
+	void 예전_단일_outputLink_요청도_한_개짜리_목록으로_저장된다() throws Exception {
+		long id = startedExperiment();
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLink\":\"https://github.com/x\"}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.retrospective.outputLinks.length()").value(1))
+				.andExpect(jsonPath("$.retrospective.outputLinks[0]").value("https://github.com/x"))
+				.andExpect(jsonPath("$.retrospective.outputLink").value("https://github.com/x"));
+	}
+
+	@Test
+	void 지금_화면_요청처럼_outputLink와_outputLinks를_같이_보내도_목록이_이긴다() throws Exception {
+		long id = startedExperiment();
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLink\":\"https://a.example.com\","
+				+ "\"outputLinks\":[\"https://a.example.com\",\"https://b.example.com\"]}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.retrospective.outputLinks.length()").value(2))
+				.andExpect(jsonPath("$.retrospective.outputLinks[1]").value("https://b.example.com"));
+	}
+
+	@Test
+	void outputLinks가_있으면_쓰지_않는_outputLink는_형식이_틀려도_검사하지_않는다() throws Exception {
+		long id = startedExperiment();
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLinks\":[\"https://a.example.com\"],\"outputLink\":\"옛 값\"}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.retrospective.outputLinks.length()").value(1))
+				.andExpect(jsonPath("$.retrospective.outputLinks[0]").value("https://a.example.com"))
+				.andExpect(jsonPath("$.retrospective.outputLink").value("https://a.example.com"));
+	}
+
+	@Test
+	void outputLinks가_없으면_outputLink는_계속_형식을_검사한다() throws Exception {
+		long id = startedExperiment();
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLink\":\"옛 값\"}").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 링크가_없으면_outputLinks는_빈_배열이고_outputLink는_없다() throws Exception {
+		long id = startedExperiment();
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLink\":\"\",\"outputLinks\":[\"\",\" \"]}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.retrospective.outputLinks").isArray())
+				.andExpect(jsonPath("$.retrospective.outputLinks.length()").value(0))
+				.andExpect(jsonPath("$.retrospective.outputLink").doesNotExist());
+		assertThat(jdbc.queryForObject("SELECT output_link FROM retrospective WHERE experiment_id = ?", String.class,
+				id)).isNull();
+	}
+
+	@Test
+	void 링크가_여섯_개면_400이고_빈_항목은_세지_않는다() throws Exception {
+		long id = startedExperiment();
+		String six = "[\"https://1.example.com\",\"https://2.example.com\",\"https://3.example.com\","
+				+ "\"https://4.example.com\",\"https://5.example.com\",\"https://6.example.com\"]";
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLinks\":" + six + "}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+				.andExpect(jsonPath("$.fieldErrors.length()").value(1))
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("outputLinks"))
+				.andExpect(jsonPath("$.fieldErrors[0].reason").value("결과물 링크는 최대 5개까지 적을 수 있어요."));
+		// 6개 중 빈 항목이 섞여 실제 링크가 5개면 통과한다
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLinks\":[\"https://1.example.com\",\"\",\"https://2.example.com\","
+				+ "\"https://3.example.com\",\"https://4.example.com\",\"https://5.example.com\"]}")
+				.andExpect(status().isOk()).andExpect(jsonPath("$.retrospective.outputLinks.length()").value(5));
+	}
+
+	@Test
+	void 두_번째_링크가_주소_형식이_아니면_그_항목_이름으로_400() throws Exception {
+		long id = startedExperiment();
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLinks\":[\"https://ok.example.com\",\"ftp://bad\"]}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+				.andExpect(jsonPath("$.fieldErrors.length()").value(1))
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("outputLinks[1]"))
+				.andExpect(jsonPath("$.fieldErrors[0].reason").value("http:// 또는 https:// 로 시작하는 주소를 적어 주세요."));
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLinks\":[\"https://ok.example.com/" + "a".repeat(500) + "\"]}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("outputLinks[0]"));
+	}
+
+	@Test
+	void 링크_칸이_비어_있는_옛_회고_행도_outputLinks로_돌려준다() throws Exception {
+		long id = startedExperiment();
+		jdbc.update("UPDATE experiment SET status = 'COMPLETED' WHERE id = ?", id);
+		jdbc.update("INSERT INTO retrospective (experiment_id, actual, output_link) VALUES (?, '옛 회고', 'https://old.example.com')",
+				id);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/experiments/" + id)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.retrospective.outputLinks.length()").value(1))
+				.andExpect(jsonPath("$.retrospective.outputLinks[0]").value("https://old.example.com"))
+				.andExpect(jsonPath("$.retrospective.outputLink").value("https://old.example.com"));
+		// 옛 행에 같은 내용으로 다시 저장해도 재시도(200)로 본다
+		saveRetro(id, "{\"actual\":\"옛 회고\",\"outputLink\":\"https://old.example.com\"}")
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	void 같은_링크_목록으로_다시_저장하면_200_다르거나_순서가_다르면_409() throws Exception {
+		long id = startedExperiment();
+		String body = "{\"actual\":\"해 봤다\",\"outputLinks\":[\"https://a.example.com\",\"https://b.example.com\"]}";
+		saveRetro(id, body).andExpect(status().isOk());
+		saveRetro(id, body).andExpect(status().isOk())
+				.andExpect(jsonPath("$.retrospective.outputLinks.length()").value(2));
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLinks\":[\"https://a.example.com\",\"https://c.example.com\"]}")
+				.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXPERIMENT_NOT_IN_PROGRESS"));
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLinks\":[\"https://b.example.com\",\"https://a.example.com\"]}")
+				.andExpect(status().isConflict());
+		saveRetro(id, "{\"actual\":\"해 봤다\",\"outputLink\":\"https://a.example.com\"}")
+				.andExpect(status().isConflict());
+	}
+
 	// ---- W2-02 회고 코칭 (RETRO) ----
 
 	/** 시작 → 새 경험(역량 1) → 회고 저장까지 한 실험. [실험 id, 회고 id, 새 경험 id] */
