@@ -56,3 +56,11 @@ export function aiErrorMessage(
   if (code && Object.hasOwn(GENERIC, code)) return GENERIC[code]
   return serverMessage || GENERIC.AI_JOB_FAILED
 }
+
+/**
+ * [다시 시도] 버튼을 보일지. 하루 한도를 넘긴 429(AI_RATE_LIMITED)는 같은 날 다시 보내도 늘 실패해서 숨긴다.
+ * 형식 오류(AI_INVALID_OUTPUT)·네트워크 오류·시간 초과는 다시 보내면 될 수 있어 보인다.
+ */
+export function canRetryAiError(error: { code?: string; status?: number } | null | undefined): boolean {
+  return !(error?.code === 'AI_RATE_LIMITED' || error?.status === 429)
+}

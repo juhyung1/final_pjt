@@ -120,6 +120,11 @@ export function compareButtonState(selectedCount: number, loggedIn: boolean): Co
   return selectedCount === COMPARE_SIZE ? 'READY' : 'NEED_MORE'
 }
 
+/** 체크박스 읽기 라벨. 받침에 따라 달라지는 조사(을/를)를 쓰지 않도록 직무 이름을 뒤에 둔다. */
+export function compareToggleLabel(name: string): string {
+  return `직무 비교에 담기: ${name}`
+}
+
 // --- 접수 단계 오류 ---
 
 /**
