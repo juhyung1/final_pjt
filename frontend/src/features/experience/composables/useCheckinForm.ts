@@ -8,6 +8,8 @@ interface CheckinFormSource {
   experienceId: number | string
   doneDate: string
   checkin: Checkin | null
+  /** 새 체크인일 때 관련 직무에 미리 고를 직무 id(실험에서 온 기록). 수정이면 체크인의 값이 먼저다 */
+  defaultJobRoleId?: number | null
 }
 
 /**
@@ -42,9 +44,9 @@ export function useCheckinForm(
     open,
     (value) => {
       if (!value) return
-      const { checkin } = source()
+      const { checkin, defaultJobRoleId } = source()
       reason.value = checkin?.reason ?? null
-      jobRoleId.value = checkin?.jobRoleId ?? ''
+      jobRoleId.value = checkin ? (checkin.jobRoleId ?? '') : (defaultJobRoleId ?? '')
       immersion.value = checkin?.immersion ?? null
       retryIntent.value = checkin?.retryIntent ?? null
       difficulty.value = checkin?.difficulty ?? ''

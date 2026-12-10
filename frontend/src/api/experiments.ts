@@ -264,6 +264,16 @@ export async function changeExperimentStatus(
 
 // --- 회고 (F1317, JL09) ---
 
+/**
+ * 회고 후 분석을 지금 기록으로 다시 만든다(완료된 실험만). 회고를 저장할 때 한 번 만든 뒤에는 경험·체크인을 더해도
+ * 비교 숫자가 바뀌지 않아서, 기록을 더한 뒤에 이 API 를 불러야 새 기록이 비교에 들어간다.
+ * 서버(POST /experiments/{id}/after-snapshot)는 임주형 담당이고 아직 병합 전이다. 응답 모양은 쓰지 않는다:
+ * 부른 뒤에 실험(afterSnapshotId)과 비교(after.status)를 다시 읽는다. 병합되면 경로·오류 코드를 확인해서 맞춘다.
+ */
+export async function rebuildAfterSnapshot(id: number | string): Promise<void> {
+  await http.post(`/experiments/${id}/after-snapshot`)
+}
+
 // 회고 입력 길이 제한. 명세에 없어 ERD 의 컬럼(actual: text, output_link·difficulty: varchar)에 맞춰 임시로 정했다.
 export const RETRO_ACTUAL_MAX = 2000
 export const RETRO_LINK_MAX = 500

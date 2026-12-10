@@ -7,12 +7,14 @@ import {
   updateExperience,
   validateExperience,
 } from '@/api/experiences'
+import { getExperiment } from '@/api/experiments'
 import { useDraft } from '@/composables/useDraft'
 import { useAuthStore } from '@/stores/auth'
 import type { ApiError, FieldError } from '@/types/api'
 import type { ExperiencePayload } from '@/types/experience'
 import { draftKey } from '@/utils/draft'
 import { applyBlurError } from '@/utils/fieldValidation'
+import { experimentToExperienceDraft, parseFromExperiment } from '@/utils/experimentToExperience'
 import { todayString } from '@/utils/formatDate'
 import type { ExperienceFormState, FieldErrorMap } from '../types/form'
 
@@ -68,7 +70,15 @@ export function useExperienceForm(onInvalid: () => void) {
   let leaveTarget: RouteLocationNormalized | null = null
   let leaveAllowed = false
 
-  const loading = ref(false) // 수정할 기록을 불러오는 중
+  // "이 실험을 경험으로 기록하기"(?fromExperiment=<실험 id>)로 열렸을 때의 상태.
+  //   prefillNotice: 'filled' 실험 내용으로 채웠다 | 'failed' 실험을 못 불러와 빈 양식이다 | 'missing' 없는·남의 실험이라 빈 양식이다
+  //   fromExperimentId: 저장 뒤 비교 화면으로 돌아갈 완료된 실험 id(채우지 못했거나 완료가 아니면 null)
+  //   experimentJobId: 그 실험의 직무. 체크인 관련 직무 기본값과 역량 태그 영역에 넘긴다
+  const prefillNotice = ref<'' | 'filled' | 'failed' | 'missing'>('')
+  const fromExperimentId = ref<number | null>(null)
+  const experimentJobId = ref<number | null>(null)
+
+  const loading = ref(false) // 수정할 기록이나 실험을 불러오는 중
   const loadError = ref<ApiError | null>(null)
   const submitting = ref(false)
   const fieldErrors = ref<FieldErrorMap>({})
@@ -113,11 +123,44 @@ export function useExperienceForm(onInvalid: () => void) {
     formError.value = ''
     formRequestId.value = null
     loadError.value = null
+    prefillNotice.value = ''
+    fromExperimentId.value = null
+    experimentJobId.value = null
   }
 
   // 불러오는 중에 다른 기록(또는 새 작성)으로 바뀌면 늦게 온 이전 응답은 버린다.
   // 그래야 B 기록 폼에 A 기록 값이 채워져 B 로 저장되는 일이 없다.
   let requestSeq = 0
+
+  /**
+   * 실험(과 회고)을 읽어 "한 일"·결과물 링크를 채운다. 저장하지 않고 모두 고칠 수 있다. 제목 칸은 건드리지 않는다.
+   * 처음 열 때만 채운다: 임시저장을 되살렸거나(restoredDraft) 그 사이 폼이 바뀌었으면 입력을 덮어쓰지 않는다.
+   */
+  async function prefillFromExperiment(experimentId: number, seq: number) {
+    loading.value = true
+    try {
+      const experiment = await getExperiment(experimentId)
+      if (seq !== requestSeq) return
+      experimentJobId.value = experiment.jobRoleId
+      if (experiment.status === 'COMPLETED') fromExperimentId.value = experiment.id
+      if (draft.restored.value || serialize() !== snapshot.value) return
+      const filled = experimentToExperienceDraft(experiment)
+      // 채운 값이 처음 값이 되게 임시저장을 다시 시작한다(채우기만 한 채 나가도 작성 중 확인이 뜨지 않게)
+      draft.stop()
+      form.task = filled.task
+      form.outputLink = filled.outputLink
+      snapshot.value = serialize()
+      draft.start()
+      prefillNotice.value = 'filled'
+    } catch (e) {
+      if (seq !== requestSeq) return
+      const status = toApiError(e).status
+      prefillNotice.value = status === 403 || status === 404 ? 'missing' : 'failed'
+    } finally {
+      if (seq === requestSeq) loading.value = false
+    }
+  }
+
   async function init() {
     const seq = ++requestSeq
     // 폼을 비우기 전에 앞 기록의 임시저장을 마무리하고 멈춘다(비워진 값이 앞 기록 칸을 덮어쓰지 않게)
@@ -129,6 +172,8 @@ export function useExperienceForm(onInvalid: () => void) {
     if (editId.value === null) {
       snapshot.value = serialize()
       draft.start()
+      const fromExperiment = parseFromExperiment(route.query.fromExperiment)
+      if (fromExperiment !== null) await prefillFromExperiment(fromExperiment, seq)
       return
     }
     loading.value = true
@@ -227,11 +272,13 @@ export function useExperienceForm(onInvalid: () => void) {
         const { id } = await createExperience(payload)
         draft.markSubmitted()
         // S-08 이 query.checkin=new 를 보고 1분 체크인(S-09)을 연다.
-        await router.replace({
-          name: 'ExperienceDetail',
-          params: { id },
-          query: { checkin: 'new' },
-        })
+        // 실험에서 왔으면 fromExperiment 로 체크인 뒤 비교 화면으로 돌아가게, jobRoleId 로 체크인 관련 직무를 미리 고르게 알린다.
+        const query: Record<string, string> = { checkin: 'new' }
+        if (fromExperimentId.value !== null) {
+          query.fromExperiment = String(fromExperimentId.value)
+          if (experimentJobId.value !== null) query.jobRoleId = String(experimentJobId.value)
+        }
+        await router.replace({ name: 'ExperienceDetail', params: { id }, query })
       }
     } catch (e) {
       onSaveError(toApiError(e))
@@ -280,6 +327,8 @@ export function useExperienceForm(onInvalid: () => void) {
     fieldErrors,
     formError,
     formRequestId,
+    prefillNotice,
+    experimentJobId,
     draftRestored: draft.restored,
     discardDraft: draft.discard,
     draftSavedAt: draft.lastSavedAt,

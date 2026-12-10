@@ -6,6 +6,7 @@ import { getExperiment } from '@/api/experiments'
 import type { ApiError } from '@/types/api'
 import type { Compare, CompareEvidence, CompareSnapshot } from '@/types/compare'
 import type { Experiment } from '@/types/experiment'
+import { useAfterRebuild } from './useAfterRebuild'
 
 /** 비교할 수 없는 이유: 'reanalyzing'(회고 후 분석이 아직 없음) | 'no-before'(시작 전 분석이 없음) | ''(비교 가능) */
 export type CompareBlocked = 'reanalyzing' | 'no-before' | ''
@@ -35,6 +36,19 @@ export function useExperimentCompare() {
   const compare = ref<Compare | null>(null)
   const loading = ref(false)
   const error = ref<ApiError | null>(null)
+
+  // 경험 기록 뒤 회고 후 분석 다시 만들기가 실패해서 돌아왔으면(?recompare=failed) 다시 시도 버튼을 보인다. 한 번 읽고 주소에서 지운다.
+  const rebuildFailed = ref(false)
+  watch(
+    () => route.query.recompare,
+    (value) => {
+      if (value !== 'failed' || route.name !== 'ExperimentCompare') return
+      rebuildFailed.value = true
+      router.replace({ query: {} })
+    },
+    { immediate: true },
+  )
+  const afterRebuild = useAfterRebuild()
 
   const blocked = computed<CompareBlocked>(() => {
     if (!experiment.value) return ''
@@ -113,6 +127,18 @@ export function useExperimentCompare() {
     ),
   )
 
+  // 회고 후 분석이 오래됐으면(경험·체크인을 더한 뒤) 새 기록을 넣어 다시 만들 수 있다. 실패한 채 돌아왔을 때도 같은 버튼으로 다시 시도한다.
+  const canRecompare = computed(
+    () => rebuildFailed.value || compare.value?.after?.status === 'STALE',
+  )
+
+  /** "새 기록 반영해 다시 비교": 회고 후 분석을 다시 만들고 비교를 새로 읽는다. 실패하면 문구를 남기고 버튼을 그대로 둔다. */
+  async function recompare() {
+    const ok = await afterRebuild.rebuild(id.value)
+    if (ok) rebuildFailed.value = false
+    await load()
+  }
+
   // 새 근거를 눌렀을 때 가는 곳: 경험·체크인은 경험 상세(S-08), 회고는 실험 상세(S-14).
   function evidenceLink(item: CompareEvidence) {
     if (item.sourceType === 'RETRO' && item.experimentId) {
@@ -148,6 +174,11 @@ export function useExperimentCompare() {
     roles,
     holdNotes,
     unreliable,
+    canRecompare,
+    recompare,
+    recompareBusy: afterRebuild.rebuilding,
+    recompareError: afterRebuild.error,
+    rebuildFailed,
     proposalLink,
     roleCardLink,
     load,

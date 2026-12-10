@@ -15,9 +15,10 @@ interface Props {
   experienceId: number | string
   doneDate: string
   checkin?: Checkin | null
+  defaultJobRoleId?: number | null // 새 체크인의 관련 직무에 미리 고를 직무(실험에서 온 기록)
 }
 
-const props = withDefaults(defineProps<Props>(), { checkin: null })
+const props = withDefaults(defineProps<Props>(), { checkin: null, defaultJobRoleId: null })
 const emit = defineEmits<{ (e: 'saved', createdId?: number): void }>()
 const open = defineModel<boolean>({ default: false })
 

@@ -38,7 +38,15 @@ const {
   formRequestId,
   leaveOpen,
   editId,
+  prefillNotice,
+  experimentJobId,
 } = state
+
+const PREFILL_NOTICES = {
+  filled: '실험 내용으로 한 일을 채웠어요. 내용을 확인하고 고친 뒤 역량 태그를 골라 저장해 주세요.',
+  failed: '실험 내용을 불러오지 못해서 빈 양식으로 열었어요. 직접 적어 주세요.',
+  missing: '이 실험을 찾을 수 없어서 빈 양식으로 열었어요. 직접 적어 주세요.',
+} as const
 
 // AI 역량 추천은 저장된 기록(수정 화면)에서만 받을 수 있다.
 const savedExperienceId = computed(() => {
@@ -56,6 +64,13 @@ const savedExperienceId = computed(() => {
     />
 
     <DraftNotice v-if="state.draftRestored.value" @discard="state.discardDraft" />
+    <p
+      v-if="prefillNotice"
+      class="m-0 rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft"
+      role="status"
+    >
+      {{ PREFILL_NOTICES[prefillNotice] }}
+    </p>
     <DraftSavedStatus class="self-end" :saved-at="state.draftSavedAt.value" />
 
     <div v-if="loading" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
@@ -100,6 +115,7 @@ const savedExperienceId = computed(() => {
           ref="tagEditor"
           v-model="form.competencies"
           :experience-id="savedExperienceId"
+          :job-id="experimentJobId"
           :error="fieldErrors.competencies"
           @change="state.clearError('competencies')"
         />
