@@ -1,0 +1,83 @@
+name: jobslab-production
+
+services:
+  web:
+    # image: GitHub Actions(deploy.yml)가 GHCR에 올린 이미지. VM은 이것을 pull 한다.
+    # build: 이미지가 없을 때 로컬에서 직접 빌드하는 용도(1GB VM에서는 빌드하지 않는다).
+    image: ghcr.io/${GHCR_OWNER:-juhyung1}/final_pjt-web:${APP_TAG:-release}
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    image: ghcr.io/${GHCR_OWNER:-juhyung1}/final_pjt-backend:${APP_TAG:-release}
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/jobslab?connectionTimeZone=Asia/Seoul&allowPublicKeyRetrieval=true&sslMode=DISABLED"
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in deploy/.env}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in deploy/.env}
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+      SERVER_SERVLET_SESSION_COOKIE_SAME_SITE: lax
+      UPLOAD_DIR: /app/uploads
+      TZ: Asia/Seoul
+      ADMIN_LOGIN_ID: ${ADMIN_LOGIN_ID:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      PUBLIC_DATA_SERVICE_KEY: ${PUBLIC_DATA_SERVICE_KEY:-}
+      CAREERNET_API_KEY: ${CAREERNET_API_KEY:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_REDIRECT_URI: ${GITHUB_REDIRECT_URI:-}
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: jobslab
+      MYSQL_USER: ${DB_USERNAME:?Set DB_USERNAME in deploy/.env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in deploy/.env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in deploy/.env}
+      TZ: Asia/Seoul
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./data/seed/dictionary_v1/seed_dictionary_v1.sql:/docker-entrypoint-initdb.d/02_seed_dictionary_v1.sql:ro
+      - ./data/seed/postings_v1/seed_postings_v1.sql:/docker-entrypoint-initdb.d/03_seed_postings_v1.sql:ro
+      - ./data/seed/requirements_v1/seed_requirements_v1.sql:/docker-entrypoint-initdb.d/04_seed_requirements_v1.sql:ro
+      - ./data/seed/skill_alias_v1/seed_skill_alias_v1.sql:/docker-entrypoint-initdb.d/05_seed_skill_alias_v1.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1 FROM job_role LIMIT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 30s
+
+volumes:
+  mysql-data:
+  uploads:
+  caddy-data:
+  caddy-config:

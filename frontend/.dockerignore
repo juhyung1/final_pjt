@@ -1,0 +1,12 @@
+**
+!package.json
+!package-lock.json
+!index.html
+!env.d.ts
+!tsconfig*.json
+!vite.config.ts
+!Caddyfile
+!src/
+!src/**
+!public/
+!public/**

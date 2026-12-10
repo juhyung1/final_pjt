@@ -1,0 +1,38 @@
+{
+	# Browsers do not send SNI when the site is addressed by IP.
+	default_sni {$SITE_DOMAIN}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=15552000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy backend:8080 {
+			header_up -Forwarded
+			header_up -X-Forwarded-Prefix
+			header_up -X-Forwarded-Port
+			header_up -X-Forwarded-Ssl
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

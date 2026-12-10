@@ -1,0 +1,117 @@
+name: Deploy Image
+
+# release/deploy 브랜치가 갱신되면 (1) 기존 PR 검증을 다시 돌리고 (2) 통과하면 이미지를 빌드해 GHCR에 올린다.
+# 이 워크플로는 서버에 접속하지 않는다. Oracle VM의 타이머(deploy/oci/update.sh)가 GHCR에서 새 이미지를 가져가 교체한다.
+on:
+  push:
+    branches: [release/deploy]
+  workflow_dispatch:
+
+# 같은 브랜치의 배포가 겹치지 않게 한 줄로 세운다. 진행 중인 배포는 취소하지 않고 기다린다.
+concurrency:
+  group: deploy-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (PR Validation)
+    # 다른 워크플로 파일을 job처럼 호출한다. 호출된 쪽에 workflow_call 트리거가 있어야 한다.
+    uses: ./.github/workflows/pr-validation.yml
+    permissions:
+      contents: read
+
+  publish:
+    name: Publish ${{ matrix.image }} image
+    needs: verify
+    # 수동 실행(workflow_dispatch)을 다른 브랜치에서 해도 release 이미지가 덮이지 않게 한다.
+    if: github.ref == 'refs/heads/release/deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: backend
+            context: ./backend
+          - image: web
+            context: ./frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # GHCR 이미지 이름은 소문자만 허용된다. 소유자 이름을 소문자로 바꿔 둔다.
+      - name: Set lowercase image name
+        run: echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/final_pjt-${{ matrix.image }}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # 태그와 라벨을 계산한다. 여기서는 되돌릴 때 쓰는 고정 태그 sha-<7자리>만 올린다.
+      # VM이 따라가는 이동 태그 release는 두 이미지가 모두 올라간 뒤 아래 release job에서 옮긴다(섞인 배포 방지).
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=sha-,format=short
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      - name: Summary
+        run: |
+          {
+            echo "### ${{ matrix.image }} 이미지"
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo '```'
+            echo "digest: ${{ steps.build.outputs.digest }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # backend·web이 둘 다 성공해야만 release 태그를 같은 커밋으로 옮긴다.
+  # 한쪽만 새 커밋이거나 한쪽 빌드가 실패한 상태가 VM에 배포되지 않게 한다.
+  release:
+    name: Move release tag
+    needs: publish
+    if: github.ref == 'refs/heads/release/deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # 이미지를 다시 빌드하지 않고 sha 태그가 가리키는 매니페스트에 release 태그만 붙인다.
+      - name: Point release at this commit
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          sha_tag="sha-${GITHUB_SHA::7}"
+          for img in backend web; do
+            docker buildx imagetools create \
+              --tag "ghcr.io/${owner}/final_pjt-${img}:release" \
+              "ghcr.io/${owner}/final_pjt-${img}:${sha_tag}"
+          done
+          echo "release -> ${sha_tag}" >> "$GITHUB_STEP_SUMMARY"
