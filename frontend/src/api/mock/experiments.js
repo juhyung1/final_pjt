@@ -2,7 +2,7 @@
 // 직무 id 1~4 는 직무 mock, 근거로 가리키는 경험 id 1~5 는 경험 mock(experiences.js)과 같다.
 // 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아간다.
 import { validateRetrospective, validatePlan } from '../experiments'
-import { createAfterSnapshot, currentRecordSignature } from './compare'
+import { createAfterSnapshot, currentRecordSignature, isCurrentBuilt } from './compare'
 
 const ROLE_NAMES = {
   1: '백엔드 개발자',
@@ -345,20 +345,23 @@ export function handleExperimentRequest({ method, url, params = {}, body, logged
   if (!expMatch && !proposalMatch && !retroMatch && !afterMatch) return null
   if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
 
-  // --- 회고 후 분석 다시 만들기: 완료된 실험만. 임주형의 POST /experiments/{id}/after-snapshot 을 본뜬 mock 이다.
-  // 서버가 병합되면 응답 모양·오류 코드를 확인해서 맞춘다(확인 필요). 지금은 본문 없이 200 만 돌려준다.
+  // --- 회고 후 분석 다시 만들기: 완료된 실험만. POST /experiments/{id}/after-snapshot 을 본뜬다(본문 없음, 200 실험 응답) ---
+  // 이미 지금 기록으로 만든 최신 분석이면 새로 만들지 않고 같은 afterSnapshotId 를 돌려준다(서버도 같다). 그 밖에는 새로 만든다.
   if (afterMatch) {
     if (method !== 'post') return null
     const experiment = experiments.find((e) => e.id === Number(afterMatch[1]))
     if (!experiment) return notFound()
     if (experiment.status !== 'COMPLETED') {
-      return error(409, 'INVALID_STATUS_TRANSITION', '완료된 실험만 회고 후 분석을 다시 만들 수 있어요.')
+      return error(409, 'EXPERIMENT_NOT_COMPLETED', "완료한 실험만 '후' 분석을 다시 만들 수 있어요.")
     }
-    // 회고 후 분석이 아직 만들어지는 중이어도 지금 기록으로 바로 새로 만든다.
-    delete experiment.reanalysisAt
-    delete experiment.afterSignature
-    experiment.afterSnapshotId = createAfterSnapshot({ jobRoleId: experiment.jobRoleId, bump: true })
-    return { status: 200, data: null }
+    // 재분석이 아직 끝나지 않았어도 지금 기록으로 바로 새로 만든다.
+    const current = experiment.afterSnapshotId
+    if (current == null || !isCurrentBuilt(current)) {
+      delete experiment.reanalysisAt
+      delete experiment.afterSignature
+      experiment.afterSnapshotId = createAfterSnapshot({ jobRoleId: experiment.jobRoleId, bump: true })
+    }
+    return { status: 200, data: view(experiment) }
   }
 
   // --- 회고 저장: 진행 중인 실험만. 저장하면 실험이 완료로 바뀌고 재분석이 시작된다 ---

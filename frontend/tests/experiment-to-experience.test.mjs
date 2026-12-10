@@ -116,7 +116,19 @@ test('회고 후 분석 다시 만들기 API 와 mock 이 같은 경로를 쓴�
   assert.match(read('../src/api/experiments.ts'), /\/experiments\/\$\{id\}\/after-snapshot/)
   const mock = read('../src/api/mock/experiments.js')
   assert.match(mock, /after-snapshot/)
-  assert.match(mock, /status !== 'COMPLETED'[\s\S]{0,80}error\(409/)
+  // 서버(#453)와 같은 코드: 완료 전 409 EXPERIMENT_NOT_COMPLETED, 없으면 404 EXPERIMENT_NOT_FOUND
+  assert.match(mock, /status !== 'COMPLETED'[\s\S]{0,80}error\(409, 'EXPERIMENT_NOT_COMPLETED'/)
+  assert.doesNotMatch(mock, /afterMatch[\s\S]{0,900}INVALID_STATUS_TRANSITION/)
+  assert.match(mock, /EXPERIMENT_NOT_FOUND/)
+})
+
+test('다시 만들기는 실험 응답을 돌려주고, 이미 최신이면 같은 분석 id 를 그대로 둔다', () => {
+  const api = read('../src/api/experiments.ts')
+  assert.match(api, /rebuildAfterSnapshot\(id: number \| string\): Promise<Experiment>/)
+  const mock = read('../src/api/mock/experiments.js')
+  assert.match(mock, /isCurrentBuilt\(current\)/)
+  assert.match(mock, /data: view\(experiment\)/)
+  assert.doesNotMatch(mock, /병합 전|추정/)
 })
 
 test('화면을 떠나면 늦게 끝난 다시 만들기가 전후 비교로 끌고 가지 않는다', () => {

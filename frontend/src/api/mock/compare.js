@@ -49,7 +49,7 @@ export const SNAPSHOTS = {
   },
 }
 
-// --- 회고 후 분석을 새로 만드는 흐름(임주형의 POST /experiments/{id}/after-snapshot, 서버 쪽은 병합 뒤 모양을 확인한다) ---
+// --- 회고 후 분석을 새로 만드는 흐름(POST /experiments/{id}/after-snapshot 을 본뜬 mock) ---
 // 만든 분석은 만들 때의 기록 모양(경험 수정 번호·체크인)을 기억해 두고, 그 뒤에 기록이 바뀌면 STALE 로 돌려준다.
 // 41~43 은 고정 분석이라 늘 CURRENT 다.
 const builtSignatures = new Map()
@@ -85,6 +85,11 @@ export function builtSnapshots() {
     periodEnd: SNAPSHOTS[id].periodEnd,
     scores: SNAPSHOTS[id].scores,
   }))
+}
+
+/** 이 mock 이 만든 분석이고 지금 기록과 같으면 true. 서버가 "오늘 만든 최신 분석이면 새로 만들지 않는다"고 하는 경우다. */
+export function isCurrentBuilt(id) {
+  return builtSignatures.has(id) && statusOfSnapshot(id) === 'CURRENT'
 }
 
 function statusOfSnapshot(id) {
