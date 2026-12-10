@@ -97,6 +97,15 @@ class NotificationStreamApiTest {
         return builder.session(me.session()).cookie(me.csrf()).header("X-XSRF-TOKEN", me.csrf().getValue());
     }
 
+    /**
+     * 연결 전에 있어야 하는 알림은 DB 에 바로 넣는다. notifications.create 로 만들면 커밋 뒤 실시간 전송이 별도 스레드(AfterCommit)에서
+     * 늦게 돌아, 그 사이 연 연결에 알림 이벤트와 unread-count 가 한 번 더 가서 본문 확인이 가끔 깨진다. 새 알림이 오는 경로는 create 로 보는 테스트가 따로 본다.
+     */
+    void insertNotification(long userId, long actorId, String type, String targetType, long targetId) {
+        db.update("INSERT INTO notification(user_id,type,target_type,target_id,actor_id,message) VALUES (?,?,?,?,?,?)",
+                userId, type, targetType, targetId, actorId, "사전 알림");
+    }
+
     long count(String sql, Object... args) { return db.queryForObject(sql, Long.class, args); }
 
     // ---- 연결 ----
@@ -124,7 +133,7 @@ class NotificationStreamApiTest {
     @Test void 연결하면_헤더와_함께_retry와_현재_안_읽은_수가_먼저_온다() throws Exception {
         Me me = newUser();
         long actor = otherUser();
-        notifications.create(me.id(), NotificationType.FOLLOWED, TargetType.USER, actor, actor, null);
+        insertNotification(me.id(), actor, NotificationType.FOLLOWED.name(), TargetType.USER.name(), actor);
 
         MvcResult stream = open(me);
 
@@ -186,8 +195,8 @@ class NotificationStreamApiTest {
     @Test void 읽음_처리하면_그_회원의_모든_탭에_줄어든_unread_count가_온다() throws Exception {
         Me me = newUser();
         long actor = otherUser();
-        notifications.create(me.id(), NotificationType.POST_COMMENT, TargetType.POST, 1, actor, null);
-        notifications.create(me.id(), NotificationType.POST_COMMENT, TargetType.POST, 2, actor, null);
+        insertNotification(me.id(), actor, NotificationType.POST_COMMENT.name(), TargetType.POST.name(), 1);
+        insertNotification(me.id(), actor, NotificationType.POST_COMMENT.name(), TargetType.POST.name(), 2);
         long first = count("SELECT MIN(id) FROM notification WHERE user_id=?", me.id());
         MvcResult tab1 = open(me), tab2 = open(me);
         assertThat(body(tab1)).endsWith("\"count\":2}\n\n");
