@@ -43,17 +43,26 @@ function sampleText(
   const ctx = off.getContext('2d', { willReadFrequently: true })!
   const family = `${weight} 100px "Jalnan Gothic", "Noto Sans KR", sans-serif`
   ctx.font = family
-  const base = ctx.measureText(text).width
-  const size = Math.min((off.width * 0.9) / (base / 100), off.height * 0.82)
+  // 글자 실제 높이(ascent + descent)로 크기를 정하고 그 가운데를 캔버스 가운데에 맞춘다(글꼴 여백 때문에 위로 쏠리지 않게).
+  ctx.textBaseline = 'alphabetic'
+  const m100 = ctx.measureText(text)
+  const base = m100.width
+  const glyphH = (m100.actualBoundingBoxAscent + m100.actualBoundingBoxDescent) / 100 || 1
+  const size = Math.min((off.width * 0.9) / (base / 100), (off.height * 0.8) / glyphH)
   ctx.font = `${weight} ${size}px "Jalnan Gothic", "Noto Sans KR", sans-serif`
   ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
   ctx.fillStyle = '#fff'
-  ctx.fillText(text, off.width / 2, off.height / 2)
+  const m = ctx.measureText(text)
+  ctx.fillText(
+    text,
+    off.width / 2,
+    off.height / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2,
+  )
   const pixels = ctx.getImageData(0, 0, off.width, off.height).data
 
   // 입자가 너무 많으면 간격을 넓혀 maxParticles 안에 들어오게 한다.
-  let step = Math.max(2, Math.round(3 * dpr))
+  // 글자가 작을수록(좁은 화면의 가로 긴 단어) 입자를 촘촘하게 뽑아 획이 끊기지 않게 한다.
+  let step = Math.max(2, Math.round(Math.min(3, size / dpr / 40) * dpr))
   let points: number[] = []
   for (let guard = 0; guard < 12; guard += 1) {
     points = []
@@ -100,7 +109,10 @@ function easeOutQuad(t: number): number {
   return 1 - (1 - t) * (1 - t)
 }
 
-export function useParticleWord(canvasRef: Ref<HTMLCanvasElement | null>, options: ParticleWordOptions) {
+export function useParticleWord(
+  canvasRef: Ref<HTMLCanvasElement | null>,
+  options: ParticleWordOptions,
+) {
   let cloud: Cloud | null = null
   let width = 0
   let height = 0
@@ -128,7 +140,14 @@ export function useParticleWord(canvasRef: Ref<HTMLCanvasElement | null>, option
     } catch {
       // 글꼴을 못 불러와도 대체 글꼴로 계속 그린다.
     }
-    cloud = sampleText(width, height, dpr, options.text, weight, options.maxParticles ?? (width < 640 ? 4200 : 9000))
+    cloud = sampleText(
+      width,
+      height,
+      dpr,
+      options.text,
+      weight,
+      options.maxParticles ?? (width < 640 ? 4200 : 9000),
+    )
     if (reduced) draw(0)
   }
 
@@ -206,7 +225,8 @@ export function useParticleWord(canvasRef: Ref<HTMLCanvasElement | null>, option
     ctx.fillStyle = INK
     for (let i = 0; i < c.count; i += 1) if (!c.accent[i]) ctx.fillRect(c.x[i], c.y[i], size, size)
     ctx.fillStyle = ACCENT
-    for (let i = 0; i < c.count; i += 1) if (c.accent[i]) ctx.fillRect(c.x[i], c.y[i], size + 0.6, size + 0.6)
+    for (let i = 0; i < c.count; i += 1)
+      if (c.accent[i]) ctx.fillRect(c.x[i], c.y[i], size + 0.6, size + 0.6)
     ctx.globalAlpha = 1
   }
 
