@@ -26,7 +26,11 @@ const checkins = useCheckinActions(() => detail.load())
 const detail = useExperienceDetail(() => checkins.openModal())
 const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = detail
 // 실험에서 기록하러 왔으면 체크인이 끝난 뒤(저장·건너뛰기) 회고 후 분석을 다시 만들고 비교 화면으로 돌아간다.
-const { returning } = useExperimentReturn(checkins.modalOpen, detail.fromExperiment)
+const { returning } = useExperimentReturn(
+  checkins.modalOpen,
+  detail.fromExperiment,
+  checkins.modalSaving,
+)
 </script>
 
 <template>
@@ -122,6 +126,7 @@ const { returning } = useExperimentReturn(checkins.modalOpen, detail.fromExperim
     <CheckinModal
       v-if="record"
       v-model="checkins.modalOpen.value"
+      v-model:saving="checkins.modalSaving.value"
       :experience-id="record.id"
       :done-date="record.doneDate"
       :checkin="checkins.selected.value"

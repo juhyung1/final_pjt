@@ -152,3 +152,21 @@ test('체크인 모달은 직무 목록을 읽는 동안에도 미리 고른 직
   // 선택 칸의 값 타입이 직무 id(숫자)와 같아서 목록이 오면 그 직무가 골라진다
   assert.match(modal, /<option v-for="role in roles" :key="role\.id" :value="role\.id">/)
 })
+
+test('체크인 저장 중에는 X·Esc 로 닫히지 않고, 마무리는 저장이 끝나기를 기다린 뒤 다시 만든다', () => {
+  const modal = read('../src/features/experience/components/CheckinModal.vue')
+  // 닫으려는 값(false)은 저장 중이면 버리고, 모달은 v-model 대신 이 함수를 거친다
+  assert.match(modal, /function onModalUpdate\(value: boolean\) \{\s*if \(!value && saving\.value\) return\s*open\.value = value/)
+  assert.match(modal, /:model-value="open"[\s\S]{0,120}@update:model-value="onModalUpdate"/)
+  assert.doesNotMatch(modal, /<BaseModal v-model="open"/)
+  assert.match(modal, /:close-on-backdrop="!saving"/)
+  // 저장 상태를 부모에게 알린다
+  assert.match(modal, /defineModel<boolean>\('saving'/)
+  assert.match(modal, /watch\(saving, \(value\) => \(savingModel\.value = value\)/)
+  const view = read('../src/views/record/ExperienceDetailView.vue')
+  assert.match(view, /v-model:saving="checkins\.modalSaving\.value"/)
+  assert.match(view, /useExperimentReturn\(\s*checkins\.modalOpen,\s*detail\.fromExperiment,\s*checkins\.modalSaving,?\s*\)/)
+  // 다시 만들기 전에 저장이 끝나기를 기다린다
+  const ret = read('../src/features/experience/composables/useExperimentReturn.ts')
+  assert.match(ret, /await untilSaved\(\)\s*if \(cancelled\) return\s*const ok = await rebuild\(id\)/)
+})
