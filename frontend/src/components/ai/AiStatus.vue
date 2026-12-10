@@ -161,7 +161,8 @@ const CHIP_TONES = {
     <p v-if="view?.busy && cancelable" class="text-xs text-ink-muted">
       결과는 완료되면 알림으로 알려 드려요.
     </p>
-    <p v-if="view?.retry" class="text-xs text-ink-muted">
+    <!-- 하단 안내는 [다시 시도] 버튼과 함께 보이고 함께 숨는다(canRetry). 429 문구는 위 띠에 그대로 남는다 -->
+    <p v-if="view?.retry && view?.canRetry" class="text-xs text-ink-muted">
       <slot>AI 분석이 안 돼도 규칙 점수는 그대로 보여 드려요.</slot>
     </p>
   </div>

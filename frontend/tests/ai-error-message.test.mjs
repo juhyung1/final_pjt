@@ -91,3 +91,15 @@ test('429 문구는 서버 문구를 그대로 쓴다', () => {
     '내일 다시 요청할 수 있어요.',
   )
 })
+
+test('AiStatus: 하단 재시도 안내는 [다시 시도] 버튼과 같은 조건(canRetry)으로 보인다', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../src/components/ai/AiStatus.vue', import.meta.url), 'utf8')
+  assert.match(src, /<BaseButton v-if="view\.canRetry"[^>]*>\s*다시 시도/)
+  assert.match(src, /<p v-if="view\?\.retry && view\?\.canRetry"/)
+  // 429 는 숨기고, 실패·네트워크·시간 초과는 보인다
+  assert.equal(canRetryAiError({ code: 'AI_RATE_LIMITED', status: 429 }), false)
+  assert.equal(canRetryAiError({ code: 'AI_INVALID_OUTPUT', status: 200 }), true)
+  assert.equal(canRetryAiError({ code: 'NETWORK_ERROR' }), true)
+  assert.equal(canRetryAiError(null), true)
+})
