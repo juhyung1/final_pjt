@@ -103,6 +103,15 @@ public class ExperimentController {
 		return experimentService.saveRetrospective(currentUser.requireId(authentication), id, request);
 	}
 
+	@Operation(summary = "'후' 분석 다시 만들기", description = "COMPLETED 실험의 afterSnapshotId 를 지금 기준(시작 때 분석의 시작일 ~ 오늘)의 "
+			+ "새 분석으로 바꾼다. 회고는 점수에 쓰이지 않아서, 완료한 뒤 기록한 경험·체크인을 전후 비교에 넣을 때 쓴다. "
+			+ "beforeSnapshotId 와 회고는 그대로다. 지금 '후' 분석이 이미 CURRENT 이고 기간 끝이 오늘이면 새로 만들지 않고 "
+			+ "200 으로 그대로 준다. 완료되지 않은 실험은 409 EXPERIMENT_NOT_COMPLETED, 남의 실험은 404.")
+	@PostMapping("/api/experiments/{id}/after-snapshot")
+	public ExperimentResponse rebuildAfterSnapshot(Authentication authentication, @PathVariable long id) {
+		return experimentService.rebuildAfterSnapshot(currentUser.requireId(authentication), id);
+	}
+
 	@Operation(summary = "실험 삭제", description = "회고도 함께 지운다. 게시글에 연결돼 있으면 409 EXPERIMENT_REFERENCED.")
 	@DeleteMapping("/api/experiments/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
