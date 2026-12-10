@@ -16,7 +16,7 @@ import { useApplicationList } from '@/features/posting/composables/useApplicatio
 import DeadlineBadge from './DeadlineBadge.vue'
 
 // S-21 오른쪽 "지원 현황"(JL19). 제목 + 상태 탭(전체·지원 예정·지원함·면접·합격·불합격, 건수 표시) + 공고 카드.
-// 카드: 회사 · 제목(Jalnan 17) · 메모 한 줄 · 오른쪽에 마감 칩, 상태 칩, "자소서 쓰기". 수정·삭제는 공고 상세(S-20)의 "내 공고 관리"에서 한다.
+// 카드: 회사 · 제목(Jalnan 17) · 지원일(있을 때) · 메모 한 줄 · 오른쪽에 마감 칩, 상태 칩, "자소서 쓰기". 수정·삭제는 공고 상세(S-20)의 "내 공고 관리"에서 한다.
 // 제목·회사·마감은 지금 공고 값이다. 점수·AI 에는 쓰지 않는다.
 const list = useApplicationList()
 const { loading, error, items, total, page, status, totalPages, counts } = list
@@ -79,6 +79,7 @@ const options = computed(() =>
                 {{ item.title }}
               </RouterLink>
             </h3>
+            <p v-if="item.appliedAt" class="text-xs text-text-muted">지원일 · {{ item.appliedAt }}</p>
             <p v-if="item.memo" class="text-xs break-words text-primary-600">
               메모 · {{ item.memo }}
             </p>

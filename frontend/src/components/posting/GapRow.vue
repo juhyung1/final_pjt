@@ -14,7 +14,7 @@ interface Props {
 }
 
 const { item, kind, jobRoleId } = defineProps<Props>()
-defineEmits<{ (e: 'fill'): void }>()
+defineEmits<{ (e: 'fill', item: GapItem): void }>()
 
 // "이 역량이 필요한 공고 보기": 공고 검색(S-19)에 직무 + 그 역량(competencyId)을 넘긴다.
 // 공백 분석의 건수가 마감 공고를 포함하므로 includeExpired 도 켜서 두 화면의 건수가 맞게 한다.
@@ -59,7 +59,7 @@ const percent = computed(() => Math.max(0, Math.min(100, item.ratio ?? 0)))
         <BaseButton variant="secondary" size="sm" :to="postingsTo"
           >이 역량이 필요한 공고</BaseButton
         >
-        <BaseButton size="sm" @click="$emit('fill')">이 역량 채우기</BaseButton>
+        <BaseButton size="sm" @click="$emit('fill', item)">이 역량 채우기</BaseButton>
       </template>
       <template v-else-if="item.experienceIds.length">
         <span class="text-xs text-text-muted">내 기록 {{ item.experienceIds.length }}건</span>

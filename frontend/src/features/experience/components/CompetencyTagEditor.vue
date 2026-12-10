@@ -14,18 +14,27 @@ import CompetencyTagRow from './CompetencyTagRow.vue'
 // S-07 역량 태그 영역: 검색해서 추가하고, 고른 태그마다 수준을 정한다. "AI 역량 추천 받기"는 저장된 기록을 서버가 읽어 칩 최대 3개를 제안한다.
 interface Props {
   error?: string
+  jobRoleId?: number | string | null
   experienceId?: number | null // 저장된 기록의 id. 새로 쓰는 중이면 없어서 AI 추천을 받을 수 없다
 }
 
-const { error = '', experienceId = null } = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { error: '', experienceId: null, jobRoleId: null })
 const tags = defineModel<CompetencyTag[]>({ required: true })
 const emit = defineEmits<{ (e: 'change'): void }>()
 
-const { search, searching, searchError, availableSuggestions, fetchSuggestions } =
-  useCompetencySearch(tags)
+const {
+  search,
+  searching,
+  searchError,
+  roleError,
+  roleIds,
+  availableSuggestions,
+  fetchSuggestions,
+  fetchRoleCompetencies,
+} = useCompetencySearch(tags, () => props.jobRoleId)
 const searchWrap = ref<HTMLElement | null>(null)
 const ai = useAiCompetencySuggestions(
-  () => experienceId,
+  () => props.experienceId,
   (id) => tags.value.some((t) => t.competencyId === id),
   applyConfirmed,
 )
@@ -83,7 +92,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
           type="search"
           enterkeyhint="search"
           aria-label="역량 검색"
-          placeholder="역량 검색 (예: REST API)"
+          placeholder="역량 검색 (예: 서버, 테스트, 화면)"
           autocomplete="off"
           @keydown.enter.prevent="addFirstSuggestion"
         />
@@ -93,13 +102,13 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
         variant="secondary"
         :loading="ai.isBusy.value"
         loading-text="추천 중…"
-        :disabled="experienceId === null"
+        :disabled="props.experienceId === null"
         @click="ai.request"
       >
         AI 역량 추천 받기
       </BaseButton>
     </div>
-    <p v-if="experienceId === null" class="text-xs text-ink-muted">
+    <p v-if="props.experienceId === null" class="text-xs text-ink-muted">
       AI 역량 추천은 저장한 기록에서 받을 수 있어요. 먼저 저장해 주세요.
     </p>
     <p v-else class="text-xs text-ink-muted">
@@ -135,7 +144,11 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
         다시 시도
       </BaseButton>
     </p>
-    <template v-else-if="search.trim()">
+    <template v-else>
+      <p v-if="roleError" class="text-xs text-ink-muted">
+        직무 관련 역량을 불러오지 못했어요. 전체 역량에서 선택할 수 있어요.
+        <button type="button" class="underline" @click="fetchRoleCompetencies">다시 시도</button>
+      </p>
       <p v-if="searching && !availableSuggestions.length" class="text-xs text-ink-muted">
         <BaseSpinner size="sm" /> 불러오는 중이에요.
       </p>
@@ -149,7 +162,8 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
             class="min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 text-label text-ink-soft transition-colors duration-fast ease-out-soft hover:border-primary-600 hover:bg-primary-50"
             @click="addTag(c)"
           >
-            + {{ c.name }}
+            + {{ c.name
+            }}<span v-if="roleIds.has(c.id)" class="ml-1 text-primary-600"> · 직무 관련</span>
           </button>
         </li>
       </ul>

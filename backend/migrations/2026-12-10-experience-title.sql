@@ -1,0 +1,1 @@
+ALTER TABLE experience ADD COLUMN title VARCHAR(100) NULL;

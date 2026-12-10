@@ -3,7 +3,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { getGap } from '@/api/postings'
 import type { ApiError } from '@/types/api'
-import type { Gap } from '@/types/posting'
+import type { Gap, GapItem } from '@/types/posting'
+import { proposalQuery } from '@/utils/proposalQuery'
 
 /**
  * S-22 경험 공백 분석의 상태. GET /postings/gap?jobRoleId= 로 이 직무 공고(마감 포함)가 요구하는 역량을
@@ -55,9 +56,13 @@ export function useJobGap() {
 
   const isEmpty = computed(() => gap.value !== null && gap.value.postingCount === 0)
 
-  // "이 역량 채우기": 실험 제안(S-12)에는 직무만 넘긴다. 역량을 넘기는 방법은 아직 정해지지 않았다.
-  function fill() {
-    router.push({ name: 'ExperimentProposal', query: { jobRoleId: id.value } })
+  // "이 역량 채우기": 실험 제안(S-12)에 직무와, 화면에 보여 줄 역량(competencyId·competencyName)을 넘긴다.
+  // 제안 요청 API 는 직무만 받으므로 역량은 힌트일 뿐이다(utils/proposalQuery.ts).
+  function fill(item: GapItem) {
+    router.push({
+      name: 'ExperimentProposal',
+      query: proposalQuery(id.value, { id: item.competencyId, name: item.name }),
+    })
   }
 
   return { id, gap, loading, error, isEmpty, load, fill }

@@ -72,7 +72,8 @@ const percent = computed(() =>
       <p class="text-label text-ink-soft">아직 진행 중인 실험이 없어요.</p>
       <div>
         <BaseButton variant="secondary" :to="{ name: 'ExperimentProposal' }"
-          >AI 제안 받기</BaseButton
+          
+          >실험 제안으로</BaseButton
         >
       </div>
     </template>

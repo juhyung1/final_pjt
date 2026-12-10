@@ -24,11 +24,17 @@ public final class HomeDtos {
 	public record HomeExperiment(long id, String task, String status, String jobRoleName, int budgetMinutes) {
 	}
 
-	public record SavedPostingRow(long postingId, String title, String company, LocalDate expiresAt) {
+	public record SavedPostingRow(long postingId, String title, String company, LocalDate expiresAt,
+			String applicationStatus, String applicationMemo) {
 	}
 
-	/** 저장 공고. 제목·회사·마감일은 스크랩 목록(GET /api/scraps)처럼 저장할 때의 스냅샷이다. */
-	public record SavedPosting(long postingId, String title, String company, LocalDate expiresAt, boolean expired) {
+	/**
+	 * 저장 공고. 제목·회사·마감일은 스크랩 목록(GET /api/scraps)처럼 저장할 때의 스냅샷이다.
+	 * applicationStatus·applicationMemo 는 내 공고 관리(지원 상태)에 이 공고가 있을 때만 채우고, 없으면 둘 다 null 이다.
+	 * 표시만 하며 수정은 내 공고 관리(application API)에서 한다.
+	 */
+	public record SavedPosting(long postingId, String title, String company, LocalDate expiresAt, boolean expired,
+			String applicationStatus, String applicationMemo) {
 	}
 
 	public record HomeResponse(List<Notice> notices, List<RecentExperience> recentExperiences,
