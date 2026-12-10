@@ -71,21 +71,26 @@ docker compose --env-file deploy/.env -f compose.production.yml up -d --no-build
 # 원인을 해결한 뒤 sudo systemctl start fitroute-update.timer
 ```
 
-## DB 스키마를 바꾸는 배포 (자동 반영되지 않음)
+## DB 스키마를 바꾸는 배포 (자동 반영)
 
-`schema.sql`과 시드 SQL은 MySQL 볼륨이 비어 있을 때 최초 한 번만 실행된다. 이미지를 새로 올려도 운영 DB의 테이블은 바뀌지 않는다. 마이그레이션 도구는 도입하지 않았고(데이터 구조 변경이라 팀 합의 필요), 스키마가 바뀌는 PR은 이렇게 한다.
+`backend/migrations/YYYY-MM-DD-이름.sql` 파일은 배포할 때 서버가 자동으로 한 번씩 실행한다. 규칙은 [backend/migrations/README.md](../../backend/migrations/README.md)에 있다.
 
-1. PR에 운영 DB용 변경 SQL(ALTER 등)을 따로 쓰고, 이전 앱과 호환되는지 적는다.
-2. 배포 직전에 수동 백업을 한다.
-   ```bash
-   cd /home/ubuntu/fitroute
-   docker compose --env-file deploy/.env -f compose.production.yml exec -T mysql \
-     sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --routines --triggers jobslab' \
-     | gzip > ~/fitroute-backups/manual-$(date +%Y%m%d-%H%M%S).sql.gz
-   ```
-3. 변경 SQL을 서버에서 직접 적용한 뒤 이미지를 올린다(순서는 PR 설명에 맞춘다).
+흐름: 새 이미지 감지 → **DB 백업** → `migrate.sh`가 이미지의 `/app/migrations`에서 아직 적용하지 않은 파일을 이름 순서로 실행(`schema_migrations` 표에 기록) → 앱 교체 → 헬스체크.
 
-백업에서 복원하는 절차(`gunzip | mysql`)는 아직 실제로 해 보지 않았다. 복원 연습은 새 임시 VM이나 별도 Compose 프로젝트에서 먼저 해야 한다.
+- 마이그레이션이 실패하면 앱은 **교체하지 않고** 현재 버전이 그대로 돈다. 실패한 이미지는 기록해 3분마다 재시도하지 않는다. 새 이미지가 오면 다시 시도한다. 로그(`/var/log/fitroute-update.log`)에 실패한 파일 이름과 백업 위치가 남는다.
+- MySQL의 DDL(ALTER·CREATE)은 되돌릴 수 없어 파일 하나가 중간에 실패하면 일부만 적용된 채 멈출 수 있다. 그때는 백업으로 사람이 복구한다(복원 절차는 아직 실제로 해 보지 않았다).
+- 앱을 롤백해도 스키마는 되돌리지 않는다. 그래서 마이그레이션은 "칸·표 추가"처럼 옛 앱도 동작하는 변경으로 쓴다. 칸 삭제·이름 변경은 두 번에 나눠(먼저 새 칸 추가, 앱이 안 쓰게 된 뒤 삭제) 배포한다.
+- **첫 설치 때 한 번**: `deploy/.env`에 `MIGRATION_BASELINE=<이미 반영된 마지막 파일 이름>`을 적는다. 그 파일까지는 "이미 적용됨"으로만 기록하고 실행하지 않는다. (빈 DB는 `schema.sql`로 만들어져 그 시점까지의 파일이 이미 들어 있다.) `schema_migrations` 표가 생긴 뒤에는 쓰이지 않는다.
+- 실행 순서는 이름 순서이고, 선행 관계는 파일 맨 위 `-- depends-on:` 헤더로 정한다. 기준선 기록은 한 트랜잭션으로 넣고 완료 표지 행(`__initialized__`)을 남긴다. 표지 없이 기록만 일부 있으면 자동으로 이어 가지 않고 멈춘다. 적용 기록을 읽지 못해도 멈춘다.
+- 시드 데이터(`data/seed`)는 자동으로 다시 넣지 않는다. 시드를 바꿔야 하면 데이터 변경 SQL을 마이그레이션 파일로 만든다.
+- 로컬 검증: `bash deploy/oci/tests/migrate.test.sh` (docker 필요. 실제 MySQL 8.4에서 13개 시나리오를 돌린다.)
+- 수동 백업이 필요하면:
+  ```bash
+  cd /home/ubuntu/fitroute
+  docker compose --env-file deploy/.env -f compose.production.yml exec -T mysql \
+    sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --routines --triggers jobslab' \
+    | gzip > ~/fitroute-backups/manual-$(date +%Y%m%d-%H%M%S).sql.gz
+  ```
 
 ## 한계
 
