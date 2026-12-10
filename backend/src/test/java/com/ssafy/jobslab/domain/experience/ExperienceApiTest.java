@@ -68,6 +68,43 @@ class ExperienceApiTest {
         mvc.perform(get("/api/analyses/{id}",analysisId)).andExpect(jsonPath("$.status").value("INVALIDATED"));
         mvc.perform(get("/api/experiences/{id}",id)).andExpect(status().isNotFound());
     }
+    long analysis(String start, String end) throws Exception {
+        var response = mvc.perform(post("/api/analyses").with(this::csrf).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"periodStart\":\"" + start + "\",\"periodEnd\":\"" + end + "\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse();
+        return json.readTree(response.getContentAsString()).get("id").asLong();
+    }
+    String stored(long analysisId) { return db.queryForObject("SELECT status FROM analysis_snapshot WHERE id=?", String.class, analysisId); }
+    void markCurrent(long analysisId) { db.update("UPDATE analysis_snapshot SET status='CURRENT' WHERE id=?", analysisId); }
+    @Test void 경험을_추가_수정_삭제하면_날짜를_포함하는_분석이_STALE로_표시된다() throws Exception {
+        // 분석은 근거가 하나라도 있어야 만들어지므로 두 기간에 미리 경험을 하나씩 둔다
+        for (String date : new String[]{"2026-11-03", "2026-11-20"}) {
+            db.update("INSERT INTO experience (user_id,done_date,type,task) VALUES (?,?,'SELF','기존')", user, date);
+            long seeded = db.queryForObject("SELECT MAX(id) FROM experience", Long.class);
+            db.update("INSERT INTO experience_competency (experience_id,competency_id,level) VALUES (?,1,2)", seeded);
+            db.update("INSERT INTO checkin (user_id,experience_id,reason,done_date) VALUES (?,?,'OTHER',?)", user, seeded, date);
+        }
+        long inRange = analysis("2026-11-01", "2026-11-14");
+        long outOfRange = analysis("2026-11-15", "2026-11-28");
+        org.assertj.core.api.Assertions.assertThat(stored(inRange)).isEqualTo("CURRENT");
+        // 추가: 체크인 없이 경험만 더해도 STALE
+        long id = create();
+        org.assertj.core.api.Assertions.assertThat(stored(inRange)).isEqualTo("STALE");
+        org.assertj.core.api.Assertions.assertThat(stored(outOfRange)).isEqualTo("CURRENT");
+        sqlSession.clearCache();
+        mvc.perform(get("/api/analyses/{id}", inRange)).andExpect(jsonPath("$.status").value("STALE"));
+        // 수정: 날짜를 다른 기간으로 옮기면 옛 날짜의 분석과 새 날짜의 분석이 모두 STALE
+        markCurrent(inRange);
+        mvc.perform(patch("/api/experiences/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON)
+            .content(BODY.replace("2026-11-02", "2026-11-22"))).andExpect(status().isOk());
+        org.assertj.core.api.Assertions.assertThat(stored(inRange)).isEqualTo("STALE");
+        org.assertj.core.api.Assertions.assertThat(stored(outOfRange)).isEqualTo("STALE");
+        // 삭제: 그 날짜를 포함하는 분석이 STALE
+        markCurrent(inRange); markCurrent(outOfRange);
+        mvc.perform(delete("/api/experiences/{id}", id).with(this::csrf)).andExpect(status().isNoContent());
+        org.assertj.core.api.Assertions.assertThat(stored(inRange)).isEqualTo("CURRENT");
+        org.assertj.core.api.Assertions.assertThat(stored(outOfRange)).isEqualTo("STALE");
+    }
     @Test void 유효하지_않은_태그는_저장하지_않는다() throws Exception {
         for (String tags : new String[]{"[]", "[{\"competencyId\":1,\"level\":3}]", "[{\"competencyId\":999999,\"level\":1}]", "[{\"competencyId\":1,\"level\":1},{\"competencyId\":1,\"level\":2}]"}) {
             String body = "{\"doneDate\":\"2026-11-02\",\"type\":\"PROJECT\",\"task\":\"API\",\"competencies\":" + tags + "}";

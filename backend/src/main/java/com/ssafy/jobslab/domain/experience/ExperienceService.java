@@ -49,6 +49,7 @@ public class ExperienceService {
         }, key);
         long id = key.getKey().longValue();
         saveTags(id, request.competencies());
+        markStale(userId, request.doneDate());
         return id;
     }
 
@@ -88,18 +89,20 @@ public class ExperienceService {
     @Transactional
     public Experience update(long userId, long id, Request request) {
         inputLock.lock(userId);
-        lockOwned(userId, id); validate(request);
+        LocalDate oldDate = lockOwned(userId, id); validate(request);
         db.update("UPDATE experience SET done_date = ?, type = ?, task = ?, output_link = ?, revision = revision + 1 WHERE id = ? AND user_id = ?",
                 request.doneDate(), request.type(), request.task(), request.outputLink(), id, userId);
         db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);
         saveTags(id, request.competencies());
+        markStale(userId, oldDate);
+        markStale(userId, request.doneDate());
         return get(userId, id);
     }
 
     @Transactional
     public void delete(long userId, long id) {
         inputLock.lock(userId);
-        lockOwned(userId, id);
+        LocalDate doneDate = lockOwned(userId, id);
         db.update("DELETE FROM evidence_link WHERE experience_id = ?", id);
         db.update("DELETE FROM peer_feedback WHERE experience_id = ?", id);
         db.update("DELETE FROM team_share WHERE experience_id = ?", id);
@@ -113,10 +116,19 @@ public class ExperienceService {
         db.update("UPDATE ai_job SET experience_id = NULL, updated_at = updated_at WHERE feature = 'SKILL_TAG' AND experience_id = ?", id);
         db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);
         db.update("DELETE FROM experience WHERE id = ? AND user_id = ?", id, userId);
+        markStale(userId, doneDate);
     }
 
-    private void lockOwned(long userId, long id) {
-        if (db.queryForList("SELECT id FROM experience WHERE id = ? AND user_id = ? FOR UPDATE", Long.class, id, userId).isEmpty()) throw notFound();
+    /** 경험을 잠그고 그 날짜를 돌려준다. 없거나 남의 것이면 404. */
+    private LocalDate lockOwned(long userId, long id) {
+        List<LocalDate> rows = db.query("SELECT done_date FROM experience WHERE id = ? AND user_id = ? FOR UPDATE",
+                (rs, n) -> rs.getObject(1, LocalDate.class), id, userId);
+        if (rows.isEmpty()) throw notFound();
+        return rows.getFirst();
+    }
+    /** 경험이 바뀌면 그 날짜를 포함하는 CURRENT 분석을 STALE 로 표시한다 (CheckinService.markStale 과 같다). */
+    private void markStale(long userId, LocalDate date) {
+        db.update("UPDATE analysis_snapshot SET status='STALE' WHERE user_id=? AND status='CURRENT' AND ? BETWEEN period_start AND period_end", userId, date);
     }
     private void saveTags(long id, List<TagInput> tags) {
         for (TagInput tag : tags) db.update("INSERT INTO experience_competency (experience_id, competency_id, level) VALUES (?, ?, ?)", id, tag.competencyId(), tag.level());

@@ -76,9 +76,16 @@ public class RetroPrompt {
 		return e;
 	}
 
-	/** 실행 때: 작업의 분석(회고 때 만든 재분석)으로 실험을 다시 찾는다. 실험을 지웠으면 404. */
-	public Input build(long userId, long afterSnapshotId) {
-		RetroExperimentRow e = aiJobMapper.findRetroExperiment(userId, null, afterSnapshotId)
+	/**
+	 * 실행 때: 작업이 가리키는 실험을 다시 찾는다. 실험을 지웠으면 404.
+	 * 작업의 experimentId 로 찾는다. '후' 분석을 다시 만들면 실험의 afterSnapshotId 가 바뀌어 분석으로는 못 찾는다.
+	 * experimentId 가 없는 옛 작업만 분석(회고 때 만든 재분석)으로 찾는다.
+	 * 분석 근거는 어느 쪽이든 작업이 요청 때 가리킨 afterSnapshotId 를 그대로 쓴다.
+	 */
+	public Input build(long userId, Long experimentId, long afterSnapshotId) {
+		RetroExperimentRow e = (experimentId != null
+				? aiJobMapper.findRetroExperiment(userId, experimentId, null)
+				: aiJobMapper.findRetroExperiment(userId, null, afterSnapshotId))
 				.filter(x -> x.retroId() != null)
 				.orElseThrow(() -> ApiException.notFound("EXPERIMENT_NOT_FOUND", "실험을 찾을 수 없어요."));
 		java.util.Set<String> allowed = new java.util.LinkedHashSet<>();
