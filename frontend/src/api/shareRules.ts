@@ -39,6 +39,8 @@ export const LOST_LINK_GUIDE =
 /** 공유 만들기 모달에서 멘토에게 무엇이 보이는지 */
 export const VISIBLE_TO_MENTOR =
   '멘토에게는 직무 이름, 분석 기간, 두 점수, 4분면(또는 근거 부족 이유), 근거 개수만 보여요. AI 브리핑, 체크인 메모, 결과물 링크, 실명, 아이디는 보이지 않아요.'
+/** 공유 화면 맨 아래 서비스 소개. 링크를 받은 사람이 서비스가 무엇인지 알 수 있게 한다. */
+export const SERVICE_INTRO = 'fitroute는 내 경험 기록으로 IT 직무를 직접 해 보며 고르는 서비스예요.'
 export const RANKING_NOTE = '직무를 고르기 위한 참고 값이에요. 직무 사이의 순위는 아니에요.'
 export const RENEW_CONFIRM = '이전 링크는 바로 닫혀요. 새 링크를 만들까요?'
 
@@ -163,14 +165,42 @@ export function shareBlockReason(analysis: ShareableAnalysis | null | undefined)
   return ''
 }
 
-/** 공유할 직무의 처음 선택값: 보던 직무가 이 분석에 있으면 그것, 없으면 첫 직무. 직무가 없으면 null. */
+/**
+ * 공유할 직무의 처음 선택값. 근거가 없는 직무("근거 부족")는 공유해 봐야 점수가 없는 빈 화면이라 되도록 피한다.
+ * 1) 보던 직무가 이 분석에 있고 근거가 있으면 그것, 2) 근거가 있는 직무 중 근거(evidenceCount)가 가장 많은 것(같으면 앞쪽),
+ * 3) 근거 있는 직무가 하나도 없으면 보던 직무, 그것도 없으면 첫 직무. 직무가 없으면 null.
+ */
 export function defaultShareRoleId(
   analysis: ShareableAnalysis | null | undefined,
   preferredId: number | null = null,
 ): number | null {
   const scores = analysis?.scores ?? []
-  if (preferredId !== null && scores.some((s) => s.jobRoleId === preferredId)) return preferredId
-  return scores[0]?.jobRoleId ?? null
+  const preferred =
+    preferredId === null ? undefined : scores.find((s) => s.jobRoleId === preferredId)
+  if (preferred && !preferred.holdReason) return preferred.jobRoleId
+  let best: (typeof scores)[number] | undefined
+  for (const score of scores) {
+    if (score.holdReason) continue
+    if (!best || (score.evidenceCount ?? 0) > (best.evidenceCount ?? 0)) best = score
+  }
+  if (best) return best.jobRoleId
+  return preferred?.jobRoleId ?? scores[0]?.jobRoleId ?? null
+}
+
+/** 고른 직무가 근거 부족이면 알려 줄 문구(없으면 빈 문자열). 만들 수는 있지만 멘토 화면에는 점수 없이 이유만 보인다. */
+export function shareRoleNotice(
+  score: Pick<ShareRoleScore, 'holdReason'> | null | undefined,
+): string {
+  return score?.holdReason
+    ? '이 직무는 근거가 부족해 멘토에게 점수 없이 "근거 부족"이라는 이유만 보여요. 점수를 보여 주려면 근거가 있는 직무를 골라 주세요.'
+    : ''
+}
+
+/** "근거가 된 경험도 보여 주기" 아래 설명. 지금 선택에 따라 멘토 화면에 무엇이 보이는지 한 줄로 적는다. */
+export function shareScopeHint(includeExperiences: boolean): string {
+  return includeExperiences
+    ? '켜져 있어요. 멘토 화면에 점수와 함께 근거가 된 경험의 날짜·종류·한 일·역량 태그가 보여요.'
+    : '꺼져 있어요. 멘토 화면에는 점수만 보이고 경험은 보이지 않아요.'
 }
 
 /** 직무 선택지 문구. 보류인 직무는 점수가 없다고 알려 준다. */
@@ -195,12 +225,12 @@ export function buildShareRequest({
   }
 }
 
-/** 공유 목록 한 줄의 "무엇을 공개했나" 문구들. 직무·점수는 항상 공개라서 선택한 것만 적는다. */
+/** 공유 목록 한 줄의 "무엇을 공개했나" 문구들: 범위(점수만 / 점수 + 근거 경험)와 닉네임. */
 export function shareFlagLabels(
   item: Pick<ShareItem, 'includeExperiences' | 'showNickname'>,
 ): string[] {
   const labels: string[] = []
-  if (item.includeExperiences) labels.push('근거 경험 공개')
+  labels.push(item.includeExperiences ? '점수 + 근거 경험' : '점수만')
   labels.push(item.showNickname ? '닉네임 공개' : '익명')
   return labels
 }

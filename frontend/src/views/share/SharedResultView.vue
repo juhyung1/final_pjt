@@ -5,7 +5,7 @@ import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import SharedExperienceList from '@/features/share/components/SharedExperienceList.vue'
 import SharedScoreCard from '@/features/share/components/SharedScoreCard.vue'
 import { useSharedResult } from '@/features/share/composables/useSharedResult'
-import { RANKING_NOTE, dateTimeText } from '@/api/shares'
+import { RANKING_NOTE, SERVICE_INTRO, dateTimeText } from '@/api/shares'
 
 // S-32 공유 결과 보기 (JL15, 공개). 로그인 없이 링크(/shared/토큰)로 연다. 읽기 전용이다.
 // 화면에는 주인이 허용한 값만 온다: 직무·기간·두 점수·4분면(또는 보류 이유)·근거 개수, 주인이 켰다면 근거 경험.
@@ -24,6 +24,7 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
         <h1 class="font-heading text-title-sm font-bold text-ink">공유 링크</h1>
         <p class="text-body-md text-ink-muted" role="alert">{{ failure.message }}</p>
         <BaseButton v-if="failure.retry" variant="secondary" @click="load">다시 시도</BaseButton>
+        <BaseButton :to="{ name: 'Home' }" variant="secondary">처음으로</BaseButton>
       </div>
     </BaseCard>
 
@@ -47,7 +48,8 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
         class="rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600"
         role="status"
       >
-        작성 뒤 기록이 바뀌었어요. 지금 값과 다를 수 있어요.
+        링크를 만든 뒤 주인이 기록을 더 남겼어요. 아래는 링크를 만들 때의 분석이라 지금 값과 다를 수
+        있어요.
       </p>
 
       <SharedScoreCard :result="result" :is-hold="isHold" :quadrant="quadrant" />
@@ -57,6 +59,16 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
       <p class="text-sm text-ink-muted">
         이 링크는 {{ dateTimeText(result.expiresAt) }}까지 볼 수 있어요.
       </p>
+
+      <aside
+        class="flex flex-col gap-2 rounded-row bg-surface-soft px-4 py-4"
+        aria-label="서비스 소개"
+      >
+        <p class="text-sm text-ink">{{ SERVICE_INTRO }}</p>
+        <BaseButton :to="{ name: 'Home' }" variant="secondary" size="sm" class="self-start">
+          나도 해 보기
+        </BaseButton>
+      </aside>
     </template>
   </div>
 </template>

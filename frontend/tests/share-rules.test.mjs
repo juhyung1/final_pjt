@@ -27,6 +27,9 @@ import {
   shareFlagLabels,
   shareLimitReached,
   shareRoleLabel,
+  shareRoleNotice,
+  shareScopeHint,
+  SERVICE_INTRO,
   shareStatusOf,
   sharedErrorView,
   sharedScoreKind,
@@ -202,9 +205,12 @@ test('요청 본문은 숫자·불리언으로 맞추고 체크박스는 꺼 둔
 })
 
 test('목록 한 줄: 무엇을 공개했는지와 가능한 동작', () => {
-  assert.deepEqual(shareFlagLabels({ includeExperiences: false, showNickname: false }), ['익명'])
+  assert.deepEqual(shareFlagLabels({ includeExperiences: false, showNickname: false }), [
+    '점수만',
+    '익명',
+  ])
   assert.deepEqual(shareFlagLabels({ includeExperiences: true, showNickname: true }), [
-    '근거 경험 공개',
+    '점수 + 근거 경험',
     '닉네임 공개',
   ])
   assert.deepEqual(shareActions({ status: 'OPEN' }), { canRevoke: true, canRenew: true })
@@ -285,4 +291,38 @@ test('목록 응답: 서버의 openCount 를 그대로 쓰고 항목은 기본�
   assert.equal(normalizeShareList({ content: [], openCount: 'x' }).openCount, null)
   assert.equal(normalizeShareList({}).content.length, 0)
   assert.equal(normalizeShareItem({ id: 1 }).status, 'OPEN')
+})
+
+test('처음 고르는 직무: 근거가 있는 직무를 우선하고 근거 부족 직무는 피한다', () => {
+  const analysis = {
+    scores: [
+      { jobRoleId: 1, jobRoleName: '백엔드', holdReason: 'NO_EVIDENCE', evidenceCount: 0 },
+      { jobRoleId: 2, jobRoleName: 'QA', holdReason: null, evidenceCount: 3 },
+      { jobRoleId: 3, jobRoleName: '프론트엔드', holdReason: null, evidenceCount: 5 },
+      { jobRoleId: 4, jobRoleName: '데이터', holdReason: null, evidenceCount: 5 },
+    ],
+  }
+  // 보던 직무가 근거 부족이면 보던 직무를 따르지 않는다. 근거가 가장 많은 직무(같으면 앞쪽)를 고른다
+  assert.equal(defaultShareRoleId(analysis, 1), 3)
+  assert.equal(defaultShareRoleId(analysis, null), 3)
+  // 보던 직무에 근거가 있으면 그것을 따른다
+  assert.equal(defaultShareRoleId(analysis, 2), 2)
+  // 근거 있는 직무가 하나도 없으면 보던 직무, 없으면 첫 직무
+  const allHold = {
+    scores: [
+      { jobRoleId: 7, holdReason: 'NO_EVIDENCE' },
+      { jobRoleId: 8, holdReason: 'NO_EVIDENCE' },
+    ],
+  }
+  assert.equal(defaultShareRoleId(allHold, 8), 8)
+  assert.equal(defaultShareRoleId(allHold, null), 7)
+})
+
+test('근거 부족 직무를 고르면 멘토에게 무엇이 보이는지 알리고, 근거 경험 선택은 한 줄로 설명한다', () => {
+  assert.match(shareRoleNotice({ holdReason: 'NO_EVIDENCE' }), /근거 부족/)
+  assert.equal(shareRoleNotice({ holdReason: null }), '')
+  assert.equal(shareRoleNotice(undefined), '')
+  assert.match(shareScopeHint(false), /점수만 보이고 경험은 보이지 않아요/)
+  assert.match(shareScopeHint(true), /근거가 된 경험/)
+  assert.match(SERVICE_INTRO, /fitroute/)
 })
