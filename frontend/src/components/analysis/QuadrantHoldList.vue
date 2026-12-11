@@ -15,13 +15,17 @@ defineEmits<{ (e: 'select', jobRoleId: number): void }>()
 </script>
 
 <template>
-  <ul v-if="held.length" class="m-0 flex list-none flex-col gap-2 p-0" aria-label="근거가 부족한 직무">
+  <ul
+    v-if="held.length"
+    class="m-0 flex list-none flex-col gap-2 p-0"
+    aria-label="근거가 부족한 직무"
+  >
     <li v-for="score in held" :key="score.jobRoleId">
       <button
         type="button"
         :class="
           cn(
-            'flex w-full cursor-pointer items-center gap-2.5 rounded-md border border-line bg-surface-soft p-3 text-left font-body',
+            'flex w-full cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border border-line bg-surface-soft p-3 text-left font-body md:flex-nowrap md:gap-y-0',
             score.jobRoleId === selectedId && 'border-primary-600',
           )
         "
@@ -31,7 +35,8 @@ defineEmits<{ (e: 'select', jobRoleId: number): void }>()
         <span class="size-3 shrink-0 rounded-full bg-dot-hold" aria-hidden="true"></span>
         <span class="text-label font-semibold text-ink-soft">{{ score.jobRoleName }}</span>
         <BaseChip tone="neutral">근거 부족</BaseChip>
-        <span class="min-w-0 flex-1 text-xs text-ink-soft">
+        <!-- 좁은 화면에서는 설명을 다음 줄 전체 폭에 둬서 좁은 열에 눌리지 않게 한다. -->
+        <span class="min-w-0 basis-full pl-5.5 text-xs text-ink-soft md:flex-1 md:basis-0 md:pl-0">
           {{ holdReasonText(score.holdReason) }}
         </span>
       </button>
