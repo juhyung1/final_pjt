@@ -8,6 +8,7 @@ import {
   HOOK_HINT,
   HOOK_LEAD,
   HOOK_LINES,
+  HOOK_SUB,
   HOOK_VH,
   finaleCta,
   finaleDissolve,
@@ -231,4 +232,18 @@ test('일회성 표시가 없다: 최댓값 보존·관찰 중단 코드가 남�
 test('입자 분해 글자: 동작 줄이기에서는 dissolve 를 읽지 않고 항상 완성된 글자를 그린다', () => {
   const src = read('../src/features/welcome/composables/useParticleWord.ts')
   assert.match(src, /reduced \? 0 :/)
+})
+
+test('첫 화면 부제는 질문과 함께 보이고 함께 사라지며, 히어로 문구는 "가장 잘 맞는"을 단정하지 않는다', () => {
+  assert.equal(hookLine(0, HOOK_SUB).alpha, 1)
+  assert.equal(hookLine(1, HOOK_SUB).alpha, 0)
+  const hook = read('../src/features/welcome/closing/HookLines.vue')
+  assert.match(hook, /공공데이터\(NCS\)와 생성형 AI/)
+  const hero = read('../src/features/welcome/components/WelcomeHero.vue')
+  assert.ok(!hero.includes('가장 잘 맞는'))
+  assert.ok(!hero.includes('제안합니다'))
+  assert.match(hero, /이유와 함께/)
+  const finale = read('../src/features/welcome/closing/ParticleFinale.vue')
+  assert.match(finale, /한국고용정보원 NCS/)
+  assert.match(finale, /AI는 설명만 해요/)
 })
