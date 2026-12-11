@@ -137,3 +137,13 @@ test('커뮤니티는 펼침 없이 게시판으로 바로 가는 메뉴 링크�
   }
   assert.equal(isMenuActive(community, '/communityx'), false)
 })
+
+test('빈 목록 문구: 글이 아직 없으면 첫 글을 유도하고, 조건을 걸었으면 조건을 바꾸게 한다', async () => {
+  const { communityEmptyCopy } = await import('../src/features/community/communityEmpty.ts')
+  const none = communityEmptyCopy(false)
+  assert.match(none.title, /첫 글을 남겨 보세요/)
+  assert.doesNotMatch(none.message, /다른 조건/)
+  const filtered = communityEmptyCopy(true)
+  assert.match(filtered.title, /조건에 맞는 글이 없어요/)
+  assert.match(filtered.message, /다른 조건/)
+})
