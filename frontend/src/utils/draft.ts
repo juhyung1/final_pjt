@@ -40,27 +40,24 @@ export function shouldRestoreDraft<T>(
 }
 
 /**
- * 화면을 떠나기 전 "나갈까요?" 확인창이 쓰는 상태. 막을 때 가려던 곳(to)을 기억했다가, 확인하면 그곳으로 한 번 통과시킨다.
- * check: 막아야 하면 true(지금 값이 처음 값과 다르고 이미 확인한 것이 아닐 때). allow: 확인했다 → 기억한 곳을 돌려주고 한 번 통과시킨다.
+ * 화면을 떠나기 전 "나갈까요?" 확인창이 쓰는 대기 상태. 막은 이동을 끝내지 않고 붙들어 두는 약속(Promise)을 만든다.
+ * wait: 라우터 가드가 돌려줄 약속. 확인창의 답이 오면 true(나간다)·false(머문다)로 끝난다. 이전에 기다리던 것이 있으면 false 로 끝낸다.
+ * settle: 확인창의 답을 알린다. 기다리는 것이 없으면 아무 일도 하지 않는다(확인 뒤 창이 닫히며 한 번 더 불려도 안전하다).
+ * 이동을 새로 push 하지 않고 원래 이동을 그대로 이어 가므로, 브라우저 뒤로 가기·router.back() 이 기록을 늘리지 않는다.
  */
-export function createLeaveGate<T>() {
-  let target: T | null = null
-  let allowed = false
+export function createLeaveDecision() {
+  let resolve: ((leave: boolean) => void) | null = null
   return {
-    check(dirty: boolean, to: T): boolean {
-      if (allowed || !dirty) return false
-      target = to
-      return true
+    wait(): Promise<boolean> {
+      resolve?.(false)
+      return new Promise<boolean>((done) => {
+        resolve = done
+      })
     },
-    allow(): T | null {
-      const to = target
-      target = null
-      if (to !== null) allowed = true
-      return to
-    },
-    reset() {
-      allowed = false
-      target = null
+    settle(leave: boolean): void {
+      const done = resolve
+      resolve = null
+      done?.(leave)
     },
   }
 }

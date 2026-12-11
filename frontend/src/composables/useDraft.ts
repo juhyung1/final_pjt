@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave, useRouter, type RouteLocationNormalized } from 'vue-router'
-import { createLeaveGate, parseDraft, shouldRestoreDraft } from '@/utils/draft'
+import { onBeforeRouteLeave } from 'vue-router'
+import { createLeaveDecision, parseDraft, shouldRestoreDraft } from '@/utils/draft'
 
 const SAVE_DELAY_MS = 500
 /** 화면 안에서 다른 곳으로 가려 할 때 앱의 확인창(BaseConfirm)에 쓰는 문구. 탭을 닫을 때는 브라우저 기본 안내가 뜬다. */
@@ -133,26 +133,25 @@ export function useDraft<T>(options: Options<T>) {
     if (activeKey !== null) write(activeKey, null)
   }
 
-  const router = guard ? useRouter() : null // 확인창에서 "나가기"를 누른 뒤 가려던 곳으로 보낼 때만 쓴다
-  const leaveGate = createLeaveGate<RouteLocationNormalized>()
-  /** 확인창에서 "나가기": 가려던 곳으로 한 번 통과시킨다. 이때 onBeforeUnmount 의 flush 가 마지막 값을 임시저장한다. */
-  async function confirmLeave() {
+  // 막은 이동을 끝내지 않고 확인창의 답을 기다린다. "나가기"면 원래 이동을 그대로 이어 가서(push 로 바꾸지 않아서)
+  // 브라우저 뒤로 가기·취소 버튼(router.back)의 기록과 스크롤 위치가 그대로 지켜진다. "취소"·창 닫기는 머문다.
+  const leaveDecision = createLeaveDecision()
+  /** 확인창에서 "나가기": 막아 둔 이동을 이어 간다. 이때 onBeforeUnmount 의 flush 가 마지막 값을 임시저장한다. */
+  function confirmLeave() {
     leaveOpen.value = false
-    const to = leaveGate.allow()
-    if (to === null) return
-    try {
-      await router?.push(to)
-    } finally {
-      leaveGate.reset()
-    }
+    leaveDecision.settle(true)
   }
 
   if (guard) {
     // 작성 중에 다른 화면으로 가려 하면 막고 앱의 확인창을 연다(네이티브 confirm 대신).
-    onBeforeRouteLeave((to) => {
-      if (!leaveGate.check(isDirty.value, to)) return true
+    onBeforeRouteLeave(() => {
+      if (!isDirty.value) return true
       leaveOpen.value = true
-      return false
+      return leaveDecision.wait()
+    })
+    // 확인창이 "나가기" 없이 닫히면(취소·Esc·바깥 눌러 닫기) 이동을 취소한다. 나가기는 이미 처리돼 여기서는 아무 일도 없다.
+    watch(leaveOpen, (open) => {
+      if (!open) leaveDecision.settle(false)
     })
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (!isDirty.value) return

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
-import { createLeaveGate, draftKey, parseDraft, shouldRestoreDraft } from '../src/utils/draft.ts'
+import { createLeaveDecision, draftKey, parseDraft, shouldRestoreDraft } from '../src/utils/draft.ts'
 
 test('draftKey: 계정과 글 번호가 키에 들어간다', () => {
   assert.equal(draftKey('post', 7, 'new'), 'draft:post:7:new')
@@ -34,23 +34,39 @@ test('shouldRestoreDraft: 수정 화면은 서버 글이 더 새로우면 불러
   assert.equal(shouldRestoreDraft(draft, base, undefined), true)
 })
 
-test('createLeaveGate: 바뀐 것이 없으면 막지 않고, 바뀌었으면 막고 가려던 곳을 기억한다', () => {
-  const gate = createLeaveGate()
-  assert.equal(gate.check(false, '/a'), false)
-  assert.equal(gate.check(true, '/a'), true)
-  assert.equal(gate.check(true, '/b'), true) // 다시 시도하면 가려던 곳이 바뀐다
-  assert.equal(gate.allow(), '/b')
+test('createLeaveDecision: 확인창의 답이 막아 둔 이동의 결과가 된다', async () => {
+  const decision = createLeaveDecision()
+  const leave = decision.wait()
+  decision.settle(true)
+  assert.equal(await leave, true)
+  const stay = decision.wait()
+  decision.settle(false)
+  assert.equal(await stay, false)
 })
 
-test('createLeaveGate: 나가기를 확인하면 한 번 통과시키고, 끝나면 다시 막는다', () => {
-  const gate = createLeaveGate()
-  gate.check(true, '/a')
-  assert.equal(gate.allow(), '/a')
-  assert.equal(gate.check(true, '/a'), false) // 확인한 이동은 통과
-  gate.reset()
-  assert.equal(gate.check(true, '/c'), true)
-  assert.equal(gate.allow(), '/c')
-  assert.equal(gate.allow(), null) // 막은 곳이 없으면 통과시키지 않는다
+test('createLeaveDecision: 나가기 뒤 창이 닫히며 한 번 더 불려도 결과는 바뀌지 않는다', async () => {
+  const decision = createLeaveDecision()
+  const leave = decision.wait()
+  decision.settle(true)
+  decision.settle(false) // 창을 닫는 watch 가 부르는 경우
+  assert.equal(await leave, true)
+  decision.settle(true) // 기다리는 것이 없으면 아무 일도 없다
+})
+
+test('createLeaveDecision: 새 이동이 오면 이전에 기다리던 이동은 머문 것으로 끝낸다', async () => {
+  const decision = createLeaveDecision()
+  const first = decision.wait()
+  const second = decision.wait()
+  assert.equal(await first, false)
+  decision.settle(true)
+  assert.equal(await second, true)
+})
+
+test('useDraft: 나가기는 push 가 아니라 막아 둔 이동을 이어 가는 약속으로 처리한다', () => {
+  const draft = readFileSync(new URL('../src/composables/useDraft.ts', import.meta.url), 'utf8')
+  assert.match(draft, /return leaveDecision\.wait\(\)/)
+  assert.match(draft, /leaveDecision\.settle\(true\)/)
+  assert.doesNotMatch(draft, /router\??\.push|useRouter/)
 })
 
 test('임시저장 이탈 확인은 네이티브 confirm 이 아니라 앱 확인창(BaseConfirm)을 쓴다', () => {
