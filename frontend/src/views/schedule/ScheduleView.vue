@@ -17,12 +17,12 @@ import { dateLabel, defaultNewDate, scheduleErrorMessage } from '@/api/schedules
 
 // S-34 내 일정 · 지원 현황 (JL19·JL20, 회원 전용). 목록으로 보기: 왼쪽 다가오는 일정 + 오른쪽 지원 현황. 달력으로 보기: 마감·면접 일정 달력.
 // 일정 상태와 요청은 useSchedulePage, 지원 현황은 ApplicationListTab(useApplicationList)이 맡고 이 파일은 화면을 조립한다.
-const page = useSchedulePage()
-const { formOpen, confirmOpen } = page
 const route = useRoute()
 const router = useRouter()
 
 const isCalendar = computed(() => route.query.view === 'calendar')
+const page = useSchedulePage(isCalendar)
+const { formOpen, confirmOpen } = page
 const VIEWS = [
   { value: 'list', label: '목록으로 보기' },
   { value: 'calendar', label: '달력으로 보기' },

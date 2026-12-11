@@ -1,4 +1,4 @@
-import { computed, onMounted, reactive, ref, toRefs, watch } from 'vue'
+import { computed, onMounted, reactive, ref, toRefs, watch, type Ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { todayText } from '@/api/postings'
 import {
@@ -26,13 +26,14 @@ import { addDays } from '@/utils/calendar'
 import { useHighlightNew } from '@/composables/useHighlightNew'
 import { applyBlurError } from '@/utils/fieldValidation'
 import type { Schedule, ScheduleForm } from '@/types/schedule'
+import { NOTHING_STALE, refreshPlan, viewSwitchPlan } from '../scheduleRefresh'
 import { useScheduleChoices } from './useScheduleChoices'
 
 /**
  * S-34 내 일정 화면의 상태. 값 규칙은 api/scheduleRules.ts, 겹친 요청(달을 빨리 넘길 때·저장 직후)은 api/scheduleFlows.ts 에 있고
  * 여기서는 그 함수들을 화면 상태(reactive)에 연결한다. 일정은 이 화면에만 보여 주고 분석 점수·AI 브리핑에는 쓰지 않는다.
  */
-export function useSchedulePage() {
+export function useSchedulePage(isCalendar: Ref<boolean>) {
   const highlight = useHighlightNew()
   const today = todayText()
   const thisMonth = monthOf(today)
@@ -87,11 +88,23 @@ export function useSchedulePage() {
     showPast.value = !showPast.value
     if (showPast.value) loadPast()
   }
-  function refresh() {
-    load()
-    loadUpcoming()
-    if (showPast.value) loadPast()
+  // 저장·삭제 뒤에는 보이는 보기(달력 또는 목록) 하나만 받고, 다른 보기는 옮겨 갈 때 받는다(scheduleRefresh.ts).
+  let stale = { ...NOTHING_STALE }
+  function applyLoads(loads: { month: boolean; upcoming: boolean; past: boolean }) {
+    if (loads.month) load()
+    if (loads.upcoming) loadUpcoming()
+    if (loads.past) loadPast()
   }
+  function refresh() {
+    const plan = refreshPlan(isCalendar.value, showPast.value)
+    stale = plan.stale
+    applyLoads(plan.loads)
+  }
+  watch(isCalendar, (toCalendar) => {
+    const plan = viewSwitchPlan(toCalendar, stale, showPast.value)
+    stale = plan.stale
+    applyLoads(plan.loads)
+  })
   onMounted(() => {
     load()
     loadUpcoming()
