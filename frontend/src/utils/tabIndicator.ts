@@ -18,3 +18,31 @@ export function tabIndicatorStyle(rect: TabRect | null): Record<string, string> 
     transform: `translate(${rect.x}px, ${rect.y}px)`,
   }
 }
+
+/** getBoundingClientRect 가 돌려주는 상자 중 쓰는 값만 */
+export interface BoundsLike {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+// 소수 둘째 자리에서 내림한다. 올림·반올림하면 막대가 컨테이너 끝을 1px 넘어 가로 스크롤바가 생긴다.
+const floorPx = (value: number) => Math.floor(value * 100) / 100
+
+/**
+ * 눌린 탭의 위치·크기를 컨테이너 안쪽 기준으로 잰다. offsetLeft·offsetWidth 는 정수로 반올림돼
+ * 마지막 탭이 눌렸을 때 막대 오른쪽 끝이 컨테이너를 넘어 가로 스크롤바를 만들었다. 소수 그대로 재고 내림해 넘침을 없앤다.
+ */
+export function tabRectFromBounds(
+  tab: BoundsLike,
+  box: BoundsLike,
+  scroll: { left: number; top: number } = { left: 0, top: 0 },
+): TabRect {
+  return {
+    x: floorPx(tab.left - box.left + scroll.left),
+    y: floorPx(tab.top - box.top + scroll.top),
+    width: floorPx(tab.width),
+    height: floorPx(tab.height),
+  }
+}

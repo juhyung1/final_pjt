@@ -131,6 +131,8 @@ const classes = computed(() =>
       hasReasonSlot ? cn('flex flex-col gap-1', block ? 'items-stretch' : 'items-start') : 'contents'
     "
   >
+    <!-- 처리 중 안내는 버튼 밖 한 곳에서만 읽는다(버튼 안에 두면 이름에 섞인다). 눈에는 보이지 않는다 -->
+    <span v-if="loading && to === undefined && href === undefined" class="sr-only" role="status">{{ loadingText ?? '처리 중' }}</span>
     <RouterLink
       v-if="to !== undefined"
       v-bind="innerAttrs"
@@ -161,18 +163,13 @@ const classes = computed(() =>
       :aria-describedby="isReasonShown ? reasonId : undefined"
     >
       <span v-if="hasLayers" class="inline-grid">
-        <span
-          :class="cn(LAYER_CLASSES, (isIndicatorShown || isSuccessShown) && 'opacity-0')"
-          :aria-hidden="isIndicatorShown || isSuccessShown || undefined"
-        >
+        <!-- 라벨 층은 접근 가능한 이름으로 항상 남긴다(처리 중에도 "등록"). 처리 중 층은 눈으로만 보고 이름 계산에서 뺀다 -->
+        <span :class="cn(LAYER_CLASSES, (isIndicatorShown || isSuccessShown) && 'opacity-0')">
           <slot />
         </span>
-        <span
-          :class="cn(LAYER_CLASSES, !isIndicatorShown && 'opacity-0')"
-          :aria-hidden="!isIndicatorShown || undefined"
-        >
-          <BaseSpinner :size="spinnerSize" :tone="spinnerTone" :label="loadingText ?? '처리 중'" />
-          <span v-if="loadingText !== undefined" aria-hidden="true">{{ loadingText }}</span>
+        <span :class="cn(LAYER_CLASSES, !isIndicatorShown && 'opacity-0')" aria-hidden="true">
+          <BaseSpinner :size="spinnerSize" :tone="spinnerTone" label="" />
+          <span v-if="loadingText !== undefined">{{ loadingText }}</span>
           <slot v-else />
         </span>
         <span

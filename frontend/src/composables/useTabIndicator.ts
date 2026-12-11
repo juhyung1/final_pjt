@@ -1,5 +1,5 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
-import { tabIndicatorStyle, type TabRect } from '@/utils/tabIndicator'
+import { tabIndicatorStyle, tabRectFromBounds, type TabRect } from '@/utils/tabIndicator'
 
 /**
  * 탭 묶음에서 눌린 탭(`data-tab-active="true"`) 밑을 따라 미끄러지는 표시 막대 하나를 위해 그 탭의 위치를 잰다.
@@ -14,10 +14,15 @@ export function useTabIndicator(container: Ref<HTMLElement | null>, activeKey: (
   let observer: ResizeObserver | undefined
 
   function measure() {
-    const el = container.value?.querySelector<HTMLElement>('[data-tab-active="true"]')
-    rect.value = el
-      ? { x: el.offsetLeft, y: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight }
-      : null
+    const box = container.value
+    const el = box?.querySelector<HTMLElement>('[data-tab-active="true"]')
+    rect.value =
+      box && el
+        ? tabRectFromBounds(el.getBoundingClientRect(), box.getBoundingClientRect(), {
+            left: box.scrollLeft,
+            top: box.scrollTop,
+          })
+        : null
   }
 
   onMounted(() => {
