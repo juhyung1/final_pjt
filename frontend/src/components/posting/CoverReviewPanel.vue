@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
+import { reviewBreakdown, reviewCount } from '@/api/coverLetter'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -16,7 +17,7 @@ import type { AiJobError, AiJobStatus } from '@/types/ai'
 import type { CoverClaim } from '@/types/cover'
 import BaseCard from '@/components/common/BaseCard.vue'
 
-// S-35 오른쪽 "첨삭 N건"(너비 360): 카드마다 "근거 부족" 칩 · 인용(노란 왼쪽 선) · 이유 · 버튼 둘(경험 보기 / 넘기기).
+// S-35 오른쪽 "첨삭 N건"(너비 360, N 은 근거 부족 + 제안 카드 수): 카드마다 "근거 부족" 칩 · 인용(노란 왼쪽 선) · 이유 · 버튼 둘(경험 보기 / 넘기기).
 // 서버가 문장별로 짚어 준 claims 를 그대로 보여 주고, "넘기기"는 화면에서만 카드를 접는다.
 // 문항별 고칠 제안(suggestions)은 "제안" 칩 카드로 이어 붙이고 "무시"는 같은 방식으로 화면에서만 접는다(새로고침하면 다시 보인다).
 // 제안에는 원문 문장이 없어 "원문"·"반영하기"는 두지 않는다.
@@ -41,13 +42,23 @@ const skipped = computed(() => skippedIndexes(skips.value, props.claims))
 const dismissals = shallowRef<ClaimSkips<string>>(NO_SKIPS)
 const dismissed = computed(() => skippedIndexes(dismissals.value, props.suggestions))
 const hasCards = computed(() => props.claims.length > 0 || props.suggestions.length > 0)
+// 제목 건수는 화면에 보이는 카드(근거 부족 + 제안, 넘긴 것 제외)를 센다. 첨삭을 받기 전에는 건수를 쓰지 않는다.
+const shownClaims = computed(() => props.claims.filter((_, i) => !skipped.value.includes(i)).length)
+const shownSuggestions = computed(
+  () => props.suggestions.filter((_, i) => !dismissed.value.includes(i)).length,
+)
+const total = computed(() => reviewCount(shownClaims.value, shownSuggestions.value))
+const breakdown = computed(() => reviewBreakdown(shownClaims.value, shownSuggestions.value))
 </script>
 
 <template>
   <section class="flex w-full shrink-0 flex-col gap-3 lg:w-90" aria-label="첨삭">
     <h2 class="font-heading text-title-lg text-ink">
-      첨삭 {{ claims.filter((_, i) => !skipped.includes(i)).length }}건
+      {{ status === 'succeeded' ? `첨삭 ${total}건` : '첨삭' }}
     </h2>
+    <p v-if="status === 'succeeded' && breakdown" class="text-xs text-text-muted">
+      {{ breakdown }}
+    </p>
     <p v-if="blocking" class="rounded-row bg-chip-neutral p-3 text-sm text-ink" role="alert">
       {{ blocking }}
     </p>

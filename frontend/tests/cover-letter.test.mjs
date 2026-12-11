@@ -10,8 +10,11 @@ import {
   normalizeCoverDraft,
   normalizeCoverReview,
   questionsFromDraft,
+  reviewBreakdown,
+  reviewCount,
   requestKey,
   toRequestQuestions,
+  ungroundedNote,
   usedRequirements,
   validateExperienceChoice,
   validateQuestions,
@@ -42,7 +45,7 @@ test('사용할 경험을 모두 빼면 초안은 요청 전에 막고, 첨삭·
 
 test('문항 입력 검사: 개수·길이·글자 수 제한·첨삭할 글', () => {
   assert.equal(validateQuestions([q()], false), '')
-  assert.match(validateQuestions([q('', 500)], false), /1개 이상/)
+  assert.match(validateQuestions([q('', 500)], false), /^문항을 입력해 주세요\.$/)
   assert.match(validateQuestions([q(), q(), q(), q()], false), /최대 3개/)
   assert.match(validateQuestions([q('가'.repeat(201))], false), /200자/)
   assert.match(validateQuestions([q('a', 99)], false), /100~2000/)
@@ -181,4 +184,20 @@ test('초안을 첨삭으로 옮길 때 빈 문항을 뺀 답변의 문항·글�
   assert.equal(review.length, 1)
   assert.equal(review[0].question, '협업 경험')
   assert.equal(review[0].text, '첫 문단\n\n둘째 문단')
+})
+
+test('첨삭 제목 건수는 근거 부족과 제안을 합치고, 내역 줄로 나눠 보여 준다', () => {
+  assert.equal(reviewCount(0, 3), 3)
+  assert.equal(reviewCount(2, 3), 5)
+  assert.equal(reviewCount(0, 0), 0)
+  assert.equal(reviewBreakdown(0, 3), '근거 부족 0건 · 제안 3건')
+  assert.equal(reviewBreakdown(0, 0), '')
+})
+
+test('근거 못 찾은 문단 안내: 첨삭 전·첨삭에서 짚은 문장이 있을 때·없을 때 문구가 다르고 경고는 사라지지 않는다', () => {
+  assert.match(ungroundedNote(false, 0), /근거를 찾지 못한 문단이 있어요.*첨삭 받기/)
+  assert.doesNotMatch(ungroundedNote(true, 2), /첨삭 받기/)
+  assert.match(ungroundedNote(true, 2), /근거를 찾지 못한 문단이 있어요/)
+  assert.match(ungroundedNote(true, 0), /짚은 문장이 없었지만/)
+  assert.match(ungroundedNote(true, 0), /한 번 더 확인/)
 })
