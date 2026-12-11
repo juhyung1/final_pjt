@@ -27,6 +27,12 @@ public interface NotificationMapper {
 	/** 피드백 작성자와 그 피드백의 경험 id. */
 	Optional<FeedbackRef> findFeedbackAuthorAndExperience(long feedbackId);
 
+	/** 경험 이름(제목, 없으면 한 일 앞부분). 알림 문장에 넣는다. */
+	Optional<String> findExperienceTitle(long experienceId);
+
+	/** 팀 이름. 알림 문장에 넣는다. */
+	Optional<String> findTeamName(long teamId);
+
 	/** 이 팀의 팀원 중 excludeUserId 를 뺀 회원 id. user_id 순. */
 	List<Long> findOtherTeamMemberIds(@Param("teamId") long teamId, @Param("excludeUserId") long excludeUserId);
 

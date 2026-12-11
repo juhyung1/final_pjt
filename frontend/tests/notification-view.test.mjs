@@ -4,6 +4,7 @@ import {
   formatNotificationTime,
   groupNotifications,
   readDividerId,
+  notificationActorLabel,
   notificationKind,
   notificationPeriod,
   notificationTarget,
@@ -192,4 +193,34 @@ test('읽음 구분선: 안 읽은 알림 뒤에 처음 나오는 읽은 알림 
   assert.equal(readDividerId([read(1), read(2)]), null)
   assert.equal(readDividerId([read(1), unread(2)]), null)
   assert.equal(readDividerId([]), null)
+})
+
+test('채택 알림은 경험 상세(주인만 열림)가 아니라 팀 화면의 그 기록 줄로 간다', () => {
+  // 받는 사람은 피드백 작성자라 /experiences/{id} 는 404 이다. 옛 알림(대상 EXPERIENCE)도 type 으로 같은 곳으로 간다.
+  assert.equal(
+    notificationTarget({ type: 'FEEDBACK_ADOPTED', targetType: 'EXPERIENCE', targetId: 6 }),
+    '/team#shared-6',
+  )
+  assert.ok(
+    !notificationTarget({
+      type: 'FEEDBACK_ADOPTED',
+      targetType: 'EXPERIENCE',
+      targetId: 6,
+    }).startsWith('/experiences'),
+  )
+})
+
+test('새 피드백 알림은 경험 상세의 팀 공유·피드백 카드로 간다', () => {
+  assert.equal(
+    notificationTarget({ type: 'TEAM_FEEDBACK', targetType: 'EXPERIENCE', targetId: 6 }),
+    '/experiences/6#feedback',
+  )
+  // type 을 모르면 예전처럼 경험 상세
+  assert.equal(notificationTarget({ targetType: 'EXPERIENCE', targetId: 6 }), '/experiences/6')
+})
+
+test('알림 줄의 행위자 이름은 있으면 보이고 없으면 비어 있다', () => {
+  assert.equal(notificationActorLabel({ actorNickname: '운영자' }), '운영자')
+  assert.equal(notificationActorLabel({ actorNickname: '탈퇴한 사용자' }), '탈퇴한 사용자')
+  assert.equal(notificationActorLabel({ actorNickname: null }), '')
 })

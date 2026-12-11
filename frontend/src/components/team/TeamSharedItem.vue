@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onMounted, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import { teamErrorMessage } from '@/api/teams'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCollapse from '@/components/common/BaseCollapse.vue'
@@ -30,10 +32,23 @@ const f = useSharedFeedback(
   (experienceId, count) => emit('count-changed', experienceId, count),
 )
 const { open, draft, removeOpen } = f
+
+// 알림에서 `/team#shared-{경험 id}` 로 오면 그 줄을 펼쳐 피드백(채택됨 배지 포함)이 바로 보이게 하고 화면에 맞춘다.
+const route = useRoute()
+const anchorId = `shared-${props.share.experienceId}`
+onMounted(async () => {
+  if (route.hash !== `#${anchorId}`) return
+  if (!open.value) f.toggle()
+  await nextTick()
+  document.getElementById(anchorId)?.scrollIntoView({ block: 'start' })
+})
 </script>
 
 <template>
-  <li class="flex flex-col gap-3 rounded-modal border border-line bg-surface p-5">
+  <li
+    :id="anchorId"
+    class="flex scroll-mt-24 flex-col gap-3 rounded-modal border border-line bg-surface p-5"
+  >
     <div class="flex flex-col gap-2">
       <p class="flex flex-wrap items-center gap-2 text-label text-ink-muted">
         <span class="font-bold text-ink">{{ share.mine ? '나' : share.owner.nickname }}</span>

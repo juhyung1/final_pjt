@@ -99,7 +99,7 @@ class TeamNotificationFlowTest {
         assertThat(row.get("target_type")).isEqualTo("EXPERIENCE");
         assertThat(((Number) row.get("target_id")).longValue()).isEqualTo(s.experience());
         assertThat(((Number) row.get("actor_id")).longValue()).isEqualTo(s.author());
-        assertThat(row.get("message")).isEqualTo(NotificationMessages.of(NotificationType.TEAM_FEEDBACK));
+        assertThat(row.get("message")).isEqualTo("내 경험 'wd06 notification'에 새 피드백이 도착했어요.");
         assertThat(row.get("dedupe_key")).isNull();
         assertThat(received(s.author(), NotificationType.TEAM_FEEDBACK)).isZero();
     }
@@ -138,7 +138,21 @@ class TeamNotificationFlowTest {
         assertThat(row.get("target_type")).isEqualTo("EXPERIENCE");
         assertThat(((Number) row.get("target_id")).longValue()).isEqualTo(s.experience());
         assertThat(((Number) row.get("actor_id")).longValue()).isEqualTo(s.owner());
+        assertThat(row.get("message")).isEqualTo("'wd06 notification'에 남긴 내 피드백이 채택됐어요.");
         assertThat(received(s.owner(), NotificationType.FEEDBACK_ADOPTED)).isZero();
+    }
+
+    // 채택 알림을 받는 사람은 피드백 작성자(경험 주인이 아니다)라서 /experiences/{id} 가 열리지 않는다(404 EXPERIENCE_NOT_FOUND).
+    // 화면은 알림 type 으로 팀 화면(/team#shared-{경험 id})으로 보내므로 서버는 targetId 를 경험 id 로 유지해야 한다.
+    @Test void 채택_알림의_대상_id_는_경험_id_로_남고_받는_사람은_경험_주인이_아니다() {
+        Scene s = scene();
+        long feedback = feedbackBy(s);
+
+        feedbacks.adopt(s.owner(), feedback);
+
+        var row = only(s.author(), NotificationType.FEEDBACK_ADOPTED);
+        assertThat(((Number) row.get("target_id")).longValue()).isEqualTo(s.experience());
+        assertThat(db.queryForObject("SELECT user_id FROM experience WHERE id=?", Long.class, s.experience())).isNotEqualTo(s.author());
     }
 
     // 채택은 취소 뒤 다시 하면 상태가 실제로 바뀌어 이벤트가 또 발행되지만, 리스너가 dedupe_key("FEEDBACK_ADOPTED:" + 피드백 id)를 넣어
@@ -237,6 +251,7 @@ class TeamNotificationFlowTest {
         assertThat(((Number) row.get("target_id")).longValue()).isEqualTo(
                 db.queryForObject("SELECT team_id FROM team_member WHERE user_id=?", Long.class, leader));
         assertThat(((Number) row.get("actor_id")).longValue()).isEqualTo(third);
+        assertThat(row.get("message")).isEqualTo("새 팀원이 '알림팀' 팀에 합류했어요.");
     }
 
     @Test void 팀을_만들_때는_알림이_없다() {

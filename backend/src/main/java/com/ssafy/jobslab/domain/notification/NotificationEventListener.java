@@ -40,7 +40,8 @@ public class NotificationEventListener {
 	public void on(FeedbackCreatedEvent event) {
 		// 경험이 커밋 뒤에 지워졌으면 받는 사람이 없으니 아무것도 하지 않는다(아래 다른 조회도 같다).
 		guard(event, () -> mapper.findExperienceOwner(event.experienceId()).ifPresent(owner ->
-				send(event, owner, NotificationType.TEAM_FEEDBACK, TargetType.EXPERIENCE, event.experienceId(), event.authorId())));
+				send(event, owner, NotificationType.TEAM_FEEDBACK, TargetType.EXPERIENCE, event.experienceId(), event.authorId(), null,
+						NotificationMessages.teamFeedback(mapper.findExperienceTitle(event.experienceId()).orElse(null)))));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -49,14 +50,16 @@ public class NotificationEventListener {
 		// 피드백 한 건당 채택 알림 하나로 dedupe_key 를 정하면 UNIQUE 위반을 NotificationService 가 조용히 건너뛴다.
 		guard(event, () -> mapper.findFeedbackAuthorAndExperience(event.feedbackId()).ifPresent(feedback ->
 				send(event, feedback.authorId(), NotificationType.FEEDBACK_ADOPTED, TargetType.EXPERIENCE, feedback.experienceId(), event.adopterId(),
-						"FEEDBACK_ADOPTED:" + event.feedbackId())));
+						"FEEDBACK_ADOPTED:" + event.feedbackId(),
+						NotificationMessages.feedbackAdopted(mapper.findExperienceTitle(feedback.experienceId()).orElse(null)))));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(TeamJoinedEvent event) {
 		guard(event, () -> {
+			String message = NotificationMessages.teamJoined(mapper.findTeamName(event.teamId()).orElse(null));
 			for (long recipient : mapper.findOtherTeamMemberIds(event.teamId(), event.joinedUserId())) {
-				send(event, recipient, NotificationType.TEAM_JOINED, TargetType.TEAM, event.teamId(), event.joinedUserId());
+				send(event, recipient, NotificationType.TEAM_JOINED, TargetType.TEAM, event.teamId(), event.joinedUserId(), null, message);
 			}
 		});
 	}

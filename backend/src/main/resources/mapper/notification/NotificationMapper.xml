@@ -12,6 +12,14 @@
     SELECT author_id, experience_id FROM peer_feedback WHERE id = #{feedbackId}
   </select>
 
+  <select id="findExperienceTitle" flushCache="true" resultType="string">
+    SELECT COALESCE(NULLIF(TRIM(title), ''), LEFT(task, 100)) FROM experience WHERE id = #{experienceId}
+  </select>
+
+  <select id="findTeamName" flushCache="true" resultType="string">
+    SELECT name FROM team WHERE id = #{teamId}
+  </select>
+
   <select id="findOtherTeamMemberIds" flushCache="true" resultType="long">
     SELECT user_id FROM team_member WHERE team_id = #{teamId} AND user_id &lt;&gt; #{excludeUserId} ORDER BY user_id
   </select>
