@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { aiErrorMessage } from '../src/utils/aiErrorMessage.ts'
@@ -200,4 +201,14 @@ test('근거 못 찾은 문단 안내: 첨삭 전·첨삭에서 짚은 문장이
   assert.match(ungroundedNote(true, 2), /근거를 찾지 못한 문단이 있어요/)
   assert.match(ungroundedNote(true, 0), /짚은 문장이 없었지만/)
   assert.match(ungroundedNote(true, 0), /한 번 더 확인/)
+})
+
+test('새 초안이 오면 앞 글에 받은 첨삭을 비워, 새 글에 "짚은 문장이 없었다"는 안내가 붙지 않는다', () => {
+  const src = readFileSync(
+    new URL('../src/features/posting/composables/useCoverWorkspace.ts', import.meta.url),
+    'utf8',
+  )
+  const body = src.match(/watch\(draft, \(value\) => \{([\s\S]*?)\n  \}\)/)?.[1] ?? ''
+  assert.match(body, /text\.value = draftAnswerText/)
+  assert.match(body, /reviewJob\.discard\(\)/)
 })
