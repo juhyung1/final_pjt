@@ -18,6 +18,7 @@ import ShareCreateModal from '@/components/share/ShareCreateModal.vue'
 import { useAnalysisPage } from '@/features/analysis/composables/useAnalysisPage'
 import { useAnalysisQuery } from '@/features/analysis/composables/useAnalysisQuery'
 import { proposalRoleId } from '@/utils/analysisProposal'
+import { WIDE_PERIOD_DAYS, canWiden, hasNoPlottable } from '@/utils/analysisRerun'
 import type { Option } from '@/types/common'
 
 // S-10 직무 분석(4분면). 최신 분석을 4분면·표로 보여 주고, 직무를 고르면 S-11 근거 패널을 연다.
@@ -51,6 +52,14 @@ const proposalTo = computed(() => {
   const id = proposalRoleId(analysis.value?.scores ?? [], selectedId.value)
   return { name: 'ExperimentProposal', query: id === null ? {} : { jobRoleId: String(id) } }
 })
+
+// 4분면에 찍을 직무가 하나도 없고 기간을 더 넓힐 수 있으면 "최근 30일로 다시 분석"을 권한다.
+const offerWide = computed(
+  () =>
+    !!analysis.value &&
+    hasNoPlottable(analysis.value.scores) &&
+    canWiden({ periodStart: analysis.value.periodStart, periodEnd: analysis.value.periodEnd }),
+)
 
 // 멘토 읽기 전용 공유(JL15): "멘토에게 공유"가 모달을 연다. 근거 패널로 보던 직무가 있으면 그 직무를 미리 고른다.
 const shareOpen = ref(false)
@@ -98,6 +107,7 @@ const openRoleCard = () =>
         <AnalysisStatusNotices
           :status="analysis.status"
           :running="running"
+          :period="selectedPeriod"
           :run-error="runError"
           @rerun="page.runAnalysis"
         />
@@ -117,6 +127,22 @@ const openRoleCard = () =>
               :selected-id="selectedId"
               @select="selectRole"
             />
+            <div
+              v-if="offerWide"
+              class="mt-3 flex flex-wrap items-center gap-3 rounded-md bg-surface-soft p-3"
+            >
+              <p class="flex-1 text-label text-ink-soft">
+                기간이 짧아 4분면이 비었을 수 있어요. 기간을 넓혀 다시 분석해 볼까요?
+              </p>
+              <BaseButton
+                variant="secondary"
+                :loading="running"
+                loading-text="분석 중…"
+                @click="page.runWideAnalysis"
+              >
+                최근 {{ WIDE_PERIOD_DAYS }}일로 다시 분석
+              </BaseButton>
+            </div>
           </div>
           <Transition enter-active-class="animate-sheet-up" leave-active-class="animate-sheet-down">
             <EvidencePanel
