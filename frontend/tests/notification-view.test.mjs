@@ -6,6 +6,7 @@ import {
   formatNotificationTime,
   groupNotifications,
   readDividerId,
+  serverSeconds,
   settleAiJobNotices,
   sharedItemIdFromHash,
   notificationActorLabel,
@@ -274,10 +275,16 @@ test('늦은 완료 알림 읽음 처리는 결과를 받은 시도가 끝나면
   // 결과를 받은 시점의 runToken 을 기억하고, 그 값이 바뀌면(reset·retry·resume·dispose 가 runToken 을 올린다) 유효하지 않다.
   assert.match(apply, /const attempt = runToken/)
   assert.match(apply, /const stillCurrent = \(\) => attempt === runToken/)
-  assert.match(apply, /announceAiJobFinished\(job\.id \?\? jobId\.value, stillCurrent, 'SUCCEEDED'\)/)
-  assert.match(apply, /job\.id \?\? jobId\.value,\s*stillCurrent,/)
+  assert.match(
+    apply,
+    /announceAiJobFinished\(job\.id \?\? jobId\.value, stillCurrent, 'SUCCEEDED', job\.finishedAt\)/,
+  )
+  assert.match(apply, /job\.id \?\? jobId\.value,\s*stillCurrent,\s*job\.finishedAt,/)
   const failFn = hook.slice(hook.indexOf('function fail('), hook.indexOf('function isFinished'))
-  assert.match(failFn, /announceAiJobFinished\(settleJobId, stillCurrent, 'FAILED'\)/)
+  assert.match(
+    failFn,
+    /announceAiJobFinished\(settleJobId, stillCurrent, 'FAILED', settleFinishedAt\)/,
+  )
   // runToken 을 올리는 곳: reset(start·open·cancel·discard), retry, resume, 화면 떠남
   assert.match(hook, /function reset\(\) \{[\s\S]*?runToken\+\+/)
   assert.match(hook, /onScopeDispose\(\(\) => \{[\s\S]*?runToken\+\+/)
@@ -294,6 +301,7 @@ test('늦은 완료 알림 읽음 처리는 결과를 받은 시도가 끝나면
   // 조회(refresh) 뒤에 살아 있는지 보고, 대기 뒤·조회 뒤 확인은 settleAiJobNotices 가 한다(아래 테스트)
   assert.equal((settle.match(/if \(!alive\(\)\) return/g) ?? []).length, 1)
   assert.match(settle, /await settleAiJobNotices\(\{[\s\S]*?alive,/)
+  assert.match(settle, /await settleAiJobNotices\(\{[\s\S]*?finishedAt,/)
   assert.doesNotMatch(settle, /guard\.isCurrent\(generation\)\) return/)
 })
 
@@ -354,7 +362,7 @@ function aiNotice(id, type, readAt = null) {
   return { id, type, targetType: 'AI_JOB', targetId: 7, readAt }
 }
 
-function settleHarness({ lookups, alive = () => true }) {
+function settleHarness({ lookups, alive = () => true, finishedAt }) {
   const waits = []
   const marked = []
   let calls = 0
@@ -367,6 +375,7 @@ function settleHarness({ lookups, alive = () => true }) {
     run: (outcome) =>
       settleAiJobNotices({
         outcome,
+        finishedAt,
         retryMs: [1200, 2500],
         alive,
         wait: async (ms) => {
@@ -424,4 +433,57 @@ test('결과를 받은 시도가 끝나면(alive false) 다음 조회와 읽음 
   await done
   assert.deepEqual(h.marked, [])
   assert.equal(h.calls, 1)
+})
+
+const FINISHED = '2026-12-12T10:00:05.400'
+const timed = (id, type, createdAt) => ({ ...aiNotice(id, type), createdAt })
+
+test('재시도한 작업이 또 실패하면 완료 시각보다 오래된 옛 실패 알림은 읽기만 하고, 새 실패 알림을 읽을 때 끝난다', async () => {
+  const oldFailure = timed(1, 'AI_JOB_FAILED', '2026-12-12T09:58:10')
+  const newFailure = timed(2, 'AI_JOB_FAILED', '2026-12-12T10:00:06')
+  const h = settleHarness({
+    lookups: [[oldFailure], [newFailure]],
+    finishedAt: FINISHED,
+  })
+  await h.run('FAILED')
+  assert.deepEqual(h.marked, [1, 2]) // 옛 알림을 읽고도 끝내지 않고, 새 알림을 읽은 뒤에 끝낸다
+  assert.equal(h.calls, 2)
+  assert.deepEqual(h.waits, [1200])
+  // 새 알림이 끝내 안 생기면 최대 횟수까지만 다시 보고 멈춘다
+  const never = settleHarness({ lookups: [[oldFailure]], finishedAt: FINISHED })
+  await never.run('FAILED')
+  assert.equal(never.calls, 3)
+})
+
+test('서버가 옛 실패 알림의 시각을 갱신해 완료 시각 이후가 되었으면 그 알림으로 끝난다', async () => {
+  const refreshed = timed(1, 'AI_JOB_FAILED', '2026-12-12T10:00:05') // 같은 초(소수 초는 버린다)도 이번 결과다
+  const h = settleHarness({ lookups: [[refreshed]], finishedAt: FINISHED })
+  await h.run('FAILED')
+  assert.deepEqual(h.marked, [1])
+  assert.equal(h.calls, 1)
+  assert.deepEqual(h.waits, [])
+})
+
+test('완료 시각이 없거나 읽을 수 없으면 type 만 본다(이전 서버)', async () => {
+  for (const finishedAt of [undefined, null, '', 'garbage']) {
+    const h = settleHarness({
+      lookups: [[timed(1, 'AI_JOB_FAILED', '2020-01-01T00:00:00')]],
+      finishedAt,
+    })
+    await h.run('FAILED')
+    assert.equal(h.calls, 1)
+  }
+  // 완료 시각이 있는데 알림 시각을 못 읽으면 이번 결과로 확정하지 않는다
+  const h = settleHarness({ lookups: [[aiNotice(1, 'AI_JOB_FAILED')]], finishedAt: FINISHED })
+  await h.run('FAILED')
+  assert.equal(h.calls, 3)
+})
+
+test('서버 시각 비교는 시간대 없는 문자열을 적힌 그대로 읽고 브라우저 시계는 쓰지 않는다', () => {
+  assert.equal(serverSeconds('2026-12-12T10:00:05.400'), serverSeconds('2026-12-12T10:00:05'))
+  assert.ok(serverSeconds('2026-12-12T10:00:06') > serverSeconds('2026-12-12T10:00:05.999'))
+  assert.equal(serverSeconds('2026-12-12 10:00:05'), serverSeconds('2026-12-12T10:00:05'))
+  assert.equal(serverSeconds('2026-12-12T10:00:05+09:00'), serverSeconds('2026-12-12T01:00:05Z'))
+  assert.equal(serverSeconds(null), null)
+  assert.equal(serverSeconds('어제'), null)
 })

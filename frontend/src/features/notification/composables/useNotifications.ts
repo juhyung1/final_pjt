@@ -165,6 +165,8 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
  * jobId 가 없으면 예전처럼 새 AI 알림을 토스트로 알린다.
  * outcome: 화면이 받은 결과(SUCCEEDED·FAILED). 이번 결과의 알림을 읽음 처리하기 전에는 끝내지 않는다. 같은 작업의 옛 실패 알림만 먼저
  * 보이고 이번 알림은 커밋 뒤에 늦게 생길 수 있어서다. 옛 알림은 찾는 대로 함께 읽음 처리한다.
+ * finishedAt: 응답이 알려 준 작업 완료 시각(서버 시각). 이 시각 이후의 알림만 이번 결과의 알림으로 본다. 재시도한 작업이 또 실패하면 옛 실패 알림도
+ * 같은 type 이라서다. 없으면 type 만 본다.
  * isCurrent: 이 결과를 받은 시도가 아직 유효한지(다시 시도·그만 기다리기·화면 떠남이면 false). 알림이 늦게 와서 읽음 처리를
  * 몇 초 더 기다리는 동안 false 가 되면 멈춘다. 같은 작업 id 로 다시 시도한 다음 시도의 알림을 앞 시도의 루프가 읽음 처리하지 않게 한다.
  */
@@ -172,20 +174,27 @@ export function announceAiJobFinished(
   jobId?: number | null,
   isCurrent: () => boolean = () => true,
   outcome: AiJobOutcome = 'SUCCEEDED',
+  finishedAt: string | null = null,
 ) {
   if (jobId == null) {
     void refresh(true)
     return
   }
-  void settleAiJobNotice(jobId, isCurrent, outcome)
+  void settleAiJobNotice(jobId, isCurrent, outcome, finishedAt)
 }
 
-async function settleAiJobNotice(jobId: number, isCurrent: () => boolean, outcome: AiJobOutcome) {
+async function settleAiJobNotice(
+  jobId: number,
+  isCurrent: () => boolean,
+  outcome: AiJobOutcome,
+  finishedAt: string | null,
+) {
   const generation = guard.current()
   // 계정이 바뀌었거나(guard) 이 결과를 받은 시도가 끝났으면(isCurrent) 더 이상 읽음 처리하지 않는다.
   const alive = () => guard.isCurrent(generation) && isCurrent()
   await settleAiJobNotices({
     outcome,
+    finishedAt,
     retryMs: NOTICE_RETRY_MS,
     alive,
     wait,

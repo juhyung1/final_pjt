@@ -139,17 +139,50 @@ export interface SettleAiJobNoticesOptions {
   /** 이 작업의 안 읽은 완료·실패 알림을 조회한다. */
   lookup: () => Promise<NotificationItem[]>
   markRead: (notice: NotificationItem) => Promise<unknown>
+  /**
+   * 화면이 받은 작업 응답의 완료 시각(finishedAt, 서버 시각). 있으면 이 시각 이후에 만들어진(또는 갱신된) 알림만 이번 결과의 알림으로 본다.
+   * 없으면(이전 서버·알 수 없는 형식) 알림 type 만 본다.
+   */
+  finishedAt?: string | null
+}
+
+const SERVER_TIME =
+  /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/
+
+/**
+ * 서버 시각 문자열을 초 단위 숫자로 바꾼다. 서버(LocalDateTime)는 시간대 없는 문자열을 주므로 브라우저 시간대를 적용하지 않고
+ * 적힌 숫자 그대로 읽는다(작업 완료 시각과 알림 시각이 같은 서버 시계라 둘을 그대로 견줄 수 있다). 시간대가 붙어 있으면 그 시각으로 읽는다.
+ * 소수 초는 버린다(DB 칸마다 정밀도가 다를 수 있어서). 읽을 수 없으면 null.
+ */
+export function serverSeconds(value: string | null | undefined): number | null {
+  const m = value ? SERVER_TIME.exec(value) : null
+  if (!m) return null
+  if (m[7]) {
+    const ms = Date.parse(value as string)
+    return Number.isNaN(ms) ? null : Math.floor(ms / 1000)
+  }
+  const [y, mo, d, h, mi, sec] = m.slice(1, 7).map(Number)
+  return Date.UTC(y, mo - 1, d, h, mi, sec) / 1000
 }
 
 /**
  * 화면이 받은 결과(outcome)에 해당하는 알림을 찾아 읽음 처리할 때까지 조회를 이어 간다.
  * 서버는 결과를 먼저 저장하고 알림을 커밋 뒤에 만들기 때문에, 같은 작업의 옛 실패 알림만 먼저 보일 수 있다.
  * 옛 알림은 찾는 대로 함께 읽음 처리하되, 이번 결과의 알림을 읽음 처리하기 전에는 끝내지 않는다.
+ * 이번 결과의 알림이란 결과 type 이고 만든 시각이 finishedAt 이상인 알림이다(실패를 재시도해 또 실패하면 옛 실패 알림도 같은 type 이라 시각으로 가른다.
+ * 서버는 안 읽은 실패 알림이 있으면 새로 만들지 않고 그 알림의 시각을 갱신하므로, 갱신된 옛 알림은 이번 결과의 알림이다).
  * 끝내 못 찾아도 retryMs 안에서만 다시 보고 멈춘다.
  */
 export async function settleAiJobNotices(options: SettleAiJobNoticesOptions): Promise<void> {
-  const { outcome, retryMs, alive, wait, lookup, markRead } = options
+  const { outcome, retryMs, alive, wait, lookup, markRead, finishedAt } = options
   const wanted = aiJobOutcomeNoticeType(outcome)
+  const finishedSec = serverSeconds(finishedAt)
+  const isThisResult = (notice: NotificationItem) => {
+    if (notice.type !== wanted) return false
+    if (finishedSec === null) return true
+    const createdSec = serverSeconds(notice.createdAt)
+    return createdSec !== null && createdSec >= finishedSec
+  }
   for (let attempt = 0; attempt <= retryMs.length; attempt++) {
     if (attempt > 0) await wait(retryMs[attempt - 1])
     if (!alive()) return
@@ -157,7 +190,7 @@ export async function settleAiJobNotices(options: SettleAiJobNoticesOptions): Pr
     if (!alive()) return
     if (notices.length === 0) continue
     await Promise.all(notices.map((notice) => markRead(notice)))
-    if (notices.some((notice) => notice.type === wanted)) return
+    if (notices.some(isThisResult)) return
   }
 }
 
