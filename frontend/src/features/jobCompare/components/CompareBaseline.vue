@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseCard from '@/components/common/BaseCard.vue'
+import { BASELINE_EMPTY_NOTE } from '@/api/jobCompare'
 import type { CompareChip, JobCompare } from '@/types/jobCompare'
 import CompareEvidenceChips from './CompareEvidenceChips.vue'
 
@@ -29,9 +30,10 @@ defineEmits<{ (e: 'open', chip: CompareChip): void }>()
         <CompareEvidenceChips
           v-if="baseline[key].length"
           :chips="baseline[key]"
+          plain
           @open="$emit('open', $event)"
         />
-        <p v-else class="text-sm text-ink-muted">보여 줄 기준선 항목이 없어요.</p>
+        <p v-else class="text-sm text-ink-muted">{{ BASELINE_EMPTY_NOTE }}</p>
       </section>
     </div>
   </BaseCard>
