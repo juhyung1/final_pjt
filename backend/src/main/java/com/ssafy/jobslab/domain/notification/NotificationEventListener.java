@@ -83,9 +83,24 @@ public class NotificationEventListener {
 	public void on(AiJobFinishedEvent event) {
 		NotificationType type = event.succeeded() ? NotificationType.AI_JOB_SUCCEEDED : NotificationType.AI_JOB_FAILED;
 		// 어떤 기능의 결과인지 문장에 넣으려고 작업의 기능(feature)도 함께 읽는다. 이벤트에는 jobId 만 있다.
-		guard(event, () -> mapper.findAiJob(event.jobId()).ifPresent(job ->
-				send(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), null, null,
-						NotificationMessages.ofAiJob(type, job.feature()))));
+		// 실패는 [다시 시도]할 때마다 같은 작업이 다시 실패하므로, 아직 안 읽은 같은 작업의 실패 알림이 있으면 새로 쌓지 않고 시각만 갱신한다.
+		guard(event, () -> mapper.findAiJob(event.jobId()).ifPresent(job -> {
+			String message = NotificationMessages.ofAiJob(type, job.feature());
+			if (type == NotificationType.AI_JOB_FAILED) {
+				sendOrRefresh(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), message);
+			} else {
+				send(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), null, null, message);
+			}
+		}));
+	}
+
+	/** send 와 같지만 안 읽은 같은 알림이 이미 있으면 그 알림의 시각만 갱신한다. 실패는 로그만 남긴다. */
+	private void sendOrRefresh(Object event, long recipientId, NotificationType type, TargetType targetType, long targetId, String message) {
+		try {
+			notifications.createOrRefreshUnread(recipientId, type, targetType, targetId, null, message);
+		} catch (RuntimeException e) {
+			log.warn("알림 저장 실패 event={} recipient={}", event, recipientId, e);
+		}
 	}
 
 	/** 받는 사람 조회가 실패해도 예외를 밖으로 내보내지 않는다(이유는 send 와 같다). */

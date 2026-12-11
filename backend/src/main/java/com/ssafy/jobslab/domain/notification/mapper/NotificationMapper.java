@@ -44,6 +44,10 @@ public interface NotificationMapper {
 
 	void insert(NotificationInsert row);
 
+	/** 같은 대상의 안 읽은 같은 종류 알림의 시각(created_at)을 지금으로 갱신하고 갱신한 건수를 돌려준다. 읽은 알림은 건드리지 않는다. */
+	int refreshUnread(@Param("userId") long userId, @Param("type") String type, @Param("targetType") String targetType,
+			@Param("targetId") long targetId);
+
 	// ---- 조회·읽음 API (WD-01). 모든 쿼리에 user_id 조건이 있어 로그인한 본인 알림만 다룬다 ----
 
 	/** 최신순(created_at, id 내림차순). unreadOnly 이면 안 읽은 것만. */

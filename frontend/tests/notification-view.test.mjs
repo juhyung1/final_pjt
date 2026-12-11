@@ -7,6 +7,7 @@ import {
   notificationKind,
   notificationPeriod,
   notificationTarget,
+  unreadAiJobNotices,
   unreadBadgeText,
 } from '../src/features/notification/notificationView.ts'
 
@@ -192,4 +193,23 @@ test('읽음 구분선: 안 읽은 알림 뒤에 처음 나오는 읽은 알림 
   assert.equal(readDividerId([read(1), read(2)]), null)
   assert.equal(readDividerId([read(1), unread(2)]), null)
   assert.equal(readDividerId([]), null)
+})
+
+test('화면이 결과를 받은 AI 작업의 안 읽은 완료·실패 알림만 고른다', () => {
+  const base = { targetType: 'AI_JOB', readAt: null }
+  const items = [
+    { ...base, id: 1, type: 'AI_JOB_SUCCEEDED', targetId: 7 },
+    { ...base, id: 2, type: 'AI_JOB_FAILED', targetId: 7 }, // 같은 작업을 다시 시도한 기록
+    { ...base, id: 3, type: 'AI_JOB_SUCCEEDED', targetId: 8 }, // 다른 작업
+    { ...base, id: 4, type: 'AI_JOB_SUCCEEDED', targetId: 7, readAt: '2026-12-06T10:00:00' }, // 이미 읽음
+    { id: 5, type: 'TEAM_FEEDBACK', targetType: 'EXPERIENCE', targetId: 7, readAt: null }, // 대상 종류가 다름
+    { id: 6, type: 'FOLLOWED', targetType: 'AI_JOB', targetId: 7, readAt: null }, // AI 알림 종류가 아님
+  ]
+  assert.deepEqual(
+    unreadAiJobNotices(items, 7).map((n) => n.id),
+    [1, 2],
+  )
+  assert.deepEqual(unreadAiJobNotices(items, 99), [])
+  assert.deepEqual(unreadAiJobNotices(items, null), [])
+  assert.deepEqual(unreadAiJobNotices(items, undefined), [])
 })

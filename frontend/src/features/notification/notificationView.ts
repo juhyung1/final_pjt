@@ -84,6 +84,24 @@ export function notificationKind(type: string): NotificationKind {
   return isKnownType(type) ? NOTIFICATION_KINDS[type] : FALLBACK_KIND
 }
 
+/**
+ * 화면이 이미 결과를 받은 AI 작업(jobId)의 아직 안 읽은 완료·실패 알림. 없으면 빈 배열.
+ * AI_JOB 알림의 targetId 는 AI 작업 id 다. 같은 작업을 다시 시도하면 알림이 여러 건일 수 있어 모두 돌려준다.
+ */
+export function unreadAiJobNotices(
+  items: readonly NotificationItem[],
+  jobId: number | null | undefined,
+): NotificationItem[] {
+  if (jobId == null) return []
+  return items.filter(
+    (item) =>
+      item.targetType === 'AI_JOB' &&
+      item.targetId === jobId &&
+      !item.readAt &&
+      (item.type === 'AI_JOB_SUCCEEDED' || item.type === 'AI_JOB_FAILED'),
+  )
+}
+
 type AiNotificationFields = Pick<
   NotificationItem,
   'aiFeature' | 'postingId' | 'experienceId' | 'experimentId'

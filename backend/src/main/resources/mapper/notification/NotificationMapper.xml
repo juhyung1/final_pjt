@@ -33,6 +33,12 @@
     VALUES (#{userId}, #{type}, #{targetType}, #{targetId}, #{actorId}, #{message}, #{dedupeKey})
   </insert>
 
+  <!-- 안 읽은(read_at IS NULL) 알림만 시각을 올린다. 읽은 뒤에 또 생긴 알림은 새로 저장되게 한다. -->
+  <update id="refreshUnread">
+    UPDATE notification SET created_at = CURRENT_TIMESTAMP
+    WHERE user_id = #{userId} AND type = #{type} AND target_type = #{targetType} AND target_id = #{targetId} AND read_at IS NULL
+  </update>
+
   <!-- ===== 조회·읽음 API (WD-01). 칸 순서는 NotificationDtos.NotificationItem 과 맞춘다. ===== -->
 
   <sql id="itemColumns">

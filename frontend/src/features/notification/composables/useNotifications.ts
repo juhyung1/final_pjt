@@ -5,7 +5,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '@/api/notifications'
-import { notificationTarget } from '../notificationView'
+import { notificationTarget, unreadAiJobNotices } from '../notificationView'
 import { createRequestGuard } from '../requestGuard'
 import type { NotificationItem } from '../types/notification'
 import { useToast } from './useToast'
@@ -146,9 +146,37 @@ function resetNotifications() {
   hasError.value = false
 }
 
-/** AI 작업이 끝난 직후 호출한다(useAiJob). 로그인 상태가 아니면 아무 일도 하지 않는다. */
-export function announceAiJobFinished() {
-  void refresh(true)
+// 알림은 작업이 끝난 직후 서버가 만든다. 화면이 결과를 받은 시각과 거의 같아서 첫 조회에 아직 없을 수 있으니 짧게 두 번 더 본다.
+const NOTICE_RETRY_MS = [1200, 2500]
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
+ * AI 작업이 끝난 직후 호출한다(useAiJob). 로그인 상태가 아니면 아무 일도 하지 않는다.
+ * jobId 를 주면: 그 작업의 결과를 지금 화면이 받았으므로 완료·실패 알림은 읽음 처리하고 토스트도 띄우지 않는다
+ * (결과를 보고 있는 사람에게 벨 배지와 결과를 가리는 토스트가 또 뜨지 않게 한다).
+ * jobId 가 없으면 예전처럼 새 AI 알림을 토스트로 알린다.
+ */
+export function announceAiJobFinished(jobId?: number | null) {
+  if (jobId == null) {
+    void refresh(true)
+    return
+  }
+  void settleAiJobNotice(jobId)
+}
+
+async function settleAiJobNotice(jobId: number) {
+  const generation = guard.current()
+  for (let attempt = 0; attempt <= NOTICE_RETRY_MS.length; attempt++) {
+    if (attempt > 0) await wait(NOTICE_RETRY_MS[attempt - 1])
+    if (!guard.isCurrent(generation)) return
+    await refresh(false)
+    if (!guard.isCurrent(generation)) return
+    const notices = unreadAiJobNotices(items.value, jobId)
+    if (notices.length > 0) {
+      await Promise.all(notices.map((notice) => markRead(notice)))
+      return
+    }
+  }
 }
 
 export function useNotifications() {
