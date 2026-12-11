@@ -208,7 +208,7 @@ test('새 초안이 오면 앞 글에 받은 첨삭을 비워, 새 글에 "짚�
     new URL('../src/features/posting/composables/useCoverWorkspace.ts', import.meta.url),
     'utf8',
   )
-  const body = src.match(/watch\(draft, \(value\) => \{([\s\S]*?)\n  \}\)/)?.[1] ?? ''
+  const body = src.match(/watch\(draft, \(value\) => \{([\s\S]*?)\n {2}\}\)/)?.[1] ?? ''
   assert.match(body, /text\.value = draftAnswerText/)
   assert.match(body, /reviewJob\.discard\(\)/)
 })
