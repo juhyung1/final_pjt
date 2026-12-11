@@ -4,6 +4,7 @@ import { toApiError } from '@/api/http'
 import { getMyTeam, listShares } from '@/api/teams'
 import {
   SHARE_PAGE_SIZE,
+  TEAM_LEFT_NOTICE,
   appendSharePage,
   emptySharePaging,
   hasMoreShares,
@@ -25,6 +26,8 @@ export function useTeamPage() {
   const loading = ref(true)
   const loadError = ref<ApiError | null>(null)
   const team = ref<Team | null>(null)
+  // 나가기를 마친 뒤 팀 만들기 화면 위에 보이는 한 줄 안내
+  const leftNotice = ref('')
 
   // 공유 목록: 받은 항목과 "다음에 요청할 쪽 번호"를 함께 들고 있다(teamRules.appendSharePage).
   const paging = ref(emptySharePaging())
@@ -97,6 +100,7 @@ export function useTeamPage() {
       return
     }
     seq++
+    leftNotice.value = ''
     team.value = joined
     paging.value = emptySharePaging()
     loadShares()
@@ -106,6 +110,9 @@ export function useTeamPage() {
     seq++
     team.value = null
     paging.value = emptySharePaging()
+    leftNotice.value = TEAM_LEFT_NOTICE
+    // 나가기 확인은 화면 아래쪽에서 눌러 폼으로 바뀌면 위가 잘린다: 맨 위로 올려 안내가 보이게 한다.
+    window.scrollTo({ top: 0 })
   }
 
   function onCountChanged(experienceId: number, count: number) {
@@ -119,6 +126,7 @@ export function useTeamPage() {
     loading,
     loadError,
     team,
+    leftNotice,
     shares,
     shareTotal,
     hasMore,

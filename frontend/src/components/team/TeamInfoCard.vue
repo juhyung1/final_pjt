@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import { toApiError } from '@/api/http'
-import { leaveTeam, memberCountLabel, teamErrorMessage } from '@/api/teams'
+import { leaveTeam, leaveTeamMessage, memberCountLabel, teamErrorMessage } from '@/api/teams'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
@@ -109,7 +109,7 @@ const DESC = 'm-0 min-w-0 flex-1 wrap-anywhere'
     <BaseConfirm
       v-model="confirmOpen"
       title="팀에서 나갈까요?"
-      message="내가 공유한 기록은 모두 공유가 꺼져요. 내가 쓴 피드백은 남아요. 마지막 팀원이면 팀이 지워져요."
+      :message="leaveTeamMessage(team.memberCount)"
       confirm-label="나가기"
       danger
       :loading="leaving"
