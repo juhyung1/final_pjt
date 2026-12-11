@@ -23,7 +23,9 @@ defineEmits<{ (e: 'remove'): void }>()
     <BaseChip class="gap-1">
       <span v-if="ai" class="text-micro font-bold text-primary-600">AI</span>{{ tag.name }}
     </BaseChip>
-    <span class="ml-auto text-label text-ink-soft">참여 수준</span>
+    <span class="ml-auto text-label text-ink-soft"
+      >참여 수준<span class="ml-1 text-xs text-coral-500">(필수)</span></span
+    >
     <BaseOptionGroup
       v-model="level"
       :options="COMPETENCY_LEVEL_CHOICES"
