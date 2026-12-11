@@ -163,8 +163,11 @@ const classes = computed(() =>
       :aria-describedby="isReasonShown ? reasonId : undefined"
     >
       <span v-if="hasLayers" class="inline-grid">
-        <!-- 라벨 층은 접근 가능한 이름으로 항상 남긴다(처리 중에도 "등록"). 처리 중 층은 눈으로만 보고 이름 계산에서 뺀다 -->
-        <span :class="cn(LAYER_CLASSES, (isIndicatorShown || isSuccessShown) && 'opacity-0')">
+        <!-- 라벨 층은 처리 중에도 이름으로 남긴다("등록"). 처리 중 층은 눈으로만 보고 이름에서 빼고, 완료 층이 이름이 되는 동안(성공)에는 라벨 층을 이름에서 뺀다("저장됨") -->
+        <span
+          :class="cn(LAYER_CLASSES, (isIndicatorShown || isSuccessShown) && 'opacity-0')"
+          :aria-hidden="isSuccessShown || undefined"
+        >
           <slot />
         </span>
         <span :class="cn(LAYER_CLASSES, !isIndicatorShown && 'opacity-0')" aria-hidden="true">
