@@ -169,15 +169,23 @@ class CoverValidatorTest {
 
 	static final String NOTE = "{\"requirementId\":\"REQ-5\",\"text\":\"회원 API 경험으로 보여 주세요.\"}";
 	static final String CLAIM = "{\"no\":1,\"quote\":\"그리고 트래픽을 10배 줄였습니다.\",\"reason\":\"경험 기록에 성과가 없습니다.\",\"experienceIds\":[\"EXP-12\"]}";
-	static final String SUGGESTION = "{\"no\":1,\"text\":\"성과를 경험 기록과 맞춰 주세요.\"}";
+	static final String SUGGESTION = "{\"no\":1,\"quote\":\"저는 회원 서비스를 혼자서 만들었습니다.\",\"text\":\"성과를 경험 기록과 맞춰 주세요.\"}";
 
 	@Test
 	void 맞는_첨삭은_서버가_정한_빠진_요구에_문장을_붙여_통과한다() {
 		ValidationResult r = CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, SUGGESTION), REVIEW);
 		assertThat(r.ok()).isTrue();
-		assertThat(r.body()).containsEntry("kind", "REVIEW").containsEntry("promptVersion", "cover-review-v2");
+		assertThat(r.body()).containsEntry("kind", "REVIEW").containsEntry("promptVersion", "cover-review-v3");
 		assertThat(r.body().toString()).contains("sentence=회원 API 경험으로 보여 주세요.", "name=Spring Boot",
 				"name=회원 API 3개월 만들기", "quote=그리고 트래픽을 10배 줄였습니다.");
+	}
+
+	@Test
+	void 제안의_원문은_실제_글과_정확히_일치해야_한다() {
+		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM,
+				SUGGESTION.replace("혼자서", "함께")), REVIEW).error()).isEqualTo("QUOTE_NOT_IN_TEXT");
+		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, SUGGESTION), REVIEW).body().toString())
+				.contains("suggestionEdits", "quote=저는 회원 서비스를 혼자서 만들었습니다.");
 	}
 
 	@Test

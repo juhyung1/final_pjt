@@ -224,12 +224,31 @@ export function normalizeCoverReview(result: RawCoverReview | null | undefined):
             ? [{ quote: c.quote, reason: String(c.reason ?? ''), experiences: refs(c.experiences) }]
             : [],
         ),
-        suggestions: (Array.isArray(suggestions) ? suggestions : []).flatMap((s) =>
-          typeof s === 'string' && s ? [s] : [],
-        ),
+        suggestions: (Array.isArray(suggestions) ? suggestions : []).flatMap((s, index) => {
+          if (typeof s !== 'string' || !s) return []
+          const edit = Array.isArray(a.suggestionEdits) ? a.suggestionEdits[index] : null
+          return [
+            {
+              quote: edit?.text === s && typeof edit.quote === 'string' ? edit.quote : '',
+              text: s,
+            },
+          ]
+        }),
       }
     }),
   }
+}
+
+/** 원문이 현재 글에 정확히 한 번만 있을 때만 바꿔 엉뚱한 문장을 덮지 않는다. */
+export function applyCoverSuggestion(
+  current: string,
+  quote: string,
+  replacement: string,
+): string | null {
+  if (!quote || !replacement) return null
+  const index = current.indexOf(quote)
+  if (index < 0 || current.indexOf(quote, index + 1) >= 0) return null
+  return current.slice(0, index) + replacement + current.slice(index + quote.length)
 }
 
 /** 서버 오류 코드별 안내 문구. 없으면 서버 메시지를 그대로 쓴다. */

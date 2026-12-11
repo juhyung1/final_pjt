@@ -13,19 +13,19 @@ import {
   type ClaimSkips,
 } from '@/features/posting/coverClaimSkips'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
-import type { CoverClaim } from '@/types/cover'
+import type { CoverClaim, CoverSuggestion } from '@/types/cover'
 import BaseCard from '@/components/common/BaseCard.vue'
 
 // S-35 오른쪽 "첨삭 N건"(너비 360): 카드마다 "근거 부족" 칩 · 인용(노란 왼쪽 선) · 이유 · 버튼 둘(경험 보기 / 넘기기).
 // 서버가 문장별로 짚어 준 claims 를 그대로 보여 주고, "넘기기"는 화면에서만 카드를 접는다.
 // 문항별 고칠 제안(suggestions)은 "제안" 칩 카드로 이어 붙이고 "무시"는 같은 방식으로 화면에서만 접는다(새로고침하면 다시 보인다).
-// 제안에는 원문 문장이 없어 "원문"·"반영하기"는 두지 않는다.
 interface Props {
   claims: CoverClaim[]
-  suggestions: string[]
+  suggestions: CoverSuggestion[]
   status: AiJobStatus
   statusError: (AiJobError & { message: string }) | null
   blocking: string
+  applyError?: string
   /** 이유·제안 글에서 굵게 할 중요 역량 이름 */
   terms: string[]
   /** useAiJob 의 stoppedWaiting. true 면 [결과 다시 보기]를 보인다 */
@@ -33,12 +33,17 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void; (e: 'resume'): void }>()
+defineEmits<{
+  (e: 'retry'): void
+  (e: 'cancel'): void
+  (e: 'resume'): void
+  (e: 'apply', suggestion: CoverSuggestion): void
+}>()
 
 // 넘긴 카드는 결과마다 따로 기억한다(다시 받으면 새 결과라 처음부터).
 const skips = shallowRef<ClaimSkips<CoverClaim>>(NO_SKIPS)
 const skipped = computed(() => skippedIndexes(skips.value, props.claims))
-const dismissals = shallowRef<ClaimSkips<string>>(NO_SKIPS)
+const dismissals = shallowRef<ClaimSkips<CoverSuggestion>>(NO_SKIPS)
 const dismissed = computed(() => skippedIndexes(dismissals.value, props.suggestions))
 const hasCards = computed(() => props.claims.length > 0 || props.suggestions.length > 0)
 </script>
@@ -48,6 +53,7 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
     <h2 class="font-heading text-title-lg text-ink">
       첨삭 {{ claims.filter((_, i) => !skipped.includes(i)).length }}건
     </h2>
+    <p v-if="applyError" role="alert" class="text-sm text-red-700">{{ applyError }}</p>
     <p v-if="blocking" class="rounded-row bg-chip-neutral p-3 text-sm text-ink" role="alert">
       {{ blocking }}
     </p>
@@ -117,11 +123,24 @@ const hasCards = computed(() => props.claims.length > 0 || props.suggestions.len
         class="items-start"
       >
         <BaseChip tone="primary" shape="pill">제안</BaseChip>
+        <blockquote
+          v-if="suggestion.quote"
+          class="m-0 border-l-3 border-amber-400 pl-3 text-sm break-words text-ink"
+        >
+          {{ suggestion.quote }}
+        </blockquote>
         <p class="text-sm break-words text-ink">
-          <BaseHighlightText :text="suggestion" :terms="terms" />
+          <BaseHighlightText :text="suggestion.text" :terms="terms" />
         </p>
         <div class="flex items-center gap-3">
-          <BaseCopyButton :text="suggestion" :aria-label="`제안 ${i + 1} 복사`" />
+          <BaseButton
+            v-if="suggestion.quote"
+            variant="secondary"
+            size="sm"
+            @click="$emit('apply', suggestion)"
+            >반영하기</BaseButton
+          >
+          <BaseCopyButton :text="suggestion.text" :aria-label="`제안 ${i + 1} 복사`" />
           <BaseButton
             variant="ghost"
             size="sm"

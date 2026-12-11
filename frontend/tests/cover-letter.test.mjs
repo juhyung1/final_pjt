@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { aiErrorMessage } from '../src/utils/aiErrorMessage.ts'
 import {
   charCount,
+  applyCoverSuggestion,
   coverErrorMessage,
   draftAnswerText,
   FEATURES,
@@ -123,9 +124,19 @@ test('첨삭 결과: 빠진 요구·근거 없는 주장·제안', () => {
   })
   assert.equal(review.missing[0].hasExperience, true)
   assert.equal(review.answers[0].claims.length, 1)
-  assert.deepEqual(review.answers[0].suggestions, ['제안'])
+  assert.deepEqual(review.answers[0].suggestions, [{ quote: '', text: '제안' }])
   assert.equal(review.answers[0].overBy, 0)
   assert.deepEqual(normalizeCoverReview(undefined), { missing: [], answers: [] })
+})
+
+test('원문이 정확히 한 번 있을 때만 제안을 반영하고 이전 결과도 연다', () => {
+  assert.equal(applyCoverSuggestion('하나. 둘.', '하나.', '수정.'), '수정. 둘.')
+  assert.equal(applyCoverSuggestion('하나. 하나.', '하나.', '수정.'), null)
+  assert.equal(applyCoverSuggestion('고친 글', '하나.', '수정.'), null)
+  const review = normalizeCoverReview({
+    answers: [{ suggestions: ['수정.'], suggestionEdits: [{ quote: '하나.', text: '수정.' }] }],
+  })
+  assert.deepEqual(review.answers[0].suggestions, [{ quote: '하나.', text: '수정.' }])
 })
 
 test('오류 코드별 안내 문구', () => {
@@ -141,7 +152,10 @@ test('한도 초과(AI_RATE_LIMITED)는 AI 화면 공통 문구를 쓴다', () =
     aiErrorMessage('AI_RATE_LIMITED', 'COVER_DRAFT'),
   )
   assert.match(coverErrorMessage({ code: 'AI_RATE_LIMITED' }), /내일 다시/)
-  assert.equal(coverErrorMessage({ code: 'AI_RATE_LIMITED', message: '남은 횟수 0' }), '남은 횟수 0')
+  assert.equal(
+    coverErrorMessage({ code: 'AI_RATE_LIMITED', message: '남은 횟수 0' }),
+    '남은 횟수 0',
+  )
 })
 
 const stub = { render: () => null }
