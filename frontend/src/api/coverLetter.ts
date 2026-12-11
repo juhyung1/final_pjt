@@ -216,6 +216,7 @@ export function normalizeCoverReview(result: RawCoverReview | null | undefined):
       return {
         no: a.no ?? i + 1,
         question: String(a.question ?? ''),
+        text: typeof a.text === 'string' ? a.text : '',
         limit,
         charCount: count,
         overBy: Math.max(0, count - limit),
@@ -237,6 +238,18 @@ export function normalizeCoverReview(result: RawCoverReview | null | undefined):
       }
     }),
   }
+}
+
+/** 알림 결과의 원문은 입력칸이 비었고 문항이 같을 때만 복원한다. */
+export function recoverReviewText(
+  current: string,
+  question: string,
+  resultQuestion: string,
+  saved: string,
+): string {
+  return current === '' && question.trim() === resultQuestion.trim() && resultQuestion.trim() !== ''
+    ? saved
+    : current
 }
 
 /** 원문이 현재 글에 정확히 한 번만 있을 때만 바꿔 엉뚱한 문장을 덮지 않는다. */

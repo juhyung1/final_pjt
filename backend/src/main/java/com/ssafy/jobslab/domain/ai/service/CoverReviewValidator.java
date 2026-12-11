@@ -122,7 +122,8 @@ public final class CoverReviewValidator {
 			if (no < 1 || no > input.questions().size() || text == null) {
 				return ValidationResult.fail("INVALID_SUGGESTIONS");
 			}
-			if (quote == null || quote.isBlank() || CoverChecks.charCount(quote) < MIN_QUOTE_CHARS
+			int minimumQuote = Math.min(MIN_QUOTE_CHARS, CoverChecks.charCount(input.questions().get(no - 1).text()));
+			if (quote == null || quote.isBlank() || CoverChecks.charCount(quote) < minimumQuote
 					|| !input.questions().get(no - 1).text().contains(quote)) {
 				return ValidationResult.fail("QUOTE_NOT_IN_TEXT");
 			}

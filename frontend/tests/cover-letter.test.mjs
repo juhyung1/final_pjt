@@ -10,6 +10,7 @@ import {
   FEATURES,
   normalizeCoverDraft,
   normalizeCoverReview,
+  recoverReviewText,
   questionsFromDraft,
   requestKey,
   toRequestQuestions,
@@ -137,6 +138,16 @@ test('원문이 정확히 한 번 있을 때만 제안을 반영하고 이전 �
     answers: [{ suggestions: ['수정.'], suggestionEdits: [{ quote: '하나.', text: '수정.' }] }],
   })
   assert.deepEqual(review.answers[0].suggestions, [{ quote: '하나.', text: '수정.' }])
+})
+
+test('알림 첨삭 원문은 입력이 비고 문항이 일치할 때만 복원한다', () => {
+  const review = normalizeCoverReview({ answers: [{ question: '지원 동기', text: '원문입니다.' }] })
+  const answer = review.answers[0]
+  assert.equal(recoverReviewText('', '지원 동기', answer.question, answer.text), '원문입니다.')
+  assert.equal(recoverReviewText('수정 중', '지원 동기', answer.question, answer.text), '수정 중')
+  assert.equal(recoverReviewText('', '다른 문항', answer.question, answer.text), '')
+  assert.equal(recoverReviewText('', '', '', '원문'), '')
+  assert.equal(normalizeCoverReview({ answers: [{}] }).answers[0].text, '')
 })
 
 test('오류 코드별 안내 문구', () => {

@@ -9,6 +9,7 @@ import {
   FEATURES,
   normalizeCoverDraft,
   normalizeCoverReview,
+  recoverReviewText,
   requestKey,
   toRequestQuestions,
   validateExperienceChoice,
@@ -205,9 +206,19 @@ export function useCoverWorkspace(
   const claims = computed(() => review.value?.answers[0]?.claims ?? [])
   const suggestions = computed(() => review.value?.answers[0]?.suggestions ?? [])
 
+  watch(review, (value) => {
+    const answer = value?.answers[0]
+    if (!aiJobId.value || !answer) return
+    text.value = recoverReviewText(text.value, question.value, answer.question, answer.text)
+  })
+
   function applySuggestion(suggestion: CoverSuggestion) {
     if (question.value.trim() !== review.value?.answers[0]?.question.trim()) {
       formError.value = '문항이 변경되어 자동으로 반영할 수 없어요. 글을 직접 수정해 주세요.'
+      return
+    }
+    if (!text.value) {
+      formError.value = '첨삭받은 원문을 글 입력칸에 넣은 뒤 다시 반영해 주세요.'
       return
     }
     const next = applyCoverSuggestion(text.value, suggestion.quote, suggestion.text)

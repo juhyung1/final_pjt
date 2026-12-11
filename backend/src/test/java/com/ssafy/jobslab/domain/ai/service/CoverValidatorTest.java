@@ -181,6 +181,17 @@ class CoverValidatorTest {
 	}
 
 	@Test
+	void 짧은_글도_전체_원문을_인용하면_첨삭을_받는다() {
+		CoverReviewPrompt.Input shortInput = new CoverReviewPrompt.Input(7, "{}", "hash",
+				List.of(new CoverQuestion("지원 동기", 300, "안녕")), EXPERIENCES, REQUIREMENTS,
+				List.of(new CoverReviewPrompt.Missing(5, "Spring Boot", "서버 구현", "REQUIRED", true)), Set.of());
+		String suggestion = "{\"no\":1,\"quote\":\"안녕\",\"text\":\"안녕하세요.\"}";
+		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, "", suggestion), shortInput).ok()).isTrue();
+		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, "", suggestion.replace("\"quote\":\"안녕\"", "\"quote\":\"안\"")), shortInput).error())
+				.isEqualTo("QUOTE_NOT_IN_TEXT");
+	}
+
+	@Test
 	void 제안의_원문은_실제_글과_정확히_일치해야_한다() {
 		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM,
 				SUGGESTION.replace("혼자서", "함께")), REVIEW).error()).isEqualTo("QUOTE_NOT_IN_TEXT");
