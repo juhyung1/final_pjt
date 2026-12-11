@@ -91,7 +91,7 @@
   <!-- 활동 요약: 체크인은 연결된 경험의 작업, 실험은 작업. 날짜는 체크인 날짜·회고 저장일. 유효한 인증만 보인다. -->
   <select id="findCertifications" flushCache="true" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$Certification">
     SELECT ct.id, ct.activity_type, ct.activity_id,
-      CASE WHEN ct.activity_type = 'CHECKIN' THEN e.task ELSE ex.task END AS label,
+      CASE WHEN ct.activity_type = 'CHECKIN' THEN COALESCE(NULLIF(TRIM(e.title), ''), e.task) ELSE ex.task END AS label,
       CASE WHEN ct.activity_type = 'CHECKIN' THEN ck.done_date ELSE CAST(r.created_at AS DATE) END AS activity_date,
       ct.created_at
     FROM certification ct
@@ -103,7 +103,7 @@
   </select>
 
   <select id="findMyCheckin" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$ActivityRow">
-    SELECT ck.id, e.task AS label, ck.done_date AS date, NULL AS status
+    SELECT ck.id, COALESCE(NULLIF(TRIM(e.title), ''), e.task) AS label, ck.done_date AS date, NULL AS status
     FROM checkin ck
       JOIN experience e ON e.id = ck.experience_id
     WHERE ck.id = #{id} AND ck.user_id = #{userId}
