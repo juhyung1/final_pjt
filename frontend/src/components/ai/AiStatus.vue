@@ -6,7 +6,7 @@ import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import AiWaitStages from './AiWaitStages.vue'
 import { useToast } from '@/features/notification/composables/useToast'
 import type { AiFeature, AiJobError, AiJobStatus } from '@/types/ai'
-import { aiErrorMessage, canRetryAiError } from '@/utils/aiErrorMessage'
+import { aiErrorMessage, aiFailureChip, canRetryAiError } from '@/utils/aiErrorMessage'
 import { cn } from '@/utils/cn'
 
 // useAiJob 의 status 를 받아 요청 중 / 완료 / 실패·재시도 / 시간 초과를 보여 준다(Figma "AI 상태 / AiStatus").
@@ -17,7 +17,7 @@ interface Props {
   error?: AiJobError | null
   /** 주면 오류 문구를 이 기능에 맞게 더 구체적으로 보인다(없으면 공통 문구) */
   feature?: AiFeature
-  /** 주면 요청 중 3초 뒤부터 이 문구들을 띠 아래에 차례로 보여 준다(AiWaitStages, 시간 기반 안내) */
+  /** 주면 요청 중 3초 뒤부터 이 문구를 띠 아래에 보여 준다(AiWaitStages. 진행 단계가 아니라 추정 시간 안내) */
   stages?: readonly string[]
   /** true 면 요청 중에 [그만 기다리기] 버튼을 보인다. 누르면 cancel 을 알리고 "기다리기를 멈췄어요" 토스트를 띄운다(서버에 작업 취소 API 가 없어서 기다림만 멈춘다. 폴링을 끊고 처음 상태로 돌리는 일은 부모가 한다) */
   cancelable?: boolean
@@ -83,14 +83,17 @@ const view = computed<View | null>(() => {
       }
     case 'succeeded':
       return { tone: 'success', chip: '완료', text: 'AI 분석이 끝났어요.' }
-    case 'failed':
+    case 'failed': {
+      // 실패 칩은 실제 상태에 맞춘다: 한도 초과·잠시 후 다시·준비 중은 경고색, 그 밖의 실패만 빨강.
+      const chip = aiFailureChip(error?.code, error?.status)
       return {
-        tone: 'danger',
-        chip: '실패',
+        tone: chip.tone,
+        chip: chip.label,
         text: aiErrorMessage(error?.code, feature, error?.message),
         retry: true,
         canRetry: canRetryAiError(error),
       }
+    }
     case 'timeout':
       return {
         tone: 'warning',
