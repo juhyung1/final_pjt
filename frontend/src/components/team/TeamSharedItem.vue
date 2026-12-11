@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, nextTick } from 'vue'
+import { nextTick, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { teamErrorMessage } from '@/api/teams'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -34,14 +34,17 @@ const f = useSharedFeedback(
 const { open, draft, removeOpen } = f
 
 // 알림에서 `/team#shared-{경험 id}` 로 오면 그 줄을 펼쳐 피드백(채택됨 배지 포함)이 바로 보이게 하고 화면에 맞춘다.
+// 이미 /team 에 있는 채로 알림을 열면 화면이 새로 만들어지지 않으므로 해시가 바뀔 때도 같은 일을 한다.
 const route = useRoute()
 const anchorId = `shared-${props.share.experienceId}`
-onMounted(async () => {
+async function revealIfTargeted() {
   if (route.hash !== `#${anchorId}`) return
   if (!open.value) f.toggle()
   await nextTick()
   document.getElementById(anchorId)?.scrollIntoView({ block: 'start' })
-})
+}
+onMounted(revealIfTargeted)
+watch(() => route.hash, revealIfTargeted)
 </script>
 
 <template>

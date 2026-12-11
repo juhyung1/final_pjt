@@ -51,7 +51,7 @@ public class NotificationEventListener {
 		guard(event, () -> mapper.findFeedbackAuthorAndExperience(event.feedbackId()).ifPresent(feedback ->
 				send(event, feedback.authorId(), NotificationType.FEEDBACK_ADOPTED, TargetType.EXPERIENCE, feedback.experienceId(), event.adopterId(),
 						"FEEDBACK_ADOPTED:" + event.feedbackId(),
-						NotificationMessages.feedbackAdopted(mapper.findExperienceTitle(feedback.experienceId()).orElse(null)))));
+						NotificationMessages.feedbackAdopted(titleVisibleTo(feedback.authorId(), feedback.experienceId())))));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -89,6 +89,18 @@ public class NotificationEventListener {
 		guard(event, () -> mapper.findAiJob(event.jobId()).ifPresent(job ->
 				send(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), null, null,
 						NotificationMessages.ofAiJob(type, job.feature()))));
+	}
+
+	/**
+	 * 받는 사람이 지금 볼 수 있는 경험의 이름만 돌려준다. 주인은 공유를 끈 뒤에도 피드백을 채택할 수 있어서, 채택 시점에는
+	 * 피드백 작성자가 팀을 나갔거나 공유가 꺼져 있을 수 있고 그동안 주인이 제목·한 일을 바꿨을 수도 있다.
+	 * 그럴 때는 null 을 돌려줘 이름 없는 일반 문장을 쓰게 한다(비공개 글이 알림으로 새지 않게).
+	 */
+	private String titleVisibleTo(long recipientId, long experienceId) {
+		if (mapper.countExperienceSharedToUser(recipientId, experienceId) == 0) {
+			return null;
+		}
+		return mapper.findExperienceTitle(experienceId).orElse(null);
 	}
 
 	/** 받는 사람 조회가 실패해도 예외를 밖으로 내보내지 않는다(이유는 send 와 같다). */

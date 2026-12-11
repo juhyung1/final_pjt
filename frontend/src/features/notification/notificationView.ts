@@ -143,6 +143,12 @@ export function sharedItemHash(experienceId: number | string): string {
   return `#shared-${experienceId}`
 }
 
+/** `#shared-{경험 id}` 해시에서 경험 id 를 읽는다. 그 모양이 아니면 null. */
+export function sharedItemIdFromHash(hash: string): number | null {
+  const m = /^#shared-(\d+)$/.exec(hash)
+  return m ? Number(m[1]) : null
+}
+
 /** 경험 상세에서 "팀 공유·피드백" 카드를 가리키는 해시. ExperienceTeamCard 의 id 와 같다. */
 export const FEEDBACK_HASH = '#feedback'
 

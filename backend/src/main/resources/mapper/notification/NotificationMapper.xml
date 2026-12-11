@@ -16,6 +16,11 @@
     SELECT COALESCE(NULLIF(TRIM(title), ''), LEFT(task, 100)) FROM experience WHERE id = #{experienceId}
   </select>
 
+  <select id="countExperienceSharedToUser" flushCache="true" resultType="int">
+    SELECT COUNT(*) FROM team_member tm JOIN team_share ts ON ts.team_id = tm.team_id
+    WHERE tm.user_id = #{userId} AND ts.experience_id = #{experienceId}
+  </select>
+
   <select id="findTeamName" flushCache="true" resultType="string">
     SELECT name FROM team WHERE id = #{teamId}
   </select>

@@ -4,6 +4,7 @@ import {
   formatNotificationTime,
   groupNotifications,
   readDividerId,
+  sharedItemIdFromHash,
   notificationActorLabel,
   notificationKind,
   notificationPeriod,
@@ -223,4 +224,12 @@ test('알림 줄의 행위자 이름은 있으면 보이고 없으면 비어 있
   assert.equal(notificationActorLabel({ actorNickname: '운영자' }), '운영자')
   assert.equal(notificationActorLabel({ actorNickname: '탈퇴한 사용자' }), '탈퇴한 사용자')
   assert.equal(notificationActorLabel({ actorNickname: null }), '')
+})
+
+test('팀 화면 해시에서 공유 줄의 경험 id 를 읽는다', () => {
+  assert.equal(sharedItemIdFromHash('#shared-42'), 42)
+  assert.equal(sharedItemIdFromHash('#feedback'), null)
+  assert.equal(sharedItemIdFromHash('#shared-'), null)
+  assert.equal(sharedItemIdFromHash('#shared-4x'), null)
+  assert.equal(sharedItemIdFromHash(''), null)
 })

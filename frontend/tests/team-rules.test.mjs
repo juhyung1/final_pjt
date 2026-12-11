@@ -13,6 +13,7 @@ import {
   emptySharePaging,
   feedbackActions,
   hasMoreShares,
+  needsMoreSharesFor,
   memberCountLabel,
   normalizeInviteCode,
   teamErrorMessage,
@@ -221,4 +222,23 @@ test('공유 목록: 쪽 번호는 응답이 한 번 올 때마다 하나씩 오
   // totalElements 가 없는 응답은 받은 개수를 전체로 본다.
   const noTotal = appendSharePage(emptySharePaging(), { content: [{ experienceId: 1 }] }, 20)
   assert.equal(noTotal.total, 1)
+})
+
+test('알림이 가리키는 공유 줄이 받은 쪽에 없으면 다음 쪽을 이어서 받는다', () => {
+  const share = (id) => ({ experienceId: id })
+  const page = (ids, total) => ({ content: ids.map(share), totalElements: total })
+  const size = 2
+  let paging = appendSharePage(emptySharePaging(), page([1, 2], 5), size)
+  // 대상이 첫 쪽에 없고 남은 쪽이 있다
+  assert.equal(needsMoreSharesFor(paging, 5, size), true)
+  // 대상이 이미 받은 쪽에 있으면 더 받지 않는다
+  assert.equal(needsMoreSharesFor(paging, 2, size), false)
+  // 가리키는 줄이 없는 알림(null)이면 더 받지 않는다
+  assert.equal(needsMoreSharesFor(paging, null, size), false)
+  paging = appendSharePage(paging, page([3, 4], 5), size)
+  assert.equal(needsMoreSharesFor(paging, 5, size), true)
+  paging = appendSharePage(paging, page([5], 5), size)
+  assert.equal(needsMoreSharesFor(paging, 5, size), false)
+  // 끝까지 받았는데도 없으면(공유가 꺼졌다) 더 받지 않는다
+  assert.equal(needsMoreSharesFor(paging, 99, size), false)
 })

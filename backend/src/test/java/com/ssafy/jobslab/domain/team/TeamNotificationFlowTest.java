@@ -167,6 +167,40 @@ class TeamNotificationFlowTest {
         assertThat(received(s.author(), NotificationType.FEEDBACK_ADOPTED)).isEqualTo(2);
     }
 
+    // 주인은 공유를 끈 뒤에도, 작성자가 팀을 나간 뒤에도 채택할 수 있다. 그때는 작성자가 볼 수 없는 경험이므로 제목(현재 비공개 글)을 알림에 넣지 않는다.
+    @Test void 공유를_끈_뒤_채택하면_경험_제목_없는_일반_문장으로_알린다() {
+        Scene s = scene();
+        long feedback = feedbackBy(s);
+        teams.unshare(s.owner(), s.experience());
+        db.update("UPDATE experience SET title=? WHERE id=?", "비공개로 고친 제목", s.experience());
+
+        feedbacks.adopt(s.owner(), feedback);
+
+        var row = only(s.author(), NotificationType.FEEDBACK_ADOPTED);
+        assertThat(row.get("message")).isEqualTo("내 피드백이 채택됐어요.");
+        assertThat(String.valueOf(row.get("message"))).doesNotContain("비공개");
+    }
+
+    @Test void 작성자가_팀을_나간_뒤_채택하면_경험_제목_없는_일반_문장으로_알린다() {
+        Scene s = scene();
+        long feedback = feedbackBy(s);
+        teams.leave(s.author());
+
+        feedbacks.adopt(s.owner(), feedback);
+
+        assertThat(only(s.author(), NotificationType.FEEDBACK_ADOPTED).get("message")).isEqualTo("내 피드백이 채택됐어요.");
+    }
+
+    @Test void 작성자가_팀에_남아_있고_공유_중이면_채택_알림에_경험_제목이_들어간다() {
+        Scene s = scene();
+        long feedback = feedbackBy(s);
+        db.update("UPDATE experience SET title=? WHERE id=?", "공유 중 제목", s.experience());
+
+        feedbacks.adopt(s.owner(), feedback);
+
+        assertThat(only(s.author(), NotificationType.FEEDBACK_ADOPTED).get("message")).isEqualTo("'공유 중 제목'에 남긴 내 피드백이 채택됐어요.");
+    }
+
     @Test void 채택을_취소했다가_다시_채택해도_채택_알림은_한_건이다() {
         Scene s = scene();
         long feedback = feedbackBy(s);

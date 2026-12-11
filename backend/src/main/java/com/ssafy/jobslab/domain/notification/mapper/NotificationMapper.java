@@ -30,6 +30,12 @@ public interface NotificationMapper {
 	/** 경험 이름(제목, 없으면 한 일 앞부분). 알림 문장에 넣는다. */
 	Optional<String> findExperienceTitle(long experienceId);
 
+	/**
+	 * 이 사람이 속한 팀에 그 경험이 지금 공유 중이면 1 이상. 경험 이름을 알림에 넣기 전에 받는 사람이 그 경험을 볼 수 있는지 확인한다
+	 * (공유를 껐거나 팀을 나갔으면 0). 피드백 목록의 접근 규칙(FeedbackService.list)과 같다.
+	 */
+	int countExperienceSharedToUser(@Param("userId") long userId, @Param("experienceId") long experienceId);
+
 	/** 팀 이름. 알림 문장에 넣는다. */
 	Optional<String> findTeamName(long teamId);
 
