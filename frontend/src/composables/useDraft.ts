@@ -1,10 +1,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
-import { parseDraft, shouldRestoreDraft } from '@/utils/draft'
+import { onBeforeRouteLeave, useRouter, type RouteLocationNormalized } from 'vue-router'
+import { createLeaveGate, parseDraft, shouldRestoreDraft } from '@/utils/draft'
 
 const SAVE_DELAY_MS = 500
-const LEAVE_MESSAGE =
-  '작성 중인 내용이 있어요. 이 화면을 나갈까요? (임시저장돼 있어 돌아오면 이어서 쓸 수 있어요)'
+/** 화면 안에서 다른 곳으로 가려 할 때 앱의 확인창(BaseConfirm)에 쓰는 문구. 탭을 닫을 때는 브라우저 기본 안내가 뜬다. */
+export const DRAFT_LEAVE_TITLE = '이 화면을 나갈까요?'
+export const DRAFT_LEAVE_MESSAGE =
+  '작성 중인 내용이 임시저장돼 있어요. 돌아오면 이어서 쓸 수 있어요. 탭을 닫으면 사라져요.'
 
 interface Options<T> {
   /** 저장 칸 이름. 계정·글 번호가 들어 있어야 한다(utils/draft.ts draftKey). 아직 모르면 null → 저장하지 않는다 */
@@ -15,7 +17,7 @@ interface Options<T> {
   apply: (value: T) => void
   /** 수정 화면에서 서버 글을 마지막으로 고친 시각(ms). 모르면 임시저장을 새것으로 본다 */
   serverUpdatedAt?: () => number | undefined
-  /** false 면 나갈 때 확인(onBeforeRouteLeave·beforeunload)을 붙이지 않는다. 이미 따로 있는 화면용 */
+  /** false 면 나갈 때 확인(onBeforeRouteLeave·beforeunload)을 붙이지 않는다. 이미 따로 있는 화면용. true 면 화면이 leaveOpen·confirmLeave 로 확인창(BaseConfirm)을 그려야 한다 */
   guard?: boolean
 }
 
@@ -34,6 +36,8 @@ export function useDraft<T>(options: Options<T>) {
   /** 마지막으로 임시저장한 시각(ms). 한 번도 저장하지 않았으면 null("임시저장됨 · 방금 전" 표시용) */
   const lastSavedAt = ref<number | null>(null)
   const baselineJson = ref('')
+  /** 나가기 확인창을 열지(화면이 BaseConfirm v-model 로 쓴다) */
+  const leaveOpen = ref(false)
   let timer: ReturnType<typeof setTimeout> | undefined
   let activeKey: string | null = null
 
@@ -129,8 +133,27 @@ export function useDraft<T>(options: Options<T>) {
     if (activeKey !== null) write(activeKey, null)
   }
 
+  const router = guard ? useRouter() : null // 확인창에서 "나가기"를 누른 뒤 가려던 곳으로 보낼 때만 쓴다
+  const leaveGate = createLeaveGate<RouteLocationNormalized>()
+  /** 확인창에서 "나가기": 가려던 곳으로 한 번 통과시킨다. 이때 onBeforeUnmount 의 flush 가 마지막 값을 임시저장한다. */
+  async function confirmLeave() {
+    leaveOpen.value = false
+    const to = leaveGate.allow()
+    if (to === null) return
+    try {
+      await router?.push(to)
+    } finally {
+      leaveGate.reset()
+    }
+  }
+
   if (guard) {
-    onBeforeRouteLeave(() => (isDirty.value ? window.confirm(LEAVE_MESSAGE) : true))
+    // 작성 중에 다른 화면으로 가려 하면 막고 앱의 확인창을 연다(네이티브 confirm 대신).
+    onBeforeRouteLeave((to) => {
+      if (!leaveGate.check(isDirty.value, to)) return true
+      leaveOpen.value = true
+      return false
+    })
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (!isDirty.value) return
       flush()
@@ -142,5 +165,15 @@ export function useDraft<T>(options: Options<T>) {
   // 화면을 떠날 때 예약된 저장을 바로 해 둔다
   onBeforeUnmount(flush)
 
-  return { start, stop, restored, lastSavedAt, isDirty, discard, markSubmitted }
+  return {
+    start,
+    stop,
+    restored,
+    lastSavedAt,
+    isDirty,
+    discard,
+    markSubmitted,
+    leaveOpen,
+    confirmLeave,
+  }
 }

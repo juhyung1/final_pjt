@@ -38,3 +38,29 @@ export function shouldRestoreDraft<T>(
   if (serverUpdatedAt !== undefined && serverUpdatedAt >= draft.savedAt) return false
   return true
 }
+
+/**
+ * 화면을 떠나기 전 "나갈까요?" 확인창이 쓰는 상태. 막을 때 가려던 곳(to)을 기억했다가, 확인하면 그곳으로 한 번 통과시킨다.
+ * check: 막아야 하면 true(지금 값이 처음 값과 다르고 이미 확인한 것이 아닐 때). allow: 확인했다 → 기억한 곳을 돌려주고 한 번 통과시킨다.
+ */
+export function createLeaveGate<T>() {
+  let target: T | null = null
+  let allowed = false
+  return {
+    check(dirty: boolean, to: T): boolean {
+      if (allowed || !dirty) return false
+      target = to
+      return true
+    },
+    allow(): T | null {
+      const to = target
+      target = null
+      if (to !== null) allowed = true
+      return to
+    },
+    reset() {
+      allowed = false
+      target = null
+    },
+  }
+}
