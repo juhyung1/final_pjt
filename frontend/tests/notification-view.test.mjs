@@ -264,3 +264,31 @@ test('useAiJob: 완료 알림 읽음 처리는 서버가 끝났다고 알려 준
     ),
   )
 })
+
+test('늦은 완료 알림 읽음 처리는 결과를 받은 시도가 끝나면(다시 시도·그만 기다리기·화면 떠남) 멈춘다', () => {
+  const hook = readFileSync(new URL('../src/composables/useAiJob.ts', import.meta.url), 'utf8')
+  const apply = hook.slice(hook.indexOf('function applyJob('), hook.indexOf('function fail('))
+  // 결과를 받은 시점의 runToken 을 기억하고, 그 값이 바뀌면(reset·retry·resume·dispose 가 runToken 을 올린다) 유효하지 않다.
+  assert.match(apply, /const attempt = runToken/)
+  assert.match(apply, /const stillCurrent = \(\) => attempt === runToken/)
+  assert.match(apply, /announceAiJobFinished\(job\.id \?\? jobId\.value, stillCurrent\)/)
+  assert.match(apply, /job\.id \?\? jobId\.value,\s*stillCurrent,/)
+  const failFn = hook.slice(hook.indexOf('function fail('), hook.indexOf('function isFinished'))
+  assert.match(failFn, /announceAiJobFinished\(settleJobId, stillCurrent\)/)
+  // runToken 을 올리는 곳: reset(start·open·cancel·discard), retry, resume, 화면 떠남
+  assert.match(hook, /function reset\(\) \{[\s\S]*?runToken\+\+/)
+  assert.match(hook, /onScopeDispose\(\(\) => \{[\s\S]*?runToken\+\+/)
+
+  const notify = readFileSync(
+    new URL('../src/features/notification/composables/useNotifications.ts', import.meta.url),
+    'utf8',
+  )
+  const settle = notify.slice(
+    notify.indexOf('async function settleAiJobNotice'),
+    notify.indexOf('export function useNotifications'),
+  )
+  assert.match(settle, /const alive = \(\) => guard\.isCurrent\(generation\) && isCurrent\(\)/)
+  // 대기 뒤, 조회 뒤, 훑기 뒤마다 살아 있는지 본다
+  assert.equal((settle.match(/if \(!alive\(\)\) return/g) ?? []).length, 3)
+  assert.doesNotMatch(settle, /guard\.isCurrent\(generation\)\) return/)
+})
