@@ -89,8 +89,8 @@ function rise(index: number) {
           class="m-0 mt-5 max-w-[27em] text-[14px] leading-relaxed text-[var(--w-mute)] md:text-[16px]"
           :style="rise(2)"
         >
-          사소한 경험 하나도 놓치지 않도록, AI가 당신의 커리어 데이터를 분석해 가장 잘 맞는 IT
-          직무를 제안합니다.
+          사소한 경험 하나도 놓치지 않도록, 경험을 직무 근거로 연결해 내게 맞을 수 있는 IT 직무를
+          이유와 함께 보여 드려요.
         </p>
         <div class="mt-7 md:mt-9" :style="rise(3)">
           <RouterLink
