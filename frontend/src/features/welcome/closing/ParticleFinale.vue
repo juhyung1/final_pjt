@@ -72,6 +72,13 @@ onBeforeUnmount(() => stop?.())
         >
       </div>
 
+      <!-- 출처 띠: 상세 페이지의 출처 문구와 같은 톤 -->
+      <p
+        class="m-0 px-5 pb-5 text-center text-[12px] leading-relaxed text-[var(--w-mute)] md:text-[13px]"
+      >
+        한국고용정보원 NCS · 커리어넷 데이터 기반 · 점수는 서버가 계산하고 AI는 설명만 해요
+      </p>
+
       <footer
         class="flex justify-between border-t border-[rgb(11_20_38/0.2)] px-5 py-4 w-label text-[10px] tracking-[0.18em] text-[var(--w-mute)] uppercase md:px-10"
       >

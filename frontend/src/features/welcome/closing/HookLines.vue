@@ -5,6 +5,7 @@ import {
   HOOK_HINT,
   HOOK_LEAD,
   HOOK_LINES,
+  HOOK_SUB,
   HOOK_VH,
   hookLine,
   rangeProgress,
@@ -38,7 +39,8 @@ onMounted(() => {
     last = p
     for (const t of targets) {
       const key = t.dataset.hook!
-      const line = key === 'hint' ? HOOK_HINT : HOOK_LINES[Number(key)]!
+      const line =
+        key === 'hint' ? HOOK_HINT : key === 'sub' ? HOOK_SUB : HOOK_LINES[Number(key)]!
       const s = hookLine(p, line)
       // 첫 두 줄(0, 1)만 열 때 한 번 떠오른다
       const idx = Number(key)
@@ -77,14 +79,21 @@ onBeforeUnmount(() => stop?.())
           : 'sticky top-0 grid h-screen place-items-center overflow-clip px-5 text-center md:px-10'
       "
     >
-      <!-- 1막: 질문 -->
-      <p
-        class="hook-line m-0 font-heading text-[clamp(1.65rem,7vw,6.2rem)] leading-[1.26] tracking-[-0.01em]"
-        :class="reduced ? '' : 'col-start-1 row-start-1'"
-      >
-        <span class="wc-line"><span data-hook="0" data-mask="1">경험을 쌓았는데,</span></span>
-        <span class="wc-line"><span data-hook="1" data-mask="1">방향은 아직인가요?</span></span>
-      </p>
+      <!-- 1막: 질문 + 서비스 한 줄 소개(공공데이터와 생성형 AI를 첫 화면에서 말한다) -->
+      <div :class="reduced ? '' : 'col-start-1 row-start-1'">
+        <p
+          class="hook-line m-0 font-heading text-[clamp(1.65rem,7vw,6.2rem)] leading-[1.26] tracking-[-0.01em]"
+        >
+          <span class="wc-line"><span data-hook="0" data-mask="1">경험을 쌓았는데,</span></span>
+          <span class="wc-line"><span data-hook="1" data-mask="1">방향은 아직인가요?</span></span>
+        </p>
+        <p
+          data-hook="sub"
+          class="m-0 mt-[4vh] text-[clamp(0.9375rem,2vw,1.25rem)] leading-[1.7] text-[var(--w-mute)]"
+        >
+          공공데이터(NCS)와 생성형 AI로, 내 경험을 직무 근거로 바꿔 드려요.
+        </p>
+      </div>
 
       <!-- 2막: 제안 + 보조 문구 -->
       <div :class="reduced ? '' : 'col-start-1 row-start-1'">
