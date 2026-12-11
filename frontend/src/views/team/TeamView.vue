@@ -33,7 +33,16 @@ const page = useTeamPage()
       <BaseButton variant="secondary" @click="page.load">다시 시도</BaseButton>
     </LoadError>
 
-    <TeamSetup v-else-if="!page.team.value" @joined="page.onJoined" />
+    <template v-else-if="!page.team.value">
+      <p
+        v-if="page.leftNotice.value"
+        class="rounded-row bg-primary-50 px-4 py-3 text-sm font-medium text-primary-800"
+        role="status"
+      >
+        {{ page.leftNotice.value }}
+      </p>
+      <TeamSetup @joined="page.onJoined" />
+    </template>
 
     <template v-else>
       <TeamInfoCard :team="page.team.value" @left="page.onLeft" />

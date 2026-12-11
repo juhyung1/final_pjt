@@ -101,6 +101,26 @@ export function memberCountLabel(count: number): string {
   return `${count}명 / 최대 ${TEAM_CAPACITY}명`
 }
 
+/** 팀 나가기 확인 문구. 마지막 팀원이면 팀과 함께 채택한 피드백도 지워진다는 것을 알린다. */
+export function leaveTeamMessage(memberCount: number): string {
+  if (memberCount <= 1) {
+    return '내가 마지막 팀원이라 나가면 팀이 지워져요. 팀에 남은 피드백과 공유 기록이 사라지고, 채택한 피드백도 함께 지워져요. 지워진 피드백은 되돌릴 수 없어요.'
+  }
+  return '나가면 내가 공유한 기록은 모두 공유가 꺼져요. 내가 쓴 피드백은 팀에 남아요.'
+}
+
+/** 팀 나가기를 마친 뒤 알림 문구. */
+export const TEAM_LEFT_NOTICE = '팀에서 나갔어요. 새 팀을 만들거나 초대 코드로 합류할 수 있어요.'
+
+/** 경험 상세 "팀 공유" 안내 문구. 팀원이 나 혼자면 팀원을 향해 말하지 않는다. */
+export function teamShareHint(teamName: string, memberCount: number, shared: boolean): string {
+  if (!shared) return '공유를 켜면 팀원이 피드백을 남길 수 있어요.'
+  if (memberCount <= 1) {
+    return '지금은 나 혼자예요. 초대 코드를 나눠 팀원을 모으면, 팀원이 이 기록의 한 일·날짜·종류·역량 태그를 보고 피드백을 남길 수 있어요. 체크인과 결과물 링크는 보이지 않아요.'
+  }
+  return `${teamName} 팀원이 이 기록의 한 일·날짜·종류·역량 태그를 보고 피드백을 남길 수 있어요. 체크인과 결과물 링크는 보이지 않아요.`
+}
+
 /** 공유 목록 한 쪽의 크기. 서버 상한(50) 안이다. */
 export const SHARE_PAGE_SIZE = 20
 

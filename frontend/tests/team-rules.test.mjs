@@ -13,11 +13,14 @@ import {
   emptySharePaging,
   feedbackActions,
   hasMoreShares,
+  leaveTeamMessage,
   memberCountLabel,
   normalizeInviteCode,
   teamErrorMessage,
   validateFeedbackBody,
   validateInviteCode,
+  teamShareHint,
+  TEAM_LEFT_NOTICE,
   validateTeamName,
 } from '../src/api/teamRules.ts'
 
@@ -221,4 +224,21 @@ test('공유 목록: 쪽 번호는 응답이 한 번 올 때마다 하나씩 오
   // totalElements 가 없는 응답은 받은 개수를 전체로 본다.
   const noTotal = appendSharePage(emptySharePaging(), { content: [{ experienceId: 1 }] }, 20)
   assert.equal(noTotal.total, 1)
+})
+
+test('팀 나가기 확인 문구: 마지막 팀원이면 채택한 피드백도 지워진다고 알린다', () => {
+  assert.match(leaveTeamMessage(1), /마지막 팀원/)
+  assert.match(leaveTeamMessage(1), /채택한 피드백도 함께 지워져요/)
+  assert.ok(!leaveTeamMessage(1).includes('피드백은 남아요'))
+  // 팀원이 더 있으면 팀은 남고 내가 쓴 피드백도 남는다
+  assert.ok(!leaveTeamMessage(3).includes('지워져요'))
+  assert.match(leaveTeamMessage(3), /내가 쓴 피드백은 팀에 남아요/)
+})
+
+test('경험 상세 팀 공유 안내: 나 혼자면 팀원을 향해 말하지 않고, 공유를 끈 상태는 그대로다', () => {
+  assert.match(teamShareHint('스터디', 1, true), /^지금은 나 혼자예요/)
+  assert.ok(!teamShareHint('스터디', 1, true).startsWith('스터디 팀원이'))
+  assert.match(teamShareHint('스터디', 3, true), /^스터디 팀원이 이 기록의/)
+  assert.equal(teamShareHint('스터디', 1, false), '공유를 켜면 팀원이 피드백을 남길 수 있어요.')
+  assert.match(TEAM_LEFT_NOTICE, /팀에서 나갔어요/)
 })
