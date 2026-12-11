@@ -11,9 +11,10 @@ import type {
 export async function fetchNotifications(
   page = 0,
   size = 20,
+  unreadOnly = false,
 ): Promise<PageResponse<NotificationItem>> {
   const { data } = await http.get<PageResponse<NotificationItem>>('/notifications', {
-    params: { page, size },
+    params: unreadOnly ? { page, size, unreadOnly: true } : { page, size },
   })
   return data
 }

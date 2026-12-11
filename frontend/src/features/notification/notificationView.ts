@@ -102,6 +102,26 @@ export function unreadAiJobNotices(
   )
 }
 
+/**
+ * 안 읽은 알림을 쪽 단위로 훑어 jobId 작업의 완료·실패 알림을 찾는다(처음 쪽보다 오래된 알림도 찾는다).
+ * fetchPage 는 안 읽은 알림만 주는 쪽 조회다. 찾으면 바로 멈추고, 끝에 닿거나 maxPages 쪽까지 보면 멈춘다.
+ */
+export async function findUnreadAiJobNotices(
+  fetchPage: (page: number) => Promise<{ content: NotificationItem[]; totalElements: number }>,
+  jobId: number | null | undefined,
+  pageSize: number,
+  maxPages = 6,
+): Promise<NotificationItem[]> {
+  if (jobId == null) return []
+  for (let page = 0; page < maxPages; page++) {
+    const data = await fetchPage(page)
+    const found = unreadAiJobNotices(data.content, jobId)
+    if (found.length > 0) return found
+    if ((page + 1) * pageSize >= data.totalElements || data.content.length === 0) return []
+  }
+  return []
+}
+
 type AiNotificationFields = Pick<
   NotificationItem,
   'aiFeature' | 'postingId' | 'experienceId' | 'experimentId'

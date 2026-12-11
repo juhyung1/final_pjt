@@ -5,7 +5,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '@/api/notifications'
-import { notificationTarget, unreadAiJobNotices } from '../notificationView'
+import { findUnreadAiJobNotices, notificationTarget, unreadAiJobNotices } from '../notificationView'
 import { createRequestGuard } from '../requestGuard'
 import type { NotificationItem } from '../types/notification'
 import { useToast } from './useToast'
@@ -148,6 +148,7 @@ function resetNotifications() {
 
 // 알림은 작업이 끝난 직후 서버가 만든다. 화면이 결과를 받은 시각과 거의 같아서 첫 조회에 아직 없을 수 있으니 짧게 두 번 더 본다.
 const NOTICE_RETRY_MS = [1200, 2500]
+const UNREAD_SCAN_SIZE = 50 // 서버가 받는 쪽 크기 상한
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /**
@@ -171,7 +172,20 @@ async function settleAiJobNotice(jobId: number) {
     if (!guard.isCurrent(generation)) return
     await refresh(false)
     if (!guard.isCurrent(generation)) return
-    const notices = unreadAiJobNotices(items.value, jobId)
+    // 처음 쪽에 없으면(그 사이 새 알림이 7건 넘게 쌓였다) 안 읽은 알림을 쪽마다 더 훑는다.
+    let notices = unreadAiJobNotices(items.value, jobId)
+    if (notices.length === 0) {
+      try {
+        notices = await findUnreadAiJobNotices(
+          (page) => fetchNotifications(page, UNREAD_SCAN_SIZE, true),
+          jobId,
+          UNREAD_SCAN_SIZE,
+        )
+      } catch {
+        notices = []
+      }
+      if (!guard.isCurrent(generation)) return
+    }
     if (notices.length > 0) {
       await Promise.all(notices.map((notice) => markRead(notice)))
       return

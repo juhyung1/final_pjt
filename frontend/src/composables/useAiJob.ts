@@ -164,17 +164,23 @@ export function useAiJob<TResult = unknown>() {
       // 결과를 지금 이 화면이 받았으니 서버가 만든 완료 알림은 읽음 처리한다(벨 배지·토스트가 또 뜨지 않게)
       announceAiJobFinished(job.id ?? jobId.value)
     } else if (job.status === 'FAILED') {
-      fail(job.error ?? { code: 'AI_JOB_FAILED', message: 'AI 응답을 받지 못했어요.' })
+      // 서버가 FAILED 라고 알려 준 확정 응답이라 실패 알림을 읽음 처리해도 된다.
+      fail(
+        job.error ?? { code: 'AI_JOB_FAILED', message: 'AI 응답을 받지 못했어요.' },
+        job.id ?? jobId.value,
+      )
     } else {
       status.value = job.status === 'RUNNING' ? 'running' : 'pending'
     }
   }
 
-  function fail(err: AiJobError) {
+  // settleJobId 는 서버가 끝났다고 알려 준 응답(applyJob)에서만 준다. 접수·폴링·재시도 요청이 통신 오류로 실패한 경우는
+  // 결과를 받은 것이 아니므로 완료 알림을 읽음 처리하지 않는다(그 알림이 결과를 받지 못한 사용자에게 남아 있어야 한다).
+  function fail(err: AiJobError, settleJobId: number | null = null) {
     clearTimer()
     error.value = err
     status.value = 'failed'
-    if (jobId.value !== null) announceAiJobFinished(jobId.value)
+    if (settleJobId !== null) announceAiJobFinished(settleJobId)
   }
 
   function isFinished(): boolean {

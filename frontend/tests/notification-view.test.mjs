@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
+  findUnreadAiJobNotices,
   formatNotificationTime,
   groupNotifications,
   readDividerId,
@@ -212,4 +214,53 @@ test('화면이 결과를 받은 AI 작업의 안 읽은 완료·실패 알림�
   assert.deepEqual(unreadAiJobNotices(items, 99), [])
   assert.deepEqual(unreadAiJobNotices(items, null), [])
   assert.deepEqual(unreadAiJobNotices(items, undefined), [])
+})
+
+test('처음 쪽에 없는 작업의 안 읽은 알림도 다음 쪽까지 훑어 찾는다', async () => {
+  const notice = (id, jobId) => ({
+    id,
+    type: 'AI_JOB_SUCCEEDED',
+    targetType: 'AI_JOB',
+    targetId: jobId,
+    readAt: null,
+  })
+  // 작업 1 의 알림(id 1)은 새 알림 7건에 밀려 둘째 쪽에 있다. 쪽 크기는 3.
+  const all = [notice(9, 9), notice(8, 8), notice(7, 7), notice(6, 6), notice(1, 1)]
+  const requested = []
+  const fetchPage = async (page) => {
+    requested.push(page)
+    return { content: all.slice(page * 3, page * 3 + 3), totalElements: all.length }
+  }
+  const found = await findUnreadAiJobNotices(fetchPage, 1, 3)
+  assert.deepEqual(
+    found.map((n) => n.id),
+    [1],
+  )
+  assert.deepEqual(requested, [0, 1])
+  // 없는 작업이면 끝까지 보고 빈 배열
+  requested.length = 0
+  assert.deepEqual(await findUnreadAiJobNotices(fetchPage, 77, 3), [])
+  assert.deepEqual(requested, [0, 1])
+  // 작업 id 가 없으면 요청하지 않는다
+  requested.length = 0
+  assert.deepEqual(await findUnreadAiJobNotices(fetchPage, null, 3), [])
+  assert.deepEqual(requested, [])
+})
+
+test('useAiJob: 완료 알림 읽음 처리는 서버가 끝났다고 알려 준 응답(applyJob)에서만 한다', () => {
+  // useAiJob 은 `@/` 별칭과 vue 를 불러와 node 에서 직접 못 읽으므로 소스 문자열로 고정한다.
+  const src = readFileSync(new URL('../src/composables/useAiJob.ts', import.meta.url), 'utf8')
+  const failFn = src.slice(src.indexOf('function fail('), src.indexOf('function isFinished'))
+  // fail 은 jobId.value 로 몰래 읽음 처리하지 않고, 호출한 쪽이 준 settleJobId 가 있을 때만 한다.
+  assert.ok(!/announceAiJobFinished\(jobId\.value\)/.test(failFn))
+  assert.ok(/settleJobId/.test(failFn))
+  // 통신 오류 경로(접수·폴링·재시도·이어받기 실패)는 fail(toApiError(e)) 만 부르고 알림을 정리하지 않는다.
+  const transport = src.match(/fail\(toApiError\(e\)\)/g) ?? []
+  assert.equal(transport.length, 4)
+  // 확정 실패 응답(job.status === FAILED)은 작업 id 를 넘긴다.
+  assert.ok(
+    /AI_JOB_FAILED', message: 'AI 응답을 받지 못했어요\.' \},\s*job\.id \?\? jobId\.value/.test(
+      src,
+    ),
+  )
 })
