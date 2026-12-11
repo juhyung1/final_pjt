@@ -55,8 +55,9 @@ const cards = computed(() =>
 </script>
 
 <template>
+  <!-- 인쇄 높이 예산(A4 297mm): 바깥 <main> 의 위·아래 여백 92px(약 24mm) + RoleCardView 의 안쪽 여백 30mm + 카드 240mm = 약 294mm 라 한 쪽에 들어간다 -->
   <article
-    class="flex flex-col gap-6 rounded-lg border border-line-card bg-surface p-8 print:min-h-[255mm] print:break-inside-avoid"
+    class="flex flex-col gap-6 rounded-lg border border-line-card bg-surface p-8 print:min-h-[240mm] print:break-inside-avoid"
     aria-labelledby="role-card-title"
   >
     <header class="flex items-start justify-between gap-4">
