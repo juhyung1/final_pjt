@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { COMPARE_SOURCE_NOTE } from '@/api/jobCompare'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
@@ -116,12 +117,14 @@ function openChip(picked: CompareChip) {
         </ul>
       </BaseCard>
 
+      <p class="text-xs text-ink-soft">{{ COMPARE_SOURCE_NOTE }}</p>
+
       <div class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-xs text-ink-muted">
           <template v-if="formatMonthDayTime(ai.finishedAt.value)">
             {{ formatMonthDayTime(ai.finishedAt.value) }} 생성 ·
           </template>
-          AI가 쓴 문장이에요. 다시 받으면 오늘 AI 횟수를 1회 써요.
+          다시 받으면 오늘 AI 횟수를 1회 써요.
         </p>
         <BaseButton variant="secondary" :disabled="isBusy" @click="request(true)">
           다시 받기
