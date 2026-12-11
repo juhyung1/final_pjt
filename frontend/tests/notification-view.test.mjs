@@ -233,3 +233,18 @@ test('팀 화면 해시에서 공유 줄의 경험 id 를 읽는다', () => {
   assert.equal(sharedItemIdFromHash('#shared-4x'), null)
   assert.equal(sharedItemIdFromHash(''), null)
 })
+
+test('알림 해시로 공유 줄에 들어오면, 이미 불러온 피드백이 있어도 다시 받는다', async () => {
+  const { readFileSync } = await import('node:fs')
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+  const item = read('src/components/team/TeamSharedItem.vue')
+  const fn = item.match(/async function revealIfTargeted\(\) \{([\s\S]*?)\n\}/)?.[1] ?? ''
+  assert.match(fn, /f\.openAndRefresh\(\)/)
+  // 펼침 상태에 따라 건너뛰는 분기(`if (!open.value) f.toggle()`)가 없어야 캐시가 남지 않는다
+  assert.doesNotMatch(fn, /f\.toggle\(\)/)
+  const composable = read('src/features/team/composables/useSharedFeedback.ts')
+  const body = composable.match(/function openAndRefresh\(\) \{([\s\S]*?)\n {2}\}/)?.[1] ?? ''
+  assert.match(body, /open\.value = true/)
+  assert.match(body, /load\(\)/)
+  assert.doesNotMatch(body, /if \(/)
+})
