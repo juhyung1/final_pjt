@@ -56,7 +56,7 @@ const cards = computed(() =>
 
 <template>
   <article
-    class="flex flex-col gap-6 rounded-lg border border-line-card bg-surface p-8"
+    class="flex flex-col gap-6 rounded-lg border border-line-card bg-surface p-8 print:min-h-[255mm] print:break-inside-avoid"
     aria-labelledby="role-card-title"
   >
     <header class="flex items-start justify-between gap-4">
@@ -92,6 +92,9 @@ const cards = computed(() =>
                 "
               >
                 {{ scoreText(axis.value) }}
+                <small v-if="axis.value !== null" class="ml-1 text-xs font-normal text-ink-muted"
+                  >/ 100</small
+                >
               </span>
             </dt>
             <dd class="m-0">
@@ -127,6 +130,8 @@ const cards = computed(() =>
       </span>
     </p>
 
-    <footer class="text-xs text-ink-muted">직무를 고르기 위한 참고 값이에요. 직무 사이의 순위는 아니에요.</footer>
+    <footer class="mt-auto text-xs text-ink-muted">
+      직무를 고르기 위한 참고 값이에요. 직무 사이의 순위는 아니에요.
+    </footer>
   </article>
 </template>
