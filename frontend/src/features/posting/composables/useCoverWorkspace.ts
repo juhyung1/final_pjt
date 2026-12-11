@@ -189,6 +189,7 @@ export function useCoverWorkspace(
     openSeq++
     draftJob.discard()
     reviewJob.discard()
+    draftInputSnapshot = null
     if (shouldResetCoverInputs(previous, next)) {
       questions.value = [{ question: '', limit: COVER_LIMIT, text: '' }]
       selected.value = 0
