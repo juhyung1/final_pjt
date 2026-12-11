@@ -64,13 +64,20 @@ export function useSchedulePage(isCalendar: Ref<boolean>) {
   const upcoming = ref<Schedule[]>([])
   const past = ref<Schedule[]>([])
   const showPast = ref(false)
+  // 목록 보기의 불러오는 중 표시는 달력의 loading 과 따로 둔다. 삭제·저장이 달력 요청의 번호를 무효로 만들면 그 요청의
+  // loading 이 풀리지 않을 수 있어서, 목록이 달력 요청에 기대면 스피너가 계속 남는다.
+  const upcomingLoading = ref(true)
+  let upcomingSeq = 0
   async function loadUpcoming() {
+    const mySeq = ++upcomingSeq
+    upcomingLoading.value = true
     try {
-      upcoming.value = (
-        await getSchedules({ from: today, to: addDays(today, UPCOMING_DAYS) })
-      ).items
+      const rows = await getSchedules({ from: today, to: addDays(today, UPCOMING_DAYS) })
+      if (mySeq === upcomingSeq) upcoming.value = rows.items
     } catch {
       // 목록 보기만 비어 보인다. 달력 보기는 자기 달을 따로 받는다.
+    } finally {
+      if (mySeq === upcomingSeq) upcomingLoading.value = false
     }
   }
   async function loadPast() {
@@ -223,6 +230,7 @@ export function useSchedulePage(isCalendar: Ref<boolean>) {
     notice,
     groups,
     upcoming,
+    upcomingLoading,
     past,
     showPast,
     togglePast,

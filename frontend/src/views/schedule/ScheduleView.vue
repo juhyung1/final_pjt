@@ -85,7 +85,7 @@ const NOTICES = {
       <section class="flex w-full shrink-0 flex-col gap-3 lg:w-140" aria-label="다가오는 일정">
         <h2 class="font-heading text-title-lg text-ink">다가오는 일정</h2>
         <div
-          v-if="page.loading.value && page.upcoming.value.length === 0"
+          v-if="page.upcomingLoading.value && page.upcoming.value.length === 0"
           class="flex justify-center p-6"
         >
           <BaseSpinner />

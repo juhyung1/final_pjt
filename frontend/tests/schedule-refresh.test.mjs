@@ -40,3 +40,16 @@ test('달력에서 저장한 뒤 목록으로 옮기면 다가오는 일정(펼�
   })
   assert.equal(count(viewSwitchPlan(false, NOTHING_STALE, true).loads), 0)
 })
+
+test('목록 보기의 불러오는 중 표시는 달력의 loading 과 따로 둔다', async () => {
+  const { readFileSync } = await import('node:fs')
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const page = read('../src/features/schedule/composables/useSchedulePage.ts')
+  const view = read('../src/views/schedule/ScheduleView.vue')
+  // 삭제·저장이 달력 요청 번호를 무효로 만들어도 목록 스피너는 자기 요청이 끝나면 풀린다
+  assert.match(page, /const upcomingLoading = ref\(true\)/)
+  assert.match(page, /finally \{\s*if \(mySeq === upcomingSeq\) upcomingLoading\.value = false/)
+  assert.match(page, /\n\s+upcomingLoading,\n/)
+  assert.match(view, /page\.upcomingLoading\.value && page\.upcoming\.value\.length === 0/)
+  assert.doesNotMatch(view, /page\.loading\.value && page\.upcoming/)
+})
