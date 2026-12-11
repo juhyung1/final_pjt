@@ -120,7 +120,7 @@ export async function getCheckin(id: number): Promise<CheckinRef> {
   return data
 }
 
-/** 기간 안의 내 체크인. 라벨은 체크인이 달린 경험 기록의 할 일(task)이다. */
+/** 기간 안의 내 체크인. 라벨은 체크인이 달린 경험 기록의 제목이다(제목이 없으면 할 일(task)). */
 export async function listCheckinCandidates(
   startDate: string,
   endDate: string,
@@ -144,7 +144,7 @@ export async function listCheckinCandidates(
     for (let page = 0; page < MAX_PAGES && needed.size > 0; page++) {
       const data = await listExperiences({ page, size: PAGE_SIZE })
       for (const e of data.content) {
-        if (needed.delete(e.id)) tasks.set(e.id, e.task)
+        if (needed.delete(e.id)) tasks.set(e.id, e.title?.trim() || e.task)
       }
       if (data.content.length < PAGE_SIZE) break
     }
