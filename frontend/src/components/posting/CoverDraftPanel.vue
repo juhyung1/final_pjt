@@ -80,12 +80,14 @@ const text = defineModel<string>('text', { required: true })
       rows="10"
       placeholder="초안 만들기를 누르면 여기에 초안이 나와요. 직접 쓴 글을 붙여 넣고 첨삭만 받을 수도 있어요."
       :error="error"
+      :disabled="isBusy"
     />
     <p v-if="hasUngrounded" class="text-xs text-warning-600">
-      내 경험 기록에서 근거를 찾지 못한 문단이 있어요. 경험처럼 적은 문장이 사실과 맞는지 확인해 주세요.
+      내 경험 기록에서 근거를 찾지 못한 문단이 있어요. 경험처럼 적은 문장이 사실과 맞는지 확인해
+      주세요.
       <template v-if="unsupportedSkills.length">
-        경험 기록에 없는 기술: {{ unsupportedSkills.join(', ') }}.
-        배우겠다는 계획으로 쓴 문장이면 그대로 둬도 돼요.
+        경험 기록에 없는 기술: {{ unsupportedSkills.join(', ') }}. 배우겠다는 계획으로 쓴 문장이면
+        그대로 둬도 돼요.
       </template>
     </p>
 

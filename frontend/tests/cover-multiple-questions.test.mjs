@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { coverResultQuestions } from '../src/features/posting/aiJobEntry.ts'
+import { mayReplaceQuestions } from '../src/features/posting/coverQuestionSafety.ts'
 import {
   normalizeCoverDraft,
   normalizeCoverReview,
@@ -47,4 +48,17 @@ test('알림 결과의 잘못된 제한은 기본값으로 대체한다', () => 
   assert.deepEqual(coverResultQuestions({ answers: [{ question: '문항', limit: 99999 }] }, 1000), [
     { question: '문항', limit: 1000, text: '' },
   ])
+})
+
+test('초안 대기 중 다른 문항을 수정했다면 모든 입력을 보존한다', () => {
+  const input = [
+    { question: '첫 문항', limit: 1000, text: '첫 글' },
+    { question: '둘째 문항', limit: 1000, text: '둘째 글' },
+  ]
+  const snapshot = JSON.stringify(input)
+  assert.equal(mayReplaceQuestions(snapshot, input), true)
+  input[1].text = '기다리는 동안 수정한 둘째 글'
+  assert.equal(mayReplaceQuestions(snapshot, input), false)
+  assert.equal(mayReplaceQuestions(null, input), false)
+  assert.equal(mayReplaceQuestions(null, [{ question: '', limit: 1000, text: '' }]), true)
 })

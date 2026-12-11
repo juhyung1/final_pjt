@@ -21,6 +21,7 @@ import { coverKeySalt } from '@/utils/aiRequestKey'
 import { draftKey } from '@/utils/draft'
 import { requirementTerms } from '@/utils/highlightTerms'
 import { experienceTitle } from '@/utils/experienceTitle'
+import { mayReplaceQuestions } from '../coverQuestionSafety'
 import {
   coverDraftAction,
   coverJobKind,
@@ -62,6 +63,7 @@ export function useCoverWorkspace(
     get: () => questions.value[selected.value]?.question ?? '',
     set: (v: string) => {
       questions.value[selected.value]!.question = v
+      if (reviewJob.status.value === 'succeeded') reviewJob.discard()
     },
   })
   const limit = computed({
@@ -74,6 +76,7 @@ export function useCoverWorkspace(
     get: () => questions.value[selected.value]?.text ?? '',
     set: (v: string) => {
       questions.value[selected.value]!.text = v
+      if (reviewJob.status.value === 'succeeded') reviewJob.discard()
     },
   })
   const formError = ref('')
@@ -122,6 +125,7 @@ export function useCoverWorkspace(
   const reviewJob = useAiJob<RawCoverReview>()
   const draftBusy = computed(() => ['pending', 'running'].includes(draftJob.status.value))
   const reviewBusy = computed(() => ['pending', 'running'].includes(reviewJob.status.value))
+  let draftInputSnapshot: string | null = null
 
   // 알림이 가리킨 작업을 읽는다. 탭이 가리키는 쪽부터 시도하고, 종류가 다르면 다른 쪽으로 읽는다.
   let openSeq = 0
@@ -169,6 +173,7 @@ export function useCoverWorkspace(
     openSeq++
     draftJob.discard()
     reviewJob.discard()
+    draftInputSnapshot = null
     questions.value = [{ question: '', limit: COVER_LIMIT, text: '' }]
     selected.value = 0
     draftState.start()
@@ -203,6 +208,13 @@ export function useCoverWorkspace(
   // 초안이 새로 오면 가운데 글을 그 글로 바꾼다(내가 고치고 있던 글은 새 초안으로 덮인다).
   watch(draft, (value) => {
     if (value?.answers.length) {
+      if (!mayReplaceQuestions(draftInputSnapshot, questions.value)) {
+        formError.value =
+          '초안을 기다리는 동안 입력이 바뀌어 기존 글을 유지했어요. 새 초안은 반영하지 않았어요.'
+        draftInputSnapshot = null
+        return
+      }
+      draftInputSnapshot = null
       reviewJob.discard()
       questions.value = value.answers.map((answer) => ({
         question: answer.question,
@@ -252,6 +264,7 @@ export function useCoverWorkspace(
 
   function addQuestion() {
     if (questions.value.length >= MAX_QUESTIONS) return
+    reviewJob.discard()
     questions.value.push({ question: '', limit: COVER_LIMIT, text: '' })
     selected.value = questions.value.length - 1
   }
@@ -289,11 +302,18 @@ export function useCoverWorkspace(
       validateQuestions(input, review) ||
       validateExperienceChoice(choices.value.length, kept.length, review)
     if (formError.value) return
+    if (
+      !review &&
+      input.some((q) => q.text.trim()) &&
+      !window.confirm('초안을 만들면 모든 문항의 작성한 글이 새 초안으로 바뀝니다. 계속할까요?')
+    )
+      return
     const body = toRequestQuestions(input, review)
     const feature = review ? FEATURES.review : FEATURES.draft
     const job = review ? reviewJob : draftJob
     const picked = excluded.value.length ? { experienceIds: kept } : {}
     const salt = coverKeySalt(excluded.value, fresh, Date.now())
+    if (!review) draftInputSnapshot = JSON.stringify(questions.value)
     job.start(
       feature,
       { postingId: Number(postingId.value), questions: body, ...picked },

@@ -106,7 +106,7 @@ const label = computed(() =>
           :limit="work.limit.value"
           :choices="work.choices.value"
           :excluded="work.excluded.value"
-          :is-busy="work.draftBusy.value"
+          :is-busy="work.draftBusy.value || work.reviewBusy.value"
           :error="work.formError.value"
           @toggle="work.toggleExperience"
           @submit="work.requestDraft()"
