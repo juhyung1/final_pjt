@@ -206,6 +206,10 @@ export function useCoverWorkspace(
   const suggestions = computed(() => review.value?.answers[0]?.suggestions ?? [])
 
   function applySuggestion(suggestion: CoverSuggestion) {
+    if (question.value.trim() !== review.value?.answers[0]?.question.trim()) {
+      formError.value = '문항이 변경되어 자동으로 반영할 수 없어요. 글을 직접 수정해 주세요.'
+      return
+    }
     const next = applyCoverSuggestion(text.value, suggestion.quote, suggestion.text)
     if (next === null) {
       formError.value =
