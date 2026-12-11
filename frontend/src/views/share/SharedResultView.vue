@@ -5,7 +5,7 @@ import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import SharedExperienceList from '@/features/share/components/SharedExperienceList.vue'
 import SharedScoreCard from '@/features/share/components/SharedScoreCard.vue'
 import { useSharedResult } from '@/features/share/composables/useSharedResult'
-import { RANKING_NOTE, SERVICE_INTRO, dateTimeText } from '@/api/shares'
+import { RANKING_NOTE, SERVICE_INTRO, STALE_NOTICE, dateTimeText } from '@/api/shares'
 
 // S-32 공유 결과 보기 (JL15, 공개). 로그인 없이 링크(/shared/토큰)로 연다. 읽기 전용이다.
 // 화면에는 주인이 허용한 값만 온다: 직무·기간·두 점수·4분면(또는 보류 이유)·근거 개수, 주인이 켰다면 근거 경험.
@@ -48,8 +48,7 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
         class="rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600"
         role="status"
       >
-        링크를 만든 뒤 주인이 기록을 더 남겼어요. 아래는 링크를 만들 때의 분석이라 지금 값과 다를 수
-        있어요.
+        {{ STALE_NOTICE }}
       </p>
 
       <SharedScoreCard :result="result" :is-hold="isHold" :quadrant="quadrant" />
