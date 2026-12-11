@@ -89,7 +89,7 @@ class NotificationEventTest {
         assertThat(row.get("target_type")).isEqualTo("EXPERIENCE");
         assertThat(((Number) row.get("target_id")).longValue()).isEqualTo(exp);
         assertThat(((Number) row.get("actor_id")).longValue()).isEqualTo(author);
-        assertThat(row.get("message")).isEqualTo(NotificationMessages.of(NotificationType.TEAM_FEEDBACK));
+        assertThat(row.get("message")).isEqualTo("내 경험 'notification test'에 새 피드백이 도착했어요.");
         assertThat(row.get("dedupe_key")).isNull();
         assertThat(received(author)).isZero();
     }

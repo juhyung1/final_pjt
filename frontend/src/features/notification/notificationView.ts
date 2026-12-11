@@ -176,12 +176,35 @@ function aiJobTarget(
   }
 }
 
-/** 알림을 눌렀을 때 갈 경로. 모르는 targetType 은 null("이동 없음"). */
+/** 팀 화면에서 공유된 기록 한 줄을 가리키는 해시. TeamSharedItem 의 id 와 같다. */
+export function sharedItemHash(experienceId: number | string): string {
+  return `#shared-${experienceId}`
+}
+
+/** `#shared-{경험 id}` 해시에서 경험 id 를 읽는다. 그 모양이 아니면 null. */
+export function sharedItemIdFromHash(hash: string): number | null {
+  const m = /^#shared-(\d+)$/.exec(hash)
+  return m ? Number(m[1]) : null
+}
+
+/** 경험 상세에서 "팀 공유·피드백" 카드를 가리키는 해시. ExperienceTeamCard 의 id 와 같다. */
+export const FEEDBACK_HASH = '#feedback'
+
+/**
+ * 알림을 눌렀을 때 갈 경로. 모르는 targetType 은 null("이동 없음").
+ * EXPERIENCE 알림은 받는 사람에 따라 갈 곳이 다르다. 경험 상세(/experiences/{id})는 주인만 열 수 있으므로:
+ * - TEAM_FEEDBACK(받는 사람 = 경험 주인): 경험 상세의 팀 공유·피드백 카드로 간다.
+ * - FEEDBACK_ADOPTED(받는 사람 = 피드백 작성자): 주인이 아니라 404 가 되므로, 작성자가 볼 수 있는 팀 화면의 그 기록 줄로 간다.
+ */
 export function notificationTarget(
-  item: Pick<NotificationItem, 'targetType' | 'targetId'> & Partial<AiNotificationFields>,
+  item: Pick<NotificationItem, 'targetType' | 'targetId'> &
+    Partial<Pick<NotificationItem, 'type'>> &
+    Partial<AiNotificationFields>,
 ): string | null {
   switch (item.targetType) {
     case 'EXPERIENCE':
+      if (item.type === 'FEEDBACK_ADOPTED') return `/team${sharedItemHash(item.targetId)}`
+      if (item.type === 'TEAM_FEEDBACK') return `/experiences/${item.targetId}${FEEDBACK_HASH}`
       return `/experiences/${item.targetId}`
     case 'POST':
       return `/community/${item.targetId}`
@@ -198,6 +221,11 @@ export function notificationTarget(
     default:
       return null
   }
+}
+
+/** 알림 줄의 종류 라벨 옆에 붙이는 행위자 이름. 행위자가 없으면 빈 문자열. 탈퇴한 사람은 서버가 "탈퇴한 사용자"로 준다. */
+export function notificationActorLabel(item: Pick<NotificationItem, 'actorNickname'>): string {
+  return item.actorNickname?.trim() ?? ''
 }
 
 const MINUTE = 60 * 1000
