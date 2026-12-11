@@ -8,6 +8,7 @@ import {
 } from '@/features/jobCompare/jobCompareRules'
 
 // S-17 목록 위의 "직무 비교" 막대(고정하지 않고 목록 위에 둔다): 고른 직무 이름 + 빼기, 안내 한 줄, "직무 비교" 버튼.
+// 칩 줄은 선택 전에도 높이를 잡아 둬서(min-h-8, 칩 한 줄 높이) 고르는 순간 목록이 밀리지 않는다.
 // 비회원은 버튼이 꺼지고 "로그인하면 쓸 수 있어요"와 로그인 링크를 보인다.
 interface Props {
   selected: SelectedJob[]
@@ -26,7 +27,12 @@ defineEmits<{ (e: 'remove', id: number): void; (e: 'compare'): void }>()
         <p class="text-sm font-semibold text-ink">
           직무 비교 <span class="text-ink-soft">{{ selected.length }}/{{ COMPARE_SIZE }}</span>
         </p>
-        <ul v-if="selected.length" class="flex flex-wrap gap-2" aria-label="고른 직무">
+        <!-- 칩 줄 자리를 항상 잡아 둔다: 첫 직무를 골라도 막대가 커져 아래 카드가 밀리지 않는다 -->
+        <ul
+          class="flex min-h-8 flex-wrap items-center gap-2"
+          aria-label="고른 직무"
+          :aria-hidden="selected.length === 0"
+        >
           <li
             v-for="job in selected"
             :key="job.id"

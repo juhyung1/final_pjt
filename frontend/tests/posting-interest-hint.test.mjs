@@ -39,3 +39,11 @@ test('S-10 화면: 마지막 분석 기간 · 새로 분석할 기간 · 적용 
   assert.match(picker, /<legend class="sr-only">새로 분석할 기간<\/legend>/)
   assert.doesNotMatch(picker, /<legend[^>]*>분석 기간<\/legend>/)
 })
+
+test('기간 선택기: 부모가 기간을 바꾸면(30일 재분석) 선택된 칩도 지금 기간으로 맞춘다', () => {
+  const picker = src('../src/components/analysis/PeriodPicker.vue')
+  const sync = picker.match(/watch\(model, \(value\) => \{([\s\S]*?)\n\}\)/)
+  assert.ok(sync, 'watch(model) 이 있어야 한다')
+  assert.match(sync[1], /draft\.value = \{ \.\.\.value \}/)
+  assert.match(sync[1], /mode\.value = modeOf\(value\)/)
+})

@@ -54,6 +54,9 @@ const earliest = computed(() => defaultPeriod(MAX_PERIOD_DAYS).periodStart)
 const draft = ref<AnalysisPeriod>({ ...model.value })
 watch(model, (value) => {
   draft.value = { ...value }
+  // 부모가 기간을 바꾼 경우(예: "최근 30일로 다시 분석")에도 칩이 지금 기간을 가리키게 맞춘다.
+  // 칩이 예전 값 그대로면 같은 칩을 다시 눌러도 mode 가 안 바뀌어 기간이 되돌아가지 않는다.
+  mode.value = modeOf(value)
 })
 
 function setDate(key: keyof AnalysisPeriod, value: string | number) {

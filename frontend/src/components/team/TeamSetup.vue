@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { fieldErrorMap, toApiError } from '@/api/http'
 import {
   INVITE_CODE_LENGTH,
@@ -14,6 +14,7 @@ import {
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
+import { refreshShownError } from '@/utils/fieldValidation'
 import type { Team } from '@/types/team'
 
 // S-30 팀이 없을 때: 팀 만들기(이름) · 초대 코드로 합류(코드). 성공하면 팀을 위로 알린다.
@@ -27,6 +28,14 @@ const creating = ref(false)
 const code = ref('')
 const codeError = ref('')
 const joining = ref(false)
+
+// 오류가 보이는 동안 칸을 고치면 그 자리에서 다시 검사해 지운다(다시 누르지 않아도)
+watch(name, (value) => {
+  nameError.value = refreshShownError(nameError.value, validateTeamName(value))
+})
+watch(code, (value) => {
+  codeError.value = refreshShownError(codeError.value, validateInviteCode(value))
+})
 
 async function onCreate() {
   if (creating.value || joining.value) return
