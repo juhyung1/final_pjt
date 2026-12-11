@@ -68,6 +68,35 @@ const label = computed(() =>
       <DraftNotice v-if="work.draftRestored.value" @discard="work.discardDraft" />
       <DraftSavedStatus class="self-end" :saved-at="work.draftSavedAt.value" />
 
+      <div class="flex flex-wrap items-center gap-2" aria-label="자기소개서 문항 선택">
+        <template v-for="(_, index) in work.questions.value" :key="index">
+          <BaseButton
+            :variant="work.selected.value === index ? 'primary' : 'secondary'"
+            size="sm"
+            :disabled="work.draftBusy.value || work.reviewBusy.value"
+            :aria-pressed="work.selected.value === index"
+            @click="work.selected.value = index"
+            >문항 {{ index + 1 }}</BaseButton
+          >
+        </template>
+        <BaseButton
+          v-if="work.questions.value.length < 3"
+          variant="secondary"
+          size="sm"
+          :disabled="work.draftBusy.value || work.reviewBusy.value"
+          @click="work.addQuestion"
+          >문항 추가</BaseButton
+        >
+        <BaseButton
+          v-if="work.questions.value.length > 1"
+          variant="ghost"
+          size="sm"
+          :disabled="work.draftBusy.value || work.reviewBusy.value"
+          @click="work.removeQuestion(work.selected.value)"
+          >현재 문항 삭제</BaseButton
+        >
+      </div>
+
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
         <CoverInputPanel
           v-model:question="work.question.value"
