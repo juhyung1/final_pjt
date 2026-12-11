@@ -61,7 +61,7 @@ const selectTab = (value: string) => {
       <BaseEmpty
         v-else-if="items.length === 0"
         title="진행 중인 챌린지가 없어요"
-        message="새 챌린지가 열리면 여기에 보여요."
+        message="챌린지는 운영자가 열어요. 새 챌린지가 열리면 여기에 보여요."
       />
 
       <ul
