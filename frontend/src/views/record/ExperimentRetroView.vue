@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
@@ -11,6 +12,7 @@ import RecordAsExperience from '@/components/experiment/RecordAsExperience.vue'
 import RetroForm from '@/components/experiment/RetroForm.vue'
 import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
+import { DRAFT_LEAVE_MESSAGE, DRAFT_LEAVE_TITLE } from '@/composables/useDraft'
 import { useExperimentRetro } from '@/features/experiment/composables/useExperimentRetro'
 import { statusInfo } from '@/api/experiments'
 import { chipToneOf } from '@/utils/analysisTone'
@@ -147,5 +149,14 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
         </div>
       </div>
     </template>
+
+    <BaseConfirm
+      v-model="retro.leaveOpen.value"
+      :title="DRAFT_LEAVE_TITLE"
+      :message="DRAFT_LEAVE_MESSAGE"
+      confirm-label="나가기"
+      cancel-label="계속 쓰기"
+      @confirm="retro.confirmLeave"
+    />
   </ExperimentPageShell>
 </template>
