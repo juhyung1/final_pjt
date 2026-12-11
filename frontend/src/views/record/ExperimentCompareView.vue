@@ -12,6 +12,8 @@ import RecordAsExperience from '@/components/experiment/RecordAsExperience.vue'
 import ExperimentLoadError from '@/components/experiment/ExperimentLoadError.vue'
 import ExperimentPageShell from '@/components/experiment/ExperimentPageShell.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { computed } from 'vue'
+import { experimentDoneDate } from '@/utils/experimentToExperience'
 import {
   periodText,
   useExperimentCompare,
@@ -39,6 +41,14 @@ const {
   proposalLink,
   roleCardLink,
 } = page
+
+// 비교의 "후"는 실험을 끝낸(회고를 저장한) 시점의 분석에 고정된다. 끝낸 날을 알면 "(12/11)"로 알려 준다.
+const doneDayText = computed(() => {
+  const done = experimentDoneDate(experiment.value?.retrospective?.createdAt)
+  return done ? ` (${done.slice(5).replace('-', '/')})` : ''
+})
+const COMPARE_RECORD_HINT =
+  '기록한 경험은 직무 분석에 반영돼요. 이 비교의 "후"는 실험을 끝낸 시점의 분석 기준이라 바뀌지 않아요.'
 
 const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
 </script>
@@ -106,13 +116,16 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
       <BaseEmpty v-else-if="compare && !role" message="이 직무의 비교 정보가 없어요." />
 
       <template v-else-if="compare && role">
-        <p v-if="unreliable && !canRecompare" :class="NOTICE" role="status">
-          분석 뒤에 기록이 바뀌거나 지워졌어요. 이 비교는 분석할 때의 기록 기준이라 지금 기록과 다를
-          수 있어요.
+        <p v-if="!canRecompare" :class="NOTICE" role="status">
+          이 비교의 "후"는 실험을 끝낸 시점{{ doneDayText }}의 분석 기준이에요. 그 뒤에 새로 기록한
+          경험은 직무 분석의 진행 기록에서 볼 수 있어요.
+          <template v-if="unreliable">
+            분석 뒤에 기록이 바뀌거나 지워져서 지금 기록과 다를 수 있어요.
+          </template>
         </p>
         <div v-if="!changed" :class="[NOTICE, 'flex flex-col items-start gap-3']" role="status">
           <p class="m-0">달라진 점이 아직 없어요.</p>
-          <RecordAsExperience :experiment-id="id" />
+          <RecordAsExperience :experiment-id="id" :hint="COMPARE_RECORD_HINT" />
         </div>
 
         <CompareQuadrant

@@ -5,6 +5,7 @@ import {
   EXPERIENCE_TASK_MAX,
   experienceFromExperimentLink,
   experimentToExperienceDraft,
+  experimentDoneDate,
   parseFromExperiment,
 } from '../src/utils/experimentToExperience.ts'
 
@@ -50,7 +51,7 @@ test('실험 + 회고는 한 일 초안과 직무, 결과물 링크가 된다', 
 
 test('회고나 직무가 없으면 실험 이름만 채운다', () => {
   const draft = experimentToExperienceDraft({ task: '  로그인 테스트  ', jobRoleId: null, retrospective: null })
-  assert.deepEqual(draft, { task: '실험: 로그인 테스트', outputLink: '', jobRoleId: null })
+  assert.deepEqual(draft, { task: '실험: 로그인 테스트', outputLink: '', doneDate: '', jobRoleId: null })
 })
 
 test('회고의 빈 칸·http 가 아닌 링크는 건너뛴다', () => {
@@ -201,4 +202,36 @@ test('다시 만들기 실패 + 비교 결과 없음, 다시 만들기 실패 + 
   // 비교 읽기 오류는 error 에 담기고, 버튼은 error 에도 기대지 않는다
   const notWrapped = view.slice(notice - 40, notice + 40)
   assert.doesNotMatch(notWrapped, /error|compare &&/)
+})
+
+test('경험 날짜는 오늘이 아니라 실험을 끝낸(회고를 저장한) 날로 채운다', () => {
+  const today = new Date(2026, 11, 12, 10, 0, 0)
+  assert.equal(experimentDoneDate('2026-12-11T09:30:00', today), '2026-12-11')
+  assert.equal(experimentDoneDate('2026-12-12T01:00:00', today), '2026-12-12')
+  const draft = experimentToExperienceDraft({
+    ...experiment,
+    retrospective: { ...experiment.retrospective, createdAt: '2020-01-02T09:30:00' },
+  })
+  assert.equal(draft.doneDate, '2020-01-02')
+})
+
+test('끝낸 날을 모르거나 미래이면 날짜를 비워 오늘로 남긴다', () => {
+  const today = new Date(2026, 11, 12, 10, 0, 0)
+  for (const bad of [null, undefined, '', '날짜아님', '2026-12-20T00:00:00']) {
+    assert.equal(experimentDoneDate(bad, today), '')
+  }
+  assert.equal(experimentToExperienceDraft(experiment).doneDate, '')
+})
+
+test('작성 화면은 끝낸 날이 있을 때만 날짜 칸을 채우고, 비교 화면은 "후" 고정을 알린다', () => {
+  const form = read('../src/features/experience/composables/useExperienceForm.ts')
+  assert.match(form, /if \(filled\.doneDate\) form\.doneDate = filled\.doneDate/)
+  const compare = read('../src/views/record/ExperimentCompareView.vue')
+  assert.match(compare, /이 비교의 "후"는 실험을 끝낸 시점/)
+  assert.match(compare, /:hint="COMPARE_RECORD_HINT"/)
+  const quadrant = read('../src/components/experiment/CompareQuadrant.vue')
+  assert.doesNotMatch(quadrant, /\(근거 부족\)/)
+  assert.match(quadrant, /: info\.label,/)
+  const chart = read('../src/components/analysis/QuadrantChart.vue')
+  assert.match(chart, /absolute inset-x-5 inset-y-4/)
 })
