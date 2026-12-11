@@ -223,11 +223,13 @@ test('끝낸 날을 모르거나 미래이면 날짜를 비워 오늘로 남긴�
   assert.equal(experimentToExperienceDraft(experiment).doneDate, '')
 })
 
-test('작성 화면은 끝낸 날이 있을 때만 날짜 칸을 채우고, 비교 화면은 "후" 고정을 알린다', () => {
+test('작성 화면은 끝낸 날이 있을 때만 날짜 칸을 채우고, 비교 화면은 "후"가 다시 만들어진다고 알린다', () => {
   const form = read('../src/features/experience/composables/useExperienceForm.ts')
   assert.match(form, /if \(filled\.doneDate\) form\.doneDate = filled\.doneDate/)
   const compare = read('../src/views/record/ExperimentCompareView.vue')
-  assert.match(compare, /이 비교의 "후"는 실험을 끝낸 시점/)
+  assert.match(compare, /이 비교의 "후"는 지금 저장된 후 분석/)
+  assert.doesNotMatch(compare, /끝낸 시점|바뀌지 않아요|고정/) // 후 분석은 경험을 기록하거나 다시 비교하면 새로 만들어진다
+  assert.match(compare, /후"도 새 분석으로 다시 만들어져요/)
   assert.match(compare, /:hint="COMPARE_RECORD_HINT"/)
   const quadrant = read('../src/components/experiment/CompareQuadrant.vue')
   assert.doesNotMatch(quadrant, /\(근거 부족\)/)

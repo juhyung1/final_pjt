@@ -13,7 +13,6 @@ import ExperimentLoadError from '@/components/experiment/ExperimentLoadError.vue
 import ExperimentPageShell from '@/components/experiment/ExperimentPageShell.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { computed } from 'vue'
-import { experimentDoneDate } from '@/utils/experimentToExperience'
 import {
   periodText,
   useExperimentCompare,
@@ -42,13 +41,14 @@ const {
   roleCardLink,
 } = page
 
-// 비교의 "후"는 실험을 끝낸(회고를 저장한) 시점의 분석에 고정된다. 끝낸 날을 알면 "(12/11)"로 알려 준다.
-const doneDayText = computed(() => {
-  const done = experimentDoneDate(experiment.value?.retrospective?.createdAt)
-  return done ? ` (${done.slice(5).replace('-', '/')})` : ''
+// 비교의 "후"는 지금 저장돼 있는 후 분석이다. 완료 때 만들어지지만, 경험을 기록하고 돌아오거나 "다시 비교"를 누르면 새로 만들어진다.
+// 그래서 끝낸 날이 아니라 지금 후 분석의 기간을 보여 준다.
+const afterPeriodText = computed(() => {
+  const period = periodText(compare.value?.after)
+  return period ? ` (${period})` : ''
 })
 const COMPARE_RECORD_HINT =
-  '기록한 경험은 직무 분석에 반영돼요. 이 비교의 "후"는 실험을 끝낸 시점의 분석 기준이라 바뀌지 않아요.'
+  '기록한 경험은 직무 분석에 반영돼요. 기록을 마치고 돌아오면 이 비교의 "후"도 새 분석으로 다시 만들어져요.'
 
 const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
 </script>
@@ -117,8 +117,8 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
 
       <template v-else-if="compare && role">
         <p v-if="!canRecompare" :class="NOTICE" role="status">
-          이 비교의 "후"는 실험을 끝낸 시점{{ doneDayText }}의 분석 기준이에요. 그 뒤에 새로 기록한
-          경험은 직무 분석의 진행 기록에서 볼 수 있어요.
+          이 비교의 "후"는 지금 저장된 후 분석{{ afterPeriodText }} 기준이에요. 실험을 끝낸 뒤 경험을
+          기록하면 "후" 분석이 새로 만들어져 비교에 반영돼요.
           <template v-if="unreliable">
             분석 뒤에 기록이 바뀌거나 지워져서 지금 기록과 다를 수 있어요.
           </template>
