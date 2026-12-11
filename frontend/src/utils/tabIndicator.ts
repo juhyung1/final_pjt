@@ -33,15 +33,18 @@ const floorPx = (value: number) => Math.floor(value * 100) / 100
 /**
  * 눌린 탭의 위치·크기를 컨테이너 안쪽 기준으로 잰다. offsetLeft·offsetWidth 는 정수로 반올림돼
  * 마지막 탭이 눌렸을 때 막대 오른쪽 끝이 컨테이너를 넘어 가로 스크롤바를 만들었다. 소수 그대로 재고 내림해 넘침을 없앤다.
+ * absolute 막대는 컨테이너의 테두리 안쪽(padding box)을 기준으로 놓이는데 getBoundingClientRect 는 바깥 테두리부터 재므로,
+ * 테두리가 있는 컨테이너(BaseToggleGroup 의 1px)는 border(= clientLeft·clientTop)를 빼야 막대가 1px 밀리지 않는다.
  */
 export function tabRectFromBounds(
   tab: BoundsLike,
   box: BoundsLike,
   scroll: { left: number; top: number } = { left: 0, top: 0 },
+  border: { left: number; top: number } = { left: 0, top: 0 },
 ): TabRect {
   return {
-    x: floorPx(tab.left - box.left + scroll.left),
-    y: floorPx(tab.top - box.top + scroll.top),
+    x: floorPx(tab.left - box.left - border.left + scroll.left),
+    y: floorPx(tab.top - box.top - border.top + scroll.top),
     width: floorPx(tab.width),
     height: floorPx(tab.height),
   }

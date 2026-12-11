@@ -18,10 +18,19 @@ export function useTabIndicator(container: Ref<HTMLElement | null>, activeKey: (
     const el = box?.querySelector<HTMLElement>('[data-tab-active="true"]')
     rect.value =
       box && el
-        ? tabRectFromBounds(el.getBoundingClientRect(), box.getBoundingClientRect(), {
-            left: box.scrollLeft,
-            top: box.scrollTop,
-          })
+        ? tabRectFromBounds(
+            el.getBoundingClientRect(),
+            box.getBoundingClientRect(),
+            {
+              left: box.scrollLeft,
+              top: box.scrollTop,
+            },
+            {
+              // 테두리 두께(없으면 0). absolute 막대는 테두리 안쪽에서 시작한다.
+              left: box.clientLeft,
+              top: box.clientTop,
+            },
+          )
         : null
   }
 
