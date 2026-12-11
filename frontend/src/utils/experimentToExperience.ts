@@ -15,6 +15,8 @@ export interface ExperienceDraftFromExperiment {
   task: string
   /** 결과물 링크. 회고에 http(s) 링크가 있을 때만 */
   outputLink: string
+  /** 실험을 끝낸(회고를 저장한) 날 YYYY-MM-DD. 알 수 없으면 빈 문자열이고 이때는 날짜 칸을 그대로 둔다 */
+  doneDate: string
   /** 실험의 직무. 체크인의 관련 직무 기본값과 역량 태그 영역에 넘긴다 */
   jobRoleId: number | null
 }
@@ -28,7 +30,26 @@ export function parseFromExperiment(value: unknown): number | null {
   return Number(raw)
 }
 
-const isHttpLink = (value: string) => /^https?:\/\/\S+$/i.test(value) && value.length <= EXPERIENCE_LINK_MAX
+const isHttpLink = (value: string) =>
+  /^https?:\/\/\S+$/i.test(value) && value.length <= EXPERIENCE_LINK_MAX
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const dateText = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+
+/**
+ * 회고를 저장한 시각(= 실험을 끝낸 때)을 브라우저 로컬 날짜로 바꾼다.
+ * 시각을 못 읽거나 오늘보다 뒤면(시계 차이) 빈 문자열이라 경험 날짜는 오늘로 남는다.
+ */
+export function experimentDoneDate(
+  createdAt: string | null | undefined,
+  today: Date = new Date(),
+): string {
+  if (!createdAt) return ''
+  const done = new Date(createdAt)
+  if (Number.isNaN(done.getTime())) return ''
+  const text = dateText(done)
+  return text > dateText(today) ? '' : text
+}
 
 /**
  * 실험 + 회고 → 경험 초안. 없는 값은 건너뛰고, "한 일"은 EXPERIENCE_TASK_MAX 자로 자른다.
@@ -50,6 +71,7 @@ export function experimentToExperienceDraft(source: DraftSource): ExperienceDraf
   return {
     task: lines.join('\n').slice(0, EXPERIENCE_TASK_MAX).trim(),
     outputLink,
+    doneDate: experimentDoneDate(retro?.createdAt),
     jobRoleId: source.jobRoleId ?? null,
   }
 }
