@@ -57,6 +57,13 @@ export function useSharedFeedback(
     }
   }
 
+  // 알림에서 이 줄로 들어올 때: 이미 불러온 피드백이 있어도(채택 전 상태일 수 있다) 펼치고 다시 받는다.
+  function openAndRefresh() {
+    open.value = true
+    loadedFor.value = share().experienceId
+    load()
+  }
+
   // --- 피드백 쓰기 ---
   const draft = ref('')
   const draftError = ref('')
@@ -132,6 +139,7 @@ export function useSharedFeedback(
     count,
     load,
     toggle,
+    openAndRefresh,
     draft,
     draftError,
     saving,
