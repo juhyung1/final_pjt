@@ -40,7 +40,7 @@ export const NOTICE_CODES: Record<string, HomeNoticeCode> = {
   },
   // 체크인은 S-08(기록 상세)의 모달에서 남긴다. 기록 id 를 주면 그 기록에서 바로 열고, 없으면 기록 목록으로 보낸다.
   NEED_CHECKIN: {
-    text: '체크인이 아직 없어요. 이 경험이 어땠는지 남겨 볼까요?',
+    text: '체크인이 없는 경험이 있어요. 이 경험이 어땠는지 남겨 볼까요?',
     actionLabel: '체크인 남기기',
     to: (notice) =>
       notice.experienceId != null
