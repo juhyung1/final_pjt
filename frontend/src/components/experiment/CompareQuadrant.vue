@@ -6,7 +6,7 @@ import { chipToneOf } from '@/utils/analysisTone'
 import { quadrantInfo } from '@/api/compare'
 
 // S-16 "4분면 변화"(Figma: 연한 바탕 카드, 안쪽 여백 24·간격 16): "{직무} 4분면" 뒤에 전 → 후 칩. 칩은 "다음 후보 · 둘 다 높음"처럼 높낮이를 붙이고,
-// 근거가 없던 쪽은 "근거 부족 (보류)" 이다. 자리가 그대로면 그렇다고 알려 준다.
+// 근거가 없던 쪽은 "근거 부족" 이다. 자리가 그대로면 그렇다고 알려 준다.
 interface Props {
   jobRoleName: string
   before: Quadrant | null
@@ -19,7 +19,8 @@ defineProps<Props>()
 function chip(value: Quadrant | null): { text: string; tone: QuadrantTone } {
   const info = quadrantInfo(value)
   return {
-    text: value ? `${info.label} · ${QUADRANT_HINTS[value]}` : `${info.label} (근거 부족)`,
+    // 근거가 없으면 이름 자체가 "근거 부족"이라 뒤에 같은 말을 또 붙이지 않는다.
+    text: value ? `${info.label} · ${QUADRANT_HINTS[value]}` : info.label,
     tone: info.tone,
   }
 }
