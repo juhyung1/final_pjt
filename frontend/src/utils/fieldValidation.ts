@@ -35,6 +35,14 @@ export function refreshShownErrors<E extends FieldErrorMap>(
   return next
 }
 
+/**
+ * 칸 하나짜리 입력(오류 문구 한 개)에서 값이 바뀌었을 때의 오류. 오류가 보이던 때만 다시 검사한 결과로 바꾼다(고치면 빈 문자열).
+ * 오류가 없던 칸에는 타이핑 도중 새 오류를 띄우지 않는다. 서버가 돌려준 오류도 칸을 고치면 사라진다.
+ */
+export function refreshShownError(current: string, fresh: string): string {
+  return current ? fresh : current
+}
+
 /** 두 값 묶음에서 값이 달라진 칸 이름들. 얕은 비교(객체·배열은 JSON 으로 비교). */
 export function changedFields(
   before: Record<string, unknown>,
