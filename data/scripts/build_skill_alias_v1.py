@@ -5,6 +5,8 @@
   평가용(EVAL) 공고의 추출 결과·본문은 읽지 않는다)
 - data/seed/requirements_v1/seed_requirements_v1.sql 에 들어 있는 기술(skill) 이름 = 지금 DB 에 만들어지는 기술
 - data/seed/skill_alias_v1/skill_alias_manual.csv 사람이 쓴 사전 (canonical, alias, AUTO|REVIEW, 이유)
+- data/seed/skill_alias_v1/skill_extra.csv 요구 시드에 없지만 별칭을 붙일 대표 기술 (skill, competency_id, 이유).
+  사전의 대표 기술이 요구 시드에 없으면 그 줄을 건너뛰는데, 여기 적은 기술은 시드에 있는 것처럼 다룬다
 
 규칙
 1. 이름 열쇠(key): 유니코드 NFKC → 소문자 → 공백·점·하이픈·밑줄·슬래시 제거. 열쇠가 같은 이름은 같은 기술이다
@@ -20,7 +22,8 @@
    입력에서 사라진 항목의 판정은 지우지 않고 경고와 함께 목록 끝에 남긴다.
 
 출력
-- data/seed/skill_alias_v1/seed_skill_alias_v1.sql  (docker-compose 05번. 여러 번 넣어도 같은 결과)
+- data/seed/skill_alias_v1/seed_skill_alias_v1.sql  (docker-compose 05번. 여러 번 넣어도 같은 결과.
+  skill_extra.csv 의 기술을 먼저 넣고(이미 있으면 건너뜀), 중복 기술 합치기, 별칭 순서다)
 - data/seed/skill_alias_v1/skill_alias_review.csv   (사람이 정할 목록. decision 칸을 채운다. 다시 만들어도 채운 칸은 남는다)
 
 실행: python data/scripts/build_skill_alias_v1.py [--self-test]   (저장소 루트에서. --self-test 는 임시 폴더에만 쓴다)
@@ -42,6 +45,7 @@ POSTINGS = ROOT / "data/seed/postings_v1/job_posting.csv"
 REQ_SEED = ROOT / "data/seed/requirements_v1/seed_requirements_v1.sql"
 OUT_DIR = ROOT / "data/seed/skill_alias_v1"
 MANUAL = OUT_DIR / "skill_alias_manual.csv"
+EXTRA = OUT_DIR / "skill_extra.csv"
 OUT_SQL = OUT_DIR / "seed_skill_alias_v1.sql"
 OUT_REVIEW = OUT_DIR / "skill_alias_review.csv"
 
@@ -98,8 +102,25 @@ def load_manual():
             for r in csv.DictReader(MANUAL.open(encoding="utf-8"))]
 
 
+def load_extra(skills):
+    """skill_extra.csv → [{skill, competency_id, reason}]. 요구 시드에 이미 있는 기술은 경고하고 뺀다."""
+    have = {n.lower() for n in skills}
+    out, seen = [], set()
+    for r in csv.DictReader(EXTRA.open(encoding="utf-8")):
+        name = (r["skill"] or "").strip()
+        if not name or name.lower() in seen:
+            sys.exit(f"{EXTRA.name}: 기술 이름이 비었거나 겹칩니다: {name!r}")
+        seen.add(name.lower())
+        if name.lower() in have:
+            print(f"경고: {name} 은 요구 시드에 이미 있어 {EXTRA.name} 에서 뺍니다", file=sys.stderr)
+            continue
+        out.append(dict(skill=name, competency_id=int(r["competency_id"]), reason=(r["reason"] or "").strip()))
+    return out
+
+
 def build(skills, counts, manual):
-    """(별칭 확정 목록, 합칠 중복 기술 목록, 검수 목록, 대표 기술이 시드에 없어 건너뛴 사전 줄 수)."""
+    """(별칭 확정 목록, 합칠 중복 기술 목록, 검수 목록, 대표 기술이 시드에 없어 건너뛴 사전 줄 수).
+    skills 에는 요구 시드 기술에 skill_extra.csv 의 기술을 더한 목록을 넘긴다."""
     by_lower = {}
     for n in skills:
         by_lower.setdefault(n.lower(), n)
@@ -192,16 +213,27 @@ def build(skills, counts, manual):
     return sorted(aliases, key=order), sorted(merges, key=order), review, skipped
 
 
-def render_sql(aliases, merges, with_header=True):
+def render_sql(aliases, merges, with_header=True, extra=()):
     lines = []
     if with_header:
         lines += [
             "-- 기술 이름 별칭(skill_alias) 시드. data/scripts/build_skill_alias_v1.py 가 생성한다. 직접 고치지 않는다.",
             "-- 사전: data/seed/skill_alias_v1/skill_alias_manual.csv. 애매한 항목은 skill_alias_review.csv 에 따로 있다.",
             "-- 요구 시드(requirements_v1) 뒤에 넣는다. 여러 번 넣어도 같은 결과다.",
+            "-- 요구 시드에 없는 대표 기술(skill_extra.csv)은 먼저 만든다. 같은 이름의 기술·별칭이 이미 있으면 만들지 않는다.",
             "SET NAMES utf8mb4;",
             "",
         ]
+    if extra:
+        lines.append("-- 요구 시드에 없는 대표 기술 (같은 이름의 기술·별칭이 이미 있으면 건너뛴다)")
+    for e in extra:
+        n = sql(e["skill"])
+        lines.append(
+            f"INSERT INTO skill (competency_id, name) SELECT {e['competency_id']}, {n} FROM DUAL "
+            f"WHERE NOT EXISTS (SELECT 1 FROM skill WHERE LOWER(name) = LOWER({n})) "
+            f"AND NOT EXISTS (SELECT 1 FROM skill_alias WHERE LOWER(alias) = LOWER({n}));")
+    if extra:
+        lines.append("")
     if merges:
         lines.append("-- 같은 기술인데 따로 만들어진 중복 기술을 대표 기술로 합친다 (요구를 옮기고 중복 기술을 지운다)")
     for m in merges:
@@ -291,11 +323,12 @@ GONE = "[입력에서 사라짐] "
 
 def run_all(out_dir=OUT_DIR):
     skills, counts, manual = seed_skills(), surface_counts(), load_manual()
-    aliases, merges, review, skipped = build(skills, counts, manual)
+    extra = load_extra(skills)
+    aliases, merges, review, skipped = build(skills + [e["skill"] for e in extra], counts, manual)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / OUT_SQL.name).write_text(render_sql(aliases, merges), encoding="utf-8", newline="\n")
+    (out_dir / OUT_SQL.name).write_text(render_sql(aliases, merges, extra=extra), encoding="utf-8", newline="\n")
     write_review(review, out_dir / OUT_REVIEW.name)
-    return skills, aliases, merges, review, skipped
+    return skills, aliases, merges, review, skipped, extra
 
 
 def self_test():
@@ -315,14 +348,18 @@ def self_test():
 
 def _self_test(tmp):
     # 실제 입력으로 만든 결과
-    skills, aliases, merges, review, skipped = run_all(tmp)
-    names = {n.lower() for n in skills}
+    skills, aliases, merges, review, skipped, extra = run_all(tmp)
+    names = {n.lower() for n in skills} | {e["skill"].lower() for e in extra}
     all_alias = aliases + merges
     low = [d["alias"].lower() for d in all_alias]
     assert len(low) == len(set(low)), "별칭이 겹친다"
     assert all(d["canonical"].lower() in names for d in all_alias), "대표 기술이 시드에 없다"
     assert not any(d["alias"].lower() == d["canonical"].lower() for d in all_alias)
     assert any(d["alias"] == "Golang" and d["canonical"] == "Go" for d in all_alias)
+    assert extra, "추가 대표 기술이 하나도 없다"
+    assert not any(d["alias"].lower() == "angularjs" for d in all_alias), "AngularJS 가 별칭이 됐다 (검수 판정: 별개 기술)"
+    for e in extra:
+        assert any(d["canonical"] == e["skill"] for d in all_alias), f"{e['skill']} 에 붙은 별칭이 없다"
     assert not ({d["canonical"].lower() for d in all_alias} & set(low)), "대표 기술이 다른 기술의 별칭이 됐다"
     # 사전의 REVIEW 는 확정 목록에 들어가지 않는다
     reviewed = {r["alias"].lower() for r in load_manual() if r["decision"] == "REVIEW"}
@@ -403,9 +440,21 @@ def _self_test(tmp):
     ]
     db.executemany("INSERT INTO posting_requirement (id, posting_id, skill_id, requirement_type, extracted_by, "
                    "review_status) VALUES (?, ?, ?, ?, ?, ?)", [(i, p, s, t, e, r) for i, p, s, t, e, r in reqs])
-    body = render_sql(aliases, merges, with_header=False)
-    for _ in range(2):
-        db.executescript(body)
+    body = render_sql(aliases, merges, with_header=False, extra=extra)
+    body = body.replace(" FROM DUAL WHERE", " WHERE")  # sqlite 에는 DUAL 이 없다
+    snap = lambda: (db.execute("SELECT id, competency_id, name FROM skill ORDER BY id").fetchall(),
+                    db.execute("SELECT skill_id, alias FROM skill_alias ORDER BY id").fetchall())
+    db.executescript(body)
+    first = snap()
+    db.executescript(body)
+    assert snap() == first, "SQL 을 두 번 넣으니 결과가 바뀌었다"
+    for e in extra:
+        row = db.execute("SELECT id, competency_id FROM skill WHERE name = ?", (e["skill"],)).fetchone()
+        assert row and row[1] == e["competency_id"], f"추가 기술 {e['skill']} 이 없거나 역량이 다르다"
+        got = db.execute("SELECT COUNT(*) FROM skill_alias WHERE skill_id = ?", (row[0],)).fetchone()[0]
+        assert got == sum(1 for d in all_alias if d["canonical"] == e["skill"]), f"{e['skill']} 별칭 수가 다르다"
+    assert db.execute("SELECT COUNT(*) FROM skill WHERE LOWER(name) = 'angularjs'").fetchone()[0] == 0
+    assert db.execute("SELECT COUNT(*) FROM skill_alias WHERE LOWER(alias) = 'angularjs'").fetchone()[0] == 0
     assert sid(dup) is None, "중복 기술이 남았다"
     rows = db.execute("SELECT id, posting_id, skill_id FROM posting_requirement ORDER BY posting_id, id").fetchall()
     assert rows == [(1, 1, h), (3, 2, h), (5, 3, h), (7, 4, h), (8, 5, h), (11, 6, h), (13, 7, h), (14, 8, h),
@@ -413,17 +462,18 @@ def _self_test(tmp):
     count = db.execute("SELECT COUNT(*) FROM skill_alias").fetchone()[0]
     assert count == len(all_alias), (count, len(all_alias))
     db.close()
-    print(f"self-test 통과: 별칭 {count}개, 그중 합친 중복 기술 {len(merges)}개, 검수 {len(review)}건")
+    print(f"self-test 통과: 별칭 {count}개, 그중 합친 중복 기술 {len(merges)}개, 추가 대표 기술 {len(extra)}개, "
+          f"검수 {len(review)}건")
 
 
 def main():
     if "--self-test" in sys.argv[1:]:
         self_test()
         return
-    skills, aliases, merges, review, skipped = run_all()
+    skills, aliases, merges, review, skipped, extra = run_all()
     kinds = Counter(r["kind"] for r in review)
-    print(f"기술 {len(skills)}개 → 별칭 {len(aliases) + len(merges)}개 (그중 중복 기술을 합친 것 {len(merges)}개), "
-          f"검수 {len(review)}건 {dict(kinds)}, 시드에 없어 건너뛴 사전 줄 {skipped}")
+    print(f"요구 시드 기술 {len(skills)}개 + 추가 대표 기술 {len(extra)}개 → 별칭 {len(aliases) + len(merges)}개 "
+          f"(그중 중복 기술을 합친 것 {len(merges)}개), 검수 {len(review)}건 {dict(kinds)}, 시드에 없어 건너뛴 사전 줄 {skipped}")
     print(f"→ {OUT_SQL.relative_to(ROOT)}, {OUT_REVIEW.relative_to(ROOT)}")
 
 

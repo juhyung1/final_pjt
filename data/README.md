@@ -31,7 +31,8 @@ python -I data/scripts/build_postings_v1.py
 - 기술의 역량은 그 기술이 처음 나온 AI 항목의 역량을 쓴다. 다만 `requirements_v1/skill_competency_manual.csv`(수동 지정표)에 있는 기술은 지정표의 역량을 쓴다. 지정표는 AI가 엉뚱한 역량에 묶은 기술 22개를 바로잡는다(예: Jira가 데이터 수집 시스템 개발, Figma가 애플리케이션 테스트 수행에 묶여 있었다). 지정표에 있는 기술은 시드에 `UPDATE` 문도 함께 들어간다. 그래서 지금 04번이 이미 들어간 DB에 04번과 05번을 차례로 한 번 더 넣으면, 역량만 바로잡히고 기술·요구 행 수는 그대로다(12/10 빈 DB 시험: 기술 120개·요구 349행 유지). 04번만 넣으면 05번이 합쳐 둔 별칭 기술 4개(Nest.js·pyspark·React-Query·Tanstack Query)와 그 요구 4행이 다시 생긴다. 역량 사전에 없는 역량 id가 있으면 스크립트가 멈춘다. 지정표에 있는데 시드에 없는 기술 이름이 있으면 기본 실행에서는 오타로 보고 멈춘다. `--tune-only`·`--no-gold-filter`는 입력이 달라 그 기술을 건너뛰고 이름을 출력한다. 고른 기준과 한계: [결정 기록](../docs/juhyung1/decisions/2026-12-10-기술-역량-수동-지정.md)
 - 평가용 정답(`labels.csv`)에 평가용 20건이 모두 있어야 스크립트가 실행된다.
 - 여러 번 넣어도 중복되지 않지만, 이전 시드가 넣은 행은 지워지지 않는다. 04번·05번 시드는 새 DB를 처음 띄울 때(`docker-entrypoint-initdb.d`) 넣는 용도다. 이미 이전 04번(조정용 20건·extract-v4)이 들어 있는 DB에 새 04번을 얹으면 이전 요구 행이 남아 섞인다(로컬 시험: 요구 388행). 시드를 새로 맞추려면 저장소 루트에서 `docker compose down -v`로 볼륨까지 지우고 `docker compose up -d`로 다시 띄운다.
-- 05번(`skill_alias_v1/seed_skill_alias_v1.sql`)만 다시 넣는 것은 안전하다. 여러 번 넣어도 결과가 같고 이전 05번 위에 얹어도 오류가 없다. 다만 이전 05번이 넣은 별칭 중 이번에 빠진 것(Vue·OAuth·WebSocket 등)은 지워지지 않는다.
+- 05번(`skill_alias_v1/seed_skill_alias_v1.sql`)만 다시 넣는 것은 안전하다. 여러 번 넣어도 결과가 같고 이전 05번 위에 얹어도 오류가 없다. 다만 이전 05번이 넣은 별칭 중 새 05번에 없는 것은 지워지지 않는다.
+- 05번은 요구 시드에 없는 대표 기술 5개(Vue·Angular·OAuth 2.0·WebSocket·OpenID Connect, `skill_alias_v1/skill_extra.csv`)를 먼저 만들고 그 별칭을 붙인다(12/11). 이미 쓰던 DB에는 `backend/migrations/2026-12-11-representative-skill-alias.sql`이 같은 줄을 넣는다. 고른 이유: [A3 결정 기록](../docs/juhyung1/decisions/2026-12-04-A3-기술명-정규화.md#1211-대표-기술-5개-추가-빠진-별칭-11개-되살리기)
 
 ```
 python -I -X utf8 data/scripts/build_requirements_tune_v1.py   # 옵션: --version extract-v5(기본) · --no-gold-filter · --tune-only
