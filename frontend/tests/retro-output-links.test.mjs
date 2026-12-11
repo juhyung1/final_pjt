@@ -179,3 +179,22 @@ test('"+ 링크 추가"는 누르는 순간 칸에서 커서를 빼지 않아(mo
   assert.match(fields, /\.focus\(\)/)
   assert.match(fields, /v-if="form\.extraLinks\.length < MAX_LINKS - 1"/)
 })
+
+test('추가 링크 칸은 첫 칸과 같은 폭이 되도록 flex-1 을 감싸는 div 에 둔다(BaseInput 은 class 를 안쪽 input 으로 넘긴다)', () => {
+  // 원인: BaseInput 은 inheritAttrs: false 라 class 가 바깥 틀(BaseField)이 아니라 <input> 으로 간다
+  assert.match(read('../src/components/common/BaseInput.vue'), /inheritAttrs: false/)
+  const fields = read('../src/components/experiment/RetroLinkFields.vue')
+  const row = /<div v-for="\(_, index\) in form\.extraLinks"[^>]*>([\s\S]*?)<BaseButton\b/.exec(
+    fields,
+  )
+  const rowBody = row?.[1] ?? ''
+  // 줄 안에서 BaseInput 은 `min-w-0 flex-1` 감싸는 div 의 자식이어야 하고, BaseInput 자신에는 class 를 주지 않는다
+  assert.match(rowBody, /<div class="min-w-0 flex-1">\s*<BaseInput\b/)
+  const input = /<BaseInput\b[^>]*>/.exec(rowBody)?.[0] ?? ''
+  assert.doesNotMatch(input, /\bclass=/)
+  // 삭제 버튼은 그대로 감싸는 div 밖(같은 줄)에 있다
+  assert.match(
+    fields,
+    /<\/div>\s*<BaseButton variant="ghost" :disabled="disabled" @click="removeLink\(index\)"/,
+  )
+})
