@@ -32,7 +32,7 @@ python -I data/scripts/build_postings_v1.py
 - 평가용 정답(`labels.csv`)에 평가용 20건이 모두 있어야 스크립트가 실행된다.
 - 여러 번 넣어도 중복되지 않지만, 이전 시드가 넣은 행은 지워지지 않는다. 04번·05번 시드는 새 DB를 처음 띄울 때(`docker-entrypoint-initdb.d`) 넣는 용도다. 이미 이전 04번(조정용 20건·extract-v4)이 들어 있는 DB에 새 04번을 얹으면 이전 요구 행이 남아 섞인다(로컬 시험: 요구 388행). 시드를 새로 맞추려면 저장소 루트에서 `docker compose down -v`로 볼륨까지 지우고 `docker compose up -d`로 다시 띄운다.
 - 05번(`skill_alias_v1/seed_skill_alias_v1.sql`)만 다시 넣는 것은 안전하다. 여러 번 넣어도 결과가 같고 이전 05번 위에 얹어도 오류가 없다. 다만 이전 05번이 넣은 별칭 중 새 05번에 없는 것은 지워지지 않는다.
-- 05번은 요구 시드에 없는 대표 기술 5개(Vue·Angular·OAuth 2.0·WebSocket·OpenID Connect, `skill_alias_v1/skill_extra.csv`)를 먼저 만들고 그 별칭을 붙인다(12/11). 이미 쓰던 DB에는 `backend/migrations/2026-12-11-representative-skill-alias.sql`이 같은 줄을 넣는다. 고른 이유: [A3 결정 기록](../docs/juhyung1/decisions/2026-12-04-A3-기술명-정규화.md#1211-대표-기술-5개-추가-빠진-별칭-11개-되살리기)
+- 05번은 요구 시드에 없는 대표 기술 5개(Vue·Angular·OAuth 2.0·WebSocket·OpenID Connect, `skill_alias_v1/skill_extra.csv`)를 먼저 만들고 그 별칭을 붙인다(12/11). 이미 쓰던 DB에는 `backend/migrations/2026-12-11-representative-skill-alias.sql`이 같은 줄을 넣는다. 추출이 이미 만든 표기 변형 기술(`Vue.js`·`OAuth2`·`웹소켓` 등)은 대표 기술로 합친다. 고른 이유: [A3 결정 기록](../docs/juhyung1/decisions/2026-12-04-A3-기술명-정규화.md#1211-대표-기술-5개-추가-빠진-별칭-11개-되살리기)
 
 ```
 python -I -X utf8 data/scripts/build_requirements_tune_v1.py   # 옵션: --version extract-v5(기본) · --no-gold-filter · --tune-only

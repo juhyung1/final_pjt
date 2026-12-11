@@ -18,12 +18,15 @@
    중복 기술을 지운 뒤 별칭으로 남긴다. 같은 공고에 둘 다 있으면 검수 상태로 한 줄만 남긴다:
    확정(APPROVED·EDITED·사람 입력) > 검수 대기 > 제외(EXCLUDED), 같으면 REQUIRED > PREFERRED > 그 밖, 그래도 같으면
    대표 기술 줄. 확정 조건은 PostingMapper.xml 의 confirmed 와 같다.
-4. 검수 목록을 다시 만들 때 기존 파일에 사람이 채운 decision(과 그 밖에 덧붙인 칸)은 항목 키로 보존한다.
+4. 요구 시드에 없던 대표 기술(skill_extra.csv)은 이미 운영 DB 에서 서버가 Vue.js·Vue3·웹소켓 같은 표기 그대로 따로 만들었을 수
+   있다. 대표 기술을 넣은 직후, 이름 열쇠가 대표 이름이나 그 별칭 중 하나와 같은 기존 기술을 대표 기술로 합친다
+   (공고별 한 줄만 남기는 점수는 3번과 같다). 그래야 별칭이 붙은 뒤에도 findSkillIdByName 이 한 기술로 모인다.
+5. 검수 목록을 다시 만들 때 기존 파일에 사람이 채운 decision(과 그 밖에 덧붙인 칸)은 항목 키로 보존한다.
    입력에서 사라진 항목의 판정은 지우지 않고 경고와 함께 목록 끝에 남긴다.
 
 출력
 - data/seed/skill_alias_v1/seed_skill_alias_v1.sql  (docker-compose 05번. 여러 번 넣어도 같은 결과.
-  skill_extra.csv 의 기술을 먼저 넣고(이미 있으면 건너뜀), 중복 기술 합치기, 별칭 순서다)
+  skill_extra.csv 의 기술을 먼저 넣고(이미 있으면 건너뜀) 그 기술의 표기 변형 기술을 합친 뒤, 중복 기술 합치기, 별칭 순서다)
 - data/seed/skill_alias_v1/skill_alias_review.csv   (사람이 정할 목록. decision 칸을 채운다. 다시 만들어도 채운 칸은 남는다)
 
 실행: python data/scripts/build_skill_alias_v1.py [--self-test]   (저장소 루트에서. --self-test 는 임시 폴더에만 쓴다)
@@ -213,6 +216,54 @@ def build(skills, counts, manual):
     return sorted(aliases, key=order), sorted(merges, key=order), review, skipped
 
 
+def name_key_sql(col):
+    """key() 와 같은 규칙을 MySQL·sqlite 에서 계산하는 식 (AiJobMapper.findSkillIdByName 의 세 번째 조회와 같다)."""
+    return f"LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE({col}, ' ', ''), '.', ''), '-', ''), '_', ''), '/', ''))"
+
+
+def render_extra(e, aliases):
+    """대표 기술 하나를 넣는 문장들: 만들기 → 역량 맞추기 → 이미 따로 만들어진 표기 변형 기술 합치기.
+    aliases 는 이 대표 기술에 붙는 사전 별칭 목록이다. 변형 기술 = 이름 열쇠가 대표 이름이나 별칭 중 하나와 같고
+    글자(대소문자 무시)는 다른 기존 기술(Vue.js, Vue 3, OAuth2, 웹소켓 등). 새 DB 에는 없어 모두 아무 일도 하지 않는다."""
+    n = sql(e["skill"])
+    keys = ", ".join(sql(k) for k in sorted({key(e["skill"])} | {key(d["alias"]) for d in aliases}))
+    comp = e["competency_id"]
+    head_exists = f"EXISTS (SELECT 1 FROM skill WHERE LOWER(name) = LOWER({n}))"
+    head_id = f"(SELECT id FROM skill WHERE LOWER(name) = LOWER({n}))"
+    is_variant = lambda col, name: f"{name_key_sql(col)} IN ({keys}) AND LOWER({name}) <> LOWER({n})"
+    variant_ids = f"(SELECT v.id FROM skill v WHERE {is_variant('v.name', 'v.name')})"
+    score = REQ_SCORE.format(a="r")
+    return [
+        f"-- {e['skill']}",
+        f"INSERT INTO skill (competency_id, name) SELECT {comp}, {n} FROM DUAL "
+        f"WHERE NOT EXISTS (SELECT 1 FROM skill WHERE LOWER(name) = LOWER({n})) "
+        f"AND NOT EXISTS (SELECT 1 FROM skill_alias WHERE LOWER(alias) = LOWER({n}));",
+        # 이미 있던 대표 기술의 역량이 다르면 맞춘다 (새 DB 와 같은 결과)
+        f"UPDATE skill SET competency_id = {comp} WHERE LOWER(name) = LOWER({n}) AND competency_id <> {comp};",
+        # 같은 공고에 대표·변형 줄이 둘 이상이면 한 줄만 남긴다: 점수가 높은 줄, 같으면 대표 줄, 그래도 같으면 id 가 작은 줄.
+        # 기술이 하나뿐인 공고는 건드리지 않는다(DISTINCT 는 윈도 함수에 쓸 수 없어 MIN·MAX 로 비교). 지우는 표를 읽으므로
+        # 윈도 함수가 든 임시 표로 한 겹 감싼다 (MySQL ERROR 1093)
+        f"DELETE FROM posting_requirement WHERE id IN (SELECT id FROM ("
+        f"SELECT r.id AS id, ROW_NUMBER() OVER (PARTITION BY r.posting_id ORDER BY ({score}) DESC, "
+        f"CASE WHEN r.skill_id = {head_id} THEN 0 ELSE 1 END, r.id) AS rn, "
+        f"MIN(r.skill_id) OVER (PARTITION BY r.posting_id) AS lo, MAX(r.skill_id) OVER (PARTITION BY r.posting_id) AS hi "
+        f"FROM posting_requirement r WHERE {head_exists} AND (r.skill_id = {head_id} OR r.skill_id IN {variant_ids})"
+        f") ranked WHERE lo <> hi AND rn > 1);",
+        f"UPDATE posting_requirement SET skill_id = {head_id} WHERE {head_exists} AND skill_id IN {variant_ids};",
+        f"UPDATE skill_alias SET skill_id = {head_id} WHERE {head_exists} AND skill_id IN {variant_ids};",
+        # skill 을 지우면서 skill 을 읽으면 MySQL 이 막는다. DISTINCT 로 한 겹 감싸 임시 표로 읽는다
+        f"DELETE FROM skill WHERE {is_variant('name', 'name')} AND EXISTS "
+        f"(SELECT 1 FROM (SELECT DISTINCT id FROM skill WHERE LOWER(name) = LOWER({n})) kept_skill);",
+    ]
+
+
+def render_alias(d):
+    a, c = sql(d["alias"]), sql(d["canonical"])
+    return (f"INSERT INTO skill_alias (skill_id, alias) SELECT s.id, {a} FROM skill s WHERE LOWER(s.name) = LOWER({c}) "
+            f"AND NOT EXISTS (SELECT 1 FROM skill x WHERE LOWER(x.name) = LOWER({a})) "
+            f"AND NOT EXISTS (SELECT 1 FROM skill_alias y WHERE LOWER(y.alias) = LOWER({a}));")
+
+
 def render_sql(aliases, merges, with_header=True, extra=()):
     lines = []
     if with_header:
@@ -221,17 +272,15 @@ def render_sql(aliases, merges, with_header=True, extra=()):
             "-- 사전: data/seed/skill_alias_v1/skill_alias_manual.csv. 애매한 항목은 skill_alias_review.csv 에 따로 있다.",
             "-- 요구 시드(requirements_v1) 뒤에 넣는다. 여러 번 넣어도 같은 결과다.",
             "-- 요구 시드에 없는 대표 기술(skill_extra.csv)은 먼저 만든다. 같은 이름의 기술·별칭이 이미 있으면 만들지 않는다.",
+            "-- 이미 운영 DB 에 Vue.js·웹소켓 같은 표기로 따로 만들어진 기술은 대표 기술로 합친다(새 DB 에서는 아무 일도 하지 않는다).",
             "SET NAMES utf8mb4;",
             "",
         ]
     if extra:
-        lines.append("-- 요구 시드에 없는 대표 기술 (같은 이름의 기술·별칭이 이미 있으면 건너뛴다)")
+        lines.append("-- 요구 시드에 없는 대표 기술: 만들고(같은 이름의 기술·별칭이 있으면 건너뜀) 따로 만들어진 표기 변형 기술을 합친다")
+    all_alias = aliases + merges
     for e in extra:
-        n = sql(e["skill"])
-        lines.append(
-            f"INSERT INTO skill (competency_id, name) SELECT {e['competency_id']}, {n} FROM DUAL "
-            f"WHERE NOT EXISTS (SELECT 1 FROM skill WHERE LOWER(name) = LOWER({n})) "
-            f"AND NOT EXISTS (SELECT 1 FROM skill_alias WHERE LOWER(alias) = LOWER({n}));")
+        lines += render_extra(e, [d for d in all_alias if d["canonical"].lower() == e["skill"].lower()])
     if extra:
         lines.append("")
     if merges:
@@ -262,11 +311,7 @@ def render_sql(aliases, merges, with_header=True, extra=()):
         ]
     lines += ["", "-- 별칭 (대표 기술이 없거나, 같은 글자의 기술·별칭이 이미 있으면 건너뛴다)"]
     for d in sorted(aliases + merges, key=lambda d: (d["canonical"].lower(), d["alias"].lower())):
-        a, c = sql(d["alias"]), sql(d["canonical"])
-        lines.append(
-            f"INSERT INTO skill_alias (skill_id, alias) SELECT s.id, {a} FROM skill s WHERE LOWER(s.name) = LOWER({c}) "
-            f"AND NOT EXISTS (SELECT 1 FROM skill x WHERE LOWER(x.name) = LOWER({a})) "
-            f"AND NOT EXISTS (SELECT 1 FROM skill_alias y WHERE LOWER(y.alias) = LOWER({a}));")
+        lines.append(render_alias(d))
     return "\n".join(lines) + "\n"
 
 
@@ -462,8 +507,68 @@ def _self_test(tmp):
     count = db.execute("SELECT COUNT(*) FROM skill_alias").fetchone()[0]
     assert count == len(all_alias), (count, len(all_alias))
     db.close()
+    _self_test_existing_variants(skills, aliases, merges, extra)
     print(f"self-test 통과: 별칭 {count}개, 그중 합친 중복 기술 {len(merges)}개, 추가 대표 기술 {len(extra)}개, "
           f"검수 {len(review)}건")
+
+
+def _self_test_existing_variants(skills, aliases, merges, extra):
+    """이미 운영 중인 DB 에 서버가 Vue.js·Vue 3·웹소켓 같은 표기로 기술을 따로 만들어 둔 경우: 대표 기술로 합쳐지고
+    요구 줄·별칭이 옮겨지며 공고마다 한 줄만 남는지, 두 번 넣어도 같은지 본다."""
+    db = sqlite3.connect(":memory:")
+    db.executescript("""
+        CREATE TABLE skill (id INTEGER PRIMARY KEY AUTOINCREMENT, competency_id INT, name TEXT UNIQUE COLLATE NOCASE);
+        CREATE TABLE skill_alias (id INTEGER PRIMARY KEY AUTOINCREMENT, skill_id INT, alias TEXT UNIQUE COLLATE NOCASE);
+        CREATE TABLE posting_requirement (id INTEGER PRIMARY KEY, posting_id INT, competency_id INT, skill_id INT,
+            requirement_type TEXT, extracted_by TEXT, review_status TEXT);
+    """)
+    for n in skills:
+        db.execute("INSERT INTO skill (competency_id, name) VALUES (1, ?)", (n,))
+    one = lambda q, *a: db.execute(q, a).fetchone()[0]
+    db.execute("INSERT INTO skill (competency_id, name) VALUES (1, 'Vue.js')")  # 역량도 대표(10)와 다르다
+    db.execute("INSERT INTO skill (competency_id, name) VALUES (1, 'Vue 3')")
+    db.execute("INSERT INTO skill (competency_id, name) VALUES (3, '웹소켓')")
+    db.execute("INSERT INTO skill (competency_id, name) VALUES (1, 'OAuth2')")
+    db.execute("INSERT INTO skill (competency_id, name) VALUES (5, 'OAuth 2.0')")  # 대표 기술이 다른 역량으로 이미 있다
+    vjs, v3, ws, oa, oa2 = (one("SELECT id FROM skill WHERE name = ?", n)
+                            for n in ("Vue.js", "Vue 3", "웹소켓", "OAuth2", "OAuth 2.0"))
+    db.execute("INSERT INTO skill_alias (skill_id, alias) VALUES (?, 'VueJs 사용')", (vjs,))  # Vue.js 에 붙어 있던 별칭
+    # (id, 공고, 기술, 유형, 추출 주체, 검수 상태)
+    reqs = [
+        (1, 1, vjs, "REQUIRED", "AI", "PENDING"),       # 공고 1: Vue.js 한 줄 → Vue 로 옮긴다
+        (2, 2, vjs, "PREFERRED", "AI", "PENDING"),      # 공고 2: Vue.js 대기 PREFERRED vs Vue 3 승인 → Vue 3 줄이 남는다
+        (3, 2, v3, "PREFERRED", "AI", "APPROVED"),
+        (4, 3, v3, "REQUIRED", "AI", "PENDING"),        # 공고 3: Vue 3 한 줄 → 옮긴다
+        (5, 4, oa, "REQUIRED", "AI", "PENDING"),        # 공고 4: OAuth2 대기 vs OAuth 2.0 대기, 같은 점수 → 대표 줄
+        (6, 4, oa2, "REQUIRED", "AI", "PENDING"),
+        (7, 5, ws, "REQUIRED", "AI", "PENDING"),        # 공고 5: 웹소켓 한 줄 → WebSocket 으로 옮긴다
+        (8, 6, oa2, "REQUIRED", "AI", "PENDING"),       # 공고 6: 대표 줄만 (그대로)
+    ]
+    db.executemany("INSERT INTO posting_requirement (id, posting_id, skill_id, requirement_type, extracted_by, "
+                   "review_status) VALUES (?, ?, ?, ?, ?, ?)", reqs)
+    body = render_sql(aliases, merges, with_header=False, extra=extra).replace(" FROM DUAL WHERE", " WHERE")
+    snap = lambda: (db.execute("SELECT id, competency_id, name FROM skill ORDER BY id").fetchall(),
+                    db.execute("SELECT skill_id, alias FROM skill_alias ORDER BY id").fetchall(),
+                    db.execute("SELECT id, posting_id, skill_id FROM posting_requirement ORDER BY id").fetchall())
+    db.executescript(body)
+    first = snap()
+    db.executescript(body)
+    assert snap() == first, "기존 DB 에서 SQL 을 두 번 넣으니 결과가 바뀌었다"
+    vue, wsock = (one("SELECT id FROM skill WHERE name = ?", n) for n in ("Vue", "WebSocket"))
+    assert one("SELECT competency_id FROM skill WHERE id = ?", vue) == 10
+    assert one("SELECT competency_id FROM skill WHERE id = ?", oa2) == 1, "이미 있던 대표 기술의 역량을 맞추지 않았다"
+    for n in ("Vue.js", "Vue 3", "웹소켓", "OAuth2"):
+        assert one("SELECT COUNT(*) FROM skill WHERE name = ?", n) == 0, f"{n} 기술이 남았다"
+    assert one("SELECT COUNT(*) FROM skill WHERE LOWER(name) IN ('vue', 'websocket')") == 2
+    rows = db.execute("SELECT id, posting_id, skill_id FROM posting_requirement ORDER BY posting_id").fetchall()
+    assert rows == [(1, 1, vue), (3, 2, vue), (4, 3, vue), (6, 4, oa2), (7, 5, wsock), (8, 6, oa2)], rows
+    al = dict(db.execute("SELECT alias, skill_id FROM skill_alias").fetchall())
+    assert al["Vue.js"] == vue and al["VueJS"] == vue and al["Vue3"] == vue, al
+    assert al["웹소켓"] == wsock and al["OAuth2"] == oa2
+    assert al["VueJs 사용"] == vue, "Vue.js 에 붙어 있던 별칭이 옮겨지지 않았다"
+    assert one("SELECT COUNT(*) FROM skill_alias WHERE skill_id NOT IN (SELECT id FROM skill)") == 0
+    assert one("SELECT COUNT(*) FROM posting_requirement WHERE skill_id NOT IN (SELECT id FROM skill)") == 0
+    db.close()
 
 
 def main():
