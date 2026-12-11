@@ -47,7 +47,7 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-/** evidence 맵에서 id 들을 칩으로 바꾼다. 맵에 없거나 원문이 빈 id 는 뺀다. 같은 id 는 한 번만. */
+/** 기준선은 상세 원문이 없어도 실제 항목명이 있으면 그 이름을 보여 준다. */
 export function chipsOf(
   ids: readonly string[] | null | undefined,
   evidence: RawJobCompare['evidence'],
@@ -57,7 +57,7 @@ export function chipsOf(
   for (const id of Array.isArray(ids) ? ids : []) {
     if (typeof id !== 'string' || seen.has(id)) continue
     const found = evidence && Object.hasOwn(evidence, id) ? evidence[id] : null
-    const body = text(found?.text)
+    const body = text(found?.text) || (found?.type === 'BASE' ? text(found.title) : '')
     if (!found || !body) continue
     seen.add(id)
     const type: EvidenceType = isEvidenceType(found.type) ? found.type : 'NCS'
