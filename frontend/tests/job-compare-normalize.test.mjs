@@ -43,6 +43,17 @@ test('신입 기준선은 서버가 준 BASE 근거 목록이다', () => {
   assert.ok(view.baseline.b.every((c) => c.type === 'BASE'))
 })
 
+test('상세 원문이 없는 QA 기준선도 실제 항목명이 있으면 표시한다', () => {
+  const evidence = {
+    'BASE-21': { type: 'BASE', title: '테스트 계획', text: '' },
+    'BASE-22': { type: 'BASE', title: '', text: '' },
+    'REQ-1': { type: 'REQ', title: 'Python', text: '' },
+  }
+  assert.deepEqual(chipsOf(['BASE-21', 'BASE-22', 'REQ-1'], evidence), [
+    { id: 'BASE-21', type: 'BASE', title: '테스트 계획', text: '테스트 계획' },
+  ])
+})
+
 test('evidence 맵에 없거나 원문이 빈 id 는 칩으로 만들지 않고, 같은 id 는 한 번만 둔다', () => {
   const evidence = {
     'NCS-1': { type: 'NCS', title: '제목', text: '원문' },
