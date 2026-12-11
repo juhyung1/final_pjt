@@ -723,7 +723,7 @@ summary 는 두 직무의 차이를 1~2문장, items 는 정확히 3개(WORK, CO
 - 직무 쌍은 새 칸 없이 저장한다: 작은 id는 `ai_job.job_role_id`, 두 id는 `ai_result`(validated=false)의 `{"input": {"jobRoleIds": [a, b]}}`이고 성공하면 결과로 덮는다(자소서와 같은 방식). 다시 시도하면 이 쌍으로 입력을 다시 만든다.
 - 같은 입력 캐시를 쓰지 않는다. 처음 요청은 고정 키로 재생되므로 새 키는 "다시 받기"다.
 - 요청 단계 오류: 400 `JOB_COMPARE_INVALID`(두 개가 아님·같은 직무·빈 값), 404 `JOB_ROLE_NOT_FOUND`, 409 `JOB_COMPARE_EVIDENCE_EMPTY`(한쪽 직무의 근거가 0이거나 공고 요구(REQ) 근거가 0. POSTING 칸은 REQ 인용이 필요해 어떤 응답도 통과할 수 없으므로 작업을 만들기 전에 막는다), 429 `AI_RATE_LIMITED`, 409 `IDEMPOTENCY_KEY_REUSED`(같은 키, 다른 쌍). 다시 시도할 때 직무나 근거가 사라졌으면 `FAILED`(`JOB_ROLE_NOT_FOUND`·`JOB_COMPARE_EVIDENCE_EMPTY`).
-- 12/09 서버 경로 실제 호출 1건(백엔드·데이터): 첫 응답이 `UNCITED_SKILL`(Terraform)로 걸려 1회 재호출로 통과했다. 남은 쌍 5개는 18시 키 만료로 실패했다(작업 47~51, 새 키 뒤 `retry`로 다시 돌린다). 쌍 6개 사람 검토와 `AiOutputAudit` 실행은 새 키 뒤다.
+- 12/09 서버 경로 실제 호출 1건(백엔드·데이터): 첫 응답이 `UNCITED_SKILL`(Terraform)로 걸려 1회 재호출로 통과했다. 남은 쌍 5개는 18시 키 만료로 실패했다(작업 47~51). 12/11 새 키 뒤 `retry`로 다시 돌려 6쌍 모두 성공했다(49만 검사에서 걸려 1회 재호출). `AiOutputAudit` 재실행은 실패 0이다. 쌍 6개 사람 검토는 남았다.
 
 ## 4. AI 평가 방법
 
