@@ -53,7 +53,7 @@ const { form, submitting, formError, fieldErrors, useMock, justRegistered, onBlu
           <RouterLink class="font-bold text-primary-600" to="/signup">회원가입</RouterLink>
         </p>
         <div>
-          <BaseButton to="/welcome" variant="plain">‹ 비로그인으로 돌아가기</BaseButton>
+          <BaseButton to="/welcome" variant="plain">‹ 처음 화면으로</BaseButton>
         </div>
         <p v-if="useMock" class="text-sm text-ink-muted">
           mock 모드: 아무 아이디나 되고, <code>admin</code>이면 운영자로 로그인돼요.

@@ -160,3 +160,17 @@ export function appendSharePage(
 export function hasMoreShares(paging: TeamSharePaging, size: number = SHARE_PAGE_SIZE): boolean {
   return !paging.ended && paging.nextPage * size < paging.total
 }
+
+/**
+ * 알림으로 특정 공유 한 줄(experienceId)을 보러 왔을 때, 지금까지 받은 쪽에 그 줄이 없고 아직 받을 쪽이 남았으면 true.
+ * 그러면 화면이 "더 보기"를 누르지 않아도 다음 쪽을 이어서 받아 그 줄까지 찾아간다.
+ */
+export function needsMoreSharesFor(
+  paging: TeamSharePaging,
+  experienceId: number | null | undefined,
+  size: number = SHARE_PAGE_SIZE,
+): boolean {
+  if (experienceId == null) return false
+  if (paging.items.some((s) => s.experienceId === experienceId)) return false
+  return hasMoreShares(paging, size)
+}

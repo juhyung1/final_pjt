@@ -4,6 +4,7 @@ import { createAnalysis, defaultPeriod, getLatestAnalysis, validatePeriod } from
 import { toApiError } from '@/api/http'
 import { listExperiences } from '@/api/experiences'
 import { useRefetchOnVisible } from '@/composables/useRefetchOnVisible'
+import { WIDE_PERIOD_DAYS, rerunPeriod } from '@/utils/analysisRerun'
 import type { Analysis, AnalysisPeriod } from '@/types/analysis'
 import type { ApiError } from '@/types/api'
 
@@ -31,7 +32,8 @@ export function useAnalysisPage() {
   // 분석 요청이 응답 없이 끊겼을 때 같은 키로 다시 보내려고 기억한다. 서버가 이미 받았어도 분석이 둘이 되지 않는다.
   let pendingRun: (AnalysisPeriod & { key: string }) | null = null
 
-  // 분석할 기간. 기본은 오늘까지 최근 14일이고, 화면에서 7·14·30일이나 직접 지정으로 바꿀 수 있다.
+  // 분석할 기간. 분석이 있으면 직전 분석의 기간으로 시작하고(load), 없을 때만 오늘까지 최근 14일이다.
+  // 화면에서 7·14·30일이나 직접 지정으로 바꿀 수 있다.
   const selectedPeriod = ref<AnalysisPeriod>(defaultPeriod())
   const periodError = ref('')
   watch(selectedPeriod, () => {
@@ -47,6 +49,8 @@ export function useAnalysisPage() {
       const data = await getLatestAnalysis()
       if (seq !== requestSeq) return
       analysis.value = data
+      // 다시 분석이 기본 기간(최근 14일)으로 돌아가 4분면이 비는 일을 막으려고 직전 분석의 기간으로 맞춘다.
+      if (data) selectedPeriod.value = rerunPeriod(data)
       if (data === null) await checkRecords(seq)
     } catch (e) {
       if (seq !== requestSeq) return
@@ -144,6 +148,13 @@ export function useAnalysisPage() {
     }
   }
 
+  // 4분면이 비었을 때 권하는 "최근 30일로 다시 분석": 기간을 바꾸고 바로 분석한다.
+  async function runWideAnalysis() {
+    if (running.value) return
+    selectedPeriod.value = defaultPeriod(WIDE_PERIOD_DAYS)
+    await runAnalysis()
+  }
+
   onMounted(load)
   // 이 화면은 keep-alive 가 아니라 라우트로 돌아오면 다시 만들어져 onMounted 의 load 가 읽는다.
   // 그래서 여기서는 같은 화면을 열어 둔 채 탭을 떠났다 돌아오는 경우만 맡는다.
@@ -162,5 +173,6 @@ export function useAnalysisPage() {
     load,
     refresh,
     runAnalysis,
+    runWideAnalysis,
   }
 }

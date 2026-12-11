@@ -14,6 +14,7 @@ import {
   feedbackActions,
   hasMoreShares,
   leaveTeamMessage,
+  needsMoreSharesFor,
   memberCountLabel,
   normalizeInviteCode,
   teamErrorMessage,
@@ -246,4 +247,23 @@ test('경험 상세 팀 공유 안내: 나 혼자면 팀원을 향해 말하지 
   assert.match(teamShareHint('스터디', 3, true), /^스터디 팀원이 이 기록의/)
   assert.equal(teamShareHint('스터디', 1, false), '공유를 켜면 팀원이 피드백을 남길 수 있어요.')
   assert.match(TEAM_LEFT_NOTICE, /팀에서 나갔어요/)
+})
+
+test('알림이 가리키는 공유 줄이 받은 쪽에 없으면 다음 쪽을 이어서 받는다', () => {
+  const share = (id) => ({ experienceId: id })
+  const page = (ids, total) => ({ content: ids.map(share), totalElements: total })
+  const size = 2
+  let paging = appendSharePage(emptySharePaging(), page([1, 2], 5), size)
+  // 대상이 첫 쪽에 없고 남은 쪽이 있다
+  assert.equal(needsMoreSharesFor(paging, 5, size), true)
+  // 대상이 이미 받은 쪽에 있으면 더 받지 않는다
+  assert.equal(needsMoreSharesFor(paging, 2, size), false)
+  // 가리키는 줄이 없는 알림(null)이면 더 받지 않는다
+  assert.equal(needsMoreSharesFor(paging, null, size), false)
+  paging = appendSharePage(paging, page([3, 4], 5), size)
+  assert.equal(needsMoreSharesFor(paging, 5, size), true)
+  paging = appendSharePage(paging, page([5], 5), size)
+  assert.equal(needsMoreSharesFor(paging, 5, size), false)
+  // 끝까지 받았는데도 없으면(공유가 꺼졌다) 더 받지 않는다
+  assert.equal(needsMoreSharesFor(paging, 99, size), false)
 })

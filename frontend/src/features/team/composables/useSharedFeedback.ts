@@ -1,4 +1,4 @@
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { toApiError } from '@/api/http'
 import {
   FEEDBACK_MAX,
@@ -9,6 +9,7 @@ import {
   teamErrorMessage,
   validateFeedbackBody,
 } from '@/api/teams'
+import { refreshShownError } from '@/utils/fieldValidation'
 import type { ApiError } from '@/types/api'
 import type { Feedback, TeamShare } from '@/types/team'
 
@@ -56,10 +57,21 @@ export function useSharedFeedback(
     }
   }
 
+  // 알림에서 이 줄로 들어올 때: 이미 불러온 피드백이 있어도(채택 전 상태일 수 있다) 펼치고 다시 받는다.
+  function openAndRefresh() {
+    open.value = true
+    loadedFor.value = share().experienceId
+    load()
+  }
+
   // --- 피드백 쓰기 ---
   const draft = ref('')
   const draftError = ref('')
   const saving = ref(false)
+  // 오류가 보이는 동안 글을 고치면 그 자리에서 다시 검사해 지운다(다시 제출하지 않아도)
+  watch(draft, (value) => {
+    draftError.value = refreshShownError(draftError.value, validateFeedbackBody(value))
+  })
 
   async function onSubmit() {
     if (saving.value) return
@@ -127,6 +139,7 @@ export function useSharedFeedback(
     count,
     load,
     toggle,
+    openAndRefresh,
     draft,
     draftError,
     saving,

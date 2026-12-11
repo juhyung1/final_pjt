@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { nextTick, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { teamErrorMessage, teamShareHint } from '@/api/teams'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { FEEDBACK_HASH } from '@/features/notification/notificationView'
 import { useExperienceTeam } from '@/features/team/composables/useExperienceTeam'
 import FeedbackList from './FeedbackList.vue'
 
@@ -16,11 +19,23 @@ interface Props {
 
 const props = defineProps<Props>()
 const t = useExperienceTeam(() => props.experienceId)
+
+// 알림에서 `/experiences/{id}#feedback` 로 오면 카드가 다 그려진 뒤(불러오기 끝) 이 카드를 화면에 맞춘다. 한 번만 한다.
+const route = useRoute()
+const ANCHOR_ID = FEEDBACK_HASH.slice(1)
+let scrolled = false
+function scrollToCard() {
+  if (scrolled || route.hash !== FEEDBACK_HASH || t.loading.value) return
+  scrolled = true
+  nextTick(() => document.getElementById(ANCHOR_ID)?.scrollIntoView({ block: 'start' }))
+}
+watch(t.loading, scrollToCard)
+onMounted(scrollToCard)
 const HINT = 'basis-full text-sm text-ink-muted'
 </script>
 
 <template>
-  <BaseCard title="팀 공유·피드백">
+  <BaseCard :id="ANCHOR_ID" class="scroll-mt-24" title="팀 공유·피드백">
     <div
       v-if="
         t.loading.value && !t.loadError.value && t.items.value.length === 0 && t.team.value === null

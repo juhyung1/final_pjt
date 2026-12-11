@@ -54,7 +54,7 @@ const label = computed(() =>
     <template v-else-if="posting">
       <BasePageHeader
         title="자기소개서 초안"
-        description="공고와 내 경험 기록으로 초안을 만들고, 문장별 첨삭을 받아요."
+        description="공고와 내 경험 기록으로 초안을 만들고, 문장별 근거 확인과 고칠 제안을 받아요."
       />
 
       <p
@@ -92,6 +92,8 @@ const label = computed(() =>
           :review-busy="work.reviewBusy.value"
           :has-draft="work.draft.value !== null"
           :has-ungrounded="work.hasUngrounded.value"
+          :review-done="work.reviewJob.status.value === 'succeeded'"
+          :claim-count="work.claims.value.length"
           :unsupported-skills="work.unsupportedSkills.value"
           :copied="work.copied.value"
           error=""

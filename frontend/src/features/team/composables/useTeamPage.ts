@@ -1,4 +1,5 @@
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { getMyTeam, listShares } from '@/api/teams'
 import {
@@ -7,7 +8,9 @@ import {
   appendSharePage,
   emptySharePaging,
   hasMoreShares,
+  needsMoreSharesFor,
 } from '@/api/teamRules'
+import { sharedItemIdFromHash } from '@/features/notification/notificationView'
 import type { ApiError } from '@/types/api'
 import type { Team } from '@/types/team'
 
@@ -16,6 +19,10 @@ import type { Team } from '@/types/team'
  * 있으면 팀 정보와 팀에 공유된 작업(내 것 포함)을 쪽 단위로 이어서 받는다. 피드백은 공유 한 줄(TeamSharedItem)이 직접 불러온다.
  */
 export function useTeamPage() {
+  // 알림 링크(`/team#shared-{경험 id}`)가 가리키는 공유 줄. 첫 쪽(20건)에 없으면 찾을 때까지 다음 쪽을 이어서 받는다.
+  const route = useRoute()
+  const wantedShareId = computed(() => sharedItemIdFromHash(route.hash))
+
   const loading = ref(true)
   const loadError = ref<ApiError | null>(null)
   const team = ref<Team | null>(null)
@@ -56,10 +63,12 @@ export function useTeamPage() {
     const mySeq = seq
     sharesLoading.value = true
     sharesError.value = null
+    let continueToTarget = false
     try {
       const data = await listShares({ page: paging.value.nextPage, size: SHARE_PAGE_SIZE })
       if (mySeq !== seq) return
       paging.value = appendSharePage(paging.value, data, SHARE_PAGE_SIZE)
+      continueToTarget = needsMoreSharesFor(paging.value, wantedShareId.value, SHARE_PAGE_SIZE)
     } catch (e) {
       if (mySeq !== seq) return
       const err = toApiError(e)
@@ -69,7 +78,20 @@ export function useTeamPage() {
     } finally {
       if (mySeq === seq) sharesLoading.value = false
     }
+    if (continueToTarget && mySeq === seq) loadShares()
   }
+
+  // 이미 팀 화면에 있는 채로 다른 공유 줄을 가리키는 알림을 열면(화면이 새로 만들어지지 않는다) 그 줄까지 이어서 받는다.
+  watch(wantedShareId, (id) => {
+    if (
+      team.value &&
+      !sharesLoading.value &&
+      !sharesError.value &&
+      needsMoreSharesFor(paging.value, id, SHARE_PAGE_SIZE)
+    ) {
+      loadShares()
+    }
+  })
 
   // 만들기·합류 성공: 팀을 바로 보이고 공유 목록을 받는다. 값이 없으면 팀 상태가 바뀌었으니 다시 불러온다.
   function onJoined(joined?: Team | null) {

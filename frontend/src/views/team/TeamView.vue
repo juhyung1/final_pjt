@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
@@ -13,6 +15,16 @@ import { teamErrorMessage } from '@/api/teams'
 // S-30 팀 (JL11, 회원). 팀이 없으면 팀 만들기·합류를 보이고, 있으면 팀 정보와 팀에 공유된 작업·피드백을 보인다.
 // 상태와 요청은 useTeamPage 가 맡고 이 파일은 화면을 조립한다.
 const page = useTeamPage()
+
+// 피드백 채택 알림(`/team#shared-{경험 id}`)으로 왔는데 지금 팀이 없으면(팀이 지워졌거나 내가 나갔다) 이유를 한 줄로 알린다.
+const route = useRoute()
+const showAdoptGone = computed(
+  () =>
+    route.hash.startsWith('#shared-') &&
+    !page.loading.value &&
+    !page.loadError.value &&
+    !page.team.value,
+)
 </script>
 
 <template>
@@ -22,6 +34,14 @@ const page = useTeamPage()
       title="내 팀"
       description="초대 코드로 모인 팀원과 경험 기록을 나누고 피드백을 주고받아요."
     />
+
+    <p
+      v-if="showAdoptGone"
+      class="rounded-row bg-primary-50 px-4 py-3 text-sm font-medium text-primary-800"
+      role="status"
+    >
+      내 피드백이 채택됐어요. 이 팀은 더 이상 없어서 기록을 볼 수 없어요.
+    </p>
 
     <div v-if="page.loading.value" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
 
