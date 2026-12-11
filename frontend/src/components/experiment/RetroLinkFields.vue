@@ -48,19 +48,21 @@ function removeLink(index: number) {
       @blur="$emit('blur', 'outputLink')"
     />
     <div v-for="(_, index) in form.extraLinks" :key="index" class="flex items-start gap-2">
-      <BaseInput
-        v-model="form.extraLinks[index]"
-        class="flex-1"
-        type="url"
-        inputmode="url"
-        placeholder="https://"
-        :aria-label="`결과물 링크 ${index + 2}`"
-        :maxlength="RETRO_LINK_MAX"
-        :error="fieldErrors[`extraLinks.${index}`]"
-        :disabled="disabled"
-        @input="$emit('edit', `extraLinks.${index}`)"
-        @blur="$emit('blur', `extraLinks.${index}`)"
-      />
+      <!-- BaseInput 은 inheritAttrs: false 라 여기 class 는 바깥 틀이 아니라 안쪽 <input> 으로 간다. 그래서 줄(flex)에서 남는 폭을 채우는 flex-1 은 이 감싸는 div 에 둔다. -->
+      <div class="min-w-0 flex-1">
+        <BaseInput
+          v-model="form.extraLinks[index]"
+          type="url"
+          inputmode="url"
+          placeholder="https://"
+          :aria-label="`결과물 링크 ${index + 2}`"
+          :maxlength="RETRO_LINK_MAX"
+          :error="fieldErrors[`extraLinks.${index}`]"
+          :disabled="disabled"
+          @input="$emit('edit', `extraLinks.${index}`)"
+          @blur="$emit('blur', `extraLinks.${index}`)"
+        />
+      </div>
       <BaseButton variant="ghost" :disabled="disabled" @click="removeLink(index)">삭제</BaseButton>
     </div>
     <div v-if="form.extraLinks.length < MAX_LINKS - 1">
