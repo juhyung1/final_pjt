@@ -91,6 +91,14 @@ test('입력을 고치면 그 칸 오류가 바로 지워지도록 폼마다 연
   assert.match(read('src/features/admin/composables/useAdminPostings.ts'), /refreshShownErrors\(errors\.value, validateAdminPostingForm\(after\), changed\)/)
 })
 
+test('거절한 이미지를 null 로 되돌려도 거절 문구는 관찰자가 지우지 않는다', () => {
+  const src = read('src/features/admin/composables/useChallengeCreateForm.ts')
+  assert.match(src, /changedFields\(before, after\)\.filter\(\(name\) => name !== 'image'\)/)
+  // 이미지 오류는 onImage(고를 때)와 clearImage(지울 때)가 직접 정한다
+  assert.match(src, /errors\.image = message/)
+  assert.match(src, /function clearImage\(\) \{[^}]*errors\.image = ''/)
+})
+
 test('회원 검색 칸 안내는 닉네임과 아이디를 함께 말한다', () => {
   assert.match(read('src/views/admin/AdminUserView.vue'), /placeholder="닉네임·아이디 검색"/)
 })

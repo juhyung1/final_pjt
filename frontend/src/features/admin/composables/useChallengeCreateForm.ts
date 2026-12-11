@@ -98,7 +98,9 @@ export function useChallengeCreateForm(reloadItems: () => Promise<void>) {
   watch(
     () => ({ ...form }),
     (after, before) => {
-      const changed = changedFields(before, after)
+      // 이미지 칸의 오류는 onImage·clearImage 가 정한다. 거절한 파일은 form.image 를 null 로 되돌리는데, 여기서 다시 검사하면
+      // (null 은 통과라서) 방금 보여 준 거절 문구가 지워진다.
+      const changed = changedFields(before, after).filter((name) => name !== 'image')
       if (changed.includes('startDate')) changed.push('endDate')
       if (!changed.length) return
       Object.assign(errors, refreshShownErrors(errors, collectErrors(), changed))
