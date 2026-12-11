@@ -165,7 +165,7 @@ export function useAiJob<TResult = unknown>() {
       status.value = 'succeeded'
       result.value = job.result ?? null
       // 결과를 지금 이 화면이 받았으니 서버가 만든 완료 알림은 읽음 처리한다(벨 배지·토스트가 또 뜨지 않게)
-      announceAiJobFinished(job.id ?? jobId.value, stillCurrent)
+      announceAiJobFinished(job.id ?? jobId.value, stillCurrent, 'SUCCEEDED')
     } else if (job.status === 'FAILED') {
       // 서버가 FAILED 라고 알려 준 확정 응답이라 실패 알림을 읽음 처리해도 된다.
       fail(
@@ -188,7 +188,7 @@ export function useAiJob<TResult = unknown>() {
     clearTimer()
     error.value = err
     status.value = 'failed'
-    if (settleJobId !== null) announceAiJobFinished(settleJobId, stillCurrent)
+    if (settleJobId !== null) announceAiJobFinished(settleJobId, stillCurrent, 'FAILED')
   }
 
   function isFinished(): boolean {

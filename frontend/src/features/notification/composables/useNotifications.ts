@@ -5,7 +5,14 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '@/api/notifications'
-import { findUnreadAiJobNotices, notificationTarget, unreadAiJobNotices } from '../notificationView'
+import {
+  findUnreadAiJobNotices,
+  notificationTarget,
+  aiJobOutcomeNoticeType,
+  settleAiJobNotices,
+  unreadAiJobNotices,
+  type AiJobOutcome,
+} from '../notificationView'
 import { createRequestGuard } from '../requestGuard'
 import type { NotificationItem } from '../types/notification'
 import { useToast } from './useToast'
@@ -156,48 +163,53 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
  * jobId 를 주면: 그 작업의 결과를 지금 화면이 받았으므로 완료·실패 알림은 읽음 처리하고 토스트도 띄우지 않는다
  * (결과를 보고 있는 사람에게 벨 배지와 결과를 가리는 토스트가 또 뜨지 않게 한다).
  * jobId 가 없으면 예전처럼 새 AI 알림을 토스트로 알린다.
+ * outcome: 화면이 받은 결과(SUCCEEDED·FAILED). 이번 결과의 알림을 읽음 처리하기 전에는 끝내지 않는다. 같은 작업의 옛 실패 알림만 먼저
+ * 보이고 이번 알림은 커밋 뒤에 늦게 생길 수 있어서다. 옛 알림은 찾는 대로 함께 읽음 처리한다.
  * isCurrent: 이 결과를 받은 시도가 아직 유효한지(다시 시도·그만 기다리기·화면 떠남이면 false). 알림이 늦게 와서 읽음 처리를
  * 몇 초 더 기다리는 동안 false 가 되면 멈춘다. 같은 작업 id 로 다시 시도한 다음 시도의 알림을 앞 시도의 루프가 읽음 처리하지 않게 한다.
  */
 export function announceAiJobFinished(
   jobId?: number | null,
   isCurrent: () => boolean = () => true,
+  outcome: AiJobOutcome = 'SUCCEEDED',
 ) {
   if (jobId == null) {
     void refresh(true)
     return
   }
-  void settleAiJobNotice(jobId, isCurrent)
+  void settleAiJobNotice(jobId, isCurrent, outcome)
 }
 
-async function settleAiJobNotice(jobId: number, isCurrent: () => boolean) {
+async function settleAiJobNotice(jobId: number, isCurrent: () => boolean, outcome: AiJobOutcome) {
   const generation = guard.current()
   // 계정이 바뀌었거나(guard) 이 결과를 받은 시도가 끝났으면(isCurrent) 더 이상 읽음 처리하지 않는다.
   const alive = () => guard.isCurrent(generation) && isCurrent()
-  for (let attempt = 0; attempt <= NOTICE_RETRY_MS.length; attempt++) {
-    if (attempt > 0) await wait(NOTICE_RETRY_MS[attempt - 1])
-    if (!alive()) return
-    await refresh(false)
-    if (!alive()) return
-    // 처음 쪽에 없으면(그 사이 새 알림이 7건 넘게 쌓였다) 안 읽은 알림을 쪽마다 더 훑는다.
-    let notices = unreadAiJobNotices(items.value, jobId)
-    if (notices.length === 0) {
+  await settleAiJobNotices({
+    outcome,
+    retryMs: NOTICE_RETRY_MS,
+    alive,
+    wait,
+    markRead,
+    lookup: async () => {
+      await refresh(false)
+      if (!alive()) return []
+      // 처음 쪽에 이번 결과의 알림이 없으면(그 사이 새 알림이 7건 넘게 쌓였다, 또는 아직 안 만들어졌다) 안 읽은 알림을 쪽마다 더 훑는다.
+      const wanted = aiJobOutcomeNoticeType(outcome)
+      const notices = unreadAiJobNotices(items.value, jobId)
+      if (notices.some((notice) => notice.type === wanted)) return notices
       try {
-        notices = await findUnreadAiJobNotices(
+        const scanned = await findUnreadAiJobNotices(
           (page) => fetchNotifications(page, UNREAD_SCAN_SIZE, true),
           jobId,
           UNREAD_SCAN_SIZE,
         )
+        const known = new Set(notices.map((notice) => notice.id))
+        return [...notices, ...scanned.filter((notice) => !known.has(notice.id))]
       } catch {
-        notices = []
+        return notices
       }
-      if (!alive()) return
-    }
-    if (notices.length > 0) {
-      await Promise.all(notices.map((notice) => markRead(notice)))
-      return
-    }
-  }
+    },
+  })
 }
 
 export function useNotifications() {

@@ -122,6 +122,45 @@ export async function findUnreadAiJobNotices(
   return []
 }
 
+/** 화면이 받은 AI 작업의 결과. 서버는 SUCCEEDED 면 AI_JOB_SUCCEEDED, FAILED 면 AI_JOB_FAILED 알림을 만든다. */
+export type AiJobOutcome = 'SUCCEEDED' | 'FAILED'
+
+export function aiJobOutcomeNoticeType(outcome: AiJobOutcome): NotificationType {
+  return outcome === 'SUCCEEDED' ? 'AI_JOB_SUCCEEDED' : 'AI_JOB_FAILED'
+}
+
+export interface SettleAiJobNoticesOptions {
+  outcome: AiJobOutcome
+  /** 재조회 사이 대기(ms). 이 횟수 + 1 번까지만 조회하고 멈춘다. */
+  retryMs: readonly number[]
+  /** 이 결과를 받은 시도가 아직 유효한지. false 가 되면 바로 멈춘다. */
+  alive: () => boolean
+  wait: (ms: number) => Promise<void>
+  /** 이 작업의 안 읽은 완료·실패 알림을 조회한다. */
+  lookup: () => Promise<NotificationItem[]>
+  markRead: (notice: NotificationItem) => Promise<unknown>
+}
+
+/**
+ * 화면이 받은 결과(outcome)에 해당하는 알림을 찾아 읽음 처리할 때까지 조회를 이어 간다.
+ * 서버는 결과를 먼저 저장하고 알림을 커밋 뒤에 만들기 때문에, 같은 작업의 옛 실패 알림만 먼저 보일 수 있다.
+ * 옛 알림은 찾는 대로 함께 읽음 처리하되, 이번 결과의 알림을 읽음 처리하기 전에는 끝내지 않는다.
+ * 끝내 못 찾아도 retryMs 안에서만 다시 보고 멈춘다.
+ */
+export async function settleAiJobNotices(options: SettleAiJobNoticesOptions): Promise<void> {
+  const { outcome, retryMs, alive, wait, lookup, markRead } = options
+  const wanted = aiJobOutcomeNoticeType(outcome)
+  for (let attempt = 0; attempt <= retryMs.length; attempt++) {
+    if (attempt > 0) await wait(retryMs[attempt - 1])
+    if (!alive()) return
+    const notices = await lookup()
+    if (!alive()) return
+    if (notices.length === 0) continue
+    await Promise.all(notices.map((notice) => markRead(notice)))
+    if (notices.some((notice) => notice.type === wanted)) return
+  }
+}
+
 type AiNotificationFields = Pick<
   NotificationItem,
   'aiFeature' | 'postingId' | 'experienceId' | 'experimentId'

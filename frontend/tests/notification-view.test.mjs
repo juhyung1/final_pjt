@@ -6,6 +6,7 @@ import {
   formatNotificationTime,
   groupNotifications,
   readDividerId,
+  settleAiJobNotices,
   sharedItemIdFromHash,
   notificationActorLabel,
   notificationKind,
@@ -273,10 +274,10 @@ test('늦은 완료 알림 읽음 처리는 결과를 받은 시도가 끝나면
   // 결과를 받은 시점의 runToken 을 기억하고, 그 값이 바뀌면(reset·retry·resume·dispose 가 runToken 을 올린다) 유효하지 않다.
   assert.match(apply, /const attempt = runToken/)
   assert.match(apply, /const stillCurrent = \(\) => attempt === runToken/)
-  assert.match(apply, /announceAiJobFinished\(job\.id \?\? jobId\.value, stillCurrent\)/)
+  assert.match(apply, /announceAiJobFinished\(job\.id \?\? jobId\.value, stillCurrent, 'SUCCEEDED'\)/)
   assert.match(apply, /job\.id \?\? jobId\.value,\s*stillCurrent,/)
   const failFn = hook.slice(hook.indexOf('function fail('), hook.indexOf('function isFinished'))
-  assert.match(failFn, /announceAiJobFinished\(settleJobId, stillCurrent\)/)
+  assert.match(failFn, /announceAiJobFinished\(settleJobId, stillCurrent, 'FAILED'\)/)
   // runToken 을 올리는 곳: reset(start·open·cancel·discard), retry, resume, 화면 떠남
   assert.match(hook, /function reset\(\) \{[\s\S]*?runToken\+\+/)
   assert.match(hook, /onScopeDispose\(\(\) => \{[\s\S]*?runToken\+\+/)
@@ -290,8 +291,9 @@ test('늦은 완료 알림 읽음 처리는 결과를 받은 시도가 끝나면
     notify.indexOf('export function useNotifications'),
   )
   assert.match(settle, /const alive = \(\) => guard\.isCurrent\(generation\) && isCurrent\(\)/)
-  // 대기 뒤, 조회 뒤, 훑기 뒤마다 살아 있는지 본다
-  assert.equal((settle.match(/if \(!alive\(\)\) return/g) ?? []).length, 3)
+  // 조회(refresh) 뒤에 살아 있는지 보고, 대기 뒤·조회 뒤 확인은 settleAiJobNotices 가 한다(아래 테스트)
+  assert.equal((settle.match(/if \(!alive\(\)\) return/g) ?? []).length, 1)
+  assert.match(settle, /await settleAiJobNotices\(\{[\s\S]*?alive,/)
   assert.doesNotMatch(settle, /guard\.isCurrent\(generation\)\) return/)
 })
 
@@ -346,4 +348,80 @@ test('알림 해시로 공유 줄에 들어오면, 이미 불러온 피드백이
   assert.match(body, /open\.value = true/)
   assert.match(body, /load\(\)/)
   assert.doesNotMatch(body, /if \(/)
+})
+
+function aiNotice(id, type, readAt = null) {
+  return { id, type, targetType: 'AI_JOB', targetId: 7, readAt }
+}
+
+function settleHarness({ lookups, alive = () => true }) {
+  const waits = []
+  const marked = []
+  let calls = 0
+  return {
+    waits,
+    marked,
+    get calls() {
+      return calls
+    },
+    run: (outcome) =>
+      settleAiJobNotices({
+        outcome,
+        retryMs: [1200, 2500],
+        alive,
+        wait: async (ms) => {
+          waits.push(ms)
+        },
+        lookup: async () => lookups[Math.min(calls++, lookups.length - 1)],
+        markRead: async (notice) => {
+          marked.push(notice.id)
+        },
+      }),
+  }
+}
+
+test('옛 실패 알림만 먼저 보이고 다음 조회에서 성공 알림이 나타나면 둘 다 읽음 처리하고 끝난다', async () => {
+  const oldFailure = aiNotice(1, 'AI_JOB_FAILED')
+  const success = aiNotice(2, 'AI_JOB_SUCCEEDED')
+  const h = settleHarness({ lookups: [[oldFailure], [oldFailure, success]] })
+  await h.run('SUCCEEDED')
+  assert.deepEqual(h.marked, [1, 1, 2]) // 옛 알림은 찾는 대로 읽고, 이번 결과의 알림도 읽는다
+  assert.equal(h.calls, 2) // 이번 결과의 알림을 읽은 뒤에는 더 조회하지 않는다
+  assert.deepEqual(h.waits, [1200])
+})
+
+test('이번 결과의 알림이 바로 있으면 한 번에 끝나고, 실패 재시도가 옛 실패 알림을 그대로 쓰면 그것으로 끝난다', async () => {
+  const success = aiNotice(2, 'AI_JOB_SUCCEEDED')
+  const a = settleHarness({ lookups: [[success]] })
+  await a.run('SUCCEEDED')
+  assert.deepEqual(a.marked, [2])
+  assert.deepEqual(a.waits, [])
+  const b = settleHarness({ lookups: [[aiNotice(1, 'AI_JOB_FAILED')]] })
+  await b.run('FAILED')
+  assert.deepEqual(b.marked, [1])
+  assert.equal(b.calls, 1)
+})
+
+test('이번 결과의 알림을 끝내 못 찾으면 최대 대기 안에서만 다시 조회하고 멈춘다', async () => {
+  const h = settleHarness({ lookups: [[aiNotice(1, 'AI_JOB_FAILED')]] })
+  await h.run('SUCCEEDED')
+  assert.equal(h.calls, 3) // 첫 조회 + 재조회 2번
+  assert.deepEqual(h.waits, [1200, 2500])
+  const none = settleHarness({ lookups: [[]] })
+  await none.run('SUCCEEDED')
+  assert.equal(none.calls, 3)
+  assert.deepEqual(none.marked, [])
+})
+
+test('결과를 받은 시도가 끝나면(alive false) 다음 조회와 읽음 처리를 하지 않는다', async () => {
+  let live = true
+  const h = settleHarness({
+    lookups: [[aiNotice(1, 'AI_JOB_FAILED')], [aiNotice(2, 'AI_JOB_SUCCEEDED')]],
+    alive: () => live,
+  })
+  const done = h.run('SUCCEEDED')
+  live = false
+  await done
+  assert.deepEqual(h.marked, [])
+  assert.equal(h.calls, 1)
 })
