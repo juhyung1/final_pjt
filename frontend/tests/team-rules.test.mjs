@@ -231,8 +231,13 @@ test('팀 나가기 확인 문구: 마지막 팀원이면 채택한 피드백도
   assert.match(leaveTeamMessage(1), /채택한 피드백도 함께 지워져요/)
   assert.ok(!leaveTeamMessage(1).includes('피드백은 남아요'))
   // 팀원이 더 있으면 팀은 남고 내가 쓴 피드백도 남는다
-  assert.ok(!leaveTeamMessage(3).includes('지워져요'))
   assert.match(leaveTeamMessage(3), /내가 쓴 피드백은 팀에 남아요/)
+  // 화면의 팀원 수가 오래돼 실제로는 내가 마지막일 수 있으므로, 여러 명으로 보여도 삭제 가능성을 조건부로 경고한다
+  assert.match(
+    leaveTeamMessage(3),
+    /내가 마지막이 되면 팀과 피드백\(채택한 것 포함\)이 함께 지워져요/,
+  )
+  assert.match(leaveTeamMessage(2), /내가 마지막이 되면/)
 })
 
 test('경험 상세 팀 공유 안내: 나 혼자면 팀원을 향해 말하지 않고, 공유를 끈 상태는 그대로다', () => {
