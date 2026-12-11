@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { aiErrorMessage, canRetryAiError } from '../src/utils/aiErrorMessage.ts'
+import { aiErrorMessage, aiFailureChip, canRetryAiError } from '../src/utils/aiErrorMessage.ts'
 
 test('AI_INVALID_OUTPUT: feature 가 없으면 공통 문구, 있으면 더 구체적인 문구', () => {
   const generic = aiErrorMessage('AI_INVALID_OUTPUT', undefined, '서버 문구')
@@ -102,4 +102,23 @@ test('AiStatus: 하단 재시도 안내는 [다시 시도] 버튼과 같은 조�
   assert.equal(canRetryAiError({ code: 'AI_INVALID_OUTPUT', status: 200 }), true)
   assert.equal(canRetryAiError({ code: 'NETWORK_ERROR' }), true)
   assert.equal(canRetryAiError(null), true)
+})
+
+test('실패 칩은 실제 상태를 말한다: 한도 초과·잠시 후 다시·준비 중은 경고색, 나머지는 실패', () => {
+  assert.deepEqual(aiFailureChip('AI_RATE_LIMITED'), { label: '한도 초과', tone: 'warning' })
+  assert.deepEqual(aiFailureChip(undefined, 429), { label: '한도 초과', tone: 'warning' })
+  for (const code of ['AI_UNAVAILABLE', 'AI_BUSY', 'NETWORK_ERROR']) {
+    assert.deepEqual(aiFailureChip(code), { label: '잠시 후 다시', tone: 'warning' })
+  }
+  assert.deepEqual(aiFailureChip('AI_NOT_CONFIGURED'), { label: '준비 중', tone: 'warning' })
+  for (const code of ['AI_INVALID_OUTPUT', 'AI_JOB_FAILED', 'UNKNOWN_CODE', undefined]) {
+    assert.deepEqual(aiFailureChip(code), { label: '실패', tone: 'danger' })
+  }
+})
+
+test('화면 문구는 서버 문구와 같은 "잠시 후" 로 통일한다', () => {
+  for (const code of ['AI_UNAVAILABLE', 'AI_BUSY', 'AI_TIMEOUT']) {
+    assert.doesNotMatch(aiErrorMessage(code, 'BRIEFING'), /잠시 뒤/)
+    assert.match(aiErrorMessage(code, 'BRIEFING'), /잠시 후/)
+  }
 })
