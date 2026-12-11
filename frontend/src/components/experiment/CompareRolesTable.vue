@@ -48,7 +48,45 @@ const CELL = 'px-3 py-3 text-left text-label text-ink'
     <template #header>
       <AnalysisCardTitle title="직무별 변화" hint="근거 부족은 점수를 낼 근거가 없는 축이에요" />
     </template>
-    <div class="overflow-x-auto">
+    <!-- 좁은 화면(md 미만): 표를 옆으로 밀지 않아도 되게 직무마다 카드로 보여 준다. 데이터는 아래 표와 같다. -->
+    <ul
+      class="m-0 flex list-none flex-col gap-3 p-0 md:hidden"
+      aria-label="직무별 실험 전후 점수와 4분면 변화"
+    >
+      <li
+        v-for="role in roles"
+        :key="role.jobRoleId"
+        :class="
+          cn(
+            'flex flex-col gap-1.5 rounded-md border border-line-soft p-3',
+            role.jobRoleId === highlightId && 'bg-table-hl',
+          )
+        "
+      >
+        <p class="m-0 text-label font-semibold text-ink">{{ role.jobRoleName }}</p>
+        <p class="m-0 flex flex-wrap items-baseline gap-x-2 text-label text-ink tabular-nums">
+          <span class="text-ink-soft">해 본 정도</span>
+          <span>{{ pairText(role.experience.before, role.experience.after) }}</span>
+          <span :class="cn('font-semibold', CHANGE_CLASSES[role.experienceChange.kind])">
+            {{ changeText(role.experienceChange) }}
+          </span>
+        </p>
+        <p class="m-0 flex flex-wrap items-baseline gap-x-2 text-label text-ink tabular-nums">
+          <span class="text-ink-soft">다시 하고 싶은 정도</span>
+          <span :class="cn(role.preference.after === null && 'text-ink-soft')">
+            {{ pairText(role.preference.before, role.preference.after) }}
+          </span>
+          <span :class="cn('font-semibold', CHANGE_CLASSES[role.preferenceChange.kind])">
+            {{ changeText(role.preferenceChange) }}
+          </span>
+        </p>
+        <p class="m-0 flex flex-wrap items-baseline gap-x-2 text-label text-ink">
+          <span class="text-ink-soft">4분면</span>
+          <span>{{ quadrantText(role) }}</span>
+        </p>
+      </li>
+    </ul>
+    <div class="hidden overflow-x-auto md:block">
       <table class="w-full min-w-225 table-fixed border-collapse">
         <caption class="sr-only">
           직무별 실험 전후 점수와 4분면 변화

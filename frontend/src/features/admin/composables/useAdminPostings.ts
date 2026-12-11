@@ -8,6 +8,8 @@ import {
 import { fieldErrorMap, toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { useAiJob } from '@/composables/useAiJob'
+import { changedFields, refreshShownErrors } from '@/utils/fieldValidation'
+import { validateAdminPostingForm } from '../adminPostingRules'
 import type { ApiError } from '@/types/api'
 import type {
   AdminPosting,
@@ -18,6 +20,7 @@ import type {
 import type { JobRole } from '@/types/jobRole'
 
 export const ADMIN_POSTING_PAGE_SIZE = 20
+const CHECK_FIELDS_MESSAGE = '표시된 칸을 확인해 주세요.'
 
 function blankForm(): AdminPostingForm {
   return {
@@ -88,6 +91,20 @@ export function useAdminPostings() {
   const errors = ref<Record<string, string>>({})
   const form = reactive<AdminPostingForm>(blankForm())
 
+  // 오류가 보이는 칸은 값이 바뀔 때 다시 검사해 고치는 즉시 지운다(서버가 돌려준 칸 오류도). 마감일 오류는 게시일에도 기대므로 함께 본다.
+  watch(
+    () => ({ ...form }),
+    (after, before) => {
+      const changed = changedFields(before, after)
+      if (changed.includes('publishedAt')) changed.push('expiresAt')
+      if (!changed.length) return
+      const next = refreshShownErrors(errors.value, validateAdminPostingForm(after), changed)
+      if (next !== errors.value) errors.value = next
+      if (formError.value === CHECK_FIELDS_MESSAGE && !Object.values(errors.value).some(Boolean))
+        formError.value = ''
+    },
+  )
+
   const extractId = ref<number | null>(null)
   const ai = useAiJob()
   const aiBusy = computed(() => ['pending', 'running'].includes(ai.status.value))
@@ -154,9 +171,13 @@ export function useAdminPostings() {
 
   async function save() {
     if (saving.value) return
-    saving.value = true
     formError.value = ''
-    errors.value = {}
+    errors.value = validateAdminPostingForm(form)
+    if (Object.keys(errors.value).length) {
+      formError.value = CHECK_FIELDS_MESSAGE
+      return
+    }
+    saving.value = true
     try {
       await saveAdminPosting(editingId.value, toPayload(form))
       modalOpen.value = false

@@ -1,4 +1,4 @@
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { toApiError } from '@/api/http'
 import {
   FEEDBACK_MAX,
@@ -9,6 +9,7 @@ import {
   teamErrorMessage,
   validateFeedbackBody,
 } from '@/api/teams'
+import { refreshShownError } from '@/utils/fieldValidation'
 import type { ApiError } from '@/types/api'
 import type { Feedback, TeamShare } from '@/types/team'
 
@@ -60,6 +61,10 @@ export function useSharedFeedback(
   const draft = ref('')
   const draftError = ref('')
   const saving = ref(false)
+  // 오류가 보이는 동안 글을 고치면 그 자리에서 다시 검사해 지운다(다시 제출하지 않아도)
+  watch(draft, (value) => {
+    draftError.value = refreshShownError(draftError.value, validateFeedbackBody(value))
+  })
 
   async function onSubmit() {
     if (saving.value) return
