@@ -152,6 +152,26 @@ class ChallengeApiTest {
 	// --- 인증 (F1313) ---
 
 	@Test
+	void 체크인_인증_라벨은_경험_제목이_있으면_제목을_쓴다() throws Exception {
+		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(1), 2);
+		join(id);
+		long titled = insertCheckin(user, TODAY);
+		jdbc.update("UPDATE experience SET title = '발표 연습' WHERE id = (SELECT experience_id FROM checkin WHERE id = ?)",
+				titled);
+		long blank = insertCheckin(user, TODAY);
+		jdbc.update("UPDATE experience SET title = '  ' WHERE id = (SELECT experience_id FROM checkin WHERE id = ?)",
+				blank);
+		certify(id, "CHECKIN", titled).andExpect(status().isCreated());
+		certify(id, "CHECKIN", blank).andExpect(status().isCreated());
+
+		mockMvc.perform(get("/api/challenges/{id}", id))
+				.andExpect(jsonPath("$.participation.certifications[?(@.activityId == " + titled + ")].label")
+						.value(contains("발표 연습")))
+				.andExpect(jsonPath("$.participation.certifications[?(@.activityId == " + blank + ")].label")
+						.value(contains("과제")));
+	}
+
+	@Test
 	void 체크인과_완료한_실험으로_인증하고_달성도를_받는다() throws Exception {
 		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(1), 2);
 		join(id);

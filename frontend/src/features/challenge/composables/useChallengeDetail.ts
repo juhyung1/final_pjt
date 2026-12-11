@@ -45,7 +45,7 @@ export function useChallengeDetail() {
   // 인증 영역이 잠긴 이유. 참여 전 → 시작 전 → 끝남 순으로 안내한다.
   const lockedReason = computed(() => {
     if (canCertify.value || !challenge.value) return ''
-    if (!joined.value) return '챌린지에 참여한 뒤에 인증할 수 있어요.'
+    if (!joined.value) return '참여하면 체크인·실험 중 하나를 골라 인증할 수 있어요.'
     if (period.value === 'UPCOMING') return '챌린지가 시작되면 인증할 수 있어요.'
     return '끝난 챌린지라 더 이상 인증하거나 인증을 취소할 수 없어요.'
   })
