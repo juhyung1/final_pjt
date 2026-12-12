@@ -105,8 +105,6 @@ class PostApiTest {
     }
 
     @Test void 입력_규칙() throws Exception {
-        mvc.perform(body(post("/api/posts"), postJson("REVIEW", null, null, "제목", "본문", false)))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("JOB_ROLE_REQUIRED"));
         mvc.perform(body(post("/api/posts"), postJson("NOTICE", null, null, "제목", "본문", false)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_BOARD_TYPE"));
         mvc.perform(body(post("/api/posts"), postJson("FREE", 999_999L, null, "제목", "본문", false)))
@@ -120,6 +118,18 @@ class PostApiTest {
                 .andExpect(jsonPath("$.code").value("INVALID_PAGE"));
         mvc.perform(get("/api/posts").param("keyword", "가".repeat(51))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_KEYWORD"));
+    }
+
+    @Test void 직무_없이도_후기를_올리고_직무_무관만_거를_수_있다() throws Exception {
+        long noRole = create(postJson("REVIEW", null, null, "직무 무관 후기", "본문", false));
+        long withRole = create(postJson("REVIEW", roleId, null, "직무 있는 후기", "본문", false));
+        mvc.perform(get("/api/posts/{id}", noRole)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.jobRoleId").doesNotExist());
+        mvc.perform(get("/api/posts").param("boardType", "REVIEW").param("noJobRole", "true"))
+                .andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].id").value(noRole));
+        mvc.perform(get("/api/posts").param("boardType", "REVIEW").param("jobRoleId", String.valueOf(roleId)))
+                .andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].id").value(withRole));
+        mvc.perform(get("/api/posts").param("boardType", "REVIEW")).andExpect(jsonPath("$.totalElements").value(2));
     }
 
     @Test void 실험은_내_완료된_실험만_연결한다() throws Exception {
