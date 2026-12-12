@@ -30,6 +30,7 @@ class ExperienceDeletionImpactTest {
     static final LocalDate TODAY = LocalDate.now(ZoneId.of("Asia/Seoul"));
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate db;
+    @Autowired com.ssafy.jobslab.domain.challenge.mapper.ChallengeMapper challengeMapper;
     @Autowired tools.jackson.databind.ObjectMapper json;
     long user, other;
 
@@ -50,7 +51,9 @@ class ExperienceDeletionImpactTest {
         return db.queryForObject("SELECT MAX(id) FROM experience", Long.class);
     }
     long checkin(long owner, long experience, LocalDate date) {
-        db.update("INSERT INTO checkin (user_id,experience_id,reason,done_date) VALUES (?,?,'OTHER',?)", owner, experience, date);
+        // 작성일(created_at)도 같은 날로 둔다. 인증 날짜 기준이 체크인 날짜든 작성일(QA D-6)이든 같은 결과가 나오게 한다.
+        db.update("INSERT INTO checkin (user_id,experience_id,reason,done_date,created_at) VALUES (?,?,'OTHER',?,?)", owner, experience, date,
+                java.sql.Timestamp.valueOf(date.atTime(9, 0)));
         return db.queryForObject("SELECT MAX(id) FROM checkin", Long.class);
     }
     long challenge(LocalDate start, LocalDate end, boolean deleted) {
@@ -65,14 +68,10 @@ class ExperienceDeletionImpactTest {
         db.update("INSERT INTO certification (participation_id,activity_type,activity_id) VALUES (?,?,?)", participation, type, activityId);
     }
     long ongoing() { return challenge(TODAY.minusDays(3), TODAY.plusDays(3), false); }
-    /** 달성도에 세어지는 인증 수(ChallengeMapper 의 읽기 기준과 같은 조건)를 내 전체 참여에서 센다. */
+    /** 달성도에 세어지는 인증 수를 챌린지 화면과 같은 조회(ChallengeMapper.findMyParticipations)로, 참여 중인 것만 더한다. */
     int achieved() {
-        return db.queryForObject("""
-                SELECT COUNT(*) FROM certification ct JOIN participation pp ON pp.id = ct.participation_id
-                  JOIN challenge ch ON ch.id = pp.challenge_id JOIN checkin ck ON ck.id = ct.activity_id
-                WHERE ct.activity_type='CHECKIN' AND pp.user_id=? AND ch.deleted=FALSE
-                  AND ck.done_date BETWEEN ch.start_date AND ch.end_date AND ck.done_date <= ?
-                """, Integer.class, user, TODAY);
+        return challengeMapper.findMyParticipations(user, TODAY).stream()
+                .filter(p -> "JOINED".equals(p.status())).mapToInt(p -> p.achieved()).sum();
     }
 
     @Test void 인증이_없으면_0과_0이다() throws Exception {

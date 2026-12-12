@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
+import com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos.CheckinDeletionImpact;
+import com.ssafy.jobslab.domain.challenge.mapper.ChallengeMapper;
 
 @Service
 public class CheckinService {
@@ -28,7 +30,10 @@ public class CheckinService {
     private static final Set<String> REASONS = Set.of("VOLUNTEER", "ASSIGNED", "REQUIRED", "OTHER");
     private final JdbcTemplate db;
     private final AnalysisInputLock inputLock;
-    public CheckinService(JdbcTemplate db, AnalysisInputLock inputLock) { this.db = db; this.inputLock = inputLock; }
+    private final ChallengeMapper challengeMapper;
+    public CheckinService(JdbcTemplate db, AnalysisInputLock inputLock, ChallengeMapper challengeMapper) {
+        this.db = db; this.inputLock = inputLock; this.challengeMapper = challengeMapper;
+    }
 
     @Transactional
     public Checkin create(long userId, Request request) {
@@ -80,21 +85,14 @@ public class CheckinService {
         return get(userId,id);
     }
 
-    /** 체크인 하나를 지울 때 함께 사라질 챌린지 인증 수와 챌린지 수. 세는 규칙은 ExperienceService.deletionImpact 와 같다. */
+    /** 체크인 하나를 지울 때 함께 사라질 챌린지 인증 수와 챌린지 수. 달성도와 같은 조건으로 센다(ExperienceService.deletionImpact 와 같은 쿼리). */
     public record DeletionImpact(int challengeCertificationCount, int challengeCount) {}
 
     @Transactional(readOnly = true)
     public DeletionImpact deletionImpact(long userId, long id) {
         get(userId, id);
-        return db.queryForObject("""
-                SELECT COUNT(*), COUNT(DISTINCT pp.challenge_id)
-                FROM certification ct
-                  JOIN participation pp ON pp.id = ct.participation_id AND pp.user_id = ? AND pp.status = 'JOINED'
-                  JOIN challenge ch ON ch.id = pp.challenge_id AND ch.deleted = FALSE
-                  JOIN checkin ck ON ct.activity_type = 'CHECKIN' AND ck.id = ct.activity_id
-                WHERE ck.id = ? AND ck.user_id = ?
-                  AND ck.done_date BETWEEN ch.start_date AND ch.end_date AND ck.done_date <= ?
-                """, (rs, n) -> new DeletionImpact(rs.getInt(1), rs.getInt(2)), userId, id, userId, LocalDate.now(ZoneId.of("Asia/Seoul")));
+        CheckinDeletionImpact impact = challengeMapper.countCheckinDeletionImpact(userId, null, id, LocalDate.now(ZoneId.of("Asia/Seoul")));
+        return new DeletionImpact(impact.certificationCount(), impact.challengeCount());
     }
 
     @Transactional

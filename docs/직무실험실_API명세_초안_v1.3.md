@@ -141,7 +141,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 - 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
 - 타인 기록은 404.
-- `deletion-impact`는 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(`JOINED`)이고 지워지지 않은 챌린지에서, 체크인 날짜가 챌린지 기간 안이고 오늘(Asia/Seoul) 이후가 아닌 체크인 인증. 실험 인증은 기록을 지워도 남아서 세지 않는다.
+- `deletion-impact`는 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(`JOINED`)이고 지워지지 않은 챌린지에서, 챌린지 달성도와 같은 유효 인증 조건(`ChallengeMapper.xml`의 `validCertification`: 체크인의 날짜가 챌린지 기간 안이고 오늘(Asia/Seoul) 이후가 아님)을 만족하는 체크인 인증. 체크인의 날짜 기준이 바뀌면(QA D-6, #585) 이 수도 함께 따라간다. 실험 인증은 기록을 지워도 남아서 세지 않는다.
 - 경험→역량 추천 = B1 (WD-01, 12/07). 추천을 만드는 요청은 `POST /api/ai-jobs`(`feature=SKILL_TAG`, `experienceId`, 2.6절)이고, 결과는 `ai_result`에 JSON으로도 남지만 화면은 아래 두 API로 읽고 결정한다. 설계와 판단 이유는 [역량 추천 변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md).
   - `GET /api/experiences/{id}/skill-tags`: 가장 최근 `SKILL_TAG` 작업의 추천만 준다. 추천을 받은 적이 없으면 `jobId=null`, `items=[]`, `stale=false`. `stale`은 추천을 받은 뒤 경험이 고쳐졌다(revision이 달라졌다)는 뜻이다.
     ```json

@@ -20,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
+import com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos.CheckinDeletionImpact;
+import com.ssafy.jobslab.domain.challenge.mapper.ChallengeMapper;
 
 @Service
 public class ExperienceService {
@@ -41,7 +43,10 @@ public class ExperienceService {
     private static final Set<String> TYPES = Set.of("CLASS", "ASSIGNMENT", "PROJECT", "SELF");
     private final JdbcTemplate db;
     private final AnalysisInputLock inputLock;
-    public ExperienceService(JdbcTemplate db, AnalysisInputLock inputLock) { this.db = db; this.inputLock = inputLock; }
+    private final ChallengeMapper challengeMapper;
+    public ExperienceService(JdbcTemplate db, AnalysisInputLock inputLock, ChallengeMapper challengeMapper) {
+        this.db = db; this.inputLock = inputLock; this.challengeMapper = challengeMapper;
+    }
 
     @Transactional
     public long create(long userId, Request request) {
@@ -112,22 +117,16 @@ public class ExperienceService {
 
     /**
      * 경험을 지우면 그 경험의 체크인이 지워져, 체크인으로 한 챌린지 인증이 달성도에서 빠진다(인증 행은 남지만 읽을 때 다시 확인한다).
-     * 그래서 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(JOINED)이고 지워지지 않은 챌린지, 체크인 날짜가 챌린지 기간 안이며 오늘 이후가 아닌 것
-     * (ChallengeMapper.validCertification 과 같은 기준). 실험 인증은 경험을 지워도 그대로라 세지 않는다.
+     * 그래서 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(JOINED)이고 지워지지 않은 챌린지의 유효 인증.
+     * 유효 여부는 달성도와 같은 조건(ChallengeMapper.validCertification)을 그대로 쓴다. 인증 날짜 기준이 바뀌어도(QA D-6) 따로 고칠 곳이 없다.
+     * 실험 인증은 경험을 지워도 그대로라 세지 않는다.
      */
     @Transactional(readOnly = true)
     public DeletionImpact deletionImpact(long userId, long id) {
         Integer owned = db.queryForObject("SELECT COUNT(*) FROM experience WHERE id = ? AND user_id = ?", Integer.class, id, userId);
         if (owned == null || owned == 0) throw notFound();
-        return db.queryForObject("""
-                SELECT COUNT(*), COUNT(DISTINCT pp.challenge_id)
-                FROM certification ct
-                  JOIN participation pp ON pp.id = ct.participation_id AND pp.user_id = ? AND pp.status = 'JOINED'
-                  JOIN challenge ch ON ch.id = pp.challenge_id AND ch.deleted = FALSE
-                  JOIN checkin ck ON ct.activity_type = 'CHECKIN' AND ck.id = ct.activity_id
-                WHERE ck.experience_id = ? AND ck.user_id = ?
-                  AND ck.done_date BETWEEN ch.start_date AND ch.end_date AND ck.done_date <= ?
-                """, (rs, n) -> new DeletionImpact(rs.getInt(1), rs.getInt(2)), userId, id, userId, LocalDate.now(SEOUL));
+        CheckinDeletionImpact impact = challengeMapper.countCheckinDeletionImpact(userId, id, null, LocalDate.now(SEOUL));
+        return new DeletionImpact(impact.certificationCount(), impact.challengeCount());
     }
 
     @Transactional
