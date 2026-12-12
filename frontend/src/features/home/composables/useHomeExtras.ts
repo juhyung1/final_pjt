@@ -1,7 +1,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { getLatestAnalysis } from '@/api/analyses'
 import { seoulToday } from '@/api/challengeStreak'
-import { listCheckins } from '@/api/checkins'
+import { checkinWrittenDate, listCheckins } from '@/api/checkins'
 import { getSchedules } from '@/api/schedules'
 import { listScraps } from '@/api/scraps'
 import { addDays } from '@/utils/calendar'
@@ -29,8 +29,9 @@ export function useHomeExtras() {
 
   async function loadCheckins() {
     // 이번 주와 연속 기록만 보면 되므로 최근 50건(1쪽)이면 충분하다.
-    const checkins = await listCheckins({ maxPages: 1 })
-    checkinDates.value = checkins.map((checkin) => checkin.doneDate)
+    // 1분 체크인의 날짜(doneDate)는 경험 기록의 날짜라서, 체크인을 남긴 날(createdDate)로 센다. 남긴 순서로 받아 오늘 남긴 것이 1쪽에 든다.
+    const checkins = await listCheckins({ maxPages: 1, sort: 'createdAt' })
+    checkinDates.value = checkins.map(checkinWrittenDate)
   }
 
   async function loadSchedules() {
