@@ -165,7 +165,7 @@ test('첫 화면: 질문·핵심 문구·부제(NCS·생성형 AI)·버튼이 �
   // 동작 줄이기에서는 진입 모션이 없다
   assert.match(hero, /if \(reduced\) return undefined/)
   const finale = read('../src/features/welcome/closing/ParticleFinale.vue')
-  assert.match(finale, /한국고용정보원 NCS/)
+  assert.match(finale, /한국산업인력공단 NCS/)
   assert.match(finale, /AI는 설명만 해요/)
 })
 

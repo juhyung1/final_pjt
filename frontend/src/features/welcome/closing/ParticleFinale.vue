@@ -48,7 +48,7 @@ onBeforeUnmount(() => stop?.())
     <p
       class="m-0 px-5 pb-5 text-center text-[12px] leading-relaxed text-[var(--w-mute)] md:text-[13px]"
     >
-      한국고용정보원 NCS · 커리어넷 데이터 기반 · 점수는 서버가 계산하고 AI는 설명만 해요
+      한국산업인력공단 NCS · 커리어넷 데이터 기반 · 점수는 서버가 계산하고 AI는 설명만 해요
     </p>
 
     <footer
