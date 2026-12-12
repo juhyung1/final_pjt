@@ -21,6 +21,9 @@ app:
     async: false
     # 시작 때 정리는 끈다. 정리 테스트(AiJobRecoveryTest)가 메서드를 직접 부른다.
     recover-on-startup: false
+  # 시작 때 DB 변경 점검은 끈다(SchemaDriftCheckTest 가 직접 검사).
+  schema-check:
+    enabled: false
   # @Scheduled 작업(알림 마감 D-1·90일 삭제)은 테스트에서 저절로 돌지 않게 끈다. 테스트가 메서드를 직접 부른다.
   scheduling:
     enabled: false

@@ -39,6 +39,7 @@ jobs:
         include:
           - image: backend
             context: ./backend
+            build_args: GIT_SHA=${{ github.sha }}
           - image: web
             context: ./frontend
     steps:
@@ -74,6 +75,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: ${{ matrix.build_args }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
       - name: Summary
