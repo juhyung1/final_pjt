@@ -2,10 +2,10 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   availableSteps,
-  clampIndex,
+  decideAutoStart,
   hasSeenTour,
   markTourSeen,
-  shouldOpenNow,
+  nextPresentIndex,
   type TourStep,
 } from '../tourLogic'
 import { stepsForPage } from '../tourSteps'
@@ -77,28 +77,37 @@ export function useCoachTour() {
   function autoStart(key: string, tries = 0) {
     clearTimer()
     const all = stepsForPage(key)
-    const available = availableSteps(all, isPresent).length
-    const seen = seenInSession.has(key) || hasSeenTour(storage, key)
-    if (seen || all.length === 0) return
-    // 늦게 생기는 요소를 놓치지 않도록 모든 단계가 준비되길 기다린다(최대 3초, 마지막엔 있는 것만으로 연다).
-    if (shouldOpenNow(seen, available, all.length, tries >= MAX_TRIES)) {
-      open(key)
-      return
+    const decision = decideAutoStart({
+      seen: seenInSession.has(key) || hasSeenTour(storage, key),
+      tourActive: active.value,
+      modalOpen: !!document.querySelector('[aria-modal="true"]'),
+      availableCount: availableSteps(all, isPresent).length,
+      totalCount: all.length,
+      tries,
+      maxTries: MAX_TRIES,
+    })
+    if (decision === 'open') open(key)
+    // 늦게 생기는 요소는 최대 3초 기다린다. 대화상자가 열려 있는 동안은 횟수를 쓰지 않고 닫힐 때까지 기다린다.
+    else if (decision === 'wait') {
+      const nextTries = document.querySelector('[aria-modal="true"]') ? tries : tries + 1
+      timer = window.setTimeout(() => autoStart(key, nextTries), RETRY_MS)
     }
-    if (tries < MAX_TRIES) timer = window.setTimeout(() => autoStart(key, tries + 1), RETRY_MS)
   }
 
   /** 도움말 버튼: 본 여부와 상관없이 다시 연다. 본 여부는 바꾸지 않는다. */
   function replay() {
+    clearTimer() // 자동 시작 재시도가 남아 있으면 진행 중인 둘러보기를 처음으로 되돌리므로 끈다
     if (pageKey.value) open(pageKey.value)
   }
 
   function next() {
-    if (isLast.value) finish()
-    else index.value = clampIndex(index.value + 1, total.value)
+    const to = nextPresentIndex(steps.value, index.value, 1, isPresent)
+    if (to < 0) finish()
+    else index.value = to
   }
   function prev() {
-    index.value = clampIndex(index.value - 1, total.value)
+    const to = nextPresentIndex(steps.value, index.value, -1, isPresent)
+    if (to >= 0) index.value = to
   }
 
   watch(

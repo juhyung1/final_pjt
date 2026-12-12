@@ -67,6 +67,45 @@ export function shouldOpenNow(
   return availableCount >= totalCount || lastTry
 }
 
+export type AutoStartDecision = 'open' | 'wait' | 'stop'
+
+/**
+ * 자동 시작 한 번의 판단. 이미 봤거나 단계가 없거나 둘러보기가 이미 열려 있으면 멈춘다(stop).
+ * aria-modal 대화상자가 열려 있으면 포커스를 가져가면 안 되므로 시도 횟수를 쓰지 않고 기다린다(wait).
+ * 그 밖에는 shouldOpenNow 로 열거나, 시도가 남았으면 기다린다.
+ */
+export function decideAutoStart(input: {
+  seen: boolean
+  tourActive: boolean
+  modalOpen: boolean
+  availableCount: number
+  totalCount: number
+  tries: number
+  maxTries: number
+}): AutoStartDecision {
+  const { seen, tourActive, modalOpen, availableCount, totalCount, tries, maxTries } = input
+  if (seen || tourActive || totalCount === 0) return 'stop'
+  if (modalOpen) return 'wait'
+  if (shouldOpenNow(seen, availableCount, totalCount, tries >= maxTries)) return 'open'
+  return tries < maxTries ? 'wait' : 'stop'
+}
+
+/**
+ * 다음/이전으로 갈 단계의 위치. 둘러보는 도중 사라진 요소(예: 탭 전환으로 없어진 검색창)는 건너뛴다.
+ * 갈 곳이 없으면 -1.
+ */
+export function nextPresentIndex(
+  steps: readonly TourStep[],
+  from: number,
+  direction: 1 | -1,
+  exists: (selector: string) => boolean,
+): number {
+  for (let i = from + direction; i >= 0 && i < steps.length; i += direction) {
+    if (exists(steps[i].selector)) return i
+  }
+  return -1
+}
+
 /** 화면에 실제로 있는 요소의 단계만 남긴다(없는 요소는 건너뛴다). */
 export function availableSteps(
   steps: readonly TourStep[],

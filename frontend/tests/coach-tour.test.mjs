@@ -4,6 +4,8 @@ import {
   availableSteps,
   clampIndex,
   computeTooltipPosition,
+  decideAutoStart,
+  nextPresentIndex,
   hasSeenTour,
   markTourSeen,
   shouldAutoShow,
@@ -112,4 +114,28 @@ test('늦게 생기는 요소가 있으면 모두 준비될 때까지 기다리�
   assert.equal(shouldOpenNow(false, 1, 3, true), true)
   assert.equal(shouldOpenNow(false, 0, 3, true), false)
   assert.equal(shouldOpenNow(true, 3, 3, true), false)
+})
+
+const st = (n) => ({ selector: `[data-tour="${n}"]`, title: n, body: n })
+
+test('둘러보는 도중 사라진 요소는 건너뛴다(다음/이전), 갈 곳이 없으면 -1', () => {
+  const steps = [st('a'), st('b'), st('c')]
+  const exists = (sel) => sel !== '[data-tour="b"]'
+  assert.equal(nextPresentIndex(steps, 0, 1, exists), 2)
+  assert.equal(nextPresentIndex(steps, 2, -1, exists), 0)
+  assert.equal(nextPresentIndex(steps, 2, 1, exists), -1)
+  assert.equal(nextPresentIndex(steps, 0, -1, exists), -1)
+  assert.equal(nextPresentIndex(steps, 0, 1, () => false), -1)
+})
+
+test('자동 시작 판단: 이미 열려 있으면 멈추고, 모달이 열려 있으면 횟수 없이 기다린다', () => {
+  const base = { seen: false, tourActive: false, modalOpen: false, availableCount: 2, totalCount: 2, tries: 0, maxTries: 10 }
+  assert.equal(decideAutoStart(base), 'open')
+  assert.equal(decideAutoStart({ ...base, tourActive: true }), 'stop')
+  assert.equal(decideAutoStart({ ...base, seen: true }), 'stop')
+  assert.equal(decideAutoStart({ ...base, totalCount: 0 }), 'stop')
+  assert.equal(decideAutoStart({ ...base, modalOpen: true, tries: 10 }), 'wait')
+  assert.equal(decideAutoStart({ ...base, availableCount: 1 }), 'wait')
+  assert.equal(decideAutoStart({ ...base, availableCount: 1, tries: 10 }), 'open')
+  assert.equal(decideAutoStart({ ...base, availableCount: 0, tries: 10 }), 'stop')
 })
