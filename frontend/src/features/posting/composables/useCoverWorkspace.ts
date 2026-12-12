@@ -299,11 +299,17 @@ export function useCoverWorkspace(
   watch(review, (value) => {
     const answer = value?.answers[0]
     if (!aiJobId.value || !answer) return
-    text.value = recoverReviewText(text.value, question.value, answer.question, answer.text)
+    // text setter는 결과를 지우므로(편집 무효화) 알림으로 연 결과가 사라지지 않게 입력 칸에 직접 넣는다.
+    questions.value[selected.value]!.text = recoverReviewText(
+      text.value,
+      question.value,
+      answer.question,
+      answer.text,
+    )
   })
 
   function applySuggestion(suggestion: CoverSuggestion) {
-    if (question.value.trim() !== review.value?.answers[0]?.question.trim()) {
+    if (question.value.trim() !== review.value?.answers[selected.value]?.question.trim()) {
       formError.value = '문항이 변경되어 자동으로 반영할 수 없어요. 글을 직접 수정해 주세요.'
       return
     }
