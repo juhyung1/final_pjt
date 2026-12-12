@@ -82,6 +82,42 @@ test('역량 추천은 실패 뒤 다시 시도(같은 작업 id)로 대기에 �
   assert.match(skill, /if \(!\['pending', 'running'\]\.includes\(status\)\) return/)
 })
 
+test('경험 폼은 쿼리만 바뀐 경우(aiJobId 를 지울 때)에는 다시 불러오지 않는다', () => {
+  const form = src('features/experience/composables/useExperienceForm.ts')
+  // 배열을 돌려주면 쿼리가 바뀔 때마다 새 배열이라 감시가 돌아 폼이 내려갔다 올라오며 AI 추천 상태가 사라진다.
+  assert.doesNotMatch(form, /\(\) => \[route\.name, route\.params\.id\]/)
+  assert.match(form, /\(\) => `\$\{String\(route\.name \?\? ''\)\}\/\$\{String\(route\.params\.id \?\? ''\)\}`/)
+})
+
+test('역량 추천은 404·403 일 때만 주소의 작업 id 를 지우고, 일시 오류면 남겨 다시 읽게 한다', () => {
+  const skill = src('features/experience/composables/useAiCompetencySuggestions.ts')
+  assert.match(skill, /status === 404 \|\| status === 403/)
+  // 일시 오류는 id 를 기억해 두고, 요청 버튼이 새 작업 대신 그 작업을 다시 읽는다.
+  assert.match(skill, /unreadSavedId = value/)
+  assert.match(skill, /if \(unreadSavedId !== null\) \{\s*void openSaved\(unreadSavedId\)\s*return\s*\}/)
+  // 읽는 중에는 요청을 막는다.
+  assert.match(skill, /isOpening\.value = true/)
+  assert.match(skill, /isLoadingList\.value \|\| isOpening\.value/)
+  // catch 가 무조건 dropAiJobId 를 부르지 않는다.
+  assert.doesNotMatch(skill, /catch \{\s*dropAiJobId/)
+})
+
+test('실험 제안은 주소의 작업을 읽는 중(opening)에도 busy 로 보고 새 요청을 막는다', () => {
+  const proposals = src('features/experiment/composables/useExperimentProposals.ts')
+  assert.match(proposals, /const busy = computed\(\(\) => opening\.value \|\|/)
+  assert.match(proposals, /opening\.value = true/)
+  assert.match(proposals, /finally \{\s*if \(seq === openSeq\) opening\.value = false/)
+  assert.match(proposals, /if \(busy\.value \|\| !jobRoleId\.value\) return/)
+})
+
+test('공고 도우미도 주소의 작업을 읽는 중에는 busy 로 보고 새 요청을 막는다. 회고는 폼이 loading 이라 해당 없다', () => {
+  const helper = src('features/posting/composables/usePostingHelper.ts')
+  assert.match(helper, /opening\.value \|\| \['pending', 'running'\]/)
+  assert.match(helper, /if \(opening\.value\) return/)
+  const retro = src('features/experiment/composables/useExperimentRetro.ts')
+  assert.doesNotMatch(retro, /opening/)
+})
+
 test('공유 AI 대기 화면(AiStatus)과 브리핑 카드는 건드리지 않았다', () => {
   assert.doesNotMatch(src('components/ai/AiStatus.vue'), /aiJobQuery/)
   assert.doesNotMatch(src('components/analysis/BriefingCard.vue'), /aiJobQuery/)

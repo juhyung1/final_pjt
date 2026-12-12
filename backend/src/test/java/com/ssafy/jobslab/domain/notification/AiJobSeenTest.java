@@ -2,6 +2,12 @@ package com.ssafy.jobslab.domain.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -22,11 +28,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ssafy.jobslab.domain.notification.event.AiJobFinishedEvent;
 import com.ssafy.jobslab.domain.notification.service.NotificationService;
+import com.ssafy.jobslab.domain.notification.service.NotificationStream;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
@@ -45,6 +53,7 @@ class AiJobSeenTest {
 	@Autowired TransactionTemplate tx;
 	@Autowired NotificationService notifications;
 	@Autowired PasswordEncoder encoder;
+	@MockitoSpyBean NotificationStream stream;
 
 	String login;
 	long owner;
@@ -204,6 +213,30 @@ class AiJobSeenTest {
 
 		assertThat(received()).isEqualTo(1);
 		assertThat(unread()).isZero();
+	}
+
+	// ---- 열린 벨(SSE)에 줄어든 수 보내기 ----
+
+	@Test void 안_읽던_알림을_읽음으로_바꾸면_커밋_뒤_열린_연결에_안_읽은_수를_다시_보낸다() {
+		long job = job("SUCCEEDED", 5);
+		// 리스너(비동기 전송)가 끼지 않도록 안 읽은 알림을 직접 넣는다.
+		db.update("INSERT INTO notification(user_id,type,target_type,target_id,message) VALUES (?,'AI_JOB_SUCCEEDED','AI_JOB',?,'알림')", owner, job);
+		doReturn(true).when(stream).hasConnections(owner);
+
+		notifications.markAiJobSeen(owner, job, finishedAt(job));
+
+		assertThat(unread()).isZero();
+		verify(stream, timeout(3000)).refreshUnreadCount(eq(owner), any());
+	}
+
+	@Test void 읽음으로_바꾼_알림이_없으면_안_읽은_수를_보내지_않는다() {
+		long job = job("SUCCEEDED", 5); // 신호가 먼저: 읽음 알림만 미리 저장한다
+		doReturn(true).when(stream).hasConnections(owner);
+
+		notifications.markAiJobSeen(owner, job, finishedAt(job));
+
+		assertThat(received()).isEqualTo(1);
+		verify(stream, after(500).never()).refreshUnreadCount(eq(owner), any());
 	}
 
 	// ---- 신호를 무시하는 경우 ----

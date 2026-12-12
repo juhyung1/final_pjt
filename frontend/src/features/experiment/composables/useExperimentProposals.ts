@@ -26,6 +26,7 @@ const one = (value: unknown): string => (typeof value === 'string' ? value : '')
  * ?competencyId=·competencyName= 경험 공백(S-22)에서 고른 역량(안내 문구로만 쓴다. 제안 요청에는 직무만 간다).
  * 서버가 작업을 접수하면 바로 주소에 aiJobId 를 남겨서, 기다리는 중에 새로고침해도 AI 를 다시 부르지 않고
  * 같은 작업을 GET 으로 읽어 이어서 기다린다(끝났으면 같은 제안을 읽는다). 없는(404)·다른 기능의 작업이면 aiJobId 를 지우고 처음 상태로 돌아간다.
+ * 그 GET 이 돌아오기 전(opening)에도 busy 로 보고 새 요청을 막는다. 안 막으면 작업이 아직 idle 인 사이 "AI 제안 받기"가 새 작업·한도를 쓴다.
  */
 export function useExperimentProposals() {
   const route = useRoute()
@@ -64,7 +65,9 @@ export function useExperimentProposals() {
     }
   })
 
-  const busy = computed(() => ['pending', 'running'].includes(ai.status.value))
+  // 주소의 작업을 읽는 중(GET 이 돌아오기 전)
+  const opening = ref(false)
+  const busy = computed(() => opening.value || ['pending', 'running'].includes(ai.status.value))
 
   // 직무가 바뀌면 이전 직무로 기억한 요청은 버린다. 안 버리면 [결과 다시 보기]·[다시 시도]가 이전 직무의 요청을 보내 새 직무 이름 아래 이전 제안이 뜬다.
   watch(jobRoleId, () => ai.discard())
@@ -128,6 +131,7 @@ export function useExperimentProposals() {
     const seq = ++openSeq
     ai.discard()
     clearProposals()
+    opening.value = true
     try {
       const payload = jobRoleId.value ? { jobRoleId: Number(jobRoleId.value) } : {}
       const opened = await ai.open(
@@ -147,6 +151,8 @@ export function useExperimentProposals() {
       }
       if (err.status === 404) dropAiJobId()
       else proposalsError.value = err
+    } finally {
+      if (seq === openSeq) opening.value = false
     }
   }
 

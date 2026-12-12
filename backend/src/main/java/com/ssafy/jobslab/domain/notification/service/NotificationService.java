@@ -129,7 +129,8 @@ public class NotificationService {
 				&& !observedFinishedAt.truncatedTo(ChronoUnit.SECONDS).equals(job.updatedAt().truncatedTo(ChronoUnit.SECONDS))) {
 			return false; // 이미 다음 시도의 결과가 나왔다. 지난 시도의 늦은 신호로 새 알림을 읽음 처리하지 않는다.
 		}
-		boolean changed = mapper.markAiJobNoticesRead(userId, type.name(), jobId) > 0;
+		boolean markedRead = mapper.markAiJobNoticesRead(userId, type.name(), jobId) > 0;
+		boolean changed = markedRead;
 		String key = aiJobNoticeKey(jobId, type, job.updatedAt());
 		// 자리 잡기는 "리스너가 아직 이 시도의 알림을 못 만들었을" 만큼 방금 끝난 작업에만 한다.
 		// 오래전에 끝난 작업을 주소(?aiJobId=)로 다시 열 때 알림이 없다고(90일 정리·이 기능 전에 만든 알림은 키가 없다) 새 알림을 만들지 않게 한다.
@@ -143,7 +144,20 @@ public class NotificationService {
 				// 같은 키가 이미 있다. 위 확인과 저장 사이에 다른 저장이 끼어든 경우라서 그대로 둔다.
 			}
 		}
+		if (markedRead) {
+			// 안 읽던 알림을 읽음으로 바꿨으니 열려 있는 벨(SSE)에도 줄어든 수를 보낸다. 미리 저장하는 읽음 알림은 안 읽은 수를 바꾸지 않는다.
+			pushUnreadCountAfterCommit(userId);
+		}
 		return changed;
+	}
+
+	/** 안 읽은 수가 바뀐 뒤 커밋이 끝나면 열린 SSE 연결에 새 수를 보낸다(NotificationQueryService 의 읽음 처리와 같은 방식). */
+	private void pushUnreadCountAfterCommit(long userId) {
+		AfterCommit.run(() -> {
+			if (stream.hasConnections(userId)) {
+				stream.refreshUnreadCount(userId, () -> unreadCounter.count(userId));
+			}
+		});
 	}
 
 	private boolean insert(long recipientId, NotificationType type, TargetType targetType, long targetId, Long actorId, String dedupeKey,
