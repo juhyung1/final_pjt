@@ -1,4 +1,5 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   deleteAdminPosting,
   getAdminPosting,
@@ -9,10 +10,13 @@ import { fieldErrorMap, toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { useAiJob } from '@/composables/useAiJob'
 import { changedFields, refreshShownErrors } from '@/utils/fieldValidation'
+import { filtersToQuery, hasFilters, parseFilters } from '../adminPostingFilters'
 import { validateAdminPostingForm } from '../adminPostingRules'
 import type { ApiError } from '@/types/api'
 import type {
   AdminPosting,
+  AdminPostingDeadlineStatus,
+  AdminPostingFilters,
   AdminPostingForm,
   AdminPostingItem,
   AdminPostingPayload,
@@ -32,6 +36,7 @@ function blankForm(): AdminPostingForm {
     body: '',
     publishedAt: '',
     expiresAt: '',
+    alwaysOpen: false,
     evalSplit: 'NONE',
   }
 }
@@ -49,12 +54,13 @@ function toPayload(form: AdminPostingForm): AdminPostingPayload {
     sourceUrl: textOrNull(form.sourceUrl),
     body: textOrNull(form.body),
     publishedAt: textOrNull(form.publishedAt),
-    expiresAt: textOrNull(form.expiresAt),
+    expiresAt: form.alwaysOpen ? null : textOrNull(form.expiresAt),
+    alwaysOpen: form.alwaysOpen,
     evalSplit: textOrNull(form.evalSplit),
   }
 }
 
-// 상세 응답을 입력칸 값으로. 비어 있는 선택 칸은 빈 문자열, 공고 구분은 미지정으로 채운다.
+// 상세 응답을 입력칸 값으로. 비어 있는 선택 칸은 빈 문자열, 공고 구분은 미지정으로 채운다. 마감일이 없는 공고는 상시 채용으로 연다.
 function toForm(data: AdminPosting): AdminPostingForm {
   return {
     title: data.title,
@@ -65,15 +71,37 @@ function toForm(data: AdminPosting): AdminPostingForm {
     body: data.body ?? '',
     publishedAt: data.publishedAt ?? '',
     expiresAt: data.expiresAt ?? '',
+    alwaysOpen: data.expiresAt == null,
     evalSplit: data.evalSplit ?? 'NONE',
   }
 }
 
 /**
  * A-01 공고 관리의 상태: 목록·쪽 이동, 등록·수정 입력창, 삭제 확인, AI 추출 실행.
- * 쪽은 주소가 아니라 화면 상태로 둔다(옛 동작 그대로).
+ * 쪽은 주소가 아니라 화면 상태로 둔다(옛 동작 그대로). 검색어·직무·마감 상태 필터는 주소 쿼리와 맞춰 새로고침·뒤로 가기에도 남고,
+ * 필터가 바뀌면 첫 쪽부터 다시 읽는다.
  */
 export function useAdminPostings() {
+  const route = useRoute()
+  const router = useRouter()
+  const filters = computed<AdminPostingFilters>(() => parseFilters(route.query))
+  const isFiltered = computed(() => hasFilters(filters.value))
+  const keywordInput = ref(filters.value.keyword)
+  watch(
+    () => filters.value.keyword,
+    (value) => {
+      keywordInput.value = value
+    },
+  )
+  function setFilters(next: AdminPostingFilters) {
+    router.push({ name: 'AdminPosting', query: filtersToQuery(next) })
+  }
+  const search = () => setFilters({ ...filters.value, keyword: keywordInput.value.trim() })
+  const changeRole = (jobRoleId: number | null) => setFilters({ ...filters.value, jobRoleId })
+  const changeStatus = (deadlineStatus: AdminPostingDeadlineStatus | '') =>
+    setFilters({ ...filters.value, deadlineStatus })
+  const resetFilters = () => setFilters({ keyword: '', jobRoleId: null, deadlineStatus: '' })
+
   const items = ref<AdminPostingItem[]>([])
   const page = ref(0)
   const total = ref(0)
@@ -96,7 +124,9 @@ export function useAdminPostings() {
     () => ({ ...form }),
     (after, before) => {
       const changed = changedFields(before, after)
-      if (changed.includes('publishedAt')) changed.push('expiresAt')
+      // 상시 채용을 켜면 마감일 칸을 비운다(비우면 이 감시자가 한 번 더 돌아 마감일 오류를 정리한다).
+      if (after.alwaysOpen && after.expiresAt) form.expiresAt = ''
+      if (changed.includes('publishedAt') || changed.includes('alwaysOpen')) changed.push('expiresAt')
       if (!changed.length) return
       const next = refreshShownErrors(errors.value, validateAdminPostingForm(after), changed)
       if (next !== errors.value) errors.value = next
@@ -109,11 +139,16 @@ export function useAdminPostings() {
   const ai = useAiJob()
   const aiBusy = computed(() => ['pending', 'running'].includes(ai.status.value))
 
+  // 필터·쪽을 연달아 바꾸면 응답 순서가 뒤바뀔 수 있어 마지막 요청만 반영한다(회원 목록 useAdminUsers 와 같은 방식).
+  let loadSeq = 0
+
   async function load(): Promise<void> {
+    const seq = ++loadSeq
     loading.value = true
     error.value = null
     try {
-      const data = await listAdminPostings(page.value, ADMIN_POSTING_PAGE_SIZE)
+      const data = await listAdminPostings(page.value, ADMIN_POSTING_PAGE_SIZE, filters.value)
+      if (seq !== loadSeq) return
       items.value = data.content
       total.value = data.totalElements
       if (!items.value.length && page.value > 0 && page.value > lastPage.value) {
@@ -121,9 +156,9 @@ export function useAdminPostings() {
         return await load()
       }
     } catch (e) {
-      error.value = toApiError(e)
+      if (seq === loadSeq) error.value = toApiError(e)
     } finally {
-      loading.value = false
+      if (seq === loadSeq) loading.value = false
     }
   }
 
@@ -140,6 +175,16 @@ export function useAdminPostings() {
     page.value = next
     load()
   }
+
+  // 주소의 필터가 바뀌면 첫 쪽부터. 다른 화면으로 떠나는 중에 바뀐 주소에는 반응하지 않는다.
+  watch(
+    () => JSON.stringify(filters.value),
+    () => {
+      if (route.name !== 'AdminPosting') return
+      page.value = 0
+      load()
+    },
+  )
 
   // 수정 버튼을 연달아 누르면 상세 응답 순서가 뒤바뀔 수 있다. 마지막으로 누른 요청의 응답만 폼에 넣는다.
   let editSeq = 0
@@ -243,6 +288,13 @@ export function useAdminPostings() {
     roles,
     rolesError,
     lastPage,
+    filters,
+    isFiltered,
+    keywordInput,
+    search,
+    changeRole,
+    changeStatus,
+    resetFilters,
     modalOpen,
     deleteTarget,
     editingId,
