@@ -89,18 +89,22 @@ public class NotificationEventListener {
 		// 실패는 [다시 시도]할 때마다 같은 작업이 다시 실패하므로, 아직 안 읽은 같은 작업의 실패 알림이 있으면 새로 쌓지 않고 시각만 갱신한다.
 		guard(event, () -> mapper.findAiJob(event.jobId()).ifPresent(job -> {
 			String message = NotificationMessages.ofAiJob(type, job.feature());
+			// 키에는 "이번 시도"(완료 시각)가 들어간다. 화면이 이 시도의 결과를 먼저 받았다면(POST /api/ai-jobs/{id}/seen)
+			// 같은 키의 읽음 알림이 이미 있어서 아래 저장은 건너뛴다. 순서가 반대면 그 신호가 이 알림을 읽음으로 바꾼다.
+			String key = NotificationService.aiJobNoticeKey(event.jobId(), type, job.updatedAt());
 			if (type == NotificationType.AI_JOB_FAILED) {
-				sendOrRefresh(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), message);
+				sendOrRefresh(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), key, message);
 			} else {
-				send(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), null, null, message);
+				send(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), null, key, message);
 			}
 		}));
 	}
 
 	/** send 와 같지만 안 읽은 같은 알림이 이미 있으면 그 알림의 시각만 갱신한다. 실패는 로그만 남긴다. */
-	private void sendOrRefresh(Object event, long recipientId, NotificationType type, TargetType targetType, long targetId, String message) {
+	private void sendOrRefresh(Object event, long recipientId, NotificationType type, TargetType targetType, long targetId, String dedupeKey,
+			String message) {
 		try {
-			notifications.createOrRefreshUnread(recipientId, type, targetType, targetId, null, message);
+			notifications.createOrRefreshUnread(recipientId, type, targetType, targetId, null, dedupeKey, message);
 		} catch (RuntimeException e) {
 			log.warn("알림 저장 실패 event={} recipient={}", event, recipientId, e);
 		}

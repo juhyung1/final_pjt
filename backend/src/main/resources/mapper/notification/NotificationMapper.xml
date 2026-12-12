@@ -34,7 +34,7 @@
   </select>
 
   <select id="findAiJob" flushCache="true" resultType="com.ssafy.jobslab.domain.notification.dto.NotificationDtos$AiJobRef">
-    SELECT owner_id, feature FROM ai_job WHERE id = #{jobId}
+    SELECT owner_id, feature, status, updated_at, TIMESTAMPDIFF(SECOND, updated_at, CURRENT_TIMESTAMP) FROM ai_job WHERE id = #{jobId}
   </select>
 
   <select id="lockActiveUser" flushCache="true" resultType="long">
@@ -46,9 +46,24 @@
     VALUES (#{userId}, #{type}, #{targetType}, #{targetId}, #{actorId}, #{message}, #{dedupeKey})
   </insert>
 
-  <!-- 안 읽은(read_at IS NULL) 알림만 시각을 올린다. 읽은 뒤에 또 생긴 알림은 새로 저장되게 한다. -->
+  <insert id="insertRead" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO notification (user_id, type, target_type, target_id, actor_id, message, dedupe_key, read_at)
+    VALUES (#{userId}, #{type}, #{targetType}, #{targetId}, #{actorId}, #{message}, #{dedupeKey}, CURRENT_TIMESTAMP)
+  </insert>
+
+  <select id="countByDedupeKey" flushCache="true" resultType="int">
+    SELECT COUNT(*) FROM notification WHERE dedupe_key = #{dedupeKey}
+  </select>
+
+  <update id="markAiJobNoticesRead">
+    UPDATE notification SET read_at = CURRENT_TIMESTAMP
+    WHERE user_id = #{userId} AND type = #{type} AND target_type = 'AI_JOB' AND target_id = #{jobId} AND read_at IS NULL
+  </update>
+
+  <!-- 안 읽은(read_at IS NULL) 알림만 시각을 올린다. 읽은 뒤에 또 생긴 알림은 새로 저장되게 한다.
+       dedupeKey 가 있으면 알림의 키도 이번 시도 것으로 바꾼다(이 시도의 읽음 신호가 같은 알림을 가리키게). -->
   <update id="refreshUnread">
-    UPDATE notification SET created_at = CURRENT_TIMESTAMP
+    UPDATE notification SET created_at = CURRENT_TIMESTAMP, dedupe_key = COALESCE(#{dedupeKey}, dedupe_key)
     WHERE user_id = #{userId} AND type = #{type} AND target_type = #{targetType} AND target_id = #{targetId} AND read_at IS NULL
   </update>
 
