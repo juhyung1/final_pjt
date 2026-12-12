@@ -3,6 +3,7 @@ package com.ssafy.jobslab.domain.notification;
 /**
  * 알림 문장을 한곳에 모았다 (WD-01). 문장은 알림을 만들 때 notification.message 에 저장한다.
  * 닉네임은 넣지 않는다. 행위자는 actor_id 로 나중에 조인해서 보여 주고, 탈퇴한 사람은 "탈퇴한 사용자"로 보인다.
+ * 팀 알림(피드백·채택·합류)만 어느 경험·팀인지 이름을 넣는다. 이름은 따옴표로 감싸 조사가 받침에 따라 바뀌지 않게 한다.
  */
 public final class NotificationMessages {
 
@@ -37,6 +38,42 @@ public final class NotificationMessages {
 			case AI_JOB_FAILED -> name + " 작업이 실패했어요. 다시 시도해 주세요.";
 			default -> of(type);
 		};
+	}
+
+	/** 경험 이름 앞부분만 문장에 넣는다(20자 넘으면 말줄임). */
+	private static final int NAME_MAX = 20;
+
+	/** 새 피드백 알림. 경험 이름이 없으면 기본 문장이다. */
+	public static String teamFeedback(String experienceTitle) {
+		String name = shorten(experienceTitle);
+		return name == null ? of(NotificationType.TEAM_FEEDBACK) : "내 경험 '" + name + "'에 새 피드백이 도착했어요.";
+	}
+
+	/** 피드백 채택 알림(피드백 작성자가 받는다). 경험 이름이 없으면 기본 문장이다. */
+	public static String feedbackAdopted(String experienceTitle) {
+		String name = shorten(experienceTitle);
+		return name == null ? of(NotificationType.FEEDBACK_ADOPTED) : "'" + name + "'에 남긴 내 피드백이 채택됐어요.";
+	}
+
+	/** 새 팀원 합류 알림. 팀 이름이 없으면 기본 문장이다. */
+	public static String teamJoined(String teamName) {
+		String name = shorten(teamName);
+		return name == null ? of(NotificationType.TEAM_JOINED) : "새 팀원이 '" + name + "' 팀에 합류했어요.";
+	}
+
+	/** 줄바꿈·연속 공백을 한 칸으로 줄이고 20자까지만 남긴다. 비었으면 null. */
+	static String shorten(String text) {
+		if (text == null) {
+			return null;
+		}
+		String t = text.strip().replaceAll("\\s+", " ");
+		if (t.isEmpty()) {
+			return null;
+		}
+		if (t.codePointCount(0, t.length()) <= NAME_MAX) {
+			return t;
+		}
+		return t.substring(0, t.offsetByCodePoints(0, NAME_MAX)) + "…";
 	}
 
 	private static String aiFeatureName(String feature) {

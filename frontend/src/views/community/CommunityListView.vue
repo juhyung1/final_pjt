@@ -12,6 +12,7 @@ import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { communityEmptyCopy } from '@/features/community/communityEmpty'
 import PostListHead from '@/features/community/components/PostListHead.vue'
 import PostListItem from '@/features/community/components/PostListItem.vue'
 import { usePostList } from '@/features/community/composables/usePostList'
@@ -24,6 +25,7 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 const auth = useAuthStore()
 const list = usePostList()
+const emptyCopy = computed(() => communityEmptyCopy(list.hasFilter.value))
 const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading, error } = list
 
 // 적용한 조건 칩(직무·검색어). × 는 그 조건만, "전체 해제"는 둘 다 지운다(게시판은 조건이 아니라 그대로 둔다).
@@ -109,8 +111,8 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
           <BaseEmpty
             v-if="items.length === 0"
             key="empty"
-            :title="list.hasFilter.value ? '조건에 맞는 글이 없어요' : '아직 글이 없어요'"
-            message="다른 조건으로 찾아보거나 첫 글을 남겨 보세요."
+            :title="emptyCopy.title"
+            :message="emptyCopy.message"
           >
             <BaseButton
               v-if="list.hasFilter.value"

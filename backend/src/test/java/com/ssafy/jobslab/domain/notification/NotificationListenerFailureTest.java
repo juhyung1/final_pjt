@@ -46,7 +46,7 @@ class NotificationListenerFailureTest {
     @Test void 알림_저장이_실패해도_같은_트랜잭션의_원래_변경은_커밋되고_예외가_나오지_않는다() {
         long owner = user("nf-owner"), author = user("nf-author");
         long exp = experiences.create(owner, new ExperienceService.Request(LocalDate.now(), "SELF", "failure test", null, List.of(new ExperienceService.TagInput(1L, 1))));
-        doThrow(new IllegalStateException("알림 저장 실패")).when(notifications).create(anyLong(), any(), any(), anyLong(), any(), any());
+        doThrow(new IllegalStateException("알림 저장 실패")).when(notifications).create(anyLong(), any(), any(), anyLong(), any(), any(), any());
 
         assertThatCode(() -> tx.executeWithoutResult(status -> {
             db.update("UPDATE users SET nickname='바뀐닉네임' WHERE id=?", author);
@@ -55,7 +55,7 @@ class NotificationListenerFailureTest {
 
         assertThat(db.queryForObject("SELECT nickname FROM users WHERE id=?", String.class, author)).isEqualTo("바뀐닉네임");
         assertThat(received(owner)).isZero();
-        verify(notifications).create(eq(owner), eq(NotificationType.TEAM_FEEDBACK), eq(TargetType.EXPERIENCE), eq(exp), eq(author), isNull());
+        verify(notifications).create(eq(owner), eq(NotificationType.TEAM_FEEDBACK), eq(TargetType.EXPERIENCE), eq(exp), eq(author), isNull(), any());
     }
 
     @Test void 한_명에게_저장이_실패해도_다른_팀원에게는_계속_보낸다() {
@@ -64,7 +64,7 @@ class NotificationListenerFailureTest {
         db.update("INSERT INTO team(name,invite_code,created_by) VALUES ('실패팀',?,?)", code, a);
         long teamId = db.queryForObject("SELECT id FROM team WHERE invite_code=?", Long.class, code);
         for (long member : new long[] {a, b, joiner}) db.update("INSERT INTO team_member(team_id,user_id) VALUES (?,?)", teamId, member);
-        doThrow(new IllegalStateException("한 명 실패")).when(notifications).create(eq(a), any(), any(), anyLong(), any(), any());
+        doThrow(new IllegalStateException("한 명 실패")).when(notifications).create(eq(a), any(), any(), anyLong(), any(), any(), any());
 
         assertThatCode(() -> tx.executeWithoutResult(status -> events.publishEvent(new TeamJoinedEvent(teamId, joiner))))
                 .doesNotThrowAnyException();

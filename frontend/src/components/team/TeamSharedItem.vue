@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { nextTick, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { teamErrorMessage } from '@/api/teams'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCollapse from '@/components/common/BaseCollapse.vue'
@@ -30,10 +32,27 @@ const f = useSharedFeedback(
   (experienceId, count) => emit('count-changed', experienceId, count),
 )
 const { open, draft, removeOpen } = f
+
+// 알림에서 `/team#shared-{경험 id}` 로 오면 그 줄을 펼쳐 피드백(채택됨 배지 포함)이 바로 보이게 하고 화면에 맞춘다.
+// 이미 /team 에 있는 채로 알림을 열면 화면이 새로 만들어지지 않으므로 해시가 바뀔 때도 같은 일을 한다.
+// 먼저 펼쳐 불러온 피드백은 채택 전 상태일 수 있어, 알림으로 들어올 때는 다시 받는다.
+const route = useRoute()
+const anchorId = `shared-${props.share.experienceId}`
+async function revealIfTargeted() {
+  if (route.hash !== `#${anchorId}`) return
+  f.openAndRefresh()
+  await nextTick()
+  document.getElementById(anchorId)?.scrollIntoView({ block: 'start' })
+}
+onMounted(revealIfTargeted)
+watch(() => route.hash, revealIfTargeted)
 </script>
 
 <template>
-  <li class="flex flex-col gap-3 rounded-modal border border-line bg-surface p-5">
+  <li
+    :id="anchorId"
+    class="flex scroll-mt-24 flex-col gap-3 rounded-modal border border-line bg-surface p-5"
+  >
     <div class="flex flex-col gap-2">
       <p class="flex flex-wrap items-center gap-2 text-label text-ink-muted">
         <span class="font-bold text-ink">{{ share.mine ? '나' : share.owner.nickname }}</span>

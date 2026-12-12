@@ -27,6 +27,18 @@ public interface NotificationMapper {
 	/** 피드백 작성자와 그 피드백의 경험 id. */
 	Optional<FeedbackRef> findFeedbackAuthorAndExperience(long feedbackId);
 
+	/** 경험 이름(제목, 없으면 한 일 앞부분). 알림 문장에 넣는다. */
+	Optional<String> findExperienceTitle(long experienceId);
+
+	/**
+	 * 이 사람이 속한 팀에 그 경험이 지금 공유 중이면 1 이상. 경험 이름을 알림에 넣기 전에 받는 사람이 그 경험을 볼 수 있는지 확인한다
+	 * (공유를 껐거나 팀을 나갔으면 0). 피드백 목록의 접근 규칙(FeedbackService.list)과 같다.
+	 */
+	int countExperienceSharedToUser(@Param("userId") long userId, @Param("experienceId") long experienceId);
+
+	/** 팀 이름. 알림 문장에 넣는다. */
+	Optional<String> findTeamName(long teamId);
+
 	/** 이 팀의 팀원 중 excludeUserId 를 뺀 회원 id. user_id 순. */
 	List<Long> findOtherTeamMemberIds(@Param("teamId") long teamId, @Param("excludeUserId") long excludeUserId);
 
@@ -43,6 +55,10 @@ public interface NotificationMapper {
 	Optional<Long> lockActiveUser(long userId);
 
 	void insert(NotificationInsert row);
+
+	/** 같은 대상의 안 읽은 같은 종류 알림의 시각(created_at)을 지금으로 갱신하고 갱신한 건수를 돌려준다. 읽은 알림은 건드리지 않는다. */
+	int refreshUnread(@Param("userId") long userId, @Param("type") String type, @Param("targetType") String targetType,
+			@Param("targetId") long targetId);
 
 	// ---- 조회·읽음 API (WD-01). 모든 쿼리에 user_id 조건이 있어 로그인한 본인 알림만 다룬다 ----
 

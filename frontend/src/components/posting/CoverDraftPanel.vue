@@ -6,6 +6,7 @@ import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import { cn } from '@/utils/cn'
 import BaseCard from '@/components/common/BaseCard.vue'
+import { ungroundedNote } from '@/api/coverLetter'
 
 // S-35 가운데 초안 카드(너비 452, 안쪽 24): 제목 "초안" + 글자 수("642 / 1000자") · 글(고쳐 쓸 수 있다) · 첨삭 받기 · 다시 만들기 · 복사.
 // 초안을 만드는 동안은 AiStatus 띠(대기 칩 + "AI가 분석하는 중이에요")를 보여 준다. 직접 쓴 글을 붙여 넣고 첨삭만 받을 수도 있다.
@@ -18,6 +19,9 @@ interface Props {
   reviewBusy: boolean
   hasDraft: boolean
   hasUngrounded: boolean
+  /** 첨삭을 받은 뒤인지, 그때 근거 부족으로 짚은 문장 수(경고 문구가 첨삭 결과와 어긋나 보이지 않게 한다) */
+  reviewDone?: boolean
+  claimCount?: number
   unsupportedSkills: string[]
   copied: '' | 'done' | 'failed'
   error: string
@@ -83,8 +87,7 @@ const text = defineModel<string>('text', { required: true })
       :disabled="isBusy"
     />
     <p v-if="hasUngrounded" class="text-xs text-warning-600">
-      내 경험 기록에서 근거를 찾지 못한 문단이 있어요. 경험처럼 적은 문장이 사실과 맞는지 확인해
-      주세요.
+      {{ ungroundedNote(reviewDone ?? false, claimCount ?? 0) }}
       <template v-if="unsupportedSkills.length">
         경험 기록에 없는 기술: {{ unsupportedSkills.join(', ') }}. 배우겠다는 계획으로 쓴 문장이면
         그대로 둬도 돼요.

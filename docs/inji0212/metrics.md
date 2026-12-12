@@ -74,3 +74,4 @@
 | 2026-12-10 | VM 부트 볼륨 사용량 | - | 46.6GB (무료 한도 200GB 이내) | Oracle Always Free `VM.Standard.E2.1.Micro`(1GB, x86_64), 2026-12-10 첫 배포, Oracle 콘솔 표시 | 콘솔 화면 | 사전 | [Oracle 배포 시행착오](troubleshooting/2026-12-10-oracle-배포-시행착오.md) |
 | 2026-12-10 | 기동 직후 VM 여유 메모리 | - | 약 25MB | Oracle Always Free `VM.Standard.E2.1.Micro`(1GB, x86_64), 2026-12-10 첫 배포, 4GB 스왑 추가 뒤, compose 기동 직후 | 측정 명령 원문은 기록하지 않음 | 사전 | [Oracle 배포 시행착오](troubleshooting/2026-12-10-oracle-배포-시행착오.md) |
 | 2026-12-10 | Let's Encrypt IP 인증서 발급 시간 | - | 약 5초 | Oracle Always Free `VM.Standard.E2.1.Micro`(1GB, x86_64), 2026-12-10 첫 배포, Caddy `shortlived` 프로필 | Caddy 로그 확인(명령 원문은 기록하지 않음) | 사전 | [Oracle 배포 시행착오](troubleshooting/2026-12-10-oracle-배포-시행착오.md) |
+| 2026-12-11 | 빈 DB 초기 데이터 | 미측정 | 테이블 43, 직무 4, 공고 40, 요구 349, 기술 125, 별칭 117, QA 기준선 7 | 임시 MySQL 8.4, schema.sql과 Compose 초기 시드 순서 | 각 테이블 COUNT | 사전 | [배포 기록](changes/2026-12-10-release-deploy-자동-배포-구현.md) |
