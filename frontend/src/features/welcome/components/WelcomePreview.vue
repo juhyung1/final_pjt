@@ -3,8 +3,8 @@ import { ref } from 'vue'
 import FlowPreview from '../closing/FlowPreview.vue'
 import { useRevealStage } from '../closing/useRevealStage'
 
-// 후크 문장 바로 아래: 서비스 사용 장면 미리보기(1 경험 기록 → 2 분석 단서 → 3 직무 탐색) 카드 세 장.
-// 카드는 화면 위치로 등장하고, 스크롤을 올리면 다시 사라진다(useRevealStage 가 단계를 매 프레임 새로 계산한다).
+// 첫 화면 바로 아래: 서비스 사용 장면 미리보기(1 경험 기록 → 2 분석 단서 → 3 직무 탐색) 카드 세 장.
+// 카드는 화면에 들어올 때 차례로 등장한다(useRevealStage: IntersectionObserver 기반, 스크롤 리스너 없음).
 const root = ref<HTMLElement | null>(null)
 const { stage } = useRevealStage(root)
 </script>
@@ -12,7 +12,7 @@ const { stage } = useRevealStage(root)
 <template>
   <section
     ref="root"
-    class="wc-root relative bg-[var(--w-bg)] py-[20vh] text-[var(--w-fg)]"
+    class="wc-root relative bg-[var(--w-bg)] py-14 text-[var(--w-fg)] md:py-20"
     aria-labelledby="preview-title"
   >
     <h2 id="preview-title" class="sr-only">
