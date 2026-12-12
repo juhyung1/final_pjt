@@ -249,8 +249,11 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`·`SKILL_TAG`·`JOB_COMPARE`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions?, experienceId?, jobRoleIds? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
 | GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error, finishedAt}` |
 | POST | `/api/ai-jobs/{id}/retry` | - | 202 (조회와 같은 모양) |
+| POST | `/api/ai-jobs/{id}/seen` | finishedAt? (받은 결과의 완료 시각) | 204. 남의 작업·없는 작업은 404 `AI_JOB_NOT_FOUND` |
 
 - 프론트는 `GET /api/ai-jobs/{id}`를 2초 간격으로 조회한다. 최대 60초까지 기다린다.
+- 화면이 `SUCCEEDED`·`FAILED`를 받으면 `POST /api/ai-jobs/{id}/seen`을 보낸다. 서버는 그 작업의 안 읽은 같은 종류(성공/실패) 알림을 읽음으로 하고, 알림이 아직 없으면 이번 시도의 알림을 읽음 상태로 먼저 저장한다(나중에 알림 생성이 같은 키라 건너뛴다). 어느 쪽이 먼저 와도 결과가 같다. 시도는 완료 시각(`finishedAt`, 초 단위)으로 가르고, 본문 `finishedAt`이 지금 작업의 완료 시각과 다르면(그 사이 다시 시도) 무시한다. 진행 중인 작업이면 아무것도 하지 않는다. 화면을 떠난 뒤 끝난 작업은 신호가 없어서 안 읽은 알림으로 남는다.
+- 작업을 접수하면 화면은 주소에 `?aiJobId={id}`를 남겨, 기다리는 중 새로고침해도 `GET /api/ai-jobs/{id}`로 같은 작업을 이어서 기다린다(알림 이동이 쓰는 쿼리와 같다).
 - `status`: `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED`. `result`는 `SUCCEEDED`일 때만 있고 기능별 JSON(통합명세서 17.2절 스키마)이다. `error`는 `FAILED`일 때만 있고 `{code, message}`다. `finishedAt`은 작업이 `SUCCEEDED`·`FAILED`가 된 시각(`ai_job.updated_at`, `Asia/Seoul`, ISO-8601 예 `2026-12-08T09:05:07`)이고 `PENDING`·`RUNNING`이면 `null`이다. 요청(202)·재시도 응답도 같은 모양이다. 화면은 이 값으로 "N월 N일 HH:MM 생성"을 보여 준다.
 - 서버가 근거 ID를 검증한다. 실패하면 1회 재시도 후 `FAILED`로 바꾼다.
 - 구현 (W1-12·W1-13, 12/02): `BRIEFING`(`snapshotId` 필수)과 `EXPERIMENT`(`jobRoleId` 필수, `snapshotId`를 생략하면 최신 분석, 분석이 없으면 404 `ANALYSIS_NOT_FOUND`)를 받는다. `RETRO`(`experimentId` 필수, 회고를 저장해 완료한 내 실험만. 400 `EXPERIMENT_REQUIRED`·404 `EXPERIMENT_NOT_FOUND`·409 `RETROSPECTIVE_REQUIRED`, W2-02 12/02)도 받는다. 결과 모양은 05 문서 3.3.
