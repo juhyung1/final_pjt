@@ -2,6 +2,7 @@ package com.ssafy.jobslab.domain.checkin;
 
 import java.sql.PreparedStatement;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 
@@ -77,6 +78,23 @@ public class CheckinService {
                 request.jobRoleId(),request.reason(),request.retryIntent(),request.immersion(),request.difficulty(),date,id,userId);
         markStale(userId,old.doneDate()); markStale(userId,date);
         return get(userId,id);
+    }
+
+    /** 체크인 하나를 지울 때 함께 사라질 챌린지 인증 수와 챌린지 수. 세는 규칙은 ExperienceService.deletionImpact 와 같다. */
+    public record DeletionImpact(int challengeCertificationCount, int challengeCount) {}
+
+    @Transactional(readOnly = true)
+    public DeletionImpact deletionImpact(long userId, long id) {
+        get(userId, id);
+        return db.queryForObject("""
+                SELECT COUNT(*), COUNT(DISTINCT pp.challenge_id)
+                FROM certification ct
+                  JOIN participation pp ON pp.id = ct.participation_id AND pp.user_id = ? AND pp.status = 'JOINED'
+                  JOIN challenge ch ON ch.id = pp.challenge_id AND ch.deleted = FALSE
+                  JOIN checkin ck ON ct.activity_type = 'CHECKIN' AND ck.id = ct.activity_id
+                WHERE ck.id = ? AND ck.user_id = ?
+                  AND ck.done_date BETWEEN ch.start_date AND ch.end_date AND ck.done_date <= ?
+                """, (rs, n) -> new DeletionImpact(rs.getInt(1), rs.getInt(2)), userId, id, userId, LocalDate.now(ZoneId.of("Asia/Seoul")));
     }
 
     @Transactional

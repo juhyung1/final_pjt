@@ -248,6 +248,18 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
     }
     return null
   }
+  // 지우기 전 안내(WT-07): mock 챌린지는 경험과 이어져 있지 않아 사라질 인증이 없다.
+  const impactMatch = url.match(/^\/(experiences|checkins)\/(\d+)\/deletion-impact$/)
+  if (impactMatch && method === 'get') {
+    if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+    const list = impactMatch[1] === 'experiences' ? experiences : checkins
+    if (!list.some((item) => item.id === Number(impactMatch[2]))) {
+      return impactMatch[1] === 'experiences'
+        ? notFound()
+        : error(404, 'CHECKIN_NOT_FOUND', '체크인을 찾을 수 없어요.')
+    }
+    return { status: 200, data: { challengeCertificationCount: 0, challengeCount: 0 } }
+  }
   const isExperience = /^\/experiences(\/\d+)?$/.test(url)
   if (!isExperience && url !== '/competencies') return null
   if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')

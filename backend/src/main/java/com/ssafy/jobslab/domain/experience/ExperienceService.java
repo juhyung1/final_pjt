@@ -4,6 +4,7 @@ import java.net.URI;
 import java.sql.PreparedStatement;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +37,7 @@ public class ExperienceService {
     public record Experience(long id, LocalDate doneDate, String type, String task, String outputLink, String title,
             int revision, LocalDateTime createdAt, LocalDateTime updatedAt, List<Tag> competencies, List<Checkin> checkins) {}
 
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final Set<String> TYPES = Set.of("CLASS", "ASSIGNMENT", "PROJECT", "SELF");
     private final JdbcTemplate db;
     private final AnalysisInputLock inputLock;
@@ -103,6 +105,29 @@ public class ExperienceService {
         markStale(userId, oldDate);
         markStale(userId, request.doneDate());
         return get(userId, id);
+    }
+
+    /** 경험을 지울 때 함께 사라질 챌린지 인증 수와, 그 인증이 걸린 챌린지 수(중복 없음). */
+    public record DeletionImpact(int challengeCertificationCount, int challengeCount) {}
+
+    /**
+     * 경험을 지우면 그 경험의 체크인이 지워져, 체크인으로 한 챌린지 인증이 달성도에서 빠진다(인증 행은 남지만 읽을 때 다시 확인한다).
+     * 그래서 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(JOINED)이고 지워지지 않은 챌린지, 체크인 날짜가 챌린지 기간 안이며 오늘 이후가 아닌 것
+     * (ChallengeMapper.validCertification 과 같은 기준). 실험 인증은 경험을 지워도 그대로라 세지 않는다.
+     */
+    @Transactional(readOnly = true)
+    public DeletionImpact deletionImpact(long userId, long id) {
+        Integer owned = db.queryForObject("SELECT COUNT(*) FROM experience WHERE id = ? AND user_id = ?", Integer.class, id, userId);
+        if (owned == null || owned == 0) throw notFound();
+        return db.queryForObject("""
+                SELECT COUNT(*), COUNT(DISTINCT pp.challenge_id)
+                FROM certification ct
+                  JOIN participation pp ON pp.id = ct.participation_id AND pp.user_id = ? AND pp.status = 'JOINED'
+                  JOIN challenge ch ON ch.id = pp.challenge_id AND ch.deleted = FALSE
+                  JOIN checkin ck ON ct.activity_type = 'CHECKIN' AND ck.id = ct.activity_id
+                WHERE ck.experience_id = ? AND ck.user_id = ?
+                  AND ck.done_date BETWEEN ch.start_date AND ch.end_date AND ck.done_date <= ?
+                """, (rs, n) -> new DeletionImpact(rs.getInt(1), rs.getInt(2)), userId, id, userId, LocalDate.now(SEOUL));
     }
 
     @Transactional
