@@ -96,7 +96,10 @@ function openChip(picked: CompareChip) {
       <p class="text-body-md text-ink-soft">
         받은 내용의 모양이 달라 화면에 그리지 못했어요. 다시 받기를 눌러 한 번 더 시도해 주세요.
       </p>
-      <div><BaseButton variant="secondary" @click="request(true)">다시 받기</BaseButton></div>
+      <div>
+        <BaseButton variant="secondary" @click="request(true)">다시 받기</BaseButton>
+        <AiQuotaNotice class="mt-2 block" />
+      </div>
     </BaseCard>
 
     <template v-else-if="compare">

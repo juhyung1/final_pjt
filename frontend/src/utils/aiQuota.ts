@@ -13,6 +13,34 @@ export function toAiQuota(raw: unknown): AiQuota | null {
   return { limit, used, remaining, resetsAt: typeof resetsAt === 'string' ? resetsAt : '' }
 }
 
+/** setTimeout 은 약 24.8일(2^31ms)을 넘으면 바로 실행돼 버리므로, 한 번에 이만큼만 기다리고 깨어나서 다시 계산한다. */
+export const MAX_QUOTA_WAIT_MS = 60 * 60 * 1000
+/** 이미 새 날인데 아직 옛 숫자일 때(읽기 실패·기기 시계가 서버보다 빠름) 다시 읽어 보는 간격 */
+export const QUOTA_RETRY_MS = 60 * 1000
+
+function resetTime(quota: AiQuota): number | null {
+  const at = Date.parse(quota.resetsAt)
+  return Number.isNaN(at) ? null : at
+}
+
+/** 한도가 새로 채워지는 시각(resetsAt)을 지났는지. 시각을 읽을 수 없으면 false. */
+export function isQuotaPastReset(quota: AiQuota, now: number): boolean {
+  const at = resetTime(quota)
+  return at !== null && now >= at
+}
+
+/**
+ * 다음에 숫자를 확인할 때까지 기다릴 시간(ms). resetsAt 을 읽을 수 없으면 null(타이머를 걸지 않는다).
+ * resetsAt 이 지났으면 QUOTA_RETRY_MS, 아니면 resetsAt 까지(최대 MAX_QUOTA_WAIT_MS — 넘으면 깨어나 다시 계산).
+ */
+export function quotaWaitMs(quota: AiQuota, now: number): number | null {
+  const at = resetTime(quota)
+  if (at === null) return null
+  const left = at - now
+  if (left <= 0) return QUOTA_RETRY_MS
+  return Math.min(left, MAX_QUOTA_WAIT_MS)
+}
+
 /** 한도를 다 썼는지 */
 export function isQuotaExhausted(quota: AiQuota): boolean {
   return quota.remaining <= 0

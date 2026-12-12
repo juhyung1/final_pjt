@@ -51,8 +51,10 @@ const { auth, ai, isBusy, helper, finishedAt, loginTarget, request, openCoverLet
           >
             AI 도우미 받기
           </BaseButton>
-          <AiQuotaNotice class="mt-2 block" />
         </div>
+
+        <!-- 결과가 나온 뒤에도 "다시 만들기"가 횟수를 쓰므로 첫 요청 블록 밖에 둔다 -->
+        <AiQuotaNotice class="block" />
 
         <p v-if="!helper" class="flex flex-col items-start gap-1">
           <BaseButton size="sm" variant="secondary" @click="openCoverLetter">
