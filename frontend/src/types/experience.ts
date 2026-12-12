@@ -74,6 +74,14 @@ export interface Experience {
   checkins: Checkin[]
 }
 
+/** 지우기 전에 함께 사라질 챌린지 인증 수. 서버 ExperienceService.DeletionImpact·CheckinService.DeletionImpact. */
+export interface DeletionImpact {
+  /** 사라질 인증 건수 */
+  challengeCertificationCount: number
+  /** 그 인증이 걸린 챌린지 수(중복 없음) */
+  challengeCount: number
+}
+
 /** 서버가 경험을 주는 모양(태그·체크인이 비어 올 수 있다). */
 export type RawExperience = Omit<Experience, 'competencies' | 'checkins'> & {
   competencies?: RawCompetencyTag[]

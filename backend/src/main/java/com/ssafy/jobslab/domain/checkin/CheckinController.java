@@ -22,6 +22,7 @@ public class CheckinController {
         return service.list(user.requireId(auth),experienceId,jobRoleId,page,size,sort);
     }
     @GetMapping("/{id}") public CheckinService.Checkin get(Authentication auth,@PathVariable long id) { return service.get(user.requireId(auth),id); }
+    @GetMapping("/{id}/deletion-impact") public CheckinService.DeletionImpact deletionImpact(Authentication auth,@PathVariable long id) { return service.deletionImpact(user.requireId(auth),id); }
     @PatchMapping("/{id}") public CheckinService.Checkin update(Authentication auth,@PathVariable long id,@Valid @RequestBody CheckinService.Request request) { return service.update(user.requireId(auth),id,request); }
     @DeleteMapping("/{id}") public ResponseEntity<Void> delete(Authentication auth,@PathVariable long id) { service.delete(user.requireId(auth),id); return ResponseEntity.noContent().build(); }
 }

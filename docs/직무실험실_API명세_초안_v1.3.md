@@ -135,6 +135,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | F1302 | GET | `/api/experiences/{id}` | - | 200 기록 + 태그 + 체크인 |
 | F1303 | PATCH | `/api/experiences/{id}` | 작성 항목과 같음 | 200 (revision +1, 관련 분석 STALE) |
 | F1304 | DELETE | `/api/experiences/{id}` | - | 204 (관련 AI 결과 숨김) |
+| WT-07 | GET | `/api/experiences/{id}/deletion-impact` | - | 200 `{challengeCertificationCount, challengeCount}` (이 기록을 지우면 함께 사라질 챌린지 인증 수와, 그 인증이 걸린 챌린지 수). 남의 기록·없는 기록은 404 `EXPERIENCE_NOT_FOUND` |
 | B1 (WD-01) | GET | `/api/experiences/{id}/skill-tags` | - | 200 `{experienceRevision, jobId, stale, items[]}` (경험→역량 추천 조회) |
 | B1 (WD-01) | PATCH | `/api/experiences/{id}/skill-tags/{suggestionId}` | `{decision: "ACCEPTED"\|"REJECTED", level?: 1\|2}` | 200 추천 한 건 `{id, competencyId, competencyName, suggestedLevel, reason, rank, decision, decidedAt}` |
 
@@ -142,6 +143,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - 기간 (QA2, 12/12): `doneDate`는 시작일이고 분석·체크인·챌린지·목록 필터·정렬이 이 날짜를 그대로 쓴다. `endDate`(선택)가 없으면 하루짜리이거나 `ongoing=true`인 진행 중이다. `endDate`가 `doneDate`보다 빠르면 400 `INVALID_PERIOD`, `ongoing=true`인데 `endDate`가 있으면 400 `VALIDATION_FAILED`. 응답(목록·상세·PATCH)에 `endDate`(없으면 null)·`ongoing`이 들어간다. 수정은 전체 교체라 `endDate`를 빼면 지워진다.
 - 종류 `type`: `CLASS`·`ASSIGNMENT`·`PROJECT`·`SELF`에 `INTERN`(인턴)·`ACTIVITY`(대외활동)·`CONTEST`(공모전)·`CERT`(자격증·교육)·`PARTTIME`(아르바이트)·`OTHER`(기타)를 더했다. 그 밖은 400. 변경 기록: [경험 기간과 종류 추가](inji0212/changes/2026-12-12-경험-기간과-종류-추가.md)
 - 타인 기록은 404.
+- `deletion-impact`는 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(`JOINED`)이고 지워지지 않은 챌린지에서, 챌린지 달성도와 같은 유효 인증 조건(`ChallengeMapper.xml`의 `validCertification`: 체크인의 날짜가 챌린지 기간 안이고 오늘(Asia/Seoul) 이후가 아님)을 만족하는 체크인 인증. 체크인의 날짜 기준이 바뀌면(QA D-6, #585) 이 수도 함께 따라간다. 실험 인증은 기록을 지워도 남아서 세지 않는다.
 - 경험→역량 추천 = B1 (WD-01, 12/07). 추천을 만드는 요청은 `POST /api/ai-jobs`(`feature=SKILL_TAG`, `experienceId`, 2.6절)이고, 결과는 `ai_result`에 JSON으로도 남지만 화면은 아래 두 API로 읽고 결정한다. 설계와 판단 이유는 [역량 추천 변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md).
   - `GET /api/experiences/{id}/skill-tags`: 가장 최근 `SKILL_TAG` 작업의 추천만 준다. 추천을 받은 적이 없으면 `jobId=null`, `items=[]`, `stale=false`. `stale`은 추천을 받은 뒤 경험이 고쳐졌다(revision이 달라졌다)는 뜻이다.
     ```json
@@ -162,6 +164,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | POST | `/api/checkins` | experienceId, jobRoleId?, reason, retryIntent?, immersion?, difficulty?, doneDate | 201 |
 | GET | `/api/checkins?experienceId=&jobRoleId=&sort=` | - | 200 페이지 |
 | GET·PATCH·DELETE | `/api/checkins/{id}` | - | 200 / 200 / 204 |
+| GET | `/api/checkins/{id}/deletion-impact` | - | 200 `{challengeCertificationCount, challengeCount}` (WT-07, 경험 쪽과 같은 규칙). 남의 체크인·없는 체크인은 404 `CHECKIN_NOT_FOUND` |
 
 - `retryIntent`, `immersion`은 1~5. 건너뛰면 null.
 - PATCH는 experienceId, doneDate, reason과 선택 필드의 현재 값을 모두 보낸다. experienceId는 바꿀 수 없다.

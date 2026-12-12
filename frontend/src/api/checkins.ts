@@ -1,6 +1,6 @@
 import http from './http'
 import type { PageResponse } from '@/types/api'
-import type { Checkin, CheckinPayload } from '@/types/experience'
+import type { Checkin, CheckinPayload, DeletionImpact } from '@/types/experience'
 
 /**
  * 체크인 id → 그 체크인이 달린 경험 기록 id. GET /checkins 목록(쪽당 최대 50건)을 앞에서부터 읽어
@@ -31,6 +31,17 @@ export async function createCheckin(payload: CheckinPayload): Promise<Checkin> {
 
 export async function updateCheckin(id: number, payload: CheckinPayload): Promise<Checkin> {
   return (await http.patch<Checkin>(`/checkins/${id}`, payload)).data
+}
+
+/**
+ * GET /checkins/{id}/deletion-impact — 지우면 함께 사라질 챌린지 인증 수(WT-07).
+ * 덤 안내라 실패해도 전역 오류 토스트를 띄우지 않는다(확인창은 기존 문장만 보인다).
+ */
+export async function getCheckinDeletionImpact(id: number): Promise<DeletionImpact> {
+  const { data } = await http.get<DeletionImpact>(`/checkins/${id}/deletion-impact`, {
+    skipErrorToast: true,
+  })
+  return data
 }
 
 export async function deleteCheckin(id: number): Promise<void> {

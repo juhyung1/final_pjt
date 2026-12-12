@@ -10,6 +10,7 @@ import type {
   CompetencyLevel,
   CompetencyOption,
   CompetencyTag,
+  DeletionImpact,
   Experience,
   ExperienceListParams,
   ExperiencePayload,
@@ -165,6 +166,17 @@ export async function updateExperience(
 /** F1304 DELETE /experiences/{id} (204) */
 export async function deleteExperience(id: number | string): Promise<void> {
   await http.delete(`/experiences/${id}`)
+}
+
+/**
+ * GET /experiences/{id}/deletion-impact — 지우면 함께 사라질 챌린지 인증 수(WT-07).
+ * 덤 안내라 실패해도 전역 오류 토스트를 띄우지 않는다(확인창은 기존 문장만 보인다).
+ */
+export async function getExperienceDeletionImpact(id: number | string): Promise<DeletionImpact> {
+  const { data } = await http.get<DeletionImpact>(`/experiences/${id}/deletion-impact`, {
+    skipErrorToast: true,
+  })
+  return data
 }
 
 /** 역량 사전 한 건. 서버 CompetencyResponse 중 화면이 쓰는 필드만 적었다(이름은 displayName, 예전 응답은 name). */
