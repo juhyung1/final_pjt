@@ -48,7 +48,9 @@ public interface AiJobMapper {
 	/** 같은 사용자의 작업 생성을 한 줄로 세운다 (하루 한도 확인과 INSERT 사이에 다른 요청이 끼지 않게). */
 	Long lockUser(long userId);
 
-	long countJobsSince(@Param("ownerId") long ownerId, @Param("since") LocalDateTime since);
+	/** 하루 한도에 세는 작업 수. exemptCodes 로 끝난 FAILED 작업은 뺀다(AiJobMapper.xml 의 countJobsSince 주석). */
+	long countJobsSince(@Param("ownerId") long ownerId, @Param("since") LocalDateTime since,
+			@Param("exemptCodes") List<String> exemptCodes);
 
 	/** 상태가 from 일 때만 to 로 바꾼다. 바꾼 행 수(0 이면 다른 스레드가 먼저 바꿨다). */
 	int changeStatus(@Param("id") long id, @Param("from") String from, @Param("to") String to);
@@ -81,6 +83,9 @@ public interface AiJobMapper {
 
 	/** 마지막 호출 기록의 실패 코드. FAILED 응답의 error.code 로 쓴다. */
 	Optional<String> findLastError(long jobId);
+
+	/** FAILED 작업이 서버·연결 오류로만 끝나 하루 한도에서 빠져 있으면 true. countJobsSince 와 같은 조건이다. */
+	boolean isQuotaExemptFailure(@Param("jobId") long jobId, @Param("exemptCodes") List<String> exemptCodes);
 
 	Optional<ProfileRow> findProfile(long userId);
 
