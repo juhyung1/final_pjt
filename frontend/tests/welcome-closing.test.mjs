@@ -244,6 +244,6 @@ test('첫 화면 부제는 질문과 함께 보이고 함께 사라지며, 히�
   assert.ok(!hero.includes('제안합니다'))
   assert.match(hero, /이유와 함께/)
   const finale = read('../src/features/welcome/closing/ParticleFinale.vue')
-  assert.match(finale, /한국고용정보원 NCS/)
+  assert.match(finale, /한국산업인력공단 NCS/)
   assert.match(finale, /AI는 설명만 해요/)
 })
