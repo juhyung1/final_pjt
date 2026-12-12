@@ -27,7 +27,7 @@
 |---|---|---|---|---|---|
 | S-05 | 홈 | `/` | 최근 기록, 진행 중 실험, 회고할 실험, 저장 공고, 안내 문구 | `GET /home` | 회원 |
 | S-06 | 경험 기록 목록 | `/experiences` | 날짜·종류·역량 필터, 페이지 이동 | `GET /experiences` | 회원 |
-| S-07 | 경험 기록 작성·수정 | `/experiences/new`, `/experiences/:id/edit` | 날짜·종류·한 일·링크, 역량 태그(1개 이상)·수준 | `POST·PATCH /experiences`, `GET /competencies` | 회원 |
+| S-07 | 경험 기록 작성·수정 | `/experiences/new`, `/experiences/:id/edit` | 날짜·종류·한 일·링크, 역량 태그(선택)·수준 | `POST·PATCH /experiences`, `GET /competencies` | 회원 |
 | S-08 | 경험 기록 상세 | `/experiences/:id` | 기록·태그·체크인 보기, 삭제, 체크인 추가 | `GET·DELETE /experiences/{id}`, `GET /checkins` | 회원 |
 | S-09 | 1분 체크인 (모달) | S-07 저장 후 · S-08에서 열기 | 경위·몰입도·다시 하고 싶은 정도·어려웠던 이유, 건너뛰기 | `POST·PATCH·DELETE /checkins` | 회원 |
 | S-10 | 직무 분석 (4분면) | `/analysis` | 4분면·표 보기, 점수·근거 수·보류 이유, 재분석, AI 브리핑 | `GET /analyses/latest`, `POST /analyses`, `POST·GET /ai-jobs` | 회원 |
