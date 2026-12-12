@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { COMPARE_SOURCE_NOTE } from '@/api/jobCompare'
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
@@ -129,6 +130,7 @@ function openChip(picked: CompareChip) {
             {{ formatMonthDayTime(ai.finishedAt.value) }} 생성 ·
           </template>
           다시 받으면 오늘 AI 횟수를 1회 써요.
+          <AiQuotaNotice />
         </p>
         <BaseButton variant="secondary" :disabled="isBusy" @click="request(true)">
           다시 받기

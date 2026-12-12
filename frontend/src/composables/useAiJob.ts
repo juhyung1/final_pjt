@@ -1,5 +1,6 @@
 import { onScopeDispose, ref } from 'vue'
 import http, { toApiError } from '@/api/http'
+import { refreshAiQuota } from '@/composables/useAiQuota'
 import {
   announceAiJobFinished,
   announceAiJobSeen,
@@ -124,6 +125,7 @@ export function useAiJob<TResult = unknown>() {
       )
       if (token !== runToken) return
       jobId.value = data.id
+      void refreshAiQuota() // 접수하면 오늘 횟수에 센다
       applyJob(data)
       if (!isFinished()) poll(token)
     } catch (e) {
@@ -169,6 +171,7 @@ export function useAiJob<TResult = unknown>() {
     } else if (job.status === 'FAILED') {
       failWith(job.error ?? { code: 'AI_JOB_FAILED', message: 'AI 응답을 받지 못했어요.' })
       void announceAiJobSeen(job.id, job.finishedAt)
+      void refreshAiQuota() // 서버 오류로 끝난 실패는 오늘 횟수에서 빠진다
     } else {
       status.value = job.status === 'RUNNING' ? 'running' : 'pending'
     }
@@ -185,6 +188,8 @@ export function useAiJob<TResult = unknown>() {
   function fail(err: AiJobError) {
     failWith(err)
     if (jobId.value !== null) announceAiJobFinished()
+    // 한도 초과(429)를 받았거나 접수된 작업이 실패했으면 남은 횟수가 달라졌을 수 있다(서버 오류 실패는 횟수에서 빠진다)
+    if (jobId.value !== null || err.status === 429) void refreshAiQuota()
   }
 
   function isFinished(): boolean {
@@ -216,6 +221,8 @@ export function useAiJob<TResult = unknown>() {
       if (!wasTimeout)
         await http.post(`/ai-jobs/${jobId.value}/retry`, undefined, { signal: controller.signal })
       if (token !== runToken) return
+      // 횟수에서 빠졌던 실패를 다시 시도하면 다시 센다
+      if (!wasTimeout) void refreshAiQuota()
       poll(token)
     } catch (e) {
       if (token !== runToken) return

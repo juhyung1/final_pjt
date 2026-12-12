@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -50,6 +51,7 @@ const { auth, ai, isBusy, helper, finishedAt, loginTarget, request, openCoverLet
           >
             AI 도우미 받기
           </BaseButton>
+          <AiQuotaNotice class="mt-2 block" />
         </div>
 
         <p v-if="!helper" class="flex flex-col items-start gap-1">
