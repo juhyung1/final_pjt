@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   FEEDBACK_MAX,
@@ -13,6 +14,7 @@ import {
   emptySharePaging,
   feedbackActions,
   hasMoreShares,
+  isTeamBody,
   leaveTeamMessage,
   needsMoreSharesFor,
   memberCountLabel,
@@ -266,4 +268,22 @@ test('알림이 가리키는 공유 줄이 받은 쪽에 없으면 다음 쪽을
   assert.equal(needsMoreSharesFor(paging, 5, size), false)
   // 끝까지 받았는데도 없으면(공유가 꺼졌다) 더 받지 않는다
   assert.equal(needsMoreSharesFor(paging, 99, size), false)
+})
+
+test('GET /teams/me 본문: 팀 객체만 팀이고 빈 본문·null·그 밖의 값은 팀 없음이다', () => {
+  assert.equal(isTeamBody({ id: 3, name: '스터디', members: [] }), true)
+  for (const empty of ['', null, undefined, 0, 'null', [], {}]) {
+    assert.equal(isTeamBody(empty), false, String(empty))
+  }
+})
+
+test('getMyTeam 은 본문이 비어도 옛 404 NOT_IN_TEAM 이어도 null 이고, 다른 오류는 던진다', () => {
+  const src = readFileSync(new URL('../src/api/teams.ts', import.meta.url), 'utf8')
+  const body = src.slice(
+    src.indexOf('export async function getMyTeam'),
+    src.indexOf('export async function createTeam'),
+  )
+  assert.match(body, /isTeamBody\(data\) \? normalizeTeam\(data as RawTeam\) : null/)
+  assert.match(body, /err\.status === 404 && err\.code === 'NOT_IN_TEAM'\) return null/)
+  assert.match(body, /throw e/)
 })

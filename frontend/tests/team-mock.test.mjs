@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createTeamStore } from '../src/api/mock/teamStore.js'
+import { isTeamBody } from '../src/api/teamRules.ts'
 
 // 팀 mock 이 서버(TeamService·FeedbackService)와 같은 규칙으로 답하는지 본다.
 // 사용자: 2(나, 주인) · 12(같은 팀원) · 13(다른 팀) · 14(팀 없음) · 9·11(시작 데이터의 팀원) · 8(탈퇴)
@@ -104,11 +105,12 @@ test('로그인 전에는 401', () => {
   }
 })
 
-test('팀이 없으면 내 팀은 404 NOT_IN_TEAM, 만들면 첫 팀원이 된다', () => {
+test('팀이 없으면 내 팀은 200 빈 본문, 만들면 첫 팀원이 된다', () => {
   const { call } = makeStore()
   const none = call(ME, 'get', '/teams/me')
-  assert.equal(none.status, 404)
-  assert.equal(codeOf(none), 'NOT_IN_TEAM')
+  assert.equal(none.status, 200)
+  assert.equal(none.data, '')
+  assert.equal(isTeamBody(none.data), false)
   const created = call(ME, 'post', '/teams', { name: '  백엔드 스터디  ' })
   assert.equal(created.status, 201)
   assert.equal(created.data.name, '백엔드 스터디')
@@ -303,7 +305,10 @@ test('팀을 나가면 공유 경험의 읽기·쓰기가 바로 막히고 내�
   assert.equal(call(MATE, 'delete', '/teams/me/membership').status, 204)
   assert.equal(call(MATE, 'get', '/experiences/5/feedbacks').status, 404)
   assert.equal(call(MATE, 'post', '/experiences/5/feedbacks', { body: '나간 뒤' }).status, 404)
-  assert.equal(codeOf(call(MATE, 'get', '/teams/me')), 'NOT_IN_TEAM')
+  const gone = call(MATE, 'get', '/teams/me')
+  assert.equal(gone.status, 200)
+  assert.equal(isTeamBody(gone.data), false)
+  assert.equal(codeOf(call(MATE, 'get', '/teams/me/shares')), 'NOT_IN_TEAM') // 다른 팀 API 는 그대로 404
   assert.equal(call(MATE, 'delete', '/teams/me/membership').status, 204) // 이미 팀이 없어도 204
   assert.equal(call(ME, 'get', '/experiences/5/feedbacks').data.items.length, 1)
 })

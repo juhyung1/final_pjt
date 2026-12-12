@@ -459,7 +459,7 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 |---|---|---|---|
 | POST | `/api/teams` | `name`(1~30자) | 201 `TeamResponse`. 이미 팀이 있으면 409 `ALREADY_IN_TEAM` |
 | POST | `/api/teams/join` | `inviteCode`(8자) | 200 `TeamResponse`. 없는 코드 404 `INVITE_CODE_NOT_FOUND`, 이미 팀 있음 409 `ALREADY_IN_TEAM`, 정원 초과 409 `TEAM_FULL` |
-| GET | `/api/teams/me` | - | 200 `TeamResponse`. 팀이 없으면 404 `NOT_IN_TEAM` |
+| GET | `/api/teams/me` | - | 200 `TeamResponse`. 팀이 없으면 200과 빈 본문(JSON `null`이 아니라 본문이 없다. 12/12 변경, 이전에는 404 `NOT_IN_TEAM`). 클라이언트는 빈 본문·`null`·옛 404를 모두 팀 없음으로 읽는다. 이 API만 바뀌었고 아래 공유·공유 목록 등은 팀이 없으면 계속 404 `NOT_IN_TEAM`이다 |
 | DELETE | `/api/teams/me/membership` | - | 204 (팀이 없어도 204). 마지막 팀원이 나가면 팀·공유·피드백을 지운다 |
 | POST | `/api/teams/me/shares` | `experienceId` | 201 `{experienceId, shared: true}`. 팀 없음 404 `NOT_IN_TEAM`, 남의·없는 경험 404 `EXPERIENCE_NOT_FOUND`, 이미 공유 409 `ALREADY_SHARED` |
 | DELETE | `/api/teams/me/shares/{experienceId}` | - | 204 (이미 꺼져 있어도 204). 남의·없는 경험 404 `EXPERIENCE_NOT_FOUND` |
