@@ -191,8 +191,6 @@ function validate(body, userId) {
       },
     }
   }
-  if (body.boardType === 'REVIEW' && body.jobRoleId == null)
-    return { error: error(400, 'JOB_ROLE_REQUIRED', '실험 후기는 직무를 골라야 해요.') }
   if (body.jobRoleId != null && !jobRoleName(body.jobRoleId))
     return { error: error(404, 'JOB_ROLE_NOT_FOUND', '직무를 찾을 수 없어요.') }
   if (body.experimentId != null) {
@@ -248,6 +246,7 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     const rows = posts
       .filter((p) => !boardType || p.boardType === boardType)
       .filter((p) => !params.jobRoleId || p.jobRoleId === Number(params.jobRoleId))
+      .filter((p) => String(params.noJobRole) !== 'true' || p.jobRoleId == null)
       .filter((p) => !keyword || `${p.title}\n${p.body}`.toLowerCase().includes(keyword))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
       .map(item)
