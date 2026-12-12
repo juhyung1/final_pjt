@@ -73,7 +73,7 @@ const label = computed(() => chartLabel(points, jobRoleName))
           :key="tick.key"
           :x="tick.x"
           :y="CHART.axisLabelY"
-          text-anchor="middle"
+          :text-anchor="tick.anchor"
           font-size="9"
           class="fill-ink-muted"
         >

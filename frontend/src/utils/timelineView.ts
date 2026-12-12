@@ -1,5 +1,6 @@
 import { holdReasonText, scoreText } from '@/api/analyses'
 import { lineSegments } from '@/api/analysisTimeline'
+import { buildPointLabels, dropOverlappingTicks } from './pointLabels'
 import type { TimelineAxis, TimelineMarker, TimelinePoint } from '@/types/analysis'
 
 // S-16 "변화 흐름" 카드의 그래프·표를 그리는 순수 계산. 점(TimelinePoint) → SVG 좌표·표 한 줄.
@@ -96,15 +97,22 @@ export function buildSeries(points: TimelinePoint[]): Series[] {
 /** 가로 눈금 글자: 점이 많으면 하나 걸러서 단다(전체 값은 표에 있다). 마지막은 항상 단다. */
 export function buildTicks(points: TimelinePoint[]) {
   const n = points.length
+  const labels = buildPointLabels(points)
   const step = n > 6 ? 2 : 1
-  return points
+  const ticks = points
     .map((point, index) => ({ point, index }))
     .filter(({ index }) => index === n - 1 || (n - 1 - index) % step === 0)
-    .map(({ point, index }) => ({
-      key: point.analysisId,
-      x: xOf(index, n),
-      text: shortDate(point.periodEnd),
-    }))
+    .map(({ point, index }) => {
+      const text = labels.get(point.analysisId)?.tick ?? shortDate(point.periodEnd)
+      return {
+        key: point.analysisId,
+        x: xOf(index, n),
+        // 마지막 눈금은 오른쪽 끝에 맞춰 "(2)" 같은 뒤쪽 글이 잘리지 않게 한다.
+        anchor: index === n - 1 && n > 1 ? ('end' as const) : ('middle' as const),
+        text,
+      }
+    })
+  return dropOverlappingTicks(ticks)
 }
 
 /** 실험 표시 글자(▲ 시작, ★ 완료). 한 점에 여럿이면 가로로 나란히 둔다. 지금 보는 실험은 크고 진하게. */
@@ -149,6 +157,9 @@ export interface TimelineRowMarker extends TimelineMarker {
 export interface TimelineRow {
   point: TimelinePoint
   period: string
+  /** 같은 날 구분 글("12/12 분석 2"). 같은 날이 없으면 빈 문자열. */
+  sameDay: string
+  latest: boolean
   experience: string
   preference: string
   statusNote: string
@@ -163,9 +174,12 @@ function periodText(point: TimelinePoint): string {
 }
 
 export function buildRows(points: TimelinePoint[]): TimelineRow[] {
+  const labels = buildPointLabels(points)
   return points.map((point) => ({
     point,
     period: periodText(point),
+    sameDay: labels.get(point.analysisId)?.order ? labels.get(point.analysisId)!.text : '',
+    latest: labels.get(point.analysisId)?.latest ?? false,
     experience: scoreText(point.experience),
     preference: scoreText(point.preference),
     statusNote: STATUS_NOTES[point.status] ?? '',

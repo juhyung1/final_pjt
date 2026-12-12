@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import http, { toApiError } from '@/api/http'
 import type { AuthUser } from '@/types/auth'
+import { sessionUserFrom } from '@/utils/sessionUser'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<AuthUser | null>(null)
@@ -11,12 +12,12 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoggedIn = computed(() => user.value !== null)
   const isAdmin = computed(() => user.value?.role === 'ADMIN')
 
-  // 세션 확인. 401 은 "로그인 안 함"일 뿐이라 로그인 화면으로 보내지 않는다.
+  // 세션 확인. 비회원은 200 + 빈 본문이다(D-20). 예전 서버의 401 도 "로그인 안 함"으로 본다.
   // API 명세의 공개 확인용 엔드포인트 GET /auth/me 를 쓴다.
   async function fetchMe() {
     try {
-      const { data } = await http.get<AuthUser>('/auth/me', { skipAuthRedirect: true })
-      user.value = data
+      const { data } = await http.get<AuthUser | ''>('/auth/me', { skipAuthRedirect: true })
+      user.value = sessionUserFrom(data)
     } catch (error) {
       if (toApiError(error).status !== 401) throw error
       user.value = null
