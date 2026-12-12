@@ -29,7 +29,7 @@ const { keywordInput, confirmOpen, loadError } = u
     <BaseSearchBar
       v-model="keywordInput"
       label="회원 검색"
-      placeholder="닉네임 검색"
+      placeholder="닉네임·아이디 검색"
       :maxlength="ADMIN_USER_KEYWORD_MAX"
       @search="u.search"
     />

@@ -40,7 +40,8 @@ public class NotificationEventListener {
 	public void on(FeedbackCreatedEvent event) {
 		// 경험이 커밋 뒤에 지워졌으면 받는 사람이 없으니 아무것도 하지 않는다(아래 다른 조회도 같다).
 		guard(event, () -> mapper.findExperienceOwner(event.experienceId()).ifPresent(owner ->
-				send(event, owner, NotificationType.TEAM_FEEDBACK, TargetType.EXPERIENCE, event.experienceId(), event.authorId())));
+				send(event, owner, NotificationType.TEAM_FEEDBACK, TargetType.EXPERIENCE, event.experienceId(), event.authorId(), null,
+						NotificationMessages.teamFeedback(mapper.findExperienceTitle(event.experienceId()).orElse(null)))));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -49,14 +50,16 @@ public class NotificationEventListener {
 		// 피드백 한 건당 채택 알림 하나로 dedupe_key 를 정하면 UNIQUE 위반을 NotificationService 가 조용히 건너뛴다.
 		guard(event, () -> mapper.findFeedbackAuthorAndExperience(event.feedbackId()).ifPresent(feedback ->
 				send(event, feedback.authorId(), NotificationType.FEEDBACK_ADOPTED, TargetType.EXPERIENCE, feedback.experienceId(), event.adopterId(),
-						"FEEDBACK_ADOPTED:" + event.feedbackId())));
+						"FEEDBACK_ADOPTED:" + event.feedbackId(),
+						NotificationMessages.feedbackAdopted(titleVisibleTo(feedback.authorId(), feedback.experienceId())))));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(TeamJoinedEvent event) {
 		guard(event, () -> {
+			String message = NotificationMessages.teamJoined(mapper.findTeamName(event.teamId()).orElse(null));
 			for (long recipient : mapper.findOtherTeamMemberIds(event.teamId(), event.joinedUserId())) {
-				send(event, recipient, NotificationType.TEAM_JOINED, TargetType.TEAM, event.teamId(), event.joinedUserId());
+				send(event, recipient, NotificationType.TEAM_JOINED, TargetType.TEAM, event.teamId(), event.joinedUserId(), null, message);
 			}
 		});
 	}
@@ -83,9 +86,36 @@ public class NotificationEventListener {
 	public void on(AiJobFinishedEvent event) {
 		NotificationType type = event.succeeded() ? NotificationType.AI_JOB_SUCCEEDED : NotificationType.AI_JOB_FAILED;
 		// 어떤 기능의 결과인지 문장에 넣으려고 작업의 기능(feature)도 함께 읽는다. 이벤트에는 jobId 만 있다.
-		guard(event, () -> mapper.findAiJob(event.jobId()).ifPresent(job ->
-				send(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), null, null,
-						NotificationMessages.ofAiJob(type, job.feature()))));
+		// 실패는 [다시 시도]할 때마다 같은 작업이 다시 실패하므로, 아직 안 읽은 같은 작업의 실패 알림이 있으면 새로 쌓지 않고 시각만 갱신한다.
+		guard(event, () -> mapper.findAiJob(event.jobId()).ifPresent(job -> {
+			String message = NotificationMessages.ofAiJob(type, job.feature());
+			if (type == NotificationType.AI_JOB_FAILED) {
+				sendOrRefresh(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), message);
+			} else {
+				send(event, job.ownerId(), type, TargetType.AI_JOB, event.jobId(), null, null, message);
+			}
+		}));
+	}
+
+	/** send 와 같지만 안 읽은 같은 알림이 이미 있으면 그 알림의 시각만 갱신한다. 실패는 로그만 남긴다. */
+	private void sendOrRefresh(Object event, long recipientId, NotificationType type, TargetType targetType, long targetId, String message) {
+		try {
+			notifications.createOrRefreshUnread(recipientId, type, targetType, targetId, null, message);
+		} catch (RuntimeException e) {
+			log.warn("알림 저장 실패 event={} recipient={}", event, recipientId, e);
+		}
+	}
+
+	/**
+	 * 받는 사람이 지금 볼 수 있는 경험의 이름만 돌려준다. 주인은 공유를 끈 뒤에도 피드백을 채택할 수 있어서, 채택 시점에는
+	 * 피드백 작성자가 팀을 나갔거나 공유가 꺼져 있을 수 있고 그동안 주인이 제목·한 일을 바꿨을 수도 있다.
+	 * 그럴 때는 null 을 돌려줘 이름 없는 일반 문장을 쓰게 한다(비공개 글이 알림으로 새지 않게).
+	 */
+	private String titleVisibleTo(long recipientId, long experienceId) {
+		if (mapper.countExperienceSharedToUser(recipientId, experienceId) == 0) {
+			return null;
+		}
+		return mapper.findExperienceTitle(experienceId).orElse(null);
 	}
 
 	/** 받는 사람 조회가 실패해도 예외를 밖으로 내보내지 않는다(이유는 send 와 같다). */

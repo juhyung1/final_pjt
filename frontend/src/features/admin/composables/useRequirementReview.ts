@@ -2,8 +2,10 @@ import { onMounted, reactive, ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { listCompetencies } from '@/api/experiences'
 import { listRequirements, reviewRequirement } from '@/api/requirements'
+import { useToast } from '@/features/notification/composables/useToast'
 import type { CompetencyOption } from '@/types/experience'
 import type { ReviewEditForm, ReviewItem, ReviewPayload } from '@/types/requirement'
+import { reviewToastMessage } from '../requirementReviewToast'
 import { REQUIREMENT_PAGE_SIZE, type useRequirementList } from './useRequirementList'
 
 type RequirementList = ReturnType<typeof useRequirementList>
@@ -26,6 +28,8 @@ export function useRequirementReview(list: RequirementList) {
     }
   }
   onMounted(loadCompetencies)
+
+  const { showToast } = useToast()
 
   // --- 카드 처리 ---
   const busyId = ref<number | null>(null)
@@ -88,6 +92,11 @@ export function useRequirementReview(list: RequirementList) {
     delete cardErrors[item.id]
     try {
       const saved = await reviewRequirement(item.id, payload)
+      // 목록이 바뀌었어도 처리는 끝났으니 결과는 알린다
+      showToast({
+        ...reviewToastMessage(saved.reviewStatus, item.skillName || item.competencyName || ''),
+        icon: 'ai-success',
+      })
       if (seq !== list.currentSeq()) return
       // 다른 카드를 처리했을 때는 열어 둔 수정 폼을 닫지 않는다.
       if (editingId.value === item.id) editingId.value = null

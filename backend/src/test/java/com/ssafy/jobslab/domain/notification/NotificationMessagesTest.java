@@ -36,4 +36,20 @@ class NotificationMessagesTest {
     @Test void AI_알림이_아닌_종류는_기능이_있어도_기본_문장이다() {
         assertThat(NotificationMessages.ofAiJob(NotificationType.POST_COMMENT, "BRIEFING")).isEqualTo(NotificationMessages.of(NotificationType.POST_COMMENT));
     }
+
+    @Test void 팀_알림_문장에_경험과_팀_이름이_들어가고_20자를_넘으면_말줄임이다() {
+        assertThat(NotificationMessages.teamFeedback("회원가입 API 통합 테스트 작성")).isEqualTo("내 경험 '회원가입 API 통합 테스트 작성'에 새 피드백이 도착했어요.");
+        assertThat(NotificationMessages.feedbackAdopted("회원가입 API 통합 테스트 작성")).isEqualTo("'회원가입 API 통합 테스트 작성'에 남긴 내 피드백이 채택됐어요.");
+        assertThat(NotificationMessages.teamJoined("QA 점검 스터디")).isEqualTo("새 팀원이 'QA 점검 스터디' 팀에 합류했어요.");
+        assertThat(NotificationMessages.teamFeedback("가나다라마바사아자차카타파하가나다라마바사아")).isEqualTo("내 경험 '가나다라마바사아자차카타파하가나다라마바…'에 새 피드백이 도착했어요.");
+        assertThat(NotificationMessages.teamFeedback("두 줄\n  제목")).isEqualTo("내 경험 '두 줄 제목'에 새 피드백이 도착했어요.");
+    }
+
+    @Test void 이름이_없으면_팀_알림은_기본_문장이다() {
+        for (String blank : new String[] {null, "", "   "}) {
+            assertThat(NotificationMessages.teamFeedback(blank)).isEqualTo(NotificationMessages.of(NotificationType.TEAM_FEEDBACK));
+            assertThat(NotificationMessages.feedbackAdopted(blank)).isEqualTo(NotificationMessages.of(NotificationType.FEEDBACK_ADOPTED));
+            assertThat(NotificationMessages.teamJoined(blank)).isEqualTo(NotificationMessages.of(NotificationType.TEAM_JOINED));
+        }
+    }
 }

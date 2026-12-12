@@ -43,6 +43,9 @@ export const HOOK_LINES: HookLine[] = [
   { enter: [0.6, 0.68], exit: null },
 ]
 
+/** 질문 아래 한 줄 부제(서비스가 무엇인지 첫 화면에서 말한다). 질문(0·1번 줄)과 함께 보이고 함께 사라진다. */
+export const HOOK_SUB: HookLine = { enter: [-0.08, 0], exit: [0.34, 0.42] }
+
 /** "Scroll" 안내: 처음에만 보이고 스크롤을 시작하면 사라진다 */
 export const HOOK_HINT: HookLine = { enter: [-0.08, 0], exit: [0.03, 0.09] }
 

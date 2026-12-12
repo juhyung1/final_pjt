@@ -1,4 +1,4 @@
-import { computed, onMounted, reactive, ref, toRefs, watch } from 'vue'
+import { computed, onMounted, reactive, ref, toRefs, watch, type Ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { todayText } from '@/api/postings'
 import {
@@ -26,13 +26,14 @@ import { addDays } from '@/utils/calendar'
 import { useHighlightNew } from '@/composables/useHighlightNew'
 import { applyBlurError } from '@/utils/fieldValidation'
 import type { Schedule, ScheduleForm } from '@/types/schedule'
+import { NOTHING_STALE, refreshPlan, viewSwitchPlan } from '../scheduleRefresh'
 import { useScheduleChoices } from './useScheduleChoices'
 
 /**
  * S-34 내 일정 화면의 상태. 값 규칙은 api/scheduleRules.ts, 겹친 요청(달을 빨리 넘길 때·저장 직후)은 api/scheduleFlows.ts 에 있고
  * 여기서는 그 함수들을 화면 상태(reactive)에 연결한다. 일정은 이 화면에만 보여 주고 분석 점수·AI 브리핑에는 쓰지 않는다.
  */
-export function useSchedulePage() {
+export function useSchedulePage(isCalendar: Ref<boolean>) {
   const highlight = useHighlightNew()
   const today = todayText()
   const thisMonth = monthOf(today)
@@ -63,13 +64,20 @@ export function useSchedulePage() {
   const upcoming = ref<Schedule[]>([])
   const past = ref<Schedule[]>([])
   const showPast = ref(false)
+  // 목록 보기의 불러오는 중 표시는 달력의 loading 과 따로 둔다. 삭제·저장이 달력 요청의 번호를 무효로 만들면 그 요청의
+  // loading 이 풀리지 않을 수 있어서, 목록이 달력 요청에 기대면 스피너가 계속 남는다.
+  const upcomingLoading = ref(true)
+  let upcomingSeq = 0
   async function loadUpcoming() {
+    const mySeq = ++upcomingSeq
+    upcomingLoading.value = true
     try {
-      upcoming.value = (
-        await getSchedules({ from: today, to: addDays(today, UPCOMING_DAYS) })
-      ).items
+      const rows = await getSchedules({ from: today, to: addDays(today, UPCOMING_DAYS) })
+      if (mySeq === upcomingSeq) upcoming.value = rows.items
     } catch {
       // 목록 보기만 비어 보인다. 달력 보기는 자기 달을 따로 받는다.
+    } finally {
+      if (mySeq === upcomingSeq) upcomingLoading.value = false
     }
   }
   async function loadPast() {
@@ -87,11 +95,23 @@ export function useSchedulePage() {
     showPast.value = !showPast.value
     if (showPast.value) loadPast()
   }
-  function refresh() {
-    load()
-    loadUpcoming()
-    if (showPast.value) loadPast()
+  // 저장·삭제 뒤에는 보이는 보기(달력 또는 목록) 하나만 받고, 다른 보기는 옮겨 갈 때 받는다(scheduleRefresh.ts).
+  let stale = { ...NOTHING_STALE }
+  function applyLoads(loads: { month: boolean; upcoming: boolean; past: boolean }) {
+    if (loads.month) load()
+    if (loads.upcoming) loadUpcoming()
+    if (loads.past) loadPast()
   }
+  function refresh() {
+    const plan = refreshPlan(isCalendar.value, showPast.value)
+    stale = plan.stale
+    applyLoads(plan.loads)
+  }
+  watch(isCalendar, (toCalendar) => {
+    const plan = viewSwitchPlan(toCalendar, stale, showPast.value)
+    stale = plan.stale
+    applyLoads(plan.loads)
+  })
   onMounted(() => {
     load()
     loadUpcoming()
@@ -210,6 +230,7 @@ export function useSchedulePage() {
     notice,
     groups,
     upcoming,
+    upcomingLoading,
     past,
     showPast,
     togglePast,

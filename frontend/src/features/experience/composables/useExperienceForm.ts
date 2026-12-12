@@ -149,6 +149,8 @@ export function useExperienceForm(onInvalid: () => void) {
       draft.stop()
       form.task = filled.task
       form.outputLink = filled.outputLink
+      // 날짜는 오늘이 아니라 실험을 끝낸 날로 채운다(알 수 없으면 오늘 그대로).
+      if (filled.doneDate) form.doneDate = filled.doneDate
       snapshot.value = serialize()
       draft.start()
       prefillNotice.value = 'filled'

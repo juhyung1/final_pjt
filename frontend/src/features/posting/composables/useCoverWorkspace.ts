@@ -175,9 +175,12 @@ export function useCoverWorkspace(
     reviewJob.status.value === 'succeeded' ? normalizeCoverReview(reviewJob.result.value) : null,
   )
   // 초안이 새로 오면 가운데 글을 그 글로 바꾼다(내가 고치고 있던 글은 새 초안으로 덮인다).
+  // 앞 글에 받은 첨삭(건수·지적 카드)은 새 글에 대한 확인이 아니므로 함께 비운다.
   watch(draft, (value) => {
     const answer = value?.answers[0]
-    if (answer) text.value = draftAnswerText(answer)
+    if (!answer) return
+    text.value = draftAnswerText(answer)
+    reviewJob.discard()
   })
   // 알림으로 연 작업이 끝나면 결과에 담긴 문항과 글자 수 제한을 입력 칸에 채운다(결과에 제한이 없으면 기본값).
   // 직접 요청할 때는 문항이 이미 있어서 건드리지 않는다.

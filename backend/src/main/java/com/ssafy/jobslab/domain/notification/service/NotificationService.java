@@ -51,6 +51,32 @@ public class NotificationService {
 		if (mapper.lockActiveUser(recipientId).isEmpty()) {
 			return false;
 		}
+		return insert(recipientId, type, targetType, targetId, actorId, dedupeKey, message);
+	}
+
+	/**
+	 * 같은 대상에 이미 안 읽은 같은 종류의 알림이 있으면 새로 만들지 않고 그 알림의 시각만 지금으로 갱신한다(없으면 새로 저장).
+	 * AI 작업을 [다시 시도]할 때마다 같은 "실패했어요" 알림이 쌓이지 않게 한다. 읽은 알림은 건드리지 않으므로 읽은 뒤 또 실패하면 새로 간다.
+	 * 저장했으면 true, 시각만 갱신했거나 건너뛰었으면 false 다. 건너뛰는 경우는 create 와 같다.
+	 */
+	@Transactional(propagation = Propagation.REQUIRES_NEW)
+	public boolean createOrRefreshUnread(long recipientId, NotificationType type, TargetType targetType, long targetId, Long actorId,
+			String message) {
+		if (actorId != null && actorId == recipientId) {
+			return false;
+		}
+		// create 와 같은 순서(users 행을 먼저 잠금). 같은 사람의 알림 저장이 한 줄로 서므로 "있으면 갱신, 없으면 저장"이 겹치지 않는다.
+		if (mapper.lockActiveUser(recipientId).isEmpty()) {
+			return false;
+		}
+		if (mapper.refreshUnread(recipientId, type.name(), targetType.name(), targetId) > 0) {
+			return false;
+		}
+		return insert(recipientId, type, targetType, targetId, actorId, null, message);
+	}
+
+	private boolean insert(long recipientId, NotificationType type, TargetType targetType, long targetId, Long actorId, String dedupeKey,
+			String message) {
 		try {
 			NotificationInsert row = new NotificationInsert(recipientId, type.name(), targetType.name(), targetId, actorId,
 					message, dedupeKey);

@@ -101,6 +101,27 @@ export function memberCountLabel(count: number): string {
   return `${count}명 / 최대 ${TEAM_CAPACITY}명`
 }
 
+/** 팀 나가기 확인 문구. 마지막 팀원이면 팀과 함께 채택한 피드백도 지워진다는 것을 알린다. 팀원이 여러 명으로 보여도 마지막이 될 수 있다는 조건부 경고를 함께 둔다. */
+export function leaveTeamMessage(memberCount: number): string {
+  if (memberCount <= 1) {
+    return '내가 마지막 팀원이라 나가면 팀이 지워져요. 팀에 남은 피드백과 공유 기록이 사라지고, 채택한 피드백도 함께 지워져요. 지워진 피드백은 되돌릴 수 없어요.'
+  }
+  // 화면의 팀원 수는 오래됐을 수 있다(다른 팀원이 그 사이 나갔을 수 있다). 나가는 순간 내가 마지막이면 서버가 팀과 피드백을 지우므로 그 경우를 함께 알린다.
+  return '나가면 내가 공유한 기록은 모두 공유가 꺼져요. 내가 쓴 피드백은 팀에 남아요. 다만 그 사이 다른 팀원이 모두 나가 내가 마지막이 되면 팀과 피드백(채택한 것 포함)이 함께 지워져요.'
+}
+
+/** 팀 나가기를 마친 뒤 알림 문구. */
+export const TEAM_LEFT_NOTICE = '팀에서 나갔어요. 새 팀을 만들거나 초대 코드로 합류할 수 있어요.'
+
+/** 경험 상세 "팀 공유" 안내 문구. 팀원이 나 혼자면 팀원을 향해 말하지 않는다. */
+export function teamShareHint(teamName: string, memberCount: number, shared: boolean): string {
+  if (!shared) return '공유를 켜면 팀원이 피드백을 남길 수 있어요.'
+  if (memberCount <= 1) {
+    return '지금은 나 혼자예요. 초대 코드를 나눠 팀원을 모으면, 팀원이 이 기록의 한 일·날짜·종류·역량 태그를 보고 피드백을 남길 수 있어요. 체크인과 결과물 링크는 보이지 않아요.'
+  }
+  return `${teamName} 팀원이 이 기록의 한 일·날짜·종류·역량 태그를 보고 피드백을 남길 수 있어요. 체크인과 결과물 링크는 보이지 않아요.`
+}
+
 /** 공유 목록 한 쪽의 크기. 서버 상한(50) 안이다. */
 export const SHARE_PAGE_SIZE = 20
 
@@ -138,4 +159,18 @@ export function appendSharePage(
 /** "더 보기"를 보일지: 서버 끝에 닿지 않았고, 서버가 알려 준 전체 개수에 아직 못 미치는 쪽까지만 요청했을 때. */
 export function hasMoreShares(paging: TeamSharePaging, size: number = SHARE_PAGE_SIZE): boolean {
   return !paging.ended && paging.nextPage * size < paging.total
+}
+
+/**
+ * 알림으로 특정 공유 한 줄(experienceId)을 보러 왔을 때, 지금까지 받은 쪽에 그 줄이 없고 아직 받을 쪽이 남았으면 true.
+ * 그러면 화면이 "더 보기"를 누르지 않아도 다음 쪽을 이어서 받아 그 줄까지 찾아간다.
+ */
+export function needsMoreSharesFor(
+  paging: TeamSharePaging,
+  experienceId: number | null | undefined,
+  size: number = SHARE_PAGE_SIZE,
+): boolean {
+  if (experienceId == null) return false
+  if (paging.items.some((s) => s.experienceId === experienceId)) return false
+  return hasMoreShares(paging, size)
 }
