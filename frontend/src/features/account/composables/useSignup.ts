@@ -1,11 +1,12 @@
 import { reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { fieldErrorMap, toApiError } from '@/api/http'
 import { checkLoginId, saveMyProfile, signup } from '@/api/users'
 import { useBlurValidation } from '@/composables/useBlurValidation'
 import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import { useAuthStore } from '@/stores/auth'
 import type { SignupForm } from '@/types/user'
+import { safeRedirect } from '@/utils/redirect'
 import { validateSignup } from '../accountRules'
 import { emptyProfileForm, profileToPayload } from '../profileForm'
 
@@ -15,6 +16,9 @@ import { emptyProfileForm, profileToPayload } from '../profileForm'
  */
 export function useSignup() {
   const router = useRouter()
+  const route = useRoute()
+  // 잠금 화면에서 온 가입이면 가입을 마친 뒤 원래 보려던 화면(같은 사이트 경로만)으로 돌아간다.
+  const returnTo = () => safeRedirect(route.query.redirect)
   const auth = useAuthStore()
 
   const form = reactive<SignupForm>({ loginId: '', password: '', name: '', nickname: '' })
@@ -93,7 +97,11 @@ export function useSignup() {
         form.password = ''
       } catch {
         form.password = ''
-        await router.replace({ path: '/login', query: { registered: '1' } })
+        const back = returnTo()
+        await router.replace({
+          path: '/login',
+          query: back === '/' ? { registered: '1' } : { registered: '1', redirect: back },
+        })
       }
     } catch (error) {
       const result = toApiError(error)
@@ -114,7 +122,7 @@ export function useSignup() {
     formError.value = ''
     try {
       await saveMyProfile(profileToPayload(profile))
-      await router.replace('/')
+      await router.replace(returnTo())
     } catch (error) {
       formError.value = toApiError(error).message
     } finally {
@@ -123,7 +131,7 @@ export function useSignup() {
   }
 
   function skipProfile() {
-    router.replace('/')
+    router.replace(returnTo())
   }
 
   return {
