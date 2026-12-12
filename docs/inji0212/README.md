@@ -121,5 +121,7 @@
 - [WT-03 AI 실호출 점검](changes/2026-12-09-AI-실호출-점검.md) · [측정·정리 제약](troubleshooting/2026-12-09-AI-실호출-측정-정리-제약.md)
 - [자소서 다문항 PR 머지 충돌](troubleshooting/2026-12-12-자소서-다문항-PR-머지-충돌.md)
 - [경험 역량 선택 개선](changes/2026-12-10-경험-역량-선택.md)
+- [메신저 링크 미리보기 (og 정적 태그)](changes/2026-12-12-메신저-링크-미리보기.md)
+- [OWNERSHIP 색인 누락 (Codex P1)](troubleshooting/2026-12-12-OWNERSHIP-색인-누락.md)
 - [자소서 첨삭 v2 머지 충돌](troubleshooting/2026-12-12-자소서-첨삭-v2-머지-충돌.md)
 - [/api/health 응답에 배포 커밋 표시 (QA B-10)](changes/2026-12-12-health-응답에-커밋-표시.md)
