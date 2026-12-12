@@ -62,6 +62,39 @@ class ExperienceApiTest {
         mvc.perform(post("/api/experiences").with(this::csrf).contentType(MediaType.APPLICATION_JSON).content(tooLong))
                 .andExpect(status().isBadRequest());
     }
+    org.springframework.test.web.servlet.ResultActions send(org.springframework.http.HttpMethod method, String path, String body) throws Exception {
+        return mvc.perform(request(method, path).with(this::csrf).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+    @Test void 기간을_저장하고_종료일_없음과_진행_중을_구분하며_잘못된_기간은_400() throws Exception {
+        String period = BODY.replace("\"type\"", "\"endDate\":\"2026-11-20\",\"type\"");
+        long id = json.readTree(send(org.springframework.http.HttpMethod.POST, "/api/experiences", period)
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(get("/api/experiences/{id}", id)).andExpect(jsonPath("$.doneDate").value("2026-11-02"))
+                .andExpect(jsonPath("$.endDate").value("2026-11-20")).andExpect(jsonPath("$.ongoing").value(false));
+        // 종료일 없음: 하루짜리. 종료일이 비고 진행 중도 아니다.
+        long single = create();
+        mvc.perform(get("/api/experiences/{id}", single)).andExpect(jsonPath("$.endDate").doesNotExist())
+                .andExpect(jsonPath("$.ongoing").value(false));
+        // 같은 날이어도 된다
+        send(org.springframework.http.HttpMethod.POST, "/api/experiences", BODY.replace("\"type\"", "\"endDate\":\"2026-11-02\",\"type\"")).andExpect(status().isCreated());
+        // 수정: 진행 중으로 바꾸면 종료일이 지워진다
+        send(org.springframework.http.HttpMethod.PATCH, "/api/experiences/" + id, BODY.replace("\"type\"", "\"ongoing\":true,\"type\""))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ongoing").value(true)).andExpect(jsonPath("$.endDate").doesNotExist());
+        // 종료일이 시작일보다 빠르면 400, 진행 중인데 종료일이 있어도 400
+        send(org.springframework.http.HttpMethod.POST, "/api/experiences", BODY.replace("\"type\"", "\"endDate\":\"2026-11-01\",\"type\""))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PERIOD"));
+        send(org.springframework.http.HttpMethod.PATCH, "/api/experiences/" + id, period.replace("\"type\"", "\"ongoing\":true,\"type\""))
+                .andExpect(status().isBadRequest());
+        // 목록 필터·정렬은 시작일(done_date) 기준 그대로
+        mvc.perform(get("/api/experiences").param("from", "2026-11-02").param("to", "2026-11-02")).andExpect(jsonPath("$.totalElements").value(3));
+    }
+    @Test void 새_경험_종류를_받고_모르는_종류는_400() throws Exception {
+        for (String type : new String[] {"INTERN", "ACTIVITY", "CONTEST", "CERT", "PARTTIME", "OTHER"}) {
+            send(org.springframework.http.HttpMethod.POST, "/api/experiences", BODY.replace("PROJECT", type)).andExpect(status().isCreated());
+            mvc.perform(get("/api/experiences").param("type", type)).andExpect(jsonPath("$.totalElements").value(1));
+        }
+        send(org.springframework.http.HttpMethod.POST, "/api/experiences", BODY.replace("PROJECT", "NOPE")).andExpect(status().isBadRequest());
+    }
     @Test void crud_필터_소유권과_분석_근거() throws Exception {
         long id = create();
         db.update("INSERT INTO checkin (user_id,experience_id,reason,done_date) VALUES (?,?,'OTHER','2026-11-02')", user,id);
