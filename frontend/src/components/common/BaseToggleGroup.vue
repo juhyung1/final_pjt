@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string | number">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useTabIndicator } from '@/composables/useTabIndicator'
 import { cn } from '@/utils/cn'
 import type { Option } from '@/types/common'
@@ -12,8 +12,11 @@ interface Props {
   size?: 'md' | 'sm'
 }
 
-const { size = 'md' } = defineProps<Props>()
+const { size = 'md', options } = defineProps<Props>()
 const model = defineModel<T>({ required: true })
+
+// 고른 칸이 비활성이면 막대가 버튼 바탕 위에 겹쳐 글자 대비가 깨지므로 막대를 숨기고 버튼 자체 바탕(primary-50)을 쓴다.
+const selectedDisabled = computed(() => options.some((o) => o.value === model.value && o.disabled))
 
 // 고른 칸의 바탕은 칸마다 칠하지 않고 막대 하나(useTabIndicator)가 칸 사이를 미끄러진다.
 const root = ref<HTMLElement | null>(null)
@@ -32,6 +35,7 @@ const { style: indicatorStyle, isAnimated } = useTabIndicator(root, () => model.
       :class="
         cn(
           'pointer-events-none absolute top-0 left-0 bg-primary-600',
+          selectedDisabled && 'hidden',
           isAnimated && 'transition-indicator',
         )
       "
@@ -46,7 +50,8 @@ const { style: indicatorStyle, isAnimated } = useTabIndicator(root, () => model.
         cn(
           'cursor-pointer border-0 bg-surface transition-colors duration-base ease-out-soft font-body text-sm leading-normal font-semibold text-ink-soft disabled:cursor-default disabled:opacity-50',
           size === 'sm' ? 'px-3 py-1.75' : 'px-5 py-2.25',
-          model === option.value && 'text-white',
+          model === option.value &&
+            'text-white disabled:bg-primary-50 disabled:font-bold disabled:text-primary-700 disabled:opacity-100',
         )
       "
       :aria-pressed="model === option.value"

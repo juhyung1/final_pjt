@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
+import { FOOTER_PAGES } from '@/views/legal/footerPages'
 
 // 하단: Figma "공통 / 하단 링크". 왼쪽 "© 연도 fitroute", 오른쪽 링크 4개(13px, ink-soft), 위쪽 선 1px.
-// 확인 필요: 서비스 소개·이용약관·개인정보처리방침·문의하기는 화면·경로가 없어 글자만 둔다.
+// 서비스 소개·이용약관·개인정보처리방침은 공개 정적 쪽(views/legal)으로 잇는다.
+// 확인 필요: 문의하기는 팀 메일 주소(유예린이 Gmail 생성 예정)가 정해질 때까지 링크 없이 글자만 둔다.
 // 경험 기록 작성(S-07)·로그인(S-01)·공고(S-19·S-20)는 Figma 에서 12/04 변형("공통 하단 · 12/04 결정 반영", 높이 50,
 // 가운데 정렬 저작권 안내 한 줄)을 쓴다. 라우트 meta.footer 가 'notice' 인 화면이 그렇다.
 const route = useRoute()
 const isNotice = computed(() => route.meta.footer === 'notice')
 const year = new Date().getFullYear()
-const LINKS = ['서비스 소개', '이용약관', '개인정보처리방침', '문의하기']
+const CONTACT_LABEL = '문의하기'
 </script>
 
 <template>
@@ -24,7 +26,15 @@ const LINKS = ['서비스 소개', '이용약관', '개인정보처리방침', '
     <div v-else class="container flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-4">
       <p class="text-label text-ink-soft">© {{ year }} Fitroute</p>
       <ul class="flex flex-wrap gap-4 text-label text-ink-soft">
-        <li v-for="link in LINKS" :key="link">{{ link }}</li>
+        <li v-for="page in FOOTER_PAGES" :key="page.key">
+          <RouterLink
+            :to="{ name: page.routeName }"
+            class="underline underline-offset-2 transition-colors duration-fast ease-out-soft hover:text-primary-600"
+          >
+            {{ page.label }}
+          </RouterLink>
+        </li>
+        <li>{{ CONTACT_LABEL }}</li>
       </ul>
     </div>
   </footer>
