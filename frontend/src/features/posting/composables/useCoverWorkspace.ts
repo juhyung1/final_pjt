@@ -297,15 +297,14 @@ export function useCoverWorkspace(
   }
 
   watch(review, (value) => {
-    const answer = value?.answers[0]
-    if (!aiJobId.value || !answer) return
+    if (!aiJobId.value || !value) return
     // text setter는 결과를 지우므로(편집 무효화) 알림으로 연 결과가 사라지지 않게 입력 칸에 직접 넣는다.
-    questions.value[selected.value]!.text = recoverReviewText(
-      text.value,
-      question.value,
-      answer.question,
-      answer.text,
-    )
+    // 문항마다 저장된 원문을 같은 순서의 입력 칸에 복원한다.
+    value.answers.forEach((answer, i) => {
+      const input = questions.value[i]
+      if (!input) return
+      input.text = recoverReviewText(input.text, input.question, answer.question, answer.text)
+    })
   })
 
   function applySuggestion(suggestion: CoverSuggestion) {
