@@ -23,6 +23,7 @@
       p.visibility = 'PUBLIC'
       <if test="boardType != null">AND p.board_type = #{boardType}</if>
       <if test="jobRoleId != null">AND p.job_role_id = #{jobRoleId}</if>
+      <if test="noJobRole and jobRoleId == null">AND p.job_role_id IS NULL</if>
       <if test="keyword != null">
         <!-- 이스케이프 문자는 MySQL·H2 모두 같은 뜻인 '!' (AdminUserMapper 와 같음). -->
         AND (p.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
