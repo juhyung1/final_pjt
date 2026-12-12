@@ -22,3 +22,14 @@ export function reachedStage(targets: RevealTarget[], vh: number): number {
 export function isRevealed(stage: number, n: number): boolean {
   return stage >= n
 }
+
+/** 카드 기준선(at 기본값). 관찰 경계와 도달 판정이 같은 선을 쓰도록 한곳에 둔다. */
+export const REVEAL_LINE = 0.86
+
+/**
+ * IntersectionObserver rootMargin 의 % 는 root 너비 기준으로 풀릴 수 있어(세로 화면에서 경계가 어긋남),
+ * 뷰포트 높이로 계산한 px 값을 쓴다. 아래쪽을 (1 - 기준선) * vh 만큼 잘라 reachedStage 의 기준선과 맞춘다.
+ */
+export function revealRootMargin(vh: number, line: number = REVEAL_LINE): string {
+  return `0px 0px -${Math.round(vh * (1 - line))}px 0px`
+}
