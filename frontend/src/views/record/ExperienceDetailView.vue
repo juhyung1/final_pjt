@@ -136,7 +136,7 @@ const { returning } = useExperimentReturn(
     <BaseConfirm
       v-model="checkins.deleteOpen.value"
       title="체크인을 삭제할까요?"
-      message="삭제하면 관련 분석을 다시 해야 해요."
+      :message="checkins.deleteMessage.value"
       confirm-label="삭제"
       danger
       :loading="checkins.deleting.value"
@@ -148,7 +148,7 @@ const { returning } = useExperimentReturn(
     <BaseConfirm
       v-model="detail.confirmOpen.value"
       title="이 기록을 지울까요?"
-      message="지운 기록은 되돌릴 수 없고, 관련 분석을 다시 해야 해요."
+      :message="detail.deleteMessage.value"
       confirm-label="삭제"
       danger
       :loading="detail.deleting.value"
