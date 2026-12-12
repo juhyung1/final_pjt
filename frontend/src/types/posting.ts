@@ -59,6 +59,8 @@ export interface RawPosting {
   body?: string | null
   requirements?: RawRequirement[] | null
   matchRate?: number | null
+  /** 출처. 직접 등록은 MANUAL 등, 고용24 가져오기는 WORK24. */
+  source?: string | null
 }
 
 export interface Posting {
@@ -78,6 +80,8 @@ export interface Posting {
   requirements: Requirement[]
   /** 추천순에서만 온다(0~1). 요구 역량이 없는 공고는 null. */
   matchRate: number | null
+  /** 출처 코드(WORK24 = 고용24). 값이 없으면 빈 문자열. */
+  source: string
 }
 
 /** GET /postings 쿼리. 빈 문자열·undefined 는 보내지 않는다. 주소 쿼리에서 읽은 문자열을 그대로 받는다. */

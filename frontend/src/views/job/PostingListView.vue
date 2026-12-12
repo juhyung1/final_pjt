@@ -10,7 +10,6 @@ import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
-import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LivePostingPanel from '@/components/posting/LivePostingPanel.vue'
 import PostingCalendar from '@/components/posting/PostingCalendar.vue'
 import PostingCard from '@/components/posting/PostingCard.vue'
@@ -30,18 +29,10 @@ const list = usePostingList()
 const { auth, isLive, isCalendar, filters, page, hasFilter, keywordInput, roles } = list
 const { items, totalElements, totalPages, loading, loaded, error } = list
 
-const KIND_OPTIONS = [
-  { value: 'posted', label: '등록 공고' },
-  { value: 'live', label: '실시간 공공기관' },
-]
 const VIEW_OPTIONS = [
   { value: 'list', label: '목록으로 보기' },
   { value: 'calendar', label: '달력으로 보기' },
 ]
-const kind = computed({
-  get: () => (isLive.value ? 'live' : 'posted'),
-  set: (value) => list.selectTab(value === 'live'),
-})
 const chips = computed(() => conditionChips(filters.value, roles.value))
 // 모바일: 필터 카드는 접혀 있고 검색줄 옆 "필터 (N)" 버튼으로 연다(N = 검색어를 뺀 적용 조건 수). 데스크톱(lg)은 늘 펼쳐 둔다.
 const isDesktop = useIsDesktop()
@@ -64,11 +55,13 @@ const interestHint = useInterestRoleHint(
     <BasePageHeader
       eyebrow="채용 공고"
       title="공고 검색"
-      description="등록 공고와 공공기관 실시간 공고를 찾아요."
+      description="등록 공고와 고용24 공고를 한 목록에서 찾아요."
     />
-    <BaseToggleGroup v-model="kind" label="공고 종류" :options="KIND_OPTIONS" />
 
-    <LivePostingPanel v-if="isLive" />
+    <template v-if="isLive">
+      <BaseButton variant="secondary" @click="list.selectTab(false)">전체 공고로 돌아가기</BaseButton>
+      <LivePostingPanel />
+    </template>
 
     <template v-else>
       <BaseSegmentedControl
@@ -193,6 +186,11 @@ const interestHint = useInterestRoleHint(
           </template>
         </div>
       </div>
+      <p v-if="!isCalendar" class="text-center text-sm text-ink-soft">
+        공공기관 채용이 궁금하다면
+        <button type="button" class="underline" @click="list.selectTab(true)">실시간 공공기관 공고</button>
+        를 볼 수 있어요.
+      </p>
     </template>
   </div>
 </template>

@@ -55,6 +55,11 @@ app:
     allow-eval-extract: ${AI_ALLOW_EVAL_EXTRACT:false}
     # 서버가 뜰 때 이전 프로세스에서 남은 PENDING·RUNNING 작업을 FAILED(AI_JOB_INTERRUPTED)로 정리한다 (AiJobRecovery)
     recover-on-startup: ${AI_RECOVER_ON_STARTUP:true}
+  # 고용24 채용정보 Open API (하루 한 번 가져오기). 키가 비면 가져오기를 건너뛴다.
+  work24:
+    key: ${API_24_KEY:}
+    base-url: https://www.work24.go.kr/cm/openApi/call/wk/callOpenApiSvcInfo210L01.do
+    keyword: ${API_24_KEYWORD:개발}
   public-data:
     service-key: ${PUBLIC_DATA_SERVICE_KEY:}
     # 재정경제부 공공기관 채용정보 조회서비스 End Point. 키가 아니므로 여기 둔다.

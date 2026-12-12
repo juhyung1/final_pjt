@@ -97,6 +97,7 @@
 | 2026-12-10 | Oracle 무료 VM 공개 배포와 release/deploy 자동 배포 (구현 완료, PR 대기) | Always Free E2.1.Micro(1GB) 한 대에 Caddy·Spring Boot·MySQL을 Compose로 배포하고 HTTPS 외부 접속·저장·재시작 후 유지를 확인. `release/deploy` push 시 Actions가 검증 후 GHCR에 이미지를 올리고 VM 타이머가 3분마다 가져가 백업·교체·헬스체크·롤백하는 pull 배포를 코드·문서로 작성(SSH `/32` 원칙과 1GB 때문에 push·self-hosted runner 제외). Actions 실제 실행·서버 설치는 미검증. 면접용 개념 설명 포함 | [결정](decisions/2026-12-10-release-deploy-자동-배포-설계.md) · [배포 결정](decisions/2026-12-10-무료-운영과-AWS-최종-배포-검증.md) · [구현](changes/2026-12-10-release-deploy-자동-배포-구현.md) · [EC2 배포](changes/2026-12-09-EC2-공개-배포.md) · [트러블슈팅](troubleshooting/2026-12-10-oracle-배포-시행착오.md) · [수치](metrics.md) |
 | 2026-12-12 | 서비스 이름 Fitroute 통일 (D-12) | 화면에 보이는 서비스 이름을 `Fitroute`로 통일(탭 제목·헤더·푸터·챗봇·alt 등 11파일). 식별자·URL 유지. 프론트 검증 통과 | [변경](changes/2026-12-12-서비스-이름-Fitroute-통일.md) |
 | 2026-12-12 | 서비스 이름 통일 Codex 지적 | 변경 색인 링크 경로 오류(P2), Swagger 제목 "핏루트 API" 누락(P3)을 고침 | [트러블슈팅](troubleshooting/2026-12-12-서비스-이름-Codex-지적.md) |
+| 2026-12-12 | 고용24 공고 하루 한 번 가져오기 (QA2) | 매일 06:00 고용24 채용정보를 일반 공고(WORK24)로 저장·갱신, 검색은 탭 없이 한 목록 + 출처 칩. 키 없으면 건너뜀. 실제 응답 확인 필요(키가 서비스 없음 응답) | [변경](changes/2026-12-12-고용24-공고-가져오기.md) · [트러블슈팅](troubleshooting/2026-12-12-고용24-키-서비스-없음.md) |
 
 ## 트러블슈팅
 

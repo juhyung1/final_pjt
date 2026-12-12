@@ -20,8 +20,8 @@ public final class PostingDtos {
 	}
 
 	/** 공고 1건의 기본 칸. */
-	public record PostingRow(long id, String title, String company, long jobRoleId, String jobRoleName,
-			String careerCondition, String sourceUrl, LocalDate publishedAt, LocalDate expiresAt) {
+	public record PostingRow(long id, String title, String company, Long jobRoleId, String jobRoleName,
+			String careerCondition, String sourceUrl, LocalDate publishedAt, LocalDate expiresAt, String provider) {
 	}
 
 	/** 확정된 요구 역량 1개. 기술로 적힌 요구는 competencyId 를 그 기술의 역량으로 채운다. */
@@ -45,12 +45,12 @@ public final class PostingDtos {
 	}
 
 	/** 목록 1건. matchRate(0~1)는 추천순에서만 채우고, 확정된 요구 역량이 없으면 null 이다. */
-	public record PostingItem(long id, String title, String company, long jobRoleId, String jobRoleName,
+	public record PostingItem(long id, String title, String company, Long jobRoleId, String jobRoleName,
 			String careerCondition, String sourceUrl, LocalDate publishedAt, LocalDate expiresAt, boolean expired,
-			List<RequirementItem> requirements, Double matchRate) {
+			List<RequirementItem> requirements, Double matchRate, String source) {
 	}
 
-	public record PostingDetail(long id, String title, String company, long jobRoleId, String jobRoleName,
+	public record PostingDetail(long id, String title, String company, Long jobRoleId, String jobRoleName,
 			String careerCondition, String sourceUrl, LocalDate publishedAt, LocalDate expiresAt, boolean expired,
 			String body, List<RequirementItem> requirements) {
 	}
@@ -62,7 +62,7 @@ public final class PostingDtos {
 	public static PostingItem item(PostingRow p, boolean expired, List<RequirementRow> requirements,
 			Double matchRate) {
 		return new PostingItem(p.id(), p.title(), p.company(), p.jobRoleId(), p.jobRoleName(), p.careerCondition(),
-				p.sourceUrl(), p.publishedAt(), p.expiresAt(), expired, items(requirements), matchRate);
+				p.sourceUrl(), p.publishedAt(), p.expiresAt(), expired, items(requirements), matchRate, p.provider());
 	}
 
 	public static PostingDetail detail(PostingRow p, boolean expired, String body, List<RequirementRow> requirements) {

@@ -1,0 +1,80 @@
+package com.ssafy.jobslab.global.client.work24;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+class Work24ClientTest {
+
+	private static final String BASE = "https://www.work24.go.kr/cm/openApi/call/wk/callOpenApiSvcInfo210L01.do";
+	private static final String SECRET = "secret-key-123";
+
+	private final RestClient.Builder builder = RestClient.builder();
+	private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+
+	private Work24Client client(String key) {
+		return new Work24Client(builder, new Work24Properties(key, BASE, ""));
+	}
+
+	@Test
+	void XML_응답을_공고로_바꾼다() {
+		server.expect(queryParam("callTp", "L")).andExpect(queryParam("startPage", "1"))
+				.andRespond(withSuccess("""
+						<?xml version="1.0" encoding="UTF-8"?>
+						<wantedRoot><total>2</total><wanted><wantedAuthNo>K1</wantedAuthNo><company>가나</company>
+						<title>백엔드 개발자</title><region>서울</region><career>신입</career><regDt>2026-12-01</regDt>
+						<closeDt>2026-12-31</closeDt><wantedInfoUrl>https://work24.go.kr/x</wantedInfoUrl></wanted>
+						<wanted><wantedAuthNo>K2</wantedAuthNo><title>상시</title><closeDt>채용시까지</closeDt></wanted></wantedRoot>
+						""", MediaType.APPLICATION_XML));
+
+		Work24Client.Page page = client(SECRET).fetchPage(1);
+
+		assertThat(page.total()).isEqualTo(2);
+		assertThat(page.items()).hasSize(2);
+		assertThat(page.items().get(0).expiresAt()).isEqualTo(LocalDate.of(2026, 12, 31));
+		assertThat(page.items().get(1).expiresAt()).isNull();
+	}
+
+	@Test
+	void 오류_응답은_예외이고_한_번_다시_시도한다() {
+		String err = "<GO24><error>신청하신 OpenApi 서비스가 존재하지 않습니다</error></GO24>";
+		server.expect(org.springframework.test.web.client.ExpectedCount.times(2),
+				org.springframework.test.web.client.match.MockRestRequestMatchers.anything())
+				.andRespond(withSuccess(err, MediaType.APPLICATION_XML));
+
+		assertThatThrownBy(() -> client(SECRET).fetchPage(1)).isInstanceOf(Work24Exception.class);
+		server.verify();
+	}
+
+	@Test
+	void 서버_오류_메시지에_키가_없다() {
+		server.expect(org.springframework.test.web.client.ExpectedCount.times(2),
+				org.springframework.test.web.client.match.MockRestRequestMatchers.anything())
+				.andRespond(withServerError());
+
+		assertThatThrownBy(() -> client(SECRET).fetchPage(1)).isInstanceOf(Work24Exception.class)
+				.message().doesNotContain(SECRET);
+	}
+
+	@Test
+	void 키가_없으면_설정되지_않은_것이다() {
+		assertThat(client("").isConfigured()).isFalse();
+	}
+
+	@Test
+	void 날짜_형식() {
+		assertThat(Work24Client.date("20261231")).isEqualTo(LocalDate.of(2026, 12, 31));
+		assertThat(Work24Client.date("26-12-31")).isEqualTo(LocalDate.of(2026, 12, 31));
+		assertThat(Work24Client.date("채용시까지")).isNull();
+	}
+
+}

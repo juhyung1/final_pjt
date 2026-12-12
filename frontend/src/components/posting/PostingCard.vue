@@ -56,6 +56,8 @@ const LABEL_TONES = {
   >
     <div class="flex items-center gap-2">
       <span class="text-label font-semibold text-ink-soft">{{ posting.company }}</span>
+      <BaseChip tone="strong" v-if="posting.source === 'WORK24'">고용24</BaseChip>
+      <BaseChip v-else>등록 공고</BaseChip>
       <BaseChip v-if="posting.jobRoleName">{{ posting.jobRoleName }}</BaseChip>
       <BaseChip v-if="matchText" tone="strong">{{ matchText }}</BaseChip>
       <DeadlineBadge class="ml-auto" :end-date="posting.expiresAt" :expired="posting.expired" />
