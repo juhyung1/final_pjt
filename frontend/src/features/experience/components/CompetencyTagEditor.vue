@@ -86,9 +86,9 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
 <template>
   <fieldset class="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">
     <legend class="mb-2.5 flex items-baseline gap-2 p-0 text-label font-semibold text-ink">
-      역량 태그<span class="font-bold text-coral-500" aria-hidden="true">*</span>
+      역량 태그
       <span class="text-xs font-normal text-ink-muted"
-        >1개 이상 골라 주세요 · 고른 태그마다 참여 수준도 골라야 저장돼요</span
+        >없어도 저장할 수 있어요 · 고른 태그마다 참여 수준은 골라야 해요</span
       >
     </legend>
 
@@ -116,7 +116,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       </BaseButton>
     </div>
     <p v-if="props.experienceId === null" class="text-xs text-ink-muted">
-      AI 역량 추천은 저장한 기록에서 받을 수 있어요. 먼저 저장해 주세요.
+      역량 태그 없이 먼저 저장해도 돼요. 저장한 기록의 수정 화면에서 AI 역량 추천을 받을 수 있어요.
     </p>
     <p v-else class="text-xs text-ink-muted">
       저장된 기록의 종류와 한 일을 바탕으로 추천해요. 고친 내용은 저장한 뒤에 반영돼요.

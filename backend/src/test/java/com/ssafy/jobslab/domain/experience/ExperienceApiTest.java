@@ -157,9 +157,16 @@ class ExperienceApiTest {
         org.assertj.core.api.Assertions.assertThat(stored(outOfRange)).isEqualTo("STALE");
     }
     @Test void 유효하지_않은_태그는_저장하지_않는다() throws Exception {
-        for (String tags : new String[]{"[]", "[{\"competencyId\":1,\"level\":3}]", "[{\"competencyId\":999999,\"level\":1}]", "[{\"competencyId\":1,\"level\":1},{\"competencyId\":1,\"level\":2}]"}) {
+        for (String tags : new String[]{"null", "[{\"competencyId\":1,\"level\":3}]", "[{\"competencyId\":999999,\"level\":1}]", "[{\"competencyId\":1,\"level\":1},{\"competencyId\":1,\"level\":2}]"}) {
             String body = "{\"doneDate\":\"2026-11-02\",\"type\":\"PROJECT\",\"task\":\"API\",\"competencies\":" + tags + "}";
             mvc.perform(post("/api/experiences").with(this::csrf).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest());
         }
+    }
+    @Test void 역량_태그_없이도_경험을_저장한다() throws Exception {
+        String body = "{\"doneDate\":\"2026-11-02\",\"type\":\"PROJECT\",\"task\":\"API\",\"competencies\":[]}";
+        String res = mvc.perform(post("/api/experiences").with(this::csrf).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long id = json.readTree(res).get("id").asLong();
+        mvc.perform(get("/api/experiences/{id}", id)).andExpect(status().isOk()).andExpect(jsonPath("$.competencies.length()").value(0));
     }
 }

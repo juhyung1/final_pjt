@@ -209,8 +209,10 @@ export function useExperienceForm(onInvalid: () => void) {
   }
 
   // 저장하고 S-08 로 옮기는 동안에도 :id 가 바뀌어 보이므로, 이 화면의 라우트일 때만 불러온다.
+  // 쿼리만 바뀐 경우(AI 작업 id 를 주소에 남기거나 지울 때)는 다시 불러오지 않는다. 배열을 돌려주면 쿼리가 바뀔 때도 새 배열이라 감시가 돌아
+  // 폼이 loading 으로 내려갔다 올라오고 그 안의 AI 추천 상태(실패 안내·추천 칩)가 사라진다. 그래서 원시 문자열 하나로 비교한다.
   watch(
-    () => [route.name, route.params.id],
+    () => `${String(route.name ?? '')}/${String(route.params.id ?? '')}`,
     () => {
       if (route.name === 'ExperienceNew' || route.name === 'ExperienceEdit') init()
     },

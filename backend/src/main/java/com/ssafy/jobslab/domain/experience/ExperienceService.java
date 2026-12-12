@@ -24,7 +24,7 @@ import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 public class ExperienceService {
     public record TagInput(@NotNull @Positive Long competencyId, @NotNull @Min(1) @Max(2) Integer level) {}
     public record Request(@NotNull LocalDate doneDate, @NotBlank String type, @NotBlank String task,
-            @Size(max = 2048) String outputLink, @NotEmpty List<@NotNull @Valid TagInput> competencies,
+            @Size(max = 2048) String outputLink, @NotNull List<@NotNull @Valid TagInput> competencies,
             @Size(max = 100) String title, LocalDate endDate, Boolean ongoing) {
         public Request(LocalDate doneDate, String type, String task, String outputLink, List<TagInput> competencies, String title) {
             this(doneDate, type, task, outputLink, competencies, title, null, null);
