@@ -55,7 +55,7 @@ const rows = computed(() =>
           채택됨
         </span>
       </div>
-      <p class="mt-2 wrap-anywhere whitespace-pre-wrap">{{ item.body }}</p>
+      <p class="mt-2 text-prose wrap-anywhere whitespace-pre-wrap">{{ item.body }}</p>
       <div v-if="actions.canDelete || actions.canAdopt" class="mt-2 flex flex-wrap gap-2">
         <BaseButton
           v-if="actions.canAdopt && !item.adopted"

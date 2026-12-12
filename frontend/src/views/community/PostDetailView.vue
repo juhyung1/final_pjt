@@ -52,7 +52,7 @@ watch(detail.id, () => (liveCount.value = null))
 
       <BaseCard as="article">
         <!-- 줄바꿈을 그대로 보인다. 본문은 글자로만 그리므로(v-html 아님) 스크립트가 실행되지 않는다. -->
-        <p class="text-body-md leading-relaxed wrap-anywhere whitespace-pre-wrap text-ink">
+        <p class="text-body-md text-prose wrap-anywhere whitespace-pre-wrap text-ink">
           {{ post.body }}
         </p>
       </BaseCard>
