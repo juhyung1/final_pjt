@@ -9,8 +9,9 @@
 
 | 날짜 | 작업 | 요약 | 기록 |
 |---|---|---|---|
+| 2026-12-12 | QA2 홈·토스트·체크인 문구 | 홈 인사 버튼 둘 제거, 경험 기록하기 문구, 5 매우, 토스트 왼쪽 아래 | [변경](changes/2026-12-12-QA2-홈-토스트-문구-수정.md) |
 | 2026-12-12 | 비회원 `GET /api/auth/me` 200 | 비회원이 401 대신 200 + 빈 본문을 받게 바꿈(회의 D-20). Security·CSRF 흐름은 그대로. 백엔드 1250건 중 기존 실패 2건(AdminUserApiTest)만 실패, 프론트 907건 통과 | [변경](changes/2026-12-12-비회원-auth-me-200.md) |
-| 2026-12-12 | QA D-31 서버 시작 시 DB 변경 검사 | `SchemaDriftCheck`가 `backend/migrations`를 기준으로 information_schema를 읽기 전용 비교해 없는 표·칸과 `schema_migrations` 미기록 파일을 WARN으로만 알린다(시작은 막지 않음) | [변경](changes/2026-12-12-서버-시작-시-DB-변경-검사.md) · [트러블슈팅](troubleshooting/2026-12-12-DB-변경-검사-Codex-지적.md) |
+| 2026-12-12 | QA D-31 서버 시작 시 DB 변경 검사 | `SchemaDriftCheck`가 `backend/migrations`를 기준으로 information_schema를 읽기 전용 비교해 없는 표·칸·인덱스와 `schema_migrations` 미기록 파일을 WARN으로만 알린다(시작은 막지 않음) | [변경](changes/2026-12-12-서버-시작-시-DB-변경-검사.md) · [트러블슈팅](troubleshooting/2026-12-12-DB-변경-검사-Codex-지적.md) |
 | 2026-12-01 | W1-01b DB 스키마와 첫 Mapper | ERD v1.3의 필수 테이블 32개를 루트 `schema.sql`에 통합하고 빈 DB에 수동 적용한다. MySQL 8.4.11 빈 DB에서 테이블 32개·직무 4건, 통합 테스트 6건 통과 | [변경](changes/2026-12-01-db-스키마와-첫-mapper.md) · [트러블슈팅](troubleshooting/2026-12-01-mysql-h2-스키마-차이.md) |
 | 2026-12-04 | WD-01 JL11 팀 테이블 4개 | `team`·`team_member`·`team_share`·`peer_feedback`을 `schema.sql`과 운영 마이그레이션에 추가. 경험 삭제와 탈퇴가 FK로 막히지 않게 삭제 순서를 고침(남의 경험에 쓴 피드백·내가 만든 팀은 보존). API·화면은 유예린 후속. 전체 테스트 428건 통과(건너뜀 2) | [변경](changes/2026-12-04-JL11-팀-테이블.md) |
 | 2026-12-05 | WD-01 JL15·JL16 테이블 3개와 공유 공개 경로 | `share_link`·`oauth_account`·`evidence_link`를 `schema.sql`과 운영 마이그레이션에 추가. 탈퇴·경험 삭제가 FK로 막히지 않게 삭제 순서를 고치고, `GET /api/shared/*`만 비로그인으로 열었다(한 단계 와일드카드). 전체 테스트 480건 통과(건너뜀 2) | [변경](changes/2026-12-05-JL15-JL16-테이블.md) |
@@ -129,6 +130,7 @@
 - [OWNERSHIP 색인 누락 (Codex P1)](troubleshooting/2026-12-12-OWNERSHIP-색인-누락.md)
 - [자소서 첨삭 v2 머지 충돌](troubleshooting/2026-12-12-자소서-첨삭-v2-머지-충돌.md)
 - [푸터 정적 페이지와 수집 항목 (QA, D-7·D-11)](changes/2026-12-12-푸터-정적-페이지와-수집-항목.md)
+- [AI 역량 추천 태그 없이 받기 (QA2, 팀 결정 10번)](changes/2026-12-12-AI-역량-추천-태그-없이-받기.md)
 - [가독성: 줄 간격·글 폭·문단 간격 토큰 (QA2 6번)](changes/2026-12-12-가독성-글줄-간격.md)
 - [수집 항목 댓글 보존 표기 (PR #554)](troubleshooting/2026-12-12-수집-항목-댓글-보존-표기.md)
 - [/api/health 응답에 배포 커밋 표시 (QA B-10)](changes/2026-12-12-health-응답에-커밋-표시.md)

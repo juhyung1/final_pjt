@@ -70,7 +70,6 @@ const featured = computed(
           :nickname="auth.user?.nickname ?? ''"
           :date-label="extras.dateLabel"
           :first-visit="firstVisit"
-          :checkin-to="checkinTo"
         />
         <HomeNoticeBand v-if="hasNotices" :notices="home.notices" />
         <div class="flex flex-col gap-4 lg:flex-row">

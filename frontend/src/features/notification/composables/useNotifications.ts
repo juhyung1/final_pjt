@@ -2,9 +2,11 @@ import { computed, ref } from 'vue'
 import {
   fetchNotifications,
   fetchUnreadCount,
+  markAiJobSeen,
   markAllNotificationsRead,
   markNotificationRead,
 } from '@/api/notifications'
+import { sendSeenWithRetry } from '@/utils/aiSeen'
 import { notificationTarget } from '../notificationView'
 import { createRequestGuard } from '../requestGuard'
 import type { NotificationItem } from '../types/notification'
@@ -55,9 +57,12 @@ async function refresh(announce = false) {
 }
 
 function announceNewAiResult(content: NotificationItem[], knownIds: Set<number>) {
+  // 읽음으로 저장된 알림(화면이 이미 결과를 받은 작업)은 토스트로 또 알리지 않는다. 다른 작업의 안 읽은 알림은 그대로 알린다.
   const fresh = content.find(
     (item) =>
-      !knownIds.has(item.id) && (item.type === 'AI_JOB_SUCCEEDED' || item.type === 'AI_JOB_FAILED'),
+      !knownIds.has(item.id) &&
+      !item.readAt &&
+      (item.type === 'AI_JOB_SUCCEEDED' || item.type === 'AI_JOB_FAILED'),
   )
   if (!fresh) return
   const { showToast } = useToast()
@@ -146,9 +151,31 @@ function resetNotifications() {
   hasError.value = false
 }
 
-/** AI 작업이 끝난 직후 호출한다(useAiJob). 로그인 상태가 아니면 아무 일도 하지 않는다. */
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
+ * AI 작업이 끝난 직후 호출한다(useAiJob). 로그인 상태가 아니면 아무 일도 하지 않는다.
+ * 새 AI 알림을 벨과 토스트에 바로 반영한다.
+ */
 export function announceAiJobFinished() {
   void refresh(true)
+}
+
+/**
+ * 이 화면이 서버가 알려 준 AI 작업의 최종 결과(성공·실패)를 받았을 때 호출한다.
+ * 서버에 "결과를 봤다"고 알리면 서버가 그 작업의 알림을 읽음으로 하거나 읽음 상태로 저장한다(알림 생성과의 순서는 서버가 푼다).
+ * 그 뒤에 알림을 다시 읽어, 이 작업의 알림은 벨 배지·토스트로 또 뜨지 않고 다른 작업의 안 읽은 알림만 알린다.
+ * 신호를 못 보내도(통신 오류) 알림을 다시 읽는 것까지는 한다: 그때는 평소처럼 안 읽은 알림으로 보인다.
+ */
+export async function announceAiJobSeen(jobId: number, finishedAt?: string | null) {
+  const generation = guard.current()
+  await sendSeenWithRetry(
+    () => markAiJobSeen(jobId, finishedAt),
+    wait,
+    () => guard.isCurrent(generation),
+  )
+  if (!guard.isCurrent(generation)) return
+  await refresh(true)
 }
 
 export function useNotifications() {
