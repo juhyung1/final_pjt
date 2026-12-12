@@ -81,3 +81,18 @@ export function coverResultLimit(
   const limit = Number(raw)
   return Number.isInteger(limit) && limit >= MIN_LIMIT && limit <= MAX_LIMIT ? limit : null
 }
+
+/** 알림 결과의 각 문항을 같은 순서로 복원한다. 첨삭 결과에는 작성한 원문이 없다. */
+export function coverResultQuestions(
+  result:
+    | { answers?: { question?: string | null; limit?: number | string | null }[] | null }
+    | null
+    | undefined,
+  fallback: number,
+) {
+  return (result?.answers ?? []).slice(0, 3).map((answer) => ({
+    question: answer.question ?? '',
+    limit: coverResultLimit({ answers: [answer] }) ?? fallback,
+    text: '',
+  }))
+}

@@ -6,6 +6,7 @@ import {
   coverErrorMessage,
   applyCoverSuggestion,
   draftAnswerText,
+  MAX_QUESTIONS,
   FEATURES,
   normalizeCoverDraft,
   normalizeCoverReview,
@@ -22,17 +23,24 @@ import { coverKeySalt } from '@/utils/aiRequestKey'
 import { draftKey } from '@/utils/draft'
 import { requirementTerms } from '@/utils/highlightTerms'
 import { experienceTitle } from '@/utils/experienceTitle'
+import { mayReplaceQuestions } from '../coverQuestionSafety'
 import {
   coverDraftAction,
   coverJobKind,
   coverResultLimit,
   coverResultQuestion,
+  coverResultQuestions,
   coverTryOrder,
   shouldResetCoverInputs,
   type CoverJobKind,
 } from '../aiJobEntry'
 import type { HelperRef } from '@/types/posting'
-import type { CoverSuggestion, RawCoverDraft, RawCoverReview } from '@/types/cover'
+import type {
+  CoverQuestionInput,
+  CoverSuggestion,
+  RawCoverDraft,
+  RawCoverReview,
+} from '@/types/cover'
 
 /** S-35(Figma 프레임 이름은 S-32)는 문항 하나·글자 수 1000자가 기본이다. 알림으로 연 작업 결과에 제한이 있으면 그 값을 쓴다(서버는 문항 1~3개·100~2000자를 받는다). */
 export const COVER_LIMIT = 1000
@@ -56,9 +64,28 @@ export function useCoverWorkspace(
   onOpened: (kind: CoverJobKind) => void = () => {},
 ) {
   const route = useRoute()
-  const question = ref('')
-  const limit = ref(COVER_LIMIT)
-  const text = ref('')
+  const questions = ref<CoverQuestionInput[]>([{ question: '', limit: COVER_LIMIT, text: '' }])
+  const selected = ref(0)
+  const question = computed({
+    get: () => questions.value[selected.value]?.question ?? '',
+    set: (v: string) => {
+      questions.value[selected.value]!.question = v
+      if (reviewJob.status.value === 'succeeded') reviewJob.discard()
+    },
+  })
+  const limit = computed({
+    get: () => Number(questions.value[selected.value]?.limit ?? COVER_LIMIT),
+    set: (v: number) => {
+      questions.value[selected.value]!.limit = v
+    },
+  })
+  const text = computed({
+    get: () => questions.value[selected.value]?.text ?? '',
+    set: (v: string) => {
+      questions.value[selected.value]!.text = v
+      if (reviewJob.status.value === 'succeeded') reviewJob.discard()
+    },
+  })
   const formError = ref('')
   const choices = ref<HelperRef[]>([])
   const excluded = ref<number[]>([])
@@ -72,6 +99,7 @@ export function useCoverWorkspace(
     limit: number
     text: string
     excluded: number[]
+    questions?: CoverQuestionInput[]
   }>({
     key: () =>
       auth.user === null || aiJobId.value !== ''
@@ -82,11 +110,19 @@ export function useCoverWorkspace(
       limit: limit.value,
       text: text.value,
       excluded: [...excluded.value],
+      questions: questions.value.map((q) => ({ ...q })),
     }),
     apply: (value) => {
-      question.value = value.question
-      limit.value = value.limit
-      text.value = value.text
+      questions.value = value.questions?.length
+        ? value.questions.slice(0, MAX_QUESTIONS)
+        : [
+            {
+              question: value.question ?? '',
+              limit: value.limit ?? COVER_LIMIT,
+              text: value.text ?? '',
+            },
+          ]
+      selected.value = 0
       excluded.value = [...value.excluded]
     },
     guard: false,
@@ -96,6 +132,7 @@ export function useCoverWorkspace(
   const reviewJob = useAiJob<RawCoverReview>()
   const draftBusy = computed(() => ['pending', 'running'].includes(draftJob.status.value))
   const reviewBusy = computed(() => ['pending', 'running'].includes(reviewJob.status.value))
+  let draftInputSnapshot: string | null = null
 
   // 알림이 가리킨 작업을 읽는다. 탭이 가리키는 쪽부터 시도하고, 종류가 다르면 다른 쪽으로 읽는다.
   let openSeq = 0
@@ -143,7 +180,9 @@ export function useCoverWorkspace(
     openSeq++
     draftJob.discard()
     reviewJob.discard()
-    text.value = ''
+    draftInputSnapshot = null
+    questions.value = [{ question: '', limit: COVER_LIMIT, text: '' }]
+    selected.value = 0
     draftState.start()
   })
   // 같은 화면에서 다른 알림을 눌러 작업이 바뀌면 이전 작업의 결과와 입력(문항·내 글)을 비운 뒤 새 작업을 읽는다.
@@ -157,10 +196,10 @@ export function useCoverWorkspace(
     openSeq++
     draftJob.discard()
     reviewJob.discard()
+    draftInputSnapshot = null
     if (shouldResetCoverInputs(previous, next)) {
-      question.value = ''
-      limit.value = COVER_LIMIT
-      text.value = ''
+      questions.value = [{ question: '', limit: COVER_LIMIT, text: '' }]
+      selected.value = 0
       formError.value = ''
       copied.value = ''
     }
@@ -177,27 +216,52 @@ export function useCoverWorkspace(
   // 초안이 새로 오면 가운데 글을 그 글로 바꾼다(내가 고치고 있던 글은 새 초안으로 덮인다).
   // 앞 글에 받은 첨삭(건수·지적 카드)은 새 글에 대한 확인이 아니므로 함께 비운다.
   watch(draft, (value) => {
-    const answer = value?.answers[0]
-    if (!answer) return
-    text.value = draftAnswerText(answer)
-    reviewJob.discard()
+    if (value?.answers.length) {
+      if (!mayReplaceQuestions(draftInputSnapshot, questions.value)) {
+        formError.value =
+          '초안을 기다리는 동안 입력이 바뀌어 기존 글을 유지했어요. 새 초안은 반영하지 않았어요.'
+        draftInputSnapshot = null
+        return
+      }
+      draftInputSnapshot = null
+      reviewJob.discard()
+      questions.value = value.answers.map((answer) => ({
+        question: answer.question,
+        limit: answer.limit || COVER_LIMIT,
+        text: draftAnswerText(answer),
+      }))
+      selected.value = 0
+    }
   })
   // 알림으로 연 작업이 끝나면 결과에 담긴 문항과 글자 수 제한을 입력 칸에 채운다(결과에 제한이 없으면 기본값).
   // 직접 요청할 때는 문항이 이미 있어서 건드리지 않는다.
   watch(
     () => draftJob.result.value ?? reviewJob.result.value,
     (result) => {
-      if (question.value.trim()) return
-      question.value = coverResultQuestion(result)
-      limit.value = coverResultLimit(result) ?? COVER_LIMIT
+      // 결과가 비워질 때(문항 바꿈·다시 받기)는 쓰던 글을 건드리지 않는다.
+      if (!result) return
+      if (questions.value.some((q) => q.question.trim())) return
+      const answers = coverResultQuestions(result, COVER_LIMIT)
+      questions.value = answers.length
+        ? answers
+        : [
+            {
+              question: coverResultQuestion(result),
+              limit: coverResultLimit(result) ?? COVER_LIMIT,
+              text: '',
+            },
+          ]
+      selected.value = 0
     },
   )
   const hasUngrounded = computed(
-    () => draft.value?.answers[0]?.paragraphs.some((p) => !p.grounded) ?? false,
+    () => draft.value?.answers[selected.value]?.paragraphs.some((p) => !p.grounded) ?? false,
   )
   // 경험 기록에 없는데 초안에 쓴 공고 기술 이름(문단 순서, 중복 없이). 근거 안내 문구 옆에 보인다.
   const unsupportedSkills = computed(() => [
-    ...new Set(draft.value?.answers[0]?.paragraphs.flatMap((p) => p.unsupportedSkills) ?? []),
+    ...new Set(
+      draft.value?.answers[selected.value]?.paragraphs.flatMap((p) => p.unsupportedSkills) ?? [],
+    ),
   ])
   // 굵게 할 이름: AI 가 문단에 연결한 요구 역량과 첨삭이 짚은 빠진 역량(화면이 이미 가진 값만 쓴다).
   const resultTerms = computed(() =>
@@ -206,8 +270,31 @@ export function useCoverWorkspace(
       ...(review.value?.missing ?? []),
     ]),
   )
-  const claims = computed(() => review.value?.answers[0]?.claims ?? [])
-  const suggestions = computed(() => review.value?.answers[0]?.suggestions ?? [])
+  const claims = computed(() => review.value?.answers[selected.value]?.claims ?? [])
+  const suggestions = computed(() => review.value?.answers[selected.value]?.suggestions ?? [])
+
+  function addQuestion() {
+    if (questions.value.length >= MAX_QUESTIONS) return
+    reviewJob.discard()
+    questions.value.push({ question: '', limit: COVER_LIMIT, text: '' })
+    selected.value = questions.value.length - 1
+  }
+
+  function removeQuestion(index: number) {
+    if (questions.value.length <= 1) return
+    const removed = questions.value[index]
+    if (
+      removed &&
+      (removed.question.trim() || removed.text.trim()) &&
+      !window.confirm('이 문항과 작성한 글을 삭제할까요?')
+    )
+      return
+    questions.value.splice(index, 1)
+    if (selected.value > index) selected.value--
+    selected.value = Math.min(selected.value, questions.value.length - 1)
+    draftJob.discard()
+    reviewJob.discard()
+  }
 
   watch(review, (value) => {
     const answer = value?.answers[0]
@@ -245,19 +332,28 @@ export function useCoverWorkspace(
   }
 
   function start(review: boolean, fresh: boolean) {
-    const questions = [
-      { question: question.value, limit: limit.value, text: review ? text.value : '' },
-    ]
+    const input = questions.value
+    if (input.some((q) => !q.question.trim())) {
+      formError.value = '추가한 문항을 모두 입력하거나 빈 문항을 삭제해 주세요.'
+      return
+    }
     const kept = choices.value.map((c) => c.id).filter((id) => !excluded.value.includes(id))
     formError.value =
-      validateQuestions(questions, review) ||
+      validateQuestions(input, review) ||
       validateExperienceChoice(choices.value.length, kept.length, review)
     if (formError.value) return
-    const body = toRequestQuestions(questions, review)
+    if (
+      !review &&
+      input.some((q) => q.text.trim()) &&
+      !window.confirm('초안을 만들면 모든 문항의 작성한 글이 새 초안으로 바뀝니다. 계속할까요?')
+    )
+      return
+    const body = toRequestQuestions(input, review)
     const feature = review ? FEATURES.review : FEATURES.draft
     const job = review ? reviewJob : draftJob
     const picked = excluded.value.length ? { experienceIds: kept } : {}
     const salt = coverKeySalt(excluded.value, fresh, Date.now())
+    if (!review) draftInputSnapshot = JSON.stringify(questions.value)
     job.start(
       feature,
       { postingId: Number(postingId.value), questions: body, ...picked },
@@ -288,6 +384,10 @@ export function useCoverWorkspace(
   onBeforeUnmount(() => clearTimeout(copyTimer))
 
   return {
+    questions,
+    selected,
+    addQuestion,
+    removeQuestion,
     question,
     limit,
     text,
