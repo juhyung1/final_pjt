@@ -46,9 +46,19 @@
     SELECT id FROM users WHERE id = #{userId} AND status = 'ACTIVE' FOR UPDATE
   </select>
 
-  <!-- 공고 추출(운영자 도구)은 하루 한도에 세지 않는다 -->
+  <!--
+    하루 한도에 세는 작업 수. 공고 추출(운영자 도구)은 세지 않는다.
+    서버·AI 연결 오류로 FAILED 가 된 작업도 세지 않는다: 마지막 호출 기록(ai_call_log)의 코드가 exemptCodes 에 있을 때.
+    exemptCodes 는 AiJobService.QUOTA_EXEMPT_ERROR_CODES 이고, 코드를 바꾸면 거기를 고친다.
+    AI_INVALID_OUTPUT:상세 는 목록에 없어서(토큰을 썼으므로) 계속 센다. 호출 기록이 없는 FAILED(경험 삭제로 기록이 지워진 작업)도 센다.
+    PENDING·RUNNING·SUCCEEDED 는 항상 센다. 기록이 없으면 서브쿼리가 NULL 이라 빈 문자열로 바꿔 NOT 이 NULL 이 되지 않게 한다.
+  -->
   <select id="countJobsSince" resultType="long">
-    SELECT COUNT(*) FROM ai_job WHERE owner_id = #{ownerId} AND created_at &gt;= #{since} AND feature &lt;&gt; 'EXTRACT'
+    SELECT COUNT(*) FROM ai_job j
+    WHERE j.owner_id = #{ownerId} AND j.created_at &gt;= #{since} AND j.feature &lt;&gt; 'EXTRACT'
+      AND NOT (j.status = 'FAILED' AND COALESCE(
+        (SELECT c.validation_error FROM ai_call_log c WHERE c.ai_job_id = j.id ORDER BY c.id DESC LIMIT 1), '')
+        IN <foreach collection="exemptCodes" item="code" open="(" separator="," close=")">#{code}</foreach>)
   </select>
 
   <update id="changeStatus">

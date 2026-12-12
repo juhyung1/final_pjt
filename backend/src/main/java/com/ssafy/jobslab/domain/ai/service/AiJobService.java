@@ -44,6 +44,15 @@ import tools.jackson.databind.ObjectMapper;
 public class AiJobService {
 
 	static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+	/**
+	 * 하루 한도에서 빼는 실패 코드(서버·AI 연결 오류). 사용자 책임이 아니고 토큰을 거의 쓰지 않는다.
+	 * AI_INVALID_OUTPUT 은 AI 가 실제로 답해 토큰을 썼으므로 뺄 수 없다(빼면 비용이 한도 없이 나간다).
+	 * 그 밖의 실패(분석·공고·경험이 지워짐 등)는 사용자 데이터 때문이라 센다.
+	 * SQL 은 AiJobMapper.xml 의 countJobsSince.
+	 */
+	static final List<String> QUOTA_EXEMPT_ERROR_CODES = List.of("AI_UNAVAILABLE", "AI_NOT_CONFIGURED", "AI_BUSY",
+			AiJobRecovery.ERROR_CODE, "AI_JOB_FAILED");
 	static final int MAX_KEY_LENGTH = 200;
 
 	private final AiJobMapper aiJobMapper;
@@ -398,7 +407,8 @@ public class AiJobService {
 		if (aiJobMapper.lockUser(userId) == null) {
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
 		}
-		long today = aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay());
+		long today = aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay(),
+				QUOTA_EXEMPT_ERROR_CODES);
 		if (today >= properties.dailyLimit()) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMITED",
 					rateLimitMessage(properties.dailyLimit()));
