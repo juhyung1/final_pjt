@@ -5,14 +5,9 @@ import type { TourStep } from './tourLogic'
 export const PAGE_TOURS: Record<string, TourStep[]> = {
   Home: [
     {
-      selector: '[data-tour="home-actions"]',
-      title: '오늘 할 일은 여기서 시작해요',
-      body: '경험 기록하기로 한 일을 남기고, 체크인 시작으로 지금 마음을 짧게 남겨요.',
-    },
-    {
       selector: '[data-tour="home-analysis"]',
       title: '내 직무 분석',
-      body: '쌓인 기록으로 나와 가까운 직무를 보여 줘요. 자세히 보기에서 근거와 직무 비교로 이어져요.',
+      body: '쌓인 기록으로 나와 가까운 직무를 보여 줘요. 경험 기록하기로 한 일을 남기고, 자세히 보기에서 근거와 직무 비교로 이어져요.',
     },
     {
       selector: '[data-tour="home-checkin"]',
