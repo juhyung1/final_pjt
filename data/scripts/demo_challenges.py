@@ -32,6 +32,7 @@ import getpass
 import http.cookiejar
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -143,13 +144,24 @@ def plan(existing, demo, keep_qa):
     return to_delete, to_create, skipped
 
 
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
 def check_period(start, end):
+    """서버(@DateTimeFormat ISO.DATE)와 같은 YYYY-MM-DD 만 받는다.
+
+    Python 3.11 의 fromisoformat 은 20261215 같은 형식도 받아서, 형식을 먼저 본다.
+    --apply 는 지우기를 먼저 하므로, 서버가 거절할 날짜는 지우기 전에 멈춰야 한다.
+    """
+    if not (ISO_DATE.fullmatch(start or "") and ISO_DATE.fullmatch(end or "")):
+        raise Fail("--start·--end 는 YYYY-MM-DD 로 주세요.")
     try:
         s, e = date.fromisoformat(start), date.fromisoformat(end)
     except ValueError:
         raise Fail("--start·--end 는 YYYY-MM-DD 로 주세요.")
     if e < s:
         raise Fail("종료일은 시작일과 같거나 뒤여야 해요.")
+    return s.isoformat(), e.isoformat()
 
 
 def main(argv=None):
@@ -163,7 +175,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     try:
-        check_period(a.start, a.end)
+        a.start, a.end = check_period(a.start, a.end)
         password = read_password()
         client = Client(a.base_url)
         try:
