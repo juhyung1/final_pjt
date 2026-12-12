@@ -70,7 +70,7 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
       <BaseButton variant="ghost" :to="{ name: 'Team' }">내 팀 보기</BaseButton>
     </BasePageHeader>
 
-    <BaseStickyBar :class="isFilterOpen && 'max-lg:static'">
+    <BaseStickyBar :class="isFilterOpen && 'max-lg:static'" data-tour="experience-filter">
       <BaseButton
         class="lg:hidden"
         variant="secondary"
@@ -133,6 +133,7 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
           <ul
             v-if="items.length"
             :key="listKey"
+            data-tour="experience-list"
             :class="
               cn(
                 'flex flex-col gap-3 transition-opacity duration-fast ease-out-soft',
