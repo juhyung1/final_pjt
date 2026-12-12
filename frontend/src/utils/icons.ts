@@ -35,6 +35,7 @@ export type IconName =
   | 'check'
   | 'monitor'
   | 'arrow-up'
+  | 'lock'
 
 const p = (d: string): IconShape => ({ kind: 'path', d })
 
@@ -198,5 +199,14 @@ export const ICONS: Record<IconName, IconDef> = {
     size: 20,
     strokeWidth: 1.75,
     shapes: [p('M10 16V4'), p('M4.5 9.5L10 4L15.5 9.5')],
+  },
+  lock: {
+    size: 24,
+    strokeWidth: 1.75,
+    shapes: [
+      p('M6 11H18C18.55 11 19 11.45 19 12V19C19 19.55 18.55 20 18 20H6C5.45 20 5 19.55 5 19V12C5 11.45 5.45 11 6 11Z'),
+      p('M8 11V8C8 5.79 9.79 4 12 4C14.21 4 16 5.79 16 8V11'),
+      p('M12 14.5V16.5'),
+    ],
   },
 }
