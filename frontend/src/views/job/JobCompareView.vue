@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { COMPARE_SOURCE_NOTE } from '@/api/jobCompare'
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
@@ -95,7 +96,10 @@ function openChip(picked: CompareChip) {
       <p class="text-body-md text-ink-soft">
         받은 내용의 모양이 달라 화면에 그리지 못했어요. 다시 받기를 눌러 한 번 더 시도해 주세요.
       </p>
-      <div><BaseButton variant="secondary" @click="request(true)">다시 받기</BaseButton></div>
+      <div>
+        <BaseButton variant="secondary" @click="request(true)">다시 받기</BaseButton>
+        <AiQuotaNotice class="mt-2 block" />
+      </div>
     </BaseCard>
 
     <template v-else-if="compare">
@@ -129,6 +133,7 @@ function openChip(picked: CompareChip) {
             {{ formatMonthDayTime(ai.finishedAt.value) }} 생성 ·
           </template>
           다시 받으면 오늘 AI 횟수를 1회 써요.
+          <AiQuotaNotice />
         </p>
         <BaseButton variant="secondary" :disabled="isBusy" @click="request(true)">
           다시 받기

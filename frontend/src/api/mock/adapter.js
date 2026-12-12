@@ -12,6 +12,7 @@ import { handleExperimentRequest, registerProposalJob, retroCoachingResult } fro
 import { handleJobRoleRequest } from './jobRoles'
 import {
   checkJobCompareRequest,
+  mockAiQuota,
   jobCompareResult,
   jobComparePair,
   registerCompareJob,
@@ -240,6 +241,12 @@ function handle(config) {
     user: sessionUser,
   })
   if (followResult) return respond(config, followResult.status, followResult.data)
+
+  // 오늘 남은 AI 횟수. 하루 사용량은 직무 비교 한도 검사와 같은 값(jobs.size)을 쓴다.
+  if (method === 'get' && url === '/ai-jobs/quota') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    return respond(config, 200, mockAiQuota(jobs.size))
+  }
 
   if (method === 'post' && url === '/ai-jobs') {
     const key = config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key']
