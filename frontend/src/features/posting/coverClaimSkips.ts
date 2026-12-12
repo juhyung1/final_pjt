@@ -18,3 +18,15 @@ export function skipClaim<T>(state: ClaimSkips<T>, items: readonly T[], index: n
   const current = skippedIndexes(state, items)
   return { source: items, indexes: current.includes(index) ? current : [...current, index] }
 }
+
+/** 문항마다 목록이 다르므로 목록별 기록을 모두 보관하는 묶음. 다른 문항으로 갔다 와도 넘긴 카드가 되살아나지 않는다. */
+export type ClaimSkipSet<T = unknown> = readonly ClaimSkips<T>[]
+
+export function skippedIn<T>(set: ClaimSkipSet<T>, items: readonly T[]): number[] {
+  return set.find((state) => state.source === items)?.indexes ?? []
+}
+
+export function skipIn<T>(set: ClaimSkipSet<T>, items: readonly T[], index: number): ClaimSkipSet<T> {
+  const next = skipClaim(set.find((state) => state.source === items) ?? NO_SKIPS, items, index)
+  return [...set.filter((state) => state.source !== items), next]
+}

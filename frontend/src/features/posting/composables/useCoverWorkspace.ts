@@ -231,6 +231,8 @@ export function useCoverWorkspace(
   watch(
     () => draftJob.result.value ?? reviewJob.result.value,
     (result) => {
+      // 결과가 비워질 때(문항 바꿈·다시 받기)는 쓰던 글을 건드리지 않는다.
+      if (!result) return
       if (questions.value.some((q) => q.question.trim())) return
       const answers = coverResultQuestions(result, COVER_LIMIT)
       questions.value = answers.length
