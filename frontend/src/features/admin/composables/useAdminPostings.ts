@@ -32,6 +32,7 @@ function blankForm(): AdminPostingForm {
     body: '',
     publishedAt: '',
     expiresAt: '',
+    alwaysOpen: false,
     evalSplit: 'NONE',
   }
 }
@@ -49,12 +50,13 @@ function toPayload(form: AdminPostingForm): AdminPostingPayload {
     sourceUrl: textOrNull(form.sourceUrl),
     body: textOrNull(form.body),
     publishedAt: textOrNull(form.publishedAt),
-    expiresAt: textOrNull(form.expiresAt),
+    expiresAt: form.alwaysOpen ? null : textOrNull(form.expiresAt),
+    alwaysOpen: form.alwaysOpen,
     evalSplit: textOrNull(form.evalSplit),
   }
 }
 
-// 상세 응답을 입력칸 값으로. 비어 있는 선택 칸은 빈 문자열, 공고 구분은 미지정으로 채운다.
+// 상세 응답을 입력칸 값으로. 비어 있는 선택 칸은 빈 문자열, 공고 구분은 미지정으로 채운다. 마감일이 없는 공고는 상시 채용으로 연다.
 function toForm(data: AdminPosting): AdminPostingForm {
   return {
     title: data.title,
@@ -65,6 +67,7 @@ function toForm(data: AdminPosting): AdminPostingForm {
     body: data.body ?? '',
     publishedAt: data.publishedAt ?? '',
     expiresAt: data.expiresAt ?? '',
+    alwaysOpen: data.expiresAt == null,
     evalSplit: data.evalSplit ?? 'NONE',
   }
 }
@@ -96,7 +99,9 @@ export function useAdminPostings() {
     () => ({ ...form }),
     (after, before) => {
       const changed = changedFields(before, after)
-      if (changed.includes('publishedAt')) changed.push('expiresAt')
+      // 상시 채용을 켜면 마감일 칸을 비운다(비우면 이 감시자가 한 번 더 돌아 마감일 오류를 정리한다).
+      if (after.alwaysOpen && after.expiresAt) form.expiresAt = ''
+      if (changed.includes('publishedAt') || changed.includes('alwaysOpen')) changed.push('expiresAt')
       if (!changed.length) return
       const next = refreshShownErrors(errors.value, validateAdminPostingForm(after), changed)
       if (next !== errors.value) errors.value = next

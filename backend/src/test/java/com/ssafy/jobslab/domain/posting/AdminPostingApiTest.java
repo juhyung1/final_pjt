@@ -17,6 +17,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -38,13 +39,16 @@ class AdminPostingApiTest {
 			request.setCookies(token); request.addHeader("X-XSRF-TOKEN", token.getValue()); return request;
 		} catch (Exception e) { throw new IllegalStateException(e); }
 	}
+	/** 필수 칸을 모두 채운 등록 본문의 앞부분(중괄호 제외). 마감일은 상시 채용으로 비운다. */
+	static final String REQUIRED = "\"title\":\"공고\",\"company\":\"회사\",\"jobRoleId\":1,\"body\":\"본문\",\"sourceUrl\":\"https://a.co/x\",\"alwaysOpen\":true";
 	long posting() {
 		db.update("INSERT INTO job_posting (provider,title,company,job_role_id,career_condition,body) VALUES ('MANUAL','제목','회사',1,'ANY','본문')");
+		db.update("UPDATE job_posting SET source_url='https://example.com/jobs/1', expires_at='2099-12-31' WHERE id=(SELECT MAX(id) FROM (SELECT id FROM job_posting) t)");
 		return db.queryForObject("SELECT MAX(id) FROM job_posting", Long.class);
 	}
 	@Test void 생성_부분수정_삭제_및_입력검증() throws Exception {
 		mvc.perform(post("/api/admin/postings").with(this::csrf).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"title\":\"공고\",\"company\":\"회사\",\"jobRoleId\":1,\"evalSplit\":\"TUNE\",\"body\":\"원문\"}"))
+				.content("{\"title\":\"공고\",\"company\":\"회사\",\"jobRoleId\":1,\"evalSplit\":\"TUNE\",\"body\":\"원문\",\"sourceUrl\":\"https://a.co/x\",\"expiresAt\":\"2099-01-01\"}"))
 				.andExpect(status().isCreated()).andExpect(jsonPath("$.careerCondition").value("ANY"));
 		long id = db.queryForObject("SELECT MAX(id) FROM job_posting", Long.class);
 		mvc.perform(patch("/api/admin/postings/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON)
@@ -62,15 +66,15 @@ class AdminPostingApiTest {
 		// 생략·null·빈 문자열(화면 "미지정" 옛 값)은 NONE. eval_split 은 NOT NULL 기본 'NONE' (12/03 W0-08b)
 		for (String body : new String[] { "", ",\"evalSplit\":null", ",\"evalSplit\":\"\"", ",\"evalSplit\":\"NONE\"" }) {
 			mvc.perform(post("/api/admin/postings").with(this::csrf).contentType(MediaType.APPLICATION_JSON)
-					.content("{\"title\":\"공고\",\"company\":\"회사\",\"jobRoleId\":1" + body + "}"))
+					.content("{" + REQUIRED + body + "}"))
 					.andExpect(status().isCreated()).andExpect(jsonPath("$.evalSplit").value("NONE"));
 			assertThat(split(db.queryForObject("SELECT MAX(id) FROM job_posting", Long.class))).isEqualTo("NONE");
 		}
 		mvc.perform(post("/api/admin/postings").with(this::csrf).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"title\":\"공고\",\"company\":\"회사\",\"jobRoleId\":1,\"evalSplit\":\"none\"}"))
+				.content("{" + REQUIRED + ",\"evalSplit\":\"none\"}"))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_POSTING"));
 		mvc.perform(post("/api/admin/postings").with(this::csrf).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"title\":\"공고\",\"company\":\"회사\",\"jobRoleId\":1,\"evalSplit\":\"TEST\"}"))
+				.content("{" + REQUIRED + ",\"evalSplit\":\"TEST\"}"))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_POSTING"));
 	}
 	@Test void 부분수정에서_공고_구분을_생략하면_그대로_두고_null이면_NONE() throws Exception {
@@ -105,5 +109,68 @@ class AdminPostingApiTest {
 		mvc.perform(patch("/api/admin/postings/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"변경\"}"))
 				.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("POSTING_EXTRACT_RUNNING"));
 		mvc.perform(get("/api/admin/postings").with(user("member").roles("USER"))).andExpect(status().isForbidden());
+	}
+	ResultActions create(String json) throws Exception {
+		return mvc.perform(post("/api/admin/postings").with(this::csrf).contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+	ResultActions patchJson(long id, String json) throws Exception {
+		return mvc.perform(patch("/api/admin/postings/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+	@Test void 본문_원문링크_마감일을_비우면_칸_이름과_함께_400() throws Exception {
+		String base = "\"title\":\"공고\",\"company\":\"회사\",\"jobRoleId\":1,";
+		create("{" + base + "\"sourceUrl\":\"https://a.co/x\",\"expiresAt\":\"2099-01-01\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_POSTING")).andExpect(jsonPath("$.fieldErrors[0].field").value("body"));
+		create("{" + base + "\"body\":\"   \",\"sourceUrl\":\"https://a.co/x\",\"expiresAt\":\"2099-01-01\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("body"));
+		create("{" + base + "\"body\":\"본문\",\"expiresAt\":\"2099-01-01\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("sourceUrl"));
+		create("{" + base + "\"body\":\"본문\",\"sourceUrl\":\"ftp://a.co\",\"expiresAt\":\"2099-01-01\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("sourceUrl"));
+		create("{" + base + "\"body\":\"본문\",\"sourceUrl\":\"https://a.co/x\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("expiresAt"));
+		create("{" + base + "\"body\":\"본문\",\"sourceUrl\":\"https://a.co/x\",\"alwaysOpen\":false}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("expiresAt"));
+		// 빈 요청은 필수 칸 오류를 한 번에 모두 돌려준다
+		create("{\"jobRoleId\":1}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors.length()").value(5));
+		assertThat(db.queryForObject("SELECT COUNT(*) FROM job_posting", Long.class)).isZero();
+	}
+	@Test void 상시_채용은_마감일_없이_저장되고_expires_at이_NULL이다() throws Exception {
+		create("{" + REQUIRED + "}").andExpect(status().isCreated()).andExpect(jsonPath("$.expiresAt").doesNotExist());
+		long id = db.queryForObject("SELECT MAX(id) FROM job_posting", Long.class);
+		assertThat(db.queryForObject("SELECT expires_at FROM job_posting WHERE id=?", java.sql.Date.class, id)).isNull();
+		create("{" + REQUIRED + ",\"expiresAt\":null}").andExpect(status().isCreated());
+	}
+	@Test void 상시_채용에_마감일을_같이_보내면_400() throws Exception {
+		create("{" + REQUIRED + ",\"expiresAt\":\"2099-01-01\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("expiresAt"));
+		create("{" + REQUIRED + ",\"alwaysOpen\":\"yes\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("alwaysOpen"));
+	}
+	@Test void 게시일은_선택이고_마감일이_게시일보다_빠르면_400() throws Exception {
+		String base = "{\"title\":\"공고\",\"company\":\"회사\",\"jobRoleId\":1,\"body\":\"본문\",\"sourceUrl\":\"https://a.co/x\",";
+		create(base + "\"expiresAt\":\"2099-01-01\"}").andExpect(status().isCreated()).andExpect(jsonPath("$.publishedAt").doesNotExist());
+		create(base + "\"publishedAt\":\"2099-01-02\",\"expiresAt\":\"2099-01-01\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("expiresAt"));
+		create(base + "\"publishedAt\":\"2099-01-01\",\"expiresAt\":\"2099-01-01\"}").andExpect(status().isCreated());
+	}
+	@Test void 수정에서도_같은_규칙이고_보내지_않은_칸은_기존_값으로_판단한다() throws Exception {
+		long id = posting(); // 본문·원문 링크 있음, 마감일 2099-12-31
+		patchJson(id, "{\"body\":\"  \"}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("body"));
+		patchJson(id, "{\"sourceUrl\":null}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("sourceUrl"));
+		patchJson(id, "{\"expiresAt\":null}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("expiresAt"));
+		patchJson(id, "{\"alwaysOpen\":true,\"expiresAt\":\"2099-01-01\"}").andExpect(status().isBadRequest());
+		patchJson(id, "{\"title\":\"새 제목\"}").andExpect(status().isOk()).andExpect(jsonPath("$.expiresAt").value("2099-12-31"));
+		patchJson(id, "{\"alwaysOpen\":true}").andExpect(status().isOk()).andExpect(jsonPath("$.expiresAt").doesNotExist());
+		// 마감일이 없는(상시) 공고는 마감일 칸을 보내지 않는 수정을 그대로 받는다
+		patchJson(id, "{\"title\":\"또 새 제목\"}").andExpect(status().isOk());
+		patchJson(id, "{\"alwaysOpen\":false}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("expiresAt"));
+		patchJson(id, "{\"alwaysOpen\":false,\"expiresAt\":\"2099-05-05\"}").andExpect(status().isOk()).andExpect(jsonPath("$.expiresAt").value("2099-05-05"));
+	}
+	@Test void 본문이나_원문링크가_빈_옛_공고는_수정할_때_채워야_한다() throws Exception {
+		db.update("INSERT INTO job_posting (provider,title,company,job_role_id,career_condition) VALUES ('MANUAL','옛 공고','회사',1,'ANY')");
+		long id = db.queryForObject("SELECT MAX(id) FROM job_posting", Long.class);
+		patchJson(id, "{\"title\":\"고침\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors.length()").value(2));
+		patchJson(id, "{\"body\":\"본문\",\"sourceUrl\":\"https://a.co/x\"}").andExpect(status().isOk());
 	}
 }

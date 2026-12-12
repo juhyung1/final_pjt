@@ -41,6 +41,38 @@ const postingItem = (p) => ({
   extractStatus: p.extractStatus,
 })
 
+// 서버 AdminPostingService.validate 와 같은 필수 칸 규칙: 본문·원문 링크 필수, 마감일은 상시 채용(alwaysOpen)이 아니면 필수, 게시일은 선택.
+function postingFieldErrors(posting, alwaysOpen) {
+  const errors = []
+  const add = (field, reason) => errors.push({ field, reason })
+  if (!String(posting.title ?? '').trim()) add('title', '제목을 입력해 주세요.')
+  if (!String(posting.company ?? '').trim()) add('company', '회사를 입력해 주세요.')
+  if (!posting.jobRoleId) add('jobRoleId', '직무를 골라 주세요.')
+  if (!String(posting.body ?? '').trim()) add('body', '본문을 입력해 주세요.')
+  const url = String(posting.sourceUrl ?? '').trim()
+  if (!url) add('sourceUrl', '원문 링크를 입력해 주세요.')
+  else if (!/^https?:\/\/[^\s/]+/i.test(url)) add('sourceUrl', '올바른 공고 원문 URL을 입력해 주세요.')
+  if (!posting.expiresAt && !alwaysOpen) add('expiresAt', '마감일을 입력하거나 상시 채용을 선택해 주세요.')
+  else if (posting.publishedAt && posting.expiresAt && posting.expiresAt < posting.publishedAt)
+    add('expiresAt', '마감일은 게시일보다 빠를 수 없어요.')
+  return errors.length
+    ? {
+        status: 400,
+        data: { code: 'INVALID_POSTING', message: '표시된 칸을 확인해 주세요.', fieldErrors: errors, requestId: 'mock' },
+      }
+    : null
+}
+
+// 요청 본문을 저장 모양으로: alwaysOpen 은 저장하지 않고(expiresAt null 이 상시 채용), 상시 채용이면 마감일을 비운다.
+function postingFromBody(base, body) {
+  const { alwaysOpen, ...rest } = body
+  const merged = { ...base, ...rest }
+  const open = alwaysOpen === true
+  if (open && rest.expiresAt) return { conflict: true }
+  if (open) merged.expiresAt = null
+  return { merged, open: open || (alwaysOpen === undefined && base.expiresAt == null && !('expiresAt' in rest)) }
+}
+
 const requirements = [
   [1, '백엔드 신입 개발자', '(주)모노랩', 'RESTful API 설계 및 개발 경험이 있으신 분', 'REST API 설계', 'Spring', 'REQUIRED'],
   [1, '백엔드 신입 개발자', '(주)모노랩', 'Docker 기반 배포 경험이 있으면 좋아요', '컨테이너 배포', 'Docker', 'PREFERRED'],
@@ -87,8 +119,13 @@ export function handleAdminRequest({ method, url, params = {}, body, isAdmin, lo
   if (url === '/admin/postings') {
     if (method === 'get') return { status: 200, data: page(postings.map(postingItem), params) }
     if (method === 'post') {
+      const { merged, open, conflict } = postingFromBody({}, body)
+      const invalid = conflict
+        ? error(400, 'INVALID_POSTING', '상시 채용이면 마감일을 비워 주세요.')
+        : postingFieldErrors(merged, open)
+      if (invalid) return invalid
       const p = {
-        ...body,
+        ...merged,
         id: nextPostingId++,
         jobRoleName: ROLE_NAMES[body.jobRoleId] ?? '',
         extractStatus: null,
@@ -103,9 +140,13 @@ export function handleAdminRequest({ method, url, params = {}, body, isAdmin, lo
     if (index < 0) return error(404, 'POSTING_NOT_FOUND', '공고를 찾을 수 없어요.')
     if (method === 'get') return { status: 200, data: postings[index] }
     if (method === 'patch') {
+      const { merged, open, conflict } = postingFromBody(postings[index], body)
+      const invalid = conflict
+        ? error(400, 'INVALID_POSTING', '상시 채용이면 마감일을 비워 주세요.')
+        : postingFieldErrors(merged, open)
+      if (invalid) return invalid
       postings[index] = {
-        ...postings[index],
-        ...body,
+        ...merged,
         jobRoleName: ROLE_NAMES[body.jobRoleId] ?? postings[index].jobRoleName,
       }
       return { status: 200, data: postings[index] }

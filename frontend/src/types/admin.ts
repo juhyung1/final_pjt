@@ -49,10 +49,12 @@ export interface AdminPostingForm {
   body: string
   publishedAt: string
   expiresAt: string
+  /** 상시 채용(마감일 없음). 체크하면 마감일 칸이 비고 서버에는 expiresAt null + alwaysOpen true 로 보낸다. */
+  alwaysOpen: boolean
   evalSplit: string
 }
 
-/** POST·PATCH /admin/postings 본문. 빈 입력은 null 로 보낸다(서버가 검증한다). */
+/** POST·PATCH /admin/postings 본문. 빈 입력은 null 로 보낸다(서버가 검증한다). 상시 채용이면 alwaysOpen true·expiresAt null. */
 export interface AdminPostingPayload {
   title: string | null
   company: string | null
@@ -62,6 +64,7 @@ export interface AdminPostingPayload {
   body: string | null
   publishedAt: string | null
   expiresAt: string | null
+  alwaysOpen: boolean
   evalSplit: string | null
 }
 
