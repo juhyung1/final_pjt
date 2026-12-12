@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseClampText from '@/components/common/BaseClampText.vue'
 import BaseHighlightText from '@/components/common/BaseHighlightText.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
@@ -12,12 +13,14 @@ import MyApplicationPanel from '@/components/posting/MyApplicationPanel.vue'
 import PostingActions from '@/components/posting/PostingActions.vue'
 import PostingAiHelper from '@/components/posting/PostingAiHelper.vue'
 import PostingHeader from '@/components/posting/PostingHeader.vue'
+import PostingTabBar, { type PostingTabItem } from '@/components/posting/PostingTabBar.vue'
 import PostingRequirements from '@/components/posting/PostingRequirements.vue'
 import ScrapModal from '@/components/posting/ScrapModal.vue'
 import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { usePostingDetail } from '@/features/posting/composables/usePostingDetail'
 import { useScrapForm } from '@/features/posting/composables/useScrapForm'
+import { cn } from '@/utils/cn'
 import { requirementTerms } from '@/utils/highlightTerms'
 
 // S-20 공고 상세(왼쪽 본문 + 오른쪽 360 사이드). 공개 화면이라 비회원도 본다.
@@ -27,6 +30,14 @@ const detail = usePostingDetail()
 const { id, posting, loading, error } = detail
 const scrap = useScrapForm(posting, id)
 const { auth } = scrap
+// 탭(점진적 공개): 한 번에 한 구역만 보여 긴 세로 페이지를 줄인다. 데이터·API 는 그대로다.
+// 'manage' 탭(내 공고 관리·AI 도우미)은 사이드가 따로 보이지 않는 좁은 화면에서만 탭으로 나온다.
+const TABS: PostingTabItem[] = [
+  { value: 'body', label: '상세 요강' },
+  { value: 'requirements', label: '요구 역량' },
+  { value: 'manage', label: '내 공고·AI 도우미', mobileOnly: true },
+]
+const tab = ref('body')
 // 본문에서 굵게 할 이름: 이 공고의 요구 역량 이름(기술명·역량명).
 const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ?? []))
 const subtitle = computed(() =>
@@ -69,26 +80,53 @@ const subtitle = computed(() =>
             </p>
           </div>
 
-          <BaseCard v-if="posting.body" title="주요 업무" padding="lg">
-            <BaseClampText
-              class="text-sm leading-relaxed break-words text-ink"
-              :text="posting.body"
-              preserve-lines
-            >
-              <BaseHighlightText :text="posting.body" :terms="bodyTerms" />
-            </BaseClampText>
-          </BaseCard>
+          <PostingTabBar v-model="tab" :tabs="TABS" id-prefix="posting" />
 
-          <PostingRequirements
-            :groups="detail.groups.value"
-            :has-requirements="detail.hasRequirements.value"
-            :company="posting.company"
-            :collected-at="posting.publishedAt"
-          />
+          <div
+            id="posting-panel-body"
+            role="tabpanel"
+            aria-labelledby="posting-tab-body"
+            tabindex="0"
+            :class="tab === 'body' ? '' : tab === 'manage' ? 'max-lg:hidden' : 'hidden'"
+          >
+            <BaseCard v-if="posting.body" title="주요 업무" padding="lg">
+              <BaseClampText
+                class="text-sm leading-relaxed break-words text-ink"
+                :text="posting.body"
+                preserve-lines
+              >
+                <BaseHighlightText :text="posting.body" :terms="bodyTerms" />
+              </BaseClampText>
+            </BaseCard>
+            <BaseEmpty v-else message="등록된 상세 요강이 없어요. 원문 보기에서 확인해 주세요." />
+          </div>
+
+          <div
+            id="posting-panel-requirements"
+            role="tabpanel"
+            aria-labelledby="posting-tab-requirements"
+            tabindex="0"
+            :class="tab === 'requirements' ? '' : 'hidden'"
+          >
+            <PostingRequirements
+              :groups="detail.groups.value"
+              :has-requirements="detail.hasRequirements.value"
+              :company="posting.company"
+              :collected-at="posting.publishedAt"
+            />
+          </div>
         </div>
 
         <aside
-          class="flex w-full min-w-0 flex-col gap-6 lg:w-90 lg:shrink-0"
+          id="posting-panel-manage"
+          role="tabpanel"
+          aria-labelledby="posting-tab-manage"
+          :class="
+            cn(
+              'flex w-full min-w-0 flex-col gap-6 lg:w-90 lg:shrink-0',
+              tab === 'manage' ? '' : 'max-lg:hidden',
+            )
+          "
           aria-label="공고 도우미"
         >
           <MyApplicationPanel

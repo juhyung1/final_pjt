@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import { nextTabIndex } from '@/utils/tabKeys'
+import { cn } from '@/utils/cn'
+
+// S-20 공고 상세 탭 줄: 상단바 아래에 붙고(sticky), 좁은 화면에서는 가로로 스크롤한다.
+// role=tablist/tab, 좌우 화살표·Home·End 로 이동하고 포커스된 탭이 곧 선택된다(자동 활성).
+export interface PostingTabItem {
+  value: string
+  label: string
+  /** 넓은 화면(lg)에서 숨길 탭: 사이드가 따로 보이는 항목 */
+  mobileOnly?: boolean
+}
+interface Props {
+  tabs: PostingTabItem[]
+  modelValue: string
+  idPrefix: string
+}
+const { tabs, modelValue, idPrefix } = defineProps<Props>()
+const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
+
+function onKeydown(event: KeyboardEvent, index: number) {
+  const next = nextTabIndex(event.key, index, tabs.length)
+  if (next === null) return
+  event.preventDefault()
+  emit('update:modelValue', tabs[next].value)
+  document.getElementById(`${idPrefix}-tab-${tabs[next].value}`)?.focus()
+}
+</script>
+
+<template>
+  <div class="sticky top-header z-header -mx-1 bg-bg px-1 pt-1">
+    <div
+      class="flex gap-1 overflow-x-auto border-b border-line"
+      role="tablist"
+      aria-label="공고 상세 구역"
+    >
+      <button
+        v-for="(item, index) in tabs"
+        :id="`${idPrefix}-tab-${item.value}`"
+        :key="item.value"
+        type="button"
+        role="tab"
+        :aria-selected="modelValue === item.value"
+        :aria-controls="`${idPrefix}-panel-${item.value}`"
+        :tabindex="modelValue === item.value ? 0 : -1"
+        :class="
+          cn(
+            'shrink-0 border-b-2 px-4 py-2.5 font-component text-md whitespace-nowrap',
+            modelValue === item.value
+              ? 'border-primary-600 font-semibold text-primary-700'
+              : 'border-transparent text-ink-soft',
+            item.mobileOnly && 'lg:hidden',
+          )
+        "
+        @click="emit('update:modelValue', item.value)"
+        @keydown="onKeydown($event, index)"
+      >
+        {{ item.label }}
+      </button>
+    </div>
+  </div>
+</template>
