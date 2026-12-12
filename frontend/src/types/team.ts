@@ -87,7 +87,13 @@ export type FeedbackAuthor = PostAuthorInfo
 /** 서버 TeamDtos.FeedbackItem. */
 export interface RawFeedback {
   id: number
-  author?: { id?: number | null; nickname?: string | null; withdrawn?: boolean } | null
+  author?: {
+    id?: number | null
+    nickname?: string | null
+    withdrawn?: boolean
+    /** 작성자가 이 피드백이 쓰인 팀을 나갔는지. 옛 서버는 보내지 않는다(없으면 false). */
+    left?: boolean
+  } | null
   body?: string | null
   adopted?: boolean
   createdAt?: string | null
@@ -97,6 +103,8 @@ export interface RawFeedback {
 export interface Feedback {
   id: number
   author: FeedbackAuthor
+  /** 작성자가 이 피드백의 팀을 나가 지금은 팀원이 아니다 → 닉네임 옆에 "(나간 팀원)". 탈퇴한 사용자는 false(탈퇴로 표시). */
+  authorLeft: boolean
   body: string
   adopted: boolean
   createdAt: string | null

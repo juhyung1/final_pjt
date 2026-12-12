@@ -150,7 +150,7 @@ public class FeedbackService {
 	}
 
 	private static FeedbackItem item(long viewerId, FeedbackRow r) {
-		return new FeedbackItem(r.id(), FeedbackAuthor.of(r.authorId(), r.authorNickname(), r.authorStatus()), r.body(),
+		return new FeedbackItem(r.id(), FeedbackAuthor.of(r.authorId(), r.authorNickname(), r.authorStatus(), r.authorLeft()), r.body(),
 				r.adopted(), r.createdAt(), r.authorId() == viewerId);
 	}
 
