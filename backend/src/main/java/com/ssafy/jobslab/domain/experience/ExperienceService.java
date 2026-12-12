@@ -4,6 +4,7 @@ import java.net.URI;
 import java.sql.PreparedStatement;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -19,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
+import com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos.CheckinDeletionImpact;
+import com.ssafy.jobslab.domain.challenge.mapper.ChallengeMapper;
 
 @Service
 public class ExperienceService {
@@ -41,11 +44,15 @@ public class ExperienceService {
     public record Experience(long id, LocalDate doneDate, LocalDate endDate, boolean ongoing, String type, String task, String outputLink, String title,
             int revision, LocalDateTime createdAt, LocalDateTime updatedAt, List<Tag> competencies, List<Checkin> checkins) {}
 
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final Set<String> TYPES = Set.of("CLASS", "ASSIGNMENT", "PROJECT", "SELF",
             "INTERN", "ACTIVITY", "CONTEST", "CERT", "PARTTIME", "OTHER");
     private final JdbcTemplate db;
     private final AnalysisInputLock inputLock;
-    public ExperienceService(JdbcTemplate db, AnalysisInputLock inputLock) { this.db = db; this.inputLock = inputLock; }
+    private final ChallengeMapper challengeMapper;
+    public ExperienceService(JdbcTemplate db, AnalysisInputLock inputLock, ChallengeMapper challengeMapper) {
+        this.db = db; this.inputLock = inputLock; this.challengeMapper = challengeMapper;
+    }
 
     @Transactional
     public long create(long userId, Request request) {
@@ -110,6 +117,23 @@ public class ExperienceService {
         markStale(userId, oldDate);
         markStale(userId, request.doneDate());
         return get(userId, id);
+    }
+
+    /** 경험을 지울 때 함께 사라질 챌린지 인증 수와, 그 인증이 걸린 챌린지 수(중복 없음). */
+    public record DeletionImpact(int challengeCertificationCount, int challengeCount) {}
+
+    /**
+     * 경험을 지우면 그 경험의 체크인이 지워져, 체크인으로 한 챌린지 인증이 달성도에서 빠진다(인증 행은 남지만 읽을 때 다시 확인한다).
+     * 그래서 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(JOINED)이고 지워지지 않은 챌린지의 유효 인증.
+     * 유효 여부는 달성도와 같은 조건(ChallengeMapper.validCertification)을 그대로 쓴다. 인증 날짜 기준이 바뀌어도(QA D-6) 따로 고칠 곳이 없다.
+     * 실험 인증은 경험을 지워도 그대로라 세지 않는다.
+     */
+    @Transactional(readOnly = true)
+    public DeletionImpact deletionImpact(long userId, long id) {
+        Integer owned = db.queryForObject("SELECT COUNT(*) FROM experience WHERE id = ? AND user_id = ?", Integer.class, id, userId);
+        if (owned == null || owned == 0) throw notFound();
+        CheckinDeletionImpact impact = challengeMapper.countCheckinDeletionImpact(userId, id, null, LocalDate.now(SEOUL));
+        return new DeletionImpact(impact.certificationCount(), impact.challengeCount());
     }
 
     @Transactional

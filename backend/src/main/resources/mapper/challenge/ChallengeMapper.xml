@@ -38,6 +38,23 @@
      WHERE ct.participation_id = p.id AND <include refid="validCertification"/>)
   </sql>
 
+  <!--
+    체크인을 지우면 달성도에서 함께 빠질 인증(QA D-30). 경험 삭제는 그 경험의 체크인 전부, 체크인 삭제는 하나다.
+    달성도(achievedCount)와 같은 조건(validCertification)으로 센다. 참여 중(JOINED)이고 지워지지 않은 챌린지만 센다.
+    실험 인증은 경험·체크인을 지워도 그대로라 세지 않는다.
+  -->
+  <select id="countCheckinDeletionImpact" flushCache="true" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$CheckinDeletionImpact">
+    SELECT COUNT(*) AS certification_count, COUNT(DISTINCT pp.challenge_id) AS challenge_count
+    FROM certification ct
+      JOIN participation pp ON pp.id = ct.participation_id AND pp.user_id = #{userId} AND pp.status = 'JOINED'
+      JOIN challenge ch ON ch.id = pp.challenge_id AND ch.deleted = FALSE
+      <include refid="certificationJoins"/>
+    WHERE ct.activity_type = 'CHECKIN' AND ck.user_id = #{userId}
+      <if test="experienceId != null">AND ck.experience_id = #{experienceId}</if>
+      <if test="checkinId != null">AND ck.id = #{checkinId}</if>
+      AND <include refid="validCertification"/>
+  </select>
+
   <select id="findChallenges" resultType="com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos$ChallengeRow">
     <include refid="challengeSelect"/>
     WHERE c.deleted = FALSE
