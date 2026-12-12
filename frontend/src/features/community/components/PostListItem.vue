@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { NO_ROLE_LABEL } from '@/api/posts'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { monthDayOf } from '@/utils/shortDate'
 import PostAuthor from '@/components/community/PostAuthor.vue'
@@ -32,7 +33,7 @@ const detailTo = computed(() => ({ name: 'PostDetail', params: { id: post.id } }
     </RouterLink>
     <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 md:contents">
       <PostAuthor :author="post.author" :class="['min-w-0', POST_COLUMN.author]" />
-      <span :class="POST_COLUMN.job">{{ post.jobRoleName }}</span>
+      <span :class="POST_COLUMN.job">{{ post.jobRoleName || NO_ROLE_LABEL }}</span>
       <span :class="POST_COLUMN.comment" :aria-label="`댓글 ${post.commentCount}개`">
         <span class="md:hidden">댓글 </span>{{ post.commentCount }}
       </span>
