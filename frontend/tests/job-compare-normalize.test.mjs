@@ -138,11 +138,11 @@ test('같은 제목의 칩은 한 카드에서 먼저 온 것 하나로 합치�
 })
 
 test('근거 창 부제에는 출처가 들어가고, 결과 출처 한 줄과 빈 기준선 이유 문구가 있다', () => {
-  assert.match(evidenceSourceLabel('NCS'), /한국고용정보원 NCS \(공공데이터포털\)/)
+  assert.match(evidenceSourceLabel('NCS'), /한국산업인력공단 NCS \(공공데이터포털\)/)
   assert.match(evidenceSourceLabel('BASE'), /^기준선 항목/)
   assert.match(evidenceSourceLabel('REQ'), /^공고 문장/)
   assert.equal(evidenceSourceLabel('ETC'), '근거')
-  assert.match(COMPARE_SOURCE_NOTE, /한국고용정보원 NCS/)
+  assert.match(COMPARE_SOURCE_NOTE, /한국산업인력공단 NCS/)
   assert.match(COMPARE_SOURCE_NOTE, /AI가 썼어요/)
   assert.match(BASELINE_EMPTY_NOTE, /기준선이 아직 없는 직무/)
 })
