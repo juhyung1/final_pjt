@@ -13,7 +13,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * S-35 C2 자소서 첨삭 응답 검사 (cover-review-v2).
+ * S-35 C2 자소서 첨삭 응답 검사 (cover-review-v3).
  * <ul>
  * <li>빠진 요구는 서버가 정한 목록을 그대로 쓰고, 모델은 요구마다 문장만 쓴다. 목록에 없는 요구 id 는 UNKNOWN_MISSING_REQUIREMENT.</li>
  * <li>근거 없는 주장의 인용(quote)은 그 문항의 사용자 글에 공백을 한 칸으로 줄인 뒤 그대로 들어 있어야 한다 (QUOTE_NOT_IN_TEXT).
@@ -107,7 +107,7 @@ public final class CoverReviewValidator {
 			}
 		}
 
-		List<List<String>> suggestions = new ArrayList<>();
+		List<List<Map<String, String>>> suggestions = new ArrayList<>();
 		for (int i = 0; i < input.questions().size(); i++) {
 			suggestions.add(new ArrayList<>());
 		}
@@ -118,20 +118,26 @@ public final class CoverReviewValidator {
 		for (JsonNode s : suggestionNodes) {
 			int no = CoverChecks.number(s.get("no"));
 			String text = cut(CoverChecks.text(s.get("text")));
+			String quote = s.hasNonNull("quote") && s.get("quote").isString() ? s.get("quote").asString() : null;
 			if (no < 1 || no > input.questions().size() || text == null) {
 				return ValidationResult.fail("INVALID_SUGGESTIONS");
+			}
+			int minimumQuote = Math.min(MIN_QUOTE_CHARS, CoverChecks.charCount(input.questions().get(no - 1).text()));
+			if (quote == null || quote.isBlank() || CoverChecks.charCount(quote) < minimumQuote
+					|| !input.questions().get(no - 1).text().contains(quote)) {
+				return ValidationResult.fail("QUOTE_NOT_IN_TEXT");
 			}
 			if (CoverChecks.hasUnknownNumber(text, input.allowedNumbers())) {
 				return ValidationResult.fail("NUMBER_NOT_IN_INPUT");
 			}
-			List<String> list = suggestions.get(no - 1);
+			List<Map<String, String>> list = suggestions.get(no - 1);
 			if (list.size() < MAX_SUGGESTIONS_PER_ANSWER) {
-				list.add(text);
+				list.add(Map.of("quote", quote, "text", text));
 			}
 		}
 		// 프롬프트는 문항마다 제안 1~3개를 요구한다. 전체 개수만 보면 1번에만 제안이 있어도 통과해
 		// 나머지 문항의 "고칠 제안"이 빈 채로 성공 저장되므로, 문항마다 하나 이상인지 본다.
-		for (List<String> list : suggestions) {
+		for (List<Map<String, String>> list : suggestions) {
 			if (list.isEmpty()) {
 				return ValidationResult.fail("INVALID_SUGGESTIONS");
 			}
@@ -160,7 +166,8 @@ public final class CoverReviewValidator {
 			item.put("charCount", chars);
 			item.put("overBy", Math.max(0, chars - q.limit()));
 			item.put("claims", claims.get(i));
-			item.put("suggestions", suggestions.get(i));
+			item.put("suggestions", suggestions.get(i).stream().map(s -> s.get("text")).toList());
+			item.put("suggestionEdits", suggestions.get(i));
 			answers.add(item);
 		}
 

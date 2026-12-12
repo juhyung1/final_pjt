@@ -5,11 +5,13 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { aiErrorMessage } from '../src/utils/aiErrorMessage.ts'
 import {
   charCount,
+  applyCoverSuggestion,
   coverErrorMessage,
   draftAnswerText,
   FEATURES,
   normalizeCoverDraft,
   normalizeCoverReview,
+  recoverReviewText,
   questionsFromDraft,
   reviewBreakdown,
   reviewCount,
@@ -127,9 +129,29 @@ test('첨삭 결과: 빠진 요구·근거 없는 주장·제안', () => {
   })
   assert.equal(review.missing[0].hasExperience, true)
   assert.equal(review.answers[0].claims.length, 1)
-  assert.deepEqual(review.answers[0].suggestions, ['제안'])
+  assert.deepEqual(review.answers[0].suggestions, [{ quote: '', text: '제안' }])
   assert.equal(review.answers[0].overBy, 0)
   assert.deepEqual(normalizeCoverReview(undefined), { missing: [], answers: [] })
+})
+
+test('원문이 정확히 한 번 있을 때만 제안을 반영하고 이전 결과도 연다', () => {
+  assert.equal(applyCoverSuggestion('하나. 둘.', '하나.', '수정.'), '수정. 둘.')
+  assert.equal(applyCoverSuggestion('하나. 하나.', '하나.', '수정.'), null)
+  assert.equal(applyCoverSuggestion('고친 글', '하나.', '수정.'), null)
+  const review = normalizeCoverReview({
+    answers: [{ suggestions: ['수정.'], suggestionEdits: [{ quote: '하나.', text: '수정.' }] }],
+  })
+  assert.deepEqual(review.answers[0].suggestions, [{ quote: '하나.', text: '수정.' }])
+})
+
+test('알림 첨삭 원문은 입력이 비고 문항이 일치할 때만 복원한다', () => {
+  const review = normalizeCoverReview({ answers: [{ question: '지원 동기', text: '원문입니다.' }] })
+  const answer = review.answers[0]
+  assert.equal(recoverReviewText('', '지원 동기', answer.question, answer.text), '원문입니다.')
+  assert.equal(recoverReviewText('수정 중', '지원 동기', answer.question, answer.text), '수정 중')
+  assert.equal(recoverReviewText('', '다른 문항', answer.question, answer.text), '')
+  assert.equal(recoverReviewText('', '', '', '원문'), '')
+  assert.equal(normalizeCoverReview({ answers: [{}] }).answers[0].text, '')
 })
 
 test('오류 코드별 안내 문구', () => {
@@ -145,7 +167,10 @@ test('한도 초과(AI_RATE_LIMITED)는 AI 화면 공통 문구를 쓴다', () =
     aiErrorMessage('AI_RATE_LIMITED', 'COVER_DRAFT'),
   )
   assert.match(coverErrorMessage({ code: 'AI_RATE_LIMITED' }), /내일 다시/)
-  assert.equal(coverErrorMessage({ code: 'AI_RATE_LIMITED', message: '남은 횟수 0' }), '남은 횟수 0')
+  assert.equal(
+    coverErrorMessage({ code: 'AI_RATE_LIMITED', message: '남은 횟수 0' }),
+    '남은 횟수 0',
+  )
 })
 
 const stub = { render: () => null }
@@ -209,6 +234,6 @@ test('새 초안이 오면 앞 글에 받은 첨삭을 비워, 새 글에 "짚�
     'utf8',
   )
   const body = src.match(/watch\(draft, \(value\) => \{([\s\S]*?)\n {2}\}\)/)?.[1] ?? ''
-  assert.match(body, /text\.value = draftAnswerText/)
+  assert.match(body, /draftAnswerText\(/)
   assert.match(body, /reviewJob\.discard\(\)/)
 })

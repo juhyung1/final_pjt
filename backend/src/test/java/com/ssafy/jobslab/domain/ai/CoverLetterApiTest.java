@@ -165,7 +165,7 @@ class CoverLetterApiTest {
 		mockMvc.perform(get("/api/ai-jobs/" + jobId))
 				.andExpect(jsonPath("$.feature").value("COVER_REVIEW"))
 				.andExpect(jsonPath("$.result.kind").value("REVIEW"))
-				.andExpect(jsonPath("$.result.promptVersion").value("cover-review-v2"))
+				.andExpect(jsonPath("$.result.promptVersion").value("cover-review-v3"))
 				.andExpect(jsonPath("$.result.missing.length()").value(2))
 				.andExpect(jsonPath("$.result.missing[0].requirementId").value(reqRequired))
 				.andExpect(jsonPath("$.result.missing[0].sentence").value("회원 API 경험으로 보여 주세요."))
@@ -486,7 +486,7 @@ class CoverLetterApiTest {
 				{"missingNotes": [{"requirementId": "REQ-%d", "text": "회원 API 경험으로 보여 주세요."}],
 				 "unsupportedClaims": [{"no": 1, "quote": "장애를 99%% 줄였습니다.", "reason": "경험 기록에 성과가 없습니다.",
 				   "experienceIds": ["EXP-%d"]}],
-				 "suggestions": [{"no": 1, "text": "성과를 경험 기록과 맞춰 주세요."}]}""".formatted(reqRequired, e1);
+				 "suggestions": [{"no": 1, "quote": "저는 회원 API 를 만들었습니다.", "text": "성과를 경험 기록과 맞춰 주세요."}]}""".formatted(reqRequired, e1);
 	}
 
 	void answer(String content) {

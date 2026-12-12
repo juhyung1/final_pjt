@@ -36,7 +36,7 @@ test('여러 초안과 첨삭 결과가 문항별 순서를 유지한다', () =>
   })
   assert.deepEqual(
     review.answers.map((a) => a.suggestions[0]),
-    ['제안 1', '제안 2', '제안 3'],
+    ['제안 1', '제안 2', '제안 3'].map((text) => ({ quote: '', text })),
   )
   assert.deepEqual(
     coverResultQuestions({ answers }, 1000).map((q) => q.question),
