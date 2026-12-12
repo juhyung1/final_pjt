@@ -1,6 +1,9 @@
 import { onScopeDispose, ref } from 'vue'
 import http, { toApiError } from '@/api/http'
-import { announceAiJobFinished } from '@/features/notification/composables/useNotifications'
+import {
+  announceAiJobFinished,
+  announceAiJobSeen,
+} from '@/features/notification/composables/useNotifications'
 import type {
   AiFeature,
   AiJobError,
@@ -161,18 +164,26 @@ export function useAiJob<TResult = unknown>() {
     if (job.status === 'SUCCEEDED') {
       status.value = 'succeeded'
       result.value = job.result ?? null
-      announceAiJobFinished() // 서버가 만든 완료 알림을 벨과 토스트에 바로 반영한다
+      // 결과를 지금 이 화면이 받았다고 서버에 알린다(서버가 그 작업의 완료 알림을 읽음으로 한다. 벨 배지·토스트가 또 뜨지 않게)
+      void announceAiJobSeen(job.id, job.finishedAt)
     } else if (job.status === 'FAILED') {
-      fail(job.error ?? { code: 'AI_JOB_FAILED', message: 'AI 응답을 받지 못했어요.' })
+      failWith(job.error ?? { code: 'AI_JOB_FAILED', message: 'AI 응답을 받지 못했어요.' })
+      void announceAiJobSeen(job.id, job.finishedAt)
     } else {
       status.value = job.status === 'RUNNING' ? 'running' : 'pending'
     }
   }
 
-  function fail(err: AiJobError) {
+  // 화면 상태만 실패로 바꾼다(서버가 알려 준 실패는 applyJob 이 읽음 신호를 따로 보낸다).
+  function failWith(err: AiJobError) {
     clearTimer()
     error.value = err
     status.value = 'failed'
+  }
+
+  // 통신 오류 등 서버가 최종 상태를 알려 주지 않은 실패. 알림은 그대로 두고 벨만 다시 읽는다(작업은 서버에서 계속될 수 있다).
+  function fail(err: AiJobError) {
+    failWith(err)
     if (jobId.value !== null) announceAiJobFinished()
   }
 
@@ -184,6 +195,8 @@ export function useAiJob<TResult = unknown>() {
     if (!lastRequest) return
     stoppedWaiting.value = stoppedWaitingAfter('retry', status.value)
     stoppedJobId = null
+    // 새 시도는 아직 끝나지 않았다. 지난 시도의 완료 시각을 남기면 이번 시도가 통신 오류로 멈춘 실패를 서버 실패로 잘못 본다.
+    finishedAt.value = null
     // 접수 응답을 못 받았으면(jobId 없음) 같은 Idempotency-Key로 다시 보낸다.
     // 서버가 이미 접수했다면 첫 작업을 그대로 돌려주므로 AI 작업이 두 번 생기지 않는다.
     if (jobId.value === null) {
