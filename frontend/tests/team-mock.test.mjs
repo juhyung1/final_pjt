@@ -240,7 +240,12 @@ test('피드백 쓰기: 팀원은 201, 내 기록 403 OWN_EXPERIENCE, 다른 팀
   assert.equal(created.data.body, '테스트 범위가 궁금해요.')
   assert.equal(created.data.adopted, false)
   assert.equal(created.data.mine, true)
-  assert.deepEqual(created.data.author, { id: MATE, nickname: '팀원', withdrawn: false })
+  assert.deepEqual(created.data.author, {
+    id: MATE,
+    nickname: '팀원',
+    withdrawn: false,
+    left: false,
+  })
 
   const own = call(ME, 'post', '/experiences/5/feedbacks', { body: '내 기록' })
   assert.equal(own.status, 403)
@@ -306,6 +311,26 @@ test('팀을 나가면 공유 경험의 읽기·쓰기가 바로 막히고 내�
   assert.equal(codeOf(call(MATE, 'get', '/teams/me')), 'NOT_IN_TEAM')
   assert.equal(call(MATE, 'delete', '/teams/me/membership').status, 204) // 이미 팀이 없어도 204
   assert.equal(call(ME, 'get', '/experiences/5/feedbacks').data.items.length, 1)
+})
+
+test('팀을 나간 작성자의 피드백은 left 가 true 이고, 그 팀 기준이라 다른 팀에 가도 그대로다', () => {
+  const { call } = teamOfMeAndMate()
+  call(ME, 'post', '/teams/me/shares', { experienceId: 5 })
+  const fromMate = call(MATE, 'post', '/experiences/5/feedbacks', { body: '나갈 사람' }).data
+  assert.equal(fromMate.author.left, false)
+  assert.equal(call(ME, 'get', '/experiences/5/feedbacks').data.items[0].author.left, false)
+
+  call(MATE, 'delete', '/teams/me/membership')
+  const afterLeave = call(ME, 'get', '/experiences/5/feedbacks').data.items[0]
+  assert.equal(afterLeave.author.left, true)
+  assert.equal(afterLeave.author.withdrawn, false)
+  assert.equal(afterLeave.author.nickname, '팀원') // 이름은 그대로(탈퇴가 아니다)
+
+  // 나간 사람이 다른 팀을 만들어도 이 피드백의 팀은 처음 팀이라 계속 left
+  call(MATE, 'post', '/teams', { name: '다른 팀' })
+  assert.equal(call(ME, 'get', '/experiences/5/feedbacks').data.items[0].author.left, true)
+  // 채택한 응답에도 같은 값
+  assert.equal(call(ME, 'post', `/feedbacks/${fromMate.id}/adoption`).data.author.left, true)
 })
 
 test('나가면 내 공유는 취소되고, 마지막 팀원이 나가면 팀·공유·피드백이 지워진다', () => {
@@ -379,13 +404,26 @@ test('채택한 피드백은 공유를 꺼도 주인에게 남는다', () => {
   assert.equal(owner.data.items[0].adopted, true)
 })
 
+test('시작 데이터에는 팀원이 아닌 작성자 하나가 없다(test 용 makeStore). 팀원인 작성자는 left 가 false 다', () => {
+  const { call } = makeStore()
+  call(NO_TEAM, 'post', '/teams/join', { inviteCode: 'TESTTEAM' })
+  const items = call(NO_TEAM, 'get', '/experiences/101/feedbacks').data.items
+  assert.ok(items.length > 0)
+  assert.ok(items.every((item) => item.author.left === false))
+})
+
 test('시작 데이터: 탈퇴한 작성자는 id 없이 "탈퇴한 사용자"로 보인다', () => {
   const { call } = makeStore()
   call(NO_TEAM, 'post', '/teams/join', { inviteCode: 'TESTTEAM' })
   const r = call(NO_TEAM, 'get', '/experiences/101/feedbacks') // 팀이 공유해 둔 9번 사용자의 기록
   assert.equal(r.status, 200)
   const withdrawn = r.data.items.find((item) => item.author.withdrawn)
-  assert.deepEqual(withdrawn.author, { id: null, nickname: '탈퇴한 사용자', withdrawn: true })
+  assert.deepEqual(withdrawn.author, {
+    id: null,
+    nickname: '탈퇴한 사용자',
+    withdrawn: true,
+    left: false,
+  })
   assert.equal(withdrawn.mine, false)
   // 팀원 목록에는 탈퇴한 사용자가 없다
   assert.equal(

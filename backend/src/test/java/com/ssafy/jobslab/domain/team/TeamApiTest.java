@@ -333,6 +333,7 @@ class TeamApiTest {
                 .andExpect(jsonPath("$.body").value("에러 코드를 표로 정리해 보세요.")).andExpect(jsonPath("$.adopted").value(false))
                 .andExpect(jsonPath("$.mine").value(true)).andExpect(jsonPath("$.author.id").value(b))
                 .andExpect(jsonPath("$.author.nickname").value("라마바")).andExpect(jsonPath("$.author.withdrawn").value(false))
+                .andExpect(jsonPath("$.author.left").value(false))
                 .andExpect(jsonPath("$.author.name").doesNotExist()).andExpect(jsonPath("$.author.loginId").doesNotExist());
         feedback("team-c", expA, "테스트 범위가 궁금해요.");
         assertThat(db.queryForObject("SELECT experience_revision FROM peer_feedback WHERE experience_id=? ORDER BY id LIMIT 1", Integer.class, expA)).isEqualTo(1);
@@ -340,7 +341,8 @@ class TeamApiTest {
         for (String reader : new String[] { "team-a", "team-b", "team-c" }) {
             read(reader, "/api/experiences/{id}/feedbacks", expA).andExpect(status().isOk()).andExpect(jsonPath("$.shared").value(true))
                     .andExpect(jsonPath("$.items", hasSize(2))).andExpect(jsonPath("$.items[0].author.nickname").value("라마바"))
-                    .andExpect(jsonPath("$.items[1].author.nickname").value("사아자"));
+                    .andExpect(jsonPath("$.items[1].author.nickname").value("사아자"))
+                    .andExpect(jsonPath("$.items[0].author.left").value(false)).andExpect(jsonPath("$.items[1].author.left").value(false));
         }
         read("team-b", "/api/experiences/{id}/feedbacks", expA).andExpect(jsonPath("$.items[0].mine").value(true)).andExpect(jsonPath("$.items[1].mine").value(false));
         // 내 기록의 피드백이 없으면 빈 목록
@@ -377,6 +379,33 @@ class TeamApiTest {
         send("team-b", post("/api/experiences/{id}/feedbacks", expA), "{}").andExpect(status().isBadRequest());
         feedback("team-b", expA, "가".repeat(500));
         assertThat(feedbacks()).isEqualTo(1);
+    }
+
+    @Test void 팀을_나간_작성자의_피드백은_left가_true고_남은_팀원과_다른_팀으로_옮겨도_그_팀_기준이다() throws Exception {
+        teamOfAbc();
+        long fromB = feedback("team-b", expA, "나갈 사람이 쓴 피드백");
+        long fromC = feedback("team-c", expA, "남는 사람이 쓴 피드백");
+
+        send("team-b", delete("/api/teams/me/membership"), null).andExpect(status().isNoContent());
+
+        // 남은 팀원(c)과 주인(a)이 읽는다. 나간 b 만 left=true, 이름과 id 는 그대로 보인다(탈퇴가 아니다).
+        for (String reader : new String[] { "team-a", "team-c" }) {
+            read(reader, "/api/experiences/{id}/feedbacks", expA).andExpect(status().isOk()).andExpect(jsonPath("$.items", hasSize(2)))
+                    .andExpect(jsonPath("$.items[0].id").value(fromB)).andExpect(jsonPath("$.items[0].author.id").value(b))
+                    .andExpect(jsonPath("$.items[0].author.nickname").value("라마바")).andExpect(jsonPath("$.items[0].author.withdrawn").value(false))
+                    .andExpect(jsonPath("$.items[0].author.left").value(true))
+                    .andExpect(jsonPath("$.items[1].id").value(fromC)).andExpect(jsonPath("$.items[1].author.left").value(false));
+        }
+        // 나간 b 가 다른 팀에 들어가도 이 피드백은 "이 피드백의 팀" 기준이라 계속 left=true 다.
+        createTeam("team-b", "다른 팀");
+        read("team-a", "/api/experiences/{id}/feedbacks", expA).andExpect(jsonPath("$.items[0].author.left").value(true));
+        // 주인이 채택한 응답에도 같은 값이 실린다.
+        send("team-a", post("/api/feedbacks/{id}/adoption", fromB), null).andExpect(status().isOk()).andExpect(jsonPath("$.author.left").value(true));
+        // 나간 b 가 합류했다가 같은 팀으로 돌아오면 다시 팀원이라 left=false 가 된다(옛 피드백도).
+        send("team-b", delete("/api/teams/me/membership"), null).andExpect(status().isNoContent());
+        String code = body(read("team-a", "/api/teams/me")).get("inviteCode").asString();
+        join("team-b", code);
+        read("team-a", "/api/experiences/{id}/feedbacks", expA).andExpect(jsonPath("$.items[0].author.left").value(false));
     }
 
     @Test void 팀을_나가면_공유된_경험의_읽기와_쓰기가_바로_막힌다() throws Exception {
@@ -516,7 +545,8 @@ class TeamApiTest {
             read(reader, "/api/experiences/{id}/feedbacks", expA).andExpect(status().isOk()).andExpect(jsonPath("$.items", hasSize(1)))
                     .andExpect(jsonPath("$.items[0].id").value(f)).andExpect(jsonPath("$.items[0].body").value("탈퇴 전에 쓴 피드백"))
                     .andExpect(jsonPath("$.items[0].author.id").doesNotExist()).andExpect(jsonPath("$.items[0].author.nickname").value("탈퇴한 사용자"))
-                    .andExpect(jsonPath("$.items[0].author.withdrawn").value(true)).andExpect(jsonPath("$.items[0].mine").value(false));
+                    .andExpect(jsonPath("$.items[0].author.withdrawn").value(true)).andExpect(jsonPath("$.items[0].author.left").value(false))
+                    .andExpect(jsonPath("$.items[0].mine").value(false));
         }
         // 탈퇴 회원은 팀원 목록에서 빠지고(team_member 삭제), 주인은 그 피드백을 채택할 수 있다
         read("team-a", "/api/teams/me").andExpect(jsonPath("$.memberCount").value(2)).andExpect(jsonPath("$.members", hasSize(2)));

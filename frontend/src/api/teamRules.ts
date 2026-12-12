@@ -12,6 +12,18 @@ import type {
 
 export const TEAM_NAME_MAX = 30
 export const FEEDBACK_MAX = 500
+/** 팀을 나간 작성자 표시. 닉네임 옆에 붙인다(탈퇴한 사용자에는 붙이지 않는다). */
+export const LEFT_MEMBER_LABEL = '(나간 팀원)'
+
+/**
+ * 피드백 작성자가 그 팀을 나갔는지 (서버 author.left). 옛 서버는 값을 보내지 않으므로 없으면 false 다.
+ * 탈퇴한 사용자는 "탈퇴한 사용자"로만 보이고 나간 팀원 표시는 붙이지 않는다.
+ */
+export function authorLeftOf(
+  author: { withdrawn?: boolean; left?: boolean } | null | undefined,
+): boolean {
+  return author?.left === true && author.withdrawn !== true
+}
 export const INVITE_CODE_LENGTH = 8
 export const TEAM_CAPACITY = 10
 // 헷갈리는 0·O·1·I 를 뺀 32종 (서버 TeamDtos.CODE_ALPHABET 과 같다)

@@ -1,8 +1,10 @@
 // JL11 팀 초대·작업 피드백 API (S-30 팀, S-08 경험 상세의 팀 공유 카드).
 // 경로·응답은 API 명세 v1.3 2.13절과 백엔드 TeamDtos 를 따른다. 규칙(길이·오류 문구)은 teamRules.ts 에 있다.
-// 피드백 작성자 author 는 { id, nickname, withdrawn } 이라 게시판의 normalizeAuthor 를 그대로 쓴다(탈퇴한 사용자는 링크 없음).
+// 피드백 작성자 author 는 { id, nickname, withdrawn, left } 이다. 게시판의 normalizeAuthor 를 그대로 쓰고(탈퇴한 사용자는 링크 없음),
+// 팀을 나간 작성자(left)는 Feedback.authorLeft 로 따로 둔다(authorLeftOf).
 import http, { toApiError } from './http'
 import { normalizeAuthor } from './posts'
+import { authorLeftOf } from './teamRules'
 import type {
   Feedback,
   FeedbackList,
@@ -54,6 +56,7 @@ export function normalizeFeedback(item: RawFeedback): Feedback {
   return {
     id: item.id,
     author: normalizeAuthor(item.author),
+    authorLeft: authorLeftOf(item.author),
     body: item.body ?? '',
     adopted: item.adopted === true,
     createdAt: item.createdAt ?? null,

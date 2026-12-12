@@ -111,15 +111,21 @@ export function createTeamStore({
     }
   }
 
-  function author(userId) {
+  /** left: 서버처럼 "이 피드백의 팀(teamId)에 지금 팀원이 아닌" 활동 회원. 탈퇴한 사용자는 withdrawn 으로만 나타내 false 다. */
+  function author(userId, teamId) {
     return isActive(userId)
-      ? { id: userId, nickname: nickname(userId), withdrawn: false }
-      : { id: null, nickname: WITHDRAWN_NICKNAME, withdrawn: true }
+      ? {
+          id: userId,
+          nickname: nickname(userId),
+          withdrawn: false,
+          left: !members.some((m) => m.teamId === teamId && m.userId === userId),
+        }
+      : { id: null, nickname: WITHDRAWN_NICKNAME, withdrawn: true, left: false }
   }
 
   const feedbackView = (f, viewerId) => ({
     id: f.id,
-    author: author(f.authorId),
+    author: author(f.authorId, f.teamId),
     body: f.body,
     adopted: f.adopted,
     createdAt: f.createdAt,

@@ -481,7 +481,7 @@ GET /api/teams/me/shares?page=0&size=20
       "feedbackCount": 2, "mine": true}], "page": 0, "size": 20, "totalElements": 1}
 
 GET /api/experiences/5/feedbacks
-200 {"shared": true, "items": [{"id": 3, "author": {"id": 14, "nickname": "라마바", "withdrawn": false},
+200 {"shared": true, "items": [{"id": 3, "author": {"id": 14, "nickname": "라마바", "withdrawn": false, "left": false},
       "body": "에러 코드를 표로 정리하면 더 보여요.", "adopted": false, "createdAt": "2026-12-03T09:00:00", "mine": false}]}
 ```
 
@@ -493,7 +493,7 @@ GET /api/experiences/5/feedbacks
 - `TeamResponse`는 `{id, name, inviteCode, memberCount, members:[{id, nickname, me}]}`다. 만들기·합류·조회가 같은 모양이다(설계서의 만들기 응답 `{id, name, inviteCode, memberCount}`의 상위집합).
 - 공유된 작업 목록과 피드백 읽기·쓰기는 **지금** 같은 팀의 팀원에게만 열린다. 팀을 나가면 바로 404다. 공유를 끄면 팀원에게는 404이고 주인은 계속 볼 수 있다.
 - 팀원에게 보이는 것은 한 일(`task`)·날짜·종류·역량 태그뿐이다. 체크인·결과물 링크·이름·아이디는 응답에 없다. 사람은 닉네임으로만 나온다.
-- 피드백 목록: 주인은 그 경험에 달린 피드백을 모두 보고, 팀원은 자기 팀에 달린 것만 본다. 작성 순(오래된 것부터). `shared`는 그 경험이 지금 내 팀에 공유 중인지다. `author`는 `{id, nickname, withdrawn}`이고 탈퇴한 사람은 `{id: null, nickname: "탈퇴한 사용자", withdrawn: true}`다. `mine`은 내가 쓴 것인지다.
+- 피드백 목록: 주인은 그 경험에 달린 피드백을 모두 보고, 팀원은 자기 팀에 달린 것만 본다. 작성 순(오래된 것부터). `shared`는 그 경험이 지금 내 팀에 공유 중인지다. `author`는 `{id, nickname, withdrawn, left}`이고 탈퇴한 사람은 `{id: null, nickname: "탈퇴한 사용자", withdrawn: true, left: false}`다. `left`(12/12 추가)는 작성자가 **그 피드백이 쓰인 팀**의 팀원이 아닌지다. 팀을 나갔으면 다른 팀에 들어갔어도 `true`이고, 탈퇴한 사람은 `withdrawn`으로만 나타내 `false`다. 피드백 작성·채택 응답의 `author`에도 같은 칸이 있다. 옛 서버 응답처럼 칸이 없으면 화면은 `false`로 읽는다. `mine`은 내가 쓴 것인지다.
 - 채택은 **표시만** 한다. 분석 점수·근거·AI 브리핑에는 반영하지 않는다(경험 상세 S-08의 "채택한 피드백"에만 보인다). 작성자가 피드백을 지우면 채택도 함께 사라진다.
 - 팀을 나가면 내 공유는 모두 취소되고 내가 쓴 피드백은 남는다. 마지막 팀원이 나가면 팀·공유·피드백이 지워진다(채택한 피드백도 함께 사라진다). 경험을 지우면 그 공유·피드백도 함께 지워진다. 회원 탈퇴는 이인지 PR(#158)의 삭제 순서를 따른다.
 - 설계서에 없던 선택(12/04 유예린): `ALREADY_SHARED`(409)를 새로 두었고, 나가기·공유 취소·채택 취소는 되풀이해도 204(채택은 200)로 한다. 피드백 삭제는 쓴 사람이면 팀을 나갔어도 허용한다.
