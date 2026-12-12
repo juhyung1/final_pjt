@@ -75,6 +75,13 @@ test('실험 제안·회고·공고 도우미·역량 추천이 접수한 작업
   assert.match(skill, /job\.open\(/)
 })
 
+test('역량 추천은 실패 뒤 다시 시도(같은 작업 id)로 대기에 들어가도 주소에 id 를 다시 남긴다', () => {
+  const skill = src('features/experience/composables/useAiCompetencySuggestions.ts')
+  // id 만 보면 retry 는 id 가 그대로라 감시가 돌지 않는다. 상태까지 함께 봐야 한다.
+  assert.match(skill, /\(\) => \[job\.jobId\.value, job\.status\.value\] as const/)
+  assert.match(skill, /if \(!\['pending', 'running'\]\.includes\(status\)\) return/)
+})
+
 test('공유 AI 대기 화면(AiStatus)과 브리핑 카드는 건드리지 않았다', () => {
   assert.doesNotMatch(src('components/ai/AiStatus.vue'), /aiJobQuery/)
   assert.doesNotMatch(src('components/analysis/BriefingCard.vue'), /aiJobQuery/)

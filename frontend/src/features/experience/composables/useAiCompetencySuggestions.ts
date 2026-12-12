@@ -101,12 +101,14 @@ export function useAiCompetencySuggestions(
   })
 
   // 서버가 작업을 접수하면 주소에 id 를 남긴다(기다리는 중 새로고침해도 같은 작업을 이어 간다).
+  // 상태도 함께 본다: 실패 뒤 "다시 시도"는 같은 id 로 대기 상태에 다시 들어가는데, 실패 때 주소의 id 를 지웠으므로 다시 남겨야 한다.
   watch(
-    () => job.jobId.value,
-    (id) => {
+    () => [job.jobId.value, job.status.value] as const,
+    ([id, status]) => {
       if (route.name !== 'ExperienceEdit') return
+      if (!['pending', 'running'].includes(status)) return
       const next = queryWithAiJobId(route.query, id)
-      if (next && ['pending', 'running'].includes(job.status.value)) router.replace({ query: next })
+      if (next) router.replace({ query: next })
     },
   )
 
