@@ -1,6 +1,6 @@
 import http from './http'
 import type { PageResponse } from '@/types/api'
-import type { Checkin, CheckinPayload } from '@/types/experience'
+import type { Checkin, CheckinPayload, DeletionImpact } from '@/types/experience'
 
 /**
  * 체크인 id → 그 체크인이 달린 경험 기록 id. GET /checkins 목록(쪽당 최대 50건)을 앞에서부터 읽어
@@ -33,18 +33,37 @@ export async function updateCheckin(id: number, payload: CheckinPayload): Promis
   return (await http.patch<Checkin>(`/checkins/${id}`, payload)).data
 }
 
+/**
+ * GET /checkins/{id}/deletion-impact — 지우면 함께 사라질 챌린지 인증 수(WT-07).
+ * 덤 안내라 실패해도 전역 오류 토스트를 띄우지 않는다(확인창은 기존 문장만 보인다).
+ */
+export async function getCheckinDeletionImpact(id: number): Promise<DeletionImpact> {
+  const { data } = await http.get<DeletionImpact>(`/checkins/${id}/deletion-impact`, {
+    skipErrorToast: true,
+  })
+  return data
+}
+
 export async function deleteCheckin(id: number): Promise<void> {
   await http.delete(`/checkins/${id}`)
 }
 
-/** GET /checkins — 내 체크인 전체(쪽당 최대 50건, maxPages 쪽까지). 진행 기록(WF28)의 "작업 선호"가 읽는다. */
-export async function listCheckins({ maxPages = 4 }: { maxPages?: number } = {}): Promise<
-  Checkin[]
-> {
+/** 체크인을 남긴 날(작성일). 서버가 안 주는 옛 응답이면 체크인 날짜로 대신한다. */
+export const checkinWrittenDate = (checkin: Checkin): string =>
+  checkin.createdDate ?? checkin.doneDate
+
+/**
+ * GET /checkins — 내 체크인 전체(쪽당 최대 50건, maxPages 쪽까지). 진행 기록(WF28)의 "작업 선호"가 읽는다.
+ * sort 기본은 체크인 날짜(doneDate) 최신순이고, 'createdAt' 은 체크인을 남긴 순서(최신순)다.
+ */
+export async function listCheckins({
+  maxPages = 4,
+  sort,
+}: { maxPages?: number; sort?: 'doneDate' | 'createdAt' } = {}): Promise<Checkin[]> {
   const all: Checkin[] = []
   for (let page = 0; page < maxPages; page++) {
     const { data } = await http.get<PageResponse<Checkin>>('/checkins', {
-      params: { page, size: 50 },
+      params: { page, size: 50, ...(sort ? { sort } : {}) },
     })
     const rows = data?.content ?? []
     all.push(...rows)

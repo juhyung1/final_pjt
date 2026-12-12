@@ -51,7 +51,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	/** 서비스가 정한 상태 코드·오류 코드 (예: 404 JOB_ROLE_NOT_FOUND). */
 	@ExceptionHandler(ApiException.class)
 	public ResponseEntity<ErrorResponse> handleApiException(ApiException ex) {
-		return ResponseEntity.status(ex.getStatus()).body(ErrorResponse.of(ex.getCode(), ex.getMessage()));
+		return ResponseEntity.status(ex.getStatus())
+				.body(ErrorResponse.of(ex.getCode(), ex.getMessage(), ex.getFieldErrors()));
 	}
 
 	/** 인증·인가 예외는 Security 필터 체인의 핸들러가 401·403으로 처리한다. */

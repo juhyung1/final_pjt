@@ -2,7 +2,17 @@
 // CheckinService.java(Request, Checkin), CompetencyResponse.java 와 API 명세 초안 v1.3 2.2절.
 
 /** 경험 종류. ERD 초안 v1.3 experience.type 의 값 목록(ExperienceService.TYPES). */
-export type ExperienceType = 'CLASS' | 'ASSIGNMENT' | 'PROJECT' | 'SELF'
+export type ExperienceType =
+  | 'CLASS'
+  | 'ASSIGNMENT'
+  | 'PROJECT'
+  | 'SELF'
+  | 'INTERN'
+  | 'ACTIVITY'
+  | 'CONTEST'
+  | 'CERT'
+  | 'PARTTIME'
+  | 'OTHER'
 
 /** 역량 태그 수준: 1 도움 받아 · 2 독립. 서버 검증은 @Min(1) @Max(2). */
 export type CompetencyLevel = 1 | 2
@@ -38,13 +48,20 @@ export interface Checkin {
   retryIntent: CheckinScore | null
   immersion: CheckinScore | null
   difficulty: string | null
+  /** 체크인 날짜. 1분 체크인에는 날짜 칸이 없어 연결된 경험 기록의 날짜가 그대로 들어간다(옛 경험이면 옛 날짜). */
   doneDate: string
+  /** 체크인을 남긴 날(작성일, 한국 날짜 'YYYY-MM-DD'). 홈 주간 막대·챌린지 인증이 쓴다. 옛 응답에는 없을 수 있다. */
+  createdDate?: string
 }
 
 /** 경험 기록. 서버 ExperienceService.Experience 에서 태그를 화면 모양으로 바꾼 것. 날짜는 'YYYY-MM-DD'. */
 export interface Experience {
   id: number
+  /** 시작일. 분석·체크인·챌린지는 이 날짜만 쓴다. */
   doneDate: string
+  /** 종료일(선택). 없으면 하루짜리이거나 ongoing 이 true 인 진행 중이다. */
+  endDate?: string | null
+  ongoing?: boolean
   type: ExperienceType
   task: string
   /** 경험 제목. 제목이 없는 기존 기록은 한 일 첫 줄로 대신 보여 준다. utils/experienceTitle.ts */
@@ -55,6 +72,14 @@ export interface Experience {
   updatedAt?: string
   competencies: CompetencyTag[]
   checkins: Checkin[]
+}
+
+/** 지우기 전에 함께 사라질 챌린지 인증 수. 서버 ExperienceService.DeletionImpact·CheckinService.DeletionImpact. */
+export interface DeletionImpact {
+  /** 사라질 인증 건수 */
+  challengeCertificationCount: number
+  /** 그 인증이 걸린 챌린지 수(중복 없음) */
+  challengeCount: number
 }
 
 /** 서버가 경험을 주는 모양(태그·체크인이 비어 올 수 있다). */
@@ -72,6 +97,9 @@ export interface CompetencyTagInput {
 /** 작성(POST)·수정(PATCH) 요청 본문. 서버 ExperienceService.Request. */
 export interface ExperiencePayload {
   doneDate: string
+  /** 종료일(선택). 비우면 null. 진행 중이면 반드시 null. */
+  endDate?: string | null
+  ongoing?: boolean
   type: ExperienceType | ''
   /** 제목(선택). 빈 문자열은 저장된 제목을 지운다. */
   title?: string

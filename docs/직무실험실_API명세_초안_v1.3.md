@@ -130,16 +130,20 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|---|
-| F1301 | POST | `/api/experiences` | doneDate, type, task, outputLink, title(선택, 100자), competencies[{competencyId, level}] | 201 `{id}` |
+| F1301 | POST | `/api/experiences` | doneDate(시작일), endDate(선택), ongoing(선택, 기본 false), type, task, outputLink, title(선택, 100자), competencies[{competencyId, level}] | 201 `{id}` |
 | F1302 | GET | `/api/experiences?from=&to=&type=&competencyId=` | - | 200 페이지 |
 | F1302 | GET | `/api/experiences/{id}` | - | 200 기록 + 태그 + 체크인 |
 | F1303 | PATCH | `/api/experiences/{id}` | 작성 항목과 같음 | 200 (revision +1, 관련 분석 STALE) |
 | F1304 | DELETE | `/api/experiences/{id}` | - | 204 (관련 AI 결과 숨김) |
+| WT-07 | GET | `/api/experiences/{id}/deletion-impact` | - | 200 `{challengeCertificationCount, challengeCount}` (이 기록을 지우면 함께 사라질 챌린지 인증 수와, 그 인증이 걸린 챌린지 수). 남의 기록·없는 기록은 404 `EXPERIENCE_NOT_FOUND` |
 | B1 (WD-01) | GET | `/api/experiences/{id}/skill-tags` | - | 200 `{experienceRevision, jobId, stale, items[]}` (경험→역량 추천 조회) |
 | B1 (WD-01) | PATCH | `/api/experiences/{id}/skill-tags/{suggestionId}` | `{decision: "ACCEPTED"\|"REJECTED", level?: 1\|2}` | 200 추천 한 건 `{id, competencyId, competencyName, suggestedLevel, reason, rank, decision, decidedAt}` |
 
 - 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
+- 기간 (QA2, 12/12): `doneDate`는 시작일이고 분석·체크인·챌린지·목록 필터·정렬이 이 날짜를 그대로 쓴다. `endDate`(선택)가 없으면 하루짜리이거나 `ongoing=true`인 진행 중이다. `endDate`가 `doneDate`보다 빠르면 400 `INVALID_PERIOD`, `ongoing=true`인데 `endDate`가 있으면 400 `VALIDATION_FAILED`. 응답(목록·상세·PATCH)에 `endDate`(없으면 null)·`ongoing`이 들어간다. 수정은 전체 교체라 `endDate`를 빼면 지워진다.
+- 종류 `type`: `CLASS`·`ASSIGNMENT`·`PROJECT`·`SELF`에 `INTERN`(인턴)·`ACTIVITY`(대외활동)·`CONTEST`(공모전)·`CERT`(자격증·교육)·`PARTTIME`(아르바이트)·`OTHER`(기타)를 더했다. 그 밖은 400. 변경 기록: [경험 기간과 종류 추가](inji0212/changes/2026-12-12-경험-기간과-종류-추가.md)
 - 타인 기록은 404.
+- `deletion-impact`는 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(`JOINED`)이고 지워지지 않은 챌린지에서, 챌린지 달성도와 같은 유효 인증 조건(`ChallengeMapper.xml`의 `validCertification`: 체크인의 날짜가 챌린지 기간 안이고 오늘(Asia/Seoul) 이후가 아님)을 만족하는 체크인 인증. 체크인의 날짜 기준이 바뀌면(QA D-6, #585) 이 수도 함께 따라간다. 실험 인증은 기록을 지워도 남아서 세지 않는다.
 - 경험→역량 추천 = B1 (WD-01, 12/07). 추천을 만드는 요청은 `POST /api/ai-jobs`(`feature=SKILL_TAG`, `experienceId`, 2.6절)이고, 결과는 `ai_result`에 JSON으로도 남지만 화면은 아래 두 API로 읽고 결정한다. 설계와 판단 이유는 [역량 추천 변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md).
   - `GET /api/experiences/{id}/skill-tags`: 가장 최근 `SKILL_TAG` 작업의 추천만 준다. 추천을 받은 적이 없으면 `jobId=null`, `items=[]`, `stale=false`. `stale`은 추천을 받은 뒤 경험이 고쳐졌다(revision이 달라졌다)는 뜻이다.
     ```json
@@ -158,12 +162,15 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
 | POST | `/api/checkins` | experienceId, jobRoleId?, reason, retryIntent?, immersion?, difficulty?, doneDate | 201 |
-| GET | `/api/checkins?experienceId=&jobRoleId=` | - | 200 페이지 |
+| GET | `/api/checkins?experienceId=&jobRoleId=&sort=` | - | 200 페이지 |
 | GET·PATCH·DELETE | `/api/checkins/{id}` | - | 200 / 200 / 204 |
+| GET | `/api/checkins/{id}/deletion-impact` | - | 200 `{challengeCertificationCount, challengeCount}` (WT-07, 경험 쪽과 같은 규칙). 남의 체크인·없는 체크인은 404 `CHECKIN_NOT_FOUND` |
 
 - `retryIntent`, `immersion`은 1~5. 건너뛰면 null.
 - PATCH는 experienceId, doneDate, reason과 선택 필드의 현재 값을 모두 보낸다. experienceId는 바꿀 수 없다.
 - 수정·삭제 시 관련 분석을 STALE로 바꾼다.
+- 응답에 `createdDate`(체크인을 남긴 한국 날짜, `YYYY-MM-DD`)가 있다. 수정해도 바뀌지 않는다. `doneDate`는 그대로이며 1분 체크인에서는 경험 기록의 날짜가 들어간다. 홈 주간 막대와 챌린지 인증은 `createdDate`로 센다. 분석은 `doneDate`를 쓴다.
+- `sort`는 `doneDate`(기본, 체크인 날짜 최신순) 또는 `createdAt`(남긴 순서 최신순). 그 밖의 값은 400.
 
 ### 2.4 직무·역량 사전 = JL02 (임주형)
 
@@ -323,15 +330,16 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | JL04 | GET | `/api/scraps?page=&size=` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사·마감일은 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양. `page` 기본 0, `size` 기본 20(1~50), 범위 밖 400 `INVALID_PAGE`. 저장한 순서 최신순(`savedAt` 내림차순, 같으면 id 내림차순) | 이인지 |
 | JL04 | POST | `/api/scraps` | postingId, reason, note? | 201 (`Location`) / 400 `VALIDATION_FAILED` / 404 `POSTING_NOT_FOUND` / 409 `SCRAP_ALREADY_EXISTS`(같은 공고를 이미 저장) | 이인지 |
 | JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note? | 200 / 204. 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 스크랩) | 이인지 |
-| JL18 | GET | `/api/admin/postings?page=&size=` | - | 200 페이지. 항목: id, title, company, jobRoleId, jobRoleName, expiresAt, evalSplit, extractStatus(가장 최근 추출 작업의 `status`, 없으면 null). 마감·평가용 공고도 모두 보이고 id 내림차순(최근 등록순). `page` 기본 0, `size` 기본 20(1~100), 범위 밖 400 `INVALID_PAGE` | 이인지 |
+| JL18 | GET | `/api/admin/postings?page=&size=&keyword=&jobRoleId=&deadlineStatus=` | - | 200 페이지. 항목: id, title, company, jobRoleId, jobRoleName, expiresAt, evalSplit, extractStatus(가장 최근 추출 작업의 `status`, 없으면 null). 마감·평가용 공고도 모두 보이고 id 내림차순(최근 등록순). `page` 기본 0, `size` 기본 20(1~100), 범위 밖 400 `INVALID_PAGE`. 선택 조건(모두 AND, 없으면 전체): `keyword`(제목·회사 부분 일치, `%`·`_`는 글자 그대로), `jobRoleId`(직무), `deadlineStatus`(`OPEN` 마감일이 오늘 이후, `CLOSED` 마감일이 지남, `ALWAYS` 마감일 없는 상시 채용, 서울 날짜 기준). 그 밖의 값은 400 `INVALID_FILTER`. `totalElements`는 조건에 맞는 건수 | 이인지 |
 | JL18 | GET | `/api/admin/postings/{id}` | - | 200 `{id, title, company, jobRoleId, jobRoleName, careerCondition, sourceUrl, body, publishedAt, expiresAt, evalSplit}` / 404 `POSTING_NOT_FOUND` | 이인지 |
-| JL18 | POST | `/api/admin/postings` | title, company, jobRoleId, careerCondition?, sourceUrl?, body?, publishedAt?, expiresAt?, evalSplit? | 201 상세와 같은 모양 (`Location`) / 400 `INVALID_POSTING` | 이인지 |
-| JL18 | PATCH | `/api/admin/postings/{id}` | POST와 같은 9개 중 바꿀 필드만 (부분 수정) | 200 상세와 같은 모양 / 400 `INVALID_POSTING` / 404 `POSTING_NOT_FOUND` / 409 `POSTING_EXTRACT_RUNNING`·`POSTING_HAS_REQUIREMENTS` | 이인지 |
+| JL18 | POST | `/api/admin/postings` | title, company, jobRoleId, body, sourceUrl, expiresAt 또는 alwaysOpen=true, careerCondition?, publishedAt?, evalSplit? | 201 상세와 같은 모양 (`Location`) / 400 `INVALID_POSTING`(필수 칸 규칙은 표 아래 설명, 칸별 `fieldErrors`) | 이인지 |
+| JL18 | PATCH | `/api/admin/postings/{id}` | POST와 같은 10개 중 바꿀 필드만 (부분 수정, 보내지 않은 칸은 기존 값으로 채운 결과 전체를 POST와 같은 규칙으로 검사) | 200 상세와 같은 모양 / 400 `INVALID_POSTING` / 404 `POSTING_NOT_FOUND` / 409 `POSTING_EXTRACT_RUNNING`·`POSTING_HAS_REQUIREMENTS` | 이인지 |
 | JL18 | DELETE | `/api/admin/postings/{id}` | - | 204 / 404 `POSTING_NOT_FOUND` / 409 `POSTING_IN_USE` | 이인지 |
 | JL05 | POST | `/api/admin/postings/{id}/extract` | - | 202 AI 작업 (`feature=EXTRACT`). 평가용(`EVAL`) 공고는 409 `EVAL_POSTING_LOCKED` (`app.ai.allow-eval-extract=true`일 때만 허용, 기본 false, 12/03). 404 `POSTING_NOT_FOUND`, 409 `POSTING_BODY_EMPTY`(본문 없음)·`EXTRACT_IN_PROGRESS`(같은 공고 추출이 진행 중) | 임주형 |
 | JL05 | GET | `/api/admin/requirements?reviewStatus=&postingId=&page=&size=` | - | 200 페이지. `reviewStatus` 기본 `PENDING`(`PENDING`·`APPROVED`·`EDITED`·`EXCLUDED`), `postingId` 선택. 공고 id, 요구 id 순 | 임주형 |
 | JL05 | PATCH | `/api/admin/requirements/{id}` | reviewStatus(`APPROVED`·`EDITED`·`EXCLUDED`), competencyId?, skillId?, requirementType?(`REQUIRED`·`PREFERRED`·`UNSPECIFIED`) | 200 / 404 `REQUIREMENT_NOT_FOUND` | 임주형 |
 
+- 관리자 공고 등록·수정(JL18) 필수 칸: `title`·`company`(1~255자), `jobRoleId`, `body`(공백만 있으면 비어 있는 것), `sourceUrl`(http(s) 주소), `expiresAt`. 게시일(`publishedAt`)은 선택이다. 상시 채용은 `alwaysOpen: true`로 보내고 이때 `expiresAt`은 비워야 하며(`expiresAt`을 함께 보내면 400), DB에는 `expires_at = NULL`로 저장한다. `alwaysOpen`은 응답에 없고 `expiresAt: null`이 상시 채용이다. 마감일이 게시일보다 빠르면(둘 다 있을 때) 400. 오류는 400 `INVALID_POSTING`에 칸별 `fieldErrors: [{field, reason}]`(field는 요청 필드 이름)를 담는다. 부분 수정은 보내지 않은 칸을 기존 값으로 채워 전체를 검사하므로, 본문·원문 링크가 비어 있는 옛 공고는 수정할 때 채워야 한다. 마감일이 없는 옛 공고는 `alwaysOpen`·`expiresAt`을 모두 보내지 않는 수정에서 상시 채용으로 이어진다.
 - `skillId`: 반복해서 여러 개를 보낼 수 있다(`skillId=1&skillId=2`, 쉼표 `1,2`도 받는다). 고른 기술을 **모두** 확정된 요구로 가진 공고만 나온다(AND). 같은 id를 반복하면 하나로 센다. 최대 10개이고 넘으면 400 `TOO_MANY_SKILLS`. 하나만 보내는 기존 요청은 그대로 된다 (12/06).
 - `requirementType`: `REQUIRED`(DB `REQUIRED`만) · `PREFERRED`(DB `PREFERRED`만, "우대만") · `ANY`(DB `REQUIRED`·`PREFERRED`·`UNSPECIFIED` 전부, 기본). `skillId`를 함께 보낼 때만 적용하고, 기술이 여러 개면 기술마다 그 기술의 요구 종류에 적용한다(Java 필수 + SQL 필수). 그 밖의 값은 400 `INVALID_REQUIREMENT_TYPE`.
 - `career`: `NEWCOMER` · `EXPERIENCED` · `ANY`. `job_posting.career_condition`도 이 세 값으로 고정한다. `NEWCOMER`·`EXPERIENCED`를 고르면 경력 무관(`ANY`) 공고도 함께 나온다. `career=ANY`나 생략은 거르지 않는다 (12/02 유예린 요청).
