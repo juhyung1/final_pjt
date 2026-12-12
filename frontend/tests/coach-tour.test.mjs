@@ -7,6 +7,7 @@ import {
   hasSeenTour,
   markTourSeen,
   shouldAutoShow,
+  shouldOpenNow,
   stepLabel,
   tooltipWidth,
   tourStorageKey,
@@ -103,4 +104,12 @@ test('안내 데이터: 홈 3~6단계, 다른 화면 2~4단계, 커뮤니티 없
   assert.deepEqual(stepsForPage('CommunityList'), [])
   assert.deepEqual(stepsForPage(null), [])
   assert.ok(!Object.keys(PAGE_TOURS).some((k) => /^(Community|Post(Detail|Form|Edit|New))/.test(k)))
+})
+
+test('늦게 생기는 요소가 있으면 모두 준비될 때까지 기다리고, 마지막 시도에서는 있는 것만으로 연다', () => {
+  assert.equal(shouldOpenNow(false, 1, 3, false), false)
+  assert.equal(shouldOpenNow(false, 3, 3, false), true)
+  assert.equal(shouldOpenNow(false, 1, 3, true), true)
+  assert.equal(shouldOpenNow(false, 0, 3, true), false)
+  assert.equal(shouldOpenNow(true, 3, 3, true), false)
 })

@@ -53,6 +53,20 @@ export function shouldAutoShow(seen: boolean, availableCount: number): boolean {
   return !seen && availableCount > 0
 }
 
+/**
+ * 자동으로 열 때를 정한다. 일부 요소(분석 기간·경험 목록 등)는 데이터가 온 뒤에 생기므로,
+ * 모든 단계의 요소가 준비되면 바로 열고, 아니면 기다리다가 마지막 시도에서 있는 것만으로 연다.
+ */
+export function shouldOpenNow(
+  seen: boolean,
+  availableCount: number,
+  totalCount: number,
+  lastTry: boolean,
+): boolean {
+  if (!shouldAutoShow(seen, availableCount)) return false
+  return availableCount >= totalCount || lastTry
+}
+
 /** 화면에 실제로 있는 요소의 단계만 남긴다(없는 요소는 건너뛴다). */
 export function availableSteps(
   steps: readonly TourStep[],

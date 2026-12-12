@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cn } from '@/utils/cn'
 import { computeTooltipPosition, stepLabel, tooltipWidth, type Rect } from '../tourLogic'
 import { useCoachTour } from '../composables/useCoachTour'
@@ -59,26 +59,34 @@ async function show() {
   })
   await nextTick()
   measure()
+  // measure() 가 spot 을 정해야 말풍선이 그려진다. DOM 이 갱신된 뒤에 포커스를 옮긴다.
+  await nextTick()
   tip.value?.focus({ preventScroll: true })
   // 부드러운 스크롤이 끝나는 동안 위치를 따라간다(scroll 이벤트가 schedule 을 부른다).
   window.setTimeout(schedule, 350)
 }
 
+async function begin() {
+  returnFocus ??= document.activeElement instanceof HTMLElement ? document.activeElement : null
+  window.addEventListener('scroll', schedule, true)
+  window.addEventListener('resize', schedule)
+  await nextTick()
+  await show()
+}
+
 watch(
   () => [active.value, current.value?.selector] as const,
   async ([on]) => {
-    if (on) {
-      returnFocus ??= document.activeElement instanceof HTMLElement ? document.activeElement : null
-      window.addEventListener('scroll', schedule, true)
-      window.addEventListener('resize', schedule)
-      await nextTick()
-      await show()
-    } else {
-      stop()
-    }
+    if (on) await begin()
+    else stop()
   },
   { flush: 'post' },
 )
+
+// 둘러보기가 이 컴포넌트보다 먼저 열려 있을 수 있다(예: /welcome → /jobs 로 이동). 마운트 때 한 번 더 확인한다.
+onMounted(() => {
+  if (active.value) void begin()
+})
 
 function stop() {
   window.removeEventListener('scroll', schedule, true)

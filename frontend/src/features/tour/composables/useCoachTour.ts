@@ -5,7 +5,7 @@ import {
   clampIndex,
   hasSeenTour,
   markTourSeen,
-  shouldAutoShow,
+  shouldOpenNow,
   type TourStep,
 } from '../tourLogic'
 import { stepsForPage } from '../tourSteps'
@@ -76,10 +76,12 @@ export function useCoachTour() {
   /** 처음 방문이면 요소가 나타날 때까지 잠시 기다렸다가 연다. */
   function autoStart(key: string, tries = 0) {
     clearTimer()
-    const available = availableSteps(stepsForPage(key), isPresent).length
+    const all = stepsForPage(key)
+    const available = availableSteps(all, isPresent).length
     const seen = seenInSession.has(key) || hasSeenTour(storage, key)
-    if (seen || stepsForPage(key).length === 0) return
-    if (shouldAutoShow(seen, available)) {
+    if (seen || all.length === 0) return
+    // 늦게 생기는 요소를 놓치지 않도록 모든 단계가 준비되길 기다린다(최대 3초, 마지막엔 있는 것만으로 연다).
+    if (shouldOpenNow(seen, available, all.length, tries >= MAX_TRIES)) {
       open(key)
       return
     }
