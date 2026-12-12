@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { QUADRANT_HINTS, QUADRANTS } from '@/api/analyses'
+import { placeLabels } from '@/api/quadrantLabels'
 import BaseCard from '@/components/common/BaseCard.vue'
 import type { AnalysisScore, Quadrant } from '@/types/analysis'
 import { cn } from '@/utils/cn'
@@ -33,8 +34,36 @@ const CELLS: { key: Quadrant; class: string }[] = [
   { key: 'CHECK_PREFERENCE', class: 'flex items-end bg-surface-soft' },
 ]
 
-// 오른쪽 끝에 가까운 점은 이름을 왼쪽에 둬서 그림 밖으로 나가지 않게 한다.
-const labelOnLeft = (score: AnalysisScore) => (score.experienceScore ?? 0) > 85
+// 점수가 비슷한 직무끼리 이름이 겹치지 않게, 점 자리의 실제 크기를 재서 이름 자리를 정한다(quadrantLabels.ts).
+const area = ref<HTMLElement | null>(null)
+const areaSize = ref({ width: 0, height: 0 })
+let observer: ResizeObserver | undefined
+
+function measure() {
+  if (!area.value) return
+  areaSize.value = { width: area.value.clientWidth, height: area.value.clientHeight }
+}
+
+onMounted(() => {
+  measure()
+  if (area.value && typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(measure)
+    observer.observe(area.value)
+  }
+})
+onBeforeUnmount(() => observer?.disconnect())
+
+const labelPlaces = computed(() =>
+  placeLabels(
+    plotted.value.map((s) => ({
+      name: s.jobRoleName,
+      x: s.experienceScore ?? 0,
+      y: s.preferenceScore ?? 0,
+    })),
+    areaSize.value.width,
+    areaSize.value.height,
+  ),
+)
 
 function label(score: AnalysisScore): string {
   return `${score.jobRoleName}, 해 본 정도 ${score.experienceScore}, 다시 하고 싶은 정도 ${score.preferenceScore}`
@@ -65,7 +94,7 @@ function label(score: AnalysisScore): string {
         </div>
         <!-- 점 놓는 자리: 좌우 20px, 위아래는 칸 이름 높이만큼(한 줄 40px, 좁은 화면은 세 줄까지 72px) 들여서,
              값이 0·100 이어도 점과 직무 이름이 테두리나 칸 이름에 걸치지 않게 한다. 가운데(50)는 그대로다. -->
-        <div class="absolute inset-x-5 inset-y-18 sm:inset-y-10">
+        <div ref="area" class="absolute inset-x-5 inset-y-18 sm:inset-y-10">
           <!-- 점 버튼: 누르기 쉽게 30px 영역을 잡고, 눈에 보이는 점은 그 안의 14px 이다. 고르면 바깥 원이 생긴다. -->
           <button
             v-for="(score, index) in plotted"
@@ -97,10 +126,11 @@ function label(score: AnalysisScore): string {
             <span
               :class="
                 cn(
-                  'absolute top-1/2 -translate-y-1/2 text-xs font-semibold whitespace-nowrap text-ink',
-                  labelOnLeft(score) ? 'right-full -mr-0.75' : 'left-full -ml-0.75',
+                  'absolute -translate-y-1/2 text-xs font-semibold whitespace-nowrap text-ink',
+                  labelPlaces[index].side === 'left' ? 'right-full -mr-0.75' : 'left-full -ml-0.75',
                 )
               "
+              :style="{ top: `calc(50% + ${labelPlaces[index].dy}px)` }"
               aria-hidden="true"
             >
               {{ score.jobRoleName }}

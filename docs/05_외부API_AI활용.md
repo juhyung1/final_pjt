@@ -673,6 +673,7 @@ questions 는 3~5개.
 | 코드 | [JobComparePrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/JobComparePrompt.java) · [JobCompareValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/JobCompareValidator.java) · [JobCompareRequests.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/JobCompareRequests.java) · 입력 [JobCompareContext.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/JobCompareContext.java) |
 | 변경 이력 | 2026-12-09 v1. 12/09 [사전 시험](juhyung1/changes/2026-12-09-D4-프롬프트-사전-시험.md) 3차 규칙을 항목 3개로 옮겼다([변경 기록](juhyung1/changes/2026-12-09-D4-직무-비교-백엔드.md)) |
 | 호출 | `POST /api/ai-jobs` `{feature: "JOB_COMPARE", jobRoleIds: [a, b]}`. 회원만, 하루 한도 20회에 센다. 작은 id가 a다. 처음 요청 키는 `job-compare-{a}-{b}`(같은 쌍을 다시 누르면 처음 작업), "다시 받기"는 새 키(새 답, 한도 +1) |
+| 비회원 샘플 | 비회원은 직무 비교 화면에서 잠금 카드 아래에 읽기 전용 샘플을 본다(QA 결정 D-5). 서버·AI 호출과 한도 사용은 없고 프론트의 고정 데이터를 쓴다([jobCompareSample.ts](../frontend/src/features/jobCompare/jobCompareSample.ts)). 출처는 사람 검토를 마친 "데이터 엔지니어링·QA" 쌍(작업 48, `job-compare-v1`, 검토 2026-12-11, [검토표](../data/eval/job_compare_review/review-sheet.md))이고 문장과 근거 원문은 고치지 않았다. 신입 기준선과 불확실한 점은 검토표에 없어 샘플에서 뺐다 |
 
 시스템 프롬프트:
 

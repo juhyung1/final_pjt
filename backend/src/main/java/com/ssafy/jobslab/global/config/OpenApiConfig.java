@@ -12,7 +12,7 @@ public class OpenApiConfig {
 	@Bean
 	public OpenAPI openApi() {
 		return new OpenAPI().info(new Info()
-				.title("핏루트 API")
+				.title("Fitroute API")
 				.version("v1.3")
 				.description("직무를 직접 체험해 보고 기록하는 서비스의 백엔드 API"));
 	}
