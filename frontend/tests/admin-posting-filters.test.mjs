@@ -53,3 +53,13 @@ test('목록 화면: 검색·필터 컴포넌트가 연결되고 빈 결과 안�
   assert.match(view, /조건에 맞는 공고가 없어요/)
   assert.match(read('src/api/adminPostings.ts'), /params\.deadlineStatus = filters\.deadlineStatus/)
 })
+
+test('목록 조회는 마지막 요청의 응답만 반영한다(필터를 바꾸는 중 늦게 온 이전 응답 무시)', () => {
+  const src = read('src/features/admin/composables/useAdminPostings.ts')
+  const body = src.slice(src.indexOf('async function load()'), src.indexOf('async function loadRoles()'))
+  assert.match(body, /const seq = \+\+loadSeq/)
+  const guard = body.indexOf('if (seq !== loadSeq) return')
+  assert.ok(guard > 0 && guard < body.indexOf('items.value = data.content'), '응답을 목록에 넣기 전에 요청 번호를 확인한다')
+  assert.match(body, /if \(seq === loadSeq\) error\.value = /)
+  assert.match(body, /if \(seq === loadSeq\) loading\.value = false/)
+})

@@ -139,11 +139,16 @@ export function useAdminPostings() {
   const ai = useAiJob()
   const aiBusy = computed(() => ['pending', 'running'].includes(ai.status.value))
 
+  // 필터·쪽을 연달아 바꾸면 응답 순서가 뒤바뀔 수 있어 마지막 요청만 반영한다(회원 목록 useAdminUsers 와 같은 방식).
+  let loadSeq = 0
+
   async function load(): Promise<void> {
+    const seq = ++loadSeq
     loading.value = true
     error.value = null
     try {
       const data = await listAdminPostings(page.value, ADMIN_POSTING_PAGE_SIZE, filters.value)
+      if (seq !== loadSeq) return
       items.value = data.content
       total.value = data.totalElements
       if (!items.value.length && page.value > 0 && page.value > lastPage.value) {
@@ -151,9 +156,9 @@ export function useAdminPostings() {
         return await load()
       }
     } catch (e) {
-      error.value = toApiError(e)
+      if (seq === loadSeq) error.value = toApiError(e)
     } finally {
-      loading.value = false
+      if (seq === loadSeq) loading.value = false
     }
   }
 
