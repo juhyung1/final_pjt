@@ -44,7 +44,7 @@ const LABEL = 'text-sm text-ink-muted sm:hidden max-sm:flex-none max-sm:basis-32
         :key="row.point.analysisId"
         class="max-sm:block max-sm:border-b max-sm:border-line-card max-sm:py-2"
       >
-        <th scope="row" :class="cn(CELL, 'font-semibold whitespace-nowrap')">
+        <th scope="row" :class="cn(CELL, 'font-semibold whitespace-nowrap max-sm:whitespace-normal')">
           <span :class="LABEL">분석 기간</span>{{ row.period }}
           <span v-if="row.sameDay" class="ml-1 text-sm font-normal text-ink-muted">
             ({{ row.sameDay }})

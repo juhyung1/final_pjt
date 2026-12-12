@@ -22,18 +22,22 @@ export interface PointLabel {
  * 같은 날 안의 순서는 그대로 만든 시각 → id 순서다. 점수·정렬은 건드리지 않는다.
  */
 export function buildPointLabels(
-  points: Pick<TimelinePoint, 'analysisId' | 'periodEnd'>[],
+  points: Pick<TimelinePoint, 'analysisId' | 'periodEnd' | 'createdAt'>[],
 ): Map<number, PointLabel> {
-  const dayOf = (p: Pick<TimelinePoint, 'periodEnd'>) => shortDate(p.periodEnd)
+  // 묶는 기준은 연도까지 포함한 날짜(periodEnd, 없으면 createdAt). 날짜가 없는 점은 묶지 않는다.
+  const fullDay = (p: Pick<TimelinePoint, 'periodEnd' | 'createdAt'>) =>
+    (p.periodEnd ?? p.createdAt ?? '').slice(0, 10)
+  const dayOf = (p: Pick<TimelinePoint, 'periodEnd' | 'createdAt'>) => fullDay(p)
   const total = new Map<string, number>()
   for (const p of points) total.set(dayOf(p), (total.get(dayOf(p)) ?? 0) + 1)
   const seen = new Map<string, number>()
   const labels = new Map<number, PointLabel>()
   points.forEach((p, index) => {
-    const day = dayOf(p)
-    const order = (seen.get(day) ?? 0) + 1
-    seen.set(day, order)
-    const multi = (total.get(day) ?? 0) > 1
+    const key = dayOf(p)
+    const day = shortDate(key)
+    const order = (seen.get(key) ?? 0) + 1
+    seen.set(key, order)
+    const multi = key.length === 10 && (total.get(key) ?? 0) > 1
     labels.set(p.analysisId, {
       order: multi ? order : 0,
       tick: multi ? `${day} (${order})` : day,

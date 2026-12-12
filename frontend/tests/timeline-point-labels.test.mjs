@@ -49,3 +49,16 @@ test('순서는 들어온 순서(만든 시각, id 로 정렬된 순서)를 그�
 test('점이 없으면 빈 맵', () => {
   assert.equal(buildPointLabels([]).size, 0)
 })
+
+test('연도가 다르면 같은 날로 묶지 않고, 날짜 없는 점은 번호를 붙이지 않는다', () => {
+  const labels = buildPointLabels([
+    p(1, '2025-12-12'),
+    p(2, '2026-12-12'),
+    { analysisId: 3, periodEnd: null, createdAt: null },
+    { analysisId: 4, periodEnd: null, createdAt: null },
+  ])
+  assert.equal(labels.get(1).order, 0)
+  assert.equal(labels.get(2).order, 0)
+  assert.equal(labels.get(3).order, 0)
+  assert.equal(labels.get(4).text, '')
+})
