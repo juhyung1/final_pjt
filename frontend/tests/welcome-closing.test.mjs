@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { isRevealed, reachedStage } from '../src/features/welcome/closing/stage.ts'
+import { isRevealed, reachedStage, revealRootMargin } from '../src/features/welcome/closing/stage.ts'
 import {
   FINALE_DELAY,
   FINALE_TIME,
@@ -179,4 +179,12 @@ test('헤더: 시작하기는 BaseButton + 은은한 주기 펄스(동작 줄이
   assert.match(header, /animation: start-pulse/)
   assert.match(header, /scale\(1\.04\)/)
   assert.ok(!header.includes('subscribeFrame'))
+})
+
+test('관찰 경계는 % 가 아니라 높이 기반 px 이고 기준선(0.86)과 같다', () => {
+  assert.equal(revealRootMargin(844), '0px 0px -118px 0px')
+  assert.equal(revealRootMargin(800), '0px 0px -112px 0px')
+  const src = read('../src/features/welcome/closing/useRevealStage.ts')
+  assert.ok(!/rootMargin:\s*'[^']*%/.test(src))
+  assert.match(src, /addEventListener\('resize'/)
 })

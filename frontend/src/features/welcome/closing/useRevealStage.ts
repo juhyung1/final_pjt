@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { prefersReducedMotion } from '../composables/useScrollEngine'
-import { reachedStage } from './stage'
+import { reachedStage, revealRootMargin } from './stage'
 
 // root 안의 [data-reveal="n"] 요소를 순서대로 지켜보고, 지금 화면 위치로 정한 단계(stage)를 돌려준다.
 // 화면 쪽은 stage >= n 일 때 `is-in` 클래스만 켜면 되고, 등장 동작 자체는 CSS 트랜지션이 짧게 재생한다.
@@ -8,6 +8,7 @@ import { reachedStage } from './stage'
 export function useRevealStage(root: Ref<HTMLElement | null>) {
   const stage = ref(0)
   let io: IntersectionObserver | null = null
+  let onResize: (() => void) | null = null
 
   onMounted(() => {
     if (!root.value) return
@@ -28,12 +29,21 @@ export function useRevealStage(root: Ref<HTMLElement | null>) {
       )
       if (next !== stage.value) stage.value = next
     }
-    // 기준선(at = 0.86)과 같은 높이에서 걸리도록 아래쪽 14% 를 잘라 관찰한다.
-    io = new IntersectionObserver(compute, { rootMargin: '0px 0px -14% 0px' })
-    els.forEach((el) => io!.observe(el))
-    compute()
+    // 기준선과 같은 높이에서 걸리도록 높이 기반 px 로 아래쪽을 잘라 관찰한다. 크기가 바뀌면 다시 만든다.
+    const observe = () => {
+      io?.disconnect()
+      io = new IntersectionObserver(compute, { rootMargin: revealRootMargin(window.innerHeight) })
+      els.forEach((el) => io!.observe(el))
+      compute()
+    }
+    onResize = observe
+    window.addEventListener('resize', onResize)
+    observe()
   })
-  onBeforeUnmount(() => io?.disconnect())
+  onBeforeUnmount(() => {
+    io?.disconnect()
+    if (onResize) window.removeEventListener('resize', onResize)
+  })
 
   return { stage }
 }
