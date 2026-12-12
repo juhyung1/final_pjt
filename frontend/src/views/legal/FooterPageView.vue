@@ -12,9 +12,9 @@ const page = computed(() => FOOTER_PAGES.find((p) => p.key === route.meta.footer
 <template>
   <article v-if="page" class="mx-auto flex w-full max-w-180 flex-col gap-6 py-10">
     <h1 class="font-heading text-display text-ink">{{ page.label }}</h1>
-    <section v-for="section in page.sections" :key="section.heading" class="flex flex-col gap-2">
+    <section v-for="section in page.sections" :key="section.heading" class="flex flex-col gap-3">
       <h2 class="text-body-md font-semibold text-ink">{{ section.heading }}</h2>
-      <p class="text-body-md text-ink-soft">{{ section.body }}</p>
+      <p class="text-body-md text-prose text-ink-soft">{{ section.body }}</p>
     </section>
   </article>
 </template>
