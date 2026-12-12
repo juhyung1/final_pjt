@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -612,12 +613,17 @@ class SecurityCrossTest {
 				.andExpect(result -> assertThat(result.getResponse().getCookie("JSESSIONID").getMaxAge()).isZero());
 		assertThat(user.session().isInvalid()).isTrue();
 		// 브라우저가 지워지기 전의 JSESSIONID 를 그대로 다시 보내는 상황
-		for (String path : List.of("/api/auth/me", "/api/experiences", "/api/users/me")) {
+		for (String path : List.of("/api/experiences", "/api/users/me")) {
 			mvc.perform(get(path).session(user.session()).with(req -> {
 				req.setRequestedSessionId(oldId);
 				return req;
 			})).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 		}
+		// /auth/me 는 비회원이면 401 이 아니라 200 + 빈 본문 (D-20)
+		mvc.perform(get("/api/auth/me").session(user.session()).with(req -> {
+			req.setRequestedSessionId(oldId);
+			return req;
+		})).andExpect(status().isOk()).andExpect(content().string(""));
 	}
 
 	@Test
@@ -656,8 +662,8 @@ class SecurityCrossTest {
 			req.setRequestedSessionId(plantedId);
 			req.setRequestedSessionIdValid(false);
 			return req;
-		})).andExpect(status().isUnauthorized());
-		mvc.perform(get("/api/auth/me").session(after)).andExpect(status().isOk());
+		})).andExpect(status().isOk()).andExpect(content().string(""));
+		mvc.perform(get("/api/auth/me").session(after)).andExpect(status().isOk()).andExpect(jsonPath("$.loginId").value("cross-fixation"));
 	}
 
 	// ───────────────────────── W3-04: 역할 변경과 기존 세션 ─────────────────────────
@@ -691,7 +697,7 @@ class SecurityCrossTest {
 		Actor user = login("cross-withdrawn");
 		jdbc.update("UPDATE users SET status='WITHDRAWN' WHERE id=?", userId);
 		mvc.perform(as(user, get("/api/experiences"))).andExpect(status().isUnauthorized());
-		mvc.perform(as(user, get("/api/auth/me"))).andExpect(status().isUnauthorized());
+		mvc.perform(as(user, get("/api/auth/me"))).andExpect(status().isOk()).andExpect(content().string(""));
 	}
 
 	// ───────────────────────── 의심했지만 막혀 있던 경로 (회귀 방지) ─────────────────────────

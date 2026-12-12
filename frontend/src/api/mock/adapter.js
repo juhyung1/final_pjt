@@ -184,6 +184,7 @@ function handle(config) {
   }
 
   // /auth/me 는 공개 세션 확인용, /users/me 는 로그인 전용. 둘 다 같은 세션을 본다.
+  if (method === 'get' && url === '/auth/me' && !sessionUser) return respond(config, 200, '')
   if (method === 'get' && (url === '/auth/me' || url === '/users/me')) {
     if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
     return respond(
