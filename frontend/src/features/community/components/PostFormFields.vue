@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BOARD_TYPES, BODY_MAX } from '@/api/posts'
+import { BOARD_TYPES, BODY_MAX, NO_ROLE_LABEL } from '@/api/posts'
 import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
@@ -38,20 +38,17 @@ const form = defineModel<PostForm>('form', { required: true })
       <BaseSelect
         v-model="form.jobRoleId"
         label="직무"
-        :required="isReview"
         :error="errors.jobRoleId"
         @blur="emit('blur', 'jobRoleId')"
       >
-        <option value="">{{ isReview ? '직무를 골라 주세요' : '고르지 않음' }}</option>
+        <option value="">{{ NO_ROLE_LABEL }}</option>
         <option v-for="role in roles" :key="role.id" :value="String(role.id)">
           {{ role.name }}
         </option>
       </BaseSelect>
     </div>
     <p class="-mt-2 text-xs text-text-muted">
-      {{
-        isReview ? '실험 후기에서는 직무가 필수예요.' : '직무를 고르면 직무별로 모아 볼 수 있어요.'
-      }}
+      특정 직무가 없으면 "직무 무관"으로 두세요. 직무를 고르면 직무별로 모아 볼 수 있어요.
     </p>
 
     <BaseInput

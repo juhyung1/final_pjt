@@ -32,7 +32,7 @@ import { handleGithubConnectionRequest } from './githubConnection'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
 import { handleFollowRequest } from './follows'
-import { handleNotificationRequest, noteMockJobFinished } from './notifications'
+import { handleNotificationRequest, markMockJobSeen, noteMockJobFinished } from './notifications'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
@@ -334,7 +334,7 @@ function handle(config) {
     return respond(config, 200, view)
   }
 
-  const jobMatch = url.match(/^\/ai-jobs\/(\d+)(\/retry)?$/)
+  const jobMatch = url.match(/^\/ai-jobs\/(\d+)(\/retry|\/seen)?$/)
   if (jobMatch) {
     const job = jobs.get(Number(jobMatch[1]))
     if (!job) return respond(config, 404, errorBody('AI_JOB_NOT_FOUND', '작업을 찾을 수 없어요.'))
@@ -342,6 +342,10 @@ function handle(config) {
       const view = jobView(job)
       noteMockJobFinished(job, view)
       return respond(config, 200, view)
+    }
+    if (method === 'post' && jobMatch[2] === '/seen') {
+      markMockJobSeen(job.id)
+      return respond(config, 204, null)
     }
     if (method === 'post' && jobMatch[2]) {
       // 다시 시도하면 이번에는 성공하게 둔다.

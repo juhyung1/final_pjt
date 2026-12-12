@@ -32,3 +32,12 @@ export async function markAllNotificationsRead(): Promise<number> {
   const { data } = await http.patch<ReadAllResult>('/notifications/read-all')
   return data.updatedCount
 }
+
+/**
+ * 화면이 AI 작업의 최종 결과(성공·실패)를 받았다는 신호. 서버가 그 작업의 안 읽은 완료·실패 알림을 읽음으로 하고,
+ * 알림이 아직 없으면 이번 시도의 알림이 읽음 상태로 저장되게 한다(API 명세 2.6). finishedAt 은 받은 결과의 완료 시각이고,
+ * 서버의 지금 완료 시각과 다르면(그 사이 다시 시도해 다른 시도가 됨) 서버가 무시한다.
+ */
+export async function markAiJobSeen(jobId: number, finishedAt?: string | null): Promise<void> {
+  await http.post(`/ai-jobs/${jobId}/seen`, finishedAt ? { finishedAt } : undefined)
+}
