@@ -3,18 +3,10 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { isRevealed, reachedStage } from '../src/features/welcome/closing/stage.ts'
 import {
-  FINALE_LEAD,
-  FINALE_VH,
-  HOOK_HINT,
-  HOOK_LEAD,
-  HOOK_LINES,
-  HOOK_SUB,
-  HOOK_VH,
-  finaleCta,
+  FINALE_DELAY,
+  FINALE_TIME,
   finaleDissolve,
-  hookLine,
   rangeProgress,
-  sectionProgress,
 } from '../src/features/welcome/closing/progress.ts'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -88,145 +80,73 @@ test('rangeProgress: 구간 앞은 0, 뒤는 1, 안에서는 단조 증가한다
   assert.equal(rangeProgress(0, [-0.08, 0]), 1)
 })
 
-test('sectionProgress: 맨 위 고정 시작에서 0, 마지막 한 화면이 고정된 채 끝나면 1, 단조 증가', () => {
-  const height = (HOOK_VH / 100) * VH
-  assert.equal(sectionProgress(0, height, VH, 0), 0)
-  assert.equal(sectionProgress(-(height - VH), height, VH, 0), 1)
-  assert.equal(sectionProgress(500, height, VH, 0), 0)
-  assert.equal(sectionProgress(-99999, height, VH, 0), 1)
-  let prev = -1
-  for (let top = VH; top >= -(height - VH); top -= 40) {
-    const v = sectionProgress(top, height, VH, 0.5)
-    assert.ok(v >= prev)
-    prev = v
-  }
-  // lead: 윗변이 화면 높이 x lead 에 오면 0
-  assert.equal(sectionProgress(0.7 * VH, 2000, VH, 0.7), 0)
-  assert.equal(sectionProgress(0, 0, VH, 0), 0)
-})
 
-// ── 첫 페이지: 후크 문장 ──
+// ── 마무리: 시간 기반 입자 모임 ──
 
-test('후크: 열자마자(p=0) 첫 두 줄이 보이고 뒤 문장과 보조 문구는 숨어 있다', () => {
-  assert.equal(HOOK_LEAD, 0)
-  for (const i of [0, 1]) assert.equal(hookLine(0, HOOK_LINES[i]).alpha, 1)
-  for (const i of [2, 3, 4]) assert.equal(hookLine(0, HOOK_LINES[i]).alpha, 0)
-  assert.equal(hookLine(0, HOOK_HINT).alpha, 1)
-  assert.ok(HOOK_VH >= 300 && HOOK_VH <= 360)
-})
-
-test('후크: 질문이 사라진 뒤에 제안이 나오고(겹치지 않음), 끝에서는 제안과 보조 문구만 남는다', () => {
-  for (const p of steps(400)) {
-    const q = Math.min(hookLine(p, HOOK_LINES[0]).alpha, hookLine(p, HOOK_LINES[2]).alpha)
-    assert.ok(q < 0.35, `p=${p} 에서 두 막이 함께 진하다`)
-  }
-  assert.equal(hookLine(1, HOOK_LINES[0]).alpha, 0)
-  assert.equal(hookLine(1, HOOK_LINES[1]).alpha, 0)
-  for (const i of [2, 3, 4]) assert.equal(hookLine(1, HOOK_LINES[i]).alpha, 1)
-  assert.equal(hookLine(1, HOOK_HINT).alpha, 0)
-  // 제안 문구가 모두 나온 뒤 정지 구간이 있다
-  assert.ok(
-    steps(100).filter((p) => HOOK_LINES.every((l, i) => i < 2 || hookLine(p, l).alpha === 1))
-      .length >= 20,
-  )
-})
-
-test('후크: 각 줄의 위치는 아래(1) → 제자리(0) → 위(-1)로만 움직이고 알파는 0~1 이다', () => {
-  for (const line of [...HOOK_LINES, HOOK_HINT]) {
-    let prevY = 2
-    for (const p of steps(300)) {
-      const s = hookLine(p, line)
-      assert.ok(s.alpha >= 0 && s.alpha <= 1)
-      assert.ok(s.y >= -1 - 1e-9 && s.y <= 1 + 1e-9)
-      assert.ok(s.y <= prevY + 1e-9)
-      prevY = s.y
-    }
-  }
-})
-
-test('후크 되감기: 같은 p 는 어떤 경로로 와도 같은 모양이고, 올리면 방금 나온 문장이 사라진다', () => {
-  const sample = (p) => JSON.stringify([...HOOK_LINES, HOOK_HINT].map((l) => hookLine(p, l)))
-  const forward = steps(100).map(sample)
-  const backward = steps(100).reverse().map(sample).reverse()
-  assert.deepEqual(forward, backward)
-  // 제안 문구가 다 나온 p=0.7 에서 되감아 p=0.2 로 오면 제안은 없고 질문이 보인다
-  assert.equal(hookLine(0.7, HOOK_LINES[3]).alpha, 1)
-  assert.equal(hookLine(0.2, HOOK_LINES[3]).alpha, 0)
-  assert.equal(hookLine(0.2, HOOK_LINES[0]).alpha, 1)
-})
-
-// ── 마지막 페이지: 입자 분해 마무리 ──
-
-test('마무리: 처음에는 흩어져 있고 스크롤하면 모여 글자가 되며, 진행도가 줄면 다시 흩어진다', () => {
-  assert.ok(FINALE_VH >= 200)
+test('마무리: 들어온 직후엔 흩어져 있고, 시간이 지나면 글자가 되며, 단조롭게 줄어든다', () => {
   assert.equal(finaleDissolve(0), 1)
-  assert.equal(finaleDissolve(1), 0)
-  let prev = 2
-  for (const q of steps(200)) {
-    const d = finaleDissolve(q)
-    assert.ok(d <= prev + 1e-12 && d >= 0 && d <= 1)
+  assert.equal(finaleDissolve(FINALE_DELAY + FINALE_TIME), 0)
+  assert.equal(finaleDissolve(99), 0)
+  let prev = 1
+  for (const t of steps(40).map((x) => x * (FINALE_DELAY + FINALE_TIME + 1))) {
+    const d = finaleDissolve(t)
+    assert.ok(d <= prev + 1e-9 && d >= 0 && d <= 1)
     prev = d
   }
-  assert.ok(finaleDissolve(0.2) > finaleDissolve(0.4))
-  assert.ok(finaleDissolve(0.8) === 0)
 })
 
-test('마무리: CTA 는 글자가 완성된 뒤에 나오고, 위로 올리면 먼저 사라진다', () => {
-  assert.equal(finaleCta(0), 0)
-  assert.equal(finaleCta(1), 1)
-  for (const q of steps(200)) {
-    if (finaleDissolve(q) > 0.05) assert.equal(finaleCta(q), 0)
-  }
-  let prev = -1
-  for (const q of steps(200)) {
-    const v = finaleCta(q)
-    assert.ok(v >= prev - 1e-12)
-    prev = v
-  }
-  assert.ok(FINALE_LEAD > 0 && FINALE_LEAD < 1)
-})
+// ── 구성: 순서·스크롤 의존 없음 ──
 
-// ── 구성: 순서·가역 구현 ──
-
-test('페이지 순서: 후크 → 1·2·3 카드 → 히어로 → 선언문 → 챕터 → 실린더 → 마무리', () => {
+test('페이지 순서: 첫 화면 → 1·2·3 카드 → 서비스 흐름 → 도구 → 마무리', () => {
   const src = read('../src/views/landing/WelcomeView.vue')
   const order = [
-    '<HookLines />',
-    '<WelcomePreview />',
     '<WelcomeHero />',
-    '<WelcomeManifesto />',
-    '<ChaptersSection />',
-    '<WelcomeCylinder />',
+    '<WelcomePreview />',
+    '<WelcomeFlow />',
+    '<WelcomeTools />',
     '<WelcomeClosing />',
   ]
   const idx = order.map((s) => src.indexOf(s))
   idx.forEach((i) => assert.ok(i > 0))
   for (let i = 1; i < idx.length; i += 1) assert.ok(idx[i] > idx[i - 1])
+  // 휠 가로채기(부드러운 스크롤)와 고정 헤더 높이만큼의 위쪽 여백
+  assert.ok(!src.includes('enableSmoothScroll'))
+  assert.match(src, /pt-16 md:pt-20/)
 })
 
-test('마무리에는 후크 문장·미리보기 카드가 없고(중복 없음) FITROUTE 입자 분해와 CTA 만 있다', () => {
+test('스크롤 고정·스크롤 값 읽기 코드가 남아 있지 않다(sticky 구간·vh 높이 구간 없음)', () => {
+  const files = [
+    '../src/features/welcome/components/WelcomeHero.vue',
+    '../src/features/welcome/components/WelcomeFlow.vue',
+    '../src/features/welcome/components/WelcomeTools.vue',
+    '../src/features/welcome/components/WelcomePreview.vue',
+    '../src/features/welcome/closing/ParticleFinale.vue',
+    '../src/features/welcome/closing/useRevealStage.ts',
+    '../src/features/welcome/composables/useBranch.ts',
+    '../src/features/welcome/composables/useScrollEngine.ts',
+  ]
+  for (const f of files) {
+    const src = read(f)
+    assert.ok(!/\bsticky\b/.test(src), `${f} sticky`)
+    assert.ok(!/scrollY|pinnedProgress|passProgress|sectionProgress|addEventListener\('(scroll|wheel)'/.test(src), `${f} scroll`)
+    assert.ok(!/h-\[\d{3}vh\]|\d{3}vh/.test(src), `${f} vh height`)
+  }
+})
+
+test('마무리에는 FITROUTE 입자 글자와 CTA 버튼(BaseButton)이 있고, 첫 화면 CTA 도 BaseButton 이다', () => {
   const closing = read('../src/features/welcome/components/WelcomeClosing.vue')
-  assert.ok(!closing.includes('<HookLines'))
-  assert.ok(!closing.includes('<FlowPreview'))
-  assert.ok(!closing.includes('useRevealStage'))
   assert.match(closing, /<ParticleFinale/)
   const finale = read('../src/features/welcome/closing/ParticleFinale.vue')
   assert.match(finale, /useParticleWord\(canvas, \{ text: 'FITROUTE'/)
+  assert.match(finale, /<BaseButton :to="\{ name: 'Signup' \}"/)
   assert.match(finale, /내 경험으로 시작하기/)
-  assert.match(finale, /name: 'Signup'/)
-  // 헤더 Start 내비 앵커는 마무리에 있다
   assert.match(finale, /id="start"/)
+  const hero = read('../src/features/welcome/components/WelcomeHero.vue')
+  assert.match(hero, /<BaseButton/)
+  assert.ok(!hero.includes('<RouterLink'))
   const preview = read('../src/features/welcome/components/WelcomePreview.vue')
   assert.match(preview, /<FlowPreview/)
   assert.match(preview, /useRevealStage/)
-})
-
-test('일회성 표시가 없다: 최댓값 보존·관찰 중단 코드가 남아 있지 않다', () => {
-  const stage = read('../src/features/welcome/closing/stage.ts')
-  assert.ok(!stage.includes('advanceStage'))
-  const reveal = read('../src/features/welcome/closing/useRevealStage.ts')
-  assert.ok(!reveal.includes('advanceStage'))
-  assert.ok(!/stop\?\.\(\)\s*\n\s*stop = null/.test(reveal))
 })
 
 test('입자 분해 글자: 동작 줄이기에서는 dissolve 를 읽지 않고 항상 완성된 글자를 그린다', () => {
@@ -234,16 +154,29 @@ test('입자 분해 글자: 동작 줄이기에서는 dissolve 를 읽지 않고
   assert.match(src, /reduced \? 0 :/)
 })
 
-test('첫 화면 부제는 질문과 함께 보이고 함께 사라지며, 히어로 문구는 "가장 잘 맞는"을 단정하지 않는다', () => {
-  assert.equal(hookLine(0, HOOK_SUB).alpha, 1)
-  assert.equal(hookLine(1, HOOK_SUB).alpha, 0)
-  const hook = read('../src/features/welcome/closing/HookLines.vue')
-  assert.match(hook, /공공데이터\(NCS\)와 생성형 AI/)
+test('첫 화면: 질문·핵심 문구·부제(NCS·생성형 AI)·버튼이 한 화면에 있고 "가장 잘 맞는"을 단정하지 않는다', () => {
   const hero = read('../src/features/welcome/components/WelcomeHero.vue')
+  assert.match(hero, /경험을 쌓았는데, 방향은 아직인가요\?/)
+  assert.match(hero, /나의 직무 방향이 됩니다/)
+  assert.match(hero, /공공데이터\(NCS\)와 생성형 AI/)
   assert.ok(!hero.includes('가장 잘 맞는'))
   assert.ok(!hero.includes('제안합니다'))
   assert.match(hero, /이유와 함께/)
+  // 동작 줄이기에서는 진입 모션이 없다
+  assert.match(hero, /if \(reduced\) return undefined/)
   const finale = read('../src/features/welcome/closing/ParticleFinale.vue')
   assert.match(finale, /한국고용정보원 NCS/)
   assert.match(finale, /AI는 설명만 해요/)
+})
+
+test('헤더: 시작하기는 BaseButton + 은은한 주기 펄스(동작 줄이기 제외)·호버 확대, 모바일 바탕은 bg-bg/90 + blur 이고 blend 없음', () => {
+  const header = read('../src/features/welcome/components/WelcomeHeader.vue')
+  assert.match(header, /<BaseButton :to="\{ name: 'Signup' \}" size="sm" class="start-cta">시작하기/)
+  assert.match(header, /bg-bg\/90/)
+  assert.match(header, /backdrop-blur/)
+  assert.ok(!header.includes('mix-blend-difference'))
+  assert.match(header, /@media \(prefers-reduced-motion: no-preference\)/)
+  assert.match(header, /animation: start-pulse/)
+  assert.match(header, /scale\(1\.04\)/)
+  assert.ok(!header.includes('subscribeFrame'))
 })
