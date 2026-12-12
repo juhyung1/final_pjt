@@ -5,11 +5,13 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import PostFormFields from '@/features/community/components/PostFormFields.vue'
 import RetroImportPanel from '@/features/community/components/RetroImportPanel.vue'
+import { DRAFT_LEAVE_MESSAGE, DRAFT_LEAVE_TITLE } from '@/composables/useDraft'
 import { usePostForm } from '@/features/community/composables/usePostForm'
 import { useRetroImport } from '@/features/community/composables/useRetroImport'
 
@@ -83,5 +85,14 @@ const { importPicks } = retro
         @apply="retro.applyImport"
       />
     </div>
+
+    <BaseConfirm
+      v-model="post.leaveOpen.value"
+      :title="DRAFT_LEAVE_TITLE"
+      :message="DRAFT_LEAVE_MESSAGE"
+      confirm-label="나가기"
+      cancel-label="계속 쓰기"
+      @confirm="post.confirmLeave"
+    />
   </div>
 </template>

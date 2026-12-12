@@ -89,7 +89,7 @@ class NotificationEventTest {
         assertThat(row.get("target_type")).isEqualTo("EXPERIENCE");
         assertThat(((Number) row.get("target_id")).longValue()).isEqualTo(exp);
         assertThat(((Number) row.get("actor_id")).longValue()).isEqualTo(author);
-        assertThat(row.get("message")).isEqualTo(NotificationMessages.of(NotificationType.TEAM_FEEDBACK));
+        assertThat(row.get("message")).isEqualTo("내 경험 'notification test'에 새 피드백이 도착했어요.");
         assertThat(row.get("dedupe_key")).isNull();
         assertThat(received(author)).isZero();
     }
@@ -163,6 +163,36 @@ class NotificationEventTest {
         })).isInstanceOf(IllegalStateException.class);
 
         assertThat(received(owner)).isZero();
+    }
+
+    // [다시 시도]는 같은 작업을 다시 돌리므로 실패 이벤트가 같은 작업 id 로 또 온다. 안 읽은 실패 알림이 있으면 쌓지 않고 시각만 올린다.
+    @Test void 같은_AI_작업이_다시_실패해도_안_읽은_실패_알림은_한_건이고_시각만_갱신된다() {
+        long owner = user("nt-ai-retry");
+        long job = aiJob(owner), other = aiJob(owner);
+
+        publishInTx(new AiJobFinishedEvent(job, false));
+        db.update("UPDATE notification SET created_at='2026-01-01 00:00:00' WHERE user_id=?", owner);
+        publishInTx(new AiJobFinishedEvent(job, false));
+        publishInTx(new AiJobFinishedEvent(job, false));
+
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM notification WHERE user_id=? AND target_id=?", Integer.class, owner, job)).isEqualTo(1);
+        assertThat(db.queryForObject("SELECT created_at > '2026-01-02 00:00:00' FROM notification WHERE user_id=? AND target_id=?", Boolean.class, owner, job)).isTrue();
+
+        // 다른 작업의 실패는 따로 쌓인다.
+        publishInTx(new AiJobFinishedEvent(other, false));
+        assertThat(received(owner)).isEqualTo(2);
+    }
+
+    @Test void 실패_알림을_읽은_뒤_또_실패하면_새_알림이_생긴다() {
+        long owner = user("nt-ai-retry-read");
+        long job = aiJob(owner);
+
+        publishInTx(new AiJobFinishedEvent(job, false));
+        db.update("UPDATE notification SET read_at=CURRENT_TIMESTAMP WHERE user_id=?", owner);
+        publishInTx(new AiJobFinishedEvent(job, false));
+
+        assertThat(received(owner)).isEqualTo(2);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM notification WHERE user_id=? AND read_at IS NULL", Integer.class, owner)).isEqualTo(1);
     }
 
     // ---- 3. 트랜잭션 없이 발행 ----

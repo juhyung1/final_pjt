@@ -11,6 +11,7 @@ import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import JobBaselineCard from '@/components/posting/JobBaselineCard.vue'
 import JobOverviewCards from '@/components/posting/JobOverviewCards.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { hasCareernetContent, jobSourceNote } from '@/features/posting/jobRoleCards'
 import { useJobDetail } from '@/features/posting/composables/useJobDetail'
 
 // S-18 직무 상세. 불러오기·기준선·이동은 useJobDetail 이 맡고 이 파일은 화면을 조립한다.
@@ -101,7 +102,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
             </li>
           </ul>
           <p class="text-xs text-text-muted">
-            공공데이터(NCS)와 커리어넷 정보를 바탕으로 보여 줘요. 실제 채용 요건과 다를 수 있어요.
+            {{ jobSourceNote(hasCareernetContent(role.careernet)) }}
           </p>
         </BaseCard>
       </template>

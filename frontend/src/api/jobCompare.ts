@@ -26,12 +26,33 @@ const EVIDENCE_TYPE_LABELS: Record<EvidenceType, string> = {
   REQ: '공고 문장',
 }
 
+/** 근거 창 부제: 종류와 출처. 직무 표준은 한국고용정보원 NCS(공공데이터포털)에서 온 원문이다. */
+const EVIDENCE_SOURCE_LABELS: Record<EvidenceType, string> = {
+  NCS: '직무 표준 · 한국고용정보원 NCS (공공데이터포털)',
+  BASE: '기준선 항목 · 서버가 정한 신입 기준',
+  REQ: '공고 문장 · 채용 공고 원문',
+}
+
+/** 결과 화면에 고정해 두는 출처 한 줄. */
+export const COMPARE_SOURCE_NOTE =
+  '근거: 한국고용정보원 NCS 직무 표준 · 채용 공고 원문. 문장은 AI가 썼어요.'
+
+/** 기준선 항목이 없을 때 보여 주는 이유. */
+export const BASELINE_EMPTY_NOTE = '서버가 정한 기준선이 아직 없는 직무예요.'
+
 const BASELINE_LABEL = '신입 기준선'
 
 /** 근거 종류의 사람 말. 모르는 종류는 "근거"로 보인다. */
 export function evidenceTypeLabel(type: string): string {
   return Object.hasOwn(EVIDENCE_TYPE_LABELS, type)
     ? EVIDENCE_TYPE_LABELS[type as EvidenceType]
+    : '근거'
+}
+
+/** 근거 창 부제(종류 + 출처). 모르는 종류는 "근거"로 보인다. */
+export function evidenceSourceLabel(type: string): string {
+  return Object.hasOwn(EVIDENCE_SOURCE_LABELS, type)
+    ? EVIDENCE_SOURCE_LABELS[type as EvidenceType]
     : '근거'
 }
 
@@ -47,21 +68,30 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-/** 기준선은 상세 원문이 없어도 실제 항목명이 있으면 그 이름을 보여 준다. */
+/**
+ * 기준선은 상세 원문이 없어도 실제 항목명이 있으면 그 이름을 보여 준다.
+ * 제목이 같은 칩(직무 표준과 기준선 항목이 같은 이름인 경우)은 한 카드에서 먼저 온 것 하나로 합친다.
+ */
 export function chipsOf(
   ids: readonly string[] | null | undefined,
   evidence: RawJobCompare['evidence'],
 ): CompareChip[] {
   const chips: CompareChip[] = []
   const seen = new Set<string>()
+  const seenTitles = new Set<string>()
   for (const id of Array.isArray(ids) ? ids : []) {
     if (typeof id !== 'string' || seen.has(id)) continue
     const found = evidence && Object.hasOwn(evidence, id) ? evidence[id] : null
     const body = text(found?.text) || (found?.type === 'BASE' ? text(found.title) : '')
     if (!found || !body) continue
     seen.add(id)
+    const rawTitle = text(found.title)
+    if (rawTitle) {
+      if (seenTitles.has(rawTitle)) continue
+      seenTitles.add(rawTitle)
+    }
     const type: EvidenceType = isEvidenceType(found.type) ? found.type : 'NCS'
-    chips.push({ id, type, title: text(found.title) || evidenceTypeLabel(type), text: body })
+    chips.push({ id, type, title: rawTitle || evidenceTypeLabel(type), text: body })
   }
   return chips
 }

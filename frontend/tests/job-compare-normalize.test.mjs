@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chipsOf, evidenceTypeLabel, normalizeJobCompare } from '../src/api/jobCompare.ts'
+import {
+  BASELINE_EMPTY_NOTE,
+  COMPARE_SOURCE_NOTE,
+  chipsOf,
+  evidenceSourceLabel,
+  evidenceTypeLabel,
+  normalizeJobCompare,
+} from '../src/api/jobCompare.ts'
 import { jobCompareResult } from '../src/api/mock/jobCompare.js'
 
 const result = () => jobCompareResult({ a: 1, b: 2 })
@@ -113,4 +120,29 @@ test('직무 이름이 비면 직무 번호로 채운다', () => {
   ]
   const view = normalizeJobCompare(raw)
   assert.deepEqual(view.roles, { a: { id: 1, name: '직무 1' }, b: { id: 2, name: '직무 2' } })
+})
+
+test('같은 제목의 칩은 한 카드에서 먼저 온 것 하나로 합치고, 제목이 빈 칩은 합치지 않는다', () => {
+  const evidence = {
+    'NCS-1': { type: 'NCS', title: '빅데이터 처리시스템 개발', text: '직무 표준 원문' },
+    'BASE-1': { type: 'BASE', title: '빅데이터 처리시스템 개발', text: '기준선 원문' },
+    'BASE-2': { type: 'BASE', title: 'SQL', text: 'SQL 원문' },
+    'REQ-1': { type: 'REQ', title: '', text: '문장 하나' },
+    'REQ-2': { type: 'REQ', title: '', text: '문장 둘' },
+  }
+  const chips = chipsOf(['NCS-1', 'BASE-1', 'BASE-2', 'REQ-1', 'REQ-2'], evidence)
+  assert.deepEqual(
+    chips.map((c) => c.id),
+    ['NCS-1', 'BASE-2', 'REQ-1', 'REQ-2'],
+  )
+})
+
+test('근거 창 부제에는 출처가 들어가고, 결과 출처 한 줄과 빈 기준선 이유 문구가 있다', () => {
+  assert.match(evidenceSourceLabel('NCS'), /한국고용정보원 NCS \(공공데이터포털\)/)
+  assert.match(evidenceSourceLabel('BASE'), /^기준선 항목/)
+  assert.match(evidenceSourceLabel('REQ'), /^공고 문장/)
+  assert.equal(evidenceSourceLabel('ETC'), '근거')
+  assert.match(COMPARE_SOURCE_NOTE, /한국고용정보원 NCS/)
+  assert.match(COMPARE_SOURCE_NOTE, /AI가 썼어요/)
+  assert.match(BASELINE_EMPTY_NOTE, /기준선이 아직 없는 직무/)
 })

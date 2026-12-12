@@ -259,6 +259,8 @@ export function useExperimentRetro() {
     draftRestored: draft.restored,
     discardDraft: draft.discard,
     draftSavedAt: draft.lastSavedAt,
+    leaveOpen: draft.leaveOpen,
+    confirmLeave: draft.confirmLeave,
     load,
     save,
     clearError,

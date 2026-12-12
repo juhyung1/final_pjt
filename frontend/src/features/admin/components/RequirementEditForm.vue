@@ -24,7 +24,8 @@ defineEmits<{ (e: 'save'): void; (e: 'cancel'): void }>()
 
 <template>
   <form class="flex flex-col gap-3" @submit.prevent="$emit('save')">
-    <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+    <!-- 기술 칩을 지워 칸이 줄어도 아래 "수정해서 승인" 버튼이 위로 올라오지 않도록 높이를 칩 한 줄이 있을 때로 고정한다 -->
+    <div class="grid grid-cols-1 gap-3 md:min-h-28 md:grid-cols-3">
       <BaseSelect
         v-model="form.competencyId"
         label="역량"

@@ -62,46 +62,49 @@ function label(score: AnalysisScore): string {
             {{ QUADRANTS[cell.key].label }} · {{ QUADRANT_HINTS[cell.key] }}
           </div>
         </div>
-        <!-- 점 버튼: 누르기 쉽게 30px 영역을 잡고, 눈에 보이는 점은 그 안의 14px 이다. 고르면 바깥 원이 생긴다. -->
-        <button
-          v-for="(score, index) in plotted"
-          :key="score.jobRoleId"
-          type="button"
-          :class="
-            cn(
-              'absolute flex size-7.5 -translate-x-1/2 -translate-y-1/2 animate-dot-in cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0',
-              score.jobRoleId === selectedId && 'bg-select-ring',
-            )
-          "
-          :style="{
-            left: `${score.experienceScore}%`,
-            top: `${100 - (score.preferenceScore ?? 0)}%`,
-          }"
-          :aria-label="label(score)"
-          :aria-pressed="score.jobRoleId === selectedId"
-          @click="$emit('select', score.jobRoleId)"
-        >
-          <span
+        <!-- 점 놓는 자리: 칸 테두리에서 안쪽으로 20×16px 들여서, 값이 0·100 이어도 점과 이름이 테두리에 걸치지 않게 한다. 가운데(50)는 그대로다. -->
+        <div class="absolute inset-x-5 inset-y-4">
+          <!-- 점 버튼: 누르기 쉽게 30px 영역을 잡고, 눈에 보이는 점은 그 안의 14px 이다. 고르면 바깥 원이 생긴다. -->
+          <button
+            v-for="(score, index) in plotted"
+            :key="score.jobRoleId"
+            type="button"
             :class="
               cn(
-                'size-3.5 rounded-full border-2 border-white',
-                DOT_COLORS[index % DOT_COLORS.length],
+                'absolute flex size-7.5 -translate-x-1/2 -translate-y-1/2 animate-dot-in cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0',
+                score.jobRoleId === selectedId && 'bg-select-ring',
               )
             "
-            aria-hidden="true"
-          ></span>
-          <span
-            :class="
-              cn(
-                'absolute top-1/2 -translate-y-1/2 text-xs font-semibold whitespace-nowrap text-ink',
-                labelOnLeft(score) ? 'right-full -mr-0.75' : 'left-full -ml-0.75',
-              )
-            "
-            aria-hidden="true"
+            :style="{
+              left: `${score.experienceScore}%`,
+              top: `${100 - (score.preferenceScore ?? 0)}%`,
+            }"
+            :aria-label="label(score)"
+            :aria-pressed="score.jobRoleId === selectedId"
+            @click="$emit('select', score.jobRoleId)"
           >
-            {{ score.jobRoleName }}
-          </span>
-        </button>
+            <span
+              :class="
+                cn(
+                  'size-3.5 rounded-full border-2 border-white',
+                  DOT_COLORS[index % DOT_COLORS.length],
+                )
+              "
+              aria-hidden="true"
+            ></span>
+            <span
+              :class="
+                cn(
+                  'absolute top-1/2 -translate-y-1/2 text-xs font-semibold whitespace-nowrap text-ink',
+                  labelOnLeft(score) ? 'right-full -mr-0.75' : 'left-full -ml-0.75',
+                )
+              "
+              aria-hidden="true"
+            >
+              {{ score.jobRoleName }}
+            </span>
+          </button>
+        </div>
       </div>
       <p
         class="absolute top-1.5 bottom-11 left-1.5 flex w-4.5 items-center justify-center text-xs font-semibold text-ink-soft"

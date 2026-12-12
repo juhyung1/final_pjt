@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import {
   EXPIRY_DAYS,
   MAX_OPEN_SHARES,
   VISIBLE_TO_MENTOR,
   expiryLabel,
   shareRoleLabel,
+  shareRoleNotice,
+  shareScopeHint,
 } from '@/api/shares'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
@@ -41,6 +44,11 @@ const {
   () => props.initialRoleId ?? null,
 )
 
+// 고른 직무가 근거 부족이면 멘토 화면에 무엇이 보이는지 미리 알린다
+const roleNotice = computed(() =>
+  shareRoleNotice(props.analysis.scores.find((score) => score.jobRoleId === jobRoleId.value)),
+)
+
 const NOTICE = 'rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600'
 </script>
 
@@ -73,6 +81,7 @@ const NOTICE = 'rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600'
           {{ shareRoleLabel(score) }}
         </option>
       </BaseSelect>
+      <p v-if="roleNotice && !blockReason" :class="NOTICE" role="status">{{ roleNotice }}</p>
 
       <fieldset
         class="m-0 flex flex-col gap-2 border-0 p-0"
@@ -83,6 +92,9 @@ const NOTICE = 'rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600'
           근거가 된 경험도 보여 주기
           <small class="text-ink-muted">(날짜·종류·한 일·역량 태그만, 결과물 링크는 빼요)</small>
         </BaseCheckbox>
+        <p class="m-0 text-sm text-ink-muted" role="status">
+          {{ shareScopeHint(includeExperiences) }}
+        </p>
         <BaseCheckbox v-model="showNickname">
           내 닉네임 보여 주기
           <small class="text-ink-muted">(끄면 '익명의 탐색자'로 보여요)</small>

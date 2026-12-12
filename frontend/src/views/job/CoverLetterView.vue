@@ -54,7 +54,7 @@ const label = computed(() =>
     <template v-else-if="posting">
       <BasePageHeader
         title="자기소개서 초안"
-        description="공고와 내 경험 기록으로 초안을 만들고, 문장별 첨삭을 받아요."
+        description="공고와 내 경험 기록으로 초안을 만들고, 문장별 근거 확인과 고칠 제안을 받아요."
       />
 
       <p
@@ -68,6 +68,35 @@ const label = computed(() =>
       <DraftNotice v-if="work.draftRestored.value" @discard="work.discardDraft" />
       <DraftSavedStatus class="self-end" :saved-at="work.draftSavedAt.value" />
 
+      <div class="flex flex-wrap items-center gap-2" aria-label="자기소개서 문항 선택">
+        <template v-for="(_, index) in work.questions.value" :key="index">
+          <BaseButton
+            :variant="work.selected.value === index ? 'primary' : 'secondary'"
+            size="sm"
+            :disabled="work.draftBusy.value || work.reviewBusy.value"
+            :aria-pressed="work.selected.value === index"
+            @click="work.selected.value = index"
+            >문항 {{ index + 1 }}</BaseButton
+          >
+        </template>
+        <BaseButton
+          v-if="work.questions.value.length < 3"
+          variant="secondary"
+          size="sm"
+          :disabled="work.draftBusy.value || work.reviewBusy.value"
+          @click="work.addQuestion"
+          >문항 추가</BaseButton
+        >
+        <BaseButton
+          v-if="work.questions.value.length > 1"
+          variant="ghost"
+          size="sm"
+          :disabled="work.draftBusy.value || work.reviewBusy.value"
+          @click="work.removeQuestion(work.selected.value)"
+          >현재 문항 삭제</BaseButton
+        >
+      </div>
+
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
         <CoverInputPanel
           v-model:question="work.question.value"
@@ -77,7 +106,7 @@ const label = computed(() =>
           :limit="work.limit.value"
           :choices="work.choices.value"
           :excluded="work.excluded.value"
-          :is-busy="work.draftBusy.value"
+          :is-busy="work.draftBusy.value || work.reviewBusy.value"
           :error="work.formError.value"
           @toggle="work.toggleExperience"
           @submit="work.requestDraft()"
@@ -92,6 +121,8 @@ const label = computed(() =>
           :review-busy="work.reviewBusy.value"
           :has-draft="work.draft.value !== null"
           :has-ungrounded="work.hasUngrounded.value"
+          :review-done="work.reviewJob.status.value === 'succeeded'"
+          :claim-count="work.claims.value.length"
           :unsupported-skills="work.unsupportedSkills.value"
           :copied="work.copied.value"
           error=""

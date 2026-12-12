@@ -177,3 +177,14 @@ test('홈 mock 은 저장 공고에 지원 상태·메모를 붙이고 없으면
   assert.match(mock, /applicationMemo: application\?\.memo\?\.trim\(\) \? application\.memo : null/)
   assert.match(mock, /savedPostings: saved\.map\(/)
 })
+
+test('체크인 안내 문구는 "아직 없어요"로 단정하지 않고, 주간 막대는 경험 날짜 기준임을 알린다', () => {
+  const home = normalizeHome({ notices: [{ code: 'NEED_CHECKIN', experienceId: 8 }] })
+  assert.match(home.notices[0].text, /체크인이 없는 경험이 있어요/)
+  assert.doesNotMatch(home.notices[0].text, /체크인이 아직 없어요/)
+  const card = readFileSync(
+    new URL('../src/features/home/components/HomeCheckinCard.vue', import.meta.url),
+    'utf8',
+  )
+  assert.match(card, /경험 날짜 기준으로 표시돼요/)
+})

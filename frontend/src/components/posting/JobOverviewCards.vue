@@ -2,9 +2,11 @@
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseClampText from '@/components/common/BaseClampText.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import { hasCareernetContent } from '@/features/posting/jobRoleCards'
 import type { JobRole } from '@/types/jobRole'
 
 // S-18 왼쪽 두 카드. "하는 일"(설명 · 핵심 역량 칩 · 예시 작업)과 연한 파랑 바탕의 "커리어넷 설명".
+// 커리어넷 설명은 서버가 준 글이 있을 때만 그린다(없으면 빈 카드 대신 카드를 숨긴다).
 interface Props {
   role: JobRole
 }
@@ -39,7 +41,10 @@ const LABEL = 'text-xs text-text-muted'
     </div>
   </BaseCard>
 
-  <section class="flex flex-col gap-2 rounded-lg border border-line-card bg-surface-soft p-6">
+  <section
+    v-if="hasCareernetContent(role.careernet)"
+    class="flex flex-col gap-2 rounded-lg border border-line-card bg-surface-soft p-6"
+  >
     <h2 class="font-heading text-title-lg text-ink">커리어넷 설명</h2>
     <template v-if="role.careernet">
       <p v-if="role.careernet.jobName" class="text-sm font-semibold text-ink">
@@ -54,6 +59,5 @@ const LABEL = 'text-xs text-text-muted'
         {{ formatDate(role.careernet.syncedAt) }}에 가져왔어요.
       </p>
     </template>
-    <p v-else class="text-sm text-text-muted">커리어넷 설명이 아직 없어요.</p>
   </section>
 </template>
