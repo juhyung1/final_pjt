@@ -13,8 +13,8 @@ const MENUS = [
 <template>
   <header class="border-b border-line bg-surface">
     <div class="container flex h-14 items-center md:h-18 justify-between">
-      <RouterLink to="/welcome" aria-label="fitroute 첫 화면"
-        ><img :src="logo" alt="fitroute"
+      <RouterLink to="/welcome" aria-label="Fitroute 첫 화면"
+        ><img :src="logo" alt="Fitroute"
       /></RouterLink>
       <nav class="flex items-center gap-4 max-md:hidden" aria-label="구역 이동">
         <a
