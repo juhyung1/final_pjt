@@ -6,6 +6,7 @@ import { signalRouteReady } from '@/router/scrollBehavior'
 import { focusPageHeading } from '@/utils/focusHeading'
 import { useAuthStore } from '@/stores/auth'
 import AssistantWidget from '@/features/assistant/components/AssistantWidget.vue'
+import CoachTour from '@/features/tour/components/CoachTour.vue'
 import NotificationToast from '@/features/notification/components/NotificationToast.vue'
 import { cn } from '@/utils/cn'
 import { isLockedRoute } from '@/utils/lockedPage'
@@ -115,6 +116,7 @@ watch(
       <AppMobileTabBar v-if="hasTabBar" />
       <AssistantWidget />
       <NotificationToast />
+      <CoachTour />
     </template>
   </div>
 </template>

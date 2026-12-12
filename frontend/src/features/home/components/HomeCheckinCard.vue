@@ -18,6 +18,7 @@ defineProps<Props>()
 <template>
   <section
     class="flex w-full flex-col gap-4.5 rounded-modal bg-primary-600 p-6 text-white lg:w-110"
+    data-tour="home-checkin"
   >
     <div class="flex flex-col gap-1">
       <h2 class="font-heading text-title-card">1분 체크인</h2>
