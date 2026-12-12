@@ -70,14 +70,18 @@ public final class TeamDtos {
 			List<CompetencyTag> competencies, long feedbackCount, boolean mine) {
 	}
 
-	/** 피드백 작성자. 탈퇴한 회원은 id 없이 "탈퇴한 사용자"(댓글 author 와 같은 규칙). */
-	public record FeedbackAuthor(Long id, String nickname, boolean withdrawn) {
+	/**
+	 * 피드백 작성자. 탈퇴한 회원은 id 없이 "탈퇴한 사용자"(댓글 author 와 같은 규칙).
+	 * left: 작성자가 이 피드백이 쓰인 팀을 나가 지금은 그 팀의 팀원이 아닌지(다른 팀에 들어갔어도 true). 탈퇴한 회원은 withdrawn 으로만
+	 * 나타내므로 false 다. 화면은 true 일 때 닉네임 옆에 "(나간 팀원)" 을 붙인다.
+	 */
+	public record FeedbackAuthor(Long id, String nickname, boolean withdrawn, boolean left) {
 
-		public static FeedbackAuthor of(long id, String nickname, String status) {
+		public static FeedbackAuthor of(long id, String nickname, String status, boolean left) {
 			if (!"ACTIVE".equals(status)) {
-				return new FeedbackAuthor(null, WITHDRAWN_NICKNAME, true);
+				return new FeedbackAuthor(null, WITHDRAWN_NICKNAME, true, false);
 			}
-			return new FeedbackAuthor(id, nickname, false);
+			return new FeedbackAuthor(id, nickname, false, left);
 		}
 
 	}
@@ -114,8 +118,9 @@ public final class TeamDtos {
 	public record FeedbackLock(long experienceId, long teamId, long authorId, boolean adopted) {
 	}
 
-	public record FeedbackRow(long id, long authorId, String authorNickname, String authorStatus, String body,
-			boolean adopted, LocalDateTime createdAt) {
+	/** authorLeft: 작성자가 이 피드백의 팀(peer_feedback.team_id)에 team_member 행이 없는지. */
+	public record FeedbackRow(long id, long authorId, String authorNickname, String authorStatus, boolean authorLeft,
+			String body, boolean adopted, LocalDateTime createdAt) {
 	}
 
 	/** team INSERT 값. INSERT 후 id 가 채워진다(useGeneratedKeys). */

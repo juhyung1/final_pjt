@@ -117,10 +117,11 @@ public class TeamService {
 		}
 	}
 
+	/** 내 팀. 팀이 없으면 null 이다(컨트롤러가 200 과 빈 본문으로 내린다). 다른 팀 API 는 그대로 404 NOT_IN_TEAM 이다. */
 	@Transactional(readOnly = true)
 	public TeamResponse me(long userId) {
-		long teamId = mapper.findTeamIdByUser(userId).orElseThrow(TeamService::notInTeam);
-		return response(teamId, userId);
+		Long teamId = mapper.findTeamIdByUser(userId).orElse(null);
+		return teamId == null ? null : response(teamId, userId);
 	}
 
 	/**

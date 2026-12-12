@@ -40,7 +40,7 @@ export const LOST_LINK_GUIDE =
 export const VISIBLE_TO_MENTOR =
   '멘토에게는 직무 이름, 분석 기간, 두 점수, 4분면(또는 근거 부족 이유), 근거 개수만 보여요. AI 브리핑, 체크인 메모, 결과물 링크, 실명, 아이디는 보이지 않아요.'
 /** 공유 화면 맨 아래 서비스 소개. 링크를 받은 사람이 서비스가 무엇인지 알 수 있게 한다. */
-export const SERVICE_INTRO = 'fitroute는 내 경험 기록으로 IT 직무를 직접 해 보며 고르는 서비스예요.'
+export const SERVICE_INTRO = 'Fitroute는 내 경험 기록으로 IT 직무를 직접 해 보며 고르는 서비스예요.'
 export const STALE_NOTICE =
   '이 분석을 만든 뒤 주인이 근거로 쓴 기록을 고치거나 더했어요. 아래 값은 분석을 만들 때의 기록 기준이라 지금 기록과 다를 수 있어요.'
 export const RANKING_NOTE = '직무를 고르기 위한 참고 값이에요. 직무 사이의 순위는 아니에요.'
