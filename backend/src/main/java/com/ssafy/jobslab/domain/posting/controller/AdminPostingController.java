@@ -1,6 +1,8 @@
 package com.ssafy.jobslab.domain.posting.controller;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.net.URI;
@@ -61,21 +63,53 @@ public class AdminPostingController {
 		return ResponseEntity.noContent().build();
 	}
 
+	private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+	/**
+	 * 목록. 선택 조건은 모두 AND 로 합친다. 조건이 없으면 전체를 최신순(id 내림차순)으로 준다.
+	 * keyword: 제목·회사 부분 일치(%·_ 는 글자 그대로), jobRoleId: 직무, deadlineStatus: OPEN(마감 전, 오늘 포함)·CLOSED(마감일이 오늘 이전)·ALWAYS(마감일 없음).
+	 */
 	@GetMapping
-	public Page list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+	public Page list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
+			@RequestParam(required = false) String keyword, @RequestParam(required = false) Long jobRoleId,
+			@RequestParam(required = false) String deadlineStatus) {
 		if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "페이지와 크기를 확인해 주세요.");
 		}
-		long total = db.queryForObject("SELECT COUNT(*) FROM job_posting", Long.class);
+		StringBuilder where = new StringBuilder(" WHERE 1=1");
+		List<Object> args = new ArrayList<>();
+		String trimmed = keyword == null ? "" : keyword.trim();
+		if (!trimmed.isEmpty()) {
+			String like = escapeLike(trimmed);
+			where.append(" AND (p.title LIKE CONCAT('%', ?, '%') ESCAPE '!' OR p.company LIKE CONCAT('%', ?, '%') ESCAPE '!')");
+			args.add(like); args.add(like);
+		}
+		if (jobRoleId != null) { where.append(" AND p.job_role_id = ?"); args.add(jobRoleId); }
+		if (deadlineStatus != null && !deadlineStatus.isBlank()) {
+			switch (deadlineStatus) {
+				case "OPEN" -> { where.append(" AND p.expires_at >= ?"); args.add(LocalDate.now(SEOUL)); }
+				case "CLOSED" -> { where.append(" AND p.expires_at < ?"); args.add(LocalDate.now(SEOUL)); }
+				case "ALWAYS" -> where.append(" AND p.expires_at IS NULL");
+				default -> throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_FILTER", "마감 상태를 확인해 주세요.");
+			}
+		}
+		long total = db.queryForObject("SELECT COUNT(*) FROM job_posting p" + where, Long.class, args.toArray());
+		List<Object> pageArgs = new ArrayList<>(args);
+		pageArgs.add(size); pageArgs.add(page * size);
 		List<Item> items = db.query("""
 				SELECT p.id, p.title, p.company, p.job_role_id, r.name, p.expires_at, p.eval_split,
 				  (SELECT a.status FROM ai_job a WHERE a.posting_id = p.id AND a.feature = 'EXTRACT'
 				   ORDER BY a.id DESC LIMIT 1) AS extract_status
 				FROM job_posting p JOIN job_role r ON r.id = p.job_role_id
-				ORDER BY p.id DESC LIMIT ? OFFSET ?
-				""", (rs, n) -> new Item(rs.getLong("id"), rs.getString("title"), rs.getString("company"),
+				""" + where + " ORDER BY p.id DESC LIMIT ? OFFSET ?",
+				(rs, n) -> new Item(rs.getLong("id"), rs.getString("title"), rs.getString("company"),
 						rs.getLong("job_role_id"), rs.getString("name"), rs.getObject("expires_at", LocalDate.class),
-						rs.getString("eval_split"), rs.getString("extract_status")), size, page * size);
+						rs.getString("eval_split"), rs.getString("extract_status")), pageArgs.toArray());
 		return new Page(items, page, size, total);
+	}
+
+	/** LIKE 패턴 문자(%, _)와 이스케이프 문자(!)를 글자 그대로 찾게 한다. 쿼리는 ESCAPE '!' 를 쓴다(회원 검색과 같은 방식). */
+	static String escapeLike(String value) {
+		return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
 	}
 }
