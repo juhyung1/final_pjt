@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { isViewTransitioning } from '@/composables/useViewTransition'
 import { signalRouteReady } from '@/router/scrollBehavior'
@@ -9,6 +9,8 @@ import AssistantWidget from '@/features/assistant/components/AssistantWidget.vue
 import CoachTour from '@/features/tour/components/CoachTour.vue'
 import NotificationToast from '@/features/notification/components/NotificationToast.vue'
 import { cn } from '@/utils/cn'
+import { isLockedRoute } from '@/utils/lockedPage'
+import LockedPage from '@/components/common/LockedPage.vue'
 import AppBackToTop from './AppBackToTop.vue'
 import AppFooter from './AppFooter.vue'
 import AppHeader from './AppHeader.vue'
@@ -21,6 +23,8 @@ const route = useRoute()
 const auth = useAuthStore()
 
 // meta.stickyBar 인 화면(긴 폼)은 제출 버튼 줄(BaseStickyActions)이 모바일 화면 아래에 붙으므로 하단 탭바를 숨긴다.
+// 비회원이 회원 전용 화면(meta.auth)에 오면 실제 화면 대신 잠금 화면을 끼운다(실제 화면이 없으니 보호된 API 도 안 불린다).
+const isLocked = computed(() => isLockedRoute(route.meta, auth.isLoggedIn))
 const hasTabBar = computed(() => auth.isLoggedIn && route.meta.stickyBar !== true)
 // 고정 헤더·하단 탭바에 키보드 포커스가 가려지지 않게 한다(WCAG 2.4.11).
 // 스크롤하는 쪽은 문서(html)라서 scroll-padding 을 html 에 줘야 한다. #hash 이동·scrollIntoView 에도 같이 적용된다.
@@ -43,6 +47,14 @@ function onRouteEntered() {
   signalRouteReady()
   focusPageHeading()
 }
+// 잠금 화면은 Transition 밖이라 after-enter 가 불리지 않는다. 잠금 화면이 보이거나 잠긴 채 다른 주소로 바뀌면 같은 처리를 직접 한다.
+watch(
+  () => [isLocked.value, route.fullPath] as const,
+  ([locked]) => {
+    if (locked) onRouteEntered()
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
@@ -74,7 +86,8 @@ function onRouteEntered() {
         tabindex="-1"
         class="flex flex-1 flex-col focus:outline-none"
       >
-        <RouterView v-slot="{ Component }">
+        <LockedPage v-if="isLocked" />
+        <RouterView v-else v-slot="{ Component }">
           <Transition
             name="fade-fast"
             mode="out-in"
@@ -85,7 +98,8 @@ function onRouteEntered() {
         </RouterView>
       </main>
       <main v-else id="main" tabindex="-1" class="container pt-9 pb-14 focus:outline-none">
-        <RouterView v-slot="{ Component }">
+        <LockedPage v-if="isLocked" />
+        <RouterView v-else v-slot="{ Component }">
           <Transition
             name="fade-fast"
             mode="out-in"
