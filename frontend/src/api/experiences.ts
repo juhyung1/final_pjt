@@ -84,9 +84,8 @@ export function validateExperience(payload: ExperiencePayload): FieldError[] {
     })
   }
   const tags = payload.competencies ?? []
-  if (tags.length === 0) {
-    errors.push({ field: 'competencies', reason: '역량 태그를 1개 이상 추가해 주세요.' })
-  } else if (new Set(tags.map((t) => t.competencyId)).size !== tags.length) {
+  // 태그는 선택이다(없이 저장한 뒤 AI 역량 추천으로 붙일 수 있다). 고른 태그는 중복 없이 수준이 있어야 한다.
+  if (new Set(tags.map((t) => t.competencyId)).size !== tags.length) {
     errors.push({ field: 'competencies', reason: '이미 고른 역량이에요.' })
   } else if (tags.some((t) => !COMPETENCY_LEVELS.some((l) => l.value === t.level))) {
     errors.push({ field: 'competencies', reason: '역량마다 참여 수준을 골라 주세요.' })

@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import BaseButton from '@/components/common/BaseButton.vue'
 
-// S-05 위쪽 인사: 작은 날짜 줄, 큰 인사 제목, 설명 한 줄, 오른쪽에 빠른 실행 버튼 둘.
+// S-05 위쪽 인사: 작은 날짜 줄, 큰 인사 제목, 설명 한 줄. 빠른 실행 버튼은 두지 않는다(경험 기록·체크인은 카드와 헤더에서 한다).
 // 기록이 아직 없는 첫 방문이면 인사가 "반가워요! 경험 하나로 시작해 볼까요?" 로 바뀐다(S-05 · 첫 방문).
 interface Props {
   nickname: string
   dateLabel: string
   firstVisit: boolean
-  checkinTo: { name: string; params?: Record<string, string>; query?: Record<string, string> }
 }
 
 const { nickname, firstVisit } = defineProps<Props>()
@@ -27,10 +25,6 @@ const title = computed(() =>
       <p class="text-md text-ink-soft">
         기록하고, 실험하고, 맞는 공고까지. 오늘 할 일을 한곳에 모았어요.
       </p>
-    </div>
-    <div class="flex gap-2">
-      <BaseButton variant="secondary" :to="{ name: 'ExperienceNew' }">경험 기록하기</BaseButton>
-      <BaseButton :to="checkinTo">체크인 시작</BaseButton>
     </div>
   </header>
 </template>
