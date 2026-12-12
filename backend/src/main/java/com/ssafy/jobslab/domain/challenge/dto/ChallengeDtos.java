@@ -56,6 +56,10 @@ public final class ChallengeDtos {
 	public record ParticipationRow(long id, long challengeId, String status, LocalDateTime joinedAt, int achieved) {
 	}
 
+	/** 체크인을 지우면 달성도에서 함께 빠질 유효 인증 수와 그 인증이 걸린 챌린지 수(중복 없음). QA D-30. */
+	public record CheckinDeletionImpact(int certificationCount, int challengeCount) {
+	}
+
 	/** 인증할 활동. date 는 체크인 날짜 또는 회고 저장일(실험 완료일), status 는 실험 상태(체크인은 null). */
 	public record ActivityRow(long id, String label, LocalDate date, String status) {
 	}
