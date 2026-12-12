@@ -163,6 +163,7 @@
 | 회고 "+ 링크 추가" 버튼 밀림 수정 (WT-01, 12/10) | [RetroLinkFields.vue](../frontend/src/components/experiment/RetroLinkFields.vue) · [retro-output-links.test.mjs](../frontend/tests/retro-output-links.test.mjs) | [변경 기록](ares-0410/changes/2026-12-10-회고-링크-추가-버튼-밀림.md) |
 | 회고 추가 링크 칸 폭 수정 (WT-01, 12/11) | [RetroLinkFields.vue](../frontend/src/components/experiment/RetroLinkFields.vue) · [retro-output-links.test.mjs](../frontend/tests/retro-output-links.test.mjs) | [변경 기록](ares-0410/changes/2026-12-11-회고-추가-링크-칸-폭.md) |
 | 화면 문구 정리 (12/09, 이인지 정리안 반영) | [analyses.ts](../frontend/src/api/analyses.ts) · [experiences.ts](../frontend/src/api/experiences.ts) · [experiments.ts](../frontend/src/api/experiments.ts) · [ui-copy-align.test.mjs](../frontend/tests/ui-copy-align.test.mjs) | [변경 기록](juhyung1/changes/2026-12-09-화면-문구-정리.md) |
+| S-10 4분면 이름 겹침 수정 (12/12) | [QuadrantChart.vue](../frontend/src/components/analysis/QuadrantChart.vue) | [변경 기록](ares-0410/changes/2026-12-12-4분면-이름-겹침.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
 
