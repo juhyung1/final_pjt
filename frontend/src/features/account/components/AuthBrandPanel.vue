@@ -9,7 +9,7 @@ import symbol from '@/assets/brand/fitroute-symbol.svg'
   <aside class="hidden h-175 w-145 shrink-0 flex-col bg-ink pt-10.5 pl-11.25 lg:flex">
     <div class="flex items-center gap-2">
       <img :src="symbol" alt="" width="27" height="27" class="block size-6.75" />
-      <p class="font-heading text-xl text-white">fitroute</p>
+      <p class="font-heading text-xl text-white">Fitroute</p>
     </div>
     <h2 class="mt-33 max-w-120 font-heading text-hero-xl text-white">
       기록을 다음에도<br />이어 보세요

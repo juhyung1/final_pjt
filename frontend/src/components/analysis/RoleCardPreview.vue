@@ -69,7 +69,7 @@ const cards = computed(() =>
           <time :datetime="periodEnd">{{ periodEnd }}</time> 기준
         </p>
       </div>
-      <span class="text-body-md font-bold text-primary-600">fitroute</span>
+      <span class="text-body-md font-bold text-primary-600">Fitroute</span>
     </header>
 
     <!-- 직무가 둘이면 넓은 화면에서 나란히, 좁은 화면(360px)에서는 위아래로 쌓인다. -->
