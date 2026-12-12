@@ -48,7 +48,7 @@ const BAR_COLORS = ['bg-primary-600', 'bg-purple-300', 'bg-primary-400']
       </p>
       <div>
         <BaseButton variant="secondary" :to="{ name: 'ExperienceNew' }"
-          >첫 경험 기록하기</BaseButton
+          >경험 기록하기</BaseButton
         >
       </div>
     </template>
