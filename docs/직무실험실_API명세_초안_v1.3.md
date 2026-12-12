@@ -162,13 +162,15 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
 | POST | `/api/checkins` | experienceId, jobRoleId?, reason, retryIntent?, immersion?, difficulty?, doneDate | 201 |
-| GET | `/api/checkins?experienceId=&jobRoleId=` | - | 200 페이지 |
+| GET | `/api/checkins?experienceId=&jobRoleId=&sort=` | - | 200 페이지 |
 | GET·PATCH·DELETE | `/api/checkins/{id}` | - | 200 / 200 / 204 |
 | GET | `/api/checkins/{id}/deletion-impact` | - | 200 `{challengeCertificationCount, challengeCount}` (WT-07, 경험 쪽과 같은 규칙). 남의 체크인·없는 체크인은 404 `CHECKIN_NOT_FOUND` |
 
 - `retryIntent`, `immersion`은 1~5. 건너뛰면 null.
 - PATCH는 experienceId, doneDate, reason과 선택 필드의 현재 값을 모두 보낸다. experienceId는 바꿀 수 없다.
 - 수정·삭제 시 관련 분석을 STALE로 바꾼다.
+- 응답에 `createdDate`(체크인을 남긴 한국 날짜, `YYYY-MM-DD`)가 있다. 수정해도 바뀌지 않는다. `doneDate`는 그대로이며 1분 체크인에서는 경험 기록의 날짜가 들어간다. 홈 주간 막대와 챌린지 인증은 `createdDate`로 센다. 분석은 `doneDate`를 쓴다.
+- `sort`는 `doneDate`(기본, 체크인 날짜 최신순) 또는 `createdAt`(남긴 순서 최신순). 그 밖의 값은 400.
 
 ### 2.4 직무·역량 사전 = JL02 (임주형)
 

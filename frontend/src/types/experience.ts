@@ -48,7 +48,10 @@ export interface Checkin {
   retryIntent: CheckinScore | null
   immersion: CheckinScore | null
   difficulty: string | null
+  /** 체크인 날짜. 1분 체크인에는 날짜 칸이 없어 연결된 경험 기록의 날짜가 그대로 들어간다(옛 경험이면 옛 날짜). */
   doneDate: string
+  /** 체크인을 남긴 날(작성일, 한국 날짜 'YYYY-MM-DD'). 홈 주간 막대·챌린지 인증이 쓴다. 옛 응답에는 없을 수 있다. */
+  createdDate?: string
 }
 
 /** 경험 기록. 서버 ExperienceService.Experience 에서 태그를 화면 모양으로 바꾼 것. 날짜는 'YYYY-MM-DD'. */
