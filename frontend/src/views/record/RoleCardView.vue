@@ -16,12 +16,12 @@ import { chipToneOf } from '@/utils/analysisTone'
 // S-28 직무 희망 카드 (JL17, A안). 저장 없이 최신 분석과 완료한 실험으로 카드를 그리고, 브라우저 인쇄·캡처로 공유한다.
 // 상태와 요청은 useRoleCard 가 맡고 이 파일은 화면을 조립한다. 인쇄할 때는 print:hidden 인 것(컨트롤)이 숨고 카드만 남는다.
 const card = useRoleCard()
-const { analysis, showNickname } = card
+const { analysis, showNickname, printStampEl } = card
 </script>
 
 <template>
   <!-- 인쇄: 용지 여백을 0 으로 둬서(printPage.ts) 브라우저 머리글·바닥글이 빠지므로, 카드 둘레 여백은 여기서 준다. -->
-  <div class="flex w-full flex-col gap-6 print:max-w-none print:p-[15mm]">
+  <div class="flex w-full flex-col gap-6 print:relative print:max-w-none print:p-[15mm]">
     <BasePageHeader
       class="print:hidden"
       eyebrow="직무 분석"
@@ -93,6 +93,15 @@ const { analysis, showNickname } = card
     </BaseCard>
 
     <template v-else>
+      <!-- 인쇄 전용 머리글 줄: 화면에는 없고, 인쇄할 때 쪽 윗부분(안쪽 여백 안)에 떠서 카드 높이를 늘리지 않는다(A4 한 쪽).
+           왼쪽 시각은 인쇄 직전(beforeprint)에 useRoleCard 가 이 <time> 에 바로 쓴다. -->
+      <p
+        v-if="card.selectedRoles.value.length > 0"
+        class="m-0 hidden justify-between text-xs text-ink-muted print:absolute print:top-[6mm] print:right-[15mm] print:left-[15mm] print:flex"
+      >
+        <time ref="printStampEl" />
+        <span class="font-bold">Fitroute</span>
+      </p>
       <div class="flex flex-col items-start gap-5 lg:flex-row print:block">
         <BaseCard title="카드에 넣을 것" class="w-full lg:w-105 lg:shrink-0 print:hidden">
           <form class="flex flex-col gap-5" @submit.prevent>

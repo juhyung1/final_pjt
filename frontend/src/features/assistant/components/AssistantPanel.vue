@@ -49,14 +49,14 @@ watch(
     ref="panel"
     tabindex="-1"
     role="dialog"
-    aria-label="fitroute AI 도우미"
+    aria-label="Fitroute AI 도우미"
     class="flex h-140 max-h-dvh flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-lg focus:outline-none"
     @keydown.esc.stop="onEscape"
   >
     <header class="flex items-center gap-2 border-b border-border px-4 py-3">
       <BaseIcon name="ai-success" class="text-primary-600" />
       <div class="flex min-w-0 flex-1 flex-col">
-        <h2 class="font-body text-md font-bold text-text">fitroute AI 도우미</h2>
+        <h2 class="font-body text-md font-bold text-text">Fitroute AI 도우미</h2>
         <p class="text-xs text-text-muted">AI 답변은 준비 중이에요</p>
       </div>
       <BaseCloseButton label="AI 도우미 닫기" @click="close" />
