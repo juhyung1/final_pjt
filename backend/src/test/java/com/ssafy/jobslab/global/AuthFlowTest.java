@@ -77,7 +77,8 @@ class AuthFlowTest {
 		mvc.perform(post("/api/auth/logout").session(session).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue()))
 				.andExpect(status().isNoContent());
 		assertTrue(session.isInvalid());
-		mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/auth/me")).andExpect(status().isOk()).andExpect(content().string(""));
+		mvc.perform(get("/api/users/me")).andExpect(status().isUnauthorized());
 	}
 
 	@Test
