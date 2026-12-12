@@ -105,6 +105,8 @@ export function buildTicks(points: TimelinePoint[]) {
     .map(({ point, index }) => ({
       key: point.analysisId,
       x: xOf(index, n),
+      // 마지막 눈금은 오른쪽 끝에 맞춰 "(2)" 같은 뒤쪽 글이 잘리지 않게 한다.
+      anchor: index === n - 1 && n > 1 ? ('end' as const) : ('middle' as const),
       text: labels.get(point.analysisId)?.tick ?? shortDate(point.periodEnd),
     }))
 }
