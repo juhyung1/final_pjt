@@ -22,7 +22,7 @@ class Work24ClientTest {
 	private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 
 	private Work24Client client(String key) {
-		return new Work24Client(builder, new Work24Properties(key, BASE, ""));
+		return new Work24Client(builder, new Work24Properties(key, BASE, "", null));
 	}
 
 	@Test
@@ -42,6 +42,19 @@ class Work24ClientTest {
 		assertThat(page.items()).hasSize(2);
 		assertThat(page.items().get(0).expiresAt()).isEqualTo(LocalDate.of(2026, 12, 31));
 		assertThat(page.items().get(1).expiresAt()).isNull();
+	}
+
+	@Test
+	void 직종코드와_검색어를_요청에_싣는다() {
+		server.expect(queryParam("occupation", "133101")).andExpect(queryParam("keyword", "%EB%B0%B1%EC%97%94%EB%93%9C"))
+				.andRespond(withSuccess("<wantedRoot><total>0</total></wantedRoot>", MediaType.APPLICATION_XML));
+		server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam("keyword", "QA"))
+				.andRespond(withSuccess("<wantedRoot><total>0</total></wantedRoot>", MediaType.APPLICATION_XML));
+
+		client(SECRET).fetchPage(1, "133101", "백엔드");
+		client(SECRET).fetchPage(1, null, "QA");
+
+		server.verify();
 	}
 
 	@Test

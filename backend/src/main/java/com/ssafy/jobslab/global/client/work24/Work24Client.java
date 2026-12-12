@@ -46,13 +46,18 @@ public class Work24Client {
 
 	/** startPage 쪽을 읽는다. 실패하면 한 번 더 시도하고, 그래도 안 되면 키 없는 메시지로 {@link Work24Exception} 을 던진다. */
 	public Page fetchPage(int startPage) {
+		return fetchPage(startPage, null, properties.keyword());
+	}
+
+	/** 직종코드(occupation)와 검색어를 지정해 읽는다. 둘 다 비면 조건 없이 읽는다. */
+	public Page fetchPage(int startPage, String occupation, String keyword) {
 		if (!isConfigured()) {
 			throw new Work24Exception("고용24 인증키가 없습니다.");
 		}
 		RuntimeException last = null;
 		for (int attempt = 0; attempt < 2; attempt++) {
 			try {
-				String xml = restClient.get().uri(uri(startPage)).retrieve().body(String.class);
+				String xml = restClient.get().uri(uri(startPage, occupation, keyword)).retrieve().body(String.class);
 				return parse(xml);
 			} catch (RuntimeException e) {
 				last = e;
@@ -62,18 +67,24 @@ public class Work24Client {
 		throw new Work24Exception("고용24 채용정보 호출 실패: 원인=" + last.getClass().getSimpleName());
 	}
 
-	private URI uri(int startPage) {
+	private URI uri(int startPage, String occupation, String keyword) {
 		UriComponentsBuilder b = UriComponentsBuilder.fromUriString(properties.baseUrl())
 				.queryParam("authKey", "{authKey}")
 				.queryParam("callTp", "L")
 				.queryParam("returnType", "XML")
 				.queryParam("startPage", startPage)
 				.queryParam("display", PAGE_SIZE);
-		if (properties.keyword() != null && !properties.keyword().isBlank()) {
-			b.queryParam("keyword", "{keyword}");
-			return b.encode().build(properties.key().strip(), properties.keyword().strip());
+		List<String> vars = new ArrayList<>();
+		vars.add(properties.key().strip());
+		if (occupation != null && !occupation.isBlank()) {
+			b.queryParam("occupation", "{occupation}");
+			vars.add(occupation.strip());
 		}
-		return b.encode().build(properties.key().strip());
+		if (keyword != null && !keyword.isBlank()) {
+			b.queryParam("keyword", "{keyword}");
+			vars.add(keyword.strip());
+		}
+		return b.encode().build(vars.toArray());
 	}
 
 	static Page parse(String xml) {
