@@ -51,3 +51,17 @@ python -I data/scripts/build_dictionary_v1.py
 ```
 
 선정 기준과 직무별 역량은 `docs/08_역량사전_v1.md`에 있다. 시드 파일은 직접 고치지 않고 스크립트를 고친 뒤 다시 만든다.
+
+## 시연용 챌린지 (QA 결정 D-15)
+
+챌린지는 만든 운영자(`created_by`)가 꼭 있어야 해서 시드나 마이그레이션으로 넣지 않는다. 운영자 계정으로 API를 부르는 스크립트를 쓴다.
+
+```
+export DEMO_ADMIN_PASSWORD='<운영자 비밀번호>'   # 없으면 터미널에서 묻는다
+python -I data/scripts/demo_challenges.py --base-url <서버 주소> --login-id <운영자 아이디>           # 미리 보기
+python -I data/scripts/demo_challenges.py --base-url <서버 주소> --login-id <운영자 아이디> --apply   # 반영
+```
+
+- 제목이 `[QA 테스트]`로 시작하는 챌린지를 지우고(`--keep-qa`로 끔), 스크립트 안 `DEMO_CHALLENGES` 가운데 같은 제목이 없는 것만 연다. 두 번 실행해도 중복되지 않는다.
+- 기간 기본값은 2026-12-15~2026-12-31(발표 12/24 포함). `--start`·`--end`로 바꾼다.
+- 제목·설명·목표 횟수는 팀 확인 전 초안이다. 운영 서버에 실행하는 것은 운영자 계정을 가진 사람이 한다.
