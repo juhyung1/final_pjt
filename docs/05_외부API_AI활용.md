@@ -1,4 +1,4 @@
-# 직무실험실 외부 API · 생성형 AI 활용
+# Fitroute 외부 API · 생성형 AI 활용
 
 > 기준: 명세서 요약 v1.3 · API 명세 초안 v1.3 · 통합명세서 v1.2 11절·12절·17절 · 작성 2026-11-30 · 상태: 초안 (12/01 결정 반영, 12/02 회의에서 확인, 12/05 점검 반영)
 
@@ -29,7 +29,7 @@
 |---|---|---|---|
 | NCS 능력단위 | 원본 CSV로 시드 생성, 로컬 Docker의 새 MySQL 초기화 때 적재 | `ncs_unit`, `competency`, `role_competency` | 역량 사전과 직무 상세. QA 기준선도 이 원본을 쓴다 |
 | 구인표준직무기술서 | NCS와 동일한 사전 시드로 적재 | `baseline_job_ability` | 직무 상세의 예시 작업과 기준선 대비 내 기록(`GET /api/job-roles/{id}/baseline`) |
-| 커리어넷 직업백과 | `CAREERNET_SYNC_ON_STARTUP=true`일 때 서버 시작 시 한 번. 기본값은 `false` | `job_role_external`에 출처·외부 직업 코드·직업명·설명·동기화 시각 저장 | `GET /api/job-roles/{id}`가 최신 동기화 값을 읽어 `careerNet`으로 반환한다. 직무 상세 화면에 직업명·설명·가져온 날짜가 나온다 |
+| 커리어넷 직업백과 | `CAREERNET_SYNC_ON_STARTUP=true`일 때 서버 시작 시 한 번. 기본값은 `false`. 운영은 `compose.production.yml`이 이 값을 컨테이너에 전달하고, 최초 1회 켜는 절차는 [OCI 배포 README](../deploy/oci/README.md#커리어넷-직무-설명-동기화-최초-1회)에 있다 | `job_role_external`에 출처·외부 직업 코드·직업명·설명·동기화 시각 저장 | `GET /api/job-roles/{id}`가 최신 동기화 값을 읽어 `careerNet`으로 반환한다. 직무 상세 화면에 직업명·설명·가져온 날짜가 나온다 |
 | 공공기관 채용정보 | `GET /api/postings/live` 요청에 캐시가 없거나 10분이 지났을 때 갱신 | 서버 메모리 캐시 | 서버에서 제목·기관명으로 검색하고 마감 임박순으로 정렬한다. 실시간 탭(S-19)에 목록·원문 링크·마지막 갱신 시각을 제공한다 |
 
 사전 시드는 같은 능력단위가 여러 버전이면 원본 CSV 안에서 가장 높은 버전을 사용한다. [시드 생성 스크립트](../data/scripts/build_dictionary_v1.py) · [Docker 초기화 설정](../docker-compose.yml)
@@ -46,7 +46,7 @@
 
 | 항목 | F1316 직무 분석 브리핑 | F1317 실험 설계·회고 코칭 | JL05 AI 공고 추출 | JL24 AI 공고 도우미 (S-20, C3·C4) | JL22 자소서 초안·첨삭 (S-35, C1·C2) | JL23 경험→역량 추천 (B1, WD-01) | D4 직무 비교 (WT-03) |
 |---|---|---|---|---|---|---|---|
-| 우선순위 | 원본 심화 → 팀 필수 | 원본 심화 → 팀 필수 | 팀 필수 | 12/04 회의 추가 기능 | 12/04 회의 추가 기능 | 여유 시 기능 | 12/04 회의 RAG 대표 시연 후보 D4, 12/12 동결 전 구현(12/09~12/10 병합) |
+| 우선순위 | 원본 심화 → 팀 필수 | 원본 심화 → 팀 필수 | 팀 필수 | 12/04 회의 추가 기능 | 12/04 회의 추가 기능 | 여유 시 기능 | 12/04 회의 RAG 대표 시연 후보 D4, 12/14 동결 전 구현(12/09~12/10 병합) |
 | 담당 | API 임주형 · 화면 유예린 | API 임주형 · 화면 유예린 | API 임주형 · 화면 이인지 (A-01)·임주형 (A-02) | API·화면 임주형 | API·화면 임주형 | WBS 담당 유예린, 구현 기록 이인지 | 입력 이인지(#410) · API 임주형 · 화면 유예린 |
 | 화면 | S-10 | S-12, S-15 | A-01, A-02 | S-20 | S-35 | S-07 경험 기록 작성·수정의 AI 역량 추천 | S-17에서 직무 둘 선택 → `/jobs/compare`(화면 번호 미정) |
 | 호출 | `POST /api/ai-jobs` (`feature=BRIEFING`) | `POST /api/ai-jobs` (`feature=EXPERIMENT`, `feature=RETRO`) | `POST /api/admin/postings/{id}/extract` (`feature=EXTRACT`) | `POST /api/ai-jobs` (`feature=POSTING_HELPER`, `postingId`) | `POST /api/ai-jobs` (`feature=COVER_DRAFT` 또는 `COVER_REVIEW`, `postingId`, `questions`, `experienceIds`(선택)) | `POST /api/ai-jobs` (`feature=SKILL_TAG`, `experienceId`) | `POST /api/ai-jobs` (`feature=JOB_COMPARE`, `jobRoleIds` 두 개) |
@@ -757,7 +757,7 @@ summary 는 두 직무의 차이를 1~2문장, items 는 정확히 3개(WORK, CO
 - 예외 (12/03): 평가용 공고 6번은 12/03 통합 점검 때 유예린이 AI 추출을 한 번 돌려 본문·추출 결과를 봤다. 프롬프트는 `extract-v4`로 고정된 뒤라 모델·프롬프트에는 영향이 없다. 6번 정답은 본문·결과를 보지 않은 임주형이 단독으로 만들고(`labeler=임주형`) 교차 라벨·합의에서 뺀다. 결과 표에 이 사실을 함께 적는다. 경위: [정답 README](../data/eval/extract_gold/README.md#평가-전-노출-기록)
 - F1 = 2 × 정밀도 × 재현율 ÷ (정밀도 + 재현율). 정답 기술이 없는 공고의 오탐도 따로 기록한다.
 - 같은 정답으로 단순 기술명 사전 매칭도 평가해 비교한다. 개선이 없으면 사전 매칭과 검수를 먼저 쓴다.
-- 도구 (12/02 준비): 정답은 `data/eval/extract_gold/labels.csv`, 평가용 추출은 `tune_extract.py --split EVAL --final-eval`(이 플래그 없이는 거부), 채점은 `data/scripts/eval_extract.py`. 사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다. 순서: [정답 README](../data/eval/extract_gold/README.md). 공식 실행은 12/08에 앞당겨 했다(계획은 12/17~19, 이유는 5.3 공식 평가). v5와 v6 설정을 비교했다: `run_extract_final_eval.py --final-eval --config v5-mini --config v6-mini --config v6-4o`(설정마다 3회, 폴더 `extract-configs-final-<날짜>/<설정>/`와 설정 비교 `summary.md`; v5-mini는 후처리 없음·temperature 0.2로 예전 서버와 같다). 설정 없이 부르면 현재 서버 기본(v6-4o) 하나다. 평가용 v6는 12/08 공식 실행이 처음이다. 결과는 [5.3 공식 평가](#공식-평가-1208-설정-3개-비교). 서버 기본은 이 결과로 `gpt-4o`로 정했고 `--config` 없이 도는 기본 설정도 v6-4o로 맞췄다. 추출 코드·프롬프트를 12/12 동결 전에 바꾸면 이 평가를 다시 해야 하고, 그때는 새 GMS 키가 필요하다(12/09 만료). 설정 하나의 실행은 `run_extract_final_eval.py --final-eval` 한 번으로 새 날짜 폴더에 3회 추출·채점해 평균 ± 표준편차를 낸다
+- 도구 (12/02 준비): 정답은 `data/eval/extract_gold/labels.csv`, 평가용 추출은 `tune_extract.py --split EVAL --final-eval`(이 플래그 없이는 거부), 채점은 `data/scripts/eval_extract.py`. 사전 매칭 사전은 조정용 v4 결과의 기술 이름으로만 만든다. 순서: [정답 README](../data/eval/extract_gold/README.md). 공식 실행은 12/08에 앞당겨 했다(계획은 12/17~19, 이유는 5.3 공식 평가). v5와 v6 설정을 비교했다: `run_extract_final_eval.py --final-eval --config v5-mini --config v6-mini --config v6-4o`(설정마다 3회, 폴더 `extract-configs-final-<날짜>/<설정>/`와 설정 비교 `summary.md`; v5-mini는 후처리 없음·temperature 0.2로 예전 서버와 같다). 설정 없이 부르면 현재 서버 기본(v6-4o) 하나다. 평가용 v6는 12/08 공식 실행이 처음이다. 결과는 [5.3 공식 평가](#공식-평가-1208-설정-3개-비교). 서버 기본은 이 결과로 `gpt-4o`로 정했고 `--config` 없이 도는 기본 설정도 v6-4o로 맞췄다. 추출 코드·프롬프트를 12/14 동결 전에 바꾸면 이 평가를 다시 해야 하고, 그때는 새 GMS 키가 필요하다(12/09 만료). 설정 하나의 실행은 `run_extract_final_eval.py --final-eval` 한 번으로 새 날짜 폴더에 3회 추출·채점해 평균 ± 표준편차를 낸다
 - 목표에 못 미치면 운영자 검수를 거친 결과만 화면에 보여 준다.
 
 ### 4.3 사람 검토 규칙
@@ -899,7 +899,7 @@ python -X utf8 data/scripts/run_extract_final_eval.py --final-eval --config v5-m
 - 조정용 10건 신호와 반대다: 조정용에서는 v6 mini 0.899 대 gpt-4o 0.893으로 비슷했는데(in-place, 3.4절) 평가용에서는 0.785 대 0.894다. 조정용 정답 10건이 모델을 가르기에는 너무 작았다고 본다(원인은 추정, 별도 검증 안 함).
 - 선택 편향(한계): 세 설정은 평가용을 돌리기 전에 정해 모두 보고했다. 하지만 운영 모델을 평가용 결과를 본 뒤에 골랐다. 평가용 20건이 모델 선택에 쓰인 셈이라 0.894는 처음 보는 공고의 F1보다 낙관적일 수 있다. 허용 목록 67개는 조정용 데이터에서만 만들었고 평가용 정보는 들어가지 않았다.
 - 비용: 평가 한 번에 `gpt-4o` 60회 + `gpt-4o-mini` 120회, 약 9,000 크레딧(1회 평균 약 139·6 크레딧으로 계산한 추정). 이 결과로 운영 추출 기본을 `gpt-4o`로 바꿨다: [결정 기록](juhyung1/decisions/2026-12-08-운영-추출-모델-gpt-4o.md).
-- 재실행: 추출 코드·프롬프트를 12/12 동결 전에 바꾸면 이 평가를 다시 해야 하고 새 GMS 키가 필요하다. 평가 결과를 본 뒤 다시 고치지 않는다는 원칙(v5 때와 같음)은 유지한다.
+- 재실행: 추출 코드·프롬프트를 12/14 동결 전에 바꾸면 이 평가를 다시 해야 하고 새 GMS 키가 필요하다. 평가 결과를 본 뒤 다시 고치지 않는다는 원칙(v5 때와 같음)은 유지한다.
 
 ### 5.4 실패 사례와 한계
 

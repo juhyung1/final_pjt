@@ -1,4 +1,4 @@
-# 직무실험실 API 명세 초안 (v1.3)
+# Fitroute API 명세 초안 (v1.3)
 
 > 작성일: 2026-11-30 · 기준: 통합명세서 v1.2 16.2~16.4절, ERD 초안 v1.3, 명세서 요약 v1.3
 > 11/30 승인 (응답 모양 확정), 12/02 회의에서 확인한다. Swagger(springdoc)와 경로·응답 코드를 맞춘다.
@@ -184,6 +184,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | GET | `/api/analyses/latest` | - | 200 최신 스냅샷 |
 | GET | `/api/analyses/{id}` | - | 200 직무별 2축 점수·4분면·근거 수·보류 이유 |
 | GET | `/api/analyses/{id}/roles/{jobRoleId}/evidence` | - | 200 근거 목록 (경험·체크인·회고 링크) |
+| GET | `/api/analyses/{id}/briefing` | - | 200 이 분석에서 가장 최근에 요청한 `BRIEFING` 작업(`GET /api/ai-jobs/{id}`와 같은 모양, 상태는 `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED` 그대로, 근거 기록이 지워진 분석은 `FAILED`·`ANALYSIS_INVALIDATED`). 요청한 적 없으면 204(본문 없음). 없거나 남의 분석이면 404 `ANALYSIS_NOT_FOUND`. AI를 부르지 않고 하루 한도도 쓰지 않는다. 분석 화면이 받은 브리핑을 다시 보여 줄 때 쓴다 |
 | GET | `/api/analyses/compare?before=&after=` | - | 200 `{before, after, roles[{jobRoleId, jobRoleName, experience·preference·quadrant·holdReason: {before, after}}], newEvidence[{sourceType, sourceId, jobRoleId, experienceId, experimentId, title, date}]}` (JL10 축소판). 새 근거는 직무별로 after에만 있는 근거, 최근 것부터. 남의·없는 분석 404 `ANALYSIS_NOT_FOUND`, 값 누락 400 |
 
 `GET /api/analyses/{id}` 응답 예시:
@@ -715,7 +716,7 @@ $1
 | 다중 탭 | 탭마다 자기 `Last-Event-ID`로 따로 재전송해 같은 알림이 탭마다 토스트로 뜬다. 탭 사이 중복 제거는 프론트 몫 | 탭마다 숫자만 받으므로 상태가 어긋나지 않는다 |
 | 테스트 난이도 | 높다. 끊김·재연결·상한 초과 경계, 동시 전송 경합 테스트가 필요하다 | 낮다 |
 
-추천(확정 아님, 구현은 이 추천대로 B안): **B안으로 시작**하고 시간이 남으면 A안을 얹는다. 12/12 동결 전에 SSE 기본 흐름(연결·전송·heartbeat·타임아웃)을 먼저 안정시키는 편이 안전하고, B안은 A안으로 올려도 응답 형식이 바뀌지 않는다. **결정 대기**.
+추천(확정 아님, 구현은 이 추천대로 B안): **B안으로 시작**하고 시간이 남으면 A안을 얹는다. 12/14 동결 전에 SSE 기본 흐름(연결·전송·heartbeat·타임아웃)을 먼저 안정시키는 편이 안전하고, B안은 A안으로 올려도 응답 형식이 바뀌지 않는다. **결정 대기**.
 
 **인증**
 
