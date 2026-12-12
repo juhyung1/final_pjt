@@ -111,15 +111,21 @@ export function createTeamStore({
     }
   }
 
-  function author(userId) {
+  /** left: 서버처럼 "이 피드백의 팀(teamId)에 지금 팀원이 아닌" 활동 회원. 탈퇴한 사용자는 withdrawn 으로만 나타내 false 다. */
+  function author(userId, teamId) {
     return isActive(userId)
-      ? { id: userId, nickname: nickname(userId), withdrawn: false }
-      : { id: null, nickname: WITHDRAWN_NICKNAME, withdrawn: true }
+      ? {
+          id: userId,
+          nickname: nickname(userId),
+          withdrawn: false,
+          left: !members.some((m) => m.teamId === teamId && m.userId === userId),
+        }
+      : { id: null, nickname: WITHDRAWN_NICKNAME, withdrawn: true, left: false }
   }
 
   const feedbackView = (f, viewerId) => ({
     id: f.id,
-    author: author(f.authorId),
+    author: author(f.authorId, f.teamId),
     body: f.body,
     adopted: f.adopted,
     createdAt: f.createdAt,
@@ -186,7 +192,8 @@ export function createTeamStore({
 
   function myTeam(userId) {
     const teamId = teamOf(userId)
-    return teamId == null ? notInTeam() : reply(200, teamView(teamId, userId))
+    // 팀이 없으면 서버처럼 200 과 빈 본문이다(다른 팀 API 는 404 NOT_IN_TEAM).
+    return reply(200, teamId == null ? '' : teamView(teamId, userId))
   }
 
   /** 팀을 나간다: 내 공유는 모두 취소, 내가 쓴 피드백은 남음, 마지막 팀원이면 팀·공유·피드백을 지운다. 팀이 없어도 204. */

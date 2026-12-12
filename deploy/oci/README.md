@@ -50,6 +50,8 @@ ls -lh ~/fitroute-backups/                       # DB 백업(최근 7개)
 docker compose --env-file deploy/.env -f compose.production.yml ps
 ```
 
+배포된 커밋은 `curl -s https://<서버 IP>/api/health` 응답의 `commit`(7자리)으로 본다. 공개 저장소의 커밋 해시라 노출돼도 괜찮다.
+
 변경이 없으면 로그에 아무것도 남지 않는다. 이것이 정상이다.
 
 ## 수동 롤백

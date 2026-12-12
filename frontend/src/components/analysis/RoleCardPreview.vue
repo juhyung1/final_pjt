@@ -69,7 +69,8 @@ const cards = computed(() =>
           <time :datetime="periodEnd">{{ periodEnd }}</time> 기준
         </p>
       </div>
-      <span class="text-body-md font-bold text-primary-600">fitroute</span>
+      <!-- 인쇄할 때는 쪽 머리글(RoleCardView)에 "Fitroute" 가 있어 같은 이름이 두 번 나오지 않게 숨긴다. 화면·캡처에서는 그대로 보인다. -->
+      <span class="text-body-md font-bold text-primary-600 print:hidden">Fitroute</span>
     </header>
 
     <!-- 직무가 둘이면 넓은 화면에서 나란히, 좁은 화면(360px)에서는 위아래로 쌓인다. -->
