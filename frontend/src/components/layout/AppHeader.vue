@@ -65,8 +65,8 @@ watch(
       aria-hidden="true"
     />
     <div class="container relative flex items-center gap-6 max-md:gap-1 max-md:pr-3">
-      <RouterLink :to="isMinimal ? '/welcome' : '/'" class="shrink-0" aria-label="fitroute 홈">
-        <img :src="logo" alt="fitroute" width="126" height="26" class="block h-6.5 w-auto" />
+      <RouterLink :to="isMinimal ? '/welcome' : '/'" class="shrink-0" aria-label="Fitroute 홈">
+        <img :src="logo" alt="Fitroute" width="126" height="26" class="block h-6.5 w-auto" />
       </RouterLink>
 
       <div v-if="!isMinimal" class="hidden flex-1 justify-center lg:flex"><AppNav /></div>

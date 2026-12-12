@@ -47,5 +47,5 @@ test('머리글은 beforeprint 때 갱신되고(Ctrl+P 포함), 화면에는 없
 
 test('카드 안 fitroute 는 인쇄할 때만 숨겨 머리글의 Fitroute 와 겹치지 않는다', () => {
   const preview = read('../src/components/analysis/RoleCardPreview.vue')
-  assert.match(preview, /<span class="[^"]*print:hidden[^"]*">fitroute<\/span>/)
+  assert.match(preview, /<span class="[^"]*print:hidden[^"]*">Fitroute<\/span>/)
 })
