@@ -46,7 +46,8 @@ const { style: indicatorStyle, isAnimated } = useTabIndicator(root, () => model.
         cn(
           'cursor-pointer border-0 bg-surface transition-colors duration-base ease-out-soft font-body text-sm leading-normal font-semibold text-ink-soft disabled:cursor-default disabled:opacity-50',
           size === 'sm' ? 'px-3 py-1.75' : 'px-5 py-2.25',
-          model === option.value && 'text-white',
+          model === option.value &&
+            'text-white disabled:bg-primary-50 disabled:font-bold disabled:text-primary-700 disabled:opacity-100',
         )
       "
       :aria-pressed="model === option.value"
