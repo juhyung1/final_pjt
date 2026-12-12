@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -51,6 +52,9 @@ const { auth, ai, isBusy, helper, finishedAt, loginTarget, request, openCoverLet
             AI 도우미 받기
           </BaseButton>
         </div>
+
+        <!-- 결과가 나온 뒤에도 "다시 만들기"가 횟수를 쓰므로 첫 요청 블록 밖에 둔다 -->
+        <AiQuotaNotice class="block" />
 
         <p v-if="!helper" class="flex flex-col items-start gap-1">
           <BaseButton size="sm" variant="secondary" @click="openCoverLetter">
