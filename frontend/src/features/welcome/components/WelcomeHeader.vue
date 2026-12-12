@@ -27,7 +27,7 @@ onBeforeUnmount(() => stop?.())
     to="/welcome"
     class="fixed top-0 left-0 z-[60] flex h-16 items-center px-5 md:h-20 md:px-10"
     aria-label="핏루트 첫 화면"
-    ><img :src="logo" alt="fitroute" class="h-5 w-auto md:h-6"
+    ><img :src="logo" alt="Fitroute" class="h-5 w-auto md:h-6"
   /></RouterLink>
   <header class="pointer-events-none fixed inset-x-0 top-0 z-50 text-white mix-blend-difference">
     <div class="flex h-16 items-center justify-between px-5 md:h-20 md:px-10">

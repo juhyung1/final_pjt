@@ -449,6 +449,20 @@ export function handleAnalysisRequest({
   return { status: 200, data: evidenceView(snapshot, row) }
 }
 
+/**
+ * 이 분석에서 가장 최근에 요청한 BRIEFING 작업(id 가 가장 큰 것). 없으면 null.
+ * 서버의 GET /analyses/{id}/briefing 이 같은 규칙으로 고른다.
+ * @param {Iterable<{ id: number, feature: string, snapshotId?: number | null }>} jobs
+ */
+export function latestBriefingJob(jobs, snapshotId) {
+  let latest = null
+  for (const job of jobs) {
+    if (job.feature !== 'BRIEFING' || job.snapshotId !== snapshotId) continue
+    if (!latest || job.id > latest.id) latest = job
+  }
+  return latest
+}
+
 /** feature=BRIEFING 인 AI 작업의 성공 결과(AI 활용 문서 3.1절의 가상 응답 모양). 문장은 모두 가짜다. */
 export function briefingResult(snapshotId) {
   return {

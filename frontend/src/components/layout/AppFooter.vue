@@ -20,11 +20,11 @@ const CONTACT_LABEL = '문의하기'
       v-if="isNotice"
       class="container flex min-h-12.5 items-center justify-center py-6 text-center font-component text-xs text-text-muted"
     >
-      © {{ year }} fitroute · 채용 공고 정보의 저작권은 각 출처에 있으며, 공고마다 원문 링크를
+      © {{ year }} Fitroute · 채용 공고 정보의 저작권은 각 출처에 있으며, 공고마다 원문 링크를
       표시합니다
     </p>
     <div v-else class="container flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-4">
-      <p class="text-label text-ink-soft">© {{ year }} fitroute</p>
+      <p class="text-label text-ink-soft">© {{ year }} Fitroute</p>
       <ul class="flex flex-wrap gap-4 text-label text-ink-soft">
         <li v-for="page in FOOTER_PAGES" :key="page.key">
           <RouterLink

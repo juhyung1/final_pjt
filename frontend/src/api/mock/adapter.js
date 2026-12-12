@@ -2,7 +2,7 @@
 // 데이터는 화면 흐름을 확인할 만큼만 두고, 모두 가짜 값이다.
 // 실제 API 명세(직무실험실_API명세_초안_v1.3)의 경로·필드 이름을 따른다.
 import { AxiosError } from 'axios'
-import { briefingResult, handleAnalysisRequest } from './analyses'
+import { briefingResult, handleAnalysisRequest, latestBriefingJob } from './analyses'
 import { handleExperienceRequest, peekExperienceData } from './experiences'
 import { checkSkillTagRequest, handleSkillTagRequest, registerSkillTagJob } from './skillTags'
 import { handleCompareRequest } from './compare'
@@ -315,6 +315,22 @@ function handle(config) {
       registerSkillTagJob(job.id, body.experienceId, peekExperienceData())
     if (key) jobsByKey.set(key, job.id)
     return respond(config, 202, jobView(job))
+  }
+
+  // 분석에서 받은 AI 브리핑 다시 보기: 요청한 작업이 있으면 200, 없으면 204, 내 분석이 아니면 404
+  const briefingMatch = method === 'get' && url.match(/^\/analyses\/(\d+)\/briefing$/)
+  if (briefingMatch) {
+    if (sessionUser === null) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    const snapshotId = Number(briefingMatch[1])
+    const analysis = handleAnalysisRequest({ method, url: `/analyses/${snapshotId}`, body: {}, loggedIn: true })
+    if (analysis?.status !== 200) {
+      return respond(config, 404, errorBody('ANALYSIS_NOT_FOUND', '분석을 찾을 수 없어요.'))
+    }
+    const job = latestBriefingJob(jobs.values(), snapshotId)
+    if (!job) return respond(config, 204, '')
+    const view = jobView(job)
+    noteMockJobFinished(job, view)
+    return respond(config, 200, view)
   }
 
   const jobMatch = url.match(/^\/ai-jobs\/(\d+)(\/retry)?$/)

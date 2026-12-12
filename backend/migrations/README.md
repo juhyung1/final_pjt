@@ -17,3 +17,5 @@
 - 시드 데이터(`data/seed`)는 자동으로 다시 넣지 않는다. 데이터를 바꿔야 하면 `UPDATE`/`INSERT`를 이 폴더의 새 파일로 만든다.
 
 기존 파일 안의 "운영 DB에 한 번만 실행한다" 주석은 이제 서버가 대신 해 준다는 뜻으로 읽으면 된다. 운영 방법은 [deploy/oci/README.md](../../deploy/oci/README.md#db-스키마를-바꾸는-배포-자동-반영)에 있다.
+
+서버가 뜰 때 `SchemaDriftCheck`가 이 폴더를 기준으로 DB에 빠진 표·칸을 WARN 로그로 알린다(시작은 막지 않음). 자세한 내용: [docs/inji0212/changes/2026-12-12-서버-시작-시-DB-변경-검사.md](../../docs/inji0212/changes/2026-12-12-서버-시작-시-DB-변경-검사.md)

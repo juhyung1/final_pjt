@@ -3,7 +3,7 @@
 //
 // 처음 상태: 팀이 없다(→ S-30 이 팀 만들기·합류를 보인다). 가짜 초대 코드 TESTTEAM 으로 합류해 볼 수 있고,
 // FULLTEAM 은 정원(10명)이 찬 팀이라 합류하면 409 TEAM_FULL 이다.
-// TESTTEAM 에 합류해 내 기록(5번)을 공유하면 팀원 둘과 탈퇴한 사용자 한 명의 피드백이 달려 채택을 해 볼 수 있다.
+// TESTTEAM 에 합류해 내 기록(5번)을 공유하면 팀원 둘과 탈퇴한 사용자 한 명, 팀을 나간 팀원 한 명의 피드백이 달려 채택을 해 볼 수 있다.
 import { peekExperienceData } from './experiences'
 import { createTeamStore } from './teamStore'
 
@@ -13,6 +13,7 @@ const users = {
   8: { nickname: '탈퇴한 사용자', active: false },
   9: { nickname: '다른사용자(테스트)', active: true },
   11: { nickname: '또다른사용자(테스트)', active: true },
+  12: { nickname: '나간팀원(테스트)', active: true }, // TESTTEAM 의 팀원이 아니다 → 피드백에 "(나간 팀원)"
 }
 for (let id = 21; id <= 30; id++)
   users[id] = { nickname: `정원 채움 ${id - 20}(테스트)`, active: true }
@@ -61,7 +62,7 @@ function lookupExperience(id, viewerId) {
   }
 }
 
-// 내 기록(5번)을 TESTTEAM 에 처음 공유하면 팀원 둘과 탈퇴한 사용자 한 명의 피드백이 달린다(채택 연습용)
+// 내 기록(5번)을 TESTTEAM 에 처음 공유하면 팀원 둘, 탈퇴한 사용자 한 명, 팀을 나간 팀원 한 명의 피드백이 달린다(채택 연습용)
 const shareSeeds = {
   TESTTEAM: {
     5: [
@@ -79,6 +80,11 @@ const shareSeeds = {
         authorId: 8,
         body: '(테스트) 탈퇴한 팀원이 남긴 피드백이에요.',
         createdAt: '2026-12-03T10:00:00',
+      },
+      {
+        authorId: 12,
+        body: '(테스트) 팀을 나간 팀원이 남긴 피드백이에요.',
+        createdAt: '2026-12-03T10:30:00',
       },
     ],
   },

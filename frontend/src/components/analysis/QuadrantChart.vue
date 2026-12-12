@@ -24,12 +24,13 @@ const held = computed(() => scores.filter((s) => !s.plottable))
 // 점 색은 직무 순서대로 돌려 쓴다(Figma: 백엔드 blue-600, 프론트엔드 blue-400(primary-400), QA purple-300).
 const DOT_COLORS = ['bg-primary-600', 'bg-primary-400', 'bg-purple-300', 'bg-indigo-500'] as const
 
-// 칸 이름은 4분면 이름 뒤에 두 축의 높낮이를 붙인다(Figma 임시 문구).
+// 칸 이름은 4분면 이름 뒤에 두 축의 높낮이를 붙인다(Figma 임시 문구). 아래 두 칸은 이름을 칸 아래쪽에 둬서
+// 이름이 그림의 위·아래 끝에만 있게 한다. 점은 그 사이에만 놓이므로 점수가 얼마든 이름과 겹치지 않는다.
 const CELLS: { key: Quadrant; class: string }[] = [
   { key: 'EXPAND_EXPERIENCE', class: 'bg-surface-soft' },
   { key: 'NEXT_CANDIDATE', class: 'bg-primary-50' },
-  { key: 'LOW_PRIORITY', class: 'bg-surface-faint' },
-  { key: 'CHECK_PREFERENCE', class: 'bg-surface-soft' },
+  { key: 'LOW_PRIORITY', class: 'flex items-end bg-surface-faint' },
+  { key: 'CHECK_PREFERENCE', class: 'flex items-end bg-surface-soft' },
 ]
 
 // 오른쪽 끝에 가까운 점은 이름을 왼쪽에 둬서 그림 밖으로 나가지 않게 한다.
@@ -62,8 +63,9 @@ function label(score: AnalysisScore): string {
             {{ QUADRANTS[cell.key].label }} · {{ QUADRANT_HINTS[cell.key] }}
           </div>
         </div>
-        <!-- 점 놓는 자리: 칸 테두리에서 안쪽으로 20×16px 들여서, 값이 0·100 이어도 점과 이름이 테두리에 걸치지 않게 한다. 가운데(50)는 그대로다. -->
-        <div class="absolute inset-x-5 inset-y-4">
+        <!-- 점 놓는 자리: 좌우 20px, 위아래는 칸 이름 높이만큼(한 줄 40px, 좁은 화면은 세 줄까지 72px) 들여서,
+             값이 0·100 이어도 점과 직무 이름이 테두리나 칸 이름에 걸치지 않게 한다. 가운데(50)는 그대로다. -->
+        <div class="absolute inset-x-5 inset-y-18 sm:inset-y-10">
           <!-- 점 버튼: 누르기 쉽게 30px 영역을 잡고, 눈에 보이는 점은 그 안의 14px 이다. 고르면 바깥 원이 생긴다. -->
           <button
             v-for="(score, index) in plotted"
