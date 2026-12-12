@@ -44,6 +44,15 @@ import tools.jackson.databind.ObjectMapper;
 public class AiJobService {
 
 	static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+	/**
+	 * 하루 한도에서 빼는 실패 코드(서버·AI 연결 오류). 사용자 책임이 아니고 토큰을 거의 쓰지 않는다.
+	 * AI_INVALID_OUTPUT 은 AI 가 실제로 답해 토큰을 썼으므로 뺄 수 없다(빼면 비용이 한도 없이 나간다).
+	 * 그 밖의 실패(분석·공고·경험이 지워짐 등)는 사용자 데이터 때문이라 센다.
+	 * SQL 은 AiJobMapper.xml 의 countJobsSince.
+	 */
+	static final List<String> QUOTA_EXEMPT_ERROR_CODES = List.of("AI_UNAVAILABLE", "AI_NOT_CONFIGURED", "AI_BUSY",
+			AiJobRecovery.ERROR_CODE, "AI_JOB_FAILED");
 	static final int MAX_KEY_LENGTH = 200;
 
 	private final AiJobMapper aiJobMapper;
@@ -395,15 +404,40 @@ public class AiJobService {
 
 	/** 사용자 행을 잠그고 오늘 작업 수를 센 뒤 INSERT 한다. 동시에 온 요청은 앞 요청의 커밋을 기다렸다가 센다. */
 	private void insertWithinDailyLimit(long userId, JobInsert insert) {
+		lockQuotaOwner(userId);
+		ensureUnderDailyLimit(userId);
+		aiJobMapper.insertJob(insert);
+	}
+
+	/**
+	 * 하루 한도를 세기 전에 사용자 행을 잠근다. 트랜잭션의 첫 문장이어야 한다:
+	 * MySQL REPEATABLE READ 에서는 첫 일반 SELECT 가 읽기 시점을 정하므로, 잠금을 기다린 뒤에 세야 앞 요청이 커밋한 작업이 보인다.
+	 */
+	private void lockQuotaOwner(long userId) {
 		if (aiJobMapper.lockUser(userId) == null) {
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
 		}
-		long today = aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay());
+	}
+
+	/** 오늘 작업 수가 한도에 닿았으면 429 를 준다. lockQuotaOwner 뒤에 부른다. */
+	private void ensureUnderDailyLimit(long userId) {
+		long today = aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay(),
+				QUOTA_EXEMPT_ERROR_CODES);
 		if (today >= properties.dailyLimit()) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMITED",
 					rateLimitMessage(properties.dailyLimit()));
 		}
-		aiJobMapper.insertJob(insert);
+	}
+
+	/**
+	 * 오늘 만든 작업이 서버 오류로만 실패해 하루 한도에서 빠져 있으면 true(조건은 countJobsSince 와 같다).
+	 * 이런 작업을 다시 시도하면 다시 세게 되므로, 그사이 다른 작업이 자리를 채웠다면 한도를 넘는다 (Codex PR #567).
+	 * 상태와 호출 기록은 lockQuotaOwner 뒤에 DB 에서 읽는다(같은 작업을 동시에 다시 시도해도 늦은 쪽은 409 를 받는다).
+	 */
+	private boolean freedDailySlot(JobRow job) {
+		if (job.createdAt() == null || job.createdAt().isBefore(LocalDate.now(SEOUL).atStartOfDay()))
+			return false;
+		return aiJobMapper.isQuotaExemptFailure(job.id(), QUOTA_EXEMPT_ERROR_CODES);
 	}
 
 	/**
@@ -458,7 +492,10 @@ public class AiJobService {
 		return aiJobMapper.findLatestBriefingJobId(userId, snapshotId).map(id -> get(userId, id));
 	}
 
-	/** FAILED 작업만 다시 실행한다. 일일 한도는 새 작업에만 센다. */
+	/**
+	 * FAILED 작업만 다시 실행한다. 이미 한도에 센 작업은 자리를 더 쓰지 않는다.
+	 * 서버 오류로 실패해 한도에서 빠진 오늘 작업은 다시 세게 되므로, 새 작업과 같은 사용자 잠금 아래에서 자리를 먼저 확인한다.
+	 */
 	public JobResponse retry(long userId, long id) {
 		JobRow job = findOwned(userId, id);
 		("EXTRACT".equals(job.feature()) ? extractTransaction : transaction).executeWithoutResult(status -> {
@@ -469,6 +506,11 @@ public class AiJobService {
 					throw new ApiException(HttpStatus.CONFLICT, "EXTRACT_SUPERSEDED", "더 최근 추출이 있어 이전 작업은 다시 실행할 수 없어요.");
 				// 잠금 전에(또는 설정을 켰을 때) 실패한 평가용 추출도 다시 돌지 않게 막는다 (Codex PR #103)
 				ensureEvalExtractAllowed(ExtractPrompt.findPosting(aiJobMapper, job.postingId()));
+			}
+			if (!"EXTRACT".equals(job.feature())) { // 공고 추출은 하루 한도에 세지 않는다
+				lockQuotaOwner(userId);
+				if (freedDailySlot(job))
+					ensureUnderDailyLimit(userId);
 			}
 			if (aiJobMapper.changeStatus(id, "FAILED", "PENDING") == 0)
 				throw new ApiException(HttpStatus.CONFLICT, "AI_JOB_NOT_RETRYABLE", "실패한 작업만 다시 시도할 수 있어요.");

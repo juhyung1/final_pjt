@@ -55,6 +55,9 @@ class AiJobApiTest {
 	@MockitoBean
 	AiChatClient aiChatClient;
 
+	@Autowired
+	com.ssafy.jobslab.domain.ai.service.AiJobRecovery recovery;
+
 	/** 테스트 전체가 한 트랜잭션이라 MyBatis 1차 캐시가 남는다. JdbcTemplate 으로 바꾼 뒤 비운다. */
 	@Autowired
 	org.mybatis.spring.SqlSessionTemplate sqlSession;
@@ -409,6 +412,164 @@ class AiJobApiTest {
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Long.class)).isEqualTo(jobs);
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_call_log", Long.class)).isEqualTo(calls);
 		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+	}
+
+	// ---- 서버 오류로 실패한 작업은 하루 한도에서 뺀다 (QA D-3) ----
+
+	@Test
+	void AI_UNAVAILABLE로_실패한_작업은_하루_한도에_세지_않는다() throws Exception {
+		seedSucceeded(19);
+		when(aiChatClient.complete(anyString(), anyString()))
+				.thenThrow(new AiClientException("AI_UNAVAILABLE", "x")) // 20번째 요청: 서버 오류로 실패
+				.thenReturn(new AiCompletion(good(), 100));
+		long failed = id(requestBriefing("k1"));
+		mockMvc.perform(get("/api/ai-jobs/" + failed)).andExpect(jsonPath("$.error.code").value("AI_UNAVAILABLE"));
+		sqlSession.clearCache();
+
+		requestBriefing("k2").andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+	}
+
+	@Test
+	void AI_INVALID_OUTPUT으로_실패한_작업은_토큰을_썼으므로_계속_센다() throws Exception {
+		seedSucceeded(19);
+		answer(bad()); // 두 번 다 근거가 틀려 AI_INVALID_OUTPUT
+		long failed = id(requestBriefing("k1"));
+		mockMvc.perform(get("/api/ai-jobs/" + failed)).andExpect(jsonPath("$.error.code").value("AI_INVALID_OUTPUT"));
+		sqlSession.clearCache();
+
+		requestBriefing("k2").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+	}
+
+	@Test
+	void 서버_재시작으로_멈춘_작업_AI_JOB_INTERRUPTED는_하루_한도에서_빠진다() throws Exception {
+		seedSucceeded(19);
+		jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key)"
+				+ " VALUES (?, ?, 'BRIEFING', 'RUNNING', 'stuck')", tester, snapshotId);
+		sqlSession.clearCache();
+		requestBriefing("k1").andExpect(status().isTooManyRequests()); // 진행 중인 작업은 센다
+
+		recovery.recover(jdbc.queryForObject("SELECT MAX(id) FROM ai_job", Long.class));
+		sqlSession.clearCache();
+		assertThat(jdbc.queryForObject("SELECT validation_error FROM ai_call_log WHERE ai_job_id ="
+				+ " (SELECT id FROM ai_job WHERE idempotency_key = 'stuck')", String.class)).isEqualTo("AI_JOB_INTERRUPTED");
+
+		answer(good());
+		requestBriefing("k2").andExpect(status().isAccepted());
+	}
+
+	@Test
+	void 진행_중인_작업은_하루_한도에_센다() throws Exception {
+		for (String running : new String[] { "PENDING", "RUNNING" }) {
+			jdbc.update("DELETE FROM ai_job WHERE owner_id = ? AND idempotency_key LIKE 'seed-%'", tester);
+			seedSucceeded(19);
+			jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key)"
+					+ " VALUES (?, ?, 'BRIEFING', ?, ?)", tester, snapshotId, running, "run-" + running);
+			sqlSession.clearCache();
+			requestBriefing("k-" + running).andExpect(status().isTooManyRequests())
+					.andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+		}
+	}
+
+	@Test
+	void 서버_오류로_실패한_작업을_retry로_성공시키면_그_작업은_다시_센다() throws Exception {
+		seedSucceeded(19);
+		when(aiChatClient.complete(anyString(), anyString()))
+				.thenThrow(new AiClientException("AI_UNAVAILABLE", "x"))
+				.thenReturn(new AiCompletion(good(), 100));
+		long jobId = id(requestBriefing("k1"));
+		sqlSession.clearCache();
+
+		// 같은 작업 행을 FAILED -> PENDING -> SUCCEEDED 로 다시 돌린다(새 행이 없다). 성공하면 20번째로 센다.
+		mockMvc.perform(post("/api/ai-jobs/" + jobId + "/retry").with(this::realCsrf))
+				.andExpect(status().isAccepted()).andExpect(jsonPath("$.id").value(jobId))
+				.andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		sqlSession.clearCache();
+
+		requestBriefing("k2").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+	}
+
+	// 한도에서 빠진 실패 작업을 다시 시도하면 다시 센다. 그사이 자리가 찼으면 다시 시도도 막는다 (Codex PR #567).
+	@Test
+	void 서버_오류로_빠진_자리를_새_작업이_채웠으면_그_실패_작업은_다시_시도할_수_없다() throws Exception {
+		seedSucceeded(19);
+		when(aiChatClient.complete(anyString(), anyString()))
+				.thenThrow(new AiClientException("AI_UNAVAILABLE", "x"))
+				.thenReturn(new AiCompletion(good(), 100));
+		long failed = id(requestBriefing("k1"));
+		sqlSession.clearCache();
+		requestBriefing("k2").andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("SUCCEEDED")); // 20번째
+		sqlSession.clearCache();
+
+		mockMvc.perform(post("/api/ai-jobs/" + failed + "/retry").with(this::realCsrf))
+				.andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+		sqlSession.clearCache();
+		assertThat(jdbc.queryForObject("SELECT status FROM ai_job WHERE id = ?", String.class, failed)).isEqualTo("FAILED");
+	}
+
+	@Test
+	void 이미_한도에_센_실패_작업은_한도에_닿아도_다시_시도할_수_있다() throws Exception {
+		seedSucceeded(19);
+		answer(bad());
+		long failed = id(requestBriefing("k1")); // AI_INVALID_OUTPUT 은 20번째로 센다
+		sqlSession.clearCache();
+		requestBriefing("k2").andExpect(status().isTooManyRequests());
+
+		answer(good());
+		mockMvc.perform(post("/api/ai-jobs/" + failed + "/retry").with(this::realCsrf))
+				.andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+	}
+
+	@Test
+	void 어제_서버_오류로_실패한_작업은_오늘_한도와_상관없이_다시_시도할_수_있다() throws Exception {
+		seedSucceeded(20);
+		// 어제 만든 작업은 오늘 한도에 세지 않으므로 다시 시도해도 오늘 자리를 쓰지 않는다(기존 동작).
+		java.time.LocalDateTime yesterday = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).atStartOfDay().minusHours(12);
+		jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key, created_at)"
+				+ " VALUES (?, ?, 'BRIEFING', 'FAILED', 'yesterday', ?)", tester, snapshotId, java.sql.Timestamp.valueOf(yesterday));
+		long failed = jdbc.queryForObject("SELECT id FROM ai_job WHERE idempotency_key = 'yesterday'", Long.class);
+		jdbc.update("INSERT INTO ai_call_log (ai_job_id, token_usage, latency_ms, validation_error) VALUES (?, 0, 0, 'AI_UNAVAILABLE')", failed);
+		sqlSession.clearCache();
+
+		answer(good());
+		mockMvc.perform(post("/api/ai-jobs/" + failed + "/retry").with(this::realCsrf))
+				.andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+	}
+
+	// 한 번이라도 모델 응답을 받은 작업은 토큰을 썼으므로, 마지막이 연결 오류여도 계속 센다 (Codex PR #567).
+	@Test
+	void 첫_응답이_검증에_실패하고_두_번째_호출이_연결_오류면_계속_센다() throws Exception {
+		seedSucceeded(19);
+		when(aiChatClient.complete(anyString(), anyString()))
+				.thenReturn(new AiCompletion(bad(), 100))
+				.thenThrow(new AiClientException("AI_UNAVAILABLE", "x"));
+		long failed = id(requestBriefing("k1"));
+		mockMvc.perform(get("/api/ai-jobs/" + failed)).andExpect(jsonPath("$.error.code").value("AI_UNAVAILABLE"));
+		sqlSession.clearCache();
+
+		requestBriefing("k2").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+	}
+
+	@Test
+	void 센_실패를_장애_중에_다시_시도해_연결_오류로_끝나도_계속_센다() throws Exception {
+		seedSucceeded(19);
+		answer(bad());
+		long failed = id(requestBriefing("k1")); // AI_INVALID_OUTPUT: 20번째로 센다
+		sqlSession.clearCache();
+
+		when(aiChatClient.complete(anyString(), anyString())).thenThrow(new AiClientException("AI_UNAVAILABLE", "x"));
+		mockMvc.perform(post("/api/ai-jobs/" + failed + "/retry").with(this::realCsrf))
+				.andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("FAILED"));
+		sqlSession.clearCache();
+
+		requestBriefing("k2").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+	}
+
+	void seedSucceeded(int count) {
+		for (int i = 0; i < count; i++) {
+			jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key)"
+					+ " VALUES (?, ?, 'BRIEFING', 'SUCCEEDED', ?)", tester, snapshotId, "seed-" + i);
+		}
+		sqlSession.clearCache();
 	}
 
 	// ---- 도우미 ----
