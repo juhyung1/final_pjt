@@ -15,6 +15,11 @@
     SELECT <include refid="jobColumns"/> FROM ai_job WHERE id = #{id}
   </select>
 
+  <select id="findLatestBriefingJobId" resultType="long">
+    SELECT id FROM ai_job WHERE owner_id = #{ownerId} AND snapshot_id = #{snapshotId} AND feature = 'BRIEFING'
+    ORDER BY id DESC LIMIT 1
+  </select>
+
   <select id="findJobByKey" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$JobRow">
     SELECT <include refid="jobColumns"/> FROM ai_job WHERE idempotency_key = #{idempotencyKey}
   </select>

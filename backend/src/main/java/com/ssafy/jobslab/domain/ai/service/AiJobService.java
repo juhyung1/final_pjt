@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.core.task.TaskExecutor;
@@ -446,6 +447,15 @@ public class AiJobService {
 		}
 		boolean finished = "SUCCEEDED".equals(job.status()) || "FAILED".equals(job.status());
 		return new JobResponse(job.id(), job.feature(), job.status(), result, error, finished ? job.updatedAt() : null);
+	}
+
+	/**
+	 * 내 분석의 가장 최근 BRIEFING 작업을 get 과 같은 모양·숨김 규칙으로 돌려준다. 작업이 없으면 비어 있다.
+	 * 분석이 없거나 남의 것이면 404. AI 를 부르지 않고 하루 한도도 건드리지 않는다.
+	 */
+	public Optional<JobResponse> findLatestBriefing(long userId, long snapshotId) {
+		analysisService.getAnalysis(userId, snapshotId); // 없거나 남의 것이면 404
+		return aiJobMapper.findLatestBriefingJobId(userId, snapshotId).map(id -> get(userId, id));
 	}
 
 	/** FAILED 작업만 다시 실행한다. 일일 한도는 새 작업에만 센다. */

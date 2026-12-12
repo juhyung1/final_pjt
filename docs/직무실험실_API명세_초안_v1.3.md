@@ -184,6 +184,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | GET | `/api/analyses/latest` | - | 200 최신 스냅샷 |
 | GET | `/api/analyses/{id}` | - | 200 직무별 2축 점수·4분면·근거 수·보류 이유 |
 | GET | `/api/analyses/{id}/roles/{jobRoleId}/evidence` | - | 200 근거 목록 (경험·체크인·회고 링크) |
+| GET | `/api/analyses/{id}/briefing` | - | 200 이 분석에서 가장 최근에 요청한 `BRIEFING` 작업(`GET /api/ai-jobs/{id}`와 같은 모양, 상태는 `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED` 그대로, 근거 기록이 지워진 분석은 `FAILED`·`ANALYSIS_INVALIDATED`). 요청한 적 없으면 204(본문 없음). 없거나 남의 분석이면 404 `ANALYSIS_NOT_FOUND`. AI를 부르지 않고 하루 한도도 쓰지 않는다. 분석 화면이 받은 브리핑을 다시 보여 줄 때 쓴다 |
 | GET | `/api/analyses/compare?before=&after=` | - | 200 `{before, after, roles[{jobRoleId, jobRoleName, experience·preference·quadrant·holdReason: {before, after}}], newEvidence[{sourceType, sourceId, jobRoleId, experienceId, experimentId, title, date}]}` (JL10 축소판). 새 근거는 직무별로 after에만 있는 근거, 최근 것부터. 남의·없는 분석 404 `ANALYSIS_NOT_FOUND`, 값 누락 400 |
 
 `GET /api/analyses/{id}` 응답 예시:

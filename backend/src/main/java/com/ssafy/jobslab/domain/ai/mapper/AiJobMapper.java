@@ -32,6 +32,9 @@ public interface AiJobMapper {
 
 	Optional<JobRow> findJob(long id);
 
+	/** 내 분석(snapshotId)의 BRIEFING 작업 중 가장 최근(id 가 큰) 것의 id. 없으면 비어 있다. */
+	Optional<Long> findLatestBriefingJobId(@Param("ownerId") long ownerId, @Param("snapshotId") long snapshotId);
+
 	Optional<JobRow> findJobByKey(String idempotencyKey);
 
 	Optional<JobRow> findJobByKeyForUpdate(String idempotencyKey);
