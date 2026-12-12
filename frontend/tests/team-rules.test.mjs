@@ -1,18 +1,22 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   FEEDBACK_MAX,
+  LEFT_MEMBER_LABEL,
   INVITE_CODE_ALPHABET,
   SHARE_PAGE_SIZE,
   TEAM_CAPACITY,
   TEAM_ERROR_MESSAGES,
   TEAM_NAME_MAX,
   adoptedFeedbacks,
+  authorLeftOf,
   appendSharePage,
   canWriteFeedback,
   emptySharePaging,
   feedbackActions,
   hasMoreShares,
+  isTeamBody,
   leaveTeamMessage,
   needsMoreSharesFor,
   memberCountLabel,
@@ -266,4 +270,48 @@ test('알림이 가리키는 공유 줄이 받은 쪽에 없으면 다음 쪽을
   assert.equal(needsMoreSharesFor(paging, 5, size), false)
   // 끝까지 받았는데도 없으면(공유가 꺼졌다) 더 받지 않는다
   assert.equal(needsMoreSharesFor(paging, 99, size), false)
+})
+
+test('authorLeftOf: left 가 true 이고 탈퇴가 아닐 때만 참이다(옛 서버는 값이 없어 거짓)', () => {
+  assert.equal(authorLeftOf({ id: 1, left: true, withdrawn: false }), true)
+  assert.equal(authorLeftOf({ left: true }), true)
+  assert.equal(authorLeftOf({ left: false }), false)
+  assert.equal(authorLeftOf({ withdrawn: false }), false) // 옛 서버: left 없음
+  assert.equal(authorLeftOf({ left: true, withdrawn: true }), false) // 탈퇴는 탈퇴로만 보인다
+  assert.equal(authorLeftOf(null), false)
+  assert.equal(authorLeftOf(undefined), false)
+  assert.equal(LEFT_MEMBER_LABEL, '(나간 팀원)')
+})
+
+test('피드백을 보여 주는 두 곳(목록·채택한 피드백)이 모두 나간 팀원 표시를 쓴다', () => {
+  const list = readFileSync(
+    new URL('../src/components/team/FeedbackList.vue', import.meta.url),
+    'utf8',
+  )
+  const card = readFileSync(
+    new URL('../src/components/team/ExperienceTeamCard.vue', import.meta.url),
+    'utf8',
+  )
+  const api = readFileSync(new URL('../src/api/teams.ts', import.meta.url), 'utf8')
+  assert.match(list, /v-if="item\.authorLeft"[^>]*>\{\{ LEFT_MEMBER_LABEL \}\}/)
+  assert.match(card, /v-if="item\.authorLeft"[^>]*>\{\{ LEFT_MEMBER_LABEL \}\}/)
+  assert.match(api, /authorLeft: authorLeftOf\(item\.author\)/)
+})
+
+test('GET /teams/me 본문: 팀 객체만 팀이고 빈 본문·null·그 밖의 값은 팀 없음이다', () => {
+  assert.equal(isTeamBody({ id: 3, name: '스터디', members: [] }), true)
+  for (const empty of ['', null, undefined, 0, 'null', [], {}]) {
+    assert.equal(isTeamBody(empty), false, String(empty))
+  }
+})
+
+test('getMyTeam 은 본문이 비어도 옛 404 NOT_IN_TEAM 이어도 null 이고, 다른 오류는 던진다', () => {
+  const src = readFileSync(new URL('../src/api/teams.ts', import.meta.url), 'utf8')
+  const body = src.slice(
+    src.indexOf('export async function getMyTeam'),
+    src.indexOf('export async function createTeam'),
+  )
+  assert.match(body, /isTeamBody\(data\) \? normalizeTeam\(data as RawTeam\) : null/)
+  assert.match(body, /err\.status === 404 && err\.code === 'NOT_IN_TEAM'\) return null/)
+  assert.match(body, /throw e/)
 })

@@ -1,8 +1,10 @@
 // JL11 팀 초대·작업 피드백 API (S-30 팀, S-08 경험 상세의 팀 공유 카드).
 // 경로·응답은 API 명세 v1.3 2.13절과 백엔드 TeamDtos 를 따른다. 규칙(길이·오류 문구)은 teamRules.ts 에 있다.
-// 피드백 작성자 author 는 { id, nickname, withdrawn } 이라 게시판의 normalizeAuthor 를 그대로 쓴다(탈퇴한 사용자는 링크 없음).
+// 피드백 작성자 author 는 { id, nickname, withdrawn, left } 이다. 게시판의 normalizeAuthor 를 그대로 쓰고(탈퇴한 사용자는 링크 없음),
+// 팀을 나간 작성자(left)는 Feedback.authorLeft 로 따로 둔다(authorLeftOf).
 import http, { toApiError } from './http'
 import { normalizeAuthor } from './posts'
+import { authorLeftOf, isTeamBody } from './teamRules'
 import type {
   Feedback,
   FeedbackList,
@@ -54,6 +56,7 @@ export function normalizeFeedback(item: RawFeedback): Feedback {
   return {
     id: item.id,
     author: normalizeAuthor(item.author),
+    authorLeft: authorLeftOf(item.author),
     body: item.body ?? '',
     adopted: item.adopted === true,
     createdAt: item.createdAt ?? null,
@@ -61,11 +64,14 @@ export function normalizeFeedback(item: RawFeedback): Feedback {
   }
 }
 
-/** GET /teams/me. 팀이 없으면(404 NOT_IN_TEAM) null 을 돌려준다 → 화면이 팀 만들기·합류를 보인다. 그 밖의 오류는 던진다. */
+/**
+ * GET /teams/me. 팀이 없으면 null 을 돌려준다 → 화면이 팀 만들기·합류를 보인다. 그 밖의 오류는 던진다.
+ * 서버는 팀이 없으면 200 과 빈 본문을 준다. 예전 서버(404 NOT_IN_TEAM)도 같은 null 로 읽어, 프론트와 백엔드를 어느 쪽이 먼저 배포해도 된다.
+ */
 export async function getMyTeam(): Promise<Team | null> {
   try {
-    const { data } = await http.get<RawTeam>('/teams/me')
-    return normalizeTeam(data)
+    const { data } = await http.get<RawTeam | '' | null>('/teams/me')
+    return isTeamBody(data) ? normalizeTeam(data as RawTeam) : null
   } catch (e) {
     const err = toApiError(e)
     if (err.status === 404 && err.code === 'NOT_IN_TEAM') return null

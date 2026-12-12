@@ -6,6 +6,7 @@ import { toApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import type { Analysis } from '@/types/analysis'
 import { applyPrintPage, removePrintPage } from '@/utils/printPage'
+import { stampPrintTime } from '@/utils/printStamp'
 import type { ApiError } from '@/types/api'
 import type { Experiment } from '@/types/experiment'
 import type { CompletedExperiment, ExperimentChoice, RoleOption } from '../types/view'
@@ -170,6 +171,12 @@ export function useRoleCard() {
   onMounted(applyPrintPage)
   onBeforeUnmount(() => removePrintPage())
 
+  // 인쇄 머리글의 시각: 인쇄 버튼이든 Ctrl+P 든 브라우저가 미리보기를 그리기 직전(beforeprint)에 DOM 에 바로 쓴다.
+  const printStampEl = ref<HTMLTimeElement | null>(null)
+  const stampNow = () => stampPrintTime(printStampEl.value)
+  onMounted(() => window.addEventListener('beforeprint', stampNow))
+  onBeforeUnmount(() => window.removeEventListener('beforeprint', stampNow))
+
   // 같은 화면에서 주소 쿼리만 바뀌어도 기본 선택을 다시 맞춘다.
   watch([queryRoleId, queryExperimentId], () => {
     if (loaded.value && analysis.value) applyDefaults()
@@ -187,6 +194,7 @@ export function useRoleCard() {
     experimentsError,
     selectedIds,
     showNickname,
+    printStampEl,
     isCurrent,
     statusView,
     roleOptions,

@@ -15,7 +15,7 @@ import type { ApiError } from '@/types/api'
 import type { Team } from '@/types/team'
 
 /**
- * S-30 팀 화면의 상태. 팀이 없으면(GET /teams/me 404 NOT_IN_TEAM → getMyTeam 이 null) 팀 만들기·합류를 보이고,
+ * S-30 팀 화면의 상태. 팀이 없으면(GET /teams/me 가 200 빈 본문 또는 옛 404 NOT_IN_TEAM → getMyTeam 이 null) 팀 만들기·합류를 보이고,
  * 있으면 팀 정보와 팀에 공유된 작업(내 것 포함)을 쪽 단위로 이어서 받는다. 피드백은 공유 한 줄(TeamSharedItem)이 직접 불러온다.
  */
 export function useTeamPage() {
