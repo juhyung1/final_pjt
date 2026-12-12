@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
@@ -8,7 +9,8 @@ import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import type { AdminPostingForm } from '@/types/admin'
 import type { JobRole } from '@/types/jobRole'
 
-// A-01 공고 등록·수정 입력창(너비 720). 제목·회사 / 직무·게시일·마감일·용도 / 경력 조건·원문 링크 / 본문 순서다.
+// A-01 공고 등록·수정 입력창(너비 720). 제목·회사 / 직무·게시일·마감일·용도 / 상시 채용 / 경력 조건·원문 링크 / 본문 순서다.
+// 필수: 제목·회사·직무·원문 링크·본문, 마감일(상시 채용이 아니면). 게시일은 선택이다.
 // 저장 중에는 ×·Esc 로 닫지 못하게 부모(useAdminPostings.setModalOpen)가 막는다.
 interface Props {
   open: boolean
@@ -66,14 +68,14 @@ defineEmits<{
           v-model="form.publishedAt"
           label="게시일"
           type="date"
-          required
           :error="errors.publishedAt"
         />
         <BaseInput
           v-model="form.expiresAt"
           label="마감일"
           type="date"
-          required
+          :required="!form.alwaysOpen"
+          :disabled="form.alwaysOpen"
           :error="errors.expiresAt"
         />
         <BaseSelect v-model="form.evalSplit" label="용도" required>
@@ -82,6 +84,7 @@ defineEmits<{
           <option value="EVAL">평가용</option>
         </BaseSelect>
       </div>
+      <BaseCheckbox v-model="form.alwaysOpen" label="상시 채용 (마감일 없이 저장해요)" />
       <p v-if="rolesError" class="text-danger-ink">
         {{ rolesError }}
         <BaseTextButton @click="$emit('reload-roles')">다시 시도</BaseTextButton>
