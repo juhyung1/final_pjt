@@ -51,7 +51,7 @@ public class PostService {
 	}
 
 	@Transactional(readOnly = true)
-	public PageResponse<PostItem> list(String boardType, Long jobRoleId, String keyword, int page, int size) {
+	public PageResponse<PostItem> list(String boardType, Long jobRoleId, boolean noJobRole, String keyword, int page, int size) {
 		checkPage(page, size);
 		if (boardType != null && !boardType.isEmpty()) {
 			checkBoardType(boardType);
@@ -63,11 +63,11 @@ public class PostService {
 			throw badRequest("INVALID_KEYWORD", "검색어는 " + MAX_KEYWORD + "자 이하로 주세요.");
 		}
 		String like = trimmed.isEmpty() ? null : escapeLike(trimmed);
-		var content = mapper.findPosts(boardType, jobRoleId, like, page * size, size).stream()
+		var content = mapper.findPosts(boardType, jobRoleId, noJobRole, like, page * size, size).stream()
 				.map(r -> new PostItem(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.title(), r.anonymous(),
 						author(r), r.commentCount(), r.createdAt()))
 				.toList();
-		return new PageResponse<>(content, page, size, mapper.countPosts(boardType, jobRoleId, like));
+		return new PageResponse<>(content, page, size, mapper.countPosts(boardType, jobRoleId, noJobRole, like));
 	}
 
 	/** viewerId 는 비로그인이면 null. */
@@ -138,7 +138,7 @@ public class PostService {
 	}
 
 	/**
-	 * 게시판·직무·실험 규칙. DB CHECK(REVIEW 면 job_role_id NOT NULL)보다 먼저 막아 500 대신 400 을 준다.
+	 * 게시판·직무·실험 규칙. 직무는 선택이다(null = 직무 무관).
 	 * 실험은 본인의 COMPLETED 실험만 연결한다(회고 → 후기 공유).
 	 */
 	private PostWrite validate(long userId, PostRequest request) {
@@ -148,9 +148,6 @@ public class PostService {
 			userLock.lock(userId);
 		}
 		checkBoardType(request.boardType());
-		if (PostDtos.REVIEW.equals(request.boardType()) && request.jobRoleId() == null) {
-			throw badRequest("JOB_ROLE_REQUIRED", "실험 후기는 직무를 골라야 해요.");
-		}
 		if (request.jobRoleId() != null && mapper.countJobRole(request.jobRoleId()) == 0) {
 			throw ApiException.notFound("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요.");
 		}
