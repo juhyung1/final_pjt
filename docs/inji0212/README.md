@@ -121,6 +121,8 @@
 - [WT-03 AI 실호출 점검](changes/2026-12-09-AI-실호출-점검.md) · [측정·정리 제약](troubleshooting/2026-12-09-AI-실호출-측정-정리-제약.md)
 - [자소서 다문항 PR 머지 충돌](troubleshooting/2026-12-12-자소서-다문항-PR-머지-충돌.md)
 - [경험 역량 선택 개선](changes/2026-12-10-경험-역량-선택.md)
+- [메신저 링크 미리보기 (og 정적 태그)](changes/2026-12-12-메신저-링크-미리보기.md)
+- [OWNERSHIP 색인 누락 (Codex P1)](troubleshooting/2026-12-12-OWNERSHIP-색인-누락.md)
 - [자소서 첨삭 v2 머지 충돌](troubleshooting/2026-12-12-자소서-첨삭-v2-머지-충돌.md)
 - [푸터 정적 페이지와 수집 항목 (QA, D-7·D-11)](changes/2026-12-12-푸터-정적-페이지와-수집-항목.md)
 - [수집 항목 댓글 보존 표기 (PR #554)](troubleshooting/2026-12-12-수집-항목-댓글-보존-표기.md)
