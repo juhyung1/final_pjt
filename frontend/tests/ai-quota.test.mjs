@@ -63,3 +63,17 @@ test('useAiJob: 접수·실패(폴링 결과 포함)·다시 시도 뒤에 남�
   assert.match(failed.split('} else')[0], /refreshAiQuota\(\)/)
   assert.match(body('retry'), /\/retry`[\s\S]*?refreshAiQuota\(\)[\s\S]*?poll\(token\)/)
 })
+
+test('useAiQuota: 읽는 중에 다시 요청하면 끝난 뒤 한 번 더 읽고, 다른 사용자의 숫자는 보이지 않는다', () => {
+  const src = readFileSync(new URL('../src/composables/useAiQuota.ts', import.meta.url), 'utf8')
+  // 진행 중인 읽기를 그대로 돌려주기만 하면 접수 직후의 갱신이 접수 전 숫자로 끝난다
+  assert.match(src, /if \(inFlight\) \{\s*readAgain = true/)
+  assert.match(src, /while \(readAgain\)/)
+  // 사용자 전환: 숫자마다 누구의 것인지 두고 지금 사용자의 것만 보인다. 바뀌기 전에 시작한 읽기 결과는 쓰지 않는다
+  assert.match(src, /watch\(\s*\(\) => auth\.user\?\.id/)
+  assert.match(src, /quotaUserId\.value === id \? quota\.value : null/)
+  assert.match(
+    src,
+    /reader === currentUserId\(\)\) \{\s*quota\.value = next\s*quotaUserId\.value = reader/,
+  )
+})
