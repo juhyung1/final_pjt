@@ -217,8 +217,10 @@ export async function searchSkills(keyword: string): Promise<Skill[]> {
 }
 
 // 스크랩 저장 이유 선택지(2026-12-02 결정, 화면 설계서 확인 필요 16번): 선택지 + 기타 직접 입력.
-// 서버에는 고른 문구(또는 기타에 쓴 글)를 reason 글자로 그대로 보낸다(백엔드는 50자 글자).
-export const SCRAP_REASON_OPTIONS: string[] = ['지원 예정', '요구 역량 참고', '회사·직무 관심']
+// 서버에는 고른 문구(또는 기타에 쓴 글)를 reason 글자로 그대로 보낸다(백엔드는 50자 글자, 값 목록은 검사하지 않는다).
+// 첫 선택지는 지원 현황의 상태 "지원 예정"(PLANNED)과 헷갈려 2026-12-12 에 "나중에 지원할 후보"로 바꿨다.
+// 예전에 "지원 예정"으로 저장한 스크랩은 서버에 그 글자 그대로 있고, 수정 창에서는 "기타"에 적힌 글로 보인다(값은 그대로).
+export const SCRAP_REASON_OPTIONS: string[] = ['나중에 지원할 후보', '요구 역량 참고', '회사·직무 관심']
 
 // 스크랩 입력 길이 제한. 백엔드 요청 검사와 같다(reason 필수 50자, note 500자).
 export const SCRAP_REASON_MAX = 50

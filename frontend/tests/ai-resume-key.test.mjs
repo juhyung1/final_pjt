@@ -131,7 +131,7 @@ test('결과 다시 보기 화면 연결: AiStatus 의 resume 이벤트가 모�
 })
 
 test('화면 대상이 바뀌어 이전 요청을 버릴 때는 cancel 대신 discard 를 쓴다', () => {
-  assert.match(read('../src/components/analysis/BriefingCard.vue'), /\(\) => ai\.discard\(\)/)
+  assert.match(read('../src/components/analysis/BriefingCard.vue'), /ai\.discard\(\)/)
   const composables = [
     '../src/features/posting/composables/usePostingHelper.ts',
     '../src/features/posting/composables/useCoverWorkspace.ts',

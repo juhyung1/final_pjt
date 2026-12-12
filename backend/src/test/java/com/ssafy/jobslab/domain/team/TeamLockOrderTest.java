@@ -69,7 +69,7 @@ class TeamLockOrderTest {
             return null;
         }).when(mapper).insertFeedback(any());
         when(mapper.findFeedback(9L)).thenReturn(
-                Optional.of(new FeedbackRow(9L, ME, "가", "ACTIVE", "글", false, LocalDateTime.now())));
+                Optional.of(new FeedbackRow(9L, ME, "가", "ACTIVE", false, "글", false, LocalDateTime.now())));
 
         feedbacks.create(ME, EXPERIENCE, "글");
 
@@ -152,7 +152,7 @@ class TeamLockOrderTest {
         when(mapper.lockFeedback(9L)).thenReturn(Optional.of(new FeedbackLock(EXPERIENCE, TEAM, ME, false)));
         when(mapper.findExperienceOwner(EXPERIENCE)).thenReturn(Optional.of(ME));
         when(mapper.findFeedback(9L)).thenReturn(
-                Optional.of(new FeedbackRow(9L, ME, "가", "ACTIVE", "글", true, LocalDateTime.now())));
+                Optional.of(new FeedbackRow(9L, ME, "가", "ACTIVE", false, "글", true, LocalDateTime.now())));
 
         feedbacks.adopt(ME, 9L);
         feedbacks.unadopt(ME, 9L);
