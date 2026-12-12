@@ -58,7 +58,16 @@ public interface NotificationMapper {
 
 	/** 같은 대상의 안 읽은 같은 종류 알림의 시각(created_at)을 지금으로 갱신하고 갱신한 건수를 돌려준다. 읽은 알림은 건드리지 않는다. */
 	int refreshUnread(@Param("userId") long userId, @Param("type") String type, @Param("targetType") String targetType,
-			@Param("targetId") long targetId);
+			@Param("targetId") long targetId, @Param("dedupeKey") String dedupeKey);
+
+	/** 읽음 상태로 저장한다. "화면이 이미 결과를 봤다"는 신호가 알림 생성보다 먼저 왔을 때 그 시도의 알림 자리를 미리 잡는다. */
+	void insertRead(NotificationInsert row);
+
+	/** 이 키의 알림이 있으면 1 이상. */
+	int countByDedupeKey(String dedupeKey);
+
+	/** 한 AI 작업의 안 읽은 같은 종류 알림을 모두 읽음 처리하고 바꾼 건수를 돌려준다(이전 시도의 알림 포함). */
+	int markAiJobNoticesRead(@Param("userId") long userId, @Param("type") String type, @Param("jobId") long jobId);
 
 	// ---- 조회·읽음 API (WD-01). 모든 쿼리에 user_id 조건이 있어 로그인한 본인 알림만 다룬다 ----
 

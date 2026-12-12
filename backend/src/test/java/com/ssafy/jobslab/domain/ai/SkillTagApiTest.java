@@ -412,6 +412,23 @@ class SkillTagApiTest {
 		verifyNoInteractions(aiChatClient);
 	}
 
+	@Test
+	void 태그_없이_저장한_경험도_추천을_받고_수락하면_태그가_붙는다() throws Exception {
+		// QA2: 역량 태그를 먼저 저장하지 않아도 된다. 태그 0개로 저장 → 추천 요청 → 수락
+		String body = "{\"doneDate\":\"2026-11-02\",\"type\":\"PROJECT\",\"task\":\"스프링으로 API 구현\",\"competencies\":[]}";
+		long created = id(mockMvc.perform(post("/api/experiences").with(this::realCsrf).contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isCreated()));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM experience_competency WHERE experience_id = ?", Integer.class, created)).isZero();
+
+		answer(good());
+		request(created, "no-tags-1").andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+		String list = mockMvc.perform(get("/api/experiences/" + created + "/skill-tags")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.items.length()").value(2)).andReturn().getResponse().getContentAsString();
+		long suggestionId = objectMapper.readTree(list).get("items").get(0).get("id").asLong();
+		decide(created, suggestionId, "{\"decision\":\"ACCEPTED\"}").andExpect(status().isOk());
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM experience_competency WHERE experience_id = ?", Integer.class, created)).isEqualTo(1);
+	}
+
 	// ---- 키·한도 ----
 
 	@Test
