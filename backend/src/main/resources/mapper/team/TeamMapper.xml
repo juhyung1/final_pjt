@@ -126,9 +126,13 @@
     VALUES (#{experienceId}, #{teamId}, #{authorId}, #{body}, #{experienceRevision})
   </insert>
 
-  <!-- 작성자는 탈퇴해도 users 행이 남는다(status='WITHDRAWN'). JOIN 으로 피드백을 잃지 않는다. -->
+  <!-- 작성자는 탈퇴해도 users 행이 남는다(status='WITHDRAWN'). JOIN 으로 피드백을 잃지 않는다.
+       author_left: 작성자가 이 피드백의 팀을 나갔는지. team_member 의 기본키(team_id, user_id)를 타는 EXISTS 한 칸이라
+       피드백 수만큼 따로 묻지 않고(N+1 없음) 한 번의 SELECT 로 같이 읽는다. 탈퇴한 회원은 화면이 status 를 먼저 보므로 값이 무관하다. -->
   <sql id="feedbackColumns">
-    f.id, f.author_id, u.nickname, u.status, f.body, f.adopted, f.created_at
+    f.id, f.author_id, u.nickname, u.status,
+    NOT EXISTS (SELECT 1 FROM team_member m WHERE m.team_id = f.team_id AND m.user_id = f.author_id) AS author_left,
+    f.body, f.adopted, f.created_at
   </sql>
 
   <select id="findFeedback" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$FeedbackRow">
