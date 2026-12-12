@@ -1,5 +1,6 @@
 // 경험 기록(F1301~F1304)과 역량 선택지의 mock 응답. adapter.js 가 불러 쓴다.
 // 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아간다. 모두 가짜 값이다.
+import { seoulToday } from '../challengeStreak'
 import { validateExperience } from '../experiences'
 import { parsePageSize } from './pageParams.js'
 
@@ -98,6 +99,7 @@ const checkins = [
     immersion: 4,
     difficulty: '필터 조건을 합치는 쿼리가 어려웠어요.',
     doneDate: '2026-11-28',
+    createdDate: '2026-11-28',
   },
   {
     id: 2,
@@ -108,6 +110,7 @@ const checkins = [
     immersion: null,
     difficulty: null,
     doneDate: '2026-11-18',
+    createdDate: '2026-11-18',
   },
   // 챌린지 mock(challenges.js)의 연속 기록·배지(JL13) 확인용: 여러 날에 걸친 체크인. 12-10 은 "오늘 이후 날짜"(인증 후보에서 빠지고 인증하면 409) 확인용이다.
   ...[
@@ -125,6 +128,7 @@ const checkins = [
     immersion: 3,
     difficulty: null,
     doneDate,
+    createdDate: doneDate,
   })),
 ]
 
@@ -206,6 +210,9 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
           (!params.experienceId || item.experienceId === Number(params.experienceId)) &&
           (!params.jobRoleId || item.jobRoleId === Number(params.jobRoleId)),
       )
+      // 백엔드: sort=createdAt 이면 남긴 날 최신순, 아니면 체크인 날짜 최신순(같은 날이면 id 내림차순)
+      const key = params.sort === 'createdAt' ? 'createdDate' : 'doneDate'
+      rows.sort((a, b) => String(b[key]).localeCompare(String(a[key])) || b.id - a.id)
       const page = Number(params.page) || 0
       const size = Number(params.size) || 20
       return {
@@ -242,7 +249,7 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
         Object.assign(target, body)
         return { status: 200, data: target }
       }
-      const created = { id: nextCheckinId++, ...body }
+      const created = { id: nextCheckinId++, ...body, createdDate: seoulToday() }
       checkins.push(created)
       return { status: 201, data: created }
     }
