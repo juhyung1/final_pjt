@@ -8,6 +8,7 @@ import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import type { AdminPostingItem } from '@/types/admin'
 import { POSTING_COLUMN } from '../adminPostingColumns'
+import { extractDisabledReason } from '../adminPostingRules'
 
 // A-01 공고 한 줄: 제목(상세 링크)·회사·직무·마감(12/21)·용도·추출 상태 칩(완료면 "검수 →")과
 // "AI 추출"(실패면 "다시 시도")·수정·삭제. 이 줄이 방금 AI 추출을 실행했으면 아래에 진행 띠를 보인다.
@@ -36,6 +37,7 @@ const STATUSES: Record<string, { label: string; tone: ChipTone }> = {
   FAILED: { label: '실패', tone: 'danger' },
 }
 
+const extractReason = computed(() => extractDisabledReason(item.evalSplit))
 const splitText = computed(() => SPLITS[item.evalSplit ?? 'NONE'] || item.evalSplit)
 const status = computed(() =>
   item.extractStatus
@@ -74,7 +76,8 @@ const status = computed(() =>
         <BaseButton
           size="sm"
           variant="secondary"
-          :disabled="aiBusy"
+          :disabled="aiBusy || Boolean(extractReason)"
+          :disabled-reason="extractReason || undefined"
           :loading="['PENDING', 'RUNNING'].includes(item.extractStatus ?? '')"
           loading-text="추출 중…"
           @click="$emit('extract', item)"

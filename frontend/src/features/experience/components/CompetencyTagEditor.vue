@@ -29,6 +29,7 @@ const {
   roleError,
   roleIds,
   availableSuggestions,
+  groups,
   fetchSuggestions,
   fetchRoleCompetencies,
 } = useCompetencySearch(tags, () => props.jobRoleId)
@@ -38,6 +39,10 @@ const ai = useAiCompetencySuggestions(
   (id) => tags.value.some((t) => t.competencyId === id),
   applyConfirmed,
 )
+
+// 고를 수 있는 역량 버튼 모양(묶음 목록과 한 줄 목록이 같이 쓴다).
+const TAG_BUTTON =
+  'min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 text-label text-ink-soft transition-colors duration-fast ease-out-soft hover:border-primary-600 hover:bg-primary-50'
 
 function addTag(competency: CompetencyOption) {
   if (tags.value.some((t) => t.competencyId === competency.id)) return
@@ -82,7 +87,9 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
   <fieldset class="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">
     <legend class="mb-2.5 flex items-baseline gap-2 p-0 text-label font-semibold text-ink">
       역량 태그<span class="font-bold text-coral-500" aria-hidden="true">*</span>
-      <span class="text-xs font-normal text-ink-muted">1개 이상 골라 주세요</span>
+      <span class="text-xs font-normal text-ink-muted"
+        >1개 이상 골라 주세요 · 고른 태그마다 참여 수준도 골라야 저장돼요</span
+      >
     </legend>
 
     <div ref="searchWrap" class="flex flex-wrap items-center gap-2">
@@ -155,13 +162,32 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       <p v-else-if="!availableSuggestions.length" class="text-xs text-ink-muted">
         추가할 수 있는 역량이 없어요.
       </p>
+      <!-- 직무별 머리글로 묶어 한눈에 보이게 펼친다(작은 스크롤 상자 대신). 직무 정보를 못 읽었으면 아래 한 줄 목록이다. -->
+      <div
+        v-else-if="groups.length"
+        class="flex flex-col gap-3"
+        role="group"
+        aria-label="역량 검색 결과"
+      >
+        <section
+          v-for="group in groups"
+          :key="group.key"
+          class="flex flex-col gap-1.5"
+          :aria-labelledby="`competency-group-${group.key}`"
+        >
+          <h4 :id="`competency-group-${group.key}`" class="m-0 text-xs font-semibold text-ink-soft">
+            {{ group.title }}
+          </h4>
+          <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
+            <li v-for="c in group.items" :key="c.id">
+              <button type="button" :class="TAG_BUTTON" @click="addTag(c)">+ {{ c.name }}</button>
+            </li>
+          </ul>
+        </section>
+      </div>
       <ul v-else class="flex max-h-32 flex-wrap gap-2 overflow-y-auto" aria-label="역량 검색 결과">
         <li v-for="c in availableSuggestions" :key="c.id">
-          <button
-            type="button"
-            class="min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 text-label text-ink-soft transition-colors duration-fast ease-out-soft hover:border-primary-600 hover:bg-primary-50"
-            @click="addTag(c)"
-          >
+          <button type="button" :class="TAG_BUTTON" @click="addTag(c)">
             + {{ c.name
             }}<span v-if="roleIds.has(c.id)" class="ml-1 text-primary-600"> · 직무 관련</span>
           </button>

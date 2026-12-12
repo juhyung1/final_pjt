@@ -4,6 +4,8 @@ import {
   formatNotificationTime,
   groupNotifications,
   readDividerId,
+  sharedItemIdFromHash,
+  notificationActorLabel,
   notificationKind,
   notificationPeriod,
   notificationTarget,
@@ -192,4 +194,57 @@ test('읽음 구분선: 안 읽은 알림 뒤에 처음 나오는 읽은 알림 
   assert.equal(readDividerId([read(1), read(2)]), null)
   assert.equal(readDividerId([read(1), unread(2)]), null)
   assert.equal(readDividerId([]), null)
+})
+
+test('채택 알림은 경험 상세(주인만 열림)가 아니라 팀 화면의 그 기록 줄로 간다', () => {
+  // 받는 사람은 피드백 작성자라 /experiences/{id} 는 404 이다. 옛 알림(대상 EXPERIENCE)도 type 으로 같은 곳으로 간다.
+  assert.equal(
+    notificationTarget({ type: 'FEEDBACK_ADOPTED', targetType: 'EXPERIENCE', targetId: 6 }),
+    '/team#shared-6',
+  )
+  assert.ok(
+    !notificationTarget({
+      type: 'FEEDBACK_ADOPTED',
+      targetType: 'EXPERIENCE',
+      targetId: 6,
+    }).startsWith('/experiences'),
+  )
+})
+
+test('새 피드백 알림은 경험 상세의 팀 공유·피드백 카드로 간다', () => {
+  assert.equal(
+    notificationTarget({ type: 'TEAM_FEEDBACK', targetType: 'EXPERIENCE', targetId: 6 }),
+    '/experiences/6#feedback',
+  )
+  // type 을 모르면 예전처럼 경험 상세
+  assert.equal(notificationTarget({ targetType: 'EXPERIENCE', targetId: 6 }), '/experiences/6')
+})
+
+test('알림 줄의 행위자 이름은 있으면 보이고 없으면 비어 있다', () => {
+  assert.equal(notificationActorLabel({ actorNickname: '운영자' }), '운영자')
+  assert.equal(notificationActorLabel({ actorNickname: '탈퇴한 사용자' }), '탈퇴한 사용자')
+  assert.equal(notificationActorLabel({ actorNickname: null }), '')
+})
+
+test('팀 화면 해시에서 공유 줄의 경험 id 를 읽는다', () => {
+  assert.equal(sharedItemIdFromHash('#shared-42'), 42)
+  assert.equal(sharedItemIdFromHash('#feedback'), null)
+  assert.equal(sharedItemIdFromHash('#shared-'), null)
+  assert.equal(sharedItemIdFromHash('#shared-4x'), null)
+  assert.equal(sharedItemIdFromHash(''), null)
+})
+
+test('알림 해시로 공유 줄에 들어오면, 이미 불러온 피드백이 있어도 다시 받는다', async () => {
+  const { readFileSync } = await import('node:fs')
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+  const item = read('src/components/team/TeamSharedItem.vue')
+  const fn = item.match(/async function revealIfTargeted\(\) \{([\s\S]*?)\n\}/)?.[1] ?? ''
+  assert.match(fn, /f\.openAndRefresh\(\)/)
+  // 펼침 상태에 따라 건너뛰는 분기(`if (!open.value) f.toggle()`)가 없어야 캐시가 남지 않는다
+  assert.doesNotMatch(fn, /f\.toggle\(\)/)
+  const composable = read('src/features/team/composables/useSharedFeedback.ts')
+  const body = composable.match(/function openAndRefresh\(\) \{([\s\S]*?)\n {2}\}/)?.[1] ?? ''
+  assert.match(body, /open\.value = true/)
+  assert.match(body, /load\(\)/)
+  assert.doesNotMatch(body, /if \(/)
 })

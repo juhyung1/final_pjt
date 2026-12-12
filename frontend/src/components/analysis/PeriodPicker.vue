@@ -54,6 +54,9 @@ const earliest = computed(() => defaultPeriod(MAX_PERIOD_DAYS).periodStart)
 const draft = ref<AnalysisPeriod>({ ...model.value })
 watch(model, (value) => {
   draft.value = { ...value }
+  // 부모가 기간을 바꾼 경우(예: "최근 30일로 다시 분석")에도 칩이 지금 기간을 가리키게 맞춘다.
+  // 칩이 예전 값 그대로면 같은 칩을 다시 눌러도 mode 가 안 바뀌어 기간이 되돌아가지 않는다.
+  mode.value = modeOf(value)
 })
 
 function setDate(key: keyof AnalysisPeriod, value: string | number) {
@@ -79,8 +82,9 @@ const hint = `기본은 오늘까지 최근 ${DEFAULT_PERIOD_DAYS}일 · 직접 
       label="분석 기간 바로 고르기"
       variant="chip"
     />
-    <div class="flex items-center gap-1.5">
-      <div class="w-35">
+    <!-- 좁은 화면에서는 두 날짜 칸이 한 줄 폭을 반씩 나눠 10글자가 잘리지 않게 하고, md 부터 140px 고정이다. -->
+    <div class="flex w-full items-center gap-1.5 md:w-auto">
+      <div class="min-w-0 flex-1 md:w-35 md:flex-none [&_input]:text-sm md:[&_input]:text-md">
         <BaseInput
           type="date"
           aria-label="시작일"
@@ -91,7 +95,7 @@ const hint = `기본은 오늘까지 최근 ${DEFAULT_PERIOD_DAYS}일 · 직접 
         />
       </div>
       <span class="text-sm text-ink-soft" aria-hidden="true">~</span>
-      <div class="w-35">
+      <div class="min-w-0 flex-1 md:w-35 md:flex-none [&_input]:text-sm md:[&_input]:text-md">
         <BaseInput
           type="date"
           aria-label="종료일"

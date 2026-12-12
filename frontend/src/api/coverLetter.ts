@@ -63,10 +63,34 @@ export function validateExperienceChoice(
   return '사용할 경험을 하나 이상 남겨 주세요.'
 }
 
+/** 첨삭 화면 제목의 건수. 근거 부족(claims)과 제안(suggestions) 중 넘기지 않은 카드를 합친다. */
+export function reviewCount(shownClaims: number, shownSuggestions: number): number {
+  return Math.max(0, shownClaims) + Math.max(0, shownSuggestions)
+}
+
+/** 제목 아래 내역 한 줄. 카드가 없으면 빈 문자열. 예: "근거 부족 0건 · 제안 3건" */
+export function reviewBreakdown(shownClaims: number, shownSuggestions: number): string {
+  if (reviewCount(shownClaims, shownSuggestions) === 0) return ''
+  return `근거 부족 ${shownClaims}건 · 제안 ${shownSuggestions}건`
+}
+
+/**
+ * 초안 아래 "근거를 찾지 못한 문단" 안내 문구. 이 신호는 초안을 만들 때 서버가 문단마다 단 값이라
+ * 첨삭 결과와 따로 온다. 첨삭을 받았는데 짚은 문장이 없으면 서로 다른 신호라는 점을 문구로 밝힌다(경고를 숨기지는 않는다).
+ */
+export function ungroundedNote(reviewDone: boolean, claimCount: number): string {
+  if (reviewDone && claimCount === 0) {
+    return '초안을 만들 때 내 경험 기록에서 근거를 찾지 못한 문단이 있었어요. 첨삭에서는 근거 부족으로 짚은 문장이 없었지만, 경험처럼 적은 문장이 사실과 맞는지 한 번 더 확인해 주세요.'
+  }
+  const lead =
+    '내 경험 기록에서 근거를 찾지 못한 문단이 있어요. 경험처럼 적은 문장이 사실과 맞는지 확인해 주세요.'
+  return reviewDone ? lead : `${lead} "첨삭 받기"로 문장마다 확인할 수 있어요.`
+}
+
 /** 요청 전에 입력을 검사한다. 문제가 없으면 빈 문자열, 있으면 화면에 보일 문구 하나. */
 export function validateQuestions(questions: CoverQuestionInput[], review: boolean): string {
   const list = toRequestQuestions(questions, review)
-  if (list.length === 0) return '문항을 1개 이상 입력해 주세요.'
+  if (list.length === 0) return '문항을 입력해 주세요.'
   if (list.length > MAX_QUESTIONS) return `문항은 최대 ${MAX_QUESTIONS}개예요.`
   for (const [i, q] of list.entries()) {
     const n = i + 1

@@ -1,10 +1,11 @@
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getLatestAnalysis, statusOf } from '@/api/analyses'
 import { listExperiments } from '@/api/experiments'
 import { toApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import type { Analysis } from '@/types/analysis'
+import { applyPrintPage, removePrintPage } from '@/utils/printPage'
 import type { ApiError } from '@/types/api'
 import type { Experiment } from '@/types/experiment'
 import type { CompletedExperiment, ExperimentChoice, RoleOption } from '../types/view'
@@ -164,6 +165,10 @@ export function useRoleCard() {
   }
 
   onMounted(load)
+
+  // 인쇄 용지(A4·여백 0)는 이 화면이 열려 있는 동안만 적용한다. 다른 화면 인쇄에 남지 않게 떠날 때 뗀다.
+  onMounted(applyPrintPage)
+  onBeforeUnmount(() => removePrintPage())
 
   // 같은 화면에서 주소 쿼리만 바뀌어도 기본 선택을 다시 맞춘다.
   watch([queryRoleId, queryExperimentId], () => {

@@ -1,6 +1,7 @@
-import { onBeforeUnmount, reactive, ref } from 'vue'
+import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { createChallenge, imageError } from '@/api/challenges'
 import { toApiError } from '@/api/http'
+import { changedFields, refreshShownErrors } from '@/utils/fieldValidation'
 import type { ChallengeForm } from '@/types/challenge'
 
 type FormField =
@@ -68,23 +69,43 @@ export function useChallengeCreateForm(reloadItems: () => Promise<void>) {
     if (fileInput.value) fileInput.value.value = ''
   }
 
-  // 서버 검사와 같은 기준. 먼저 걸러서 왕복을 줄인다.
-  function validate(): boolean {
-    for (const key of Object.keys(errors)) errors[key] = ''
-    if (!form.title.trim()) errors.title = '제목을 입력해 주세요.'
-    else if (form.title.trim().length > 255) errors.title = '제목은 255자 이하로 입력해 주세요.'
-    if (form.description.length > 2000) errors.description = '설명은 2,000자 이하로 입력해 주세요.'
-    if (!form.jobRoleId) errors.jobRoleId = '직무를 골라 주세요.'
-    if (!form.startDate) errors.startDate = '시작일을 골라 주세요.'
-    if (!form.endDate) errors.endDate = '종료일을 골라 주세요.'
+  // 서버 검사와 같은 기준. 먼저 걸러서 왕복을 줄인다. 값만 읽고 오류 칸은 건드리지 않는다.
+  function collectErrors(): Record<string, string> {
+    const found: Record<string, string> = {}
+    if (!form.title.trim()) found.title = '제목을 입력해 주세요.'
+    else if (form.title.trim().length > 255) found.title = '제목은 255자 이하로 입력해 주세요.'
+    if (form.description.length > 2000) found.description = '설명은 2,000자 이하로 입력해 주세요.'
+    if (!form.jobRoleId) found.jobRoleId = '직무를 골라 주세요.'
+    if (!form.startDate) found.startDate = '시작일을 골라 주세요.'
+    if (!form.endDate) found.endDate = '종료일을 골라 주세요.'
     else if (form.startDate && form.endDate < form.startDate)
-      errors.endDate = '종료일은 시작일과 같거나 뒤여야 해요.'
+      found.endDate = '종료일은 시작일과 같거나 뒤여야 해요.'
     const target = Number(form.targetCount)
     if (!Number.isInteger(target) || target < 1 || target > 365)
-      errors.targetCount = '목표 횟수는 1~365 사이로 입력해 주세요.'
-    errors.image = imageError(form.image)
+      found.targetCount = '목표 횟수는 1~365 사이로 입력해 주세요.'
+    found.image = imageError(form.image)
+    return found
+  }
+
+  function validate(): boolean {
+    for (const key of Object.keys(errors)) errors[key] = ''
+    Object.assign(errors, collectErrors())
     return !Object.values(errors).some(Boolean)
   }
+
+  // 오류가 보이는 칸은 값이 바뀔 때 다시 검사해 고치는 즉시 지운다(다시 제출하지 않아도). 오류가 없던 칸에는 새 오류를 띄우지 않는다.
+  // 종료일 오류는 시작일에 기대므로 시작일이 바뀌어도 함께 다시 검사한다.
+  watch(
+    () => ({ ...form }),
+    (after, before) => {
+      // 이미지 칸의 오류는 onImage·clearImage 가 정한다. 거절한 파일은 form.image 를 null 로 되돌리는데, 여기서 다시 검사하면
+      // (null 은 통과라서) 방금 보여 준 거절 문구가 지워진다.
+      const changed = changedFields(before, after).filter((name) => name !== 'image')
+      if (changed.includes('startDate')) changed.push('endDate')
+      if (!changed.length) return
+      Object.assign(errors, refreshShownErrors(errors, collectErrors(), changed))
+    },
+  )
 
   async function submit() {
     if (submitting.value) return

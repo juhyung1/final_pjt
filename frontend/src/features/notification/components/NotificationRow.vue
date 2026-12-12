@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { cn } from '@/utils/cn'
 import BaseIcon from '@/components/common/BaseIcon.vue'
 import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
-import { notificationKind } from '../notificationView'
+import { notificationActorLabel, notificationKind } from '../notificationView'
 import type { NotificationItem } from '../types/notification'
 
 // Figma "알림 / 항목"(type × read): 종류 아이콘 36 + 종류 글자(12 굵게) + 문구(14, 안 읽음은 굵게) + 시간(12). 안 읽음은 primary-50 바탕과 오른쪽 점.
@@ -13,6 +14,7 @@ interface Props {
 const { item } = defineProps<Props>()
 defineEmits<{ (e: 'open', item: NotificationItem): void }>()
 const kind = notificationKind(item.type)
+const actor = computed(() => notificationActorLabel(item))
 </script>
 
 <template>
@@ -38,7 +40,10 @@ const kind = notificationKind(item.type)
       <BaseIcon :name="kind.icon" />
     </span>
     <span :class="cn('flex min-w-0 flex-1 flex-col gap-1', !item.readAt && 'pr-4')">
-      <span :class="cn('text-xs font-semibold', kind.textClass)">{{ kind.label }}</span>
+      <span class="flex flex-wrap items-baseline gap-x-1.5 text-xs">
+        <span :class="cn('font-semibold', kind.textClass)">{{ kind.label }}</span>
+        <span v-if="actor" class="text-text-muted">{{ actor }}</span>
+      </span>
       <span :class="cn('text-sm text-text', !item.readAt && 'font-semibold')">{{
         item.message
       }}</span>

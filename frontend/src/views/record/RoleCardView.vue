@@ -20,7 +20,8 @@ const { analysis, showNickname } = card
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-6 print:max-w-none">
+  <!-- 인쇄: 용지 여백을 0 으로 둬서(printPage.ts) 브라우저 머리글·바닥글이 빠지므로, 카드 둘레 여백은 여기서 준다. -->
+  <div class="flex w-full flex-col gap-6 print:max-w-none print:p-[15mm]">
     <BasePageHeader
       class="print:hidden"
       eyebrow="직무 분석"

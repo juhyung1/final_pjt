@@ -85,7 +85,7 @@ const interestHint = useInterestRoleHint(
               v-model="keywordInput"
               label="공고 검색어"
               recent-scope="posting"
-              placeholder="검색어 (예: 백엔드 신입)"
+              placeholder="검색어 (예: 백엔드)"
               @search="list.search"
             />
           </div>

@@ -38,3 +38,26 @@ export function shouldRestoreDraft<T>(
   if (serverUpdatedAt !== undefined && serverUpdatedAt >= draft.savedAt) return false
   return true
 }
+
+/**
+ * 화면을 떠나기 전 "나갈까요?" 확인창이 쓰는 대기 상태. 막은 이동을 끝내지 않고 붙들어 두는 약속(Promise)을 만든다.
+ * wait: 라우터 가드가 돌려줄 약속. 확인창의 답이 오면 true(나간다)·false(머문다)로 끝난다. 이전에 기다리던 것이 있으면 false 로 끝낸다.
+ * settle: 확인창의 답을 알린다. 기다리는 것이 없으면 아무 일도 하지 않는다(확인 뒤 창이 닫히며 한 번 더 불려도 안전하다).
+ * 이동을 새로 push 하지 않고 원래 이동을 그대로 이어 가므로, 브라우저 뒤로 가기·router.back() 이 기록을 늘리지 않는다.
+ */
+export function createLeaveDecision() {
+  let resolve: ((leave: boolean) => void) | null = null
+  return {
+    wait(): Promise<boolean> {
+      resolve?.(false)
+      return new Promise<boolean>((done) => {
+        resolve = done
+      })
+    },
+    settle(leave: boolean): void {
+      const done = resolve
+      resolve = null
+      done?.(leave)
+    },
+  }
+}

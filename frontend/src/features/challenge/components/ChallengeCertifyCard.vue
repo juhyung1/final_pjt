@@ -14,6 +14,8 @@ import type { ActivityCandidate, ActivityType, ChallengeAction } from '@/types/c
 interface Props {
   lockedReason: string
   canCertify: boolean
+  startDate?: string // 챌린지 기간(체크인이 없을 때 안내에 쓴다)
+  endDate?: string
   isBusy: boolean
   busyKey: ChallengeAction | ''
   options: ActivityCandidate[]
@@ -21,7 +23,8 @@ interface Props {
   loadError: string
 }
 
-const { canCertify, isBusy, options, isLoading, loadError } = defineProps<Props>()
+const { canCertify, isBusy, options, isLoading, loadError, startDate, endDate } =
+  defineProps<Props>()
 const activityType = defineModel<ActivityType>('activityType', { required: true })
 const selected = defineModel<string>('selected', { required: true })
 defineEmits<{ (e: 'submit'): void; (e: 'retry'): void }>()
@@ -30,12 +33,20 @@ const typeOptions = computed(() =>
   ACTIVITY_TYPES.map((t) => ({ ...t, disabled: !canCertify || isBusy })),
 )
 const isEmpty = computed(() => canCertify && !isLoading && !loadError && options.length === 0)
+// 체크인의 날짜는 경험 기록의 날짜라서, 기간 밖 날짜의 경험에 단 체크인은 후보에 안 나온다. 그 이유를 같이 알린다.
+const emptyText = computed(() => {
+  if (activityType.value === 'CHECKIN' && startDate && endDate) {
+    return `챌린지 기간(${formatMonthDay(startDate)}~${formatMonthDay(endDate)}) 안에 날짜가 있는 경험의 체크인만 인증할 수 있어요.`
+  }
+  return `기간 안에 인증할 수 있는 ${activityTypeLabel(activityType.value)}이 없어요.`
+})
 </script>
 
 <template>
   <BaseCard title="인증하기" gap="md">
     <p v-if="lockedReason" class="text-sm text-text-muted">{{ lockedReason }}</p>
-    <form class="flex flex-col gap-3" @submit.prevent="$emit('submit')">
+    <!-- 참여하기 전·시작 전·끝난 뒤에는 토글과 후보 대신 안내만 보인다(눌러도 되지 않는 칸을 비활성으로 늘어놓지 않는다) -->
+    <form v-if="canCertify" class="flex flex-col gap-3" @submit.prevent="$emit('submit')">
       <BaseToggleGroup v-model="activityType" :options="typeOptions" label="활동 종류" />
 
       <div v-if="isLoading" class="flex justify-center p-4"><BaseSpinner /></div>
@@ -59,9 +70,7 @@ const isEmpty = computed(() => canCertify && !isLoading && !loadError && options
           </span>
         </BaseRadio>
       </fieldset>
-      <p v-else-if="isEmpty" class="text-sm text-text-muted">
-        기간 안에 인증할 수 있는 {{ activityTypeLabel(activityType) }}이 없어요.
-      </p>
+      <p v-else-if="isEmpty" class="text-sm text-text-muted">{{ emptyText }}</p>
       <p v-if="activityType === 'EXPERIMENT'" class="text-xs text-text-muted">
         회고까지 마쳐서 완료된 실험만 인증할 수 있어요.
       </p>
