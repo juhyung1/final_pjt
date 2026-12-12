@@ -107,7 +107,7 @@ const UNKNOWN_HOLD: { text: string; question: string } = {
  * 내 경험 태그·체크인 답으로 계산한다. 공고 문장은 AI 입력에만 들어가고 점수에는 쓰이지 않는다.
  */
 export const BRIEFING_SOURCE_NOTE =
-  '점수는 서버가 계산했어요. 기준: 한국고용정보원 NCS 직무 표준(역량 사전 v1)의 직무별 핵심 역량과 내 경험·체크인 기록이에요. 공고 문장은 AI가 해석할 때만 참고해요.'
+  '점수는 서버가 계산했어요. 기준: 한국산업인력공단 NCS 직무 표준(역량 사전 v1)의 직무별 핵심 역량과 내 경험·체크인 기록이에요. 공고 문장은 AI가 해석할 때만 참고해요.'
 
 export const isQuadrant = (value: unknown): value is Quadrant =>
   typeof value === 'string' && value in QUADRANTS
