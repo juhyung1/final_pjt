@@ -66,7 +66,12 @@ const interestHint = useInterestRoleHint(
       title="공고 검색"
       description="등록 공고와 공공기관 실시간 공고를 찾아요."
     />
-    <BaseToggleGroup v-model="kind" label="공고 종류" :options="KIND_OPTIONS" />
+    <BaseToggleGroup
+      v-model="kind"
+      label="공고 종류"
+      :options="KIND_OPTIONS"
+      data-tour="posting-kind"
+    />
 
     <LivePostingPanel v-if="isLive" />
 
@@ -78,7 +83,7 @@ const interestHint = useInterestRoleHint(
         @select="list.selectView($event === 'calendar')"
       />
       <!-- 검색 줄은 스크롤하면 상단바 아래에 붙는다(붙은 동안 흰 바탕·아래 선) -->
-      <BaseStickyBar>
+      <BaseStickyBar data-tour="posting-search">
         <div class="flex items-start gap-2">
           <div class="min-w-0 flex-1">
             <BaseSearchBar

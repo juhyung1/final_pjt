@@ -28,7 +28,7 @@ const title = computed(() =>
         기록하고, 실험하고, 맞는 공고까지. 오늘 할 일을 한곳에 모았어요.
       </p>
     </div>
-    <div class="flex gap-2">
+    <div class="flex gap-2" data-tour="home-actions">
       <BaseButton variant="secondary" :to="{ name: 'ExperienceNew' }">경험 기록하기</BaseButton>
       <BaseButton :to="checkinTo">체크인 시작</BaseButton>
     </div>

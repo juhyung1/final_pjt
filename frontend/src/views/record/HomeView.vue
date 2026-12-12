@@ -14,7 +14,6 @@ import HomePostingsCard from '@/features/home/components/HomePostingsCard.vue'
 import HomeProgressCard from '@/features/home/components/HomeProgressCard.vue'
 import HomeScheduleCard from '@/features/home/components/HomeScheduleCard.vue'
 import HomeShortcuts from '@/features/home/components/HomeShortcuts.vue'
-import OnboardingModal from '@/features/onboarding/components/OnboardingModal.vue'
 import { useHome } from '@/features/home/composables/useHome'
 import { useHomeExtras } from '@/features/home/composables/useHomeExtras'
 import { useAuthStore } from '@/stores/auth'
@@ -95,7 +94,5 @@ const featured = computed(
         <HomeBackupCards :home="home" />
       </template>
     </LoadingSwap>
-
-    <OnboardingModal />
   </div>
 </template>

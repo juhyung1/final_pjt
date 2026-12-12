@@ -47,7 +47,7 @@ const selectTab = (value: string) => {
     <p class="m-0 text-sm font-bold text-primary-600">실험실 / 내 실험</p>
     <div class="flex items-center gap-6">
       <h1 class="m-0 min-w-0 flex-1 font-heading text-display text-neutral-900">내 실험</h1>
-      <BaseButton size="lg" @click="list.openForm">직접 작성하기</BaseButton>
+      <BaseButton size="lg" data-tour="experiment-actions" @click="list.openForm">직접 작성하기</BaseButton>
     </div>
     <p class="m-0 text-lg text-primary-800">
       계획부터 완료·중단까지, 내가 수락한 실험을 상태별로 확인해요.
@@ -60,6 +60,7 @@ const selectTab = (value: string) => {
       @select="selectTab"
     />
     <ExperimentStatusTabs
+      data-tour="experiment-status"
       :model-value="status"
       :counts="counts"
       @update:model-value="list.selectStatus"

@@ -38,7 +38,7 @@ const percent = computed(() =>
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="md" class="min-w-0 flex-1 self-stretch">
+  <BaseCard radius="lg" gap="md" class="min-w-0 flex-1 self-stretch" data-tour="home-progress">
     <HomeCardHeader title="진행 중인 실험" link-label="실험실 →" :to="{ name: 'ExperimentList' }" />
     <template v-if="experiment">
       <div class="flex flex-col gap-1.5">

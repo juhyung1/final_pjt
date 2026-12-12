@@ -1,0 +1,190 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { cn } from '@/utils/cn'
+import { computeTooltipPosition, stepLabel, tooltipWidth, type Rect } from '../tourLogic'
+import { useCoachTour } from '../composables/useCoachTour'
+
+// 코치마크 둘러보기. 모달이 아니라서 뒤 화면은 그대로 눌러 쓸 수 있고(aria-modal="false"),
+// 안내할 요소만 밝게 두르고 그 옆에 말풍선을 붙인다. 층은 헤더(100)보다 위, 모달(1000)·토스트(1100)보다 아래다.
+const { active, hasTour, current, index, total, isFirst, isLast, next, prev, skip, replay } =
+  useCoachTour()
+
+const PAD = 6
+const tip = ref<HTMLElement | null>(null)
+const helpButton = ref<HTMLButtonElement | null>(null)
+const spot = ref<Rect | null>(null)
+const pos = ref({ top: 0, left: 0 })
+const width = ref(320)
+let returnFocus: HTMLElement | null = null
+let frame = 0
+
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function target(): HTMLElement | null {
+  return current.value ? document.querySelector<HTMLElement>(current.value.selector) : null
+}
+
+function measure() {
+  const el = target()
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  spot.value = {
+    top: r.top - PAD,
+    left: r.left - PAD,
+    width: r.width + PAD * 2,
+    height: r.height + PAD * 2,
+  }
+  const vw = document.documentElement.clientWidth
+  width.value = tooltipWidth(vw)
+  const box = tip.value?.getBoundingClientRect()
+  pos.value = computeTooltipPosition(
+    spot.value,
+    { width: width.value, height: box?.height ?? 160 },
+    { width: vw, height: window.innerHeight },
+  )
+}
+
+function schedule() {
+  cancelAnimationFrame(frame)
+  frame = requestAnimationFrame(measure)
+}
+
+async function show() {
+  const el = target()
+  if (!el) return
+  el.scrollIntoView({
+    block: 'center',
+    inline: 'nearest',
+    behavior: reduceMotion() ? 'auto' : 'smooth',
+  })
+  await nextTick()
+  measure()
+  tip.value?.focus({ preventScroll: true })
+  // 부드러운 스크롤이 끝나는 동안 위치를 따라간다(scroll 이벤트가 schedule 을 부른다).
+  window.setTimeout(schedule, 350)
+}
+
+watch(
+  () => [active.value, current.value?.selector] as const,
+  async ([on]) => {
+    if (on) {
+      returnFocus ??= document.activeElement instanceof HTMLElement ? document.activeElement : null
+      window.addEventListener('scroll', schedule, true)
+      window.addEventListener('resize', schedule)
+      await nextTick()
+      await show()
+    } else {
+      stop()
+    }
+  },
+  { flush: 'post' },
+)
+
+function stop() {
+  window.removeEventListener('scroll', schedule, true)
+  window.removeEventListener('resize', schedule)
+  cancelAnimationFrame(frame)
+  spot.value = null
+  const back = helpButton.value ?? returnFocus
+  returnFocus = null
+  if (back && document.contains(back)) back.focus({ preventScroll: true })
+}
+onBeforeUnmount(stop)
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    skip()
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    next()
+  } else if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    prev()
+  }
+}
+
+const label = computed(() => stepLabel(index.value, total.value))
+const spotStyle = computed(() =>
+  spot.value
+    ? {
+        top: `${spot.value.top}px`,
+        left: `${spot.value.left}px`,
+        width: `${spot.value.width}px`,
+        height: `${spot.value.height}px`,
+      }
+    : undefined,
+)
+</script>
+
+<template>
+  <button
+    v-if="hasTour && !active"
+    ref="helpButton"
+    type="button"
+    class="fixed bottom-20 left-4 z-header flex h-10 items-center gap-1 rounded-full border border-border bg-surface px-4 text-sm font-semibold text-primary-600 shadow-md transition-colors duration-fast ease-out-soft hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 md:bottom-6 md:left-8 print:hidden"
+    aria-label="이 화면 도움말 보기"
+    @click="replay"
+  >
+    <span aria-hidden="true">?</span> 도움말
+  </button>
+
+  <Teleport to="body">
+    <template v-if="active && current && spot">
+      <!-- 밝게 두르는 틀: 바깥은 어둡게, 안은 그대로. 클릭은 뒤 화면으로 통과시킨다. -->
+      <div
+        aria-hidden="true"
+        :class="
+          cn(
+            'pointer-events-none fixed rounded-lg shadow-[0_0_0_9999px_rgba(15,23,42,0.45)] outline-2 outline-offset-0 outline-primary-300',
+            'motion-safe:transition-[top,left,width,height] motion-safe:duration-base',
+          )
+        "
+        :style="{ ...spotStyle, zIndex: 900 }"
+      />
+      <div
+        ref="tip"
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="coach-tour-title"
+        aria-describedby="coach-tour-body"
+        tabindex="-1"
+        class="fixed flex flex-col gap-3 rounded-dialog border border-line bg-surface p-4 text-text shadow-lg focus:outline-none"
+        :style="{ top: `${pos.top}px`, left: `${pos.left}px`, width: `${width}px`, zIndex: 901 }"
+        @keydown="onKeydown"
+      >
+        <p class="text-xs font-bold text-primary-600" aria-live="polite">
+          <span class="sr-only">둘러보기 </span>{{ label }}
+        </p>
+        <h2 id="coach-tour-title" class="font-heading text-md text-ink">{{ current.title }}</h2>
+        <p id="coach-tour-body" class="text-sm text-ink-soft">{{ current.body }}</p>
+        <div class="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            class="rounded-md px-2 py-1 text-sm text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-primary-600"
+            @click="skip"
+          >
+            건너뛰기
+          </button>
+          <div class="flex gap-2">
+            <button
+              v-if="!isFirst"
+              type="button"
+              class="h-9 rounded-md border border-border-strong px-3 text-sm font-semibold hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-primary-600"
+              @click="prev"
+            >
+              이전
+            </button>
+            <button
+              type="button"
+              class="h-9 rounded-md bg-primary-600 px-3 text-sm font-semibold text-text-inverse hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+              @click="next"
+            >
+              {{ isLast ? '완료' : '다음' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </template>
+  </Teleport>
+</template>
