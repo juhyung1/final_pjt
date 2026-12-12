@@ -317,6 +317,100 @@ class AiJobApiTest {
 				.andExpect(jsonPath("$.message").value("오늘 AI 요청 한도(20회)를 다 썼어요. 내일 다시 요청할 수 있어요."));
 	}
 
+	// ---- 받은 브리핑 다시 보기 (GET /api/analyses/{id}/briefing, WT-07) ----
+
+	@Test
+	void 브리핑을_요청한_적이_없으면_204() throws Exception {
+		mockMvc.perform(get("/api/analyses/" + snapshotId + "/briefing"))
+				.andExpect(status().isNoContent())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(""));
+	}
+
+	@Test
+	void 받은_브리핑은_200으로_결과까지_다시_준다() throws Exception {
+		answer(good());
+		long jobId = id(requestBriefing("k1"));
+		mockMvc.perform(get("/api/analyses/" + snapshotId + "/briefing"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(jobId))
+				.andExpect(jsonPath("$.feature").value("BRIEFING"))
+				.andExpect(jsonPath("$.status").value("SUCCEEDED"))
+				.andExpect(jsonPath("$.result.summary").value("백엔드 경험 기록이 있습니다."))
+				.andExpect(jsonPath("$.finishedAt").isString());
+	}
+
+	@Test
+	void 진행_중이거나_실패한_브리핑도_상태_그대로_준다() throws Exception {
+		jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key) VALUES (?, ?, 'BRIEFING', 'RUNNING', 'run-1')",
+				tester, snapshotId);
+		mockMvc.perform(get("/api/analyses/" + snapshotId + "/briefing"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RUNNING"))
+				.andExpect(jsonPath("$.result").doesNotExist()).andExpect(jsonPath("$.finishedAt").value((Object) null));
+
+		jdbc.update("UPDATE ai_job SET status = 'FAILED' WHERE idempotency_key = 'run-1'");
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/analyses/" + snapshotId + "/briefing"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("FAILED"))
+				.andExpect(jsonPath("$.error.code").value("AI_JOB_FAILED"));
+	}
+
+	@Test
+	void 남의_분석이나_없는_분석은_404() throws Exception {
+		answer(good());
+		requestBriefing("k1");
+		mockMvc.perform(get("/api/analyses/987654/briefing"))
+				.andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ANALYSIS_NOT_FOUND"));
+
+		long other = jdbc.queryForObject("SELECT id FROM users WHERE login_id = 'other'", Long.class);
+		jdbc.update("UPDATE analysis_snapshot SET user_id = ? WHERE id = ?", other, snapshotId);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/analyses/" + snapshotId + "/briefing"))
+				.andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ANALYSIS_NOT_FOUND"));
+	}
+
+	@Test
+	void 근거가_지워진_분석의_브리핑은_FAILED_ANALYSIS_INVALIDATED로_숨긴다() throws Exception {
+		answer(good());
+		requestBriefing("k1");
+		jdbc.update("DELETE FROM checkin WHERE id = ?", checkin);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/analyses/" + snapshotId + "/briefing"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("FAILED"))
+				.andExpect(jsonPath("$.result").doesNotExist())
+				.andExpect(jsonPath("$.error.code").value("ANALYSIS_INVALIDATED"));
+	}
+
+	@Test
+	void 브리핑이_여러_개면_가장_최근_것을_준다() throws Exception {
+		jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key) VALUES (?, ?, 'BRIEFING', 'FAILED', 'old')",
+				tester, snapshotId);
+		jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key) VALUES (?, ?, 'BRIEFING', 'PENDING', 'new')",
+				tester, snapshotId);
+		// 다른 기능·다른 분석의 작업은 섞이지 않는다
+		jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key) VALUES (?, ?, 'EXPERIMENT', 'FAILED', 'exp')",
+				tester, snapshotId);
+		long newest = jdbc.queryForObject("SELECT id FROM ai_job WHERE idempotency_key = 'new'", Long.class);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/analyses/" + snapshotId + "/briefing"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.id").value(newest))
+				.andExpect(jsonPath("$.status").value("PENDING"));
+	}
+
+	@Test
+	void 조회해도_하루_한도_사용량과_모델_호출이_늘지_않는다() throws Exception {
+		answer(good());
+		requestBriefing("k1");
+		long jobs = jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Long.class);
+		long calls = jdbc.queryForObject("SELECT COUNT(*) FROM ai_call_log", Long.class);
+		for (int i = 0; i < 3; i++) {
+			mockMvc.perform(get("/api/analyses/" + snapshotId + "/briefing")).andExpect(status().isOk());
+		}
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Long.class)).isEqualTo(jobs);
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_call_log", Long.class)).isEqualTo(calls);
+		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+	}
+
 	// ---- 도우미 ----
 
 	void answer(String content) {

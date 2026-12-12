@@ -50,6 +50,8 @@ ls -lh ~/fitroute-backups/                       # DB 백업(최근 7개)
 docker compose --env-file deploy/.env -f compose.production.yml ps
 ```
 
+배포된 커밋은 `curl -s https://<서버 IP>/api/health` 응답의 `commit`(7자리)으로 본다. 공개 저장소의 커밋 해시라 노출돼도 괜찮다.
+
 변경이 없으면 로그에 아무것도 남지 않는다. 이것이 정상이다.
 
 ## 수동 롤백
@@ -91,6 +93,26 @@ docker compose --env-file deploy/.env -f compose.production.yml up -d --no-build
     sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --routines --triggers jobslab' \
     | gzip > ~/fitroute-backups/manual-$(date +%Y%m%d-%H%M%S).sql.gz
   ```
+
+## 커리어넷 직무 설명 동기화 (최초 1회)
+
+직무 상세의 커리어넷 설명은 서버가 **시작할 때만** 받아 `job_role_external`에 저장한다(기본 꺼짐). 한 번 저장되면 DB에 남아 계속 쓰이므로 매번 켤 필요는 없다. 실행당 외부 호출은 직무 4건이라 4번이고, 다시 돌려도 같은 행을 덮어쓸 뿐 중복되지 않는다. 키가 없거나 호출이 실패해도 서버는 정상으로 뜬다.
+
+1. 이 설정(`CAREERNET_SYNC_ON_STARTUP` 전달)이 들어간 PR이 병합되어 서버에 배포됐는지 확인한다.
+2. 서버 `deploy/.env`에 `CAREERNET_API_KEY`가 채워져 있는지 확인하고(값은 출력하지 않는다), `CAREERNET_SYNC_ON_STARTUP=true`를 적는다.
+3. backend 컨테이너를 **다시 만든다**. `restart`는 환경 변수를 다시 읽지 않는다.
+   ```bash
+   cd /home/ubuntu/fitroute
+   docker compose --env-file deploy/.env -f compose.production.yml up -d --no-build --pull never backend
+   ```
+4. 로그에서 결과 줄을 확인한다. 정상은 `성공 4건 [1, 2, 3, 4], 실패 0건 []`이다. 키가 비었으면 `CAREERNET_API_KEY 가 비어 있어 ... 건너뜁니다`가 나온다.
+   ```bash
+   docker compose --env-file deploy/.env -f compose.production.yml logs backend | grep "커리어넷"
+   ```
+5. `GET /api/job-roles/1` 응답의 `careerNet`에 `jobName`·`summary`·`syncedAt`이 있는지 확인한다.
+6. 확인되면 `.env`를 `CAREERNET_SYNC_ON_STARTUP=false`로 되돌리고 3번처럼 backend를 다시 만든다. 켜 둬도 시작할 때마다 4번 호출할 뿐 해롭지 않다.
+
+실패하거나 값이 비면 `careerNet`이 `null`이고 화면은 커리어넷 카드를 숨긴 채로 둔다. 이 경우 다른 조치는 필요 없다.
 
 ## 한계
 

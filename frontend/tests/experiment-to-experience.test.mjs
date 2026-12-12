@@ -235,5 +235,7 @@ test('작성 화면은 끝낸 날이 있을 때만 날짜 칸을 채우고, 비�
   assert.doesNotMatch(quadrant, /\(근거 부족\)/)
   assert.match(quadrant, /: info\.label,/)
   const chart = read('../src/components/analysis/QuadrantChart.vue')
-  assert.match(chart, /absolute inset-x-5 inset-y-4/)
+  // 점 자리는 칸 제목 높이만큼 들이고, 아래 두 칸은 제목을 아래쪽에 둔다(점과 제목이 겹치지 않게).
+  assert.match(chart, /absolute inset-x-5 inset-y-18 sm:inset-y-10/)
+  assert.equal(chart.match(/class: 'flex items-end /g)?.length, 2)
 })

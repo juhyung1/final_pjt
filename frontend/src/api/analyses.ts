@@ -22,6 +22,7 @@ import type {
   RawEvidenceResponse,
   StatusInfo,
 } from '@/types/analysis'
+import type { AiJobResponse } from '@/types/ai'
 import type { PageResponse } from '@/types/api'
 import type { Option } from '@/types/common'
 
@@ -265,6 +266,22 @@ export async function getEvidence(analysisId: number, jobRoleId: number): Promis
     nextQuestions:
       !Array.isArray(data) && Array.isArray(data?.nextQuestions) ? data.nextQuestions : [],
   }
+}
+
+/**
+ * GET /analyses/{id}/briefing — 이 분석에서 가장 최근에 요청한 AI 브리핑 작업(GET /ai-jobs/{id} 와 같은 모양, 상태는 어떤 것이든).
+ * 요청한 적이 없으면 204 라서 null. AI 를 부르지 않고 하루 한도도 쓰지 않는다.
+ * 화면에 들어올 때마다 부르므로 5xx·네트워크 오류 토스트는 띄우지 않는다(실패하면 호출한 쪽이 버튼으로 돌아간다).
+ */
+export async function getAnalysisBriefing(
+  analysisId: number,
+  signal?: AbortSignal,
+): Promise<AiJobResponse<RawBriefing> | null> {
+  const { data, status } = await http.get<AiJobResponse<RawBriefing> | ''>(
+    `/analyses/${analysisId}/briefing`,
+    { signal, skipErrorToast: true },
+  )
+  return status === 204 || !data ? null : data
 }
 
 // 근거 ID 문자열("EXP-12")을 종류와 번호로 나눈다. 명세의 가상 예시 형식이며 실제 형식은 미정이다.

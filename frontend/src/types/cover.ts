@@ -88,10 +88,12 @@ export interface RawCoverClaim {
 export interface RawCoverReviewAnswer {
   no?: number
   question?: string | null
+  text?: string | null
   limit?: number | string | null
   charCount?: number | string | null
   claims?: RawCoverClaim[] | null
   suggestions?: (string | null)[] | null
+  suggestionEdits?: ({ quote?: string | null; text?: string | null } | null)[] | null
 }
 
 export interface RawCoverReview {
@@ -118,11 +120,17 @@ export interface CoverClaim {
 export interface CoverReviewAnswer {
   no: number
   question: string
+  text: string
   limit: number
   charCount: number
   overBy: number
   claims: CoverClaim[]
-  suggestions: string[]
+  suggestions: CoverSuggestion[]
+}
+
+export interface CoverSuggestion {
+  quote: string
+  text: string
 }
 
 export interface CoverReview {

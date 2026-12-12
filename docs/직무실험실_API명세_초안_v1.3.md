@@ -1,4 +1,4 @@
-# 직무실험실 API 명세 초안 (v1.3)
+# Fitroute API 명세 초안 (v1.3)
 
 > 작성일: 2026-11-30 · 기준: 통합명세서 v1.2 16.2~16.4절, ERD 초안 v1.3, 명세서 요약 v1.3
 > 11/30 승인 (응답 모양 확정), 12/02 회의에서 확인한다. Swagger(springdoc)와 경로·응답 코드를 맞춘다.
@@ -184,6 +184,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | GET | `/api/analyses/latest` | - | 200 최신 스냅샷 |
 | GET | `/api/analyses/{id}` | - | 200 직무별 2축 점수·4분면·근거 수·보류 이유 |
 | GET | `/api/analyses/{id}/roles/{jobRoleId}/evidence` | - | 200 근거 목록 (경험·체크인·회고 링크) |
+| GET | `/api/analyses/{id}/briefing` | - | 200 이 분석에서 가장 최근에 요청한 `BRIEFING` 작업(`GET /api/ai-jobs/{id}`와 같은 모양, 상태는 `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED` 그대로, 근거 기록이 지워진 분석은 `FAILED`·`ANALYSIS_INVALIDATED`). 요청한 적 없으면 204(본문 없음). 없거나 남의 분석이면 404 `ANALYSIS_NOT_FOUND`. AI를 부르지 않고 하루 한도도 쓰지 않는다. 분석 화면이 받은 브리핑을 다시 보여 줄 때 쓴다 |
 | GET | `/api/analyses/compare?before=&after=` | - | 200 `{before, after, roles[{jobRoleId, jobRoleName, experience·preference·quadrant·holdReason: {before, after}}], newEvidence[{sourceType, sourceId, jobRoleId, experienceId, experimentId, title, date}]}` (JL10 축소판). 새 근거는 직무별로 after에만 있는 근거, 최근 것부터. 남의·없는 분석 404 `ANALYSIS_NOT_FOUND`, 값 누락 400 |
 
 `GET /api/analyses/{id}` 응답 예시:
@@ -459,7 +460,7 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 |---|---|---|---|
 | POST | `/api/teams` | `name`(1~30자) | 201 `TeamResponse`. 이미 팀이 있으면 409 `ALREADY_IN_TEAM` |
 | POST | `/api/teams/join` | `inviteCode`(8자) | 200 `TeamResponse`. 없는 코드 404 `INVITE_CODE_NOT_FOUND`, 이미 팀 있음 409 `ALREADY_IN_TEAM`, 정원 초과 409 `TEAM_FULL` |
-| GET | `/api/teams/me` | - | 200 `TeamResponse`. 팀이 없으면 404 `NOT_IN_TEAM` |
+| GET | `/api/teams/me` | - | 200 `TeamResponse`. 팀이 없으면 200과 빈 본문(JSON `null`이 아니라 본문이 없다. 12/12 변경, 이전에는 404 `NOT_IN_TEAM`). 클라이언트는 빈 본문·`null`·옛 404를 모두 팀 없음으로 읽는다. 이 API만 바뀌었고 아래 공유·공유 목록 등은 팀이 없으면 계속 404 `NOT_IN_TEAM`이다 |
 | DELETE | `/api/teams/me/membership` | - | 204 (팀이 없어도 204). 마지막 팀원이 나가면 팀·공유·피드백을 지운다 |
 | POST | `/api/teams/me/shares` | `experienceId` | 201 `{experienceId, shared: true}`. 팀 없음 404 `NOT_IN_TEAM`, 남의·없는 경험 404 `EXPERIENCE_NOT_FOUND`, 이미 공유 409 `ALREADY_SHARED` |
 | DELETE | `/api/teams/me/shares/{experienceId}` | - | 204 (이미 꺼져 있어도 204). 남의·없는 경험 404 `EXPERIENCE_NOT_FOUND` |
@@ -481,7 +482,7 @@ GET /api/teams/me/shares?page=0&size=20
       "feedbackCount": 2, "mine": true}], "page": 0, "size": 20, "totalElements": 1}
 
 GET /api/experiences/5/feedbacks
-200 {"shared": true, "items": [{"id": 3, "author": {"id": 14, "nickname": "라마바", "withdrawn": false},
+200 {"shared": true, "items": [{"id": 3, "author": {"id": 14, "nickname": "라마바", "withdrawn": false, "left": false},
       "body": "에러 코드를 표로 정리하면 더 보여요.", "adopted": false, "createdAt": "2026-12-03T09:00:00", "mine": false}]}
 ```
 
@@ -493,7 +494,7 @@ GET /api/experiences/5/feedbacks
 - `TeamResponse`는 `{id, name, inviteCode, memberCount, members:[{id, nickname, me}]}`다. 만들기·합류·조회가 같은 모양이다(설계서의 만들기 응답 `{id, name, inviteCode, memberCount}`의 상위집합).
 - 공유된 작업 목록과 피드백 읽기·쓰기는 **지금** 같은 팀의 팀원에게만 열린다. 팀을 나가면 바로 404다. 공유를 끄면 팀원에게는 404이고 주인은 계속 볼 수 있다.
 - 팀원에게 보이는 것은 한 일(`task`)·날짜·종류·역량 태그뿐이다. 체크인·결과물 링크·이름·아이디는 응답에 없다. 사람은 닉네임으로만 나온다.
-- 피드백 목록: 주인은 그 경험에 달린 피드백을 모두 보고, 팀원은 자기 팀에 달린 것만 본다. 작성 순(오래된 것부터). `shared`는 그 경험이 지금 내 팀에 공유 중인지다. `author`는 `{id, nickname, withdrawn}`이고 탈퇴한 사람은 `{id: null, nickname: "탈퇴한 사용자", withdrawn: true}`다. `mine`은 내가 쓴 것인지다.
+- 피드백 목록: 주인은 그 경험에 달린 피드백을 모두 보고, 팀원은 자기 팀에 달린 것만 본다. 작성 순(오래된 것부터). `shared`는 그 경험이 지금 내 팀에 공유 중인지다. `author`는 `{id, nickname, withdrawn, left}`이고 탈퇴한 사람은 `{id: null, nickname: "탈퇴한 사용자", withdrawn: true, left: false}`다. `left`(12/12 추가)는 작성자가 **그 피드백이 쓰인 팀**의 팀원이 아닌지다. 팀을 나갔으면 다른 팀에 들어갔어도 `true`이고, 탈퇴한 사람은 `withdrawn`으로만 나타내 `false`다. 피드백 작성·채택 응답의 `author`에도 같은 칸이 있다. 옛 서버 응답처럼 칸이 없으면 화면은 `false`로 읽는다. `mine`은 내가 쓴 것인지다.
 - 채택은 **표시만** 한다. 분석 점수·근거·AI 브리핑에는 반영하지 않는다(경험 상세 S-08의 "채택한 피드백"에만 보인다). 작성자가 피드백을 지우면 채택도 함께 사라진다.
 - 팀을 나가면 내 공유는 모두 취소되고 내가 쓴 피드백은 남는다. 마지막 팀원이 나가면 팀·공유·피드백이 지워진다(채택한 피드백도 함께 사라진다). 경험을 지우면 그 공유·피드백도 함께 지워진다. 회원 탈퇴는 이인지 PR(#158)의 삭제 순서를 따른다.
 - 설계서에 없던 선택(12/04 유예린): `ALREADY_SHARED`(409)를 새로 두었고, 나가기·공유 취소·채택 취소는 되풀이해도 204(채택은 200)로 한다. 피드백 삭제는 쓴 사람이면 팀을 나갔어도 허용한다.
@@ -715,7 +716,7 @@ $1
 | 다중 탭 | 탭마다 자기 `Last-Event-ID`로 따로 재전송해 같은 알림이 탭마다 토스트로 뜬다. 탭 사이 중복 제거는 프론트 몫 | 탭마다 숫자만 받으므로 상태가 어긋나지 않는다 |
 | 테스트 난이도 | 높다. 끊김·재연결·상한 초과 경계, 동시 전송 경합 테스트가 필요하다 | 낮다 |
 
-추천(확정 아님, 구현은 이 추천대로 B안): **B안으로 시작**하고 시간이 남으면 A안을 얹는다. 12/12 동결 전에 SSE 기본 흐름(연결·전송·heartbeat·타임아웃)을 먼저 안정시키는 편이 안전하고, B안은 A안으로 올려도 응답 형식이 바뀌지 않는다. **결정 대기**.
+추천(확정 아님, 구현은 이 추천대로 B안): **B안으로 시작**하고 시간이 남으면 A안을 얹는다. 12/14 동결 전에 SSE 기본 흐름(연결·전송·heartbeat·타임아웃)을 먼저 안정시키는 편이 안전하고, B안은 A안으로 올려도 응답 형식이 바뀌지 않는다. **결정 대기**.
 
 **인증**
 

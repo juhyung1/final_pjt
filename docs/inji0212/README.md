@@ -93,6 +93,8 @@
 | 2026-12-03 | 이슈 자동 기록 (제안) | fix PR·CI 실패·Codex 지적·변경 요청으로 한 번에 통과하지 못한 PR을 병합할 때 `[버그]`·`[트러블슈팅]` 이슈로 남긴다. PR 템플릿에 `## 트러블슈팅` 절 추가 | [결정](decisions/2026-12-03-이슈-자동-생성.md) · [트러블슈팅](troubleshooting/2026-12-04-이슈-자동-기록-codex-지적.md) · [대상·본문 조정](troubleshooting/2026-12-04-자동-이슈-대상과-본문-조정.md) |
 | 2026-12-05 | 수치 기록 규칙 (제안) | 포트폴리오용 수치가 대화·PR에 흩어져 사라지지 않게, 핸드북 metrics 절·PR 템플릿 `## 수치 변화`·개인 `metrics.md`로 남긴다. 공용 한 파일(충돌)·CI 자동 수집(보류)과 비교. 문서만 바꿈 | [결정](decisions/2026-12-05-수치-기록-규칙.md) · [수치 모아 보기](metrics.md) |
 | 2026-12-10 | Oracle 무료 VM 공개 배포와 release/deploy 자동 배포 (구현 완료, PR 대기) | Always Free E2.1.Micro(1GB) 한 대에 Caddy·Spring Boot·MySQL을 Compose로 배포하고 HTTPS 외부 접속·저장·재시작 후 유지를 확인. `release/deploy` push 시 Actions가 검증 후 GHCR에 이미지를 올리고 VM 타이머가 3분마다 가져가 백업·교체·헬스체크·롤백하는 pull 배포를 코드·문서로 작성(SSH `/32` 원칙과 1GB 때문에 push·self-hosted runner 제외). Actions 실제 실행·서버 설치는 미검증. 면접용 개념 설명 포함 | [결정](decisions/2026-12-10-release-deploy-자동-배포-설계.md) · [배포 결정](decisions/2026-12-10-무료-운영과-AWS-최종-배포-검증.md) · [구현](changes/2026-12-10-release-deploy-자동-배포-구현.md) · [EC2 배포](changes/2026-12-09-EC2-공개-배포.md) · [트러블슈팅](troubleshooting/2026-12-10-oracle-배포-시행착오.md) · [수치](metrics.md) |
+| 2026-12-12 | 서비스 이름 Fitroute 통일 (D-12) | 화면에 보이는 서비스 이름을 `Fitroute`로 통일(탭 제목·헤더·푸터·챗봇·alt 등 11파일). 식별자·URL 유지. 프론트 검증 통과 | [변경](changes/2026-12-12-서비스-이름-Fitroute-통일.md) |
+| 2026-12-12 | 서비스 이름 통일 Codex 지적 | 변경 색인 링크 경로 오류(P2), Swagger 제목 "핏루트 API" 누락(P3)을 고침 | [트러블슈팅](troubleshooting/2026-12-12-서비스-이름-Codex-지적.md) |
 
 ## 트러블슈팅
 
@@ -118,3 +120,5 @@
 - [WT-03 AI 실호출 점검](changes/2026-12-09-AI-실호출-점검.md) · [측정·정리 제약](troubleshooting/2026-12-09-AI-실호출-측정-정리-제약.md)
 - [자소서 다문항 PR 머지 충돌](troubleshooting/2026-12-12-자소서-다문항-PR-머지-충돌.md)
 - [경험 역량 선택 개선](changes/2026-12-10-경험-역량-선택.md)
+- [자소서 첨삭 v2 머지 충돌](troubleshooting/2026-12-12-자소서-첨삭-v2-머지-충돌.md)
+- [/api/health 응답에 배포 커밋 표시 (QA B-10)](changes/2026-12-12-health-응답에-커밋-표시.md)

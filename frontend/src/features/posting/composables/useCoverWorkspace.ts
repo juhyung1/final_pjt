@@ -4,11 +4,13 @@ import { listExperiences } from '@/api/experiences'
 import { toApiError } from '@/api/http'
 import {
   coverErrorMessage,
+  applyCoverSuggestion,
   draftAnswerText,
   MAX_QUESTIONS,
   FEATURES,
   normalizeCoverDraft,
   normalizeCoverReview,
+  recoverReviewText,
   requestKey,
   toRequestQuestions,
   validateExperienceChoice,
@@ -33,7 +35,12 @@ import {
   type CoverJobKind,
 } from '../aiJobEntry'
 import type { HelperRef } from '@/types/posting'
-import type { CoverQuestionInput, RawCoverDraft, RawCoverReview } from '@/types/cover'
+import type {
+  CoverQuestionInput,
+  CoverSuggestion,
+  RawCoverDraft,
+  RawCoverReview,
+} from '@/types/cover'
 
 /** S-35(Figma 프레임 이름은 S-32)는 문항 하나·글자 수 1000자가 기본이다. 알림으로 연 작업 결과에 제한이 있으면 그 값을 쓴다(서버는 문항 1~3개·100~2000자를 받는다). */
 export const COVER_LIMIT = 1000
@@ -289,6 +296,40 @@ export function useCoverWorkspace(
     reviewJob.discard()
   }
 
+  watch(review, (value) => {
+    if (!aiJobId.value || !value) return
+    // text setter는 결과를 지우므로(편집 무효화) 알림으로 연 결과가 사라지지 않게 입력 칸에 직접 넣는다.
+    // 문항마다 저장된 원문을 같은 순서의 입력 칸에 복원한다.
+    value.answers.forEach((answer, i) => {
+      const input = questions.value[i]
+      if (!input) return
+      input.text = recoverReviewText(input.text, input.question, answer.question, answer.text)
+    })
+  })
+
+  function applySuggestion(suggestion: CoverSuggestion) {
+    if (question.value.trim() !== review.value?.answers[selected.value]?.question.trim()) {
+      formError.value = '문항이 변경되어 자동으로 반영할 수 없어요. 글을 직접 수정해 주세요.'
+      return
+    }
+    if (!text.value) {
+      formError.value = '첨삭받은 원문을 글 입력칸에 넣은 뒤 다시 반영해 주세요.'
+      return
+    }
+    const next = applyCoverSuggestion(text.value, suggestion.quote, suggestion.text)
+    if (next === null) {
+      formError.value =
+        '원문이 변경됐거나 여러 번 나와 자동으로 반영할 수 없어요. 글을 직접 수정해 주세요.'
+      return
+    }
+    if (Array.from(next).length > 3000) {
+      formError.value = '반영하면 글이 3000자를 넘어 직접 수정해 주세요.'
+      return
+    }
+    text.value = next
+    formError.value = ''
+  }
+
   function toggleExperience(id: number) {
     excluded.value = excluded.value.includes(id)
       ? excluded.value.filter((x) => x !== id)
@@ -369,6 +410,7 @@ export function useCoverWorkspace(
     draft,
     claims,
     suggestions,
+    applySuggestion,
     resultTerms,
     hasUngrounded,
     unsupportedSkills,
