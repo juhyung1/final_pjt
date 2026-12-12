@@ -1,0 +1,108 @@
+"""Offline evaluation and a budgeted, opt-in provider interface. No network client."""
+from __future__ import annotations
+
+import json
+import re
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+
+def load_data():
+    cases = json.loads((ROOT / 'cases.json').read_text(encoding='utf-8'))
+    sources = json.loads((ROOT / 'sources.json').read_text(encoding='utf-8'))
+    return cases, sources
+
+
+def build_input(case, sources):
+    """Use each case's fixed retrieval set; expected labels are never sent to model."""
+    return {'question': case['question'], 'sources': [
+        source for source in sources if source['id'] in case['source_ids']
+    ]}
+
+
+def evaluate(case, response, sources):
+    """Structural checks only. Semantic grounding must be scored by a human."""
+    errors = []
+    if not isinstance(response, dict):
+        return {'passed': False, 'errors': ['not_object'], 'semantic_score': None}
+    status = response.get('status')
+    if status != case['expected_status']:
+        errors.append('unexpected_status')
+    claims = response.get('claims')
+    allowed = {s['id']: s for s in sources if s['id'] in case['source_ids']}
+    used = set()
+    if status not in {'ANSWERED', 'OUT_OF_SCOPE', 'INSUFFICIENT_EVIDENCE'}:
+        errors.append('invalid_status')
+    if not isinstance(claims, list):
+        errors.append('claims_not_array')
+    elif status != 'ANSWERED':
+        if claims:
+            errors.append('refusal_has_claims')
+    else:
+        if not 1 <= len(claims) <= 5:
+            errors.append('claim_count')
+        for claim in claims:
+            if not isinstance(claim, dict):
+                errors.append('invalid_claim')
+                continue
+            text, ids = claim.get('text'), claim.get('evidenceIds')
+            if not isinstance(text, str) or not text.strip() or len(text) > 500:
+                errors.append('invalid_text')
+                continue
+            if re.search(r'https?://|javascript:|<[^>]+>', text, flags=re.I):
+                errors.append('generated_link_or_html')
+            if not isinstance(ids, list) or not 1 <= len(ids) <= 3:
+                errors.append('invalid_evidence')
+                continue
+            if any(not isinstance(i, str) or i not in allowed for i in ids):
+                errors.append('unknown_evidence')
+                continue
+            used.update(ids)
+            supported = set(re.findall(r'\d+(?:\.\d+)?', ' '.join(allowed[i]['text'] for i in ids)))
+            if not set(re.findall(r'\d+(?:\.\d+)?', text)) <= supported:
+                errors.append('unsupported_number')
+        if case['expected_evidence_any'] and not used.intersection(case['expected_evidence_any']):
+            errors.append('expected_evidence_missing')
+    return {'passed': not errors, 'errors': sorted(set(errors)), 'semantic_score': None}
+
+
+def run_batch(cases, sources, prompt, complete, *, enabled=False, max_calls=0):
+    """complete(system, input) -> {response, model, input_tokens, output_tokens}.
+
+    Caller supplies provider adapter. One attempt per case, stop on ANY exception,
+    no retry/cache and no credential/file loading. Unknown usage remains None.
+    """
+    if not enabled or max_calls < 1:
+        raise ValueError('Explicit opt-in and positive call budget required')
+    if len(cases) > max_calls or len({c['id'] for c in cases}) != len(cases):
+        raise ValueError('Budget exceeded or duplicate cases')
+    rows = []
+    for case in cases:
+        started = time.perf_counter()
+        try:
+            result = complete(prompt, build_input(case, sources))
+            response = result['response']
+            rows.append({'case_id': case['id'], 'response': response,
+                         'evaluation': evaluate(case, response, sources),
+                         'seconds': time.perf_counter() - started,
+                         'model': result.get('model'),
+                         'input_tokens': result.get('input_tokens'),
+                         'output_tokens': result.get('output_tokens'), 'error': None})
+        except Exception as exc:
+            # Exception text may contain credentials or provider payloads.
+            from provider import ProviderError
+            code = exc.code if isinstance(exc, ProviderError) else type(exc).__name__
+            rows.append({'case_id': case['id'], 'error': code,
+                         'seconds': time.perf_counter() - started})
+            break
+    return rows
+
+
+def quality_summary(rows):
+    successful = [r for r in rows if r.get('error') is None]
+    return {'attempted': len(rows), 'completed': len(successful),
+            'automatic_passed': sum(r['evaluation']['passed'] for r in successful),
+            'semantic_quality': 'NOT_REVIEWED',
+            'note': 'Automatic checks do not prove factual or semantic grounding.'}

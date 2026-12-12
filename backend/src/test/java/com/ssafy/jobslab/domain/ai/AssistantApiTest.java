@@ -23,11 +23,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ssafy.jobslab.domain.ai.service.AssistantPrompt;
 import com.ssafy.jobslab.global.client.ai.AiChatClient;
 import com.ssafy.jobslab.global.client.ai.AiChatClient.AiCompletion;
 import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest(properties = "app.ai.assistant-enabled=true")
+@SpringBootTest(properties = {"app.ai.assistant-enabled=true", "app.ai.api-key=test-key"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
@@ -126,6 +127,12 @@ class AssistantApiTest {
         db.update("INSERT INTO ai_job(owner_id,feature,status,idempotency_key) VALUES (?,'ASSISTANT','PENDING','other')", other);
         long id = db.queryForObject("SELECT MAX(id) FROM ai_job", Long.class);
         mvc.perform(get("/api/ai-jobs/"+id)).andExpect(status().isNotFound());
+    }
+
+    @Test void 사용_프롬프트는_v3_버전과_자료_부족_규칙을_담는다() {
+        org.assertj.core.api.Assertions.assertThat(AssistantPrompt.VERSION).isEqualTo("assistant-v2");
+        org.assertj.core.api.Assertions.assertThat(AssistantPrompt.SYSTEM)
+                .contains("현재 채용 중인 회사").contains("OUT_OF_SCOPE는 직무·커리어·서비스와 무관한 주제에만");
     }
 
     @Test void 설정은_키_값을_노출하지_않는다() throws Exception {
