@@ -80,7 +80,7 @@
 |---|---|---|---|---|---|
 | F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
 | F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(멱등, 비로그인도 204, CSRF 필요) |
-| F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role}` / 401 `UNAUTHORIZED` | 공개 |
+| F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role}` / 비회원은 200 + 빈 본문(401 아님, 회의 D-20) | 공개 |
 | F1310 | GET | `/api/auth/csrf` | - | 204 (CSRF 쿠키 발급) | 공개 |
 | F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE` | 공개 |
 | F1306 | GET | `/api/users/check-login-id?value=` | - | 200 `{available}` / 400 `INVALID_LOGIN_ID` | 공개 |
