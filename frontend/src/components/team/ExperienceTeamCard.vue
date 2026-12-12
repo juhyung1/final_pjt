@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { teamErrorMessage, teamShareHint } from '@/api/teams'
+import { LEFT_MEMBER_LABEL, teamErrorMessage, teamShareHint } from '@/api/teams'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
@@ -123,7 +123,10 @@ const HINT = 'basis-full text-sm text-ink-muted'
             class="rounded-row bg-primary-50 px-3 py-2 wrap-anywhere"
           >
             “{{ item.body }}”
-            <span class="text-sm text-ink-muted">- {{ item.author.nickname }}</span>
+            <span class="text-sm text-ink-muted">
+              - {{ item.author.nickname }}
+              <template v-if="item.authorLeft">{{ LEFT_MEMBER_LABEL }}</template>
+            </span>
           </li>
         </ul>
         <p v-else class="text-sm text-ink-muted">
