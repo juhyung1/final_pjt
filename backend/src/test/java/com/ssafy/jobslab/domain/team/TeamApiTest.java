@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -173,8 +174,13 @@ class TeamApiTest {
         assertThat(teams()).isEqualTo(2);
     }
 
-    @Test void 팀이_없으면_내_팀은_404_NOT_IN_TEAM() throws Exception {
-        read("team-e", "/api/teams/me").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_IN_TEAM"));
+    @Test void 팀이_없으면_내_팀은_200_빈_본문이고_다른_팀_API는_404_NOT_IN_TEAM() throws Exception {
+        // 서버는 null 을 JSON null 이 아니라 빈 본문으로 쓴다. 화면(getMyTeam)은 둘 다 팀 없음으로 읽는다.
+        read("team-e", "/api/teams/me").andExpect(status().isOk()).andExpect(content().string(""));
+        read("team-e", "/api/teams/me/shares").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_IN_TEAM"));
+        send("team-e", post("/api/teams/me/shares"), "{\"experienceId\":" + expA + "}").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_IN_TEAM"));
+        send("team-e", delete("/api/teams/me/membership"), null).andExpect(status().isNoContent());
         createTeam("team-e", "새 팀");
         read("team-e", "/api/teams/me").andExpect(status().isOk()).andExpect(jsonPath("$.name").value("새 팀"));
     }
@@ -232,7 +238,7 @@ class TeamApiTest {
         assertThat(count("SELECT COUNT(*) FROM peer_feedback WHERE id=? AND author_id=?", mine, a)).isEqualTo(1); // 내가 쓴 것은 남는다
         assertThat(count("SELECT COUNT(*) FROM peer_feedback WHERE id=?", theirs)).isEqualTo(1);
         assertThat(teams()).isEqualTo(1);
-        read("team-a", "/api/teams/me").andExpect(status().isNotFound());
+        read("team-a", "/api/teams/me").andExpect(status().isOk()).andExpect(content().string(""));
         read("team-b", "/api/teams/me").andExpect(jsonPath("$.memberCount").value(2));
         // 나간 뒤 b 가 보던 a 의 기록은 공유가 꺼져 404, 주인 a 는 자기 기록의 피드백을 계속 본다(공유 꺼짐)
         read("team-b", "/api/experiences/{id}/feedbacks", expA).andExpect(status().isNotFound());

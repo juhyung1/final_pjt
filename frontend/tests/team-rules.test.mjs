@@ -16,6 +16,7 @@ import {
   emptySharePaging,
   feedbackActions,
   hasMoreShares,
+  isTeamBody,
   leaveTeamMessage,
   needsMoreSharesFor,
   memberCountLabel,
@@ -295,4 +296,22 @@ test('피드백을 보여 주는 두 곳(목록·채택한 피드백)이 모두 
   assert.match(list, /v-if="item\.authorLeft"[^>]*>\{\{ LEFT_MEMBER_LABEL \}\}/)
   assert.match(card, /v-if="item\.authorLeft"[^>]*>\{\{ LEFT_MEMBER_LABEL \}\}/)
   assert.match(api, /authorLeft: authorLeftOf\(item\.author\)/)
+})
+
+test('GET /teams/me 본문: 팀 객체만 팀이고 빈 본문·null·그 밖의 값은 팀 없음이다', () => {
+  assert.equal(isTeamBody({ id: 3, name: '스터디', members: [] }), true)
+  for (const empty of ['', null, undefined, 0, 'null', [], {}]) {
+    assert.equal(isTeamBody(empty), false, String(empty))
+  }
+})
+
+test('getMyTeam 은 본문이 비어도 옛 404 NOT_IN_TEAM 이어도 null 이고, 다른 오류는 던진다', () => {
+  const src = readFileSync(new URL('../src/api/teams.ts', import.meta.url), 'utf8')
+  const body = src.slice(
+    src.indexOf('export async function getMyTeam'),
+    src.indexOf('export async function createTeam'),
+  )
+  assert.match(body, /isTeamBody\(data\) \? normalizeTeam\(data as RawTeam\) : null/)
+  assert.match(body, /err\.status === 404 && err\.code === 'NOT_IN_TEAM'\) return null/)
+  assert.match(body, /throw e/)
 })

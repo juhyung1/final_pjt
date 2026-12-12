@@ -4,7 +4,7 @@
 // 팀을 나간 작성자(left)는 Feedback.authorLeft 로 따로 둔다(authorLeftOf).
 import http, { toApiError } from './http'
 import { normalizeAuthor } from './posts'
-import { authorLeftOf } from './teamRules'
+import { authorLeftOf, isTeamBody } from './teamRules'
 import type {
   Feedback,
   FeedbackList,
@@ -64,11 +64,14 @@ export function normalizeFeedback(item: RawFeedback): Feedback {
   }
 }
 
-/** GET /teams/me. 팀이 없으면(404 NOT_IN_TEAM) null 을 돌려준다 → 화면이 팀 만들기·합류를 보인다. 그 밖의 오류는 던진다. */
+/**
+ * GET /teams/me. 팀이 없으면 null 을 돌려준다 → 화면이 팀 만들기·합류를 보인다. 그 밖의 오류는 던진다.
+ * 서버는 팀이 없으면 200 과 빈 본문을 준다. 예전 서버(404 NOT_IN_TEAM)도 같은 null 로 읽어, 프론트와 백엔드를 어느 쪽이 먼저 배포해도 된다.
+ */
 export async function getMyTeam(): Promise<Team | null> {
   try {
-    const { data } = await http.get<RawTeam>('/teams/me')
-    return normalizeTeam(data)
+    const { data } = await http.get<RawTeam | '' | null>('/teams/me')
+    return isTeamBody(data) ? normalizeTeam(data as RawTeam) : null
   } catch (e) {
     const err = toApiError(e)
     if (err.status === 404 && err.code === 'NOT_IN_TEAM') return null

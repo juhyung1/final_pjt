@@ -192,7 +192,8 @@ export function createTeamStore({
 
   function myTeam(userId) {
     const teamId = teamOf(userId)
-    return teamId == null ? notInTeam() : reply(200, teamView(teamId, userId))
+    // 팀이 없으면 서버처럼 200 과 빈 본문이다(다른 팀 API 는 404 NOT_IN_TEAM).
+    return reply(200, teamId == null ? '' : teamView(teamId, userId))
   }
 
   /** 팀을 나간다: 내 공유는 모두 취소, 내가 쓴 피드백은 남음, 마지막 팀원이면 팀·공유·피드백을 지운다. 팀이 없어도 204. */

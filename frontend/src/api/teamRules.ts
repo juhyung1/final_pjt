@@ -30,6 +30,14 @@ export const TEAM_CAPACITY = 10
 export const INVITE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const WITHDRAWN_NICKNAME = '탈퇴한 사용자'
 
+/**
+ * GET /teams/me 본문이 팀인지. 팀이 없으면 서버가 200 과 빈 본문('')을 주고, JSON null 이어도 팀 없음이다.
+ * 팀이면 id 를 가진 객체다.
+ */
+export function isTeamBody(data: unknown): boolean {
+  return typeof data === 'object' && data !== null && 'id' in data
+}
+
 /** 입력한 초대 코드를 서버에 보낼 모양으로: 앞뒤 공백을 지우고 대문자로 바꾼다. */
 export function normalizeInviteCode(input: unknown): string {
   return String(input ?? '')
