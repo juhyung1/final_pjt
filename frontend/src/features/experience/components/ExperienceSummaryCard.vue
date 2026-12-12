@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { typeLabel } from '@/api/experiences'
+import { formatPeriod } from '@/utils/experiencePeriod'
 import BaseCard from '@/components/common/BaseCard.vue'
 import type { Experience } from '@/types/experience'
 
@@ -20,9 +21,9 @@ const linkText = computed(() => `${safeLink.replace(/^https?:\/\//, '')} ↗`)
     <dl class="m-0 flex flex-col gap-4.5">
       <div class="flex gap-4">
         <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <dt class="text-xs font-semibold text-ink-muted">날짜</dt>
+          <dt class="text-xs font-semibold text-ink-muted">기간</dt>
           <dd class="m-0 text-body-md text-ink">
-            <time :datetime="record.doneDate">{{ record.doneDate }}</time>
+            <time :datetime="record.doneDate">{{ formatPeriod(record) }}</time>
           </dd>
         </div>
         <div class="flex min-w-0 flex-1 flex-col gap-1">
