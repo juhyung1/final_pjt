@@ -173,4 +173,64 @@ class AdminPostingApiTest {
 				.andExpect(jsonPath("$.fieldErrors.length()").value(2));
 		patchJson(id, "{\"body\":\"본문\",\"sourceUrl\":\"https://a.co/x\"}").andExpect(status().isOk());
 	}
+	long insert(String title, String company, long role, String expires) {
+		db.update("INSERT INTO job_posting (provider,title,company,job_role_id,career_condition,body,expires_at) VALUES ('MANUAL',?,?,?,'ANY','본문',?)",
+				title, company, role, expires);
+		return db.queryForObject("SELECT MAX(id) FROM job_posting", Long.class);
+	}
+	@Test void 목록은_조건이_없으면_전체를_최신순으로_준다() throws Exception {
+		long a = insert("가 공고", "알파", 1, null);
+		long b = insert("나 공고", "베타", 1, "2000-01-01");
+		mvc.perform(get("/api/admin/postings")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.totalElements").value(2)).andExpect(jsonPath("$.content[0].id").value(b))
+				.andExpect(jsonPath("$.content[1].id").value(a));
+		mvc.perform(get("/api/admin/postings").param("keyword", "  ").param("deadlineStatus", ""))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(2));
+	}
+	@Test void 목록_검색어는_제목과_회사에서_부분_일치한다() throws Exception {
+		insert("백엔드 신입", "알파", 1, null);
+		insert("프론트 신입", "베타소프트", 1, null);
+		mvc.perform(get("/api/admin/postings").param("keyword", "백엔드")).andExpect(jsonPath("$.totalElements").value(1))
+				.andExpect(jsonPath("$.content[0].title").value("백엔드 신입"));
+		mvc.perform(get("/api/admin/postings").param("keyword", " 베타 ")).andExpect(jsonPath("$.totalElements").value(1))
+				.andExpect(jsonPath("$.content[0].company").value("베타소프트"));
+		mvc.perform(get("/api/admin/postings").param("keyword", "없는말")).andExpect(jsonPath("$.totalElements").value(0))
+				.andExpect(jsonPath("$.content.length()").value(0));
+	}
+	@Test void 검색어의_퍼센트와_밑줄은_글자_그대로_찾는다() throws Exception {
+		insert("100% 성장", "회사", 1, null);
+		insert("a_b 팀", "회사", 1, null);
+		insert("abc 팀", "회사", 1, null);
+		insert("느낌표! 공고", "회사", 1, null);
+		mvc.perform(get("/api/admin/postings").param("keyword", "%")).andExpect(jsonPath("$.totalElements").value(1))
+				.andExpect(jsonPath("$.content[0].title").value("100% 성장"));
+		mvc.perform(get("/api/admin/postings").param("keyword", "a_b")).andExpect(jsonPath("$.totalElements").value(1))
+				.andExpect(jsonPath("$.content[0].title").value("a_b 팀"));
+		mvc.perform(get("/api/admin/postings").param("keyword", "!")).andExpect(jsonPath("$.totalElements").value(1));
+		mvc.perform(get("/api/admin/postings").param("keyword", "_")).andExpect(jsonPath("$.totalElements").value(1));
+	}
+	@Test void 목록은_직무와_마감_상태로_거른다() throws Exception {
+		insert("진행", "회사", 1, "2099-01-01");
+		insert("마감", "회사", 1, "2000-01-01");
+		insert("상시", "회사", 1, null);
+		insert("다른 직무", "회사", 2, "2099-01-01");
+		mvc.perform(get("/api/admin/postings").param("jobRoleId", "2")).andExpect(jsonPath("$.totalElements").value(1))
+				.andExpect(jsonPath("$.content[0].title").value("다른 직무"));
+		mvc.perform(get("/api/admin/postings").param("deadlineStatus", "OPEN")).andExpect(jsonPath("$.totalElements").value(2));
+		mvc.perform(get("/api/admin/postings").param("deadlineStatus", "CLOSED")).andExpect(jsonPath("$.totalElements").value(1))
+				.andExpect(jsonPath("$.content[0].title").value("마감"));
+		mvc.perform(get("/api/admin/postings").param("deadlineStatus", "ALWAYS")).andExpect(jsonPath("$.totalElements").value(1))
+				.andExpect(jsonPath("$.content[0].title").value("상시"));
+		mvc.perform(get("/api/admin/postings").param("deadlineStatus", "OPEN").param("jobRoleId", "1"))
+				.andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].title").value("진행"));
+		mvc.perform(get("/api/admin/postings").param("deadlineStatus", "SOON")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_FILTER"));
+	}
+	@Test void 필터와_쪽_나누기가_함께_동작하고_전체_건수는_필터_기준이다() throws Exception {
+		for (int i = 0; i < 5; i++) insert("검색 공고 " + i, "회사", 1, null);
+		insert("다른 공고", "회사", 1, null);
+		mvc.perform(get("/api/admin/postings").param("keyword", "검색").param("size", "2").param("page", "2"))
+				.andExpect(jsonPath("$.totalElements").value(5)).andExpect(jsonPath("$.content.length()").value(1))
+				.andExpect(jsonPath("$.page").value(2));
+	}
 }

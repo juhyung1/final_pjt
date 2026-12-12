@@ -6,6 +6,7 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import AdminPostingFilters from '@/features/admin/components/AdminPostingFilters.vue'
 import AdminPostingFormModal from '@/features/admin/components/AdminPostingFormModal.vue'
 import AdminPostingHead from '@/features/admin/components/AdminPostingHead.vue'
 import AdminPostingRow from '@/features/admin/components/AdminPostingRow.vue'
@@ -14,7 +15,7 @@ import { useAdminPostings } from '@/features/admin/composables/useAdminPostings'
 
 // A-01 공고 관리(운영자). 목록·입력창·삭제·AI 추출 상태는 useAdminPostings 가 맡고 이 파일은 화면을 조립한다.
 const p = useAdminPostings()
-const { form, ai, error } = p
+const { form, ai, error, keywordInput } = p
 </script>
 
 <template>
@@ -37,10 +38,29 @@ const { form, ai, error } = p
 
     <AdminTabs />
 
+    <AdminPostingFilters
+      v-model:keyword="keywordInput"
+      :roles="p.roles.value"
+      :job-role-id="p.filters.value.jobRoleId"
+      :deadline-status="p.filters.value.deadlineStatus"
+      :is-filtered="p.isFiltered.value"
+      @search="p.search"
+      @change-role="p.changeRole"
+      @change-status="p.changeStatus"
+      @reset="p.resetFilters"
+    />
+
     <BaseSpinner v-if="p.loading.value" />
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="p.load">다시 시도</BaseButton>
     </LoadError>
+    <BaseEmpty
+      v-else-if="!p.items.value.length && p.isFiltered.value"
+      title="조건에 맞는 공고가 없어요"
+      message="검색어나 직무·마감 상태를 바꿔 보세요."
+    >
+      <BaseButton variant="secondary" @click="p.resetFilters">필터 초기화</BaseButton>
+    </BaseEmpty>
     <BaseEmpty v-else-if="!p.items.value.length" message="등록된 공고가 없어요." />
     <template v-else>
       <p class="sr-only">총 {{ p.total.value }}건</p>

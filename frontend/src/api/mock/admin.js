@@ -73,6 +73,25 @@ function postingFromBody(base, body) {
   return { merged, open: open || (alwaysOpen === undefined && base.expiresAt == null && !('expiresAt' in rest)) }
 }
 
+// 서버 AdminPostingController.list 와 같은 선택 조건: keyword(제목·회사 부분 일치), jobRoleId, deadlineStatus(OPEN·CLOSED·ALWAYS). 없으면 전체.
+function filterPostings(params) {
+  const keyword = String(params.keyword ?? '').trim().toLowerCase()
+  const status = params.deadlineStatus ?? ''
+  if (status && !['OPEN', 'CLOSED', 'ALWAYS'].includes(status))
+    return { error: error(400, 'INVALID_FILTER', '마감 상태를 확인해 주세요.') }
+  const today = new Date().toISOString().slice(0, 10)
+  const items = postings.filter(
+    (p) =>
+      (!keyword || p.title.toLowerCase().includes(keyword) || p.company.toLowerCase().includes(keyword)) &&
+      (!params.jobRoleId || p.jobRoleId === Number(params.jobRoleId)) &&
+      (!status ||
+        (status === 'ALWAYS' && !p.expiresAt) ||
+        (status === 'OPEN' && p.expiresAt && p.expiresAt >= today) ||
+        (status === 'CLOSED' && p.expiresAt && p.expiresAt < today)),
+  )
+  return { items }
+}
+
 const requirements = [
   [1, '백엔드 신입 개발자', '(주)모노랩', 'RESTful API 설계 및 개발 경험이 있으신 분', 'REST API 설계', 'Spring', 'REQUIRED'],
   [1, '백엔드 신입 개발자', '(주)모노랩', 'Docker 기반 배포 경험이 있으면 좋아요', '컨테이너 배포', 'Docker', 'PREFERRED'],
@@ -117,7 +136,10 @@ export function handleAdminRequest({ method, url, params = {}, body, isAdmin, lo
   if (!isAdmin) return error(403, 'FORBIDDEN', '운영자만 볼 수 있어요.')
 
   if (url === '/admin/postings') {
-    if (method === 'get') return { status: 200, data: page(postings.map(postingItem), params) }
+    if (method === 'get') {
+      const filtered = filterPostings(params)
+      return filtered.error ?? { status: 200, data: page(filtered.items.map(postingItem), params) }
+    }
     if (method === 'post') {
       const { merged, open, conflict } = postingFromBody({}, body)
       const invalid = conflict
