@@ -2,6 +2,7 @@ package com.ssafy.jobslab.domain.checkin;
 
 import java.sql.PreparedStatement;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 
@@ -15,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
+import com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos.CheckinDeletionImpact;
+import com.ssafy.jobslab.domain.challenge.mapper.ChallengeMapper;
 
 @Service
 public class CheckinService {
@@ -27,7 +30,10 @@ public class CheckinService {
     private static final Set<String> REASONS = Set.of("VOLUNTEER", "ASSIGNED", "REQUIRED", "OTHER");
     private final JdbcTemplate db;
     private final AnalysisInputLock inputLock;
-    public CheckinService(JdbcTemplate db, AnalysisInputLock inputLock) { this.db = db; this.inputLock = inputLock; }
+    private final ChallengeMapper challengeMapper;
+    public CheckinService(JdbcTemplate db, AnalysisInputLock inputLock, ChallengeMapper challengeMapper) {
+        this.db = db; this.inputLock = inputLock; this.challengeMapper = challengeMapper;
+    }
 
     @Transactional
     public Checkin create(long userId, Request request) {
@@ -77,6 +83,16 @@ public class CheckinService {
                 request.jobRoleId(),request.reason(),request.retryIntent(),request.immersion(),request.difficulty(),date,id,userId);
         markStale(userId,old.doneDate()); markStale(userId,date);
         return get(userId,id);
+    }
+
+    /** 체크인 하나를 지울 때 함께 사라질 챌린지 인증 수와 챌린지 수. 달성도와 같은 조건으로 센다(ExperienceService.deletionImpact 와 같은 쿼리). */
+    public record DeletionImpact(int challengeCertificationCount, int challengeCount) {}
+
+    @Transactional(readOnly = true)
+    public DeletionImpact deletionImpact(long userId, long id) {
+        get(userId, id);
+        CheckinDeletionImpact impact = challengeMapper.countCheckinDeletionImpact(userId, null, id, LocalDate.now(ZoneId.of("Asia/Seoul")));
+        return new DeletionImpact(impact.certificationCount(), impact.challengeCount());
     }
 
     @Transactional

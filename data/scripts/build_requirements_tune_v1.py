@@ -17,6 +17,13 @@
   지정표에 있는데 입력에 없는 기술은 기본 실행에서는 멈추고(오타 방지), --tune-only·--no-gold-filter 에서는 건너뛴다.
 다른 점: 검수 상태를 APPROVED 로 넣는다 (시연용 시드. 항목마다 사람이 승인한 것은 아니다).
 
+사람이 뺀 요구 (requirement_exclusion_manual.csv):
+- 근거 문장과 맞지 않는다고 사람이 확인한 항목은 검수 상태 EXCLUDED 로 넣는다 (관리자 검수의 "제외"와 같다).
+  공백 분석 등은 EXCLUDED 를 세지 않는다. 행은 남겨 관리자 검수 화면에서 판단이 보이게 한다.
+- 공고 id·역량 id(기술이 있으면 기술 이름)·인용 시작 위치로 찾는다. 기본 실행에서 표의 줄이 입력에서 안 맞으면 멈춘다(오타 방지).
+- 이 시드가 이미 APPROVED 로 들어간 DB도 맞도록 UPDATE 문을 함께 쓴다 (사람이 검수한 줄은 건드리지 않는다).
+  운영 DB 는 같은 UPDATE 를 backend/migrations 새 파일로 반영한다 (시드는 새 DB 에만 들어간다).
+
 사람 정답 필터 (기본 켬, --no-gold-filter 로 끔):
 - 정답이 있는 공고(평가용 20건, 조정용 10건)는 정답에 있는 기술의 항목만 넣고, 유형은 정답의 유형으로 바꾼다.
   기술 이름 비교는 eval_extract.py 의 정규화·별칭(aliases.csv) 함수를 그대로 쓴다.
@@ -51,6 +58,7 @@ POSTINGS = ROOT / "data/seed/postings_v1/job_posting.csv"
 A3_MANUAL = ROOT / "data/seed/skill_alias_v1/skill_alias_manual.csv"
 SKILL_COMPETENCY = ROOT / "data/seed/requirements_v1/skill_competency_manual.csv"
 COMPETENCIES = ROOT / "data/seed/dictionary_v1/competency.csv"
+EXCLUSIONS = ROOT / "data/seed/requirements_v1/requirement_exclusion_manual.csv"
 OUT = ROOT / "data/seed/requirements_v1/seed_requirements_v1.sql"
 TYPES = {"REQUIRED", "PREFERRED", "UNSPECIFIED"}
 
@@ -122,6 +130,36 @@ def inputs(postings, splits, version):
     return files
 
 
+def load_exclusions():
+    """사람이 뺀 요구 {(공고 id, 열쇠, 인용 시작): 이유}. 열쇠는 기술이 있으면 's:소문자 이름', 없으면 'c:역량 id'."""
+    known = {int(r["id"]) for r in csv.DictReader(COMPETENCIES.open(encoding="utf-8"))}
+    out = {}
+    for r in csv.DictReader(EXCLUSIONS.open(encoding="utf-8")):
+        posting_id, start = int(r["posting_id"]), int(r["quote_start"])
+        skill = (r.get("skill") or "").strip()
+        if skill:
+            key = "s:" + skill.lower()
+        else:
+            competency_id = int(r["competency_id"])
+            if competency_id not in known:
+                sys.exit(f"{EXCLUSIONS.name}: 공고 {posting_id} 의 역량 {competency_id} 가 역량 사전에 없습니다")
+            key = f"c:{competency_id}"
+        if not (r.get("reason") or "").strip():
+            sys.exit(f"{EXCLUSIONS.name}: 공고 {posting_id} {key} 에 이유가 없습니다")
+        if (posting_id, key, start) in out:
+            sys.exit(f"{EXCLUSIONS.name}: 공고 {posting_id} {key} 위치 {start} 가 두 번 있습니다")
+        out[(posting_id, key, start)] = r["reason"].strip()
+    return out
+
+
+def exclusion_update(posting_id, competency_id, name, start):
+    """시드로 APPROVED 가 된 AI 요구 한 줄을 EXCLUDED 로 바꾸는 UPDATE. 사람이 검수한 줄(EDITED 등)·사람이 넣은 줄은 그대로 둔다."""
+    same = (f"skill_id = (SELECT id FROM (SELECT id FROM skill WHERE LOWER(name) = LOWER({sql(name)})) s)"
+            if name is not None else f"skill_id IS NULL AND competency_id = {competency_id}")
+    return (f"UPDATE posting_requirement SET review_status = 'EXCLUDED' WHERE posting_id = {posting_id} AND {same} "
+            f"AND quote_start = {start} AND extracted_by = 'AI' AND review_status = 'APPROVED';")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", default="extract-v5", help="추출 결과 폴더 이름 (기본 extract-v5)")
@@ -142,7 +180,9 @@ def main():
     golds = {split: load_gold(split, postings) for split in splits} if use_gold else {}
 
     skills = {}  # 소문자 이름 → (이름, 역량 id). 처음 나온 이름·역량을 쓴다 (서버가 처음 만든 것과 같음)
-    rows = []  # (공고 id, 역량 id 또는 None, 기술 이름 또는 None, 유형, 인용, 시작, 끝)
+    rows = []  # (공고 id, 역량 id 또는 None, 기술 이름 또는 None, 유형, 인용, 시작, 끝, 검수 상태)
+    exclusions = load_exclusions()
+    excluded = []  # 실제로 뺀 (공고 id, 역량 id 또는 None, 기술 이름 또는 None, 인용 시작)
     stats = {}  # (구분, 정답 유무) → 집계
     for path, split in files:
         result = json.loads(path.read_text(encoding="utf-8"))
@@ -203,10 +243,20 @@ def main():
                     st["sameKeyTwice"] += 1  # 별칭으로 같은 기술인 표기가 둘 들어간다
                 seen_keys.add(gold_key)
             st["inserted"] += 1
+            status = "APPROVED"
+            if (posting_id, key, item["quoteStart"]) in exclusions:
+                status = "EXCLUDED"
+                excluded.append((posting_id, None if name else competency_id, name, item["quoteStart"]))
             rows.append((posting_id, None if name else competency_id, name, rtype,
-                         item["quote"], item["quoteStart"], item["quoteEnd"]))
+                         item["quote"], item["quoteStart"], item["quoteEnd"], status))
         if gold is not None:
             st["missed"] += [f"{posting_id}:{k}" for k in sorted(gold) if a3_key(a3_name(k)) not in matched]
+
+    found = {(p, ("s:" + n.lower()) if n else f"c:{c}", q) for p, c, n, q in excluded}
+    unused = sorted(set(exclusions) - found)
+    # 지정표와 같다: 기본 실행(커밋하는 시드)에서 안 맞는 줄은 오타로 보고 멈춘다. 다른 입력에서는 건너뛰고 알린다.
+    if unused and not args.tune_only and use_gold:
+        sys.exit(f"{EXCLUSIONS.name}: 입력에서 찾지 못한 줄입니다 {unused}. 공고 id·역량·인용 위치를 확인하세요")
 
     manual = load_skill_competency()
     missing = sorted(set(manual) - set(skills))
@@ -243,7 +293,7 @@ def main():
         lines.append(f"UPDATE skill SET competency_id = {competency_id} "
                      f"WHERE LOWER(name) = LOWER({sql(name)}) AND competency_id <> {competency_id};")
     lines += ["", "-- 요구 역량 (같은 공고에 같은 기술·역량 요구가 이미 있으면 건너뛴다)"]
-    for posting_id, competency_id, name, rtype, quote, start, end in rows:
+    for posting_id, competency_id, name, rtype, quote, start, end, status in rows:
         skill_id = "NULL" if name is None else f"(SELECT id FROM skill WHERE LOWER(name) = LOWER({sql(name)}))"
         same = (f"pr.skill_id = {skill_id}" if name is not None
                 else f"pr.skill_id IS NULL AND pr.competency_id = {competency_id}")
@@ -251,8 +301,12 @@ def main():
             "INSERT INTO posting_requirement (posting_id, competency_id, skill_id, requirement_type, quote, "
             "quote_start, quote_end, extracted_by, review_status) "
             f"SELECT {posting_id}, {sql(competency_id)}, {skill_id}, {sql(rtype)}, {sql(quote)}, {start}, {end}, "
-            "'AI', 'APPROVED' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM posting_requirement pr "
+            f"'AI', {sql(status)} FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM posting_requirement pr "
             f"WHERE pr.posting_id = {posting_id} AND {same});")
+    if excluded:
+        lines += ["", f"-- 사람이 뺀 요구 ({EXCLUSIONS.name}). 이 시드가 이미 APPROVED 로 들어간 DB도 제외로 맞춘다"]
+        for posting_id, competency_id, name, start in excluded:
+            lines.append(exclusion_update(posting_id, competency_id, name, start))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"공고 {len(files)}건, 기술 {len(skills)}개, 요구 {len(rows)}개 → {OUT.relative_to(ROOT)}")
@@ -260,6 +314,10 @@ def main():
           ", ".join(f"{n} {a}→{b}" for n, a, b in overridden))
     if missing:
         print(f"   이번 입력에 없어 건너뛴 지정 {len(missing)}개:", ", ".join(missing))
+    print(f"사람이 뺀 요구 {len(excluded)}개 (EXCLUDED 로 넣음):",
+          ", ".join(f"{p}:{n or 'c' + str(c)}@{q}" for p, c, n, q in excluded))
+    if unused:
+        print(f"   이번 입력에 없어 건너뛴 제외 {len(unused)}개:", ", ".join(map(str, unused)))
     for (split, has_gold), st in sorted(stats.items()):
         label = f"{split} {'정답 있음' if has_gold else '정답 없음'}"
         print(f"[{label}] 공고 {st['postings']}건, v5 kept {st['kept']} (역량만 {st['competencyOnly']}), "
