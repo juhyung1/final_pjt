@@ -9,7 +9,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -21,7 +20,6 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.web.bind.annotation.*;
 
-import com.ssafy.jobslab.global.error.ApiException;
 
 @RestController
 public class AuthController {
@@ -72,8 +70,9 @@ public class AuthController {
 
 	@GetMapping("/api/auth/me")
 	public UserResponse me(Authentication authentication) {
+		// 비회원은 오류가 아니라 "로그인 안 함"이므로 200 + 빈 본문을 준다(콘솔 401 오류 방지, 회의 D-20)
 		if (authentication == null || !(authentication.getPrincipal() instanceof UserResponse user)) {
-			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
+			return null;
 		}
 		return user;
 	}
