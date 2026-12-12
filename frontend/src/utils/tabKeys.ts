@@ -13,7 +13,12 @@ export function navigableTabs<T extends { mobileOnly?: boolean }>(tabs: T[], isD
   return isDesktop ? tabs.filter((t) => !t.mobileOnly) : tabs
 }
 
-/** 알림(?aiJobId=)으로 들어오면 AI 결과가 있는 'manage' 탭을, 아니면 기본 'body' 탭을 연다. */
-export function initialPostingTab(aiJobId: string): 'manage' | 'body' {
-  return aiJobId ? 'manage' : 'body'
+/** 화면에 보이는 탭만 선택 상태가 될 수 있다. 넓은 화면(lg)에서 숨은 'manage' 선택은 'body' 로 바꿔 보여 준다(도우미는 사이드에 이미 보인다). */
+export function visibleSelection(tab: string, isDesktop: boolean): string {
+  return isDesktop && tab === 'manage' ? 'body' : tab
+}
+
+/** 알림(?aiJobId=)으로 들어오면 좁은 화면은 AI 결과가 있는 'manage' 탭, 넓은 화면과 알림 없음은 'body' 탭을 연다. */
+export function initialPostingTab(aiJobId: string, isDesktop = false): 'manage' | 'body' {
+  return aiJobId && !isDesktop ? 'manage' : 'body'
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -23,7 +23,7 @@ import { useScrapForm } from '@/features/posting/composables/useScrapForm'
 import { aiJobIdParam } from '@/features/posting/aiJobEntry'
 import { cn } from '@/utils/cn'
 import { requirementTerms } from '@/utils/highlightTerms'
-import { initialPostingTab } from '@/utils/tabKeys'
+import { initialPostingTab, visibleSelection } from '@/utils/tabKeys'
 
 // S-20 공고 상세(왼쪽 본문 + 오른쪽 360 사이드). 공개 화면이라 비회원도 본다.
 // 불러오기는 usePostingDetail, 관심 공고 저장은 useScrapForm 이 맡는다.
@@ -42,9 +42,23 @@ const TABS: PostingTabItem[] = [
 ]
 // 알림(?aiJobId=)으로 들어오면 좁은 화면에서도 AI 결과가 보이게 manage 탭을 연다(이미 열린 화면에서 쿼리가 바뀌어도).
 const aiJobId = computed(() => aiJobIdParam(route.query.aiJobId))
-const tab = ref<string>(initialPostingTab(aiJobId.value))
+// 넓은 화면(lg)에서는 manage 탭 버튼이 숨겨지므로, 탭 줄에는 보이는 탭만 선택으로 넘긴다(창 크기를 바꿔도 맞춘다).
+const desktopQuery = window.matchMedia('(min-width: 1024px)')
+const isDesktop = ref(desktopQuery.matches)
+const syncDesktop = () => {
+  isDesktop.value = desktopQuery.matches
+}
+desktopQuery.addEventListener('change', syncDesktop)
+onBeforeUnmount(() => desktopQuery.removeEventListener('change', syncDesktop))
+const tab = ref<string>(initialPostingTab(aiJobId.value, isDesktop.value))
+const shownTab = computed({
+  get: () => visibleSelection(tab.value, isDesktop.value),
+  set: (value: string) => {
+    tab.value = value
+  },
+})
 watch(aiJobId, (value) => {
-  if (value) tab.value = 'manage'
+  if (value) tab.value = isDesktop.value ? 'body' : 'manage'
 })
 // 본문에서 굵게 할 이름: 이 공고의 요구 역량 이름(기술명·역량명).
 const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ?? []))
@@ -89,7 +103,7 @@ const subtitle = computed(() =>
             </p>
           </div>
 
-          <PostingTabBar v-model="tab" :tabs="TABS" id-prefix="posting" />
+          <PostingTabBar v-model="shownTab" :tabs="TABS" id-prefix="posting" />
 
           <div
             id="posting-panel-body"
