@@ -29,7 +29,7 @@
 |---|---|---|---|
 | NCS 능력단위 | 원본 CSV로 시드 생성, 로컬 Docker의 새 MySQL 초기화 때 적재 | `ncs_unit`, `competency`, `role_competency` | 역량 사전과 직무 상세. QA 기준선도 이 원본을 쓴다 |
 | 구인표준직무기술서 | NCS와 동일한 사전 시드로 적재 | `baseline_job_ability` | 직무 상세의 예시 작업과 기준선 대비 내 기록(`GET /api/job-roles/{id}/baseline`) |
-| 커리어넷 직업백과 | `CAREERNET_SYNC_ON_STARTUP=true`일 때 서버 시작 시 한 번. 기본값은 `false` | `job_role_external`에 출처·외부 직업 코드·직업명·설명·동기화 시각 저장 | `GET /api/job-roles/{id}`가 최신 동기화 값을 읽어 `careerNet`으로 반환한다. 직무 상세 화면에 직업명·설명·가져온 날짜가 나온다 |
+| 커리어넷 직업백과 | `CAREERNET_SYNC_ON_STARTUP=true`일 때 서버 시작 시 한 번. 기본값은 `false`. 운영은 `compose.production.yml`이 이 값을 컨테이너에 전달하고, 최초 1회 켜는 절차는 [OCI 배포 README](../deploy/oci/README.md#커리어넷-직무-설명-동기화-최초-1회)에 있다 | `job_role_external`에 출처·외부 직업 코드·직업명·설명·동기화 시각 저장 | `GET /api/job-roles/{id}`가 최신 동기화 값을 읽어 `careerNet`으로 반환한다. 직무 상세 화면에 직업명·설명·가져온 날짜가 나온다 |
 | 공공기관 채용정보 | `GET /api/postings/live` 요청에 캐시가 없거나 10분이 지났을 때 갱신 | 서버 메모리 캐시 | 서버에서 제목·기관명으로 검색하고 마감 임박순으로 정렬한다. 실시간 탭(S-19)에 목록·원문 링크·마지막 갱신 시각을 제공한다 |
 
 사전 시드는 같은 능력단위가 여러 버전이면 원본 CSV 안에서 가장 높은 버전을 사용한다. [시드 생성 스크립트](../data/scripts/build_dictionary_v1.py) · [Docker 초기화 설정](../docker-compose.yml)
