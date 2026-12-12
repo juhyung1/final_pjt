@@ -43,3 +43,16 @@ test('삭제 확인창: 조회를 기다리지 않고 기존 문장 뒤에 안�
   const composable = read('src/features/experience/composables/useDeletionImpactNotice.ts')
   assert.match(composable, /if \(mine === seq\) notice\.value = text/)
 })
+
+test('삭제 영향 조회는 실패해도 전역 오류 토스트를 띄우지 않는다(덤 안내)', () => {
+  const read = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8')
+  for (const [file, path] of [
+    ['api/experiences.ts', '/experiences/'],
+    ['api/checkins.ts', '/checkins/'],
+  ]) {
+    const src = read(file)
+    const i = src.indexOf(`${path}${'${id}'}/deletion-impact`)
+    assert.ok(i > 0, file)
+    assert.match(src.slice(i, i + 120), /skipErrorToast: true/, file)
+  }
+})

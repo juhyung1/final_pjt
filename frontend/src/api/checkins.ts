@@ -33,9 +33,14 @@ export async function updateCheckin(id: number, payload: CheckinPayload): Promis
   return (await http.patch<Checkin>(`/checkins/${id}`, payload)).data
 }
 
-/** GET /checkins/{id}/deletion-impact — 지우면 함께 사라질 챌린지 인증 수(WT-07) */
+/**
+ * GET /checkins/{id}/deletion-impact — 지우면 함께 사라질 챌린지 인증 수(WT-07).
+ * 덤 안내라 실패해도 전역 오류 토스트를 띄우지 않는다(확인창은 기존 문장만 보인다).
+ */
 export async function getCheckinDeletionImpact(id: number): Promise<DeletionImpact> {
-  const { data } = await http.get<DeletionImpact>(`/checkins/${id}/deletion-impact`)
+  const { data } = await http.get<DeletionImpact>(`/checkins/${id}/deletion-impact`, {
+    skipErrorToast: true,
+  })
   return data
 }
 

@@ -153,9 +153,14 @@ export async function deleteExperience(id: number | string): Promise<void> {
   await http.delete(`/experiences/${id}`)
 }
 
-/** GET /experiences/{id}/deletion-impact — 지우면 함께 사라질 챌린지 인증 수(WT-07) */
+/**
+ * GET /experiences/{id}/deletion-impact — 지우면 함께 사라질 챌린지 인증 수(WT-07).
+ * 덤 안내라 실패해도 전역 오류 토스트를 띄우지 않는다(확인창은 기존 문장만 보인다).
+ */
 export async function getExperienceDeletionImpact(id: number | string): Promise<DeletionImpact> {
-  const { data } = await http.get<DeletionImpact>(`/experiences/${id}/deletion-impact`)
+  const { data } = await http.get<DeletionImpact>(`/experiences/${id}/deletion-impact`, {
+    skipErrorToast: true,
+  })
   return data
 }
 
