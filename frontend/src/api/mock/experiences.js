@@ -146,11 +146,13 @@ function toTags(tags) {
 }
 
 function listItem(e) {
-  const { id, doneDate, type, title, task, outputLink, revision } = e
+  const { id, doneDate, endDate, ongoing, type, title, task, outputLink, revision } = e
   // title 은 실제 서버에 아직 없는 칸이다. mock 만 저장·반환한다(서버가 무시해도 화면은 한 일 첫 줄로 대신 보인다).
   return {
     id,
     doneDate,
+    endDate: endDate ?? null,
+    ongoing: ongoing ?? false,
     type,
     title,
     task,
@@ -178,6 +180,8 @@ const notFound = () => error(404, 'EXPERIENCE_NOT_FOUND', '경험 기록을 찾�
 function checkPayload(body) {
   const payload = {
     doneDate: body.doneDate,
+    endDate: body.endDate || null,
+    ongoing: body.ongoing === true,
     type: body.type,
     title: typeof body.title === 'string' ? body.title.trim() : '',
     task: body.task,

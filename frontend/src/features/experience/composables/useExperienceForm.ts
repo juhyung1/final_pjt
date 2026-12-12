@@ -18,7 +18,7 @@ import { experimentToExperienceDraft, parseFromExperiment } from '@/utils/experi
 import { todayString } from '@/utils/formatDate'
 import type { ExperienceFormState, FieldErrorMap } from '../types/form'
 
-const FIELD_NAMES = ['doneDate', 'type', 'title', 'task', 'outputLink'] as const
+const FIELD_NAMES = ['doneDate', 'endDate', 'type', 'title', 'task', 'outputLink'] as const
 
 function isTagField(field: string): boolean {
   return (
@@ -41,6 +41,8 @@ export function useExperienceForm(onInvalid: () => void) {
 
   const form = reactive<ExperienceFormState>({
     doneDate: todayString(),
+    endDate: '',
+    ongoing: false,
     type: '',
     title: '',
     task: '',
@@ -114,6 +116,8 @@ export function useExperienceForm(onInvalid: () => void) {
 
   function resetForm() {
     form.doneDate = todayString()
+    form.endDate = ''
+    form.ongoing = false
     form.type = ''
     form.title = ''
     form.task = ''
@@ -183,6 +187,8 @@ export function useExperienceForm(onInvalid: () => void) {
       const record = await getExperience(editId.value)
       if (seq !== requestSeq) return
       form.doneDate = record.doneDate
+      form.endDate = record.endDate ?? ''
+      form.ongoing = record.ongoing ?? false
       form.type = record.type
       form.title = record.title ?? ''
       form.task = record.task
@@ -216,6 +222,8 @@ export function useExperienceForm(onInvalid: () => void) {
   function buildPayload(): ExperiencePayload {
     return {
       doneDate: form.doneDate,
+      endDate: form.ongoing ? null : form.endDate || null,
+      ongoing: form.ongoing,
       type: form.type,
       title: form.title.trim(),
       task: form.task.trim(),
