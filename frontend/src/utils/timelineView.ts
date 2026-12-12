@@ -1,6 +1,6 @@
 import { holdReasonText, scoreText } from '@/api/analyses'
 import { lineSegments } from '@/api/analysisTimeline'
-import { buildPointLabels } from './pointLabels'
+import { buildPointLabels, dropOverlappingTicks } from './pointLabels'
 import type { TimelineAxis, TimelineMarker, TimelinePoint } from '@/types/analysis'
 
 // S-16 "변화 흐름" 카드의 그래프·표를 그리는 순수 계산. 점(TimelinePoint) → SVG 좌표·표 한 줄.
@@ -99,16 +99,20 @@ export function buildTicks(points: TimelinePoint[]) {
   const n = points.length
   const labels = buildPointLabels(points)
   const step = n > 6 ? 2 : 1
-  return points
+  const ticks = points
     .map((point, index) => ({ point, index }))
     .filter(({ index }) => index === n - 1 || (n - 1 - index) % step === 0)
-    .map(({ point, index }) => ({
-      key: point.analysisId,
-      x: xOf(index, n),
-      // 마지막 눈금은 오른쪽 끝에 맞춰 "(2)" 같은 뒤쪽 글이 잘리지 않게 한다.
-      anchor: index === n - 1 && n > 1 ? ('end' as const) : ('middle' as const),
-      text: labels.get(point.analysisId)?.tick ?? shortDate(point.periodEnd),
-    }))
+    .map(({ point, index }) => {
+      const text = labels.get(point.analysisId)?.tick ?? shortDate(point.periodEnd)
+      return {
+        key: point.analysisId,
+        x: xOf(index, n),
+        // 마지막 눈금은 오른쪽 끝에 맞춰 "(2)" 같은 뒤쪽 글이 잘리지 않게 한다.
+        anchor: index === n - 1 && n > 1 ? ('end' as const) : ('middle' as const),
+        text,
+      }
+    })
+  return dropOverlappingTicks(ticks)
 }
 
 /** 실험 표시 글자(▲ 시작, ★ 완료). 한 점에 여럿이면 가로로 나란히 둔다. 지금 보는 실험은 크고 진하게. */

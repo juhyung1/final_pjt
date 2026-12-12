@@ -166,6 +166,7 @@
 | 화면 문구 정리 (12/09, 이인지 정리안 반영) | [analyses.ts](../frontend/src/api/analyses.ts) · [experiences.ts](../frontend/src/api/experiences.ts) · [experiments.ts](../frontend/src/api/experiments.ts) · [ui-copy-align.test.mjs](../frontend/tests/ui-copy-align.test.mjs) | [변경 기록](juhyung1/changes/2026-12-09-화면-문구-정리.md) |
 | S-10 4분면 이름 겹침 수정 (12/12) | [QuadrantChart.vue](../frontend/src/components/analysis/QuadrantChart.vue) | [변경 기록](ares-0410/changes/2026-12-12-4분면-이름-겹침.md) |
 | S-10 4분면 가까운 이름 겹침 수정 (12/12) | [quadrantLabels.ts](../frontend/src/api/quadrantLabels.ts), [QuadrantChart.vue](../frontend/src/components/analysis/QuadrantChart.vue) | [변경 기록](ares-0410/changes/2026-12-12-4분면-가까운-이름.md) |
+| S-16 4분면 변화 흐름 같은 날 라벨 (12/12) | [pointLabels.ts](../frontend/src/utils/pointLabels.ts) · [timelineView.ts](../frontend/src/utils/timelineView.ts) · [TimelineTable.vue](../frontend/src/components/analysis/TimelineTable.vue) · [TimelineChart.vue](../frontend/src/components/analysis/TimelineChart.vue) · [timeline-point-labels.test.mjs](../frontend/tests/timeline-point-labels.test.mjs) | [변경 기록](inji0212/changes/2026-12-12-4분면-같은-날-라벨.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-12-4분면-라벨-Codex-지적.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildPointLabels } from '../src/utils/pointLabels.ts'
+import { buildPointLabels, dropOverlappingTicks } from '../src/utils/pointLabels.ts'
 
 // 오래된 순으로 정렬된 점. periodEnd 만 라벨에 쓰인다.
 const p = (analysisId, periodEnd) => ({ analysisId, periodEnd })
@@ -61,4 +61,24 @@ test('연도가 다르면 같은 날로 묶지 않고, 날짜 없는 점은 번�
   assert.equal(labels.get(2).order, 0)
   assert.equal(labels.get(3).order, 0)
   assert.equal(labels.get(4).text, '')
+})
+
+test('눈금이 겹치면 앞 눈금을 빼고 마지막(end 정렬)은 남긴다', () => {
+  // 12점, 인덱스 9·11 두 눈금이 x 50 차이인데 둘 다 "12/12 (n)" 글
+  const ticks = [
+    { x: 100, anchor: 'middle', text: '12/05' },
+    { x: 250, anchor: 'middle', text: '12/12 (3)' },
+    { x: 300, anchor: 'end', text: '12/12 (4)' },
+  ]
+  const kept = dropOverlappingTicks(ticks)
+  assert.deepEqual(kept.map((t) => t.x), [100, 300])
+})
+
+test('겹치지 않으면 눈금을 그대로 둔다', () => {
+  const ticks = [
+    { x: 50, anchor: 'middle', text: '12/01' },
+    { x: 200, anchor: 'middle', text: '12/05' },
+    { x: 350, anchor: 'end', text: '12/12 (2)' },
+  ]
+  assert.equal(dropOverlappingTicks(ticks).length, 3)
 })
