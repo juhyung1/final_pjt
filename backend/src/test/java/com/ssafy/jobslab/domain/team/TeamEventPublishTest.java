@@ -78,7 +78,7 @@ class TeamEventPublishTest {
             return null;
         }).when(mapper).insertFeedback(any());
         when(mapper.findFeedback(FEEDBACK)).thenReturn(
-                Optional.of(new FeedbackRow(FEEDBACK, ME, "가", "ACTIVE", "글", false, LocalDateTime.now())));
+                Optional.of(new FeedbackRow(FEEDBACK, ME, "가", "ACTIVE", false, "글", false, LocalDateTime.now())));
     }
 
     @Test void 피드백을_저장한_뒤_FeedbackCreatedEvent_를_한_번_발행한다() {
@@ -133,7 +133,7 @@ class TeamEventPublishTest {
         when(mapper.lockFeedback(FEEDBACK)).thenReturn(Optional.of(new FeedbackLock(EXPERIENCE, TEAM, AUTHOR, adopted)));
         when(mapper.findExperienceOwner(EXPERIENCE)).thenReturn(Optional.of(ME));
         when(mapper.findFeedback(FEEDBACK)).thenReturn(
-                Optional.of(new FeedbackRow(FEEDBACK, AUTHOR, "나", "ACTIVE", "글", true, LocalDateTime.now())));
+                Optional.of(new FeedbackRow(FEEDBACK, AUTHOR, "나", "ACTIVE", false, "글", true, LocalDateTime.now())));
     }
 
     @Test void 처음_채택하면_채택을_저장한_뒤_FeedbackAdoptedEvent_를_한_번_발행한다() {

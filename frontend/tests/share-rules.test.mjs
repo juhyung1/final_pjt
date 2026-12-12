@@ -325,7 +325,7 @@ test('근거 부족 직무를 고르면 멘토에게 무엇이 보이는지 알�
   assert.equal(shareRoleNotice(undefined), '')
   assert.match(shareScopeHint(false), /점수만 보이고 경험은 보이지 않아요/)
   assert.match(shareScopeHint(true), /근거가 된 경험/)
-  assert.match(SERVICE_INTRO, /fitroute/)
+  assert.match(SERVICE_INTRO, /Fitroute/)
 })
 
 test('오래됨 안내는 링크가 아니라 분석을 만든 시점을 기준으로 쓴다', () => {
