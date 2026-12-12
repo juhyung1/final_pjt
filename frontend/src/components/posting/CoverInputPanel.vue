@@ -76,6 +76,7 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
       :hint="`글자 수 제한 ${limit}자`"
       :counter="MAX_QUESTION_CHARS"
       :error="error"
+      :disabled="isBusy"
       @keydown="submitOnShortcut"
     />
 

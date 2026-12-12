@@ -7,12 +7,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseCopyButton from '@/components/common/BaseCopyButton.vue'
 import BaseHighlightText from '@/components/common/BaseHighlightText.vue'
-import {
-  NO_SKIPS,
-  skipClaim,
-  skippedIndexes,
-  type ClaimSkips,
-} from '@/features/posting/coverClaimSkips'
+import { skipIn, skippedIn, type ClaimSkipSet } from '@/features/posting/coverClaimSkips'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import type { CoverClaim } from '@/types/cover'
 import BaseCard from '@/components/common/BaseCard.vue'
@@ -37,10 +32,10 @@ const props = defineProps<Props>()
 defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void; (e: 'resume'): void }>()
 
 // 넘긴 카드는 결과마다 따로 기억한다(다시 받으면 새 결과라 처음부터).
-const skips = shallowRef<ClaimSkips<CoverClaim>>(NO_SKIPS)
-const skipped = computed(() => skippedIndexes(skips.value, props.claims))
-const dismissals = shallowRef<ClaimSkips<string>>(NO_SKIPS)
-const dismissed = computed(() => skippedIndexes(dismissals.value, props.suggestions))
+const skips = shallowRef<ClaimSkipSet<CoverClaim>>([])
+const skipped = computed(() => skippedIn(skips.value, props.claims))
+const dismissals = shallowRef<ClaimSkipSet<string>>([])
+const dismissed = computed(() => skippedIn(dismissals.value, props.suggestions))
 const hasCards = computed(() => props.claims.length > 0 || props.suggestions.length > 0)
 // 제목 건수는 화면에 보이는 카드(근거 부족 + 제안, 넘긴 것 제외)를 센다. 첨삭을 받기 전에는 건수를 쓰지 않는다.
 const shownClaims = computed(() => props.claims.filter((_, i) => !skipped.value.includes(i)).length)
@@ -112,7 +107,7 @@ const breakdown = computed(() => reviewBreakdown(shownClaims.value, shownSuggest
           <BaseButton v-else variant="secondary" size="sm" :to="{ name: 'ExperienceNew' }">
             경험 기록하기
           </BaseButton>
-          <BaseButton variant="ghost" size="sm" @click="skips = skipClaim(skips, claims, i)"
+          <BaseButton variant="ghost" size="sm" @click="skips = skipIn(skips, claims, i)"
             >넘기기</BaseButton
           >
         </div>
@@ -136,7 +131,7 @@ const breakdown = computed(() => reviewBreakdown(shownClaims.value, shownSuggest
           <BaseButton
             variant="ghost"
             size="sm"
-            @click="dismissals = skipClaim(dismissals, suggestions, i)"
+            @click="dismissals = skipIn(dismissals, suggestions, i)"
           >
             무시
           </BaseButton>
