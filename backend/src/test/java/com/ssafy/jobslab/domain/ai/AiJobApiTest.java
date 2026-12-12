@@ -488,6 +488,53 @@ class AiJobApiTest {
 		requestBriefing("k2").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
 	}
 
+	// 한도에서 빠진 실패 작업을 다시 시도하면 다시 센다. 그사이 자리가 찼으면 다시 시도도 막는다 (Codex PR #567).
+	@Test
+	void 서버_오류로_빠진_자리를_새_작업이_채웠으면_그_실패_작업은_다시_시도할_수_없다() throws Exception {
+		seedSucceeded(19);
+		when(aiChatClient.complete(anyString(), anyString()))
+				.thenThrow(new AiClientException("AI_UNAVAILABLE", "x"))
+				.thenReturn(new AiCompletion(good(), 100));
+		long failed = id(requestBriefing("k1"));
+		sqlSession.clearCache();
+		requestBriefing("k2").andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("SUCCEEDED")); // 20번째
+		sqlSession.clearCache();
+
+		mockMvc.perform(post("/api/ai-jobs/" + failed + "/retry").with(this::realCsrf))
+				.andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+		sqlSession.clearCache();
+		assertThat(jdbc.queryForObject("SELECT status FROM ai_job WHERE id = ?", String.class, failed)).isEqualTo("FAILED");
+	}
+
+	@Test
+	void 이미_한도에_센_실패_작업은_한도에_닿아도_다시_시도할_수_있다() throws Exception {
+		seedSucceeded(19);
+		answer(bad());
+		long failed = id(requestBriefing("k1")); // AI_INVALID_OUTPUT 은 20번째로 센다
+		sqlSession.clearCache();
+		requestBriefing("k2").andExpect(status().isTooManyRequests());
+
+		answer(good());
+		mockMvc.perform(post("/api/ai-jobs/" + failed + "/retry").with(this::realCsrf))
+				.andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+	}
+
+	@Test
+	void 어제_서버_오류로_실패한_작업은_오늘_한도와_상관없이_다시_시도할_수_있다() throws Exception {
+		seedSucceeded(20);
+		// 어제 만든 작업은 오늘 한도에 세지 않으므로 다시 시도해도 오늘 자리를 쓰지 않는다(기존 동작).
+		java.time.LocalDateTime yesterday = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).atStartOfDay().minusHours(12);
+		jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key, created_at)"
+				+ " VALUES (?, ?, 'BRIEFING', 'FAILED', 'yesterday', ?)", tester, snapshotId, java.sql.Timestamp.valueOf(yesterday));
+		long failed = jdbc.queryForObject("SELECT id FROM ai_job WHERE idempotency_key = 'yesterday'", Long.class);
+		jdbc.update("INSERT INTO ai_call_log (ai_job_id, token_usage, latency_ms, validation_error) VALUES (?, 0, 0, 'AI_UNAVAILABLE')", failed);
+		sqlSession.clearCache();
+
+		answer(good());
+		mockMvc.perform(post("/api/ai-jobs/" + failed + "/retry").with(this::realCsrf))
+				.andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+	}
+
 	void seedSucceeded(int count) {
 		for (int i = 0; i < count; i++) {
 			jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key)"

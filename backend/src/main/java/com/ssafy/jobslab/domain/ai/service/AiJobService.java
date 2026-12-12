@@ -402,8 +402,17 @@ public class AiJobService {
 		return userId + ":" + (idempotencyKey == null ? "server-" + UUID.randomUUID() : idempotencyKey);
 	}
 
-	/** 사용자 행을 잠그고 오늘 작업 수를 센 뒤 INSERT 한다. 동시에 온 요청은 앞 요청의 커밋을 기다렸다가 센다. */
+	/** 하루 한도 안에서 작업을 INSERT 한다. */
 	private void insertWithinDailyLimit(long userId, JobInsert insert) {
+		reserveDailySlot(userId);
+		aiJobMapper.insertJob(insert);
+	}
+
+	/**
+	 * 사용자 행을 잠그고 오늘 작업 수를 세어 한도에 닿았으면 429 를 준다. 같은 트랜잭션에서 뒤이어 작업을 세는 상태로 만들어야 한다.
+	 * 동시에 온 요청은 앞 요청의 커밋을 기다렸다가 센다.
+	 */
+	private void reserveDailySlot(long userId) {
 		if (aiJobMapper.lockUser(userId) == null) {
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
 		}
@@ -413,7 +422,17 @@ public class AiJobService {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMITED",
 					rateLimitMessage(properties.dailyLimit()));
 		}
-		aiJobMapper.insertJob(insert);
+	}
+
+	/**
+	 * 오늘 만든 작업이 서버 오류로 실패해 하루 한도에서 빠져 있으면 true. countJobsSince 와 같은 조건(마지막 호출 기록의 코드)을 쓴다.
+	 * 이런 작업을 다시 시도하면 다시 세게 되므로, 그사이 다른 작업이 자리를 채웠다면 한도를 넘는다 (Codex PR #567).
+	 */
+	private boolean freedDailySlot(JobRow job) {
+		if (!"FAILED".equals(job.status()) || "EXTRACT".equals(job.feature()) || job.createdAt() == null
+				|| job.createdAt().isBefore(LocalDate.now(SEOUL).atStartOfDay()))
+			return false;
+		return aiJobMapper.findLastError(job.id()).map(QUOTA_EXEMPT_ERROR_CODES::contains).orElse(false);
 	}
 
 	/**
@@ -468,7 +487,10 @@ public class AiJobService {
 		return aiJobMapper.findLatestBriefingJobId(userId, snapshotId).map(id -> get(userId, id));
 	}
 
-	/** FAILED 작업만 다시 실행한다. 일일 한도는 새 작업에만 센다. */
+	/**
+	 * FAILED 작업만 다시 실행한다. 이미 한도에 센 작업은 자리를 더 쓰지 않는다.
+	 * 서버 오류로 실패해 한도에서 빠진 오늘 작업은 다시 세게 되므로, 새 작업과 같은 사용자 잠금 아래에서 자리를 먼저 확인한다.
+	 */
 	public JobResponse retry(long userId, long id) {
 		JobRow job = findOwned(userId, id);
 		("EXTRACT".equals(job.feature()) ? extractTransaction : transaction).executeWithoutResult(status -> {
@@ -480,6 +502,8 @@ public class AiJobService {
 				// 잠금 전에(또는 설정을 켰을 때) 실패한 평가용 추출도 다시 돌지 않게 막는다 (Codex PR #103)
 				ensureEvalExtractAllowed(ExtractPrompt.findPosting(aiJobMapper, job.postingId()));
 			}
+			if (freedDailySlot(job))
+				reserveDailySlot(userId);
 			if (aiJobMapper.changeStatus(id, "FAILED", "PENDING") == 0)
 				throw new ApiException(HttpStatus.CONFLICT, "AI_JOB_NOT_RETRYABLE", "실패한 작업만 다시 시도할 수 있어요.");
 		});
