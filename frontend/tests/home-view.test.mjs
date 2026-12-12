@@ -178,7 +178,7 @@ test('홈 mock 은 저장 공고에 지원 상태·메모를 붙이고 없으면
   assert.match(mock, /savedPostings: saved\.map\(/)
 })
 
-test('체크인 안내 문구는 "아직 없어요"로 단정하지 않고, 주간 막대는 경험 날짜 기준임을 알린다', () => {
+test('체크인 안내 문구는 "아직 없어요"로 단정하지 않고, 주간 막대는 체크인을 남긴 날 기준임을 알린다', () => {
   const home = normalizeHome({ notices: [{ code: 'NEED_CHECKIN', experienceId: 8 }] })
   assert.match(home.notices[0].text, /체크인이 없는 경험이 있어요/)
   assert.doesNotMatch(home.notices[0].text, /체크인이 아직 없어요/)
@@ -186,5 +186,16 @@ test('체크인 안내 문구는 "아직 없어요"로 단정하지 않고, 주�
     new URL('../src/features/home/components/HomeCheckinCard.vue', import.meta.url),
     'utf8',
   )
-  assert.match(card, /경험 날짜 기준으로 표시돼요/)
+  assert.match(card, /체크인을 남긴 날 기준으로 표시돼요/)
+})
+
+test('홈 주간 막대와 챌린지 후보는 체크인을 남긴 날(createdDate)로 세고 남긴 순서로 받아 온다', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const extras = read('../src/features/home/composables/useHomeExtras.ts')
+  assert.match(extras, /sort: 'createdAt'/)
+  assert.match(extras, /checkinWrittenDate/)
+  assert.doesNotMatch(extras, /checkin\.doneDate/)
+  const view = read('../src/api/challengeView.ts')
+  assert.match(view, /sort: 'createdAt'/)
+  assert.match(view, /checkinWrittenDate\(c\)/)
 })
