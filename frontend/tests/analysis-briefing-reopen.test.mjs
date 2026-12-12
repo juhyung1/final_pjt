@@ -92,3 +92,14 @@ test('404 같은 오류는 그대로 던진다(카드가 조용히 버튼으로 
     await assert.rejects(getAnalysisBriefing(44))
   })
 })
+
+// 컴포넌트를 렌더링할 도구가 없어 소스 구조로 확인한다(ai-resume-key.test.mjs 와 같은 방식).
+test('카드가 사라지면 조회를 끊고 토큰을 바꿔 늦은 응답이 작업을 다시 열지 못한다 (PR #547 Codex P2)', async () => {
+  const { readFileSync } = await import('node:fs')
+  const card = readFileSync(new URL('../src/components/analysis/BriefingCard.vue', import.meta.url), 'utf8')
+  const dispose = card.match(/onScopeDispose\(\(\) => \{([\s\S]*?)\}\)/)
+  assert.ok(dispose, 'onScopeDispose 정리 함수가 있어야 한다')
+  assert.match(dispose[1], /checkToken\+\+/)
+  assert.match(dispose[1], /checkController\?\.abort\(\)/)
+  assert.match(card, /getAnalysisBriefing\(id, controller\.signal\)/)
+})

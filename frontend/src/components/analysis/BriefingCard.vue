@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { getAnalysisBriefing, normalizeBriefing } from '@/api/analyses'
 import AiStatus from '@/components/ai/AiStatus.vue'
@@ -32,24 +32,39 @@ const ai = useAiJob<RawBriefing>()
 // 이미 받은 브리핑이 있는지 조회하는 중이면 true. 이 동안은 "AI 브리핑 받기" 버튼을 감춰서, 곧 결과로 바뀔 버튼이 깜빡이지 않게 한다.
 const isChecking = ref(false)
 let checkToken = 0
+let checkController: AbortController | null = null
 
 // 이 분석에서 요청한 적 있는 브리핑 작업을 찾아 이어 붙인다. 조회가 실패하면 조용히 버튼으로 돌아간다.
 async function loadSaved(id: number) {
   const token = ++checkToken
+  checkController?.abort() // 이전 분석의 조회가 아직 오는 중이면 끊는다
+  const controller = new AbortController()
+  checkController = controller
   ai.discard() // 다른 분석으로 바뀌면 이전 분석의 브리핑은 버린다(서버 작업은 그대로 둔다).
   isChecking.value = true
   try {
-    const job = await getAnalysisBriefing(id)
+    const job = await getAnalysisBriefing(id, controller.signal)
     if (token !== checkToken || !job) return
     await ai.open(job.id, 'BRIEFING', { snapshotId: id }, () => token === checkToken)
   } catch {
     // 조회 실패는 크게 알리지 않는다. 버튼으로 요청해도 같은 키라 한도를 다시 쓰지 않는다.
   } finally {
-    if (token === checkToken) isChecking.value = false
+    if (token === checkToken) {
+      isChecking.value = false
+      checkController = null
+    }
   }
 }
 
 watch(() => analysisId, loadSaved, { immediate: true })
+
+// 카드가 사라지면(화면 이탈) 조회를 끊고 토큰을 바꾼다. useAiJob 의 정리는 이미 끝났으므로,
+// 늦게 온 조회 응답이 ai.open 으로 폴링을 다시 시작하지 못하게 여기서 막는다(PR #547 Codex P2).
+onScopeDispose(() => {
+  checkToken++
+  checkController?.abort()
+  checkController = null
+})
 
 const busy = computed(() => ['pending', 'running'].includes(ai.status.value))
 const briefing = computed(() =>
