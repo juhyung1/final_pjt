@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTabIndex } from '@/utils/tabKeys'
+import { navigableTabs, nextTabIndex } from '@/utils/tabKeys'
 import { cn } from '@/utils/cn'
 
 // S-20 공고 상세 탭 줄: 상단바 아래에 붙고(sticky), 좁은 화면에서는 가로로 스크롤한다.
@@ -18,24 +18,28 @@ interface Props {
 const { tabs, modelValue, idPrefix } = defineProps<Props>()
 const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>()
 
-function onKeydown(event: KeyboardEvent, index: number) {
-  const next = nextTabIndex(event.key, index, tabs.length)
+// lg 이상에서는 mobileOnly 탭이 display:none 이라 키보드 이동에서 뺀다(숨은 버튼에는 포커스가 갈 수 없다).
+function onKeydown(event: KeyboardEvent, item: PostingTabItem) {
+  const isDesktop = window.matchMedia('(min-width: 1024px)').matches
+  const list = navigableTabs(tabs, isDesktop)
+  const current = list.findIndex((t) => t.value === item.value)
+  const next = nextTabIndex(event.key, current < 0 ? 0 : current, list.length)
   if (next === null) return
   event.preventDefault()
-  emit('update:modelValue', tabs[next].value)
-  document.getElementById(`${idPrefix}-tab-${tabs[next].value}`)?.focus()
+  emit('update:modelValue', list[next].value)
+  document.getElementById(`${idPrefix}-tab-${list[next].value}`)?.focus()
 }
 </script>
 
 <template>
-  <div class="sticky top-header z-header -mx-1 bg-bg px-1 pt-1">
+  <div class="sticky top-header z-sticky -mx-1 bg-bg px-1 pt-1">
     <div
       class="flex gap-1 overflow-x-auto border-b border-line"
       role="tablist"
       aria-label="공고 상세 구역"
     >
       <button
-        v-for="(item, index) in tabs"
+        v-for="item in tabs"
         :id="`${idPrefix}-tab-${item.value}`"
         :key="item.value"
         type="button"
@@ -53,7 +57,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
           )
         "
         @click="emit('update:modelValue', item.value)"
-        @keydown="onKeydown($event, index)"
+        @keydown="onKeydown($event, item)"
       >
         {{ item.label }}
       </button>

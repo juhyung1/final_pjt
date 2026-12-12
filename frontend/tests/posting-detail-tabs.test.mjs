@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { nextTabIndex } from '../src/utils/tabKeys.ts'
+import { initialPostingTab, navigableTabs, nextTabIndex } from '../src/utils/tabKeys.ts'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
@@ -37,4 +37,27 @@ test('공고 상세: 탭 줄과 패널이 ARIA 로 이어지고 기존 구성요
   ]) {
     assert.match(view, new RegExp(`<${c}\\b`))
   }
+})
+
+test('navigableTabs: 넓은 화면에서는 mobileOnly 탭을 키보드 이동에서 뺀다', () => {
+  const tabs = [{ value: 'body' }, { value: 'requirements' }, { value: 'manage', mobileOnly: true }]
+  assert.deepEqual(navigableTabs(tabs, true).map((t) => t.value), ['body', 'requirements'])
+  assert.equal(navigableTabs(tabs, false).length, 3)
+  // 데스크톱에서 requirements 에서 오른쪽 화살표 → body 로 순환
+  assert.equal(nextTabIndex('ArrowRight', 1, navigableTabs(tabs, true).length), 0)
+  assert.equal(nextTabIndex('End', 0, navigableTabs(tabs, true).length), 1)
+})
+
+test('initialPostingTab: aiJobId 가 있으면 manage, 없으면 body', () => {
+  assert.equal(initialPostingTab('12'), 'manage')
+  assert.equal(initialPostingTab(''), 'body')
+})
+
+test('공고 상세: 탭 줄은 헤더보다 낮은 z-sticky, 모바일 왼쪽 열은 contents, aiJobId 를 감시한다', () => {
+  const bar = read('src/components/posting/PostingTabBar.vue')
+  assert.match(bar, /z-sticky/)
+  assert.doesNotMatch(bar, /z-header/)
+  const view = read('src/views/job/PostingDetailView.vue')
+  assert.match(view, /max-lg:contents/)
+  assert.match(view, /watch\(aiJobId/)
 })

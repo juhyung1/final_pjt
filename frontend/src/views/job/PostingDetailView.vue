@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
@@ -20,12 +20,15 @@ import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { usePostingDetail } from '@/features/posting/composables/usePostingDetail'
 import { useScrapForm } from '@/features/posting/composables/useScrapForm'
+import { aiJobIdParam } from '@/features/posting/aiJobEntry'
 import { cn } from '@/utils/cn'
 import { requirementTerms } from '@/utils/highlightTerms'
+import { initialPostingTab } from '@/utils/tabKeys'
 
 // S-20 공고 상세(왼쪽 본문 + 오른쪽 360 사이드). 공개 화면이라 비회원도 본다.
 // 불러오기는 usePostingDetail, 관심 공고 저장은 useScrapForm 이 맡는다.
 const router = useRouter()
+const route = useRoute()
 const detail = usePostingDetail()
 const { id, posting, loading, error } = detail
 const scrap = useScrapForm(posting, id)
@@ -37,7 +40,12 @@ const TABS: PostingTabItem[] = [
   { value: 'requirements', label: '요구 역량' },
   { value: 'manage', label: '내 공고·AI 도우미', mobileOnly: true },
 ]
-const tab = ref('body')
+// 알림(?aiJobId=)으로 들어오면 좁은 화면에서도 AI 결과가 보이게 manage 탭을 연다(이미 열린 화면에서 쿼리가 바뀌어도).
+const aiJobId = computed(() => aiJobIdParam(route.query.aiJobId))
+const tab = ref<string>(initialPostingTab(aiJobId.value))
+watch(aiJobId, (value) => {
+  if (value) tab.value = 'manage'
+})
 // 본문에서 굵게 할 이름: 이 공고의 요구 역량 이름(기술명·역량명).
 const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ?? []))
 const subtitle = computed(() =>
@@ -65,8 +73,9 @@ const subtitle = computed(() =>
         </BaseButton>
       </LoadError>
 
-      <div v-else-if="posting" class="flex flex-col gap-8 lg:flex-row lg:items-start">
-        <div class="flex min-w-0 flex-1 flex-col gap-6">
+      <!-- 좁은 화면에서는 왼쪽 열을 contents 로 풀어, 탭 줄(sticky)의 부모가 사이드(aside)까지 감싸게 한다 -->
+      <div v-else-if="posting" class="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        <div class="flex min-w-0 flex-1 flex-col gap-6 max-lg:contents">
           <div class="flex flex-col gap-3.5">
             <PostingHeader :posting="posting" />
             <PostingActions

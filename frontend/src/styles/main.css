@@ -219,6 +219,9 @@
 }
 
 /* z-index 는 tokens.css 의 --z-* 를 그대로 쓴다. Tailwind 에는 z-index 테마 영역이 없어 유틸리티로만 노출한다. */
+@utility z-sticky {
+  z-index: var(--z-sticky);
+}
 @utility z-header {
   z-index: var(--z-header);
 }
