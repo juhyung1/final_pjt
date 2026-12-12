@@ -9,6 +9,12 @@ import type { ApiError } from '@/types/api'
 import type { JobRoleOption } from '@/types/experience'
 import type { Experiment, Proposal } from '@/types/experiment'
 import { shortDate } from '@/utils/analysisEvidence'
+import {
+  aiJobIdFromQuery,
+  queryWithAiJobId,
+  queryWithoutAiJobId,
+  shouldOpenAiJob,
+} from '@/utils/aiJobQuery'
 import { readCompetencyHint } from '@/utils/proposalQuery'
 
 const one = (value: unknown): string => (typeof value === 'string' ? value : '')
@@ -18,7 +24,8 @@ const one = (value: unknown): string => (typeof value === 'string' ? value : '')
  * 끝나면 GET /experiment-proposals?aiJobId= 로 제안 카드를 읽는다.
  * 주소 쿼리: ?jobRoleId= 직무 상세·분석에서 넘어올 때 미리 고른 직무, ?aiJobId= 이미 받은 제안,
  * ?competencyId=·competencyName= 경험 공백(S-22)에서 고른 역량(안내 문구로만 쓴다. 제안 요청에는 직무만 간다).
- * 제안을 받으면 주소에 aiJobId 를 남겨서, 새로고침해도 AI 를 다시 부르지 않고 같은 제안을 읽는다.
+ * 서버가 작업을 접수하면 바로 주소에 aiJobId 를 남겨서, 기다리는 중에 새로고침해도 AI 를 다시 부르지 않고
+ * 같은 작업을 GET 으로 읽어 이어서 기다린다(끝났으면 같은 제안을 읽는다). 없는(404)·다른 기능의 작업이면 aiJobId 를 지우고 처음 상태로 돌아간다.
  */
 export function useExperimentProposals() {
   const route = useRoute()
@@ -28,9 +35,7 @@ export function useExperimentProposals() {
   const jobRoleId = computed(() =>
     /^\d+$/.test(one(route.query.jobRoleId)) ? one(route.query.jobRoleId) : '',
   )
-  const aiJobId = computed(() =>
-    /^\d+$/.test(one(route.query.aiJobId)) ? one(route.query.aiJobId) : '',
-  )
+  const aiJobId = computed(() => aiJobIdFromQuery(route.query.aiJobId))
 
   const competencyHint = computed(() => readCompetencyHint(route.query))
 
@@ -116,7 +121,41 @@ export function useExperimentProposals() {
     proposalsLoading.value = false
   }
 
-  // 주소에 aiJobId 가 있고 지금 이 화면이 요청한 작업이 아니면(새로고침·링크로 들어옴) 그 제안을 읽는다.
+  // 주소의 작업을 이어 연다. 끝난 작업이면 결과를 받자마자 아래 status 감시가 제안 목록을 읽는다.
+  // 없거나(404) 이 화면의 작업이 아니면 aiJobId 를 지우고 처음 상태로 돌아간다. 그 밖의 오류는 목록 오류로 보여 다시 시도할 수 있게 한다.
+  let openSeq = 0
+  async function openSaved(value: string) {
+    const seq = ++openSeq
+    ai.discard()
+    clearProposals()
+    try {
+      const payload = jobRoleId.value ? { jobRoleId: Number(jobRoleId.value) } : {}
+      const opened = await ai.open(
+        Number(value),
+        'EXPERIMENT',
+        payload,
+        (job) => job.feature === 'EXPERIMENT',
+      )
+      if (seq !== openSeq) return
+      if (!opened) dropAiJobId()
+    } catch (e) {
+      if (seq !== openSeq) return
+      const err = toApiError(e)
+      if (err.status === 403) {
+        router.push('/')
+        return
+      }
+      if (err.status === 404) dropAiJobId()
+      else proposalsError.value = err
+    }
+  }
+
+  function dropAiJobId() {
+    if (route.name !== 'ExperimentProposal') return
+    router.replace({ name: 'ExperimentProposal', query: queryWithoutAiJobId(route.query) })
+  }
+
+  // 주소에 aiJobId 가 있고 지금 이 화면이 요청한 작업이 아니면(새로고침·링크·알림으로 들어옴) 그 작업을 읽는다.
   watch(
     aiJobId,
     (value) => {
@@ -125,11 +164,20 @@ export function useExperimentProposals() {
         if (!['pending', 'running'].includes(ai.status.value)) clearProposals()
         return
       }
-      if (String(ai.jobId.value) === value) return
-      ai.discard()
-      loadProposals(value)
+      if (!shouldOpenAiJob(value, ai.jobId.value)) return
+      openSaved(value)
     },
     { immediate: true },
+  )
+
+  // 서버가 작업을 접수하면 주소에 id 를 남긴다(기다리는 중 새로고침해도 같은 작업을 이어 간다).
+  watch(
+    () => ai.jobId.value,
+    (id) => {
+      if (route.name !== 'ExperimentProposal') return
+      const next = queryWithAiJobId(route.query, id)
+      if (next) router.replace({ name: 'ExperimentProposal', query: next })
+    },
   )
 
   // --- AI 요청 ---
@@ -143,14 +191,12 @@ export function useExperimentProposals() {
     ai.start('EXPERIMENT', { jobRoleId: Number(jobRoleId.value) })
   }
 
-  // 작업이 끝나면 제안을 읽고, 주소에 작업 id 를 남긴다.
+  // 작업이 끝나면 제안을 읽는다(주소의 작업 id 는 접수 때 이미 남겼다).
   watch(
     () => ai.status.value,
     (status) => {
       if (status !== 'succeeded' || ai.jobId.value === null) return
-      const id = String(ai.jobId.value)
-      router.replace({ name: 'ExperimentProposal', query: { ...route.query, aiJobId: id } })
-      loadProposals(id)
+      loadProposals(String(ai.jobId.value))
     },
   )
 
@@ -192,6 +238,7 @@ export function useExperimentProposals() {
     availableMinutes,
     onRoleChange,
     loadProposals,
+    openSaved,
     requestProposals,
     onAccepted,
   }
