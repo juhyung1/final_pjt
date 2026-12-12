@@ -84,6 +84,9 @@ public interface AiJobMapper {
 	/** 마지막 호출 기록의 실패 코드. FAILED 응답의 error.code 로 쓴다. */
 	Optional<String> findLastError(long jobId);
 
+	/** FAILED 작업이 서버·연결 오류로만 끝나 하루 한도에서 빠져 있으면 true. countJobsSince 와 같은 조건이다. */
+	boolean isQuotaExemptFailure(@Param("jobId") long jobId, @Param("exemptCodes") List<String> exemptCodes);
+
 	Optional<ProfileRow> findProfile(long userId);
 
 	/**
