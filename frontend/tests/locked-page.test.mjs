@@ -61,3 +61,13 @@ test('회원 전용(meta.auth) 라우트 이름마다 잠금 문구가 있다', 
     assert.notEqual(lockedPageInfo(n).title, '회원 전용 화면', n)
   }
 })
+
+test('가입 완료 경로(프로필 저장·건너뛰기·자동 로그인 실패)가 redirect 를 이어 받는다', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(
+    new URL('../src/features/account/composables/useSignup.ts', import.meta.url),
+    'utf8',
+  )
+  assert.match(src, /safeRedirect\(route\.query\.redirect\)/)
+  assert.doesNotMatch(src, /router\.replace\('\/'\)/)
+})

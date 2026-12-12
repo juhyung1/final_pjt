@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { isViewTransitioning } from '@/composables/useViewTransition'
 import { signalRouteReady } from '@/router/scrollBehavior'
@@ -46,6 +46,14 @@ function onRouteEntered() {
   signalRouteReady()
   focusPageHeading()
 }
+// 잠금 화면은 Transition 밖이라 after-enter 가 불리지 않는다. 잠금 화면이 보이거나 잠긴 채 다른 주소로 바뀌면 같은 처리를 직접 한다.
+watch(
+  () => [isLocked.value, route.fullPath] as const,
+  ([locked]) => {
+    if (locked) onRouteEntered()
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
