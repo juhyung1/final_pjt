@@ -22,7 +22,7 @@ const hint = computed(() => RETRY_INTENT_LEVELS.find((l) => l.value === model.va
   <fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" :disabled="disabled">
     <legend class="float-left mb-2 flex items-center gap-1.5 p-0">
       <span class="text-label font-semibold text-ink">{{ label }}</span>
-      <span class="text-xs font-normal text-ink-muted">1 전혀 · 5 무척</span>
+      <span class="text-xs font-normal text-ink-muted">1 전혀 · 5 매우</span>
     </legend>
     <div class="flex clear-left flex-wrap items-center gap-2">
       <label v-for="level in RETRY_INTENT_LEVELS" :key="level.value" class="relative inline-flex">
