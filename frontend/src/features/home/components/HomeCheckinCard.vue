@@ -47,7 +47,7 @@ defineProps<Props>()
         </span>
       </li>
     </ul>
-    <p class="text-micro text-line-card">경험 날짜 기준으로 표시돼요</p>
+    <p class="text-micro text-line-card">체크인을 남긴 날 기준으로 표시돼요</p>
     <div v-if="streak > 0">
       <BaseChip tone="success" shape="pill">연속 {{ streak }}일째 기록 중</BaseChip>
     </div>
