@@ -128,5 +128,6 @@
 - [OWNERSHIP 색인 누락 (Codex P1)](troubleshooting/2026-12-12-OWNERSHIP-색인-누락.md)
 - [자소서 첨삭 v2 머지 충돌](troubleshooting/2026-12-12-자소서-첨삭-v2-머지-충돌.md)
 - [푸터 정적 페이지와 수집 항목 (QA, D-7·D-11)](changes/2026-12-12-푸터-정적-페이지와-수집-항목.md)
+- [AI 역량 추천 태그 없이 받기 (QA2, 팀 결정 10번)](changes/2026-12-12-AI-역량-추천-태그-없이-받기.md)
 - [수집 항목 댓글 보존 표기 (PR #554)](troubleshooting/2026-12-12-수집-항목-댓글-보존-표기.md)
 - [/api/health 응답에 배포 커밋 표시 (QA B-10)](changes/2026-12-12-health-응답에-커밋-표시.md)
