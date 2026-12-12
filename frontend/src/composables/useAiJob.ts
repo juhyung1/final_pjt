@@ -195,6 +195,8 @@ export function useAiJob<TResult = unknown>() {
     if (!lastRequest) return
     stoppedWaiting.value = stoppedWaitingAfter('retry', status.value)
     stoppedJobId = null
+    // 새 시도는 아직 끝나지 않았다. 지난 시도의 완료 시각을 남기면 이번 시도가 통신 오류로 멈춘 실패를 서버 실패로 잘못 본다.
+    finishedAt.value = null
     // 접수 응답을 못 받았으면(jobId 없음) 같은 Idempotency-Key로 다시 보낸다.
     // 서버가 이미 접수했다면 첫 작업을 그대로 돌려주므로 AI 작업이 두 번 생기지 않는다.
     if (jobId.value === null) {

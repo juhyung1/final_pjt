@@ -118,6 +118,15 @@ test('공고 도우미도 주소의 작업을 읽는 중에는 busy 로 보고 �
   assert.doesNotMatch(retro, /opening/)
 })
 
+test('역량 추천은 서버가 끝냈다고 알려 준 실패에서만 주소의 작업 id 를 지운다(폴링 통신 오류는 남긴다)', () => {
+  const skill = src('features/experience/composables/useAiCompetencySuggestions.ts')
+  assert.match(skill, /status === 'failed' && job\.finishedAt\.value !== null/)
+  assert.doesNotMatch(skill, /status === 'succeeded' \|\| status === 'failed'\) dropAiJobId/)
+  // 다시 시도는 지난 시도의 완료 시각을 비운다(이번 시도의 통신 오류를 서버 실패로 보지 않게)
+  const ai = src('composables/useAiJob.ts')
+  assert.match(ai, /async function retry\(\) \{[\s\S]*?finishedAt\.value = null[\s\S]*?status\.value = 'pending'/)
+})
+
 test('공유 AI 대기 화면(AiStatus)과 브리핑 카드는 건드리지 않았다', () => {
   assert.doesNotMatch(src('components/ai/AiStatus.vue'), /aiJobQuery/)
   assert.doesNotMatch(src('components/analysis/BriefingCard.vue'), /aiJobQuery/)

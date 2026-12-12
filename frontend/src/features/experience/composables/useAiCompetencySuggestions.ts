@@ -102,9 +102,12 @@ export function useAiCompetencySuggestions(
   }
 
   // 작업이 끝나면 추천을 읽는다. 작업 실패·시간 초과는 job.status 와 job.error 로 화면이 보여 준다.
+  // 주소의 id 는 서버가 끝났다고 알려 준 경우(finishedAt 이 있음)에만 지운다. 폴링이 통신 오류·5xx 로 멈춘 실패는
+  // 작업이 서버에서 아직 돌 수 있어 남긴다(새로고침하면 같은 작업을 이어 읽는다) (Codex PR #566).
   watch(job.status, (status) => {
     if (status === 'succeeded') load(job.jobId.value)
-    if (status === 'succeeded' || status === 'failed') dropAiJobId(job.jobId.value)
+    if (status === 'succeeded' || (status === 'failed' && job.finishedAt.value !== null))
+      dropAiJobId(job.jobId.value)
   })
 
   // 서버가 작업을 접수하면 주소에 id 를 남긴다(기다리는 중 새로고침해도 같은 작업을 이어 간다).
