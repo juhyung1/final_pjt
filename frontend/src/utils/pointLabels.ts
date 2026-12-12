@@ -1,0 +1,45 @@
+import type { TimelinePoint } from '@/types/analysis'
+
+// S-16 같은 날 분석 구분·최신 표시. Vue·API 에 기대지 않는 순수 함수다.
+
+/** 'YYYY-MM-DD…' → 'MM/DD'. 형식이 틀리면 빈 문자열. */
+const shortDate = (text: string | null | undefined): string =>
+  typeof text === 'string' && text.length >= 10 ? text.slice(5, 10).replace('-', '/') : ''
+
+export interface PointLabel {
+  /** 같은 날 분석이 여럿일 때 그 안의 순서(1부터). 하나뿐이면 0. */
+  order: number
+  /** 그래프 눈금용 짧은 글: "12/12" 또는 같은 날이면 "12/12 (2)". */
+  tick: string
+  /** 표용 글: "12/12" 또는 같은 날이면 "12/12 분석 2". */
+  text: string
+  /** 가장 새 분석(점 목록의 마지막) 하나만 true. */
+  latest: boolean
+}
+
+/**
+ * 점마다 같은 날 구분 글과 "최신" 여부를 만든다. points 는 이미 오래된 순(buildTimeline 정렬)이라
+ * 같은 날 안의 순서는 그대로 만든 시각 → id 순서다. 점수·정렬은 건드리지 않는다.
+ */
+export function buildPointLabels(
+  points: Pick<TimelinePoint, 'analysisId' | 'periodEnd'>[],
+): Map<number, PointLabel> {
+  const dayOf = (p: Pick<TimelinePoint, 'periodEnd'>) => shortDate(p.periodEnd)
+  const total = new Map<string, number>()
+  for (const p of points) total.set(dayOf(p), (total.get(dayOf(p)) ?? 0) + 1)
+  const seen = new Map<string, number>()
+  const labels = new Map<number, PointLabel>()
+  points.forEach((p, index) => {
+    const day = dayOf(p)
+    const order = (seen.get(day) ?? 0) + 1
+    seen.set(day, order)
+    const multi = (total.get(day) ?? 0) > 1
+    labels.set(p.analysisId, {
+      order: multi ? order : 0,
+      tick: multi ? `${day} (${order})` : day,
+      text: multi ? `${day} 분석 ${order}` : day,
+      latest: index === points.length - 1,
+    })
+  })
+  return labels
+}
