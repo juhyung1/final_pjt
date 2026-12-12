@@ -28,19 +28,25 @@ public class ExperienceService {
     public record TagInput(@NotNull @Positive Long competencyId, @NotNull @Min(1) @Max(2) Integer level) {}
     public record Request(@NotNull LocalDate doneDate, @NotBlank String type, @NotBlank String task,
             @Size(max = 2048) String outputLink, @NotNull List<@NotNull @Valid TagInput> competencies,
-            @Size(max = 100) String title) {
-        public Request(LocalDate doneDate, String type, String task, String outputLink, List<TagInput> competencies) {
-            this(doneDate, type, task, outputLink, competencies, null);
+            @Size(max = 100) String title, LocalDate endDate, Boolean ongoing) {
+        public Request(LocalDate doneDate, String type, String task, String outputLink, List<TagInput> competencies, String title) {
+            this(doneDate, type, task, outputLink, competencies, title, null, null);
         }
+        public Request(LocalDate doneDate, String type, String task, String outputLink, List<TagInput> competencies) {
+            this(doneDate, type, task, outputLink, competencies, null, null, null);
+        }
+        boolean isOngoing() { return Boolean.TRUE.equals(ongoing); }
     }
     public record Tag(long competencyId, String name, int level) {}
     public record Checkin(long id, Long jobRoleId, String reason, Integer retryIntent, Integer immersion,
             String difficulty, LocalDate doneDate) {}
-    public record Experience(long id, LocalDate doneDate, String type, String task, String outputLink, String title,
+    /** doneDate 는 시작일이다(분석·체크인·챌린지가 이 날짜를 쓴다). endDate 가 null 이면 하루짜리이거나 ongoing(진행 중)이다. */
+    public record Experience(long id, LocalDate doneDate, LocalDate endDate, boolean ongoing, String type, String task, String outputLink, String title,
             int revision, LocalDateTime createdAt, LocalDateTime updatedAt, List<Tag> competencies, List<Checkin> checkins) {}
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
-    private static final Set<String> TYPES = Set.of("CLASS", "ASSIGNMENT", "PROJECT", "SELF");
+    private static final Set<String> TYPES = Set.of("CLASS", "ASSIGNMENT", "PROJECT", "SELF",
+            "INTERN", "ACTIVITY", "CONTEST", "CERT", "PARTTIME", "OTHER");
     private final JdbcTemplate db;
     private final AnalysisInputLock inputLock;
     private final ChallengeMapper challengeMapper;
@@ -55,10 +61,11 @@ public class ExperienceService {
         var key = new GeneratedKeyHolder();
         db.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO experience (user_id, done_date, type, task, output_link, title) VALUES (?, ?, ?, ?, ?, ?)", new String[] { "id" });
-            ps.setLong(1, userId); ps.setObject(2, request.doneDate()); ps.setString(3, request.type());
-            ps.setString(4, request.task()); ps.setString(5, request.outputLink());
-            ps.setString(6, normalizeTitle(request.title())); return ps;
+                    "INSERT INTO experience (user_id, done_date, end_date, ongoing, type, task, output_link, title) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", new String[] { "id" });
+            ps.setLong(1, userId); ps.setObject(2, request.doneDate()); ps.setObject(3, request.endDate());
+            ps.setBoolean(4, request.isOngoing()); ps.setString(5, request.type());
+            ps.setString(6, request.task()); ps.setString(7, request.outputLink());
+            ps.setString(8, normalizeTitle(request.title())); return ps;
         }, key);
         long id = key.getKey().longValue();
         saveTags(id, request.competencies());
@@ -68,15 +75,15 @@ public class ExperienceService {
 
     @Transactional(readOnly = true)
     public Experience get(long userId, long id) {
-        List<Experience> rows = db.query("SELECT id, done_date, type, task, output_link, revision, created_at, updated_at, title FROM experience WHERE id = ? AND user_id = ?",
-                (rs, n) -> new Experience(rs.getLong(1), rs.getObject(2, LocalDate.class), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(9), rs.getInt(6), rs.getObject(7, LocalDateTime.class), rs.getObject(8, LocalDateTime.class), List.of(), List.of()), id, userId);
+        List<Experience> rows = db.query("SELECT id, done_date, type, task, output_link, revision, created_at, updated_at, title, end_date, ongoing FROM experience WHERE id = ? AND user_id = ?",
+                (rs, n) -> new Experience(rs.getLong(1), rs.getObject(2, LocalDate.class), rs.getObject(10, LocalDate.class), rs.getBoolean(11), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(9), rs.getInt(6), rs.getObject(7, LocalDateTime.class), rs.getObject(8, LocalDateTime.class), List.of(), List.of()), id, userId);
         if (rows.isEmpty()) throw notFound();
         Experience e = rows.getFirst();
         List<Tag> tags = db.query("SELECT c.id, c.display_name, ec.level FROM experience_competency ec JOIN competency c ON c.id = ec.competency_id WHERE ec.experience_id = ? ORDER BY c.id",
                 (rs, n) -> new Tag(rs.getLong(1), rs.getString(2), rs.getInt(3)), id);
         List<Checkin> checkins = db.query("SELECT id, job_role_id, reason, retry_intent, immersion, difficulty, done_date FROM checkin WHERE experience_id = ? AND user_id = ? ORDER BY done_date, id",
                 (rs, n) -> new Checkin(rs.getLong(1), rs.getObject(2, Long.class), rs.getString(3), rs.getObject(4, Integer.class), rs.getObject(5, Integer.class), rs.getString(6), rs.getObject(7, LocalDate.class)), id, userId);
-        return new Experience(e.id(), e.doneDate(), e.type(), e.task(), e.outputLink(), e.title(), e.revision(), e.createdAt(), e.updatedAt(), tags, checkins);
+        return new Experience(e.id(), e.doneDate(), e.endDate(), e.ongoing(), e.type(), e.task(), e.outputLink(), e.title(), e.revision(), e.createdAt(), e.updatedAt(), tags, checkins);
     }
 
     @Transactional(readOnly = true)
@@ -103,8 +110,8 @@ public class ExperienceService {
     public Experience update(long userId, long id, Request request) {
         inputLock.lock(userId);
         LocalDate oldDate = lockOwned(userId, id); validate(request);
-        db.update("UPDATE experience SET done_date = ?, type = ?, task = ?, output_link = ?, title = CASE WHEN ? IS NULL THEN title ELSE ? END, revision = revision + 1 WHERE id = ? AND user_id = ?",
-                request.doneDate(), request.type(), request.task(), request.outputLink(), request.title(), normalizeTitle(request.title()), id, userId);
+        db.update("UPDATE experience SET done_date = ?, end_date = ?, ongoing = ?, type = ?, task = ?, output_link = ?, title = CASE WHEN ? IS NULL THEN title ELSE ? END, revision = revision + 1 WHERE id = ? AND user_id = ?",
+                request.doneDate(), request.endDate(), request.isOngoing(), request.type(), request.task(), request.outputLink(), request.title(), normalizeTitle(request.title()), id, userId);
         db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);
         saveTags(id, request.competencies());
         markStale(userId, oldDate);
@@ -168,6 +175,8 @@ public class ExperienceService {
     }
     private void validate(Request request) {
         if (!TYPES.contains(request.type())) throw bad("VALIDATION_FAILED", "경험 종류를 확인해 주세요.");
+        if (request.endDate() != null && request.isOngoing()) throw bad("VALIDATION_FAILED", "진행 중인 경험에는 종료일을 넣을 수 없어요.");
+        if (request.endDate() != null && request.endDate().isBefore(request.doneDate())) throw bad("INVALID_PERIOD", "종료일이 시작일보다 빠를 수 없어요.");
         if (request.outputLink() != null && !request.outputLink().isBlank()) {
             try {
                 URI uri = URI.create(request.outputLink());

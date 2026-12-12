@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { experienceTitle } from '@/utils/experienceTitle'
 import { formatMonthDay } from '@/utils/formatDate'
+import { formatPeriod } from '@/utils/experiencePeriod'
 import CompetencyTagList from '@/components/record/CompetencyTagList.vue'
 import ExperienceTypeBadge from '@/components/record/ExperienceTypeBadge.vue'
 import type { Experience } from '@/types/experience'
@@ -16,6 +17,11 @@ const { item } = defineProps<Props>()
 
 // 마우스를 올리거나 초점이 들어오면 상세 화면 코드를 미리 받아 둔다
 const { prefetch } = useRoutePrefetch()
+// 기간이 있으면 시작일 아래에 "~ 12/05" 또는 "~ 진행 중"을 덧붙인다(전체 기간은 마우스를 올리면 title 로 보인다).
+const endLabel = computed(() => {
+  if (item.ongoing) return '~ 진행 중'
+  return item.endDate && item.endDate !== item.doneDate ? `~ ${formatMonthDay(item.endDate)}` : ''
+})
 const detailTo = computed(() => ({ name: 'ExperienceDetail', params: { id: item.id } }))
 </script>
 
@@ -26,11 +32,12 @@ const detailTo = computed(() => ({ name: 'ExperienceDetail', params: { id: item.
     @focusin="prefetch(detailTo)"
   >
     <time
-      class="w-14 shrink-0 text-center text-body-md font-bold text-primary-800"
+      class="w-16 shrink-0 text-center text-body-md font-bold text-primary-800"
       :datetime="item.doneDate"
-      :title="item.doneDate"
+      :title="formatPeriod(item)"
     >
       {{ formatMonthDay(item.doneDate) }}
+      <span v-if="endLabel" class="block text-xs font-medium text-ink-muted">{{ endLabel }}</span>
     </time>
     <div class="flex min-w-0 flex-1 flex-col gap-1.5">
       <div class="flex min-w-0 items-center gap-2">
