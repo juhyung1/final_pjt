@@ -104,7 +104,9 @@ function normalizeComment(item: RawComment): PostComment {
   }
 }
 
-/** GET /posts?boardType=&jobRoleId=&keyword=&page=&size= — 최신순 페이지 */
+export { NO_ROLE_LABEL, NO_ROLE_QUERY } from '@/utils/postRole'
+
+/** GET /posts?boardType=&jobRoleId=&noJobRole=&keyword=&page=&size= — 최신순 페이지 */
 export async function listPosts(params: PostListParams): Promise<PageResponse<PostItem>> {
   const { data } = await http.get<PageResponse<RawPostItem>>('/posts', {
     params: cleanParams(params),
@@ -138,8 +140,6 @@ export function toPostPayload(form: PostForm): PostPayload {
 export function validatePost(form: PostForm): PostFormErrors {
   const errors: PostFormErrors = {}
   if (!isBoardType(form.boardType)) errors.boardType = '게시판을 골라 주세요.'
-  if (form.boardType === 'REVIEW' && !form.jobRoleId)
-    errors.jobRoleId = '실험 후기는 직무를 골라야 해요.'
   const title = form.title.trim()
   if (!title) errors.title = '제목을 적어 주세요.'
   else if (title.length > TITLE_MAX) errors.title = `제목은 ${TITLE_MAX}자까지 쓸 수 있어요.`
