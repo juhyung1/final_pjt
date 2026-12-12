@@ -4,6 +4,7 @@ import { communityRoutes } from './communityRoutes'
 import { coverLetterRoutes } from './coverLetterRoutes'
 import { scheduleRoutes } from './scheduleRoutes'
 import { githubRoutes } from './githubRoutes'
+import { FOOTER_PAGES } from '@/views/legal/footerPages'
 import { armRouteReady, scrollBehavior } from './scrollBehavior'
 import { safeRedirect } from '@/utils/redirect'
 import { finishRouteRender, startViewTransitionFor } from '@/composables/useViewTransition'
@@ -173,6 +174,13 @@ const routes: RouteRecordRaw[] = [
   },
   // 커뮤니티·챌린지 경로는 communityRoutes.ts 에 모았다 (경로 규칙을 노드 테스트로 확인하려고)
   ...communityRoutes,
+  // 하단 링크 정적 안내(공개). 본문은 views/legal/footerPages.ts 에서 채운다.
+  ...FOOTER_PAGES.map((page): RouteRecordRaw => ({
+    path: page.path,
+    name: page.routeName,
+    component: () => import('@/views/legal/FooterPageView.vue'),
+    meta: { footerPage: page.key },
+  })),
   {
     path: '/team',
     name: 'Team',
