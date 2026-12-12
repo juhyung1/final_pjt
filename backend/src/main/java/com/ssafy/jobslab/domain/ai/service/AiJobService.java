@@ -1,6 +1,7 @@
 package com.ssafy.jobslab.domain.ai.service;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
@@ -24,6 +25,7 @@ import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ExtractPostingRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobInsert;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobResponse;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobRow;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.QuotaResponse;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RetroExperimentRow;
 import com.ssafy.jobslab.domain.ai.mapper.AiJobMapper;
 import com.ssafy.jobslab.domain.analysis.dto.AnalysisResponse;
@@ -421,8 +423,7 @@ public class AiJobService {
 
 	/** 오늘 작업 수가 한도에 닿았으면 429 를 준다. lockQuotaOwner 뒤에 부른다. */
 	private void ensureUnderDailyLimit(long userId) {
-		long today = aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay(),
-				QUOTA_EXEMPT_ERROR_CODES);
+		long today = countToday(userId);
 		if (today >= properties.dailyLimit()) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMITED",
 					rateLimitMessage(properties.dailyLimit()));
@@ -438,6 +439,19 @@ public class AiJobService {
 		if (job.createdAt() == null || job.createdAt().isBefore(LocalDate.now(SEOUL).atStartOfDay()))
 			return false;
 		return aiJobMapper.isQuotaExemptFailure(job.id(), QUOTA_EXEMPT_ERROR_CODES);
+	}
+
+	/** 오늘(한국 시간 0시부터) 하루 한도에 세는 작업 수. 한도 검사와 남은 횟수 조회가 같은 규칙을 쓰도록 한 곳에 둔다. */
+	private long countToday(long userId) {
+		return aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay(), QUOTA_EXEMPT_ERROR_CODES);
+	}
+
+	/** 오늘 남은 AI 횟수(읽기 전용, AI 를 부르지 않는다). 세는 규칙은 한도 검사와 같다. */
+	public QuotaResponse quota(long userId) {
+		int limit = properties.dailyLimit();
+		long used = countToday(userId);
+		OffsetDateTime resetsAt = LocalDate.now(SEOUL).plusDays(1).atStartOfDay(SEOUL).toOffsetDateTime();
+		return new QuotaResponse(limit, used, Math.max(limit - used, 0), resetsAt);
 	}
 
 	/**

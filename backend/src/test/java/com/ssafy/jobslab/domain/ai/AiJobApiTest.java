@@ -572,6 +572,70 @@ class AiJobApiTest {
 		sqlSession.clearCache();
 	}
 
+	// ---- 오늘 남은 AI 횟수 (QA D-21) ----
+
+	@Test
+	void 사용한_작업이_없으면_used_0_remaining_20() throws Exception {
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.limit").value(20)).andExpect(jsonPath("$.used").value(0))
+				.andExpect(jsonPath("$.remaining").value(20))
+				.andExpect(jsonPath("$.resetsAt").value(
+						java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).plusDays(1) + "T00:00:00+09:00"));
+	}
+
+	@Test
+	void 성공_3_서버_오류_실패_2_근거_실패_1이면_used_4() throws Exception {
+		seedSucceeded(3);
+		seedFailed("server-1", "AI_UNAVAILABLE");
+		seedFailed("server-2", "AI_BUSY");
+		seedFailed("bad-1", "AI_INVALID_OUTPUT");
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.used").value(4))
+				.andExpect(jsonPath("$.remaining").value(16));
+	}
+
+	@Test
+	void 한도를_넘게_쌓여도_remaining은_0이다() throws Exception {
+		seedSucceeded(23);
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.used").value(23))
+				.andExpect(jsonPath("$.remaining").value(0));
+	}
+
+	@Test
+	void 남의_작업과_EXTRACT는_세지_않는다() throws Exception {
+		long other = jdbc.queryForObject("SELECT id FROM users WHERE login_id = 'other'", Long.class);
+		for (int i = 0; i < 5; i++) {
+			jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key)"
+					+ " VALUES (?, ?, 'BRIEFING', 'SUCCEEDED', ?)", other, snapshotId, "other-" + i);
+		}
+		for (int i = 0; i < 3; i++) {
+			jdbc.update("INSERT INTO ai_job (owner_id, feature, status, idempotency_key)"
+					+ " VALUES (?, 'EXTRACT', 'SUCCEEDED', ?)", tester, "extract-" + i);
+		}
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.used").value(0))
+				.andExpect(jsonPath("$.remaining").value(20));
+	}
+
+	@Test
+	void quota의_remaining과_실제_429가_일치한다() throws Exception {
+		seedSucceeded(19);
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.remaining").value(1));
+		answer(good());
+		requestBriefing("k1").andExpect(status().isAccepted()); // remaining 1 이면 통과
+		sqlSession.clearCache();
+
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.remaining").value(0));
+		requestBriefing("k2").andExpect(status().isTooManyRequests()); // remaining 0 이면 429
+	}
+
+	void seedFailed(String key, String errorCode) {
+		jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key)"
+				+ " VALUES (?, ?, 'BRIEFING', 'FAILED', ?)", tester, snapshotId, key);
+		long jobId = jdbc.queryForObject("SELECT id FROM ai_job WHERE idempotency_key = ?", Long.class, key);
+		jdbc.update("INSERT INTO ai_call_log(ai_job_id, validation_error) VALUES (?, ?)", jobId, errorCode);
+		sqlSession.clearCache();
+	}
+
 	// ---- 도우미 ----
 
 	void answer(String content) {
