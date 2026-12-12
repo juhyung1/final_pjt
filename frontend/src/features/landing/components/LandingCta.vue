@@ -22,7 +22,7 @@ const reveal = useRevealOnce(root)
     </div>
     <footer class="mt-8 flex flex-wrap items-start justify-between gap-6 border-t border-line pt-8">
       <div class="flex flex-col gap-4">
-        <img :src="logo" alt="fitroute" class="w-fit" />
+        <img :src="logo" alt="Fitroute" class="w-fit" />
         <p class="text-label text-ink-soft">경험을 기록하고 직무를 실험하는 탐색 서비스</p>
       </div>
       <nav class="flex gap-4" aria-label="바로가기">

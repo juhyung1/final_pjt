@@ -28,7 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
  * JL11 팀·공유 (WD-01). 모두 회원 전용(SecurityConfig 의 /api/** authenticated)이라 SecurityConfig 변경은 없다.
- * 팀원이 아닌 사람에게는 팀 정보가 없다(NOT_IN_TEAM). 공유된 경험을 읽는 권한은 TeamService·FeedbackService 가 정한다.
+ * 팀원이 아닌 사람에게는 팀 정보가 없다(GET /api/teams/me 는 200 빈 본문, 나머지는 404 NOT_IN_TEAM). 공유된 경험을 읽는 권한은 TeamService·FeedbackService 가 정한다.
  */
 @Tag(name = "팀")
 @RestController
@@ -54,7 +54,7 @@ public class TeamController {
 		return service.join(currentUser.requireId(auth), request.inviteCode());
 	}
 
-	@Operation(summary = "내 팀", description = "팀 이름·초대 코드·팀원 닉네임. 팀이 없으면 404 NOT_IN_TEAM (화면이 팀 만들기·합류를 보인다).")
+	@Operation(summary = "내 팀", description = "팀 이름·초대 코드·팀원 닉네임. 팀이 없으면 200 과 빈 본문(JSON 이 아니다)이다 (화면이 팀 만들기·합류를 보인다). 이 API 만 그렇고 공유·공유 목록 등 다른 팀 API 는 팀이 없으면 404 NOT_IN_TEAM 이다.")
 	@GetMapping("/api/teams/me")
 	public TeamResponse me(Authentication auth) {
 		return service.me(currentUser.requireId(auth));
