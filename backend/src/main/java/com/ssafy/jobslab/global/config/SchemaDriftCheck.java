@@ -36,6 +36,9 @@ public class SchemaDriftCheck implements ApplicationRunner {
 
 	private static final Logger log = LoggerFactory.getLogger(SchemaDriftCheck.class);
 	static final String HINT = "재생성: docker compose down -v 또는 해당 migration SQL 실행";
+	// 운영(schema_migrations 있음)에서는 볼륨을 지우라고 안내하지 않는다(DB가 사라진다).
+	static final String PROD_HINT = "운영 DB는 볼륨을 지우지 말고 배포 migrate.sh 또는 해당 migration SQL 실행/백업 복구";
+	private static final Set<String> CONSTRAINTS = Set.of("primary", "foreign", "unique", "key", "index", "constraint", "check", "fulltext", "spatial");
 
 	private static final Pattern CREATE = Pattern.compile("CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?`?(\\w+)`?", Pattern.CASE_INSENSITIVE);
 	private static final Pattern ALTER = Pattern.compile("ALTER\\s+TABLE\\s+`?(\\w+)`?", Pattern.CASE_INSENSITIVE);
@@ -92,7 +95,8 @@ public class SchemaDriftCheck implements ApplicationRunner {
 			for (String c : cols) if (!have.contains(c)) missing.add("칸 " + table + "." + c);
 		});
 		if (!missing.isEmpty()) {
-			log.warn("DB 스키마가 코드보다 뒤처져 있다. 없는 항목: {}. {}", String.join(", ", missing), HINT);
+			log.warn("DB 스키마가 코드보다 뒤처져 있다. 없는 항목: {}. {}", String.join(", ", missing),
+					actual.containsKey("schema_migrations") ? PROD_HINT : HINT);
 		}
 
 		if (actual.containsKey("schema_migrations")) {
@@ -103,7 +107,7 @@ public class SchemaDriftCheck implements ApplicationRunner {
 				if (!recorded.contains(name)) unrecorded.add(name);
 			}
 			if (!unrecorded.isEmpty()) {
-				log.warn("schema_migrations 에 기록되지 않은 migration 파일: {}. {}", String.join(", ", unrecorded), HINT);
+				log.warn("schema_migrations 에 기록되지 않은 migration 파일: {}. {}", String.join(", ", unrecorded), PROD_HINT);
 			}
 		}
 	}
@@ -113,7 +117,8 @@ public class SchemaDriftCheck implements ApplicationRunner {
 		for (String stmt : cleaned.split(";")) {
 			Matcher c = CREATE.matcher(stmt);
 			if (c.find()) {
-				expected.computeIfAbsent(c.group(1).toLowerCase(Locale.ROOT), k -> new HashSet<>());
+				Set<String> cols = expected.computeIfAbsent(c.group(1).toLowerCase(Locale.ROOT), k -> new HashSet<>());
+				cols.addAll(createColumns(stmt.substring(c.end())));
 				continue;
 			}
 			Matcher d = DROP_TABLE.matcher(stmt);
@@ -132,5 +137,28 @@ public class SchemaDriftCheck implements ApplicationRunner {
 				if (cols != null) cols.remove(drop.group(1).toLowerCase(Locale.ROOT));
 			}
 		}
+	}
+
+	/** CREATE TABLE 괄호 안에서 최상위 쉼표로 나눠 제약이 아닌 항목의 첫 단어를 칸 이름으로 본다. */
+	static Set<String> createColumns(String rest) {
+		Set<String> cols = new HashSet<>();
+		int start = rest.indexOf('(');
+		if (start < 0) return cols;
+		int depth = 0;
+		StringBuilder cur = new StringBuilder();
+		List<String> parts = new ArrayList<>();
+		for (int i = start; i < rest.length(); i++) {
+			char ch = rest.charAt(i);
+			if (ch == '(') { if (depth++ == 0) continue; }
+			else if (ch == ')') { if (--depth == 0) break; }
+			else if (ch == ',' && depth == 1) { parts.add(cur.toString()); cur.setLength(0); continue; }
+			cur.append(ch);
+		}
+		parts.add(cur.toString());
+		for (String part : parts) {
+			Matcher m = Pattern.compile("^\\s*`?(\\w+)`?").matcher(part);
+			if (m.find() && !CONSTRAINTS.contains(m.group(1).toLowerCase(Locale.ROOT))) cols.add(m.group(1).toLowerCase(Locale.ROOT));
+		}
+		return cols;
 	}
 }

@@ -92,4 +92,22 @@ class SchemaDriftCheckTest {
 		new SchemaDriftCheck(db, true, dir.resolve("none").toString()).run(null);
 		assertThat(logs.list).isEmpty();
 	}
+
+	@Test
+	void CREATE_TABLE에_선언된_칸도_검사한다() throws Exception {
+		Files.writeString(dir.resolve("2026-12-07-c.sql"),
+				"CREATE TABLE notification2 (id BIGINT AUTO_INCREMENT PRIMARY KEY, dedupe_key VARCHAR(100) NULL UNIQUE, amount DECIMAL(10,2), FOREIGN KEY (id) REFERENCES notification(id)) DEFAULT CHARSET=utf8mb4;");
+		db.execute("CREATE TABLE notification2 (id BIGINT PRIMARY KEY, amount DECIMAL(10,2))");
+		db.execute("ALTER TABLE notification ADD COLUMN dedupe_key VARCHAR(10)");
+		check(true).run(null);
+		assertThat(logs.list).anyMatch(e -> e.getFormattedMessage().contains("notification2.dedupe_key")
+				&& !e.getFormattedMessage().contains("notification2.amount") && !e.getFormattedMessage().contains("notification2.foreign"));
+	}
+
+	@Test
+	void 운영_schema_migrations가_있으면_볼륨_삭제를_안내하지_않는다() throws Exception {
+		db.execute("CREATE TABLE schema_migrations (filename VARCHAR(255) PRIMARY KEY)");
+		check(true).run(null);
+		assertThat(logs.list).isNotEmpty().noneMatch(e -> e.getFormattedMessage().contains("down -v"));
+	}
 }
