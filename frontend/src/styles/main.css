@@ -151,9 +151,9 @@
   --text-lg: var(--ds-font-size-lg);
   --text-lg--line-height: var(--ds-leading-body);
   --text-xl: var(--ds-font-size-xl);
-  --text-xl--line-height: var(--ds-leading-body);
+  --text-xl--line-height: var(--ds-leading-heading);
   --text-2xl: var(--ds-font-size-2xl);
-  --text-2xl--line-height: var(--ds-leading-body);
+  --text-2xl--line-height: var(--ds-leading-heading);
   --text-tab: var(--ds-font-size-tab);
   --text-tab--line-height: 1;
   --text-micro: var(--ds-font-size-micro);
@@ -163,15 +163,15 @@
   --text-body-md: var(--ds-font-size-body-md);
   --text-body-md--line-height: var(--ds-leading-body);
   --text-title-sm: var(--ds-font-size-title-sm);
-  --text-title-sm--line-height: var(--ds-leading-body);
+  --text-title-sm--line-height: var(--ds-leading-heading);
   --text-title-md: var(--ds-font-size-title-md);
-  --text-title-md--line-height: var(--ds-leading-body);
+  --text-title-md--line-height: var(--ds-leading-heading);
   --text-title-card: var(--ds-font-size-title-card);
-  --text-title-card--line-height: var(--ds-leading-body);
+  --text-title-card--line-height: var(--ds-leading-heading);
   --text-title-lg: var(--ds-font-size-title-lg);
-  --text-title-lg--line-height: var(--ds-leading-body);
+  --text-title-lg--line-height: var(--ds-leading-heading);
   --text-display: var(--ds-font-size-display);
-  --text-display--line-height: var(--ds-leading-body);
+  --text-display--line-height: var(--ds-leading-heading);
   --text-greeting: var(--ds-font-size-greeting);
   --text-greeting--line-height: 1.2;
   --text-hero: var(--ds-font-size-hero);
@@ -207,6 +207,15 @@
   --shadow-dialog: var(--ds-shadow-dialog);
   --shadow-toast: var(--ds-shadow-toast);
   --shadow-fab: var(--ds-shadow-fab);
+}
+
+/* 긴 글(설명·게시글·약관·브리핑). 줄 간격 170%, 한 줄 65ch, 문단 사이 글자 크기 2배. 표·카드 격자에는 쓰지 않는다. */
+@utility text-prose {
+  line-height: var(--ds-leading-prose);
+  max-width: var(--ds-measure-prose);
+  & + & {
+    margin-top: var(--ds-paragraph-gap);
+  }
 }
 
 /* z-index 는 tokens.css 의 --z-* 를 그대로 쓴다. Tailwind 에는 z-index 테마 영역이 없어 유틸리티로만 노출한다. */
