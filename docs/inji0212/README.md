@@ -143,6 +143,6 @@
 
 - [공개 근거 기반 AI 도우미 연결](decisions/2026-12-09-AI-도우미-공개-근거-질문.md)
 - [챗봇 프롬프트 v3와 서비스 연결](changes/2026-12-13-챗봇-프롬프트-v3와-서비스-연결.md) · [트러블슈팅](troubleshooting/2026-12-13-챗봇-연결-충돌과-프롬프트-변경.md) · [Python 평가 준비](changes/2026-12-09-챗봇-Python-평가-준비.md)
-- [챗봇 스위치 Codex P2 지적 3건 (PR #612)](troubleshooting/2026-12-14-챗봇-스위치-Codex-지적.md)
+- [챗봇 스위치 Codex P2 지적 5건 (PR #612)](troubleshooting/2026-12-14-챗봇-스위치-Codex-지적.md)
 - [공고 상세 탭 구성 (QA2 항목 9)](changes/2026-12-12-공고-상세-탭-구성.md)
 - [공고 상세 탭 Codex P2 지적 4건 (PR #575)](troubleshooting/2026-12-13-공고-상세-탭-Codex-지적.md)

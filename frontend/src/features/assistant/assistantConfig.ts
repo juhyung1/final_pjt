@@ -35,3 +35,13 @@ export function recheckOutcome(
   if (next === null || next === current) return null
   return { enabled: next, greeting: messageCount <= 1 }
 }
+
+/** 답을 기다리는 중(접수 대기·실행 중)인 AI 작업 상태 */
+export function isReplyingStatus(status: string): boolean {
+  return status === 'pending' || status === 'running'
+}
+
+/** 패널을 닫을 때 기다리기를 멈출지. 결과가 보이지 않는 채로 도착하면 완료 알림이 읽음 처리되므로 기다리는 중이면 멈춘다. */
+export function shouldStopWaitingOnClose(status: string): boolean {
+  return isReplyingStatus(status)
+}

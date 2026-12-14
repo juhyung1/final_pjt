@@ -5,7 +5,13 @@ import { useAuthStore } from '@/stores/auth'
 import { useAiJob } from '@/composables/useAiJob'
 import { assistantReply, assistantQuestion } from '../assistantResponse'
 import { createLatestSelection } from '../latestSelection'
-import { ASSISTANT_NOT_READY_NOTICE, canSendQuestion, recheckOutcome } from '../assistantConfig'
+import {
+  ASSISTANT_NOT_READY_NOTICE,
+  canSendQuestion,
+  isReplyingStatus,
+  recheckOutcome,
+  shouldStopWaitingOnClose,
+} from '../assistantConfig'
 import type { AssistantAvailability, ChatMessage } from '../types/assistant'
 
 const useAssistantStore = defineStore('assistant', () => {
@@ -14,11 +20,12 @@ const useAssistantStore = defineStore('assistant', () => {
   const isOpen = ref(false)
   const isEnabled = ref(false)
   const messages = ref<ChatMessage[]>([])
-  const isReplying = computed(() => ['pending', 'running'].includes(ai.status.value))
+  const isReplying = computed(() => isReplyingStatus(ai.status.value))
   const canAsk = computed(() => auth.isLoggedIn && isEnabled.value)
   let nextId = 1
   let lastShownJob: number | null = null
   let generation = 0
+  let recheckSeq = 0
   let reopened = false
   const selection = createLatestSelection()
 
@@ -71,9 +78,12 @@ const useAssistantStore = defineStore('assistant', () => {
    */
   async function recheckAvailability() {
     if (!auth.isLoggedIn) return
-    const current = ++generation
+    // generation 은 올리지 않는다: 올리면 이미 가던 refreshAvailability 의 결과가 버려져, 이 확인이 실패·무변화일 때 입력이 계속 막힌다.
+    // 계정 전환·새 refresh 가 끼어들었거나 더 새로운 recheck 가 있으면 이 결과는 버린다.
+    const at = generation
+    const mine = ++recheckSeq
     const enabled = await fetchEnabled()
-    if (current !== generation) return
+    if (at !== generation || mine !== recheckSeq) return
     const outcome = recheckOutcome(enabled, isEnabled.value, messages.value.length)
     if (!outcome) return
     isEnabled.value = outcome.enabled
@@ -174,6 +184,9 @@ const useAssistantStore = defineStore('assistant', () => {
     },
     close: () => {
       isOpen.value = false
+      // 답을 기다리는 중에 닫으면 기다리기를 멈춘다. 계속 폴링하면 보이지 않는 결과를 "봤다"고 서버에 알려 완료 알림이 읽음 처리된다.
+      // 작업은 서버에서 끝나고 알림으로 오며, 다시 열면 "결과 다시 보기"로 이어 읽는다.
+      if (shouldStopWaitingOnClose(ai.status.value)) ai.cancel()
     },
   }
 })

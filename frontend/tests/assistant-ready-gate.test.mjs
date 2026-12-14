@@ -4,6 +4,8 @@ import {
   ASSISTANT_READY,
   canSendQuestion,
   recheckOutcome,
+  isReplyingStatus,
+  shouldStopWaitingOnClose,
 } from '../src/features/assistant/assistantConfig.ts'
 
 test('설정을 받기 전에는 요청을 허용하지 않는다', () => {
@@ -33,4 +35,12 @@ test('바뀐 게 없거나 확인에 실패하면 현재 상태를 그대로 둔
   assert.equal(recheckOutcome(true, true, 1), null)
   assert.equal(recheckOutcome(null, true, 1), null)
   assert.equal(recheckOutcome(null, false, 1), null)
+})
+test('답을 기다리는 중에 닫으면 기다리기를 멈추고, 끝난 뒤에는 건드리지 않는다', () => {
+  for (const status of ['pending', 'running']) {
+    assert.equal(isReplyingStatus(status), true)
+    assert.equal(shouldStopWaitingOnClose(status), true)
+  }
+  for (const status of ['idle', 'succeeded', 'failed', 'timeout'])
+    assert.equal(shouldStopWaitingOnClose(status), false)
 })
