@@ -17,9 +17,21 @@
     <meta property="og:title" content="Fitroute">
     <meta property="og:description" content="내 경험으로 직무 방향을 찾아보세요.">
     <meta name="twitter:card" content="summary">
+    <!-- 앱이 붙기 전(첫 이동·세션 확인 중) #app 안 로딩 안내용 스타일. Vue 가 마운트하면 #app 안 내용이 통째로 대체된다. 배경은 앱(--ds-color-surface)과 같게 해 화면이 튀지 않는다. -->
+    <style>
+      .boot-loading { display: flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 100vh; min-height: 100dvh; background: var(--ds-color-surface, #fff); color: var(--ds-color-text-muted, #6b7280); font-family: sans-serif; font-size: 0.9375rem; }
+      .boot-loading__dot { width: 1.25rem; height: 1.25rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: boot-spin 0.8s linear infinite; }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .boot-loading__dot { animation: none; border-right-color: currentColor; opacity: 0.5; } }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="boot-loading" role="status" aria-live="polite">
+        <span class="boot-loading__dot" aria-hidden="true"></span>
+        <span>불러오는 중</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
