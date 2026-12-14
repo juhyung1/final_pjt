@@ -29,8 +29,16 @@
 
 ## 검증
 - `docker compose --env-file <임시 .env> -f compose.production.yml config`(Docker 29.10.1): `.env`에 `AI_API_KEY`만 있을 때 위 7개가 표의 기본값으로 풀리고 `UPLOAD_DIR=/app/uploads`는 그대로. `AI_MODEL=`(빈 값)과 `AI_DAILY_LIMIT=50`을 주면 각각 `gpt-4o-mini`, `50`으로 풀림(빈 값은 기본값으로 대체, 지정값은 반영). 임시 `.env`는 시험 뒤 지웠고 실제 키는 쓰지 않았다.
-- 서버에서는 아무것도 실행하지 않았다. 실제 컨테이너에서 Spring이 읽은 값을 보는 확인은 다음 배포 뒤 몫이다(확인 필요). 방법 제안: 배포 뒤 `docker compose ... exec backend env | grep '^AI_'`로 이름·값(키 제외)을 본다. 키 줄은 출력하지 않는다.
+- 서버에서는 아무것도 실행하지 않았다. 실제 컨테이너에서 Spring이 읽은 값을 보는 확인은 다음 배포 뒤 몫이다(확인 필요). 방법 제안(허용 목록만 출력, 키·비밀번호 줄은 패턴에 걸리지 않음):
+  ```bash
+  docker compose --env-file deploy/.env -f compose.production.yml exec -T backend env \
+    | grep -E '^AI_(BASE_URL|MODEL|EXTRACT_MODEL|EXTRACT_TEMPERATURE|DAILY_LIMIT|ALLOW_EVAL_EXTRACT|RECOVER_ON_STARTUP)='
+  ```
+- 비밀값(키·비밀번호)이 화면·로그에 찍히지 않게 허용 목록으로만 확인한다. `env | grep '^AI_'`, `docker compose config` 전체, `.env` 내용 출력은 `AI_API_KEY` 등을 평문으로 보여 주므로 쓰지 않는다. 설정 렌더링 확인은 `docker compose --env-file deploy/.env -f compose.production.yml config | grep -E '^\s+AI_(BASE_URL|MODEL|EXTRACT_MODEL|EXTRACT_TEMPERATURE|DAILY_LIMIT|ALLOW_EVAL_EXTRACT|RECOVER_ON_STARTUP):'`. 더미 키(`dummy-secret`)로 시험해 출력에 나오지 않는 것을 확인했다. `.env`에 어떤 항목이 있는지만 볼 때는 `grep -oE '^[A-Z_]+=' deploy/.env`(이름만)를 쓴다.
 
 ## 확인 필요 · 한계
 - yml 기본값을 바꾸면 compose 기본값도 같이 바꿔야 한다(두 곳 관리). 같은 파일 주석에 적었다. 자동 검사는 없다.
 - `AI_ALLOW_EVAL_EXTRACT`는 최종 평가(12/17~19) 전에 `false`여야 한다. 지금 기본값이 `false`라 안전하지만, `.env`에 `true`를 쓰면 평가용 공고 추출 결과가 운영자 화면에 보이니 쓰지 않는다.
+
+## 관련 기록
+- [운영 설정 확인 명령 비밀값 노출 (Codex P2)](../troubleshooting/2026-12-14-운영-설정-확인-명령-비밀값-노출.md)

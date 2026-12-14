@@ -101,7 +101,7 @@
 
 | 날짜 | 작업 | 요약 | 기록 |
 |---|---|---|---|
-| 2026-12-14 | 운영 compose AI 설정 전달 (QA2) | backend가 `AI_API_KEY`만 받던 것을 `AI_BASE_URL`·`AI_MODEL`·`AI_EXTRACT_MODEL`·`AI_EXTRACT_TEMPERATURE`·`AI_DAILY_LIMIT`·`AI_ALLOW_EVAL_EXTRACT`·`AI_RECOVER_ON_STARTUP`도 받게 함. 기본값은 `application.yml`과 같아 지금 운영 동작은 그대로(빈 값이 yml 기본값을 덮어쓰지 않게 `${VAR:-기본값}`). `docker compose config`로 확인 | [변경](changes/2026-12-14-운영-AI-설정-compose-전달.md) |
+| 2026-12-14 | 운영 compose AI 설정 전달 (QA2) | backend가 `AI_API_KEY`만 받던 것을 `AI_BASE_URL`·`AI_MODEL`·`AI_EXTRACT_MODEL`·`AI_EXTRACT_TEMPERATURE`·`AI_DAILY_LIMIT`·`AI_ALLOW_EVAL_EXTRACT`·`AI_RECOVER_ON_STARTUP`도 받게 함. 기본값은 `application.yml`과 같아 지금 운영 동작은 그대로(빈 값이 yml 기본값을 덮어쓰지 않게 `${VAR:-기본값}`). `docker compose config`로 확인 | [변경](changes/2026-12-14-운영-AI-설정-compose-전달.md) · [트러블슈팅](troubleshooting/2026-12-14-운영-설정-확인-명령-비밀값-노출.md) |
 | 2026-12-14 | 발표 수치 정리 | 배포·스키마 점검·테스트·챗봇 평가·접근성·성능·개인정보 수치를 근거 문서와 함께 모으고 "확인 필요"를 표시. 항목별 면접용 한 줄 설명 | [발표 수치 정리](presentation/발표-수치-정리.md) |
 | 2026-12-14 | README 느낀점 초안 | 기록을 바탕으로 쓴 1인칭 13문장 초안. 본인이 다듬을 것(실제 README는 수정하지 않음) | [초안](presentation/README-느낀점-초안.md) |
 | 2026-12-14 | 발표 당일 운영 대비 | 사전 점검표(health·컨테이너·인증서·AI 남은 횟수·`ai_job` 조회·백업)와 장애별 대응(서버·배포 롤백·AI·인증서·DB). 서버에서 실행하지 않은 절차 | [런북](presentation/발표-당일-운영-대비.md) |
