@@ -6,11 +6,13 @@
  *    브라우저가 굵게 "흉내"(합성 굵기)를 내지 않는다.
  *    공식 배포처 gccompany.co.kr/font 의 파일을 woff2 로 바꿔 public/fonts 에 두었다(라이선스: 같은 폴더 JalnanGothic-LICENSE.txt).
  *    눈누·jsDelivr 에는 잘난고딕 최신 파일이 없을 수 있어 공식 배포 파일을 직접 둔다.
- * 2) 본문 NanumSquare Neo: jsDelivr 의 npm 패키지 nanumsquareneo(네이버 나눔스퀘어 네오 웹폰트 패키지)를 버전 고정으로 쓴다.
- *    Figma 굵기 이름과 CSS 굵기를 맞췄다: SemiBold 스타일(변수 값 Bold)=600, Bold 스타일(변수 값 ExtraBold)=700.
- *    파일 이름: bRg Regular · cBd Bold · dEb ExtraBold.
- * 3) 컴포넌트 S-Core Dream: jsDelivr 의 눈누 저장소(projectnoonnu/noonfonts_six@1.2). Figma 스타일 이름 4 Regular·5 Medium·6 Bold·7 ExtraBold
- *    를 CSS 굵기 400·500·600·700 으로 둔다.
+ * 2) 본문 NanumSquare Neo: 네이버 공식 배포 패키지(campaign.naver.com/nanumsquare_neo)의 woff2 를 수정 없이 public/fonts 에 두었다
+ *    (라이선스: NanumSquareNeo-LICENSE.txt). Figma 굵기 이름과 CSS 굵기를 맞췄다: SemiBold 스타일(변수 값 Bold)=600,
+ *    Bold 스타일(변수 값 ExtraBold)=700. 파일 이름: bRg Regular · cBd Bold · dEb ExtraBold.
+ * 3) 컴포넌트 S-Core Dream: 에스코어 공식 배포 파일(s-core.co.kr/company/font)의 OTF 를 수정 없이 public/fonts 에 두었다
+ *    (라이선스: SCoreDream-LICENSE.txt, "파일 수정 금지·배포 형태 그대로"라서 woff2 변환·부분 추출을 하지 않았다).
+ *    Figma 스타일 이름 4 Regular·5 Medium·6 Bold·7 ExtraBold 를 CSS 굵기 400·500·600·700 으로 둔다.
+ * 외부 CDN 은 쓰지 않는다(오프라인·CDN 장애에도 같은 글꼴이 나오게).
  */
 @font-face {
   font-family: 'Jalnan Gothic';
@@ -22,8 +24,7 @@
 
 @font-face {
   font-family: 'NanumSquare Neo';
-  src: url('https://cdn.jsdelivr.net/npm/nanumsquareneo@0.0.5/woff2/NanumSquareNeoTTF-bRg.woff2')
-    format('woff2');
+  src: url('/fonts/NanumSquareNeoTTF-bRg.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -31,8 +32,7 @@
 
 @font-face {
   font-family: 'NanumSquare Neo';
-  src: url('https://cdn.jsdelivr.net/npm/nanumsquareneo@0.0.5/woff2/NanumSquareNeoTTF-cBd.woff2')
-    format('woff2');
+  src: url('/fonts/NanumSquareNeoTTF-cBd.woff2') format('woff2');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -40,8 +40,7 @@
 
 @font-face {
   font-family: 'NanumSquare Neo';
-  src: url('https://cdn.jsdelivr.net/npm/nanumsquareneo@0.0.5/woff2/NanumSquareNeoTTF-dEb.woff2')
-    format('woff2');
+  src: url('/fonts/NanumSquareNeoTTF-dEb.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -49,8 +48,7 @@
 
 @font-face {
   font-family: 'S-Core Dream';
-  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-4Regular.woff')
-    format('woff');
+  src: url('/fonts/SCDream4.otf') format('opentype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -58,8 +56,7 @@
 
 @font-face {
   font-family: 'S-Core Dream';
-  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-5Medium.woff')
-    format('woff');
+  src: url('/fonts/SCDream5.otf') format('opentype');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -67,8 +64,7 @@
 
 @font-face {
   font-family: 'S-Core Dream';
-  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-6Bold.woff')
-    format('woff');
+  src: url('/fonts/SCDream6.otf') format('opentype');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -76,8 +72,7 @@
 
 @font-face {
   font-family: 'S-Core Dream';
-  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-7ExtraBold.woff')
-    format('woff');
+  src: url('/fonts/SCDream7.otf') format('opentype');
   font-weight: 700;
   font-style: normal;
   font-display: swap;

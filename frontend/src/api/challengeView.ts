@@ -3,6 +3,7 @@
 import http from './http'
 import { listExperiences } from './experiences'
 import { listExperiments } from './experiments'
+import { checkinWrittenDate } from './checkins'
 import { lastCertifiableDate } from './challengeStreak'
 import type { ApiError, PageResponse } from '@/types/api'
 import type { Option } from '@/types/common'
@@ -105,7 +106,7 @@ export function challengeErrorMessage(err: ApiError, action?: ChallengeAction): 
 
 // --- 인증할 활동 후보 ---
 // 서버는 인증 때 "내 활동이 챌린지 기간 안인지"를 다시 검사한다. 화면은 후보를 미리 기간으로 걸러 보여 줄 뿐이다.
-// 체크인: GET /checkins (done_date 최신순, 쪽당 최대 50). 실험: GET /experiments?status=COMPLETED (완료 = 회고 저장).
+// 체크인: GET /checkins?sort=createdAt (체크인을 남긴 날 최신순, 쪽당 최대 50). 실험: GET /experiments?status=COMPLETED (완료 = 회고 저장).
 // 최대 4쪽(200건)까지만 읽는다. 그보다 오래된 기록은 후보에 나오지 않을 수 있다.
 const PAGE_SIZE = 50
 const MAX_PAGES = 4
@@ -129,13 +130,13 @@ export async function listCheckinCandidates(
   const rows: Checkin[] = []
   for (let page = 0; page < MAX_PAGES; page++) {
     const { data } = await http.get<PageResponse<Checkin> | null>('/checkins', {
-      params: { page, size: PAGE_SIZE },
+      params: { page, size: PAGE_SIZE, sort: 'createdAt' },
     })
     const content = data?.content ?? []
-    rows.push(...content.filter((c) => inRange(c.doneDate, startDate, lastDate)))
+    rows.push(...content.filter((c) => inRange(checkinWrittenDate(c), startDate, lastDate)))
     const last = content[content.length - 1]
-    // 체크인 날짜 최신순이라 기간보다 오래된 날짜가 나오면 더 읽지 않는다.
-    if (content.length < PAGE_SIZE || (last && last.doneDate < startDate)) break
+    // 체크인을 남긴 날 최신순이라 기간보다 오래된 날짜가 나오면 더 읽지 않는다.
+    if (content.length < PAGE_SIZE || (last && checkinWrittenDate(last) < startDate)) break
   }
   // 라벨(경험 기록의 할 일)은 기록마다 따로 읽지 않고 목록 API 를 쪽 단위로 읽어 모은다(최대 4번 요청).
   const tasks = new Map<number, string>()
@@ -153,7 +154,7 @@ export async function listCheckinCandidates(
   }
   return rows.map((c) => ({
     id: c.id,
-    date: c.doneDate,
+    date: checkinWrittenDate(c),
     label:
       (c.experienceId !== undefined && tasks.get(c.experienceId)) ||
       `경험 기록 ${c.experienceId}번`,

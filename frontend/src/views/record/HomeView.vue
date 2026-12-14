@@ -14,7 +14,6 @@ import HomePostingsCard from '@/features/home/components/HomePostingsCard.vue'
 import HomeProgressCard from '@/features/home/components/HomeProgressCard.vue'
 import HomeScheduleCard from '@/features/home/components/HomeScheduleCard.vue'
 import HomeShortcuts from '@/features/home/components/HomeShortcuts.vue'
-import OnboardingModal from '@/features/onboarding/components/OnboardingModal.vue'
 import { useHome } from '@/features/home/composables/useHome'
 import { useHomeExtras } from '@/features/home/composables/useHomeExtras'
 import { useAuthStore } from '@/stores/auth'
@@ -71,7 +70,6 @@ const featured = computed(
           :nickname="auth.user?.nickname ?? ''"
           :date-label="extras.dateLabel"
           :first-visit="firstVisit"
-          :checkin-to="checkinTo"
         />
         <HomeNoticeBand v-if="hasNotices" :notices="home.notices" />
         <div class="flex flex-col gap-4 lg:flex-row">
@@ -95,7 +93,5 @@ const featured = computed(
         <HomeBackupCards :home="home" />
       </template>
     </LoadingSwap>
-
-    <OnboardingModal />
   </div>
 </template>

@@ -90,6 +90,8 @@ export interface PostComment {
 export interface PostListParams {
   boardType?: string
   jobRoleId?: string
+  /** true 면 직무가 없는 글만 */
+  noJobRole?: boolean
   keyword?: string
   page?: number
   size?: number

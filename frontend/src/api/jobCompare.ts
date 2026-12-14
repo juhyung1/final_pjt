@@ -26,16 +26,16 @@ const EVIDENCE_TYPE_LABELS: Record<EvidenceType, string> = {
   REQ: '공고 문장',
 }
 
-/** 근거 창 부제: 종류와 출처. 직무 표준은 한국고용정보원 NCS(공공데이터포털)에서 온 원문이다. */
+/** 근거 창 부제: 종류와 출처. 직무 표준은 한국산업인력공단 NCS(공공데이터포털)에서 온 원문이다. */
 const EVIDENCE_SOURCE_LABELS: Record<EvidenceType, string> = {
-  NCS: '직무 표준 · 한국고용정보원 NCS (공공데이터포털)',
+  NCS: '직무 표준 · 한국산업인력공단 NCS (공공데이터포털)',
   BASE: '기준선 항목 · 서버가 정한 신입 기준',
   REQ: '공고 문장 · 채용 공고 원문',
 }
 
 /** 결과 화면에 고정해 두는 출처 한 줄. */
 export const COMPARE_SOURCE_NOTE =
-  '근거: 한국고용정보원 NCS 직무 표준 · 채용 공고 원문. 문장은 AI가 썼어요.'
+  '근거: 한국산업인력공단 NCS 직무 표준 · 채용 공고 원문. 문장은 AI가 썼어요.'
 
 /** 기준선 항목이 없을 때 보여 주는 이유. */
 export const BASELINE_EMPTY_NOTE = '서버가 정한 기준선이 아직 없는 직무예요.'

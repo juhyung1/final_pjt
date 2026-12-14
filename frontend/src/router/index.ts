@@ -10,7 +10,7 @@ import { safeRedirect } from '@/utils/redirect'
 import { finishRouteRender, startViewTransitionFor } from '@/composables/useViewTransition'
 
 // S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
-// meta.auth: 회원 전용, meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면, 없으면 공개.
+// meta.auth: 회원 전용(비회원은 잠금 화면), meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면, 없으면 공개.
 const routes: RouteRecordRaw[] = [
   // WF01 랜딩. 비회원이 `/` 로 오면 여기로 보낸다(아래 가드). meta.layout 'landing' 은 공통 상단바·하단을 쓰지 않는다.
   {
@@ -253,8 +253,9 @@ router.beforeEach(async (to) => {
   // 비회원 첫 화면은 랜딩이다. 로그인 화면으로 바로 보내지 않는다.
   if (to.name === 'Home' && !auth.isLoggedIn) return { name: 'Landing' }
 
-  // 회원·운영자 화면에 비로그인으로 오면 로그인으로 보내고, 로그인 뒤 원래 경로로 돌아오게 한다.
-  if ((to.meta.auth || to.meta.admin) && !auth.isLoggedIn) {
+  // 회원 화면(meta.auth)은 비로그인이어도 그 자리에 머문다. AppLayout 이 실제 화면 대신 잠금 화면(LockedPage)을 보여 준다.
+  // 운영자 화면(meta.admin)에 비로그인으로 오면 로그인으로 보내고, 로그인 뒤 원래 경로로 돌아오게 한다.
+  if (to.meta.admin && !auth.isLoggedIn) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
   // 로그인한 일반 회원이 운영자 화면에 오면 403(권한 없음) 화면으로 보낸다.

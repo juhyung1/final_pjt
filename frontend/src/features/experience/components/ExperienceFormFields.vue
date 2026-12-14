@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { EXPERIENCE_TYPES } from '@/api/experiences'
+import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
@@ -22,16 +23,40 @@ const form = defineModel<ExperienceFormState>({ required: true })
 
 <template>
   <div class="flex flex-col gap-4.5">
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <BaseInput
-        v-model="form.doneDate"
-        label="날짜"
-        type="date"
-        required
-        :error="errors.doneDate"
-        @input="$emit('clear', 'doneDate')"
-        @blur="$emit('blur', 'doneDate')"
+    <div class="flex flex-col gap-2">
+      <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+        <BaseInput
+          v-model="form.doneDate"
+          label="시작일"
+          type="date"
+          required
+          :error="errors.doneDate"
+          @input="$emit('clear', 'doneDate')"
+          @blur="$emit('blur', 'doneDate')"
+        />
+        <BaseInput
+          v-model="form.endDate"
+          label="종료일 (선택)"
+          type="date"
+          :min="form.doneDate || undefined"
+          :disabled="form.ongoing"
+          :error="errors.endDate"
+          @input="$emit('clear', 'endDate')"
+          @blur="$emit('blur', 'endDate')"
+        />
+      </div>
+      <BaseCheckbox
+        v-model="form.ongoing"
+        label="진행 중이에요 (종료일 없음)"
+        @update:model-value="
+          () => {
+            form.endDate = ''
+            $emit('clear', 'endDate')
+          }
+        "
       />
+    </div>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <BaseSelect
         v-model="form.type"
         label="종류"

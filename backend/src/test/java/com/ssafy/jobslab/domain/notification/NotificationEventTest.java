@@ -172,7 +172,10 @@ class NotificationEventTest {
 
         publishInTx(new AiJobFinishedEvent(job, false));
         db.update("UPDATE notification SET created_at='2026-01-01 00:00:00' WHERE user_id=?", owner);
+        // [다시 시도] 뒤 또 실패할 때마다 완료 시각이 달라진다(다른 시도).
+        db.update("UPDATE ai_job SET updated_at = updated_at + INTERVAL '5' SECOND WHERE id=?", job);
         publishInTx(new AiJobFinishedEvent(job, false));
+        db.update("UPDATE ai_job SET updated_at = updated_at + INTERVAL '5' SECOND WHERE id=?", job);
         publishInTx(new AiJobFinishedEvent(job, false));
 
         assertThat(db.queryForObject("SELECT COUNT(*) FROM notification WHERE user_id=? AND target_id=?", Integer.class, owner, job)).isEqualTo(1);
@@ -189,6 +192,8 @@ class NotificationEventTest {
 
         publishInTx(new AiJobFinishedEvent(job, false));
         db.update("UPDATE notification SET read_at=CURRENT_TIMESTAMP WHERE user_id=?", owner);
+        // [다시 시도] 뒤 또 실패했다: 완료 시각이 달라져 다른 시도다(알림 키에 시각이 들어간다).
+        db.update("UPDATE ai_job SET updated_at = updated_at + INTERVAL '5' SECOND WHERE id=?", job);
         publishInTx(new AiJobFinishedEvent(job, false));
 
         assertThat(received(owner)).isEqualTo(2);

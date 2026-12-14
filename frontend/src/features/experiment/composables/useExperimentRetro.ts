@@ -12,6 +12,7 @@ import { useAiJob } from '@/composables/useAiJob'
 import { useDraft } from '@/composables/useDraft'
 import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import { useAuthStore } from '@/stores/auth'
+import { queryWithAiJobId, shouldOpenAiJob } from '@/utils/aiJobQuery'
 import { draftKey } from '@/utils/draft'
 import { applyBlurError } from '@/utils/fieldValidation'
 import { isRetroJobOf, retroEntry } from '../retroEntry'
@@ -34,6 +35,7 @@ const emptyForm = (): RetroFormValues => ({
  * 진행 중이 아닌 실험으로 들어오면 S-14 로 보낸다. 방금 이 화면에서 저장한 경우만 완료 상태로 남아 코칭을 보여 준다.
  * 예외: 알림에서 ?aiJobId= 를 달고 들어온 완료 실험은 그 RETRO 작업을 GET 으로 읽어 코칭 결과만 보여 준다(viewOnly).
  * 작업이 없거나(404) 이 실험의 RETRO 작업이 아니면 S-14 로 보낸다.
+ * 코칭 요청을 서버가 접수하면 주소에 ?aiJobId= 를 남긴다. 코칭을 기다리는 중 새로고침하면 위 알림 경로(viewOnly)로 같은 작업을 이어서 기다린다.
  */
 export function useExperimentRetro() {
   const route = useRoute()
@@ -122,8 +124,17 @@ export function useExperimentRetro() {
   // 다른 실험(또는 다른 알림 작업)으로 바뀌면 입력·저장 결과·AI 요청을 모두 비운다. 화면과 저장 대상이 어긋나지 않게 한다.
   watch(
     [id, aiJobId],
-    () => {
+    (next, prev) => {
       if (route.name !== 'ExperimentRetro') return
+      // 이 화면이 방금 접수해 주소에 남긴 작업이면 다시 열지 않는다(폼을 비우고 대기 화면을 끊지 않게).
+      if (
+        prev !== undefined &&
+        next[0] === prev[0] &&
+        saved.value &&
+        aiJobId.value !== '' &&
+        !shouldOpenAiJob(aiJobId.value, ai.jobId.value)
+      )
+        return
       // 폼을 비우기 전에 앞 실험의 임시저장을 마무리하고 멈춘다(비워진 값이 앞 칸을 덮어쓰지 않게)
       draft.stop()
       Object.assign(form, emptyForm())
@@ -232,6 +243,16 @@ export function useExperimentRetro() {
   function requestCoaching() {
     ai.start('RETRO', { experimentId: Number(id.value) })
   }
+
+  // 서버가 코칭 작업을 접수하면 주소에 id 를 남긴다(기다리는 중 새로고침해도 같은 작업을 이어 간다).
+  watch(
+    () => ai.jobId.value,
+    (jobId) => {
+      if (route.name !== 'ExperimentRetro' || !saved.value) return
+      const next = queryWithAiJobId(route.query, jobId)
+      if (next) router.replace({ name: 'ExperimentRetro', params: { id: id.value }, query: next })
+    },
+  )
 
   const coaching = computed(() =>
     ai.status.value === 'succeeded' ? normalizeCoaching(ai.result.value, Number(id.value)) : null,

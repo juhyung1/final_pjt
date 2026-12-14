@@ -3,6 +3,7 @@ import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { DEFAULT_BOARD, KEYWORD_MAX, isBoardType, listPosts } from '@/api/posts'
+import { NO_ROLE_QUERY, roleFilterParams } from '@/utils/postRole'
 import type { ApiError } from '@/types/api'
 import type { JobRole } from '@/types/jobRole'
 import type { PostItem } from '@/types/community'
@@ -29,7 +30,7 @@ export function usePostList() {
     const jobRoleId = one(q.jobRoleId)
     return {
       board: isBoardType(board) ? board : DEFAULT_BOARD,
-      jobRoleId: /^\d+$/.test(jobRoleId) ? jobRoleId : '',
+      jobRoleId: /^\d+$/.test(jobRoleId) || jobRoleId === NO_ROLE_QUERY ? jobRoleId : '',
       keyword: one(q.keyword).slice(0, KEYWORD_MAX),
     }
   })
@@ -92,7 +93,7 @@ export function usePostList() {
     try {
       const data = await listPosts({
         boardType: f.board,
-        jobRoleId: f.jobRoleId,
+        ...roleFilterParams(f.jobRoleId),
         keyword: f.keyword,
         page: page.value,
         size: POST_PAGE_SIZE,

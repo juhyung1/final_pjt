@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { BRIEFING_SOURCE_NOTE } from '@/api/analyses'
 import { useBriefingLinks } from '@/features/analysis/composables/useBriefingLinks'
 import type { Briefing } from '@/types/analysis'
 
 // AI 브리핑 결과(Figma "브리핑 내용"): 해석·불확실성·확인 질문 세 칸(간격 16, 안쪽 여백 16, 모서리 10).
 // 해석 칸은 문장마다 "근거 보기 →"로 그 근거 기록(S-08)을 연다. 요약 문장이 있으면 해석 칸 맨 위에 둔다.
 // 불확실성·확인 질문에는 근거 번호가 오지 않아 링크가 없다(백엔드 필요).
+// 맨 아래에 점수 계산 기준(NCS·역량 사전)을 출처 한 줄로 보인다(직무 비교의 COMPARE_SOURCE_NOTE 와 같은 방식).
 interface Props {
   briefing: Briefing
 }
@@ -56,5 +58,7 @@ function firstExperience(evidences: Briefing['claims'][number]['evidences']): nu
       <h3 id="briefing-questions" :class="TITLE">확인 질문</h3>
       <p v-for="text in briefing.nextQuestions" :key="text" :class="TEXT">{{ text }}</p>
     </section>
+
+    <p class="m-0 w-full text-xs text-ink-soft">{{ BRIEFING_SOURCE_NOTE }}</p>
   </div>
 </template>

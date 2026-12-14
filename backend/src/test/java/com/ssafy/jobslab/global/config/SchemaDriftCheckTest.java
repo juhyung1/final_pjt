@@ -9,6 +9,10 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +45,12 @@ class SchemaDriftCheckTest {
 	@AfterEach
 	void tearDown() { logger.detachAppender(logs); }
 
-	private SchemaDriftCheck check(boolean enabled) { return new SchemaDriftCheck(db, enabled, dir.toString()); }
+	private SchemaDriftCheck check(boolean enabled) {
+		SchemaDriftCheck c = new SchemaDriftCheck(db, enabled, dir.toString());
+		// H2에는 MySQL의 information_schema.statistics 가 없어 같은 의미의 INDEXES 로 바꾼다.
+		c.indexQuery = "SELECT table_name, index_name FROM information_schema.indexes WHERE table_schema = SCHEMA()";
+		return c;
+	}
 
 	private long warns() { return logs.list.stream().filter(e -> e.getLevel() == Level.WARN).count(); }
 
@@ -109,5 +118,37 @@ class SchemaDriftCheckTest {
 		db.execute("CREATE TABLE schema_migrations (filename VARCHAR(255) PRIMARY KEY)");
 		check(true).run(null);
 		assertThat(logs.list).isNotEmpty().noneMatch(e -> e.getFormattedMessage().contains("down -v"));
+	}
+
+	@Test
+	void 빠진_인덱스를_인덱스마다_경고한다() throws Exception {
+		db.execute("ALTER TABLE notification ADD COLUMN dedupe_key VARCHAR(10)");
+		db.execute("CREATE INDEX idx_have ON notification (message)");
+		Files.writeString(dir.resolve("2026-12-08-d.sql"),
+				"CREATE INDEX idx_have ON notification (message);\nCREATE UNIQUE INDEX `IDX_Gone` ON notification (dedupe_key);\nCREATE INDEX idx_gone2 ON notification (id, message);");
+		check(true).run(null);
+		assertThat(logs.list).filteredOn(e -> e.getLevel() == Level.WARN).hasSize(2)
+				.allMatch(e -> e.getFormattedMessage().contains("notification.idx_gone") && e.getFormattedMessage().contains("docker compose down -v"));
+	}
+
+	@Test
+	void 인덱스가_모두_있으면_경고하지_않고_표가_없으면_인덱스는_건너뛴다() throws Exception {
+		db.execute("ALTER TABLE notification ADD COLUMN dedupe_key VARCHAR(10)");
+		db.execute("CREATE INDEX idx_have ON notification (message)");
+		Files.writeString(dir.resolve("2026-12-08-d.sql"),
+				"CREATE INDEX idx_have ON notification (message);\nCREATE INDEX idx_x ON no_table (a);");
+		check(true).run(null);
+		assertThat(warns()).isZero();
+	}
+
+	@Test
+	void 인덱스_이름을_대소문자_백틱_멀티라인_ALTER까지_읽는다() {
+		Map<String, Set<String>> idx = new TreeMap<>();
+		SchemaDriftCheck.parseIndexes("-- CREATE INDEX idx_comment ON t (a);\n"
+				+ "create unique index if not exists `Idx_A`\n  on `Team` (a,\n b);\n"
+				+ "ALTER TABLE team\n ADD UNIQUE KEY uk_b (b),\n ADD INDEX `idx_c` (c),\n ADD COLUMN d INT;\n"
+				+ "ALTER TABLE team MODIFY COLUMN a INT; DROP INDEX idx_gone ON team;", idx);
+		assertThat(idx).containsOnlyKeys("team");
+		assertThat(idx.get("team")).isEqualTo(new HashSet<>(Set.of("idx_a", "uk_b", "idx_c")));
 	}
 }

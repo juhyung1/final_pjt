@@ -39,6 +39,7 @@ const { tab, items, page, total, totalPages, loading, busy, error, editOpen, del
     </BasePageHeader>
 
     <BaseToggleGroup
+      data-tour="scrap-tabs"
       label="공고 모아보기"
       :options="TABS"
       :model-value="tab"

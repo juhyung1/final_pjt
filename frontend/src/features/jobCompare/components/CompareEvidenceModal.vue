@@ -19,7 +19,7 @@ const open = defineModel<boolean>({ default: false })
     :title="chip?.title ?? '근거'"
     :subtitle="chip ? evidenceSourceLabel(chip.type) : ''"
   >
-    <p class="text-body-md leading-relaxed break-words whitespace-pre-wrap text-ink">
+    <p class="text-body-md text-prose break-words whitespace-pre-wrap text-ink">
       {{ chip?.text }}
     </p>
     <p class="text-xs text-ink-muted">

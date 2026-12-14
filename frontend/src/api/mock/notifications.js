@@ -169,6 +169,14 @@ export function noteMockJobFinished(job, view) {
   })
 }
 
+/** 화면이 AI 작업의 최종 결과를 받았다는 신호(POST /ai-jobs/{id}/seen). 그 작업의 안 읽은 알림을 읽음으로 바꾼다. */
+export function markMockJobSeen(jobId) {
+  const at = new Date().toISOString()
+  for (const row of rows()) {
+    if (row.targetType === 'AI_JOB' && row.targetId === jobId && row.readAt === null) row.readAt = at
+  }
+}
+
 function notFound() {
   return {
     status: 404,

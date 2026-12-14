@@ -36,7 +36,7 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
         챌린지 · {{ challenge.jobRoleName || '전체' }}
       </p>
       <h1 class="font-heading text-display wrap-anywhere text-ink">{{ challenge.title }}</h1>
-      <p v-if="challenge.description" class="text-body-md whitespace-pre-line text-ink-soft">
+      <p v-if="challenge.description" class="text-body-md text-prose whitespace-pre-line text-ink-soft">
         {{ challenge.description }}
       </p>
       <div class="flex flex-wrap items-center gap-2">

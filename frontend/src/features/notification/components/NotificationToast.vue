@@ -2,7 +2,6 @@
 import { useRouter } from 'vue-router'
 import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
 import BaseIcon from '@/components/common/BaseIcon.vue'
-import { cn } from '@/utils/cn'
 import { TOAST_SHOW_MS, useToast } from '../composables/useToast'
 
 // Figma "토스트 / AI 작업 완료": 흰 바탕·모서리 14·shadow-toast, 아이콘 20 + 제목(15 굵게) + 보기(13, danger-600)
@@ -23,13 +22,9 @@ function openTarget() {
 </script>
 
 <template>
+  <!-- 왼쪽 아래: 오른쪽 아래의 AI 도우미 버튼과 겹치지 않는다. 모바일은 하단 탭바(h-16)와 안전 영역 위, 도우미 버튼 폭만큼 오른쪽을 비운다. -->
   <div
-    :class="
-      cn(
-        'pointer-events-none fixed inset-x-4 top-20 z-toast flex justify-end md:right-8 md:left-auto',
-        toast?.placement === 'content' ? 'md:top-22' : 'md:top-47.5',
-      )
-    "
+    class="pointer-events-none fixed right-20 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] left-4 z-toast flex justify-start md:right-auto md:bottom-8 md:left-8"
   >
     <Transition name="rise">
       <div

@@ -1,5 +1,6 @@
 // 경험 기록(F1301~F1304)과 역량 선택지의 mock 응답. adapter.js 가 불러 쓴다.
 // 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아간다. 모두 가짜 값이다.
+import { seoulToday } from '../challengeStreak'
 import { validateExperience } from '../experiences'
 import { parsePageSize } from './pageParams.js'
 
@@ -98,6 +99,7 @@ const checkins = [
     immersion: 4,
     difficulty: '필터 조건을 합치는 쿼리가 어려웠어요.',
     doneDate: '2026-11-28',
+    createdDate: '2026-11-28',
   },
   {
     id: 2,
@@ -108,6 +110,7 @@ const checkins = [
     immersion: null,
     difficulty: null,
     doneDate: '2026-11-18',
+    createdDate: '2026-11-18',
   },
   // 챌린지 mock(challenges.js)의 연속 기록·배지(JL13) 확인용: 여러 날에 걸친 체크인. 12-10 은 "오늘 이후 날짜"(인증 후보에서 빠지고 인증하면 409) 확인용이다.
   ...[
@@ -125,6 +128,7 @@ const checkins = [
     immersion: 3,
     difficulty: null,
     doneDate,
+    createdDate: doneDate,
   })),
 ]
 
@@ -142,11 +146,13 @@ function toTags(tags) {
 }
 
 function listItem(e) {
-  const { id, doneDate, type, title, task, outputLink, revision } = e
+  const { id, doneDate, endDate, ongoing, type, title, task, outputLink, revision } = e
   // title 은 실제 서버에 아직 없는 칸이다. mock 만 저장·반환한다(서버가 무시해도 화면은 한 일 첫 줄로 대신 보인다).
   return {
     id,
     doneDate,
+    endDate: endDate ?? null,
+    ongoing: ongoing ?? false,
     type,
     title,
     task,
@@ -174,6 +180,8 @@ const notFound = () => error(404, 'EXPERIENCE_NOT_FOUND', '경험 기록을 찾�
 function checkPayload(body) {
   const payload = {
     doneDate: body.doneDate,
+    endDate: body.endDate || null,
+    ongoing: body.ongoing === true,
     type: body.type,
     title: typeof body.title === 'string' ? body.title.trim() : '',
     task: body.task,
@@ -206,6 +214,9 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
           (!params.experienceId || item.experienceId === Number(params.experienceId)) &&
           (!params.jobRoleId || item.jobRoleId === Number(params.jobRoleId)),
       )
+      // 백엔드: sort=createdAt 이면 남긴 날 최신순, 아니면 체크인 날짜 최신순(같은 날이면 id 내림차순)
+      const key = params.sort === 'createdAt' ? 'createdDate' : 'doneDate'
+      rows.sort((a, b) => String(b[key]).localeCompare(String(a[key])) || b.id - a.id)
       const page = Number(params.page) || 0
       const size = Number(params.size) || 20
       return {
@@ -242,11 +253,23 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
         Object.assign(target, body)
         return { status: 200, data: target }
       }
-      const created = { id: nextCheckinId++, ...body }
+      const created = { id: nextCheckinId++, ...body, createdDate: seoulToday() }
       checkins.push(created)
       return { status: 201, data: created }
     }
     return null
+  }
+  // 지우기 전 안내(WT-07): mock 챌린지는 경험과 이어져 있지 않아 사라질 인증이 없다.
+  const impactMatch = url.match(/^\/(experiences|checkins)\/(\d+)\/deletion-impact$/)
+  if (impactMatch && method === 'get') {
+    if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+    const list = impactMatch[1] === 'experiences' ? experiences : checkins
+    if (!list.some((item) => item.id === Number(impactMatch[2]))) {
+      return impactMatch[1] === 'experiences'
+        ? notFound()
+        : error(404, 'CHECKIN_NOT_FOUND', '체크인을 찾을 수 없어요.')
+    }
+    return { status: 200, data: { challengeCertificationCount: 0, challengeCount: 0 } }
   }
   const isExperience = /^\/experiences(\/\d+)?$/.test(url)
   if (!isExperience && url !== '/competencies') return null

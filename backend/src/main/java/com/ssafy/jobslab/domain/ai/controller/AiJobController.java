@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CreateRequest;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobResponse;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.QuotaResponse;
 import com.ssafy.jobslab.domain.ai.service.AiJobService;
+import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.AiJobSeenRequest;
+import com.ssafy.jobslab.domain.notification.service.NotificationService;
 import com.ssafy.jobslab.global.auth.CurrentUser;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,10 +30,12 @@ import jakarta.validation.Valid;
 public class AiJobController {
 
 	private final AiJobService aiJobService;
+	private final NotificationService notifications;
 	private final CurrentUser currentUser;
 
-	public AiJobController(AiJobService aiJobService, CurrentUser currentUser) {
+	public AiJobController(AiJobService aiJobService, NotificationService notifications, CurrentUser currentUser) {
 		this.aiJobService = aiJobService;
+		this.notifications = notifications;
 		this.currentUser = currentUser;
 	}
 
@@ -43,11 +48,26 @@ public class AiJobController {
 		return aiJobService.create(currentUser.requireId(authentication), request, idempotencyKey);
 	}
 
+	@Operation(summary = "오늘 남은 AI 횟수", description = "하루 한도(limit), 오늘 쓴 횟수(used), 남은 횟수(remaining, 0 미만 없음), 다음 한국 시간 자정(resetsAt). "
+			+ "세는 규칙은 AI 작업 요청의 한도 검사와 같아서 remaining 이 0이면 다음 요청이 429 AI_RATE_LIMITED 다. AI 를 부르지 않는다.")
+	@GetMapping("/quota")
+	public QuotaResponse quota(Authentication authentication) {
+		return aiJobService.quota(currentUser.requireId(authentication));
+	}
+
 	@Operation(summary = "AI 작업 조회", description = "result 는 SUCCEEDED 일 때만, error{code,message} 는 FAILED 일 때만. "
 			+ "근거 기록이 지워진 분석의 브리핑은 FAILED·ANALYSIS_INVALIDATED 로 숨긴다.")
 	@GetMapping("/{id}")
 	public JobResponse get(Authentication authentication, @PathVariable long id) {
 		return aiJobService.get(currentUser.requireId(authentication), id);
+	}
+
+	@Operation(summary = "AI 작업 결과를 화면에서 받았다는 신호", description = "화면이 SUCCEEDED·FAILED 를 받았을 때 보낸다. 그 작업의 안 읽은 완료·실패 알림을 읽음으로 하고, 알림이 아직 없으면 이번 시도의 알림을 읽음 상태로 저장되게 한다. "
+			+ "본문 finishedAt(선택)이 지금 완료 시각과 다르면 지난 시도의 신호라 무시한다. 진행 중이면 아무 일도 하지 않는다. 항상 204, 남의 작업은 404.")
+	@PostMapping("/{id}/seen")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void seen(Authentication authentication, @PathVariable long id, @RequestBody(required = false) AiJobSeenRequest request) {
+		notifications.markAiJobSeen(currentUser.requireId(authentication), id, request == null ? null : request.finishedAt());
 	}
 
 	@Operation(summary = "AI 작업 재시도", description = "FAILED 작업만. 아니면 409 AI_JOB_NOT_RETRYABLE.")

@@ -83,7 +83,7 @@ function onModalUpdate(value: boolean) {
       <div class="flex flex-col gap-2">
         <span class="text-sm font-semibold text-ink">
           얼마나 몰입했나요?
-          <span class="text-xs font-normal text-ink-muted">1 전혀 · 5 무척 (선택)</span>
+          <span class="text-xs font-normal text-ink-muted">1 전혀 · 5 매우 (선택)</span>
         </span>
         <BaseOptionGroup
           v-model="immersion"

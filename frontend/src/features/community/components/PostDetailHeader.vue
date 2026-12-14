@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { boardLabel, isEdited } from '@/api/posts'
+import { NO_ROLE_LABEL, boardLabel, isEdited } from '@/api/posts'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import PostAuthor from '@/components/community/PostAuthor.vue'
@@ -18,8 +18,7 @@ defineEmits<{ (e: 'edit'): void; (e: 'delete'): void }>()
 <template>
   <header class="flex flex-col gap-2">
     <p class="text-xs font-semibold text-primary-600">
-      {{ boardLabel(post.boardType)
-      }}<template v-if="post.jobRoleName"> · {{ post.jobRoleName }}</template>
+      {{ boardLabel(post.boardType) }} · {{ post.jobRoleName || NO_ROLE_LABEL }}
     </p>
     <h1 class="font-heading text-display wrap-anywhere text-ink">{{ post.title }}</h1>
     <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label text-text-muted">

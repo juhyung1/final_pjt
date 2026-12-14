@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
+
+test('홈 인사 줄에는 빠른 실행 버튼을 두지 않는다', () => {
+  const src = read('../src/features/home/components/HomeGreeting.vue')
+  assert.doesNotMatch(src, /<BaseButton/)
+  assert.doesNotMatch(src, /체크인 시작/)
+})
+
+test('홈 내 직무 분석 카드의 버튼은 경험 기록하기다', () => {
+  const src = read('../src/features/home/components/HomeAnalysisCard.vue')
+  assert.match(src, />경험 기록하기</)
+  assert.doesNotMatch(src, /첫 경험 기록하기</)
+})
+
+test('몰입 점수 5의 안내 글자는 매우다', () => {
+  assert.match(read('../src/features/experience/components/CheckinModal.vue'), /5 매우/)
+  assert.match(read('../src/components/experiment/RetryIntentInput.vue'), /5 매우/)
+})
+
+test('토스트는 왼쪽 아래에 놓여 AI 도우미 버튼과 겹치지 않는다', () => {
+  const src = read('../src/features/notification/components/NotificationToast.vue')
+  assert.match(src, /fixed[^"]*left-4/)
+  assert.match(src, /md:left-8/)
+  assert.match(src, /safe-area-inset-bottom/)
+  assert.doesNotMatch(src, /md:right-8/)
+})

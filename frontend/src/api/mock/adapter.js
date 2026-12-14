@@ -12,6 +12,7 @@ import { handleExperimentRequest, registerProposalJob, retroCoachingResult } fro
 import { handleJobRoleRequest } from './jobRoles'
 import {
   checkJobCompareRequest,
+  mockAiQuota,
   jobCompareResult,
   jobComparePair,
   registerCompareJob,
@@ -32,7 +33,7 @@ import { handleGithubConnectionRequest } from './githubConnection'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
 import { handleFollowRequest } from './follows'
-import { handleNotificationRequest, noteMockJobFinished } from './notifications'
+import { handleNotificationRequest, markMockJobSeen, noteMockJobFinished } from './notifications'
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
@@ -241,6 +242,12 @@ function handle(config) {
   })
   if (followResult) return respond(config, followResult.status, followResult.data)
 
+  // 오늘 남은 AI 횟수. 하루 사용량은 직무 비교 한도 검사와 같은 값(jobs.size)을 쓴다.
+  if (method === 'get' && url === '/ai-jobs/quota') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    return respond(config, 200, mockAiQuota(jobs.size))
+  }
+
   if (method === 'post' && url === '/ai-jobs') {
     const key = config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key']
     if (key && jobsByKey.has(key)) {
@@ -334,7 +341,7 @@ function handle(config) {
     return respond(config, 200, view)
   }
 
-  const jobMatch = url.match(/^\/ai-jobs\/(\d+)(\/retry)?$/)
+  const jobMatch = url.match(/^\/ai-jobs\/(\d+)(\/retry|\/seen)?$/)
   if (jobMatch) {
     const job = jobs.get(Number(jobMatch[1]))
     if (!job) return respond(config, 404, errorBody('AI_JOB_NOT_FOUND', '작업을 찾을 수 없어요.'))
@@ -342,6 +349,10 @@ function handle(config) {
       const view = jobView(job)
       noteMockJobFinished(job, view)
       return respond(config, 200, view)
+    }
+    if (method === 'post' && jobMatch[2] === '/seen') {
+      markMockJobSeen(job.id)
+      return respond(config, 204, null)
     }
     if (method === 'post' && jobMatch[2]) {
       // 다시 시도하면 이번에는 성공하게 둔다.

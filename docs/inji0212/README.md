@@ -9,8 +9,14 @@
 
 | 날짜 | 작업 | 요약 | 기록 |
 |---|---|---|---|
+| 2026-12-14 | WD-02 개발 마감 정리 | `schema.sql`↔마이그레이션 16개, `.env.example` 3개↔코드가 읽는 환경변수, 시드 SQL↔스키마를 대조. 어긋남은 `frontend/.env.example`의 `VITE_API_PROXY` 누락 하나뿐(주석 추가). 시드 4개는 H2에서 적재 확인. 실서버 compose가 AI 설정 일부를 넘기지 않는 점은 확인 필요 | [변경](changes/2026-12-14-WD-02-개발-마감-정리.md) |
+| 2026-12-14 | QA2 D-7 개인정보 점검 | 수집 항목표의 "확인 필요"(탈퇴 시 login_id, 외부 AI 입력 범위, 챌린지 이미지, 접속 기록·쿠키)를 코드·배포 설정으로 확인해 사실로 바꾸고, 개인정보처리방침 화면 글을 확인한 사실로 채움. 팀이 정할 것은 제안으로 남김 | [변경](changes/2026-12-12-푸터-정적-페이지와-수집-항목.md) · [트러블슈팅](troubleshooting/2026-12-14-개인정보-점검.md) |
+| 2026-12-12 | 경험 기간·종류 추가 (QA2 11) | `done_date`는 시작일 그대로 두고 `end_date`·`ongoing` 추가, 종류 6개 추가. 분석은 시작일만 사용. 마이그레이션 2개 | [변경](changes/2026-12-12-경험-기간과-종류-추가.md) |
+| 2026-12-12 | QA2 코치마크 Codex 지적 | 초기 active 놓침, 늦게 생기는 대상, 포커스 타이밍 3건 수정 | [트러블슈팅](troubleshooting/2026-12-12-코치마크-Codex-지적.md) |
+| 2026-12-12 | QA2 후기 직무 무관 선택 | 후기도 직무 없이(NULL) 올릴 수 있게 post CHECK 제거(마이그레이션), `noJobRole` 필터·"직무 무관" 표시. 팀 확인 필요 | [변경](changes/2026-12-12-후기-직무-무관-선택.md) · [트러블슈팅](troubleshooting/2026-12-12-후기-직무-무관-Codex-지적.md) |
+| 2026-12-12 | QA2 홈·토스트·체크인 문구 | 홈 인사 버튼 둘 제거, 경험 기록하기 문구, 5 매우, 토스트 왼쪽 아래 | [변경](changes/2026-12-12-QA2-홈-토스트-문구-수정.md) |
 | 2026-12-12 | 비회원 `GET /api/auth/me` 200 | 비회원이 401 대신 200 + 빈 본문을 받게 바꿈(회의 D-20). Security·CSRF 흐름은 그대로. 백엔드 1250건 중 기존 실패 2건(AdminUserApiTest)만 실패, 프론트 907건 통과 | [변경](changes/2026-12-12-비회원-auth-me-200.md) |
-| 2026-12-12 | QA D-31 서버 시작 시 DB 변경 검사 | `SchemaDriftCheck`가 `backend/migrations`를 기준으로 information_schema를 읽기 전용 비교해 없는 표·칸과 `schema_migrations` 미기록 파일을 WARN으로만 알린다(시작은 막지 않음) | [변경](changes/2026-12-12-서버-시작-시-DB-변경-검사.md) · [트러블슈팅](troubleshooting/2026-12-12-DB-변경-검사-Codex-지적.md) |
+| 2026-12-12 | QA D-31 서버 시작 시 DB 변경 검사 | `SchemaDriftCheck`가 `backend/migrations`를 기준으로 information_schema를 읽기 전용 비교해 없는 표·칸·인덱스와 `schema_migrations` 미기록 파일을 WARN으로만 알린다(시작은 막지 않음) | [변경](changes/2026-12-12-서버-시작-시-DB-변경-검사.md) · [트러블슈팅](troubleshooting/2026-12-12-DB-변경-검사-Codex-지적.md) |
 | 2026-12-01 | W1-01b DB 스키마와 첫 Mapper | ERD v1.3의 필수 테이블 32개를 루트 `schema.sql`에 통합하고 빈 DB에 수동 적용한다. MySQL 8.4.11 빈 DB에서 테이블 32개·직무 4건, 통합 테스트 6건 통과 | [변경](changes/2026-12-01-db-스키마와-첫-mapper.md) · [트러블슈팅](troubleshooting/2026-12-01-mysql-h2-스키마-차이.md) |
 | 2026-12-04 | WD-01 JL11 팀 테이블 4개 | `team`·`team_member`·`team_share`·`peer_feedback`을 `schema.sql`과 운영 마이그레이션에 추가. 경험 삭제와 탈퇴가 FK로 막히지 않게 삭제 순서를 고침(남의 경험에 쓴 피드백·내가 만든 팀은 보존). API·화면은 유예린 후속. 전체 테스트 428건 통과(건너뜀 2) | [변경](changes/2026-12-04-JL11-팀-테이블.md) |
 | 2026-12-05 | WD-01 JL15·JL16 테이블 3개와 공유 공개 경로 | `share_link`·`oauth_account`·`evidence_link`를 `schema.sql`과 운영 마이그레이션에 추가. 탈퇴·경험 삭제가 FK로 막히지 않게 삭제 순서를 고치고, `GET /api/shared/*`만 비로그인으로 열었다(한 단계 와일드카드). 전체 테스트 480건 통과(건너뜀 2) | [변경](changes/2026-12-05-JL15-JL16-테이블.md) |
@@ -32,8 +38,11 @@
 | 2026-12-09 | AI 그만 기다린 뒤 "결과 다시 보기" | 그만 기다리기 뒤 `[결과 다시 보기]`로 같은 Idempotency-Key를 다시 보내 서버가 기존 작업을 돌려주게 한다(새 작업·한도 소모 없음). `useAiJob`에 `stoppedWaiting`·`resume()`·`discard()`, 키 로직은 `utils/aiRequestKey.ts`. 다시 만들기·다시 시도는 새 키 그대로 | [변경 기록](changes/2026-12-09-AI-그만-기다린-뒤-결과-다시-보기.md) |
 | 2026-12-09 | 챗봇 입력 막기("준비 중") | 서버 대화 API가 없어 mock 답이 진짜 AI 답처럼 보이지 않게, 입력칸·보내기를 막고 추천 질문을 숨겼다. `assistantConfig.ts`의 `ASSISTANT_READY=false` 한 줄로 켜고 끄며 `send()` 안쪽도 막는다(mock 코드는 유지). 게이트 테스트 10건 추가 | [변경 기록](changes/2026-12-09-챗봇-입력-막기-준비-중.md) |
 | 2026-12-09 | 제목 글꼴 Jalnan Gothic 적용 | Figma 에서 제목 글꼴이 Jalnan 2 → Jalnan Gothic 으로 바뀌어 `--ds-font-heading`·`@font-face`·preload·woff2 파일을 맞췄다. 공식 배포 파일을 WOFF2 로만 변환(라이선스: 자유 사용·재배포). 화면별 줄바꿈 확인 필요 | [변경](changes/2026-12-09-제목-글꼴-Jalnan-Gothic.md) |
+| 2026-12-14 | 운영 로그 크기 제한·백업 외부 보관 (QA2) | 컨테이너 로그 10MB x 3개 제한, 매일 DB 백업 타이머, OCI Object Storage(Always Free) 선택 업로드(인스턴스 주체, 종류별 14개 보관). 실제 OCI 업로드는 콘솔 설정 뒤 확인 필요 | [변경](changes/2026-12-14-로그-백업-보관.md) · [Codex 지적](troubleshooting/2026-12-14-로그-백업-Codex-지적.md) |
+| 2026-12-14 | 글꼴 파일 직접 넣기 (D-10) | 본문 NanumSquare Neo·컴포넌트 S-Core Dream 을 jsDelivr 에서 공식 배포 파일로 바꿔 `public/fonts` 에 직접 둠. 라이선스 확인(재배포 가능, S-Core 는 수정 금지라 OTF 그대로), 외부 글꼴 주소 없음 | [변경](changes/2026-12-14-글꼴-파일-직접-넣기.md) |
 | 2026-12-09 | 새 랜딩 1차 디자인 | 기존 랜딩 코드를 쓰지 않고 `/welcome` 을 새로 만듦: 입자 글자·클립패스 리빌·와이프 챕터·실린더 캐러셀, 밝은 바탕+로고 블루 | [changes](changes/2026-12-09-새-랜딩-1차-디자인.md) |
 | 2026-12-09 | 새 랜딩 1차 Codex 지적 | 기능 찾아보기 누락, 동작 줄이기 글자, 낮은 화면 잘림 수정 | [troubleshooting](troubleshooting/2026-12-09-새-랜딩-Codex-지적.md) |
+| 2026-12-12 | 새 랜딩 첫 화면 자동 재생·스크롤 단축 | 스크롤 고정 구간 삭제, 시간 기반 첫 화면, 섹션 합침(약 22화면 → 약 4화면), BaseButton·헤더 시작하기 강조·모바일 헤더 바탕 | [changes](changes/2026-12-12-새-랜딩-첫-화면-자동-재생과-스크롤-단축.md) · [troubleshooting](troubleshooting/2026-12-12-랜딩-단축-중-정리-두-건.md) |
 | 2026-12-10 | 새 랜딩 2차 되감기·성능 | 되감기 버그(진행도 순수 함수), multiply 성능, 버린 히어로 방식 | [troubleshooting](troubleshooting/2026-12-10-새-랜딩-2차-되감기와-성능.md) |
 | 2026-12-09 | 직무 비교(D4) Figma 화면 추가 제작 (WT-03) | 07 화면설계서에 없는 직무 비교 화면을 Figma 새 페이지에 제안으로 그렸다. S-17 비교 선택 4상태, S-39(후보) 결과·근거 원문, 생성 중·실패·한도·근거 부족·비회원 상태(1440·360). 코드 변경 없음 | [변경](changes/2026-12-09-직무-비교-Figma-화면.md) |
 
@@ -92,6 +101,10 @@
 
 | 날짜 | 작업 | 요약 | 기록 |
 |---|---|---|---|
+| 2026-12-14 | 운영 compose AI 설정 전달 (QA2) | backend가 `AI_API_KEY`만 받던 것을 `AI_BASE_URL`·`AI_MODEL`·`AI_EXTRACT_MODEL`·`AI_EXTRACT_TEMPERATURE`·`AI_DAILY_LIMIT`·`AI_ALLOW_EVAL_EXTRACT`·`AI_RECOVER_ON_STARTUP`도 받게 함. 기본값은 `application.yml`과 같아 지금 운영 동작은 그대로(빈 값이 yml 기본값을 덮어쓰지 않게 `${VAR:-기본값}`). `docker compose config`로 확인 | [변경](changes/2026-12-14-운영-AI-설정-compose-전달.md) · [트러블슈팅](troubleshooting/2026-12-14-운영-설정-확인-명령-비밀값-노출.md) |
+| 2026-12-14 | 발표 수치 정리 | 배포·스키마 점검·테스트·챗봇 평가·접근성·성능·개인정보 수치를 근거 문서와 함께 모으고 "확인 필요"를 표시. 항목별 면접용 한 줄 설명 | [발표 수치 정리](presentation/발표-수치-정리.md) |
+| 2026-12-14 | README 느낀점 초안 | 기록을 바탕으로 쓴 1인칭 13문장 초안. 본인이 다듬을 것(실제 README는 수정하지 않음) | [초안](presentation/README-느낀점-초안.md) |
+| 2026-12-14 | 발표 당일 운영 대비 | 사전 점검표(health·컨테이너·인증서·AI 남은 횟수·`ai_job` 조회·백업)와 장애별 대응(서버·배포 롤백·AI·인증서·DB). 서버에서 실행하지 않은 절차 | [런북](presentation/발표-당일-운영-대비.md) |
 | 2026-12-03 | 이슈 자동 기록 (제안) | fix PR·CI 실패·Codex 지적·변경 요청으로 한 번에 통과하지 못한 PR을 병합할 때 `[버그]`·`[트러블슈팅]` 이슈로 남긴다. PR 템플릿에 `## 트러블슈팅` 절 추가 | [결정](decisions/2026-12-03-이슈-자동-생성.md) · [트러블슈팅](troubleshooting/2026-12-04-이슈-자동-기록-codex-지적.md) · [대상·본문 조정](troubleshooting/2026-12-04-자동-이슈-대상과-본문-조정.md) |
 | 2026-12-05 | 수치 기록 규칙 (제안) | 포트폴리오용 수치가 대화·PR에 흩어져 사라지지 않게, 핸드북 metrics 절·PR 템플릿 `## 수치 변화`·개인 `metrics.md`로 남긴다. 공용 한 파일(충돌)·CI 자동 수집(보류)과 비교. 문서만 바꿈 | [결정](decisions/2026-12-05-수치-기록-규칙.md) · [수치 모아 보기](metrics.md) |
 | 2026-12-10 | Oracle 무료 VM 공개 배포와 release/deploy 자동 배포 (구현 완료, PR 대기) | Always Free E2.1.Micro(1GB) 한 대에 Caddy·Spring Boot·MySQL을 Compose로 배포하고 HTTPS 외부 접속·저장·재시작 후 유지를 확인. `release/deploy` push 시 Actions가 검증 후 GHCR에 이미지를 올리고 VM 타이머가 3분마다 가져가 백업·교체·헬스체크·롤백하는 pull 배포를 코드·문서로 작성(SSH `/32` 원칙과 1GB 때문에 push·self-hosted runner 제외). Actions 실제 실행·서버 설치는 미검증. 면접용 개념 설명 포함 | [결정](decisions/2026-12-10-release-deploy-자동-배포-설계.md) · [배포 결정](decisions/2026-12-10-무료-운영과-AWS-최종-배포-검증.md) · [구현](changes/2026-12-10-release-deploy-자동-배포-구현.md) · [EC2 배포](changes/2026-12-09-EC2-공개-배포.md) · [트러블슈팅](troubleshooting/2026-12-10-oracle-배포-시행착오.md) · [수치](metrics.md) |
@@ -121,6 +134,7 @@
 
 - [WT-03 AI 실호출 점검](changes/2026-12-09-AI-실호출-점검.md) · [측정·정리 제약](troubleshooting/2026-12-09-AI-실호출-측정-정리-제약.md)
 - [자소서 다문항 PR 머지 충돌](troubleshooting/2026-12-12-자소서-다문항-PR-머지-충돌.md)
+- [온보딩 코치마크 둘러보기](changes/2026-12-12-온보딩-코치마크-둘러보기.md)
 - [경험 역량 선택 개선](changes/2026-12-10-경험-역량-선택.md)
 - [4분면 같은 날 라벨·최신 표시 (D-31)](changes/2026-12-12-4분면-같은-날-라벨.md)
 - [4분면 라벨 Codex 지적 반영](troubleshooting/2026-12-12-4분면-라벨-Codex-지적.md)
@@ -128,5 +142,13 @@
 - [OWNERSHIP 색인 누락 (Codex P1)](troubleshooting/2026-12-12-OWNERSHIP-색인-누락.md)
 - [자소서 첨삭 v2 머지 충돌](troubleshooting/2026-12-12-자소서-첨삭-v2-머지-충돌.md)
 - [푸터 정적 페이지와 수집 항목 (QA, D-7·D-11)](changes/2026-12-12-푸터-정적-페이지와-수집-항목.md)
+- [비회원 잠금 화면 (QA2)](changes/2026-12-12-비회원-잠금-화면.md) · [트러블슈팅](troubleshooting/2026-12-12-잠금-화면-테스트와-정리-문제.md)
+- [AI 역량 추천 태그 없이 받기 (QA2, 팀 결정 10번)](changes/2026-12-12-AI-역량-추천-태그-없이-받기.md)
+- [가독성: 줄 간격·글 폭·문단 간격 토큰 (QA2 6번)](changes/2026-12-12-가독성-글줄-간격.md)
 - [수집 항목 댓글 보존 표기 (PR #554)](troubleshooting/2026-12-12-수집-항목-댓글-보존-표기.md)
+- [랜딩 관찰 경계 Codex P2 (PR #576)](troubleshooting/2026-12-12-랜딩-관찰-경계-Codex-P2.md)
 - [/api/health 응답에 배포 커밋 표시 (QA B-10)](changes/2026-12-12-health-응답에-커밋-표시.md)
+- [공고 상세 탭 구성 (QA2 항목 9)](changes/2026-12-12-공고-상세-탭-구성.md)
+- [공고 상세 탭 Codex P2 지적 4건 (PR #575)](troubleshooting/2026-12-13-공고-상세-탭-Codex-지적.md)
+- [공용 레이아웃 빈 화면 (D-31)](troubleshooting/2026-12-14-공용-레이아웃-빈-화면.md)
+- [개인정보 수집 항목표와 코드 대조 (QA2 D-7)](troubleshooting/2026-12-14-개인정보-점검.md)

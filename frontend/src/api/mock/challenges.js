@@ -107,7 +107,7 @@ function findActivity(type, activityId) {
     const checkin = checkins.find((c) => c.id === activityId)
     if (!checkin) return null
     const experience = experiences.find((e) => e.id === checkin.experienceId)
-    return { label: experience?.task ?? '', date: checkin.doneDate, status: null }
+    return { label: experience?.task ?? '', date: checkin.createdDate ?? checkin.doneDate, status: null }
   }
   const experiment = listMockExperiments().find((e) => e.id === activityId)
   if (!experiment) return null

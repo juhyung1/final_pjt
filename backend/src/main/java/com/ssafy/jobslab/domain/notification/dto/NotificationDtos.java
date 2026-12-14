@@ -14,8 +14,17 @@ public final class NotificationDtos {
 	public record FeedbackRef(long authorId, long experienceId) {
 	}
 
-	/** AI 작업의 주인과 기능(BRIEFING 등). 알림 받는 사람과 문장에 쓴다. SELECT 칸 순서를 맞춰 생성자로 채운다. */
-	public record AiJobRef(long ownerId, String feature) {
+	/**
+	 * AI 작업의 주인·기능(BRIEFING 등)·상태·마지막 변경 시각. 알림 받는 사람과 문장, 그리고 "이번 시도"를 가리키는 키에 쓴다.
+	 * updatedAt 은 작업이 SUCCEEDED·FAILED 가 된 시각이고 API 의 finishedAt 과 같다.
+	 * finishedAgoSeconds 는 DB 의 현재 시각 기준으로 그때부터 지난 초(앱·DB 시계 차이를 피하려고 DB 가 계산한다).
+	 * SELECT 칸 순서를 맞춰 생성자로 채운다.
+	 */
+	public record AiJobRef(long ownerId, String feature, String status, LocalDateTime updatedAt, long finishedAgoSeconds) {
+	}
+
+	/** POST /api/ai-jobs/{id}/seen 본문(선택). 화면이 받은 결과의 finishedAt. 지금 작업의 완료 시각과 다르면 지난 시도의 신호라 무시한다. */
+	public record AiJobSeenRequest(LocalDateTime finishedAt) {
 	}
 
 	/**

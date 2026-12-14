@@ -45,15 +45,16 @@ public class PostController {
 		this.currentUser = currentUser;
 	}
 
-	@Operation(summary = "게시글 목록·검색 (공개)", description = "boardType(REVIEW·MENTOR_QA·FREE)·jobRoleId 로 거르고 keyword 로 제목·본문 부분 검색. 최신순, size 1~50(기본 20).")
+	@Operation(summary = "게시글 목록·검색 (공개)", description = "boardType(REVIEW·MENTOR_QA·FREE)·jobRoleId(또는 noJobRole=true 면 직무 없는 글만)로 거르고 keyword 로 제목·본문 부분 검색. 최신순, size 1~50(기본 20).")
 	@GetMapping("/api/posts")
 	public PageResponse<PostItem> list(@RequestParam(required = false) String boardType,
-			@RequestParam(required = false) Long jobRoleId, @RequestParam(required = false) String keyword,
+			@RequestParam(required = false) Long jobRoleId, @RequestParam(defaultValue = "false") boolean noJobRole,
+			@RequestParam(required = false) String keyword,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-		return service.list(boardType, jobRoleId, keyword, page, size);
+		return service.list(boardType, jobRoleId, noJobRole, keyword, page, size);
 	}
 
-	@Operation(summary = "게시글 작성", description = "REVIEW 는 jobRoleId 필수(400 JOB_ROLE_REQUIRED). experimentId 는 내 COMPLETED 실험만.")
+	@Operation(summary = "게시글 작성", description = "jobRoleId 는 선택(없으면 직무 무관). experimentId 는 내 COMPLETED 실험만.")
 	@PostMapping("/api/posts")
 	public ResponseEntity<PostDetail> create(Authentication auth, @Valid @RequestBody PostRequest request) {
 		PostDetail post = service.create(currentUser.requireId(auth), request);

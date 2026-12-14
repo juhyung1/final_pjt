@@ -47,6 +47,6 @@ test('직무 정보가 없거나 고를 역량이 없으면 묶지 않는다', (
 test('참여 수준이 필수임을 저장 전에 보여 주고, 묶음 머리글을 그린다', () => {
   assert.match(read('../src/features/experience/components/CompetencyTagRow.vue'), /\(필수\)/)
   const editor = read('../src/features/experience/components/CompetencyTagEditor.vue')
-  assert.match(editor, /참여 수준도 골라야 저장돼요/)
+  assert.match(editor, /고른 태그마다 참여 수준은 골라야 해요/)
   assert.match(editor, /v-for="group in groups"/)
 })

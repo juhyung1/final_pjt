@@ -37,6 +37,11 @@ public class ExperienceController {
     public ExperienceService.Experience get(Authentication auth, @PathVariable long id) {
         return service.get(currentUser.requireId(auth), id);
     }
+    /** 지우기 전에 함께 사라질 챌린지 인증 수를 알려 준다. */
+    @GetMapping("/{id}/deletion-impact")
+    public ExperienceService.DeletionImpact deletionImpact(Authentication auth, @PathVariable long id) {
+        return service.deletionImpact(currentUser.requireId(auth), id);
+    }
     @PatchMapping("/{id}")
     public ExperienceService.Experience update(Authentication auth, @PathVariable long id,
             @Valid @RequestBody ExperienceService.Request request) {

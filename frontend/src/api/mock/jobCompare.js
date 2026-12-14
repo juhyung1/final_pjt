@@ -7,6 +7,17 @@
 
 export const DAILY_LIMIT = 20
 
+/** GET /ai-jobs/quota 의 mock 응답. 서버처럼 remaining 은 0 아래로 내려가지 않고, 다시 채워지는 시각은 다음 자정이다. */
+export function mockAiQuota(used, now = new Date()) {
+  const resetsAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  return {
+    limit: DAILY_LIMIT,
+    used,
+    remaining: Math.max(DAILY_LIMIT - used, 0),
+    resetsAt: resetsAt.toISOString(),
+  }
+}
+
 const NAMES = { 1: '백엔드 개발자', 2: '프론트엔드 개발자', 3: '데이터 분석가', 4: 'QA 엔지니어' }
 
 // 직무 4 는 근거 조각이 없다(서버의 unusableRoleKeys 와 같은 경우).

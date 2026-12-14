@@ -55,9 +55,11 @@ const cards = computed(() =>
 </script>
 
 <template>
-  <!-- 인쇄 높이 예산(A4 297mm): 바깥 <main> 의 위·아래 여백 92px(약 24mm) + RoleCardView 의 안쪽 여백 30mm + 카드 240mm = 약 294mm 라 한 쪽에 들어간다 -->
+  <!-- 인쇄 높이 예산: RoleCardView 안쪽 여백 30mm + 카드 240mm = 270mm. 바깥 <main> 의 위·아래 여백(92px ≈ 24mm)은 printPage.ts 가 인쇄할 때 0 으로 둬서
+       예산에 넣지 않는다. 이전에는 이 여백까지 합쳐 약 294mm 라 A4(297mm)에 3mm 만 남았고, 쪽 안쪽 높이가 그보다 조금만 낮아도(Letter 높이 279mm 등)
+       카드가 통째로 2쪽으로 밀렸다. 쪽 안쪽 높이(100vh)가 더 낮으면 그에 맞춰 줄어든다. -->
   <article
-    class="flex flex-col gap-6 rounded-lg border border-line-card bg-surface p-8 print:min-h-[240mm] print:break-inside-avoid"
+    class="flex flex-col gap-6 rounded-lg border border-line-card bg-surface p-8 print:min-h-[min(240mm,calc(100vh_-_32mm))] print:break-inside-avoid"
     aria-labelledby="role-card-title"
   >
     <header class="flex items-start justify-between gap-4">

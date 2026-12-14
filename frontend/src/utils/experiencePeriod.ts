@@ -1,0 +1,32 @@
+// 경험 기간. doneDate 는 시작일이고(분석·체크인·챌린지가 이 날짜를 쓴다), endDate 는 선택이다.
+// endDate 가 없으면 하루짜리이거나, ongoing 이 true 이면 진행 중이다.
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** 'YYYY-MM-DD' → 'YYYY.MM.DD'. 형식이 맞지 않으면 그대로 돌려준다. */
+export function dotDate(date: string): string {
+  return DATE.test(date) ? date.replaceAll('-', '.') : date
+}
+
+interface PeriodLike {
+  doneDate: string
+  endDate?: string | null
+  ongoing?: boolean
+}
+
+/** 목록·상세에 보여 줄 기간 글. 하루짜리는 날짜 하나, 기간은 'A ~ B', 진행 중은 'A ~ 진행 중'. */
+export function formatPeriod({ doneDate, endDate, ongoing }: PeriodLike): string {
+  const start = dotDate(doneDate)
+  if (ongoing) return `${start} ~ 진행 중`
+  if (endDate && endDate !== doneDate) return `${start} ~ ${dotDate(endDate)}`
+  return start
+}
+
+/** 폼 검사: 종료일이 시작일보다 빠르거나, 진행 중인데 종료일이 있으면 오류 문구를 돌려준다. 없으면 ''. */
+export function periodError({ doneDate, endDate, ongoing }: PeriodLike): string {
+  if (!endDate) return ''
+  if (!DATE.test(endDate)) return '종료일 형식을 확인해 주세요.'
+  if (ongoing) return '진행 중이면 종료일을 비워 주세요.'
+  if (DATE.test(doneDate) && endDate < doneDate) return '종료일은 시작일보다 빠를 수 없어요.'
+  return ''
+}

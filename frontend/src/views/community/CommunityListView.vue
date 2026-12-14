@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BOARD_TYPES, KEYWORD_MAX } from '@/api/posts'
+import { BOARD_TYPES, KEYWORD_MAX, NO_ROLE_LABEL, NO_ROLE_QUERY } from '@/api/posts'
 import BaseAppliedFilters from '@/components/common/BaseAppliedFilters.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
@@ -35,7 +35,10 @@ const appliedChips = computed(() => [
         {
           key: 'jobRoleId',
           text:
-            roles.value.find((role) => String(role.id) === filters.value.jobRoleId)?.name ?? '직무',
+            filters.value.jobRoleId === NO_ROLE_QUERY
+              ? NO_ROLE_LABEL
+              : (roles.value.find((role) => String(role.id) === filters.value.jobRoleId)?.name ??
+                '직무'),
         },
       ]
     : []),
@@ -78,6 +81,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
             @update:model-value="list.setQuery({ jobRoleId: String($event) })"
           >
             <option value="">직무 전체</option>
+            <option :value="NO_ROLE_QUERY">{{ NO_ROLE_LABEL }}</option>
             <option v-for="role in roles" :key="role.id" :value="String(role.id)">
               {{ role.name }}
             </option>

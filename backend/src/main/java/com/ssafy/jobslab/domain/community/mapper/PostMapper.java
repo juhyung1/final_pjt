@@ -18,10 +18,10 @@ public interface PostMapper {
 
 	/** null 인 조건은 빼고 찾는다. keyword 는 LIKE 와일드카드(%, _)·이스케이프 문자(!) 앞에 ! 를 붙인 값. */
 	List<PostRow> findPosts(@Param("boardType") String boardType, @Param("jobRoleId") Long jobRoleId,
-			@Param("keyword") String keyword, @Param("offset") int offset, @Param("limit") int limit);
+			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword, @Param("offset") int offset, @Param("limit") int limit);
 
 	long countPosts(@Param("boardType") String boardType, @Param("jobRoleId") Long jobRoleId,
-			@Param("keyword") String keyword);
+			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword);
 
 	Optional<PostRow> findPost(long id);
 

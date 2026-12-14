@@ -117,7 +117,7 @@ const roleHint = computed(() => {
       <BaseButton
         v-if="proposalsError.status !== 404 && aiJobId"
         variant="secondary"
-        @click="page.loadProposals(aiJobId)"
+        @click="page.openSaved(aiJobId)"
       >
         다시 시도
       </BaseButton>
