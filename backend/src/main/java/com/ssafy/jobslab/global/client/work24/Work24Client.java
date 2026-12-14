@@ -57,7 +57,8 @@ public class Work24Client {
 		RuntimeException last = null;
 		for (int attempt = 0; attempt < 2; attempt++) {
 			try {
-				String xml = restClient.get().uri(uri(startPage, occupation, keyword)).retrieve().body(String.class);
+				// 문자열이 아니라 바이트로 받는다: 응답 헤더에 charset 이 없으면 한글이 깨지므로 XML 선언(encoding)대로 읽게 한다.
+				byte[] xml = restClient.get().uri(uri(startPage, occupation, keyword)).retrieve().body(byte[].class);
 				return parse(xml);
 			} catch (RuntimeException e) {
 				last = e;
@@ -87,8 +88,8 @@ public class Work24Client {
 		return b.encode().build(vars.toArray());
 	}
 
-	static Page parse(String xml) {
-		if (xml == null || xml.isBlank()) {
+	static Page parse(byte[] xml) {
+		if (xml == null || xml.length == 0 || new String(xml, StandardCharsets.UTF_8).isBlank()) {
 			throw new Work24Exception("고용24 응답이 비어 있습니다.");
 		}
 		Element root;
@@ -96,7 +97,7 @@ public class Work24Client {
 			DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
 			f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
 			f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-			root = f.newDocumentBuilder().parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)))
+			root = f.newDocumentBuilder().parse(new ByteArrayInputStream(xml))
 					.getDocumentElement();
 		} catch (Exception e) {
 			throw new Work24Exception("고용24 응답을 읽을 수 없습니다: " + e.getClass().getSimpleName());

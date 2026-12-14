@@ -68,6 +68,11 @@ export const PAGE_TOURS: Record<string, TourStep[]> = {
   ],
   PostingList: [
     {
+      selector: '[data-tour="page-header"]',
+      title: '공고 검색',
+      body: '등록 공고와 고용24 공고를 한 목록에서 찾아요.',
+    },
+    {
       selector: '[data-tour="posting-search"]',
       title: '검색과 필터',
       body: '검색어와 필터로 공고를 좁혀요. 마음에 드는 공고는 관심으로 저장할 수 있어요.',

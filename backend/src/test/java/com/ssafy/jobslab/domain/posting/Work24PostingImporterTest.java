@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.jobslab.domain.posting.service.Work24PostingImporter;
 import com.ssafy.jobslab.global.client.work24.Work24Client;
+import com.ssafy.jobslab.global.client.work24.Work24Exception;
 import com.ssafy.jobslab.global.client.work24.Work24Posting;
 import com.ssafy.jobslab.global.client.work24.Work24Properties;
 
@@ -63,9 +64,9 @@ class Work24PostingImporterTest {
 	void 직군마다_조건으로_불러_직군을_저장하고_검색에_직군이_나온다() throws Exception {
 		when(client.isConfigured()).thenReturn(true);
 		when(client.fetchPage(1, "133101", "백엔드")).thenReturn(new Work24Client.Page(1, List.of(
-				posting("W1", "고용24테스트 백엔드", LocalDate.now().plusDays(10)))));
+				posting("W1", "고용24테스트 백엔드 개발자(Java)", LocalDate.now().plusDays(10)))));
 		when(client.fetchPage(1, null, "프론트엔드")).thenReturn(new Work24Client.Page(1, List.of(
-				posting("W2", "고용24테스트 프론트", LocalDate.now().plusDays(10)))));
+				posting("W2", "고용24테스트 프론트엔드(React)", LocalDate.now().plusDays(10)))));
 		Work24PostingImporter importer = new Work24PostingImporter(client, jdbc, props(
 				new Work24Properties.Role(1L, "133101", List.of("백엔드")), new Work24Properties.Role(2L, null, List.of("프론트엔드"))));
 
@@ -88,7 +89,7 @@ class Work24PostingImporterTest {
 	@Test
 	void 같은_공고가_두_직군에서_나오면_먼저_처리한_직군을_유지한다() {
 		when(client.isConfigured()).thenReturn(true);
-		Work24Posting dup = posting("W3", "고용24테스트 중복", LocalDate.now().plusDays(10));
+		Work24Posting dup = posting("W3", "고용24테스트 백엔드 QA 중복", LocalDate.now().plusDays(10));
 		when(client.fetchPage(1, null, "백엔드")).thenReturn(new Work24Client.Page(1, List.of(dup)));
 		when(client.fetchPage(1, null, "QA")).thenReturn(new Work24Client.Page(1, List.of(dup)));
 		Work24PostingImporter importer = new Work24PostingImporter(client, jdbc, props(
@@ -102,7 +103,7 @@ class Work24PostingImporterTest {
 	void 직군당_쪽수에_상한이_있다() {
 		when(client.isConfigured()).thenReturn(true);
 		List<Work24Posting> full = java.util.stream.IntStream.range(0, Work24Client.PAGE_SIZE)
-				.mapToObj(i -> posting("C" + i, "고용24테스트 가득", LocalDate.now().plusDays(10))).toList();
+				.mapToObj(i -> posting("C" + i, "고용24테스트 백엔드 가득", LocalDate.now().plusDays(10))).toList();
 		when(client.fetchPage(anyInt(), any(), any())).thenReturn(new Work24Client.Page(100000, full));
 		Work24PostingImporter importer = new Work24PostingImporter(client, jdbc,
 				props(new Work24Properties.Role(1L, null, List.of("백엔드"))));
@@ -126,6 +127,45 @@ class Work24PostingImporterTest {
 		assertThat(roleOf("W5")).isEqualTo(4L);
 		assertThat(roleOf("W6")).isEqualTo(4L);
 		verify(client, times(2)).fetchPage(anyInt(), any(), any());
+	}
+
+	@Test
+	void 직군별_제목_검색어로_나누고_어느_직군도_아닌_공고는_뺀다() {
+		when(client.isConfigured()).thenReturn(true);
+		LocalDate end = LocalDate.now().plusDays(10);
+		when(client.fetchPage(1, null, "QA")).thenReturn(new Work24Client.Page(3, List.of(
+				posting("R1", "고용24테스트 QA 엔지니어", end), posting("R5", "고용24테스트 영업 관리 담당", end),
+				posting("R6", "고용24테스트 qa 담당 (신입)", end))));
+		when(client.fetchPage(1, null, "백엔드")).thenReturn(new Work24Client.Page(1, List.of(
+				posting("R2", "고용24테스트 백엔드 개발자(Java)", end))));
+		when(client.fetchPage(1, null, "프론트엔드")).thenReturn(new Work24Client.Page(1, List.of(
+				posting("R3", "고용24테스트 프론트엔드(React) 개발", end))));
+		when(client.fetchPage(1, null, "데이터 엔지니어")).thenReturn(new Work24Client.Page(2, List.of(
+				posting("R4", "고용24테스트 데이터엔지니어 모집", end), posting("R7", "고용24테스트 경리 사무원", end))));
+		Work24PostingImporter importer = new Work24PostingImporter(client, jdbc, props(
+				new Work24Properties.Role(1L, null, List.of("백엔드")), new Work24Properties.Role(2L, null, List.of("프론트엔드")),
+				new Work24Properties.Role(3L, null, List.of("데이터 엔지니어")), new Work24Properties.Role(4L, null, List.of("QA"))));
+
+		assertThat(importer.importDaily()).isEqualTo(5);
+
+		assertThat(roleOf("R1")).isEqualTo(4L);
+		assertThat(roleOf("R6")).isEqualTo(4L);
+		assertThat(roleOf("R2")).isEqualTo(1L);
+		assertThat(roleOf("R3")).isEqualTo(2L);
+		assertThat(roleOf("R4")).isEqualTo(3L);
+		assertThat(jdbc.queryForObject(
+				"SELECT COUNT(*) FROM job_posting WHERE provider='WORK24' AND external_id IN ('R5','R7')", Integer.class))
+				.isZero();
+	}
+
+	@Test
+	void 고용24_호출이_실패해도_예외를_밖으로_던지지_않는다() {
+		when(client.isConfigured()).thenReturn(true);
+		when(client.fetchPage(anyInt(), any(), any())).thenThrow(new Work24Exception("고용24 응답 오류: 서비스 없음"));
+		Work24PostingImporter importer = new Work24PostingImporter(client, jdbc,
+				props(new Work24Properties.Role(1L, null, List.of("백엔드"))));
+
+		assertThat(importer.importDaily()).isZero();
 	}
 
 	@Test

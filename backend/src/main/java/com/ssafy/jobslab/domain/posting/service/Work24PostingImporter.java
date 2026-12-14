@@ -24,7 +24,7 @@ import com.ssafy.jobslab.global.client.work24.Work24Properties;
  * (provider, external_id) 가 UNIQUE 라서 다시 돌려도 같은 공고는 갱신만 하고 늘어나지 않는다.
  * 마감은 expires_at 으로 판단하므로 따로 지우지 않는다(검색이 지난 마감일을 걸러 낸다).
  * 직군별: app.work24.roles 의 직군마다 직종코드·검색어로 따로 불러 job_role_id 를 그 직군으로 저장한다.
- * 같은 공고(external_id)가 두 직군에서 나오면 먼저 처리한 직군을 유지한다. roles 가 비면 직군 없이(NULL) 한 번 읽는다.
+ * 제목에 그 직군 검색어가 없는 공고는 저장하지 않는다(어느 직군도 아닌 공고는 제외). 같은 공고(external_id)가 두 직군에서 나오면 먼저 처리한 직군을 유지한다. roles 가 비면 직군 없이(NULL) 한 번 읽는다.
  * 우리 사이트 직군(1 백엔드, 2 프론트엔드, 3 데이터 엔지니어링, 4 QA)에 검색어가 걸리는 공고만 가져온다.
  * 키(API_24_KEY)가 없으면 INFO 한 줄만 남기고 끝낸다. 직군의 검색어마다 최대 {@value #MAX_PAGES_PER_ROLE}쪽, 한 번에 최대 {@value #MAX_ROWS}건.
  */
@@ -96,6 +96,9 @@ public class Work24PostingImporter {
 				if (seen.size() >= MAX_ROWS) {
 					return saved;
 				}
+				if (!titleMatches(p.title(), role, keyword)) {
+					continue;
+				}
 				if (seen.add(p.externalId())) {
 					saved += upsert(p, role.jobRoleId());
 				}
@@ -105,6 +108,21 @@ public class Work24PostingImporter {
 			}
 		}
 		return saved;
+	}
+
+	/**
+	 * 직군이 정해진 조회는 제목에 그 검색어가 실제로 들어 있는 공고만 그 직군으로 저장한다(대소문자·공백 무시).
+	 * 고용24 검색이 본문·기업명까지 걸어 오거나 검색어를 무시해도 다른 직군 공고가 이 직군으로 섞이지 않게 한다.
+	 */
+	static boolean titleMatches(String title, Work24Properties.Role role, String keyword) {
+		if (role.jobRoleId() == null || keyword == null || keyword.isBlank()) {
+			return true;
+		}
+		return title != null && normalize(title).contains(normalize(keyword));
+	}
+
+	private static String normalize(String s) {
+		return s.replaceAll("\\s+", "").toLowerCase(java.util.Locale.ROOT);
 	}
 
 	private int upsert(Work24Posting p, Long jobRoleId) {

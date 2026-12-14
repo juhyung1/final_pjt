@@ -44,6 +44,40 @@ class Work24ClientTest {
 		assertThat(page.items().get(1).expiresAt()).isNull();
 	}
 
+	/** 고용24 채용정보 목록 응답 모양(wantedRoot > total, wanted > wantedAuthNo·company·title·region·career·regDt·closeDt·wantedInfoUrl)의 견본. 한글 제목·태그 안 공백 줄바꿈을 포함한다. */
+	@Test
+	void 견본_응답에서_직군_제목과_마감일을_읽는다() {
+		server.expect(queryParam("callTp", "L")).andRespond(withSuccess("""
+				<?xml version="1.0" encoding="UTF-8"?>
+				<wantedRoot>
+				  <total>3</total><startPage>1</startPage><display>3</display>
+				  <wanted>
+				    <wantedAuthNo>KJ0001</wantedAuthNo><company>(주)가나다소프트</company>
+				    <title>QA 엔지니어 (신입/경력)</title><salTpNm>월급</salTpNm><sal>협의</sal>
+				    <region>서울 강남구</region><holidayTpNm>주5일근무</holidayTpNm><minEdubg>대졸</minEdubg>
+				    <career>신입/경력</career><regDt>26-12-10</regDt><closeDt>26-12-31</closeDt>
+				    <infoSvc>VALIDATION</infoSvc><wantedInfoUrl>https://www.work24.go.kr/wk/a/b/1200/dtlEmpSrchList.do?wantedAuthNo=KJ0001</wantedInfoUrl>
+				  </wanted>
+				  <wanted>
+				    <wantedAuthNo>KJ0002</wantedAuthNo><company>나다라시스템</company>
+				    <title>백엔드 개발자(Java)</title><region>경기 성남시</region><career>경력 3년 이상</career>
+				    <regDt>2026-12-11</regDt><closeDt>채용시까지</closeDt>
+				  </wanted>
+				  <wanted><wantedAuthNo>KJ0003</wantedAuthNo><title>프론트엔드(React) 개발자</title><closeDt>20261220</closeDt></wanted>
+				</wantedRoot>
+				""", MediaType.APPLICATION_XML));
+
+		Work24Client.Page page = client(SECRET).fetchPage(1);
+
+		assertThat(page.total()).isEqualTo(3);
+		assertThat(page.items()).extracting(Work24Posting::title)
+				.containsExactly("QA 엔지니어 (신입/경력)", "백엔드 개발자(Java)", "프론트엔드(React) 개발자");
+		assertThat(page.items().get(0).publishedAt()).isEqualTo(LocalDate.of(2026, 12, 10));
+		assertThat(page.items().get(0).expiresAt()).isEqualTo(LocalDate.of(2026, 12, 31));
+		assertThat(page.items().get(1).expiresAt()).isNull();
+		assertThat(page.items().get(2).expiresAt()).isEqualTo(LocalDate.of(2026, 12, 20));
+	}
+
 	@Test
 	void 직종코드와_검색어를_요청에_싣는다() {
 		server.expect(queryParam("occupation", "133101")).andExpect(queryParam("keyword", "%EB%B0%B1%EC%97%94%EB%93%9C"))
