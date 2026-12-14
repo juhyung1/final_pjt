@@ -38,7 +38,7 @@ const shortcuts: Shortcut[] = [
 </script>
 
 <template>
-  <section class="flex flex-col gap-4.5" aria-labelledby="home-shortcuts">
+  <section class="flex flex-col gap-4.5" aria-labelledby="home-shortcuts" data-tour="home-shortcuts">
     <h2 id="home-shortcuts" class="font-heading text-title-card text-ink">바로가기</h2>
     <ul class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
       <li v-for="item in shortcuts" :key="item.title">

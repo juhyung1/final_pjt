@@ -28,7 +28,7 @@ const compare = useCompareSelection()
       :description="`직무 ${loaded ? items.length : ''}종을 나란히 비교하고 찾아요.`"
     />
 
-    <BaseStickyBar>
+    <BaseStickyBar data-tour="job-search">
       <BaseSearchBar
         v-model="keywordInput"
         label="직무 검색"
@@ -39,6 +39,7 @@ const compare = useCompareSelection()
     </BaseStickyBar>
 
     <JobCompareBar
+      data-tour="job-compare"
       v-if="loaded || compare.selected.value.length"
       :selected="compare.selected.value"
       :state="compare.state.value"
