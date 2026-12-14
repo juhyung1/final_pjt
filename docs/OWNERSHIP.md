@@ -83,7 +83,7 @@
 | 리뷰 알림 | [워크플로](../.github/workflows/codex-review-mattermost.yml) | [알림 기록](juhyung1/changes/2026-12-01-codex-리뷰-알림.md) · [트러블슈팅](juhyung1/troubleshooting/2026-12-02-알림-누락-중복과-검증-분리.md) · [트러블슈팅](juhyung1/troubleshooting/2026-12-03-알림-이벤트-차단과-조회-지연.md) |
 | 이슈 자동 기록 (한 번에 통과 못 한 PR) | [워크플로](../.github/workflows/auto-issue.yml) · [auto_issue.py](../.github/scripts/auto_issue.py) | [설계 결정](inji0212/decisions/2026-12-03-이슈-자동-생성.md) |
 | API 키 관리 | [.env.example](../.env.example) · [ExternalApiKeyChecker.java](../backend/src/main/java/com/ssafy/jobslab/global/config/ExternalApiKeyChecker.java) | [설계 결정](juhyung1/decisions/2026-12-01-api-키-관리.md) |
-| WBS 진행 상태 | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [Jira 동기화 기록](ares-0410/changes/2026-12-02-WBS-상태-Jira-동기화.md) |
+| WBS 진행 상태 | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [Jira 동기화 기록](ares-0410/changes/2026-12-02-WBS-상태-Jira-동기화.md) · [WD-02 완료(12/14)](ares-0410/changes/2026-12-14-WD-02-개발-마감-완료.md) |
 | WBS 문서 일정 당김 (WP-01·04·07, 12/04) · README 문제 정의 동기 문장 | [03_WBS_Gantt.md](03_WBS_Gantt.md) · [README.md](../README.md) | [변경 기록](ares-0410/changes/2026-12-04-README-동기-WP-일정-당김.md) |
 | 개발 마감 12/13 당김 (WD-02, 12/04, 팀원 확인 대기) | [03_WBS_Gantt.md](03_WBS_Gantt.md) · [명세서 요약 v1.3](직무실험실_명세서_요약_v1.3.md) · [README.md](../README.md) · [README 초안](04_README_초안.md) | [변경 기록](ares-0410/changes/2026-12-04-개발-마감-1213-당김.md) |
 | 개발 마감 12/18 늦춤·새 기능 JL19 지원 상태·JL20 내 일정 (WD-02~WD-06, 12/04, 팀원 확인 대기, 아직 코드 없음) | [03_WBS_Gantt.md](03_WBS_Gantt.md) · [요구사항 정의서](01_요구사항정의서.md) · [ERD 초안 ⑧](직무실험실_ERD_초안_v1.3.md) · [화면 설계서 S-34](07_화면설계서.md) | [변경 기록](ares-0410/changes/2026-12-04-동결-1218-새-기능-추가.md) |
