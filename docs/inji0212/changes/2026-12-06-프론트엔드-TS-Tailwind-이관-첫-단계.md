@@ -37,5 +37,5 @@
 - `src` 에 `.ts` 22개(이관), `.js` 65개(api 34, api/mock 23, router 5, 규칙·플로 파일 등), `.vue` 114개 중 `lang="ts"` 34개(공통 17·경험 기록 흐름 포함), 안 옮긴 `.vue` 80개(scoped `<style>` 사용 78개).
 - 안 옮긴 `.vue` 위치: components/analysis 8·experiment 4·posting 8·team 5·challenge 4·share 2·base 9(옛 공통, 마지막에 삭제)·그 밖 6, views/record 8·job 7·admin 4·auth 4·community 3·challenge 2·share 2·github 1·schedule 1·team 1·NotFound 1.
 - **일부러 남긴 CSS**: tokens.css 의 옛 변수 블록(안 옮긴 화면용, 마지막에 삭제), base.css(전역 리셋 — preflight 도입 때 합침), `LoadError.vue` 의 scoped CSS(40여 화면이 쓰고 Figma 에 모양 없음), 지도·외부 라이브러리 CSS 는 없음.
-- **보류**: W3-01 팔로우 프론트엔드는 이 브랜치에 없고(`feature/JOB-54-follow` 쪽 작업) 이관하지 않았다. 그 브랜치가 합쳐진 뒤 옮긴다.
+- **보류**: W3-01 팔로우 프론트엔드는 이 브랜치에 없고(팔로우 브랜치 쪽 작업) 이관하지 않았다. 그 브랜치가 합쳐진 뒤 옮긴다.
 - **다음 조각 제안**: 분석(`api/analyses.js` → `analyses.ts` 와 `types/analysis.ts` 를 `AnalysisResponse` 계열 record 기준으로, `AnalysisView`·`components/analysis/*` 8개, `EvidencePanel` 491줄·`AnalysisTimelineCard` 622줄은 하위 컴포넌트로 나눠야 한다). 그다음 실험 목록·상세·제안·회고·비교(`api/experiments.js`), 공고 탐색(posting), 홈·로그인·마이.
