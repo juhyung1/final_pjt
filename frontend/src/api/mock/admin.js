@@ -130,6 +130,13 @@ const page = (items, params = {}) => {
   }
 }
 
+// AI 챗봇 스위치(mock): 서버처럼 기본 OFF, 키는 설정된 것으로 둔다.
+const assistantSwitch = { enabled: false, keyConfigured: true }
+const assistantSwitchResponse = () => ({
+  ...assistantSwitch,
+  active: assistantSwitch.enabled && assistantSwitch.keyConfigured,
+})
+
 export function handleAdminRequest({ method, url, params = {}, body, isAdmin, loggedIn }) {
   if (!url.startsWith('/admin/')) return null
   if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
@@ -194,6 +201,16 @@ export function handleAdminRequest({ method, url, params = {}, body, isAdmin, lo
     item.reviewStatus = body.reviewStatus ?? item.reviewStatus
     if (body.requirementType) item.requirementType = body.requirementType
     return { status: 200, data: item }
+  }
+
+  if (url === '/admin/settings/assistant') {
+    if (method === 'put') {
+      if (typeof body?.enabled !== 'boolean') {
+        return error(400, 'INVALID_ENABLED', 'enabled 는 true 또는 false 로 주세요.')
+      }
+      assistantSwitch.enabled = body.enabled
+    }
+    return { status: 200, data: assistantSwitchResponse() }
   }
 
   if (url === '/admin/users' && method === 'get') {

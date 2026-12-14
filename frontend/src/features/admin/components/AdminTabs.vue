@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import type { Option } from '@/types/common'
 
-// A-01~A-04 운영 화면 위쪽의 알약 탭(공고 관리 · 추출 검수 · 챌린지 등록 · 회원 권한). 값은 라우트 이름이다.
+// A-01~A-05 운영 화면 위쪽의 알약 탭(공고 관리 · 추출 검수 · 챌린지 등록 · 회원 권한 · 운영 설정). 값은 라우트 이름이다.
 const router = useRouter()
 const route = useRoute()
 
@@ -12,6 +12,7 @@ const TABS: Option<string>[] = [
   { value: 'AdminRequirement', label: '추출 검수' },
   { value: 'AdminChallenge', label: '챌린지 등록' },
   { value: 'AdminUser', label: '회원 권한' },
+  { value: 'AdminSetting', label: '운영 설정' },
 ]
 const go = (name: string) => {
   if (name !== route.name) router.push({ name })

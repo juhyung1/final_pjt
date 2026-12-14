@@ -44,6 +44,7 @@ class AssistantApiTest {
             """;
 
     @BeforeEach void setup() {
+        db.update("INSERT INTO app_setting (setting_key, setting_value) VALUES ('assistant.enabled','true')");
         db.update("INSERT INTO users (login_id,password_hash,name,nickname) VALUES ('assistant-tester','x','테스트','테스트')");
         user = db.queryForObject("SELECT id FROM users WHERE login_id='assistant-tester'", Long.class);
     }

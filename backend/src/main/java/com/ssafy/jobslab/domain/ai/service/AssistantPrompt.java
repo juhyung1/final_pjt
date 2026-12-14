@@ -9,14 +9,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import com.ssafy.jobslab.domain.ai.mapper.JobCompareMapper;
 import com.ssafy.jobslab.domain.job.mapper.JobRoleMapper;
-import com.ssafy.jobslab.global.client.ai.AiProperties;
 import com.ssafy.jobslab.global.error.ApiException;
 
 import tools.jackson.databind.ObjectMapper;
@@ -45,18 +43,18 @@ public class AssistantPrompt {
     private final JobRoleMapper roles;
     private final JobCompareMapper evidence;
     private final ObjectMapper json;
-    private final boolean enabled;
+    private final AssistantSettingService settings;
 
     public AssistantPrompt(JobRoleMapper roles, JobCompareMapper evidence, ObjectMapper json,
-            AiProperties properties, @Value("${app.ai.assistant-enabled:true}") boolean enabled) {
+            AssistantSettingService settings) {
         this.roles = roles;
         this.evidence = evidence;
         this.json = json;
-        // 준비 게이트: 운영 스위치가 꺼져 있지 않고 AI 키가 설정돼 있을 때만 연다. 키 값은 노출하지 않는다.
-        this.enabled = enabled && properties.hasApiKey();
+        this.settings = settings;
     }
 
-    public boolean isEnabled() { return enabled; }
+    /** 준비 게이트: 운영자 스위치 ON + AI 키 설정 + 환경 차단막 해제일 때만 연다(AssistantSettingService). 요청마다 읽는다. */
+    public boolean isEnabled() { return settings.isEnabled(); }
 
     static String normalize(String question) {
         if (question == null || question.isBlank() || question.length() > MAX_QUESTION) {

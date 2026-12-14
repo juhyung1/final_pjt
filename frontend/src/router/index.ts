@@ -224,6 +224,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/admin/AdminUserView.vue'),
     meta: { admin: true },
   },
+  {
+    path: '/admin/settings',
+    name: 'AdminSetting',
+    component: () => import('@/views/admin/AdminSettingView.vue'),
+    meta: { admin: true },
+  },
   // 권한 없음(운영자 전용 화면에 일반 회원이 온 경우)
   {
     path: '/forbidden',

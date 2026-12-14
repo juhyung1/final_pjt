@@ -30,6 +30,7 @@ class AssistantNoKeyApiTest {
     @MockitoBean AiChatClient client;
 
     @Test void 키가_없으면_스위치가_켜져_있어도_설정은_false이고_요청은_503이다() throws Exception {
+        db.update("INSERT INTO app_setting (setting_key, setting_value) VALUES ('assistant.enabled','true')");
         db.update("INSERT INTO users(login_id,password_hash,name,nickname) VALUES ('nokey-assistant-tester','x','테스트','테스트')");
         mvc.perform(get("/api/assistant/config")).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
         var token=mvc.perform(get("/api/health")).andReturn().getResponse().getCookie("XSRF-TOKEN");

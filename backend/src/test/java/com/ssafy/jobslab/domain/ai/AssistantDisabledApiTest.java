@@ -29,7 +29,8 @@ class AssistantDisabledApiTest {
     @Autowired JdbcTemplate db;
     @MockitoBean AiChatClient client;
 
-    @Test void 꺼져_있으면_설정은_false이고_요청은_503이다() throws Exception {
+    @Test void 환경_차단막이_꺼져_있으면_스위치와_키가_있어도_설정은_false이고_요청은_503이다() throws Exception {
+        db.update("INSERT INTO app_setting (setting_key, setting_value) VALUES ('assistant.enabled','true')");
         db.update("INSERT INTO users(login_id,password_hash,name,nickname) VALUES ('disabled-assistant-tester','x','테스트','테스트')");
         mvc.perform(get("/api/assistant/config")).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
         var token=mvc.perform(get("/api/health")).andReturn().getResponse().getCookie("XSRF-TOKEN");
