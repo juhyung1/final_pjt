@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   ASSISTANT_READY,
   canSendQuestion,
+  createAvailabilityGate,
   recheckOutcome,
   isReplyingStatus,
   shouldStopWaitingOnClose,
@@ -43,4 +44,37 @@ test('답을 기다리는 중에 닫으면 기다리기를 멈추고, 끝난 뒤
   }
   for (const status of ['idle', 'succeeded', 'failed', 'timeout'])
     assert.equal(shouldStopWaitingOnClose(status), false)
+})
+
+test('먼저 보낸 확인이 나중에 끝나도 더 새로운 확인의 결과를 덮어쓰지 않는다', () => {
+  const gate = createAvailabilityGate()
+  const initial = gate.start()
+  const reopen = gate.start()
+  assert.equal(gate.accept(reopen, true), true)
+  assert.equal(gate.accept(initial, false), false)
+})
+test('새 확인이 실패하면 먼저 보낸 확인의 성공 응답이 반영된다', () => {
+  const gate = createAvailabilityGate()
+  const initial = gate.start()
+  const reopen = gate.start()
+  assert.equal(gate.accept(reopen, null), false)
+  assert.equal(gate.accept(initial, true), true)
+})
+test('계정이 바뀌면 그 전에 보낸 확인은 모두 버린다', () => {
+  const gate = createAvailabilityGate()
+  const old = gate.start()
+  gate.reset()
+  assert.equal(gate.accept(old, true), false)
+  assert.equal(gate.accept(gate.start(), true), true)
+})
+test('같은 확인의 결과는 한 번만 순서를 앞당기고, 확인 실패는 번호를 소모하지 않는다', () => {
+  const gate = createAvailabilityGate()
+  const a = gate.start()
+  assert.equal(gate.accept(a, null), false)
+  assert.equal(gate.accept(a, false), true)
+})
+test('첫 확인이 늦게 끝나도 이미 시작된 대화는 지우지 않는다(말풍선 3개)', () => {
+  // 패널을 연 재확인이 먼저 끝나 입력이 열리고 질문이 오갔다. 늦게 온 첫 확인은 버려지거나, 반영돼도 말풍선을 지우지 않는다.
+  assert.deepEqual(recheckOutcome(true, true, 3), null)
+  assert.deepEqual(recheckOutcome(false, true, 3), { enabled: false, greeting: false })
 })

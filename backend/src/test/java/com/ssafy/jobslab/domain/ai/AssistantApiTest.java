@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ssafy.jobslab.domain.ai.service.AiJobRunner;
 import com.ssafy.jobslab.domain.ai.service.AssistantPrompt;
 import com.ssafy.jobslab.global.client.ai.AiChatClient;
 import com.ssafy.jobslab.global.client.ai.AiChatClient.AiCompletion;
@@ -36,6 +37,7 @@ import tools.jackson.databind.ObjectMapper;
 class AssistantApiTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate db;
+    @Autowired AiJobRunner runner;
     @Autowired ObjectMapper json;
     @MockitoBean AiChatClient client;
     long user;
@@ -109,6 +111,19 @@ class AssistantApiTest {
     @Test void 한도에_도달하면_모델을_부르지_않는다() throws Exception {
         for (int i=0; i<20; i++) db.update("INSERT INTO ai_job(owner_id,feature,status,idempotency_key) VALUES (?,'BRIEFING','FAILED',?)", user, "limit-"+i);
         ask("이용법", "limit").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+        verifyNoInteractions(client);
+    }
+
+    @Test void 접수_뒤_스위치가_꺼져_실행이_막힌_작업은_하루_한도에서_빠진다() throws Exception {
+        for (int i=0; i<19; i++) db.update("INSERT INTO ai_job(owner_id,feature,status,idempotency_key) VALUES (?,'BRIEFING','FAILED',?)", user, "used-"+i);
+        db.update("INSERT INTO ai_job(owner_id,feature,status,idempotency_key) VALUES (?,'ASSISTANT','PENDING','blocked')", user);
+        long blocked = db.queryForObject("SELECT MAX(id) FROM ai_job", Long.class);
+        mvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.used").value(20));
+        db.update("UPDATE app_setting SET setting_value='false' WHERE setting_key='assistant.enabled'");
+        runner.run(blocked); // 접수된 뒤 운영자가 스위치를 끈 상황: 모델을 부르지 않고 실패한다
+        assertThat(db.queryForObject("SELECT status FROM ai_job WHERE id=?", String.class, blocked)).isEqualTo("FAILED");
+        assertThat(db.queryForObject("SELECT validation_error FROM ai_call_log WHERE ai_job_id=?", String.class, blocked)).isEqualTo("ASSISTANT_NOT_READY");
+        mvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.used").value(19));
         verifyNoInteractions(client);
     }
 

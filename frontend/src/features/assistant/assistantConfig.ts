@@ -36,6 +36,34 @@ export function recheckOutcome(
   return { enabled: next, greeting: messageCount <= 1 }
 }
 
+/**
+ * 켜짐 여부 요청의 순서를 가린다. 계정 전환 때의 첫 확인과 패널을 열 때의 재확인이 겹쳐도 한 곳에서만 판단한다.
+ * - start(): 요청을 보내기 직전에 부른다. 번호표(ticket)를 돌려준다.
+ * - accept(ticket, enabled): 응답이 왔을 때 부른다. 반영해도 되면 true. 아래는 false 다.
+ *   확인에 실패한 응답(null), reset() 이전(계정 전환)에 보낸 응답, 이미 반영한 더 새로운 요청보다 오래된 응답.
+ *   실패한 응답은 번호를 소모하지 않아서, 먼저 보낸 요청의 성공 응답이 나중에 도착하면 반영된다.
+ * - reset(): 계정이 바뀌었을 때. 진행 중인 모든 요청을 버린다.
+ */
+export function createAvailabilityGate() {
+  let epoch = 0
+  let issued = 0
+  let applied = 0
+  return {
+    start() {
+      return { epoch, seq: ++issued }
+    },
+    accept(ticket: { epoch: number; seq: number }, enabled: boolean | null): boolean {
+      if (enabled === null || ticket.epoch !== epoch || ticket.seq < applied) return false
+      applied = ticket.seq
+      return true
+    },
+    reset() {
+      epoch++
+      applied = issued
+    },
+  }
+}
+
 /** 답을 기다리는 중(접수 대기·실행 중)인 AI 작업 상태 */
 export function isReplyingStatus(status: string): boolean {
   return status === 'pending' || status === 'running'

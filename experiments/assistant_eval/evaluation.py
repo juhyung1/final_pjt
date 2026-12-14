@@ -33,7 +33,7 @@ def evaluate(case, response, sources):
     claims = response.get('claims')
     allowed = {s['id']: s for s in sources if s['id'] in case['source_ids']}
     used = set()
-    if status not in {'ANSWERED', 'OUT_OF_SCOPE', 'INSUFFICIENT_EVIDENCE'}:
+    if not isinstance(status, str) or status not in {'ANSWERED', 'OUT_OF_SCOPE', 'INSUFFICIENT_EVIDENCE'}:
         errors.append('invalid_status')
     if not isinstance(claims, list):
         errors.append('claims_not_array')

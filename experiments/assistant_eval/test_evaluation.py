@@ -35,6 +35,12 @@ class EvaluationTests(unittest.TestCase):
     def test_wrong_status(self):
         self.assertFalse(evaluate(self.case, {'status': 'OUT_OF_SCOPE', 'claims': []}, self.sources)['passed'])
 
+    def test_non_string_status_is_scored_not_raised(self):
+        for status in ([], {}, 1, None):
+            result = evaluate(self.case, {'status': status, 'claims': []}, self.sources)
+            self.assertFalse(result['passed'])
+            self.assertIn('invalid_status', result['errors'])
+
     def test_no_implicit_calls(self):
         called = []
         with self.assertRaises(ValueError):

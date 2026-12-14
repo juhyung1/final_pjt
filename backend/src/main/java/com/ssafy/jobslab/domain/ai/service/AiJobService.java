@@ -54,7 +54,7 @@ public class AiJobService {
 	 * SQL 은 AiJobMapper.xml 의 countJobsSince.
 	 */
 	static final List<String> QUOTA_EXEMPT_ERROR_CODES = List.of("AI_UNAVAILABLE", "AI_NOT_CONFIGURED", "AI_BUSY",
-			AiJobRecovery.ERROR_CODE, "AI_JOB_FAILED");
+			AiJobRecovery.ERROR_CODE, "AI_JOB_FAILED", "ASSISTANT_NOT_READY");
 	static final int MAX_KEY_LENGTH = 200;
 
 	private final AiJobMapper aiJobMapper;

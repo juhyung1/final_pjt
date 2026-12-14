@@ -7,6 +7,7 @@ import { assistantReply, assistantQuestion } from '../assistantResponse'
 import { createLatestSelection } from '../latestSelection'
 import {
   ASSISTANT_NOT_READY_NOTICE,
+  createAvailabilityGate,
   canSendQuestion,
   isReplyingStatus,
   recheckOutcome,
@@ -24,8 +25,7 @@ const useAssistantStore = defineStore('assistant', () => {
   const canAsk = computed(() => auth.isLoggedIn && isEnabled.value)
   let nextId = 1
   let lastShownJob: number | null = null
-  let generation = 0
-  let recheckSeq = 0
+  const gate = createAvailabilityGate()
   let reopened = false
   const selection = createLatestSelection()
 
@@ -58,32 +58,16 @@ const useAssistantStore = defineStore('assistant', () => {
     }
   }
 
-  async function refreshAvailability() {
-    const current = ++generation
-    isEnabled.value = false
-    if (!auth.isLoggedIn) {
-      greeting()
-      return
-    }
-    const enabled = await fetchEnabled()
-    if (current !== generation) return
-    isEnabled.value = enabled === true
-    greeting()
-  }
-
   /**
-   * 패널을 열 때 다시 확인한다. 운영자가 스위치를 켠 뒤 새로고침 없이도 쓸 수 있게 하되,
-   * 대화 중인 말풍선은 지우지 않는다(첫 안내 말풍선만 있으면 새 상태에 맞게 바꾼다).
-   * 확인에 실패하면 현재 상태를 그대로 둔다.
+   * 켜짐 여부를 읽어 반영한다. 계정 전환 때의 첫 확인, 패널을 열 때의 재확인, 알림으로 열 때의 확인이 모두 여기를 지난다.
+   * 번호표(gate)로 가장 새 응답만 반영하고, 확인에 실패하면 현재 상태를 그대로 둔다.
+   * 대화가 시작됐으면 말풍선은 지우지 않고(recheckOutcome), 첫 안내 말풍선만 있을 때만 새 상태의 안내로 바꾼다.
    */
-  async function recheckAvailability() {
+  async function syncAvailability() {
     if (!auth.isLoggedIn) return
-    // generation 은 올리지 않는다: 올리면 이미 가던 refreshAvailability 의 결과가 버려져, 이 확인이 실패·무변화일 때 입력이 계속 막힌다.
-    // 계정 전환·새 refresh 가 끼어들었거나 더 새로운 recheck 가 있으면 이 결과는 버린다.
-    const at = generation
-    const mine = ++recheckSeq
+    const ticket = gate.start()
     const enabled = await fetchEnabled()
-    if (at !== generation || mine !== recheckSeq) return
+    if (!gate.accept(ticket, enabled)) return
     const outcome = recheckOutcome(enabled, isEnabled.value, messages.value.length)
     if (!outcome) return
     isEnabled.value = outcome.enabled
@@ -95,11 +79,12 @@ const useAssistantStore = defineStore('assistant', () => {
     () => {
       selection.invalidate()
       ai.discard()
+      gate.reset()
       lastShownJob = null
       nextId = 1
       isEnabled.value = false
       greeting()
-      void refreshAvailability()
+      void syncAvailability()
     },
     { immediate: true },
   )
@@ -137,11 +122,13 @@ const useAssistantStore = defineStore('assistant', () => {
     if (!auth.isLoggedIn || !Number.isSafeInteger(id) || id < 1) return
     const token = selection.start()
     const owner = auth.user?.id
-    await refreshAvailability()
+    await syncAvailability()
     if (owner !== auth.user?.id || !selection.isCurrent(token)) return
     ai.discard()
     reopened = true
     lastShownJob = null
+    // 알림으로 연 결과는 새 대화로 보여 준다(이전 말풍선을 비운다). 켜짐 여부는 위에서 읽은 값을 쓴다.
+    greeting()
     isOpen.value = true
     try {
       const accepted = await ai.open(id, 'ASSISTANT', {}, (job) => job.feature === 'ASSISTANT')
@@ -180,7 +167,7 @@ const useAssistantStore = defineStore('assistant', () => {
     resume: ai.resume,
     open: () => {
       isOpen.value = true
-      void recheckAvailability()
+      void syncAvailability()
     },
     close: () => {
       isOpen.value = false
