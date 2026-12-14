@@ -58,7 +58,7 @@ test('개인정보처리방침: 확인한 사실만 적고, 문의처는 메일 
   assert.match(body('외부 AI에 전달되는 정보'), /이름·전화번호·이메일 같은 연락처는 쓰지 마세요/)
   // 로그·백업 숫자는 배포 설정과 맞아야 한다: compose.production.yml 의 max-size·max-file, deploy/oci/update.sh 의 KEEP_BACKUPS
   assert.match(body('로그·백업 보관'), /10MB, 최대 3개/)
-  assert.match(body('로그·백업 보관'), /최근 7개/)
+  assert.match(body('로그·백업 보관'), /종류마다 최근 7개/)
   assert.match(body('로그·백업 보관'), /백업이 밀려나 지워질 때까지는 백업에 남습니다/)
   assert.match(body('쿠키와 접속 기록'), /JSESSIONID/)
   assert.match(body('쿠키와 접속 기록'), /XSRF-TOKEN/)
@@ -76,6 +76,7 @@ test('로그·백업 방침 숫자가 배포 설정과 같다', () => {
   assert.match(compose, /max-size: "10m"/)
   assert.match(compose, /max-file: "3"/)
   assert.match(read('../../deploy/oci/update.sh'), /^KEEP_BACKUPS=7$/m)
+  assert.match(read('../../deploy/oci/backup.sh'), /^KEEP_DAILY=7$/m)
 })
 
 test('AI 입력 안내 한 줄은 hint 로 넘겨 aria-describedby 로 이어진다', () => {
