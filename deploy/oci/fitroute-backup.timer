@@ -1,0 +1,11 @@
+[Unit]
+Description=Fitroute DB 일일 백업을 매일 새벽에 실행
+
+[Timer]
+# 서버 시간대(UTC일 수 있음)와 무관하게 매일 UTC 18:00(한국 03:00)에 실행한다.
+OnCalendar=*-*-* 18:00:00 UTC
+# 꺼져 있던 동안 놓친 실행은 켜진 뒤 한 번 따라잡는다.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
