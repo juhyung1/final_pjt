@@ -35,7 +35,7 @@
 ## 3. 머지 위험
 - `git fetch origin` 후 `origin/master` 는 `07f79fd`(12/05)에서 그대로다. 이 브랜치 쪽에서 지운 옛 CSS 변수(`tokens.css` 에서 54개: `--color-primary-50~700`, `--color-neutral-*`, `--color-danger/success/warning-*`, `--color-border*`, `--color-surface`, `--color-text-muted/inverse`, `--space-*`, `--radius-*`, `--shadow-*`, `--font-size-*`, `--font-weight-*` 등)를 origin/master 가 쓰는 곳은 없다(같은 시점이라). 
 - 위험은 아직 안 합쳐진 작업이다. 다른 워크트리 27개를 확인한 결과 `frontend/` 를 바꾼 곳은 `final_pjt-frontend-rules`(브랜치 `docs/frontend-claude-rules`, `frontend/CLAUDE.md` 추가)와 원격 `feature/A-04-user-role`(`views/admin/AdminUserView.vue` 한 파일)뿐이다.
-  - **충돌 예상 파일**: `frontend/CLAUDE.md`(둘 다 새로 만든 파일이라 add/add), `frontend/src/views/admin/AdminUserView.vue`(이 브랜치가 TS·Tailwind 로 다시 씀), 앞으로 `final_pjt-JOB-54`(W3-01 팔로우)가 건드릴 `frontend/src/views/auth/UserProfileView.vue`(이 브랜치가 이미 수정함; 아직 JOB-54 워크트리에는 frontend 변경이 없다).
+  - **충돌 예상 파일**: `frontend/CLAUDE.md`(둘 다 새로 만든 파일이라 add/add), `frontend/src/views/admin/AdminUserView.vue`(이 브랜치가 TS·Tailwind 로 다시 씀), 앞으로 W3-01 팔로우 작업이 건드릴 `frontend/src/views/auth/UserProfileView.vue`(이 브랜치가 이미 수정함; 아직 W3-01 워크트리에는 frontend 변경이 없다).
   - 합친 뒤 옛 변수(`var(--color-primary-600)`, `var(--space-4)` 등)를 쓰는 새 scoped `<style>` 은 값이 비어 색·간격이 사라진다. 팀에 "새 CSS 는 `--ds-*` 와 Tailwind 클래스로, 옛 변수와 scoped `<style>` 은 쓰지 않는다"를 알려야 한다. 이 기록은 W3-01 팔로우 코드를 건드리지 않았다.
 
 ## 4. 사용자 흐름(mock, headless Chrome)
