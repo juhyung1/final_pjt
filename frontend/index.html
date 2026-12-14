@@ -5,9 +5,10 @@
     <!-- 파비콘: Figma 공통 / 파비콘 / f (public/favicon.svg) -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <!-- 웹폰트(styles/fonts.css)는 jsDelivr 에서 받는다. 제목 Jalnan Gothic 은 /fonts 에 직접 둔 파일이다. -->
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <!-- 웹폰트(styles/fonts.css)는 모두 /fonts 에 직접 둔 파일이다(외부 CDN 없음). 본문·제목 주요 굵기만 미리 불러온다. -->
     <link rel="preload" href="/fonts/JalnanGothic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/NanumSquareNeoTTF-bRg.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/NanumSquareNeoTTF-cBd.woff2" as="font" type="font/woff2" crossorigin>
     <title>Fitroute</title>
     <!-- 메신저 링크 미리보기: 크롤러는 JS를 실행하지 않아 정적 태그가 필요하다. og:url·og:image 는 절대 URL(도메인) 확정 후 추가. -->
     <meta name="description" content="내 경험으로 직무 방향을 찾아보세요.">
