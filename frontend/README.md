@@ -1,20 +1,23 @@
 # 핏루트 frontend
 
-Vue 3 + Vite + Pinia + Vue Router. JavaScript, Composition API(`<script setup>`).
-CSS 라이브러리는 쓰지 않고, 일반 CSS와 디자인 토큰으로 만든다.
+Vue 3 + TypeScript + Tailwind CSS 4 + Vite + Pinia + Vue Router. Composition API(`<script setup lang="ts">`).
+HTTP 는 axios, 클래스 조합은 `clsx` + `tailwind-merge`(`utils/cn.ts`). 디자인 값은 `--ds-*` 토큰을 Tailwind 이름으로 붙여 쓴다.
 
 ## 실행
 
 ```sh
 npm install
 npm run dev        # http://localhost:5173 (/api 는 http://localhost:8080 으로 프록시)
-npm run lint
-npm run build
+npm run type-check # vue-tsc
+npm run lint       # oxlint + eslint
+npm run build      # type-check + vite build
 ```
+
+단위 테스트는 `tests/*.test.mjs` (Node 내장 러너: `node --test tests/`).
 
 ### 백엔드 없이 실행 (mock 모드)
 
-`/api` 요청을 `src/api/mock/` 의 가짜 응답으로 처리한다. 로그인, AI 작업 흐름, 경험 기록(`/experiences`, `/competencies`)만 있고, 나머지 요청은 404 오류를 돌려준다.
+`/api` 요청을 `src/api/mock/` 의 가짜 응답으로 처리한다. 화면별 가짜 응답이 있고(로그인, AI 작업, 경험·공고·일정·팀·공유 등), 없는 요청은 404 오류를 돌려준다.
 
 ```sh
 VITE_USE_MOCK=true npm run dev     # macOS · Linux · Git Bash
@@ -32,16 +35,17 @@ PowerShell 은 `$env:VITE_USE_MOCK='true'; npm run dev`.
 
 ```
 src/
-  api/          http.js (axios, CSRF, 401 처리, 오류 변환), mock/ (가짜 응답)
-  components/
-    base/       공통 UI (BaseButton 등)
-    layout/     AppHeader, AppLayout
-    ai/         AiStatus (AI 요청 상태 표시)
-  composables/  useAiJob (AI 작업 요청 + 폴링)
-  router/       라우트 + 로그인·권한 가드
+  api/          http.ts (axios, CSRF, 401 처리, 오류 변환), 도메인별 API 모듈, mock/ (가짜 응답)
+  components/   common (Base* 공통 UI), layout (헤더·내비·푸터), ai, 도메인별 폴더
+  composables/  공용 훅 (useAiJob 등)
+  features/     도메인별 화면 로직 (composables, 규칙 함수)
+  router/       index.ts (라우트 + 로그인·권한 가드), 도메인별 라우트
   stores/       auth (Pinia)
-  styles/       tokens.css (--ds-* 디자인 토큰), main.css (Tailwind 연결), fonts.css (웹폰트), base.css (전역 기본값, preflight 뒤)
-  views/        화면. 폴더는 auth · record · job · community · challenge · admin
+  styles/       tokens.css (--ds-* 디자인 토큰), main.css (Tailwind 연결), fonts.css (웹폰트), base.css (전역 기본값)
+  types/        API 응답·요청 타입
+  utils/        순수 함수 (cn, 날짜, 검증 등)
+  views/        화면. 도메인별 폴더
+tests/          *.test.mjs
 ```
 
 ## 디자인 토큰 사용 규칙
@@ -62,7 +66,7 @@ src/
 
 | 컴포넌트 | 용도 |
 |---|---|
-| `BaseButton` | `variant` primary · secondary · ghost · danger, `size` sm · md · lg, `loading`, `disabled`, `block` |
+| `BaseButton` (`components/common/`) | `variant` primary · secondary · ghost · danger, `size` sm · md · lg, `loading`, `disabled`, `block` |
 | `BaseCard` | 제목(`title` 또는 `header` 슬롯)·본문·`footer` 슬롯이 있는 카드 |
 | `BaseInput` | `v-model`, `label`, `error`(서버 `fieldErrors` 는 `fieldErrorMap()` 으로 바꿔 넘긴다), `hint`, `required` |
 | `BaseModal` | `v-model` 로 열고 닫기, Esc·배경 클릭으로 닫힘, 포커스 가둠. S-09 체크인에서 사용 |
@@ -76,5 +80,5 @@ src/
 
 - `useAiJob()`: `start(feature, payload)`, `retry()`, `cancel()`, 반응형 `status` · `result` · `error`. 2초 간격 폴링, 60초 후 시간 초과.
 - `useAuthStore()`: `user`, `isLoggedIn`, `isAdmin`, `login()`, `logout()`, `fetchMe()`, `ensureLoaded()`.
-- `http.js`: `toApiError(error)` 로 `{ status, code, message, fieldErrors, requestId }` 를 얻는다. 요청 설정에 `skipAuthRedirect: true` 를 주면 401 이어도 로그인 화면으로 보내지 않는다.
-- 라우트 `meta.auth`(회원 전용), `meta.admin`(운영자 전용)은 `router/index.js` 가드가 처리한다.
+- `http.ts`: `toApiError(error)` 로 `{ status, code, message, fieldErrors, requestId }` 를 얻는다. 요청 설정에 `skipAuthRedirect: true` 를 주면 401 이어도 로그인 화면으로 보내지 않는다.
+- 라우트 `meta.auth`(회원 전용), `meta.admin`(운영자 전용)은 `router/index.ts` 가드가 처리한다.
