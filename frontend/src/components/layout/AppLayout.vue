@@ -61,7 +61,7 @@ watch(
   <AppOfflineBanner />
   <RouterView v-if="route.meta.layout === 'landing'" v-slot="{ Component }">
     <Transition
-      name="fade-fast"
+      name="page"
       mode="out-in"
       :css="!isViewTransitioning"
       @after-enter="onRouteEntered"
@@ -89,7 +89,7 @@ watch(
         <LockedPage v-if="isLocked" />
         <RouterView v-else v-slot="{ Component }">
           <Transition
-            name="fade-fast"
+            name="page"
             mode="out-in"
             :css="!isViewTransitioning"
             @after-enter="onRouteEntered"
@@ -101,7 +101,7 @@ watch(
         <LockedPage v-if="isLocked" />
         <RouterView v-else v-slot="{ Component }">
           <Transition
-            name="fade-fast"
+            name="page"
             mode="out-in"
             :css="!isViewTransitioning"
             @after-enter="onRouteEntered"

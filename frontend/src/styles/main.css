@@ -398,7 +398,8 @@
 /*
  * <Transition name="..."> 클래스. 레이어 밖 CSS 는 유틸리티를 이기므로 base 레이어에 둔다.
  *   fade       배경·토스트 퇴장처럼 투명도만(들어올 때 200, 나갈 때 150)
- *   fade-fast  화면 전환(150, 이동 없음)
+ *   fade-fast  작은 요소·목록 교체(150, 이동 없음)
+ *   page       화면 전환(AppLayout). 나가는 화면은 바로 빠지고 들어오는 화면만 투명도 .5→1(150). 완전히 투명한 구간이 없다
  *   drop       드롭다운 패널(위로 4px 에서 내려옴, 150)
  *   rise       토스트·목록 항목(아래 8px 에서 올라옴 200, 나갈 때는 투명도만 150)
  *   modal      모달: 배경 페이드 + 안쪽 패널 scale .96→1(들어올 때 200, 나갈 때 150)
@@ -453,6 +454,13 @@
   .modal-enter-from [role='dialog'],
   .modal-leave-to [role='dialog'] {
     transform: scale(0.96);
+  }
+  /* 화면 전환: out-in 이라 나가는 화면은 전환 없이 바로 빠지고, 들어오는 화면만 살짝 밝아진다(빈 화면 방지, D-31) */
+  .page-enter-active {
+    transition: opacity var(--transition-duration-fast) var(--ease-out-soft);
+  }
+  .page-enter-from {
+    opacity: 0.5;
   }
   .rise-move {
     transition: transform var(--transition-duration-base) var(--ease-out-soft);

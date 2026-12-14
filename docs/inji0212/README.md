@@ -142,3 +142,4 @@
 - [/api/health 응답에 배포 커밋 표시 (QA B-10)](changes/2026-12-12-health-응답에-커밋-표시.md)
 - [공고 상세 탭 구성 (QA2 항목 9)](changes/2026-12-12-공고-상세-탭-구성.md)
 - [공고 상세 탭 Codex P2 지적 4건 (PR #575)](troubleshooting/2026-12-13-공고-상세-탭-Codex-지적.md)
+- [공용 레이아웃 빈 화면 (D-31)](troubleshooting/2026-12-14-공용-레이아웃-빈-화면.md)
