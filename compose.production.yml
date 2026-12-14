@@ -45,6 +45,16 @@ services:
       ADMIN_LOGIN_ID: ${ADMIN_LOGIN_ID:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       AI_API_KEY: ${AI_API_KEY:-}
+      # 아래 AI_* 는 deploy/.env 에 없거나 비어 있으면 application.yml(app.ai.*)의 기본값과 같은 값을 쓴다.
+      # 빈 문자열(${VAR:-})을 그대로 넘기면 Spring 이 yml 기본값 대신 빈 값을 읽으므로 기본값을 여기에 적는다.
+      # yml 의 기본값을 바꾸면 이 줄도 같이 바꾼다.
+      AI_BASE_URL: ${AI_BASE_URL:-https://gms.ssafy.io/gmsapi/api.openai.com/v1}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+      AI_EXTRACT_MODEL: ${AI_EXTRACT_MODEL:-gpt-4o}
+      AI_EXTRACT_TEMPERATURE: ${AI_EXTRACT_TEMPERATURE:-0}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-20}
+      AI_ALLOW_EVAL_EXTRACT: ${AI_ALLOW_EVAL_EXTRACT:-false}
+      AI_RECOVER_ON_STARTUP: ${AI_RECOVER_ON_STARTUP:-true}
       PUBLIC_DATA_SERVICE_KEY: ${PUBLIC_DATA_SERVICE_KEY:-}
       CAREERNET_API_KEY: ${CAREERNET_API_KEY:-}
       CAREERNET_SYNC_ON_STARTUP: ${CAREERNET_SYNC_ON_STARTUP:-false}

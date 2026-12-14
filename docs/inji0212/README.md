@@ -101,6 +101,10 @@
 
 | 날짜 | 작업 | 요약 | 기록 |
 |---|---|---|---|
+| 2026-12-14 | 운영 compose AI 설정 전달 (QA2) | backend가 `AI_API_KEY`만 받던 것을 `AI_BASE_URL`·`AI_MODEL`·`AI_EXTRACT_MODEL`·`AI_EXTRACT_TEMPERATURE`·`AI_DAILY_LIMIT`·`AI_ALLOW_EVAL_EXTRACT`·`AI_RECOVER_ON_STARTUP`도 받게 함. 기본값은 `application.yml`과 같아 지금 운영 동작은 그대로(빈 값이 yml 기본값을 덮어쓰지 않게 `${VAR:-기본값}`). `docker compose config`로 확인 | [변경](changes/2026-12-14-운영-AI-설정-compose-전달.md) · [트러블슈팅](troubleshooting/2026-12-14-운영-설정-확인-명령-비밀값-노출.md) |
+| 2026-12-14 | 발표 수치 정리 | 배포·스키마 점검·테스트·챗봇 평가·접근성·성능·개인정보 수치를 근거 문서와 함께 모으고 "확인 필요"를 표시. 항목별 면접용 한 줄 설명 | [발표 수치 정리](presentation/발표-수치-정리.md) |
+| 2026-12-14 | README 느낀점 초안 | 기록을 바탕으로 쓴 1인칭 13문장 초안. 본인이 다듬을 것(실제 README는 수정하지 않음) | [초안](presentation/README-느낀점-초안.md) |
+| 2026-12-14 | 발표 당일 운영 대비 | 사전 점검표(health·컨테이너·인증서·AI 남은 횟수·`ai_job` 조회·백업)와 장애별 대응(서버·배포 롤백·AI·인증서·DB). 서버에서 실행하지 않은 절차 | [런북](presentation/발표-당일-운영-대비.md) |
 | 2026-12-03 | 이슈 자동 기록 (제안) | fix PR·CI 실패·Codex 지적·변경 요청으로 한 번에 통과하지 못한 PR을 병합할 때 `[버그]`·`[트러블슈팅]` 이슈로 남긴다. PR 템플릿에 `## 트러블슈팅` 절 추가 | [결정](decisions/2026-12-03-이슈-자동-생성.md) · [트러블슈팅](troubleshooting/2026-12-04-이슈-자동-기록-codex-지적.md) · [대상·본문 조정](troubleshooting/2026-12-04-자동-이슈-대상과-본문-조정.md) |
 | 2026-12-05 | 수치 기록 규칙 (제안) | 포트폴리오용 수치가 대화·PR에 흩어져 사라지지 않게, 핸드북 metrics 절·PR 템플릿 `## 수치 변화`·개인 `metrics.md`로 남긴다. 공용 한 파일(충돌)·CI 자동 수집(보류)과 비교. 문서만 바꿈 | [결정](decisions/2026-12-05-수치-기록-규칙.md) · [수치 모아 보기](metrics.md) |
 | 2026-12-10 | Oracle 무료 VM 공개 배포와 release/deploy 자동 배포 (구현 완료, PR 대기) | Always Free E2.1.Micro(1GB) 한 대에 Caddy·Spring Boot·MySQL을 Compose로 배포하고 HTTPS 외부 접속·저장·재시작 후 유지를 확인. `release/deploy` push 시 Actions가 검증 후 GHCR에 이미지를 올리고 VM 타이머가 3분마다 가져가 백업·교체·헬스체크·롤백하는 pull 배포를 코드·문서로 작성(SSH `/32` 원칙과 1GB 때문에 push·self-hosted runner 제외). Actions 실제 실행·서버 설치는 미검증. 면접용 개념 설명 포함 | [결정](decisions/2026-12-10-release-deploy-자동-배포-설계.md) · [배포 결정](decisions/2026-12-10-무료-운영과-AWS-최종-배포-검증.md) · [구현](changes/2026-12-10-release-deploy-자동-배포-구현.md) · [EC2 배포](changes/2026-12-09-EC2-공개-배포.md) · [트러블슈팅](troubleshooting/2026-12-10-oracle-배포-시행착오.md) · [수치](metrics.md) |
