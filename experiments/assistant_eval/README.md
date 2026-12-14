@@ -36,7 +36,7 @@ python -X utf8 run_live.py <ENV_FILE> results/<이름>.json dev grounded-v3 23
 python -X utf8 run_live.py <ENV_FILE> results/<이름>.json holdout grounded-v3,grounded-v2 7
 ```
 
-마지막 숫자는 호출 예산(상한)이다.
+마지막 숫자는 이번 실행 전체의 호출 예산(상한)이다. 프롬프트를 여러 개 지정해도 하나의 예산을 나눠 쓴다(위 holdout 예는 7문항이므로 grounded-v3만 7회 쓰고 grounded-v2는 예산 부족으로 실행하지 않는다. 둘 다 돌리려면 14). 예산이 모자라거나 오류가 나면 이후 프롬프트를 건너뛰고 지금까지의 결과만 저장하며 `STOPPED:` 사유와 `calls used`를 출력한다.
 
 ## 시작
 

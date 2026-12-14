@@ -68,19 +68,39 @@ def evaluate(case, response, sources):
     return {'passed': not errors, 'errors': sorted(set(errors)), 'semantic_score': None}
 
 
+class CallBudget:
+    """Remaining paid-call allowance shared by every run_batch of one invocation."""
+
+    def __init__(self, total):
+        self.total, self.used = int(total), 0
+
+    @property
+    def remaining(self):
+        return self.total - self.used
+
+    def consume(self):
+        if self.remaining < 1:
+            raise ValueError('Call budget exhausted')
+        self.used += 1
+
+
 def run_batch(cases, sources, prompt, complete, *, enabled=False, max_calls=0):
     """complete(system, input) -> {response, model, input_tokens, output_tokens}.
 
     Caller supplies provider adapter. One attempt per case, stop on ANY exception,
     no retry/cache and no credential/file loading. Unknown usage remains None.
+    max_calls is an int or a CallBudget; pass one CallBudget to share the limit
+    across several run_batch calls (each call is deducted before it is made).
     """
-    if not enabled or max_calls < 1:
+    budget = max_calls if isinstance(max_calls, CallBudget) else CallBudget(max_calls)
+    if not enabled or budget.remaining < 1:
         raise ValueError('Explicit opt-in and positive call budget required')
-    if len(cases) > max_calls or len({c['id'] for c in cases}) != len(cases):
+    if len(cases) > budget.remaining or len({c['id'] for c in cases}) != len(cases):
         raise ValueError('Budget exceeded or duplicate cases')
     rows = []
     for case in cases:
         started = time.perf_counter()
+        budget.consume()
         try:
             result = complete(prompt, build_input(case, sources))
             response = result['response']
@@ -98,6 +118,23 @@ def run_batch(cases, sources, prompt, complete, *, enabled=False, max_calls=0):
                          'seconds': time.perf_counter() - started})
             break
     return rows
+
+
+def run_prompts(cases, sources, prompts, names, complete, budget):
+    """Run several prompts under ONE shared CallBudget.
+
+    Stops before a prompt that does not fully fit in the remaining budget, and
+    after any prompt that ended in an error. Returns (results, stop_message).
+    """
+    results = {}
+    for name in names:
+        if results and budget.remaining < len(cases):
+            return results, f'budget exhausted before {name}: {budget.remaining} left, {len(cases)} needed'
+        rows = run_batch(cases, sources, prompts[name], complete, enabled=True, max_calls=budget)
+        results[name] = rows
+        if any(r.get('error') for r in rows):
+            return results, f'stopped after error in {name}'
+    return results, None
 
 
 def quality_summary(rows):

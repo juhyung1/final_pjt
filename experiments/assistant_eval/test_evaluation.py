@@ -1,5 +1,5 @@
 import unittest
-from evaluation import build_input, evaluate, load_data, run_batch
+from evaluation import CallBudget, build_input, evaluate, load_data, run_batch, run_prompts
 
 
 class EvaluationTests(unittest.TestCase):
@@ -61,6 +61,41 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(rows[0]['error'], 'RuntimeError')
         self.assertNotIn('secrets', str(rows))
+
+    def test_shared_budget_across_prompts(self):
+        calls = []
+        def ok(system, text):
+            calls.append(system)
+            return {'response': {'status': 'INSUFFICIENT_EVIDENCE', 'claims': []}}
+        cases = self.cases[:2]
+        prompts = {'a': 'A', 'b': 'B', 'c': 'C'}
+        budget = CallBudget(5)
+        results, stop = run_prompts(cases, self.sources, prompts, ['a', 'b', 'c'], ok, budget)
+        self.assertEqual(list(results), ['a', 'b'])
+        self.assertLessEqual(len(calls), 5)
+        self.assertEqual((len(calls), budget.used, budget.remaining), (4, 4, 1))
+        self.assertIn('budget exhausted before c', stop)
+
+    def test_shared_budget_not_reset_per_prompt(self):
+        calls = []
+        budget = CallBudget(3)
+        ok = lambda s, t: calls.append(1) or {'response': {'status': 'INSUFFICIENT_EVIDENCE', 'claims': []}}
+        run_batch(self.cases[:2], self.sources, '', ok, enabled=True, max_calls=budget)
+        with self.assertRaises(ValueError):
+            run_batch(self.cases[:2], self.sources, '', ok, enabled=True, max_calls=budget)
+        self.assertEqual(len(calls), 2)
+
+    def test_error_stops_remaining_prompts(self):
+        calls = []
+        def broken(*args):
+            calls.append(1)
+            raise RuntimeError('x')
+        budget = CallBudget(10)
+        results, stop = run_prompts(self.cases[:2], self.sources, {'a': '', 'b': ''}, ['a', 'b'], broken, budget)
+        self.assertEqual(list(results), ['a'])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(budget.used, 1)
+        self.assertIn('stopped after error', stop)
 
 
 if __name__ == '__main__':
