@@ -37,6 +37,7 @@
 | 2026-12-09 | AI 그만 기다린 뒤 "결과 다시 보기" | 그만 기다리기 뒤 `[결과 다시 보기]`로 같은 Idempotency-Key를 다시 보내 서버가 기존 작업을 돌려주게 한다(새 작업·한도 소모 없음). `useAiJob`에 `stoppedWaiting`·`resume()`·`discard()`, 키 로직은 `utils/aiRequestKey.ts`. 다시 만들기·다시 시도는 새 키 그대로 | [변경 기록](changes/2026-12-09-AI-그만-기다린-뒤-결과-다시-보기.md) |
 | 2026-12-09 | 챗봇 입력 막기("준비 중") | 서버 대화 API가 없어 mock 답이 진짜 AI 답처럼 보이지 않게, 입력칸·보내기를 막고 추천 질문을 숨겼다. `assistantConfig.ts`의 `ASSISTANT_READY=false` 한 줄로 켜고 끄며 `send()` 안쪽도 막는다(mock 코드는 유지). 게이트 테스트 10건 추가 | [변경 기록](changes/2026-12-09-챗봇-입력-막기-준비-중.md) |
 | 2026-12-09 | 제목 글꼴 Jalnan Gothic 적용 | Figma 에서 제목 글꼴이 Jalnan 2 → Jalnan Gothic 으로 바뀌어 `--ds-font-heading`·`@font-face`·preload·woff2 파일을 맞췄다. 공식 배포 파일을 WOFF2 로만 변환(라이선스: 자유 사용·재배포). 화면별 줄바꿈 확인 필요 | [변경](changes/2026-12-09-제목-글꼴-Jalnan-Gothic.md) |
+| 2026-12-14 | 운영 로그 크기 제한·백업 외부 보관 (QA2) | 컨테이너 로그 10MB x 3개 제한, 매일 DB 백업 타이머, OCI Object Storage(Always Free) 선택 업로드(인스턴스 주체, 종류별 14개 보관). 실제 OCI 업로드는 콘솔 설정 뒤 확인 필요 | [변경](changes/2026-12-14-로그-백업-보관.md) · [Codex 지적](troubleshooting/2026-12-14-로그-백업-Codex-지적.md) |
 | 2026-12-14 | 글꼴 파일 직접 넣기 (D-10) | 본문 NanumSquare Neo·컴포넌트 S-Core Dream 을 jsDelivr 에서 공식 배포 파일로 바꿔 `public/fonts` 에 직접 둠. 라이선스 확인(재배포 가능, S-Core 는 수정 금지라 OTF 그대로), 외부 글꼴 주소 없음 | [변경](changes/2026-12-14-글꼴-파일-직접-넣기.md) |
 | 2026-12-09 | 새 랜딩 1차 디자인 | 기존 랜딩 코드를 쓰지 않고 `/welcome` 을 새로 만듦: 입자 글자·클립패스 리빌·와이프 챕터·실린더 캐러셀, 밝은 바탕+로고 블루 | [changes](changes/2026-12-09-새-랜딩-1차-디자인.md) |
 | 2026-12-09 | 새 랜딩 1차 Codex 지적 | 기능 찾아보기 누락, 동작 줄이기 글자, 낮은 화면 잘림 수정 | [troubleshooting](troubleshooting/2026-12-09-새-랜딩-Codex-지적.md) |

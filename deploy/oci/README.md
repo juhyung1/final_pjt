@@ -9,6 +9,8 @@
 | `update.sh` | pull → 비교 → 백업 → 교체 → 헬스체크 → 실패 시 롤백 |
 | `fitroute-update.service` | `update.sh`를 한 번 실행하는 systemd 서비스(oneshot) |
 | `fitroute-update.timer` | 부팅 2분 뒤 시작, 이후 3분마다 위 서비스를 실행 |
+| `backup.sh` · `fitroute-backup.service` · `fitroute-backup.timer` | 매일 한국 시간 03:00 DB 일일 백업(로컬 7개). [로그·백업 보관](#로그백업-보관) |
+| `offsite-backup.sh` | 백업 파일을 OCI Object Storage 에 올리고 오래된 것을 지움(선택 기능) |
 
 ## 설치 (서버에서 한 번)
 
@@ -29,7 +31,7 @@
 4. 스크립트에 실행 권한을 주고 systemd에 등록한다.
    ```bash
    cd /home/ubuntu/fitroute
-   chmod +x deploy/oci/update.sh
+   chmod +x deploy/oci/update.sh deploy/oci/backup.sh deploy/oci/offsite-backup.sh
    sudo cp deploy/oci/fitroute-update.service deploy/oci/fitroute-update.timer /etc/systemd/system/
    sudo systemctl daemon-reload
    sudo systemctl enable --now fitroute-update.timer
@@ -46,7 +48,7 @@
 systemctl list-timers fitroute-update.timer      # 다음 실행 시각
 sudo tail -f /var/log/fitroute-update.log        # 변경이 있을 때만 줄이 생긴다
 journalctl -u fitroute-update.service -n 50      # 로그 파일을 열지 못한 경우 등 스크립트 바깥 오류
-ls -lh ~/fitroute-backups/                       # DB 백업(최근 7개)
+ls -lh ~/fitroute-backups/                       # DB 백업(배포 직전 fitroute-* 7개 + 일일 daily-* 7개)
 docker compose --env-file deploy/.env -f compose.production.yml ps
 ```
 
@@ -114,11 +116,101 @@ docker compose --env-file deploy/.env -f compose.production.yml up -d --no-build
 
 실패하거나 값이 비면 `careerNet`이 `null`이고 화면은 커리어넷 카드를 숨긴 채로 둔다. 이 경우 다른 조치는 필요 없다.
 
+## 로그·백업 보관
+
+### 지금 자동으로 되는 것
+
+| 대상 | 규칙 | 적용 시점 |
+|---|---|---|
+| 컨테이너 로그(web·backend·mysql) | 서비스마다 `json-file` 10MB x 3개, 최대 30MB. 넘으면 가장 오래된 파일부터 덮어쓴다 | 컨테이너가 다시 만들어질 때(다음 배포 때 `compose up -d`가 설정 변경을 보고 다시 만든다) |
+| 배포 직전 DB 백업 | `~/fitroute-backups/fitroute-*.sql.gz` 최근 7개 (기존 동작) | 새 이미지를 배포할 때마다 |
+| 일일 DB 백업 | `~/fitroute-backups/daily-*.sql.gz` 최근 7개. 배포가 없는 날에도 쌓인다 | 아래 "서버에서 한 번" 3번으로 타이머를 켠 뒤 매일 03:00(KST) |
+| 업데이트 로그 | `/var/log/fitroute-update.log`는 변경이 있을 때만 줄이 생긴다(기존 동작) | - |
+
+그 전에는 로그에 크기 제한이 없어 디스크(OCI 부팅 볼륨)를 서서히 채울 수 있었고, DB 백업은 배포할 때만 만들어졌다.
+
+### 외부 보관(선택): OCI Object Storage
+
+VM 디스크가 망가지면 로컬 백업도 같이 사라진다. 그래서 `OCI_BACKUP_BUCKET`을 설정하면 백업이 만들어질 때마다 같은 OCI 계정의 Object Storage 버킷에도 올린다.
+
+- **opt-in**: `deploy/.env`에 `OCI_BACKUP_BUCKET`이 없으면 아무것도 하지 않는다.
+- **배포를 막지 않음**: 업로드가 실패하거나 `oci` CLI가 없으면 로그에 `WARN`만 남기고 계속한다. 로컬 백업은 그대로다.
+- **키가 디스크에 없음**: 인스턴스 주체(instance principal)로 인증한다. VM 자체가 "이 VM은 이 버킷에 쓸 수 있다"는 신원이 되므로 API 키·`~/.oci/config`가 필요 없다.
+- **보관 개수**: 배포 직전(`deploy`)·일일(`daily`) 종류별로 최신 14개(`OCI_BACKUP_KEEP`)만 남기고 스크립트가 나머지를 지운다. 날짜 기준 수명 규칙(lifecycle)만 쓰면 오래 배포가 없을 때 마지막 백업까지 지워질 수 있어서 개수 기준으로 했다. 목록을 읽지 못하면 아무것도 지우지 않는다.
+- 개체 이름: `db/<YYYYMMDD-HHMMSS>-<deploy|daily>.sql.gz`
+
+**비용**: Always Free 범위 안에서는 0원이다. Object Storage는 계정당 20GB(체험 기간이 끝난 Always Free 전용 계정 기준 표준·저빈도·아카이브 합산, 유료 계정은 각 10GB)와 월 API 요청 5만 건이 무료이고, 외부로 나가는 데이터는 월 10TB까지 무료다. 이 기능은 하루 업로드 1건 + 목록 1건 + 삭제 몇 건이라 요청은 월 수백 건이다. 백업 파일 크기는 DB 크기에 달린다(gzip 덤프, 아직 실측하지 않음). 28개 x 파일 크기가 20GB 아래인지만 확인하면 된다.
+**비용이 생기는 경우**: 20GB를 넘겨 쌓는 경우(유료 계정이면 초과분 과금), 다른 지역으로 복제하는 등 다른 유료 기능을 켜는 경우. 체험(Free Trial) 중에 20GB를 넘긴 채 체험이 끝나고 업그레이드하지 않으면 **모든 개체가 삭제된다**고 Oracle 문서에 적혀 있다(20GB 이하로 유지하면 해당 없음).
+
+### 서버에서 한 번 (콘솔 + SSH)
+
+비밀은 필요 없다. 아래 값(`<...>`)은 본인 콘솔에서 확인해 넣는다.
+
+**OCI 콘솔**
+
+1. **버킷 만들기**: 메뉴 Storage → Buckets → Create Bucket. 이름은 예를 들어 `fitroute-db-backup`, 기본 표준(Standard) 계층, **Visibility는 Private**(기본값). 만든 뒤 버킷 상세 화면 또는 Buckets 목록 위쪽에서 **Namespace** 값을 적어 둔다.
+2. **동적 그룹 만들기**: Identity & Security → Domains → (사용 중인 도메인, 보통 Default) → Dynamic groups → Create dynamic group. 이름은 예를 들어 `fitroute-vm`. 일치 규칙은 아래처럼 VM 한 대만 가리킨다. VM의 OCID는 Compute → Instances → 해당 인스턴스 상세 화면의 OCID 옆 Copy.
+   ```
+   ANY {instance.id = '<VM의 OCID>'}
+   ```
+3. **정책 만들기**: Identity & Security → Policies → Create Policy(버킷이 있는 구획에서). 아래 한 줄을 넣는다. 이 버킷의 개체만 올리고·보고·지울 수 있고 버킷 설정은 못 바꾼다. 도메인을 쓰는 계정이면 그룹 이름 앞에 도메인 이름을 붙인다(`dynamic-group <도메인>/fitroute-vm`, 기본 도메인은 `Default/fitroute-vm`).
+   ```
+   Allow dynamic-group fitroute-vm to manage objects in compartment <구획 이름> where target.bucket.name='fitroute-db-backup'
+   ```
+
+**VM (SSH)**
+
+4. **OCI CLI 설치**(서비스가 root로 돌므로 모든 사용자가 쓰는 위치에 설치):
+   ```bash
+   sudo apt-get install -y python3-venv   # 이미 있으면 건너뜀
+   curl -L -o /tmp/oci-install.sh https://raw.githubusercontent.com/oracle/oci-cli/master/scripts/install/install.sh
+   sudo bash /tmp/oci-install.sh --accept-all-defaults --install-dir /opt/oci-cli/lib --exec-dir /usr/local/bin --script-dir /opt/oci-cli/scripts
+   oci --version
+   ```
+5. **연결 확인**(인증 정보는 입력하지 않는다. 정책이 반영되기까지 1~2분 걸릴 수 있다):
+   ```bash
+   oci os object list --auth instance_principal --namespace-name <Namespace> --bucket-name fitroute-db-backup
+   ```
+   `[]` 또는 개체 목록이 나오면 성공이다. `NotAuthenticated`면 동적 그룹의 OCID, `NotAuthorizedOrNotFound`면 정책 구획·버킷 이름·Namespace를 다시 본다.
+6. **`deploy/.env`에 두 줄 추가**(없으면 기능 꺼짐):
+   ```
+   OCI_BACKUP_BUCKET=fitroute-db-backup
+   OCI_BACKUP_NAMESPACE=<Namespace>
+   ```
+7. **일일 백업 타이머 켜기**(이 PR 이후 한 번):
+   ```bash
+   cd /home/ubuntu/fitroute
+   chmod +x deploy/oci/backup.sh deploy/oci/offsite-backup.sh
+   sudo cp deploy/oci/fitroute-backup.service deploy/oci/fitroute-backup.timer /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now fitroute-backup.timer
+   sudo systemctl start fitroute-backup.service     # 바로 한 번 실행해 본다
+   journalctl -u fitroute-backup.service -n 20      # "업로드 완료: db/..." 줄 확인
+   ```
+   콘솔 버킷의 개체 목록에서 `db/...-daily.sql.gz`가 보이면 끝이다.
+
+선택(안전망): 스크립트가 실패해도 버킷이 커지지 않게 버킷 상세 → Lifecycle policy rules → Create Rule로 "개체 생성 후 60일이 지나면 삭제"를 추가할 수 있다. 이때 루트 구획에 `Allow service objectstorage-<지역 식별자> to manage object-family in compartment <구획 이름>` 정책이 먼저 있어야 한다. 규칙은 하루 한 번 돌고 일 단위 날짜 기준이라 "최신 N개" 보관은 위 스크립트가 맡는다.
+
+### 복원할 때
+
+```bash
+oci os object get --auth instance_principal --namespace-name <Namespace> --bucket-name fitroute-db-backup \
+  --name db/<파일 이름>.sql.gz --file ./restore.sql.gz
+```
+받은 파일을 `gunzip -c restore.sql.gz | docker compose ... exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot jobslab'` 로 넣는다. 복원은 아직 실제로 해 보지 않았다.
+
+### 참고(Oracle 공식 문서)
+- Always Free 한도: https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm
+- 인스턴스 주체·동적 그룹·CLI `--auth instance_principal`: https://docs.oracle.com/en-us/iaas/Content/Identity/Tasks/callingservicesfrominstances.htm
+- Object Storage 정책(`manage objects`, `target.bucket.name`): https://docs.oracle.com/en-us/iaas/Content/Identity/Reference/objectstoragepolicyreference.htm
+- 수명 주기 규칙: https://docs.oracle.com/en-us/iaas/Content/Object/Tasks/usinglifecyclepolicies.htm
+- CLI 설치: https://docs.oracle.com/en-us/iaas/Content/API/SDKDocs/cliinstall.htm
+
 ## 한계
 
 - 자동 롤백은 이미지만 되돌린다. 새 버전이 잠시 동안 DB에 쓴 데이터는 되돌리지 않는다. 백업은 교체 직전 상태다.
 - 새 이미지를 올리는 순간 backend와 web 컨테이너가 다시 만들어져 수십 초 동안 접속이 끊긴다(무중단 배포 아님).
 - 확인 주기가 3분이라 push 후 반영까지 빌드 시간에 더해 최대 약 3분 더 걸린다.
-- VM 한 대라 VM 자체의 장애에는 대응하지 않는다. 메모리가 1GB라 교체 중에는 스왑에 의존한다.
+- VM 한 대라 VM 자체의 장애에는 대응하지 않는다(외부 보관을 켜면 데이터만은 남는다). 메모리가 1GB라 교체 중에는 스왑에 의존한다.
 - 업데이트 중 서버가 재부팅되면 중간 상태에서 멈출 수 있다. 다음 타이머 실행이 다시 비교해 이어서 처리한다.
 - 같은 실패 이미지는 다시 시도하지 않는다(실패 기록: `/var/lib/fitroute-update/failed-images`). 같은 이미지로 재시도하려면 이 파일을 지운다.
