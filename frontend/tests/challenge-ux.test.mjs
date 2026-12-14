@@ -19,7 +19,7 @@ test('인증하기 카드: 참여 전·잠긴 상태에는 토글과 후보 없�
 
 test('인증하기 카드: 체크인 후보가 비면 기간과 이유를 알린다', () => {
   const card = read('src/features/challenge/components/ChallengeCertifyCard.vue')
-  assert.match(card, /안에 날짜가 있는 경험의 체크인만 인증할 수 있어요/)
+  assert.match(card, /안에 남긴 체크인만 인증할 수 있어요/)
   assert.match(read('src/views/challenge/ChallengeDetailView.vue'), /:start-date="challenge\.startDate"/)
 })
 

@@ -1,9 +1,10 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
-import { deleteExperience, getExperience } from '@/api/experiences'
+import { deleteExperience, getExperience, getExperienceDeletionImpact } from '@/api/experiences'
 import type { ApiError } from '@/types/api'
 import type { Experience } from '@/types/experience'
+import { useDeletionImpactNotice } from './useDeletionImpactNotice'
 import { parseFromExperiment } from '@/utils/experimentToExperience'
 
 /**
@@ -37,6 +38,7 @@ export function useExperienceDetail(onCheckinRequested: () => void) {
   const confirmOpen = ref(false)
   const deleting = ref(false)
   const deleteError = ref('')
+  const impact = useDeletionImpactNotice()
 
   let requestSeq = 0
   async function load() {
@@ -48,6 +50,7 @@ export function useExperienceDetail(onCheckinRequested: () => void) {
     if (record.value && String(record.value.id) !== String(id.value)) {
       record.value = null
       confirmOpen.value = false
+      impact.reset()
     }
     try {
       const data = await getExperience(id.value)
@@ -89,9 +92,18 @@ export function useExperienceDetail(onCheckinRequested: () => void) {
     return typeof link === 'string' && /^https?:\/\//i.test(link) ? link : ''
   })
 
+  // 모달을 연 뒤 함께 사라질 챌린지 인증 안내를 불러온다. 기다리지 않고, 실패하면 기존 문장만 보인다.
+  const deleteMessage = computed(() =>
+    impact.withNotice('지운 기록은 되돌릴 수 없고, 관련 분석을 다시 해야 해요.'),
+  )
+
   function askDelete() {
     deleteError.value = ''
     confirmOpen.value = true
+    if (record.value) {
+      const targetId = record.value.id
+      void impact.load(() => getExperienceDeletionImpact(targetId))
+    }
   }
 
   async function onDelete() {
@@ -132,6 +144,7 @@ export function useExperienceDetail(onCheckinRequested: () => void) {
     confirmOpen,
     deleting,
     deleteError,
+    deleteMessage,
     load,
     askDelete,
     onDelete,

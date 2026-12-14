@@ -2,6 +2,7 @@
 // 응답 필드 이름이 명세에 정해지지 않은 곳(역량 이름, 체크인 필드)은 normalize* 에서 한 번에 맞춘다.
 import http from './http'
 import { EXPERIENCE_TITLE_MAX } from '@/utils/experienceTitle'
+import { periodError } from '@/utils/experiencePeriod'
 import type { FieldError, PageResponse } from '@/types/api'
 import type { Option } from '@/types/common'
 import type {
@@ -9,6 +10,7 @@ import type {
   CompetencyLevel,
   CompetencyOption,
   CompetencyTag,
+  DeletionImpact,
   Experience,
   ExperienceListParams,
   ExperiencePayload,
@@ -23,6 +25,12 @@ export const EXPERIENCE_TYPES: Option<ExperienceType>[] = [
   { value: 'ASSIGNMENT', label: '과제' },
   { value: 'PROJECT', label: '프로젝트' },
   { value: 'SELF', label: '자율 학습' },
+  { value: 'INTERN', label: '인턴' },
+  { value: 'ACTIVITY', label: '대외활동' },
+  { value: 'CONTEST', label: '공모전' },
+  { value: 'CERT', label: '자격증·교육' },
+  { value: 'PARTTIME', label: '아르바이트' },
+  { value: 'OTHER', label: '기타' },
 ]
 
 // 역량 태그 참여 수준: 1 도움을 받아 했어요 · 2 혼자 했어요
@@ -61,13 +69,19 @@ export const reasonLabel = (value: CheckinReason) => labelOf(CHECKIN_REASONS, va
 /**
  * 작성·수정 요청 값을 서버 규칙대로 검사한다. 오류가 없으면 빈 배열.
  * 반환 모양은 서버의 fieldErrors 와 같다: [{ field, reason }]
- * 규칙: 날짜·종류·한 일 필수, 제목은 선택(100자까지), 결과물 링크는 있으면 http(s) 주소, 역량 태그 1개 이상(중복 없음, 수준 1 또는 2).
+ * 규칙: 시작일(날짜)·종류·한 일 필수, 종료일은 선택(시작일 이후, 진행 중이면 비움), 제목은 선택(100자까지), 결과물 링크는 있으면 http(s) 주소, 역량 태그 1개 이상(중복 없음, 수준 1 또는 2).
  */
 export function validateExperience(payload: ExperiencePayload): FieldError[] {
   const errors: FieldError[] = []
   if (!payload.doneDate || !/^\d{4}-\d{2}-\d{2}$/.test(payload.doneDate)) {
-    errors.push({ field: 'doneDate', reason: '날짜를 입력해 주세요.' })
+    errors.push({ field: 'doneDate', reason: '시작일을 입력해 주세요.' })
   }
+  const endReason = periodError({
+    doneDate: payload.doneDate,
+    endDate: payload.endDate,
+    ongoing: payload.ongoing,
+  })
+  if (endReason) errors.push({ field: 'endDate', reason: endReason })
   if (!EXPERIENCE_TYPES.some((t) => t.value === payload.type)) {
     errors.push({ field: 'type', reason: '종류를 골라 주세요.' })
   }
@@ -111,6 +125,8 @@ function normalizeTag(tag: RawCompetencyTag): CompetencyTag {
 function normalizeExperience(item: RawExperience): Experience {
   return {
     ...item,
+    endDate: item.endDate ?? null,
+    ongoing: item.ongoing ?? false,
     competencies: (item.competencies ?? []).map(normalizeTag),
     checkins: item.checkins ?? [],
   }
@@ -150,6 +166,17 @@ export async function updateExperience(
 /** F1304 DELETE /experiences/{id} (204) */
 export async function deleteExperience(id: number | string): Promise<void> {
   await http.delete(`/experiences/${id}`)
+}
+
+/**
+ * GET /experiences/{id}/deletion-impact — 지우면 함께 사라질 챌린지 인증 수(WT-07).
+ * 덤 안내라 실패해도 전역 오류 토스트를 띄우지 않는다(확인창은 기존 문장만 보인다).
+ */
+export async function getExperienceDeletionImpact(id: number | string): Promise<DeletionImpact> {
+  const { data } = await http.get<DeletionImpact>(`/experiences/${id}/deletion-impact`, {
+    skipErrorToast: true,
+  })
+  return data
 }
 
 /** 역량 사전 한 건. 서버 CompetencyResponse 중 화면이 쓰는 필드만 적었다(이름은 displayName, 예전 응답은 name). */

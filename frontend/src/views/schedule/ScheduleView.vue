@@ -47,6 +47,7 @@ const NOTICES = {
     </BasePageHeader>
 
     <BaseSegmentedControl
+      data-tour="schedule-view"
       label="보기 방식"
       :options="VIEWS"
       :model-value="isCalendar ? 'calendar' : 'list'"

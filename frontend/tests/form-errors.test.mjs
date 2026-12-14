@@ -18,12 +18,23 @@ const blank = () => ({
   body: '',
   publishedAt: '',
   expiresAt: '',
+  alwaysOpen: false,
   evalSplit: 'NONE',
+})
+// 필수 칸(본문·원문 링크·마감일)까지 채운 폼
+const filled = () => ({
+  ...blank(),
+  title: 't',
+  company: 'c',
+  jobRoleId: 1,
+  body: '본문',
+  sourceUrl: 'https://a.co/x',
+  expiresAt: '2099-01-01',
 })
 
 test('공고 폼: 빈 제출은 서버가 요구하는 칸마다 오류를 돌려준다', () => {
   const errors = validateAdminPostingForm(blank())
-  assert.deepEqual(Object.keys(errors).sort(), ['company', 'jobRoleId', 'title'])
+  assert.deepEqual(Object.keys(errors).sort(), ['body', 'company', 'expiresAt', 'jobRoleId', 'sourceUrl', 'title'])
   assert.equal(errors.title, '제목을 입력해 주세요.')
   assert.equal(errors.company, '회사를 입력해 주세요.')
   assert.equal(errors.jobRoleId, '직무를 골라 주세요.')
@@ -31,7 +42,7 @@ test('공고 폼: 빈 제출은 서버가 요구하는 칸마다 오류를 돌�
 
 test('공고 폼: 제목·회사는 공백만 있으면 비어 있는 것으로 본다', () => {
   const errors = validateAdminPostingForm({ ...blank(), title: '   ', company: ' ', jobRoleId: 3 })
-  assert.deepEqual(Object.keys(errors).sort(), ['company', 'title'])
+  assert.deepEqual(Object.keys(errors).sort(), ['body', 'company', 'expiresAt', 'sourceUrl', 'title'])
 })
 
 test('공고 폼: 255자를 넘기면 칸별로 알린다', () => {
@@ -45,10 +56,10 @@ test('공고 폼: 255자를 넘기면 칸별로 알린다', () => {
   assert.match(errors.company, /255자 이하/)
 })
 
-test('공고 폼: 원문 링크는 있을 때만 http(s) 주소인지 본다', () => {
-  const ok = { ...blank(), title: 't', company: 'c', jobRoleId: 1 }
+test('공고 폼: 원문 링크는 필수이고 http(s) 주소여야 한다', () => {
+  const ok = filled()
   assert.deepEqual(validateAdminPostingForm(ok), {})
-  assert.deepEqual(validateAdminPostingForm({ ...ok, sourceUrl: 'https://a.co/x' }), {})
+  assert.equal(validateAdminPostingForm({ ...ok, sourceUrl: '  ' }).sourceUrl, '원문 링크를 입력해 주세요.')
   assert.equal(
     validateAdminPostingForm({ ...ok, sourceUrl: 'ftp://a.co' }).sourceUrl,
     '올바른 공고 원문 URL을 입력해 주세요.',
@@ -57,7 +68,7 @@ test('공고 폼: 원문 링크는 있을 때만 http(s) 주소인지 본다', (
 })
 
 test('공고 폼: 마감일이 게시일보다 빠르면 마감일 칸에 알린다', () => {
-  const ok = { ...blank(), title: 't', company: 'c', jobRoleId: 1 }
+  const ok = filled()
   const errors = validateAdminPostingForm({ ...ok, publishedAt: '2026-12-10', expiresAt: '2026-12-01' })
   assert.equal(errors.expiresAt, '마감일은 게시일보다 빠를 수 없어요.')
   assert.deepEqual(

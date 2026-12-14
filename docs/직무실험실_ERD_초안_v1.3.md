@@ -163,8 +163,10 @@ erDiagram
   experience {
     bigint id PK
     bigint user_id FK
-    date done_date
-    varchar type "CLASS·ASSIGNMENT·PROJECT·SELF"
+    date done_date "시작일"
+    date end_date "종료일, NULL=하루 또는 진행 중"
+    boolean ongoing "진행 중"
+    varchar type "CLASS·ASSIGNMENT·PROJECT·SELF·INTERN·ACTIVITY·CONTEST·CERT·PARTTIME·OTHER"
     text task "내가 한 일"
     varchar output_link
     int revision "수정 시 증가"

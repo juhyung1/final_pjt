@@ -33,10 +33,10 @@ const typeOptions = computed(() =>
   ACTIVITY_TYPES.map((t) => ({ ...t, disabled: !canCertify || isBusy })),
 )
 const isEmpty = computed(() => canCertify && !isLoading && !loadError && options.length === 0)
-// 체크인의 날짜는 경험 기록의 날짜라서, 기간 밖 날짜의 경험에 단 체크인은 후보에 안 나온다. 그 이유를 같이 알린다.
+// 체크인은 남긴 날(작성일)이 챌린지 기간 안이어야 후보에 나온다. 기간 전에 남긴 체크인은 안 나오므로 그 이유를 같이 알린다.
 const emptyText = computed(() => {
   if (activityType.value === 'CHECKIN' && startDate && endDate) {
-    return `챌린지 기간(${formatMonthDay(startDate)}~${formatMonthDay(endDate)}) 안에 날짜가 있는 경험의 체크인만 인증할 수 있어요.`
+    return `챌린지 기간(${formatMonthDay(startDate)}~${formatMonthDay(endDate)}) 안에 남긴 체크인만 인증할 수 있어요.`
   }
   return `기간 안에 인증할 수 있는 ${activityTypeLabel(activityType.value)}이 없어요.`
 })

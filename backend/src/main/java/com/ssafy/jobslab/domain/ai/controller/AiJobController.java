@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CreateRequest;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.JobResponse;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.QuotaResponse;
 import com.ssafy.jobslab.domain.ai.service.AiJobService;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.AiJobSeenRequest;
 import com.ssafy.jobslab.domain.notification.service.NotificationService;
@@ -45,6 +46,13 @@ public class AiJobController {
 	public JobResponse create(Authentication authentication, @Valid @RequestBody CreateRequest request,
 			@RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey) {
 		return aiJobService.create(currentUser.requireId(authentication), request, idempotencyKey);
+	}
+
+	@Operation(summary = "오늘 남은 AI 횟수", description = "하루 한도(limit), 오늘 쓴 횟수(used), 남은 횟수(remaining, 0 미만 없음), 다음 한국 시간 자정(resetsAt). "
+			+ "세는 규칙은 AI 작업 요청의 한도 검사와 같아서 remaining 이 0이면 다음 요청이 429 AI_RATE_LIMITED 다. AI 를 부르지 않는다.")
+	@GetMapping("/quota")
+	public QuotaResponse quota(Authentication authentication) {
+		return aiJobService.quota(currentUser.requireId(authentication));
 	}
 
 	@Operation(summary = "AI 작업 조회", description = "result 는 SUCCEEDED 일 때만, error{code,message} 는 FAILED 일 때만. "

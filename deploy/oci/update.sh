@@ -118,6 +118,9 @@ if [ -n "$mysql_cid" ] && [ "$(docker inspect --format '{{.State.Running}}' "$my
     mv "$backup.tmp" "$backup"
     chmod 600 "$backup"
     log "백업 완료: $backup ($(du -h "$backup" | cut -f1))"
+    # 외부 보관(선택): .env 에 OCI_BACKUP_BUCKET 이 있을 때만 동작한다. 실패해도 배포는 계속한다.
+    FITROUTE_DIR="$APP_DIR" timeout 300 bash "$(dirname "$0")/offsite-backup.sh" "$backup" deploy \
+      || log "WARN 외부 보관은 이번에 하지 못했다. 로컬 백업은 남아 있다."
   else
     rm -f "$backup.tmp"
     log "ERROR DB 백업 실패. 배포를 중단한다(이미지는 교체하지 않음)."

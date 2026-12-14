@@ -20,7 +20,7 @@ import com.ssafy.jobslab.global.client.ai.AiProperties;
  * <p>
  * 시점: {@link SmartInitializingSingleton} 은 모든 빈이 만들어진 뒤, 웹 서버가 요청을 받기 시작하기(컨텍스트 refresh 의 끝) 전에 돈다.
  * ApplicationReadyEvent 는 요청이 이미 들어올 수 있어 쓰지 않는다. 이 시점에는 이 프로세스가 만든 작업이 아직 없다.
- * 하루 한도는 작업 행 수로 세므로(FAILED 도 센다) 바뀌지 않는다.
+ * AI_JOB_INTERRUPTED 는 서버 오류라 하루 한도에서 빠진다(AiJobService.QUOTA_EXEMPT_ERROR_CODES).
  */
 @Component
 public class AiJobRecovery implements SmartInitializingSingleton {

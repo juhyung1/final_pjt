@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import AccountActionsCard from '@/features/account/components/AccountActionsCard.vue'
 import AccountSection from '@/features/account/components/AccountSection.vue'
@@ -31,6 +32,7 @@ const { account, profile, showWithdrawal, password } = page
       >
         내 공개 프로필 보기 →
       </RouterLink>
+      <AiQuotaNotice />
     </div>
     <p v-if="page.error.value && !showWithdrawal" class="text-sm text-danger-ink" role="alert">
       {{ page.error.value }}

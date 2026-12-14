@@ -71,7 +71,7 @@ const interestHint = useInterestRoleHint(
         @select="list.selectView($event === 'calendar')"
       />
       <!-- 검색 줄은 스크롤하면 상단바 아래에 붙는다(붙은 동안 흰 바탕·아래 선) -->
-      <BaseStickyBar>
+      <BaseStickyBar data-tour="posting-search">
         <div class="flex items-start gap-2">
           <div class="min-w-0 flex-1">
             <BaseSearchBar

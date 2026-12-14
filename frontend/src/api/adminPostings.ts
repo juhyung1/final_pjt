@@ -1,9 +1,23 @@
 // 운영자 공고 관리 API (A-01). 운영자 전용. 응답 모양은 백엔드 AdminPostingController·AdminPostingService 를 따른다(types/admin.ts).
 import http from './http'
-import type { AdminPosting, AdminPostingPage, AdminPostingPayload } from '@/types/admin'
+import type {
+  AdminPosting,
+  AdminPostingFilters,
+  AdminPostingPage,
+  AdminPostingPayload,
+} from '@/types/admin'
 
-export async function listAdminPostings(page: number, size: number): Promise<AdminPostingPage> {
-  const { data } = await http.get<AdminPostingPage>('/admin/postings', { params: { page, size } })
+// 검색·필터는 비어 있지 않은 것만 쿼리로 보낸다: keyword(제목·회사 부분 일치), jobRoleId, deadlineStatus(OPEN·CLOSED·ALWAYS).
+export async function listAdminPostings(
+  page: number,
+  size: number,
+  filters?: AdminPostingFilters,
+): Promise<AdminPostingPage> {
+  const params: Record<string, string | number> = { page, size }
+  if (filters?.keyword) params.keyword = filters.keyword
+  if (filters?.jobRoleId) params.jobRoleId = filters.jobRoleId
+  if (filters?.deadlineStatus) params.deadlineStatus = filters.deadlineStatus
+  const { data } = await http.get<AdminPostingPage>('/admin/postings', { params })
   return data
 }
 export async function getAdminPosting(id: number): Promise<AdminPosting> {

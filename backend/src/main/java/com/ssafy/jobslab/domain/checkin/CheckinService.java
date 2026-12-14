@@ -2,6 +2,8 @@ package com.ssafy.jobslab.domain.checkin;
 
 import java.sql.PreparedStatement;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 
@@ -15,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
+import com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos.CheckinDeletionImpact;
+import com.ssafy.jobslab.domain.challenge.mapper.ChallengeMapper;
 
 @Service
 public class CheckinService {
@@ -22,12 +26,19 @@ public class CheckinService {
             @NotBlank String reason, @Min(1) @Max(5) Integer retryIntent,
             @Min(1) @Max(5) Integer immersion, @Size(max = 255) String difficulty, @NotNull LocalDate doneDate) {}
     public record Checkin(long id, long experienceId, Long jobRoleId, String reason,
-            Integer retryIntent, Integer immersion, String difficulty, LocalDate doneDate) {}
+            Integer retryIntent, Integer immersion, String difficulty, LocalDate doneDate,
+            LocalDate createdDate) {}
 
+    /** 목록 정렬 기준. DONE_DATE(기본)는 체크인 날짜(경험 기록의 날짜), CREATED_AT 은 체크인을 남긴 시각. 홈 주간 막대·챌린지 인증이 쓴다. */
+    private static final String SORT_DONE_DATE = "doneDate";
+    private static final String SORT_CREATED_AT = "createdAt";
     private static final Set<String> REASONS = Set.of("VOLUNTEER", "ASSIGNED", "REQUIRED", "OTHER");
     private final JdbcTemplate db;
     private final AnalysisInputLock inputLock;
-    public CheckinService(JdbcTemplate db, AnalysisInputLock inputLock) { this.db = db; this.inputLock = inputLock; }
+    private final ChallengeMapper challengeMapper;
+    public CheckinService(JdbcTemplate db, AnalysisInputLock inputLock, ChallengeMapper challengeMapper) {
+        this.db = db; this.inputLock = inputLock; this.challengeMapper = challengeMapper;
+    }
 
     @Transactional
     public Checkin create(long userId, Request request) {
@@ -47,13 +58,14 @@ public class CheckinService {
 
     @Transactional(readOnly = true)
     public Checkin get(long userId, long id) {
-        return db.query("SELECT id,experience_id,job_role_id,reason,retry_intent,immersion,difficulty,done_date FROM checkin WHERE user_id=? AND id=?",
-                (rs,n) -> new Checkin(rs.getLong(1),rs.getLong(2),rs.getObject(3,Long.class),rs.getString(4),rs.getObject(5,Integer.class),rs.getObject(6,Integer.class),rs.getString(7),rs.getObject(8,LocalDate.class)), userId,id)
+        return db.query("SELECT id,experience_id,job_role_id,reason,retry_intent,immersion,difficulty,done_date,created_at FROM checkin WHERE user_id=? AND id=?",
+                (rs,n) -> new Checkin(rs.getLong(1),rs.getLong(2),rs.getObject(3,Long.class),rs.getString(4),rs.getObject(5,Integer.class),rs.getObject(6,Integer.class),rs.getString(7),rs.getObject(8,LocalDate.class),createdDate(rs.getObject(9,LocalDateTime.class))), userId,id)
                 .stream().findFirst().orElseThrow(CheckinService::notFound);
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<Checkin> list(long userId, Long experienceId, Long jobRoleId, int page, int size) {
+    public PageResponse<Checkin> list(long userId, Long experienceId, Long jobRoleId, int page, int size, String sort) {
+        if (sort != null && !SORT_DONE_DATE.equals(sort) && !SORT_CREATED_AT.equals(sort)) throw bad();
         if (page < 0 || size < 1 || size > 50 || (long)page * size > Integer.MAX_VALUE || (experienceId != null && experienceId <= 0) || (jobRoleId != null && jobRoleId <= 0)) throw bad();
         if (experienceId != null && db.queryForList("SELECT id FROM experience WHERE id=? AND user_id=?", Long.class, experienceId,userId).isEmpty()) throw experienceNotFound();
         String filter = "user_id=?" + (experienceId == null ? "" : " AND experience_id=?") + (jobRoleId == null ? "" : " AND job_role_id=?");
@@ -62,7 +74,7 @@ public class CheckinService {
         if (jobRoleId != null) args.add(jobRoleId);
         long total = db.queryForObject("SELECT COUNT(*) FROM checkin WHERE " + filter, Long.class, args.toArray());
         args.add(size); args.add(page * size);
-        List<Long> ids = db.queryForList("SELECT id FROM checkin WHERE " + filter + " ORDER BY done_date DESC,id DESC LIMIT ? OFFSET ?", Long.class,args.toArray());
+        List<Long> ids = db.queryForList("SELECT id FROM checkin WHERE " + filter + " ORDER BY " + (SORT_CREATED_AT.equals(sort) ? "created_at" : "done_date") + " DESC,id DESC LIMIT ? OFFSET ?", Long.class,args.toArray());
         return new PageResponse<>(ids.stream().map(id -> get(userId,id)).toList(),page,size,total);
     }
 
@@ -77,6 +89,16 @@ public class CheckinService {
                 request.jobRoleId(),request.reason(),request.retryIntent(),request.immersion(),request.difficulty(),date,id,userId);
         markStale(userId,old.doneDate()); markStale(userId,date);
         return get(userId,id);
+    }
+
+    /** 체크인 하나를 지울 때 함께 사라질 챌린지 인증 수와 챌린지 수. 달성도와 같은 조건으로 센다(ExperienceService.deletionImpact 와 같은 쿼리). */
+    public record DeletionImpact(int challengeCertificationCount, int challengeCount) {}
+
+    @Transactional(readOnly = true)
+    public DeletionImpact deletionImpact(long userId, long id) {
+        get(userId, id);
+        CheckinDeletionImpact impact = challengeMapper.countCheckinDeletionImpact(userId, null, id, LocalDate.now(ZoneId.of("Asia/Seoul")));
+        return new DeletionImpact(impact.certificationCount(), impact.challengeCount());
     }
 
     @Transactional
@@ -99,6 +121,12 @@ public class CheckinService {
     private void markStale(long userId,LocalDate date) {
         db.update("UPDATE analysis_snapshot SET status='STALE' WHERE user_id=? AND status='CURRENT' AND ? BETWEEN period_start AND period_end",userId,date);
     }
+    /**
+     * 체크인을 남긴 날(작성일). created_at 은 DB 기본값(CURRENT_TIMESTAMP)이라 DB 시간대의 벽시계 시각이다.
+     * 운영 MySQL 은 TZ=Asia/Seoul, 테스트 H2 는 JVM 시간대(build.gradle 에서 Asia/Seoul 고정)라 그 날짜가 곧 한국 날짜다.
+     * 하루 한도(AiJobService)·챌린지(CAST(r.created_at AS DATE))가 created_at 을 읽는 방식과 같은 기준이다.
+     */
+    private static LocalDate createdDate(LocalDateTime createdAt) { return createdAt == null ? null : createdAt.toLocalDate(); }
     private static ApiException bad() { return new ApiException(HttpStatus.BAD_REQUEST,"VALIDATION_FAILED","입력값을 확인해 주세요."); }
     private static ApiException notFound() { return ApiException.notFound("CHECKIN_NOT_FOUND","체크인을 찾을 수 없어요."); }
     private static ApiException experienceNotFound() { return ApiException.notFound("EXPERIENCE_NOT_FOUND","경험 기록을 찾을 수 없어요."); }

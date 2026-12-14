@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -236,7 +237,7 @@ class ChallengeApiTest {
 				.andExpect(jsonPath("$.participation.certifications", hasSize(0)));
 	}
 
-	/** Codex PR #52: 인증 뒤 체크인 날짜를 기간 밖으로 고치면 달성에서 빠지고, 다시 기간 안으로 고치면 돌아온다. */
+	/** Codex PR #52: 인증 뒤 체크인 작성일을 기간 밖으로 고치면 달성에서 빠지고, 다시 기간 안으로 고치면 돌아온다. */
 	@Test
 	void 인증_뒤_날짜를_기간_밖으로_고친_체크인은_달성에서_빠진다() throws Exception {
 		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(1), 1);
@@ -244,13 +245,13 @@ class ChallengeApiTest {
 		long checkin = insertCheckin(user, TODAY);
 		certify(id, "CHECKIN", checkin).andExpect(jsonPath("$.achieved").value(1));
 
-		jdbc.update("UPDATE checkin SET done_date = ? WHERE id = ?", TODAY.minusDays(5), checkin);
+		jdbc.update("UPDATE checkin SET created_at = ? WHERE id = ?", TODAY.minusDays(5).atTime(12, 0), checkin);
 		mockMvc.perform(get("/api/challenges/{id}", id))
 				.andExpect(jsonPath("$.participation.progress.achieved").value(0))
 				.andExpect(jsonPath("$.participation.certifications", hasSize(0)));
 		mockMvc.perform(get("/api/challenges")).andExpect(jsonPath("$[0].achieved").value(0));
 
-		jdbc.update("UPDATE checkin SET done_date = ? WHERE id = ?", TODAY, checkin);
+		jdbc.update("UPDATE checkin SET created_at = ? WHERE id = ?", TODAY.atTime(12, 0), checkin);
 		mockMvc.perform(get("/api/challenges/{id}", id))
 				.andExpect(jsonPath("$.participation.progress.achieved").value(1));
 	}
@@ -272,15 +273,51 @@ class ChallengeApiTest {
 		long checkin = insertCheckin(user, TODAY);
 		certify(id, "CHECKIN", checkin).andExpect(jsonPath("$.achieved").value(1));
 
-		jdbc.update("UPDATE checkin SET done_date = ? WHERE id = ?", TODAY.plusDays(2), checkin);
+		jdbc.update("UPDATE checkin SET created_at = ? WHERE id = ?", TODAY.plusDays(2).atTime(12, 0), checkin);
 		mockMvc.perform(get("/api/challenges/{id}", id))
 				.andExpect(jsonPath("$.participation.progress.achieved").value(0))
 				.andExpect(jsonPath("$.participation.certifications", hasSize(0)));
 		mockMvc.perform(get("/api/challenges")).andExpect(jsonPath("$[0].achieved").value(0));
 
-		jdbc.update("UPDATE checkin SET done_date = ? WHERE id = ?", TODAY, checkin);
+		jdbc.update("UPDATE checkin SET created_at = ? WHERE id = ?", TODAY.atTime(12, 0), checkin);
 		mockMvc.perform(get("/api/challenges/{id}", id))
 				.andExpect(jsonPath("$.participation.progress.achieved").value(1));
+	}
+
+	/** QA D-6: 1분 체크인에는 날짜 칸이 없어 done_date 가 옛 경험 날짜다. 인증은 체크인을 남긴 날(created_at) 기준이다. */
+	@Test
+	void 옛_경험에_오늘_남긴_체크인도_인증된다() throws Exception {
+		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(1), 1);
+		join(id);
+		long checkin = insertCheckin(user, TODAY.minusDays(30), TODAY.atTime(12, 0));
+
+		certify(id, "CHECKIN", checkin).andExpect(status().isCreated()).andExpect(jsonPath("$.achieved").value(1));
+		mockMvc.perform(get("/api/challenges/{id}", id))
+				.andExpect(jsonPath("$.participation.certifications", hasSize(1)))
+				.andExpect(jsonPath("$.participation.certifications[0].activityDate").value(TODAY.toString()));
+	}
+
+	@Test
+	void 경험_날짜가_기간_안이어도_챌린지_시작_전에_남긴_체크인은_인증할_수_없다() throws Exception {
+		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(1), 1);
+		join(id);
+		long checkin = insertCheckin(user, TODAY, TODAY.minusDays(10).atTime(12, 0));
+
+		certify(id, "CHECKIN", checkin).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("ACTIVITY_OUT_OF_PERIOD"));
+	}
+
+	/** 한국 0~9시에 남긴 체크인(UTC로는 전날)이 한국 날짜 기준으로 챌린지 첫날·마지막날에 들어간다. */
+	@Test
+	void 한국_새벽에_남긴_체크인은_그날_한국_날짜로_센다() throws Exception {
+		long id = insertChallenge(TODAY, TODAY, 2);
+		join(id);
+		long dawn = insertCheckin(user, TODAY.minusDays(20), TODAY.atTime(0, 30));
+		long lastNight = insertCheckin(user, TODAY.minusDays(20), TODAY.minusDays(1).atTime(23, 59, 59));
+
+		certify(id, "CHECKIN", dawn).andExpect(status().isCreated()).andExpect(jsonPath("$.achieved").value(1));
+		certify(id, "CHECKIN", lastNight).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("ACTIVITY_OUT_OF_PERIOD"));
 	}
 
 	// --- 도우미 ---
@@ -320,12 +357,18 @@ class ChallengeApiTest {
 		return jdbc.queryForObject("SELECT MAX(id) FROM challenge", Long.class);
 	}
 
+	/** 경험 날짜와 체크인 작성일이 모두 date 인 체크인(작성일은 낮 12시). */
 	long insertCheckin(long userId, LocalDate date) {
+		return insertCheckin(userId, date, date.atTime(12, 0));
+	}
+
+	/** 경험(체크인 날짜)은 experienceDate, 체크인을 남긴 시각(created_at)은 createdAt 인 체크인. */
+	long insertCheckin(long userId, LocalDate experienceDate, LocalDateTime createdAt) {
 		jdbc.update("INSERT INTO experience (user_id, done_date, type, task) VALUES (?, ?, 'PROJECT', '과제')", userId,
-				date);
+				experienceDate);
 		long experience = jdbc.queryForObject("SELECT MAX(id) FROM experience", Long.class);
-		jdbc.update("INSERT INTO checkin (user_id, experience_id, job_role_id, reason, retry_intent, immersion, done_date)"
-				+ " VALUES (?, ?, 1, '재미있었다', 4, 4, ?)", userId, experience, date);
+		jdbc.update("INSERT INTO checkin (user_id, experience_id, job_role_id, reason, retry_intent, immersion, done_date,"
+				+ " created_at) VALUES (?, ?, 1, '재미있었다', 4, 4, ?, ?)", userId, experience, experienceDate, createdAt);
 		return jdbc.queryForObject("SELECT MAX(id) FROM checkin", Long.class);
 	}
 

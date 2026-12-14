@@ -1,8 +1,9 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { toApiError } from '@/api/http'
-import { deleteCheckin } from '@/api/checkins'
+import { deleteCheckin, getCheckinDeletionImpact } from '@/api/checkins'
 import { useHighlightNew } from '@/composables/useHighlightNew'
 import type { Checkin } from '@/types/experience'
+import { useDeletionImpactNotice } from './useDeletionImpactNotice'
 
 /**
  * S-08 의 체크인 추가·수정·삭제 동작. 모달 열림과 선택한 체크인(수정·삭제 대상)을 들고 있고,
@@ -19,6 +20,8 @@ export function useCheckinActions(reload: () => Promise<void>) {
   const deleteOpen = ref(false)
   const deleting = ref(false)
   const deleteError = ref('')
+  const impact = useDeletionImpactNotice()
+  const deleteMessage = computed(() => impact.withNotice('삭제하면 관련 분석을 다시 해야 해요.'))
 
   /** 체크인 모달을 연다. checkin 을 주면 수정, 없으면 새로 작성. */
   function openModal(checkin: Checkin | null = null) {
@@ -37,6 +40,7 @@ export function useCheckinActions(reload: () => Promise<void>) {
     selected.value = checkin
     deleteError.value = ''
     deleteOpen.value = true
+    void impact.load(() => getCheckinDeletionImpact(checkin.id), '체크인')
   }
 
   async function onDelete() {
@@ -61,6 +65,7 @@ export function useCheckinActions(reload: () => Promise<void>) {
     deleteOpen,
     deleting,
     deleteError,
+    deleteMessage,
     openModal,
     onSaved,
     isNewCheckin: highlight.isNew,

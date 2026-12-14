@@ -24,6 +24,16 @@ export interface AdminPostingPage {
   totalElements: number
 }
 
+/** 마감 상태 필터. OPEN 진행 중(마감일이 오늘 이후), CLOSED 마감(마감일이 지남), ALWAYS 상시 채용(마감일 없음). */
+export type AdminPostingDeadlineStatus = 'OPEN' | 'CLOSED' | 'ALWAYS'
+
+/** 공고 목록 검색·필터(주소의 keyword·jobRoleId·deadlineStatus). 비어 있으면 조건 없음. */
+export interface AdminPostingFilters {
+  keyword: string
+  jobRoleId: number | null
+  deadlineStatus: AdminPostingDeadlineStatus | ''
+}
+
 /** 서버 AdminPostingService.Posting(상세). 날짜는 'YYYY-MM-DD'. */
 export interface AdminPosting {
   id: number
@@ -49,10 +59,12 @@ export interface AdminPostingForm {
   body: string
   publishedAt: string
   expiresAt: string
+  /** 상시 채용(마감일 없음). 체크하면 마감일 칸이 비고 서버에는 expiresAt null + alwaysOpen true 로 보낸다. */
+  alwaysOpen: boolean
   evalSplit: string
 }
 
-/** POST·PATCH /admin/postings 본문. 빈 입력은 null 로 보낸다(서버가 검증한다). */
+/** POST·PATCH /admin/postings 본문. 빈 입력은 null 로 보낸다(서버가 검증한다). 상시 채용이면 alwaysOpen true·expiresAt null. */
 export interface AdminPostingPayload {
   title: string | null
   company: string | null
@@ -62,6 +74,7 @@ export interface AdminPostingPayload {
   body: string | null
   publishedAt: string | null
   expiresAt: string | null
+  alwaysOpen: boolean
   evalSplit: string | null
 }
 
