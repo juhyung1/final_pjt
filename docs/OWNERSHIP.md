@@ -120,6 +120,7 @@
 | 비기능 NF1303 (목록·검색 p95 측정 준비, WT-03. 공식 측정은 12/15~17) | [nf1303_p95.py](../data/perf/nf1303_p95.py) · [nf1303-seed.sql](../data/perf/nf1303-seed.sql) · [nf1303-cleanup.sql](../data/perf/nf1303-cleanup.sql) | [측정 준비·사전 측정](inji0212/changes/2026-12-05-WT-03-NF1303-p95-측정-준비.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-05-WT-03-시드-임시표-1137.md) |
 | 비기능 NF1302 (화면 폭·키보드) | [base.css](../frontend/src/styles/base.css) | [1차 점검](ares-0410/changes/2026-12-02-NF1302-화면폭-키보드-점검.md) |
 | 최종 보고서 README (실행 방법·문제 정의·고유 기능·화면 목록) | [README.md](../README.md) · [router/index.ts](../frontend/src/router/index.ts) | [실행 방법 기록](ares-0410/changes/2026-12-02-README-실행-방법.md) · [빈칸 채우기 기록 (12/04)](ares-0410/changes/2026-12-04-README-빈칸-채우기.md) · [트러블슈팅](ares-0410/troubleshooting/2026-12-02-윈도우-실행-명령.md) |
+| 루트 README 최신화 (12/14, WP-01, 문서만) | [README.md](../README.md) · [04_README_초안.md](04_README_초안.md) | [변경 기록](ares-0410/changes/2026-12-14-WP-01-README-초안-최신화.md) |
 | 라우터 가드·없는 경로 | [router/index.ts](../frontend/src/router/index.ts) · [NotFoundView.vue](../frontend/src/views/NotFoundView.vue) | [변경 기록](ares-0410/changes/2026-12-02-라우터-가드-없는-경로.md) · [트러블슈팅](ares-0410/troubleshooting/2026-12-02-라우터-가드와-없는-경로.md) |
 | 1단계 통합 점검 | [vite.config.js](../frontend/vite.config.ts) · [ProposalCard.vue](../frontend/src/components/experiment/ProposalCard.vue) | [점검 기록](ares-0410/changes/2026-12-02-1단계-통합-점검.md) |
 | WBS 상태 재동기화 (12/02 저녁) | [WBS](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-02-WBS-상태-재동기화.md) |
