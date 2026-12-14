@@ -6,7 +6,7 @@ import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import type { FollowListKind, FollowUser } from '@/types/follow'
 
 // 공개 프로필 오른쪽 "팔로워 / 팔로잉" 목록(Figma S-04): 탭 둘, 사람 한 줄(동그란 사진 자리 + 닉네임 + "프로필 →").
-// 닉네임이 비어 있으면(탈퇴한 회원) 링크 없이 흐린 "탈퇴한 사용자"로 보인다. 목록은 20명씩 "더 보기"로 이어 읽는다.
+// 닉네임이 비어 있으면(탈퇴한 회원) 링크 없이 흐린 "탈퇴한 회원"으로 보인다. 목록은 20명씩 "더 보기"로 이어 읽는다.
 interface Props {
   items: FollowUser[]
   followerCount: number
@@ -47,7 +47,7 @@ const tabs = computed(() => [
             프로필 →
           </RouterLink>
         </template>
-        <span v-else class="min-w-0 flex-1 text-sm text-ink-muted">탈퇴한 사용자</span>
+        <span v-else class="min-w-0 flex-1 text-sm text-ink-muted">탈퇴한 회원</span>
       </li>
     </ul>
     <div v-if="hasMore">

@@ -3,6 +3,7 @@ import AiStatus from '@/components/ai/AiStatus.vue'
 import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
+import { AI_INPUT_NOTICE } from '@/utils/aiInputNotice'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import { cn } from '@/utils/cn'
 import BaseCard from '@/components/common/BaseCard.vue'
@@ -81,6 +82,7 @@ const text = defineModel<string>('text', { required: true })
     <BaseTextarea
       v-model="text"
       aria-label="초안 글"
+      :hint="AI_INPUT_NOTICE"
       rows="10"
       placeholder="초안 만들기를 누르면 여기에 초안이 나와요. 직접 쓴 글을 붙여 넣고 첨삭만 받을 수도 있어요."
       :error="error"

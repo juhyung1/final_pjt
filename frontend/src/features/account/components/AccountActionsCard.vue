@@ -27,7 +27,7 @@ defineEmits<{ (e: 'logout'): void; (e: 'withdraw'): void }>()
     </div>
     <div class="flex items-center justify-between gap-3">
       <p class="text-label text-ink-soft">
-        개인 기록은 삭제되고 글·댓글은 "탈퇴한 사용자"로 남아요
+        개인 기록은 삭제되고 글·댓글은 "탈퇴한 회원"으로 남아요
       </p>
       <BaseButton
         variant="secondary"

@@ -7,6 +7,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
+import { AI_INPUT_NOTICE } from '@/utils/aiInputNotice'
 import { coverSourceLink } from '@/features/posting/coverSourceLink'
 import type { PostingChoice } from '@/types/schedule'
 import type { HelperRef } from '@/types/posting'
@@ -73,7 +74,7 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
       label="문항"
       rows="4"
       placeholder="지원 동기와 직무 역량을 구체적인 경험과 함께 작성해 주세요."
-      :hint="`글자 수 제한 ${limit}자`"
+      :hint="`글자 수 제한 ${limit}자 · ${AI_INPUT_NOTICE}`"
       :counter="MAX_QUESTION_CHARS"
       :error="error"
       :disabled="isBusy"
