@@ -4,6 +4,7 @@ import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
+import { AI_INPUT_NOTICE } from '@/utils/aiInputNotice'
 import { submitOnShortcut } from '@/utils/formShortcut'
 import { EXPERIENCE_TITLE_MAX } from '@/utils/experienceTitle'
 import type { ExperienceFormState, FieldErrorMap } from '../types/form'
@@ -89,6 +90,7 @@ const form = defineModel<ExperienceFormState>({ required: true })
       class="min-h-24"
       required
       placeholder="이날 한 일을 적어 주세요."
+      :hint="AI_INPUT_NOTICE"
       :error="errors.task"
       @input="$emit('clear', 'task')"
       @blur="$emit('blur', 'task')"

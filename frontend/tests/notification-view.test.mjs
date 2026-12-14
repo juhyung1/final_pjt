@@ -222,7 +222,7 @@ test('새 피드백 알림은 경험 상세의 팀 공유·피드백 카드로 �
 
 test('알림 줄의 행위자 이름은 있으면 보이고 없으면 비어 있다', () => {
   assert.equal(notificationActorLabel({ actorNickname: '운영자' }), '운영자')
-  assert.equal(notificationActorLabel({ actorNickname: '탈퇴한 사용자' }), '탈퇴한 사용자')
+  assert.equal(notificationActorLabel({ actorNickname: '탈퇴한 사용자' }), '탈퇴한 회원')
   assert.equal(notificationActorLabel({ actorNickname: null }), '')
 })
 

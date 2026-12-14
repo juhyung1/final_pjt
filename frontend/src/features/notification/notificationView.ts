@@ -1,6 +1,7 @@
 // 알림을 화면에 보여 줄 때 쓰는 순수 함수: 종류별 라벨·아이콘·색, 이동 경로, 시간 표시, 날짜 구간 묶기, 벨 배지 글자.
 // 색은 Figma 알림 색 토큰(notify-*)이다. 이동 경로는 API 명세 2.15 "type → 이동 화면(제안)" 표를 따른다.
 import type { IconName } from '@/utils/icons'
+import { displayNickname } from '../../utils/withdrawnLabel.ts'
 import type {
   NotificationGroup,
   NotificationItem,
@@ -185,9 +186,9 @@ export function notificationTarget(
   }
 }
 
-/** 알림 줄의 종류 라벨 옆에 붙이는 행위자 이름. 행위자가 없으면 빈 문자열. 탈퇴한 사람은 서버가 "탈퇴한 사용자"로 준다. */
+/** 알림 줄의 종류 라벨 옆에 붙이는 행위자 이름. 행위자가 없으면 빈 문자열. 탈퇴한 사람은 서버가 "탈퇴한 사용자"로 주고 화면에서는 "탈퇴한 회원"으로 바꿔 보인다. */
 export function notificationActorLabel(item: Pick<NotificationItem, 'actorNickname'>): string {
-  return item.actorNickname?.trim() ?? ''
+  return displayNickname(item.actorNickname?.trim() ?? '')
 }
 
 const MINUTE = 60 * 1000
