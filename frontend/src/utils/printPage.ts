@@ -4,7 +4,12 @@
  * 여백을 0 으로 두는 이유: 브라우저가 쪽 가장자리에 그리는 머리글·바닥글(날짜·탭 제목·주소·쪽수)은
  * 페이지 CSS 로 모양을 바꿀 수 없고, 여백이 0 이면 들어갈 자리가 없어 나오지 않는다. 안쪽 여백은 화면이 직접 준다.
  */
-export const PRINT_PAGE_CSS = '@page { size: A4; margin: 0; }'
+export const PRINT_PAGE_CSS = [
+  '@page { size: A4; margin: 0; }',
+  // 바깥 레이아웃(AppLayout <main>)의 위·아래 여백(pt-9 pb-14 = 92px)은 인쇄 높이 예산에 들어가지 않게 뺀다.
+  // 쪽 높이를 카드가 100vh 로 맞추므로 여기서 더 남기면 한 쪽을 넘는다. 좌우 여백은 그대로 둔다.
+  '@media print { #main { padding-block: 0; } }',
+].join('\n')
 
 const STYLE_ID = 'print-page-a4'
 
