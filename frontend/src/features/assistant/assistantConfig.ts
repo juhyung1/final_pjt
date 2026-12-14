@@ -22,3 +22,16 @@ export function canSendQuestion(
 ): boolean {
   return isReady && !isReplying && raw.trim().length > 0 && raw.length <= 500
 }
+
+/**
+ * 패널을 열 때 다시 읽은 켜짐 여부(next, 실패하면 null)를 어떻게 반영할지. 바뀐 게 없거나 확인에 실패하면 null(그대로 둔다).
+ * 첫 안내 말풍선(<=1개)만 있을 때만 안내 문구를 새로 쓰고, 대화가 시작됐으면 말풍선을 지우지 않는다.
+ */
+export function recheckOutcome(
+  next: boolean | null,
+  current: boolean,
+  messageCount: number,
+): { enabled: boolean; greeting: boolean } | null {
+  if (next === null || next === current) return null
+  return { enabled: next, greeting: messageCount <= 1 }
+}

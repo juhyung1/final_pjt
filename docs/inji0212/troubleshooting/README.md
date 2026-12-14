@@ -6,6 +6,7 @@
 
 | 날짜 | 주제 | PR | 키워드 |
 |---|---|---|---|
+| 2026-12-14 | [챗봇 스위치 Codex P2 3건: 열 때 가용성 재확인, 알림 쿼리 소비, 한도 안내 설정값](2026-12-14-챗봇-스위치-Codex-지적.md) | #612 | watch, 쿼리 소비, AiProperties |
 | 2026-12-12 | [코치마크 Codex P2 3건: 초기 active, 늦은 대상, 포커스 타이밍](2026-12-12-코치마크-Codex-지적.md) | #579 | watch, nextTick, 비동기 DOM |
 | 2026-12-12 | [후기 직무 무관 Codex P2: 상세 머리말 template](2026-12-12-후기-직무-무관-Codex-지적.md) | #580 | Vue template, v-if |
 | 2026-12-10 | [DB 자동 마이그레이션 기준선 오류](2026-12-10-db-자동-마이그레이션-기준선.md) | 브랜치 `feature/auto-db-migration` | 기준선, schema_migrations |

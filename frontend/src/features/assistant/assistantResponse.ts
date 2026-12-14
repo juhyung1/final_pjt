@@ -10,6 +10,17 @@ export function assistantJobId(value: unknown): number | null {
   return Number.isSafeInteger(id) ? id : null
 }
 
+/**
+ * 알림으로 연 결과의 ?assistantJobId 를 처리한 뒤 주소에서 지운다. 지우지 않으면 패널을 닫고 같은
+ * 알림을 다시 눌러도 주소가 그대로라 watch 가 반응하지 않는다. 다른 쿼리는 그대로 둔다.
+ */
+export function withoutAssistantJobId<T extends Record<string, unknown>>(
+  query: T,
+): Omit<T, 'assistantJobId'> {
+  const { assistantJobId: _consumed, ...rest } = query
+  return rest
+}
+
 export function assistantQuestion(value: unknown): string | null {
   return record(value) && typeof value.question === 'string' ? value.question : null
 }

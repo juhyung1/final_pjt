@@ -5,7 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useAiJob } from '@/composables/useAiJob'
 import { assistantReply, assistantQuestion } from '../assistantResponse'
 import { createLatestSelection } from '../latestSelection'
-import { ASSISTANT_NOT_READY_NOTICE, canSendQuestion } from '../assistantConfig'
+import { ASSISTANT_NOT_READY_NOTICE, canSendQuestion, recheckOutcome } from '../assistantConfig'
 import type { AssistantAvailability, ChatMessage } from '../types/assistant'
 
 const useAssistantStore = defineStore('assistant', () => {
@@ -37,6 +37,20 @@ const useAssistantStore = defineStore('assistant', () => {
     ]
   }
 
+  /** 켜짐 여부를 서버에서 읽는다. 읽지 못하면 null. */
+  async function fetchEnabled(): Promise<boolean | null> {
+    try {
+      const { data } = await http.get<AssistantAvailability>('/assistant/config', {
+        skipAuthRedirect: true,
+        skipErrorToast: true,
+      })
+      return data.enabled === true
+    } catch {
+      // 서버가 없거나 꺼져 있으면 실제 답처럼 보이는 가짜 답을 만들지 않는다.
+      return null
+    }
+  }
+
   async function refreshAvailability() {
     const current = ++generation
     isEnabled.value = false
@@ -44,17 +58,26 @@ const useAssistantStore = defineStore('assistant', () => {
       greeting()
       return
     }
-    try {
-      const { data } = await http.get<AssistantAvailability>('/assistant/config', {
-        skipAuthRedirect: true,
-        skipErrorToast: true,
-      })
-      if (current !== generation) return
-      isEnabled.value = data.enabled === true
-    } catch {
-      // 서버가 없거나 꺼져 있으면 실제 답처럼 보이는 가짜 답을 만들지 않는다.
-    }
-    if (current === generation) greeting()
+    const enabled = await fetchEnabled()
+    if (current !== generation) return
+    isEnabled.value = enabled === true
+    greeting()
+  }
+
+  /**
+   * 패널을 열 때 다시 확인한다. 운영자가 스위치를 켠 뒤 새로고침 없이도 쓸 수 있게 하되,
+   * 대화 중인 말풍선은 지우지 않는다(첫 안내 말풍선만 있으면 새 상태에 맞게 바꾼다).
+   * 확인에 실패하면 현재 상태를 그대로 둔다.
+   */
+  async function recheckAvailability() {
+    if (!auth.isLoggedIn) return
+    const current = ++generation
+    const enabled = await fetchEnabled()
+    if (current !== generation) return
+    const outcome = recheckOutcome(enabled, isEnabled.value, messages.value.length)
+    if (!outcome) return
+    isEnabled.value = outcome.enabled
+    if (outcome.greeting) greeting()
   }
 
   watch(
@@ -147,6 +170,7 @@ const useAssistantStore = defineStore('assistant', () => {
     resume: ai.resume,
     open: () => {
       isOpen.value = true
+      void recheckAvailability()
     },
     close: () => {
       isOpen.value = false

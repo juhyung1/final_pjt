@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assistantReply, assistantJobId } from '../src/features/assistant/assistantResponse.ts'
+import {
+  assistantReply,
+  assistantJobId,
+  withoutAssistantJobId,
+} from '../src/features/assistant/assistantResponse.ts'
 
 test('알림의 작업 id는 양의 안전한 정수만 허용한다', () => {
   assert.equal(assistantJobId('123'), 123)
@@ -48,4 +52,12 @@ test('범위 밖·근거 부족 안내는 근거 없이 보여 줄 수 있다', 
       sources: [],
     })
   }
+})
+
+test('처리한 알림 쿼리만 지우고 다른 쿼리는 남긴다', () => {
+  const query = { assistantJobId: '12', tab: 'a' }
+  const rest = withoutAssistantJobId(query)
+  assert.deepEqual(rest, { tab: 'a' })
+  assert.equal(query.assistantJobId, '12')
+  assert.deepEqual(withoutAssistantJobId({}), {})
 })
