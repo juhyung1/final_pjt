@@ -51,11 +51,17 @@ test('카드 화면은 열려 있는 동안만 @page 를 붙이고 인쇄 안쪽
 test('카드 점수에는 단위(/ 100)가 붙고 근거 부족에는 붙지 않는다', () => {
   const preview = read('../src/components/analysis/RoleCardPreview.vue')
   assert.match(preview, /v-if="axis\.value !== null"[^>]*>\s*\/ 100/)
-  // 쪽 높이 예산: 카드 최소 높이 + RoleCardView 안쪽 여백(15mm×2) + AppLayout <main> 위·아래 여백(pt-9 + pb-14 = 92px ≈ 24.3mm) < 297mm
-  const minHeight = Number(preview.match(/print:min-h-\[(\d+)mm\]/)?.[1])
-  assert.ok(minHeight > 0)
-  const mainPaddingMm = ((9 + 14) * 4 * 25.4) / 96
-  assert.ok(minHeight + 30 + mainPaddingMm < 297, `${minHeight}mm 카드는 A4 한 쪽을 넘는다`)
-  assert.match(read('../src/components/layout/AppLayout.vue'), /class="container pt-9 pb-14 focus:outline-none"/)
+  // 쪽 높이 예산: RoleCardView 안쪽 여백(15mm×2) + 카드 최소 높이가 A4 보다 Letter 높이(279mm)에서도 한 쪽에 들어가야 한다.
+  // 바깥 <main> 의 위·아래 여백(pt-9 pb-14)은 인쇄할 때 0 이라 예산에 없다(아래 PRINT_PAGE_CSS). 쪽이 더 낮으면 100vh 에 맞춰 줄어든다.
+  const minHeight = preview.match(/print:min-h-\[min\((\d+)mm,calc\(100vh_-_(\d+)mm\)\)\]/)
+  assert.ok(minHeight, '카드 최소 높이는 min(Nmm, 100vh - Mmm) 이어야 한다')
+  const [cardMm, reservedMm] = [Number(minHeight[1]), Number(minHeight[2])]
+  assert.ok(reservedMm >= 30, '뺄 값은 RoleCardView 안쪽 여백 위·아래 30mm 이상이어야 한다')
+  assert.ok(cardMm + 30 <= 279 - 5, `${cardMm}mm 카드는 Letter 높이 쪽에 5mm 여유를 못 남긴다`)
+  assert.match(
+    read('../src/components/layout/AppLayout.vue'),
+    /class="container pt-9 pb-14 focus:outline-none"/,
+  )
+  assert.match(PRINT_PAGE_CSS, /@media print \{ #main \{ padding-block: 0; \} \}/)
   assert.match(preview, /<footer class="mt-auto/)
 })
