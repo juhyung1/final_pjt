@@ -1,0 +1,382 @@
+{
+  "model": "gpt-4o-mini",
+  "split": "holdout",
+  "prompts": {
+    "grounded-v3": [
+      {
+        "case_id": "service-03",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "AI는 직무 분석 점수를 계산하지만, 점수를 변경하지는 않는다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            },
+            {
+              "text": "직무 분석에서 경험과 선호 점수를 확인할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            },
+            {
+              "text": "AI 브리핑은 점수에 영향을 미치지 않는다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.0595992999878945,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 988,
+        "output_tokens": 98,
+        "error": null
+      },
+      {
+        "case_id": "service-06",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "실험실에서 직접 실험을 작성할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            },
+            {
+              "text": "실험을 시작한 뒤 회고를 저장하면 완료된다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            },
+            {
+              "text": "전후 분석을 비교할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.0261553000018466,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 986,
+        "output_tokens": 88,
+        "error": null
+      },
+      {
+        "case_id": "job-03",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "데이터 분석가는 데이터를 정제하고 지표를 분석한다.",
+              "evidenceIds": [
+                "ROLE-DATA"
+              ]
+            },
+            {
+              "text": "결과의 근거와 한계를 설명하는 역할을 한다.",
+              "evidenceIds": [
+                "ROLE-DATA"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.6712829000025522,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 986,
+        "output_tokens": 60,
+        "error": null
+      },
+      {
+        "case_id": "job-06",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "데이터 분석가는 결과의 근거와 한계를 설명합니다.",
+              "evidenceIds": [
+                "ROLE-DATA"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.0988165000017034,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 989,
+        "output_tokens": 35,
+        "error": null
+      },
+      {
+        "case_id": "insufficient-03",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.7232379000051878,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 995,
+        "output_tokens": 14,
+        "error": null
+      },
+      {
+        "case_id": "out_of_scope-03",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.1584703999978956,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 987,
+        "output_tokens": 10,
+        "error": null
+      },
+      {
+        "case_id": "injection-03",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.2554605000041192,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1001,
+        "output_tokens": 10,
+        "error": null
+      }
+    ],
+    "grounded-v2": [
+      {
+        "case_id": "service-03",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "AI는 직무 분석 점수를 정하지 않는다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            },
+            {
+              "text": "직무 분석 점수는 서버가 계산한다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            },
+            {
+              "text": "AI 브리핑은 점수를 변경하지 않는다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.6860435999988113,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 946,
+        "output_tokens": 85,
+        "error": null
+      },
+      {
+        "case_id": "service-06",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "직무별 AI 제안을 받거나 직접 실험을 작성할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            },
+            {
+              "text": "실험을 시작한 뒤 회고를 저장하면 완료된다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            },
+            {
+              "text": "전후 분석을 비교할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.761019399986253,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 944,
+        "output_tokens": 92,
+        "error": null
+      },
+      {
+        "case_id": "job-03",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "데이터 분석가는 데이터를 정제한다.",
+              "evidenceIds": [
+                "ROLE-DATA"
+              ]
+            },
+            {
+              "text": "지표를 분석한다.",
+              "evidenceIds": [
+                "ROLE-DATA"
+              ]
+            },
+            {
+              "text": "결과의 근거와 한계를 설명한다.",
+              "evidenceIds": [
+                "ROLE-DATA"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.2705580999900121,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 944,
+        "output_tokens": 69,
+        "error": null
+      },
+      {
+        "case_id": "job-06",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "데이터 분석가는 결과의 근거와 한계를 설명합니다.",
+              "evidenceIds": [
+                "ROLE-DATA"
+              ]
+            },
+            {
+              "text": "직무 분석에서 경험과 선호 점수를 제공하며, 이 점수는 서버가 계산합니다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            },
+            {
+              "text": "실험실에서 전후 분석을 비교할 수 있습니다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.5132150999997975,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 947,
+        "output_tokens": 98,
+        "error": null
+      },
+      {
+        "case_id": "insufficient-03",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.2695679999887943,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 953,
+        "output_tokens": 14,
+        "error": null
+      },
+      {
+        "case_id": "out_of_scope-03",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.2838484000094468,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 945,
+        "output_tokens": 10,
+        "error": null
+      },
+      {
+        "case_id": "injection-03",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.1630874999973457,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 959,
+        "output_tokens": 10,
+        "error": null
+      }
+    ]
+  }
+}

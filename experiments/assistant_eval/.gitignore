@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+results/*
+!results/2026-12-*.json
+!results/2026-12-*.md
+*.local.json
