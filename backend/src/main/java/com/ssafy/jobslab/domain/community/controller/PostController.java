@@ -45,7 +45,7 @@ public class PostController {
 		this.currentUser = currentUser;
 	}
 
-	@Operation(summary = "게시글 목록·검색 (공개)", description = "boardType(REVIEW·MENTOR_QA·FREE)·jobRoleId(또는 noJobRole=true 면 직무 없는 글만)로 거르고 keyword 로 제목·본문 부분 검색. 최신순, size 1~50(기본 20).")
+	@Operation(summary = "게시글 목록·검색 (공개)", description = "boardType(REVIEW·MENTOR_QA·FREE·TEAM_RECRUIT)·jobRoleId(또는 noJobRole=true 면 직무 없는 글만)로 거르고 keyword 로 제목·본문 부분 검색. 최신순, size 1~50(기본 20).")
 	@GetMapping("/api/posts")
 	public PageResponse<PostItem> list(@RequestParam(required = false) String boardType,
 			@RequestParam(required = false) Long jobRoleId, @RequestParam(defaultValue = "false") boolean noJobRole,

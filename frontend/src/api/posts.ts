@@ -32,6 +32,7 @@ export const BOARD_TYPES: Option<BoardType>[] = [
   { value: 'REVIEW', label: '실험 후기' },
   { value: 'MENTOR_QA', label: '멘토 Q&A' },
   { value: 'FREE', label: '자유' },
+  { value: 'TEAM_RECRUIT', label: '팀 모집' },
 ]
 export const DEFAULT_BOARD: BoardType = 'REVIEW'
 
