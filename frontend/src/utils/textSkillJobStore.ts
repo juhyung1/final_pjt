@@ -48,3 +48,77 @@ export function clearTextSkillJob(storage: MemoStorage): void {
     // 지우지 못해도 다음 복원에서 404·키 불일치로 정리된다.
   }
 }
+
+// ---- 끝난 결과 유지 ----
+// 저장 전 추천은 서버에 저장되지 않아, 결과를 본 뒤 새로고침하면 사라진다. 그래서 성공한 결과(칩 목록과 ✓·✕ 상태)를
+// 같은 글 키와 함께 sessionStorage 에 남긴다. 개인정보를 줄이려고 글 본문은 저장하지 않고 짧은 해시만 남긴다.
+export const TEXT_SKILL_RESULT_KEY = 'jobslab.textSkillResult'
+
+export interface TextSkillResultItem {
+  id: number
+  competency: { id: number; name: string }
+  level: number
+  reason: string
+  state: 'suggested' | 'confirmed' | 'excluded'
+}
+
+/** 글 키를 짧은 해시(FNV-1a 32비트)로 줄인다. 같은 글인지 가르는 용도라 되돌릴 수 없어도 된다. */
+export function textKeyHash(key: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(16)
+}
+
+export function saveTextSkillResult(
+  storage: MemoStorage,
+  key: string,
+  items: TextSkillResultItem[],
+): void {
+  try {
+    storage.setItem(TEXT_SKILL_RESULT_KEY, JSON.stringify({ hash: textKeyHash(key), items }))
+  } catch {
+    // 용량·사생활 보호로 막혀도 화면의 결과는 그대로 쓴다.
+  }
+}
+
+function isResultItem(v: unknown): v is TextSkillResultItem {
+  const i = v as Partial<TextSkillResultItem> | null
+  const c = i?.competency
+  return (
+    !!i &&
+    typeof i.id === 'number' &&
+    !!c &&
+    typeof c.id === 'number' &&
+    typeof c.name === 'string' &&
+    typeof i.level === 'number' &&
+    typeof i.reason === 'string' &&
+    (i.state === 'suggested' || i.state === 'confirmed' || i.state === 'excluded')
+  )
+}
+
+/** 남겨 둔 결과. 없거나 깨졌거나 글이 바뀌었으면(해시 불일치) null. */
+export function loadTextSkillResult(
+  storage: MemoStorage,
+  key: string,
+): TextSkillResultItem[] | null {
+  try {
+    const raw = storage.getItem(TEXT_SKILL_RESULT_KEY)
+    if (!raw) return null
+    const memo = JSON.parse(raw) as { hash?: unknown; items?: unknown }
+    if (memo.hash !== textKeyHash(key) || !Array.isArray(memo.items)) return null
+    return memo.items.every(isResultItem) ? (memo.items as TextSkillResultItem[]) : null
+  } catch {
+    return null
+  }
+}
+
+export function clearTextSkillResult(storage: MemoStorage): void {
+  try {
+    storage.removeItem(TEXT_SKILL_RESULT_KEY)
+  } catch {
+    // 지우지 못해도 글이 바뀌면 해시가 달라 복원되지 않는다.
+  }
+}

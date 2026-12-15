@@ -12,7 +12,9 @@ import {
 import {
   clearTextSkillJob,
   loadTextSkillJob,
+  loadTextSkillResult,
   saveTextSkillJob,
+  saveTextSkillResult,
   textSkillJobKey,
 } from '@/utils/textSkillJobStore'
 import { skillTagDecideMessage, toSkillTagView, toRestoredSkillTagView } from '../skillTagRules'
@@ -162,6 +164,16 @@ export function useAiCompetencySuggestions(
   async function restoreTextJob() {
     if (experienceId() !== null || job.jobId.value !== null || isBusy.value) return
     const { type, text } = draft()
+    // 끝난 결과가 남아 있으면 작업을 다시 읽지 않고 그대로 보여 준다(같은 글일 때만).
+    const saved = loadTextSkillResult(sessionStorage, textSkillJobKey(type, text))
+    if (saved) {
+      if (!requested.value) {
+        items.value = saved.map((i) => ({ ...i, level: i.level as AiSuggestion['level'] }))
+        isStale.value = false
+        requested.value = true
+      }
+      return
+    }
     const id = loadTextSkillJob(sessionStorage, textSkillJobKey(type, text))
     if (id === null) return
     const seq = ++openSeq
@@ -180,13 +192,6 @@ export function useAiCompetencySuggestions(
     }
   }
 
-  // 글 초안은 화면이 열린 뒤 복원될 수 있어, 글이 채워질 때마다 한 번씩 확인한다(키가 같을 때만 복원된다).
-  watch(
-    () => textSkillJobKey(draft().type, draft().text),
-    () => void restoreTextJob(),
-    { immediate: true },
-  )
-
   // 저장 전 추천: 서버에 추천 행이 없어서 작업 결과를 칩으로 만든다. 이미 폼에 있는 역량은 빼고, id 는 역량 id 를 쓴다.
   function showTextResult() {
     const suggestions = job.result.value?.suggestions ?? []
@@ -201,6 +206,13 @@ export function useAiCompetencySuggestions(
       }))
     isStale.value = false
     requested.value = true
+    persistTextResult()
+  }
+
+  function persistTextResult() {
+    if (experienceId() !== null) return
+    const { type, text } = draft()
+    saveTextSkillResult(sessionStorage, textSkillJobKey(type, text), items.value)
   }
 
   // 서버가 작업을 접수하면 주소에 id 를 남긴다(기다리는 중 새로고침해도 같은 작업을 이어 간다).
@@ -271,6 +283,14 @@ export function useAiCompetencySuggestions(
     { immediate: true },
   )
 
+  // (Codex PR #655 P2) 반드시 위 experienceId 초기화 watcher 뒤에 둔다: 먼저 열면 그 watcher 의 discard()·openSeq++ 가 방금 연 작업을 끊는다.
+  // 글 초안은 화면이 열린 뒤 복원될 수 있어, 글이 채워질 때마다 한 번씩 확인한다(키가 같을 때만 복원된다).
+  watch(
+    () => textSkillJobKey(draft().type, draft().text),
+    () => void restoreTextJob(),
+    { immediate: true },
+  )
+
   function request() {
     const id = experienceId()
     if (isBusy.value) return
@@ -311,6 +331,7 @@ export function useAiCompetencySuggestions(
       // 저장 전: 서버에 알릴 추천 행이 없다. 화면에서만 정하고, 확정은 폼 태그로 넣어 저장 때 붙인다.
       item.state = state
       if (state === 'confirmed') onConfirmed(item)
+      persistTextResult()
       return
     }
     isDeciding.value = true
@@ -336,6 +357,7 @@ export function useAiCompetencySuggestions(
     items.value = items.value.filter(
       (i) => !(i.state === 'confirmed' && i.competency.id === competencyId),
     )
+    persistTextResult()
   }
 
   return {
