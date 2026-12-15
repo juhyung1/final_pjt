@@ -82,7 +82,7 @@ function onModalUpdate(value: boolean) {
       </div>
       <div class="flex flex-col gap-2">
         <span class="text-sm font-semibold text-ink">
-          얼마나 몰입했나요?
+          몰입도
           <span class="text-xs font-normal text-ink-muted">1 전혀 · 5 매우 (선택)</span>
         </span>
         <BaseOptionGroup
@@ -96,13 +96,13 @@ function onModalUpdate(value: boolean) {
       </div>
       <div class="flex flex-col gap-2">
         <span class="text-sm font-semibold text-ink">
-          또 하고 싶은가요? <span class="text-xs font-normal text-ink-muted">(선택)</span>
+          흥미도 <span class="text-xs font-normal text-ink-muted">(선택)</span>
         </span>
         <BaseOptionGroup
           v-model="retryIntent"
           :options="SCORES"
           name="checkin-retry"
-          label="다시 하고 싶은 정도 점수"
+          label="흥미도 점수"
           variant="solid"
           clearable
         />

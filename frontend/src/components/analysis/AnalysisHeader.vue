@@ -35,16 +35,17 @@ const status = computed(() => (analysis ? statusOf(analysis.status) : null))
       <BaseButton
         v-if="analysis"
         variant="secondary"
+        size="md"
         :loading="running"
         loading-text="분석 중…"
         @click="$emit('rerun')"
       >
         다시 분석
       </BaseButton>
-      <BaseButton variant="ghost" size="sm" :to="{ name: 'AnalysisProgress' }">
+      <BaseButton variant="ghost" size="md" :to="{ name: 'AnalysisProgress' }">
         진행 기록 보기
       </BaseButton>
-      <BaseButton v-if="analysis" variant="ghost" @click="$emit('role-card')">
+      <BaseButton v-if="analysis" variant="ghost" size="md" @click="$emit('role-card')">
         직무 희망 카드
       </BaseButton>
     </div>
