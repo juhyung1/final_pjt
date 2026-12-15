@@ -43,12 +43,13 @@ test('직무 분석 머리글 버튼 세 개는 같은 size 를 쓴다', () => {
   assert.doesNotMatch(src, /size="sm"/)
 })
 
-test('데스크톱 메뉴는 xl(1280px)부터 보이고 그 아래는 햄버거다', () => {
+test('데스크톱 메뉴는 1100px부터 보이고 그 아래는 햄버거다', () => {
   const header = read('../src/components/layout/AppHeader.vue')
   const mobile = read('../src/components/layout/AppMobileMenu.vue')
-  assert.doesNotMatch(header, /\blg:|max-lg:/)
-  assert.match(header, /hidden flex-1 justify-center xl:flex/)
-  assert.match(header, /xl:hidden/)
-  assert.match(mobile, /xl:hidden/)
-  assert.doesNotMatch(mobile, /\blg:hidden/)
+  assert.doesNotMatch(header, /\blg:|max-lg:|\bxl:|max-xl:/)
+  assert.match(header, /hidden flex-1 justify-center min-\[1100px\]:flex/)
+  assert.match(header, /min-\[1100px\]:hidden/)
+  assert.match(header, /max-\[1099px\]:hidden/)
+  assert.match(mobile, /min-\[1100px\]:hidden/)
+  assert.doesNotMatch(mobile, /\blg:hidden|\bxl:hidden/)
 })
