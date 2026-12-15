@@ -19,14 +19,19 @@ interface Props {
   loginLink: RouteLocationRaw
 }
 
-defineProps<Props>()
-defineEmits<{
-  (e: 'change', patch: Record<string, string>): void
+const props = defineProps<Props>()
+const emit = defineEmits<{
+  (e: 'change', patch: Record<string, string | string[]>): void
   (e: 'select-skill', skill: Skill): void
   (e: 'remove-skill', id: string): void
   (e: 'reset'): void
 }>()
 
+// 필수·우대는 따로 켜고 끈다. 둘 다 켜면 필수·우대를 모두 포함한다(주소에 requirementType 이 반복된다).
+const toggleRequirement = (kind: 'REQUIRED' | 'PREFERRED', on: boolean) => {
+  const rest = props.filters.requirementType.filter((type) => type !== kind)
+  emit('change', { requirementType: on ? [...rest, kind] : rest })
+}
 const CAREER_OPTIONS = CAREER_CONDITIONS.filter((c) => c.value !== 'ANY')
 const flag = (checked: boolean): string => (checked ? 'true' : '')
 </script>
@@ -62,16 +67,16 @@ const flag = (checked: boolean): string => (checked ? 'true' : '')
     <fieldset class="flex min-w-0 flex-col gap-2 border-0 p-0">
       <legend class="mb-2 text-sm font-semibold text-text">필수 / 우대</legend>
       <FilterCheckbox
-        label="필수만"
-        :model-value="filters.requirementType === 'REQUIRED'"
+        label="필수"
+        :model-value="filters.requirementType.includes('REQUIRED')"
         :disabled="!filters.skillId"
-        @update:model-value="$emit('change', { requirementType: $event ? 'REQUIRED' : '' })"
+        @update:model-value="toggleRequirement('REQUIRED', $event)"
       />
       <FilterCheckbox
-        label="우대만"
-        :model-value="filters.requirementType === 'PREFERRED'"
+        label="우대"
+        :model-value="filters.requirementType.includes('PREFERRED')"
         :disabled="!filters.skillId"
-        @update:model-value="$emit('change', { requirementType: $event ? 'PREFERRED' : '' })"
+        @update:model-value="toggleRequirement('PREFERRED', $event)"
       />
       <p class="text-xs text-text-muted">기술을 고른 뒤에만 켤 수 있어요</p>
     </fieldset>

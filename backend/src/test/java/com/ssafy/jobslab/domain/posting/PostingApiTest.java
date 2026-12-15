@@ -139,6 +139,45 @@ class PostingApiTest {
 	}
 
 	@Test
+	void 필수와_우대를_함께_고를_수_있다() throws Exception {
+		// Spring Boot: A 우대, B 필수, C 는 구분 없음(UNSPECIFIED)
+		requirement(c, null, skill, "UNSPECIFIED", "AI", "APPROVED", "Spring Boot 사용");
+		String s = String.valueOf(skill);
+		// 반복 키와 쉼표 모두 받는다. 구분 없음(C)은 필수·우대를 함께 골라도 빠진다.
+		mockMvc.perform(get("/api/postings").param("skillId", s).param("requirementType", "REQUIRED", "PREFERRED"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) b, (int) a)));
+		mockMvc.perform(get("/api/postings").param("skillId", s).param("requirementType", "PREFERRED,REQUIRED"))
+				.andExpect(jsonPath("$.totalElements").value(2));
+		// 하나만 보내면 기존과 같다. ANY·값 없음·빈 값은 거르지 않아 C 도 나온다.
+		mockMvc.perform(get("/api/postings").param("skillId", s).param("requirementType", "REQUIRED"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) b)));
+		mockMvc.perform(get("/api/postings").param("skillId", s).param("requirementType", "PREFERRED"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) a)));
+		mockMvc.perform(get("/api/postings").param("skillId", s))
+				.andExpect(jsonPath("$.totalElements").value(3));
+		mockMvc.perform(get("/api/postings").param("skillId", s).param("requirementType", ""))
+				.andExpect(jsonPath("$.totalElements").value(3));
+		// 잘못된 값이 하나라도 섞이면 400
+		mockMvc.perform(get("/api/postings").param("skillId", s).param("requirementType", "REQUIRED", "UNSPECIFIED"))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUIREMENT_TYPE"));
+	}
+
+	@Test
+	void 필수와_우대_복수_선택은_여러_기술에_기술마다_적용된다() throws Exception {
+		long docker = insertSkill("Docker", 1);
+		requirement(a, null, docker, "REQUIRED", "AI", "APPROVED", "Docker 필수");
+		String both = String.valueOf(skill);
+		// A: Spring Boot 우대 + Docker 필수 -> 필수·우대 둘 다 고르면 통과. B 는 Docker 가 없어 빠진다.
+		mockMvc.perform(get("/api/postings").param("skillId", both, String.valueOf(docker))
+				.param("requirementType", "REQUIRED", "PREFERRED"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) a)));
+		// 필수만이면 Spring Boot 가 A 에서 우대라 빠진다.
+		mockMvc.perform(get("/api/postings").param("skillId", both, String.valueOf(docker))
+				.param("requirementType", "REQUIRED"))
+				.andExpect(jsonPath("$.totalElements").value(0));
+	}
+
+	@Test
 	void 여러_기술은_모두_요구하는_공고만_남긴다() throws Exception {
 		long docker = insertSkill("Docker", 1);
 		long kafka = insertSkill("Kafka", 1);
