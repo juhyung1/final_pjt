@@ -56,6 +56,7 @@ const LOCKED_PAGES: Record<string, LockedPageInfo> = {
     'detail',
   ),
   Analysis: page('역량 분석', '내 경험에서 읽어 낸 역량과 근거를 보는 화면이에요.', 'list'),
+  MyRoleHub: page('내 직무', '희망 직무와 최근 분석, 카드·비교·공유로 가는 길을 모은 화면이에요.', 'list'),
   RoleCard: page('직무 카드', '내 경험으로 만든 직무별 카드를 보는 화면이에요.', 'list'),
   ExperimentProposal: page(
     '실험 제안',
