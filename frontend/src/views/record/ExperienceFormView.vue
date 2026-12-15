@@ -10,6 +10,7 @@ import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import CompetencyTagEditor from '@/features/experience/components/CompetencyTagEditor.vue'
+import GithubConnectHint from '@/features/experience/components/GithubConnectHint.vue'
 import ExperienceFormFields from '@/features/experience/components/ExperienceFormFields.vue'
 import ExperienceLevelGuide from '@/features/experience/components/ExperienceLevelGuide.vue'
 import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
@@ -115,6 +116,7 @@ const savedExperienceId = computed(() => {
           @clear="state.clearError"
           @blur="state.validateField"
         />
+        <GithubConnectHint />
 
         <CompetencyTagEditor
           ref="tagEditor"
