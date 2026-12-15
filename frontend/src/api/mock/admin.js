@@ -196,6 +196,21 @@ export function handleAdminRequest({ method, url, params = {}, body, isAdmin, lo
     return { status: 200, data: item }
   }
 
+  if (url === '/admin/dashboard' && method === 'get') {
+    const calls = [12, 30, 25, 0, 41, 38, 27]
+    return {
+      status: 200,
+      data: {
+        date: '2026-12-15',
+        totalUsers: 128,
+        newUsersToday: 3,
+        activeUsersToday: 9,
+        aiToday: { calls: 27, totalTokens: 48210, errors: 2, errorRate: 0.0741, avgLatencyMs: 1830 },
+        dailyCalls: calls.map((n, i) => ({ date: `2026-12-${String(9 + i).padStart(2, '0')}`, calls: n })),
+      },
+    }
+  }
+
   if (url === '/admin/users' && method === 'get') {
     const keyword = String(params.keyword ?? '').trim()
     const items = users.filter((u) => !keyword || u.nickname.includes(keyword) || u.loginId.includes(keyword))

@@ -15,7 +15,7 @@ const filters = (patch = {}) => ({
   skills: [],
   skillId: '',
   skillName: '',
-  requirementType: '',
+  requirementType: [],
   competencyId: '',
   competencyName: '',
   career: '',
@@ -37,7 +37,7 @@ test('직무·기술(필수)·경력·검색어가 칩이 된다', () => {
       skills: [{ id: '3', name: 'Java' }],
       skillId: '3',
       skillName: 'Java',
-      requirementType: 'REQUIRED',
+      requirementType: ['REQUIRED'],
       career: 'NEWCOMER',
       keyword: '서버',
     }),
@@ -55,7 +55,7 @@ test('우대만을 켜면 기술 칩에 우대가 붙는다', () => {
       skills: [{ id: '3', name: 'SQL' }],
       skillId: '3',
       skillName: 'SQL',
-      requirementType: 'PREFERRED',
+      requirementType: ['PREFERRED'],
     }),
     roles,
   )
@@ -112,7 +112,7 @@ test('기술을 여러 개 고르면 칩이 하나씩 생기고 필수 표시는
       ],
       skillId: '3',
       skillName: 'Java',
-      requirementType: 'REQUIRED',
+      requirementType: ['REQUIRED'],
     }),
     roles,
   )
@@ -173,9 +173,22 @@ test('clearAllChipsPatch: 보이는 칩을 모두 지우되 정렬은 건드리�
     keyword: '',
     skillId: [],
     skillName: [],
-    requirementType: '',
+    requirementType: [],
     career: '',
   })
   assert.equal('sort' in patch, false)
   assert.deepEqual(clearAllChipsPatch([]), {})
+})
+
+test('필수와 우대를 함께 고르면 기술 칩에 둘 다 붙는다', () => {
+  const [chip] = conditionChips(
+    filters({
+      skills: [{ id: '3', name: 'Java' }],
+      skillId: '3',
+      skillName: 'Java',
+      requirementType: ['REQUIRED', 'PREFERRED'],
+    }),
+    roles,
+  )
+  assert.equal(chip.text, 'Java 필수·우대')
 })

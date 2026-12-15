@@ -21,6 +21,7 @@ import type { Posting, PostingSortValue } from '@/types/posting'
 export const POSTING_PAGE_SIZE = 10
 const COMPETENCY_NAME_MAX = 30
 
+const REQUIREMENT_KINDS = ['REQUIRED', 'PREFERRED'] as const
 const one = (value: unknown): string => (typeof value === 'string' ? value : '')
 
 /**
@@ -59,12 +60,10 @@ export function usePostingList() {
       skillId,
       skillName: skills[0]?.name ?? '',
       // 필수/우대 구분은 기술을 고른 뒤에만 적용된다.
-      requirementType:
-        skillId && one(q.requirementType) === 'REQUIRED'
-          ? 'REQUIRED'
-          : skillId && one(q.requirementType) === 'PREFERRED'
-            ? 'PREFERRED'
-            : '',
+      // 반복 키(?requirementType=REQUIRED&requirementType=PREFERRED)로 여러 개를 받는다. 모르는 값은 버린다.
+      requirementType: skillId
+        ? REQUIREMENT_KINDS.filter((kind) => [q.requirementType].flat().includes(kind))
+        : [],
       // 공백 분석(S-22)에서 넘어오는 역량 조건. 양의 정수 문자열일 때만 받는다. 이름은 칩에 보여 줄 표시 전용이다.
       competencyId,
       competencyName: competencyId
@@ -131,7 +130,7 @@ export function usePostingList() {
     setQuery({
       skillId: skills.map((skill) => skill.id),
       skillName: skills.map((skill) => skill.name),
-      requirementType: skills.length ? filters.value.requirementType : '',
+      requirementType: skills.length ? filters.value.requirementType : [],
     })
   const selectSkill = (skill: { id: number; name: string }) =>
     writeSkills(addSkill(filters.value.skills, { id: String(skill.id), name: skill.name }))

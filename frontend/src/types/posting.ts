@@ -87,7 +87,8 @@ export interface PostingListParams {
   /** 고른 기술 id. 여러 개는 skillId 를 반복해 보낸다(서버는 모두 요구하는 공고만, 최대 10개). */
   skillId?: string[]
   competencyId?: string
-  requirementType?: string
+  /** 여러 개는 반복해 보낸다(?requirementType=REQUIRED&requirementType=PREFERRED). */
+  requirementType?: string[]
   career?: string
   gapOnly?: boolean
   includeExpired?: boolean
