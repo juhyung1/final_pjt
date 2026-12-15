@@ -1,34 +1,30 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import {
-  COMPARE_HOW,
-  COMPARE_INTRO,
-  compareDisabledReason,
-} from '../src/features/jobCompare/jobCompareRules.ts'
-import {
-  ROLE_CARD_DISABLED_REASON,
-  SHARE_MANAGE_LABEL,
-  SHARE_MANAGE_ROUTE_NAME,
-} from '../src/features/analysis/analysisEntryRules.ts'
+import { GITHUB_HINT_LINK_LABEL, GITHUB_HINT_TEXT } from '../src/features/experience/githubHint.ts'
 
-test('비교 버튼이 꺼진 이유: 로그인·두 개 미만은 문구, READY 는 없음', () => {
-  assert.equal(compareDisabledReason('LOGIN'), '로그인하면 쓸 수 있어요')
-  assert.equal(compareDisabledReason('NEED_MORE'), '직무를 두 개 골라야 켜져요')
-  assert.equal(compareDisabledReason('READY'), undefined)
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+
+test('공고 상세: 자소서 쓰기는 맨 앞 채운 버튼이고 기존 CoverLetter 라우트로 간다', () => {
+  const src = read('src/components/posting/PostingActions.vue')
+  const first = src.indexOf('<BaseButton')
+  assert.match(
+    src.slice(first, first + 160),
+    /variant="primary" :to="\{ name: 'CoverLetter', params: \{ id: posting\.id \} \}"/,
+  )
+  assert.equal(src.match(/자소서 쓰기\r?\n/g).length, 1)
 })
 
-test('직무 비교 안내 문구', () => {
-  assert.match(COMPARE_INTRO, /두 개/)
-  assert.match(COMPARE_HOW, /체크/)
+test('공고 상세: 비회원에게 로그인 안내 문구가 나온다', () => {
+  assert.match(read('src/views/job/PostingDetailView.vue'), /v-if="!auth\.isLoggedIn"[^>]*>\s*로그인하면 자소서를 쓰고/)
 })
 
-test('분석 헤더: 공유 관리는 Shares 라우트로, 카드 버튼은 분석 전 이유 표시', () => {
-  const header = readFileSync('src/components/analysis/AnalysisHeader.vue', 'utf8')
-  const router = readFileSync('src/router/index.ts', 'utf8')
-  assert.match(router, new RegExp(`path: '/shares',\\s+name: '${SHARE_MANAGE_ROUTE_NAME}'`))
-  assert.ok(header.includes(`name: '${SHARE_MANAGE_ROUTE_NAME}'`))
-  assert.ok(header.includes(SHARE_MANAGE_LABEL))
-  assert.ok(header.includes('ROLE_CARD_DISABLED_REASON'))
-  assert.ok(ROLE_CARD_DISABLED_REASON.length > 0)
+test('경험 작성: GitHub 안내 문구와 /github 링크, 연결되면 숨김', () => {
+  assert.equal(GITHUB_HINT_TEXT, 'GitHub 계정을 연결하면 경험에 붙인 링크를 한곳에서 확인할 수 있어요.')
+  assert.equal(GITHUB_HINT_LINK_LABEL, 'GitHub 연결하기')
+  const comp = read('src/features/experience/components/GithubConnectHint.vue')
+  assert.match(comp, /v-if="!connected"/)
+  assert.match(comp, /:to="\{ name: 'GithubConnect' \}"/)
+  assert.match(read('src/router/githubRoutes.ts'), /path: '\/github',\s*name: 'GithubConnect'/)
+  assert.match(read('src/views/record/ExperienceFormView.vue'), /<GithubConnectHint \/>/)
 })

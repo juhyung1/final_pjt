@@ -177,3 +177,4 @@
 - [직무 비교 메뉴 Codex P2 지적 2건 (PR #637)](troubleshooting/2026-12-15-직무-비교-메뉴-Codex-지적.md)
 - [공고 상세 사이드바 sticky 헤더 겹침 (PR #648)](troubleshooting/2026-12-15-공고-상세-sticky-헤더-겹침.md)
 - [헤더 전환 기준을 실측으로 1100px 로 재조정](troubleshooting/2026-12-15-헤더-전환-기준-재조정.md)
+- [공고 상세 자소서 버튼·GitHub 연결 안내 개선 (WT-07, 제안)](changes/2026-12-15-공고-자소서-GitHub-진입점-개선.md)
