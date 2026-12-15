@@ -9,6 +9,12 @@ import {
   queryWithoutAiJobId,
   shouldOpenAiJob,
 } from '@/utils/aiJobQuery'
+import {
+  clearTextSkillJob,
+  loadTextSkillJob,
+  saveTextSkillJob,
+  textSkillJobKey,
+} from '@/utils/textSkillJobStore'
 import { skillTagDecideMessage, toSkillTagView, toRestoredSkillTagView } from '../skillTagRules'
 import type { CompetencyLevel } from '@/types/experience'
 import type { AiSuggestion } from '../types/ai'
@@ -135,9 +141,51 @@ export function useAiCompetencySuggestions(
       if (experienceId() === null) showTextResult()
       else load(job.jobId.value)
     }
-    if (status === 'succeeded' || (status === 'failed' && job.finishedAt.value !== null))
+    if (status === 'succeeded' || (status === 'failed' && job.finishedAt.value !== null)) {
       dropAiJobId(job.jobId.value)
+      if (experienceId() === null) clearTextSkillJob(sessionStorage)
+    }
   })
+
+  // 저장 전 추천: 접수된 작업 id 를 보낸 글과 함께 남겨, 새로고침해도 같은 작업을 GET 으로 이어 기다린다(한도 재소모 없음).
+  watch(
+    () => [job.jobId.value, job.status.value] as const,
+    ([id, status]) => {
+      if (experienceId() !== null || id === null) return
+      if (!['pending', 'running'].includes(status)) return
+      const { type, text } = draft()
+      saveTextSkillJob(sessionStorage, id, textSkillJobKey(type, text))
+    },
+  )
+
+  // 새 기록 화면을 열 때(글 초안이 복원되면) 같은 글의 진행 중 작업이 남아 있으면 이어 기다린다. 없는(404·403) 작업이면 지운다.
+  async function restoreTextJob() {
+    if (experienceId() !== null || job.jobId.value !== null || isBusy.value) return
+    const { type, text } = draft()
+    const id = loadTextSkillJob(sessionStorage, textSkillJobKey(type, text))
+    if (id === null) return
+    const seq = ++openSeq
+    isOpening.value = true
+    try {
+      const opened = await job.open(id, 'SKILL_TAG', {}, (d) => d.feature === 'SKILL_TAG')
+      if (seq !== openSeq) return
+      if (!opened) clearTextSkillJob(sessionStorage)
+    } catch (e) {
+      if (seq !== openSeq) return
+      const status = toApiError(e).status
+      if (status === 404 || status === 403) clearTextSkillJob(sessionStorage)
+      else error.value = '진행 중이던 AI 추천을 불러오지 못했어요. 새로고침하면 다시 확인해요.'
+    } finally {
+      if (seq === openSeq) isOpening.value = false
+    }
+  }
+
+  // 글 초안은 화면이 열린 뒤 복원될 수 있어, 글이 채워질 때마다 한 번씩 확인한다(키가 같을 때만 복원된다).
+  watch(
+    () => textSkillJobKey(draft().type, draft().text),
+    () => void restoreTextJob(),
+    { immediate: true },
+  )
 
   // 저장 전 추천: 서버에 추천 행이 없어서 작업 결과를 칩으로 만든다. 이미 폼에 있는 역량은 빼고, id 는 역량 id 를 쓴다.
   function showTextResult() {

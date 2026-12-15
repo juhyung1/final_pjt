@@ -174,3 +174,4 @@
 - [개인정보 수집 항목표와 코드 대조 (QA2 D-7)](troubleshooting/2026-12-14-개인정보-점검.md)
 - [직무 비교 메뉴 Codex P2 지적 2건 (PR #637)](troubleshooting/2026-12-15-직무-비교-메뉴-Codex-지적.md)
 - [헤더 전환 기준을 실측으로 1100px 로 재조정](troubleshooting/2026-12-15-헤더-전환-기준-재조정.md)
+- [저장 전 추천 새로고침 복원 Codex P2 (PR #655)](troubleshooting/2026-12-15-저장-전-추천-새로고침-Codex-지적.md)
