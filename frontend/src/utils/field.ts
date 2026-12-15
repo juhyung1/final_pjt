@@ -15,7 +15,7 @@ export function describedByIds(id: string, error: string, hint: string): string 
  */
 export function controlClass(hasError: boolean): string {
   return cn(
-    'w-full min-w-0 rounded-md border bg-surface px-3 py-1.75 font-body text-md text-text transition-colors duration-fast ease-out-soft',
+    'w-full min-w-0 rounded-md border bg-surface px-3 py-1.75 font-body text-control text-text transition-colors duration-fast ease-out-soft',
     'placeholder:text-text-muted disabled:bg-neutral-100 disabled:text-text-muted',
     hasError ? 'border-danger-600' : 'border-border-strong',
   )

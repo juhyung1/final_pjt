@@ -11,6 +11,7 @@ const twMerge = extendTailwindMerge({
         'xs',
         'sm',
         'md',
+        'control',
         'lg',
         'xl',
         '2xl',
