@@ -134,8 +134,9 @@ docker compose --env-file deploy/.env -f compose.production.yml up -d --no-build
    ```bash
    docker compose --env-file deploy/.env -f compose.production.yml config -q
    ```
-4. 바뀐 서비스만 다시 만든다. compose·환경변수가 바뀐 경우 `restart`는 새 값을 읽지 않는다. 백엔드 예시(mysql·web은 필요할 때만):
+4. 바뀐 서비스만 다시 만든다. compose·환경변수가 바뀐 경우 `restart`는 새 값을 읽지 않는다. 서비스 이름을 지정해도 **설정이 바뀐 의존 서비스(예: mysql)는 함께 다시 만들어진다**(12/15 실제로 일어남). 먼저 무엇이 다시 만들어질지 본다:
    ```bash
+   docker compose --env-file deploy/.env -f compose.production.yml up -d --no-build --pull never --dry-run backend
    docker compose --env-file deploy/.env -f compose.production.yml up -d --no-build --pull never backend
    ```
 5. 환경변수가 컨테이너까지 닿았는지 **이름과 글자 수만** 본다(값 출력 금지).
