@@ -146,7 +146,7 @@ const subtitle = computed(() =>
           aria-labelledby="posting-tab-manage"
           :class="
             cn(
-              'flex w-full min-w-0 flex-col gap-6 lg:w-90 lg:shrink-0',
+              'flex w-full min-w-0 flex-col gap-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:w-90 lg:shrink-0 lg:overflow-y-auto',
               tab === 'manage' ? '' : 'max-lg:hidden',
             )
           "
