@@ -99,7 +99,7 @@ const subtitle = computed(() =>
               @save="scrap.ask"
             />
             <p v-if="!auth.isLoggedIn" class="text-sm text-ink-muted">
-              로그인하면 관심 공고로 저장할 수 있어요.
+              로그인하면 자소서를 쓰고 관심 공고로 저장할 수 있어요.
             </p>
           </div>
 
@@ -146,7 +146,7 @@ const subtitle = computed(() =>
           aria-labelledby="posting-tab-manage"
           :class="
             cn(
-              'flex w-full min-w-0 flex-col gap-6 lg:w-90 lg:shrink-0',
+              'flex w-full min-w-0 flex-col gap-6 lg:sticky lg:top-[calc(var(--header-height)+1rem)] lg:max-h-[calc(100vh-var(--header-height)-2rem)] lg:w-90 lg:shrink-0 lg:overflow-y-auto',
               tab === 'manage' ? '' : 'max-lg:hidden',
             )
           "

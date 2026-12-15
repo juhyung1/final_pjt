@@ -19,6 +19,9 @@ interface Props {
 const { scores, selectedId = null } = defineProps<Props>()
 defineEmits<{ (e: 'select', jobRoleId: number): void }>()
 
+// 가로축 눈금(0~100). 점 위치(experienceScore %)와 같은 기준이다.
+const X_TICKS = [0, 50, 100]
+
 const plotted = computed(() => scores.filter((s) => s.plottable))
 const held = computed(() => scores.filter((s) => !s.plottable))
 
@@ -144,13 +147,20 @@ function label(score: AnalysisScore): string {
       >
         <span class="-rotate-90 whitespace-nowrap">다시 하고 싶은 정도 →</span>
       </p>
-      <p
-        class="absolute top-84 right-1.5 left-8.5 text-center text-micro text-ink-faint"
-        aria-hidden="true"
-      >
-        50
-      </p>
-      <p class="absolute top-84 right-1.5 text-xs font-semibold whitespace-nowrap text-ink-soft">
+      <!-- 가로 눈금 0·50·100: 점 놓는 자리(좌우 20px 안쪽)와 같은 폭에 놓아 점 위치와 눈금이 맞는다. -->
+      <div class="absolute top-82 right-1.5 left-8.5 h-4" aria-hidden="true" data-testid="x-ticks">
+        <div class="absolute inset-x-5 inset-y-0">
+          <span
+            v-for="tick in X_TICKS"
+            :key="tick"
+            class="absolute -translate-x-1/2 text-micro text-ink-faint"
+            :style="{ left: `${tick}%` }"
+          >
+            {{ tick }}
+          </span>
+        </div>
+      </div>
+      <p class="absolute top-88 right-1.5 text-xs font-semibold whitespace-nowrap text-ink-soft">
         해 본 정도 →
       </p>
     </div>

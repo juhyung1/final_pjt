@@ -699,7 +699,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
   // 기술·필수/우대 조건은 서버와 같은 규칙이다(postingFilter.js).
   const skillFilter = parseSkillFilter(params)
   if (skillFilter.error) return error(400, skillFilter.error.code, skillFilter.error.message)
-  const { skillIds, typeOnly } = skillFilter
+  const { skillIds, typesOnly } = skillFilter
   const competencyId = params.competencyId ? Number(params.competencyId) : null
 
   const rows = postings
@@ -715,7 +715,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
         p.careerCondition === params.career,
     )
     // 고른 기술을 모두 요구하는 공고만(서버와 같은 AND).
-    .filter((p) => hasAllSkills(p.requirements, skillIds, typeOnly))
+    .filter((p) => hasAllSkills(p.requirements, skillIds, typesOnly))
     // 역량 필터: 요구 역량이 그 역량이면 통과한다. mock 은 역량 id 가 기술 id 와 같아 요구 항목의 competencyId 만 본다.
     .filter(
       (p) => competencyId === null || p.requirements.some((r) => r.competencyId === competencyId),

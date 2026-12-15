@@ -32,10 +32,12 @@ async function onLogout(close: () => void) {
     trigger-class="flex min-h-11 items-center gap-2 rounded-full px-3 py-2 transition-colors duration-fast ease-out-soft hover:bg-neutral-100"
   >
     <span class="size-7 rounded-full bg-primary-100" aria-hidden="true" />
-    <span class="font-component text-sm font-semibold text-text">{{ auth.user?.nickname }}</span>
+    <span class="max-w-20 truncate font-component text-sm font-semibold text-text">{{
+      auth.user?.nickname
+    }}</span>
     <template #header>
       <div class="flex flex-col border-b border-border px-3 pt-1 pb-2">
-        <span class="font-component text-sm font-semibold text-text">{{
+        <span class="truncate font-component text-sm font-semibold text-text">{{
           auth.user?.nickname
         }}</span>
         <span class="text-xs text-text-muted">{{ auth.user?.loginId }}</span>

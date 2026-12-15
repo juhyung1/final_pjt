@@ -51,6 +51,14 @@ defineProps<Props>()
     <div v-if="streak > 0">
       <BaseChip tone="success" shape="pill">연속 {{ streak }}일째 기록 중</BaseChip>
     </div>
-    <div><BaseButton variant="secondary" :to="to">지금 체크인하기 →</BaseButton></div>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <BaseButton variant="secondary" :to="to">지금 체크인하기 →</BaseButton>
+      <RouterLink
+        class="inline-flex min-h-control items-center text-label font-bold text-white underline"
+        :to="{ name: 'ChallengeList' }"
+      >
+        챌린지 보러 가기
+      </RouterLink>
+    </div>
   </section>
 </template>
