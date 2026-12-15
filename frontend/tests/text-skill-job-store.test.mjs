@@ -119,7 +119,7 @@ test('순서(Codex P2): 저장된 글 복원 watcher 는 experienceId 초기화 
     'utf8',
   )
   const reset = src.indexOf('    experienceId,\n    () => {')
-  const restore = src.indexOf('() => void restoreTextJob()')
+  const restore = src.indexOf('void restoreTextJob()', reset)
   assert.ok(reset > 0 && restore > 0)
   assert.ok(restore > reset)
 })
