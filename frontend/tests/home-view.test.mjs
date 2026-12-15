@@ -6,6 +6,7 @@ import { dayDiff, topJobScores, upcomingRows } from '../src/features/home/homeVi
 import {
   checkinStreak,
   homeDateLabel,
+  homeStreak,
   nextAtLabel,
   timeLabel,
   weekDays,
@@ -198,4 +199,32 @@ test('홈 주간 막대와 챌린지 후보는 체크인을 남긴 날(createdDa
   const view = read('../src/api/challengeView.ts')
   assert.match(view, /sort: 'createdAt'/)
   assert.match(view, /checkinWrittenDate\(c\)/)
+})
+
+test('홈 연속 기록 위젯: 오늘 있음·없음·하루 건너뜀·중복·미래·빈 데이터', () => {
+  const T = '2026-12-14'
+  assert.deepEqual(homeStreak(T, ['2026-12-14', '2026-12-13', '2026-12-12']), {
+    current: 3,
+    longest: 3,
+  })
+  // 오늘 기록이 없으면 어제까지 센다
+  assert.deepEqual(homeStreak(T, ['2026-12-13', '2026-12-12']), { current: 2, longest: 2 })
+  // 하루 건너뛰면 현재는 끊기고 최장은 이전 구간이 남는다
+  assert.deepEqual(homeStreak(T, ['2026-12-14', '2026-12-12', '2026-12-11', '2026-12-10']), {
+    current: 1,
+    longest: 3,
+  })
+  // 같은 날 중복은 1일
+  assert.deepEqual(homeStreak(T, ['2026-12-14', '2026-12-14', '2026-12-13']), {
+    current: 2,
+    longest: 2,
+  })
+  // 미래 날짜는 뺀다
+  assert.deepEqual(homeStreak(T, ['2026-12-15', '2026-12-16', '2026-12-14']), {
+    current: 1,
+    longest: 1,
+  })
+  // 빈 데이터·형식이 틀린 날짜
+  assert.deepEqual(homeStreak(T, []), { current: 0, longest: 0 })
+  assert.deepEqual(homeStreak(T, ['bad']), { current: 0, longest: 0 })
 })
