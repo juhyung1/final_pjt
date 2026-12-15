@@ -106,13 +106,6 @@
   color: var(--ds-color-primary-800);
   font-weight: 600;
 }
-.fm-avatar {
-  margin-left: auto;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--ds-color-primary-300), var(--ds-color-primary-600));
-}
 .fm-body {
   position: relative;
   height: 284px;
