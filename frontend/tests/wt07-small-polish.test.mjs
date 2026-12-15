@@ -53,3 +53,8 @@ test('데스크톱 메뉴는 1100px부터 보이고 그 아래는 햄버거다',
   assert.match(mobile, /min-\[1100px\]:hidden/)
   assert.doesNotMatch(mobile, /\blg:hidden|\bxl:hidden/)
 })
+
+test('상단바 닉네임은 최대 너비와 말줄임으로 가로 넘침을 막는다', () => {
+  const menu = read('../src/components/layout/AppAccountMenu.vue')
+  assert.match(menu, /max-w-20 truncate[^"]*">\{\{\s*auth\.user\?\.nickname/)
+})
