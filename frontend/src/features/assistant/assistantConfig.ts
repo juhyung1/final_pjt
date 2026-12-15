@@ -1,8 +1,11 @@
-// AI 도우미(챗봇) 켜기 스위치. 서버에 대화 API 가 아직 없어서(12/18 동결 뒤로 미룸) 지금은 꺼 둔다.
-// false 인 동안 화면의 입력칸·보내기·추천 질문은 모두 막히고, assistantMock.ts 의 규칙 기반 답은 화면에서 불리지 않는다
-// (가짜 답이 진짜 AI 답처럼 보이지 않게 하려는 것이다). 서버 대화 API 를 붙일 때 true 로 바꾸고 send() 가 API 를 부르게 고친다.
-// 타입을 boolean 으로 적어 둔 것은 false 리터럴로 좁혀져 "항상 막힘"으로 읽히는 것을 피하려는 것이다.
+// 초기에는 요청하지 않는다. 실제 활성 여부는 로그인 후 /assistant/config 응답으로 판단한다.
 export const ASSISTANT_READY: boolean = false
+
+export const SUGGESTED_QUESTIONS = [
+  '경험 기록은 어디에서 하나요?',
+  '직무 분석 점수는 어떻게 확인하나요?',
+  '직무 정보와 요구 역량은 어디에서 보나요?',
+] as const
 
 /** 입력칸 placeholder 와 보내기 버튼 title 에 쓰는 짧은 이유 */
 export const ASSISTANT_NOT_READY_REASON = '챗봇은 준비 중이에요. 곧 만나요.'
@@ -17,5 +20,56 @@ export function canSendQuestion(
   isReplying: boolean,
   isReady: boolean = ASSISTANT_READY,
 ): boolean {
-  return isReady && !isReplying && raw.trim().length > 0
+  return isReady && !isReplying && raw.trim().length > 0 && raw.length <= 500
+}
+
+/**
+ * 패널을 열 때 다시 읽은 켜짐 여부(next, 실패하면 null)를 어떻게 반영할지. 바뀐 게 없거나 확인에 실패하면 null(그대로 둔다).
+ * 첫 안내 말풍선(<=1개)만 있을 때만 안내 문구를 새로 쓰고, 대화가 시작됐으면 말풍선을 지우지 않는다.
+ */
+export function recheckOutcome(
+  next: boolean | null,
+  current: boolean,
+  messageCount: number,
+): { enabled: boolean; greeting: boolean } | null {
+  if (next === null || next === current) return null
+  return { enabled: next, greeting: messageCount <= 1 }
+}
+
+/**
+ * 켜짐 여부 요청의 순서를 가린다. 계정 전환 때의 첫 확인과 패널을 열 때의 재확인이 겹쳐도 한 곳에서만 판단한다.
+ * - start(): 요청을 보내기 직전에 부른다. 번호표(ticket)를 돌려준다.
+ * - accept(ticket, enabled): 응답이 왔을 때 부른다. 반영해도 되면 true. 아래는 false 다.
+ *   확인에 실패한 응답(null), reset() 이전(계정 전환)에 보낸 응답, 이미 반영한 더 새로운 요청보다 오래된 응답.
+ *   실패한 응답은 번호를 소모하지 않아서, 먼저 보낸 요청의 성공 응답이 나중에 도착하면 반영된다.
+ * - reset(): 계정이 바뀌었을 때. 진행 중인 모든 요청을 버린다.
+ */
+export function createAvailabilityGate() {
+  let epoch = 0
+  let issued = 0
+  let applied = 0
+  return {
+    start() {
+      return { epoch, seq: ++issued }
+    },
+    accept(ticket: { epoch: number; seq: number }, enabled: boolean | null): boolean {
+      if (enabled === null || ticket.epoch !== epoch || ticket.seq < applied) return false
+      applied = ticket.seq
+      return true
+    },
+    reset() {
+      epoch++
+      applied = issued
+    },
+  }
+}
+
+/** 답을 기다리는 중(접수 대기·실행 중)인 AI 작업 상태 */
+export function isReplyingStatus(status: string): boolean {
+  return status === 'pending' || status === 'running'
+}
+
+/** 패널을 닫을 때 기다리기를 멈출지. 결과가 보이지 않는 채로 도착하면 완료 알림이 읽음 처리되므로 기다리는 중이면 멈춘다. */
+export function shouldStopWaitingOnClose(status: string): boolean {
+  return isReplyingStatus(status)
 }

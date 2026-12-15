@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.jobslab.domain.ai.mapper.AppSettingMapper">
+
+  <select id="findValue" resultType="string">
+    SELECT setting_value FROM app_setting WHERE setting_key = #{key}
+  </select>
+
+  <!-- MySQL·H2(MySQL 모드) 모두 ON DUPLICATE KEY UPDATE 를 받는다. -->
+  <insert id="upsert">
+    INSERT INTO app_setting (setting_key, setting_value, updated_by)
+    VALUES (#{key}, #{value}, #{updatedBy})
+    ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by), updated_at = CURRENT_TIMESTAMP
+  </insert>
+
+</mapper>
