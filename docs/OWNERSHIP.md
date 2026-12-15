@@ -182,6 +182,7 @@
 | S-16 4분면 변화 흐름 같은 날 라벨 (12/12) | [pointLabels.ts](../frontend/src/utils/pointLabels.ts) · [timelineView.ts](../frontend/src/utils/timelineView.ts) · [TimelineTable.vue](../frontend/src/components/analysis/TimelineTable.vue) · [TimelineChart.vue](../frontend/src/components/analysis/TimelineChart.vue) · [timeline-point-labels.test.mjs](../frontend/tests/timeline-point-labels.test.mjs) | [변경 기록](inji0212/changes/2026-12-12-4분면-같은-날-라벨.md) · [트러블슈팅](inji0212/troubleshooting/2026-12-12-4분면-라벨-Codex-지적.md) |
 
 | 공개 근거 AI 도우미 (ASSISTANT, 키가 있어야 켜짐, 프롬프트 v3) | [AssistantPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/AssistantPrompt.java) · [features/assistant](../frontend/src/features/assistant/) | [범위·계약·검증](inji0212/decisions/2026-12-09-AI-도우미-공개-근거-질문.md) · [프롬프트 v3와 서비스 연결](inji0212/changes/2026-12-13-챗봇-프롬프트-v3와-서비스-연결.md) · [평가 실험실](../experiments/assistant_eval/README.md) |
+| 챗봇 운영 스위치 (app_setting, 시연용 초안 PR, 기본 OFF) | [AssistantSettingService.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/AssistantSettingService.java) · [변경 기록](inji0212/changes/2026-12-15-챗봇-스위치-시연용-재제작.md) |
 
 작업 기록은 확인된 GitHub ID 폴더에 둔다. 현재 확인된 계정: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md). 계정을 확인할 수 없는 변경은 질문 없이 [공용 미지정 기록](미지정/README.md)에 남긴다. 자세한 절차는 [핸드북](TEAM_HANDBOOK.md#ai-작업-절차)을 따른다.
 
