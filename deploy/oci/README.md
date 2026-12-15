@@ -116,6 +116,43 @@ docker compose --env-file deploy/.env -f compose.production.yml up -d --no-build
 
 실패하거나 값이 비면 `careerNet`이 `null`이고 화면은 커리어넷 카드를 숨긴 채로 둔다. 이 경우 다른 조치는 필요 없다.
 
+## 서버 파일 최신화 절차
+
+자동 배포는 컨테이너 **이미지만** 바꾼다. `compose.production.yml`, `deploy/.env.example`, `deploy/oci/`의 스크립트·systemd 단위 파일은 서버에 직접 복사해야 바뀐다. 이 파일들이 바뀐 PR이 병합될 때마다 아래를 한다. (12/10 이후 복사하지 않아 커리어넷 동기화와 백업이 안 돈 사례: [트러블슈팅](../../docs/inji0212/troubleshooting/2026-12-15-서버-파일-미갱신과-커리어넷-동기화.md))
+
+1. 서버 파일을 백업한다.
+   ```bash
+   cd /home/ubuntu/fitroute
+   mkdir -p .bak-$(date +%Y%m%d)
+   cp -r compose.production.yml deploy .bak-$(date +%Y%m%d)/
+   ```
+2. 바뀐 파일을 로컬에서 서버로 복사한다(처음 설치 때와 같은 방식, [설치](#설치-서버에서-한-번) 1번). 새 스크립트에는 실행 권한을 준다.
+   ```bash
+   chmod +x deploy/oci/*.sh
+   ```
+3. 문법을 확인한다. 출력이 없으면 정상이다. 값이 화면에 찍히는 `docker compose config`(`-q` 없이)는 쓰지 않는다.
+   ```bash
+   docker compose --env-file deploy/.env -f compose.production.yml config -q
+   ```
+4. 바뀐 서비스만 다시 만든다. compose·환경변수가 바뀐 경우 `restart`는 새 값을 읽지 않는다. 백엔드 예시(mysql·web은 필요할 때만):
+   ```bash
+   docker compose --env-file deploy/.env -f compose.production.yml up -d --no-build --pull never backend
+   ```
+5. 환경변수가 컨테이너까지 닿았는지 **이름과 글자 수만** 본다(값 출력 금지).
+   ```bash
+   docker compose --env-file deploy/.env -f compose.production.yml exec -T backend sh -c \
+     'for n in CAREERNET_API_KEY PUBLIC_DATA_SERVICE_KEY CAREERNET_SYNC_ON_STARTUP; do eval v=\$$n; echo "$n ${#v}"; done'
+   ```
+   글자 수가 0이면 `.env`에 없거나 compose에 전달 줄이 없는 것이다. `.env`는 한 줄씩 입력하거나 nano로 고친다(여러 줄을 붙여넣으면 `read`가 다음 줄을 먹는다).
+6. 새 systemd 단위 파일(`*.service`, `*.timer`)이 생겼으면 sudo로 등록한다. 기존 배포 타이머는 건드리지 않는다.
+   ```bash
+   sudo cp deploy/oci/fitroute-backup.service deploy/oci/fitroute-backup.timer /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now fitroute-backup.timer
+   systemctl list-timers | grep fitroute
+   ```
+7. 일회성 설정은 [커리어넷 동기화](#커리어넷-직무-설명-동기화-최초-1회), 백업은 [로그·백업 보관](#로그백업-보관)을 따른다.
+
 ## 로그·백업 보관
 
 ### 지금 자동으로 되는 것
