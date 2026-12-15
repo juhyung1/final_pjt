@@ -20,7 +20,7 @@ test('공고 상세: 비회원에게 로그인 안내 문구가 나온다', () =
 })
 
 test('경험 작성: GitHub 안내 문구와 /github 링크, 연결되면 숨김', () => {
-  assert.equal(GITHUB_HINT_TEXT, 'GitHub 연결하면 활동 근거를 자동으로 불러올 수 있어요.')
+  assert.equal(GITHUB_HINT_TEXT, 'GitHub 계정을 연결하면 경험에 붙인 링크를 한곳에서 확인할 수 있어요.')
   assert.equal(GITHUB_HINT_LINK_LABEL, 'GitHub 연결하기')
   const comp = read('src/features/experience/components/GithubConnectHint.vue')
   assert.match(comp, /v-if="!connected"/)
