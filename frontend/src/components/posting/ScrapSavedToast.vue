@@ -28,7 +28,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   <Transition name="rise">
     <div
       v-if="visible"
-      class="pointer-events-none fixed inset-x-4 bottom-10 z-toast flex justify-center"
+      class="pointer-events-none fixed right-20 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] left-4 z-toast flex justify-center md:inset-x-4 md:bottom-10"
     >
       <div
         class="pointer-events-auto flex items-center gap-4 rounded-dialog bg-ink px-5 py-3.5 text-sm text-white shadow-toast"
