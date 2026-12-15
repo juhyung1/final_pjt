@@ -37,9 +37,9 @@ test('4분면 가로축 눈금은 0·50·100 세 개다', () => {
   assert.match(src, /v-for="tick in X_TICKS"/)
 })
 
-test('직무 분석 머리글 버튼 세 개는 같은 size 를 쓴다', () => {
+test('직무 분석 머리글 버튼 네 개는 같은 size 를 쓴다', () => {
   const src = read('../src/components/analysis/AnalysisHeader.vue')
-  assert.equal((src.match(/size="md"/g) ?? []).length, 3)
+  assert.equal((src.match(/size="md"/g) ?? []).length, 4)
   assert.doesNotMatch(src, /size="sm"/)
 })
 

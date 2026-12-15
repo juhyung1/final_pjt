@@ -2,7 +2,10 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import {
+  COMPARE_HOW,
+  COMPARE_INTRO,
   COMPARE_SIZE,
+  compareDisabledReason,
   type CompareButtonState,
   type SelectedJob,
 } from '@/features/jobCompare/jobCompareRules'
@@ -50,11 +53,8 @@ defineEmits<{ (e: 'remove', id: number): void; (e: 'compare'): void }>()
           </li>
         </ul>
         <p class="text-xs text-ink-muted">
-          {{
-            props.selected.length < COMPARE_SIZE
-              ? '비교할 직무를 두 개 골라 주세요.'
-              : '두 직무를 골랐어요.'
-          }}
+          {{ COMPARE_INTRO }}
+          {{ props.selected.length < COMPARE_SIZE ? COMPARE_HOW : '두 직무를 골랐어요.' }}
           <RouterLink v-if="state === 'LOGIN'" class="text-primary-600" :to="loginTo">
             로그인하기
           </RouterLink>
@@ -62,7 +62,7 @@ defineEmits<{ (e: 'remove', id: number): void; (e: 'compare'): void }>()
       </div>
       <BaseButton
         :disabled="state !== 'READY'"
-        :disabled-reason="state === 'LOGIN' ? '로그인하면 쓸 수 있어요' : undefined"
+        :disabled-reason="compareDisabledReason(state)"
         @click="$emit('compare')"
       >
         직무 비교
