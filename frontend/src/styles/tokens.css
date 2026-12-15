@@ -127,6 +127,7 @@
   --ds-font-size-2xl: 1.75rem; /* 28px */
 
   /* 화면 값: 변수 없이 화면 프레임에 쓰인 크기 */
+  --ds-font-size-control: 1rem; /* 16px 입력칸 전용. 16px 미만이면 iOS Safari 가 포커스 때 화면을 확대한다 */
   --ds-font-size-tab: 0.625rem; /* 10px 모바일 하단 탭바 글자 */
   --ds-font-size-micro: 0.6875rem; /* 11px 알림 배지 숫자 */
   --ds-font-size-label: 0.8125rem; /* 13px 입력 라벨·카드 보조 글자 */

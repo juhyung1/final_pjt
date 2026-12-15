@@ -154,6 +154,8 @@
   --text-xl--line-height: var(--ds-leading-heading);
   --text-2xl: var(--ds-font-size-2xl);
   --text-2xl--line-height: var(--ds-leading-heading);
+  --text-control: var(--ds-font-size-control);
+  --text-control--line-height: var(--ds-leading-body);
   --text-tab: var(--ds-font-size-tab);
   --text-tab--line-height: 1;
   --text-micro: var(--ds-font-size-micro);
