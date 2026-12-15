@@ -153,12 +153,52 @@ test('보낸 글 키로 저장하면 그 사이 고친 글에는 결과가 붙�
   assert.notEqual(loadTextSkillResult(s, submitted), null)
 })
 
-test('새 요청 때 결과를 지우면 같은 글이어도 옛 결과가 복원되지 않는다(대기 작업만 남는다)', () => {
+test('새 요청 중에도 옛 결과는 남고 대기 작업과 함께 저장된다(대기 작업이 먼저 복원된다)', () => {
   const s = memory()
   const key = textSkillJobKey('PROJECT', '같은 글 같은 글 같은 글', 1)
-  saveTextSkillResult(s, key, [{ ...ITEM, reason: 'r' }])
-  clearTextSkillResult(s)
-  saveTextSkillJob(s, 12, key)
-  assert.equal(loadTextSkillResult(s, key), null)
+  saveTextSkillResult(s, key, [{ ...ITEM, reason: 'old' }])
+  saveTextSkillJob(s, 12, key) // 새 작업 접수
   assert.equal(loadTextSkillJob(s, key), 12)
+  assert.equal(loadTextSkillResult(s, key)[0].reason, 'old')
+})
+
+test('새 작업이 성공하면 결과를 덮어쓴다', () => {
+  const s = memory()
+  const key = textSkillJobKey('PROJECT', '같은 글 같은 글 같은 글', 1)
+  saveTextSkillResult(s, key, [{ ...ITEM, reason: 'old' }])
+  saveTextSkillResult(s, key, [{ ...ITEM, reason: 'new' }])
+  assert.equal(loadTextSkillResult(s, key)[0].reason, 'new')
+})
+
+test('새 작업이 실패·만료해 작업 id 만 지워도 옛 결과는 남는다', () => {
+  const s = memory()
+  const key = textSkillJobKey('PROJECT', '같은 글 같은 글 같은 글', 1)
+  saveTextSkillResult(s, key, [{ ...ITEM, reason: 'old' }])
+  saveTextSkillJob(s, 12, key)
+  clearTextSkillJob(s)
+  assert.equal(loadTextSkillJob(s, key), null)
+  assert.equal(loadTextSkillResult(s, key)[0].reason, 'old')
+})
+
+test('글이 바뀌면 남은 옛 결과·작업은 무시한다', () => {
+  const s = memory()
+  const key = textSkillJobKey('PROJECT', '같은 글 같은 글 같은 글', 1)
+  const other = textSkillJobKey('PROJECT', '다른 글 다른 글 다른 글', 1)
+  saveTextSkillResult(s, key, [{ ...ITEM, reason: 'old' }])
+  saveTextSkillJob(s, 12, key)
+  assert.equal(loadTextSkillResult(s, other), null)
+  assert.equal(loadTextSkillJob(s, other), null)
+})
+
+test('소스: 요청은 저장된 결과를 지우지 않고, 접수 즉시 작업 id 를 저장하고, 실패·만료 때 결과를 복원한다', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(
+    new URL('../src/features/experience/composables/useAiCompetencySuggestions.ts', import.meta.url),
+    'utf8',
+  )
+  assert.doesNotMatch(src, /clearTextSkillResult/)
+  assert.match(src, /saveTextSkillJob\(sessionStorage, id, submittedKey/)
+  assert.match(src, /status === 'failed' \|\| status === 'timeout'\) && experienceId\(\) === null\) restoreSavedResult/)
+  // 대기 작업(loadTextSkillJob)을 먼저 보고, 없을 때만 저장된 결과를 복원한다
+  assert.ok(src.indexOf('loadTextSkillJob(sessionStorage, key)') < src.indexOf('restoreSavedResult(key)'))
 })

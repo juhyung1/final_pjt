@@ -12,7 +12,6 @@ import {
 } from '@/utils/aiJobQuery'
 import {
   clearTextSkillJob,
-  clearTextSkillResult,
   loadTextSkillJob,
   loadTextSkillResult,
   saveTextSkillJob,
@@ -146,6 +145,8 @@ export function useAiCompetencySuggestions(
   // 주소의 id 는 서버가 끝났다고 알려 준 경우(finishedAt 이 있음)에만 지운다. 폴링이 통신 오류·5xx 로 멈춘 실패는
   // 작업이 서버에서 아직 돌 수 있어 남긴다(새로고침하면 같은 작업을 이어 읽는다) (Codex PR #566).
   watch(job.status, (status) => {
+    // (Codex PR #655 3차 P2) 새 작업이 실패·만료하면 옛 결과(같은 글·같은 사용자)를 다시 보여 준다. 오류 문구는 job 이 보인다.
+    if ((status === 'failed' || status === 'timeout') && experienceId() === null) restoreSavedResult()
     if (status === 'succeeded') {
       if (experienceId() === null) showTextResult()
       else load(job.jobId.value)
@@ -174,13 +175,7 @@ export function useAiCompetencySuggestions(
     const id = loadTextSkillJob(sessionStorage, key)
     if (id === null) {
       // 진행 중 작업이 없으면, 끝난 결과가 남아 있을 때 그대로 보여 준다(같은 글·같은 사용자일 때만).
-      const saved = loadTextSkillResult(sessionStorage, key)
-      if (saved && !requested.value) {
-        items.value = saved.map((i) => ({ ...i, level: i.level as AiSuggestion['level'] }))
-        isStale.value = false
-        requested.value = true
-        submittedKey = key
-      }
+      restoreSavedResult(key)
       return
     }
     submittedKey = key
@@ -198,6 +193,17 @@ export function useAiCompetencySuggestions(
     } finally {
       if (seq === openSeq) isOpening.value = false
     }
+  }
+
+  // 저장된 결과(글 키가 같을 때만)를 화면에 올린다. 이미 화면에 결과가 있으면 건드리지 않는다.
+  function restoreSavedResult(key = submittedKey ?? currentKey()) {
+    if (requested.value) return
+    const saved = loadTextSkillResult(sessionStorage, key)
+    if (!saved) return
+    items.value = saved.map((i) => ({ ...i, level: i.level as AiSuggestion['level'] }))
+    isStale.value = false
+    requested.value = true
+    submittedKey = key
   }
 
   // 저장 전 추천: 서버에 추천 행이 없어서 작업 결과를 칩으로 만든다. 이미 폼에 있는 역량은 빼고, id 는 역량 id 를 쓴다.
@@ -316,17 +322,14 @@ export function useAiCompetencySuggestions(
   function requestFromText() {
     const { type, text } = draft()
     const trimmed = text.trim()
+    // (Codex PR #655 3차 P2) 글 검사에서 막히면 화면의 옛 결과와 저장된 결과를 그대로 둔다(아무것도 보내지 않았다).
+    if (trimmed.length < MIN_DRAFT_CHARS || trimmed.length > MAX_DRAFT_CHARS) {
+      error.value = trimmed.length < MIN_DRAFT_CHARS ? DRAFT_TOO_SHORT : DRAFT_TOO_LONG
+      return
+    }
+    // 화면만 비워 진행 중임을 보인다. 저장된 결과는 지우지 않는다: 새 작업이 성공해 showTextResult 가 덮어쓸 때 바뀐다.
+    // 실패·한도 초과(429)·만료면 아래 watch 가 저장된 결과를 다시 보여 준다.
     clear()
-    if (trimmed.length < MIN_DRAFT_CHARS) {
-      error.value = DRAFT_TOO_SHORT
-      return
-    }
-    if (trimmed.length > MAX_DRAFT_CHARS) {
-      error.value = DRAFT_TOO_LONG
-      return
-    }
-    // 새 요청이 접수되면 앞선 결과는 낡은 것이다: 새로고침 때 이 요청 대신 되살아나지 않게 지운다.
-    clearTextSkillResult(sessionStorage)
     submittedKey = currentKey()
     job.start(
       'SKILL_TAG',
