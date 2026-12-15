@@ -120,6 +120,18 @@ export function compareButtonState(selectedCount: number, loggedIn: boolean): Co
   return selectedCount === COMPARE_SIZE ? 'READY' : 'NEED_MORE'
 }
 
+/** 직무 목록 위 한 줄 안내(처음 오는 사람도 비교 기능을 알아보게). */
+export const COMPARE_INTRO = '직무 두 개를 골라 나란히 비교해 볼 수 있어요.'
+/** 선택 방법 힌트: 어디를 눌러 고르는지. */
+export const COMPARE_HOW = '직무 카드의 체크 칸을 눌러 두 개를 고르면 아래 버튼이 켜져요.'
+
+/** 비교 버튼이 꺼진 이유(READY 면 없음). */
+export function compareDisabledReason(state: CompareButtonState): string | undefined {
+  if (state === 'LOGIN') return '로그인하면 쓸 수 있어요'
+  if (state === 'NEED_MORE') return '직무를 두 개 골라야 켜져요'
+  return undefined
+}
+
 /** 체크박스 읽기 라벨. 받침에 따라 달라지는 조사(을/를)를 쓰지 않도록 직무 이름을 뒤에 둔다. */
 export function compareToggleLabel(name: string): string {
   return `직무 비교에 담기: ${name}`
