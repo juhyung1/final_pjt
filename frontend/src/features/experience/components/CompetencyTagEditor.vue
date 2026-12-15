@@ -226,6 +226,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       :excluded-count="ai.excludedCount.value"
       :is-stale="ai.isStale.value"
       :is-deciding="ai.isDeciding.value"
+      :is-draft="props.experienceId === null"
       @decide="ai.decide"
     />
 
