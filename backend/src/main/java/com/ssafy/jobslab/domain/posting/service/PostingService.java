@@ -73,7 +73,7 @@ public class PostingService {
 	}
 
 	/** 검색 조건 값을 먼저 검사한다. 로그인 확인(401)보다 형식 오류(400)를 먼저 알려 준다. */
-	public static void validate(String sort, String career, String requirementType, List<Long> skillIds, int page,
+	public static void validate(String sort, String career, List<String> requirementType, List<Long> skillIds, int page,
 			int size) {
 		if (!SORTS.contains(sort)) {
 			throw badRequest("INVALID_SORT", "sort 는 deadline·latest·recommended 중 하나로 주세요.");
@@ -81,7 +81,7 @@ public class PostingService {
 		if (career != null && !CAREERS.contains(career)) {
 			throw badRequest("INVALID_CAREER", "career 는 NEWCOMER·EXPERIENCED·ANY 중 하나로 주세요.");
 		}
-		if (requirementType != null && !REQUIREMENT_TYPES.contains(requirementType)) {
+		if (requirementTypes(requirementType).stream().anyMatch(t -> !REQUIREMENT_TYPES.contains(t))) {
 			throw badRequest("INVALID_REQUIREMENT_TYPE", "requirementType 은 REQUIRED·PREFERRED·ANY 중 하나로 주세요.");
 		}
 		if (distinctSkillIds(skillIds).size() > MAX_SKILLS) {
@@ -93,12 +93,12 @@ public class PostingService {
 	}
 
 	public PageResponse<PostingItem> search(Long userId, Long jobRoleId, String keyword, List<Long> skillIds,
-			Long competencyId, String requirementType, String career, boolean gapOnly, boolean includeExpired, String sort, int page,
+			Long competencyId, List<String> requirementType, String career, boolean gapOnly, boolean includeExpired, String sort, int page,
 			int size) {
 		validate(sort, career, requirementType, skillIds, page, size);
 		LocalDate today = LocalDate.now(clock);
 		SearchCondition condition = new SearchCondition(jobRoleId, blankToNull(keyword),
-				distinctSkillIds(skillIds), competencyId, skillRequirementType(requirementType), "ANY".equals(career) ? null : career, gapOnly, userId,
+				distinctSkillIds(skillIds), competencyId, skillRequirementTypes(requirementType), "ANY".equals(career) ? null : career, gapOnly, userId,
 				includeExpired, today, sort);
 		long total = mapper.countPostings(condition);
 
@@ -201,8 +201,16 @@ public class PostingService {
 	}
 
 	/** 기술에 적용할 요구 종류. ANY·생략은 null 이라 종류를 거르지 않는다. */
-	private static String skillRequirementType(String requirementType) {
-		return "REQUIRED".equals(requirementType) || "PREFERRED".equals(requirementType) ? requirementType : null;
+	/** 빈 값을 버리고 중복을 없앤다. 반복(?requirementType=A&requirementType=B)과 쉼표 둘 다 스프링이 목록으로 만든다. */
+	private static List<String> requirementTypes(List<String> requirementType) {
+		return requirementType == null ? List.of()
+				: requirementType.stream().filter(t -> t != null && !t.isBlank()).distinct().toList();
+	}
+
+	/** 매퍼에 줄 요구 종류. 비어 있거나 ANY 가 들어 있으면 거르지 않고, 아니면 고른 REQUIRED·PREFERRED 만 담는다. */
+	private static List<String> skillRequirementTypes(List<String> requirementType) {
+		List<String> types = requirementTypes(requirementType);
+		return types.contains("ANY") ? List.of() : types;
 	}
 
 	private static String blankToNull(String value) {
