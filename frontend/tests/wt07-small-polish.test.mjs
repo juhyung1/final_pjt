@@ -37,18 +37,24 @@ test('4분면 가로축 눈금은 0·50·100 세 개다', () => {
   assert.match(src, /v-for="tick in X_TICKS"/)
 })
 
-test('직무 분석 머리글 버튼 세 개는 같은 size 를 쓴다', () => {
+test('직무 분석 머리글 버튼 네 개는 같은 size 를 쓴다', () => {
   const src = read('../src/components/analysis/AnalysisHeader.vue')
-  assert.equal((src.match(/size="md"/g) ?? []).length, 3)
+  assert.equal((src.match(/size="md"/g) ?? []).length, 4)
   assert.doesNotMatch(src, /size="sm"/)
 })
 
-test('데스크톱 메뉴는 xl(1280px)부터 보이고 그 아래는 햄버거다', () => {
+test('데스크톱 메뉴는 1100px부터 보이고 그 아래는 햄버거다', () => {
   const header = read('../src/components/layout/AppHeader.vue')
   const mobile = read('../src/components/layout/AppMobileMenu.vue')
-  assert.doesNotMatch(header, /\blg:|max-lg:/)
-  assert.match(header, /hidden flex-1 justify-center xl:flex/)
-  assert.match(header, /xl:hidden/)
-  assert.match(mobile, /xl:hidden/)
-  assert.doesNotMatch(mobile, /\blg:hidden/)
+  assert.doesNotMatch(header, /\blg:|max-lg:|\bxl:|max-xl:/)
+  assert.match(header, /hidden flex-1 justify-center min-\[1100px\]:flex/)
+  assert.match(header, /min-\[1100px\]:hidden/)
+  assert.match(header, /max-\[1099px\]:hidden/)
+  assert.match(mobile, /min-\[1100px\]:hidden/)
+  assert.doesNotMatch(mobile, /\blg:hidden|\bxl:hidden/)
+})
+
+test('상단바 닉네임은 최대 너비와 말줄임으로 가로 넘침을 막는다', () => {
+  const menu = read('../src/components/layout/AppAccountMenu.vue')
+  assert.match(menu, /max-w-20 truncate[^"]*">\{\{\s*auth\.user\?\.nickname/)
 })
