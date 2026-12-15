@@ -3,6 +3,7 @@
 // 작성자 author 는 { id, nickname, mentor, withdrawn } 이고, 익명 글은 서버가 author 를 null 로 보낸다.
 import http from './http'
 import { cleanParams } from '../utils/cleanParams'
+import { WITHDRAWN_MEMBER_LABEL } from '../utils/withdrawnLabel'
 import type { PageResponse } from '@/types/api'
 import type { Option } from '@/types/common'
 import type {
@@ -55,7 +56,7 @@ export function normalizeAuthor(author: RawAuthor | null | undefined): PostAutho
     return {
       kind: 'WITHDRAWN',
       id: null,
-      nickname: author.nickname || '탈퇴한 사용자',
+      nickname: WITHDRAWN_MEMBER_LABEL,
       mentor: false,
     }
   }

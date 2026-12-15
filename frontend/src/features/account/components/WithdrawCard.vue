@@ -19,7 +19,10 @@ defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void }>()
   <BaseCard radius="lg" gap="md" as="form" class="shadow-dialog" @submit.prevent="$emit('confirm')">
     <h2 class="font-heading text-title-card text-ink">정말 탈퇴할까요?</h2>
     <p class="text-label text-ink-soft">
-      개인 기록은 삭제되고 글·댓글은 "탈퇴한 사용자"로 남아요. 되돌릴 수 없어요.
+      개인 기록은 삭제되고 글·댓글은 "탈퇴한 회원"으로 남아요. 되돌릴 수 없어요.
+    </p>
+    <p class="text-label text-ink-soft">
+      작성한 글·댓글은 남아요. 남기고 싶지 않다면 탈퇴 전에 먼저 지워 주세요.
     </p>
     <BasePasswordInput
       v-model="password"

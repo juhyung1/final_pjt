@@ -3,6 +3,7 @@ import { RETRO_ACTUAL_MAX, RETRO_DIFFICULTY_MAX } from '@/api/experiments'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
+import { AI_INPUT_NOTICE } from '@/utils/aiInputNotice'
 import type { RetroFormValues } from '@/features/experiment/types/view'
 import { submitOnShortcut } from '@/utils/formShortcut'
 import RetroLinkFields from './RetroLinkFields.vue'
@@ -74,6 +75,7 @@ const form = defineModel<RetroFormValues>({ required: true })
       rows="3"
       class="min-h-24"
       placeholder="실제로 한 일을 적어 주세요 (여러 줄)"
+      :hint="AI_INPUT_NOTICE"
       :maxlength="RETRO_ACTUAL_MAX"
       :error="fieldErrors.actual"
       :disabled="saving || saved"
@@ -95,6 +97,7 @@ const form = defineModel<RetroFormValues>({ required: true })
       rows="3"
       class="min-h-24"
       placeholder="예: 예외 응답 형식을 정하는 게 어려웠어요"
+      :hint="AI_INPUT_NOTICE"
       :maxlength="RETRO_DIFFICULTY_MAX"
       :error="fieldErrors.difficulty"
       :disabled="saving || saved"
