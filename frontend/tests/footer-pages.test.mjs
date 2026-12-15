@@ -30,11 +30,19 @@ test('하단 링크: 3개는 RouterLink 밑줄·hover, 문의하기는 메일 �
   assert.match(CONTACT_EMAIL, /^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/)
 })
 
-test('서비스 소개·이용약관 본문은 자리표시자만 있다(약관 문구를 지어내지 않음)', () => {
+test('서비스 소개·이용약관 본문: 자리표시자가 남지 않고, 상용 서비스·법률 검토라고 주장하지 않는다', () => {
   for (const page of FOOTER_PAGES.filter((p) => p.key !== 'privacy')) {
     assert.ok(page.sections.length > 0)
-    for (const s of page.sections) assert.match(s.body, /작성 예정/)
+    for (const s of page.sections) assert.doesNotMatch(s.body, /작성 예정|확인 필요/)
   }
+  const terms = FOOTER_PAGES.find((p) => p.key === 'terms')
+  const all = terms.sections.map((s) => s.body).join(' ')
+  assert.match(all, /상용 서비스가 아니에요/)
+  assert.match(all, /법률 검토를 받은 문서가 아니고/)
+  assert.match(all, /보장하지 않아요/)
+  // AI 하루 한도는 application.yml 의 기본값과 같아야 한다
+  assert.match(all, /하루 20회/)
+  assert.match(read('../../backend/src/main/resources/application.yml'), /daily-limit: \$\{AI_DAILY_LIMIT:20\}/)
 })
 
 test('개인정보처리방침: 확인한 사실만 적고, 문의처는 메일 주소가 없으면 자리표시자다', () => {
