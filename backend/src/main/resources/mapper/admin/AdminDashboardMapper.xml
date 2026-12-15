@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 개수·합계·평균만 읽는다. 이메일·닉네임·프롬프트·응답 본문 칸은 SELECT 하지 않는다. 시간 경계는 서비스가 Asia/Seoul 기준으로 넘긴다. -->
+<mapper namespace="com.ssafy.jobslab.domain.admin.mapper.AdminDashboardMapper">
+
+  <select id="countActiveUsers" resultType="long">
+    SELECT COUNT(*) FROM users WHERE status = 'ACTIVE'
+  </select>
+
+  <select id="countUsersCreated" resultType="long">
+    SELECT COUNT(*) FROM users WHERE status = 'ACTIVE' AND created_at &gt;= #{from} AND created_at &lt; #{to}
+  </select>
+
+  <select id="countJobOwners" resultType="long">
+    SELECT COUNT(DISTINCT owner_id) FROM ai_job WHERE created_at &gt;= #{from} AND created_at &lt; #{to}
+  </select>
+
+  <select id="countCalls" resultType="long">
+    SELECT COUNT(*) FROM ai_call_log WHERE created_at &gt;= #{from} AND created_at &lt; #{to}
+  </select>
+
+  <select id="sumTokens" resultType="long">
+    SELECT COALESCE(SUM(token_usage), 0) FROM ai_call_log WHERE created_at &gt;= #{from} AND created_at &lt; #{to}
+  </select>
+
+  <select id="countErrors" resultType="long">
+    SELECT COUNT(*) FROM ai_call_log
+    WHERE validation_error IS NOT NULL AND created_at &gt;= #{from} AND created_at &lt; #{to}
+  </select>
+
+  <select id="avgLatency" resultType="double">
+    SELECT AVG(latency_ms) FROM ai_call_log WHERE created_at &gt;= #{from} AND created_at &lt; #{to}
+  </select>
+
+  <!-- 칸 순서는 AdminDashboardDtos.DailyCalls(date, calls) 와 맞춘다. -->
+  <select id="dailyCalls" resultType="com.ssafy.jobslab.domain.admin.dto.AdminDashboardDtos$DailyCalls">
+    SELECT CAST(created_at AS DATE) AS call_day, COUNT(*) AS calls FROM ai_call_log
+    WHERE created_at &gt;= #{from} AND created_at &lt; #{to}
+    GROUP BY CAST(created_at AS DATE) ORDER BY call_day
+  </select>
+
+</mapper>

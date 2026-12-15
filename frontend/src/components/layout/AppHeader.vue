@@ -69,12 +69,12 @@ watch(
         <img :src="logo" alt="Fitroute" width="126" height="26" class="block h-6.5 w-auto" />
       </RouterLink>
 
-      <div v-if="!isMinimal" class="hidden flex-1 justify-center lg:flex"><AppNav /></div>
+      <div v-if="!isMinimal" class="hidden flex-1 justify-center min-[1100px]:flex"><AppNav /></div>
 
-      <div v-if="!isMinimal" class="ml-auto flex items-center gap-2 lg:ml-0">
+      <div v-if="!isMinimal" class="ml-auto flex items-center gap-2 min-[1100px]:ml-0">
         <NotificationBell v-if="auth.isLoggedIn" />
-        <AppAccountMenu v-if="auth.isLoggedIn" class="max-lg:hidden" />
-        <div v-else class="flex gap-2 max-lg:hidden">
+        <AppAccountMenu v-if="auth.isLoggedIn" class="max-[1099px]:hidden" />
+        <div v-else class="flex gap-2 max-[1099px]:hidden">
           <BaseButton to="/login" variant="ghost">로그인</BaseButton>
           <BaseButton to="/signup">회원가입</BaseButton>
         </div>
@@ -82,7 +82,7 @@ watch(
           <button
             ref="menuButton"
             type="button"
-            class="flex size-11 items-center justify-center rounded-full text-text transition-colors duration-fast ease-out-soft hover:bg-neutral-100 lg:hidden"
+            class="flex size-11 items-center justify-center rounded-full text-text transition-colors duration-fast ease-out-soft hover:bg-neutral-100 min-[1100px]:hidden"
             :aria-expanded="open"
             aria-controls="gnb"
             aria-label="메뉴"

@@ -35,7 +35,7 @@ const {
 // 실험실 탭: 내 실험(이 화면) / 챌린지(S-26)
 const LAB_TABS: Option<string>[] = [
   { value: 'experiments', label: '내 실험' },
-  { value: 'challenges', label: '챌린지' },
+  { value: 'challenges', label: '챌린지 · 함께 도전' },
 ]
 const selectTab = (value: string) => {
   if (value === 'challenges') router.push({ name: 'ChallengeList' })
@@ -59,6 +59,9 @@ const selectTab = (value: string) => {
       label="실험실"
       @select="selectTab"
     />
+    <p class="m-0 -mt-3 text-sm text-ink-soft">
+      챌린지 탭에서 다른 사람과 같은 실험에 도전하고 체크인을 이어갈 수 있어요.
+    </p>
     <ExperimentStatusTabs
       data-tour="experiment-status"
       :model-value="status"

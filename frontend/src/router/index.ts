@@ -219,6 +219,12 @@ const routes: RouteRecordRaw[] = [
     meta: { admin: true },
   },
   {
+    path: '/admin/dashboard',
+    name: 'AdminDashboard',
+    component: () => import('@/views/admin/AdminDashboardView.vue'),
+    meta: { admin: true },
+  },
+  {
     path: '/admin/users',
     name: 'AdminUser',
     component: () => import('@/views/admin/AdminUserView.vue'),

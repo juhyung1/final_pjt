@@ -103,3 +103,28 @@ export interface AdminUserListParams {
   page?: number
   size?: number
 }
+
+/** 서버 AdminDashboardDtos.AiToday. 입력·출력 토큰은 따로 저장하지 않아 합계만 있다. avgLatencyMs 는 호출이 없으면 null. errorRate 는 0~1. */
+export interface AdminDashboardAiToday {
+  calls: number
+  totalTokens: number
+  errors: number
+  errorRate: number
+  avgLatencyMs: number | null
+}
+
+/** 서버 AdminDashboardDtos.DailyCalls. date 는 YYYY-MM-DD(서울 기준). */
+export interface AdminDashboardDay {
+  date: string
+  calls: number
+}
+
+/** GET /admin/dashboard 응답(AdminDashboardDtos.Dashboard). 숫자 집계만 있다. */
+export interface AdminDashboard {
+  date: string
+  totalUsers: number
+  newUsersToday: number
+  activeUsersToday: number
+  aiToday: AdminDashboardAiToday
+  dailyCalls: AdminDashboardDay[]
+}
