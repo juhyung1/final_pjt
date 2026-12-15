@@ -121,8 +121,8 @@
   /* ─── Figma 변수: 글자 크기 (직무실험실 / Tokens, font-size/*) ─────────────── */
   --ds-font-size-xs: 0.75rem; /* 12px */
   --ds-font-size-sm: 0.875rem; /* 14px */
-  --ds-font-size-md: 1rem; /* 16px */
-  --ds-font-size-lg: 1.125rem; /* 18px */
+  --ds-font-size-md: 0.9375rem; /* 15px (전 16px, 2026-12-15 줄 간격과 폰트 크기 정리) */
+  --ds-font-size-lg: 1.0625rem; /* 17px (전 18px) */
   --ds-font-size-xl: 1.375rem; /* 22px */
   --ds-font-size-2xl: 1.75rem; /* 28px */
 
@@ -148,9 +148,9 @@
    * 제목류 135%: 한 줄~두 줄 제목은 촘촘해야 덩어리로 읽힌다(전 150%).
    * 긴 글 170%: 설명·게시글·약관처럼 여러 문장이 이어지는 글(.text-prose).
    * 버튼·칩 글자는 100% 그대로(leading-none). */
-  --ds-leading-body: 1.6;
+  --ds-leading-body: 1.7; /* 전 1.6. 칩·배지용 xs·micro·label 은 아래에서 1.6 으로 유지 */
   --ds-leading-heading: 1.35;
-  --ds-leading-prose: 1.7;
+  --ds-leading-prose: 1.8; /* 전 1.7 */
   /* 긴 글 한 줄 길이: 한글 한 줄 35~40자(영문 45~75자)에 해당하는 65ch, 문단 사이는 글자 크기 2배(WCAG 1.4.12) */
   --ds-measure-prose: 65ch;
   --ds-paragraph-gap: 2em;

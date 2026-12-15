@@ -143,7 +143,7 @@
 
   /* 글자 크기: Figma 변수 font-size/xs~2xl, 그 아래는 화면 값 */
   --text-xs: var(--ds-font-size-xs);
-  --text-xs--line-height: var(--ds-leading-body);
+  --text-xs--line-height: 1.6;
   --text-sm: var(--ds-font-size-sm);
   --text-sm--line-height: var(--ds-leading-body);
   --text-md: var(--ds-font-size-md);
@@ -157,9 +157,9 @@
   --text-tab: var(--ds-font-size-tab);
   --text-tab--line-height: 1;
   --text-micro: var(--ds-font-size-micro);
-  --text-micro--line-height: var(--ds-leading-body);
+  --text-micro--line-height: 1.6;
   --text-label: var(--ds-font-size-label);
-  --text-label--line-height: var(--ds-leading-body);
+  --text-label--line-height: 1.6;
   --text-body-md: var(--ds-font-size-body-md);
   --text-body-md--line-height: var(--ds-leading-body);
   --text-title-sm: var(--ds-font-size-title-sm);
