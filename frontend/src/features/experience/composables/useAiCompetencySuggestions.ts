@@ -201,7 +201,7 @@ export function useAiCompetencySuggestions(
     const saved = loadTextSkillResult(sessionStorage, key)
     if (!saved) return
     items.value = saved.map((i) => ({ ...i, level: i.level as AiSuggestion['level'] }))
-    isStale.value = false
+    isStale.value = key !== currentKey()
     requested.value = true
     submittedKey = key
   }
@@ -209,6 +209,7 @@ export function useAiCompetencySuggestions(
   // 저장 전 추천: 서버에 추천 행이 없어서 작업 결과를 칩으로 만든다. 이미 폼에 있는 역량은 빼고, id 는 역량 id 를 쓴다.
   function showTextResult() {
     const suggestions = job.result.value?.suggestions ?? []
+    const resultKey = submittedKey ?? currentKey()
     items.value = suggestions
       .filter((s) => !isSelected(s.competencyId))
       .map((s) => ({
@@ -218,7 +219,7 @@ export function useAiCompetencySuggestions(
         reason: s.reason,
         state: 'suggested' as const,
       }))
-    isStale.value = false
+    isStale.value = resultKey !== currentKey()
     requested.value = true
     persistTextResult()
   }
@@ -300,7 +301,11 @@ export function useAiCompetencySuggestions(
   // 글 초안은 화면이 열린 뒤 복원될 수 있어, 글이 채워질 때마다 한 번씩 확인한다(키가 같을 때만 복원된다).
   watch(
     () => currentKey(),
-    () => void restoreTextJob(),
+    () => {
+      if (experienceId() === null && requested.value && submittedKey !== null)
+        isStale.value = submittedKey !== currentKey()
+      void restoreTextJob()
+    },
     { immediate: true },
   )
 
@@ -339,7 +344,7 @@ export function useAiCompetencySuggestions(
 
   async function decide(item: AiSuggestion, state: 'confirmed' | 'excluded') {
     const id = experienceId()
-    if (isDeciding.value || item.state !== 'suggested') return
+    if (isStale.value || isDeciding.value || item.state !== 'suggested') return
     if (id === null) {
       // 저장 전: 서버에 알릴 추천 행이 없다. 화면에서만 정하고, 확정은 폼 태그로 넣어 저장 때 붙인다.
       item.state = state
