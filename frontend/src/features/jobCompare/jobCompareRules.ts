@@ -123,7 +123,7 @@ export function compareButtonState(selectedCount: number, loggedIn: boolean): Co
 /** 직무 목록 위 한 줄 안내(처음 오는 사람도 비교 기능을 알아보게). */
 export const COMPARE_INTRO = '직무 두 개를 골라 나란히 비교해 볼 수 있어요.'
 /** 선택 방법 힌트: 어디를 눌러 고르는지. */
-export const COMPARE_HOW = '직무 카드의 체크 칸을 눌러 두 개를 고르면 아래 버튼이 켜져요.'
+export const COMPARE_HOW = "직무 카드의 체크 칸을 눌러 두 개를 고르면 '직무 비교' 버튼이 켜져요."
 
 /** 비교 버튼이 꺼진 이유(READY 면 없음). */
 export function compareDisabledReason(state: CompareButtonState): string | undefined {

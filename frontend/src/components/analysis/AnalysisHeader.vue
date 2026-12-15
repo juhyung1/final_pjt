@@ -25,7 +25,7 @@ const status = computed(() => (analysis ? statusOf(analysis.status) : null))
     title="직무 분석"
     description="직무별로 해 본 정도와 다시 하고 싶은 정도를 함께 봐요."
   >
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap gap-2" :class="analysis ? 'items-center' : 'items-start'">
       <p v-if="analysis" class="text-sm text-text-muted">
         마지막 분석 기간
         <time :datetime="analysis.periodStart">{{ analysis.periodStart }}</time>
