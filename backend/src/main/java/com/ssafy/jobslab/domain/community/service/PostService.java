@@ -160,7 +160,9 @@ public class PostService {
 			}
 		}
 		return new PostWrite(userId, request.boardType(), request.jobRoleId(), request.experimentId(),
-				request.title().strip(), request.body(), Boolean.TRUE.equals(request.anonymous()));
+				request.title().strip(), request.body(),
+				// 팀 모집 글은 연락·합류가 목적이라 익명을 받지 않는다(true 로 와도 false 로 저장).
+				!"TEAM_RECRUIT".equals(request.boardType()) && Boolean.TRUE.equals(request.anonymous()));
 	}
 
 	private void lockOwnPost(long userId, long id) {
@@ -203,7 +205,7 @@ public class PostService {
 
 	private static void checkBoardType(String boardType) {
 		if (!PostDtos.BOARD_TYPES.contains(boardType)) {
-			throw badRequest("INVALID_BOARD_TYPE", "boardType 은 REVIEW·MENTOR_QA·FREE 중 하나로 주세요.");
+			throw badRequest("INVALID_BOARD_TYPE", "boardType 은 REVIEW·MENTOR_QA·FREE·TEAM_RECRUIT 중 하나로 주세요.");
 		}
 	}
 

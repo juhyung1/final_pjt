@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Size;
  */
 public final class PostDtos {
 
-	public static final Set<String> BOARD_TYPES = Set.of("REVIEW", "MENTOR_QA", "FREE");
+	public static final Set<String> BOARD_TYPES = Set.of("REVIEW", "MENTOR_QA", "FREE", "TEAM_RECRUIT");
 	public static final String REVIEW = "REVIEW";
 	/** post.visibility. 새 글은 PUBLIC. PRIVATE 글은 작성자에게만 보인다(공개 프로필 UserController 와 같은 경계). */
 	public static final String PUBLIC = "PUBLIC";

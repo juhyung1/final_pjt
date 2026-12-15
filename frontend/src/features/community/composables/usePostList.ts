@@ -18,7 +18,7 @@ const one = (value: unknown): string => {
 /**
  * S-23 게시판 목록의 상태. 조건은 모두 주소 쿼리(board·jobRoleId·keyword·page)에 둬서
  * 새로고침·뒤로 가기·링크 공유에도 같은 목록이 나온다(공고 검색 S-19 와 같은 방식).
- * 쿼리 board 는 API 의 boardType 값을 그대로 쓴다(REVIEW·MENTOR_QA·FREE).
+ * 쿼리 board 는 API 의 boardType 값을 그대로 쓴다(REVIEW·MENTOR_QA·FREE·TEAM_RECRUIT).
  */
 export function usePostList() {
   const route = useRoute()
