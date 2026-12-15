@@ -25,3 +25,10 @@ test('공용 입력칸 클래스와 어시스턴트 입력창은 text-md 가 아
   }
   assert.doesNotMatch(read('utils/field.ts'), /\btext-md\b.*text-text/)
 })
+
+test('cn() 이 text-control 을 글자 크기로 알아보고 text-text 색과 함께 남긴다', async () => {
+  const { cn } = await import('../src/utils/cn.ts')
+  const out = cn('text-control text-text')
+  assert.match(out, /\btext-control\b/)
+  assert.match(out, /\btext-text\b/)
+})
