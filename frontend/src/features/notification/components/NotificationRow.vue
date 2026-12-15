@@ -14,19 +14,20 @@ interface Props {
 const { item } = defineProps<Props>()
 defineEmits<{ (e: 'open', item: NotificationItem): void }>()
 const kind = notificationKind(item.type)
-// 이동할 곳이 없는 알림(예: 저장 전 텍스트 추천)은 링크처럼 보이지 않게 button 대신 div 로 그린다. 눌러서 읽음 처리만 한다.
+// 이동할 곳이 없어도 알림을 눌러 읽음 처리할 수 있도록 button 의미와 키보드 조작을 유지한다.
 const hasTarget = computed(() => notificationTarget(item) !== null)
 const actor = computed(() => notificationActorLabel(item))
 </script>
 
 <template>
-  <component
-    :is="hasTarget ? 'button' : 'div'"
-    :type="hasTarget ? 'button' : undefined"
+  <button
+    type="button"
+    :aria-label="!hasTarget ? `알림 읽음 처리: ${item.message}` : undefined"
     :class="
       cn(
         'relative flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-fast ease-out-soft',
         hasTarget && 'hover:bg-neutral-100',
+        'focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus',
         !item.readAt && 'bg-primary-50',
       )
     "
@@ -59,5 +60,5 @@ const actor = computed(() => notificationActorLabel(item))
       role="img"
       aria-label="안 읽음"
     />
-  </component>
+  </button>
 </template>
