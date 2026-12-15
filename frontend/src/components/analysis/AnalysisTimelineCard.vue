@@ -5,6 +5,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import { useAnalysisTimeline } from '@/features/analysis/composables/useAnalysisTimeline'
 import TimelineChart from './TimelineChart.vue'
+import TimelineCompare from './TimelineCompare.vue'
 import TimelineTable from './TimelineTable.vue'
 
 // S-16 "변화 흐름" 카드 (JL10 확장, 방식 A). 직무 하나의 두 축 점수를 분석 기간 끝 날짜 순서로 잇는 선 그래프와 같은 내용의 표.
@@ -93,6 +94,8 @@ const NOTICE =
         :points="timeline.points"
         :job-role-name="jobRoleName"
       />
+
+      <TimelineCompare v-if="timeline.plotted >= 1" :points="timeline.points" />
 
       <p v-if="timeline.periodsDiffer" :class="NOTICE" role="note">
         분석 기간이 달라서 점수를 단순히 견주기 어려울 수 있어요.
