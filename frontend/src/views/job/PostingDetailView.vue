@@ -99,7 +99,7 @@ const subtitle = computed(() =>
               @save="scrap.ask"
             />
             <p v-if="!auth.isLoggedIn" class="text-sm text-ink-muted">
-              로그인하면 관심 공고로 저장할 수 있어요.
+              로그인하면 자소서를 쓰고 관심 공고로 저장할 수 있어요.
             </p>
           </div>
 
