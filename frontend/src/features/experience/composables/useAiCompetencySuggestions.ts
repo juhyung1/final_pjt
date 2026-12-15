@@ -10,7 +10,29 @@ import {
   shouldOpenAiJob,
 } from '@/utils/aiJobQuery'
 import { skillTagDecideMessage, toSkillTagView, toRestoredSkillTagView } from '../skillTagRules'
+import type { CompetencyLevel } from '@/types/experience'
 import type { AiSuggestion } from '../types/ai'
+
+/** 저장 전 글로 받은 추천 결과(SKILL_TAG, experienceText). */
+interface TextSkillTagResult {
+  suggestions: {
+    competencyId: number
+    competencyName: string
+    level: CompetencyLevel
+    reason: string
+  }[]
+}
+
+/** 저장 전 추천에 보낼 입력. 종류는 비어 있을 수 있다. */
+export interface SkillDraft {
+  type: string
+  text: string
+}
+
+export const MIN_DRAFT_CHARS = 10
+export const MAX_DRAFT_CHARS = 3000
+export const DRAFT_TOO_SHORT = '한 일을 조금 더 써 주세요. 글이 너무 짧으면 추천하기 어려워요.'
+export const DRAFT_TOO_LONG = '내용이 너무 길어요. 3000자 안으로 줄여 주세요.'
 
 /**
  * S-07 "AI 역량 추천 받기"(B1, ai_job SKILL_TAG). 저장된 경험(experienceId)을 서버가 읽어 추천을 만든다.
@@ -21,6 +43,8 @@ import type { AiSuggestion } from '../types/ai'
  * 추천을 받은 뒤 경험이 고쳐지면 서버가 stale 로 알리고 수락은 409 SUGGESTION_STALE 이라, 문구를 보여 주고 추천을 다시 읽는다.
  * 수정 화면을 열 때도 한 번 읽어서, 정하지 못한 추천이 남아 있으면 "추천 받기"를 누르지 않아도 칩으로 보여 준다(알림으로 들어온 경우).
  * 그 사이 기록이 고쳐졌으면 안내 문구와 잠긴 칩으로 보여 준다.
+ * 저장 전(새 기록)에는 경험 id 가 없어서 지금 입력칸의 종류·제목·한 일(draft)을 experienceText 로 보낸다(같은 SKILL_TAG, 하루 한도 1회).
+ * 이때 추천은 서버에 저장되지 않고 작업 결과로만 와서, ✓·✕ 는 화면에서만 정하고 확정한 태그는 폼에 넣어 기록을 저장할 때 붙는다.
  * 서버가 작업을 접수하면 주소에 ?aiJobId= 를 남겨서, 기다리는 중 새로고침해도 같은 작업을 GET 으로 이어서 기다린다(새 작업·한도 소모 없음).
  * 작업이 끝나면(성공·실패) 주소에서 지운다: 알림은 이 화면을 쿼리 없이 열고 결과는 저장된 추천으로 복원하기 때문이다.
  * 없는(404)·남의(403)·다른 기능의 작업이면 지우고 처음 상태로 돌아간다.
@@ -31,10 +55,11 @@ export function useAiCompetencySuggestions(
   experienceId: () => number | null,
   isSelected: (competencyId: number) => boolean,
   onConfirmed: (item: AiSuggestion) => void,
+  draft: () => SkillDraft = () => ({ type: '', text: '' }),
 ) {
   const route = useRoute()
   const router = useRouter()
-  const job = useAiJob()
+  const job = useAiJob<TextSkillTagResult>()
   const items = ref<AiSuggestion[]>([])
   const isStale = ref(false)
   const isLoadingList = ref(false)
@@ -49,7 +74,8 @@ export function useAiCompetencySuggestions(
   let openSeq = 0
 
   const isBusy = computed(
-    () => ['pending', 'running'].includes(job.status.value) || isLoadingList.value || isOpening.value,
+    () =>
+      ['pending', 'running'].includes(job.status.value) || isLoadingList.value || isOpening.value,
   )
   const confirmedIds = computed(
     () => new Set(items.value.filter((i) => i.state === 'confirmed').map((i) => i.competency.id)),
@@ -105,10 +131,29 @@ export function useAiCompetencySuggestions(
   // 주소의 id 는 서버가 끝났다고 알려 준 경우(finishedAt 이 있음)에만 지운다. 폴링이 통신 오류·5xx 로 멈춘 실패는
   // 작업이 서버에서 아직 돌 수 있어 남긴다(새로고침하면 같은 작업을 이어 읽는다) (Codex PR #566).
   watch(job.status, (status) => {
-    if (status === 'succeeded') load(job.jobId.value)
+    if (status === 'succeeded') {
+      if (experienceId() === null) showTextResult()
+      else load(job.jobId.value)
+    }
     if (status === 'succeeded' || (status === 'failed' && job.finishedAt.value !== null))
       dropAiJobId(job.jobId.value)
   })
+
+  // 저장 전 추천: 서버에 추천 행이 없어서 작업 결과를 칩으로 만든다. 이미 폼에 있는 역량은 빼고, id 는 역량 id 를 쓴다.
+  function showTextResult() {
+    const suggestions = job.result.value?.suggestions ?? []
+    items.value = suggestions
+      .filter((s) => !isSelected(s.competencyId))
+      .map((s) => ({
+        id: s.competencyId,
+        competency: { id: s.competencyId, name: s.competencyName },
+        level: s.level,
+        reason: s.reason,
+        state: 'suggested' as const,
+      }))
+    isStale.value = false
+    requested.value = true
+  }
 
   // 서버가 작업을 접수하면 주소에 id 를 남긴다(기다리는 중 새로고침해도 같은 작업을 이어 간다).
   // 상태도 함께 본다: 실패 뒤 "다시 시도"는 같은 id 로 대기 상태에 다시 들어가는데, 실패 때 주소의 id 를 지웠으므로 다시 남겨야 한다.
@@ -180,7 +225,11 @@ export function useAiCompetencySuggestions(
 
   function request() {
     const id = experienceId()
-    if (id === null || isBusy.value) return
+    if (isBusy.value) return
+    if (id === null) {
+      requestFromText()
+      return
+    }
     clear()
     if (unreadSavedId !== null) {
       void openSaved(unreadSavedId)
@@ -189,9 +238,33 @@ export function useAiCompetencySuggestions(
     job.start('SKILL_TAG', { experienceId: id })
   }
 
+  function requestFromText() {
+    const { type, text } = draft()
+    const trimmed = text.trim()
+    clear()
+    if (trimmed.length < MIN_DRAFT_CHARS) {
+      error.value = DRAFT_TOO_SHORT
+      return
+    }
+    if (trimmed.length > MAX_DRAFT_CHARS) {
+      error.value = DRAFT_TOO_LONG
+      return
+    }
+    job.start(
+      'SKILL_TAG',
+      type ? { experienceType: type, experienceText: trimmed } : { experienceText: trimmed },
+    )
+  }
+
   async function decide(item: AiSuggestion, state: 'confirmed' | 'excluded') {
     const id = experienceId()
-    if (id === null || isDeciding.value || item.state !== 'suggested') return
+    if (isDeciding.value || item.state !== 'suggested') return
+    if (id === null) {
+      // 저장 전: 서버에 알릴 추천 행이 없다. 화면에서만 정하고, 확정은 폼 태그로 넣어 저장 때 붙인다.
+      item.state = state
+      if (state === 'confirmed') onConfirmed(item)
+      return
+    }
     isDeciding.value = true
     error.value = ''
     try {
