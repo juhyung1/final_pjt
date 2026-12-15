@@ -60,6 +60,14 @@ defineProps<Props>()
       연속 기록 0일 · 오늘 첫 기록을 남겨 보세요
       <RouterLink :to="recordTo" class="underline underline-offset-2">경험 기록하기</RouterLink>
     </p>
-    <div><BaseButton variant="secondary" :to="to">지금 체크인하기 →</BaseButton></div>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <BaseButton variant="secondary" :to="to">지금 체크인하기 →</BaseButton>
+      <RouterLink
+        class="inline-flex min-h-control items-center text-label font-bold text-white underline"
+        :to="{ name: 'ChallengeList' }"
+      >
+        챌린지 보러 가기
+      </RouterLink>
+    </div>
   </section>
 </template>
