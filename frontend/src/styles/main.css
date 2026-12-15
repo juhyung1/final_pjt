@@ -46,6 +46,7 @@
   --transition-duration-base: 200ms;
   --transition-duration-slow: 300ms;
   --transition-duration-draw: 400ms;
+  --transition-duration-sweep: 700ms;
 }
 
 @theme inline {
@@ -322,6 +323,28 @@
 @utility animate-line-draw {
   stroke-dasharray: 1;
   animation: draw var(--transition-duration-draw) var(--ease-out-soft) backwards;
+}
+/* 변화 흐름 그래프가 왼쪽에서 오른쪽으로 펼쳐지는 모양(S-16). 선·점선·점을 한꺼번에 가린 막이 걷힌다. 위아래·왼쪽 6px 는 점이 잘리지 않게 한 여유. */
+@keyframes sweep-x {
+  from {
+    clip-path: inset(-6px 100% -6px -6px);
+  }
+  to {
+    clip-path: inset(-6px -6px -6px -6px);
+  }
+}
+@utility animate-sweep-x {
+  animation: sweep-x var(--transition-duration-sweep) var(--ease-out-soft) backwards;
+}
+/* 비교 막대가 왼쪽에서 오른쪽으로 자라는 모양. 막대에 transform-origin 을 왼쪽으로 둔다. */
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@utility animate-bar-grow {
+  transform-origin: left center;
+  animation: bar-grow var(--transition-duration-sweep) var(--ease-out-soft) backwards;
 }
 @utility animate-fade-in {
   animation: dot-in var(--transition-duration-fast) var(--ease-out-soft) backwards;
