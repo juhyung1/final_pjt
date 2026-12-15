@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { TimelinePoint } from '@/types/analysis'
 import { cn } from '@/utils/cn'
+import { sweepMode } from '@/utils/timelineCompare'
 import {
   AXES,
   CHART,
@@ -23,8 +24,11 @@ interface Props {
 
 const { points, jobRoleName = '' } = defineProps<Props>()
 
-// 실선은 그래프가 처음 나타날 때만 한 번 그려지고, 직무가 바뀌어 다시 그릴 때는 이전처럼 나타나기만 한다.
-const lineMotion = ref<'draw' | 'fade'>('draw')
+// 그래프는 처음 나타날 때만 한 번 왼쪽에서 오른쪽으로 펼쳐지고(선·점선·점 모두), 직무가 바뀌어 다시 그릴 때는 나타나기만 한다.
+// 움직임 줄이기 설정이면 처음부터 끝 모양으로 둔다(sweepMode).
+const reduced =
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const lineMotion = ref<'draw' | 'fade'>(sweepMode(reduced) === 'sweep' ? 'draw' : 'fade')
 watch(
   () => jobRoleName,
   () => {
@@ -84,18 +88,17 @@ const label = computed(() => chartLabel(points, jobRoleName))
       <g
         v-for="s in series"
         :key="`${jobRoleName}-${s.axis.key}`"
-        :class="cn('animate-dot-in', s.axis.colorClass)"
+        :class="
+          cn(lineMotion === 'draw' ? 'animate-sweep-x' : 'animate-dot-in', s.axis.colorClass)
+        "
         aria-hidden="true"
       >
         <polyline
           v-for="(segment, i) in s.segments"
           :key="i"
           :points="segment"
-          :pathLength="s.axis.dash ? undefined : 1"
           fill="none"
-          :class="
-            cn('stroke-current', !s.axis.dash && lineMotion === 'draw' && 'animate-line-draw')
-          "
+          class="stroke-current"
           stroke-width="2"
           :stroke-dasharray="s.axis.dash || undefined"
         />
