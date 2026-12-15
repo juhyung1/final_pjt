@@ -28,6 +28,8 @@ defineEmits<{ (e: 'edit'): void; (e: 'delete'): void }>()
       <span v-if="isEdited(post)">(수정됨)</span>
       <span aria-hidden="true">·</span>
       <span>댓글 {{ commentCount }}</span>
+      <span aria-hidden="true">·</span>
+      <span>조회 {{ post.viewCount }}</span>
     </div>
     <div v-if="post.mine" class="flex gap-2 pt-1">
       <BaseButton variant="secondary" size="sm" @click="$emit('edit')">수정</BaseButton>

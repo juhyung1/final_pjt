@@ -4,5 +4,6 @@ export const POST_COLUMN = {
   author: 'md:w-38',
   job: 'md:w-30',
   comment: 'md:w-20',
+  stats: 'md:w-28',
   date: 'md:w-24',
 } as const
