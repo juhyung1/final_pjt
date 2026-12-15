@@ -123,3 +123,42 @@ test('순서(Codex P2): 저장된 글 복원 watcher 는 experienceId 초기화 
   assert.ok(reset > 0 && restore > 0)
   assert.ok(restore > reset)
 })
+
+// ---- 두 번째 리뷰 5건 (Codex PR #655) ----
+const ITEM = { id: 3, competency: { id: 3, name: 'Java' }, level: 2, state: 'suggested' }
+
+test('reason 이 null 이어도 빈 문자열로 저장·복원한다', () => {
+  const s = memory()
+  const key = textSkillJobKey('PROJECT', '글 글 글 글 글 글 글 글 글 글', 1)
+  saveTextSkillResult(s, key, [{ ...ITEM, reason: null }])
+  assert.deepEqual(loadTextSkillResult(s, key), [{ ...ITEM, reason: '' }])
+})
+
+test('다른 사용자는 같은 글이어도 키가 달라 결과·작업을 복원하지 못한다', () => {
+  const s = memory()
+  const a = textSkillJobKey('PROJECT', '같은 글 같은 글 같은 글', 1)
+  const b = textSkillJobKey('PROJECT', '같은 글 같은 글 같은 글', 2)
+  saveTextSkillResult(s, a, [{ ...ITEM, reason: 'r' }])
+  saveTextSkillJob(s, 9, a)
+  assert.equal(loadTextSkillResult(s, b), null)
+  assert.equal(loadTextSkillJob(s, b), null)
+})
+
+test('보낸 글 키로 저장하면 그 사이 고친 글에는 결과가 붙지 않는다', () => {
+  const s = memory()
+  const submitted = textSkillJobKey('PROJECT', '보낸 글 보낸 글 보낸 글', 1)
+  const edited = textSkillJobKey('PROJECT', '고친 글 고친 글 고친 글', 1)
+  saveTextSkillResult(s, submitted, [{ ...ITEM, reason: 'r' }])
+  assert.equal(loadTextSkillResult(s, edited), null)
+  assert.notEqual(loadTextSkillResult(s, submitted), null)
+})
+
+test('새 요청 때 결과를 지우면 같은 글이어도 옛 결과가 복원되지 않는다(대기 작업만 남는다)', () => {
+  const s = memory()
+  const key = textSkillJobKey('PROJECT', '같은 글 같은 글 같은 글', 1)
+  saveTextSkillResult(s, key, [{ ...ITEM, reason: 'r' }])
+  clearTextSkillResult(s)
+  saveTextSkillJob(s, 12, key)
+  assert.equal(loadTextSkillResult(s, key), null)
+  assert.equal(loadTextSkillJob(s, key), 12)
+})

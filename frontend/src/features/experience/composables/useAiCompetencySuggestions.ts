@@ -3,6 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { decideSkillTag, getSkillTags } from '@/api/skillTags'
 import { toApiError } from '@/api/http'
 import { useAiJob } from '@/composables/useAiJob'
+import { useAuthStore } from '@/stores/auth'
 import {
   aiJobIdFromQuery,
   queryWithAiJobId,
@@ -11,6 +12,7 @@ import {
 } from '@/utils/aiJobQuery'
 import {
   clearTextSkillJob,
+  clearTextSkillResult,
   loadTextSkillJob,
   loadTextSkillResult,
   saveTextSkillJob,
@@ -68,6 +70,11 @@ export function useAiCompetencySuggestions(
   const route = useRoute()
   const router = useRouter()
   const job = useAiJob<TextSkillTagResult>()
+  const auth = useAuthStore()
+  // 지금 화면의 글(사용자·종류·본문)을 가르는 키.
+  const currentKey = () => textSkillJobKey(draft().type, draft().text, auth.user?.id ?? null)
+  // (Codex PR #655 P2) 작업을 보낸 시점의 글 키. 결과가 늦게 와도 보낸 글 기준으로 저장해, 그 사이 고친 글에 붙지 않게 한다.
+  let submittedKey: string | null = null
   const items = ref<AiSuggestion[]>([])
   const isStale = ref(false)
   const isLoadingList = ref(false)
@@ -155,27 +162,28 @@ export function useAiCompetencySuggestions(
     ([id, status]) => {
       if (experienceId() !== null || id === null) return
       if (!['pending', 'running'].includes(status)) return
-      const { type, text } = draft()
-      saveTextSkillJob(sessionStorage, id, textSkillJobKey(type, text))
+      saveTextSkillJob(sessionStorage, id, submittedKey ?? currentKey())
     },
   )
 
   // 새 기록 화면을 열 때(글 초안이 복원되면) 같은 글의 진행 중 작업이 남아 있으면 이어 기다린다. 없는(404·403) 작업이면 지운다.
   async function restoreTextJob() {
     if (experienceId() !== null || job.jobId.value !== null || isBusy.value) return
-    const { type, text } = draft()
-    // 끝난 결과가 남아 있으면 작업을 다시 읽지 않고 그대로 보여 준다(같은 글일 때만).
-    const saved = loadTextSkillResult(sessionStorage, textSkillJobKey(type, text))
-    if (saved) {
-      if (!requested.value) {
+    // (Codex PR #655 P2) 진행 중 작업을 끝난 결과보다 먼저 본다: 같은 글을 다시 요청해 돌고 있으면 그 작업이 최신이다.
+    const key = currentKey()
+    const id = loadTextSkillJob(sessionStorage, key)
+    if (id === null) {
+      // 진행 중 작업이 없으면, 끝난 결과가 남아 있을 때 그대로 보여 준다(같은 글·같은 사용자일 때만).
+      const saved = loadTextSkillResult(sessionStorage, key)
+      if (saved && !requested.value) {
         items.value = saved.map((i) => ({ ...i, level: i.level as AiSuggestion['level'] }))
         isStale.value = false
         requested.value = true
+        submittedKey = key
       }
       return
     }
-    const id = loadTextSkillJob(sessionStorage, textSkillJobKey(type, text))
-    if (id === null) return
+    submittedKey = key
     const seq = ++openSeq
     isOpening.value = true
     try {
@@ -211,8 +219,7 @@ export function useAiCompetencySuggestions(
 
   function persistTextResult() {
     if (experienceId() !== null) return
-    const { type, text } = draft()
-    saveTextSkillResult(sessionStorage, textSkillJobKey(type, text), items.value)
+    saveTextSkillResult(sessionStorage, submittedKey ?? currentKey(), items.value)
   }
 
   // 서버가 작업을 접수하면 주소에 id 를 남긴다(기다리는 중 새로고침해도 같은 작업을 이어 간다).
@@ -286,7 +293,7 @@ export function useAiCompetencySuggestions(
   // (Codex PR #655 P2) 반드시 위 experienceId 초기화 watcher 뒤에 둔다: 먼저 열면 그 watcher 의 discard()·openSeq++ 가 방금 연 작업을 끊는다.
   // 글 초안은 화면이 열린 뒤 복원될 수 있어, 글이 채워질 때마다 한 번씩 확인한다(키가 같을 때만 복원된다).
   watch(
-    () => textSkillJobKey(draft().type, draft().text),
+    () => currentKey(),
     () => void restoreTextJob(),
     { immediate: true },
   )
@@ -318,6 +325,9 @@ export function useAiCompetencySuggestions(
       error.value = DRAFT_TOO_LONG
       return
     }
+    // 새 요청이 접수되면 앞선 결과는 낡은 것이다: 새로고침 때 이 요청 대신 되살아나지 않게 지운다.
+    clearTextSkillResult(sessionStorage)
+    submittedKey = currentKey()
     job.start(
       'SKILL_TAG',
       type ? { experienceType: type, experienceText: trimmed } : { experienceText: trimmed },

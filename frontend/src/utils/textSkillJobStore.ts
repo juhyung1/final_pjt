@@ -16,8 +16,9 @@ export interface MemoStorage {
 }
 
 /** 같은 글인지 가르는 키. 서버로 보내는 값(종류·다듬은 본문)과 같은 기준이다. */
-export function textSkillJobKey(type: string, text: string): string {
-  return `${type}\n${text.trim()}`
+export function textSkillJobKey(type: string, text: string, userId: number | null = null): string {
+  // (Codex PR #655 P2) 계정이 바뀌면 같은 글이어도 다른 키가 되게 사용자 id 를 앞에 넣는다.
+  return `${userId ?? ''}\n${type}\n${text.trim()}`
 }
 
 export function saveTextSkillJob(storage: MemoStorage, jobId: number, key: string): void {
@@ -78,7 +79,9 @@ export function saveTextSkillResult(
   items: TextSkillResultItem[],
 ): void {
   try {
-    storage.setItem(TEXT_SKILL_RESULT_KEY, JSON.stringify({ hash: textKeyHash(key), items }))
+    // reason 이 null 이면 빈 문자열로 맞춰 저장한다(서버가 사유 없이 보낸 추천도 복원되게).
+    const safe = items.map((i) => ({ ...i, reason: i.reason ?? '' }))
+    storage.setItem(TEXT_SKILL_RESULT_KEY, JSON.stringify({ hash: textKeyHash(key), items: safe }))
   } catch {
     // 용량·사생활 보호로 막혀도 화면의 결과는 그대로 쓴다.
   }
@@ -94,7 +97,7 @@ function isResultItem(v: unknown): v is TextSkillResultItem {
     typeof c.id === 'number' &&
     typeof c.name === 'string' &&
     typeof i.level === 'number' &&
-    typeof i.reason === 'string' &&
+    (typeof i.reason === 'string' || i.reason === null) && // 서버가 reason 을 비워 보낸 추천도 유효하다
     (i.state === 'suggested' || i.state === 'confirmed' || i.state === 'excluded')
   )
 }
@@ -109,7 +112,8 @@ export function loadTextSkillResult(
     if (!raw) return null
     const memo = JSON.parse(raw) as { hash?: unknown; items?: unknown }
     if (memo.hash !== textKeyHash(key) || !Array.isArray(memo.items)) return null
-    return memo.items.every(isResultItem) ? (memo.items as TextSkillResultItem[]) : null
+    if (!memo.items.every(isResultItem)) return null
+    return (memo.items as TextSkillResultItem[]).map((i) => ({ ...i, reason: i.reason ?? '' }))
   } catch {
     return null
   }
