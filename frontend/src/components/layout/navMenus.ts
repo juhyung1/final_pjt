@@ -32,7 +32,8 @@ export const MENUS: NavMenu[] = [
     match: ['/analysis', '/jobs', '/cards'],
     exclude: ['/jobs/compare'],
   },
-  { label: '직무 비교', to: '/jobs/compare', match: ['/jobs/compare'] },
+  // 비교 화면은 직무 두 개(a·b)를 골라야 열린다. 고르는 곳은 직무 목록이라 메뉴는 목록으로 보내고, 비교 화면에 있을 때만 강조한다.
+  { label: '직무 비교', to: '/jobs', match: ['/jobs/compare'] },
   { label: '실험실', to: '/experiments', match: ['/experiments'] },
   { label: '채용 공고', to: '/postings', match: ['/postings', '/scraps', '/schedules'] },
   { label: '커뮤니티', to: '/community', match: COMMUNITY_MATCH },

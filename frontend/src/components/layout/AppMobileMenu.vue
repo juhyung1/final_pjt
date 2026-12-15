@@ -33,7 +33,7 @@ async function onLogout() {
 <template>
   <div
     id="gnb"
-    class="absolute inset-x-0 top-full flex max-h-dvh flex-col gap-3 overflow-y-auto border-b border-border bg-surface px-4 pt-2 pb-4 shadow-md md:px-6 lg:hidden"
+    class="absolute inset-x-0 top-full flex max-h-dvh flex-col gap-3 overflow-y-auto border-b border-border bg-surface px-4 pt-2 pb-4 shadow-md md:px-6 xl:hidden"
   >
     <nav aria-label="주 메뉴">
       <ul class="flex flex-col">
