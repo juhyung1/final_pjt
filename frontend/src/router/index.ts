@@ -93,6 +93,12 @@ const routes: RouteRecordRaw[] = [
     meta: { auth: true },
   },
   {
+    path: '/my-role',
+    name: 'MyRoleHub',
+    component: () => import('@/views/record/MyRoleHubView.vue'),
+    meta: { auth: true },
+  },
+  {
     path: '/cards',
     name: 'RoleCard',
     component: () => import('@/views/record/RoleCardView.vue'),

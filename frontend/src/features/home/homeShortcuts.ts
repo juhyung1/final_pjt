@@ -22,10 +22,10 @@ export function buildShortcuts(matchedCount: number): Shortcut[] {
     },
     { title: '내 일정', text: '실험·마감 일정 확인', icon: 'calendar', to: { name: 'Schedules' } },
     {
-      title: '진행 기록',
-      text: '하고 싶은 일 변화 보기',
+      title: '내 직무',
+      text: '카드·비교·공유·진행 기록',
       icon: 'activity',
-      to: { name: 'AnalysisProgress' },
+      to: { name: 'MyRoleHub' },
     },
     { title: '내 팀', text: '팀원과 함께 보기', icon: 'team', to: { name: 'Team' } },
     { title: '챌린지', text: '함께 도전하고 체크인', icon: 'star', to: { name: 'ChallengeList' } },
