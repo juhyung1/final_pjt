@@ -16,9 +16,8 @@ export interface FooterPage {
 const PLACEHOLDER = '[본문 작성 예정] 이 항목의 내용은 담당 팀원이 작성해 채웁니다.'
 
 export const CONTACT_LABEL = '문의하기'
-// TODO(확인 필요): 팀 메일 주소(유예린이 Gmail 생성 예정, 주소는 팀 채팅에 공유됨). 주소를 지어 넣지 않는다.
-// 빈 문자열이면 푸터 '문의하기'는 링크 없는 글자로, 방침 '문의처'는 자리표시자로 보인다. 주소를 넣으면 mailto: 링크와 안내 문장으로 바뀐다.
-export const CONTACT_EMAIL = ''
+// 팀 공용 메일 주소(팀 채팅에서 12/21 공유). 빈 문자열이면 푸터 '문의하기'는 링크 없는 글자로, 방침 '문의처'는 자리표시자로 보인다. 주소를 넣으면 mailto: 링크와 안내 문장으로 바뀐다.
+export const CONTACT_EMAIL = 'fitroute2026@gmail.com'
 
 const CONTACT_BODY = CONTACT_EMAIL
   ? `서비스와 개인정보에 관한 문의는 ${CONTACT_EMAIL} 로 보내 주세요.`
