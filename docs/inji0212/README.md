@@ -182,4 +182,5 @@
 - [모바일 입력칸 글자 16px Codex P2 (PR #650)](troubleshooting/2026-12-15-모바일-폼-글자-16px-Codex-지적.md)
 - [공고 상세 사이드바 sticky 헤더 겹침 (PR #648)](troubleshooting/2026-12-15-공고-상세-sticky-헤더-겹침.md)
 - [헤더 전환 기준을 실측으로 1100px 로 재조정](troubleshooting/2026-12-15-헤더-전환-기준-재조정.md)
+- [2026-12-21 기능 색인 누락 — Codex P1 (멘토 지정 알림)](troubleshooting/2026-12-21-기능-색인-누락-Codex-지적.md)
 - [공고 상세 자소서 버튼·GitHub 연결 안내 개선 (WT-07, 제안)](changes/2026-12-15-공고-자소서-GitHub-진입점-개선.md)
