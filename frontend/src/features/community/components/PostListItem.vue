@@ -37,6 +37,14 @@ const detailTo = computed(() => ({ name: 'PostDetail', params: { id: post.id } }
       <span :class="POST_COLUMN.comment" :aria-label="`댓글 ${post.commentCount}개`">
         <span class="md:hidden">댓글 </span>{{ post.commentCount }}
       </span>
+      <span
+        :class="POST_COLUMN.stats"
+        :aria-label="`조회 ${post.viewCount}회, 좋아요 ${post.likeCount}개`"
+      >
+        <span class="md:hidden">조회 </span>{{ post.viewCount }}
+        <span aria-hidden="true">·</span>
+        <span class="md:hidden">좋아요 </span>{{ post.likeCount }}
+      </span>
       <time :class="POST_COLUMN.date" :datetime="post.createdAt ?? undefined">{{
         monthDayOf(post.createdAt)
       }}</time>

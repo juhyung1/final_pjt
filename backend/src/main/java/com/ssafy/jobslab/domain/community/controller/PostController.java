@@ -19,7 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRequest;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentResponse;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostDetail;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.LikeResult;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostItem;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.ReportRequest;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.ReportResult;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.ScrapResult;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRequest;
 import com.ssafy.jobslab.domain.community.service.PostService;
 import com.ssafy.jobslab.global.auth.CurrentUser;
@@ -47,11 +51,11 @@ public class PostController {
 
 	@Operation(summary = "게시글 목록·검색 (공개)", description = "boardType(REVIEW·MENTOR_QA·FREE·TEAM_RECRUIT)·jobRoleId(또는 noJobRole=true 면 직무 없는 글만)로 거르고 keyword 로 제목·본문 부분 검색. 최신순, size 1~50(기본 20).")
 	@GetMapping("/api/posts")
-	public PageResponse<PostItem> list(@RequestParam(required = false) String boardType,
+	public PageResponse<PostItem> list(Authentication auth, @RequestParam(required = false) String boardType,
 			@RequestParam(required = false) Long jobRoleId, @RequestParam(defaultValue = "false") boolean noJobRole,
 			@RequestParam(required = false) String keyword,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-		return service.list(boardType, jobRoleId, noJobRole, keyword, page, size);
+		return service.list(viewer(auth), boardType, jobRoleId, noJobRole, keyword, page, size);
 	}
 
 	@Operation(summary = "게시글 작성", description = "jobRoleId 는 선택(없으면 직무 무관). experimentId 는 내 COMPLETED 실험만.")
@@ -61,10 +65,29 @@ public class PostController {
 		return ResponseEntity.created(URI.create("/api/posts/" + post.id())).body(post);
 	}
 
-	@Operation(summary = "게시글 상세 (공개)", description = "익명 글은 author 가 null. 탈퇴 회원은 id 없이 \"탈퇴한 사용자\". mine 은 내 글인지.")
+	@Operation(summary = "게시글 상세 (공개)", description = "익명 글은 author 가 null. 탈퇴 회원은 id 없이 \"탈퇴한 사용자\". mine 은 내 글인지. 열 때마다 조회수가 +1 (작성자 본인이 열면 제외).")
 	@GetMapping("/api/posts/{id}")
 	public PostDetail get(Authentication auth, @PathVariable long id) {
-		return service.get(viewer(auth), id);
+		return service.view(viewer(auth), id);
+	}
+
+	@Operation(summary = "좋아요 토글", description = "누르지 않았으면 추가, 눌렀으면 취소. 글당 1인 1회. 응답: liked(토글 뒤 상태), likeCount.")
+	@PostMapping("/api/posts/{id}/like")
+	public LikeResult like(Authentication auth, @PathVariable long id) {
+		return service.toggleLike(currentUser.requireId(auth), id);
+	}
+
+	@Operation(summary = "글 스크랩 토글", description = "공고 스크랩과 별개. 응답: scrapped(토글 뒤 상태).")
+	@PostMapping("/api/posts/{id}/scrap")
+	public ScrapResult scrap(Authentication auth, @PathVariable long id) {
+		return service.toggleScrap(currentUser.requireId(auth), id);
+	}
+
+	@Operation(summary = "글 신고", description = "reason(SPAM·ABUSE·SEXUAL·PRIVACY·OTHER)+선택 memo. 1인 1회(중복 409), 내 글은 403. 기록만 하고 글은 숨기지 않는다.")
+	@PostMapping("/api/posts/{id}/report")
+	public ResponseEntity<ReportResult> report(Authentication auth, @PathVariable long id,
+			@Valid @RequestBody ReportRequest request) {
+		return ResponseEntity.status(201).body(service.report(currentUser.requireId(auth), id, request));
 	}
 
 	@Operation(summary = "게시글 수정 (작성자만)", description = "작성과 같은 칸을 모두 보낸다. 남의 글은 403 NOT_AUTHOR.")

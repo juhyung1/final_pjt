@@ -33,6 +33,11 @@ export interface RawPostItem {
   author?: RawAuthor | null
   commentCount?: number | null
   createdAt?: string | null
+  // WT-07 참여 필드. 옛 서버 응답에는 없을 수 있어 선택으로 두고 normalize 에서 0·false 로 채운다.
+  viewCount?: number | null
+  likeCount?: number | null
+  likedByMe?: boolean
+  scrappedByMe?: boolean
 }
 
 /** 서버 PostDtos.PostDetail(글 상세). 목록 한 줄에 본문·실험·내 글 여부·수정 시각이 더해진다. */
@@ -65,6 +70,19 @@ export interface PostItem {
   author: PostAuthorInfo
   commentCount: number
   createdAt: string | null
+  viewCount: number
+  likeCount: number
+  likedByMe: boolean
+  scrappedByMe: boolean
+}
+
+/** 글 신고 사유 코드. 서버 PostDtos.REPORT_REASONS 와 같다. */
+export type ReportReason = 'SPAM' | 'ABUSE' | 'SEXUAL' | 'PRIVACY' | 'OTHER'
+
+/** POST /posts/{id}/like 응답 */
+export interface LikeResult {
+  liked: boolean
+  likeCount: number
 }
 
 export interface Post extends PostItem {
