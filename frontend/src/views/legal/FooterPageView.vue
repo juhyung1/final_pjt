@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { FOOTER_PAGES } from './footerPages'
 
 // 서비스 소개·이용약관·개인정보처리방침 공통 틀. 라우트 meta.footerPage(about|terms|privacy)로 내용을 고른다.
-// 개인정보처리방침은 확인한 사실로 채웠고, 서비스 소개·이용약관 본문은 아직 자리표시자다(확인 필요: 유예린이 작성).
+// 세 쪽 모두 본문이 있다. 개인정보처리방침의 문의처만 CONTACT_EMAIL 이 정해질 때까지 자리표시자다.
 const route = useRoute()
 const page = computed(() => FOOTER_PAGES.find((p) => p.key === route.meta.footerPage))
 </script>
