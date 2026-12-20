@@ -1,7 +1,7 @@
 // 게시판·댓글(F1314·F1315, W3-02) 타입. 근거: PostDtos.java(PostRequest·CommentRequest·Author·PostItem·PostDetail·CommentResponse), API 명세 v1.3 2.10절.
 
 /** 게시판 종류. 서버 post.board_type 의 값 목록이다(PostDtos.BOARD_TYPES). */
-export type BoardType = 'REVIEW' | 'MENTOR_QA' | 'FREE'
+export type BoardType = 'REVIEW' | 'MENTOR_QA' | 'FREE' | 'TEAM_RECRUIT'
 
 /** 서버 PostDtos.Author. 익명 글이면 author 자체가 null 이라 이 모양으로 오지 않는다. 탈퇴한 회원은 id 가 null, withdrawn 이 true. */
 export interface RawAuthor {

@@ -5,7 +5,7 @@
 import { listMockExperiments } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
 
-const BOARD_TYPES = ['REVIEW', 'MENTOR_QA', 'FREE']
+const BOARD_TYPES = ['REVIEW', 'MENTOR_QA', 'FREE', 'TEAM_RECRUIT']
 const REPORT_REASONS = ['SPAM', 'ABUSE', 'SEXUAL', 'PRIVACY', 'OTHER']
 
 // 작성자 (mock 로그인 사용자는 adapter 의 id 2 '테스트사용자', 운영자 id 1)
@@ -182,7 +182,7 @@ function validate(body, userId) {
       error: error(
         400,
         'INVALID_BOARD_TYPE',
-        'boardType 은 REVIEW·MENTOR_QA·FREE 중 하나로 주세요.',
+        'boardType 은 REVIEW·MENTOR_QA·FREE·TEAM_RECRUIT 중 하나로 주세요.',
       ),
     }
   if (!String(body.title ?? '').trim() || !String(body.body ?? '').trim()) {
@@ -221,7 +221,7 @@ function validate(body, userId) {
       experimentId: body.experimentId ?? null,
       title: String(body.title).trim(),
       body: body.body,
-      anonymous: body.anonymous === true,
+      anonymous: body.boardType !== 'TEAM_RECRUIT' && body.anonymous === true,
     },
   }
 }
@@ -245,7 +245,7 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
       return error(
         400,
         'INVALID_BOARD_TYPE',
-        'boardType 은 REVIEW·MENTOR_QA·FREE 중 하나로 주세요.',
+        'boardType 은 REVIEW·MENTOR_QA·FREE·TEAM_RECRUIT 중 하나로 주세요.',
       )
     const keyword = String(params.keyword ?? '')
       .trim()

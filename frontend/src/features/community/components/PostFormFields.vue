@@ -72,7 +72,7 @@ const form = defineModel<PostForm>('form', { required: true })
       @keydown="submitOnShortcut"
     />
 
-    <div class="flex flex-col gap-1">
+    <div v-if="form.boardType !== 'TEAM_RECRUIT'" class="flex flex-col gap-1">
       <BaseCheckbox v-model="form.anonymous" label="익명으로 올리기" />
       <p class="text-xs text-text-muted">
         다른 사람에게 닉네임과 프로필 링크가 보이지 않아요. 댓글은 익명이 아니에요.
