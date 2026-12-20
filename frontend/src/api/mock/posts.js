@@ -6,6 +6,7 @@ import { listMockExperiments } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
 
 const BOARD_TYPES = ['REVIEW', 'MENTOR_QA', 'FREE']
+const REPORT_REASONS = ['SPAM', 'ABUSE', 'SEXUAL', 'PRIVACY', 'OTHER']
 
 // 작성자 (mock 로그인 사용자는 adapter 의 id 2 '테스트사용자', 운영자 id 1)
 const users = {
@@ -26,6 +27,8 @@ const posts = [
     title: 'API 하나 만들어 본 실험 후기 (테스트용)',
     body: '테스트용 가짜 글이에요.\n작은 CRUD API 를 직접 만들어 보니 생각보다 재미있었어요.',
     anonymous: false,
+    viewCount: 24,
+    likes: [7, 8],
     createdAt: '2026-11-29T20:10:00',
     updatedAt: '2026-11-29T20:10:00',
   },
@@ -119,7 +122,7 @@ function author(anonymous, authorId) {
 
 const commentCount = (postId) => comments.filter((c) => c.postId === postId).length
 
-function item(p) {
+function item(p, userId = null) {
   return {
     id: p.id,
     boardType: p.boardType,
@@ -130,12 +133,16 @@ function item(p) {
     author: author(p.anonymous, p.authorId),
     commentCount: commentCount(p.id),
     createdAt: p.createdAt,
+    viewCount: p.viewCount ?? 0,
+    likeCount: (p.likes ?? []).length,
+    likedByMe: userId != null && (p.likes ?? []).includes(userId),
+    scrappedByMe: userId != null && (p.scraps ?? []).includes(userId),
   }
 }
 
 function detail(p, userId) {
   return {
-    ...item(p),
+    ...item(p, userId),
     experimentId: p.experimentId,
     body: p.body,
     mine: userId === p.authorId,
@@ -227,7 +234,8 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
   const postMatch = url.match(/^\/posts\/(\d+)$/)
   const commentsMatch = url.match(/^\/posts\/(\d+)\/comments$/)
   const commentMatch = url.match(/^\/comments\/(\d+)$/)
-  if (!listMatch && !postMatch && !commentsMatch && !commentMatch) return null
+  const engageMatch = url.match(/^\/posts\/(\d+)\/(like|scrap|report)$/)
+  if (!listMatch && !postMatch && !commentsMatch && !commentMatch && !engageMatch) return null
   const userId = user?.id ?? null
   const needLogin = () => error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
 
@@ -249,7 +257,7 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
       .filter((p) => String(params.noJobRole) !== 'true' || p.jobRoleId == null)
       .filter((p) => !keyword || `${p.title}\n${p.body}`.toLowerCase().includes(keyword))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
-      .map(item)
+      .map((p) => item(p, userId))
     return page(rows, params, 20)
   }
 
@@ -268,9 +276,42 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     return ok(201, detail(p, userId))
   }
 
+  if (engageMatch && method === 'post') {
+    if (!userId) return needLogin()
+    const p = posts.find((x) => x.id === Number(engageMatch[1]))
+    if (!p) return postNotFound()
+    const kind = engageMatch[2]
+    if (kind === 'report') {
+      if (!REPORT_REASONS.includes(body.reason))
+        return error(400, 'INVALID_REPORT_REASON', '신고 사유는 SPAM·ABUSE·SEXUAL·PRIVACY·OTHER 중 하나로 주세요.')
+      if (p.authorId === userId)
+        return error(403, 'CANNOT_REPORT_OWN_POST', '내 글은 신고할 수 없어요.')
+      p.reports = p.reports ?? []
+      if (p.reports.includes(userId)) return error(409, 'ALREADY_REPORTED', '이미 신고한 글이에요.')
+      p.reports.push(userId)
+      return ok(201, { reported: true })
+    }
+    const key = kind === 'like' ? 'likes' : 'scraps'
+    const list = (p[key] = p[key] ?? [])
+    const at = list.indexOf(userId)
+    if (at >= 0) list.splice(at, 1)
+    else list.push(userId)
+    return ok(
+      200,
+      kind === 'like'
+        ? { liked: at < 0, likeCount: list.length }
+        : { scrapped: at < 0 },
+    )
+  }
+
   if (postMatch) {
     const p = posts.find((x) => x.id === Number(postMatch[1]))
-    if (method === 'get') return p ? ok(200, detail(p, userId)) : postNotFound()
+    if (method === 'get') {
+      if (!p) return postNotFound()
+      // 조회수 규칙(서버와 같음): 작성자 본인이 아니면 열 때마다 +1
+      if (p.authorId !== userId) p.viewCount = (p.viewCount ?? 0) + 1
+      return ok(200, detail(p, userId))
+    }
     if (!userId) return needLogin()
     if (!p) return postNotFound()
     if (p.authorId !== userId) return notAuthor()

@@ -13,7 +13,11 @@
   <sql id="postTail">
     p.anonymous, p.author_id, u.nickname, u.role, u.status,
     (SELECT COUNT(*) FROM comment c WHERE c.post_id = p.id),
-    p.created_at, p.updated_at
+    p.created_at, p.updated_at,
+    p.view_count,
+    (SELECT COUNT(*) FROM post_like l WHERE l.post_id = p.id),
+    (SELECT COUNT(*) FROM post_like l WHERE l.post_id = p.id AND l.user_id = #{viewerId,jdbcType=BIGINT}) > 0,
+    (SELECT COUNT(*) FROM post_scrap s WHERE s.post_id = p.id AND s.user_id = #{viewerId,jdbcType=BIGINT}) > 0
   </sql>
 
   <!-- 동적 검색: 넘어온 조건만 AND 로 붙는다. <where> 는 조건이 하나도 없으면 WHERE 자체를 빼고, 첫 AND 를 지운다. -->
@@ -115,6 +119,51 @@
 
   <delete id="deleteCommentsByPost">
     DELETE FROM comment WHERE post_id = #{postId}
+  </delete>
+
+  <!-- 조회수 +1. MySQL 의 ON UPDATE CURRENT_TIMESTAMP 가 updated_at 을 바꾸지 않게 같은 값으로 다시 쓴다. -->
+  <update id="incrementViewCount">
+    UPDATE post SET view_count = view_count + 1, updated_at = updated_at WHERE id = #{postId}
+  </update>
+
+  <delete id="deleteLike">
+    DELETE FROM post_like WHERE post_id = #{postId} AND user_id = #{userId}
+  </delete>
+
+  <insert id="insertLike">
+    INSERT INTO post_like (post_id, user_id) VALUES (#{postId}, #{userId})
+  </insert>
+
+  <select id="countLikes" resultType="long">
+    SELECT COUNT(*) FROM post_like WHERE post_id = #{postId}
+  </select>
+
+  <delete id="deleteScrap">
+    DELETE FROM post_scrap WHERE post_id = #{postId} AND user_id = #{userId}
+  </delete>
+
+  <insert id="insertScrap">
+    INSERT INTO post_scrap (post_id, user_id) VALUES (#{postId}, #{userId})
+  </insert>
+
+  <select id="countReport" resultType="int">
+    SELECT COUNT(*) FROM post_report WHERE post_id = #{postId} AND reporter_id = #{reporterId}
+  </select>
+
+  <insert id="insertReport">
+    INSERT INTO post_report (post_id, reporter_id, reason, memo) VALUES (#{postId}, #{reporterId}, #{reason}, #{memo,jdbcType=VARCHAR})
+  </insert>
+
+  <delete id="deleteLikesByPost">
+    DELETE FROM post_like WHERE post_id = #{postId}
+  </delete>
+
+  <delete id="deleteScrapsByPost">
+    DELETE FROM post_scrap WHERE post_id = #{postId}
+  </delete>
+
+  <delete id="deleteReportsByPost">
+    DELETE FROM post_report WHERE post_id = #{postId}
   </delete>
 
 </mapper>
