@@ -8,6 +8,7 @@ import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import PostCommentSection from '@/features/community/components/PostCommentSection.vue'
+import PostEngagementBar from '@/features/community/components/PostEngagementBar.vue'
 import PostDetailHeader from '@/features/community/components/PostDetailHeader.vue'
 import { usePostDetail } from '@/features/community/composables/usePostDetail'
 
@@ -56,6 +57,8 @@ watch(detail.id, () => (liveCount.value = null))
           {{ post.body }}
         </p>
       </BaseCard>
+
+      <PostEngagementBar :post="post" />
 
       <PostCommentSection :post-id="detail.id.value" @count="liveCount = $event" />
     </template>

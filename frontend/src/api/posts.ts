@@ -22,6 +22,8 @@ import type {
   RawComment,
   RawPost,
   RawPostItem,
+  ReportReason,
+  LikeResult,
   RetroPart,
   RetroPartKey,
 } from '@/types/community'
@@ -32,6 +34,7 @@ export const BOARD_TYPES: Option<BoardType>[] = [
   { value: 'REVIEW', label: '실험 후기' },
   { value: 'MENTOR_QA', label: '멘토 Q&A' },
   { value: 'FREE', label: '자유' },
+  { value: 'TEAM_RECRUIT', label: '팀 모집' },
 ]
 export const DEFAULT_BOARD: BoardType = 'REVIEW'
 
@@ -79,6 +82,10 @@ function normalizePostItem(item: RawPostItem): PostItem {
     author: normalizeAuthor(item.author),
     commentCount: item.commentCount ?? 0,
     createdAt: item.createdAt ?? null,
+    viewCount: item.viewCount ?? 0,
+    likeCount: item.likeCount ?? 0,
+    likedByMe: item.likedByMe === true,
+    scrappedByMe: item.scrappedByMe === true,
   }
 }
 
@@ -164,6 +171,39 @@ export async function updatePost(id: number | string, form: PostForm): Promise<P
 /** DELETE /posts/{id} → 204. 댓글도 함께 지워진다. */
 export async function deletePost(id: number | string): Promise<void> {
   await http.delete(`/posts/${id}`)
+}
+
+// --- 좋아요·스크랩·신고 (WT-07). 모두 회원 전용이라 비회원은 401 이다. ---
+// 신고 사유 목록은 서버 PostDtos.REPORT_REASONS 와 같다.
+export const REPORT_REASONS: Option<ReportReason>[] = [
+  { value: 'SPAM', label: '광고·스팸' },
+  { value: 'ABUSE', label: '욕설·비방' },
+  { value: 'SEXUAL', label: '음란·선정적인 내용' },
+  { value: 'PRIVACY', label: '개인정보 노출' },
+  { value: 'OTHER', label: '기타' },
+]
+export const REPORT_MEMO_MAX = 500
+
+/** POST /posts/{id}/like — 토글. 이미 눌렀으면 취소된다. */
+export async function toggleLike(id: number | string): Promise<LikeResult> {
+  const { data } = await http.post<LikeResult>(`/posts/${id}/like`)
+  return { liked: data.liked === true, likeCount: data.likeCount ?? 0 }
+}
+
+/** POST /posts/{id}/scrap — 토글. 공고 스크랩과 별개다. */
+export async function toggleScrap(id: number | string): Promise<boolean> {
+  const { data } = await http.post<{ scrapped?: boolean }>(`/posts/${id}/scrap`)
+  return data.scrapped === true
+}
+
+/** POST /posts/{id}/report → 201. 중복 409 ALREADY_REPORTED, 내 글 403 CANNOT_REPORT_OWN_POST, 사유 틀림 400 */
+export async function reportPost(
+  id: number | string,
+  reason: ReportReason,
+  memo: string,
+): Promise<void> {
+  const trimmed = memo.trim()
+  await http.post(`/posts/${id}/report`, { reason, memo: trimmed || null })
 }
 
 /** GET /posts/{id}/comments — 오래된 순 페이지 (size 최대 50) */

@@ -34,7 +34,7 @@ export function toPostingParams(
     keyword: filters.keyword,
     skillId: skillId.length ? skillId : undefined,
     competencyId: filters.competencyId,
-    requirementType: skillId.length ? filters.requirementType : '',
+    requirementType: skillId.length && filters.requirementType.length ? filters.requirementType : undefined,
     career: filters.career,
     gapOnly: filters.gapOnly ? true : undefined,
     includeExpired: filters.includeExpired ? true : undefined,
@@ -64,7 +64,9 @@ export function addSkill(skills: SkillOption[], skill: SkillOption): SkillOption
 export const removeSkill = (skills: SkillOption[], id: string): SkillOption[] =>
   skills.filter((skill) => skill.id !== id)
 
-const REQUIREMENT_SUFFIX = { REQUIRED: ' 필수', PREFERRED: ' 우대', '': '' } as const
+const REQUIREMENT_SUFFIX = { REQUIRED: '필수', PREFERRED: '우대' } as const
+const requirementSuffix = (types: PostingFilters['requirementType']) =>
+  types.length ? ` ${types.map((type) => REQUIREMENT_SUFFIX[type]).join('·')}` : ''
 
 /** 결과 머리 줄에 칩으로 보여 줄 지금 조건("백엔드", "Java 필수" …). 비어 있으면 칩이 없다. */
 export function conditionChips(filters: PostingFilters, roles: JobRole[]): ConditionChip[] {
@@ -77,7 +79,7 @@ export function conditionChips(filters: PostingFilters, roles: JobRole[]): Condi
     const name = skill.name || `기술 ${skill.id}`
     chips.push({
       key: `skill-${skill.id}`,
-      text: `${name}${REQUIREMENT_SUFFIX[filters.requirementType]}`,
+      text: `${name}${requirementSuffix(filters.requirementType)}`,
     })
   }
   if (filters.competencyId) {
@@ -119,7 +121,7 @@ export function clearAllChipsPatch(chips: ConditionChip[]): Record<string, strin
     if (chip.key.startsWith('skill-')) {
       patch.skillId = []
       patch.skillName = []
-      patch.requirementType = ''
+      patch.requirementType = []
     } else Object.assign(patch, chipRemovalPatch(chip.key))
   }
   return patch

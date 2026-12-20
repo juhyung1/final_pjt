@@ -132,6 +132,21 @@ class PostApiTest {
         mvc.perform(get("/api/posts").param("boardType", "REVIEW")).andExpect(jsonPath("$.totalElements").value(2));
     }
 
+    @Test void 팀_모집_글은_직무_없이_올리고_목록에서_따로_거르며_익명을_받지_않는다() throws Exception {
+        long recruit = create(postJson("TEAM_RECRUIT", null, null, "같이 실험할 분", "본문", true));
+        long free = create(postJson("FREE", null, null, "자유 글", "본문", false));
+        mvc.perform(get("/api/posts/{id}", recruit)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.boardType").value("TEAM_RECRUIT")).andExpect(jsonPath("$.jobRoleId").doesNotExist())
+                .andExpect(jsonPath("$.anonymous").value(false)).andExpect(jsonPath("$.author.nickname").exists());
+        mvc.perform(get("/api/posts").param("boardType", "TEAM_RECRUIT"))
+                .andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].id").value(recruit));
+        mvc.perform(get("/api/posts").param("boardType", "FREE"))
+                .andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].id").value(free));
+        mvc.perform(get("/api/posts")).andExpect(jsonPath("$.totalElements").value(2));
+        mvc.perform(body(post("/api/posts"), postJson("TEAM_RECRUIT_X", null, null, "제목", "본문", false)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_BOARD_TYPE"));
+    }
+
     @Test void 실험은_내_완료된_실험만_연결한다() throws Exception {
         long done = experiment(me, "COMPLETED");
         long running = experiment(me, "IN_PROGRESS");

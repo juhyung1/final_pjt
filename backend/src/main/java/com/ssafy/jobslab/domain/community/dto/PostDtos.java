@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Size;
  */
 public final class PostDtos {
 
-	public static final Set<String> BOARD_TYPES = Set.of("REVIEW", "MENTOR_QA", "FREE");
+	public static final Set<String> BOARD_TYPES = Set.of("REVIEW", "MENTOR_QA", "FREE", "TEAM_RECRUIT");
 	public static final String REVIEW = "REVIEW";
 	/** post.visibility. 새 글은 PUBLIC. PRIVATE 글은 작성자에게만 보인다(공개 프로필 UserController 와 같은 경계). */
 	public static final String PUBLIC = "PUBLIC";
@@ -22,6 +22,9 @@ public final class PostDtos {
 	public static final int MAX_BODY = 5000;
 	public static final int MAX_COMMENT = 1000;
 	public static final String WITHDRAWN_NICKNAME = "탈퇴한 사용자";
+	/** 글 신고 사유 코드(WT-07). 값 목록은 DB CHECK 없이 서버가 검사한다. */
+	public static final Set<String> REPORT_REASONS = Set.of("SPAM", "ABUSE", "SEXUAL", "PRIVACY", "OTHER");
+	public static final int MAX_REPORT_MEMO = 500;
 
 	private PostDtos() {
 	}
@@ -37,6 +40,23 @@ public final class PostDtos {
 			@NotBlank(message = "제목을 적어 주세요.") @Size(max = MAX_TITLE) String title,
 			@NotBlank(message = "본문을 적어 주세요.") @Size(max = MAX_BODY) String body,
 			Boolean anonymous) {
+	}
+
+	/** 글 신고 요청. reason 은 {@link #REPORT_REASONS} 중 하나, memo 는 선택(500자 이하). */
+	public record ReportRequest(
+			@NotBlank(message = "신고 사유를 골라 주세요.") String reason,
+			@Size(max = MAX_REPORT_MEMO, message = "메모는 500자 이하로 적어 주세요.") String memo) {
+	}
+
+	/** 좋아요 토글 결과: 토글 뒤 내가 눌렀는지와 글의 좋아요 수. */
+	public record LikeResult(boolean liked, long likeCount) {
+	}
+
+	/** 글 스크랩 토글 결과: 토글 뒤 내가 스크랩했는지(스크랩 수는 공개하지 않는다). */
+	public record ScrapResult(boolean scrapped) {
+	}
+
+	public record ReportResult(boolean reported) {
 	}
 
 	public record CommentRequest(@NotBlank(message = "댓글을 적어 주세요.") @Size(max = MAX_COMMENT) String body) {
@@ -63,13 +83,15 @@ public final class PostDtos {
 
 	/** 목록 한 줄 (S-23). */
 	public record PostItem(long id, String boardType, Long jobRoleId, String jobRoleName, String title,
-			boolean anonymous, Author author, long commentCount, LocalDateTime createdAt) {
+			boolean anonymous, Author author, long commentCount, LocalDateTime createdAt,
+			long viewCount, long likeCount, boolean likedByMe, boolean scrappedByMe) {
 	}
 
 	/** 글 상세 (S-24, S-25 수정 화면). mine 은 지금 보는 회원이 작성자인지 (수정·삭제 버튼용, 익명 글도 본인에게는 true). */
 	public record PostDetail(long id, String boardType, Long jobRoleId, String jobRoleName, Long experimentId,
 			String title, String body, boolean anonymous, Author author, boolean mine, long commentCount,
-			LocalDateTime createdAt, LocalDateTime updatedAt) {
+			LocalDateTime createdAt, LocalDateTime updatedAt,
+			long viewCount, long likeCount, boolean likedByMe, boolean scrappedByMe) {
 	}
 
 	/**
@@ -83,7 +105,8 @@ public final class PostDtos {
 	/** post 한 행 + 직무 이름 + 작성자 + 댓글 수. SELECT 칸 순서를 PostMapper.xml 과 맞춘다. 목록은 body 가 null. */
 	public record PostRow(long id, String boardType, Long jobRoleId, String jobRoleName, Long experimentId,
 			String title, String body, String visibility, boolean anonymous, long authorId, String authorNickname, String authorRole,
-			String authorStatus, long commentCount, LocalDateTime createdAt, LocalDateTime updatedAt) {
+			String authorStatus, long commentCount, LocalDateTime createdAt, LocalDateTime updatedAt,
+			long viewCount, long likeCount, boolean likedByMe, boolean scrappedByMe) {
 	}
 
 	/** 잠근 글 행의 작성자와 공개 여부. */

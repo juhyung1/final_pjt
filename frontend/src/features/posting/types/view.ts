@@ -15,7 +15,8 @@ export interface PostingFilters {
   skills: SkillOption[]
   skillId: string
   skillName: string
-  requirementType: Extract<RequirementType, 'REQUIRED' | 'PREFERRED'> | ''
+  /** 고른 요구 종류. 둘 다 고르면 필수·우대를 모두 포함한다. 비어 있으면 거르지 않는다. */
+  requirementType: Extract<RequirementType, 'REQUIRED' | 'PREFERRED'>[]
   competencyId: string
   competencyName: string
   career: Exclude<CareerCondition, 'ANY'> | ''
