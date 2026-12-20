@@ -2,12 +2,14 @@ package com.ssafy.jobslab.domain.auth.service;
 
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.jobslab.domain.auth.dto.AdminUserDtos.UserItem;
 import com.ssafy.jobslab.domain.auth.mapper.AdminUserMapper;
+import com.ssafy.jobslab.domain.notification.event.MentorAssignedEvent;
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
 
@@ -28,9 +30,11 @@ public class AdminUserService {
 	static final Set<String> ASSIGNABLE_ROLES = Set.of("USER", "MENTOR");
 
 	private final AdminUserMapper mapper;
+	private final ApplicationEventPublisher events;
 
-	public AdminUserService(AdminUserMapper mapper) {
+	public AdminUserService(AdminUserMapper mapper, ApplicationEventPublisher events) {
 		this.mapper = mapper;
+		this.events = events;
 	}
 
 	@Transactional(readOnly = true)
@@ -57,6 +61,9 @@ public class AdminUserService {
 		}
 		if (!role.equals(user.role())) {
 			mapper.updateRole(id, role);
+			if ("MENTOR".equals(role)) {
+				events.publishEvent(new MentorAssignedEvent(id));
+			}
 		}
 		return mapper.findUser(id).orElseThrow();
 	}
