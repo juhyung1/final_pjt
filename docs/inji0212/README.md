@@ -178,6 +178,7 @@
 - [공고 상세 탭 Codex P2 지적 4건 (PR #575)](troubleshooting/2026-12-13-공고-상세-탭-Codex-지적.md)
 - [공용 레이아웃 빈 화면 (D-31)](troubleshooting/2026-12-14-공용-레이아웃-빈-화면.md)
 - [개인정보 수집 항목표와 코드 대조 (QA2 D-7)](troubleshooting/2026-12-14-개인정보-점검.md)
+- [커뮤니티 조회수·좋아요·스크랩·신고 (WT-07)](changes/2026-12-15-커뮤니티-조회수-좋아요-스크랩-신고.md)
 - [직무 비교 메뉴 Codex P2 지적 2건 (PR #637)](troubleshooting/2026-12-15-직무-비교-메뉴-Codex-지적.md)
 - [모바일 입력칸 글자 16px Codex P2 (PR #650)](troubleshooting/2026-12-15-모바일-폼-글자-16px-Codex-지적.md)
 - [공고 상세 사이드바 sticky 헤더 겹침 (PR #648)](troubleshooting/2026-12-15-공고-상세-sticky-헤더-겹침.md)

@@ -18,12 +18,14 @@ public interface PostMapper {
 
 	/** null 인 조건은 빼고 찾는다. keyword 는 LIKE 와일드카드(%, _)·이스케이프 문자(!) 앞에 ! 를 붙인 값. */
 	List<PostRow> findPosts(@Param("boardType") String boardType, @Param("jobRoleId") Long jobRoleId,
-			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword, @Param("offset") int offset, @Param("limit") int limit);
+			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword, @Param("offset") int offset, @Param("limit") int limit,
+			@Param("viewerId") Long viewerId);
 
 	long countPosts(@Param("boardType") String boardType, @Param("jobRoleId") Long jobRoleId,
 			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword);
 
-	Optional<PostRow> findPost(long id);
+	/** viewerId 는 비로그인이면 null (likedByMe·scrappedByMe 가 false). */
+	Optional<PostRow> findPost(@Param("id") long id, @Param("viewerId") Long viewerId);
 
 	/** 글 행을 잠그고 작성자 id·공개 여부를 읽는다. 없으면 빈 값. */
 	Optional<PostLock> lockPost(long id);
@@ -55,5 +57,30 @@ public interface PostMapper {
 	void deleteComment(long id);
 
 	void deleteCommentsByPost(long postId);
+
+	/** 조회수 +1. updated_at 은 그대로 둔다(수정 시각이 아니다). */
+	void incrementViewCount(long postId);
+
+	int deleteLike(@Param("postId") long postId, @Param("userId") long userId);
+
+	void insertLike(@Param("postId") long postId, @Param("userId") long userId);
+
+	long countLikes(long postId);
+
+	int deleteScrap(@Param("postId") long postId, @Param("userId") long userId);
+
+	void insertScrap(@Param("postId") long postId, @Param("userId") long userId);
+
+	int countReport(@Param("postId") long postId, @Param("reporterId") long reporterId);
+
+	void insertReport(@Param("postId") long postId, @Param("reporterId") long reporterId,
+			@Param("reason") String reason, @Param("memo") String memo);
+
+	/** 글을 지우기 전에 참여 기록을 먼저 지운다(FK). */
+	void deleteLikesByPost(long postId);
+
+	void deleteScrapsByPost(long postId);
+
+	void deleteReportsByPost(long postId);
 
 }
