@@ -67,8 +67,17 @@ public class NotificationEventListener {
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(PostCommentedEvent event) {
-		guard(event, () -> mapper.findPostAuthor(event.postId()).ifPresent(author ->
-				send(event, author, NotificationType.POST_COMMENT, TargetType.POST, event.postId(), event.commenterId())));
+		guard(event, () -> {
+			// 답글이면 원댓글 작성자에게 COMMENT_REPLIED. 삭제된 원댓글의 작성자에게는 보내지 않는다(조회가 비어 있다).
+			Long replyRecipient = event.rootCommentId() == null ? null
+					: mapper.findActiveCommentAuthor(event.rootCommentId()).orElse(null);
+			if (replyRecipient != null) {
+				send(event, replyRecipient, NotificationType.COMMENT_REPLIED, TargetType.POST, event.postId(), event.commenterId());
+			}
+			// 글 작성자에게 POST_COMMENT. 이미 답글 알림을 받은 사람이면 같은 일로 두 번 보내지 않는다.
+			mapper.findPostAuthor(event.postId()).filter(author -> !author.equals(replyRecipient)).ifPresent(author ->
+					send(event, author, NotificationType.POST_COMMENT, TargetType.POST, event.postId(), event.commenterId()));
+		});
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
