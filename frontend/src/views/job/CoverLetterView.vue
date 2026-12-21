@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
@@ -34,6 +34,10 @@ const confirmOpen = computed({
   set: (open: boolean) => {
     if (!open) deleteIndex.value = null
   },
+})
+// 공고나 알림 작업이 바뀌면(뒤로 가기 등으로 화면이 재사용될 때) 열려 있던 삭제 확인은 닫는다. 안 닫으면 다른 공고의 문항이 지워진다.
+watch([postingId, aiJobId], () => {
+  deleteIndex.value = null
 })
 function askRemove(index: number) {
   const q = work.questions.value[index]

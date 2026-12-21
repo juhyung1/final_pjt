@@ -23,9 +23,11 @@ interface Props {
     | 'dark'
     | 'danger-inverse'
   shape?: 'rounded' | 'pill'
+  // true 면 슬롯을 감싸지 않고 그대로 둔다(칩 안에 × 버튼 같은 동작이 같이 들어갈 때: 글자만 truncate 하는 건 쓰는 쪽이 맡는다)
+  actions?: boolean
 }
 
-const { tone = 'primary', shape = 'rounded' } = defineProps<Props>()
+const { tone = 'primary', shape = 'rounded', actions = false } = defineProps<Props>()
 
 const TONE_CLASSES = {
   primary: 'bg-primary-50 text-primary-800',
@@ -52,8 +54,10 @@ const classes = computed(() =>
 </script>
 
 <template>
-  <!-- 안쪽 span 이 min-w-0 truncate 라서 칩이 들어 있는 칸보다 길면 잘리고(…) 칸 밖으로 넘치지 않는다 -->
-  <span :class="classes"
+  <!-- 안쪽 span 이 min-w-0 truncate 라서 칩이 들어 있는 칸보다 길면 잘리고(…) 칸 밖으로 넘치지 않는다.
+       actions 칩은 flex 줄을 그대로 둬서 × 버튼이 글자 옆에 남고 넓힌 누르는 영역도 잘리지 않는다 -->
+  <span v-if="actions" :class="classes"><slot /></span>
+  <span v-else :class="classes"
     ><span class="min-w-0 truncate"><slot /></span
   ></span>
 </template>

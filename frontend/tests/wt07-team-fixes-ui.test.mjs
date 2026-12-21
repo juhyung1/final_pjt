@@ -97,3 +97,16 @@ test('분석 화면: 새 기록이 있으면 다시 분석하기 안내가 뜬�
   assert.match(src, /새 기록이 있어요/)
   assert.match(src, />다시 분석하기</)
 })
+
+test('칩: 동작(× 버튼)이 든 칩은 슬롯을 감싸지 않아 버튼이 글자 옆에 남고 누르는 영역이 잘리지 않는다', () => {
+  const chip = read('src/components/common/BaseChip.vue')
+  assert.match(chip, /v-if="actions"[^>]*><slot \/><\/span>/)
+  const applied = read('src/components/common/BaseAppliedFilters.vue')
+  assert.match(applied, /<BaseChip[^>]*\bactions\b/)
+  assert.match(applied, /<span class="min-w-0 truncate">\{\{ chip\.text \}\}<\/span>/)
+})
+
+test('자소서: 공고·알림 작업이 바뀌면 열려 있던 문항 삭제 확인을 닫는다', () => {
+  const view = read('src/views/job/CoverLetterView.vue')
+  assert.match(view, /watch\(\[postingId, aiJobId\],[\s\S]*?deleteIndex\.value = null/)
+})
