@@ -9,9 +9,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 
-def load_data():
-    cases = json.loads((ROOT / 'cases.json').read_text(encoding='utf-8'))
-    sources = json.loads((ROOT / 'sources.json').read_text(encoding='utf-8'))
+def load_data(case_set=None):
+    """case_set 가 없으면 기존 30문항(cases.json·sources.json). 'posting' 처럼 이름을 주면 cases_posting.json·sources_posting.json."""
+    if case_set is not None and not re.fullmatch(r'[a-z][a-z0-9_]*', case_set):
+        raise ValueError(f'invalid case set name: {case_set!r}')
+    suffix = f'_{case_set}' if case_set else ''
+    cases = json.loads((ROOT / f'cases{suffix}.json').read_text(encoding='utf-8'))
+    sources = json.loads((ROOT / f'sources{suffix}.json').read_text(encoding='utf-8'))
     return cases, sources
 
 

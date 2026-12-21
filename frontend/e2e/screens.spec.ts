@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test'
+import { login, openScreen } from './helpers'
+
+const SCREENS = [
+  '/',
+  '/me',
+  '/notifications',
+  '/experiences',
+  '/experiences/new',
+  '/experiences/1',
+  '/analysis',
+  '/analysis/progress',
+  '/cards',
+  '/experiments',
+  '/experiments/1',
+  '/jobs',
+  '/jobs/1',
+  '/jobs/compare?ids=1,2',
+  '/postings',
+  '/postings/1',
+  '/scraps',
+  '/team',
+  '/community',
+  '/community/1',
+  '/applications',
+  '/admin/dashboard',
+]
+
+test('서비스 소개는 로그인 없이 열린다', async ({ page }) => {
+  await page.goto('/welcome')
+  await expect(page.locator('h1').first()).toBeVisible()
+})
+
+for (const path of SCREENS) {
+  test(`${path} 화면이 오류와 가로 넘침 없이 열린다`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await login(page)
+    await openScreen(page, path)
+
+    expect(new URL(page.url()).pathname).toBe(path.split('?')[0])
+    await expect(page.locator('main')).toBeVisible()
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+    expect(errors).toEqual([])
+  })
+}

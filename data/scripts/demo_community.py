@@ -6,7 +6,7 @@
 다른 회원의 좋아요가 필요해서 마이그레이션 대신 회원 가입부터 API로 한다(사용자 결정, 12/21).
 
 실행(저장소 루트에서):
-  export DEMO_COMMUNITY_PASSWORD='<시연 회원 비밀번호, 8자 이상>'   # 없으면 터미널에서 묻는다(화면에 보이지 않음)
+  export DEMO_COMMUNITY_PASSWORD='<시연 회원 비밀번호, 8~20자·대문자·소문자·숫자·특수문자 포함>'   # 없으면 터미널에서 묻는다(화면에 보이지 않음)
   python -I data/scripts/demo_community.py --base-url https://<서버 주소>            # 미리 보기(비밀번호 필요 없음)
   python -I data/scripts/demo_community.py --base-url https://<서버 주소> --apply    # 실제 반영
   python -I data/scripts/demo_community.py --base-url https://<서버 주소> --cleanup  # 시연 글 지우기 + 시연 회원 탈퇴
@@ -21,6 +21,9 @@
   시연 회원마다 한 번 로그인해서, 아래 DEMO_POSTS 제목과 같고 그 회원이 쓴 글(상세의 mine)만 지운다(댓글·좋아요·스크랩도 같이 지워진다).
   그다음 시연 회원을 탈퇴시킨다(--keep-accounts 를 주면 남긴다). 로그인이 안 되는 회원(없거나 이미 탈퇴)은 건너뛴다.
   탈퇴한 아이디는 다시 쓸 수 없어서(닉네임은 풀린다) 정리 뒤 다시 만들려면 다른 --prefix 를 준다.
+  정리는 로그인·탈퇴만 하므로 비밀번호에 가입 규칙(8~20자·대소문자·숫자·특수문자, 12/21 QA 3차)을 걸지 않는다. 규칙 전에 만든
+  회원(예: 비밀번호가 아이디와 같은 test0001~test0005)도 지울 수 있게, 비어 있지 않고 UTF-8 72바이트 이하이기만 하면 된다.
+  가입(미리 보기·--apply)은 새 규칙을 따른다.
 
 인기글 기간: 작성 시각은 실행한 때다. 인기글은 최근 7일 안에 쓴 글만 보이므로 시연일(12/24) 전 7일 안에 --apply 한다.
 
@@ -230,7 +233,8 @@ class Client:
 
 # --ids 로 아이디 5개를 직접 정하면(예: test0001,...,test0005) 접두사 규칙 대신 이 값을 쓴다.
 _ids_override = []
-# --password-same-as-id 면 회원마다 비밀번호를 그 아이디로 쓴다(공용 비밀번호를 묻지 않는다). 아이디가 8자 이상이어야 한다.
+# --password-same-as-id 면 회원마다 비밀번호를 그 아이디로 쓴다(공용 비밀번호를 묻지 않는다).
+# 가입(미리 보기·--apply)에서는 아이디가 가입 비밀번호 규칙을 지켜야 하고, --cleanup 은 로그인·탈퇴만 하므로 로그인 규칙만 본다.
 _password_same_as_id = []
 
 
@@ -297,20 +301,44 @@ def expected_popular(limit=3):
     return [(likes, title) for likes, _, title in ranked[:limit]]
 
 
-def password_ok(pw):
-    """가입 규칙과 같게 본다: 8자 이상(@Size) 이고 UTF-8 72바이트 이하(AccountService, BCrypt 한도)."""
-    return len(pw) >= 8 and len(pw.encode("utf-8")) <= 72
+SPECIALS = set(chr(c) for c in range(0x21, 0x7F) if not chr(c).isalnum())  # 공백 뺀 ASCII 특수문자 32개
 
 
-def read_password():
+def signup_password_problem(pw):
+    """가입(POST /api/users) 비밀번호 규칙(서버 PasswordRule 과 같다). 어긋나면 이유, 맞으면 빈 문자열.
+    8~20자, 영어 대문자·소문자·숫자·특수문자 각 1개 이상, 공백 뺀 ASCII 글자(0x21~0x7E)만."""
+    if not all(0x21 <= ord(c) <= 0x7E for c in pw):
+        return "영어·숫자·특수문자만 쓸 수 있어요(한글·공백·이모지 불가)"
+    if not 8 <= len(pw) <= 20:
+        return "8자 이상 20자 이하여야 해요"
+    if not (any("A" <= c <= "Z" for c in pw) and any("a" <= c <= "z" for c in pw)):
+        return "영어 대문자·소문자가 하나 이상씩 있어야 해요"
+    if not any("0" <= c <= "9" for c in pw):
+        return "숫자가 하나 이상 있어야 해요"
+    if not any(c in SPECIALS for c in pw):
+        return "특수문자가 하나 이상 있어야 해요"
+    return ""
+
+
+def login_password_ok(pw):
+    """로그인·탈퇴용. 가입 규칙 전에 만든 계정도 쓸 수 있도록 서버 로그인 검사(비어 있지 않고 UTF-8 72바이트 이하)만 본다."""
+    return bool(pw) and len(pw.encode("utf-8")) <= 72
+
+
+def read_password(for_signup):
+    """시연 회원 비밀번호. 가입(--apply)이면 가입 규칙을, 정리(--cleanup)면 로그인 규칙만 본다."""
     pw = os.environ.get(PASSWORD_ENV)
     if not pw and sys.stdin.isatty() and sys.stdout.isatty():
         # 입력과 출력이 모두 터미널일 때만 묻는다(Windows 에서 입력만 보면 자동 실행에서 멈출 수 있다).
         pw = getpass.getpass("시연 회원 비밀번호(화면에 보이지 않아요): ")
     if not pw:
         raise Fail(f"비밀번호가 없어요. 환경 변수 {PASSWORD_ENV} 를 주거나 터미널에서 실행해 주세요.")
-    if not password_ok(pw):
-        raise Fail("비밀번호는 8자 이상, UTF-8 72바이트 이하로 주세요(가입 규칙).")
+    if for_signup:
+        problem = signup_password_problem(pw)
+        if problem:
+            raise Fail(f"비밀번호가 가입 규칙에 맞지 않아요: {problem}.")
+    elif not login_password_ok(pw):
+        raise Fail("비밀번호는 비어 있지 않고 UTF-8 72바이트 이하여야 해요.")
     return pw
 
 
@@ -426,7 +454,7 @@ def main(argv=None):
     mode.add_argument("--cleanup", action="store_true", help="시연 글을 지우고 시연 회원을 탈퇴시킨다")
     ap.add_argument("--keep-accounts", action="store_true", help="--cleanup 에서 시연 회원은 남긴다")
     ap.add_argument("--password-same-as-id", action="store_true",
-                    help="회원마다 비밀번호를 그 아이디로 쓴다(공용 비밀번호를 묻지 않음, 아이디 8자 이상 필요)")
+                    help="회원마다 비밀번호를 그 아이디로 쓴다(공용 비밀번호를 묻지 않음). 가입(미리 보기·--apply)은 아이디가 가입 비밀번호 규칙을 지켜야 하고, --cleanup 은 로그인 규칙만 본다")
     ap.add_argument("--ids", help=f"시연 회원 아이디 {len(MEMBERS)}개를 쉼표로 직접 정한다(예: test001,...,test005). 주면 --prefix 는 쓰지 않는다")
     a = ap.parse_args(argv)
     check_content()
@@ -437,16 +465,21 @@ def main(argv=None):
             print(f"[멈춤] {e}", file=sys.stderr)
             return 2
     if a.password_same_as_id:
-        short = [v for v in login_ids(a.prefix) if not password_ok(v)]
-        if short:
-            print(f"[멈춤] 비밀번호를 아이디와 같게 하려면 아이디가 8자 이상, UTF-8 72바이트 이하여야 해요: {', '.join(short)}", file=sys.stderr)
+        if a.cleanup:
+            bad = [v for v in login_ids(a.prefix) if not login_password_ok(v)]
+            rule = "비어 있지 않고 UTF-8 72바이트 이하(로그인 규칙)"
+        else:
+            bad = [v for v in login_ids(a.prefix) if signup_password_problem(v)]
+            rule = "가입 비밀번호 규칙(8~20자, 대문자·소문자·숫자·특수문자 포함, 공백·한글 불가)"
+        if bad:
+            print(f"[멈춤] 비밀번호를 아이디와 같게 하려면 아이디가 {rule}을 지켜야 해요: {', '.join(bad)}", file=sys.stderr)
             return 2
         _password_same_as_id.append(True)
 
     try:
         if a.cleanup:
             print(f"== 시연용 커뮤니티 정리: {', '.join(login_ids(a.prefix))}")
-            cleanup(a.base_url, a.prefix, None if _password_same_as_id else read_password(), a.keep_accounts)
+            cleanup(a.base_url, a.prefix, None if _password_same_as_id else read_password(False), a.keep_accounts)
             print("끝났어요.")
             return 0
         taken = taken_ids(a.base_url, login_ids(a.prefix))
@@ -459,7 +492,7 @@ def main(argv=None):
         if not a.apply:
             print("미리 보기만 했어요. 반영하려면 --apply 를 붙여 다시 실행해 주세요.")
             return 0
-        password = None if _password_same_as_id else read_password()
+        password = None if _password_same_as_id else read_password(True)
     except Fail as e:
         print(f"[멈춤] {e}", file=sys.stderr)
         return 2

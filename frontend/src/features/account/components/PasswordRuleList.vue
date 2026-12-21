@@ -4,8 +4,8 @@ import BaseIcon from '@/components/common/BaseIcon.vue'
 import { cn } from '@/utils/cn'
 import { passwordChecks } from '../accountRules'
 
-// 가입 비밀번호 규칙 체크리스트. 칸을 채울 때마다 항목이 ○ 에서 ✓ 로 바뀐다. 낭독기는 항목마다 읽지 않고
-// 충족한 수가 바뀔 때만 한 줄 요약("비밀번호 규칙 2개 중 1개 충족")을 정중하게(polite) 읽는다.
+// 가입 비밀번호 규칙 체크리스트(4줄, 항목마다 한 줄). 칸을 채울 때마다 항목이 ○ 에서 ✓ 로 바뀐다. 낭독기는 항목마다 읽지 않고
+// 충족한 수가 바뀔 때만 한 줄 요약("비밀번호 규칙 4개 중 1개 충족")을 정중하게(polite) 읽는다.
 interface Props {
   password: string
 }
