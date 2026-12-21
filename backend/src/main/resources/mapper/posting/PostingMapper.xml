@@ -128,4 +128,8 @@
     SELECT posting_id FROM scrap WHERE user_id = #{userId}
   </select>
 
+  <select id="findScrapId" resultType="java.lang.Long">
+    SELECT id FROM scrap WHERE user_id = #{userId} AND posting_id = #{postingId}
+  </select>
+
 </mapper>

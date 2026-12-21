@@ -15,10 +15,8 @@ test('공고 응답의 scrapped 는 서버가 true 를 줄 때만 true 다', () 
 
 test('상세의 저장 버튼은 이미 저장한 공고·방금 저장·이미 있음(409) 모두 "관심 공고 ✓"다', () => {
   const form = read('../src/features/posting/composables/useScrapForm.ts')
-  assert.match(
-    form,
-    /const isSaved = computed\(\(\) => posting\.value\?\.scrapped === true \|\| result\.value !== null\)/,
-  )
+  // 12/21 QA 2차 4번: 방금 취소했으면(localScrapId === null) 서버가 준 scrapped 보다 이 화면의 취소를 따른다.
+  assert.match(form, /posting\.value\?\.scrapped === true \|\| result\.value !== null/)
   assert.match(form, /return \{[^}]*\bisSaved\b[^}]*\}/)
   const view = read('../src/views/job/PostingDetailView.vue')
   assert.match(view, /:is-saved="scrap\.isSaved\.value"/)

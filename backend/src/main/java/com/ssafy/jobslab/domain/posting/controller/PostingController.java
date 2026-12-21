@@ -58,7 +58,7 @@ public class PostingController {
 	}
 
 	@Operation(summary = "등록 공고 상세", description = "공개. 마감 공고도 보인다. 확정된 요구 역량과 인용 문장을 준다. 없으면 404 POSTING_NOT_FOUND. "
-			+ "scrapped 는 로그인한 회원이 관심 공고로 저장했으면 true(비회원은 늘 false).")
+			+ "scrapped 는 로그인한 회원이 관심 공고로 저장했으면 true(비회원은 늘 false). scrapId 는 그 관심 공고의 id(저장 안 했거나 비회원이면 null)이고 DELETE /api/scraps/{id} 로 취소한다.")
 	@GetMapping("/{id:\\d+}")
 	public PostingDetail get(Authentication authentication, @PathVariable long id) {
 		return postingService.get(id, currentUser.findId(authentication));
