@@ -60,6 +60,7 @@ export interface RawPosting {
   requirements?: RawRequirement[] | null
   matchRate?: number | null
   scrapped?: boolean | null
+  scrapId?: number | null
 }
 
 export interface Posting {
@@ -81,6 +82,8 @@ export interface Posting {
   matchRate: number | null
   /** 로그인한 회원이 관심 공고로 저장한 공고인지(목록·상세). 비회원은 늘 false. */
   scrapped: boolean
+  /** 저장한 관심 공고의 id. 상세에만 오고(DELETE /scraps/{id} 로 취소), 저장 안 했거나 목록 항목이면 null. */
+  scrapId: number | null
 }
 
 /** GET /postings 쿼리. 빈 문자열·undefined 는 보내지 않는다. 주소 쿼리에서 읽은 문자열을 그대로 받는다. */
@@ -95,6 +98,8 @@ export interface PostingListParams {
   career?: string
   gapOnly?: boolean
   includeExpired?: boolean
+  /** true 면 마감일이 없는 상시 채용 공고만. 보내지 않으면 거르지 않는다. */
+  alwaysOpen?: boolean
   sort?: string
   page?: number
   size?: number

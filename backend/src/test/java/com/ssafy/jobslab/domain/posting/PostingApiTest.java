@@ -99,6 +99,33 @@ class PostingApiTest {
 	}
 
 	@Test
+	void alwaysOpen_이면_마감일이_없는_상시_채용_공고만_보인다() throws Exception {
+		mockMvc.perform(get("/api/postings").param("alwaysOpen", "true"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) c)))
+				.andExpect(jsonPath("$.content[0].expiresAt").value(nullValue()))
+				.andExpect(jsonPath("$.content[0].expired").value(false))
+				.andExpect(jsonPath("$.totalElements").value(1));
+		// 보내지 않거나 false 면 거르지 않는다
+		mockMvc.perform(get("/api/postings").param("alwaysOpen", "false"))
+				.andExpect(jsonPath("$.totalElements").value(4));
+	}
+
+	@Test
+	void alwaysOpen_은_다른_조건과_함께_AND_로_적용되고_includeExpired_와_충돌하지_않는다() throws Exception {
+		// 상시 채용 C 는 직무 2, 경력 무관이다
+		mockMvc.perform(get("/api/postings").param("alwaysOpen", "true").param("jobRoleId", "2"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) c)));
+		mockMvc.perform(get("/api/postings").param("alwaysOpen", "true").param("jobRoleId", "1"))
+				.andExpect(jsonPath("$.totalElements").value(0));
+		mockMvc.perform(get("/api/postings").param("alwaysOpen", "true").param("keyword", "백엔드"))
+				.andExpect(jsonPath("$.totalElements").value(0));
+		// 마감 공고를 포함해도 마감일이 있는 공고(E)는 상시 채용이 아니라서 나오지 않는다
+		mockMvc.perform(get("/api/postings").param("alwaysOpen", "true").param("includeExpired", "true"))
+				.andExpect(jsonPath("$.content[*].id").value(contains((int) c)));
+	}
+
+	@Test
 	void 직무_키워드_경력으로_거른다() throws Exception {
 		mockMvc.perform(get("/api/postings").param("jobRoleId", "2"))
 				.andExpect(jsonPath("$.content[*].id").value(contains((int) c)));

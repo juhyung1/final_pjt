@@ -22,6 +22,8 @@ export interface PostingFilters {
   career: Exclude<CareerCondition, 'ANY'> | ''
   gapOnly: boolean
   includeExpired: boolean
+  /** 상시 채용(마감일 없음) 공고만 */
+  alwaysOpen: boolean
   sort: PostingSortValue
 }
 

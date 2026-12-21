@@ -21,7 +21,6 @@ const { type, page, items, loading, error } = list
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader
-      eyebrow="커뮤니티"
       title="내 활동"
       description="내가 쓴 글과 좋아요·댓글·스크랩한 글을 모아 봐요."
     >
