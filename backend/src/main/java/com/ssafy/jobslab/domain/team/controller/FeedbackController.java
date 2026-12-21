@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -45,6 +46,12 @@ public class FeedbackController {
 	public ResponseEntity<FeedbackItem> create(Authentication auth, @PathVariable long id,
 			@Valid @RequestBody FeedbackRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(service.create(currentUser.requireId(auth), id, request.body()));
+	}
+
+	@Operation(summary = "피드백 수정 (작성자만)", description = "body 1~500자. 지금 볼 수 있는 내 피드백만(팀을 나갔거나 공유가 꺼졌으면 404 FEEDBACK_NOT_FOUND). 남의 피드백은 보이면 403 NOT_AUTHOR, 안 보이면 404. 채택된 피드백은 409 FEEDBACK_ADOPTED. 고치면 updatedAt 이 채워진다.")
+	@PatchMapping("/api/feedbacks/{id}")
+	public FeedbackItem update(Authentication auth, @PathVariable long id, @Valid @RequestBody FeedbackRequest request) {
+		return service.update(currentUser.requireId(auth), id, request.body());
 	}
 
 	@Operation(summary = "피드백 삭제 (작성자만)", description = "남의 피드백은 보이면 403 NOT_AUTHOR, 안 보이면 404 FEEDBACK_NOT_FOUND. 채택된 피드백을 지우면 채택도 사라진다.")

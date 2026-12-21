@@ -1,0 +1,422 @@
+#!/usr/bin/env python
+"""시연용 커뮤니티 글 준비 스크립트 (12/21 QA 5번).
+
+시연 회원 5명을 가입시키고, 그 회원들로 네 게시판(실험 후기·멘토 Q&A·자유·팀 모집)에 글 12개와 댓글·좋아요·스크랩을 남긴다.
+공개 API만 쓴다(DB에 직접 쓰지 않는다). 글은 글쓴이 회원이 꼭 있어야 하고, 인기글(최근 7일 좋아요순)에는
+다른 회원의 좋아요가 필요해서 마이그레이션 대신 회원 가입부터 API로 한다(사용자 결정, 12/21).
+
+실행(저장소 루트에서):
+  export DEMO_COMMUNITY_PASSWORD='<시연 회원 비밀번호, 8자 이상>'   # 없으면 터미널에서 묻는다(화면에 보이지 않음)
+  python -I data/scripts/demo_community.py --base-url https://<서버 주소>            # 미리 보기(비밀번호 필요 없음)
+  python -I data/scripts/demo_community.py --base-url https://<서버 주소> --apply    # 실제 반영
+  python -I data/scripts/demo_community.py --base-url https://<서버 주소> --cleanup  # 시연 글 지우기 + 시연 회원 탈퇴
+
+미리 보기(기본):
+  시연 회원 아이디가 비어 있는지 확인하고, 만들 회원·글·좋아요 수와 예상 인기글 3개를 출력만 한다. 아무것도 바꾸지 않는다.
+--apply:
+  1) 시연 회원 아이디(<접두사>_cm1~5)가 하나라도 이미 있으면 아무것도 하지 않고 멈춘다(두 번 실행해도 중복되지 않는다).
+  2) 직무 id 1~4 의 이름이 예상(백엔드·프론트엔드·데이터 엔지니어링·QA)과 다르면 멈춘다.
+  3) 회원 가입 → 글 → 댓글 → 좋아요 → 스크랩 순서로 만든다.
+--cleanup:
+  시연 회원마다 한 번 로그인해서, 아래 DEMO_POSTS 제목과 같고 그 회원이 쓴 글(상세의 mine)만 지운다(댓글·좋아요·스크랩도 같이 지워진다).
+  그다음 시연 회원을 탈퇴시킨다(--keep-accounts 를 주면 남긴다). 로그인이 안 되는 회원(없거나 이미 탈퇴)은 건너뛴다.
+  탈퇴한 아이디는 다시 쓸 수 없어서(닉네임은 풀린다) 정리 뒤 다시 만들려면 다른 --prefix 를 준다.
+
+인기글 기간: 작성 시각은 실행한 때다. 인기글은 최근 7일 안에 쓴 글만 보이므로 시연일(12/24) 전 7일 안에 --apply 한다.
+
+안전 규칙:
+  - 비밀번호는 환경 변수 DEMO_COMMUNITY_PASSWORD 나 터미널 입력에서만 읽고 출력하지 않는다. .env 는 읽지 않는다.
+  - 로그인은 회원마다 한 번만 시도한다(로그인 실패가 쌓이면 계정이 잠길 수 있다).
+  - 지우는 대상은 시연 회원이 쓴 글 중 제목이 DEMO_POSTS 와 같은 글뿐이다. id 로 지우지 않는다.
+  - 운영자 계정은 쓰지 않는다.
+
+종료 코드: 성공 0, 사전 점검 실패(비밀번호 없음·아이디 이미 있음·직무 이름 다름·서버 연결 불가) 2, 실행 중 오류 1.
+"""
+import argparse
+import getpass
+import http.cookiejar
+import json
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+PASSWORD_ENV = "DEMO_COMMUNITY_PASSWORD"
+DEFAULT_PREFIX = "demo"
+KEYWORD_MAX = 50  # 게시판 검색어 최대 길이(PostService.MAX_KEYWORD). 지우기에서 제목으로 찾을 때 쓴다.
+
+# 직무 id → 기대 이름 (data/seed/dictionary_v1). 다르면 글의 직무가 엉뚱해지므로 --apply 전에 멈춘다.
+JOB_ROLES = {1: "백엔드", 2: "프론트엔드", 3: "데이터 엔지니어링", 4: "QA"}
+
+# 시연 회원. 아이디는 <접두사>_cm<번호>, 닉네임은 다른 회원과 겹치면 가입이 409 NICKNAME_DUPLICATE 로 멈춘다.
+MEMBERS = [
+    {"nickname": "서버한스푼", "name": "시연 회원 1"},
+    {"nickname": "데이터길잡이", "name": "시연 회원 2"},
+    {"nickname": "버그사냥꾼", "name": "시연 회원 3"},
+    {"nickname": "픽셀정리", "name": "시연 회원 4"},
+    {"nickname": "커리어고민중", "name": "시연 회원 5"},
+]
+
+# 시연 글. author·likes·scraps·comments 의 숫자는 MEMBERS 순서(0부터)다. 좋아요는 글쓴이가 아닌 회원만 누른다.
+# 인기글(좋아요순, 같으면 조회수·최신순) 예상: 1번(4) → 3번(3, 2번보다 나중에 씀) → 2번(3). 나머지는 2개 이하.
+DEMO_POSTS = [
+    {
+        "author": 0, "board": "REVIEW", "role": 1,
+        "title": "CRUD API 하나를 끝까지 만들어 본 3주 실험 후기",
+        "body": "주 3번, 한 번에 1시간씩 게시판 API 하나를 처음부터 끝까지 만들어 봤어요.\n\n"
+        "1주차에는 테이블을 설계하고 목록·상세 API를 만들었고, 2주차에는 수정·삭제와 입력 검사를 붙였어요. "
+        "3주차에는 MockMvc로 컨트롤러 테스트를 쓰고 배포까지 해 봤습니다.\n\n"
+        "제일 오래 걸린 건 오류 응답 모양을 정하는 일이었어요. 화면에서 어떤 문구를 보여 줄지 생각하니 코드가 바뀌더라고요. "
+        "백엔드가 맞는지 확인하려고 시작했는데, 생각보다 재미있어서 다음에는 인증을 붙여 보려고 해요.",
+        "likes": [1, 2, 3, 4], "scraps": [4],
+        "comments": [
+            (2, "테스트는 어디까지 쓰셨어요? 저는 QA 쪽 준비 중이라 궁금해요."),
+            (0, "컨트롤러 테스트 위주로 정상 응답과 400·404 오류를 하나씩 확인했어요. 서비스 테스트는 다음 목표예요!"),
+            (4, "오류 응답 모양 고민하신 부분 공감돼요. 실험 기록 잘 보고 갑니다."),
+        ],
+    },
+    {
+        "author": 1, "board": "REVIEW", "role": 3,
+        "title": "공공데이터로 작은 ETL 파이프라인 만들어 보기 후기",
+        "body": "서울시 공공자전거 대여 데이터를 내려받아 정리하고, 하루 단위로 집계해 DB에 넣는 파이프라인을 만들어 봤어요.\n\n"
+        "처음에는 파이썬 스크립트 하나로 시작했는데, 날짜 형식이 섞여 있어서 정제 단계를 따로 나눴어요. "
+        "같은 날짜를 두 번 넣지 않도록 적재 전에 지우고 다시 넣는 방식도 써 봤습니다.\n\n"
+        "데이터 엔지니어링이 어떤 일인지 감이 조금 잡혔어요. 다음에는 스케줄러로 매일 돌려 보려고 해요.",
+        "likes": [0, 2, 4], "scraps": [0, 4],
+        "comments": [
+            (4, "공공데이터는 어디서 받으셨어요? 저도 해 보고 싶어요."),
+            (1, "서울 열린데이터광장에서 받았어요. CSV로 바로 받을 수 있어서 시작하기 좋아요."),
+        ],
+    },
+    {
+        "author": 4, "board": "MENTOR_QA", "role": None,
+        "title": "비전공자인데 백엔드와 데이터 엔지니어링 중에 고민돼요",
+        "body": "비전공자로 6개월째 개발 공부를 하고 있어요. 서버 만드는 것도 재미있고, 데이터를 정리하는 것도 재미있어서 "
+        "어느 쪽으로 준비할지 고민이에요.\n\n둘 다 조금씩 해 보는 게 나을까요, 아니면 하나를 먼저 정하는 게 나을까요? "
+        "직접 해 보신 분들 이야기를 듣고 싶어요.",
+        "likes": [0, 1, 3], "scraps": [],
+        "comments": [
+            (0, "저는 작은 실험을 하나씩 해 보고 기록을 비교해 봤어요. 해 보면 더 몰입되는 쪽이 보이더라고요."),
+            (1, "데이터 엔지니어링도 결국 서버·DB 기초가 필요해서, 백엔드 기초를 먼저 해도 손해는 없었어요."),
+        ],
+    },
+    {
+        "author": 2, "board": "FREE", "role": None,
+        "title": "QA 직무 준비하면서 테스트 케이스를 처음 써 본 날",
+        "body": "로그인 화면 하나로 테스트 케이스를 써 봤는데 20개가 넘게 나왔어요. "
+        "빈 값, 너무 긴 값, 틀린 비밀번호 여러 번, 잠금 뒤 로그인까지 생각하니 끝이 없더라고요.\n\n"
+        "QA는 꼼꼼함만 필요한 줄 알았는데, 사용자가 어떻게 쓸지 상상하는 일이라는 걸 알게 됐어요.",
+        "likes": [0, 4], "scraps": [],
+        "comments": [(3, "로그인 화면 하나로 20개라니! 화면 만들 때 참고할게요.")],
+    },
+    {
+        "author": 3, "board": "TEAM_RECRUIT", "role": 1,
+        "title": "[팀 모집] 2주 동안 작은 웹 서비스를 같이 만들 백엔드 1명을 찾아요",
+        "body": "프론트엔드를 준비하는 사람이에요. 2주 동안 독서 기록 서비스를 같이 만들 백엔드 한 분을 찾고 있어요.\n\n"
+        "- 기간: 2주, 주 2번 온라인으로 맞춰 봐요\n- 화면: Vue로 제가 만들어요\n- 서버: 스프링이나 익숙한 걸로 자유롭게\n\n"
+        "처음 협업해 보는 분도 괜찮아요. 댓글 남겨 주세요!",
+        "likes": [0], "scraps": [0],
+        "comments": [(0, "관심 있어요! CRUD API 만들어 본 경험이 있는데 같이 해 보고 싶어요.")],
+    },
+    {
+        "author": 2, "board": "REVIEW", "role": 4,
+        "title": "버그 리포트 10개 써 보기 실험 후기",
+        "body": "자주 쓰는 앱 세 개를 골라 버그를 찾아 리포트를 10개 써 봤어요. 재현 순서, 기대 결과, 실제 결과를 나눠 쓰는 연습이 됐어요.\n\n"
+        "처음 쓴 리포트는 다시 읽어 보니 재현이 안 될 만큼 대충이었어요. 마지막 리포트는 화면 캡처와 환경까지 적었습니다.",
+        "likes": [1], "scraps": [4],
+        "comments": [],
+    },
+    {
+        "author": 3, "board": "REVIEW", "role": 2,
+        "title": "화면 하나를 컴포넌트로 쪼개 본 실험 후기",
+        "body": "300줄짜리 화면 하나를 컴포넌트 다섯 개로 나눠 봤어요. 어디서 나눌지가 제일 어려웠는데, "
+        "\"이 부분만 따로 바뀌는가\"를 기준으로 삼으니 정리가 됐어요.\n\n나누고 나니 같은 카드를 다른 화면에서도 쓸 수 있게 됐어요.",
+        "likes": [0, 2], "scraps": [],
+        "comments": [(4, "나누는 기준이 도움 됐어요. 저도 해 볼게요.")],
+    },
+    {
+        "author": 2, "board": "MENTOR_QA", "role": 4, "anonymous": True,
+        "title": "QA 포트폴리오에는 무엇을 넣으면 좋을까요?",
+        "body": "개발 포트폴리오는 프로젝트 위주로 만든다고 들었는데, QA는 무엇을 보여 줘야 할지 모르겠어요. "
+        "테스트 케이스 문서나 버그 리포트를 넣어도 될까요?",
+        "likes": [], "scraps": [],
+        "comments": [(1, "직접 쓴 테스트 계획과 찾은 버그, 그 버그가 어떻게 고쳐졌는지까지 이어서 보여 주면 좋을 것 같아요.")],
+    },
+    {
+        "author": 1, "board": "FREE", "role": None,
+        "title": "이번 주 공부 기록: SQL 윈도 함수 정리",
+        "body": "ROW_NUMBER, RANK, 누적 합을 예제로 정리했어요. 날짜별 누적 대여 수를 구하면서 처음으로 윈도 함수가 왜 필요한지 알았어요.",
+        "likes": [4], "scraps": [4],
+        "comments": [],
+    },
+    {
+        "author": 4, "board": "FREE", "role": None, "anonymous": True,
+        "title": "취준 3개월 차, 기록을 남기니 조금 덜 불안해요",
+        "body": "매일 무엇을 했는지 1분씩 적고 있어요. 돌아보니 생각보다 한 게 많아서 조금 덜 불안해졌어요. 다들 어떻게 버티고 계세요?",
+        "likes": [1, 2], "scraps": [],
+        "comments": [(3, "저도 기록 시작했어요. 같이 힘내요!")],
+    },
+    {
+        "author": 1, "board": "TEAM_RECRUIT", "role": 3,
+        "title": "[스터디] 데이터 엔지니어링 기초 스터디 같이 하실 분",
+        "body": "주 1번 온라인으로 SQL과 파이프라인 기초를 같이 공부할 분을 찾아요. 4주 동안 매주 작은 과제 하나씩 해 보려고 해요.",
+        "likes": [4], "scraps": [],
+        "comments": [(4, "참여하고 싶어요! 비전공자도 괜찮을까요?"), (1, "물론이에요. 기초부터 같이 해요.")],
+    },
+    {
+        "author": 3, "board": "MENTOR_QA", "role": 1,
+        "title": "백엔드 신입 면접에서 자주 나오는 질문이 궁금해요",
+        "body": "프론트엔드를 준비하다가 백엔드도 같이 보고 있어요. 신입 백엔드 면접에서는 어떤 질문을 많이 받는지 궁금합니다.",
+        "likes": [], "scraps": [],
+        "comments": [(0, "제가 들은 건 HTTP 상태 코드, 트랜잭션, 인덱스 질문이 많았어요.")],
+    },
+]
+
+
+class Fail(Exception):
+    """사전 점검 실패(종료 코드 2)."""
+
+
+class ApiError(Exception):
+    def __init__(self, status, code, message):
+        super().__init__(f"{status} {code}: {message}")
+        self.status, self.code = status, code
+
+
+class Client:
+    """세션 쿠키 + XSRF 헤더를 처리하는 작은 HTTP 클라이언트(회원 한 명당 하나)."""
+
+    def __init__(self, base):
+        self.base = base.rstrip("/")
+        self.jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+
+    def _xsrf(self):
+        for c in self.jar:
+            if c.name == "XSRF-TOKEN" and c.value:
+                return c.value
+        return None
+
+    def call(self, method, path, body=None, ok=(200, 201, 204)):
+        hdr = {"Accept": "application/json"}
+        data = None
+        if body is not None:
+            data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+            hdr["Content-Type"] = "application/json"
+        if method != "GET":
+            if self._xsrf() is None:
+                self.call("GET", "/api/auth/csrf")
+            hdr["X-XSRF-TOKEN"] = self._xsrf() or ""
+        req = urllib.request.Request(self.base + path, data=data, method=method, headers=hdr)
+        try:
+            with self.opener.open(req, timeout=30) as res:
+                status, raw = res.status, res.read()
+        except urllib.error.HTTPError as e:
+            status, raw = e.code, e.read()
+        except urllib.error.URLError as e:
+            raise Fail(f"서버에 연결하지 못했어요({self.base}): {e.reason}")
+        try:
+            payload = json.loads(raw.decode("utf-8")) if raw else None
+        except ValueError:
+            payload = None
+        if status not in ok:
+            code = payload.get("code", "") if isinstance(payload, dict) else ""
+            msg = payload.get("message", "") if isinstance(payload, dict) else ""
+            raise ApiError(status, code, msg)
+        return payload
+
+
+def login_ids(prefix):
+    return [f"{prefix}_cm{i + 1}" for i in range(len(MEMBERS))]
+
+
+def check_content():
+    """글 목록이 서버 규칙(PostDtos: 제목 100·본문 5000·댓글 1000자)과 이 스크립트 규칙에 맞는지 본다. 틀리면 코드 실수다."""
+    n = len(MEMBERS)
+    titles = [p["title"] for p in DEMO_POSTS]
+    assert len(set(titles)) == len(titles), "제목이 겹쳐요(지우기가 제목으로 찾아요)"
+    for p in DEMO_POSTS:
+        assert p["board"] in ("REVIEW", "MENTOR_QA", "FREE", "TEAM_RECRUIT"), p["title"]
+        assert p["role"] is None or p["role"] in JOB_ROLES, p["title"]
+        assert 0 < len(p["title"]) <= min(100, KEYWORD_MAX), p["title"]
+        assert 0 < len(p["body"]) <= 5000, p["title"]
+        assert 0 <= p["author"] < n, p["title"]
+        for who in p["likes"] + p["scraps"]:
+            assert 0 <= who < n, p["title"]
+        assert p["author"] not in p["likes"], "글쓴이는 자기 글에 좋아요를 누르지 않아요: " + p["title"]
+        assert len(set(p["likes"])) == len(p["likes"]) and len(set(p["scraps"])) == len(p["scraps"]), p["title"]
+        for who, text in p["comments"]:
+            assert 0 <= who < n and 0 < len(text) <= 1000, p["title"]
+
+
+def expected_popular(limit=3):
+    """서버 인기글 규칙(좋아요 1개 이상, 좋아요 많은 순 → 조회수(모두 0) → 최신순)으로 예상한 제목. 나중에 만든 글이 최신이다."""
+    ranked = sorted(
+        ((len(p["likes"]), i, p["title"]) for i, p in enumerate(DEMO_POSTS) if p["likes"]),
+        key=lambda t: (-t[0], -t[1]),
+    )
+    return [(likes, title) for likes, _, title in ranked[:limit]]
+
+
+def read_password():
+    pw = os.environ.get(PASSWORD_ENV)
+    if not pw and sys.stdin.isatty() and sys.stdout.isatty():
+        # 입력과 출력이 모두 터미널일 때만 묻는다(Windows 에서 입력만 보면 자동 실행에서 멈출 수 있다).
+        pw = getpass.getpass("시연 회원 비밀번호(화면에 보이지 않아요): ")
+    if not pw:
+        raise Fail(f"비밀번호가 없어요. 환경 변수 {PASSWORD_ENV} 를 주거나 터미널에서 실행해 주세요.")
+    if not 8 <= len(pw) <= 72:
+        raise Fail("비밀번호는 8~72자로 주세요(가입 규칙).")
+    return pw
+
+
+def taken_ids(base, ids):
+    anon = Client(base)
+    q = urllib.parse.quote
+    return [i for i in ids if not (anon.call("GET", f"/api/users/check-login-id?value={q(i)}") or {}).get("available")]
+
+
+def check_roles(base):
+    data = Client(base).call("GET", "/api/job-roles") or {}
+    names = {r.get("id"): r.get("name") for r in data.get("content", [])}
+    wrong = [f"{i}={names.get(i)!r}(기대 {n!r})" for i, n in JOB_ROLES.items() if names.get(i) != n]
+    if wrong:
+        raise Fail("직무 이름이 예상과 달라요: " + ", ".join(wrong))
+
+
+def login(base, login_id, password):
+    c = Client(base)
+    c.call("POST", "/api/auth/login", {"loginId": login_id, "password": password})
+    return c
+
+
+def print_plan(prefix):
+    ids = login_ids(prefix)
+    print(f"시연 회원 {len(MEMBERS)}명")
+    for lid, m in zip(ids, MEMBERS):
+        print(f"  + {lid} ({m['nickname']})")
+    boards = {}
+    for p in DEMO_POSTS:
+        boards[p["board"]] = boards.get(p["board"], 0) + 1
+    print(f"글 {len(DEMO_POSTS)}개 ({', '.join(f'{b} {n}' for b, n in boards.items())})")
+    for p in DEMO_POSTS:
+        mark = " [익명]" if p.get("anonymous") else ""
+        print(f"  + {p['title']} ({p['board']}, {MEMBERS[p['author']]['nickname']}{mark}, 좋아요 {len(p['likes'])})")
+    print(f"댓글 {sum(len(p['comments']) for p in DEMO_POSTS)}개, 좋아요 {sum(len(p['likes']) for p in DEMO_POSTS)}개, "
+          f"스크랩 {sum(len(p['scraps']) for p in DEMO_POSTS)}개")
+    print("예상 인기글(최근 7일 좋아요순):")
+    for rank, (likes, title) in enumerate(expected_popular(), 1):
+        print(f"  {rank}. {title} (좋아요 {likes})")
+
+
+def apply(base, prefix, password):
+    ids = login_ids(prefix)
+    clients = []
+    for lid, m in zip(ids, MEMBERS):
+        anon = Client(base)
+        anon.call("POST", "/api/users", {"loginId": lid, "password": password, "name": m["name"],
+                                         "nickname": m["nickname"]}, ok=(201,))
+        clients.append(login(base, lid, password))
+        print(f"  가입: {lid} ({m['nickname']})")
+    post_ids = []
+    for p in DEMO_POSTS:
+        body = {"boardType": p["board"], "jobRoleId": p["role"], "title": p["title"], "body": p["body"],
+                "anonymous": bool(p.get("anonymous"))}
+        r = clients[p["author"]].call("POST", "/api/posts", body, ok=(201,))
+        post_ids.append(r["id"])
+        print(f"  글: id {r['id']} {p['title']}")
+    for pid, p in zip(post_ids, DEMO_POSTS):
+        for who, text in p["comments"]:
+            clients[who].call("POST", f"/api/posts/{pid}/comments", {"body": text}, ok=(201,))
+        for who in p["likes"]:
+            r = clients[who].call("POST", f"/api/posts/{pid}/like")
+            if not r.get("liked"):
+                raise ApiError(200, "LIKE_TOGGLED_OFF", f"글 {pid} 좋아요가 취소됐어요(이미 눌려 있었음)")
+        for who in p["scraps"]:
+            r = clients[who].call("POST", f"/api/posts/{pid}/scrap")
+            if not r.get("scrapped"):
+                raise ApiError(200, "SCRAP_TOGGLED_OFF", f"글 {pid} 스크랩이 취소됐어요(이미 되어 있었음)")
+    print("  댓글·좋아요·스크랩을 남겼어요.")
+    # 인기글 API(PR #704)가 아직 없는 서버면 확인만 건너뛴다. 반영은 이미 끝났다.
+    try:
+        popular = Client(base).call("GET", "/api/posts/popular")
+    except ApiError as e:
+        print(f"인기글 확인은 건너뜀({e.status} {e.code}): 서버에 인기글 API 가 아직 없을 수 있어요.")
+        return
+    if isinstance(popular, list):
+        print("지금 인기글:")
+        for rank, item in enumerate(popular, 1):
+            print(f"  {rank}. {item.get('title')} (좋아요 {item.get('likeCount')})")
+
+
+def cleanup(base, prefix, password, keep_accounts):
+    titles = {p["title"] for p in DEMO_POSTS}
+    for lid in login_ids(prefix):
+        try:
+            c = login(base, lid, password)
+        except ApiError as e:
+            print(f"  건너뜀: {lid} 로그인 안 됨({e.status} {e.code})")
+            continue
+        removed = 0
+        for title in sorted(titles):
+            q = urllib.parse.quote(title[:KEYWORD_MAX])
+            page = c.call("GET", f"/api/posts?keyword={q}&size=50") or {}
+            for item in page.get("content", []):
+                if item.get("title") != title:
+                    continue
+                if (c.call("GET", f"/api/posts/{item['id']}") or {}).get("mine"):
+                    c.call("DELETE", f"/api/posts/{item['id']}", ok=(204,))
+                    removed += 1
+        print(f"  {lid}: 글 {removed}개 지움")
+        if not keep_accounts:
+            c.call("DELETE", "/api/users/me", {"password": password}, ok=(204,))
+            print(f"  {lid}: 탈퇴")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="시연용 커뮤니티 글 준비 (12/21 QA 5번). 기본은 미리 보기.")
+    ap.add_argument("--base-url", required=True, help="서버 주소, 예: http://localhost:8080")
+    ap.add_argument("--prefix", default=DEFAULT_PREFIX, help=f"시연 회원 아이디 접두사(기본 {DEFAULT_PREFIX} → {DEFAULT_PREFIX}_cm1~5)")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true", help="실제로 가입·작성한다(없으면 미리 보기)")
+    mode.add_argument("--cleanup", action="store_true", help="시연 글을 지우고 시연 회원을 탈퇴시킨다")
+    ap.add_argument("--keep-accounts", action="store_true", help="--cleanup 에서 시연 회원은 남긴다")
+    a = ap.parse_args(argv)
+    check_content()
+
+    try:
+        if a.cleanup:
+            print(f"== 시연용 커뮤니티 정리: {a.prefix}_cm1~{len(MEMBERS)}")
+            cleanup(a.base_url, a.prefix, read_password(), a.keep_accounts)
+            print("끝났어요.")
+            return 0
+        taken = taken_ids(a.base_url, login_ids(a.prefix))
+        print(f"== 시연용 커뮤니티 준비: {'반영' if a.apply else '미리 보기(아무것도 바꾸지 않음)'}")
+        print_plan(a.prefix)
+        if taken:
+            raise Fail(f"이미 있는 아이디: {', '.join(taken)}. 이미 반영했으면 다시 할 일이 없어요. "
+                       "새로 하려면 다른 --prefix 를 주세요(탈퇴한 아이디도 다시 쓸 수 없어요).")
+        check_roles(a.base_url)
+        if not a.apply:
+            print("미리 보기만 했어요. 반영하려면 --apply 를 붙여 다시 실행해 주세요.")
+            return 0
+        password = read_password()
+    except Fail as e:
+        print(f"[멈춤] {e}", file=sys.stderr)
+        return 2
+    except ApiError as e:
+        print(f"[오류] {e}", file=sys.stderr)
+        return 1
+
+    try:
+        apply(a.base_url, a.prefix, password)
+    except (ApiError, Fail) as e:
+        print(f"[오류] {e}. 여기까지 반영됐어요. --cleanup 으로 지운 뒤 다른 --prefix 로 다시 실행해 주세요.", file=sys.stderr)
+        return 1
+    print("끝났어요.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

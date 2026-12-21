@@ -132,7 +132,7 @@
   <sql id="feedbackColumns">
     f.id, f.author_id, u.nickname, u.status,
     NOT EXISTS (SELECT 1 FROM team_member m WHERE m.team_id = f.team_id AND m.user_id = f.author_id) AS author_left,
-    f.body, f.adopted, f.created_at
+    f.body, f.adopted, f.created_at, f.updated_at
   </sql>
 
   <select id="findFeedback" flushCache="true" resultType="com.ssafy.jobslab.domain.team.dto.TeamDtos$FeedbackRow">
@@ -152,6 +152,10 @@
 
   <update id="unadoptFeedback">
     UPDATE peer_feedback SET adopted = FALSE, adopted_at = NULL WHERE id = #{id}
+  </update>
+
+  <update id="updateFeedback">
+    UPDATE peer_feedback SET body = #{body}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}
   </update>
 
   <delete id="deleteFeedback">
