@@ -27,6 +27,7 @@
 
 추가 글 묶음(12/22): 글 60개·댓글 70개·좋아요 80개·스크랩 15개가 data/scripts/demo_community_more.json 에 따로 있다(.py 를 짧게 두려고 분리).
   --set more         이 묶음을 반영·정리한다(기본 original 은 위의 12개이고 동작이 그대로다).
+                     추가 묶음은 원래 12개를 쓴 회원 위에 얹는 글이라, 반영(미리 보기 포함)은 --existing 과 같이 줘야 한다(없으면 종료 2).
   --existing         회원을 새로 가입시키지 않고 --ids 로 준 기존 계정으로 로그인해서 쓴다(예: 운영에 있는 test0001~test0005).
                      --apply 가 먼저 회원마다 한 번씩만 로그인해 보고(그 세션을 그대로 쓴다), 하나라도 안 되면 아무것도 만들지 않고 종료 코드 2 로 멈춘다.
                      "아이디가 이미 있으면 멈춘다"는 점검은 건너뛰고, 대신 그 묶음의 제목이 이 회원들의 글로 이미 있으면 멈춘다(두 번 실행해도 중복되지 않는다).
@@ -514,6 +515,15 @@ def cleanup(base, prefix, password, keep_accounts, posts):
             print(f"  {lid}: 탈퇴")
 
 
+def recovery_hint(set_name, existing):
+    """--apply 가 도중에 멈췄을 때 지우는 방법. 고른 묶음(set_name)과 계정 방식(existing)에 맞춘다(PR #766 Codex).
+    기존 계정이면 회원을 남기고 같은 명령으로 다시 하고, 새 회원이면(원래 묶음만) 탈퇴까지 하고 다른 아이디로 다시 한다."""
+    if existing:
+        return (f"--cleanup --set {set_name} --keep-accounts 를 같은 --ids·비밀번호 옵션으로 실행해 이 묶음의 글만 지운 뒤 "
+                "같은 명령으로 다시 실행해 주세요(회원은 남겨요).")
+    return "--cleanup 으로 지운 뒤(회원도 탈퇴) 다른 --prefix 나 --ids 로 다시 실행해 주세요."
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="시연용 커뮤니티 글 준비 (12/21 QA 5번). 기본은 미리 보기.")
     ap.add_argument("--base-url", required=True, help="서버 주소, 예: http://localhost:8080")
@@ -544,6 +554,11 @@ def main(argv=None):
     popular_posts = DEMO_POSTS + posts if a.set_name == "more" else None
     if a.existing and not a.ids:
         print("[멈춤] --existing 은 기존 계정의 아이디를 --ids 로 같이 줘야 해요.", file=sys.stderr)
+        return 2
+    if a.set_name == "more" and not a.cleanup and not a.existing:
+        # 추가 묶음은 원래 12개를 쓴 회원 위에 얹는 글이다. 새 회원으로 쓰면 실패 때 정리할 길이 꼬인다
+        # (추가 묶음 정리는 회원을 남기고, 원래 묶음 정리는 이 글을 찾지 않는다. PR #766 Codex).
+        print("[멈춤] 추가 묶음(--set more)은 기존 계정으로만 써요. --existing 과 --ids 를 같이 주세요.", file=sys.stderr)
         return 2
     if a.cleanup and a.set_name == "more" and not a.keep_accounts:
         print("[멈춤] 추가 묶음만 지울 때는 --keep-accounts 를 같이 주세요(회원을 탈퇴시키면 원래 12개 글의 글쓴이도 사라져요).", file=sys.stderr)
@@ -596,9 +611,7 @@ def main(argv=None):
     try:
         apply(a.base_url, a.prefix, password, posts, existing_clients)
     except (ApiError, Fail) as e:
-        hint = ("--cleanup --set more --keep-accounts 로 이 묶음의 글을 지운 뒤 다시 실행해 주세요." if a.existing
-                else "--cleanup 으로 지운 뒤 다른 --prefix 나 --ids 로 다시 실행해 주세요.")
-        print(f"[오류] {e}. 여기까지 반영됐어요. {hint}", file=sys.stderr)
+        print(f"[오류] {e}. 여기까지 반영됐어요. {recovery_hint(a.set_name, a.existing)}", file=sys.stderr)
         return 1
     print("끝났어요.")
     return 0
