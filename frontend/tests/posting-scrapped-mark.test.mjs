@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+
+// 12/21 QA 8번: 관심 공고로 저장해도 원래 공고에 저장 표시가 남지 않았다(상세 버튼은 방금 저장한 화면에서만 "관심 공고 ✓", 목록 카드는 표시 없음).
+// 서버가 목록·상세에 scrapped 를 주고, 화면은 그 값으로 표시한다. api·mock 파일은 http 를 끌어와 시험에서 바로 읽지 못해 글자로 확인한다.
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+
+test('공고 응답의 scrapped 는 서버가 true 를 줄 때만 true 다', () => {
+  assert.match(read('../src/api/postings.ts'), /scrapped: item\.scrapped === true,/)
+  const types = read('../src/types/posting.ts')
+  assert.match(types, /scrapped\?: boolean \| null/)
+  assert.match(types, /\n {2}scrapped: boolean\n/)
+})
+
+test('상세의 저장 버튼은 이미 저장한 공고·방금 저장·이미 있음(409) 모두 "관심 공고 ✓"다', () => {
+  const form = read('../src/features/posting/composables/useScrapForm.ts')
+  assert.match(
+    form,
+    /const isSaved = computed\(\(\) => posting\.value\?\.scrapped === true \|\| result\.value !== null\)/,
+  )
+  assert.match(form, /return \{[^}]*\bisSaved\b[^}]*\}/)
+  const view = read('../src/views/job/PostingDetailView.vue')
+  assert.match(view, /:is-saved="scrap\.isSaved\.value"/)
+  assert.doesNotMatch(view, /:is-saved="scrap\.result\.value === 'saved'"/)
+})
+
+test('목록 카드는 내가 저장한 공고에 "관심 공고 ✓" 칩을 붙인다', () => {
+  const card = read('../src/components/posting/PostingCard.vue')
+  assert.match(
+    card,
+    /<BaseChip v-if="posting\.scrapped" tone="success" shape="pill">관심 공고 ✓<\/BaseChip>/,
+  )
+})
+
+test('mock 도 지금 보는 회원의 스크랩으로 목록·상세에 scrapped 를 준다', () => {
+  const mock = read('../src/api/mock/postings.js')
+  assert.match(mock, /const viewer = loggedIn \? \(userId \?\? 'mock-user'\) : null/)
+  assert.match(mock, /scrapped: scrappedIds \? scrappedIds\.has\(posting\.id\) : false/)
+  assert.match(mock, /view\(posting, \{ withBody: true, scrappedIds \}\)/)
+  assert.match(mock, /view\(p, \{ withMatch: sort === 'recommended', scrappedIds \}\)/)
+})

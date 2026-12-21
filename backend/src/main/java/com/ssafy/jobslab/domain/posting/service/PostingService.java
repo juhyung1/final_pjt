@@ -92,9 +92,12 @@ public class PostingService {
 		}
 	}
 
-	public PageResponse<PostingItem> search(Long userId, Long jobRoleId, String keyword, List<Long> skillIds,
-			Long competencyId, List<String> requirementType, String career, boolean gapOnly, boolean includeExpired, String sort, int page,
-			int size) {
+	/**
+	 * userId 는 추천순·gapOnly 에 쓰는 회원(로그인 필수일 때만), viewerId 는 관심 공고 표시(scrapped)에 쓰는 지금 보는 회원(비회원 null).
+	 */
+	public PageResponse<PostingItem> search(Long userId, Long viewerId, Long jobRoleId, String keyword,
+			List<Long> skillIds, Long competencyId, List<String> requirementType, String career, boolean gapOnly,
+			boolean includeExpired, String sort, int page, int size) {
 		validate(sort, career, requirementType, skillIds, page, size);
 		LocalDate today = LocalDate.now(clock);
 		SearchCondition condition = new SearchCondition(jobRoleId, blankToNull(keyword),
@@ -102,26 +105,34 @@ public class PostingService {
 				includeExpired, today, sort);
 		long total = mapper.countPostings(condition);
 
+		Set<Long> scrapped = scrappedIds(viewerId);
 		if (SORT_RECOMMENDED.equals(sort)) {
-			return recommended(userId, condition, today, page, size, total);
+			return recommended(userId, condition, today, page, size, total, scrapped);
 		}
 		List<PostingRow> rows = mapper.findPostings(condition, page * size, size);
 		Map<Long, List<RequirementRow>> requirements = requirementsByPosting(ids(rows));
 		List<PostingItem> content = rows.stream()
-				.map(p -> PostingDtos.item(p, expired(p, today), requirements.getOrDefault(p.id(), List.of()), null))
+				.map(p -> PostingDtos.item(p, expired(p, today), requirements.getOrDefault(p.id(), List.of()), null,
+						scrapped.contains(p.id())))
 				.toList();
 		return new PageResponse<>(content, page, size, total);
 	}
 
-	public PostingDetail get(long id) {
+	/** viewerId: 지금 보는 회원(비회원 null). 관심 공고로 저장했으면 scrapped=true. */
+	public PostingDetail get(long id, Long viewerId) {
 		PostingRow posting = mapper.findPosting(id)
 				.orElseThrow(() -> ApiException.notFound("POSTING_NOT_FOUND", "공고를 찾을 수 없어요."));
 		List<RequirementRow> requirements = mapper.findRequirements(List.of(id));
-		return PostingDtos.detail(posting, expired(posting, LocalDate.now(clock)), mapper.findBody(id), requirements);
+		return PostingDtos.detail(posting, expired(posting, LocalDate.now(clock)), mapper.findBody(id), requirements,
+				scrappedIds(viewerId).contains(id));
+	}
+
+	private Set<Long> scrappedIds(Long viewerId) {
+		return viewerId == null ? Set.of() : new HashSet<>(mapper.findScrappedPostingIds(viewerId));
 	}
 
 	private PageResponse<PostingItem> recommended(long userId, SearchCondition condition, LocalDate today, int page,
-			int size, long total) {
+			int size, long total, Set<Long> scrapped) {
 		// 마감 임박순으로 모두 받아 안정 정렬하므로, 앞 기준이 같으면 마감 임박순이 남는다.
 		List<PostingRow> rows = mapper.findPostings(condition, 0, null);
 		Map<Long, List<RequirementRow>> requirements = requirementsByPosting(ids(rows));
@@ -134,7 +145,7 @@ public class PostingService {
 		List<PostingItem> items = new ArrayList<>();
 		for (PostingRow p : rows) {
 			List<RequirementRow> reqs = requirements.getOrDefault(p.id(), List.of());
-			items.add(PostingDtos.item(p, expired(p, today), reqs, matchRate(reqs, evidenced)));
+			items.add(PostingDtos.item(p, expired(p, today), reqs, matchRate(reqs, evidenced), scrapped.contains(p.id())));
 		}
 		Comparator<PostingItem> order = Comparator
 				.comparing((PostingItem i) -> !interest.containsKey(i.jobRoleId()))

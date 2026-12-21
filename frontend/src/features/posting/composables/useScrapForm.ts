@@ -1,4 +1,4 @@
-import { reactive, ref, watch, type Ref } from 'vue'
+import { computed, reactive, ref, watch, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fieldErrorMap, toApiError } from '@/api/http'
 import { createScrap, validateScrap } from '@/api/postings'
@@ -23,6 +23,8 @@ export function useScrapForm(posting: Ref<Posting | null>, postingRouteId: Ref<s
   const requestId = ref<string | null>(null)
   const isSaving = ref(false)
   const result = ref<ScrapResult>(null)
+  // 이미 저장한 공고(서버 scrapped), 방금 저장했거나 이미 있다고(409) 들은 공고는 "관심 공고 ✓"로 보인다.
+  const isSaved = computed(() => posting.value?.scrapped === true || result.value !== null)
 
   watch(postingRouteId, () => {
     isOpen.value = false
@@ -83,5 +85,5 @@ export function useScrapForm(posting: Ref<Posting | null>, postingRouteId: Ref<s
     }
   }
 
-  return { auth, isOpen, form, fieldErrors, error, requestId, isSaving, result, ask, save }
+  return { auth, isOpen, form, fieldErrors, error, requestId, isSaving, result, isSaved, ask, save }
 }

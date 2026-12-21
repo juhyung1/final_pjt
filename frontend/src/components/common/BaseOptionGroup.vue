@@ -5,6 +5,7 @@ import type { Option } from '@/types/common'
 // 라디오 버튼 묶음을 Figma 의 "선택 그룹" 모양(칸 하나 = 선택지 하나)으로 보여 준다.
 // 눈에 보이는 칸은 <span> 이고 실제 입력은 숨긴 <input type="radio"> 라서 키보드·스크린 리더가 그대로 동작한다.
 // clearable 이면 선택된 칸을 다시 누를 때 선택이 풀려 null 이 된다(선택 입력용).
+// 모바일(768 미만)에서는 모든 칸의 높이를 44px 이상으로 맞춰 누르기 쉽게 한다.
 interface Props {
   options: Option<T>[]
   name: string
@@ -46,7 +47,7 @@ const BOX_CLASSES = {
       <span
         :class="
           cn(
-            'flex items-center justify-center rounded-md border border-line bg-surface text-ink-soft transition-colors duration-fast ease-out-soft',
+            'flex items-center justify-center max-md:min-h-11 rounded-md border border-line bg-surface text-ink-soft transition-colors duration-fast ease-out-soft',
             'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600',
             BOX_CLASSES[variant],
           )
