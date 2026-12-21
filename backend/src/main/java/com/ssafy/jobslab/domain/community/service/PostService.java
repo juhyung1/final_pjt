@@ -7,6 +7,7 @@ import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
@@ -277,7 +278,10 @@ public class PostService {
 	/**
 	 * 댓글 삭제. 답글이 달린 원댓글은 "삭제된 댓글"로 자리만 남기고(soft delete), 나머지는 행을 지운다.
 	 * 답글을 지워 삭제된 원댓글에 답글이 하나도 남지 않으면 그 원댓글 행도 지운다. 지우는 행의 신고 기록도 함께 지운다(FK).
+	 * READ_COMMITTED: 글 번호를 찾는 첫 조회가 잠금보다 먼저라, MySQL 기본 REPEATABLE READ 에서는 잠금을 기다리는 동안
+	 * 커밋된 답글을 답글 수 조회가 보지 못한다(원댓글 행을 지우려다 FK 오류가 난다).
 	 */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public void deleteComment(long userId, long id) {
 		CommentLock target = lockOwnComment(userId, id);
 		if (target.parentId() == null) {
@@ -301,7 +305,8 @@ public class PostService {
 		mapper.deleteComment(id);
 	}
 
-	/** 댓글·답글 신고: 글 신고와 같은 사유·메모 규칙, 1인 1회, 내 댓글·삭제된 댓글 불가. 기록만 하고 숨기지 않는다. */
+	/** 댓글·답글 신고: 글 신고와 같은 사유·메모 규칙, 1인 1회, 내 댓글·삭제된 댓글 불가. 기록만 하고 숨기지 않는다. 격리 수준은 deleteComment 와 같은 이유다. */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public ReportResult reportComment(long userId, long commentId, ReportRequest request) {
 		if (!PostDtos.REPORT_REASONS.contains(request.reason())) {
 			throw badRequest("INVALID_REPORT_REASON", "신고 사유는 SPAM·ABUSE·SEXUAL·PRIVACY·OTHER 중 하나로 주세요.");

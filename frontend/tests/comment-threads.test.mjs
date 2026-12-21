@@ -4,6 +4,8 @@ import {
   applyDelete,
   groupThreads,
   insertReply,
+  isBeyondLoaded,
+  mergePage,
   visibleCount,
 } from '../src/features/community/commentThreads.ts'
 
@@ -78,4 +80,22 @@ test('applyDelete: 마지막 묶음이고 더 받을 쪽이 있으면 답글이 
 test('visibleCount: 총 행 수에서 받은 삭제 자리를 뺀다', () => {
   assert.equal(visibleCount(5, [c(1, null, { deleted: true }), c(2)]), 4)
   assert.equal(visibleCount(0, [c(1, null, { deleted: true })]), 0)
+})
+
+test('isBeyondLoaded: 더 받을 쪽이 있을 때 마지막 묶음이나 없는 묶음의 답글만 받은 범위 밖이다', () => {
+  const loaded = [c(1), c(3, 1), c(2)]
+  assert.equal(isBeyondLoaded(loaded, c(9, 2), true), true)
+  assert.equal(isBeyondLoaded(loaded, c(9, 50), true), true)
+  assert.equal(isBeyondLoaded(loaded, c(9, 1), true), false)
+  assert.equal(isBeyondLoaded(loaded, c(9, 2), false), false)
+})
+
+test('mergePage: 앞서 넣은 새 답글은 서버가 보낸 자리로 가고, 사이의 댓글을 건너뛰지 않는다', () => {
+  const reply = c(9, 1)
+  const notYet = mergePage([c(1), c(3, 1)], [c(3, 1), c(4, 1)], [reply])
+  assert.deepEqual(ids(notYet.comments), [1, 3, 4, 9])
+  assert.deepEqual(ids(notYet.ahead), [9])
+  const done = mergePage([c(1), c(3, 1), c(4, 1)], [c(5, 1), reply, c(2)], notYet.ahead)
+  assert.deepEqual(ids(done.comments), [1, 3, 4, 5, 9, 2])
+  assert.deepEqual(done.ahead, [])
 })

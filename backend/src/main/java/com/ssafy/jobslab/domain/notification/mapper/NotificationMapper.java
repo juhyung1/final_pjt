@@ -45,6 +45,9 @@ public interface NotificationMapper {
 	/** 글 작성자 id. */
 	Optional<Long> findPostAuthor(long postId);
 
+	/** 이 회원이 이 익명 글의 글쓴이면 1. 댓글 화면이 숨기는 신원(anonymousPostAuthor)을 알림에서도 숨길 때 쓴다. */
+	int countAnonymousPostAuthor(@Param("postId") long postId, @Param("userId") long userId);
+
 	/** 삭제되지 않은 댓글의 작성자(답글 알림 받는 사람). */
 	Optional<Long> findActiveCommentAuthor(long commentId);
 

@@ -35,6 +35,34 @@ export function insertReply(comments: PostComment[], reply: PostComment): PostCo
   return [...comments.slice(0, at + 1), reply, ...comments.slice(at + 1)]
 }
 
+/**
+ * 새 답글이 아직 안 받은 서버 행보다 뒤에 있는가. 더 받을 쪽이 있을 때, 그 묶음이 받은 목록의 마지막이거나(답글이 뒤에 더 있을 수 있다)
+ * 목록에 없으면 그렇다. 이런 답글은 "받은 개수"(다음 쪽 계산)에 넣으면 안 된다.
+ */
+export function isBeyondLoaded(
+  loaded: PostComment[],
+  reply: PostComment,
+  hasMore: boolean,
+): boolean {
+  if (!hasMore) return false
+  const root = rootIdOf(reply)
+  const last = loaded[loaded.length - 1]
+  return !last || rootIdOf(last) === root || !loaded.some((c) => rootIdOf(c) === root)
+}
+
+/** 받은 쪽을 이어 붙인다. ahead(받은 범위보다 뒤에 있는 새 답글)는 서버가 보내 준 자리로 옮기고, 아직 안 왔으면 묶음 끝에 둔다. */
+export function mergePage(
+  loaded: PostComment[],
+  page: PostComment[],
+  ahead: PostComment[],
+): { comments: PostComment[]; ahead: PostComment[] } {
+  const seen = new Set(loaded.map((c) => c.id))
+  const rows = [...loaded, ...page.filter((c) => !seen.has(c.id))]
+  const got = new Set(rows.map((c) => c.id))
+  const left = ahead.filter((c) => !got.has(c.id))
+  return { comments: left.reduce(insertReply, rows), ahead: left }
+}
+
 /** 삭제된 원댓글 자리(서버 응답과 같은 모양: 본문 없음, 내 것 아님). */
 export function asDeleted(comment: PostComment): PostComment {
   return { ...comment, body: '', mine: false, deleted: true }

@@ -4,7 +4,14 @@ import { createComment, deleteComment, listComments, updateComment } from '@/api
 import { useHighlightNew } from '@/composables/useHighlightNew'
 import type { ApiError } from '@/types/api'
 import type { PostComment } from '@/types/community'
-import { applyDelete, groupThreads, insertReply, visibleCount } from '../commentThreads'
+import {
+  applyDelete,
+  groupThreads,
+  insertReply,
+  isBeyondLoaded,
+  mergePage,
+  visibleCount,
+} from '../commentThreads'
 
 const COMMENT_PAGE = 50
 
@@ -37,10 +44,13 @@ export function useComments(postId: () => string) {
   let commentsVer = 0
   // 목록 응답을 화면에 반영한 횟수. 댓글 등록 중에 목록이 반영됐으면 그 목록에 새 댓글이 이미 들어 있을 수 있다.
   let readsDone = 0
+  // 받은 범위보다 뒤에 있는 내 새 답글의 id. 다음 쪽을 정하는 "받은 개수"에서 빼야 사이의 댓글을 건너뛰지 않는다.
+  let aheadIds = new Set<number>()
+  const loadedRows = () => comments.value.filter((c) => !aheadIds.has(c.id))
   async function loadComments(reset = false) {
     const mySeq = seq
     const myVer = reset ? ++commentsVer : commentsVer
-    const base = reset ? [] : comments.value
+    const base = reset ? [] : loadedRows()
     let reloadFirst = false
     commentsLoading.value = true
     commentsError.value = null
@@ -54,8 +64,10 @@ export function useComments(postId: () => string) {
         reloadFirst = reset
         return
       }
-      const seen = new Set(base.map((c) => c.id))
-      comments.value = [...base, ...data.content.filter((c) => !seen.has(c.id))]
+      const ahead = reset ? [] : comments.value.filter((c) => aheadIds.has(c.id))
+      const merged = mergePage(base, data.content, ahead)
+      comments.value = merged.comments
+      aheadIds = new Set(merged.ahead.map((c) => c.id))
       commentTotal.value = data.totalElements ?? comments.value.length
       readsDone++
     } catch (e) {
@@ -222,6 +234,7 @@ export function useComments(postId: () => string) {
       return
     }
     const mySeq = seq
+    const myReads = readsDone
     replySaving.value = true
     replyError.value = ''
     try {
@@ -230,11 +243,20 @@ export function useComments(postId: () => string) {
       highlight.mark(created.id)
       commentsVer++
       if (!comments.value.some((c) => c.id === created.id)) {
-        comments.value = insertReply(comments.value, created)
-        commentTotal.value += 1
+        if (readsDone !== myReads) {
+          // 기다리는 동안 목록이 반영됐으면 총 개수에 새 답글이 이미 들어 있는지 알 수 없다(새 댓글과 같다).
+          loadComments(true)
+        } else {
+          if (isBeyondLoaded(loadedRows(), created, hasMoreComments.value)) aheadIds.add(created.id)
+          comments.value = insertReply(comments.value, created)
+          commentTotal.value += 1
+        }
       }
-      if (replyBody.value === body) replyBody.value = ''
-      if (replyTo.value?.id === parent.id) replyTo.value = null
+      // 등록을 기다리는 동안 더 쓴 내용이 있거나 다른 댓글로 옮겼으면 칸을 닫지도 비우지도 않는다(수정 칸과 같다).
+      if (replyTo.value?.id === parent.id && replyBody.value === body) {
+        replyBody.value = ''
+        replyTo.value = null
+      }
     } catch (e) {
       if (mySeq !== seq) return
       const err = toApiError(e)

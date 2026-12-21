@@ -218,4 +218,26 @@ class CommunityNotificationFlowTest {
 
         assertThat(received(commenter.id(), NotificationType.COMMENT_REPLIED)).isZero();
     }
+
+    @Test void 익명_글의_글쓴이가_답글을_달면_알림에_누구인지_남지_않는다() {
+        Member author = member(), commenter = member();
+        long postId = posts.create(author.id(), new PostRequest("FREE", null, null, "익명 글", "본문", true)).id();
+        long rootId = posts.addComment(commenter.id(), postId, "원댓글").id();
+
+        posts.addComment(author.id(), postId, "글쓴이 답글", rootId);
+
+        assertThat(received(commenter.id(), NotificationType.COMMENT_REPLIED)).isEqualTo(1);
+        var row = db.queryForMap("SELECT actor_id FROM notification WHERE user_id=? AND type='COMMENT_REPLIED'", commenter.id());
+        assertThat(row.get("actor_id")).isNull();
+    }
+
+    @Test void 익명_글의_글쓴이가_자기_댓글에_답글을_달아도_알림이_없다() {
+        Member author = member();
+        long postId = posts.create(author.id(), new PostRequest("FREE", null, null, "익명 글", "본문", true)).id();
+        long rootId = posts.addComment(author.id(), postId, "글쓴이 댓글").id();
+
+        posts.addComment(author.id(), postId, "글쓴이 답글", rootId);
+
+        assertThat(received(author.id(), NotificationType.COMMENT_REPLIED)).isZero();
+    }
 }
