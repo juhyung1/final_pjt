@@ -9,6 +9,7 @@ import {
 } from '@/api/notifications'
 import { sendSeenWithRetry } from '@/utils/aiSeen'
 import { arrivalToast, findFreshArrival, isAiJobNotification } from '../notificationArrival'
+import { appendArrival, mergeStreamedArrivals, type StreamedArrival } from '../notificationMerge'
 import { openNotificationStream } from '../notificationStream'
 import { createRequestGuard } from '../requestGuard'
 import type { NotificationItem } from '../types/notification'
@@ -31,6 +32,9 @@ let pollTimer: ReturnType<typeof setInterval> | undefined
 let closeStream: (() => void) | undefined
 // SSE 가 안 읽은 수를 알려 줄 때마다 1 씩 늘어난다. 읽음 요청이 도는 사이에 늘었다면 서버가 이미 그 읽음을 센 값이다.
 let countEventSeq = 0
+// 실시간으로 받은 알림의 기록. refresh 가 도는 사이 온 알림을 응답에 합치는 데 쓴다.
+let streamSeq = 0
+let streamLog: StreamedArrival[] = []
 const useMock = import.meta.env.VITE_USE_MOCK === 'true'
 // 새 알림이 도착할 때마다 1 씩 늘어난다. 벨이 이 값을 보고 종을 흔들고 배지를 키웠다 돌린다.
 const arrivalSeq = ref(0)
@@ -52,9 +56,18 @@ async function refresh(announce = false) {
   hasError.value = false
   try {
     const knownIds = new Set(items.value.map((item) => item.id))
+    const startSeq = streamSeq
     const [page, count] = await Promise.all([fetchNotifications(0, PAGE_SIZE), fetchUnreadCount()])
     if (!guard.isCurrent(generation)) return
-    replaceFirstPage(page.content, page.totalElements)
+    // 응답을 기다리는 사이 실시간으로 온 알림은 응답에 없을 수 있어 합쳐서 반영한다.
+    const merged = mergeStreamedArrivals(
+      page.content,
+      page.totalElements,
+      streamLog,
+      startSeq,
+      items.value,
+    )
+    replaceFirstPage(merged.content, merged.total)
     unreadCount.value = count
     // 처음 읽을 때(knownIds 가 비었을 때)는 예전 알림을 새 알림으로 착각하지 않게 알리지 않는다.
     if (announce) {
@@ -87,6 +100,8 @@ function receiveNotification(item: NotificationItem) {
   if (items.value.some((row) => row.id === item.id)) return
   items.value = [item, ...items.value]
   totalElements.value += 1
+  streamSeq += 1
+  streamLog = appendArrival(streamLog, { seq: streamSeq, id: item.id })
   announceArrival(item)
 }
 
@@ -196,6 +211,8 @@ function resetNotifications() {
   totalElements.value = 0
   nextPage = 0
   countEventSeq = 0
+  streamSeq = 0
+  streamLog = []
   hasError.value = false
 }
 

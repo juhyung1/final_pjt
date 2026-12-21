@@ -7,6 +7,7 @@ import type { MentorApplicationForm, MyMentorApplication } from '@/types/mentor'
 import {
   hasErrors,
   hasNewMentorResult,
+  hasNewMentorRoleChange,
   mentorApplyErrorMessage,
   mentorCardMode,
   validateMentorForm,
@@ -60,6 +61,8 @@ export function useMentorApplication() {
   let knownIds = new Set(notifications.value.map((item) => item.id))
   watch(notifications, (list) => {
     const fresh = hasNewMentorResult(list, knownIds)
+    // 승인·회수는 역할이 바뀐 것이라 카드가 쓰는 세션의 role 도 서버 값으로 맞춘다.
+    if (hasNewMentorRoleChange(list, knownIds)) void auth.refreshUser()
     knownIds = new Set(list.map((item) => item.id))
     if (fresh) void load()
   })

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  appendArrival,
+  mergeStreamedArrivals,
+} from '../src/features/notification/notificationMerge.ts'
+
+const n = (id, readAt = null) => ({ id, type: 'COMMENT', readAt })
+
+// 지연된 응답 재현: refresh 시작(startSeq=0) -> SSE 로 id 9 도착(seq 1) -> 옛 쪽 응답(9 없음)
+test('refresh 중 실시간으로 온 알림이 옛 응답에 덮이지 않는다', () => {
+  const log = appendArrival([], { seq: 1, id: 9 })
+  const current = [n(9), n(2), n(1)]
+  const merged = mergeStreamedArrivals([n(2), n(1)], 2, log, 0, current)
+  assert.deepEqual(merged.content.map((x) => x.id), [9, 2, 1])
+  assert.equal(merged.total, 3)
+})
+
+test('응답에 이미 있으면 중복 없이 서버 값을 쓴다', () => {
+  const log = appendArrival([], { seq: 1, id: 9 })
+  const merged = mergeStreamedArrivals([n(9, 'T'), n(2)], 2, log, 0, [n(9), n(2)])
+  assert.deepEqual(merged.content.map((x) => x.id), [9, 2])
+  assert.equal(merged.content[0].readAt, 'T')
+  assert.equal(merged.total, 2)
+})
+
+test('refresh 시작 전에 온 알림은 합치지 않는다', () => {
+  const log = appendArrival([], { seq: 1, id: 9 })
+  const merged = mergeStreamedArrivals([n(2)], 1, log, 1, [n(9), n(2)])
+  assert.deepEqual(merged.content.map((x) => x.id), [2])
+  assert.equal(merged.total, 1)
+})
+
+test('여러 건은 최신이 위로, 그사이 읽음 처리한 값을 쓴다', () => {
+  let log = appendArrival([], { seq: 1, id: 8 })
+  log = appendArrival(log, { seq: 2, id: 9 })
+  const merged = mergeStreamedArrivals([n(1)], 1, log, 0, [n(9), n(8, 'T'), n(1)])
+  assert.deepEqual(merged.content.map((x) => x.id), [9, 8, 1])
+  assert.equal(merged.content[1].readAt, 'T')
+  assert.equal(merged.total, 3)
+})
+
+test('현재 목록에 없는 알림(초기화됨)은 건너뛰고 로그는 50건까지만 남는다', () => {
+  const merged = mergeStreamedArrivals([n(1)], 1, [{ seq: 1, id: 5 }], 0, [n(1)])
+  assert.deepEqual(merged.content.map((x) => x.id), [1])
+  let log = []
+  for (let i = 1; i <= 60; i++) log = appendArrival(log, { seq: i, id: i })
+  assert.equal(log.length, 50)
+  assert.equal(log[0].id, 11)
+})

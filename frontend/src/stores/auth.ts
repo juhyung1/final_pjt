@@ -37,6 +37,16 @@ export const useAuthStore = defineStore('auth', () => {
     return loadPromise
   }
 
+  // 세션 중에 서버가 역할을 바꾼 경우(멘토 승인·회수) 캐시된 ensureLoaded 와 상관없이 다시 읽는다.
+  // 실패하면(네트워크 등) 지금 값을 그대로 둔다.
+  async function refreshUser() {
+    try {
+      await fetchMe()
+    } catch {
+      // 다음 기회에 다시 맞춘다.
+    }
+  }
+
   async function login(loginId: string, password: string) {
     const { data } = await http.post<AuthUser>(
       '/auth/login',
@@ -56,5 +66,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, loaded, isLoggedIn, isAdmin, fetchMe, ensureLoaded, login, logout }
+  return { user, loaded, isLoggedIn, isAdmin, fetchMe, ensureLoaded, refreshUser, login, logout }
 })

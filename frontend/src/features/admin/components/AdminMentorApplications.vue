@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BasePager from '@/components/common/BasePager.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
@@ -130,5 +131,11 @@ const STATUS_TONE = { PENDING: 'notice', APPROVED: 'success', REJECTED: 'danger'
         </template>
       </li>
     </ul>
+    <BasePager
+      v-if="a.totalPages.value > 1"
+      :page="a.page.value"
+      :total-pages="a.totalPages.value"
+      @change="a.movePage"
+    />
   </section>
 </template>

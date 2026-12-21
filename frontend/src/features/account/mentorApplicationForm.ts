@@ -51,6 +51,16 @@ export function mentorApplyErrorMessage(code: string, fallback: string): string 
 
 const MENTOR_RESULT_TYPES = new Set(['MENTOR_APPLICATION_REJECTED', 'MENTOR_ASSIGNED', 'MENTOR_REVOKED'])
 
+const MENTOR_ROLE_TYPES = new Set(['MENTOR_ASSIGNED', 'MENTOR_REVOKED'])
+
+/** 처음 보는 승인·회수 알림이 있으면 로그인한 회원의 역할(role)이 바뀐 것이라 세션 정보를 다시 읽어야 한다. */
+export function hasNewMentorRoleChange(
+  items: readonly { id: number; type: string }[],
+  knownIds: ReadonlySet<number>,
+): boolean {
+  return items.some((item) => MENTOR_ROLE_TYPES.has(item.type) && !knownIds.has(item.id))
+}
+
 /** 알림 목록에 처음 보는 멘토 신청 결과 알림(반려·승인·회수)이 생겼는지. 있으면 카드가 신청 내용을 다시 읽어야 한다. */
 export function hasNewMentorResult(
   items: readonly { id: number; type: string }[],

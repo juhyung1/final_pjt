@@ -6,7 +6,10 @@ import {
   MENTOR_REJECT_REASON_MAX,
 } from '@/api/mentorApplications'
 import { toApiError } from '@/api/http'
+import { lastMentorPage } from '../mentorApplicationPaging'
 import type { AdminMentorApplication, MentorApplicationStatus } from '@/types/mentor'
+
+export const MENTOR_APPLICATION_PAGE_SIZE = 20
 
 export { MENTOR_REJECT_REASON_MAX }
 
@@ -18,6 +21,7 @@ export function useAdminMentorApplications() {
   const status = ref<MentorApplicationStatus>('PENDING')
   const items = ref<AdminMentorApplication[]>([])
   const total = ref(0)
+  const page = ref(0)
   const loading = ref(false)
   const loadFailed = ref(false)
   const busyId = ref<number | null>(null)
@@ -27,6 +31,7 @@ export function useAdminMentorApplications() {
   const failure = ref('')
   let seq = 0
 
+  const totalPages = computed(() => lastMentorPage(total.value, MENTOR_APPLICATION_PAGE_SIZE) + 1)
   const reasonTooLong = computed(() => reason.value.trim().length > MENTOR_REJECT_REASON_MAX)
 
   async function load() {
@@ -34,10 +39,21 @@ export function useAdminMentorApplications() {
     loading.value = true
     loadFailed.value = false
     try {
-      const data = await listMentorApplications(status.value, 0, 50)
+      const data = await listMentorApplications(
+        status.value,
+        page.value,
+        MENTOR_APPLICATION_PAGE_SIZE,
+      )
       if (mySeq !== seq) return
       items.value = data.content
       total.value = data.totalElements
+      // 처리하는 사이 줄어 빈 쪽이 되면 마지막 쪽으로 옮겨 다시 읽는다.
+      const last = lastMentorPage(data.totalElements, MENTOR_APPLICATION_PAGE_SIZE)
+      if (!data.content.length && page.value > last) {
+        page.value = last
+        void load()
+        return
+      }
     } catch {
       if (mySeq !== seq) return
       items.value = []
@@ -50,6 +66,14 @@ export function useAdminMentorApplications() {
   function setStatus(next: MentorApplicationStatus) {
     if (next === status.value) return
     status.value = next
+    page.value = 0
+    cancelReject()
+    void load()
+  }
+
+  function movePage(next: number) {
+    if (next === page.value || next < 0) return
+    page.value = next
     cancelReject()
     void load()
   }
@@ -109,6 +133,8 @@ export function useAdminMentorApplications() {
     status,
     items,
     total,
+    page,
+    totalPages,
     loading,
     loadFailed,
     busyId,
@@ -119,6 +145,7 @@ export function useAdminMentorApplications() {
     failure,
     load,
     setStatus,
+    movePage,
     startReject,
     cancelReject,
     approve,
