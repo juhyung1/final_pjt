@@ -15,6 +15,7 @@ import com.ssafy.jobslab.domain.community.dto.PostDtos;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.ActivityCounts;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.Author;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentLock;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentPage;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentResponse;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRow;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentWrite;
@@ -227,11 +228,11 @@ public class PostService {
 	}
 
 	@Transactional(readOnly = true)
-	public PageResponse<CommentResponse> comments(Long viewerId, long postId, int page, int size) {
+	public CommentPage comments(Long viewerId, long postId, int page, int size) {
 		checkPage(page, size);
 		visibleRow(viewerId, postId);
 		var content = mapper.findComments(postId, page * size, size).stream().map(c -> comment(viewerId, c)).toList();
-		return new PageResponse<>(content, page, size, mapper.countComments(postId));
+		return new CommentPage(content, page, size, mapper.countComments(postId), mapper.countVisibleComments(postId));
 	}
 
 	public CommentResponse addComment(long userId, long postId, String body) {
@@ -240,6 +241,7 @@ public class PostService {
 
 	/**
 	 * 댓글·답글 작성. parentId 가 있으면 답글이다(1단계): 답글에 단 답글은 그 원댓글로 바꿔 저장한다.
+	 * 삭제된 원댓글에 남아 있는 답글에는 계속 답할 수 있다(원댓글이 지워져도 대화는 이어진다).
 	 * 단 댓글이 다른 글의 것이거나 없으면 404 COMMENT_NOT_FOUND, 삭제된 원댓글이면 409 COMMENT_DELETED.
 	 */
 	public CommentResponse addComment(long userId, long postId, String body, Long parentId) {
@@ -306,7 +308,9 @@ public class PostService {
 		}
 		String memo = request.memo() == null || request.memo().isBlank() ? null : request.memo().strip();
 		long postId = mapper.findCommentRef(commentId).orElseThrow(PostService::commentNotFound).postId();
-		lockVisiblePost(userId, postId); // 남의 비공개 글의 댓글이면 404
+		// 남의 비공개 글의 댓글이면 없는 댓글과 같은 오류를 준다(댓글 번호로 비공개 글이 있는지 알아낼 수 없게).
+		userLock.lock(userId); // 잠금 순서 users → post
+		mapper.lockPost(postId).filter(p -> p.visibleTo(userId)).orElseThrow(PostService::commentNotFound);
 		CommentLock comment = mapper.lockComment(commentId).filter(c -> !c.deleted())
 				.orElseThrow(PostService::commentNotFound);
 		if (comment.authorId() == userId) {

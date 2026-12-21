@@ -11,6 +11,7 @@ import type {
   ActivityType,
   BoardType,
   CommentListParams,
+  CommentPage,
   Post,
   PostAuthorInfo,
   PostComment,
@@ -247,8 +248,8 @@ export async function reportPost(
 export async function listComments(
   postId: number | string,
   params: CommentListParams,
-): Promise<PageResponse<PostComment>> {
-  const { data } = await http.get<PageResponse<RawComment>>(`/posts/${postId}/comments`, {
+): Promise<CommentPage<PostComment>> {
+  const { data } = await http.get<CommentPage<RawComment>>(`/posts/${postId}/comments`, {
     params: cleanParams(params),
   })
   return { ...data, content: (data.content ?? []).map(normalizeComment) }

@@ -7,7 +7,6 @@ import {
   isBeyondLoaded,
   loadNextRows,
   placeAhead,
-  visibleCount,
 } from '../src/features/community/commentThreads.ts'
 
 // 서버 응답과 같은 모양의 댓글. parentId 가 있으면 답글.
@@ -78,11 +77,6 @@ test('applyDelete: 마지막 묶음이고 더 받을 쪽이 있으면 답글이 
   assert.equal(applyDelete([c(1), c(2)], c(1), true).needsReload, false)
 })
 
-test('visibleCount: 총 행 수에서 받은 삭제 자리를 뺀다', () => {
-  assert.equal(visibleCount(5, [c(1, null, { deleted: true }), c(2)]), 4)
-  assert.equal(visibleCount(0, [c(1, null, { deleted: true })]), 0)
-})
-
 test('isBeyondLoaded: 더 받을 쪽이 있을 때 마지막 묶음이나 없는 묶음의 답글만 받은 범위 밖이다', () => {
   const loaded = [c(1), c(3, 1), c(2)]
   assert.equal(isBeyondLoaded(loaded, c(9, 2), true), true)
@@ -136,4 +130,10 @@ test('loadNextRows: 남이 앞 댓글을 지워 쪽이 밀려도 건너뛰는 �
     ;({ rows, total } = await loadNextRows(rows, 2, total, s.fetchPage))
   }
   assert.deepEqual(ids(rows), [2, 3, 4, 5, 6])
+})
+
+test('loadNextRows: 보이는 댓글 수는 서버 값을 그대로 넘긴다(안 받은 쪽의 삭제 자리도 빠진 수)', async () => {
+  const fetchPage = async () => ({ content: [c(1), c(2)], totalElements: 5, visibleElements: 4 })
+  const { total, visible } = await loadNextRows([], 2, 0, fetchPage)
+  assert.deepEqual([total, visible], [5, 4])
 })

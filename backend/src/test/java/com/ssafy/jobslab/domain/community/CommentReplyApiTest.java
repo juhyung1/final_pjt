@@ -110,6 +110,9 @@ class CommentReplyApiTest {
         assertThat(first.get("body").asText()).isEmpty();
         assertThat(first.get("author").isNull()).isTrue();
         assertThat(first.get("mine").asBoolean()).isFalse();
+        // 쪽 계산용 행 수에는 들고, 다른 쪽을 보고 있어도 보이는 댓글 수에서는 빠진다
+        mvc.perform(get("/api/posts/{id}/comments?page=1&size=1", postId)).andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.visibleElements").value(1));
         // 글의 댓글 수에서 빠지고, 수정·다시 삭제·답글은 막힌다
         mvc.perform(get("/api/posts/{id}", postId)).andExpect(jsonPath("$.commentCount").value(1));
         mvc.perform(act(patch("/api/comments/{id}", root)).contentType(MediaType.APPLICATION_JSON).content("{\"body\":\"되살리기\"}"))
@@ -148,6 +151,13 @@ class CommentReplyApiTest {
         // 답글이 남은 원댓글을 지우면 자리만 남고, 그 자리는 신고할 수 없다
         mvc.perform(act(delete("/api/comments/{id}", theirs)).with(user("rep-other"))).andExpect(status().isNoContent());
         report(theirs, "rep-me", "ABUSE").andExpect(status().isNotFound());
+    }
+
+    @Test void 남의_비공개_글의_댓글을_신고하면_없는_댓글과_같은_오류다() throws Exception {
+        long hidden = id(write("rep-other", postId, "비공개 글의 댓글", null));
+        db.update("UPDATE post SET visibility='PRIVATE', author_id=? WHERE id=?", other, postId);
+        report(hidden, "rep-me", "SPAM").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COMMENT_NOT_FOUND"));
+        report(999999L, "rep-me", "SPAM").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COMMENT_NOT_FOUND"));
     }
 
     @Test void 신고된_댓글과_답글이_있는_글을_지워도_신고_기록은_남는다() throws Exception {

@@ -402,7 +402,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=` | - | 200 페이지 |
 | F1314 | POST | `/api/posts` | boardType, jobRoleId?, experimentId?, title, body, anonymous | 201 |
 | F1314 | GET·PATCH·DELETE | `/api/posts/{id}` | - | 200 / 200 / 204 (작성자만 수정·삭제) |
-| F1315 | GET·POST | `/api/posts/{id}/comments` | body, parentId?(답글) | 200 / 201 |
+| F1315 | GET·POST | `/api/posts/{id}/comments` | body, parentId?(답글) | 200 `visibleElements`(삭제된 자리를 뺀 댓글 수) 추가 / 201 |
 | F1315 | PATCH·DELETE | `/api/comments/{id}` | body | 200 / 204 |
 | F1315 | POST | `/api/comments/{id}/report` | reason, memo? | 201 `{reported}` 댓글·답글 신고, 회원 |
 | F1314 | GET | `/api/posts/popular` | - | 200 배열(최대 3개, 목록 행과 같은 모양) 인기글, 공개 |

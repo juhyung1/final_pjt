@@ -50,7 +50,7 @@ export function isBeyondLoaded(
   return !last || rootIdOf(last) === root || !loaded.some((c) => rootIdOf(c) === root)
 }
 
-type CommentPage = { content: PostComment[]; totalElements?: number }
+type CommentPage = { content: PostComment[]; totalElements?: number; visibleElements?: number }
 
 /**
  * 받은 행(loaded) 다음 쪽을 받아 이어 붙일 행을 돌려준다. 그 사이 남이 앞쪽에 답글을 달거나 댓글을 지우면 서버의 쪽 위치가 밀려
@@ -61,9 +61,10 @@ export async function loadNextRows(
   size: number,
   knownTotal: number,
   fetchPage: (page: number) => Promise<CommentPage>,
-): Promise<{ rows: PostComment[]; total: number | undefined }> {
+): Promise<{ rows: PostComment[]; total: number | undefined; visible: number | undefined }> {
   const page = Math.floor(loaded.length / size)
   const next = await fetchPage(page)
+  const counts = { total: next.totalElements, visible: next.visibleElements }
   const overlap = loaded.slice(page * size)
   const seen = new Set(loaded.map((c) => c.id))
   const fresh = next.content.slice(overlap.length)
@@ -72,11 +73,11 @@ export async function loadNextRows(
     overlap.some((c, i) => c.id !== next.content[i]?.id) ||
     fresh.some((c) => seen.has(c.id)) ||
     (fresh.length === 0 && loaded.length < (next.totalElements ?? 0))
-  if (page === 0) return { rows: next.content, total: next.totalElements }
-  if (!shifted) return { rows: [...loaded, ...fresh], total: next.totalElements }
+  if (page === 0) return { rows: next.content, ...counts }
+  if (!shifted) return { rows: [...loaded, ...fresh], ...counts }
   const front = await Promise.all(Array.from({ length: page }, (_, i) => fetchPage(i)))
   const rows = new Map([...front, next].flatMap((p) => p.content).map((c) => [c.id, c]))
-  return { rows: [...rows.values()], total: next.totalElements }
+  return { rows: [...rows.values()], ...counts }
 }
 
 /** 받은 행에 ahead(받은 범위보다 뒤에 있는 새 답글)를 다시 얹는다. 서버가 이미 보내 준 것은 그 자리를 쓰고, 아직 안 왔으면 묶음 끝에 둔다. */
@@ -142,9 +143,4 @@ export function applyDelete(
     }
   }
   return { comments: rest, removedRows: 1, needsReload: false }
-}
-
-/** 화면에 보이는 댓글 수: 서버 총 행 수에서 지금 받은 "삭제된 댓글" 자리를 뺀다(글 목록의 댓글 수와 같은 기준). */
-export function visibleCount(total: number, comments: PostComment[]): number {
-  return Math.max(0, total - comments.filter((c) => c.deleted).length)
 }

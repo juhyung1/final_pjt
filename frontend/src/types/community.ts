@@ -1,4 +1,5 @@
 // 게시판·댓글(F1314·F1315, W3-02) 타입. 근거: PostDtos.java(PostRequest·CommentRequest·Author·PostItem·PostDetail·CommentResponse), API 명세 v1.3 2.10절.
+import type { PageResponse } from './api'
 
 /** 게시판 종류. 서버 post.board_type 의 값 목록이다(PostDtos.BOARD_TYPES). */
 export type BoardType = 'REVIEW' | 'MENTOR_QA' | 'FREE' | 'TEAM_RECRUIT'
@@ -137,6 +138,11 @@ export interface PostListParams {
 export interface CommentListParams {
   page?: number
   size?: number
+}
+
+/** GET /posts/{id}/comments 응답. totalElements 는 삭제된 댓글 자리까지 센 행 수, visibleElements 는 그 자리를 뺀 댓글 수. */
+export interface CommentPage<T> extends PageResponse<T> {
+  visibleElements: number
 }
 
 /** 글 쓰기 화면의 입력값. 선택칸 값이라 직무·실험 번호는 문자열(없으면 빈 문자열)이다. */

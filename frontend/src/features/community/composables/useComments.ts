@@ -11,7 +11,6 @@ import {
   isBeyondLoaded,
   loadNextRows,
   placeAhead,
-  visibleCount,
 } from '../commentThreads'
 
 const COMMENT_PAGE = 50
@@ -24,12 +23,13 @@ export function useComments(postId: () => string) {
   const highlight = useHighlightNew()
   const comments = ref<PostComment[]>([])
   const commentTotal = ref(0)
+  // 화면에 보이는 댓글 수(삭제된 댓글 자리는 뺀다. 아직 안 받은 쪽의 자리도 서버가 빼서 준다).
+  const shownTotal = ref(0)
   const commentsLoading = ref(false)
   const commentsError = ref<ApiError | null>(null)
   const hasMoreComments = computed(() => comments.value.length < commentTotal.value)
-  // 원댓글 아래 답글 묶음(commentThreads.ts). 총 개수는 "삭제된 댓글" 자리까지 센 서버 행 수라, 보이는 수는 그 자리를 뺀다.
+  // 원댓글 아래 답글 묶음(commentThreads.ts). 총 개수(commentTotal)는 "삭제된 댓글" 자리까지 센 서버 행 수다.
   const threads = computed(() => groupThreads(comments.value))
-  const shownTotal = computed(() => visibleCount(commentTotal.value, comments.value))
 
   // 화면을 떠난 뒤 도착한 응답이 상태를 바꾸지 않게 한다.
   let seq = 0
@@ -56,8 +56,11 @@ export function useComments(postId: () => string) {
     commentsLoading.value = true
     commentsError.value = null
     try {
-      const { rows, total } = await loadNextRows(base, COMMENT_PAGE, commentTotal.value, (page) =>
-        listComments(postId(), { page, size: COMMENT_PAGE }),
+      const { rows, total, visible } = await loadNextRows(
+        base,
+        COMMENT_PAGE,
+        commentTotal.value,
+        (page) => listComments(postId(), { page, size: COMMENT_PAGE }),
       )
       if (mySeq !== seq) return
       if (myVer !== commentsVer) {
@@ -69,6 +72,7 @@ export function useComments(postId: () => string) {
       comments.value = merged.comments
       aheadIds = new Set(merged.ahead.map((c) => c.id))
       commentTotal.value = total ?? comments.value.length
+      shownTotal.value = visible ?? comments.value.filter((c) => !c.deleted).length
       readsDone++
     } catch (e) {
       if (mySeq !== seq) return
@@ -114,6 +118,7 @@ export function useComments(postId: () => string) {
         // 오래된 순 목록이라 끝까지 불러왔을 때만 바로 붙인다. 아니면 개수만 늘리고 "더 보기"로 본다.
         if (!hasMoreComments.value) comments.value = [...comments.value, created]
         commentTotal.value += 1
+        shownTotal.value += 1
       }
       // 등록을 기다리는 동안 더 쓴 내용은 지우지 않는다. 보낸 글과 같을 때만 비운다.
       if (newComment.value === body) newComment.value = ''
@@ -192,14 +197,16 @@ export function useComments(postId: () => string) {
       }
       comments.value = outcome.comments
       commentTotal.value = Math.max(0, commentTotal.value - outcome.removedRows)
+      shownTotal.value = Math.max(0, shownTotal.value - 1)
     } catch (e) {
       if (mySeq !== seq) return
       const err = toApiError(e)
-      // 이미 지워졌으면 목록에서만 빼고 닫는다.
+      // 이미 지워졌으면 목록에서 빼고 닫은 뒤, 개수는 서버 기준으로 다시 받는다.
       if (err.status === 404) {
         commentsVer++
         comments.value = comments.value.filter((c) => c.id !== target.id)
         removeOpen.value = false
+        loadComments(true)
       } else {
         removeError.value = err.message
       }
@@ -250,6 +257,7 @@ export function useComments(postId: () => string) {
           if (isBeyondLoaded(loadedRows(), created, hasMoreComments.value)) aheadIds.add(created.id)
           comments.value = insertReply(comments.value, created)
           commentTotal.value += 1
+          shownTotal.value += 1
         }
       }
       // 등록을 기다리는 동안 더 쓴 내용이 있거나 다른 댓글로 옮겼으면 칸을 닫지도 비우지도 않는다(수정 칸과 같다).

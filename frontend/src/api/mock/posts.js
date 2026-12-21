@@ -438,7 +438,9 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
         .filter((c) => c.postId === postId)
         .sort((a, b) => rootOf(a) - rootOf(b) || a.id - b.id)
         .map((c) => commentView(c, userId))
-      return page(rows, params, 50)
+      const res = page(rows, params, 50)
+      res.data.visibleElements = commentCount(postId)
+      return res
     }
     if (method === 'post') {
       if (!userId) return needLogin()
