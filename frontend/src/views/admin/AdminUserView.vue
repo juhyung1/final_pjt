@@ -26,7 +26,7 @@ const { keywordInput, confirmOpen, loadError } = u
 
     <AdminTabs />
 
-    <AdminMentorApplications />
+    <AdminMentorApplications @approved="u.markMentor" />
 
     <BaseSearchBar
       v-model="keywordInput"

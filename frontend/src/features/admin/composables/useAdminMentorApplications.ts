@@ -17,7 +17,7 @@ export { MENTOR_REJECT_REASON_MAX }
  * A-04 회원 권한 화면의 "멘토 신청" 구역(WT-07). 상태별로 목록을 읽고, 승인하거나 반려 사유를 적어 반려한다.
  * 반려는 확인 창 대신 그 줄 아래에 사유 입력칸을 펼친다. 이미 처리된 신청(다른 운영자가 먼저 처리, 409)이면 목록을 다시 읽는다.
  */
-export function useAdminMentorApplications() {
+export function useAdminMentorApplications(options: { onApproved?: (userId: number) => void } = {}) {
   const status = ref<MentorApplicationStatus>('PENDING')
   const items = ref<AdminMentorApplication[]>([])
   const total = ref(0)
@@ -115,7 +115,10 @@ export function useAdminMentorApplications() {
   const approve = (item: AdminMentorApplication) =>
     run(
       item.id,
-      () => approveMentorApplication(item.id),
+      async () => {
+        await approveMentorApplication(item.id)
+        options.onApproved?.(item.userId) // 승인되면 회원 표의 역할도 맞춘다
+      },
       `‘${item.nickname}’ 님을 멘토로 승인했어요.`,
     )
 

@@ -15,7 +15,8 @@ import {
 } from '../composables/useAdminMentorApplications'
 
 // A-04 회원 권한의 "멘토 신청" 구역(WT-07). 대기 중인 신청을 승인하거나, 사유를 적어(선택) 반려한다.
-const a = useAdminMentorApplications()
+const emit = defineEmits<{ (e: 'approved', userId: number): void }>()
+const a = useAdminMentorApplications({ onApproved: (userId) => emit('approved', userId) })
 
 const STATUS_OPTIONS: Option<MentorApplicationStatus>[] = [
   { value: 'PENDING', label: '대기 중' },
