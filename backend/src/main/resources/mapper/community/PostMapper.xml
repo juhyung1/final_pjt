@@ -172,4 +172,36 @@
     DELETE FROM post_report WHERE post_id = #{postId}
   </delete>
 
+  <!-- 커뮤니티 사이드바 인기글 (12/21 QA): 최근 7일(since 이후) 공개 글 중 좋아요가 있는 글. 고정 여부와 상관없이 좋아요 순이다. -->
+  <select id="findPopularPosts" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$PostRow">
+    SELECT p.id, p.board_type, p.job_role_id, j.name, NULL, p.title, NULL, p.visibility, <include refid="postTail"/>
+    <include refid="postFrom"/>
+    WHERE p.visibility = 'PUBLIC' AND p.created_at &gt;= #{since}
+      AND EXISTS (SELECT 1 FROM post_like l WHERE l.post_id = p.id)
+    ORDER BY (SELECT COUNT(*) FROM post_like l WHERE l.post_id = p.id) DESC, p.view_count DESC, p.created_at DESC, p.id DESC
+    LIMIT #{limit}
+  </select>
+
+  <!-- 내 활동 (12/21 QA): 내가 쓴 글·좋아요한 글·댓글 단 글·스크랩한 글. 남의 비공개 글은 빼고 내 글은 공개 여부와 상관없이 넣는다. -->
+  <sql id="activityWhere">
+    WHERE (p.visibility = 'PUBLIC' OR p.author_id = #{viewerId})
+    <choose>
+      <when test="type == 'WRITTEN'">AND p.author_id = #{viewerId}</when>
+      <when test="type == 'LIKED'">AND EXISTS (SELECT 1 FROM post_like l WHERE l.post_id = p.id AND l.user_id = #{viewerId})</when>
+      <when test="type == 'COMMENTED'">AND EXISTS (SELECT 1 FROM comment c WHERE c.post_id = p.id AND c.author_id = #{viewerId})</when>
+      <otherwise>AND EXISTS (SELECT 1 FROM post_scrap s WHERE s.post_id = p.id AND s.user_id = #{viewerId})</otherwise>
+    </choose>
+  </sql>
+
+  <select id="findActivityPosts" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$PostRow">
+    SELECT p.id, p.board_type, p.job_role_id, j.name, NULL, p.title, NULL, p.visibility, <include refid="postTail"/>
+    <include refid="postFrom"/> <include refid="activityWhere"/>
+    ORDER BY p.created_at DESC, p.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countActivityPosts" resultType="long">
+    SELECT COUNT(*) FROM post p <include refid="activityWhere"/>
+  </select>
+
 </mapper>

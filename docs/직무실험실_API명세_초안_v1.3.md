@@ -402,6 +402,9 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | F1314 | GET·PATCH·DELETE | `/api/posts/{id}` | - | 200 / 200 / 204 (작성자만 수정·삭제) |
 | F1315 | GET·POST | `/api/posts/{id}/comments` | body | 200 / 201 |
 | F1315 | PATCH·DELETE | `/api/comments/{id}` | body | 200 / 204 |
+| F1314 | GET | `/api/posts/popular` | - | 200 배열(최대 3개, 목록 행과 같은 모양) 인기글, 공개 |
+| F1314 | GET | `/api/users/me/post-activity` | - | 200 `{written, liked, commented, scrapped}` 내 활동 수, 회원 |
+| F1314 | GET | `/api/users/me/posts?type=` | type, page, size(1-50) | 200 페이지 내 활동 글, 회원 |
 
 - `boardType=REVIEW`이면 `jobRoleId`가 필수다. 이게 직무별 실험 후기다.
 - 익명 글은 응답에서 작성자 정보를 빼고 보낸다.
@@ -417,6 +420,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 삭제: 댓글도 함께 지운다. 연결된 실험은 남고, 글이 없어지면 실험 삭제(409 `EXPERIMENT_REFERENCED`)가 풀린다.
   - 댓글: 목록은 오래된 순, `size` 기본 50·1~50. body 1~1000자.
   - 상단 고정(12/21 QA): 작성·수정 본문의 `pinned`(선택). `true`는 운영자(ADMIN)만 보낼 수 있고 아니면 403 `PIN_ADMIN_ONLY`. 수정에서 `pinned`를 빼면 고정 상태를 그대로 두고, `false`면 푼다. 목록은 조건(게시판·직무·검색)에 맞는 고정 글을 먼저(나중에 고정한 글이 위) 보여 주고 그다음 최신순이다. 목록·상세 응답에 `pinned`(boolean)가 들어간다. DB는 `post.pinned_at`(마이그레이션 `2026-12-21-post-pinned.sql`).
+  - 사이드바 인기글·내 활동(12/21 QA, [기록](juhyung1/changes/2026-12-21-커뮤니티-사이드바.md)): 인기글(`/api/posts/popular`)은 최근 7일(서울 시각) 안에 쓴 공개 글 중 좋아요를 1개 이상 받은 글을 좋아요 많은 순(같으면 조회수·최신순)으로 3개까지 준다. 좋아요가 없으면 빈 배열, 고정 여부는 보지 않는다. 내 활동 `type`은 `WRITTEN`(내가 쓴 글)·`LIKED`(좋아요한 글)·`COMMENTED`(댓글 단 글)·`SCRAPPED`(스크랩한 글)이고 그 밖이거나 빠지면 400 `INVALID_ACTIVITY_TYPE`. 모든 게시판, 최신 글순, 남의 비공개 글은 빠지고 내 글은 공개 여부와 상관없이 들어간다. 댓글 단 글은 글 수로 센다. 비로그인은 401.
   - `visibility`: 새 글은 `PUBLIC`. `PRIVATE` 글은 공개 프로필(`GET /api/users/{id}`)처럼 목록에서 빠지고, 상세·댓글·수정·삭제는 작성자에게만 되고 남에게는 404 `POST_NOT_FOUND`다. `PRIVATE`로 바꾸는 API는 아직 없다(확인 필요).
 
 ```json

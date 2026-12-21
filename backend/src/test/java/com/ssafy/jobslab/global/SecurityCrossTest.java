@@ -467,6 +467,7 @@ class SecurityCrossTest {
 				"GET /api/scraps", "POST /api/scraps", "PATCH /api/scraps/{scrap}", "DELETE /api/scraps/{scrap}",
 				"GET /api/home", "GET /api/job-roles/1/baseline", "GET /api/competencies",
 				"POST /api/posts", "PATCH /api/posts/{publicPost}", "DELETE /api/posts/{publicPost}",
+				"GET /api/users/me/posts?type=WRITTEN", "GET /api/users/me/post-activity",
 				"POST /api/posts/{publicPost}/comments", "PATCH /api/comments/{comment}", "DELETE /api/comments/{comment}",
 				"GET /api/challenges", "GET /api/challenges/{challenge}", "POST /api/challenges/{challenge}/participation",
 				"DELETE /api/challenges/{challenge}/participation", "POST /api/challenges/{challenge}/certifications",

@@ -243,6 +243,36 @@ function validate(body, userId) {
   }
 }
 
+// 커뮤니티 사이드바(12/21 QA): 서버 PostService.popular·activity 와 같은 규칙
+const POPULAR_DAYS = 7
+const ACTIVITY_TYPES = ['WRITTEN', 'LIKED', 'COMMENTED', 'SCRAPPED']
+const likeCount = (p) => (p.likes ?? []).length
+/** 최근 7일 안에 쓴 글 중 좋아요가 있는 글을 좋아요·조회수·최신순으로 3개 */
+function popularRows(userId) {
+  const since = new Date(Date.now() - POPULAR_DAYS * 86400000).toISOString().slice(0, 19)
+  return posts
+    .filter((p) => p.createdAt >= since && likeCount(p) > 0)
+    .sort(
+      (a, b) =>
+        likeCount(b) - likeCount(a) ||
+        (b.viewCount ?? 0) - (a.viewCount ?? 0) ||
+        b.createdAt.localeCompare(a.createdAt) ||
+        b.id - a.id,
+    )
+    .slice(0, 3)
+    .map((p) => item(p, userId))
+}
+/** 내 활동 종류별 글(최신 글순). 댓글 단 글은 글 하나로 센다 */
+function activityRows(type, userId) {
+  const matches = {
+    WRITTEN: (p) => p.authorId === userId,
+    LIKED: (p) => (p.likes ?? []).includes(userId),
+    COMMENTED: (p) => comments.some((c) => c.postId === p.id && c.authorId === userId),
+    SCRAPPED: (p) => (p.scraps ?? []).includes(userId),
+  }[type]
+  return posts.filter(matches).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
+}
+
 const notAuthor = () => error(403, 'NOT_AUTHOR', '작성자만 고치거나 지울 수 있어요.')
 const postNotFound = () => error(404, 'POST_NOT_FOUND', '게시글을 찾을 수 없어요.')
 
@@ -252,9 +282,36 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
   const commentsMatch = url.match(/^\/posts\/(\d+)\/comments$/)
   const commentMatch = url.match(/^\/comments\/(\d+)$/)
   const engageMatch = url.match(/^\/posts\/(\d+)\/(like|scrap|report)$/)
-  if (!listMatch && !postMatch && !commentsMatch && !commentMatch && !engageMatch) return null
+  const sidebarMatch = ['/posts/popular', '/users/me/posts', '/users/me/post-activity'].includes(
+    url,
+  )
+  if (!listMatch && !postMatch && !commentsMatch && !commentMatch && !engageMatch && !sidebarMatch)
+    return null
   const userId = user?.id ?? null
   const needLogin = () => error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+
+  if (url === '/posts/popular' && method === 'get') return ok(200, popularRows(userId))
+  if (url === '/users/me/post-activity' && method === 'get') {
+    if (!userId) return needLogin()
+    const [written, liked, commented, scrapped] = ACTIVITY_TYPES.map(
+      (type) => activityRows(type, userId).length,
+    )
+    return ok(200, { written, liked, commented, scrapped })
+  }
+  if (url === '/users/me/posts' && method === 'get') {
+    if (!userId) return needLogin()
+    if (!ACTIVITY_TYPES.includes(params.type))
+      return error(
+        400,
+        'INVALID_ACTIVITY_TYPE',
+        'type 은 WRITTEN·LIKED·COMMENTED·SCRAPPED 중 하나로 주세요.',
+      )
+    return page(
+      activityRows(params.type, userId).map((p) => item(p, userId)),
+      params,
+      20,
+    )
+  }
 
   if (listMatch && method === 'get') {
     const boardType = params.boardType || null
