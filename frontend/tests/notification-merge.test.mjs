@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   appendArrival,
+  hasStaleUnreadRows,
   mergeStreamedArrivals,
 } from '../src/features/notification/notificationMerge.ts'
 
@@ -47,4 +48,16 @@ test('현재 목록에 없는 알림(초기화됨)은 건너뛰고 로그는 50�
   for (let i = 1; i <= 60; i++) log = appendArrival(log, { seq: i, id: i })
   assert.equal(log.length, 50)
   assert.equal(log[0].id, 11)
+})
+
+test('다른 탭에서 읽어 count 가 줄면 캐시 목록이 낡았다고 알린다', () => {
+  assert.equal(hasStaleUnreadRows([n(1), n(2)], 1), true)
+  assert.equal(hasStaleUnreadRows([n(1), n(2)], 0), true)
+})
+
+test('count 가 같거나 크면(목록은 일부 쪽뿐) 낡았다고 보지 않는다', () => {
+  assert.equal(hasStaleUnreadRows([n(1), n(2)], 2), false)
+  assert.equal(hasStaleUnreadRows([n(1)], 30), false)
+  assert.equal(hasStaleUnreadRows([n(1, 't'), n(2)], 1), false)
+  assert.equal(hasStaleUnreadRows([], 0), false)
 })

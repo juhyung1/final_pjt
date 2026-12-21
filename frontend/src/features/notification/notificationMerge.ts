@@ -42,3 +42,13 @@ export function mergeStreamedArrivals(
   }
   return { content: [...extra, ...content], total: total + extra.length }
 }
+
+/**
+ * 서버가 알려 준 안 읽은 수(count)보다 캐시한 목록에 안 읽은 행이 더 많으면, 다른 탭·기기에서 읽은 알림이 있는 것이다.
+ * 목록은 일부 쪽만 들고 있어 안 읽은 행 수는 서버 값보다 클 수 없으므로(클 때는 항상 낡은 상태), 오탐 없이 목록을 다시 읽을 때를 알 수 있다.
+ */
+export function hasStaleUnreadRows(items: readonly NotificationItem[], count: number): boolean {
+  let unread = 0
+  for (const item of items) if (!item.readAt) unread += 1
+  return unread > count
+}

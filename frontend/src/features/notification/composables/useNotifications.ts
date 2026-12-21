@@ -9,7 +9,12 @@ import {
 } from '@/api/notifications'
 import { sendSeenWithRetry } from '@/utils/aiSeen'
 import { arrivalToast, findFreshArrival, isAiJobNotification } from '../notificationArrival'
-import { appendArrival, mergeStreamedArrivals, type StreamedArrival } from '../notificationMerge'
+import {
+  appendArrival,
+  hasStaleUnreadRows,
+  mergeStreamedArrivals,
+  type StreamedArrival,
+} from '../notificationMerge'
 import { openNotificationStream } from '../notificationStream'
 import { createRequestGuard } from '../requestGuard'
 import type { NotificationItem } from '../types/notification'
@@ -127,6 +132,7 @@ async function markRead(item: NotificationItem) {
   if (item.readAt) return
   const generation = guard.current()
   const seqBefore = countEventSeq
+  pendingReadRequests += 1
   try {
     const updated = await markNotificationRead(item.id)
     if (!guard.isCurrent(generation)) return
@@ -135,12 +141,15 @@ async function markRead(item: NotificationItem) {
     if (countEventSeq === seqBefore) unreadCount.value = Math.max(0, unreadCount.value - 1)
   } catch {
     // 읽음 처리에 실패해도 이동은 막지 않는다. 다음 새로고침 때 서버 값으로 맞춘다.
+  } finally {
+    pendingReadRequests -= 1
   }
 }
 
 async function markAllRead() {
   const generation = guard.current()
   isMarkingAll.value = true
+  pendingReadRequests += 1
   try {
     await markAllNotificationsRead()
     if (!guard.isCurrent(generation)) return
@@ -150,6 +159,7 @@ async function markAllRead() {
   } catch {
     if (guard.isCurrent(generation)) hasError.value = true
   } finally {
+    pendingReadRequests -= 1
     isMarkingAll.value = false
   }
 }
@@ -164,6 +174,22 @@ async function pollUnread() {
   } catch {
     // 네트워크가 잠깐 끊겨도 벨 숫자를 그대로 둔다.
   }
+}
+
+// 이 화면이 보낸 읽음 요청이 도는 수. 도는 동안 온 count 는 이 요청의 결과라 목록을 다시 읽지 않는다.
+let pendingReadRequests = 0
+let isReconciling = false
+
+/**
+ * 다른 탭·기기에서 읽어 count 가 줄었는데 이 탭의 목록은 여전히 안 읽음으로 남은 경우 목록을 다시 읽는다.
+ * 요청은 한 번에 하나만 보낸다(이벤트가 몰려도 폭주하지 않게).
+ */
+function reconcileAfterCount(count: number) {
+  if (pendingReadRequests > 0 || isReconciling || !hasStaleUnreadRows(items.value, count)) return
+  isReconciling = true
+  void refresh(true).finally(() => {
+    isReconciling = false
+  })
 }
 
 function startPolling() {
@@ -181,6 +207,7 @@ function startPolling() {
           if (!guard.isCurrent(generation)) return
           countEventSeq += 1
           unreadCount.value = count
+          reconcileAfterCount(count)
         },
         // 연결이 등록되기 전에 생긴 알림은 이벤트로 오지 않으므로 처음 열릴 때도 목록을 다시 읽는다.
         onConnected: () => {
@@ -211,6 +238,8 @@ function resetNotifications() {
   totalElements.value = 0
   nextPage = 0
   countEventSeq = 0
+  pendingReadRequests = 0
+  isReconciling = false
   streamSeq = 0
   streamLog = []
   hasError.value = false
