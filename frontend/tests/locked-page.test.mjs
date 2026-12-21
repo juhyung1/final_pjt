@@ -74,7 +74,7 @@ test('로그인 전용(12/21): 가드가 공개가 아닌 화면을 로그인으
   assert.doesNotMatch(layout, /<LockedPage/)
 })
 
-test('공개 화면(meta.public)은 첫 화면·로그인·가입·약관·공유 링크·권한 없음·404 뿐이다', async () => {
+test('공개 화면(meta.public)은 첫 화면·로그인·가입(구글 포함)·약관·공유 링크·권한 없음·404 뿐이다', async () => {
   const { readFileSync } = await import('node:fs')
   const router = readFileSync(new URL('../src/router/index.ts', import.meta.url), 'utf8')
   const publicNames = [...router.matchAll(/name: '(\w+)',[^}]*?meta: \{[^}]*public: true/gs)].map(
@@ -82,6 +82,7 @@ test('공개 화면(meta.public)은 첫 화면·로그인·가입·약관·공�
   )
   assert.deepEqual(publicNames.sort(), [
     'Forbidden',
+    'GoogleSignup',
     'Landing',
     'Login',
     'NotFound',

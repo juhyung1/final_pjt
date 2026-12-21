@@ -55,6 +55,8 @@ export function useMyPage() {
   const showWithdrawal = ref(false)
   const password = ref('')
   const withdrawing = ref(false)
+  // 구글 가입 회원(GOOGLE)은 비밀번호 대신 구글 재인증으로 탈퇴한다(useGoogleReauth).
+  const loginType = ref<'PASSWORD' | 'GOOGLE'>('PASSWORD')
 
   // 저장 동작을 감싼다: 이전 안내를 지우고, 성공하면 그 영역 카드에 "저장했어요", 실패하면 서버 문구를 보여 준다.
   async function run(section: 'account' | 'profile' | 'roles', action: () => Promise<unknown>) {
@@ -83,6 +85,7 @@ export function useMyPage() {
         account.nickname = data.nickname
         account.learningStage = data.learningStage
         account.jobRoleIds = data.jobRoleIds
+        loginType.value = data.loginType ?? 'PASSWORD'
         accountLoaded.value = true
       },
       onProfile: (data) => {
@@ -140,16 +143,20 @@ export function useMyPage() {
     return run('roles', () => saveInterestRoles({ jobRoleIds: account.jobRoleIds }))
   }
 
-  async function withdraw() {
+  /** 탈퇴. 실패 코드는 돌려준다(REAUTH_REQUIRED 면 화면이 구글 확인을 다시 받게 한다). */
+  async function withdraw(): Promise<string | null> {
     withdrawing.value = true
     error.value = ''
     try {
-      await withdrawAccount(password.value)
+      await withdrawAccount(loginType.value === 'GOOGLE' ? null : password.value)
       password.value = ''
       auth.user = null
       await router.replace('/login')
+      return null
     } catch (e) {
-      error.value = toApiError(e).message
+      const err = toApiError(e)
+      error.value = err.message
+      return err.code
     } finally {
       withdrawing.value = false
     }
@@ -176,6 +183,7 @@ export function useMyPage() {
     nicknameError,
     showWithdrawal,
     password,
+    loginType,
     withdrawing,
     logout,
     saveAccount,

@@ -2,17 +2,23 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BasePasswordInput from '@/components/common/BasePasswordInput.vue'
+import type { GoogleNotice } from '../googleAuthRules'
+import { cn } from '@/utils/cn'
 
 // 회원 탈퇴 확인(Figma S-03 "정말 탈퇴할까요?"): 계정 카드 아래에 펼쳐지는 카드. 비밀번호를 한 번 더 받는다.
+// 구글 가입 회원(loginType GOOGLE, 12/21)은 비밀번호 대신 "구글로 다시 확인"을 거쳐야 탈퇴하기가 켜진다(5분 안, 한 번).
 // Figma 는 "탈퇴하기"도 파랑 버튼이다. 처리 중에는 닫을 수 없다.
 interface Props {
   withdrawing: boolean
   error: string
+  loginType?: 'PASSWORD' | 'GOOGLE'
+  isReauthed?: boolean
+  notice?: GoogleNotice | null
 }
 
-defineProps<Props>()
+const { loginType = 'PASSWORD', isReauthed = false, notice = null } = defineProps<Props>()
 const password = defineModel<string>('password', { required: true })
-defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void }>()
+defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void; (e: 'reauth'): void }>()
 </script>
 
 <template>
@@ -24,7 +30,24 @@ defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void }>()
     <p class="text-label text-ink-soft">
       작성한 글·댓글은 남아요. 남기고 싶지 않다면 탈퇴 전에 먼저 지워 주세요.
     </p>
+    <p
+      v-if="notice"
+      :class="cn('text-label', notice.tone === 'error' ? 'text-danger-600' : 'text-ink-soft')"
+      :role="notice.tone === 'error' ? 'alert' : 'status'"
+    >
+      {{ notice.message }}
+    </p>
+    <div v-if="loginType === 'GOOGLE'" class="flex flex-col gap-2">
+      <p class="text-label text-ink-soft">
+        구글로 가입한 계정이라 구글 계정으로 한 번 더 확인해요.
+      </p>
+      <p v-if="error" class="text-label text-danger-600" role="alert">{{ error }}</p>
+      <BaseButton v-if="!isReauthed" variant="secondary" @click="$emit('reauth')">
+        구글로 다시 확인
+      </BaseButton>
+    </div>
     <BasePasswordInput
+      v-else
       v-model="password"
       label="비밀번호 확인"
       autocomplete="current-password"
@@ -42,7 +65,14 @@ defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void }>()
       >
         취소
       </BaseButton>
-      <BaseButton type="submit" :loading="withdrawing" loading-text="탈퇴 중…">탈퇴하기</BaseButton>
+      <BaseButton
+        type="submit"
+        :loading="withdrawing"
+        loading-text="탈퇴 중…"
+        :disabled="loginType === 'GOOGLE' && !isReauthed"
+      >
+        탈퇴하기
+      </BaseButton>
     </div>
   </BaseCard>
 </template>
