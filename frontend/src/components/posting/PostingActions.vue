@@ -31,7 +31,11 @@ defineEmits<{ (e: 'save'): void; (e: 'cancel'): void }>()
     <BaseButton
       v-if="posting.jobRoleId"
       variant="ghost"
-      :to="{ name: 'JobGap', params: { id: posting.jobRoleId } }"
+      :to="{
+        name: 'JobGap',
+        params: { id: posting.jobRoleId },
+        query: { fromPosting: String(posting.id) },
+      }"
     >
       직무 전체 경험 공백 보기
     </BaseButton>

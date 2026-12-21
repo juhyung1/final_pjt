@@ -78,9 +78,9 @@
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 권한 |
 |---|---|---|---|---|---|
-| F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
+| F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role, onboardingSeen}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
 | F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(멱등, 비로그인도 204, CSRF 필요) |
-| F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role}` / 비회원은 200 + 빈 본문(401 아님, 회의 D-20) | 공개 |
+| F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role, onboardingSeen}` (`onboardingSeen`: 첫 둘러보기를 봤는지, 12/21) / 비회원은 200 + 빈 본문(401 아님, 회의 D-20) | 공개 |
 | F1310 | GET | `/api/auth/csrf` | - | 204 (CSRF 쿠키 발급) | 공개 |
 | F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE`·`NICKNAME_DUPLICATE` | 공개 |
 | F1306 | GET | `/api/users/check-login-id?value=` | - | 200 `{available}` / 400 `INVALID_LOGIN_ID` | 공개 |
@@ -88,6 +88,7 @@
 | F1308 | PATCH | `/api/users/me` | nickname?, learningStage? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` / 409 `NICKNAME_DUPLICATE` | 로그인 |
 | F1309 | DELETE | `/api/users/me` | password | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` | 로그인 |
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 (요청과 같은 5개 필드) / 400 `VALIDATION_FAILED`·`INVALID_EXPLORE_GOAL` | 로그인 |
+| F1308 | PUT | `/api/users/me/onboarding` | - (본문 없음) | 200 `{onboardingSeen: true}` / 401 `UNAUTHORIZED` / 403 CSRF. 첫 둘러보기(온보딩)를 봤다고 계정에 남긴다(`users.onboarding_seen_at`). 멱등: 여러 번 불러도 같고 처음 본 시각은 안 바뀐다 (12/21, [작업 기록](inji0212/changes/2026-12-21-로그인-전용-접근과-온보딩-계정-저장.md)) | 로그인 |
 | F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 (`GET /api/users/me`와 같은 모양) / 400 `INVALID_JOB_ROLES` | 로그인 |
 | F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, activities:[{id, title}]}` (공개 프로필. `me`·`following`은 S-04 버튼용 제안 필드명) / 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) | 로그인 |
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |

@@ -8,6 +8,7 @@ import type {
   ProfilePayload,
   PublicProfile,
   SignupForm,
+  SignupPayload,
   UserAccount,
   UserProfile,
 } from '@/types/user'
@@ -23,7 +24,9 @@ export async function checkLoginId(value: string): Promise<LoginIdCheck> {
 
 /** POST /users — 가입. 409 LOGIN_ID_DUPLICATE 이면 아이디 확인을 다시 하게 한다. */
 export async function signup(form: SignupForm): Promise<void> {
-  await http.post('/users', form, { skipAuthRedirect: true })
+  const { loginId, password, name, nickname, agreeTerms, agreePrivacy } = form
+  const payload: SignupPayload = { loginId, password, name, nickname, agreeTerms, agreePrivacy }
+  await http.post('/users', payload, { skipAuthRedirect: true })
 }
 
 /** GET /users/me */
@@ -65,4 +68,9 @@ export async function withdrawAccount(password: string): Promise<void> {
 export async function getPublicProfile(id: string): Promise<PublicProfile> {
   const { data } = await http.get<PublicProfile>(`/users/${id}`)
   return data
+}
+
+/** PUT /users/me/onboarding — 첫 둘러보기를 봤다고 계정에 남긴다. 여러 번 불러도 같은 결과(멱등). */
+export async function markOnboardingSeen(): Promise<void> {
+  await http.put('/users/me/onboarding')
 }

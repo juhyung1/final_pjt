@@ -39,12 +39,15 @@ public class AuthController {
 			@Size(min = PasswordRule.MIN, max = PasswordRule.MAX, message = PasswordRule.MESSAGE)
 			@Pattern(regexp = PasswordRule.PATTERN, message = PasswordRule.MESSAGE) String password,
 			@NotBlank @Size(max = 50) String name,
-			@NotBlank @Size(max = 50) String nickname) { }
+			@NotBlank @Size(max = 50) String nickname,
+			Boolean agreeTerms, Boolean agreePrivacy) { }
 	public record UserResponse(long id, String loginId, String nickname, String role) implements java.io.Serializable, java.security.Principal {
 		@Override
 		@com.fasterxml.jackson.annotation.JsonIgnore
 		public String getName() { return loginId; }
 	}
+	/** 로그인·세션 확인 응답. UserResponse 에 "온보딩을 봤는지"를 더한 것(계정에 저장, users.onboarding_seen_at). */
+	public record MeResponse(long id, String loginId, String nickname, String role, boolean onboardingSeen) { }
 	public record Availability(boolean available) { }
 
 	@GetMapping("/api/users/check-login-id")
@@ -59,7 +62,7 @@ public class AuthController {
 	}
 
 	@PostMapping("/api/auth/login")
-	public UserResponse login(@Valid @RequestBody Credentials input, HttpServletRequest request, HttpServletResponse response) {
+	public MeResponse login(@Valid @RequestBody Credentials input, HttpServletRequest request, HttpServletResponse response) {
 		UserResponse user = accounts.authenticate(input);
 		Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(user, null,
 				List.of(new SimpleGrantedAuthority("ROLE_" + user.role())));
@@ -69,15 +72,15 @@ public class AuthController {
 		SecurityContextHolder.setContext(context);
 		contexts.saveContext(context, request, response);
 		CookieCsrfTokenRepository.withHttpOnlyFalse().saveToken(null, request, response);
-		return user;
+		return accounts.withOnboarding(user);
 	}
 
 	@GetMapping("/api/auth/me")
-	public UserResponse me(Authentication authentication) {
+	public MeResponse me(Authentication authentication) {
 		// 비회원은 오류가 아니라 "로그인 안 함"이므로 200 + 빈 본문을 준다(콘솔 401 오류 방지, 회의 D-20)
 		if (authentication == null || !(authentication.getPrincipal() instanceof UserResponse user)) {
 			return null;
 		}
-		return user;
+		return accounts.withOnboarding(user);
 	}
 }

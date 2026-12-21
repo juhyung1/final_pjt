@@ -7,8 +7,20 @@ import {
   validateSignup,
 } from '../src/features/account/accountRules.ts'
 
+// 비밀번호만 바꿔 보는 가입 입력(확인 칸은 같은 값, 약관은 동의).
 const signup = (password) =>
-  validateSignup({ loginId: 'minji', password, name: 'n', nickname: 'n' })
+  validateSignup({ ...FILLED, loginId: 'minji', password, passwordConfirm: password })
+
+// 모든 칸이 올바른 가입 입력. 각 테스트는 여기서 한 칸씩 바꾼다.
+const FILLED = {
+  loginId: 'a',
+  password: 'Abcdef1!',
+  passwordConfirm: 'Abcdef1!',
+  name: 'n',
+  nickname: 'n',
+  agreeTerms: true,
+  agreePrivacy: true,
+}
 
 test('validateLogin: 아이디·비밀번호가 비면 칸별 문구', () => {
   assert.deepEqual(validateLogin({ loginId: ' ', password: '' }), {
@@ -25,7 +37,7 @@ test('validateLogin: 가입 규칙을 걸지 않는다(규칙 전에 가입한 �
 })
 
 test('validateSignup: 이름·닉네임 필수', () => {
-  const errors = validateSignup({ loginId: 'minji', password: 'Abcdef1!', name: '', nickname: ' ' })
+  const errors = validateSignup({ ...FILLED, loginId: 'minji', name: '', nickname: ' ' })
   assert.equal(errors.name, '이름을 입력해 주세요.')
   assert.equal(errors.nickname, '닉네임을 입력해 주세요.')
   assert.equal(errors.loginId, undefined)
@@ -86,12 +98,30 @@ test('validateSignup: 특수문자 32개는 모두 쓸 수 있다', () => {
 
 test('validateSignup: 길이 상한(아이디 50)', () => {
   const errors = validateSignup({
+    ...FILLED,
     loginId: 'a'.repeat(51),
     password: 'Abcdef1!',
-    name: 'n',
-    nickname: 'n',
+    passwordConfirm: 'Abcdef1!',
   })
   assert.equal(errors.loginId, '아이디는 50자까지 쓸 수 있어요.')
+  assert.deepEqual(validateSignup(FILLED), {})
+})
+
+test('validateSignup: 비밀번호 확인이 비거나 다르면 확인 칸 오류', () => {
+  assert.equal(
+    validateSignup({ ...FILLED, passwordConfirm: '' }).passwordConfirm,
+    '비밀번호를 한 번 더 입력해 주세요.',
+  )
+  assert.equal(
+    validateSignup({ ...FILLED, passwordConfirm: 'Abcdef1@' }).passwordConfirm,
+    '비밀번호가 서로 달라요.',
+  )
+})
+
+test('validateSignup: 필수 약관 2개에 동의하지 않으면 항목별 오류', () => {
+  const errors = validateSignup({ ...FILLED, agreeTerms: false, agreePrivacy: false })
+  assert.equal(errors.agreeTerms, '이용약관에 동의해 주세요.')
+  assert.equal(errors.agreePrivacy, '개인정보 수집·이용에 동의해 주세요.')
 })
 
 test('passwordChecks: 항목은 4개이고 서버 규칙 순서·문구 그대로', () => {

@@ -57,7 +57,7 @@ watch(open, (isOpen) => {
   <BaseModal
     v-model="open"
     :title="schedule ? '일정 수정' : '일정 추가'"
-    :close-on-backdrop="!saving"
+    :busy="saving"
   >
     <form
       id="schedule-form"

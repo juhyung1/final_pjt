@@ -326,6 +326,15 @@
     transform: scale(1.9);
   }
 }
+@keyframes scroll-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
 @keyframes draw {
   from {
     stroke-dashoffset: 1;
@@ -390,6 +399,9 @@
 }
 @utility animate-badge-pulse {
   animation: badge-pulse 900ms var(--ease-out-soft) forwards;
+}
+@utility animate-scroll-hint {
+  animation: scroll-hint 1.2s ease-in-out infinite;
 }
 @utility animate-bell-nudge {
   transform-origin: top center;

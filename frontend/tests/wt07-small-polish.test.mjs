@@ -1,37 +1,34 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { MENUS, isMenuActive } from '../src/components/layout/navMenus.ts'
+import { MENUS, isChildActive, isMenuActive } from '../src/components/layout/navMenus.ts'
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 
-test('상단 메뉴의 직무 비교는 직무를 고르는 /jobs 로 간다(파라미터 없는 /jobs/compare 는 빈 상태)', () => {
-  const m = MENUS.find((x) => x.label === '직무 비교')
-  assert.equal(m.to, '/jobs')
-  assert.deepEqual(m.match, ['/jobs/compare'])
+// 12/21 상단바 개편(사용자 결정)으로 직무 비교는 상단 메뉴에서 직무 분석의 세부 메뉴로 옮겼다.
+// 그 전 QA 결정(직무 비교 메뉴 → /jobs, /jobs 에서는 직무 비교만 강조)은 대체됐다. 비교는 여전히 직무를 고르는 목록(/jobs)으로 보낸다.
+test('직무 비교는 직무 분석의 세부 메뉴이고 직무를 고르는 /jobs 로 간다(파라미터 없는 /jobs/compare 는 빈 상태)', () => {
+  assert.equal(MENUS.find((x) => x.label === '직무 비교'), undefined)
+  const analysis = MENUS.find((x) => x.label === '직무 분석')
+  const compare = analysis.children.find((c) => c.title === '직무 비교')
+  assert.equal(compare.to, '/jobs')
+  assert.equal(compare.activePath, '/jobs/compare')
 })
 
-// 12/21 QA: 직무 비교 메뉴를 누르면 도착하는 /jobs 에서 직무 분석이 강조됐다. 목록 자체는 직무 비교로 옮긴다.
-test('직무 비교 메뉴를 눌러 도착한 직무 목록(/jobs)에서는 직무 비교만 강조된다', () => {
-  const compare = MENUS.find((x) => x.label === '직무 비교')
-  const analysis = MENUS.find((x) => x.label === '직무 분석')
-  for (const path of ['/jobs', '/jobs/']) {
-    assert.equal(isMenuActive(compare, path), true, path)
-    assert.equal(isMenuActive(analysis, path), false, path)
+test('직무 목록·직무 비교·직무 상세·격차 화면은 모두 직무 분석이 강조된다', () => {
+  for (const path of ['/jobs', '/jobs/', '/jobs/compare', '/jobs/3', '/jobs/3/gap', '/analysis', '/cards']) {
+    const active = MENUS.filter((m) => isMenuActive(m, path)).map((m) => m.label)
+    assert.deepEqual(active, ['직무 분석'], path)
   }
-  const active = MENUS.filter((m) => isMenuActive(m, '/jobs')).map((m) => m.label)
-  assert.deepEqual(active, ['직무 비교'])
 })
 
-test('직무 비교 화면에서는 직무 비교만 강조되고 직무 상세·격차는 직무 분석으로 남는다', () => {
-  const compare = MENUS.find((x) => x.label === '직무 비교')
+test('세부 메뉴의 직무 목록은 /jobs 에서, 직무 비교는 비교 화면에서 강조된다', () => {
   const analysis = MENUS.find((x) => x.label === '직무 분석')
-  assert.equal(isMenuActive(compare, '/jobs/compare'), true)
-  assert.equal(isMenuActive(analysis, '/jobs/compare'), false)
-  for (const path of ['/jobs/3', '/jobs/3/gap', '/analysis', '/cards']) {
-    assert.equal(isMenuActive(analysis, path), true, path)
-    assert.equal(isMenuActive(compare, path), false, path)
-  }
+  const list = analysis.children.find((c) => c.title === '직무 목록')
+  const compare = analysis.children.find((c) => c.title === '직무 비교')
+  assert.equal(isChildActive(list, '/jobs', '/jobs'), true)
+  assert.equal(isChildActive(compare, '/jobs', '/jobs'), false)
+  assert.equal(isChildActive(compare, '/jobs/compare', '/jobs/compare?a=1&b=2'), true)
 })
 
 test('체크인 모달 문항 이름은 몰입도·흥미도다', () => {
@@ -59,7 +56,7 @@ test('데스크톱 메뉴는 1100px부터 보이고 그 아래는 햄버거다',
   const header = read('../src/components/layout/AppHeader.vue')
   const mobile = read('../src/components/layout/AppMobileMenu.vue')
   assert.doesNotMatch(header, /\blg:|max-lg:|\bxl:|max-xl:/)
-  assert.match(header, /hidden flex-1 justify-center min-\[1100px\]:flex/)
+  assert.match(header, /hidden flex-1 justify-center (self-stretch )?min-\[1100px\]:flex/)
   assert.match(header, /min-\[1100px\]:hidden/)
   assert.match(header, /max-\[1099px\]:hidden/)
   assert.match(mobile, /min-\[1100px\]:hidden/)

@@ -24,6 +24,11 @@ export type Placement = 'top' | 'bottom'
 /** 저장 키에 버전을 붙여 두면, 안내 내용을 크게 바꿀 때 v2 로 올려서 모두에게 다시 보여 줄 수 있다. */
 export const TOUR_STORAGE_PREFIX = 'fitroute:tour:v1:'
 
+/** 온보딩 다시 보기: 홈으로 가며 이 쿼리를 붙이면 본 여부와 상관없이 홈 안내를 연다(useCoachTour 가 열고 쿼리를 지운다). */
+export const TOUR_REPLAY_QUERY = 'tour'
+export const TOUR_REPLAY_VALUE = 'replay'
+export const TOUR_REPLAY_ROUTE = { name: 'Home', query: { [TOUR_REPLAY_QUERY]: TOUR_REPLAY_VALUE } }
+
 export function tourStorageKey(pageKey: string): string {
   return `${TOUR_STORAGE_PREFIX}${pageKey}`
 }
@@ -46,6 +51,24 @@ export function markTourSeen(storage: WritableStorage | null, pageKey: string): 
   } catch {
     // 저장하지 못하면 이번 방문 동안만 다시 안 뜬다(호출한 쪽이 메모리에도 기록한다).
   }
+}
+
+/** 온보딩(홈 둘러보기)의 브라우저 캐시 키 이름. 계정마다 따로 둬서, 같은 브라우저의 다른 계정이 본 것으로 잘못 읽지 않는다. */
+export function onboardingCacheKey(userId: number): string {
+  return `Home:u${userId}`
+}
+
+/**
+ * 온보딩을 이미 본 것으로 볼지. 기준은 계정(서버의 onboardingSeen)이고, 브라우저 캐시는 저장 요청이 실패했을 때 같은 브라우저에서
+ * 다시 안 뜨게 하는 보조다. 서버가 값을 안 주면(옛 서버, undefined) "모름"이라 자동으로 열지 않는다. force(다시 보기)는 항상 "안 봄"이다.
+ */
+export function isOnboardingSeen(input: {
+  serverSeen: boolean | undefined
+  cachedSeen: boolean
+  force?: boolean
+}): boolean {
+  if (input.force) return false
+  return input.serverSeen !== false || input.cachedSeen
 }
 
 /** 처음 방문한 화면에서만 자동으로 연다. 단계가 없는 화면은 열지 않는다. */

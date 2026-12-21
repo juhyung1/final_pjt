@@ -42,6 +42,8 @@ public class AccountService {
 	}
 
 	public AuthController.UserResponse register(AuthController.Registration input) {
+		// 빠진 값(null)은 동의하지 않은 것으로 본다. boolean 으로 받으면 칸이 빠진 요청이 400 BAD_REQUEST(본문 해석 실패)가 돼 항목별 안내를 못 한다.
+		requireAgreements(Boolean.TRUE.equals(input.agreeTerms()), Boolean.TRUE.equals(input.agreePrivacy()));
 		// BCrypt 한도 안전장치. 가입 규칙(PasswordRule: 공백 뺀 ASCII 20자 이하)을 지키면 생기지 않는다.
 		if (input.password().getBytes(StandardCharsets.UTF_8).length > 72)
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD", "비밀번호는 UTF-8 기준 72바이트 이하여야 해요.");
@@ -57,11 +59,33 @@ public class AccountService {
 		return accounts.find(input.loginId()).user();
 	}
 
+	/**
+	 * 가입 필수 동의(이용약관·개인정보 수집·이용). 화면에서 체크해야 가입 버튼이 동작하지만 서버도 다시 본다.
+	 * 빠진 항목마다 fieldErrors 를 붙여 400 TERMS_NOT_AGREED. 동의 시각은 insert 가 users.*_agreed_at 에 남긴다.
+	 */
+	static void requireAgreements(boolean terms, boolean privacy) {
+		if (terms && privacy) return;
+		List<ErrorResponse.FieldError> errors = new java.util.ArrayList<>();
+		if (!terms) errors.add(new ErrorResponse.FieldError("agreeTerms", "이용약관에 동의해 주세요."));
+		if (!privacy) errors.add(new ErrorResponse.FieldError("agreePrivacy", "개인정보 수집·이용에 동의해 주세요."));
+		throw new ApiException(HttpStatus.BAD_REQUEST, "TERMS_NOT_AGREED", "필수 약관에 동의해 주세요.", errors);
+	}
+
 	public AuthController.UserResponse authenticate(AuthController.Credentials input) {
 		var account = accounts.find(input.loginId());
 		if (account == null || !account.active() || input.password().getBytes(StandardCharsets.UTF_8).length > 72
 				|| !encoder.matches(input.password(), account.passwordHash()))
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "아이디 또는 비밀번호가 올바르지 않아요.");
 		return account.user();
+	}
+
+	/** 세션 사용자에 "온보딩 봤는지"를 더한다. 세션에 든 사용자(UserResponse)는 로그인 때 굳어서, 값은 매번 DB 에서 읽는다. */
+	public AuthController.MeResponse withOnboarding(AuthController.UserResponse user) {
+		return new AuthController.MeResponse(user.id(), user.loginId(), user.nickname(), user.role(),
+				accounts.onboardingSeen(user.id()));
+	}
+
+	public void markOnboardingSeen(long userId) {
+		accounts.markOnboardingSeen(userId);
 	}
 }

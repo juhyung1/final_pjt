@@ -224,7 +224,9 @@ class Setup:
             c = self.client(role)
             c._fetch_csrf()
             r = c.call("POST", "/api/users", {"loginId": self.login_id(role), "password": self.pw,
-                                              "name": f"테스트{nick}", "nickname": f"{self.p}_{nick}"})
+                                              "name": f"테스트{nick}", "nickname": f"{self.p}_{nick}",
+                                              # 가입 필수 약관 동의(12/21, 서버 TERMS_NOT_AGREED)
+                                              "agreeTerms": True, "agreePrivacy": True})
             self.ids[role] = r["id"]
             self.count("회원")
             print(f"  회원 {self.login_id(role)} 가입 (id {r['id']})")
