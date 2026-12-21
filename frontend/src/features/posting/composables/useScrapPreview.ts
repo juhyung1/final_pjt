@@ -1,0 +1,44 @@
+import { ref, watch } from 'vue'
+import { toApiError } from '@/api/http'
+import { listScraps } from '@/api/scraps'
+import { useAuthStore } from '@/stores/auth'
+import type { Scrap } from '@/types/posting'
+
+/** 공고 검색 화면 "내 관심 공고" 블록에 보여 줄 개수(최근 저장 순) */
+export const SCRAP_PREVIEW_COUNT = 5
+
+/**
+ * 공고 검색 화면(S-19) 필터 칸 위 "내 관심 공고" 블록의 상태(12/21 QA).
+ * 회원일 때만 GET /scraps 첫 쪽을 받아 최근 저장한 몇 개와 전체 수를 둔다. 로그아웃하면 비운다.
+ * 화면에 다시 들어올 때마다 새로 받으므로, 상세에서 저장하고 돌아오면 바로 보인다.
+ */
+export function useScrapPreview() {
+  const auth = useAuthStore()
+  const items = ref<Scrap[]>([])
+  const total = ref(0)
+  const isLoading = ref(false)
+  const error = ref('')
+
+  async function load() {
+    if (!auth.isLoggedIn) {
+      items.value = []
+      total.value = 0
+      return
+    }
+    isLoading.value = true
+    error.value = ''
+    try {
+      const page = await listScraps(0)
+      items.value = page.content.slice(0, SCRAP_PREVIEW_COUNT)
+      total.value = page.totalElements
+    } catch (e) {
+      error.value = toApiError(e).message
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  watch(() => auth.isLoggedIn, load, { immediate: true })
+
+  return { items, total, isLoading, error, load }
+}

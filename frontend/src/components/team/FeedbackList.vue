@@ -10,6 +10,7 @@ import { cn } from '@/utils/cn'
 // 피드백 목록 한 줄씩 (S-30 공유 작업 펼침, S-08 팀 공유 카드).
 // items 는 api/teams.ts normalizeFeedback 결과. 지우기는 쓴 사람(mine)만, 채택은 기록 주인(isOwner)만 보인다.
 // 채택 여부는 색만이 아니라 "채택됨" 글자로도 알린다. 팀을 나간 작성자는 닉네임 옆에 "(나간 팀원)" 글자를 붙인다.
+// 피드백 안에는 누르는 곳이 없다: 작성자 닉네임도 공개 프로필 링크 없이 글자만 둔다(12/21 QA "공유된 기록에서 피드백은 클릭 안 되도록").
 // busyId: 지금 처리 중인 피드백 id (그 줄의 버튼만 잠근다)
 interface Props {
   items: Feedback[]
@@ -44,7 +45,7 @@ const rows = computed(() =>
     >
       <div class="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
         <span class="inline-flex min-w-0 items-center gap-1">
-          <PostAuthor :author="item.author" />
+          <PostAuthor :author="item.author" :linked="false" />
           <span v-if="item.authorLeft" class="shrink-0 text-xs">{{ LEFT_MEMBER_LABEL }}</span>
         </span>
         <time :datetime="item.createdAt ?? undefined">{{ formatDateTime(item.createdAt) }}</time>
