@@ -8,6 +8,28 @@ export interface UserAccount {
   role: string
   learningStage: string | null
   jobRoleIds: number[]
+  /** 비밀번호 회원(PASSWORD) 또는 구글 가입 회원(GOOGLE, 비밀번호 없음). 탈퇴 확인 방식을 고른다 */
+  loginType?: 'PASSWORD' | 'GOOGLE'
+}
+
+/** GET /auth/google/pending: 처음 들어온 구글 계정의 이메일·이름(가입 화면 미리 채우기). */
+export interface GooglePending {
+  email: string
+  name: string
+}
+
+/** POST /auth/google/signup 본문. */
+export interface GoogleSignupForm {
+  name: string
+  nickname: string
+  agreeTerms: boolean
+  agreePrivacy: boolean
+}
+
+/** POST /auth/google/signup 응답: 가입한 회원과 돌아갈 화면(서버가 같은 사이트 경로만 남긴다). */
+export interface GoogleSignupResult {
+  user: { id: number; loginId: string; nickname: string; role: string }
+  redirect: string
 }
 
 /** 마이페이지가 입력칸에 쓰는 계정 값. 학습 단계가 서버에서 null 이면 고치기 전까지 null 그대로 두고(보내도 서버가 바꾸지 않는다) 입력칸에는 빈 글자로 보인다. */

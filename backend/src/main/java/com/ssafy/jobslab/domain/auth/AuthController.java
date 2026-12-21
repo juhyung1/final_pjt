@@ -1,7 +1,6 @@
 package com.ssafy.jobslab.domain.auth;
 
 import java.net.URI;
-import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -11,24 +10,18 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
-import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.web.bind.annotation.*;
 
 
 @RestController
 public class AuthController {
 	private final AccountService accounts;
-	private final HttpSessionSecurityContextRepository contexts = new HttpSessionSecurityContextRepository();
+	private final SessionLogin sessionLogin;
 
-	public AuthController(AccountService accounts) {
+	public AuthController(AccountService accounts, SessionLogin sessionLogin) {
 		this.accounts = accounts;
+		this.sessionLogin = sessionLogin;
 	}
 
 	// 로그인은 가입 규칙(PasswordRule)을 쓰지 않는다. 규칙 전에 가입한 회원(21자 이상 등)도 로그인할 수 있어야 한다.
@@ -64,14 +57,7 @@ public class AuthController {
 	@PostMapping("/api/auth/login")
 	public MeResponse login(@Valid @RequestBody Credentials input, HttpServletRequest request, HttpServletResponse response) {
 		UserResponse user = accounts.authenticate(input);
-		Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(user, null,
-				List.of(new SimpleGrantedAuthority("ROLE_" + user.role())));
-		new ChangeSessionIdAuthenticationStrategy().onAuthentication(authentication, request, response);
-		SecurityContext context = SecurityContextHolder.createEmptyContext();
-		context.setAuthentication(authentication);
-		SecurityContextHolder.setContext(context);
-		contexts.saveContext(context, request, response);
-		CookieCsrfTokenRepository.withHttpOnlyFalse().saveToken(null, request, response);
+		sessionLogin.establish(user, request, response);
 		return accounts.withOnboarding(user);
 	}
 
