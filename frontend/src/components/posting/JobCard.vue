@@ -38,10 +38,10 @@ const MAX_CHIPS = 3
   >
     <div class="flex items-start justify-between gap-3">
       <h2 class="min-w-0 font-heading text-title-lg text-ink">{{ job.name }}</h2>
-      <!-- 카드 전체 링크 위에 올려서 따로 눌리게 한다. -->
+      <!-- 카드 전체 링크 위에 올려서 따로 눌리게 한다. 모바일에서 넓어진 누르는 영역(44px)만큼 음수 여백을 줘 제목 줄 높이는 그대로 둔다. -->
       <BaseCheckbox
         v-if="selectable"
-        class="relative z-10 shrink-0 py-0.5"
+        class="relative z-10 shrink-0 py-0.5 max-md:-my-2"
         :model-value="selected"
         :disabled="locked"
         @update:model-value="$emit('toggle')"

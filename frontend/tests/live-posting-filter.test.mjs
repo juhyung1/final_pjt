@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import test from 'node:test'
+import { filterLivePostings, liveFilterOptions } from '../src/features/posting/liveFilter.ts'
+
+// 12/21 QA 10번: 실시간 공공기관 탭을 등록 공고 목록 보기와 같은 짜임(붙는 검색 줄 · 왼쪽 필터 카드 · 결과 머리)으로 바꾼다.
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+const posting = (id, hireTypes, regions) => ({
+  id,
+  title: `공고 ${id}`,
+  institution: '기관',
+  hireTypes,
+  recruitType: '신입',
+  regions,
+  startDate: null,
+  endDate: null,
+  sourceUrl: '',
+})
+const items = [
+  posting(1, ['정규직'], ['서울']),
+  posting(2, ['정규직', '무기계약직'], ['대전', '서울']),
+  posting(3, ['비정규직'], ['대전']),
+  posting(4, ['정규직', '정규직'], []),
+]
+
+test('고를 수 있는 값은 공고 수가 많은 순(같으면 가나다순)이고 한 공고 안의 중복은 한 번만 센다', () => {
+  assert.deepEqual(liveFilterOptions(items, 'hireTypes'), [
+    { value: '정규직', count: 3 },
+    { value: '무기계약직', count: 1 },
+    { value: '비정규직', count: 1 },
+  ])
+  assert.deepEqual(liveFilterOptions(items, 'regions'), [
+    { value: '대전', count: 2 },
+    { value: '서울', count: 2 },
+  ])
+})
+
+test('이미 고른 값이 새 목록에 없으면 0건으로 남아 풀 수 있다', () => {
+  assert.deepEqual(liveFilterOptions(items, 'regions', ['부산', '서울']).at(-1), {
+    value: '부산',
+    count: 0,
+  })
+})
+
+test('한 칸 안은 하나라도 맞으면(OR), 고용 형태와 지역은 둘 다 맞아야(AND) 남는다', () => {
+  const ids = (selection) => filterLivePostings(items, selection).map((p) => p.id)
+  assert.deepEqual(ids({ hireTypes: [], regions: [] }), [1, 2, 3, 4])
+  assert.deepEqual(ids({ hireTypes: ['무기계약직', '비정규직'], regions: [] }), [2, 3])
+  assert.deepEqual(ids({ hireTypes: ['정규직'], regions: ['대전'] }), [2])
+  assert.deepEqual(ids({ hireTypes: [], regions: ['부산'] }), [])
+})
+
+test('고용 형태·지역은 주소 쿼리(hire·region)에 두고, 바꾸지 않은 조건은 이어받는다', () => {
+  const src = read('../src/features/posting/composables/useLivePostings.ts')
+  assert.match(src, /const hireTypes = computed\(\(\) => many\(route\.query\.hire\)\)/)
+  assert.match(src, /const regions = computed\(\(\) => many\(route\.query\.region\)\)/)
+  assert.match(src, /keyword: keyword\.value,\s*hire: hireTypes\.value,\s*region: regions\.value,\s*page: 0,\s*\.\.\.patch,/)
+  // 쪽은 거른 목록으로 나눈다
+  assert.match(src, /Math\.ceil\(filtered\.value\.length \/ LIVE_PAGE_SIZE\)/)
+  assert.match(src, /const resetFilters = \(\) => setQuery\(\{ keyword: '', hire: \[\], region: \[\] \}\)/)
+})
+
+test('실시간 탭은 등록 공고처럼 붙는 검색 줄과 왼쪽 필터 카드(모바일은 접기)를 쓴다', () => {
+  const panel = read('../src/components/posting/LivePostingPanel.vue')
+  assert.match(panel, /<BaseStickyBar>[\s\S]*?<BaseSearchBar[\s\S]*?필터 \(\{\{ filterCount \}\}\)/)
+  assert.match(panel, /<BaseCollapse\s+id="live-filter"\s+:open="showFilters"\s+:class="cn\('shrink-0 lg:w-75', !showFilters && 'max-lg:-mb-6'\)"/)
+  assert.match(panel, /<LiveFilterPanel/)
+  assert.equal(existsSync(new URL('../src/components/posting/LiveSearchPanel.vue', import.meta.url)), false)
+  const filter = read('../src/components/posting/LiveFilterPanel.vue')
+  assert.match(filter, /class="w-full shrink-0 self-start lg:w-75"/)
+  assert.match(filter, /v-for="word in LIVE_KEYWORDS"/)
+  assert.match(filter, /:label="`\$\{option\.value\} \(\$\{option\.count\}\)`"/)
+})

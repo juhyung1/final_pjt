@@ -130,8 +130,11 @@ export function leaveTeamMessage(memberCount: number): string {
   return '나가면 내가 공유한 기록은 모두 공유가 꺼져요. 내가 쓴 피드백은 팀에 남아요. 다만 그 사이 다른 팀원이 모두 나가 내가 마지막이 되면 팀과 피드백(채택한 것 포함)이 함께 지워져요.'
 }
 
-/** 팀 나가기를 마친 뒤 알림 문구. */
-export const TEAM_LEFT_NOTICE = '팀에서 나갔어요. 새 팀을 만들거나 초대 코드로 합류할 수 있어요.'
+/** 팀 나가기를 마친 뒤 토스트로 띄우는 문구. */
+export const TEAM_LEFT_TOAST = {
+  title: '팀에서 나갔어요',
+  description: '새 팀을 만들거나 초대 코드로 합류할 수 있어요.',
+} as const
 
 /** 경험 상세 "팀 공유" 안내 문구. 팀원이 나 혼자면 팀원을 향해 말하지 않는다. */
 export function teamShareHint(teamName: string, memberCount: number, shared: boolean): string {

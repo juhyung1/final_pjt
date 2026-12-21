@@ -1,4 +1,4 @@
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
@@ -40,6 +40,14 @@ export function useMyPage() {
   // 마지막으로 저장에 성공한 영역. 그 카드에만 "저장했어요"가 보인다.
   const savedSection = ref<'account' | 'profile' | 'roles' | ''>('')
   const error = ref('')
+  // 닉네임 중복(409 NICKNAME_DUPLICATE)은 페이지 위 문구가 아니라 닉네임 칸 아래에 보인다. 닉네임을 고치면 지운다.
+  const nicknameError = ref('')
+  watch(
+    () => account.nickname,
+    () => {
+      nicknameError.value = ''
+    },
+  )
   // 저장 요청이 진행 중인 영역. 그 카드의 저장 버튼에 스피너가 돈다.
   const savingSection = ref<'account' | 'profile' | 'roles' | ''>('')
   const loggingOut = ref(false)
@@ -57,7 +65,9 @@ export function useMyPage() {
       await action()
       savedSection.value = section
     } catch (e) {
-      error.value = toApiError(e).message
+      const err = toApiError(e)
+      if (section === 'account' && err.code === 'NICKNAME_DUPLICATE') nicknameError.value = err.message
+      else error.value = err.message
     } finally {
       savingSection.value = ''
     }
@@ -162,6 +172,7 @@ export function useMyPage() {
     savingSection,
     loggingOut,
     error,
+    nicknameError,
     showWithdrawal,
     password,
     withdrawing,
