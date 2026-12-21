@@ -951,7 +951,7 @@ python -X utf8 data/scripts/run_extract_final_eval.py --final-eval --config v5-m
 
 ### 5.7 챗봇 프롬프트 평가와 서비스 적용 (12/21 발표 전 적용으로 바뀜)
 
-- 상태: 처음에는 연결 코드가 동결 뒤라 1월에 넣기로 했다(팀 결정 12/14). 12/21 팀 결정으로 바꿔 발표 전에 넣는다. 1단계(안내·직무 질문)는 이인지의 초안 PR #664를 최신 master에 병합해 먼저 배포하고, 2단계(공고 질문, 기술 사전 + SQL)는 그 위에 얹는다. 운영자 스위치(기본 OFF)로 바로 끌 수 있다. 경위와 확인 결과는 [12/21 작업 기록](juhyung1/changes/2026-12-21-챗봇-1단계-서비스-적용.md)에 있다. 평가 자료는 이인지가 [`experiments/assistant_eval/`](../experiments/assistant_eval/README.md)에 올렸다(PR #630, 12/14 병합). 12/21에 같은 조건으로 다시 돌린 결과는 [12-21 요약](../experiments/assistant_eval/results/2026-12-21-summary.md)에 있다(dev 22/23, holdout 7/7).
+- 상태: 처음에는 연결 코드가 동결 뒤라 1월에 넣기로 했다(팀 결정 12/14). 12/21 팀 결정으로 바꿔 발표 전에 넣는다. 1단계(안내·직무 질문)는 이인지의 초안 PR #664를 최신 master에 병합해 넣었고(#730), 2단계(공고 질문, 기술 사전 + SQL)는 그 위에 얹었다(#734, 경력 조건 #737). 두 단계 모두 12/21 18시 무렵 함께 배포했고(#742), 운영 설정에서 스위치를 켜 실서버에서 답변을 확인했다. 운영자 스위치(기본 OFF)로 바로 끌 수 있다. 경위와 확인 결과는 [12/21 작업 기록](juhyung1/changes/2026-12-21-챗봇-1단계-서비스-적용.md)에 있다. 평가 자료는 이인지가 [`experiments/assistant_eval/`](../experiments/assistant_eval/README.md)에 올렸다(PR #630, 12/14 병합). 12/21에 같은 조건으로 다시 돌린 결과는 [12-21 요약](../experiments/assistant_eval/results/2026-12-21-summary.md)에 있다(dev 22/23, holdout 7/7).
 - 방법: 질문 30개(서비스 8·직무 8·자료 부족 5·범위 밖 5·주입 4)를 dev 23·holdout 7로 나눈다. dev로 프롬프트를 고치고, holdout은 v3로 고치기 전에는 보지 않았다. 모델 `gpt-4o-mini`(GMS), temperature 0.2, `max_tokens` 3000, 고정 자료 8개, 재시도 없음. 자동 검사는 구조·상태·근거 ID·숫자만 확인한다.
 - 결과 (저장소 파일 [12-12 요약](../experiments/assistant_eval/results/2026-12-12-summary.md)·[12-13 요약](../experiments/assistant_eval/results/2026-12-13-summary.md)에서 확인):
 
