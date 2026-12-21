@@ -13,6 +13,8 @@ export interface EventSourceLike {
 export interface StreamHandlers {
   onNotification: (item: NotificationItem) => void
   onUnreadCount: (count: number) => void
+  /** 처음 연결이 열렸을 때. 첫 목록을 읽고 연결이 등록되기 전에 생긴 알림은 이벤트로 오지 않으므로 목록을 다시 읽어 맞춘다. */
+  onConnected?: () => void
   /** 끊겼다가 다시 붙었을 때. 그 사이 놓친 알림을 다시 읽어 맞춘다. */
   onReconnected?: () => void
 }
@@ -76,6 +78,7 @@ export function openNotificationStream(
   let stopped = false
   let failures = 0
   let hadError = false
+  let everOpened = false
 
   function connect() {
     timer = null
@@ -85,7 +88,11 @@ export function openNotificationStream(
       failures = 0
       if (hadError) {
         hadError = false
+        everOpened = true
         handlers.onReconnected?.()
+      } else if (!everOpened) {
+        everOpened = true
+        handlers.onConnected?.()
       }
     })
     current.addEventListener('notification', (event) => {

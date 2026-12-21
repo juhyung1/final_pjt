@@ -1,10 +1,12 @@
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { applyForMentor, fetchMyMentorApplication } from '@/api/mentorApplications'
 import { toApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import { useNotifications } from '@/features/notification/composables/useNotifications'
 import type { MentorApplicationForm, MyMentorApplication } from '@/types/mentor'
 import {
   hasErrors,
+  hasNewMentorResult,
   mentorApplyErrorMessage,
   mentorCardMode,
   validateMentorForm,
@@ -52,6 +54,15 @@ export function useMentorApplication() {
       submitting.value = false
     }
   }
+
+  // 이 화면을 연 채로 신청 결과 알림(반려·승인·회수)이 오면 카드가 옛 상태에 머물지 않게 다시 읽는다.
+  const { items: notifications } = useNotifications()
+  let knownIds = new Set(notifications.value.map((item) => item.id))
+  watch(notifications, (list) => {
+    const fresh = hasNewMentorResult(list, knownIds)
+    knownIds = new Set(list.map((item) => item.id))
+    if (fresh) void load()
+  })
 
   onMounted(load)
   return { latest, loaded, loadFailed, submitting, form, errors, message, mode, load, submit }

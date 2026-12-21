@@ -29,6 +29,8 @@ const isMarkingAll = ref(false) // "모두 읽음" 요청 중
 let nextPage = 0
 let pollTimer: ReturnType<typeof setInterval> | undefined
 let closeStream: (() => void) | undefined
+// SSE 가 안 읽은 수를 알려 줄 때마다 1 씩 늘어난다. 읽음 요청이 도는 사이에 늘었다면 서버가 이미 그 읽음을 센 값이다.
+let countEventSeq = 0
 const useMock = import.meta.env.VITE_USE_MOCK === 'true'
 // 새 알림이 도착할 때마다 1 씩 늘어난다. 벨이 이 값을 보고 종을 흔들고 배지를 키웠다 돌린다.
 const arrivalSeq = ref(0)
@@ -109,11 +111,13 @@ async function loadMore() {
 async function markRead(item: NotificationItem) {
   if (item.readAt) return
   const generation = guard.current()
+  const seqBefore = countEventSeq
   try {
     const updated = await markNotificationRead(item.id)
     if (!guard.isCurrent(generation)) return
     items.value = items.value.map((row) => (row.id === item.id ? updated : row))
-    unreadCount.value = Math.max(0, unreadCount.value - 1)
+    // 서버는 읽음을 저장한 뒤 응답보다 먼저 unread-count 를 보낼 수 있다. 그 값은 이미 이 읽음을 센 값이라 또 빼지 않는다.
+    if (countEventSeq === seqBefore) unreadCount.value = Math.max(0, unreadCount.value - 1)
   } catch {
     // 읽음 처리에 실패해도 이동은 막지 않는다. 다음 새로고침 때 서버 값으로 맞춘다.
   }
@@ -159,7 +163,13 @@ function startPolling() {
           if (guard.isCurrent(generation)) receiveNotification(item)
         },
         onUnreadCount: (count) => {
-          if (guard.isCurrent(generation)) unreadCount.value = count
+          if (!guard.isCurrent(generation)) return
+          countEventSeq += 1
+          unreadCount.value = count
+        },
+        // 연결이 등록되기 전에 생긴 알림은 이벤트로 오지 않으므로 처음 열릴 때도 목록을 다시 읽는다.
+        onConnected: () => {
+          if (guard.isCurrent(generation)) void refresh(true)
         },
         // 끊겼던 사이에 생긴 알림은 다시 읽어 맞추고, 새로 생긴 것은 알린다.
         onReconnected: () => void refresh(true),
@@ -185,6 +195,7 @@ function resetNotifications() {
   unreadCount.value = 0
   totalElements.value = 0
   nextPage = 0
+  countEventSeq = 0
   hasError.value = false
 }
 

@@ -48,3 +48,13 @@ export function mentorApplyErrorMessage(code: string, fallback: string): string 
     return '이미 멘토이거나 운영자라서 신청할 수 없어요.'
   return fallback
 }
+
+const MENTOR_RESULT_TYPES = new Set(['MENTOR_APPLICATION_REJECTED', 'MENTOR_ASSIGNED', 'MENTOR_REVOKED'])
+
+/** 알림 목록에 처음 보는 멘토 신청 결과 알림(반려·승인·회수)이 생겼는지. 있으면 카드가 신청 내용을 다시 읽어야 한다. */
+export function hasNewMentorResult(
+  items: readonly { id: number; type: string }[],
+  knownIds: ReadonlySet<number>,
+): boolean {
+  return items.some((item) => MENTOR_RESULT_TYPES.has(item.type) && !knownIds.has(item.id))
+}

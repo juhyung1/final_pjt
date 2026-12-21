@@ -28,11 +28,12 @@ class FakeSource {
 function setup(options = {}) {
   const sources = []
   const timers = []
-  const log = { notes: [], counts: [], reconnected: 0 }
+  const log = { notes: [], counts: [], reconnected: 0, connected: 0 }
   const close = openNotificationStream(
     {
       onNotification: (n) => log.notes.push(n),
       onUnreadCount: (c) => log.counts.push(c),
+      onConnected: () => (log.connected += 1),
       onReconnected: () => (log.reconnected += 1),
     },
     {
@@ -116,4 +117,28 @@ test('닫는 함수는 연결을 닫고 예약된 재연결도 취소한다', ()
   close()
   assert.equal(timers[0].cleared, true)
   assert.equal(sources[0].closed, true)
+})
+
+test('처음 열릴 때는 onConnected 만, 끊긴 뒤 다시 붙으면 onReconnected 만 부른다', () => {
+  const { sources, timers, log } = setup()
+  sources[0].emit('open')
+  assert.equal(log.connected, 1)
+  assert.equal(log.reconnected, 0)
+  sources[0].emit('open')
+  assert.equal(log.connected, 1)
+  sources[0].readyState = 2
+  sources[0].emit('error')
+  timers[0].fn()
+  sources[1].emit('open')
+  assert.equal(log.connected, 1)
+  assert.equal(log.reconnected, 1)
+})
+
+test('처음 연결 전에 오류가 나도 첫 연결은 onReconnected 로 한 번만 알린다', () => {
+  const { sources, timers, log } = setup()
+  sources[0].readyState = 2
+  sources[0].emit('error')
+  timers[0].fn()
+  sources[1].emit('open')
+  assert.equal(log.connected + log.reconnected, 1)
 })
