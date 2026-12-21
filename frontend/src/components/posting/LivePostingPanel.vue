@@ -130,6 +130,7 @@ const hasFilter = computed(() => filterCount.value > 0)
             v-if="totalPages > 1"
             :page="currentPage"
             :total-pages="totalPages"
+            :block-size="5"
             @change="live.goToPage"
           />
         </template>
