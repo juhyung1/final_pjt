@@ -10,10 +10,19 @@ const FOCUSABLE =
 export function initialFocusTarget(dialog: HTMLElement): HTMLElement {
   return (
     dialog.querySelector<HTMLElement>('[data-autofocus]:not([disabled])') ??
-    [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].find(
-      (el) => !el.closest('[data-modal-close]'),
-    ) ??
+    focusableItems(dialog).find((el) => !el.closest('[data-modal-close]')) ??
     dialog
+  )
+}
+
+/**
+ * 모달 안에서 지금 Tab 으로 갈 수 있는 요소. 숨긴 칸은 뺀다: inert 안의 요소와 화면에 그려지지 않은 요소(display:none 등).
+ * BaseModal 이 "작성 중인 내용이 있어요"를 물을 때 원래 내용은 v-show 로 숨긴 채 DOM 에 남는다. 그 칸이 후보에 남으면
+ * 마지막 요소가 숨은 버튼이 되어 "닫기"에서 Tab 이 모달 밖으로 나가고, Shift+Tab 은 숨은 칸으로 가려다 초점이 멈췄다(Codex 리뷰 #753).
+ */
+export function focusableItems(dialog: HTMLElement): HTMLElement[] {
+  return [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (el) => !el.closest('[inert]') && el.getClientRects().length > 0,
   )
 }
 
@@ -63,7 +72,7 @@ export function useModalFocus(
       return
     }
     if (e.key !== 'Tab' || !dialogRef.value) return
-    const items = [...dialogRef.value.querySelectorAll<HTMLElement>(FOCUSABLE)]
+    const items = focusableItems(dialogRef.value)
     const first = items[0]
     const last = items[items.length - 1]
     if (!first || !last) {

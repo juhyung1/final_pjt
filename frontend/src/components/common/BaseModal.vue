@@ -11,6 +11,7 @@ import { cn } from '@/utils/cn'
 // size="card" 는 "온보딩 / 안내 카드", size="dialog" 는 중단 사유 같은 입력 모달(380), size="sm" 는 "모달 / 삭제 확인"(너비 420, 안쪽 여백 24, 간격 12, shadow-confirm, 제목 Jalnan Gothic 20px).
 // 열린 뒤 안에서 입력(input 이벤트)이 있었으면 ×·배경 클릭·Esc 로 닫기 전에 "작성 중인 내용이 사라져요"를 묻는다(BaseDiscardPrompt).
 // 저장·취소 버튼처럼 부모가 v-model 을 직접 false 로 바꾸는 닫기는 묻지 않는다. 확인창처럼 물을 필요가 없으면 guardDiscard=false.
+// 배경 mousedown 은 기본 동작(초점 옮기기)을 막는다. 막지 않으면 묻는 칸이 "닫기"에 준 초점이 곧바로 body 로 빠져, Esc·Enter·Tab 이 모달에 닿지 않는다.
 interface Props {
   title?: string
   guardDiscard?: boolean
@@ -92,7 +93,7 @@ const dialogClass = computed(() =>
             size === 'card' ? 'items-start pt-37.5' : 'items-center',
           )
         "
-        @mousedown.self="closeOnBackdrop && requestClose()"
+        @mousedown.self.prevent="closeOnBackdrop && requestClose()"
         @keydown="onKeydown"
       >
         <div
@@ -105,7 +106,8 @@ const dialogClass = computed(() =>
           @input="isTouched = true"
         >
           <BaseDiscardPrompt v-if="isAskingDiscard" @discard="close" @keep="keepEditing" />
-          <div v-show="!isAskingDiscard" class="contents">
+          <!-- 묻는 동안 원래 내용은 숨긴 채 남는다. inert 로 초점·Tab 대상에서도 뺀다(useModalFocus.focusableItems). -->
+          <div v-show="!isAskingDiscard" class="contents" :inert="isAskingDiscard">
             <header v-if="title || $slots.header" class="flex items-center justify-between gap-3">
               <slot name="header">
                 <div class="flex min-w-0 flex-col gap-1">

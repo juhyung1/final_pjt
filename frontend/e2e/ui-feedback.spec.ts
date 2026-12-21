@@ -143,6 +143,41 @@ test.describe('모달', () => {
     await expect(dialog).toBeHidden()
   })
 
+  test('닫을지 묻는 동안 Tab·Shift+Tab 은 "계속 작성"·"닫기" 사이에서만 돈다(숨은 입력 칸으로 가지 않는다)', async ({
+    page,
+  }) => {
+    await loginAs(page, '/schedules')
+    await page.getByRole('button', { name: '일정 추가' }).first().click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('제목').fill('e2e 일정')
+    // 바깥을 눌러 물어도 초점은 "닫기"에 남는다(배경 mousedown 이 초점을 body 로 빼지 않는다)
+    await page.mouse.click(20, 450)
+    await expect(dialog.getByText('작성 중인 내용이 있어요')).toBeVisible()
+
+    const keep = dialog.getByRole('button', { name: '계속 작성' })
+    const discard = dialog.getByRole('button', { name: '닫기' })
+    await expect(discard).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(keep).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(discard).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(keep).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(discard).toBeFocused()
+    await expect(dialog).toBeVisible()
+
+    // "계속 작성"으로 돌아가면 숨겼던 칸이 다시 Tab 대상이 되고(inert 해제), 초점은 모달 안에 있다
+    await keep.click()
+    await expect(dialog.getByLabel('제목')).toHaveValue('e2e 일정')
+    await page.keyboard.press('Tab')
+    const focusInModal = await page.evaluate(() => {
+      const el = document.activeElement
+      return Boolean(el?.closest('[role="dialog"]')) && !el?.closest('[inert]')
+    })
+    expect(focusInModal).toBe(true)
+  })
+
   test('입력하지 않은 팝업은 바깥을 누르면 바로 닫힌다', async ({ page }) => {
     await loginAs(page, '/schedules')
     await page.getByRole('button', { name: '일정 추가' }).first().click()
