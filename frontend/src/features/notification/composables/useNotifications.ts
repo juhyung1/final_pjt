@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import {
   fetchNotifications,
   fetchUnreadCount,
@@ -12,12 +12,12 @@ import { arrivalToast, findFreshArrival, isAiJobNotification } from '../notifica
 import {
   appendArrival,
   applyMarkAllRead,
-  countStreamedUnread,
+  appendPage,
+  decideRefreshCount,
   hasStaleUnreadRows,
   mergeStreamedArrivals,
   planReconcile,
-  reconcilePageTotal,
-  resolveRefreshCount,
+  pageHasMore,
   type StreamedArrival,
 } from '../notificationMerge'
 import { openNotificationStream } from '../notificationStream'
@@ -33,7 +33,7 @@ const POLL_MS = 60 * 1000
 
 const items = ref<NotificationItem[]>([])
 const unreadCount = ref(0)
-const totalElements = ref(0)
+const hasMore = ref(false) // 서버가 가장 최근 쪽 응답에서 "뒤에 더 있다"고 한 값
 const isLoading = ref(false)
 const hasError = ref(false)
 const isMarkingAll = ref(false) // "모두 읽음" 요청 중
@@ -53,11 +53,9 @@ const arrivalSeq = ref(0)
 // 계정이 바뀌면(resetNotifications) 그 전에 보낸 요청의 응답은 버린다.
 const guard = createRequestGuard()
 
-const hasMore = computed(() => items.value.length < totalElements.value)
-
 function replaceFirstPage(content: NotificationItem[], total: number) {
   items.value = content
-  totalElements.value = total
+  hasMore.value = pageHasMore(0, PAGE_SIZE, total)
   nextPage = 1
   firstPageEpoch += 1
 }
@@ -74,22 +72,10 @@ async function refresh(announce = false) {
     const [page, count] = await Promise.all([fetchNotifications(0, PAGE_SIZE), fetchUnreadCount()])
     if (!guard.isCurrent(generation)) return
     // 응답을 기다리는 사이 실시간으로 온 알림은 응답에 없을 수 있어 합쳐서 반영한다.
-    const merged = mergeStreamedArrivals(
-      page.content,
-      page.totalElements,
-      streamLog,
-      startSeq,
-      items.value,
-    )
-    const streamedUnread = countStreamedUnread(streamLog, startSeq, items.value)
-    replaceFirstPage(merged.content, merged.total)
-    // 응답을 기다리는 사이 더 새로운 수가 실시간으로 왔다면 낡은 REST 값으로 덮지 않는다.
-    unreadCount.value = resolveRefreshCount(
-      count,
-      unreadCount.value,
-      countEventSeq !== startCountSeq,
-      streamedUnread,
-    )
+    const merged = mergeStreamedArrivals(page.content, streamLog, startSeq, items.value)
+    replaceFirstPage(merged, page.totalElements)
+    // 안 읽은 수는 서버 값이 기준이다. 응답을 기다리는 사이 수 이벤트가 왔다면 그 값이 더 새로우니 낡은 REST 값으로 덮지 않는다.
+    unreadCount.value = decideRefreshCount(count, unreadCount.value, countEventSeq !== startCountSeq)
     // 처음 읽을 때(knownIds 가 비었을 때)는 예전 알림을 새 알림으로 착각하지 않게 알리지 않는다.
     if (announce) {
       const fresh = findFreshArrival(page.content, knownIds)
@@ -120,7 +106,6 @@ function receiveNotification(item: NotificationItem) {
   }
   if (items.value.some((row) => row.id === item.id)) return
   items.value = [item, ...items.value]
-  totalElements.value += 1
   streamSeq += 1
   streamLog = appendArrival(streamLog, { seq: streamSeq, id: item.id })
   announceArrival(item)
@@ -129,16 +114,15 @@ function receiveNotification(item: NotificationItem) {
 async function loadMore() {
   if (isLoading.value || !hasMore.value) return
   const generation = guard.current()
-  const startSeq = streamSeq
   const startEpoch = firstPageEpoch
   isLoading.value = true
   try {
-    const page = await fetchNotifications(nextPage, PAGE_SIZE)
+    const pageIndex = nextPage
+    const page = await fetchNotifications(pageIndex, PAGE_SIZE)
     if (!guard.isCurrent(generation) || startEpoch !== firstPageEpoch) return
-    const known = new Set(items.value.map((item) => item.id))
-    items.value = [...items.value, ...page.content.filter((item) => !known.has(item.id))]
-    // 응답을 기다리는 사이 실시간으로 온 알림은 응답의 total 에 없을 수 있어 더해서 맞춘다.
-    totalElements.value = reconcilePageTotal(page.totalElements, page.content, streamLog, startSeq)
+    // 쪽이 더 있는지는 이 응답이 만들어진 시점의 서버 값만 본다. 밀려서 겹친 행은 id 로 거른다.
+    items.value = appendPage(items.value, page.content)
+    hasMore.value = pageHasMore(pageIndex, PAGE_SIZE, page.totalElements)
     nextPage += 1
   } catch {
     if (guard.isCurrent(generation)) hasError.value = true
@@ -273,7 +257,7 @@ function resetNotifications() {
   isLoading.value = false
   items.value = []
   unreadCount.value = 0
-  totalElements.value = 0
+  hasMore.value = false
   nextPage = 0
   countEventSeq = 0
   pendingReadRequests = 0
