@@ -128,3 +128,10 @@ export interface AdminDashboard {
   aiToday: AdminDashboardAiToday
   dailyCalls: AdminDashboardDay[]
 }
+
+/** 서버 AssistantSettingService.Status. enabled 는 운영자 스위치, keyConfigured 는 AI 키 설정 여부, active 는 지금 회원에게 열려 있는지다. */
+export interface AssistantSwitch {
+  enabled: boolean
+  keyConfigured: boolean
+  active: boolean
+}
