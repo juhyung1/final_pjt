@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { cn } from '@/utils/cn'
-import { ACCOUNT_ITEMS, ADMIN_MENU, MENUS, isMenuActive, pathMatches } from './navMenus'
+import { ACCOUNT_ITEMS, ADMIN_MENU, MENUS, isChildActive, isMenuActive } from './navMenus'
 
 // 모바일 상단바(Figma "모바일 / 상단바")의 메뉴 버튼이 여는 전체 메뉴. Figma 에 펼친 모양이 없어 임시로 만들었다:
 // 메인 메뉴(커뮤니티 포함) · 내 계정 이동(회원) 또는 로그인·회원가입(비회원) · 로그아웃.
-// 하위 메뉴가 있는 메뉴(채용 공고)는 데스크톱처럼 이름만 두고(이동 없음) 그 아래에 하위 항목을 들여 쓴다.
+// 세부 메뉴가 있는 메뉴는 이름만 두고 그 아래에 세부 항목을 들여 쓴다(12/21 상단바 개편으로 모든 메뉴에 세부 메뉴가 있다).
+// 높이는 화면에서 상단바(min-h-14, md 부터 min-h-18)를 뺀 만큼이다. 화면 전체 높이로 두면 맨 아래 버튼이 화면 밖에 남는다.
+// 하단 탭바(h-16, md 미만)가 보이는 화면에서는 탭바에 가려지지 않게 그 높이도 뺀다(조건은 AppLayout 의 hasTabBar 와 같다).
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const loggingOut = ref(false)
+const hasTabBar = computed(() => auth.isLoggedIn && route.meta.stickyBar !== true)
 defineEmits<{ (e: 'close'): void }>()
 
 const ITEM =
@@ -25,23 +28,29 @@ async function onLogout() {
   try {
     await auth.logout()
   } finally {
+    // 로그아웃 요청이 실패해도 auth.logout() 은 사용자 정보를 지운다. 보호된 화면이 남지 않게 항상 로그인으로 보낸다.
     loggingOut.value = false
+    void router.replace('/login')
   }
-  void router.replace('/login')
 }
 </script>
 
 <template>
   <div
     id="gnb"
-    class="absolute inset-x-0 top-full flex max-h-dvh flex-col gap-3 overflow-y-auto border-b border-border bg-surface px-4 pt-2 pb-4 shadow-md md:px-6 min-[1100px]:hidden"
+    :class="
+      cn(
+        'absolute inset-x-0 top-full flex flex-col gap-3 overflow-y-auto border-b border-border bg-surface px-4 pt-2 pb-4 shadow-md md:max-h-[calc(100dvh-4.5rem)] md:px-6 min-[1100px]:hidden',
+        hasTabBar ? 'max-h-[calc(100dvh-7.5rem)]' : 'max-h-[calc(100dvh-3.5rem)]',
+      )
+    "
   >
     <nav aria-label="주 메뉴">
       <ul class="flex flex-col">
-        <li v-for="menu in auth.isAdmin ? [...MENUS, ADMIN_MENU] : MENUS" :key="menu.to">
+        <li v-for="(menu, i) in auth.isAdmin ? [...MENUS, ADMIN_MENU] : MENUS" :key="menu.to">
           <template v-if="menu.children">
             <p
-              :id="`gnb-${menu.to.slice(1)}`"
+              :id="`gnb-menu-${i}`"
               :class="
                 cn(
                   'flex min-h-11 items-center px-4 pt-2 font-component text-md font-semibold',
@@ -51,12 +60,14 @@ async function onLogout() {
             >
               {{ menu.label }}
             </p>
-            <ul class="flex flex-col pl-4" :aria-labelledby="`gnb-${menu.to.slice(1)}`">
-              <li v-for="child in menu.children" :key="child.to">
+            <ul class="flex flex-col pl-4" :aria-labelledby="`gnb-menu-${i}`">
+              <li v-for="child in menu.children" :key="child.title">
                 <RouterLink
                   :to="child.to"
-                  :class="itemClass(pathMatches(route.path, [child.to]))"
-                  :aria-current="pathMatches(route.path, [child.to]) ? 'page' : undefined"
+                  :class="itemClass(isChildActive(child, route.path, route.fullPath))"
+                  :aria-current="
+                    isChildActive(child, route.path, route.fullPath) ? 'page' : undefined
+                  "
                   @click="$emit('close')"
                 >
                   {{ child.title }}

@@ -7,29 +7,39 @@ import { githubRoutes } from './githubRoutes'
 import { FOOTER_PAGES } from '@/views/legal/footerPages'
 import { armRouteReady, scrollBehavior } from './scrollBehavior'
 import { safeRedirect } from '@/utils/redirect'
+import { loginGateTarget } from '@/utils/accessGate'
 import { finishRouteRender, startViewTransitionFor } from '@/composables/useViewTransition'
 
 // S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
-// meta.auth: 회원 전용(비회원은 잠금 화면), meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면, 없으면 공개.
+// meta.public: 비회원도 볼 수 있는 화면(첫 화면·로그인·가입·약관·공유 링크·권한 없음·404). 그 밖의 화면은 비회원이면 로그인으로 보낸다(가드).
+// meta.auth: 회원 전용 표시(가드는 public 이 아니면 모두 로그인을 요구한다), meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면.
+// meta.layout 'landing': 자기 헤더를 쓰는 첫 화면, 'auth': 가운데 카드만 두는 로그인·가입 화면(상단 메뉴 없음).
 const routes: RouteRecordRaw[] = [
   // WF01 랜딩. 비회원이 `/` 로 오면 여기로 보낸다(아래 가드). meta.layout 'landing' 은 공통 상단바·하단을 쓰지 않는다.
   {
     path: '/welcome',
     name: 'Landing',
     component: () => import('@/views/landing/WelcomeView.vue'),
-    meta: { layout: 'landing' },
+    meta: { layout: 'landing', public: true },
   },
   {
     path: '/login',
     name: 'Login',
     component: () => import('@/views/auth/LoginView.vue'),
-    meta: { guestOnly: true, footer: 'notice', bleed: true },
+    meta: { guestOnly: true, public: true, layout: 'auth' },
   },
   {
     path: '/signup',
     name: 'Signup',
     component: () => import('@/views/auth/SignupView.vue'),
-    meta: { guestOnly: true },
+    meta: { guestOnly: true, public: true, layout: 'auth' },
+  },
+  // 구글로 처음 들어온 사람의 가입(서버 콜백이 여기로 보낸다). 가입 대기는 서버 세션에 있다.
+  {
+    path: '/signup/google',
+    name: 'GoogleSignup',
+    component: () => import('@/views/auth/GoogleSignupView.vue'),
+    meta: { guestOnly: true, public: true, layout: 'auth' },
   },
   {
     path: '/me',
@@ -179,7 +189,7 @@ const routes: RouteRecordRaw[] = [
     path: page.path,
     name: page.routeName,
     component: () => import('@/views/legal/FooterPageView.vue'),
-    meta: { footerPage: page.key },
+    meta: { footerPage: page.key, public: true },
   })),
   {
     path: '/team',
@@ -198,7 +208,7 @@ const routes: RouteRecordRaw[] = [
     path: '/shared/:token',
     name: 'SharedResult',
     component: () => import('@/views/share/SharedResultView.vue'),
-    meta: { header: 'minimal' },
+    meta: { header: 'minimal', public: true },
   },
   {
     path: '/admin/postings',
@@ -241,12 +251,14 @@ const routes: RouteRecordRaw[] = [
     path: '/forbidden',
     name: 'Forbidden',
     component: () => import('@/views/ForbiddenView.vue'),
+    meta: { public: true },
   },
   // 없는 경로. 맨 마지막에 둔다.
   {
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
     component: () => import('@/views/NotFoundView.vue'),
+    meta: { public: true },
   },
 ]
 
@@ -265,11 +277,10 @@ router.beforeEach(async (to) => {
   // 비회원 첫 화면은 랜딩이다. 로그인 화면으로 바로 보내지 않는다.
   if (to.name === 'Home' && !auth.isLoggedIn) return { name: 'Landing' }
 
-  // 회원 화면(meta.auth)은 비로그인이어도 그 자리에 머문다. AppLayout 이 실제 화면 대신 잠금 화면(LockedPage)을 보여 준다.
-  // 운영자 화면(meta.admin)에 비로그인으로 오면 로그인으로 보내고, 로그인 뒤 원래 경로로 돌아오게 한다.
-  if (to.meta.admin && !auth.isLoggedIn) {
-    return { path: '/login', query: { redirect: to.fullPath } }
-  }
+  // 로그인 전용: 공개 화면(meta.public)이 아니면 비회원은 로그인으로 보내고, 로그인 뒤 원래 경로로 돌아오게 한다(운영자 화면 포함).
+  // 예전에는 meta.auth 화면만 잠금 화면(LockedPage)을 보였고 공고·직무·커뮤니티는 열려 있었다.
+  const gate = loginGateTarget(to.meta, auth.isLoggedIn, to.fullPath)
+  if (gate) return gate
   // 로그인한 일반 회원이 운영자 화면에 오면 403(권한 없음) 화면으로 보낸다.
   if (to.meta.admin && !auth.isAdmin) {
     return { name: 'Forbidden' }

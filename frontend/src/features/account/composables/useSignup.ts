@@ -21,7 +21,15 @@ export function useSignup() {
   const returnTo = () => safeRedirect(route.query.redirect)
   const auth = useAuthStore()
 
-  const form = reactive<SignupForm>({ loginId: '', password: '', name: '', nickname: '' })
+  const form = reactive<SignupForm>({
+    loginId: '',
+    password: '',
+    passwordConfirm: '',
+    name: '',
+    nickname: '',
+    agreeTerms: false,
+    agreePrivacy: false,
+  })
   const profile = reactive(emptyProfileForm())
   const registered = ref(false)
   const submitting = ref(false)
@@ -34,7 +42,8 @@ export function useSignup() {
 
   // 칸을 벗어나면 그 칸의 오류를 보이고, 고치는 즉시 지운다(composables/useBlurValidation.ts)
   const validation = useBlurValidation({
-    values: () => ({ ...form }),
+    // 확인 칸의 오류는 비밀번호에도 달려 있어서, 비밀번호를 고쳐도 확인 칸을 다시 검사하게 두 값을 묶는다
+    values: () => ({ ...form, passwordConfirm: [form.password, form.passwordConfirm] }),
     validate: () => validateSignup(form),
     errors: fieldErrors,
   })
@@ -95,8 +104,10 @@ export function useSignup() {
       try {
         await auth.login(form.loginId, form.password)
         form.password = ''
+        form.passwordConfirm = ''
       } catch {
         form.password = ''
+        form.passwordConfirm = ''
         const back = returnTo()
         await router.replace({
           path: '/login',

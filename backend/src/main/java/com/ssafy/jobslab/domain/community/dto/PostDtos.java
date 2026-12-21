@@ -1,6 +1,7 @@
 package com.ssafy.jobslab.domain.community.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 
 import jakarta.validation.constraints.NotBlank;
@@ -65,7 +66,9 @@ public final class PostDtos {
 	public record ReportResult(boolean reported) {
 	}
 
-	public record CommentRequest(@NotBlank(message = "댓글을 적어 주세요.") @Size(max = MAX_COMMENT) String body) {
+	/** parentId 는 답글일 때 단 댓글 id(작성에서만 쓰고 수정에서는 무시한다). 답글에 단 답글은 서버가 그 원댓글로 바꿔 저장한다. */
+	public record CommentRequest(@NotBlank(message = "댓글을 적어 주세요.") @Size(max = MAX_COMMENT) String body,
+			Long parentId) {
 	}
 
 	/**
@@ -103,9 +106,14 @@ public final class PostDtos {
 	/**
 	 * anonymousPostAuthor 는 익명 글의 글쓴이가 쓴 댓글이면 true 다. 이때 author 는 null 이고,
 	 * 화면은 이 값으로 "글쓴이" 표시를 붙인다 (닉네임·id 는 보내지 않는다).
+	 * parentId 는 답글이면 원댓글 id. deleted 는 답글이 남아 있어 자리만 남긴 삭제된 원댓글이다(본문은 빈 값, author 는 null, mine 은 false).
 	 */
 	public record CommentResponse(long id, long postId, Author author, String body, boolean mine,
-			LocalDateTime createdAt, LocalDateTime updatedAt, boolean anonymousPostAuthor) {
+			LocalDateTime createdAt, LocalDateTime updatedAt, boolean anonymousPostAuthor, Long parentId, boolean deleted) {
+	}
+
+	/** 댓글 한 쪽. totalElements 는 삭제된 원댓글 자리까지 센 행 수(쪽 계산용), visibleElements 는 그 자리를 뺀 댓글 수(화면 표시용). */
+	public record CommentPage(List<CommentResponse> content, int page, int size, long totalElements, long visibleElements) {
 	}
 
 	/** post 한 행 + 직무 이름 + 작성자 + 댓글 수. SELECT 칸 순서를 PostMapper.xml 과 맞춘다. 목록은 body 가 null. */
@@ -130,7 +138,11 @@ public final class PostDtos {
 	 */
 	public record CommentRow(long id, long postId, long authorId, String authorNickname, String authorRole,
 			String authorStatus, String body, LocalDateTime createdAt, LocalDateTime updatedAt,
-			boolean anonymousPostAuthor) {
+			boolean anonymousPostAuthor, Long parentId, boolean deleted) {
+	}
+
+	/** 잠근 댓글 한 행(답글·삭제·신고 판단용). parentId 는 원댓글이면 null. */
+	public record CommentLock(long postId, Long parentId, long authorId, boolean deleted) {
 	}
 
 	/** post INSERT·UPDATE 값. INSERT 후 id 가 채워진다(useGeneratedKeys). */
@@ -174,17 +186,19 @@ public final class PostDtos {
 	public record ActivityCounts(long written, long liked, long commented, long scrapped) {
 	}
 
-	/** comment INSERT 값. */
+	/** comment INSERT 값. parentId 는 답글이면 원댓글 id. */
 	public static class CommentWrite {
 		private Long id;
 		private final long postId;
 		private final long authorId;
 		private final String body;
+		private final Long parentId;
 
-		public CommentWrite(long postId, long authorId, String body) {
+		public CommentWrite(long postId, long authorId, String body, Long parentId) {
 			this.postId = postId;
 			this.authorId = authorId;
 			this.body = body;
+			this.parentId = parentId;
 		}
 
 		public Long getId() { return id; }
@@ -192,6 +206,7 @@ public final class PostDtos {
 		public long getPostId() { return postId; }
 		public long getAuthorId() { return authorId; }
 		public String getBody() { return body; }
+		public Long getParentId() { return parentId; }
 	}
 
 }

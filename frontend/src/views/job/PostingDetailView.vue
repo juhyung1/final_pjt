@@ -89,7 +89,10 @@ const subtitle = computed(() =>
       </LoadError>
 
       <!-- 좁은 화면에서는 왼쪽 열을 contents 로 풀어, 탭 줄(sticky)의 부모가 사이드(aside)까지 감싸게 한다 -->
-      <div v-else-if="posting" class="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+      <div
+        v-else-if="posting"
+        class="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8 xl:gap-12 xl:px-8 2xl:px-16"
+      >
         <div class="flex min-w-0 flex-1 flex-col gap-6 max-lg:contents">
           <div class="flex flex-col gap-3.5">
             <PostingHeader :posting="posting" />
@@ -147,7 +150,7 @@ const subtitle = computed(() =>
           aria-labelledby="posting-tab-manage"
           :class="
             cn(
-              'flex w-full min-w-0 flex-col gap-6 lg:sticky lg:top-[calc(var(--header-height)+1rem)] lg:max-h-[calc(100vh-var(--header-height)-2rem)] lg:w-90 lg:shrink-0 lg:overflow-y-auto',
+              'flex w-full min-w-0 flex-col gap-6 lg:w-90 lg:shrink-0',
               tab === 'manage' ? '' : 'max-lg:hidden',
             )
           "

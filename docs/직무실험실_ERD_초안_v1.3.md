@@ -65,7 +65,7 @@ erDiagram
   notification {
     bigint id PK
     bigint user_id FK "받는 사람"
-    varchar type "TEAM_FEEDBACK·FEEDBACK_ADOPTED·TEAM_JOINED·POST_COMMENT·FOLLOWED·AI_JOB_SUCCEEDED·AI_JOB_FAILED·DEADLINE_D1"
+    varchar type "TEAM_FEEDBACK·FEEDBACK_ADOPTED·TEAM_JOINED·POST_COMMENT·COMMENT_REPLIED·FOLLOWED·AI_JOB_SUCCEEDED·AI_JOB_FAILED·DEADLINE_D1·MENTOR_ASSIGNED"
     varchar target_type "EXPERIENCE·POST·AI_JOB·POSTING·USER·TEAM·SCHEDULE"
     bigint target_id
     bigint actor_id FK "행위자, 없으면 NULL"
@@ -397,6 +397,8 @@ erDiagram
   experiment ||--o{ post : "회고에서 공유"
   post ||--o{ comment : "댓글"
   users ||--o{ comment : "작성"
+  comment ||--o{ comment : "답글"
+  comment ||--o{ comment_report : "신고"
   users ||--o{ challenge : "운영자 등록"
   job_role ||--o{ challenge : "목표 직무"
   challenge ||--o{ participation : "참여"
@@ -438,7 +440,18 @@ erDiagram
     bigint id PK
     bigint post_id FK
     bigint author_id FK
+    bigint parent_id FK "NULL 허용, 답글이면 원댓글(1단계, 12/21)"
     text body
+    datetime deleted_at "NULL 허용, 답글이 남은 원댓글을 지운 시각(자리만 남김)"
+    datetime created_at
+  }
+  comment_report {
+    bigint id PK
+    bigint comment_id "FK 없음: 댓글이 지워져도 기록을 남긴다"
+    bigint reporter_id FK
+    bigint target_author_id "NULL 허용, 신고당한 글쓴이 번호(FK 없음). 댓글이 지워져도 남는다"
+    varchar reason
+    varchar memo
     datetime created_at
   }
   challenge {

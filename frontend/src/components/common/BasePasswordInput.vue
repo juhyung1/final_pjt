@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import BaseIcon from './BaseIcon.vue'
 import BaseIconSwap from './BaseIconSwap.vue'
 import BaseInput from './BaseInput.vue'
 
-// 비밀번호 입력칸: [보기]/[숨기기] 전환과 Caps Lock 안내가 붙은 BaseInput. 나머지 속성(label·error·autocomplete 등)은 BaseInput 으로 넘어간다.
-// 보기 버튼의 이름은 눈에 보이는 글자("보기"/"숨기기") 앞에 "비밀번호"를 붙여 읽힌다. Caps Lock 안내는 role=status 라 나타날 때 낭독된다.
+// 비밀번호 입력칸: 눈 아이콘 보기/숨기기 전환과 Caps Lock 안내가 붙은 BaseInput. 나머지 속성(label·error·autocomplete 등)은 BaseInput 으로 넘어간다.
+// 눈 버튼은 글자가 없어 aria-label("비밀번호 보기"/"비밀번호 숨기기")로 읽히고 aria-pressed 로 상태를 알린다. Caps Lock 안내는 role=status 라 나타날 때 낭독된다.
 // Caps Lock 은 키를 누르거나 뗄 때 getModifierState('CapsLock') 으로 읽고, 칸을 벗어나면 안내를 지운다.
 defineOptions({ inheritAttrs: false })
 
@@ -33,11 +34,14 @@ function readCapsLock(event: KeyboardEvent) {
       <template #trailing>
         <button
           type="button"
-          class="absolute top-1/2 right-1 flex min-h-8 min-w-12 -translate-y-1/2 items-center justify-center rounded-sm px-2 text-xs font-semibold text-text-muted hover:text-text"
+          class="absolute top-1/2 right-1 flex min-h-8 min-w-10 -translate-y-1/2 items-center justify-center rounded-sm px-2 text-text-muted hover:text-text"
+          :aria-label="isShown ? '비밀번호 숨기기' : '비밀번호 보기'"
+          :aria-pressed="isShown"
           @click="isShown = !isShown"
         >
-          <span class="sr-only">비밀번호 </span>
-          <BaseIconSwap :state="isShown">{{ isShown ? '숨기기' : '보기' }}</BaseIconSwap>
+          <BaseIconSwap :state="isShown">
+            <BaseIcon :name="isShown ? 'eye-off' : 'eye'" />
+          </BaseIconSwap>
         </button>
       </template>
     </BaseInput>

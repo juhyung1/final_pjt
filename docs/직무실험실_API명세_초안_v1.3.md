@@ -78,20 +78,27 @@
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 권한 |
 |---|---|---|---|---|---|
-| F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
+| F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role, onboardingSeen}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
 | F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(멱등, 비로그인도 204, CSRF 필요) |
-| F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role}` / 비회원은 200 + 빈 본문(401 아님, 회의 D-20) | 공개 |
+| F1310 | GET | `/api/auth/google/start?mode=login\|reauth&redirect=` | - | 302 구글 승인 화면(키 없으면 `/login?oauth=error&reason=NOT_CONFIGURED`) | 공개(reauth 는 구글 가입 회원) |
+| F1310 | GET | `/api/auth/google/callback` | code, state, error | 302 돌아갈 화면 / `/signup/google` / `/me?reauth=google` / `…?oauth=error&reason=…` | 공개(구글이 부름) |
+| F1310 | GET | `/api/auth/google/pending` | - | 200 `{email, name}` / 404 `NO_GOOGLE_SIGNUP` | 공개(가입 대기 세션) |
+| F1310 | POST | `/api/auth/google/signup` | name, nickname, agreeTerms, agreePrivacy | 201 `{user, redirect}` / 400 `TERMS_NOT_AGREED` / 404 `NO_GOOGLE_SIGNUP` / 409 `NICKNAME_DUPLICATE`·`GOOGLE_ALREADY_REGISTERED` | 공개(CSRF 필요) |
+| F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role, onboardingSeen}` (`onboardingSeen`: 첫 둘러보기를 봤는지, 12/21) / 비회원은 200 + 빈 본문(401 아님, 회의 D-20) | 공개 |
 | F1310 | GET | `/api/auth/csrf` | - | 204 (CSRF 쿠키 발급) | 공개 |
 | F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE`·`NICKNAME_DUPLICATE` | 공개 |
 | F1306 | GET | `/api/users/check-login-id?value=` | - | 200 `{available}` / 400 `INVALID_LOGIN_ID` | 공개 |
-| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, learningStage, jobRoleIds}` | 로그인 |
+| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, learningStage, jobRoleIds, loginType}` (`loginType` PASSWORD·GOOGLE) | 로그인 |
 | F1308 | PATCH | `/api/users/me` | nickname?, learningStage? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` / 409 `NICKNAME_DUPLICATE` | 로그인 |
-| F1309 | DELETE | `/api/users/me` | password | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` | 로그인 |
+| F1309 | DELETE | `/api/users/me` | password(구글 가입 회원은 비움) | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD`·`REAUTH_REQUIRED`(구글 회원이 5분 안 재인증 없음) | 로그인 |
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 (요청과 같은 5개 필드) / 400 `VALIDATION_FAILED`·`INVALID_EXPLORE_GOAL` | 로그인 |
+| F1308 | PUT | `/api/users/me/onboarding` | - (본문 없음) | 200 `{onboardingSeen: true}` / 401 `UNAUTHORIZED` / 403 CSRF. 첫 둘러보기(온보딩)를 봤다고 계정에 남긴다(`users.onboarding_seen_at`). 멱등: 여러 번 불러도 같고 처음 본 시각은 안 바뀐다 (12/21, [작업 기록](inji0212/changes/2026-12-21-로그인-전용-접근과-온보딩-계정-저장.md)) | 로그인 |
 | F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 (`GET /api/users/me`와 같은 모양) / 400 `INVALID_JOB_ROLES` | 로그인 |
 | F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, activities:[{id, title}]}` (공개 프로필. `me`·`following`은 S-04 버튼용 제안 필드명) / 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) | 로그인 |
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
+
+- 구글 로그인(12/21): 흐름·실패·결정 근거는 [구글 로그인 기록](미지정/changes/2026-12-21-구글-로그인.md).
 
 회원 API 규칙과 오류 (12/03 W0-08b 대조, `AuthController`·`AccountService`·`UserController`·`WithdrawalService` 기준):
 
@@ -404,8 +411,9 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=` | - | 200 페이지 |
 | F1314 | POST | `/api/posts` | boardType, jobRoleId?, experimentId?, title, body, anonymous | 201 |
 | F1314 | GET·PATCH·DELETE | `/api/posts/{id}` | - | 200 / 200 / 204 (작성자만 수정·삭제) |
-| F1315 | GET·POST | `/api/posts/{id}/comments` | body | 200 / 201 |
+| F1315 | GET·POST | `/api/posts/{id}/comments` | body, parentId?(답글) | 200 `visibleElements`(삭제된 자리를 뺀 댓글 수) 추가 / 201 |
 | F1315 | PATCH·DELETE | `/api/comments/{id}` | body | 200 / 204 |
+| F1315 | POST | `/api/comments/{id}/report` | reason, memo? | 201 `{reported}` 댓글·답글 신고, 회원 |
 | F1314 | GET | `/api/posts/popular` | - | 200 배열(최대 3개, 목록 행과 같은 모양) 인기글, 공개 |
 | F1314 | GET | `/api/users/me/post-activity` | - | 200 `{written, liked, commented, scrapped}` 내 활동 수, 회원 |
 | F1314 | GET | `/api/users/me/posts?type=` | type, page, size(1-50) | 200 페이지 내 활동 글, 회원 |
@@ -413,6 +421,9 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - `boardType=REVIEW`이면 `jobRoleId`가 필수다. 이게 직무별 실험 후기다.
 - 익명 글은 응답에서 작성자 정보를 빼고 보낸다.
 - 탈퇴한 회원의 글·댓글은 남긴다. 작성자는 `"탈퇴한 사용자"`로 보내고 프로필 링크는 뺀다.
+- 답글(12/21): 1단계다. `parentId` 에 답글을 주면 서버가 그 원댓글로 바꿔 저장한다. 다른 글의 댓글·없는 댓글 404 `COMMENT_NOT_FOUND`, 삭제된 원댓글 409 `COMMENT_DELETED`. 목록은 원댓글 오래된 순이고 각 원댓글 바로 뒤에 답글이 온다. 응답에 `parentId`(원댓글이면 null)·`deleted` 가 있다.
+- 댓글 삭제(12/21): 답글이 달린 원댓글은 `deleted: true`(본문 `""`, `author` null)로 자리만 남고, 마지막 답글이 지워지면 그 자리도 지운다. 글의 `commentCount` 는 삭제된 자리를 세지 않는다. 댓글 목록의 `totalElements` 는 자리까지 센 행 수다.
+- 댓글 신고(12/21): 글 신고와 같은 사유(SPAM·ABUSE·SEXUAL·PRIVACY·OTHER)·메모 500자. 1인 1회 409 `ALREADY_REPORTED`, 내 댓글 403 `CANNOT_REPORT_OWN_COMMENT`, 삭제된 자리 404. 기록만 하고 숨기지 않는다. 근거: [댓글 답글·신고 기록](미지정/changes/2026-12-21-댓글-답글-신고.md).
 - 구현 (W3-02, 12/02): 결정 근거는 [게시판·댓글 API 결정](inji0212/decisions/2026-12-02-게시판-댓글-API.md).
   - 권한: GET(목록·상세·댓글 목록)은 공개(비로그인 가능). 작성·수정·삭제는 회원 + CSRF. 수정·삭제는 작성자만이고 남의 글·댓글은 403 `NOT_AUTHOR`(글이 공개라 404로 숨기지 않는다). 없는 글 404 `POST_NOT_FOUND`, 없는 댓글 404 `COMMENT_NOT_FOUND`.
   - `boardType`: `REVIEW`(실험 후기) · `MENTOR_QA`(멘토 Q&A) · `FREE`(자유). 그 밖은 400 `INVALID_BOARD_TYPE`. 글쓰기·답변 자격은 제한하지 않는다(MENTOR_QA 제한 확인 필요).
@@ -606,7 +617,7 @@ GET /api/shared/<token>
 | `aiFeature` | `targetType`이 `AI_JOB`일 때만: 그 작업의 AI 기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`SKILL_TAG`·`COVER_DRAFT`·`COVER_REVIEW`·`POSTING_HELPER`·`EXTRACT`·그 밖의 값). 다른 알림은 `null` |
 | `snapshotId`, `jobRoleId`, `postingId`, `experienceId`, `experimentId` | `targetType`이 `AI_JOB`일 때만, 그 작업(`ai_job` 행)에 저장된 값. 없는 칸은 `null`. 다른 알림은 모두 `null`. 화면 이동용 id이고, 기능별로 채워지는 칸은 아래 "AI 알림 이동" 표를 본다 |
 
-`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정 시 한 번만).
+`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `COMMENT_REPLIED`(내 댓글에 답글, `POST`·글 id. 원댓글 작성자가 글 작성자면 이것만 받는다) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정 시 한 번만).
 `targetType` 값(코드의 `TargetType`과 같다): `EXPERIENCE` · `POST` · `AI_JOB` · `POSTING` · `USER` · `TEAM` · `SCHEDULE`. 값 목록은 DB에 CHECK가 없고 서버 enum만 지킨다. 화면은 모르는 값이 와도 깨지지 않게 "이동 없음"으로 처리한다.
 
 ```json
@@ -660,6 +671,7 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 | `FEEDBACK_ADOPTED` | `EXPERIENCE` (경험 id) | `/experiences/:id` | 라우트 있음 |
 | `TEAM_JOINED` | `TEAM` (팀 id) | `/team` (S-30, 내 팀 하나라 id를 쓰지 않음) | 라우트 있음 |
 | `POST_COMMENT` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
+| `COMMENT_REPLIED` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
 | `FOLLOWED` | `USER` (**팔로워의 회원 id**) | `/users/:id` (S-04) | 라우트 있음 |
 | `AI_JOB_SUCCEEDED`·`AI_JOB_FAILED` | `AI_JOB` (작업 id) | `aiFeature`로 갈린다. 아래 "AI 알림 이동" 표 | 12/07 알림 응답에 `aiFeature`와 이동용 id를 더해 정했다 |
 | `DEADLINE_D1` | `POSTING` (공고 id) | `/postings/:id` (S-20) | 라우트 있음. 일정에 공고가 연결된 경우 |

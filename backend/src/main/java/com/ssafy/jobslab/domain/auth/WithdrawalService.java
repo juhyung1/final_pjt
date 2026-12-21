@@ -14,11 +14,28 @@ public class WithdrawalService {
     private final PasswordEncoder encoder;
     public WithdrawalService(JdbcTemplate db, PasswordEncoder encoder) { this.db = db; this.encoder = encoder; }
 
+    /** 비밀번호 회원은 비밀번호로 확인한다. */
     @Transactional
     public void withdraw(long id, String password) {
+        withdraw(id, password, false);
+    }
+
+    /**
+     * 본인 확인 뒤 탈퇴. 비밀번호가 있는 회원은 비밀번호가 맞아야 하고, 구글로 가입해 비밀번호가 없는 회원(빈 값)은
+     * 방금(5분 안) 같은 구글 계정으로 다시 인증했어야 한다(googleReauthed, GoogleLoginService.consumeReauth). 아니면 400 REAUTH_REQUIRED.
+     */
+    @Transactional
+    public void withdraw(long id, String password, boolean googleReauthed) {
         var hashes = db.query("SELECT password_hash FROM users WHERE id=? AND status='ACTIVE' FOR UPDATE", (rs, n) -> rs.getString(1), id);
-        if (hashes.isEmpty() || password.getBytes(StandardCharsets.UTF_8).length > 72 || !encoder.matches(password, hashes.get(0)))
+        if (hashes.isEmpty())
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD", "비밀번호가 올바르지 않아요.");
+        String hash = hashes.get(0);
+        if (hash == null || hash.isEmpty()) {
+            if (!googleReauthed)
+                throw new ApiException(HttpStatus.BAD_REQUEST, "REAUTH_REQUIRED", "탈퇴하려면 구글 계정으로 한 번 더 확인해 주세요.");
+        } else if (password == null || password.getBytes(StandardCharsets.UTF_8).length > 72 || !encoder.matches(password, hash)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD", "비밀번호가 올바르지 않아요.");
+        }
 
         // 내 경험 행을 먼저 잠근다(ExperienceService.delete 와 같은 순서: users → experience). 팀원의 피드백 쓰기(FeedbackService.create)가
         // 경험 행을 잠그고 커밋하기 전이면 여기서 기다렸다가 그 피드백까지 지운다. 잠그지 않으면 아래 DELETE 가 커밋 전 피드백을 못 보고

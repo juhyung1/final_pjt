@@ -12,7 +12,7 @@
 
   <sql id="postTail">
     p.anonymous, p.author_id, u.nickname, u.role, u.status,
-    (SELECT COUNT(*) FROM comment c WHERE c.post_id = p.id),
+    (SELECT COUNT(*) FROM comment c WHERE c.post_id = p.id AND c.deleted_at IS NULL),
     p.created_at, p.updated_at,
     p.view_count,
     (SELECT COUNT(*) FROM post_like l WHERE l.post_id = p.id),
@@ -89,13 +89,15 @@
 
   <sql id="commentColumns">
     c.id, c.post_id, c.author_id, u.nickname, u.role, u.status, c.body, c.created_at, c.updated_at,
-    (p.anonymous AND p.author_id = c.author_id)
+    (p.anonymous AND p.author_id = c.author_id), c.parent_id, (c.deleted_at IS NOT NULL)
   </sql>
 
+  <!-- 원댓글 순서대로, 각 원댓글 바로 뒤에 그 답글을 오래된 순으로 둔다(원댓글 id 가 답글 id 보다 작다).
+       쪽을 나눠도 이 순서라 화면은 받은 순서대로 원댓글 아래에 답글을 붙이면 된다. 삭제된 원댓글도 자리를 지키려고 함께 보낸다. -->
   <select id="findComments" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$CommentRow">
     SELECT <include refid="commentColumns"/> FROM comment c JOIN users u ON u.id = c.author_id JOIN post p ON p.id = c.post_id
     WHERE c.post_id = #{postId}
-    ORDER BY c.created_at, c.id
+    ORDER BY COALESCE(c.parent_id, c.id), c.id
     LIMIT #{limit} OFFSET #{offset}
   </select>
 
@@ -103,16 +105,24 @@
     SELECT COUNT(*) FROM comment WHERE post_id = #{postId}
   </select>
 
+  <select id="countVisibleComments" resultType="long">
+    SELECT COUNT(*) FROM comment WHERE post_id = #{postId} AND deleted_at IS NULL
+  </select>
+
   <select id="findComment" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$CommentRow">
     SELECT <include refid="commentColumns"/> FROM comment c JOIN users u ON u.id = c.author_id JOIN post p ON p.id = c.post_id WHERE c.id = #{id}
   </select>
 
-  <select id="lockCommentAuthor" resultType="long">
-    SELECT author_id FROM comment WHERE id = #{id} FOR UPDATE
+  <select id="findCommentRef" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$CommentLock">
+    SELECT post_id, parent_id, author_id, (deleted_at IS NOT NULL) FROM comment WHERE id = #{id}
+  </select>
+
+  <select id="lockComment" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$CommentLock">
+    SELECT post_id, parent_id, author_id, (deleted_at IS NOT NULL) FROM comment WHERE id = #{id} FOR UPDATE
   </select>
 
   <insert id="insertComment" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-    INSERT INTO comment (post_id, author_id, body) VALUES (#{postId}, #{authorId}, #{body})
+    INSERT INTO comment (post_id, author_id, parent_id, body) VALUES (#{postId}, #{authorId}, #{parentId,jdbcType=BIGINT}, #{body})
   </insert>
 
   <update id="updateComment">
@@ -122,6 +132,26 @@
   <delete id="deleteComment">
     DELETE FROM comment WHERE id = #{id}
   </delete>
+
+  <update id="softDeleteComment">
+    UPDATE comment SET deleted_at = CURRENT_TIMESTAMP WHERE id = #{id}
+  </update>
+
+  <select id="countReplies" resultType="long">
+    SELECT COUNT(*) FROM comment WHERE parent_id = #{rootId}
+  </select>
+
+  <delete id="deleteRepliesByPost">
+    DELETE FROM comment WHERE post_id = #{postId} AND parent_id IS NOT NULL
+  </delete>
+
+  <select id="countCommentReport" resultType="int">
+    SELECT COUNT(*) FROM comment_report WHERE comment_id = #{commentId} AND reporter_id = #{reporterId}
+  </select>
+
+  <insert id="insertCommentReport">
+    INSERT INTO comment_report (comment_id, reporter_id, target_author_id, reason, memo) VALUES (#{commentId}, #{reporterId}, #{targetAuthorId}, #{reason}, #{memo,jdbcType=VARCHAR})
+  </insert>
 
   <delete id="deleteCommentsByPost">
     DELETE FROM comment WHERE post_id = #{postId}
@@ -157,7 +187,7 @@
   </select>
 
   <insert id="insertReport">
-    INSERT INTO post_report (post_id, reporter_id, reason, memo) VALUES (#{postId}, #{reporterId}, #{reason}, #{memo,jdbcType=VARCHAR})
+    INSERT INTO post_report (post_id, reporter_id, target_author_id, reason, memo) VALUES (#{postId}, #{reporterId}, #{targetAuthorId}, #{reason}, #{memo,jdbcType=VARCHAR})
   </insert>
 
   <delete id="deleteLikesByPost">
@@ -166,10 +196,6 @@
 
   <delete id="deleteScrapsByPost">
     DELETE FROM post_scrap WHERE post_id = #{postId}
-  </delete>
-
-  <delete id="deleteReportsByPost">
-    DELETE FROM post_report WHERE post_id = #{postId}
   </delete>
 
   <!-- 커뮤니티 사이드바 인기글 (12/21 QA): 최근 7일(since 이후) 공개 글 중 좋아요가 있는 글. 고정 여부와 상관없이 좋아요 순이다. -->
@@ -188,7 +214,7 @@
     <choose>
       <when test="type == 'WRITTEN'">AND p.author_id = #{viewerId}</when>
       <when test="type == 'LIKED'">AND EXISTS (SELECT 1 FROM post_like l WHERE l.post_id = p.id AND l.user_id = #{viewerId})</when>
-      <when test="type == 'COMMENTED'">AND EXISTS (SELECT 1 FROM comment c WHERE c.post_id = p.id AND c.author_id = #{viewerId})</when>
+      <when test="type == 'COMMENTED'">AND EXISTS (SELECT 1 FROM comment c WHERE c.post_id = p.id AND c.author_id = #{viewerId} AND c.deleted_at IS NULL)</when>
       <otherwise>AND EXISTS (SELECT 1 FROM post_scrap s WHERE s.post_id = p.id AND s.user_id = #{viewerId})</otherwise>
     </choose>
   </sql>

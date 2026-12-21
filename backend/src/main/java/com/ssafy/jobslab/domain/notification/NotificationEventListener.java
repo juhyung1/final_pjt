@@ -67,8 +67,20 @@ public class NotificationEventListener {
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(PostCommentedEvent event) {
-		guard(event, () -> mapper.findPostAuthor(event.postId()).ifPresent(author ->
-				send(event, author, NotificationType.POST_COMMENT, TargetType.POST, event.postId(), event.commenterId())));
+		guard(event, () -> {
+			// 답글이면 원댓글 작성자에게 COMMENT_REPLIED. 삭제된 원댓글의 작성자에게는 보내지 않는다(조회가 비어 있다).
+			Long replyRecipient = event.rootCommentId() == null ? null
+					: mapper.findActiveCommentAuthor(event.rootCommentId()).orElse(null);
+			// 자기 댓글에 단 답글은 여기서 거른다. 아래에서 actorId 를 비우면 NotificationService 의 자기 알림 제외가 걸리지 않는다.
+			if (replyRecipient != null && replyRecipient != event.commenterId()) {
+				// 익명 글의 글쓴이가 단 답글이면 누가 썼는지 알림에 남기지 않는다(댓글 응답이 작성자를 빼는 것과 같은 규칙).
+				Long actorId = event.anonymousPostAuthor() ? null : event.commenterId();
+				send(event, replyRecipient, NotificationType.COMMENT_REPLIED, TargetType.POST, event.postId(), actorId);
+			}
+			// 글 작성자에게 POST_COMMENT. 이미 답글 알림을 받은 사람이면 같은 일로 두 번 보내지 않는다.
+			mapper.findPostAuthor(event.postId()).filter(author -> !author.equals(replyRecipient)).ifPresent(author ->
+					send(event, author, NotificationType.POST_COMMENT, TargetType.POST, event.postId(), event.commenterId()));
+		});
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
