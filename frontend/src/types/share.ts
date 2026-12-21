@@ -31,6 +31,10 @@ export interface RawShareItem {
   viewCount?: number | null
   includeExperiences?: boolean | null
   showNickname?: boolean | null
+  /** 복사할 수 있는 열린 링크인지. 예전 링크·키 없음·회수·만료는 false. */
+  copyable?: boolean | null
+  /** "/shared/••••••••끝4글자". 복사할 수 없으면 없다. */
+  maskedLink?: string | null
 }
 
 /** 화면 모양. */
@@ -44,6 +48,21 @@ export interface ShareItem {
   viewCount: number
   includeExperiences: boolean
   showNickname: boolean
+  copyable: boolean
+  maskedLink: string | null
+}
+
+/** 서버 ShareDtos.ExtendedShare. 같은 링크의 새 만료. */
+export interface ExtendedShare {
+  id: number
+  status: string
+  expiresAt: string | null
+}
+
+/** 서버 ShareDtos.ShareUrl. 화면에 보이지 않고 클립보드로만 간다. */
+export interface ShareUrlResult {
+  id: number
+  sharePath: string
 }
 
 /** 서버 ShareDtos.ShareListResponse. openCount 는 쪽과 상관없는 열려 있는 공유 전체 수다. */
@@ -212,4 +231,10 @@ export interface ShareListState {
 export interface ShareActions {
   canRevoke: boolean
   canRenew: boolean
+  /** 열려 있고 복사할 수 있는 링크 */
+  canCopy: boolean
+  /** 회수되지 않은 링크(만료돼도 같은 주소로 다시 열 수 있다) */
+  canExtend: boolean
+  /** 열려 있지만 복사할 수 없는 예전 링크: "복사하려면 재발급" 안내 */
+  needsReissue: boolean
 }

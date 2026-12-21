@@ -115,6 +115,9 @@ export function createShareStore({
       viewCount: share.viewCount,
       includeExperiences: share.includeExperiences,
       showNickname: share.showNickname,
+      // 서버처럼 열려 있는 링크만 복사할 수 있고, 가린 링크는 끝 4글자만 보인다
+      copyable: isOpen(share, at),
+      maskedLink: isOpen(share, at) ? `/shared/••••••••${share.token.slice(-4)}` : null,
     }
   }
 
@@ -256,6 +259,35 @@ export function createShareStore({
     )
   }
 
+  /** 복사용 주소 (서버 ShareService.url): 열려 있는 내 링크만. 남의 것 404, 회수·만료 409 SHARE_NOT_OPEN. */
+  function copyUrl(userId, id) {
+    const share = shares.find((s) => s.id === id && s.ownerId === userId)
+    if (!share) return error(404, 'SHARE_NOT_FOUND', '공유 링크를 찾을 수 없어요.')
+    if (!isOpen(share, now())) {
+      return error(409, 'SHARE_NOT_OPEN', '회수하거나 만료된 링크는 복사할 수 없어요.')
+    }
+    return reply(200, { id: share.id, sharePath: `/shared/${share.token}` })
+  }
+
+  /** 연장 (서버 ShareService.extend): max(지금, 만료) + days, 지금부터 90일까지. 회수된 링크는 409 SHARE_REVOKED. */
+  function extend(userId, id, body) {
+    if (!EXPIRY_DAYS.includes(body?.days)) {
+      return error(400, 'INVALID_EXPIRY', '연장할 기간을 1일, 7일, 30일 중에서 골라 주세요.')
+    }
+    const share = shares.find((s) => s.id === id && s.ownerId === userId)
+    if (!share) return error(404, 'SHARE_NOT_FOUND', '공유 링크를 찾을 수 없어요.')
+    if (share.revokedAt !== null) {
+      return error(409, 'SHARE_REVOKED', '회수한 링크는 연장할 수 없어요.')
+    }
+    const at = now()
+    const wasOpen = share.expiresAt > at
+    if (!wasOpen && openCount(userId, at) >= MAX_OPEN_SHARES) return limitError()
+    const cap = addDays(at, 90)
+    const next = addDays(wasOpen ? share.expiresAt : at, body.days)
+    share.expiresAt = next > cap ? cap : next
+    return reply(200, { id: share.id, status: 'OPEN', expiresAt: share.expiresAt })
+  }
+
   /** 공개 조회: 형식 → 토큰 → 회수(404) → 만료(410) → 분석·직무·근거 삭제(410 SHARE_UNAVAILABLE) → 열람 횟수 */
   function view(token) {
     if (!isWellFormedToken(token)) return notFound()
@@ -306,7 +338,7 @@ export function createShareStore({
       if (method !== 'get') return null
       return view(decodeURIComponent(shared[1]))
     }
-    const match = url.match(/^\/shares(?:\/(\d+)(\/renew)?)?$/)
+    const match = url.match(/^\/shares(?:\/(\d+)(\/renew|\/extend|\/url)?)?$/)
     if (!match) return null
     if (userId === null || userId === undefined) {
       return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
@@ -318,6 +350,8 @@ export function createShareStore({
       return null
     }
     const id = Number(idText)
+    if (renewSegment === '/url') return method === 'get' ? copyUrl(userId, id) : null
+    if (renewSegment === '/extend') return method === 'post' ? extend(userId, id, body) : null
     if (renewSegment) return method === 'post' ? renew(userId, id, body) : null
     return method === 'delete' ? revoke(userId, id) : null
   }

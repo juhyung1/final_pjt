@@ -9,6 +9,7 @@ import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.PublicShareRow;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareLock;
+import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareOwned;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareRow;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareWrite;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.SharedExperienceRow;
@@ -26,6 +27,15 @@ public interface ShareMapper {
 	/** 내 공유 행을 잠그고 읽는다. 없거나 남의 것이면 빈 값. */
 	Optional<ShareLock> lockShare(@Param("id") long id, @Param("ownerId") long ownerId);
 
+	/** 내 공유의 상태·복사용 값을 잠그고 읽는다(연장). 없거나 남의 것이면 빈 값. */
+	Optional<ShareOwned> lockOwned(@Param("id") long id, @Param("ownerId") long ownerId);
+
+	/** 내 공유의 상태·복사용 값을 잠금 없이 읽는다(복사용 주소). 없거나 남의 것이면 빈 값. */
+	Optional<ShareOwned> findOwned(@Param("id") long id, @Param("ownerId") long ownerId);
+
+	/** 회수되지 않은 공유의 만료 시각을 바꾼다(연장). 회수된 행은 바꾸지 않고 0 을 돌려준다. */
+	int extendIfNotRevoked(@Param("id") long id, @Param("expiresAt") LocalDateTime expiresAt);
+
 	/** 지금 열려 있는(회수 안 됨 + 만료 전) 내 공유 수. */
 	int countOpen(@Param("ownerId") long ownerId, @Param("now") LocalDateTime now);
 
@@ -33,6 +43,9 @@ public interface ShareMapper {
 
 	/** 열려 있는 공유만 회수한다. 이미 회수·만료된 행은 그대로 두고 0 을 돌려준다. */
 	int revokeIfOpen(@Param("id") long id, @Param("now") LocalDateTime now);
+
+	/** 다시 만들기로 대체되는 옛 행을 만료 여부와 상관없이 회수한다(이미 회수된 행은 그대로, 0). */
+	int revokeReplaced(@Param("id") long id, @Param("now") LocalDateTime now);
 
 	/** 내 공유 목록, 최근 만든 순. */
 	List<ShareRow> findShares(@Param("ownerId") long ownerId, @Param("offset") int offset, @Param("limit") int limit);
