@@ -14,6 +14,7 @@ import { AI_INPUT_NOTICE } from '@/utils/aiInputNotice'
 import { coverSourceLink } from '@/features/posting/coverSourceLink'
 import type { PostingChoice } from '@/types/schedule'
 import type { HelperRef } from '@/types/posting'
+import { rememberableCoverPosting } from '@/utils/coverPostings'
 import { cn } from '@/utils/cn'
 import { submitOnShortcut } from '@/utils/formShortcut'
 import BaseCard from '@/components/common/BaseCard.vue'
@@ -22,6 +23,8 @@ import BaseCard from '@/components/common/BaseCard.vue'
 interface Props {
   postingId: string
   postingLabel: string
+  /** 지금 불러와 있는 공고의 id. 주소의 공고와 같을 때만 이름을 기억한다. */
+  loadedPostingId?: number | null
   sourceUrl?: string | null
   limit: number
   choices: HelperRef[]
@@ -49,9 +52,10 @@ onMounted(async () => {
 const auth = useAuthStore()
 const recent = useRecentCoverPostings(() => String(auth.user?.id ?? 'guest'))
 watch(
-  () => [props.postingId, props.postingLabel] as const,
-  ([id, label]) => {
-    if (label) recent.remember({ id: Number(id), label })
+  () => [props.postingId, props.loadedPostingId, props.postingLabel] as const,
+  ([id, loadedId, label]) => {
+    const entry = rememberableCoverPosting(Number(id), loadedId, label)
+    if (entry) recent.remember(entry)
   },
   { immediate: true },
 )

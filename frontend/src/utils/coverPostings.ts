@@ -37,6 +37,16 @@ export function addCoverPosting(
   return [entry, ...list.filter((p) => p.id !== entry.id)].slice(0, MAX_RECENT_COVER_POSTINGS)
 }
 
+/** 기억해도 되는 공고만 돌려준다. 주소의 공고와 불러온 공고가 같을 때만(전환 중에는 이전 공고 이름이 남아 있다). */
+export function rememberableCoverPosting(
+  routeId: number,
+  loadedId: number | null | undefined,
+  label: string,
+): CoverPostingRef | null {
+  if (!Number.isInteger(routeId) || loadedId !== routeId || !label.trim()) return null
+  return { id: routeId, label }
+}
+
 /** 선택칸에 보일 목록: 지금 공고 → 지원 현황·관심 공고 → 이전에 연 공고(겹치는 공고는 한 번만). */
 export function coverPostingOptions(
   current: CoverPostingRef,
