@@ -44,6 +44,9 @@ public interface ShareMapper {
 	/** 열려 있는 공유만 회수한다. 이미 회수·만료된 행은 그대로 두고 0 을 돌려준다. */
 	int revokeIfOpen(@Param("id") long id, @Param("now") LocalDateTime now);
 
+	/** 다시 만들기로 대체되는 옛 행을 만료 여부와 상관없이 회수한다(이미 회수된 행은 그대로, 0). */
+	int revokeReplaced(@Param("id") long id, @Param("now") LocalDateTime now);
+
 	/** 내 공유 목록, 최근 만든 순. */
 	List<ShareRow> findShares(@Param("ownerId") long ownerId, @Param("offset") int offset, @Param("limit") int limit);
 

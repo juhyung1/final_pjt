@@ -97,7 +97,7 @@ class ShareLockOrderTest {
         order.verify(mapper).lockShare(SHARE, ME);
         order.verify(analyses).getAnalysis(ME, ANALYSIS);
         // 옛 행을 먼저 회수한 뒤 열린 개수를 센다: 열린 5개 중 하나를 다시 만드는 것은 한도에 걸리지 않는다
-        order.verify(mapper).revokeIfOpen(org.mockito.ArgumentMatchers.eq(SHARE), any());
+        order.verify(mapper).revokeReplaced(org.mockito.ArgumentMatchers.eq(SHARE), any());
         order.verify(mapper).countOpen(org.mockito.ArgumentMatchers.eq(ME), any());
         order.verify(mapper).insertShare(any());
     }

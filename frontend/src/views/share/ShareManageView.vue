@@ -77,6 +77,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
           <ShareItemCard
             :item="item"
             :busy-id="page.busyId.value"
+            :retry-copy-id="page.retryCopyId.value"
             @copy="page.onCopy"
             @extend="page.onExtend"
             @revoke="page.askRevoke"

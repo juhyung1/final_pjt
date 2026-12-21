@@ -672,8 +672,17 @@ class ShareApiTest {
         JsonNode fromRevoked = body(ownerSend(post("/api/shares/{id}/renew", id(revoked)), null).andExpect(status().isCreated()));
         open(token(fromExpired)).andExpect(status().isOk());
         open(token(fromRevoked)).andExpect(status().isOk());
-        // 만료된 옛 행은 만료로 남는다(회수로 바꾸지 않는다)
-        assertThat(db.queryForObject("SELECT revoked_at FROM share_link WHERE id=?", Timestamp.class, id(expired))).isNull();
+        // 다시 만든 옛 행은 만료됐어도 회수로 남는다(연장으로 되살아나지 않게)
+        assertThat(db.queryForObject("SELECT revoked_at FROM share_link WHERE id=?", Timestamp.class, id(expired))).isNotNull();
+    }
+
+    @Test void 만료된_링크를_다시_만들면_옛_링크는_연장도_열기도_안_된다() throws Exception {
+        JsonNode original = create(false, false);
+        setExpiry(id(original), LocalDateTime.now(SEOUL).minusMinutes(1));
+        JsonNode renewed = body(ownerSend(post("/api/shares/{id}/renew", id(original)), null).andExpect(status().isCreated()));
+        ownerSend(post("/api/shares/{id}/extend", id(original)), "{\"days\":7}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHARE_REVOKED"));
+        open(token(original)).andExpect(status().isNotFound());
+        open(token(renewed)).andExpect(status().isOk());
     }
 
     @Test void 열린_5개_중_하나를_다시_만드는_것은_SHARE_LIMIT이_아니다() throws Exception {

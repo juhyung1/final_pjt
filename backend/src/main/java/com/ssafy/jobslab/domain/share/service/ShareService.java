@@ -77,7 +77,7 @@ public class ShareService {
 
 	/**
 	 * 옛 링크를 회수하고 같은 설정(분석·직무·근거 경험·닉네임)으로 새 링크를 한 트랜잭션에서 만든다.
-	 * 이미 회수·만료된 행도 새 링크가 만들어진다(그 행은 그대로 둔다). 열린 개수는 옛 행을 회수한 뒤 세므로
+	 * 이미 회수·만료된 행도 새 링크가 만들어진다. 옛 행은 만료됐어도 회수로 남겨, 연장으로 되살아나지 않게 한다. 열린 개수는 옛 행을 회수한 뒤 세므로
 	 * 열린 5개 중 하나를 다시 만드는 것은 SHARE_LIMIT 가 아니다. 새 링크를 못 만들면(409) 옛 링크 회수도 되돌아간다.
 	 */
 	@Transactional(isolation = Isolation.READ_COMMITTED)
@@ -88,7 +88,7 @@ public class ShareService {
 		AnalysisResponse analysis = analyses.getAnalysis(userId, old.snapshotId());
 		requireShareable(analysis, old.jobRoleId());
 		LocalDateTime now = now();
-		mapper.revokeIfOpen(id, now);
+		mapper.revokeReplaced(id, now);
 		requireRoom(userId, now);
 		return insert(userId, old.snapshotId(), old.jobRoleId(), old.includeExperiences(), old.showNickname(), days, now);
 	}

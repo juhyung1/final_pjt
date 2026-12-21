@@ -17,7 +17,7 @@ import {
   shareErrorMessage,
 } from '@/api/shares'
 import { useToast } from '@/features/notification/composables/useToast'
-import { copyText } from '@/utils/copyText'
+import { copyAfterFetch, copyText } from '@/utils/copyText'
 import type { ShareItem, ShareLink } from '@/types/share'
 
 /**
@@ -38,7 +38,13 @@ export function useShareList() {
   const revealed = ref<ShareLink | null>(null)
 
   const fetchPage = (page: number) => listMyShares({ page, size: SHARE_PAGE_SIZE })
-  const load = () => runLoad(state, fetchPage, toApiError)
+  // 복사에 실패해 받아 둔 주소(두 번째 눌림에서 쓴다). 화면에는 보이지 않고, 목록을 새로 받으면 버린다.
+  const retryCopy = ref<{ id: number; url: string } | null>(null)
+  const retryCopyId = computed(() => retryCopy.value?.id ?? null)
+  const load = () => {
+    retryCopy.value = null
+    return runLoad(state, fetchPage, toApiError)
+  }
   const loadMore = () => runLoadMore(state, fetchPage, toApiError)
 
   // ---- 복사·연장 (토스트로 알린다) ----
@@ -47,20 +53,39 @@ export function useShareList() {
 
   async function onCopy(item: ShareItem) {
     if (busyId.value !== null) return
+    // 클릭 직후(await 전)에 클립보드 쓰기를 시작해야 Safari 가 사용자 동작으로 인정한다.
+    const pending = retryCopy.value?.id === item.id ? retryCopy.value.url : null
+    if (pending) {
+      // 두 번째 눌림: 이미 받아 둔 주소를 바로 복사한다
+      const ok = await copyText(pending)
+      if (ok) retryCopy.value = null
+      showCopyResult(ok)
+      return
+    }
     busyId.value = item.id
     try {
-      const url = await getShareUrl(item.id, window.location.origin)
-      if (await copyText(url)) {
-        showToast({ title: '링크를 복사했어요', icon: 'ai-success', placement: 'content' })
-      } else {
-        showToast({ title: '복사하지 못했어요', description: '브라우저 권한을 확인해 주세요.', icon: 'ai-fail', placement: 'content' })
-      }
+      const { copied, text } = await copyAfterFetch(getShareUrl(item.id, window.location.origin))
+      if (!copied) retryCopy.value = { id: item.id, url: text }
+      showCopyResult(copied)
     } catch (e) {
       const err = toApiError(e)
       showToast({ title: '복사하지 못했어요', description: shareErrorMessage(err), icon: 'ai-fail', placement: 'content' })
       if (err.code === 'SHARE_NOT_FOUND' || err.code === 'SHARE_NOT_OPEN') load()
     } finally {
       busyId.value = null
+    }
+  }
+
+  function showCopyResult(copied: boolean) {
+    if (copied) {
+      showToast({ title: '링크를 복사했어요', icon: 'ai-success', placement: 'content' })
+    } else {
+      showToast({
+        title: '복사하지 못했어요',
+        description: '버튼이 "다시 눌러 복사"로 바뀌었어요. 한 번 더 눌러 주세요.',
+        icon: 'ai-fail',
+        placement: 'content',
+      })
     }
   }
 
@@ -170,6 +195,7 @@ export function useShareList() {
     openCount,
     revealed,
     busyId,
+    retryCopyId,
     onCopy,
     onExtend,
     load,

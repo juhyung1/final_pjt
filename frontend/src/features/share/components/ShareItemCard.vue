@@ -22,9 +22,11 @@ interface Props {
   item: ShareItem
   /** 이 화면에서 요청 중인 링크 id(복사·연장). 같은 링크만 버튼이 잠긴다. */
   busyId?: number | null
+  /** 복사에 실패해 주소를 받아 둔 링크 id. 그 카드의 복사 버튼이 "다시 눌러 복사"로 바뀐다. */
+  retryCopyId?: number | null
 }
 
-const { item, busyId = null } = defineProps<Props>()
+const { item, busyId = null, retryCopyId = null } = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'revoke', item: ShareItem): void
   (e: 'renew', item: ShareItem): void
@@ -83,7 +85,7 @@ function viewText(share: ShareItem): string {
         :disabled="busyId === item.id"
         @click="$emit('copy', item)"
       >
-        복사
+        {{ retryCopyId === item.id ? '다시 눌러 복사' : '복사' }}
       </BaseButton>
       <BaseButton
         v-if="shareActions(item).canExtend"
