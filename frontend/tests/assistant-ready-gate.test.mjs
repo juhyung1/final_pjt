@@ -46,6 +46,11 @@ test('답을 기다리는 중에 닫으면 기다리기를 멈추고, 끝난 뒤
     assert.equal(shouldStopWaitingOnClose(status), false)
 })
 
+test('알림으로 연 결과를 읽어 오는 중에 닫으면 상태가 idle 이어도 멈춘다', () => {
+  assert.equal(shouldStopWaitingOnClose('idle', true), true)
+  assert.equal(shouldStopWaitingOnClose('idle', false), false)
+})
+
 test('먼저 보낸 확인이 나중에 끝나도 더 새로운 확인의 결과를 덮어쓰지 않는다', () => {
   const gate = createAvailabilityGate()
   const initial = gate.start()

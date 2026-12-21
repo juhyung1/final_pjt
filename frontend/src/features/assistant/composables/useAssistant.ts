@@ -27,6 +27,8 @@ const useAssistantStore = defineStore('assistant', () => {
   let lastShownJob: number | null = null
   const gate = createAvailabilityGate()
   let reopened = false
+  // 알림으로 연 결과를 읽어 오는 중인 openJob 의 번호표. 닫을 때 이 요청을 끊으려고 둔다(그동안 상태는 idle 이다).
+  let openingToken: number | null = null
   const selection = createLatestSelection()
 
   function greeting() {
@@ -130,6 +132,7 @@ const useAssistantStore = defineStore('assistant', () => {
     // 알림으로 연 결과는 새 대화로 보여 준다(이전 말풍선을 비운다). 켜짐 여부는 위에서 읽은 값을 쓴다.
     greeting()
     isOpen.value = true
+    openingToken = token
     try {
       const accepted = await ai.open(id, 'ASSISTANT', {}, (job) => job.feature === 'ASSISTANT')
       if (!accepted && owner === auth.user?.id && selection.isCurrent(token)) {
@@ -148,6 +151,8 @@ const useAssistantStore = defineStore('assistant', () => {
           text: '답변을 열 수 없어요. 작업이 삭제됐거나 접근할 수 없는 결과예요.',
           sources: [],
         })
+    } finally {
+      if (openingToken === token) openingToken = null
     }
   }
 
@@ -173,7 +178,13 @@ const useAssistantStore = defineStore('assistant', () => {
       isOpen.value = false
       // 답을 기다리는 중에 닫으면 기다리기를 멈춘다. 계속 폴링하면 보이지 않는 결과를 "봤다"고 서버에 알려 완료 알림이 읽음 처리된다.
       // 작업은 서버에서 끝나고 알림으로 오며, 다시 열면 "결과 다시 보기"로 이어 읽는다.
-      if (shouldStopWaitingOnClose(ai.status.value)) ai.cancel()
+      // 알림으로 연 결과를 아직 읽어 오는 중이면 그 요청도 끊는다. 번호표를 무효로 해 늦게 온 응답·오류 말풍선을 버린다.
+      const isOpeningJob = openingToken !== null
+      if (isOpeningJob) {
+        selection.invalidate()
+        openingToken = null
+      }
+      if (shouldStopWaitingOnClose(ai.status.value, isOpeningJob)) ai.cancel()
     },
   }
 })
