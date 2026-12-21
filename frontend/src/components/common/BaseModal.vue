@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import BaseCloseButton from './BaseCloseButton.vue'
+import BaseDiscardPrompt from './BaseDiscardPrompt.vue'
 import { useModalFocus } from '@/composables/useModalFocus'
 import { cn } from '@/utils/cn'
 
-// v-model 로 열고 닫는다. Esc·배경 클릭으로 닫히고, 열릴 때 안쪽으로 포커스를 옮기며
+// v-model 로 열고 닫는다. Esc·배경 클릭으로 닫히고(×와 같다), 열릴 때 안쪽으로 포커스를 옮기며
 // Tab 이 모달 밖으로 나가지 않게 한다(useModalFocus). 닫히면 원래 요소로 포커스를 돌려 준다.
 // Figma 모달: size="md" 는 1분 체크인 모달(너비 560, 모서리 16, shadow-modal),
 // size="card" 는 "온보딩 / 안내 카드", size="dialog" 는 중단 사유 같은 입력 모달(380), size="sm" 는 "모달 / 삭제 확인"(너비 420, 안쪽 여백 24, 간격 12, shadow-confirm, 제목 Jalnan Gothic 20px).
+// 열린 뒤 안에서 입력(input 이벤트)이 있었으면 ×·배경 클릭·Esc 로 닫기 전에 "작성 중인 내용이 사라져요"를 묻는다(BaseDiscardPrompt).
+// 저장·취소 버튼처럼 부모가 v-model 을 직접 false 로 바꾸는 닫기는 묻지 않는다. 확인창처럼 물을 필요가 없으면 guardDiscard=false.
 interface Props {
   title?: string
+  guardDiscard?: boolean
   closeOnBackdrop?: boolean
   size?: 'sm' | 'md' | 'card' | 'dialog' | 'form' | 'wide'
   subtitle?: string // 제목 아래 흐린 한 줄(관심 공고 저장 창의 공고 이름)
@@ -19,6 +23,7 @@ interface Props {
 const {
   title = '',
   closeOnBackdrop = true,
+  guardDiscard = true,
   size = 'md',
   subtitle = '',
   labelledBy = undefined,
@@ -28,11 +33,32 @@ const open = defineModel<boolean>({ default: false })
 const titleId = useId()
 const dialogRef = ref<HTMLElement | null>(null)
 
+const isTouched = ref(false)
+const isAskingDiscard = ref(false)
+watch(open, (isOpen) => {
+  if (!isOpen) return
+  isTouched.value = false
+  isAskingDiscard.value = false
+})
+
 function close() {
+  isAskingDiscard.value = false
   open.value = false
 }
 
-const { onKeydown } = useModalFocus(open, dialogRef, close)
+/** 사용자가 닫으려 할 때(×·배경·Esc). 입력한 내용이 있으면 먼저 묻고, 묻는 중의 Esc 는 내용으로 돌아간다. */
+function requestClose() {
+  if (isAskingDiscard.value) keepEditing()
+  else if (guardDiscard && isTouched.value) isAskingDiscard.value = true
+  else close()
+}
+
+function keepEditing() {
+  isAskingDiscard.value = false
+  dialogRef.value?.focus()
+}
+
+const { onKeydown } = useModalFocus(open, dialogRef, requestClose)
 
 // sm: 삭제 확인(너비 420), md: 1분 체크인(560), card: 온보딩 안내 카드(520, 테두리 1px, 모서리 12, 가운데 정렬)
 const SIZE_CLASSES = {
@@ -66,7 +92,7 @@ const dialogClass = computed(() =>
             size === 'card' ? 'items-start pt-37.5' : 'items-center',
           )
         "
-        @mousedown.self="closeOnBackdrop && close()"
+        @mousedown.self="closeOnBackdrop && requestClose()"
         @keydown="onKeydown"
       >
         <div
@@ -76,30 +102,36 @@ const dialogClass = computed(() =>
           aria-modal="true"
           :aria-labelledby="title ? titleId : labelledBy"
           tabindex="-1"
+          @input="isTouched = true"
         >
-          <header v-if="title || $slots.header" class="flex items-center justify-between gap-3">
-            <slot name="header">
-              <div class="flex min-w-0 flex-col gap-1">
-                <h2
-                  :id="titleId"
-                  :class="
-                    cn(
-                      'font-heading text-neutral-900',
-                      size === 'dialog' ? 'text-lg' : 'text-title-lg',
-                    )
-                  "
-                >
-                  {{ title }}
-                </h2>
-                <p v-if="subtitle" class="text-label break-words text-text-muted">{{ subtitle }}</p>
-              </div>
-            </slot>
-            <BaseCloseButton @click="close" />
-          </header>
-          <slot />
-          <footer v-if="$slots.footer" class="flex justify-between gap-2">
-            <slot name="footer" />
-          </footer>
+          <BaseDiscardPrompt v-if="isAskingDiscard" @discard="close" @keep="keepEditing" />
+          <div v-show="!isAskingDiscard" class="contents">
+            <header v-if="title || $slots.header" class="flex items-center justify-between gap-3">
+              <slot name="header">
+                <div class="flex min-w-0 flex-col gap-1">
+                  <h2
+                    :id="titleId"
+                    :class="
+                      cn(
+                        'font-heading text-neutral-900',
+                        size === 'dialog' ? 'text-lg' : 'text-title-lg',
+                      )
+                    "
+                  >
+                    {{ title }}
+                  </h2>
+                  <p v-if="subtitle" class="text-label break-words text-text-muted">
+                    {{ subtitle }}
+                  </p>
+                </div>
+              </slot>
+              <BaseCloseButton data-modal-close @click="requestClose" />
+            </header>
+            <slot />
+            <footer v-if="$slots.footer" class="flex justify-between gap-2">
+              <slot name="footer" />
+            </footer>
+          </div>
         </div>
       </div>
     </Transition>

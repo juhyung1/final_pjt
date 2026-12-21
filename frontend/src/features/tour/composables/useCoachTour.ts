@@ -1,11 +1,13 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   availableSteps,
   decideAutoStart,
   hasSeenTour,
   markTourSeen,
   nextPresentIndex,
+  TOUR_REPLAY_QUERY,
+  TOUR_REPLAY_VALUE,
   type TourStep,
 } from '../tourLogic'
 import { stepsForPage } from '../tourSteps'
@@ -35,6 +37,7 @@ function isPresent(selector: string): boolean {
  */
 export function useCoachTour() {
   const route = useRoute()
+  const router = useRouter()
   const storage = getStorage()
   const seenInSession = new Set<string>() // 저장소를 못 써도 이번 방문에서는 두 번 안 뜬다
   const active = ref(false)
@@ -73,12 +76,12 @@ export function useCoachTour() {
     return true
   }
 
-  /** 처음 방문이면 요소가 나타날 때까지 잠시 기다렸다가 연다. */
-  function autoStart(key: string, tries = 0) {
+  /** 처음 방문이면(force 면 본 여부와 상관없이) 요소가 나타날 때까지 잠시 기다렸다가 연다. */
+  function autoStart(key: string, tries = 0, force = false) {
     clearTimer()
     const all = stepsForPage(key)
     const decision = decideAutoStart({
-      seen: seenInSession.has(key) || hasSeenTour(storage, key),
+      seen: !force && (seenInSession.has(key) || hasSeenTour(storage, key)),
       tourActive: active.value,
       modalOpen: !!document.querySelector('[aria-modal="true"]'),
       availableCount: availableSteps(all, isPresent).length,
@@ -90,7 +93,7 @@ export function useCoachTour() {
     // 늦게 생기는 요소는 최대 3초 기다린다. 대화상자가 열려 있는 동안은 횟수를 쓰지 않고 닫힐 때까지 기다린다.
     else if (decision === 'wait') {
       const nextTries = document.querySelector('[aria-modal="true"]') ? tries : tries + 1
-      timer = window.setTimeout(() => autoStart(key, nextTries), RETRY_MS)
+      timer = window.setTimeout(() => autoStart(key, nextTries, force), RETRY_MS)
     }
   }
 
@@ -110,12 +113,22 @@ export function useCoachTour() {
     if (to >= 0) index.value = to
   }
 
+  // 화면이 바뀌면 그 화면의 안내를 처음 한 번 연다. 마이페이지 "온보딩 다시 보기"(?tour=replay)로 오면 본 여부와 상관없이 열고
+  // 쿼리는 지운다. 쿼리만 지워진 변화(같은 화면)는 무시해 열린 안내를 닫지 않는다.
   watch(
-    pageKey,
-    (key) => {
+    () => [pageKey.value, route.query[TOUR_REPLAY_QUERY]] as const,
+    ([key, replayQuery], previous) => {
+      const isReplay = replayQuery === TOUR_REPLAY_VALUE
+      if (previous && key === previous[0] && !isReplay) return
       active.value = false
       clearTimer()
-      if (key) autoStart(key)
+      if (!key) return
+      if (isReplay) {
+        const query = { ...route.query }
+        delete query[TOUR_REPLAY_QUERY]
+        void router.replace({ query })
+      }
+      autoStart(key, 0, isReplay)
     },
     { immediate: true },
   )

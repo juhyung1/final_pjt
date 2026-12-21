@@ -11,7 +11,7 @@ import type { JobRole } from '@/types/jobRole'
 
 // A-01 공고 등록·수정 입력창(너비 720). 제목·회사 / 직무·게시일·마감일·용도 / 상시 채용 / 경력 조건·원문 링크 / 본문 순서다.
 // 필수: 제목·회사·직무·원문 링크·본문, 마감일(상시 채용이 아니면). 게시일은 선택이다.
-// 저장 중에는 ×·Esc 로 닫지 못하게 부모(useAdminPostings.setModalOpen)가 막는다.
+// 저장 중에는 ×·Esc·바깥 클릭으로 닫지 못하게 부모(useAdminPostings.setModalOpen)가 막는다. 입력한 뒤 닫으려 하면 BaseModal 이 한 번 묻는다.
 interface Props {
   open: boolean
   isEdit: boolean
@@ -36,7 +36,6 @@ defineEmits<{
     :model-value="open"
     :title="isEdit ? '공고 수정' : '공고 등록'"
     size="wide"
-    :close-on-backdrop="false"
     @update:model-value="$emit('update:open', $event)"
   >
     <form class="flex flex-col gap-4" novalidate @submit.prevent="$emit('save')">

@@ -57,13 +57,21 @@ export interface ExploreGoalField {
   legacy: string | null
 }
 
-/** POST /users 본문. */
+/** 가입 화면 입력값. 비밀번호 확인 칸은 화면에서만 비교하고 서버로 보내지 않는다(SignupPayload). */
 export interface SignupForm {
   loginId: string
   password: string
+  passwordConfirm: string
   name: string
   nickname: string
+  /** [필수] 이용약관 동의 */
+  agreeTerms: boolean
+  /** [필수] 개인정보 수집·이용 동의 */
+  agreePrivacy: boolean
 }
+
+/** POST /users 본문(서버 AuthController.Registration). */
+export type SignupPayload = Omit<SignupForm, 'passwordConfirm'>
 
 /** GET /users/check-login-id 응답. */
 export interface LoginIdCheck {

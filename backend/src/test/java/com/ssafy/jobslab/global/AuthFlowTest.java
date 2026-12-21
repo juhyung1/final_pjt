@@ -26,7 +26,7 @@ class AuthFlowTest {
 	void registration_login_session_and_logout() throws Exception {
 		Cookie csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
 		String registration = """
-				{"loginId":"auth-flow","password":"password123","name":"홍길동","nickname":"길동"}
+				{"loginId":"auth-flow","password":"password123","name":"홍길동","nickname":"길동","agreeTerms":true,"agreePrivacy":true}
 				""";
 		mvc.perform(post("/api/users").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content(registration))
@@ -85,7 +85,7 @@ class AuthFlowTest {
 	void withdrawal_removes_private_data_preserves_posts_and_revokes_other_sessions() throws Exception {
 		Cookie token = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
 		mvc.perform(post("/api/users").cookie(token).header("X-XSRF-TOKEN", token.getValue()).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"loginId\":\"withdraw-test\",\"password\":\"password123\",\"name\":\"이름\",\"nickname\":\"별명\"}"))
+				.content("{\"loginId\":\"withdraw-test\",\"password\":\"password123\",\"name\":\"이름\",\"nickname\":\"별명\",\"agreeTerms\":true,\"agreePrivacy\":true}"))
 				.andExpect(status().isCreated());
 		String credentials = "{\"loginId\":\"withdraw-test\",\"password\":\"password123\"}";
 		var login1 = mvc.perform(post("/api/auth/login").cookie(token).header("X-XSRF-TOKEN", token.getValue()).contentType(MediaType.APPLICATION_JSON).content(credentials)).andReturn();

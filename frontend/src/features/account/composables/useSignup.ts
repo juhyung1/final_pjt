@@ -21,7 +21,15 @@ export function useSignup() {
   const returnTo = () => safeRedirect(route.query.redirect)
   const auth = useAuthStore()
 
-  const form = reactive<SignupForm>({ loginId: '', password: '', name: '', nickname: '' })
+  const form = reactive<SignupForm>({
+    loginId: '',
+    password: '',
+    passwordConfirm: '',
+    name: '',
+    nickname: '',
+    agreeTerms: false,
+    agreePrivacy: false,
+  })
   const profile = reactive(emptyProfileForm())
   const registered = ref(false)
   const submitting = ref(false)
@@ -95,8 +103,10 @@ export function useSignup() {
       try {
         await auth.login(form.loginId, form.password)
         form.password = ''
+        form.passwordConfirm = ''
       } catch {
         form.password = ''
+        form.passwordConfirm = ''
         const back = returnTo()
         await router.replace({
           path: '/login',

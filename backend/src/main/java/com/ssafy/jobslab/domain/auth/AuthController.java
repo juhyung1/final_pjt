@@ -35,7 +35,8 @@ public class AuthController {
 	public record Registration(@NotBlank @Size(max = 50) String loginId,
 			@NotBlank @Size(min = 8, max = 72) String password,
 			@NotBlank @Size(max = 50) String name,
-			@NotBlank @Size(max = 50) String nickname) { }
+			@NotBlank @Size(max = 50) String nickname,
+			boolean agreeTerms, boolean agreePrivacy) { }
 	public record UserResponse(long id, String loginId, String nickname, String role) implements java.io.Serializable, java.security.Principal {
 		@Override
 		@com.fasterxml.jackson.annotation.JsonIgnore

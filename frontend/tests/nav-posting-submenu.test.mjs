@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { MENUS, POSTING_CHILDREN, isMenuActive } from '../src/components/layout/navMenus.ts'
+import {
+  ADMIN_MENU,
+  COMMUNITY_CHILDREN,
+  MENUS,
+  POSTING_CHILDREN,
+  isChildActive,
+  isMenuActive,
+} from '../src/components/layout/navMenus.ts'
 
-// 12/21 QA 7번: 상단바에서 관심 공고로 가는 길이 없었다. 채용 공고를 누르면 하위 메뉴(공고 검색·관심 공고·내 일정)가 펼쳐진다.
+// 12/21 QA 7번: 상단바에서 관심 공고로 가는 길이 없었다. 채용 공고에 하위 메뉴(공고 검색·관심 공고·내 일정)를 둔다.
+// 같은 날 상단바 개편(사용자 결정): "누르면 펼침" 대신 메뉴 줄에 올리면 모든 메뉴의 세부 메뉴가 한 패널에 펼쳐지고, 상단 메뉴를 누르면 이동한다.
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 test('채용 공고 하위 메뉴는 공고 검색·관심 공고·내 일정 순서다', () => {
@@ -17,11 +25,29 @@ test('채용 공고 하위 메뉴는 공고 검색·관심 공고·내 일정 �
       ['내 일정', '/schedules'],
     ],
   )
-  // 하위 메뉴는 채용 공고 하나뿐이다(커뮤니티 등은 바로 가는 링크)
+})
+
+test('홈 메뉴는 없고(로고가 홈) 모든 메뉴에 세부 메뉴가 있다', () => {
   assert.deepEqual(
-    MENUS.filter((m) => m.children).map((m) => m.label),
-    ['채용 공고'],
+    MENUS.map((m) => m.label),
+    ['경험 기록', '직무 분석', '실험실', '채용 공고', '커뮤니티'],
   )
+  for (const menu of [...MENUS, ADMIN_MENU]) assert.ok(menu.children?.length, menu.label)
+  // 상단 메뉴를 누르면 가는 곳(to)은 세부 메뉴 첫 항목과 같은 화면이다(커뮤니티는 게시판 기본값 화면)
+  for (const menu of MENUS.filter((m) => m.label !== '커뮤니티'))
+    assert.equal(menu.to, menu.children[0].to, menu.label)
+})
+
+test('커뮤니티 세부 메뉴는 게시판 네 개이고, 쿼리까지 같을 때만 강조된다', () => {
+  assert.deepEqual(
+    COMMUNITY_CHILDREN.map((c) => c.title),
+    ['실험 후기', '멘토 Q&A', '자유', '팀 모집'],
+  )
+  const free = COMMUNITY_CHILDREN.find((c) => c.title === '자유')
+  assert.equal(isChildActive(free, '/community', '/community?board=FREE'), true)
+  assert.equal(isChildActive(free, '/community', '/community?board=REVIEW'), false)
+  const list = MENUS[0].children[0]
+  assert.equal(isChildActive(list, '/experiences/new', '/experiences/new'), false)
 })
 
 test('하위 메뉴의 어느 화면에 있어도 채용 공고만 현재 위치로 강조된다', () => {
@@ -33,12 +59,14 @@ test('하위 메뉴의 어느 화면에 있어도 채용 공고만 현재 위치
   }
 })
 
-test('데스크톱 메뉴는 하위 메뉴가 있으면 AppDropdown 으로 펼치고, 없으면 링크다', () => {
+test('데스크톱 메뉴는 올리거나 초점이 오면 세부 메뉴 패널을 펼치고, 상단 메뉴는 이동 링크다', () => {
   const nav = read('../src/components/layout/AppNav.vue')
-  assert.match(nav, /<AppDropdown\s+v-if="menu\.children"\s+:items="menu\.children"/)
-  assert.match(nav, /<BaseIcon\s+name="chevron-down"/)
-  assert.match(nav, /open && 'rotate-180'/)
-  assert.match(nav, /<RouterLink\s+v-else\s+:to="menu\.to"/)
+  assert.match(nav, /@mouseenter="expand"/)
+  assert.match(nav, /@mouseleave="collapseSoon"/)
+  assert.match(nav, /@focusin="expand"/)
+  assert.match(nav, /<RouterLink\s+:to="menu\.to"/)
+  assert.match(nav, /v-for="child in menu\.children"/)
+  assert.match(nav, /watch\(\(\) => route\.fullPath, collapse\)/)
 })
 
 test('드롭다운은 펼침 여부를 트리거에 넘기고, 지금 화면의 항목을 표시한다', () => {
@@ -50,7 +78,7 @@ test('드롭다운은 펼침 여부를 트리거에 넘기고, 지금 화면의 
 test('모바일 전체 메뉴는 채용 공고 이름 아래에 하위 항목을 들여 쓰고, 누르면 메뉴를 닫는다', () => {
   const mobile = read('../src/components/layout/AppMobileMenu.vue')
   assert.match(mobile, /<template v-if="menu\.children">/)
-  assert.match(mobile, /<li v-for="child in menu\.children" :key="child\.to">/)
+  assert.match(mobile, /<li v-for="child in menu\.children" :key="child\.title">/)
   assert.match(mobile, /:to="child\.to"[\s\S]*?@click="\$emit\('close'\)"[\s\S]*?\{\{ child\.title \}\}/)
 })
 

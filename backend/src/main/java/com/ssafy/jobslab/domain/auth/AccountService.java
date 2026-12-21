@@ -42,6 +42,7 @@ public class AccountService {
 	}
 
 	public AuthController.UserResponse register(AuthController.Registration input) {
+		requireAgreements(input.agreeTerms(), input.agreePrivacy());
 		if (input.password().getBytes(StandardCharsets.UTF_8).length > 72)
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD", "비밀번호는 UTF-8 기준 72바이트 이하여야 해요.");
 		// 아이디 중복을 먼저 알린다(같은 가입 요청을 다시 보내면 아이디가 겹친 것이다). 동시에 가입하면 아래 insert 의 UNIQUE 가 막는다.
@@ -54,6 +55,18 @@ public class AccountService {
 			throw new ApiException(HttpStatus.CONFLICT, "LOGIN_ID_DUPLICATE", "이미 사용 중인 아이디예요.");
 		}
 		return accounts.find(input.loginId()).user();
+	}
+
+	/**
+	 * 가입 필수 동의(이용약관·개인정보 수집·이용). 화면에서 체크해야 가입 버튼이 동작하지만 서버도 다시 본다.
+	 * 빠진 항목마다 fieldErrors 를 붙여 400 TERMS_NOT_AGREED. 동의 시각은 insert 가 users.*_agreed_at 에 남긴다.
+	 */
+	static void requireAgreements(boolean terms, boolean privacy) {
+		if (terms && privacy) return;
+		List<ErrorResponse.FieldError> errors = new java.util.ArrayList<>();
+		if (!terms) errors.add(new ErrorResponse.FieldError("agreeTerms", "이용약관에 동의해 주세요."));
+		if (!privacy) errors.add(new ErrorResponse.FieldError("agreePrivacy", "개인정보 수집·이용에 동의해 주세요."));
+		throw new ApiException(HttpStatus.BAD_REQUEST, "TERMS_NOT_AGREED", "필수 약관에 동의해 주세요.", errors);
 	}
 
 	public AuthController.UserResponse authenticate(AuthController.Credentials input) {

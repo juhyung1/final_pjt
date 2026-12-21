@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { isViewTransitioning } from '@/composables/useViewTransition'
-import { signalRouteReady } from '@/router/scrollBehavior'
+import { signalRouteLeft, signalRouteReady } from '@/router/scrollBehavior'
 import { focusPageHeading } from '@/utils/focusHeading'
 import { useAuthStore } from '@/stores/auth'
 import AssistantWidget from '@/features/assistant/components/AssistantWidget.vue'
@@ -64,6 +64,7 @@ watch(
       name="page"
       mode="out-in"
       :css="!isViewTransitioning"
+      @before-enter="signalRouteLeft"
       @after-enter="onRouteEntered"
       ><component :is="Component"
     /></Transition>
@@ -92,6 +93,7 @@ watch(
             name="page"
             mode="out-in"
             :css="!isViewTransitioning"
+            @before-enter="signalRouteLeft"
             @after-enter="onRouteEntered"
             ><component :is="Component"
           /></Transition>
@@ -104,6 +106,7 @@ watch(
             name="page"
             mode="out-in"
             :css="!isViewTransitioning"
+            @before-enter="signalRouteLeft"
             @after-enter="onRouteEntered"
             ><component :is="Component"
           /></Transition>

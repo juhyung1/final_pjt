@@ -4,11 +4,11 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { cn } from '@/utils/cn'
-import { ACCOUNT_ITEMS, ADMIN_MENU, MENUS, isMenuActive, pathMatches } from './navMenus'
+import { ACCOUNT_ITEMS, ADMIN_MENU, MENUS, isChildActive, isMenuActive } from './navMenus'
 
 // 모바일 상단바(Figma "모바일 / 상단바")의 메뉴 버튼이 여는 전체 메뉴. Figma 에 펼친 모양이 없어 임시로 만들었다:
 // 메인 메뉴(커뮤니티 포함) · 내 계정 이동(회원) 또는 로그인·회원가입(비회원) · 로그아웃.
-// 하위 메뉴가 있는 메뉴(채용 공고)는 데스크톱처럼 이름만 두고(이동 없음) 그 아래에 하위 항목을 들여 쓴다.
+// 세부 메뉴가 있는 메뉴는 이름만 두고 그 아래에 세부 항목을 들여 쓴다(12/21 상단바 개편으로 모든 메뉴에 세부 메뉴가 있다).
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
@@ -38,10 +38,10 @@ async function onLogout() {
   >
     <nav aria-label="주 메뉴">
       <ul class="flex flex-col">
-        <li v-for="menu in auth.isAdmin ? [...MENUS, ADMIN_MENU] : MENUS" :key="menu.to">
+        <li v-for="(menu, i) in auth.isAdmin ? [...MENUS, ADMIN_MENU] : MENUS" :key="menu.to">
           <template v-if="menu.children">
             <p
-              :id="`gnb-${menu.to.slice(1)}`"
+              :id="`gnb-menu-${i}`"
               :class="
                 cn(
                   'flex min-h-11 items-center px-4 pt-2 font-component text-md font-semibold',
@@ -51,12 +51,14 @@ async function onLogout() {
             >
               {{ menu.label }}
             </p>
-            <ul class="flex flex-col pl-4" :aria-labelledby="`gnb-${menu.to.slice(1)}`">
-              <li v-for="child in menu.children" :key="child.to">
+            <ul class="flex flex-col pl-4" :aria-labelledby="`gnb-menu-${i}`">
+              <li v-for="child in menu.children" :key="child.title">
                 <RouterLink
                   :to="child.to"
-                  :class="itemClass(pathMatches(route.path, [child.to]))"
-                  :aria-current="pathMatches(route.path, [child.to]) ? 'page' : undefined"
+                  :class="itemClass(isChildActive(child, route.path, route.fullPath))"
+                  :aria-current="
+                    isChildActive(child, route.path, route.fullPath) ? 'page' : undefined
+                  "
                   @click="$emit('close')"
                 >
                   {{ child.title }}

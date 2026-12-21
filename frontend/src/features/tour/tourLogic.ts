@@ -24,6 +24,11 @@ export type Placement = 'top' | 'bottom'
 /** 저장 키에 버전을 붙여 두면, 안내 내용을 크게 바꿀 때 v2 로 올려서 모두에게 다시 보여 줄 수 있다. */
 export const TOUR_STORAGE_PREFIX = 'fitroute:tour:v1:'
 
+/** 온보딩 다시 보기: 홈으로 가며 이 쿼리를 붙이면 본 여부와 상관없이 홈 안내를 연다(useCoachTour 가 열고 쿼리를 지운다). */
+export const TOUR_REPLAY_QUERY = 'tour'
+export const TOUR_REPLAY_VALUE = 'replay'
+export const TOUR_REPLAY_ROUTE = { name: 'Home', query: { [TOUR_REPLAY_QUERY]: TOUR_REPLAY_VALUE } }
+
 export function tourStorageKey(pageKey: string): string {
   return `${TOUR_STORAGE_PREFIX}${pageKey}`
 }
