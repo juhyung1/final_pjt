@@ -137,8 +137,25 @@ function item(p, userId = null) {
     likeCount: (p.likes ?? []).length,
     likedByMe: userId != null && (p.likes ?? []).includes(userId),
     scrappedByMe: userId != null && (p.scraps ?? []).includes(userId),
+    pinned: p.pinnedAt != null,
   }
 }
+
+// 상단 고정(서버 PostService.checkPin 과 같음): true 는 운영자만. 빼면 그대로, false 면 해제, 이미 고정이면 고정 시각을 지킨다.
+const pinForbidden = (body, user) =>
+  body.pinned === true && user?.role !== 'ADMIN'
+    ? error(403, 'PIN_ADMIN_ONLY', '상단 고정은 운영자만 할 수 있어요.')
+    : null
+function applyPin(p, body) {
+  if (body.pinned === true) p.pinnedAt = p.pinnedAt ?? now()
+  else if (body.pinned === false) p.pinnedAt = null
+}
+// 고정 글 먼저(나중에 고정한 글이 위), 그다음 최신순
+const byPinThenLatest = (a, b) =>
+  (a.pinnedAt == null) - (b.pinnedAt == null) ||
+  (b.pinnedAt ?? '').localeCompare(a.pinnedAt ?? '') ||
+  b.createdAt.localeCompare(a.createdAt) ||
+  b.id - a.id
 
 function detail(p, userId) {
   return {
@@ -256,13 +273,15 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
       .filter((p) => !params.jobRoleId || p.jobRoleId === Number(params.jobRoleId))
       .filter((p) => String(params.noJobRole) !== 'true' || p.jobRoleId == null)
       .filter((p) => !keyword || `${p.title}\n${p.body}`.toLowerCase().includes(keyword))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
+      .sort(byPinThenLatest)
       .map((p) => item(p, userId))
     return page(rows, params, 20)
   }
 
   if (listMatch && method === 'post') {
     if (!userId) return needLogin()
+    const pinError = pinForbidden(body, user)
+    if (pinError) return pinError
     const checked = validate(body, userId)
     if (checked.error) return checked.error
     const p = {
@@ -272,6 +291,7 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
       createdAt: now(),
       updatedAt: now(),
     }
+    applyPin(p, body)
     posts.push(p)
     return ok(201, detail(p, userId))
   }
@@ -316,9 +336,12 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     if (!p) return postNotFound()
     if (p.authorId !== userId) return notAuthor()
     if (method === 'patch') {
+      const pinError = pinForbidden(body, user)
+      if (pinError) return pinError
       const checked = validate(body, userId)
       if (checked.error) return checked.error
       Object.assign(p, checked.value, { updatedAt: now() })
+      applyPin(p, body)
       return ok(200, detail(p, userId))
     }
     if (method === 'delete') {

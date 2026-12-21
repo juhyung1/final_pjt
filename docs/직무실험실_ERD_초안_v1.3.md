@@ -432,6 +432,7 @@ erDiagram
     boolean anonymous
     varchar visibility
     datetime created_at
+    datetime pinned_at "NULL 허용, 운영자 상단 고정 시각(12/21)"
   }
   comment {
     bigint id PK

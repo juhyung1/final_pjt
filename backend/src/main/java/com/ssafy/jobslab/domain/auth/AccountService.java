@@ -1,11 +1,13 @@
 package com.ssafy.jobslab.domain.auth;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.ssafy.jobslab.global.error.ApiException;
+import com.ssafy.jobslab.global.error.ErrorResponse;
 
 @Service
 public class AccountService {
@@ -22,11 +24,32 @@ public class AccountService {
 		return accounts.find(value) == null;
 	}
 
+	/** 탈퇴한 회원의 표시 이름(WithdrawalService). 다른 회원이 쓰면 탈퇴한 사람처럼 보여서 막는다. */
+	static final String WITHDRAWN_NICKNAME = "탈퇴한 사용자";
+
+	/**
+	 * 닉네임 중복 검사(12/21 QA). 탈퇴하지 않은 다른 회원과 같으면(앞뒤 공백·대소문자 무시) 409 NICKNAME_DUPLICATE.
+	 * DB UNIQUE 는 걸지 않았다: 탈퇴한 회원은 모두 같은 닉네임이고, 운영 DB 에 이미 겹친 닉네임이 있을 수 있다.
+	 * 그래서 거의 동시에 같은 닉네임으로 가입하면 둘 다 통과할 수 있다.
+	 */
+	public void checkNickname(String nickname, long excludeUserId) {
+		String value = nickname.trim();
+		if (WITHDRAWN_NICKNAME.equals(value) || accounts.nicknameTaken(value, excludeUserId)) {
+			String message = "이미 사용 중인 닉네임이에요.";
+			throw new ApiException(HttpStatus.CONFLICT, "NICKNAME_DUPLICATE", message,
+					List.of(new ErrorResponse.FieldError("nickname", message)));
+		}
+	}
+
 	public AuthController.UserResponse register(AuthController.Registration input) {
 		if (input.password().getBytes(StandardCharsets.UTF_8).length > 72)
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD", "비밀번호는 UTF-8 기준 72바이트 이하여야 해요.");
+		// 아이디 중복을 먼저 알린다(같은 가입 요청을 다시 보내면 아이디가 겹친 것이다). 동시에 가입하면 아래 insert 의 UNIQUE 가 막는다.
+		if (accounts.find(input.loginId()) != null)
+			throw new ApiException(HttpStatus.CONFLICT, "LOGIN_ID_DUPLICATE", "이미 사용 중인 아이디예요.");
+		checkNickname(input.nickname(), 0);
 		try {
-			accounts.insert(input.loginId(), encoder.encode(input.password()), input.name(), input.nickname());
+			accounts.insert(input.loginId(), encoder.encode(input.password()), input.name(), input.nickname().trim());
 		} catch (DuplicateKeyException e) {
 			throw new ApiException(HttpStatus.CONFLICT, "LOGIN_ID_DUPLICATE", "이미 사용 중인 아이디예요.");
 		}
