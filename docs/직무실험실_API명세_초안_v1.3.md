@@ -96,7 +96,7 @@
 회원 API 규칙과 오류 (12/03 W0-08b 대조, `AuthController`·`AccountService`·`UserController`·`WithdrawalService` 기준):
 
 - `VALIDATION_FAILED`(400, `fieldErrors`에 필드 이름)는 요청 본문의 길이·필수 검사다. 가입: 네 값 모두 필수, `password` 8~72자, 나머지 50자 이하. 로그인: 둘 다 필수, `loginId` 50자·`password` 72자 이하. 탈퇴: `password` 필수·72자 이하. 수정: `nickname` 1~50자, `learningStage` 50자 이하. 프로필: `weeklyMinutes` 0 이상, `projectName` 255자·`currentRole` 100자 이하.
-- 가입: 400 `INVALID_PASSWORD`는 비밀번호가 UTF-8 기준 72바이트를 넘을 때다(BCrypt 한도, 한글이 섞이면 72자 이하여도 넘을 수 있다). 409 `LOGIN_ID_DUPLICATE`는 같은 아이디가 이미 있을 때다(탈퇴 회원 아이디 포함). 409 `NICKNAME_DUPLICATE`(12/21)는 탈퇴하지 않은 다른 회원이 같은 닉네임을 쓸 때다(앞뒤 공백·대소문자 무시, "탈퇴한 사용자"는 늘 막음, `fieldErrors`에 `nickname`). 아이디와 닉네임이 모두 겹치면 아이디 중복을 먼저 알린다. 닉네임 변경(`PATCH /api/users/me`)도 같은 규칙이고 자기 닉네임은 그대로 보내도 된다. 닉네임은 앞뒤 공백을 떼고 저장한다. 성공하면 `Location: /api/users/{id}`.
+- 가입: 400 `INVALID_PASSWORD`는 비밀번호가 UTF-8 기준 72바이트를 넘을 때다(BCrypt 한도, 한글이 섞이면 72자 이하여도 넘을 수 있다). 409 `LOGIN_ID_DUPLICATE`는 같은 아이디가 이미 있을 때다(탈퇴 회원 아이디 포함). 409 `NICKNAME_DUPLICATE`(12/21)는 탈퇴하지 않은 다른 회원이 같은 닉네임을 쓸 때다(앞뒤 공백·대소문자 무시, "탈퇴한 사용자"는 늘 막음, `fieldErrors`에 `nickname`). 변경(F1308)은 공백을 뗀 값이 지금 닉네임과 같으면 검사하지 않는다(검사 전부터 겹친 회원도 다른 칸을 저장할 수 있다). 아이디와 닉네임이 모두 겹치면 아이디 중복을 먼저 알린다. 닉네임 변경(`PATCH /api/users/me`)도 같은 규칙이고 자기 닉네임은 그대로 보내도 된다. 닉네임은 앞뒤 공백을 떼고 저장한다. 성공하면 `Location: /api/users/{id}`.
 - 아이디 확인: 400 `INVALID_LOGIN_ID`는 `value`가 공백뿐이거나 50자를 넘을 때다. `available`은 탈퇴 회원 아이디도 `false`다.
 - 로그인: 401 `INVALID_CREDENTIALS`는 없는 아이디·탈퇴 회원·비밀번호 불일치·72바이트 초과를 구분하지 않고 같은 코드로 준다(아이디가 있는지 알려 주지 않기 위해).
 - 로그아웃: Spring Security `LogoutFilter`가 권한 검사 전에 처리해 세션이 없어도 204다(지울 세션이 없을 뿐 결과가 같다). `JSESSIONID` 쿠키를 지운다. POST라 CSRF 헤더는 필요하다(없으면 403).

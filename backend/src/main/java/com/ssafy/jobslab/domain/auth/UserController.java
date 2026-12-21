@@ -90,9 +90,14 @@ public class UserController {
         inputLock.lock(user.id());
         if (input.nickname() != null) {
             if (input.nickname().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_NICKNAME", "닉네임을 입력해 주세요.");
-            // 자기 닉네임은 그대로 다시 보내도 된다(자기 id 는 빼고 센다)
-            accounts.checkNickname(input.nickname(), user.id());
-            db.update("UPDATE users SET nickname=? WHERE id=?", input.nickname().trim(), user.id());
+            String nickname = input.nickname().trim();
+            String current = db.queryForObject("SELECT nickname FROM users WHERE id=?", String.class, user.id());
+            // 지금 닉네임 그대로면 검사하지 않는다. 화면은 학습 단계만 바꿔도 닉네임을 같이 보내는데, 중복 검사(12/21) 전부터
+            // 다른 회원과 닉네임이 겹친 회원이 다른 칸을 저장하지 못하면 안 된다. 바꿀 때만 검사한다(자기 id 는 빼고 센다).
+            if (!nickname.equals(current)) {
+                accounts.checkNickname(nickname, user.id());
+                db.update("UPDATE users SET nickname=? WHERE id=?", nickname, user.id());
+            }
         }
         if (input.learningStage() != null) {
             ensureProfile(user.id());
