@@ -15,7 +15,9 @@ public interface AccountMapper {
 			+ "AND LOWER(TRIM(nickname)) = LOWER(TRIM(#{nickname}))")
 	boolean nicknameTaken(String nickname, long excludeId);
 
-	@Insert("INSERT INTO users (login_id, password_hash, name, nickname, role, status) VALUES (#{loginId}, #{passwordHash}, #{name}, #{nickname}, 'USER', 'ACTIVE')")
+	/** 가입. 필수 약관 동의는 AccountService 가 확인한 뒤라 동의 시각을 지금으로 남긴다. */
+	@Insert("INSERT INTO users (login_id, password_hash, name, nickname, role, status, terms_agreed_at, privacy_agreed_at) "
+			+ "VALUES (#{loginId}, #{passwordHash}, #{name}, #{nickname}, 'USER', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)")
 	void insert(String loginId, String passwordHash, String name, String nickname);
 
 	/** 온보딩(첫 둘러보기)을 봤는지. 본 시각이 있으면 true. */

@@ -160,7 +160,7 @@ test('체크인 저장 중에는 X·Esc 로 닫히지 않고, 마무리는 저�
   assert.match(modal, /function onModalUpdate\(value: boolean\) \{\s*if \(!value && saving\.value\) return\s*open\.value = value/)
   assert.match(modal, /:model-value="open"[\s\S]{0,120}@update:model-value="onModalUpdate"/)
   assert.doesNotMatch(modal, /<BaseModal v-model="open"/)
-  assert.match(modal, /:close-on-backdrop="!saving"/)
+  assert.match(modal, /:busy="saving"/)
   // 저장 상태를 부모에게 알린다
   assert.match(modal, /defineModel<boolean>\('saving'/)
   assert.match(modal, /watch\(saving, \(value\) => \(savingModel\.value = value\)/)

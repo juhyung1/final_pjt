@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
   await login(page)
 })
 
+// 12/21 결정으로 온보딩(도움말)은 홈 화면에만 있다. 도움말 버튼 동작은 홈에서 본다.
 test('도움말 버튼은 모바일에서 내리면 숨고 올리면 보인다', async ({ page }) => {
   await openScreen(page, '/')
   await expect(helpButton(page)).toBeVisible()

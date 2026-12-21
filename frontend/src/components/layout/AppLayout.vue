@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { isViewTransitioning } from '@/composables/useViewTransition'
-import { signalRouteReady } from '@/router/scrollBehavior'
+import { signalRouteLeft, signalRouteReady } from '@/router/scrollBehavior'
 import { focusPageHeading } from '@/utils/focusHeading'
 import { useAuthStore } from '@/stores/auth'
 import AssistantWidget from '@/features/assistant/components/AssistantWidget.vue'
@@ -51,7 +51,12 @@ function onRouteEntered() {
 <template>
   <AppOfflineBanner />
   <RouterView v-if="route.meta.layout === 'landing'" v-slot="{ Component }">
-    <Transition name="page" mode="out-in" :css="!isViewTransitioning" @after-enter="onRouteEntered"
+    <Transition
+      name="page"
+      mode="out-in"
+      :css="!isViewTransitioning"
+      @before-enter="signalRouteLeft"
+      @after-enter="onRouteEntered"
       ><component :is="Component"
     /></Transition>
   </RouterView>
@@ -90,6 +95,7 @@ function onRouteEntered() {
             name="page"
             mode="out-in"
             :css="!isViewTransitioning"
+            @before-enter="signalRouteLeft"
             @after-enter="onRouteEntered"
             ><component :is="Component"
           /></Transition>
@@ -101,6 +107,7 @@ function onRouteEntered() {
             name="page"
             mode="out-in"
             :css="!isViewTransitioning"
+            @before-enter="signalRouteLeft"
             @after-enter="onRouteEntered"
             ><component :is="Component"
           /></Transition>

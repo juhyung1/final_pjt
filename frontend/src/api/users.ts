@@ -8,6 +8,7 @@ import type {
   ProfilePayload,
   PublicProfile,
   SignupForm,
+  SignupPayload,
   UserAccount,
   UserProfile,
 } from '@/types/user'
@@ -23,7 +24,9 @@ export async function checkLoginId(value: string): Promise<LoginIdCheck> {
 
 /** POST /users — 가입. 409 LOGIN_ID_DUPLICATE 이면 아이디 확인을 다시 하게 한다. */
 export async function signup(form: SignupForm): Promise<void> {
-  await http.post('/users', form, { skipAuthRedirect: true })
+  const { loginId, password, name, nickname, agreeTerms, agreePrivacy } = form
+  const payload: SignupPayload = { loginId, password, name, nickname, agreeTerms, agreePrivacy }
+  await http.post('/users', payload, { skipAuthRedirect: true })
 }
 
 /** GET /users/me */

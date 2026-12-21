@@ -68,7 +68,8 @@ class NicknameDuplicateTest {
 	}
 
 	ResultActions signup(String loginId, String nickname) throws Exception {
-		String body = "{\"loginId\":\"" + loginId + "\",\"password\":\"Password123!\",\"name\":\"이름\",\"nickname\":\"" + nickname + "\"}";
+		String body = "{\"loginId\":\"" + loginId + "\",\"password\":\"Password123!\",\"name\":\"이름\",\"nickname\":\"" + nickname
+				+ "\",\"agreeTerms\":true,\"agreePrivacy\":true}";
 		return mvc.perform(post("/api/users").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body));
 	}
 

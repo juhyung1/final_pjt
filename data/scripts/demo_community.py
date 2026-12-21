@@ -387,7 +387,9 @@ def apply(base, prefix, password):
     for lid, m in zip(ids, MEMBERS):
         anon = Client(base)
         anon.call("POST", "/api/users", {"loginId": lid, "password": pw_for(lid, password), "name": m["name"],
-                                         "nickname": m["nickname"]}, ok=(201,))
+                                         "nickname": m["nickname"],
+                                         # 가입 필수 약관 동의(12/21, 서버 TERMS_NOT_AGREED)
+                                         "agreeTerms": True, "agreePrivacy": True}, ok=(201,))
         clients.append(login(base, lid, pw_for(lid, password)))
         print(f"  가입: {lid} ({m['nickname']})")
     post_ids = []

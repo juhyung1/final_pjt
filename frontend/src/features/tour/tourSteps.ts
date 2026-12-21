@@ -4,6 +4,7 @@ import type { TourStep } from './tourLogic'
 // 큰 메뉴 영역(직무 분석, 기록·체크인, 실험실, 일정, 채용 공고)만 한 줄씩 소개하고 세부 메뉴는 다루지 않는다.
 // 선택자는 홈 카드에 단 data-tour 속성이고, 카드가 화면에 보이는 순서(왼쪽 → 오른쪽, 위 → 아래)를 따른다.
 // 다른 화면의 안내(경험·분석·실험·공고 등)는 12/21에 없앴다(홈에서만 안내한다).
+// 다시 보기는 마이페이지 "계정" 카드에서 연다(TOUR_REPLAY_ROUTE). 목록에 없는 화면은 안내도 도움말 버튼도 없다.
 export const PAGE_TOURS: Record<string, TourStep[]> = {
   Home: [
     {

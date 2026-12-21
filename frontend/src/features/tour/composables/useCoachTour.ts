@@ -9,6 +9,8 @@ import {
   markTourSeen,
   nextPresentIndex,
   onboardingCacheKey,
+  TOUR_REPLAY_QUERY,
+  TOUR_REPLAY_VALUE,
   type TourStep,
 } from '../tourLogic'
 import { stepsForPage } from '../tourSteps'
@@ -32,21 +34,6 @@ function isPresent(selector: string): boolean {
   return rect.width > 0 && rect.height > 0
 }
 
-// "온보딩 다시 보기" 요청. 둘러보기를 그리는 CoachTour(AppLayout)와 버튼이 있는 곳(상단바 등)이 달라서 모듈 값으로 주고받는다.
-const restartTick = ref(0)
-
-/**
- * 온보딩 다시 보기. 홈이 아니면 홈으로 이동한 뒤, 본 여부와 상관없이 홈 둘러보기를 처음부터 연다.
- * 상단바·마이페이지의 "온보딩 다시 보기" 버튼은 이 함수만 부르면 된다: `const restartOnboarding = useRestartOnboarding()`.
- */
-export function useRestartOnboarding() {
-  const router = useRouter()
-  return async function restartOnboarding() {
-    if (router.currentRoute.value.name !== 'Home') await router.push({ name: 'Home' })
-    restartTick.value += 1
-  }
-}
-
 /**
  * 온보딩(홈 둘러보기) 상태. 홈에서, 계정에 "봤음"이 없는 회원에게만 한 번 자동으로 열고, 도움말 버튼·다시 보기로 다시 열 수 있다.
  * 본 여부의 기준은 계정(users.onboarding_seen_at, 로그인 응답의 onboardingSeen)이고, localStorage 는 빠른 캐시일 뿐이다.
@@ -55,6 +42,7 @@ export function useRestartOnboarding() {
 export function useCoachTour() {
   const route = useRoute()
   const auth = useAuthStore()
+  const router = useRouter()
   const storage = getStorage()
   const seenInSession = new Set<string>() // 저장소를 못 써도 이번 방문에서는 두 번 안 뜬다
   const active = ref(false)
@@ -139,21 +127,25 @@ export function useCoachTour() {
     if (to >= 0) index.value = to
   }
 
+  // 화면이 바뀌면 그 화면의 안내를 처음 한 번 연다. 마이페이지 "온보딩 다시 보기"(?tour=replay)로 오면 본 여부와 상관없이 열고
+  // 쿼리는 지운다. 쿼리만 지워진 변화(같은 화면)는 무시해 열린 안내를 닫지 않는다.
   watch(
-    pageKey,
-    (key) => {
+    () => [pageKey.value, route.query[TOUR_REPLAY_QUERY]] as const,
+    ([key, replayQuery], previous) => {
+      const isReplay = replayQuery === TOUR_REPLAY_VALUE
+      if (previous && key === previous[0] && !isReplay) return
       active.value = false
       clearTimer()
-      if (key) autoStart(key)
+      if (!key) return
+      if (isReplay) {
+        const query = { ...route.query }
+        delete query[TOUR_REPLAY_QUERY]
+        void router.replace({ query })
+      }
+      autoStart(key, 0, isReplay)
     },
     { immediate: true },
   )
-  // 온보딩 다시 보기: 이미 열려 있으면 처음부터 다시 연다.
-  watch(restartTick, () => {
-    if (pageKey.value !== 'Home') return
-    active.value = false
-    autoStart('Home', 0, true)
-  })
   onBeforeUnmount(clearTimer)
 
   return {
