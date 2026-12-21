@@ -449,7 +449,7 @@ erDiagram
     bigint id PK
     bigint comment_id "FK 없음: 댓글이 지워져도 기록을 남긴다"
     bigint reporter_id FK
-    bigint target_author_id FK "NULL 허용, 신고당한 글쓴이. 댓글이 지워져도 남는다"
+    bigint target_author_id "NULL 허용, 신고당한 글쓴이 번호(FK 없음). 댓글이 지워져도 남는다"
     varchar reason
     varchar memo
     datetime created_at
