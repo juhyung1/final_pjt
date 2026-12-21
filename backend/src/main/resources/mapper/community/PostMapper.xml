@@ -17,7 +17,8 @@
     p.view_count,
     (SELECT COUNT(*) FROM post_like l WHERE l.post_id = p.id),
     (SELECT COUNT(*) FROM post_like l WHERE l.post_id = p.id AND l.user_id = #{viewerId,jdbcType=BIGINT}) > 0,
-    (SELECT COUNT(*) FROM post_scrap s WHERE s.post_id = p.id AND s.user_id = #{viewerId,jdbcType=BIGINT}) > 0
+    (SELECT COUNT(*) FROM post_scrap s WHERE s.post_id = p.id AND s.user_id = #{viewerId,jdbcType=BIGINT}) > 0,
+    p.pinned_at IS NOT NULL
   </sql>
 
   <!-- 동적 검색: 넘어온 조건만 AND 로 붙는다. <where> 는 조건이 하나도 없으면 WHERE 자체를 빼고, 첫 AND 를 지운다. -->
@@ -39,7 +40,8 @@
   <select id="findPosts" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$PostRow">
     SELECT p.id, p.board_type, p.job_role_id, j.name, NULL, p.title, NULL, p.visibility, <include refid="postTail"/>
     <include refid="postFrom"/> <include refid="postWhere"/>
-    ORDER BY p.created_at DESC, p.id DESC
+    <!-- 상단 고정 글(운영자, 12/21)이 먼저다. 고정 글끼리는 나중에 고정한 글이 위, 나머지는 최신순. 검색·게시판 조건에 맞는 고정 글만 올라온다 -->
+    ORDER BY CASE WHEN p.pinned_at IS NULL THEN 1 ELSE 0 END, p.pinned_at DESC, p.created_at DESC, p.id DESC
     LIMIT #{limit} OFFSET #{offset}
   </select>
 
@@ -58,13 +60,17 @@
 
   <!-- 새 글은 'PUBLIC' 이다. 'PRIVATE' 로 바꾸는 API 는 아직 없다(확인 필요). -->
   <insert id="insertPost" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-    INSERT INTO post (author_id, board_type, job_role_id, experiment_id, title, body, anonymous, visibility)
-    VALUES (#{authorId}, #{boardType}, #{jobRoleId}, #{experimentId}, #{title}, #{body}, #{anonymous}, 'PUBLIC')
+    INSERT INTO post (author_id, board_type, job_role_id, experiment_id, title, body, anonymous, visibility, pinned_at)
+    VALUES (#{authorId}, #{boardType}, #{jobRoleId}, #{experimentId}, #{title}, #{body}, #{anonymous}, 'PUBLIC',
+      <choose><when test="pinned != null and pinned">CURRENT_TIMESTAMP</when><otherwise>NULL</otherwise></choose>)
   </insert>
 
   <update id="updatePost">
     UPDATE post SET board_type = #{boardType}, job_role_id = #{jobRoleId}, experiment_id = #{experimentId},
       title = #{title}, body = #{body}, anonymous = #{anonymous}, updated_at = CURRENT_TIMESTAMP
+      <!-- pinned 를 빼면 고정 상태를 그대로 둔다. 이미 고정된 글을 다시 true 로 보내면 고정한 시각(순서)을 지킨다 -->
+      <if test="pinned != null and pinned">, pinned_at = COALESCE(pinned_at, CURRENT_TIMESTAMP)</if>
+      <if test="pinned != null and !pinned">, pinned_at = NULL</if>
     WHERE id = #{id}
   </update>
 
