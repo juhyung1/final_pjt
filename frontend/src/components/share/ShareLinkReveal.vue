@@ -44,7 +44,7 @@ const expiryText = computed(() => dateTimeText(expiresAt))
       {{ title }}
     </h3>
     <p class="text-sm">
-      이 링크는 지금 한 번만 보여요. 복사해서 멘토에게 보내 주세요. 닫으면 다시 볼 수 없어요.
+      지금 복사해서 멘토에게 보내 주세요. 닫은 뒤에는 화면에 보이지 않고, 공유 관리의 '복사'로 가져올 수 있어요(복사가 안 되는 링크는 다시 만들어 주세요).
     </p>
     <div class="flex flex-wrap items-center gap-2">
       <input
