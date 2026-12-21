@@ -227,8 +227,31 @@ class Client:
         return payload
 
 
+# --ids 로 아이디 5개를 직접 정하면(예: test0001,...,test0005) 접두사 규칙 대신 이 값을 쓴다.
+_ids_override = []
+# --password-same-as-id 면 회원마다 비밀번호를 그 아이디로 쓴다(공용 비밀번호를 묻지 않는다). 아이디가 8자 이상이어야 한다.
+_password_same_as_id = []
+
+
+def pw_for(login_id, password):
+    return login_id if _password_same_as_id else password
+
+
 def login_ids(prefix):
+    if _ids_override:
+        return list(_ids_override)
     return [f"{prefix}_cm{i + 1}" for i in range(len(MEMBERS))]
+
+
+def parse_ids(text):
+    """--ids 값: 쉼표로 나눈 서로 다른 아이디 5개(각 50자 이하, 공백 없음). 틀리면 Fail."""
+    ids = [v.strip() for v in text.split(",") if v.strip()]
+    if len(ids) != len(MEMBERS) or len(set(ids)) != len(ids):
+        raise Fail(f"--ids 는 서로 다른 아이디 {len(MEMBERS)}개를 쉼표로 적어 주세요(지금 {len(ids)}개).")
+    bad = [v for v in ids if len(v) > 50 or any(ch.isspace() for ch in v)]
+    if bad:
+        raise Fail(f"쓸 수 없는 아이디: {', '.join(bad)} (50자 이하, 공백 없이).")
+    return ids
 
 
 def check_content():
@@ -315,9 +338,9 @@ def apply(base, prefix, password):
     clients = []
     for lid, m in zip(ids, MEMBERS):
         anon = Client(base)
-        anon.call("POST", "/api/users", {"loginId": lid, "password": password, "name": m["name"],
+        anon.call("POST", "/api/users", {"loginId": lid, "password": pw_for(lid, password), "name": m["name"],
                                          "nickname": m["nickname"]}, ok=(201,))
-        clients.append(login(base, lid, password))
+        clients.append(login(base, lid, pw_for(lid, password)))
         print(f"  가입: {lid} ({m['nickname']})")
     post_ids = []
     for p in DEMO_POSTS:
@@ -354,7 +377,7 @@ def cleanup(base, prefix, password, keep_accounts):
     titles = {p["title"] for p in DEMO_POSTS}
     for lid in login_ids(prefix):
         try:
-            c = login(base, lid, password)
+            c = login(base, lid, pw_for(lid, password))
         except ApiError as e:
             print(f"  건너뜀: {lid} 로그인 안 됨({e.status} {e.code})")
             continue
@@ -370,7 +393,7 @@ def cleanup(base, prefix, password, keep_accounts):
                     removed += 1
         print(f"  {lid}: 글 {removed}개 지움")
         if not keep_accounts:
-            c.call("DELETE", "/api/users/me", {"password": password}, ok=(204,))
+            c.call("DELETE", "/api/users/me", {"password": pw_for(lid, password)}, ok=(204,))
             print(f"  {lid}: 탈퇴")
 
 
@@ -382,13 +405,28 @@ def main(argv=None):
     mode.add_argument("--apply", action="store_true", help="실제로 가입·작성한다(없으면 미리 보기)")
     mode.add_argument("--cleanup", action="store_true", help="시연 글을 지우고 시연 회원을 탈퇴시킨다")
     ap.add_argument("--keep-accounts", action="store_true", help="--cleanup 에서 시연 회원은 남긴다")
+    ap.add_argument("--password-same-as-id", action="store_true",
+                    help="회원마다 비밀번호를 그 아이디로 쓴다(공용 비밀번호를 묻지 않음, 아이디 8자 이상 필요)")
+    ap.add_argument("--ids", help=f"시연 회원 아이디 {len(MEMBERS)}개를 쉼표로 직접 정한다(예: test001,...,test005). 주면 --prefix 는 쓰지 않는다")
     a = ap.parse_args(argv)
     check_content()
+    if a.ids:
+        try:
+            _ids_override[:] = parse_ids(a.ids)
+        except Fail as e:
+            print(f"[멈춤] {e}", file=sys.stderr)
+            return 2
+    if a.password_same_as_id:
+        short = [v for v in login_ids(a.prefix) if not 8 <= len(v) <= 72]
+        if short:
+            print(f"[멈춤] 비밀번호를 아이디와 같게 하려면 아이디가 8~72자여야 해요: {', '.join(short)}", file=sys.stderr)
+            return 2
+        _password_same_as_id.append(True)
 
     try:
         if a.cleanup:
-            print(f"== 시연용 커뮤니티 정리: {a.prefix}_cm1~{len(MEMBERS)}")
-            cleanup(a.base_url, a.prefix, read_password(), a.keep_accounts)
+            print(f"== 시연용 커뮤니티 정리: {', '.join(login_ids(a.prefix))}")
+            cleanup(a.base_url, a.prefix, None if _password_same_as_id else read_password(), a.keep_accounts)
             print("끝났어요.")
             return 0
         taken = taken_ids(a.base_url, login_ids(a.prefix))
@@ -396,12 +434,12 @@ def main(argv=None):
         print_plan(a.prefix)
         if taken:
             raise Fail(f"이미 있는 아이디: {', '.join(taken)}. 이미 반영했으면 다시 할 일이 없어요. "
-                       "새로 하려면 다른 --prefix 를 주세요(탈퇴한 아이디도 다시 쓸 수 없어요).")
+                       "새로 하려면 다른 --prefix 나 --ids 를 주세요(탈퇴한 아이디도 다시 쓸 수 없어요).")
         check_roles(a.base_url)
         if not a.apply:
             print("미리 보기만 했어요. 반영하려면 --apply 를 붙여 다시 실행해 주세요.")
             return 0
-        password = read_password()
+        password = None if _password_same_as_id else read_password()
     except Fail as e:
         print(f"[멈춤] {e}", file=sys.stderr)
         return 2
@@ -412,7 +450,7 @@ def main(argv=None):
     try:
         apply(a.base_url, a.prefix, password)
     except (ApiError, Fail) as e:
-        print(f"[오류] {e}. 여기까지 반영됐어요. --cleanup 으로 지운 뒤 다른 --prefix 로 다시 실행해 주세요.", file=sys.stderr)
+        print(f"[오류] {e}. 여기까지 반영됐어요. --cleanup 으로 지운 뒤 다른 --prefix 나 --ids 로 다시 실행해 주세요.", file=sys.stderr)
         return 1
     print("끝났어요.")
     return 0
