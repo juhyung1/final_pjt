@@ -192,4 +192,5 @@
 - [헤더 전환 기준을 실측으로 1100px 로 재조정](troubleshooting/2026-12-15-헤더-전환-기준-재조정.md)
 - [팀 모집 게시판 master 머지 충돌 (PR #640)](troubleshooting/2026-12-21-팀-모집-게시판-master-머지-충돌.md)
 - [2026-12-21 기능 색인 누락 — Codex P1 (멘토 지정 알림)](troubleshooting/2026-12-21-기능-색인-누락-Codex-지적.md)
+- [페르소나 문서 공유 링크 설명 Codex P2 (PR #744)](troubleshooting/2026-12-21-페르소나-문서-공유-링크-설명-Codex-지적.md)
 - [공고 상세 자소서 버튼·GitHub 연결 안내 개선 (WT-07, 제안)](changes/2026-12-15-공고-자소서-GitHub-진입점-개선.md)
