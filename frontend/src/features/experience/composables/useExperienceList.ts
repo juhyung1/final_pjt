@@ -1,8 +1,10 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
+import { seoulToday } from '@/api/challengeStreak'
 import { listCompetencies, listExperiences } from '@/api/experiences'
 import type { ApiError } from '@/types/api'
+import { filterRangeError } from '@/utils/experiencePeriod'
 import type { CompetencyOption, Experience } from '@/types/experience'
 import type { ExperienceFilters } from '../types/list'
 
@@ -31,11 +33,8 @@ export function useExperienceList() {
   const competencyOptions = ref<CompetencyOption[]>([])
 
   const totalPages = computed(() => Math.max(1, Math.ceil(totalElements.value / PAGE_SIZE)))
-  const rangeError = computed(() =>
-    filters.from && filters.to && filters.from > filters.to
-      ? '시작일이 끝나는 날짜보다 늦어요.'
-      : '',
-  )
+  // 기간 칸은 2000-01-01 ~ 오늘(서울 기준)만 받는다. 직접 친 값과 주소 쿼리 값도 같은 범위로 막는다.
+  const rangeError = computed(() => filterRangeError(filters.from, filters.to, seoulToday()))
   // 지금 적용된 필터가 있는지(입력칸이 아니라 주소 기준)
   const hasFilter = computed(() => FILTER_KEYS.some((key) => one(route.query[key]) !== ''))
 

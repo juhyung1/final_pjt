@@ -5,7 +5,9 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseDatePresets from '@/components/common/BaseDatePresets.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
+import { seoulToday } from '@/api/challengeStreak'
 import type { CompetencyOption } from '@/types/experience'
+import { EXPERIENCE_MIN_DATE } from '@/utils/experiencePeriod'
 import type { ExperienceFilters } from '../types/list'
 
 // S-06 필터. 값이 바뀌면 apply 를 보내 부모가 주소를 바꾸게 한다.
@@ -18,6 +20,8 @@ interface Props {
 defineProps<Props>()
 defineEmits<{ (e: 'apply'): void; (e: 'reset'): void }>()
 const filters = defineModel<ExperienceFilters>({ required: true })
+// 달력에서 고를 수 있는 날짜는 작성 폼과 같은 2000-01-01 ~ 오늘(서울 기준)이다. 직접 친 값은 부모의 rangeError 가 막는다.
+const today = seoulToday()
 </script>
 
 <template>
@@ -36,11 +40,22 @@ const filters = defineModel<ExperienceFilters>({ required: true })
           v-model="filters.from"
           label="기간 시작"
           type="date"
+          :min="EXPERIENCE_MIN_DATE"
+          :max="today"
           :invalid="Boolean(rangeError)"
           :aria-describedby="rangeError ? 'experience-range-error' : undefined"
           @change="$emit('apply')"
         />
-        <BaseInput v-model="filters.to" label="기간 끝" type="date" @change="$emit('apply')" />
+        <BaseInput
+          v-model="filters.to"
+          label="기간 끝"
+          type="date"
+          :min="filters.from || EXPERIENCE_MIN_DATE"
+          :max="today"
+          :invalid="Boolean(rangeError)"
+          :aria-describedby="rangeError ? 'experience-range-error' : undefined"
+          @change="$emit('apply')"
+        />
         <BaseSelect v-model="filters.type" label="종류" @change="$emit('apply')">
           <option value="">전체</option>
           <option v-for="t in EXPERIENCE_TYPES" :key="t.value" :value="t.value">
@@ -61,6 +76,7 @@ const filters = defineModel<ExperienceFilters>({ required: true })
     <BaseDatePresets
       kind="range"
       label="기간 빠른 선택"
+      :max-date="today"
       @pick="
         (from, to) => {
           filters.from = from
