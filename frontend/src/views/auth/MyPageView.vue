@@ -49,6 +49,7 @@ const { account, profile, showWithdrawal, password } = page
           :loaded="page.accountLoaded.value"
           :saved="page.savedSection.value === 'account'"
           :saving="page.savingSection.value === 'account'"
+          :nickname-error="page.nicknameError.value"
           @save="page.saveAccount"
         />
         <ProfileSection

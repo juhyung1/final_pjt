@@ -6,7 +6,9 @@ export interface NavMenu {
   to: string
   /** 이 메뉴가 "현재 위치"로 표시될 경로 접두사. 홈은 정확히 '/' 일 때만 */
   match: string[]
-  /** match 에 걸려도 "현재 위치"로 보지 않을 경로 접두사(직무 분석 아래 직무 비교 화면 등) */
+  /** 아래 경로는 빼고 이 경로와 정확히 같을 때만 "현재 위치"(직무 목록 /jobs 는 직무 비교, 그 아래 직무 상세는 직무 분석) */
+  exact?: string[]
+  /** match 에 걸려도 "현재 위치"로 보지 않을 경로. 정확히 같을 때만 뺀다(직무 분석 아래의 직무 목록·직무 비교 화면) */
   exclude?: string[]
 }
 
@@ -30,10 +32,11 @@ export const MENUS: NavMenu[] = [
     label: '직무 분석',
     to: '/analysis',
     match: ['/analysis', '/jobs', '/cards'],
-    exclude: ['/jobs/compare'],
+    exclude: ['/jobs', '/jobs/compare'],
   },
-  // 비교 화면은 직무 두 개(a·b)를 골라야 열린다. 고르는 곳은 직무 목록이라 메뉴는 목록으로 보내고, 비교 화면에 있을 때만 강조한다.
-  { label: '직무 비교', to: '/jobs', match: ['/jobs/compare'] },
+  // 비교 화면은 직무 두 개(a·b)를 골라야 열린다. 고르는 곳은 직무 목록이라 메뉴는 목록으로 보내고,
+  // 메뉴를 누른 뒤 도착하는 목록(/jobs)과 비교 화면에서 강조한다. 직무 상세(/jobs/:id)는 분석에서도 들어가서 직무 분석에 둔다.
+  { label: '직무 비교', to: '/jobs', match: ['/jobs/compare'], exact: ['/jobs'] },
   { label: '실험실', to: '/experiments', match: ['/experiments'] },
   { label: '채용 공고', to: '/postings', match: ['/postings', '/scraps', '/schedules'] },
   { label: '커뮤니티', to: '/community', match: COMMUNITY_MATCH },
@@ -63,6 +66,9 @@ export function pathMatches(path: string, prefixes: string[]): boolean {
 }
 
 export function isMenuActive(menu: NavMenu, path: string): boolean {
-  if (menu.exclude && pathMatches(path, menu.exclude)) return false
-  return menu.to === '/' ? path === '/' : pathMatches(path, menu.match)
+  // 주소 끝의 '/'(예: /jobs/)는 같은 화면이라 떼고 비교한다.
+  const current = path.length > 1 ? path.replace(/\/+$/, '') || '/' : path
+  if (menu.exclude?.includes(current)) return false
+  if (menu.exact?.includes(current)) return true
+  return menu.to === '/' ? current === '/' : pathMatches(current, menu.match)
 }

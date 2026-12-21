@@ -67,6 +67,12 @@ export const NOTIFICATION_KINDS: Record<NotificationType, NotificationKind> = {
     textClass: 'text-notify-deadline',
     circleClass: 'bg-notify-deadline/12',
   },
+  MENTOR_ASSIGNED: {
+    label: '멘토 지정',
+    icon: 'team',
+    textClass: 'text-notify-team',
+    circleClass: 'bg-notify-team/12',
+  },
 }
 
 /** 서버에 없는 종류가 와도 화면이 깨지지 않게 하는 기본 모양 */

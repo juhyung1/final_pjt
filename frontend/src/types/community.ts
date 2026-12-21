@@ -1,7 +1,7 @@
 // 게시판·댓글(F1314·F1315, W3-02) 타입. 근거: PostDtos.java(PostRequest·CommentRequest·Author·PostItem·PostDetail·CommentResponse), API 명세 v1.3 2.10절.
 
 /** 게시판 종류. 서버 post.board_type 의 값 목록이다(PostDtos.BOARD_TYPES). */
-export type BoardType = 'REVIEW' | 'MENTOR_QA' | 'FREE'
+export type BoardType = 'REVIEW' | 'MENTOR_QA' | 'FREE' | 'TEAM_RECRUIT'
 
 /** 서버 PostDtos.Author. 익명 글이면 author 자체가 null 이라 이 모양으로 오지 않는다. 탈퇴한 회원은 id 가 null, withdrawn 이 true. */
 export interface RawAuthor {
@@ -33,6 +33,13 @@ export interface RawPostItem {
   author?: RawAuthor | null
   commentCount?: number | null
   createdAt?: string | null
+  // WT-07 참여 필드. 옛 서버 응답에는 없을 수 있어 선택으로 두고 normalize 에서 0·false 로 채운다.
+  viewCount?: number | null
+  likeCount?: number | null
+  likedByMe?: boolean
+  scrappedByMe?: boolean
+  /** 운영자가 상단에 고정한 글(12/21). 옛 응답에는 없다. */
+  pinned?: boolean
 }
 
 /** 서버 PostDtos.PostDetail(글 상세). 목록 한 줄에 본문·실험·내 글 여부·수정 시각이 더해진다. */
@@ -65,6 +72,21 @@ export interface PostItem {
   author: PostAuthorInfo
   commentCount: number
   createdAt: string | null
+  viewCount: number
+  likeCount: number
+  likedByMe: boolean
+  scrappedByMe: boolean
+  /** 운영자가 상단에 고정한 글. 목록 맨 위에 "고정" 칩과 함께 보인다. */
+  pinned: boolean
+}
+
+/** 글 신고 사유 코드. 서버 PostDtos.REPORT_REASONS 와 같다. */
+export type ReportReason = 'SPAM' | 'ABUSE' | 'SEXUAL' | 'PRIVACY' | 'OTHER'
+
+/** POST /posts/{id}/like 응답 */
+export interface LikeResult {
+  liked: boolean
+  likeCount: number
 }
 
 export interface Post extends PostItem {
@@ -111,6 +133,8 @@ export interface PostForm {
   title: string
   body: string
   anonymous: boolean
+  /** 상단 고정(운영자만 보이는 칸). 옛 임시저장에는 없을 수 있다. */
+  pinned?: boolean
 }
 
 /** 서버 PostDtos.PostRequest. */
@@ -121,6 +145,8 @@ export interface PostPayload {
   title: string
   body: string
   anonymous: boolean
+  /** 빼면 서버가 고정 상태를 그대로 둔다. true 는 운영자만(아니면 403 PIN_ADMIN_ONLY). */
+  pinned?: boolean
 }
 
 /** 입력칸 이름. 검증·서버 오류를 해당 칸 아래에 보이게 하는 열쇠다. */

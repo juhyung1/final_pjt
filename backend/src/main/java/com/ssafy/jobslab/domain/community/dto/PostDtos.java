@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Size;
  */
 public final class PostDtos {
 
-	public static final Set<String> BOARD_TYPES = Set.of("REVIEW", "MENTOR_QA", "FREE");
+	public static final Set<String> BOARD_TYPES = Set.of("REVIEW", "MENTOR_QA", "FREE", "TEAM_RECRUIT");
 	public static final String REVIEW = "REVIEW";
 	/** post.visibility. 새 글은 PUBLIC. PRIVATE 글은 작성자에게만 보인다(공개 프로필 UserController 와 같은 경계). */
 	public static final String PUBLIC = "PUBLIC";
@@ -22,6 +22,9 @@ public final class PostDtos {
 	public static final int MAX_BODY = 5000;
 	public static final int MAX_COMMENT = 1000;
 	public static final String WITHDRAWN_NICKNAME = "탈퇴한 사용자";
+	/** 글 신고 사유 코드(WT-07). 값 목록은 DB CHECK 없이 서버가 검사한다. */
+	public static final Set<String> REPORT_REASONS = Set.of("SPAM", "ABUSE", "SEXUAL", "PRIVACY", "OTHER");
+	public static final int MAX_REPORT_MEMO = 500;
 
 	private PostDtos() {
 	}
@@ -29,6 +32,7 @@ public final class PostDtos {
 	/**
 	 * 글 작성·수정 요청. 수정(PATCH)도 작성 화면과 같은 칸을 모두 보낸다.
 	 * 수정 때 jobRoleId·experimentId 를 빼면 연결을 지운다. anonymous 를 빼면 false.
+	 * pinned(상단 고정, 12/21)는 운영자만 true 로 보낼 수 있다. 빼면(null) 작성은 고정 안 함, 수정은 지금 상태를 그대로 둔다.
 	 */
 	public record PostRequest(
 			@NotBlank(message = "게시판을 골라 주세요.") String boardType,
@@ -36,7 +40,29 @@ public final class PostDtos {
 			Long experimentId,
 			@NotBlank(message = "제목을 적어 주세요.") @Size(max = MAX_TITLE) String title,
 			@NotBlank(message = "본문을 적어 주세요.") @Size(max = MAX_BODY) String body,
-			Boolean anonymous) {
+			Boolean anonymous,
+			Boolean pinned) {
+
+		public PostRequest(String boardType, Long jobRoleId, Long experimentId, String title, String body, Boolean anonymous) {
+			this(boardType, jobRoleId, experimentId, title, body, anonymous, null);
+		}
+	}
+
+	/** 글 신고 요청. reason 은 {@link #REPORT_REASONS} 중 하나, memo 는 선택(500자 이하). */
+	public record ReportRequest(
+			@NotBlank(message = "신고 사유를 골라 주세요.") String reason,
+			@Size(max = MAX_REPORT_MEMO, message = "메모는 500자 이하로 적어 주세요.") String memo) {
+	}
+
+	/** 좋아요 토글 결과: 토글 뒤 내가 눌렀는지와 글의 좋아요 수. */
+	public record LikeResult(boolean liked, long likeCount) {
+	}
+
+	/** 글 스크랩 토글 결과: 토글 뒤 내가 스크랩했는지(스크랩 수는 공개하지 않는다). */
+	public record ScrapResult(boolean scrapped) {
+	}
+
+	public record ReportResult(boolean reported) {
 	}
 
 	public record CommentRequest(@NotBlank(message = "댓글을 적어 주세요.") @Size(max = MAX_COMMENT) String body) {
@@ -63,13 +89,15 @@ public final class PostDtos {
 
 	/** 목록 한 줄 (S-23). */
 	public record PostItem(long id, String boardType, Long jobRoleId, String jobRoleName, String title,
-			boolean anonymous, Author author, long commentCount, LocalDateTime createdAt) {
+			boolean anonymous, Author author, long commentCount, LocalDateTime createdAt,
+			long viewCount, long likeCount, boolean likedByMe, boolean scrappedByMe, boolean pinned) {
 	}
 
 	/** 글 상세 (S-24, S-25 수정 화면). mine 은 지금 보는 회원이 작성자인지 (수정·삭제 버튼용, 익명 글도 본인에게는 true). */
 	public record PostDetail(long id, String boardType, Long jobRoleId, String jobRoleName, Long experimentId,
 			String title, String body, boolean anonymous, Author author, boolean mine, long commentCount,
-			LocalDateTime createdAt, LocalDateTime updatedAt) {
+			LocalDateTime createdAt, LocalDateTime updatedAt,
+			long viewCount, long likeCount, boolean likedByMe, boolean scrappedByMe, boolean pinned) {
 	}
 
 	/**
@@ -83,7 +111,8 @@ public final class PostDtos {
 	/** post 한 행 + 직무 이름 + 작성자 + 댓글 수. SELECT 칸 순서를 PostMapper.xml 과 맞춘다. 목록은 body 가 null. */
 	public record PostRow(long id, String boardType, Long jobRoleId, String jobRoleName, Long experimentId,
 			String title, String body, String visibility, boolean anonymous, long authorId, String authorNickname, String authorRole,
-			String authorStatus, long commentCount, LocalDateTime createdAt, LocalDateTime updatedAt) {
+			String authorStatus, long commentCount, LocalDateTime createdAt, LocalDateTime updatedAt,
+			long viewCount, long likeCount, boolean likedByMe, boolean scrappedByMe, boolean pinned) {
 	}
 
 	/** 잠근 글 행의 작성자와 공개 여부. */
@@ -114,9 +143,11 @@ public final class PostDtos {
 		private final String title;
 		private final String body;
 		private final boolean anonymous;
+		/** 상단 고정. null 이면 작성은 고정 안 함, 수정은 지금 값을 그대로 둔다. */
+		private final Boolean pinned;
 
 		public PostWrite(long authorId, String boardType, Long jobRoleId, Long experimentId, String title,
-				String body, boolean anonymous) {
+				String body, boolean anonymous, Boolean pinned) {
 			this.authorId = authorId;
 			this.boardType = boardType;
 			this.jobRoleId = jobRoleId;
@@ -124,6 +155,7 @@ public final class PostDtos {
 			this.title = title;
 			this.body = body;
 			this.anonymous = anonymous;
+			this.pinned = pinned;
 		}
 
 		public Long getId() { return id; }
@@ -135,6 +167,7 @@ public final class PostDtos {
 		public String getTitle() { return title; }
 		public String getBody() { return body; }
 		public boolean isAnonymous() { return anonymous; }
+		public Boolean getPinned() { return pinned; }
 	}
 
 	/** comment INSERT 값. */

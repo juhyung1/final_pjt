@@ -10,11 +10,13 @@ import type { JobRole } from '@/types/jobRole'
 
 // S-25 글 입력칸 묶음: 게시판·직무(한 줄 2칸)·제목·본문·익명. 저장하는 동안 입력을 잠가서
 // 저장 중 더 고친 내용이 상세로 넘어가면서 사라지지 않게 한다. 연결할 실험은 오른쪽 회고 카드가 고른다.
+// 운영자(canPin)에게만 "상단에 고정" 칸이 보인다(12/21). 서버도 운영자가 아니면 403 으로 막는다.
 interface Props {
   isReview: boolean
   isSaving: boolean
   roles: JobRole[]
   errors: PostFormErrors
+  canPin?: boolean
 }
 
 defineProps<Props>()
@@ -72,10 +74,17 @@ const form = defineModel<PostForm>('form', { required: true })
       @keydown="submitOnShortcut"
     />
 
-    <div class="flex flex-col gap-1">
+    <div v-if="form.boardType !== 'TEAM_RECRUIT'" class="flex flex-col gap-1">
       <BaseCheckbox v-model="form.anonymous" label="익명으로 올리기" />
       <p class="text-xs text-text-muted">
         다른 사람에게 닉네임과 프로필 링크가 보이지 않아요. 댓글은 익명이 아니에요.
+      </p>
+    </div>
+
+    <div v-if="canPin" class="flex flex-col gap-1">
+      <BaseCheckbox v-model="form.pinned" label="상단에 고정하기 (운영자)" />
+      <p class="text-xs text-text-muted">
+        이 게시판과 전체 목록 맨 위에 "고정" 표시와 함께 보여요. 수정에서 끄면 고정이 풀려요.
       </p>
     </div>
   </fieldset>

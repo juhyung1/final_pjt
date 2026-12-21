@@ -13,6 +13,7 @@ import { POST_COLUMN } from '../postListColumns'
     <span :class="POST_COLUMN.author">작성자</span>
     <span :class="POST_COLUMN.job">직무</span>
     <span :class="POST_COLUMN.comment">댓글</span>
+    <span :class="POST_COLUMN.stats">조회·좋아요</span>
     <span :class="POST_COLUMN.date">날짜</span>
   </div>
 </template>

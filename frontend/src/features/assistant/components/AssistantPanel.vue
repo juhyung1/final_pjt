@@ -125,7 +125,7 @@ watch(
           :disabled="!canAsk"
           :placeholder="canAsk ? '이용법·직무 질문 (500자 이내)' : ASSISTANT_NOT_READY_REASON"
           :aria-describedby="canAsk ? undefined : 'assistant-not-ready'"
-          class="min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 py-2 text-md text-text placeholder:text-text-muted disabled:cursor-not-allowed disabled:bg-neutral-50"
+          class="min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 py-2 text-control text-text placeholder:text-text-muted disabled:cursor-not-allowed disabled:bg-neutral-50"
           @keydown="submitOnShortcut"
         />
         <BaseButton

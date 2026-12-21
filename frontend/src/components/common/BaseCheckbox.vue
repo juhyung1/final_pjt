@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Figma "체크박스": 18×18(QA 12/12 에서 눈에 보이는 칸을 20×20 으로 키움), 모서리 4. 체크되면 primary-600 으로 채우고 흰 체크(1.5px 선)를 그린다. 안 체크됐을 때는 border-strong 테두리.
 // 눈에 보이는 칸은 숨긴 <input type="checkbox"> 옆의 <span> 이라 키보드·스크린 리더가 그대로 동작한다.
+// 모바일(768 미만)에서는 누르는 영역(label)의 세로를 44px 로 넓힌다. 칸과 글자 크기는 그대로다.
 // v-model 은 true/false 이거나, value 를 같이 주면 선택된 값들의 배열이다(<input type="checkbox"> 의 v-model 과 같다).
 interface Props {
   label?: string
@@ -13,7 +14,10 @@ const model = defineModel<boolean | (string | number)[]>({ default: false })
 </script>
 
 <template>
-  <label class="inline-flex items-center gap-2" :class="disabled ? 'opacity-50' : 'cursor-pointer'">
+  <label
+    class="inline-flex items-center gap-2 max-md:min-h-11"
+    :class="disabled ? 'opacity-50' : 'cursor-pointer'"
+  >
     <input
       v-model="model"
       class="peer sr-only"

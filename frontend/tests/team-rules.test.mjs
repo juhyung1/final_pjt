@@ -25,7 +25,7 @@ import {
   validateFeedbackBody,
   validateInviteCode,
   teamShareHint,
-  TEAM_LEFT_NOTICE,
+  TEAM_LEFT_TOAST,
   validateTeamName,
 } from '../src/api/teamRules.ts'
 
@@ -250,7 +250,7 @@ test('경험 상세 팀 공유 안내: 나 혼자면 팀원을 향해 말하지 
   assert.ok(!teamShareHint('스터디', 1, true).startsWith('스터디 팀원이'))
   assert.match(teamShareHint('스터디', 3, true), /^스터디 팀원이 이 기록의/)
   assert.equal(teamShareHint('스터디', 1, false), '공유를 켜면 팀원이 피드백을 남길 수 있어요.')
-  assert.match(TEAM_LEFT_NOTICE, /팀에서 나갔어요/)
+  assert.match(TEAM_LEFT_TOAST.title, /팀에서 나갔어요/)
 })
 
 test('알림이 가리키는 공유 줄이 받은 쪽에 없으면 다음 쪽을 이어서 받는다', () => {

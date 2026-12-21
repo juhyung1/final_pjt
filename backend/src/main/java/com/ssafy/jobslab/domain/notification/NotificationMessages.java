@@ -20,6 +20,7 @@ public final class NotificationMessages {
 			case AI_JOB_SUCCEEDED -> "AI 작업이 완료됐어요.";
 			case AI_JOB_FAILED -> "AI 작업이 실패했어요. 다시 시도해 주세요.";
 			case DEADLINE_D1 -> "내일 마감인 일정이 있어요.";
+			case MENTOR_ASSIGNED -> "멘토로 지정되었어요.";
 		};
 	}
 

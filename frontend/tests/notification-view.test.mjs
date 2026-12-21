@@ -163,6 +163,7 @@ test('종류 표시는 Figma 라벨을 쓰고 모르는 종류는 기본 모양�
   assert.equal(notificationKind('TEAM_FEEDBACK').label, '팀 피드백')
   assert.equal(notificationKind('AI_JOB_FAILED').label, 'AI 실패')
   assert.equal(notificationKind('DEADLINE_D1').label, '마감 D-1')
+  assert.equal(notificationKind('MENTOR_ASSIGNED').label, '멘토 지정')
   assert.equal(notificationKind('SOMETHING_NEW').label, '알림')
 })
 
@@ -247,4 +248,8 @@ test('알림 해시로 공유 줄에 들어오면, 이미 불러온 피드백이
   assert.match(body, /open\.value = true/)
   assert.match(body, /load\(\)/)
   assert.doesNotMatch(body, /if \(/)
+})
+
+test('멘토 지정 알림은 내 프로필(USER)로 이동한다', () => {
+  assert.equal(notificationTarget({ type: 'MENTOR_ASSIGNED', targetType: 'USER', targetId: 9 }), '/users/9')
 })
