@@ -12,7 +12,11 @@ import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentResponse;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRow;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentWrite;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostDetail;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.LikeResult;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostItem;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.ReportRequest;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.ReportResult;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.ScrapResult;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostLock;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRequest;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRow;
@@ -51,7 +55,7 @@ public class PostService {
 	}
 
 	@Transactional(readOnly = true)
-	public PageResponse<PostItem> list(String boardType, Long jobRoleId, boolean noJobRole, String keyword, int page, int size) {
+	public PageResponse<PostItem> list(Long viewerId, String boardType, Long jobRoleId, boolean noJobRole, String keyword, int page, int size) {
 		checkPage(page, size);
 		if (boardType != null && !boardType.isEmpty()) {
 			checkBoardType(boardType);
@@ -63,9 +67,10 @@ public class PostService {
 			throw badRequest("INVALID_KEYWORD", "검색어는 " + MAX_KEYWORD + "자 이하로 주세요.");
 		}
 		String like = trimmed.isEmpty() ? null : escapeLike(trimmed);
-		var content = mapper.findPosts(boardType, jobRoleId, noJobRole, like, page * size, size).stream()
+		var content = mapper.findPosts(boardType, jobRoleId, noJobRole, like, page * size, size, viewerId).stream()
 				.map(r -> new PostItem(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.title(), r.anonymous(),
-						author(r), r.commentCount(), r.createdAt()))
+						author(r), r.commentCount(), r.createdAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(),
+						r.pinned()))
 				.toList();
 		return new PageResponse<>(content, page, size, mapper.countPosts(boardType, jobRoleId, noJobRole, like));
 	}
@@ -76,20 +81,91 @@ public class PostService {
 		PostRow r = visibleRow(viewerId, id);
 		return new PostDetail(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.experimentId(), r.title(),
 				r.body(), r.anonymous(), author(r), viewerId != null && viewerId == r.authorId(), r.commentCount(),
-				r.createdAt(), r.updatedAt());
+				r.createdAt(), r.updatedAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(), r.pinned());
+	}
+
+	/**
+	 * 상세 화면 조회(GET /api/posts/{id}). 조회수 규칙: 글이 보이는 사람이 열면 +1, 단 작성자 본인이 열면 올리지 않는다.
+	 * 같은 사람이 반복해서 열어도 매번 +1 이다(회원별 중복 기록 표를 두지 않는 가장 단순한 규칙, 새로고침으로 늘릴 수 있는 한계는 문서에 적었다).
+	 * 응답에는 올라간 값이 들어간다. 글 작성·수정 직후의 get() 은 조회로 치지 않는다.
+	 */
+	public PostDetail view(Long viewerId, long id) {
+		PostRow r = visibleRow(viewerId, id); // 없는 글·남의 비공개 글은 여기서 404 (조회수도 오르지 않는다)
+		if (viewerId == null || viewerId != r.authorId()) {
+			mapper.incrementViewCount(id);
+		}
+		return get(viewerId, id);
+	}
+
+	/** 좋아요 토글: 이미 눌렀으면 취소, 아니면 추가. 글 행을 잠가 같은 글의 동시 토글을 한 줄로 세운다. */
+	public LikeResult toggleLike(long userId, long postId) {
+		lockVisiblePost(userId, postId);
+		boolean liked = mapper.deleteLike(postId, userId) == 0;
+		if (liked) {
+			mapper.insertLike(postId, userId);
+		}
+		return new LikeResult(liked, mapper.countLikes(postId));
+	}
+
+	/** 글 스크랩 토글(공고 scrap 과 별개). */
+	public ScrapResult toggleScrap(long userId, long postId) {
+		lockVisiblePost(userId, postId);
+		boolean scrapped = mapper.deleteScrap(postId, userId) == 0;
+		if (scrapped) {
+			mapper.insertScrap(postId, userId);
+		}
+		return new ScrapResult(scrapped);
+	}
+
+	/** 글 신고: 사유 코드 + 선택 메모, 1인 1회, 본인 글 불가. 기록만 하고 글은 숨기지 않는다(운영자 처리는 다음 단계). */
+	public ReportResult report(long userId, long postId, ReportRequest request) {
+		if (!PostDtos.REPORT_REASONS.contains(request.reason())) {
+			throw badRequest("INVALID_REPORT_REASON", "신고 사유는 SPAM·ABUSE·SEXUAL·PRIVACY·OTHER 중 하나로 주세요.");
+		}
+		String memo = request.memo() == null || request.memo().isBlank() ? null : request.memo().strip();
+		PostLock post = lockVisiblePost(userId, postId);
+		if (post.authorId() == userId) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "CANNOT_REPORT_OWN_POST", "내 글은 신고할 수 없어요.");
+		}
+		if (mapper.countReport(postId, userId) > 0) {
+			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_REPORTED", "이미 신고한 글이에요.");
+		}
+		mapper.insertReport(postId, userId, request.reason(), memo);
+		return new ReportResult(true);
+	}
+
+	/** 잠금 순서 users → post (addComment 와 같음). 없거나 남의 비공개 글이면 404. */
+	private PostLock lockVisiblePost(long userId, long postId) {
+		userLock.lock(userId);
+		PostLock post = mapper.lockPost(postId).orElseThrow(PostService::postNotFound);
+		if (!post.visibleTo(userId)) {
+			throw postNotFound();
+		}
+		return post;
 	}
 
 	public PostDetail create(long userId, PostRequest request) {
+		return create(userId, request, false);
+	}
+
+	/** admin 은 요청한 사람이 운영자(ROLE_ADMIN)인지. 운영자만 pinned=true(상단 고정)를 보낼 수 있다. */
+	public PostDetail create(long userId, PostRequest request, boolean admin) {
+		checkPin(request, admin);
 		PostWrite write = validate(userId, request);
 		mapper.insertPost(write);
 		return get(userId, write.getId());
 	}
 
 	public PostDetail update(long userId, long id, PostRequest request) {
+		return update(userId, id, request, false);
+	}
+
+	public PostDetail update(long userId, long id, PostRequest request, boolean admin) {
 		if (request.experimentId() != null) {
 			userLock.lock(userId); // 잠금 순서(users → post)를 지키려고 글보다 먼저 잡는다
 		}
 		lockOwnPost(userId, id); // 남의 글이면 입력 검사보다 먼저 403
+		checkPin(request, admin);
 		PostWrite write = validate(userId, request);
 		write.setId(id);
 		mapper.updatePost(write);
@@ -100,6 +176,10 @@ public class PostService {
 	public void delete(long userId, long id) {
 		lockOwnPost(userId, id);
 		mapper.deleteCommentsByPost(id);
+		// 좋아요·스크랩·신고 기록도 FK 라 글보다 먼저 지운다(신고 기록도 함께 사라진다: 확인 필요, 변경 문서 참고).
+		mapper.deleteLikesByPost(id);
+		mapper.deleteScrapsByPost(id);
+		mapper.deleteReportsByPost(id);
 		mapper.deletePost(id);
 	}
 
@@ -160,7 +240,17 @@ public class PostService {
 			}
 		}
 		return new PostWrite(userId, request.boardType(), request.jobRoleId(), request.experimentId(),
-				request.title().strip(), request.body(), Boolean.TRUE.equals(request.anonymous()));
+				request.title().strip(), request.body(),
+				// 팀 모집 글은 연락·합류가 목적이라 익명을 받지 않는다(true 로 와도 false 로 저장).
+				!"TEAM_RECRUIT".equals(request.boardType()) && Boolean.TRUE.equals(request.anonymous()),
+				request.pinned());
+	}
+
+	/** 상단 고정(12/21)은 운영자만 켠다. 일반 회원이 false·null 을 보내는 것은 그대로 받는다(고정된 글이 없으니 바뀌는 것이 없다). */
+	private static void checkPin(PostRequest request, boolean admin) {
+		if (Boolean.TRUE.equals(request.pinned()) && !admin) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "PIN_ADMIN_ONLY", "상단 고정은 운영자만 할 수 있어요.");
+		}
 	}
 
 	private void lockOwnPost(long userId, long id) {
@@ -183,7 +273,7 @@ public class PostService {
 
 	/** 비공개 글은 작성자에게만 보인다. 남에게는 없는 글과 같은 404. */
 	private PostRow visibleRow(Long viewerId, long id) {
-		PostRow r = mapper.findPost(id).orElseThrow(PostService::postNotFound);
+		PostRow r = mapper.findPost(id, viewerId).orElseThrow(PostService::postNotFound);
 		if (!PostDtos.PUBLIC.equals(r.visibility()) && (viewerId == null || viewerId != r.authorId())) {
 			throw postNotFound();
 		}
@@ -203,7 +293,7 @@ public class PostService {
 
 	private static void checkBoardType(String boardType) {
 		if (!PostDtos.BOARD_TYPES.contains(boardType)) {
-			throw badRequest("INVALID_BOARD_TYPE", "boardType 은 REVIEW·MENTOR_QA·FREE 중 하나로 주세요.");
+			throw badRequest("INVALID_BOARD_TYPE", "boardType 은 REVIEW·MENTOR_QA·FREE·TEAM_RECRUIT 중 하나로 주세요.");
 		}
 	}
 

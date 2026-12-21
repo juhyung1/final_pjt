@@ -94,7 +94,7 @@ const subtitle = computed(() =>
             <PostingHeader :posting="posting" />
             <PostingActions
               :posting="posting"
-              :is-saved="scrap.result.value === 'saved'"
+              :is-saved="scrap.isSaved.value"
               :link="detail.link.value"
               @save="scrap.ask"
             />

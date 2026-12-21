@@ -82,6 +82,7 @@ const featured = computed(
             :week="extras.week.value"
             :streak="extras.streak.value"
             :to="checkinTo"
+            :record-to="{ name: 'ExperienceNew' }"
           />
         </div>
         <div class="flex flex-col gap-4 lg:flex-row">

@@ -7,6 +7,7 @@ import {
   updateExperience,
   validateExperience,
 } from '@/api/experiences'
+import { seoulToday } from '@/api/challengeStreak'
 import { getExperiment } from '@/api/experiments'
 import { clearTextSkillResult } from '@/utils/textSkillJobStore'
 import { useDraft } from '@/composables/useDraft'
@@ -16,7 +17,6 @@ import type { ExperiencePayload } from '@/types/experience'
 import { draftKey } from '@/utils/draft'
 import { applyBlurError } from '@/utils/fieldValidation'
 import { experimentToExperienceDraft, parseFromExperiment } from '@/utils/experimentToExperience'
-import { todayString } from '@/utils/formatDate'
 import type { ExperienceFormState, FieldErrorMap } from '../types/form'
 
 const FIELD_NAMES = ['doneDate', 'endDate', 'type', 'title', 'task', 'outputLink'] as const
@@ -41,7 +41,8 @@ export function useExperienceForm(onInvalid: () => void) {
   const isEdit = computed(() => editId.value !== null)
 
   const form = reactive<ExperienceFormState>({
-    doneDate: todayString(),
+    // 서버·달력 max 와 같은 서울 날짜. 브라우저 날짜면 서울보다 하루 앞선 시간대에서 기본값이 오늘 이후가 된다(PR #687 Codex P2)
+    doneDate: seoulToday(),
     endDate: '',
     ongoing: false,
     type: '',
@@ -116,7 +117,7 @@ export function useExperienceForm(onInvalid: () => void) {
   }
 
   function resetForm() {
-    form.doneDate = todayString()
+    form.doneDate = seoulToday()
     form.endDate = ''
     form.ongoing = false
     form.type = ''

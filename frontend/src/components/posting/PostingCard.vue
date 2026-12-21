@@ -8,7 +8,8 @@ import { requirementGroups } from '@/features/posting/postingView'
 import type { Posting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
 
-// S-19 등록 공고 카드(안쪽 20, 간격 10): 머리(회사 · 직무 칩 · 마감 칩) · 제목 · 요구 역량 줄("필수 Java SQL 우대 Docker").
+// S-19 등록 공고 카드(안쪽 20, 간격 10): 머리(회사 · 직무 칩 · 관심 공고 칩 · 마감 칩) · 제목 · 요구 역량 줄("필수 Java SQL 우대 Docker").
+// 관심 공고 칩은 내가 저장한 공고에만 붙는다(12/21 QA, 서버 scrapped).
 // 카드 어디를 눌러도 S-20 으로 간다.
 interface Props {
   posting: Posting
@@ -58,6 +59,7 @@ const LABEL_TONES = {
       <span class="text-label font-semibold text-ink-soft">{{ posting.company }}</span>
       <BaseChip v-if="posting.jobRoleName">{{ posting.jobRoleName }}</BaseChip>
       <BaseChip v-if="matchText" tone="strong">{{ matchText }}</BaseChip>
+      <BaseChip v-if="posting.scrapped" tone="success" shape="pill">관심 공고 ✓</BaseChip>
       <DeadlineBadge class="ml-auto" :end-date="posting.expiresAt" :expired="posting.expired" />
     </div>
     <h2 class="font-heading text-lg break-words text-ink">

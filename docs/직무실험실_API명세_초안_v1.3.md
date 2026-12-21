@@ -82,10 +82,10 @@
 | F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(멱등, 비로그인도 204, CSRF 필요) |
 | F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role}` / 비회원은 200 + 빈 본문(401 아님, 회의 D-20) | 공개 |
 | F1310 | GET | `/api/auth/csrf` | - | 204 (CSRF 쿠키 발급) | 공개 |
-| F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE` | 공개 |
+| F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE`·`NICKNAME_DUPLICATE` | 공개 |
 | F1306 | GET | `/api/users/check-login-id?value=` | - | 200 `{available}` / 400 `INVALID_LOGIN_ID` | 공개 |
 | F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, learningStage, jobRoleIds}` | 로그인 |
-| F1308 | PATCH | `/api/users/me` | nickname?, learningStage? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` | 로그인 |
+| F1308 | PATCH | `/api/users/me` | nickname?, learningStage? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` / 409 `NICKNAME_DUPLICATE` | 로그인 |
 | F1309 | DELETE | `/api/users/me` | password | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` | 로그인 |
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 (요청과 같은 5개 필드) / 400 `VALIDATION_FAILED`·`INVALID_EXPLORE_GOAL` | 로그인 |
 | F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 (`GET /api/users/me`와 같은 모양) / 400 `INVALID_JOB_ROLES` | 로그인 |
@@ -96,7 +96,7 @@
 회원 API 규칙과 오류 (12/03 W0-08b 대조, `AuthController`·`AccountService`·`UserController`·`WithdrawalService` 기준):
 
 - `VALIDATION_FAILED`(400, `fieldErrors`에 필드 이름)는 요청 본문의 길이·필수 검사다. 가입: 네 값 모두 필수, `password` 8~72자, 나머지 50자 이하. 로그인: 둘 다 필수, `loginId` 50자·`password` 72자 이하. 탈퇴: `password` 필수·72자 이하. 수정: `nickname` 1~50자, `learningStage` 50자 이하. 프로필: `weeklyMinutes` 0 이상, `projectName` 255자·`currentRole` 100자 이하.
-- 가입: 400 `INVALID_PASSWORD`는 비밀번호가 UTF-8 기준 72바이트를 넘을 때다(BCrypt 한도, 한글이 섞이면 72자 이하여도 넘을 수 있다). 409 `LOGIN_ID_DUPLICATE`는 같은 아이디가 이미 있을 때다(탈퇴 회원 아이디 포함). 성공하면 `Location: /api/users/{id}`.
+- 가입: 400 `INVALID_PASSWORD`는 비밀번호가 UTF-8 기준 72바이트를 넘을 때다(BCrypt 한도, 한글이 섞이면 72자 이하여도 넘을 수 있다). 409 `LOGIN_ID_DUPLICATE`는 같은 아이디가 이미 있을 때다(탈퇴 회원 아이디 포함). 409 `NICKNAME_DUPLICATE`(12/21)는 탈퇴하지 않은 다른 회원이 같은 닉네임을 쓸 때다(앞뒤 공백·대소문자 무시, "탈퇴한 사용자"는 늘 막음, `fieldErrors`에 `nickname`). 아이디와 닉네임이 모두 겹치면 아이디 중복을 먼저 알린다. 닉네임 변경(`PATCH /api/users/me`)도 같은 규칙이고 자기 닉네임은 그대로 보내도 된다. 닉네임은 앞뒤 공백을 떼고 저장한다. 성공하면 `Location: /api/users/{id}`.
 - 아이디 확인: 400 `INVALID_LOGIN_ID`는 `value`가 공백뿐이거나 50자를 넘을 때다. `available`은 탈퇴 회원 아이디도 `false`다.
 - 로그인: 401 `INVALID_CREDENTIALS`는 없는 아이디·탈퇴 회원·비밀번호 불일치·72바이트 초과를 구분하지 않고 같은 코드로 준다(아이디가 있는지 알려 주지 않기 위해).
 - 로그아웃: Spring Security `LogoutFilter`가 권한 검사 전에 처리해 세션이 없어도 204다(지울 세션이 없을 뿐 결과가 같다). `JSESSIONID` 쿠키를 지운다. POST라 CSRF 헤더는 필요하다(없으면 403).
@@ -140,7 +140,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | B1 (WD-01) | PATCH | `/api/experiences/{id}/skill-tags/{suggestionId}` | `{decision: "ACCEPTED"\|"REJECTED", level?: 1\|2}` | 200 추천 한 건 `{id, competencyId, competencyName, suggestedLevel, reason, rank, decision, decidedAt}` |
 
 - 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
-- 기간 (QA2, 12/12): `doneDate`는 시작일이고 분석·체크인·챌린지·목록 필터·정렬이 이 날짜를 그대로 쓴다. `endDate`(선택)가 없으면 하루짜리이거나 `ongoing=true`인 진행 중이다. `endDate`가 `doneDate`보다 빠르면 400 `INVALID_PERIOD`, `ongoing=true`인데 `endDate`가 있으면 400 `VALIDATION_FAILED`. 응답(목록·상세·PATCH)에 `endDate`(없으면 null)·`ongoing`이 들어간다. 수정은 전체 교체라 `endDate`를 빼면 지워진다.
+- 기간 (QA2, 12/12): `doneDate`는 시작일이고 분석·체크인·챌린지·목록 필터·정렬이 이 날짜를 그대로 쓴다. `endDate`(선택)가 없으면 하루짜리이거나 `ongoing=true`인 진행 중이다. `endDate`가 `doneDate`보다 빠르면 400 `INVALID_PERIOD`, `doneDate`·`endDate`가 2000-01-01보다 이르거나 서울 기준 오늘보다 늦어도 400 `INVALID_PERIOD`(12/21), `ongoing=true`인데 `endDate`가 있으면 400 `VALIDATION_FAILED`. 응답(목록·상세·PATCH)에 `endDate`(없으면 null)·`ongoing`이 들어간다. 수정은 전체 교체라 `endDate`를 빼면 지워진다.
 - 종류 `type`: `CLASS`·`ASSIGNMENT`·`PROJECT`·`SELF`에 `INTERN`(인턴)·`ACTIVITY`(대외활동)·`CONTEST`(공모전)·`CERT`(자격증·교육)·`PARTTIME`(아르바이트)·`OTHER`(기타)를 더했다. 그 밖은 400. 변경 기록: [경험 기간과 종류 추가](inji0212/changes/2026-12-12-경험-기간과-종류-추가.md)
 - 타인 기록은 404.
 - `deletion-impact`는 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(`JOINED`)이고 지워지지 않은 챌린지에서, 챌린지 달성도와 같은 유효 인증 조건(`ChallengeMapper.xml`의 `validCertification`: 체크인의 날짜가 챌린지 기간 안이고 오늘(Asia/Seoul) 이후가 아님)을 만족하는 체크인 인증. 체크인의 날짜 기준이 바뀌면(QA D-6, #585) 이 수도 함께 따라간다. 실험 인증은 기록을 지워도 남아서 세지 않는다.
@@ -350,6 +350,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - `includeExpired`: 기본 `false`(마감 공고 숨김). `true`면 마감 공고도 보인다. 통계(JL06·공고 비교)에는 마감 공고도 포함한다.
 - 실시간 탭(`/api/postings/live`)은 NCS `R600020` 고정 + `keyword`만 받는다. 추천순은 적용하지 않는다.
 - 공고 목록(JL03) 페이지: `page` 기본 0, `size` 기본 20(1~50). 로그인이 필요한 조건(`recommended`·`gapOnly`)을 비회원이 보내면 401 `UNAUTHORIZED`. 값 형식 검사가 로그인 확인보다 먼저다.
+- `scrapped`(12/21): 공고 목록 항목과 상세(`GET /api/postings/{id}`)에 있다. 로그인한 회원이 관심 공고(`POST /api/scraps`)로 저장한 공고면 `true`, 아니면 `false`. 비회원·세션 무효면 늘 `false`이고 401을 내지 않는다.
 - 공고 목록(JL03) 오류: 400 `INVALID_SORT`·`INVALID_CAREER`·`INVALID_REQUIREMENT_TYPE`(`REQUIRED`·`PREFERRED`·`ANY` 밖)·`TOO_MANY_SKILLS`(`skillId` 11개 이상)·`INVALID_PAGE`.
 - 검수(JL05) 오류: 400 `INVALID_REVIEW_STATUS`·`INVALID_REQUIREMENT_TYPE`·`INVALID_PAGE`(목록 `size` 1~50)·`SKILL_NOT_FOUND`·`COMPETENCY_NOT_FOUND`·`SKILL_COMPETENCY_MISMATCH`(기술과 다른 역량을 함께 보냄). `skillId`를 보내면 역량은 그 기술의 역량을 쓰고, `competencyId`만 보내면 기술 없는 요구가 된다.
 - 운영자 공고(JL18) 입력 (12/03 W0-08b 대조, `AdminPostingService` 기준): `title`·`company` 필수 1~255자(앞뒤 공백 제거), `jobRoleId` 필수·있는 직무, `careerCondition`은 `NEWCOMER`·`EXPERIENCED`·`ANY`(POST에서 생략하면 `ANY`), `sourceUrl`은 http(s) 주소 2048자 이하, `publishedAt`·`expiresAt`은 `YYYY-MM-DD`이고 마감일이 게시일보다 빠를 수 없다, `evalSplit`은 `TUNE`·`EVAL`·`NONE`(기본 `NONE`, ERD와 같음). POST에서 생략하거나 null·빈 문자열을 보내면 `NONE`으로 저장한다(12/03, `job_posting.eval_split` NOT NULL 기본 `NONE`). 응답의 `evalSplit`도 null이 아니다. 빈 문자열은 null로 본다. `provider`는 서버가 `MANUAL`로 넣는다.
@@ -415,6 +416,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 수정(PATCH)은 작성 화면과 같은 칸을 모두 보낸다. `jobRoleId`·`experimentId`를 빼면 연결을 지운다(제안).
   - 삭제: 댓글도 함께 지운다. 연결된 실험은 남고, 글이 없어지면 실험 삭제(409 `EXPERIMENT_REFERENCED`)가 풀린다.
   - 댓글: 목록은 오래된 순, `size` 기본 50·1~50. body 1~1000자.
+  - 상단 고정(12/21 QA): 작성·수정 본문의 `pinned`(선택). `true`는 운영자(ADMIN)만 보낼 수 있고 아니면 403 `PIN_ADMIN_ONLY`. 수정에서 `pinned`를 빼면 고정 상태를 그대로 두고, `false`면 푼다. 목록은 조건(게시판·직무·검색)에 맞는 고정 글을 먼저(나중에 고정한 글이 위) 보여 주고 그다음 최신순이다. 목록·상세 응답에 `pinned`(boolean)가 들어간다. DB는 `post.pinned_at`(마이그레이션 `2026-12-21-post-pinned.sql`).
   - `visibility`: 새 글은 `PUBLIC`. `PRIVATE` 글은 공개 프로필(`GET /api/users/{id}`)처럼 목록에서 빠지고, 상세·댓글·수정·삭제는 작성자에게만 되고 남에게는 404 `POST_NOT_FOUND`다. `PRIVATE`로 바꾸는 API는 아직 없다(확인 필요).
 
 ```json
@@ -591,7 +593,7 @@ GET /api/shared/<token>
 | `aiFeature` | `targetType`이 `AI_JOB`일 때만: 그 작업의 AI 기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`SKILL_TAG`·`COVER_DRAFT`·`COVER_REVIEW`·`POSTING_HELPER`·`EXTRACT`·그 밖의 값). 다른 알림은 `null` |
 | `snapshotId`, `jobRoleId`, `postingId`, `experienceId`, `experimentId` | `targetType`이 `AI_JOB`일 때만, 그 작업(`ai_job` 행)에 저장된 값. 없는 칸은 `null`. 다른 알림은 모두 `null`. 화면 이동용 id이고, 기능별로 채워지는 칸은 아래 "AI 알림 이동" 표를 본다 |
 
-`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전).
+`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정 시 한 번만).
 `targetType` 값(코드의 `TargetType`과 같다): `EXPERIENCE` · `POST` · `AI_JOB` · `POSTING` · `USER` · `TEAM` · `SCHEDULE`. 값 목록은 DB에 CHECK가 없고 서버 enum만 지킨다. 화면은 모르는 값이 와도 깨지지 않게 "이동 없음"으로 처리한다.
 
 ```json

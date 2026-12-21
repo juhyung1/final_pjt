@@ -22,11 +22,25 @@ export function formatPeriod({ doneDate, endDate, ongoing }: PeriodLike): string
   return start
 }
 
-/** 폼 검사: 종료일이 시작일보다 빠르거나, 진행 중인데 종료일이 있으면 오류 문구를 돌려준다. 없으면 ''. */
-export function periodError({ doneDate, endDate, ongoing }: PeriodLike): string {
+/** 경험 날짜로 고를 수 있는 가장 이른 날. 늦은 쪽 끝은 오늘이다(서버 ExperienceService.MIN_DATE 와 같다). */
+export const EXPERIENCE_MIN_DATE = '2000-01-01'
+
+/** 시작일·종료일이 고를 수 있는 범위(2000-01-01 ~ 오늘) 밖이면 오류 문구. 형식이 틀리거나 비었으면 다른 검사가 맡는다. */
+export function dateRangeError(date: string | null | undefined, today: string, label: string): string {
+  if (!date || !DATE.test(date)) return ''
+  if (date < EXPERIENCE_MIN_DATE) return `${label}은 2000년 1월 1일부터 고를 수 있어요.`
+  if (date > today) return `${label}은 오늘 이후로 고를 수 없어요.`
+  return ''
+}
+
+/** 폼 검사: 종료일이 시작일보다 빠르거나, 진행 중인데 종료일이 있거나, 오늘 이후면 오류 문구를 돌려준다. 없으면 ''. */
+export function periodError(
+  { doneDate, endDate, ongoing }: PeriodLike,
+  today: string | null = null,
+): string {
   if (!endDate) return ''
   if (!DATE.test(endDate)) return '종료일 형식을 확인해 주세요.'
   if (ongoing) return '진행 중이면 종료일을 비워 주세요.'
   if (DATE.test(doneDate) && endDate < doneDate) return '종료일은 시작일보다 빠를 수 없어요.'
-  return ''
+  return today ? dateRangeError(endDate, today, '종료일') : ''
 }

@@ -45,6 +45,8 @@ public class ExperienceService {
             int revision, LocalDateTime createdAt, LocalDateTime updatedAt, List<Tag> competencies, List<Checkin> checkins) {}
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+    /** 경험 날짜로 받는 가장 이른 날. 늦은 쪽 끝은 서울 기준 오늘이다(화면 utils/experiencePeriod.ts 와 같은 범위). */
+    static final LocalDate MIN_DATE = LocalDate.of(2000, 1, 1);
     private static final Set<String> TYPES = Set.of("CLASS", "ASSIGNMENT", "PROJECT", "SELF",
             "INTERN", "ACTIVITY", "CONTEST", "CERT", "PARTTIME", "OTHER");
     private final JdbcTemplate db;
@@ -177,6 +179,11 @@ public class ExperienceService {
         if (!TYPES.contains(request.type())) throw bad("VALIDATION_FAILED", "경험 종류를 확인해 주세요.");
         if (request.endDate() != null && request.isOngoing()) throw bad("VALIDATION_FAILED", "진행 중인 경험에는 종료일을 넣을 수 없어요.");
         if (request.endDate() != null && request.endDate().isBefore(request.doneDate())) throw bad("INVALID_PERIOD", "종료일이 시작일보다 빠를 수 없어요.");
+        LocalDate today = LocalDate.now(SEOUL);
+        if (request.doneDate().isBefore(MIN_DATE) || (request.endDate() != null && request.endDate().isBefore(MIN_DATE)))
+            throw bad("INVALID_PERIOD", "경험 날짜는 2000년 1월 1일부터 넣을 수 있어요.");
+        if (request.doneDate().isAfter(today) || (request.endDate() != null && request.endDate().isAfter(today)))
+            throw bad("INVALID_PERIOD", "경험 날짜는 오늘 이후로 넣을 수 없어요.");
         if (request.outputLink() != null && !request.outputLink().isBlank()) {
             try {
                 URI uri = URI.create(request.outputLink());

@@ -152,8 +152,22 @@ function handle(config) {
     return respond(config, 200, { available: Boolean(config.params?.value?.trim()) })
   }
 
+  // 닉네임 중복(서버 AccountService.checkNickname): mock 은 운영자 닉네임과 탈퇴 표시 이름을 이미 쓰는 닉네임으로 본다.
+  const nicknameTaken = (value, mine = '') => {
+    const key = String(value ?? '')
+      .trim()
+      .toLowerCase()
+    return key !== mine.trim().toLowerCase() && ['테스트운영자', '탈퇴한 사용자'].includes(key)
+  }
+  const nicknameDuplicate = () => {
+    const response = errorBody('NICKNAME_DUPLICATE', '이미 사용 중인 닉네임이에요.')
+    response.fieldErrors = [{ field: 'nickname', reason: '이미 사용 중인 닉네임이에요.' }]
+    return respond(config, 409, response)
+  }
+
   // mock 로그인은 임의 계정을 받으므로 회원가입도 서버 저장 없이 성공 처리한다.
   if (method === 'post' && url === '/users') {
+    if (nicknameTaken(body.nickname)) return nicknameDuplicate()
     return respond(config, 201, {
       id: 2,
       loginId: body.loginId,
@@ -218,6 +232,8 @@ function handle(config) {
       return respond(config, 200, { ...sessionUser, jobRoleIds: mockRoles })
     }
     if (url === '/users/me' && method === 'patch') {
+      if (body.nickname != null && nicknameTaken(body.nickname, sessionUser.nickname))
+        return nicknameDuplicate()
       mockStage = body.learningStage
       writeSession({ ...sessionUser, nickname: body.nickname })
       return respond(config, 200, {
