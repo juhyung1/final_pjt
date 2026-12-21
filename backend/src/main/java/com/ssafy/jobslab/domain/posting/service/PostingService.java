@@ -97,12 +97,12 @@ public class PostingService {
 	 */
 	public PageResponse<PostingItem> search(Long userId, Long viewerId, Long jobRoleId, String keyword,
 			List<Long> skillIds, Long competencyId, List<String> requirementType, String career, boolean gapOnly,
-			boolean includeExpired, String sort, int page, int size) {
+			boolean includeExpired, boolean alwaysOpen, String sort, int page, int size) {
 		validate(sort, career, requirementType, skillIds, page, size);
 		LocalDate today = LocalDate.now(clock);
 		SearchCondition condition = new SearchCondition(jobRoleId, blankToNull(keyword),
 				distinctSkillIds(skillIds), competencyId, skillRequirementTypes(requirementType), "ANY".equals(career) ? null : career, gapOnly, userId,
-				includeExpired, today, sort);
+				includeExpired, alwaysOpen, today, sort);
 		long total = mapper.countPostings(condition);
 
 		Set<Long> scrapped = scrappedIds(viewerId);
@@ -118,13 +118,13 @@ public class PostingService {
 		return new PageResponse<>(content, page, size, total);
 	}
 
-	/** viewerId: 지금 보는 회원(비회원 null). 관심 공고로 저장했으면 scrapped=true. */
+	/** viewerId: 지금 보는 회원(비회원 null). 관심 공고로 저장했으면 scrapped=true 이고 scrapId 에 그 id. */
 	public PostingDetail get(long id, Long viewerId) {
 		PostingRow posting = mapper.findPosting(id)
 				.orElseThrow(() -> ApiException.notFound("POSTING_NOT_FOUND", "공고를 찾을 수 없어요."));
 		List<RequirementRow> requirements = mapper.findRequirements(List.of(id));
 		return PostingDtos.detail(posting, expired(posting, LocalDate.now(clock)), mapper.findBody(id), requirements,
-				scrappedIds(viewerId).contains(id));
+				viewerId == null ? null : mapper.findScrapId(viewerId, id));
 	}
 
 	private Set<Long> scrappedIds(Long viewerId) {

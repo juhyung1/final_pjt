@@ -22,7 +22,6 @@ const { account, profile, showWithdrawal, password } = page
   <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-2">
       <BasePageHeader
-        eyebrow="마이"
         title="마이페이지"
         description="내 정보와 실험 제약, 관심 직무를 관리해요."
       />

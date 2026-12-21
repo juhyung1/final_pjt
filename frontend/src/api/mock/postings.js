@@ -509,6 +509,8 @@ function view(posting, { withBody = false, withMatch = false, today, scrappedIds
     ...(withMatch ? { matchRate: matchRateOf(posting) } : {}),
     // 백엔드처럼 지금 보는 회원이 관심 공고로 저장했는지. 비회원은 늘 false.
     scrapped: scrappedIds ? scrappedIds.has(posting.id) : false,
+    // 상세만: 저장한 관심 공고의 id(DELETE /scraps/{id} 로 취소). scrappedIds 는 공고 id → 관심 공고 id 맵이다.
+    ...(withBody ? { scrapId: scrappedIds?.get(posting.id) ?? null } : {}),
   }
 }
 
@@ -672,7 +674,9 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
 
   const [, segment] = postingMatch
   const viewer = loggedIn ? (userId ?? 'mock-user') : null
-  const scrappedIds = new Set(scraps.filter((s) => s.owner === viewer).map((s) => s.postingId))
+  const scrappedIds = new Map(
+    scraps.filter((s) => s.owner === viewer).map((s) => [s.postingId, s.id]),
+  )
 
   if (segment === 'live') {
     const content = livePostings(params.keyword)
@@ -697,6 +701,8 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
   }
   const today = todayText()
   const includeExpired = params.includeExpired === true || params.includeExpired === 'true'
+  // 상시 채용 = 마감일 없음(expiresAt null). 서버와 같이 마감 제외 조건과 따로 AND 로 적용한다.
+  const alwaysOpen = params.alwaysOpen === true || params.alwaysOpen === 'true'
   const keyword = String(params.keyword ?? '')
     .trim()
     .toLowerCase()
@@ -708,6 +714,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
 
   const rows = postings
     .filter((p) => includeExpired || !isExpired(p, today))
+    .filter((p) => !alwaysOpen || !p.expiresAt)
     .filter((p) => !params.jobRoleId || p.jobRoleId === Number(params.jobRoleId))
     .filter((p) => !keyword || `${p.title} ${p.company}`.toLowerCase().includes(keyword))
     // 신입을 고르면 경력 무관 공고도, 경력을 고르면 경력 무관 공고도 함께 보여 준다(확인 필요).

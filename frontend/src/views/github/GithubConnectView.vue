@@ -33,7 +33,6 @@ const BANNER_CLASSES = {
 <template>
   <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
     <BasePageHeader
-      eyebrow="마이 · GitHub"
       title="GitHub 연결"
       description="GitHub 계정을 연결하면 경험에 붙인 링크를 한곳에서 확인할 수 있어요."
     />
