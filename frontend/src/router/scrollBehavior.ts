@@ -3,7 +3,9 @@ import {
   ROUTE_READY_TIMEOUT,
   SCROLL_RESTORE_TIMEOUT,
   canScrollTo,
+  layoutBranch,
   scrollPlan,
+  waitsForLeave,
 } from '@/utils/scrollRestore'
 
 // 화면 전환(AppLayout 의 RouterView 페이드)이 끝났다는 신호. 이동이 시작될 때마다 새로 만든다.
@@ -69,9 +71,15 @@ export const scrollBehavior: RouterScrollBehavior = async (to, from, savedPositi
   if (plan === 'top') {
     // 화면(컴포넌트)이 바뀌면 out-in 전환이 이전 화면을 잠시 남겨 둔다. 그때 바로 맨 위로 올리면 이전 화면이 먼저
     // 위로 올라가는 게 보인다(하단 링크 → 이용약관 등). 이전 화면이 빠진 뒤(before-enter) 올린다.
-    // 같은 컴포넌트끼리의 이동은 전환이 없어 신호가 오지 않으므로 바로 올린다.
-    if (to.matched.at(-1)?.components?.default !== from.matched.at(-1)?.components?.default)
-      await Promise.race([left, sleep(ROUTE_READY_TIMEOUT)])
+    // 신호가 오지 않는 이동(처음 열기·갈래 바뀜·같은 컴포넌트)은 바로 올린다(waitsForLeave).
+    const shouldWait = waitsForLeave({
+      isInitial: from.matched.length === 0,
+      sameComponent:
+        to.matched.at(-1)?.components?.default === from.matched.at(-1)?.components?.default,
+      fromBranch: layoutBranch(from.meta),
+      toBranch: layoutBranch(to.meta),
+    })
+    if (shouldWait) await Promise.race([left, sleep(ROUTE_READY_TIMEOUT)])
     return { left: 0, top: 0 }
   }
   if (plan === 'hash') {

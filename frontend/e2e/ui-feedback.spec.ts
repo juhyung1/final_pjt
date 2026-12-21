@@ -1,0 +1,171 @@
+import { expect, test } from '@playwright/test'
+import { loginAs } from './helpers'
+
+// 12/21 화면 개선 피드백(docs/미지정/changes/2026-12-21-화면-개선-피드백-반영.md)의 화면 동작.
+
+test.describe('회원가입', () => {
+  test('비밀번호 확인이 다르면 알리고, 약관 없이 가입하면 항목마다 오류, 전체 동의는 둘 다 체크한다', async ({
+    page,
+  }) => {
+    await page.goto('/signup')
+    await page.getByLabel('아이디').fill('e2e-signup')
+    await page.locator('input[autocomplete="new-password"]').first().fill('password123')
+    const confirm = page.getByLabel('비밀번호 확인')
+    await confirm.fill('password124')
+    await page.getByLabel('이름').fill('테스트')
+    await page.getByLabel('닉네임').fill('화면점검')
+    await page.getByRole('button', { name: '가입하기' }).click()
+
+    await expect(page.getByText('비밀번호가 서로 달라요.')).toBeVisible()
+    await confirm.fill('password123')
+    await page.getByRole('button', { name: '가입하기' }).click()
+    await expect(page.getByText('이용약관에 동의해 주세요.')).toBeVisible()
+    await expect(page.getByText('개인정보 수집·이용에 동의해 주세요.')).toBeVisible()
+
+    await page.getByText('전체 동의').click()
+    await expect(page.getByRole('checkbox', { name: /이용약관에 동의해요/ })).toBeChecked()
+    await expect(
+      page.getByRole('checkbox', { name: /개인정보 수집·이용에 동의해요/ }),
+    ).toBeChecked()
+    await expect(page.getByText('이용약관에 동의해 주세요.')).toHaveCount(0)
+  })
+
+  test('비밀번호 보기는 눈 아이콘 버튼이고 누르면 글자가 보인다', async ({ page }) => {
+    await page.goto('/signup')
+    const password = page.locator('input[autocomplete="new-password"]').first()
+    await password.fill('secret-123')
+    const toggle = page.getByRole('button', { name: '비밀번호 보기' }).first()
+    await expect(toggle).toHaveText('')
+    await toggle.click()
+    await expect(password).toHaveAttribute('type', 'text')
+    await expect(page.getByRole('button', { name: '비밀번호 숨기기' }).first()).toBeVisible()
+  })
+
+  test('약관 "보기"는 본문 팝업을 열고 바깥을 누르면 닫힌다', async ({ page }) => {
+    await page.goto('/signup')
+    await page.getByRole('button', { name: '보기', exact: true }).first().click()
+    const dialog = page.getByRole('dialog', { name: '이용약관' })
+    await expect(dialog).toBeVisible()
+    await page.mouse.click(20, 450)
+    await expect(dialog).toBeHidden()
+  })
+})
+
+test.describe('상단바', () => {
+  test('메뉴에 올리면 모든 세부 메뉴가 겹치지 않게 펼쳐지고, 세부 메뉴를 누르면 이동하며 접힌다', async ({
+    page,
+  }) => {
+    await page.goto('/signup')
+    const nav = page.getByRole('navigation', { name: '주 메뉴' })
+    await expect(nav.getByRole('link', { name: '홈', exact: true })).toHaveCount(0)
+    await nav.getByRole('link', { name: '실험실', exact: true }).hover()
+
+    const proposal = nav.getByRole('link', { name: '실험 제안 받기' })
+    const scraps = nav.getByRole('link', { name: '관심 공고' })
+    await expect(proposal).toBeVisible()
+    await expect(scraps).toBeVisible()
+    // 옆 열끼리 겹치지 않는다(12/21 확인에서 찾은 버그)
+    const a = (await proposal.boundingBox())!
+    const b = (await scraps.boundingBox())!
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x)
+
+    await nav.getByRole('link', { name: '공고 검색' }).click()
+    await expect(page).toHaveURL(/\/postings$/)
+    await expect(proposal).toBeHidden()
+  })
+})
+
+test('하단 이용약관 링크: 맨 위로 올라가는 순간 이미 새 화면이다(이전 화면이 먼저 올라가지 않는다)', async ({
+  page,
+}) => {
+  await page.goto('/postings')
+  await expect(page.getByRole('heading', { name: '공고 검색' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: '페이지 이동' })).toBeVisible() // 목록까지 다 그려진 뒤
+  // 목록이 늦게 그려지면 페이지가 아직 짧으므로, 기다리는 동안 계속 맨 아래로 내린다
+  await page.waitForFunction(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    return window.scrollY > 200
+  })
+  // 클릭 뒤 처음 맨 위(0)가 된 순간의 화면 제목을 남긴다. 클릭 직전에 켜서 그 전 스크롤은 섞이지 않는다.
+  await page.evaluate(() => {
+    const w = window as unknown as { __topHeading?: string }
+    window.addEventListener('scroll', () => {
+      if (window.scrollY === 0 && w.__topHeading === undefined)
+        w.__topHeading = document.querySelector('main h1')?.textContent?.trim() ?? ''
+    })
+  })
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
+  await page.getByRole('contentinfo').getByRole('link', { name: '이용약관' }).click()
+  await expect(page).toHaveURL(/\/terms$/)
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __topHeading?: string }).__topHeading))
+    .toBe('이용약관')
+})
+
+test('처음 연 화면에서 바로 내린 스크롤이 잠시 뒤 맨 위로 끌려 올라가지 않는다', async ({
+  page,
+}) => {
+  // 바로 그려지는 정적 화면(이용약관)을 낮은 창으로 열어, 열자마자 내린다
+  await page.setViewportSize({ width: 1440, height: 400 })
+  await page.goto('/terms')
+  await page.waitForFunction(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    return window.scrollY > 200
+  })
+  await page.waitForTimeout(900) // 전환 신호 시간 제한(600ms)보다 길게 기다린다
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
+})
+
+test.describe('모달', () => {
+  test('입력 팝업: 첫 초점은 입력칸, 쓰고 바깥을 누르면 묻고, 계속 작성하면 내용이 남고, Esc 뒤 Enter 로 닫힌다', async ({
+    page,
+  }) => {
+    await loginAs(page, '/schedules')
+    await page.getByRole('button', { name: '일정 추가' }).first().click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(page.getByRole('button', { name: '닫기' })).not.toBeFocused()
+
+    const title = dialog.getByLabel('제목')
+    await title.fill('e2e 일정')
+    await page.mouse.click(20, 450)
+    await expect(dialog.getByText('작성 중인 내용이 있어요')).toBeVisible()
+
+    await dialog.getByRole('button', { name: '계속 작성' }).click()
+    await expect(title).toHaveValue('e2e 일정')
+
+    await page.keyboard.press('Escape')
+    await expect(dialog.getByRole('button', { name: '닫기' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(dialog).toBeHidden()
+  })
+
+  test('입력하지 않은 팝업은 바깥을 누르면 바로 닫힌다', async ({ page }) => {
+    await loginAs(page, '/schedules')
+    await page.getByRole('button', { name: '일정 추가' }).first().click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.mouse.click(20, 450)
+    await expect(page.getByRole('dialog')).toBeHidden()
+  })
+
+  test('삭제 확인창은 "삭제"에 초점이 있어 Enter 로 확인된다', async ({ page }) => {
+    await loginAs(page, '/experiences/5')
+    const checkin = page.getByRole('listitem').filter({ hasText: '12/10' })
+    await expect(checkin).toBeVisible()
+    await checkin.getByRole('button', { name: '삭제' }).click()
+    const confirm = page.getByRole('dialog', { name: '체크인을 삭제할까요?' })
+    await expect(confirm.getByRole('button', { name: '삭제' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(confirm).toBeHidden()
+    await expect(page.getByRole('listitem').filter({ hasText: '12/10' })).toHaveCount(0)
+  })
+})
+
+test('마이페이지 "온보딩 다시 보기"는 이미 본 홈 안내도 처음부터 다시 연다', async ({ page }) => {
+  await loginAs(page, '/me')
+  await page.evaluate(() => localStorage.setItem('fitroute:tour:v1:Home', '1'))
+  await page.getByRole('link', { name: '온보딩 다시 보기' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByText('1 / 4')).toBeVisible()
+  await expect(page.getByText('내 직무 분석').last()).toBeVisible()
+})

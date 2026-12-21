@@ -24,3 +24,16 @@ test('scrollPlan: 같은 화면에서 쿼리만 바뀌면 스크롤을 유지한
 test('scrollPlan: 새 화면은 맨 위로 간다', () => {
   assert.equal(scrollPlan('/postings/1', '/postings', '', false), 'top')
 })
+
+test('waitsForLeave: 같은 갈래에서 화면 컴포넌트가 바뀌는 이동만 이전 화면이 빠지길 기다린다', async () => {
+  const { layoutBranch, waitsForLeave } = await import('../src/utils/scrollRestore.ts')
+  const base = { isInitial: false, sameComponent: false, fromBranch: 'main', toBranch: 'main' }
+  assert.equal(waitsForLeave(base), true)
+  // 처음 열 때는 이전 화면이 없다(기다리면 600ms 뒤 맨 위로 끌려 올라간다)
+  assert.equal(waitsForLeave({ ...base, isInitial: true }), false)
+  assert.equal(waitsForLeave({ ...base, sameComponent: true }), false)
+  assert.equal(waitsForLeave({ ...base, toBranch: 'bleed' }), false)
+  assert.equal(layoutBranch({ layout: 'landing', bleed: true }), 'landing')
+  assert.equal(layoutBranch({ bleed: true }), 'bleed')
+  assert.equal(layoutBranch({}), 'main')
+})

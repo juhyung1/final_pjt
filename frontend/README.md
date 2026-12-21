@@ -15,6 +15,8 @@ npm run build      # type-check + vite build
 
 단위 테스트는 `tests/*.test.mjs` (Node 내장 러너: `node --test tests/`).
 
+화면 테스트는 `e2e/*.spec.ts` (Playwright: `npm run test:e2e`). mock 모드(`VITE_USE_MOCK=true`) 개발 서버를 5180 포트에 직접 띄우고, PC 에 깔린 Chrome 으로 돌린다(브라우저를 따로 받지 않는다). Chrome 이 없으면 `npx playwright install chromium` 뒤 `playwright.config.ts` 의 `channel` 을 지운다. 결과물(`test-results/`)은 git 에 올리지 않는다.
+
 ### 백엔드 없이 실행 (mock 모드)
 
 `/api` 요청을 `src/api/mock/` 의 가짜 응답으로 처리한다. 화면별 가짜 응답이 있고(로그인, AI 작업, 경험·공고·일정·팀·공유 등), 없는 요청은 404 오류를 돌려준다.

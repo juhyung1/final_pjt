@@ -37,3 +37,7 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# Playwright 화면 테스트 결과(npm run test:e2e)
+/test-results/
+/playwright-report/
