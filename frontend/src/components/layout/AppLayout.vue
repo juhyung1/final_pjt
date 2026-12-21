@@ -67,6 +67,7 @@ function onRouteEntered() {
         name="page"
         mode="out-in"
         :css="!isViewTransitioning"
+        @before-enter="signalRouteLeft"
         @after-enter="onRouteEntered"
         ><component :is="Component"
       /></Transition>

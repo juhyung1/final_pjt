@@ -28,10 +28,11 @@ export function scrollPlan(
 }
 
 /** AppLayout 이 화면을 그리는 갈래. 갈래마다 RouterView·Transition 이 따로 있다. */
-export type LayoutBranch = 'landing' | 'bleed' | 'main'
+export type LayoutBranch = 'landing' | 'auth' | 'bleed' | 'main'
 
 export function layoutBranch(meta: Record<PropertyKey, unknown>): LayoutBranch {
   if (meta.layout === 'landing') return 'landing'
+  if (meta.layout === 'auth') return 'auth'
   return meta.bleed === true ? 'bleed' : 'main'
 }
 
