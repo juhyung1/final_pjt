@@ -509,6 +509,8 @@ function view(posting, { withBody = false, withMatch = false, today, scrappedIds
     ...(withMatch ? { matchRate: matchRateOf(posting) } : {}),
     // 백엔드처럼 지금 보는 회원이 관심 공고로 저장했는지. 비회원은 늘 false.
     scrapped: scrappedIds ? scrappedIds.has(posting.id) : false,
+    // 상세만: 저장한 관심 공고의 id(DELETE /scraps/{id} 로 취소). scrappedIds 는 공고 id → 관심 공고 id 맵이다.
+    ...(withBody ? { scrapId: scrappedIds?.get(posting.id) ?? null } : {}),
   }
 }
 
@@ -672,7 +674,9 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
 
   const [, segment] = postingMatch
   const viewer = loggedIn ? (userId ?? 'mock-user') : null
-  const scrappedIds = new Set(scraps.filter((s) => s.owner === viewer).map((s) => s.postingId))
+  const scrappedIds = new Map(
+    scraps.filter((s) => s.owner === viewer).map((s) => [s.postingId, s.id]),
+  )
 
   if (segment === 'live') {
     const content = livePostings(params.keyword)

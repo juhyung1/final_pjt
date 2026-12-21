@@ -54,7 +54,7 @@ public final class PostingDtos {
 
 	public record PostingDetail(long id, String title, String company, long jobRoleId, String jobRoleName,
 			String careerCondition, String sourceUrl, LocalDate publishedAt, LocalDate expiresAt, boolean expired,
-			String body, List<RequirementItem> requirements, boolean scrapped) {
+			String body, List<RequirementItem> requirements, boolean scrapped, Long scrapId) {
 	}
 
 	static List<RequirementItem> items(List<RequirementRow> rows) {
@@ -68,10 +68,12 @@ public final class PostingDtos {
 				p.sourceUrl(), p.publishedAt(), p.expiresAt(), expired, items(requirements), matchRate, scrapped);
 	}
 
+	/** scrapId: 보는 회원이 저장한 관심 공고의 id(저장 안 했거나 비회원이면 null). DELETE /api/scraps/{id} 로 취소할 때 쓴다. */
 	public static PostingDetail detail(PostingRow p, boolean expired, String body, List<RequirementRow> requirements,
-			boolean scrapped) {
+			Long scrapId) {
 		return new PostingDetail(p.id(), p.title(), p.company(), p.jobRoleId(), p.jobRoleName(), p.careerCondition(),
-				p.sourceUrl(), p.publishedAt(), p.expiresAt(), expired, body, items(requirements), scrapped);
+				p.sourceUrl(), p.publishedAt(), p.expiresAt(), expired, body, items(requirements), scrapId != null,
+				scrapId);
 	}
 
 }
