@@ -69,7 +69,10 @@ export function isReplyingStatus(status: string): boolean {
   return status === 'pending' || status === 'running'
 }
 
-/** 패널을 닫을 때 기다리기를 멈출지. 결과가 보이지 않는 채로 도착하면 완료 알림이 읽음 처리되므로 기다리는 중이면 멈춘다. */
-export function shouldStopWaitingOnClose(status: string): boolean {
-  return isReplyingStatus(status)
+/**
+ * 패널을 닫을 때 기다리기를 멈출지. 결과가 보이지 않는 채로 도착하면 완료 알림이 읽음 처리되므로 기다리는 중이면 멈춘다.
+ * 알림으로 연 결과를 읽어 오는 중(isOpeningJob)에도 멈춘다. 그동안 상태는 아직 idle 이라 상태만 보면 놓친다.
+ */
+export function shouldStopWaitingOnClose(status: string, isOpeningJob: boolean = false): boolean {
+  return isOpeningJob || isReplyingStatus(status)
 }

@@ -9,7 +9,6 @@ import AssistantSwitchCard from '@/features/admin/components/AssistantSwitchCard
 <template>
   <section class="flex flex-col gap-6">
     <BasePageHeader
-      eyebrow="운영자"
       title="운영 설정"
       description="AI 챗봇을 회원에게 열거나 닫아요. 바꾸면 서버를 다시 켜지 않아도 바로 적용돼요."
     />
