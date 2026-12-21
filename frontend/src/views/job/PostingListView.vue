@@ -64,7 +64,6 @@ const interestHint = useInterestRoleHint(
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader
-      eyebrow="채용 공고"
       title="공고 검색"
       description="등록 공고와 공공기관 실시간 공고를 찾아요."
     />

@@ -42,7 +42,6 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader
-      eyebrow="커뮤니티"
       title="커뮤니티"
       description="실험 후기·멘토 Q&A·자유 글을 찾아요."
     >
