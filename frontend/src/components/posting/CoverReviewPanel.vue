@@ -5,7 +5,6 @@ import AiStatus from '@/components/ai/AiStatus.vue'
 import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
-import BaseCopyButton from '@/components/common/BaseCopyButton.vue'
 import BaseHighlightText from '@/components/common/BaseHighlightText.vue'
 import { skipIn, skippedIn, type ClaimSkipSet } from '@/features/posting/coverClaimSkips'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
@@ -33,20 +32,15 @@ defineEmits<{
   (e: 'retry'): void
   (e: 'cancel'): void
   (e: 'resume'): void
-  (e: 'apply', suggestion: CoverSuggestion): void
 }>()
 
 // 넘긴 카드는 결과마다 따로 기억한다(다시 받으면 새 결과라 처음부터).
 const skips = shallowRef<ClaimSkipSet<CoverClaim>>([])
 const skipped = computed(() => skippedIn(skips.value, props.claims))
-const dismissals = shallowRef<ClaimSkipSet<CoverSuggestion>>([])
-const dismissed = computed(() => skippedIn(dismissals.value, props.suggestions))
 const hasCards = computed(() => props.claims.length > 0 || props.suggestions.length > 0)
 // 제목 건수는 화면에 보이는 카드(근거 부족 + 제안, 넘긴 것 제외)를 센다. 첨삭을 받기 전에는 건수를 쓰지 않는다.
 const shownClaims = computed(() => props.claims.filter((_, i) => !skipped.value.includes(i)).length)
-const shownSuggestions = computed(
-  () => props.suggestions.filter((_, i) => !dismissed.value.includes(i)).length,
-)
+const shownSuggestions = computed(() => props.suggestions.length)
 const total = computed(() => reviewCount(shownClaims.value, shownSuggestions.value))
 const breakdown = computed(() => reviewBreakdown(shownClaims.value, shownSuggestions.value))
 </script>
@@ -120,42 +114,8 @@ const breakdown = computed(() => reviewBreakdown(shownClaims.value, shownSuggest
       </BaseCard>
     </template>
 
-    <template v-for="(suggestion, i) in suggestions" :key="`s${i}`">
-      <BaseCard
-        as="article"
-        padding="xs"
-        gap="tight"
-        v-if="!dismissed.includes(i)"
-        class="items-start"
-      >
-        <BaseChip tone="primary" shape="pill">제안</BaseChip>
-        <blockquote
-          v-if="suggestion.quote"
-          class="m-0 border-l-3 border-amber-400 pl-3 text-sm break-words text-ink"
-        >
-          {{ suggestion.quote }}
-        </blockquote>
-        <p class="text-sm break-words text-ink">
-          <BaseHighlightText :text="suggestion.text" :terms="terms" />
-        </p>
-        <div class="flex items-center gap-3">
-          <BaseButton
-            v-if="suggestion.quote"
-            variant="secondary"
-            size="sm"
-            @click="$emit('apply', suggestion)"
-            >반영하기</BaseButton
-          >
-          <BaseCopyButton :text="suggestion.text" :aria-label="`제안 ${i + 1} 복사`" />
-          <BaseButton
-            variant="ghost"
-            size="sm"
-            @click="dismissals = skipIn(dismissals, suggestions, i)"
-          >
-            무시
-          </BaseButton>
-        </div>
-      </BaseCard>
-    </template>
+    <p v-if="shownSuggestions > 0" class="text-sm text-text-muted">
+      고칠 제안 {{ shownSuggestions }}건은 아래 "첨삭 단계"에서 형광펜으로 확인해요.
+    </p>
   </section>
 </template>
