@@ -8,7 +8,8 @@ import type { ApiError } from '@/types/api'
 import type { JobRole } from '@/types/jobRole'
 import type { PostItem } from '@/types/community'
 
-export const POST_PAGE_SIZE = 20
+// 12/22 사용자 결정: 게시글 목록은 한 쪽에 10개씩. 쪽 번호는 BasePager 기본값대로 5개씩 묶는다.
+export const POST_PAGE_SIZE = 10
 
 const one = (value: unknown): string => {
   const first = Array.isArray(value) ? value[0] : value
