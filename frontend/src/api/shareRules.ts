@@ -18,7 +18,7 @@ import type {
   SharedErrorView,
 } from '@/types/share'
 
-/** 만료 선택지(일). 서버는 1·7·30 만 받고 비우면 7이다. 최대 30일이고 연장은 없다. */
+/** 만료 선택지(일). 서버는 1·7·30 만 받고 비우면 7이다. 연장(extend)도 같은 값이고 지금부터 최대 90일까지다. */
 export const EXPIRY_DAYS: number[] = [1, 7, 30]
 export const DEFAULT_EXPIRY_DAYS = 7
 /** 한 사람이 동시에 열어 둘 수 있는 공유 수. 회수·만료된 것은 세지 않는다. */
@@ -33,9 +33,18 @@ export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/
 export const isWellFormedToken = (token: unknown): boolean =>
   typeof token === 'string' && TOKEN_PATTERN.test(token)
 
-/** 공유 관리(S-31) 안내. 서버에는 토큰의 해시만 남아서 링크를 다시 보여 줄 수 없다. */
+/** 공유 관리(S-31) 맨 위 한 줄 설명 */
+export const SHARE_MANAGE_INTRO = '멘토·지인에게 보낸 내 분석 링크를 관리해요.'
+/** 공유 관리(S-31) 안내. 링크는 화면에 가려 두고 복사 버튼으로만 가져간다. */
 export const LOST_LINK_GUIDE =
-  "링크는 만들 때 한 번만 보여요. 잃어버리면 회수하고 '링크 다시 만들기'로 새로 만들어 주세요."
+  "링크는 화면에 가려 두고 '복사'로 언제든 가져갈 수 있어요. 기간은 '연장'으로 늘리고, 더 쓰지 않으면 '회수'해 주세요."
+/** 복사할 수 없는 예전 링크에 붙이는 안내 */
+export const REISSUE_HINT = '복사하려면 재발급'
+/** 가려서 보이는 링크의 자리 표시 (복사할 수 없는 링크) */
+export const MASKED_PLACEHOLDER = '/shared/••••••••••••'
+/** 연장 선택지 옆 안내 */
+export const EXTEND_HINT = '연장은 지금 기간 뒤에 더해요. 최대 90일까지 늘릴 수 있어요.'
+
 /** 공유 만들기 모달에서 멘토에게 무엇이 보이는지 */
 export const VISIBLE_TO_MENTOR =
   '멘토에게는 직무 이름, 분석 기간, 두 점수, 4분면(또는 근거 부족 이유), 근거 개수만 보여요. AI 브리핑, 체크인 메모, 결과물 링크, 실명, 아이디는 보이지 않아요.'
@@ -68,6 +77,10 @@ export const SHARE_ERROR_MESSAGES: Record<string, string> = {
   ANALYSIS_INVALIDATED: '근거로 쓴 기록이 지워져서 이 분석은 공유할 수 없어요. 다시 분석해 주세요.',
   SHARE_LIMIT: `열려 있는 공유는 ${MAX_OPEN_SHARES}개까지예요. 쓰지 않는 링크를 회수한 뒤 다시 만들어 주세요.`,
   SHARE_NOT_FOUND: '공유 링크를 찾을 수 없어요. 이미 지워졌거나 내 링크가 아니에요.',
+  SHARE_NOT_OPEN: '회수하거나 만료된 링크는 복사할 수 없어요. 연장하거나 다시 만들어 주세요.',
+  SHARE_NOT_COPYABLE: "이 링크는 복사할 수 없어요. '링크 다시 만들기'로 새 링크를 만들어 주세요.",
+  SHARE_REVOKED: "회수한 링크는 연장할 수 없어요. '링크 다시 만들기'로 새 링크를 만들어 주세요.",
+  EXTEND_LIMIT: "이미 최대(90일)까지 늘렸어요. 더 늘리려면 '링크 다시 만들기'를 써 주세요.",
   SHARE_EXPIRED: '링크가 만료됐어요. 보낸 사람에게 새 링크를 요청하세요.',
   SHARE_UNAVAILABLE: '공유한 분석의 근거가 지워져서 더는 볼 수 없어요.',
 }
@@ -138,6 +151,8 @@ export function normalizeShareItem(item: RawShareItem): ShareItem {
     viewCount: item.viewCount ?? 0,
     includeExperiences: item.includeExperiences === true,
     showNickname: item.showNickname === true,
+    copyable: item.copyable === true,
+    maskedLink: item.maskedLink ?? null,
   }
 }
 
@@ -237,9 +252,25 @@ export function shareFlagLabels(
   return labels
 }
 
-/** 한 줄에서 할 수 있는 일: 회수는 열려 있는 링크만, 다시 만들기는 모든 링크(회수·만료된 것도 같은 설정으로 새 링크를 만든다). */
-export function shareActions(item: Pick<ShareItem, 'status'>): ShareActions {
-  return { canRevoke: item.status === 'OPEN', canRenew: true }
+/**
+ * 한 줄에서 할 수 있는 일: 회수는 열려 있는 링크만, 다시 만들기는 모든 링크(회수·만료된 것도 같은 설정으로 새 링크를 만든다).
+ * 복사는 열려 있고 서버가 복사할 수 있다고 한 링크만, 연장은 회수되지 않은 링크(만료된 것도 같은 주소로 다시 열린다).
+ * 열려 있는데 복사할 수 없는 링크(예전 링크)는 "복사하려면 재발급"을 보인다.
+ */
+export function shareActions(item: Pick<ShareItem, 'status' | 'copyable'>): ShareActions {
+  const isOpen = item.status === 'OPEN'
+  return {
+    canRevoke: isOpen,
+    canRenew: true,
+    canCopy: isOpen && item.copyable === true,
+    canExtend: item.status !== 'REVOKED',
+    needsReissue: isOpen && item.copyable !== true,
+  }
+}
+
+/** 카드에 보이는 가린 링크 글자. 서버가 준 maskedLink 가 없으면(복사 불가) 자리 표시만 보인다. */
+export function maskedLinkText(item: Pick<ShareItem, 'maskedLink'>): string {
+  return item.maskedLink ?? MASKED_PLACEHOLDER
 }
 
 /** 멘토 화면 점수 영역: 점수가 있으면 두 값, 보류면 이유 코드. */
