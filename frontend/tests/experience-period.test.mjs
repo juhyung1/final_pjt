@@ -69,3 +69,13 @@ test('경험 작성 폼의 시작일·종료일 달력은 2000-01-01 ~ 오늘로
   assert.match(src, /:min="form\.doneDate \|\| EXPERIENCE_MIN_DATE"\s+:max="today"/)
   assert.match(src, /const today = seoulToday\(\)/)
 })
+
+test('경험 작성 폼의 시작일 기본값·초기화도 서울 날짜다(달력 max 를 넘지 않게)', () => {
+  const src = readFileSync(
+    new URL('../src/features/experience/composables/useExperienceForm.ts', import.meta.url),
+    'utf8',
+  )
+  assert.match(src, /doneDate: seoulToday\(\),/)
+  assert.match(src, /form\.doneDate = seoulToday\(\)/)
+  assert.doesNotMatch(src, /todayString/)
+})
