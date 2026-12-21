@@ -38,7 +38,7 @@ test('홈 메뉴는 없고(로고가 홈) 모든 메뉴에 세부 메뉴가 있�
     assert.equal(menu.to, menu.children[0].to, menu.label)
 })
 
-test('커뮤니티 세부 메뉴는 게시판 네 개이고, 쿼리까지 같을 때만 강조된다', () => {
+test('커뮤니티 세부 메뉴는 게시판 네 개이고, 같은 게시판이면 강조된다', () => {
   assert.deepEqual(
     COMMUNITY_CHILDREN.map((c) => c.title),
     ['실험 후기', '멘토 Q&A', '자유', '팀 모집'],
@@ -46,6 +46,16 @@ test('커뮤니티 세부 메뉴는 게시판 네 개이고, 쿼리까지 같을
   const free = COMMUNITY_CHILDREN.find((c) => c.title === '자유')
   assert.equal(isChildActive(free, '/community', '/community?board=FREE'), true)
   assert.equal(isChildActive(free, '/community', '/community?board=REVIEW'), false)
+  // 직무·검색어·쪽 번호가 붙어도 같은 게시판이다
+  const filtered = '/community?jobRoleId=3&board=FREE&keyword=a%26b&page=2#list'
+  assert.equal(isChildActive(free, '/community', filtered), true)
+  // board 가 없거나 모르는 값이면 기본 게시판(실험 후기) 하나만 강조된다
+  for (const url of ['/community', '/community/', '/community?page=2', '/community?board=NOPE']) {
+    const on = COMMUNITY_CHILDREN.filter((c) => isChildActive(c, url.split('?')[0], url))
+    assert.deepEqual(on.map((c) => c.title), ['실험 후기'], url)
+  }
+  // 글 상세는 게시판 목록이 아니다
+  assert.equal(isChildActive(COMMUNITY_CHILDREN[0], '/community/3', '/community/3'), false)
   const list = MENUS[0].children[0]
   assert.equal(isChildActive(list, '/experiences/new', '/experiences/new'), false)
 })

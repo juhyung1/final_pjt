@@ -128,10 +128,21 @@ export function pathMatches(path: string, prefixes: string[]): boolean {
   return prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 }
 
-/** 세부 메뉴가 지금 화면인지. 쿼리가 있는 항목(커뮤니티 게시판)은 쿼리까지, 나머지는 경로가 정확히 같을 때만 본다. */
+const boardOf = (url: string) =>
+  new URLSearchParams(url.split('#')[0].split('?')[1] ?? '').get('board')
+
+function currentBoard(fullPath: string): string | null {
+  const board = boardOf(fullPath)
+  const known = COMMUNITY_CHILDREN.some((c) => boardOf(c.to) === board)
+  return known ? board : boardOf(COMMUNITY_CHILDREN[0].to)
+}
+
+/** 세부 메뉴가 지금 화면인지. 커뮤니티 게시판은 경로와 board 값만 본다(직무·검색어·쪽 번호가 붙어도 같은 게시판).
+ * board 가 없거나 모르는 값이면 목록 화면(usePostList)처럼 첫 게시판으로 본다. 나머지는 경로가 정확히 같을 때만 본다. */
 export function isChildActive(child: NavLinkItem, path: string, fullPath: string): boolean {
-  if (child.to.includes('?')) return fullPath === child.to
   const current = path.length > 1 ? path.replace(/\/+$/, '') || '/' : path
+  if (child.to.includes('?'))
+    return current === child.to.split('?')[0] && boardOf(child.to) === currentBoard(fullPath)
   return current === (child.activePath ?? child.to)
 }
 

@@ -15,7 +15,7 @@ import { cn } from '@/utils/cn'
 interface Props {
   title?: string
   guardDiscard?: boolean
-  closeOnBackdrop?: boolean
+  busy?: boolean // 저장 중처럼 닫으면 안 되는 동안 true. ×·배경·Esc 가 닫지도 묻지도 않는다
   size?: 'sm' | 'md' | 'card' | 'dialog' | 'form' | 'wide'
   subtitle?: string // 제목 아래 흐린 한 줄(관심 공고 저장 창의 공고 이름)
   labelledBy?: string // title 대신 header 슬롯으로 제목을 그릴 때 그 제목 요소의 id
@@ -23,7 +23,7 @@ interface Props {
 
 const {
   title = '',
-  closeOnBackdrop = true,
+  busy = false,
   guardDiscard = true,
   size = 'md',
   subtitle = '',
@@ -52,6 +52,7 @@ let focusBeforeAsking: HTMLElement | null = null
 
 /** 사용자가 닫으려 할 때(×·배경·Esc). 입력한 내용이 있으면 먼저 묻고, 묻는 중의 Esc 는 내용으로 돌아간다. */
 function requestClose() {
+  if (busy) return
   if (isAskingDiscard.value) keepEditing()
   else if (guardDiscard && isTouched.value) {
     const active = document.activeElement
@@ -111,7 +112,7 @@ const dialogClass = computed(() =>
             size === 'card' ? 'items-start pt-37.5' : 'items-center',
           )
         "
-        @mousedown.self.prevent="closeOnBackdrop && requestClose()"
+        @mousedown.self.prevent="requestClose"
         @keydown="onKeydown"
       >
         <div

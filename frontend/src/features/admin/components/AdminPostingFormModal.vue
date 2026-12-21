@@ -36,6 +36,7 @@ defineEmits<{
     :model-value="open"
     :title="isEdit ? '공고 수정' : '공고 등록'"
     size="wide"
+    :busy="isSaving"
     @update:model-value="$emit('update:open', $event)"
   >
     <form class="flex flex-col gap-4" novalidate @submit.prevent="$emit('save')">
