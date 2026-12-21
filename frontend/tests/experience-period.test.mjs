@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatPeriod, periodError } from '../src/utils/experiencePeriod.ts'
+import {
+  EXPERIENCE_MIN_DATE,
+  dateRangeError,
+  formatPeriod,
+  periodError,
+} from '../src/utils/experiencePeriod.ts'
 
 test('기간 글: 하루짜리·기간·진행 중', () => {
   assert.equal(formatPeriod({ doneDate: '2026-11-02' }), '2026.11.02')
@@ -28,4 +33,36 @@ test('기존 종류 값은 그대로 있고 새 종류가 더해졌다', () => {
     assert.ok(src.includes(`value: '${v}'`))
   for (const v of ['INTERN', 'ACTIVITY', 'CONTEST', 'CERT', 'PARTTIME', 'OTHER'])
     assert.ok(src.includes(`value: '${v}'`))
+})
+
+// 12/21 QA: 경험 날짜는 2000-01-01 ~ 오늘만 고를 수 있다. 오늘은 인자로 받아 날짜에 따라 테스트가 바뀌지 않게 한다.
+test('경험 날짜 범위: 2000-01-01 ~ 오늘은 통과, 그 밖은 오류', () => {
+  const today = '2026-12-21'
+  assert.equal(EXPERIENCE_MIN_DATE, '2000-01-01')
+  assert.equal(dateRangeError('2000-01-01', today, '시작일'), '')
+  assert.equal(dateRangeError(today, today, '시작일'), '')
+  assert.match(dateRangeError('1999-12-31', today, '시작일'), /^시작일은 2000년 1월 1일부터/)
+  assert.match(dateRangeError('2026-12-22', today, '시작일'), /^시작일은 오늘 이후로 고를 수 없어요/)
+  assert.equal(dateRangeError('', today, '시작일'), '')
+  assert.match(periodError({ doneDate: '2026-12-01', endDate: '2026-12-22' }, today), /^종료일은 오늘 이후/)
+  assert.equal(periodError({ doneDate: '2026-12-01', endDate: '2026-12-21' }, today), '')
+  // 오늘을 넘기지 않는 옛 호출은 범위를 보지 않는다
+  assert.equal(periodError({ doneDate: '2026-12-01', endDate: '2099-01-01' }), '')
+})
+
+test('경험 저장 검사(validateExperience)는 시작일·종료일 모두 오늘을 넘겨 범위를 본다', () => {
+  // api/experiences.ts 는 http 클라이언트를 불러서 node 테스트로 직접 부를 수 없다. 범위 규칙은 위 util 테스트가 맡는다.
+  const src = readFileSync(new URL('../src/api/experiences.ts', import.meta.url), 'utf8')
+  assert.match(src, /today: string = todayString\(\)/)
+  assert.match(src, /dateRangeError\(payload\.doneDate, today, '시작일'\)/)
+  assert.match(src, /periodError\(\s*\{[^}]+\},\s*today,\s*\)/)
+})
+
+test('경험 작성 폼의 시작일·종료일 달력은 2000-01-01 ~ 오늘로 막는다', () => {
+  const src = readFileSync(
+    new URL('../src/features/experience/components/ExperienceFormFields.vue', import.meta.url),
+    'utf8',
+  )
+  assert.match(src, /:min="EXPERIENCE_MIN_DATE"\s+:max="today"/)
+  assert.match(src, /:min="form\.doneDate \|\| EXPERIENCE_MIN_DATE"\s+:max="today"/)
 })

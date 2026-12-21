@@ -6,7 +6,9 @@ import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import { AI_INPUT_NOTICE } from '@/utils/aiInputNotice'
 import { submitOnShortcut } from '@/utils/formShortcut'
+import { EXPERIENCE_MIN_DATE } from '@/utils/experiencePeriod'
 import { EXPERIENCE_TITLE_MAX } from '@/utils/experienceTitle'
+import { todayString } from '@/utils/formatDate'
 import type { ExperienceFormState, FieldErrorMap } from '../types/form'
 
 // S-07 날짜·종류·제목·한 일·결과물 링크 입력칸. 입력하면 그 칸의 오류 문구를 지우도록 clear 를 보낸다.
@@ -20,6 +22,8 @@ defineEmits<{
   (e: 'blur', field: keyof FieldErrorMap): void
 }>()
 const form = defineModel<ExperienceFormState>({ required: true })
+// 달력에서 고를 수 있는 날짜는 2000-01-01 ~ 오늘이다. 직접 친 값은 validateExperience 가 같은 범위로 다시 검사한다.
+const today = todayString()
 </script>
 
 <template>
@@ -30,6 +34,8 @@ const form = defineModel<ExperienceFormState>({ required: true })
           v-model="form.doneDate"
           label="시작일"
           type="date"
+          :min="EXPERIENCE_MIN_DATE"
+          :max="today"
           required
           :error="errors.doneDate"
           @input="$emit('clear', 'doneDate')"
@@ -39,7 +45,8 @@ const form = defineModel<ExperienceFormState>({ required: true })
           v-model="form.endDate"
           label="종료일 (선택)"
           type="date"
-          :min="form.doneDate || undefined"
+          :min="form.doneDate || EXPERIENCE_MIN_DATE"
+          :max="today"
           :disabled="form.ongoing"
           :error="errors.endDate"
           @input="$emit('clear', 'endDate')"
