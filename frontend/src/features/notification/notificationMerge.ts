@@ -87,23 +87,22 @@ export function countStreamedUnread(
 }
 
 /**
- * "모두 읽음" 응답을 반영한다. 요청을 보낼 때 목록에 있던 알림(requestedIds)만 읽음으로 바꾼다.
- * 응답을 기다리는 사이 실시간(SSE)으로 온 알림은 서버가 읽음으로 센 것이 아니므로 안 읽음으로 남긴다.
- * 안 읽은 수는, 도는 사이 수 이벤트가 왔다면(countSeqChanged) 그 값(currentCount)이 더 새로우므로 그대로 두고,
- * 오지 않았다면 새로 온 안 읽은 행 수로 맞춘다. 어느 쪽이든 새로 온 안 읽은 행 수보다 작아지지 않게 한다.
+ * "모두 읽음" 응답을 반영한다. 요청을 보낼 때 목록에 있던 알림(requestedIds)만 우선 읽음으로 바꾼다(낙관적 반영).
+ * 요청 중 실시간(SSE)으로 온 알림은 서버가 그 UPDATE 이전에 저장했는지 이후인지 클라이언트가 알 수 없으므로 건드리지 않는다.
+ * 안 읽은 수와 목록의 최종 값은 완료 뒤 서버 새로고침으로 맞춘다.
  */
 export function applyMarkAllRead(
   items: readonly NotificationItem[],
   requestedIds: ReadonlySet<number>,
   at: string,
-  currentCount: number,
-  countSeqChanged: boolean,
-): { items: NotificationItem[]; count: number } {
-  let arrivedUnread = 0
-  const next = items.map((row) => {
-    if (requestedIds.has(row.id)) return row.readAt ? row : { ...row, readAt: at }
-    if (!row.readAt) arrivedUnread += 1
-    return row
-  })
-  return { items: next, count: Math.max(countSeqChanged ? currentCount : 0, arrivedUnread) }
+): NotificationItem[] {
+  return items.map((row) => (requestedIds.has(row.id) && !row.readAt ? { ...row, readAt: at } : row))
+}
+
+/**
+ * 서버 기준 재조정 요청을 어떻게 다룰지 정한다. 한 번에 하나만 보내(폭주 방지),
+ * 도는 중에 또 요청이 오면 끝난 뒤 한 번 더 돌도록 대기시킨다(도는 응답이 더 오래된 상태일 수 있어서).
+ */
+export function planReconcile(isReconciling: boolean): 'run' | 'queue' {
+  return isReconciling ? 'queue' : 'run'
 }

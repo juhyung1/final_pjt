@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   appendArrival,
   applyMarkAllRead,
+  planReconcile,
   countStreamedUnread,
   hasStaleUnreadRows,
   mergeStreamedArrivals,
@@ -84,22 +85,21 @@ test('countStreamedUnread 는 시작 뒤 온 안 읽은 알림만 센다', () =>
   assert.equal(countStreamedUnread([], 0, []), 0)
 })
 
-// "모두 읽음" 요청 중 id 9 가 실시간으로 도착하면, 응답 뒤에도 9 는 안 읽음이고 배지는 1 이다.
-test('모두 읽음 중 실시간으로 온 알림은 안 읽음으로 남고 수가 1 이다', () => {
-  const r = applyMarkAllRead([n(9), n(2), n(1)], new Set([2, 1]), 'T', 0, false)
-  assert.deepEqual(r.items.map((x) => x.readAt), [null, 'T', 'T'])
-  assert.equal(r.count, 1)
+// 요청 시점 스냅샷의 행만 읽음으로 바꾼다. 요청 중 온 id 9 는 서버 재조정에 맡기고 건드리지 않는다.
+test('모두 읽음은 요청 시점 행만 읽음으로 바꾸고 새로 온 알림은 그대로 둔다', () => {
+  const items = [n(9), n(2), n(1, 'old')]
+  const next = applyMarkAllRead(items, new Set([2, 1]), 'T')
+  assert.deepEqual(next.map((x) => x.readAt), [null, 'T', 'old'])
+  assert.equal(items[1].readAt, null)
 })
 
-test('모두 읽음 중 수 이벤트가 왔다면 그 값을 지킨다', () => {
-  const r = applyMarkAllRead([n(9), n(2)], new Set([2]), 'T', 1, true)
-  assert.equal(r.count, 1)
-  // 수 이벤트가 알림보다 늦어 0 이어도 새로 온 안 읽은 행 수보다 작아지지 않는다.
-  assert.equal(applyMarkAllRead([n(9), n(2)], new Set([2]), 'T', 0, true).count, 1)
+test('모두 읽음은 빈 스냅샷이면 아무것도 바꾸지 않는다', () => {
+  assert.deepEqual(applyMarkAllRead([n(9)], new Set(), 'T').map((x) => x.readAt), [null])
+  assert.deepEqual(applyMarkAllRead([], new Set([1]), 'T'), [])
 })
 
-test('모두 읽음 중 새 알림이 없으면 전부 읽음이고 수는 0 이다', () => {
-  const r = applyMarkAllRead([n(2), n(1, 'old')], new Set([2, 1]), 'T', 5, false)
-  assert.deepEqual(r.items.map((x) => x.readAt), ['T', 'old'])
-  assert.equal(r.count, 0)
+// 완료 뒤 서버 재조정은 한 번만: 도는 중이면 대기(끝난 뒤 한 번 더), 아니면 즉시 실행.
+test('서버 재조정은 도는 중이면 대기하고 아니면 실행한다', () => {
+  assert.equal(planReconcile(false), 'run')
+  assert.equal(planReconcile(true), 'queue')
 })

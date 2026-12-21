@@ -15,6 +15,7 @@ import {
   countStreamedUnread,
   hasStaleUnreadRows,
   mergeStreamedArrivals,
+  planReconcile,
   resolveRefreshCount,
   type StreamedArrival,
 } from '../notificationMerge'
@@ -161,27 +162,23 @@ async function markAllRead() {
   const generation = guard.current()
   // 요청을 보낼 때 목록에 있던 알림만 읽음으로 바꾼다. 응답을 기다리는 사이 실시간으로 온 알림은 안 읽음으로 남긴다.
   const requestedIds = new Set(items.value.map((row) => row.id))
-  const seqBefore = countEventSeq
   isMarkingAll.value = true
   pendingReadRequests += 1
+  let succeeded = false
   try {
     await markAllNotificationsRead()
     if (!guard.isCurrent(generation)) return
-    const result = applyMarkAllRead(
-      items.value,
-      requestedIds,
-      new Date().toISOString(),
-      unreadCount.value,
-      countEventSeq !== seqBefore,
-    )
-    items.value = result.items
-    unreadCount.value = result.count
+    // 요청 시점의 행만 먼저 읽음으로 보여 주고, 개수는 건드리지 않는다. 최종 값은 아래에서 서버 기준으로 맞춘다.
+    items.value = applyMarkAllRead(items.value, requestedIds, new Date().toISOString())
+    succeeded = true
   } catch {
     if (guard.isCurrent(generation)) hasError.value = true
   } finally {
     pendingReadRequests -= 1
     isMarkingAll.value = false
   }
+  // 요청 중 온 알림이 서버의 일괄 읽음에 포함됐는지는 클라이언트가 알 수 없다. 완료 뒤 서버 기준으로 한 번 맞춘다.
+  if (succeeded) runReconcile()
 }
 
 /** 안 읽은 수가 바뀌었으면 목록도 다시 읽는다. */
@@ -199,6 +196,23 @@ async function pollUnread() {
 // 이 화면이 보낸 읽음 요청이 도는 수. 도는 동안 온 count 는 이 요청의 결과라 목록을 다시 읽지 않는다.
 let pendingReadRequests = 0
 let isReconciling = false
+let reconcileQueued = false
+
+/** 서버 기준으로 목록·수를 다시 읽는다. 한 번에 하나만 돌고, 도는 중 온 요청은 끝난 뒤 한 번 더 돈다. */
+function runReconcile() {
+  if (planReconcile(isReconciling) === 'queue') {
+    reconcileQueued = true
+    return
+  }
+  isReconciling = true
+  void refresh(true).finally(() => {
+    isReconciling = false
+    if (reconcileQueued) {
+      reconcileQueued = false
+      runReconcile()
+    }
+  })
+}
 
 /**
  * 다른 탭·기기에서 읽어 count 가 줄었는데 이 탭의 목록은 여전히 안 읽음으로 남은 경우 목록을 다시 읽는다.
@@ -206,10 +220,7 @@ let isReconciling = false
  */
 function reconcileAfterCount(count: number) {
   if (pendingReadRequests > 0 || isReconciling || !hasStaleUnreadRows(items.value, count)) return
-  isReconciling = true
-  void refresh(true).finally(() => {
-    isReconciling = false
-  })
+  runReconcile()
 }
 
 function startPolling() {
@@ -260,6 +271,7 @@ function resetNotifications() {
   countEventSeq = 0
   pendingReadRequests = 0
   isReconciling = false
+  reconcileQueued = false
   streamSeq = 0
   streamLog = []
   hasError.value = false
