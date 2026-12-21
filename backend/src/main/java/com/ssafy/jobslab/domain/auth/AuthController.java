@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import org.springframework.http.ResponseEntity;
@@ -30,10 +31,13 @@ public class AuthController {
 		this.accounts = accounts;
 	}
 
+	// 로그인은 가입 규칙(PasswordRule)을 쓰지 않는다. 규칙 전에 가입한 회원(21자 이상 등)도 로그인할 수 있어야 한다.
 	public record Credentials(@NotBlank @Size(max = 50) String loginId,
 			@NotBlank @Size(max = 72) String password) { }
 	public record Registration(@NotBlank @Size(max = 50) String loginId,
-			@NotBlank @Size(min = 8, max = 72) String password,
+			@NotBlank
+			@Size(min = PasswordRule.MIN, max = PasswordRule.MAX, message = PasswordRule.MESSAGE)
+			@Pattern(regexp = PasswordRule.PATTERN, message = PasswordRule.MESSAGE) String password,
 			@NotBlank @Size(max = 50) String name,
 			@NotBlank @Size(max = 50) String nickname) { }
 	public record UserResponse(long id, String loginId, String nickname, String role) implements java.io.Serializable, java.security.Principal {
