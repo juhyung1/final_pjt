@@ -140,7 +140,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | B1 (WD-01) | PATCH | `/api/experiences/{id}/skill-tags/{suggestionId}` | `{decision: "ACCEPTED"\|"REJECTED", level?: 1\|2}` | 200 추천 한 건 `{id, competencyId, competencyName, suggestedLevel, reason, rank, decision, decidedAt}` |
 
 - 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
-- 기간 (QA2, 12/12): `doneDate`는 시작일이고 분석·체크인·챌린지·목록 필터·정렬이 이 날짜를 그대로 쓴다. `endDate`(선택)가 없으면 하루짜리이거나 `ongoing=true`인 진행 중이다. `endDate`가 `doneDate`보다 빠르면 400 `INVALID_PERIOD`, `ongoing=true`인데 `endDate`가 있으면 400 `VALIDATION_FAILED`. 응답(목록·상세·PATCH)에 `endDate`(없으면 null)·`ongoing`이 들어간다. 수정은 전체 교체라 `endDate`를 빼면 지워진다.
+- 기간 (QA2, 12/12): `doneDate`는 시작일이고 분석·체크인·챌린지·목록 필터·정렬이 이 날짜를 그대로 쓴다. `endDate`(선택)가 없으면 하루짜리이거나 `ongoing=true`인 진행 중이다. `endDate`가 `doneDate`보다 빠르면 400 `INVALID_PERIOD`, `doneDate`·`endDate`가 2000-01-01보다 이르거나 서울 기준 오늘보다 늦어도 400 `INVALID_PERIOD`(12/21), `ongoing=true`인데 `endDate`가 있으면 400 `VALIDATION_FAILED`. 응답(목록·상세·PATCH)에 `endDate`(없으면 null)·`ongoing`이 들어간다. 수정은 전체 교체라 `endDate`를 빼면 지워진다.
 - 종류 `type`: `CLASS`·`ASSIGNMENT`·`PROJECT`·`SELF`에 `INTERN`(인턴)·`ACTIVITY`(대외활동)·`CONTEST`(공모전)·`CERT`(자격증·교육)·`PARTTIME`(아르바이트)·`OTHER`(기타)를 더했다. 그 밖은 400. 변경 기록: [경험 기간과 종류 추가](inji0212/changes/2026-12-12-경험-기간과-종류-추가.md)
 - 타인 기록은 404.
 - `deletion-impact`는 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(`JOINED`)이고 지워지지 않은 챌린지에서, 챌린지 달성도와 같은 유효 인증 조건(`ChallengeMapper.xml`의 `validCertification`: 체크인의 날짜가 챌린지 기간 안이고 오늘(Asia/Seoul) 이후가 아님)을 만족하는 체크인 인증. 체크인의 날짜 기준이 바뀌면(QA D-6, #585) 이 수도 함께 따라간다. 실험 인증은 기록을 지워도 남아서 세지 않는다.
