@@ -42,6 +42,7 @@ public class AccountService {
 	}
 
 	public AuthController.UserResponse register(AuthController.Registration input) {
+		// BCrypt 한도 안전장치. 가입 규칙(PasswordRule: 공백 뺀 ASCII 20자 이하)을 지키면 생기지 않는다.
 		if (input.password().getBytes(StandardCharsets.UTF_8).length > 72)
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD", "비밀번호는 UTF-8 기준 72바이트 이하여야 해요.");
 		// 아이디 중복을 먼저 알린다(같은 가입 요청을 다시 보내면 아이디가 겹친 것이다). 동시에 가입하면 아래 insert 의 UNIQUE 가 막는다.
