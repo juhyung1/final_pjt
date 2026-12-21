@@ -4,11 +4,14 @@ import http, { toApiError } from '@/api/http'
 import { markOnboardingSeen as saveOnboardingSeen } from '@/api/users'
 import type { AuthUser } from '@/types/auth'
 import { sessionUserFrom } from '@/utils/sessionUser'
+import { createRequestGuard } from '@/features/notification/requestGuard'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<AuthUser | null>(null)
   const loaded = ref(false)
   let loadPromise: Promise<AuthUser | null | void> | null = null
+  // 로그인·로그아웃으로 인증 상태가 바뀔 때마다 번호를 올린다. 그 전에 보낸 /me 응답은 낡은 것이라 store 에 쓰지 않는다.
+  const authGuard = createRequestGuard()
 
   const isLoggedIn = computed(() => user.value !== null)
   const isAdmin = computed(() => user.value?.role === 'ADMIN')
@@ -16,12 +19,13 @@ export const useAuthStore = defineStore('auth', () => {
   // 세션 확인. 비회원은 200 + 빈 본문이다(D-20). 예전 서버의 401 도 "로그인 안 함"으로 본다.
   // API 명세의 공개 확인용 엔드포인트 GET /auth/me 를 쓴다.
   async function fetchMe() {
+    const generation = authGuard.current()
     try {
       const { data } = await http.get<AuthUser | ''>('/auth/me', { skipAuthRedirect: true })
-      user.value = sessionUserFrom(data)
+      if (authGuard.isCurrent(generation)) user.value = sessionUserFrom(data)
     } catch (error) {
       if (toApiError(error).status !== 401) throw error
-      user.value = null
+      if (authGuard.isCurrent(generation)) user.value = null
     } finally {
       loaded.value = true
     }
@@ -54,6 +58,7 @@ export const useAuthStore = defineStore('auth', () => {
       { loginId, password },
       { skipAuthRedirect: true },
     )
+    authGuard.invalidate()
     user.value = data
     loaded.value = true
     return data
@@ -63,6 +68,7 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       await http.post('/auth/logout', null, { skipAuthRedirect: true })
     } finally {
+      authGuard.invalidate()
       user.value = null
     }
   }

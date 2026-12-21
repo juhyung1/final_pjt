@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   appendArrival,
+  countStreamedUnread,
   hasStaleUnreadRows,
   mergeStreamedArrivals,
+  resolveRefreshCount,
 } from '../src/features/notification/notificationMerge.ts'
 
 const n = (id, readAt = null) => ({ id, type: 'COMMENT', readAt })
@@ -60,4 +62,23 @@ test('count 가 같거나 크면(목록은 일부 쪽뿐) 낡았다고 보지 �
   assert.equal(hasStaleUnreadRows([n(1)], 30), false)
   assert.equal(hasStaleUnreadRows([n(1, 't'), n(2)], 1), false)
   assert.equal(hasStaleUnreadRows([], 0), false)
+})
+
+test('새로고침이 도는 사이 수 이벤트가 왔으면 낡은 REST 값으로 덮지 않는다', () => {
+  assert.equal(resolveRefreshCount(0, 1, true, 0), 1)
+  assert.equal(resolveRefreshCount(3, 3, false, 0), 3)
+  assert.equal(resolveRefreshCount(0, 0, false, 0), 0)
+})
+
+test('도는 사이 온 안 읽은 알림 수보다 작아지지 않는다', () => {
+  assert.equal(resolveRefreshCount(0, 0, false, 1), 1)
+  assert.equal(resolveRefreshCount(5, 5, false, 1), 5)
+})
+
+test('countStreamedUnread 는 시작 뒤 온 안 읽은 알림만 센다', () => {
+  const log = [{ seq: 1, id: 1 }, { seq: 2, id: 2 }, { seq: 3, id: 3 }, { seq: 4, id: 3 }]
+  assert.equal(countStreamedUnread(log, 1, [n(1), n(2), n(3, 't')]), 1)
+  assert.equal(countStreamedUnread(log, 1, [n(1), n(2), n(3)]), 2)
+  assert.equal(countStreamedUnread(log, 4, [n(3)]), 0)
+  assert.equal(countStreamedUnread([], 0, []), 0)
 })

@@ -11,8 +11,10 @@ import { sendSeenWithRetry } from '@/utils/aiSeen'
 import { arrivalToast, findFreshArrival, isAiJobNotification } from '../notificationArrival'
 import {
   appendArrival,
+  countStreamedUnread,
   hasStaleUnreadRows,
   mergeStreamedArrivals,
+  resolveRefreshCount,
   type StreamedArrival,
 } from '../notificationMerge'
 import { openNotificationStream } from '../notificationStream'
@@ -62,6 +64,7 @@ async function refresh(announce = false) {
   try {
     const knownIds = new Set(items.value.map((item) => item.id))
     const startSeq = streamSeq
+    const startCountSeq = countEventSeq
     const [page, count] = await Promise.all([fetchNotifications(0, PAGE_SIZE), fetchUnreadCount()])
     if (!guard.isCurrent(generation)) return
     // 응답을 기다리는 사이 실시간으로 온 알림은 응답에 없을 수 있어 합쳐서 반영한다.
@@ -72,8 +75,15 @@ async function refresh(announce = false) {
       startSeq,
       items.value,
     )
+    const streamedUnread = countStreamedUnread(streamLog, startSeq, items.value)
     replaceFirstPage(merged.content, merged.total)
-    unreadCount.value = count
+    // 응답을 기다리는 사이 더 새로운 수가 실시간으로 왔다면 낡은 REST 값으로 덮지 않는다.
+    unreadCount.value = resolveRefreshCount(
+      count,
+      unreadCount.value,
+      countEventSeq !== startCountSeq,
+      streamedUnread,
+    )
     // 처음 읽을 때(knownIds 가 비었을 때)는 예전 알림을 새 알림으로 착각하지 않게 알리지 않는다.
     if (announce) {
       const fresh = findFreshArrival(page.content, knownIds)

@@ -52,3 +52,36 @@ export function hasStaleUnreadRows(items: readonly NotificationItem[], count: nu
   for (const item of items) if (!item.readAt) unread += 1
   return unread > count
 }
+
+/**
+ * 새로고침이 끝났을 때 안 읽은 수로 쓸 값을 정한다.
+ * - 새로고침이 도는 사이 실시간(SSE) 수 이벤트가 왔다면(countSeqChanged) 그 값이 더 새로우므로 REST 값(restCount)으로 덮지 않는다.
+ * - 그리고 도는 사이 실시간으로 온 안 읽은 알림 수(streamedUnread)보다 작아지지 않게 한다(수 이벤트가 알림보다 늦거나 없을 때 배지가 0 이 되는 것을 막는다).
+ */
+export function resolveRefreshCount(
+  restCount: number,
+  currentCount: number,
+  countSeqChanged: boolean,
+  streamedUnread: number,
+): number {
+  const base = countSeqChanged ? currentCount : restCount
+  return Math.max(base, streamedUnread)
+}
+
+/** refresh 시작 뒤(seq > startSeq)에 실시간으로 온 알림 중 현재 목록에서 아직 안 읽은 것의 수. */
+export function countStreamedUnread(
+  log: readonly StreamedArrival[],
+  startSeq: number,
+  current: readonly NotificationItem[],
+): number {
+  const byId = new Map(current.map((item) => [item.id, item]))
+  const seen = new Set<number>()
+  let unread = 0
+  for (const arrival of log) {
+    if (arrival.seq <= startSeq || seen.has(arrival.id)) continue
+    seen.add(arrival.id)
+    const item = byId.get(arrival.id)
+    if (item && !item.readAt) unread += 1
+  }
+  return unread
+}
