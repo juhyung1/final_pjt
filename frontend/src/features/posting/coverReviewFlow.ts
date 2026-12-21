@@ -98,6 +98,8 @@ export interface CoverVersion {
   id: number
   label: string
   text: string
+  /** 이 버전을 남길 때 이미 반영된 제안 번호. 버전을 되돌릴 때 함께 복원해 같은 제안이 다시 적용되지 않게 한다 */
+  applied: number[]
 }
 
 /** 같은 글이 바로 앞 버전과 같으면 새 버전을 만들지 않는다. */
@@ -105,10 +107,11 @@ export function pushVersion(
   versions: readonly CoverVersion[],
   label: string,
   text: string,
+  applied: readonly number[] = [],
 ): CoverVersion[] {
   if (versions[versions.length - 1]?.text === text) return [...versions]
   const id = (versions[versions.length - 1]?.id ?? 0) + 1
-  return [...versions, { id, label, text }]
+  return [...versions, { id, label, text, applied: [...applied] }]
 }
 
 /** 쓰던 글이 임시저장에 실제로 보관되는지. 로그인했고 알림으로 연 작업(aiJobId)이 아닐 때만 true. */

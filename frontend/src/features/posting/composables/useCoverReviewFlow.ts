@@ -46,7 +46,7 @@ export function useCoverReviewFlow(
         dismissed: [],
         activeIndex: null,
         message: '',
-        versions: pushVersion([], '처음 글', text.value),
+        versions: pushVersion([], '처음 글', text.value, []),
         confirmedText: null,
       }
     }
@@ -135,7 +135,7 @@ export function useCoverReviewFlow(
   /** 이대로 확정: 지금 글을 버전으로 남기고 마무리로 간다. */
   function confirm() {
     const st = ensure()
-    st.versions = pushVersion(st.versions, `확정 ${st.versions.length}`, text.value)
+    st.versions = pushVersion(st.versions, `확정 ${st.versions.length}`, text.value, st.applied)
     st.step = 3
   }
   /** 모든 제안을 취소하고 처음 글로 돌린다. */
@@ -152,12 +152,15 @@ export function useCoverReviewFlow(
     const v = st.versions.find((x) => x.id === id)
     if (!v) return
     setText(v.text)
-    st.applied = []
+    // 그 버전에 이미 들어 있던 제안은 반영된 상태로 되돌려, 같은 제안이 다시 적용되지 않게 한다.
+    st.applied = [...v.applied]
+    st.activeIndex = null
+    st.message = ''
   }
   /** 최종본 저장: 지금 글을 "최종" 버전으로 남긴다(글은 입력 칸 임시저장이 따로 보관한다). */
   function markFinal() {
     const st = ensure()
-    st.versions = pushVersion(st.versions, '최종본', text.value)
+    st.versions = pushVersion(st.versions, '최종본', text.value, st.applied)
     st.confirmedText = text.value
   }
 

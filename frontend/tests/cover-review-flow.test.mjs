@@ -108,7 +108,7 @@ test('isOverLimit: 공백 포함 글자 수가 제한을 넘을 때만 true', ()
 
 test('pushVersion: 같은 글이면 새 버전을 만들지 않고 번호는 이어진다', () => {
   const v1 = pushVersion([], '처음 글', 'a')
-  assert.deepEqual(v1, [{ id: 1, label: '처음 글', text: 'a' }])
+  assert.deepEqual(v1, [{ id: 1, label: '처음 글', text: 'a', applied: [] }])
   assert.equal(pushVersion(v1, '확정 1', 'a').length, 1)
   const v2 = pushVersion(v1, '확정 1', 'b')
   assert.deepEqual(v2.map((v) => v.id), [1, 2])
@@ -160,6 +160,38 @@ test('첨삭 흐름: 새 첨삭 결과가 오면 모든 문항 기록을 새로 
   assert.equal(flow.original.value, texts.value[0])
   assert.equal(flow.isChanged.value, false)
   assert.equal(selected.value, 0)
+})
+
+test('첨삭 흐름: 이전 버전을 되돌리면 그 버전에 반영된 제안도 함께 복원된다(중복 적용 방지)', () => {
+  const texts = ref(['서버를 만들었다 그리고 배포했다'])
+  const selected = ref(0)
+  const review = ref({ id: 1 })
+  const sugg = [
+    { quote: '서버', text: '안정적인 서버' },
+    { quote: '배포했다', text: '무중단 배포했다' },
+  ]
+  const flow = useCoverReviewFlow(
+    { get value() { return texts.value[0] } },
+    (v) => { texts.value[0] = v },
+    { value: sugg },
+    selected,
+    review,
+  )
+  flow.ensure()
+  flow.open(0)
+  flow.applyActive()
+  flow.confirm() // 확정 버전: 제안 0 반영
+  flow.backToEdit()
+  flow.open(1)
+  flow.applyActive()
+  const confirmed = flow.versions.value.find((v) => v.label.startsWith('확정'))
+  flow.restore(confirmed.id)
+  assert.equal(texts.value[0], '안정적인 서버를 만들었다 그리고 배포했다')
+  // 0 은 이미 반영됨(다시 칠하지 않음), 1 은 다시 칠함
+  assert.deepEqual(flow.highlight.value.states, ['applied', 'highlighted'])
+  // 처음 글로 되돌리면 반영 기록도 비워진다
+  flow.restore(flow.versions.value[0].id)
+  assert.deepEqual(flow.highlight.value.states, ['highlighted', 'highlighted'])
 })
 
 test('저장 결과: 보관할 곳이 있을 때만 저장했다고 알리고, 알림으로 연 작업(aiJobId)은 저장 불가', () => {
