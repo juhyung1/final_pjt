@@ -188,6 +188,13 @@ class AssistantPostingSourcesTest {
 		assertThat(AssistantPostingSearch.matchCareer("경력 무관 공고 있어?")).isNull();
 		assertThat(AssistantPostingSearch.matchCareer("신입이나 경력 상관없이 Kafka 공고")).isNull();
 		assertThat(AssistantPostingSearch.matchCareer("Kafka 공고 몇 개야?")).isNull();
+		// 부정·무관 말: "경력"이 들어 있어도 경력자 질문이 아니다(Codex 지적).
+		assertThat(AssistantPostingSearch.matchCareer("경력이 없어도 지원할 수 있는 백엔드 공고 있어?")).isEqualTo("NEWCOMER");
+		assertThat(AssistantPostingSearch.matchCareer("경력 없이 갈 수 있는 공고")).isEqualTo("NEWCOMER");
+		assertThat(AssistantPostingSearch.matchCareer("무경력 프론트엔드 공고")).isEqualTo("NEWCOMER");
+		assertThat(AssistantPostingSearch.matchCareer("경력 필요 없는 데이터 공고")).isEqualTo("NEWCOMER");
+		assertThat(AssistantPostingSearch.matchCareer("경력 상관없이 지원할 수 있는 공고")).isNull();
+		assertThat(AssistantPostingSearch.matchCareer("경력과 관계없이 볼 수 있는 Kafka 공고")).isNull();
 		assertThat(AssistantPostingSearch.scope("NEWCOMER")).isEqualTo("신입이 지원할 수 있는(경력 무관 포함) 공개 공고");
 		assertThat(AssistantPostingSearch.scope(null)).isEqualTo("지원할 수 있는 공개 공고");
 	}

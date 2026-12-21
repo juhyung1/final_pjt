@@ -155,11 +155,29 @@ public class AssistantPostingSearch {
 		return "지원할 수 있는 공개 공고";
 	}
 
-	/** 질문의 경력 조건. "신입"만 있으면 NEWCOMER, "경력"만 있으면(경력 무관 제외) EXPERIENCED, 둘 다거나 없으면 null(구분 없이 센다). */
+	/** 경력 조건을 가리지 않겠다는 말("경력 무관", "경력 상관없이"). 있으면 구분 없이 센다. 공백을 뺀 질문에서 찾는다. */
+	static final List<String> CAREER_ANY = List.of("경력무관", "경력상관없", "경력과상관없", "경력에상관없", "경력관계없", "경력과관계없",
+			"경력여부상관없", "경력여부와상관없");
+	/** 경력이 없다는 말("경력이 없어도", "무경력"). 신입과 같게 본다. "경력"이 들어 있어도 경력자 질문이 아니다. */
+	static final List<String> CAREER_NONE = List.of("경력없", "경력이없", "경력은없", "경력안", "경력이안", "경력필요없", "경력이필요없",
+			"경력은필요없", "무경력");
+
+	/**
+	 * 질문의 경력 조건. 먼저 "경력 무관·상관없이"면 null(구분 없이), "경력이 없어도·무경력"은 신입으로 본다.
+	 * 그다음 "신입"만 있으면 NEWCOMER, (부정·무관 말을 뺀 뒤) "경력"만 있으면 EXPERIENCED, 둘 다거나 없으면 null.
+	 */
 	static String matchCareer(String question) {
 		String flat = Flat.of(question).text;
-		boolean newcomer = flat.contains("신입");
-		boolean experienced = flat.replace("경력무관", "").contains("경력");
+		if (CAREER_ANY.stream().anyMatch(flat::contains)) {
+			return null;
+		}
+		boolean none = CAREER_NONE.stream().anyMatch(flat::contains);
+		String rest = flat;
+		for (String phrase : CAREER_NONE) {
+			rest = rest.replace(phrase, "");
+		}
+		boolean newcomer = flat.contains("신입") || none;
+		boolean experienced = rest.contains("경력");
 		if (newcomer == experienced) {
 			return null;
 		}
