@@ -164,6 +164,7 @@ test('종류 표시는 Figma 라벨을 쓰고 모르는 종류는 기본 모양�
   assert.equal(notificationKind('AI_JOB_FAILED').label, 'AI 실패')
   assert.equal(notificationKind('DEADLINE_D1').label, '마감 D-1')
   assert.equal(notificationKind('MENTOR_ASSIGNED').label, '멘토 지정')
+  assert.equal(notificationKind('COMMENT_REPLIED').label, '답글')
   assert.equal(notificationKind('SOMETHING_NEW').label, '알림')
 })
 

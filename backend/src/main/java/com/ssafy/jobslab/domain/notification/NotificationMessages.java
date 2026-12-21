@@ -16,6 +16,7 @@ public final class NotificationMessages {
 			case FEEDBACK_ADOPTED -> "내 피드백이 채택됐어요.";
 			case TEAM_JOINED -> "새 팀원이 팀에 합류했어요.";
 			case POST_COMMENT -> "내 글에 새 댓글이 달렸어요.";
+			case COMMENT_REPLIED -> "내 댓글에 새 답글이 달렸어요.";
 			case FOLLOWED -> "새 팔로워가 생겼어요.";
 			case AI_JOB_SUCCEEDED -> "AI 작업이 완료됐어요.";
 			case AI_JOB_FAILED -> "AI 작업이 실패했어요. 다시 시도해 주세요.";

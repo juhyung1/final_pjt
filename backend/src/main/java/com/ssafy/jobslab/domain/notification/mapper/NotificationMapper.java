@@ -45,6 +45,9 @@ public interface NotificationMapper {
 	/** 글 작성자 id. */
 	Optional<Long> findPostAuthor(long postId);
 
+	/** 삭제되지 않은 댓글의 작성자(답글 알림 받는 사람). */
+	Optional<Long> findActiveCommentAuthor(long commentId);
+
 	/** AI 작업 주인 id와 기능. */
 	Optional<AiJobRef> findAiJob(long jobId);
 

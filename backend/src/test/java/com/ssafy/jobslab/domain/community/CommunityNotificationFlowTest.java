@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRequest;
 import com.ssafy.jobslab.domain.community.service.PostService;
 import com.ssafy.jobslab.domain.notification.NotificationType;
+import com.ssafy.jobslab.domain.notification.event.PostCommentedEvent;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
@@ -36,6 +38,7 @@ class CommunityNotificationFlowTest {
     @Autowired PostService posts;
     @Autowired PasswordEncoder encoder;
     @Autowired TransactionTemplate tx;
+    @Autowired ApplicationEventPublisher events;
 
     record Member(long id, Authentication auth) {}
 
@@ -45,6 +48,8 @@ class CommunityNotificationFlowTest {
     @AfterEach void cleanup() {
         for (long id : created) {
             db.update("DELETE FROM notification WHERE user_id=? OR actor_id=?", id, id);
+            // 답글이 원댓글을 가리키므로(FK) 답글부터 지운다
+            db.update("DELETE FROM comment WHERE parent_id IS NOT NULL AND (author_id=? OR post_id IN (SELECT id FROM post WHERE author_id=?))", id, id);
             db.update("DELETE FROM comment WHERE author_id=? OR post_id IN (SELECT id FROM post WHERE author_id=?)", id, id);
             db.update("DELETE FROM post WHERE author_id=?", id);
             db.update("DELETE FROM follow WHERE follower_id=? OR followee_id=?", id, id);
@@ -176,5 +181,78 @@ class CommunityNotificationFlowTest {
                 e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
 
         assertThat(received(author.id(), NotificationType.POST_COMMENT)).isZero();
+    }
+
+    // ---- 답글 ----
+
+    @Test void 답글을_달면_원댓글_작성자는_COMMENT_REPLIED_글_작성자는_POST_COMMENT_를_받는다() {
+        Member author = member(), commenter = member(), replier = member();
+        long postId = post(author);
+        long rootId = posts.addComment(commenter.id(), postId, "원댓글").id();
+
+        posts.addComment(replier.id(), postId, "답글", rootId);
+
+        assertThat(received(commenter.id(), NotificationType.COMMENT_REPLIED)).isEqualTo(1);
+        var row = db.queryForMap("SELECT target_type,target_id,actor_id FROM notification WHERE user_id=? AND type='COMMENT_REPLIED'", commenter.id());
+        assertThat(row.get("target_type")).isEqualTo("POST");
+        assertThat(((Number) row.get("target_id")).longValue()).isEqualTo(postId);
+        assertThat(((Number) row.get("actor_id")).longValue()).isEqualTo(replier.id());
+        // 글 작성자는 원댓글 때 1건 + 답글 때 1건
+        assertThat(received(author.id(), NotificationType.POST_COMMENT)).isEqualTo(2);
+    }
+
+    @Test void 원댓글_작성자가_글_작성자면_답글_알림_하나만_받는다() {
+        Member author = member(), replier = member();
+        long postId = post(author);
+        long rootId = posts.addComment(author.id(), postId, "글쓴이 댓글").id();
+
+        posts.addComment(replier.id(), postId, "답글", rootId);
+
+        assertThat(received(author.id(), NotificationType.COMMENT_REPLIED)).isEqualTo(1);
+        assertThat(received(author.id(), NotificationType.POST_COMMENT)).isZero();
+    }
+
+    @Test void 내_댓글에_내가_답글을_달면_답글_알림이_없다() {
+        Member author = member(), commenter = member();
+        long postId = post(author);
+        long rootId = posts.addComment(commenter.id(), postId, "원댓글").id();
+
+        posts.addComment(commenter.id(), postId, "내가 단 답글", rootId);
+
+        assertThat(received(commenter.id(), NotificationType.COMMENT_REPLIED)).isZero();
+    }
+
+    @Test void 익명_글의_글쓴이가_답글을_달면_알림에_누구인지_남지_않는다() {
+        Member author = member(), commenter = member();
+        long postId = posts.create(author.id(), new PostRequest("FREE", null, null, "익명 글", "본문", true)).id();
+        long rootId = posts.addComment(commenter.id(), postId, "원댓글").id();
+
+        posts.addComment(author.id(), postId, "글쓴이 답글", rootId);
+
+        assertThat(received(commenter.id(), NotificationType.COMMENT_REPLIED)).isEqualTo(1);
+        var row = db.queryForMap("SELECT actor_id FROM notification WHERE user_id=? AND type='COMMENT_REPLIED'", commenter.id());
+        assertThat(row.get("actor_id")).isNull();
+    }
+
+    /** 커밋 뒤에 글이 지워져 익명 여부를 다시 조회할 수 없는 경우: 이벤트에 실린 값만 믿는다. */
+    @Test void 답글_알림의_익명_여부는_글을_다시_조회하지_않고_이벤트_값을_쓴다() {
+        Member author = member(), commenter = member();
+        long postId = post(author);
+        long rootId = posts.addComment(commenter.id(), postId, "원댓글").id();
+
+        tx.executeWithoutResult(s -> events.publishEvent(new PostCommentedEvent(rootId + 1, postId, author.id(), rootId, true)));
+
+        var row = db.queryForMap("SELECT actor_id FROM notification WHERE user_id=? AND type='COMMENT_REPLIED'", commenter.id());
+        assertThat(row.get("actor_id")).isNull();
+    }
+
+    @Test void 익명_글의_글쓴이가_자기_댓글에_답글을_달아도_알림이_없다() {
+        Member author = member();
+        long postId = posts.create(author.id(), new PostRequest("FREE", null, null, "익명 글", "본문", true)).id();
+        long rootId = posts.addComment(author.id(), postId, "글쓴이 댓글").id();
+
+        posts.addComment(author.id(), postId, "글쓴이 답글", rootId);
+
+        assertThat(received(author.id(), NotificationType.COMMENT_REPLIED)).isZero();
     }
 }
