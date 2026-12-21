@@ -33,10 +33,12 @@ test('공고 상세: 탭 줄과 패널이 ARIA 로 이어지고 기존 구성요
     'PostingRequirements',
     'MyApplicationPanel',
     'PostingAiHelper',
-    'BaseClampText',
+    'PostingDutiesCard',
   ]) {
     assert.match(view, new RegExp(`<${c}\\b`))
   }
+  // 원문 6줄 접기(더 보기/접기)는 "주요 업무" 카드 컴포넌트 안에 있다(WT-07).
+  assert.match(read('src/components/posting/PostingDutiesCard.vue'), /<BaseClampText\b/)
 })
 
 test('navigableTabs: 넓은 화면에서는 mobileOnly 탭을 키보드 이동에서 뺀다', () => {

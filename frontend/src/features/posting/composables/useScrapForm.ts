@@ -29,6 +29,8 @@ export function useScrapForm(
   const requestId = ref<string | null>(null)
   const isSaving = ref(false)
   const result = ref<ScrapResult>(null)
+  // 방금 저장하면서 마감일을 내 일정에 새로 넣었는지(토스트에 안내한다)
+  const scheduleAdded = ref(false)
   // 이 화면에서 저장·취소해 서버 응답보다 새로운 값: 숫자는 방금 저장한 scrapId, null 은 방금 취소함, undefined 는 서버가 준 값을 따른다.
   const localScrapId = ref<number | null | undefined>(undefined)
   const scrapId = computed<number | null>(() =>
@@ -44,6 +46,7 @@ export function useScrapForm(
   watch(postingRouteId, () => {
     isOpen.value = false
     result.value = null
+    scheduleAdded.value = false
     localScrapId.value = undefined
   })
 
@@ -86,6 +89,7 @@ export function useScrapForm(
       const created = await createScrap({ ...payload, note: payload.note || null })
       isOpen.value = false
       if (posting.value?.id === target.id) {
+        scheduleAdded.value = created.scheduleAdded
         result.value = 'saved'
         localScrapId.value = created.id
       }
@@ -124,6 +128,7 @@ export function useScrapForm(
     requestId,
     isSaving,
     result,
+    scheduleAdded,
     isSaved,
     scrapId,
     ask,

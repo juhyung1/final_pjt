@@ -10,6 +10,7 @@ import AdminPostingFilters from '@/features/admin/components/AdminPostingFilters
 import AdminPostingFormModal from '@/features/admin/components/AdminPostingFormModal.vue'
 import AdminPostingHead from '@/features/admin/components/AdminPostingHead.vue'
 import AdminPostingRow from '@/features/admin/components/AdminPostingRow.vue'
+import AdminSummaryCard from '@/features/admin/components/AdminSummaryCard.vue'
 import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import { useAdminPostings } from '@/features/admin/composables/useAdminPostings'
 
@@ -33,6 +34,8 @@ const { form, ai, error, keywordInput } = p
     </BasePageHeader>
 
     <AdminTabs />
+
+    <AdminSummaryCard />
 
     <AdminPostingFilters
       v-model:keyword="keywordInput"

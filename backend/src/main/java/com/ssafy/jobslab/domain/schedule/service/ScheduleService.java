@@ -109,6 +109,31 @@ public class ScheduleService {
 	}
 
 	/**
+	 * 스크랩이 공고 마감일을 내 일정에 넣는다 (WT-07). 스크랩 저장과 같은 트랜잭션에 합류하고 회원 잠금은 스크랩 쪽이 이미 잡았다.
+	 * 마감일이 없거나(상시채용) 이미 지났거나 일정 날짜 범위 밖이거나, 같은 공고의 마감 일정이 이미 있거나(직접 만든 것 포함),
+	 * 일정이 회원당 한도면 넣지 않는다. 제목은 "회사 공고명" 을 95자로 자르고 " 마감" 을 붙인다(제목 100자 이내).
+	 * @return 새로 넣었으면 true
+	 */
+	public boolean addScrapDeadline(long userId, long postingId, String company, String postingTitle, LocalDate expiresAt) {
+		LocalDate today = LocalDate.now(clock);
+		if (expiresAt == null || expiresAt.isBefore(today) || expiresAt.isBefore(ScheduleDtos.DATE_MIN) || expiresAt.isAfter(ScheduleDtos.DATE_MAX)) {
+			return false;
+		}
+		if (mapper.countDeadlines(userId, postingId) > 0 || mapper.countByUser(userId) >= ScheduleDtos.MAX_PER_USER) {
+			return false;
+		}
+		String base = company + " " + postingTitle;
+		String title = (base.length() > 95 ? base.substring(0, 95) : base) + " 마감";
+		mapper.insertScrapDeadline(userId, postingId, title, expiresAt, LocalDateTime.now(clock));
+		return true;
+	}
+
+	/** 스크랩을 풀 때 그 공고의 자동 마감 일정(source='SCRAP')만 지운다. 직접 만들거나 고친 일정은 남는다. */
+	public void removeScrapDeadline(long userId, long postingId) {
+		mapper.deleteScrapDeadline(userId, postingId);
+	}
+
+	/**
 	 * 일정을 통째로 바꾼다(안 보낸 시각·메모·공고는 비운다). 남의 일정·없는 일정은 404 SCHEDULE_NOT_FOUND 다.
 	 * 값 검사는 만들기와 같고 그것이 잠그기 전이다. 탈퇴 처리가 끝난 회원은 401 이다.
 	 */
