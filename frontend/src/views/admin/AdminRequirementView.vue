@@ -33,7 +33,7 @@ const statusOptions = computed(() =>
 
 <template>
   <div class="flex flex-col gap-6">
-    <BasePageHeader eyebrow="운영자" title="추출 검수" description="AI가 뽑은 요구 역량을 승인·수정·제외해요." />
+    <BasePageHeader title="추출 검수" description="AI가 뽑은 요구 역량을 승인·수정·제외해요." />
 
     <AdminTabs />
 

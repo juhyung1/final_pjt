@@ -45,7 +45,6 @@ const roleHint = computed(() => {
 <template>
   <div class="flex w-full flex-col gap-6">
     <BasePageHeader
-      eyebrow="실험 · AI 제안"
       title="실험 제안"
       description="쓸 수 있는 시간에 맞는 실험을 1~2개 받아서 고친 뒤 수락해요."
     />

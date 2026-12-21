@@ -24,7 +24,6 @@ const { analysis, showNickname, printStampEl } = card
   <div class="flex w-full flex-col gap-6 print:relative print:max-w-none print:p-[15mm]">
     <BasePageHeader
       class="print:hidden"
-      eyebrow="직무 분석"
       title="직무 희망 카드"
       description="직무 1~2개와 해 본 실험 1건을 한 장으로 모아 멘토·팀원에게 보여 줄 수 있어요."
     >
