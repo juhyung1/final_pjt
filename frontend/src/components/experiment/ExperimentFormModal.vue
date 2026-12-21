@@ -57,7 +57,7 @@ const {
   <BaseModal
     v-model="open"
     :title="isEdit ? '실험 계획 수정' : '직접 작성하기'"
-    :close-on-backdrop="!submitting"
+    :busy="submitting"
   >
     <form :id="formId" class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <div

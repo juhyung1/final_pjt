@@ -26,3 +26,26 @@ export function scrollPlan(
   if (toPath === fromPath) return 'keep'
   return 'top'
 }
+
+/** AppLayout 이 화면을 그리는 갈래. 갈래마다 RouterView·Transition 이 따로 있다. */
+export type LayoutBranch = 'landing' | 'bleed' | 'main'
+
+export function layoutBranch(meta: Record<PropertyKey, unknown>): LayoutBranch {
+  if (meta.layout === 'landing') return 'landing'
+  return meta.bleed === true ? 'bleed' : 'main'
+}
+
+/**
+ * 'top' 이동에서 이전 화면이 빠지길(out-in 전환의 before-enter) 기다릴지.
+ * 같은 갈래 안에서 화면 컴포넌트가 바뀔 때만 이전 화면이 잠시 남는다. 앱을 처음 열 때(이전 화면 없음),
+ * 갈래가 바뀔 때(이전 갈래는 바로 사라지고 새 갈래는 전환 없이 그려진다), 같은 컴포넌트일 때는 신호가 오지 않으므로
+ * 기다리지 않는다. 기다리면 시간 제한(ROUTE_READY_TIMEOUT)만큼 늦게 맨 위로 올라가, 그 사이 내린 스크롤이 되돌려진다.
+ */
+export function waitsForLeave(input: {
+  isInitial: boolean
+  sameComponent: boolean
+  fromBranch: LayoutBranch
+  toBranch: LayoutBranch
+}): boolean {
+  return !input.isInitial && !input.sameComponent && input.fromBranch === input.toBranch
+}

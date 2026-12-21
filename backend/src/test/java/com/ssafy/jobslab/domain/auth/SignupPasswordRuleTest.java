@@ -56,7 +56,7 @@ class SignupPasswordRuleTest {
 	ResultActions signup(String loginId, String password) throws Exception {
 		Cookie csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
 		String body = "{\"loginId\":" + json(loginId) + ",\"password\":" + json(password)
-				+ ",\"name\":\"이름\",\"nickname\":" + json("별명-" + loginId) + "}";
+				+ ",\"name\":\"이름\",\"nickname\":" + json("별명-" + loginId) + ",\"agreeTerms\":true,\"agreePrivacy\":true}";
 		return mvc.perform(post("/api/users").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content(body));
 	}

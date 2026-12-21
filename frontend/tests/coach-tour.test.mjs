@@ -139,3 +139,8 @@ test('자동 시작 판단: 이미 열려 있으면 멈추고, 모달이 열려 
   assert.equal(decideAutoStart({ ...base, availableCount: 1, tries: 10 }), 'open')
   assert.equal(decideAutoStart({ ...base, availableCount: 0, tries: 10 }), 'stop')
 })
+
+test('12/21 결정: 온보딩 안내는 홈 화면에만 있다', () => {
+  assert.deepEqual(Object.keys(PAGE_TOURS), ['Home'])
+  assert.deepEqual(stepsForPage('ExperienceList'), [])
+})

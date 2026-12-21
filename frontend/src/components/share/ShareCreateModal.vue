@@ -53,7 +53,7 @@ const NOTICE = 'rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600'
 </script>
 
 <template>
-  <BaseModal v-model="open" title="멘토에게 공유">
+  <BaseModal v-model="open" title="멘토에게 공유" :busy="creating" :guard-discard="!created">
     <div v-if="created" class="flex flex-col gap-4">
       <ShareLinkReveal :url="created.url" :expires-at="created.expiresAt" />
       <p class="text-sm text-ink-muted">
