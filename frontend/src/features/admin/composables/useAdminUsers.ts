@@ -2,6 +2,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { changeUserRole, listAdminUsers } from '@/api/adminUsers'
 import { toApiError } from '@/api/http'
+import { patchUserRole } from '@/features/admin/adminUserRolePatch'
 import { roleLabel, withRo } from '@/features/admin/adminUserText'
 import type { ApiError } from '@/types/api'
 import type { AdminUser, AssignableRole } from '@/types/admin'
@@ -144,6 +145,11 @@ export function useAdminUsers() {
     }
   }
 
+  // 멘토 신청 승인으로 역할이 바뀐 회원이 표에 보이면 그 줄만 고친다(쪽·검색어 유지). 없으면 할 일이 없다.
+  function markMentor(userId: number) {
+    items.value = patchUserRole(items.value, userId, 'MENTOR')
+  }
+
   return {
     page,
     keyword,
@@ -166,5 +172,6 @@ export function useAdminUsers() {
     load,
     askChange,
     confirmChange,
+    markMentor,
   }
 }

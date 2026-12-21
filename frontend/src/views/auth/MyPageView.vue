@@ -5,6 +5,7 @@ import AccountActionsCard from '@/features/account/components/AccountActionsCard
 import AccountSection from '@/features/account/components/AccountSection.vue'
 import ActivitySummaryCard from '@/features/account/components/ActivitySummaryCard.vue'
 import InterestRolesSection from '@/features/account/components/InterestRolesSection.vue'
+import MentorApplicationCard from '@/features/account/components/MentorApplicationCard.vue'
 import LearningStageCard from '@/features/account/components/LearningStageCard.vue'
 import ProfileSection from '@/features/account/components/ProfileSection.vue'
 import WithdrawCard from '@/features/account/components/WithdrawCard.vue'
@@ -77,6 +78,7 @@ async function onWithdraw() {
           :saving="page.savingSection.value === 'roles'"
           @save="page.saveRoles"
         />
+        <MentorApplicationCard />
         <AccountActionsCard
           :logging-out="page.loggingOut.value"
           @logout="page.logout"

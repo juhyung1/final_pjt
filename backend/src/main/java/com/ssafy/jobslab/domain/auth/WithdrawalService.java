@@ -78,6 +78,8 @@ public class WithdrawalService {
         db.update("DELETE FROM oauth_account WHERE user_id=?", id);
         // 받은 알림은 지운다. 내가 actor 인 알림은 남긴다(users 행이 남아 FK 안전, "탈퇴한 사용자"로 보인다).
         db.update("DELETE FROM notification WHERE user_id=?", id);
+        // 멘토 신청의 소개·경력은 개인 내용이라 지운다.
+        db.update("DELETE FROM mentor_application WHERE user_id=?", id);
         db.update("DELETE FROM user_profile WHERE user_id=?", id);
         db.update("UPDATE users SET status='WITHDRAWN', name='', nickname='탈퇴한 사용자', password_hash='' WHERE id=?", id);
     }

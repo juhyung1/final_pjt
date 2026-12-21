@@ -57,13 +57,40 @@ class MentorAssignedNotificationTest {
         assertThat(count(id)).isEqualTo(1);
     }
 
-    @Test void 멘토에서_해제하거나_다시_지정해도_새_알림은_없다() {
+    private int count(long userId, String type) {
+        return db.queryForObject("SELECT COUNT(*) FROM notification WHERE user_id=? AND type=?", Integer.class, userId, type);
+    }
+
+    @Test void 멘토에서_해제하면_해제_알림이_가고_다시_지정하면_지정_알림이_또_간다() {
         long id = newUser();
         admin.changeRole(id, "MENTOR");
+        assertThat(count(id)).isEqualTo(1);
         admin.changeRole(id, "USER");
-        assertThat(count(id)).isEqualTo(1);
+        assertThat(count(id, "MENTOR_REVOKED")).isEqualTo(1);
+        assertThat(db.queryForObject("SELECT message FROM notification WHERE user_id=? AND type='MENTOR_REVOKED'", String.class, id))
+                .isEqualTo("멘토 역할이 해제되었어요.");
         admin.changeRole(id, "MENTOR");
-        assertThat(count(id)).isEqualTo(1);
+        assertThat(count(id)).isEqualTo(2);
+        admin.changeRole(id, "USER");
+        assertThat(count(id, "MENTOR_REVOKED")).isEqualTo(2);
+    }
+
+    @Test void 멘토가_아닌_회원을_USER_로_바꾸거나_같은_역할이면_해제_알림이_없다() {
+        long id = newUser();
+        admin.changeRole(id, "USER");
+        assertThat(count(id, "MENTOR_REVOKED")).isZero();
+        admin.changeRole(id, "MENTOR");
+        admin.changeRole(id, "MENTOR");
+        assertThat(count(id, "MENTOR_REVOKED")).isZero();
+    }
+
+    @Test void 해제_알림은_해제된_본인에게만_간다() {
+        long target = newUser();
+        long bystander = newUser();
+        admin.changeRole(target, "MENTOR");
+        admin.changeRole(target, "USER");
+        assertThat(count(bystander, "MENTOR_REVOKED")).isZero();
+        assertThat(count(bystander)).isZero();
     }
 
     @Test void 다른_회원은_알림을_받지_않고_USER_지정도_알림이_없다() {

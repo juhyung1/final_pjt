@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 MentorApplyDtos 와 맞춘다. -->
+<mapper namespace="com.ssafy.jobslab.domain.mentor.mapper.MentorApplyMapper">
+
+  <select id="lockActiveUserRole" flushCache="true" resultType="string">
+    SELECT role FROM users WHERE id = #{userId} AND status = 'ACTIVE' FOR UPDATE
+  </select>
+
+  <select id="countPending" flushCache="true" resultType="int">
+    SELECT COUNT(*) FROM mentor_application WHERE user_id = #{userId} AND status = 'PENDING'
+  </select>
+
+  <insert id="insert">
+    INSERT INTO mentor_application (user_id, field, career, intro)
+    VALUES (#{userId}, #{field}, #{career}, #{intro})
+  </insert>
+
+  <select id="findLatestByUser" flushCache="true" resultType="com.ssafy.jobslab.domain.mentor.dto.MentorApplyDtos$MyApplication">
+    SELECT id, field, career, intro, status, reject_reason, reviewed_at, created_at
+    FROM mentor_application WHERE user_id = #{userId}
+    ORDER BY id DESC LIMIT 1
+  </select>
+
+  <!-- 탈퇴한 회원의 신청은 처리할 수 없어(역할 변경이 404) 목록에서 뺀다. 상태가 null 이면 전체. -->
+  <sql id="adminWhere">
+    WHERE u.status = 'ACTIVE'
+    <if test="status != null">AND a.status = #{status}</if>
+  </sql>
+
+  <select id="findForAdmin" flushCache="true" resultType="com.ssafy.jobslab.domain.mentor.dto.MentorApplyDtos$AdminItem">
+    SELECT a.id, a.user_id, u.login_id, u.nickname, a.field, a.career, a.intro, a.status, a.reject_reason, a.reviewed_at, a.created_at
+    FROM mentor_application a JOIN users u ON u.id = a.user_id
+    <include refid="adminWhere"/>
+    ORDER BY a.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countForAdmin" flushCache="true" resultType="long">
+    SELECT COUNT(*) FROM mentor_application a JOIN users u ON u.id = a.user_id
+    <include refid="adminWhere"/>
+  </select>
+
+  <select id="findTarget" flushCache="true" resultType="com.ssafy.jobslab.domain.mentor.dto.MentorApplyDtos$Target">
+    SELECT id, user_id, status FROM mentor_application WHERE id = #{id}
+  </select>
+
+  <update id="review">
+    UPDATE mentor_application
+    SET status = #{status}, reviewed_by = #{reviewerId}, reviewed_at = CURRENT_TIMESTAMP, reject_reason = #{reason}
+    WHERE id = #{id} AND status = 'PENDING'
+  </update>
+
+</mapper>
