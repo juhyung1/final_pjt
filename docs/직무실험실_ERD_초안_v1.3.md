@@ -494,6 +494,7 @@ erDiagram
     int experience_revision "쓸 때의 경험 revision"
     datetime created_at
     datetime adopted_at "NULL 허용"
+    datetime updated_at "NULL 허용, 작성자가 고친 시각 (12/21)"
   }
   share_link {
     bigint id PK
@@ -648,6 +649,7 @@ erDiagram
 | skill_tag_suggestion 추가, ai_job.experience_id 추가 (WD-01) | 경험→역량 추천(B1)을 저장하고 수락·거절을 기록한다. experience_id는 FK 없이 SKILL_TAG 작업의 대상 경험을 가리킨다. 변경 기록은 [역량 추천](inji0212/changes/2026-12-07-WD-01-역량-추천.md), 운영 DB는 `backend/migrations/2026-12-07-skill-tag-suggestion.sql` (12/07) |
 | ai_job.experiment_id 추가 (WD-01) | 알림에서 AI 화면(RETRO)으로 이동하려고 RETRO 작업의 대상 실험을 담는다. experience_id처럼 FK는 없다. 12/07 이전 RETRO 행은 NULL. 운영 DB는 `backend/migrations/2026-12-07-ai-job-experiment-id.sql` (12/07) |
 | JL19 application, JL20 user_schedule 2개 추가 (WD-03) | 지원 상태 관리와 내 일정. ⑧에 그렸고 12/05에 만들었다. status·type은 DB CHECK 없이 서버가 검사한다. 공고 FK는 ON DELETE 없음. 탈퇴 삭제는 12/05에 구현(`WithdrawalService`), 마감 D-1 알림은 이인지 담당. 운영 DB는 `backend/migrations/2026-12-05-application-user-schedule.sql`. 12/04 이인지 제안·유예린 결정 |
+| peer_feedback.updated_at 추가 (12/21 QA, WT-07) | 피드백 수정. 작성자가 글을 고친 시각이고 고친 적 없으면 NULL이다. 화면은 값이 있으면 "(수정됨)"을 붙인다. 운영 DB는 `backend/migrations/2026-12-21-peer-feedback-updated-at.sql`. 변경 기록은 [피드백 수정](juhyung1/changes/2026-12-21-피드백-수정.md) |
 
 ## 여유 시 테이블 (지금은 만들지 않음)
 

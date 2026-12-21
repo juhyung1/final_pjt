@@ -472,7 +472,7 @@ class SecurityCrossTest {
 				"DELETE /api/challenges/{challenge}/participation", "POST /api/challenges/{challenge}/certifications",
 				"DELETE /api/challenges/{challenge}/certifications?activityType=CHECKIN&activityId=1",
 				"GET /api/postings/gap?jobRoleId=1", "GET /api/postings?sort=recommended", "GET /api/postings?gapOnly=true",
-				"GET /api/teams/me", "POST /api/teams", "GET /api/experiences/{exp}/feedbacks", "DELETE /api/feedbacks/999999",
+				"GET /api/teams/me", "POST /api/teams", "GET /api/experiences/{exp}/feedbacks", "PATCH /api/feedbacks/999999", "DELETE /api/feedbacks/999999",
 				"GET /api/shares", "POST /api/shares", "DELETE /api/shares/{share}", "POST /api/shares/{share}/renew",
 				"GET /api/postings/{posting}/application", "PUT /api/postings/{posting}/application",
 				"DELETE /api/postings/{posting}/application", "GET /api/applications",
