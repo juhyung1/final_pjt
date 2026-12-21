@@ -5,7 +5,7 @@ import {
   groupThreads,
   insertReply,
   isBeyondLoaded,
-  loadNextRows,
+  loadThroughNextPage,
   placeAhead,
 } from '../src/features/community/commentThreads.ts'
 
@@ -105,35 +105,43 @@ function fakeServer(rows, size) {
   return { rows, calls, fetchPage }
 }
 
-test('loadNextRows: 밀리지 않았으면 다음 쪽만 받아 붙인다', async () => {
+test('loadThroughNextPage: 받은 개수 다음 쪽까지 처음부터 받는다', async () => {
   const s = fakeServer([c(1), c(2), c(3), c(4), c(5)], 2)
-  const { rows, total } = await loadNextRows([c(1), c(2), c(3)], 2, 5, s.fetchPage)
+  const { rows, total } = await loadThroughNextPage(3, 2, s.fetchPage)
   assert.deepEqual(ids(rows), [1, 2, 3, 4])
   assert.equal(total, 5)
-  assert.deepEqual(s.calls, [1])
+  assert.deepEqual(s.calls, [0, 1])
 })
 
-test('loadNextRows: 남이 앞 댓글에 답글을 달아 쪽이 밀리면 앞쪽도 다시 받아 빠짐없이 끝난다', async () => {
+test('loadThroughNextPage: 남이 앞 댓글에 답글을 달아도 빠짐없이 끝난다', async () => {
   const s = fakeServer([c(1), c(2), c(3)], 2)
-  const first = await loadNextRows([], 2, 0, s.fetchPage)
+  const first = await loadThroughNextPage(0, 2, s.fetchPage)
   s.rows.splice(1, 0, c(9, 1))
-  const { rows, total } = await loadNextRows(first.rows, 2, first.total, s.fetchPage)
+  const { rows, total } = await loadThroughNextPage(first.rows.length, 2, s.fetchPage)
   assert.deepEqual(ids(rows), [1, 9, 2, 3])
   assert.equal(rows.length, total)
 })
 
-test('loadNextRows: 남이 앞 댓글을 지워 쪽이 밀려도 건너뛰는 댓글이 없다', async () => {
+test('loadThroughNextPage: 남이 앞 댓글을 지우고 답글을 달아 총 개수가 같아도 지운 것은 빠지고 새 답글이 들어온다', async () => {
+  const s = fakeServer([c(1), c(2), c(3), c(4)], 2)
+  const first = await loadThroughNextPage(0, 2, s.fetchPage)
+  s.rows.splice(0, 2, c(2), c(9, 2))
+  const { rows } = await loadThroughNextPage(first.rows.length, 2, s.fetchPage)
+  assert.deepEqual(ids(rows), [2, 9, 3, 4])
+})
+
+test('loadThroughNextPage: 남이 앞 댓글을 지워 쪽이 밀려도 건너뛰는 댓글이 없다', async () => {
   const s = fakeServer([c(1), c(2), c(3), c(4), c(5), c(6)], 2)
-  let { rows, total } = await loadNextRows([], 2, 0, s.fetchPage)
+  let { rows, total } = await loadThroughNextPage(0, 2, s.fetchPage)
   s.rows.shift()
   for (let i = 0; i < 5 && rows.length < total; i++) {
-    ;({ rows, total } = await loadNextRows(rows, 2, total, s.fetchPage))
+    ;({ rows, total } = await loadThroughNextPage(rows.length, 2, s.fetchPage))
   }
   assert.deepEqual(ids(rows), [2, 3, 4, 5, 6])
 })
 
-test('loadNextRows: 보이는 댓글 수는 서버 값을 그대로 넘긴다(안 받은 쪽의 삭제 자리도 빠진 수)', async () => {
+test('loadThroughNextPage: 보이는 댓글 수는 서버 값을 그대로 넘긴다(안 받은 쪽의 삭제 자리도 빠진 수)', async () => {
   const fetchPage = async () => ({ content: [c(1), c(2)], totalElements: 5, visibleElements: 4 })
-  const { total, visible } = await loadNextRows([], 2, 0, fetchPage)
+  const { total, visible } = await loadThroughNextPage(0, 2, fetchPage)
   assert.deepEqual([total, visible], [5, 4])
 })
