@@ -53,6 +53,24 @@ export function markTourSeen(storage: WritableStorage | null, pageKey: string): 
   }
 }
 
+/** 온보딩(홈 둘러보기)의 브라우저 캐시 키 이름. 계정마다 따로 둬서, 같은 브라우저의 다른 계정이 본 것으로 잘못 읽지 않는다. */
+export function onboardingCacheKey(userId: number): string {
+  return `Home:u${userId}`
+}
+
+/**
+ * 온보딩을 이미 본 것으로 볼지. 기준은 계정(서버의 onboardingSeen)이고, 브라우저 캐시는 저장 요청이 실패했을 때 같은 브라우저에서
+ * 다시 안 뜨게 하는 보조다. 서버가 값을 안 주면(옛 서버, undefined) "모름"이라 자동으로 열지 않는다. force(다시 보기)는 항상 "안 봄"이다.
+ */
+export function isOnboardingSeen(input: {
+  serverSeen: boolean | undefined
+  cachedSeen: boolean
+  force?: boolean
+}): boolean {
+  if (input.force) return false
+  return input.serverSeen !== false || input.cachedSeen
+}
+
 /** 처음 방문한 화면에서만 자동으로 연다. 단계가 없는 화면은 열지 않는다. */
 export function shouldAutoShow(seen: boolean, availableCount: number): boolean {
   return !seen && availableCount > 0

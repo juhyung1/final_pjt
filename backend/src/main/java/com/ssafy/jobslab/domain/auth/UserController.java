@@ -59,6 +59,13 @@ public class UserController {
         return result;
     }
 
+    /** 온보딩(첫 둘러보기)을 봤다고 계정에 남긴다. 여러 번 불러도 같은 결과(멱등)이고, 처음 본 시각은 바뀌지 않는다. */
+    @PutMapping("/me/onboarding")
+    public Map<String,Object> markOnboardingSeen(@AuthenticationPrincipal AuthController.UserResponse user) {
+        accounts.markOnboardingSeen(user.id());
+        return Map.of("onboardingSeen", true);
+    }
+
     @GetMapping("/me/profile")
     public Profile profile(@AuthenticationPrincipal AuthController.UserResponse user) {
         return db.query("SELECT weekly_minutes, explore_goal, project_name, project_end_date, current_role FROM user_profile WHERE user_id = ?", rs -> {

@@ -12,7 +12,7 @@ const base = src('../src/styles/base.css')
 
 test('D-31: 화면 전환은 나가는 화면을 투명하게 만들지 않는다(page 전환, 들어올 때만 페이드)', () => {
   const transitions = layout.match(/<Transition[^>]*>/g) ?? []
-  assert.equal(transitions.length, 3)
+  assert.equal(transitions.length, 4) // landing, auth(로그인·가입), bleed, 기본
   for (const tag of transitions) assert.match(tag, /name="page"/)
   assert.doesNotMatch(css, /\.page-leave/)
   assert.match(css, /\.page-enter-active\s*\{[^}]*opacity/)

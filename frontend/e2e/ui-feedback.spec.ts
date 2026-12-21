@@ -33,7 +33,9 @@ test.describe('회원가입', () => {
     await expect(page.getByText('이용약관에 동의해 주세요.')).toHaveCount(0)
   })
 
-  test('확인 칸에 오류가 보일 때 비밀번호 쪽을 고쳐 같아지면 오류가 바로 사라진다', async ({ page }) => {
+  test('확인 칸에 오류가 보일 때 비밀번호 쪽을 고쳐 같아지면 오류가 바로 사라진다', async ({
+    page,
+  }) => {
     await page.goto('/signup')
     const password = page.locator('input[autocomplete="new-password"]').first()
     await password.fill('Password123!')
@@ -70,7 +72,7 @@ test.describe('상단바', () => {
   test('메뉴에 올리면 모든 세부 메뉴가 겹치지 않게 펼쳐지고, 세부 메뉴를 누르면 이동하며 접힌다', async ({
     page,
   }) => {
-    await page.goto('/signup')
+    await loginAs(page, '/me') // 로그인 전용이라 상단바 메뉴는 로그인 뒤에 쓴다
     const nav = page.getByRole('navigation', { name: '주 메뉴' })
     await expect(nav.getByRole('link', { name: '홈', exact: true })).toHaveCount(0)
     await nav.getByRole('link', { name: '실험실', exact: true }).hover()
@@ -93,7 +95,7 @@ test.describe('상단바', () => {
 test('하단 이용약관 링크: 맨 위로 올라가는 순간 이미 새 화면이다(이전 화면이 먼저 올라가지 않는다)', async ({
   page,
 }) => {
-  await page.goto('/postings')
+  await loginAs(page, '/postings')
   await expect(page.getByRole('heading', { name: '공고 검색' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: '페이지 이동' })).toBeVisible() // 목록까지 다 그려진 뒤
   // 목록이 늦게 그려지면 페이지가 아직 짧으므로, 기다리는 동안 계속 맨 아래로 내린다
@@ -261,9 +263,14 @@ test.describe('모달', () => {
 
 test('마이페이지 "온보딩 다시 보기"는 이미 본 홈 안내도 처음부터 다시 연다', async ({ page }) => {
   await loginAs(page, '/me')
-  await page.evaluate(() => localStorage.setItem('fitroute:tour:v1:Home', '1'))
+  // 본 여부는 계정 기준이고 캐시 키는 계정마다 따로다(Home:u<id>). 다시 보기는 본 여부와 상관없이 연다.
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage))
+      if (key.includes('tour')) localStorage.setItem(key, '1')
+    localStorage.setItem('fitroute:tour:v1:Home', '1')
+  })
   await page.getByRole('link', { name: '온보딩 다시 보기' }).click()
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByText('1 / 4')).toBeVisible()
-  await expect(page.getByText('내 직무 분석').last()).toBeVisible()
+  await expect(page.getByText(/둘러보기 1 \/ \d+/)).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '기록·체크인' })).toBeVisible()
 })

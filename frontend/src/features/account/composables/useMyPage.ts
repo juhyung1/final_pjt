@@ -106,9 +106,10 @@ export function useMyPage() {
     loggingOut.value = true
     try {
       await auth.logout()
-      await router.replace('/login')
     } finally {
+      // 로그아웃 요청이 실패해도 사용자 정보는 지워지므로, 보호된 화면이 남지 않게 항상 로그인으로 보낸다.
       loggingOut.value = false
+      await router.replace('/login')
     }
   }
 

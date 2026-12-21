@@ -18,7 +18,7 @@ test.beforeEach(({ page }) => {
 })
 
 test('비회원: 메뉴를 끝까지 내리면 회원가입 버튼이 화면 안에 있다', async ({ page }) => {
-  await page.goto('/postings')
+  await page.goto('/terms') // 로그인 전용이라 비회원은 공개 화면(약관)에서 메뉴를 본다
   await expectLastButtonReachable(page, 'link', '회원가입')
 })
 
