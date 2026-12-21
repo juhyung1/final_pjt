@@ -198,6 +198,7 @@ const interestHint = useInterestRoleHint(
               v-if="totalPages > 1"
               :page="page"
               :total-pages="totalPages"
+              :block-size="5"
               @change="list.goToPage"
             />
           </template>
