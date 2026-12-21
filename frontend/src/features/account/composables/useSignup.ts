@@ -111,6 +111,8 @@ export function useSignup() {
         checkedId.value = ''
         availability.value = result.message
       }
+      // 닉네임 중복(409)은 닉네임 칸 아래에만 보인다(서버 fieldErrors). 같은 문구를 폼 아래에 한 번 더 띄우지 않는다.
+      if (result.code === 'NICKNAME_DUPLICATE') formError.value = ''
       void focusFirstInvalid()
     } finally {
       submitting.value = false

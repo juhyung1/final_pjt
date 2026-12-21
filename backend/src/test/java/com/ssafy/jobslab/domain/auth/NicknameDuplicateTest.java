@@ -1,0 +1,106 @@
+package com.ssafy.jobslab.domain.auth;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+
+import jakarta.servlet.http.Cookie;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 12/21 QA: 닉네임 중복을 막는다. 탈퇴하지 않은 다른 회원과 같으면(앞뒤 공백·대소문자 무시) 409 NICKNAME_DUPLICATE. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class NicknameDuplicateTest {
+
+	@Autowired MockMvc mvc;
+	@Autowired JdbcTemplate db;
+
+	long me;
+
+	@BeforeEach
+	void setup() {
+		db.update("INSERT INTO users (login_id, password_hash, name, nickname) VALUES "
+				+ "('nick-me','x','나','내별명'),('nick-other','x','남','DevKim')");
+		db.update("INSERT INTO users (login_id, password_hash, name, nickname, status) VALUES ('nick-gone','x','','떠난별명','WITHDRAWN')");
+		me = db.queryForObject("SELECT id FROM users WHERE login_id='nick-me'", Long.class);
+	}
+
+	/** 실제 CSRF 쿠키를 싣는다(ProfileExploreGoalTest 와 같은 이유로 spring-security-test 의 csrf() 를 쓰지 않는다). */
+	RequestPostProcessor csrf() {
+		return request -> {
+			try {
+				Cookie token = mvc.perform(get("/api/health")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+				request.setCookies(token);
+				request.addHeader("X-XSRF-TOKEN", token.getValue());
+				return request;
+			} catch (Exception e) {
+				throw new IllegalStateException(e);
+			}
+		};
+	}
+
+	RequestPostProcessor asMe() {
+		var principal = new AuthController.UserResponse(me, "nick-me", "내별명", "USER");
+		return authentication(UsernamePasswordAuthenticationToken.authenticated(principal, null,
+				List.of(new SimpleGrantedAuthority("ROLE_USER"))));
+	}
+
+	ResultActions signup(String loginId, String nickname) throws Exception {
+		String body = "{\"loginId\":\"" + loginId + "\",\"password\":\"password123\",\"name\":\"이름\",\"nickname\":\"" + nickname + "\"}";
+		return mvc.perform(post("/api/users").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+	ResultActions rename(String nickname) throws Exception {
+		return mvc.perform(patch("/api/users/me").with(asMe()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nickname\":\"" + nickname + "\"}"));
+	}
+
+	@Test
+	void 가입할_때_다른_회원과_같은_닉네임은_409() throws Exception {
+		for (String taken : List.of("내별명", "  내별명 ", "devkim", "탈퇴한 사용자")) {
+			signup("nick-new", taken).andExpect(status().isConflict())
+					.andExpect(jsonPath("$.code").value("NICKNAME_DUPLICATE"))
+					.andExpect(jsonPath("$.fieldErrors[0].field").value("nickname"));
+		}
+		assertThat(db.queryForObject("SELECT COUNT(*) FROM users WHERE login_id='nick-new'", Integer.class)).isZero();
+		// 탈퇴한 회원이 쓰던 닉네임은 다시 쓸 수 있다. 앞뒤 공백은 떼고 저장한다
+		signup("nick-new", " 떠난별명 ").andExpect(status().isCreated());
+		assertThat(db.queryForObject("SELECT nickname FROM users WHERE login_id='nick-new'", String.class)).isEqualTo("떠난별명");
+	}
+
+	@Test
+	void 아이디와_닉네임이_모두_겹치면_아이디_중복을_먼저_알린다() throws Exception {
+		signup("nick-other", "내별명").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("LOGIN_ID_DUPLICATE"));
+	}
+
+	@Test
+	void 닉네임을_바꿀_때_다른_회원과_같으면_409_자기_닉네임은_그대로_저장된다() throws Exception {
+		rename("DEVKIM").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NICKNAME_DUPLICATE"));
+		assertThat(db.queryForObject("SELECT nickname FROM users WHERE id=?", String.class, me)).isEqualTo("내별명");
+		rename("내별명").andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("내별명"));
+		rename(" 새별명 ").andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("새별명"));
+	}
+}
