@@ -18,6 +18,7 @@ import PostingFilterPanel from '@/components/posting/PostingFilterPanel.vue'
 import PostingResultHeader from '@/components/posting/PostingResultHeader.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useIsDesktop } from '@/composables/useIsDesktop'
+import ScrapPreviewCard from '@/features/posting/components/ScrapPreviewCard.vue'
 import { useInterestRoleHint } from '@/features/posting/composables/useInterestRoleHint'
 import { usePostingList } from '@/features/posting/composables/usePostingList'
 import { conditionChips } from '@/features/posting/postingView'
@@ -26,6 +27,7 @@ import type { PostingSortValue } from '@/types/posting'
 
 // S-19 공고 검색. 조건·쪽·불러오기는 usePostingList 가 맡고 이 파일은 화면을 조립한다.
 // 등록 공고 탭은 "목록으로 보기"(필터 + 결과)와 "달력으로 보기"(마감 달력)를 전환한다.
+// 목록 보기의 왼쪽 칸: 회원이면 "내 관심 공고"(ScrapPreviewCard) 아래에 필터 카드.
 const list = usePostingList()
 const { auth, isLive, isCalendar, filters, page, hasFilter, keywordInput, roles } = list
 const { items, totalElements, totalPages, loading, loaded, error } = list
@@ -114,22 +116,25 @@ const interestHint = useInterestRoleHint(
       />
 
       <div v-else class="flex flex-col gap-6 lg:flex-row">
-        <BaseCollapse
-          id="posting-filter"
-          :open="showFilters"
-          :class="cn('shrink-0 lg:w-75', !showFilters && 'max-lg:-mb-6')"
-        >
-          <PostingFilterPanel
-            :filters="filters"
-            :roles="roles"
-            :is-logged-in="auth.isLoggedIn"
-            :login-link="list.loginLink.value"
-            @change="list.setQuery"
-            @select-skill="list.selectSkill"
-            @remove-skill="list.removeSkillChip"
-            @reset="list.resetFilters"
-          />
-        </BaseCollapse>
+        <div class="flex shrink-0 flex-col gap-4 lg:w-75">
+          <ScrapPreviewCard v-if="auth.isLoggedIn" />
+          <BaseCollapse
+            id="posting-filter"
+            :open="showFilters"
+            :class="cn(!showFilters && 'max-lg:-mb-6')"
+          >
+            <PostingFilterPanel
+              :filters="filters"
+              :roles="roles"
+              :is-logged-in="auth.isLoggedIn"
+              :login-link="list.loginLink.value"
+              @change="list.setQuery"
+              @select-skill="list.selectSkill"
+              @remove-skill="list.removeSkillChip"
+              @reset="list.resetFilters"
+            />
+          </BaseCollapse>
+        </div>
 
         <div class="flex min-w-0 flex-1 flex-col gap-3.5">
           <PostingResultHeader
