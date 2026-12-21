@@ -4,11 +4,14 @@ import http, { toApiError } from '@/api/http'
 import { markOnboardingSeen as saveOnboardingSeen } from '@/api/users'
 import type { AuthUser } from '@/types/auth'
 import { sessionUserFrom } from '@/utils/sessionUser'
+import { createRequestGuard } from '@/features/notification/requestGuard'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<AuthUser | null>(null)
   const loaded = ref(false)
   let loadPromise: Promise<AuthUser | null | void> | null = null
+  // 로그인·로그아웃으로 인증 상태가 바뀔 때마다 번호를 올린다. 그 전에 보낸 /me 응답은 낡은 것이라 store 에 쓰지 않는다.
+  const authGuard = createRequestGuard()
 
   const isLoggedIn = computed(() => user.value !== null)
   const isAdmin = computed(() => user.value?.role === 'ADMIN')
@@ -16,12 +19,13 @@ export const useAuthStore = defineStore('auth', () => {
   // 세션 확인. 비회원은 200 + 빈 본문이다(D-20). 예전 서버의 401 도 "로그인 안 함"으로 본다.
   // API 명세의 공개 확인용 엔드포인트 GET /auth/me 를 쓴다.
   async function fetchMe() {
+    const generation = authGuard.current()
     try {
       const { data } = await http.get<AuthUser | ''>('/auth/me', { skipAuthRedirect: true })
-      user.value = sessionUserFrom(data)
+      if (authGuard.isCurrent(generation)) user.value = sessionUserFrom(data)
     } catch (error) {
       if (toApiError(error).status !== 401) throw error
-      user.value = null
+      if (authGuard.isCurrent(generation)) user.value = null
     } finally {
       loaded.value = true
     }
@@ -38,12 +42,23 @@ export const useAuthStore = defineStore('auth', () => {
     return loadPromise
   }
 
+  // 세션 중에 서버가 역할을 바꾼 경우(멘토 승인·회수) 캐시된 ensureLoaded 와 상관없이 다시 읽는다.
+  // 실패하면(네트워크 등) 지금 값을 그대로 둔다.
+  async function refreshUser() {
+    try {
+      await fetchMe()
+    } catch {
+      // 다음 기회에 다시 맞춘다.
+    }
+  }
+
   async function login(loginId: string, password: string) {
     const { data } = await http.post<AuthUser>(
       '/auth/login',
       { loginId, password },
       { skipAuthRedirect: true },
     )
+    authGuard.invalidate()
     user.value = data
     loaded.value = true
     return data
@@ -53,6 +68,7 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       await http.post('/auth/logout', null, { skipAuthRedirect: true })
     } finally {
+      authGuard.invalidate()
       user.value = null
     }
   }
@@ -69,5 +85,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, loaded, isLoggedIn, isAdmin, fetchMe, ensureLoaded, login, logout, markOnboardingSeen }
+  return { user, loaded, isLoggedIn, isAdmin, fetchMe, ensureLoaded, refreshUser, login, logout, markOnboardingSeen }
 })

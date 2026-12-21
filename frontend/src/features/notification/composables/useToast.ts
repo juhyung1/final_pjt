@@ -10,8 +10,13 @@ export interface ToastMessage {
   to?: string
   /** 제목 앞 아이콘(기본 ai-success) */
   icon?: IconName
-  /** 'content' 면 본문 위쪽(상단바 바로 아래, 공개 프로필의 "이미 팔로우한 회원이에요"), 기본은 알림 토스트 위치 */
-  placement?: 'default' | 'content'
+  /**
+   * 'content' 면 본문 위쪽(상단바 바로 아래, 공개 프로필의 "이미 팔로우한 회원이에요"), 'top-right' 면 오른쪽 위에서 들어온다(새 알림),
+   * 기본은 왼쪽 아래(AI 작업 완료 등).
+   */
+  placement?: 'default' | 'content' | 'top-right'
+  /** "보기"·본문을 눌러 이동하기 직전에 부른다(새 알림을 읽음 처리) */
+  onOpen?: () => void
   /** 있으면 토스트에 버튼이 붙어 누르면 onClick 을 부르고 토스트를 닫는다("다시 시도") */
   action?: { label: string; onClick: () => void }
 }

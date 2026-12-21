@@ -80,6 +80,18 @@ export const NOTIFICATION_KINDS: Record<NotificationType, NotificationKind> = {
     textClass: 'text-notify-team',
     circleClass: 'bg-notify-team/12',
   },
+  MENTOR_REVOKED: {
+    label: '멘토 해제',
+    icon: 'team',
+    textClass: 'text-notify-team',
+    circleClass: 'bg-notify-team/12',
+  },
+  MENTOR_APPLICATION_REJECTED: {
+    label: '멘토 신청 결과',
+    icon: 'team',
+    textClass: 'text-notify-team',
+    circleClass: 'bg-notify-team/12',
+  },
 }
 
 /** 서버에 없는 종류가 와도 화면이 깨지지 않게 하는 기본 모양 */
@@ -198,6 +210,9 @@ export function notificationTarget(
       return `/postings/${item.targetId}`
     case 'SCHEDULE':
       return '/schedules'
+    case 'MENTOR_APPLICATION':
+      // 마이페이지의 멘토 신청 카드(MentorApplicationCard 의 id 와 같다).
+      return '/me#mentor-apply'
     case 'AI_JOB':
       return aiJobTarget(item)
     default:

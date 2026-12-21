@@ -7,6 +7,7 @@ import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import AdminMentorApplications from '@/features/admin/components/AdminMentorApplications.vue'
 import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import AdminUserTable from '@/features/admin/components/AdminUserTable.vue'
 import { ADMIN_USER_KEYWORD_MAX, useAdminUsers } from '@/features/admin/composables/useAdminUsers'
@@ -24,6 +25,8 @@ const { keywordInput, confirmOpen, loadError } = u
     />
 
     <AdminTabs />
+
+    <AdminMentorApplications @approved="u.markMentor" />
 
     <BaseSearchBar
       v-model="keywordInput"
