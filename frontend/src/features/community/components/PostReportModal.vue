@@ -52,7 +52,7 @@ function submit() {
     :model-value="open"
     :title="`${noun}을 신고할까요?`"
     size="dialog"
-    :close-on-backdrop="!loading"
+    :busy="loading"
     @update:model-value="onUpdate"
   >
     <form :id="formId" class="contents" @submit.prevent="submit">

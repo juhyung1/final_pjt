@@ -34,7 +34,7 @@ function submit() {
 </script>
 
 <template>
-  <BaseModal v-model="open" title="실험을 중단할까요?" size="dialog" :close-on-backdrop="!loading">
+  <BaseModal v-model="open" title="실험을 중단할까요?" size="dialog" :busy="loading">
     <p class="m-0 text-label text-ink-soft">
       중단한 실험은 다시 시작할 수 없어요. 중단 이유는 분석에 반영되지 않아요.
     </p>
