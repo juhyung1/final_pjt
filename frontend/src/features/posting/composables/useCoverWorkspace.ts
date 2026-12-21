@@ -281,15 +281,9 @@ export function useCoverWorkspace(
     selected.value = questions.value.length - 1
   }
 
+  // 지우기 전에 묻는 일은 화면(CoverLetterView 의 BaseConfirm)이 맡는다.
   function removeQuestion(index: number) {
-    if (questions.value.length <= 1) return
-    const removed = questions.value[index]
-    if (
-      removed &&
-      (removed.question.trim() || removed.text.trim()) &&
-      !window.confirm('이 문항과 작성한 글을 삭제할까요?')
-    )
-      return
+    if (questions.value.length <= 1 || !questions.value[index]) return
     questions.value.splice(index, 1)
     if (selected.value > index) selected.value--
     selected.value = Math.min(selected.value, questions.value.length - 1)
@@ -323,15 +317,23 @@ export function useCoverWorkspace(
 
   function start(review: boolean, fresh: boolean) {
     const input = questions.value
-    if (input.some((q) => !q.question.trim())) {
-      formError.value = '추가한 문항을 모두 입력하거나 빈 문항을 삭제해 주세요.'
+    // 여러 문항 중 질문이 빈 문항을 찾아 그 번호를 알려 주고 그 문항 탭으로 옮긴다(엉뚱한 문항의 안내가 뜨지 않게).
+    const emptyAt = input.findIndex((q) => !q.question.trim())
+    if (emptyAt >= 0) {
+      selected.value = emptyAt
+      formError.value = `문항 ${emptyAt + 1}의 질문을 입력하거나 그 문항을 삭제해 주세요.`
       return
     }
     const kept = choices.value.map((c) => c.id).filter((id) => !excluded.value.includes(id))
     formError.value =
       validateQuestions(input, review) ||
       validateExperienceChoice(choices.value.length, kept.length, review)
-    if (formError.value) return
+    if (formError.value) {
+      // "N번 문항…" 안내는 그 문항 탭으로 옮겨 입력칸에서 바로 고치게 한다.
+      const at = /^(\d+)번 문항/.exec(formError.value)
+      if (at) selected.value = Math.min(Number(at[1]) - 1, questions.value.length - 1)
+      return
+    }
     if (
       !review &&
       input.some((q) => q.text.trim()) &&
