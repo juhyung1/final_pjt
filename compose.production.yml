@@ -63,6 +63,8 @@ services:
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       GITHUB_REDIRECT_URI: ${GITHUB_REDIRECT_URI:-}
+      # 공유 링크 토큰 암호화 키(base64 32바이트). 비우면 링크 복사 기능만 꺼지고 기존처럼 동작한다.
+      SHARE_TOKEN_KEY: ${SHARE_TOKEN_KEY:-}
     volumes:
       - uploads:/app/uploads
     depends_on:
