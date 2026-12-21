@@ -4,6 +4,7 @@ export type NotificationType =
   | 'FEEDBACK_ADOPTED'
   | 'TEAM_JOINED'
   | 'POST_COMMENT'
+  | 'COMMENT_REPLIED'
   | 'FOLLOWED'
   | 'AI_JOB_SUCCEEDED'
   | 'AI_JOB_FAILED'

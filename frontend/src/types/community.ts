@@ -1,4 +1,5 @@
 // 게시판·댓글(F1314·F1315, W3-02) 타입. 근거: PostDtos.java(PostRequest·CommentRequest·Author·PostItem·PostDetail·CommentResponse), API 명세 v1.3 2.10절.
+import type { PageResponse } from './api'
 
 /** 게시판 종류. 서버 post.board_type 의 값 목록이다(PostDtos.BOARD_TYPES). */
 export type BoardType = 'REVIEW' | 'MENTOR_QA' | 'FREE' | 'TEAM_RECRUIT'
@@ -60,6 +61,10 @@ export interface RawComment {
   anonymousPostAuthor?: boolean
   createdAt?: string | null
   updatedAt?: string | null
+  /** 답글이면 원댓글 id */
+  parentId?: number | null
+  /** 답글이 남아 자리만 남긴 삭제된 원댓글(본문·작성자 없음) */
+  deleted?: boolean
 }
 
 export interface PostItem {
@@ -106,6 +111,16 @@ export interface PostComment {
   anonymousPostAuthor: boolean
   createdAt: string | null
   updatedAt: string | null
+  /** 답글이면 원댓글 id, 원댓글이면 null(답글은 1단계) */
+  parentId: number | null
+  /** 답글이 남아 "삭제된 댓글입니다"로 자리만 남은 원댓글 */
+  deleted: boolean
+}
+
+/** 원댓글 하나와 그 답글들(화면 묶음). */
+export interface CommentThread {
+  root: PostComment
+  replies: PostComment[]
 }
 
 /** GET /posts 의 쿼리. 비어 있는 값은 보내지 않는다. */
@@ -123,6 +138,11 @@ export interface PostListParams {
 export interface CommentListParams {
   page?: number
   size?: number
+}
+
+/** GET /posts/{id}/comments 응답. totalElements 는 삭제된 댓글 자리까지 센 행 수, visibleElements 는 그 자리를 뺀 댓글 수. */
+export interface CommentPage<T> extends PageResponse<T> {
+  visibleElements: number
 }
 
 /** 글 쓰기 화면의 입력값. 선택칸 값이라 직무·실험 번호는 문자열(없으면 빈 문자열)이다. */

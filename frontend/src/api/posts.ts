@@ -11,6 +11,7 @@ import type {
   ActivityType,
   BoardType,
   CommentListParams,
+  CommentPage,
   Post,
   PostAuthorInfo,
   PostComment,
@@ -113,6 +114,8 @@ function normalizeComment(item: RawComment): PostComment {
     anonymousPostAuthor: item.anonymousPostAuthor === true,
     createdAt: item.createdAt ?? null,
     updatedAt: item.updatedAt ?? null,
+    parentId: item.parentId ?? null,
+    deleted: item.deleted === true,
   }
 }
 
@@ -245,15 +248,23 @@ export async function reportPost(
 export async function listComments(
   postId: number | string,
   params: CommentListParams,
-): Promise<PageResponse<PostComment>> {
-  const { data } = await http.get<PageResponse<RawComment>>(`/posts/${postId}/comments`, {
+): Promise<CommentPage<PostComment>> {
+  const { data } = await http.get<CommentPage<RawComment>>(`/posts/${postId}/comments`, {
     params: cleanParams(params),
   })
   return { ...data, content: (data.content ?? []).map(normalizeComment) }
 }
 
-export async function createComment(postId: number | string, body: string): Promise<PostComment> {
-  const { data } = await http.post<RawComment>(`/posts/${postId}/comments`, { body })
+/** POST /posts/{id}/comments. parentId 를 주면 답글(1단계, 답글에 단 답글은 서버가 원댓글로 바꾼다). 삭제된 원댓글이면 409 COMMENT_DELETED */
+export async function createComment(
+  postId: number | string,
+  body: string,
+  parentId: number | null = null,
+): Promise<PostComment> {
+  const { data } = await http.post<RawComment>(
+    `/posts/${postId}/comments`,
+    parentId == null ? { body } : { body, parentId },
+  )
   return normalizeComment(data)
 }
 
@@ -262,8 +273,15 @@ export async function updateComment(id: number, body: string): Promise<PostComme
   return normalizeComment(data)
 }
 
+/** DELETE /comments/{id} → 204. 답글이 달린 원댓글은 "삭제된 댓글"로 자리만 남는다. */
 export async function deleteComment(id: number): Promise<void> {
   await http.delete(`/comments/${id}`)
+}
+
+/** POST /comments/{id}/report → 201. 글 신고와 같은 사유. 중복 409 ALREADY_REPORTED, 내 댓글 403 CANNOT_REPORT_OWN_COMMENT */
+export async function reportComment(id: number, reason: ReportReason, memo: string): Promise<void> {
+  const trimmed = memo.trim()
+  await http.post(`/comments/${id}/report`, { reason, memo: trimmed || null })
 }
 
 /** 서버 오류 코드 → 입력칸. S-25 는 400 을 해당 입력 아래에 보여 준다. */
