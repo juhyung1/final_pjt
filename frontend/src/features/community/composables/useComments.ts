@@ -9,7 +9,7 @@ import {
   groupThreads,
   insertReply,
   isBeyondLoaded,
-  loadNextRows,
+  loadThroughNextPage,
   placeAhead,
 } from '../commentThreads'
 
@@ -39,7 +39,7 @@ export function useComments(postId: () => string) {
 
   // 다음 쪽 번호는 "지금까지 받은 개수"로 정한다. 댓글을 지우거나 쓰면 서버 쪽 위치(offset)가 밀리므로,
   // 쪽 번호를 따로 들고 있으면 한 개를 건너뛰거나 빈 쪽만 계속 부른다. 겹쳐 받은 댓글은 id 로 한 번만 남긴다.
-  // 댓글을 쓰거나 고치거나 지우면 commentsVer 를 올린다. 그 사이 받던 댓글 목록 응답은 요청 전 목록(base)을
+  // 댓글을 쓰거나 고치거나 지우면 commentsVer 를 올린다. 그 사이 받던 댓글 목록 응답은 요청 전 서버 목록을
   // 바탕으로 만든 것이라 방금 바꾼 내용을 되돌리므로 버린다("더 보기"를 다시 누르면 지금 목록 기준으로 받는다).
   // 버린 것이 첫 목록(reset)이면 기존 댓글을 아예 못 보게 되므로 지금 상태로 첫 목록을 다시 받는다.
   let commentsVer = 0
@@ -51,15 +51,14 @@ export function useComments(postId: () => string) {
   async function loadComments(reset = false) {
     const mySeq = seq
     const myVer = reset ? ++commentsVer : commentsVer
-    const base = reset ? [] : loadedRows()
+    const loadedCount = reset ? 0 : loadedRows().length
     let reloadFirst = false
     commentsLoading.value = true
     commentsError.value = null
     try {
-      const { rows, total, visible } = await loadNextRows(
-        base,
+      const { rows, total, visible } = await loadThroughNextPage(
+        loadedCount,
         COMMENT_PAGE,
-        commentTotal.value,
         (page) => listComments(postId(), { page, size: COMMENT_PAGE }),
       )
       if (mySeq !== seq) return
