@@ -38,6 +38,7 @@ import http.cookiejar
 import json
 import os
 import sys
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -243,11 +244,25 @@ def login_ids(prefix):
     return [f"{prefix}_cm{i + 1}" for i in range(len(MEMBERS))]
 
 
+def id_key(login_id):
+    """DB 가 같은 아이디로 보는지 가리는 비교 키. 운영 MySQL 의 utf8mb4_0900_ai_ci 는 대소문자·악센트·전각을
+    구분하지 않는다(Test0001 = test0001 = tést0001). 그 규칙을 casefold + NFKD 결합 문자 제거로 흉내 낸 근사다."""
+    s = unicodedata.normalize("NFKD", login_id.casefold())
+    return "".join(ch for ch in s if not unicodedata.combining(ch)).casefold()
+
+
 def parse_ids(text):
-    """--ids 값: 쉼표로 나눈 서로 다른 아이디 5개(각 50자 이하, 공백 없음). 틀리면 Fail."""
+    """--ids 값: 쉼표로 나눈 서로 다른 아이디 5개(각 50자 이하, 공백 없음). 틀리면 Fail.
+    서로 다른지는 DB 비교 규칙(id_key)으로 본다. 대소문자만 다른 두 아이디를 받으면 첫 회원만 가입된 뒤 둘째가 409 로 멈춘다."""
     ids = [v.strip() for v in text.split(",") if v.strip()]
-    if len(ids) != len(MEMBERS) or len(set(ids)) != len(ids):
+    if len(ids) != len(MEMBERS):
         raise Fail(f"--ids 는 서로 다른 아이디 {len(MEMBERS)}개를 쉼표로 적어 주세요(지금 {len(ids)}개).")
+    seen = {}
+    for v in ids:
+        k = id_key(v)
+        if k in seen:
+            raise Fail(f"--ids 의 {seen[k]} 와 {v} 는 서버에서 같은 아이디예요(대소문자·악센트·전각 차이는 구분하지 않아요).")
+        seen[k] = v
     bad = [v for v in ids if len(v) > 50 or any(ch.isspace() for ch in v)]
     if bad:
         raise Fail(f"쓸 수 없는 아이디: {', '.join(bad)} (50자 이하, 공백 없이).")
