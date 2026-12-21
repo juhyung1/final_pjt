@@ -124,18 +124,18 @@ public class PostController {
 		return ResponseEntity.noContent().build();
 	}
 
-	@Operation(summary = "댓글 목록 (공개)", description = "오래된 순. size 1~50(기본 50).")
+	@Operation(summary = "댓글 목록 (공개)", description = "원댓글 오래된 순, 각 원댓글 바로 뒤에 답글. 삭제된 원댓글(deleted)도 자리로 온다. size 1~50(기본 50).")
 	@GetMapping("/api/posts/{id}/comments")
 	public PageResponse<CommentResponse> comments(Authentication auth, @PathVariable long id,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
 		return service.comments(viewer(auth), id, page, size);
 	}
 
-	@Operation(summary = "댓글 작성")
+	@Operation(summary = "댓글·답글 작성", description = "parentId 를 주면 답글(1단계). 답글에 단 답글은 원댓글로 바꿔 저장한다. 삭제된 원댓글이면 409 COMMENT_DELETED.")
 	@PostMapping("/api/posts/{id}/comments")
 	public ResponseEntity<CommentResponse> addComment(Authentication auth, @PathVariable long id,
 			@Valid @RequestBody CommentRequest request) {
-		CommentResponse comment = service.addComment(currentUser.requireId(auth), id, request.body());
+		CommentResponse comment = service.addComment(currentUser.requireId(auth), id, request.body(), request.parentId());
 		return ResponseEntity.created(URI.create("/api/comments/" + comment.id())).body(comment);
 	}
 
@@ -146,7 +146,14 @@ public class PostController {
 		return service.updateComment(currentUser.requireId(auth), id, request.body());
 	}
 
-	@Operation(summary = "댓글 삭제 (작성자만)")
+	@Operation(summary = "댓글·답글 신고", description = "글 신고와 같은 reason·memo. 1인 1회(중복 409), 내 댓글 403, 삭제된 댓글 404.")
+	@PostMapping("/api/comments/{id}/report")
+	public ResponseEntity<ReportResult> reportComment(Authentication auth, @PathVariable long id,
+			@Valid @RequestBody ReportRequest request) {
+		return ResponseEntity.status(201).body(service.reportComment(currentUser.requireId(auth), id, request));
+	}
+
+	@Operation(summary = "댓글 삭제 (작성자만)", description = "답글이 달린 원댓글은 \"삭제된 댓글\"로 자리만 남는다.")
 	@DeleteMapping("/api/comments/{id}")
 	public ResponseEntity<Void> deleteComment(Authentication auth, @PathVariable long id) {
 		service.deleteComment(currentUser.requireId(auth), id);

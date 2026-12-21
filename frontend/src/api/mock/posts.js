@@ -120,7 +120,9 @@ function author(anonymous, authorId) {
   return { id: u.id, nickname: u.nickname, mentor: u.role === 'MENTOR', withdrawn: false }
 }
 
-const commentCount = (postId) => comments.filter((c) => c.postId === postId).length
+const commentCount = (postId) => comments.filter((c) => c.postId === postId && !c.deleted).length
+// 답글(parentId)은 원댓글 바로 뒤에 온다(서버 PostMapper.findComments 와 같은 순서)
+const rootOf = (c) => c.parentId ?? c.id
 
 function item(p, userId = null) {
   return {
@@ -168,14 +170,21 @@ function detail(p, userId) {
 }
 
 function commentView(c, userId) {
-  return {
+  const base = {
     id: c.id,
     postId: c.postId,
+    parentId: c.parentId ?? null,
+    createdAt: c.createdAt,
+    updatedAt: c.updatedAt,
+  }
+  // 답글이 남아 자리만 남은 삭제된 원댓글: 본문·작성자를 보내지 않는다(서버와 같음)
+  if (c.deleted) return { ...base, author: null, body: '', mine: false, deleted: true }
+  return {
+    ...base,
     author: author(false, c.authorId),
     body: c.body,
     mine: userId === c.authorId,
-    createdAt: c.createdAt,
-    updatedAt: c.updatedAt,
+    deleted: false,
   }
 }
 
@@ -267,7 +276,8 @@ function activityRows(type, userId) {
   const matches = {
     WRITTEN: (p) => p.authorId === userId,
     LIKED: (p) => (p.likes ?? []).includes(userId),
-    COMMENTED: (p) => comments.some((c) => c.postId === p.id && c.authorId === userId),
+    COMMENTED: (p) =>
+      comments.some((c) => c.postId === p.id && c.authorId === userId && !c.deleted),
     SCRAPPED: (p) => (p.scraps ?? []).includes(userId),
   }[type]
   return posts.filter(matches).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
@@ -281,11 +291,20 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
   const postMatch = url.match(/^\/posts\/(\d+)$/)
   const commentsMatch = url.match(/^\/posts\/(\d+)\/comments$/)
   const commentMatch = url.match(/^\/comments\/(\d+)$/)
+  const commentReportMatch = url.match(/^\/comments\/(\d+)\/report$/)
   const engageMatch = url.match(/^\/posts\/(\d+)\/(like|scrap|report)$/)
   const sidebarMatch = ['/posts/popular', '/users/me/posts', '/users/me/post-activity'].includes(
     url,
   )
-  if (!listMatch && !postMatch && !commentsMatch && !commentMatch && !engageMatch && !sidebarMatch)
+  if (
+    !listMatch &&
+    !postMatch &&
+    !commentsMatch &&
+    !commentMatch &&
+    !commentReportMatch &&
+    !engageMatch &&
+    !sidebarMatch
+  )
     return null
   const userId = user?.id ?? null
   const needLogin = () => error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
@@ -360,7 +379,11 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     const kind = engageMatch[2]
     if (kind === 'report') {
       if (!REPORT_REASONS.includes(body.reason))
-        return error(400, 'INVALID_REPORT_REASON', '신고 사유는 SPAM·ABUSE·SEXUAL·PRIVACY·OTHER 중 하나로 주세요.')
+        return error(
+          400,
+          'INVALID_REPORT_REASON',
+          '신고 사유는 SPAM·ABUSE·SEXUAL·PRIVACY·OTHER 중 하나로 주세요.',
+        )
       if (p.authorId === userId)
         return error(403, 'CANNOT_REPORT_OWN_POST', '내 글은 신고할 수 없어요.')
       p.reports = p.reports ?? []
@@ -375,9 +398,7 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     else list.push(userId)
     return ok(
       200,
-      kind === 'like'
-        ? { liked: at < 0, likeCount: list.length }
-        : { scrapped: at < 0 },
+      kind === 'like' ? { liked: at < 0, likeCount: list.length } : { scrapped: at < 0 },
     )
   }
 
@@ -415,7 +436,7 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     if (method === 'get') {
       const rows = comments
         .filter((c) => c.postId === postId)
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)
+        .sort((a, b) => rootOf(a) - rootOf(b) || a.id - b.id)
         .map((c) => commentView(c, userId))
       return page(rows, params, 50)
     }
@@ -423,10 +444,19 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
       if (!userId) return needLogin()
       if (!String(body.body ?? '').trim())
         return error(400, 'VALIDATION_FAILED', '댓글을 적어 주세요.')
+      let parentId = null
+      if (body.parentId != null) {
+        const parent = comments.find((x) => x.id === Number(body.parentId) && x.postId === postId)
+        if (!parent) return error(404, 'COMMENT_NOT_FOUND', '댓글을 찾을 수 없어요.')
+        if (parent.deleted)
+          return error(409, 'COMMENT_DELETED', '삭제된 댓글에는 답글을 달 수 없어요.')
+        parentId = rootOf(parent)
+      }
       const c = {
         id: nextCommentId++,
         postId,
         authorId: userId,
+        parentId,
         body: body.body,
         createdAt: now(),
         updatedAt: now(),
@@ -436,9 +466,27 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     }
   }
 
+  if (commentReportMatch && method === 'post') {
+    if (!userId) return needLogin()
+    const c = comments.find((x) => x.id === Number(commentReportMatch[1]) && !x.deleted)
+    if (!c) return error(404, 'COMMENT_NOT_FOUND', '댓글을 찾을 수 없어요.')
+    if (!REPORT_REASONS.includes(body.reason))
+      return error(
+        400,
+        'INVALID_REPORT_REASON',
+        '신고 사유는 SPAM·ABUSE·SEXUAL·PRIVACY·OTHER 중 하나로 주세요.',
+      )
+    if (c.authorId === userId)
+      return error(403, 'CANNOT_REPORT_OWN_COMMENT', '내 댓글은 신고할 수 없어요.')
+    c.reports = c.reports ?? []
+    if (c.reports.includes(userId)) return error(409, 'ALREADY_REPORTED', '이미 신고한 댓글이에요.')
+    c.reports.push(userId)
+    return ok(201, { reported: true })
+  }
+
   if (commentMatch) {
     if (!userId) return needLogin()
-    const c = comments.find((x) => x.id === Number(commentMatch[1]))
+    const c = comments.find((x) => x.id === Number(commentMatch[1]) && !x.deleted)
     if (!c) return error(404, 'COMMENT_NOT_FOUND', '댓글을 찾을 수 없어요.')
     if (c.authorId !== userId) return notAuthor()
     if (method === 'patch') {
@@ -448,7 +496,15 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
       return ok(200, commentView(c, userId))
     }
     if (method === 'delete') {
+      // 서버와 같은 규칙: 답글이 달린 원댓글은 자리만 남기고, 삭제된 원댓글의 마지막 답글을 지우면 그 자리도 지운다
+      const hasReplies = (id) => comments.some((x) => x.parentId === id)
+      if (c.parentId == null && hasReplies(c.id)) {
+        c.deleted = true
+        return ok(204, null)
+      }
       comments.splice(comments.indexOf(c), 1)
+      const root = comments.find((x) => x.id === c.parentId)
+      if (root?.deleted && !hasReplies(root.id)) comments.splice(comments.indexOf(root), 1)
       return ok(204, null)
     }
   }

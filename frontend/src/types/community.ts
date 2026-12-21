@@ -60,6 +60,10 @@ export interface RawComment {
   anonymousPostAuthor?: boolean
   createdAt?: string | null
   updatedAt?: string | null
+  /** 답글이면 원댓글 id */
+  parentId?: number | null
+  /** 답글이 남아 자리만 남긴 삭제된 원댓글(본문·작성자 없음) */
+  deleted?: boolean
 }
 
 export interface PostItem {
@@ -106,6 +110,16 @@ export interface PostComment {
   anonymousPostAuthor: boolean
   createdAt: string | null
   updatedAt: string | null
+  /** 답글이면 원댓글 id, 원댓글이면 null(답글은 1단계) */
+  parentId: number | null
+  /** 답글이 남아 "삭제된 댓글입니다"로 자리만 남은 원댓글 */
+  deleted: boolean
+}
+
+/** 원댓글 하나와 그 답글들(화면 묶음). */
+export interface CommentThread {
+  root: PostComment
+  replies: PostComment[]
 }
 
 /** GET /posts 의 쿼리. 비어 있는 값은 보내지 않는다. */

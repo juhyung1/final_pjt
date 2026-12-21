@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentLock;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRow;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentWrite;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostLock;
@@ -49,7 +50,11 @@ public interface PostMapper {
 
 	Optional<CommentRow> findComment(long id);
 
-	Optional<Long> lockCommentAuthor(long id);
+	/** 댓글의 글·원댓글·작성자·삭제 여부(잠그지 않는 읽기). 글 행을 잠그기 전에 어느 글인지 알려고 쓴다. */
+	Optional<CommentLock> findCommentRef(long id);
+
+	/** 댓글 행 잠금 읽기. 잠금 순서는 users → post → comment. */
+	Optional<CommentLock> lockComment(long id);
 
 	void insertComment(CommentWrite comment);
 
@@ -57,7 +62,24 @@ public interface PostMapper {
 
 	void deleteComment(long id);
 
+	/** 답글이 남아 있는 원댓글을 지울 때: 행은 남기고 삭제 시각만 채운다. */
+	void softDeleteComment(long id);
+
+	long countReplies(long rootId);
+
+	/** 답글을 먼저 지운다(parent_id FK). 그다음 deleteCommentsByPost 가 원댓글을 지운다. */
+	void deleteRepliesByPost(long postId);
+
 	void deleteCommentsByPost(long postId);
+
+	int countCommentReport(@Param("commentId") long commentId, @Param("reporterId") long reporterId);
+
+	void insertCommentReport(@Param("commentId") long commentId, @Param("reporterId") long reporterId,
+			@Param("reason") String reason, @Param("memo") String memo);
+
+	void deleteCommentReports(long commentId);
+
+	void deleteCommentReportsByPost(long postId);
 
 	/** 조회수 +1. updated_at 은 그대로 둔다(수정 시각이 아니다). */
 	void incrementViewCount(long postId);
