@@ -14,12 +14,15 @@ import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisService;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.CreatedShare;
+import com.ssafy.jobslab.domain.share.dto.ShareDtos.ExtendedShare;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareItem;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareJobRole;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareListResponse;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareLock;
+import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareOwned;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareRequest;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareRow;
+import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareUrl;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareWrite;
 import com.ssafy.jobslab.domain.share.mapper.ShareMapper;
 import com.ssafy.jobslab.global.error.ApiException;
@@ -27,8 +30,9 @@ import com.ssafy.jobslab.global.error.ApiException;
 /**
  * JL15 멘토 읽기 전용 공유를 만들고 회수하고 다시 만드는 쪽 (WD-01, 회원 전용). 공개 조회는 SharedViewService.
  * <p>
- * 토큰 원문은 만들 때 한 번 응답에 실리고 서버에는 SHA-256 해시만 남는다(ShareTokens). 그래서 링크를 다시 복사할 수 없고,
- * 잃어버리면 renew 로 옛 링크를 회수하고 같은 설정으로 새 링크를 만든다(설계 결정 3번).
+ * 토큰 원문은 만들 때 응답에 실리고 조회용으로 SHA-256 해시가 남는다(ShareTokens). 암호화 키가 있으면(ShareTokenCipher) 토큰을
+ * AES-GCM 으로 암호화한 값(token_enc)도 남겨서 주인이 언제든 복사할 수 있고(url), 기간도 늘릴 수 있다(extend).
+ * 키가 없거나 예전에 만든 링크는 token_enc 가 NULL 이라 복사할 수 없다. 그때는 renew 로 옛 링크를 회수하고 같은 설정으로 새 링크를 만든다.
  * <p>
  * 잠금 순서는 모든 변경 요청이 같다: users 행(AnalysisInputLock, 팔로우·탈퇴와 같은 FOR UPDATE + ACTIVE 재확인)
  * → share_link 행. 탈퇴(WithdrawalService)도 users 를 먼저 잠그고 share_link 를 지우므로 거꾸로 잡는 곳이 없다.
@@ -45,11 +49,13 @@ public class ShareService {
 	private final ShareMapper mapper;
 	private final AnalysisInputLock userLock;
 	private final AnalysisService analyses;
+	private final ShareTokenCipher cipher;
 
-	public ShareService(ShareMapper mapper, AnalysisInputLock userLock, AnalysisService analyses) {
+	public ShareService(ShareMapper mapper, AnalysisInputLock userLock, AnalysisService analyses, ShareTokenCipher cipher) {
 		this.mapper = mapper;
 		this.userLock = userLock;
 		this.analyses = analyses;
+		this.cipher = cipher;
 	}
 
 	/**
@@ -95,6 +101,54 @@ public class ShareService {
 		mapper.revokeIfOpen(id, now());
 	}
 
+	/**
+	 * 내 공유의 기간을 늘린다. 같은 링크(같은 주소)가 이어진다. 새 만료 = max(지금, 현재 만료) + days, 단 지금부터 90일을 넘지 못한다.
+	 * 만료된 링크도 같은 주소로 다시 열린다(그때는 열린 5개 한도를 본다 409 SHARE_LIMIT). 회수된 링크는 409 SHARE_REVOKED,
+	 * 이미 90일 끝까지 늘렸으면 409 EXTEND_LIMIT, 남의 것·없는 것은 404 SHARE_NOT_FOUND, days 가 1·7·30 이 아니면 400 INVALID_EXPIRY.
+	 */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public ExtendedShare extend(long userId, long id, Integer days) {
+		int plus = requireExpiryDays(days);
+		userLock.lock(userId);
+		ShareOwned row = mapper.lockOwned(id, userId).orElseThrow(ShareService::shareNotFound);
+		if (row.revokedAt() != null) {
+			throw new ApiException(HttpStatus.CONFLICT, "SHARE_REVOKED", "회수한 링크는 연장할 수 없어요. '링크 다시 만들기'로 새 링크를 만들어 주세요.");
+		}
+		LocalDateTime now = now();
+		boolean wasOpen = row.expiresAt().isAfter(now);
+		if (!wasOpen) {
+			requireRoom(userId, now);
+		}
+		LocalDateTime base = wasOpen ? row.expiresAt() : now;
+		LocalDateTime cap = now.plusDays(ShareDtos.MAX_EXTEND_FROM_NOW_DAYS);
+		LocalDateTime next = base.plusDays(plus);
+		if (next.isAfter(cap)) {
+			next = cap;
+		}
+		// 한도에 닿았을 때 몇 초씩 늘어나는 것(지금이 흐르며 한도가 조금씩 밀린다)은 늘림으로 치지 않는다.
+		if (wasOpen && next.isBefore(row.expiresAt().plusMinutes(1))) {
+			throw new ApiException(HttpStatus.CONFLICT, "EXTEND_LIMIT",
+					"이미 최대(" + ShareDtos.MAX_EXTEND_FROM_NOW_DAYS + "일)까지 늘렸어요. 더 늘리려면 '링크 다시 만들기'를 써 주세요.");
+		}
+		mapper.extendIfNotRevoked(id, next);
+		return new ExtendedShare(id, ShareDtos.STATUS_OPEN, next);
+	}
+
+	/**
+	 * 복사용 주소: 열려 있는 내 링크의 /shared/토큰. 화면에 보이지 않고 클립보드로만 간다.
+	 * 남의 것·없는 것은 404 SHARE_NOT_FOUND, 회수·만료는 409 SHARE_NOT_OPEN, 예전 링크·키 없음·복호화 실패는 409 SHARE_NOT_COPYABLE.
+	 */
+	@Transactional(readOnly = true)
+	public ShareUrl url(long userId, long id) {
+		ShareOwned row = mapper.findOwned(id, userId).orElseThrow(ShareService::shareNotFound);
+		if (row.revokedAt() != null || !row.expiresAt().isAfter(now())) {
+			throw new ApiException(HttpStatus.CONFLICT, "SHARE_NOT_OPEN", "회수하거나 만료된 링크는 복사할 수 없어요.");
+		}
+		String token = cipher.decrypt(row.tokenEnc(), row.tokenHash()).orElseThrow(() -> new ApiException(HttpStatus.CONFLICT,
+				"SHARE_NOT_COPYABLE", "이 링크는 복사할 수 없어요. '링크 다시 만들기'로 새 링크를 만들어 주세요."));
+		return new ShareUrl(id, ShareDtos.SHARE_PATH_PREFIX + token);
+	}
+
 	/** 내 공유 목록. 토큰·분석 id 는 담지 않는다. openCount 는 쪽과 상관없이 열려 있는 공유 전체 수다(한도 검사와 같은 조건). */
 	@Transactional(readOnly = true)
 	public ShareListResponse list(long userId, int page, int size) {
@@ -109,7 +163,15 @@ public class ShareService {
 
 	// ---- 규칙 ----
 
-	/** 만료 일수: 비우면 7, 1·7·30 말고는 400 INVALID_EXPIRY. 최대 30일이고 연장은 없다. */
+	/** 연장 일수: 꼭 있어야 하고 1·7·30 말고는 400 INVALID_EXPIRY. */
+	static int requireExpiryDays(Integer requested) {
+		if (requested == null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_EXPIRY", "연장할 기간을 1일, 7일, 30일 중에서 골라 주세요.");
+		}
+		return expiryDays(requested);
+	}
+
+	/** 만료 일수: 비우면 7, 1·7·30 말고는 400 INVALID_EXPIRY. 만들 때 최대 30일이다(늘리기는 extend). */
 	static int expiryDays(Integer requested) {
 		if (requested == null) {
 			return ShareDtos.DEFAULT_EXPIRY_DAYS;
@@ -142,15 +204,21 @@ public class ShareService {
 			int days, LocalDateTime now) {
 		String token = ShareTokens.generate();
 		LocalDateTime expiresAt = now.plusDays(days);
+		String tokenHash = ShareTokens.hash(token);
 		ShareWrite write = new ShareWrite(userId, snapshotId, jobRoleId, includeExperiences, showNickname,
-				ShareTokens.hash(token), expiresAt, now);
+				tokenHash, cipher.encrypt(token, tokenHash), expiresAt, now);
 		mapper.insertShare(write);
 		return new CreatedShare(write.getId(), token, ShareDtos.SHARE_PATH_PREFIX + token, expiresAt);
 	}
 
-	private static ShareItem item(ShareRow r, LocalDateTime now) {
-		return new ShareItem(r.id(), new ShareJobRole(r.jobRoleId(), r.jobRoleName()), status(r, now), r.expiresAt(),
-				r.createdAt(), r.lastViewedAt(), r.viewCount(), r.includeExperiences(), r.showNickname());
+	private ShareItem item(ShareRow r, LocalDateTime now) {
+		String status = status(r, now);
+		// 열려 있는 링크만 복사할 수 있다(회수·만료는 url 이 409). 복호화되는 링크만 끝 4글자를 보인다.
+		String token = ShareDtos.STATUS_OPEN.equals(status) ? cipher.decrypt(r.tokenEnc(), r.tokenHash()).orElse(null) : null;
+		boolean copyable = token != null;
+		String masked = copyable ? ShareDtos.SHARE_PATH_PREFIX + ShareDtos.MASK + token.substring(token.length() - 4) : null;
+		return new ShareItem(r.id(), new ShareJobRole(r.jobRoleId(), r.jobRoleName()), status, r.expiresAt(),
+				r.createdAt(), r.lastViewedAt(), r.viewCount(), r.includeExperiences(), r.showNickname(), copyable, masked);
 	}
 
 	/** 회수가 만료보다 앞선다: 회수한 링크는 만료 뒤에도 REVOKED 로 보인다. */

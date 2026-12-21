@@ -54,7 +54,7 @@ class ShareLockOrderTest {
     final ShareMapper mapper = mock(ShareMapper.class);
     final AnalysisInputLock userLock = mock(AnalysisInputLock.class);
     final AnalysisService analyses = mock(AnalysisService.class);
-    final ShareService shares = new ShareService(mapper, userLock, analyses);
+    final ShareService shares = new ShareService(mapper, userLock, analyses, new com.ssafy.jobslab.domain.share.service.ShareTokenCipher(""));
     final SharedViewService views = new SharedViewService(mapper, analyses);
 
     AnalysisResponse analysis(String status) {

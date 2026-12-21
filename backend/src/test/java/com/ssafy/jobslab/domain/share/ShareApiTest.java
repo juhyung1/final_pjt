@@ -530,7 +530,7 @@ class ShareApiTest {
                 .containsExactly(id(expired), id(revoked), id(open));
         assertThat(JsonPath.<List<String>>read(text, "$.content[*].status")).containsExactly("EXPIRED", "REVOKED", "OPEN");
         assertThat(keysOf(text, "$.content[0]")).isEqualTo(new TreeSet<>(Set.of("id", "jobRole", "status", "expiresAt", "createdAt", "lastViewedAt",
-                "viewCount", "includeExperiences", "showNickname")));
+                "viewCount", "includeExperiences", "showNickname", "copyable", "maskedLink")));
         assertThat(keysOf(text, "$.content[0].jobRole")).isEqualTo(new TreeSet<>(Set.of("id", "name")));
         assertThat(JsonPath.<String>read(text, "$.content[2].jobRole.name")).isEqualTo("백엔드");
         assertThat(JsonPath.<Boolean>read(text, "$.content[2].includeExperiences")).isTrue();
@@ -703,6 +703,163 @@ class ShareApiTest {
         ownerSend(post("/api/shares/{id}/renew", id(first)), null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ANALYSIS_INVALIDATED"));
         assertThat(db.queryForObject("SELECT revoked_at FROM share_link WHERE id=?", Timestamp.class, id(first))).isNull();
         assertThat(count("SELECT COUNT(*) FROM share_link")).isEqualTo(1);
+    }
+
+    // ================= 복사·연장·가린 링크 (WT-07) =================
+
+    LocalDateTime expiresAtOf(long share) {
+        return db.queryForObject("SELECT expires_at FROM share_link WHERE id=?", Timestamp.class, share).toLocalDateTime();
+    }
+
+    void setExpiry(long share, LocalDateTime at) {
+        db.update("UPDATE share_link SET expires_at=? WHERE id=?", Timestamp.valueOf(at), share);
+    }
+
+    @Test void 암호화한_토큰이_저장되고_원문은_DB_어디에도_없다() throws Exception {
+        JsonNode created = create(false, false);
+        String enc = db.queryForObject("SELECT token_enc FROM share_link WHERE id=?", String.class, id(created));
+        assertThat(enc).startsWith("v1:").doesNotContain(token(created));
+        assertThat(db.queryForList("SELECT * FROM share_link").toString()).doesNotContain(token(created));
+        // 같은 설정으로 두 번 만들어도 암호문이 다르다(토큰마다 무작위 IV)
+        JsonNode second = create(false, false);
+        assertThat(db.queryForObject("SELECT token_enc FROM share_link WHERE id=?", String.class, id(second))).isNotEqualTo(enc);
+    }
+
+    @Test void 목록은_복사_가능_여부와_끝_4글자만_보이는_가린_링크를_준다() throws Exception {
+        JsonNode open = create(false, false);
+        JsonNode revoked = create(false, false);
+        JsonNode legacy = create(false, false);
+        ownerSend(delete("/api/shares/{id}", id(revoked)), null).andExpect(status().isNoContent());
+        db.update("UPDATE share_link SET token_enc=NULL WHERE id=?", id(legacy));
+
+        String text = read(OWNER_LOGIN, "/api/shares").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        // 최근 만든 순: legacy, revoked, open
+        assertThat(JsonPath.<List<Boolean>>read(text, "$.content[*].copyable")).containsExactly(false, false, true);
+        String tail = token(open).substring(39);
+        assertThat(JsonPath.<String>read(text, "$.content[2].maskedLink")).isEqualTo("/shared/••••••••" + tail);
+        assertThat(JsonPath.<Object>read(text, "$.content[0].maskedLink")).isNull();
+        assertThat(JsonPath.<Object>read(text, "$.content[1].maskedLink")).isNull();
+        assertThat(text).doesNotContain(token(open)).doesNotContain(token(open).substring(0, 39)).doesNotContain("v1:");
+    }
+
+    @Test void 복사용_주소는_주인에게_주소만_주고_캐시하지_않는다(CapturedOutput output) throws Exception {
+        JsonNode created = create(false, false);
+        String text = read(OWNER_LOGIN, "/api/shares/{id}/url", id(created)).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", "no-store"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(keysOf(text, "$")).isEqualTo(new TreeSet<>(Set.of("id", "sharePath")));
+        assertThat(JsonPath.<String>read(text, "$.sharePath")).isEqualTo("/shared/" + token(created));
+        // 복사한 주소로 멘토가 연다
+        open(token(created)).andExpect(status().isOk());
+        assertThat(output.getAll()).doesNotContain(token(created));
+    }
+
+    @Test void 복사용_주소는_비로그인_401_남의_것_404_회수와_만료_409다() throws Exception {
+        JsonNode created = create(false, false);
+        mvc.perform(get("/api/shares/{id}/url", id(created))).andExpect(status().isUnauthorized());
+        read("share-b", "/api/shares/{id}/url", id(created)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHARE_NOT_FOUND"));
+        read(OWNER_LOGIN, "/api/shares/{id}/url", 999999).andExpect(status().isNotFound());
+
+        JsonNode expired = create(false, false);
+        setExpiry(id(expired), LocalDateTime.now(SEOUL).minusMinutes(1));
+        read(OWNER_LOGIN, "/api/shares/{id}/url", id(expired)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHARE_NOT_OPEN"));
+        ownerSend(delete("/api/shares/{id}", id(created)), null).andExpect(status().isNoContent());
+        read(OWNER_LOGIN, "/api/shares/{id}/url", id(created)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHARE_NOT_OPEN"));
+    }
+
+    @Test void 예전_링크는_계속_열리고_연장되지만_복사는_409_SHARE_NOT_COPYABLE이다() throws Exception {
+        JsonNode created = create(false, false);
+        db.update("UPDATE share_link SET token_enc=NULL WHERE id=?", id(created));
+        open(token(created)).andExpect(status().isOk());
+        read(OWNER_LOGIN, "/api/shares/{id}/url", id(created)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHARE_NOT_COPYABLE"));
+        LocalDateTime before = expiresAtOf(id(created));
+        ownerSend(post("/api/shares/{id}/extend", id(created)), "{\"days\":1}").andExpect(status().isOk());
+        assertThat(expiresAtOf(id(created))).isEqualTo(before.plusDays(1));
+        open(token(created)).andExpect(status().isOk());
+    }
+
+    @Test void 고쳐지거나_다른_행에서_옮긴_암호문은_복사할_수_없다() throws Exception {
+        JsonNode first = create(false, false);
+        JsonNode second = create(false, false);
+        // 다른 행의 암호문을 옮겨 붙이면 token_hash 를 묶은 인증이 깨진다
+        String secondEnc = db.queryForObject("SELECT token_enc FROM share_link WHERE id=?", String.class, id(second));
+        db.update("UPDATE share_link SET token_enc=? WHERE id=?", secondEnc, id(first));
+        read(OWNER_LOGIN, "/api/shares/{id}/url", id(first)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHARE_NOT_COPYABLE"));
+        // 값을 고쳐도 마찬가지다
+        db.update("UPDATE share_link SET token_enc=? WHERE id=?", "v1:AAAA", id(second));
+        read(OWNER_LOGIN, "/api/shares/{id}/url", id(second)).andExpect(status().isConflict());
+        String list = read(OWNER_LOGIN, "/api/shares").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<List<Boolean>>read(list, "$.content[*].copyable")).containsExactly(false, false);
+    }
+
+    @Test void 다시_만든_링크도_복사할_수_있다() throws Exception {
+        JsonNode renewed = body(ownerSend(post("/api/shares/{id}/renew", id(create(false, false))), null).andExpect(status().isCreated()));
+        read(OWNER_LOGIN, "/api/shares/{id}/url", id(renewed)).andExpect(jsonPath("$.sharePath").value("/shared/" + token(renewed)));
+    }
+
+    @Test void 연장은_같은_링크의_만료를_늘리고_같은_주소가_계속_열린다() throws Exception {
+        JsonNode created = create(false, false);
+        LocalDateTime before = expiresAtOf(id(created));
+        ownerSend(post("/api/shares/{id}/extend", id(created)), "{\"days\":7}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id(created))).andExpect(jsonPath("$.status").value("OPEN")).andExpect(jsonPath("$.expiresAt").isString());
+        assertThat(expiresAtOf(id(created))).isEqualTo(before.plusDays(7));
+        open(token(created)).andExpect(status().isOk());
+        assertThat(count("SELECT COUNT(*) FROM share_link")).isEqualTo(1);
+    }
+
+    @Test void 만료된_링크도_연장하면_지금부터_같은_주소로_다시_열린다() throws Exception {
+        JsonNode created = create(false, false);
+        setExpiry(id(created), LocalDateTime.now(SEOUL).minusDays(3));
+        open(token(created)).andExpect(status().isGone());
+        LocalDateTime before = LocalDateTime.now(SEOUL);
+        ownerSend(post("/api/shares/{id}/extend", id(created)), "{\"days\":1}").andExpect(status().isOk());
+        assertThat(Duration.between(before, expiresAtOf(id(created))).toHours()).isBetween(23L, 24L);
+        open(token(created)).andExpect(status().isOk());
+        assertThat(JsonPath.<String>read(read(OWNER_LOGIN, "/api/shares").andReturn().getResponse().getContentAsString(), "$.content[0].status")).isEqualTo("OPEN");
+    }
+
+    @Test void 회수한_링크는_연장할_수_없다_409_SHARE_REVOKED() throws Exception {
+        JsonNode created = create(false, false);
+        ownerSend(delete("/api/shares/{id}", id(created)), null).andExpect(status().isNoContent());
+        LocalDateTime before = expiresAtOf(id(created));
+        ownerSend(post("/api/shares/{id}/extend", id(created)), "{\"days\":7}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHARE_REVOKED"));
+        assertThat(expiresAtOf(id(created))).isEqualTo(before);
+        open(token(created)).andExpect(status().isNotFound());
+    }
+
+    @Test void 연장은_지금부터_90일을_넘지_못하고_이미_최대면_409_EXTEND_LIMIT이다() throws Exception {
+        JsonNode created = createShare(OWNER_LOGIN, analysisId, 1, false, false, 30);
+        ownerSend(post("/api/shares/{id}/extend", id(created)), "{\"days\":30}").andExpect(status().isOk());
+        // 30 + 30 = 60일: 한 번 더 30일을 늘리면 90일 한도에 맞춰 잘린다
+        LocalDateTime before = LocalDateTime.now(SEOUL);
+        ownerSend(post("/api/shares/{id}/extend", id(created)), "{\"days\":30}").andExpect(status().isOk());
+        long days = Duration.between(before, expiresAtOf(id(created))).toHours() / 24;
+        assertThat(days).isBetween(89L, 90L);
+        ownerSend(post("/api/shares/{id}/extend", id(created)), "{\"days\":1}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXTEND_LIMIT"));
+    }
+
+    @Test void 연장_값이_틀리면_400이고_남의_링크는_404이며_비로그인은_401이고_CSRF가_없으면_403이다() throws Exception {
+        JsonNode created = create(false, false);
+        LocalDateTime before = expiresAtOf(id(created));
+        ownerSend(post("/api/shares/{id}/extend", id(created)), "{\"days\":5}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_EXPIRY"));
+        ownerSend(post("/api/shares/{id}/extend", id(created)), "{}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        send("share-b", post("/api/shares/{id}/extend", id(created)), "{\"days\":7}").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SHARE_NOT_FOUND"));
+        ownerSend(post("/api/shares/{id}/extend", 999999), "{\"days\":7}").andExpect(status().isNotFound());
+        mvc.perform(post("/api/shares/{id}/extend", id(created)).with(this::realCsrf).contentType(MediaType.APPLICATION_JSON).content("{\"days\":7}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/shares/{id}/extend", id(created)).with(user(OWNER_LOGIN)).contentType(MediaType.APPLICATION_JSON).content("{\"days\":7}"))
+                .andExpect(status().isForbidden());
+        assertThat(expiresAtOf(id(created))).isEqualTo(before);
+    }
+
+    @Test void 열린_5개가_있을_때_만료된_링크를_연장해_다시_열면_409_SHARE_LIMIT이다() throws Exception {
+        JsonNode expired = create(false, false);
+        setExpiry(id(expired), LocalDateTime.now(SEOUL).minusMinutes(1));
+        for (int i = 0; i < 5; i++) create(false, false);
+        ownerSend(post("/api/shares/{id}/extend", id(expired)), "{\"days\":7}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHARE_LIMIT"));
+        // 이미 열린 링크의 연장은 한도에 걸리지 않는다
+        long open = db.queryForObject("SELECT MIN(id) FROM share_link WHERE owner_id=? AND expires_at > ?", Long.class, a, Timestamp.valueOf(LocalDateTime.now(SEOUL)));
+        ownerSend(post("/api/shares/{id}/extend", open), "{\"days\":1}").andExpect(status().isOk());
     }
 
     // ---- 도우미 ----

@@ -15,6 +15,7 @@ import {
   LOST_LINK_GUIDE,
   MAX_OPEN_SHARES,
   RENEW_CONFIRM,
+  SHARE_MANAGE_INTRO,
   expiryLabel,
   shareErrorMessage,
 } from '@/api/shares'
@@ -29,7 +30,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
   <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
     <BasePageHeader
       title="공유 관리"
-      description="멘토에게 보낸 읽기 전용 링크를 확인하고 닫아요."
+      :description="SHARE_MANAGE_INTRO"
     />
 
     <p class="rounded-row bg-primary-50 px-4 py-3 text-sm text-primary-800" role="note">
@@ -73,7 +74,14 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
 
       <ul class="flex flex-col gap-3">
         <li v-for="item in page.items.value" :key="item.id">
-          <ShareItemCard :item="item" @revoke="page.askRevoke" @renew="page.askRenew" />
+          <ShareItemCard
+            :item="item"
+            :busy-id="page.busyId.value"
+            @copy="page.onCopy"
+            @extend="page.onExtend"
+            @revoke="page.askRevoke"
+            @renew="page.askRenew"
+          />
         </li>
       </ul>
 

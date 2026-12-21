@@ -2,14 +2,16 @@
 // 경로·응답은 API 명세 v1.3 2.14절과 백엔드 ShareController·SharedViewController 를 따른다. 규칙(문구·한도)은 shareRules.ts 에 있다.
 // 링크의 토큰 원문은 만들기·다시 만들기 응답에서 한 번만 받는다(서버에는 해시만 남는다). 화면 상태에만 두고 저장소·주소·로그에 남기지 않는다.
 import http from './http'
-import { buildShareRequest, normalizeShareList } from './shareRules'
+import { buildShareRequest, buildShareUrl, normalizeShareList } from './shareRules'
 import type {
   CreatedShare,
+  ExtendedShare,
   RawShareList,
   RawSharedAnalysis,
   ShareList,
   ShareListParams,
   ShareOptions,
+  ShareUrlResult,
   SharedAnalysis,
 } from '@/types/share'
 
@@ -53,6 +55,24 @@ export async function renewShare(
     expiresInDays === undefined ? undefined : { expiresInDays: Number(expiresInDays) },
   )
   return normalizeCreated(data)
+}
+
+/**
+ * POST /shares/{id}/extend {days} → 200 { id, status, expiresAt }. 같은 링크(같은 주소)의 만료를 늘린다. 만료된 링크도 다시 열린다.
+ * 400 INVALID_EXPIRY · 404 SHARE_NOT_FOUND · 409 SHARE_REVOKED·EXTEND_LIMIT·SHARE_LIMIT
+ */
+export async function extendShare(id: number, days: number | string): Promise<ExtendedShare> {
+  const { data } = await http.post<ExtendedShare>(`/shares/${id}/extend`, { days: Number(days) })
+  return { id: data.id, status: data.status, expiresAt: data.expiresAt ?? null }
+}
+
+/**
+ * GET /shares/{id}/url → 복사할 전체 주소(origin + /shared/토큰). 화면에 보이지 않고 클립보드로만 보낸다.
+ * 404 SHARE_NOT_FOUND · 409 SHARE_NOT_OPEN(회수·만료)·SHARE_NOT_COPYABLE(예전 링크)
+ */
+export async function getShareUrl(id: number, origin: string): Promise<string> {
+  const { data } = await http.get<ShareUrlResult>(`/shares/${id}/url`)
+  return buildShareUrl(data.sharePath, origin)
 }
 
 /**

@@ -180,12 +180,14 @@ test('목록: 최근 만든 순, 토큰·분석 id 없음, 상태 OPEN·EXPIRED�
     ['OPEN', 'REVOKED', 'EXPIRED'],
   )
   assert.deepEqual(Object.keys(list.data.content[0]).sort(), [
+    'copyable',
     'createdAt',
     'expiresAt',
     'id',
     'includeExperiences',
     'jobRole',
     'lastViewedAt',
+    'maskedLink',
     'showNickname',
     'status',
     'viewCount',

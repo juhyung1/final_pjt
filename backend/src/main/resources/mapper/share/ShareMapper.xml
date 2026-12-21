@@ -13,17 +13,31 @@
     FROM share_link WHERE id = #{id} AND owner_id = #{ownerId} FOR UPDATE
   </select>
 
+  <select id="lockOwned" flushCache="true" resultType="com.ssafy.jobslab.domain.share.dto.ShareDtos$ShareOwned">
+    SELECT id, token_hash, token_enc, expires_at, revoked_at
+    FROM share_link WHERE id = #{id} AND owner_id = #{ownerId} FOR UPDATE
+  </select>
+
+  <select id="findOwned" flushCache="true" resultType="com.ssafy.jobslab.domain.share.dto.ShareDtos$ShareOwned">
+    SELECT id, token_hash, token_enc, expires_at, revoked_at
+    FROM share_link WHERE id = #{id} AND owner_id = #{ownerId}
+  </select>
+
+  <update id="extendIfNotRevoked">
+    UPDATE share_link SET expires_at = #{expiresAt} WHERE id = #{id} AND revoked_at IS NULL
+  </update>
+
   <select id="countOpen" flushCache="true" resultType="int">
     SELECT COUNT(*) FROM share_link
     WHERE owner_id = #{ownerId} AND revoked_at IS NULL AND expires_at > #{now}
   </select>
 
-  <!-- 토큰 원문은 칸이 없다. 해시만 넣는다. 시각은 모두 앱(서울 시각)이 넣어 DB 시간대와 섞이지 않는다. -->
+  <!-- 토큰 원문은 칸이 없다. 해시와 암호화한 값(token_enc, 키가 없으면 NULL)만 넣는다. 시각은 모두 앱(서울 시각)이 넣어 DB 시간대와 섞이지 않는다. -->
   <insert id="insertShare" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
     INSERT INTO share_link
-      (owner_id, snapshot_id, job_role_id, include_experiences, show_nickname, token_hash, expires_at, created_at)
+      (owner_id, snapshot_id, job_role_id, include_experiences, show_nickname, token_hash, token_enc, expires_at, created_at)
     VALUES
-      (#{ownerId}, #{snapshotId}, #{jobRoleId}, #{includeExperiences}, #{showNickname}, #{tokenHash}, #{expiresAt}, #{createdAt})
+      (#{ownerId}, #{snapshotId}, #{jobRoleId}, #{includeExperiences}, #{showNickname}, #{tokenHash}, #{tokenEnc}, #{expiresAt}, #{createdAt})
   </insert>
 
   <update id="revokeIfOpen">
@@ -33,7 +47,7 @@
 
   <select id="findShares" flushCache="true" resultType="com.ssafy.jobslab.domain.share.dto.ShareDtos$ShareRow">
     SELECT s.id, s.job_role_id, jr.name, s.expires_at, s.revoked_at, s.created_at, s.last_viewed_at, s.view_count,
-           s.include_experiences, s.show_nickname
+           s.include_experiences, s.show_nickname, s.token_hash, s.token_enc
     FROM share_link s
     JOIN job_role jr ON jr.id = s.job_role_id
     WHERE s.owner_id = #{ownerId}
