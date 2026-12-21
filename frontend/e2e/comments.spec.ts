@@ -47,6 +47,9 @@ test('답글이 달린 내 댓글을 지우면 "삭제된 댓글입니다"로 �
 }) => {
   const card = commentCard(page)
   const newComment = card.getByRole('textbox', { name: '댓글 쓰기' })
+  const count = page.getByText(/^댓글 \d+$/).first()
+  await expect(card.getByRole('listitem').first()).toBeVisible()
+  const before = Number((await count.innerText()).replace(/\D/g, ''))
   await newComment.fill('e2e 원댓글')
   await newComment.press('Enter')
   const root = card.locator('div', { hasText: 'e2e 원댓글' }).last()
@@ -68,6 +71,7 @@ test('답글이 달린 내 댓글을 지우면 "삭제된 댓글입니다"로 �
   await expect(card.getByText('삭제된 댓글입니다.')).toBeVisible()
   await expect(card.getByText('e2e 원댓글')).toHaveCount(0)
   await expect(card.getByText('e2e 내 답글')).toBeVisible()
+  await expect(count).toHaveText(`댓글 ${before + 1}`) // 삭제된 자리는 세지 않는다
 
   // 마지막 답글을 지우면 삭제된 자리도 사라진다
   const replyRow = card.getByRole('listitem').filter({ hasText: 'e2e 내 답글' }).last()
@@ -75,4 +79,5 @@ test('답글이 달린 내 댓글을 지우면 "삭제된 댓글입니다"로 �
   await page.keyboard.press('Enter')
   await expect(card.getByText('삭제된 댓글입니다.')).toHaveCount(0)
   await expect(card.getByText('e2e 내 답글')).toHaveCount(0)
+  await expect(count).toHaveText(`댓글 ${before}`)
 })

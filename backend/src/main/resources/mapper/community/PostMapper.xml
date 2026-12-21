@@ -105,6 +105,10 @@
     SELECT COUNT(*) FROM comment WHERE post_id = #{postId}
   </select>
 
+  <select id="countVisibleComments" resultType="long">
+    SELECT COUNT(*) FROM comment WHERE post_id = #{postId} AND deleted_at IS NULL
+  </select>
+
   <select id="findComment" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$CommentRow">
     SELECT <include refid="commentColumns"/> FROM comment c JOIN users u ON u.id = c.author_id JOIN post p ON p.id = c.post_id WHERE c.id = #{id}
   </select>

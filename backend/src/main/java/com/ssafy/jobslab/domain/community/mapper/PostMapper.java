@@ -48,6 +48,9 @@ public interface PostMapper {
 
 	long countComments(long postId);
 
+	/** 삭제된 원댓글 자리를 뺀 댓글 수(글 목록의 댓글 수와 같은 기준). */
+	long countVisibleComments(long postId);
+
 	Optional<CommentRow> findComment(long id);
 
 	/** 댓글의 글·원댓글·작성자·삭제 여부(잠그지 않는 읽기). 글 행을 잠그기 전에 어느 글인지 알려고 쓴다. */

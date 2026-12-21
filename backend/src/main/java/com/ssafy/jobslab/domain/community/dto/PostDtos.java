@@ -1,6 +1,7 @@
 package com.ssafy.jobslab.domain.community.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 
 import jakarta.validation.constraints.NotBlank;
@@ -109,6 +110,10 @@ public final class PostDtos {
 	 */
 	public record CommentResponse(long id, long postId, Author author, String body, boolean mine,
 			LocalDateTime createdAt, LocalDateTime updatedAt, boolean anonymousPostAuthor, Long parentId, boolean deleted) {
+	}
+
+	/** 댓글 한 쪽. totalElements 는 삭제된 원댓글 자리까지 센 행 수(쪽 계산용), visibleElements 는 그 자리를 뺀 댓글 수(화면 표시용). */
+	public record CommentPage(List<CommentResponse> content, int page, int size, long totalElements, long visibleElements) {
 	}
 
 	/** post 한 행 + 직무 이름 + 작성자 + 댓글 수. SELECT 칸 순서를 PostMapper.xml 과 맞춘다. 목록은 body 가 null. */

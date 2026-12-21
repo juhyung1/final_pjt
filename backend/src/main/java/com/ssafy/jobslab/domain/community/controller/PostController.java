@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.jobslab.domain.community.dto.PostDtos.ActivityCounts;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentPage;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRequest;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentResponse;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostDetail;
@@ -124,14 +125,14 @@ public class PostController {
 		return ResponseEntity.noContent().build();
 	}
 
-	@Operation(summary = "댓글 목록 (공개)", description = "원댓글 오래된 순, 각 원댓글 바로 뒤에 답글. 삭제된 원댓글(deleted)도 자리로 온다. size 1~50(기본 50).")
+	@Operation(summary = "댓글 목록 (공개)", description = "원댓글 오래된 순, 각 원댓글 바로 뒤에 답글. 삭제된 원댓글(deleted)도 자리로 오고 totalElements 에 든다. 화면에 보일 댓글 수는 visibleElements. size 1~50(기본 50).")
 	@GetMapping("/api/posts/{id}/comments")
-	public PageResponse<CommentResponse> comments(Authentication auth, @PathVariable long id,
+	public CommentPage comments(Authentication auth, @PathVariable long id,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
 		return service.comments(viewer(auth), id, page, size);
 	}
 
-	@Operation(summary = "댓글·답글 작성", description = "parentId 를 주면 답글(1단계). 답글에 단 답글은 원댓글로 바꿔 저장한다. 삭제된 원댓글이면 409 COMMENT_DELETED.")
+	@Operation(summary = "댓글·답글 작성", description = "parentId 를 주면 답글(1단계). 답글에 단 답글은 원댓글로 바꿔 저장한다. 삭제된 원댓글이면 409 COMMENT_DELETED(그 아래 남은 답글에는 달 수 있다).")
 	@PostMapping("/api/posts/{id}/comments")
 	public ResponseEntity<CommentResponse> addComment(Authentication auth, @PathVariable long id,
 			@Valid @RequestBody CommentRequest request) {
