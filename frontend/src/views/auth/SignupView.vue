@@ -7,19 +7,19 @@ import { useSignup } from '@/features/account/composables/useSignup'
 import { cn } from '@/utils/cn'
 
 // S-02 회원가입. 1단계 계정 만들기, 가입 뒤 2단계 "내 상황"(선택). 규칙은 useSignup 이 맡는다.
-// 2단계 카드는 연한 바탕(surface-soft)이고 한 칸 더 넓다(Figma 568 / 560).
+// 첫 화면과 같은 바탕에 가운데 정렬(meta.layout 'auth', 상단 메뉴 없음). 2단계 카드는 연한 바탕(surface-soft)이다.
 const signup = useSignup()
 const { form, profile, registered } = signup
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="flex w-full max-w-142 flex-col gap-6">
     <BasePageHeader
       :eyebrow="registered ? '회원 · 2/2 단계' : '회원 · 1/2 단계'"
       title="회원가입"
       description="계정을 만들고, 원하면 내 상황까지 알려 주세요."
     />
-    <BaseCard :class="cn('w-full', registered ? 'max-w-142 bg-surface-soft' : 'max-w-140')">
+    <BaseCard :class="cn('w-full', registered && 'bg-surface-soft')">
       <!-- 1단계 → 2단계로 넘어갈 때 오른쪽에서 8px 밀려 들어온다(가입은 앞으로만 간다) -->
       <Transition name="slide-next" mode="out-in">
         <SignupProfileForm

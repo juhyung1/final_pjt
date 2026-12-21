@@ -3,6 +3,7 @@ package com.ssafy.jobslab.domain.auth;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface AccountMapper {
@@ -16,6 +17,14 @@ public interface AccountMapper {
 
 	@Insert("INSERT INTO users (login_id, password_hash, name, nickname, role, status) VALUES (#{loginId}, #{passwordHash}, #{name}, #{nickname}, 'USER', 'ACTIVE')")
 	void insert(String loginId, String passwordHash, String name, String nickname);
+
+	/** 온보딩(첫 둘러보기)을 봤는지. 본 시각이 있으면 true. */
+	@Select("SELECT onboarding_seen_at IS NOT NULL FROM users WHERE id = #{id}")
+	boolean onboardingSeen(long id);
+
+	/** 본 시각을 처음 한 번만 남긴다(이미 있으면 그대로 둔다). 여러 번 불러도 같은 결과(멱등). */
+	@Update("UPDATE users SET onboarding_seen_at = COALESCE(onboarding_seen_at, CURRENT_TIMESTAMP) WHERE id = #{id} AND status = 'ACTIVE'")
+	int markOnboardingSeen(long id);
 
 	record Account(long id, String loginId, String nickname, String role, String passwordHash, boolean active) {
 		AuthController.UserResponse user() {

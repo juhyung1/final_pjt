@@ -13,7 +13,7 @@ defineProps<Props>()
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="tight" class="min-w-0 flex-1 self-stretch">
+  <BaseCard radius="lg" gap="tight" class="min-w-0 flex-1 self-stretch" data-tour="home-schedule">
     <HomeCardHeader title="다가오는 일정" link-label="내 일정 →" :to="{ name: 'Schedules' }" />
     <ul v-if="rows.length" class="flex flex-col">
       <li v-for="row in rows" :key="row.key" class="flex items-center gap-3.5 py-1.5">

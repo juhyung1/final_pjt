@@ -35,16 +35,28 @@ test('lockedPageInfo: 이름별 문구, 모르는 이름은 공통 문구', () =
   assert.equal(lockedPageInfo(undefined).placeholder, 'list')
 })
 
-test('가드는 meta.auth 를 로그인으로 보내지 않고, AppLayout 이 잠금 화면을 끼운다', async () => {
+test('로그인 전용(12/21): 가드가 공개가 아닌 화면을 로그인으로 보내고, AppLayout 은 잠금 화면을 끼우지 않는다', async () => {
   const { readFileSync } = await import('node:fs')
   const router = readFileSync(new URL('../src/router/index.ts', import.meta.url), 'utf8')
-  assert.match(router, /if \(to\.meta\.admin && !auth\.isLoggedIn\)/)
-  assert.doesNotMatch(router, /to\.meta\.auth \|\| to\.meta\.admin/)
+  assert.match(router, /loginGateTarget\(to\.meta, auth\.isLoggedIn, to\.fullPath\)/)
   const layout = readFileSync(
     new URL('../src/components/layout/AppLayout.vue', import.meta.url),
     'utf8',
   )
-  assert.equal(layout.match(/<LockedPage v-if="isLocked"/g)?.length, 2)
+  assert.doesNotMatch(layout, /<LockedPage/)
+})
+
+test('공개 화면(meta.public)은 첫 화면·로그인·가입·약관·공유 링크·권한 없음·404 뿐이다', async () => {
+  const { readFileSync } = await import('node:fs')
+  const router = readFileSync(new URL('../src/router/index.ts', import.meta.url), 'utf8')
+  const publicNames = [...router.matchAll(/name: '(\w+)',[^}]*?meta: \{[^}]*public: true/gs)].map((m) => m[1])
+  assert.deepEqual(publicNames.sort(), ['Forbidden', 'Landing', 'Login', 'NotFound', 'SharedResult', 'Signup'])
+  // 하단 안내 글(약관 등)은 목록에서 만들어서 따로 확인한다
+  assert.match(router, /meta: \{ footerPage: page\.key, public: true \}/)
+  // 다른 라우트 파일에는 공개 화면이 없다
+  for (const f of ['communityRoutes', 'coverLetterRoutes', 'scheduleRoutes', 'githubRoutes']) {
+    assert.doesNotMatch(readFileSync(new URL(`../src/router/${f}.ts`, import.meta.url), 'utf8'), /public: true/, f)
+  }
 })
 
 test('회원 전용(meta.auth) 라우트 이름마다 잠금 문구가 있다', async () => {
