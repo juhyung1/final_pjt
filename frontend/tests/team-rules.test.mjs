@@ -25,7 +25,7 @@ import {
   validateFeedbackBody,
   validateInviteCode,
   teamShareHint,
-  TEAM_LEFT_NOTICE,
+  TEAM_LEFT_TOAST,
   validateTeamName,
 } from '../src/api/teamRules.ts'
 
@@ -90,6 +90,7 @@ test('서버가 내는 팀 오류 코드마다 화면 문구가 있다', () => {
     'OWN_EXPERIENCE',
     'NOT_AUTHOR',
     'NOT_OWNER',
+    'FEEDBACK_ADOPTED',
   ]
   for (const code of codes) assert.ok(TEAM_ERROR_MESSAGES[code], `${code} 문구가 없다`)
   assert.match(teamErrorMessage({ code: 'TEAM_FULL', message: 'server' }), /정원/)
@@ -123,16 +124,24 @@ test('내 작업에는 피드백을 쓰지 못하고 남의 작업에는 쓴다'
   assert.equal(canWriteFeedback(undefined), false)
 })
 
-test('지우기는 쓴 사람만, 채택은 기록 주인만 보인다', () => {
+test('고치기·지우기는 쓴 사람만, 채택된 피드백은 고치지 못하고, 채택은 기록 주인만 보인다', () => {
   assert.deepEqual(feedbackActions({ mine: true }, { isOwner: false }), {
+    canEdit: true,
+    canDelete: true,
+    canAdopt: false,
+  })
+  assert.deepEqual(feedbackActions({ mine: true, adopted: true }, { isOwner: false }), {
+    canEdit: false,
     canDelete: true,
     canAdopt: false,
   })
   assert.deepEqual(feedbackActions({ mine: false }, { isOwner: true }), {
+    canEdit: false,
     canDelete: false,
     canAdopt: true,
   })
   assert.deepEqual(feedbackActions({ mine: false }, { isOwner: false }), {
+    canEdit: false,
     canDelete: false,
     canAdopt: false,
   })
@@ -250,7 +259,7 @@ test('경험 상세 팀 공유 안내: 나 혼자면 팀원을 향해 말하지 
   assert.ok(!teamShareHint('스터디', 1, true).startsWith('스터디 팀원이'))
   assert.match(teamShareHint('스터디', 3, true), /^스터디 팀원이 이 기록의/)
   assert.equal(teamShareHint('스터디', 1, false), '공유를 켜면 팀원이 피드백을 남길 수 있어요.')
-  assert.match(TEAM_LEFT_NOTICE, /팀에서 나갔어요/)
+  assert.match(TEAM_LEFT_TOAST.title, /팀에서 나갔어요/)
 })
 
 test('알림이 가리키는 공유 줄이 받은 쪽에 없으면 다음 쪽을 이어서 받는다', () => {

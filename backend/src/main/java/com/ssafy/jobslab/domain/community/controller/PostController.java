@@ -1,6 +1,7 @@
 package com.ssafy.jobslab.domain.community.controller;
 
 import java.net.URI;
+import java.util.List;
 
 import jakarta.validation.Valid;
 
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ssafy.jobslab.domain.community.dto.PostDtos.ActivityCounts;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRequest;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentResponse;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostDetail;
@@ -58,11 +60,30 @@ public class PostController {
 		return service.list(viewer(auth), boardType, jobRoleId, noJobRole, keyword, page, size);
 	}
 
-	@Operation(summary = "게시글 작성", description = "jobRoleId 는 선택(없으면 직무 무관). experimentId 는 내 COMPLETED 실험만.")
+	@Operation(summary = "게시글 작성", description = "jobRoleId 는 선택(없으면 직무 무관). experimentId 는 내 COMPLETED 실험만. pinned(상단 고정)는 운영자만 true(아니면 403 PIN_ADMIN_ONLY).")
 	@PostMapping("/api/posts")
 	public ResponseEntity<PostDetail> create(Authentication auth, @Valid @RequestBody PostRequest request) {
-		PostDetail post = service.create(currentUser.requireId(auth), request);
+		PostDetail post = service.create(currentUser.requireId(auth), request, isAdmin(auth));
 		return ResponseEntity.created(URI.create("/api/posts/" + post.id())).body(post);
+	}
+
+	@Operation(summary = "인기글 (공개)", description = "커뮤니티 사이드바(12/21). 최근 7일 안에 쓴 공개 글 중 좋아요를 1개 이상 받은 글을 좋아요 많은 순(같으면 조회수·최신순)으로 3개까지. 목록과 같은 PostItem.")
+	@GetMapping("/api/posts/popular")
+	public List<PostItem> popular(Authentication auth) {
+		return service.popular(viewer(auth));
+	}
+
+	@Operation(summary = "내 활동 글 목록 (회원)", description = "커뮤니티 내 활동(12/21). type=WRITTEN(내가 쓴 글)·LIKED(좋아요한 글)·COMMENTED(댓글 단 글)·SCRAPPED(스크랩한 글). 모든 게시판, 최신 글순, size 1~50(기본 20). 남의 비공개 글은 빠진다.")
+	@GetMapping("/api/users/me/posts")
+	public PageResponse<PostItem> myPosts(Authentication auth, @RequestParam(required = false) String type,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+		return service.activity(currentUser.requireId(auth), type, page, size);
+	}
+
+	@Operation(summary = "내 활동 수 (회원)", description = "커뮤니티 사이드바(12/21). 내가 쓴 글·좋아요한 글·댓글 단 글(글 수)·스크랩한 글 수. 내 활동 글 목록과 같은 조건으로 센다.")
+	@GetMapping("/api/users/me/post-activity")
+	public ActivityCounts myActivity(Authentication auth) {
+		return service.activityCounts(currentUser.requireId(auth));
 	}
 
 	@Operation(summary = "게시글 상세 (공개)", description = "익명 글은 author 가 null. 탈퇴 회원은 id 없이 \"탈퇴한 사용자\". mine 은 내 글인지. 열 때마다 조회수가 +1 (작성자 본인이 열면 제외).")
@@ -90,10 +111,10 @@ public class PostController {
 		return ResponseEntity.status(201).body(service.report(currentUser.requireId(auth), id, request));
 	}
 
-	@Operation(summary = "게시글 수정 (작성자만)", description = "작성과 같은 칸을 모두 보낸다. 남의 글은 403 NOT_AUTHOR.")
+	@Operation(summary = "게시글 수정 (작성자만)", description = "작성과 같은 칸을 모두 보낸다. 남의 글은 403 NOT_AUTHOR. pinned 를 빼면 고정 상태를 그대로 둔다.")
 	@PatchMapping("/api/posts/{id}")
 	public PostDetail update(Authentication auth, @PathVariable long id, @Valid @RequestBody PostRequest request) {
-		return service.update(currentUser.requireId(auth), id, request);
+		return service.update(currentUser.requireId(auth), id, request, isAdmin(auth));
 	}
 
 	@Operation(summary = "게시글 삭제 (작성자만)", description = "댓글도 함께 지운다. 연결된 실험은 남는다.")
@@ -133,6 +154,11 @@ public class PostController {
 	}
 
 	/** 공개 조회에서 지금 보는 회원 id. 비로그인·세션이 무효면 null (401 을 내지 않는다, 화면설계서 공통 규칙). */
+	/** 운영자(ROLE_ADMIN)인지. 상단 고정만 이 값을 쓴다(ChallengeController.requireAdmin 과 같은 판단). */
+	private static boolean isAdmin(Authentication auth) {
+		return auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+	}
+
 	private Long viewer(Authentication auth) {
 		if (auth == null || auth instanceof AnonymousAuthenticationToken || !auth.isAuthenticated()) {
 			return null;

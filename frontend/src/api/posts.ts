@@ -7,6 +7,8 @@ import { WITHDRAWN_MEMBER_LABEL } from '../utils/withdrawnLabel'
 import type { PageResponse } from '@/types/api'
 import type { Option } from '@/types/common'
 import type {
+  ActivityCounts,
+  ActivityType,
   BoardType,
   CommentListParams,
   Post,
@@ -18,6 +20,7 @@ import type {
   PostItem,
   PostListParams,
   PostPayload,
+  RawActivityCounts,
   RawAuthor,
   RawComment,
   RawPost,
@@ -86,6 +89,7 @@ function normalizePostItem(item: RawPostItem): PostItem {
     likeCount: item.likeCount ?? 0,
     likedByMe: item.likedByMe === true,
     scrappedByMe: item.scrappedByMe === true,
+    pinned: item.pinned === true,
   }
 }
 
@@ -122,6 +126,35 @@ export async function listPosts(params: PostListParams): Promise<PageResponse<Po
   return { ...data, content: (data.content ?? []).map(normalizePostItem) }
 }
 
+/** GET /posts/popular — 커뮤니티 사이드바 인기글(12/21). 최근 7일 안에 쓴 글 중 좋아요 많은 순으로 3개까지(공개) */
+export async function listPopularPosts(): Promise<PostItem[]> {
+  const { data } = await http.get<RawPostItem[]>('/posts/popular')
+  return (Array.isArray(data) ? data : []).map(normalizePostItem)
+}
+
+/** GET /users/me/post-activity — 내 활동 수(12/21, 회원) */
+export async function getActivityCounts(): Promise<ActivityCounts> {
+  const { data } = await http.get<RawActivityCounts>('/users/me/post-activity')
+  return {
+    WRITTEN: data?.written ?? 0,
+    LIKED: data?.liked ?? 0,
+    COMMENTED: data?.commented ?? 0,
+    SCRAPPED: data?.scrapped ?? 0,
+  }
+}
+
+/** GET /users/me/posts?type=&page=&size= — 내 활동 글 목록(12/21, 회원). 모든 게시판, 최신 글순 */
+export async function listMyPosts(
+  type: ActivityType,
+  page: number,
+  size: number,
+): Promise<PageResponse<PostItem>> {
+  const { data } = await http.get<PageResponse<RawPostItem>>('/users/me/posts', {
+    params: { type, page, size },
+  })
+  return { ...data, content: (data.content ?? []).map(normalizePostItem) }
+}
+
 /** GET /posts/{id}. 남의 비공개 글·없는 글은 404 POST_NOT_FOUND */
 export async function getPost(id: number | string): Promise<Post> {
   const { data } = await http.get<RawPost>(`/posts/${id}`)
@@ -131,6 +164,7 @@ export async function getPost(id: number | string): Promise<Post> {
 /**
  * 작성·수정 본문. 수정(PATCH)도 작성과 같은 칸을 모두 보낸다.
  * 후기가 아닌 게시판에서는 직무를 보내지 않는다(실험은 후기에서만 연결한다).
+ * 상단 고정은 폼에 값이 있을 때만 보낸다. 값이 없는 옛 임시저장으로 고치면 서버가 고정 상태를 그대로 둔다.
  */
 export function toPostPayload(form: PostForm): PostPayload {
   const review = form.boardType === 'REVIEW'
@@ -141,6 +175,7 @@ export function toPostPayload(form: PostForm): PostPayload {
     title: form.title.trim(),
     body: form.body,
     anonymous: form.anonymous === true,
+    ...(typeof form.pinned === 'boolean' ? { pinned: form.pinned } : {}),
   }
 }
 

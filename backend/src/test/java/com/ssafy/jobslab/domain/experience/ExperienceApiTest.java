@@ -88,6 +88,22 @@ class ExperienceApiTest {
         // 목록 필터·정렬은 시작일(done_date) 기준 그대로
         mvc.perform(get("/api/experiences").param("from", "2026-11-02").param("to", "2026-11-02")).andExpect(jsonPath("$.totalElements").value(3));
     }
+    // 12/21 QA: 시작일·종료일은 2000-01-01 ~ 서울 기준 오늘만 받는다. 수정(PATCH)도 같은 검사를 거친다.
+    @Test void 날짜가_2000년_전이거나_오늘_이후면_400() throws Exception {
+        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
+        String tomorrow = today.plusDays(1).toString();
+        send(org.springframework.http.HttpMethod.POST, "/api/experiences", BODY.replace("2026-11-02", today.toString())).andExpect(status().isCreated());
+        send(org.springframework.http.HttpMethod.POST, "/api/experiences", BODY.replace("2026-11-02", "2000-01-01")).andExpect(status().isCreated());
+        send(org.springframework.http.HttpMethod.POST, "/api/experiences", BODY.replace("2026-11-02", tomorrow))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PERIOD"));
+        send(org.springframework.http.HttpMethod.POST, "/api/experiences", BODY.replace("2026-11-02", "1999-12-31"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PERIOD"));
+        send(org.springframework.http.HttpMethod.POST, "/api/experiences", BODY.replace("\"type\"", "\"endDate\":\"" + tomorrow + "\",\"type\""))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PERIOD"));
+        long id = create();
+        send(org.springframework.http.HttpMethod.PATCH, "/api/experiences/" + id, BODY.replace("2026-11-02", tomorrow))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PERIOD"));
+    }
     @Test void 새_경험_종류를_받고_모르는_종류는_400() throws Exception {
         for (String type : new String[] {"INTERN", "ACTIVITY", "CONTEST", "CERT", "PARTTIME", "OTHER"}) {
             send(org.springframework.http.HttpMethod.POST, "/api/experiences", BODY.replace("PROJECT", type)).andExpect(status().isCreated());

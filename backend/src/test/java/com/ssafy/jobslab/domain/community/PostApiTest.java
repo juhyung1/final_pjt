@@ -340,4 +340,35 @@ class PostApiTest {
         mvc.perform(get("/api/posts/{id}", id)).andExpect(status().isNotFound());
         mvc.perform(get("/api/posts/{id}/comments", id)).andExpect(status().isNotFound());
     }
+
+    // 12/21 QA: 운영자는 글을 상단에 고정한다. 고정 글은 같은 조건의 목록 맨 위에 오고, pinned 를 빼고 고치면 상태가 그대로다.
+    @Test void 운영자만_글을_상단에_고정하고_고정_글이_목록_맨_위에_온다() throws Exception {
+        db.update("INSERT INTO users (login_id,password_hash,name,nickname,role) VALUES ('post-admin','x','d','운영자','ADMIN')");
+        var admin = user("post-admin").roles("ADMIN");
+        String pinOn = postJson("FREE", null, null, "공지", "본문", false).replace("}", ",\"pinned\":true}");
+        String pinOff = postJson("FREE", null, null, "공지", "본문", false).replace("}", ",\"pinned\":false}");
+        String keep = postJson("FREE", null, null, "공지 고침", "본문", false);
+
+        mvc.perform(body(post("/api/posts"), pinOn)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PIN_ADMIN_ONLY"));
+        long mine = create(postJson("FREE", null, null, "내 글", "본문", false));
+        mvc.perform(body(patch("/api/posts/{id}", mine), pinOn)).andExpect(status().isForbidden());
+
+        String res = mvc.perform(body(post("/api/posts"), pinOn).with(admin)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.pinned").value(true)).andReturn().getResponse().getContentAsString();
+        long notice = json.readTree(res).get("id").asLong();
+        long newer = create(postJson("FREE", null, null, "새 글", "본문", false));
+        mvc.perform(get("/api/posts").param("boardType", "FREE"))
+                .andExpect(jsonPath("$.content[0].id").value(notice)).andExpect(jsonPath("$.content[0].pinned").value(true))
+                .andExpect(jsonPath("$.content[1].id").value(newer)).andExpect(jsonPath("$.content[1].pinned").value(false));
+        // 다른 게시판 목록에는 올라오지 않는다
+        mvc.perform(get("/api/posts").param("boardType", "REVIEW")).andExpect(jsonPath("$.totalElements").value(0));
+
+        mvc.perform(body(patch("/api/posts/{id}", notice), keep).with(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pinned").value(true));
+        mvc.perform(get("/api/posts/{id}", notice)).andExpect(jsonPath("$.pinned").value(true));
+        mvc.perform(body(patch("/api/posts/{id}", notice), pinOff).with(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pinned").value(false));
+        mvc.perform(get("/api/posts").param("boardType", "FREE")).andExpect(jsonPath("$.content[0].id").value(newer));
+    }
 }

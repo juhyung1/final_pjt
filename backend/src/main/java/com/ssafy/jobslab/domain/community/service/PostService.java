@@ -1,5 +1,9 @@
 package com.ssafy.jobslab.domain.community.service;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -7,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 import com.ssafy.jobslab.domain.community.dto.PostDtos;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.ActivityCounts;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.Author;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentResponse;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRow;
@@ -43,6 +48,12 @@ public class PostService {
 
 	public static final int MAX_PAGE_SIZE = 50;
 	public static final int MAX_KEYWORD = 50;
+	/** 커뮤니티 사이드바 인기글 (12/21 QA): 최근 며칠 안에 쓴 글에서, 몇 개까지. */
+	public static final int POPULAR_DAYS = 7;
+	public static final int POPULAR_LIMIT = 3;
+	/** 내 활동 종류 (12/21 QA): 내가 쓴 글·좋아요한 글·댓글 단 글·스크랩한 글. */
+	public static final List<String> ACTIVITY_TYPES = List.of("WRITTEN", "LIKED", "COMMENTED", "SCRAPPED");
+	private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
 	private final PostMapper mapper;
 	private final AnalysisInputLock userLock;
@@ -69,9 +80,39 @@ public class PostService {
 		String like = trimmed.isEmpty() ? null : escapeLike(trimmed);
 		var content = mapper.findPosts(boardType, jobRoleId, noJobRole, like, page * size, size, viewerId).stream()
 				.map(r -> new PostItem(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.title(), r.anonymous(),
-						author(r), r.commentCount(), r.createdAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe()))
+						author(r), r.commentCount(), r.createdAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(),
+						r.pinned()))
 				.toList();
 		return new PageResponse<>(content, page, size, mapper.countPosts(boardType, jobRoleId, noJobRole, like));
+	}
+
+	/**
+	 * 커뮤니티 사이드바 인기글 (12/21 QA). 최근 7일 안에 쓴 공개 글 중 좋아요를 1개 이상 받은 글을
+	 * 좋아요 많은 순(같으면 조회수·최신순)으로 3개까지. 좋아요가 없는 글은 넣지 않는다(빈 목록이면 화면이 안내를 보인다).
+	 * 7일은 서울 시각 기준이다(NotificationScheduler 와 같다). viewerId 는 비로그인이면 null.
+	 */
+	@Transactional(readOnly = true)
+	public List<PostItem> popular(Long viewerId) {
+		LocalDateTime since = LocalDateTime.now(SEOUL).minusDays(POPULAR_DAYS);
+		return mapper.findPopularPosts(since, POPULAR_LIMIT, viewerId).stream().map(PostService::item).toList();
+	}
+
+	/** 내 활동 글 목록 (12/21 QA). type 은 {@link #ACTIVITY_TYPES} 중 하나(빠지면 null, 같은 400), 최신 글순. */
+	@Transactional(readOnly = true)
+	public PageResponse<PostItem> activity(long userId, String type, int page, int size) {
+		checkPage(page, size);
+		if (type == null || !ACTIVITY_TYPES.contains(type)) { // List.of 는 contains(null) 에서 NPE
+			throw badRequest("INVALID_ACTIVITY_TYPE", "type 은 WRITTEN·LIKED·COMMENTED·SCRAPPED 중 하나로 주세요.");
+		}
+		var content = mapper.findActivityPosts(userId, type, page * size, size).stream().map(PostService::item).toList();
+		return new PageResponse<>(content, page, size, mapper.countActivityPosts(userId, type));
+	}
+
+	/** 내 활동 수 (12/21 QA). 목록과 같은 조건으로 센다. */
+	@Transactional(readOnly = true)
+	public ActivityCounts activityCounts(long userId) {
+		return new ActivityCounts(mapper.countActivityPosts(userId, "WRITTEN"), mapper.countActivityPosts(userId, "LIKED"),
+				mapper.countActivityPosts(userId, "COMMENTED"), mapper.countActivityPosts(userId, "SCRAPPED"));
 	}
 
 	/** viewerId 는 비로그인이면 null. */
@@ -80,7 +121,7 @@ public class PostService {
 		PostRow r = visibleRow(viewerId, id);
 		return new PostDetail(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.experimentId(), r.title(),
 				r.body(), r.anonymous(), author(r), viewerId != null && viewerId == r.authorId(), r.commentCount(),
-				r.createdAt(), r.updatedAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe());
+				r.createdAt(), r.updatedAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(), r.pinned());
 	}
 
 	/**
@@ -144,16 +185,27 @@ public class PostService {
 	}
 
 	public PostDetail create(long userId, PostRequest request) {
+		return create(userId, request, false);
+	}
+
+	/** admin 은 요청한 사람이 운영자(ROLE_ADMIN)인지. 운영자만 pinned=true(상단 고정)를 보낼 수 있다. */
+	public PostDetail create(long userId, PostRequest request, boolean admin) {
+		checkPin(request, admin);
 		PostWrite write = validate(userId, request);
 		mapper.insertPost(write);
 		return get(userId, write.getId());
 	}
 
 	public PostDetail update(long userId, long id, PostRequest request) {
+		return update(userId, id, request, false);
+	}
+
+	public PostDetail update(long userId, long id, PostRequest request, boolean admin) {
 		if (request.experimentId() != null) {
 			userLock.lock(userId); // 잠금 순서(users → post)를 지키려고 글보다 먼저 잡는다
 		}
 		lockOwnPost(userId, id); // 남의 글이면 입력 검사보다 먼저 403
+		checkPin(request, admin);
 		PostWrite write = validate(userId, request);
 		write.setId(id);
 		mapper.updatePost(write);
@@ -230,7 +282,15 @@ public class PostService {
 		return new PostWrite(userId, request.boardType(), request.jobRoleId(), request.experimentId(),
 				request.title().strip(), request.body(),
 				// 팀 모집 글은 연락·합류가 목적이라 익명을 받지 않는다(true 로 와도 false 로 저장).
-				!"TEAM_RECRUIT".equals(request.boardType()) && Boolean.TRUE.equals(request.anonymous()));
+				!"TEAM_RECRUIT".equals(request.boardType()) && Boolean.TRUE.equals(request.anonymous()),
+				request.pinned());
+	}
+
+	/** 상단 고정(12/21)은 운영자만 켠다. 일반 회원이 false·null 을 보내는 것은 그대로 받는다(고정된 글이 없으니 바뀌는 것이 없다). */
+	private static void checkPin(PostRequest request, boolean admin) {
+		if (Boolean.TRUE.equals(request.pinned()) && !admin) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "PIN_ADMIN_ONLY", "상단 고정은 운영자만 할 수 있어요.");
+		}
 	}
 
 	private void lockOwnPost(long userId, long id) {
@@ -258,6 +318,12 @@ public class PostService {
 			throw postNotFound();
 		}
 		return r;
+	}
+
+	/** 목록 한 줄 (인기글·내 활동). 게시판 목록(list)과 같은 모양이다. */
+	private static PostItem item(PostRow r) {
+		return new PostItem(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.title(), r.anonymous(), author(r),
+				r.commentCount(), r.createdAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(), r.pinned());
 	}
 
 	private static Author author(PostRow r) {

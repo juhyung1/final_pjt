@@ -1,5 +1,6 @@
 package com.ssafy.jobslab.domain.community.mapper;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -82,5 +83,15 @@ public interface PostMapper {
 	void deleteScrapsByPost(long postId);
 
 	void deleteReportsByPost(long postId);
+
+	/** 인기글 (12/21 QA): since 이후에 쓴 공개 글 중 좋아요를 1개 이상 받은 글을 좋아요 많은 순(같으면 조회수·최신순)으로 limit 개. */
+	List<PostRow> findPopularPosts(@Param("since") LocalDateTime since, @Param("limit") int limit,
+			@Param("viewerId") Long viewerId);
+
+	/** 내 활동 (12/21 QA). type 은 WRITTEN·LIKED·COMMENTED·SCRAPPED. viewerId 는 나(likedByMe·scrappedByMe 도 나 기준). 최신 글순. */
+	List<PostRow> findActivityPosts(@Param("viewerId") long viewerId, @Param("type") String type,
+			@Param("offset") int offset, @Param("limit") int limit);
+
+	long countActivityPosts(@Param("viewerId") long viewerId, @Param("type") String type);
 
 }

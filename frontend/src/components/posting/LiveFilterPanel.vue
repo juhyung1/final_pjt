@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { LIVE_KEYWORDS } from '@/api/postings'
+import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
+import BaseTextButton from '@/components/common/BaseTextButton.vue'
+import type { LiveFilterOption } from '@/features/posting/liveFilter'
+import FilterCheckbox from './FilterCheckbox.vue'
+
+// S-19 실시간 공공기관 탭의 왼쪽 필터 카드(12/21 QA: 등록 공고 필터 카드와 같은 틀, 너비 300·간격 18).
+// 추천 키워드 · 고용 형태 · 지역. 고용 형태·지역 값은 받은 공고에서 모은 것이고(공고 수 표시), 조건은 주소 쿼리가 진짜 값이다.
+interface Props {
+  activeKeyword: string
+  hireTypes: string[]
+  regions: string[]
+  hireOptions: LiveFilterOption[]
+  regionOptions: LiveFilterOption[]
+}
+
+defineProps<Props>()
+defineEmits<{
+  (e: 'pick', word: string): void
+  (e: 'toggle', key: 'hire' | 'region', value: string, on: boolean): void
+  (e: 'reset'): void
+}>()
+</script>
+
+<template>
+  <BaseCard
+    as="form"
+    gap="loose"
+    class="w-full shrink-0 self-start lg:w-75"
+    aria-label="실시간 공고 필터"
+    @submit.prevent
+  >
+    <div class="flex items-center gap-3">
+      <h2 class="mr-auto font-heading text-title-sm text-ink">필터</h2>
+      <BaseTextButton @click="$emit('reset')">필터 초기화</BaseTextButton>
+    </div>
+
+    <fieldset class="flex min-w-0 flex-col gap-2 border-0 p-0">
+      <legend class="mb-2 text-sm font-semibold text-text">추천 키워드</legend>
+      <div class="flex flex-wrap gap-1.5">
+        <BaseButton
+          v-for="word in LIVE_KEYWORDS"
+          :key="word"
+          size="sm"
+          :variant="activeKeyword === word ? 'primary' : 'secondary'"
+          :aria-pressed="activeKeyword === word"
+          @click="$emit('pick', word)"
+        >
+          {{ word }}
+        </BaseButton>
+      </div>
+    </fieldset>
+
+    <fieldset v-if="hireOptions.length" class="flex min-w-0 flex-col gap-2 border-0 p-0">
+      <legend class="mb-2 text-sm font-semibold text-text">고용 형태</legend>
+      <FilterCheckbox
+        v-for="option in hireOptions"
+        :key="option.value"
+        :label="`${option.value} (${option.count})`"
+        :model-value="hireTypes.includes(option.value)"
+        @update:model-value="$emit('toggle', 'hire', option.value, $event)"
+      />
+    </fieldset>
+
+    <fieldset v-if="regionOptions.length" class="flex min-w-0 flex-col gap-2 border-0 p-0">
+      <legend class="mb-2 text-sm font-semibold text-text">지역</legend>
+      <FilterCheckbox
+        v-for="option in regionOptions"
+        :key="option.value"
+        :label="`${option.value} (${option.count})`"
+        :model-value="regions.includes(option.value)"
+        @update:model-value="$emit('toggle', 'region', option.value, $event)"
+      />
+    </fieldset>
+
+    <p class="text-xs text-text-muted">
+      공공기관 채용정보(NCS 정보통신 분야)를 마감 임박순으로 보여 줘요. 카드를 누르면 원문이 새
+      탭에서 열려요.
+    </p>
+  </BaseCard>
+</template>

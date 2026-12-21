@@ -6,18 +6,18 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCollapse from '@/components/common/BaseCollapse.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
-import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import CompetencyTagList from '@/components/record/CompetencyTagList.vue'
 import ExperienceTypeBadge from '@/components/record/ExperienceTypeBadge.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useSharedFeedback } from '@/features/team/composables/useSharedFeedback'
 import type { TeamShare } from '@/types/team'
-import FeedbackList from './FeedbackList.vue'
+import FeedbackForm from './FeedbackForm.vue'
+import SharedFeedbackList from './SharedFeedbackList.vue'
 
 // S-30 공유된 작업 한 줄. 펼치면 피드백 목록과 입력이 보인다(펼치기는 버튼이라 Tab·Enter 로 연다).
 // 팀원에게는 한 일·날짜·종류·역량 태그만 보인다. 체크인·결과물 링크는 서버가 보내지 않는다.
 // 내 작업에는 피드백을 쓸 수 없다(서버 403 OWN_EXPERIENCE). 대신 안내를 보이고 채택은 S-08 에서 한다.
-// 상태와 요청은 useSharedFeedback 이 맡는다.
+// 상태와 요청은 useSharedFeedback 이 맡는다. 내 피드백 고치기(12/21 QA)는 SharedFeedbackList 가 맡는다.
 interface Props {
   share: TeamShare
 }
@@ -96,26 +96,24 @@ watch(() => route.hash, revealIfTargeted)
           <p v-if="f.items.value.length === 0" class="text-sm text-ink-muted">
             아직 피드백이 없어요.
           </p>
-          <FeedbackList v-else :items="f.items.value" @delete="f.askRemove" />
+          <SharedFeedbackList
+            v-else
+            :items="f.items.value"
+            @delete="f.askRemove"
+            @updated="f.replaceItem"
+            @stale="f.load"
+          />
 
-          <form
+          <FeedbackForm
             v-if="f.writable.value"
-            class="flex flex-col items-start gap-2 *:first:self-stretch"
-            novalidate
-            @submit.prevent="f.onSubmit"
-          >
-            <BaseTextarea
-              v-model="draft"
-              label="피드백 남기기"
-              rows="3"
-              :maxlength="f.FEEDBACK_MAX"
-              :hint="`${draft.length} / ${f.FEEDBACK_MAX}`"
-              :error="f.draftError.value"
-            />
-            <BaseButton type="submit" size="sm" :loading="f.saving.value" loading-text="등록 중…"
-              >등록</BaseButton
-            >
-          </form>
+            v-model="draft"
+            label="피드백 남기기"
+            submit-label="등록"
+            loading-text="등록 중…"
+            :error="f.draftError.value"
+            :saving="f.saving.value"
+            @submit="f.onSubmit"
+          />
           <p v-else class="text-sm text-ink-muted">
             내 작업이에요. 피드백은 팀원이 남기고, 채택은
             <RouterLink

@@ -36,6 +36,7 @@ export type IconName =
   | 'monitor'
   | 'arrow-up'
   | 'lock'
+  | 'chevron-down'
 
 const p = (d: string): IconShape => ({ kind: 'path', d })
 
@@ -199,6 +200,12 @@ export const ICONS: Record<IconName, IconDef> = {
     size: 20,
     strokeWidth: 1.75,
     shapes: [p('M10 16V4'), p('M4.5 9.5L10 4L15.5 9.5')],
+  },
+  // 상단바 하위 메뉴 펼침 표시(12/21). Figma 컴포넌트 세트에 펼침 아이콘이 없어 arrow-up 과 같은 선 굵기로 그렸다.
+  'chevron-down': {
+    size: 16,
+    strokeWidth: 1.75,
+    shapes: [p('M4 6L8 10L12 6')],
   },
   lock: {
     size: 24,

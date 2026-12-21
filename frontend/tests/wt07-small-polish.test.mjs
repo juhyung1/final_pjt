@@ -9,17 +9,29 @@ test('상단 메뉴의 직무 비교는 직무를 고르는 /jobs 로 간다(파
   const m = MENUS.find((x) => x.label === '직무 비교')
   assert.equal(m.to, '/jobs')
   assert.deepEqual(m.match, ['/jobs/compare'])
-  assert.equal(isMenuActive(m, '/jobs'), false)
 })
 
-test('직무 비교 화면에서는 직무 비교만 강조되고 직무 분석은 그대로 /jobs 아래에서 강조된다', () => {
+// 12/21 QA: 직무 비교 메뉴를 누르면 도착하는 /jobs 에서 직무 분석이 강조됐다. 목록 자체는 직무 비교로 옮긴다.
+test('직무 비교 메뉴를 눌러 도착한 직무 목록(/jobs)에서는 직무 비교만 강조된다', () => {
+  const compare = MENUS.find((x) => x.label === '직무 비교')
+  const analysis = MENUS.find((x) => x.label === '직무 분석')
+  for (const path of ['/jobs', '/jobs/']) {
+    assert.equal(isMenuActive(compare, path), true, path)
+    assert.equal(isMenuActive(analysis, path), false, path)
+  }
+  const active = MENUS.filter((m) => isMenuActive(m, '/jobs')).map((m) => m.label)
+  assert.deepEqual(active, ['직무 비교'])
+})
+
+test('직무 비교 화면에서는 직무 비교만 강조되고 직무 상세·격차는 직무 분석으로 남는다', () => {
   const compare = MENUS.find((x) => x.label === '직무 비교')
   const analysis = MENUS.find((x) => x.label === '직무 분석')
   assert.equal(isMenuActive(compare, '/jobs/compare'), true)
   assert.equal(isMenuActive(analysis, '/jobs/compare'), false)
-  assert.equal(isMenuActive(analysis, '/jobs/3'), true)
-  assert.equal(isMenuActive(analysis, '/analysis'), true)
-  assert.equal(isMenuActive(compare, '/analysis'), false)
+  for (const path of ['/jobs/3', '/jobs/3/gap', '/analysis', '/cards']) {
+    assert.equal(isMenuActive(analysis, path), true, path)
+    assert.equal(isMenuActive(compare, path), false, path)
+  }
 })
 
 test('체크인 모달 문항 이름은 몰입도·흥미도다', () => {

@@ -38,6 +38,8 @@ export interface RawPostItem {
   likeCount?: number | null
   likedByMe?: boolean
   scrappedByMe?: boolean
+  /** 운영자가 상단에 고정한 글(12/21). 옛 응답에는 없다. */
+  pinned?: boolean
 }
 
 /** 서버 PostDtos.PostDetail(글 상세). 목록 한 줄에 본문·실험·내 글 여부·수정 시각이 더해진다. */
@@ -74,6 +76,8 @@ export interface PostItem {
   likeCount: number
   likedByMe: boolean
   scrappedByMe: boolean
+  /** 운영자가 상단에 고정한 글. 목록 맨 위에 "고정" 칩과 함께 보인다. */
+  pinned: boolean
 }
 
 /** 글 신고 사유 코드. 서버 PostDtos.REPORT_REASONS 와 같다. */
@@ -129,6 +133,8 @@ export interface PostForm {
   title: string
   body: string
   anonymous: boolean
+  /** 상단 고정(운영자만 보이는 칸). 옛 임시저장에는 없을 수 있다. */
+  pinned?: boolean
 }
 
 /** 서버 PostDtos.PostRequest. */
@@ -139,6 +145,8 @@ export interface PostPayload {
   title: string
   body: string
   anonymous: boolean
+  /** 빼면 서버가 고정 상태를 그대로 둔다. true 는 운영자만(아니면 403 PIN_ADMIN_ONLY). */
+  pinned?: boolean
 }
 
 /** 입력칸 이름. 검증·서버 오류를 해당 칸 아래에 보이게 하는 열쇠다. */
@@ -155,3 +163,17 @@ export interface RetroPart {
   label: string
   defaultOn: boolean
 }
+
+/** 커뮤니티 내 활동 종류 (12/21 QA). 서버 PostService.ACTIVITY_TYPES 와 같다. */
+export type ActivityType = 'WRITTEN' | 'LIKED' | 'COMMENTED' | 'SCRAPPED'
+
+/** 서버 PostDtos.ActivityCounts (GET /users/me/post-activity). */
+export interface RawActivityCounts {
+  written?: number | null
+  liked?: number | null
+  commented?: number | null
+  scrapped?: number | null
+}
+
+/** 내 활동 종류별 글 수. 댓글 단 글은 글 수(한 글에 댓글이 여러 개여도 1)다. */
+export type ActivityCounts = Record<ActivityType, number>

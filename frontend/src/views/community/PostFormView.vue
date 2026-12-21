@@ -55,6 +55,7 @@ const { importPicks } = retro
           :is-review="post.isReview.value"
           :is-saving="saving"
           :roles="post.roles.value"
+          :can-pin="post.canPin.value"
           :errors="errors"
           @blur="post.onBlur"
         />
