@@ -32,9 +32,6 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
       :alt="`${challenge.title} 챌린지 이미지`"
     />
     <div class="flex min-w-0 flex-1 flex-col gap-2">
-      <p class="text-xs font-semibold text-primary-600">
-        챌린지 · {{ challenge.jobRoleName || '전체' }}
-      </p>
       <h1 class="font-heading text-display wrap-anywhere text-ink">{{ challenge.title }}</h1>
       <p v-if="challenge.description" class="text-body-md text-prose whitespace-pre-line text-ink-soft">
         {{ challenge.description }}

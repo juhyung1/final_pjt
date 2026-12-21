@@ -28,7 +28,6 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
 <template>
   <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
     <BasePageHeader
-      eyebrow="마이 · 공유"
       title="공유 관리"
       description="멘토에게 보낸 읽기 전용 링크를 확인하고 닫아요."
     />

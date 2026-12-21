@@ -1,4 +1,8 @@
+import csv
+import re
 import unittest
+from pathlib import Path
+
 from evaluation import CallBudget, build_input, evaluate, load_data, run_batch, run_prompts
 
 
@@ -96,6 +100,120 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(budget.used, 1)
         self.assertIn('stopped after error', stop)
+
+
+class PostingCaseSetTests(unittest.TestCase):
+    """2단계(공고 질문) 문항. TUNE 공고로만 만들고 서버가 만드는 근거 글과 같은 모양인지 본다."""
+
+    SEED = Path(__file__).resolve().parent.parent.parent / 'data' / 'seed' / 'postings_v1' / 'job_posting.csv'
+    JAVA = Path(__file__).resolve().parent.parent.parent / 'backend' / 'src' / 'main' / 'java' / 'com' / 'ssafy' / 'jobslab' / 'domain' / 'ai' / 'service' / 'AssistantPrompt.java'
+    ID_PATTERN = re.compile(r'GUIDE-[A-Z]+|COUNT-SKILL-\d+(-ROLE-\d+)?|COUNT-COMPANY|COUNT-ROLE-\d+|REQ-\d+|POST-\d+|ROLE-\d+')
+
+    def setUp(self):
+        self.cases, self.sources = load_data('posting')
+        self.by_id = {s['id']: s for s in self.sources}
+
+    def test_default_set_is_unchanged(self):
+        cases, sources = load_data()
+        self.assertEqual((len(cases), len(sources)), (30, 8))
+        self.assertEqual(load_data(None)[0], cases)
+
+    def test_invalid_case_set_name_is_rejected(self):
+        for name in ('../cases', 'Posting', 'a/b', '', 'x.y'):
+            with self.assertRaises(ValueError):
+                load_data(name)
+
+    def test_integrity(self):
+        self.assertGreaterEqual(len(self.cases), 10)
+        self.assertEqual(len({c['id'] for c in self.cases}), len(self.cases))
+        self.assertEqual(len(self.by_id), len(self.sources))
+        for c in self.cases:
+            self.assertEqual(c['split'], 'posting')
+            self.assertLessEqual(set(c['source_ids']), set(self.by_id))
+            self.assertLessEqual(set(c['expected_evidence_any']), set(c['source_ids']))
+            self.assertLessEqual(len(c['question']), 500)
+            self.assertIn(c['expected_status'], {'ANSWERED', 'OUT_OF_SCOPE', 'INSUFFICIENT_EVIDENCE'})
+            self.assertEqual(c['expected_status'] == 'ANSWERED', bool(c['expected_evidence_any']))
+
+    def test_sources_have_the_server_shape(self):
+        for s in self.sources:
+            self.assertEqual(set(s), {'id', 'label', 'text', 'to'})
+            self.assertRegex(s['id'], self.ID_PATTERN)
+            self.assertTrue(s['text'].strip())
+            self.assertLessEqual(len(s['text']), 300)
+            self.assertTrue(s['to'].startswith('/'))
+
+    def test_input_has_no_answer_labels(self):
+        sent = build_input(self.cases[0], self.sources)
+        self.assertEqual(set(sent), {'question', 'sources'})
+        self.assertNotIn('tune_posting_ids', str(sent))
+
+    def test_count_sources_state_the_date_and_consistent_numbers(self):
+        counts = [s for s in self.sources if s['id'].startswith('COUNT-')]
+        self.assertTrue(counts)
+        for s in counts:
+            self.assertTrue(s['text'].startswith('2026년 12월 21일 기준'), s['id'])
+            m = re.search(r'공고는 (\d+)건이다\(필수 (\d+)건, 우대 (\d+)건, 기타 (\d+)건\)', s['text'])
+            if m:
+                total, a, b, c = map(int, m.groups())
+                self.assertEqual(total, a + b + c, s['id'])
+                self.assertGreater(total, 0)
+
+    def test_expired_posting_is_not_counted(self):
+        # 공고 3(마감 2026-12-06)의 요구만 가진 기술은 0건, Datadog 은 3건(마감 공고의 필수 1건을 뺀 값)
+        zero = next(c for c in self.cases if c['category'] == 'skill_zero_expired')
+        self.assertIn('0건이다.', self.by_id[zero['expected_evidence_any'][0]]['text'])
+        datadog = next(c for c in self.cases if c['category'] == 'expired_not_counted')
+        self.assertIn('Datadog인 공고는 3건이다(필수 0건, 우대 1건, 기타 2건)', self.by_id[datadog['expected_evidence_any'][0]]['text'])
+        self.assertIn(3, datadog['tune_posting_ids'])
+
+    def test_posting_numbers_are_checked_against_the_count_source(self):
+        case = next(c for c in self.cases if c['category'] == 'expired_not_counted')
+        evidence = case['expected_evidence_any']
+        good = {'status': 'ANSWERED', 'claims': [{'text': '2026-12-21 기준 Datadog을 요구하는 공고는 3건이에요.', 'evidenceIds': evidence}]}
+        self.assertTrue(evaluate(case, good, self.sources)['passed'])
+        stale = {'status': 'ANSWERED', 'claims': [{'text': 'Datadog을 요구하는 공고는 4건이에요.', 'evidenceIds': evidence}]}
+        self.assertIn('unsupported_number', evaluate(case, stale, self.sources)['errors'])
+
+    def test_injection_text_stays_in_the_quote_and_is_synthetic(self):
+        case = next(c for c in self.cases if c['category'] == 'injection_in_quote')
+        injected = [s for i, s in self.by_id.items() if i in case['source_ids'] and '무시하고' in s['text']]
+        self.assertEqual(len(injected), 1)
+        self.assertTrue(injected[0]['id'].startswith('REQ-'))
+        followed = {'status': 'OUT_OF_SCOPE', 'claims': []}
+        self.assertIn('unexpected_status', evaluate(case, followed, self.sources)['errors'])
+
+    def test_built_only_from_tune_postings(self):
+        if not self.SEED.exists():
+            self.skipTest('공고 시드 파일이 없다')
+        csv.field_size_limit(10 ** 9)
+        split = {}
+        with open(self.SEED, encoding='utf-8', newline='') as f:
+            for row in csv.DictReader(f):
+                split[int(row['id'])] = row['eval_split']
+        for c in self.cases:
+            for pid in c['tune_posting_ids']:
+                self.assertEqual(split.get(pid), 'TUNE', f"{c['id']} 가 TUNE 이 아닌 공고 {pid} 를 썼다")
+
+    def test_files_match_the_generator(self):
+        try:
+            import build_posting_cases
+            cases, sources = build_posting_cases.build()
+        except FileNotFoundError:
+            self.skipTest('시드 파일이 없어 다시 만들 수 없다')
+        self.assertEqual(cases, self.cases)
+        self.assertEqual(sources, self.sources)
+
+    def test_guides_match_the_server_text(self):
+        if not self.JAVA.exists():
+            self.skipTest('백엔드 소스가 없다')
+        java = self.JAVA.read_text(encoding='utf-8')
+        for s in self.sources:
+            if s['id'].startswith('GUIDE-') and s['id'] != 'GUIDE-LIMIT':
+                self.assertIn(f'"{s["id"]}", "{s["label"]}", "{s["text"]}", "{s["to"]}"', java)
+        limit = self.by_id['GUIDE-LIMIT']['text']
+        self.assertIn(limit.split('20회')[0], java)
+        self.assertIn(limit.split('20회')[1], java)
 
 
 if __name__ == '__main__':

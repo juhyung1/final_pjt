@@ -16,12 +16,6 @@ export function weekdayOf(date: string): string {
   return WEEKDAYS[parse(date).getUTCDay()] ?? ''
 }
 
-/** "12월 14일 월요일" (홈 제목 위 작은 글자). */
-export function homeDateLabel(today: string): string {
-  const time = parse(today)
-  return `${time.getUTCMonth() + 1}월 ${time.getUTCDate()}일 ${weekdayOf(today)}요일`
-}
-
 /** "19:30" → "오후 7:30". 시각이 없거나 형식이 아니면 빈 문자열. */
 export function timeLabel(time: string | null | undefined): string {
   const match = /^(\d{1,2}):(\d{2})/.exec(time ?? '')

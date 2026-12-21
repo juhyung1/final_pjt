@@ -26,7 +26,6 @@ const { importPicks } = retro
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader
-      :eyebrow="post.isEdit.value ? '커뮤니티 · 글 수정' : '커뮤니티 · 글쓰기'"
       :title="post.isEdit.value ? '글 수정' : '글쓰기'"
     />
 

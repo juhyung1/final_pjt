@@ -41,6 +41,8 @@ app:
   upload:
     dir: ${UPLOAD_DIR:uploads}
   ai:
+    # 도우미 환경 차단막(기본 true). false 면 운영자 스위치와 상관없이 닫는다. 열리려면 이것(true) + AI_API_KEY + 운영자 스위치(app_setting, 기본 OFF)가 모두 필요하다.
+    assistant-enabled: ${AI_ASSISTANT_ENABLED:true}
     api-key: ${AI_API_KEY:}
     # SSAFY GMS 의 OpenAI 호환 주소와 기본 모델. 키가 아니므로 기본값을 여기 둔다.
     base-url: ${AI_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}

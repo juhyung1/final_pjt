@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { NO_ROLE_LABEL, boardLabel, isEdited } from '@/api/posts'
+import { isEdited } from '@/api/posts'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import PostAuthor from '@/components/community/PostAuthor.vue'
 import type { Post } from '@/types/community'
 
-// S-24 글 머리: 게시판·직무 한 줄, 제목, 작성자·날짜·댓글 수, 그리고 작성자(mine)에게만 보이는 수정·삭제 버튼.
+// S-24 글 머리: 제목, 작성자·날짜·댓글 수(고정 글이면 맨 앞에 "고정" 칩), 그리고 작성자(mine)에게만 보이는 수정·삭제 버튼.
 interface Props {
   post: Post
   commentCount: number
@@ -18,12 +18,9 @@ defineEmits<{ (e: 'edit'): void; (e: 'delete'): void }>()
 
 <template>
   <header class="flex flex-col gap-2">
-    <p class="flex items-center gap-2 text-xs font-semibold text-primary-600">
-      <BaseChip v-if="post.pinned" tone="dark" shape="pill">고정</BaseChip>
-      <span>{{ boardLabel(post.boardType) }} · {{ post.jobRoleName || NO_ROLE_LABEL }}</span>
-    </p>
     <h1 class="font-heading text-display wrap-anywhere text-ink">{{ post.title }}</h1>
     <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label text-text-muted">
+      <BaseChip v-if="post.pinned" tone="dark" shape="pill">고정</BaseChip>
       <PostAuthor :author="post.author" tone="link" />
       <span aria-hidden="true">·</span>
       <BaseRelativeTime :value="post.createdAt" />
