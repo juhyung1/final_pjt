@@ -54,6 +54,10 @@ export function useMyPostList() {
       items.value = data.content
       totalElements.value = data.totalElements ?? 0
       loaded.value = true
+      // 좋아요·스크랩을 풀고 돌아와 쪽수가 줄었을 때처럼 없는 쪽이면 마지막 쪽으로 옮긴다(게시판 목록과 같음, PR #704 Codex P2)
+      if (data.content.length === 0 && page.value > 0 && totalElements.value > 0) {
+        router.replace({ query: { ...route.query, page: String(totalPages.value - 1) } })
+      }
     } catch (e) {
       if (seq !== requestSeq) return
       error.value = toApiError(e)

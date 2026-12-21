@@ -86,3 +86,11 @@ test('mock 도 서버와 같은 규칙: 7일 안·좋아요 있는 글만, 내 �
   )
   assert.match(mock, /'INVALID_ACTIVITY_TYPE'/)
 })
+
+test('내 활동 목록이 줄어 지금 쪽이 비면 마지막 쪽으로 옮긴다(빈 안내 대신 남은 글을 보인다)', () => {
+  const list = read('../src/features/community/composables/useMyPostList.ts')
+  assert.match(
+    list,
+    /if \(data\.content\.length === 0 && page\.value > 0 && totalElements\.value > 0\) \{\s*router\.replace\(\{ query: \{ \.\.\.route\.query, page: String\(totalPages\.value - 1\) \} \}\)/,
+  )
+})
