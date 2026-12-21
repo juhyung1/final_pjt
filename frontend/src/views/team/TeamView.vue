@@ -54,13 +54,6 @@ const showAdoptGone = computed(
     </LoadError>
 
     <template v-else-if="!page.team.value">
-      <p
-        v-if="page.leftNotice.value"
-        class="rounded-row bg-primary-50 px-4 py-3 text-sm font-medium text-primary-800"
-        role="status"
-      >
-        {{ page.leftNotice.value }}
-      </p>
       <TeamSetup @joined="page.onJoined" />
     </template>
 
