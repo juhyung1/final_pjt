@@ -4,6 +4,7 @@ import test from 'node:test'
 import {
   EXPERIENCE_MIN_DATE,
   dateRangeError,
+  filterRangeError,
   formatPeriod,
   periodError,
 } from '../src/utils/experiencePeriod.ts'
@@ -78,4 +79,31 @@ test('경험 작성 폼의 시작일 기본값·초기화도 서울 날짜다(�
   assert.match(src, /doneDate: seoulToday\(\),/)
   assert.match(src, /form\.doneDate = seoulToday\(\)/)
   assert.doesNotMatch(src, /todayString/)
+})
+
+// 12/21 QA 2차 2번: 목록 필터(기간 시작·끝)와 빠른 선택도 같은 범위로 막는다.
+test('목록 필터 기간 검사: 범위 밖 시작·끝과 순서 오류를 잡는다', () => {
+  const today = '2026-12-21'
+  assert.equal(filterRangeError('', '', today), '')
+  assert.equal(filterRangeError('2000-01-01', today, today), '')
+  assert.match(filterRangeError('1999-12-31', '', today), /^기간 시작은 2000년 1월 1일부터/)
+  assert.match(filterRangeError('', '2026-12-22', today), /^기간 끝은 오늘 이후로 고를 수 없어요/)
+  assert.match(filterRangeError('2026-12-20', '2026-12-10', today), /^시작일이 끝나는 날짜보다 늦어요/)
+  assert.match(filterRangeError('2027-01-01', '2027-02-01', today), /^기간 시작은 오늘 이후/)
+})
+
+test('경험 목록 필터 달력은 2000-01-01 ~ 오늘로 막고 빠른 선택도 오늘까지로 자른다', () => {
+  const bar = readFileSync(
+    new URL('../src/features/experience/components/ExperienceFilterBar.vue', import.meta.url),
+    'utf8',
+  )
+  assert.match(bar, /:min="EXPERIENCE_MIN_DATE"\s+:max="today"/)
+  assert.match(bar, /:min="filters\.from \|\| EXPERIENCE_MIN_DATE"\s+:max="today"/)
+  assert.match(bar, /:max-date="today"/)
+  assert.match(bar, /const today = seoulToday\(\)/)
+  const list = readFileSync(
+    new URL('../src/features/experience/composables/useExperienceList.ts', import.meta.url),
+    'utf8',
+  )
+  assert.match(list, /filterRangeError\(filters\.from, filters\.to, seoulToday\(\)\)/)
 })

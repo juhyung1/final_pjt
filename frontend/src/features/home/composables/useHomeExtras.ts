@@ -5,7 +5,7 @@ import { checkinWrittenDate, listCheckins } from '@/api/checkins'
 import { getSchedules } from '@/api/schedules'
 import { listScraps } from '@/api/scraps'
 import { addDays } from '@/utils/calendar'
-import { homeDateLabel, homeStreak, weekDays } from '@/utils/homeDates'
+import { homeStreak, weekDays } from '@/utils/homeDates'
 import { topJobScores, upcomingRows } from '../homeView.ts'
 import type { HomeJobScore, HomeScheduleRow } from '../homeView.ts'
 
@@ -51,7 +51,6 @@ export function useHomeExtras() {
 
   const week = computed(() => weekDays(today, checkinDates.value))
   const streak = computed(() => homeStreak(today, checkinDates.value))
-  const dateLabel = homeDateLabel(today)
   // "12월 11일 실험 회고까지 반영한 결과예요": 분석 기간의 끝 날짜까지 쌓인 기록으로 계산했다는 뜻이다.
   const analysisText = computed(() =>
     analysisDate.value
@@ -59,5 +58,5 @@ export function useHomeExtras() {
       : '',
   )
 
-  return { today, dateLabel, jobScores, analysisText, week, streak, scheduleRows, scrapTotal }
+  return { today, jobScores, analysisText, week, streak, scheduleRows, scrapTotal }
 }

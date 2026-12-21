@@ -68,7 +68,6 @@ const featured = computed(
       <template v-else-if="home">
         <HomeGreeting
           :nickname="auth.user?.nickname ?? ''"
-          :date-label="extras.dateLabel"
           :first-visit="firstVisit"
         />
         <HomeNoticeBand v-if="hasNotices" :notices="home.notices" />

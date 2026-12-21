@@ -17,6 +17,7 @@ const filters = (patch = {}) => ({
   career: '',
   gapOnly: false,
   includeExpired: false,
+  alwaysOpen: false,
   sort: 'deadline',
   ...patch,
 })
@@ -126,4 +127,11 @@ test('필수와 우대를 함께 고르면 반복 키로 보내고 mock 도 둘 
   const rows = [req(3, 'REQUIRED'), req(5, 'PREFERRED'), req(7, 'UNSPECIFIED')]
   assert.equal(hasAllSkills(rows, [3, 5], ['REQUIRED', 'PREFERRED']), true)
   assert.equal(hasAllSkills(rows, [7], ['REQUIRED', 'PREFERRED']), false)
+})
+
+// 12/21 QA 2차 5번: 공고 검색 필터에 상시채용(마감일 없음)을 더했다. 주소 쿼리 alwaysOpen=true, 서버 파라미터도 alwaysOpen.
+test('상시채용은 켰을 때만 alwaysOpen=true 로 보내고 끄면 보내지 않는다', () => {
+  assert.equal(toPostingParams(filters({ alwaysOpen: true }), 0, 10).alwaysOpen, true)
+  assert.equal(toPostingParams(filters({ alwaysOpen: false }), 0, 10).alwaysOpen, undefined)
+  assert.equal(toPostingParams(filters(), 0, 10).alwaysOpen, undefined)
 })

@@ -30,7 +30,6 @@ const showAdoptGone = computed(
 <template>
   <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
     <BasePageHeader
-      eyebrow="경험 기록 · 팀"
       title="내 팀"
       description="초대 코드로 모인 팀원과 경험 기록을 나누고 피드백을 주고받아요."
     />

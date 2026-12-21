@@ -82,6 +82,44 @@ class ScrapApiTest {
     }
 
     /**
+     * 12/21 QA 2차 4번: 상세가 scrapId 를 줘서 그 공고 상세에서 바로 취소(DELETE /api/scraps/{id})할 수 있다.
+     * 취소하면 scrap 행만 지워진다(내 공고 관리의 지원 상태·메모, 내 일정은 그대로). 취소한 공고는 다시 저장된다.
+     * 공고마다 처음 읽는 값만 본다: 이 테스트는 한 트랜잭션이라 MyBatis 세션 캐시가 같은 조회를 되풀이해 준다(저장·삭제는 JdbcTemplate).
+     */
+    @Test void 상세에_scrapId가_오고_취소해도_지원_상태와_일정은_남는다() throws Exception {
+        var other = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("scrap-other");
+        var guest = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous();
+        db.update("INSERT INTO users (login_id,password_hash,name,nickname) VALUES ('scrap-tester','x','test','test'),('scrap-other','x','other','other')");
+        db.update("INSERT INTO job_posting (provider,title,company,job_role_id,career_condition) VALUES ('TEST','취소 확인 A','회사',1,'ANY'),('TEST','취소 확인 B','회사',1,'ANY')");
+        long a = db.queryForObject("SELECT id FROM job_posting WHERE title='취소 확인 A'", Long.class);
+        long b = db.queryForObject("SELECT id FROM job_posting WHERE title='취소 확인 B'", Long.class);
+        long user = db.queryForObject("SELECT id FROM users WHERE login_id='scrap-tester'", Long.class);
+
+        long scrapA = saveScrap(a);
+        mvc.perform(get("/api/postings/{id}", a)).andExpect(jsonPath("$.scrapped").value(true)).andExpect(jsonPath("$.scrapId").value(scrapA));
+        mvc.perform(get("/api/postings/{id}", a).with(other)).andExpect(jsonPath("$.scrapped").value(false)).andExpect(jsonPath("$.scrapId").doesNotExist());
+        mvc.perform(get("/api/postings/{id}", a).with(guest)).andExpect(status().isOk()).andExpect(jsonPath("$.scrapId").doesNotExist());
+
+        long scrapB = saveScrap(b);
+        db.update("INSERT INTO application (user_id,posting_id,status,memo) VALUES (?,?,'APPLIED','지원했어요')", user, b);
+        db.update("INSERT INTO user_schedule (user_id,posting_id,type,title,schedule_date) VALUES (?,?,'DEADLINE','서류 마감','2026-12-31')", user, b);
+        mvc.perform(delete("/api/scraps/{id}", scrapB).with(this::realCsrf)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/postings/{id}", b)).andExpect(jsonPath("$.scrapped").value(false)).andExpect(jsonPath("$.scrapId").doesNotExist());
+        mvc.perform(get("/api/scraps")).andExpect(jsonPath("$.totalElements").value(1));
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM application WHERE user_id=? AND posting_id=? AND status='APPLIED' AND memo='지원했어요'", Long.class, user, b)).isEqualTo(1);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM user_schedule WHERE user_id=? AND posting_id=?", Long.class, user, b)).isEqualTo(1);
+
+        // 취소한 공고를 다시 저장할 수 있다.
+        mvc.perform(post("/api/scraps").with(this::realCsrf).contentType(MediaType.APPLICATION_JSON).content("{\"postingId\":" + b + ",\"reason\":\"다시\"}")).andExpect(status().isCreated());
+        mvc.perform(get("/api/scraps")).andExpect(jsonPath("$.totalElements").value(2));
+    }
+
+    private long saveScrap(long posting) throws Exception {
+        var response = mvc.perform(post("/api/scraps").with(this::realCsrf).contentType(MediaType.APPLICATION_JSON).content("{\"postingId\":" + posting + ",\"reason\":\"관심\"}")).andExpect(status().isCreated()).andReturn().getResponse();
+        return json.readTree(response.getContentAsString()).get("id").asLong();
+    }
+
+    /**
      * 마감 여부는 서울 날짜 기준. 시계를 UTC 2026-12-02 15:30 (= 서울 2026-12-03 00:30) 으로 고정한다.
      * UTC 날짜로 계산했다면 12-02 마감 공고가 아직 유효(false)로 나왔을 시각이다.
      */

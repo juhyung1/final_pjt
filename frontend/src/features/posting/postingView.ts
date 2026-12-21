@@ -38,6 +38,7 @@ export function toPostingParams(
     career: filters.career,
     gapOnly: filters.gapOnly ? true : undefined,
     includeExpired: filters.includeExpired ? true : undefined,
+    alwaysOpen: filters.alwaysOpen ? true : undefined,
     sort: filters.sort === 'deadline' ? undefined : filters.sort,
     page,
     size,
@@ -88,6 +89,7 @@ export function conditionChips(filters: PostingFilters, roles: JobRole[]): Condi
   if (filters.career) chips.push({ key: 'career', text: CAREER_LABELS[filters.career] })
   if (filters.gapOnly) chips.push({ key: 'gap', text: '내 공백 역량' })
   if (filters.includeExpired) chips.push({ key: 'expired', text: '마감 포함' })
+  if (filters.alwaysOpen) chips.push({ key: 'always', text: '상시채용' })
   return chips
 }
 
@@ -109,6 +111,8 @@ export function chipRemovalPatch(key: string): Record<string, string> | null {
       return { gapOnly: '' }
     case 'expired':
       return { includeExpired: '' }
+    case 'always':
+      return { alwaysOpen: '' }
     default:
       return null
   }
