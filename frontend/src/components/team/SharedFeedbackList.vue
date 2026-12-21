@@ -28,6 +28,7 @@ const { editDraft } = edit
   <FeedbackList
     :items="items"
     :editing-id="edit.editingId.value"
+    :edit-locked="edit.editSaving.value"
     @edit="edit.startEdit"
     @delete="(item) => emit('delete', item)"
   >

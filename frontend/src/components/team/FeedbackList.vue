@@ -13,15 +13,22 @@ import { cn } from '@/utils/cn'
 // 고친 피드백은 시각 옆에 "(수정됨)"을 붙인다(12/21 QA).
 // 채택 여부는 색만이 아니라 "채택됨" 글자로도 알린다. 팀을 나간 작성자는 닉네임 옆에 "(나간 팀원)" 글자를 붙인다.
 // 피드백 안에는 누르는 곳이 없다: 작성자 닉네임도 공개 프로필 링크 없이 글자만 둔다(12/21 QA "공유된 기록에서 피드백은 클릭 안 되도록").
-// busyId: 지금 처리 중인 피드백 id (그 줄의 버튼만 잠근다)
+// busyId: 지금 처리 중인 피드백 id (그 줄의 버튼만 잠근다). editLocked: 고친 글을 저장하는 동안 모든 줄의 "수정"을 잠근다
 interface Props {
   items: Feedback[]
   isOwner?: boolean
   busyId?: number | string | null
   editingId?: number | null
+  editLocked?: boolean
 }
 
-const { items, isOwner = false, busyId = null, editingId = null } = defineProps<Props>()
+const {
+  items,
+  isOwner = false,
+  busyId = null,
+  editingId = null,
+  editLocked = false,
+} = defineProps<Props>()
 
 defineEmits<{
   (e: 'edit', item: Feedback): void
@@ -110,7 +117,7 @@ const rows = computed(() =>
             :id="editButtonId(item.id)"
             size="sm"
             variant="ghost"
-            :disabled="busyId === item.id"
+            :disabled="busyId === item.id || editLocked"
             @click="$emit('edit', item)"
           >
             수정
