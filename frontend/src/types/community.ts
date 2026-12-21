@@ -163,3 +163,17 @@ export interface RetroPart {
   label: string
   defaultOn: boolean
 }
+
+/** 커뮤니티 내 활동 종류 (12/21 QA). 서버 PostService.ACTIVITY_TYPES 와 같다. */
+export type ActivityType = 'WRITTEN' | 'LIKED' | 'COMMENTED' | 'SCRAPPED'
+
+/** 서버 PostDtos.ActivityCounts (GET /users/me/post-activity). */
+export interface RawActivityCounts {
+  written?: number | null
+  liked?: number | null
+  commented?: number | null
+  scrapped?: number | null
+}
+
+/** 내 활동 종류별 글 수. 댓글 단 글은 글 수(한 글에 댓글이 여러 개여도 1)다. */
+export type ActivityCounts = Record<ActivityType, number>

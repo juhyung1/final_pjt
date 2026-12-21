@@ -170,6 +170,10 @@ public final class PostDtos {
 		public Boolean getPinned() { return pinned; }
 	}
 
+	/** 커뮤니티 사이드바 "내 활동" 수 (12/21 QA). 글이 지워지면 함께 빠진다. 댓글 단 글은 글 수(한 글에 댓글 여러 개여도 1). */
+	public record ActivityCounts(long written, long liked, long commented, long scrapped) {
+	}
+
 	/** comment INSERT 값. */
 	public static class CommentWrite {
 		private Long id;

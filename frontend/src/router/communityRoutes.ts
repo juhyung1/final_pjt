@@ -20,6 +20,13 @@ export const communityRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/community/PostFormView.vue'),
     meta: { auth: true, stickyBar: true },
   },
+  // 내 활동(12/21 QA): 사이드바 "내 활동"에서 들어온다. 고정 글자 경로라 숫자만 받는 글 상세와 겹치지 않는다
+  {
+    path: '/community/activity',
+    name: 'CommunityActivity',
+    component: () => import('@/views/community/CommunityActivityView.vue'),
+    meta: { auth: true, backToTop: true },
+  },
   {
     path: '/community/:id(\\d+)',
     name: 'PostDetail',
