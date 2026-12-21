@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.PostRequest;
 import com.ssafy.jobslab.domain.community.service.PostService;
 import com.ssafy.jobslab.domain.notification.NotificationType;
+import com.ssafy.jobslab.domain.notification.event.PostCommentedEvent;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
@@ -36,6 +38,7 @@ class CommunityNotificationFlowTest {
     @Autowired PostService posts;
     @Autowired PasswordEncoder encoder;
     @Autowired TransactionTemplate tx;
+    @Autowired ApplicationEventPublisher events;
 
     record Member(long id, Authentication auth) {}
 
@@ -227,6 +230,18 @@ class CommunityNotificationFlowTest {
         posts.addComment(author.id(), postId, "글쓴이 답글", rootId);
 
         assertThat(received(commenter.id(), NotificationType.COMMENT_REPLIED)).isEqualTo(1);
+        var row = db.queryForMap("SELECT actor_id FROM notification WHERE user_id=? AND type='COMMENT_REPLIED'", commenter.id());
+        assertThat(row.get("actor_id")).isNull();
+    }
+
+    /** 커밋 뒤에 글이 지워져 익명 여부를 다시 조회할 수 없는 경우: 이벤트에 실린 값만 믿는다. */
+    @Test void 답글_알림의_익명_여부는_글을_다시_조회하지_않고_이벤트_값을_쓴다() {
+        Member author = member(), commenter = member();
+        long postId = post(author);
+        long rootId = posts.addComment(commenter.id(), postId, "원댓글").id();
+
+        tx.executeWithoutResult(s -> events.publishEvent(new PostCommentedEvent(rootId + 1, postId, author.id(), rootId, true)));
+
         var row = db.queryForMap("SELECT actor_id FROM notification WHERE user_id=? AND type='COMMENT_REPLIED'", commenter.id());
         assertThat(row.get("actor_id")).isNull();
     }

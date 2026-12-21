@@ -265,8 +265,9 @@ public class PostService {
 		}
 		CommentWrite write = new CommentWrite(postId, userId, body, rootId);
 		mapper.insertComment(write);
-		events.publishEvent(new PostCommentedEvent(write.getId(), postId, userId, rootId));
-		return comment(userId, mapper.findComment(write.getId()).orElseThrow());
+		CommentRow row = mapper.findComment(write.getId()).orElseThrow();
+		events.publishEvent(new PostCommentedEvent(write.getId(), postId, userId, rootId, row.anonymousPostAuthor()));
+		return comment(userId, row);
 	}
 
 	public CommentResponse updateComment(long userId, long id, String body) {

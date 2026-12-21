@@ -33,10 +33,6 @@
     SELECT author_id FROM post WHERE id = #{postId}
   </select>
 
-  <select id="countAnonymousPostAuthor" flushCache="true" resultType="int">
-    SELECT COUNT(*) FROM post WHERE id = #{postId} AND author_id = #{userId} AND anonymous = TRUE
-  </select>
-
   <select id="findActiveCommentAuthor" flushCache="true" resultType="long">
     SELECT author_id FROM comment WHERE id = #{commentId} AND deleted_at IS NULL
   </select>
