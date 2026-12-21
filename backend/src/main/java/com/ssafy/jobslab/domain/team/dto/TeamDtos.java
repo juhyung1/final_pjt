@@ -86,8 +86,9 @@ public final class TeamDtos {
 
 	}
 
+	/** updatedAt: 작성자가 글을 고친 시각(고친 적 없으면 null, 12/21). */
 	public record FeedbackItem(long id, FeedbackAuthor author, String body, boolean adopted, LocalDateTime createdAt,
-			boolean mine) {
+			boolean mine, LocalDateTime updatedAt) {
 	}
 
 	/** shared: 이 경험이 지금 내 팀에 공유 중인지(주인 화면의 공유 켜기·끄기 상태). */
@@ -120,7 +121,7 @@ public final class TeamDtos {
 
 	/** authorLeft: 작성자가 이 피드백의 팀(peer_feedback.team_id)에 team_member 행이 없는지. */
 	public record FeedbackRow(long id, long authorId, String authorNickname, String authorStatus, boolean authorLeft,
-			String body, boolean adopted, LocalDateTime createdAt) {
+			String body, boolean adopted, LocalDateTime createdAt, LocalDateTime updatedAt) {
 	}
 
 	/** team INSERT 값. INSERT 후 id 가 채워진다(useGeneratedKeys). */

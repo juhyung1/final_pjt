@@ -98,6 +98,8 @@ export interface RawFeedback {
   adopted?: boolean
   createdAt?: string | null
   mine?: boolean
+  /** 작성자가 글을 고친 시각(12/21). 고친 적 없거나 옛 서버면 없다. */
+  updatedAt?: string | null
 }
 
 export interface Feedback {
@@ -109,6 +111,8 @@ export interface Feedback {
   adopted: boolean
   createdAt: string | null
   mine: boolean
+  /** 고친 시각. 있으면 목록에 "(수정됨)"을 붙인다. */
+  updatedAt: string | null
 }
 
 /** 서버 TeamDtos.FeedbackList. */
@@ -124,6 +128,7 @@ export interface FeedbackList {
 
 /** 피드백 목록 한 건의 버튼 상태. */
 export interface FeedbackActions {
+  canEdit: boolean
   canDelete: boolean
   canAdopt: boolean
 }

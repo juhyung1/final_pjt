@@ -93,6 +93,11 @@ export function useSharedFeedback(
     }
   }
 
+  // 내 피드백을 고친 뒤(12/21 QA) 목록의 그 줄을 서버 응답으로 바꾼다
+  function replaceItem(updated: Feedback) {
+    items.value = (items.value ?? []).map((item) => (item.id === updated.id ? updated : item))
+  }
+
   // --- 피드백 삭제 (쓴 사람만) ---
   const removeTarget = ref<Feedback | null>(null)
   const removeOpen = ref(false)
@@ -144,6 +149,7 @@ export function useSharedFeedback(
     draftError,
     saving,
     onSubmit,
+    replaceItem,
     removeOpen,
     removing,
     removeError,

@@ -84,7 +84,8 @@ export const TEAM_ERROR_MESSAGES: Record<string, string> = {
   EXPERIENCE_NOT_FOUND: '기록을 찾을 수 없어요. 지워졌거나 팀에 공유되지 않은 기록이에요.',
   FEEDBACK_NOT_FOUND: '피드백을 찾을 수 없어요. 이미 지워졌을 수 있어요.',
   OWN_EXPERIENCE: '내 기록에는 피드백을 쓸 수 없어요.',
-  NOT_AUTHOR: '피드백은 쓴 사람만 지울 수 있어요.',
+  NOT_AUTHOR: '피드백은 쓴 사람만 고치거나 지울 수 있어요.',
+  FEEDBACK_ADOPTED: '채택된 피드백은 고칠 수 없어요. 기록 주인이 채택을 취소하면 고칠 수 있어요.',
   NOT_OWNER: '기록 주인만 채택할 수 있어요.',
 }
 
@@ -108,12 +109,16 @@ export function canWriteFeedback(share: Pick<TeamShare, 'mine'> | null | undefin
   return share?.mine === false
 }
 
-/** 피드백 목록 한 건의 버튼 상태. 지우기는 쓴 사람만, 채택은 기록 주인만 한다. */
+/**
+ * 피드백 목록 한 건의 버튼 상태. 고치기·지우기는 쓴 사람만, 채택은 기록 주인만 한다.
+ * 채택된 피드백은 고칠 수 없다(서버 409 FEEDBACK_ADOPTED, 주인이 채택한 글이 바뀌지 않게).
+ */
 export function feedbackActions(
-  item: Pick<Feedback, 'mine'>,
+  item: Pick<Feedback, 'mine'> & Partial<Pick<Feedback, 'adopted'>>,
   { isOwner }: { isOwner: boolean },
 ): FeedbackActions {
-  return { canDelete: item.mine === true, canAdopt: isOwner === true }
+  const mine = item.mine === true
+  return { canEdit: mine && item.adopted !== true, canDelete: mine, canAdopt: isOwner === true }
 }
 
 /** 팀원 수 문구. 예: "3명 / 최대 10명" */

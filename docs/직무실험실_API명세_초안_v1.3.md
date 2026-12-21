@@ -480,6 +480,7 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 | GET | `/api/teams/me/shares` | page, size(1-50) | 200 페이지 `{content:[SharedItem], page, size, totalElements}`, 최근 공유 순. 팀 없음 404 `NOT_IN_TEAM` |
 | GET | `/api/experiences/{id}/feedbacks` | - | 200 `{shared, items:[FeedbackItem]}`. 주인·같은 팀의 지금 팀원만. 그 밖은 404 `EXPERIENCE_NOT_FOUND` |
 | POST | `/api/experiences/{id}/feedbacks` | `body`(1~500자) | 201 `FeedbackItem`. 내 기록 403 `OWN_EXPERIENCE`. 공유 안 된·다른 팀·없는 경험 404 `EXPERIENCE_NOT_FOUND` |
+| PATCH | `/api/feedbacks/{id}` | `body`(1~500자) | 200 `FeedbackItem`(12/21). 쓴 사람이 지금 볼 수 있는 피드백만 고친다(팀을 나갔거나 공유가 꺼졌으면 404 `FEEDBACK_NOT_FOUND`). 볼 수 있는 다른 사람은 403 `NOT_AUTHOR`, 볼 수 없는 사람은 404. 채택된 피드백은 409 `FEEDBACK_ADOPTED`. 글이 그대로면 바꾸지 않는다 |
 | DELETE | `/api/feedbacks/{id}` | - | 204. 쓴 사람은 언제나 지운다. 볼 수 있는 다른 사람은 403 `NOT_AUTHOR`, 볼 수 없는 사람·없는 피드백은 404 `FEEDBACK_NOT_FOUND` |
 | POST | `/api/feedbacks/{id}/adoption` | - | 200 `FeedbackItem`(이미 채택돼도 200). 주인이 아니고 볼 수 있으면 403 `NOT_OWNER`, 볼 수 없으면 404 `FEEDBACK_NOT_FOUND` |
 | DELETE | `/api/feedbacks/{id}/adoption` | - | 204 (채택돼 있지 않아도 204). 오류는 위와 같다 |
@@ -496,7 +497,8 @@ GET /api/teams/me/shares?page=0&size=20
 
 GET /api/experiences/5/feedbacks
 200 {"shared": true, "items": [{"id": 3, "author": {"id": 14, "nickname": "라마바", "withdrawn": false, "left": false},
-      "body": "에러 코드를 표로 정리하면 더 보여요.", "adopted": false, "createdAt": "2026-12-03T09:00:00", "mine": false}]}
+      "body": "에러 코드를 표로 정리하면 더 보여요.", "adopted": false, "createdAt": "2026-12-03T09:00:00", "mine": false,
+      "updatedAt": null}]}
 ```
 
 (예시 닉네임·코드는 가짜 값이다.)
@@ -509,6 +511,7 @@ GET /api/experiences/5/feedbacks
 - 팀원에게 보이는 것은 한 일(`task`)·날짜·종류·역량 태그뿐이다. 체크인·결과물 링크·이름·아이디는 응답에 없다. 사람은 닉네임으로만 나온다.
 - 피드백 목록: 주인은 그 경험에 달린 피드백을 모두 보고, 팀원은 자기 팀에 달린 것만 본다. 작성 순(오래된 것부터). `shared`는 그 경험이 지금 내 팀에 공유 중인지다. `author`는 `{id, nickname, withdrawn, left}`이고 탈퇴한 사람은 `{id: null, nickname: "탈퇴한 사용자", withdrawn: true, left: false}`다. `left`(12/12 추가)는 작성자가 **그 피드백이 쓰인 팀**의 팀원이 아닌지다. 팀을 나갔으면 다른 팀에 들어갔어도 `true`이고, 탈퇴한 사람은 `withdrawn`으로만 나타내 `false`다. 피드백 작성·채택 응답의 `author`에도 같은 칸이 있다. 옛 서버 응답처럼 칸이 없으면 화면은 `false`로 읽는다. `mine`은 내가 쓴 것인지다.
 - 채택은 **표시만** 한다. 분석 점수·근거·AI 브리핑에는 반영하지 않는다(경험 상세 S-08의 "채택한 피드백"에만 보인다). 작성자가 피드백을 지우면 채택도 함께 사라진다.
+- 피드백 수정(12/21): 작성자가 글을 고치면 `updatedAt`이 채워지고 화면은 "(수정됨)"을 붙인다(고친 적 없으면 `null`). 채택된 피드백은 주인이 채택한 글이 바뀌지 않게 409 `FEEDBACK_ADOPTED`로 막는다(주인이 채택을 취소하면 다시 고칠 수 있다). 앞뒤 공백을 떼고 저장하며, 글이 그대로면 `updatedAt`을 바꾸지 않는다. 고쳐도 알림은 새로 보내지 않는다.
 - 팀을 나가면 내 공유는 모두 취소되고 내가 쓴 피드백은 남는다. 마지막 팀원이 나가면 팀·공유·피드백이 지워진다(채택한 피드백도 함께 사라진다). 경험을 지우면 그 공유·피드백도 함께 지워진다. 회원 탈퇴는 이인지 PR(#158)의 삭제 순서를 따른다.
 - 설계서에 없던 선택(12/04 유예린): `ALREADY_SHARED`(409)를 새로 두었고, 나가기·공유 취소·채택 취소는 되풀이해도 204(채택은 200)로 한다. 피드백 삭제는 쓴 사람이면 팀을 나갔어도 허용한다.
 - 알려진 한계: 마지막 팀원이 나가면 팀이 지워지면서, 먼저 나간 팀원의 경험에 달려 채택돼 있던 피드백도 함께 지워진다. 마지막 팀원이 탈퇴하면 빈 팀이 남는다(이인지 PR #158의 테스트가 이 동작을 확인한다).

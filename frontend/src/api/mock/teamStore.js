@@ -130,6 +130,7 @@ export function createTeamStore({
     adopted: f.adopted,
     createdAt: f.createdAt,
     mine: f.authorId === viewerId,
+    updatedAt: f.updatedAt ?? null,
   })
 
   function teamView(teamId, viewerId) {
@@ -325,6 +326,26 @@ export function createTeamStore({
     return reply(204)
   }
 
+  // 서버 FeedbackService.update: 지금 볼 수 있는 내 피드백만, 채택된 것은 409, 글이 그대로면 고친 시각을 남기지 않는다
+  function updateFeedback(userId, id, body) {
+    const text = typeof body.body === 'string' ? body.body : ''
+    if (!text.trim()) return fieldError('body', '피드백을 적어 주세요.')
+    if ([...text].length > FEEDBACK_MAX)
+      return fieldError('body', '피드백은 500자까지 쓸 수 있어요.')
+    const f = feedbacks.find((item) => item.id === id)
+    if (!f) return feedbackNotFound()
+    const visible = canSee(userId, f)
+    if (f.authorId !== userId)
+      return visible ? error(403, 'NOT_AUTHOR', '작성자만 고칠 수 있어요.') : feedbackNotFound()
+    if (!visible) return feedbackNotFound()
+    if (f.adopted) return error(409, 'FEEDBACK_ADOPTED', '채택된 피드백은 고칠 수 없어요.')
+    if (f.body !== text.trim()) {
+      f.body = text.trim()
+      f.updatedAt = now()
+    }
+    return reply(200, feedbackView(f, userId))
+  }
+
   function setAdoption(userId, id, adopted) {
     const f = feedbacks.find((item) => item.id === id)
     if (!f) return feedbackNotFound()
@@ -366,6 +387,8 @@ export function createTeamStore({
         return listFeedbacks(userId, route.id)
       case 'createFeedback':
         return createFeedback(userId, route.id, body)
+      case 'updateFeedback':
+        return updateFeedback(userId, route.id, body)
       case 'deleteFeedback':
         return deleteFeedback(userId, route.id)
       case 'adopt':
@@ -390,6 +413,7 @@ const ROUTES = [
   ['delete', /^\/teams\/me\/shares\/(\d+)$/, 'unshare'],
   ['get', /^\/experiences\/(\d+)\/feedbacks$/, 'listFeedbacks'],
   ['post', /^\/experiences\/(\d+)\/feedbacks$/, 'createFeedback'],
+  ['patch', /^\/feedbacks\/(\d+)$/, 'updateFeedback'],
   ['delete', /^\/feedbacks\/(\d+)$/, 'deleteFeedback'],
   ['post', /^\/feedbacks\/(\d+)\/adoption$/, 'adopt'],
   ['delete', /^\/feedbacks\/(\d+)\/adoption$/, 'unadopt'],
