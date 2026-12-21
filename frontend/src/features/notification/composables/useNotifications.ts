@@ -16,6 +16,7 @@ import {
   hasStaleUnreadRows,
   mergeStreamedArrivals,
   planReconcile,
+  reconcilePageTotal,
   resolveRefreshCount,
   type StreamedArrival,
 } from '../notificationMerge'
@@ -37,6 +38,8 @@ const isLoading = ref(false)
 const hasError = ref(false)
 const isMarkingAll = ref(false) // "모두 읽음" 요청 중
 let nextPage = 0
+// 처음 쪽을 새로 읽을 때마다 늘어난다. 더 보기 응답이 도는 사이 목록이 새로 바뀌었으면 그 응답(옛 쪽 번호)은 버린다.
+let firstPageEpoch = 0
 let pollTimer: ReturnType<typeof setInterval> | undefined
 let closeStream: (() => void) | undefined
 // SSE 가 안 읽은 수를 알려 줄 때마다 1 씩 늘어난다. 읽음 요청이 도는 사이에 늘었다면 서버가 이미 그 읽음을 센 값이다.
@@ -56,6 +59,7 @@ function replaceFirstPage(content: NotificationItem[], total: number) {
   items.value = content
   totalElements.value = total
   nextPage = 1
+  firstPageEpoch += 1
 }
 
 /** 처음 쪽과 안 읽은 수를 다시 읽는다. announce 가 true 면 새로 생긴 안 읽은 알림을 토스트로도 알린다. */
@@ -125,13 +129,16 @@ function receiveNotification(item: NotificationItem) {
 async function loadMore() {
   if (isLoading.value || !hasMore.value) return
   const generation = guard.current()
+  const startSeq = streamSeq
+  const startEpoch = firstPageEpoch
   isLoading.value = true
   try {
     const page = await fetchNotifications(nextPage, PAGE_SIZE)
-    if (!guard.isCurrent(generation)) return
+    if (!guard.isCurrent(generation) || startEpoch !== firstPageEpoch) return
     const known = new Set(items.value.map((item) => item.id))
     items.value = [...items.value, ...page.content.filter((item) => !known.has(item.id))]
-    totalElements.value = page.totalElements
+    // 응답을 기다리는 사이 실시간으로 온 알림은 응답의 total 에 없을 수 있어 더해서 맞춘다.
+    totalElements.value = reconcilePageTotal(page.totalElements, page.content, streamLog, startSeq)
     nextPage += 1
   } catch {
     if (guard.isCurrent(generation)) hasError.value = true
@@ -274,6 +281,7 @@ function resetNotifications() {
   reconcileQueued = false
   streamSeq = 0
   streamLog = []
+  firstPageEpoch = 0
   hasError.value = false
 }
 

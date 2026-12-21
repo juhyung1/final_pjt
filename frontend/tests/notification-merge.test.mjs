@@ -7,6 +7,7 @@ import {
   countStreamedUnread,
   hasStaleUnreadRows,
   mergeStreamedArrivals,
+  reconcilePageTotal,
   resolveRefreshCount,
 } from '../src/features/notification/notificationMerge.ts'
 
@@ -102,4 +103,29 @@ test('모두 읽음은 빈 스냅샷이면 아무것도 바꾸지 않는다', ()
 test('서버 재조정은 도는 중이면 대기하고 아니면 실행한다', () => {
   assert.equal(planReconcile(false), 'run')
   assert.equal(planReconcile(true), 'queue')
+})
+
+// 더 보기 응답이 도는 사이 실시간 알림 1건: 서버 total 15(옛 상태), 캐시 7+1건 -> total 16 이어야 "더 보기"가 남는다.
+test('reconcilePageTotal: 더 보기 중 온 알림을 total 에 더한다', () => {
+  const log = appendArrival([], { seq: 1, id: 99 })
+  const page = [n(8), n(7)]
+  assert.equal(reconcilePageTotal(15, page, log, 0), 16)
+})
+
+test('reconcilePageTotal: 새로고침 중 온 알림도 응답에 없으면 더한다', () => {
+  let log = appendArrival([], { seq: 1, id: 98 })
+  log = appendArrival(log, { seq: 2, id: 99 })
+  assert.equal(reconcilePageTotal(10, [n(5)], log, 0), 12)
+  assert.equal(reconcilePageTotal(10, [n(5)], log, 1), 11) // 요청 시작 뒤에 온 것만
+})
+
+test('reconcilePageTotal: 응답에 이미 들어 있으면 이중으로 세지 않는다', () => {
+  const log = appendArrival([], { seq: 1, id: 99 })
+  assert.equal(reconcilePageTotal(16, [n(99), n(8)], log, 0), 16)
+})
+
+test('reconcilePageTotal: 온 알림이 없거나 같은 id 가 반복돼도 안전하다', () => {
+  assert.equal(reconcilePageTotal(15, [n(1)], [], 0), 15)
+  const dup = [{ seq: 1, id: 9 }, { seq: 2, id: 9 }]
+  assert.equal(reconcilePageTotal(15, [n(1)], dup, 0), 16)
 })

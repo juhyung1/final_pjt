@@ -40,7 +40,28 @@ export function mergeStreamedArrivals(
     have.add(arrival.id)
     extra.unshift(item)
   }
-  return { content: [...extra, ...content], total: total + extra.length }
+  return { content: [...extra, ...content], total: reconcilePageTotal(total, content, log, startSeq) }
+}
+
+/**
+ * 쪽 응답의 totalElements 에, 요청이 도는 사이(seq > startSeq) 실시간으로 온 알림 중 그 응답에 없는 것의 수를 더한다.
+ * 응답은 그 알림이 생기기 전 상태일 수 있어서 totalElements 에 안 들어 있기 때문이다. 처음 쪽 새로고침과 "더 보기" 둘 다 이 값을 쓴다.
+ * 응답에 이미 들어 있는 알림은 서버 total 이 센 것이므로 다시 더하지 않는다(중복 계산 방지).
+ */
+export function reconcilePageTotal(
+  pageTotal: number,
+  pageContent: readonly NotificationItem[],
+  log: readonly StreamedArrival[],
+  startSeq: number,
+): number {
+  const seen = new Set(pageContent.map((item) => item.id))
+  let extra = 0
+  for (const arrival of log) {
+    if (arrival.seq <= startSeq || seen.has(arrival.id)) continue
+    seen.add(arrival.id)
+    extra += 1
+  }
+  return pageTotal + extra
 }
 
 /**
