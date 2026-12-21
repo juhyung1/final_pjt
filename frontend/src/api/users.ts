@@ -60,8 +60,9 @@ export async function saveInterestRoles(payload: InterestRolesPayload): Promise<
 }
 
 /** DELETE /users/me — 본문에 현재 비밀번호를 담는다. 204. */
-export async function withdrawAccount(password: string): Promise<void> {
-  await http.delete('/users/me', { data: { password } })
+/** DELETE /users/me. 구글 가입 회원은 password 없이(null) 보내고, 먼저 구글 재인증을 마쳐야 한다(아니면 400 REAUTH_REQUIRED). */
+export async function withdrawAccount(password: string | null): Promise<void> {
+  await http.delete('/users/me', { data: password == null ? {} : { password } })
 }
 
 /** GET /users/{id} — 공개 프로필과 공개 활동. */

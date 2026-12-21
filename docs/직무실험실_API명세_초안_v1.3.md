@@ -80,18 +80,24 @@
 |---|---|---|---|---|---|
 | F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
 | F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(멱등, 비로그인도 204, CSRF 필요) |
+| F1310 | GET | `/api/auth/google/start?mode=login\|reauth&redirect=` | - | 302 구글 승인 화면(키 없으면 `/login?oauth=error&reason=NOT_CONFIGURED`) | 공개(reauth 는 구글 가입 회원) |
+| F1310 | GET | `/api/auth/google/callback` | code, state, error | 302 돌아갈 화면 / `/signup/google` / `/me?reauth=google` / `…?oauth=error&reason=…` | 공개(구글이 부름) |
+| F1310 | GET | `/api/auth/google/pending` | - | 200 `{email, name}` / 404 `NO_GOOGLE_SIGNUP` | 공개(가입 대기 세션) |
+| F1310 | POST | `/api/auth/google/signup` | name, nickname, agreeTerms, agreePrivacy | 201 `{user, redirect}` / 400 `TERMS_NOT_AGREED` / 404 `NO_GOOGLE_SIGNUP` / 409 `NICKNAME_DUPLICATE`·`GOOGLE_ALREADY_REGISTERED` | 공개(CSRF 필요) |
 | F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role}` / 비회원은 200 + 빈 본문(401 아님, 회의 D-20) | 공개 |
 | F1310 | GET | `/api/auth/csrf` | - | 204 (CSRF 쿠키 발급) | 공개 |
 | F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE`·`NICKNAME_DUPLICATE` | 공개 |
 | F1306 | GET | `/api/users/check-login-id?value=` | - | 200 `{available}` / 400 `INVALID_LOGIN_ID` | 공개 |
-| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, learningStage, jobRoleIds}` | 로그인 |
+| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, learningStage, jobRoleIds, loginType}` (`loginType` PASSWORD·GOOGLE) | 로그인 |
 | F1308 | PATCH | `/api/users/me` | nickname?, learningStage? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` / 409 `NICKNAME_DUPLICATE` | 로그인 |
-| F1309 | DELETE | `/api/users/me` | password | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` | 로그인 |
+| F1309 | DELETE | `/api/users/me` | password(구글 가입 회원은 비움) | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD`·`REAUTH_REQUIRED`(구글 회원이 5분 안 재인증 없음) | 로그인 |
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 (요청과 같은 5개 필드) / 400 `VALIDATION_FAILED`·`INVALID_EXPLORE_GOAL` | 로그인 |
 | F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 (`GET /api/users/me`와 같은 모양) / 400 `INVALID_JOB_ROLES` | 로그인 |
 | F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, activities:[{id, title}]}` (공개 프로필. `me`·`following`은 S-04 버튼용 제안 필드명) / 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) | 로그인 |
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
+
+- 구글 로그인(12/21): 흐름·실패·결정 근거는 [구글 로그인 기록](미지정/changes/2026-12-21-구글-로그인.md).
 
 회원 API 규칙과 오류 (12/03 W0-08b 대조, `AuthController`·`AccountService`·`UserController`·`WithdrawalService` 기준):
 

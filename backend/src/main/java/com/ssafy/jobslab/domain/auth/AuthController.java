@@ -1,7 +1,6 @@
 package com.ssafy.jobslab.domain.auth;
 
 import java.net.URI;
-import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -10,24 +9,18 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
-import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.web.bind.annotation.*;
 
 
 @RestController
 public class AuthController {
 	private final AccountService accounts;
-	private final HttpSessionSecurityContextRepository contexts = new HttpSessionSecurityContextRepository();
+	private final SessionLogin sessionLogin;
 
-	public AuthController(AccountService accounts) {
+	public AuthController(AccountService accounts, SessionLogin sessionLogin) {
 		this.accounts = accounts;
+		this.sessionLogin = sessionLogin;
 	}
 
 	public record Credentials(@NotBlank @Size(max = 50) String loginId,
@@ -58,14 +51,7 @@ public class AuthController {
 	@PostMapping("/api/auth/login")
 	public UserResponse login(@Valid @RequestBody Credentials input, HttpServletRequest request, HttpServletResponse response) {
 		UserResponse user = accounts.authenticate(input);
-		Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(user, null,
-				List.of(new SimpleGrantedAuthority("ROLE_" + user.role())));
-		new ChangeSessionIdAuthenticationStrategy().onAuthentication(authentication, request, response);
-		SecurityContext context = SecurityContextHolder.createEmptyContext();
-		context.setAuthentication(authentication);
-		SecurityContextHolder.setContext(context);
-		contexts.saveContext(context, request, response);
-		CookieCsrfTokenRepository.withHttpOnlyFalse().saveToken(null, request, response);
+		sessionLogin.establish(user, request, response);
 		return user;
 	}
 

@@ -31,6 +31,13 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/auth/SignupView.vue'),
     meta: { guestOnly: true },
   },
+  // 구글로 처음 들어온 사람의 가입(서버 콜백이 여기로 보낸다). 가입 대기는 서버 세션에 있다.
+  {
+    path: '/signup/google',
+    name: 'GoogleSignup',
+    component: () => import('@/views/auth/GoogleSignupView.vue'),
+    meta: { guestOnly: true },
+  },
   {
     path: '/me',
     name: 'MyPage',

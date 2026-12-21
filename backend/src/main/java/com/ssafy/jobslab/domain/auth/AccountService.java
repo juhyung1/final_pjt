@@ -62,7 +62,7 @@ public class AccountService {
 	 * 가입 필수 동의(이용약관·개인정보 수집·이용). 화면에서 체크해야 가입 버튼이 동작하지만 서버도 다시 본다.
 	 * 빠진 항목마다 fieldErrors 를 붙여 400 TERMS_NOT_AGREED. 동의 시각은 insert 가 users.*_agreed_at 에 남긴다.
 	 */
-	static void requireAgreements(boolean terms, boolean privacy) {
+	public static void requireAgreements(boolean terms, boolean privacy) {
 		if (terms && privacy) return;
 		List<ErrorResponse.FieldError> errors = new java.util.ArrayList<>();
 		if (!terms) errors.add(new ErrorResponse.FieldError("agreeTerms", "이용약관에 동의해 주세요."));
@@ -72,7 +72,9 @@ public class AccountService {
 
 	public AuthController.UserResponse authenticate(AuthController.Credentials input) {
 		var account = accounts.find(input.loginId());
-		if (account == null || !account.active() || input.password().getBytes(StandardCharsets.UTF_8).length > 72
+		// 구글로 가입한 회원은 비밀번호가 없다(빈 값). 비밀번호 로그인은 받지 않는다.
+		if (account == null || !account.active() || account.passwordHash() == null || account.passwordHash().isEmpty()
+				|| input.password().getBytes(StandardCharsets.UTF_8).length > 72
 				|| !encoder.matches(input.password(), account.passwordHash()))
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "아이디 또는 비밀번호가 올바르지 않아요.");
 		return account.user();

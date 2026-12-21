@@ -24,6 +24,9 @@ class GithubConnectionIsolationTest {
     static final List<String> MARKERS = List.of("oauth_account", "githubconnection", "githuboauth", "github.oauth", "app.github");
     static final List<String> ALLOWED = List.of(
             "src/main/java/com/ssafy/jobslab/domain/github/",
+            // 구글 로그인(12/21)은 같은 표에 provider='GOOGLE' 로그인 연결을 둔다. 로그인·가입·탈퇴 재인증만 하고 분석·AI·공유에 쓰지 않는다
+            "src/main/java/com/ssafy/jobslab/domain/auth/google/",
+            "src/main/java/com/ssafy/jobslab/global/client/google/",
             "src/main/resources/mapper/github/",
             "src/main/java/com/ssafy/jobslab/global/client/github/",
             "src/main/java/com/ssafy/jobslab/domain/auth/WithdrawalService.java",

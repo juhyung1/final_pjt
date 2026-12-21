@@ -221,6 +221,7 @@ flowchart LR
 | AI 하루 한도·평가용 공고 추출 허용·시작 때 남은 작업 정리 (선택, 기본 20회·`false`·`true`) | `AI_DAILY_LIMIT`, `AI_ALLOW_EVAL_EXTRACT`, `AI_RECOVER_ON_STARTUP` |
 | 업로드 파일 폴더 (선택, 기본 `uploads`) | `UPLOAD_DIR` |
 | GitHub 계정 연결 OAuth (셋 중 하나라도 비면 연결 버튼이 꺼진다) | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` |
+| 구글 로그인 OAuth (셋 중 하나라도 비면 "준비 중" 안내, 리디렉션 URI 는 `…/api/auth/google/callback`) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` |
 
 - 키 값은 키 담당(임주형)에게 Mattermost 개인 메시지로 받는다. 채널·문서·커밋에는 붙이지 않는다.
 - 키가 비어 있어도 서버는 뜬다. 비어 있는 키 이름이 시작 로그에 WARN으로 나온다.

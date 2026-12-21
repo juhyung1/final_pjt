@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseCard from '@/components/common/BaseCard.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
+import GoogleLoginButton from '@/features/account/components/GoogleLoginButton.vue'
 import SignupAccountForm from '@/features/account/components/SignupAccountForm.vue'
 import SignupProfileForm from '@/features/account/components/SignupProfileForm.vue'
 import { useSignup } from '@/features/account/composables/useSignup'
@@ -19,6 +20,13 @@ const { form, profile, registered } = signup
       title="회원가입"
       description="계정을 만들고, 원하면 내 상황까지 알려 주세요."
     />
+    <!-- 구글 계정으로 가입(12/21): 처음 들어온 구글 계정은 /signup/google 에서 닉네임·약관을 받는다 -->
+    <div v-if="!registered" class="flex w-full max-w-140 flex-col gap-3">
+      <GoogleLoginButton />
+      <div class="flex items-center gap-3 text-xs text-text-muted" aria-hidden="true">
+        <span class="h-px flex-1 bg-line" />또는 아이디로 가입<span class="h-px flex-1 bg-line" />
+      </div>
+    </div>
     <BaseCard :class="cn('w-full', registered ? 'max-w-142 bg-surface-soft' : 'max-w-140')">
       <!-- 1단계 → 2단계로 넘어갈 때 오른쪽에서 8px 밀려 들어온다(가입은 앞으로만 간다) -->
       <Transition name="slide-next" mode="out-in">
