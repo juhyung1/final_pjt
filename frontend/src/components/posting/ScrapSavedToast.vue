@@ -5,9 +5,11 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 // 오른쪽 파란 글자 링크가 저장한 공고 목록으로 보낸다. result 가 null 이 아닌 값으로 바뀔 때마다 다시 뜬다.
 interface Props {
   result: 'saved' | 'duplicate' | null
+  /** 저장하면서 마감일을 내 일정에 새로 넣었으면 true. 안내 줄과 일정 링크를 더한다. */
+  scheduleAdded?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { scheduleAdded: false })
 const SHOW_MS = 6000
 
 const visible = ref(false)
@@ -34,7 +36,15 @@ onBeforeUnmount(() => clearTimeout(timer))
         class="pointer-events-auto flex items-center gap-4 rounded-dialog bg-ink px-5 py-3.5 text-sm text-white shadow-toast"
         role="status"
       >
-        <span>{{ result === 'saved' ? '관심 공고에 저장했어요' : '이미 저장한 공고예요' }}</span>
+        <div class="flex flex-col gap-0.5">
+          <span>{{ result === 'saved' ? '관심 공고에 저장했어요' : '이미 저장한 공고예요' }}</span>
+          <span v-if="result === 'saved' && scheduleAdded" class="text-xs text-white/80">
+            마감일을 내 일정에 추가했어요
+            <RouterLink class="font-bold text-primary-300 no-underline" :to="{ name: 'Schedules' }">
+              일정 보기
+            </RouterLink>
+          </span>
+        </div>
         <RouterLink
           class="font-bold whitespace-nowrap text-primary-300 no-underline"
           :to="{ name: 'ScrapList' }"

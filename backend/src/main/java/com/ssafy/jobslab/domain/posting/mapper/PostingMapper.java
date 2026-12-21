@@ -26,6 +26,9 @@ public interface PostingMapper {
 
 	String findBody(long id);
 
+	/** 운영자가 만든 AI 3줄 요약(줄바꿈으로 이은 문자열). 없으면 null. */
+	String findAiSummary(long id);
+
 	/** 확정된 요구 역량만. 공고 id, 요구 id 순. */
 	List<RequirementRow> findRequirements(@Param("postingIds") Collection<Long> postingIds);
 

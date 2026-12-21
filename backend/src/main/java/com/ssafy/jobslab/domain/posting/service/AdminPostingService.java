@@ -80,6 +80,8 @@ public class AdminPostingService {
 				 published_at=?, expires_at=?, eval_split=? WHERE id=?
 				""", p.title(), p.company(), p.jobRoleId(), p.careerCondition(), p.sourceUrl(), p.body(),
 				p.publishedAt(), p.expiresAt(), p.evalSplit(), id);
+		// 본문이 바뀌면 옛 본문으로 만든 AI 요약은 낡았으므로 지운다(다음 일괄 생성 때 다시 만든다).
+		if (!Objects.equals(old.body(), p.body())) db.update("UPDATE job_posting SET ai_summary=NULL, ai_summary_at=NULL WHERE id=?", id);
 		return find(id, false);
 	}
 

@@ -93,6 +93,10 @@
     SELECT body FROM job_posting WHERE id = #{id}
   </select>
 
+  <select id="findAiSummary" resultType="string">
+    SELECT ai_summary FROM job_posting WHERE id = #{id}
+  </select>
+
   <select id="findRequirements" resultType="com.ssafy.jobslab.domain.posting.dto.PostingDtos$RequirementRow">
     SELECT pr.id, pr.posting_id, pr.skill_id, s.name AS skill_name, c.id AS competency_id,
       c.display_name AS competency_name, pr.requirement_type, pr.quote

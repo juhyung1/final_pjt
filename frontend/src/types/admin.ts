@@ -135,3 +135,10 @@ export interface AssistantSwitch {
   keyConfigured: boolean
   active: boolean
 }
+
+/** POST /admin/postings/summaries/generate 응답. requested 는 이번에 고른 공고 수, generated 는 만든 수, failed 는 건너뛴 수. */
+export interface AdminSummaryResult {
+  requested: number
+  generated: number
+  failed: number
+}

@@ -3,11 +3,8 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseClampText from '@/components/common/BaseClampText.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseHighlightText from '@/components/common/BaseHighlightText.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import MyApplicationPanel from '@/components/posting/MyApplicationPanel.vue'
@@ -16,6 +13,7 @@ import PostingAiHelper from '@/components/posting/PostingAiHelper.vue'
 import PostingHeader from '@/components/posting/PostingHeader.vue'
 import PostingTabBar, { type PostingTabItem } from '@/components/posting/PostingTabBar.vue'
 import PostingRequirements from '@/components/posting/PostingRequirements.vue'
+import PostingDutiesCard from '@/components/posting/PostingDutiesCard.vue'
 import ScrapModal from '@/components/posting/ScrapModal.vue'
 import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -117,15 +115,13 @@ const subtitle = computed(() =>
             tabindex="0"
             :class="tab === 'body' ? '' : tab === 'manage' ? 'max-lg:hidden' : 'hidden'"
           >
-            <BaseCard v-if="posting.body" title="주요 업무" padding="lg">
-              <BaseClampText
-                class="text-sm leading-relaxed break-words text-ink"
-                :text="posting.body"
-                preserve-lines
-              >
-                <BaseHighlightText :text="posting.body" :terms="bodyTerms" />
-              </BaseClampText>
-            </BaseCard>
+            <PostingDutiesCard
+              v-if="posting.body"
+              :body="posting.body"
+              :ai-summary="posting.aiSummary"
+              :requirements="posting.requirements"
+              :terms="bodyTerms"
+            />
             <BaseEmpty v-else message="등록된 상세 요강이 없어요. 원문 보기에서 확인해 주세요." />
           </div>
 
@@ -190,6 +186,6 @@ const subtitle = computed(() =>
       :error="unsave.error.value"
       @confirm="unsave.confirm"
     />
-    <ScrapSavedToast :result="scrap.result.value" />
+    <ScrapSavedToast :result="scrap.result.value" :schedule-added="scrap.scheduleAdded.value" />
   </div>
 </template>

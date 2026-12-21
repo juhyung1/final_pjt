@@ -123,7 +123,7 @@ public class PostingService {
 		PostingRow posting = mapper.findPosting(id)
 				.orElseThrow(() -> ApiException.notFound("POSTING_NOT_FOUND", "공고를 찾을 수 없어요."));
 		List<RequirementRow> requirements = mapper.findRequirements(List.of(id));
-		return PostingDtos.detail(posting, expired(posting, LocalDate.now(clock)), mapper.findBody(id), requirements,
+		return PostingDtos.detail(posting, expired(posting, LocalDate.now(clock)), mapper.findBody(id), mapper.findAiSummary(id), requirements,
 				viewerId == null ? null : mapper.findScrapId(viewerId, id));
 	}
 
