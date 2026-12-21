@@ -74,50 +74,51 @@ public class AssistantPostingSearch {
 		List<String> roleNames = namedRoles.stream().map(JobRoleRow::name).toList();
 		List<SkillHit> skills = matchSkills(question, mapper.findSkillTerms(), roleNames);
 		String company = matchCompany(question, mapper.findPublicCompanies());
+		String career = matchCareer(question);
 		List<Source> sources = new ArrayList<>();
 		for (SkillHit skill : skills) {
-			skillSources(sources, skill, namedRoles, today);
+			skillSources(sources, skill, namedRoles, today, career);
 		}
 		if (company != null) {
-			companySources(sources, company, today);
+			companySources(sources, company, today, career);
 		}
 		if (skills.isEmpty() && company == null && mentionsPosting(question)) {
 			for (JobRoleRow role : namedRoles.stream().limit(MAX_ROLES).toList()) {
-				long total = mapper.countRolePostings(role.id(), today);
+				long total = mapper.countRolePostings(role.id(), today, career);
 				sources.add(new Source("COUNT-ROLE-" + role.id(), "공고 수 · " + role.name(),
-						basis(today) + " 지원할 수 있는 공개 공고 중 " + role.name() + " 직무 공고는 " + total + "건이다.", "/postings"));
+						basis(today) + " " + scope(career) + " 중 " + role.name() + " 직무 공고는 " + total + "건이다.", "/postings"));
 			}
 		}
 		return new Result(sources, !skills.isEmpty() || company != null);
 	}
 
-	private void skillSources(List<Source> out, SkillHit skill, List<JobRoleRow> namedRoles, LocalDate today) {
-		SkillCountRow all = mapper.countSkillPostings(skill.skillId(), null, today);
+	private void skillSources(List<Source> out, SkillHit skill, List<JobRoleRow> namedRoles, LocalDate today, String career) {
+		SkillCountRow all = mapper.countSkillPostings(skill.skillId(), null, today, career);
 		out.add(new Source("COUNT-SKILL-" + skill.skillId(), "공고 수 · " + skill.name(),
-				countText(today, null, skill.name(), all), "/postings"));
+				countText(today, null, skill.name(), all, career), "/postings"));
 		for (JobRoleRow role : namedRoles.stream().limit(MAX_ROLES).toList()) {
-			SkillCountRow byRole = mapper.countSkillPostings(skill.skillId(), role.id(), today);
+			SkillCountRow byRole = mapper.countSkillPostings(skill.skillId(), role.id(), today, career);
 			out.add(new Source("COUNT-SKILL-" + skill.skillId() + "-ROLE-" + role.id(),
-					"공고 수 · " + skill.name() + " · " + role.name(), countText(today, role.name(), skill.name(), byRole), "/postings"));
+					"공고 수 · " + skill.name() + " · " + role.name(), countText(today, role.name(), skill.name(), byRole, career), "/postings"));
 		}
 		if (all.total() > 0) {
 			// 직무를 하나만 말했으면 예시도 그 직무로 좁힌다. 여럿이면 전체에서 고른다.
 			Long exampleRole = namedRoles.size() == 1 ? namedRoles.get(0).id() : null;
-			for (var row : mapper.findSkillExamples(skill.skillId(), exampleRole, today, EXAMPLES)) {
+			for (var row : mapper.findSkillExamples(skill.skillId(), exampleRole, today, EXAMPLES, career)) {
 				out.add(new Source("REQ-" + row.requirementId(), row.company() + " · " + row.title(),
 						"[" + typeLabel(row.requirementType()) + "] " + row.quote(), "/postings/" + row.postingId()));
 			}
 		}
 	}
 
-	private void companySources(List<Source> out, String company, LocalDate today) {
-		long total = mapper.countCompanyPostings(company, today);
+	private void companySources(List<Source> out, String company, LocalDate today, String career) {
+		long total = mapper.countCompanyPostings(company, today, career);
 		out.add(new Source("COUNT-COMPANY", "공고 수 · " + company,
-				basis(today) + " 지원할 수 있는 공개 공고 중 " + company + "의 공고는 " + total + "건이다.", "/postings"));
+				basis(today) + " " + scope(career) + " 중 " + company + "의 공고는 " + total + "건이다.", "/postings"));
 		if (total == 0) {
 			return;
 		}
-		for (var row : mapper.findCompanyPostings(company, today, COMPANY_POSTINGS)) {
+		for (var row : mapper.findCompanyPostings(company, today, COMPANY_POSTINGS, career)) {
 			List<String> names = mapper.findPostingSkillNames(row.postingId(), COMPANY_SKILLS);
 			String text = row.title() + ". 직무: " + row.jobRoleName() + ". 마감: "
 					+ (row.expiresAt() == null ? "상시 채용" : koreanDate(row.expiresAt())) + "."
@@ -128,12 +129,59 @@ public class AssistantPostingSearch {
 
 	/** 직무(role)가 null 이면 전체. 0건이면 구분 없이 0건만 적는다. */
 	static String countText(LocalDate today, String roleName, String skillName, SkillCountRow row) {
-		String head = basis(today) + " 지원할 수 있는 공개 공고 중 " + (roleName == null ? "" : roleName + " 직무에서 ")
+		return countText(today, roleName, skillName, row, null);
+	}
+
+	static String countText(LocalDate today, String roleName, String skillName, SkillCountRow row, String career) {
+		String head = basis(today) + " " + scope(career) + " 중 " + (roleName == null ? "" : roleName + " 직무에서 ")
 				+ "요구 기술이 " + skillName + "인 공고는 " + row.total() + "건이다";
 		if (row.total() == 0) {
 			return head + ".";
 		}
 		return head + "(필수 " + row.required() + "건, 우대 " + row.preferred() + "건, 기타 " + row.other() + "건).";
+	}
+
+	/**
+	 * 개수를 센 범위. 경력 조건을 말하지 않았으면 기존 문장 그대로다. "신입"·"경력"을 말했으면 그 조건과 경력 무관 공고만 셌다고 적는다.
+	 * 근거 글에 범위를 적어 두어야 모델이 전체 공고 수를 "신입이 지원할 수 있는 공고 수"로 말하지 않는다.
+	 */
+	static String scope(String career) {
+		if ("NEWCOMER".equals(career)) {
+			return "신입이 지원할 수 있는(경력 무관 포함) 공개 공고";
+		}
+		if ("EXPERIENCED".equals(career)) {
+			return "경력자가 지원할 수 있는(경력 무관 포함) 공개 공고";
+		}
+		return "지원할 수 있는 공개 공고";
+	}
+
+	/** 경력 조건을 가리지 않겠다는 말("경력 무관", "경력 상관없이"). 있으면 구분 없이 센다. 공백을 뺀 질문에서 찾는다. */
+	static final List<String> CAREER_ANY = List.of("경력무관", "경력상관없", "경력과상관없", "경력에상관없", "경력관계없", "경력과관계없",
+			"경력여부상관없", "경력여부와상관없");
+	/** 경력이 없다는 말("경력이 없어도", "무경력"). 신입과 같게 본다. "경력"이 들어 있어도 경력자 질문이 아니다. */
+	static final List<String> CAREER_NONE = List.of("경력없", "경력이없", "경력은없", "경력안", "경력이안", "경력필요없", "경력이필요없",
+			"경력은필요없", "무경력");
+
+	/**
+	 * 질문의 경력 조건. 먼저 "경력 무관·상관없이"면 null(구분 없이), "경력이 없어도·무경력"은 신입으로 본다.
+	 * 그다음 "신입"만 있으면 NEWCOMER, (부정·무관 말을 뺀 뒤) "경력"만 있으면 EXPERIENCED, 둘 다거나 없으면 null.
+	 */
+	static String matchCareer(String question) {
+		String flat = Flat.of(question).text;
+		if (CAREER_ANY.stream().anyMatch(flat::contains)) {
+			return null;
+		}
+		boolean none = CAREER_NONE.stream().anyMatch(flat::contains);
+		String rest = flat;
+		for (String phrase : CAREER_NONE) {
+			rest = rest.replace(phrase, "");
+		}
+		boolean newcomer = flat.contains("신입") || none;
+		boolean experienced = rest.contains("경력");
+		if (newcomer == experienced) {
+			return null;
+		}
+		return newcomer ? "NEWCOMER" : "EXPERIENCED";
 	}
 
 	private static String basis(LocalDate today) {

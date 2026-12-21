@@ -14,9 +14,11 @@
     CASE ${a}.requirement_type WHEN 'REQUIRED' THEN 0 WHEN 'PREFERRED' THEN 1 ELSE 2 END
   </sql>
 
-  <!-- 사용자 공고 목록(PostingMapper.searchWhere)과 같은 마감 규칙. 오늘 날짜는 서비스가 Clock 으로 넘긴다. -->
+  <!-- 사용자 공고 목록(PostingMapper.searchWhere)과 같은 마감 규칙. 오늘 날짜는 서비스가 Clock 으로 넘긴다.
+       career(NEWCOMER·EXPERIENCED)를 주면 공고 목록처럼 그 경력 조건과 "경력 무관"(ANY) 공고만 센다. -->
   <sql id="publicOpen">
     jp.eval_split &lt;&gt; 'EVAL' AND (jp.expires_at IS NULL OR jp.expires_at &gt;= #{today})
+    <if test="career != null">AND (jp.career_condition = #{career} OR jp.career_condition = 'ANY')</if>
   </sql>
 
   <select id="findSkillTerms" resultType="com.ssafy.jobslab.domain.ai.mapper.AssistantPostingMapper$SkillTermRow">

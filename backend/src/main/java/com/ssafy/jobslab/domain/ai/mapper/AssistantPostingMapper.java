@@ -22,22 +22,25 @@ public interface AssistantPostingMapper {
 
 	/** 기술 S 를 확정 요구로 가진 공개 공고 수. jobRoleId 가 null 이 아니면 그 직무 공고만. 공고는 한 번만 센다. */
 	SkillCountRow countSkillPostings(@Param("skillId") long skillId, @Param("jobRoleId") Long jobRoleId,
-			@Param("today") LocalDate today);
+			@Param("today") LocalDate today, @Param("career") String career);
 
 	/** 기술 S 의 요구 문장 예시. 필수 먼저, 마감이 가까운 순(마감일 없음은 뒤), id 순. 공고당 한 줄만. */
 	List<SkillExampleRow> findSkillExamples(@Param("skillId") long skillId, @Param("jobRoleId") Long jobRoleId,
-			@Param("today") LocalDate today, @Param("limit") int limit);
+			@Param("today") LocalDate today, @Param("limit") int limit, @Param("career") String career);
 
-	long countCompanyPostings(@Param("company") String company, @Param("today") LocalDate today);
+	long countCompanyPostings(@Param("company") String company, @Param("today") LocalDate today,
+			@Param("career") String career);
 
 	/** 회사의 공개 공고. 마감이 가까운 순(마감일 없음은 뒤), id 순. */
 	List<CompanyPostingRow> findCompanyPostings(@Param("company") String company, @Param("today") LocalDate today,
-			@Param("limit") int limit);
+			@Param("limit") int limit, @Param("career") String career);
 
 	/** 공고의 확정된 기술 이름(중복 없이). 필수 먼저, id 순. */
 	List<String> findPostingSkillNames(@Param("postingId") long postingId, @Param("limit") int limit);
 
-	long countRolePostings(@Param("jobRoleId") long jobRoleId, @Param("today") LocalDate today);
+	/** career 가 null 이 아니면(NEWCOMER·EXPERIENCED) 그 경력 조건과 경력 무관(ANY) 공고만 센다. 아래 개수·목록 쿼리도 같다. */
+	long countRolePostings(@Param("jobRoleId") long jobRoleId, @Param("today") LocalDate today,
+			@Param("career") String career);
 
 	record SkillTermRow(long skillId, String skillName, String term) {
 	}
