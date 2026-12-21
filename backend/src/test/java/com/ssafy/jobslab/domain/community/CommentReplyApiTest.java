@@ -159,6 +159,9 @@ class CommentReplyApiTest {
         mvc.perform(act(delete("/api/posts/{id}", postId)).with(user("rep-other"))).andExpect(status().isNoContent());
         assertThat(db.queryForObject("SELECT COUNT(*) FROM comment WHERE post_id=?", Long.class, postId)).isZero();
         assertThat(db.queryForObject("SELECT COUNT(*) FROM comment_report WHERE comment_id IN (?, ?)", Long.class, root, reply)).isEqualTo(2L);
+        // 지워진 뒤에도 누가 신고당했는지 남는다
+        assertThat(db.queryForObject("SELECT target_author_id FROM comment_report WHERE comment_id=?", Long.class, root)).isEqualTo(other);
+        assertThat(db.queryForObject("SELECT target_author_id FROM comment_report WHERE comment_id=?", Long.class, reply)).isEqualTo(me);
     }
 
     @Test void 신고된_답글을_지워도_신고_기록은_남는다() throws Exception {

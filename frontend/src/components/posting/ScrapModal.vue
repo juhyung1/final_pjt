@@ -35,7 +35,7 @@ const note = defineModel<string>('note', { default: '' })
     title="관심 공고로 저장"
     size="form"
     :subtitle="subtitle"
-    :close-on-backdrop="!isSaving"
+    :busy="isSaving"
   >
     <form id="scrap-form" class="flex flex-col gap-4" novalidate @submit.prevent="$emit('save')">
       <div

@@ -172,7 +172,7 @@ public class PostService {
 		if (mapper.countReport(postId, userId) > 0) {
 			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_REPORTED", "이미 신고한 글이에요.");
 		}
-		mapper.insertReport(postId, userId, request.reason(), memo);
+		mapper.insertReport(postId, userId, post.authorId(), request.reason(), memo);
 		return new ReportResult(true);
 	}
 
@@ -315,7 +315,7 @@ public class PostService {
 		if (mapper.countCommentReport(commentId, userId) > 0) {
 			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_REPORTED", "이미 신고한 댓글이에요.");
 		}
-		mapper.insertCommentReport(commentId, userId, request.reason(), memo);
+		mapper.insertCommentReport(commentId, userId, comment.authorId(), request.reason(), memo);
 		return new ReportResult(true);
 	}
 

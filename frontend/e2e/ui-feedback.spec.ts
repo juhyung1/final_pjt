@@ -33,6 +33,18 @@ test.describe('회원가입', () => {
     await expect(page.getByText('이용약관에 동의해 주세요.')).toHaveCount(0)
   })
 
+  test('확인 칸에 오류가 보일 때 비밀번호 쪽을 고쳐 같아지면 오류가 바로 사라진다', async ({ page }) => {
+    await page.goto('/signup')
+    const password = page.locator('input[autocomplete="new-password"]').first()
+    await password.fill('Password123!')
+    const confirm = page.getByLabel('비밀번호 확인')
+    await confirm.fill('Password124!')
+    await confirm.blur()
+    await expect(page.getByText('비밀번호가 서로 달라요.')).toBeVisible()
+    await password.fill('Password124!')
+    await expect(page.getByText('비밀번호가 서로 달라요.')).toHaveCount(0)
+  })
+
   test('비밀번호 보기는 눈 아이콘 버튼이고 누르면 글자가 보인다', async ({ page }) => {
     await page.goto('/signup')
     const password = page.locator('input[autocomplete="new-password"]').first()
@@ -195,6 +207,35 @@ test.describe('모달', () => {
     await expect(discard).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(title).toBeFocused()
+  })
+
+  test('저장하는 동안에는 Esc·×·바깥 클릭이 닫지도 묻지도 않는다', async ({ page }) => {
+    await page.clock.install()
+    await loginAs(page, '/schedules')
+    await page.getByRole('button', { name: '일정 추가' }).first().click()
+    const dialog = page.getByRole('dialog')
+    await dialog.locator('select').first().selectOption({ index: 1 })
+    await dialog.getByLabel('제목').fill('e2e 저장 중')
+    await dialog.getByLabel('날짜', { exact: false }).first().fill('2026-12-30')
+    // mock 응답은 타이머로 온다. 시계를 멈춰 "저장 중"을 붙잡아 둔다
+    await page.clock.pauseAt(new Date(Date.now() + 60_000))
+    const submit = dialog.locator('button[type=submit]')
+    await submit.click()
+    await expect(submit).toBeDisabled()
+    // 하나씩 본다. 묻는 칸이 떠도 다음 동작이 다시 닫아 버리면 놓친다
+    const closers = {
+      Esc: () => dialog.press('Escape'),
+      '×': () => dialog.getByRole('button', { name: '닫기' }).click(),
+      '바깥 클릭': () => page.mouse.click(20, 450),
+    }
+    for (const [name, tryClose] of Object.entries(closers)) {
+      await tryClose()
+      await expect(dialog.getByText('작성 중인 내용이 있어요'), name).toBeHidden()
+      await expect(dialog.getByLabel('제목'), name).toBeVisible()
+    }
+    await expect(submit).toBeDisabled()
+    await page.clock.resume()
+    await expect(dialog).toBeHidden()
   })
 
   test('입력하지 않은 팝업은 바깥을 누르면 바로 닫힌다', async ({ page }) => {
