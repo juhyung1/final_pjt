@@ -98,6 +98,8 @@ export interface PostingListParams {
   career?: string
   gapOnly?: boolean
   includeExpired?: boolean
+  /** true 면 마감일이 없는 상시 채용 공고만. 보내지 않으면 거르지 않는다. */
+  alwaysOpen?: boolean
   sort?: string
   page?: number
   size?: number

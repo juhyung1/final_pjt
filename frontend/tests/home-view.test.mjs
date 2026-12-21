@@ -5,15 +5,13 @@ import { normalizeHome } from '../src/api/homeRules.ts'
 import { dayDiff, topJobScores, upcomingRows } from '../src/features/home/homeView.ts'
 import {
   checkinStreak,
-  homeDateLabel,
   homeStreak,
   nextAtLabel,
   timeLabel,
   weekDays,
 } from '../src/utils/homeDates.ts'
 
-test('홈 날짜 줄과 시각 글자', () => {
-  assert.equal(homeDateLabel('2026-12-14'), '12월 14일 월요일')
+test('홈 시각 글자', () => {
   assert.equal(timeLabel('19:30'), '오후 7:30')
   assert.equal(timeLabel('00:05'), '오전 12:05')
   assert.equal(timeLabel(''), '')

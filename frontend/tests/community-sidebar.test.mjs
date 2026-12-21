@@ -94,3 +94,22 @@ test('내 활동 목록이 줄어 지금 쪽이 비면 마지막 쪽으로 옮�
     /if \(data\.content\.length === 0 && page\.value > 0 && totalElements\.value > 0\) \{\s*router\.replace\(\{ query: \{ \.\.\.route\.query, page: String\(totalPages\.value - 1\) \} \}\)/,
   )
 })
+
+test('글 목록 표는 조회와 좋아요를 머리글·칸이 따로 있는 두 열로 둔다(게시판 목록·내 활동 공용)', () => {
+  const cols = read('../src/features/community/postListColumns.ts')
+  assert.match(cols, /\n {2}view: '/)
+  assert.match(cols, /\n {2}like: '/)
+  assert.doesNotMatch(cols, /\n {2}stats: /)
+  const head = read('../src/features/community/components/PostListHead.vue')
+  assert.match(head, /<span :class="POST_COLUMN\.view">조회<\/span>/)
+  assert.match(head, /<span :class="POST_COLUMN\.like">좋아요<\/span>/)
+  assert.doesNotMatch(head, />조회·좋아요</)
+  const item = read('../src/features/community/components/PostListItem.vue')
+  assert.match(item, /:class="POST_COLUMN\.view" :aria-label="`조회 \$\{post\.viewCount\}회`"/)
+  assert.match(item, /:class="POST_COLUMN\.like" :aria-label="`좋아요 \$\{post\.likeCount\}개`"/)
+  assert.doesNotMatch(item, /POST_COLUMN\.stats/)
+  // 두 화면이 같은 표를 쓴다
+  for (const v of ['CommunityListView', 'CommunityActivityView']) {
+    assert.match(read(`../src/views/community/${v}.vue`), /<PostListTable /)
+  }
+})

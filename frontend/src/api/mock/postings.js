@@ -701,6 +701,8 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
   }
   const today = todayText()
   const includeExpired = params.includeExpired === true || params.includeExpired === 'true'
+  // 상시 채용 = 마감일 없음(expiresAt null). 서버와 같이 마감 제외 조건과 따로 AND 로 적용한다.
+  const alwaysOpen = params.alwaysOpen === true || params.alwaysOpen === 'true'
   const keyword = String(params.keyword ?? '')
     .trim()
     .toLowerCase()
@@ -712,6 +714,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
 
   const rows = postings
     .filter((p) => includeExpired || !isExpired(p, today))
+    .filter((p) => !alwaysOpen || !p.expiresAt)
     .filter((p) => !params.jobRoleId || p.jobRoleId === Number(params.jobRoleId))
     .filter((p) => !keyword || `${p.title} ${p.company}`.toLowerCase().includes(keyword))
     // 신입을 고르면 경력 무관 공고도, 경력을 고르면 경력 무관 공고도 함께 보여 준다(확인 필요).
