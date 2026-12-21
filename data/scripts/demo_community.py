@@ -282,6 +282,11 @@ def expected_popular(limit=3):
     return [(likes, title) for likes, _, title in ranked[:limit]]
 
 
+def password_ok(pw):
+    """가입 규칙과 같게 본다: 8자 이상(@Size) 이고 UTF-8 72바이트 이하(AccountService, BCrypt 한도)."""
+    return len(pw) >= 8 and len(pw.encode("utf-8")) <= 72
+
+
 def read_password():
     pw = os.environ.get(PASSWORD_ENV)
     if not pw and sys.stdin.isatty() and sys.stdout.isatty():
@@ -289,8 +294,8 @@ def read_password():
         pw = getpass.getpass("시연 회원 비밀번호(화면에 보이지 않아요): ")
     if not pw:
         raise Fail(f"비밀번호가 없어요. 환경 변수 {PASSWORD_ENV} 를 주거나 터미널에서 실행해 주세요.")
-    if not 8 <= len(pw) <= 72:
-        raise Fail("비밀번호는 8~72자로 주세요(가입 규칙).")
+    if not password_ok(pw):
+        raise Fail("비밀번호는 8자 이상, UTF-8 72바이트 이하로 주세요(가입 규칙).")
     return pw
 
 
@@ -417,9 +422,9 @@ def main(argv=None):
             print(f"[멈춤] {e}", file=sys.stderr)
             return 2
     if a.password_same_as_id:
-        short = [v for v in login_ids(a.prefix) if not 8 <= len(v) <= 72]
+        short = [v for v in login_ids(a.prefix) if not password_ok(v)]
         if short:
-            print(f"[멈춤] 비밀번호를 아이디와 같게 하려면 아이디가 8~72자여야 해요: {', '.join(short)}", file=sys.stderr)
+            print(f"[멈춤] 비밀번호를 아이디와 같게 하려면 아이디가 8자 이상, UTF-8 72바이트 이하여야 해요: {', '.join(short)}", file=sys.stderr)
             return 2
         _password_same_as_id.append(True)
 
