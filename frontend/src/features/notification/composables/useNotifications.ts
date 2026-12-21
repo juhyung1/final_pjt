@@ -5,15 +5,18 @@ import {
   markAiJobSeen,
   markAllNotificationsRead,
   markNotificationRead,
+  NOTIFICATION_STREAM_URL,
 } from '@/api/notifications'
 import { sendSeenWithRetry } from '@/utils/aiSeen'
-import { notificationTarget } from '../notificationView'
+import { arrivalToast, findFreshArrival, isAiJobNotification } from '../notificationArrival'
+import { openNotificationStream } from '../notificationStream'
 import { createRequestGuard } from '../requestGuard'
 import type { NotificationItem } from '../types/notification'
 import { useToast } from './useToast'
 
 // 알림 상태(앱 전체에서 하나). 벨(상단바)과 알림 목록 화면(S-38)이 같은 값을 본다.
-// 서버가 주는 값: 목록(최신순)·안 읽은 수·읽음 처리. 실시간(SSE)은 아직 안 붙여서 60초마다 안 읽은 수를 다시 읽는다.
+// 서버가 주는 값: 목록(최신순)·안 읽은 수·읽음 처리. 새 알림은 실시간(SSE)으로 바로 받고, 연결이 끊겨도 놓치지 않게 60초마다 안 읽은 수도 다시 읽는다.
+// 목업(VITE_USE_MOCK)에는 서버가 없어 SSE 를 열지 않는다.
 const PAGE_SIZE = 7 // S-38 프레임이 한 번에 7건을 보여 주고 "더 보기"로 더 읽는다
 const POLL_MS = 60 * 1000
 
@@ -25,6 +28,10 @@ const hasError = ref(false)
 const isMarkingAll = ref(false) // "모두 읽음" 요청 중
 let nextPage = 0
 let pollTimer: ReturnType<typeof setInterval> | undefined
+let closeStream: (() => void) | undefined
+const useMock = import.meta.env.VITE_USE_MOCK === 'true'
+// 새 알림이 도착할 때마다 1 씩 늘어난다. 벨이 이 값을 보고 종을 흔들고 배지를 키웠다 돌린다.
+const arrivalSeq = ref(0)
 // 계정이 바뀌면(resetNotifications) 그 전에 보낸 요청의 응답은 버린다.
 const guard = createRequestGuard()
 
@@ -36,7 +43,7 @@ function replaceFirstPage(content: NotificationItem[], total: number) {
   nextPage = 1
 }
 
-/** 처음 쪽과 안 읽은 수를 다시 읽는다. announce 가 true 면 새로 생긴 AI 작업 알림을 토스트로도 알린다. */
+/** 처음 쪽과 안 읽은 수를 다시 읽는다. announce 가 true 면 새로 생긴 안 읽은 알림을 토스트로도 알린다. */
 async function refresh(announce = false) {
   const generation = guard.current()
   isLoading.value = true
@@ -48,7 +55,10 @@ async function refresh(announce = false) {
     replaceFirstPage(page.content, page.totalElements)
     unreadCount.value = count
     // 처음 읽을 때(knownIds 가 비었을 때)는 예전 알림을 새 알림으로 착각하지 않게 알리지 않는다.
-    if (announce && knownIds.size > 0) announceNewAiResult(page.content, knownIds)
+    if (announce) {
+      const fresh = findFreshArrival(page.content, knownIds)
+      if (fresh) announceArrival(fresh)
+    }
   } catch {
     if (guard.isCurrent(generation)) hasError.value = true
   } finally {
@@ -56,17 +66,26 @@ async function refresh(announce = false) {
   }
 }
 
-function announceNewAiResult(content: NotificationItem[], knownIds: Set<number>) {
-  // 읽음으로 저장된 알림(화면이 이미 결과를 받은 작업)은 토스트로 또 알리지 않는다. 다른 작업의 안 읽은 알림은 그대로 알린다.
-  const fresh = content.find(
-    (item) =>
-      !knownIds.has(item.id) &&
-      !item.readAt &&
-      (item.type === 'AI_JOB_SUCCEEDED' || item.type === 'AI_JOB_FAILED'),
-  )
-  if (!fresh) return
+/** 새 알림 하나를 알린다: 벨 흔들림·배지 펄스(arrivalSeq)와 오른쪽 위 토스트. 토스트를 누르면 그 알림을 읽음 처리하고 이동한다. */
+function announceArrival(item: NotificationItem) {
+  arrivalSeq.value += 1
   const { showToast } = useToast()
-  showToast({ title: fresh.message, to: notificationTarget(fresh) ?? undefined })
+  showToast(arrivalToast(item, () => void markRead(item)))
+}
+
+/**
+ * 실시간으로 새 알림이 왔다. 목록 맨 위에 넣고 알린다(안 읽은 수는 곧이어 오는 unread-count 이벤트가 맞춘다).
+ * AI 작업 알림은 화면이 결과를 이미 봤다는 신호와 순서가 엇갈릴 수 있어, 목록을 다시 읽어 읽음이 아닌 것만 알린다(refresh(true)).
+ */
+function receiveNotification(item: NotificationItem) {
+  if (isAiJobNotification(item)) {
+    void refresh(true)
+    return
+  }
+  if (items.value.some((row) => row.id === item.id)) return
+  items.value = [item, ...items.value]
+  totalElements.value += 1
+  announceArrival(item)
 }
 
 async function loadMore() {
@@ -132,11 +151,29 @@ function startPolling() {
   stopPolling()
   void refresh()
   pollTimer = setInterval(() => void pollUnread(), POLL_MS)
+  if (!useMock && typeof EventSource !== 'undefined') {
+    const generation = guard.current()
+    closeStream = openNotificationStream(
+      {
+        onNotification: (item) => {
+          if (guard.isCurrent(generation)) receiveNotification(item)
+        },
+        onUnreadCount: (count) => {
+          if (guard.isCurrent(generation)) unreadCount.value = count
+        },
+        // 끊겼던 사이에 생긴 알림은 다시 읽어 맞추고, 새로 생긴 것은 알린다.
+        onReconnected: () => void refresh(true),
+      },
+      { url: NOTIFICATION_STREAM_URL },
+    )
+  }
 }
 
 function stopPolling() {
   clearInterval(pollTimer)
   pollTimer = undefined
+  closeStream?.()
+  closeStream = undefined
 }
 
 /** 로그아웃·다른 계정 로그인 때 이전 계정의 알림이 남지 않게 비우고, 아직 오지 않은 응답도 버리게 한다. */
@@ -185,6 +222,7 @@ export function useNotifications() {
     isLoading,
     hasError,
     isMarkingAll,
+    arrivalSeq,
     hasMore,
     refresh,
     loadMore,

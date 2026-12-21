@@ -9,7 +9,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import com.ssafy.jobslab.domain.notification.event.AiJobFinishedEvent;
 import com.ssafy.jobslab.domain.notification.event.FeedbackAdoptedEvent;
 import com.ssafy.jobslab.domain.notification.event.FeedbackCreatedEvent;
+import com.ssafy.jobslab.domain.notification.event.MentorApplicationRejectedEvent;
 import com.ssafy.jobslab.domain.notification.event.MentorAssignedEvent;
+import com.ssafy.jobslab.domain.notification.event.MentorRevokedEvent;
 import com.ssafy.jobslab.domain.notification.event.PostCommentedEvent;
 import com.ssafy.jobslab.domain.notification.event.TeamJoinedEvent;
 import com.ssafy.jobslab.domain.notification.event.UserFollowedEvent;
@@ -82,10 +84,28 @@ public class NotificationEventListener {
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(MentorAssignedEvent event) {
-		// 회원 한 명당 알림 하나로 dedupe_key 를 정한다. 멘토를 해제했다가 다시 지정해도 새 알림은 가지 않는다(해제 알림은 없다).
+		// 지정할 때마다 알림이 간다. 키에 발행 시각을 넣어, 해제 뒤 다시 지정해도 같은 키(회원당 하나)에 막히지 않는다.
+		// 키가 있는 이유는 같은 이벤트를 두 번 처리해도 알림이 하나만 남게 하기 위해서다.
 		guard(event, () ->
 				send(event, event.userId(), NotificationType.MENTOR_ASSIGNED, TargetType.USER, event.userId(), null,
-						"MENTOR_ASSIGNED:" + event.userId()));
+						"MENTOR_ASSIGNED:" + event.userId() + ":" + event.occurredAtMillis()));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void on(MentorRevokedEvent event) {
+		// 해제된 본인에게만 간다. 지정과 같은 이유로 키에 발행 시각을 넣는다.
+		guard(event, () ->
+				send(event, event.userId(), NotificationType.MENTOR_REVOKED, TargetType.USER, event.userId(), null,
+						"MENTOR_REVOKED:" + event.userId() + ":" + event.occurredAtMillis()));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void on(MentorApplicationRejectedEvent event) {
+		// 신청 한 건은 한 번만 반려되므로 신청 id 로 키를 정한다. 사유가 있으면 문장 끝에 붙는다.
+		guard(event, () ->
+				send(event, event.userId(), NotificationType.MENTOR_APPLICATION_REJECTED, TargetType.MENTOR_APPLICATION, event.applicationId(), null,
+						"MENTOR_APPLICATION_REJECTED:" + event.applicationId(),
+						NotificationMessages.mentorApplicationRejected(event.reason())));
 	}
 
 	// AiJobRunner 의 FAILED 변경(fail())은 트랜잭션 밖에서 일어난다(실행기 스레드에서 mapper 가 auto-commit).

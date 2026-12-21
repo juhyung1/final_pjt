@@ -9,6 +9,8 @@ export type NotificationType =
   | 'AI_JOB_FAILED'
   | 'DEADLINE_D1'
   | 'MENTOR_ASSIGNED'
+  | 'MENTOR_REVOKED'
+  | 'MENTOR_APPLICATION_REJECTED'
 
 /** 서버는 enum 값 목록을 DB 에서 검사하지 않는다. 모르는 값은 string 으로 받아 "이동 없음"으로 처리한다. */
 export interface NotificationItem {

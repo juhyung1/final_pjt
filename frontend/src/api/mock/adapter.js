@@ -33,6 +33,7 @@ import { handleGithubConnectionRequest } from './githubConnection'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
 import { handleFollowRequest } from './follows'
+import { handleMentorApplicationRequest } from './mentorApplications'
 import { handleNotificationRequest, markMockJobSeen, noteMockJobFinished } from './notifications'
 
 const LATENCY_MS = 300
@@ -406,6 +407,16 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (jobRoleResult) return respond(config, jobRoleResult.status, jobRoleResult.data)
+
+  // 멘토 신청(2.18): 회원 신청·내 신청, 운영자 목록·승인·반려
+  const mentorResult = handleMentorApplicationRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    user: sessionUser,
+  })
+  if (mentorResult) return respond(config, mentorResult.status, mentorResult.data)
 
   // 알림(2.15): 회원 전용
   const notificationResult = handleNotificationRequest({

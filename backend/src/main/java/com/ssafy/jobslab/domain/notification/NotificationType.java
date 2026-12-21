@@ -13,5 +13,9 @@ public enum NotificationType {
 	AI_JOB_SUCCEEDED,
 	AI_JOB_FAILED,
 	DEADLINE_D1,
-	MENTOR_ASSIGNED
+	MENTOR_ASSIGNED,
+	/** 운영자가 멘토 역할을 해제했다(MENTOR → USER). */
+	MENTOR_REVOKED,
+	/** 운영자가 멘토 신청을 반려했다. */
+	MENTOR_APPLICATION_REJECTED
 }

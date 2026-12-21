@@ -1,0 +1,58 @@
+import { computed, onMounted, reactive, ref } from 'vue'
+import { applyForMentor, fetchMyMentorApplication } from '@/api/mentorApplications'
+import { toApiError } from '@/api/http'
+import { useAuthStore } from '@/stores/auth'
+import type { MentorApplicationForm, MyMentorApplication } from '@/types/mentor'
+import {
+  hasErrors,
+  mentorApplyErrorMessage,
+  mentorCardMode,
+  validateMentorForm,
+  type MentorFormErrors,
+} from '../mentorApplicationForm'
+
+/** 마이페이지 "멘토 신청" 카드의 상태. 내 최근 신청을 읽고, 신청하고, 결과(대기·반려 사유)를 보여 준다. */
+export function useMentorApplication() {
+  const auth = useAuthStore()
+  const latest = ref<MyMentorApplication | null>(null)
+  const loaded = ref(false)
+  const loadFailed = ref(false)
+  const submitting = ref(false)
+  const form = reactive<MentorApplicationForm>({ field: '', career: '', intro: '' })
+  const errors = ref<MentorFormErrors>({})
+  const message = ref('')
+
+  const mode = computed(() => mentorCardMode(auth.user?.role, latest.value))
+
+  async function load() {
+    loadFailed.value = false
+    try {
+      latest.value = await fetchMyMentorApplication()
+    } catch {
+      loadFailed.value = true
+    } finally {
+      loaded.value = true
+    }
+  }
+
+  async function submit() {
+    if (submitting.value) return
+    errors.value = validateMentorForm(form)
+    message.value = ''
+    if (hasErrors(errors.value)) return
+    submitting.value = true
+    try {
+      latest.value = await applyForMentor({ ...form })
+      form.field = form.career = form.intro = ''
+    } catch (error) {
+      const apiError = toApiError(error)
+      if (apiError.code === 'MENTOR_APPLICATION_PENDING') await load()
+      message.value = mentorApplyErrorMessage(apiError.code, apiError.message)
+    } finally {
+      submitting.value = false
+    }
+  }
+
+  onMounted(load)
+  return { latest, loaded, loadFailed, submitting, form, errors, message, mode, load, submit }
+}

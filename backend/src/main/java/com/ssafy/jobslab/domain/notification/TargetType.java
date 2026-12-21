@@ -11,5 +11,7 @@ public enum TargetType {
 	POSTING,
 	USER,
 	TEAM,
-	SCHEDULE
+	SCHEDULE,
+	/** 멘토 신청(mentor_application.id). 화면은 마이페이지의 멘토 신청 카드로 간다. */
+	MENTOR_APPLICATION
 }

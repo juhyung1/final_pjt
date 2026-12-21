@@ -602,8 +602,8 @@ GET /api/shared/<token>
 | `aiFeature` | `targetType`이 `AI_JOB`일 때만: 그 작업의 AI 기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`SKILL_TAG`·`COVER_DRAFT`·`COVER_REVIEW`·`POSTING_HELPER`·`EXTRACT`·그 밖의 값). 다른 알림은 `null` |
 | `snapshotId`, `jobRoleId`, `postingId`, `experienceId`, `experimentId` | `targetType`이 `AI_JOB`일 때만, 그 작업(`ai_job` 행)에 저장된 값. 없는 칸은 `null`. 다른 알림은 모두 `null`. 화면 이동용 id이고, 기능별로 채워지는 칸은 아래 "AI 알림 이동" 표를 본다 |
 
-`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정 시 한 번만).
-`targetType` 값(코드의 `TargetType`과 같다): `EXPERIENCE` · `POST` · `AI_JOB` · `POSTING` · `USER` · `TEAM` · `SCHEDULE`. 값 목록은 DB에 CHECK가 없고 서버 enum만 지킨다. 화면은 모르는 값이 와도 깨지지 않게 "이동 없음"으로 처리한다.
+`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정할 때마다) · `MENTOR_REVOKED`(운영자가 멘토 역할 해제, `USER`·본인 id, "멘토 역할이 해제되었어요.", 해제된 본인에게만, 해제할 때마다) · `MENTOR_APPLICATION_REJECTED`(멘토 신청 반려, `MENTOR_APPLICATION`·신청 id, 반려 사유가 있으면 문장 끝에 "사유: …"). 멘토 알림의 중복 방지 키에는 발행 시각이 들어가 해제 뒤 다시 지정해도 알림이 간다(WT-07, 이전에는 회원당 한 번).
+`targetType` 값(코드의 `TargetType`과 같다): `EXPERIENCE` · `POST` · `AI_JOB` · `POSTING` · `USER` · `TEAM` · `SCHEDULE` · `MENTOR_APPLICATION`(마이페이지 멘토 신청 카드 `/me#mentor-apply`로 이동). 값 목록은 DB에 CHECK가 없고 서버 enum만 지킨다. 화면은 모르는 값이 와도 깨지지 않게 "이동 없음"으로 처리한다.
 
 ```json
 GET /api/notifications?page=0&size=20&unreadOnly=false
@@ -912,6 +912,23 @@ GET /api/github/connection
 - **쓰이는 곳**: S-33에만 표시한다. 분석 점수·AI 브리핑·공유(S-32) 응답, 링크 목록(2.16)에는 쓰이지 않는다.
 - **설계와 다른 점**: `GET`에 `configured` 필드를 더했다(설계는 `{connected, login, connectedAt}`). `reason=ALREADY_CONNECTED`를 더했다. 둘 다 화면이 사용자에게 정확한 안내를 주려는 것이다.
 - **오류 코드**: 새로 생긴 것은 `GITHUB_NOT_CONFIGURED`(503)·`GITHUB_ALREADY_CONNECTED`(409)다. 콜백의 `reason` 값은 JSON 오류 코드가 아니라 이동 주소의 쿼리다. 화면 문구는 `githubConnectionRules.js`, mock은 `mock/githubConnectionStore.js`.
+
+### 2.20 멘토 신청 = WT-07 (이인지)
+
+일반 회원이 분야·경력·소개를 적어 멘토를 신청하면 운영자가 승인(역할을 `MENTOR`로 변경)하거나 반려한다. 승인은 기존 역할 변경(`PATCH /api/admin/users/{id}/role`)과 같은 서비스를 거치므로 "멘토로 지정되었어요" 알림이 한 번 간다. 회원당 대기(`PENDING`) 신청은 하나이고, 멘토·운영자는 신청할 수 없다. 회원 전용 API는 로그인 필요(401), 쓰기는 CSRF 필요(403), `/api/admin/**`는 운영자 전용(403). **확인 필요**: 반려 사유 길이(200자), 승인 시 신청 내용을 멘토 프로필에 보이는지(지금은 운영자 목록에만 보임).
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| POST | `/api/mentor-applications` | `{field, career, intro}` (분야 1~30자, 경력 한 줄 1~100자, 소개 1~500자, 앞뒤 공백 제거) | 201 `{id, field, career, intro, status, rejectReason, reviewedAt, createdAt}`. 빈칸·길이 초과 400 `VALIDATION_FAILED`, 대기 중 신청이 있으면 409 `MENTOR_APPLICATION_PENDING`, 멘토·운영자면 409 `MENTOR_APPLICATION_NOT_ALLOWED` |
+| GET | `/api/mentor-applications/me` | - | 200 내 가장 최근 신청(위와 같은 모양, `status`는 `PENDING`·`APPROVED`·`REJECTED`). 신청한 적이 없으면 204 |
+| GET | `/api/admin/mentor-applications?status=&page=&size=` | `status` 없으면 전체, 최신순, size 1~50(기본 20) | 200 `{content:[{id, userId, loginId, nickname, field, career, intro, status, rejectReason, reviewedAt, createdAt}], page, size, totalElements}`. 잘못된 `status` 400 `INVALID_STATUS`, 잘못된 쪽 400 `INVALID_PAGE`. 탈퇴한 회원의 신청은 빠진다 |
+| POST | `/api/admin/mentor-applications/{id}/approve` | - | 204. 신청자를 `MENTOR`로 바꾸고 `MENTOR_ASSIGNED` 알림. 없는 신청 404 `MENTOR_APPLICATION_NOT_FOUND`, 이미 처리됨 409 `MENTOR_APPLICATION_ALREADY_REVIEWED`, 신청자가 그사이 운영자가 됐으면 409 `ADMIN_ROLE_LOCKED`(상태도 되돌아가 `PENDING`으로 남는다) |
+| POST | `/api/admin/mentor-applications/{id}/reject` | 본문 없어도 됨. `{reason}`(선택, 200자 이하) | 204. 신청자에게 `MENTOR_APPLICATION_REJECTED` 알림. 오류는 승인과 같다 |
+
+- 동시 처리: 상태 변경은 `UPDATE ... WHERE status='PENDING'`이라 두 운영자가 동시에 눌러도 한 쪽만 성공하고 다른 쪽은 409다. 같은 회원의 동시 신청은 `users` 행 잠금으로 한 줄로 세운다.
+- 탈퇴하면 그 회원의 신청 행은 함께 지운다(소개·경력은 개인 내용).
+- 테이블 `mentor_application`: 운영 DB는 `backend/migrations/2026-12-21-mentor-application.sql`. 알림 칸은 바꾸지 않는다(`type` VARCHAR(30)·`target_type` VARCHAR(20)에 새 값이 들어간다).
+- 변경 기록: [실시간 알림과 멘토 신청](inji0212/changes/2026-12-21-실시간-알림과-멘토-신청.md)
 
 ---
 
