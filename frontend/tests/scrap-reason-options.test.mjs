@@ -37,3 +37,12 @@ test('서버는 저장 이유의 값 목록을 검사하지 않고 빈 값과 50
   assert.match(controller, /record Edit\(@NotBlank @Size\(max=50\) String reason/)
   assert.doesNotMatch(controller, /지원 예정|나중에 지원할 후보/)
 })
+
+// 12/21 QA: 기타를 고르면 그 내용이 저장 이유라 필수다. 다른 입력칸(BaseField)과 같은 * 표시를 단다.
+test('기타 입력칸은 필수 표시(*)·required 를 달고, 고르면 초점이 옮겨 간다', () => {
+  assert.match(reasonInput, /<BaseField v-if="isOther" :id="otherId" label="기타 내용" required>/)
+  assert.match(reasonInput, /\brequired\s+aria-required="true"/)
+  assert.match(reasonInput, /:aria-invalid="otherInvalid \? 'true' : undefined"/)
+  assert.match(reasonInput, /if \(value === OTHER\) nextTick\(\(\) => otherInput\.value\?\.focus\(\)\)/)
+  assert.doesNotMatch(reasonInput, />입력<\/label>/)
+})

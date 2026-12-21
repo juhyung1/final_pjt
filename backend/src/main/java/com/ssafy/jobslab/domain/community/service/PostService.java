@@ -69,7 +69,8 @@ public class PostService {
 		String like = trimmed.isEmpty() ? null : escapeLike(trimmed);
 		var content = mapper.findPosts(boardType, jobRoleId, noJobRole, like, page * size, size, viewerId).stream()
 				.map(r -> new PostItem(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.title(), r.anonymous(),
-						author(r), r.commentCount(), r.createdAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe()))
+						author(r), r.commentCount(), r.createdAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(),
+						r.pinned()))
 				.toList();
 		return new PageResponse<>(content, page, size, mapper.countPosts(boardType, jobRoleId, noJobRole, like));
 	}
@@ -80,7 +81,7 @@ public class PostService {
 		PostRow r = visibleRow(viewerId, id);
 		return new PostDetail(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.experimentId(), r.title(),
 				r.body(), r.anonymous(), author(r), viewerId != null && viewerId == r.authorId(), r.commentCount(),
-				r.createdAt(), r.updatedAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe());
+				r.createdAt(), r.updatedAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(), r.pinned());
 	}
 
 	/**
@@ -144,16 +145,27 @@ public class PostService {
 	}
 
 	public PostDetail create(long userId, PostRequest request) {
+		return create(userId, request, false);
+	}
+
+	/** admin 은 요청한 사람이 운영자(ROLE_ADMIN)인지. 운영자만 pinned=true(상단 고정)를 보낼 수 있다. */
+	public PostDetail create(long userId, PostRequest request, boolean admin) {
+		checkPin(request, admin);
 		PostWrite write = validate(userId, request);
 		mapper.insertPost(write);
 		return get(userId, write.getId());
 	}
 
 	public PostDetail update(long userId, long id, PostRequest request) {
+		return update(userId, id, request, false);
+	}
+
+	public PostDetail update(long userId, long id, PostRequest request, boolean admin) {
 		if (request.experimentId() != null) {
 			userLock.lock(userId); // 잠금 순서(users → post)를 지키려고 글보다 먼저 잡는다
 		}
 		lockOwnPost(userId, id); // 남의 글이면 입력 검사보다 먼저 403
+		checkPin(request, admin);
 		PostWrite write = validate(userId, request);
 		write.setId(id);
 		mapper.updatePost(write);
@@ -230,7 +242,15 @@ public class PostService {
 		return new PostWrite(userId, request.boardType(), request.jobRoleId(), request.experimentId(),
 				request.title().strip(), request.body(),
 				// 팀 모집 글은 연락·합류가 목적이라 익명을 받지 않는다(true 로 와도 false 로 저장).
-				!"TEAM_RECRUIT".equals(request.boardType()) && Boolean.TRUE.equals(request.anonymous()));
+				!"TEAM_RECRUIT".equals(request.boardType()) && Boolean.TRUE.equals(request.anonymous()),
+				request.pinned());
+	}
+
+	/** 상단 고정(12/21)은 운영자만 켠다. 일반 회원이 false·null 을 보내는 것은 그대로 받는다(고정된 글이 없으니 바뀌는 것이 없다). */
+	private static void checkPin(PostRequest request, boolean admin) {
+		if (Boolean.TRUE.equals(request.pinned()) && !admin) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "PIN_ADMIN_ONLY", "상단 고정은 운영자만 할 수 있어요.");
+		}
 	}
 
 	private void lockOwnPost(long userId, long id) {

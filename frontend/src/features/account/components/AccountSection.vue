@@ -10,9 +10,11 @@ interface Props {
   loaded: boolean
   saved: boolean
   saving: boolean
+  /** 닉네임 칸 아래 오류(다른 회원이 쓰는 닉네임, 409 NICKNAME_DUPLICATE) */
+  nicknameError?: string
 }
 
-defineProps<Props>()
+const { nicknameError = '' } = defineProps<Props>()
 const account = defineModel<AccountForm>({ required: true })
 defineEmits<{ (e: 'save'): void }>()
 </script>
@@ -27,6 +29,7 @@ defineEmits<{ (e: 'save'): void }>()
       enterkeyhint="done"
       required
       maxlength="50"
+      :error="nicknameError"
     />
     <div class="flex items-center justify-between gap-3">
       <p v-if="saved" class="text-label font-bold text-success-600" role="status">저장했어요</p>

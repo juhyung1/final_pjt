@@ -136,6 +136,8 @@ function normalizePosting(item: RawPosting): Posting {
     requirements: (item.requirements ?? []).map(normalizeRequirement),
     // 추천순에서만 온다(0~1). 요구 역량이 없는 공고는 null 이라 보여 주지 않는다.
     matchRate: typeof item.matchRate === 'number' ? item.matchRate : null,
+    // 내가 관심 공고로 저장했는지. 서버가 true 를 줄 때만 true(비회원·옛 응답은 false).
+    scrapped: item.scrapped === true,
   }
 }
 

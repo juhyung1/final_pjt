@@ -59,6 +59,7 @@ export interface RawPosting {
   body?: string | null
   requirements?: RawRequirement[] | null
   matchRate?: number | null
+  scrapped?: boolean | null
 }
 
 export interface Posting {
@@ -78,6 +79,8 @@ export interface Posting {
   requirements: Requirement[]
   /** 추천순에서만 온다(0~1). 요구 역량이 없는 공고는 null. */
   matchRate: number | null
+  /** 로그인한 회원이 관심 공고로 저장한 공고인지(목록·상세). 비회원은 늘 false. */
+  scrapped: boolean
 }
 
 /** GET /postings 쿼리. 빈 문자열·undefined 는 보내지 않는다. 주소 쿼리에서 읽은 문자열을 그대로 받는다. */

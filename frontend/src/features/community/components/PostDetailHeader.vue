@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { NO_ROLE_LABEL, boardLabel, isEdited } from '@/api/posts'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseChip from '@/components/common/BaseChip.vue'
 import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import PostAuthor from '@/components/community/PostAuthor.vue'
 import type { Post } from '@/types/community'
@@ -17,8 +18,9 @@ defineEmits<{ (e: 'edit'): void; (e: 'delete'): void }>()
 
 <template>
   <header class="flex flex-col gap-2">
-    <p class="text-xs font-semibold text-primary-600">
-      {{ boardLabel(post.boardType) }} · {{ post.jobRoleName || NO_ROLE_LABEL }}
+    <p class="flex items-center gap-2 text-xs font-semibold text-primary-600">
+      <BaseChip v-if="post.pinned" tone="dark" shape="pill">고정</BaseChip>
+      <span>{{ boardLabel(post.boardType) }} · {{ post.jobRoleName || NO_ROLE_LABEL }}</span>
     </p>
     <h1 class="font-heading text-display wrap-anywhere text-ink">{{ post.title }}</h1>
     <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label text-text-muted">

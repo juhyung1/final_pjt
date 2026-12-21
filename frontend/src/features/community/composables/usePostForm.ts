@@ -35,6 +35,7 @@ function emptyForm(): PostForm {
     title: '',
     body: '',
     anonymous: false,
+    pinned: false,
   }
 }
 
@@ -190,6 +191,7 @@ export function usePostForm() {
         title: post.title,
         body: post.body,
         anonymous: post.anonymous,
+        pinned: post.pinned,
       }
       const updated = Date.parse(post.updatedAt ?? '')
       serverUpdatedAt = Number.isNaN(updated) ? undefined : updated
@@ -269,6 +271,8 @@ export function usePostForm() {
     experimentOptions,
     init,
     onBlur: validation.onBlur,
+    /** 운영자면 "상단에 고정" 칸을 보인다 */
+    canPin: computed(() => auth.isAdmin),
     draftRestored: draft.restored,
     discardDraft: draft.discard,
     draftSavedAt: draft.lastSavedAt,
