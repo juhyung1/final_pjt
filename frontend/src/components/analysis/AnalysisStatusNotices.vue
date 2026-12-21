@@ -19,11 +19,11 @@ defineEmits<{ (e: 'rerun'): void }>()
 
 <template>
   <AnalysisNotice v-if="status === 'STALE'" tone="warning" chip="다시 분석 필요" role="status">
-    기록이 바뀌어서 다시 분석해야 해요.
+    새 기록이 있어요. 경험이나 체크인이 바뀌어서 지금 분석에는 아직 반영되지 않았어요.
     <span v-if="period" class="block text-xs">{{ periodNote(period) }}</span>
     <template #action>
       <BaseButton :loading="running" loading-text="분석 중…" @click="$emit('rerun')"
-        >다시 분석</BaseButton
+        >다시 분석하기</BaseButton
       >
     </template>
   </AnalysisNotice>
