@@ -34,4 +34,7 @@ public interface PostingMapper {
 
 	List<InterestRoleRow> findInterestRoles(long userId);
 
+	/** 이 회원이 관심 공고로 저장한 공고 id. 목록·상세의 scrapped 표시에 쓴다. */
+	List<Long> findScrappedPostingIds(long userId);
+
 }

@@ -55,6 +55,32 @@ class ScrapApiTest {
         mvc.perform(get("/api/scraps")).andExpect(jsonPath("$.totalElements").value(0));
     }
 
+    /** 12/21 QA: 관심 공고로 저장한 공고는 공고 목록(기본·추천순)과 상세에 scrapped=true. 다른 회원·비회원에게는 false. */
+    @Test void 관심_공고로_저장한_공고는_목록과_상세에_표시된다() throws Exception {
+        var other = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("scrap-other");
+        var guest = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous();
+        db.update("INSERT INTO users (login_id,password_hash,name,nickname) VALUES ('scrap-tester','x','test','test'),('scrap-other','x','other','other')");
+        db.update("INSERT INTO job_posting (provider,title,company,job_role_id,career_condition) VALUES ('TEST','스크랩 표시 공고','회사',1,'ANY'),('TEST','스크랩 안 한 공고','회사',1,'ANY')");
+        long saved = db.queryForObject("SELECT id FROM job_posting WHERE title='스크랩 표시 공고'", Long.class);
+        long notSaved = db.queryForObject("SELECT id FROM job_posting WHERE title='스크랩 안 한 공고'", Long.class);
+        // 저장 전 조회는 넣지 않는다: 이 테스트는 한 트랜잭션이라 MyBatis 세션 캐시가 저장 전 결과를 돌려준다(저장은 JdbcTemplate).
+        mvc.perform(post("/api/scraps").with(this::realCsrf).contentType(MediaType.APPLICATION_JSON).content("{\"postingId\":" + saved + ",\"reason\":\"관심\"}")).andExpect(status().isCreated());
+
+        mvc.perform(get("/api/postings/{id}", saved)).andExpect(status().isOk()).andExpect(jsonPath("$.scrapped").value(true));
+        mvc.perform(get("/api/postings/{id}", notSaved)).andExpect(jsonPath("$.scrapped").value(false));
+        for (String sort : List.of("deadline", "recommended")) {
+            mvc.perform(get("/api/postings").param("keyword", "스크랩").param("sort", sort)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content[?(@.id==" + saved + ")].scrapped").value(org.hamcrest.Matchers.contains(true)))
+                    .andExpect(jsonPath("$.content[?(@.id==" + notSaved + ")].scrapped").value(org.hamcrest.Matchers.contains(false)));
+        }
+        mvc.perform(get("/api/postings/{id}", saved).with(other)).andExpect(jsonPath("$.scrapped").value(false));
+        mvc.perform(get("/api/postings").param("keyword", "스크랩").with(other))
+                .andExpect(jsonPath("$.content[?(@.id==" + saved + ")].scrapped").value(org.hamcrest.Matchers.contains(false)));
+        mvc.perform(get("/api/postings/{id}", saved).with(guest)).andExpect(status().isOk()).andExpect(jsonPath("$.scrapped").value(false));
+        mvc.perform(get("/api/postings").param("keyword", "스크랩").with(guest)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.id==" + saved + ")].scrapped").value(org.hamcrest.Matchers.contains(false)));
+    }
+
     /**
      * 마감 여부는 서울 날짜 기준. 시계를 UTC 2026-12-02 15:30 (= 서울 2026-12-03 00:30) 으로 고정한다.
      * UTC 날짜로 계산했다면 12-02 마감 공고가 아직 유효(false)로 나왔을 시각이다.
