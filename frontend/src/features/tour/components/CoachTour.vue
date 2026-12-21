@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useScrollHide } from '@/composables/useScrollHide'
 import { cn } from '@/utils/cn'
 import { computeTooltipPosition, stepLabel, tooltipWidth, type Rect } from '../tourLogic'
 import { useCoachTour } from '../composables/useCoachTour'
@@ -8,6 +9,9 @@ import { useCoachTour } from '../composables/useCoachTour'
 // 안내할 요소만 밝게 두르고 그 옆에 말풍선을 붙인다. 층은 헤더(100)보다 위, 모달(1000)·토스트(1100)보다 아래다.
 const { active, hasTour, current, index, total, isFirst, isLast, next, prev, skip, replay } =
   useCoachTour()
+
+// 모바일에서는 "?"만 있는 44px 동그라미로 줄이고, 내려 읽는 동안 숨긴다(글을 가리지 않게).
+const isScrollHidden = useScrollHide()
 
 const PAD = 6
 const tip = ref<HTMLElement | null>(null)
@@ -130,11 +134,16 @@ const spotStyle = computed(() =>
     v-if="hasTour && !active"
     ref="helpButton"
     type="button"
-    class="fixed bottom-20 left-4 z-header flex h-10 items-center gap-1 rounded-full border border-border bg-surface px-4 text-sm font-semibold text-primary-600 shadow-md transition-colors duration-fast ease-out-soft hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 md:bottom-6 md:left-8 print:hidden"
+    :class="
+      cn(
+        'fixed bottom-20 left-4 z-header flex size-11 items-center justify-center gap-1 rounded-full border border-border bg-surface text-sm font-semibold text-primary-600 shadow-md transition duration-fast ease-out-soft hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 md:bottom-6 md:left-8 md:h-10 md:w-auto md:px-4 print:hidden',
+        isScrollHidden && 'max-md:invisible max-md:opacity-0',
+      )
+    "
     aria-label="이 화면 도움말 보기"
     @click="replay"
   >
-    <span aria-hidden="true">?</span> 도움말
+    <span aria-hidden="true">?</span><span class="max-md:hidden">도움말</span>
   </button>
 
   <Teleport to="body">

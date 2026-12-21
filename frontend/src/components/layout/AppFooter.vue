@@ -24,7 +24,8 @@ const year = new Date().getFullYear()
     </p>
     <div v-else class="container flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-4">
       <p class="text-label text-ink-soft">© {{ year }} Fitroute</p>
-      <ul class="flex flex-wrap gap-4 text-label text-ink-soft">
+      <!-- 모바일 오른쪽 여백: 짧은 화면에서 AI 도우미 버튼이 마지막 링크를 가리지 않게 한다 -->
+      <ul class="flex flex-wrap gap-4 text-label text-ink-soft max-md:pr-8">
         <li v-for="page in FOOTER_PAGES" :key="page.key">
           <RouterLink
             :to="{ name: page.routeName }"
