@@ -32,6 +32,9 @@ export type IconName =
   | 'flask'
   | 'activity'
   | 'star'
+  | 'star-outline'
+  | 'heart'
+  | 'heart-fill'
   | 'check'
   | 'monitor'
   | 'arrow-up'
@@ -187,6 +190,36 @@ export const ICONS: Record<IconName, IconDef> = {
       },
     ],
   },
+  // 커뮤니티 좋아요·스크랩 버튼: 누르기 전은 빈(선) 모양, 누른 뒤는 채운 모양(추가 제작: Figma 아이콘 세트에 없음)
+  'star-outline': {
+    size: 24,
+    strokeWidth: 1.5,
+    shapes: [
+      p(
+        'M12 3.2L14.6 8.7L20.6 9.5L16.2 13.7L17.3 19.7L12 16.8L6.7 19.7L7.8 13.7L3.4 9.5L9.4 8.7L12 3.2Z',
+      ),
+    ],
+  },
+  heart: {
+    size: 24,
+    strokeWidth: 1.5,
+    shapes: [
+      p(
+        'M12 20.5C12 20.5 3.5 15 3.5 8.9C3.5 6.2 5.6 4.2 8 4.2C9.7 4.2 11.2 5.1 12 6.5C12.8 5.1 14.3 4.2 16 4.2C18.4 4.2 20.5 6.2 20.5 8.9C20.5 15 12 20.5 12 20.5Z',
+      ),
+    ],
+  },
+  'heart-fill': {
+    size: 24,
+    strokeWidth: 1.5,
+    shapes: [
+      {
+        kind: 'path',
+        d: 'M12 20.5C12 20.5 3.5 15 3.5 8.9C3.5 6.2 5.6 4.2 8 4.2C9.7 4.2 11.2 5.1 12 6.5C12.8 5.1 14.3 4.2 16 4.2C18.4 4.2 20.5 6.2 20.5 8.9C20.5 15 12 20.5 12 20.5Z',
+        fill: true,
+      },
+    ],
+  },
   check: {
     size: 16,
     strokeWidth: 2,
@@ -213,7 +246,9 @@ export const ICONS: Record<IconName, IconDef> = {
     size: 24,
     strokeWidth: 1.75,
     shapes: [
-      p('M6 11H18C18.55 11 19 11.45 19 12V19C19 19.55 18.55 20 18 20H6C5.45 20 5 19.55 5 19V12C5 11.45 5.45 11 6 11Z'),
+      p(
+        'M6 11H18C18.55 11 19 11.45 19 12V19C19 19.55 18.55 20 18 20H6C5.45 20 5 19.55 5 19V12C5 11.45 5.45 11 6 11Z',
+      ),
       p('M8 11V8C8 5.79 9.79 4 12 4C14.21 4 16 5.79 16 8V11'),
       p('M12 14.5V16.5'),
     ],

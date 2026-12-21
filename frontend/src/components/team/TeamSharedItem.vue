@@ -118,14 +118,12 @@ watch(() => route.hash, revealIfTargeted)
             @submit="f.onSubmit"
           />
           <p v-else class="text-sm text-ink-muted">
-            내 작업이에요. 피드백은 팀원이 남기고, 채택은
+            내가 공유한 기록이에요. 팀원이 피드백을 남기면,
             <RouterLink
               class="text-primary-600"
               :to="{ name: 'ExperienceDetail', params: { id: share.experienceId } }"
-            >
-              내 경험 기록
-            </RouterLink>
-            에서 해요.
+              >내 경험 기록</RouterLink
+            >에서 채택할 수 있어요.
           </p>
         </template>
       </div>

@@ -297,6 +297,15 @@
     transform: rotate(-8deg);
   }
 }
+@keyframes scroll-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
 @keyframes draw {
   from {
     stroke-dashoffset: 1;
@@ -354,6 +363,9 @@
 }
 @utility animate-shake {
   animation: shake var(--transition-duration-slow) var(--ease-out-soft);
+}
+@utility animate-scroll-hint {
+  animation: scroll-hint 1.2s ease-in-out infinite;
 }
 @utility animate-bell-nudge {
   transform-origin: top center;
