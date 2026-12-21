@@ -12,15 +12,15 @@ test.describe('회원가입', () => {
   }) => {
     await page.goto('/signup')
     await page.getByLabel('아이디').fill('e2e-signup')
-    await page.locator('input[autocomplete="new-password"]').first().fill('password123')
+    await page.locator('input[autocomplete="new-password"]').first().fill('Password123!')
     const confirm = page.getByLabel('비밀번호 확인')
-    await confirm.fill('password124')
+    await confirm.fill('Password124!')
     await page.getByLabel('이름').fill('테스트')
     await page.getByLabel('닉네임').fill('화면점검')
     await page.getByRole('button', { name: '가입하기' }).click()
 
     await expect(page.getByText('비밀번호가 서로 달라요.')).toBeVisible()
-    await confirm.fill('password123')
+    await confirm.fill('Password123!')
     await page.getByRole('button', { name: '가입하기' }).click()
     await expect(page.getByText('이용약관에 동의해 주세요.')).toBeVisible()
     await expect(page.getByText('개인정보 수집·이용에 동의해 주세요.')).toBeVisible()

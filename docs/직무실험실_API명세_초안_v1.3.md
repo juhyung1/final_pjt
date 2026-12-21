@@ -95,8 +95,8 @@
 
 회원 API 규칙과 오류 (12/03 W0-08b 대조, `AuthController`·`AccountService`·`UserController`·`WithdrawalService` 기준):
 
-- `VALIDATION_FAILED`(400, `fieldErrors`에 필드 이름)는 요청 본문의 길이·필수 검사다. 가입: 네 값 모두 필수, `password` 8~72자, 나머지 50자 이하. 로그인: 둘 다 필수, `loginId` 50자·`password` 72자 이하. 탈퇴: `password` 필수·72자 이하. 수정: `nickname` 1~50자, `learningStage` 50자 이하. 프로필: `weeklyMinutes` 0 이상, `projectName` 255자·`currentRole` 100자 이하.
-- 가입: 400 `INVALID_PASSWORD`는 비밀번호가 UTF-8 기준 72바이트를 넘을 때다(BCrypt 한도, 한글이 섞이면 72자 이하여도 넘을 수 있다). 409 `LOGIN_ID_DUPLICATE`는 같은 아이디가 이미 있을 때다(탈퇴 회원 아이디 포함). 409 `NICKNAME_DUPLICATE`(12/21)는 탈퇴하지 않은 다른 회원이 같은 닉네임을 쓸 때다(앞뒤 공백·대소문자 무시, "탈퇴한 사용자"는 늘 막음, `fieldErrors`에 `nickname`). 변경(F1308)은 공백을 뗀 값이 지금 닉네임과 같으면 검사하지 않는다(검사 전부터 겹친 회원도 다른 칸을 저장할 수 있다). 아이디와 닉네임이 모두 겹치면 아이디 중복을 먼저 알린다. 닉네임 변경(`PATCH /api/users/me`)도 같은 규칙이고 자기 닉네임은 그대로 보내도 된다. 닉네임은 앞뒤 공백을 떼고 저장한다. 성공하면 `Location: /api/users/{id}`.
+- `VALIDATION_FAILED`(400, `fieldErrors`에 필드 이름)는 요청 본문의 길이·필수 검사다. 가입: 네 값 모두 필수, `password`는 8~20자이고 영어 대문자·소문자·숫자·특수문자를 하나 이상씩 넣어야 하며 공백 뺀 ASCII 글자(영문·숫자·특수문자 `! " # $ % & ' ( ) * + , - . / : ; < = > ? @ [ \ ] ^ _ ` { | } ~` 32개)만 쓴다(12/21 QA 3차, 한글·공백·이모지는 거절, 어기면 `fieldErrors`에 `password`로 규칙 전체 문구를 준다), 나머지 50자 이하. 이 비밀번호 규칙은 가입에만 건다: 규칙 전에 가입한 회원(21자 이상, 대문자·특수문자 없음 등)도 아래 로그인·탈퇴 규칙 그대로 로그인·탈퇴한다(비밀번호는 해시로만 저장돼 규칙을 소급할 수 없고, 비밀번호 변경 API는 없다). 로그인: 둘 다 필수, `loginId` 50자·`password` 72자 이하. 탈퇴: `password` 필수·72자 이하. 수정: `nickname` 1~50자, `learningStage` 50자 이하. 프로필: `weeklyMinutes` 0 이상, `projectName` 255자·`currentRole` 100자 이하.
+- 가입: 400 `INVALID_PASSWORD`는 비밀번호가 UTF-8 기준 72바이트를 넘을 때다(BCrypt 한도 안전장치). 12/21 QA 3차부터 가입 비밀번호는 공백 뺀 ASCII 20자 이하라 20바이트를 넘지 못하므로, 이 코드는 `VALIDATION_FAILED` 검사를 거친 가입 요청에서는 나오지 않는다(길이·글자 규칙 위반은 400 `VALIDATION_FAILED`다). 409 `LOGIN_ID_DUPLICATE`는 같은 아이디가 이미 있을 때다(탈퇴 회원 아이디 포함). 409 `NICKNAME_DUPLICATE`(12/21)는 탈퇴하지 않은 다른 회원이 같은 닉네임을 쓸 때다(앞뒤 공백·대소문자 무시, "탈퇴한 사용자"는 늘 막음, `fieldErrors`에 `nickname`). 변경(F1308)은 공백을 뗀 값이 지금 닉네임과 같으면 검사하지 않는다(검사 전부터 겹친 회원도 다른 칸을 저장할 수 있다). 아이디와 닉네임이 모두 겹치면 아이디 중복을 먼저 알린다. 닉네임 변경(`PATCH /api/users/me`)도 같은 규칙이고 자기 닉네임은 그대로 보내도 된다. 닉네임은 앞뒤 공백을 떼고 저장한다. 성공하면 `Location: /api/users/{id}`.
 - 아이디 확인: 400 `INVALID_LOGIN_ID`는 `value`가 공백뿐이거나 50자를 넘을 때다. `available`은 탈퇴 회원 아이디도 `false`다.
 - 로그인: 401 `INVALID_CREDENTIALS`는 없는 아이디·탈퇴 회원·비밀번호 불일치·72바이트 초과를 구분하지 않고 같은 코드로 준다(아이디가 있는지 알려 주지 않기 위해).
 - 로그아웃: Spring Security `LogoutFilter`가 권한 검사 전에 처리해 세션이 없어도 204다(지울 세션이 없을 뿐 결과가 같다). `JSESSIONID` 쿠키를 지운다. POST라 CSRF 헤더는 필요하다(없으면 403).
@@ -534,9 +534,11 @@ GET /api/experiences/5/feedbacks
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
 | POST | `/api/shares` | `analysisId`, `jobRoleId`, `includeExperiences`(기본 false), `showNickname`(기본 false), `expiresInDays`(1·7·30, 기본 7) | 201 `{id, token, sharePath, expiresAt}`. `token`은 **이 응답에서만** 보인다. 400 `VALIDATION_FAILED`·`INVALID_EXPIRY`, 404 `ANALYSIS_NOT_FOUND`·`JOB_ROLE_NOT_FOUND`(남의 분석 포함), 409 `ANALYSIS_INVALIDATED`·`SHARE_LIMIT` |
-| GET | `/api/shares` | page, size(1-50) | 200 페이지 `{content:[ShareItem], page, size, totalElements, openCount}`, 최근 만든 순. 토큰·분석 id는 없다. `openCount`는 쪽과 상관없이 열려 있는(회수·만료 아닌) 공유 전체 수다. 400 `INVALID_PAGE` |
+| GET | `/api/shares` | page, size(1-50) | 200 페이지 `{content:[ShareItem], page, size, totalElements, openCount}`, 최근 만든 순. 토큰·분석 id는 없다. 항목에 `copyable`(열려 있고 복호화되는 링크)과 `maskedLink`(`/shared/••••••••끝4글자`, 복사 불가면 null)가 있다. `openCount`는 쪽과 상관없이 열려 있는(회수·만료 아닌) 공유 전체 수다. 400 `INVALID_PAGE` |
 | DELETE | `/api/shares/{id}` | - | 204 (이미 회수·만료돼도 204). 남의 것·없는 것은 404 `SHARE_NOT_FOUND` |
 | POST | `/api/shares/{id}/renew` | `expiresInDays`(1·7·30, 본문이 없으면 7) | 201 `{id, token, sharePath, expiresAt}`. 한 트랜잭션에서 옛 링크를 회수하고 같은 설정(분석·직무·근거 경험·닉네임)으로 새 링크를 만든다. 400 `INVALID_EXPIRY`, 404 `SHARE_NOT_FOUND`(남의 것 포함), 409 `ANALYSIS_INVALIDATED`·`SHARE_LIMIT` |
+| POST | `/api/shares/{id}/extend` | `days`(1·7·30, 필수) | 200 `{id, status:"OPEN", expiresAt}`. 같은 링크(같은 주소)의 만료를 늘린다. 새 만료 = max(지금, 현재 만료) + days, 지금부터 최대 90일. 만료된 링크도 다시 열린다(열린 5개 한도 적용). 400 `INVALID_EXPIRY`·`VALIDATION_FAILED`, 404 `SHARE_NOT_FOUND`(남의 것 포함), 409 `SHARE_REVOKED`·`EXTEND_LIMIT`·`SHARE_LIMIT` |
+| GET | `/api/shares/{id}/url` | - | 200 `{id, sharePath}`(`Cache-Control: no-store`). 열려 있는 내 링크의 `/shared/토큰`. 화면에 보이지 않고 클립보드로만 쓴다. 404 `SHARE_NOT_FOUND`(남의 것 포함), 409 `SHARE_NOT_OPEN`(회수·만료)·`SHARE_NOT_COPYABLE`(예전 링크·키 없음·복호화 실패) |
 | GET | `/api/shared/{token}` | - | 200 `SharedAnalysisResponse`(아래). 헤더 `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. 404 `SHARE_NOT_FOUND`(없음·회수·형식 틀림을 구분하지 않음), 410 `SHARE_EXPIRED`, 410 `SHARE_UNAVAILABLE`(근거가 지워진 분석) |
 
 ```json
@@ -559,7 +561,7 @@ GET /api/shared/<token>
 (예시 값은 가짜다.)
 
 - **열린 개수(`openCount`)**: 목록은 만든 순 쪽(최대 50건)이라 기록이 50건을 넘으면 열려 있는 링크가 첫 쪽 밖에 있을 수 있다. 그래서 "열려 있는 링크 N개"와 만들기 모달의 한도(5개) 판단은 받은 쪽의 항목을 세지 않고 `openCount`를 쓴다. 만들기·다시 만들기의 5개 한도 검사(409 `SHARE_LIMIT`)와 같은 조건(회수되지 않았고 만료되지 않음)으로 사용자 전체를 센다. 어느 쪽을 요청해도 같은 값이고, 응답 한 번에서 목록과 같은 시각을 기준으로 센다. 본인 것만 센다.
-- **토큰**: `SecureRandom` 32바이트를 URL-safe Base64(패딩 없음) 43자로 만든다. 서버에는 SHA-256 16진수 64자(`token_hash`, UNIQUE)만 저장하고 원문은 만들기·다시 만들기 응답에만 실린다. 그래서 링크를 다시 보여 줄 수 없고, 잃으면 `renew`로 새로 만든다. 응답 객체의 `toString`은 토큰을 가린다.
+- **토큰**: `SecureRandom` 32바이트를 URL-safe Base64(패딩 없음) 43자로 만든다. 서버에는 SHA-256 16진수 64자(`token_hash`, UNIQUE)만 저장하고 원문은 만들기·다시 만들기 응답에만 실린다. `SHARE_TOKEN_KEY`가 있으면 토큰을 AES-256-GCM으로 암호화한 `token_enc`도 저장해 주인이 `/url`로 언제든 복사한다(없거나 예전 링크는 복사 불가, `renew`로 새로 만든다). 화면에는 끝 4글자만 보인다. 응답 객체의 `toString`은 토큰을 가린다.
 - **공개 조회**: 43자 URL-safe가 아니면 DB를 보지 않고 404. 해시로 찾아 회수(404) → 만료(410) → 분석 상태 순서로 본다. 회수가 만료보다 앞서므로 회수한 링크는 만료 뒤에도 404다. 열 때마다 `view_count`와 `last_viewed_at`이 오른다. 세션·쿠키(`Set-Cookie`)를 만들지 않는다(주인이 로그인한 채 열어도 같다). 서버 로그에 토큰 원문을 남기지 않는다.
 - **보안 체인**: `GET /api/shared/*`는 전용 체인(`SharedLinkSecurityConfig`, 세션 없음·CSRF 끔·요청 캐시 끔)이 맡는다. 메인 체인의 CSRF 처리기는 모든 응답에 `XSRF-TOKEN` 쿠키를 붙이므로 같은 체인에 두면 "쿠키를 만들지 않는다"를 지킬 수 없다. 그 경로의 `POST`·`PUT`·`PATCH`·`DELETE`는 메인 체인으로 가서 비회원은 403, 한 단계를 넘는 경로(`/api/shared/a/b`)는 401이다.
 - **공개 필드(허용 목록)**: 위 예시의 키가 전부다. `experiences`는 `includeExperiences`를 켠 경우에만 오고, 아니면 빈 배열이 아니라 키 자체가 없다. 근거 경험은 날짜·종류·한 일·역량 이름과 수준뿐이다(경험 id·체크인·결과물 링크 없음). `sharedBy`는 `showNickname`을 켠 경우 닉네임, 아니면 "익명의 탐색자". AI 브리핑 문장, 분석 id·공유 id·회원 id, 실명, 로그인 아이디는 응답에 담을 칸이 없다. 점수·4분면은 분석 스냅샷의 값이고 공유가 다시 계산하지 않는다.

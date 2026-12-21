@@ -68,7 +68,7 @@ defineEmits<{
       label="비밀번호"
       autocomplete="new-password"
       enterkeyhint="next"
-      placeholder="8자 이상, 영문·숫자 포함"
+      placeholder="8~20자, 대소문자·숫자·특수문자 포함"
       required
       :error="fieldErrors.password"
       @blur="$emit('blur', 'password')"
