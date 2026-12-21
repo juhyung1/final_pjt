@@ -17,11 +17,13 @@ test('하단 정적 쪽 3개: 경로가 겹치지 않고 로그인 없이 열린
   assert.ok(!block.includes('auth: true'))
 })
 
-test('하단 링크: 3개는 RouterLink 밑줄·hover, 문의하기는 메일 주소가 있을 때만 mailto 링크다', () => {
+test('하단 링크: 3개는 RouterLink, 모두 회색·밑줄 없음·hover 는 글자색만, 문의하기는 메일 주소가 있을 때만 mailto 링크다', () => {
   const footer = read('../src/components/layout/AppFooter.vue')
   assert.ok(footer.includes('RouterLink'))
-  assert.ok(footer.includes('underline'))
-  assert.ok(footer.includes('hover:text-primary-600'))
+  // 12/21 QA 3차 2번: 링크 4개(RouterLink 반복 1 + 문의하기 1 = 코드상 2곳)는 회색(text-muted)·밑줄 없음
+  assert.ok(!footer.includes('underline'))
+  assert.ok(!footer.includes('text-primary-600'))
+  assert.equal(footer.match(/class="text-text-muted [^"]*hover:text-text"/g)?.length, 2)
   assert.ok(footer.includes('CONTACT_LABEL'))
   // 주소는 footerPages.ts 의 상수 한 곳에만 둔다(푸터에 직접 쓰지 않는다). 비어 있으면 링크를 그리지 않는다.
   assert.ok(footer.includes('v-if="CONTACT_EMAIL"'))
@@ -42,7 +44,10 @@ test('서비스 소개·이용약관 본문: 자리표시자가 남지 않고, �
   assert.match(all, /보장하지 않아요/)
   // AI 하루 한도는 application.yml 의 기본값과 같아야 한다
   assert.match(all, /하루 20회/)
-  assert.match(read('../../backend/src/main/resources/application.yml'), /daily-limit: \$\{AI_DAILY_LIMIT:20\}/)
+  assert.match(
+    read('../../backend/src/main/resources/application.yml'),
+    /daily-limit: \$\{AI_DAILY_LIMIT:20\}/,
+  )
 })
 
 test('개인정보처리방침: 확인한 사실만 적고, 문의처는 메일 주소가 없으면 자리표시자다', () => {
