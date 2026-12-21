@@ -23,7 +23,6 @@ const compare = useCompareSelection()
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader
-      eyebrow="직무·공고"
       title="직무 목록"
       :description="`직무 ${loaded ? items.length : ''}종을 나란히 비교하고 찾아요.`"
     />

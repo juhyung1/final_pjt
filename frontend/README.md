@@ -13,9 +13,7 @@ npm run lint       # oxlint + eslint
 npm run build      # type-check + vite build
 ```
 
-단위 테스트는 `tests/*.test.mjs` (Node 내장 러너: `node --test tests/`).
-
-화면 테스트는 `e2e/*.spec.ts` (Playwright: `npm run test:e2e`). mock 모드(`VITE_USE_MOCK=true`) 개발 서버를 5180 포트에 직접 띄우고, PC 에 깔린 Chrome 으로 돌린다(브라우저를 따로 받지 않는다). Chrome 이 없으면 `npx playwright install chromium` 뒤 `playwright.config.ts` 의 `channel` 을 지운다. 결과물(`test-results/`)은 git 에 올리지 않는다.
+단위 테스트는 `tests/*.test.mjs` (Node 내장 러너: `npm test`). 화면 테스트는 `e2e/*.spec.ts` (Playwright: 처음 한 번 `npx playwright install chromium`, 이후 `npm run test:e2e`). 브라우저를 따로 받지 않고 PC 에 깔린 Chrome 으로 돌리려면 `PW_CHANNEL=chrome npm run test:e2e`.
 
 ### 백엔드 없이 실행 (mock 모드)
 

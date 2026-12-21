@@ -4,7 +4,7 @@
 
 ## 이 폴더의 위치
 
-챗봇 프롬프트를 평가한 근거 자료(질문·고정 자료·프롬프트·평가 스크립트·실행 결과)만 담는다. **챗봇은 현재 서비스에 포함되어 있지 않다.** 서비스 연결 PR(#612)은 닫았고 1월 이후에 다시 진행할 예정이다. 이 폴더는 서비스 코드를 바꾸지 않는 문서·실험 자료다.
+챗봇 프롬프트를 평가한 근거 자료(질문·고정 자료·프롬프트·평가 스크립트·실행 결과)만 담는다. **챗봇은 12/21 팀 결정으로 발표 전에 서비스에 넣는다**(1단계 안내·직무 질문, [12/21 작업 기록](../../docs/juhyung1/changes/2026-12-21-챗봇-1단계-서비스-적용.md)). 처음 서비스 연결 PR(#612)은 12/14에 닫고 1월에 하기로 했었다. 이 폴더는 평가 자료이고, 서비스 코드는 `backend/`·`frontend/`에 있다.
 
 ## 결과 요약
 
@@ -23,7 +23,7 @@
 
 ## 재현 방법 (키 없이)
 
-`python -X utf8 -m unittest -v`는 표준 라이브러리만 쓰므로 키와 네트워크 없이 실행된다(14건). 노트북은 `requirements.txt`의 jupyterlab·ipykernel이 필요하다.
+`python -X utf8 -m unittest -v`는 표준 라이브러리만 쓰므로 키와 네트워크 없이 실행된다(29건, 공고 질문 문항 시험 포함). 노트북은 `requirements.txt`의 jupyterlab·ipykernel이 필요하다.
 
 실제 모델 호출은 선택이며 환경변수 이름만 적는다. 값은 저장소에 넣지 않는다.
 
@@ -37,6 +37,14 @@ python -X utf8 run_live.py <ENV_FILE> results/<이름>.json holdout grounded-v3,
 ```
 
 마지막 숫자는 이번 실행 전체의 호출 예산(상한)이다. 프롬프트를 여러 개 지정해도 하나의 예산을 나눠 쓴다(위 holdout 예는 7문항이므로 grounded-v3만 7회 쓰고 grounded-v2는 예산 부족으로 실행하지 않는다. 둘 다 돌리려면 14). 예산이 모자라거나 오류가 나면 이후 프롬프트를 건너뛰고 지금까지의 결과만 저장하며 `STOPPED:` 사유와 `calls used`를 출력한다.
+
+## 공고 질문 문항 (2단계, 2026-12-21)
+
+챗봇이 공고 질문(기술·회사·직무별 공고 수)을 기술 사전과 SQL로 답하는 2단계의 평가 자료다. 기존 30문항과 파일을 나눴다.
+
+- [cases_posting.json](cases_posting.json) 12문항, [sources_posting.json](sources_posting.json) 근거 47개. 근거는 서버가 만드는 글과 같은 모양(id·label·text·to)이고 기준 날짜는 2026-12-21로 고정했다.
+- 평가용(EVAL) 공고는 열지 않았다. TUNE 공고 20건에서만 만들며 [build_posting_cases.py](build_posting_cases.py)가 같은 파일을 다시 만든다(`python -X utf8 build_posting_cases.py`). 단위 테스트가 파일과 생성 결과가 같은지, 쓴 공고가 모두 TUNE인지 확인한다.
+- 실행: `python -X utf8 run_live.py <ENV_FILE> results/<이름>.json posting grounded-v3 12 posting` (마지막 `posting`이 문항 묶음 이름이고 생략하면 기존 30문항). 결과: [12-21 요약](results/2026-12-21-posting-summary.md)(자동 검사 11/12, 실패 1건은 채용 가능성 질문의 상태).
 
 ## 시작
 
@@ -64,12 +72,12 @@ VS Code를 사용한다면 노트북을 열고 커널의 Python 인터프리터�
 
 실험 질문의 `expected_status`, `expected_evidence_any`, 검수 메모는 모델에게 보내지 않는다. 평가기의 ID·숫자 검사는 의미적 근거 일치나 완전한 환각 방지의 증명이 아니다. Spring의 숫자 검사와 Python의 정규식 검사도 완전히 같은 구현은 아니다. 반영 전 동일 사례를 양쪽에서 비교해야 한다.
 
-기존 챗봇 연결 코드는 로컬 브랜치에 보존했다. 서비스 연결 PR #612는 닫았고 병합하지 않았다. 챗봇은 1월 이후에 다시 진행한다.
+서비스 연결 PR #612는 12/14에 닫았다. 12/21에 #612를 최신 master에 다시 올린 이인지의 초안 #664를 임주형이 병합해 서비스에 넣는다(운영자 스위치 기본 OFF).
 
 ## 현재 검증
 
 - Python 평가기·어댑터 테스트 14건 통과, 실제 Jupyter 커널에서 노트북 검증과 코드 셀 7개 실행 통과(오프라인). 재현 명령은 `.venv\Scripts\python.exe verify_notebook.py`다. 실행본은 git 제외된 results 폴더에 둔다.
 - 실제 모델 호출은 12-12·12-13에 dev·holdout으로 수행했고 결과는 results/에 있다(위 표). 사람 검수는 초안 단계다.
-- 남은 순서: 사람 검수 → 동일 입력의 Spring 계약 확인 → 실제 화면 요청/응답 검증. 챗봇 서비스 반영은 1월이다.
+- 남은 순서: 사람 검수 → 동일 입력의 Spring 계약 확인 → 실제 화면 요청/응답 검증. 챗봇 서비스 반영은 12/21 결정으로 발표 전으로 바뀌었다. 12/21에 같은 조건으로 dev·holdout을 다시 돌렸다([12-21 요약](results/2026-12-21-summary.md), dev 22/23·holdout 7/7).
 
 관련 기록: [챗봇 Python 실험과 평가 결과](../../docs/inji0212/changes/2026-12-09-챗봇-Python-평가-준비.md).

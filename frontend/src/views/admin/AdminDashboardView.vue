@@ -48,7 +48,6 @@ const noCalls = computed(() => !data.value?.dailyCalls.some((d) => d.calls > 0))
 <template>
   <section class="flex flex-col gap-6">
     <BasePageHeader
-      eyebrow="운영자"
       title="대시보드"
       description="가입자와 오늘의 AI 사용량을 한눈에 봐요. 숫자만 보여 주고 개인 정보는 담지 않아요."
     />

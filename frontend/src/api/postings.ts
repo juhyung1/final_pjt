@@ -138,6 +138,8 @@ function normalizePosting(item: RawPosting): Posting {
     matchRate: typeof item.matchRate === 'number' ? item.matchRate : null,
     // 내가 관심 공고로 저장했는지. 서버가 true 를 줄 때만 true(비회원·옛 응답은 false).
     scrapped: item.scrapped === true,
+    // 저장한 관심 공고의 id(상세에만). 취소할 때 DELETE /scraps/{id} 에 쓴다.
+    scrapId: typeof item.scrapId === 'number' ? item.scrapId : null,
   }
 }
 

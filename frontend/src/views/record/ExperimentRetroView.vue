@@ -56,7 +56,6 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
 
     <template v-else-if="experiment">
       <BasePageHeader
-        eyebrow="실험 · 회고"
         title="회고 작성"
         :description="
           viewOnly

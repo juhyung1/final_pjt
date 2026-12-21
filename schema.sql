@@ -165,3 +165,5 @@ CREATE TABLE skill_tag_suggestion (id BIGINT AUTO_INCREMENT PRIMARY KEY, experie
 CREATE INDEX idx_skill_tag_suggestion_experience ON skill_tag_suggestion (experience_id);
 -- 알림에서 AI 화면으로 이동 (WD-01, 12/07). ai_job.experiment_id 는 RETRO 작업의 대상 실험 id (FK 없음, experience_id 와 같다. 이전 RETRO 행은 NULL).
 -- 실험이 지워져도 값은 남는다(알림 클릭 뒤 화면이 404 를 받으면 목록으로 돌아간다). 칸은 위 CREATE TABLE ai_job 에 있다.
+-- 운영자 설정 (12/14). 키-값 한 줄씩. 행이 없으면 서버가 기본값(챗봇 스위치는 OFF)으로 본다. updated_by 는 바꾼 운영자 users.id(FK 없음, 탈퇴·삭제와 무관하게 이력만 남긴다)
+CREATE TABLE app_setting (setting_key VARCHAR(50) PRIMARY KEY, setting_value VARCHAR(255) NOT NULL, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, updated_by BIGINT NULL) DEFAULT CHARSET=utf8mb4;

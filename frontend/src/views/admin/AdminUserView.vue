@@ -19,7 +19,6 @@ const { keywordInput, confirmOpen, loadError } = u
 <template>
   <section class="flex flex-col gap-6">
     <BasePageHeader
-      eyebrow="운영자"
       title="회원 권한"
       description="회원에게 멘토 권한을 주거나 거둬요."
     />

@@ -34,7 +34,6 @@ function openChip(picked: CompareChip) {
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader
-      eyebrow="직무·공고"
       title="직무 비교"
       :description="
         compare

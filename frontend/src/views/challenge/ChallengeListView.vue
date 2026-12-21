@@ -28,7 +28,6 @@ const selectTab = (value: string) => {
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader
-      eyebrow="실험실 · 챌린지"
       title="챌린지"
       description="진행 중인 챌린지를 보고 골라요."
     />

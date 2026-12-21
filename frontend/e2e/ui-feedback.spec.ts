@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { loginAs } from './helpers'
 
+// 상단바 펼침·마우스 올림처럼 데스크톱(1100px 이상) 동작을 본다. 모바일 프로젝트에서는 건너뛴다.
+test.skip(({ isMobile }) => isMobile, '데스크톱 화면 동작')
+
 // 12/21 화면 개선 피드백(docs/미지정/changes/2026-12-21-화면-개선-피드백-반영.md)의 화면 동작.
 
 test.describe('회원가입', () => {

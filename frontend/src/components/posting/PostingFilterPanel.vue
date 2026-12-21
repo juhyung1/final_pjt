@@ -10,7 +10,7 @@ import FilterCheckbox from './FilterCheckbox.vue'
 import SkillPicker from './SkillPicker.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 
-// S-19 왼쪽 필터 카드(너비 300, 안쪽 24, 간격 18): 직무 · 기술 · 필수/우대 · 경력 · 내 공백 역량만 · 마감 공고 포함.
+// S-19 왼쪽 필터 카드(너비 300, 안쪽 24, 간격 18): 직무 · 기술 · 필수/우대 · 경력 · 내 공백 역량만 · 상시채용 · 마감 공고 포함.
 // 조건은 주소 쿼리가 진짜 값이라 이 컴포넌트는 값을 들고 있지 않고, 바꾸고 싶은 값(patch)만 알린다.
 interface Props {
   filters: PostingFilters
@@ -96,6 +96,11 @@ const flag = (checked: boolean): string => (checked ? 'true' : '')
         :model-value="filters.gapOnly"
         :disabled="!isLoggedIn"
         @update:model-value="$emit('change', { gapOnly: flag($event) })"
+      />
+      <FilterCheckbox
+        label="상시채용"
+        :model-value="filters.alwaysOpen"
+        @update:model-value="$emit('change', { alwaysOpen: flag($event) })"
       />
       <FilterCheckbox
         label="마감 공고 포함"

@@ -16,7 +16,6 @@ const { jobRoleName = '', before = '', after = '' } = defineProps<Props>()
 <template>
   <div class="flex flex-col gap-1.5">
     <BasePageHeader
-      eyebrow="실험 · 전후 비교"
       :title="title"
       description="실험 전후로 판단이 어떻게 바뀌었는지 봐요."
     />
