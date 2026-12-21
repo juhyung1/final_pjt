@@ -9,6 +9,7 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import CoverDraftPanel from '@/components/posting/CoverDraftPanel.vue'
 import CoverInputPanel from '@/components/posting/CoverInputPanel.vue'
+import CoverReviewFlow from '@/components/posting/CoverReviewFlow.vue'
 import CoverReviewPanel from '@/components/posting/CoverReviewPanel.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useCoverPage } from '@/features/posting/composables/useCoverPage'
@@ -138,7 +139,6 @@ const label = computed(() =>
           :claims="work.claims.value"
           :suggestions="work.suggestions.value"
           :apply-error="work.formError.value"
-          @apply="work.applySuggestion"
           :status="work.reviewJob.status.value"
           :status-error="work.statusError(work.reviewJob)"
           :blocking="work.blockingOf(work.reviewJob)"
@@ -149,6 +149,13 @@ const label = computed(() =>
           @resume="work.reviewJob.resume()"
         />
       </div>
+      <CoverReviewFlow
+        v-if="work.reviewJob.status.value === 'succeeded' && work.suggestions.value.length"
+        :text="work.text.value"
+        :suggestions="work.suggestions.value"
+        :limit="work.limit.value"
+        @update:text="work.setTextKeepReview"
+      />
     </template>
   </div>
 </template>

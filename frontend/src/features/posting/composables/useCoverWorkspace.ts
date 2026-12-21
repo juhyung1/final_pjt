@@ -4,7 +4,6 @@ import { listExperiences } from '@/api/experiences'
 import { toApiError } from '@/api/http'
 import {
   coverErrorMessage,
-  applyCoverSuggestion,
   draftAnswerText,
   MAX_QUESTIONS,
   FEATURES,
@@ -37,7 +36,6 @@ import {
 import type { HelperRef } from '@/types/posting'
 import type {
   CoverQuestionInput,
-  CoverSuggestion,
   RawCoverDraft,
   RawCoverReview,
 } from '@/types/cover'
@@ -307,26 +305,10 @@ export function useCoverWorkspace(
     })
   })
 
-  function applySuggestion(suggestion: CoverSuggestion) {
-    if (question.value.trim() !== review.value?.answers[selected.value]?.question.trim()) {
-      formError.value = '문항이 변경되어 자동으로 반영할 수 없어요. 글을 직접 수정해 주세요.'
-      return
-    }
-    if (!text.value) {
-      formError.value = '첨삭받은 원문을 글 입력칸에 넣은 뒤 다시 반영해 주세요.'
-      return
-    }
-    const next = applyCoverSuggestion(text.value, suggestion.quote, suggestion.text)
-    if (next === null) {
-      formError.value =
-        '원문이 변경됐거나 여러 번 나와 자동으로 반영할 수 없어요. 글을 직접 수정해 주세요.'
-      return
-    }
-    if (Array.from(next).length > 3000) {
-      formError.value = '반영하면 글이 3000자를 넘어 직접 수정해 주세요.'
-      return
-    }
-    text.value = next
+  // 첨삭 3단계 흐름이 글을 고칠 때 쓴다. text setter 와 달리 첨삭 결과를 지우지 않아 제안을 이어서 적용할 수 있다.
+  function setTextKeepReview(value: string) {
+    const input = questions.value[selected.value]
+    if (input) input.text = value
     formError.value = ''
   }
 
@@ -410,7 +392,7 @@ export function useCoverWorkspace(
     draft,
     claims,
     suggestions,
-    applySuggestion,
+    setTextKeepReview,
     resultTerms,
     hasUngrounded,
     unsupportedSkills,
