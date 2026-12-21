@@ -167,15 +167,34 @@ test.describe('모달', () => {
     await expect(discard).toBeFocused()
     await expect(dialog).toBeVisible()
 
-    // "계속 작성"으로 돌아가면 숨겼던 칸이 다시 Tab 대상이 되고(inert 해제), 초점은 모달 안에 있다
+    // "계속 작성"으로 돌아가면 묻기 전에 쓰던 칸으로 초점이 돌아오고, 바로 Shift+Tab 해도 모달 밖으로 나가지 않는다
+    const title = dialog.getByLabel('제목')
     await keep.click()
-    await expect(dialog.getByLabel('제목')).toHaveValue('e2e 일정')
-    await page.keyboard.press('Tab')
-    const focusInModal = await page.evaluate(() => {
-      const el = document.activeElement
-      return Boolean(el?.closest('[role="dialog"]')) && !el?.closest('[inert]')
-    })
-    expect(focusInModal).toBe(true)
+    await expect(title).toHaveValue('e2e 일정')
+    await expect(title).toBeFocused()
+    const focusInModal = () =>
+      page.evaluate(() => {
+        const el = document.activeElement
+        return Boolean(el?.closest('[role="dialog"]')) && !el?.closest('[inert]')
+      })
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Shift+Tab')
+      expect(await focusInModal()).toBe(true)
+    }
+    // 초점이 모달 틀 자체에 있어도 Shift+Tab·Tab 은 안쪽 끝·처음으로 간다
+    for (const key of ['Shift+Tab', 'Tab']) {
+      await dialog.evaluate((el) => (el as HTMLElement).focus())
+      await page.keyboard.press(key)
+      expect(await focusInModal()).toBe(true)
+      expect(await dialog.evaluate((el) => document.activeElement !== el)).toBe(true)
+    }
+
+    // Esc 로 다시 묻고 Esc 로 돌아가도 같은 칸으로 돌아온다
+    await title.focus()
+    await page.keyboard.press('Escape')
+    await expect(discard).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(title).toBeFocused()
   })
 
   test('입력하지 않은 팝업은 바깥을 누르면 바로 닫힌다', async ({ page }) => {

@@ -75,13 +75,18 @@ export function useModalFocus(
     const items = focusableItems(dialogRef.value)
     const first = items[0]
     const last = items[items.length - 1]
+    const active = document.activeElement
     if (!first || !last) {
       e.preventDefault()
       dialogRef.value.focus()
-    } else if (e.shiftKey && document.activeElement === first) {
+    } else if (!items.some((el) => el === active)) {
+      // 초점이 후보 밖(모달 틀 자체 등)에 있으면 브라우저에 맡기지 않고 안쪽 처음·끝으로 보낸다. 맡기면 Shift+Tab 이 모달 밖으로 나간다.
+      e.preventDefault()
+      ;(e.shiftKey ? last : first).focus()
+    } else if (e.shiftKey && active === first) {
       e.preventDefault()
       last.focus()
-    } else if (!e.shiftKey && document.activeElement === last) {
+    } else if (!e.shiftKey && active === last) {
       e.preventDefault()
       first.focus()
     }

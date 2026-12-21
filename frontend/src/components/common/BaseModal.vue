@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import BaseCloseButton from './BaseCloseButton.vue'
 import BaseDiscardPrompt from './BaseDiscardPrompt.vue'
-import { useModalFocus } from '@/composables/useModalFocus'
+import { focusableItems, initialFocusTarget, useModalFocus } from '@/composables/useModalFocus'
 import { cn } from '@/utils/cn'
 
 // v-model 로 열고 닫는다. Esc·배경 클릭으로 닫히고(×와 같다), 열릴 때 안쪽으로 포커스를 옮기며
@@ -47,16 +47,34 @@ function close() {
   open.value = false
 }
 
+// 묻기 직전에 초점이 있던 모달 안 요소. "계속 작성"으로 돌아갈 때 그 칸으로 초점을 돌려 준다.
+let focusBeforeAsking: HTMLElement | null = null
+
 /** 사용자가 닫으려 할 때(×·배경·Esc). 입력한 내용이 있으면 먼저 묻고, 묻는 중의 Esc 는 내용으로 돌아간다. */
 function requestClose() {
   if (isAskingDiscard.value) keepEditing()
-  else if (guardDiscard && isTouched.value) isAskingDiscard.value = true
-  else close()
+  else if (guardDiscard && isTouched.value) {
+    const active = document.activeElement
+    focusBeforeAsking =
+      active instanceof HTMLElement && dialogRef.value?.contains(active) ? active : null
+    isAskingDiscard.value = true
+  } else close()
 }
 
-function keepEditing() {
+/**
+ * 묻는 칸을 닫고 내용으로 돌아간다. 숨겼던 내용이 다시 보인 뒤(nextTick) 묻기 전의 칸으로, 그 칸이 없으면 처음 초점 자리로 초점을 준다.
+ * 모달 틀에 초점을 두면 바로 Shift+Tab 할 때 초점이 모달 밖으로 나갔다(Codex 리뷰 #753).
+ */
+async function keepEditing() {
   isAskingDiscard.value = false
-  dialogRef.value?.focus()
+  await nextTick()
+  const dialog = dialogRef.value
+  if (!dialog) return
+  const previous = focusBeforeAsking
+  focusBeforeAsking = null
+  const target =
+    previous && focusableItems(dialog).includes(previous) ? previous : initialFocusTarget(dialog)
+  target.focus()
 }
 
 const { onKeydown } = useModalFocus(open, dialogRef, requestClose)
