@@ -39,6 +39,17 @@ test('도움말과 AI 도우미 버튼은 모바일에서만 스크롤에 따라
   }
 })
 
+test('도움말을 끝내거나 AI 도우미를 닫으면 숨은 버튼을 다시 보인 뒤 포커스를 돌려준다', () => {
+  assert.match(
+    src('../src/features/tour/components/CoachTour.vue'),
+    /isScrollHidden\.value = false\s+await nextTick\(\)\s+if \(back[^\n]*back\.focus/,
+  )
+  assert.match(
+    src('../src/features/assistant/components/AssistantWidget.vue'),
+    /isScrollHidden\.value = false\s+await nextTick\(\)\s+launcher\.value\?\.focus/,
+  )
+})
+
 test('좁은 그래프의 점은 상자 안에 있고, 기본 좌표는 그대로다', () => {
   const points = [1, 2, 3, 4, 5, 5].map((value, i) => ({
     date: `2026-12-0${i + 1}`,

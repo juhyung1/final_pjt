@@ -92,13 +92,16 @@ onMounted(() => {
   if (active.value) void begin()
 })
 
-function stop() {
+async function stop() {
   window.removeEventListener('scroll', schedule, true)
   window.removeEventListener('resize', schedule)
   cancelAnimationFrame(frame)
   spot.value = null
   const back = helpButton.value ?? returnFocus
   returnFocus = null
+  // 단계를 따라 내려가며 숨은 버튼에는 포커스가 가지 않는다. 먼저 다시 보이게 한다.
+  isScrollHidden.value = false
+  await nextTick()
   if (back && document.contains(back)) back.focus({ preventScroll: true })
 }
 onBeforeUnmount(stop)
