@@ -110,3 +110,15 @@ export function pushVersion(
   const id = (versions[versions.length - 1]?.id ?? 0) + 1
   return [...versions, { id, label, text }]
 }
+
+/** 쓰던 글이 임시저장에 실제로 보관되는지. 로그인했고 알림으로 연 작업(aiJobId)이 아닐 때만 true. */
+export function canPersistCover(loggedIn: boolean, aiJobId: string): boolean {
+  return loggedIn && aiJobId === ''
+}
+
+/** 최종본 저장을 눌렀을 때 보여 줄 안내. 보관할 곳이 없으면 저장했다고 말하지 않고 복사를 권한다. */
+export function saveOutcome(canSave: boolean): { saved: boolean; title: string; description: string } {
+  return canSave
+    ? { saved: true, title: '최종본을 저장했어요', description: '입력 칸에 임시저장돼요.' }
+    : { saved: false, title: '저장할 수 없어요', description: '복사해서 보관해 주세요.' }
+}

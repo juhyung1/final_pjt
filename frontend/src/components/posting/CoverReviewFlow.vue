@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { toRef } from 'vue'
+import { watch } from 'vue'
 import CoverCompareStep from '@/components/posting/CoverCompareStep.vue'
 import CoverFinishStep from '@/components/posting/CoverFinishStep.vue'
 import CoverHighlightStep from '@/components/posting/CoverHighlightStep.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import { useCoverReviewFlow } from '@/features/posting/composables/useCoverReviewFlow'
+import type { useCoverReviewFlow } from '@/features/posting/composables/useCoverReviewFlow'
 import { cn } from '@/utils/cn'
 import type { CoverSuggestion } from '@/types/cover'
 
@@ -13,15 +13,20 @@ interface Props {
   text: string
   suggestions: CoverSuggestion[]
   limit: number
+  /** 문항별 상태를 가진 흐름. 화면이 사라져도 기록이 남도록 부모(composable 호출한 곳)가 가진다 */
+  flow: ReturnType<typeof useCoverReviewFlow>
+  /** 지금 글을 저장할 곳(임시저장)이 있는지. 없으면 저장했다고 말하지 않는다 */
+  canSave: boolean
 }
 
 const props = defineProps<Props>()
-const emit = defineEmits<{ (e: 'update:text', value: string): void }>()
-const flow = useCoverReviewFlow(
-  toRef(props, 'text'),
-  (value) => emit('update:text', value),
-  toRef(props, 'suggestions'),
+// 이 화면이 나타나거나 제안 배열(문항)이 바뀌면 그 문항의 상태를 준비한다.
+props.flow.ensure()
+watch(
+  () => props.suggestions,
+  () => props.flow.ensure(),
 )
+const flow = props.flow
 const STEPS = ['형광펜 제안', '전·후 비교', '마무리']
 </script>
 
@@ -72,6 +77,7 @@ const STEPS = ['형광펜 제안', '전·후 비교', '마무리']
       :limit="limit"
       :versions="flow.versions.value"
       :saved-text="flow.confirmedText.value"
+      :can-save="canSave"
       @save="flow.markFinal"
       @restore="flow.restore"
       @edit="flow.backToEdit"

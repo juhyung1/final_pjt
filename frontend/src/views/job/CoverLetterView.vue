@@ -13,6 +13,7 @@ import CoverReviewFlow from '@/components/posting/CoverReviewFlow.vue'
 import CoverReviewPanel from '@/components/posting/CoverReviewPanel.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useCoverPage } from '@/features/posting/composables/useCoverPage'
+import { useCoverReviewFlow } from '@/features/posting/composables/useCoverReviewFlow'
 import { useCoverWorkspace } from '@/features/posting/composables/useCoverWorkspace'
 import { requirementTerms } from '@/utils/highlightTerms'
 
@@ -21,6 +22,14 @@ const router = useRouter()
 const page = useCoverPage()
 const { postingId, posting, loading, loadError, hasRequirements, aiJobId } = page
 const work = useCoverWorkspace(postingId, aiJobId, page.alignTab)
+// 첨삭 단계 상태는 문항별로 이 화면이 가진다(문항을 오가거나 제안 없는 문항에서 컴포넌트가 사라져도 기록 유지).
+const reviewFlow = useCoverReviewFlow(
+  work.text,
+  work.setTextKeepReview,
+  work.suggestions,
+  work.selected,
+  work.review,
+)
 // 첨삭 글에서 굵게 할 이름: 공고의 요구 역량 + AI 결과가 가리킨 역량.
 const terms = computed(() => [
   ...requirementTerms(posting.value?.requirements ?? []),
@@ -154,7 +163,8 @@ const label = computed(() =>
         :text="work.text.value"
         :suggestions="work.suggestions.value"
         :limit="work.limit.value"
-        @update:text="work.setTextKeepReview"
+        :flow="reviewFlow"
+        :can-save="work.canPersist.value"
       />
     </template>
   </div>

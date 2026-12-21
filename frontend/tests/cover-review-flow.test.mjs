@@ -113,3 +113,62 @@ test('pushVersion: 같은 글이면 새 버전을 만들지 않고 번호는 이
   const v2 = pushVersion(v1, '확정 1', 'b')
   assert.deepEqual(v2.map((v) => v.id), [1, 2])
 })
+
+import { ref, nextTick } from 'vue'
+import { canPersistCover, saveOutcome } from '../src/features/posting/coverReviewFlow.ts'
+import { useCoverReviewFlow } from '../src/features/posting/composables/useCoverReviewFlow.ts'
+
+function setup() {
+  const texts = ref(['서버를 만들었다', '둘째 문항 글'])
+  const selected = ref(0)
+  const review = ref({ id: 1 })
+  const suggestionsOf = [[{ quote: '만들었다', text: '설계했다' }], [{ quote: '둘째', text: '두 번째' }]]
+  const text = { get value() { return texts.value[selected.value] } }
+  const setText = (v) => { texts.value[selected.value] = v }
+  const suggestions = { get value() { return suggestionsOf[selected.value] } }
+  const flow = useCoverReviewFlow(text, setText, suggestions, selected, review)
+  return { texts, selected, review, flow }
+}
+
+test('첨삭 흐름: 문항을 오가도 문항별 처음 글·반영 기록이 유지된다', () => {
+  const { texts, selected, flow } = setup()
+  flow.ensure()
+  flow.open(0)
+  flow.applyActive()
+  assert.equal(texts.value[0], '서버를 설계했다')
+  selected.value = 1
+  flow.ensure()
+  assert.equal(flow.original.value, '둘째 문항 글')
+  assert.deepEqual(flow.versions.value.map((v) => v.label), ['처음 글'])
+  selected.value = 0
+  flow.ensure()
+  assert.equal(flow.original.value, '서버를 만들었다')
+  assert.equal(flow.isChanged.value, true)
+  assert.deepEqual(flow.highlight.value.states, ['applied'])
+  flow.revertAll()
+  assert.equal(texts.value[0], '서버를 만들었다')
+})
+
+test('첨삭 흐름: 새 첨삭 결과가 오면 모든 문항 기록을 새로 시작한다', async () => {
+  const { texts, selected, review, flow } = setup()
+  flow.ensure()
+  flow.open(0)
+  flow.applyActive()
+  review.value = { id: 2 }
+  await nextTick()
+  flow.ensure()
+  assert.equal(flow.original.value, texts.value[0])
+  assert.equal(flow.isChanged.value, false)
+  assert.equal(selected.value, 0)
+})
+
+test('저장 결과: 보관할 곳이 있을 때만 저장했다고 알리고, 알림으로 연 작업(aiJobId)은 저장 불가', () => {
+  assert.equal(canPersistCover(true, ''), true)
+  assert.equal(canPersistCover(true, '123'), false)
+  assert.equal(canPersistCover(false, ''), false)
+  assert.equal(saveOutcome(true).saved, true)
+  const no = saveOutcome(false)
+  assert.equal(no.saved, false)
+  assert.match(no.title, /저장할 수 없어요/)
+  assert.match(no.description, /복사/)
+})

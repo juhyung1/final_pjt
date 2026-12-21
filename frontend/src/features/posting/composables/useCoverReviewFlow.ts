@@ -1,11 +1,11 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, reactive, watch, type Ref } from 'vue'
 import {
   APPLY_FAIL_MESSAGE,
   applyFirstQuote,
   pushVersion,
   splitHighlights,
   type CoverVersion,
-} from '../coverReviewFlow'
+} from '../coverReviewFlow.ts'
 import type { CoverSuggestion } from '@/types/cover'
 
 export type ReviewStep = 1 | 2 | 3
@@ -13,34 +13,70 @@ export type ReviewStep = 1 | 2 | 3
 /**
  * 자소서 첨삭 3단계(1 형광펜 제안 → 2 전·후 비교 → 3 마무리)의 화면 상태.
  * 글(text)은 useCoverWorkspace 의 입력 칸을 그대로 쓰되, 쓸 때는 첨삭 결과를 지우지 않는 setText 로 바꾼다(제안을 하나씩 적용하는 동안 결과가 남아야 한다).
- * 첨삭 결과(suggestions 배열)가 새로 오면 처음 글·반영·무시 기록·버전을 모두 새로 시작한다. 버전 기록은 이 화면 안에서만 가진다(저장 API 없음).
+ * 상태(처음 글·반영·무시 기록·버전)는 문항 번호(selected)별로 이 composable 안에 둬서, 문항을 오가거나 제안 없는 문항에서 화면이 사라져도 유지된다.
+ * 새 첨삭 결과(resetKey)가 오면 모두 지운다. 버전 기록은 화면 안에서만 가진다(저장 API 없음).
  */
+interface FlowState {
+  step: ReviewStep
+  original: string
+  applied: number[]
+  dismissed: number[]
+  activeIndex: number | null
+  message: string
+  versions: CoverVersion[]
+  confirmedText: string | null
+}
+
 export function useCoverReviewFlow(
   text: Ref<string>,
   setText: (value: string) => void,
   suggestions: Ref<CoverSuggestion[]>,
+  selected: Ref<number>,
+  resetKey: Ref<unknown>,
 ) {
-  const step = ref<ReviewStep>(1)
-  const original = ref(text.value)
-  const applied = ref<number[]>([])
-  const dismissed = ref<number[]>([])
-  const activeIndex = ref<number | null>(null)
-  const message = ref('')
-  const versions = ref<CoverVersion[]>(pushVersion([], '처음 글', text.value))
-  const confirmedText = ref<string | null>(null)
+  const states = reactive<Record<number, FlowState>>({})
 
-  watch(suggestions, () => reset())
-
-  function reset() {
-    step.value = 1
-    original.value = text.value
-    applied.value = []
-    dismissed.value = []
-    activeIndex.value = null
-    message.value = ''
-    versions.value = pushVersion([], '처음 글', text.value)
-    confirmedText.value = null
+  /** 현재 문항의 상태가 없으면 지금 글을 처음 글로 삼아 만든다. 화면이 나타날 때 부른다. */
+  function ensure() {
+    if (!states[selected.value]) {
+      states[selected.value] = {
+        step: 1,
+        original: text.value,
+        applied: [],
+        dismissed: [],
+        activeIndex: null,
+        message: '',
+        versions: pushVersion([], '처음 글', text.value),
+        confirmedText: null,
+      }
+    }
+    return states[selected.value]!
   }
+  // 새 첨삭 결과가 오면 모든 문항의 기록을 지운다.
+  watch(resetKey, () => {
+    for (const k of Object.keys(states)) delete states[Number(k)]
+  })
+
+  // 읽기용: 아직 상태가 없으면(ensure 전) 빈 상태를 보여 준다. 만드는 일은 ensure 만 한다(계산 속성 안에서 쓰지 않는다).
+  const EMPTY: FlowState = {
+    step: 1,
+    original: '',
+    applied: [],
+    dismissed: [],
+    activeIndex: null,
+    message: '',
+    versions: [],
+    confirmedText: null,
+  }
+  const cur = () => states[selected.value] ?? EMPTY
+  const step = computed(() => cur().step)
+  const original = computed(() => cur().original)
+  const applied = computed(() => cur().applied)
+  const dismissed = computed(() => cur().dismissed)
+  const activeIndex = computed(() => cur().activeIndex)
+  const message = computed(() => cur().message)
+  const versions = computed(() => cur().versions)
+  const confirmedText = computed(() => cur().confirmedText)
 
   const highlight = computed(() =>
     splitHighlights(text.value, suggestions.value, applied.value, dismissed.value),
@@ -58,63 +94,71 @@ export function useCoverReviewFlow(
   const isChanged = computed(() => text.value !== original.value)
 
   function open(index: number | null) {
-    activeIndex.value = index
-    message.value = ''
+    const st = ensure()
+    st.activeIndex = index
+    st.message = ''
   }
 
   /** 열려 있는 제안을 본문에 적용한다. 본문에 인용이 없으면 이유를 message 에 둔다. */
   function applyActive() {
-    const i = activeIndex.value
+    const st = ensure()
+    const i = st.activeIndex
     const s = active.value
     if (i === null || !s) return
     const result = applyFirstQuote(text.value, s.quote, s.text)
     if (!result.ok) {
-      message.value = APPLY_FAIL_MESSAGE[result.reason]
+      st.message = APPLY_FAIL_MESSAGE[result.reason]
       return
     }
     setText(result.text)
-    applied.value = [...applied.value, i]
-    activeIndex.value = null
-    message.value = ''
+    st.applied = [...st.applied, i]
+    st.activeIndex = null
+    st.message = ''
   }
 
   function dismissActive() {
-    if (activeIndex.value === null) return
-    dismissed.value = [...dismissed.value, activeIndex.value]
-    activeIndex.value = null
-    message.value = ''
+    const st = ensure()
+    if (st.activeIndex === null) return
+    st.dismissed = [...st.dismissed, st.activeIndex]
+    st.activeIndex = null
+    st.message = ''
   }
 
   function goCompare() {
-    step.value = 2
-    activeIndex.value = null
+    const st = ensure()
+    st.step = 2
+    st.activeIndex = null
   }
   function backToEdit() {
-    step.value = 1
+    ensure().step = 1
   }
   /** 이대로 확정: 지금 글을 버전으로 남기고 마무리로 간다. */
   function confirm() {
-    versions.value = pushVersion(versions.value, `확정 ${versions.value.length}`, text.value)
-    step.value = 3
+    const st = ensure()
+    st.versions = pushVersion(st.versions, `확정 ${st.versions.length}`, text.value)
+    st.step = 3
   }
   /** 모든 제안을 취소하고 처음 글로 돌린다. */
   function revertAll() {
-    setText(original.value)
-    applied.value = []
-    activeIndex.value = null
-    message.value = ''
-    step.value = 1
+    const st = ensure()
+    setText(st.original)
+    st.applied = []
+    st.activeIndex = null
+    st.message = ''
+    st.step = 1
   }
   function restore(id: number) {
-    const v = versions.value.find((x) => x.id === id)
+    const st = ensure()
+    const v = st.versions.find((x) => x.id === id)
     if (!v) return
     setText(v.text)
-    applied.value = []
+    st.applied = []
   }
   /** 최종본 저장: 지금 글을 "최종" 버전으로 남긴다(글은 입력 칸 임시저장이 따로 보관한다). */
   function markFinal() {
-    versions.value = pushVersion(versions.value, '최종본', text.value)
-    confirmedText.value = text.value
+    const st = ensure()
+    st.versions = pushVersion(st.versions, '최종본', text.value)
+    st.confirmedText = text.value
   }
 
   return {
@@ -138,5 +182,6 @@ export function useCoverReviewFlow(
     revertAll,
     restore,
     markFinal,
+    ensure,
   }
 }

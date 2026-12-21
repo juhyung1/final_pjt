@@ -23,6 +23,7 @@ import { draftKey } from '@/utils/draft'
 import { requirementTerms } from '@/utils/highlightTerms'
 import { experienceTitle } from '@/utils/experienceTitle'
 import { mayReplaceQuestions } from '../coverQuestionSafety'
+import { canPersistCover } from '../coverReviewFlow.ts'
 import {
   coverDraftAction,
   coverJobKind,
@@ -92,6 +93,8 @@ export function useCoverWorkspace(
   // 쓰던 문항·글·뺀 경험은 sessionStorage 에 임시저장한다(useDraft). 공고별로 따로 두고, 알림으로 연 작업(aiJobId)이 있으면 쓰지 않는다.
   // 이 화면은 서버에 저장하는 폼이 아니라(AI 초안·첨삭 요청) 제출 성공 시점이 없으므로 지우는 것은 사용자의 "버리기"뿐이다.
   const auth = useAuthStore()
+  // 임시저장 키가 있을 때만 글이 실제로 보관된다(로그인 + 알림으로 연 작업이 아님). 마무리 화면의 "저장" 안내가 이 값을 따른다.
+  const canPersist = computed(() => canPersistCover(auth.user !== null, aiJobId.value))
   const draftState = useDraft<{
     question: string
     limit: number
@@ -392,6 +395,8 @@ export function useCoverWorkspace(
     draft,
     claims,
     suggestions,
+    review,
+    canPersist,
     setTextKeepReview,
     resultTerms,
     hasUngrounded,
