@@ -6,6 +6,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseClampText from '@/components/common/BaseClampText.vue'
+import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseHighlightText from '@/components/common/BaseHighlightText.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
@@ -19,6 +20,7 @@ import ScrapModal from '@/components/posting/ScrapModal.vue'
 import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { usePostingDetail } from '@/features/posting/composables/usePostingDetail'
+import { useScrapCancel } from '@/features/posting/composables/useScrapCancel'
 import { useScrapForm } from '@/features/posting/composables/useScrapForm'
 import { aiJobIdParam } from '@/features/posting/aiJobEntry'
 import { cn } from '@/utils/cn'
@@ -26,12 +28,13 @@ import { requirementTerms } from '@/utils/highlightTerms'
 import { initialPostingTab, visibleSelection } from '@/utils/tabKeys'
 
 // S-20 공고 상세(왼쪽 본문 + 오른쪽 360 사이드). 공개 화면이라 비회원도 본다.
-// 불러오기는 usePostingDetail, 관심 공고 저장은 useScrapForm 이 맡는다.
+// 불러오기는 usePostingDetail, 관심 공고 저장은 useScrapForm, 취소는 useScrapCancel 이 맡는다.
 const router = useRouter()
 const route = useRoute()
 const detail = usePostingDetail()
 const { id, posting, loading, error } = detail
-const scrap = useScrapForm(posting, id)
+const scrap = useScrapForm(posting, id, detail.load)
+const unsave = useScrapCancel(scrap.scrapId, scrap.markCancelled)
 const { auth } = scrap
 // 탭(점진적 공개): 한 번에 한 구역만 보여 긴 세로 페이지를 줄인다. 데이터·API 는 그대로다.
 // 'manage' 탭(내 공고 관리·AI 도우미)은 사이드가 따로 보이지 않는 좁은 화면에서만 탭으로 나온다.
@@ -95,8 +98,10 @@ const subtitle = computed(() =>
             <PostingActions
               :posting="posting"
               :is-saved="scrap.isSaved.value"
+              :can-cancel="scrap.scrapId.value !== null"
               :link="detail.link.value"
               @save="scrap.ask"
+              @cancel="unsave.ask"
             />
             <p v-if="!auth.isLoggedIn" class="text-sm text-ink-muted">
               로그인하면 자소서를 쓰고 관심 공고로 저장할 수 있어요.
@@ -172,6 +177,18 @@ const subtitle = computed(() =>
       :request-id="scrap.requestId.value"
       :field-errors="scrap.fieldErrors.value"
       @save="scrap.save"
+    />
+    <BaseConfirm
+      v-model="unsave.isOpen.value"
+      title="관심 공고 취소"
+      :message="`이 공고를 관심 공고에서 지울까요?\n저장 이유와 메모만 지워져요. 지원 상태·지원 메모와 내 일정은 그대로 남아요.`"
+      confirm-label="관심 공고 취소"
+      cancel-label="닫기"
+      danger
+      :loading="unsave.isCancelling.value"
+      loading-text="취소 중…"
+      :error="unsave.error.value"
+      @confirm="unsave.confirm"
     />
     <ScrapSavedToast :result="scrap.result.value" />
   </div>

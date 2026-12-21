@@ -44,3 +44,10 @@ export function periodError(
   if (DATE.test(doneDate) && endDate < doneDate) return '종료일은 시작일보다 빠를 수 없어요.'
   return today ? dateRangeError(endDate, today, '종료일') : ''
 }
+
+/** 목록 필터(기간 시작·끝)의 범위 검사. 달력 밖에서 친 값·주소 쿼리 값도 같은 2000-01-01 ~ 오늘 범위로 본다. 오류가 없으면 ''. */
+export function filterRangeError(from: string, to: string, today: string): string {
+  const range = dateRangeError(from, today, '기간 시작') || dateRangeError(to, today, '기간 끝')
+  if (range) return range
+  return from && to && from > to ? '시작일이 끝나는 날짜보다 늦어요.' : ''
+}

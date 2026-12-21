@@ -77,6 +77,7 @@ export DEMO_COMMUNITY_PASSWORD='<시연 회원 비밀번호, 8자 이상>'   # �
 python -I data/scripts/demo_community.py --base-url <서버 주소>             # 미리 보기(비밀번호 필요 없음)
 python -I data/scripts/demo_community.py --base-url <서버 주소> --apply     # 반영
 python -I data/scripts/demo_community.py --base-url <서버 주소> --cleanup   # 시연 글 지우기 + 시연 회원 탈퇴
+# 아이디를 직접 정할 때: --ids a,b,c,d,e (5개). 회원마다 비밀번호를 아이디로 둘 때: --password-same-as-id (아이디 8자 이상)
 ```
 
 - 시연 회원 5명(`demo_cm1`~`demo_cm5`, `--prefix`로 바꿈)이 네 게시판에 글 12개, 댓글 15개, 좋아요 20개, 스크랩 6개를 남긴다. 아이디가 하나라도 이미 있으면 멈춘다(두 번 실행해도 중복되지 않는다).

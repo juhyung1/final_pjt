@@ -9,7 +9,7 @@ import type { PostItem } from '@/types/community'
 import { cn } from '@/utils/cn'
 import { POST_COLUMN } from '../postListColumns'
 
-// S-23 목록의 글 한 줄: 제목(굵게) · 작성자 · 직무 · 댓글 수 · 날짜(12/11). 좁은 화면에서는 제목 아래에 한 줄로 쌓는다.
+// S-23 목록의 글 한 줄: 제목(굵게) · 작성자 · 직무 · 댓글 수 · 조회 수 · 좋아요 수 · 날짜(12/11). 좁은 화면에서는 제목 아래에 한 줄로 쌓는다.
 // 운영자가 상단에 고정한 글(12/21)은 제목 앞에 "고정" 칩을 달고 줄 바탕을 옅게 칠한다(서버가 목록 맨 위로 보낸다).
 interface Props {
   post: PostItem
@@ -48,12 +48,10 @@ const detailTo = computed(() => ({ name: 'PostDetail', params: { id: post.id } }
       <span :class="POST_COLUMN.comment" :aria-label="`댓글 ${post.commentCount}개`">
         <span class="md:hidden">댓글 </span>{{ post.commentCount }}
       </span>
-      <span
-        :class="POST_COLUMN.stats"
-        :aria-label="`조회 ${post.viewCount}회, 좋아요 ${post.likeCount}개`"
-      >
+      <span :class="POST_COLUMN.view" :aria-label="`조회 ${post.viewCount}회`">
         <span class="md:hidden">조회 </span>{{ post.viewCount }}
-        <span aria-hidden="true">·</span>
+      </span>
+      <span :class="POST_COLUMN.like" :aria-label="`좋아요 ${post.likeCount}개`">
         <span class="md:hidden">좋아요 </span>{{ post.likeCount }}
       </span>
       <time :class="POST_COLUMN.date" :datetime="post.createdAt ?? undefined">{{

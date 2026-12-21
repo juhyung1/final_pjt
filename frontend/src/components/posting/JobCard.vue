@@ -7,7 +7,7 @@ import { compareToggleLabel } from '@/features/jobCompare/jobCompareRules'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import type { JobRole } from '@/types/jobRole'
 
-// S-17 직무 카드(안쪽 20, 간격 14): 이름 · 요약 · "핵심 역량" 칩(한 줄에 하나씩, 3개까지) · 아래 "자세히 →"(왼쪽)와 "공고 보기"(오른쪽).
+// S-17 직무 카드(안쪽 20, 간격 14): 이름 · 요약 · "핵심 역량" 칩(3개까지, 카드가 두 칸 이상으로 나뉘면 한 줄에 하나씩·한 칸이면 옆으로 이어서) · 아래 "자세히 →"(왼쪽)와 "공고 보기"(오른쪽).
 // 카드 어디를 눌러도 상세로 가고, "공고 보기"와 오른쪽 위 "비교" 체크박스만 따로 눌린다.
 // selectable 이면 D4 직무 비교에 담을 체크박스를 보인다(selected 는 담은 상태, locked 는 이미 두 개를 담아 더 못 담는 상태).
 interface Props {
@@ -53,7 +53,10 @@ const MAX_CHIPS = 3
     <p class="text-sm text-ink-soft">{{ job.summary || job.description }}</p>
     <div v-if="job.coreCompetencies.length" class="flex flex-col gap-2">
       <p class="text-xs text-text-muted">핵심 역량</p>
-      <ul class="flex flex-col items-start gap-2" aria-label="핵심 역량">
+      <ul
+        class="flex flex-wrap items-start gap-2 sm:flex-col sm:flex-nowrap"
+        aria-label="핵심 역량"
+      >
         <li v-for="c in job.coreCompetencies.slice(0, MAX_CHIPS)" :key="c.competencyId">
           <BaseChip>{{ c.name }}</BaseChip>
         </li>

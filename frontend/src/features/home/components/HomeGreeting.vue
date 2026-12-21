@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-// S-05 위쪽 인사: 작은 날짜 줄, 큰 인사 제목, 설명 한 줄. 빠른 실행 버튼은 두지 않는다(경험 기록·체크인은 카드와 헤더에서 한다).
+// S-05 위쪽 인사: 큰 인사 제목, 설명 한 줄. 빠른 실행 버튼은 두지 않는다(경험 기록·체크인은 카드와 헤더에서 한다).
 // 기록이 아직 없는 첫 방문이면 인사가 "반가워요! 경험 하나로 시작해 볼까요?" 로 바뀐다(S-05 · 첫 방문).
 interface Props {
   nickname: string
-  dateLabel: string
   firstVisit: boolean
 }
 
@@ -20,7 +19,6 @@ const title = computed(() =>
 <template>
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex min-w-0 flex-col gap-2">
-      <p class="text-label font-bold text-primary-800">홈 · {{ dateLabel }}</p>
       <h1 class="font-heading text-greeting text-ink max-sm:text-display">{{ title }}</h1>
       <p class="text-md text-ink-soft">
         기록하고, 실험하고, 맞는 공고까지. 오늘 할 일을 한곳에 모았어요.
