@@ -1,0 +1,75 @@
+import { expect, test, type Page } from '@playwright/test'
+import { helpButton, login, openScreen, tourDialog } from './helpers'
+
+const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 768
+const scrollTo = (page: Page, y: number) => page.evaluate((top) => window.scrollTo(0, top), y)
+
+test.beforeEach(async ({ page }) => {
+  await login(page)
+})
+
+test('도움말 버튼은 모바일에서 내리면 숨고 올리면 보인다', async ({ page }) => {
+  await openScreen(page, '/jobs')
+  await expect(helpButton(page)).toBeVisible()
+  await scrollTo(page, 400)
+  if (!isMobile(page)) {
+    await expect(helpButton(page)).toBeVisible()
+    return
+  }
+  await expect(helpButton(page)).toBeHidden()
+  await scrollTo(page, 300)
+  await expect(helpButton(page)).toBeVisible()
+  const box = await helpButton(page).boundingBox()
+  expect(box?.width).toBeGreaterThanOrEqual(44)
+  expect(box?.height).toBeGreaterThanOrEqual(44)
+})
+
+test('내려간 화면에서 도움말을 닫아도 버튼이 보이고 포커스가 돌아온다', async ({ page }) => {
+  await openScreen(page, '/postings')
+  await helpButton(page).click()
+  await expect(tourDialog(page)).toBeVisible()
+  await scrollTo(page, 400)
+  await tourDialog(page).getByRole('button', { name: '건너뛰기' }).click()
+  await expect(helpButton(page)).toBeVisible()
+  await expect(helpButton(page)).toBeFocused()
+})
+
+test('진행 기록 그래프의 글자가 화면에서 10px 이상이다', async ({ page }) => {
+  await openScreen(page, '/analysis/progress')
+  const chart = page.locator('svg[aria-label="진행 그래프"]')
+  await expect(chart).toBeVisible()
+  // 화면에 그려진 크기 = 글자 크기 × (그려진 폭 ÷ viewBox 폭)
+  const smallest = await chart.evaluate((svg: SVGSVGElement) => {
+    const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width
+    const sizes = [...svg.querySelectorAll('text')].map((t) =>
+      parseFloat(getComputedStyle(t).fontSize),
+    )
+    return Math.min(...sizes) * scale
+  })
+  expect(smallest).toBeGreaterThanOrEqual(10)
+})
+
+test('경험 상세 제목은 모바일에서 버튼 위 한 줄 폭을 다 쓴다', async ({ page }) => {
+  await openScreen(page, '/experiences/1')
+  const title = await page.locator('h1').first().boundingBox()
+  const remove = await page.getByRole('button', { name: '삭제', exact: true }).first().boundingBox()
+  if (!title || !remove) throw new Error('제목이나 삭제 버튼을 찾지 못했다')
+  if (isMobile(page)) {
+    expect(remove.y).toBeGreaterThanOrEqual(title.y + title.height)
+    expect(title.width).toBeGreaterThan((page.viewportSize()?.width ?? 0) * 0.8)
+  } else {
+    expect(remove.y).toBeLessThan(title.y + title.height)
+  }
+})
+
+test('직무 두 개를 고르면 비교 화면으로 간다', async ({ page }) => {
+  await openScreen(page, '/jobs')
+  const compare = page.locator('main').getByRole('button', { name: '직무 비교', exact: true })
+  await expect(compare).toBeDisabled()
+  // 진짜 체크박스는 숨겨 두고 라벨이 눌리는 구조라 사용자처럼 라벨을 누른다.
+  const labels = page.locator('main label', { has: page.locator('input[type=checkbox]') })
+  await labels.nth(0).click()
+  await labels.nth(1).click()
+  await compare.click()
+  await expect(page).toHaveURL(/\/jobs\/compare\?/)
+})
