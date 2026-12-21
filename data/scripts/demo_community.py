@@ -25,6 +25,17 @@
   회원(예: 비밀번호가 아이디와 같은 test0001~test0005)도 지울 수 있게, 비어 있지 않고 UTF-8 72바이트 이하이기만 하면 된다.
   가입(미리 보기·--apply)은 새 규칙을 따른다.
 
+추가 글 묶음(12/22): 글 60개·댓글 70개·좋아요 80개·스크랩 15개가 data/scripts/demo_community_more.json 에 따로 있다(.py 를 짧게 두려고 분리).
+  --set more         이 묶음을 반영·정리한다(기본 original 은 위의 12개이고 동작이 그대로다).
+  --existing         회원을 새로 가입시키지 않고 --ids 로 준 기존 계정으로 로그인해서 쓴다(예: 운영에 있는 test0001~test0005).
+                     --apply 가 먼저 회원마다 한 번씩만 로그인해 보고(그 세션을 그대로 쓴다), 하나라도 안 되면 아무것도 만들지 않고 종료 코드 2 로 멈춘다.
+                     "아이디가 이미 있으면 멈춘다"는 점검은 건너뛰고, 대신 그 묶음의 제목이 이 회원들의 글로 이미 있으면 멈춘다(두 번 실행해도 중복되지 않는다).
+                     미리 보기는 로그인하지 않는다(로그인·제목 점검은 --apply 때 한다). 비밀번호는 로그인 규칙만 본다(가입 규칙 전에 만든 계정도 쓸 수 있다).
+  --cleanup --set more --keep-accounts   회원이 쓴 글 중 제목이 추가 묶음에 있는 것만 지운다. 회원은 남긴다(--set more 정리는 --keep-accounts 가 꼭 필요하다:
+                     회원을 탈퇴시키면 원래 12개 글의 글쓴이가 사라진다).
+  --delay 초          쓰기 요청마다 쉬는 시간(기본 0.1). 서버에 쓰기 횟수 제한은 없지만 글 60개 묶음은 요청이 230번쯤이라 조금 천천히 보낸다.
+  인기글 예상은 원래 12개와 추가 묶음을 합쳐서 계산한다(추가 글은 모두 좋아요 2개 이하라 원래 인기글 3개가 그대로다).
+
 인기글 기간: 작성 시각은 실행한 때다. 인기글은 최근 7일 안에 쓴 글만 보이므로 시연일(12/24) 전 7일 안에 --apply 한다.
 
 안전 규칙:
@@ -33,7 +44,7 @@
   - 지우는 대상은 시연 회원이 쓴 글 중 제목이 DEMO_POSTS 와 같은 글뿐이다. id 로 지우지 않는다.
   - 운영자 계정은 쓰지 않는다.
 
-종료 코드: 성공 0, 사전 점검 실패(비밀번호 없음·아이디 이미 있음·직무 이름 다름·서버 연결 불가) 2, 실행 중 오류 1.
+종료 코드: 성공 0, 사전 점검 실패(비밀번호 없음·아이디 이미 있음·직무 이름 다름·서버 연결 불가·--existing 로그인 실패·제목 이미 있음) 2, 실행 중 오류 1.
 """
 import argparse
 import getpass
@@ -41,11 +52,13 @@ import http.cookiejar
 import json
 import os
 import sys
+import time
 import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
 
+MORE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo_community_more.json")
 PASSWORD_ENV = "DEMO_COMMUNITY_PASSWORD"
 DEFAULT_PREFIX = "demo"
 KEYWORD_MAX = 50  # 게시판 검색어 최대 길이(PostService.MAX_KEYWORD). 지우기에서 제목으로 찾을 때 쓴다.
@@ -178,6 +191,26 @@ DEMO_POSTS = [
 ]
 
 
+def load_more():
+    """추가 글 묶음(demo_community_more.json). 댓글은 (회원 번호, 내용) 쌍으로 바꿔서 DEMO_POSTS 와 같은 모양으로 돌려 준다."""
+    try:
+        with open(MORE_FILE, encoding="utf-8") as f:
+            raw = json.load(f)
+    except (OSError, ValueError) as e:
+        raise Fail(f"추가 글 파일을 읽지 못했어요({MORE_FILE}): {e}")
+    posts = []
+    for p in raw:
+        q = dict(p)
+        q["comments"] = [tuple(c) for c in p.get("comments", [])]
+        posts.append(q)
+    return posts
+
+
+def posts_of(set_name):
+    """반영·정리할 글 목록. original 은 DEMO_POSTS, more 는 추가 묶음."""
+    return load_more() if set_name == "more" else DEMO_POSTS
+
+
 class Fail(Exception):
     """사전 점검 실패(종료 코드 2)."""
 
@@ -228,6 +261,8 @@ class Client:
             code = payload.get("code", "") if isinstance(payload, dict) else ""
             msg = payload.get("message", "") if isinstance(payload, dict) else ""
             raise ApiError(status, code, msg)
+        if method != "GET" and _delay[0] > 0:
+            time.sleep(_delay[0])
         return payload
 
 
@@ -236,6 +271,8 @@ _ids_override = []
 # --password-same-as-id 면 회원마다 비밀번호를 그 아이디로 쓴다(공용 비밀번호를 묻지 않는다).
 # 가입(미리 보기·--apply)에서는 아이디가 가입 비밀번호 규칙을 지켜야 하고, --cleanup 은 로그인·탈퇴만 하므로 로그인 규칙만 본다.
 _password_same_as_id = []
+# 쓰기 요청 뒤에 쉬는 시간(초). --delay 로 바꾼다.
+_delay = [0.1]
 
 
 def pw_for(login_id, password):
@@ -273,13 +310,17 @@ def parse_ids(text):
     return ids
 
 
-def check_content():
-    """글 목록이 서버 규칙(PostDtos: 제목 100·본문 5000·댓글 1000자)과 이 스크립트 규칙에 맞는지 본다. 틀리면 코드 실수다."""
+def check_content(posts=None, others=()):
+    """글 목록이 서버 규칙(PostDtos: 제목 100·본문 5000·댓글 1000자)과 이 스크립트 규칙에 맞는지 본다. 틀리면 코드 실수다.
+    others 는 같이 쓰이는 다른 묶음이다. 지우기가 제목으로 찾으므로 묶음끼리도 제목이 겹치면 안 된다."""
+    posts = DEMO_POSTS if posts is None else posts
     n = len(MEMBERS)
-    titles = [p["title"] for p in DEMO_POSTS]
+    titles = [p["title"] for p in posts]
     assert len(set(titles)) == len(titles), "제목이 겹쳐요(지우기가 제목으로 찾아요)"
-    for p in DEMO_POSTS:
+    assert not set(titles) & {p["title"] for o in others for p in o}, "다른 묶음과 제목이 겹쳐요"
+    for p in posts:
         assert p["board"] in ("REVIEW", "MENTOR_QA", "FREE", "TEAM_RECRUIT"), p["title"]
+        assert not (p.get("anonymous") and p["board"] == "TEAM_RECRUIT"), "팀 모집 글은 익명이 안 돼요: " + p["title"]
         assert p["role"] is None or p["role"] in JOB_ROLES, p["title"]
         assert 0 < len(p["title"]) <= min(100, KEYWORD_MAX), p["title"]
         assert 0 < len(p["body"]) <= 5000, p["title"]
@@ -292,10 +333,12 @@ def check_content():
             assert 0 <= who < n and 0 < len(text) <= 1000, p["title"]
 
 
-def expected_popular(limit=3):
-    """서버 인기글 규칙(좋아요 1개 이상, 좋아요 많은 순 → 조회수(모두 0) → 최신순)으로 예상한 제목. 나중에 만든 글이 최신이다."""
+def expected_popular(posts=None, limit=3):
+    """서버 인기글 규칙(좋아요 1개 이상, 좋아요 많은 순 → 조회수(모두 0) → 최신순)으로 예상한 제목. 나중에 만든 글이 최신이다.
+    posts 는 만들어지는 순서대로 이어 붙인 글 목록이다(추가 묶음이면 원래 12개 뒤에 붙인다)."""
+    posts = DEMO_POSTS if posts is None else posts
     ranked = sorted(
-        ((len(p["likes"]), i, p["title"]) for i, p in enumerate(DEMO_POSTS) if p["likes"]),
+        ((len(p["likes"]), i, p["title"]) for i, p in enumerate(posts) if p["likes"]),
         key=lambda t: (-t[0], -t[1]),
     )
     return [(likes, title) for likes, _, title in ranked[:limit]]
@@ -362,44 +405,68 @@ def login(base, login_id, password):
     return c
 
 
-def print_plan(prefix):
+def print_plan(prefix, posts, existing=False, popular_posts=None):
     ids = login_ids(prefix)
-    print(f"시연 회원 {len(MEMBERS)}명")
+    print(f"시연 회원 {len(MEMBERS)}명" + (" (기존 계정으로 로그인, 새로 가입하지 않음)" if existing else ""))
     for lid, m in zip(ids, MEMBERS):
-        print(f"  + {lid} ({m['nickname']})")
+        print(f"  {'=' if existing else '+'} {lid} ({m['nickname']})")
     boards = {}
-    for p in DEMO_POSTS:
+    for p in posts:
         boards[p["board"]] = boards.get(p["board"], 0) + 1
-    print(f"글 {len(DEMO_POSTS)}개 ({', '.join(f'{b} {n}' for b, n in boards.items())})")
-    for p in DEMO_POSTS:
+    print(f"글 {len(posts)}개 ({', '.join(f'{b} {n}' for b, n in boards.items())})")
+    for p in posts:
         mark = " [익명]" if p.get("anonymous") else ""
         print(f"  + {p['title']} ({p['board']}, {MEMBERS[p['author']]['nickname']}{mark}, 좋아요 {len(p['likes'])})")
-    print(f"댓글 {sum(len(p['comments']) for p in DEMO_POSTS)}개, 좋아요 {sum(len(p['likes']) for p in DEMO_POSTS)}개, "
-          f"스크랩 {sum(len(p['scraps']) for p in DEMO_POSTS)}개")
-    print("예상 인기글(최근 7일 좋아요순):")
-    for rank, (likes, title) in enumerate(expected_popular(), 1):
+    print(f"댓글 {sum(len(p['comments']) for p in posts)}개, 좋아요 {sum(len(p['likes']) for p in posts)}개, "
+          f"스크랩 {sum(len(p['scraps']) for p in posts)}개")
+    print("예상 인기글(최근 7일 좋아요순" + (", 원래 12개 글이 이미 있다고 보고 합침" if popular_posts is not None else "") + "):")
+    for rank, (likes, title) in enumerate(expected_popular(popular_posts or posts), 1):
         print(f"  {rank}. {title} (좋아요 {likes})")
 
 
-def apply(base, prefix, password):
-    ids = login_ids(prefix)
+def prepare_existing(base, prefix, password, posts):
+    """--existing 사전 점검. 회원마다 한 번씩만 로그인해(하나라도 안 되면 거기서 멈춤) 그 세션을 돌려 주고,
+    posts 의 제목이 이 회원들의 글로 이미 있으면 멈춘다. 실패하면 Fail(종료 코드 2)이고 아직 아무것도 만들지 않았다."""
     clients = []
-    for lid, m in zip(ids, MEMBERS):
-        anon = Client(base)
-        anon.call("POST", "/api/users", {"loginId": lid, "password": pw_for(lid, password), "name": m["name"],
-                                         "nickname": m["nickname"],
-                                         # 가입 필수 약관 동의(12/21, 서버 TERMS_NOT_AGREED)
-                                         "agreeTerms": True, "agreePrivacy": True}, ok=(201,))
-        clients.append(login(base, lid, pw_for(lid, password)))
-        print(f"  가입: {lid} ({m['nickname']})")
+    for lid in login_ids(prefix):
+        try:
+            clients.append(login(base, lid, pw_for(lid, password)))
+        except ApiError as e:
+            raise Fail(f"{lid} 로그인이 안 돼요({e.status} {e.code}). 아이디·비밀번호를 확인해 주세요. 아무것도 만들지 않았어요.")
+    dup = []
+    for p in posts:
+        page = clients[0].call("GET", f"/api/posts?keyword={urllib.parse.quote(p['title'][:KEYWORD_MAX])}&size=50") or {}
+        for item in page.get("content", []):
+            if item.get("title") != p["title"]:
+                continue
+            if any((c.call("GET", f"/api/posts/{item['id']}") or {}).get("mine") for c in clients):
+                dup.append(p["title"])
+                break
+    if dup:
+        raise Fail(f"이 회원들의 글로 이미 있는 제목이 {len(dup)}개 있어요(예: {dup[0]}). 이미 반영했으면 다시 할 일이 없어요.")
+    return clients
+
+
+def apply(base, prefix, password, posts, clients=None):
+    ids = login_ids(prefix)
+    if clients is None:
+        clients = []
+        for lid, m in zip(ids, MEMBERS):
+            anon = Client(base)
+            anon.call("POST", "/api/users", {"loginId": lid, "password": pw_for(lid, password), "name": m["name"],
+                                             "nickname": m["nickname"],
+                                             # 가입 필수 약관 동의(12/21, 서버 TERMS_NOT_AGREED)
+                                             "agreeTerms": True, "agreePrivacy": True}, ok=(201,))
+            clients.append(login(base, lid, pw_for(lid, password)))
+            print(f"  가입: {lid} ({m['nickname']})")
     post_ids = []
-    for p in DEMO_POSTS:
+    for p in posts:
         body = {"boardType": p["board"], "jobRoleId": p["role"], "title": p["title"], "body": p["body"],
                 "anonymous": bool(p.get("anonymous"))}
         r = clients[p["author"]].call("POST", "/api/posts", body, ok=(201,))
         post_ids.append(r["id"])
         print(f"  글: id {r['id']} {p['title']}")
-    for pid, p in zip(post_ids, DEMO_POSTS):
+    for pid, p in zip(post_ids, posts):
         for who, text in p["comments"]:
             clients[who].call("POST", f"/api/posts/{pid}/comments", {"body": text}, ok=(201,))
         for who in p["likes"]:
@@ -423,8 +490,8 @@ def apply(base, prefix, password):
             print(f"  {rank}. {item.get('title')} (좋아요 {item.get('likeCount')})")
 
 
-def cleanup(base, prefix, password, keep_accounts):
-    titles = {p["title"] for p in DEMO_POSTS}
+def cleanup(base, prefix, password, keep_accounts, posts):
+    titles = {p["title"] for p in posts}
     for lid in login_ids(prefix):
         try:
             c = login(base, lid, pw_for(lid, password))
@@ -457,9 +524,30 @@ def main(argv=None):
     ap.add_argument("--keep-accounts", action="store_true", help="--cleanup 에서 시연 회원은 남긴다")
     ap.add_argument("--password-same-as-id", action="store_true",
                     help="회원마다 비밀번호를 그 아이디로 쓴다(공용 비밀번호를 묻지 않음). 가입(미리 보기·--apply)은 아이디가 가입 비밀번호 규칙을 지켜야 하고, --cleanup 은 로그인 규칙만 본다")
+    ap.add_argument("--set", dest="set_name", choices=("original", "more"), default="original",
+                    help="반영·정리할 글 묶음. original=처음 12개(기본), more=추가 60개(demo_community_more.json)")
+    ap.add_argument("--existing", action="store_true",
+                    help="회원을 새로 가입시키지 않고 --ids 로 준 기존 계정으로 로그인해서 쓴다(--apply 때 로그인·제목 중복을 먼저 점검)")
+    ap.add_argument("--delay", type=float, default=_delay[0], help="쓰기 요청마다 쉬는 시간(초, 기본 %(default)s)")
     ap.add_argument("--ids", help=f"시연 회원 아이디 {len(MEMBERS)}개를 쉼표로 직접 정한다(예: test001,...,test005). 주면 --prefix 는 쓰지 않는다")
     a = ap.parse_args(argv)
     check_content()
+    _delay[0] = max(0.0, a.delay)
+    try:
+        posts = posts_of(a.set_name)
+        if a.set_name == "more":
+            check_content(posts, others=(DEMO_POSTS,))
+    except Fail as e:
+        print(f"[멈춤] {e}", file=sys.stderr)
+        return 2
+    # 추가 묶음의 인기글 예상은 원래 12개가 이미 있다고 보고 합쳐서 계산한다.
+    popular_posts = DEMO_POSTS + posts if a.set_name == "more" else None
+    if a.existing and not a.ids:
+        print("[멈춤] --existing 은 기존 계정의 아이디를 --ids 로 같이 줘야 해요.", file=sys.stderr)
+        return 2
+    if a.cleanup and a.set_name == "more" and not a.keep_accounts:
+        print("[멈춤] 추가 묶음만 지울 때는 --keep-accounts 를 같이 주세요(회원을 탈퇴시키면 원래 12개 글의 글쓴이도 사라져요).", file=sys.stderr)
+        return 2
     if a.ids:
         try:
             _ids_override[:] = parse_ids(a.ids)
@@ -467,7 +555,7 @@ def main(argv=None):
             print(f"[멈춤] {e}", file=sys.stderr)
             return 2
     if a.password_same_as_id:
-        if a.cleanup:
+        if a.cleanup or a.existing:
             bad = [v for v in login_ids(a.prefix) if not login_password_ok(v)]
             rule = "비어 있지 않고 UTF-8 72바이트 이하(로그인 규칙)"
         else:
@@ -481,20 +569,23 @@ def main(argv=None):
     try:
         if a.cleanup:
             print(f"== 시연용 커뮤니티 정리: {', '.join(login_ids(a.prefix))}")
-            cleanup(a.base_url, a.prefix, None if _password_same_as_id else read_password(False), a.keep_accounts)
+            cleanup(a.base_url, a.prefix, None if _password_same_as_id else read_password(False), a.keep_accounts, posts)
             print("끝났어요.")
             return 0
-        taken = taken_ids(a.base_url, login_ids(a.prefix))
-        print(f"== 시연용 커뮤니티 준비: {'반영' if a.apply else '미리 보기(아무것도 바꾸지 않음)'}")
-        print_plan(a.prefix)
+        taken = [] if a.existing else taken_ids(a.base_url, login_ids(a.prefix))
+        print(f"== 시연용 커뮤니티 준비({a.set_name}): {'반영' if a.apply else '미리 보기(아무것도 바꾸지 않음)'}")
+        print_plan(a.prefix, posts, a.existing, popular_posts)
         if taken:
             raise Fail(f"이미 있는 아이디: {', '.join(taken)}. 이미 반영했으면 다시 할 일이 없어요. "
                        "새로 하려면 다른 --prefix 나 --ids 를 주세요(탈퇴한 아이디도 다시 쓸 수 없어요).")
         check_roles(a.base_url)
         if not a.apply:
+            if a.existing:
+                print("기존 계정 로그인과 제목 중복 점검은 --apply 때 해요.")
             print("미리 보기만 했어요. 반영하려면 --apply 를 붙여 다시 실행해 주세요.")
             return 0
-        password = None if _password_same_as_id else read_password(True)
+        password = None if _password_same_as_id else read_password(not a.existing)
+        existing_clients = prepare_existing(a.base_url, a.prefix, password, posts) if a.existing else None
     except Fail as e:
         print(f"[멈춤] {e}", file=sys.stderr)
         return 2
@@ -503,9 +594,11 @@ def main(argv=None):
         return 1
 
     try:
-        apply(a.base_url, a.prefix, password)
+        apply(a.base_url, a.prefix, password, posts, existing_clients)
     except (ApiError, Fail) as e:
-        print(f"[오류] {e}. 여기까지 반영됐어요. --cleanup 으로 지운 뒤 다른 --prefix 나 --ids 로 다시 실행해 주세요.", file=sys.stderr)
+        hint = ("--cleanup --set more --keep-accounts 로 이 묶음의 글을 지운 뒤 다시 실행해 주세요." if a.existing
+                else "--cleanup 으로 지운 뒤 다른 --prefix 나 --ids 로 다시 실행해 주세요.")
+        print(f"[오류] {e}. 여기까지 반영됐어요. {hint}", file=sys.stderr)
         return 1
     print("끝났어요.")
     return 0
