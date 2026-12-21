@@ -23,7 +23,7 @@
 
 ## 재현 방법 (키 없이)
 
-`python -X utf8 -m unittest -v`는 표준 라이브러리만 쓰므로 키와 네트워크 없이 실행된다(14건). 노트북은 `requirements.txt`의 jupyterlab·ipykernel이 필요하다.
+`python -X utf8 -m unittest -v`는 표준 라이브러리만 쓰므로 키와 네트워크 없이 실행된다(29건, 공고 질문 문항 시험 포함). 노트북은 `requirements.txt`의 jupyterlab·ipykernel이 필요하다.
 
 실제 모델 호출은 선택이며 환경변수 이름만 적는다. 값은 저장소에 넣지 않는다.
 
@@ -37,6 +37,14 @@ python -X utf8 run_live.py <ENV_FILE> results/<이름>.json holdout grounded-v3,
 ```
 
 마지막 숫자는 이번 실행 전체의 호출 예산(상한)이다. 프롬프트를 여러 개 지정해도 하나의 예산을 나눠 쓴다(위 holdout 예는 7문항이므로 grounded-v3만 7회 쓰고 grounded-v2는 예산 부족으로 실행하지 않는다. 둘 다 돌리려면 14). 예산이 모자라거나 오류가 나면 이후 프롬프트를 건너뛰고 지금까지의 결과만 저장하며 `STOPPED:` 사유와 `calls used`를 출력한다.
+
+## 공고 질문 문항 (2단계, 2026-12-21)
+
+챗봇이 공고 질문(기술·회사·직무별 공고 수)을 기술 사전과 SQL로 답하는 2단계의 평가 자료다. 기존 30문항과 파일을 나눴다.
+
+- [cases_posting.json](cases_posting.json) 12문항, [sources_posting.json](sources_posting.json) 근거 47개. 근거는 서버가 만드는 글과 같은 모양(id·label·text·to)이고 기준 날짜는 2026-12-21로 고정했다.
+- 평가용(EVAL) 공고는 열지 않았다. TUNE 공고 20건에서만 만들며 [build_posting_cases.py](build_posting_cases.py)가 같은 파일을 다시 만든다(`python -X utf8 build_posting_cases.py`). 단위 테스트가 파일과 생성 결과가 같은지, 쓴 공고가 모두 TUNE인지 확인한다.
+- 실행: `python -X utf8 run_live.py <ENV_FILE> results/<이름>.json posting grounded-v3 12 posting` (마지막 `posting`이 문항 묶음 이름이고 생략하면 기존 30문항). 결과: [12-21 요약](results/2026-12-21-posting-summary.md)(자동 검사 11/12, 실패 1건은 채용 가능성 질문의 상태).
 
 ## 시작
 
