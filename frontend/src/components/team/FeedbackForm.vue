@@ -5,7 +5,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 
 // 피드백 글 칸 (S-30). 새로 쓰기(등록)와 내 피드백 고치기(저장·취소, 12/21 QA)가 같은 모양을 쓴다.
-// 고치기(cancelable)는 열리자마자 글 칸에 초점을 두고, 취소 버튼이나 Esc 로 cancel 을 알린다.
+// cancelable(고치기, 버튼으로 연 새로 쓰기)은 열리자마자 글 칸에 초점을 두고, 취소 버튼이나 Esc 로 cancel 을 알린다.
 interface Props {
   label: string
   submitLabel: string
