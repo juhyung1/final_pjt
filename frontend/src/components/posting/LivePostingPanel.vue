@@ -62,10 +62,12 @@ const hasFilter = computed(() => filterCount.value > 0)
           :active-keyword="keyword"
           :hire-types="live.hireTypes.value"
           :regions="live.regions.value"
+          :always-open="live.alwaysOpen.value"
           :hire-options="live.hireOptions.value"
           :region-options="live.regionOptions.value"
           @pick="live.pickKeyword"
           @toggle="live.toggleFilter"
+          @toggle-always="live.toggleAlwaysOpen"
           @reset="live.resetFilters"
         />
       </BaseCollapse>
@@ -97,7 +99,7 @@ const hasFilter = computed(() => filterCount.value > 0)
             title="조건에 맞는 공고가 없어요"
             :message="
               items.length
-                ? '고용 형태·지역 조건을 바꾸거나 초기화해 보세요.'
+                ? '고용 형태·지역·상시채용 조건을 바꾸거나 초기화해 보세요.'
                 : '키워드를 바꾸거나 지우고 다시 찾아 보세요.'
             "
           >

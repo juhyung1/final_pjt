@@ -89,3 +89,4 @@
 | 2026-12-21 | WT-07 QA 2차 6번(커뮤니티 조회·좋아요 열) 프론트 테스트 | 1,145개 통과 (master `bccecea9`) | 1,146개 통과, 0개 실패 (+1) | 로컬 Windows, 이 브랜치 | `node --test tests/*.test.mjs` (frontend) | 공식 | [변경 기록](changes/2026-12-21-커뮤니티-조회-좋아요-열.md#수치) |
 | 2026-12-21 | WT-07 QA 2차 7번(공고 페이지 5개씩) 프론트 테스트 | 1,145개 통과 (master `bccecea9`) | 1,154개 통과, 0개 실패 (+9) | 로컬 Windows, 이 브랜치 | `node --test tests/*.test.mjs` (frontend) | 공식 | [변경 기록](changes/2026-12-21-공고-페이지-5개씩.md#수치) |
 | 2026-12-21 | WT-07 QA 2차 1번(화면 제목 위 글씨 정리) 프론트 테스트 | 1,145개 통과 (master `bccecea9`) | 1,151개 통과, 0개 실패 (+6) | 로컬 Windows, 이 브랜치 | `node --test tests/*.test.mjs` (frontend) | 공식 | [변경 기록](changes/2026-12-21-화면-제목-위-글씨-정리.md#수치) |
+| 2026-12-21 | WT-07 QA 2차 5번(공고 상시채용 필터) 테스트 | 백엔드 1,373개(#709 때 측정) · 프론트 1,145개 통과 | 백엔드 1,375개 실패 0·건너뜀 2 (+2) · 프론트 1,150개 통과 (+5) | 로컬 Windows, JDK 25.0.5, 이 브랜치 | `./gradlew test` (backend), `node --test tests/*.test.mjs` (frontend) | 공식 | [변경 기록](changes/2026-12-21-공고-상시채용-필터.md#수치) |

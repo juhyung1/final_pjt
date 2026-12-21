@@ -21,6 +21,7 @@ const filters = (patch = {}) => ({
   career: '',
   gapOnly: false,
   includeExpired: false,
+  alwaysOpen: false,
   sort: 'deadline',
   ...patch,
 })
@@ -191,4 +192,28 @@ test('필수와 우대를 함께 고르면 기술 칩에 둘 다 붙는다', () 
     roles,
   )
   assert.equal(chip.text, 'Java 필수·우대')
+})
+
+// 12/21 QA 2차 5번: 상시채용 필터는 칩("상시채용")으로 보이고, 칩 ×·전체 해제에서 주소의 alwaysOpen 이 지워진다.
+test('상시채용을 켜면 "상시채용" 칩이 생기고 칩 해제·전체 해제가 alwaysOpen 을 지운다', async () => {
+  const { chipRemovalPatch, clearAllChipsPatch } = await import(
+    '../src/features/posting/postingView.ts'
+  )
+  const chips = conditionChips(filters({ alwaysOpen: true }), roles)
+  assert.deepEqual(chips, [{ key: 'always', text: '상시채용' }])
+  assert.deepEqual(chipRemovalPatch('always'), { alwaysOpen: '' })
+  assert.deepEqual(clearAllChipsPatch(chips), { alwaysOpen: '' })
+  assert.deepEqual(conditionChips(filters({ alwaysOpen: false }), roles), [])
+})
+
+test('상시채용 체크 칸·주소 읽기·mock 필터가 연결돼 있다', async () => {
+  const { readFileSync } = await import('node:fs')
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+  assert.match(
+    read('../src/features/posting/composables/usePostingList.ts'),
+    /alwaysOpen: one\(q\.alwaysOpen\) === 'true',/,
+  )
+  const panel = read('../src/components/posting/PostingFilterPanel.vue')
+  assert.match(panel, /label="상시채용"[\s\S]*?\{ alwaysOpen: flag\(\$event\) \}/)
+  assert.match(read('../src/api/mock/postings.js'), /\.filter\(\(p\) => !alwaysOpen \|\| !p\.expiresAt\)/)
 })

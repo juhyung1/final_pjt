@@ -18,6 +18,10 @@
       <if test="!c.includeExpired">
         (jp.expires_at IS NULL OR jp.expires_at &gt;= #{c.today})
       </if>
+      <!-- 상시 채용 = 마감일 없음(expires_at NULL). 마감 제외 조건과 겹쳐도 같은 행이라 충돌하지 않는다. -->
+      <if test="c.alwaysOpen">
+        AND jp.expires_at IS NULL
+      </if>
       <if test="c.jobRoleId != null">
         AND jp.job_role_id = #{c.jobRoleId}
       </if>
