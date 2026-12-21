@@ -102,6 +102,45 @@ class PostingSummaryApiTest {
 		assertThat(summary(invented)).isNull();
 	}
 
+	@Test void 생성_도중_본문이_바뀐_공고는_옛_요약을_저장하지_않고_다음_대상으로_남는다() throws Exception {
+		long a = posting("도중 수정", "옛 본문");
+		when(aiChatClient.complete(anyString(), anyString())).thenAnswer(inv -> {
+			// 모델이 답하는 사이 운영자가 본문을 고친 상황(AdminPostingService 는 요약을 NULL 로 둔다).
+			db.update("UPDATE job_posting SET body='새 본문' WHERE id=?", a);
+			return new AiCompletion(GOOD, 1);
+		});
+		mvc.perform(post("/api/admin/postings/summaries/generate").with(this::csrf)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.requested").value(1)).andExpect(jsonPath("$.generated").value(0)).andExpect(jsonPath("$.failed").value(1));
+		assertThat(summary(a)).isNull();
+		// 다음 실행에서는 새 본문으로 만든다.
+		Mockito.reset(aiChatClient);
+		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(GOOD, 1));
+		mvc.perform(post("/api/admin/postings/summaries/generate").with(this::csrf)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.generated").value(1));
+		assertThat(summary(a)).isNotNull();
+	}
+
+	@Test void 반복_실패하는_공고는_뒤로_밀려_다른_공고가_처리된다() throws Exception {
+		long older = posting("오래된 정상", "본문 정상");
+		long bad = posting("계속 실패", "본문 실패");
+		when(aiChatClient.complete(anyString(), anyString())).thenThrow(new AiClientException("AI_TIMEOUT", "시간 초과"));
+		mvc.perform(post("/api/admin/postings/summaries/generate").param("limit", "1").with(this::csrf)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.requested").value(1)).andExpect(jsonPath("$.failed").value(1));
+		assertThat(db.queryForObject("SELECT ai_summary_failed_at FROM job_posting WHERE id=?", Object.class, bad)).isNotNull();
+		Mockito.reset(aiChatClient);
+		// limit 1 이어도 이번에는 실패 이력 없는 오래된 공고가 먼저 뽑혀 처리된다.
+		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(GOOD, 1));
+		mvc.perform(post("/api/admin/postings/summaries/generate").param("limit", "1").with(this::csrf)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.generated").value(1));
+		assertThat(summary(older)).isNotNull();
+		assertThat(summary(bad)).isNull();
+		// 남은 건 실패 이력 있는 공고뿐이라도 재시도 대상이다(성공하면 실패 시각이 지워진다).
+		mvc.perform(post("/api/admin/postings/summaries/generate").param("limit", "1").with(this::csrf)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.generated").value(1));
+		assertThat(summary(bad)).isNotNull();
+		assertThat(db.queryForObject("SELECT ai_summary_failed_at FROM job_posting WHERE id=?", Object.class, bad)).isNull();
+	}
+
 	@Test void limit은_범위를_지키고_그_수만큼만_처리한다() throws Exception {
 		for (int i = 0; i < 3; i++) posting("공고 " + i, "본문 " + i);
 		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(GOOD, 1));

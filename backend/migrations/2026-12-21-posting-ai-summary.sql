@@ -8,3 +8,8 @@ SET @add_ai_summary_at = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE job_posting ADD C
 PREPARE stmt FROM @add_ai_summary_at;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+-- 요약 생성에 실패한 시각. 있으면 일괄 생성이 이 공고를 뒤로 미뤄 다른 공고부터 처리한다(같은 공고만 반복해 막히지 않게). 성공하거나 본문이 바뀌면 NULL.
+SET @add_ai_summary_failed_at = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE job_posting ADD COLUMN ai_summary_failed_at DATETIME NULL', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'job_posting' AND column_name = 'ai_summary_failed_at');
+PREPARE stmt FROM @add_ai_summary_failed_at;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;

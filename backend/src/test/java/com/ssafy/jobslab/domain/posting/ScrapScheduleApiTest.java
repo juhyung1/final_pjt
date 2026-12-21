@@ -160,4 +160,12 @@ class ScrapScheduleApiTest {
 				.andExpect(status().isForbidden());
 		assertThat(count(tester, p)).isZero();
 	}
+
+	/** 스크랩 저장은 잠금 뒤의 최신 일정 상태를 봐야 한다: 기본 REPEATABLE READ 면 오래된 스냅샷으로 중복·501번째 일정이 생긴다(ScheduleService.create 와 같은 READ_COMMITTED). */
+	@Test void 스크랩_저장_트랜잭션은_READ_COMMITTED다() throws Exception {
+		var method = ScrapController.class.getMethod("create", org.springframework.security.core.Authentication.class, ScrapController.Create.class);
+		var tx = method.getAnnotation(Transactional.class);
+		assertThat(tx).isNotNull();
+		assertThat(tx.isolation()).isEqualTo(org.springframework.transaction.annotation.Isolation.READ_COMMITTED);
+	}
 }

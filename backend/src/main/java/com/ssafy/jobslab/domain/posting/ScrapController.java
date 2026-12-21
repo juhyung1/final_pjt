@@ -20,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import com.ssafy.jobslab.global.auth.CurrentUser;
@@ -68,7 +69,7 @@ public class ScrapController {
         return new PageResponse<>(query(SELECT + " ORDER BY saved_at DESC, id DESC LIMIT ? OFFSET ?", user, size, page * size), page, size, total);
     }
     @PostMapping
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ResponseEntity<Scrap> create(Authentication auth, @Valid @RequestBody Create request) {
         long user = currentUser.requireId(auth);
         inputLock.lock(user);
