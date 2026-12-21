@@ -70,3 +70,8 @@ export async function getPublicProfile(id: string): Promise<PublicProfile> {
   const { data } = await http.get<PublicProfile>(`/users/${id}`)
   return data
 }
+
+/** PUT /users/me/onboarding — 첫 둘러보기를 봤다고 계정에 남긴다. 여러 번 불러도 같은 결과(멱등). */
+export async function markOnboardingSeen(): Promise<void> {
+  await http.put('/users/me/onboarding')
+}

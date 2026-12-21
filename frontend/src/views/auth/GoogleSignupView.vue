@@ -15,12 +15,12 @@ const { email, form, isLoading, isExpired, submitting, formError, fieldErrors, s
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="flex w-full max-w-142 flex-col gap-6">
     <BasePageHeader
       title="구글 계정으로 가입"
       description="이름과 닉네임을 정하고 약관에 동의하면 바로 시작할 수 있어요."
     />
-    <BaseCard class="w-full max-w-140">
+    <BaseCard class="w-full">
       <div v-if="isLoading" class="flex justify-center p-6"><BaseSpinner /></div>
       <div v-else-if="isExpired" class="flex flex-col gap-4">
         <p class="text-sm text-ink-soft" role="status">

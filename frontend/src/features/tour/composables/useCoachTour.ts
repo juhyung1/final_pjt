@@ -1,11 +1,14 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import {
   availableSteps,
   decideAutoStart,
   hasSeenTour,
+  isOnboardingSeen,
   markTourSeen,
   nextPresentIndex,
+  onboardingCacheKey,
   TOUR_REPLAY_QUERY,
   TOUR_REPLAY_VALUE,
   type TourStep,
@@ -32,11 +35,13 @@ function isPresent(selector: string): boolean {
 }
 
 /**
- * 코치마크 둘러보기 상태. 화면(라우트 이름)마다 처음 한 번만 자동으로 열고, 도움말 버튼으로 다시 열 수 있다.
- * 본 여부는 localStorage(fitroute:tour:v1:<화면>)에 둔다. 서버 컬럼은 없다.
+ * 온보딩(홈 둘러보기) 상태. 홈에서, 계정에 "봤음"이 없는 회원에게만 한 번 자동으로 열고, 도움말 버튼·다시 보기로 다시 열 수 있다.
+ * 본 여부의 기준은 계정(users.onboarding_seen_at, 로그인 응답의 onboardingSeen)이고, localStorage 는 빠른 캐시일 뿐이다.
+ * 끝내기·건너뛰기를 하면 PUT /users/me/onboarding 으로 계정에 남긴다. 다시 보기·도움말은 본 여부를 바꾸지 않는다.
  */
 export function useCoachTour() {
   const route = useRoute()
+  const auth = useAuthStore()
   const router = useRouter()
   const storage = getStorage()
   const seenInSession = new Set<string>() // 저장소를 못 써도 이번 방문에서는 두 번 안 뜬다
@@ -57,14 +62,18 @@ export function useCoachTour() {
     timer = undefined
   }
 
+  /** 이 회원의 본 여부 캐시 키. 계정마다 따로다. */
+  const cacheKey = computed(() => (auth.user ? onboardingCacheKey(auth.user.id) : null))
+
   function finish() {
-    const key = pageKey.value
+    const key = cacheKey.value
     if (key) {
       seenInSession.add(key)
       markTourSeen(storage, key)
     }
     active.value = false
     clearTimer()
+    void auth.markOnboardingSeen()
   }
 
   function open(key: string): boolean {
@@ -76,12 +85,17 @@ export function useCoachTour() {
     return true
   }
 
-  /** 처음 방문이면(force 면 본 여부와 상관없이) 요소가 나타날 때까지 잠시 기다렸다가 연다. */
+  /** 처음 방문이면 요소가 나타날 때까지 잠시 기다렸다가 연다. force(다시 보기)는 본 여부를 무시한다. */
   function autoStart(key: string, tries = 0, force = false) {
     clearTimer()
     const all = stepsForPage(key)
+    const cache = cacheKey.value
     const decision = decideAutoStart({
-      seen: !force && (seenInSession.has(key) || hasSeenTour(storage, key)),
+      seen: isOnboardingSeen({
+        serverSeen: auth.user?.onboardingSeen,
+        cachedSeen: !!cache && (seenInSession.has(cache) || hasSeenTour(storage, cache)),
+        force,
+      }),
       tourActive: active.value,
       modalOpen: !!document.querySelector('[aria-modal="true"]'),
       availableCount: availableSteps(all, isPresent).length,

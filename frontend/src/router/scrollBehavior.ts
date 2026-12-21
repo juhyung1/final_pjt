@@ -1,5 +1,6 @@
 import type { RouterScrollBehavior } from 'vue-router'
 import {
+  ROUTE_LEAVE_TIMEOUT,
   ROUTE_READY_TIMEOUT,
   SCROLL_RESTORE_TIMEOUT,
   canScrollTo,
@@ -79,7 +80,7 @@ export const scrollBehavior: RouterScrollBehavior = async (to, from, savedPositi
       fromBranch: layoutBranch(from.meta),
       toBranch: layoutBranch(to.meta),
     })
-    if (shouldWait) await Promise.race([left, sleep(ROUTE_READY_TIMEOUT)])
+    if (shouldWait) await Promise.race([left, sleep(ROUTE_LEAVE_TIMEOUT)])
     return { left: 0, top: 0 }
   }
   if (plan === 'hash') {

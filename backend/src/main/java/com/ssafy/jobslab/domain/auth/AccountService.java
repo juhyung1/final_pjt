@@ -80,4 +80,14 @@ public class AccountService {
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "아이디 또는 비밀번호가 올바르지 않아요.");
 		return account.user();
 	}
+
+	/** 세션 사용자에 "온보딩 봤는지"를 더한다. 세션에 든 사용자(UserResponse)는 로그인 때 굳어서, 값은 매번 DB 에서 읽는다. */
+	public AuthController.MeResponse withOnboarding(AuthController.UserResponse user) {
+		return new AuthController.MeResponse(user.id(), user.loginId(), user.nickname(), user.role(),
+				accounts.onboardingSeen(user.id()));
+	}
+
+	public void markOnboardingSeen(long userId) {
+		accounts.markOnboardingSeen(userId);
+	}
 }

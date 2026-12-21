@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import http, { toApiError } from '@/api/http'
+import { markOnboardingSeen as saveOnboardingSeen } from '@/api/users'
 import type { AuthUser } from '@/types/auth'
 import { sessionUserFrom } from '@/utils/sessionUser'
 
@@ -56,5 +57,17 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, loaded, isLoggedIn, isAdmin, fetchMe, ensureLoaded, login, logout }
+  // 첫 둘러보기를 봤다고 계정에 남긴다. 화면은 바로 "봄"으로 바꾸고(다시 안 뜨게), 저장이 실패해도 둘러보기를 막지 않는다.
+  // 실패하면 다음 로그인 때 한 번 더 뜰 수 있다(브라우저 캐시가 같은 브라우저에서는 막는다).
+  async function markOnboardingSeen() {
+    if (!user.value || user.value.onboardingSeen === true) return
+    user.value = { ...user.value, onboardingSeen: true }
+    try {
+      await saveOnboardingSeen()
+    } catch {
+      // 저장 실패는 조용히 넘긴다.
+    }
+  }
+
+  return { user, loaded, isLoggedIn, isAdmin, fetchMe, ensureLoaded, login, logout, markOnboardingSeen }
 })

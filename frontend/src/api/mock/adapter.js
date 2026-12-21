@@ -189,6 +189,7 @@ function handle(config) {
       loginId: body.loginId,
       nickname: isAdmin ? '테스트운영자' : '테스트사용자',
       role: isAdmin ? 'ADMIN' : 'USER',
+      onboardingSeen: false,
     })
     return respond(config, 200, sessionUser)
   }
@@ -212,7 +213,7 @@ function handle(config) {
     }
     if (nicknameTaken(body.nickname)) return nicknameDuplicate()
     const user = { id: 3, loginId: 'google_mockuser', nickname: body.nickname, role: 'USER' }
-    writeSession(user)
+    writeSession({ ...user, onboardingSeen: false })
     return respond(config, 201, { user, redirect: '/' })
   }
 
@@ -237,6 +238,13 @@ function handle(config) {
           }
         : sessionUser,
     )
+  }
+
+  // 온보딩 봤음 표시(PUT /users/me/onboarding). 여러 번 불러도 같다.
+  if (method === 'put' && url === '/users/me/onboarding') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    writeSession({ ...sessionUser, onboardingSeen: true })
+    return respond(config, 200, { onboardingSeen: true })
   }
 
   if (url === '/users/me/profile' || url === '/users/me/interest-roles' || url === '/users/me') {
