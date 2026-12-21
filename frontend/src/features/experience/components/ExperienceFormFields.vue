@@ -8,7 +8,7 @@ import { AI_INPUT_NOTICE } from '@/utils/aiInputNotice'
 import { submitOnShortcut } from '@/utils/formShortcut'
 import { EXPERIENCE_MIN_DATE } from '@/utils/experiencePeriod'
 import { EXPERIENCE_TITLE_MAX } from '@/utils/experienceTitle'
-import { todayString } from '@/utils/formatDate'
+import { seoulToday } from '@/api/challengeStreak'
 import type { ExperienceFormState, FieldErrorMap } from '../types/form'
 
 // S-07 날짜·종류·제목·한 일·결과물 링크 입력칸. 입력하면 그 칸의 오류 문구를 지우도록 clear 를 보낸다.
@@ -23,7 +23,8 @@ defineEmits<{
 }>()
 const form = defineModel<ExperienceFormState>({ required: true })
 // 달력에서 고를 수 있는 날짜는 2000-01-01 ~ 오늘이다. 직접 친 값은 validateExperience 가 같은 범위로 다시 검사한다.
-const today = todayString()
+// 달력의 마지막 날도 서버 검사와 같은 서울 날짜다
+const today = seoulToday()
 </script>
 
 <template>

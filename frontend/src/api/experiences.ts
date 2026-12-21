@@ -3,7 +3,7 @@
 import http from './http'
 import { EXPERIENCE_TITLE_MAX } from '@/utils/experienceTitle'
 import { dateRangeError, periodError } from '@/utils/experiencePeriod'
-import { todayString } from '@/utils/formatDate'
+import { seoulToday } from '@/api/challengeStreak'
 import type { FieldError, PageResponse } from '@/types/api'
 import type { Option } from '@/types/common'
 import type {
@@ -74,7 +74,8 @@ export const reasonLabel = (value: CheckinReason) => labelOf(CHECKIN_REASONS, va
  */
 export function validateExperience(
   payload: ExperiencePayload,
-  today: string = todayString(),
+  // 서버(ExperienceService)와 같은 서울 날짜. 브라우저 시간대 날짜를 쓰면 해외에서 경계 날짜가 어긋난다(PR #687 Codex P2).
+  today: string = seoulToday(),
 ): FieldError[] {
   const errors: FieldError[] = []
   if (!payload.doneDate || !/^\d{4}-\d{2}-\d{2}$/.test(payload.doneDate)) {

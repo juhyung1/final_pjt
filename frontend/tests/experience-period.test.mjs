@@ -53,7 +53,9 @@ test('경험 날짜 범위: 2000-01-01 ~ 오늘은 통과, 그 밖은 오류', (
 test('경험 저장 검사(validateExperience)는 시작일·종료일 모두 오늘을 넘겨 범위를 본다', () => {
   // api/experiences.ts 는 http 클라이언트를 불러서 node 테스트로 직접 부를 수 없다. 범위 규칙은 위 util 테스트가 맡는다.
   const src = readFileSync(new URL('../src/api/experiences.ts', import.meta.url), 'utf8')
-  assert.match(src, /today: string = todayString\(\)/)
+  // 서버와 같은 서울 날짜를 쓴다(브라우저 시간대 날짜 todayString 이 아님)
+  assert.match(src, /today: string = seoulToday\(\)/)
+  assert.doesNotMatch(src, /todayString/)
   assert.match(src, /dateRangeError\(payload\.doneDate, today, '시작일'\)/)
   assert.match(src, /periodError\(\s*\{[^}]+\},\s*today,\s*\)/)
 })
@@ -65,4 +67,5 @@ test('경험 작성 폼의 시작일·종료일 달력은 2000-01-01 ~ 오늘로
   )
   assert.match(src, /:min="EXPERIENCE_MIN_DATE"\s+:max="today"/)
   assert.match(src, /:min="form\.doneDate \|\| EXPERIENCE_MIN_DATE"\s+:max="today"/)
+  assert.match(src, /const today = seoulToday\(\)/)
 })
