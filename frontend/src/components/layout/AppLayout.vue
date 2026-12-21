@@ -16,6 +16,7 @@ import AppFooter from './AppFooter.vue'
 import AppHeader from './AppHeader.vue'
 import AppMobileTabBar from './AppMobileTabBar.vue'
 import AppOfflineBanner from './AppOfflineBanner.vue'
+import AppScrollHint from './AppScrollHint.vue'
 
 // meta.layout 'landing'(WF01)은 자기 헤더·푸터를 그리므로 공통 상단바·하단을 빼고 화면만 보여 준다.
 // 로그인한 회원에게는 AI 도우미 열기 버튼(오른쪽 아래), 알림 토스트(오른쪽 위), 모바일 하단 탭바를 더 붙인다.
@@ -115,6 +116,7 @@ watch(
     </div>
     <AppFooter />
     <AppBackToTop />
+    <AppScrollHint />
     <template v-if="auth.isLoggedIn">
       <AppMobileTabBar v-if="hasTabBar" />
       <AssistantWidget />

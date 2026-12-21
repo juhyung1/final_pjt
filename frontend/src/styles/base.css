@@ -3,6 +3,11 @@
  * 그래서 box-sizing·여백 초기화·목록·이미지·버튼과 입력칸의 글꼴 상속은 preflight 가 하고, 여기에는 서비스 기본값만 둔다.
  * 값은 모두 styles/tokens.css 의 --ds-* 에서 온다.
  */
+/* 스크롤바가 있는 화면과 없는 화면의 왼쪽 시작 위치가 같도록 스크롤바 자리를 늘 비워 둔다 */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   min-width: 360px;
   font-family: var(--ds-font-body);
