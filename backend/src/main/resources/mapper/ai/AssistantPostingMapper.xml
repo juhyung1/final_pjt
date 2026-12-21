@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 AssistantPostingMapper 의 record 와 맞춘다.
+     공개 자료 규칙은 쿼리마다 같다: 평가용(EVAL) 공고 제외 + 마감 전(마감일 없음 포함) 공고 + 확정된 요구만. -->
+<mapper namespace="com.ssafy.jobslab.domain.ai.mapper.AssistantPostingMapper">
+
+  <!-- 확정된 요구: PostingMapper 의 confirmed 와 같은 규칙(승인·수정, 또는 사람이 직접 넣고 검수 상태가 없는 것). 공고 목록의 기술 필터와 개수가 맞는다. -->
+  <sql id="confirmed">
+    (${a}.review_status IN ('APPROVED', 'EDITED') OR (${a}.extracted_by = 'HUMAN' AND ${a}.review_status IS NULL))
+  </sql>
+
+  <!-- 요구 종류의 세기: 필수 0, 우대 1, 그 밖 2. 한 공고에 같은 기술이 여러 종류로 있으면 가장 센 것 하나로 센다. -->
+  <sql id="strength">
+    CASE ${a}.requirement_type WHEN 'REQUIRED' THEN 0 WHEN 'PREFERRED' THEN 1 ELSE 2 END
+  </sql>
+
+  <!-- 사용자 공고 목록(PostingMapper.searchWhere)과 같은 마감 규칙. 오늘 날짜는 서비스가 Clock 으로 넘긴다. -->
+  <sql id="publicOpen">
+    jp.eval_split &lt;&gt; 'EVAL' AND (jp.expires_at IS NULL OR jp.expires_at &gt;= #{today})
+  </sql>
+
+  <select id="findSkillTerms" resultType="com.ssafy.jobslab.domain.ai.mapper.AssistantPostingMapper$SkillTermRow">
+    SELECT s.id, s.name, s.name AS term FROM skill s
+    UNION ALL
+    SELECT s.id, s.name, a.alias AS term FROM skill_alias a JOIN skill s ON s.id = a.skill_id
+  </select>
+
+  <select id="findPublicCompanies" resultType="string">
+    SELECT DISTINCT company FROM job_posting WHERE eval_split &lt;&gt; 'EVAL' AND company IS NOT NULL AND company &lt;&gt; ''
+  </select>
+
+  <select id="countSkillPostings" resultType="com.ssafy.jobslab.domain.ai.mapper.AssistantPostingMapper$SkillCountRow">
+    SELECT COUNT(*) AS total,
+           COUNT(CASE WHEN t.strength = 0 THEN 1 END) AS required,
+           COUNT(CASE WHEN t.strength = 1 THEN 1 END) AS preferred
+    FROM (
+      SELECT jp.id AS id, MIN(<include refid="strength"><property name="a" value="pr"/></include>) AS strength
+      FROM job_posting jp JOIN posting_requirement pr ON pr.posting_id = jp.id
+      WHERE pr.skill_id = #{skillId} AND <include refid="confirmed"><property name="a" value="pr"/></include>
+        AND <include refid="publicOpen"/>
+        <if test="jobRoleId != null">AND jp.job_role_id = #{jobRoleId}</if>
+      GROUP BY jp.id
+    ) t
+  </select>
+
+  <!-- 공고당 한 줄: 같은 공고에 같은 기술 요구가 여러 줄이면 가장 센 종류(같으면 id 가 작은 줄) 하나만 남긴다. 인용 문장이 없는 줄은 예시로 쓰지 않는다. -->
+  <select id="findSkillExamples" resultType="com.ssafy.jobslab.domain.ai.mapper.AssistantPostingMapper$SkillExampleRow">
+    SELECT pr.id, pr.posting_id, jp.company, jp.title, pr.requirement_type, pr.quote, jp.expires_at
+    FROM posting_requirement pr JOIN job_posting jp ON jp.id = pr.posting_id
+    WHERE pr.skill_id = #{skillId} AND <include refid="confirmed"><property name="a" value="pr"/></include>
+      AND pr.quote IS NOT NULL AND pr.quote &lt;&gt; ''
+      AND <include refid="publicOpen"/>
+      <if test="jobRoleId != null">AND jp.job_role_id = #{jobRoleId}</if>
+      AND NOT EXISTS (
+        SELECT 1 FROM posting_requirement x
+        WHERE x.posting_id = pr.posting_id AND x.skill_id = pr.skill_id
+          AND <include refid="confirmed"><property name="a" value="x"/></include>
+          AND x.quote IS NOT NULL AND x.quote &lt;&gt; ''
+          AND ((<include refid="strength"><property name="a" value="x"/></include>) &lt; (<include refid="strength"><property name="a" value="pr"/></include>)
+            OR ((<include refid="strength"><property name="a" value="x"/></include>) = (<include refid="strength"><property name="a" value="pr"/></include>) AND x.id &lt; pr.id)))
+    ORDER BY <include refid="strength"><property name="a" value="pr"/></include>,
+             CASE WHEN jp.expires_at IS NULL THEN 1 ELSE 0 END, jp.expires_at, pr.id
+    LIMIT #{limit}
+  </select>
+
+  <select id="countCompanyPostings" resultType="long">
+    SELECT COUNT(*) FROM job_posting jp WHERE jp.company = #{company} AND <include refid="publicOpen"/>
+  </select>
+
+  <select id="findCompanyPostings" resultType="com.ssafy.jobslab.domain.ai.mapper.AssistantPostingMapper$CompanyPostingRow">
+    SELECT jp.id, jp.title, jr.name AS job_role_name, jp.expires_at
+    FROM job_posting jp JOIN job_role jr ON jr.id = jp.job_role_id
+    WHERE jp.company = #{company} AND <include refid="publicOpen"/>
+    ORDER BY CASE WHEN jp.expires_at IS NULL THEN 1 ELSE 0 END, jp.expires_at, jp.id
+    LIMIT #{limit}
+  </select>
+
+  <select id="findPostingSkillNames" resultType="string">
+    SELECT s.name
+    FROM skill s JOIN (
+      SELECT pr.skill_id AS skill_id, MIN(<include refid="strength"><property name="a" value="pr"/></include>) AS strength, MIN(pr.id) AS first_id
+      FROM posting_requirement pr
+      WHERE pr.posting_id = #{postingId} AND pr.skill_id IS NOT NULL AND <include refid="confirmed"><property name="a" value="pr"/></include>
+      GROUP BY pr.skill_id
+    ) t ON t.skill_id = s.id
+    ORDER BY t.strength, t.first_id
+    LIMIT #{limit}
+  </select>
+
+  <select id="countRolePostings" resultType="long">
+    SELECT COUNT(*) FROM job_posting jp WHERE jp.job_role_id = #{jobRoleId} AND <include refid="publicOpen"/>
+  </select>
+
+</mapper>
