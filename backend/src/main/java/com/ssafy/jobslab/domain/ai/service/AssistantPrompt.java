@@ -43,14 +43,16 @@ public class AssistantPrompt {
 
     private final JobRoleMapper roles;
     private final JobCompareMapper evidence;
+    private final AssistantPostingSearch postings;
     private final ObjectMapper json;
     private final AssistantSettingService settings;
     private final AiProperties properties;
 
-    public AssistantPrompt(JobRoleMapper roles, JobCompareMapper evidence, ObjectMapper json,
+    public AssistantPrompt(JobRoleMapper roles, JobCompareMapper evidence, AssistantPostingSearch postings, ObjectMapper json,
             AssistantSettingService settings, AiProperties properties) {
         this.roles = roles;
         this.evidence = evidence;
+        this.postings = postings;
         this.json = json;
         this.settings = settings;
         this.properties = properties;
@@ -72,8 +74,12 @@ public class AssistantPrompt {
         for (Source source : guides(properties.dailyLimit())) sources.put(source.id(), source);
         // 현재 서비스의 공개 직무 목록. 범위를 제한해 질문 길이와 무관하게 입력이 무한히 커지지 않는다.
         var publicRoles = roles.findJobRoles(null).stream().limit(8).toList();
-        var selected = publicRoles.stream().filter(r -> normalized.replace(" ", "").contains(r.name().replace(" ", ""))).toList();
-        if (selected.isEmpty()) selected = publicRoles;
+        var named = publicRoles.stream().filter(r -> normalized.replace(" ", "").contains(r.name().replace(" ", ""))).toList();
+        // 공고 질문(기술·회사·직무별 공고 수)은 기술 사전과 SQL 로 센 값을 근거로 먼저 넣는다. 같은 id 는 먼저 들어간 것이 남는다.
+        var posting = postings.search(normalized, named);
+        for (Source source : posting.sources()) put(sources, new Source(source.id(), source.label(), cut(source.text()), source.to()));
+        // 직무를 말하지 않아도 기술·회사를 찾았으면 기본 직무 묶음을 넣지 않는다(입력을 질문에 맞춰 좁힌다).
+        var selected = named.isEmpty() && !posting.focused() ? publicRoles : named;
         for (var role : selected) {
             String link = "/jobs/" + role.id();
             put(sources, new Source("ROLE-" + role.id(), role.name(), cut(role.description()), link));

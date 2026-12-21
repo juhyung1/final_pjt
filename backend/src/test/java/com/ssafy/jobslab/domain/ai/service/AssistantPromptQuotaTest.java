@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 
 import org.junit.jupiter.api.Test;
 
+import com.ssafy.jobslab.domain.ai.mapper.AssistantPostingMapper;
 import com.ssafy.jobslab.domain.ai.mapper.JobCompareMapper;
 import com.ssafy.jobslab.domain.job.mapper.JobRoleMapper;
 import com.ssafy.jobslab.global.client.ai.AiProperties;
@@ -17,6 +18,7 @@ class AssistantPromptQuotaTest {
 	private static AssistantPrompt prompt(Integer dailyLimit) {
 		var properties = new AiProperties("k", null, "m", dailyLimit, null, null, null, null, null);
 		return new AssistantPrompt(mock(JobRoleMapper.class), mock(JobCompareMapper.class),
+				new AssistantPostingSearch(mock(AssistantPostingMapper.class)),
 				JsonMapper.builder().build(), mock(AssistantSettingService.class), properties);
 	}
 

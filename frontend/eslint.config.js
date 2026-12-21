@@ -15,7 +15,13 @@ export default defineConfigWithVueTs([
     files: ['**/*.{vue,ts,mts,tsx,js,mjs,jsx}'],
   },
 
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
+  globalIgnores([
+    '**/dist/**',
+    '**/dist-ssr/**',
+    '**/coverage/**',
+    '**/playwright-report/**',
+    '**/test-results/**',
+  ]),
 
   {
     languageOptions: {
