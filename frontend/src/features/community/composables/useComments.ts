@@ -9,7 +9,8 @@ import {
   groupThreads,
   insertReply,
   isBeyondLoaded,
-  mergePage,
+  loadNextRows,
+  placeAhead,
   visibleCount,
 } from '../commentThreads'
 
@@ -55,20 +56,19 @@ export function useComments(postId: () => string) {
     commentsLoading.value = true
     commentsError.value = null
     try {
-      const data = await listComments(postId(), {
-        page: Math.floor(base.length / COMMENT_PAGE),
-        size: COMMENT_PAGE,
-      })
+      const { rows, total } = await loadNextRows(base, COMMENT_PAGE, commentTotal.value, (page) =>
+        listComments(postId(), { page, size: COMMENT_PAGE }),
+      )
       if (mySeq !== seq) return
       if (myVer !== commentsVer) {
         reloadFirst = reset
         return
       }
       const ahead = reset ? [] : comments.value.filter((c) => aheadIds.has(c.id))
-      const merged = mergePage(base, data.content, ahead)
+      const merged = placeAhead(rows, ahead)
       comments.value = merged.comments
       aheadIds = new Set(merged.ahead.map((c) => c.id))
-      commentTotal.value = data.totalElements ?? comments.value.length
+      commentTotal.value = total ?? comments.value.length
       readsDone++
     } catch (e) {
       if (mySeq !== seq) return

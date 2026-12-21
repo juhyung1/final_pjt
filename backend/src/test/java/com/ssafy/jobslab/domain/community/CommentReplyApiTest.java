@@ -150,7 +150,7 @@ class CommentReplyApiTest {
         report(theirs, "rep-me", "ABUSE").andExpect(status().isNotFound());
     }
 
-    @Test void 신고된_댓글과_답글이_있는_글도_지울_수_있다() throws Exception {
+    @Test void 신고된_댓글과_답글이_있는_글을_지워도_신고_기록은_남는다() throws Exception {
         long root = id(write("rep-other", postId, "원댓글", null));
         long reply = id(write("rep-me", postId, "답글", root));
         report(root, "rep-me", "SPAM").andExpect(status().isCreated());
@@ -158,15 +158,15 @@ class CommentReplyApiTest {
 
         mvc.perform(act(delete("/api/posts/{id}", postId)).with(user("rep-other"))).andExpect(status().isNoContent());
         assertThat(db.queryForObject("SELECT COUNT(*) FROM comment WHERE post_id=?", Long.class, postId)).isZero();
-        assertThat(db.queryForObject("SELECT COUNT(*) FROM comment_report WHERE comment_id IN (?, ?)", Long.class, root, reply)).isZero();
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM comment_report WHERE comment_id IN (?, ?)", Long.class, root, reply)).isEqualTo(2L);
     }
 
-    @Test void 신고된_답글을_지우면_신고_기록도_함께_지워진다() throws Exception {
+    @Test void 신고된_답글을_지워도_신고_기록은_남는다() throws Exception {
         long root = id(write("rep-other", postId, "원댓글", null));
         long reply = id(write("rep-me", postId, "답글", root));
         report(reply, "rep-other", "SPAM").andExpect(status().isCreated());
 
         mvc.perform(act(delete("/api/comments/{id}", reply))).andExpect(status().isNoContent());
-        assertThat(db.queryForObject("SELECT COUNT(*) FROM comment_report WHERE comment_id=?", Long.class, reply)).isZero();
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM comment_report WHERE comment_id=?", Long.class, reply)).isEqualTo(1L);
     }
 }

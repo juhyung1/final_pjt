@@ -149,14 +149,6 @@
     INSERT INTO comment_report (comment_id, reporter_id, reason, memo) VALUES (#{commentId}, #{reporterId}, #{reason}, #{memo,jdbcType=VARCHAR})
   </insert>
 
-  <delete id="deleteCommentReports">
-    DELETE FROM comment_report WHERE comment_id = #{commentId}
-  </delete>
-
-  <delete id="deleteCommentReportsByPost">
-    DELETE FROM comment_report WHERE comment_id IN (SELECT id FROM comment WHERE post_id = #{postId})
-  </delete>
-
   <delete id="deleteCommentsByPost">
     DELETE FROM comment WHERE post_id = #{postId}
   </delete>
@@ -200,10 +192,6 @@
 
   <delete id="deleteScrapsByPost">
     DELETE FROM post_scrap WHERE post_id = #{postId}
-  </delete>
-
-  <delete id="deleteReportsByPost">
-    DELETE FROM post_report WHERE post_id = #{postId}
   </delete>
 
   <!-- 커뮤니티 사이드바 인기글 (12/21 QA): 최근 7일(since 이후) 공개 글 중 좋아요가 있는 글. 고정 여부와 상관없이 좋아요 순이다. -->

@@ -5,7 +5,8 @@ import {
   groupThreads,
   insertReply,
   isBeyondLoaded,
-  mergePage,
+  loadNextRows,
+  placeAhead,
   visibleCount,
 } from '../src/features/community/commentThreads.ts'
 
@@ -90,12 +91,49 @@ test('isBeyondLoaded: 더 받을 쪽이 있을 때 마지막 묶음이나 없는
   assert.equal(isBeyondLoaded(loaded, c(9, 2), false), false)
 })
 
-test('mergePage: 앞서 넣은 새 답글은 서버가 보낸 자리로 가고, 사이의 댓글을 건너뛰지 않는다', () => {
+test('placeAhead: 앞서 넣은 새 답글은 아직 안 왔으면 묶음 끝에, 왔으면 서버가 보낸 자리에 둔다', () => {
   const reply = c(9, 1)
-  const notYet = mergePage([c(1), c(3, 1)], [c(3, 1), c(4, 1)], [reply])
-  assert.deepEqual(ids(notYet.comments), [1, 3, 4, 9])
+  const notYet = placeAhead([c(1), c(3, 1), c(4, 1), c(2)], [reply])
+  assert.deepEqual(ids(notYet.comments), [1, 3, 4, 9, 2])
   assert.deepEqual(ids(notYet.ahead), [9])
-  const done = mergePage([c(1), c(3, 1), c(4, 1)], [c(5, 1), reply, c(2)], notYet.ahead)
-  assert.deepEqual(ids(done.comments), [1, 3, 4, 5, 9, 2])
+  const done = placeAhead([c(1), c(3, 1), reply, c(2)], notYet.ahead)
+  assert.deepEqual(ids(done.comments), [1, 3, 9, 2])
   assert.deepEqual(done.ahead, [])
+})
+
+// 서버처럼 원댓글 묶음 순서로 쪽을 나눠 준다. calls 는 요청한 쪽 번호.
+function fakeServer(rows, size) {
+  const calls = []
+  const fetchPage = async (page) => {
+    calls.push(page)
+    return { content: rows.slice(page * size, (page + 1) * size), totalElements: rows.length }
+  }
+  return { rows, calls, fetchPage }
+}
+
+test('loadNextRows: 밀리지 않았으면 다음 쪽만 받아 붙인다', async () => {
+  const s = fakeServer([c(1), c(2), c(3), c(4), c(5)], 2)
+  const { rows, total } = await loadNextRows([c(1), c(2), c(3)], 2, 5, s.fetchPage)
+  assert.deepEqual(ids(rows), [1, 2, 3, 4])
+  assert.equal(total, 5)
+  assert.deepEqual(s.calls, [1])
+})
+
+test('loadNextRows: 남이 앞 댓글에 답글을 달아 쪽이 밀리면 앞쪽도 다시 받아 빠짐없이 끝난다', async () => {
+  const s = fakeServer([c(1), c(2), c(3)], 2)
+  const first = await loadNextRows([], 2, 0, s.fetchPage)
+  s.rows.splice(1, 0, c(9, 1))
+  const { rows, total } = await loadNextRows(first.rows, 2, first.total, s.fetchPage)
+  assert.deepEqual(ids(rows), [1, 9, 2, 3])
+  assert.equal(rows.length, total)
+})
+
+test('loadNextRows: 남이 앞 댓글을 지워 쪽이 밀려도 건너뛰는 댓글이 없다', async () => {
+  const s = fakeServer([c(1), c(2), c(3), c(4), c(5), c(6)], 2)
+  let { rows, total } = await loadNextRows([], 2, 0, s.fetchPage)
+  s.rows.shift()
+  for (let i = 0; i < 5 && rows.length < total; i++) {
+    ;({ rows, total } = await loadNextRows(rows, 2, total, s.fetchPage))
+  }
+  assert.deepEqual(ids(rows), [2, 3, 4, 5, 6])
 })
