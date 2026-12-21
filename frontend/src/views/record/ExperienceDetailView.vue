@@ -65,10 +65,11 @@ const { returning } = useExperimentReturn(
 
       <template v-else-if="record">
         <header class="flex flex-wrap items-end justify-between gap-4">
-          <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+          <!-- 모바일은 제목이 한 줄 폭을 다 쓰고 수정·삭제는 아래 줄로 내린다(나란히 두면 제목이 몇 글자만 보인다) -->
+          <div class="flex min-w-0 flex-1 flex-col gap-1.5 max-md:basis-full">
             <p class="text-xs font-semibold text-primary-600">경험 기록 · 상세</p>
             <h1
-              class="line-clamp-2 font-heading text-display text-ink"
+              class="line-clamp-4 font-heading text-display text-ink md:line-clamp-2"
               :title="experienceTitle(record)"
             >
               {{ experienceTitle(record) }}

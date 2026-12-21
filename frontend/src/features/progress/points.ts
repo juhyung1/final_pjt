@@ -17,6 +17,27 @@ export const CHART = {
   lastX: 770.6,
 } as const
 
+/** 그래프 좌표 상자. 폭이 좁은 화면은 CHART_COMPACT 를 쓴다. */
+export type ChartBox = Record<keyof typeof CHART, number>
+
+// 좁은 화면용 좌표. 큰 좌표를 그대로 줄이면 글자가 5px 안팎이 되어, 휴대폰 폭에 가까운 상자를 따로 쓴다.
+export const CHART_COMPACT: ChartBox = {
+  width: 340,
+  height: 330,
+  left: 34,
+  right: 328,
+  zeroY: 285,
+  topY: 114,
+  firstX: 56,
+  lastX: 306,
+}
+
+/** '2026-12-04' → '12/4'. 좁은 그래프의 날짜 라벨. 형식이 맞지 않으면 그대로 돌려준다. */
+export function shortDateLabel(date: string): string {
+  const match = /^\d{4}-(\d{2})-(\d{2})$/.exec(date)
+  return match ? `${Number(match[1])}/${Number(match[2])}` : date
+}
+
 /** 'YYYY-MM-DD' → '12월 4일'. 형식이 맞지 않으면 그대로 돌려준다. */
 export function dateLabel(date: string): string {
   const match = /^\d{4}-(\d{2})-(\d{2})$/.exec(date)
@@ -60,16 +81,17 @@ export function yMaxOf(points: ProgressPoint[]): number {
   return Math.max(5, Math.ceil(max / 5) * 5)
 }
 
-/** 점을 Figma 그래프 좌표로 옮긴다. 점이 하나면 가운데에 둔다. */
-export function plotPoints(points: ProgressPoint[], yMax: number): PlotPoint[] {
-  const span = CHART.lastX - CHART.firstX
-  const height = CHART.zeroY - CHART.topY
+/** 점을 그래프 좌표로 옮긴다(기본은 Figma 좌표). 점이 하나면 가운데에 둔다. */
+export function plotPoints(
+  points: ProgressPoint[],
+  yMax: number,
+  box: ChartBox = CHART,
+): PlotPoint[] {
+  const span = box.lastX - box.firstX
+  const height = box.zeroY - box.topY
   return points.map((p, i) => ({
     ...p,
-    x:
-      points.length === 1
-        ? CHART.firstX + span / 2
-        : CHART.firstX + (span * i) / (points.length - 1),
-    y: CHART.zeroY - (p.value / yMax) * height,
+    x: points.length === 1 ? box.firstX + span / 2 : box.firstX + (span * i) / (points.length - 1),
+    y: box.zeroY - (p.value / yMax) * height,
   }))
 }
