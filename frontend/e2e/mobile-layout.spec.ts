@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('도움말 버튼은 모바일에서 내리면 숨고 올리면 보인다', async ({ page }) => {
-  await openScreen(page, '/jobs')
+  await openScreen(page, '/')
   await expect(helpButton(page)).toBeVisible()
   await scrollTo(page, 400)
   if (!isMobile(page)) {
@@ -25,7 +25,7 @@ test('도움말 버튼은 모바일에서 내리면 숨고 올리면 보인다',
 })
 
 test('내려간 화면에서 도움말을 닫아도 버튼이 보이고 포커스가 돌아온다', async ({ page }) => {
-  await openScreen(page, '/postings')
+  await openScreen(page, '/')
   await helpButton(page).click()
   await expect(tourDialog(page)).toBeVisible()
   await scrollTo(page, 400)
