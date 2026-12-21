@@ -58,10 +58,10 @@ public class PostController {
 		return service.list(viewer(auth), boardType, jobRoleId, noJobRole, keyword, page, size);
 	}
 
-	@Operation(summary = "게시글 작성", description = "jobRoleId 는 선택(없으면 직무 무관). experimentId 는 내 COMPLETED 실험만.")
+	@Operation(summary = "게시글 작성", description = "jobRoleId 는 선택(없으면 직무 무관). experimentId 는 내 COMPLETED 실험만. pinned(상단 고정)는 운영자만 true(아니면 403 PIN_ADMIN_ONLY).")
 	@PostMapping("/api/posts")
 	public ResponseEntity<PostDetail> create(Authentication auth, @Valid @RequestBody PostRequest request) {
-		PostDetail post = service.create(currentUser.requireId(auth), request);
+		PostDetail post = service.create(currentUser.requireId(auth), request, isAdmin(auth));
 		return ResponseEntity.created(URI.create("/api/posts/" + post.id())).body(post);
 	}
 
@@ -90,10 +90,10 @@ public class PostController {
 		return ResponseEntity.status(201).body(service.report(currentUser.requireId(auth), id, request));
 	}
 
-	@Operation(summary = "게시글 수정 (작성자만)", description = "작성과 같은 칸을 모두 보낸다. 남의 글은 403 NOT_AUTHOR.")
+	@Operation(summary = "게시글 수정 (작성자만)", description = "작성과 같은 칸을 모두 보낸다. 남의 글은 403 NOT_AUTHOR. pinned 를 빼면 고정 상태를 그대로 둔다.")
 	@PatchMapping("/api/posts/{id}")
 	public PostDetail update(Authentication auth, @PathVariable long id, @Valid @RequestBody PostRequest request) {
-		return service.update(currentUser.requireId(auth), id, request);
+		return service.update(currentUser.requireId(auth), id, request, isAdmin(auth));
 	}
 
 	@Operation(summary = "게시글 삭제 (작성자만)", description = "댓글도 함께 지운다. 연결된 실험은 남는다.")
@@ -133,6 +133,11 @@ public class PostController {
 	}
 
 	/** 공개 조회에서 지금 보는 회원 id. 비로그인·세션이 무효면 null (401 을 내지 않는다, 화면설계서 공통 규칙). */
+	/** 운영자(ROLE_ADMIN)인지. 상단 고정만 이 값을 쓴다(ChallengeController.requireAdmin 과 같은 판단). */
+	private static boolean isAdmin(Authentication auth) {
+		return auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+	}
+
 	private Long viewer(Authentication auth) {
 		if (auth == null || auth instanceof AnonymousAuthenticationToken || !auth.isAuthenticated()) {
 			return null;
