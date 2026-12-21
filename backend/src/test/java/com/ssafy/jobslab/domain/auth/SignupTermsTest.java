@@ -31,7 +31,7 @@ class SignupTermsTest {
 
 	ResultActions signup(String loginId, String agreements) throws Exception {
 		Cookie token = mvc.perform(get("/api/health")).andReturn().getResponse().getCookie("XSRF-TOKEN");
-		String body = "{\"loginId\":\"" + loginId + "\",\"password\":\"password123\",\"name\":\"이름\",\"nickname\":\""
+		String body = "{\"loginId\":\"" + loginId + "\",\"password\":\"Password123!\",\"name\":\"이름\",\"nickname\":\""
 				+ loginId + "\"" + agreements + "}";
 		return mvc.perform(post("/api/users").cookie(token).header("X-XSRF-TOKEN", token.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content(body));

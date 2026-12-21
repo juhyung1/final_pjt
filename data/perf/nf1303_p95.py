@@ -115,7 +115,9 @@ def setup():
     c = Client()
     c.request("GET", "/api/auth/csrf")
     status, body = c.request("POST", "/api/users",
-                             {"loginId": LOGIN_ID, "password": PASSWORD, "name": "NF1303 측정", "nickname": "nf1303-perf"},
+                             {"loginId": LOGIN_ID, "password": PASSWORD, "name": "NF1303 측정", "nickname": "nf1303-perf",
+                              # 가입 필수 약관 동의(12/21, 서버 TERMS_NOT_AGREED)
+                              "agreeTerms": True, "agreePrivacy": True},
                              csrf=True)
     if status == 201:
         print(f"측정 계정 '{LOGIN_ID}' 를 만들었다. 이제 data/perf/nf1303-seed.sql 을 실행한다.")

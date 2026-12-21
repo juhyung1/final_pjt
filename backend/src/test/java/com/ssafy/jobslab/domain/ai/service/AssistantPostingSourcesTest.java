@@ -98,7 +98,7 @@ class AssistantPostingSourcesTest {
 
 	@Test
 	void 기술_공고_수는_평가용_마감_미확정을_빼고_공고를_한_번만_센다() {
-		var all = mapper.countSkillPostings(kafka, null, TODAY);
+		var all = mapper.countSkillPostings(kafka, null, TODAY, null);
 
 		// P1(필수·우대 둘 다 있어도 필수 하나로), P2 우대, P3 필수(마감일이 오늘이면 아직 열려 있다), P8 기타
 		assertThat(all.total()).isEqualTo(4);
@@ -114,24 +114,24 @@ class AssistantPostingSourcesTest {
 
 	@Test
 	void 직무로_좁힌_기술_공고_수() {
-		var backend = mapper.countSkillPostings(kafka, 1L, TODAY);
+		var backend = mapper.countSkillPostings(kafka, 1L, TODAY, null);
 		assertThat(backend.total()).isEqualTo(3);
 		assertThat(backend.required()).isEqualTo(1);
 		assertThat(backend.preferred()).isEqualTo(1);
 		assertThat(backend.other()).isEqualTo(1);
-		assertThat(mapper.countSkillPostings(kafka, 2L, TODAY).total()).isEqualTo(1);
-		assertThat(mapper.countSkillPostings(kafka, 3L, TODAY).total()).isZero();
+		assertThat(mapper.countSkillPostings(kafka, 2L, TODAY, null).total()).isEqualTo(1);
+		assertThat(mapper.countSkillPostings(kafka, 3L, TODAY, null).total()).isZero();
 	}
 
 	@Test
 	void 날짜가_바뀌면_마감된_공고가_빠진다() {
 		// 12-22 이면 P3(12-21 마감)도 닫힌다. 개수를 저장하지 않고 질문마다 세므로 바로 반영된다.
-		assertThat(mapper.countSkillPostings(kafka, null, TODAY.plusDays(1)).total()).isEqualTo(3);
+		assertThat(mapper.countSkillPostings(kafka, null, TODAY.plusDays(1), null).total()).isEqualTo(3);
 	}
 
 	@Test
 	void 없는_기술은_0건이다() {
-		var none = mapper.countSkillPostings(haskell, null, TODAY);
+		var none = mapper.countSkillPostings(haskell, null, TODAY, null);
 		assertThat(none.total()).isZero();
 		assertThat(none.required()).isZero();
 		assertThat(none.other()).isZero();
@@ -139,7 +139,7 @@ class AssistantPostingSourcesTest {
 
 	@Test
 	void 예시는_필수_먼저_마감_가까운_순_상시_뒤_공고당_한_줄이다() {
-		var rows = mapper.findSkillExamples(kafka, null, TODAY, 3);
+		var rows = mapper.findSkillExamples(kafka, null, TODAY, 3, null);
 
 		// 필수: P3(12-21) → P1(12-31, 같은 공고의 우대 줄은 빠진다) → 우대 P2(상시)
 		assertThat(rows).extracting(r -> r.postingId()).containsExactly(p3, p1, p2);
@@ -147,18 +147,18 @@ class AssistantPostingSourcesTest {
 		assertThat(rows.get(1).quote()).isEqualTo("Kafka 운영 경험이 필요합니다");
 		assertThat(rows.get(1).company()).isEqualTo("에이회사");
 		assertThat(rows.get(2).expiresAt()).isNull();
-		assertThat(mapper.findSkillExamples(kafka, null, TODAY, 10)).extracting(r -> r.postingId())
+		assertThat(mapper.findSkillExamples(kafka, null, TODAY, 10, null)).extracting(r -> r.postingId())
 				.containsExactly(p3, p1, p2, p8);
 	}
 
 	@Test
 	void 회사_공고는_공개_열린_공고만_세고_기술_이름을_붙인다() {
 		assertThat(mapper.findPublicCompanies()).contains("에이회사", "마감회사").doesNotContain("평가회사");
-		assertThat(mapper.countCompanyPostings("에이회사", TODAY)).isEqualTo(2);
-		assertThat(mapper.countCompanyPostings("마감회사", TODAY)).isZero();
-		assertThat(mapper.countCompanyPostings("평가회사", TODAY)).isZero();
+		assertThat(mapper.countCompanyPostings("에이회사", TODAY, null)).isEqualTo(2);
+		assertThat(mapper.countCompanyPostings("마감회사", TODAY, null)).isZero();
+		assertThat(mapper.countCompanyPostings("평가회사", TODAY, null)).isZero();
 
-		var rows = mapper.findCompanyPostings("에이회사", TODAY, 3);
+		var rows = mapper.findCompanyPostings("에이회사", TODAY, 3, null);
 		assertThat(rows).extracting(r -> r.postingId()).containsExactly(p3, p1);
 		assertThat(rows.get(1).jobRoleName()).isEqualTo("백엔드");
 		assertThat(mapper.findPostingSkillNames(p1, 5)).containsExactly("Kafka", "Redis");
@@ -167,8 +167,36 @@ class AssistantPostingSourcesTest {
 	@Test
 	void 직무_공고_수() {
 		// P1 P2 P6 P7 P8 (P4 는 마감, P5 는 평가용)
-		assertThat(mapper.countRolePostings(1, TODAY)).isEqualTo(5);
-		assertThat(mapper.countRolePostings(2, TODAY)).isEqualTo(1);
+		assertThat(mapper.countRolePostings(1, TODAY, null)).isEqualTo(5);
+		assertThat(mapper.countRolePostings(2, TODAY, null)).isEqualTo(1);
+	}
+
+	@Test
+	void 경력_조건을_말하면_그_조건과_경력_무관_공고만_센다() {
+		// 시드 공고는 모두 경력 무관(ANY)이다. P1 만 경력(EXPERIENCED)으로 바꾸면 신입 질문에서는 빠진다.
+		jdbc.update("UPDATE job_posting SET career_condition = 'EXPERIENCED' WHERE id = ?", p1);
+		assertThat(mapper.countRolePostings(1, TODAY, "NEWCOMER")).isEqualTo(4);
+		assertThat(mapper.countRolePostings(1, TODAY, "EXPERIENCED")).isEqualTo(5);
+		assertThat(mapper.countSkillPostings(kafka, null, TODAY, "NEWCOMER").total()).isEqualTo(3);
+		assertThat(mapper.countCompanyPostings("에이회사", TODAY, "NEWCOMER")).isEqualTo(1);
+	}
+
+	@Test
+	void 질문의_경력_조건과_근거_글의_범위() {
+		assertThat(AssistantPostingSearch.matchCareer("신입이 지원할 수 있는 프론트엔드 공고 있어?")).isEqualTo("NEWCOMER");
+		assertThat(AssistantPostingSearch.matchCareer("경력직 백엔드 공고 몇 개야?")).isEqualTo("EXPERIENCED");
+		assertThat(AssistantPostingSearch.matchCareer("경력 무관 공고 있어?")).isNull();
+		assertThat(AssistantPostingSearch.matchCareer("신입이나 경력 상관없이 Kafka 공고")).isNull();
+		assertThat(AssistantPostingSearch.matchCareer("Kafka 공고 몇 개야?")).isNull();
+		// 부정·무관 말: "경력"이 들어 있어도 경력자 질문이 아니다(Codex 지적).
+		assertThat(AssistantPostingSearch.matchCareer("경력이 없어도 지원할 수 있는 백엔드 공고 있어?")).isEqualTo("NEWCOMER");
+		assertThat(AssistantPostingSearch.matchCareer("경력 없이 갈 수 있는 공고")).isEqualTo("NEWCOMER");
+		assertThat(AssistantPostingSearch.matchCareer("무경력 프론트엔드 공고")).isEqualTo("NEWCOMER");
+		assertThat(AssistantPostingSearch.matchCareer("경력 필요 없는 데이터 공고")).isEqualTo("NEWCOMER");
+		assertThat(AssistantPostingSearch.matchCareer("경력 상관없이 지원할 수 있는 공고")).isNull();
+		assertThat(AssistantPostingSearch.matchCareer("경력과 관계없이 볼 수 있는 Kafka 공고")).isNull();
+		assertThat(AssistantPostingSearch.scope("NEWCOMER")).isEqualTo("신입이 지원할 수 있는(경력 무관 포함) 공개 공고");
+		assertThat(AssistantPostingSearch.scope(null)).isEqualTo("지원할 수 있는 공개 공고");
 	}
 
 	// ------------------------------------------------------------ 도우미 입력(build)
@@ -181,7 +209,7 @@ class AssistantPostingSourcesTest {
 		assertThat(count.text()).isEqualTo("2026년 12월 21일 기준 지원할 수 있는 공개 공고 중 요구 기술이 Kafka인 공고는 4건이다(필수 2건, 우대 1건, 기타 1건).");
 		assertThat(count.to()).isEqualTo("/postings");
 		// 글에 적힌 숫자는 SQL 로 센 값과 같다
-		var all = mapper.countSkillPostings(kafka, null, TODAY);
+		var all = mapper.countSkillPostings(kafka, null, TODAY, null);
 		assertThat(NumericClaims.numbersIn(count.text()).stream().map(java.math.BigDecimal::longValue).toList())
 				.contains(all.total(), all.required(), all.preferred(), all.other());
 		var example = input.sources().get("REQ-" + p3Kafka);
