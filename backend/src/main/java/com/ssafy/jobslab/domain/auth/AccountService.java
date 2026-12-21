@@ -42,7 +42,8 @@ public class AccountService {
 	}
 
 	public AuthController.UserResponse register(AuthController.Registration input) {
-		requireAgreements(input.agreeTerms(), input.agreePrivacy());
+		// 빠진 값(null)은 동의하지 않은 것으로 본다. boolean 으로 받으면 칸이 빠진 요청이 400 BAD_REQUEST(본문 해석 실패)가 돼 항목별 안내를 못 한다.
+		requireAgreements(Boolean.TRUE.equals(input.agreeTerms()), Boolean.TRUE.equals(input.agreePrivacy()));
 		if (input.password().getBytes(StandardCharsets.UTF_8).length > 72)
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PASSWORD", "비밀번호는 UTF-8 기준 72바이트 이하여야 해요.");
 		// 아이디 중복을 먼저 알린다(같은 가입 요청을 다시 보내면 아이디가 겹친 것이다). 동시에 가입하면 아래 insert 의 UNIQUE 가 막는다.
