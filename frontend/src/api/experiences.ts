@@ -2,7 +2,8 @@
 // 응답 필드 이름이 명세에 정해지지 않은 곳(역량 이름, 체크인 필드)은 normalize* 에서 한 번에 맞춘다.
 import http from './http'
 import { EXPERIENCE_TITLE_MAX } from '@/utils/experienceTitle'
-import { periodError } from '@/utils/experiencePeriod'
+import { dateRangeError, periodError } from '@/utils/experiencePeriod'
+import { seoulToday } from '@/api/challengeStreak'
 import type { FieldError, PageResponse } from '@/types/api'
 import type { Option } from '@/types/common'
 import type {
@@ -69,18 +70,24 @@ export const reasonLabel = (value: CheckinReason) => labelOf(CHECKIN_REASONS, va
 /**
  * 작성·수정 요청 값을 서버 규칙대로 검사한다. 오류가 없으면 빈 배열.
  * 반환 모양은 서버의 fieldErrors 와 같다: [{ field, reason }]
- * 규칙: 시작일(날짜)·종류·한 일 필수, 종료일은 선택(시작일 이후, 진행 중이면 비움), 제목은 선택(100자까지), 결과물 링크는 있으면 http(s) 주소, 역량 태그 1개 이상(중복 없음, 수준 1 또는 2).
+ * 규칙: 시작일(날짜)·종류·한 일 필수, 시작일·종료일은 2000-01-01 ~ 오늘, 종료일은 선택(시작일 이후, 진행 중이면 비움), 제목은 선택(100자까지), 결과물 링크는 있으면 http(s) 주소, 역량 태그 1개 이상(중복 없음, 수준 1 또는 2).
  */
-export function validateExperience(payload: ExperiencePayload): FieldError[] {
+export function validateExperience(
+  payload: ExperiencePayload,
+  // 서버(ExperienceService)와 같은 서울 날짜. 브라우저 시간대 날짜를 쓰면 해외에서 경계 날짜가 어긋난다(PR #687 Codex P2).
+  today: string = seoulToday(),
+): FieldError[] {
   const errors: FieldError[] = []
   if (!payload.doneDate || !/^\d{4}-\d{2}-\d{2}$/.test(payload.doneDate)) {
     errors.push({ field: 'doneDate', reason: '시작일을 입력해 주세요.' })
+  } else {
+    const startReason = dateRangeError(payload.doneDate, today, '시작일')
+    if (startReason) errors.push({ field: 'doneDate', reason: startReason })
   }
-  const endReason = periodError({
-    doneDate: payload.doneDate,
-    endDate: payload.endDate,
-    ongoing: payload.ongoing,
-  })
+  const endReason = periodError(
+    { doneDate: payload.doneDate, endDate: payload.endDate, ongoing: payload.ongoing },
+    today,
+  )
   if (endReason) errors.push({ field: 'endDate', reason: endReason })
   if (!EXPERIENCE_TYPES.some((t) => t.value === payload.type)) {
     errors.push({ field: 'type', reason: '종류를 골라 주세요.' })

@@ -86,6 +86,7 @@ function normalizePostItem(item: RawPostItem): PostItem {
     likeCount: item.likeCount ?? 0,
     likedByMe: item.likedByMe === true,
     scrappedByMe: item.scrappedByMe === true,
+    pinned: item.pinned === true,
   }
 }
 
@@ -131,6 +132,7 @@ export async function getPost(id: number | string): Promise<Post> {
 /**
  * 작성·수정 본문. 수정(PATCH)도 작성과 같은 칸을 모두 보낸다.
  * 후기가 아닌 게시판에서는 직무를 보내지 않는다(실험은 후기에서만 연결한다).
+ * 상단 고정은 폼에 값이 있을 때만 보낸다. 값이 없는 옛 임시저장으로 고치면 서버가 고정 상태를 그대로 둔다.
  */
 export function toPostPayload(form: PostForm): PostPayload {
   const review = form.boardType === 'REVIEW'
@@ -141,6 +143,7 @@ export function toPostPayload(form: PostForm): PostPayload {
     title: form.title.trim(),
     body: form.body,
     anonymous: form.anonymous === true,
+    ...(typeof form.pinned === 'boolean' ? { pinned: form.pinned } : {}),
   }
 }
 

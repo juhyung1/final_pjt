@@ -1,6 +1,7 @@
 package com.ssafy.jobslab.global.auth;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +26,15 @@ public class CurrentUser {
 			throw unauthorized();
 		}
 		return currentUserMapper.findActiveUserId(authentication.getName()).orElseThrow(CurrentUser::unauthorized);
+	}
+
+	/** 공개 API 에서 지금 보는 회원 id. 비로그인·비활성 계정이면 null 이고 401 을 내지 않는다. */
+	public Long findId(Authentication authentication) {
+		if (authentication == null || authentication instanceof AnonymousAuthenticationToken
+				|| !authentication.isAuthenticated()) {
+			return null;
+		}
+		return currentUserMapper.findActiveUserId(authentication.getName()).orElse(null);
 	}
 
 	private static ApiException unauthorized() {
