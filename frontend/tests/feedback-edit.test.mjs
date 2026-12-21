@@ -61,8 +61,10 @@ test('글 칸은 쓰기·고치기가 같은 FeedbackForm 을 쓰고, 고치기�
   const form = read('src/components/team/FeedbackForm.vue')
   assert.match(form, /if \(cancelable\) form\.value\?\.querySelector\('textarea'\)\?\.focus\(\)/)
   assert.match(form, /@keydown\.esc="onEscape"/)
+  // 새로 쓰기는 SharedFeedbackWriter 가 "피드백 작성하기" 버튼 뒤에 같은 FeedbackForm 을 연다(12/21 다 같이 수정)
   assert.match(
     read('src/components/team/TeamSharedItem.vue'),
-    /<FeedbackForm\s+v-if="f\.writable\.value"/,
+    /<SharedFeedbackWriter\s+v-if="f\.writable\.value"/,
   )
+  assert.match(read('src/components/team/SharedFeedbackWriter.vue'), /<FeedbackForm\s+v-if="isOpen"/)
 })
