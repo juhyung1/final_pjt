@@ -170,13 +170,14 @@ class PostEngagementApiTest {
         mvc.perform(report(id, "{\"reason\":\"SPAM\"}")).andExpect(status().isCreated());
     }
 
-    @Test void 글을_지우면_좋아요_스크랩_신고_기록도_함께_지워진다() throws Exception {
+    @Test void 글을_지우면_좋아요_스크랩은_지워지고_신고_기록은_남는다() throws Exception {
         long id = newPost(me, "PUBLIC");
         mvc.perform(act(post("/api/posts/{id}/like", id)).with(user("eng-third"))).andExpect(status().isOk());
         mvc.perform(act(post("/api/posts/{id}/scrap", id)).with(user("eng-third"))).andExpect(status().isOk());
         mvc.perform(report(id, "{\"reason\":\"SPAM\"}").with(user("eng-third"))).andExpect(status().isCreated());
         mvc.perform(act(delete("/api/posts/{id}", id))).andExpect(status().isNoContent());
-        for (String t : new String[] {"post_like", "post_scrap", "post_report"})
+        for (String t : new String[] {"post_like", "post_scrap"})
             assertThat(db.queryForObject("SELECT COUNT(*) FROM " + t, Long.class)).isZero();
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM post_report WHERE post_id=?", Long.class, id)).isEqualTo(1L);
     }
 }

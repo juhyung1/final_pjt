@@ -217,14 +217,12 @@ public class PostService {
 	/** 댓글을 먼저 지우고 글을 지운다. 연결된 실험은 지우지 않는다(연결만 사라져 실험 삭제가 가능해진다). */
 	public void delete(long userId, long id) {
 		lockOwnPost(userId, id);
-		// 댓글 신고 → 답글 → 원댓글 순서(FK). 답글이 원댓글을 가리키므로 답글을 먼저 지운다.
-		mapper.deleteCommentReportsByPost(id);
+		// 답글 → 원댓글 순서(FK). 답글이 원댓글을 가리키므로 답글을 먼저 지운다.
 		mapper.deleteRepliesByPost(id);
 		mapper.deleteCommentsByPost(id);
-		// 좋아요·스크랩·신고 기록도 FK 라 글보다 먼저 지운다(신고 기록도 함께 사라진다: 확인 필요, 변경 문서 참고).
+		// 좋아요·스크랩도 FK 라 글보다 먼저 지운다. 글·댓글의 신고 기록은 지우지 않는다(12/21 결정: 글쓴이가 지워도 남긴다).
 		mapper.deleteLikesByPost(id);
 		mapper.deleteScrapsByPost(id);
-		mapper.deleteReportsByPost(id);
 		mapper.deletePost(id);
 	}
 
@@ -277,7 +275,7 @@ public class PostService {
 
 	/**
 	 * 댓글 삭제. 답글이 달린 원댓글은 "삭제된 댓글"로 자리만 남기고(soft delete), 나머지는 행을 지운다.
-	 * 답글을 지워 삭제된 원댓글에 답글이 하나도 남지 않으면 그 원댓글 행도 지운다. 지우는 행의 신고 기록도 함께 지운다(FK).
+	 * 답글을 지워 삭제된 원댓글에 답글이 하나도 남지 않으면 그 원댓글 행도 지운다. 신고 기록은 지우지 않는다(12/21 결정).
 	 * READ_COMMITTED: 글 번호를 찾는 첫 조회가 잠금보다 먼저라, MySQL 기본 REPEATABLE READ 에서는 잠금을 기다리는 동안
 	 * 커밋된 답글을 답글 수 조회가 보지 못한다(원댓글 행을 지우려다 FK 오류가 난다).
 	 */
@@ -288,21 +286,16 @@ public class PostService {
 			if (mapper.countReplies(id) > 0) {
 				mapper.softDeleteComment(id);
 			} else {
-				hardDeleteComment(id);
+				mapper.deleteComment(id);
 			}
 			return;
 		}
-		hardDeleteComment(id);
+		mapper.deleteComment(id);
 		long rootId = target.parentId();
 		boolean rootDeleted = mapper.lockComment(rootId).map(CommentLock::deleted).orElse(false);
 		if (rootDeleted && mapper.countReplies(rootId) == 0) {
-			hardDeleteComment(rootId);
+			mapper.deleteComment(rootId);
 		}
-	}
-
-	private void hardDeleteComment(long id) {
-		mapper.deleteCommentReports(id);
-		mapper.deleteComment(id);
 	}
 
 	/** 댓글·답글 신고: 글 신고와 같은 사유·메모 규칙, 1인 1회, 내 댓글·삭제된 댓글 불가. 기록만 하고 숨기지 않는다. 격리 수준은 deleteComment 와 같은 이유다. */

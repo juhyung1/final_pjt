@@ -77,10 +77,6 @@ public interface PostMapper {
 	void insertCommentReport(@Param("commentId") long commentId, @Param("reporterId") long reporterId,
 			@Param("reason") String reason, @Param("memo") String memo);
 
-	void deleteCommentReports(long commentId);
-
-	void deleteCommentReportsByPost(long postId);
-
 	/** 조회수 +1. updated_at 은 그대로 둔다(수정 시각이 아니다). */
 	void incrementViewCount(long postId);
 
@@ -103,8 +99,6 @@ public interface PostMapper {
 	void deleteLikesByPost(long postId);
 
 	void deleteScrapsByPost(long postId);
-
-	void deleteReportsByPost(long postId);
 
 	/** 인기글 (12/21 QA): since 이후에 쓴 공개 글 중 좋아요를 1개 이상 받은 글을 좋아요 많은 순(같으면 조회수·최신순)으로 limit 개. */
 	List<PostRow> findPopularPosts(@Param("since") LocalDateTime since, @Param("limit") int limit,

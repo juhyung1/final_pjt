@@ -447,7 +447,7 @@ erDiagram
   }
   comment_report {
     bigint id PK
-    bigint comment_id FK
+    bigint comment_id "FK 없음: 댓글이 지워져도 기록을 남긴다"
     bigint reporter_id FK
     varchar reason
     varchar memo
