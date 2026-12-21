@@ -47,27 +47,29 @@ public final class PostingDtos {
 	/** 목록 1건. matchRate(0~1)는 추천순에서만 채우고, 확정된 요구 역량이 없으면 null 이다. */
 	public record PostingItem(long id, String title, String company, long jobRoleId, String jobRoleName,
 			String careerCondition, String sourceUrl, LocalDate publishedAt, LocalDate expiresAt, boolean expired,
-			List<RequirementItem> requirements, Double matchRate) {
+			List<RequirementItem> requirements, Double matchRate, boolean scrapped) {
 	}
 
 	public record PostingDetail(long id, String title, String company, long jobRoleId, String jobRoleName,
 			String careerCondition, String sourceUrl, LocalDate publishedAt, LocalDate expiresAt, boolean expired,
-			String body, List<RequirementItem> requirements) {
+			String body, List<RequirementItem> requirements, boolean scrapped) {
 	}
 
 	static List<RequirementItem> items(List<RequirementRow> rows) {
 		return rows.stream().map(RequirementItem::of).toList();
 	}
 
+	/** scrapped: 보는 회원이 이 공고를 관심 공고로 저장했는지. 비회원은 늘 false. */
 	public static PostingItem item(PostingRow p, boolean expired, List<RequirementRow> requirements,
-			Double matchRate) {
+			Double matchRate, boolean scrapped) {
 		return new PostingItem(p.id(), p.title(), p.company(), p.jobRoleId(), p.jobRoleName(), p.careerCondition(),
-				p.sourceUrl(), p.publishedAt(), p.expiresAt(), expired, items(requirements), matchRate);
+				p.sourceUrl(), p.publishedAt(), p.expiresAt(), expired, items(requirements), matchRate, scrapped);
 	}
 
-	public static PostingDetail detail(PostingRow p, boolean expired, String body, List<RequirementRow> requirements) {
+	public static PostingDetail detail(PostingRow p, boolean expired, String body, List<RequirementRow> requirements,
+			boolean scrapped) {
 		return new PostingDetail(p.id(), p.title(), p.company(), p.jobRoleId(), p.jobRoleName(), p.careerCondition(),
-				p.sourceUrl(), p.publishedAt(), p.expiresAt(), expired, body, items(requirements));
+				p.sourceUrl(), p.publishedAt(), p.expiresAt(), expired, body, items(requirements), scrapped);
 	}
 
 }

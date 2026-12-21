@@ -485,7 +485,7 @@ const scrapView = ({ owner: _owner, ...scrap }) => ({
   expired: isExpired(scrap, todayText()),
 })
 
-function view(posting, { withBody = false, withMatch = false, today } = {}) {
+function view(posting, { withBody = false, withMatch = false, today, scrappedIds } = {}) {
   return {
     id: posting.id,
     title: posting.title,
@@ -507,6 +507,8 @@ function view(posting, { withBody = false, withMatch = false, today } = {}) {
     // 인용 문장(quote)은 목록·상세 모두 온다(백엔드 RequirementItem).
     requirements: posting.requirements,
     ...(withMatch ? { matchRate: matchRateOf(posting) } : {}),
+    // 백엔드처럼 지금 보는 회원이 관심 공고로 저장했는지. 비회원은 늘 false.
+    scrapped: scrappedIds ? scrappedIds.has(posting.id) : false,
   }
 }
 
@@ -669,6 +671,8 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
   }
 
   const [, segment] = postingMatch
+  const viewer = loggedIn ? (userId ?? 'mock-user') : null
+  const scrappedIds = new Set(scraps.filter((s) => s.owner === viewer).map((s) => s.postingId))
 
   if (segment === 'live') {
     const content = livePostings(params.keyword)
@@ -678,7 +682,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
   if (segment) {
     const posting = postings.find((p) => p.id === Number(segment))
     return posting
-      ? { status: 200, data: view(posting, { withBody: true }) }
+      ? { status: 200, data: view(posting, { withBody: true, scrappedIds }) }
       : error(404, 'POSTING_NOT_FOUND', '공고를 찾을 수 없어요.')
   }
 
@@ -747,7 +751,7 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
     data: {
       content: rows
         .slice(page * size, page * size + size)
-        .map((p) => view(p, { withMatch: sort === 'recommended' })),
+        .map((p) => view(p, { withMatch: sort === 'recommended', scrappedIds })),
       page,
       size,
       totalElements: rows.length,
