@@ -11,6 +11,7 @@ import { sendSeenWithRetry } from '@/utils/aiSeen'
 import { arrivalToast, findFreshArrival, isAiJobNotification } from '../notificationArrival'
 import {
   appendArrival,
+  applyMarkAllRead,
   countStreamedUnread,
   hasStaleUnreadRows,
   mergeStreamedArrivals,
@@ -158,14 +159,23 @@ async function markRead(item: NotificationItem) {
 
 async function markAllRead() {
   const generation = guard.current()
+  // 요청을 보낼 때 목록에 있던 알림만 읽음으로 바꾼다. 응답을 기다리는 사이 실시간으로 온 알림은 안 읽음으로 남긴다.
+  const requestedIds = new Set(items.value.map((row) => row.id))
+  const seqBefore = countEventSeq
   isMarkingAll.value = true
   pendingReadRequests += 1
   try {
     await markAllNotificationsRead()
     if (!guard.isCurrent(generation)) return
-    const at = new Date().toISOString()
-    items.value = items.value.map((row) => (row.readAt ? row : { ...row, readAt: at }))
-    unreadCount.value = 0
+    const result = applyMarkAllRead(
+      items.value,
+      requestedIds,
+      new Date().toISOString(),
+      unreadCount.value,
+      countEventSeq !== seqBefore,
+    )
+    items.value = result.items
+    unreadCount.value = result.count
   } catch {
     if (guard.isCurrent(generation)) hasError.value = true
   } finally {

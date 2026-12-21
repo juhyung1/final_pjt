@@ -259,4 +259,17 @@ class MentorApplicationApiTest {
 		mvc.perform(get("/api/admin/mentor-applications").param("size", "50").with(admin(a)))
 				.andExpect(jsonPath("$.content[?(@.id == " + id + ")]", hasSize(0)));
 	}
+
+	@Test
+	void 신청자가_탈퇴한_뒤의_승인은_404이고_신청은_대기로_남는다() throws Exception {
+		long a = newUser("ADMIN");
+		long u = newUser("USER");
+		apply(u);
+		long id = applicationId(u);
+		db.update("UPDATE users SET status='WITHDRAWN' WHERE id=?", u);
+		mvc.perform(post("/api/admin/mentor-applications/{id}/approve", id).with(admin(a)).with(this::csrf))
+				.andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
+		assertThat(db.queryForObject("SELECT status FROM mentor_application WHERE id=?", String.class, id)).isEqualTo("PENDING");
+		assertThat(role(u)).isEqualTo("USER");
+	}
 }

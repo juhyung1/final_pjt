@@ -74,6 +74,11 @@ public class MentorApplyService {
 	}
 
 	public void approve(long id, long reviewerId) {
+		// 잠금 순서를 탈퇴(WithdrawalService)와 맞춘다: users 행 → mentor_application 행. 반대로 잡으면 MySQL 에서 교착이 난다.
+		Target found = mapper.findTarget(id)
+				.orElseThrow(() -> ApiException.notFound("MENTOR_APPLICATION_NOT_FOUND", "멘토 신청을 찾을 수 없어요."));
+		mapper.lockActiveUserRole(found.userId())
+				.orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없어요."));
 		Target target = claim(id, "APPROVED", reviewerId, null);
 		// 운영자(ADMIN)가 된 회원이면 changeRole 이 409 를 던지고 이 트랜잭션 전체(상태 변경 포함)가 되돌아간다.
 		adminUsers.changeRole(target.userId(), "MENTOR");
