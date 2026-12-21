@@ -36,7 +36,8 @@ test('구글 가입: 이름을 미리 채우고, 약관 없이 가입하면 막�
   await page.getByText('전체 동의').click()
   await page.getByRole('button', { name: '가입하고 시작하기' }).click()
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('button', { name: '내 계정 메뉴' })).toBeVisible()
+  // 로그인 표시: 알림 벨은 모바일·데스크톱 모두에 보인다(내 계정 메뉴는 모바일에서 숨는다)
+  await expect(page.getByRole('button', { name: /^알림/ })).toBeVisible()
 })
 
 test('구글 가입 회원의 탈퇴는 구글로 다시 확인해야 켜진다', async ({ page }) => {
