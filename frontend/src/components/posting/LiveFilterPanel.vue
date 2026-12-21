@@ -7,11 +7,12 @@ import type { LiveFilterOption } from '@/features/posting/liveFilter'
 import FilterCheckbox from './FilterCheckbox.vue'
 
 // S-19 실시간 공공기관 탭의 왼쪽 필터 카드(12/21 QA: 등록 공고 필터 카드와 같은 틀, 너비 300·간격 18).
-// 추천 키워드 · 고용 형태 · 지역. 고용 형태·지역 값은 받은 공고에서 모은 것이고(공고 수 표시), 조건은 주소 쿼리가 진짜 값이다.
+// 추천 키워드 · 고용 형태 · 지역 · 상시채용. 고용 형태·지역 값은 받은 공고에서 모은 것이고(공고 수 표시), 조건은 주소 쿼리가 진짜 값이다.
 interface Props {
   activeKeyword: string
   hireTypes: string[]
   regions: string[]
+  alwaysOpen: boolean
   hireOptions: LiveFilterOption[]
   regionOptions: LiveFilterOption[]
 }
@@ -20,6 +21,7 @@ defineProps<Props>()
 defineEmits<{
   (e: 'pick', word: string): void
   (e: 'toggle', key: 'hire' | 'region', value: string, on: boolean): void
+  (e: 'toggle-always', on: boolean): void
   (e: 'reset'): void
 }>()
 </script>
@@ -74,6 +76,12 @@ defineEmits<{
         @update:model-value="$emit('toggle', 'region', option.value, $event)"
       />
     </fieldset>
+
+    <FilterCheckbox
+      label="상시채용"
+      :model-value="alwaysOpen"
+      @update:model-value="$emit('toggle-always', $event)"
+    />
 
     <p class="text-xs text-text-muted">
       공공기관 채용정보(NCS 정보통신 분야)를 마감 임박순으로 보여 줘요. 카드를 누르면 원문이 새

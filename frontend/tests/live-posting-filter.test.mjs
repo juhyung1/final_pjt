@@ -5,7 +5,7 @@ import { filterLivePostings, liveFilterOptions } from '../src/features/posting/l
 
 // 12/21 QA 10번: 실시간 공공기관 탭을 등록 공고 목록 보기와 같은 짜임(붙는 검색 줄 · 왼쪽 필터 카드 · 결과 머리)으로 바꾼다.
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
-const posting = (id, hireTypes, regions) => ({
+const posting = (id, hireTypes, regions, endDate = null) => ({
   id,
   title: `공고 ${id}`,
   institution: '기관',
@@ -13,7 +13,7 @@ const posting = (id, hireTypes, regions) => ({
   recruitType: '신입',
   regions,
   startDate: null,
-  endDate: null,
+  endDate,
   sourceUrl: '',
 })
 const items = [
@@ -54,10 +54,10 @@ test('고용 형태·지역은 주소 쿼리(hire·region)에 두고, 바꾸지 
   const src = read('../src/features/posting/composables/useLivePostings.ts')
   assert.match(src, /const hireTypes = computed\(\(\) => many\(route\.query\.hire\)\)/)
   assert.match(src, /const regions = computed\(\(\) => many\(route\.query\.region\)\)/)
-  assert.match(src, /keyword: keyword\.value,\s*hire: hireTypes\.value,\s*region: regions\.value,\s*page: 0,\s*\.\.\.patch,/)
+  assert.match(src, /keyword: keyword\.value,\s*hire: hireTypes\.value,\s*region: regions\.value,\s*always: alwaysOpen\.value,\s*page: 0,\s*\.\.\.patch,/)
   // 쪽은 거른 목록으로 나눈다
   assert.match(src, /Math\.ceil\(filtered\.value\.length \/ LIVE_PAGE_SIZE\)/)
-  assert.match(src, /const resetFilters = \(\) => setQuery\(\{ keyword: '', hire: \[\], region: \[\] \}\)/)
+  assert.match(src, /const resetFilters = \(\) => setQuery\(\{ keyword: '', hire: \[\], region: \[\], always: false \}\)/)
 })
 
 test('실시간 탭은 등록 공고처럼 붙는 검색 줄과 왼쪽 필터 카드(모바일은 접기)를 쓴다', () => {
@@ -70,4 +70,26 @@ test('실시간 탭은 등록 공고처럼 붙는 검색 줄과 왼쪽 필터 �
   assert.match(filter, /class="w-full shrink-0 self-start lg:w-75"/)
   assert.match(filter, /v-for="word in LIVE_KEYWORDS"/)
   assert.match(filter, /:label="`\$\{option\.value\} \(\$\{option\.count\}\)`"/)
+})
+
+test('상시채용만 켜면 마감일이 없는 공고만 남고 다른 조건과 함께 AND 로 적용된다', () => {
+  const list = [
+    posting(1, ['정규직'], ['서울'], '2026-12-31'),
+    posting(2, ['정규직'], ['대전'], null),
+    posting(3, ['비정규직'], ['대전'], null),
+  ]
+  const ids = (selection) => filterLivePostings(list, selection).map((p) => p.id)
+  assert.deepEqual(ids({ hireTypes: [], regions: [] }), [1, 2, 3])
+  assert.deepEqual(ids({ hireTypes: [], regions: [], alwaysOpen: false }), [1, 2, 3])
+  assert.deepEqual(ids({ hireTypes: [], regions: [], alwaysOpen: true }), [2, 3])
+  assert.deepEqual(ids({ hireTypes: ['정규직'], regions: [], alwaysOpen: true }), [2])
+})
+
+test('상시채용은 주소 쿼리(always=true)에 두고 필터 수·초기화에 들어간다', () => {
+  const src = read('../src/features/posting/composables/useLivePostings.ts')
+  assert.match(src, /const alwaysOpen = computed\(\(\) => one\(route\.query\.always\) === 'true'\)/)
+  assert.match(src, /if \(next\.always\) query\.always = 'true'/)
+  assert.match(src, /\(alwaysOpen\.value \? 1 : 0\)/)
+  const filter = read('../src/components/posting/LiveFilterPanel.vue')
+  assert.match(filter, /label="상시채용"/)
 })

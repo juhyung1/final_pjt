@@ -19,11 +19,12 @@ interface LiveQuery {
   page: number
   hire: string[]
   region: string[]
+  always: boolean
 }
 
 /**
  * S-19 실시간 공공기관 탭의 상태. 서버는 NCS 정보통신 고정 + 키워드만 받는다(정렬 없음, 마감 임박순).
- * 키워드(?keyword=)·고용 형태(?hire=)·지역(?region=)·쪽(?page=)은 주소 쿼리에 둔다.
+ * 키워드(?keyword=)·고용 형태(?hire=)·지역(?region=)·상시채용(?always=true)·쪽(?page=)은 주소 쿼리에 둔다.
  * 서버가 한 번에 목록 전체를 주므로 고용 형태·지역 필터와 쪽은 화면에서 거르고 나눈다(liveFilter.ts).
  */
 export function useLivePostings() {
@@ -34,6 +35,7 @@ export function useLivePostings() {
   const page = computed(() => Math.max(0, Number.parseInt(one(route.query.page), 10) || 0))
   const hireTypes = computed(() => many(route.query.hire))
   const regions = computed(() => many(route.query.region))
+  const alwaysOpen = computed(() => one(route.query.always) === 'true')
 
   const keywordInput = ref(keyword.value)
   watch(keyword, (value) => {
@@ -48,12 +50,18 @@ export function useLivePostings() {
   const error = ref<ApiError | null>(null)
 
   const filtered = computed(() =>
-    filterLivePostings(items.value, { hireTypes: hireTypes.value, regions: regions.value }),
+    filterLivePostings(items.value, {
+      hireTypes: hireTypes.value,
+      regions: regions.value,
+      alwaysOpen: alwaysOpen.value,
+    }),
   )
   const hireOptions = computed(() => liveFilterOptions(items.value, 'hireTypes', hireTypes.value))
   const regionOptions = computed(() => liveFilterOptions(items.value, 'regions', regions.value))
   // 모바일 "필터 (N)" 버튼의 N: 고른 고용 형태·지역 수(검색어는 빼는 등록 공고와 같은 규칙)
-  const filterCount = computed(() => hireTypes.value.length + regions.value.length)
+  const filterCount = computed(
+    () => hireTypes.value.length + regions.value.length + (alwaysOpen.value ? 1 : 0),
+  )
 
   const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / LIVE_PAGE_SIZE)))
   // 없는 쪽을 가리키는 주소(?page=99)는 마지막 쪽으로 본다.
@@ -71,6 +79,7 @@ export function useLivePostings() {
       keyword: keyword.value,
       hire: hireTypes.value,
       region: regions.value,
+      always: alwaysOpen.value,
       page: 0,
       ...patch,
     }
@@ -78,6 +87,7 @@ export function useLivePostings() {
     if (next.keyword) query.keyword = next.keyword
     if (next.hire.length) query.hire = next.hire
     if (next.region.length) query.region = next.region
+    if (next.always) query.always = 'true'
     if (next.page > 0) query.page = String(next.page)
     router.push({ name: 'PostingList', query })
   }
@@ -94,7 +104,8 @@ export function useLivePostings() {
     setQuery({ [key]: on ? [...rest, value] : rest })
   }
   // 등록 공고의 "필터 초기화"처럼 키워드까지 모두 지운다.
-  const resetFilters = () => setQuery({ keyword: '', hire: [], region: [] })
+  const toggleAlwaysOpen = (on: boolean) => setQuery({ always: on })
+  const resetFilters = () => setQuery({ keyword: '', hire: [], region: [], always: false })
 
   let requestSeq = 0
   async function load() {
@@ -127,6 +138,7 @@ export function useLivePostings() {
     visible,
     hireTypes,
     regions,
+    alwaysOpen,
     hireOptions,
     regionOptions,
     filterCount,
@@ -142,6 +154,7 @@ export function useLivePostings() {
     goToPage,
     clearKeyword,
     toggleFilter,
+    toggleAlwaysOpen,
     resetFilters,
     load,
   }

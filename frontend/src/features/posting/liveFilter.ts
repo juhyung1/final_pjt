@@ -13,6 +13,8 @@ export interface LiveFilterOption {
 export interface LiveFilterSelection {
   hireTypes: string[]
   regions: string[]
+  /** 켜면 마감일이 없는(endDate null, 상시채용) 공고만 남긴다 */
+  alwaysOpen?: boolean
 }
 
 /**
@@ -36,11 +38,14 @@ export function liveFilterOptions(
     .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'ko'))
 }
 
-/** 한 칸 안에서 여러 값을 고르면 그중 하나라도 맞으면(OR), 고용 형태와 지역은 둘 다 맞아야(AND) 남긴다. */
+/** 한 칸 안에서 여러 값을 고르면 그중 하나라도 맞으면(OR), 고용 형태·지역·상시채용은 모두 맞아야(AND) 남긴다. */
 export function filterLivePostings(items: LivePosting[], selection: LiveFilterSelection): LivePosting[] {
   const matches = (values: string[], picked: string[]) =>
     picked.length === 0 || picked.some((value) => values.includes(value))
   return items.filter(
-    (item) => matches(item.hireTypes, selection.hireTypes) && matches(item.regions, selection.regions),
+    (item) =>
+      matches(item.hireTypes, selection.hireTypes) &&
+      matches(item.regions, selection.regions) &&
+      (!selection.alwaysOpen || !item.endDate),
   )
 }
