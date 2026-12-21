@@ -74,7 +74,9 @@ public interface PostMapper {
 
 	int countCommentReport(@Param("commentId") long commentId, @Param("reporterId") long reporterId);
 
+	/** targetAuthorId: 신고당한 글쓴이. 댓글이 지워져도 누구의 댓글이었는지 남긴다. */
 	void insertCommentReport(@Param("commentId") long commentId, @Param("reporterId") long reporterId,
+			@Param("targetAuthorId") long targetAuthorId,
 			@Param("reason") String reason, @Param("memo") String memo);
 
 	/** 조회수 +1. updated_at 은 그대로 둔다(수정 시각이 아니다). */
@@ -92,7 +94,9 @@ public interface PostMapper {
 
 	int countReport(@Param("postId") long postId, @Param("reporterId") long reporterId);
 
+	/** targetAuthorId: 신고당한 글쓴이. 글이 지워져도 누구의 글이었는지 남긴다. */
 	void insertReport(@Param("postId") long postId, @Param("reporterId") long reporterId,
+			@Param("targetAuthorId") long targetAuthorId,
 			@Param("reason") String reason, @Param("memo") String memo);
 
 	/** 글을 지우기 전에 참여 기록을 먼저 지운다(FK). */

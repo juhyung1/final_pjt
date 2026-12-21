@@ -146,7 +146,7 @@
   </select>
 
   <insert id="insertCommentReport">
-    INSERT INTO comment_report (comment_id, reporter_id, reason, memo) VALUES (#{commentId}, #{reporterId}, #{reason}, #{memo,jdbcType=VARCHAR})
+    INSERT INTO comment_report (comment_id, reporter_id, target_author_id, reason, memo) VALUES (#{commentId}, #{reporterId}, #{targetAuthorId}, #{reason}, #{memo,jdbcType=VARCHAR})
   </insert>
 
   <delete id="deleteCommentsByPost">
@@ -183,7 +183,7 @@
   </select>
 
   <insert id="insertReport">
-    INSERT INTO post_report (post_id, reporter_id, reason, memo) VALUES (#{postId}, #{reporterId}, #{reason}, #{memo,jdbcType=VARCHAR})
+    INSERT INTO post_report (post_id, reporter_id, target_author_id, reason, memo) VALUES (#{postId}, #{reporterId}, #{targetAuthorId}, #{reason}, #{memo,jdbcType=VARCHAR})
   </insert>
 
   <delete id="deleteLikesByPost">

@@ -178,6 +178,6 @@ class PostEngagementApiTest {
         mvc.perform(act(delete("/api/posts/{id}", id))).andExpect(status().isNoContent());
         for (String t : new String[] {"post_like", "post_scrap"})
             assertThat(db.queryForObject("SELECT COUNT(*) FROM " + t, Long.class)).isZero();
-        assertThat(db.queryForObject("SELECT COUNT(*) FROM post_report WHERE post_id=?", Long.class, id)).isEqualTo(1L);
+        assertThat(db.queryForObject("SELECT target_author_id FROM post_report WHERE post_id=?", Long.class, id)).isEqualTo(me);
     }
 }
