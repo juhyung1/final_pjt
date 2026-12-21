@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { MAX_QUESTION_CHARS } from '@/api/coverLetter'
 import { listPostingChoices } from '@/api/schedules'
@@ -7,6 +7,9 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
+import { useRecentCoverPostings } from '@/composables/useRecentCoverPostings'
+import { useAuthStore } from '@/stores/auth'
+import { coverPostingOptions } from '@/utils/coverPostings'
 import { AI_INPUT_NOTICE } from '@/utils/aiInputNotice'
 import { coverSourceLink } from '@/features/posting/coverSourceLink'
 import type { PostingChoice } from '@/types/schedule'
@@ -41,14 +44,24 @@ onMounted(async () => {
     // 공고 목록을 못 받아도 지금 공고로 쓸 수 있다. 선택 칸에 지금 공고만 보인다.
   }
 })
-const options = computed(() => {
-  const own = Number(props.postingId)
-  const rest = postings.value.filter((p) => p.postingId !== own)
-  return [
-    { id: own, label: props.postingLabel },
-    ...rest.map((p) => ({ id: p.postingId, label: `${p.company} · ${p.title}` })),
-  ]
-})
+// 지원 공고 칸에는 지금 공고, 지원 현황·관심 공고, 이전에 자소서를 연 공고가 함께 보인다.
+// 연 공고를 계정별로 기억해 두므로 다른 공고로 옮겼다가 돌아와도 목록에서 사라지지 않는다.
+const auth = useAuthStore()
+const recent = useRecentCoverPostings(() => String(auth.user?.id ?? 'guest'))
+watch(
+  () => [props.postingId, props.postingLabel] as const,
+  ([id, label]) => {
+    if (label) recent.remember({ id: Number(id), label })
+  },
+  { immediate: true },
+)
+const options = computed(() =>
+  coverPostingOptions(
+    { id: Number(props.postingId), label: props.postingLabel },
+    postings.value.map((p) => ({ id: p.postingId, label: `${p.company} · ${p.title}` })),
+    recent.postings.value,
+  ),
+)
 const go = (id: string | number) => router.push({ name: 'CoverLetter', params: { id: String(id) } })
 </script>
 
@@ -84,7 +97,7 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
     <fieldset v-if="choices.length" class="flex min-w-0 flex-col gap-2 border-0 p-0">
       <legend class="mb-2 text-sm font-semibold text-text">사용할 경험</legend>
       <ul class="flex flex-wrap gap-2">
-        <li v-for="c in choices" :key="c.id">
+        <li v-for="c in choices" :key="c.id" class="max-w-full min-w-0">
           <button
             type="button"
             :class="
@@ -95,6 +108,7 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
                   : 'bg-primary-600 text-text-inverse',
               )
             "
+            :title="c.name"
             :aria-pressed="!excluded.includes(c.id)"
             @click="$emit('toggle', c.id)"
           >

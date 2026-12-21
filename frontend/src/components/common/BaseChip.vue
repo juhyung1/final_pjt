@@ -43,7 +43,7 @@ const TONE_CLASSES = {
 
 const classes = computed(() =>
   cn(
-    'inline-flex items-center px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
+    'inline-flex max-w-full items-center px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
     shape === 'pill' ? 'rounded-full' : 'rounded-chip',
     tone === 'tag' && 'py-0.75',
     TONE_CLASSES[tone],
@@ -52,5 +52,8 @@ const classes = computed(() =>
 </script>
 
 <template>
-  <span :class="classes"><slot /></span>
+  <!-- 안쪽 span 이 min-w-0 truncate 라서 칩이 들어 있는 칸보다 길면 잘리고(…) 칸 밖으로 넘치지 않는다 -->
+  <span :class="classes"
+    ><span class="min-w-0 truncate"><slot /></span
+  ></span>
 </template>

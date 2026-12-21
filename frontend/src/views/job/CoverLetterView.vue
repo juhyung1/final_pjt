@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
+import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import CoverDraftPanel from '@/components/posting/CoverDraftPanel.vue'
@@ -25,6 +27,23 @@ const terms = computed(() => [
   ...requirementTerms(posting.value?.requirements ?? []),
   ...work.resultTerms.value,
 ])
+// 문항 삭제: 쓴 내용이 있는 문항만 화면 안 확인창(BaseConfirm)으로 한 번 더 묻고, 빈 문항은 바로 지운다.
+const deleteIndex = ref<number | null>(null)
+const confirmOpen = computed({
+  get: () => deleteIndex.value !== null,
+  set: (open: boolean) => {
+    if (!open) deleteIndex.value = null
+  },
+})
+function askRemove(index: number) {
+  const q = work.questions.value[index]
+  if (q && (q.question.trim() || q.text.trim())) deleteIndex.value = index
+  else work.removeQuestion(index)
+}
+function confirmRemove() {
+  if (deleteIndex.value !== null) work.removeQuestion(deleteIndex.value)
+  deleteIndex.value = null
+}
 const label = computed(() =>
   posting.value ? `${posting.value.company} · ${posting.value.title}` : '',
 )
@@ -69,7 +88,11 @@ const label = computed(() =>
       <DraftSavedStatus class="self-end" :saved-at="work.draftSavedAt.value" />
 
       <div class="flex flex-wrap items-center gap-2" aria-label="자기소개서 문항 선택">
-        <template v-for="(_, index) in work.questions.value" :key="index">
+        <span
+          v-for="(_, index) in work.questions.value"
+          :key="index"
+          class="inline-flex items-center"
+        >
           <BaseButton
             :variant="work.selected.value === index ? 'primary' : 'secondary'"
             size="sm"
@@ -78,7 +101,13 @@ const label = computed(() =>
             @click="work.selected.value = index"
             >문항 {{ index + 1 }}</BaseButton
           >
-        </template>
+          <BaseCloseButton
+            v-if="work.questions.value.length > 1"
+            :label="`문항 ${index + 1} 삭제`"
+            :disabled="work.draftBusy.value || work.reviewBusy.value"
+            @click="askRemove(index)"
+          />
+        </span>
         <BaseButton
           v-if="work.questions.value.length < 3"
           variant="secondary"
@@ -87,15 +116,16 @@ const label = computed(() =>
           @click="work.addQuestion"
           >문항 추가</BaseButton
         >
-        <BaseButton
-          v-if="work.questions.value.length > 1"
-          variant="ghost"
-          size="sm"
-          :disabled="work.draftBusy.value || work.reviewBusy.value"
-          @click="work.removeQuestion(work.selected.value)"
-          >현재 문항 삭제</BaseButton
-        >
       </div>
+
+      <BaseConfirm
+        v-model="confirmOpen"
+        title="문항 삭제"
+        :message="`문항 ${(deleteIndex ?? 0) + 1}과 작성한 글을 삭제할까요?`"
+        confirm-label="삭제"
+        danger
+        @confirm="confirmRemove"
+      />
 
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
         <CoverInputPanel
