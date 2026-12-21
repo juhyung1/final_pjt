@@ -3,12 +3,18 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BasePasswordInput from '@/components/common/BasePasswordInput.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { useLoginForm } from '@/features/account/composables/useLoginForm'
+import { authLocation } from '@/utils/lockedPage'
 
 // S-01 로그인: 첫 화면과 같은 바탕에 가운데 카드(meta.layout 'auth', 상단 메뉴 없음). 예전의 왼쪽 브랜드 면은 쓰지 않는다. 실패하면 비밀번호 칸이 빨갛게 되고 그 아래에 문구가 붙는다(S-01 · 로그인 실패).
 // 제출·이동 규칙은 useLoginForm 이 맡고 이 파일은 화면을 조립한다.
 const { form, submitting, formError, fieldErrors, useMock, justRegistered, onBlur, submit } =
   useLoginForm()
+// 가입 화면으로 갈 때도 돌아올 곳(?redirect=)을 이어 준다. 같은 사이트 경로만 통과한다(authLocation).
+const route = useRoute()
+const signupTo = computed(() => authLocation('signup', route.query.redirect))
 </script>
 
 <template>
@@ -48,7 +54,7 @@ const { form, submitting, formError, fieldErrors, useMock, justRegistered, onBlu
       >
       <p class="flex gap-1.5 text-sm text-text-muted">
         계정이 없나요?
-        <RouterLink class="font-bold text-primary-600" to="/signup">회원가입</RouterLink>
+        <RouterLink class="font-bold text-primary-600" :to="signupTo">회원가입</RouterLink>
       </p>
       <div>
         <BaseButton to="/welcome" variant="plain">‹ 처음 화면으로</BaseButton>

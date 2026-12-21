@@ -29,6 +29,34 @@ test('authLocation: 다른 사이트·/login 경로는 redirect 를 붙이지 �
   assert.deepEqual(authLocation('login', ''), { path: '/login' })
 })
 
+test('authLocation: 로그인 <-> 가입 링크가 ?redirect 값(문자열·배열)을 검증해 이어 준다', () => {
+  assert.deepEqual(authLocation('signup', '/experiences/new'), {
+    path: '/signup',
+    query: { redirect: '/experiences/new' },
+  })
+  assert.deepEqual(authLocation('login', ['/me', '/x']), {
+    path: '/login',
+    query: { redirect: '/me' },
+  })
+  assert.deepEqual(authLocation('signup', undefined), { path: '/signup' })
+  assert.deepEqual(authLocation('signup', '//evil.com'), { path: '/signup' })
+})
+
+test('로그인·가입 화면의 서로 가는 링크가 authLocation 으로 redirect 를 이어 준다', async () => {
+  const { readFileSync } = await import('node:fs')
+  const login = readFileSync(new URL('../src/views/auth/LoginView.vue', import.meta.url), 'utf8')
+  const signup = readFileSync(
+    new URL('../src/features/account/components/SignupAccountForm.vue', import.meta.url),
+    'utf8',
+  )
+  assert.match(login, /authLocation\('signup', route\.query\.redirect\)/)
+  assert.match(login, /:to="signupTo"/)
+  assert.doesNotMatch(login, /to="\/signup"/)
+  assert.match(signup, /authLocation\('login', route\.query\.redirect\)/)
+  assert.match(signup, /:to="loginTo"/)
+  assert.doesNotMatch(signup, /to="\/login"/)
+})
+
 test('lockedPageInfo: 이름별 문구, 모르는 이름은 공통 문구', () => {
   assert.equal(lockedPageInfo('ExperienceList').title, '내 경험')
   assert.equal(lockedPageInfo('Nope').title, '회원 전용 화면')
@@ -49,13 +77,26 @@ test('로그인 전용(12/21): 가드가 공개가 아닌 화면을 로그인으
 test('공개 화면(meta.public)은 첫 화면·로그인·가입·약관·공유 링크·권한 없음·404 뿐이다', async () => {
   const { readFileSync } = await import('node:fs')
   const router = readFileSync(new URL('../src/router/index.ts', import.meta.url), 'utf8')
-  const publicNames = [...router.matchAll(/name: '(\w+)',[^}]*?meta: \{[^}]*public: true/gs)].map((m) => m[1])
-  assert.deepEqual(publicNames.sort(), ['Forbidden', 'Landing', 'Login', 'NotFound', 'SharedResult', 'Signup'])
+  const publicNames = [...router.matchAll(/name: '(\w+)',[^}]*?meta: \{[^}]*public: true/gs)].map(
+    (m) => m[1],
+  )
+  assert.deepEqual(publicNames.sort(), [
+    'Forbidden',
+    'Landing',
+    'Login',
+    'NotFound',
+    'SharedResult',
+    'Signup',
+  ])
   // 하단 안내 글(약관 등)은 목록에서 만들어서 따로 확인한다
   assert.match(router, /meta: \{ footerPage: page\.key, public: true \}/)
   // 다른 라우트 파일에는 공개 화면이 없다
   for (const f of ['communityRoutes', 'coverLetterRoutes', 'scheduleRoutes', 'githubRoutes']) {
-    assert.doesNotMatch(readFileSync(new URL(`../src/router/${f}.ts`, import.meta.url), 'utf8'), /public: true/, f)
+    assert.doesNotMatch(
+      readFileSync(new URL(`../src/router/${f}.ts`, import.meta.url), 'utf8'),
+      /public: true/,
+      f,
+    )
   }
 })
 

@@ -2,6 +2,9 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BasePasswordInput from '@/components/common/BasePasswordInput.vue'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { authLocation } from '@/utils/lockedPage'
 import { cn } from '@/utils/cn'
 import type { SignupForm } from '@/types/user'
 import PasswordRuleList from './PasswordRuleList.vue'
@@ -17,6 +20,9 @@ interface Props {
 }
 
 defineProps<Props>()
+// 로그인 화면으로 갈 때도 돌아올 곳(?redirect=)을 이어 준다. 같은 사이트 경로만 통과한다(authLocation).
+const route = useRoute()
+const loginTo = computed(() => authLocation('login', route.query.redirect))
 const form = defineModel<SignupForm>({ required: true })
 defineEmits<{
   (e: 'check'): void
@@ -100,7 +106,7 @@ defineEmits<{
     >
     <p class="text-center text-sm text-ink-soft">
       이미 계정이 있어요
-      <RouterLink class="ml-1 font-semibold text-primary-600" to="/login">로그인</RouterLink>
+      <RouterLink class="ml-1 font-semibold text-primary-600" :to="loginTo">로그인</RouterLink>
     </p>
   </form>
 </template>
