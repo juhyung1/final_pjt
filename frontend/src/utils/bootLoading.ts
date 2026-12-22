@@ -33,6 +33,31 @@ export function bootMinMs(override: string | undefined, isReducedMotion: boolean
   return override && Number.isFinite(value) && value >= 0 ? value : BOOT_MIN_MS
 }
 
+/**
+ * 덮개 아래를 Tab·Enter 로 조작하지 못하게 막는다. 덮개는 마우스만 막아 주기 때문이다.
+ * 창·둘러보기는 #app 밖(body)에 붙으므로 body 의 자식을 모두 본다. 뒤늦게 붙는 것도 있어 hold 를 거듭 부른다.
+ * 막으면서 잃은 초점(열릴 때 초점을 받는 창)은 release 에서 돌려준다.
+ */
+function blockBehind(cover: HTMLElement) {
+  const blocked = new Set<HTMLElement>()
+  let focused: HTMLElement | null = null
+  return {
+    hold() {
+      for (const el of document.body.children) {
+        if (!(el instanceof HTMLElement) || el === cover || el.inert) continue
+        const active = document.activeElement
+        if (active instanceof HTMLElement && el.contains(active)) focused = active
+        el.inert = true
+        blocked.add(el)
+      }
+    },
+    release() {
+      for (const el of blocked) el.inert = false
+      if (focused?.isConnected) focused.focus({ preventScroll: true })
+    },
+  }
+}
+
 /** 앱을 붙이기 전에 부른다. 돌려준 함수를 앱이 붙은 뒤에 부르면, 조건이 맞을 때 덮개를 걷는다. */
 export function startBootLoading(pendingCount: () => number): () => void {
   const cover = document.getElementById('boot-loading')
@@ -40,6 +65,8 @@ export function startBootLoading(pendingCount: () => number): () => void {
 
   const root = document.documentElement
   root.classList.add(BOOTING_CLASS)
+  const behind = blockBehind(cover)
+  behind.hold()
   const minMs = bootMinMs(
     import.meta.env.VITE_BOOT_MIN_MS,
     window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -49,6 +76,7 @@ export function startBootLoading(pendingCount: () => number): () => void {
   return () => {
     let quietSince = performance.now()
     const timer = setInterval(() => {
+      behind.hold()
       const now = performance.now()
       if (pendingCount() > 0) quietSince = now
       const state = {
@@ -60,6 +88,7 @@ export function startBootLoading(pendingCount: () => number): () => void {
       if (!canReveal(state)) return
       clearInterval(timer)
       root.classList.remove(BOOTING_CLASS)
+      behind.release()
       cover.classList.add('is-leaving')
       setTimeout(() => cover.remove(), LEAVE_MS)
     }, POLL_MS)
