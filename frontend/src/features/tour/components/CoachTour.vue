@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useScrollHide } from '@/composables/useScrollHide'
 import { cn } from '@/utils/cn'
+import { isEscape } from '@/utils/keyboard'
 import { computeTooltipPosition, stepLabel, tooltipWidth, type Rect } from '../tourLogic'
 import { findVisible, useCoachTour } from '../composables/useCoachTour'
 
@@ -77,6 +78,21 @@ function schedule() {
   frame = requestAnimationFrame(measure)
 }
 
+/** 창 크기가 바뀌면 전체 메뉴의 보이는 높이도 바뀌어 대상이 밖으로 나갈 수 있다. 다시 올린 뒤 잰다. */
+function onResize() {
+  cancelAnimationFrame(frame)
+  frame = requestAnimationFrame(() => {
+    const el = target()
+    if (el) revealInMenu(el)
+    measure()
+  })
+}
+
+/** 펼쳐 둔 전체 메뉴로 포커스가 옮겨 가도 Esc 로 끝낸다(직접 연 메뉴와 같게). 말풍선 안의 Esc 는 onKeydown 이 먼저 처리한다. */
+function onDocumentKeydown(event: KeyboardEvent) {
+  if (inMenu.value && isEscape(event) && !event.defaultPrevented) skip()
+}
+
 async function show() {
   await nextTick() // 좁은 화면이면 전체 메뉴가 그려진 뒤에 잰다
   const el = target()
@@ -93,7 +109,8 @@ async function show() {
 async function begin() {
   returnFocus ??= document.activeElement instanceof HTMLElement ? document.activeElement : null
   window.addEventListener('scroll', schedule, true)
-  window.addEventListener('resize', schedule)
+  window.addEventListener('resize', onResize)
+  document.addEventListener('keydown', onDocumentKeydown)
   resizeObserver?.observe(document.body)
   await show()
 }
@@ -114,7 +131,8 @@ onMounted(() => {
 
 async function stop() {
   window.removeEventListener('scroll', schedule, true)
-  window.removeEventListener('resize', schedule)
+  window.removeEventListener('resize', onResize)
+  document.removeEventListener('keydown', onDocumentKeydown)
   resizeObserver?.disconnect()
   cancelAnimationFrame(frame)
   spot.value = null

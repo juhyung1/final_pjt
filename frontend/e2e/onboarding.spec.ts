@@ -100,6 +100,23 @@ test('도중에 창 폭이 바뀌어도 같은 단계의 메뉴를 계속 짚는
   await expectClosedAtTop(page)
 })
 
+test('창 높이만 낮아져도 짚던 메뉴를 다시 보이는 곳으로 올린다', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await expectStep(page, 0)
+  for (let i = 1; i < MENUS.length; i++) await button(page, '다음').click()
+  await expectStep(page, MENUS.length - 1)
+  await page.setViewportSize({ width: 768, height: 360 })
+  await expectStep(page, MENUS.length - 1)
+})
+
+test('포커스가 펼쳐진 메뉴 안에 있어도 Esc 로 안내를 끝낸다', async ({ page }) => {
+  test.skip(!isNarrow(page), '전체 메뉴는 1100px 미만에만 있다')
+  await expectStep(page, 0)
+  await mobileMenu(page).getByRole('link').first().focus()
+  await page.keyboard.press('Escape')
+  await expectClosedAtTop(page)
+})
+
 test('펼쳐진 메뉴를 닫기 버튼으로 닫으면 안내도 끝난다', async ({ page }) => {
   test.skip(!isNarrow(page), '햄버거 버튼은 1100px 미만에만 있다')
   await expectStep(page, 0)
