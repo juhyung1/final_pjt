@@ -18,7 +18,7 @@
 | ⑤ 실험·회고 | experiment_proposal, experiment, retrospective | 임주형 |
 | ⑥ 공고 | job_posting, posting_requirement, scrap, live_scrap(12/22) | 이인지(등록·스크랩), 임주형(검색·추출·실시간 관심 공고) |
 | ⑦ 커뮤니티·챌린지 | follow, post, comment, challenge, participation, certification, team, team_member, team_share, peer_feedback, share_link, oauth_account, evidence_link | 이인지(커뮤니티·팀·공유·GitHub 테이블), 임주형(챌린지), 유예린(팀·공유·GitHub API·화면) |
-| ⑧ 지원·일정 (12/05) | application, user_schedule | 유예린(테이블·API·화면), 이인지(탈퇴 삭제·마감 D-1 알림) |
+| ⑧ 지원·일정 (12/05) | application, live_application(12/22), user_schedule | 유예린(테이블·API·화면), 이인지(탈퇴 삭제·마감 D-1 알림) |
 
 ## 공통 규칙
 
@@ -606,12 +606,13 @@ JL15 share_link, JL16 oauth_account·evidence_link 3개(12/05, WD-01). 설계: [
 
 ## ⑧ 지원·일정 (12/05)
 
-JL19 지원 상태 관리와 JL20 내 일정용 테이블 2개다. 12/04 이인지 제안·유예린 결정으로 추가한 새 기능이고, 12/05에 `schema.sql`과 운영 DB용 `backend/migrations/2026-12-05-application-user-schedule.sql`로 만들었다(WD-03). 변경 기록은 [지원·일정 테이블](ares-0410/changes/2026-12-05-application-user-schedule-테이블.md).
+JL19 지원 상태 관리와 JL20 내 일정용 테이블 2개로 시작했고, 12/22에 실시간 공고용 live_application을 더했다. 12/04 이인지 제안·유예린 결정으로 추가한 새 기능이고, 12/05에 `schema.sql`과 운영 DB용 `backend/migrations/2026-12-05-application-user-schedule.sql`로 만들었다(WD-03). 변경 기록은 [지원·일정 테이블](ares-0410/changes/2026-12-05-application-user-schedule-테이블.md).
 
 ```mermaid
 erDiagram
   users ||--o{ application : "내 지원 상태"
   job_posting ||--o{ application : "지원 대상 공고"
+  users ||--o{ live_application : "실시간 공고 지원 상태 (12/22)"
   users ||--o{ user_schedule : "내 일정"
   job_posting |o--o{ user_schedule : "연결한 공고 (선택)"
   application {
@@ -624,11 +625,25 @@ erDiagram
     datetime created_at
     datetime updated_at
   }
+  live_application {
+    bigint id PK
+    bigint user_id FK "UK (user_id, live_posting_id)"
+    bigint live_posting_id "공공데이터 공고 번호(FK 없음)"
+    varchar title "처음 남길 때의 복사"
+    varchar company "처음 남길 때의 복사"
+    date expires_at "NULL 허용"
+    mediumtext snapshot "상세 전체(JSON)"
+    varchar status "application과 같음"
+    varchar memo "500자, NULL 허용"
+    datetime applied_at "NULL 허용"
+    datetime created_at
+    datetime updated_at
+  }
   user_schedule {
     bigint id PK
     bigint user_id FK
     bigint posting_id FK "NULL 허용"
-    bigint live_posting_id "실시간 공고를 저장해 만든 일정만, NULL 허용 (12/22)"
+    bigint live_posting_id "실시간 공고에 연결한 일정만, NULL 허용 (12/22)"
     varchar type "DEADLINE·INTERVIEW·ETC, 서버 검사"
     varchar title "100자"
     date schedule_date "NOT NULL"
@@ -640,9 +655,10 @@ erDiagram
 ```
 
 - application은 (user_id, posting_id)가 유일해서 한 사람이 한 공고에 지원 상태 1건만 가진다(`PUT`으로 만들고 바꾼다). status는 DB CHECK 없이 서버가 검사한다. applied_at은 사용자가 보낸 지원일(날짜)만 저장한다. 서버가 대신 채우지 않고, PLANNED에는 지원일을 둘 수 없다.
+- live_application(12/22)은 (user_id, live_posting_id)가 유일하고 상태·메모·지원일 규칙이 application과 같다. 실시간 공고는 job_posting에 없고 마감되면 공공데이터 목록에서 빠져서, 서버가 처음 남길 때의 내용을 복사해 둔다. 마이그레이션은 `backend/migrations/2026-12-22-z-live-application.sql`(표 추가만)이다.
 - user_schedule은 INDEX(user_id, schedule_date)로 내 일정을 날짜 범위로 빠르게 읽고, INDEX(schedule_date)로 날짜별 알림 대상을 찾는다. type은 DB CHECK 없이 서버가 검사한다. posting_id는 일정에 공고를 연결할 때만 채운다.
 - 공고 FK(application.posting_id, user_schedule.posting_id)는 scrap과 같이 ON DELETE 없이 둔다. 지원 상태나 일정이 연결된 공고는 지울 수 없고, 운영자 공고 삭제(`AdminPostingService.delete`)가 그 FK 오류를 409 `POSTING_IN_USE`로 바꿔 답한다(테스트로 확인). 일정을 남기고 posting_id만 NULL로 바꾸는 방식은 쓰지 않았다(비교는 변경 기록).
-- 탈퇴하면 `WithdrawalService`가 내 application·user_schedule 행을 지운다(12/05 구현). 마감 D-1 알림(같은 알림을 두 번 보내지 않는 dedupe 포함)은 이인지 담당이고 아직 없다. 이 문서는 알림 테이블을 정의하지 않는다.
+- 탈퇴하면 `WithdrawalService`가 내 application·user_schedule 행을 지운다(12/05 구현). live_application 행도 지운다(12/22). 마감 D-1 알림(같은 알림을 두 번 보내지 않는 dedupe 포함)은 이인지 담당이고 아직 없다. 이 문서는 알림 테이블을 정의하지 않는다.
 
 ---
 
@@ -674,6 +690,7 @@ erDiagram
 | notification | dedupe_key 유일(NULL 허용), (user_id, created_at)·(user_id, read_at) 인덱스 | 스케줄러 알림 중복 방지, 내 알림 목록·안 읽은 수를 빠르게 (12/04) |
 | skill_tag_suggestion | (ai_job_id, competency_id) 유일, experience_id 인덱스 | 한 작업이 같은 역량을 두 번 추천하지 않게, 경험의 추천을 빠르게 (12/07) |
 | application | (user_id, posting_id) 유일 | 한 공고에 지원 상태 1건 (12/05) |
+| live_application | (user_id, live_posting_id) 유일 | 한 실시간 공고에 지원 상태 1건 (12/22) |
 | user_schedule | (user_id, schedule_date) 인덱스, schedule_date 인덱스 | 내 일정 범위 조회와 날짜별 알림 대상 조회 (12/05) |
 
 ## 명세서 16.1과 달라진 점 (12/01 승인)

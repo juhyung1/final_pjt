@@ -66,11 +66,12 @@ public class ApplicationController {
 		return ResponseEntity.noContent().build();
 	}
 
-	@Operation(summary = "내 지원 현황", description = "수정이 최근인 순서. status 를 주면 그 상태만. page 기본 0, size 기본 20(1~50), 범위 밖 400 INVALID_PAGE, 모르는 status 400 INVALID_STATUS.")
+	@Operation(summary = "내 지원 현황", description = "수정이 최근인 순서. includeLive=true 면 실시간 공공기관 공고의 지원 상태도 함께 준다(postingId 는 null, livePostingId 가 있다). status 를 주면 그 상태만. page 기본 0, size 기본 20(1~50), 범위 밖 400 INVALID_PAGE, 모르는 status 400 INVALID_STATUS.")
 	@GetMapping("/api/applications")
 	public PageResponse<ApplicationItem> list(Authentication auth, @RequestParam(required = false) String status,
-			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-		return service.list(currentUser.requireId(auth), status, page, size);
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
+			@RequestParam(defaultValue = "false") boolean includeLive) {
+		return service.list(currentUser.requireId(auth), status, page, size, includeLive);
 	}
 
 }
