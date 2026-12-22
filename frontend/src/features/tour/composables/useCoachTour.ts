@@ -1,10 +1,12 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useAuthStore } from '@/stores/auth'
 import {
   availableSteps,
   decideAutoStart,
   hasSeenTour,
+  isMenuSelector,
   isOnboardingSeen,
   markTourSeen,
   nextPresentIndex,
@@ -13,6 +15,7 @@ import {
   TOUR_REPLAY_VALUE,
   type TourStep,
 } from '../tourLogic'
+import { tourMenu } from '../tourMenu'
 import { stepsForPage } from '../tourSteps'
 
 function getStorage(): Storage | null {
@@ -26,12 +29,22 @@ function getStorage(): Storage | null {
 const RETRY_MS = 300
 const MAX_TRIES = 10 // 화면 데이터가 늦게 오면 요소가 늦게 생긴다. 3초까지 기다린다.
 
-/** 요소는 보이는 것만 센다(display:none·크기 0 은 건너뛴다). */
+// AppHeader 의 min-[1100px] 과 같은 폭. 그보다 좁으면 메뉴가 전체 메뉴(햄버거) 안에 있다.
+const WIDE_NAV_QUERY = '(min-width: 1100px)'
+const MENU_BUTTON = '[data-tour="gnb-toggle"]'
+
+/** 선택자에 맞는 것 중 보이는 첫 요소(display:none·크기 0 은 건너뛴다). 같은 메뉴가 상단바와 전체 메뉴에 둘 다 있다. */
+export function findVisible(selector: string): HTMLElement | null {
+  const found = Array.from(document.querySelectorAll<HTMLElement>(selector)).find((el) => {
+    const rect = el.getBoundingClientRect()
+    return rect.width > 0 && rect.height > 0
+  })
+  return found ?? null
+}
+
+/** 지금 보여 줄 수 있는 대상인지. 좁은 화면의 메뉴 항목은 메뉴 버튼이 있으면 펼쳐서 보여 줄 수 있다. */
 function isPresent(selector: string): boolean {
-  const el = document.querySelector<HTMLElement>(selector)
-  if (!el) return false
-  const rect = el.getBoundingClientRect()
-  return rect.width > 0 && rect.height > 0
+  return !!findVisible(selector) || (isMenuSelector(selector) && !!findVisible(MENU_BUTTON))
 }
 
 /**
@@ -56,6 +69,15 @@ export function useCoachTour() {
   const total = computed(() => steps.value.length)
   const isFirst = computed(() => index.value === 0)
   const isLast = computed(() => index.value >= steps.value.length - 1)
+  const isWideNav = useMediaQuery(WIDE_NAV_QUERY)
+  /** 지금 단계를 보여 주려면 전체 메뉴를 펼쳐야 하는지. 창 폭이 바뀌면 따라 바뀐다. */
+  const inMenu = computed(
+    () =>
+      active.value && !isWideNav.value && !!current.value && isMenuSelector(current.value.selector),
+  )
+
+  // 대상이 모두 고정 상단바(와 그 아래 전체 메뉴)라 화면을 내릴 일이 없다. 열 때와 끝낼 때 홈 맨 위에 둔다.
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'instant' })
 
   function clearTimer() {
     if (timer !== undefined) window.clearTimeout(timer)
@@ -73,6 +95,7 @@ export function useCoachTour() {
     }
     active.value = false
     clearTimer()
+    scrollToTop()
     void auth.markOnboardingSeen()
   }
 
@@ -82,6 +105,7 @@ export function useCoachTour() {
     steps.value = found
     index.value = 0
     active.value = true
+    scrollToTop()
     return true
   }
 
@@ -146,10 +170,17 @@ export function useCoachTour() {
     },
     { immediate: true },
   )
-  onBeforeUnmount(clearTimer)
+  watch(inMenu, (held) => (tourMenu.held = held), { immediate: true })
+  // 펼쳐 둔 메뉴를 닫기 버튼으로 닫으면 건너뛰기와 같다.
+  watch(() => tourMenu.dismissed, finish)
+  onBeforeUnmount(() => {
+    clearTimer()
+    tourMenu.held = false
+  })
 
   return {
     active,
+    inMenu,
     hasTour,
     current,
     index,
