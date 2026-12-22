@@ -29,7 +29,7 @@ const { roles, experiment = null, periodEnd = '', nickname = '' } = defineProps<
 
 const AXES = [
   { key: 'experienceScore', label: '해 본 정도', hint: '핵심 역량 기준' },
-  { key: 'preferenceScore', label: '다시 하고 싶은 정도', hint: '체크인 기준' },
+  { key: 'preferenceScore', label: '다시 하고 싶은 정도', hint: '체크아웃 기준' },
 ] as const
 
 const title = computed(() => (nickname ? `${nickname}님의 직무 희망` : '직무 희망 카드'))

@@ -15,7 +15,7 @@ import { useCertifyCandidates } from './useCertifyCandidates'
 import { useChallengeRecord } from './useChallengeRecord'
 
 /**
- * S-27 챌린지 상세의 상태. 참여·취소, 달성도, 기록 현황, 체크인·실험 인증과 인증 내역을 한 화면에서 한다.
+ * S-27 챌린지 상세의 상태. 참여·취소, 달성도, 기록 현황, 체크아웃·실험 인증과 인증 내역을 한 화면에서 한다.
  * 인증·인증 취소는 서버가 "진행 중(period=ONGOING)이고 참여 중"일 때만 받는다. 화면도 서버가 준 period 로
  * 같은 기준을 써서 비활성으로 보여 준다(브라우저 날짜와 비교하지 않는다).
  */
@@ -45,7 +45,7 @@ export function useChallengeDetail() {
   // 인증 영역이 잠긴 이유. 참여 전 → 시작 전 → 끝남 순으로 안내한다.
   const lockedReason = computed(() => {
     if (canCertify.value || !challenge.value) return ''
-    if (!joined.value) return '참여하면 체크인·실험 중 하나를 골라 인증할 수 있어요.'
+    if (!joined.value) return '참여하면 체크아웃·실험 중 하나를 골라 인증할 수 있어요.'
     if (period.value === 'UPCOMING') return '챌린지가 시작되면 인증할 수 있어요.'
     return '끝난 챌린지라 더 이상 인증하거나 인증을 취소할 수 없어요.'
   })
@@ -179,7 +179,7 @@ export function useChallengeDetail() {
     })
   }
 
-  // 체크인은 인증 내역에 경험 기록 id 가 없어서, 누르면 체크인을 읽어 그 경험 기록(S-08)으로 보낸다.
+  // 체크아웃은 인증 내역에 경험 기록 id 가 없어서, 누르면 체크아웃을 읽어 그 경험 기록(S-08)으로 보낸다.
   function openCheckin(cert: Certification) {
     return run('open', async () => {
       // 응답이 오기 전에 사용자가 다른 화면으로 갔으면 끌고 오지 않는다.

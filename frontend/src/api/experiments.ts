@@ -100,10 +100,10 @@ function cleanParams(params: ExperimentListParams = {}): Record<string, unknown>
   )
 }
 
-// 제안 근거 종류. 백엔드가 AI 작업 입력에서 채운다(모델이 쓴 글이 아니다): 경험(EXP-)·체크인(CHK-)·공고 요구 문장(REQ-).
+// 제안 근거 종류. 백엔드가 AI 작업 입력에서 채운다(모델이 쓴 글이 아니다): 경험(EXP-)·체크아웃(CHK-)·공고 요구 문장(REQ-).
 export const PROPOSAL_EVIDENCE_TYPES: Record<ProposalEvidenceType, string> = {
   EXPERIENCE: '경험',
-  CHECKIN: '체크인',
+  CHECKIN: '체크아웃',
   POSTING: '공고 문장',
 }
 
@@ -115,7 +115,7 @@ export const proposalEvidenceLabel = (type: string): string =>
   isEvidenceType(type) ? PROPOSAL_EVIDENCE_TYPES[type] : ''
 
 // 제안 근거 한 건(백엔드 ExperimentPrompt): { id: "EXP-3", sourceType, sourceId, title, experienceId | postingId }.
-// sourceId 는 종류마다 다른 번호다(경험 id · 체크인 id · 공고 요구 id). 링크는 경험·체크인이면 experienceId(S-08),
+// sourceId 는 종류마다 다른 번호다(경험 id · 체크아웃 id · 공고 요구 id). 링크는 경험·체크아웃이면 experienceId(S-08),
 // 공고 문장이면 postingId(S-20)로 건다. 2026-12-03 전에 받은 제안에는 이 값이 없어 경험만 sourceId 로 잇는다.
 function normalizeEvidence(item: RawProposalEvidence, index: number): ProposalEvidence {
   const sourceType = item.sourceType ?? 'EXPERIENCE'
@@ -267,7 +267,7 @@ export async function changeExperimentStatus(
 
 /**
  * POST /experiments/{id}/after-snapshot — 회고 후 분석을 지금 기록으로 다시 만든다(완료된 실험만, 본문 없음).
- * 회고를 저장할 때 한 번 만든 뒤에는 경험·체크인을 더해도 비교 숫자가 바뀌지 않아서, 기록을 더한 뒤에 불러야 새 기록이 들어간다.
+ * 회고를 저장할 때 한 번 만든 뒤에는 경험·체크아웃을 더해도 비교 숫자가 바뀌지 않아서, 기록을 더한 뒤에 불러야 새 기록이 들어간다.
  * 200 이면 실험(ExperimentResponse)을 돌려주고 afterSnapshotId 가 새 분석 id 다. 오늘 만든 최신 분석이면 같은 id 를 그대로 준다(여러 번 불러도 안전).
  * 완료가 아니면 409 EXPERIMENT_NOT_COMPLETED, 없거나 남의 실험이면 404 EXPERIMENT_NOT_FOUND. 이전 분석(beforeSnapshotId)과 회고는 그대로다.
  * 다시 만든 뒤에는 GET /analyses/compare?before={beforeSnapshotId}&after={afterSnapshotId} 로 비교를 새로 읽는다.
@@ -379,13 +379,13 @@ export async function saveRetrospective(
   return normalizeExperiment(data)
 }
 
-// AI 근거 ID 문자열("EXP-12")을 종류와 번호로 나눈다. 백엔드 RetroPrompt 가 만든다: RETRO-회고id · EXP-경험id · CHK-체크인id.
+// AI 근거 ID 문자열("EXP-12")을 종류와 번호로 나눈다. 백엔드 RetroPrompt 가 만든다: RETRO-회고id · EXP-경험id · CHK-체크아웃id.
 const EVIDENCE_ID_PATTERN = /^([A-Z]+)-(\d+)$/
 
 /**
  * 회고 코칭 결과(ai-jobs 의 result, feature=RETRO)를 화면 모양으로 바꾼다.
  * 백엔드 RetroValidator 가 { experimentId, analysisId, summary, claims: [{ text, evidenceIds }], nextActions: [문자열], promptVersion } 으로 돌려준다.
- * claims 는 1~5개이고 모두 근거가 1개 이상이다. 경험(EXP)은 S-08 로, 회고(RETRO)는 S-14 로 이어 주고 체크인(CHK)은 이름만 보여 준다.
+ * claims 는 1~5개이고 모두 근거가 1개 이상이다. 경험(EXP)은 S-08 로, 회고(RETRO)는 S-14 로 이어 주고 체크아웃(CHK)은 이름만 보여 준다.
  */
 export function normalizeCoaching(
   result: RawCoaching | null | undefined,

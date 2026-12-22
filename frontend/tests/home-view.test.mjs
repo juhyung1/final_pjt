@@ -12,7 +12,7 @@ test('홈 시각 글자', () => {
   assert.equal(timeLabel(''), '')
 })
 
-test('이번 주는 일요일부터 7일이고 체크인한 날과 오늘이 표시된다', () => {
+test('이번 주는 일요일부터 7일이고 체크아웃한 날과 오늘이 표시된다', () => {
   const week = weekDays('2026-12-14', ['2026-12-13', '2026-12-14', '2026-12-01'])
   assert.deepEqual(
     week.map((d) => d.label),
@@ -145,18 +145,61 @@ test('홈 mock 은 저장 공고에 지원 상태·메모를 붙이고 없으면
   assert.match(mock, /savedPostings: saved\.map\(/)
 })
 
-test('체크인 안내 문구는 "아직 없어요"로 단정하지 않고, 주간 막대는 체크인을 남긴 날 기준임을 알린다', () => {
+test('체크아웃 안내는 어느 기록인지 날짜와 제목을 함께 보여 주고, 옛 서버 응답이면 설명 없이 둔다', () => {
+  const withTarget = normalizeHome({
+    notices: [
+      {
+        code: 'NEED_CHECKIN',
+        experienceId: 8,
+        experienceTitle: '주문 테이블 설계',
+        experienceDate: '2026-12-20',
+      },
+    ],
+  })
+  assert.equal(withTarget.notices[0].detail, '12/20 · 주문 테이블 설계')
+  assert.deepEqual(withTarget.notices[0].to, {
+    name: 'ExperienceDetail',
+    params: { id: '8' },
+    query: { checkin: 'new' },
+  })
+  for (const extra of [{}, { experienceTitle: null, experienceDate: null }]) {
+    const old = normalizeHome({ notices: [{ code: 'NEED_CHECKIN', experienceId: 8, ...extra }] })
+    assert.equal(old.notices[0].detail, '')
+  }
+  const band = readFileSync(
+    new URL('../src/features/home/components/HomeNoticeBand.vue', import.meta.url),
+    'utf8',
+  )
+  assert.match(band, /'NEED_CHECKIN' \? 'block truncate'/)
+  const mock = readFileSync(new URL('../src/api/mock/home.js', import.meta.url), 'utf8')
+  assert.match(mock, /experienceTitle: needCheckin\.title/)
+  assert.match(mock, /experienceDate: needCheckin\.doneDate/)
+})
+
+test('홈 카드의 버튼은 경험 기록 작성 화면으로 간다', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const card = read('../src/features/home/components/HomeCheckinCard.vue')
+  assert.match(card, />오늘의 경험 기록</)
+  assert.match(card, />한 일과 느낌을 남기면 직무 분석에 반영돼요</)
+  assert.match(card, /<BaseButton variant="inverse" :to="recordTo">경험 기록하기 →<\/BaseButton>/)
+  assert.equal(card.split('경험 기록하기').length - 1, 1)
+  const view = read('../src/views/record/HomeView.vue')
+  assert.match(view, /:record-to="\{ name: 'ExperienceNew' \}"/)
+  assert.doesNotMatch(view, /checkinTo|checkin: 'new'/)
+})
+
+test('체크아웃 안내 문구는 "아직 없어요"로 단정하지 않고, 주간 막대는 기록을 남긴 날 기준임을 알린다', () => {
   const home = normalizeHome({ notices: [{ code: 'NEED_CHECKIN', experienceId: 8 }] })
-  assert.match(home.notices[0].text, /체크인이 없는 경험이 있어요/)
-  assert.doesNotMatch(home.notices[0].text, /체크인이 아직 없어요/)
+  assert.match(home.notices[0].text, /체크아웃이 없는 경험이 있어요/)
+  assert.doesNotMatch(home.notices[0].text, /체크아웃이 아직 없어요/)
   const card = readFileSync(
     new URL('../src/features/home/components/HomeCheckinCard.vue', import.meta.url),
     'utf8',
   )
-  assert.match(card, /체크인을 남긴 날 기준으로 표시돼요/)
+  assert.match(card, /기록을 남긴 날 기준으로 표시돼요/)
 })
 
-test('홈 주간 막대와 챌린지 후보는 체크인을 남긴 날(createdDate)로 세고 남긴 순서로 받아 온다', () => {
+test('홈 주간 막대와 챌린지 후보는 체크아웃을 남긴 날(createdDate)로 세고 남긴 순서로 받아 온다', () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
   const extras = read('../src/features/home/composables/useHomeExtras.ts')
   assert.match(extras, /sort: 'createdAt'/)

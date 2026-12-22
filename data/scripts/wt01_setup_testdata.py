@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """WT-01 최종 기능 테스트(12/15) 데이터 준비 스크립트.
 
-테스트 회원 5명과 이 회원들이 가져야 할 데이터(경험·체크인·실험·챌린지 참여와 인증·팔로우·관심 공고·지원 상태·일정)를
+테스트 회원 5명과 이 회원들이 가져야 할 데이터(경험·체크아웃·실험·챌린지 참여와 인증·팔로우·관심 공고·지원 상태·일정)를
 실행 중인 백엔드의 공개 API로 한 번에 만든다. DB를 새로 만들어도 같은 상태로 다시 만들 수 있게 하려는 것이다.
 API로 만들 수 없는 두 가지(운영자 역할, 끝난 챌린지의 기간)만 SQL로 한다(아래 SQL_REASONS).
 
@@ -292,7 +292,7 @@ class Setup:
             eids.append(r["id"])
             self.count("경험")
         print(f"  경험 {len(eids)}건")
-        # 체크인: 같은 날 2건(경과 3일) 포함 과거 8건 + 미래 1건(오늘+2). 챌린지 인증 개수 계산에 쓰므로 순서를 바꾸지 말 것.
+        # 체크아웃: 같은 날 2건(경과 3일) 포함 과거 8건 + 미래 1건(오늘+2). 챌린지 인증 개수 계산에 쓰므로 순서를 바꾸지 말 것.
         past = [1, 2, 3, 3, 5, 7, 9, 11]
         reasons = ["VOLUNTEER", "ASSIGNED", "REQUIRED", "OTHER"]
         self.checkins = []
@@ -301,13 +301,13 @@ class Setup:
                        "reason": reasons[i % 4], "retryIntent": 3 + i % 3, "immersion": 2 + i % 4,
                        "difficulty": "보통", "doneDate": d(-off)})
             self.checkins.append(r["id"])
-            self.count("체크인")
+            self.count("체크아웃")
         r = c.call("POST", "/api/checkins", {"experienceId": eids[0], "jobRoleId": 1, "reason": "VOLUNTEER",
                    "retryIntent": 4, "immersion": 4, "difficulty": "쉬움", "doneDate": d(2)})
-        self.count("체크인")
+        self.count("체크아웃")
         self.future_checkin = r["id"]
-        print(f"  체크인 {len(past)}건(같은 날 2건 포함) + 미래 1건(+2일)")
-        # 분석 1건(경험·체크인 기간 전체). 4분면은 직무 2개 이상(백엔드·프론트엔드) 점수가 나오게 두 직무 역량을 태그했다.
+        print(f"  체크아웃 {len(past)}건(같은 날 2건 포함) + 미래 1건(+2일)")
+        # 분석 1건(경험·체크아웃 기간 전체). 4분면은 직무 2개 이상(백엔드·프론트엔드) 점수가 나오게 두 직무 역량을 태그했다.
         c.call("POST", "/api/analyses", {"periodStart": d(-13), "periodEnd": d(0)},
                headers={"Idempotency-Key": f"{self.p}-main-analysis"})
         self.count("분석(비AI)")
@@ -342,10 +342,10 @@ class Setup:
         self.count("경험", 2)
         o.call("POST", "/api/checkins", {"experienceId": e1, "jobRoleId": 1, "reason": "VOLUNTEER", "doneDate": d(-4)})
         o.call("POST", "/api/checkins", {"experienceId": e2, "jobRoleId": 1, "reason": "ASSIGNED", "doneDate": d(-1)})
-        self.count("체크인", 2)
+        self.count("체크아웃", 2)
         o.call("PUT", "/api/users/me/interest-roles", {"jobRoleIds": [1, 2]})
         self.count("관심 직무 설정 회원")
-        print("  다른 회원: 경험 2·체크인 2·관심 직무 2개")
+        print("  다른 회원: 경험 2·체크아웃 2·관심 직무 2개")
         self.login("empty")      # 기록 없는 회원: 로그인 확인만
         self.login("target")     # 멘토 부여 대상 일반 회원: 로그인 확인만
         print("  기록 없는 회원·멘토 부여 대상 회원: 기록 없음(의도)")
@@ -381,7 +381,7 @@ class Setup:
             self.count("챌린지 인증")
 
         for i in range(7):
-            cert("A", "CHECKIN", ck[i])          # 체크인 7건
+            cert("A", "CHECKIN", ck[i])          # 체크아웃 7건
         cert("A", "EXPERIMENT", self.experiments["done1"])   # + 실험 1건 = 8 (목표 6 초과)
         for i in range(6):
             cert("B", "CHECKIN", ck[i])          # 6 / 6
@@ -446,10 +446,10 @@ class Setup:
         if self.dry:
             return
         m = self.client("main")
-        want = {"경험": 7, "체크인": 9, "실험": 5}
+        want = {"경험": 7, "체크아웃": 9, "실험": 5}
         got = {
             "경험": m.call("GET", "/api/experiences?size=50")["totalElements"],
-            "체크인": m.call("GET", "/api/checkins?size=50")["totalElements"],
+            "체크아웃": m.call("GET", "/api/checkins?size=50")["totalElements"],
             "실험": m.call("GET", "/api/experiments?size=50")["totalElements"],
         }
         for k in want:
@@ -462,7 +462,7 @@ class Setup:
                 self.problems.append(f"챌린지 {key} 달성 {x and x['achieved']}(기대 {goal})")
         if m.call("GET", "/api/notifications/unread-count")["count"] != 0:
             self.problems.append("주계정 미읽음 알림이 0이 아니에요")
-        print("  검증: 주계정 경험 {경험}·체크인 {체크인}·실험 {실험}, 챌린지 달성 A {a}·B {b}·C {c}".format(
+        print("  검증: 주계정 경험 {경험}·체크아웃 {체크아웃}·실험 {실험}, 챌린지 달성 A {a}·B {b}·C {c}".format(
             a=cl[self.chal['A']]['achieved'], b=cl[self.chal['B']]['achieved'], c=cl[self.chal['C']]['achieved'], **got))
 
 
@@ -534,8 +534,8 @@ def main():
         ("사전 점검(서버·TUNE 공고·같은 접두사 계정 없음)", None),
         ("1. 회원 5명 가입(main·other·empty·target·admin)", s.register_all),
         ("2. 운영자 역할 부여(SQL)", s.promote_admin),
-        ("3. 주계정 경험 7·체크인 9·분석 1·실험 5", s.main_records),
-        ("4. 다른 회원 경험·체크인·관심 직무, 기록 없는 회원·멘토 부여 대상 확인", s.other_records),
+        ("3. 주계정 경험 7·체크아웃 9·분석 1·실험 5", s.main_records),
+        ("4. 다른 회원 경험·체크아웃·관심 직무, 기록 없는 회원·멘토 부여 대상 확인", s.other_records),
         ("5. 챌린지 6건 등록·참여·인증(끝난 챌린지는 종료일 SQL)", s.challenges),
         ("6. 팔로우·관심 공고·지원 상태·일정", s.social_and_postings),
         ("7. 알림 읽음 처리(미읽음 0)", s.notifications_baseline),

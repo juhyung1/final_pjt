@@ -143,33 +143,41 @@ test('다시 만든 분석도 분석 이력 mock 에 나온다', () => {
   assert.match(read('../src/api/mock/analyses.js'), /\.\.\.builtSnapshots\(\)\.map/)
 })
 
-test('체크인 모달은 직무 목록을 읽는 동안에도 미리 고른 직무를 비우지 않고, 읽기에 실패하면 보이지 않는 값을 비운다', () => {
-  const form = read('../src/features/experience/composables/useCheckinForm.ts')
-  assert.match(form, /rolesLoading\.value = true[\s\S]*?finally \{\s*rolesLoading\.value = false/)
-  // 실패 때 비우는 것은 새 체크인(수정 대상 없음)뿐이다
-  assert.match(form, /catch \{[\s\S]*?if \(!source\(\)\.checkin\) jobRoleId\.value = ''/)
-  const modal = read('../src/features/experience/components/CheckinModal.vue')
-  assert.match(modal, /v-if="rolesLoading && !roles\.length && jobRoleId !== ''" :value="jobRoleId"/)
+test('체크아웃 칸은 직무 목록을 읽는 동안에도 미리 고른 직무를 비우지 않고, 읽기에 실패하면 보이지 않는 값을 비운다', () => {
+  const options = read('../src/features/experience/composables/useJobRoleOptions.ts')
+  assert.match(options, /rolesLoading\.value = true[\s\S]*?finally \{\s*rolesLoading\.value = false/)
+  // 미리 고른 직무는 새 기록(실험에서 온 기록)에만 있고, 실패해서 목록에 안 보이면 비운다
+  const record = read('../src/features/experience/composables/useNewRecordCheckin.ts')
+  assert.match(record, /rolesError\.value === '' \|\| typeof id !== 'number'\) return false/)
+  assert.match(record, /if \(isHidden\) values\.jobRole = ''/)
+  // 사용자가 이미 고른 값은 덮어쓰지 않는다
+  assert.match(record, /jobRoleId !== null && values\.jobRole === ''\) values\.jobRole = jobRoleId/)
+  const fields = read('../src/features/experience/components/ExperienceCheckinFields.vue')
+  assert.match(
+    fields,
+    /v-if="rolesLoading && !roles\.length && typeof values\.jobRole === 'number'"\s+:value="values\.jobRole"/,
+  )
   // 선택 칸의 값 타입이 직무 id(숫자)와 같아서 목록이 오면 그 직무가 골라진다
-  assert.match(modal, /<option v-for="role in roles" :key="role\.id" :value="role\.id">/)
+  assert.match(fields, /<option v-for="role in roles" :key="role\.id" :value="role\.id">/)
 })
 
-test('체크인 저장 중에는 X·Esc 로 닫히지 않고, 마무리는 저장이 끝나기를 기다린 뒤 다시 만든다', () => {
+test('체크아웃 저장 중에는 X·Esc 로 닫히지 않고, 작성 화면은 체크아웃을 저장한 뒤에 다시 만든다', () => {
   const modal = read('../src/features/experience/components/CheckinModal.vue')
   // 닫으려는 값(false)은 저장 중이면 버리고, 모달은 v-model 대신 이 함수를 거친다
   assert.match(modal, /function onModalUpdate\(value: boolean\) \{\s*if \(!value && saving\.value\) return\s*open\.value = value/)
   assert.match(modal, /:model-value="open"[\s\S]{0,120}@update:model-value="onModalUpdate"/)
   assert.doesNotMatch(modal, /<BaseModal v-model="open"/)
   assert.match(modal, /:busy="saving"/)
-  // 저장 상태를 부모에게 알린다
-  assert.match(modal, /defineModel<boolean>\('saving'/)
-  assert.match(modal, /watch\(saving, \(value\) => \(savingModel\.value = value\)/)
-  const view = read('../src/views/record/ExperienceDetailView.vue')
-  assert.match(view, /v-model:saving="checkins\.modalSaving\.value"/)
-  assert.match(view, /useExperimentReturn\(\s*checkins\.modalOpen,\s*detail\.fromExperiment,\s*checkins\.modalSaving,?\s*\)/)
-  // 다시 만들기 전에 저장이 끝나기를 기다린다
-  const ret = read('../src/features/experience/composables/useExperimentReturn.ts')
-  assert.match(ret, /await untilSaved\(\)\s*if \(cancelled\) return\s*const ok = await rebuild\(id\)/)
+  // 다시 만들기는 경험과 체크아웃 저장이 끝난 뒤에만 시작한다
+  const form = read('../src/features/experience/composables/useExperienceForm.ts')
+  assert.match(
+    form,
+    /const isSaved = await checkout\.saveCheckin\([\s\S]*?if \(isSaved\) await checkout\.leaveAfterSave\(id, experimentId\)/,
+  )
+  const record = read('../src/features/experience/composables/useNewRecordCheckin.ts')
+  assert.match(record, /if \(experimentId !== null\) await experimentReturn\.finish\(experimentId\)/)
+  // 상세 화면에는 더 이상 다시 만들기가 없다
+  assert.doesNotMatch(read('../src/views/record/ExperienceDetailView.vue'), /useExperimentReturn|fromExperiment/)
 })
 
 test('다시 만들기가 실패했으면 비교 결과가 없거나 불러오지 못했어도 "새 기록 반영해 다시 비교"가 보인다', () => {

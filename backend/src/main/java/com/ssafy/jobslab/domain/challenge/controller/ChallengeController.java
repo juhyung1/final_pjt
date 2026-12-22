@@ -128,7 +128,7 @@ public class ChallengeController {
 		challengeService.leave(id, currentUser.requireId(authentication));
 	}
 
-	@Operation(summary = "활동 인증", description = "내 체크인(그 날짜) 또는 완료한 실험(회고 저장일)이 기간 안이어야 한다. "
+	@Operation(summary = "활동 인증", description = "내 체크아웃(그 날짜) 또는 완료한 실험(회고 저장일)이 기간 안이어야 한다. "
 			+ "같은 활동은 409. 응답은 달성도.")
 	@PostMapping("/api/challenges/{id}/certifications")
 	@ResponseStatus(HttpStatus.CREATED)

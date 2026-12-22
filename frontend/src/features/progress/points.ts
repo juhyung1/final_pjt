@@ -57,7 +57,7 @@ export function buildActivityPoints(dates: string[], limit = MAX_POINTS): Progre
   return all.slice(-limit)
 }
 
-/** 체크인 → 날짜별 "또 하고 싶음" 평균(소수 첫째 자리). 점수가 없는 체크인은 빼고, 오래된 날짜부터 마지막 limit 개. */
+/** 체크아웃 → 날짜별 "또 하고 싶음" 평균(소수 첫째 자리). 점수가 없는 체크아웃은 빼고, 오래된 날짜부터 마지막 limit 개. */
 export function buildPreferencePoints(
   checkins: ScoredCheckin[],
   limit = MAX_POINTS,

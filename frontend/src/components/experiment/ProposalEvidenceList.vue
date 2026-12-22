@@ -7,8 +7,8 @@ import { useRememberedFlag } from '@/composables/useRememberedFlag'
 import type { ProposalEvidence } from '@/types/experiment'
 import { proposalEvidenceSummary } from '@/utils/proposalEvidence'
 
-// 제안 카드의 근거 줄(Figma "근거 · 기록 2건 · 체크인 1건 · 보기 →")과 펴 보는 근거 목록.
-// 경험·체크인은 경험 기록(S-08)으로, 공고 문장은 공고 상세(S-20)로 잇는다.
+// 제안 카드의 근거 줄(Figma "근거 · 기록 2건 · 체크아웃 1건 · 보기 →")과 펴 보는 근거 목록.
+// 경험·체크아웃은 경험 기록(S-08)으로, 공고 문장은 공고 상세(S-20)로 잇는다.
 interface Props {
   evidence: ProposalEvidence[]
 }

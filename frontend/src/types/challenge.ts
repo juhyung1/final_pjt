@@ -121,7 +121,7 @@ export interface ImageDraftRequest {
   jobRoleId: number
 }
 
-/** 인증할 활동 후보 한 건. date 는 체크인 날짜 또는 회고 저장일이다. */
+/** 인증할 활동 후보 한 건. date 는 체크아웃 날짜 또는 회고 저장일이다. */
 export interface ActivityCandidate {
   id: number
   date: string
@@ -195,7 +195,7 @@ export interface WeekRange {
   collapsible: boolean
 }
 
-/** GET /checkins/{id} 응답 중 챌린지 화면이 쓰는 칸: 인증 내역의 체크인에서 경험 기록(S-08)으로 가려고 experienceId 를 읽는다. */
+/** GET /checkins/{id} 응답 중 챌린지 화면이 쓰는 칸: 인증 내역의 체크아웃에서 경험 기록(S-08)으로 가려고 experienceId 를 읽는다. */
 export interface CheckinRef {
   id: number
   experienceId: number

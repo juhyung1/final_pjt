@@ -168,7 +168,7 @@ export const ICONS: Record<IconName, IconDef> = {
     strokeWidth: 1.6,
     shapes: [p('M3 5H17V17H3V5Z'), p('M3 8.5H17'), p('M7 3V6'), p('M13 3V6')],
   },
-  // 홈 바로가기·관심 공고·체크인 카드 아이콘(S-05). 20×20 선 아이콘, 별은 채움.
+  // 홈 바로가기·관심 공고·체크아웃 카드 아이콘(S-05). 20×20 선 아이콘, 별은 채움.
   flask: {
     size: 20,
     strokeWidth: 1.6,

@@ -20,8 +20,8 @@ test('출처 문구: 점수 기준(서버 계산·NCS·역량 사전 v1)을 말�
     assert.match(BRIEFING_SOURCE_NOTE, /서버가 계산/)
     assert.match(BRIEFING_SOURCE_NOTE, /NCS 직무 표준/)
     assert.match(BRIEFING_SOURCE_NOTE, /역량 사전 v1/)
-    // 점수는 공고 요구 역량이 아니라 경험·체크인으로 계산한다. 공고는 AI 해석에만 쓴다.
-    assert.match(BRIEFING_SOURCE_NOTE, /경험·체크인/)
+    // 점수는 공고 요구 역량이 아니라 경험·체크아웃으로 계산한다. 공고는 AI 해석에만 쓴다.
+    assert.match(BRIEFING_SOURCE_NOTE, /경험·체크아웃/)
     assert.match(BRIEFING_SOURCE_NOTE, /공고 문장은 AI가 해석할 때만/)
     assert.doesNotMatch(BRIEFING_SOURCE_NOTE, /\n/)
   } finally {

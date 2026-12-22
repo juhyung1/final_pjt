@@ -50,12 +50,12 @@ export const SNAPSHOTS = {
 }
 
 // --- 회고 후 분석을 새로 만드는 흐름(POST /experiments/{id}/after-snapshot 을 본뜬 mock) ---
-// 만든 분석은 만들 때의 기록 모양(경험 수정 번호·체크인)을 기억해 두고, 그 뒤에 기록이 바뀌면 STALE 로 돌려준다.
+// 만든 분석은 만들 때의 기록 모양(경험 수정 번호·체크아웃)을 기억해 두고, 그 뒤에 기록이 바뀌면 STALE 로 돌려준다.
 // 41~43 은 고정 분석이라 늘 CURRENT 다.
 const builtSignatures = new Map()
 let nextBuiltSnapshotId = 100
 
-/** 지금 mock 기록(경험·체크인)의 모양. 분석 mock(analyses.js)의 서명과 같은 값이다. */
+/** 지금 mock 기록(경험·체크아웃)의 모양. 분석 mock(analyses.js)의 서명과 같은 값이다. */
 export function currentRecordSignature() {
   const { experiences, checkins } = peekExperienceData()
   return JSON.stringify([experiences.map((e) => [e.id, e.revision]), checkins])
@@ -97,9 +97,9 @@ function statusOfSnapshot(id) {
   return built !== undefined && built !== currentRecordSignature() ? 'STALE' : 'CURRENT'
 }
 
-// 새 근거(후 분석에만 있는 근거). 백엔드(W2-03)와 같이 경험(EXPERIENCE)·체크인(CHECKIN)만 온다.
+// 새 근거(후 분석에만 있는 근거). 백엔드(W2-03)와 같이 경험(EXPERIENCE)·체크아웃(CHECKIN)만 온다.
 // experimentId 는 백엔드에서 지금 늘 null 이다(v1 공식이 회고를 쓰지 않음). date 는 기록한 날짜,
-// 체크인의 title 은 그날 한 경험의 할 일이다.
+// 체크아웃의 title 은 그날 한 경험의 할 일이다.
 function newEvidenceOf(beforeId, afterId) {
   if (beforeId === 41 && afterId === 42) {
     return [
@@ -119,7 +119,7 @@ function newEvidenceOf(beforeId, afterId) {
   return []
 }
 
-// 점수가 없는 축의 이유. mock 은 선호만 비어 있어서 체크인 일수 부족으로 둔다.
+// 점수가 없는 축의 이유. mock 은 선호만 비어 있어서 체크아웃 일수 부족으로 둔다.
 function holdOf(score) {
   if (score.experience === null) return 'EXPERIENCE_COUNT_LT_2'
   return score.preference === null ? 'PREFERENCE_DAYS_LT_2' : null

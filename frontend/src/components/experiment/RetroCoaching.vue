@@ -10,7 +10,7 @@ import type { Coaching, CoachingEvidence } from '@/types/experiment'
 
 // S-15 저장 뒤의 AI 회고 코칭 카드(Figma "AI 회고 코칭": 안쪽 여백 24·간격 14). 제목 옆에 끝났다는 칩,
 // "전후 근거"(연한 파랑 상자)와 "다음 행동"(연한 회색 상자)을 보여 주고, 실패하면 다시 시도만 보여 준다.
-// 근거가 붙은 문장은 경험(EXP)은 S-08 로, 회고(RETRO)는 이 실험(S-14)으로 잇고 체크인(CHK)은 이름만 보여 준다.
+// 근거가 붙은 문장은 경험(EXP)은 S-08 로, 회고(RETRO)는 이 실험(S-14)으로 잇고 체크아웃(CHK)은 이름만 보여 준다.
 interface Props {
   status: AiJobStatus
   error: AiJobError | null
@@ -27,7 +27,7 @@ defineEmits<{
   (e: 'resume'): void
 }>()
 
-const EVIDENCE_LABELS: Record<string, string> = { EXP: '경험', RETRO: '회고', CHK: '체크인' }
+const EVIDENCE_LABELS: Record<string, string> = { EXP: '경험', RETRO: '회고', CHK: '체크아웃' }
 
 function evidenceLabel(evidence: CoachingEvidence): string {
   const base = EVIDENCE_LABELS[evidence.kind] ?? '근거'

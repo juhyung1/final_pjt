@@ -68,9 +68,9 @@ test('분석 최소 기록 수가 서버 값과 같다', () => {
   assert.match(src, new RegExp(`MIN_PREFERENCE_DAYS = ${MIN_PREFERENCE_DAYS};`))
 })
 
-test('체크인 저장 안내는 필요한 기록 수를 말한다', () => {
+test('체크아웃 저장 안내는 필요한 기록 수를 말한다', () => {
   assert.match(ANALYSIS_NEEDS_HINT, /경험 2건/)
-  assert.match(ANALYSIS_NEEDS_HINT, /체크인 2일/)
+  assert.match(ANALYSIS_NEEDS_HINT, /체크아웃 2일/)
   assert.match(
     read('../src/features/experience/components/CheckinPanel.vue'),
     /ANALYSIS_NEEDS_HINT/,

@@ -6,7 +6,7 @@
     "startDate": "2026-12-15",
     "endDate": "2026-12-31",
     "targetCount": 5,
-    "description": "API·DB를 다룬 실습이나 과제를 하고 1분 체크인으로 남겨 보세요. 체크인이나 실험으로 5번 인증하면 달성이에요.",
+    "description": "API·DB를 다룬 실습이나 과제를 하고 1분 체크아웃으로 남겨 보세요. 체크아웃이나 실험으로 5번 인증하면 달성이에요.",
     "image": "backend-practice-log.webp",
     "imageScene": "a server rack, a database cylinder and a small spiral notebook with check marks, connected by simple lines"
   },
@@ -17,7 +17,7 @@
     "startDate": "2026-12-15",
     "endDate": "2026-12-31",
     "targetCount": 3,
-    "description": "작은 기능 하나를 골라 테스트 케이스를 써 보고 1분 체크인이나 실험으로 남겨 보세요. 3번 인증하면 달성이에요.",
+    "description": "작은 기능 하나를 골라 테스트 케이스를 써 보고 1분 체크아웃이나 실험으로 남겨 보세요. 3번 인증하면 달성이에요.",
     "image": "qa-test-cases.webp",
     "imageScene": "a clipboard checklist with three rows of check boxes next to a smartphone screen with simple form fields, and a pencil"
   },
@@ -28,7 +28,7 @@
     "startDate": "2026-12-18",
     "endDate": "2027-01-04",
     "targetCount": 4,
-    "description": "내가 만든 화면을 키보드만으로 써 보고, 글자 대비와 버튼 이름을 점검해 보세요. 고친 점을 체크인이나 실험으로 4번 남기면 달성이에요.",
+    "description": "내가 만든 화면을 키보드만으로 써 보고, 글자 대비와 버튼 이름을 점검해 보세요. 고친 점을 체크아웃이나 실험으로 4번 남기면 달성이에요.",
     "image": "frontend-accessibility.webp",
     "imageScene": "a browser window with large buttons and a glowing keyboard focus ring, a computer keyboard with a highlighted tab key shape, and an eye symbol"
   },
@@ -39,7 +39,7 @@
     "startDate": "2026-12-20",
     "endDate": "2027-01-10",
     "targetCount": 5,
-    "description": "수집, 정리, 적재 중 한 단계만 골라 작게 만들어 보세요. 만든 조각과 막힌 점을 체크인이나 실험으로 5번 남기면 달성이에요.",
+    "description": "수집, 정리, 적재 중 한 단계만 골라 작게 만들어 보세요. 만든 조각과 막힌 점을 체크아웃이나 실험으로 5번 남기면 달성이에요.",
     "image": "data-pipeline-pieces.webp",
     "imageScene": "a horizontal data pipeline of connected pipes and conveyor segments moving small cubes from a cloud through a filter funnel into a database cylinder"
   },
@@ -50,7 +50,7 @@
     "startDate": "2027-01-04",
     "endDate": "2027-01-24",
     "targetCount": 5,
-    "description": "이미 만든 API에 성공·실패 테스트를 하나씩 붙여 보세요. 어떤 경우를 막았는지 체크인이나 실험으로 5번 남기면 달성이에요.",
+    "description": "이미 만든 API에 성공·실패 테스트를 하나씩 붙여 보세요. 어떤 경우를 막았는지 체크아웃이나 실험으로 5번 남기면 달성이에요.",
     "image": "backend-test-code.webp",
     "imageScene": "a code editor window with abstract colored code bars protected by a shield with a check mark, and gears beside it"
   },
@@ -61,7 +61,7 @@
     "startDate": "2027-01-08",
     "endDate": "2027-01-28",
     "targetCount": 4,
-    "description": "느린 쿼리 하나를 골라 실행 계획을 보고 고쳐 보세요. 바꾸기 전과 뒤의 시간을 함께 체크인이나 실험으로 4번 남기면 달성이에요.",
+    "description": "느린 쿼리 하나를 골라 실행 계획을 보고 고쳐 보세요. 바꾸기 전과 뒤의 시간을 함께 체크아웃이나 실험으로 4번 남기면 달성이에요.",
     "image": "sql-tuning.webp",
     "imageScene": "a database cylinder with a speedometer gauge, a table grid with one highlighted row, and a magnifying glass"
   },
@@ -83,7 +83,7 @@
     "startDate": "2026-11-10",
     "endDate": "2026-11-30",
     "targetCount": 3,
-    "description": "빈 값, 중복, 이상한 값을 찾아 원인을 적어 보는 챌린지였어요. 점검 결과를 체크인이나 실험으로 3번 남기면 달성이었어요.",
+    "description": "빈 값, 중복, 이상한 값을 찾아 원인을 적어 보는 챌린지였어요. 점검 결과를 체크아웃이나 실험으로 3번 남기면 달성이었어요.",
     "image": "data-quality-check.webp",
     "imageScene": "a spreadsheet-like table grid with a few highlighted cells, a magnifying glass, and a small bar chart with a check badge"
   },
@@ -94,7 +94,7 @@
     "startDate": "2026-11-17",
     "endDate": "2026-12-06",
     "targetCount": 3,
-    "description": "이미지와 요청 수를 줄여 화면이 뜨는 시간을 줄여 보는 챌린지였어요. 측정한 값을 체크인이나 실험으로 3번 남기면 달성이었어요.",
+    "description": "이미지와 요청 수를 줄여 화면이 뜨는 시간을 줄여 보는 챌린지였어요. 측정한 값을 체크아웃이나 실험으로 3번 남기면 달성이었어요.",
     "image": "faster-screen.webp",
     "imageScene": "a browser window with speed lines, a stopwatch and a small rocket taking off beside image placeholder tiles"
   },
@@ -105,7 +105,7 @@
     "startDate": "2026-12-01",
     "endDate": "2026-12-14",
     "targetCount": 4,
-    "description": "누가 봐도 다시 해 볼 수 있게 재현 순서와 기대 결과를 적어 보는 챌린지였어요. 쓴 리포트를 체크인이나 실험으로 4번 남기면 달성이었어요.",
+    "description": "누가 봐도 다시 해 볼 수 있게 재현 순서와 기대 결과를 적어 보는 챌린지였어요. 쓴 리포트를 체크아웃이나 실험으로 4번 남기면 달성이었어요.",
     "image": "bug-report.webp",
     "imageScene": "a cute simple ladybug on a report document with step markers connected by a dotted path, and a magnifying glass over it"
   }

@@ -80,10 +80,10 @@ const { analysis, showNickname, printStampEl } = card
       </BaseEmpty>
     </BaseCard>
 
-    <!-- 고를 수 있는 직무가 없음: 경험 2건·체크인 2일 미만 -->
+    <!-- 고를 수 있는 직무가 없음: 경험 2건·체크아웃 2일 미만 -->
     <BaseCard v-else-if="!card.hasSelectable.value" class="print:hidden">
       <BaseEmpty
-        message="카드에 쓸 점수가 아직 없어요. 해 본 정도는 경험이 2건 이상, 다시 하고 싶은 정도는 체크인이 2일 이상 쌓이면 보여 드려요."
+        message="카드에 쓸 점수가 아직 없어요. 해 본 정도는 경험이 2건 이상, 다시 하고 싶은 정도는 체크아웃이 2일 이상 쌓이면 보여 드려요."
       >
         <RouterLink class="text-sm font-semibold text-primary-600" :to="{ name: 'Analysis' }">
           직무 분석 보기

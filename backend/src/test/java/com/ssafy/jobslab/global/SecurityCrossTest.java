@@ -158,7 +158,7 @@ class SecurityCrossTest {
 		b = login("cross-b");
 		mentor = login("cross-mentor");
 		admin = login("cross-admin");
-		// B 는 챌린지에 참여해 둔다 (남의 체크인으로 인증하는 행을 확인하려고)
+		// B 는 챌린지에 참여해 둔다 (남의 체크아웃으로 인증하는 행을 확인하려고)
 		mvc.perform(as(b, post("/api/challenges/{id}/participation", challenge))).andExpect(status().isCreated());
 	}
 
@@ -175,7 +175,7 @@ class SecurityCrossTest {
 				Arguments.of("GET", "/api/experiences/{exp}/skill-tags", null),
 				Arguments.of("PATCH", "/api/experiences/{exp}/skill-tags/{skillTag}", "{\"decision\":\"ACCEPTED\"}"),
 				Arguments.of("POST", "/api/ai-jobs", "{\"feature\":\"SKILL_TAG\",\"experienceId\":{exp}}"),
-				// 체크인 (inji0212)
+				// 체크아웃 (inji0212)
 				Arguments.of("GET", "/api/checkins/{checkin}", null),
 				Arguments.of("PATCH", "/api/checkins/{checkin}", "{\"experienceId\":{bExp},\"reason\":\"VOLUNTEER\",\"doneDate\":\"2026-11-01\"}"),
 				Arguments.of("DELETE", "/api/checkins/{checkin}", null),
@@ -210,7 +210,7 @@ class SecurityCrossTest {
 				// 스크랩 (inji0212)
 				Arguments.of("PATCH", "/api/scraps/{scrap}", "{\"reason\":\"hack\"}"),
 				Arguments.of("DELETE", "/api/scraps/{scrap}", null),
-				// 챌린지 인증에 남의 체크인 (juhyung1)
+				// 챌린지 인증에 남의 체크아웃 (juhyung1)
 				Arguments.of("POST", "/api/challenges/{challenge}/certifications", "{\"activityType\":\"CHECKIN\",\"activityId\":{checkin}}"),
 				// 멘토 공유 (JL15, ares-0410): 남의 분석으로 만들기, 남의 공유 회수·다시 만들기
 				Arguments.of("POST", "/api/shares", "{\"analysisId\":{snap},\"jobRoleId\":1}"),
@@ -296,7 +296,7 @@ class SecurityCrossTest {
 		}
 	}
 
-	/** 본문에 A 의 표시 글자가 들어가는 응답(글 제목·체크인 메모)은 글자로도 확인한다. */
+	/** 본문에 A 의 표시 글자가 들어가는 응답(글 제목·체크아웃 메모)은 글자로도 확인한다. */
 	@ParameterizedTest(name = "[{index}] B → GET {0} 에 A 데이터 없음")
 	@CsvSource({
 			"/api/experiences", "/api/checkins", "/api/checkins?experienceId={exp}", "/api/experiments", "/api/scraps", "/api/applications",

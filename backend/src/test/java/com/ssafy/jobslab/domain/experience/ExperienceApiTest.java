@@ -154,7 +154,7 @@ class ExperienceApiTest {
         long inRange = analysis("2026-11-01", "2026-11-14");
         long outOfRange = analysis("2026-11-15", "2026-11-28");
         org.assertj.core.api.Assertions.assertThat(stored(inRange)).isEqualTo("CURRENT");
-        // 추가: 체크인 없이 경험만 더해도 STALE
+        // 추가: 체크아웃 없이 경험만 더해도 STALE
         long id = create();
         org.assertj.core.api.Assertions.assertThat(stored(inRange)).isEqualTo("STALE");
         org.assertj.core.api.Assertions.assertThat(stored(outOfRange)).isEqualTo("CURRENT");
@@ -171,6 +171,23 @@ class ExperienceApiTest {
         mvc.perform(delete("/api/experiences/{id}", id).with(this::csrf)).andExpect(status().isNoContent());
         org.assertj.core.api.Assertions.assertThat(stored(inRange)).isEqualTo("CURRENT");
         org.assertj.core.api.Assertions.assertThat(stored(outOfRange)).isEqualTo("STALE");
+    }
+    @Test void 경험_날짜를_고치면_같이_남긴_체크아웃만_새_날짜로_옮긴다() throws Exception {
+        long id = create(), other = create();
+        for (Object[] row : new Object[][]{{id, "2026-11-02"}, {id, "2026-11-10"}, {other, "2026-11-02"}})
+            db.update("INSERT INTO checkin (user_id,experience_id,reason,done_date) VALUES (?,?,'OTHER',?)", user, row[0], row[1]);
+        // 날짜가 그대로면 체크아웃도 그대로다
+        mvc.perform(patch("/api/experiences/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON).content(BODY)).andExpect(status().isOk());
+        org.assertj.core.api.Assertions.assertThat(checkinDates(id)).containsExactly("2026-11-02", "2026-11-10");
+        // 경험 날짜와 같던 체크아웃만 옮기고, 나중에 추가한 것(11/10)과 다른 경험의 것은 그대로 둔다
+        mvc.perform(patch("/api/experiences/{id}", id).with(this::csrf).contentType(MediaType.APPLICATION_JSON)
+            .content(BODY.replace("2026-11-02", "2026-11-05"))).andExpect(status().isOk());
+        org.assertj.core.api.Assertions.assertThat(checkinDates(id)).containsExactly("2026-11-05", "2026-11-10");
+        org.assertj.core.api.Assertions.assertThat(checkinDates(other)).containsExactly("2026-11-02");
+    }
+    private java.util.List<String> checkinDates(long experienceId) {
+        return db.queryForList("SELECT done_date FROM checkin WHERE experience_id = ? ORDER BY done_date", java.time.LocalDate.class, experienceId)
+            .stream().map(Object::toString).toList();
     }
     @Test void 유효하지_않은_태그는_저장하지_않는다() throws Exception {
         for (String tags : new String[]{"null", "[{\"competencyId\":1,\"level\":3}]", "[{\"competencyId\":999999,\"level\":1}]", "[{\"competencyId\":1,\"level\":1},{\"competencyId\":1,\"level\":2}]"}) {

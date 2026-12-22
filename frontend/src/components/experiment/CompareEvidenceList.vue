@@ -8,7 +8,7 @@ import { shortDate } from '@/utils/analysisEvidence'
 import AnalysisCardTitle from '../analysis/AnalysisCardTitle.vue'
 
 // S-16 "새 근거"(Figma): 후 분석에만 있는 근거. 제목 옆에 "3건" 칩, 한 줄마다 종류 칩 + 굵은 제목 + 흐린 날짜 + 오른쪽 끝 "보기 →".
-// 경험·체크인은 경험 상세(S-08)로, 회고는 실험 상세(S-14)로 잇는다.
+// 경험·체크아웃은 경험 상세(S-08)로, 회고는 실험 상세(S-14)로 잇는다.
 interface Props {
   items: CompareEvidence[]
   linkOf: (item: CompareEvidence) => RouteLocationRaw | null
@@ -20,7 +20,7 @@ const rows = computed(() => items.map((item) => ({ item, to: linkOf(item) })))
 
 const TYPE_LABELS: Record<string, string> = {
   EXPERIENCE: '경험',
-  CHECKIN: '체크인',
+  CHECKIN: '체크아웃',
   RETRO: '회고',
 }
 </script>

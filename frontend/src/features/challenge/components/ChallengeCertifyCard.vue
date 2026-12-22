@@ -9,12 +9,12 @@ import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import type { ActivityCandidate, ActivityType, ChallengeAction } from '@/types/challenge'
 
-// S-27 "인증하기" 카드: 활동 종류(체크인·실험 토글)를 고르면 후보가 라디오 줄로 나오고, 하나 골라 인증한다.
+// S-27 "인증하기" 카드: 활동 종류(체크아웃·실험 토글)를 고르면 후보가 라디오 줄로 나오고, 하나 골라 인증한다.
 // 잠긴 이유는 lockedReason 으로 알려 준다.
 interface Props {
   lockedReason: string
   canCertify: boolean
-  startDate?: string // 챌린지 기간(체크인이 없을 때 안내에 쓴다)
+  startDate?: string // 챌린지 기간(체크아웃이 없을 때 안내에 쓴다)
   endDate?: string
   isBusy: boolean
   busyKey: ChallengeAction | ''
@@ -33,10 +33,10 @@ const typeOptions = computed(() =>
   ACTIVITY_TYPES.map((t) => ({ ...t, disabled: !canCertify || isBusy })),
 )
 const isEmpty = computed(() => canCertify && !isLoading && !loadError && options.length === 0)
-// 체크인은 남긴 날(작성일)이 챌린지 기간 안이어야 후보에 나온다. 기간 전에 남긴 체크인은 안 나오므로 그 이유를 같이 알린다.
+// 체크아웃은 남긴 날(작성일)이 챌린지 기간 안이어야 후보에 나온다. 기간 전에 남긴 체크아웃은 안 나오므로 그 이유를 같이 알린다.
 const emptyText = computed(() => {
   if (activityType.value === 'CHECKIN' && startDate && endDate) {
-    return `챌린지 기간(${formatMonthDay(startDate)}~${formatMonthDay(endDate)}) 안에 남긴 체크인만 인증할 수 있어요.`
+    return `챌린지 기간(${formatMonthDay(startDate)}~${formatMonthDay(endDate)}) 안에 남긴 체크아웃만 인증할 수 있어요.`
   }
   return `기간 안에 인증할 수 있는 ${activityTypeLabel(activityType.value)}이 없어요.`
 })
