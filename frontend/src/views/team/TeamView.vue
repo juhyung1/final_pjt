@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import TeamInfoCard from '@/components/team/TeamInfoCard.vue'
 import TeamSetup from '@/components/team/TeamSetup.vue'
@@ -39,7 +39,7 @@ const showAdoptGone = computed(
       내 피드백이 채택됐어요. 이 팀은 더 이상 없어서 기록을 볼 수 없어요.
     </p>
 
-    <div v-if="page.loading.value" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="page.loading.value" item-class="h-24" />
 
     <LoadError
       v-else-if="page.loadError.value"
@@ -93,7 +93,7 @@ const showAdoptGone = computed(
           />
         </ul>
 
-        <div v-if="page.sharesLoading.value" class="flex justify-center p-10"><BaseSpinner /></div>
+        <BaseSkeletonList v-if="page.sharesLoading.value" item-class="h-24" />
         <BaseButton
           v-else-if="page.hasMore.value && !page.sharesError.value"
           variant="secondary"

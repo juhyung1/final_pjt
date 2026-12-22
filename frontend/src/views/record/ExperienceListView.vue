@@ -11,7 +11,6 @@ import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ExperienceFilterBar from '@/features/experience/components/ExperienceFilterBar.vue'
 import ExperienceListItem from '@/features/experience/components/ExperienceListItem.vue'
@@ -124,7 +123,7 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
           <BaseButton variant="secondary" @click="list.resetFilters">필터 초기화</BaseButton>
         </BaseEmpty>
 
-        <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
+        <BaseSkeletonList v-if="loading && !items.length" :count="4" item-class="h-24" />
 
         <Transition name="fade-fast" mode="out-in">
           <ul

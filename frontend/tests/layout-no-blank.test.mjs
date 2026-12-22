@@ -29,16 +29,16 @@ test('움직임 줄이기 설정에서는 전환 시간이 거의 0 이다', () 
 })
 
 test('D-31: 첫 이동이 끝난 뒤(router.isReady) 마운트하고, 실패·지연돼도 마운트한다', () => {
-  assert.match(main, /mountWhenReady\(router\.isReady\(\), \(\) => app\.mount\('#app'\)\)/)
+  assert.match(main, /mountWhenReady\(router\.isReady\(\), \(\) => \{\s*app\.mount\('#app'\)/)
   assert.doesNotMatch(main, /^app\.mount\('#app'\)/m)
   assert.ok(main.indexOf('app.use(router)') < main.indexOf('router.isReady()'))
 })
 
-test('D-31: index.html 의 #app 안에 마운트 전 로딩 안내가 있다(접근 가능, 움직임 줄이기 대응)', () => {
-  const app = html.match(/<div id="app">([\s\S]*?)<\/div>\s*<script/)
-  assert.ok(app, '#app 안에 내용이 있어야 한다')
-  assert.match(app[1], /role="status"/)
-  assert.match(app[1], /불러오는 중/)
+test('D-31: index.html 에 화면을 덮는 로딩 안내가 있다(접근 가능, 움직임 줄이기 대응)', () => {
+  const cover = html.match(/<div id="boot-loading"([\s\S]*?)<\/div>/)
+  assert.ok(cover, '로딩 덮개가 있어야 한다')
+  assert.match(cover[1], /role="status"/)
+  assert.match(cover[1], /불러오는 중/)
   assert.match(html, /prefers-reduced-motion: reduce[\s\S]*animation: none/)
   assert.match(html, /\.boot-loading[^}]*var\(--ds-color-surface/)
 })

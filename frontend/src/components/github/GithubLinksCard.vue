@@ -18,7 +18,7 @@ import {
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import GithubLinkList from './GithubLinkList.vue'
 import type { GithubLink } from '@/types/github'
@@ -62,9 +62,11 @@ function onInput() {
 
 <template>
   <BaseCard title="GitHub 근거">
-    <div v-if="loading && items.length === 0 && !loadError" class="flex justify-center p-4">
-      <BaseSpinner />
-    </div>
+    <BaseSkeletonList
+      v-if="loading && items.length === 0 && !loadError"
+      :count="2"
+      item-class="h-12"
+    />
 
     <LoadError
       v-else-if="loadError"

@@ -73,6 +73,8 @@ test('글을 넣는 동안에는 표시를 숨긴다', async ({ page }) => {
   await login(page)
   await openScreen(page, '/experiences/new')
   await expect(hint(page)).toBeVisible()
+  // 전체 로딩이 걷혀야 초점을 받는다(덮여 있는 동안 아래는 inert 다)
+  await expect(page.locator('#boot-loading')).toHaveCount(0)
   await page.locator('main input[type="text"]').first().focus()
   await expect(hint(page)).toHaveCount(0)
 })

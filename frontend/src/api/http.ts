@@ -2,6 +2,7 @@ import axios from 'axios'
 
 import type { ApiError, FieldError } from '@/types/api'
 import { isTransientApiError, shouldShowApiErrorToast } from '../utils/apiErrorNotice.ts'
+import { requestSettled, requestStarted } from '../utils/pendingRequests.ts'
 
 const baseURL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 const useMock = import.meta.env.VITE_USE_MOCK === 'true'
@@ -20,6 +21,13 @@ const http = axios.create({
 if (useMock) {
   http.defaults.adapter = (config) =>
     import('./mock/adapter').then(({ mockAdapter }) => mockAdapter(config))
+}
+
+// 첫 화면 로딩이 데이터가 다 왔는지 알 수 있게 기다리는 요청을 센다. 어댑터는 요청마다 한 번 불리고 반드시 끝나서 수가 어긋나지 않는다.
+const send = axios.getAdapter(http.defaults.adapter)
+http.defaults.adapter = (config) => {
+  requestStarted()
+  return send(config).finally(requestSettled)
 }
 
 // POST·PATCH·PUT·DELETE 는 CSRF 쿠키가 있어야 한다. 쿠키가 아직 없으면 먼저 발급받는다(API 명세 GET /auth/csrf).

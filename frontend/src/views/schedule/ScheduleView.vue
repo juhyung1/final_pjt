@@ -5,7 +5,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseViewToggle from '@/components/common/BaseViewToggle.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ScheduleFormModal from '@/components/schedule/ScheduleFormModal.vue'
@@ -78,12 +78,10 @@ const NOTICES = {
     >
       <section class="flex w-full shrink-0 flex-col gap-3 lg:w-140" aria-label="다가오는 일정">
         <h2 class="font-heading text-title-lg text-ink">다가오는 일정</h2>
-        <div
+        <BaseSkeletonList
           v-if="page.upcomingLoading.value && page.upcoming.value.length === 0"
-          class="flex justify-center p-6"
-        >
-          <BaseSpinner />
-        </div>
+          item-class="h-16"
+        />
         <BaseEmpty v-else-if="page.upcoming.value.length === 0" message="다가오는 일정이 없어요.">
           <BaseButton variant="secondary" size="sm" @click="page.openForm(null)"
             >일정 추가</BaseButton
