@@ -5,6 +5,7 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import BaseIcon from '@/components/common/BaseIcon.vue'
 import DeadlineBadge from '@/components/posting/DeadlineBadge.vue'
 import { applicationStatusLabel } from '@/api/applicationRules'
+import { savedPostingRoute } from '@/features/posting/savedPosting'
 import type { HomePosting } from '@/types/home'
 import HomeCardHeader from './HomeCardHeader.vue'
 
@@ -29,7 +30,7 @@ defineProps<Props>()
     <ul v-if="items.length" class="flex flex-col gap-3">
       <li
         v-for="item in items"
-        :key="item.id"
+        :key="`${item.livePostingId ? 'live' : 'posting'}-${item.id}`"
         class="flex items-center gap-4 rounded-lg border border-line px-3.5 py-3"
       >
         <div class="flex min-w-0 flex-1 flex-col gap-1">
@@ -46,7 +47,7 @@ defineProps<Props>()
           </div>
           <RouterLink
             class="truncate text-md text-ink no-underline"
-            :to="{ name: 'PostingDetail', params: { id: String(item.id) } }"
+            :to="savedPostingRoute({ postingId: item.id, livePostingId: item.livePostingId })"
           >
             {{ item.title }}
           </RouterLink>

@@ -3,8 +3,14 @@ import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listLivePostings } from '@/api/postings'
 import type { ApiError } from '@/types/api'
-import type { LivePosting } from '@/types/posting'
-import { filterLivePostings, liveFilterOptions } from '../liveFilter'
+import type { LivePosting, LiveSort } from '@/types/posting'
+import {
+  filterLivePostings,
+  liveChipRemoval,
+  liveConditionChips,
+  liveFilterOptions,
+  sortLivePostings,
+} from '../liveFilter'
 
 export const LIVE_PAGE_SIZE = 10
 
@@ -20,12 +26,13 @@ interface LiveQuery {
   hire: string[]
   region: string[]
   always: boolean
+  sort: LiveSort
 }
 
 /**
- * S-19 실시간 공공기관 탭의 상태. 서버는 NCS 정보통신 고정 + 키워드만 받는다(정렬 없음, 마감 임박순).
- * 키워드(?keyword=)·고용 형태(?hire=)·지역(?region=)·상시채용(?always=true)·쪽(?page=)은 주소 쿼리에 둔다.
- * 서버가 한 번에 목록 전체를 주므로 고용 형태·지역 필터와 쪽은 화면에서 거르고 나눈다(liveFilter.ts).
+ * S-19 실시간 공공기관 탭의 상태. 서버는 NCS 정보통신 고정 + 키워드만 받는다(마감 임박순).
+ * 키워드(?keyword=)·고용 형태(?hire=)·지역(?region=)·상시채용(?always=true)·정렬(?sort=latest)·쪽(?page=)·달력(?view=calendar)은 주소 쿼리에 둔다.
+ * 서버가 한 번에 목록 전체를 주므로 필터·정렬·쪽은 화면에서 거르고 나눈다(liveFilter.ts). 탭을 바꾸면 조건은 버려진다(usePostingList.selectTab).
  */
 export function useLivePostings() {
   const route = useRoute()
@@ -36,6 +43,10 @@ export function useLivePostings() {
   const hireTypes = computed(() => many(route.query.hire))
   const regions = computed(() => many(route.query.region))
   const alwaysOpen = computed(() => one(route.query.always) === 'true')
+  const sort = computed<LiveSort>(() =>
+    one(route.query.sort) === 'latest' ? 'latest' : 'deadline',
+  )
+  const isCalendar = computed(() => one(route.query.view) === 'calendar')
 
   const keywordInput = ref(keyword.value)
   watch(keyword, (value) => {
@@ -49,13 +60,16 @@ export function useLivePostings() {
   const loaded = ref(false)
   const error = ref<ApiError | null>(null)
 
+  const conditions = computed(() => ({
+    keyword: keyword.value,
+    hireTypes: hireTypes.value,
+    regions: regions.value,
+    alwaysOpen: alwaysOpen.value,
+  }))
   const filtered = computed(() =>
-    filterLivePostings(items.value, {
-      hireTypes: hireTypes.value,
-      regions: regions.value,
-      alwaysOpen: alwaysOpen.value,
-    }),
+    sortLivePostings(filterLivePostings(items.value, conditions.value), sort.value),
   )
+  const chips = computed(() => liveConditionChips(conditions.value))
   const hireOptions = computed(() => liveFilterOptions(items.value, 'hireTypes', hireTypes.value))
   const regionOptions = computed(() => liveFilterOptions(items.value, 'regions', regions.value))
   // 모바일 "필터 (N)" 버튼의 N: 고른 고용 형태·지역 수(검색어는 빼는 등록 공고와 같은 규칙)
@@ -76,6 +90,7 @@ export function useLivePostings() {
   // 바꾸지 않은 조건은 지금 주소의 값을 이어받는다. 조건이 바뀌면 첫 쪽으로 간다.
   function setQuery(patch: Partial<LiveQuery>) {
     const next: LiveQuery = {
+      sort: sort.value,
       keyword: keyword.value,
       hire: hireTypes.value,
       region: regions.value,
@@ -88,7 +103,9 @@ export function useLivePostings() {
     if (next.hire.length) query.hire = next.hire
     if (next.region.length) query.region = next.region
     if (next.always) query.always = 'true'
+    if (next.sort === 'latest') query.sort = next.sort
     if (next.page > 0) query.page = String(next.page)
+    if (isCalendar.value) query.view = 'calendar'
     router.push({ name: 'PostingList', query })
   }
 
@@ -106,6 +123,21 @@ export function useLivePostings() {
   // 등록 공고의 "필터 초기화"처럼 키워드까지 모두 지운다.
   const toggleAlwaysOpen = (on: boolean) => setQuery({ always: on })
   const resetFilters = () => setQuery({ keyword: '', hire: [], region: [], always: false })
+  const setSort = (value: LiveSort) => setQuery({ sort: value })
+  const removeChip = (key: string) => {
+    const patch = liveChipRemoval(key, conditions.value)
+    if (patch) setQuery(patch)
+  }
+  // 달력은 검색어만 이어받는다(등록 공고와 같다).
+  const selectView = (calendar: boolean) =>
+    router.push({
+      name: 'PostingList',
+      query: {
+        tab: 'live',
+        ...(calendar ? { view: 'calendar' } : {}),
+        ...(keyword.value ? { keyword: keyword.value } : {}),
+      },
+    })
 
   let requestSeq = 0
   async function load() {
@@ -142,6 +174,12 @@ export function useLivePostings() {
     hireOptions,
     regionOptions,
     filterCount,
+    chips,
+    sort,
+    isCalendar,
+    setSort,
+    removeChip,
+    selectView,
     fetchedAt,
     stale,
     loading,

@@ -13,6 +13,7 @@ import type {
   Gap,
   GapItem,
   LivePosting,
+  LivePostingDetail,
   LivePostingList,
   Posting,
   PostingListParams,
@@ -20,6 +21,7 @@ import type {
   RawGap,
   RawGapItem,
   RawLivePosting,
+  RawLivePostingDetail,
   RawLivePostingResponse,
   RawPosting,
   RawRequirement,
@@ -174,7 +176,36 @@ function normalizeLiveItem(item: RawLivePosting): LivePosting {
     startDate: item.startDate ?? null,
     endDate: item.endDate ?? null,
     sourceUrl: item.sourceUrl ?? '',
+    scrapped: item.scrapped === true,
   }
+}
+
+function normalizeLiveDetail(item: RawLivePostingDetail): LivePostingDetail {
+  return {
+    ...normalizeLiveItem(item),
+    qualification: item.qualification ?? '',
+    preference: item.preference ?? '',
+    preferenceCondition: item.preferenceCondition ?? '',
+    process: item.process ?? '',
+    disqualification: item.disqualification ?? '',
+    education: item.education ?? '',
+    headcount: typeof item.headcount === 'number' ? item.headcount : null,
+    fields: item.fields ?? [],
+    substitute: item.substitute === true,
+    scrapId: typeof item.scrapId === 'number' ? item.scrapId : null,
+    fromSavedCopy: item.fromSavedCopy === true,
+    fetchedAt: item.fetchedAt ?? null,
+    stale: item.stale === true,
+  }
+}
+
+/**
+ * GET /postings/live/{id} — 실시간 공공기관 공고 상세. 목록에서 빠진 공고는 저장한 회원에게만 저장 때의 사본(fromSavedCopy)을 준다.
+ * 없으면 404(LIVE_POSTING_NOT_FOUND), 받은 적이 없고 사본도 없으면 503(LIVE_POSTINGS_UNAVAILABLE).
+ */
+export async function getLivePosting(id: number | string): Promise<LivePostingDetail> {
+  const { data } = await http.get<RawLivePostingDetail>(`/postings/live/${id}`)
+  return normalizeLiveDetail(data)
 }
 
 /**

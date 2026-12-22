@@ -28,7 +28,8 @@ test('최근 저장한 5개와 전체 수를 회원일 때만 불러온다', () 
 
 test('블록은 전체 보기 링크를 두고, 항목을 누르면 원래 공고 상세로 간다', () => {
   assert.match(card, /:to="\{ name: 'ScrapList' \}"[\s\S]*?전체 보기 →/)
-  assert.match(card, /:to="\{ name: 'PostingDetail', params: \{ id: String\(item\.postingId\) \} \}"/)
+  // 12/22: 관심 공고에 실시간 공공기관 공고도 섞여 갈 곳이 종류마다 다르다(savedPosting.ts 시험이 두 주소를 확인한다).
+  assert.match(card, /:to="savedPostingRoute\(item\)"/)
   assert.match(card, /<DeadlineBadge :end-date="item\.expiresAt" :expired="item\.expired" \/>/)
 })
 

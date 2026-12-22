@@ -216,7 +216,7 @@ public class ScheduleService {
 
 	private static ScheduleItem item(ScheduleRow r) {
 		return new ScheduleItem(r.id(), r.type(), r.title(), r.scheduleDate(), r.scheduleTime() == null ? null : r.scheduleTime().format(TIME_TEXT),
-				r.memo(), r.postingId(), r.postingTitle());
+				r.memo(), r.postingId(), r.postingTitle(), r.livePostingId());
 	}
 
 	/** 검사를 마친 값. 제목·메모는 앞뒤 공백을 지우고(메모는 비면 null), 시각이 없으면 null 이다. */
