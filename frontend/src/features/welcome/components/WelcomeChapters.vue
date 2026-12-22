@@ -5,7 +5,7 @@ import { CHAPTERS } from '../welcomeContent'
 import ChapterMock from './mocks/ChapterMock.vue'
 
 // 일곱 기능을 한 화면에서 탭으로 넘겨 본다. 왼쪽에서 기능을 고르면 오른쪽 목업이 그 기능을 시연한다.
-// 고른 탭은 옅은 바탕으로 표시하고, 시연이 한 바퀴 끝나면 다음 탭으로 넘어간다. 시간은 고른 탭에 건 모양 없는 CSS 애니메이션으로 잰다.
+// 고른 탭은 글자색이 아니라 파란 바탕으로 표시하고, 시연이 한 바퀴 끝나면 다음 탭으로 넘어간다. 시간은 고른 탭에 건 모양 없는 CSS 애니메이션으로 잰다.
 // 탭 목록에 마우스를 올리거나 키보드 초점이 있거나 화면 밖이면 그 시간이 멈춘다. 동작 줄이기에서는 저절로 넘어가지 않는다.
 const COUNT = CHAPTERS.length
 const current = ref(0)
@@ -60,10 +60,10 @@ function onKeydown(event: KeyboardEvent) {
             ref="tabs"
             type="button"
             role="tab"
-            class="tab relative cursor-pointer text-left max-md:rounded-full max-md:border max-md:px-3 max-md:py-2 md:w-full md:rounded-lg md:px-4 md:py-2.5 [@media(max-height:600px)]:md:py-1.5"
+            class="tab relative cursor-pointer text-left transition-colors duration-300 max-md:rounded-full max-md:border max-md:px-3 max-md:py-2 md:w-full md:rounded-lg md:px-4 md:py-2.5 [@media(max-height:600px)]:md:py-1.5"
             :class="
               i === current
-                ? 'is-current bg-primary-50 text-[var(--w-accent)] max-md:border-[var(--w-accent)]'
+                ? 'is-current bg-primary-100 text-[var(--w-fg)] max-md:border-transparent'
                 : 'text-[var(--w-mute)] max-md:border-line hover:bg-surface-soft hover:text-[var(--w-fg)]'
             "
             :aria-selected="i === current"
@@ -86,7 +86,7 @@ function onKeydown(event: KeyboardEvent) {
                   chapter.line
                 }}</span>
                 <span
-                  class="block min-h-[3.4em] pt-1 text-sm leading-relaxed text-[var(--w-mute)] [@media(max-height:600px)]:hidden"
+                  class="block min-h-[3.4em] pt-1 text-sm leading-relaxed text-[var(--w-fg)]/75 [@media(max-height:600px)]:hidden"
                 >
                   {{ chapter.note }}
                 </span>

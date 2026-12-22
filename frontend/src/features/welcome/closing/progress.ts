@@ -17,3 +17,12 @@ export const FINALE_TIME = 1.8
 export function finaleDissolve(since: number): number {
   return 1 - rangeProgress(since, [FINALE_DELAY, FINALE_DELAY + FINALE_TIME])
 }
+
+/** 입자마다 출발이 다른 정도. 모두 함께 움직이면 흩어진 네모가 그대로 줄어드는 모양이 된다. */
+const STAGGER = 1.2
+
+/** 입자 하나의 분해 정도. 전체 분해 정도 `e` 가 줄어들 때 `late`(0~1)가 큰 입자일수록 늦게 출발한다. */
+export function particleDissolve(e: number, late: number): number {
+  const p = Math.min(1, Math.max(0, (1 - e) * (1 + STAGGER) - late * STAGGER))
+  return 1 - p * p * (3 - 2 * p)
+}

@@ -42,11 +42,3 @@ export function subscribeFrame(listener: FrameListener): () => void {
 export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
-
-/** 해당 id 의 요소로 이동. 고정 헤더에 가리지 않게 헤더 높이만큼 위에서 멈춘다(CSS scroll-margin-top). */
-export function scrollToElement(id: string): void {
-  document.getElementById(id)?.scrollIntoView({
-    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    block: 'start',
-  })
-}

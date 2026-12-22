@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   cylinderRadius,
@@ -9,6 +10,10 @@ import {
   prevTurn,
   wrapIndex,
 } from '../src/features/welcome/utils/cylinder.ts'
+import { particleDissolve } from '../src/features/welcome/closing/progress.ts'
+import { easeInOut, scrollSeconds } from '../src/features/welcome/utils/scroll.ts'
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 test('실린더: 카드가 많을수록 반지름이 커지고 겹치지 않는다', () => {
   assert.ok(cylinderRadius(300, 9) > cylinderRadius(300, 6))
@@ -57,4 +62,46 @@ test('흐르던 중간에 넘겨도 카드가 정면에 맞춰 선다', () => {
   assert.equal(nextTurn(2), 3)
   assert.equal(prevTurn(2), 1)
   assert.equal(nearestTurn(2.3, 8, 9), -1)
+})
+
+test('실린더: 끌거나 흐르는 동안에는 회전도 밝기도 전환 없이 바로 따라간다', () => {
+  const src = read('../src/features/welcome/components/WelcomeCylinder.vue')
+  assert.match(src, /'motion-safe:transition-transform motion-safe:duration-500': !isMoving/)
+  assert.match(
+    src,
+    /'motion-safe:transition-\[opacity,filter\] motion-safe:duration-500': !isMoving/,
+  )
+})
+
+test('자리 옮기기 스크롤: 한 화면에 1초 넘게 걸리고, 멀수록 길지만 2.4초를 넘지 않는다', () => {
+  assert.ok(scrollSeconds(800, 800) >= 1)
+  assert.ok(scrollSeconds(-1600, 800) > scrollSeconds(800, 800))
+  assert.equal(scrollSeconds(80000, 800), 2.4)
+  assert.equal(easeInOut(0), 0)
+  assert.ok(Math.abs(easeInOut(0.5) - 0.5) < 1e-9)
+  assert.equal(easeInOut(2), 1)
+})
+
+test('자리 옮기기 스크롤: 사용자가 스크롤하면 멈추고, 동작 줄이기에서는 바로 옮긴다', () => {
+  const src = read('../src/features/welcome/composables/smoothScroll.ts')
+  for (const name of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    assert.ok(src.includes(`'${name}'`), name)
+  }
+  assert.match(src, /if \(prefersReducedMotion\(\)/)
+})
+
+test('입자 글자: 캔버스 전체에서 모여들고, 네모난 경계가 보이지 않게 위쪽을 서서히 투명하게 한다', () => {
+  const finale = read('../src/features/welcome/closing/ParticleFinale.vue')
+  assert.match(finale, /pointer-events-none absolute inset-x-0 bottom-0/)
+  assert.match(finale, /mask-image:linear-gradient\(transparent/)
+  const word = read('../src/features/welcome/composables/useParticleWord.ts')
+  assert.match(word, /cloud\.dx\[i\] = cloud\.x\[i\] - cloud\.hx\[i\]/)
+})
+
+test('입자 글자: 점마다 출발이 달라 네모가 그대로 줄어들지 않고, 처음과 끝은 모두 같다', () => {
+  for (const late of [0, 0.5, 1]) {
+    assert.equal(particleDissolve(1, late), 1)
+    assert.ok(Math.abs(particleDissolve(0, late)) < 1e-9)
+  }
+  assert.ok(particleDissolve(0.5, 1) - particleDissolve(0.5, 0) > 0.8)
 })

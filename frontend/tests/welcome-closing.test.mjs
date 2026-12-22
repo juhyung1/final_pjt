@@ -61,7 +61,8 @@ test('페이지 순서: 후크 → 기능 탭 → 실린더 → FITROUTE 마무�
   // 휠 가로채기(부드러운 스크롤)는 쓰지 않고, 고정 헤더 높이만큼 위를 비운다
   assert.ok(!src.includes('enableSmoothScroll'))
   assert.match(src, /pt-14 md:pt-18/)
-  // 로고: 맨 위로 바로 옮기고 첫 구간을 다시 만든다
+  // 로고: 맨 위까지 스크롤해 올라간 뒤 첫 구간을 다시 만든다
+  assert.match(src, /if \(await smoothScrollTo\(0\)\) introKey\.value \+= 1/)
   assert.match(src, /<WelcomeHeader @logo="restartIntro" \/>/)
   assert.match(src, /<div :key="introKey"/)
 })
@@ -113,7 +114,7 @@ test('마무리에는 FITROUTE 입자 글자와 CTA 버튼(BaseButton)이 있고
   const closing = read('../src/features/welcome/components/WelcomeClosing.vue')
   assert.match(closing, /<ParticleFinale/)
   const finale = read('../src/features/welcome/closing/ParticleFinale.vue')
-  assert.match(finale, /useParticleWord\(canvas, \{ text: 'FITROUTE'/)
+  assert.match(finale, /useParticleWord\(canvas, slot, \{ text: 'FITROUTE'/)
   assert.match(finale, /<BaseButton :to="\{ name: 'Signup' \}"/)
   assert.match(finale, /내 경험으로 시작하기/)
   // 하단은 다른 화면과 같은 공통 푸터를 쓴다
@@ -174,7 +175,7 @@ test('기능 탭: 일곱 기능을 한 화면에서 고르고, 고른 기능의 
   for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) assert.ok(src.includes(key), key)
   // 진행 막대 없이 바탕으로 표시한다. 시간이 지나면 넘어가고, 화면 밖·마우스·키보드 초점·동작 줄이기에서는 멈춘다
   assert.ok(!src.includes('tab-bar'))
-  assert.match(src, /is-current bg-primary-50/)
+  assert.match(src, /is-current bg-primary-100/)
   assert.match(src, /@animationend\.self="select\(i \+ 1\)"/)
   assert.match(src, /\.tabs:is\(\.is-paused, :hover, :has\(:focus-visible\)\) \.tab/)
   assert.ok(

@@ -6,17 +6,17 @@ import WelcomeChapters from '@/features/welcome/components/WelcomeChapters.vue'
 import WelcomeClosing from '@/features/welcome/components/WelcomeClosing.vue'
 import WelcomeCylinder from '@/features/welcome/components/WelcomeCylinder.vue'
 import WelcomeHeader from '@/features/welcome/components/WelcomeHeader.vue'
+import { smoothScrollTo } from '@/features/welcome/composables/smoothScroll'
 
 // 새 랜딩(비회원 첫 화면). 기존 LandingView 와 코드를 공유하지 않는다. 상단은 자기 헤더(meta.layout = 'landing'), 하단은 다른 화면과 같은 AppFooter 를 쓴다.
 // 순서: 후크 문장(한 화면, 시간 재생) → 일곱 기능 탭 → 도구 실린더 → FITROUTE 입자 마무리 + CTA.
-// 기능 탭·실린더는 화면 끝까지 바탕을 깔고 안쪽에서 .container 로 맞춘다. 스크롤을 붙잡는 구간은 없고, 등장 동작은 화면에 들어올 때 시간으로 재생한다.
+// 기능 탭·실린더·마무리는 화면 끝까지 바탕을 깔고 안쪽에서 .container 로 맞춘다. 스크롤을 붙잡는 구간은 없고, 등장 동작은 화면에 들어올 때 시간으로 재생한다.
 
 // 왼쪽 위 로고를 누르면 맨 위로 올라가 첫 애니메이션을 처음부터 다시 보여 준다.
-// 맨 위 구간의 key 를 바꿔 다시 만들면 후크 애니메이션이 처음부터 재생된다. 긴 페이지를 훑고 지나가지 않게 바로 이동한다.
+// 맨 위 구간의 key 를 바꿔 다시 만들면 후크 애니메이션이 처음부터 재생된다. 올라가는 도중에 직접 스크롤하면 그 자리에 두고 다시 재생하지 않는다.
 const introKey = ref(0)
-function restartIntro() {
-  window.scrollTo({ top: 0, behavior: 'instant' })
-  introKey.value += 1
+async function restartIntro() {
+  if (await smoothScrollTo(0)) introKey.value += 1
 }
 </script>
 
@@ -30,9 +30,7 @@ function restartIntro() {
       </div>
       <WelcomeChapters />
       <WelcomeCylinder />
-      <div class="container">
-        <WelcomeClosing />
-      </div>
+      <WelcomeClosing />
     </main>
     <AppFooter />
   </div>

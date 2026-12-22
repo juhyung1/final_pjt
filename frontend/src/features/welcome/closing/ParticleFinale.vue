@@ -11,12 +11,14 @@ import { finaleDissolve } from './progress'
 // 입자 글자(useParticleWord)는 1차 랜딩에서 가져왔고 단어는 브랜드명 FITROUTE(영문 대문자 로고타입) 그대로다.
 const reduced = prefersReducedMotion()
 const canvas = ref<HTMLCanvasElement | null>(null)
+/** 글자가 놓일 자리. 캔버스는 이보다 훨씬 넓어서 입자가 화면 전체에서 모여든다 */
+const slot = ref<HTMLElement | null>(null)
 // 글자가 화면 가운데에 왔을 때 모이기 시작해야 모이는 장면이 보인다
-const { inView } = useInView(canvas, '0px', { threshold: 0.7 })
+const { inView } = useInView(slot, '0px', { threshold: 0.7 })
 let dissolve = reduced ? 0 : 1
 let stop: (() => void) | null = null
 
-useParticleWord(canvas, { text: 'FITROUTE', dissolve: () => dissolve })
+useParticleWord(canvas, slot, { text: 'FITROUTE', dissolve: () => dissolve })
 
 watch(inView, (on) => {
   if (!on || reduced) return
@@ -38,14 +40,18 @@ onBeforeUnmount(() => stop?.())
     class="relative flex min-h-[100svh] flex-col justify-center pt-24 pb-12 [@media(max-height:600px)]:pt-16"
   >
     <!-- 헤더 Start 내비 앵커 -->
-    <span id="start" class="scroll-mt-20" aria-hidden="true"></span>
+    <span id="start" class="absolute top-0" aria-hidden="true"></span>
+    <!-- 구간 위로 40svh 더 넓게 깔고 위쪽을 서서히 투명하게 해서, 모여드는 동안 네모난 경계가 보이지 않는다 -->
     <canvas
       ref="canvas"
-      class="h-[40svh] min-h-[200px] w-full md:h-[52svh]"
+      class="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(100%+40svh)] w-full [mask-image:linear-gradient(transparent,#000_28%)]"
       aria-hidden="true"
     ></canvas>
+    <div class="container">
+      <div ref="slot" class="h-[40svh] min-h-[200px] md:h-[52svh]"></div>
+    </div>
 
-    <div class="flex justify-center pt-4 pb-10 md:pb-14">
+    <div class="relative flex justify-center pt-4 pb-10 md:pb-14">
       <BaseButton :to="{ name: 'Signup' }" size="lg">내 경험으로 시작하기</BaseButton>
     </div>
   </section>

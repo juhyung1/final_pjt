@@ -5,7 +5,7 @@ import { cylinderRadius, facing } from '../utils/cylinder'
 import { TOOLS } from '../welcomeContent'
 
 // 실린더 캐러셀(한 화면). 카드 아홉 장이 원통 둘레에 서서 옆으로 천천히 흐르고, 끌면 끈 만큼 따라온다.
-// 정면을 볼수록 밝게, 뒤로 갈수록 어둡게 보여 준다. 뒤쪽 카드는 화면 읽기와 누르기에서 뺀다.
+// 정면을 볼수록 밝게, 뒤로 갈수록 어둡게 보여 준다. 끌거나 흐르는 동안에는 밝기도 전환 없이 각도를 바로 따라간다. 뒤쪽 카드는 화면 읽기와 누르기에서 뺀다.
 const COUNT = TOOLS.length
 const STEP = 360 / COUNT
 
@@ -71,8 +71,11 @@ onBeforeUnmount(() => window.removeEventListener('resize', layout))
         <div
           v-for="(tool, i) in TOOLS"
           :key="tool.no"
-          class="absolute top-1/2 left-1/2 flex flex-col justify-between border border-[rgb(11_20_38/0.3)] bg-white p-5 motion-safe:transition-[opacity,filter] motion-safe:duration-500"
-          :class="faces[i]! > 0.5 ? 'pointer-events-auto' : ''"
+          class="absolute top-1/2 left-1/2 flex flex-col justify-between border border-[rgb(11_20_38/0.3)] bg-white p-5"
+          :class="{
+            'pointer-events-auto': faces[i]! > 0.5,
+            'motion-safe:transition-[opacity,filter] motion-safe:duration-500': !isMoving,
+          }"
           :style="{
             width: `${cardWidth}px`,
             height: `${cardHeight}px`,

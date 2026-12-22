@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import logo from '@/assets/brand/fitroute-logo.svg'
 import BaseButton from '@/components/common/BaseButton.vue'
-import { scrollToElement } from '../composables/useScrollEngine'
+import { scrollToElement } from '../composables/smoothScroll'
 
 // 고정 헤더. 높이·로고·버튼은 로그인 뒤 상단바(AppHeader)와 같은 크기다. 바탕은 bg-bg/90 + blur 로 깔아 어느 폭에서도 아래 글자와 겹쳐 읽기 어렵지 않게 한다.
 // (예전에는 글자색을 뒤집는 혼합 모드를 썼지만 모든 구간이 밝은 바탕이 되어 필요 없고, 모바일에서 히어로 제목과 겹쳐 읽기 어려웠다.)
