@@ -9,14 +9,12 @@ import { coversControl, shouldShowScrollHint, TEXT_ENTRY_SELECTOR } from '@/util
 
 // 아래에 더 있는 화면에서 맨 위에 있을 때, 화면 아래 가운데에 작은 화살표가 튀어 "내려 보세요"를 알려 준다.
 // 조금 내리거나 끝에 닿으면 사라지고, 누르면 한 화면 아래로 부드럽게 내려간다. 동작 줄이기 설정에서는 튀지 않는다(motion-safe).
-// 본문 조작을 막지 않는다: 아래에 링크·버튼·입력칸이 깔리면 흐리게 두고 클릭을 통과시키고(키보드로는 그대로 누를 수 있다),
+// 본문 조작을 막지 않는다: 아래에 링크·버튼·입력칸이 깔리면 조금 흐리게 두고 클릭을 통과시키고(키보드로는 그대로 누를 수 있다),
 // 글을 넣는 동안에는 숨긴다. 층은 상단바보다 아래(z-sticky)라서 펼친 전체 메뉴·탭바·AI 도우미 창에 가려진다.
 const route = useRoute()
 const auth = useAuthStore()
 // 모바일에서 하단 탭바나 폼의 제출 버튼 줄이 있는 화면(로그인한 회원의 일반 화면)은 그 위에 놓는다.
-const isRaised = computed(
-  () => auth.isLoggedIn && route.meta.layout !== 'landing' && route.meta.layout !== 'auth',
-)
+const isRaised = computed(() => auth.isLoggedIn && route.meta.layout !== 'auth')
 
 const isShown = ref(false)
 const isCovering = ref(false)
@@ -83,7 +81,7 @@ onBeforeUnmount(() => {
       cn(
         'pointer-events-none fixed inset-x-0 bottom-4 z-sticky flex h-10 justify-center print:hidden',
         isRaised && 'max-md:bottom-20',
-        isCovering && 'opacity-50',
+        isCovering && 'opacity-80',
       )
     "
   >

@@ -20,6 +20,13 @@ for (const path of ['/login', '/signup']) {
   })
 }
 
+test('첫 화면(/welcome)에는 공통 내림 표시를 두지 않는다', async ({ page }) => {
+  await page.goto('/welcome')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  expect(await maxScroll(page)).toBeGreaterThan(100)
+  await expect(hint(page)).toHaveCount(0)
+})
+
 test('내릴 곳이 조금뿐인 화면에서도 끝에 닿으면 표시가 사라진다', async ({ page }) => {
   await page.goto('/terms')
   await page.waitForLoadState('networkidle')

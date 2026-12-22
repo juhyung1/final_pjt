@@ -124,6 +124,6 @@ function onRouteEntered() {
       <CoachTour />
     </template>
   </div>
-  <!-- 내림 표시는 첫 화면·로그인·가입을 포함한 모든 갈래에 하나만 둔다. -->
-  <AppScrollHint />
+  <!-- 내림 표시는 로그인·가입까지 하나로 쓴다. 첫 화면(landing)은 자기 화면 구성을 따로 가지므로 두지 않는다. -->
+  <AppScrollHint v-if="route.meta.layout !== 'landing'" />
 </template>
