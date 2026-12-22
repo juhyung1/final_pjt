@@ -21,7 +21,7 @@
 - 화면 폭 360·390·1280px에서 각각 돈다. 설정은 `frontend/playwright.config.ts`.
 - `e2e/screens.spec.ts`: 화면 22개가 오류와 가로 넘침 없이 열리는지, 서비스 소개가 로그인 없이 열리는지.
 - `e2e/mobile-layout.spec.ts`: 도움말 버튼 숨김과 포커스, 진행 그래프 글자 크기, 경험 상세 제목 폭, 직무 비교 흐름.
-- `.github/workflows/e2e.yml`: `frontend/`가 바뀐 master PR에서 Playwright를 돌린다.
+- `.github/workflows/e2e.yml`: `frontend/`가 바뀐 master PR에서 Playwright를 돌린다. (12/22 일부 대체됨: PR에서는 [바뀐 테스트만](../../juhyung1/changes/2026-12-22-PR-화면-테스트-바뀐-것만.md) 돌린다)
 
 ## 선택 이유와 고려한 대안
 
