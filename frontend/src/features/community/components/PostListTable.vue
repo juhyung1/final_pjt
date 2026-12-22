@@ -18,7 +18,7 @@ const { items, busy = false } = defineProps<Props>()
   <div
     :class="
       cn(
-        'overflow-hidden rounded-lg border border-line-card bg-surface transition-opacity duration-fast ease-out-soft',
+        '@container overflow-hidden rounded-lg border border-line-card bg-surface transition-opacity duration-fast ease-out-soft',
         busy && 'opacity-60',
       )
     "

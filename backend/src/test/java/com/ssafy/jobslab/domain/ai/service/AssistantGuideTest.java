@@ -16,7 +16,7 @@ class AssistantGuideTest {
 	/** frontend/src/router 에 있는 경로. 안내를 더하면 화면 경로를 확인하고 여기에 적는다. */
 	private static final List<String> ROUTES = List.of("/experiences", "/analysis", "/analysis/progress", "/experiments",
 			"/experiments/challenges", "/postings", "/scraps", "/schedules", "/jobs", "/team", "/shares",
-			"/community", "/notifications", "/me", "/github");
+			"/community", "/notifications", "/me", "/settings", "/github");
 
 	@Test
 	void 안내는_id가_겹치지_않고_300자_이내이며_화면_경로를_가리킨다() {

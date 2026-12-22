@@ -6,8 +6,6 @@ export interface LabTabInfo {
   /** 탭 라벨이자 화면 제목 */
   label: string
   routeName: 'ExperimentList' | 'ChallengeList'
-  /** 제목 아래 설명. 탭마다 제목 자리 높이가 같게 좁은 화면에서도 한 줄인 길이로 둔다 */
-  description: string
 }
 
 export const LAB_TABS: LabTabInfo[] = [
@@ -15,13 +13,11 @@ export const LAB_TABS: LabTabInfo[] = [
     value: 'experiments',
     label: '내 실험',
     routeName: 'ExperimentList',
-    description: '내가 수락한 실험을 상태별로 확인해요.',
   },
   {
     value: 'challenges',
     label: '챌린지',
     routeName: 'ChallengeList',
-    description: '다른 사람과 같은 실험에 도전해 봐요.',
   },
 ]
 

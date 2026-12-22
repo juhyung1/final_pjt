@@ -5,19 +5,12 @@ import BasePasswordInput from '@/components/common/BasePasswordInput.vue'
 import { usePasswordChange } from '../composables/usePasswordChange'
 import PasswordRuleList from './PasswordRuleList.vue'
 
-// 마이페이지 "비밀번호 변경". 비밀번호로 로그인하는 회원에게만 보인다(구글 가입 회원은 비밀번호가 없다).
+// 설정 "비밀번호". 비밀번호로 로그인하는 회원에게만 보인다(구글 가입 회원은 비밀번호가 없다).
 const { form, submitting, isChanged, formError, fieldErrors, onBlur, submit } = usePasswordChange()
 </script>
 
 <template>
-  <BaseCard
-    radius="lg"
-    gap="md"
-    title="비밀번호 변경"
-    as="form"
-    novalidate
-    @submit.prevent="submit"
-  >
+  <BaseCard radius="lg" gap="md" title="비밀번호" as="form" novalidate @submit.prevent="submit">
     <BasePasswordInput
       v-model="form.currentPassword"
       label="현재 비밀번호"

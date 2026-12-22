@@ -25,14 +25,17 @@ import org.junit.jupiter.api.Test;
 class ApplicationIsolationTest {
 
     static final Path MAIN = Path.of("src", "main");
-    static final Pattern TABLE = Pattern.compile("\\b(from|join|into|update|table)\\s+application\\b", Pattern.CASE_INSENSITIVE);
+    static final Pattern TABLE = Pattern.compile("\\b(from|join|into|update|table)\\s+(live_)?application\\b", Pattern.CASE_INSENSITIVE);
     static final List<String> CLASS_MARKERS = List.of("applicationservice", "applicationmapper", "applicationcontroller", "applicationdtos", "domain.application", "mapper/application", "mapper.application");
     static final List<String> ALLOWED = List.of(
             "src/main/java/com/ssafy/jobslab/domain/application/",
             "src/main/resources/mapper/application/",
             "src/main/java/com/ssafy/jobslab/domain/auth/WithdrawalService.java",
             "src/main/java/com/ssafy/jobslab/domain/posting/service/AdminPostingService.java",
-            "src/main/resources/mapper/home/HomeMapper.xml");
+            "src/main/resources/mapper/home/HomeMapper.xml",
+            // 아래 둘은 실시간 공공기관 공고의 지원 상태 표(live_application)만 본다(12/22). 점수·AI 입력에는 쓰지 않는다.
+            "src/main/java/com/ssafy/jobslab/domain/posting/service/LiveScrapService.java", // 목록에서 빠진 공고 상세를 저장 사본으로 보여 준다
+            "src/main/resources/mapper/schedule/ScheduleMapper.xml"); // 면접 일정에 연결할 번호가 내 기록인지 확인한다
 
     static String slash(Path path) { return path.toString().replace('\\', '/'); }
 
@@ -75,6 +78,8 @@ class ApplicationIsolationTest {
         assertThat(TABLE.matcher("INSERT INTO application (user_id) VALUES (1)").find()).isTrue();
         assertThat(TABLE.matcher("spring:\n  application:\n    name: jobslab").find()).isFalse();
         assertThat(TABLE.matcher("from application_form").find()).isFalse();
+        assertThat(TABLE.matcher("SELECT 1 FROM live_application l").find()).isTrue();
+        assertThat(TABLE.matcher("DELETE FROM live_application WHERE user_id=?").find()).isTrue();
     }
 
 }

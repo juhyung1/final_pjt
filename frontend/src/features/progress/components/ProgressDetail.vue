@@ -17,7 +17,10 @@ defineProps<Props>()
 </script>
 
 <template>
-  <aside class="flex min-w-0 flex-1 flex-col items-start gap-4 wrap-anywhere" aria-live="polite">
+  <aside
+    class="flex min-w-0 flex-col min-[1440px]:w-56 min-[1440px]:shrink-0 items-start gap-4 wrap-anywhere"
+    aria-live="polite"
+  >
     <BaseChip class="rounded-sm px-2.25 py-0.75">{{ selected.label }}</BaseChip>
     <p class="font-heading text-hero-lg tracking-tighter text-ink">
       {{ tab === 'activity' ? `${selected.count}건` : `${selected.value}점` }}

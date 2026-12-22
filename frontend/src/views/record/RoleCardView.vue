@@ -22,11 +22,7 @@ const { analysis, showNickname, printStampEl } = card
 <template>
   <!-- 인쇄: 용지 여백을 0 으로 둬서(printPage.ts) 브라우저 머리글·바닥글이 빠지므로, 카드 둘레 여백은 여기서 준다. -->
   <div class="flex w-full flex-col gap-6 print:relative print:max-w-none print:p-[15mm]">
-    <BasePageHeader
-      class="print:hidden"
-      title="직무 희망 카드"
-      description="직무 1~2개와 해 본 실험 1건을 한 장으로 모아 멘토·팀원에게 보여 줄 수 있어요."
-    >
+    <BasePageHeader class="print:hidden" title="직무 희망 카드">
       <p
         v-if="analysis"
         class="m-0 flex flex-wrap items-center gap-x-3 gap-y-2 text-label text-ink-muted"

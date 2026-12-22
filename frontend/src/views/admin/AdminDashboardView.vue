@@ -47,10 +47,7 @@ const noCalls = computed(() => !data.value?.dailyCalls.some((d) => d.calls > 0))
 
 <template>
   <section class="flex flex-col gap-6">
-    <BasePageHeader
-      title="대시보드"
-      description="가입자와 오늘의 AI 사용량을 한눈에 봐요. 숫자만 보여 주고 개인 정보는 담지 않아요."
-    />
+    <BasePageHeader title="대시보드" />
 
     <AdminTabs />
 
@@ -86,11 +83,24 @@ const noCalls = computed(() => !data.value?.dailyCalls.some((d) => d.calls > 0))
       <div>
         <h2 class="mb-3 text-lg font-bold">최근 7일 AI 호출 수</h2>
         <BaseEmpty v-if="noCalls" message="최근 7일 동안 AI 호출 기록이 없어요." />
-        <ul v-else class="flex items-end gap-2 rounded-lg border bg-surface p-4" aria-label="일별 AI 호출 수">
-          <li v-for="d in data.dailyCalls" :key="d.date" class="flex min-w-0 flex-1 flex-col items-center gap-1">
+        <ul
+          v-else
+          class="flex items-end gap-2 rounded-lg border bg-surface p-4"
+          aria-label="일별 AI 호출 수"
+        >
+          <li
+            v-for="d in data.dailyCalls"
+            :key="d.date"
+            class="flex min-w-0 flex-1 flex-col items-center gap-1"
+          >
             <span class="text-sm font-bold">{{ formatCount(d.calls) }}</span>
             <span class="flex h-24 w-full items-end" aria-hidden="true">
-              <span class="w-full rounded-t bg-primary-600" :style="{ height: `${Math.max(barPercent(d, data.dailyCalls), d.calls > 0 ? 4 : 0)}%` }" />
+              <span
+                class="w-full rounded-t bg-primary-600"
+                :style="{
+                  height: `${Math.max(barPercent(d, data.dailyCalls), d.calls > 0 ? 4 : 0)}%`,
+                }"
+              />
             </span>
             <span class="text-xs text-muted">{{ shortDate(d.date) }}</span>
           </li>

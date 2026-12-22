@@ -27,7 +27,7 @@ import type { PostingSortValue } from '@/types/posting'
 
 // S-19 공고 검색. 조건·쪽·불러오기는 usePostingList 가 맡고 이 파일은 화면을 조립한다.
 // 등록 공고 탭은 "목록으로 보기"(필터 + 결과)와 "달력으로 보기"(마감 달력)를 전환한다.
-// 목록 보기의 왼쪽 칸: 회원이면 "내 관심 공고"(ScrapPreviewCard) 아래에 필터 카드.
+// 목록 보기의 오른쪽 칸: 회원이면 "내 관심 공고"(ScrapPreviewCard) 아래에 필터 카드.
 const list = usePostingList()
 const { auth, isLive, isCalendar, filters, page, hasFilter, keywordInput, roles } = list
 const { items, totalElements, totalPages, loading, loaded, error } = list
@@ -63,7 +63,7 @@ const interestHint = useInterestRoleHint(
 
 <template>
   <div ref="screen" class="flex flex-col gap-6" :style="holdStyle">
-    <BasePageHeader title="공고 검색" description="등록 공고와 공공기관 실시간 공고를 찾아요." />
+    <BasePageHeader :title="isLive ? '실시간 공고' : '공고 검색'" />
     <LivePostingPanel v-if="isLive">
       <template #kind>
         <BaseToggleGroup
@@ -71,20 +71,22 @@ const interestHint = useInterestRoleHint(
           label="공고 종류"
           :options="KIND_OPTIONS"
           data-tour="posting-kind"
+          class="min-[1100px]:hidden"
         />
       </template>
     </LivePostingPanel>
 
     <template v-else>
-      <!-- 왼쪽은 어떤 공고인지, 오른쪽은 어떻게 볼지 -->
+      <!-- 어떤 공고인지는 넓은 화면에서 왼쪽 사이드바가 맡아 여기서는 숨긴다 -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <BaseToggleGroup
           v-model="kind"
           label="공고 종류"
           :options="KIND_OPTIONS"
           data-tour="posting-kind"
+          class="min-[1100px]:hidden"
         />
-        <BaseViewToggle :is-calendar="isCalendar" @change="list.selectView" />
+        <BaseViewToggle class="min-[1100px]:ml-auto" :is-calendar="isCalendar" @change="list.selectView" />
       </div>
       <div class="flex items-start gap-2" data-tour="posting-search">
         <div class="min-w-0 flex-1">
@@ -114,8 +116,9 @@ const interestHint = useInterestRoleHint(
         @show-list="list.selectView(false)"
       />
 
-      <div v-else class="flex flex-col gap-6 lg:flex-row">
-        <div class="flex shrink-0 flex-col gap-4 lg:w-75">
+      <!-- 필터는 오른쪽(12/22: 왼쪽은 메뉴 사이드바). 좁은 화면에서는 목록 위라서 순서는 그대로 두고 방향만 뒤집는다. -->
+      <div v-else class="flex flex-col gap-6 lg:flex-row-reverse">
+        <div class="flex shrink-0 flex-col gap-4 lg:w-64">
           <ScrapPreviewCard v-if="auth.isLoggedIn" />
           <BaseCollapse
             id="posting-filter"
@@ -147,7 +150,9 @@ const interestHint = useInterestRoleHint(
           />
           <p v-if="interestHint" class="text-sm text-text-muted">
             관심 직무를 고르면 그 직무 공고를 먼저 보여 드려요
-            <RouterLink :to="{ name: 'MyPage' }" class="text-primary-600 underline"
+            <RouterLink
+              :to="{ name: 'MyPage', query: { tab: 'roles' } }"
+              class="text-primary-600 underline"
               >관심 직무 고르기</RouterLink
             >
           </p>

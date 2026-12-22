@@ -71,6 +71,7 @@ public class WithdrawalService {
         db.update("DELETE FROM live_scrap WHERE user_id=?", id);
         // 지원 상태는 메모에 개인 내용이 있을 수 있어 지운다(JL19).
         db.update("DELETE FROM application WHERE user_id=?", id);
+        db.update("DELETE FROM live_application WHERE user_id=?", id);
         // 내 일정도 제목·메모에 개인 내용이 있을 수 있어 지운다(JL20).
         db.update("DELETE FROM user_schedule WHERE user_id=?", id);
         db.update("DELETE FROM follow WHERE follower_id=? OR followee_id=?", id, id);

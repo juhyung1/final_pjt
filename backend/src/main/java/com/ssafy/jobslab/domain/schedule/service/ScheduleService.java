@@ -96,13 +96,20 @@ public class ScheduleService {
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public ScheduleItem create(long userId, WriteRequest request) {
 		Parsed parsed = parse(request);
+		if (request.postingId() != null && request.livePostingId() != null) {
+			throw badRequest("VALIDATION_FAILED", "일정에는 공고를 하나만 연결할 수 있어요.");
+		}
 		userLock.lock(userId);
 		requirePosting(parsed.postingId());
+		Long livePostingId = request.livePostingId();
+		if (livePostingId != null && !mapper.ownsLivePosting(userId, livePostingId)) {
+			throw postingNotFound();
+		}
 		if (mapper.countByUser(userId) >= ScheduleDtos.MAX_PER_USER) {
 			throw new ApiException(HttpStatus.CONFLICT, "SCHEDULE_LIMIT",
 					"일정은 " + ScheduleDtos.MAX_PER_USER + "개까지 만들 수 있어요. 지난 일정을 지운 뒤 다시 만들어 주세요.");
 		}
-		ScheduleWrite write = new ScheduleWrite(userId, parsed.postingId(), parsed.type(), parsed.title(), parsed.date(), parsed.time(),
+		ScheduleWrite write = new ScheduleWrite(userId, parsed.postingId(), livePostingId, parsed.type(), parsed.title(), parsed.date(), parsed.time(),
 				parsed.memo(), LocalDateTime.now(clock));
 		try {
 			mapper.insertSchedule(write);

@@ -39,7 +39,8 @@ const page = (
 })
 
 const LOCKED_PAGES: Record<string, LockedPageInfo> = {
-  MyPage: page('마이페이지', '내 정보와 계정 설정을 관리하는 화면이에요.', 'form'),
+  MyPage: page('마이페이지', '내 활동과 관심 직무를 관리하는 화면이에요.', 'form'),
+  Settings: page('설정', '개인정보와 비밀번호, 계정을 관리하는 화면이에요.', 'form'),
   UserProfile: page('프로필', '다른 사용자의 프로필과 공개한 기록을 보는 화면이에요.', 'detail'),
   NotificationList: page('알림', '분석 완료와 새 소식을 한곳에서 모아 보는 화면이에요.', 'list'),
   ExperienceList: page('내 경험', '내가 쌓은 경험 기록을 모아 보고 정리하는 화면이에요.', 'list'),

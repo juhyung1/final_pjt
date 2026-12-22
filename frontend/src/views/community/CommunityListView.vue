@@ -17,13 +17,17 @@ import PostListTable from '@/features/community/components/PostListTable.vue'
 import PostSortBar from '@/features/community/components/PostSortBar.vue'
 import { usePostList } from '@/features/community/composables/usePostList'
 import { postListChips } from '@/features/community/postListChips'
+import { boardTitleOf } from '@/components/layout/navMenus'
 import { useAuthStore } from '@/stores/auth'
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 // S-23 게시판 목록 (공개). 조건·쪽·불러오기는 usePostList 가 맡고 이 파일은 화면을 조립한다.
 // 넓은 화면은 목록 오른쪽에 사이드바(인기글·내 활동, 12/21 QA), 좁은 화면은 목록 아래에 둔다.
 const router = useRouter()
+const route = useRoute()
+// 제목은 메뉴에서 누른 게시판 이름과 같다(메뉴 목록이 이름의 기준이다).
+const boardTitle = computed(() => boardTitleOf(route.fullPath))
 const auth = useAuthStore()
 const list = usePostList()
 const emptyCopy = computed(() => communityEmptyCopy(list.hasFilter.value))
@@ -40,7 +44,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
 
 <template>
   <div class="flex flex-col gap-6">
-    <BasePageHeader title="커뮤니티" description="실험 후기·멘토 Q&A·자유 글을 찾아요.">
+    <BasePageHeader :title="boardTitle">
       <BaseButton variant="create" v-if="auth.isLoggedIn" @click="router.push(writeLink)"
         >글쓰기</BaseButton
       >
@@ -55,6 +59,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
           :options="BOARD_TYPES"
           :model-value="filters.board"
           label="게시판"
+          class="min-[1100px]:hidden"
           @update:model-value="list.selectBoard"
         />
 
@@ -132,7 +137,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
           </template>
         </LoadingSwap>
       </div>
-      <CommunitySidebar class="lg:w-75 lg:shrink-0" />
+      <CommunitySidebar class="lg:w-64 lg:shrink-0" />
     </div>
   </div>
 </template>
