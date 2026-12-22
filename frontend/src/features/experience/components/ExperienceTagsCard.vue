@@ -18,12 +18,15 @@ defineProps<Props>()
       <h2 class="font-heading text-title-sm text-ink">역량 태그</h2>
     </template>
     <ul v-if="tags.length" class="flex flex-col gap-2.5">
-      <li v-for="tag in tags" :key="tag.competencyId" class="flex items-center gap-2.5">
-        <BaseChip>{{ tag.name }}</BaseChip>
-        <span class="ml-auto text-label text-ink-muted">참여 수준</span>
-        <BaseChip :tone="tag.level === 2 ? 'success' : 'neutral'">{{
-          levelChoiceLabel(tag.level)
-        }}</BaseChip>
+      <!-- 역량 이름이 길면 참여 수준이 아랫줄로 내려간다 -->
+      <li v-for="tag in tags" :key="tag.competencyId" class="flex flex-wrap items-center gap-2.5">
+        <BaseChip class="min-w-0">{{ tag.name }}</BaseChip>
+        <span class="ml-auto flex items-center gap-2.5">
+          <span class="text-label text-ink-muted">참여 수준</span>
+          <BaseChip :tone="tag.level === 2 ? 'success' : 'neutral'">{{
+            levelChoiceLabel(tag.level)
+          }}</BaseChip>
+        </span>
       </li>
     </ul>
     <p v-else class="text-sm text-ink-muted">역량 태그가 아직 없어요.</p>

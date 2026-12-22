@@ -13,7 +13,7 @@ const { tags = [] } = defineProps<Props>()
 
 <template>
   <ul v-if="tags.length" class="flex flex-wrap gap-1.5" aria-label="역량 태그">
-    <li v-for="tag in tags" :key="tag.competencyId">
+    <li v-for="tag in tags" :key="tag.competencyId" class="max-w-full min-w-0">
       <BaseChip>{{ tag.level ? `${tag.name} · ${levelLabel(tag.level)}` : tag.name }}</BaseChip>
     </li>
   </ul>

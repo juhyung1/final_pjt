@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { requirementTerms, splitByTerms } from '../src/utils/highlightTerms.ts'
+import {
+  findQuoteRange,
+  highlightRanges,
+  requirementTerms,
+  splitByRanges,
+  splitByTerms,
+} from '../src/utils/highlightTerms.ts'
 
 const strongs = (pieces) => pieces.filter((p) => p.strong).map((p) => p.text)
 const joined = (pieces) => pieces.map((p) => p.text).join('')
@@ -79,4 +85,53 @@ test('requirementTerms 는 이름·기술명·역량명을 모으고 빈 값은 
     ]),
     ['Java', 'Java', '백엔드 개발', 'Kafka'],
   )
+})
+
+// --- 이름이 원문에 없는 요구 역량은 원문 인용 자리를 굵게 한다(WT-07) ---
+const bolds = (body, ranges) => strongs(splitByRanges(body, ranges))
+
+test('findQuoteRange 는 공백·줄바꿈 차이를 무시하고 원문 구간을 돌려준다', () => {
+  const body = '업무\n- 서버를  설계하고\n  운영해요\n- 끝'
+  const range = findQuoteRange(body, '서버를 설계하고 운영해요')
+  assert.equal(body.slice(range.start, range.end), '서버를  설계하고\n  운영해요')
+  assert.deepEqual(findQuoteRange('서\u200b버 설계', '서버설계'), { start: 0, end: 6 })
+  assert.equal(findQuoteRange(body, '없는 문장'), null)
+  assert.equal(findQuoteRange(body, ''), null)
+  assert.equal(findQuoteRange(body, ' 끝 '), null) // 한 글자는 굵게 하지 않는다
+})
+
+test('highlightRanges 는 이름이 있으면 이름만, 없으면 인용 자리를 굵게 한다', () => {
+  const body = 'Java 로 만들어요. 서버 프로그램을 짜고 운영해요. 문서도 써요.'
+  const reqs = [
+    { name: '언어', skillName: 'Java', competencyName: '응용 개발', quote: 'Java 로 만들어요.' },
+    { name: '서버 프로그램 구현', quote: '서버 프로그램을  짜고 운영해요.' },
+    { name: '글쓰기', quote: '원문에 없는 인용' },
+  ]
+  const ranges = highlightRanges(body, reqs, requirementTerms(reqs))
+  assert.deepEqual(bolds(body, ranges), ['Java', '서버 프로그램을 짜고 운영해요.'])
+  assert.equal(joined(splitByRanges(body, ranges)), body)
+})
+
+test('이름 구간과 인용 구간이 겹치면 한 구간으로 합친다', () => {
+  const body = '우리는 Kafka 파이프라인을 운영해요'
+  const reqs = [
+    { name: 'Kafka', quote: '' },
+    { name: '데이터 수집', quote: 'Kafka 파이프라인을' },
+  ]
+  const ranges = highlightRanges(body, reqs, requirementTerms(reqs))
+  assert.deepEqual(ranges, [{ start: 4, end: 16 }])
+})
+
+test('splitByRanges 는 원문 일부(offset)에 걸친 구간만 잘라 굵게 한다', () => {
+  const ranges = [
+    { start: 2, end: 6 },
+    { start: 10, end: 12 },
+  ]
+  // 원문 4~10 위치의 부분 글
+  assert.deepEqual(splitByRanges('abcdef', ranges, 4), [
+    { text: 'ab', strong: true },
+    { text: 'cdef', strong: false },
+  ])
+  assert.deepEqual(splitByRanges('abc', [], 0), [{ text: 'abc', strong: false }])
+  assert.deepEqual(splitByRanges('', ranges, 0), [])
 })

@@ -26,7 +26,7 @@ const LABEL = 'text-xs text-text-muted'
     <div class="flex flex-col gap-2.5">
       <p :class="LABEL">핵심 역량</p>
       <ul v-if="role.coreCompetencies.length" class="flex flex-wrap gap-2">
-        <li v-for="c in role.coreCompetencies" :key="c.competencyId">
+        <li v-for="c in role.coreCompetencies" :key="c.competencyId" class="max-w-full min-w-0">
           <BaseChip>{{ c.name }}</BaseChip>
         </li>
       </ul>
