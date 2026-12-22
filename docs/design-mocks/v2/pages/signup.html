@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>회원가입 · fitroute 목업 v2</title><link rel="icon" href="../assets/brand/fitroute-symbol.svg"><link rel="stylesheet" href="../mock.css"></head>
+<body data-page="signup" data-menu="" data-title="회원가입" data-shell="bare">
+
+<div class="authwrap"><div class="pn authcard" style="width:min(520px,100%)" data-rv><img class="logo" src="../assets/brand/fitroute-logo.svg" alt="fitroute">
+<div class="tagrow" style="margin-bottom:12px"><span class="lb acc">01 계정</span><span class="lb">02 프로필</span><span class="lb">03 약관</span></div><div class="bar" style="margin-bottom:26px" data-bar="34"><i></i></div>
+<form class="form" data-validate>
+<div class="field"><label>이메일</label><div style="display:flex;gap:8px"><input class="in" type="email" required placeholder="you@fitroute.kr"><button type="button" class="btn" data-toast="인증 메일을 보냈어요">인증</button></div></div>
+<div class="row2"><div class="field"><label>비밀번호</label><input class="in" type="password" required></div><div class="field"><label>비밀번호 확인</label><input class="in" type="password" required></div></div>
+<ul class="sm" style="list-style:none;display:grid;gap:4px;color:var(--mute)"><li class="acc">✓ 8자 이상</li><li>○ 영문과 숫자 포함</li><li>○ 특수문자 포함</li></ul>
+<div class="field"><label>닉네임</label><input class="in" required placeholder="2~12자"></div>
+<div class="field"><label>학습 단계</label><div class="chips"><button type="button" class="chip " data-tog>전공 학습 중</button><button type="button" class="chip on" data-tog>부트캠프</button><button type="button" class="chip " data-tog>취준 중</button><button type="button" class="chip " data-tog>재직 중</button></div></div>
+<div class="field"><label>관심 직무 (최대 3개)</label><div class="chips"><button type="button" class="chip on" data-tog>백엔드</button><button type="button" class="chip " data-tog>프론트엔드</button><button type="button" class="chip " data-tog>데이터 엔지니어링</button><button type="button" class="chip " data-tog>QA</button></div></div>
+<label class="sm" style="display:flex;gap:10px;align-items:center"><span class="sw on"></span>이용약관·개인정보 처리방침에 동의해요 <a href="legal.html" class="acc">보기</a></label>
+<button class="btn pri lg block arrow">가입하기</button></form></div></div>
+<script src="../mock.js"></script>
+</body></html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>경험 기록 작성 · fitroute 목업 v2</title><link rel="icon" href="../assets/brand/fitroute-symbol.svg"><link rel="stylesheet" href="../mock.css"></head>
+<body data-page="experience-form" data-menu="exp" data-title="경험 기록 작성" data-shell="app">
+
+<div class="ph"><div><span class="lb">Experience</span><h1>경험 기록 작성</h1><p>질문에 답하듯 적어 보세요. 작성 중인 내용은 임시 저장돼요.</p></div><div class="act"><button class="btn" data-open="#leave">나가기</button></div></div>
+<div class="grid"><form class="pn c8 form" data-validate>
+<div class="notice" style="margin:0"><span class="sm">임시 저장한 글이 있어요 · 12/22 09:41</span><button type="button" class="btn sm">이어 쓰기</button></div>
+<div class="field"><label>제목</label><input class="in" required placeholder="예: 결제 서버 동시성 이슈 해결"></div>
+<div class="row2"><div class="field"><label>기간</label><input class="in" type="date"></div><div class="field"><label>유형</label><select class="sel"><option>프로젝트</option><option>인턴</option><option>학습</option></select></div></div>
+<div class="field"><label>한 일 · 맡은 역할</label><textarea class="ta" data-count-chars="#cc1" required></textarea><span class="xs faint"><span id="cc1">0</span>/500자</span></div>
+<div class="field"><label>결과 · 배운 점</label><textarea class="ta"></textarea></div>
+<div class="field"><label>직접 한 정도</label><div class="seg"><button>도움 받음</button><button class="on">함께</button><button>혼자</button></div></div>
+<div class="field"><label>사용 기술</label><div class="chips"><button type="button" class="chip on" data-tog>Spring</button><button type="button" class="chip" data-tog>MySQL</button><button type="button" class="chip" data-tog>Redis</button><button type="button" class="chip" data-tog>Docker</button></div></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="xs faint">초안 저장됨 · 방금</span><button class="btn pri lg">저장하기</button></div></form>
+<aside class="pn alt c4"><span class="lb">Tip</span><h3 style="margin:8px 0 12px">이렇게 쓰면 좋아요</h3><ul class="sm mute" style="margin-left:18px;line-height:2"><li>숫자로 결과를 적어요</li><li>내가 한 일을 먼저</li><li>배운 점 한 줄</li></ul></aside></div>
+<div class="scrim" id="leave"><div class="modal"><h2>작성 중인 내용이 사라져요</h2><p class="mute" style="margin:8px 0 20px">나가면 저장하지 않은 내용은 복구할 수 없어요.</p><div style="display:flex;gap:10px"><button class="btn block" data-close>계속 쓰기</button><a class="btn danger block" href="experiences.html">나가기</a></div></div></div>
+<script src="../mock.js"></script>
+</body></html>

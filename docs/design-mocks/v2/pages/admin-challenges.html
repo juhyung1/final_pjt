@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>챌린지 관리 · fitroute 목업 v2</title><link rel="icon" href="../assets/brand/fitroute-symbol.svg"><link rel="stylesheet" href="../mock.css"></head>
+<body data-page="admin-challenges" data-menu="adm" data-title="챌린지 관리" data-shell="app">
+
+<div class="ph"><div><span class="lb">Admin · 챌린지</span><h1>챌린지</h1><p>실험 과제를 만들고 관리해요</p></div></div>
+<div class="grid"><div class="pn c4"><div class="sh"><h3>새 챌린지</h3></div><div class="form"><div class="field"><label>제목</label><input class="in"></div><div class="row2"><div class="field"><label>시작</label><input class="in" type="date"></div><div class="field"><label>종료</label><input class="in" type="date"></div></div><button class="btn pri" data-toast="챌린지를 만들었어요">만들기</button></div></div>
+<div class="c8"><div class="stw"><div data-st="default"><div class="pn pad0"><div class="tblwrap"><table class="tbl"><thead><tr><th>챌린지</th><th>기간</th><th>참여</th><th></th></tr></thead><tbody><tr><td>JWT 인증</td><td>12/20–12/27</td><td>128</td><td><span class="chip ">진행 중</span></td></tr><tr><td>Redis 캐시</td><td>12/15–12/22</td><td>96</td><td><span class="chip ">진행 중</span></td></tr><tr><td>Docker 배포</td><td>12/01–12/10</td><td>74</td><td><span class="chip gray">종료</span></td></tr></tbody></table></div></div></div><div data-st="loading" hidden><div class="skl" style="height:220px"></div></div><div data-st="empty" hidden><div class="empty"><div class="dots"></div><b style="color:var(--ink)">챌린지가 없어요</b></div></div><div data-st="error" hidden><div class="errbox"><span><b>챌린지를 불러오지 못했어요</b><br><span class="sm">잠시 후 다시 시도해 주세요.</span></span><button class="btn danger sm" data-toast="다시 불러왔어요">다시 시도</button></div></div></div></div></div>
+<script src="../mock.js"></script>
+</body></html>

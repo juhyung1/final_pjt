@@ -1,29 +1,37 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
 
-// 홈 카드 맨 위 줄(Figma 카드 제목): 왼쪽에 제목(Jalnan 19)과 작은 설명, 오른쪽에 "자세히 →" 링크(13px 굵게 primary-800).
+// 홈 카드 맨 위 줄(디자인 목업 v2): 왼쪽에 제목(Jalnan 17)과 작은 설명, 오른쪽에 "전체" 링크(낭독기에는 카드 제목까지 읽힌다), 아래에 얇은 선.
 interface Props {
   title: string
   description?: string
+  count?: number | null // 제목 옆 전체 개수
   linkLabel?: string
   to?: RouteLocationRaw
 }
 
-const { description = '', linkLabel = '', to = undefined } = defineProps<Props>()
+const { description = '', count = null, linkLabel = '', to = undefined } = defineProps<Props>()
 </script>
 
 <template>
-  <div class="flex items-center justify-between gap-3">
+  <div class="flex items-end justify-between gap-3 border-b border-line pb-3">
     <div class="flex min-w-0 flex-col gap-1">
-      <h2 class="font-heading text-title-card text-ink">{{ title }}</h2>
+      <h2 class="font-heading text-title-sm text-ink">
+        {{ title
+        }}<span
+          v-if="count"
+          class="ml-1.5 font-component text-body-md font-bold text-primary-600 tabular-nums"
+          >{{ count }}</span
+        >
+      </h2>
       <p v-if="description" class="text-label text-ink-soft">{{ description }}</p>
     </div>
     <RouterLink
       v-if="linkLabel && to"
-      class="shrink-0 text-label font-bold whitespace-nowrap text-primary-800"
+      class="shrink-0 text-label whitespace-nowrap text-primary-600"
       :to="to"
     >
-      {{ linkLabel }}
+      <span class="sr-only">{{ title }} </span>{{ linkLabel }}
     </RouterLink>
   </div>
 </template>
