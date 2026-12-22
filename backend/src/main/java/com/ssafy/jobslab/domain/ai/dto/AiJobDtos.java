@@ -44,6 +44,18 @@ public final class AiJobDtos {
 	public record Error(String code, String message) {
 	}
 
+	/** 최근 대화 목록(GET /api/assistant/history). latestJobId 는 상태와 상관없이 내 마지막 챗봇 작업이고 없으면 null 이다. */
+	public record AssistantHistoryResponse(java.util.List<AssistantHistoryItem> items, boolean hasMore, Long latestJobId) {
+	}
+
+	/** result 는 AI 작업 조회의 result 와 같은 모양이다. */
+	public record AssistantHistoryItem(long jobId, JsonNode result) {
+	}
+
+	/** 완료한 챗봇 작업 한 줄(ai_job + ai_result). */
+	public record AssistantHistoryRow(long id, String body) {
+	}
+
 	/**
 	 * 오늘 AI 한도. remaining 은 음수가 되지 않고, resetsAt 은 다음 한국 시간 자정(ISO-8601, +09:00)이다.
 	 * unlimited 가 true(운영자)면 한도를 받지 않으므로 remaining 이 0이어도 요청할 수 있다.

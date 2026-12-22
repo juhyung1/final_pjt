@@ -265,11 +265,13 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
-| POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`·`SKILL_TAG`·`JOB_COMPARE`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions?, experienceId?, jobRoleIds? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
+| POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`·`SKILL_TAG`·`JOB_COMPARE`·`ASSISTANT`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions?, experienceId?, jobRoleIds?, question? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
 | GET | `/api/ai-jobs/quota` | - | 200 `{limit, used, remaining, resetsAt, unlimited}` (회원 전용, QA D-21) |
 | GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error, finishedAt}` |
 | POST | `/api/ai-jobs/{id}/retry` | - | 202 (조회와 같은 모양) |
 | POST | `/api/ai-jobs/{id}/seen` | finishedAt? (받은 결과의 완료 시각) | 204. 남의 작업·없는 작업은 404 `AI_JOB_NOT_FOUND` |
+| GET | `/api/assistant/config` | - | 200 `{enabled, maxQuestionLength}` (회원 전용. `enabled`는 운영자 스위치) |
+| GET | `/api/assistant/history` | size?(기본 10, 1~20), beforeId?, afterId? | 200 `{items[{jobId, result}], hasMore, latestJobId}` (회원 전용, 12/22) |
 
 - 프론트는 `GET /api/ai-jobs/{id}`를 2초 간격으로 조회한다. 최대 60초까지 기다린다.
 - 화면이 `SUCCEEDED`·`FAILED`를 받으면 `POST /api/ai-jobs/{id}/seen`을 보낸다. 서버는 그 작업의 안 읽은 같은 종류(성공/실패) 알림을 읽음으로 하고, 알림이 아직 없으면 이번 시도의 알림을 읽음 상태로 먼저 저장한다(나중에 알림 생성이 같은 키라 건너뛴다). 어느 쪽이 먼저 와도 결과가 같다. 시도는 완료 시각(`finishedAt`, 초 단위)으로 가르고, 본문 `finishedAt`이 지금 작업의 완료 시각과 다르면(그 사이 다시 시도) 무시한다. 진행 중인 작업이면 아무것도 하지 않는다. 화면을 떠난 뒤 끝난 작업은 신호가 없어서 안 읽은 알림으로 남는다.
@@ -285,6 +287,8 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
     - 초안 `result`: `{kind: "DRAFT", postingId, requestHash, answers[{no, question, limit, charCount, overBy, paragraphs[{text, grounded, unsupportedSkills?, experiences[{id, name}], requirements[{id, name}]}]}], experienceIds, promptVersion: "cover-draft-v3"}`. `experienceIds`는 이 요청의 "사용할 경험" 선택(안 보냈으면 `null`)으로, 알림으로 결과를 다시 열 때 뺀 경험을 복원하는 데 쓴다. `grounded=false`는 경험 근거가 없는 문단이다. 경험을 인용했어도 문단이 공고 요구 기술(이름·별칭)을 쓰는데 인용한 경험의 제목·역량 이름에 그 기술이 없으면 `grounded=false`와 `unsupportedSkills`(기술 이름 배열, 이 경우에만 있음)를 붙인다. 표시만 바꾸고 작업 실패·재시도는 아니다. `overBy`는 한도를 넘은 글자 수(서버는 한도의 105%까지 통과시킨다).
     - 첨삭 `result`: `{kind: "REVIEW", postingId, requestHash, missing[{requirementId, name, competencyName, requirementType, hasExperience, sentence}], answers[{no, question, limit, text, charCount, overBy, claims[{quote, reason, experiences[{id, name}]}], suggestions[string]}], experienceIds, promptVersion: "cover-review-v2"}`. `text`는 첨삭한 글이고 `experienceIds`는 초안과 같다(둘 다 알림으로 다시 열 때 복원용). `missing`은 서버가 정한 "글에 나오지 않는 공고 요구"(최대 5개)이고 `sentence`만 AI 문장이다. `quote`는 사용자 글에 있는 문장이다.
     - 모양과 프롬프트는 05 문서 3.6·3.7. 요청 오류: 400 `POSTING_REQUIRED`·`COVER_QUESTIONS_INVALID`·`COVER_LIMIT_INVALID`·`COVER_TEXT_INVALID`, 404 `POSTING_NOT_FOUND`, 409 `POSTING_REQUIREMENTS_EMPTY`·`EVAL_POSTING_LOCKED`(평가용 공고, 평가가 끝날 때까지)·`COVER_EXPERIENCE_EMPTY`(초안만, 경험 기록이 하나도 없음). 작업 실패 `error.code`: `AI_INVALID_OUTPUT` 등 (검증 실패 사유는 3.6·3.7). 하루 한도 20회에 센다.
+  - `ASSISTANT` (챗봇, 12/21): `question` 필수. `result`: `{status, question, promptVersion, text, claims?, sources[{id, label, text, to}]}`. `status`는 `ANSWERED`·`OUT_OF_SCOPE`·`INSUFFICIENT_EVIDENCE`다. 답하지 못한 두 상태에도 `sources`에 화면 안내가 1~2개 온다(12/22, 질문에 든 말로 서버가 고른다. 근거가 아니라 바로가기다).
+  - 챗봇 최근 대화 `GET /api/assistant/history` (12/22): 로그인한 본인의 완료된(`SUCCEEDED`, 검증 통과) `ASSISTANT` 작업만 최신순(id 내림차순)으로 준다. `result`는 `GET /api/ai-jobs/{id}`와 같은 모양이다. `beforeId`는 그 id보다 오래된 것, `afterId`는 그 id보다 새것만 준다. `hasMore`는 `afterId`와 상관없이 준 항목보다 오래된 대화가 있는지, `latestJobId`는 상태와 상관없이 내 마지막 챗봇 작업 id(없으면 `null`)다. `size`가 1~20 밖이면 400 `INVALID_PAGE`, 비로그인은 401. AI를 부르지 않고 하루 한도에 세지 않으며 운영자 스위치가 꺼져 있어도 읽을 수 있다.
   - 같은 사용자·같은 `Idempotency-Key`면 처음 만든 작업을 준다. 같은 키로 다른 분석을 요청하면 409 `IDEMPOTENCY_KEY_REUSED`. 키가 없으면 서버가 만든다.
   - 요청·재시도 응답은 조회와 같은 모양이다. 입력 캐시나 같은 키 재요청으로 이미 끝난 작업이면 `result`가 바로 온다.
   - 근거 기록이 지워진 분석의 브리핑·실험 제안은 조회 때 `status=FAILED`, `error.code=ANALYSIS_INVALIDATED`로 보이고 `result`는 숨긴다 (DB는 그대로, F1304).
