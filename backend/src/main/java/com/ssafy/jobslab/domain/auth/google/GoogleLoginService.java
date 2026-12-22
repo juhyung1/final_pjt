@@ -104,10 +104,10 @@ public class GoogleLoginService {
 	 */
 	public String start(HttpSession session, Mode mode, Long userId, String redirect) {
 		if (!properties.isConfigured()) {
-			return mode == Mode.LOGIN ? "/login?oauth=error&reason=NOT_CONFIGURED" : "/me?reauth=error&reason=NOT_CONFIGURED";
+			return mode == Mode.LOGIN ? "/login?oauth=error&reason=NOT_CONFIGURED" : "/settings?reauth=error&reason=NOT_CONFIGURED";
 		}
 		if (mode == Mode.REAUTH && (userId == null || accounts.findGoogleSub(userId).isEmpty())) {
-			return "/me?reauth=error&reason=NOT_LINKED";
+			return "/settings?reauth=error&reason=NOT_LINKED";
 		}
 		String state = randomToken();
 		String verifier = randomToken();
@@ -130,9 +130,9 @@ public class GoogleLoginService {
 		}
 		Pending pending = taken.get();
 		boolean reauth = pending.mode() == Mode.REAUTH;
-		String fail = reauth ? "/me?reauth=error&reason=" : "/login?oauth=error&reason=";
+		String fail = reauth ? "/settings?reauth=error&reason=" : "/login?oauth=error&reason=";
 		if (error != null && !error.isBlank()) {
-			return Outcome.to("access_denied".equals(error) ? (reauth ? "/me?reauth=denied" : "/login?oauth=denied") : fail + "EXCHANGE_FAILED");
+			return Outcome.to("access_denied".equals(error) ? (reauth ? "/settings?reauth=denied" : "/login?oauth=denied") : fail + "EXCHANGE_FAILED");
 		}
 		if (code == null || code.isBlank() || !properties.isConfigured()) {
 			return Outcome.to(fail + "EXCHANGE_FAILED");
@@ -160,16 +160,16 @@ public class GoogleLoginService {
 
 	private Outcome completeReauth(HttpSession session, Pending pending, Long currentUserId, GoogleAccount account) {
 		if (currentUserId == null || !currentUserId.equals(pending.reauthUserId())) {
-			return Outcome.to("/me?reauth=error&reason=STATE_MISMATCH");
+			return Outcome.to("/settings?reauth=error&reason=STATE_MISMATCH");
 		}
 		boolean same = accounts.findGoogleSub(currentUserId).map(account.sub()::equals).orElse(false);
 		if (!same) {
-			return Outcome.to("/me?reauth=error&reason=ACCOUNT_MISMATCH");
+			return Outcome.to("/settings?reauth=error&reason=ACCOUNT_MISMATCH");
 		}
 		synchronized (WebUtils.getSessionMutex(session)) {
 			session.setAttribute(REAUTH_KEY, new Reauth(currentUserId, clock.getAsLong()));
 		}
-		return Outcome.to("/me?reauth=google");
+		return Outcome.to("/settings?reauth=google");
 	}
 
 	/** 가입 대기(10분 안). 없거나 지났으면 빈 값. 읽기만 하고 지우지 않는다(가입 화면을 새로 고쳐도 남게). */

@@ -26,7 +26,7 @@ test('S-19 화면: 안내 문구는 hint 요소 하나이고 마이페이지로 
   // Figma 이관 뒤: scoped .hint 대신 Tailwind 토큰 클래스, 로직은 useInterestRoleHint 로 옮김.
   assert.match(view, /<p v-if="interestHint"/)
   assert.match(view, /관심 직무를 고르면 그 직무 공고를 먼저 보여 드려요/)
-  assert.match(view, /<RouterLink :to="\{ name: 'MyPage' \}"/)
+  assert.match(view, /<RouterLink\s+:to="\{ name: 'MyPage', query: \{ tab: 'roles' \} \}"/)
 })
 
 // 2026-12-06 팀 결정(유예린): S-10 문구는 master PR #272 를 유지한다.

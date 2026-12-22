@@ -6,6 +6,8 @@
 // type 은 세 값뿐 아니면 400 INVALID_SCHEDULE_TYPE · 날짜는 필수, yyyy-MM-dd 날짜, 2000-01-01~2100-12-31, 아니면 400 INVALID_SCHEDULE_DATE ·
 // 시각은 선택, HH:mm(00:00~23:59)만, 아니면 400 INVALID_SCHEDULE_TIME · 검사 순서는 종류 → 날짜 → 시각 → 공고 존재(404 POSTING_NOT_FOUND) → 개수(409 SCHEDULE_LIMIT) ·
 // 제목·메모는 앞뒤 공백을 지우고 메모가 비면 없음 · 만들기는 201, 바꾸기(PATCH)는 통째로 바꾼다(안 보낸 시각·메모·공고는 비운다) ·
+// 만들 때는 livePostingId(실시간 공공기관 공고 면접 일정)도 받는다. 공고 둘을 함께 주면 400 VALIDATION_FAILED,
+// 내 관심 공고·지원 상태에 없는 번호면 404 POSTING_NOT_FOUND. 바꾸기는 livePostingId 를 보지 않는다 ·
 // 남의 일정·없는 일정은 바꾸기·지우기 모두 404 SCHEDULE_NOT_FOUND(일정 404 가 공고 404 보다 먼저) · 지우기는 204, 다시 지우면 404 ·
 // 목록은 from·to 가 둘 다 있고 날짜이고 from <= to 이고 366일 이하이고 2000~2100년 안이어야 하며 아니면 400 INVALID_DATE_RANGE,
 // 날짜 → 시각(미정이 먼저) → id 순서.
@@ -40,8 +42,9 @@ const dayNumber = (text) => {
 /**
  * @param {object} options
  * @param {(postingId: number) => ({ id: number, title: string })|null} options.findPosting 공고(없으면 null)
+ * @param {(userId: number, livePostingId: number) => boolean} [options.ownsLivePosting] 내가 저장했거나 지원 상태를 남긴 실시간 공고인지
  */
-export function createScheduleStore({ findPosting }) {
+export function createScheduleStore({ findPosting, ownsLivePosting = () => false }) {
   const rows = [] // { id, userId, type, title, scheduleDate, scheduleTime, memo, postingId, livePostingId?, source? }
   let nextId = 1
 
@@ -112,6 +115,10 @@ export function createScheduleStore({ findPosting }) {
     if (postingId !== null && !(Number.isInteger(postingId) && postingId > 0)) {
       fieldErrors.push({ field: 'postingId', reason: '공고 번호를 확인해 주세요.' })
     }
+    const livePostingId = body?.livePostingId ?? null
+    if (livePostingId !== null && !(Number.isInteger(livePostingId) && livePostingId > 0)) {
+      fieldErrors.push({ field: 'livePostingId', reason: '공고 번호를 확인해 주세요.' })
+    }
     if (fieldErrors.length)
       return { response: error(400, 'VALIDATION_FAILED', '입력값을 확인해 주세요.', fieldErrors) }
 
@@ -157,11 +164,16 @@ export function createScheduleStore({ findPosting }) {
     const parsed = parse(body)
     if (parsed.response) return parsed.response
     const { value } = parsed
+    const livePostingId = body.livePostingId ?? null
+    if (value.postingId !== null && livePostingId !== null) {
+      return badRequest('VALIDATION_FAILED', '일정에는 공고를 하나만 연결할 수 있어요.')
+    }
     if (value.postingId !== null && !findPosting(value.postingId)) return postingNotFound()
+    if (livePostingId !== null && !ownsLivePosting(userId, livePostingId)) return postingNotFound()
     if (rows.filter((r) => r.userId === userId).length >= SCHEDULE_MAX_PER_USER) {
       return error(409, 'SCHEDULE_LIMIT', SCHEDULE_ERROR_MESSAGES.SCHEDULE_LIMIT)
     }
-    const row = { id: nextId++, userId, ...value }
+    const row = { id: nextId++, userId, ...value, ...(livePostingId ? { livePostingId } : {}) }
     rows.push(row)
     return reply(201, view(row))
   }

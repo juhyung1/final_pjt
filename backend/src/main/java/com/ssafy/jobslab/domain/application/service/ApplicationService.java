@@ -128,6 +128,15 @@ public class ApplicationService {
 	/** 내 지원 상태 목록, 수정이 최근인 순서. status 를 주면 그 상태만(비어 있으면 전부). 400 INVALID_PAGE·INVALID_STATUS. */
 	@Transactional(readOnly = true)
 	public PageResponse<ApplicationItem> list(long userId, String status, int page, int size) {
+		return list(userId, status, page, size, false);
+	}
+
+	/**
+	 * includeLive 면 실시간 공공기관 공고의 지원 상태도 같은 순서로 섞어 SQL 에서 쪽을 나눈다(12/22). 그 항목은 postingId 가 null 이고
+	 * livePostingId 가 있다. 기본값이 false 인 것은 postingId 를 늘 있다고 보는 옛 화면이 깨지지 않게 하려는 것이다.
+	 */
+	@Transactional(readOnly = true)
+	public PageResponse<ApplicationItem> list(long userId, String status, int page, int size, boolean includeLive) {
 		if (page < 0 || size < 1 || size > ApplicationDtos.MAX_PAGE_SIZE || (long) page * size > Integer.MAX_VALUE) {
 			throw badRequest("INVALID_PAGE", "page 는 0 이상, size 는 1~" + ApplicationDtos.MAX_PAGE_SIZE + " 사이로 주세요.");
 		}
@@ -135,20 +144,25 @@ public class ApplicationService {
 		if (filter != null && !ApplicationDtos.STATUSES.contains(filter)) {
 			throw invalidStatus();
 		}
-		List<ApplicationItem> content = mapper.findPage(userId, filter, page * size, size).stream().map(this::item).toList();
-		return new PageResponse<>(content, page, size, mapper.countByUser(userId, filter));
+		List<ApplicationRow> rows = includeLive ? mapper.findPageWithLive(userId, filter, page * size, size)
+				: mapper.findPage(userId, filter, page * size, size);
+		long total = mapper.countByUser(userId, filter) + (includeLive ? mapper.countLiveByUser(userId, filter) : 0);
+		return new PageResponse<>(rows.stream().map(this::item).toList(), page, size, total);
 	}
 
 	private ApplicationItem item(ApplicationRow r) {
-		LocalDate today = LocalDate.now(clock);
+		return item(r, LocalDate.now(clock));
+	}
+
+	static ApplicationItem item(ApplicationRow r, LocalDate today) {
 		boolean expired = r.expiresAt() != null && r.expiresAt().isBefore(today);
 		LocalDate appliedAt = r.appliedAt() == null ? null : r.appliedAt().toLocalDate();
 		return new ApplicationItem(r.id(), r.postingId(), r.title(), r.company(), r.expiresAt(), expired, r.status(), r.memo(),
-				appliedAt, r.updatedAt());
+				appliedAt, r.updatedAt(), r.livePostingId());
 	}
 
 	/** 다섯 값 중 하나(대문자 그대로)만 받는다. 없거나 비었거나 다른 값이면 400 INVALID_STATUS. */
-	private static String parseStatus(String status) {
+	static String parseStatus(String status) {
 		if (status == null || !ApplicationDtos.STATUSES.contains(status)) {
 			throw invalidStatus();
 		}
@@ -159,7 +173,7 @@ public class ApplicationService {
 	 * 지원일은 yyyy-MM-dd 날짜만 받는다(없거나 비어 있으면 없음). 아직 지원하지 않은 PLANNED 에는 지원일을 둘 수 없다.
 	 * 서버가 지원일을 대신 채우지 않는다(안 보내면 비운다). 2000-01-01 ~ 2100-12-31 밖이면 거부한다.
 	 */
-	private static LocalDate parseAppliedAt(String text, String status) {
+	static LocalDate parseAppliedAt(String text, String status) {
 		if (text == null || text.isBlank()) {
 			return null;
 		}
@@ -178,7 +192,7 @@ public class ApplicationService {
 		return date;
 	}
 
-	private static String blankToNull(String value) {
+	static String blankToNull(String value) {
 		return value == null || value.isBlank() ? null : value.strip();
 	}
 
@@ -198,7 +212,7 @@ public class ApplicationService {
 		return ApiException.notFound("POSTING_NOT_FOUND", "공고를 찾을 수 없어요.");
 	}
 
-	private static ApiException applicationNotFound() {
+	static ApiException applicationNotFound() {
 		return ApiException.notFound("APPLICATION_NOT_FOUND", "이 공고에 남긴 지원 상태가 없어요.");
 	}
 

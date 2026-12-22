@@ -1,18 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
-import { loginAs } from './helpers'
+import { expectNoHorizontalOverflow, loginAs } from './helpers'
 
 // 이메일 가입·비밀번호 찾기·재설정·변경 화면(12/22). mock 모드: 메일은 보내지 않고 인증 번호는 123456,
 // 토큰이 'expired' 면 만료된 링크다(src/api/mock/adapter.js). 서버 규칙은 백엔드 EmailSignupApiTest·PasswordApiTest 가 본다.
 
 const newPassword = (page: Page) => page.locator('input[autocomplete="new-password"]')
 const currentPassword = (page: Page) => page.locator('input[autocomplete="current-password"]')
-
-async function expectNoHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  )
-  expect(overflow).toBeLessThanOrEqual(0)
-}
 
 async function fillRestOfSignup(page: Page) {
   await newPassword(page).first().fill('Password123!')
@@ -106,8 +99,8 @@ test('만료됐거나 링크 없이 들어오면 다시 받게 안내한다', as
   await expect(page.getByText('메일로 받은 링크를 눌러 들어와 주세요.')).toBeVisible()
 })
 
-test('마이페이지: 현재 비밀번호가 맞아야 바뀐다', async ({ page }) => {
-  await loginAs(page, '/me')
+test('설정: 현재 비밀번호가 맞아야 바뀐다', async ({ page }) => {
+  await loginAs(page, '/settings?tab=password')
   await currentPassword(page).fill('wrong')
   await newPassword(page).first().fill('Changed456!')
   await newPassword(page).nth(1).fill('Changed456!')
@@ -121,12 +114,12 @@ test('마이페이지: 현재 비밀번호가 맞아야 바뀐다', async ({ pag
   await expect(currentPassword(page)).toHaveValue('')
 })
 
-test('마이페이지: 구글 가입 회원에게는 비밀번호 변경이 없다', async ({ page }) => {
-  await page.goto('/login?redirect=%2Fme')
+test('설정: 구글 가입 회원에게는 비밀번호 변경이 없다', async ({ page }) => {
+  await page.goto('/login?redirect=%2Fsettings%3Ftab%3Dpassword')
   await page.getByLabel('이메일 또는 아이디').fill('google_e2e')
   await currentPassword(page).fill('mock-only')
   await currentPassword(page).press('Enter')
-  await expect(page).toHaveURL(/\/me$/)
-  await expect(page.getByLabel('닉네임')).toHaveValue(/.+/)
-  await expect(page.getByRole('heading', { name: '비밀번호 변경' })).toHaveCount(0)
+  await expect(page).toHaveURL(/\/settings\?tab=password$/)
+  await expect(page.getByText('따로 바꿀 비밀번호가 없어요')).toBeVisible()
+  await expect(page.getByRole('button', { name: '비밀번호 바꾸기' })).toHaveCount(0)
 })

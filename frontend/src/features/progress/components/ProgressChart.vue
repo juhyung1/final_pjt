@@ -44,7 +44,7 @@ const unit = (value: number, tab: ProgressTab) => (tab === 'activity' ? `${value
 <template>
   <svg
     :viewBox="`0 0 ${box.width} ${box.height}`"
-    class="w-full shrink-0 rounded-lg border border-line bg-white lg:w-213"
+    class="w-full rounded-lg border border-line bg-white min-[1440px]:w-auto min-[1440px]:min-w-0 min-[1440px]:flex-1"
     role="group"
     aria-label="진행 그래프"
   >

@@ -17,7 +17,7 @@ import { loadMyPage } from '../loadMyPage'
 import { emptyProfileForm, profileToForm, profileToPayload } from '../profileForm'
 
 /**
- * S-03 마이페이지. 내 정보·실험 제약(프로필)·관심 직무는 따로 불러오고 따로 저장한다.
+ * S-03 마이페이지와 설정(12/22에 나눔)이 같이 쓴다. 내 정보·실험 제약(프로필)·관심 직무는 따로 불러오고 따로 저장한다.
  * 한 영역이 못 불러와도 다른 영역은 저장할 수 있게 영역마다 loaded 를 둔다(loadMyPage).
  */
 export function useMyPage() {
@@ -52,7 +52,6 @@ export function useMyPage() {
   const savingSection = ref<'account' | 'profile' | 'roles' | ''>('')
   const loggingOut = ref(false)
 
-  const showWithdrawal = ref(false)
   const password = ref('')
   const withdrawing = ref(false)
   // 구글 가입 회원(GOOGLE)은 비밀번호 대신 구글 재인증으로 탈퇴한다(useGoogleReauth).
@@ -68,7 +67,8 @@ export function useMyPage() {
       savedSection.value = section
     } catch (e) {
       const err = toApiError(e)
-      if (section === 'account' && err.code === 'NICKNAME_DUPLICATE') nicknameError.value = err.message
+      if (section === 'account' && err.code === 'NICKNAME_DUPLICATE')
+        nicknameError.value = err.message
       else error.value = err.message
     } finally {
       savingSection.value = ''
@@ -163,7 +163,7 @@ export function useMyPage() {
   }
 
   function cancelWithdrawal() {
-    showWithdrawal.value = false
+    error.value = ''
     password.value = ''
   }
 
@@ -181,7 +181,6 @@ export function useMyPage() {
     loggingOut,
     error,
     nicknameError,
-    showWithdrawal,
     password,
     loginType,
     withdrawing,

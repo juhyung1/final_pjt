@@ -4,8 +4,8 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import type { AccountForm } from '@/types/user'
 
-// 마이페이지 "내 정보": 아이디(고칠 수 없음)·닉네임. 저장 결과는 버튼 왼쪽에 "저장했어요"로 보인다(Figma S-03).
-// 학습 단계는 위의 "학습 단계" 카드가 맡는다. 불러오기 전에는 저장할 수 없다.
+// 설정 "개인정보": 아이디(고칠 수 없음)·닉네임. 저장 결과는 버튼 왼쪽에 "저장했어요"로 보인다(Figma S-03).
+// 학습 단계는 마이페이지가 맡는다. 불러오기 전에는 저장할 수 없다.
 interface Props {
   loaded: boolean
   saved: boolean
@@ -20,7 +20,7 @@ defineEmits<{ (e: 'save'): void }>()
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="md" title="내 정보" as="form" @submit.prevent="$emit('save')">
+  <BaseCard radius="lg" gap="md" title="개인정보" as="form" @submit.prevent="$emit('save')">
     <BaseInput :model-value="account.loginId" label="아이디" disabled />
     <BaseInput
       v-model="account.nickname"

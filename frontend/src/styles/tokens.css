@@ -107,8 +107,9 @@
   --ds-color-chip-neutral: #eef1f5; /* 중립 칩 배경 (76곳). 글자는 ink-soft */
   --ds-color-chip-idle: #eef2f6; /* "미지원" 칩 배경(공고 상태 칩 컴포넌트, 9곳). 글자는 ink-soft */
   --ds-color-danger-ink: #c2412b; /* 삭제·중단 같은 파괴 동작 글자 (글자 29곳) */
-  --ds-color-heart: #e5263e; /* 저장한 공고의 채운 하트 */
-  --ds-color-scrap: #a16207; /* 스크랩 수 글자(노랑 계열 중 흰 바탕에서 읽히는 값) */
+  --ds-color-heart: #e5263e; /* 저장한 공고·좋아요 누른 글의 채운 하트 */
+  --ds-color-scrap: #a16207; /* 스크랩한 글의 수 글자(노랑 계열 중 흰 바탕에서 읽히는 값) */
+  --ds-color-scrap-fill: #ffc107; /* 스크랩한 글의 채운 별 */
   --ds-color-danger-line: #f3c7bd; /* 파괴 동작 버튼 테두리 (10곳) */
   --ds-color-notice-line: #f2d68a; /* 안내 박스 테두리 */
   --ds-color-scrim: rgb(27 31 39 / 55%); /* 모달 뒤 어두운 막 */

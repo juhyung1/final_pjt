@@ -15,7 +15,6 @@ import {
   LOST_LINK_GUIDE,
   MAX_OPEN_SHARES,
   RENEW_CONFIRM,
-  SHARE_MANAGE_INTRO,
   expiryLabel,
   shareErrorMessage,
 } from '@/api/shares'
@@ -28,10 +27,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
 
 <template>
   <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
-    <BasePageHeader
-      title="공유 관리"
-      :description="SHARE_MANAGE_INTRO"
-    />
+    <BasePageHeader title="공유 관리" />
 
     <p class="rounded-row bg-primary-50 px-4 py-3 text-sm text-primary-800" role="note">
       {{ LOST_LINK_GUIDE }}

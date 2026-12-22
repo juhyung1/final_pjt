@@ -11,11 +11,13 @@ import { toApiError } from '@/api/http'
 // S-20 "지원 상태 변경 · 일정 자동 생성": 지원 상태를 "면접"으로 저장하면 뜨는 창. 면접 날짜·시간을 받아
 // 내 일정(JL20)에 면접 일정을 만든다. "건너뛰기"는 상태만 바꾸고 일정은 만들지 않는다.
 interface Props {
-  postingId: number
+  /** 등록 공고 번호. 실시간 공공기관 공고면 livePostingId 를 준다. */
+  postingId?: number
+  livePostingId?: number
   postingTitle: string
 }
 
-const { postingId, postingTitle } = defineProps<Props>()
+const { postingId, livePostingId, postingTitle } = defineProps<Props>()
 const emit = defineEmits<{ (e: 'created'): void }>()
 const open = defineModel<boolean>({ default: false })
 
@@ -38,11 +40,13 @@ async function submit() {
   try {
     await createSchedule({
       type: 'INTERVIEW',
-      title: `${postingTitle} 면접`,
+      // 일정 제목은 100자까지라 긴 공고 제목은 줄인다.
+      title: `${postingTitle.slice(0, 97)} 면접`,
       scheduleDate: date.value,
       scheduleTime: time.value || null,
       memo: null,
-      postingId,
+      postingId: postingId ?? null,
+      ...(livePostingId ? { livePostingId } : {}),
     })
     open.value = false
     emit('created')

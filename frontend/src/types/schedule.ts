@@ -55,6 +55,8 @@ export interface SchedulePayload {
   scheduleTime: string | null
   memo: string | null
   postingId: number | null
+  /** 실시간 공공기관 공고의 면접 일정을 만들 때만 보낸다. postingId 와 함께 줄 수 없다. */
+  livePostingId?: number
 }
 
 /** 날짜 범위(둘 다 포함). GET /schedules 의 from·to. */

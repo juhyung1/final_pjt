@@ -100,7 +100,7 @@ test.describe('날짜 선택 창', () => {
   })
 
   test('선택 값 칸은 잘못 친 글자가 있으면 빈 값으로 저장하지 않는다', async ({ page }) => {
-    await loginAs(page, '/me')
+    await loginAs(page, '/me?tab=limits')
     const input = page.getByRole('textbox', { name: '프로젝트 종료일' })
     await input.fill('2026-13-40')
     const save = page.locator('form').filter({ has: input }).locator('button[type=submit]')

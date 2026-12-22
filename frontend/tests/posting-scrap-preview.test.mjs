@@ -9,10 +9,10 @@ const view = read('../src/views/job/PostingListView.vue')
 const card = read('../src/features/posting/components/ScrapPreviewCard.vue')
 const preview = read('../src/features/posting/composables/useScrapPreview.ts')
 
-test('회원이면 목록 보기 왼쪽 칸에서 필터 카드 위에 내 관심 공고가 온다', () => {
+test('회원이면 목록 보기 오른쪽 칸에서 필터 카드 위에 내 관심 공고가 온다', () => {
   assert.match(
     view,
-    /<div class="flex shrink-0 flex-col gap-4 lg:w-75">\s*<ScrapPreviewCard v-if="auth\.isLoggedIn" \/>\s*<BaseCollapse\s+id="posting-filter"/,
+    /<div class="flex shrink-0 flex-col gap-4 lg:w-64">\s*<ScrapPreviewCard v-if="auth\.isLoggedIn" \/>\s*<BaseCollapse\s+id="posting-filter"/,
   )
   // 접힌 필터 카드가 남기는 빈 간격을 없애는 규칙은 그대로다
   assert.match(view, /:class="cn\(!showFilters && 'max-lg:-mb-6'\)"/)
