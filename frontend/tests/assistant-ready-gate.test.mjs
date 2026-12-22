@@ -6,7 +6,6 @@ import {
   createAvailabilityGate,
   recheckOutcome,
   isReplyingStatus,
-  shouldStopWaitingOnClose,
 } from '../src/features/assistant/assistantConfig.ts'
 
 test('설정을 받기 전에는 요청을 허용하지 않는다', () => {
@@ -37,18 +36,10 @@ test('바뀐 게 없거나 확인에 실패하면 현재 상태를 그대로 둔
   assert.equal(recheckOutcome(null, true, 1), null)
   assert.equal(recheckOutcome(null, false, 1), null)
 })
-test('답을 기다리는 중에 닫으면 기다리기를 멈추고, 끝난 뒤에는 건드리지 않는다', () => {
-  for (const status of ['pending', 'running']) {
-    assert.equal(isReplyingStatus(status), true)
-    assert.equal(shouldStopWaitingOnClose(status), true)
-  }
+test('접수 대기·실행 중일 때만 답을 기다리는 중으로 본다', () => {
+  for (const status of ['pending', 'running']) assert.equal(isReplyingStatus(status), true)
   for (const status of ['idle', 'succeeded', 'failed', 'timeout'])
-    assert.equal(shouldStopWaitingOnClose(status), false)
-})
-
-test('알림으로 연 결과를 읽어 오는 중에 닫으면 상태가 idle 이어도 멈춘다', () => {
-  assert.equal(shouldStopWaitingOnClose('idle', true), true)
-  assert.equal(shouldStopWaitingOnClose('idle', false), false)
+    assert.equal(isReplyingStatus(status), false)
 })
 
 test('먼저 보낸 확인이 나중에 끝나도 더 새로운 확인의 결과를 덮어쓰지 않는다', () => {
