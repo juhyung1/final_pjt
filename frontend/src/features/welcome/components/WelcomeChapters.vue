@@ -1,12 +1,23 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import BaseIcon from '@/components/common/BaseIcon.vue'
+import type { IconName } from '@/utils/icons'
 import { useInView } from '../composables/useInView'
-import { CHAPTERS } from '../welcomeContent'
+import { CHAPTERS, type Chapter } from '../welcomeContent'
 import ChapterMock from './mocks/ChapterMock.vue'
 
-// 일곱 기능을 한 화면에서 탭으로 넘겨 본다. 왼쪽에서 기능을 고르면 오른쪽 목업이 그 기능을 시연한다.
-// 고른 탭은 글자색이 아니라 파란 바탕으로 표시하고, 시연이 한 바퀴 끝나면 다음 탭으로 넘어간다. 시간은 고른 탭에 건 모양 없는 CSS 애니메이션으로 잰다.
-// 탭 목록에 마우스를 올리거나 키보드 초점이 있거나 화면 밖이면 그 시간이 멈춘다. 동작 줄이기에서는 저절로 넘어가지 않는다.
+// 일곱 기능을 한 화면에서 넘겨 본다. 왼쪽 네모 패널에서 고른 기능의 목업이 시연되고, 오른쪽 목록은 고른 줄만 펼쳐진다.
+// 배치와 시간은 calendly.com 의 "Actionable recaps" 구간을 참고했다(패널 580 : 간격 80 : 목록 540, 흐린 줄 → 또렷한 줄 0.15초, 펼침 0.25초, 패널 교차 0.3초).
+// 고른 줄 아래 선이 차오르고, 다 차면(animationend) 다음 기능으로 넘어간다. 키보드 초점이 있거나 화면 밖이면 멈춘다. 동작 줄이기에서는 저절로 넘어가지 않는다.
+const ICON: Record<Chapter['key'], IconName> = {
+  record: 'pencil',
+  checkin: 'check',
+  matrix: 'chart',
+  brief: 'sparkle',
+  proposal: 'flask',
+  retro: 'comment',
+  compare: 'activity',
+}
 const COUNT = CHAPTERS.length
 const current = ref(0)
 const tabs = ref<HTMLButtonElement[]>([])
@@ -41,13 +52,14 @@ function onKeydown(event: KeyboardEvent) {
     <h2 id="flow-title" class="sr-only">Fitroute의 일곱 단계</h2>
     <div
       ref="body"
-      class="container flex flex-1 flex-col justify-center pt-24 pb-16 [@media(max-height:600px)]:pt-20 [@media(max-height:600px)]:pb-8"
+      class="container flex flex-1 flex-col justify-center pt-20 pb-10 md:pt-[4.5rem] md:pb-0"
     >
       <div
-        class="mx-auto grid w-full md:max-w-[calc(var(--w-u)*1040)] items-center gap-8 md:grid-cols-12 md:gap-10 lg:gap-12"
+        class="grid w-full items-center gap-6 md:grid-cols-[580fr_540fr] md:gap-10 lg:gap-[calc(var(--w-u)*80)]"
       >
+        <!-- 좁은 화면에서는 기능 고르기 → 설명 → 패널 순서다 -->
         <div
-          class="tabs flex flex-wrap gap-2 break-keep md:col-span-5 md:flex-col md:flex-nowrap md:gap-1"
+          class="tabs flex flex-wrap gap-2 break-keep md:order-2 md:flex-col md:flex-nowrap md:gap-0"
           :class="{ 'is-paused': !inView }"
           role="tablist"
           aria-label="기능"
@@ -60,48 +72,62 @@ function onKeydown(event: KeyboardEvent) {
             ref="tabs"
             type="button"
             role="tab"
-            class="tab relative cursor-pointer text-left transition-colors duration-300 max-md:rounded-full max-md:border max-md:px-3 max-md:py-2 md:w-full md:rounded-lg md:px-4 md:py-2.5 [@media(max-height:600px)]:md:py-1.5"
+            class="tab relative cursor-pointer text-left max-md:rounded-full max-md:border max-md:px-3 max-md:py-2 md:w-full md:py-[calc(var(--w-u)*18)] md:motion-safe:transition-opacity md:motion-safe:duration-150 [@media(max-height:700px)]:md:py-2"
             :class="
               i === current
-                ? 'is-current bg-primary-100 text-[var(--w-fg)] max-md:border-transparent'
-                : 'text-[var(--w-mute)] max-md:border-line hover:bg-surface-soft hover:text-[var(--w-fg)]'
+                ? 'is-current max-md:border-transparent max-md:bg-primary-100'
+                : 'max-md:border-line max-md:text-[var(--w-mute)] md:opacity-60 md:hover:opacity-100'
             "
             :aria-selected="i === current"
             :aria-label="chapter.title"
             aria-controls="flow-panel"
             :tabindex="i === current ? 0 : -1"
             @click="select(i)"
-            @animationend.self="select(i + 1)"
           >
-            <span class="block font-heading text-sm md:text-lg">
+            <span
+              class="flex items-center gap-3 font-heading text-sm md:text-[calc(var(--w-u)*20)]"
+            >
+              <BaseIcon
+                :name="ICON[chapter.key]"
+                class="size-[calc(var(--w-u)*22)] max-md:hidden"
+                :class="{ 'text-[var(--w-accent)]': i === current }"
+              />
               {{ chapter.title }}
             </span>
             <!-- 접힌 설명은 grid 행 높이를 0fr ↔ 1fr 로 바꿔 부드럽게 펼친다 -->
             <span
-              class="grid max-md:hidden motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-300"
-              :class="i === current ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+              class="grid max-md:hidden motion-safe:transition-[grid-template-rows] motion-safe:duration-250"
+              :class="i === current ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
             >
               <span class="overflow-hidden">
-                <span class="block pt-1.5 text-md font-bold text-[var(--w-fg)]">{{
-                  chapter.line
-                }}</span>
+                <span class="block pt-3 text-md font-bold">{{ chapter.line }}</span>
                 <span
-                  class="block min-h-[3.4em] pt-1 text-sm leading-relaxed text-[var(--w-fg)]/75 [@media(max-height:600px)]:hidden"
+                  class="block min-h-[3.4em] pt-1 text-sm leading-relaxed text-[var(--w-mute)] [@media(max-height:600px)]:hidden"
                 >
                   {{ chapter.note }}
                 </span>
               </span>
+            </span>
+            <span
+              class="absolute inset-x-0 bottom-0 h-0.5 bg-[rgb(11_20_38/0.16)] max-md:hidden"
+              aria-hidden="true"
+            >
+              <span
+                v-if="i === current"
+                class="tab-line block h-full origin-left bg-[var(--w-accent)]"
+                @animationend="select(i + 1)"
+              ></span>
             </span>
           </button>
         </div>
 
         <div
           id="flow-panel"
-          class="md:col-span-7"
+          class="md:order-1"
           role="tabpanel"
           :aria-labelledby="`flow-tab-${CHAPTERS[current]!.key}`"
         >
-          <!-- 넓은 화면에서는 탭 안에 설명이 보이므로 화면 읽기에만 준다 -->
+          <!-- 넓은 화면에서는 목록 안에 설명이 보이므로 화면 읽기에만 준다 -->
           <div class="mb-6 min-h-[8.5em] break-keep md:sr-only">
             <p class="m-0 font-heading text-xl">{{ CHAPTERS[current]!.line }}</p>
             <p class="m-0 mt-2 text-sm leading-relaxed text-[var(--w-mute)]">
@@ -109,10 +135,16 @@ function onKeydown(event: KeyboardEvent) {
             </p>
           </div>
           <div
-            :key="current"
-            class="mock mx-auto w-full max-w-[min(100%,calc(62svh*1.294))] md:mr-0"
+            class="panel mx-auto grid aspect-square w-full max-w-[min(100%,calc(100svh-7rem))] place-items-center overflow-hidden rounded-[clamp(2rem,calc(var(--w-u)*64),6.5rem)] max-md:aspect-[5/4]"
           >
-            <ChapterMock :kind="CHAPTERS[current]!.key" :active="inView" />
+            <Transition name="swap">
+              <div
+                :key="current"
+                class="col-start-1 row-start-1 w-[84%] rounded-[calc(var(--w-u)*20)] bg-white/35 p-[calc(var(--w-u)*6)]"
+              >
+                <ChapterMock :kind="CHAPTERS[current]!.key" :active="inView" />
+              </div>
+            </Transition>
           </div>
         </div>
       </div>
@@ -121,30 +153,33 @@ function onKeydown(event: KeyboardEvent) {
 </template>
 
 <style scoped>
+/* 패널 바탕: 브랜드 파랑에서 옅은 하늘·보라로 번지는 색 */
+.panel {
+  background:
+    radial-gradient(90% 70% at 0% 62%, #dfe6ff 0%, transparent 70%),
+    radial-gradient(80% 70% at 100% 100%, #b9b4ff 0%, transparent 72%),
+    linear-gradient(170deg, #2b46c8 0%, #5f7df5 38%, #a9c0ff 100%);
+}
 @media (prefers-reduced-motion: no-preference) {
-  /* 목업 시연 한 바퀴(약 7초)가 끝나고 처음으로 돌아가기 전에 넘어간다. 좁은 화면에서는 직접 눌러서만 넘긴다 */
-  @media (min-width: 768px) {
-    .tab.is-current {
-      animation: tab-stay 8.4s;
-    }
-    .tabs:is(.is-paused, :hover, :has(:focus-visible)) .tab {
-      animation-play-state: paused;
-    }
+  /* 목업 시연 한 바퀴(약 7초)가 끝나고 처음으로 돌아가기 전에 넘어간다. 좁은 화면에서는 선이 없어 직접 눌러서만 넘긴다 */
+  .tab-line {
+    animation: line-fill 8.4s linear;
   }
-  .mock {
-    animation: mock-in 0.45s ease-out;
+  .tabs:is(.is-paused, :has(:focus-visible)) .tab-line {
+    animation-play-state: paused;
   }
-}
-/* 모양은 바꾸지 않고 머무는 시간만 잰다 */
-@keyframes tab-stay {
-  to {
-    visibility: visible;
+  .swap-enter-active,
+  .swap-leave-active {
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
-@keyframes mock-in {
+.swap-enter-from,
+.swap-leave-to {
+  opacity: 0;
+}
+@keyframes line-fill {
   from {
-    opacity: 0;
-    transform: translateY(12px);
+    transform: scaleX(0);
   }
 }
 </style>

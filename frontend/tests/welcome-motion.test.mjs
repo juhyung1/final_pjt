@@ -10,7 +10,6 @@ import {
   prevTurn,
   wrapIndex,
 } from '../src/features/welcome/utils/cylinder.ts'
-import { particleDissolve } from '../src/features/welcome/closing/progress.ts'
 import { easeInOut, scrollSeconds } from '../src/features/welcome/utils/scroll.ts'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -94,14 +93,16 @@ test('입자 글자: 캔버스 전체에서 모여들고, 네모난 경계가 �
   const finale = read('../src/features/welcome/closing/ParticleFinale.vue')
   assert.match(finale, /pointer-events-none absolute inset-x-0 bottom-0/)
   assert.match(finale, /mask-image:linear-gradient\(transparent/)
-  const word = read('../src/features/welcome/composables/useParticleWord.ts')
-  assert.match(word, /cloud\.dx\[i\] = cloud\.x\[i\] - cloud\.hx\[i\]/)
 })
 
-test('입자 글자: 점마다 출발이 달라 네모가 그대로 줄어들지 않고, 처음과 끝은 모두 같다', () => {
-  for (const late of [0, 0.5, 1]) {
-    assert.equal(particleDissolve(1, late), 1)
-    assert.ok(Math.abs(particleDissolve(0, late)) < 1e-9)
-  }
-  assert.ok(particleDissolve(0.5, 1) - particleDissolve(0.5, 0) > 0.8)
+test('랜딩 새로고침·뒤로 가기: 저장된 위치로 건너뛰지 않고 맨 위에서 스크롤해 내려간다', () => {
+  const src = read('../src/router/scrollBehavior.ts')
+  assert.match(src, /to\.meta\.layout === 'landing'\) return glideToSaved\(/)
+  const glide = src.slice(
+    src.indexOf('async function glideToSaved'),
+    src.indexOf('function headerOffset'),
+  )
+  assert.ok(glide.indexOf('top: 0') < glide.indexOf('smoothScrollTo(top)'))
+  // 그 사이 사용자가 먼저 스크롤했으면 그대로 둔다
+  assert.match(glide, /if \(window\.scrollY > 0\) return false/)
 })

@@ -1,5 +1,4 @@
 import { onBeforeUnmount, onMounted, type Ref } from 'vue'
-import { particleDissolve } from '../closing/progress'
 import { prefersReducedMotion, subscribeFrame } from './useScrollEngine'
 
 // 글자를 입자로 쪼개 그리는 캔버스. 캔버스는 화면 전체를 덮고 글자는 slot 자리에 맞춰 그린다. 글자를 오프스크린 캔버스에 그린 뒤 픽셀을 훑어 입자의 "제자리"로 삼는다.
@@ -38,8 +37,6 @@ interface Cloud {
   dx: Float32Array
   dy: Float32Array
   phase: Float32Array
-  /** 모이기 시작하는 순서(0 = 가장 먼저, 1 = 가장 나중) */
-  late: Float32Array
   accent: Uint8Array
 }
 
@@ -103,19 +100,19 @@ function sampleText(
     dx: new Float32Array(count),
     dy: new Float32Array(count),
     phase: new Float32Array(count),
-    late: new Float32Array(count),
     accent: new Uint8Array(count),
   }
   for (let i = 0; i < count; i += 1) {
     cloud.hx[i] = box.x + points[i * 2]
     cloud.hy[i] = box.y + points[i * 2 + 1]
-    // 처음에는 캔버스 전체(화면 전체)에 고르게 흩어져 있다가 모여든다.
+    // 처음에는 화면 곳곳에 흩어져 있다가 모여든다. 흩어지는 거리는 글자 자리 크기로 정하고, 캔버스가 더 넓어 잘리지 않는다.
     cloud.x[i] = Math.random() * width
     cloud.y[i] = Math.random() * height
-    cloud.dx[i] = cloud.x[i] - cloud.hx[i]
-    cloud.dy[i] = cloud.y[i] - cloud.hy[i]
+    const angle = Math.random() * Math.PI * 2
+    const reach = 180 + Math.random() * Math.max(box.width, box.height) * 0.7
+    cloud.dx[i] = Math.cos(angle) * reach
+    cloud.dy[i] = Math.sin(angle) * reach - 120
     cloud.phase[i] = Math.random() * Math.PI * 2
-    cloud.late[i] = Math.random()
     cloud.accent[i] = Math.random() < 0.08 ? 1 : 0
   }
   return cloud
@@ -218,10 +215,9 @@ export function useParticleWord(
     ctx.clearRect(0, 0, width, height)
     const radius = 120 * Math.max(1, width / 1440)
     for (let i = 0; i < c.count; i += 1) {
-      const own = particleDissolve(e, c.late[i])
-      const wobble = own * 14
-      const tx = c.hx[i] + c.dx[i] * own + Math.sin(time * 0.9 + c.phase[i]) * wobble
-      const ty = c.hy[i] + c.dy[i] * own + Math.cos(time * 0.7 + c.phase[i]) * wobble
+      const wobble = e * 14
+      const tx = c.hx[i] + c.dx[i] * e + Math.sin(time * 0.9 + c.phase[i]) * wobble
+      const ty = c.hy[i] + c.dy[i] * e + Math.cos(time * 0.7 + c.phase[i]) * wobble
       if (!reduced) {
         c.vx[i] = (c.vx[i] + (tx - c.x[i]) * 0.055) * 0.84
         c.vy[i] = (c.vy[i] + (ty - c.y[i]) * 0.055) * 0.84

@@ -173,13 +173,11 @@ test('기능 탭: 일곱 기능을 한 화면에서 고르고, 고른 기능의 
   assert.match(src, /:aria-selected="i === current"/)
   assert.match(src, /:tabindex="i === current \? 0 : -1"/)
   for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) assert.ok(src.includes(key), key)
-  // 진행 막대 없이 바탕으로 표시한다. 시간이 지나면 넘어가고, 화면 밖·마우스·키보드 초점·동작 줄이기에서는 멈춘다
-  assert.ok(!src.includes('tab-bar'))
-  assert.match(src, /is-current bg-primary-100/)
-  assert.match(src, /@animationend\.self="select\(i \+ 1\)"/)
-  assert.match(src, /\.tabs:is\(\.is-paused, :hover, :has\(:focus-visible\)\) \.tab/)
+  // 고른 줄의 선이 다 차면 넘어가고, 화면 밖·키보드 초점·동작 줄이기에서는 멈춘다
+  assert.match(src, /@animationend="select\(i \+ 1\)"/)
+  assert.match(src, /\.tabs:is\(\.is-paused, :has\(:focus-visible\)\) \.tab-line/)
   assert.ok(
-    src.indexOf('animation: tab-stay') > src.indexOf('prefers-reduced-motion: no-preference'),
+    src.indexOf('animation: line-fill') > src.indexOf('prefers-reduced-motion: no-preference'),
   )
 })
 

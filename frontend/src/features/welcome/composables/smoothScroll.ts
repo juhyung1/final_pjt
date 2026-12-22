@@ -1,7 +1,7 @@
 import { easeInOut, scrollSeconds } from '../utils/scroll'
 import { prefersReducedMotion, subscribeFrame } from './useScrollEngine'
 
-// 랜딩 안에서 자리를 옮길 때(헤더 메뉴·로고) 손으로 스크롤하듯 천천히 움직인다. 브라우저 기본 smooth 는 거리와 상관없이 빨리 끝나 "휙" 지나간다.
+// 랜딩에서 자리를 옮길 때(새로고침·뒤로 가기로 읽던 자리에 돌아올 때, 헤더 메뉴·로고) 손으로 스크롤하듯 천천히 움직인다. 브라우저 기본 smooth 는 거리와 상관없이 빨리 끝나 "휙" 지나간다.
 // 옮기는 도중에 휠·터치·키를 쓰면 바로 멈추고 사용자에게 넘긴다. 휠 스크롤 자체는 건드리지 않는다. 동작 줄이기에서는 바로 옮긴다.
 
 const CANCEL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
