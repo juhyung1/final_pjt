@@ -2,15 +2,20 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { cn } from '@/utils/cn'
 
-// 긴 글을 6줄까지만 보이고, 넘칠 때만 [더보기]/[접기] 를 보여 준다. 줄 수를 세지 않고 잘린 상자의 scrollHeight 가
+// 긴 글을 lines 줄(기본 6)까지만 보이고, 넘칠 때만 [더보기]/[접기] 를 보여 준다. 줄 수를 세지 않고 잘린 상자의 scrollHeight 가
 // clientHeight 보다 큰지 잰다(글자 크기·화면 너비가 달라도 맞다). 글이 바뀌거나 너비가 바뀌면 ResizeObserver 가 다시 잰다.
+// 숨은 탭(display:none) 안에서 마운트되면 크기가 0 이지만, 보이는 순간 크기가 생겨 ResizeObserver 가 다시 잰다.
 interface Props {
   text?: string
   /** 줄바꿈을 그대로 보인다(회고처럼 사용자가 줄을 나눠 쓴 글) */
   preserveLines?: boolean
+  /** 접었을 때 보일 줄 수 */
+  lines?: 3 | 6
 }
 
-const { text = '', preserveLines = false } = defineProps<Props>()
+const { text = '', preserveLines = false, lines = 6 } = defineProps<Props>()
+// Tailwind 가 클래스를 찾을 수 있게 이름을 통째로 적는다
+const CLAMP_CLASSES = { 3: 'line-clamp-3', 6: 'line-clamp-6' } as const
 
 const box = ref<HTMLElement | null>(null)
 const expanded = ref(false)
@@ -48,7 +53,9 @@ watch(
     <div
       :id="bodyId"
       ref="box"
-      :class="cn('w-full', !expanded && 'line-clamp-6', preserveLines && 'whitespace-pre-line')"
+      :class="
+        cn('w-full', !expanded && CLAMP_CLASSES[lines], preserveLines && 'whitespace-pre-line')
+      "
     >
       <slot>{{ text }}</slot>
     </div>

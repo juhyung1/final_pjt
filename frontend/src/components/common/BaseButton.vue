@@ -17,7 +17,7 @@ interface Props {
   href?: string // 밖으로 나가는 주소: <a> 를 새 탭으로 연다(noopener)
   loading?: boolean
   loadingText?: string // 처리 중에 라벨 대신 보여 줄 문구("전송 중…"). 없으면 스피너 + 원래 라벨
-  success?: boolean // 저장이 끝나면 true 로 준다. successText 가 있으면 1.2초 동안 "✓ 문구" 로 바뀐다
+  success?: boolean // 저장이 끝나면 true 로 준다. successText 가 있으면 1.2초 동안 그 문구로 바뀐다
   successText?: string // 저장 끝 확인 문구("저장됨")
   disabled?: boolean
   /** 비활성인 이유("제목을 입력해 주세요"). 주면 버튼 아래에 작은 글로 보이고 aria-describedby 로 이어진다(처리 중에는 숨김) */
@@ -66,6 +66,10 @@ const attrs = useAttrs()
 const reasonId = useId()
 const hasReasonSlot = computed(() => disabledReason !== undefined)
 const isReasonShown = computed(() => disabled && !loading && Boolean(disabledReason))
+// 이유 글을 화면이 따로 그리는 경우 그쪽에서 준 aria-describedby 를 그대로 남긴다.
+const describedBy = computed(() =>
+  isReasonShown.value ? reasonId : (attrs['aria-describedby'] as string | undefined),
+)
 const wrapperAttrs = computed(() => (hasReasonSlot.value ? { class: attrs.class } : {}))
 const innerAttrs = computed(() => {
   if (!hasReasonSlot.value) return attrs
@@ -74,7 +78,7 @@ const innerAttrs = computed(() => {
 const isIndicatorShown = useDelayedFlag(() => loading)
 // 처리 중 문구 층은 라벨 층과 같은 칸에 겹쳐 둔다. 버튼 너비가 둘 중 넓은 쪽으로 정해져 문구가 바뀌어도 너비가 튀지 않는다.
 const hasLoadingLayer = computed(() => loading || loadingText !== undefined)
-// 저장 끝 확인: success 가 true 가 되면 1.2초만 "✓ 문구" 층을 보이고 바탕만 초록으로 바꾼다(크기·위치 움직임 없음, 같은 칸에 겹쳐 너비 유지).
+// 저장 끝 확인: success 가 true 가 되면 1.2초만 완료 문구 층을 보이고 바탕만 초록으로 바꾼다(크기·위치 움직임 없음, 같은 칸에 겹쳐 너비 유지).
 const SUCCESS_SHOWN_MS = 1200
 const isSuccessShown = ref(false)
 let successTimer: ReturnType<typeof setTimeout> | undefined
@@ -160,7 +164,7 @@ const classes = computed(() =>
       :type="type"
       :disabled="isDisabled"
       :aria-busy="loading || undefined"
-      :aria-describedby="isReasonShown ? reasonId : undefined"
+      :aria-describedby="describedBy"
     >
       <span v-if="hasLayers" class="inline-grid">
         <!-- 라벨 층은 처리 중에도 이름으로 남긴다("등록"). 처리 중 층은 눈으로만 보고 이름에서 빼고, 완료 층이 이름이 되는 동안(성공)에는 라벨 층을 이름에서 뺀다("저장됨") -->
@@ -181,7 +185,7 @@ const classes = computed(() =>
           :aria-hidden="!isSuccessShown || undefined"
           :role="isSuccessShown ? 'status' : undefined"
         >
-          <span aria-hidden="true">✓</span>{{ successText }}
+          {{ successText }}
         </span>
       </span>
       <slot v-else />

@@ -4,7 +4,12 @@
 import { AxiosError } from 'axios'
 import { briefingResult, handleAnalysisRequest, latestBriefingJob } from './analyses'
 import { handleExperienceRequest, peekExperienceData } from './experiences'
-import { checkSkillTagRequest, handleSkillTagRequest, registerSkillTagJob } from './skillTags'
+import {
+  checkSkillTagRequest,
+  handleSkillTagRequest,
+  registerSkillTagJob,
+  textSkillTagResult,
+} from './skillTags'
 import { handleCompareRequest } from './compare'
 import { handleAdminRequest } from './admin'
 import { assistantConfig, assistantResult, checkAssistantRequest } from './assistant'
@@ -105,10 +110,12 @@ function jobView(job) {
             ? postingHelperResult(job.postingId)
             : job.feature === 'COVER_DRAFT' || job.feature === 'COVER_REVIEW'
               ? coverLetterResult(job.feature, job.body)
-              : job.feature === 'JOB_COMPARE'
-                ? jobCompareResult(job.pair)
-                : job.feature === 'ASSISTANT'
-                  ? assistantResult(job.body.question)
+              : job.feature === 'SKILL_TAG' && job.body.experienceId == null
+                ? textSkillTagResult(job.body.experienceText, peekExperienceData())
+                : job.feature === 'JOB_COMPARE'
+                  ? jobCompareResult(job.pair)
+                  : job.feature === 'ASSISTANT'
+                    ? assistantResult(job.body.question)
                   : { summary: '테스트용 AI 결과입니다. (mock)' },
   }
 }
@@ -363,7 +370,11 @@ function handle(config) {
     }
     if (body.feature === 'SKILL_TAG') {
       if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
-      const rejected = checkSkillTagRequest(body.experienceId, peekExperienceData())
+      const rejected = checkSkillTagRequest(
+        body.experienceId,
+        peekExperienceData(),
+        body.experienceText,
+      )
       if (rejected) return respond(config, rejected.status, rejected.data)
     }
     // 직무 비교(D4)는 회원 전용이고 직무 쌍·근거·하루 한도(모든 AI 작업이 함께 센다)를 서버처럼 먼저 검사한다.
@@ -402,9 +413,15 @@ function handle(config) {
   // 분석에서 받은 AI 브리핑 다시 보기: 요청한 작업이 있으면 200, 없으면 204, 내 분석이 아니면 404
   const briefingMatch = method === 'get' && url.match(/^\/analyses\/(\d+)\/briefing$/)
   if (briefingMatch) {
-    if (sessionUser === null) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    if (sessionUser === null)
+      return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
     const snapshotId = Number(briefingMatch[1])
-    const analysis = handleAnalysisRequest({ method, url: `/analyses/${snapshotId}`, body: {}, loggedIn: true })
+    const analysis = handleAnalysisRequest({
+      method,
+      url: `/analyses/${snapshotId}`,
+      body: {},
+      loggedIn: true,
+    })
     if (analysis?.status !== 200) {
       return respond(config, 404, errorBody('ANALYSIS_NOT_FOUND', '분석을 찾을 수 없어요.'))
     }
