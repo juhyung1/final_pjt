@@ -8,8 +8,8 @@ const CANCEL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'popstat
 
 let cancel: (() => void) | null = null
 
-/** top 위치까지 스크롤한다. 끝까지 갔으면 true, 도중에 멈췄으면 false. */
-export function smoothScrollTo(top: number): Promise<boolean> {
+/** top 위치까지 스크롤한다. 끝까지 갔으면 true, 도중에 멈췄으면 false. maxSeconds 로 걸리는 시간의 상한을 줄일 수 있다. */
+export function smoothScrollTo(top: number, maxSeconds?: number): Promise<boolean> {
   cancel?.()
   const from = window.scrollY
   const max = document.documentElement.scrollHeight - window.innerHeight
@@ -19,7 +19,7 @@ export function smoothScrollTo(top: number): Promise<boolean> {
     move(from + distance)
     return Promise.resolve(true)
   }
-  const seconds = scrollSeconds(distance, window.innerHeight)
+  const seconds = scrollSeconds(distance, window.innerHeight, maxSeconds)
   return new Promise((resolve) => {
     let since = 0
     const finish = (done: boolean) => {

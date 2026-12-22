@@ -194,6 +194,14 @@ function handle(config) {
     )
 
   // 이메일 인증·비밀번호(mock): 메일은 보내지 않고 인증 번호는 늘 123456, 토큰이 'expired' 면 만료된 링크로 본다.
+  // 가입 번호 요청은 서버처럼 이미 쓰는 주소를 409 로 알린다. mock 은 이 두 주소를 이미 쓰는 주소로 본다(비밀번호 찾기는 알리지 않는다).
+  if (
+    method === 'post' &&
+    url === '/auth/email/code' &&
+    ['taken@example.com', 'mock-google@example.com'].includes(String(body.email ?? '').trim().toLowerCase())
+  ) {
+    return fieldFailure(409, 'LOGIN_ID_DUPLICATE', 'email', '이미 사용된 이메일이에요')
+  }
   if (method === 'post' && (url === '/auth/email/code' || url === '/auth/password/forgot')) {
     return respond(config, 200, { cooldownSeconds: 60 })
   }
@@ -226,6 +234,10 @@ function handle(config) {
     const response = errorBody('NICKNAME_DUPLICATE', '이미 사용 중인 닉네임이에요.')
     response.fieldErrors = [{ field: 'nickname', reason: '이미 사용 중인 닉네임이에요.' }]
     return respond(config, 409, response)
+  }
+
+  if (method === 'post' && url === '/auth/nickname/check') {
+    return respond(config, 200, { available: !nicknameTaken(body.nickname) })
   }
 
   // mock 로그인은 임의 계정을 받으므로 회원가입도 서버 저장 없이 성공 처리한다.

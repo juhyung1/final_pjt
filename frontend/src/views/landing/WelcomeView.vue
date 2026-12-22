@@ -19,8 +19,10 @@ import { scrollToElement, smoothScrollTo } from '@/features/welcome/composables/
 const introKey = ref(0)
 // 스크롤 화살표가 차례로 들르는 구간. flow-* 는 좁은 화면에서 세로로 쌓은 기능이고, 넓은 화면에는 없어서 건너뛴다.
 const STOPS = ['flow', ...CHAPTERS.slice(1).map(({ key }) => `flow-${key}`), 'tools', 'start']
+// 로고로 돌아갈 때만 다른 이동(최대 2.4초)보다 빠르게 올라간다.
+const LOGO_MAX_SECONDS = 1.8
 async function restartIntro() {
-  if (await smoothScrollTo(0)) introKey.value += 1
+  if (await smoothScrollTo(0, LOGO_MAX_SECONDS)) introKey.value += 1
 }
 </script>
 

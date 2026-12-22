@@ -13,15 +13,19 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import com.ssafy.jobslab.domain.auth.email.MailRequestLimiter;
+
 
 @RestController
 public class AuthController {
 	private final AccountService accounts;
 	private final SessionLogin sessionLogin;
+	private final MailRequestLimiter limiter;
 
-	public AuthController(AccountService accounts, SessionLogin sessionLogin) {
+	public AuthController(AccountService accounts, SessionLogin sessionLogin, MailRequestLimiter limiter) {
 		this.accounts = accounts;
 		this.sessionLogin = sessionLogin;
+		this.limiter = limiter;
 	}
 
 	// 로그인은 가입 규칙(PasswordRule)을 쓰지 않는다. 규칙 전에 가입한 회원(21자 이상 등)도 로그인할 수 있어야 한다.
@@ -56,6 +60,16 @@ public class AuthController {
 		UserResponse user = account.user();
 		sessionLogin.establish(user, account.passwordVersion(), request, response);
 		return accounts.withOnboarding(user);
+	}
+
+	public record NicknameRequest(@NotBlank @Size(max = 50) String nickname) { }
+	public record NicknameAvailability(boolean available) { }
+
+	/** 가입 화면에서 닉네임 칸을 벗어날 때 확인한다. 최종 확인은 가입 요청이 다시 한다. 접속 주소 제한(429)을 건다. */
+	@PostMapping("/api/auth/nickname/check")
+	public NicknameAvailability checkNickname(@Valid @RequestBody NicknameRequest input, HttpServletRequest request) {
+		limiter.acquireClient(MailRequestLimiter.Purpose.NICKNAME, "nickname", request.getRemoteAddr());
+		return new NicknameAvailability(accounts.nicknameAvailable(input.nickname(), 0));
 	}
 
 	@GetMapping("/api/auth/me")

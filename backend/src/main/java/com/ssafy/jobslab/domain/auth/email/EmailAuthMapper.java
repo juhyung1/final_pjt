@@ -19,8 +19,12 @@ public interface EmailAuthMapper {
 	@Select("SELECT COUNT(*) FROM mail_request WHERE purpose = #{purpose} AND email_hash = #{emailHash} AND created_at > #{after}")
 	int countByEmail(String purpose, String emailHash, LocalDateTime after);
 
-	@Select("SELECT COUNT(*) FROM mail_request WHERE client_hash = #{clientHash} AND created_at > #{after}")
+	/** 메일 요청만 센다. 닉네임 확인(NICKNAME)은 메일 한도를 깎지 않게 따로 센다. */
+	@Select("SELECT COUNT(*) FROM mail_request WHERE client_hash = #{clientHash} AND created_at > #{after} AND purpose <> 'NICKNAME'")
 	int countByClient(String clientHash, LocalDateTime after);
+
+	@Select("SELECT COUNT(*) FROM mail_request WHERE client_hash = #{clientHash} AND created_at > #{after} AND purpose = #{purpose}")
+	int countByClientPurpose(String purpose, String clientHash, LocalDateTime after);
 
 	@Insert("INSERT INTO mail_request (purpose, email_hash, client_hash, created_at) "
 			+ "VALUES (#{purpose}, #{emailHash}, #{clientHash}, #{now})")
@@ -67,6 +71,10 @@ public interface EmailAuthMapper {
 	void deleteTokensBefore(LocalDateTime before);
 
 	// ── 회원 ──
+	/** 구글로 가입한 회원의 주소는 login_id 가 아니라 연결 행에 있다. 탈퇴하면 연결 행이 지워져 남지 않는다. */
+	@Select("SELECT COUNT(*) FROM oauth_account WHERE provider = 'GOOGLE' AND LOWER(provider_login) = #{email}")
+	int countGoogleEmail(String email);
+
 	@Select("SELECT id, (status = 'ACTIVE') AS active, password_hash, (email_verified_at IS NOT NULL) AS verified "
 			+ "FROM users WHERE LOWER(login_id) = #{email} ORDER BY id LIMIT 1")
 	Owner findByEmail(String email);

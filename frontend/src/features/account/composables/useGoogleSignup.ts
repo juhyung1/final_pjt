@@ -1,4 +1,4 @@
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getGooglePending, googleSignup } from '@/api/googleAuth'
 import { fieldErrorMap, toApiError } from '@/api/http'
@@ -28,6 +28,12 @@ export function useGoogleSignup() {
     agreeTerms: false,
     agreePrivacy: false,
   })
+
+  // 닉네임을 고치면 앞에서 받은 닉네임 칸 오류를 지운다
+  watch(
+    () => form.nickname,
+    () => delete fieldErrors.value.nickname,
+  )
 
   onMounted(async () => {
     try {

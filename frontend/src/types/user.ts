@@ -101,6 +101,11 @@ export interface MailSent {
   cooldownSeconds: number
 }
 
+/** POST /auth/nickname/check 응답. */
+export interface NicknameAvailability {
+  available: boolean
+}
+
 /** 비밀번호 변경 입력값. 확인 칸은 화면에서만 비교한다. */
 export interface PasswordChangeForm {
   currentPassword: string

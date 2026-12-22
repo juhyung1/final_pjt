@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ssafy.jobslab.domain.auth.email.VerifiedSignup;
 
 /**
- * 12/21 QA 3차: 가입 비밀번호는 8~20자, 영어(대소문자 상관없음, 12/22 완화)·숫자·특수문자를 하나 이상씩, ASCII 키보드 글자(공백 제외)만 쓴다.
+ * 12/21 QA 3차: 가입 비밀번호는 8~20자, 영어(대소문자 무관, 12/22 완화)·숫자·특수문자를 하나 이상씩, ASCII 키보드 글자(공백 제외)만 쓴다.
  * 이 규칙은 가입(POST /api/users)에만 건다. 규칙 전에 가입한 회원(비밀번호가 규칙에 안 맞는다)은 그대로 로그인·탈퇴할 수 있어야 한다.
  */
 @SpringBootTest

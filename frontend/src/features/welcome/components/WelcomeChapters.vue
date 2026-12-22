@@ -38,11 +38,16 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <section id="flow" class="chapters bg-surface text-[var(--w-fg)]" aria-labelledby="flow-title">
+  <!-- TOOLS·START 처럼 한 화면을 채우고 가운데에 둔다. 상단 메뉴로 왔을 때 상단바 아래 간격이 셋 다 비슷해 보인다 -->
+  <section
+    id="flow"
+    class="chapters flex flex-col justify-center bg-surface text-[var(--w-fg)] lg:min-h-[100svh]"
+    aria-labelledby="flow-title"
+  >
     <h2 id="flow-title" class="sr-only">Fitroute의 일곱 단계</h2>
     <div
       ref="body"
-      class="container pt-24 pb-16 lg:py-30 [@media(max-height:700px)]:lg:pt-22 [@media(max-height:700px)]:lg:pb-10"
+      class="container pt-24 pb-16 md:pt-32 lg:pt-24 lg:pb-6 [@media(min-height:800px)]:lg:pb-24 [@media(max-height:700px)]:lg:pt-22 [@media(max-height:700px)]:lg:pb-10"
     >
       <ChapterStack v-if="!isWide" />
       <div

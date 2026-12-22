@@ -5,6 +5,7 @@ import BaseInput from '@/components/common/BaseInput.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import GoogleLoginButton from '@/features/account/components/GoogleLoginButton.vue'
+import NicknameField from '@/features/account/components/NicknameField.vue'
 import SignupTermsAgreement from '@/features/account/components/SignupTermsAgreement.vue'
 import { useGoogleSignup } from '@/features/account/composables/useGoogleSignup'
 
@@ -41,14 +42,7 @@ const { email, form, isLoading, isExpired, submitting, formError, fieldErrors, s
           required
           :error="fieldErrors.name"
         />
-        <BaseInput
-          v-model="form.nickname"
-          label="닉네임"
-          autocomplete="nickname"
-          placeholder="다른 사람에게 보이는 이름"
-          required
-          :error="fieldErrors.nickname"
-        />
+        <NicknameField v-model="form.nickname" :error="fieldErrors.nickname" />
         <SignupTermsAgreement
           v-model:terms="form.agreeTerms"
           v-model:privacy="form.agreePrivacy"
