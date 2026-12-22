@@ -92,6 +92,30 @@ class CommentReplyApiTest {
         mvc.perform(get("/api/posts/{id}", postId)).andExpect(jsonPath("$.commentCount").value(4));
     }
 
+    @Test void 답글에_단_답글만_상대_이름을_준다() throws Exception {
+        long root = id(write("rep-other", postId, "원댓글", null).andExpect(jsonPath("$.replyTo").doesNotExist()));
+        long reply = id(write("rep-me", postId, "답글", root).andExpect(jsonPath("$.replyTo").doesNotExist()));
+        long nested = id(write("rep-other", postId, "답글의 답글", reply).andExpect(jsonPath("$.replyTo").value("나")));
+
+        // 닉네임을 바꾸면 새 이름으로 보이고, 상대 답글이 지워지거나 내 답글을 고쳐도 남는다
+        db.update("UPDATE users SET nickname='새이름' WHERE id=?", me);
+        mvc.perform(act(delete("/api/comments/{id}", reply))).andExpect(status().isNoContent());
+        mvc.perform(act(patch("/api/comments/{id}", nested)).with(user("rep-other")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"body\":\"고침\"}")).andExpect(jsonPath("$.replyTo").value("새이름"));
+        db.update("UPDATE users SET status='WITHDRAWN' WHERE id=?", me);
+        mvc.perform(get("/api/posts/{id}/comments", postId).with(user("rep-other")))
+                .andExpect(jsonPath("$.content[1].replyTo").value("탈퇴한 사용자"));
+    }
+
+    @Test void 익명_글의_글쓴이에게_단_답글은_닉네임을_드러내지_않는다() throws Exception {
+        db.update("UPDATE post SET anonymous=TRUE WHERE id=?", postId);
+        long root = id(write("rep-me", postId, "원댓글", null));
+        long byAuthor = id(write("rep-other", postId, "글쓴이 답글", root));
+        String body = write("rep-me", postId, "글쓴이에게", byAuthor).andExpect(jsonPath("$.replyTo").value("익명"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("상대");
+    }
+
     @Test void 다른_글의_댓글이나_없는_댓글에는_답글을_달_수_없다() throws Exception {
         long otherPost = newPost(other);
         long elsewhere = id(write("rep-other", otherPost, "다른 글 댓글", null));

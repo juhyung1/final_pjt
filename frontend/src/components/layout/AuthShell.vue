@@ -2,7 +2,7 @@
 import logo from '@/assets/brand/fitroute-logo.svg'
 
 // 로그인·회원가입 전용 틀(meta.layout 'auth'). 첫 화면(/welcome)과 같은 연한 종이색 바탕과 글꼴을 쓰고,
-// 상단 메뉴·하단 없이 왼쪽 위 로고(첫 화면으로)와 가운데 카드만 둔다.
+// 상단 메뉴·하단 없이 로고(첫 화면으로)와 가운데 카드만 둔다.
 </script>
 
 <template>
@@ -13,7 +13,8 @@ import logo from '@/assets/brand/fitroute-logo.svg'
     >
       본문으로 건너뛰기
     </a>
-    <header class="flex h-16 items-center px-5 md:h-20 md:px-10">
+    <!-- 로고 자리는 첫 화면·상단바와 같다: 본문 너비(container)의 왼쪽, 같은 높이와 크기 -->
+    <header class="container flex h-(--header-height) items-center">
       <RouterLink to="/welcome" aria-label="핏루트 첫 화면">
         <img :src="logo" alt="Fitroute" class="h-5 w-auto md:h-6" />
       </RouterLink>

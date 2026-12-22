@@ -22,7 +22,7 @@ defineEmits<{ (e: 'submit'): void; (e: 'blur', field: string): void }>()
       label="새 비밀번호"
       autocomplete="new-password"
       enterkeyhint="next"
-      placeholder="8~20자, 대소문자·숫자·특수문자 포함"
+      placeholder="8~20자, 영어·숫자·특수문자 포함"
       required
       :error="fieldErrors.password"
       @blur="$emit('blur', 'password')"

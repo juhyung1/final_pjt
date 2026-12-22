@@ -236,7 +236,7 @@
   z-index: var(--z-toast);
 }
 
-/* 상단바 높이(tokens.css 의 --header-height, 데스크톱 72·모바일 56) 바로 아래에 붙는 막대(sticky)의 top */
+/* 상단바 높이(tokens.css 의 --header-height, 데스크톱 80·모바일 64) 바로 아래에 붙는 막대(sticky)의 top */
 @utility top-header {
   top: var(--header-height);
 }

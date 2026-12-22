@@ -5,6 +5,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import { submitOnShortcut } from '@/utils/formShortcut'
 import { isEscape } from '@/utils/keyboard'
 import { ASSISTANT_NOT_READY_REASON, SUGGESTED_QUESTIONS } from '../assistantConfig'
+import { useAlertClearance } from '../composables/useAlertClearance'
 import { useAssistant } from '../composables/useAssistant'
 import { useAssistantSize } from '../composables/useAssistantSize'
 import { useChatScroll } from '../composables/useChatScroll'
@@ -50,6 +51,7 @@ watch(canAsk, () => {
   draft.value = ''
 })
 useChatScroll(log, () => messages.value.length)
+useAlertClearance(panel)
 </script>
 
 <template>

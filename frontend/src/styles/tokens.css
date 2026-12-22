@@ -214,13 +214,13 @@
 
   /* ─── Figma 변수: 크기 (size/*) 와 화면 값 ─────────────────────────────────── */
   --ds-size-control-height: 44px; /* 버튼 md·입력칸 높이 (목업 v2) */
-  --ds-size-header-height: 56px; /* 모바일 상단바. 데스크톱은 아래 @media 에서 72px */
+  --ds-size-header-height: 64px; /* 모바일 상단바. 데스크톱은 아래 @media 에서 80px. 첫 화면 헤더와 같아 로고가 같은 자리에 온다(12/22 QA) */
   /* 본문 최대 너비. Figma 변수 size/container-max 는 1280 이지만 최종 화면 127곳 모두가 1200(x 120)이고 1280 을 쓰는
    * 곳이 없어 1200 으로 정했다(근거: changes/2026-12-06-Figma-결정-반영-임시-UI.md 2절). .container 의 최대 너비는
    * 이 값에 좌우 여백 둘을 더한 1440 이다. */
   --ds-size-container-max: 1200px;
   /* 화면 값: 데스크톱 프레임(1440)의 상단바 높이와 좌우 여백 */
-  --ds-size-header-height-lg: 72px;
+  --ds-size-header-height-lg: 80px;
   --ds-size-page-gutter: 120px;
 
   /* 레이어 */
@@ -233,7 +233,7 @@
   --header-height: var(--ds-size-header-height);
 }
 
-/* 헤더 높이는 AppHeader 의 min-h-14 md:min-h-18 과 같다. 근거 패널(S-11)의 sticky 위치가 이 값을 쓴다. */
+/* AppHeader 도 이 값으로 높이를 정한다. 근거 패널(S-11)의 sticky 위치가 이 값을 쓴다. */
 @media (min-width: 768px) {
   :root {
     --header-height: var(--ds-size-header-height-lg);

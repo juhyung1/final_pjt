@@ -39,24 +39,42 @@ test('내릴 곳이 조금뿐인 화면에서도 끝에 닿으면 표시가 사�
   await expect(hint(page)).toHaveCount(0)
 })
 
-test('표시 아래의 입력칸은 그대로 눌리고, 글을 넣는 동안에는 표시를 숨긴다', async ({ page }) => {
+test('아래에 버튼·링크가 깔려도 화살표가 눌려 내려가고, 흐린 띠는 클릭을 통과시킨다', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await login(page)
-  await openScreen(page, '/experiences/new')
+  await openScreen(page, '/postings')
   // 개발 도구 버튼은 배포본에 없는데 넓은 화면에서 표시 자리 아래쪽에 겹친다
   await page.addStyleTag({ content: '#__vue-devtools-container__ { display: none !important; }' })
   await expect(hint(page)).toBeVisible()
-  // 입력칸 하나가 표시 자리에 오도록 창 높이를 맞춘다
-  const field = page.locator('main input[type="url"], main input[placeholder^="https"]').first()
-  const box = await field.boundingBox()
-  if (!box) throw new Error('입력칸을 찾지 못했다')
+  // 공고 카드(전체가 링크)가 표시 자리에 오도록 창 높이를 맞춘다
+  const card = (await page.locator('main article').nth(1).boundingBox())!
   const offset = await page.evaluate(() => (window.innerWidth < 768 ? 100 : 36))
-  await height(page, Math.round(box.y + box.height / 2 + offset))
+  await height(page, Math.round(card.y + card.height / 2 + offset))
   await page.evaluate(() => window.scrollTo(0, 0))
-  await expect(hint(page)).toHaveCSS('pointer-events', 'none')
-  const spot = await hint(page).boundingBox()
-  if (!spot) throw new Error('표시를 찾지 못했다')
-  await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2)
-  await expect(field).toBeFocused()
+  await expect(hint(page)).toBeVisible()
+
+  const fade = page.getByTestId('scroll-hint-fade')
+  await expect(fade).not.toHaveCSS('backdrop-filter', 'none')
+  const band = (await fade.boundingBox())!
+  const arrow = (await hint(page).boundingBox())!
+  const middle = (b: { y: number; height: number }) => b.y + b.height / 2
+  expect(Math.abs(middle(band) - middle(arrow))).toBeLessThan(2)
+  const passes = await fade.evaluate((el) => getComputedStyle(el).pointerEvents)
+  expect(passes).toBe('none')
+
+  await page.mouse.click(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(80)
+  await expect(page).toHaveURL(/\/postings$/)
+  await expect(hint(page)).toHaveCount(0)
+})
+
+test('글을 넣는 동안에는 표시를 숨긴다', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/experiences/new')
+  await expect(hint(page)).toBeVisible()
+  await page.locator('main input[type="text"]').first().focus()
   await expect(hint(page)).toHaveCount(0)
 })
 

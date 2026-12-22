@@ -64,10 +64,15 @@ test('처음 온 회원에게 대메뉴 5개를 차례로 짚고, 끝내면 메�
 
 test('방향키로 옮기고 Esc 로 건너뛰며, 내려간 화면에서 다시 열어도 맨 위에서 안내한다', async ({
   page,
+  isMobile,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expectStep(page, 0)
   await expect(tourDialog(page)).toBeFocused()
+  // 화살표 안내는 키보드를 쓰는 기기에서만 보인다
+  await expect(tourDialog(page).getByText('키로 이동')).toBeVisible({
+    visible: !isMobile,
+  })
   await page.keyboard.press('ArrowRight')
   await expectStep(page, 1)
   await page.keyboard.press('ArrowLeft')
