@@ -2,9 +2,9 @@
 export interface PagerBlock {
   // 보이는 쪽 번호들(0 부터). 현재 쪽이 속한 묶음이다.
   pages: number[]
-  // 이전 묶음의 첫 쪽. 첫 묶음이면 null.
+  // ‹ 로 갈 쪽. 이전 묶음의 첫 쪽이고, 묶음이 하나뿐이면 바로 앞 쪽이다. 갈 곳이 없으면 null.
   prev: number | null
-  // 다음 묶음의 첫 쪽. 마지막 묶음이면 null.
+  // › 로 갈 쪽. 다음 묶음의 첫 쪽이고, 묶음이 하나뿐이면 바로 뒤 쪽이다. 갈 곳이 없으면 null.
   next: number | null
 }
 
@@ -15,8 +15,16 @@ export function pagerBlock(page: number, totalPages: number, blockSize: number):
   const current = Math.min(Math.max(0, Math.floor(page)), total - 1)
   const first = Math.floor(current / size) * size
   const last = Math.min(total - 1, first + size - 1)
+  const pages = Array.from({ length: last - first + 1 }, (_, i) => first + i)
+  if (total <= size) {
+    return {
+      pages,
+      prev: current > 0 ? current - 1 : null,
+      next: current + 1 < total ? current + 1 : null,
+    }
+  }
   return {
-    pages: Array.from({ length: last - first + 1 }, (_, i) => first + i),
+    pages,
     prev: first > 0 ? first - size : null,
     next: last + 1 < total ? last + 1 : null,
   }
