@@ -70,9 +70,40 @@ export function isReplyingStatus(status: string): boolean {
 }
 
 /**
- * 패널을 닫을 때 기다리기를 멈출지. 결과가 보이지 않는 채로 도착하면 완료 알림이 읽음 처리되므로 기다리는 중이면 멈춘다.
- * 알림으로 연 결과를 읽어 오는 중(isOpeningJob)에도 멈춘다. 그동안 상태는 아직 idle 이라 상태만 보면 놓친다.
+ * 이 작업이 끝난 것을 챗봇이 직접 알리는지(열려 있으면 말풍선, 닫혀 있으면 팝업). 그동안 같은 작업의 알림 토스트는 띄우지 않는다.
+ * 시간 초과·통신 오류로 확인을 멈췄으면 끝난 때를 챗봇이 모르므로 서버 알림이 대신 알리게 둔다.
  */
-export function shouldStopWaitingOnClose(status: string, isOpeningJob: boolean = false): boolean {
-  return isOpeningJob || isReplyingStatus(status)
+export function announcesOwnReply(status: string, isFinishedByServer: boolean): boolean {
+  return (
+    isReplyingStatus(status) ||
+    status === 'succeeded' ||
+    (status === 'failed' && isFinishedByServer)
+  )
+}
+
+/** 패널을 닫아 둔 동안 답변이 끝났을 때 띄울 팝업. 아직 끝나지 않았으면 null. */
+export function closedReplyNotice(
+  status: string,
+): { title: string; icon: 'ai-success' | 'ai-fail'; actionLabel: string } | null {
+  if (status === 'succeeded')
+    return {
+      title: 'AI 도우미의 답변이 도착했어요.',
+      icon: 'ai-success',
+      actionLabel: '답변 보기',
+    }
+  if (status === 'failed')
+    return {
+      title: 'AI 도우미가 답변하지 못했어요.',
+      icon: 'ai-fail',
+      actionLabel: '확인하기',
+    }
+  return null
+}
+
+/** 스크롤이 맨 아래(최신 대화)에 있는지. 소수점 배율에서도 맞게 조금 넉넉히 본다. */
+export function isScrolledToEnd(
+  box: { scrollTop: number; clientHeight: number; scrollHeight: number },
+  slack = 8,
+): boolean {
+  return box.scrollHeight - box.clientHeight - box.scrollTop <= slack
 }

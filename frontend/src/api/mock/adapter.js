@@ -7,6 +7,7 @@ import { handleExperienceRequest, peekExperienceData } from './experiences'
 import { checkSkillTagRequest, handleSkillTagRequest, registerSkillTagJob } from './skillTags'
 import { handleCompareRequest } from './compare'
 import { handleAdminRequest } from './admin'
+import { assistantConfig, assistantResult, checkAssistantRequest } from './assistant'
 import { handleChallengeRequest } from './challenges'
 import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
@@ -92,8 +93,8 @@ function jobView(job) {
     id: job.id,
     feature: job.feature,
     status: 'SUCCEEDED',
-    // 직무 비교 화면의 "생성 시각" 줄을 볼 수 있게 완료 시각을 준다(서버는 모든 기능에서 준다)
-    ...(job.feature === 'JOB_COMPARE' ? { finishedAt: new Date(job.startedAt + FINISH_MS).toISOString() } : {}),
+    // 직무 비교 화면의 "생성 시각" 줄과 챗봇의 읽음 신호를 볼 수 있게 완료 시각을 준다(서버는 모든 기능에서 준다)
+    ...(['JOB_COMPARE', 'ASSISTANT'].includes(job.feature) ? { finishedAt: new Date(job.startedAt + FINISH_MS).toISOString() } : {}),
     // 브리핑은 분석별, 회고 코칭은 실험별 가짜 결과, 나머지는 공통 문구
     result:
       job.feature === 'BRIEFING'
@@ -106,7 +107,9 @@ function jobView(job) {
               ? coverLetterResult(job.feature, job.body)
               : job.feature === 'JOB_COMPARE'
                 ? jobCompareResult(job.pair)
-                : { summary: '테스트용 AI 결과입니다. (mock)' },
+                : job.feature === 'ASSISTANT'
+                  ? assistantResult(job.body.question)
+                  : { summary: '테스트용 AI 결과입니다. (mock)' },
   }
 }
 
@@ -308,6 +311,11 @@ function handle(config) {
     return respond(config, 200, mockAiQuota(jobs.size))
   }
 
+  if (method === 'get' && url === '/assistant/config') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    return respond(config, 200, assistantConfig())
+  }
+
   if (method === 'post' && url === '/ai-jobs') {
     const key = config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key']
     if (key && jobsByKey.has(key)) {
@@ -346,6 +354,12 @@ function handle(config) {
       if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
       const rejected = checkCoverRequest(body)
       if (rejected) return respond(config, rejected.status, rejected.data)
+    }
+    if (body.feature === 'ASSISTANT') {
+      if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+      const rejected = checkAssistantRequest(body)
+      if (rejected)
+        return respond(config, rejected.status, errorBody(rejected.code, rejected.message))
     }
     if (body.feature === 'SKILL_TAG') {
       if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))

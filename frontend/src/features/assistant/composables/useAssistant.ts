@@ -3,22 +3,30 @@ import { defineStore, storeToRefs } from 'pinia'
 import http from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import { useAiJob } from '@/composables/useAiJob'
+import {
+  announceAiJobFinished,
+  announceAiJobSeen,
+  setSelfAnnouncedAiJob,
+} from '@/features/notification/composables/useNotifications'
+import { useToast } from '@/features/notification/composables/useToast'
 import { assistantReply, assistantQuestion } from '../assistantResponse'
 import { createLatestSelection } from '../latestSelection'
 import {
   ASSISTANT_NOT_READY_NOTICE,
+  announcesOwnReply,
+  closedReplyNotice,
   createAvailabilityGate,
   canSendQuestion,
   isReplyingStatus,
   recheckOutcome,
-  shouldStopWaitingOnClose,
 } from '../assistantConfig'
 import type { AssistantAvailability, ChatMessage } from '../types/assistant'
 
 const useAssistantStore = defineStore('assistant', () => {
   const auth = useAuthStore()
-  const ai = useAiJob<unknown>()
   const isOpen = ref(false)
+  const ai = useAiJob<unknown>({ onFinished: reportFinished })
+  const { showToast } = useToast()
   const isEnabled = ref(false)
   const messages = ref<ChatMessage[]>([])
   const isReplying = computed(() => isReplyingStatus(ai.status.value))
@@ -30,8 +38,33 @@ const useAssistantStore = defineStore('assistant', () => {
   // 알림으로 연 결과를 읽어 오는 중인 openJob 의 번호표. 닫을 때 이 요청을 끊으려고 둔다(그동안 상태는 idle 이다).
   let openingToken: number | null = null
   const selection = createLatestSelection()
+  // 지금 대화에 답이 들어 있는 작업들. 그 작업의 알림을 누르면 대화를 지우지 않고 패널만 연다.
+  let shownJobs = new Set<number>()
+  // 닫아 둔 동안 끝나서 아직 보지 못한 작업. 패널을 열 때 "봤다"고 알린다.
+  let unseenJob: { id: number; finishedAt?: string | null } | null = null
+
+  /**
+   * 서버가 답변의 최종 결과를 알려 줬을 때. 패널이 열려 있으면 바로 "봤다"고 알린다.
+   * 닫혀 있으면 신호를 미룬다. 바로 보내면 아직 보지 못한 답의 완료 알림이 벨에서 읽음 처리된다.
+   */
+  function reportFinished(id: number, finishedAt?: string | null) {
+    if (isOpen.value) {
+      void announceAiJobSeen(id, finishedAt)
+      return
+    }
+    unseenJob = { id, finishedAt }
+    announceAiJobFinished()
+  }
+
+  function open() {
+    isOpen.value = true
+    if (unseenJob) void announceAiJobSeen(unseenJob.id, unseenJob.finishedAt)
+    unseenJob = null
+    void syncAvailability()
+  }
 
   function greeting() {
+    shownJobs = new Set()
     messages.value = [
       {
         id: nextId++,
@@ -83,6 +116,7 @@ const useAssistantStore = defineStore('assistant', () => {
       ai.discard()
       gate.reset()
       lastShownJob = null
+      unseenJob = null
       nextId = 1
       isEnabled.value = false
       greeting()
@@ -91,9 +125,27 @@ const useAssistantStore = defineStore('assistant', () => {
     { immediate: true },
   )
 
+  // 이 답변을 챗봇이 직접 알리는 동안에는 같은 작업의 알림 토스트를 겹쳐 띄우지 않는다.
+  watch([ai.jobId, ai.status, ai.finishedAt], ([id, status, finishedAt]) => {
+    setSelfAnnouncedAiJob(announcesOwnReply(status, finishedAt !== null) ? id : null)
+  })
+
+  // 닫아 둔 동안 답변이 끝나면 팝업으로 알린다. 누르면 보던 화면 그대로 패널만 연다.
+  watch(ai.status, (status) => {
+    const notice = isOpen.value ? null : closedReplyNotice(status)
+    if (!notice) return
+    showToast({
+      title: notice.title,
+      icon: notice.icon,
+      placement: 'top-right',
+      action: { label: notice.actionLabel, onClick: open },
+    })
+  })
+
   watch(ai.status, (status) => {
     if (status !== 'succeeded' || ai.jobId.value === lastShownJob) return
     lastShownJob = ai.jobId.value
+    if (lastShownJob !== null) shownJobs.add(lastShownJob)
     if (reopened) {
       const question = assistantQuestion(ai.result.value)
       if (question) messages.value.push({ id: nextId++, role: 'user', text: question, sources: [] })
@@ -122,15 +174,25 @@ const useAssistantStore = defineStore('assistant', () => {
 
   async function openJob(id: number) {
     if (!auth.isLoggedIn || !Number.isSafeInteger(id) || id < 1) return
+    // 지금 대화의 답변이면(닫아 둔 동안 온 답의 알림을 벨에서 눌렀을 때) 대화를 비우지 않고 패널만 연다.
+    const isCurrentJob = id === ai.jobId.value
+    if (
+      shownJobs.has(id) ||
+      (isCurrentJob && announcesOwnReply(ai.status.value, ai.finishedAt.value !== null))
+    ) {
+      open()
+      return
+    }
     const token = selection.start()
     const owner = auth.user?.id
     await syncAvailability()
     if (owner !== auth.user?.id || !selection.isCurrent(token)) return
     ai.discard()
-    reopened = true
     lastShownJob = null
     // 알림으로 연 결과는 새 대화로 보여 준다(이전 말풍선을 비운다). 켜짐 여부는 위에서 읽은 값을 쓴다.
-    greeting()
+    // 지금 대화에서 물었지만 시간 초과 등으로 답을 못 받은 작업이면 질문이 이미 있으므로 그 아래에 답만 잇는다.
+    reopened = !isCurrentJob
+    if (!isCurrentJob) greeting()
     isOpen.value = true
     openingToken = token
     try {
@@ -170,21 +232,15 @@ const useAssistantStore = defineStore('assistant', () => {
     retry: ai.retry,
     cancel: ai.cancel,
     resume: ai.resume,
-    open: () => {
-      isOpen.value = true
-      void syncAvailability()
-    },
+    open,
     close: () => {
       isOpen.value = false
-      // 답을 기다리는 중에 닫으면 기다리기를 멈춘다. 계속 폴링하면 보이지 않는 결과를 "봤다"고 서버에 알려 완료 알림이 읽음 처리된다.
-      // 작업은 서버에서 끝나고 알림으로 오며, 다시 열면 "결과 다시 보기"로 이어 읽는다.
-      // 알림으로 연 결과를 아직 읽어 오는 중이면 그 요청도 끊는다. 번호표를 무효로 해 늦게 온 응답·오류 말풍선을 버린다.
-      const isOpeningJob = openingToken !== null
-      if (isOpeningJob) {
-        selection.invalidate()
-        openingToken = null
-      }
-      if (shouldStopWaitingOnClose(ai.status.value, isOpeningJob)) ai.cancel()
+      // 답을 기다리는 중에 닫아도 계속 받는다. 끝나면 팝업으로 알리고, 다시 열면 대화에 답이 이어져 있다.
+      // 알림으로 연 결과를 아직 읽어 오는 중일 때만 그 요청을 끊는다. 번호표를 무효로 해 늦게 온 응답·오류 말풍선을 버린다.
+      if (openingToken === null) return
+      selection.invalidate()
+      openingToken = null
+      ai.cancel()
     },
   }
 })

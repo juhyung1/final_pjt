@@ -83,10 +83,12 @@ test('결과를 받은 화면만 읽음 신호를 보낸다: 서버가 알려 �
   const job = src('composables/useAiJob.ts')
   const apply = job.slice(job.indexOf('function applyJob'), job.indexOf('function isFinished'))
   // 서버 응답(SUCCEEDED·FAILED)에서만 신호를 보낸다
-  assert.equal((apply.match(/announceAiJobSeen\(job\.id, job\.finishedAt\)/g) ?? []).length, 2)
+  assert.equal((apply.match(/onFinished\(job\.id, job\.finishedAt\)/g) ?? []).length, 2)
+  // 따로 바꿔 끼우지 않은 화면은 모두 읽음 신호(announceAiJobSeen)를 보낸다
+  assert.match(job, /const onFinished = options\.onFinished \?\? announceAiJobSeen/)
   // 통신 오류로 끝난 실패(fail)는 신호 없이 벨만 다시 읽는다
   const fail = apply.slice(apply.indexOf('function fail('))
-  assert.doesNotMatch(fail, /announceAiJobSeen/)
+  assert.doesNotMatch(fail, /announceAiJobSeen|onFinished/)
   assert.match(fail, /announceAiJobFinished\(\)/)
   // 그 작업의 id 로만 보낸다(다른 작업의 알림은 건드리지 않는다)
   assert.doesNotMatch(job, /markAllNotificationsRead|markNotificationRead/)
@@ -98,7 +100,7 @@ test('토스트는 안 읽은 새 AI 알림만 알린다: 읽음으로 저장된
   const arrival = src('features/notification/notificationArrival.ts')
   assert.match(arrival, /!item\.readAt|!knownIds\.has\(item\.id\) && !item\.readAt/)
   assert.match(arrival, /AI_JOB_SUCCEEDED/)
-  assert.match(notifications, /findFreshArrival\(page\.content, knownIds\)/)
+  assert.match(notifications, /findFreshArrival\(page\.content, knownIds, selfAnnouncedJobId\)/)
   assert.match(notifications, /isAiJobNotification\(item\)[\s\S]*refresh\(true\)/)
   // 신호를 보낸 뒤에 알림을 다시 읽는다(신호 전에 읽으면 방금 만든 알림이 안 읽음으로 보인다)
   const seen = notifications.slice(notifications.indexOf('export async function announceAiJobSeen'))

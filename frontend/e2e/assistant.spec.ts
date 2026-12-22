@@ -1,0 +1,116 @@
+import { expect, test, type Page } from '@playwright/test'
+import { login, openScreen } from './helpers'
+
+// 챗봇 패널(12/22 QA): 모서리로 크기 조절, 말풍선 좌우 구분, 다시 열면 최신 대화, 닫아 둔 동안의 답변 팝업.
+// mock 챗봇은 서버처럼 운영자 스위치가 꺼진 채로 시작하므로 운영 설정에서 켠 뒤 그 화면에서 확인한다.
+
+const launcher = (page: Page) => page.getByRole('button', { name: 'AI 도우미 열기' })
+const panel = (page: Page) => page.getByRole('dialog', { name: 'Fitroute AI 도우미' })
+const log = (page: Page) => panel(page).locator('[aria-live=polite]')
+const closeButton = (page: Page) => page.getByRole('button', { name: 'AI 도우미 닫기' })
+const REPLY = /테스트용 답변이에요/
+
+async function openAssistant(page: Page) {
+  await login(page)
+  await openScreen(page, '/admin/settings')
+  await page.getByRole('switch').click()
+  await expect(page.getByRole('switch')).toBeChecked()
+  await launcher(page).click()
+  await expect(page.getByLabel('질문 입력')).toBeEnabled()
+}
+
+async function ask(page: Page, question: string) {
+  await page.getByLabel('질문 입력').fill(question)
+  await page.getByLabel('질문 입력').press('Enter')
+  await expect(log(page).getByText(question, { exact: true }).first()).toBeVisible()
+}
+
+const box = async (page: Page) => (await panel(page).boundingBox())!
+const distanceToEnd = (page: Page) =>
+  log(page).evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)
+
+test('답변은 왼쪽, 내 질문은 오른쪽에 붙고 다시 열면 최신 대화가 보인다', async ({ page }) => {
+  await openAssistant(page)
+  await ask(page, '경험 기록은 어디에서 하는지 자세히 알려 주시면 좋겠어요. 처음이라 잘 모르겠어요')
+  await expect(log(page).getByText(REPLY)).toBeVisible({ timeout: 15_000 })
+
+  const area = (await log(page).boundingBox())!
+  const mine = (await log(page).locator('.self-end').first().boundingBox())!
+  const reply = (await log(page).locator('.self-start').last().boundingBox())!
+  const leftGap = (b: { x: number }) => b.x - area.x
+  const rightGap = (b: { x: number; width: number }) => area.x + area.width - b.x - b.width
+  expect(leftGap(reply)).toBeLessThan(20)
+  expect(rightGap(reply)).toBeGreaterThan(40)
+  expect(rightGap(mine)).toBeLessThan(36) // 안쪽 여백 16 + 스크롤바
+  expect(leftGap(mine)).toBeGreaterThan(40)
+
+  await ask(page, '두 번째 질문')
+  await expect(log(page).getByText(REPLY)).toHaveCount(2, { timeout: 15_000 })
+  await closeButton(page).click()
+  await launcher(page).click()
+  await expect.poll(() => distanceToEnd(page)).toBeLessThan(8)
+  expect(await log(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+})
+
+test('보내고 닫아도 답변을 받고, 끝나면 팝업에서 보던 화면 그대로 연다', async ({ page }) => {
+  await openAssistant(page)
+  await ask(page, '닫아 두고 기다리는 질문')
+  await closeButton(page).click()
+  await expect(panel(page)).toHaveCount(0)
+
+  const popup = page.getByRole('status').filter({ hasText: 'AI 도우미의 답변이 도착했어요.' })
+  await expect(popup).toBeVisible({ timeout: 15_000 })
+  // 같은 답변의 알림 토스트가 팝업을 밀어내지 않는다(벨에는 안 읽음으로 남는다)
+  await page.waitForTimeout(1500)
+  await expect(popup).toBeVisible()
+
+  await popup.getByRole('button', { name: '답변 보기' }).click()
+  await expect(page).toHaveURL(/\/admin\/settings$/)
+  await expect(log(page).getByText('닫아 두고 기다리는 질문', { exact: true })).toBeVisible()
+  await expect(log(page).getByText(REPLY)).toBeVisible()
+  await expect.poll(() => distanceToEnd(page)).toBeLessThan(8)
+})
+
+test('왼쪽 위 모서리를 끌거나 방향키로 크기를 바꾸고, 다시 열어도 그 크기다', async ({
+  page,
+  isMobile,
+}) => {
+  await login(page)
+  await openScreen(page, '/admin/settings')
+  await launcher(page).click()
+  const handle = page.getByRole('button', { name: /AI 도우미 크기 조절/ })
+  if (isMobile) {
+    // 모바일은 폭을 다 쓰므로 손잡이가 없다
+    await expect(handle).toBeHidden()
+    expect((await box(page)).width).toBe(page.viewportSize()!.width - 32)
+    return
+  }
+  // 열릴 때 8px 올라오는 움직임이 끝난 뒤에 잰다
+  await page.waitForTimeout(400)
+  const before = await box(page)
+  expect([before.width, before.height]).toEqual([380, 560])
+  await expect(handle).toHaveCSS('cursor', 'nwse-resize')
+
+  await page.mouse.move(before.x + 6, before.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(before.x - 114, before.y - 74, { steps: 5 })
+  await page.mouse.up()
+  const after = await box(page)
+  expect([after.width, after.height]).toEqual([500, 640])
+  // 오른쪽 아래는 그대로 붙어 있다
+  expect(after.x + after.width).toBe(before.x + before.width)
+  expect(after.y + after.height).toBe(before.y + before.height)
+
+  await handle.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowDown')
+  expect((await box(page)).width).toBe(480)
+  expect((await box(page)).height).toBe(620)
+
+  await page.reload()
+  await launcher(page).click()
+  await page.waitForTimeout(400)
+  expect((await box(page)).width).toBe(480)
+  await handle.dblclick()
+  expect((await box(page)).width).toBe(380)
+})

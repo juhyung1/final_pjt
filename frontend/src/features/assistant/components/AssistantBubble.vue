@@ -3,8 +3,10 @@ import { RouterLink } from 'vue-router'
 import { cn } from '@/utils/cn'
 import type { ChatMessage } from '../types/assistant'
 
-// Figma "챗봇 / 말풍선"(role=user·bot): 너비 260, 안쪽 여백 12, 글자 14. 사용자는 primary-600 바탕·흰 글자(오른쪽 아래 모서리 4),
+// Figma "챗봇 / 말풍선"(role=user·bot): 안쪽 여백 12, 글자 14. 사용자는 primary-600 바탕·흰 글자(오른쪽 아래 모서리 4),
 // 답변은 neutral-50 바탕(왼쪽 아래 모서리 4)에 근거 칩("근거 · …")이 붙는다.
+// 누가 한 말인지 위치로도 보이게 답변은 왼쪽(오른쪽을 비움), 내 질문은 오른쪽(왼쪽을 비움)에 붙인다(12/22 QA).
+// 너비는 고정 260 대신 대화 칸의 5/6 까지라서 패널 크기를 바꾸면 말풍선도 따라 커진다.
 interface Props {
   message: ChatMessage
 }
@@ -19,10 +21,10 @@ const CHIP_CLASS = 'rounded-full border border-border bg-surface px-2 py-1 text-
   <div
     :class="
       cn(
-        'flex max-w-65 flex-col gap-2 rounded-lg p-3 text-sm',
+        'flex max-w-5/6 flex-col gap-2 rounded-lg p-3 text-sm wrap-anywhere',
         message.role === 'user'
-          ? 'rounded-br-sm bg-primary-600 text-white'
-          : 'rounded-bl-sm bg-neutral-50 text-text',
+          ? 'self-end rounded-br-sm bg-primary-600 text-white'
+          : 'self-start rounded-bl-sm bg-neutral-50 text-text',
       )
     "
   >
