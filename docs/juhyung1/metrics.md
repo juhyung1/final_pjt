@@ -114,3 +114,5 @@
 | 2026-12-22 | 운영 커뮤니티 글 수 (추가 시연 글 묶음) | 20 | 80 (+60). 인기글 Top 3은 원래 시연 글 그대로 | 운영 서버, 반영 직후 | `GET /api/posts?size=1`의 `totalElements`, `GET /api/posts/popular` | 공식 | [변경 기록](changes/2026-12-21-커뮤니티-시연-글.md#1222-추가-글-묶음) |
 | 2026-12-22 | WT-07 커뮤니티 목록 정렬 백엔드 테스트 | 1,525개, 실패 0, 건너뜀 2 (master `ea0a692d`) | 1,530개, 실패 0, 건너뜀 2 (+5) | 로컬 Windows, JDK 25.0.5, H2 | `./gradlew test` (backend) | 공식 | [변경 기록](changes/2026-12-22-커뮤니티-목록-정렬.md) |
 | 2026-12-22 | WT-07 커뮤니티 목록 정렬 프론트 테스트 | 1,330개 통과(master `ea0a692d`) | 1,338개 통과, 0개 실패 (+8) | 로컬 Windows, `feat/WT-07-community-sort` | `node --test tests/*.test.mjs` (frontend) | 공식 | [변경 기록](changes/2026-12-22-커뮤니티-목록-정렬.md) |
+| 2026-12-22 | WT-07 새 알림 뒤 벨이 움직이는 횟수(확인하지 않을 때) | 도착 때 1번 | 도착 1번 + 8초마다 7번 | mock, Chrome | e2e `page.clock` | 사전 | [변경 기록](changes/2026-12-22-새-알림-모션-강화.md) |
+| 2026-12-22 | WT-07 새 알림 모션 프론트 테스트 | 1,354개 통과(master `c36b1fee`) | 1,366개 통과, 0개 실패 (+12) | 로컬 Windows, `feat/WT-07-notification-attention` | `node --test tests/*.test.mjs` (frontend) | 사전 | [변경 기록](changes/2026-12-22-새-알림-모션-강화.md) |

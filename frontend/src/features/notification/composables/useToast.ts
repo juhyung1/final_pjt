@@ -15,6 +15,10 @@ export interface ToastMessage {
    * 기본은 왼쪽 아래(AI 작업 완료 등).
    */
   placement?: 'default' | 'content' | 'top-right'
+  /** 'top-right' 카드의 제목 위 작은 표시. 없으면 "새 알림" */
+  label?: string
+  /** 닫기(X)를 눌렀을 때 부른다. 시간이 지나 저절로 사라질 때는 부르지 않는다. */
+  onDismiss?: () => void
   /** "보기"·본문을 눌러 이동하기 직전에 부른다(새 알림을 읽음 처리) */
   onOpen?: () => void
   /** 있으면 토스트에 버튼이 붙어 누르면 onClick 을 부르고 토스트를 닫는다("다시 시도") */
