@@ -132,11 +132,7 @@ const openFromBell = (page: Page, jobId: number) =>
     await router.push({ path: '/admin/settings', query: { assistantJobId: String(id) } })
   }, jobId)
 
-test('보지 못한 답을 두고 다른 답을 열면 그 알림은 안 읽음으로 남는다', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile)
+test('보지 못한 답을 두고 다른 답을 열면 그 알림은 안 읽음으로 남는다', async ({ page }) => {
   await openAssistant(page)
   const olderId = await askEarlier(page)
   await ask(page, '아직 보지 못한 질문')
@@ -161,11 +157,7 @@ test('보지 못한 답을 두고 다른 답을 열면 그 알림은 안 읽음�
   expect(unseen.map((row) => row.readAt)).toEqual([null])
 })
 
-test('예전 답을 여는 중에 팝업에서 지금 답을 고르면 나중에 고른 답이 남는다', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile)
+test('예전 답을 여는 중에 팝업에서 지금 답을 고르면 나중에 고른 답이 남는다', async ({ page }) => {
   await openAssistant(page)
   const olderId = await askEarlier(page)
   await ask(page, '나중에 고른 질문')
@@ -190,11 +182,7 @@ test('예전 답을 여는 중에 팝업에서 지금 답을 고르면 나중에
   await expect(log(page).getByText('예전에 물어본 질문', { exact: true })).toHaveCount(0)
 })
 
-test('다른 답을 연 뒤에도 실패 팝업의 "확인하기"는 실패한 작업을 연다', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile)
+test('다른 답을 연 뒤에도 실패 팝업의 "확인하기"는 실패한 작업을 연다', async ({ page }) => {
   await openAssistant(page)
   const olderId = await askEarlier(page)
   // 지금부터 만드는 작업은 서버가 실패로 끝낸다
@@ -223,9 +211,7 @@ test('다른 답을 연 뒤에도 실패 팝업의 "확인하기"는 실패한 �
 
 test('60초가 지나기 직전에 끝나 챗봇이 결과를 못 받은 답변은 알림 토스트가 대신 알린다', async ({
   page,
-  isMobile,
 }) => {
-  test.skip(isMobile)
   await page.clock.install()
   await openAssistant(page)
   // 서버에서는 끝나 알림이 생겼지만 챗봇의 상태 조회에는 아직 실행 중으로 보이는 때를 만든다
@@ -254,4 +240,27 @@ test('60초가 지나기 직전에 끝나 챗봇이 결과를 못 받은 답변�
 
   await page.clock.fastForward(60_000)
   await expect(toast).toBeVisible()
+})
+
+test('새 알림이 떠도 챗봇의 닫기 버튼을 덮지 않는다', async ({ page, isMobile }) => {
+  // 데스크톱은 낮은 창(노트북)에서 챗봇 머리말이 알림 자리까지 올라온다
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 720 })
+  await openAssistant(page)
+  await page.evaluate(async () => {
+    const { useToast } = await import(
+      '/src/features/notification/composables/useToast.ts' as string
+    )
+    useToast().showToast({
+      title: '저장한 공고의 마감일이 다가왔어요',
+      description: '마감 전에 지원 상태를 확인해 보세요',
+      to: '/schedules',
+      placement: 'top-right',
+    })
+  })
+  const alert = page.getByRole('status').filter({ hasText: '마감일이 다가왔어요' })
+  await expect(alert).toBeVisible()
+  await page.waitForTimeout(500) // 옆에서 들어오는 움직임이 끝난 뒤
+  await closeButton(page).click({ timeout: 3_000 })
+  await expect(panel(page)).toHaveCount(0)
+  await expect(alert).toBeVisible()
 })

@@ -10,7 +10,10 @@ API로 만들 수 없는 두 가지(운영자 역할, 끝난 챌린지의 기간
   python -I data/scripts/wt01_setup_testdata.py --dry-run                  # 할 일만 출력(서버·DB에 아무것도 안 함)
   python -I data/scripts/wt01_setup_testdata.py --db <백엔드가 쓰는 DB 이름>  # 실제 실행
 
-옵션: --base-url(기본 http://localhost:8080) --prefix(기본 wt15) --db --container(기본 jobslab-mysql) --docker
+회원 아이디는 <접두사>_<역할>@example.com 이다. 가입에 이메일 인증 번호가 필요해(12/22 이메일 가입), 백엔드를
+MAIL_OUTBOX_DIR 로 띄우고(APP_BASE_URL 은 localhost) 같은 폴더를 --mail-outbox 로 준다(환경 변수 MAIL_OUTBOX_DIR 도 된다).
+
+옵션: --base-url(기본 http://localhost:8080) --mail-outbox --prefix(기본 wt15) --db --container(기본 jobslab-mysql) --docker
   --db 를 안 주면 저장소 루트 .env 의 DB_URL 에서 DB 이름만 읽는다(다른 값은 읽지도 출력하지도 않는다).
   백엔드가 보는 DB 와 --db 가 같아야 한다. 어긋나면 SQL 단계의 행 수 검사에서 멈춘다.
 
@@ -37,6 +40,10 @@ import urllib.request
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+
+# python -I 는 스크립트 폴더를 import 경로에 넣지 않는다.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import signup_mail  # noqa: E402
 
 KST = timezone(timedelta(hours=9))
 REPO = Path(__file__).resolve().parents[2]
@@ -210,7 +217,7 @@ class Setup:
         self.counts[key] = self.counts.get(key, 0) + n
 
     def login_id(self, role):
-        return f"{self.p}_{role}"
+        return f"{self.p}_{role}@example.com"
 
     def client(self, role):
         if role not in self.clients:
@@ -223,6 +230,8 @@ class Setup:
         for role, nick in out.items():
             c = self.client(role)
             c._fetch_csrf()
+            if not self.dry:
+                self.verify_email(c, self.login_id(role))
             r = c.call("POST", "/api/users", {"loginId": self.login_id(role), "password": self.pw,
                                               "name": f"테스트{nick}", "nickname": f"{self.p}_{nick}",
                                               # 가입 필수 약관 동의(12/21, 서버 TERMS_NOT_AGREED)
@@ -230,6 +239,15 @@ class Setup:
             self.ids[role] = r["id"]
             self.count("회원")
             print(f"  회원 {self.login_id(role)} 가입 (id {r['id']})")
+
+    def verify_email(self, c, email):
+        try:
+            code = signup_mail.request_code(c.call, self.a.mail_outbox, email)
+        except RuntimeError as e:
+            raise Fail(str(e))
+        if code is None:
+            raise Fail(f"{email} 은 이미 가입돼 있어요(--db 가 백엔드가 쓰는 DB 인지 확인하세요).")
+        signup_mail.confirm_code(c.call, email, code)
 
     def login(self, role):
         c = self.client(role)
@@ -457,14 +475,6 @@ def preflight(a, sql, s):
         raise Fail(str(e))
     except ApiError as e:
         raise Fail(f"백엔드 상태 확인 실패: {e}")
-    taken = []
-    for role in ("main", "other", "empty", "target", "admin"):
-        r = anon.call("GET", "/api/users/check-login-id?value=" + urllib.parse.quote(s.login_id(role)))
-        if not r["available"]:
-            taken.append(s.login_id(role))
-    if taken:
-        raise Fail("이미 있는 계정이 있어 아무것도 만들지 않았어요: " + ", ".join(taken)
-                   + "\n  다른 --prefix 를 쓰거나 DB 를 새로 만든 뒤 다시 실행하세요.")
     ids = sorted(set(TUNE_POSTINGS["scrap"]) | set(TUNE_POSTINGS["applications"]) | {TUNE_POSTINGS["schedule"]})
     rows = sql.run("SELECT id FROM job_posting WHERE eval_split='TUNE' AND id IN (%s);" % ",".join(map(str, ids)))
     found = sorted(int(r[0]) for r in rows)
@@ -472,7 +482,8 @@ def preflight(a, sql, s):
         raise Fail(f"공고 {ids} 가 모두 조정용(TUNE)이 아니에요(확인된 것 {found}). --db 가 백엔드가 쓰는 DB 인지 확인하세요.")
     n = sql.scalar(f"SELECT COUNT(*) FROM users WHERE login_id LIKE '{a.prefix}\\_%';")
     if n != "0":
-        raise Fail(f"DB 에 접두사 {a.prefix}_ 회원이 이미 {n}명 있어요(API 확인과 다름). 아무것도 만들지 않았어요.")
+        raise Fail(f"DB 에 접두사 {a.prefix}_ 회원이 이미 {n}명 있어 아무것도 만들지 않았어요."
+                   "\n  다른 --prefix 를 쓰거나 DB 를 새로 만든 뒤 다시 실행하세요.")
 
 
 def main():
@@ -482,6 +493,8 @@ def main():
     ap = argparse.ArgumentParser(description="WT-01 최종 테스트 데이터 준비(자세한 설명은 파일 맨 위)")
     ap.add_argument("--base-url", default="http://localhost:8080")
     ap.add_argument("--prefix", default="wt15", help="계정 아이디 접두사(소문자·숫자·밑줄 1~20자)")
+    ap.add_argument("--mail-outbox", default=os.environ.get("MAIL_OUTBOX_DIR"),
+                    help="백엔드의 MAIL_OUTBOX_DIR 폴더(가입 인증 번호를 읽는다)")
     ap.add_argument("--db", help="백엔드가 쓰는 DB 이름(SQL 단계용). 없으면 .env 의 DB_URL 에서 읽는다")
     ap.add_argument("--container", default="jobslab-mysql")
     ap.add_argument("--docker", help="docker 실행 파일 경로(기본: PATH, 없으면 Windows Docker Desktop 위치)")
@@ -497,6 +510,9 @@ def main():
         return 2
     pw = os.environ.get("WT_TEST_PASSWORD", "")
     if not a.dry_run:
+        if not a.mail_outbox:
+            print("--mail-outbox(또는 환경 변수 MAIL_OUTBOX_DIR)가 필요해요. 가입 인증 번호를 읽을 폴더예요.", file=sys.stderr)
+            return 2
         if not pw:
             print("환경 변수 WT_TEST_PASSWORD 가 없어요. 테스트 회원 비밀번호(8~20자, 영어 대문자·소문자·숫자·특수문자 포함)를 넣고 다시 실행하세요.\n"
                   "  예: export WT_TEST_PASSWORD='...'   (값은 이 스크립트가 출력하지 않아요)", file=sys.stderr)

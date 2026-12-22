@@ -15,7 +15,7 @@ const year = new Date().getFullYear()
 </script>
 
 <template>
-  <footer class="border-t border-line bg-surface print:hidden">
+  <footer class="border-t border-line bg-bg print:hidden">
     <p
       v-if="isNotice"
       class="container flex min-h-12.5 items-center justify-center py-6 text-center font-component text-xs text-text-muted"

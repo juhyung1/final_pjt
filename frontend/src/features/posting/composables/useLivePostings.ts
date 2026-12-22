@@ -11,6 +11,7 @@ import {
   liveFilterOptions,
   sortLivePostings,
 } from '../liveFilter'
+import { useScrapSync } from '../scrapSignal'
 
 export const LIVE_PAGE_SIZE = 10
 
@@ -54,6 +55,7 @@ export function useLivePostings() {
   })
 
   const items = ref<LivePosting[]>([])
+  useScrapSync('live', items)
   const fetchedAt = ref<string | null>(null)
   const stale = ref(false)
   const loading = ref(false)

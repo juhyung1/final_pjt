@@ -1,5 +1,5 @@
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import type { ApiError } from '@/types/api'
@@ -24,13 +24,19 @@ export function useJobList() {
     typeof route.query.keyword === 'string' ? route.query.keyword : '',
   )
 
+  // 검색어만 바꾸고 나머지 쿼리는 둔다. 직무 비교 메뉴로 왔다는 표시(mode=compare)가 지워지면 상단 메뉴 강조가 직무 목록으로 바뀐다.
+  function pushKeyword(next: string) {
+    const query: LocationQueryRaw = { ...route.query, keyword: next }
+    if (next === '') delete query.keyword
+    router.push({ name: 'JobList', query })
+  }
+
   function search() {
-    const next = keywordInput.value.trim()
-    router.push({ name: 'JobList', query: next ? { keyword: next } : {} })
+    pushKeyword(keywordInput.value.trim())
   }
 
   function resetSearch() {
-    router.push({ name: 'JobList' })
+    pushKeyword('')
   }
 
   let requestSeq = 0

@@ -9,7 +9,7 @@ import { ACCOUNT_ITEMS, ADMIN_MENU, MENUS, isChildActive, isMenuActive } from '.
 // 모바일 상단바(Figma "모바일 / 상단바")의 메뉴 버튼이 여는 전체 메뉴. Figma 에 펼친 모양이 없어 임시로 만들었다:
 // 메인 메뉴(커뮤니티 포함) · 내 계정 이동(회원) 또는 로그인·회원가입(비회원) · 로그아웃.
 // 세부 메뉴가 있는 메뉴는 이름만 두고 그 아래에 세부 항목을 들여 쓴다(12/21 상단바 개편으로 모든 메뉴에 세부 메뉴가 있다).
-// 높이는 화면에서 상단바(min-h-14, md 부터 min-h-18)를 뺀 만큼이다. 화면 전체 높이로 두면 맨 아래 버튼이 화면 밖에 남는다.
+// 높이는 화면에서 상단바(--header-height)를 뺀 만큼이다. 화면 전체 높이로 두면 맨 아래 버튼이 화면 밖에 남는다.
 // 하단 탭바(h-16, md 미만)가 보이는 화면에서는 탭바에 가려지지 않게 그 높이도 뺀다(조건은 AppLayout 의 hasTabBar 와 같다).
 const auth = useAuthStore()
 const route = useRoute()
@@ -40,8 +40,10 @@ async function onLogout() {
     id="gnb"
     :class="
       cn(
-        'absolute inset-x-0 top-full flex flex-col gap-3 overflow-y-auto border-b border-border bg-surface px-4 pt-2 pb-4 shadow-md md:max-h-[calc(100dvh-4.5rem)] md:px-6 min-[1100px]:hidden',
-        hasTabBar ? 'max-h-[calc(100dvh-7.5rem)]' : 'max-h-[calc(100dvh-3.5rem)]',
+        'absolute inset-x-0 top-full flex flex-col gap-3 overflow-y-auto border-b border-border bg-surface px-4 pt-2 pb-4 shadow-md md:max-h-[calc(100dvh-var(--header-height))] md:px-6 min-[1100px]:hidden',
+        hasTabBar
+          ? 'max-h-[calc(100dvh-var(--header-height)-4rem)]'
+          : 'max-h-[calc(100dvh-var(--header-height))]',
       )
     "
   >

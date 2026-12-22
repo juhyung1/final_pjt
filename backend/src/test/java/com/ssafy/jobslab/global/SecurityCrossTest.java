@@ -448,7 +448,8 @@ class SecurityCrossTest {
 	/** 비로그인(유효한 CSRF 토큰은 있음)으로 부르면 401 인 회원 전용 API 전부. */
 	Stream<Arguments> memberOnlyRequests() {
 		return Stream.of(
-				"GET /api/users/me", "PATCH /api/users/me", "DELETE /api/users/me", "GET /api/users/me/profile",
+				"GET /api/users/me", "PATCH /api/users/me", "DELETE /api/users/me", "PUT /api/users/me/password",
+				"GET /api/users/me/profile",
 				"PUT /api/users/me/profile", "PUT /api/users/me/interest-roles", "GET /api/users/{aId}",
 				"POST /api/users/{aId}/follow", "DELETE /api/users/{aId}/follow", "GET /api/users/{aId}/followers",
 				"GET /api/users/{aId}/followings",
@@ -509,8 +510,7 @@ class SecurityCrossTest {
 
 	@ParameterizedTest(name = "[{index}] 비로그인 GET {0} = 200")
 	@CsvSource({ "/api/health", "/api/skills", "/api/job-roles", "/api/job-roles/1", "/api/postings",
-			"/api/postings/{posting}", "/api/posts", "/api/posts/{publicPost}", "/api/posts/{publicPost}/comments",
-			"/api/users/check-login-id?value=nobody" })
+			"/api/postings/{posting}", "/api/posts", "/api/posts/{publicPost}", "/api/posts/{publicPost}/comments" })
 	void 공개_API는_비로그인도_200(String path) throws Exception {
 		mvc.perform(call("GET", path, null)).andExpect(status().isOk());
 	}
@@ -544,7 +544,9 @@ class SecurityCrossTest {
 	Stream<Arguments> mutatingRequests() {
 		return Stream.of(
 				// 공개 변경 요청 (로그인 전)
-				"POST /api/auth/login", "POST /api/users",
+				"POST /api/auth/login", "POST /api/users", "POST /api/auth/email/code", "POST /api/auth/email/verify",
+				"POST /api/auth/password/forgot", "POST /api/auth/password/reset/check", "POST /api/auth/password/reset",
+				"PUT /api/users/me/password",
 				// 내 담당 전부
 				"POST /api/auth/logout", "PATCH /api/users/me", "DELETE /api/users/me", "PUT /api/users/me/profile",
 				"PUT /api/users/me/interest-roles", "POST /api/users/{aId}/follow", "DELETE /api/users/{aId}/follow",

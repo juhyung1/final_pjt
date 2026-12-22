@@ -7,11 +7,12 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 
 // 12/21 상단바 개편(사용자 결정)으로 직무 비교는 상단 메뉴에서 직무 분석의 세부 메뉴로 옮겼다.
 // 그 전 QA 결정(직무 비교 메뉴 → /jobs, /jobs 에서는 직무 비교만 강조)은 대체됐다. 비교는 여전히 직무를 고르는 목록(/jobs)으로 보낸다.
+// 12/22 사용자 피드백: 직무 비교를 눌렀는데 직무 목록이 강조됐다. mode=compare 로 두 메뉴를 구분한다.
 test('직무 비교는 직무 분석의 세부 메뉴이고 직무를 고르는 /jobs 로 간다(파라미터 없는 /jobs/compare 는 빈 상태)', () => {
   assert.equal(MENUS.find((x) => x.label === '직무 비교'), undefined)
   const analysis = MENUS.find((x) => x.label === '직무 분석')
   const compare = analysis.children.find((c) => c.title === '직무 비교')
-  assert.equal(compare.to, '/jobs')
+  assert.equal(compare.to, '/jobs?mode=compare')
   assert.equal(compare.activePath, '/jobs/compare')
 })
 
@@ -22,13 +23,23 @@ test('직무 목록·직무 비교·직무 상세·격차 화면은 모두 직�
   }
 })
 
-test('세부 메뉴의 직무 목록은 /jobs 에서, 직무 비교는 비교 화면에서 강조된다', () => {
+test('직무 목록과 직무 비교는 같은 화면이어도 누른 메뉴 하나만 강조된다', () => {
   const analysis = MENUS.find((x) => x.label === '직무 분석')
-  const list = analysis.children.find((c) => c.title === '직무 목록')
-  const compare = analysis.children.find((c) => c.title === '직무 비교')
-  assert.equal(isChildActive(list, '/jobs', '/jobs'), true)
-  assert.equal(isChildActive(compare, '/jobs', '/jobs'), false)
-  assert.equal(isChildActive(compare, '/jobs/compare', '/jobs/compare?a=1&b=2'), true)
+  const activeOn = (url) =>
+    analysis.children.filter((c) => isChildActive(c, url.split('?')[0], url)).map((c) => c.title)
+  for (const url of ['/jobs', '/jobs/', '/jobs?keyword=API', '/jobs?mode=other']) {
+    assert.deepEqual(activeOn(url), ['직무 목록'], url)
+  }
+  for (const url of [
+    '/jobs?mode=compare',
+    '/jobs/?mode=compare',
+    '/jobs?mode=compare&keyword=API',
+    '/jobs/compare',
+    '/jobs/compare?a=1&b=2',
+  ]) {
+    assert.deepEqual(activeOn(url), ['직무 비교'], url)
+  }
+  assert.deepEqual(activeOn('/jobs/3'), [])
 })
 
 test('체크인 모달 문항 이름은 몰입도·흥미도다', () => {

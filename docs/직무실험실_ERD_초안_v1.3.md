@@ -39,15 +39,41 @@ erDiagram
   job_role ||--o{ user_interest_role : "선택됨"
   users ||--o{ notification : "받은 알림"
   users |o--o{ notification : "행위자(actor)"
+  users ||--o{ password_reset_token : "재설정 링크"
   users {
     bigint id PK
-    varchar login_id UK
+    varchar login_id UK "이메일, 예전 회원은 아이디"
+    datetime email_verified_at "이메일 인증 가입 시각, 없으면 NULL"
+    int password_version "바꿀 때마다 +1, 다른 세션 끊기"
     varchar password_hash
     varchar name "계정 관리용, 비공개"
     varchar nickname "공개용"
     varchar role "USER·MENTOR·ADMIN"
     varchar status "ACTIVE·WITHDRAWN"
     datetime created_at
+  }
+  password_reset_token {
+    bigint id PK
+    bigint user_id FK
+    char token_hash UK "SHA-256"
+    datetime expires_at "30분"
+    datetime used_at
+    datetime created_at
+  }
+  signup_code {
+    bigint id PK
+    char email_hash UK
+    varchar code_hash "BCrypt"
+    int attempts
+    datetime expires_at "10분"
+    datetime created_at
+  }
+  mail_request {
+    bigint id PK
+    varchar purpose "SIGNUP·RESET"
+    char email_hash
+    char client_hash
+    datetime created_at "하루 지나면 삭제"
   }
   user_profile {
     bigint user_id PK, FK
@@ -75,6 +101,8 @@ erDiagram
     datetime created_at
   }
 ```
+
+이메일 가입·비밀번호 찾기(12/22): [결정 기록](ares-0410/decisions/2026-12-22-WT-07-이메일-가입과-비밀번호-찾기.md). 운영 DB는 `backend/migrations/2026-12-22-email-signup-*.sql`. `signup_code`·`mail_request`는 계정이 생기기 전 기록이라 `users`와 연결하지 않고, 원래 값 대신 해시만 둔다. 탈퇴하면 `password_reset_token` 행을 지운다.
 
 알림 notification(12/04, WD-01). 설계: [알림 기반 변경 기록](inji0212/changes/2026-12-04-WD-01-알림-기반.md). 운영 DB는 `backend/migrations/2026-12-06-notification.sql`.
 
@@ -456,6 +484,7 @@ erDiagram
     bigint author_id FK
     bigint parent_id FK "NULL 허용, 답글이면 원댓글(1단계, 12/21)"
     text body
+    bigint reply_to_user_id "NULL 허용, 답글에 단 답글의 상대 회원(FK 없음, 12/22)"
     datetime deleted_at "NULL 허용, 답글이 남은 원댓글을 지운 시각(자리만 남김)"
     datetime created_at
   }

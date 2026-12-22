@@ -8,13 +8,18 @@
 실행(저장소 루트에서):
   export DEMO_COMMUNITY_PASSWORD='<시연 회원 비밀번호, 8~20자·대문자·소문자·숫자·특수문자 포함>'   # 없으면 터미널에서 묻는다(화면에 보이지 않음)
   python -I data/scripts/demo_community.py --base-url https://<서버 주소>            # 미리 보기(비밀번호 필요 없음)
-  python -I data/scripts/demo_community.py --base-url https://<서버 주소> --apply    # 실제 반영
+  python -I data/scripts/demo_community.py --base-url http://localhost:8080 --apply --mail-outbox <폴더>  # 로컬: 가입까지
+  python -I data/scripts/demo_community.py --base-url https://<서버 주소> --existing --ids <5개> --apply    # 이미 있는 계정으로
   python -I data/scripts/demo_community.py --base-url https://<서버 주소> --cleanup  # 시연 글 지우기 + 시연 회원 탈퇴
 
+이메일 가입(12/22): 새 회원 아이디는 이메일이고 가입에 메일 인증 번호가 필요하다. 새로 가입시키는 --apply 는 백엔드를
+MAIL_OUTBOX_DIR 로 띄운 로컬에서만 된다(--mail-outbox 에 같은 폴더를 준다). 운영 서버에서는 화면에서 가입한 뒤 --existing 을 쓴다.
+12/22 전에 만든 시연 회원(demo_cm1 처럼 이메일이 아닌 아이디)을 지우거나 쓰려면 --ids 로 그 아이디를 직접 준다.
+
 미리 보기(기본):
-  시연 회원 아이디가 비어 있는지 확인하고, 만들 회원·글·좋아요 수와 예상 인기글 3개를 출력만 한다. 아무것도 바꾸지 않는다.
+  만들 회원·글·좋아요 수와 예상 인기글 3개를 출력만 한다. 아무것도 바꾸지 않는다.
 --apply:
-  1) 시연 회원 아이디(<접두사>_cm1~5)가 하나라도 이미 있으면 아무것도 하지 않고 멈춘다(두 번 실행해도 중복되지 않는다).
+  1) 시연 회원 아이디(<접두사>_cm1~5@example.com)가 하나라도 이미 있으면 아무것도 만들지 않고 멈춘다(두 번 실행해도 중복되지 않는다).
   2) 직무 id 1~4 의 이름이 예상(백엔드·프론트엔드·데이터 엔지니어링·QA)과 다르면 멈춘다.
   3) 회원 가입 → 글 → 댓글 → 좋아요 → 스크랩 순서로 만든다.
 --cleanup:
@@ -45,7 +50,7 @@
   - 지우는 대상은 시연 회원이 쓴 글 중 제목이 DEMO_POSTS 와 같은 글뿐이다. id 로 지우지 않는다.
   - 운영자 계정은 쓰지 않는다.
 
-종료 코드: 성공 0, 사전 점검 실패(비밀번호 없음·아이디 이미 있음·직무 이름 다름·서버 연결 불가·--existing 로그인 실패·제목 이미 있음) 2, 실행 중 오류 1.
+종료 코드: 성공 0, 사전 점검 실패(비밀번호 없음·메일 폴더 없음·아이디 이미 있음·직무 이름 다름·서버 연결 불가·--existing 로그인 실패·제목 이미 있음) 2, 실행 중 오류 1.
 """
 import argparse
 import getpass
@@ -59,6 +64,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+# python -I 는 스크립트 폴더를 import 경로에 넣지 않는다.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import signup_mail  # noqa: E402
+
 MORE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo_community_more.json")
 PASSWORD_ENV = "DEMO_COMMUNITY_PASSWORD"
 DEFAULT_PREFIX = "demo"
@@ -67,7 +76,7 @@ KEYWORD_MAX = 50  # 게시판 검색어 최대 길이(PostService.MAX_KEYWORD). 
 # 직무 id → 기대 이름 (data/seed/dictionary_v1). 다르면 글의 직무가 엉뚱해지므로 --apply 전에 멈춘다.
 JOB_ROLES = {1: "백엔드", 2: "프론트엔드", 3: "데이터 엔지니어링", 4: "QA"}
 
-# 시연 회원. 아이디는 <접두사>_cm<번호>, 닉네임은 다른 회원과 겹치면 가입이 409 NICKNAME_DUPLICATE 로 멈춘다.
+# 시연 회원. 아이디는 <접두사>_cm<번호>@example.com, 닉네임은 다른 회원과 겹치면 가입이 409 NICKNAME_DUPLICATE 로 멈춘다.
 MEMBERS = [
     {"nickname": "서버한스푼", "name": "시연 회원 1"},
     {"nickname": "데이터길잡이", "name": "시연 회원 2"},
@@ -283,7 +292,7 @@ def pw_for(login_id, password):
 def login_ids(prefix):
     if _ids_override:
         return list(_ids_override)
-    return [f"{prefix}_cm{i + 1}" for i in range(len(MEMBERS))]
+    return [f"{prefix}_cm{i + 1}@example.com" for i in range(len(MEMBERS))]
 
 
 def id_key(login_id):
@@ -294,7 +303,7 @@ def id_key(login_id):
 
 
 def parse_ids(text):
-    """--ids 값: 쉼표로 나눈 서로 다른 아이디 5개(각 50자 이하, 공백 없음). 틀리면 Fail.
+    """--ids 값: 쉼표로 나눈 서로 다른 아이디 5개(각 100자 이하, 공백 없음). 틀리면 Fail.
     서로 다른지는 DB 비교 규칙(id_key)으로 본다. 대소문자만 다른 두 아이디를 받으면 첫 회원만 가입된 뒤 둘째가 409 로 멈춘다."""
     ids = [v.strip() for v in text.split(",") if v.strip()]
     if len(ids) != len(MEMBERS):
@@ -305,9 +314,9 @@ def parse_ids(text):
         if k in seen:
             raise Fail(f"--ids 의 {seen[k]} 와 {v} 는 서버에서 같은 아이디예요(대소문자·악센트·전각 차이는 구분하지 않아요).")
         seen[k] = v
-    bad = [v for v in ids if len(v) > 50 or any(ch.isspace() for ch in v)]
+    bad = [v for v in ids if len(v) > 100 or any(ch.isspace() for ch in v)]
     if bad:
-        raise Fail(f"쓸 수 없는 아이디: {', '.join(bad)} (50자 이하, 공백 없이).")
+        raise Fail(f"쓸 수 없는 아이디: {', '.join(bad)} (100자 이하, 공백 없이).")
     return ids
 
 
@@ -386,10 +395,25 @@ def read_password(for_signup):
     return pw
 
 
-def taken_ids(base, ids):
-    anon = Client(base)
-    q = urllib.parse.quote
-    return [i for i in ids if not (anon.call("GET", f"/api/users/check-login-id?value={q(i)}") or {}).get("available")]
+def verify_new_members(base, ids, outbox):
+    """새 회원의 이메일을 모두 인증하고, 그 인증이 담긴 클라이언트를 돌려 준다. 하나라도 이미 가입돼 있으면 Fail(아직 아무것도 안 만듦)."""
+    clients, codes, taken = [], [], []
+    for lid in ids:
+        c = Client(base)
+        try:
+            code = signup_mail.request_code(c.call, outbox, lid)
+        except RuntimeError as e:
+            raise Fail(str(e))
+        clients.append(c)
+        codes.append(code)
+        if code is None:
+            taken.append(lid)
+    if taken:
+        raise Fail(f"이미 있는 아이디: {', '.join(taken)}. 이미 반영했으면 다시 할 일이 없어요. "
+                   "새로 하려면 다른 --prefix 나 --ids 를 주세요(탈퇴한 아이디도 다시 쓸 수 없어요).")
+    for c, lid, code in zip(clients, ids, codes):
+        signup_mail.confirm_code(c.call, lid, code)
+    return clients
 
 
 def check_roles(base):
@@ -448,13 +472,12 @@ def prepare_existing(base, prefix, password, posts):
     return clients
 
 
-def apply(base, prefix, password, posts, clients=None):
+def apply(base, prefix, password, posts, clients=None, verified=None):
     ids = login_ids(prefix)
     if clients is None:
         clients = []
-        for lid, m in zip(ids, MEMBERS):
-            anon = Client(base)
-            anon.call("POST", "/api/users", {"loginId": lid, "password": pw_for(lid, password), "name": m["name"],
+        for lid, m, member in zip(ids, MEMBERS, verified):
+            member.call("POST", "/api/users", {"loginId": lid, "password": pw_for(lid, password), "name": m["name"],
                                              "nickname": m["nickname"],
                                              # 가입 필수 약관 동의(12/21, 서버 TERMS_NOT_AGREED)
                                              "agreeTerms": True, "agreePrivacy": True}, ok=(201,))
@@ -538,6 +561,7 @@ def main(argv=None):
                     help="반영·정리할 글 묶음. original=처음 12개(기본), more=추가 60개(demo_community_more.json)")
     ap.add_argument("--existing", action="store_true",
                     help="회원을 새로 가입시키지 않고 --ids 로 준 기존 계정으로 로그인해서 쓴다(--apply 때 로그인·제목 중복을 먼저 점검)")
+    ap.add_argument("--mail-outbox", help="새 회원 가입(--apply)용: 로컬 백엔드의 MAIL_OUTBOX_DIR 폴더")
     ap.add_argument("--delay", type=float, default=_delay[0], help="쓰기 요청마다 쉬는 시간(초, 기본 %(default)s)")
     ap.add_argument("--ids", help=f"시연 회원 아이디 {len(MEMBERS)}개를 쉼표로 직접 정한다(예: test001,...,test005). 주면 --prefix 는 쓰지 않는다")
     a = ap.parse_args(argv)
@@ -569,6 +593,15 @@ def main(argv=None):
         except Fail as e:
             print(f"[멈춤] {e}", file=sys.stderr)
             return 2
+    new_members = not a.existing and not a.cleanup
+    if new_members:
+        if any("@" not in v for v in login_ids(a.prefix)):
+            print("[멈춤] 새로 가입할 때 아이디는 이메일 주소여야 해요(예전 아이디는 --existing 으로만 써요).", file=sys.stderr)
+            return 2
+        if a.apply and not a.mail_outbox:
+            print("[멈춤] 새 회원 가입에는 이메일 인증이 필요해요. 로컬 백엔드를 MAIL_OUTBOX_DIR 로 띄우고 같은 폴더를 --mail-outbox 로 "
+                  "주거나, 화면에서 가입한 계정을 --existing --ids 로 써 주세요.", file=sys.stderr)
+            return 2
     if a.password_same_as_id:
         if a.cleanup or a.existing:
             bad = [v for v in login_ids(a.prefix) if not login_password_ok(v)]
@@ -587,20 +620,19 @@ def main(argv=None):
             cleanup(a.base_url, a.prefix, None if _password_same_as_id else read_password(False), a.keep_accounts, posts)
             print("끝났어요.")
             return 0
-        taken = [] if a.existing else taken_ids(a.base_url, login_ids(a.prefix))
         print(f"== 시연용 커뮤니티 준비({a.set_name}): {'반영' if a.apply else '미리 보기(아무것도 바꾸지 않음)'}")
         print_plan(a.prefix, posts, a.existing, popular_posts)
-        if taken:
-            raise Fail(f"이미 있는 아이디: {', '.join(taken)}. 이미 반영했으면 다시 할 일이 없어요. "
-                       "새로 하려면 다른 --prefix 나 --ids 를 주세요(탈퇴한 아이디도 다시 쓸 수 없어요).")
         check_roles(a.base_url)
         if not a.apply:
             if a.existing:
                 print("기존 계정 로그인과 제목 중복 점검은 --apply 때 해요.")
+            else:
+                print("아이디가 이미 있는지는 --apply 때 확인해요(--mail-outbox 필요).")
             print("미리 보기만 했어요. 반영하려면 --apply 를 붙여 다시 실행해 주세요.")
             return 0
         password = None if _password_same_as_id else read_password(not a.existing)
         existing_clients = prepare_existing(a.base_url, a.prefix, password, posts) if a.existing else None
+        verified = None if a.existing else verify_new_members(a.base_url, login_ids(a.prefix), a.mail_outbox)
     except Fail as e:
         print(f"[멈춤] {e}", file=sys.stderr)
         return 2
@@ -609,7 +641,7 @@ def main(argv=None):
         return 1
 
     try:
-        apply(a.base_url, a.prefix, password, posts, existing_clients)
+        apply(a.base_url, a.prefix, password, posts, existing_clients, verified)
     except (ApiError, Fail) as e:
         print(f"[오류] {e}. 여기까지 반영됐어요. {recovery_hint(a.set_name, a.existing)}", file=sys.stderr)
         return 1

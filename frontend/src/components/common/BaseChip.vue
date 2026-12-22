@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { cn } from '@/utils/cn'
 
-// Figma 칩: 안쪽 여백 10×4, 글자 12px 굵게(NanumSquare Neo 600). 모양은 모서리 13px(shape="rounded", 화면 프레임 188곳)
-// 또는 알약(shape="pill", "칩 / 공고 상태" 컴포넌트·태그).
+// 칩: 안쪽 여백 10×4, 글자 12px 굵게(S-Core Dream 600). 디자인 목업 v2 는 모서리 4px 하나라 shape 두 값의 모양이 같다
+// (쓰는 화면을 모두 옮긴 뒤 shape 를 정리한다).
 // tone 은 배경/글자 색 조합이다(화면에 쓰인 조합을 전부 담았다).
 //   primary primary-50/primary-800 · neutral chip-neutral/ink-soft · success success-50/success-600
 //   notice warning-50/warning-600 · danger danger-50/danger-600 · alert danger-50/warning-600("오래됨"·"안내")
@@ -27,7 +27,7 @@ interface Props {
   actions?: boolean
 }
 
-const { tone = 'primary', shape = 'rounded', actions = false } = defineProps<Props>()
+const { tone = 'primary', actions = false } = defineProps<Props>()
 
 const TONE_CLASSES = {
   primary: 'bg-primary-50 text-primary-800',
@@ -46,7 +46,7 @@ const TONE_CLASSES = {
 const classes = computed(() =>
   cn(
     'inline-flex max-w-full items-center px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
-    shape === 'pill' ? 'rounded-full' : 'rounded-chip',
+    'rounded-chip font-component',
     tone === 'tag' && 'py-0.75',
     TONE_CLASSES[tone],
   ),

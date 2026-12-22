@@ -2,7 +2,7 @@
 // 응답 모양과 오류 코드는 백엔드 ChallengeDtos·ChallengeService 를 따른다.
 // 인증할 활동은 경험 mock(체크인)과 실험 mock(완료한 실험)의 실제 데이터를 읽어서 확인한다.
 // 챌린지 날짜는 mock 활동 날짜(2026-11 말)에 맞춘 고정값이라 시간이 지나면 기간 상태가 달라진다. 상태(period)는 오늘 날짜로 계산한다.
-// 기간 필터를 볼 수 있게 진행 중(1)·지난(2·3)·예정(4)을 둔다. 1은 2027-01-31, 4는 2027-02-01 이 지나면 날짜를 다시 뒤로 민다.
+// 기간 필터를 볼 수 있게 진행 중(1)·마감(2·3·5~13)·예정(4)을 둔다. 1은 2027-01-31, 4는 2027-02-01 이 지나면 날짜를 다시 뒤로 민다.
 // 운영자 등록·삭제(POST·DELETE /challenges)는 이미지 없이 제목·기간·목표만 받아 목록에 더한다(multipart 본문은 FormData 로 읽는다).
 import { peekExperienceData } from './experiences'
 import { listMockExperiments } from './experiments'
@@ -60,6 +60,18 @@ const challenges = [
     endDate: '2027-02-28',
     targetCount: 2,
   },
+  // 쪽 나누기(12개씩)를 볼 수 있게 마감된 챌린지 9개를 더해 모두 13개로 둔다.
+  ...Array.from({ length: 9 }, (_, i) => ({
+    id: 5 + i,
+    title: `마감된 챌린지 ${i + 1} (테스트용)`,
+    description: '테스트용 가짜 챌린지예요. 목록의 쪽 나누기를 확인해요.',
+    jobRoleId: 1,
+    jobRoleName: '백엔드 개발자',
+    imageUrl: null,
+    startDate: '2026-10-01',
+    endDate: `2026-10-${20 - i}`,
+    targetCount: 3,
+  })),
 ]
 
 // 내 참여(한 명분). 취소해도 행과 인증을 남겨 두고, 다시 참여하면 되살린다(백엔드와 같다).

@@ -105,15 +105,15 @@ public class PostingService {
 				includeExpired, alwaysOpen, today, sort);
 		long total = mapper.countPostings(condition);
 
-		Set<Long> scrapped = scrappedIds(viewerId);
+		Map<Long, Long> scrapIds = scrapIds(viewerId);
 		if (SORT_RECOMMENDED.equals(sort)) {
-			return recommended(userId, condition, today, page, size, total, scrapped);
+			return recommended(userId, condition, today, page, size, total, scrapIds);
 		}
 		List<PostingRow> rows = mapper.findPostings(condition, page * size, size);
 		Map<Long, List<RequirementRow>> requirements = requirementsByPosting(ids(rows));
 		List<PostingItem> content = rows.stream()
 				.map(p -> PostingDtos.item(p, expired(p, today), requirements.getOrDefault(p.id(), List.of()), null,
-						scrapped.contains(p.id())))
+						scrapIds.get(p.id())))
 				.toList();
 		return new PageResponse<>(content, page, size, total);
 	}
@@ -127,12 +127,17 @@ public class PostingService {
 				viewerId == null ? null : mapper.findScrapId(viewerId, id));
 	}
 
-	private Set<Long> scrappedIds(Long viewerId) {
-		return viewerId == null ? Set.of() : new HashSet<>(mapper.findScrappedPostingIds(viewerId));
+	/** 공고 id → 이 회원의 관심 공고 id. 비회원이면 비어 있다. */
+	private Map<Long, Long> scrapIds(Long viewerId) {
+		Map<Long, Long> scrapIds = new HashMap<>();
+		if (viewerId != null) {
+			mapper.findScrapIds(viewerId).forEach(row -> scrapIds.put(row.postingId(), row.scrapId()));
+		}
+		return scrapIds;
 	}
 
 	private PageResponse<PostingItem> recommended(long userId, SearchCondition condition, LocalDate today, int page,
-			int size, long total, Set<Long> scrapped) {
+			int size, long total, Map<Long, Long> scrapIds) {
 		// 마감 임박순으로 모두 받아 안정 정렬하므로, 앞 기준이 같으면 마감 임박순이 남는다.
 		List<PostingRow> rows = mapper.findPostings(condition, 0, null);
 		Map<Long, List<RequirementRow>> requirements = requirementsByPosting(ids(rows));
@@ -145,7 +150,7 @@ public class PostingService {
 		List<PostingItem> items = new ArrayList<>();
 		for (PostingRow p : rows) {
 			List<RequirementRow> reqs = requirements.getOrDefault(p.id(), List.of());
-			items.add(PostingDtos.item(p, expired(p, today), reqs, matchRate(reqs, evidenced), scrapped.contains(p.id())));
+			items.add(PostingDtos.item(p, expired(p, today), reqs, matchRate(reqs, evidenced), scrapIds.get(p.id())));
 		}
 		Comparator<PostingItem> order = Comparator
 				.comparing((PostingItem i) -> !interest.containsKey(i.jobRoleId()))

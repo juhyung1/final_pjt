@@ -18,6 +18,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.AssistantHistoryItem;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.AssistantHistoryResponse;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.AssistantHistoryRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverQuestion;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CreateRequest;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.Error;
@@ -60,6 +63,7 @@ public class AiJobService {
 	public static final String CHALLENGE_IMAGE = "CHALLENGE_IMAGE";
 	/** 이보다 오래 RUNNING 인 시안 작업은 끝을 기록하지 못한 것으로 보고 새 요청을 막지 않는다. */
 	private static final int INLINE_STALE_SECONDS = 120;
+	private static final int MAX_ASSISTANT_HISTORY_SIZE = 20;
 
 	private final AiJobMapper aiJobMapper;
 	private final AnalysisService analysisService;
@@ -103,7 +107,7 @@ public class AiJobService {
 
 	public JobResponse create(long userId, CreateRequest request, String idempotencyKey) {
 		if ("ASSISTANT".equals(request.feature())) {
-			return createAssistant(userId, request.question(), idempotencyKey);
+			return createAssistant(userId, request.question(), request.contextAfterId(), idempotencyKey);
 		}
 		boolean experiment = "EXPERIMENT".equals(request.feature());
 		if ("RETRO".equals(request.feature())) {
@@ -585,6 +589,34 @@ public class AiJobService {
 	}
 
 	/**
+	 * 내 완료한 챗봇 대화를 최신순으로 돌려준다. AI 를 부르지 않고 하루 한도·운영자 스위치와 상관없다.
+	 * 본문을 읽을 수 없는 행은 빼고 준다. hasMore 는 afterId 와 상관없이 "준 것보다 오래된 대화가 있는지"다.
+	 */
+	public AssistantHistoryResponse assistantHistory(long userId, int size, Long beforeId, Long afterId) {
+		if (size < 1 || size > MAX_ASSISTANT_HISTORY_SIZE) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "size 는 1~20 이어야 해요.");
+		}
+		List<AssistantHistoryItem> items = aiJobMapper.findAssistantHistory(userId, beforeId, afterId, size).stream()
+				.map(this::historyItem)
+				.flatMap(Optional::stream)
+				.toList();
+		// 준 것이 없으면 요청한 범위의 아래쪽(beforeId 미만, 없으면 afterId 이하)에 대화가 있는지 본다.
+		Long olderMaxId = !items.isEmpty() ? Long.valueOf(items.getLast().jobId() - 1)
+				: beforeId != null ? Long.valueOf(beforeId - 1) : afterId;
+		boolean hasMore = olderMaxId != null && aiJobMapper.existsAssistantHistoryUpTo(userId, olderMaxId);
+		return new AssistantHistoryResponse(items, hasMore, aiJobMapper.findLatestAssistantJobId(userId).orElse(null));
+	}
+
+	private Optional<AssistantHistoryItem> historyItem(AssistantHistoryRow row) {
+		try {
+			JsonNode body = readBody(objectMapper, row.body());
+			return body.isObject() ? Optional.of(new AssistantHistoryItem(row.id(), body)) : Optional.empty();
+		} catch (RuntimeException e) {
+			return Optional.empty(); // 한 행이 깨져도 목록은 보여 준다.
+		}
+	}
+
+	/**
 	 * 내 분석의 가장 최근 BRIEFING 작업을 get 과 같은 모양·숨김 규칙으로 돌려준다. 작업이 없으면 비어 있다.
 	 * 분석이 없거나 남의 것이면 404. AI 를 부르지 않고 하루 한도도 건드리지 않는다.
 	 */
@@ -623,7 +655,7 @@ public class AiJobService {
 		return get(userId, id);
 	}
 
-	private JobResponse createAssistant(long userId, String question, String idempotencyKey) {
+	private JobResponse createAssistant(long userId, String question, Long contextAfterId, String idempotencyKey) {
 		if (!assistantPrompt.isEnabled()) {
 			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ASSISTANT_NOT_READY", "AI 도우미는 준비 중이에요.");
 		}
@@ -632,7 +664,8 @@ public class AiJobService {
 		JobRow existing = aiJobMapper.findJobByKey(key).orElse(null);
 		if (existing != null) return replayAssistant(userId, existing, normalized);
 		JobInsert insert = new JobInsert(userId, null, null, "ASSISTANT", key, AssistantPrompt.VERSION, properties.model());
-		String payload = objectMapper.writeValueAsString(java.util.Map.of("question", normalized));
+		String payload = objectMapper.writeValueAsString(contextAfterId == null ? java.util.Map.of("question", normalized)
+				: java.util.Map.of("question", normalized, "contextAfterId", contextAfterId));
 		try {
 			transaction.executeWithoutResult(status -> {
 				insertWithinDailyLimit(userId, insert);

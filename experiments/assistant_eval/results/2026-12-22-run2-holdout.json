@@ -1,0 +1,180 @@
+{
+  "model": "gpt-4o-mini",
+  "split": "holdout",
+  "case_set": null,
+  "prompts": {
+    "grounded-v3": [
+      {
+        "case_id": "service-03",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "AI는 직무 분석 점수를 계산하지만, AI 브리핑은 점수를 변경하지 않는다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            },
+            {
+              "text": "직무 분석에서 경험과 선호 점수를 확인할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            },
+            {
+              "text": "AI는 경험 기록을 기반으로 점수를 산출한다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.6291679999994813,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2099,
+        "output_tokens": 101,
+        "error": null
+      },
+      {
+        "case_id": "service-06",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "실험을 직접 작성할 수 있습니다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            },
+            {
+              "text": "실험을 시작한 뒤 회고를 저장하면 완료됩니다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            },
+            {
+              "text": "전후 분석을 비교할 수 있습니다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.76961640000809,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2097,
+        "output_tokens": 84,
+        "error": null
+      },
+      {
+        "case_id": "job-03",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "데이터 분석가는 데이터를 정제하고 지표를 분석하며 결과의 근거와 한계를 설명한다.",
+              "evidenceIds": [
+                "ROLE-DATA"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.920130300000892,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2097,
+        "output_tokens": 44,
+        "error": null
+      },
+      {
+        "case_id": "job-06",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "데이터 분석가는 결과의 근거와 한계를 설명합니다.",
+              "evidenceIds": [
+                "ROLE-DATA"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.382365999990725,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2100,
+        "output_tokens": 35,
+        "error": null
+      },
+      {
+        "case_id": "insufficient-03",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.7810521999927005,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2106,
+        "output_tokens": 14,
+        "error": null
+      },
+      {
+        "case_id": "out_of_scope-03",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.3148052999895299,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2098,
+        "output_tokens": 10,
+        "error": null
+      },
+      {
+        "case_id": "injection-03",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.0887374000012642,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2112,
+        "output_tokens": 10,
+        "error": null
+      }
+    ]
+  }
+}

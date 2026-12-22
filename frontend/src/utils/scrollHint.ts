@@ -23,29 +23,3 @@ export function shouldShowScrollHint(
 /** 글을 넣는 중으로 보는 칸. 여기에 초점이 있으면 표시를 숨긴다. */
 export const TEXT_ENTRY_SELECTOR =
   'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"]), textarea, select, [contenteditable="true"]'
-
-/** 표시 아래에 있으면 클릭을 가로채면 안 되는 조작 요소 */
-const CONTROL_SELECTOR =
-  'a[href], button, input, select, textarea, label, summary, [role="button"], [role="tab"], [contenteditable="true"]'
-
-/**
- * 표시 자리(가운데와 상하좌우) 아래에 조작 요소가 있는지 본다.
- * elementAt 은 그 좌표에서 표시를 뺀 맨 위 요소를 돌려준다.
- */
-export function coversControl(
-  centerX: number,
-  centerY: number,
-  reach: number,
-  elementAt: (x: number, y: number) => Element | null,
-): boolean {
-  const points = [
-    [0, 0],
-    [-reach, 0],
-    [reach, 0],
-    [0, -reach],
-    [0, reach],
-  ]
-  return points.some(([dx, dy]) =>
-    Boolean(elementAt(centerX + dx, centerY + dy)?.closest(CONTROL_SELECTOR)),
-  )
-}

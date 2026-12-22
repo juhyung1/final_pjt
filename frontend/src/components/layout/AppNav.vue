@@ -7,7 +7,6 @@ import { isEscape } from '@/utils/keyboard'
 import { ADMIN_MENU, MENUS, isChildActive, isMenuActive } from './navMenus'
 
 // 데스크톱 상단바 가운데 메뉴(Figma "상단바 / 메뉴 항목"): 높이 48·안쪽 여백 16×12·모서리 8·S-Core Dream 16 굵게.
-// 현재 위치는 primary-50 배경·primary-800 글자, 마우스를 올리면 neutral-100.
 // 12/21 사용자 결정: 메뉴 줄에 마우스를 올리거나 키보드 초점이 들어오면 모든 메뉴의 세부 메뉴가 상단바 아래 한 패널에 펼쳐진다.
 // 세부 메뉴는 각 메뉴 바로 아래 세로로 놓이고, 상단 메뉴를 누르면 그 메뉴의 첫 화면으로 간다. 벗어나면(마우스·초점)·Esc·이동하면 접힌다.
 // 패널 바탕의 높이는 가장 긴 세부 메뉴 목록에 맞춘다(펼칠 때 잰다). 메뉴 칸은 모두 같은 너비(grid 같은 폭 열)이고, 그 너비는
@@ -18,13 +17,16 @@ const route = useRoute()
 const menus = computed(() => (auth.isAdmin ? [...MENUS, ADMIN_MENU] : MENUS))
 
 const ITEM =
-  'flex min-h-12 items-center justify-center rounded-md px-4 py-3 font-component text-md font-semibold whitespace-nowrap no-underline transition-colors duration-fast ease-out-soft hover:bg-neutral-100'
+  'flex min-h-12 items-center justify-center rounded-md px-4 py-3 font-component text-md font-semibold whitespace-nowrap no-underline transition-colors duration-fast ease-out-soft'
+// 현재 위치·마우스를 올린 메뉴는 상단바 아래 선에 맞닿는 파란 밑줄로 알린다(디자인 목업 v2).
+const UNDERLINE =
+  'relative after:absolute after:inset-x-4 after:-bottom-3 after:h-0.5 after:origin-left after:scale-x-0 after:bg-primary-600 after:transition-transform after:duration-slow after:ease-out-soft hover:after:scale-x-100'
 const itemClass = (active: boolean) =>
-  cn(ITEM, active ? 'bg-primary-50 text-primary-800' : 'text-text')
+  cn(ITEM, UNDERLINE, active ? 'text-primary-600 after:scale-x-100' : 'text-text')
 const SUB_ITEM =
   'flex min-h-10 items-center justify-center rounded-md px-4 py-2 text-sm whitespace-nowrap no-underline transition-colors duration-fast ease-out-soft hover:bg-neutral-100'
 const subItemClass = (active: boolean) =>
-  cn(SUB_ITEM, active ? 'bg-primary-50 font-semibold text-primary-800' : 'text-text')
+  cn(SUB_ITEM, active ? 'font-semibold text-primary-600' : 'text-ink-soft hover:text-primary-600')
 
 const root = ref<HTMLElement | null>(null)
 const lists = ref<HTMLElement[]>([])

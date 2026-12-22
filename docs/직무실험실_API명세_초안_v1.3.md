@@ -78,7 +78,7 @@
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 권한 |
 |---|---|---|---|---|---|
-| F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role, onboardingSeen}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
+| F1310 | POST | `/api/auth/login` | loginId(이메일 또는 예전 아이디, 100자 이하), password | 200 `{id, loginId, nickname, role, onboardingSeen}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
 | F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(멱등, 비로그인도 204, CSRF 필요) |
 | F1310 | GET | `/api/auth/google/start?mode=login\|reauth&redirect=` | - | 302 구글 승인 화면(키 없으면 `/login?oauth=error&reason=NOT_CONFIGURED`) | 공개(reauth 는 구글 가입 회원) |
 | F1310 | GET | `/api/auth/google/callback` | code, state, error | 302 돌아갈 화면 / `/signup/google` / `/me?reauth=google` / `…?oauth=error&reason=…` | 공개(구글이 부름) |
@@ -86,8 +86,13 @@
 | F1310 | POST | `/api/auth/google/signup` | name, nickname, agreeTerms, agreePrivacy | 201 `{user, redirect}` / 400 `TERMS_NOT_AGREED` / 404 `NO_GOOGLE_SIGNUP` / 409 `NICKNAME_DUPLICATE`·`GOOGLE_ALREADY_REGISTERED` | 공개(CSRF 필요) |
 | F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role, onboardingSeen}` (`onboardingSeen`: 첫 둘러보기를 봤는지, 12/21) / 비회원은 200 + 빈 본문(401 아님, 회의 D-20) | 공개 |
 | F1310 | GET | `/api/auth/csrf` | - | 204 (CSRF 쿠키 발급) | 공개 |
-| F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE`·`NICKNAME_DUPLICATE` | 공개 |
-| F1306 | GET | `/api/users/check-login-id?value=` | - | 200 `{available}` / 400 `INVALID_LOGIN_ID` | 공개 |
+| F1306 | POST | `/api/auth/email/code` | email | 200 `{cooldownSeconds}` (이미 가입된 주소도 같은 응답, 메일 내용만 다름) / 400 `INVALID_EMAIL` / 429 `MAIL_COOLDOWN`·`MAIL_LIMIT` / 503 `MAIL_NOT_CONFIGURED`·`MAIL_SEND_FAILED` | 공개(CSRF 필요) |
+| F1306 | POST | `/api/auth/email/verify` | email, code | 204 (확인한 주소를 세션에 30분) / 400 `CODE_INVALID`·`CODE_EXPIRED`·`CODE_MISMATCH`·`CODE_ATTEMPTS_EXCEEDED` | 공개(CSRF 필요) |
+| F1306 | POST | `/api/users` | loginId(이메일), password, name, nickname, agreeTerms, agreePrivacy | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`TERMS_NOT_AGREED`·`INVALID_EMAIL`·`EMAIL_NOT_VERIFIED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE`·`NICKNAME_DUPLICATE` | 공개(인증한 세션) |
+| F1310 | POST | `/api/auth/password/forgot` | email | 200 `{cooldownSeconds}` (가입 여부와 무관하게 같음) / 400 `INVALID_EMAIL` / 429 `MAIL_COOLDOWN`·`MAIL_LIMIT` / 503 `MAIL_NOT_CONFIGURED` | 공개(CSRF 필요) |
+| F1310 | POST | `/api/auth/password/reset/check` | token | 204 / 400 `INVALID_RESET_TOKEN` | 공개(CSRF 필요) |
+| F1310 | POST | `/api/auth/password/reset` | token, password | 204 (그 회원의 로그인 세션을 모두 끊음) / 400 `INVALID_RESET_TOKEN`·`VALIDATION_FAILED` | 공개(CSRF 필요) |
+| F1308 | PUT | `/api/users/me/password` | currentPassword, newPassword | 204 (지금 세션은 유지, 다른 세션은 끊음) / 400 `CURRENT_PASSWORD_MISMATCH`·`VALIDATION_FAILED` / 403 `PASSWORD_NOT_SUPPORTED`(구글 가입) / 401 | 로그인 |
 | F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, learningStage, jobRoleIds, loginType}` (`loginType` PASSWORD·GOOGLE) | 로그인 |
 | F1308 | PATCH | `/api/users/me` | nickname?, learningStage? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` / 409 `NICKNAME_DUPLICATE` | 로그인 |
 | F1309 | DELETE | `/api/users/me` | password(구글 가입 회원은 비움) | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD`·`REAUTH_REQUIRED`(구글 회원이 5분 안 재인증 없음) | 로그인 |
@@ -99,12 +104,12 @@
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
 
 - 구글 로그인(12/21): 흐름·실패·결정 근거는 [구글 로그인 기록](ares-0410/changes/2026-12-21-WT-07-구글-로그인.md).
+- 이메일 가입·비밀번호 찾기(12/22): 새 가입의 로그인 ID 는 이메일이다. 흐름·제한 값·결정 근거는 [결정 기록](ares-0410/decisions/2026-12-22-WT-07-이메일-가입과-비밀번호-찾기.md). 아이디 중복 확인 `GET /api/users/check-login-id` 는 없앴다.
 
 회원 API 규칙과 오류 (12/03 W0-08b 대조, `AuthController`·`AccountService`·`UserController`·`WithdrawalService` 기준):
 
-- `VALIDATION_FAILED`(400, `fieldErrors`에 필드 이름)는 요청 본문의 길이·필수 검사다. 가입: 네 값 모두 필수, `password`는 8~20자이고 영어 대문자·소문자·숫자·특수문자를 하나 이상씩 넣어야 하며 공백 뺀 ASCII 글자(영문·숫자·특수문자 `! " # $ % & ' ( ) * + , - . / : ; < = > ? @ [ \ ] ^ _ ` { | } ~` 32개)만 쓴다(12/21 QA 3차, 한글·공백·이모지는 거절, 어기면 `fieldErrors`에 `password`로 규칙 전체 문구를 준다), 나머지 50자 이하. 이 비밀번호 규칙은 가입에만 건다: 규칙 전에 가입한 회원(21자 이상, 대문자·특수문자 없음 등)도 아래 로그인·탈퇴 규칙 그대로 로그인·탈퇴한다(비밀번호는 해시로만 저장돼 규칙을 소급할 수 없고, 비밀번호 변경 API는 없다). 로그인: 둘 다 필수, `loginId` 50자·`password` 72자 이하. 탈퇴: `password` 필수·72자 이하. 수정: `nickname` 1~50자, `learningStage` 50자 이하. 프로필: `weeklyMinutes` 0 이상, `projectName` 255자·`currentRole` 100자 이하.
+- `VALIDATION_FAILED`(400, `fieldErrors`에 필드 이름)는 요청 본문의 길이·필수 검사다. 가입: 네 값 모두 필수, `loginId`는 이메일 주소(100자 이하, 앞뒤 공백을 떼고 소문자로 저장), `password`는 8~20자이고 영어(대소문자 상관없음, 12/22 완화)·숫자·특수문자를 하나 이상씩 넣어야 하며 공백 뺀 ASCII 글자(영문·숫자·특수문자 `! " # $ % & ' ( ) * + , - . / : ; < = > ? @ [ \ ] ^ _ ` { | } ~` 32개)만 쓴다(12/21 QA 3차, 한글·공백·이모지는 거절, 어기면 `fieldErrors`에 `password`로 규칙 전체 문구를 준다), 나머지 50자 이하. 이 비밀번호 규칙은 새 비밀번호를 정할 때(가입·변경·재설정)만 건다: 규칙 전에 가입한 회원(21자 이상, 대문자·특수문자 없음 등)도 아래 로그인·탈퇴 규칙 그대로 로그인·탈퇴한다(비밀번호는 해시로만 저장돼 규칙을 소급할 수 없다). 로그인: 둘 다 필수, `loginId` 100자·`password` 72자 이하. 이메일은 대소문자를 구분하지 않는다. 탈퇴: `password` 필수·72자 이하. 수정: `nickname` 1~50자, `learningStage` 50자 이하. 프로필: `weeklyMinutes` 0 이상, `projectName` 255자·`currentRole` 100자 이하.
 - 가입: 400 `INVALID_PASSWORD`는 비밀번호가 UTF-8 기준 72바이트를 넘을 때다(BCrypt 한도 안전장치). 12/21 QA 3차부터 가입 비밀번호는 공백 뺀 ASCII 20자 이하라 20바이트를 넘지 못하므로, 이 코드는 `VALIDATION_FAILED` 검사를 거친 가입 요청에서는 나오지 않는다(길이·글자 규칙 위반은 400 `VALIDATION_FAILED`다). 409 `LOGIN_ID_DUPLICATE`는 같은 아이디가 이미 있을 때다(탈퇴 회원 아이디 포함). 409 `NICKNAME_DUPLICATE`(12/21)는 탈퇴하지 않은 다른 회원이 같은 닉네임을 쓸 때다(앞뒤 공백·대소문자 무시, "탈퇴한 사용자"는 늘 막음, `fieldErrors`에 `nickname`). 변경(F1308)은 공백을 뗀 값이 지금 닉네임과 같으면 검사하지 않는다(검사 전부터 겹친 회원도 다른 칸을 저장할 수 있다). 아이디와 닉네임이 모두 겹치면 아이디 중복을 먼저 알린다. 닉네임 변경(`PATCH /api/users/me`)도 같은 규칙이고 자기 닉네임은 그대로 보내도 된다. 닉네임은 앞뒤 공백을 떼고 저장한다. 성공하면 `Location: /api/users/{id}`.
-- 아이디 확인: 400 `INVALID_LOGIN_ID`는 `value`가 공백뿐이거나 50자를 넘을 때다. `available`은 탈퇴 회원 아이디도 `false`다.
 - 로그인: 401 `INVALID_CREDENTIALS`는 없는 아이디·탈퇴 회원·비밀번호 불일치·72바이트 초과를 구분하지 않고 같은 코드로 준다(아이디가 있는지 알려 주지 않기 위해).
 - 로그아웃: Spring Security `LogoutFilter`가 권한 검사 전에 처리해 세션이 없어도 204다(지울 세션이 없을 뿐 결과가 같다). `JSESSIONID` 쿠키를 지운다. POST라 CSRF 헤더는 필요하다(없으면 403).
 - 수정(PATCH `/me`): 보낸 필드만 바꾼다. 400 `INVALID_NICKNAME`은 `nickname`이 공백뿐일 때다(빈 문자열은 `VALIDATION_FAILED`).
@@ -260,11 +265,13 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
-| POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`·`SKILL_TAG`·`JOB_COMPARE`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions?, experienceId?, jobRoleIds? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
+| POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`·`SKILL_TAG`·`JOB_COMPARE`·`ASSISTANT`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions?, experienceId?, jobRoleIds?, question?, contextAfterId? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
 | GET | `/api/ai-jobs/quota` | - | 200 `{limit, used, remaining, resetsAt, unlimited}` (회원 전용, QA D-21) |
 | GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error, finishedAt}` |
 | POST | `/api/ai-jobs/{id}/retry` | - | 202 (조회와 같은 모양) |
 | POST | `/api/ai-jobs/{id}/seen` | finishedAt? (받은 결과의 완료 시각) | 204. 남의 작업·없는 작업은 404 `AI_JOB_NOT_FOUND` |
+| GET | `/api/assistant/config` | - | 200 `{enabled, maxQuestionLength}` (회원 전용. `enabled`는 운영자 스위치) |
+| GET | `/api/assistant/history` | size?(기본 10, 1~20), beforeId?, afterId? | 200 `{items[{jobId, result}], hasMore, latestJobId}` (회원 전용, 12/22) |
 
 - 프론트는 `GET /api/ai-jobs/{id}`를 2초 간격으로 조회한다. 최대 60초까지 기다린다.
 - 화면이 `SUCCEEDED`·`FAILED`를 받으면 `POST /api/ai-jobs/{id}/seen`을 보낸다. 서버는 그 작업의 안 읽은 같은 종류(성공/실패) 알림을 읽음으로 하고, 알림이 아직 없으면 이번 시도의 알림을 읽음 상태로 먼저 저장한다(나중에 알림 생성이 같은 키라 건너뛴다). 어느 쪽이 먼저 와도 결과가 같다. 시도는 완료 시각(`finishedAt`, 초 단위)으로 가르고, 본문 `finishedAt`이 지금 작업의 완료 시각과 다르면(그 사이 다시 시도) 무시한다. 진행 중인 작업이면 아무것도 하지 않는다. 화면을 떠난 뒤 끝난 작업은 신호가 없어서 안 읽은 알림으로 남는다.
@@ -280,6 +287,8 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
     - 초안 `result`: `{kind: "DRAFT", postingId, requestHash, answers[{no, question, limit, charCount, overBy, paragraphs[{text, grounded, unsupportedSkills?, experiences[{id, name}], requirements[{id, name}]}]}], experienceIds, promptVersion: "cover-draft-v3"}`. `experienceIds`는 이 요청의 "사용할 경험" 선택(안 보냈으면 `null`)으로, 알림으로 결과를 다시 열 때 뺀 경험을 복원하는 데 쓴다. `grounded=false`는 경험 근거가 없는 문단이다. 경험을 인용했어도 문단이 공고 요구 기술(이름·별칭)을 쓰는데 인용한 경험의 제목·역량 이름에 그 기술이 없으면 `grounded=false`와 `unsupportedSkills`(기술 이름 배열, 이 경우에만 있음)를 붙인다. 표시만 바꾸고 작업 실패·재시도는 아니다. `overBy`는 한도를 넘은 글자 수(서버는 한도의 105%까지 통과시킨다).
     - 첨삭 `result`: `{kind: "REVIEW", postingId, requestHash, missing[{requirementId, name, competencyName, requirementType, hasExperience, sentence}], answers[{no, question, limit, text, charCount, overBy, claims[{quote, reason, experiences[{id, name}]}], suggestions[string]}], experienceIds, promptVersion: "cover-review-v2"}`. `text`는 첨삭한 글이고 `experienceIds`는 초안과 같다(둘 다 알림으로 다시 열 때 복원용). `missing`은 서버가 정한 "글에 나오지 않는 공고 요구"(최대 5개)이고 `sentence`만 AI 문장이다. `quote`는 사용자 글에 있는 문장이다.
     - 모양과 프롬프트는 05 문서 3.6·3.7. 요청 오류: 400 `POSTING_REQUIRED`·`COVER_QUESTIONS_INVALID`·`COVER_LIMIT_INVALID`·`COVER_TEXT_INVALID`, 404 `POSTING_NOT_FOUND`, 409 `POSTING_REQUIREMENTS_EMPTY`·`EVAL_POSTING_LOCKED`(평가용 공고, 평가가 끝날 때까지)·`COVER_EXPERIENCE_EMPTY`(초안만, 경험 기록이 하나도 없음). 작업 실패 `error.code`: `AI_INVALID_OUTPUT` 등 (검증 실패 사유는 3.6·3.7). 하루 한도 20회에 센다.
+  - `ASSISTANT` (챗봇, 12/21): `question` 필수. `contextAfterId`(선택, 0 이상, 12/22)는 지금 대화의 시작점이다. 이 번호보다 뒤에 본인이 물어 답을 받은 챗봇 질문을 최근 3개까지 보고, 이어 묻는 질문이면 기술·회사·직무·경력 조건만 이어받는다. 없으면 이어받지 않고, 음수면 400이다. `result`: `{status, question, promptVersion, text, claims?, sources[{id, label, text, to}]}`. `status`는 `ANSWERED`·`OUT_OF_SCOPE`·`INSUFFICIENT_EVIDENCE`다. 답하지 못한 두 상태에도 `sources`에 화면 안내가 1~2개 온다(12/22, 질문에 든 말로 서버가 고른다. 근거가 아니라 바로가기다).
+  - 챗봇 최근 대화 `GET /api/assistant/history` (12/22): 로그인한 본인의 완료된(`SUCCEEDED`, 검증 통과) `ASSISTANT` 작업만 최신순(id 내림차순)으로 준다. `result`는 `GET /api/ai-jobs/{id}`와 같은 모양이다. `beforeId`는 그 id보다 오래된 것, `afterId`는 그 id보다 새것만 준다. `hasMore`는 `afterId`와 상관없이 준 항목보다 오래된 대화가 있는지, `latestJobId`는 상태와 상관없이 내 마지막 챗봇 작업 id(없으면 `null`)다. `size`가 1~20 밖이면 400 `INVALID_PAGE`, 비로그인은 401. AI를 부르지 않고 하루 한도에 세지 않으며 운영자 스위치가 꺼져 있어도 읽을 수 있다.
   - 같은 사용자·같은 `Idempotency-Key`면 처음 만든 작업을 준다. 같은 키로 다른 분석을 요청하면 409 `IDEMPOTENCY_KEY_REUSED`. 키가 없으면 서버가 만든다.
   - 요청·재시도 응답은 조회와 같은 모양이다. 입력 캐시나 같은 키 재요청으로 이미 끝난 작업이면 `result`가 바로 온다.
   - 근거 기록이 지워진 분석의 브리핑·실험 제안은 조회 때 `status=FAILED`, `error.code=ANALYSIS_INVALIDATED`로 보이고 `result`는 숨긴다 (DB는 그대로, F1304).
@@ -334,12 +343,12 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시). 항목에 `scrapped`(로그인한 회원이 저장했으면 `true`, 12/22)가 있고 긴 본문은 없다. 성공한 적이 한 번도 없는데 호출이 실패하면 503 `LIVE_POSTINGS_UNAVAILABLE` | 임주형 |
 | JL03 | GET | `/api/postings/live/{id}` | - | 200 실시간 공고 상세(공개, 아래 설명) / 404 `LIVE_POSTING_NOT_FOUND` / 503 `LIVE_POSTINGS_UNAVAILABLE` (12/22 WT-07) | 임주형 |
 | JL04 | GET | `/api/saved-postings?page=&size=` | - | 200 페이지. 등록 공고와 실시간 공고를 합친 관심 목록. 항목: `/api/scraps` 항목 + `livePostingId`(등록 공고면 null, 실시간 공고면 `postingId`가 null). 저장한 때 최신순, `page`·`size` 규칙은 `/api/scraps`와 같다. 회원 전용 (12/22 WT-07) | 임주형 |
-| JL04 | POST | `/api/live-scraps` | livePostingId, reason, note? | 201 (항목 + `scheduleAdded`) / 400 `VALIDATION_FAILED` / 404 `LIVE_POSTING_NOT_FOUND`(지금 목록에 없음) / 409 `SCRAP_ALREADY_EXISTS` / 503. 저장할 내용은 서버가 받아 둔 목록에서 복사한다 (12/22 WT-07) | 임주형 |
+| JL04 | POST | `/api/live-scraps` | livePostingId, reason?, note? | 201 (항목 + `scheduleAdded`) / 400 `VALIDATION_FAILED` / 404 `LIVE_POSTING_NOT_FOUND`(지금 목록에 없음) / 409 `SCRAP_ALREADY_EXISTS` / 503. 저장할 내용은 서버가 받아 둔 목록에서 복사한다 (12/22 WT-07) | 임주형 |
 | JL04 | PATCH·DELETE | `/api/live-scraps/{id}` | reason, note? | 200 / 204. DELETE 는 저장할 때 자동으로 넣은 마감 일정만 같이 지운다. 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 것) (12/22 WT-07) | 임주형 |
 | JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 / 404 `POSTING_NOT_FOUND` | 임주형 |
 | JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율. 회원 전용(비회원 401 `UNAUTHORIZED`, `SecurityConfig`가 `authenticated`로 막는다), 없는 직무 404 `JOB_ROLE_NOT_FOUND` | 임주형 |
 | JL04 | GET | `/api/scraps?page=&size=` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사·마감일은 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양. `page` 기본 0, `size` 기본 20(1~50), 범위 밖 400 `INVALID_PAGE`. 저장한 순서 최신순(`savedAt` 내림차순, 같으면 id 내림차순) | 이인지 |
-| JL04 | POST | `/api/scraps` | postingId, reason, note? | 201 (`Location`, 응답에 `scheduleAdded`: 저장하면서 공고 마감일을 내 일정(`DEADLINE`, `source=SCRAP`)에 새로 넣었으면 `true`. 마감일 없음·이미 지남·같은 공고 마감 일정이 이미 있음·일정 한도(500)면 `false`, 12/21 WT-07) / 400 `VALIDATION_FAILED` / 404 `POSTING_NOT_FOUND` / 409 `SCRAP_ALREADY_EXISTS`(같은 공고를 이미 저장) | 이인지 |
+| JL04 | POST | `/api/scraps` | postingId, reason?, note? | 201 (`Location`, 응답에 `scheduleAdded`: 저장하면서 공고 마감일을 내 일정(`DEADLINE`, `source=SCRAP`)에 새로 넣었으면 `true`. 마감일 없음·이미 지남·같은 공고 마감 일정이 이미 있음·일정 한도(500)면 `false`, 12/21 WT-07) / 400 `VALIDATION_FAILED` / 404 `POSTING_NOT_FOUND` / 409 `SCRAP_ALREADY_EXISTS`(같은 공고를 이미 저장) | 이인지 |
 | JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note? | 200 / 204. DELETE 는 이 공고의 자동 등록 마감 일정(`source=SCRAP`)만 같이 지운다(직접 만든 일정은 남음). 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 스크랩) | 이인지 |
 | JL18 | GET | `/api/admin/postings?page=&size=&keyword=&jobRoleId=&deadlineStatus=` | - | 200 페이지. 항목: id, title, company, jobRoleId, jobRoleName, expiresAt, evalSplit, extractStatus(가장 최근 추출 작업의 `status`, 없으면 null). 마감·평가용 공고도 모두 보이고 id 내림차순(최근 등록순). `page` 기본 0, `size` 기본 20(1~100), 범위 밖 400 `INVALID_PAGE`. 선택 조건(모두 AND, 없으면 전체): `keyword`(제목·회사 부분 일치, `%`·`_`는 글자 그대로), `jobRoleId`(직무), `deadlineStatus`(`OPEN` 마감일이 오늘 이후, `CLOSED` 마감일이 지남, `ALWAYS` 마감일 없는 상시 채용, 서울 날짜 기준). 그 밖의 값은 400 `INVALID_FILTER`. `totalElements`는 조건에 맞는 건수 | 이인지 |
 | JL18 | GET | `/api/admin/postings/{id}` | - | 200 `{id, title, company, jobRoleId, jobRoleName, careerCondition, sourceUrl, body, publishedAt, expiresAt, evalSplit}` / 404 `POSTING_NOT_FOUND` | 이인지 |
@@ -363,11 +372,12 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - `alwaysOpen`: 기본 `false`(거르지 않음). `true`면 마감일이 없는(`expires_at` NULL, 응답 `expiresAt: null`) 상시 채용 공고만 나온다. 다른 조건과 함께 AND이고, `includeExpired`와 같이 보내도 마감일이 있는 공고는 나오지 않는다. `includeExpired`·`gapOnly`처럼 불리언으로 받는다 (12/21).
 - 실시간 탭(`/api/postings/live`)은 NCS `R600020` 고정 + `keyword`만 받는다. 추천순은 적용하지 않는다.
 - 실시간 공고 상세(12/22 WT-07): 목록 항목의 값에 `qualification`·`preference`·`preferenceCondition`·`process`·`disqualification`·`education`(글, 없으면 빈 값), `headcount`(없으면 null), `fields`(배열), `substitute`, `scrapId`(내 관심 공고 번호, 없으면 null), `fromSavedCopy`, `fetchedAt`, `stale`을 더한다. 긴 글은 칸마다 4,000자에서 자른다. 목록에서 빠졌거나 외부에서 받은 적이 없으면, 저장한 회원에게만 저장할 때의 복사본을 `fromSavedCopy: true`로 준다.
+- 관심 공고 저장의 `reason`은 12/22부터 안 보내도 된다(빈 글자로 저장). 화면은 `reason`·`note`를 보내지도 보여 주지도 않고 PATCH 도 쓰지 않는다. 전에 적은 값은 DB에 남아 있다.
 - `/api/scraps`는 등록 공고만 돌려주는 그대로다(12/22). `postingId`를 `job_posting` 번호로 쓰는 곳(내 일정의 공고 선택지 등)이 있어, 합친 목록은 `/api/saved-postings`로 따로 둔다.
 - 공고 목록(JL03) 페이지: `page` 기본 0, `size` 기본 20(1~50). 로그인이 필요한 조건(`recommended`·`gapOnly`)을 비회원이 보내면 401 `UNAUTHORIZED`. 값 형식 검사가 로그인 확인보다 먼저다.
 - `scrapped`(12/21): 공고 목록 항목과 상세(`GET /api/postings/{id}`)에 있다. 로그인한 회원이 관심 공고(`POST /api/scraps`)로 저장한 공고면 `true`, 아니면 `false`. 비회원·세션 무효면 늘 `false`이고 401을 내지 않는다.
 - `aiSummary`(12/21 WT-07): 상세(`GET /api/postings/{id}`)에만 있다. 운영자가 일괄 생성한 AI 3줄 요약(줄바꿈 `\n` 으로 이은 글)이고 없으면 `null`. 운영자가 본문을 고치면 낡은 요약은 지워진다.
-- `scrapId`(12/21 QA 2차): 상세(`GET /api/postings/{id}`)에만 있다. 보는 회원이 저장한 관심 공고의 id이고, 저장 안 했거나 비회원이면 `null`이다(`scrapped`가 `true`일 때만 숫자). 상세 화면이 `DELETE /api/scraps/{id}`로 바로 취소할 때 쓴다. 취소하면 `scrap` 행과 저장할 때 자동으로 넣은 그 공고의 마감 일정(`user_schedule.source=SCRAP`)이 지워지고, 내 공고 관리(`application`)와 직접 만들거나 고친 일정은 그대로다. 목록 항목에는 없다.
+- `scrapId`(12/21 QA 2차): 상세(`GET /api/postings/{id}`)와 목록 항목, 실시간 목록 항목에 있다(목록은 12/22). 보는 회원이 저장한 관심 공고의 id이고, 저장 안 했거나 비회원이면 `null`이다(`scrapped`가 `true`일 때만 숫자). 상세 화면이 `DELETE /api/scraps/{id}`로 바로 취소할 때 쓴다. 취소하면 `scrap` 행과 저장할 때 자동으로 넣은 그 공고의 마감 일정(`user_schedule.source=SCRAP`)이 지워지고, 내 공고 관리(`application`)와 직접 만들거나 고친 일정은 그대로다. 목록 항목에는 없다.
 - 공고 목록(JL03) 오류: 400 `INVALID_SORT`·`INVALID_CAREER`·`INVALID_REQUIREMENT_TYPE`(`REQUIRED`·`PREFERRED`·`ANY` 밖)·`TOO_MANY_SKILLS`(`skillId` 11개 이상)·`INVALID_PAGE`.
 - 검수(JL05) 오류: 400 `INVALID_REVIEW_STATUS`·`INVALID_REQUIREMENT_TYPE`·`INVALID_PAGE`(목록 `size` 1~50)·`SKILL_NOT_FOUND`·`COMPETENCY_NOT_FOUND`·`SKILL_COMPETENCY_MISMATCH`(기술과 다른 역량을 함께 보냄). `skillId`를 보내면 역량은 그 기술의 역량을 쓰고, `competencyId`만 보내면 기술 없는 요구가 된다.
 - 운영자 공고(JL18) 입력 (12/03 W0-08b 대조, `AdminPostingService` 기준): `title`·`company` 필수 1~255자(앞뒤 공백 제거), `jobRoleId` 필수·있는 직무, `careerCondition`은 `NEWCOMER`·`EXPERIENCED`·`ANY`(POST에서 생략하면 `ANY`), `sourceUrl`은 http(s) 주소 2048자 이하, `publishedAt`·`expiresAt`은 `YYYY-MM-DD`이고 마감일이 게시일보다 빠를 수 없다, `evalSplit`은 `TUNE`·`EVAL`·`NONE`(기본 `NONE`, ERD와 같음). POST에서 생략하거나 null·빈 문자열을 보내면 `NONE`으로 저장한다(12/03, `job_posting.eval_split` NOT NULL 기본 `NONE`). 응답의 `evalSplit`도 null이 아니다. 빈 문자열은 null로 본다. `provider`는 서버가 `MANUAL`로 넣는다.
@@ -428,6 +438,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - 익명 글은 응답에서 작성자 정보를 빼고 보낸다.
 - 탈퇴한 회원의 글·댓글은 남긴다. 작성자는 `"탈퇴한 사용자"`로 보내고 프로필 링크는 뺀다.
 - 답글(12/21): 1단계다. `parentId` 에 답글을 주면 서버가 그 원댓글로 바꿔 저장한다. 다른 글의 댓글·없는 댓글 404 `COMMENT_NOT_FOUND`, 삭제된 원댓글 409 `COMMENT_DELETED`. 목록은 원댓글 오래된 순이고 각 원댓글 바로 뒤에 답글이 온다. 응답에 `parentId`(원댓글이면 null)·`deleted` 가 있다.
+- 답글 상대(12/22): 답글에 단 답글이면 응답의 `replyTo`가 그 상대의 표시 이름이고, 그 밖에는 null 이다. 화면은 본문 앞에 `@이름`을 붙인다. 익명 글의 글쓴이면 `익명`, 탈퇴한 회원이면 `탈퇴한 사용자`. 닉네임을 바꾸면 새 이름으로 온다. 12/22 전에 쓴 답글은 상대 기록이 없어 null 이다.
 - 댓글 삭제(12/21): 답글이 달린 원댓글은 `deleted: true`(본문 `""`, `author` null)로 자리만 남고, 마지막 답글이 지워지면 그 자리도 지운다. 글의 `commentCount` 는 삭제된 자리를 세지 않는다. 댓글 목록의 `totalElements` 는 자리까지 센 행 수다.
 - 댓글 신고(12/21): 글 신고와 같은 사유(SPAM·ABUSE·SEXUAL·PRIVACY·OTHER)·메모 500자. 1인 1회 409 `ALREADY_REPORTED`, 내 댓글 403 `CANNOT_REPORT_OWN_COMMENT`, 삭제된 자리 404. 기록만 하고 숨기지 않는다. 근거: [댓글 답글·신고 기록](ares-0410/changes/2026-12-21-WT-07-댓글-답글-신고.md).
 - 구현 (W3-02, 12/02): 결정 근거는 [게시판·댓글 API 결정](inji0212/decisions/2026-12-02-게시판-댓글-API.md).

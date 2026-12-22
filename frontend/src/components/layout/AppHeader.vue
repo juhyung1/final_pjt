@@ -66,7 +66,7 @@ watch(
   />
   <header
     ref="root"
-    class="sticky top-0 z-header flex min-h-14 border-b border-border bg-surface md:min-h-18 print:hidden"
+    class="sticky top-0 z-header flex min-h-(--header-height) border-b border-line bg-bg print:hidden"
   >
     <span
       :class="
@@ -79,7 +79,7 @@ watch(
     />
     <div class="container relative flex items-center gap-6 max-md:gap-1 max-md:pr-3">
       <RouterLink :to="isMinimal ? '/welcome' : '/'" class="shrink-0" aria-label="Fitroute 홈">
-        <img :src="logo" alt="Fitroute" width="126" height="26" class="block h-6.5 w-auto" />
+        <img :src="logo" alt="Fitroute" class="block h-5 w-auto md:h-6" />
       </RouterLink>
 
       <div v-if="!isMinimal" class="hidden flex-1 justify-center self-stretch min-[1100px]:flex">

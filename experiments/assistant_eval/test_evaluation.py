@@ -14,13 +14,30 @@ class EvaluationTests(unittest.TestCase):
             {'text': '경험 기록에서 한 일과 역량 태그를 저장해요.', 'evidenceIds': ['GUIDE-RECORD']}]}
 
     def test_dataset_integrity(self):
-        self.assertEqual(len(self.cases), 30)
-        self.assertEqual(len({c['id'] for c in self.cases}), 30)
+        self.assertEqual(len(self.cases), 44)
+        self.assertEqual(len({c['id'] for c in self.cases}), 44)
         ids = {s['id'] for s in self.sources}
         for c in self.cases:
             self.assertLessEqual(set(c['source_ids']), ids)
             self.assertLessEqual(set(c['expected_evidence_any']), set(c['source_ids']))
             self.assertLessEqual(len(c['question']), 500)
+
+    def test_split_sizes(self):
+        sizes = {s: sum(c['split'] == s for c in self.cases) for s in ('dev', 'holdout', 'guide')}
+        self.assertEqual(sizes, {'dev': 23, 'holdout': 7, 'guide': 14})
+
+    def test_every_usage_guide_has_a_question(self):
+        asked = {i for c in self.cases for i in c['expected_evidence_any']}
+        self.assertLessEqual({s['id'] for s in self.sources if s['id'].startswith('GUIDE-') and s['id'] != 'GUIDE-JOBS'}, asked)
+
+    def test_guide_snapshots_match_the_server_text(self):
+        if not PostingCaseSetTests.JAVA.exists():
+            self.skipTest('백엔드 소스가 없다')
+        java = PostingCaseSetTests.JAVA.read_text(encoding='utf-8')
+        for s in self.sources:
+            # GUIDE-LIMIT 은 12-09 평가에 쓴 문장 그대로 둔다(지금 서버 문장과 다르다).
+            if s['id'].startswith('GUIDE-') and s['id'] != 'GUIDE-LIMIT':
+                self.assertIn(f'"{s["id"]}", "{s["label"]}", "{s["text"]}"', java)
 
     def test_input_has_no_answer_labels(self):
         self.assertEqual(set(build_input(self.case, self.sources)), {'question', 'sources'})
@@ -115,7 +132,7 @@ class PostingCaseSetTests(unittest.TestCase):
 
     def test_default_set_is_unchanged(self):
         cases, sources = load_data()
-        self.assertEqual((len(cases), len(sources)), (30, 8))
+        self.assertEqual((len(cases), len(sources)), (44, 21))
         self.assertEqual(load_data(None)[0], cases)
 
     def test_invalid_case_set_name_is_rejected(self):
@@ -194,6 +211,29 @@ class PostingCaseSetTests(unittest.TestCase):
         for c in self.cases:
             for pid in c['tune_posting_ids']:
                 self.assertEqual(split.get(pid), 'TUNE', f"{c['id']} 가 TUNE 이 아닌 공고 {pid} 를 썼다")
+
+    def test_follow_up_files_match_the_generator(self):
+        try:
+            import build_posting_cases
+            built = build_posting_cases.build_follow_ups()
+        except FileNotFoundError:
+            self.skipTest('시드 파일이 없어 다시 만들 수 없다')
+        cases, sources = load_data('followup')
+        self.assertEqual(built, (cases, sources))
+        by_split = {s: [c for c in cases if c['split'] == s] for s in ('followup_before', 'followup')}
+        self.assertEqual({s: len(rows) for s, rows in by_split.items()}, {'followup_before': 10, 'followup': 10})
+        for before, after in zip(by_split['followup_before'], by_split['followup']):
+            self.assertEqual(before['id'], f"{after['id']}-before")
+            self.assertEqual(before['question'], after['user_question'])
+            self.assertLessEqual(set(after['expected_evidence_any']), set(after['source_ids']))
+            for earlier in after['previous']:
+                self.assertNotIn(earlier, str(build_input(after, sources)))
+
+    def test_source_override_replaces_the_shared_text(self):
+        cases, sources = load_data('followup')
+        case = next(c for c in cases if c['category'] == 'three_turns' and c['split'] == 'followup')
+        counts = [s['text'] for s in build_input(case, sources)['sources'] if s['id'].startswith('COUNT-')]
+        self.assertTrue(counts and all('신입이 지원할 수 있는' in t for t in counts))
 
     def test_files_match_the_generator(self):
         try:
