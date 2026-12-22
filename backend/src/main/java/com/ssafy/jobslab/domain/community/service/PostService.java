@@ -136,7 +136,8 @@ public class PostService {
 		PostRow r = visibleRow(viewerId, id);
 		return new PostDetail(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.experimentId(), r.title(),
 				r.body(), r.anonymous(), author(r), viewerId != null && viewerId == r.authorId(), r.commentCount(),
-				r.createdAt(), r.updatedAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(), r.pinned());
+				r.createdAt(), r.updatedAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(), r.pinned(),
+				mapper.countScraps(id));
 	}
 
 	/**
@@ -169,7 +170,7 @@ public class PostService {
 		if (scrapped) {
 			mapper.insertScrap(postId, userId);
 		}
-		return new ScrapResult(scrapped);
+		return new ScrapResult(scrapped, mapper.countScraps(postId));
 	}
 
 	/** 글 신고: 사유 코드 + 선택 메모, 1인 1회, 본인 글 불가. 기록만 하고 글은 숨기지 않는다(운영자 처리는 다음 단계). */
