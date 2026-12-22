@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { toRef } from 'vue'
+import { onBeforeUnmount, toRef, watch } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseIcon from '@/components/common/BaseIcon.vue'
+import { useToast } from '@/features/notification/composables/useToast'
 import type { Post } from '@/types/community'
 import { usePostEngagement } from '../composables/usePostEngagement'
+import PostEngagementButton from './PostEngagementButton.vue'
 import PostReportModal from './PostReportModal.vue'
 
 // S-24 글 아래 좋아요·스크랩·신고 줄 (WT-07). 상태는 usePostEngagement, 신고 입력은 PostReportModal 이 맡는다.
@@ -14,35 +15,43 @@ interface Props {
 
 const props = defineProps<Props>()
 const e = usePostEngagement(toRef(props, 'post'))
+
+// 스크랩 결과는 공용 토스트로 알린다. 다른 글로 바뀌거나 화면을 떠나면 닫는다("실행 취소"가 다른 글에 닿지 않게).
+const { showToast } = useToast()
+let dismiss: (() => void) | undefined
+watch(e.scrapNotice, (notice) => {
+  if (!notice) return dismiss?.()
+  dismiss = showToast({
+    title: notice.scrapped ? '글을 스크랩했어요' : '스크랩에서 뺐어요',
+    action: { label: '실행 취소', onClick: e.onScrap, isUndo: true },
+    ...(notice.scrapped && {
+      link: {
+        label: '스크랩한 글 보기 →',
+        to: { name: 'CommunityActivity', query: { type: 'SCRAPPED' } },
+      },
+    }),
+  })
+})
+onBeforeUnmount(() => dismiss?.())
 </script>
 
 <template>
   <section class="flex flex-col gap-2" aria-label="글 반응">
     <div class="flex flex-wrap items-center gap-2">
-      <BaseButton
-        :variant="e.liked.value ? 'primary' : 'secondary'"
-        size="sm"
-        :aria-pressed="e.liked.value"
-        :loading="e.likePending.value"
+      <PostEngagementButton
+        kind="like"
+        :count="e.likeCount.value"
+        :pressed="e.liked.value"
+        :pending="e.likePending.value"
         @click="e.onLike"
-      >
-        <span class="inline-flex items-center gap-1.5">
-          <BaseIcon :name="e.liked.value ? 'heart-fill' : 'heart'" class="size-4" />
-          좋아요 {{ e.likeCount.value }}
-        </span>
-      </BaseButton>
-      <BaseButton
-        :variant="e.scrapped.value ? 'primary' : 'secondary'"
-        size="sm"
-        :aria-pressed="e.scrapped.value"
-        :loading="e.scrapPending.value"
+      />
+      <PostEngagementButton
+        kind="scrap"
+        :count="e.scrapCount.value"
+        :pressed="e.scrapped.value"
+        :pending="e.scrapPending.value"
         @click="e.onScrap"
-      >
-        <span class="inline-flex items-center gap-1.5">
-          <BaseIcon :name="e.scrapped.value ? 'star' : 'star-outline'" class="size-4" />
-          {{ e.scrapped.value ? '스크랩됨' : '스크랩' }}
-        </span>
-      </BaseButton>
+      />
       <BaseButton
         v-if="!post.mine && !e.reportDone.value"
         class="ml-auto"

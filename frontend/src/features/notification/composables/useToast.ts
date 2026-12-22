@@ -3,7 +3,7 @@ import { readonly, ref } from 'vue'
 // 잠깐 떴다 사라지는 안내. 모든 안내가 이 하나를 쓰고(모양은 NotificationToast, 5초), 한 번에 하나만 보인다.
 export interface ToastLink {
   label: string
-  to: { name: string }
+  to: { name: string; query?: Record<string, string> }
 }
 
 export interface ToastMessage {
@@ -23,8 +23,10 @@ export interface ToastMessage {
   onDismiss?: () => void
   /** "보기"·본문을 눌러 이동하기 직전에 부른다(새 알림을 읽음 처리) */
   onOpen?: () => void
-  /** 있으면 토스트에 버튼이 붙어 누르면 onClick 을 부르고 토스트를 닫는다("다시 시도") */
-  action?: { label: string; onClick: () => void }
+  /** 있으면 토스트에 버튼이 붙어 누르면 onClick 을 부르고 토스트를 닫는다("다시 시도"). isUndo 는 흰 밑줄 글자다("실행 취소") */
+  action?: { label: string; onClick: () => void; isUndo?: boolean }
+  /** 닫기 버튼의 읽는 이름. 없으면 "알림 닫기" */
+  closeLabel?: string
 }
 
 export const TOAST_SHOW_MS = 5000
@@ -46,12 +48,19 @@ function startTimer() {
   timer = setTimeout(hideToast, remainingMs)
 }
 
+let shownCount = 0
+
+/** 돌려주는 함수는 이 안내가 아직 떠 있을 때만 닫는다(띄운 화면을 떠날 때 쓴다). */
 function showToast(message: ToastMessage) {
+  const shown = ++shownCount
   clearTimeout(timer)
   current.value = message
   isPaused = false
   remainingMs = TOAST_SHOW_MS
   startTimer()
+  return () => {
+    if (shown === shownCount) hideToast()
+  }
 }
 
 // 마우스를 올리거나 키보드 초점이 들어와 있는 동안은 사라지지 않는다. 남은 시간을 기억했다가 이어서 센다.

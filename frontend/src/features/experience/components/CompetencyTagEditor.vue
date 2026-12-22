@@ -115,7 +115,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
           @keydown.enter.prevent="addFirstSuggestion"
         />
       </div>
-      <BaseButton variant="secondary" @click="addFirstSuggestion">+ 추가</BaseButton>
+      <BaseButton variant="secondary" @click="addFirstSuggestion">추가</BaseButton>
       <BaseButton
         variant="secondary"
         :loading="ai.isBusy.value"

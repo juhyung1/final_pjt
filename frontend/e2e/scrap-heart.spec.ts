@@ -70,6 +70,48 @@ test('목록의 하트를 누르면 상세로 가지 않고 바로 저장되고,
   await expect(page).toHaveURL(/\/postings\/\d+$/)
 })
 
+test('저장·취소 알림은 × 를 누르면 바로 닫히고, 하트를 다시 누르면 다시 뜬다', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/postings')
+  const heart = heartIn(cards(page).first())
+  const close = page.getByRole('button', { name: '관심 공고 알림 닫기' })
+  for (const message of ['관심 공고에 저장했어요', '관심 공고에서 뺐어요']) {
+    await heart.click()
+    const notice = page.getByRole('status').filter({ hasText: message })
+    await expect(notice).toBeVisible()
+    // × 는 알림의 오른쪽 위에 있다
+    const box = (await notice.boundingBox())!
+    const x = (await close.boundingBox())!
+    expect(box.x + box.width - (x.x + x.width)).toBeLessThan(12)
+    expect(x.y - box.y).toBeLessThan(12)
+    await close.click()
+    await expect(notice).toHaveCount(0, { timeout: 2000 }) // 5초를 기다리지 않는다
+  }
+})
+
+test('저장·취소 알림의 실행 취소로 되돌린다', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/postings')
+  const heart = heartIn(cards(page).first())
+  const undo = page.getByRole('button', { name: '실행 취소' })
+  await heart.click()
+  await expect(page.getByText('관심 공고에 저장했어요')).toBeVisible()
+  await undo.click()
+  await expect(page.getByText('관심 공고에서 뺐어요')).toBeVisible()
+  await expect(heart).toHaveAttribute('aria-pressed', 'false')
+  // 되돌린 결과를 알릴 때는 버튼이 없다
+  await expect(undo).toHaveCount(0)
+
+  // 하트는 응답 전에 먼저 바뀌므로, 저장이 끝난 것은 알림으로 확인한다
+  await heart.click()
+  await expect(page.getByText('관심 공고에 저장했어요')).toBeVisible()
+  await heart.click()
+  await expect(page.getByText('관심 공고에서 뺐어요')).toBeVisible()
+  await undo.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name: /^내 관심 공고/ })).toHaveText('내 관심 공고1')
+})
+
 test('목록에서 저장한 하트가 상세에도 이어지고, 상세에서 취소하면 목록에서도 빈다', async ({
   page,
 }) => {

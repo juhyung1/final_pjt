@@ -4,14 +4,13 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCollapse from '@/components/common/BaseCollapse.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
-import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
-import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
+import BaseViewToggle from '@/components/common/BaseViewToggle.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useIsDesktop } from '@/composables/useIsDesktop'
 import ScrapPreviewCard from '@/features/posting/components/ScrapPreviewCard.vue'
 import { formatFetchedAt, useLivePostings } from '@/features/posting/composables/useLivePostings'
-import { LIVE_SORT_OPTIONS, LIVE_VIEW_OPTIONS } from '@/features/posting/liveFilter'
+import { LIVE_SORT_OPTIONS } from '@/features/posting/liveFilter'
 import { useAuthStore } from '@/stores/auth'
 import type { LiveSort } from '@/types/posting'
 import { cn } from '@/utils/cn'
@@ -37,35 +36,31 @@ const hasFilter = computed(() => filterCount.value > 0)
 
 <template>
   <div class="flex flex-col gap-6">
-    <BaseSegmentedControl
-      label="보기 방식"
-      :options="LIVE_VIEW_OPTIONS"
-      :model-value="isCalendar ? 'calendar' : 'list'"
-      @select="live.selectView($event === 'calendar')"
-    />
-    <BaseStickyBar>
-      <div class="flex items-start gap-2">
-        <div class="min-w-0 flex-1">
-          <BaseSearchBar
-            v-model="keywordInput"
-            label="실시간 공고 키워드"
-            recent-scope="live-posting"
-            placeholder="검색어 (예: 데이터)"
-            @search="live.search"
-          />
-        </div>
-        <BaseButton
-          v-if="!isCalendar"
-          class="lg:hidden"
-          variant="secondary"
-          aria-controls="live-filter"
-          :aria-expanded="isFilterOpen"
-          @click="isFilterOpen = !isFilterOpen"
-        >
-          필터 ({{ filterCount }})
-        </BaseButton>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <slot name="kind" />
+      <BaseViewToggle :is-calendar="isCalendar" @change="live.selectView" />
+    </div>
+    <div class="flex items-start gap-2">
+      <div class="min-w-0 flex-1">
+        <BaseSearchBar
+          v-model="keywordInput"
+          label="실시간 공고 키워드"
+          recent-scope="live-posting"
+          placeholder="검색어 (예: 데이터)"
+          @search="live.search"
+        />
       </div>
-    </BaseStickyBar>
+      <BaseButton
+        v-if="!isCalendar"
+        class="lg:hidden"
+        variant="secondary"
+        aria-controls="live-filter"
+        :aria-expanded="isFilterOpen"
+        @click="isFilterOpen = !isFilterOpen"
+      >
+        필터 ({{ filterCount }})
+      </BaseButton>
+    </div>
 
     <LiveNotice v-if="stale">
       최신이 아닐 수 있어요. 새로 받아 오지 못해서 마지막으로 받은 내용을 보여 드려요.

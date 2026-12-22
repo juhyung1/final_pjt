@@ -3,7 +3,7 @@ import { listExperiences, typeLabel } from '@/api/experiences'
 import { listExperiments, statusInfo } from '@/api/experiments'
 import { toApiError } from '@/api/http'
 import type { PageResponse } from '@/types/api'
-import { buildBackupCsv } from '../homeBackup'
+import { buildBackupCsv } from '../recordBackup'
 
 const PAGE_SIZE = 50
 
@@ -17,8 +17,8 @@ async function loadAll<T>(load: (page: number) => Promise<PageResponse<T>>): Pro
   }
 }
 
-/** 홈 "백업 카드": 내 경험 기록과 실험을 모두 받아 CSV 파일 하나로 내려받는다. 서버에 새로 저장하는 것은 없다. */
-export function useHomeBackup(today: string) {
+/** 마이페이지 "기록 백업": 내 경험 기록과 실험을 모두 받아 CSV 파일 하나로 내려받는다. 서버에 새로 저장하는 것은 없다. */
+export function useRecordBackup(today: string) {
   const saving = ref(false)
   const done = ref(false)
   const error = ref('')

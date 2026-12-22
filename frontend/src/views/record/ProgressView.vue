@@ -59,10 +59,12 @@ const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
       <BaseEmpty
         v-else-if="!selected"
         :message="
-          tab === 'activity' ? '아직 남긴 경험 기록이 없어요.' : '아직 점수를 남긴 체크아웃이 없어요.'
+          tab === 'activity'
+            ? '아직 남긴 경험 기록이 없어요.'
+            : '아직 점수를 남긴 체크아웃이 없어요.'
         "
       >
-        <BaseButton :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
+        <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
       </BaseEmpty>
 
       <div v-else class="flex flex-col items-start gap-6.75 lg:flex-row">

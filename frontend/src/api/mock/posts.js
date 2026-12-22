@@ -160,6 +160,7 @@ function detail(p, userId) {
     body: p.body,
     mine: userId === p.authorId,
     updatedAt: p.updatedAt,
+    scrapCount: (p.scraps ?? []).length,
   }
 }
 
@@ -341,7 +342,7 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     if (keyword.length > 50) return error(400, 'INVALID_KEYWORD', '검색어는 50자 이하로 주세요.')
     const sort = params.sort || 'latest'
     if (!POST_SORTS.includes(sort))
-      return error(400, 'INVALID_SORT', 'sort 는 latest·views·likes·scraps 중 하나로 주세요.')
+      return error(400, 'INVALID_SORT', 'sort 는 latest·views·likes 중 하나로 주세요.')
     const rows = posts
       .filter((p) => !boardType || p.boardType === boardType)
       .filter((p) => !params.jobRoleId || p.jobRoleId === Number(params.jobRoleId))
@@ -396,7 +397,9 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     else list.push(userId)
     return ok(
       200,
-      kind === 'like' ? { liked: at < 0, likeCount: list.length } : { scrapped: at < 0 },
+      kind === 'like'
+        ? { liked: at < 0, likeCount: list.length }
+        : { scrapped: at < 0, scrapCount: list.length },
     )
   }
 

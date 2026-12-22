@@ -11,6 +11,7 @@ import type { ApiError, FieldError } from '@/types/api'
 import type { ExperiencePayload } from '@/types/experience'
 import { draftKey } from '@/utils/draft'
 import { applyBlurError } from '@/utils/fieldValidation'
+import { experienceTitleInput } from '@/utils/experienceTitle'
 import { experimentToExperienceDraft, parseFromExperiment } from '@/utils/experimentToExperience'
 import type { CheckinFormValues, ExperienceFormState, FieldErrorMap } from '../types/form'
 import { useNewRecordCheckin } from './useNewRecordCheckin'
@@ -102,7 +103,8 @@ export function useExperienceForm(onInvalid: () => void) {
 
   // 칸을 벗어나면(blur) 그 칸만 검사해 오류를 보인다. 오류가 보이는 칸은 입력하는 즉시 지워진다(clearError).
   function validateField(field: keyof FieldErrorMap) {
-    const reason = validateExperience(buildPayload()).find((p) => p.field === field)?.reason ?? ''
+    const reason =
+      validateExperience(buildPayload(), !isEdit.value).find((p) => p.field === field)?.reason ?? ''
     fieldErrors.value = applyBlurError(fieldErrors.value, { [field]: reason }, field)
   }
 
@@ -147,7 +149,7 @@ export function useExperienceForm(onInvalid: () => void) {
   let requestSeq = 0
 
   /**
-   * 실험(과 회고)을 읽어 "한 일"·결과물 링크를 채운다. 저장하지 않고 모두 고칠 수 있다. 제목 칸은 건드리지 않는다.
+   * 실험(과 회고)을 읽어 제목(실험 이름)·"한 일"·결과물 링크를 채운다. 저장하지 않고 모두 고칠 수 있다.
    * 처음 열 때만 채운다: 임시저장을 되살렸거나(restoredDraft) 그 사이 폼이 바뀌었으면 입력을 덮어쓰지 않는다.
    */
   async function prefillFromExperiment(experimentId: number, seq: number) {
@@ -164,6 +166,7 @@ export function useExperienceForm(onInvalid: () => void) {
       const filled = experimentToExperienceDraft(experiment)
       // 채운 값이 처음 값이 되게 임시저장을 다시 시작한다(채우기만 한 채 나가도 작성 중 확인이 뜨지 않게)
       draft.stop()
+      form.title = experienceTitleInput(filled)
       form.task = filled.task
       form.outputLink = filled.outputLink
       // 날짜는 오늘이 아니라 실험을 끝낸 날로 채운다(알 수 없으면 오늘 그대로).
@@ -205,7 +208,8 @@ export function useExperienceForm(onInvalid: () => void) {
       form.endDate = record.endDate ?? ''
       form.ongoing = record.ongoing ?? false
       form.type = record.type
-      form.title = record.title ?? ''
+      // 제목 없이 저장된 옛 기록은 목록·상세에 보이는 이름(한 일 첫 줄)을 미리 채워 빈 칸으로 두지 않는다
+      form.title = experienceTitleInput(record)
       form.task = record.task
       form.outputLink = record.outputLink ?? ''
       form.competencies = record.competencies.map((t) => ({ ...t }))
@@ -240,7 +244,8 @@ export function useExperienceForm(onInvalid: () => void) {
       endDate: form.ongoing ? null : form.endDate || null,
       ongoing: form.ongoing,
       type: form.type,
-      title: form.title.trim(),
+      // 수정은 제목이 필수가 아니다. 지우고 저장하면 한 일 첫 줄을 제목으로 남긴다
+      title: isEdit.value ? experienceTitleInput(form) : form.title.trim(),
       task: form.task.trim(),
       outputLink: form.outputLink.trim() || null,
       competencies: form.competencies.map((t) => ({
@@ -275,7 +280,7 @@ export function useExperienceForm(onInvalid: () => void) {
     formRequestId.value = null
 
     const payload = buildPayload()
-    const problems = validateExperience(payload)
+    const problems = validateExperience(payload, !isEdit.value)
     const isCheckoutValid = isEdit.value || checkout.validate()
     applyFieldErrors(problems)
     if (problems.length || !isCheckoutValid) {

@@ -52,12 +52,11 @@ public class PostService {
 
 	public static final int MAX_PAGE_SIZE = 50;
 	public static final int MAX_KEYWORD = 50;
-	/** 게시글 목록 정렬 (12/22): 최신순(기본)·조회수순·좋아요순·스크랩순. 값 모양은 공고 목록(PostingService)과 같다. */
+	/** 게시글 목록 정렬 (12/22): 최신순(기본)·조회수순·좋아요순. 값 모양은 공고 목록(PostingService)과 같다. */
 	public static final String SORT_LATEST = "latest";
 	public static final String SORT_VIEWS = "views";
 	public static final String SORT_LIKES = "likes";
-	public static final String SORT_SCRAPS = "scraps";
-	private static final Set<String> SORTS = Set.of(SORT_LATEST, SORT_VIEWS, SORT_LIKES, SORT_SCRAPS);
+	private static final Set<String> SORTS = Set.of(SORT_LATEST, SORT_VIEWS, SORT_LIKES);
 	/** 커뮤니티 사이드바 인기글 (12/21 QA): 최근 며칠 안에 쓴 글에서, 몇 개까지. */
 	public static final int POPULAR_DAYS = 7;
 	public static final int POPULAR_LIMIT = 3;
@@ -91,7 +90,7 @@ public class PostService {
 		if (sort == null || sort.isEmpty()) {
 			sort = SORT_LATEST;
 		} else if (!SORTS.contains(sort)) {
-			throw badRequest("INVALID_SORT", "sort 는 latest·views·likes·scraps 중 하나로 주세요.");
+			throw badRequest("INVALID_SORT", "sort 는 latest·views·likes 중 하나로 주세요.");
 		}
 		var content = mapper.findPosts(boardType, jobRoleId, noJobRole, like, sort, page * size, size, viewerId).stream()
 				.map(r -> new PostItem(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.title(), r.anonymous(),
@@ -136,7 +135,8 @@ public class PostService {
 		PostRow r = visibleRow(viewerId, id);
 		return new PostDetail(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.experimentId(), r.title(),
 				r.body(), r.anonymous(), author(r), viewerId != null && viewerId == r.authorId(), r.commentCount(),
-				r.createdAt(), r.updatedAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(), r.pinned());
+				r.createdAt(), r.updatedAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(), r.pinned(),
+				mapper.countScraps(id));
 	}
 
 	/**
@@ -169,7 +169,7 @@ public class PostService {
 		if (scrapped) {
 			mapper.insertScrap(postId, userId);
 		}
-		return new ScrapResult(scrapped);
+		return new ScrapResult(scrapped, mapper.countScraps(postId));
 	}
 
 	/** 글 신고: 사유 코드 + 선택 메모, 1인 1회, 본인 글 불가. 기록만 하고 글은 숨기지 않는다(운영자 처리는 다음 단계). */

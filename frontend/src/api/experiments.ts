@@ -32,7 +32,7 @@ import type {
 export const EXPERIMENT_STATUSES: (ExperimentStatusInfo & { value: ExperimentStatus })[] = [
   { value: 'PLANNED', label: '계획', tone: 'neutral' },
   { value: 'IN_PROGRESS', label: '진행 중', tone: 'primary' },
-  { value: 'COMPLETED', label: '완료', tone: 'success' },
+  { value: 'COMPLETED', label: '완료', tone: 'dark' },
   { value: 'STOPPED', label: '중단', tone: 'warning' },
 ]
 

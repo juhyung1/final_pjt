@@ -12,6 +12,8 @@ const router = useRouter()
 // 파란 글자 링크·버튼. 어두운 바탕이라 초점 테두리도 밝은 파랑이다.
 const LINK =
   'font-bold whitespace-nowrap text-primary-300 no-underline focus-visible:outline-primary-300!'
+const UNDO =
+  'font-bold whitespace-nowrap text-white underline underline-offset-4 focus-visible:outline-primary-300!'
 
 // 사라지는 움직임이 제자리에서 끝나게 마지막 토스트의 자리를 기억한다.
 const isTopRight = ref(toast.value?.placement === 'top-right')
@@ -94,7 +96,12 @@ function openCard() {
                 </RouterLink>
               </span>
             </div>
-            <button v-if="toast.action" type="button" :class="LINK" @click.stop="runAction">
+            <button
+              v-if="toast.action"
+              type="button"
+              :class="toast.action.isUndo ? UNDO : LINK"
+              @click.stop="runAction"
+            >
               {{ toast.action.label }}
             </button>
             <button v-if="toast.to" type="button" :class="LINK" @click.stop="openTarget">
@@ -105,8 +112,9 @@ function openCard() {
             </RouterLink>
           </div>
           <BaseCloseButton
-            label="알림 닫기"
-            class="hover:bg-white/10! focus-visible:outline-primary-300! [&_img]:opacity-80 [&_img]:brightness-0 [&_img]:invert"
+            :label="toast.closeLabel ?? '알림 닫기'"
+            class="self-start focus-visible:outline-primary-300!"
+            is-on-dark
             @click.stop="closeToast"
           />
         </div>

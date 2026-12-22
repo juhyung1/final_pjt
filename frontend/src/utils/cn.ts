@@ -96,6 +96,7 @@ const twMerge = extendTailwindMerge({
         'chip-idle',
         'danger-ink',
         'heart',
+        'scrap',
         'danger-line',
         'notice-line',
         'scrim',

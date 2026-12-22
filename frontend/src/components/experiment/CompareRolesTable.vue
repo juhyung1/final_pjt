@@ -8,7 +8,7 @@ import { cn } from '@/utils/cn'
 import AnalysisCardTitle from '../analysis/AnalysisCardTitle.vue'
 
 // S-16 "역할별 변화" 표(Figma): 직무 · 해 본 정도 전 → 후 · 변화 · 다시 하고 싶은 정도 전 → 후 · 변화 · 4분면(칸 너비 150·200·100·230·110·나머지).
-// 이 실험의 직무(highlightId)는 연한 파랑 행이다. 변화 글자는 늘면 초록, 줄면 빨강, 그대로면 "0", 둘 다 미확인이면 "-".
+// 이 실험의 직무(highlightId)는 연한 파랑 행이다. 변화 글자는 늘면 파랑, 줄면 빨강, 그대로면 "0", 둘 다 미확인이면 "-".
 interface Props {
   roles: CompareRole[]
   highlightId: number | null
@@ -18,8 +18,8 @@ interface Props {
 defineProps<Props>()
 
 const CHANGE_CLASSES: Record<ScoreChangeKind, string> = {
-  up: 'text-success-600',
-  new: 'text-success-600',
+  up: 'text-primary-600',
+  new: 'text-primary-600',
   down: 'text-danger-600',
   lost: 'text-danger-600',
   same: 'text-ink',

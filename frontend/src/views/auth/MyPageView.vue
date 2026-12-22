@@ -9,6 +9,7 @@ import MentorApplicationCard from '@/features/account/components/MentorApplicati
 import LearningStageCard from '@/features/account/components/LearningStageCard.vue'
 import PasswordChangeCard from '@/features/account/components/PasswordChangeCard.vue'
 import ProfileSection from '@/features/account/components/ProfileSection.vue'
+import RecordBackupCard from '@/features/account/components/RecordBackupCard.vue'
 import WithdrawCard from '@/features/account/components/WithdrawCard.vue'
 import { useActivitySummary } from '@/features/account/composables/useActivitySummary'
 import { useGoogleReauth } from '@/features/account/composables/useGoogleReauth'
@@ -30,10 +31,7 @@ async function onWithdraw() {
 <template>
   <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-2">
-      <BasePageHeader
-        title="마이페이지"
-        description="내 정보와 실험 제약, 관심 직무를 관리해요."
-      />
+      <BasePageHeader title="마이페이지" description="내 정보와 실험 제약, 관심 직무를 관리해요." />
       <RouterLink
         class="self-start text-label font-bold text-primary-600"
         :to="{ name: 'UserProfile', params: { id: String(page.userId.value) } }"
@@ -79,6 +77,7 @@ async function onWithdraw() {
           :saving="page.savingSection.value === 'roles'"
           @save="page.saveRoles"
         />
+        <RecordBackupCard />
         <MentorApplicationCard />
         <PasswordChangeCard
           v-if="page.accountLoaded.value && page.loginType.value === 'PASSWORD'"

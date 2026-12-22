@@ -60,9 +60,9 @@ test('고용 형태·지역은 주소 쿼리(hire·region)에 두고, 바꾸지 
   assert.match(src, /const resetFilters = \(\) => setQuery\(\{ keyword: '', hire: \[\], region: \[\], always: false \}\)/)
 })
 
-test('실시간 탭은 등록 공고처럼 붙는 검색 줄과 왼쪽 필터 카드(모바일은 접기)를 쓴다', () => {
+test('실시간 탭은 등록 공고처럼 검색 줄과 왼쪽 필터 카드(모바일은 접기)를 쓴다', () => {
   const panel = read('../src/components/posting/LivePostingPanel.vue')
-  assert.match(panel, /<BaseStickyBar>[\s\S]*?<BaseSearchBar[\s\S]*?필터 \(\{\{ filterCount \}\}\)/)
+  assert.match(panel, /<BaseSearchBar[\s\S]*?필터 \(\{\{ filterCount \}\}\)/)
   assert.match(panel, /<BaseCollapse\s+id="live-filter"\s+:open="showFilters"\s+:class="cn\('shrink-0 lg:w-75', !showFilters && 'max-lg:-mb-6'\)"/)
   assert.match(panel, /<LiveFilterPanel/)
   assert.equal(existsSync(new URL('../src/components/posting/LiveSearchPanel.vue', import.meta.url)), false)

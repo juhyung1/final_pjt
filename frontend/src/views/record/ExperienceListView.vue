@@ -10,7 +10,6 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
-import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -62,15 +61,12 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
 
 <template>
   <div class="flex flex-col gap-6">
-    <BasePageHeader
-      title="경험 기록"
-      description="내 기록을 기간·종류·역량으로 거르고 찾아요."
-    >
-      <BaseButton :to="{ name: 'ExperienceNew' }">+ 기록 작성</BaseButton>
+    <BasePageHeader title="경험 기록" description="내 기록을 기간·종류·역량으로 거르고 찾아요.">
+      <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">기록 작성</BaseButton>
       <BaseButton variant="ghost" :to="{ name: 'Team' }">내 팀 보기</BaseButton>
     </BasePageHeader>
 
-    <BaseStickyBar :class="isFilterOpen && 'max-lg:static'" data-tour="experience-filter">
+    <div data-tour="experience-filter">
       <BaseButton
         class="lg:hidden"
         variant="secondary"
@@ -90,7 +86,7 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
           @reset="list.resetFilters"
         />
       </BaseCollapse>
-    </BaseStickyBar>
+    </div>
     <BaseAppliedFilters
       :chips="appliedChips"
       @remove="removeApplied($event as 'period' | 'type' | 'competencyId')"
@@ -120,7 +116,9 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
           v-else-if="items.length === 0 && !loading && !hasFilter"
           message="아직 기록이 없어요."
         >
-          <BaseButton @click="router.push({ name: 'ExperienceNew' })">첫 경험 기록하기</BaseButton>
+          <BaseButton variant="create" @click="router.push({ name: 'ExperienceNew' })"
+            >첫 경험 기록하기</BaseButton
+          >
         </BaseEmpty>
 
         <BaseEmpty v-else-if="items.length === 0 && !loading" message="조건에 맞는 기록이 없어요.">

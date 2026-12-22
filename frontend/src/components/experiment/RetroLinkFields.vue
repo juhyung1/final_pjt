@@ -6,7 +6,7 @@ import BaseInput from '@/components/common/BaseInput.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import type { RetroFormValues } from '@/features/experiment/types/view'
 
-// S-15 결과물 링크 칸: 첫 링크 + "+ 링크 추가"로 더 적는 링크들(Figma 는 칸 둘 + 추가 버튼). 적은 링크는 모두 outputLinks(최대 5개)로
+// S-15 결과물 링크 칸: 첫 링크 + "링크 추가"로 더 적는 링크들(Figma 는 칸 둘 + 추가 버튼). 적은 링크는 모두 outputLinks(최대 5개)로
 // 서버에 저장된다(api/experiments.ts saveRetrospective). 서버가 알려 주는 outputLinks[i] 오류는 mapRetroLinkErrors 가 이 칸들로 이어 준다.
 interface Props {
   fieldErrors: Record<string, string>
@@ -68,7 +68,7 @@ function removeLink(index: number) {
     <div v-if="form.extraLinks.length < MAX_LINKS - 1">
       <!-- mousedown 의 기본 동작(커서 옮기기)을 막아 칸에서 커서가 빠지지 않게 한다. 누르는 동안 오류 문구가 생겨 버튼이 밀리면 클릭이 빗나가기 때문이다. -->
       <BaseTextButton :disabled="disabled" @mousedown.prevent @click="addLink">
-        + 링크 추가
+        링크 추가
       </BaseTextButton>
     </div>
   </div>
