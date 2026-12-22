@@ -6,11 +6,13 @@
 
 사용법
   python data/perf/nf1303_p95.py setup     # 측정 계정 만들기(이미 있으면 건너뜀). 시드 SQL 보다 먼저.
+                                           # 가입에 이메일 인증이 필요해 MAIL_OUTBOX_DIR 이 있어야 한다(아래).
   python data/perf/nf1303_p95.py           # 측정 (measure 와 같음)
 
 환경 변수
   NF1303_BASE_URL      기본 http://localhost:8080
-  NF1303_LOGIN_ID      기본 nf1303_perf (반드시 'nf1303_' 로 시작. 시드·삭제 SQL 이 이 접두사로 계정을 찾는다)
+  MAIL_OUTBOX_DIR      setup 에 필요. 로컬 백엔드가 메일을 쓰는 폴더(백엔드와 같은 값). 인증 번호를 여기서 읽는다
+  NF1303_LOGIN_ID      기본 nf1303_perf@example.com (반드시 'nf1303_' 로 시작. 시드·삭제 SQL 이 이 접두사로 계정을 찾는다)
   NF1303_PASSWORD      필수. 8~72자. 예시 계정 전용 값을 쓴다(실제 회원 비밀번호 금지)
   NF1303_RUNS          API 마다 측정 횟수. 기본 100
   NF1303_WARMUP        버리는 예열 횟수. 기본 10 (JIT·커넥션 풀·캐시가 데워지게 한다)
@@ -32,8 +34,11 @@ import urllib.request
 from datetime import datetime
 from http.cookiejar import CookieJar
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+import signup_mail  # noqa: E402
+
 BASE_URL = os.environ.get("NF1303_BASE_URL", "http://localhost:8080").rstrip("/")
-LOGIN_ID = os.environ.get("NF1303_LOGIN_ID", "nf1303_perf")
+LOGIN_ID = os.environ.get("NF1303_LOGIN_ID", "nf1303_perf@example.com")
 PASSWORD = os.environ.get("NF1303_PASSWORD", "")
 RUNS = int(os.environ.get("NF1303_RUNS", "100"))
 WARMUP = int(os.environ.get("NF1303_WARMUP", "10"))
@@ -112,8 +117,22 @@ def need_password():
 
 def setup():
     need_password()
+    outbox = os.environ.get("MAIL_OUTBOX_DIR")
+    if not outbox:
+        sys.exit("MAIL_OUTBOX_DIR 환경 변수가 필요하다(백엔드와 같은 폴더). 가입 인증 번호를 읽는다.")
     c = Client()
     c.request("GET", "/api/auth/csrf")
+
+    def call(method, path, body, ok=(200, 204)):
+        status, raw = c.request(method, path, body, csrf=True)
+        if status not in ok:
+            sys.exit(f"이메일 인증 실패 HTTP {status}: {raw.decode('utf-8', 'replace')[:200]}")
+
+    code = signup_mail.request_code(call, outbox, LOGIN_ID)
+    if code is None:
+        print(f"측정 계정 '{LOGIN_ID}' 가 이미 있다. 그대로 쓴다.")
+        return
+    signup_mail.confirm_code(call, LOGIN_ID, code)
     status, body = c.request("POST", "/api/users",
                              {"loginId": LOGIN_ID, "password": PASSWORD, "name": "NF1303 측정", "nickname": "nf1303-perf",
                               # 가입 필수 약관 동의(12/21, 서버 TERMS_NOT_AGREED)

@@ -151,8 +151,39 @@ function handle(config) {
   const body =
     typeof config.data === 'string' && config.data ? JSON.parse(config.data) : (config.data ?? {})
 
-  if (method === 'get' && url === '/users/check-login-id') {
-    return respond(config, 200, { available: Boolean(config.params?.value?.trim()) })
+  // 칸 아래 오류가 붙는 400 응답(서버 ApiException 의 fieldErrors)
+  const fieldFailure = (status, code, field, message) => {
+    const response = errorBody(code, message)
+    response.fieldErrors = [{ field, reason: message }]
+    return respond(config, status, response)
+  }
+  const expiredLink = () =>
+    respond(
+      config,
+      400,
+      errorBody('INVALID_RESET_TOKEN', '링크가 만료됐거나 이미 사용됐어요. 비밀번호 찾기를 다시 해 주세요.'),
+    )
+
+  // 이메일 인증·비밀번호(mock): 메일은 보내지 않고 인증 번호는 늘 123456, 토큰이 'expired' 면 만료된 링크로 본다.
+  if (method === 'post' && (url === '/auth/email/code' || url === '/auth/password/forgot')) {
+    return respond(config, 200, { cooldownSeconds: 60 })
+  }
+  if (method === 'post' && url === '/auth/email/verify') {
+    if (body.code !== '123456')
+      return fieldFailure(400, 'CODE_MISMATCH', 'code', '인증 번호가 맞지 않아요.')
+    return respond(config, 204, null)
+  }
+  if (method === 'post' && url === '/auth/password/reset/check') {
+    return body.token === 'expired' ? expiredLink() : respond(config, 204, null)
+  }
+  if (method === 'post' && url === '/auth/password/reset') {
+    return body.token === 'expired' ? expiredLink() : respond(config, 204, null)
+  }
+  if (method === 'put' && url === '/users/me/password') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    if (body.currentPassword === 'wrong')
+      return fieldFailure(400, 'CURRENT_PASSWORD_MISMATCH', 'currentPassword', '현재 비밀번호가 맞지 않아요.')
+    return respond(config, 204, null)
   }
 
   // 닉네임 중복(서버 AccountService.checkNickname): mock 은 운영자 닉네임과 탈퇴 표시 이름을 이미 쓰는 닉네임으로 본다.

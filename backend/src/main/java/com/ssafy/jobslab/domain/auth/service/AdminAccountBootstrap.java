@@ -37,8 +37,8 @@ public class AdminAccountBootstrap implements ApplicationRunner {
 	public void run(ApplicationArguments args) {
 		if (loginId.isEmpty() || password.isEmpty()) return;
 		int bytes = password.getBytes(StandardCharsets.UTF_8).length;
-		if (loginId.length() > 50 || password.length() < 8 || bytes > 72) {
-			log.warn("운영자 계정 값이 규칙에 맞지 않아 만들지 않습니다. 아이디 50자 이하, 비밀번호 8자 이상·72바이트 이하");
+		if (loginId.length() > 100 || password.length() < 8 || bytes > 72) {
+			log.warn("운영자 계정 값이 규칙에 맞지 않아 만들지 않습니다. 아이디 100자 이하, 비밀번호 8자 이상·72바이트 이하");
 			return;
 		}
 		try {

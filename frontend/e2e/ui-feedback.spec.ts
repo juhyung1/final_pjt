@@ -11,7 +11,7 @@ test.describe('회원가입', () => {
     page,
   }) => {
     await page.goto('/signup')
-    await page.getByLabel('아이디').fill('e2e-signup')
+    await page.getByRole('textbox', { name: '이메일', exact: true }).fill('e2e-signup@example.com')
     await page.locator('input[autocomplete="new-password"]').first().fill('Password123!')
     const confirm = page.getByLabel('비밀번호 확인')
     await confirm.fill('Password124!')

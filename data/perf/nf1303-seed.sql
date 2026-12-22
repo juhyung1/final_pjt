@@ -6,7 +6,7 @@
 --   skill.name           LIKE 'NF1303-%'
 --   post.title           LIKE '[NF1303]%'  /  comment.body LIKE '[NF1303]%'
 --   experience.task      LIKE '[NF1303]%'  (측정 계정 소유)
---   측정 계정            users.login_id = @perf_login_id (기본 'nf1303_perf', 반드시 'nf1303_' 로 시작)
+--   측정 계정            users.login_id = @perf_login_id (기본 'nf1303_perf@example.com', 반드시 'nf1303_' 로 시작)
 --
 -- 순서: 백엔드를 띄운다 -> python data/perf/nf1303_p95.py setup (측정 계정 만들기) -> 이 파일 -> python data/perf/nf1303_p95.py
 -- 측정 계정이 없으면 post·experience 는 0건으로 들어간다(마지막 요약에서 확인).
@@ -17,7 +17,7 @@
 
 SET NAMES utf8mb4;
 SET SESSION cte_max_recursion_depth = 2000;
-SET @perf_login_id = COALESCE(@perf_login_id, 'nf1303_perf');
+SET @perf_login_id = COALESCE(@perf_login_id, 'nf1303_perf@example.com');
 SET @perf_user_id = (SELECT id FROM users WHERE login_id = @perf_login_id AND @perf_login_id LIKE 'nf1303\_%');
 
 -- 1..1000 숫자표 (세션 안에서만 보이는 임시 표)

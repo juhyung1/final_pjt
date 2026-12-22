@@ -21,6 +21,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	// 가입 인증 번호·비밀번호 재설정 링크 메일(SMTP). 설정은 app.mail.*
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
 	// Initializr(start.spring.io)는 mybatis를 Boot 4.0.x까지만 지원해서 직접 추가했다. Boot BOM이 버전을 관리하지 않는다.
 	implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
 	// springdoc 3.2.x = Spring Boot 4.2.x 계열
