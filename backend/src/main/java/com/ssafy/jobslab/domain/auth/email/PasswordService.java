@@ -73,7 +73,7 @@ public class PasswordService {
 			// 가장 최근 링크 하나만 살린다.
 			mapper.invalidateTokens(owner.id(), now);
 			mapper.insertToken(owner.id(), Secrets.sha256(token), now.plusMinutes(LINK_MINUTES), now);
-			mailer.send(email, "[FitRoute] 비밀번호 다시 설정", resetText(token));
+			mailer.send(email, "[Fitroute] 비밀번호 다시 설정", resetText(token));
 		} catch (MailDeliveryException e) {
 			log.warn("비밀번호 재설정 메일을 보내지 못했습니다: {}", e.getMessage());
 		} catch (RuntimeException e) {

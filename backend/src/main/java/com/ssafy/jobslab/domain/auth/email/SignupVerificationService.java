@@ -66,8 +66,8 @@ public class SignupVerificationService {
 		mapper.insertCode(emailHash, encoder.encode(owner == null ? code : Secrets.token()),
 				now.plusMinutes(CODE_MINUTES), now);
 		try {
-			if (owner == null) mailer.send(email, "[FitRoute] 이메일 인증 번호", codeText(code));
-			else mailer.send(email, "[FitRoute] 이미 가입된 이메일이에요", registeredText(owner));
+			if (owner == null) mailer.send(email, "[Fitroute] 이메일 인증 번호", codeText(code));
+			else mailer.send(email, "[Fitroute] 이미 가입된 이메일이에요", registeredText(owner));
 		} catch (MailDeliveryException e) {
 			mapper.deleteCode(emailHash);
 			log.warn("인증 메일을 보내지 못했습니다: {}", e.getMessage());
@@ -108,14 +108,14 @@ public class SignupVerificationService {
 	}
 
 	private String codeText(String code) {
-		return "FitRoute 이메일 인증 번호예요.\n\n인증 번호: " + code + "\n\n" + CODE_MINUTES
+		return "Fitroute 이메일 인증 번호예요.\n\n인증 번호: " + code + "\n\n" + CODE_MINUTES
 				+ "분 안에 가입 화면에 입력해 주세요.\n직접 요청하지 않았다면 이 메일은 지워 주세요.";
 	}
 
 	private String registeredText(EmailAuthMapper.Owner owner) {
 		String text = owner.active()
-				? "이 이메일은 이미 FitRoute 계정에 쓰이고 있어 새로 가입할 수 없어요.\n로그인하거나, 비밀번호를 잊었다면 로그인 화면의 '비밀번호 찾기'를 이용해 주세요."
-				: "이 이메일은 탈퇴한 FitRoute 계정에 쓰인 주소라 다시 가입할 수 없어요.";
+				? "이 이메일은 이미 Fitroute 계정에 쓰이고 있어 새로 가입할 수 없어요.\n로그인하거나, 비밀번호를 잊었다면 로그인 화면의 '비밀번호 찾기'를 이용해 주세요."
+				: "이 이메일은 탈퇴한 Fitroute 계정에 쓰인 주소라 다시 가입할 수 없어요.";
 		if (owner.active() && links.isConfigured()) text += "\n\n로그인: " + links.login();
 		return text + "\n\n직접 요청하지 않았다면 이 메일은 지워 주세요.";
 	}
