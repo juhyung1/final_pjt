@@ -2,6 +2,7 @@ package com.ssafy.jobslab.domain.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -103,6 +104,8 @@ class PostingHelperApiTest {
 				.andExpect(jsonPath("$.result.hasExperience").value(true));
 		assertThat(jdbc.queryForObject("SELECT prompt_version FROM ai_job WHERE id = ?", String.class, jobId))
 				.isEqualTo("posting-helper-v1");
+		// 도우미만 전용 모델(app.ai.helper-model)로 부르고, 작업에도 실제로 부른 모델을 남긴다.
+		assertThat(jdbc.queryForObject("SELECT model FROM ai_job WHERE id = ?", String.class, jobId)).isEqualTo("gpt-4o");
 	}
 
 	@Test
@@ -110,7 +113,7 @@ class PostingHelperApiTest {
 		answer(good());
 		request(posting, "k1");
 		ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
-		verify(aiChatClient).complete(anyString(), userPrompt.capture());
+		verify(aiChatClient).complete(anyString(), userPrompt.capture(), eq("gpt-4o"), eq(0.2));
 		assertThat(userPrompt.getValue())
 				.contains("REQ-" + reqRequired, "REQ-" + reqPreferred, "EXP-" + e1, "회원 API 만들기",
 						"Spring Boot 로 API 를 개발해 본 분", "<data>")
@@ -126,7 +129,7 @@ class PostingHelperApiTest {
 		long jobId = id(request(posting, "k1").andExpect(status().isAccepted())
 				.andExpect(jsonPath("$.status").value("FAILED"))
 				.andExpect(jsonPath("$.error.code").value("AI_INVALID_OUTPUT")));
-		verify(aiChatClient, times(2)).complete(anyString(), anyString());
+		verify(aiChatClient, times(2)).complete(anyString(), anyString(), eq("gpt-4o"), eq(0.2));
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_result WHERE ai_job_id = ?", Long.class, jobId))
 				.isZero();
 	}
@@ -202,7 +205,7 @@ class PostingHelperApiTest {
 		long first = id(request(posting, "same"));
 		long second = id(request(posting, "same"));
 		assertThat(second).isEqualTo(first);
-		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), eq("gpt-4o"), eq(0.2));
 
 		long another = insertPosting("다른 공고");
 		requirement(another, 1, "REQUIRED", "APPROVED", "다른 요구");
@@ -224,18 +227,18 @@ class PostingHelperApiTest {
 
 		assertThat(again).isEqualTo(first);
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Integer.class)).isEqualTo(rows); // 새 작업도 하루 한도 소모도 없다
-		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), eq("gpt-4o"), eq(0.2));
 	}
 
 	@Test
 	void 새_키로_같은_입력을_다시_요청하면_이전_결과를_쓰지_않고_모델을_다시_불러_새_결과를_저장한다() throws Exception {
 		String regenerated = good().replace("백엔드 API 개발자를 찾는 공고입니다.", "API 를 만드는 백엔드 개발자를 찾습니다.");
-		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(good(), 200),
+		when(aiChatClient.complete(anyString(), anyString(), eq("gpt-4o"), eq(0.2))).thenReturn(new AiCompletion(good(), 200),
 				new AiCompletion(regenerated, 200));
 		long first = id(request(posting, "k1").andExpect(jsonPath("$.status").value("SUCCEEDED")));
 		long second = id(request(posting, "k2").andExpect(jsonPath("$.status").value("SUCCEEDED")));
 		assertThat(second).isNotEqualTo(first);
-		verify(aiChatClient, times(2)).complete(anyString(), anyString());
+		verify(aiChatClient, times(2)).complete(anyString(), anyString(), eq("gpt-4o"), eq(0.2));
 		mockMvc.perform(get("/api/ai-jobs/" + first))
 				.andExpect(jsonPath("$.result.summary").value("백엔드 API 개발자를 찾는 공고입니다."));
 		mockMvc.perform(get("/api/ai-jobs/" + second))
@@ -275,7 +278,7 @@ class PostingHelperApiTest {
 	// ---- 도우미 ----
 
 	void answer(String content) {
-		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(content, 200));
+		when(aiChatClient.complete(anyString(), anyString(), eq("gpt-4o"), eq(0.2))).thenReturn(new AiCompletion(content, 200));
 	}
 
 	String good() {

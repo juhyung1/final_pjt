@@ -16,7 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 class AssistantPromptQuotaTest {
 
 	private static AssistantPrompt prompt(Integer dailyLimit) {
-		var properties = new AiProperties("k", null, "m", dailyLimit, null, null, null, null, null);
+		var properties = new AiProperties("k", null, "m", dailyLimit, null, null, null, null, null, null);
 		return new AssistantPrompt(mock(JobRoleMapper.class), mock(JobCompareMapper.class),
 				new AssistantPostingSearch(mock(AssistantPostingMapper.class)),
 				JsonMapper.builder().build(), mock(AssistantSettingService.class), properties);

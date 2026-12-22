@@ -41,7 +41,7 @@ class OpenAiImageClientTest {
 
 	OpenAiImageClient client(String key) {
 		return new OpenAiImageClient(restClient,
-				new AiProperties(key, BASE, "gpt-4o-mini", null, null, null, null, null, null),
+				new AiProperties(key, BASE, "gpt-4o-mini", null, null, null, null, null, null, null),
 				new AiImageProperties(null, null));
 	}
 
