@@ -4,18 +4,19 @@ import { useCylinder } from '../composables/useCylinder'
 import { cylinderRadius, facing } from '../utils/cylinder'
 import { TOOLS } from '../welcomeContent'
 
-// 실린더 캐러셀(한 화면). 카드 아홉 장이 원통 둘레에 서서 옆으로 천천히 흐르고, 끌기·옆 카드 누르기·방향키로 직접 넘긴다.
+// 실린더 캐러셀(한 화면). 카드 아홉 장이 원통 둘레에 서서 옆으로 천천히 흐르고, 끌면 끈 만큼 따라온다.
 // 정면을 볼수록 밝게, 뒤로 갈수록 어둡게 보여 준다. 뒤쪽 카드는 화면 읽기와 누르기에서 뺀다.
 const COUNT = TOOLS.length
 const STEP = 360 / COUNT
 
 const stage = ref<HTMLElement | null>(null)
-const { angle, picked, isMoving, onCardClick, handlers } = useCylinder(stage, COUNT)
-const faces = computed(() => TOOLS.map((_, i) => facing(angle.value, i, COUNT)))
 
 const cardWidth = ref(300)
 const cardHeight = computed(() => Math.round(cardWidth.value * 1.32))
 const radius = computed(() => cylinderRadius(cardWidth.value, COUNT, 36))
+
+const { angle, picked, isMoving, onCardClick, handlers } = useCylinder(stage, radius, COUNT)
+const faces = computed(() => TOOLS.map((_, i) => facing(angle.value, i, COUNT)))
 
 // 폭과 높이를 함께 본다(낮은 화면에서 카드가 화면을 넘지 않게).
 function layout() {
@@ -41,7 +42,9 @@ onBeforeUnmount(() => window.removeEventListener('resize', layout))
         class="m-0 font-heading text-[clamp(1.25rem,5.8vw,2.25rem)] leading-tight md:text-[calc(var(--w-u)*52)]"
       >
         <span class="block">공고부터 일정까지,</span>
-        <span class="block">지원 준비도 FITROUTE에서.</span>
+        <span class="block"
+          >지원 준비도 <span class="text-[var(--w-accent)]">Fitroute</span>에서.</span
+        >
       </h2>
     </div>
 

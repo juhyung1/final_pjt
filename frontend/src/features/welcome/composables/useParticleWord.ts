@@ -14,9 +14,12 @@ export interface ParticleWordOptions {
 
 const INK = '#0b1426'
 const ACCENT = '#4361ee'
+const DOT_PER_GAP = 1.9 / 3
 
 interface Cloud {
   count: number
+  /** 이웃한 입자 사이 거리(CSS px). 점 크기를 여기에 맞춰 큰 화면에서도 글자가 흐려지지 않게 한다. */
+  gap: number
   hx: Float32Array
   hy: Float32Array
   x: Float32Array
@@ -78,6 +81,7 @@ function sampleText(
   const count = points.length / 2
   const cloud: Cloud = {
     count,
+    gap: step / dpr,
     hx: new Float32Array(count),
     hy: new Float32Array(count),
     x: new Float32Array(count),
@@ -193,7 +197,7 @@ export function useParticleWord(
     const e = reduced ? 0 : easeOutQuad(Math.min(1, Math.max(0, options.dissolve())))
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, width, height)
-    const radius = 120
+    const radius = 120 * Math.max(1, width / 1440)
     for (let i = 0; i < c.count; i += 1) {
       const wobble = e * 14
       const tx = c.hx[i] + c.dx[i] * e + Math.sin(time * 0.9 + c.phase[i]) * wobble
@@ -220,7 +224,8 @@ export function useParticleWord(
       }
     }
     const alpha = 1 - e * 0.92
-    const size = width < 640 ? 1.5 : 1.9
+    // 개수 상한 때문에 간격이 넓어지면 점도 같은 비율로 키운다(간격 3px에 점 1.9px).
+    const size = Math.max(width < 640 ? 1.5 : 1.9, c.gap * DOT_PER_GAP)
     ctx.globalAlpha = alpha
     ctx.fillStyle = INK
     for (let i = 0; i < c.count; i += 1) if (!c.accent[i]) ctx.fillRect(c.x[i], c.y[i], size, size)

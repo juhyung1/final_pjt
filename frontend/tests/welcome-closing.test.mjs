@@ -172,11 +172,13 @@ test('기능 탭: 일곱 기능을 한 화면에서 고르고, 고른 기능의 
   assert.match(src, /:aria-selected="i === current"/)
   assert.match(src, /:tabindex="i === current \? 0 : -1"/)
   for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) assert.ok(src.includes(key), key)
-  // 진행 막대가 다 차면 넘어간다. 화면 밖·마우스·키보드 초점에서는 멈추고, 동작 줄이기에서는 막대가 움직이지 않는다
-  assert.match(src, /@animationend="select\(i \+ 1\)"/)
-  assert.match(src, /\.tabs:is\(\.is-paused, :hover, :has\(:focus-visible\)\) \.tab-bar/)
+  // 진행 막대 없이 바탕으로 표시한다. 시간이 지나면 넘어가고, 화면 밖·마우스·키보드 초점·동작 줄이기에서는 멈춘다
+  assert.ok(!src.includes('tab-bar'))
+  assert.match(src, /is-current bg-primary-50/)
+  assert.match(src, /@animationend\.self="select\(i \+ 1\)"/)
+  assert.match(src, /\.tabs:is\(\.is-paused, :hover, :has\(:focus-visible\)\) \.tab/)
   assert.ok(
-    src.indexOf('animation: tab-fill') > src.indexOf('prefers-reduced-motion: no-preference'),
+    src.indexOf('animation: tab-stay') > src.indexOf('prefers-reduced-motion: no-preference'),
   )
 })
 
@@ -207,8 +209,9 @@ test('실린더: 한 화면이고 천천히 흐르다가 끌기·옆 카드·방
   const logic = read('../src/features/welcome/composables/useCylinder.ts')
   for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) assert.ok(logic.includes(key))
   assert.match(logic, /if \(!hasDragged\) moveTo\(/)
-  // 마우스를 올리거나 키보드 초점이 있거나 끄는 동안, 그리고 동작 줄이기에서는 저절로 흐르지 않는다
-  assert.match(logic, /isHovered\.value \|\| isFocused\.value \|\| pointerId !== null/)
+  // 올려 두기만 해서는 멈추지 않는다. 누르고 있거나 키보드 초점이 있을 때와 동작 줄이기에서만 흐르지 않는다
+  assert.ok(!/pointerenter|isHovered/.test(logic))
+  assert.match(logic, /isFocused\.value \|\| pointerId !== null/)
   assert.match(logic, /if \(prefersReducedMotion\(\)\) return/)
 })
 

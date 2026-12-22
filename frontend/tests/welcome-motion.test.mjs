@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   cylinderRadius,
+  dragTurns,
   facing,
   nearestTurn,
   nextTurn,
   prevTurn,
-  snapTurn,
   wrapIndex,
 } from '../src/features/welcome/utils/cylinder.ts'
 
@@ -44,25 +44,17 @@ test('옆 카드·Home·End: 가까운 방향으로 돌고 먼 길로 되감지 
   }
 })
 
-test('끌어서 놓기: 왼쪽으로 끌면 다음 카드, 짧게 끌면 제자리, 멀리 끌면 여러 칸', () => {
-  assert.equal(snapTurn(0, -10, 9), 0)
-  assert.equal(snapTurn(0, -50, 9), 1)
-  assert.equal(snapTurn(0, 50, 9), -1)
-  // 한 칸 40deg = 약 143px
-  assert.equal(snapTurn(3, -290, 9), 5)
-  assert.equal(snapTurn(3, 143, 9), 2)
+test('끌기: 앞면이 포인터와 같은 거리만큼 움직이고 왼쪽으로 끌면 다음 카드 쪽이다', () => {
+  // 원통 둘레만큼 끌면 한 바퀴(9칸)
+  assert.ok(Math.abs(dragTurns(-2 * Math.PI * 460, 460, 9) - 9) < 1e-9)
+  assert.ok(dragTurns(-100, 460, 9) > 0)
+  assert.equal(dragTurns(100, 460, 9), -dragTurns(-100, 460, 9))
 })
 
-test('저절로 흐르던 중간에 넘겨도 카드가 정면에 맞춰 선다', () => {
+test('흐르던 중간에 넘겨도 카드가 정면에 맞춰 선다', () => {
   assert.equal(nextTurn(2.3), 3)
   assert.equal(prevTurn(2.3), 2)
   assert.equal(nextTurn(2), 3)
   assert.equal(prevTurn(2), 1)
   assert.equal(nearestTurn(2.3, 8, 9), -1)
-  for (const dx of [-300, -50, -10, 10, 50, 300]) {
-    const turn = snapTurn(2.3, dx, 9)
-    assert.ok(Number.isInteger(turn))
-    if (dx <= -40) assert.ok(turn > 2.3)
-    if (dx >= 40) assert.ok(turn < 2.3)
-  }
 })

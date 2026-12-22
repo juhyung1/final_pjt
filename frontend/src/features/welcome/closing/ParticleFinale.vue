@@ -10,9 +10,9 @@ import { finaleDissolve } from './progress'
 // 스크롤로 고정하거나 되감지 않는다(예전 고정 구간 삭제). 동작 줄이기에서는 완성된 글자를 정지해서 보여 준다.
 // 입자 글자(useParticleWord)는 1차 랜딩에서 가져왔고 단어는 브랜드명 FITROUTE(영문 대문자 로고타입) 그대로다.
 const reduced = prefersReducedMotion()
-const section = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
-const { inView } = useInView(section, '0px 0px -5% 0px')
+// 글자가 화면 가운데에 왔을 때 모이기 시작해야 모이는 장면이 보인다
+const { inView } = useInView(canvas, '0px', { threshold: 0.7 })
 let dissolve = reduced ? 0 : 1
 let stop: (() => void) | null = null
 
@@ -34,12 +34,14 @@ onBeforeUnmount(() => stop?.())
 </script>
 
 <template>
-  <section ref="section" class="relative flex flex-col">
+  <section
+    class="relative flex min-h-[100svh] flex-col justify-center pt-24 pb-12 [@media(max-height:600px)]:pt-16"
+  >
     <!-- 헤더 Start 내비 앵커 -->
     <span id="start" class="scroll-mt-20" aria-hidden="true"></span>
     <canvas
       ref="canvas"
-      class="h-[32vh] min-h-[200px] w-full md:h-[40vh]"
+      class="h-[40svh] min-h-[200px] w-full md:h-[52svh]"
       aria-hidden="true"
     ></canvas>
 
