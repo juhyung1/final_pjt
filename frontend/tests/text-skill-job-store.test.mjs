@@ -55,6 +55,7 @@ test('깨진 값이나 저장 오류는 조용히 무시한다', () => {
 import {
   clearTextSkillResult,
   loadTextSkillResult,
+  reconcileConfirmed,
   saveTextSkillResult,
   TEXT_SKILL_RESULT_KEY,
 } from '../src/utils/textSkillJobStore.ts'
@@ -201,4 +202,12 @@ test('소스: 요청은 저장된 결과를 지우지 않고, 접수 즉시 작�
   assert.match(src, /status === 'failed' \|\| status === 'timeout'\) && experienceId\(\) === null\) restoreSavedResult/)
   // 대기 작업(loadTextSkillJob)을 먼저 보고, 없을 때만 저장된 결과를 복원한다
   assert.ok(src.indexOf('loadTextSkillJob(sessionStorage, key)') < src.indexOf('restoreSavedResult(key)'))
+})
+
+test('확정 직후 새로고침해 폼에 태그가 없으면 확정 칩을 다시 고를 수 있는 추천으로 돌린다', () => {
+  const item = (id, state) => ({ ...ITEM, id, competency: { id, name: `역량${id}` }, reason: 'r', state })
+  const saved = [item(1, 'confirmed'), item(2, 'confirmed'), item(3, 'excluded'), item(4, 'suggested')]
+  const states = reconcileConfirmed(saved, (id) => id === 2).map((i) => i.state)
+  assert.deepEqual(states, ['suggested', 'confirmed', 'excluded', 'suggested'])
+  assert.equal(saved[0].state, 'confirmed') // 입력은 바꾸지 않는다
 })

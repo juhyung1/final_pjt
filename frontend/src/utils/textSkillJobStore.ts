@@ -119,6 +119,19 @@ export function loadTextSkillResult(
   }
 }
 
+/**
+ * 복원한 "확정" 칩을 폼 태그에 맞춘다. 칩은 바로 저장되지만 폼 임시저장은 500ms 뒤라, 확정 직후 새로고침하면 태그 없이 칩만
+ * 확정으로 남는다. 폼에 태그가 없으면 다시 고를 수 있게 "추천" 상태로 돌린다.
+ */
+export function reconcileConfirmed(
+  items: TextSkillResultItem[],
+  isSelected: (competencyId: number) => boolean,
+): TextSkillResultItem[] {
+  return items.map((i) =>
+    i.state === 'confirmed' && !isSelected(i.competency.id) ? { ...i, state: 'suggested' } : i,
+  )
+}
+
 export function clearTextSkillResult(storage: MemoStorage): void {
   try {
     storage.removeItem(TEXT_SKILL_RESULT_KEY)

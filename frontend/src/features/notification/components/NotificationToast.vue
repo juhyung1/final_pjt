@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
 import BaseIcon from '@/components/common/BaseIcon.vue'
@@ -16,17 +17,25 @@ function runAction() {
 
 function openTarget() {
   const to = toast.value?.to
+  const onOpen = toast.value?.onOpen
   hideToast()
+  onOpen?.()
   if (to) void router.push(to)
 }
+
+// 새 알림(top-right)은 상단바 바로 아래 오른쪽에서 옆으로 들어온다. 나머지는 왼쪽 아래에서 올라온다.
+const isTopRight = computed(() => toast.value?.placement === 'top-right')
+const containerClass = computed(() =>
+  isTopRight.value
+    ? 'top-[calc(var(--header-height)+0.75rem)] right-4 left-4 justify-end md:left-auto md:right-8'
+    : 'right-20 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] left-4 justify-start md:right-auto md:bottom-8 md:left-8',
+)
 </script>
 
 <template>
   <!-- 왼쪽 아래: 오른쪽 아래의 AI 도우미 버튼과 겹치지 않는다. 모바일은 하단 탭바(h-16)와 안전 영역 위, 도우미 버튼 폭만큼 오른쪽을 비운다. -->
-  <div
-    class="pointer-events-none fixed right-20 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] left-4 z-toast flex justify-start md:right-auto md:bottom-8 md:left-8"
-  >
-    <Transition name="rise">
+  <div :class="['pointer-events-none fixed z-toast flex', containerClass]">
+    <Transition :name="isTopRight ? 'slide-in' : 'rise'">
       <div
         v-if="toast"
         role="status"
@@ -37,7 +46,10 @@ function openTarget() {
         @focusout="resumeToast"
       >
         <BaseIcon :name="toast.icon ?? 'ai-success'" class="text-text" />
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <div
+          :class="['flex min-w-0 flex-1 flex-col gap-1', toast.to && 'cursor-pointer']"
+          @click="toast.to && openTarget()"
+        >
           <p class="text-body-md font-bold text-ink">{{ toast.title }}</p>
           <p v-if="toast.description" class="text-xs text-ink-soft">{{ toast.description }}</p>
         </div>

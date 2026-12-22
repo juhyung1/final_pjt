@@ -18,6 +18,7 @@ export function normalizeScrap(item: RawScrap): Scrap {
     reason: item.reason ?? '',
     note: item.note ?? null,
     savedAt: item.savedAt ?? null,
+    scheduleAdded: item.scheduleAdded === true,
   }
 }
 

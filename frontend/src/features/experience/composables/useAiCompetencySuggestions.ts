@@ -14,6 +14,7 @@ import {
   clearTextSkillJob,
   loadTextSkillJob,
   loadTextSkillResult,
+  reconcileConfirmed,
   saveTextSkillJob,
   saveTextSkillResult,
   textSkillJobKey,
@@ -200,7 +201,10 @@ export function useAiCompetencySuggestions(
     if (requested.value) return
     const saved = loadTextSkillResult(sessionStorage, key)
     if (!saved) return
-    items.value = saved.map((i) => ({ ...i, level: i.level as AiSuggestion['level'] }))
+    items.value = reconcileConfirmed(saved, isSelected).map((i) => ({
+      ...i,
+      level: i.level as AiSuggestion['level'],
+    }))
     isStale.value = key !== currentKey()
     requested.value = true
     submittedKey = key

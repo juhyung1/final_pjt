@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useId } from 'vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -40,6 +41,7 @@ defineEmits<{
   (e: 'regenerate'): void
 }>()
 const text = defineModel<string>('text', { required: true })
+const reasonId = useId()
 </script>
 
 <template>
@@ -96,21 +98,27 @@ const text = defineModel<string>('text', { required: true })
       </template>
     </p>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <BaseButton
-        :loading="reviewBusy"
-        loading-text="첨삭 중…"
-        :disabled="isBusy || !text.trim()"
-        :disabled-reason="text.trim() ? '' : '첨삭할 글을 먼저 써 주세요'"
-        @click="$emit('review')"
-        >첨삭 받기</BaseButton
-      >
-      <BaseButton variant="secondary" :disabled="isBusy || !hasDraft" @click="$emit('regenerate')">
-        다시 만들기
-      </BaseButton>
-      <BaseButton variant="ghost" :disabled="!text" @click="$emit('copy')">
-        {{ copied === 'done' ? '복사했어요' : copied === 'failed' ? '직접 복사해 주세요' : '복사' }}
-      </BaseButton>
+    <div class="flex flex-col gap-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <BaseButton
+          :loading="reviewBusy"
+          loading-text="첨삭 중…"
+          :disabled="isBusy || !text.trim()"
+          :aria-describedby="text.trim() ? undefined : reasonId"
+          @click="$emit('review')"
+          >첨삭 받기</BaseButton
+        >
+        <BaseButton variant="secondary" :disabled="isBusy || !hasDraft" @click="$emit('regenerate')">
+          다시 만들기
+        </BaseButton>
+        <BaseButton variant="ghost" :disabled="!text" @click="$emit('copy')">
+          {{ copied === 'done' ? '복사했어요' : copied === 'failed' ? '직접 복사해 주세요' : '복사' }}
+        </BaseButton>
+      </div>
+      <!-- 이유 글을 버튼 줄 밖 고정 높이 줄에 둔다: 글을 쓰면 사라지는데 버튼 아래에 붙이면 줄 바꿈이 바뀌고 아래가 당겨진다. -->
+      <p :id="reasonId" class="min-h-5 text-xs text-text-muted">
+        {{ text.trim() ? '' : '첨삭할 글을 먼저 써 주세요' }}
+      </p>
     </div>
   </BaseCard>
 </template>

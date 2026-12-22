@@ -374,6 +374,34 @@ test('피드백 삭제: 쓴 사람 204, 보이는 사람은 403 NOT_AUTHOR, 안 
   assert.equal(call(ME, 'get', '/experiences/5/feedbacks').data.items.length, 0)
 })
 
+test('피드백 수정(12/21): 쓴 사람 200·수정 시각, 보이는 사람 403, 안 보이는 사람 404, 채택된 것 409, 공유가 꺼지면 404', () => {
+  const { call } = teamOfMeAndMate()
+  call(ME, 'post', '/teams/me/shares', { experienceId: 5 })
+  call(OTHER_TEAM, 'post', '/teams', { name: '다른 팀' })
+  const id = call(MATE, 'post', '/experiences/5/feedbacks', { body: '고칠 피드백' }).data.id
+  const edit = (user, body) => call(user, 'patch', `/feedbacks/${id}`, { body })
+
+  assert.equal(codeOf(edit(ME, '주인이 고침')), 'NOT_AUTHOR')
+  assert.equal(codeOf(edit(OTHER_TEAM, '남이 고침')), 'FEEDBACK_NOT_FOUND')
+  assert.equal(edit(MATE, '   ').status, 400)
+  const same = edit(MATE, ' 고칠 피드백 ')
+  assert.equal(same.status, 200)
+  assert.equal(same.data.updatedAt, null) // 글이 그대로면 고친 것이 아니다
+  const changed = edit(MATE, ' 고친 피드백 ')
+  assert.equal(changed.status, 200)
+  assert.equal(changed.data.body, '고친 피드백')
+  assert.ok(changed.data.updatedAt)
+  assert.equal(call(ME, 'get', '/experiences/5/feedbacks').data.items[0].body, '고친 피드백')
+
+  call(ME, 'post', `/feedbacks/${id}/adoption`)
+  const adopted = edit(MATE, '채택 뒤 고침')
+  assert.equal(adopted.status, 409)
+  assert.equal(codeOf(adopted), 'FEEDBACK_ADOPTED')
+  call(ME, 'delete', `/feedbacks/${id}/adoption`)
+  call(ME, 'delete', '/teams/me/shares/5')
+  assert.equal(codeOf(edit(MATE, '공유 끈 뒤 고침')), 'FEEDBACK_NOT_FOUND')
+})
+
 test('채택은 기록 주인만: 팀원은 403 NOT_OWNER, 밖은 404, 두 번 채택해도 200, 취소는 두 번 해도 204', () => {
   const { call } = teamOfMeAndMate()
   call(ME, 'post', '/teams/me/shares', { experienceId: 5 })

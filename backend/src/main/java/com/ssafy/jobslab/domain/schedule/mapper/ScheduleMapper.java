@@ -28,6 +28,16 @@ public interface ScheduleMapper {
 
 	long countByUser(@Param("userId") long userId);
 
+	/** 이 회원이 이 공고에 가진 마감(DEADLINE) 일정 수. 직접 만든 것도 센다. */
+	long countDeadlines(@Param("userId") long userId, @Param("postingId") long postingId);
+
+	/** 스크랩이 만든 마감 일정(source='SCRAP')을 넣는다. */
+	void insertScrapDeadline(@Param("userId") long userId, @Param("postingId") long postingId, @Param("title") String title,
+			@Param("scheduleDate") LocalDate scheduleDate, @Param("now") LocalDateTime now);
+
+	/** 스크랩이 만든 마감 일정(source='SCRAP')만 지운다. 직접 만든 일정은 source 가 NULL 이라 남는다. */
+	int deleteScrapDeadline(@Param("userId") long userId, @Param("postingId") long postingId);
+
 	void insertSchedule(ScheduleWrite write);
 
 	/** 내 행이 아니면 0 을 돌려줄 뿐이다. */

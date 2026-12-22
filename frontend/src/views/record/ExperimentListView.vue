@@ -2,6 +2,7 @@
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
+import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
@@ -16,7 +17,7 @@ import type { Option } from '@/types/common'
 import { cn } from '@/utils/cn'
 
 // S-13 내 실험(실험 목록). 상태 필터·쪽·불러오기·직접 작성 모달은 useExperimentList 가 맡고 이 파일은 화면을 조립한다.
-// Figma 는 이 화면만 위아래 여백이 64 라서(본문 36·56 에 28·8 을 더한다) 간격을 28 로 둔다.
+// 제목 블록은 다른 탭과 같은 BasePageHeader 다. 위 공백은 본문(AppLayout main pt-9)만 쓰고, 아래 요소 간격은 28 로 둔다.
 const router = useRouter()
 const list = useExperimentList()
 const {
@@ -43,15 +44,10 @@ const selectTab = (value: string) => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-7 pt-7 pb-2">
-    <p class="m-0 text-sm font-bold text-primary-600">실험실 / 내 실험</p>
-    <div class="flex items-center gap-6">
-      <h1 class="m-0 min-w-0 flex-1 font-heading text-display text-neutral-900">내 실험</h1>
+  <div class="flex flex-col gap-7 pb-2">
+    <BasePageHeader title="내 실험" description="계획부터 완료·중단까지, 내가 수락한 실험을 상태별로 확인해요.">
       <BaseButton size="lg" data-tour="experiment-actions" @click="list.openForm">직접 작성하기</BaseButton>
-    </div>
-    <p class="m-0 text-lg text-primary-800">
-      계획부터 완료·중단까지, 내가 수락한 실험을 상태별로 확인해요.
-    </p>
+    </BasePageHeader>
 
     <BaseSegmentedControl
       :options="LAB_TABS"

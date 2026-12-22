@@ -4,6 +4,7 @@
 // 직무 이름은 직무 mock, 연결할 실험(내 COMPLETED 실험)은 실험 mock 의 실제 데이터를 읽는다.
 import { listMockExperiments } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
+import { POST_SORTS, byPinThenSort } from './postOrder'
 
 const BOARD_TYPES = ['REVIEW', 'MENTOR_QA', 'FREE', 'TEAM_RECRUIT']
 const REPORT_REASONS = ['SPAM', 'ABUSE', 'SEXUAL', 'PRIVACY', 'OTHER']
@@ -120,7 +121,9 @@ function author(anonymous, authorId) {
   return { id: u.id, nickname: u.nickname, mentor: u.role === 'MENTOR', withdrawn: false }
 }
 
-const commentCount = (postId) => comments.filter((c) => c.postId === postId).length
+const commentCount = (postId) => comments.filter((c) => c.postId === postId && !c.deleted).length
+// 답글(parentId)은 원댓글 바로 뒤에 온다(서버 PostMapper.findComments 와 같은 순서)
+const rootOf = (c) => c.parentId ?? c.id
 
 function item(p, userId = null) {
   return {
@@ -150,13 +153,6 @@ function applyPin(p, body) {
   if (body.pinned === true) p.pinnedAt = p.pinnedAt ?? now()
   else if (body.pinned === false) p.pinnedAt = null
 }
-// 고정 글 먼저(나중에 고정한 글이 위), 그다음 최신순
-const byPinThenLatest = (a, b) =>
-  (a.pinnedAt == null) - (b.pinnedAt == null) ||
-  (b.pinnedAt ?? '').localeCompare(a.pinnedAt ?? '') ||
-  b.createdAt.localeCompare(a.createdAt) ||
-  b.id - a.id
-
 function detail(p, userId) {
   return {
     ...item(p, userId),
@@ -168,14 +164,21 @@ function detail(p, userId) {
 }
 
 function commentView(c, userId) {
-  return {
+  const base = {
     id: c.id,
     postId: c.postId,
+    parentId: c.parentId ?? null,
+    createdAt: c.createdAt,
+    updatedAt: c.updatedAt,
+  }
+  // 답글이 남아 자리만 남은 삭제된 원댓글: 본문·작성자를 보내지 않는다(서버와 같음)
+  if (c.deleted) return { ...base, author: null, body: '', mine: false, deleted: true }
+  return {
+    ...base,
     author: author(false, c.authorId),
     body: c.body,
     mine: userId === c.authorId,
-    createdAt: c.createdAt,
-    updatedAt: c.updatedAt,
+    deleted: false,
   }
 }
 
@@ -243,6 +246,37 @@ function validate(body, userId) {
   }
 }
 
+// 커뮤니티 사이드바(12/21 QA): 서버 PostService.popular·activity 와 같은 규칙
+const POPULAR_DAYS = 7
+const ACTIVITY_TYPES = ['WRITTEN', 'LIKED', 'COMMENTED', 'SCRAPPED']
+const likeCount = (p) => (p.likes ?? []).length
+/** 최근 7일 안에 쓴 글 중 좋아요가 있는 글을 좋아요·조회수·최신순으로 3개 */
+function popularRows(userId) {
+  const since = new Date(Date.now() - POPULAR_DAYS * 86400000).toISOString().slice(0, 19)
+  return posts
+    .filter((p) => p.createdAt >= since && likeCount(p) > 0)
+    .sort(
+      (a, b) =>
+        likeCount(b) - likeCount(a) ||
+        (b.viewCount ?? 0) - (a.viewCount ?? 0) ||
+        b.createdAt.localeCompare(a.createdAt) ||
+        b.id - a.id,
+    )
+    .slice(0, 3)
+    .map((p) => item(p, userId))
+}
+/** 내 활동 종류별 글(최신 글순). 댓글 단 글은 글 하나로 센다 */
+function activityRows(type, userId) {
+  const matches = {
+    WRITTEN: (p) => p.authorId === userId,
+    LIKED: (p) => (p.likes ?? []).includes(userId),
+    COMMENTED: (p) =>
+      comments.some((c) => c.postId === p.id && c.authorId === userId && !c.deleted),
+    SCRAPPED: (p) => (p.scraps ?? []).includes(userId),
+  }[type]
+  return posts.filter(matches).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
+}
+
 const notAuthor = () => error(403, 'NOT_AUTHOR', '작성자만 고치거나 지울 수 있어요.')
 const postNotFound = () => error(404, 'POST_NOT_FOUND', '게시글을 찾을 수 없어요.')
 
@@ -251,10 +285,46 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
   const postMatch = url.match(/^\/posts\/(\d+)$/)
   const commentsMatch = url.match(/^\/posts\/(\d+)\/comments$/)
   const commentMatch = url.match(/^\/comments\/(\d+)$/)
+  const commentReportMatch = url.match(/^\/comments\/(\d+)\/report$/)
   const engageMatch = url.match(/^\/posts\/(\d+)\/(like|scrap|report)$/)
-  if (!listMatch && !postMatch && !commentsMatch && !commentMatch && !engageMatch) return null
+  const sidebarMatch = ['/posts/popular', '/users/me/posts', '/users/me/post-activity'].includes(
+    url,
+  )
+  if (
+    !listMatch &&
+    !postMatch &&
+    !commentsMatch &&
+    !commentMatch &&
+    !commentReportMatch &&
+    !engageMatch &&
+    !sidebarMatch
+  )
+    return null
   const userId = user?.id ?? null
   const needLogin = () => error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+
+  if (url === '/posts/popular' && method === 'get') return ok(200, popularRows(userId))
+  if (url === '/users/me/post-activity' && method === 'get') {
+    if (!userId) return needLogin()
+    const [written, liked, commented, scrapped] = ACTIVITY_TYPES.map(
+      (type) => activityRows(type, userId).length,
+    )
+    return ok(200, { written, liked, commented, scrapped })
+  }
+  if (url === '/users/me/posts' && method === 'get') {
+    if (!userId) return needLogin()
+    if (!ACTIVITY_TYPES.includes(params.type))
+      return error(
+        400,
+        'INVALID_ACTIVITY_TYPE',
+        'type 은 WRITTEN·LIKED·COMMENTED·SCRAPPED 중 하나로 주세요.',
+      )
+    return page(
+      activityRows(params.type, userId).map((p) => item(p, userId)),
+      params,
+      20,
+    )
+  }
 
   if (listMatch && method === 'get') {
     const boardType = params.boardType || null
@@ -268,12 +338,15 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
       .trim()
       .toLowerCase()
     if (keyword.length > 50) return error(400, 'INVALID_KEYWORD', '검색어는 50자 이하로 주세요.')
+    const sort = params.sort || 'latest'
+    if (!POST_SORTS.includes(sort))
+      return error(400, 'INVALID_SORT', 'sort 는 latest·views·likes·scraps 중 하나로 주세요.')
     const rows = posts
       .filter((p) => !boardType || p.boardType === boardType)
       .filter((p) => !params.jobRoleId || p.jobRoleId === Number(params.jobRoleId))
       .filter((p) => String(params.noJobRole) !== 'true' || p.jobRoleId == null)
       .filter((p) => !keyword || `${p.title}\n${p.body}`.toLowerCase().includes(keyword))
-      .sort(byPinThenLatest)
+      .sort(byPinThenSort(sort))
       .map((p) => item(p, userId))
     return page(rows, params, 20)
   }
@@ -303,7 +376,11 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     const kind = engageMatch[2]
     if (kind === 'report') {
       if (!REPORT_REASONS.includes(body.reason))
-        return error(400, 'INVALID_REPORT_REASON', '신고 사유는 SPAM·ABUSE·SEXUAL·PRIVACY·OTHER 중 하나로 주세요.')
+        return error(
+          400,
+          'INVALID_REPORT_REASON',
+          '신고 사유는 SPAM·ABUSE·SEXUAL·PRIVACY·OTHER 중 하나로 주세요.',
+        )
       if (p.authorId === userId)
         return error(403, 'CANNOT_REPORT_OWN_POST', '내 글은 신고할 수 없어요.')
       p.reports = p.reports ?? []
@@ -318,9 +395,7 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     else list.push(userId)
     return ok(
       200,
-      kind === 'like'
-        ? { liked: at < 0, likeCount: list.length }
-        : { scrapped: at < 0 },
+      kind === 'like' ? { liked: at < 0, likeCount: list.length } : { scrapped: at < 0 },
     )
   }
 
@@ -358,18 +433,29 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     if (method === 'get') {
       const rows = comments
         .filter((c) => c.postId === postId)
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)
+        .sort((a, b) => rootOf(a) - rootOf(b) || a.id - b.id)
         .map((c) => commentView(c, userId))
-      return page(rows, params, 50)
+      const res = page(rows, params, 50)
+      res.data.visibleElements = commentCount(postId)
+      return res
     }
     if (method === 'post') {
       if (!userId) return needLogin()
       if (!String(body.body ?? '').trim())
         return error(400, 'VALIDATION_FAILED', '댓글을 적어 주세요.')
+      let parentId = null
+      if (body.parentId != null) {
+        const parent = comments.find((x) => x.id === Number(body.parentId) && x.postId === postId)
+        if (!parent) return error(404, 'COMMENT_NOT_FOUND', '댓글을 찾을 수 없어요.')
+        if (parent.deleted)
+          return error(409, 'COMMENT_DELETED', '삭제된 댓글에는 답글을 달 수 없어요.')
+        parentId = rootOf(parent)
+      }
       const c = {
         id: nextCommentId++,
         postId,
         authorId: userId,
+        parentId,
         body: body.body,
         createdAt: now(),
         updatedAt: now(),
@@ -379,9 +465,27 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     }
   }
 
+  if (commentReportMatch && method === 'post') {
+    if (!userId) return needLogin()
+    const c = comments.find((x) => x.id === Number(commentReportMatch[1]) && !x.deleted)
+    if (!c) return error(404, 'COMMENT_NOT_FOUND', '댓글을 찾을 수 없어요.')
+    if (!REPORT_REASONS.includes(body.reason))
+      return error(
+        400,
+        'INVALID_REPORT_REASON',
+        '신고 사유는 SPAM·ABUSE·SEXUAL·PRIVACY·OTHER 중 하나로 주세요.',
+      )
+    if (c.authorId === userId)
+      return error(403, 'CANNOT_REPORT_OWN_COMMENT', '내 댓글은 신고할 수 없어요.')
+    c.reports = c.reports ?? []
+    if (c.reports.includes(userId)) return error(409, 'ALREADY_REPORTED', '이미 신고한 댓글이에요.')
+    c.reports.push(userId)
+    return ok(201, { reported: true })
+  }
+
   if (commentMatch) {
     if (!userId) return needLogin()
-    const c = comments.find((x) => x.id === Number(commentMatch[1]))
+    const c = comments.find((x) => x.id === Number(commentMatch[1]) && !x.deleted)
     if (!c) return error(404, 'COMMENT_NOT_FOUND', '댓글을 찾을 수 없어요.')
     if (c.authorId !== userId) return notAuthor()
     if (method === 'patch') {
@@ -391,7 +495,15 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
       return ok(200, commentView(c, userId))
     }
     if (method === 'delete') {
+      // 서버와 같은 규칙: 답글이 달린 원댓글은 자리만 남기고, 삭제된 원댓글의 마지막 답글을 지우면 그 자리도 지운다
+      const hasReplies = (id) => comments.some((x) => x.parentId === id)
+      if (c.parentId == null && hasReplies(c.id)) {
+        c.deleted = true
+        return ok(204, null)
+      }
       comments.splice(comments.indexOf(c), 1)
+      const root = comments.find((x) => x.id === c.parentId)
+      if (root?.deleted && !hasReplies(root.id)) comments.splice(comments.indexOf(root), 1)
       return ok(204, null)
     }
   }

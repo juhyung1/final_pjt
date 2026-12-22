@@ -55,12 +55,19 @@ services:
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-20}
       AI_ALLOW_EVAL_EXTRACT: ${AI_ALLOW_EVAL_EXTRACT:-false}
       AI_RECOVER_ON_STARTUP: ${AI_RECOVER_ON_STARTUP:-true}
+      # 챗봇 환경 차단막. false 면 운영자 스위치와 상관없이 챗봇을 닫는다(AssistantSettingService).
+      AI_ASSISTANT_ENABLED: ${AI_ASSISTANT_ENABLED:-true}
       PUBLIC_DATA_SERVICE_KEY: ${PUBLIC_DATA_SERVICE_KEY:-}
       CAREERNET_API_KEY: ${CAREERNET_API_KEY:-}
       CAREERNET_SYNC_ON_STARTUP: ${CAREERNET_SYNC_ON_STARTUP:-false}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       GITHUB_REDIRECT_URI: ${GITHUB_REDIRECT_URI:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      # 공유 링크 토큰 암호화 키(base64 32바이트). 비우면 링크 복사 기능만 꺼지고 기존처럼 동작한다.
+      SHARE_TOKEN_KEY: ${SHARE_TOKEN_KEY:-}
     volumes:
       - uploads:/app/uploads
     depends_on:

@@ -4,7 +4,6 @@ import { listExperiences } from '@/api/experiences'
 import { toApiError } from '@/api/http'
 import {
   coverErrorMessage,
-  applyCoverSuggestion,
   draftAnswerText,
   MAX_QUESTIONS,
   FEATURES,
@@ -24,6 +23,7 @@ import { draftKey } from '@/utils/draft'
 import { requirementTerms } from '@/utils/highlightTerms'
 import { experienceTitle } from '@/utils/experienceTitle'
 import { mayReplaceQuestions } from '../coverQuestionSafety'
+import { canPersistCover } from '../coverReviewFlow.ts'
 import {
   coverDraftAction,
   coverJobKind,
@@ -37,7 +37,6 @@ import {
 import type { HelperRef } from '@/types/posting'
 import type {
   CoverQuestionInput,
-  CoverSuggestion,
   RawCoverDraft,
   RawCoverReview,
 } from '@/types/cover'
@@ -94,6 +93,8 @@ export function useCoverWorkspace(
   // 쓰던 문항·글·뺀 경험은 sessionStorage 에 임시저장한다(useDraft). 공고별로 따로 두고, 알림으로 연 작업(aiJobId)이 있으면 쓰지 않는다.
   // 이 화면은 서버에 저장하는 폼이 아니라(AI 초안·첨삭 요청) 제출 성공 시점이 없으므로 지우는 것은 사용자의 "버리기"뿐이다.
   const auth = useAuthStore()
+  // 임시저장 키가 있을 때만 글이 실제로 보관된다(로그인 + 알림으로 연 작업이 아님). 마무리 화면의 "저장" 안내가 이 값을 따른다.
+  const canPersist = computed(() => canPersistCover(auth.user !== null, aiJobId.value))
   const draftState = useDraft<{
     question: string
     limit: number
@@ -280,15 +281,9 @@ export function useCoverWorkspace(
     selected.value = questions.value.length - 1
   }
 
+  // 지우기 전에 묻는 일은 화면(CoverLetterView 의 BaseConfirm)이 맡는다.
   function removeQuestion(index: number) {
-    if (questions.value.length <= 1) return
-    const removed = questions.value[index]
-    if (
-      removed &&
-      (removed.question.trim() || removed.text.trim()) &&
-      !window.confirm('이 문항과 작성한 글을 삭제할까요?')
-    )
-      return
+    if (questions.value.length <= 1 || !questions.value[index]) return
     questions.value.splice(index, 1)
     if (selected.value > index) selected.value--
     selected.value = Math.min(selected.value, questions.value.length - 1)
@@ -307,26 +302,10 @@ export function useCoverWorkspace(
     })
   })
 
-  function applySuggestion(suggestion: CoverSuggestion) {
-    if (question.value.trim() !== review.value?.answers[selected.value]?.question.trim()) {
-      formError.value = '문항이 변경되어 자동으로 반영할 수 없어요. 글을 직접 수정해 주세요.'
-      return
-    }
-    if (!text.value) {
-      formError.value = '첨삭받은 원문을 글 입력칸에 넣은 뒤 다시 반영해 주세요.'
-      return
-    }
-    const next = applyCoverSuggestion(text.value, suggestion.quote, suggestion.text)
-    if (next === null) {
-      formError.value =
-        '원문이 변경됐거나 여러 번 나와 자동으로 반영할 수 없어요. 글을 직접 수정해 주세요.'
-      return
-    }
-    if (Array.from(next).length > 3000) {
-      formError.value = '반영하면 글이 3000자를 넘어 직접 수정해 주세요.'
-      return
-    }
-    text.value = next
+  // 첨삭 3단계 흐름이 글을 고칠 때 쓴다. text setter 와 달리 첨삭 결과를 지우지 않아 제안을 이어서 적용할 수 있다.
+  function setTextKeepReview(value: string) {
+    const input = questions.value[selected.value]
+    if (input) input.text = value
     formError.value = ''
   }
 
@@ -338,15 +317,23 @@ export function useCoverWorkspace(
 
   function start(review: boolean, fresh: boolean) {
     const input = questions.value
-    if (input.some((q) => !q.question.trim())) {
-      formError.value = '추가한 문항을 모두 입력하거나 빈 문항을 삭제해 주세요.'
+    // 여러 문항 중 질문이 빈 문항을 찾아 그 번호를 알려 주고 그 문항 탭으로 옮긴다(엉뚱한 문항의 안내가 뜨지 않게).
+    const emptyAt = input.findIndex((q) => !q.question.trim())
+    if (emptyAt >= 0) {
+      selected.value = emptyAt
+      formError.value = `문항 ${emptyAt + 1}의 질문을 입력하거나 그 문항을 삭제해 주세요.`
       return
     }
     const kept = choices.value.map((c) => c.id).filter((id) => !excluded.value.includes(id))
     formError.value =
       validateQuestions(input, review) ||
       validateExperienceChoice(choices.value.length, kept.length, review)
-    if (formError.value) return
+    if (formError.value) {
+      // "N번 문항…" 안내는 그 문항 탭으로 옮겨 입력칸에서 바로 고치게 한다.
+      const at = /^(\d+)번 문항/.exec(formError.value)
+      if (at) selected.value = Math.min(Number(at[1]) - 1, questions.value.length - 1)
+      return
+    }
     if (
       !review &&
       input.some((q) => q.text.trim()) &&
@@ -410,7 +397,9 @@ export function useCoverWorkspace(
     draft,
     claims,
     suggestions,
-    applySuggestion,
+    review,
+    canPersist,
+    setTextKeepReview,
     resultTerms,
     hasUngrounded,
     unsupportedSkills,

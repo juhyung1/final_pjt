@@ -26,12 +26,11 @@ const { importPicks } = retro
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader
-      :eyebrow="post.isEdit.value ? '커뮤니티 · 글 수정' : '커뮤니티 · 글쓰기'"
       :title="post.isEdit.value ? '글 수정' : '글쓰기'"
     />
 
     <DraftNotice v-if="post.draftRestored.value" @discard="post.discardDraft" />
-    <DraftSavedStatus class="self-end" :saved-at="post.draftSavedAt.value" />
+    <DraftSavedStatus :saved-at="post.draftSavedAt.value" />
 
     <div v-if="post.loading.value" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
 

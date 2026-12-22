@@ -26,7 +26,6 @@ const { tab, items, page, total, totalPages, loading, busy, error, editOpen, del
 <template>
   <div class="flex w-full flex-col gap-6">
     <BasePageHeader
-      eyebrow="채용 공고"
       :title="tab === 'scraps' ? '관심 공고' : '지원 현황'"
       description="저장한 공고와 지원 상태를 모아 봐요."
     >

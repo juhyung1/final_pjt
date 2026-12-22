@@ -5,6 +5,7 @@ import type {
   AdminPostingFilters,
   AdminPostingPage,
   AdminPostingPayload,
+  AdminSummaryResult,
 } from '@/types/admin'
 
 // 검색·필터는 비어 있지 않은 것만 쿼리로 보낸다: keyword(제목·회사 부분 일치), jobRoleId, deadlineStatus(OPEN·CLOSED·ALWAYS).
@@ -33,4 +34,12 @@ export async function saveAdminPosting(
 }
 export async function deleteAdminPosting(id: number): Promise<void> {
   await http.delete(`/admin/postings/${id}`)
+}
+
+/** POST /admin/postings/summaries/generate?limit= — 요약 없는 공고를 최신순으로 limit 개(1~50) AI 3줄 요약. 회원 AI 한도를 쓰지 않는다. */
+export async function generatePostingSummaries(limit: number): Promise<AdminSummaryResult> {
+  const { data } = await http.post<AdminSummaryResult>('/admin/postings/summaries/generate', null, {
+    params: { limit },
+  })
+  return data
 }

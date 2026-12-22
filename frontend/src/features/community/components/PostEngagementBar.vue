@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { toRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseIcon from '@/components/common/BaseIcon.vue'
 import type { Post } from '@/types/community'
 import { usePostEngagement } from '../composables/usePostEngagement'
 import PostReportModal from './PostReportModal.vue'
@@ -25,7 +26,10 @@ const e = usePostEngagement(toRef(props, 'post'))
         :loading="e.likePending.value"
         @click="e.onLike"
       >
-        좋아요 {{ e.likeCount.value }}
+        <span class="inline-flex items-center gap-1.5">
+          <BaseIcon :name="e.liked.value ? 'heart-fill' : 'heart'" class="size-4" />
+          좋아요 {{ e.likeCount.value }}
+        </span>
       </BaseButton>
       <BaseButton
         :variant="e.scrapped.value ? 'primary' : 'secondary'"
@@ -34,7 +38,10 @@ const e = usePostEngagement(toRef(props, 'post'))
         :loading="e.scrapPending.value"
         @click="e.onScrap"
       >
-        {{ e.scrapped.value ? '스크랩됨' : '스크랩' }}
+        <span class="inline-flex items-center gap-1.5">
+          <BaseIcon :name="e.scrapped.value ? 'star' : 'star-outline'" class="size-4" />
+          {{ e.scrapped.value ? '스크랩됨' : '스크랩' }}
+        </span>
       </BaseButton>
       <BaseButton
         v-if="!post.mine && !e.reportDone.value"

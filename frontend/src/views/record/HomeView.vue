@@ -13,7 +13,6 @@ import HomeNoticeBand from '@/features/home/components/HomeNoticeBand.vue'
 import HomePostingsCard from '@/features/home/components/HomePostingsCard.vue'
 import HomeProgressCard from '@/features/home/components/HomeProgressCard.vue'
 import HomeScheduleCard from '@/features/home/components/HomeScheduleCard.vue'
-import HomeShortcuts from '@/features/home/components/HomeShortcuts.vue'
 import { useHome } from '@/features/home/composables/useHome'
 import { useHomeExtras } from '@/features/home/composables/useHomeExtras'
 import { useAuthStore } from '@/stores/auth'
@@ -68,21 +67,21 @@ const featured = computed(
       <template v-else-if="home">
         <HomeGreeting
           :nickname="auth.user?.nickname ?? ''"
-          :date-label="extras.dateLabel"
           :first-visit="firstVisit"
         />
         <HomeNoticeBand v-if="hasNotices" :notices="home.notices" />
         <div class="flex flex-col gap-4 lg:flex-row">
-          <HomeAnalysisCard
-            :scores="extras.jobScores.value"
-            :date-text="extras.analysisText.value"
-            :strength-tags="home.strengthTags"
-          />
+          <!-- 왼쪽 체크인, 오른쪽 분석 그래프(12/21 QA). 모바일은 위에서 아래로 체크인이 먼저다. -->
           <HomeCheckinCard
             :week="extras.week.value"
             :streak="extras.streak.value"
             :to="checkinTo"
             :record-to="{ name: 'ExperienceNew' }"
+          />
+          <HomeAnalysisCard
+            :scores="extras.jobScores.value"
+            :date-text="extras.analysisText.value"
+            :strength-tags="home.strengthTags"
           />
         </div>
         <div class="flex flex-col gap-4 lg:flex-row">
@@ -90,7 +89,6 @@ const featured = computed(
           <HomeScheduleCard :rows="extras.scheduleRows.value" />
           <HomePostingsCard :items="home.savedPostings" :total="extras.scrapTotal.value" />
         </div>
-        <HomeShortcuts :matched-count="home.matchedCount" />
         <HomeBackupCards :home="home" />
       </template>
     </LoadingSwap>

@@ -78,25 +78,32 @@
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 권한 |
 |---|---|---|---|---|---|
-| F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
+| F1310 | POST | `/api/auth/login` | loginId, password | 200 `{id, loginId, nickname, role, onboardingSeen}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
 | F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(멱등, 비로그인도 204, CSRF 필요) |
-| F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role}` / 비회원은 200 + 빈 본문(401 아님, 회의 D-20) | 공개 |
+| F1310 | GET | `/api/auth/google/start?mode=login\|reauth&redirect=` | - | 302 구글 승인 화면(키 없으면 `/login?oauth=error&reason=NOT_CONFIGURED`) | 공개(reauth 는 구글 가입 회원) |
+| F1310 | GET | `/api/auth/google/callback` | code, state, error | 302 돌아갈 화면 / `/signup/google` / `/me?reauth=google` / `…?oauth=error&reason=…` | 공개(구글이 부름) |
+| F1310 | GET | `/api/auth/google/pending` | - | 200 `{email, name}` / 404 `NO_GOOGLE_SIGNUP` | 공개(가입 대기 세션) |
+| F1310 | POST | `/api/auth/google/signup` | name, nickname, agreeTerms, agreePrivacy | 201 `{user, redirect}` / 400 `TERMS_NOT_AGREED` / 404 `NO_GOOGLE_SIGNUP` / 409 `NICKNAME_DUPLICATE`·`GOOGLE_ALREADY_REGISTERED` | 공개(CSRF 필요) |
+| F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role, onboardingSeen}` (`onboardingSeen`: 첫 둘러보기를 봤는지, 12/21) / 비회원은 200 + 빈 본문(401 아님, 회의 D-20) | 공개 |
 | F1310 | GET | `/api/auth/csrf` | - | 204 (CSRF 쿠키 발급) | 공개 |
 | F1306 | POST | `/api/users` | loginId, password, name, nickname | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE`·`NICKNAME_DUPLICATE` | 공개 |
 | F1306 | GET | `/api/users/check-login-id?value=` | - | 200 `{available}` / 400 `INVALID_LOGIN_ID` | 공개 |
-| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, learningStage, jobRoleIds}` | 로그인 |
+| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, learningStage, jobRoleIds, loginType}` (`loginType` PASSWORD·GOOGLE) | 로그인 |
 | F1308 | PATCH | `/api/users/me` | nickname?, learningStage? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` / 409 `NICKNAME_DUPLICATE` | 로그인 |
-| F1309 | DELETE | `/api/users/me` | password | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD` | 로그인 |
+| F1309 | DELETE | `/api/users/me` | password(구글 가입 회원은 비움) | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD`·`REAUTH_REQUIRED`(구글 회원이 5분 안 재인증 없음) | 로그인 |
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 (요청과 같은 5개 필드) / 400 `VALIDATION_FAILED`·`INVALID_EXPLORE_GOAL` | 로그인 |
+| F1308 | PUT | `/api/users/me/onboarding` | - (본문 없음) | 200 `{onboardingSeen: true}` / 401 `UNAUTHORIZED` / 403 CSRF. 첫 둘러보기(온보딩)를 봤다고 계정에 남긴다(`users.onboarding_seen_at`). 멱등: 여러 번 불러도 같고 처음 본 시각은 안 바뀐다 (12/21, [작업 기록](inji0212/changes/2026-12-21-로그인-전용-접근과-온보딩-계정-저장.md)) | 로그인 |
 | F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 (`GET /api/users/me`와 같은 모양) / 400 `INVALID_JOB_ROLES` | 로그인 |
 | F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, activities:[{id, title}]}` (공개 프로필. `me`·`following`은 S-04 버튼용 제안 필드명) / 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) | 로그인 |
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
 
+- 구글 로그인(12/21): 흐름·실패·결정 근거는 [구글 로그인 기록](ares-0410/changes/2026-12-21-WT-07-구글-로그인.md).
+
 회원 API 규칙과 오류 (12/03 W0-08b 대조, `AuthController`·`AccountService`·`UserController`·`WithdrawalService` 기준):
 
-- `VALIDATION_FAILED`(400, `fieldErrors`에 필드 이름)는 요청 본문의 길이·필수 검사다. 가입: 네 값 모두 필수, `password` 8~72자, 나머지 50자 이하. 로그인: 둘 다 필수, `loginId` 50자·`password` 72자 이하. 탈퇴: `password` 필수·72자 이하. 수정: `nickname` 1~50자, `learningStage` 50자 이하. 프로필: `weeklyMinutes` 0 이상, `projectName` 255자·`currentRole` 100자 이하.
-- 가입: 400 `INVALID_PASSWORD`는 비밀번호가 UTF-8 기준 72바이트를 넘을 때다(BCrypt 한도, 한글이 섞이면 72자 이하여도 넘을 수 있다). 409 `LOGIN_ID_DUPLICATE`는 같은 아이디가 이미 있을 때다(탈퇴 회원 아이디 포함). 409 `NICKNAME_DUPLICATE`(12/21)는 탈퇴하지 않은 다른 회원이 같은 닉네임을 쓸 때다(앞뒤 공백·대소문자 무시, "탈퇴한 사용자"는 늘 막음, `fieldErrors`에 `nickname`). 아이디와 닉네임이 모두 겹치면 아이디 중복을 먼저 알린다. 닉네임 변경(`PATCH /api/users/me`)도 같은 규칙이고 자기 닉네임은 그대로 보내도 된다. 닉네임은 앞뒤 공백을 떼고 저장한다. 성공하면 `Location: /api/users/{id}`.
+- `VALIDATION_FAILED`(400, `fieldErrors`에 필드 이름)는 요청 본문의 길이·필수 검사다. 가입: 네 값 모두 필수, `password`는 8~20자이고 영어 대문자·소문자·숫자·특수문자를 하나 이상씩 넣어야 하며 공백 뺀 ASCII 글자(영문·숫자·특수문자 `! " # $ % & ' ( ) * + , - . / : ; < = > ? @ [ \ ] ^ _ ` { | } ~` 32개)만 쓴다(12/21 QA 3차, 한글·공백·이모지는 거절, 어기면 `fieldErrors`에 `password`로 규칙 전체 문구를 준다), 나머지 50자 이하. 이 비밀번호 규칙은 가입에만 건다: 규칙 전에 가입한 회원(21자 이상, 대문자·특수문자 없음 등)도 아래 로그인·탈퇴 규칙 그대로 로그인·탈퇴한다(비밀번호는 해시로만 저장돼 규칙을 소급할 수 없고, 비밀번호 변경 API는 없다). 로그인: 둘 다 필수, `loginId` 50자·`password` 72자 이하. 탈퇴: `password` 필수·72자 이하. 수정: `nickname` 1~50자, `learningStage` 50자 이하. 프로필: `weeklyMinutes` 0 이상, `projectName` 255자·`currentRole` 100자 이하.
+- 가입: 400 `INVALID_PASSWORD`는 비밀번호가 UTF-8 기준 72바이트를 넘을 때다(BCrypt 한도 안전장치). 12/21 QA 3차부터 가입 비밀번호는 공백 뺀 ASCII 20자 이하라 20바이트를 넘지 못하므로, 이 코드는 `VALIDATION_FAILED` 검사를 거친 가입 요청에서는 나오지 않는다(길이·글자 규칙 위반은 400 `VALIDATION_FAILED`다). 409 `LOGIN_ID_DUPLICATE`는 같은 아이디가 이미 있을 때다(탈퇴 회원 아이디 포함). 409 `NICKNAME_DUPLICATE`(12/21)는 탈퇴하지 않은 다른 회원이 같은 닉네임을 쓸 때다(앞뒤 공백·대소문자 무시, "탈퇴한 사용자"는 늘 막음, `fieldErrors`에 `nickname`). 변경(F1308)은 공백을 뗀 값이 지금 닉네임과 같으면 검사하지 않는다(검사 전부터 겹친 회원도 다른 칸을 저장할 수 있다). 아이디와 닉네임이 모두 겹치면 아이디 중복을 먼저 알린다. 닉네임 변경(`PATCH /api/users/me`)도 같은 규칙이고 자기 닉네임은 그대로 보내도 된다. 닉네임은 앞뒤 공백을 떼고 저장한다. 성공하면 `Location: /api/users/{id}`.
 - 아이디 확인: 400 `INVALID_LOGIN_ID`는 `value`가 공백뿐이거나 50자를 넘을 때다. `available`은 탈퇴 회원 아이디도 `false`다.
 - 로그인: 401 `INVALID_CREDENTIALS`는 없는 아이디·탈퇴 회원·비밀번호 불일치·72바이트 초과를 구분하지 않고 같은 코드로 준다(아이디가 있는지 알려 주지 않기 위해).
 - 로그아웃: Spring Security `LogoutFilter`가 권한 검사 전에 처리해 세션이 없어도 204다(지울 세션이 없을 뿐 결과가 같다). `JSESSIONID` 쿠키를 지운다. POST라 CSRF 헤더는 필요하다(없으면 403).
@@ -323,18 +330,19 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 담당 |
 |---|---|---|---|---|---|
-| JL03 | GET | `/api/postings?jobRoleId=&keyword=&skillId=&competencyId=&requirementType=&career=&gapOnly=&includeExpired=&sort=&page=&size=` | - | 200 페이지 | 임주형 |
+| JL03 | GET | `/api/postings?jobRoleId=&keyword=&skillId=&competencyId=&requirementType=&career=&gapOnly=&includeExpired=&alwaysOpen=&sort=&page=&size=` | - | 200 페이지 | 임주형 |
 | JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시). 성공한 적이 한 번도 없는데 호출이 실패하면 503 `LIVE_POSTINGS_UNAVAILABLE` | 임주형 |
 | JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 / 404 `POSTING_NOT_FOUND` | 임주형 |
 | JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율. 회원 전용(비회원 401 `UNAUTHORIZED`, `SecurityConfig`가 `authenticated`로 막는다), 없는 직무 404 `JOB_ROLE_NOT_FOUND` | 임주형 |
 | JL04 | GET | `/api/scraps?page=&size=` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사·마감일은 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양. `page` 기본 0, `size` 기본 20(1~50), 범위 밖 400 `INVALID_PAGE`. 저장한 순서 최신순(`savedAt` 내림차순, 같으면 id 내림차순) | 이인지 |
-| JL04 | POST | `/api/scraps` | postingId, reason, note? | 201 (`Location`) / 400 `VALIDATION_FAILED` / 404 `POSTING_NOT_FOUND` / 409 `SCRAP_ALREADY_EXISTS`(같은 공고를 이미 저장) | 이인지 |
-| JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note? | 200 / 204. 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 스크랩) | 이인지 |
+| JL04 | POST | `/api/scraps` | postingId, reason, note? | 201 (`Location`, 응답에 `scheduleAdded`: 저장하면서 공고 마감일을 내 일정(`DEADLINE`, `source=SCRAP`)에 새로 넣었으면 `true`. 마감일 없음·이미 지남·같은 공고 마감 일정이 이미 있음·일정 한도(500)면 `false`, 12/21 WT-07) / 400 `VALIDATION_FAILED` / 404 `POSTING_NOT_FOUND` / 409 `SCRAP_ALREADY_EXISTS`(같은 공고를 이미 저장) | 이인지 |
+| JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note? | 200 / 204. DELETE 는 이 공고의 자동 등록 마감 일정(`source=SCRAP`)만 같이 지운다(직접 만든 일정은 남음). 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 스크랩) | 이인지 |
 | JL18 | GET | `/api/admin/postings?page=&size=&keyword=&jobRoleId=&deadlineStatus=` | - | 200 페이지. 항목: id, title, company, jobRoleId, jobRoleName, expiresAt, evalSplit, extractStatus(가장 최근 추출 작업의 `status`, 없으면 null). 마감·평가용 공고도 모두 보이고 id 내림차순(최근 등록순). `page` 기본 0, `size` 기본 20(1~100), 범위 밖 400 `INVALID_PAGE`. 선택 조건(모두 AND, 없으면 전체): `keyword`(제목·회사 부분 일치, `%`·`_`는 글자 그대로), `jobRoleId`(직무), `deadlineStatus`(`OPEN` 마감일이 오늘 이후, `CLOSED` 마감일이 지남, `ALWAYS` 마감일 없는 상시 채용, 서울 날짜 기준). 그 밖의 값은 400 `INVALID_FILTER`. `totalElements`는 조건에 맞는 건수 | 이인지 |
 | JL18 | GET | `/api/admin/postings/{id}` | - | 200 `{id, title, company, jobRoleId, jobRoleName, careerCondition, sourceUrl, body, publishedAt, expiresAt, evalSplit}` / 404 `POSTING_NOT_FOUND` | 이인지 |
 | JL18 | POST | `/api/admin/postings` | title, company, jobRoleId, body, sourceUrl, expiresAt 또는 alwaysOpen=true, careerCondition?, publishedAt?, evalSplit? | 201 상세와 같은 모양 (`Location`) / 400 `INVALID_POSTING`(필수 칸 규칙은 표 아래 설명, 칸별 `fieldErrors`) | 이인지 |
 | JL18 | PATCH | `/api/admin/postings/{id}` | POST와 같은 10개 중 바꿀 필드만 (부분 수정, 보내지 않은 칸은 기존 값으로 채운 결과 전체를 POST와 같은 규칙으로 검사) | 200 상세와 같은 모양 / 400 `INVALID_POSTING` / 404 `POSTING_NOT_FOUND` / 409 `POSTING_EXTRACT_RUNNING`·`POSTING_HAS_REQUIREMENTS` | 이인지 |
 | JL18 | DELETE | `/api/admin/postings/{id}` | - | 204 / 404 `POSTING_NOT_FOUND` / 409 `POSTING_IN_USE` | 이인지 |
+| JL18 | POST | `/api/admin/postings/summaries/generate?limit=` | - | 200 `{requested, generated, failed}`. 본문이 있고 `ai_summary`가 없는 공고를 id 큰 순서로 `limit`(기본 20, 1~50, 밖이면 400 `INVALID_LIMIT`)개 AI 3줄 요약(`posting-summary-v1`). 회원 AI 한도·`ai_job` 을 쓰지 않는다. 건별 실패(모델 오류·형식·숫자 검사)는 건너뛰고 `failed` 로 센다. 운영자 전용·CSRF (12/21 WT-07) | 이인지 |
 | JL05 | POST | `/api/admin/postings/{id}/extract` | - | 202 AI 작업 (`feature=EXTRACT`). 평가용(`EVAL`) 공고는 409 `EVAL_POSTING_LOCKED` (`app.ai.allow-eval-extract=true`일 때만 허용, 기본 false, 12/03). 404 `POSTING_NOT_FOUND`, 409 `POSTING_BODY_EMPTY`(본문 없음)·`EXTRACT_IN_PROGRESS`(같은 공고 추출이 진행 중) | 임주형 |
 | JL05 | GET | `/api/admin/requirements?reviewStatus=&postingId=&page=&size=` | - | 200 페이지. `reviewStatus` 기본 `PENDING`(`PENDING`·`APPROVED`·`EDITED`·`EXCLUDED`), `postingId` 선택. 공고 id, 요구 id 순 | 임주형 |
 | JL05 | PATCH | `/api/admin/requirements/{id}` | reviewStatus(`APPROVED`·`EDITED`·`EXCLUDED`), competencyId?, skillId?, requirementType?(`REQUIRED`·`PREFERRED`·`UNSPECIFIED`) | 200 / 404 `REQUIREMENT_NOT_FOUND` | 임주형 |
@@ -348,9 +356,12 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - `sort`: `deadline`(마감 임박순, 기본) · `latest`(최신 등록순) · `recommended`(추천순). `recommended`는 로그인 필요, 비회원은 401.
 - `recommended` 규칙: 4분면 점수가 높은 관심 직무의 공고를 먼저 고르고, 그 안에서 근거 일치율 내림차순으로 정렬한다. 근거 일치율 = 공고 요구 역량 중 내 경험 기록에 근거가 있는 비율이고, 필수 역량에 가중치를 둔다. JL06 공백 분석 데이터를 재사용한다.
 - `includeExpired`: 기본 `false`(마감 공고 숨김). `true`면 마감 공고도 보인다. 통계(JL06·공고 비교)에는 마감 공고도 포함한다.
+- `alwaysOpen`: 기본 `false`(거르지 않음). `true`면 마감일이 없는(`expires_at` NULL, 응답 `expiresAt: null`) 상시 채용 공고만 나온다. 다른 조건과 함께 AND이고, `includeExpired`와 같이 보내도 마감일이 있는 공고는 나오지 않는다. `includeExpired`·`gapOnly`처럼 불리언으로 받는다 (12/21).
 - 실시간 탭(`/api/postings/live`)은 NCS `R600020` 고정 + `keyword`만 받는다. 추천순은 적용하지 않는다.
 - 공고 목록(JL03) 페이지: `page` 기본 0, `size` 기본 20(1~50). 로그인이 필요한 조건(`recommended`·`gapOnly`)을 비회원이 보내면 401 `UNAUTHORIZED`. 값 형식 검사가 로그인 확인보다 먼저다.
 - `scrapped`(12/21): 공고 목록 항목과 상세(`GET /api/postings/{id}`)에 있다. 로그인한 회원이 관심 공고(`POST /api/scraps`)로 저장한 공고면 `true`, 아니면 `false`. 비회원·세션 무효면 늘 `false`이고 401을 내지 않는다.
+- `aiSummary`(12/21 WT-07): 상세(`GET /api/postings/{id}`)에만 있다. 운영자가 일괄 생성한 AI 3줄 요약(줄바꿈 `\n` 으로 이은 글)이고 없으면 `null`. 운영자가 본문을 고치면 낡은 요약은 지워진다.
+- `scrapId`(12/21 QA 2차): 상세(`GET /api/postings/{id}`)에만 있다. 보는 회원이 저장한 관심 공고의 id이고, 저장 안 했거나 비회원이면 `null`이다(`scrapped`가 `true`일 때만 숫자). 상세 화면이 `DELETE /api/scraps/{id}`로 바로 취소할 때 쓴다. 취소하면 `scrap` 행 하나만 지워지고 내 공고 관리(`application`)·내 일정(`user_schedule`)은 그대로다. 목록 항목에는 없다.
 - 공고 목록(JL03) 오류: 400 `INVALID_SORT`·`INVALID_CAREER`·`INVALID_REQUIREMENT_TYPE`(`REQUIRED`·`PREFERRED`·`ANY` 밖)·`TOO_MANY_SKILLS`(`skillId` 11개 이상)·`INVALID_PAGE`.
 - 검수(JL05) 오류: 400 `INVALID_REVIEW_STATUS`·`INVALID_REQUIREMENT_TYPE`·`INVALID_PAGE`(목록 `size` 1~50)·`SKILL_NOT_FOUND`·`COMPETENCY_NOT_FOUND`·`SKILL_COMPETENCY_MISMATCH`(기술과 다른 역량을 함께 보냄). `skillId`를 보내면 역량은 그 기술의 역량을 쓰고, `competencyId`만 보내면 기술 없는 요구가 된다.
 - 운영자 공고(JL18) 입력 (12/03 W0-08b 대조, `AdminPostingService` 기준): `title`·`company` 필수 1~255자(앞뒤 공백 제거), `jobRoleId` 필수·있는 직무, `careerCondition`은 `NEWCOMER`·`EXPERIENCED`·`ANY`(POST에서 생략하면 `ANY`), `sourceUrl`은 http(s) 주소 2048자 이하, `publishedAt`·`expiresAt`은 `YYYY-MM-DD`이고 마감일이 게시일보다 빠를 수 없다, `evalSplit`은 `TUNE`·`EVAL`·`NONE`(기본 `NONE`, ERD와 같음). POST에서 생략하거나 null·빈 문자열을 보내면 `NONE`으로 저장한다(12/03, `job_posting.eval_split` NOT NULL 기본 `NONE`). 응답의 `evalSplit`도 null이 아니다. 빈 문자열은 null로 본다. `provider`는 서버가 `MANUAL`로 넣는다.
@@ -397,30 +408,39 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 |---|---|---|---|---|
 | F1311 | POST·DELETE | `/api/users/{id}/follow` | - | 201 `{userId, following, followerCount, followingCount}` / 204(이미 취소돼도 204). 자기 자신 409 `SELF_FOLLOW`, 중복 409 `ALREADY_FOLLOWING`, 없는·탈퇴 회원 404 `USER_NOT_FOUND` |
 | F1311 | GET | `/api/users/{id}/followers` · `/api/users/{id}/followings` | page, size(1-50) | 200 페이지 `{content:[{id, nickname, followedAt}], page, size, totalElements}` 최근 팔로우 순 |
-| F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=` | - | 200 페이지 |
+| F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=&sort=` | - | 200 페이지. `sort`=`latest`(기본)·`views`·`likes`·`scraps`, 그 밖은 400 `INVALID_SORT` |
 | F1314 | POST | `/api/posts` | boardType, jobRoleId?, experimentId?, title, body, anonymous | 201 |
 | F1314 | GET·PATCH·DELETE | `/api/posts/{id}` | - | 200 / 200 / 204 (작성자만 수정·삭제) |
-| F1315 | GET·POST | `/api/posts/{id}/comments` | body | 200 / 201 |
+| F1315 | GET·POST | `/api/posts/{id}/comments` | body, parentId?(답글) | 200 `visibleElements`(삭제된 자리를 뺀 댓글 수) 추가 / 201 |
 | F1315 | PATCH·DELETE | `/api/comments/{id}` | body | 200 / 204 |
+| F1315 | POST | `/api/comments/{id}/report` | reason, memo? | 201 `{reported}` 댓글·답글 신고, 회원 |
+| F1314 | GET | `/api/posts/popular` | - | 200 배열(최대 3개, 목록 행과 같은 모양) 인기글, 공개 |
+| F1314 | GET | `/api/users/me/post-activity` | - | 200 `{written, liked, commented, scrapped}` 내 활동 수, 회원 |
+| F1314 | GET | `/api/users/me/posts?type=` | type, page, size(1-50) | 200 페이지 내 활동 글, 회원 |
 
 - `boardType=REVIEW`이면 `jobRoleId`가 필수다. 이게 직무별 실험 후기다.
 - 익명 글은 응답에서 작성자 정보를 빼고 보낸다.
 - 탈퇴한 회원의 글·댓글은 남긴다. 작성자는 `"탈퇴한 사용자"`로 보내고 프로필 링크는 뺀다.
+- 답글(12/21): 1단계다. `parentId` 에 답글을 주면 서버가 그 원댓글로 바꿔 저장한다. 다른 글의 댓글·없는 댓글 404 `COMMENT_NOT_FOUND`, 삭제된 원댓글 409 `COMMENT_DELETED`. 목록은 원댓글 오래된 순이고 각 원댓글 바로 뒤에 답글이 온다. 응답에 `parentId`(원댓글이면 null)·`deleted` 가 있다.
+- 댓글 삭제(12/21): 답글이 달린 원댓글은 `deleted: true`(본문 `""`, `author` null)로 자리만 남고, 마지막 답글이 지워지면 그 자리도 지운다. 글의 `commentCount` 는 삭제된 자리를 세지 않는다. 댓글 목록의 `totalElements` 는 자리까지 센 행 수다.
+- 댓글 신고(12/21): 글 신고와 같은 사유(SPAM·ABUSE·SEXUAL·PRIVACY·OTHER)·메모 500자. 1인 1회 409 `ALREADY_REPORTED`, 내 댓글 403 `CANNOT_REPORT_OWN_COMMENT`, 삭제된 자리 404. 기록만 하고 숨기지 않는다. 근거: [댓글 답글·신고 기록](ares-0410/changes/2026-12-21-WT-07-댓글-답글-신고.md).
 - 구현 (W3-02, 12/02): 결정 근거는 [게시판·댓글 API 결정](inji0212/decisions/2026-12-02-게시판-댓글-API.md).
   - 권한: GET(목록·상세·댓글 목록)은 공개(비로그인 가능). 작성·수정·삭제는 회원 + CSRF. 수정·삭제는 작성자만이고 남의 글·댓글은 403 `NOT_AUTHOR`(글이 공개라 404로 숨기지 않는다). 없는 글 404 `POST_NOT_FOUND`, 없는 댓글 404 `COMMENT_NOT_FOUND`.
   - `boardType`: `REVIEW`(실험 후기) · `MENTOR_QA`(멘토 Q&A) · `FREE`(자유). 그 밖은 400 `INVALID_BOARD_TYPE`. 글쓰기·답변 자격은 제한하지 않는다(MENTOR_QA 제한 확인 필요).
   - 작성자 `author`: `{id, nickname, mentor, withdrawn}`. 익명 글은 `author: null` + `anonymous: true`(서버가 뺀다). 탈퇴 회원은 `{id: null, nickname: "탈퇴한 사용자", mentor: false, withdrawn: true}`. `mentor`는 role이 `MENTOR`일 때 true(멘토 배지). 댓글에는 익명 칸이 없다. 다만 익명 글(`anonymous: true`)의 글쓴이가 쓴 댓글은 글과 같이 `author: null`로 보내고, 대신 댓글 응답의 `anonymousPostAuthor: true`로 "글쓴이 댓글"임을 알린다(서버가 뺀다, F1315, 12/07 결정, Figma S-24 확정안: 화면은 "익명"과 "글쓴이" 칩). 이 값은 익명 글의 글쓴이 댓글에서만 true이고 그 밖에는 false다. 다른 사람의 댓글은 그대로 `author`를 보내고, 글을 공개로 바꾸면 그 댓글에도 작성자가 나타난다. 본인에게는 `mine: true`라 수정·삭제 버튼이 보인다.
   - `mine`(상세·댓글): 지금 보는 회원이 작성자인지. 익명 글도 작성자 본인에게는 true라 수정·삭제 버튼을 보일 수 있다. 비로그인은 false.
-  - 목록: 최신순, `size` 기본 20·1~50. `keyword`는 앞뒤 공백을 지우고 제목·본문 부분 일치(`%`·`_`는 글자 그대로), 50자 이하. 400 `INVALID_PAGE`·`INVALID_KEYWORD`. 목록 행에는 본문이 없다.
+  - 목록: 기본 최신순(`sort`, 아래 항목), `size` 기본 20·1~50. `keyword`는 앞뒤 공백을 지우고 제목·본문 부분 일치(`%`·`_`는 글자 그대로), 50자 이하. 400 `INVALID_PAGE`·`INVALID_KEYWORD`. 목록 행에는 본문이 없다.
   - 작성·수정 입력: title 1~100자(앞뒤 공백 제거), body 1~5000자, anonymous 기본 false. `REVIEW`인데 `jobRoleId`가 없으면 400 `JOB_ROLE_REQUIRED`, 없는 직무 404 `JOB_ROLE_NOT_FOUND`. `experimentId`는 내 `COMPLETED` 실험만: 없거나 남의 실험 404 `EXPERIMENT_NOT_FOUND`, 완료 전 409 `EXPERIMENT_NOT_COMPLETED`. 빈 칸·길이 초과는 400 `VALIDATION_FAILED`.
   - 수정(PATCH)은 작성 화면과 같은 칸을 모두 보낸다. `jobRoleId`·`experimentId`를 빼면 연결을 지운다(제안).
   - 삭제: 댓글도 함께 지운다. 연결된 실험은 남고, 글이 없어지면 실험 삭제(409 `EXPERIMENT_REFERENCED`)가 풀린다.
   - 댓글: 목록은 오래된 순, `size` 기본 50·1~50. body 1~1000자.
-  - 상단 고정(12/21 QA): 작성·수정 본문의 `pinned`(선택). `true`는 운영자(ADMIN)만 보낼 수 있고 아니면 403 `PIN_ADMIN_ONLY`. 수정에서 `pinned`를 빼면 고정 상태를 그대로 두고, `false`면 푼다. 목록은 조건(게시판·직무·검색)에 맞는 고정 글을 먼저(나중에 고정한 글이 위) 보여 주고 그다음 최신순이다. 목록·상세 응답에 `pinned`(boolean)가 들어간다. DB는 `post.pinned_at`(마이그레이션 `2026-12-21-post-pinned.sql`).
+  - 상단 고정(12/21 QA): 작성·수정 본문의 `pinned`(선택). `true`는 운영자(ADMIN)만 보낼 수 있고 아니면 403 `PIN_ADMIN_ONLY`. 수정에서 `pinned`를 빼면 고정 상태를 그대로 두고, `false`면 푼다. 목록은 조건(게시판·직무·검색)에 맞는 고정 글을 먼저(나중에 고정한 글이 위) 보여 주고 그다음 `sort` 순(기본 최신순)이다. 목록·상세 응답에 `pinned`(boolean)가 들어간다. DB는 `post.pinned_at`(마이그레이션 `2026-12-21-post-pinned.sql`).
+  - 목록 정렬(12/22, [기록](juhyung1/changes/2026-12-22-커뮤니티-목록-정렬.md)): `sort`는 `latest`(최신순, 기본)·`views`(조회수순)·`likes`(좋아요순)·`scraps`(스크랩순). 빼거나 빈 문자열이면 `latest`, 그 밖은 400 `INVALID_SORT`("sort 는 latest·views·likes·scraps 중 하나로 주세요."). 상단 고정 글은 어떤 정렬이든 맨 위이고(고정 글끼리는 나중에 고정한 글이 위), 나머지는 고른 값 내림차순, 같으면 최신순(`createdAt`)·`id` 내림차순이라 쪽을 넘겨도 순서가 흔들리지 않는다. 스크랩 수는 정렬에만 쓰고 응답에는 넣지 않는다. 인기글·내 활동 순서는 그대로다.
+  - 사이드바 인기글·내 활동(12/21 QA, [기록](juhyung1/changes/2026-12-21-커뮤니티-사이드바.md)): 인기글(`/api/posts/popular`)은 최근 7일(서울 시각) 안에 쓴 공개 글 중 좋아요를 1개 이상 받은 글을 좋아요 많은 순(같으면 조회수·최신순)으로 3개까지 준다. 좋아요가 없으면 빈 배열, 고정 여부는 보지 않는다. 내 활동 `type`은 `WRITTEN`(내가 쓴 글)·`LIKED`(좋아요한 글)·`COMMENTED`(댓글 단 글)·`SCRAPPED`(스크랩한 글)이고 그 밖이거나 빠지면 400 `INVALID_ACTIVITY_TYPE`. 모든 게시판, 최신 글순, 남의 비공개 글은 빠지고 내 글은 공개 여부와 상관없이 들어간다. 댓글 단 글은 글 수로 센다. 비로그인은 401.
   - `visibility`: 새 글은 `PUBLIC`. `PRIVATE` 글은 공개 프로필(`GET /api/users/{id}`)처럼 목록에서 빠지고, 상세·댓글·수정·삭제는 작성자에게만 되고 남에게는 404 `POST_NOT_FOUND`다. `PRIVATE`로 바꾸는 API는 아직 없다(확인 필요).
 
 ```json
-GET /api/posts?boardType=REVIEW&jobRoleId=1&keyword=API&page=0&size=20
+GET /api/posts?boardType=REVIEW&jobRoleId=1&keyword=API&sort=likes&page=0&size=20
 200 {"content": [{"id": 7, "boardType": "REVIEW", "jobRoleId": 1, "jobRoleName": "백엔드", "title": "API 실험 후기", "anonymous": false,
       "author": {"id": 12, "nickname": "김멘토", "mentor": true, "withdrawn": false}, "commentCount": 2, "createdAt": "2026-12-02T21:00:00"}],
      "page": 0, "size": 20, "totalElements": 1}
@@ -481,6 +501,7 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 | GET | `/api/teams/me/shares` | page, size(1-50) | 200 페이지 `{content:[SharedItem], page, size, totalElements}`, 최근 공유 순. 팀 없음 404 `NOT_IN_TEAM` |
 | GET | `/api/experiences/{id}/feedbacks` | - | 200 `{shared, items:[FeedbackItem]}`. 주인·같은 팀의 지금 팀원만. 그 밖은 404 `EXPERIENCE_NOT_FOUND` |
 | POST | `/api/experiences/{id}/feedbacks` | `body`(1~500자) | 201 `FeedbackItem`. 내 기록 403 `OWN_EXPERIENCE`. 공유 안 된·다른 팀·없는 경험 404 `EXPERIENCE_NOT_FOUND` |
+| PATCH | `/api/feedbacks/{id}` | `body`(1~500자) | 200 `FeedbackItem`(12/21). 쓴 사람이 지금 볼 수 있는 피드백만 고친다(팀을 나갔거나 공유가 꺼졌으면 404 `FEEDBACK_NOT_FOUND`). 볼 수 있는 다른 사람은 403 `NOT_AUTHOR`, 볼 수 없는 사람은 404. 채택된 피드백은 409 `FEEDBACK_ADOPTED`. 글이 그대로면 바꾸지 않는다 |
 | DELETE | `/api/feedbacks/{id}` | - | 204. 쓴 사람은 언제나 지운다. 볼 수 있는 다른 사람은 403 `NOT_AUTHOR`, 볼 수 없는 사람·없는 피드백은 404 `FEEDBACK_NOT_FOUND` |
 | POST | `/api/feedbacks/{id}/adoption` | - | 200 `FeedbackItem`(이미 채택돼도 200). 주인이 아니고 볼 수 있으면 403 `NOT_OWNER`, 볼 수 없으면 404 `FEEDBACK_NOT_FOUND` |
 | DELETE | `/api/feedbacks/{id}/adoption` | - | 204 (채택돼 있지 않아도 204). 오류는 위와 같다 |
@@ -497,7 +518,8 @@ GET /api/teams/me/shares?page=0&size=20
 
 GET /api/experiences/5/feedbacks
 200 {"shared": true, "items": [{"id": 3, "author": {"id": 14, "nickname": "라마바", "withdrawn": false, "left": false},
-      "body": "에러 코드를 표로 정리하면 더 보여요.", "adopted": false, "createdAt": "2026-12-03T09:00:00", "mine": false}]}
+      "body": "에러 코드를 표로 정리하면 더 보여요.", "adopted": false, "createdAt": "2026-12-03T09:00:00", "mine": false,
+      "updatedAt": null}]}
 ```
 
 (예시 닉네임·코드는 가짜 값이다.)
@@ -510,6 +532,7 @@ GET /api/experiences/5/feedbacks
 - 팀원에게 보이는 것은 한 일(`task`)·날짜·종류·역량 태그뿐이다. 체크인·결과물 링크·이름·아이디는 응답에 없다. 사람은 닉네임으로만 나온다.
 - 피드백 목록: 주인은 그 경험에 달린 피드백을 모두 보고, 팀원은 자기 팀에 달린 것만 본다. 작성 순(오래된 것부터). `shared`는 그 경험이 지금 내 팀에 공유 중인지다. `author`는 `{id, nickname, withdrawn, left}`이고 탈퇴한 사람은 `{id: null, nickname: "탈퇴한 사용자", withdrawn: true, left: false}`다. `left`(12/12 추가)는 작성자가 **그 피드백이 쓰인 팀**의 팀원이 아닌지다. 팀을 나갔으면 다른 팀에 들어갔어도 `true`이고, 탈퇴한 사람은 `withdrawn`으로만 나타내 `false`다. 피드백 작성·채택 응답의 `author`에도 같은 칸이 있다. 옛 서버 응답처럼 칸이 없으면 화면은 `false`로 읽는다. `mine`은 내가 쓴 것인지다.
 - 채택은 **표시만** 한다. 분석 점수·근거·AI 브리핑에는 반영하지 않는다(경험 상세 S-08의 "채택한 피드백"에만 보인다). 작성자가 피드백을 지우면 채택도 함께 사라진다.
+- 피드백 수정(12/21): 작성자가 글을 고치면 `updatedAt`이 채워지고 화면은 "(수정됨)"을 붙인다(고친 적 없으면 `null`). 채택된 피드백은 주인이 채택한 글이 바뀌지 않게 409 `FEEDBACK_ADOPTED`로 막는다(주인이 채택을 취소하면 다시 고칠 수 있다). 앞뒤 공백을 떼고 저장하며, 글이 그대로면 `updatedAt`을 바꾸지 않는다. 고쳐도 알림은 새로 보내지 않는다.
 - 팀을 나가면 내 공유는 모두 취소되고 내가 쓴 피드백은 남는다. 마지막 팀원이 나가면 팀·공유·피드백이 지워진다(채택한 피드백도 함께 사라진다). 경험을 지우면 그 공유·피드백도 함께 지워진다. 회원 탈퇴는 이인지 PR(#158)의 삭제 순서를 따른다.
 - 설계서에 없던 선택(12/04 유예린): `ALREADY_SHARED`(409)를 새로 두었고, 나가기·공유 취소·채택 취소는 되풀이해도 204(채택은 200)로 한다. 피드백 삭제는 쓴 사람이면 팀을 나갔어도 허용한다.
 - 알려진 한계: 마지막 팀원이 나가면 팀이 지워지면서, 먼저 나간 팀원의 경험에 달려 채택돼 있던 피드백도 함께 지워진다. 마지막 팀원이 탈퇴하면 빈 팀이 남는다(이인지 PR #158의 테스트가 이 동작을 확인한다).
@@ -521,9 +544,11 @@ GET /api/experiences/5/feedbacks
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
 | POST | `/api/shares` | `analysisId`, `jobRoleId`, `includeExperiences`(기본 false), `showNickname`(기본 false), `expiresInDays`(1·7·30, 기본 7) | 201 `{id, token, sharePath, expiresAt}`. `token`은 **이 응답에서만** 보인다. 400 `VALIDATION_FAILED`·`INVALID_EXPIRY`, 404 `ANALYSIS_NOT_FOUND`·`JOB_ROLE_NOT_FOUND`(남의 분석 포함), 409 `ANALYSIS_INVALIDATED`·`SHARE_LIMIT` |
-| GET | `/api/shares` | page, size(1-50) | 200 페이지 `{content:[ShareItem], page, size, totalElements, openCount}`, 최근 만든 순. 토큰·분석 id는 없다. `openCount`는 쪽과 상관없이 열려 있는(회수·만료 아닌) 공유 전체 수다. 400 `INVALID_PAGE` |
+| GET | `/api/shares` | page, size(1-50) | 200 페이지 `{content:[ShareItem], page, size, totalElements, openCount}`, 최근 만든 순. 토큰·분석 id는 없다. 항목에 `copyable`(열려 있고 복호화되는 링크)과 `maskedLink`(`/shared/••••••••끝4글자`, 복사 불가면 null)가 있다. `openCount`는 쪽과 상관없이 열려 있는(회수·만료 아닌) 공유 전체 수다. 400 `INVALID_PAGE` |
 | DELETE | `/api/shares/{id}` | - | 204 (이미 회수·만료돼도 204). 남의 것·없는 것은 404 `SHARE_NOT_FOUND` |
 | POST | `/api/shares/{id}/renew` | `expiresInDays`(1·7·30, 본문이 없으면 7) | 201 `{id, token, sharePath, expiresAt}`. 한 트랜잭션에서 옛 링크를 회수하고 같은 설정(분석·직무·근거 경험·닉네임)으로 새 링크를 만든다. 400 `INVALID_EXPIRY`, 404 `SHARE_NOT_FOUND`(남의 것 포함), 409 `ANALYSIS_INVALIDATED`·`SHARE_LIMIT` |
+| POST | `/api/shares/{id}/extend` | `days`(1·7·30, 필수) | 200 `{id, status:"OPEN", expiresAt}`. 같은 링크(같은 주소)의 만료를 늘린다. 새 만료 = max(지금, 현재 만료) + days, 지금부터 최대 90일. 만료된 링크도 다시 열린다(열린 5개 한도 적용). 400 `INVALID_EXPIRY`·`VALIDATION_FAILED`, 404 `SHARE_NOT_FOUND`(남의 것 포함), 409 `SHARE_REVOKED`·`EXTEND_LIMIT`·`SHARE_LIMIT` |
+| GET | `/api/shares/{id}/url` | - | 200 `{id, sharePath}`(`Cache-Control: no-store`). 열려 있는 내 링크의 `/shared/토큰`. 화면에 보이지 않고 클립보드로만 쓴다. 404 `SHARE_NOT_FOUND`(남의 것 포함), 409 `SHARE_NOT_OPEN`(회수·만료)·`SHARE_NOT_COPYABLE`(예전 링크·키 없음·복호화 실패) |
 | GET | `/api/shared/{token}` | - | 200 `SharedAnalysisResponse`(아래). 헤더 `Cache-Control: no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. 404 `SHARE_NOT_FOUND`(없음·회수·형식 틀림을 구분하지 않음), 410 `SHARE_EXPIRED`, 410 `SHARE_UNAVAILABLE`(근거가 지워진 분석) |
 
 ```json
@@ -546,7 +571,7 @@ GET /api/shared/<token>
 (예시 값은 가짜다.)
 
 - **열린 개수(`openCount`)**: 목록은 만든 순 쪽(최대 50건)이라 기록이 50건을 넘으면 열려 있는 링크가 첫 쪽 밖에 있을 수 있다. 그래서 "열려 있는 링크 N개"와 만들기 모달의 한도(5개) 판단은 받은 쪽의 항목을 세지 않고 `openCount`를 쓴다. 만들기·다시 만들기의 5개 한도 검사(409 `SHARE_LIMIT`)와 같은 조건(회수되지 않았고 만료되지 않음)으로 사용자 전체를 센다. 어느 쪽을 요청해도 같은 값이고, 응답 한 번에서 목록과 같은 시각을 기준으로 센다. 본인 것만 센다.
-- **토큰**: `SecureRandom` 32바이트를 URL-safe Base64(패딩 없음) 43자로 만든다. 서버에는 SHA-256 16진수 64자(`token_hash`, UNIQUE)만 저장하고 원문은 만들기·다시 만들기 응답에만 실린다. 그래서 링크를 다시 보여 줄 수 없고, 잃으면 `renew`로 새로 만든다. 응답 객체의 `toString`은 토큰을 가린다.
+- **토큰**: `SecureRandom` 32바이트를 URL-safe Base64(패딩 없음) 43자로 만든다. 서버에는 SHA-256 16진수 64자(`token_hash`, UNIQUE)만 저장하고 원문은 만들기·다시 만들기 응답에만 실린다. `SHARE_TOKEN_KEY`가 있으면 토큰을 AES-256-GCM으로 암호화한 `token_enc`도 저장해 주인이 `/url`로 언제든 복사한다(없거나 예전 링크는 복사 불가, `renew`로 새로 만든다). 화면에는 끝 4글자만 보인다. 응답 객체의 `toString`은 토큰을 가린다.
 - **공개 조회**: 43자 URL-safe가 아니면 DB를 보지 않고 404. 해시로 찾아 회수(404) → 만료(410) → 분석 상태 순서로 본다. 회수가 만료보다 앞서므로 회수한 링크는 만료 뒤에도 404다. 열 때마다 `view_count`와 `last_viewed_at`이 오른다. 세션·쿠키(`Set-Cookie`)를 만들지 않는다(주인이 로그인한 채 열어도 같다). 서버 로그에 토큰 원문을 남기지 않는다.
 - **보안 체인**: `GET /api/shared/*`는 전용 체인(`SharedLinkSecurityConfig`, 세션 없음·CSRF 끔·요청 캐시 끔)이 맡는다. 메인 체인의 CSRF 처리기는 모든 응답에 `XSRF-TOKEN` 쿠키를 붙이므로 같은 체인에 두면 "쿠키를 만들지 않는다"를 지킬 수 없다. 그 경로의 `POST`·`PUT`·`PATCH`·`DELETE`는 메인 체인으로 가서 비회원은 403, 한 단계를 넘는 경로(`/api/shared/a/b`)는 401이다.
 - **공개 필드(허용 목록)**: 위 예시의 키가 전부다. `experiences`는 `includeExperiences`를 켠 경우에만 오고, 아니면 빈 배열이 아니라 키 자체가 없다. 근거 경험은 날짜·종류·한 일·역량 이름과 수준뿐이다(경험 id·체크인·결과물 링크 없음). `sharedBy`는 `showNickname`을 켠 경우 닉네임, 아니면 "익명의 탐색자". AI 브리핑 문장, 분석 id·공유 id·회원 id, 실명, 로그인 아이디는 응답에 담을 칸이 없다. 점수·4분면은 분석 스냅샷의 값이고 공유가 다시 계산하지 않는다.
@@ -593,8 +618,8 @@ GET /api/shared/<token>
 | `aiFeature` | `targetType`이 `AI_JOB`일 때만: 그 작업의 AI 기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`SKILL_TAG`·`COVER_DRAFT`·`COVER_REVIEW`·`POSTING_HELPER`·`EXTRACT`·그 밖의 값). 다른 알림은 `null` |
 | `snapshotId`, `jobRoleId`, `postingId`, `experienceId`, `experimentId` | `targetType`이 `AI_JOB`일 때만, 그 작업(`ai_job` 행)에 저장된 값. 없는 칸은 `null`. 다른 알림은 모두 `null`. 화면 이동용 id이고, 기능별로 채워지는 칸은 아래 "AI 알림 이동" 표를 본다 |
 
-`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정 시 한 번만).
-`targetType` 값(코드의 `TargetType`과 같다): `EXPERIENCE` · `POST` · `AI_JOB` · `POSTING` · `USER` · `TEAM` · `SCHEDULE`. 값 목록은 DB에 CHECK가 없고 서버 enum만 지킨다. 화면은 모르는 값이 와도 깨지지 않게 "이동 없음"으로 처리한다.
+`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `COMMENT_REPLIED`(내 댓글에 답글, `POST`·글 id. 원댓글 작성자가 글 작성자면 이것만 받는다) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정할 때마다) · `MENTOR_REVOKED`(운영자가 멘토 역할 해제, `USER`·본인 id, "멘토 역할이 해제되었어요.", 해제된 본인에게만, 해제할 때마다) · `MENTOR_APPLICATION_REJECTED`(멘토 신청 반려, `MENTOR_APPLICATION`·신청 id, 반려 사유가 있으면 문장 끝에 "사유: …"). 멘토 알림의 중복 방지 키에는 발행 시각이 들어가 해제 뒤 다시 지정해도 알림이 간다(WT-07, 이전에는 회원당 한 번).
+`targetType` 값(코드의 `TargetType`과 같다): `EXPERIENCE` · `POST` · `AI_JOB` · `POSTING` · `USER` · `TEAM` · `SCHEDULE` · `MENTOR_APPLICATION`(마이페이지 멘토 신청 카드 `/me#mentor-apply`로 이동). 값 목록은 DB에 CHECK가 없고 서버 enum만 지킨다. 화면은 모르는 값이 와도 깨지지 않게 "이동 없음"으로 처리한다.
 
 ```json
 GET /api/notifications?page=0&size=20&unreadOnly=false
@@ -647,6 +672,7 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 | `FEEDBACK_ADOPTED` | `EXPERIENCE` (경험 id) | `/experiences/:id` | 라우트 있음 |
 | `TEAM_JOINED` | `TEAM` (팀 id) | `/team` (S-30, 내 팀 하나라 id를 쓰지 않음) | 라우트 있음 |
 | `POST_COMMENT` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
+| `COMMENT_REPLIED` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
 | `FOLLOWED` | `USER` (**팔로워의 회원 id**) | `/users/:id` (S-04) | 라우트 있음 |
 | `AI_JOB_SUCCEEDED`·`AI_JOB_FAILED` | `AI_JOB` (작업 id) | `aiFeature`로 갈린다. 아래 "AI 알림 이동" 표 | 12/07 알림 응답에 `aiFeature`와 이동용 id를 더해 정했다 |
 | `DEADLINE_D1` | `POSTING` (공고 id) | `/postings/:id` (S-20) | 라우트 있음. 일정에 공고가 연결된 경우 |
@@ -903,6 +929,23 @@ GET /api/github/connection
 - **쓰이는 곳**: S-33에만 표시한다. 분석 점수·AI 브리핑·공유(S-32) 응답, 링크 목록(2.16)에는 쓰이지 않는다.
 - **설계와 다른 점**: `GET`에 `configured` 필드를 더했다(설계는 `{connected, login, connectedAt}`). `reason=ALREADY_CONNECTED`를 더했다. 둘 다 화면이 사용자에게 정확한 안내를 주려는 것이다.
 - **오류 코드**: 새로 생긴 것은 `GITHUB_NOT_CONFIGURED`(503)·`GITHUB_ALREADY_CONNECTED`(409)다. 콜백의 `reason` 값은 JSON 오류 코드가 아니라 이동 주소의 쿼리다. 화면 문구는 `githubConnectionRules.js`, mock은 `mock/githubConnectionStore.js`.
+
+### 2.20 멘토 신청 = WT-07 (이인지)
+
+일반 회원이 분야·경력·소개를 적어 멘토를 신청하면 운영자가 승인(역할을 `MENTOR`로 변경)하거나 반려한다. 승인은 기존 역할 변경(`PATCH /api/admin/users/{id}/role`)과 같은 서비스를 거치므로 "멘토로 지정되었어요" 알림이 한 번 간다. 회원당 대기(`PENDING`) 신청은 하나이고, 멘토·운영자는 신청할 수 없다. 회원 전용 API는 로그인 필요(401), 쓰기는 CSRF 필요(403), `/api/admin/**`는 운영자 전용(403). **확인 필요**: 반려 사유 길이(200자), 승인 시 신청 내용을 멘토 프로필에 보이는지(지금은 운영자 목록에만 보임).
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| POST | `/api/mentor-applications` | `{field, career, intro}` (분야 1~30자, 경력 한 줄 1~100자, 소개 1~500자, 앞뒤 공백 제거) | 201 `{id, field, career, intro, status, rejectReason, reviewedAt, createdAt}`. 빈칸·길이 초과 400 `VALIDATION_FAILED`, 대기 중 신청이 있으면 409 `MENTOR_APPLICATION_PENDING`, 멘토·운영자면 409 `MENTOR_APPLICATION_NOT_ALLOWED` |
+| GET | `/api/mentor-applications/me` | - | 200 내 가장 최근 신청(위와 같은 모양, `status`는 `PENDING`·`APPROVED`·`REJECTED`). 신청한 적이 없으면 204 |
+| GET | `/api/admin/mentor-applications?status=&page=&size=` | `status` 없으면 전체, 최신순, size 1~50(기본 20) | 200 `{content:[{id, userId, loginId, nickname, field, career, intro, status, rejectReason, reviewedAt, createdAt}], page, size, totalElements}`. 잘못된 `status` 400 `INVALID_STATUS`, 잘못된 쪽 400 `INVALID_PAGE`. 탈퇴한 회원의 신청은 빠진다 |
+| POST | `/api/admin/mentor-applications/{id}/approve` | - | 204. 신청자를 `MENTOR`로 바꾸고 `MENTOR_ASSIGNED` 알림. 없는 신청 404 `MENTOR_APPLICATION_NOT_FOUND`, 이미 처리됨 409 `MENTOR_APPLICATION_ALREADY_REVIEWED`, 신청자가 그사이 운영자가 됐으면 409 `ADMIN_ROLE_LOCKED`(상태도 되돌아가 `PENDING`으로 남는다) |
+| POST | `/api/admin/mentor-applications/{id}/reject` | 본문 없어도 됨. `{reason}`(선택, 200자 이하) | 204. 신청자에게 `MENTOR_APPLICATION_REJECTED` 알림. 오류는 승인과 같다 |
+
+- 동시 처리: 상태 변경은 `UPDATE ... WHERE status='PENDING'`이라 두 운영자가 동시에 눌러도 한 쪽만 성공하고 다른 쪽은 409다. 같은 회원의 동시 신청은 `users` 행 잠금으로 한 줄로 세운다.
+- 탈퇴하면 그 회원의 신청 행은 함께 지운다(소개·경력은 개인 내용).
+- 테이블 `mentor_application`: 운영 DB는 `backend/migrations/2026-12-21-mentor-application.sql`. 알림 칸은 바꾸지 않는다(`type` VARCHAR(30)·`target_type` VARCHAR(20)에 새 값이 들어간다).
+- 변경 기록: [실시간 알림과 멘토 신청](inji0212/changes/2026-12-21-실시간-알림과-멘토-신청.md)
 
 ---
 

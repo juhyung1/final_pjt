@@ -7,6 +7,8 @@ import {
   decideAutoStart,
   nextPresentIndex,
   hasSeenTour,
+  isOnboardingSeen,
+  onboardingCacheKey,
   markTourSeen,
   shouldAutoShow,
   shouldOpenNow,
@@ -97,15 +99,42 @@ test('말풍선 폭은 좁은 화면에서 양옆 여백을 뺀다', () => {
   assert.equal(tooltipWidth(320), 304)
 })
 
-test('안내 데이터: 홈 3~6단계, 다른 화면 2~4단계, 커뮤니티 없음', () => {
+test('안내 데이터: 홈에만 3~6단계가 있고, 다른 화면에는 안내가 없다', () => {
   assert.ok(PAGE_TOURS.Home.length >= 3 && PAGE_TOURS.Home.length <= 6)
-  for (const [key, steps] of Object.entries(PAGE_TOURS)) {
-    if (key !== 'Home') assert.ok(steps.length >= 2 && steps.length <= 4, key)
-    for (const s of steps) assert.match(s.selector, /^\[data-tour="[\w-]+"\]$/)
+  assert.deepEqual(Object.keys(PAGE_TOURS), ['Home'])
+  for (const s of PAGE_TOURS.Home) assert.match(s.selector, /^\[data-tour="[\w-]+"\]$/)
+  for (const key of ['ExperienceList', 'Analysis', 'JobList', 'PostingList', 'ScrapList', 'Schedules', 'CommunityList']) {
+    assert.deepEqual(stepsForPage(key), [], key)
   }
-  assert.deepEqual(stepsForPage('CommunityList'), [])
   assert.deepEqual(stepsForPage(null), [])
-  assert.ok(!Object.keys(PAGE_TOURS).some((k) => /^(Community|Post(Detail|Form|Edit|New))/.test(k)))
+})
+
+test('홈 안내는 큰 영역(체크인·분석·실험·일정·공고)만 소개하고 바로가기·세부 메뉴는 없다', () => {
+  const selectors = PAGE_TOURS.Home.map((x) => x.selector)
+  assert.ok(!selectors.some((x) => x.includes('shortcuts')))
+  // 홈 왼쪽 체크인, 오른쪽 분석 순서(12/21 재배치)
+  assert.ok(selectors.indexOf('[data-tour="home-checkin"]') < selectors.indexOf('[data-tour="home-analysis"]'))
+})
+
+test('온보딩 본 여부: 기준은 계정이고, 서버가 안 주면 열지 않는다', () => {
+  assert.equal(isOnboardingSeen({ serverSeen: false, cachedSeen: false }), false) // 처음 온 회원: 연다
+  assert.equal(isOnboardingSeen({ serverSeen: true, cachedSeen: false }), true) // 다른 브라우저에서 이미 봤다
+  assert.equal(isOnboardingSeen({ serverSeen: undefined, cachedSeen: false }), true) // 옛 서버: 모름 -> 열지 않는다
+  assert.equal(isOnboardingSeen({ serverSeen: false, cachedSeen: true }), true) // 저장이 실패해도 같은 브라우저에서는 다시 안 뜬다
+})
+
+test('온보딩 다시 보기(force)는 본 여부와 상관없이 연다', () => {
+  assert.equal(isOnboardingSeen({ serverSeen: true, cachedSeen: true, force: true }), false)
+  assert.equal(isOnboardingSeen({ serverSeen: undefined, cachedSeen: true, force: true }), false)
+})
+
+test('온보딩 캐시 키는 계정마다 다르다', () => {
+  assert.notEqual(onboardingCacheKey(1), onboardingCacheKey(2))
+  assert.equal(tourStorageKey(onboardingCacheKey(7)), 'fitroute:tour:v1:Home:u7')
+  const s = memory()
+  markTourSeen(s, onboardingCacheKey(1))
+  assert.equal(hasSeenTour(s, onboardingCacheKey(1)), true)
+  assert.equal(hasSeenTour(s, onboardingCacheKey(2)), false)
 })
 
 test('늦게 생기는 요소가 있으면 모두 준비될 때까지 기다리고, 마지막 시도에서는 있는 것만으로 연다', () => {
@@ -138,4 +167,9 @@ test('자동 시작 판단: 이미 열려 있으면 멈추고, 모달이 열려 
   assert.equal(decideAutoStart({ ...base, availableCount: 1 }), 'wait')
   assert.equal(decideAutoStart({ ...base, availableCount: 1, tries: 10 }), 'open')
   assert.equal(decideAutoStart({ ...base, availableCount: 0, tries: 10 }), 'stop')
+})
+
+test('12/21 결정: 온보딩 안내는 홈 화면에만 있다', () => {
+  assert.deepEqual(Object.keys(PAGE_TOURS), ['Home'])
+  assert.deepEqual(stepsForPage('ExperienceList'), [])
 })

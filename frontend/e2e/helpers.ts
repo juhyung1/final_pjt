@@ -1,0 +1,37 @@
+import { expect, type Page } from '@playwright/test'
+
+/** mock 운영자 계정으로 로그인한다. mock 에만 있는 계정이라 운영 서버와 관계없다. */
+export async function login(page: Page) {
+  await page.goto('/login')
+  await page.locator('input').first().fill('admin')
+  await page.locator('input[type=password]').fill('Test1234!')
+  await page.keyboard.press('Enter')
+  await expect(page).not.toHaveURL(/\/login/)
+}
+
+/**
+ * mock 일반 회원으로 로그인하고 redirect 화면까지 기다린다. mock 서버는 비밀번호가 'wrong' 만 아니면 받는다(src/api/mock/adapter.js).
+ * 여기 값은 mock 전용 테스트 값이다.
+ */
+export async function loginAs(page: Page, redirect: string) {
+  await page.goto(`/login?redirect=${encodeURIComponent(redirect)}`)
+  await page.getByLabel('아이디').fill('e2e-user')
+  // 라벨이 "비밀번호 *"이고 눈 버튼 이름도 "비밀번호 보기"라 입력칸은 autocomplete 로 집는다
+  const password = page.locator('input[autocomplete="current-password"]')
+  await password.fill('e2e-mock-pass')
+  await password.press('Enter')
+  await expect(page).toHaveURL((url) => url.pathname + url.search === redirect)
+}
+
+export const tourDialog = (page: Page) =>
+  page.locator('[role=dialog][aria-labelledby=coach-tour-title]')
+export const helpButton = (page: Page) => page.locator('button[aria-label="이 화면 도움말 보기"]')
+
+/** 처음 들어간 화면에서 저절로 열리는 도움말을 닫는다. 도움말이 없는 화면이면 그냥 지나간다. */
+export async function openScreen(page: Page, path: string) {
+  await page.goto(path)
+  await page.waitForLoadState('networkidle')
+  const skip = tourDialog(page).getByRole('button', { name: '건너뛰기' })
+  await skip.click({ timeout: 1500 }).catch(() => {})
+  await expect(tourDialog(page)).toHaveCount(0)
+}

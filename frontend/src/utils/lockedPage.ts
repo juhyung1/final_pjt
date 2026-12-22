@@ -21,7 +21,7 @@ export function isLockedRoute(meta: Record<string, unknown>, isLoggedIn: boolean
 /** 로그인(또는 가입) 화면 주소. 돌아올 곳(현재 경로)이 같은 사이트 경로일 때만 redirect 쿼리를 붙인다. */
 export function authLocation(
   target: 'login' | 'signup',
-  fullPath: string,
+  fullPath: unknown,
 ): { path: string; query?: { redirect: string } } {
   const path = target === 'login' ? '/login' : '/signup'
   const redirect = safeRedirect(fullPath, '')
@@ -76,6 +76,11 @@ const LOCKED_PAGES: Record<string, LockedPageInfo> = {
   Shares: page('공유 관리', '멘토에게 공유한 기록을 관리하는 화면이에요.', 'list'),
   PostNew: page('글쓰기', '커뮤니티에 글을 남기는 화면이에요.', 'form'),
   PostEdit: page('글 수정', '내가 쓴 글을 고치는 화면이에요.', 'form'),
+  CommunityActivity: page(
+    '내 활동',
+    '내가 쓴 글과 좋아요·댓글·스크랩한 글을 모아 보는 화면이에요.',
+    'list',
+  ),
   ChallengeList: page('챌린지', '함께 도전하는 챌린지를 둘러보는 화면이에요.', 'list'),
   ChallengeDetail: page('챌린지 상세', '챌린지의 규칙과 참여 현황을 보는 화면이에요.', 'detail'),
   CoverLetter: page('자기소개서', '공고에 맞춰 내 경험으로 자기소개서를 쓰는 화면이에요.', 'form'),

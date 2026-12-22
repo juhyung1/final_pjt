@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -480,6 +481,70 @@ class TeamApiTest {
         send("team-b", delete("/api/teams/me/membership"), null).andExpect(status().isNoContent());
         send("team-b", delete("/api/feedbacks/{id}", f), null).andExpect(status().isNoContent());
         assertThat(feedbacks()).isZero();
+    }
+
+    // ================= 수정 (12/21 QA) =================
+
+    String bodyOf(long feedbackId) { return db.queryForObject("SELECT body FROM peer_feedback WHERE id=?", String.class, feedbackId); }
+
+    @Test void 피드백_수정은_작성자만_보이는_사람은_403_안_보이는_사람은_404() throws Exception {
+        teamOfAbc();
+        createTeam("team-d", "다른 팀");
+        long f = feedback("team-b", expA, "고칠 피드백");
+        String edit = "{\"body\":\"남이 고친 글\"}";
+
+        send("team-a", patch("/api/feedbacks/{id}", f), edit).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("NOT_AUTHOR")); // 주인도 못 고침
+        send("team-c", patch("/api/feedbacks/{id}", f), edit).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("NOT_AUTHOR"));
+        send("team-d", patch("/api/feedbacks/{id}", f), edit).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("FEEDBACK_NOT_FOUND"));
+        send("team-e", patch("/api/feedbacks/{id}", f), edit).andExpect(status().isNotFound());
+        send("team-b", patch("/api/feedbacks/{id}", 999999), edit).andExpect(status().isNotFound());
+        assertThat(bodyOf(f)).isEqualTo("고칠 피드백");
+        read("team-a", "/api/experiences/{id}/feedbacks", expA).andExpect(jsonPath("$.items[0].updatedAt").isEmpty());
+
+        send("team-b", patch("/api/feedbacks/{id}", f), "{\"body\":\"  고친 피드백  \"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(f)).andExpect(jsonPath("$.body").value("고친 피드백"))
+                .andExpect(jsonPath("$.mine").value(true)).andExpect(jsonPath("$.updatedAt").isNotEmpty());
+        read("team-a", "/api/experiences/{id}/feedbacks", expA).andExpect(jsonPath("$.items[0].body").value("고친 피드백"))
+                .andExpect(jsonPath("$.items[0].updatedAt").isNotEmpty());
+        assertThat(feedbacks()).isEqualTo(1);
+    }
+
+    @Test void 피드백_수정_글은_1자_이상_500자_이하고_그대로면_수정됨이_붙지_않는다() throws Exception {
+        teamOfAbc();
+        long f = feedback("team-b", expA, "Typo");
+        send("team-b", patch("/api/feedbacks/{id}", f), "{\"body\":\"   \"}").andExpect(status().isBadRequest());
+        send("team-b", patch("/api/feedbacks/{id}", f), "{\"body\":\"" + "가".repeat(501) + "\"}").andExpect(status().isBadRequest());
+        send("team-b", patch("/api/feedbacks/{id}", f), "{\"body\":\" Typo \"}").andExpect(status().isOk()).andExpect(jsonPath("$.updatedAt").isEmpty());
+        assertThat(db.queryForObject("SELECT updated_at FROM peer_feedback WHERE id=?", java.sql.Timestamp.class, f)).isNull();
+        // 대소문자만 바꿔도 고친 것이다(MySQL 기본 정렬 규칙은 대소문자를 같게 보므로 비교는 서버 코드가 한다)
+        send("team-b", patch("/api/feedbacks/{id}", f), "{\"body\":\"typo\"}").andExpect(status().isOk()).andExpect(jsonPath("$.body").value("typo"));
+        send("team-b", patch("/api/feedbacks/{id}", f), "{\"body\":\"" + "가".repeat(500) + "\"}").andExpect(status().isOk());
+        assertThat(bodyOf(f)).hasSize(500);
+    }
+
+    @Test void 채택된_피드백은_409_FEEDBACK_ADOPTED고_채택을_취소하면_고칠_수_있다() throws Exception {
+        teamOfAbc();
+        long f = feedback("team-b", expA, "채택될 피드백");
+        send("team-a", post("/api/feedbacks/{id}/adoption", f), null).andExpect(status().isOk());
+        send("team-b", patch("/api/feedbacks/{id}", f), "{\"body\":\"몰래 고친 글\"}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("FEEDBACK_ADOPTED"));
+        assertThat(bodyOf(f)).isEqualTo("채택될 피드백");
+        send("team-a", delete("/api/feedbacks/{id}/adoption", f), null).andExpect(status().isNoContent());
+        send("team-b", patch("/api/feedbacks/{id}", f), "{\"body\":\"다시 고친 글\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.adopted").value(false));
+    }
+
+    @Test void 공유가_꺼지거나_팀을_나가면_작성자도_고칠_수_없고_지우기는_된다() throws Exception {
+        teamOfAbc();
+        long f = feedback("team-b", expA, "남은 피드백");
+        send("team-a", delete("/api/teams/me/shares/{id}", expA), null).andExpect(status().isNoContent());
+        send("team-b", patch("/api/feedbacks/{id}", f), "{\"body\":\"고친 글\"}").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("FEEDBACK_NOT_FOUND"));
+        share("team-a", expA);
+        send("team-b", delete("/api/teams/me/membership"), null).andExpect(status().isNoContent());
+        send("team-b", patch("/api/feedbacks/{id}", f), "{\"body\":\"고친 글\"}").andExpect(status().isNotFound());
+        assertThat(bodyOf(f)).isEqualTo("남은 피드백");
+        send("team-b", delete("/api/feedbacks/{id}", f), null).andExpect(status().isNoContent());
     }
 
     // ================= 채택 =================

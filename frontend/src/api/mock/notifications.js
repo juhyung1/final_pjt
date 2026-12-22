@@ -147,7 +147,12 @@ export function noteMockJobFinished(job, view) {
   if (!['SUCCEEDED', 'FAILED'].includes(view.status) || notedJobs.has(job.id)) return
   notedJobs.add(job.id)
   const ok = view.status === 'SUCCEEDED'
-  const names = { BRIEFING: '직무 분석', EXPERIMENT: '실험 제안', RETRO: '회고 코칭' }
+  const names = {
+    BRIEFING: '직무 분석',
+    EXPERIMENT: '실험 제안',
+    RETRO: '회고 코칭',
+    ASSISTANT: 'AI 도우미 답변',
+  }
   const name = names[job.feature] ?? 'AI 작업'
   rows().unshift({
     id: nextId++,

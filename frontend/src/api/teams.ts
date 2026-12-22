@@ -61,6 +61,7 @@ export function normalizeFeedback(item: RawFeedback): Feedback {
     adopted: item.adopted === true,
     createdAt: item.createdAt ?? null,
     mine: item.mine === true,
+    updatedAt: item.updatedAt ?? null,
   }
 }
 
@@ -126,6 +127,15 @@ export async function createFeedback(
   const { data } = await http.post<RawFeedback>(`/experiences/${experienceId}/feedbacks`, {
     body: body.trim(),
   })
+  return normalizeFeedback(data)
+}
+
+/**
+ * PATCH /feedbacks/{id} → 200 피드백(12/21). 쓴 사람만(403 NOT_AUTHOR), 채택된 것은 409 FEEDBACK_ADOPTED,
+ * 팀을 나갔거나 공유가 꺼졌으면 404 FEEDBACK_NOT_FOUND
+ */
+export async function updateFeedback(id: number, body: string): Promise<Feedback> {
+  const { data } = await http.patch<RawFeedback>(`/feedbacks/${id}`, { body: body.trim() })
   return normalizeFeedback(data)
 }
 

@@ -12,7 +12,7 @@ const { inView } = useInView(root)
   <section
     id="tools"
     ref="root"
-    class="relative scroll-mt-16 bg-[var(--w-bg)] px-5 pb-14 text-[var(--w-fg)] md:scroll-mt-20 md:px-10 md:pb-20"
+    class="relative scroll-mt-16 bg-[var(--w-bg)] pb-14 text-[var(--w-fg)] md:scroll-mt-20 md:pb-20"
     :class="{ 'is-in': inView }"
     aria-labelledby="tools-title"
   >
@@ -30,7 +30,9 @@ const { inView } = useInView(root)
         :style="{ '--w-rv-delay': `${0.05 + i * 0.05}s` }"
       >
         <p class="m-0 font-heading text-lg">
-          <span class="mr-2 w-label text-[11px] tracking-[0.16em] text-[var(--w-accent)]">{{ tool.no }}</span
+          <span class="mr-2 w-label text-[11px] tracking-[0.16em] text-[var(--w-accent)]">{{
+            tool.no
+          }}</span
           >{{ tool.name }}
         </p>
         <p class="m-0 mt-1 text-sm leading-snug text-[var(--w-mute)]">{{ tool.line }}</p>

@@ -1,20 +1,23 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, provide, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { COMMENT_MAX } from '@/api/posts'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useAuthStore } from '@/stores/auth'
-import { submitOnShortcut } from '@/utils/formShortcut'
+import { COMMENTS_KEY } from '../composables/commentsContext'
+import { useCommentReport } from '../composables/useCommentReport'
 import { useComments } from '../composables/useComments'
-import PostCommentItem from './PostCommentItem.vue'
+import PostCommentForm from './PostCommentForm.vue'
+import PostCommentThread from './PostCommentThread.vue'
+import PostReportModal from './PostReportModal.vue'
 
-// S-24 댓글 카드: 제목+건수 칩, 댓글 목록(더 보기), 입력 줄(회원)·로그인 안내(비회원), 고치기·지우기. 상태는 useComments 가 맡는다.
+// S-24 댓글 카드: 제목+건수 칩, 원댓글과 답글 묶음(더 보기), 입력 줄(회원)·로그인 안내(비회원), 고치기·지우기·신고.
+// 목록·쓰기·답글 상태는 useComments, 신고는 useCommentReport 가 맡고, 묶음에는 provide 로 내려 준다.
+// 건수는 "삭제된 댓글" 자리를 뺀 수다(글 목록의 댓글 수와 같은 기준).
 interface Props {
   postId: string
 }
@@ -24,9 +27,13 @@ const emit = defineEmits<{ (e: 'count', total: number): void }>()
 const route = useRoute()
 const auth = useAuthStore()
 const c = useComments(() => postId)
-const { newComment, editBody, removeOpen } = c
+const report = useCommentReport()
+const isLoggedIn = computed(() => auth.isLoggedIn)
+provide(COMMENTS_KEY, { comments: c, report, isLoggedIn })
+const { newComment, removeOpen } = c
+const reportOpen = report.open
 const loginLink = computed(() => ({ path: '/login', query: { redirect: route.fullPath } }))
-watch(c.commentTotal, (total) => emit('count', total))
+watch(c.shownTotal, (total) => emit('count', total))
 </script>
 
 <template>
@@ -34,7 +41,7 @@ watch(c.commentTotal, (total) => emit('count', total))
     <template #header>
       <div class="flex items-center gap-2">
         <h2 id="comments-title" class="font-heading text-title-sm text-ink">댓글</h2>
-        <BaseChip tone="strong" shape="pill">{{ c.commentTotal.value }}</BaseChip>
+        <BaseChip tone="strong" shape="pill">{{ c.shownTotal.value }}</BaseChip>
       </div>
     </template>
 
@@ -53,20 +60,9 @@ watch(c.commentTotal, (total) => emit('count', total))
       첫 댓글을 남겨 보세요.
     </p>
 
-    <ul v-if="c.comments.value.length" class="flex flex-col gap-3">
-      <li v-for="comment in c.comments.value" :key="comment.id">
-        <PostCommentItem
-          v-model:edit-body="editBody"
-          :comment="comment"
-          :is-new="c.isNewComment(comment.id)"
-          :is-editing="c.editingId.value === comment.id"
-          :is-saving="c.editSaving.value"
-          :error="c.editError.value"
-          @edit="c.startEdit"
-          @save="c.saveEdit"
-          @cancel="c.editingId.value = null"
-          @remove="c.askRemove"
-        />
+    <ul v-if="c.threads.value.length" class="flex flex-col gap-3">
+      <li v-for="thread in c.threads.value" :key="thread.root.id">
+        <PostCommentThread :thread="thread" />
       </li>
     </ul>
 
@@ -80,32 +76,15 @@ watch(c.commentTotal, (total) => emit('count', total))
       댓글 더 보기
     </BaseButton>
 
-    <form
+    <PostCommentForm
       v-if="auth.isLoggedIn"
-      class="flex flex-col gap-1"
-      novalidate
-      @submit.prevent="c.onAddComment"
-    >
-      <div class="flex items-stretch gap-2.5">
-        <div class="min-w-0 flex-1">
-          <BaseInput
-            v-model="newComment"
-            aria-label="댓글 쓰기"
-            placeholder="댓글을 남겨 주세요"
-            :maxlength="COMMENT_MAX"
-            :aria-invalid="c.commentError.value ? 'true' : undefined"
-            enterkeyhint="send"
-            @keydown="submitOnShortcut"
-          />
-        </div>
-        <BaseButton type="submit" :loading="c.commentSaving.value" loading-text="등록 중…"
-          >등록</BaseButton
-        >
-      </div>
-      <p v-if="c.commentError.value" class="text-label text-danger-600" role="alert">
-        {{ c.commentError.value }}
-      </p>
-    </form>
+      v-model="newComment"
+      label="댓글 쓰기"
+      placeholder="댓글을 남겨 주세요"
+      :saving="c.commentSaving.value"
+      :error="c.commentError.value"
+      @submit="c.onAddComment"
+    />
     <p v-else class="text-label text-text-muted">
       로그인하면 댓글을 남길 수 있어요.
       <RouterLink class="font-semibold text-primary-600" :to="loginLink">로그인</RouterLink>
@@ -114,13 +93,20 @@ watch(c.commentTotal, (total) => emit('count', total))
     <BaseConfirm
       v-model="removeOpen"
       title="댓글을 지울까요?"
-      message="지운 댓글은 되돌릴 수 없어요."
+      message="지운 댓글은 되돌릴 수 없어요. 답글이 달린 댓글은 '삭제된 댓글입니다'로 남아요."
       confirm-label="삭제"
       danger
       :loading="c.removing.value"
       loading-text="삭제 중…"
       :error="c.removeError.value"
       @confirm="c.onRemoveComment"
+    />
+    <PostReportModal
+      v-model="reportOpen"
+      target="comment"
+      :loading="report.reporting.value"
+      :error="report.error.value"
+      @submit="report.submit"
     />
   </BaseCard>
 </template>

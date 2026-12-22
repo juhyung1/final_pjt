@@ -133,11 +133,14 @@ function normalizePosting(item: RawPosting): Posting {
     expired: typeof item.expired === 'boolean' ? item.expired : null,
     // 공고 본문. 상세에만 온다.
     body: item.body ?? '',
+    aiSummary: item.aiSummary?.trim() ? item.aiSummary : null,
     requirements: (item.requirements ?? []).map(normalizeRequirement),
     // 추천순에서만 온다(0~1). 요구 역량이 없는 공고는 null 이라 보여 주지 않는다.
     matchRate: typeof item.matchRate === 'number' ? item.matchRate : null,
     // 내가 관심 공고로 저장했는지. 서버가 true 를 줄 때만 true(비회원·옛 응답은 false).
     scrapped: item.scrapped === true,
+    // 저장한 관심 공고의 id(상세에만). 취소할 때 DELETE /scraps/{id} 에 쓴다.
+    scrapId: typeof item.scrapId === 'number' ? item.scrapId : null,
   }
 }
 

@@ -26,8 +26,8 @@ defineEmits<{ (e: 'remove', key: string): void; (e: 'clear'): void }>()
     role="group"
     aria-label="적용한 조건"
   >
-    <BaseChip v-for="chip in chips" :key="chip.key" tone="neutral" class="animate-fade-in gap-1">
-      {{ chip.text }}
+    <BaseChip v-for="chip in chips" :key="chip.key" tone="neutral" actions class="animate-fade-in gap-1">
+      <span class="min-w-0 truncate">{{ chip.text }}</span>
       <button
         type="button"
         class="relative z-10 flex size-5 items-center justify-center rounded-sm text-ink-soft before:absolute before:-inset-3 hover:bg-neutral-200 md:before:hidden"

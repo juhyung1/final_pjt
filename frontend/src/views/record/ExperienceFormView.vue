@@ -64,7 +64,6 @@ const savedExperienceId = computed(() => {
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader
-      :eyebrow="isEdit ? '수정' : '새 기록'"
       :title="isEdit ? '경험 기록 수정' : '경험 기록 작성'"
       description="날짜, 역량 태그와 함께 한 일을 남겨요."
     />
@@ -77,7 +76,7 @@ const savedExperienceId = computed(() => {
     >
       {{ PREFILL_NOTICES[prefillNotice] }}
     </p>
-    <DraftSavedStatus class="self-end" :saved-at="state.draftSavedAt.value" />
+    <DraftSavedStatus :saved-at="state.draftSavedAt.value" />
 
     <div v-if="loading" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
 

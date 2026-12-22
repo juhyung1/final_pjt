@@ -26,6 +26,9 @@ public interface PostingMapper {
 
 	String findBody(long id);
 
+	/** 운영자가 만든 AI 3줄 요약(줄바꿈으로 이은 문자열). 없으면 null. */
+	String findAiSummary(long id);
+
 	/** 확정된 요구 역량만. 공고 id, 요구 id 순. */
 	List<RequirementRow> findRequirements(@Param("postingIds") Collection<Long> postingIds);
 
@@ -36,5 +39,8 @@ public interface PostingMapper {
 
 	/** 이 회원이 관심 공고로 저장한 공고 id. 목록·상세의 scrapped 표시에 쓴다. */
 	List<Long> findScrappedPostingIds(long userId);
+
+	/** 이 회원이 이 공고를 저장한 관심 공고(scrap)의 id. 저장 안 했으면 null. 상세에서 바로 취소하려고 상세 응답에 싣는다. */
+	Long findScrapId(@Param("userId") long userId, @Param("postingId") long postingId);
 
 }

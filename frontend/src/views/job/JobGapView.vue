@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
@@ -13,8 +13,14 @@ import { useJobGap } from '@/features/posting/composables/useJobGap'
 
 // S-22 경험 공백 분석. 불러오기는 useJobGap 이 맡고 이 파일은 화면을 조립한다.
 const router = useRouter()
+const route = useRoute()
 const jobGap = useJobGap()
 const { id, gap, loading, error, isEmpty } = jobGap
+// 공고 상세에서 왔으면(?fromPosting=) 그 공고로 돌아가는 링크를 먼저 보여 준다. 숫자가 아니면 무시하고 직무 상세 링크만 둔다.
+const fromPosting = computed(() => {
+  const value = route.query.fromPosting
+  return typeof value === 'string' && /^\d+$/.test(value) ? value : ''
+})
 const stats = computed(() => [
   { label: '기준 공고', value: `${gap.value?.postingCount ?? 0}건 (마감 포함)` },
   { label: '기록 없는 요구 역량', value: `${gap.value?.gaps.length ?? 0}개` },
@@ -24,7 +30,12 @@ const stats = computed(() => [
 
 <template>
   <div class="flex w-full flex-col gap-6">
-    <BaseBackLink :to="{ name: 'JobDetail', params: { id } }">직무 상세</BaseBackLink>
+    <div class="flex flex-wrap items-center gap-x-4">
+      <BaseBackLink v-if="fromPosting" :to="{ name: 'PostingDetail', params: { id: fromPosting } }"
+        >공고로 돌아가기</BaseBackLink
+      >
+      <BaseBackLink :to="{ name: 'JobDetail', params: { id } }">직무 상세</BaseBackLink>
+    </div>
 
     <LoadingSwap :loading="loading && !gap" class="flex w-full flex-col gap-6">
       <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
@@ -44,7 +55,6 @@ const stats = computed(() => [
 
       <template v-else-if="gap">
         <BasePageHeader
-          eyebrow="직무 · 경험 공백"
           :title="`${gap.jobRoleName} 경험 공백`"
           description="공고가 요구하는 역량 중 내 기록에 근거가 없는 것을 찾아요."
         />

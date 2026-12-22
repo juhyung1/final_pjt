@@ -3,6 +3,7 @@ import { navigableTabs, nextTabIndex } from '@/utils/tabKeys'
 import { cn } from '@/utils/cn'
 
 // S-20 공고 상세 탭 줄: 상단바 아래에 붙고(sticky), 좁은 화면에서는 가로로 스크롤한다.
+// 360px 폭에서 세 탭이 넘치지 않게 좁은 화면만 좌우 여백을 12px 로 줄인다(누르는 높이 44px 은 그대로).
 // role=tablist/tab, 좌우 화살표·Home·End 로 이동하고 포커스된 탭이 곧 선택된다(자동 활성).
 export interface PostingTabItem {
   value: string
@@ -49,7 +50,7 @@ function onKeydown(event: KeyboardEvent, item: PostingTabItem) {
         :tabindex="modelValue === item.value ? 0 : -1"
         :class="
           cn(
-            'shrink-0 border-b-2 px-4 py-2.5 font-component text-md whitespace-nowrap',
+            'shrink-0 border-b-2 px-3 py-2.5 font-component text-md whitespace-nowrap sm:px-4',
             modelValue === item.value
               ? 'border-primary-600 font-semibold text-primary-700'
               : 'border-transparent text-ink-soft',

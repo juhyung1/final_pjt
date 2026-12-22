@@ -73,6 +73,18 @@ export function useSharedFeedback(
     draftError.value = refreshShownError(draftError.value, validateFeedbackBody(value))
   })
 
+  // 글 칸은 "피드백 작성하기"를 눌러야 열린다(12/21 다 같이 수정). 등록에 성공하면 닫는다.
+  const composing = ref(false)
+  function openComposer() {
+    composing.value = true
+  }
+  // 취소: 닫기만 하고 쓰던 글은 둔다(다시 열면 이어 쓴다). 보이던 오류는 지운다.
+  function closeComposer() {
+    if (saving.value) return
+    composing.value = false
+    draftError.value = ''
+  }
+
   async function onSubmit() {
     if (saving.value) return
     draftError.value = validateFeedbackBody(draft.value)
@@ -82,6 +94,7 @@ export function useSharedFeedback(
       const created = await createFeedback(share().experienceId, draft.value)
       items.value = [...(items.value ?? []), created]
       draft.value = ''
+      composing.value = false
       onCountChanged(share().experienceId, items.value.length)
     } catch (e) {
       const err = toApiError(e)
@@ -91,6 +104,11 @@ export function useSharedFeedback(
     } finally {
       saving.value = false
     }
+  }
+
+  // 내 피드백을 고친 뒤(12/21 QA) 목록의 그 줄을 서버 응답으로 바꾼다
+  function replaceItem(updated: Feedback) {
+    items.value = (items.value ?? []).map((item) => (item.id === updated.id ? updated : item))
   }
 
   // --- 피드백 삭제 (쓴 사람만) ---
@@ -143,7 +161,11 @@ export function useSharedFeedback(
     draft,
     draftError,
     saving,
+    composing,
+    openComposer,
+    closeComposer,
     onSubmit,
+    replaceItem,
     removeOpen,
     removing,
     removeError,

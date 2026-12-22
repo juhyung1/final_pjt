@@ -28,7 +28,7 @@ const one = (value: unknown): string => (typeof value === 'string' ? value : '')
  * S-19 공고 검색의 상태. 공개 화면이라 비회원도 쓴다. 추천순과 "내 공백 역량"만 회원 전용이라
  * 비회원에게는 비활성으로 두고 API 를 부르지 않는다(부르면 401 로 로그인 화면에 튕긴다).
  * 검색 조건과 쪽은 모두 주소 쿼리에 둔다(?tab=&keyword=&jobRoleId=&skillId=&skillName=&requirementType=
- * &competencyId=&competencyName=&career=&gapOnly=&includeExpired=&sort=&page=). 그래서 새로고침·뒤로 가기·링크 공유에도 같은 결과가 나온다.
+ * &competencyId=&competencyName=&career=&gapOnly=&includeExpired=&alwaysOpen=&sort=&page=). 그래서 새로고침·뒤로 가기·링크 공유에도 같은 결과가 나온다.
  */
 export function usePostingList() {
   const route = useRoute()
@@ -72,6 +72,7 @@ export function usePostingList() {
       career: career === 'NEWCOMER' ? 'NEWCOMER' : career === 'EXPERIENCED' ? 'EXPERIENCED' : '',
       gapOnly: auth.isLoggedIn && one(q.gapOnly) === 'true',
       includeExpired: one(q.includeExpired) === 'true',
+      alwaysOpen: one(q.alwaysOpen) === 'true',
       sort,
     }
   })
@@ -86,7 +87,8 @@ export function usePostingList() {
       f.competencyId ||
       f.career ||
       f.gapOnly ||
-      f.includeExpired,
+      f.includeExpired ||
+      f.alwaysOpen,
     )
   })
 

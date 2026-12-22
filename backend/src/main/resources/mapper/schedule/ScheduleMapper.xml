@@ -23,6 +23,19 @@
     SELECT COUNT(*) FROM user_schedule WHERE user_id = #{userId}
   </select>
 
+  <select id="countDeadlines" flushCache="true" resultType="long">
+    SELECT COUNT(*) FROM user_schedule WHERE user_id = #{userId} AND posting_id = #{postingId} AND type = 'DEADLINE'
+  </select>
+
+  <insert id="insertScrapDeadline">
+    INSERT INTO user_schedule (user_id, posting_id, type, title, schedule_date, source, created_at, updated_at)
+    VALUES (#{userId}, #{postingId}, 'DEADLINE', #{title}, #{scheduleDate}, 'SCRAP', #{now}, #{now})
+  </insert>
+
+  <delete id="deleteScrapDeadline">
+    DELETE FROM user_schedule WHERE user_id = #{userId} AND posting_id = #{postingId} AND type = 'DEADLINE' AND source = 'SCRAP'
+  </delete>
+
   <!-- 시각은 앱(서울 시각)이 넣어 DB 시간대와 섞이지 않는다. 일정 날짜·시각은 시간대가 없는 그대로의 날짜·시각이다. -->
   <insert id="insertSchedule" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
     INSERT INTO user_schedule (user_id, posting_id, type, title, schedule_date, schedule_time, memo, created_at, updated_at)
@@ -32,7 +45,7 @@
   <update id="updateSchedule">
     UPDATE user_schedule
     SET posting_id = #{postingId}, type = #{type}, title = #{title}, schedule_date = #{scheduleDate},
-        schedule_time = #{scheduleTime}, memo = #{memo}, updated_at = #{now}
+        schedule_time = #{scheduleTime}, memo = #{memo}, source = NULL, updated_at = #{now}
     WHERE id = #{id} AND user_id = #{userId}
   </update>
 

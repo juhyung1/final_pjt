@@ -97,6 +97,8 @@ public interface TeamMapper {
 
 	void unadoptFeedback(long id);
 
+	void updateFeedback(@Param("id") long id, @Param("body") String body);
+
 	void deleteFeedback(long id);
 
 }

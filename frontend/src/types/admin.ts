@@ -128,3 +128,17 @@ export interface AdminDashboard {
   aiToday: AdminDashboardAiToday
   dailyCalls: AdminDashboardDay[]
 }
+
+/** 서버 AssistantSettingService.Status. enabled 는 운영자 스위치, keyConfigured 는 AI 키 설정 여부, active 는 지금 회원에게 열려 있는지다. */
+export interface AssistantSwitch {
+  enabled: boolean
+  keyConfigured: boolean
+  active: boolean
+}
+
+/** POST /admin/postings/summaries/generate 응답. requested 는 이번에 고른 공고 수, generated 는 만든 수, failed 는 건너뛴 수. */
+export interface AdminSummaryResult {
+  requested: number
+  generated: number
+  failed: number
+}

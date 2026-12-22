@@ -297,6 +297,44 @@
     transform: rotate(-8deg);
   }
 }
+/* 새 알림: 종이 좌우로 몇 번 흔들린다(bell-nudge 보다 크고 길다). */
+@keyframes bell-shake {
+  15% {
+    transform: rotate(14deg);
+  }
+  30% {
+    transform: rotate(-12deg);
+  }
+  45% {
+    transform: rotate(9deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+/* 새 알림: 배지 뒤로 같은 색 원이 한 번 커지며 옅어진다. */
+@keyframes badge-pulse {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+@keyframes scroll-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
 @keyframes draw {
   from {
     stroke-dashoffset: 1;
@@ -354,6 +392,16 @@
 }
 @utility animate-shake {
   animation: shake var(--transition-duration-slow) var(--ease-out-soft);
+}
+@utility animate-bell-shake {
+  transform-origin: top center;
+  animation: bell-shake 700ms var(--ease-out-soft);
+}
+@utility animate-badge-pulse {
+  animation: badge-pulse 900ms var(--ease-out-soft) forwards;
+}
+@utility animate-scroll-hint {
+  animation: scroll-hint 1.2s ease-in-out infinite;
 }
 @utility animate-bell-nudge {
   transform-origin: top center;
@@ -467,6 +515,27 @@
   }
   .rise-enter-from {
     transform: translateY(8px);
+  }
+  /* 새 알림 토스트: 오른쪽 위에서 옆으로 들어온다(들어올 때 250, 나갈 때는 투명도만). 움직임 줄이기에서는 투명도만 바뀐다. */
+  .slide-in-enter-active {
+    transition:
+      opacity var(--transition-duration-base) var(--ease-out-soft),
+      transform 250ms var(--ease-out-soft);
+  }
+  .slide-in-leave-active {
+    transition: opacity var(--transition-duration-fast) var(--ease-out-soft);
+  }
+  .slide-in-enter-from,
+  .slide-in-leave-to {
+    opacity: 0;
+  }
+  .slide-in-enter-from {
+    transform: translateX(24px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slide-in-enter-from {
+      transform: none;
+    }
   }
   /* 모달 패널은 바깥 배경이 사라질 때 같이 scale 만 줄었다 커진다(중첩 전환은 하위 선택자로) */
   .modal-enter-active [role='dialog'],

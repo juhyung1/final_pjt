@@ -10,6 +10,7 @@ import AdminPostingFilters from '@/features/admin/components/AdminPostingFilters
 import AdminPostingFormModal from '@/features/admin/components/AdminPostingFormModal.vue'
 import AdminPostingHead from '@/features/admin/components/AdminPostingHead.vue'
 import AdminPostingRow from '@/features/admin/components/AdminPostingRow.vue'
+import AdminSummaryCard from '@/features/admin/components/AdminSummaryCard.vue'
 import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import { useAdminPostings } from '@/features/admin/composables/useAdminPostings'
 
@@ -20,16 +21,12 @@ const { form, ai, error, keywordInput } = p
 
 <template>
   <section class="flex flex-col gap-6">
-    <BasePageHeader
-      eyebrow="운영자"
-      title="공고 관리"
-      description="공고를 등록·수정·삭제하고 AI 추출을 실행해요."
-    >
+    <BasePageHeader title="공고 관리" description="공고를 등록·수정·삭제하고 AI 추출을 실행해요.">
       <BaseButton
         variant="secondary"
         :loading="p.loading.value"
         loading-text="불러오는 중…"
-        @click="p.load"
+        @click="() => p.load()"
       >
         새로고침
       </BaseButton>
@@ -37,6 +34,8 @@ const { form, ai, error, keywordInput } = p
     </BasePageHeader>
 
     <AdminTabs />
+
+    <AdminSummaryCard />
 
     <AdminPostingFilters
       v-model:keyword="keywordInput"
@@ -52,7 +51,7 @@ const { form, ai, error, keywordInput } = p
 
     <BaseSpinner v-if="p.loading.value" />
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
-      <BaseButton variant="secondary" @click="p.load">다시 시도</BaseButton>
+      <BaseButton variant="secondary" @click="() => p.load()">다시 시도</BaseButton>
     </LoadError>
     <BaseEmpty
       v-else-if="!p.items.value.length && p.isFiltered.value"

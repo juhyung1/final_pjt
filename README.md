@@ -221,6 +221,7 @@ flowchart LR
 | AI 하루 한도·평가용 공고 추출 허용·시작 때 남은 작업 정리 (선택, 기본 20회·`false`·`true`) | `AI_DAILY_LIMIT`, `AI_ALLOW_EVAL_EXTRACT`, `AI_RECOVER_ON_STARTUP` |
 | 업로드 파일 폴더 (선택, 기본 `uploads`) | `UPLOAD_DIR` |
 | GitHub 계정 연결 OAuth (셋 중 하나라도 비면 연결 버튼이 꺼진다) | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` |
+| 구글 로그인 OAuth (셋 중 하나라도 비면 "준비 중" 안내, 리디렉션 URI 는 `…/api/auth/google/callback`) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` |
 
 - 키 값은 키 담당(임주형)에게 Mattermost 개인 메시지로 받는다. 채널·문서·커밋에는 붙이지 않는다.
 - 키가 비어 있어도 서버는 뜬다. 비어 있는 키 이름이 시작 로그에 WARN으로 나온다.
@@ -251,7 +252,7 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 2. 개발 서버를 실행한다: `npm run dev`. `/api` 요청은 `http://localhost:8080` 으로 넘긴다(`VITE_API_PROXY` 로 바꿀 수 있다).
 3. 접속 주소: `http://localhost:5173`
 4. 백엔드 없이 화면만 볼 때는 mock 모드로 띄운다. Git Bash·macOS: `VITE_USE_MOCK=true npm run dev`. PowerShell: `$env:VITE_USE_MOCK="true"; npm run dev`. 명령 프롬프트: `set VITE_USE_MOCK=true && npm run dev`. 매번 쓰기 싫으면 `frontend/.env.local`에 `VITE_USE_MOCK=true` 한 줄을 넣는다(커밋하지 않는다). 로그인 아이디·비밀번호는 비어 있지 않으면 되고, 아이디 `admin`은 운영자 권한이다. mock 데이터는 모두 가짜다.
-5. 제출 전 검사(CI 와 같음): `npx oxlint .`, `npx eslint .`, `npm run build`. 화면 규칙 테스트는 `frontend` 폴더에서 `node --test tests/*.test.mjs`로 돌린다(`package.json`에는 `test` 스크립트가 없어 CI는 건너뛴다). 백엔드는 `backend` 폴더에서 `./gradlew test` (CI는 `clean build`)
+5. 제출 전 검사(CI 와 같음): `npx oxlint .`, `npx eslint .`, `npm run build`. 화면 규칙 테스트는 `frontend` 폴더에서 `npm test`, 브라우저 화면 테스트는 `npm run test:e2e`(Playwright)로 돌린다. 백엔드는 `backend` 폴더에서 `./gradlew test` (CI는 `clean build`)
 
 ### 5.6 시연 계정
 

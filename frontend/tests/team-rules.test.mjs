@@ -90,6 +90,7 @@ test('서버가 내는 팀 오류 코드마다 화면 문구가 있다', () => {
     'OWN_EXPERIENCE',
     'NOT_AUTHOR',
     'NOT_OWNER',
+    'FEEDBACK_ADOPTED',
   ]
   for (const code of codes) assert.ok(TEAM_ERROR_MESSAGES[code], `${code} 문구가 없다`)
   assert.match(teamErrorMessage({ code: 'TEAM_FULL', message: 'server' }), /정원/)
@@ -123,16 +124,24 @@ test('내 작업에는 피드백을 쓰지 못하고 남의 작업에는 쓴다'
   assert.equal(canWriteFeedback(undefined), false)
 })
 
-test('지우기는 쓴 사람만, 채택은 기록 주인만 보인다', () => {
+test('고치기·지우기는 쓴 사람만, 채택된 피드백은 고치지 못하고, 채택은 기록 주인만 보인다', () => {
   assert.deepEqual(feedbackActions({ mine: true }, { isOwner: false }), {
+    canEdit: true,
+    canDelete: true,
+    canAdopt: false,
+  })
+  assert.deepEqual(feedbackActions({ mine: true, adopted: true }, { isOwner: false }), {
+    canEdit: false,
     canDelete: true,
     canAdopt: false,
   })
   assert.deepEqual(feedbackActions({ mine: false }, { isOwner: true }), {
+    canEdit: false,
     canDelete: false,
     canAdopt: true,
   })
   assert.deepEqual(feedbackActions({ mine: false }, { isOwner: false }), {
+    canEdit: false,
     canDelete: false,
     canAdopt: false,
   })

@@ -26,13 +26,13 @@ class AuthFlowTest {
 	void registration_login_session_and_logout() throws Exception {
 		Cookie csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
 		String registration = """
-				{"loginId":"auth-flow","password":"password123","name":"홍길동","nickname":"길동"}
+				{"loginId":"auth-flow","password":"Password123!","name":"홍길동","nickname":"길동","agreeTerms":true,"agreePrivacy":true}
 				""";
 		mvc.perform(post("/api/users").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content(registration))
 				.andExpect(status().isCreated()).andExpect(jsonPath("$.role").value("USER"));
 		String hash = jdbc.queryForObject("SELECT password_hash FROM users WHERE login_id = ?", String.class, "auth-flow");
-		assertNotEquals("password123", hash);
+		assertNotEquals("Password123!", hash);
 		mvc.perform(post("/api/users").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content(registration)).andExpect(status().isConflict());
 		mvc.perform(post("/api/auth/login").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
@@ -43,7 +43,7 @@ class AuthFlowTest {
 		String oldId = before.getId();
 		var result = mvc.perform(post("/api/auth/login").session(before).cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
 				.with(request -> { request.setRequestedSessionId(oldId); request.setRequestedSessionIdValid(true); return request; })
-				.contentType(MediaType.APPLICATION_JSON).content("{\"loginId\":\"auth-flow\",\"password\":\"password123\"}"))
+				.contentType(MediaType.APPLICATION_JSON).content("{\"loginId\":\"auth-flow\",\"password\":\"Password123!\"}"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.loginId").value("auth-flow")).andReturn();
 		MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
 		assertNotEquals(oldId, session.getId());
@@ -85,9 +85,9 @@ class AuthFlowTest {
 	void withdrawal_removes_private_data_preserves_posts_and_revokes_other_sessions() throws Exception {
 		Cookie token = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
 		mvc.perform(post("/api/users").cookie(token).header("X-XSRF-TOKEN", token.getValue()).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"loginId\":\"withdraw-test\",\"password\":\"password123\",\"name\":\"이름\",\"nickname\":\"별명\"}"))
+				.content("{\"loginId\":\"withdraw-test\",\"password\":\"Password123!\",\"name\":\"이름\",\"nickname\":\"별명\",\"agreeTerms\":true,\"agreePrivacy\":true}"))
 				.andExpect(status().isCreated());
-		String credentials = "{\"loginId\":\"withdraw-test\",\"password\":\"password123\"}";
+		String credentials = "{\"loginId\":\"withdraw-test\",\"password\":\"Password123!\"}";
 		var login1 = mvc.perform(post("/api/auth/login").cookie(token).header("X-XSRF-TOKEN", token.getValue()).contentType(MediaType.APPLICATION_JSON).content(credentials)).andReturn();
 		MockHttpSession first = (MockHttpSession) login1.getRequest().getSession(false);
 		Cookie token2 = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
@@ -115,7 +115,7 @@ class AuthFlowTest {
 		mvc.perform(delete("/api/users/me").session(first).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue()).contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"wrong\"}"))
 				.andExpect(status().isBadRequest());
 		assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM experience WHERE user_id=?", Integer.class, id));
-		mvc.perform(delete("/api/users/me").session(first).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue()).contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"password123\"}"))
+		mvc.perform(delete("/api/users/me").session(first).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue()).contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"Password123!\"}"))
 				.andExpect(status().isNoContent());
 		assertTrue(first.isInvalid());
 		mvc.perform(get("/api/users/me").session(second)).andExpect(status().isUnauthorized());

@@ -10,8 +10,14 @@ type ScrapResult = 'saved' | 'duplicate' | null
 /**
  * S-20 "관심 공고 저장" 모달의 상태. 스크랩만 회원 전용이라 비회원이 누르면 로그인 화면으로 보낸다(로그인하면 이 공고로 돌아온다).
  * 저장이 끝나면 화면 위에 한 줄(saved · duplicate)로 알린다. 다른 공고로 바뀌면 열린 창과 결과를 지운다.
+ * 저장한 공고의 관심 공고 id(scrapId)도 들고 있어서 상세에서 바로 취소할 수 있다(useScrapCancel).
+ * reload 는 이미 저장했다는 409 를 받았을 때 서버가 아는 scrapId 를 다시 받아 오는 데 쓴다.
  */
-export function useScrapForm(posting: Ref<Posting | null>, postingRouteId: Ref<string>) {
+export function useScrapForm(
+  posting: Ref<Posting | null>,
+  postingRouteId: Ref<string>,
+  reload: () => Promise<void> = async () => {},
+) {
   const route = useRoute()
   const router = useRouter()
   const auth = useAuthStore()
@@ -23,13 +29,33 @@ export function useScrapForm(posting: Ref<Posting | null>, postingRouteId: Ref<s
   const requestId = ref<string | null>(null)
   const isSaving = ref(false)
   const result = ref<ScrapResult>(null)
-  // 이미 저장한 공고(서버 scrapped), 방금 저장했거나 이미 있다고(409) 들은 공고는 "관심 공고 ✓"로 보인다.
-  const isSaved = computed(() => posting.value?.scrapped === true || result.value !== null)
+  // 방금 저장하면서 마감일을 내 일정에 새로 넣었는지(토스트에 안내한다)
+  const scheduleAdded = ref(false)
+  // 이 화면에서 저장·취소해 서버 응답보다 새로운 값: 숫자는 방금 저장한 scrapId, null 은 방금 취소함, undefined 는 서버가 준 값을 따른다.
+  const localScrapId = ref<number | null | undefined>(undefined)
+  const scrapId = computed<number | null>(() =>
+    localScrapId.value !== undefined ? localScrapId.value : (posting.value?.scrapId ?? null),
+  )
+  // 이미 저장한 공고(서버 scrapped), 방금 저장했거나 이미 있다고(409) 들은 공고는 "관심 공고 저장됨"으로 보인다. 방금 취소했으면 아니다.
+  const isSaved = computed(() =>
+    localScrapId.value !== undefined
+      ? localScrapId.value !== null || result.value === 'duplicate'
+      : posting.value?.scrapped === true || result.value !== null,
+  )
 
   watch(postingRouteId, () => {
     isOpen.value = false
     result.value = null
+    scheduleAdded.value = false
+    localScrapId.value = undefined
   })
+
+  /** 관심 공고를 취소했다(id 가 아직 이 공고의 것일 때만). 저장 전 상태로 돌아가 다시 저장할 수 있다. */
+  function markCancelled(id: number) {
+    if (scrapId.value !== id) return
+    localScrapId.value = null
+    result.value = null
+  }
 
   function ask() {
     if (!auth.isLoggedIn) {
@@ -60,15 +86,23 @@ export function useScrapForm(posting: Ref<Posting | null>, postingRouteId: Ref<s
 
     isSaving.value = true
     try {
-      await createScrap({ ...payload, note: payload.note || null })
+      const created = await createScrap({ ...payload, note: payload.note || null })
       isOpen.value = false
-      if (posting.value?.id === target.id) result.value = 'saved'
+      if (posting.value?.id === target.id) {
+        scheduleAdded.value = created.scheduleAdded
+        result.value = 'saved'
+        localScrapId.value = created.id
+      }
     } catch (e) {
       const err = toApiError(e)
       if (err.status === 409) {
-        // 이미 저장한 공고다. 모달은 닫고 위쪽에 알린다.
+        // 이미 저장한 공고다. 모달은 닫고 위쪽에 알린다. 취소할 수 있게 서버의 scrapId 를 다시 받는다.
         isOpen.value = false
-        if (posting.value?.id === target.id) result.value = 'duplicate'
+        if (posting.value?.id === target.id) {
+          result.value = 'duplicate'
+          localScrapId.value = undefined
+          void reload()
+        }
       } else if (err.status === 403) {
         router.push('/')
       } else {
@@ -85,5 +119,20 @@ export function useScrapForm(posting: Ref<Posting | null>, postingRouteId: Ref<s
     }
   }
 
-  return { auth, isOpen, form, fieldErrors, error, requestId, isSaving, result, isSaved, ask, save }
+  return {
+    auth,
+    isOpen,
+    form,
+    fieldErrors,
+    error,
+    requestId,
+    isSaving,
+    result,
+    scheduleAdded,
+    isSaved,
+    scrapId,
+    ask,
+    save,
+    markCancelled,
+  }
 }

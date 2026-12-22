@@ -65,7 +65,7 @@ erDiagram
   notification {
     bigint id PK
     bigint user_id FK "받는 사람"
-    varchar type "TEAM_FEEDBACK·FEEDBACK_ADOPTED·TEAM_JOINED·POST_COMMENT·FOLLOWED·AI_JOB_SUCCEEDED·AI_JOB_FAILED·DEADLINE_D1"
+    varchar type "TEAM_FEEDBACK·FEEDBACK_ADOPTED·TEAM_JOINED·POST_COMMENT·COMMENT_REPLIED·FOLLOWED·AI_JOB_SUCCEEDED·AI_JOB_FAILED·DEADLINE_D1·MENTOR_ASSIGNED"
     varchar target_type "EXPERIENCE·POST·AI_JOB·POSTING·USER·TEAM·SCHEDULE"
     bigint target_id
     bigint actor_id FK "행위자, 없으면 NULL"
@@ -397,6 +397,8 @@ erDiagram
   experiment ||--o{ post : "회고에서 공유"
   post ||--o{ comment : "댓글"
   users ||--o{ comment : "작성"
+  comment ||--o{ comment : "답글"
+  comment ||--o{ comment_report : "신고"
   users ||--o{ challenge : "운영자 등록"
   job_role ||--o{ challenge : "목표 직무"
   challenge ||--o{ participation : "참여"
@@ -438,7 +440,18 @@ erDiagram
     bigint id PK
     bigint post_id FK
     bigint author_id FK
+    bigint parent_id FK "NULL 허용, 답글이면 원댓글(1단계, 12/21)"
     text body
+    datetime deleted_at "NULL 허용, 답글이 남은 원댓글을 지운 시각(자리만 남김)"
+    datetime created_at
+  }
+  comment_report {
+    bigint id PK
+    bigint comment_id "FK 없음: 댓글이 지워져도 기록을 남긴다"
+    bigint reporter_id FK
+    bigint target_author_id "NULL 허용, 신고당한 글쓴이 번호(FK 없음). 댓글이 지워져도 남는다"
+    varchar reason
+    varchar memo
     datetime created_at
   }
   challenge {
@@ -494,6 +507,7 @@ erDiagram
     int experience_revision "쓸 때의 경험 revision"
     datetime created_at
     datetime adopted_at "NULL 허용"
+    datetime updated_at "NULL 허용, 작성자가 고친 시각 (12/21)"
   }
   share_link {
     bigint id PK
@@ -644,10 +658,12 @@ erDiagram
 | 값 목록 CHECK | 서버 검증 유지, WD-02에서 재검토 (12/03 W0-08b, 유예린 결정) |
 | JL11 team·team_member·team_share·peer_feedback 4개 추가 (WD-01) | 팀 초대·작업 피드백. 설계는 [JL11 설계 4.1](ares-0410/decisions/2026-12-04-JL11-팀-초대-피드백-설계.md). team_invite는 team.invite_code로 합치고, team_share를 새로 두고, peer_feedback.team_id에 FK를 단다. team_member.user_id는 유일(1인 1팀). 운영 DB는 `backend/migrations/2026-12-04-jl11-team-tables.sql` (12/04) |
 | JL15 share_link, JL16 oauth_account·evidence_link 3개 추가 (WD-01) | 멘토 읽기 전용 공유와 GitHub 연결. 설계는 [JL15·JL16 설계 2.5·3.7](ares-0410/decisions/2026-12-04-JL15-JL16-설계.md). share_link는 token_hash(SHA-256)만 저장하고, oauth_account에는 토큰 칸이 없다. 운영 DB는 `backend/migrations/2026-12-05-jl15-jl16-tables.sql`. 12/05 |
+| 멘토 신청 mentor_application 추가 (WT-07) | 회원이 분야·경력·소개로 멘토를 신청하고 운영자가 승인·반려한다. 상태 `PENDING`·`APPROVED`·`REJECTED`(서버 검사, CHECK 없음), `reviewed_by`·`reviewed_at`·`reject_reason`. 운영 DB는 `backend/migrations/2026-12-21-mentor-application.sql`. 변경 기록은 [실시간 알림과 멘토 신청](inji0212/changes/2026-12-21-실시간-알림과-멘토-신청.md) (12/21) |
 | 알림 notification 추가 (WD-01) | 피드백·팀 합류·댓글·팔로우·AI 작업 완료 알림. 이벤트 리스너가 커밋 뒤에 만든다. dedupe_key는 마감 D-1 스케줄러 중복 방지용. 운영 DB는 `backend/migrations/2026-12-06-notification.sql`. 변경 기록은 [알림 기반](inji0212/changes/2026-12-04-WD-01-알림-기반.md) (12/04) |
 | skill_tag_suggestion 추가, ai_job.experience_id 추가 (WD-01) | 경험→역량 추천(B1)을 저장하고 수락·거절을 기록한다. experience_id는 FK 없이 SKILL_TAG 작업의 대상 경험을 가리킨다. 변경 기록은 [역량 추천](inji0212/changes/2026-12-07-WD-01-역량-추천.md), 운영 DB는 `backend/migrations/2026-12-07-skill-tag-suggestion.sql` (12/07) |
 | ai_job.experiment_id 추가 (WD-01) | 알림에서 AI 화면(RETRO)으로 이동하려고 RETRO 작업의 대상 실험을 담는다. experience_id처럼 FK는 없다. 12/07 이전 RETRO 행은 NULL. 운영 DB는 `backend/migrations/2026-12-07-ai-job-experiment-id.sql` (12/07) |
 | JL19 application, JL20 user_schedule 2개 추가 (WD-03) | 지원 상태 관리와 내 일정. ⑧에 그렸고 12/05에 만들었다. status·type은 DB CHECK 없이 서버가 검사한다. 공고 FK는 ON DELETE 없음. 탈퇴 삭제는 12/05에 구현(`WithdrawalService`), 마감 D-1 알림은 이인지 담당. 운영 DB는 `backend/migrations/2026-12-05-application-user-schedule.sql`. 12/04 이인지 제안·유예린 결정 |
+| peer_feedback.updated_at 추가 (12/21 QA, WT-07) | 피드백 수정. 작성자가 글을 고친 시각이고 고친 적 없으면 NULL이다. 화면은 값이 있으면 "(수정됨)"을 붙인다. 운영 DB는 `backend/migrations/2026-12-21-peer-feedback-updated-at.sql`. 변경 기록은 [피드백 수정](juhyung1/changes/2026-12-21-피드백-수정.md) |
 
 ## 여유 시 테이블 (지금은 만들지 않음)
 
