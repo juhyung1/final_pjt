@@ -111,12 +111,15 @@ function openCard() {
               {{ toast.link.label }}
             </RouterLink>
           </div>
-          <BaseCloseButton
-            :label="toast.closeLabel ?? '알림 닫기'"
-            class="self-start focus-visible:outline-primary-300!"
-            is-on-dark
-            @click.stop="closeToast"
-          />
+          <!-- 글이 두 줄 이상이어도 × 는 오른쪽 위에 둔다(닫기 버튼의 뿌리는 말풍선이라 바깥에서 맞춘다). -->
+          <div class="flex self-start">
+            <BaseCloseButton
+              :label="toast.closeLabel ?? '알림 닫기'"
+              class="focus-visible:outline-primary-300!"
+              is-on-dark
+              @click.stop="closeToast"
+            />
+          </div>
         </div>
       </Transition>
     </div>

@@ -140,3 +140,35 @@ test('관심 공고 저장 토스트도 같은 모양이고 문구와 링크가 
   await toast(page, saved).getByRole('link', { name: '일정 보기' }).click()
   await expect(page).toHaveURL(/\/schedules/)
 })
+
+test('글 스크랩 안내도 같은 토스트이고, 글을 떠나면 닫힌다', async ({ page }) => {
+  await loginAs(page, '/community')
+  // 글 제목 링크만 줄 안에서 넘침표로 잘린다(글쓰기·내 활동 링크와 구분)
+  await page.locator('main a.truncate[href^="/community/"]').first().click()
+  await page.getByRole('button', { name: /^스크랩 \d+개$/ }).click()
+  const text = '글을 스크랩했어요'
+  await expectSameLook(page, text)
+  await expectBottomCentre(page, text)
+  await expect(toast(page, text).getByRole('button', { name: '실행 취소' })).toBeVisible()
+  await expect(toast(page, text).getByRole('link', { name: '스크랩한 글 보기 →' })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/community$/)
+  await expect(toast(page, text)).toHaveCount(0)
+})
+
+test('목록에서 저장하고 상세로 옮긴 뒤 실행 취소를 눌러도 상세의 하트가 비워진다', async ({
+  page,
+}) => {
+  await login(page)
+  await openScreen(page, '/postings')
+  const card = page.locator('main').getByRole('article').first()
+  await card.getByRole('button', { name: '관심 공고 저장' }).click()
+  await expect(toast(page, '관심 공고에 저장했어요')).toBeVisible()
+  await card.getByRole('link').click()
+  await expect(page).toHaveURL(/\/postings\/\d+$/)
+  const heart = page.locator('main').getByRole('button', { name: '관심 공고 저장' })
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: '실행 취소' }).click()
+  await expect(toast(page, '관심 공고에서 뺐어요')).toBeVisible()
+  await expect(heart).toHaveAttribute('aria-pressed', 'false')
+})
