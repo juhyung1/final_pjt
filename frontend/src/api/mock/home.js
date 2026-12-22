@@ -80,7 +80,14 @@ export function handleHomeRequest({ method, url, loggedIn, userId }) {
     const needCheckin = [...experiences]
       .sort((a, b) => b.doneDate.localeCompare(a.doneDate) || b.id - a.id)
       .find((e) => !checkins.some((c) => c.experienceId === e.id))
-    if (needCheckin) notices.push({ code: 'NEED_CHECKIN', experienceId: needCheckin.id })
+    if (needCheckin) {
+      notices.push({
+        code: 'NEED_CHECKIN',
+        experienceId: needCheckin.id,
+        experienceTitle: needCheckin.title || needCheckin.task.slice(0, 100),
+        experienceDate: needCheckin.doneDate,
+      })
+    }
   }
 
   // Figma S-05 가 보여 주는 값. 서버에는 아직 없는 필드라 mock 만 준다(홈 응답에 새 맞춤 공고·강점 작업·실험 단계 추가 필요).

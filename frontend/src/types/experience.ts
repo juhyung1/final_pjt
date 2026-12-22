@@ -48,7 +48,7 @@ export interface Checkin {
   retryIntent: CheckinScore | null
   immersion: CheckinScore | null
   difficulty: string | null
-  /** 체크아웃 날짜. 1분 체크아웃에는 날짜 칸이 없어 연결된 경험 기록의 날짜가 그대로 들어간다(옛 경험이면 옛 날짜). */
+  /** 체크아웃 날짜. 날짜 칸이 없어, 새 기록과 함께 남기면 경험 시작일이 들어가고 상세에서 나중에 더하면 남긴 날(한국 날짜)이 들어간다. */
   doneDate: string
   /** 체크아웃을 남긴 날(작성일, 한국 날짜 'YYYY-MM-DD'). 홈 주간 막대·챌린지 인증이 쓴다. 옛 응답에는 없을 수 있다. */
   createdDate?: string

@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
@@ -11,8 +10,12 @@ import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import CompetencyTagEditor from '@/features/experience/components/CompetencyTagEditor.vue'
 import GithubConnectHint from '@/features/experience/components/GithubConnectHint.vue'
+import ExperienceCheckoutSection from '@/features/experience/components/ExperienceCheckoutSection.vue'
+import ExperienceFormError from '@/features/experience/components/ExperienceFormError.vue'
 import ExperienceFormFields from '@/features/experience/components/ExperienceFormFields.vue'
+import ExperienceLeaveConfirm from '@/features/experience/components/ExperienceLeaveConfirm.vue'
 import ExperienceLevelGuide from '@/features/experience/components/ExperienceLevelGuide.vue'
+import ExperiencePrefillNotice from '@/features/experience/components/ExperiencePrefillNotice.vue'
 import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import { useExperienceForm } from '@/features/experience/composables/useExperienceForm'
 
@@ -22,9 +25,12 @@ const formRef = ref<HTMLFormElement | null>(null)
 const tagEditor = ref<InstanceType<typeof CompetencyTagEditor> | null>(null)
 
 // 오류가 생기면 첫 오류 칸으로(스크롤 + 초점), 태그 영역 오류면 역량 검색칸으로 포커스를 옮긴다.
+// 태그 영역은 그 아래 체크아웃 칸보다 위라서, 위쪽 칸에 오류가 없으면 체크아웃보다 먼저 고른다.
 async function onInvalid() {
-  const isFocused = await focusFirstInvalid(formRef.value)
-  if (!isFocused && state.fieldErrors.value.competencies) tagEditor.value?.focusSearch()
+  const errors = Object.entries(state.fieldErrors.value).filter(([, message]) => message)
+  if (errors.length && errors.every(([field]) => field === 'competencies'))
+    tagEditor.value?.focusSearch()
+  else await focusFirstInvalid(formRef.value)
 }
 
 const state = useExperienceForm(onInvalid)
@@ -42,13 +48,10 @@ const {
   prefillNotice,
   experimentJobId,
 } = state
-
-const PREFILL_NOTICES = {
-  filled:
-    '실험 내용으로 한 일과 날짜를 채웠어요. 내용을 확인하고 고친 뒤 역량 태그를 골라 저장해 주세요.',
-  failed: '실험 내용을 불러오지 못해서 빈 양식으로 열었어요. 직접 적어 주세요.',
-  missing: '이 실험을 찾을 수 없어서 빈 양식으로 열었어요. 직접 적어 주세요.',
-} as const
+const checkout = state.checkout
+// 경험이 저장된 뒤(체크아웃만 실패)에는 임시저장이 없으므로 저장 시각과 복원 안내를 보이지 않는다
+const isExperienceSaved = computed(() => checkout.savedId.value !== null)
+const draftSavedAt = computed(() => (isExperienceSaved.value ? null : state.draftSavedAt.value))
 
 // AI 역량 추천: 저장된 기록(수정 화면)은 서버가 읽고, 새 기록은 지금 입력한 종류·제목·한 일을 보낸다.
 const skillDraft = computed(() => ({
@@ -68,15 +71,12 @@ const savedExperienceId = computed(() => {
       description="날짜, 역량 태그와 함께 한 일을 남겨요."
     />
 
-    <DraftNotice v-if="state.draftRestored.value" @discard="state.discardDraft" />
-    <p
-      v-if="prefillNotice"
-      class="m-0 rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft"
-      role="status"
-    >
-      {{ PREFILL_NOTICES[prefillNotice] }}
-    </p>
-    <DraftSavedStatus :saved-at="state.draftSavedAt.value" />
+    <DraftNotice
+      v-if="state.draftRestored.value && !isExperienceSaved"
+      @discard="state.discardDraft"
+    />
+    <ExperiencePrefillNotice v-if="prefillNotice" :notice="prefillNotice" />
+    <DraftSavedStatus :saved-at="draftSavedAt" />
 
     <div v-if="loading" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
 
@@ -100,14 +100,7 @@ const savedExperienceId = computed(() => {
         novalidate
         @submit.prevent="state.onSubmit"
       >
-        <div
-          v-if="formError"
-          class="rounded-row border border-danger-line p-3.5 text-sm text-danger-ink"
-          role="alert"
-        >
-          <p>{{ formError }}</p>
-          <p v-if="formRequestId" class="text-xs">문의 번호 {{ formRequestId }}</p>
-        </div>
+        <ExperienceFormError v-if="formError" :message="formError" :request-id="formRequestId" />
 
         <ExperienceFormFields
           v-model="form"
@@ -126,6 +119,8 @@ const savedExperienceId = computed(() => {
           :error="fieldErrors.competencies"
           @change="state.clearError('competencies')"
         />
+
+        <ExperienceCheckoutSection v-if="!isEdit" :checkout="checkout" />
 
         <p
           v-if="isEdit"
@@ -146,13 +141,9 @@ const savedExperienceId = computed(() => {
       <ExperienceLevelGuide />
     </div>
 
-    <BaseConfirm
+    <ExperienceLeaveConfirm
       v-model="leaveOpen"
-      title="작성 중인 내용이 사라져요"
-      message="나가면 지금까지 쓴 내용이 저장되지 않아요."
-      confirm-label="나가기"
-      cancel-label="계속 쓰기"
-      danger
+      :is-experience-saved="isExperienceSaved"
       @confirm="state.confirmLeave"
     />
   </div>

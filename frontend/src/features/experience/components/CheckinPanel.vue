@@ -51,7 +51,9 @@ defineEmits<{
     </TransitionGroup>
     <div v-else class="flex flex-col gap-1.5 rounded-row border border-line-soft p-3.5 text-xs">
       <p class="font-bold text-ink-muted">아직 체크아웃이 없어요.</p>
-      <p class="text-ink-soft">분석에 몰입도가 반영돼요.</p>
+      <p class="text-ink-soft">
+        관련 직무와 다시 하고 싶은 정도를 남기면 직무 분석 점수에 반영돼요.
+      </p>
     </div>
     <div v-if="fromAnalysis" class="flex justify-end">
       <BaseButton variant="secondary" size="sm" :to="{ name: 'Analysis' }">

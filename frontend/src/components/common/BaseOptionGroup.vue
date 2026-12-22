@@ -12,9 +12,16 @@ interface Props {
   label: string // 스크린 리더용 그룹 이름
   clearable?: boolean
   variant?: 'soft' | 'solid' | 'chip' // soft: 연한 파란 배경, solid: 진한 파란 배경(점수), chip: 작은 알약 선택(분석 기간, 13px)
+  invalid?: boolean // 오류가 있는 묶음. 입력에 aria-invalid 를 붙여 첫 오류 칸 포커스가 찾게 한다
+  describedBy?: string // 오류·도움말 문구의 id
 }
 
-const { clearable = false, variant = 'soft' } = defineProps<Props>()
+const {
+  clearable = false,
+  variant = 'soft',
+  invalid = false,
+  describedBy = '',
+} = defineProps<Props>()
 const model = defineModel<T | null>({ default: null })
 
 function select(value: T) {
@@ -42,6 +49,8 @@ const BOX_CLASSES = {
         :name="name"
         :value="option.value"
         :checked="model === option.value"
+        :aria-invalid="invalid || undefined"
+        :aria-describedby="describedBy || undefined"
         @click="select(option.value)"
       />
       <span

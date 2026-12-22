@@ -3,7 +3,7 @@
 // 응답은 백엔드 HomeDtos.HomeResponse 이고, 필드 이름은 normalizeHome 이 읽는 이름과 같다. 이름을 맞추는 곳은 normalizeHome 에 모아 둔다.
 // 모양:
 //   {
-//     notices: [{ code, message?, experienceId? }],              // 문자열 배열도 받는다
+//     notices: [{ code, message?, experienceId?, experienceTitle?, experienceDate? }],   // 문자열 배열도 받는다
 //     recentExperiences: [{ id, doneDate, type, task }],           // 최대 3건
 //     ongoingExperiments: [{ id, task, status, jobRoleName, budgetMinutes }],
 //     retroExperiments: [{ id, task, status, jobRoleName, budgetMinutes }],
@@ -22,6 +22,7 @@ import type {
   RawHomeNotice,
   RawHomePosting,
 } from '@/types/home'
+import { formatMonthDay } from '../utils/formatDate.ts'
 import { isApplicationStatus } from './applicationRules.ts'
 
 // 안내 문구 코드 → 화면 문구와 이동 위치. 서버가 코드만 주므로 문구는 화면이 정한다.
@@ -38,7 +39,7 @@ export const NOTICE_CODES: Record<string, HomeNoticeCode> = {
     actionLabel: '맞춤 공고 보기',
     to: () => ({ name: 'PostingList' }),
   },
-  // 체크아웃은 S-08(기록 상세)의 모달에서 남긴다. 기록 id 를 주면 그 기록에서 바로 열고, 없으면 기록 목록으로 보낸다.
+  // 이미 저장한 기록의 체크아웃은 S-08(기록 상세)의 모달에서 남긴다. 기록 id 를 주면 그 기록에서 바로 열고, 없으면 기록 목록으로 보낸다.
   NEED_CHECKIN: {
     text: '체크아웃이 없는 경험이 있어요. 이 경험이 어땠는지 남겨 볼까요?',
     actionLabel: '체크아웃 남기기',
@@ -67,6 +68,13 @@ function list<T>(value: T[] | null | undefined): T[] {
   return Array.isArray(value) ? value : []
 }
 
+// 체크아웃 안내가 어느 기록인지 알려 주는 글('12/20 · 제목'). 서버가 값을 주지 않으면 빈 문자열이다.
+function checkinTarget(raw: RawHomeNotice): string {
+  const date = raw.experienceDate ? formatMonthDay(raw.experienceDate) : ''
+  const title = raw.experienceTitle?.trim() ?? ''
+  return [date, title].filter(Boolean).join(' · ')
+}
+
 // 안내 문구 한 건. 알려진 코드는 화면 문구, 모르는 코드는 서버가 준 message 가 있을 때만 보여 주고 없으면 뺀다.
 function normalizeNotice(item: RawHomeNotice | string, index: number): HomeNotice | null {
   const raw: RawHomeNotice = typeof item === 'string' ? { code: item } : (item ?? {})
@@ -84,7 +92,11 @@ function normalizeNotice(item: RawHomeNotice | string, index: number): HomeNotic
     text: matched ? `새 맞춤 공고 ${count}건이 도착했어요` : known ? known.text : message,
     actionLabel: known?.actionLabel ?? '',
     to: known ? known.to({ experienceId }) : null,
-    detail: matched ? list(raw.items).join(', ') : '',
+    detail: matched
+      ? list(raw.items).join(', ')
+      : code === 'NEED_CHECKIN'
+        ? checkinTarget(raw)
+        : '',
   }
 }
 

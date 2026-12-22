@@ -42,13 +42,17 @@ test('직무 목록과 직무 비교는 같은 화면이어도 누른 메뉴 하
   assert.deepEqual(activeOn('/jobs/3'), [])
 })
 
-test('체크아웃 모달 문항 이름은 몰입도·흥미도다', () => {
-  const src = read('../src/features/experience/components/CheckinModal.vue')
-  assert.match(src, /\n\s+몰입도\n/)
-  assert.match(src, /흥미도 <span/)
-  assert.match(src, /label="흥미도 점수"/)
+test('체크아웃 문항 이름은 몰입도·다시 하고 싶은 정도이고 양 끝의 뜻을 적는다', () => {
+  const src = read('../src/features/experience/components/ExperienceCheckinFields.vue')
+  assert.match(src, /label="몰입도"/)
+  assert.match(src, /label="다시 하고 싶은 정도"/)
   assert.doesNotMatch(src, /얼마나 몰입했나요|또 하고 싶은가요/)
-  assert.match(src, /1 전혀 · 5 매우/)
+  assert.match(src, /hint="1 다시 하고 싶지 않다 ~ 5 꼭 다시 하고 싶다"/)
+  assert.match(src, /hint="1 전혀 몰입하지 못했다 ~ 5 매우 몰입했다"/)
+  // 작성 화면과 모달이 같은 칸을 쓴다
+  for (const name of ['CheckinModal', 'ExperienceCheckoutSection']) {
+    assert.match(read(`../src/features/experience/components/${name}.vue`), /<ExperienceCheckinFields/)
+  }
 })
 
 test('4분면 가로축 눈금은 0·50·100 세 개다', () => {

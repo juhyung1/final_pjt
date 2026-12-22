@@ -17,7 +17,7 @@ test('홈 내 직무 분석 카드의 버튼은 경험 기록하기다', () => {
 })
 
 test('몰입 점수 5의 안내 글자는 매우다', () => {
-  assert.match(read('../src/features/experience/components/CheckinModal.vue'), /5 매우/)
+  assert.match(read('../src/features/experience/components/ExperienceCheckinFields.vue'), /5 매우/)
   assert.match(read('../src/components/experiment/RetryIntentInput.vue'), /5 매우/)
 })
 
