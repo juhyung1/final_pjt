@@ -54,7 +54,9 @@ export function useModalFocus(
         // 한 번도 열린 적 없는 모달(처음부터 닫힌 채 마운트)은 다른 모달이 건 스크롤 잠금을 건드리지 않는다.
         wasOpen = false
         document.body.style.overflow = ''
-        if (lastFocused instanceof HTMLElement) lastFocused.focus()
+        // 초점만 돌려주고 스크롤은 두어야 한다. 누른 버튼으로 초점이 옮겨지지 않으면(코드로 누른 경우 등)
+        // 열기 전 초점이 화면 맨 위 제목에 남아 있어, 창을 닫을 때 화면이 맨 위로 튄다.
+        if (lastFocused instanceof HTMLElement) lastFocused.focus({ preventScroll: true })
         lastFocused = null
       }
     },
