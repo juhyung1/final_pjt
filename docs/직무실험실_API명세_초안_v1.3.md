@@ -98,7 +98,7 @@
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
 
-- 구글 로그인(12/21): 흐름·실패·결정 근거는 [구글 로그인 기록](미지정/changes/2026-12-21-구글-로그인.md).
+- 구글 로그인(12/21): 흐름·실패·결정 근거는 [구글 로그인 기록](ares-0410/changes/2026-12-21-WT-07-구글-로그인.md).
 
 회원 API 규칙과 오류 (12/03 W0-08b 대조, `AuthController`·`AccountService`·`UserController`·`WithdrawalService` 기준):
 
@@ -423,7 +423,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - 탈퇴한 회원의 글·댓글은 남긴다. 작성자는 `"탈퇴한 사용자"`로 보내고 프로필 링크는 뺀다.
 - 답글(12/21): 1단계다. `parentId` 에 답글을 주면 서버가 그 원댓글로 바꿔 저장한다. 다른 글의 댓글·없는 댓글 404 `COMMENT_NOT_FOUND`, 삭제된 원댓글 409 `COMMENT_DELETED`. 목록은 원댓글 오래된 순이고 각 원댓글 바로 뒤에 답글이 온다. 응답에 `parentId`(원댓글이면 null)·`deleted` 가 있다.
 - 댓글 삭제(12/21): 답글이 달린 원댓글은 `deleted: true`(본문 `""`, `author` null)로 자리만 남고, 마지막 답글이 지워지면 그 자리도 지운다. 글의 `commentCount` 는 삭제된 자리를 세지 않는다. 댓글 목록의 `totalElements` 는 자리까지 센 행 수다.
-- 댓글 신고(12/21): 글 신고와 같은 사유(SPAM·ABUSE·SEXUAL·PRIVACY·OTHER)·메모 500자. 1인 1회 409 `ALREADY_REPORTED`, 내 댓글 403 `CANNOT_REPORT_OWN_COMMENT`, 삭제된 자리 404. 기록만 하고 숨기지 않는다. 근거: [댓글 답글·신고 기록](미지정/changes/2026-12-21-댓글-답글-신고.md).
+- 댓글 신고(12/21): 글 신고와 같은 사유(SPAM·ABUSE·SEXUAL·PRIVACY·OTHER)·메모 500자. 1인 1회 409 `ALREADY_REPORTED`, 내 댓글 403 `CANNOT_REPORT_OWN_COMMENT`, 삭제된 자리 404. 기록만 하고 숨기지 않는다. 근거: [댓글 답글·신고 기록](ares-0410/changes/2026-12-21-WT-07-댓글-답글-신고.md).
 - 구현 (W3-02, 12/02): 결정 근거는 [게시판·댓글 API 결정](inji0212/decisions/2026-12-02-게시판-댓글-API.md).
   - 권한: GET(목록·상세·댓글 목록)은 공개(비로그인 가능). 작성·수정·삭제는 회원 + CSRF. 수정·삭제는 작성자만이고 남의 글·댓글은 403 `NOT_AUTHOR`(글이 공개라 404로 숨기지 않는다). 없는 글 404 `POST_NOT_FOUND`, 없는 댓글 404 `COMMENT_NOT_FOUND`.
   - `boardType`: `REVIEW`(실험 후기) · `MENTOR_QA`(멘토 Q&A) · `FREE`(자유). 그 밖은 400 `INVALID_BOARD_TYPE`. 글쓰기·답변 자격은 제한하지 않는다(MENTOR_QA 제한 확인 필요).
