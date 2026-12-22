@@ -24,9 +24,21 @@ test('마지막 묶음이 꽉 차면 다음 없음', () => {
   assert.deepEqual(pagerBlock(9, 10, 5), { pages: [5, 6, 7, 8, 9], prev: 0, next: null })
 })
 
-test('쪽이 5 이하면 한 묶음이라 이동 없음', () => {
-  assert.deepEqual(pagerBlock(2, 3, 5), { pages: [0, 1, 2], prev: null, next: null })
-  assert.deepEqual(pagerBlock(0, 5, 5), { pages: [0, 1, 2, 3, 4], prev: null, next: null })
+test('쪽이 5 이하면 한 묶음이라 ‹ › 가 한 쪽씩 옮긴다', () => {
+  assert.deepEqual(pagerBlock(0, 3, 5), { pages: [0, 1, 2], prev: null, next: 1 })
+  assert.deepEqual(pagerBlock(1, 3, 5), { pages: [0, 1, 2], prev: 0, next: 2 })
+  assert.deepEqual(pagerBlock(2, 3, 5), { pages: [0, 1, 2], prev: 1, next: null })
+  assert.deepEqual(pagerBlock(0, 5, 5), { pages: [0, 1, 2, 3, 4], prev: null, next: 1 })
+})
+
+test('‹ › 는 숨기지 않고, 갈 곳이 없을 때만 누르지 못하게 한다', () => {
+  const pager = readFileSync(
+    new URL('../src/components/common/BasePager.vue', import.meta.url),
+    'utf8',
+  )
+  assert.doesNotMatch(pager, /v-if=/)
+  assert.match(pager, /:disabled="prevTarget === null"/)
+  assert.match(pager, /:disabled="nextTarget === null"/)
 })
 
 test('전체 1쪽, 0쪽', () => {

@@ -125,7 +125,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
             </div>
 
             <BasePager
-              v-if="list.totalPages.value > 1"
+              v-if="items.length > 0"
               :page="page"
               :total-pages="list.totalPages.value"
               @change="list.goToPage"

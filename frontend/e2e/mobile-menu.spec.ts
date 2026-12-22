@@ -26,3 +26,21 @@ test('회원: 메뉴를 끝까지 내리면 로그아웃 버튼이 화면 안에
   await loginAs(page, '/postings')
   await expectLastButtonReachable(page, 'button', '로그아웃')
 })
+
+test('회원: 직무 비교를 누르면 메뉴에서 직무 비교만 선택된 것으로 보인다', async ({ page }) => {
+  await loginAs(page, '/jobs')
+  const open = () => page.getByRole('button', { name: '메뉴', exact: true }).click()
+  const menu = page.locator('#gnb')
+  await open()
+  await menu.getByRole('link', { name: '직무 비교' }).click()
+  await expect(page).toHaveURL(/\/jobs\?mode=compare$/)
+  await open()
+  await expect(menu.getByRole('link', { name: '직무 비교' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(menu.getByRole('link', { name: '직무 목록' })).not.toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+})

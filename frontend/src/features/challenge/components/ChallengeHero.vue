@@ -103,7 +103,7 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
             >취소해도 인증 기록은 남아 있다가 다시 참여하면 되살아나요.</template
           >
           <template v-else-if="challenge.period === 'ENDED'"
-            >지난 챌린지에는 참여할 수 없어요.</template
+            >마감된 챌린지에는 참여할 수 없어요.</template
           >
           <template v-else-if="challenge.period === 'UPCOMING'"
             >시작 전에도 미리 참여할 수 있어요.</template

@@ -19,7 +19,7 @@ export interface NavLinkItem {
   to: string
   title: string
   description?: string
-  /** 지금 화면 표시를 to 대신 이 경로로 판단한다(직무 비교: 목록으로 보내지만 비교 화면에서 강조) */
+  /** to 가 아니어도 지금 화면으로 표시할 경로(직무 비교: 직무를 고르는 목록으로 보내고, 비교 결과 화면에서도 강조) */
   activePath?: string
 }
 
@@ -66,8 +66,9 @@ export const MENUS: NavMenu[] = [
       { to: '/analysis', title: '내 직무 분석' },
       { to: '/cards', title: '직무 카드' },
       { to: '/jobs', title: '직무 목록' },
-      // 비교는 직무 두 개를 골라야 열려서(파라미터 없는 /jobs/compare 는 빈 화면) 고르는 곳인 직무 목록으로 보낸다. 강조는 비교 화면에서 한다.
-      { to: '/jobs', title: '직무 비교', activePath: '/jobs/compare' },
+      // 비교는 직무 두 개를 골라야 열려서(파라미터 없는 /jobs/compare 는 빈 화면) 고르는 곳인 직무 목록으로 보낸다.
+      // 화면은 직무 목록과 같으므로 mode=compare 로 어느 메뉴로 왔는지 구분해 직무 비교를 강조한다.
+      { to: '/jobs?mode=compare', title: '직무 비교', activePath: '/jobs/compare' },
     ],
   },
   {
@@ -128,8 +129,10 @@ export function pathMatches(path: string, prefixes: string[]): boolean {
   return prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 }
 
-const boardOf = (url: string) =>
-  new URLSearchParams(url.split('#')[0].split('?')[1] ?? '').get('board')
+const queryOf = (url: string, name: string) =>
+  new URLSearchParams(url.split('#')[0].split('?')[1] ?? '').get(name)
+const boardOf = (url: string) => queryOf(url, 'board')
+const isCompareMode = (url: string) => queryOf(url, 'mode') === 'compare'
 
 function currentBoard(fullPath: string): string | null {
   const board = boardOf(fullPath)
@@ -138,12 +141,15 @@ function currentBoard(fullPath: string): string | null {
 }
 
 /** 세부 메뉴가 지금 화면인지. 커뮤니티 게시판은 경로와 board 값만 본다(직무·검색어·쪽 번호가 붙어도 같은 게시판).
- * board 가 없거나 모르는 값이면 목록 화면(usePostList)처럼 첫 게시판으로 본다. 나머지는 경로가 정확히 같을 때만 본다. */
+ * board 가 없거나 모르는 값이면 목록 화면(usePostList)처럼 첫 게시판으로 본다. 직무 목록과 직무 비교는 경로가 같아 mode 로 나눈다.
+ * 나머지는 경로가 정확히 같을 때만 본다. */
 export function isChildActive(child: NavLinkItem, path: string, fullPath: string): boolean {
   const current = path.length > 1 ? path.replace(/\/+$/, '') || '/' : path
-  if (child.to.includes('?'))
-    return current === child.to.split('?')[0] && boardOf(child.to) === currentBoard(fullPath)
-  return current === (child.activePath ?? child.to)
+  if (current === child.activePath) return true
+  const base = child.to.split('?')[0]
+  if (current !== base) return false
+  if (base === '/jobs') return isCompareMode(child.to) === isCompareMode(fullPath)
+  return !child.to.includes('?') || boardOf(child.to) === currentBoard(fullPath)
 }
 
 export function isMenuActive(menu: NavMenu, path: string): boolean {
