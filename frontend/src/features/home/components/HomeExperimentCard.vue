@@ -1,45 +1,33 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import ExperimentStatusBadge from '@/components/experiment/ExperimentStatusBadge.vue'
 import type { HomeExperiment } from '@/types/home'
-import HomeRow from './HomeRow.vue'
 
-// 홈 아래쪽 보조 카드(Figma 에 없어 임시 제작): "시작 전 실험"(kind=planned, 실험 상세로 이동)과 "회고할 실험"(kind=retro, 회고 쓰기로 이동).
-// 시작한(진행 중) 실험은 회고를 쓰면 끝나므로 "회고할 실험"에만 보인다. 그래서 앞 카드의 이름은 "시작 전 실험"이다.
+// 홈 "회고할 실험": 위의 "진행 중인 실험" 카드에 보이는 하나를 뺀 나머지 진행 중 실험. 누르면 회고 쓰기로 간다.
 interface Props {
-  kind: 'planned' | 'retro'
   items: HomeExperiment[]
 }
 
-const { kind } = defineProps<Props>()
-const router = useRouter()
-const title = kind === 'planned' ? '시작 전 실험' : '회고할 실험'
-const routeName = kind === 'planned' ? 'ExperimentDetail' : 'ExperimentRetro'
+defineProps<Props>()
 </script>
 
 <template>
-  <BaseCard radius="lg" :title="title">
-    <ul v-if="items.length" class="flex flex-col gap-3">
-      <HomeRow
+  <BaseCard radius="lg" gap="md" title="회고할 실험" class="min-w-0">
+    <ul class="flex flex-col">
+      <li
         v-for="item in items"
         :key="item.id"
-        :to="{ name: routeName, params: { id: String(item.id) } }"
+        class="flex flex-col gap-0.5 border-b border-line-soft py-3 first:pt-0 last:border-b-0 last:pb-0"
       >
-        <template #meta>
-          <ExperimentStatusBadge :status="item.status" />
-          <span v-if="item.jobRoleName">{{ item.jobRoleName }}</span>
-          <span v-if="kind === 'planned' && item.budgetMinutes">· {{ item.budgetMinutes }}분</span>
-        </template>
-        {{ item.task }}
-        <template v-if="kind === 'retro'" #hint>회고 쓰기</template>
-      </HomeRow>
+        <RouterLink
+          class="truncate text-body-md font-semibold text-ink no-underline hover:text-primary-600"
+          :to="{ name: 'ExperimentRetro', params: { id: String(item.id) } }"
+        >
+          {{ item.task }}
+        </RouterLink>
+        <span class="truncate text-xs text-ink-soft">{{
+          [item.jobRoleName, '회고 쓰기'].filter(Boolean).join(' · ')
+        }}</span>
+      </li>
     </ul>
-    <BaseEmpty v-else-if="kind === 'planned'" message="시작 전 실험이 없어요.">
-      <BaseButton @click="router.push({ name: 'ExperimentProposal' })">실험 제안으로</BaseButton>
-    </BaseEmpty>
-    <p v-else class="text-sm text-ink-muted">회고할 실험이 없어요.</p>
   </BaseCard>
 </template>

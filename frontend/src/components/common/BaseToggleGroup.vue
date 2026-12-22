@@ -4,7 +4,7 @@ import { useTabIndicator } from '@/composables/useTabIndicator'
 import { cn } from '@/utils/cn'
 import type { Option } from '@/types/common'
 
-// Figma "보기 전환": 테두리 line 1px·모서리 9 상자 안에 칸이 붙어 있고, 고른 칸은 primary-600 바탕에 흰 글자(14px 굵게).
+// Figma "보기 전환": 테두리 line 1px·모서리 9 상자 안에 칸이 붙어 있고, 고른 칸은 잉크 바탕에 흰 글자(14px 굵게).
 // 칸 하나는 안쪽 여백 20×9(size="sm" 은 12×7, 정렬 토글). 눌림 상태는 aria-pressed 로 알린다.
 interface Props {
   options: Option<T>[]
@@ -34,7 +34,7 @@ const { style: indicatorStyle, isAnimated } = useTabIndicator(root, () => model.
       aria-hidden="true"
       :class="
         cn(
-          'pointer-events-none absolute top-0 left-0 bg-primary-600',
+          'pointer-events-none absolute top-0 left-0 bg-ink',
           selectedDisabled && 'hidden',
           isAnimated && 'transition-indicator',
         )

@@ -71,7 +71,10 @@ test('분석 최소 기록 수가 서버 값과 같다', () => {
 test('체크인 저장 안내는 필요한 기록 수를 말한다', () => {
   assert.match(ANALYSIS_NEEDS_HINT, /경험 2건/)
   assert.match(ANALYSIS_NEEDS_HINT, /체크인 2일/)
-  assert.match(read('../src/features/experience/components/CheckinPanel.vue'), /ANALYSIS_NEEDS_HINT/)
+  assert.match(
+    read('../src/features/experience/components/CheckinPanel.vue'),
+    /ANALYSIS_NEEDS_HINT/,
+  )
 })
 
 // --- 5. 제안 화면으로 가는 링크는 요청 버튼과 이름이 다르다 ---
@@ -80,7 +83,6 @@ test('제안 화면으로 가기만 하는 링크 글자가 요청 버튼 "AI �
     '../src/components/analysis/BriefingCard.vue',
     '../src/views/record/ExperimentCompareView.vue',
     '../src/views/record/ExperimentListView.vue',
-    '../src/features/home/components/HomeExperimentCard.vue',
     '../src/features/home/components/HomeProgressCard.vue',
   ]) {
     const src = read(file)

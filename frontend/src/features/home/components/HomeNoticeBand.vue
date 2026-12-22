@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import BaseIcon from '@/components/common/BaseIcon.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import type { HomeNotice } from '@/types/home'
 
-// 홈 안내 띠(Figma "맞춤 공고 알림 배너"): 연한 coral 바탕, 흰 원 안의 종 아이콘, 굵은 문구 + 보조 설명, 오른쪽 이동 링크.
-// 새 맞춤 공고뿐 아니라 "첫 경험을 기록해 볼까요?", "체크인 남기기" 같은 다른 안내도 같은 모양으로 보인다.
+// 홈 안내 띠(디자인 목업 v2): 연한 파랑 상자 안에 한 줄씩 "안내 · 문구"와 오른쪽 작은 버튼. 주황은 마감·경고에만 쓴다.
+// 다시 분석하기·첫 경험 기록·체크인 남기기·새 맞춤 공고가 모두 같은 모양이다.
 interface Props {
   notices: HomeNotice[]
 }
@@ -12,28 +12,22 @@ defineProps<Props>()
 </script>
 
 <template>
-  <ul class="flex flex-col gap-2" aria-label="안내">
+  <ul
+    class="flex flex-col divide-y divide-primary-100 rounded-md border border-primary-100 bg-primary-50 px-4.5"
+    aria-label="안내"
+  >
     <li
       v-for="notice in notices"
       :key="notice.key"
-      class="flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-dialog bg-coral-50 px-5 py-3.5"
+      class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
     >
-      <span
-        class="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-white text-coral-600"
-      >
-        <BaseIcon name="bell" />
-      </span>
-      <p class="min-w-0 flex-1 basis-60 text-body-md wrap-anywhere text-ink">
-        <strong class="font-bold">{{ notice.text }}</strong>
-        <span v-if="notice.detail" class="ml-2.5 text-sm text-ink-soft">{{ notice.detail }}</span>
+      <p class="min-w-0 flex-1 basis-60 text-sm wrap-anywhere text-ink">
+        <b class="font-bold">안내</b> · {{ notice.text }}
+        <span v-if="notice.detail" class="ml-1.5 text-ink-soft">{{ notice.detail }}</span>
       </p>
-      <RouterLink
-        v-if="notice.to"
-        class="shrink-0 text-sm font-bold text-coral-600"
-        :to="notice.to"
-      >
-        {{ notice.actionLabel }} →
-      </RouterLink>
+      <BaseButton v-if="notice.to" variant="secondary" size="sm" :to="notice.to">
+        {{ notice.actionLabel }}
+      </BaseButton>
     </li>
   </ul>
 </template>
