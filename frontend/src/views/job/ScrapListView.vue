@@ -89,7 +89,7 @@ const { tab, items, page, total, totalPages, loading, busy, error, editOpen, del
       <BaseConfirm
         v-model="deleteOpen"
         title="관심 공고 삭제"
-        message="저장한 공고를 삭제할까요?"
+        :message="`저장한 공고를 삭제할까요?\n저장 이유·메모와 자동으로 넣은 마감 일정이 지워져요. 지원 상태·지원 메모와 직접 만들거나 고친 일정은 남아요.`"
         confirm-label="삭제"
         :loading="busy"
         loading-text="삭제 중…"

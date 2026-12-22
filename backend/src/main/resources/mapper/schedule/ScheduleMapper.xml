@@ -36,6 +36,25 @@
     DELETE FROM user_schedule WHERE user_id = #{userId} AND posting_id = #{postingId} AND type = 'DEADLINE' AND source = 'SCRAP'
   </delete>
 
+  <!-- 아래 셋은 운영자가 공고를 고칠 때 저장한 회원 전체를 한 문장으로 맞춘다. source='SCRAP' 조건 때문에 직접 만들거나 고친 일정은 바뀌지 않는다. -->
+  <delete id="deleteScrapDeadlinesByPosting">
+    DELETE FROM user_schedule WHERE posting_id = #{postingId} AND type = 'DEADLINE' AND source = 'SCRAP'
+  </delete>
+
+  <update id="updateScrapDeadlines">
+    UPDATE user_schedule SET title = #{title}, schedule_date = #{scheduleDate}, updated_at = #{now}
+    WHERE posting_id = #{postingId} AND type = 'DEADLINE' AND source = 'SCRAP'
+  </update>
+
+  <insert id="insertMissingScrapDeadlines">
+    INSERT INTO user_schedule (user_id, posting_id, type, title, schedule_date, source, created_at, updated_at)
+    SELECT s.user_id, s.posting_id, 'DEADLINE', #{title}, #{scheduleDate}, 'SCRAP', #{now}, #{now}
+    FROM scrap s
+    WHERE s.posting_id = #{postingId}
+      AND NOT EXISTS (SELECT 1 FROM user_schedule d WHERE d.user_id = s.user_id AND d.posting_id = s.posting_id AND d.type = 'DEADLINE')
+      AND (SELECT COUNT(*) FROM user_schedule c WHERE c.user_id = s.user_id) &lt; #{max}
+  </insert>
+
   <!-- 시각은 앱(서울 시각)이 넣어 DB 시간대와 섞이지 않는다. 일정 날짜·시각은 시간대가 없는 그대로의 날짜·시각이다. -->
   <insert id="insertSchedule" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
     INSERT INTO user_schedule (user_id, posting_id, type, title, schedule_date, schedule_time, memo, created_at, updated_at)

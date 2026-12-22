@@ -31,7 +31,8 @@ class ScheduleIsolationTest {
             "src/main/resources/mapper/schedule/",
             "src/main/resources/mapper/notification/NotificationMapper.xml", // 마감 D-1 알림이 일정 날짜만 읽는다(알림은 점수·AI 가 아니다)
             "src/main/java/com/ssafy/jobslab/domain/auth/WithdrawalService.java",
-            "src/main/java/com/ssafy/jobslab/domain/posting/ScrapController.java"); // 스크랩이 마감일 일정을 넣고 뺀다(WT-07). 일정 규칙은 ScheduleService 가 맡고 점수·AI 와는 무관하다
+            "src/main/java/com/ssafy/jobslab/domain/posting/ScrapController.java", // 스크랩이 마감일 일정을 넣고 뺀다(WT-07). 일정 규칙은 ScheduleService 가 맡고 점수·AI 와는 무관하다
+            "src/main/java/com/ssafy/jobslab/domain/posting/service/AdminPostingService.java"); // 운영자가 마감일·제목·회사를 바꾸면 스크랩 일정을 맞춘다(WT-07). 일정을 읽지 않고 ScheduleService 에 값만 넘긴다
 
     static String slash(Path path) { return path.toString().replace('\\', '/'); }
 

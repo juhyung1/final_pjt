@@ -15,21 +15,24 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ssafy.jobslab.domain.schedule.service.ScheduleService;
 import com.ssafy.jobslab.global.error.ApiException;
 import com.ssafy.jobslab.global.error.ErrorResponse.FieldError;
 
 @Service
 public class AdminPostingService {
 	private final JdbcTemplate db;
+	private final ScheduleService schedules;
 	private static final Set<String> FIELDS = Set.of("title", "company", "jobRoleId", "careerCondition",
 			"sourceUrl", "body", "publishedAt", "expiresAt", "alwaysOpen", "evalSplit");
 	public record Posting(long id, String title, String company, long jobRoleId, String jobRoleName,
 			String careerCondition, String sourceUrl, String body, LocalDate publishedAt, LocalDate expiresAt,
 			String evalSplit) { }
 
-	public AdminPostingService(JdbcTemplate db) { this.db = db; }
+	public AdminPostingService(JdbcTemplate db, ScheduleService schedules) { this.db = db; this.schedules = schedules; }
 
 	private Posting find(long id, boolean lock) {
 		List<Posting> rows = db.query("""
@@ -63,8 +66,10 @@ public class AdminPostingService {
 		return find(Objects.requireNonNull(key.getKey()).longValue(), false);
 	}
 
-	@Transactional
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public Posting update(long id, Map<String, Object> input) {
+		// 이 공고를 저장한 회원들의 저장·취소·일정 변경(users 행 FOR UPDATE)이 끝난 뒤에 고친다. 그쪽과 같은 순서(users → 공고)로 잠근다.
+		db.queryForList("SELECT id FROM users WHERE id IN (SELECT user_id FROM scrap WHERE posting_id=?) ORDER BY id FOR UPDATE", Long.class, id);
 		Posting old = find(id, true);
 		Merged merged = merge(old, input);
 		Posting p = merged.posting();
@@ -82,6 +87,9 @@ public class AdminPostingService {
 				p.publishedAt(), p.expiresAt(), p.evalSplit(), id);
 		// 본문이 바뀌면 옛 본문으로 만든 AI 요약은 낡았으므로 지운다(다음 일괄 생성 때 다시 만든다).
 		if (!Objects.equals(old.body(), p.body())) db.update("UPDATE job_posting SET ai_summary=NULL, ai_summary_at=NULL, ai_summary_failed_at=NULL WHERE id=?", id);
+		// 관심 공고가 만든 내 일정(마감일)도 같은 트랜잭션에서 맞춘다. 마감일·제목·회사가 그대로면 일정을 건드리지 않는다.
+		if (!Objects.equals(old.expiresAt(), p.expiresAt()) || !Objects.equals(old.title(), p.title()) || !Objects.equals(old.company(), p.company()))
+			schedules.syncScrapDeadlines(id, p.company(), p.title(), old.expiresAt(), p.expiresAt());
 		return find(id, false);
 	}
 

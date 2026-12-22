@@ -38,6 +38,17 @@ public interface ScheduleMapper {
 	/** 스크랩이 만든 마감 일정(source='SCRAP')만 지운다. 직접 만든 일정은 source 가 NULL 이라 남는다. */
 	int deleteScrapDeadline(@Param("userId") long userId, @Param("postingId") long postingId);
 
+	/** 이 공고의 자동 마감 일정(source='SCRAP')을 모든 회원에게서 지운다. */
+	void deleteScrapDeadlinesByPosting(@Param("postingId") long postingId);
+
+	/** 이 공고의 자동 마감 일정(source='SCRAP') 전부의 제목·날짜를 바꾼다. */
+	void updateScrapDeadlines(@Param("postingId") long postingId, @Param("title") String title,
+			@Param("scheduleDate") LocalDate scheduleDate, @Param("now") LocalDateTime now);
+
+	/** 이 공고를 저장한 회원 중 마감 일정이 없고 한도(max) 아래인 회원에게 자동 마감 일정을 한 번에 넣는다. */
+	void insertMissingScrapDeadlines(@Param("postingId") long postingId, @Param("title") String title,
+			@Param("scheduleDate") LocalDate scheduleDate, @Param("max") int max, @Param("now") LocalDateTime now);
+
 	void insertSchedule(ScheduleWrite write);
 
 	/** 내 행이 아니면 0 을 돌려줄 뿐이다. */
