@@ -21,7 +21,7 @@ const BAR_COLORS = ['bg-primary-600', 'bg-purple-300', 'bg-primary-400']
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="loose" class="flex-1 self-stretch" data-tour="home-analysis">
+  <BaseCard radius="lg" gap="loose" class="flex-1 self-stretch">
     <HomeCardHeader
       title="내 직무 분석"
       :description="dateText"
@@ -47,9 +47,7 @@ const BAR_COLORS = ['bg-primary-600', 'bg-purple-300', 'bg-primary-400']
         기록이 쌓이면 직무별로 해 본 정도와 다시 하고 싶은 정도를 보여 드려요.
       </p>
       <div>
-        <BaseButton variant="secondary" :to="{ name: 'ExperienceNew' }"
-          >경험 기록하기</BaseButton
-        >
+        <BaseButton variant="secondary" :to="{ name: 'ExperienceNew' }">경험 기록하기</BaseButton>
       </div>
     </template>
     <div v-if="scores.length && strengthTags.length" class="flex flex-wrap items-center gap-2">
