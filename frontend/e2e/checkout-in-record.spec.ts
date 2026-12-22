@@ -49,7 +49,7 @@ test('필수 칸을 채워야 저장되고, 경험과 체크아웃을 함께 저
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('체크아웃만 실패하면 다시 저장해도 경험은 하나만 만들어진다', async ({ page }) => {
+async function failFirstCheckout(page: Page) {
   // mock 은 요청이 네트워크로 나가지 않아, 개발 서버가 주는 mock 모듈에 "첫 체크아웃 작성만 실패"를 끼워 넣는다.
   const created = 'const created = { id: nextCheckinId++'
   await page.route('**/src/api/mock/experiences.js*', async (route) => {
@@ -59,6 +59,10 @@ test('체크아웃만 실패하면 다시 저장해도 경험은 하나만 만�
     const failOnce = `if (!globalThis.failedOnce) { globalThis.failedOnce = true; return error(500, 'INTERNAL_ERROR', '잠시 뒤 다시 해 주세요.') }\n`
     await route.fulfill({ response, body: source.replace(created, () => failOnce + created) })
   })
+}
+
+test('체크아웃만 실패하면 다시 저장해도 경험은 하나만 만들어진다', async ({ page }) => {
+  await failFirstCheckout(page)
   await loginAs(page, '/experiences/new')
   await fillExperience(page)
   await fillCheckout(page)
@@ -71,8 +75,14 @@ test('체크아웃만 실패하면 다시 저장해도 경험은 하나만 만�
   )
   await expect(page).toHaveURL(path('/experiences/new'))
 
-  // 그 사이 고친 내용은 같은 기록에 반영된다
+  // 저장한 뒤 고친 내용이 있으면 상세로 가기 전에 묻는다
   await page.getByLabel('한 일').fill(`${TASK} 고침`)
+  await page.getByRole('link', { name: '저장한 기록 보기' }).click()
+  await expect(page.getByText(/그 뒤에 고친 내용과 체크아웃은 저장되지 않아요/)).toBeVisible()
+  await page.getByRole('button', { name: '계속 쓰기' }).click()
+  await expect(page).toHaveURL(path('/experiences/new'))
+
+  // 그 사이 고친 내용은 같은 기록에 반영된다
   await saveButton(page).click()
   await expect(page).toHaveURL(path('/experiences/6'))
   await expect(page.getByText(`${TASK} 고침`).first()).toBeVisible()
@@ -82,6 +92,16 @@ test('체크아웃만 실패하면 다시 저장해도 경험은 하나만 만�
     dispatchEvent(new PopStateEvent('popstate'))
   })
   await expect(page.getByRole('listitem').filter({ hasText: TASK })).toHaveCount(1)
+})
+
+test('체크아웃만 실패한 뒤 고친 것이 없으면 묻지 않고 저장한 기록으로 간다', async ({ page }) => {
+  await failFirstCheckout(page)
+  await loginAs(page, '/experiences/new')
+  await fillExperience(page)
+  await fillCheckout(page)
+  await saveButton(page).click()
+  await page.getByRole('link', { name: '저장한 기록 보기' }).click()
+  await expect(page).toHaveURL(path('/experiences/6'))
 })
 
 test('실험에서 온 기록은 직무를 미리 채우고, 저장 뒤 전후 비교로 돌아간다', async ({ page }) => {

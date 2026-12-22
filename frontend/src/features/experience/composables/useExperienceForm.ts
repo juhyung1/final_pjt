@@ -336,9 +336,11 @@ export function useExperienceForm(onInvalid: () => void) {
     }
   }
 
-  // 방금 저장한 기록의 상세로 가는 것은 잃는 것이 없어 묻지 않는다
+  // 방금 저장한 기록의 상세로 가는 것은 묻지 않는다. 저장한 뒤 경험 칸을 더 고쳤으면 그 내용을 잃으므로 묻는다
   const isSavedRecord = (to: RouteLocationNormalized) =>
-    to.name === 'ExperienceDetail' && String(to.params.id) === String(checkout.savedId.value)
+    to.name === 'ExperienceDetail' &&
+    String(to.params.id) === String(checkout.savedId.value) &&
+    checkout.isSameAsSaved(buildPayload())
 
   // 작성 중에 다른 화면으로 가려 하면 막고 확인창을 연다. 저장 중(submitting)·확인한 뒤(leaveAllowed)에는 통과시킨다.
   onBeforeRouteLeave((to) => {

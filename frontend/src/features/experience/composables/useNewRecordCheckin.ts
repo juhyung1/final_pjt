@@ -102,6 +102,10 @@ export function useNewRecordCheckin() {
     return id
   }
 
+  /** 경험 칸이 서버에 저장한 내용과 같은지. 체크아웃만 실패한 뒤 더 고쳤으면 false 다. */
+  const isSameAsSaved = (payload: ExperiencePayload) =>
+    savedId.value !== null && JSON.stringify(payload) === savedPayload
+
   /** @returns 성공했으면 true. 실패하면 안내 문구와 칸별 오류를 남긴다. */
   async function saveCheckin(
     snapshot: CheckinFormValues,
@@ -145,6 +149,7 @@ export function useNewRecordCheckin() {
     clearError,
     validate,
     saveExperience,
+    isSameAsSaved,
     saveCheckin,
     leaveAfterSave,
   }

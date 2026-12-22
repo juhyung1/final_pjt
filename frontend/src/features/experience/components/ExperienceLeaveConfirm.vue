@@ -17,7 +17,7 @@ const open = defineModel<boolean>({ required: true })
     title="작성 중인 내용이 사라져요"
     :message="
       isExperienceSaved
-        ? '경험 기록은 저장했어요. 나가면 체크아웃은 저장되지 않아요.'
+        ? '처음 저장한 경험 기록만 남아요. 나가면 그 뒤에 고친 내용과 체크아웃은 저장되지 않아요.'
         : '나가면 지금까지 쓴 내용이 저장되지 않아요.'
     "
     confirm-label="나가기"
