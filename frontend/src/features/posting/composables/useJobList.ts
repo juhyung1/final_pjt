@@ -6,7 +6,7 @@ import type { ApiError } from '@/types/api'
 import type { JobRole } from '@/types/jobRole'
 
 /**
- * S-17 직무 목록의 상태. 공개 화면이라 회원 전용 API 는 부르지 않는다.
+ * S-17 직무 비교 화면의 직무 카드 상태. 공개 화면이라 회원 전용 API 는 부르지 않는다.
  * 검색어는 주소의 쿼리(?keyword=)에 둔다. 그래서 새로고침이나 뒤로 가기를 해도 보던 결과로 돌아온다.
  */
 export function useJobList() {
@@ -24,7 +24,7 @@ export function useJobList() {
     typeof route.query.keyword === 'string' ? route.query.keyword : '',
   )
 
-  // 검색어만 바꾸고 나머지 쿼리는 둔다. 직무 비교 메뉴로 왔다는 표시(mode=compare)가 지워지면 상단 메뉴 강조가 직무 목록으로 바뀐다.
+  // 검색어만 바꾸고 나머지 쿼리는 둔다.
   function pushKeyword(next: string) {
     const query: LocationQueryRaw = { ...route.query, keyword: next }
     if (next === '') delete query.keyword

@@ -27,8 +27,8 @@ test('회원: 메뉴를 끝까지 내리면 로그아웃 버튼이 화면 안에
   await expectLastButtonReachable(page, 'button', '로그아웃')
 })
 
-test('회원: 직무 비교를 누르면 메뉴에서 직무 비교만 선택된 것으로 보인다', async ({ page }) => {
-  await loginAs(page, '/jobs')
+test('회원: 직무 목록 메뉴는 없고, 직무 비교를 누르면 선택된 것으로 보인다', async ({ page }) => {
+  await loginAs(page, '/analysis')
   const open = () => page.getByRole('button', { name: '메뉴', exact: true }).click()
   const menu = page.locator('#gnb')
   // 세부 메뉴는 분류를 펼쳐야 보인다
@@ -36,15 +36,13 @@ test('회원: 직무 비교를 누르면 메뉴에서 직무 비교만 선택된
   await open()
   await expand()
   await menu.getByRole('link', { name: '직무 비교' }).click()
-  await expect(page).toHaveURL(/\/jobs\?mode=compare$/)
+  await expect(page).toHaveURL(/\/jobs$/)
   await open()
   await expand()
   await expect(menu.getByRole('link', { name: '직무 비교' })).toHaveAttribute(
     'aria-current',
     'page',
   )
-  await expect(menu.getByRole('link', { name: '직무 목록' })).not.toHaveAttribute(
-    'aria-current',
-    'page',
-  )
+  await expect(menu.getByRole('link', { name: '직무 목록' })).toHaveCount(0)
+  await expect(menu.locator('a[aria-current="page"]')).toHaveText(['직무 비교'])
 })

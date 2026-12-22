@@ -15,7 +15,7 @@ export const PAGE_TOURS: Record<string, TourStep[]> = {
     {
       selector: '[data-tour="menu-analysis"]',
       title: '직무 분석',
-      body: '내 기록으로 나와 가까운 직무와 그 근거를 봐요. 직무 목록·직무 비교·직무 희망 카드도 여기에 있어요.',
+      body: '내 기록으로 나와 가까운 직무와 그 근거를 봐요. 직무 비교·직무 희망 카드도 여기에 있어요.',
     },
     {
       selector: '[data-tour="menu-experiments"]',

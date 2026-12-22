@@ -102,7 +102,7 @@ test('작업 id 가 숫자가 아니면 자소서·공고 도우미도 쿼리를
   assert.equal(notificationTarget(aiJob('POSTING_HELPER', bad)), '/postings/9')
 })
 
-test('JOB_COMPARE 알림은 직무 목록(/jobs)으로 간다(a/b 직무 복원 불가, 임시)', () => {
+test('JOB_COMPARE 알림은 직무 고르기 화면(/jobs)으로 간다(a/b 직무 복원 불가, 임시)', () => {
   assert.equal(notificationTarget(aiJob('JOB_COMPARE')), '/jobs')
 })
 

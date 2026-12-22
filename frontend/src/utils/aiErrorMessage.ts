@@ -38,7 +38,7 @@ const INVALID_OUTPUT_BY_FEATURE: Partial<Record<AiFeature, string>> = {
 // 직무 비교 접수 단계(409·404·400)의 오류. 서버가 이유를 문장으로 주므로 서버 문구를 우선하고, 없을 때만 기본 문구를 쓴다.
 const SERVER_FIRST: Record<string, string> = {
   JOB_COMPARE_INVALID: '서로 다른 직무 두 개를 골라 주세요.',
-  JOB_ROLE_NOT_FOUND: '고른 직무를 찾지 못했어요. 직무 목록에서 다시 골라 주세요.',
+  JOB_ROLE_NOT_FOUND: '고른 직무를 찾지 못했어요. 직무를 다시 골라 주세요.',
   JOB_COMPARE_EVIDENCE_EMPTY: '비교할 근거가 없는 직무가 있어요. 다른 직무를 골라 주세요.',
 }
 

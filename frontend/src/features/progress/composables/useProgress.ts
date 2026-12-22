@@ -15,7 +15,7 @@ const MAX_PAGES = 10
 
 /**
  * WF28 진행 기록. 경험 기록(GET /experiences)으로 "활동 기록", 체크아웃(GET /checkins)으로 "작업 선호"를 만든다.
- * 점을 누르면 그 날짜가 선택되고 오른쪽에 그 날의 기록이 나온다. 새 API 는 없다.
+ * 막대를 누르면 그 날짜가 선택되고 오른쪽에 그 날의 기록이 나온다. 새 API 는 없다.
  */
 export function useProgress() {
   // 탭은 주소의 ?tab= 에 둔다(새로고침·뒤로 가기 때 같은 탭). 기본 탭(활동 기록)이면 주소에서 지운다.
@@ -70,7 +70,7 @@ export function useProgress() {
     return experiences.value.filter((e) => ids.has(e.id))
   })
 
-  // 탭을 바꾸거나 새로 불러오면 가장 최근 점을 고른다(12/22 QA: 지금까지 쌓인 건수가 먼저 보이게).
+  // 탭을 바꾸거나 새로 불러오면 가장 최근 날짜를 고른다(12/22 QA: 최근 기록이 먼저 보이게).
   watch([tab, points], () => {
     selectedDate.value = points.value.at(-1)?.date ?? ''
   })

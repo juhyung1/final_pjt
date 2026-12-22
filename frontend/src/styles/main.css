@@ -45,7 +45,6 @@
   --transition-duration-fast: 150ms;
   --transition-duration-base: 200ms;
   --transition-duration-slow: 300ms;
-  --transition-duration-draw: 400ms;
   --transition-duration-sweep: 700ms;
   --transition-duration-trend: 1600ms;
 }
@@ -413,11 +412,6 @@
 }
 @utility animate-pop {
   animation: pop var(--transition-duration-fast) var(--ease-out-soft);
-}
-/* 그래프 선이 처음 한 번 그려지는 모양. 선에 pathLength="1" 을 줘야 한다(길이를 몰라도 되게). 점선에는 쓰지 않는다. */
-@utility animate-line-draw {
-  stroke-dasharray: 1;
-  animation: draw var(--transition-duration-draw) var(--ease-out-soft) backwards;
 }
 /* 변화 흐름 그래프가 왼쪽에서 오른쪽으로 펼쳐지는 모양(S-16). 선·점선·점을 한꺼번에 가린 막이 걷힌다. 위아래·왼쪽 6px 는 점이 잘리지 않게 한 여유. */
 @keyframes sweep-x {

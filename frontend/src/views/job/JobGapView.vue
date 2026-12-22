@@ -49,7 +49,7 @@ const stats = computed(() => [
           다시 시도
         </BaseButton>
         <BaseButton variant="secondary" @click="router.push({ name: 'JobList' })">
-          직무 목록으로
+          직무 비교로
         </BaseButton>
       </LoadError>
 
