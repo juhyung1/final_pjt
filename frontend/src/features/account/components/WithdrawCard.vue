@@ -5,9 +5,9 @@ import BasePasswordInput from '@/components/common/BasePasswordInput.vue'
 import type { GoogleNotice } from '../googleAuthRules'
 import { cn } from '@/utils/cn'
 
-// 회원 탈퇴 확인(Figma S-03 "정말 탈퇴할까요?"): 계정 카드 아래에 펼쳐지는 카드. 비밀번호를 한 번 더 받는다.
+// 회원 탈퇴 확인(Figma S-03 "정말 탈퇴할까요?"): 설정의 "회원 탈퇴" 항목. 비밀번호를 한 번 더 받는다.
 // 구글 가입 회원(loginType GOOGLE, 12/21)은 비밀번호 대신 "구글로 다시 확인"을 거쳐야 탈퇴하기가 켜진다(5분 안, 한 번).
-// Figma 는 "탈퇴하기"도 파랑 버튼이다. 처리 중에는 닫을 수 없다.
+// 되돌릴 수 없어 "탈퇴하기"는 빨강 버튼이다(12/22). 처리 중에는 닫을 수 없다.
 interface Props {
   withdrawing: boolean
   error: string
@@ -22,8 +22,8 @@ defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void; (e: 'reauth'): void }>(
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="md" as="form" class="shadow-dialog" @submit.prevent="$emit('confirm')">
-    <h2 class="font-heading text-title-card text-ink">정말 탈퇴할까요?</h2>
+  <BaseCard radius="lg" gap="md" title="회원 탈퇴" as="form" @submit.prevent="$emit('confirm')">
+    <p class="text-body-md font-semibold text-ink">정말 탈퇴할까요?</p>
     <p class="text-label text-ink-soft">
       개인 기록은 삭제되고 글·댓글은 "탈퇴한 회원"으로 남아요. 되돌릴 수 없어요.
     </p>
@@ -67,6 +67,7 @@ defineEmits<{ (e: 'confirm'): void; (e: 'cancel'): void; (e: 'reauth'): void }>(
       </BaseButton>
       <BaseButton
         type="submit"
+        variant="danger"
         :loading="withdrawing"
         loading-text="탈퇴 중…"
         :disabled="loginType === 'GOOGLE' && !isReauthed"

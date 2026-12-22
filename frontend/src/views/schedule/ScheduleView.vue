@@ -37,10 +37,7 @@ const NOTICES = {
 
 <template>
   <div ref="screen" class="flex w-full flex-col gap-6" :style="holdStyle">
-    <BasePageHeader
-      title="내 일정 · 지원 현황"
-      description="마감과 면접 일정, 공고별 지원 상태를 한곳에서 봐요."
-    >
+    <BasePageHeader title="내 일정">
       <BaseButton variant="create" @click="page.openForm(null)">일정 추가</BaseButton>
     </BasePageHeader>
 

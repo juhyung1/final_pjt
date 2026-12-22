@@ -140,7 +140,7 @@ async function save() {
       </div>
       <p class="text-xs text-text-muted">
         <template v-if="app.updatedText.value">{{ app.updatedText.value }} 저장 · </template>지원
-        상태는 내 일정 · 지원 현황에도 보여요
+        상태는 지원 현황과 내 일정에도 보여요
       </p>
     </form>
 

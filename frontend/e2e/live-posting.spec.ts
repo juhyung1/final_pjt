@@ -59,7 +59,11 @@ test('실시간 공고를 앱 안 상세에서 저장하면 관심 공고에 보
   await expect(saved.getByRole('button', { name: '수정' })).toHaveCount(0)
 
   // 저장하면서 내 일정에 생긴 마감 일정을 누르면 상세로 간다. 거기서 취소한다
-  await page.getByRole('link', { name: '내 일정 보기' }).click()
+  // 넓은 화면은 왼쪽 사이드바의 "내 일정", 좁은 화면은 제목 줄의 "내 일정 보기"
+  await page
+    .locator('main, nav[aria-label="채용 공고 메뉴"]')
+    .getByRole('link', { name: /^내 일정( 보기)?$/ })
+    .click()
   await expect(page).toHaveURL(/\/schedules/)
   const schedule = page
     .locator('main')

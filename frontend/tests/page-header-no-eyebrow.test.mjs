@@ -52,6 +52,6 @@ test('커뮤니티 글 머리는 게시판·직무 글씨를 없애되 고정 �
   assert.match(read('src/views/community/PostDetailView.vue'), /<BaseBackLink[^>]*>\s*커뮤니티\s*<\/BaseBackLink>/)
 })
 
-test('일반 화면의 위 공백은 AppLayout main 의 pt-9 하나다', () => {
-  assert.match(read('src/components/layout/AppLayout.vue'), /<main v-else id="main"[^>]*class="container pt-9 /)
+test('일반 화면의 위 공백은 AppLayout 본문 상자의 pt-9 하나다', () => {
+  assert.match(read('src/components/layout/AppLayout.vue'), /'container pt-9 pb-14 /)
 })

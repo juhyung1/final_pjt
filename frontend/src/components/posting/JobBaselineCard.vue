@@ -67,7 +67,7 @@ const recordedCount = computed(() => baseline?.items.filter((i) => i.hasRecord).
             class="flex items-center justify-between gap-2 border-t border-line-soft py-3 first:border-t-0"
           >
             <span class="min-w-0 text-sm font-semibold break-words text-ink">{{ item.name }}</span>
-            <BaseChip :tone="item.hasRecord ? 'success' : 'neutral'" shape="pill">
+            <BaseChip :tone="item.hasRecord ? 'primary' : 'neutral'" shape="pill">
               {{ item.hasRecord ? '내 기록 있음' : '미확인' }}
             </BaseChip>
           </li>

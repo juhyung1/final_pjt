@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import AnalysisHeader from '@/components/analysis/AnalysisHeader.vue'
 import AnalysisEmpty from '@/components/analysis/AnalysisEmpty.vue'
 import AnalysisStatusNotices from '@/components/analysis/AnalysisStatusNotices.vue'
@@ -23,7 +22,6 @@ import type { Option } from '@/types/common'
 
 // S-10 직무 분석(4분면). 최신 분석을 4분면·표로 보여 주고, 직무를 고르면 S-11 근거 패널을 연다.
 // 데이터와 분석 실행은 useAnalysisPage, 주소 쿼리(보기·열린 직무)는 useAnalysisQuery 가 맡고 이 파일은 조립한다.
-const router = useRouter()
 const page = useAnalysisPage()
 const {
   analysis,
@@ -63,23 +61,11 @@ const offerWide = computed(
 
 // 멘토 읽기 전용 공유(JL15): "멘토에게 공유"가 모달을 연다. 근거 패널로 보던 직무가 있으면 그 직무를 미리 고른다.
 const shareOpen = ref(false)
-
-// S-28 역할 희망 카드로 간다. 근거 패널로 보던 직무가 있으면 그 직무를 미리 고른다.
-const openRoleCard = () =>
-  router.push({
-    name: 'RoleCard',
-    query: selectedId.value ? { jobRoleId: String(selectedId.value) } : {},
-  })
 </script>
 
 <template>
   <div class="flex w-full flex-col gap-6">
-    <AnalysisHeader
-      :analysis="analysis"
-      :running="running"
-      @role-card="openRoleCard"
-      @rerun="page.runAnalysis"
-    />
+    <AnalysisHeader :analysis="analysis" :running="running" @rerun="page.runAnalysis" />
 
     <!-- 분석 기간: 기록이 있을 때만 보인다. 분석하기·다시 분석이 이 기간으로 요청한다. -->
     <BaseCard

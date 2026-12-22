@@ -30,7 +30,7 @@ defineEmits<{
   <BaseCard
     as="form"
     gap="loose"
-    class="w-full shrink-0 self-start lg:w-75"
+    class="w-full shrink-0 self-start"
     aria-label="실시간 공고 필터"
     @submit.prevent
   >

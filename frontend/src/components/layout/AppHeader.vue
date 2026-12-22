@@ -16,9 +16,10 @@ import { tourMenu } from '@/features/tour/tourMenu'
 import AppAccountMenu from './AppAccountMenu.vue'
 import AppMobileMenu from './AppMobileMenu.vue'
 import AppNav from './AppNav.vue'
+import { SETTINGS_ITEM } from './navMenus'
 
 // 상단바: Figma "공통 / 상단바 · 12/04 결정 반영"(auth=guest·member·admin)과 "모바일 / 상단바".
-// 데스크톱(1024 이상)은 로고 · 가운데 메뉴 · 알림 벨 + 내 계정, 1024 미만은 로고 · 알림 벨 · 메뉴 버튼(높이는 768 미만 56, 이상 72)이다.
+// 데스크톱(1024 이상)은 로고 · 가운데 메뉴 · 알림 벨 + 설정 + 내 계정, 1024 미만은 로고 · 알림 벨 · 메뉴 버튼(높이는 768 미만 56, 이상 72)이다.
 // 메뉴 목록·현재 위치 판단은 navMenus.ts, 메뉴 칸은 AppNav, 내 계정 메뉴는 AppAccountMenu, 모바일 전체 메뉴는 AppMobileMenu 가 맡는다.
 const auth = useAuthStore()
 const route = useRoute()
@@ -88,6 +89,19 @@ watch(
 
       <div v-if="!isMinimal" class="ml-auto flex items-center gap-2 min-[1100px]:ml-0">
         <NotificationBell v-if="auth.isLoggedIn" />
+        <!-- 설정(12/22): 알림과 이름 사이의 톱니바퀴. 1100px 아래에서는 전체 메뉴에 있다. -->
+        <div v-if="auth.isLoggedIn" class="max-[1099px]:hidden">
+          <BaseTooltip v-slot="{ describedby }" text="설정">
+            <RouterLink
+              :to="SETTINGS_ITEM.to"
+              class="flex size-11 items-center justify-center rounded-full text-text transition-colors duration-fast ease-out-soft hover:bg-neutral-100"
+              :aria-label="SETTINGS_ITEM.title"
+              :aria-describedby="describedby"
+            >
+              <BaseIcon name="settings" />
+            </RouterLink>
+          </BaseTooltip>
+        </div>
         <AppAccountMenu v-if="auth.isLoggedIn" class="max-[1099px]:hidden" />
         <div v-else class="flex gap-2 max-[1099px]:hidden">
           <BaseButton to="/login" variant="ghost">로그인</BaseButton>

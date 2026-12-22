@@ -14,7 +14,7 @@ interface Props {
 defineProps<Props>()
 defineEmits<{ (e: 'change', user: AdminUser): void }>()
 
-const ROLE_TONE = { USER: 'neutral', MENTOR: 'success', ADMIN: 'dark' } as const
+const ROLE_TONE = { USER: 'neutral', MENTOR: 'primary', ADMIN: 'dark' } as const
 const roleTone = (role: string) => ROLE_TONE[role as keyof typeof ROLE_TONE] ?? 'neutral'
 </script>
 

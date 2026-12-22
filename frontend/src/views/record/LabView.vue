@@ -24,19 +24,20 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => rou
   <div ref="screen" class="flex flex-col gap-7 pb-2" :style="holdStyle">
     <!-- 직접 작성 버튼은 제목 블록 위에 겹쳐 놓는다: 버튼이 있든 없든 제목 자리 높이가 같다. -->
     <div class="relative">
-      <BasePageHeader :key="tab" :title="current.label" :description="current.description" />
-      <div
-        v-if="tab === 'experiments'"
-        class="absolute -top-2 right-0 sm:top-auto sm:bottom-6"
-        data-tour="page-actions"
-      >
-        <BaseButton size="lg" data-tour="experiment-actions" @click="experimentList?.openForm()">
+      <BasePageHeader :key="tab" :title="current.label" />
+      <div v-if="tab === 'experiments'" class="absolute right-0 bottom-4" data-tour="page-actions">
+        <BaseButton
+          variant="create"
+          data-tour="experiment-actions"
+          @click="experimentList?.openForm()"
+        >
           직접 작성하기
         </BaseButton>
       </div>
     </div>
 
     <BaseSegmentedControl
+      class="min-[1100px]:hidden"
       :options="LAB_TABS"
       :model-value="tab"
       label="실험실"

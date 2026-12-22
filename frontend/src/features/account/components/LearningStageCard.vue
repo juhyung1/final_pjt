@@ -9,6 +9,7 @@ import { LEARNING_STAGES, stageIndex } from '../learningStages'
 interface Props {
   stage: string | null
   loaded: boolean
+  saved?: boolean
 }
 
 const { stage } = defineProps<Props>()
@@ -66,5 +67,6 @@ function pick(name: string) {
       </li>
     </ol>
     <p class="text-label text-ink-soft">지금 단계에 맞춰 실험 난이도와 추천 공고를 조절해요.</p>
+    <p v-if="saved" class="text-label font-bold text-success-600" role="status">저장했어요</p>
   </BaseCard>
 </template>

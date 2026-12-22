@@ -141,8 +141,8 @@ public class AssistantPrompt {
                 new Source("GUIDE-COMMUNITY", "커뮤니티 안내", "커뮤니티에서 글을 쓰고 댓글과 답글을 단다. 다른 회원의 부적절한 글이나 댓글은 그 글·댓글에 있는 신고 버튼으로 신고한다.", "/community"),
                 new Source("GUIDE-SCHEDULE", "내 일정 안내", "내 일정에서 마감과 면접 일정, 공고별 지원 상태를 본다. 일정 추가로 직접 더하고 고치거나 지울 수 있다.", "/schedules"),
                 new Source("GUIDE-NOTIFICATION", "알림 안내", "알림에서 AI 작업 완료, 댓글, 팀 피드백, 마감 같은 새 소식을 모아 본다.", "/notifications"),
-                new Source("GUIDE-ACCOUNT", "비밀번호 변경 안내", "마이페이지의 '비밀번호 변경'에서 현재 비밀번호를 확인하고 새 비밀번호로 바꾼다. 구글로 가입한 회원에게는 비밀번호 변경이 보이지 않는다.", "/me"),
-                new Source("GUIDE-ONBOARDING", "온보딩 안내", "처음에 나온 화면 사용법 안내는 마이페이지의 '온보딩 다시 보기'로 다시 볼 수 있다.", "/me"),
+                new Source("GUIDE-ACCOUNT", "비밀번호 변경 안내", "설정의 '비밀번호'에서 현재 비밀번호를 확인하고 새 비밀번호로 바꾼다. 구글로 가입한 회원에게는 비밀번호 변경이 보이지 않는다.", "/settings"),
+                new Source("GUIDE-ONBOARDING", "온보딩 안내", "처음에 나온 화면 사용법 안내는 설정의 '계정 관리'에 있는 '온보딩 다시 보기'로 다시 볼 수 있다.", "/settings"),
                 new Source("GUIDE-GITHUB", "GitHub 연결 안내", "GitHub 계정 하나는 회원 한 명에게만 연결된다. 이미 다른 회원에게 연결됐다고 나오면 예전 계정에서 연결을 해제한 뒤 다시 연결한다.", "/github"));
     }
 }

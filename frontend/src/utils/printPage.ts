@@ -6,7 +6,7 @@
  */
 export const PRINT_PAGE_CSS = [
   '@page { size: A4; margin: 0; }',
-  // 바깥 레이아웃(AppLayout <main>)의 위·아래 여백(pt-9 pb-14 = 92px)은 인쇄 높이 예산에 들어가지 않게 뺀다.
+  // 본문(#main)과 바깥 상자(AppLayout, print:py-0)의 위·아래 여백은 인쇄 높이 예산에 들어가지 않게 뺀다.
   // 쪽 높이를 카드가 100vh 로 맞추므로 여기서 더 남기면 한 쪽을 넘는다. 좌우 여백은 그대로 둔다.
   '@media print { #main { padding-block: 0; } }',
 ].join('\n')
