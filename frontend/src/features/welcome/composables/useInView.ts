@@ -1,42 +1,40 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
-import { revealRootMargin } from '../closing/stage'
 import { prefersReducedMotion } from './useScrollEngine'
 
-// 요소가 화면에 처음 들어오면 true 가 된다(한 번만). 스크롤 이벤트 대신 IntersectionObserver 를 쓴다.
-// line 은 기준선의 높이다(0 = 화면 맨 위, 1 = 맨 아래). 요소의 윗부분이 이 선을 넘어 올라오면 들어온 것으로 본다.
-// rootMargin 의 % 는 root 너비로 풀릴 수 있어 넓고 낮은 창에서 영영 들어오지 않을 수 있다. 그래서 높이로 계산한 px 를 쓰고 크기가 바뀌면 다시 만든다.
+// 요소가 화면에 들어오면 true. 스크롤 이벤트 대신 IntersectionObserver 를 쓴다.
+// once(기본)면 한 번 켜진 뒤 그대로이고, 아니면 벗어날 때 다시 false 가 된다(화면에 보일 때만 재생하는 목업용).
+// threshold 는 요소가 이만큼 보여야 "들어왔다"로 치는 비율이다.
+// rootMargin 에 % 를 쓰지 않는다. 넓고 낮은 창에서 너비로 풀려 영영 들어오지 않을 수 있다(필요하면 높이로 계산한 px 를 준다).
 // 동작 줄이기에서는 처음부터 true 라서 기다리지 않고 바로 보여 준다.
-export function useInView(root: Ref<HTMLElement | null>, line = 0.88) {
+export function useInView(
+  root: Ref<HTMLElement | null>,
+  rootMargin = '0px',
+  { threshold = 0, once = true } = {},
+) {
   const inView = ref(false)
   let io: IntersectionObserver | null = null
-
-  function stop() {
-    io?.disconnect()
-    io = null
-    window.removeEventListener('resize', observe)
-  }
-  function observe() {
-    io?.disconnect()
-    if (!root.value) return
-    io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return
-        inView.value = true
-        stop()
-      },
-      { rootMargin: revealRootMargin(window.innerHeight, line) },
-    )
-    io.observe(root.value)
-  }
 
   onMounted(() => {
     if (prefersReducedMotion() || !root.value || typeof IntersectionObserver === 'undefined') {
       inView.value = true
       return
     }
-    window.addEventListener('resize', observe)
-    observe()
+    io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1]
+        if (!entry) return
+        // 경계에서 비율이 threshold 보다 아주 조금 작게 올 수 있어 여유를 둔다.
+        const seen = entry.isIntersecting && entry.intersectionRatio >= threshold - 0.01
+        if (!once) inView.value = seen
+        else if (seen) {
+          inView.value = true
+          io?.disconnect()
+        }
+      },
+      { rootMargin, threshold },
+    )
+    io.observe(root.value)
   })
-  onBeforeUnmount(stop)
+  onBeforeUnmount(() => io?.disconnect())
   return { inView }
 }

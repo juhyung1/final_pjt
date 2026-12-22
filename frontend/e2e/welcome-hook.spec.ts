@@ -1,65 +1,64 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// 진입 화면(/welcome)의 첫 장면: 큰 글씨 두 문장이 저절로 이어지고, 로고를 누르면 처음부터 다시 나온다.
-const text = (page: Page, value: string) => page.locator('.hook-text', { hasText: value })
+// 첫 화면(/welcome): 후크 문장이 저절로 이어지고, 로고를 누르면 처음부터 다시 나오며, 화살표가 다음 구간으로 데려간다.
+const line = (page: Page, value: string) =>
+  page.locator('.hook .hook-line > span', { hasText: value })
 const opacity = (page: Page, value: string) =>
-  text(page, value).evaluate((el) => Number(getComputedStyle(el).opacity))
-const heroOpacity = (page: Page) =>
-  page
-    .locator('#welcome-title > span')
-    .first()
-    .evaluate((el) => Number(getComputedStyle(el).opacity))
+  line(page, value).evaluate((el) => Number(getComputedStyle(el).opacity))
+const arrow = (page: Page) => page.getByRole('button', { name: '아래로 내려보기' })
+const scrollY = (page: Page) => page.evaluate(() => window.scrollY)
+const toBottom = (page: Page) =>
+  page.evaluate(() =>
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+  )
 const ASK = '방향은 아직인가요?'
 const ANSWER = '발견해보세요.'
 
-test('물음이 먼저 보이고 저절로 제안으로 바뀐다. 다음 화면은 내려가기 전에는 시작하지 않는다', async ({
-  page,
-}) => {
+test('물음이 먼저 보이고 저절로 제안으로 바뀐다', async ({ page }) => {
   await page.goto('/welcome')
   await expect.poll(() => opacity(page, ASK)).toBeGreaterThan(0.95)
   expect(await opacity(page, ANSWER)).toBe(0)
   await expect.poll(() => opacity(page, ANSWER), { timeout: 8000 }).toBeGreaterThan(0.95)
   expect(await opacity(page, ASK)).toBe(0)
-  expect(await heroOpacity(page)).toBe(0)
-
-  // 다음 화면으로 내려가면 핵심 문구가 헤더에 가리지 않고 떠오른다
-  await page.getByRole('button', { name: /다음 화면으로 내려가기/ }).click()
-  await expect.poll(() => heroOpacity(page)).toBeGreaterThan(0.95)
-  await expect(page.locator('#welcome-title')).toBeInViewport({ ratio: 1 })
 })
 
 test('아래로 내린 뒤 로고를 누르면 맨 위에서 첫 장면부터 다시 나온다', async ({ page }) => {
   await page.goto('/welcome')
   await expect.poll(() => opacity(page, ANSWER), { timeout: 8000 }).toBeGreaterThan(0.95)
-  await page.evaluate(() =>
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
-  )
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
+  await toBottom(page)
+  await expect.poll(() => scrollY(page)).toBeGreaterThan(500)
   await page.getByRole('link', { name: /핏루트 첫 화면/ }).click()
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  await expect.poll(() => scrollY(page), { timeout: 8000 }).toBe(0)
   await expect.poll(() => opacity(page, ASK)).toBeGreaterThan(0.95)
-  expect(await opacity(page, ANSWER)).toBe(0)
-  expect(await heroOpacity(page)).toBe(0)
   await expect.poll(() => opacity(page, ANSWER), { timeout: 8000 }).toBeGreaterThan(0.95)
 })
 
-test('동작 줄이기에서는 두 문장이 겹치지 않고 바로 보인다', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+test('화살표를 누르면 다음 구간으로 내려가고, 마지막 구간에서는 사라진다', async ({ page }) => {
   await page.goto('/welcome')
-  await expect(text(page, ASK)).toBeVisible()
-  expect(await opacity(page, ASK)).toBe(1)
-  expect(await opacity(page, ANSWER)).toBe(1)
-  expect(await heroOpacity(page)).toBe(1)
-  const ask = await page.locator('.hook-ask').boundingBox()
-  const answer = await page.locator('.hook-answer').boundingBox()
-  expect(ask!.y + ask!.height).toBeLessThanOrEqual(answer!.y + 1)
+  // 개발 도구 버튼은 배포본에 없는데 화살표 자리에 겹친다
+  await page.addStyleTag({ content: '#__vue-devtools-container__ { display: none !important; }' })
+  await arrow(page).click()
+  // 천천히 내려가므로 자리에 멈출 때까지 기다린다(가는 도중에 옮기면 이동이 다시 덮어쓴다)
+  const top = () => page.locator('#flow').evaluate((el) => el.getBoundingClientRect().top)
+  await expect.poll(async () => Math.abs(await top()), { timeout: 8000 }).toBeLessThan(2)
+  await expect(arrow(page)).toBeVisible()
+  await toBottom(page)
+  await expect(arrow(page)).toHaveCount(0)
 })
 
-test('작은 화면에서도 글자가 가로로 넘치거나 잘리지 않는다', async ({ page }) => {
+test('동작 줄이기에서는 제안 문장만 바로 보인다', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/welcome')
+  await expect(line(page, ANSWER)).toBeVisible()
+  expect(await opacity(page, ANSWER)).toBe(1)
+  expect(await opacity(page, ASK)).toBe(0)
+})
+
+test('글자와 화면이 가로로 넘치지 않는다', async ({ page }) => {
   await page.goto('/welcome')
   await expect.poll(() => opacity(page, ANSWER), { timeout: 8000 }).toBeGreaterThan(0.95)
   const clipped = await page
-    .locator('.hook-mask')
+    .locator('.hook-line')
     .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length)
   expect(clipped).toBe(0)
   const overflow = await page.evaluate(
@@ -68,10 +67,14 @@ test('작은 화면에서도 글자가 가로로 넘치거나 잘리지 않는�
   expect(overflow).toBeLessThanOrEqual(0)
 })
 
-test('가로로 넓고 세로로 낮은 창에서도 첫 장면과 다음 화면이 나타난다', async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 500 })
+test('넓고 낮은 창에서도 기능 시연이 켜진다', async ({ page }) => {
+  // 1024px 미만은 기능을 세로로 쌓고, 화면 가운데에 온 기능만 또렷하게 한다
+  await page.setViewportSize({ width: 960, height: 400 })
   await page.goto('/welcome')
-  await expect.poll(() => opacity(page, ASK)).toBeGreaterThan(0.95)
-  await page.getByRole('button', { name: /다음 화면으로 내려가기/ }).click()
-  await expect.poll(() => heroOpacity(page)).toBeGreaterThan(0.95)
+  const first = page.locator('#flow-record')
+  const second = page.locator('#flow-checkin')
+  await first.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const itemOpacity = (el: Element) => Number(getComputedStyle(el).opacity)
+  await expect.poll(() => first.evaluate(itemOpacity)).toBe(1)
+  expect(await second.evaluate(itemOpacity)).toBeLessThan(0.5)
 })

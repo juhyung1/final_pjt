@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, type Ref } from 'vue'
 import { prefersReducedMotion, subscribeFrame } from './useScrollEngine'
 
-// 글자를 입자로 쪼개 그리는 캔버스. 글자를 오프스크린 캔버스에 그린 뒤 픽셀을 훑어 입자의 "제자리"로 삼는다.
+// 글자를 입자로 쪼개 그리는 캔버스. 캔버스는 화면 전체를 덮고 글자는 slot 자리에 맞춰 그린다. 글자를 오프스크린 캔버스에 그린 뒤 픽셀을 훑어 입자의 "제자리"로 삼는다.
 // 입자마다 스프링으로 제자리에 붙어 있고, 포인터가 가까우면 밀려나고, dissolve(0~1)가 커지면 제각각 흩어져 사라진다.
 
 export interface ParticleWordOptions {
@@ -14,9 +14,20 @@ export interface ParticleWordOptions {
 
 const INK = '#0b1426'
 const ACCENT = '#4361ee'
+const DOT_PER_GAP = 1.9 / 4
+
+/** 캔버스 안에서 글자가 놓일 자리(CSS px) */
+interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
 
 interface Cloud {
   count: number
+  /** 이웃한 입자 사이 거리(CSS px). 점 크기를 여기에 맞춰 큰 화면에서도 글자가 흐려지지 않게 한다. */
+  gap: number
   hx: Float32Array
   hy: Float32Array
   x: Float32Array
@@ -30,6 +41,7 @@ interface Cloud {
 }
 
 function sampleText(
+  box: Box,
   width: number,
   height: number,
   dpr: number,
@@ -38,8 +50,8 @@ function sampleText(
   maxParticles: number,
 ): Cloud {
   const off = document.createElement('canvas')
-  off.width = Math.max(1, Math.floor(width * dpr))
-  off.height = Math.max(1, Math.floor(height * dpr))
+  off.width = Math.max(1, Math.floor(box.width * dpr))
+  off.height = Math.max(1, Math.floor(box.height * dpr))
   const ctx = off.getContext('2d', { willReadFrequently: true })!
   const family = `${weight} 100px "Jalnan Gothic", "Noto Sans KR", sans-serif`
   ctx.font = family
@@ -48,7 +60,7 @@ function sampleText(
   const m100 = ctx.measureText(text)
   const base = m100.width
   const glyphH = (m100.actualBoundingBoxAscent + m100.actualBoundingBoxDescent) / 100 || 1
-  const size = Math.min((off.width * 0.9) / (base / 100), (off.height * 0.8) / glyphH)
+  const size = Math.min(off.width / (base / 100), (off.height * 0.8) / glyphH)
   ctx.font = `${weight} ${size}px "Jalnan Gothic", "Noto Sans KR", sans-serif`
   ctx.textAlign = 'center'
   ctx.fillStyle = '#fff'
@@ -60,9 +72,9 @@ function sampleText(
   )
   const pixels = ctx.getImageData(0, 0, off.width, off.height).data
 
-  // 입자가 너무 많으면 간격을 넓혀 maxParticles 안에 들어오게 한다.
+  // 글자가 커져도 점 크기와 간격(4px)은 그대로 두고 점 개수를 늘린다. 입자가 너무 많으면 간격을 넓혀 maxParticles 안에 들어오게 한다.
   // 글자가 작을수록(좁은 화면의 가로 긴 단어) 입자를 촘촘하게 뽑아 획이 끊기지 않게 한다.
-  let step = Math.max(2, Math.round(Math.min(3, size / dpr / 40) * dpr))
+  let step = Math.max(2, Math.round(Math.min(4, size / dpr / 40) * dpr))
   let points: number[] = []
   for (let guard = 0; guard < 12; guard += 1) {
     points = []
@@ -78,6 +90,7 @@ function sampleText(
   const count = points.length / 2
   const cloud: Cloud = {
     count,
+    gap: step / dpr,
     hx: new Float32Array(count),
     hy: new Float32Array(count),
     x: new Float32Array(count),
@@ -90,13 +103,13 @@ function sampleText(
     accent: new Uint8Array(count),
   }
   for (let i = 0; i < count; i += 1) {
-    cloud.hx[i] = points[i * 2]
-    cloud.hy[i] = points[i * 2 + 1]
-    // 처음에는 화면 곳곳에 흩어져 있다가 모여든다.
+    cloud.hx[i] = box.x + points[i * 2]
+    cloud.hy[i] = box.y + points[i * 2 + 1]
+    // 처음에는 화면 곳곳에 흩어져 있다가 모여든다. 흩어지는 거리는 글자 자리 크기로 정하고, 캔버스가 더 넓어 잘리지 않는다.
     cloud.x[i] = Math.random() * width
     cloud.y[i] = Math.random() * height
     const angle = Math.random() * Math.PI * 2
-    const reach = 180 + Math.random() * Math.max(width, height) * 0.7
+    const reach = 180 + Math.random() * Math.max(box.width, box.height) * 0.7
     cloud.dx[i] = Math.cos(angle) * reach
     cloud.dy[i] = Math.sin(angle) * reach - 120
     cloud.phase[i] = Math.random() * Math.PI * 2
@@ -111,12 +124,14 @@ function easeOutQuad(t: number): number {
 
 export function useParticleWord(
   canvasRef: Ref<HTMLCanvasElement | null>,
+  slotRef: Ref<HTMLElement | null>,
   options: ParticleWordOptions,
 ) {
   let cloud: Cloud | null = null
   let width = 0
   let height = 0
   let dpr = 1
+  let isNarrow = false
   let visible = true
   let stopFrame: (() => void) | null = null
   let observer: ResizeObserver | null = null
@@ -126,11 +141,15 @@ export function useParticleWord(
 
   async function build() {
     const canvas = canvasRef.value
-    if (!canvas) return
+    const slot = slotRef.value
+    if (!canvas || !slot) return
     const rect = canvas.getBoundingClientRect()
+    const at = slot.getBoundingClientRect()
+    const box = { x: at.x - rect.x, y: at.y - rect.y, width: at.width, height: at.height }
     width = rect.width
     height = rect.height
-    if (!width || !height) return
+    if (!width || !height || !box.width) return
+    isNarrow = box.width < 640
     dpr = Math.min(window.devicePixelRatio || 1, 2)
     canvas.width = Math.floor(width * dpr)
     canvas.height = Math.floor(height * dpr)
@@ -141,12 +160,13 @@ export function useParticleWord(
       // 글꼴을 못 불러와도 대체 글꼴로 계속 그린다.
     }
     cloud = sampleText(
+      box,
       width,
       height,
       dpr,
       options.text,
       weight,
-      options.maxParticles ?? (width < 640 ? 4200 : 9000),
+      options.maxParticles ?? (isNarrow ? 4200 : 18000),
     )
     if (reduced) draw(0)
   }
@@ -193,7 +213,7 @@ export function useParticleWord(
     const e = reduced ? 0 : easeOutQuad(Math.min(1, Math.max(0, options.dissolve())))
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, width, height)
-    const radius = 120
+    const radius = 120 * Math.max(1, width / 1440)
     for (let i = 0; i < c.count; i += 1) {
       const wobble = e * 14
       const tx = c.hx[i] + c.dx[i] * e + Math.sin(time * 0.9 + c.phase[i]) * wobble
@@ -220,7 +240,8 @@ export function useParticleWord(
       }
     }
     const alpha = 1 - e * 0.92
-    const size = width < 640 ? 1.5 : 1.9
+    // 개수 상한 때문에 간격이 넓어지면 점도 같은 비율로 키운다(간격 4px에 점 1.9px). 더 크면 글자가 너무 진한 검정으로 뭉쳐 보인다.
+    const size = Math.max(isNarrow ? 1.5 : 1.9, c.gap * DOT_PER_GAP)
     ctx.globalAlpha = alpha
     ctx.fillStyle = INK
     for (let i = 0; i < c.count; i += 1) if (!c.accent[i]) ctx.fillRect(c.x[i], c.y[i], size, size)
@@ -232,7 +253,8 @@ export function useParticleWord(
 
   onMounted(() => {
     const canvas = canvasRef.value
-    if (!canvas) return
+    const slot = slotRef.value
+    if (!canvas || !slot) return
     void build()
     observer = new ResizeObserver(() => void build())
     observer.observe(canvas)
@@ -241,8 +263,9 @@ export function useParticleWord(
     })
     io.observe(canvas)
     window.addEventListener('pointermove', onPointerMove, { passive: true })
-    canvas.addEventListener('pointerleave', onPointerLeave)
-    canvas.addEventListener('pointerdown', onBurst)
+    // 캔버스는 앞 구간까지 덮어 누르기를 통과시키므로 글자 자리에서 듣는다
+    slot.addEventListener('pointerleave', onPointerLeave)
+    slot.addEventListener('pointerdown', onBurst)
     if (!reduced) {
       stopFrame = subscribeFrame((state) => {
         if (visible) draw(state.time)
@@ -255,7 +278,7 @@ export function useParticleWord(
     observer?.disconnect()
     io?.disconnect()
     window.removeEventListener('pointermove', onPointerMove)
-    canvasRef.value?.removeEventListener('pointerleave', onPointerLeave)
-    canvasRef.value?.removeEventListener('pointerdown', onBurst)
+    slotRef.value?.removeEventListener('pointerleave', onPointerLeave)
+    slotRef.value?.removeEventListener('pointerdown', onBurst)
   })
 }
