@@ -26,14 +26,14 @@ const { showToast } = useToast()
 function save() {
   const out = saveOutcome(props.canSave)
   if (out.saved) emit('save')
-  showToast({ title: out.title, description: out.description, icon: out.saved ? undefined : 'ai-fail' })
+  showToast({ title: out.title, description: out.description })
 }
 async function copy() {
   const ok = await copyText(props.text)
   showToast(
     ok
       ? { title: '복사했어요', description: '최종 글을 클립보드에 담았어요.' }
-      : { title: '복사하지 못했어요', description: '글을 직접 선택해 복사해 주세요.', icon: 'ai-fail' },
+      : { title: '복사하지 못했어요', description: '글을 직접 선택해 복사해 주세요.' },
   )
 }
 </script>

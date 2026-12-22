@@ -11,7 +11,6 @@ import LivePostingHeader from '@/components/posting/LivePostingHeader.vue'
 import LivePostingRequirements from '@/components/posting/LivePostingRequirements.vue'
 import MyApplicationPanel from '@/components/posting/MyApplicationPanel.vue'
 import PostingTabBar, { type PostingTabItem } from '@/components/posting/PostingTabBar.vue'
-import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useLivePostingDetail } from '@/features/posting/composables/useLivePostingDetail'
 import { cn } from '@/utils/cn'
@@ -122,7 +121,5 @@ const shownTab = computed({
         </aside>
       </div>
     </LoadingSwap>
-
-    <ScrapSavedToast />
   </div>
 </template>
