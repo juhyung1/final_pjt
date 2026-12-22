@@ -67,6 +67,10 @@ public final class ScheduleDtos {
 			Long postingId, String postingTitle, Long livePostingId) {
 	}
 
+	/** 자동 마감 일정을 맞출 때 읽는 공고의 지금 값. */
+	public record PostingDeadline(String company, String title, LocalDate expiresAt) {
+	}
+
 	/** 새 일정 행. 만든 뒤 id 가 채워진다. */
 	public static final class ScheduleWrite {
 
