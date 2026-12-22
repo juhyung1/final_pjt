@@ -8,7 +8,7 @@ import {
   periodDays,
   todayText,
 } from '@/api/analyses'
-import BaseInput from '@/components/common/BaseInput.vue'
+import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseOptionGroup from '@/components/common/BaseOptionGroup.vue'
 import type { AnalysisPeriod } from '@/types/analysis'
 import type { Option } from '@/types/common'
@@ -85,8 +85,7 @@ const hint = `기본은 오늘까지 최근 ${DEFAULT_PERIOD_DAYS}일 · 직접 
     <!-- 좁은 화면에서는 두 날짜 칸이 한 줄 폭을 반씩 나눠 10글자가 잘리지 않게 하고, md 부터 140px 고정이다. -->
     <div class="flex w-full items-center gap-1.5 md:w-auto">
       <div class="min-w-0 flex-1 md:w-35 md:flex-none [&_input]:text-sm md:[&_input]:text-md">
-        <BaseInput
-          type="date"
+        <BaseDateInput
           aria-label="시작일"
           :model-value="model.periodStart"
           :min="earliest"
@@ -96,8 +95,7 @@ const hint = `기본은 오늘까지 최근 ${DEFAULT_PERIOD_DAYS}일 · 직접 
       </div>
       <span class="text-sm text-ink-soft" aria-hidden="true">~</span>
       <div class="min-w-0 flex-1 md:w-35 md:flex-none [&_input]:text-sm md:[&_input]:text-md">
-        <BaseInput
-          type="date"
+        <BaseDateInput
           aria-label="종료일"
           :model-value="model.periodEnd"
           :min="earliest"

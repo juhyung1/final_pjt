@@ -8,6 +8,7 @@ import {
   SCHEDULE_TYPES,
   postingChoiceLabel,
 } from '@/api/schedules'
+import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseDatePresets from '@/components/common/BaseDatePresets.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
@@ -72,10 +73,9 @@ const postingHint = computed(() => {
     />
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <BaseInput
+      <BaseDateInput
         v-model="form.scheduleDate"
         label="날짜"
-        type="date"
         required
         :min="SCHEDULE_DATE_MIN"
         :max="SCHEDULE_DATE_MAX"
