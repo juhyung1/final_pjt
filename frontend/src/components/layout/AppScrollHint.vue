@@ -5,16 +5,22 @@ import BaseIcon from '@/components/common/BaseIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/utils/cn'
 import { scrollBehaviorValue } from '@/utils/motion'
-import { shouldShowScrollHint, TEXT_ENTRY_SELECTOR } from '@/utils/scrollHint'
+import { nextStop, shouldShowScrollHint, TEXT_ENTRY_SELECTOR } from '@/utils/scrollHint'
 
 // 아래에 더 있는 화면에서 맨 위에 있을 때, 화면 맨 아래 내용을 흐리게 하고 그 가운데에 튀는 화살표를 두어 "내려 보세요"를 알려 준다(12/22 QA).
 // 조금 내리거나 끝에 닿으면 사라지고, 화살표를 누르면 한 화면 아래로 부드럽게 내려간다. 동작 줄이기 설정에서는 튀지 않는다(motion-safe).
 // 화살표는 아래에 링크·버튼이 깔려도 언제나 눌린다. 흐린 띠는 클릭을 통과시키고, 글을 넣는 동안에는 둘 다 숨긴다.
 // 층은 상단바보다 아래(z-sticky)라서 펼친 전체 메뉴·탭바·AI 도우미 창에 가려진다.
+// stops(위에서부터 차례인 구간 id, 화면에 없는 id 는 건너뛴다)를 주면 맨 위가 아니어도 다음 구간이 남아 있는 동안 계속 보이고, 누르면 go 로 그 구간을 알린다(첫 화면 /welcome).
+const { stops = [] } = defineProps<{ stops?: string[] }>()
+const emit = defineEmits<{ go: [id: string] }>()
+let next: string | undefined
 const route = useRoute()
 const auth = useAuthStore()
 // 모바일에서 하단 탭바나 폼의 제출 버튼 줄이 있는 화면(로그인한 회원의 일반 화면)은 그 위에 놓는다.
-const isRaised = computed(() => auth.isLoggedIn && route.meta.layout !== 'auth')
+const isRaised = computed(
+  () => auth.isLoggedIn && route.meta.layout !== 'auth' && route.meta.layout !== 'landing',
+)
 
 const isShown = ref(false)
 let frame = 0
@@ -26,6 +32,12 @@ const DOCUMENT_EVENTS = ['focusin', 'focusout']
 function update() {
   frame = 0
   const isTyping = document.activeElement?.matches(TEXT_ENTRY_SELECTOR) === true
+  if (stops.length) {
+    const tops = stops.map((id) => document.getElementById(id)?.getBoundingClientRect().top ?? 0)
+    next = stops[nextStop(tops, window.innerHeight)]
+    isShown.value = !isTyping && next !== undefined
+    return
+  }
   isShown.value =
     !isTyping &&
     shouldShowScrollHint(window.scrollY, window.innerHeight, document.documentElement.scrollHeight)
@@ -34,6 +46,10 @@ function schedule() {
   if (frame === 0) frame = requestAnimationFrame(update)
 }
 function scrollDown() {
+  if (next !== undefined) {
+    emit('go', next)
+    return
+  }
   window.scrollBy({ top: window.innerHeight, behavior: scrollBehaviorValue() })
 }
 

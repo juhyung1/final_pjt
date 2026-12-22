@@ -4,6 +4,11 @@ import test from 'node:test'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
+test('기능 탭: 낮은 화면(높이 600px 이하)에서는 보조 설명을 숨긴다', () => {
+  const src = read('../src/features/welcome/components/WelcomeChapters.vue')
+  assert.match(src, /\[@media\(max-height:600px\)\]:hidden/)
+})
+
 test('기능 찾아보기: 새 랜딩 경로를 가리킨다', () => {
   const src = read('../../docs/OWNERSHIP.md')
   assert.match(src, /features\/welcome/)
