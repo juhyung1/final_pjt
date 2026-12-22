@@ -40,8 +40,7 @@ export default defineConfig({
   webServer: {
     command: `npm run dev -- --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
-    // 첫 화면 로딩의 최소 2초는 테스트마다 기다리지 않는다(데이터를 기다리는 동작은 그대로다).
-    env: { VITE_USE_MOCK: 'true', VITE_BOOT_MIN_MS: '0' },
+    env: { VITE_USE_MOCK: 'true' },
     // 이미 떠 있는 서버는 mock 이 아닐 수 있어 다시 쓰지 않는다.
     reuseExistingServer: false,
     timeout: 120_000,
