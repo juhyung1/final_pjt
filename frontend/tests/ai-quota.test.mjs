@@ -18,6 +18,7 @@ const quota = (remaining, limit = 20) => ({
   used: limit - remaining,
   remaining,
   resetsAt: '2026-12-13T00:00:00+09:00',
+  unlimited: false,
 })
 
 test('quotaMessage: 남아 있으면 남은 횟수와 한도를 보인다', () => {
@@ -29,6 +30,19 @@ test('quotaMessage: 0이면 다 썼다고 알리고 내일 0시에 채워진다�
   assert.equal(quotaMessage(quota(0)), '오늘 AI 횟수를 다 썼어요. 내일 0시에 다시 채워져요.')
   assert.equal(isQuotaExhausted(quota(0)), true)
   assert.equal(isQuotaExhausted(quota(1)), false)
+})
+
+test('운영자(unlimited)는 남은 횟수가 0이어도 다 쓴 것이 아니고 제한이 없다고 알린다', () => {
+  const admin = { ...quota(0), unlimited: true }
+  assert.equal(isQuotaExhausted(admin), false)
+  assert.equal(quotaMessage(admin), '운영자는 AI 횟수 제한이 없어요.')
+  assert.deepEqual(toAiQuota(admin), admin)
+})
+
+test('toAiQuota: unlimited 가 없거나 true 가 아니면 한도가 있는 것으로 본다', () => {
+  const { unlimited: _, ...old } = quota(5)
+  assert.equal(toAiQuota(old).unlimited, false)
+  assert.equal(toAiQuota({ ...old, unlimited: 'true' }).unlimited, false)
 })
 
 test('toAiQuota: 올바른 응답만 받아들인다', () => {
@@ -56,6 +70,8 @@ test('mockAiQuota: 쓴 만큼 줄고 0 아래로 내려가지 않는다', () => 
   assert.equal(mockAiQuota(7).remaining, 13)
   assert.equal(mockAiQuota(25).remaining, 0)
   assert.equal(mockAiQuota(25).used, 25)
+  assert.equal(mockAiQuota(25).unlimited, false)
+  assert.equal(mockAiQuota(25, { unlimited: true }).unlimited, true)
 })
 
 test('useAiJob: 접수·실패(폴링 결과 포함)·다시 시도 뒤에 남은 횟수를 다시 읽는다', () => {

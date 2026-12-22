@@ -261,7 +261,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
 | POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`·`SKILL_TAG`·`JOB_COMPARE`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions?, experienceId?, jobRoleIds? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
-| GET | `/api/ai-jobs/quota` | - | 200 `{limit, used, remaining, resetsAt}` (회원 전용, QA D-21) |
+| GET | `/api/ai-jobs/quota` | - | 200 `{limit, used, remaining, resetsAt, unlimited}` (회원 전용, QA D-21) |
 | GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error, finishedAt}` |
 | POST | `/api/ai-jobs/{id}/retry` | - | 202 (조회와 같은 모양) |
 | POST | `/api/ai-jobs/{id}/seen` | finishedAt? (받은 결과의 완료 시각) | 204. 남의 작업·없는 작업은 404 `AI_JOB_NOT_FOUND` |
@@ -283,7 +283,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 같은 사용자·같은 `Idempotency-Key`면 처음 만든 작업을 준다. 같은 키로 다른 분석을 요청하면 409 `IDEMPOTENCY_KEY_REUSED`. 키가 없으면 서버가 만든다.
   - 요청·재시도 응답은 조회와 같은 모양이다. 입력 캐시나 같은 키 재요청으로 이미 끝난 작업이면 `result`가 바로 온다.
   - 근거 기록이 지워진 분석의 브리핑·실험 제안은 조회 때 `status=FAILED`, `error.code=ANALYSIS_INVALIDATED`로 보이고 `result`는 숨긴다 (DB는 그대로, F1304).
-  - 사용자별 하루(Asia/Seoul) 20회. 넘으면 429 `AI_RATE_LIMITED`. 동시 요청도 한도를 넘지 않게 사용자 행을 잠그고 센다. 서버·AI 연결 오류로 실패한 작업(`AI_UNAVAILABLE`·`AI_NOT_CONFIGURED`·`AI_BUSY`·`AI_JOB_INTERRUPTED`·`AI_JOB_FAILED`)은 세지 않고, 성공·진행 중·`AI_INVALID_OUTPUT`(토큰을 씀)·분석이나 공고가 지워져 생긴 실패는 센다. 재시도(`retry`)는 같은 작업 행을 다시 돌리므로 성공하면 그 작업을 다시 센다. 오늘 남은 횟수는 `GET /api/ai-jobs/quota`로 읽는다: `limit`(하루 한도), `used`(오늘 센 작업 수, 한도 검사와 같은 규칙), `remaining`(`limit - used`, 0 아래로 내려가지 않음), `resetsAt`(다음 한국 시간 자정, ISO-8601 `+09:00`). `remaining`이 0이면 다음 `POST /api/ai-jobs`가 429다. AI를 부르지 않는다. 같은 입력으로 이미 성공한 결과가 있으면 모델을 부르지 않고 그 결과를 쓴다(`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`는 제외, 새 키면 항상 AI를 다시 부른다).
+  - 사용자별 하루(Asia/Seoul) 20회. 넘으면 429 `AI_RATE_LIMITED`. 운영자(`ADMIN`)는 한도가 없다(작업 기록은 그대로 남는다). 동시 요청도 한도를 넘지 않게 사용자 행을 잠그고 센다. 서버·AI 연결 오류로 실패한 작업(`AI_UNAVAILABLE`·`AI_NOT_CONFIGURED`·`AI_BUSY`·`AI_JOB_INTERRUPTED`·`AI_JOB_FAILED`)은 세지 않고, 성공·진행 중·`AI_INVALID_OUTPUT`(토큰을 씀)·분석이나 공고가 지워져 생긴 실패는 센다. 재시도(`retry`)는 같은 작업 행을 다시 돌리므로 성공하면 그 작업을 다시 센다. 오늘 남은 횟수는 `GET /api/ai-jobs/quota`로 읽는다: `limit`(하루 한도), `used`(오늘 센 작업 수, 한도 검사와 같은 규칙), `remaining`(`limit - used`, 0 아래로 내려가지 않음), `resetsAt`(다음 한국 시간 자정, ISO-8601 `+09:00`). `unlimited`(운영자면 `true`, 한도를 받지 않음). `unlimited`가 `false`이고 `remaining`이 0이면 다음 `POST /api/ai-jobs`가 429다. AI를 부르지 않는다. 같은 입력으로 이미 성공한 결과가 있으면 모델을 부르지 않고 그 결과를 쓴다(`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`는 제외, 새 키면 항상 AI를 다시 부른다).
   - 브리핑 `result`: `{analysisId, status(COMPLETE·PARTIAL), summary, claims[{text, evidenceIds, evidenceType}], uncertainties, nextQuestions, promptVersion}`. 근거 ID는 `EXP-경험id`·`CHK-체크인id`·`REQ-공고요구id`, `evidenceType`은 `EXPERIENCE`·`CHECKIN`·`POSTING`·`MIXED`.
   - 실험 제안 `result`: `{analysisId, jobRoleId, jobRoleName, availableMinutes, proposals[{task, reason, budgetMinutes, expectedOutput, criterion, retroQuestion, evidence[{id, sourceType, sourceId, title, experienceId|postingId}]}], promptVersion}`. 근거의 `sourceId`는 경험·체크인·요구 문장 id이고, 링크 대상은 따로 준다: 경험·체크인은 `experienceId`, 공고 문장(`POSTING`)은 `postingId` (12/03, 그 전에 받은 제안에는 없다). 제안은 1~2개이고 시간 합은 `availableMinutes`(프로필 주간 가용 시간, 없으면 120분) 이하다. 성공하면 제안 행도 저장돼 `GET /api/experiment-proposals?aiJobId=`로 읽는다.
   - `error.code`: `AI_INVALID_OUTPUT`(근거·형식 검증 2회 실패) · `AI_UNAVAILABLE`(호출 실패) · `AI_NOT_CONFIGURED`(키 없음) · `AI_BUSY`(대기열 가득) · `AI_JOB_INTERRUPTED`(서버가 다시 시작되어 멈춘 작업. 서버가 뜰 때 남은 `PENDING`·`RUNNING`을 `FAILED`로 바꾸고, `retry`로 다시 시도) · `ANALYSIS_NOT_FOUND`.
@@ -471,6 +471,8 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 | F1312 | GET | `/api/challenges` | - | 200 배열 (페이지 아님, 진행 중 → 시작 전 → 끝남 순) | 로그인 |
 | F1312 | POST | `/api/challenges` | multipart: title, description, jobRoleId, startDate, endDate, targetCount, image | 201 | ADMIN |
 | F1312 | GET·DELETE | `/api/challenges/{id}` | - | 200 / 204 (소프트 삭제) | 로그인 / ADMIN |
+| F1312 | PUT | `/api/challenges/{id}/image` | multipart: image (필수) | 200 챌린지 상세. 이미지만 바꾸고 참여·인증은 그대로, 옛 파일은 커밋 뒤에 지움 | ADMIN |
+| F1312 | POST | `/api/challenges/image-drafts` | title, description, jobRoleId | 200 AI가 만든 이미지 바이트(`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`). 서버에 저장하지 않으며, 화면이 받은 그림을 등록의 image로 보냄. 15초 안팎 걸림 | ADMIN |
 | F1313 | POST·DELETE | `/api/challenges/{id}/participation` | - | 201 / 204 | 로그인 |
 | F1313 | POST·DELETE | `/api/challenges/{id}/certifications` | activityType, activityId (DELETE는 쿼리) | 201 / 204, 달성도 반환 | 로그인 |
 | F1312 | GET | `/api/challenges/images/{name}` | - | 200 이미지 | 로그인 |
@@ -479,6 +481,8 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 - ADMIN 확인은 컨트롤러가 한다. ADMIN이 아니면 403 `FORBIDDEN`. 요청 전체가 6MB를 넘으면 413 `CONTENT_TOO_LARGE`.
 - 오류 (12/03 W0-08b 대조로 정리):
   - 등록: 400 `INVALID_TITLE`·`INVALID_DESCRIPTION`·`JOB_ROLE_NOT_FOUND`·`INVALID_PERIOD`·`INVALID_TARGET_COUNT`·`IMAGE_TOO_LARGE`·`INVALID_IMAGE`·`INVALID_IMAGE_TYPE`.
+  - 이미지 교체: 400 `IMAGE_REQUIRED`(파일 없음·빈 파일)·`IMAGE_TOO_LARGE`·`INVALID_IMAGE`·`INVALID_IMAGE_TYPE`.
+  - AI 이미지: 400 `INVALID_TITLE`·`INVALID_DESCRIPTION`·`JOB_ROLE_NOT_FOUND`, 409 `AI_IMAGE_IN_PROGRESS`(같은 운영자의 요청이 만드는 중), 502 `AI_UNAVAILABLE`·`AI_INVALID_OUTPUT`, 503 `AI_NOT_CONFIGURED`. 기록은 `ai_job`(feature `CHALLENGE_IMAGE`)에 남고 재시도 API로는 다시 만들 수 없다(409 `AI_JOB_NOT_RETRYABLE`).
   - 공통: 404 `CHALLENGE_NOT_FOUND`(삭제된 챌린지 포함), 이미지 404 `IMAGE_NOT_FOUND`.
   - 참여: 409 `CHALLENGE_ENDED`·`ALREADY_JOINED`. 참여 취소: 404 `NOT_JOINED`.
   - 인증: 400 `INVALID_ACTIVITY_TYPE`(`CHECKIN`·`EXPERIMENT` 밖), 404 `ACTIVITY_NOT_FOUND`(내 활동이 아님), 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`·`EXPERIMENT_NOT_COMPLETED`·`ACTIVITY_OUT_OF_PERIOD`·`ACTIVITY_IN_FUTURE`(오늘 이후 날짜, 12/03)·`ALREADY_CERTIFIED`. 달성 수와 인증 내역은 날짜가 오늘(Asia/Seoul) 이후인 체크인을 세지 않는다. 인증 취소: 404 `CERTIFICATION_NOT_FOUND`, 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`.

@@ -1,11 +1,13 @@
 // 챌린지 API (F1312·F1313, API 명세 2.11). 응답 모양은 백엔드 ChallengeDtos 를 따른다(types/challenge.ts).
 // 이미지 주소(imageUrl)는 /api/challenges/images/... 라 baseURL 없이 그대로 <img src> 에 쓴다.
 import http from './http'
+import { readBlobErrorBody } from '@/utils/blobErrorBody'
 import type { Option } from '@/types/common'
 import type {
   ActivityType,
   ChallengeForm,
   ChallengePeriod,
+  ImageDraftRequest,
   RawChallengeDetail,
   RawChallengeSummary,
   RawProgress,
@@ -63,6 +65,22 @@ export async function createChallenge(form: ChallengeForm): Promise<RawChallenge
   if (form.image) body.append('image', form.image)
   const { data } = await http.post<RawChallengeDetail>('/challenges', body)
   return data
+}
+
+/**
+ * POST /challenges/image-drafts (ADMIN) — 제목·설명·직무를 보고 AI 가 그린 이미지.
+ * 서버에 저장되지 않으므로 받은 파일을 등록(createChallenge)의 image 로 보낸다. 오류는 화면이 직접 보여 준다.
+ */
+export async function generateImageDraft(input: ImageDraftRequest): Promise<Blob> {
+  try {
+    const { data } = await http.post<Blob>('/challenges/image-drafts', input, {
+      responseType: 'blob',
+      skipErrorToast: true,
+    })
+    return data
+  } catch (error) {
+    throw await readBlobErrorBody(error)
+  }
 }
 
 /** DELETE /challenges/{id} (ADMIN) — 소프트 삭제 */

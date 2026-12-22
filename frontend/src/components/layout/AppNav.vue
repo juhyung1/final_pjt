@@ -10,18 +10,19 @@ import { ADMIN_MENU, MENUS, isChildActive, isMenuActive } from './navMenus'
 // 현재 위치는 primary-50 배경·primary-800 글자, 마우스를 올리면 neutral-100.
 // 12/21 사용자 결정: 메뉴 줄에 마우스를 올리거나 키보드 초점이 들어오면 모든 메뉴의 세부 메뉴가 상단바 아래 한 패널에 펼쳐진다.
 // 세부 메뉴는 각 메뉴 바로 아래 세로로 놓이고, 상단 메뉴를 누르면 그 메뉴의 첫 화면으로 간다. 벗어나면(마우스·초점)·Esc·이동하면 접힌다.
-// 패널 바탕의 높이는 가장 긴 세부 메뉴 목록에 맞춘다(펼칠 때 잰다). 메뉴 칸 너비는 가장 긴 세부 항목에 맞춘다(겹침 방지).
+// 패널 바탕의 높이는 가장 긴 세부 메뉴 목록에 맞춘다(펼칠 때 잰다). 메뉴 칸은 모두 같은 너비(grid 같은 폭 열)이고, 그 너비는
+// 가장 긴 이름·세부 항목에 맞춘다(겹침 방지). 세부 항목은 자기 칸 너비를 그대로 써 칸과 가운데가 맞는다. 글자는 모두 가운데 정렬.
 const auth = useAuthStore()
 const route = useRoute()
 
 const menus = computed(() => (auth.isAdmin ? [...MENUS, ADMIN_MENU] : MENUS))
 
 const ITEM =
-  'flex min-h-12 items-center gap-1 rounded-md px-4 py-3 font-component text-md font-semibold whitespace-nowrap no-underline transition-colors duration-fast ease-out-soft hover:bg-neutral-100'
+  'flex min-h-12 items-center justify-center rounded-md px-4 py-3 font-component text-md font-semibold whitespace-nowrap no-underline transition-colors duration-fast ease-out-soft hover:bg-neutral-100'
 const itemClass = (active: boolean) =>
   cn(ITEM, active ? 'bg-primary-50 text-primary-800' : 'text-text')
 const SUB_ITEM =
-  'flex min-h-10 items-center rounded-md px-4 py-2 text-sm whitespace-nowrap no-underline transition-colors duration-fast ease-out-soft hover:bg-neutral-100'
+  'flex min-h-10 items-center justify-center rounded-md px-4 py-2 text-sm whitespace-nowrap no-underline transition-colors duration-fast ease-out-soft hover:bg-neutral-100'
 const subItemClass = (active: boolean) =>
   cn(SUB_ITEM, active ? 'bg-primary-50 font-semibold text-primary-800' : 'text-text')
 
@@ -79,7 +80,7 @@ onBeforeUnmount(clearCloseTimer)
     @focusout="onFocusOut"
     @keydown="onKeydown"
   >
-    <ul class="flex h-full gap-1">
+    <ul class="grid h-full auto-cols-fr grid-flow-col gap-1">
       <li v-for="menu in menus" :key="menu.to" class="relative flex h-full flex-col justify-center">
         <RouterLink
           :to="menu.to"
@@ -89,13 +90,17 @@ onBeforeUnmount(clearCloseTimer)
         >
           {{ menu.label }}
         </RouterLink>
-        <!-- 너비 맞춤: 세부 항목이 메뉴 이름보다 길면 옆 열과 겹치므로, 높이 0 인 보이지 않는 사본으로 칸을 가장 긴 항목만큼 넓힌다 -->
+        <!-- 너비 맞춤: 세부 항목이 메뉴 이름보다 길면 옆 열과 겹치므로, 높이 0 인 보이지 않는 사본으로 칸을 가장 긴 항목(지금 화면 표시의 굵은 글자)만큼 넓힌다 -->
         <span
           v-if="menu.children"
           class="invisible flex h-0 flex-col overflow-hidden"
           aria-hidden="true"
         >
-          <span v-for="child in menu.children" :key="child.title" :class="SUB_ITEM">
+          <span
+            v-for="child in menu.children"
+            :key="child.title"
+            :class="cn(SUB_ITEM, 'font-semibold')"
+          >
             {{ child.title }}
           </span>
         </span>
@@ -104,7 +109,7 @@ onBeforeUnmount(clearCloseTimer)
           v-show="isExpanded"
           ref="lists"
           :aria-label="`${menu.label} 세부 메뉴`"
-          class="absolute top-full left-0 z-header flex min-w-full flex-col gap-0.5 py-3"
+          class="absolute inset-x-0 top-full z-header flex flex-col gap-0.5 py-3"
         >
           <li v-for="child in menu.children" :key="child.title">
             <RouterLink
