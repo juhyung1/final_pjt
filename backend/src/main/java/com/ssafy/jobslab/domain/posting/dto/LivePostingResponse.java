@@ -2,7 +2,7 @@ package com.ssafy.jobslab.domain.posting.dto;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * 실시간 공공기관 공고 목록 (S-19 실시간 탭).
@@ -13,12 +13,12 @@ import java.util.Set;
  */
 public record LivePostingResponse(List<LivePostingItem> content, LocalDateTime fetchedAt, boolean stale) {
 
-	/** 관심 공고로 저장한 것에 표시를 단다. 캐시는 모든 회원이 함께 쓰므로 응답을 만들 때 붙인다. */
-	public LivePostingResponse markScrapped(Set<Long> savedIds) {
+	/** 관심 공고로 저장한 것에 표시와 관심 공고 id(공고 번호 → live_scrap id)를 단다. 캐시는 모든 회원이 함께 쓰므로 응답을 만들 때 붙인다. */
+	public LivePostingResponse markScrapped(Map<Long, Long> savedIds) {
 		if (savedIds.isEmpty()) {
 			return this;
 		}
-		return new LivePostingResponse(content.stream().map(i -> savedIds.contains(i.id()) ? i.markScrapped() : i).toList(),
+		return new LivePostingResponse(content.stream().map(i -> savedIds.containsKey(i.id()) ? i.markScrapped(savedIds.get(i.id())) : i).toList(),
 				fetchedAt, stale);
 	}
 }

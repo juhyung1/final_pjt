@@ -1,28 +1,19 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
+import { scrapSignal } from '@/features/posting/scrapSignal'
 
-// S-20 "관심 공고 저장 완료" 토스트: 화면 아래 가운데에 어두운 알약(ink 바탕, 흰 글자 14)이 6초 동안 뜬다.
-// 오른쪽 파란 글자 링크가 저장한 공고 목록으로 보낸다. result 가 null 이 아닌 값으로 바뀔 때마다 다시 뜬다.
-interface Props {
-  result: 'saved' | 'duplicate' | null
-  /** 저장하면서 마감일을 내 일정에 새로 넣었으면 true. 안내 줄과 일정 링크를 더한다. */
-  scheduleAdded?: boolean
-}
-
-const props = withDefaults(defineProps<Props>(), { scheduleAdded: false })
+// 관심 공고 저장 완료 토스트: 화면 아래 가운데에 어두운 알약(ink 바탕, 흰 글자 14)이 6초 동안 뜬다.
+// 오른쪽 파란 글자 링크가 저장한 공고 목록으로 보낸다. 하트로 저장할 때마다 다시 뜨고, 취소하면 안내 없이 사라진다.
 const SHOW_MS = 6000
 
 const visible = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
 
-watch(
-  () => props.result,
-  (value) => {
-    clearTimeout(timer)
-    visible.value = value !== null
-    if (visible.value) timer = setTimeout(() => (visible.value = false), SHOW_MS)
-  },
-)
+watch(scrapSignal, (signal) => {
+  clearTimeout(timer)
+  visible.value = signal?.isSaved === true
+  if (visible.value) timer = setTimeout(() => (visible.value = false), SHOW_MS)
+})
 onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
@@ -37,8 +28,8 @@ onBeforeUnmount(() => clearTimeout(timer))
         role="status"
       >
         <div class="flex flex-col gap-0.5">
-          <span>{{ result === 'saved' ? '관심 공고에 저장했어요' : '이미 저장한 공고예요' }}</span>
-          <span v-if="result === 'saved' && scheduleAdded" class="text-xs text-white/80">
+          <span>관심 공고에 저장했어요</span>
+          <span v-if="scrapSignal?.scheduleAdded" class="text-xs text-white/80">
             마감일을 내 일정에 추가했어요
             <RouterLink class="font-bold text-primary-300 no-underline" :to="{ name: 'Schedules' }">
               일정 보기

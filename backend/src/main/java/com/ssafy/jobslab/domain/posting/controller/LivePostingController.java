@@ -40,7 +40,7 @@ public class LivePostingController {
 	public LivePostingResponse getLivePostings(Authentication auth, @RequestParam(required = false) String keyword) {
 		LivePostingResponse response = livePostingService.getLivePostings(keyword);
 		Long userId = currentUser.findId(auth);
-		return userId == null ? response : response.markScrapped(liveScraps.savedPostingIds(userId));
+		return userId == null ? response : response.markScrapped(liveScraps.savedScrapIds(userId));
 	}
 
 	@Operation(summary = "실시간 공공기관 공고 상세",

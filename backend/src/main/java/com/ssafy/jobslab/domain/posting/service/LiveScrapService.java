@@ -5,14 +5,15 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -90,9 +91,12 @@ public class LiveScrapService {
 		return new PageResponse<>(content, page, size, total);
 	}
 
-	/** 저장해 둔 실시간 공고 번호. 목록에 관심 표시를 붙일 때 쓴다. */
-	public Set<Long> savedPostingIds(long userId) {
-		return new HashSet<>(db.queryForList("SELECT live_posting_id FROM live_scrap WHERE user_id = ?", Long.class, userId));
+	/** 저장해 둔 실시간 공고 번호 → live_scrap id. 목록에 관심 표시(하트)를 붙이고 바로 취소할 수 있게 한다. */
+	public Map<Long, Long> savedScrapIds(long userId) {
+		Map<Long, Long> saved = new HashMap<>();
+		db.query("SELECT live_posting_id, id FROM live_scrap WHERE user_id = ?",
+				(RowCallbackHandler) rs -> saved.put(rs.getLong(1), rs.getLong(2)), userId);
+		return saved;
 	}
 
 	/**
@@ -149,7 +153,7 @@ public class LiveScrapService {
 				ps.setString(4, company);
 				ps.setObject(5, posting.endDate());
 				ps.setString(6, snapshot);
-				ps.setString(7, reason.trim());
+				ps.setString(7, reason == null ? "" : reason.trim());
 				ps.setString(8, note == null ? null : note.trim());
 				return ps;
 			}, key);

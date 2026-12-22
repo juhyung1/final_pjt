@@ -2,6 +2,7 @@ import { ref, watch } from 'vue'
 import { toApiError } from '@/api/http'
 import { listScraps } from '@/api/scraps'
 import { useAuthStore } from '@/stores/auth'
+import { scrapSignal } from '../scrapSignal'
 import type { Scrap } from '@/types/posting'
 
 /** 공고 검색 화면 "내 관심 공고" 블록에 보여 줄 개수(최근 저장 순) */
@@ -39,6 +40,8 @@ export function useScrapPreview() {
   }
 
   watch(() => auth.isLoggedIn, load, { immediate: true })
+  // 옆 카드의 하트로 저장·취소하면 바로 맞춘다
+  watch(scrapSignal, load)
 
   return { items, total, isLoading, error, load }
 }

@@ -158,7 +158,7 @@ test('실시간 카드는 앱 안 상세로 가고, 상세 라우트가 있다',
   const card = read('../src/components/posting/LivePostingItem.vue')
   assert.match(card, /name: 'LivePostingDetail'/)
   assert.doesNotMatch(card, /target="_blank"/)
-  assert.match(card, /v-if="item\.scrapped"/)
+  assert.match(card, /kind: 'live', id: item\.id, scrapId: item\.scrapId/)
   assert.match(read('../src/router/index.ts'), /path: '\/postings\/live\/:id\(\\\\d\+\)'/)
   // 목록 안내 글도 새 동작에 맞춘다
   const filter = read('../src/components/posting/LiveFilterPanel.vue')
@@ -167,12 +167,10 @@ test('실시간 카드는 앱 안 상세로 가고, 상세 라우트가 있다',
 })
 
 test('저장·취소는 종류에 맞는 API 로 간다', () => {
-  const view = read('../src/views/job/LivePostingDetailView.vue')
-  assert.match(view, /createLiveScrap\(\{ livePostingId: postingId, reason, note \}\)/)
-  assert.match(view, /useScrapCancel\(scrap\.scrapId, scrap\.markCancelled, deleteLiveScrap\)/)
-  assert.match(view, /자동으로 넣은 마감 일정이 지워져요/)
+  const toggle = read('../src/features/posting/composables/useScrapToggle.ts')
+  assert.match(toggle, /posted: \{ create: createScrap, remove: deleteScrap, find: getPosting \}/)
+  assert.match(toggle, /live: \{ create: createLiveScrap, remove: deleteLiveScrap, find: getLivePosting \}/)
   const list = read('../src/features/posting/composables/useScrapList.ts')
-  assert.match(list, /target\.livePostingId \? updateLiveScrap : updateScrap/)
   assert.match(list, /target\.livePostingId \? deleteLiveScrap : deleteScrap/)
   const api = read('../src/api/scraps.ts')
   assert.match(api, /'\/saved-postings'/)

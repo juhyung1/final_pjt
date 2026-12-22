@@ -90,7 +90,7 @@ async function openScraps(page: Page, count: number) {
   await openScreen(page, '/postings')
   await controlApi(page)
   for (let id = 1; id <= count; id += 1) {
-    await apiPost(page, '/scraps', { postingId: id, reason: `저장 이유 ${id}`, note: null })
+    await apiPost(page, '/scraps', { postingId: id })
   }
   await push(page, '/scraps')
   await short(page)
@@ -98,24 +98,15 @@ async function openScraps(page: Page, count: number) {
   await toBottom(page)
 }
 
-test('관심 공고를 고치고 지운 뒤 느리게 다시 읽어도 화면이 위로 튀지 않는다', async ({ page }) => {
+test('관심 공고를 지운 뒤 느리게 다시 읽어도 화면이 위로 튀지 않는다', async ({ page }) => {
   await openScraps(page, 6)
   const rows = page.locator('main li')
   await setRules(page, { slow: [{ match: '^get /saved-postings', ms: 1500 }] })
 
-  const before = await scrollY(page)
-  expect(before).toBeGreaterThan(200)
-  let lowest = await watchScroll(page)
-  await press(page, rows.last().getByRole('button', { name: '수정' }))
-  await dialog(page).getByRole('button', { name: '저장', exact: true }).click()
-  await expect(dialog(page)).toHaveCount(0)
-  await page.waitForTimeout(2000)
-  expect(await lowest()).toBeGreaterThanOrEqual(before - 2)
-  await expect(rows).toHaveCount(6)
-
   const beforeDelete = await scrollY(page)
+  expect(beforeDelete).toBeGreaterThan(100)
   const rowHeight = (await rows.last().boundingBox())?.height ?? 0
-  lowest = await watchScroll(page)
+  const lowest = await watchScroll(page)
   await press(page, rows.last().getByRole('button', { name: '삭제' }))
   await dialog(page).getByRole('button', { name: '삭제', exact: true }).click()
   // 다시 읽기 전에도 지운 줄은 바로 빠진다(한 번 더 지우려다 오류가 나지 않게)
@@ -160,9 +151,7 @@ test('다시 읽기가 실패하면 목록을 두고 알리며, 늦게 온 옛 �
   await expect(rows).toHaveCount(1)
 })
 
-test('저장 번호가 같은 등록 공고와 실시간 공고를 섞지 않고 누른 줄만 고치고 지운다', async ({
-  page,
-}) => {
+test('저장 번호가 같은 등록 공고와 실시간 공고를 섞지 않고 누른 줄만 지운다', async ({ page }) => {
   await login(page)
   await openScreen(page, '/postings')
   await controlApi(page)
@@ -171,34 +160,21 @@ test('저장 번호가 같은 등록 공고와 실시간 공고를 섞지 않고
     const http = (await import(path)).default
     return (await http.get('/postings/live')).data.content[0].id as number
   })
-  const saved = await apiPost(page, '/live-scraps', {
-    livePostingId: live,
-    reason: '먼저 저장함',
-    note: null,
-  })
-  const registered = await apiPost(page, '/scraps', {
-    postingId: 1,
-    reason: '나중 저장함',
-    note: null,
-  })
+  const saved = await apiPost(page, '/live-scraps', { livePostingId: live })
+  const registered = await apiPost(page, '/scraps', { postingId: 1 })
   expect(registered.id).toBe(saved.id)
   await push(page, '/scraps')
   const rows = page.locator('main li')
   await expect(rows).toHaveCount(2)
-  const row = (reason: string) => rows.filter({ hasText: reason })
+  const liveRow = rows.filter({ has: page.getByText('공공기관', { exact: true }) })
   await setRules(page, { slow: [{ match: '^get /saved-postings', ms: 2000 }] })
 
-  // 다시 읽기 전에 먼저 반영하는 값이 다른 종류의 줄에 들어가지 않는다
-  await press(page, row('먼저 저장함').getByRole('button', { name: '수정' }))
-  await dialog(page).getByRole('textbox').first().fill('고친 이유')
-  await dialog(page).getByRole('button', { name: '저장', exact: true }).click()
-  await expect(row('고친 이유')).toHaveCount(1, { timeout: 1200 })
-  await expect(row('나중 저장함')).toHaveCount(1)
-
-  await press(page, row('고친 이유').getByRole('button', { name: '삭제' }))
+  // 다시 읽기 전에 먼저 빼는 줄이 다른 종류의 줄이 아니다
+  await expect(liveRow).toHaveCount(1)
+  await press(page, liveRow.getByRole('button', { name: '삭제' }))
   await dialog(page).getByRole('button', { name: '삭제', exact: true }).click()
   await expect(rows).toHaveCount(1, { timeout: 1200 })
-  await expect(row('나중 저장함')).toHaveCount(1)
+  await expect(liveRow).toHaveCount(0)
 })
 
 test('공유 링크를 연장·회수한 뒤 느리게 다시 읽어도 화면이 위로 튀지 않는다', async ({ page }) => {

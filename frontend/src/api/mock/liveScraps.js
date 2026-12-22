@@ -1,7 +1,7 @@
 // 실시간 공공기관 공고의 상세·관심 저장과, 등록 공고까지 합친 관심 목록의 mock 응답
 // (백엔드 LivePostingController·LiveScrapController·SavedPostingController). adapter.js 가 공고 mock 보다 먼저 부른다.
 // 긴 글은 화면 확인용 가짜 값이다. 데이터는 메모리에만 있어서 새로고침하면 사라진다.
-import { todayText, validateScrap } from '../postings'
+import { todayText } from '../postings'
 import { livePostings, nowText, savedScrapViews } from './postings'
 import { addLiveDeadlineSchedule, removeLiveDeadlineSchedule } from './schedules'
 import { scrapDeadlineTitle } from './scrapDeadlineTitle'
@@ -76,7 +76,11 @@ export function handleLivePostingRequest({ method, url, params = {}, body, logge
     liveScraps.find((s) => s.owner === owner && s.livePostingId === livePostingId)
 
   if (method === 'get' && url === '/postings/live') {
-    const content = livePostings(params.keyword).map((p) => ({ ...p, scrapped: !!mineOf(p.id) }))
+    const content = livePostings(params.keyword).map((p) => ({
+      ...p,
+      scrapped: !!mineOf(p.id),
+      scrapId: mineOf(p.id)?.id ?? null,
+    }))
     return { status: 200, data: { content, fetchedAt: nowText(), stale: false } }
   }
 
@@ -122,9 +126,6 @@ export function handleLivePostingRequest({ method, url, params = {}, body, logge
   if (!owner) return unauthorized()
 
   if (method === 'post' && !match[1]) {
-    const errors = validateScrap({ reason: body.reason, note: body.note })
-    if (errors.length)
-      return error(400, 'VALIDATION_FAILED', '입력한 내용을 확인해 주세요.', errors)
     const posting = find(Number(body.livePostingId))
     if (!posting) return notListed()
     if (mineOf(posting.id)) return error(409, 'SCRAP_ALREADY_EXISTS', '이미 저장한 공고예요.')
@@ -136,8 +137,8 @@ export function handleLivePostingRequest({ method, url, params = {}, body, logge
       company: posting.institution,
       expiresAt: posting.endDate,
       snapshot: detailOf(posting),
-      reason: body.reason.trim(),
-      note: body.note?.trim() || null,
+      reason: '',
+      note: null,
       savedAt: nowText(),
     }
     liveScraps.push(row)
@@ -151,15 +152,6 @@ export function handleLivePostingRequest({ method, url, params = {}, body, logge
   }
 
   const index = liveScraps.findIndex((s) => s.id === Number(match[1]) && s.owner === owner)
-  if (method === 'patch' && match[1]) {
-    if (index < 0) return scrapNotFound()
-    const errors = validateScrap(body)
-    if (errors.length)
-      return error(400, 'VALIDATION_FAILED', '입력한 내용을 확인해 주세요.', errors)
-    liveScraps[index].reason = body.reason.trim()
-    liveScraps[index].note = body.note?.trim() || null
-    return { status: 200, data: view(liveScraps[index]) }
-  }
   if (method === 'delete' && match[1]) {
     if (index < 0) return scrapNotFound()
     const [removed] = liveScraps.splice(index, 1)
