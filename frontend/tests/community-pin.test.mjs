@@ -35,6 +35,6 @@ test('mock 도 서버와 같은 고정 규칙을 따른다', () => {
   const mock = read('../src/api/mock/posts.js')
   assert.match(mock, /body\.pinned === true && user\?\.role !== 'ADMIN'/)
   assert.match(mock, /'PIN_ADMIN_ONLY'/)
-  assert.match(mock, /\.sort\(byPinThenLatest\)/)
+  assert.match(mock, /\.sort\(byPinThenSort\(sort\)\)/)
   assert.match(mock, /p\.pinnedAt = p\.pinnedAt \?\? now\(\)/)
 })

@@ -22,6 +22,7 @@ import {
 } from '../notificationMerge'
 import { openNotificationStream } from '../notificationStream'
 import { createRequestGuard } from '../requestGuard'
+import { createSelfAnnounced } from '../selfAnnounced'
 import type { NotificationItem } from '../types/notification'
 import { useToast } from './useToast'
 
@@ -50,6 +51,8 @@ let streamLog: StreamedArrival[] = []
 const useMock = import.meta.env.VITE_USE_MOCK === 'true'
 // 새 알림이 도착할 때마다 1 씩 늘어난다. 벨이 이 값을 보고 종을 흔들고 배지를 키웠다 돌린다.
 const arrivalSeq = ref(0)
+// 화면이 완료 팝업을 직접 띄우는 AI 작업(챗봇). 이 작업의 알림은 벨에만 쌓고 토스트는 겹쳐 띄우지 않는다.
+const selfAnnounced = createSelfAnnounced()
 // 계정이 바뀌면(resetNotifications) 그 전에 보낸 요청의 응답은 버린다.
 const guard = createRequestGuard()
 
@@ -78,7 +81,8 @@ async function refresh(announce = false) {
     unreadCount.value = decideRefreshCount(count, unreadCount.value, countEventSeq !== startCountSeq)
     // 처음 읽을 때(knownIds 가 비었을 때)는 예전 알림을 새 알림으로 착각하지 않게 알리지 않는다.
     if (announce) {
-      const fresh = findFreshArrival(page.content, knownIds)
+      selfAnnounced.hold(page.content, knownIds)
+      const fresh = findFreshArrival(page.content, knownIds, selfAnnounced.jobId())
       if (fresh) announceArrival(fresh)
     }
   } catch {
@@ -266,6 +270,7 @@ function resetNotifications() {
   streamSeq = 0
   streamLog = []
   firstPageEpoch = 0
+  selfAnnounced.reset()
   hasError.value = false
 }
 
@@ -294,6 +299,17 @@ export async function announceAiJobSeen(jobId: number, finishedAt?: string | nul
   )
   if (!guard.isCurrent(generation)) return
   await refresh(true)
+}
+
+/**
+ * 완료 팝업을 직접 띄울 AI 작업을 알려 둔다. 더는 직접 알리지 않으면 null 로 되돌려 평소처럼 토스트가 뜨게 한다.
+ * hasResult 는 화면이 그 작업의 최종 결과를 받았는지다. 받지 못한 채 되돌리면 그사이 건너뛴 알림을 지금 알린다(이미 읽었으면 알리지 않는다).
+ */
+export function setSelfAnnouncedAiJob(jobId: number | null, hasResult = false) {
+  const missed = selfAnnounced.claim(jobId, hasResult)
+  if (!missed) return
+  const row = items.value.find((item) => item.id === missed.id) ?? missed
+  if (!row.readAt) announceArrival(row)
 }
 
 export function useNotifications() {

@@ -30,6 +30,14 @@ interface LastRequest {
   postingId?: number
 }
 
+interface UseAiJobOptions {
+  /**
+   * 서버가 최종 결과를 알려 줬을 때 부른다. 기본은 "이 화면이 결과를 봤다"는 신호(announceAiJobSeen)다.
+   * 결과를 받아도 화면에 보이지 않을 수 있는 곳(닫아 둔 챗봇)은 보일 때까지 신호를 미루려고 바꿔 끼운다.
+   */
+  onFinished?: (jobId: number, finishedAt?: string | null) => void
+}
+
 /**
  * AI 작업 요청 + 폴링 (API 명세 2.6: POST /ai-jobs → 202, GET /ai-jobs/{id} 를 2초 간격, 최대 60초).
  *
@@ -45,7 +53,8 @@ interface LastRequest {
  * jobId: 서버가 접수한 작업 id(접수 전에는 null). 결과를 다른 API 로 읽는 화면(예: 실험 제안 목록)이 쓴다.
  * TResult: 작업 결과(result)의 모양. feature 마다 달라서 부르는 화면이 정한다.
  */
-export function useAiJob<TResult = unknown>() {
+export function useAiJob<TResult = unknown>(options: UseAiJobOptions = {}) {
+  const onFinished = options.onFinished ?? announceAiJobSeen
   const status = ref<AiJobStatus>('idle')
   const result = ref<TResult | null>(null)
   const error = ref<AiJobError | null>(null)
@@ -167,10 +176,10 @@ export function useAiJob<TResult = unknown>() {
       status.value = 'succeeded'
       result.value = job.result ?? null
       // 결과를 지금 이 화면이 받았다고 서버에 알린다(서버가 그 작업의 완료 알림을 읽음으로 한다. 벨 배지·토스트가 또 뜨지 않게)
-      void announceAiJobSeen(job.id, job.finishedAt)
+      void onFinished(job.id, job.finishedAt)
     } else if (job.status === 'FAILED') {
       failWith(job.error ?? { code: 'AI_JOB_FAILED', message: 'AI 응답을 받지 못했어요.' })
-      void announceAiJobSeen(job.id, job.finishedAt)
+      void onFinished(job.id, job.finishedAt)
       void refreshAiQuota() // 서버 오류로 끝난 실패는 오늘 횟수에서 빠진다
     } else {
       status.value = job.status === 'RUNNING' ? 'running' : 'pending'

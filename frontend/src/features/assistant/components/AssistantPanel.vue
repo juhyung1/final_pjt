@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
-import BaseIcon from '@/components/common/BaseIcon.vue'
 import { submitOnShortcut } from '@/utils/formShortcut'
 import { isEscape } from '@/utils/keyboard'
 import { ASSISTANT_NOT_READY_REASON, SUGGESTED_QUESTIONS } from '../assistantConfig'
 import { useAssistant } from '../composables/useAssistant'
+import { useAssistantSize } from '../composables/useAssistantSize'
+import { useChatScroll } from '../composables/useChatScroll'
 import AssistantBubble from './AssistantBubble.vue'
+import AssistantPanelHeader from './AssistantPanelHeader.vue'
 
-// Figma "챗봇 / 패널"(state=open) 380×560: 머리말(아이콘·"fitroute AI 도우미"·"AI 답변은 준비 중이에요"·닫기) ·
+// Figma "챗봇 / 패널"(state=open): 처음 크기는 380×560 이고 왼쪽 위 모서리를 끌어 바꾼다(모바일은 폭을 다 쓴다).
 // 로그인·서버 설정이 허용할 때만 입력한다. 답은 기존 AI 작업의 상태 조회로 받고 근거 원문과 함께 보여 준다.
 const {
   messages,
@@ -26,6 +27,7 @@ const {
   cancel,
   resume,
 } = useAssistant()
+const { sizeStyle } = useAssistantSize()
 const draft = ref('')
 const input = ref<HTMLInputElement | null>(null)
 const log = ref<HTMLElement | null>(null)
@@ -47,14 +49,7 @@ onMounted(() => (canAsk.value ? input.value : panel.value)?.focus())
 watch(canAsk, () => {
   draft.value = ''
 })
-// 새 말풍선이 생기면 맨 아래로 내린다.
-watch(
-  () => messages.value.length,
-  async () => {
-    await nextTick()
-    log.value?.scrollTo({ top: log.value.scrollHeight })
-  },
-)
+useChatScroll(log, () => messages.value.length)
 </script>
 
 <template>
@@ -63,21 +58,13 @@ watch(
     tabindex="-1"
     role="dialog"
     aria-label="Fitroute AI 도우미"
-    class="flex h-140 max-h-dvh flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-lg focus:outline-none"
+    :style="sizeStyle"
+    class="relative flex h-140 max-h-dvh flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-lg focus:outline-none md:h-(--assistant-height) md:w-(--assistant-width)"
     @keydown.esc.stop="onEscape"
   >
-    <header class="flex items-center gap-2 border-b border-border px-4 py-3">
-      <BaseIcon name="ai-success" class="text-primary-600" />
-      <div class="flex min-w-0 flex-1 flex-col">
-        <h2 class="font-body text-md font-bold text-text">Fitroute AI 도우미</h2>
-        <p class="text-xs text-text-muted">
-          {{ isEnabled ? '공개 자료로 이용법과 직무 정보를 안내해요' : 'AI 답변은 준비 중이에요' }}
-        </p>
-      </div>
-      <BaseCloseButton label="AI 도우미 닫기" @click="close" />
-    </header>
+    <AssistantPanelHeader :is-enabled="isEnabled" @close="close" />
 
-    <div ref="log" class="flex flex-1 flex-col gap-3 overflow-y-auto p-4" aria-live="polite">
+    <div ref="log" class="flex flex-1 flex-col gap-4 overflow-y-auto p-4" aria-live="polite">
       <AssistantBubble
         v-for="message in messages"
         :key="message.id"
