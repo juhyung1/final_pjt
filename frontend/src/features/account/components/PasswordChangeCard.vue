@@ -10,7 +10,14 @@ const { form, submitting, isChanged, formError, fieldErrors, onBlur, submit } = 
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="md" title="비밀번호 변경" as="form" novalidate @submit.prevent="submit">
+  <BaseCard
+    radius="lg"
+    gap="md"
+    title="비밀번호 변경"
+    as="form"
+    novalidate
+    @submit.prevent="submit"
+  >
     <BasePasswordInput
       v-model="form.currentPassword"
       label="현재 비밀번호"
@@ -25,7 +32,7 @@ const { form, submitting, isChanged, formError, fieldErrors, onBlur, submit } = 
       label="새 비밀번호"
       autocomplete="new-password"
       enterkeyhint="next"
-      placeholder="8~20자, 대소문자·숫자·특수문자 포함"
+      placeholder="8~20자, 영어·숫자·특수문자 포함"
       required
       :error="fieldErrors.newPassword"
       @blur="onBlur('newPassword')"

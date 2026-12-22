@@ -41,7 +41,12 @@ test('validateLogin: 가입 규칙을 걸지 않는다(규칙 전에 가입한 �
 })
 
 test('validateSignup: 이름·닉네임 필수', () => {
-  const errors = validateSignup({ ...FILLED, loginId: 'minji@example.com', name: '', nickname: ' ' })
+  const errors = validateSignup({
+    ...FILLED,
+    loginId: 'minji@example.com',
+    name: '',
+    nickname: ' ',
+  })
   assert.equal(errors.name, '이름을 입력해 주세요.')
   assert.equal(errors.nickname, '닉네임을 입력해 주세요.')
   assert.equal(errors.loginId, undefined)
@@ -57,19 +62,25 @@ test('validateSignup: 비밀번호 길이는 8~20자', () => {
 })
 
 test('validateSignup: 대문자·소문자·숫자·특수문자가 하나씩 없으면 항목별 문구', () => {
-  assert.equal(signup('abcdefg1!').password, '비밀번호에 영어 대문자를 하나 이상 넣어 주세요.')
-  assert.equal(signup('ABCDEFG1!').password, '비밀번호에 영어 소문자를 하나 이상 넣어 주세요.')
+  assert.equal(signup('12345678!').password, '비밀번호에 영어를 한 글자 이상 넣어 주세요.')
+  // 대소문자는 가리지 않는다(12/22)
+  for (const ok of ['abcdefg1!', 'ABCDEFG1!', 'a234567!'])
+    assert.equal(signup(ok).password, undefined)
   assert.equal(signup('Abcdefgh!').password, '비밀번호에 숫자를 하나 이상 넣어 주세요.')
   assert.equal(
     signup('Abcdefgh1').password,
     '비밀번호에 특수문자를 하나 이상 넣어 주세요. (예: ! @ # $ %)',
   )
   // 옛 규칙으로는 되던 비밀번호
-  assert.equal(signup('password123').password, '비밀번호에 영어 대문자를 하나 이상 넣어 주세요.')
+  assert.equal(
+    signup('password123').password,
+    '비밀번호에 특수문자를 하나 이상 넣어 주세요. (예: ! @ # $ %)',
+  )
 })
 
 test('validateSignup: 한글·공백·이모지·악센트 문자는 길이와 상관없이 글자 문구', () => {
-  const disallowed = '비밀번호는 영어, 숫자, 특수문자만 쓸 수 있어요. 한글·공백·이모지는 쓸 수 없어요.'
+  const disallowed =
+    '비밀번호는 영어, 숫자, 특수문자만 쓸 수 있어요. 한글·공백·이모지는 쓸 수 없어요.'
   for (const password of [
     'Abcdefg1!가',
     'Abcd efg1!',
@@ -114,7 +125,13 @@ test('emailProblem·normalizeEmail: 앞뒤 공백·대소문자를 무시하고 
   for (const ok of ['a@example.com', ' A+b@sub.example.co.kr ', "o'neil@example.org"]) {
     assert.equal(emailProblem(ok), '', ok)
   }
-  for (const bad of ['a@b', 'a b@example.com', '@example.com', 'a@example..com', 'a@@example.com']) {
+  for (const bad of [
+    'a@b',
+    'a b@example.com',
+    '@example.com',
+    'a@example..com',
+    'a@@example.com',
+  ]) {
     assert.equal(emailProblem(bad), '이메일 주소 형식으로 입력해 주세요.', bad)
   }
 })
@@ -170,7 +187,7 @@ test('passwordChecks: 항목은 4개이고 서버 규칙 순서·문구 그대�
     passwordChecks('').map((c) => c.label),
     [
       '8자 이상 20자 이하',
-      '영어 대문자·소문자 각각 1개 이상',
+      '영어 1자 이상 (대소문자 상관없음)',
       '숫자 1개 이상',
       '특수문자 1개 이상 (예: ! @ # $ %)',
     ],
@@ -184,9 +201,9 @@ test('passwordChecks: 항목별 충족 여부', () => {
   assert.deepEqual(okOf(''), none)
   assert.deepEqual(okOf('1234567'), { ...none, digit: true })
   assert.deepEqual(okOf('Abcdef1!'), { length: true, letters: true, digit: true, special: true })
-  // 대문자만 또는 소문자만이면 두 번째 항목은 미충족
-  assert.deepEqual(okOf('ABCDEFGH'), { ...none, length: true })
-  assert.deepEqual(okOf('abcdefgh'), { ...none, length: true })
+  // 대문자만 또는 소문자만이어도 두 번째 항목은 충족(12/22 완화)
+  assert.deepEqual(okOf('ABCDEFGH'), { ...none, length: true, letters: true })
+  assert.deepEqual(okOf('abcdefgh'), { ...none, length: true, letters: true })
   assert.deepEqual(okOf('Abcdefgh'), { ...none, length: true, letters: true })
   assert.deepEqual(okOf('!!!!!!!!'), { ...none, length: true, special: true })
   // 20자까지 충족, 21자부터 길이 항목 미충족

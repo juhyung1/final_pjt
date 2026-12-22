@@ -53,9 +53,15 @@ test.describe('회원가입', () => {
     await password.fill('secret-123')
     const toggle = page.getByRole('button', { name: '비밀번호 보기' }).first()
     await expect(toggle).toHaveText('')
+    // 아이콘은 지금 상태를 그린다: 숨김은 슬래시 있는 가는 눈, 보임은 슬래시 없는 굵은 눈
+    const slash = page.locator('path[d="M2.5 2.5L17.5 17.5"]')
+    await expect(toggle.locator(slash)).toHaveCount(1)
+    await expect(toggle.locator('svg')).toHaveAttribute('stroke-width', '1.25')
     await toggle.click()
     await expect(password).toHaveAttribute('type', 'text')
-    await expect(page.getByRole('button', { name: '비밀번호 숨기기' }).first()).toBeVisible()
+    const shown = page.getByRole('button', { name: '비밀번호 숨기기' }).first()
+    await expect(shown.locator(slash)).toHaveCount(0)
+    await expect(shown.locator('svg')).toHaveAttribute('stroke-width', '2.25')
   })
 
   test('약관 "보기"는 본문 팝업을 열고 바깥을 누르면 닫힌다', async ({ page }) => {
@@ -344,4 +350,25 @@ test('마이페이지 "온보딩 다시 보기"는 이미 본 홈 안내도 처�
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByText(/둘러보기 1 \/ \d+/)).toBeVisible()
   await expect(page.getByRole('dialog', { name: '경험 기록' })).toBeVisible()
+})
+
+test('로고는 첫 화면·가입·로그인·로그인한 화면에서 같은 자리, 같은 크기다', async ({ page }) => {
+  const logoBox = async () => {
+    const logo = page.getByRole('img', { name: 'Fitroute', exact: true }).first()
+    await expect(logo).toBeVisible()
+    const box = (await logo.boundingBox())!
+    // 상단바의 아래 테두리 1px 때문에 생기는 0.5px 차이는 버린다
+    return { ...box, y: Math.ceil(box.y) }
+  }
+  if ((page.viewportSize()?.width ?? 0) >= 1100) {
+    await page.setViewportSize({ width: 1600, height: 900 })
+  }
+  await page.goto('/welcome')
+  const first = await logoBox()
+  for (const path of ['/signup', '/login', '/terms']) {
+    await page.goto(path)
+    expect(await logoBox(), path).toEqual(first)
+  }
+  await loginAs(page, '/me')
+  expect(await logoBox()).toEqual(first)
 })

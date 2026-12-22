@@ -1,7 +1,7 @@
 import type { SignupForm } from '@/types/user'
 
 // 로그인·가입 입력 규칙(서버 AuthController 의 Credentials·Registration·EmailRule 과 같다: 필수, 가입 아이디는
-// 이메일 주소(100자), 이름·닉네임 50자, 가입 비밀번호 8~20자·영어 대문자·소문자·숫자·특수문자 각 1개 이상·공백 뺀 ASCII 글자만(서버 PasswordRule 과 같다), 필수 약관 2개).
+// 이메일 주소(100자), 이름·닉네임 50자, 가입 비밀번호 8~20자·영어(대소문자 상관없음)·숫자·특수문자 각 1개 이상·공백 뺀 ASCII 글자만(서버 PasswordRule 과 같다), 필수 약관 2개).
 // 비밀번호 확인 칸은 화면에서만 비교한다(서버로 보내지 않는다).
 // 칸을 벗어날 때(blur) 먼저 알려 주는 용도이고, 최종 판단은 서버가 한다. 반환: { 칸 이름: 문구 }
 // 비밀번호 규칙은 가입에만 건다. 로그인(validateLogin)은 규칙 전에 가입한 회원도 들어와야 해서 비어 있는지만 본다.
@@ -15,14 +15,13 @@ export const PASSWORD_SPECIALS = '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~'
 
 type Errors = Record<string, string>
 
-const isUpper = (c: string) => c >= 'A' && c <= 'Z'
-const isLower = (c: string) => c >= 'a' && c <= 'z'
+const isLetter = (c: string) => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
 const isDigit = (c: string) => c >= '0' && c <= '9'
 const isSpecial = (c: string) => PASSWORD_SPECIALS.includes(c)
 
 /** 공백을 뺀 ASCII 글자(영문·숫자·특수문자)가 아닌 글자(한글·공백·이모지·악센트 문자 등)가 있는지 */
 function hasDisallowedChar(chars: string[]): boolean {
-  return chars.some((c) => !(isUpper(c) || isLower(c) || isDigit(c) || isSpecial(c)))
+  return chars.some((c) => !(isLetter(c) || isDigit(c) || isSpecial(c)))
 }
 
 /** 가입 비밀번호에서 처음 어긋난 규칙의 문구. 모두 지켰으면 빈 문자열. 비어 있는지는 호출하는 쪽이 먼저 본다. */
@@ -32,8 +31,7 @@ function passwordProblem(password: string): string {
     return '비밀번호는 영어, 숫자, 특수문자만 쓸 수 있어요. 한글·공백·이모지는 쓸 수 없어요.'
   if (chars.length < PASSWORD_MIN) return `비밀번호는 ${PASSWORD_MIN}자 이상이어야 해요.`
   if (chars.length > PASSWORD_MAX) return `비밀번호는 ${PASSWORD_MAX}자까지 쓸 수 있어요.`
-  if (!chars.some(isUpper)) return '비밀번호에 영어 대문자를 하나 이상 넣어 주세요.'
-  if (!chars.some(isLower)) return '비밀번호에 영어 소문자를 하나 이상 넣어 주세요.'
+  if (!chars.some(isLetter)) return '비밀번호에 영어를 한 글자 이상 넣어 주세요.'
   if (!chars.some(isDigit)) return '비밀번호에 숫자를 하나 이상 넣어 주세요.'
   if (!chars.some(isSpecial)) return '비밀번호에 특수문자를 하나 이상 넣어 주세요. (예: ! @ # $ %)'
   return ''
@@ -67,10 +65,7 @@ function newPasswordErrors(password: string, confirm: string, field: string): Er
   return errors
 }
 
-export function validateResetPassword(form: {
-  password: string
-  passwordConfirm: string
-}): Errors {
+export function validateResetPassword(form: { password: string; passwordConfirm: string }): Errors {
   return newPasswordErrors(form.password, form.passwordConfirm, 'password')
 }
 
@@ -127,8 +122,8 @@ export function passwordChecks(password: string): PasswordCheck[] {
     },
     {
       key: 'letters',
-      label: '영어 대문자·소문자 각각 1개 이상',
-      ok: chars.some(isUpper) && chars.some(isLower),
+      label: '영어 1자 이상 (대소문자 상관없음)',
+      ok: chars.some(isLetter),
     },
     { key: 'digit', label: '숫자 1개 이상', ok: chars.some(isDigit) },
     { key: 'special', label: '특수문자 1개 이상 (예: ! @ # $ %)', ok: chars.some(isSpecial) },
