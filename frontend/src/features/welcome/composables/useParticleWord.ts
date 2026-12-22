@@ -14,7 +14,7 @@ export interface ParticleWordOptions {
 
 const INK = '#0b1426'
 const ACCENT = '#4361ee'
-const DOT_PER_GAP = 1.9 / 3
+const DOT_PER_GAP = 1.9 / 4
 
 /** 캔버스 안에서 글자가 놓일 자리(CSS px) */
 interface Box {
@@ -240,7 +240,7 @@ export function useParticleWord(
       }
     }
     const alpha = 1 - e * 0.92
-    // 개수 상한 때문에 간격이 넓어지면 점도 같은 비율로 키운다(간격 3px에 점 1.9px).
+    // 개수 상한 때문에 간격이 넓어지면 점도 같은 비율로 키운다(간격 4px에 점 1.9px). 더 크면 글자가 너무 진한 검정으로 뭉쳐 보인다.
     const size = Math.max(isNarrow ? 1.5 : 1.9, c.gap * DOT_PER_GAP)
     ctx.globalAlpha = alpha
     ctx.fillStyle = INK

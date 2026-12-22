@@ -44,24 +44,26 @@ async function restartIntro() {
   --w-accent: #4361ee;
   font-family: var(--ds-font-body);
 }
-/* 화면 크기에 맞춘 확대. --w-u 는 시안 1px 이고 1440×760 에서 1px, 2560 모니터에서 약 1.7px 이다.
-   가로만 넓고 낮은 창에서 넘치지 않게 높이도 함께 본다. 간격·글자 토큰을 본문 안에서만 바꿔 상단바·푸터 크기는 그대로 둔다 */
-.welcome-root main {
-  --w-u: clamp(0.0625rem, min(100vw / 1440, 100svh / 760), 0.12rem);
-  --ds-spacing: calc(var(--w-u) * 4);
-  --ds-font-size-sm: calc(var(--w-u) * 14);
-  --ds-font-size-md: calc(var(--w-u) * 15);
-  --ds-font-size-lg: calc(var(--w-u) * 17);
-  --ds-font-size-xl: calc(var(--w-u) * 22);
-}
 </style>
 
 <style>
-/* 1440 보다 넓은 화면에서도 좌우 여백 비율(8.33%)을 지킨다. 공통 .container 는 1200px 에서 멈춘다 */
+/* 상단바: 1440 보다 넓은 화면에서도 좌우 여백 비율(8.33%)을 지킨다. 공통 .container 는 1200px 에서 멈춘다 */
 @media (min-width: 1440px) {
   .welcome-root .container {
     max-width: none;
     padding-inline: 8.3334vw;
+  }
+}
+/* 본문: 로고보다 40px 안쪽에서 시작하고, 화면이 아무리 넓어도 1200px 을 넘지 않게 가운데에 둔다 */
+@media (min-width: 1024px) {
+  .welcome-root main .container {
+    max-width: none;
+    padding-inline: 4rem;
+  }
+}
+@media (min-width: 1200px) {
+  .welcome-root main .container {
+    padding-inline: max(8.3334vw + 2.5rem, (100% - 75rem) / 2);
   }
 }
 /* 라벨 글꼴: 프로젝트 글꼴(NanumSquare Neo)만 쓴다. 영문 대문자 라벨은 자간을 벌려 갤러리 캡션 느낌을 낸다. */

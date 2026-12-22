@@ -131,12 +131,6 @@ function onKeydown(event: KeyboardEvent) {
 </template>
 
 <style scoped>
-/* 이 구간은 큰 모니터에서도 커지지 않는다. 본문의 확대 단위로 계산된 간격·글자 토큰을 원래 크기로 되돌린다 */
-.chapters {
-  --ds-spacing: 0.25rem;
-  --ds-font-size-sm: 0.875rem;
-  --ds-font-size-md: 0.9375rem;
-}
 /* 패널 바탕: 브랜드 파랑에서 옅은 하늘·보라로 번지는 색(좁은 화면의 ChapterStack 도 함께 쓴다) */
 .chapters :deep(.chapter-panel) {
   background:

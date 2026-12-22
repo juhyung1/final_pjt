@@ -168,7 +168,6 @@ test('기능 탭: 일곱 기능을 한 화면에서 고르고, 고른 기능의 
   const src = read(`${COMPONENTS}/WelcomeChapters.vue`)
   // 큰 모니터에서도 참고한 크기(전체 1200px)로 고정한다
   assert.match(src, /max-w-300 grid-cols-\[580fr_540fr\]/)
-  assert.match(src, /--ds-spacing: 0\.25rem;/)
   assert.match(src, /v-for="\(chapter, i\) in CHAPTERS"/)
   assert.match(src, /<ChapterMock :kind="CHAPTERS\[current\]!\.key" :active="inView" \/>/)
   for (const role of ['tablist', 'tab', 'tabpanel']) assert.ok(src.includes(`role="${role}"`), role)
@@ -191,11 +190,16 @@ test('기능 구간(좁은 화면): 세로로 쌓고 화면 가운데에 온 기
   assert.match(stack, /'motion-safe:opacity-40': i !== current/)
 })
 
-test('랜딩 본문은 화면 크기에 맞춰 커지고, 좌우 여백 비율과 상단바 크기는 그대로다', () => {
+test('랜딩 본문은 로고 안쪽에서 시작해 1200px 에서 멈추고, 큰 글자는 화면이 커져도 고정 크기에서 멈춘다', () => {
   const view = read(VIEW)
-  assert.match(view, /--w-u: clamp\(0\.0625rem, min\(100vw \/ 1440, 100svh \/ 760\), 0\.12rem\)/)
-  assert.match(view, /\.welcome-root main \{/)
-  assert.match(view, /padding-inline: 8\.3334vw/)
+  assert.match(view, /\.welcome-root main \.container \{/)
+  assert.match(view, /padding-inline: max\(8\.3334vw \+ 2\.5rem, \(100% - 75rem\) \/ 2\);/)
+  // 상단바는 넓은 화면에서도 좌우 여백 비율을 지킨다
+  assert.match(view, /padding-inline: 8\.3334vw;/)
+  assert.equal(read(HOOK).match(/clamp\(1\.65rem,7vw,3\.5rem\)/g).length, 2)
+  const cylinder = read(`${COMPONENTS}/WelcomeCylinder.vue`)
+  assert.match(cylinder, /clamp\(1\.25rem,5\.8vw,2\.5rem\)/)
+  for (const src of [view, read(HOOK), cylinder]) assert.ok(!src.includes('--w-u'))
   // 로그인 뒤 상단바(AppHeader)와 같은 높이·로고
   const appHeader = read('../src/components/layout/AppHeader.vue')
   assert.match(appHeader, /min-h-14 [^"]*md:min-h-18/)

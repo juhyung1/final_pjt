@@ -18,9 +18,9 @@ const radius = computed(() => cylinderRadius(cardWidth.value, COUNT, 36))
 const { angle, picked, isMoving, onCardClick, handlers } = useCylinder(stage, radius, COUNT)
 const faces = computed(() => TOOLS.map((_, i) => facing(angle.value, i, COUNT)))
 
-// 폭과 높이를 함께 본다(낮은 화면에서 카드가 화면을 넘지 않게).
+// 큰 모니터에서도 300px 에서 멈춘다. 높이도 함께 본다(낮은 화면에서 카드가 화면을 넘지 않게).
 function layout() {
-  const byWidth = window.innerWidth < 640 ? 210 : Math.max(300, (window.innerWidth / 1440) * 300)
+  const byWidth = window.innerWidth < 640 ? 210 : 300
   cardWidth.value = Math.round(Math.max(190, Math.min(byWidth, window.innerHeight * 0.36)))
 }
 onMounted(() => {
@@ -39,7 +39,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', layout))
     <div class="container">
       <h2
         id="tools-title"
-        class="m-0 font-heading text-[clamp(1.25rem,5.8vw,2.25rem)] leading-tight md:text-[calc(var(--w-u)*52)]"
+        class="m-0 font-heading text-[clamp(1.25rem,5.8vw,2.5rem)] leading-tight"
       >
         <span class="block">공고부터 일정까지,</span>
         <span class="block"
