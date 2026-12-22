@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { loginAs, openScreen } from './helpers'
+import { loginAs } from './helpers'
 
 test('글 반응은 숫자만 색이 있고, 스크랩하면 되돌릴 수 있는 알림이 뜬다', async ({ page }) => {
   await loginAs(page, '/community')
