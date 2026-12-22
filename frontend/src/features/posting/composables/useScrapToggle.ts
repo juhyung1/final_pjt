@@ -5,7 +5,7 @@ import { createScrap, getLivePosting, getPosting } from '@/api/postings'
 import { createLiveScrap, deleteLiveScrap, deleteScrap } from '@/api/scraps'
 import { useToast } from '@/features/notification/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { scrapSignal } from '../scrapSignal'
+import { scrapSignal, scrapToast } from '../scrapSignal'
 import type { ScrapTarget } from '../types/view'
 
 /** 등록 공고(/scraps)와 실시간 공공기관 공고(/live-scraps)는 저장·취소 주소가 다르다. */
@@ -52,6 +52,7 @@ export function useScrapToggle(posting: () => ScrapTarget) {
     }
     if (posting().id === target.id) localScrapId.value = id
     scrapSignal.value = { ...target, scrapId: id, isSaved: true, scheduleAdded }
+    showToast(scrapToast(scrapSignal.value))
   }
 
   async function cancel(target: ScrapTarget, id: number): Promise<void> {
@@ -63,6 +64,7 @@ export function useScrapToggle(posting: () => ScrapTarget) {
     }
     if (posting().id === target.id) localScrapId.value = null
     scrapSignal.value = { ...target, scrapId: null, isSaved: false, scheduleAdded: false }
+    showToast(scrapToast(scrapSignal.value))
   }
 
   async function toggle() {
@@ -81,7 +83,6 @@ export function useScrapToggle(posting: () => ScrapTarget) {
       showToast({
         title: id === null ? '관심 공고로 저장하지 못했어요' : '관심 공고를 취소하지 못했어요',
         description: toApiError(e).message,
-        icon: 'ai-fail',
         placement: 'content',
       })
     } finally {

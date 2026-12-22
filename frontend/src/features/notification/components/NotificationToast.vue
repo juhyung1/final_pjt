@@ -1,18 +1,28 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
-import BaseIcon from '@/components/common/BaseIcon.vue'
-import { cn } from '@/utils/cn'
-import { useNotifications } from '../composables/useNotifications'
-import { TOAST_SHOW_MS, useToast } from '../composables/useToast'
-import NotificationAlertBody from './NotificationAlertBody.vue'
+import { useToast } from '../composables/useToast'
 
-// Figma "토스트 / AI 작업 완료": 흰 바탕·모서리 14·shadow-toast, 아이콘 20 + 제목(15 굵게) + 보기(13, danger-600)
-// 오른쪽 위(새 알림·도우미 답변)는 놓치지 않게 강조 테두리 카드로 그리고 카드 전체를 누를 수 있다(NotificationAlertBody).
-const { toast, toastId, isPaused, hideToast, pauseToast, resumeToast } = useToast()
-const { attention } = useNotifications()
+// 모든 토스트의 하나뿐인 모양: 어두운 알약(ink 바탕, 흰 글자 14, 파란 링크·버튼)과 닫기.
+// 새 알림·도우미 답변(top-right)은 상단바 아래에서 본문 오른쪽 끝에 맞춰 옆으로 들어오고, 나머지는 화면 아래 가운데에서 올라온다.
+const { toast, hideToast, pauseToast, resumeToast } = useToast()
 const router = useRouter()
+
+// 파란 글자 링크·버튼. 어두운 바탕이라 초점 테두리도 밝은 파랑이다.
+const LINK =
+  'font-bold whitespace-nowrap text-primary-300 no-underline focus-visible:outline-primary-300!'
+
+// 사라지는 움직임이 제자리에서 끝나게 마지막 토스트의 자리를 기억한다.
+const isTopRight = ref(toast.value?.placement === 'top-right')
+watch(toast, (next) => {
+  if (next) isTopRight.value = next.placement === 'top-right'
+})
+/** 오른쪽 위 알림은 어디를 눌러도 "보기"(또는 단 하나의 행동)와 같다. 갈 곳이 있는 안내도 눌러서 갈 수 있다. */
+const isClickable = computed(() =>
+  Boolean(toast.value?.to || (isTopRight.value && toast.value?.action)),
+)
+const kindLabel = computed(() => toast.value?.label ?? (isTopRight.value ? '새 알림' : undefined))
 
 function runAction() {
   const action = toast.value?.action
@@ -34,107 +44,73 @@ function closeToast() {
   onDismiss?.()
 }
 
-/** 오른쪽 위 카드는 어디를 눌러도 "보기"(또는 단 하나의 행동)와 같다. */
-function openAlert() {
-  if (!isTopRight.value) return
+function openCard() {
+  if (!isClickable.value) return
   if (toast.value?.to) openTarget()
-  else if (toast.value?.action) runAction()
+  else runAction()
 }
-
-// 새 알림(top-right)은 상단바 바로 아래(챗봇과 겹치면 챗봇 머리말 아래) 오른쪽에서 옆으로 들어온다. 나머지는 왼쪽 아래에서 올라온다.
-const isTopRight = computed(() => toast.value?.placement === 'top-right')
-const containerClass = computed(() =>
-  isTopRight.value
-    ? 'top-[max(calc(var(--header-height)+0.75rem),var(--assistant-alert-top,0px))] right-4 left-4 justify-end md:left-auto md:right-8'
-    : 'right-20 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] left-4 justify-start md:right-auto md:bottom-8 md:left-8',
-)
 </script>
 
 <template>
-  <!-- 왼쪽 아래: 오른쪽 아래의 AI 도우미 버튼과 겹치지 않는다. 모바일은 하단 탭바(h-16)와 안전 영역 위, 도우미 버튼 폭만큼 오른쪽을 비운다. -->
-  <div :class="['pointer-events-none fixed z-toast flex', containerClass]">
-    <Transition :name="isTopRight ? 'slide-in' : 'rise'">
-      <!-- 바깥 상자는 낭독·멈춤을 맡고, 빛나는 테두리는 overflow-hidden 인 카드 밖에 둔다. -->
-      <div
-        v-if="toast"
-        role="status"
-        class="pointer-events-auto relative w-105 max-w-full"
-        @mouseenter="pauseToast"
-        @mouseleave="resumeToast"
-        @focusin="pauseToast"
-        @focusout="resumeToast"
-      >
-        <span
-          v-if="isTopRight"
-          :key="`glow-${attention.arrivalPulse}`"
-          class="pointer-events-none absolute inset-0 animate-toast-glow rounded-dialog motion-reduce:animate-none"
-          aria-hidden="true"
-        />
+  <!-- 오른쪽 위: 챗봇이 열려 있으면 그 머리말 아래로 내려간다. 아래 가운데: 모바일은 하단 탭바(h-16)와 안전 영역 위, AI 도우미 버튼 폭만큼 오른쪽을 비운다. -->
+  <div
+    :class="[
+      'pointer-events-none fixed z-toast',
+      isTopRight
+        ? 'inset-x-0 top-[max(calc(var(--header-height)+0.75rem),var(--assistant-alert-top,0px))]'
+        : 'right-20 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] left-4 md:inset-x-4 md:bottom-10',
+    ]"
+  >
+    <!-- container(base.css)는 본문과 같은 너비·여백이라 오른쪽 끝이 본문 끝과 맞는다. -->
+    <div :class="['flex', isTopRight ? 'container justify-end' : 'justify-center']">
+      <Transition :name="isTopRight ? 'slide-in' : 'rise'">
         <div
-          :class="
-            cn(
-              'relative flex gap-3.5 overflow-hidden rounded-dialog bg-surface py-3.5 pr-3 pl-4 shadow-toast',
-              isTopRight
-                ? 'cursor-pointer items-start border-2 border-danger-600 transition-colors duration-fast ease-out-soft hover:bg-danger-50'
-                : 'items-center',
-            )
-          "
-          @click="openAlert"
+          v-if="toast"
+          role="status"
+          :class="[
+            'pointer-events-auto flex max-w-120 items-center gap-2 rounded-dialog bg-ink py-2 pr-2 pl-5 text-sm text-white shadow-toast',
+            isClickable && 'cursor-pointer',
+          ]"
+          @mouseenter="pauseToast"
+          @mouseleave="resumeToast"
+          @focusin="pauseToast"
+          @focusout="resumeToast"
+          @click="openCard"
         >
-          <NotificationAlertBody
-            v-if="isTopRight"
-            :key="`alert-${attention.arrivalPulse}`"
-            :title="toast.title"
-            :description="toast.description"
-            :icon="toast.icon ?? 'bell'"
-            :kind-label="toast.label"
-            :action-label="toast.action?.label ?? (toast.to ? '보기' : undefined)"
-            @run="openAlert"
-          />
-          <template v-else>
-            <BaseIcon :name="toast.icon ?? 'ai-success'" class="text-text" />
-            <div
-              :class="['flex min-w-0 flex-1 flex-col gap-1', toast.to && 'cursor-pointer']"
-              @click="toast.to && openTarget()"
-            >
-              <p class="text-body-md font-bold text-ink">{{ toast.title }}</p>
-              <p v-if="toast.description" class="text-xs text-ink-soft">{{ toast.description }}</p>
+          <!-- 좁으면 링크·버튼이 글 아랫줄로 내려간다. -->
+          <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 py-1.5">
+            <div class="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
+              <span v-if="kindLabel" class="text-xs text-white/70">{{ kindLabel }}</span>
+              <span>{{ toast.title }}</span>
+              <span v-if="toast.description" class="text-xs text-white/80">
+                {{ toast.description }}
+                <RouterLink
+                  v-if="toast.descriptionLink"
+                  :class="LINK"
+                  :to="toast.descriptionLink.to"
+                  @click.stop="hideToast"
+                >
+                  {{ toast.descriptionLink.label }}
+                </RouterLink>
+              </span>
             </div>
-            <button
-              v-if="toast.action"
-              type="button"
-              class="shrink-0 text-label font-semibold text-primary-600"
-              @click="runAction"
-            >
+            <button v-if="toast.action" type="button" :class="LINK" @click.stop="runAction">
               {{ toast.action.label }}
             </button>
-            <button
-              v-if="toast.to"
-              type="button"
-              class="shrink-0 text-label font-semibold text-danger-600"
-              @click="openTarget"
-            >
+            <button v-if="toast.to" type="button" :class="LINK" @click.stop="openTarget">
               보기
             </button>
-          </template>
-          <BaseCloseButton label="알림 닫기" @click.stop="closeToast" />
-          <!-- 남은 시간 막대: 길이만큼 천천히 줄어든다. 멈춘 동안은 같이 멈추고, 움직임 줄이기에서는 숨긴다. -->
-          <span
-            :key="toastId"
-            :class="
-              cn(
-                'absolute inset-x-0 bottom-0 h-0.5 animate-timer-shrink motion-reduce:hidden',
-                isTopRight ? 'bg-danger-600' : 'bg-primary-300',
-              )
-            "
-            :style="{
-              '--timer-ms': `${TOAST_SHOW_MS}ms`,
-              animationPlayState: isPaused ? 'paused' : 'running',
-            }"
-            aria-hidden="true"
+            <RouterLink v-if="toast.link" :class="LINK" :to="toast.link.to" @click.stop="hideToast">
+              {{ toast.link.label }}
+            </RouterLink>
+          </div>
+          <BaseCloseButton
+            label="알림 닫기"
+            class="hover:bg-white/10! focus-visible:outline-primary-300! [&_img]:opacity-80 [&_img]:brightness-0 [&_img]:invert"
+            @click.stop="closeToast"
           />
         </div>
-      </div>
-    </Transition>
+      </Transition>
+    </div>
   </div>
 </template>

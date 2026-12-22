@@ -44,21 +44,22 @@ watch(detail.id, () => (liveCount.value = null))
     </LoadError>
 
     <template v-else-if="post">
-      <PostDetailHeader
-        :post="post"
-        :comment-count="liveCount ?? post.commentCount"
-        @edit="router.push({ name: 'PostEdit', params: { id: post.id } })"
-        @delete="deleteOpen = true"
-      />
-
-      <BaseCard as="article">
+      <!-- 글 하나는 카드 한 장이다: 머리(제목·글쓴이·수정·삭제), 본문, 좋아요·스크랩·신고. 댓글은 카드 밖에 둔다. -->
+      <BaseCard as="article" gap="md">
+        <PostDetailHeader
+          :post="post"
+          :comment-count="liveCount ?? post.commentCount"
+          @edit="router.push({ name: 'PostEdit', params: { id: post.id } })"
+          @delete="deleteOpen = true"
+        />
         <!-- 줄바꿈을 그대로 보인다. 본문은 글자로만 그리므로(v-html 아님) 스크립트가 실행되지 않는다. -->
-        <p class="text-body-md text-prose wrap-anywhere whitespace-pre-wrap text-ink">
+        <p
+          class="border-t border-line pt-4 text-body-md text-prose wrap-anywhere whitespace-pre-wrap text-ink"
+        >
           {{ post.body }}
         </p>
+        <PostEngagementBar :post="post" class="border-t border-line pt-4" />
       </BaseCard>
-
-      <PostEngagementBar :post="post" />
 
       <PostCommentSection :post-id="detail.id.value" @count="liveCount = $event" />
     </template>

@@ -187,7 +187,6 @@ const useAssistantStore = defineStore('assistant', () => {
     const id = ai.jobId.value
     showToast({
       title: notice.title,
-      icon: notice.icon,
       placement: 'top-right',
       // 팝업이 떠 있는 동안 벨에서 다른 답을 열었어도 이 작업의 답·실패를 보여 준다. 접수 전 실패(id 없음)는 대화에만 있다.
       action: {

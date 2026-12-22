@@ -111,7 +111,7 @@ export function useTeamPage() {
     paging.value = emptySharePaging()
     // 나가기 확인은 화면 아래쪽에서 눌러 폼으로 바뀌면 위가 잘린다: 맨 위로 올린다.
     window.scrollTo({ top: 0 })
-    showToast({ ...TEAM_LEFT_TOAST, icon: 'bell' })
+    showToast({ ...TEAM_LEFT_TOAST })
   }
 
   function onCountChanged(experienceId: number, count: number) {

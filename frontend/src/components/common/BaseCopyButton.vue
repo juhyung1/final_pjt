@@ -25,7 +25,6 @@ async function copy() {
     showToast({
       title: '복사하지 못했어요',
       description: '글을 직접 선택해 복사해 주세요.',
-      icon: 'ai-fail',
     })
     return
   }

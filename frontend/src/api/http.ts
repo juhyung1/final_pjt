@@ -68,7 +68,6 @@ function announceTransientError(error: unknown) {
     const { useToast } = await import('../features/notification/composables/useToast.ts')
     useToast().showToast({
       title: '일시적인 오류가 발생했어요',
-      icon: 'ai-fail',
       action: retry ? { label: '다시 시도', onClick: retry } : undefined,
     })
   }, 0)

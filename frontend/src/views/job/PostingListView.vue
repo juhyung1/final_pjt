@@ -16,7 +16,6 @@ import PostingCalendar from '@/components/posting/PostingCalendar.vue'
 import PostingCard from '@/components/posting/PostingCard.vue'
 import PostingFilterPanel from '@/components/posting/PostingFilterPanel.vue'
 import PostingResultHeader from '@/components/posting/PostingResultHeader.vue'
-import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useIsDesktop } from '@/composables/useIsDesktop'
 import { useScrollHold } from '@/composables/useScrollHold'
@@ -207,6 +206,5 @@ const interestHint = useInterestRoleHint(
         </div>
       </div>
     </template>
-    <ScrapSavedToast />
   </div>
 </template>

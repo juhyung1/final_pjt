@@ -82,7 +82,7 @@ test('답변은 왼쪽, 내 질문은 오른쪽에 붙고 둘 다 반대쪽을 �
 
 test('닫아 둔 동안 답변이 끝나거나 실패하면 팝업을 띄우고, 기다리는 중에는 띄우지 않는다', () => {
   assert.equal(closedReplyNotice('succeeded').actionLabel, '답변 보기')
-  assert.equal(closedReplyNotice('failed').icon, 'ai-fail')
+  assert.equal(closedReplyNotice('failed').actionLabel, '확인하기')
   for (const status of ['idle', 'pending', 'running', 'timeout'])
     assert.equal(closedReplyNotice(status), null)
 })

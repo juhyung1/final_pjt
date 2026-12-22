@@ -7,7 +7,6 @@ import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LiveNotice from '@/components/posting/LiveNotice.vue'
 import LivePostingBody from '@/components/posting/LivePostingBody.vue'
 import LivePostingHeader from '@/components/posting/LivePostingHeader.vue'
-import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useLivePostingDetail } from '@/features/posting/composables/useLivePostingDetail'
 
@@ -46,7 +45,5 @@ const LIST = { name: 'PostingList', query: { tab: 'live' } }
         <LivePostingBody :posting="posting" />
       </div>
     </LoadingSwap>
-
-    <ScrapSavedToast />
   </div>
 </template>
