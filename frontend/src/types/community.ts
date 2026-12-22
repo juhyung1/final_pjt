@@ -65,6 +65,8 @@ export interface RawComment {
   parentId?: number | null
   /** 답글이 남아 자리만 남긴 삭제된 원댓글(본문·작성자 없음) */
   deleted?: boolean
+  /** 답글에 단 답글이면 그 상대의 표시 이름 */
+  replyTo?: string | null
 }
 
 export interface PostItem {
@@ -115,6 +117,8 @@ export interface PostComment {
   parentId: number | null
   /** 답글이 남아 "삭제된 댓글입니다"로 자리만 남은 원댓글 */
   deleted: boolean
+  /** 답글에 단 답글이면 그 상대의 표시 이름(본문 앞 "@닉네임"), 아니면 null */
+  replyTo: string | null
 }
 
 /** 원댓글 하나와 그 답글들(화면 묶음). */

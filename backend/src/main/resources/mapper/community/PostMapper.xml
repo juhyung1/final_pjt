@@ -95,15 +95,19 @@
     SELECT status FROM experiment WHERE id = #{id} AND owner_id = #{ownerId} FOR UPDATE
   </select>
 
+  <!-- MyBatis 는 칸 이름으로 값을 읽는다. r 의 칸에 별칭이 없으면 u.nickname·u.status 가 대신 들어가 익명 글쓴이의 닉네임이 샌다. -->
   <sql id="commentColumns">
     c.id, c.post_id, c.author_id, u.nickname, u.role, u.status, c.body, c.created_at, c.updated_at,
-    (p.anonymous AND p.author_id = c.author_id), c.parent_id, (c.deleted_at IS NOT NULL)
+    (p.anonymous AND p.author_id = c.author_id), c.parent_id, (c.deleted_at IS NOT NULL),
+    r.nickname AS reply_to_nickname, r.status AS reply_to_status,
+    (r.id IS NOT NULL AND p.anonymous AND p.author_id = r.id) AS reply_to_anonymous
   </sql>
 
   <!-- 원댓글 순서대로, 각 원댓글 바로 뒤에 그 답글을 오래된 순으로 둔다(원댓글 id 가 답글 id 보다 작다).
        쪽을 나눠도 이 순서라 화면은 받은 순서대로 원댓글 아래에 답글을 붙이면 된다. 삭제된 원댓글도 자리를 지키려고 함께 보낸다. -->
   <select id="findComments" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$CommentRow">
     SELECT <include refid="commentColumns"/> FROM comment c JOIN users u ON u.id = c.author_id JOIN post p ON p.id = c.post_id
+    LEFT JOIN users r ON r.id = c.reply_to_user_id
     WHERE c.post_id = #{postId}
     ORDER BY COALESCE(c.parent_id, c.id), c.id
     LIMIT #{limit} OFFSET #{offset}
@@ -118,7 +122,8 @@
   </select>
 
   <select id="findComment" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$CommentRow">
-    SELECT <include refid="commentColumns"/> FROM comment c JOIN users u ON u.id = c.author_id JOIN post p ON p.id = c.post_id WHERE c.id = #{id}
+    SELECT <include refid="commentColumns"/> FROM comment c JOIN users u ON u.id = c.author_id JOIN post p ON p.id = c.post_id
+    LEFT JOIN users r ON r.id = c.reply_to_user_id WHERE c.id = #{id}
   </select>
 
   <select id="findCommentRef" resultType="com.ssafy.jobslab.domain.community.dto.PostDtos$CommentLock">
@@ -130,7 +135,8 @@
   </select>
 
   <insert id="insertComment" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-    INSERT INTO comment (post_id, author_id, parent_id, body) VALUES (#{postId}, #{authorId}, #{parentId,jdbcType=BIGINT}, #{body})
+    INSERT INTO comment (post_id, author_id, parent_id, reply_to_user_id, body)
+    VALUES (#{postId}, #{authorId}, #{parentId,jdbcType=BIGINT}, #{replyToUserId,jdbcType=BIGINT}, #{body})
   </insert>
 
   <update id="updateComment">

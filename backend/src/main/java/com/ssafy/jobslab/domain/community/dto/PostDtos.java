@@ -23,6 +23,8 @@ public final class PostDtos {
 	public static final int MAX_BODY = 5000;
 	public static final int MAX_COMMENT = 1000;
 	public static final String WITHDRAWN_NICKNAME = "탈퇴한 사용자";
+	/** 익명 글의 글쓴이를 가리킬 때 쓰는 이름 */
+	public static final String ANONYMOUS_NICKNAME = "익명";
 	/** 글 신고 사유 코드(WT-07). 값 목록은 DB CHECK 없이 서버가 검사한다. */
 	public static final Set<String> REPORT_REASONS = Set.of("SPAM", "ABUSE", "SEXUAL", "PRIVACY", "OTHER");
 	public static final int MAX_REPORT_MEMO = 500;
@@ -107,9 +109,11 @@ public final class PostDtos {
 	 * anonymousPostAuthor 는 익명 글의 글쓴이가 쓴 댓글이면 true 다. 이때 author 는 null 이고,
 	 * 화면은 이 값으로 "글쓴이" 표시를 붙인다 (닉네임·id 는 보내지 않는다).
 	 * parentId 는 답글이면 원댓글 id. deleted 는 답글이 남아 있어 자리만 남긴 삭제된 원댓글이다(본문은 빈 값, author 는 null, mine 은 false).
+	 * replyTo 는 답글에 단 답글일 때 그 상대의 표시 이름이다(화면의 "@닉네임"). 익명 글의 글쓴이면 "익명", 탈퇴한 회원이면 "탈퇴한 사용자"이고 그 밖에는 null.
 	 */
 	public record CommentResponse(long id, long postId, Author author, String body, boolean mine,
-			LocalDateTime createdAt, LocalDateTime updatedAt, boolean anonymousPostAuthor, Long parentId, boolean deleted) {
+			LocalDateTime createdAt, LocalDateTime updatedAt, boolean anonymousPostAuthor, Long parentId, boolean deleted,
+			String replyTo) {
 	}
 
 	/** 댓글 한 쪽. totalElements 는 삭제된 원댓글 자리까지 센 행 수(쪽 계산용), visibleElements 는 그 자리를 뺀 댓글 수(화면 표시용). */
@@ -138,7 +142,20 @@ public final class PostDtos {
 	 */
 	public record CommentRow(long id, long postId, long authorId, String authorNickname, String authorRole,
 			String authorStatus, String body, LocalDateTime createdAt, LocalDateTime updatedAt,
-			boolean anonymousPostAuthor, Long parentId, boolean deleted) {
+			boolean anonymousPostAuthor, Long parentId, boolean deleted, String replyToNickname, String replyToStatus,
+			boolean replyToAnonymous) {
+
+		/** 답글에 단 답글이면 그 상대의 표시 이름, 아니면 null. 익명 글의 글쓴이 닉네임은 내보내지 않는다. */
+		public String replyTo() {
+			if (replyToStatus == null) {
+				return null;
+			}
+			if (replyToAnonymous) {
+				return ANONYMOUS_NICKNAME;
+			}
+			return "ACTIVE".equals(replyToStatus) ? replyToNickname : WITHDRAWN_NICKNAME;
+		}
+
 	}
 
 	/** 잠근 댓글 한 행(답글·삭제·신고 판단용). parentId 는 원댓글이면 null. */
@@ -186,19 +203,21 @@ public final class PostDtos {
 	public record ActivityCounts(long written, long liked, long commented, long scrapped) {
 	}
 
-	/** comment INSERT 값. parentId 는 답글이면 원댓글 id. */
+	/** comment INSERT 값. parentId 는 답글이면 원댓글 id, replyToUserId 는 답글에 단 답글이면 그 상대(아니면 null). */
 	public static class CommentWrite {
 		private Long id;
 		private final long postId;
 		private final long authorId;
 		private final String body;
 		private final Long parentId;
+		private final Long replyToUserId;
 
-		public CommentWrite(long postId, long authorId, String body, Long parentId) {
+		public CommentWrite(long postId, long authorId, String body, Long parentId, Long replyToUserId) {
 			this.postId = postId;
 			this.authorId = authorId;
 			this.body = body;
 			this.parentId = parentId;
+			this.replyToUserId = replyToUserId;
 		}
 
 		public Long getId() { return id; }
@@ -207,6 +226,7 @@ public final class PostDtos {
 		public long getAuthorId() { return authorId; }
 		public String getBody() { return body; }
 		public Long getParentId() { return parentId; }
+		public Long getReplyToUserId() { return replyToUserId; }
 	}
 
 }
