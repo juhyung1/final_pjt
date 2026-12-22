@@ -82,6 +82,7 @@
 
 | 날짜 | 작업 | 요약 | 기록 |
 |---|---|---|---|
+| 2026-12-22 | WT-07 화면 추가 수정 | 완료 ✓ 글자 제거, 임시저장 표시 밀림, 지원 상태 탭 표시 폭, 공고 상세 탭 줄·상세 요강 모양·굵게·인용 접기, 긴 값 넘침. 프론트만 | [변경](changes/2026-12-22-화면-추가-수정.md) · [트러블슈팅](troubleshooting/2026-12-22-탭-표시-폭과-화면-밀림.md) |
 | 2026-12-03 | W3-02 게시판 화면 S-23·S-24·S-25 | 빈 화면이던 세 화면을 만든다. S-23은 게시판 탭·직무·검색어·페이지를 주소에 두고 최신순 20개씩 보여 준다. S-25 후기 작성은 유예린과 공동 | [변경](changes/2026-12-03-게시판-화면.md) · [트러블슈팅](troubleshooting/2026-12-03-화면-늦은-응답-13건.md) |
 | 2026-12-06 | 프론트엔드 TS·Tailwind 이관 첫 단계 | 경험 기록(S-06·S-07·S-08)과 1분 체크인(S-09), 공통 GNB 를 TypeScript·Tailwind 로 옮기고 토큰(`tokens.css`)·글꼴·공통 UI(`components/common`)를 세웠다. preflight 를 쓰지 않는 이유와 남은 화면 목록 포함 | [변경 기록](changes/2026-12-06-프론트엔드-TS-Tailwind-이관-첫-단계.md) · [트러블슈팅](troubleshooting/2026-12-06-프론트엔드-Tailwind-레이어와-클래스-병합.md) |
 | 2026-12-06 | 프론트엔드 TS·Tailwind 이관: 분석 | 직무 분석(S-10), 근거 패널(S-11), 변화 흐름 카드(S-16)와 `api/analyses`·`analysisTimeline` 을 TypeScript·Tailwind 로 옮기고 EvidencePanel·AnalysisTimelineCard 를 하위 컴포넌트·composable 로 나눴다. 새 토큰 요청(danger-soft)·시트 기준 1024px 등 확인 필요 포함 | [변경 기록](changes/2026-12-06-프론트엔드-TS-Tailwind-이관-분석.md) · [트러블슈팅](troubleshooting/2026-12-06-프론트엔드-분석-이관-브리핑-링크와-테스트-import.md) |

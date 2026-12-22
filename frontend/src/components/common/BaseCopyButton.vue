@@ -4,7 +4,7 @@ import { useToast } from '@/features/notification/composables/useToast'
 import { copyText } from '@/utils/copyText'
 import BaseButton from './BaseButton.vue'
 
-// AI 결과 글을 복사하는 작은 버튼. 복사에 성공하면 BaseButton 의 success 표시("✓ 복사됨")가 잠깐 뜨고, 실패하면 토스트로 알린다.
+// AI 결과 글을 복사하는 작은 버튼. 복사에 성공하면 BaseButton 의 success 표시("복사됨")가 잠깐 뜨고, 실패하면 토스트로 알린다.
 interface Props {
   text: string
   label?: string

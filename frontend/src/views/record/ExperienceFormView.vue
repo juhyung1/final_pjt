@@ -72,7 +72,7 @@ const savedExperienceId = computed(() => {
     >
       {{ PREFILL_NOTICES[prefillNotice] }}
     </p>
-    <DraftSavedStatus class="self-end" :saved-at="state.draftSavedAt.value" />
+    <DraftSavedStatus :saved-at="state.draftSavedAt.value" />
 
     <div v-if="loading" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
 

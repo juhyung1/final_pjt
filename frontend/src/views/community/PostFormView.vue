@@ -30,7 +30,7 @@ const { importPicks } = retro
     />
 
     <DraftNotice v-if="post.draftRestored.value" @discard="post.discardDraft" />
-    <DraftSavedStatus class="self-end" :saved-at="post.draftSavedAt.value" />
+    <DraftSavedStatus :saved-at="post.draftSavedAt.value" />
 
     <div v-if="post.loading.value" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
 
