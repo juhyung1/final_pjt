@@ -96,19 +96,19 @@ public class NotificationEventListener {
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(MentorAssignedEvent event) {
-		// 지정할 때마다 알림이 간다. 키에 발행 시각을 넣어, 해제 뒤 다시 지정해도 같은 키(회원당 하나)에 막히지 않는다.
+		// 지정할 때마다 알림이 간다. 키에 이벤트 고유값을 넣어, 해제 뒤 다시 지정해도 같은 키(회원당 하나)에 막히지 않는다.
 		// 키가 있는 이유는 같은 이벤트를 두 번 처리해도 알림이 하나만 남게 하기 위해서다.
 		guard(event, () ->
 				send(event, event.userId(), NotificationType.MENTOR_ASSIGNED, TargetType.USER, event.userId(), null,
-						"MENTOR_ASSIGNED:" + event.userId() + ":" + event.occurredAtMillis()));
+						"MENTOR_ASSIGNED:" + event.userId() + ":" + event.eventId()));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(MentorRevokedEvent event) {
-		// 해제된 본인에게만 간다. 지정과 같은 이유로 키에 발행 시각을 넣는다.
+		// 해제된 본인에게만 간다. 지정과 같은 이유로 키에 이벤트 고유값을 넣는다.
 		guard(event, () ->
 				send(event, event.userId(), NotificationType.MENTOR_REVOKED, TargetType.USER, event.userId(), null,
-						"MENTOR_REVOKED:" + event.userId() + ":" + event.occurredAtMillis()));
+						"MENTOR_REVOKED:" + event.userId() + ":" + event.eventId()));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
