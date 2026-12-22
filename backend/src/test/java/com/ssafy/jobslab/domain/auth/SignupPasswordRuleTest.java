@@ -26,6 +26,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ssafy.jobslab.domain.auth.email.VerifiedSignup;
+
 /**
  * 12/21 QA 3차: 가입 비밀번호는 8~20자, 영어 대문자·소문자·숫자·특수문자를 하나 이상씩, ASCII 키보드 글자(공백 제외)만 쓴다.
  * 이 규칙은 가입(POST /api/users)에만 건다. 규칙 전에 가입한 회원(비밀번호가 규칙에 안 맞는다)은 그대로 로그인·탈퇴할 수 있어야 한다.
@@ -53,16 +55,21 @@ class SignupPasswordRuleTest {
 		return out.append('"').toString();
 	}
 
-	ResultActions signup(String loginId, String password) throws Exception {
+	static String email(String name) {
+		return name + "@example.com";
+	}
+
+	ResultActions signup(String name, String password) throws Exception {
+		String loginId = email(name);
 		Cookie csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
 		String body = "{\"loginId\":" + json(loginId) + ",\"password\":" + json(password)
 				+ ",\"name\":\"이름\",\"nickname\":" + json("별명-" + loginId) + ",\"agreeTerms\":true,\"agreePrivacy\":true}";
-		return mvc.perform(post("/api/users").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
-				.contentType(MediaType.APPLICATION_JSON).content(body));
+		return mvc.perform(post("/api/users").session(VerifiedSignup.session(loginId)).cookie(csrf)
+				.header("X-XSRF-TOKEN", csrf.getValue()).contentType(MediaType.APPLICATION_JSON).content(body));
 	}
 
-	int userCount(String loginId) {
-		return db.queryForObject("SELECT COUNT(*) FROM users WHERE login_id=?", Integer.class, loginId);
+	int userCount(String name) {
+		return db.queryForObject("SELECT COUNT(*) FROM users WHERE login_id=?", Integer.class, email(name));
 	}
 
 	@Test
@@ -114,7 +121,7 @@ class SignupPasswordRuleTest {
 		assertThat(userCount("pw-8")).isEqualTo(1);
 		assertThat(userCount("pw-20")).isEqualTo(1);
 		// 저장된 것은 해시이고, 가입한 비밀번호로 확인된다
-		String hash = db.queryForObject("SELECT password_hash FROM users WHERE login_id='pw-20'", String.class);
+		String hash = db.queryForObject("SELECT password_hash FROM users WHERE login_id=?", String.class, email("pw-20"));
 		assertThat(encoder.matches(twenty, hash)).isTrue();
 	}
 

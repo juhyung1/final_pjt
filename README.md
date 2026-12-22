@@ -139,8 +139,8 @@ flowchart LR
 
 | ID | 이름 | 경로 | 권한 | 요구사항 |
 |---|---|---|---|---|
-| S-01 | 로그인 | `/login` | 공개 | F1310 |
-| S-02 | 회원가입 | `/signup` | 공개 | F1306 |
+| S-01 | 로그인 (비밀번호 찾기·재설정 포함) | `/login`, `/find-password`, `/reset-password` | 공개 | F1310 |
+| S-02 | 회원가입 (이메일 인증) | `/signup` | 공개 | F1306 |
 | S-03 | 마이페이지 | `/me` | 회원 | F1307~F1309 |
 | S-04 | 공개 프로필 | `/users/:id` | 회원 | F1307, F1311 |
 | S-05 | 홈 | `/` | 회원 | JL12 |
@@ -222,6 +222,8 @@ flowchart LR
 | 업로드 파일 폴더 (선택, 기본 `uploads`) | `UPLOAD_DIR` |
 | GitHub 계정 연결 OAuth (셋 중 하나라도 비면 연결 버튼이 꺼진다) | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` |
 | 구글 로그인 OAuth (셋 중 하나라도 비면 "준비 중" 안내, 리디렉션 URI 는 `…/api/auth/google/callback`) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` |
+| 이메일 가입·비밀번호 찾기 메일 (Gmail SMTP. 비어 있으면 두 기능만 "준비 중", 로그인·구글 가입은 그대로) | `MAIL_USERNAME`, `MAIL_PASSWORD`(앱 비밀번호), `APP_BASE_URL`(메일 속 링크의 주소), `MAIL_FROM`·`MAIL_HOST`·`MAIL_PORT`·`MAIL_CLIENT_HOURLY_LIMIT`(선택) |
+| 메일을 보내지 않고 파일로 쓰기 (로컬 확인용. `APP_BASE_URL` 이 localhost 일 때만 켜진다) | `MAIL_OUTBOX_DIR` |
 
 - 키 값은 키 담당(임주형)에게 Mattermost 개인 메시지로 받는다. 채널·문서·커밋에는 붙이지 않는다.
 - 키가 비어 있어도 서버는 뜬다. 비어 있는 키 이름이 시작 로그에 WARN으로 나온다.
@@ -245,13 +247,14 @@ MySQL 8.4는 `docker-compose.yml`로 띄운다. 팀원 모두 같은 버전을 �
 4. Swagger UI 주소: `http://localhost:8080/swagger-ui.html`
 5. Windows 에서 8080 포트가 예약 범위에 걸려 "이미 사용 중" 오류가 나면 다른 포트로 띄운다: `./gradlew bootRun --args="--server.port=8200"` (PowerShell `.\gradlew.bat bootRun --args="--server.port=8200"`, 명령 프롬프트 `gradlew.bat bootRun --args="--server.port=8200"`). 이때 프론트는 `VITE_API_PROXY=http://localhost:8200` 을 `frontend/.env.local` 에 넣거나 셸에 두고 실행한다.
 6. 운영자 화면(`/admin/**`)을 쓰려면 `.env` 에 `ADMIN_LOGIN_ID`·`ADMIN_PASSWORD`(8자 이상)를 넣고 백엔드를 다시 띄운다. 그 아이디가 없으면 운영자 계정을 한 번 만든다. 이미 일반 회원으로 있는 아이디는 바꾸지 않는다.
+7. 이메일 가입·비밀번호 찾기를 Gmail 없이 로컬에서 해 보려면 `.env` 에 `APP_BASE_URL=http://localhost:5173`, `MAIL_OUTBOX_DIR=mail-outbox` 를 둔다. 메일 대신 `backend/mail-outbox/` 에 파일이 생기고, 이름이 가장 늦은 파일에 인증 번호나 재설정 링크가 있다.
 
 ### 5.5 Front-End
 
 1. `frontend` 폴더에서 의존성을 설치한다: `npm ci`. 잠금 파일(`package-lock.json`) 그대로 설치한다. `npm install` 은 npm 버전에 따라 이 파일을 바꿔 변경된 파일이 생긴다.
 2. 개발 서버를 실행한다: `npm run dev`. `/api` 요청은 `http://localhost:8080` 으로 넘긴다(`VITE_API_PROXY` 로 바꿀 수 있다).
 3. 접속 주소: `http://localhost:5173`
-4. 백엔드 없이 화면만 볼 때는 mock 모드로 띄운다. Git Bash·macOS: `VITE_USE_MOCK=true npm run dev`. PowerShell: `$env:VITE_USE_MOCK="true"; npm run dev`. 명령 프롬프트: `set VITE_USE_MOCK=true && npm run dev`. 매번 쓰기 싫으면 `frontend/.env.local`에 `VITE_USE_MOCK=true` 한 줄을 넣는다(커밋하지 않는다). 로그인 아이디·비밀번호는 비어 있지 않으면 되고, 아이디 `admin`은 운영자 권한이다. mock 데이터는 모두 가짜다.
+4. 백엔드 없이 화면만 볼 때는 mock 모드로 띄운다. Git Bash·macOS: `VITE_USE_MOCK=true npm run dev`. PowerShell: `$env:VITE_USE_MOCK="true"; npm run dev`. 명령 프롬프트: `set VITE_USE_MOCK=true && npm run dev`. 매번 쓰기 싫으면 `frontend/.env.local`에 `VITE_USE_MOCK=true` 한 줄을 넣는다(커밋하지 않는다). 로그인 아이디·비밀번호는 비어 있지 않으면 되고, 아이디 `admin`은 운영자 권한이다. 이메일 인증 번호는 `123456`이다. mock 데이터는 모두 가짜다.
 5. 제출 전 검사(CI 와 같음): `npx oxlint .`, `npx eslint .`, `npm run build`. 화면 규칙 테스트는 `frontend` 폴더에서 `npm test`, 브라우저 화면 테스트는 `npm run test:e2e`(Playwright)로 돌린다. 백엔드는 `backend` 폴더에서 `./gradlew test` (CI는 `clean build`)
 
 ### 5.6 시연 계정
