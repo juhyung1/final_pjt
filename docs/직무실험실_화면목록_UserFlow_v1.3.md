@@ -13,9 +13,9 @@
 
 | 화면 ID | 화면명 | 경로 | 주요 기능 | 쓰는 API | 권한 |
 |---|---|---|---|---|---|
-| S-01 | 로그인 | `/login` | 로그인, 가입으로 이동 | `POST /auth/login` | 공개 |
-| S-02 | 회원가입 | `/signup` | 아이디 중복 확인, 가입 → 초기 프로필(선택) | `POST /users`, `GET /users/check-login-id`, `PUT /users/me/profile` | 공개 |
-| S-03 | 마이페이지 | `/me` | 내 정보·관심 직무·실험 제약 수정, 로그아웃, 탈퇴 | `GET·PATCH·DELETE /users/me`, `GET·PUT /users/me/profile`, `PUT /users/me/interest-roles` | 회원 |
+| S-01 | 로그인 | `/login`, `/find-password`, `/reset-password` | 로그인, 가입으로 이동, 비밀번호 찾기·재설정 | `POST /auth/login`, `POST /auth/password/forgot`, `POST /auth/password/reset/check·reset` | 공개 |
+| S-02 | 회원가입 | `/signup` | 이메일 인증, 가입 → 초기 프로필(선택) | `POST /auth/email/code·verify`, `POST /users`, `PUT /users/me/profile` | 공개 |
+| S-03 | 마이페이지 | `/me` | 내 정보·관심 직무·실험 제약 수정, 비밀번호 변경, 로그아웃, 탈퇴 | `GET·PATCH·DELETE /users/me`, `PUT /users/me/password`, `GET·PUT /users/me/profile`, `PUT /users/me/interest-roles` | 회원 |
 | S-04 | 공개 프로필 | `/users/:id` | 닉네임·공개 활동, 팔로우, 팔로워·팔로잉 목록 | `GET /users/{id}`, `POST·DELETE /users/{id}/follow`, `GET .../followers·followings` | 회원 |
 | S-36 | 랜딩 (31개 밖) | `/welcome` | 서비스 소개 정적 화면. 비회원이 `/`로 오면 이 화면으로 보낸다. 공통 상단바·하단 없이 자기 헤더를 쓴다 | 없음 | 공개 |
 | S-37 | 진행 기록 (31개 밖) | `/analysis/progress` | "직무 분석 / 진행 기록". 활동 기록·작업 선호 탭, 점마다 그날의 경험·회고. S-10 머리말·홈 바로가기·S-16에서 들어간다 | `GET /checkins`, `GET /experiences` | 회원 |
