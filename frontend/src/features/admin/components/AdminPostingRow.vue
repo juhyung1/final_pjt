@@ -29,11 +29,11 @@ defineEmits<{
 }>()
 
 const SPLITS: Record<string, string> = { TUNE: '조정용', EVAL: '평가용', NONE: '미지정' }
-type ChipTone = 'success' | 'neutral' | 'danger' | 'idle'
+type ChipTone = 'primary' | 'neutral' | 'danger' | 'idle'
 const STATUSES: Record<string, { label: string; tone: ChipTone }> = {
   PENDING: { label: '대기', tone: 'neutral' },
   RUNNING: { label: '추출 중', tone: 'neutral' },
-  SUCCEEDED: { label: '완료', tone: 'success' },
+  SUCCEEDED: { label: '완료', tone: 'primary' },
   FAILED: { label: '실패', tone: 'danger' },
 }
 

@@ -24,7 +24,9 @@ const isSame = computed(() => props.original === props.revised)
     <div class="grid gap-4 lg:grid-cols-2">
       <section class="flex min-w-0 flex-col gap-2" aria-label="처음 글">
         <h3 class="text-sm font-semibold text-ink">처음 글</h3>
-        <p class="rounded-row bg-neutral-50 p-4 text-sm leading-7 break-words whitespace-pre-wrap text-ink">
+        <p
+          class="rounded-row bg-neutral-50 p-4 text-sm leading-7 break-words whitespace-pre-wrap text-ink"
+        >
           <span
             v-for="(seg, i) in diff.before"
             :key="i"
@@ -35,11 +37,13 @@ const isSame = computed(() => props.original === props.revised)
       </section>
       <section class="flex min-w-0 flex-col gap-2" aria-label="고친 글">
         <h3 class="text-sm font-semibold text-ink">고친 글</h3>
-        <p class="rounded-row bg-neutral-50 p-4 text-sm leading-7 break-words whitespace-pre-wrap text-ink">
+        <p
+          class="rounded-row bg-neutral-50 p-4 text-sm leading-7 break-words whitespace-pre-wrap text-ink"
+        >
           <span
             v-for="(seg, i) in diff.after"
             :key="i"
-            :class="cn(seg.changed && 'bg-success-50 font-semibold text-success-600')"
+            :class="cn(seg.changed && 'bg-primary-50 font-semibold text-primary-700')"
             >{{ seg.text }}</span
           >
         </p>

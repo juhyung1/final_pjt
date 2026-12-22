@@ -36,7 +36,7 @@ defineEmits<{ (e: 'start'): void; (e: 'disconnect'): void }>()
   <BaseCard radius="lg" title="연결 상태">
     <div v-if="connected" class="flex flex-col gap-2">
       <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <BaseChip tone="success">연결됨</BaseChip>
+        <BaseChip tone="primary">연결됨</BaseChip>
         <a
           v-if="profile"
           class="text-md font-medium wrap-anywhere text-primary-600"

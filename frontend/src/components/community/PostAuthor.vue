@@ -33,6 +33,6 @@ const { tone = 'plain', linked = true } = defineProps<Props>()
     </RouterLink>
     <span v-else-if="author.kind === 'USER'" class="truncate text-ink">{{ author.nickname }}</span>
     <span v-else class="truncate text-text-muted">{{ author.nickname }}</span>
-    <BaseChip v-if="author.mentor" tone="success" shape="pill">멘토</BaseChip>
+    <BaseChip v-if="author.mentor" tone="primary" shape="pill">멘토</BaseChip>
   </span>
 </template>

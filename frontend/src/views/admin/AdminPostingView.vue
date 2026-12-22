@@ -30,7 +30,7 @@ const { form, ai, error, keywordInput } = p
       >
         새로고침
       </BaseButton>
-      <BaseButton @click="p.create">+ 공고 등록</BaseButton>
+      <BaseButton variant="create" @click="p.create">공고 등록</BaseButton>
     </BasePageHeader>
 
     <AdminTabs />

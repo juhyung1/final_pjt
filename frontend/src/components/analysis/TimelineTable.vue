@@ -44,12 +44,15 @@ const LABEL = 'text-sm text-ink-muted sm:hidden max-sm:flex-none max-sm:basis-32
         :key="row.point.analysisId"
         class="max-sm:block max-sm:border-b max-sm:border-line-card max-sm:py-2"
       >
-        <th scope="row" :class="cn(CELL, 'font-semibold whitespace-nowrap max-sm:whitespace-normal')">
+        <th
+          scope="row"
+          :class="cn(CELL, 'font-semibold whitespace-nowrap max-sm:whitespace-normal')"
+        >
           <span :class="LABEL">분석 기간</span>{{ row.period }}
           <span v-if="row.sameDay" class="ml-1 text-sm font-normal text-ink-muted">
             ({{ row.sameDay }})
           </span>
-          <BaseChip v-if="row.latest" tone="success" class="ml-2">최신</BaseChip>
+          <BaseChip v-if="row.latest" tone="primary" class="ml-2">최신</BaseChip>
         </th>
         <td :class="cn(CELL, row.point.experience === null && 'text-ink-muted')">
           <span :class="LABEL">해 본 정도</span>
