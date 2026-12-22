@@ -1,9 +1,7 @@
-// 랜딩 전용 프레임 루프. 선언문·챕터·실린더(스크롤 진행도)와 마무리 입자 글자가 requestAnimationFrame 루프 하나를 나눠 쓰고,
-// 구독자가 없으면 루프가 멈춘다. 휠을 가로채는 부드러운 스크롤은 쓰지 않는다(브라우저 기본 스크롤).
+// 랜딩 전용 프레임 루프. 스크롤을 읽어 모양을 정하는 코드는 없앴다(첫 화면은 시간 기반으로 재생된다).
+// 마무리 입자 글자(모임 시간 계산과 캔버스 그리기)가 requestAnimationFrame 루프 하나를 나눠 쓰고, 구독자가 없으면 루프가 멈춘다.
 
 export interface FrameState {
-  /** 뷰포트 높이 */
-  vh: number
   /** 시작 후 경과 시간(초) */
   time: number
   /** 지난 프레임과의 간격(초, 최대 0.05) */
@@ -21,7 +19,7 @@ function tick(stamp: number) {
   const dt = lastStamp ? Math.min(0.05, (stamp - lastStamp) / 1000) : 0.016
   lastStamp = stamp
   elapsed += dt
-  const state: FrameState = { vh: window.innerHeight, time: elapsed, dt }
+  const state: FrameState = { time: elapsed, dt }
   listeners.forEach((listener) => listener(state))
   rafId = requestAnimationFrame(tick)
 }
@@ -39,20 +37,6 @@ export function subscribeFrame(listener: FrameListener): () => void {
       rafId = 0
     }
   }
-}
-
-/** 섹션이 화면에 고정(sticky)된 동안의 진행도. 섹션 높이가 뷰포트보다 클 때 0~1. */
-export function pinnedProgress(el: HTMLElement, vh: number): number {
-  const rect = el.getBoundingClientRect()
-  const total = rect.height - vh
-  if (total <= 0) return 0
-  return Math.min(1, Math.max(0, -rect.top / total))
-}
-
-/** 섹션이 화면 아래에서 들어와 위로 나갈 때까지의 진행도(0 = 막 보이기 시작, 1 = 완전히 지나감). */
-export function passProgress(el: HTMLElement, vh: number): number {
-  const rect = el.getBoundingClientRect()
-  return Math.min(1, Math.max(0, (vh - rect.top) / (vh + rect.height)))
 }
 
 export function prefersReducedMotion(): boolean {

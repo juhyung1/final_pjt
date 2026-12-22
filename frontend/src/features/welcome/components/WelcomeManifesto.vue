@@ -1,61 +1,34 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { ref } from 'vue'
+import { useInView } from '../composables/useInView'
 import QuadrantChart from './QuadrantChart.vue'
-import { passProgress, prefersReducedMotion, subscribeFrame } from '../composables/useScrollEngine'
 
-// 클립패스 리빌. 문장은 줄마다 아래에서 열리고, 오른쪽 4분면 판은 가운데에서 사각형으로 열린다.
-// 판이 열리는 정도는 스크롤 진행도(--p)로 정해 스크롤을 되돌리면 다시 닫힌다.
+// 선언문. 구간이 화면에 들어오면 한 번, 단어가 가림막 아래에서 차례로 말려 올라온다(시간 재생, 스크롤 위치와 무관).
+// 화면 읽기에는 온전한 문장을 주고, 쪼갠 단어는 숨긴다. 동작 줄이기에서는 처음부터 다 보인다.
 const LINES = [
   '직무 추천은 이유를 말해 주지 않습니다.',
   '그래서 먼저 해 보기로 했습니다.',
   '기록하고, 작게 실험하고,',
   '달라진 판단을 눈으로 확인합니다.',
 ]
+// 단어 순번은 문장을 넘어 이어진다(윗줄이 끝난 뒤 아랫줄이 시작한다).
+let order = 0
+const ROWS = LINES.map((text) => ({
+  text,
+  words: text.split(' ').map((word) => ({ word, order: order++ })),
+}))
 
-const section = ref<HTMLElement | null>(null)
-const plate = ref<HTMLElement | null>(null)
-const lines = ref<HTMLElement[]>([])
-const ready = ref(false)
-let stop: (() => void) | null = null
-
-onMounted(() => {
-  // 동작 줄이기: 스크롤에 맞춰 열지 않고 문장과 4분면을 처음부터 다 보여 준다.
-  if (prefersReducedMotion()) {
-    ready.value = true
-    if (plate.value) plate.value.style.clipPath = 'none'
-    return
-  }
-  stop = subscribeFrame(({ vh }) => {
-    if (!section.value) return
-    const p = passProgress(section.value, vh)
-    // 0.18~0.5 구간에서 판이 열린다.
-    const open = Math.min(1, Math.max(0, (p - 0.18) / 0.32))
-    const eased = 1 - Math.pow(1 - open, 3)
-    // 판이 거의 열렸을 때 점이 제자리로 들어간다. 값이 바뀔 때만 ref 를 건드린다.
-    const nowReady = open > 0.85
-    if (nowReady !== ready.value) ready.value = nowReady
-    if (plate.value) {
-      const inset = (1 - eased) * 48
-      plate.value.style.clipPath = `inset(${inset}% ${inset}% ${inset}% ${inset}%)`
-    }
-    lines.value.forEach((line, index) => {
-      const local = Math.min(1, Math.max(0, (p - 0.14 - index * 0.045) / 0.12))
-      line.style.clipPath = `inset(0 0 ${(1 - local) * 100}% 0)`
-      line.style.transform = `translateY(${(1 - local) * 40}%)`
-    })
-  })
-})
-onBeforeUnmount(() => stop?.())
+const content = ref<HTMLElement | null>(null)
+const { inView } = useInView(content, '0px', { threshold: 0.35 })
 </script>
 
 <template>
   <section
     id="manifesto"
-    ref="section"
-    class="relative bg-[var(--w-bg)] flex min-h-screen flex-col justify-center py-24 text-[var(--w-fg)]"
+    class="relative flex min-h-screen flex-col justify-center bg-[var(--w-bg)] py-24 text-[var(--w-fg)]"
     aria-labelledby="manifesto-title"
   >
-    <div class="container">
+    <div ref="content" class="container" :class="{ 'is-in': inView }">
       <p class="m-0 mb-8 w-label text-[11px] tracking-[0.2em] text-[var(--w-mute)] uppercase">
         (01) Manifesto
       </p>
@@ -63,29 +36,26 @@ onBeforeUnmount(() => stop?.())
       <div class="grid items-center gap-10 md:grid-cols-12 md:gap-12">
         <div class="md:col-span-8">
           <p
-            v-for="(text, index) in LINES"
-            :key="text"
-            class="m-0 overflow-hidden font-heading text-[clamp(1.6rem,6.4vw,2.2rem)] leading-[1.3] md:text-[clamp(1.6rem,2.8vw,2.75rem)] md:leading-[1.3]"
+            v-for="(row, index) in ROWS"
+            :key="row.text"
+            class="m-0 font-heading text-[clamp(1.6rem,6.4vw,2.2rem)] leading-[1.3] md:text-[clamp(1.6rem,2.8vw,2.75rem)] md:leading-[1.3]"
+            :class="index > 1 ? 'text-[var(--w-accent)]' : ''"
           >
-            <span
-              :ref="
-                (el) => {
-                  if (el) lines[index] = el as HTMLElement
-                }
-              "
-              class="block will-change-transform"
-              :class="index > 1 ? 'text-[var(--w-accent)]' : ''"
-              >{{ text }}</span
-            >
+            <span class="sr-only">{{ row.text }}</span>
+            <span aria-hidden="true">
+              <template v-for="item in row.words" :key="item.order">
+                <span class="roll-mask"
+                  ><span class="roll-word" :style="{ '--i': item.order }">{{
+                    item.word
+                  }}</span></span
+                >{{ ' ' }}
+              </template>
+            </span>
           </p>
         </div>
-        <div class="md:col-span-4">
-          <div
-            ref="plate"
-            class="mx-auto w-full max-w-[min(100%,50vh)]"
-            style="clip-path: inset(48%)"
-          >
-            <QuadrantChart :ready="ready" />
+        <div class="roll-chart md:col-span-4">
+          <div class="mx-auto w-full max-w-[min(100%,50vh)]">
+            <QuadrantChart :ready="inView" />
           </div>
           <p class="m-0 mt-4 w-label text-[11px] tracking-[0.12em] text-[var(--w-mute)]">
             예시 그림이며 실제 분석 결과가 아닙니다.
@@ -95,3 +65,36 @@ onBeforeUnmount(() => stop?.())
     </div>
   </section>
 </template>
+
+<style scoped>
+/* 단어 가림막. 위아래 여백(같은 크기의 음수 margin 으로 상쇄)은 받침·글자 꼬리가 잘리지 않게 한다 */
+.roll-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+  vertical-align: top;
+}
+.roll-word {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .roll-word {
+    transform: translateY(115%);
+    transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 90ms);
+  }
+  .roll-chart {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.8s ease-out 0.3s,
+      transform 0.8s ease-out 0.3s;
+  }
+  .is-in .roll-word,
+  .is-in .roll-chart {
+    opacity: 1;
+    transform: none;
+  }
+}
+</style>
