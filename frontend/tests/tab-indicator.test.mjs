@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { tabIndicatorStyle, tabRectFromBounds } from '../src/utils/tabIndicator.ts'
+import { readFileSync } from 'node:fs'
+import { syncObserved, tabIndicatorStyle, tabRectFromBounds } from '../src/utils/tabIndicator.ts'
 
 test('tabIndicatorStyle: 눌린 탭이 없으면 막대를 숨긴다', () => {
   assert.deepEqual(tabIndicatorStyle(null), { display: 'none' })
@@ -40,4 +41,42 @@ test('tabRectFromBounds: 1px 테두리 컨테이너는 테두리를 빼서 막�
   assert.deepEqual(tabRectFromBounds(tab, box), { x: 1, y: 1, width: 80, height: 40 })
   // 스크롤과 함께 써도 테두리만큼만 빠진다
   assert.equal(tabRectFromBounds(tab, box, { left: 20, top: 0 }, { left: 1, top: 1 }).x, 20)
+})
+
+// --- 건수가 늦게 채워지면 탭 폭만 바뀐다: 탭도 하나씩 지켜본다(WT-07) ---
+function fakeObserver() {
+  const calls = []
+  return {
+    calls,
+    observe: (t) => calls.push(['observe', t]),
+    unobserve: (t) => calls.push(['unobserve', t]),
+  }
+}
+
+test('syncObserved: 새 탭만 지켜보고, 같은 목록이면 아무것도 다시 부르지 않는다', () => {
+  const observer = fakeObserver()
+  const observed = new Set()
+  assert.equal(syncObserved(observer, observed, ['a', 'b']), true)
+  assert.deepEqual(observer.calls, [['observe', 'a'], ['observe', 'b']])
+  // 다시 observe 하면 콜백이 또 불려 재측정이 끝없이 돈다
+  assert.equal(syncObserved(observer, observed, ['a', 'b']), false)
+  assert.equal(observer.calls.length, 2)
+})
+
+test('syncObserved: 늘어난 탭은 지켜보고 사라진 탭은 그만 본다', () => {
+  const observer = fakeObserver()
+  const observed = new Set()
+  syncObserved(observer, observed, ['a', 'b'])
+  observer.calls.length = 0
+  assert.equal(syncObserved(observer, observed, ['b', 'c']), true)
+  assert.deepEqual(observer.calls, [['unobserve', 'a'], ['observe', 'c']])
+  assert.equal(syncObserved(observer, observed, []), true)
+  assert.equal(observed.size, 0)
+})
+
+test('useTabIndicator 는 탭을 지켜보고, 목록이 바뀐 때만 다시 재고, 끝나면 모두 끊는다', () => {
+  const src = readFileSync(new URL('../src/composables/useTabIndicator.ts', import.meta.url), 'utf8')
+  assert.match(src, /querySelectorAll\('\[data-tab-active\]'\)/)
+  assert.match(src, /onUpdated\(\(\) => \{\s*if \(observeTabs\(\)\) measure\(\)/)
+  assert.match(src, /observer\?\.disconnect\(\)\s*observedTabs\.clear\(\)/)
 })

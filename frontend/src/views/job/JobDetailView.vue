@@ -53,7 +53,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
           <BasePageHeader :title="role.name" :description="role.summary" />
           <p v-if="sourceNames" class="flex flex-wrap gap-2">
             <span
-              class="rounded-chip bg-chip-neutral px-2.5 py-1 text-xs font-semibold break-words text-ink-soft"
+              class="rounded-chip bg-chip-neutral px-2.5 py-1 text-xs font-semibold wrap-anywhere text-ink-soft"
             >
               출처 {{ sourceNames }}
             </span>
@@ -89,7 +89,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
         </section>
 
         <BaseCard v-if="role.sources.length" title="출처·기준일" padding="md" gap="tight">
-          <ul class="flex flex-col gap-2 text-sm">
+          <ul class="flex flex-col gap-2 text-sm wrap-anywhere">
             <li
               v-for="s in role.sources"
               :key="s.name"
