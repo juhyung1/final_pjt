@@ -84,10 +84,14 @@ const popKey = computed(() => attention.value.pulse)
 const isRinging = computed(() => popKey.value > Math.max(mountedPulse, attention.value.quietPulse))
 const hasUnseen = computed(() => attention.value.hasUnseen)
 
-// 알림 창을 열어 뒀거나 알림 목록 화면에 있으면 도착한 알림을 이미 보고 있는 것이다.
-watch(arrivalSeq, () => {
-  if (open.value || route.path === '/notifications') noteArrivalSeen()
-})
+// 알림 창을 열어 뒀거나 알림 목록 화면에 있으면 도착한 알림을 이미 보고 있는 것이다. 다른 탭을 보고 있었다면
+// 못 본 것이라 남겨 두고, 이 탭으로 돌아왔을 때 한 번 움직인 뒤(visibilityChanged) 본 것으로 친다.
+function noteIfViewing() {
+  if (!document.hidden && (open.value || route.path === '/notifications')) noteArrivalSeen()
+}
+watch(arrivalSeq, noteIfViewing)
+document.addEventListener('visibilitychange', noteIfViewing)
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', noteIfViewing))
 watch(
   () => route.path,
   (path) => {

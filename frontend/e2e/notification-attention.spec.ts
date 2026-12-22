@@ -115,6 +115,49 @@ test('숨겨진 탭에서는 쉬고 다시 보면 바로 이어진다', async ({
   await expect(oldHalo(page)).toHaveCount(0)
 })
 
+test('다른 탭을 보는 동안 온 알림은 알림 창을 열어 뒀어도 못 본 것으로 두고, 돌아오면 한 번 움직인다', async ({
+  page,
+}) => {
+  await bell(page).click()
+  await setHidden(page, true)
+  await arrive(page)
+  await expect(bell(page)).toHaveClass(UNSEEN)
+  await markHalo(page)
+  await page.clock.runFor(30_000)
+  await expect(oldHalo(page)).toHaveCount(1)
+
+  await setHidden(page, false)
+  await expect(halo(page)).toHaveCount(1)
+  await expect(oldHalo(page)).toHaveCount(0)
+  // 열어 둔 알림 창에서 바로 보이므로 되풀이하지 않는다.
+  await expect(bell(page)).not.toHaveClass(UNSEEN)
+  await markHalo(page)
+  await page.clock.runFor(30_000)
+  await expect(oldHalo(page)).toHaveCount(1)
+})
+
+test('다른 기기에서 모두 읽으면 첫 쪽 밖의 알림도 더 알리지 않는다', async ({ page }) => {
+  await arrive(page)
+  await expect(bell(page)).toHaveClass(UNSEEN)
+  const inFirstPage = await page.evaluate(async () => {
+    const at = (path: string) => import(/* @vite-ignore */ path)
+    const { noteMockJobFinished } = await at('/src/api/mock/notifications.js')
+    const { markAllNotificationsRead } = await at('/src/api/notifications.ts')
+    const { useNotifications } = await at(
+      '/src/features/notification/composables/useNotifications.ts',
+    )
+    // 도착한 알림(1번)을 첫 쪽(7개) 밖으로 민 뒤, 이 탭의 읽음 처리를 거치지 않고 서버에서 모두 읽음이 된다.
+    for (let id = 901; id <= 908; id += 1) noteMockJobFinished({ id }, { status: 'SUCCEEDED' })
+    await markAllNotificationsRead()
+    const { items, refresh } = useNotifications()
+    await refresh()
+    return items.value.some((row: { id: number }) => row.id === 1)
+  })
+  expect(inFirstPage).toBe(false)
+  await expect(bell(page)).not.toHaveClass(UNSEEN)
+  await expect(halo(page)).toHaveCount(0)
+})
+
 test('동작 줄이기에서는 움직임 없이 색·테두리·글자로 알린다', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await arrive(page)

@@ -105,6 +105,9 @@ async function refresh(announce = false) {
       unreadCount.value,
       countEventSeq !== startCountSeq,
     )
+    // 안 읽은 알림이 하나도 없으면(다른 탭·기기에서 모두 읽음) 첫 쪽 밖의 것까지 더 알리지 않는다.
+    // 응답을 기다리는 사이 새로 온 알림이 있으면 이 0 은 낡은 값이라 그대로 둔다.
+    if (unreadCount.value === 0 && streamSeq === startSeq) attention.acknowledge()
     // 처음 읽을 때(knownIds 가 비었을 때)는 예전 알림을 새 알림으로 착각하지 않게 알리지 않는다.
     if (announce) {
       selfAnnounced.hold(page.content, knownIds)
