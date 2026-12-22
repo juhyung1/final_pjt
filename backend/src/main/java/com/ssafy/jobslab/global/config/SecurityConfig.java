@@ -95,6 +95,8 @@ public class SecurityConfig {
 						.requestMatchers(SWAGGER_PATHS).permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/auth/me").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/users").permitAll()
+						// 가입 화면(이메일·구글)의 닉네임 중복 확인
+						.requestMatchers(HttpMethod.POST, "/api/auth/nickname/check").permitAll()
 						// 가입 이메일 인증과 비밀번호 찾기는 비회원이 쓴다(POST 는 CSRF 를 그대로 검사한다)
 						.requestMatchers(HttpMethod.POST, "/api/auth/email/code", "/api/auth/email/verify").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/password/forgot", "/api/auth/password/reset/check",

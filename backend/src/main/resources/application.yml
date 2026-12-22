@@ -47,9 +47,11 @@ app:
     # SSAFY GMS 의 OpenAI 호환 주소와 기본 모델. 키가 아니므로 기본값을 여기 둔다.
     base-url: ${AI_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
     model: ${AI_MODEL:gpt-4o-mini}
-    # 공고 추출(EXTRACT)만 쓰는 모델과 temperature. 다른 AI 기능은 위 model 과 기본 temperature 를 쓴다 (05 문서 3.4).
+    # 공고 추출(EXTRACT)만 쓰는 모델과 temperature (05 문서 3.4). 도우미를 뺀 다른 AI 기능은 위 model 과 기본 temperature 를 쓴다.
     extract-model: ${AI_EXTRACT_MODEL:gpt-4o}
     extract-temperature: ${AI_EXTRACT_TEMPERATURE:0}
+    # 공고 도우미(POSTING_HELPER)만 쓰는 모델. temperature 는 다른 기능과 같은 0.2 다 (05 문서 3.5).
+    helper-model: ${AI_HELPER_MODEL:gpt-4o}
     # 챌린지 이미지 만들기. 키·주소는 위 것을 같이 쓴다. SSAFY GMS 에서는 gpt-image-2 만 된다(12/22 확인).
     image:
       model: ${AI_IMAGE_MODEL:gpt-image-2}

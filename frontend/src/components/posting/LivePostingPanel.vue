@@ -38,7 +38,11 @@ const hasFilter = computed(() => filterCount.value > 0)
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <slot name="kind" />
-      <BaseViewToggle class="min-[1100px]:ml-auto" :is-calendar="isCalendar" @change="live.selectView" />
+      <BaseViewToggle
+        class="min-[1100px]:ml-auto"
+        :is-calendar="isCalendar"
+        @change="live.selectView"
+      />
     </div>
     <div class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
@@ -96,6 +100,7 @@ const hasFilter = computed(() => filterCount.value > 0)
             @pick="live.pickKeyword"
             @toggle="live.toggleFilter"
             @toggle-always="live.toggleAlwaysOpen"
+            @clear-regions="live.clearRegions"
             @reset="live.resetFilters"
           />
         </BaseCollapse>

@@ -5,7 +5,7 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import AdminMentorApplications from '@/features/admin/components/AdminMentorApplications.vue'
 import AdminTabs from '@/features/admin/components/AdminTabs.vue'
@@ -44,7 +44,7 @@ const { keywordInput, confirmOpen, loadError, refreshError } = u
       <BaseButton variant="secondary" size="sm" @click="() => u.load(true)">다시 시도</BaseButton>
     </LoadError>
 
-    <BaseSpinner v-if="u.loading.value" />
+    <BaseSkeletonList v-if="u.loading.value" :count="5" item-class="h-14" />
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
       <BaseButton variant="secondary" @click="() => u.load()">다시 시도</BaseButton>
     </LoadError>

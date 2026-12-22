@@ -26,7 +26,7 @@ class OpenAiChatClientTest {
 		RestClient.Builder builder = RestClient.builder().baseUrl(BASE);
 		server = MockRestServiceServer.bindTo(builder).build();
 		client = new OpenAiChatClient(builder.build(),
-				new AiProperties("secret-key", BASE, "gpt-4o-mini", null, null, null, null, null, null));
+				new AiProperties("secret-key", BASE, "gpt-4o-mini", null, null, null, null, null, null, null));
 	}
 
 	@Test

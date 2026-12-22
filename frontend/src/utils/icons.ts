@@ -23,6 +23,7 @@ export type IconName =
   | 'briefcase'
   | 'calendar'
   | 'sparkle'
+  | 'route-chat'
   | 'feedback'
   | 'team'
   | 'comment'
@@ -43,6 +44,7 @@ export type IconName =
   | 'chevron-down'
   | 'eye'
   | 'eye-off'
+  | 'pin'
 
 const p = (d: string): IconShape => ({ kind: 'path', d })
 
@@ -121,6 +123,19 @@ export const ICONS: Record<IconName, IconDef> = {
         'M4.58333 4.58331H17.4167C18.4292 4.58331 19.25 5.40412 19.25 6.41665V17.4166C19.25 18.4292 18.4292 19.25 17.4167 19.25H4.58333C3.57081 19.25 2.75 18.4292 2.75 17.4166V6.41665C2.75 5.40412 3.57081 4.58331 4.58333 4.58331Z',
       ),
       p('M14.6667 2.75V6.41667M7.33333 2.75V6.41667M2.75 9.16667H19.25'),
+    ],
+  },
+  // AI 도우미 버튼: 말풍선 안에 출발점에서 도착점으로 이어지는 길(전체 로딩 애니메이션과 같은 모양). 직접 그렸다.
+  'route-chat': {
+    size: 28,
+    strokeWidth: 2,
+    shapes: [
+      p(
+        'M7 4H21C23.2 4 25 5.8 25 8V17C25 19.2 23.2 21 21 21H13.5L8 25V21H7C4.8 21 3 19.2 3 17V8C3 5.8 4.8 4 7 4Z',
+      ),
+      p('M9 16C12 16 11.5 10.5 14.5 10.5S17 13 19 9.5'),
+      { kind: 'path', d: 'M7.2 16A1.8 1.8 0 1 0 10.8 16A1.8 1.8 0 1 0 7.2 16Z', fill: true },
+      { kind: 'path', d: 'M17.2 9A1.8 1.8 0 1 0 20.8 9A1.8 1.8 0 1 0 17.2 9Z', fill: true },
     ],
   },
   sparkle: {
@@ -253,6 +268,17 @@ export const ICONS: Record<IconName, IconDef> = {
     size: 16,
     strokeWidth: 1.75,
     shapes: [p('M4 6L8 10L12 6')],
+  },
+  // 커뮤니티 고정 글의 압정. Figma 세트에 없어 lucide(ISC)의 pin 도형을 썼다. 글 제목 줄에 맞게 16px 로 줄여 그린다.
+  pin: {
+    size: 24,
+    strokeWidth: 2.25,
+    shapes: [
+      p('M12 17V22'),
+      p(
+        'M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4a1 1 0 0 1 1 1z',
+      ),
+    ],
   },
   lock: {
     size: 24,

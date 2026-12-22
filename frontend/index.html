@@ -17,20 +17,40 @@
     <meta property="og:title" content="Fitroute">
     <meta property="og:description" content="내 경험으로 직무 방향을 찾아보세요.">
     <meta name="twitter:card" content="summary">
-    <!-- 앱이 붙기 전(첫 이동·세션 확인 중) #app 안 로딩 안내용 스타일. Vue 가 마운트하면 #app 안 내용이 통째로 대체된다. 배경은 앱(--ds-color-surface)과 같게 해 화면이 튀지 않는다. -->
+    <!--
+      새로고침·첫 접속 때 화면 전체를 덮는 로딩. 로고 f 가 그려지는 모습(기둥 → 파란 갈래 길 → 나에게 맞는 직무의 점, 사용자 선택)이고 한 바퀴가 2초다.
+      #app 밖에 두어 앱이 아래에서 먼저 그려지고 첫 데이터가 온 뒤 utils/bootLoading.ts 가 걷는다.
+      덮여 있는 동안(is-booting) 앱의 등장 애니메이션은 멈춰 두었다가 걷힐 때 시작한다. 다른 파일을 기다리지 않게 스타일을 여기에 둔다.
+    -->
     <style>
-      .boot-loading { display: flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 100vh; min-height: 100dvh; background: var(--ds-color-surface, #fff); color: var(--ds-color-text-muted, #6b7280); font-family: sans-serif; font-size: 0.9375rem; }
-      .boot-loading__dot { width: 1.25rem; height: 1.25rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: boot-spin 0.8s linear infinite; }
-      @keyframes boot-spin { to { transform: rotate(360deg); } }
-      @media (prefers-reduced-motion: reduce) { .boot-loading__dot { animation: none; border-right-color: currentColor; opacity: 0.5; } }
+      .boot-loading { --boot-cycle: 2s; position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: var(--ds-color-surface, #fff); transition: opacity 200ms ease-out; }
+      .boot-loading.is-leaving { opacity: 0; pointer-events: none; }
+      .boot-loading__mark { width: 6rem; height: 6rem; animation: boot-mark var(--boot-cycle) linear infinite; }
+      .boot-loading__stem, .boot-loading__branch { stroke-width: 6.9241; stroke-linecap: round; stroke-dasharray: 1; animation: boot-stem var(--boot-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+      .boot-loading__stem { stroke: #111827; }
+      .boot-loading__branch { stroke: #4361ee; animation-name: boot-branch; }
+      .boot-loading__dot, .boot-loading__ring { fill: #4361ee; transform-box: fill-box; transform-origin: center; animation: boot-dot var(--boot-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+      .boot-loading__ring { opacity: 0; animation-name: boot-ring; }
+      .boot-loading__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .is-booting #app *, .is-booting #app *::before, .is-booting #app *::after { animation-play-state: paused !important; }
+      @keyframes boot-mark { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+      @keyframes boot-stem { 0% { stroke-dashoffset: 1; opacity: 0; } 3% { opacity: 1; } 28%, 100% { stroke-dashoffset: 0; opacity: 1; } }
+      @keyframes boot-branch { 0%, 26% { stroke-dashoffset: 1; opacity: 0; } 28% { opacity: 1; } 50%, 100% { stroke-dashoffset: 0; opacity: 1; } }
+      @keyframes boot-dot { 0%, 46% { transform: scale(0); } 58% { transform: scale(1.35); } 66%, 100% { transform: scale(1); } }
+      @keyframes boot-ring { 0%, 54% { transform: scale(0.6); opacity: 0; } 58% { opacity: 0.35; } 82%, 100% { transform: scale(3); opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .boot-loading * { animation: none; } }
     </style>
   </head>
   <body>
-    <div id="app">
-      <div class="boot-loading" role="status" aria-live="polite">
-        <span class="boot-loading__dot" aria-hidden="true"></span>
-        <span>불러오는 중</span>
-      </div>
+    <div id="app"></div>
+    <div id="boot-loading" class="boot-loading" role="status" aria-live="polite">
+      <svg class="boot-loading__mark" viewBox="8 8 48 48" fill="none" aria-hidden="true">
+        <path class="boot-loading__stem" pathLength="1" d="M24.4383 48.5379V23.462C24.4383 19.062 28.0383 15.462 32.4383 15.462H37.6383" />
+        <path class="boot-loading__branch" pathLength="1" d="M24.4383 42.4C24.4383 35.2 28.4383 30.8 38.0383 30.8" />
+        <circle class="boot-loading__ring" cx="38.0383" cy="30.8" r="4.98535" />
+        <circle class="boot-loading__dot" cx="38.0383" cy="30.8" r="4.98535" />
+      </svg>
+      <span class="boot-loading__label">불러오는 중</span>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

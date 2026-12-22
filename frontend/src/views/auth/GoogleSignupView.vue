@@ -3,8 +3,9 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import GoogleLoginButton from '@/features/account/components/GoogleLoginButton.vue'
+import NicknameField from '@/features/account/components/NicknameField.vue'
 import SignupTermsAgreement from '@/features/account/components/SignupTermsAgreement.vue'
 import { useGoogleSignup } from '@/features/account/composables/useGoogleSignup'
 
@@ -21,7 +22,7 @@ const { email, form, isLoading, isExpired, submitting, formError, fieldErrors, s
       description="이름과 닉네임을 정하고 약관에 동의하면 바로 시작할 수 있어요."
     />
     <BaseCard class="w-full">
-      <div v-if="isLoading" class="flex justify-center p-6"><BaseSpinner /></div>
+      <BaseSkeletonList v-if="isLoading" item-class="h-12" />
       <div v-else-if="isExpired" class="flex flex-col gap-4">
         <p class="text-sm text-ink-soft" role="status">
           구글 가입 정보가 없거나 시간이 지났어요. 구글로 다시 시작해 주세요.
@@ -41,14 +42,7 @@ const { email, form, isLoading, isExpired, submitting, formError, fieldErrors, s
           required
           :error="fieldErrors.name"
         />
-        <BaseInput
-          v-model="form.nickname"
-          label="닉네임"
-          autocomplete="nickname"
-          placeholder="다른 사람에게 보이는 이름"
-          required
-          :error="fieldErrors.nickname"
-        />
+        <NicknameField v-model="form.nickname" :error="fieldErrors.nickname" />
         <SignupTermsAgreement
           v-model:terms="form.agreeTerms"
           v-model:privacy="form.agreePrivacy"

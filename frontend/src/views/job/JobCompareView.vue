@@ -41,12 +41,12 @@ function openChip(picked: CompareChip) {
           : '직무 두 개를 하는 일·역량·공고 기준으로 나란히 비교해요.'
       "
     >
-      <BaseButton variant="ghost" :to="{ name: 'JobList' }">← 직무 목록</BaseButton>
+      <BaseButton variant="ghost" :to="{ name: 'JobList' }">← 직무 다시 고르기</BaseButton>
     </BasePageHeader>
 
     <!-- 주소가 올바르지 않을 때: a·b 가 없거나, 같거나, 숫자가 아니다 -->
     <BaseEmpty v-if="!pair" title="비교할 직무를 확인해 주세요" :message="queryMessage">
-      <BaseButton :to="{ name: 'JobList' }">직무 목록에서 고르기</BaseButton>
+      <BaseButton :to="{ name: 'JobList' }">직무 고르기</BaseButton>
     </BaseEmpty>
 
     <!-- 비회원: 서버가 회원 전용이라 요청하지 않고 로그인을 안내한다. 아래에 읽기 전용 샘플을 함께 보여 준다 -->
@@ -54,12 +54,12 @@ function openChip(picked: CompareChip) {
       <BaseCard gap="md">
         <h2 class="font-heading text-title-md text-ink">로그인하면 쓸 수 있어요</h2>
         <p class="text-body-md text-ink-soft">
-          직무 비교는 AI가 근거를 읽고 쓰는 기능이라 회원만 쓸 수 있어요. 직무 목록과 공고는 로그인
+          직무 비교는 AI가 근거를 읽고 쓰는 기능이라 회원만 쓸 수 있어요. 직무 정보와 공고는 로그인
           없이 계속 볼 수 있어요.
         </p>
         <div class="flex flex-wrap gap-2">
           <BaseButton :to="loginTarget">로그인하기</BaseButton>
-          <BaseButton variant="ghost" :to="{ name: 'JobList' }">직무 목록으로</BaseButton>
+          <BaseButton variant="ghost" :to="{ name: 'JobList' }">직무 둘러보기</BaseButton>
         </div>
       </BaseCard>
       <CompareGuestSample :login-target="loginTarget" />
@@ -85,7 +85,7 @@ function openChip(picked: CompareChip) {
         @cancel="ai.cancel()"
         @resume="ai.resume()"
       >
-        AI 비교가 안 돼도 직무 목록과 직무 상세는 그대로 볼 수 있어요.
+        AI 비교가 안 돼도 직무 상세는 그대로 볼 수 있어요.
       </AiStatus>
     </template>
 

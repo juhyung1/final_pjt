@@ -5,7 +5,6 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import ExperimentFormModal from '@/components/experiment/ExperimentFormModal.vue'
 import ExperimentListItem from '@/components/experiment/ExperimentListItem.vue'
 import ExperimentStatusTabs from '@/components/experiment/ExperimentStatusTabs.vue'
@@ -68,7 +67,7 @@ defineExpose({ openForm: list.openForm })
           <BaseButton variant="secondary" @click="list.selectStatus('')">전체 보기</BaseButton>
         </BaseEmpty>
 
-        <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
+        <BaseSkeletonList v-if="loading && !items.length" item-class="h-28" />
 
         <ul
           v-if="items.length"

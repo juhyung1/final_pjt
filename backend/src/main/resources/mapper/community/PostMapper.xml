@@ -32,7 +32,7 @@
       <if test="keyword != null">
         <!-- 이스케이프 문자는 MySQL·H2 모두 같은 뜻인 '!' (AdminUserMapper 와 같음). -->
         AND (p.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
-          OR p.body LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
+          <if test="!titleOnly">OR p.body LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'</if>)
       </if>
     </where>
   </sql>

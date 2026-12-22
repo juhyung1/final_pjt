@@ -33,7 +33,7 @@ defineProps<Props>()
       }}
     </p>
     <hr class="w-full border-t border-line" />
-    <p class="text-body-md font-semibold text-ink">그래프의 점을 눌러 보세요</p>
+    <p class="text-body-md font-semibold text-ink">그래프의 막대를 눌러 보세요</p>
     <p class="text-label text-ink-soft">선택한 시점의 경험과 작업을 여기에 표시해요.</p>
     <ul v-if="experiences.length" class="flex w-full flex-col gap-2">
       <li v-for="e in experiences" :key="e.id">

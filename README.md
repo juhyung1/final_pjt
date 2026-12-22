@@ -155,7 +155,7 @@ flowchart LR
 | S-14 | 실험 상세 | `/experiments/:id` | 회원 | JL08, JL09 |
 | S-15 | 회고 작성 | `/experiments/:id/retro` | 회원 | F1317, JL09 |
 | S-16 | 전후 비교 | `/experiments/:id/compare` | 회원 | JL10 (변화 흐름은 JL10 확장) |
-| S-17 | 직무 목록 | `/jobs` | 공개 | JL02 |
+| S-17 | 직무 비교 (직무 고르기) | `/jobs` | 공개 | JL02 |
 | S-18 | 직무 상세 | `/jobs/:id` | 공개 (기준선은 회원) | JL02 |
 | S-19 | 공고 검색 | `/postings` | 공개 | JL03 |
 | S-20 | 공고 상세 | `/postings/:id` | 공개 (스크랩은 회원) | JL03, JL04, JL19 |
@@ -217,6 +217,7 @@ flowchart LR
 | 생성형 AI API 키 (SSAFY GMS) | `AI_API_KEY` |
 | 생성형 AI 주소·모델 (선택, 기본값 있음) | `AI_BASE_URL`, `AI_MODEL` |
 | 공고 추출만 쓰는 모델·temperature (선택, 기본값 `gpt-4o`·`0`. 크레딧을 아끼려면 `gpt-4o-mini`) | `AI_EXTRACT_MODEL`, `AI_EXTRACT_TEMPERATURE` |
+| AI 공고 도우미만 쓰는 모델 (선택, 기본값 `gpt-4o`. 크레딧을 아끼려면 `gpt-4o-mini`) | `AI_HELPER_MODEL` |
 | 커리어넷 직무 설명 받기 (선택, 기본 `false`. 처음 한 번만 `true`) | `CAREERNET_SYNC_ON_STARTUP` |
 | AI 하루 한도·평가용 공고 추출 허용·시작 때 남은 작업 정리 (선택, 기본 20회·`false`·`true`) | `AI_DAILY_LIMIT`, `AI_ALLOW_EVAL_EXTRACT`, `AI_RECOVER_ON_STARTUP` |
 | 업로드 파일 폴더 (선택, 기본 `uploads`) | `UPLOAD_DIR` |

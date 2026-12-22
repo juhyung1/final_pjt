@@ -223,7 +223,7 @@ public class AiJobService {
 		}
 		postingHelperPrompt.requireUsable(postingId);
 		JobInsert insert = new JobInsert(userId, null, null, "POSTING_HELPER", storedKey, PostingHelperPrompt.VERSION,
-				properties.model()).withPostingId(postingId);
+				properties.helperModel()).withPostingId(postingId);
 		try {
 			transaction.executeWithoutResult(status -> insertWithinDailyLimit(userId, insert));
 		} catch (DuplicateKeyException e) {

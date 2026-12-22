@@ -72,7 +72,8 @@
   - 주소: `https://gms.ssafy.io/gmsapi/api.openai.com/v1` (`AI_BASE_URL`로 바꿀 수 있다). 12/01 `gpt-4o-mini` 1토큰 요청으로 응답 200 확인.
   - 쓸 수 있는 모델: `gpt-4o`, `gpt-4o-mini`, `claude-3-5-sonnet-latest`. GMS 화면 기준 모두 "다량 호출 가능", 1회 평균 0.0 크레딧.
   - 기본 모델: `gpt-4o-mini` (12/02 확정, `AI_MODEL`로 바꿀 수 있다). 품질이 부족한 기능만 프롬프트 구현 때 다른 모델로 바꾼다.
-  - 공고 추출(`EXTRACT`)만 따로 정한다 (12/08): `AI_EXTRACT_MODEL`(기본 **`gpt-4o`**, 12/08 공식 평가 결과로 정함)·`AI_EXTRACT_TEMPERATURE`(기본 0). 다른 기능은 `AI_MODEL`(`gpt-4o-mini`)과 temperature 0.2 그대로다. 크레딧을 아끼려면 `.env`에 `AI_EXTRACT_MODEL=gpt-4o-mini`로 되돌린다(코드 변경 없음). [3.4](#34-jl05-공고-요구-역량-추출-extract) · [결정 기록](juhyung1/decisions/2026-12-08-운영-추출-모델-gpt-4o.md)
+  - 공고 추출(`EXTRACT`)만 따로 정한다 (12/08): `AI_EXTRACT_MODEL`(기본 **`gpt-4o`**, 12/08 공식 평가 결과로 정함)·`AI_EXTRACT_TEMPERATURE`(기본 0). 공고 도우미를 뺀 다른 기능은 `AI_MODEL`(`gpt-4o-mini`)과 temperature 0.2 그대로다. 크레딧을 아끼려면 `.env`에 `AI_EXTRACT_MODEL=gpt-4o-mini`로 되돌린다(코드 변경 없음). [3.4](#34-jl05-공고-요구-역량-추출-extract) · [결정 기록](juhyung1/decisions/2026-12-08-운영-추출-모델-gpt-4o.md)
+  - 공고 도우미(`POSTING_HELPER`)도 모델만 따로 정한다 (12/23): `AI_HELPER_MODEL`(기본 **`gpt-4o`**). temperature는 0.2 그대로다. 되돌리려면 `.env`에 `AI_HELPER_MODEL=gpt-4o-mini`를 넣는다(코드 변경 없음). [3.5](#35-s-20-ai-공고-도우미-posting_helper) · [변경 기록](juhyung1/changes/2026-12-23-WT-07-공고-도우미-모델-gpt-4o.md)
   - 비용: 사용한 토큰 수 × 단가만큼 크레딧이 차감된다. `gpt-4o-mini` 단가는 입력 0.0015, 출력 0.006 크레딧 (12/02 GMS 안내 확인). **단가는 토큰 1개 기준이다** (12/08 GMS 화면 https://gms.ssafy.io/web 확인). 같은 화면의 모델별 1회 평균: `gpt-4o` 약 139 크레딧, `gpt-4o-mini` 약 6 크레딧(공고 추출 호출 기준 약 23배 차이).
   - 한도: 30,000 크레딧 (12/02 임주형 확인, 12/08 GMS 화면에서 총량 30,000으로 확인). 12/08 공식 추출 평가(`gpt-4o` 60회 + `gpt-4o-mini` 120회)에 약 9,000 크레딧을 썼다(1회 평균으로 계산한 추정, 화면 차감량은 따로 대조하지 않음).
   - 팀 키: 12/09 18:00 전후로 실제로 끊겼다. 마지막 성공은 17:05이고 18:00:25부터 GMS가 0.2~0.6초 만에 거절해 `AI_UNAVAILABLE`이 났다(GMS 응답은 HTTP 401, 18:17 확인). 임주형이 GMS 화면에서 키 만료를 확인했다([D4 직무 비교 백엔드](juhyung1/changes/2026-12-09-D4-직무-비교-백엔드.md) 8절).
@@ -83,6 +84,7 @@
     |---|---|---|---|
     | JL05 공고 추출 40건 (공고 본문 평균 약 3,700자 + 역량 사전). 기본 모델이 `gpt-4o-mini`일 때의 어림값 | 약 3,500 + 500 | 약 8 | 약 330 |
     | JL05 공고 추출 40건, 추출 기본 모델 `gpt-4o` (12/08 GMS 1회 평균 약 139 크레딧) | 약 2,500 (잰 값: 평가 1회 20건 합계 약 51,000토큰) | 약 139 | 약 5,600 |
+    | 공고 도우미 1건, 기본 모델 `gpt-4o` (12/23부터) | 약 1,730 + 330 (잰 값: 공고 5건 평균) | 약 76 (추정, `gpt-4o-mini`는 약 5) | 쓴 만큼 |
     | F1316 브리핑 사람 검토 10건 | 약 2,500 + 700 | 약 8 | 약 80 |
     | F1317 코칭 | 약 1,500 + 500 | 약 5 | 시연·테스트에 포함 |
     | 개발 테스트·프롬프트 조정·시연 (수백 회) | | | 약 2,000~3,000 |
@@ -431,9 +433,9 @@ AI 호출은 늘지 않는다. 검증을 통과한 AI 항목 뒤에서 서버가
 | 항목 | 내용 |
 |---|---|
 | `prompt_version` | `posting-helper-v1` |
-| 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 3000, 도구 없음 |
+| 모델 | 도우미 전용 `AI_HELPER_MODEL`(기본 **`gpt-4o`**, 12/23부터. 그 전에는 `AI_MODEL`의 `gpt-4o-mini`). temperature 0.2, `response_format: json_object`, max_tokens 3000, 도구 없음 |
 | 코드 | [PostingHelperPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/PostingHelperPrompt.java) · [PostingHelperValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/PostingHelperValidator.java) |
-| 변경 이력 | 2026-12-04 v1 ([결정 기록](juhyung1/decisions/2026-12-04-S20-AI-공고-도우미.md)). C3 예상 면접 질문과 C4 한 줄 요약·공백 역량 문장을 한 번 호출로 받는다 |
+| 변경 이력 | 2026-12-04 v1 ([결정 기록](juhyung1/decisions/2026-12-04-S20-AI-공고-도우미.md)). C3 예상 면접 질문과 C4 한 줄 요약·공백 역량 문장을 한 번 호출로 받는다. 2026-12-23 프롬프트는 그대로 두고 모델만 `gpt-4o`로 바꿨다([변경 기록](juhyung1/changes/2026-12-23-WT-07-공고-도우미-모델-gpt-4o.md)) |
 | 호출 | `POST /api/ai-jobs` `{feature: "POSTING_HELPER", postingId}`. 회원만, 하루 한도 20회에 센다. 입력 해시 캐시는 쓰지 않는다. 같은 공고는 고정 `Idempotency-Key`로만 이전 결과를 다시 받고(작업·AI 호출 없음), "다시 받기"는 새 키라서 같은 입력이어도 AI를 다시 부르고 한도에 센다 |
 
 시스템 프롬프트:

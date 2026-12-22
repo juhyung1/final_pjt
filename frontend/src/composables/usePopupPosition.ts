@@ -16,7 +16,7 @@ export function usePopupPosition(dialog: Ref<HTMLDialogElement | null>, anchor: 
     position.value = { top: `${top}px`, left: `${left}px` }
   }
 
-  // 주 수가 다른 달이나 연도 목록으로 바뀌면 창 높이가 달라진다. 그때도 다시 둔다.
+  // 창 크기가 바뀌면(글꼴이 늦게 적용되는 때 등) 다시 둔다.
   const resizeObserver = new ResizeObserver(place)
 
   onMounted(() => {

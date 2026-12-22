@@ -95,7 +95,6 @@ export function useRequirementReview(list: RequirementList) {
       // 목록이 바뀌었어도 처리는 끝났으니 결과는 알린다
       showToast({
         ...reviewToastMessage(saved.reviewStatus, item.skillName || item.competencyName || ''),
-        icon: 'ai-success',
       })
       if (seq !== list.currentSeq()) return
       // 다른 카드를 처리했을 때는 열어 둔 수정 폼을 닫지 않는다.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import SharedExperienceList from '@/features/share/components/SharedExperienceList.vue'
 import SharedScoreCard from '@/features/share/components/SharedScoreCard.vue'
 import { useSharedResult } from '@/features/share/composables/useSharedResult'
@@ -15,9 +15,7 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
 
 <template>
   <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
-    <div v-if="loading" class="flex justify-center p-10" role="status">
-      <BaseSpinner size="lg" label="불러오는 중" />
-    </div>
+    <BaseSkeletonList v-if="loading" :count="2" item-class="h-40" />
 
     <BaseCard v-else-if="failure" radius="lg">
       <div class="flex flex-col items-center gap-3 px-2 py-6 text-center" :data-kind="failure.kind">

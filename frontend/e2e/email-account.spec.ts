@@ -51,6 +51,57 @@ test('가입: 인증한 뒤 주소를 고치면 다시 인증해야 한다', asy
   await expect(page.getByRole('button', { name: '인증 번호 받기' })).toBeEnabled()
 })
 
+test('가입: 이미 쓰는 이메일은 번호를 받을 때 바로 알리고, 주소를 고치면 안내가 사라진다', async ({
+  page,
+}) => {
+  await page.goto('/signup')
+  const email = page.getByRole('textbox', { name: '이메일', exact: true })
+  await email.fill('taken@example.com')
+  const send = page.getByRole('button', { name: '인증 번호 받기' })
+  await send.click()
+
+  const notice = page.getByText('이미 사용된 이메일이에요', { exact: true })
+  await expect(notice).toBeVisible()
+  await expect(email).toHaveAttribute('aria-invalid', 'true')
+  const block = notice.locator('..')
+  await expect(block.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login')
+  await expect(block.getByRole('link', { name: '비밀번호 찾기' })).toHaveAttribute(
+    'href',
+    '/find-password',
+  )
+  // 메일을 보내지 않았으니 번호 칸도 재요청 대기도 없다
+  await expect(page.getByLabel('인증 번호')).toHaveCount(0)
+  await expect(send).toBeEnabled()
+  await expectNoHorizontalOverflow(page)
+
+  await email.fill('taken2@example.com')
+  await expect(notice).toHaveCount(0)
+  await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+  await send.click()
+  await expect(page.getByLabel('인증 번호')).toBeVisible()
+})
+
+test('가입: 닉네임 칸을 벗어나면 겹치는지 알리고, 값을 고치면 이전 결과를 지운다', async ({
+  page,
+}) => {
+  await page.goto('/signup')
+  const nickname = page.getByLabel('닉네임')
+  const taken = page.getByText('이미 사용 중이에요', { exact: true })
+  const free = page.getByText('사용할 수 있어요', { exact: true })
+
+  await nickname.fill('테스트운영자')
+  await nickname.blur()
+  await expect(taken).toBeVisible()
+  await expect(free).toHaveCount(0)
+
+  await nickname.fill('새닉네임')
+  await expect(taken).toHaveCount(0)
+  await expect(free).toHaveCount(0)
+  await nickname.blur()
+  await expect(free).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+})
+
 test('로그인의 "비밀번호 찾기"에서 링크를 요청하면 가입 여부를 말하지 않고 안내한다', async ({
   page,
 }) => {

@@ -23,12 +23,14 @@ test('상단 고정 칸은 운영자에게만 보이고, 수정 화면은 글의
   assert.match(view, /:can-pin="post\.canPin\.value"/)
 })
 
-test('고정 글은 목록 한 줄과 상세 머리에 "고정" 칩을 단다', () => {
+test('고정 글은 목록 한 줄과 상세 머리에 "고정"으로 읽히는 압정 아이콘을 단다', () => {
+  const pin = /<span v-if="post\.pinned"[^>]*title="고정">\s*<BaseIcon name="pin" label="고정"/
   const item = read('../src/features/community/components/PostListItem.vue')
-  assert.match(item, /<BaseChip v-if="post\.pinned"[^>]*>고정<\/BaseChip>/)
+  assert.match(item, pin)
   assert.match(item, /post\.pinned && 'bg-primary-50'/)
   const header = read('../src/features/community/components/PostDetailHeader.vue')
-  assert.match(header, /<BaseChip v-if="post\.pinned"[^>]*>고정<\/BaseChip>/)
+  assert.match(header, pin)
+  assert.match(read('../src/utils/icons.ts'), /\bpin: \{/)
 })
 
 test('mock 도 서버와 같은 고정 규칙을 따른다', () => {

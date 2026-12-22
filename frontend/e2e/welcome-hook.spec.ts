@@ -46,6 +46,30 @@ test('화살표를 누르면 다음 구간으로 내려가고, 마지막 구간�
   await expect(arrow(page)).toHaveCount(0)
 })
 
+test('상단 메뉴의 FLOW 는 TOOLS 와 같은 높이에 내용이 멈춘다', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', '상단 메뉴는 768px 이상에서만 보인다')
+  await page.goto('/welcome')
+  await page.addStyleTag({ content: '#__vue-devtools-container__ { display: none !important; }' })
+
+  // 메뉴를 눌러 구간 위쪽이 창 위에 닿을 때까지 기다린 뒤, 상단바 아래에서 첫 내용까지의 간격을 잰다
+  const gapAfter = async (menu: string, id: string, content: string) => {
+    await page.locator(`header nav a[href="#${id}"]`).click()
+    await expect
+      .poll(
+        () => page.locator(`#${id}`).evaluate((el) => Math.abs(el.getBoundingClientRect().top)),
+        { message: `${menu} 구간 위쪽에서 멈춘다`, timeout: 8000 },
+      )
+      .toBeLessThan(2)
+    const header = (await page.locator('header').first().boundingBox())!
+    const box = (await page.locator(content).first().boundingBox())!
+    return box.y - (header.y + header.height)
+  }
+
+  const tools = await gapAfter('TOOLS', 'tools', '#tools-title')
+  const flow = await gapAfter('FLOW', 'flow', '#flow [role="tablist"]')
+  expect(Math.abs(flow - tools)).toBeLessThanOrEqual(12)
+})
+
 test('동작 줄이기에서는 제안 문장만 바로 보인다', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/welcome')

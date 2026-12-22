@@ -84,7 +84,7 @@ export interface PostItem {
   likeCount: number
   likedByMe: boolean
   scrappedByMe: boolean
-  /** 운영자가 상단에 고정한 글. 목록 맨 위에 "고정" 칩과 함께 보인다. */
+  /** 운영자가 상단에 고정한 글. 목록 맨 위에 압정 아이콘과 함께 보인다. */
   pinned: boolean
 }
 
@@ -138,6 +138,9 @@ export interface CommentThread {
 /** 게시판 목록 정렬: 최신순(기본)·조회수순·좋아요순 */
 export type PostSortValue = 'latest' | 'views' | 'likes'
 
+/** 게시판 검색 범위: 제목+내용(기본)·제목만 */
+export type PostSearchIn = 'title_body' | 'title'
+
 /** GET /posts 의 쿼리. 비어 있는 값은 보내지 않는다. */
 export interface PostListParams {
   boardType?: string
@@ -145,6 +148,8 @@ export interface PostListParams {
   /** true 면 직무가 없는 글만 */
   noJobRole?: boolean
   keyword?: string
+  /** 빼면 제목+내용(title_body) */
+  searchIn?: PostSearchIn
   /** 빼면 최신순(latest) */
   sort?: PostSortValue
   page?: number

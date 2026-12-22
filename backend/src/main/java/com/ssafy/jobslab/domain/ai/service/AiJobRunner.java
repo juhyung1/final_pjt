@@ -191,7 +191,7 @@ public class AiJobRunner {
 		PostingHelperPrompt.Input input = postingHelperPrompt.build(job.ownerId(), job.postingId());
 		execute(job, new Call(PostingHelperPrompt.VERSION, PostingHelperPrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(), content -> PostingHelperValidator.validate(objectMapper, content, input),
-				HELPER_RETRY_HINT).withoutCache());
+				HELPER_RETRY_HINT, null, null, properties.helperModel(), HELPER_TEMPERATURE, null).withoutCache());
 	}
 
 	/** 자소서 작업의 문항·글은 ai_job 에 칸이 없어서, 만들 때 ai_result(validated=false)에 둔 입력을 읽는다. */
@@ -307,6 +307,9 @@ public class AiJobRunner {
 				EXTRACT_RETRY_HINT, null, null, properties.extractModel(), properties.extractTemperature(),
 				refreshCached));
 	}
+
+	/** 공고 도우미의 temperature. 모델만 따로 정하고 temperature 는 다른 기능의 기본값과 같은 값을 쓴다 (12/23 비교도 이 값). */
+	static final double HELPER_TEMPERATURE = 0.2;
 
 	static final String EVIDENCE_RETRY_HINT = "근거 id 는 <data> 안의 id 만 쓰고, 출력 모양과 규칙을 지켜 다시 써라.";
 	static final String HELPER_RETRY_HINT = "requirementIds 는 requirements 의 id, experienceIds 는 experiences 의 id, "

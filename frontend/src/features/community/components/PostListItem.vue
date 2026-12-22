@@ -3,14 +3,14 @@ import { computed } from 'vue'
 import { NO_ROLE_LABEL } from '@/api/posts'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { monthDayOf } from '@/utils/shortDate'
-import BaseChip from '@/components/common/BaseChip.vue'
+import BaseIcon from '@/components/common/BaseIcon.vue'
 import PostAuthor from '@/components/community/PostAuthor.vue'
 import type { PostItem } from '@/types/community'
 import { cn } from '@/utils/cn'
 import { POST_COLUMN } from '../postListColumns'
 
 // S-23 목록의 글 한 줄: 제목(굵게) · 작성자 · 직무 · 댓글 수 · 조회 수 · 좋아요 수 · 날짜(12/11). 표가 좁으면 제목 아래에 한 줄로 쌓는다.
-// 운영자가 상단에 고정한 글(12/21)은 제목 앞에 "고정" 칩을 달고 줄 바탕을 옅게 칠한다(서버가 목록 맨 위로 보낸다).
+// 운영자가 상단에 고정한 글(12/21)은 제목 앞에 압정 아이콘을 달고 줄 바탕을 옅게 칠한다(서버가 목록 맨 위로 보낸다).
 interface Props {
   post: PostItem
 }
@@ -34,7 +34,9 @@ const detailTo = computed(() => ({ name: 'PostDetail', params: { id: post.id } }
     @focusin="prefetch(detailTo)"
   >
     <div class="flex min-w-0 flex-1 items-center gap-2">
-      <BaseChip v-if="post.pinned" tone="dark" shape="pill" class="shrink-0">고정</BaseChip>
+      <span v-if="post.pinned" class="inline-flex shrink-0 text-ink" title="고정">
+        <BaseIcon name="pin" label="고정" class="size-4" />
+      </span>
       <RouterLink
         class="min-w-0 flex-1 truncate text-body-md font-bold text-ink no-underline hover:underline"
         :to="{ name: 'PostDetail', params: { id: post.id } }"

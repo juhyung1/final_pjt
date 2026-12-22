@@ -45,10 +45,10 @@ test('내 실험 목록은 다른 탭과 같은 제목 블록이고 위에 따�
   assert.match(src, /data-tour="experiment-actions"/)
 })
 
-test('커뮤니티 글 머리는 게시판·직무 글씨를 없애되 고정 칩과 이전 링크는 남긴다', () => {
+test('커뮤니티 글 머리는 게시판·직무 글씨를 없애되 고정 압정과 이전 링크는 남긴다', () => {
   const header = read('src/features/community/components/PostDetailHeader.vue')
   assert.doesNotMatch(header, /boardLabel|NO_ROLE_LABEL/)
-  assert.match(header, /<BaseChip v-if="post\.pinned"[^>]*>고정<\/BaseChip>/)
+  assert.match(header, /<span v-if="post\.pinned"[^>]*title="고정">\s*<BaseIcon name="pin" label="고정"/)
   assert.match(read('src/views/community/PostDetailView.vue'), /<BaseBackLink[^>]*>\s*커뮤니티\s*<\/BaseBackLink>/)
 })
 

@@ -2,15 +2,17 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import BaseIcon from '@/components/common/BaseIcon.vue'
+import { useToast } from '@/features/notification/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/utils/cn'
 import { scrollBehaviorValue } from '@/utils/motion'
 import { nextStop, shouldShowScrollHint, TEXT_ENTRY_SELECTOR } from '@/utils/scrollHint'
 
-// 아래에 더 있는 화면에서 맨 위에 있을 때, 화면 맨 아래 내용을 흐리게 하고 그 가운데에 튀는 화살표를 두어 "내려 보세요"를 알려 준다(12/22 QA).
-// 조금 내리거나 끝에 닿으면 사라지고, 화살표를 누르면 한 화면 아래로 부드럽게 내려간다. 동작 줄이기 설정에서는 튀지 않는다(motion-safe).
+// 아직 못 본 본문이 아래에 있는 동안, 화면 맨 아래 내용을 흐리게 하고 그 가운데에 튀는 화살표를 두어 "내려 보세요"를 알려 준다(12/22 QA).
+// 스크롤 위치와 상관없이 남아 있다가 마지막 본문(#main 안)이 화면에 들어오면 사라지고(푸터·빈 여백만 남은 때), 다시 올리면 나타난다. 화살표를 누르면 한 화면 아래로 부드럽게 내려간다. 동작 줄이기 설정에서는 튀지 않는다(motion-safe).
 // 화살표는 아래에 링크·버튼이 깔려도 언제나 눌린다. 흐린 띠는 클릭을 통과시키고, 글을 넣는 동안에는 둘 다 숨긴다.
 // 층은 상단바보다 아래(z-sticky)라서 펼친 전체 메뉴·탭바·AI 도우미 창에 가려진다.
+// 아래 가운데 토스트와 같은 자리라, 그 토스트가 떠 있는 동안에도 숨긴다.
 // stops(위에서부터 차례인 구간 id, 화면에 없는 id 는 건너뛴다)를 주면 맨 위가 아니어도 다음 구간이 남아 있는 동안 계속 보이고, 누르면 go 로 그 구간을 알린다(첫 화면 /welcome).
 const { stops = [] } = defineProps<{ stops?: string[] }>()
 const emit = defineEmits<{ go: [id: string] }>()
@@ -22,12 +24,38 @@ const isRaised = computed(
   () => auth.isLoggedIn && route.meta.layout !== 'auth' && route.meta.layout !== 'landing',
 )
 
+// 토스트는 로그인한 회원의 일반 화면에만 그려진다(isRaised 와 같은 조건).
+const { toast } = useToast()
+const hasBottomToast = computed(
+  () => isRaised.value && toast.value !== null && toast.value.placement !== 'top-right',
+)
+
 const isShown = ref(false)
 let frame = 0
 let resizeObserver: ResizeObserver | undefined
 let mutationObserver: MutationObserver | undefined
-// 스크롤 없이도 글을 넣는 중인지가 바뀌는 때
-const DOCUMENT_EVENTS = ['focusin', 'focusout']
+// 스크롤 없이도 글을 넣는 중인지, 본문 끝의 자리(화면 전환 움직임)가 바뀌는 때
+const DOCUMENT_EVENTS = ['focusin', 'focusout', 'transitionend', 'animationend']
+
+/** 마지막 본문의 아래끝(화면 위 기준). #main 의 아래 여백과, 늘어난 #main(로그인·가입)의 빈 자리는 본문이 아니다. */
+function contentBottom(): number {
+  const main = document.getElementById('main')
+  if (!main) return document.documentElement.scrollHeight - window.scrollY
+  let bottom = 0
+  for (const child of main.children) {
+    const box = child.getBoundingClientRect()
+    if (box.height === 0) continue
+    const { position } = getComputedStyle(child)
+    if (position !== 'fixed' && position !== 'absolute') bottom = Math.max(bottom, box.bottom)
+  }
+  return bottom
+}
+
+/** 가려지지 않고 보이는 아래끝. 모바일 하단 탭바가 있으면 그 윗선이다. */
+function visibleBottom(): number {
+  const tabBar = document.querySelector('nav[aria-label="하단 탭"]')?.getBoundingClientRect()
+  return tabBar && tabBar.height > 0 ? tabBar.top : window.innerHeight
+}
 
 function update() {
   frame = 0
@@ -38,9 +66,8 @@ function update() {
     isShown.value = !isTyping && next !== undefined
     return
   }
-  isShown.value =
-    !isTyping &&
-    shouldShowScrollHint(window.scrollY, window.innerHeight, document.documentElement.scrollHeight)
+  const remaining = document.documentElement.scrollHeight - window.innerHeight - window.scrollY
+  isShown.value = !isTyping && shouldShowScrollHint(contentBottom(), visibleBottom(), remaining)
 }
 function schedule() {
   if (frame === 0) frame = requestAnimationFrame(update)
@@ -79,7 +106,7 @@ onBeforeUnmount(() => {
 <template>
   <Transition name="rise">
     <div
-      v-if="isShown"
+      v-if="isShown && !hasBottomToast"
       :class="
         cn(
           'pointer-events-none fixed inset-x-0 bottom-0 z-sticky flex h-18 items-center justify-center print:hidden',
