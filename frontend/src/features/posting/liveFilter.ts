@@ -5,11 +5,6 @@ import type { ConditionChip } from './postingView'
 
 export type LiveFilterKey = 'hireTypes' | 'regions'
 
-export const LIVE_VIEW_OPTIONS = [
-  { value: 'list', label: '목록으로 보기' },
-  { value: 'calendar', label: '달력으로 보기' },
-]
-
 /** 실시간 탭의 정렬. 추천순은 공공데이터에 비교할 값이 없어 두지 않는다. */
 export const LIVE_SORT_OPTIONS: { value: LiveSort; label: string }[] = [
   { value: 'deadline', label: '마감 임박순' },
@@ -51,7 +46,10 @@ export function liveFilterOptions(
 }
 
 /** 한 칸 안에서 여러 값을 고르면 그중 하나라도 맞으면(OR), 고용 형태·지역·상시채용은 모두 맞아야(AND) 남긴다. */
-export function filterLivePostings(items: LivePosting[], selection: LiveFilterSelection): LivePosting[] {
+export function filterLivePostings(
+  items: LivePosting[],
+  selection: LiveFilterSelection,
+): LivePosting[] {
   const matches = (values: string[], picked: string[]) =>
     picked.length === 0 || picked.some((value) => values.includes(value))
   return items.filter(
