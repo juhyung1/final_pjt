@@ -7,8 +7,10 @@ import { reachedStage, revealRootMargin } from './stage'
 // 매 프레임 스크롤을 읽지 않고, 요소가 기준선(rootMargin)을 넘나들 때만 IntersectionObserver 가 단계를 다시 계산한다.
 export function useRevealStage(root: Ref<HTMLElement | null>) {
   const stage = ref(0)
-  let io: IntersectionObserver | null = null
+  let observers: IntersectionObserver[] = []
   let onResize: (() => void) | null = null
+
+  const disconnect = () => observers.forEach((io) => io.disconnect())
 
   onMounted(() => {
     if (!root.value) return
@@ -30,10 +32,16 @@ export function useRevealStage(root: Ref<HTMLElement | null>) {
       if (next !== stage.value) stage.value = next
     }
     // 기준선과 같은 높이에서 걸리도록 높이 기반 px 로 아래쪽을 잘라 관찰한다. 크기가 바뀌면 다시 만든다.
+    // 관찰기 하나는 경계가 하나라서, 요소마다 기준선(data-reveal-at)이 다르면 기준선별로 만든다.
     const observe = () => {
-      io?.disconnect()
-      io = new IntersectionObserver(compute, { rootMargin: revealRootMargin(window.innerHeight) })
-      els.forEach((el) => io!.observe(el))
+      disconnect()
+      observers = [...new Set(ats)].map((line) => {
+        const io = new IntersectionObserver(compute, {
+          rootMargin: revealRootMargin(window.innerHeight, line),
+        })
+        els.filter((_, i) => ats[i] === line).forEach((el) => io.observe(el))
+        return io
+      })
       compute()
     }
     onResize = observe
@@ -41,7 +49,7 @@ export function useRevealStage(root: Ref<HTMLElement | null>) {
     observe()
   })
   onBeforeUnmount(() => {
-    io?.disconnect()
+    disconnect()
     if (onResize) window.removeEventListener('resize', onResize)
   })
 

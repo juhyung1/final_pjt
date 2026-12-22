@@ -1,37 +1,41 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import HookLines from '@/features/welcome/closing/HookLines.vue'
+import WelcomeChapters from '@/features/welcome/components/WelcomeChapters.vue'
 import WelcomeClosing from '@/features/welcome/components/WelcomeClosing.vue'
-import WelcomeFlow from '@/features/welcome/components/WelcomeFlow.vue'
+import WelcomeCylinder from '@/features/welcome/components/WelcomeCylinder.vue'
 import WelcomeHeader from '@/features/welcome/components/WelcomeHeader.vue'
-import WelcomeHero from '@/features/welcome/components/WelcomeHero.vue'
+import WelcomeManifesto from '@/features/welcome/components/WelcomeManifesto.vue'
 import WelcomePreview from '@/features/welcome/components/WelcomePreview.vue'
-import WelcomeTools from '@/features/welcome/components/WelcomeTools.vue'
-import { prefersReducedMotion } from '@/features/welcome/composables/useScrollEngine'
 
 // 새 랜딩(비회원 첫 화면). 기존 LandingView 와 코드를 공유하지 않는다. 공통 상단바·하단 없이 자기 헤더를 쓴다(meta.layout = 'landing').
-// 순서: 첫 화면(시간 기반으로 자동 재생, 핵심 문구·부제·버튼) → 1·2·3 서비스 미리보기 카드 → 서비스 흐름(선언문 + 7단계) → 도구 → FITROUTE 입자 마무리 + CTA.
-// 스크롤로 고정(sticky)하거나 스크롤 값으로 모양을 정하는 구간은 없다. 부드러운 스크롤(휠 가로채기)도 쓰지 않는다.
+// 순서: 후크 문장 + 1·2·3 서비스 미리보기 카드 → 선언문 → 7단계 챕터 → 도구 실린더 → FITROUTE 입자 마무리 + CTA.
+// 선언문·챕터·실린더는 화면 끝까지 바탕을 깔고 안쪽에서 .container 로 맞춘다. 챕터와 실린더는 sticky 구간이라 각자 자기 높이로 진행도를 잰다.
 
 // 왼쪽 위 로고를 누르면 맨 위로 올라가 첫 애니메이션을 처음부터 다시 보여 준다.
-// 첫 화면(WelcomeHero)의 key 를 바꿔 다시 만들면 CSS 진입 모션과 캔버스 장면이 처음 상태로 돌아간다.
-const heroKey = ref(0)
+// 맨 위 구간의 key 를 바꿔 다시 만들면 등장 단계가 처음 상태로 돌아간다. 긴 sticky 구간을 훑고 지나가지 않게 바로 이동한다.
+const introKey = ref(0)
 function restartIntro() {
-  window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
-  heroKey.value += 1
+  window.scrollTo({ top: 0, behavior: 'instant' })
+  introKey.value += 1
 }
 </script>
 
 <template>
   <div class="welcome-root bg-[var(--w-bg)] text-[var(--w-fg)]">
     <WelcomeHeader @logo="restartIntro" />
-    <!-- 고정 헤더 높이(h-16 / md:h-20)만큼 위를 비운다 -->
-    <!-- 로그인 후 화면과 같은 본문 너비·좌우 여백(.container). 바탕색은 root 가 깔아 화면 끝까지 이어진다. -->
-    <main id="main" class="container pt-16 md:pt-20">
-      <WelcomeHero :key="heroKey" />
-      <WelcomePreview />
-      <WelcomeFlow />
-      <WelcomeTools />
-      <WelcomeClosing />
+    <main id="main">
+      <!-- 고정 헤더 높이(h-16 / md:h-20)만큼 위를 비운다 -->
+      <div :key="introKey" class="container pt-16 md:pt-20">
+        <HookLines />
+        <WelcomePreview />
+      </div>
+      <WelcomeManifesto />
+      <WelcomeChapters />
+      <WelcomeCylinder />
+      <div class="container">
+        <WelcomeClosing />
+      </div>
     </main>
   </div>
 </template>
@@ -51,23 +55,5 @@ function restartIntro() {
 .welcome-root .w-label {
   font-family: var(--ds-font-body);
   font-weight: 700;
-}
-</style>
-
-<style>
-/* 화면에 들어올 때 한 번 떠오르는 등장(.is-in 은 useInView 가 붙인다). 동작 줄이기에서는 처음부터 보인다. */
-@media (prefers-reduced-motion: no-preference) {
-  .welcome-root .w-rv {
-    opacity: 0;
-    transform: translateY(18px);
-    transition:
-      opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--w-rv-delay, 0s),
-      transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--w-rv-delay, 0s);
-  }
-  .welcome-root .is-in .w-rv,
-  .welcome-root .is-in.w-rv {
-    opacity: 1;
-    transform: none;
-  }
 }
 </style>

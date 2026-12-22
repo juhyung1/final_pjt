@@ -95,58 +95,48 @@ test('마무리: 들어온 직후엔 흩어져 있고, 시간이 지나면 글�
   }
 })
 
-// ── 구성: 순서·스크롤 의존 없음 ──
+// ── 구성: 순서와 출처 ──
 
-test('페이지 순서: 첫 화면 → 1·2·3 카드 → 서비스 흐름 → 도구 → 마무리', () => {
-  const src = read('../src/views/landing/WelcomeView.vue')
+const VIEW = '../src/views/landing/WelcomeView.vue'
+
+test('페이지 순서: 후크 + 1·2·3 카드 → 선언문 → 7단계 챕터 → 실린더 → FITROUTE 마무리', () => {
+  const src = read(VIEW)
   const order = [
-    '<WelcomeHero :key="heroKey" />',
+    '<HookLines />',
     '<WelcomePreview />',
-    '<WelcomeFlow />',
-    '<WelcomeTools />',
+    '<WelcomeManifesto />',
+    '<WelcomeChapters />',
+    '<WelcomeCylinder />',
     '<WelcomeClosing />',
   ]
   const idx = order.map((s) => src.indexOf(s))
   idx.forEach((i) => assert.ok(i > 0))
   for (let i = 1; i < idx.length; i += 1) assert.ok(idx[i] > idx[i - 1])
-  // 휠 가로채기(부드러운 스크롤)와 고정 헤더 높이만큼의 위쪽 여백
+  assert.ok(!/WelcomeHero|WelcomeFlow|WelcomeTools/.test(src))
+  // 휠 가로채기(부드러운 스크롤)는 쓰지 않고, 고정 헤더 높이만큼 위를 비운다
   assert.ok(!src.includes('enableSmoothScroll'))
   assert.match(src, /pt-16 md:pt-20/)
+  // 로고: 맨 위로 바로 옮기고 첫 구간을 다시 만든다
+  assert.match(src, /<WelcomeHeader @logo="restartIntro" \/>/)
+  assert.match(src, /<div :key="introKey"/)
 })
 
-test('스크롤 고정·스크롤 값 읽기 코드가 남아 있지 않다(sticky 구간·vh 높이 구간 없음)', () => {
-  const files = [
-    '../src/features/welcome/components/WelcomeHero.vue',
-    '../src/features/welcome/components/WelcomeFlow.vue',
-    '../src/features/welcome/components/WelcomeTools.vue',
-    '../src/features/welcome/components/WelcomePreview.vue',
-    '../src/features/welcome/closing/ParticleFinale.vue',
-    '../src/features/welcome/closing/useRevealStage.ts',
-    '../src/features/welcome/composables/useBranch.ts',
-    '../src/features/welcome/composables/useScrollEngine.ts',
-  ]
-  for (const f of files) {
-    const src = read(f)
-    assert.ok(!/\bsticky\b/.test(src), `${f} sticky`)
-    assert.ok(!/scrollY|pinnedProgress|passProgress|sectionProgress|addEventListener\('(scroll|wheel)'/.test(src), `${f} scroll`)
-    assert.ok(!/h-\[\d{3}vh\]|\d{3}vh/.test(src), `${f} vh height`)
-  }
+test('헤더의 구역 이동(flow·tools·start)은 화면에 있는 id 를 가리킨다', () => {
+  assert.match(read('../src/features/welcome/components/WelcomeChapters.vue'), /id="flow"/)
+  assert.match(read('../src/features/welcome/components/WelcomeCylinder.vue'), /id="tools"/)
+  assert.match(read('../src/features/welcome/closing/ParticleFinale.vue'), /id="start"/)
 })
 
-test('마무리에는 FITROUTE 입자 글자와 CTA 버튼(BaseButton)이 있고, 첫 화면 CTA 도 BaseButton 이다', () => {
+test('마무리에는 FITROUTE 입자 글자와 CTA 버튼(BaseButton)이 있고 "시작" 입자 마무리는 없다', () => {
   const closing = read('../src/features/welcome/components/WelcomeClosing.vue')
   assert.match(closing, /<ParticleFinale/)
   const finale = read('../src/features/welcome/closing/ParticleFinale.vue')
   assert.match(finale, /useParticleWord\(canvas, \{ text: 'FITROUTE'/)
   assert.match(finale, /<BaseButton :to="\{ name: 'Signup' \}"/)
   assert.match(finale, /내 경험으로 시작하기/)
-  assert.match(finale, /id="start"/)
-  const hero = read('../src/features/welcome/components/WelcomeHero.vue')
-  assert.match(hero, /<BaseButton/)
-  assert.ok(!hero.includes('<RouterLink'))
-  const preview = read('../src/features/welcome/components/WelcomePreview.vue')
-  assert.match(preview, /<FlowPreview/)
-  assert.match(preview, /useRevealStage/)
+  assert.match(finale, /한국산업인력공단 NCS/)
+  assert.match(finale, /AI는 설명만 해요/)
+  assert.ok(!finale.includes('첫 경험 하나만 적어 보세요'))
 })
 
 test('입자 분해 글자: 동작 줄이기에서는 dissolve 를 읽지 않고 항상 완성된 글자를 그린다', () => {
@@ -154,19 +144,39 @@ test('입자 분해 글자: 동작 줄이기에서는 dissolve 를 읽지 않고
   assert.match(src, /reduced \? 0 :/)
 })
 
-test('첫 화면: 질문·핵심 문구·부제(NCS·생성형 AI)·버튼이 한 화면에 있고 "가장 잘 맞는"을 단정하지 않는다', () => {
-  const hero = read('../src/features/welcome/components/WelcomeHero.vue')
-  assert.match(hero, /경험을 쌓았는데, 방향은 아직인가요\?/)
-  assert.match(hero, /나의 직무 방향이 됩니다/)
-  assert.match(hero, /공공데이터\(NCS\)와 생성형 AI/)
-  assert.ok(!hero.includes('가장 잘 맞는'))
-  assert.ok(!hero.includes('제안합니다'))
-  assert.match(hero, /이유와 함께/)
-  // 동작 줄이기에서는 진입 모션이 없다
-  assert.match(hero, /if \(reduced\) return undefined/)
-  const finale = read('../src/features/welcome/closing/ParticleFinale.vue')
-  assert.match(finale, /한국산업인력공단 NCS/)
-  assert.match(finale, /AI는 설명만 해요/)
+test('첫 화면: 질문(h1) → 제안 문장 → 카드 3장 아래 시작 버튼 순서로 문구가 있다', () => {
+  const hook = read('../src/features/welcome/closing/HookLines.vue')
+  assert.match(hook, /<h1[^>]*>\s*<span class="wc-line"><span>경험을 쌓았는데,<\/span><\/span>/)
+  assert.match(hook, /방향은 아직인가요\?/)
+  assert.match(hook, />내 경험<\/em>에서/)
+  assert.match(hook, />가능성<\/em>을 발견해보세요\./)
+  assert.match(hook, /작은 경험을 기록하고,/)
+  assert.match(hook, /나에게 맞는 직무의 단서를 찾아보세요\./)
+  // QA 12-12: 첫 화면에서 공공데이터와 생성형 AI를 말한다
+  assert.match(hook, /공공데이터\(NCS\)와 생성형 AI/)
+  assert.match(hook, /useRevealStage/)
+  const preview = read('../src/features/welcome/components/WelcomePreview.vue')
+  assert.ok(preview.indexOf('<FlowPreview') < preview.indexOf('내 경험으로 시작하기'))
+  assert.match(preview, /<BaseButton :to="\{ name: 'Signup' \}"/)
+  assert.match(preview, /useRevealStage/)
+})
+
+test('동작 줄이기: 줄 마스크·카드·선언문은 숨기지 않고 바로 보인다', () => {
+  const css = read('../src/features/welcome/closing/closing.css')
+  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.wc-line > span,\s*\.wc-fade/)
+  const manifesto = read('../src/features/welcome/components/WelcomeManifesto.vue')
+  assert.match(manifesto, /if \(prefersReducedMotion\(\)\)/)
+})
+
+test('관찰 경계는 % 가 아니라 높이 기반 px 이고, 요소의 기준선(data-reveal-at)마다 만든다', () => {
+  assert.equal(revealRootMargin(844), '0px 0px -118px 0px')
+  assert.equal(revealRootMargin(800), '0px 0px -112px 0px')
+  // 후크 문장의 기준선(0.66)
+  assert.equal(revealRootMargin(800, 0.66), '0px 0px -272px 0px')
+  const src = read('../src/features/welcome/closing/useRevealStage.ts')
+  assert.ok(!/rootMargin:\s*'[^']*%/.test(src))
+  assert.match(src, /revealRootMargin\(window\.innerHeight, line\)/)
+  assert.match(src, /addEventListener\('resize'/)
 })
 
 test('헤더: 시작하기는 BaseButton + 은은한 주기 펄스(동작 줄이기 제외)·호버 확대, 모바일 바탕은 bg-bg/90 + blur 이고 blend 없음', () => {
