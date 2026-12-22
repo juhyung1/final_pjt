@@ -376,13 +376,14 @@ public class AiJobService {
 				properties.model()).withPostingId(postingId);
 		try {
 			JobRow replay = extractTransaction.execute(status -> {
+				// 잠그는 순서는 앱의 다른 곳과 같이 users → 공고다. 거꾸로 잡으면 운영자가 저장해 둔 공고의 일정 갱신과 교착할 수 있다.
+				if (aiJobMapper.lockUser(adminId) == null)
+					throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
 				lockPosting(postingId);
 				JobRow sameKey = aiJobMapper.findJobByKeyForUpdate(storedKey).orElse(null);
 				if (sameKey != null) return sameKey;
 				ensureEvalExtractAllowed(ExtractPrompt.findPosting(aiJobMapper, postingId));
 				ensureNoActiveExtract(postingId);
-				if (aiJobMapper.lockUser(adminId) == null)
-					throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
 				aiJobMapper.insertJob(insert);
 				return null;
 			});

@@ -8,6 +8,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,10 +16,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos;
+import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.PostingDeadline;
 import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.ScheduleItem;
 import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.ScheduleListResponse;
 import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.ScheduleRow;
@@ -37,7 +40,7 @@ import com.ssafy.jobslab.global.error.ApiException;
  * 그래서 (1) 탈퇴와 겹치면 탈퇴가 끝난 뒤 401 이라 지워진 회원의 일정이 되살아나지 않고(탈퇴 처리 WithdrawalService 도 users 를 먼저 잠근다),
  * (2) 같은 사람이 동시에 만들어도 한 줄씩 차례로 처리되어 개수 한도(500)를 넘지 않는다. 잠그는 행은 users 하나와 내 일정 행 하나라
  * 거꾸로 잡는 곳이 없다. 변경 요청은 잠근 뒤의 값을 봐야 하므로 READ_COMMITTED 다(MySQL 기본 REPEATABLE READ 는 먼저 읽은 스냅샷을 끝까지 쓴다).
- * 운영자의 공고 수정(AdminPostingService.update)은 그 공고를 저장한 회원들의 users 행을 공고 행보다 먼저 잠가 같은 순서(users → 공고)를 지킨다.
+ * 운영자의 공고 수정에 맞춘 자동 일정 갱신(syncScrapDeadlines)은 공고 수정이 커밋된 뒤 따로 돌며, 같은 순서(users → 공고)를 지킨다.
  * <p>
  * 공고 FK 에 ON DELETE 가 없어서 일정에 연결된 공고는 운영자가 지울 수 없다(409 POSTING_IN_USE, AdminPostingService).
  * 반대로 만들기·바꾸기가 공고를 확인한 직후 운영자가 그 공고를 지우면 FK 검사가 실패한다. 그때는 500 이 아니라 404 POSTING_NOT_FOUND 로 답한다.
@@ -128,7 +131,12 @@ public class ScheduleService {
 
 	/**
 	 * 운영자가 공고의 제목·회사·마감일을 바꾼 뒤, 그 공고를 저장한 회원들의 자동 마감 일정(source='SCRAP')을 맞춘다 (WT-07).
-	 * 공고 수정과 같은 트랜잭션에 합류하고, 회원 수와 관계없이 쿼리는 많아야 두 번이다. 직접 만들거나 고친 일정은 바꾸지 않는다.
+	 * 직접 만들거나 고친 일정은 바꾸지 않는다. 회원 수와 관계없이 문장 수가 같다.
+	 * <p>
+	 * 공고 수정이 커밋된 뒤 새 트랜잭션에서 돈다(ScrapDeadlineSyncListener). 저장한 회원의 users 행을 먼저 잠가 저장 취소·일정 변경과
+	 * 차례를 맞추고, 그 뒤에 공고의 지금 값을 읽는다. 그래서 수정이 연달아 와도 마지막 값으로 맞는다. 옛 값으로 저장한 회원은
+	 * 공고 행의 FK 잠금 때문에 수정보다 먼저 커밋되어 잠금 목록에 들고, 그 뒤에 저장하는 회원은 새 값으로 자기 일정을 만든다.
+	 * 새 일정은 잠근 회원에게만 만든다(잠그지 않은 회원의 취소와 겹쳐 지운 저장에 일정이 남지 않게).
 	 * <ul>
 	 * <li>새 마감일이 없거나(상시채용) 일정 날짜 범위 밖이면 자동 일정을 지운다.</li>
 	 * <li>그 밖에는 날짜와 제목을 새 값으로 바꾼다. 지난 날짜여도 옮긴다(시간이 지나 마감된 일정이 남는 것과 같다).</li>
@@ -136,16 +144,23 @@ public class ScheduleService {
 	 * 새로 만든다. 마감이 남아 있던 공고의 날짜만 옮길 때는 만들지 않는다(회원이 지운 일정을 되살리지 않는다).</li>
 	 * </ul>
 	 */
-	public void syncScrapDeadlines(long postingId, String company, String postingTitle, LocalDate oldExpiresAt, LocalDate newExpiresAt) {
-		if (!isScheduleDate(newExpiresAt)) {
+	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
+	public void syncScrapDeadlines(long postingId, LocalDate oldExpiresAt) {
+		List<Long> savers = mapper.lockSavers(postingId);
+		PostingDeadline posting = mapper.findPostingDeadline(postingId).orElse(null);
+		if (posting == null) {
+			return;
+		}
+		LocalDate expiresAt = posting.expiresAt();
+		if (!isScheduleDate(expiresAt)) {
 			mapper.deleteScrapDeadlinesByPosting(postingId);
 			return;
 		}
-		String title = scrapTitle(company, postingTitle);
+		String title = scrapTitle(posting.company(), posting.title());
 		LocalDateTime now = LocalDateTime.now(clock);
-		mapper.updateScrapDeadlines(postingId, title, newExpiresAt, now);
-		if (!isUpcoming(oldExpiresAt) && isUpcoming(newExpiresAt)) {
-			mapper.insertMissingScrapDeadlines(postingId, title, newExpiresAt, ScheduleDtos.MAX_PER_USER, now);
+		mapper.updateScrapDeadlines(postingId, title, expiresAt, now);
+		if (!savers.isEmpty() && !isUpcoming(oldExpiresAt) && isUpcoming(expiresAt)) {
+			mapper.insertMissingScrapDeadlines(postingId, savers, title, expiresAt, ScheduleDtos.MAX_PER_USER, now);
 		}
 	}
 

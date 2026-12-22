@@ -1,6 +1,9 @@
 package com.ssafy.jobslab.domain.posting;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -8,18 +11,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.ssafy.jobslab.domain.schedule.service.ScheduleService;
 
 /** WT-07: 관심 공고를 저장하면 마감일이 내 일정(DEADLINE, source=SCRAP)에 들어가고, 저장을 풀면 그 일정만 빠진다. */
 @SpringBootTest
@@ -31,6 +40,7 @@ class ScrapScheduleApiTest {
 
 	@Autowired MockMvc mvc;
 	@Autowired JdbcTemplate db;
+	@MockitoSpyBean ScheduleService schedules;
 	long tester;
 	long other;
 
@@ -38,6 +48,14 @@ class ScrapScheduleApiTest {
 		db.update("INSERT INTO users (login_id,password_hash,name,nickname) VALUES ('ss-tester','x','t','t'),('ss-other','x','o','o')");
 		tester = db.queryForObject("SELECT id FROM users WHERE login_id='ss-tester'", Long.class);
 		other = db.queryForObject("SELECT id FROM users WHERE login_id='ss-other'", Long.class);
+	}
+
+	/** 운영자 수정 테스트는 커밋 뒤 갱신이 돌아야 해서 트랜잭션 없이 돈다. 그때 남은 행을 지운다(다른 테스트에서는 함께 롤백된다). */
+	@AfterEach void cleanup() {
+		db.update("DELETE FROM user_schedule WHERE user_id IN (SELECT id FROM users WHERE login_id LIKE 'ss-%')");
+		db.update("DELETE FROM scrap WHERE user_id IN (SELECT id FROM users WHERE login_id LIKE 'ss-%')");
+		db.update("DELETE FROM job_posting WHERE provider='TEST'");
+		db.update("DELETE FROM users WHERE login_id LIKE 'ss-%'");
 	}
 
 	MockHttpServletRequest csrf(MockHttpServletRequest request) {
@@ -204,7 +222,7 @@ class ScrapScheduleApiTest {
 	static final String EDITED = "2099-01-02|내가 고침|null";
 	static final String MANUAL = "2099-01-03|직접 만든 마감|null";
 
-	@Test void 운영자가_마감일을_바꾸면_자동_일정만_새_날짜가_된다() throws Exception {
+	@Test @Transactional(propagation = Propagation.NOT_SUPPORTED) void 운영자가_마감일을_바꾸면_자동_일정만_새_날짜가_된다() throws Exception {
 		long p = posting("바뀌는 공고", "2099-12-31");
 		long untouched = posting("그대로 공고", "2099-12-31");
 		long edited = member("ss-edited");
@@ -228,7 +246,7 @@ class ScrapScheduleApiTest {
 		assertThat(db.queryForObject("SELECT schedule_date FROM user_schedule WHERE user_id=? AND type='INTERVIEW'", String.class, tester)).isEqualTo("2099-12-31");
 	}
 
-	@Test void 마감일을_지난_날로_바꾸면_자동_일정은_그_날짜로_옮기고_새로_만들지는_않는다() throws Exception {
+	@Test @Transactional(propagation = Propagation.NOT_SUPPORTED) void 마감일을_지난_날로_바꾸면_자동_일정은_그_날짜로_옮기고_새로_만들지는_않는다() throws Exception {
 		long p = posting("앞당긴 공고", "2099-12-31");
 		scrap(p, user("ss-tester"));
 		scrap(p, user("ss-other"));
@@ -240,7 +258,7 @@ class ScrapScheduleApiTest {
 		assertThat(deadlines(other, p)).isEmpty();
 	}
 
-	@Test void 상시채용으로_바꾸면_자동_일정만_지운다() throws Exception {
+	@Test @Transactional(propagation = Propagation.NOT_SUPPORTED) void 상시채용으로_바꾸면_자동_일정만_지운다() throws Exception {
 		long p = posting("상시 전환 공고", "2099-12-31");
 		long edited = member("ss-edited");
 		long manual = member("ss-manual");
@@ -258,7 +276,7 @@ class ScrapScheduleApiTest {
 		assertThat(db.queryForObject("SELECT COUNT(*) FROM scrap WHERE posting_id=?", Long.class, p)).isEqualTo(3);
 	}
 
-	@Test void 일정_날짜_범위_밖_마감일은_상시채용처럼_자동_일정을_지운다() throws Exception {
+	@Test @Transactional(propagation = Propagation.NOT_SUPPORTED) void 일정_날짜_범위_밖_마감일은_상시채용처럼_자동_일정을_지운다() throws Exception {
 		long p = posting("먼 마감 공고", "2099-12-31");
 		scrap(p, user("ss-tester"));
 
@@ -267,7 +285,7 @@ class ScrapScheduleApiTest {
 		assertThat(deadlines(tester, p)).isEmpty();
 	}
 
-	@Test void 상시채용에_마감일이_생기면_저장한_회원에게_저장_때와_같은_규칙으로_만든다() throws Exception {
+	@Test @Transactional(propagation = Propagation.NOT_SUPPORTED) void 상시채용에_마감일이_생기면_저장한_회원에게_저장_때와_같은_규칙으로_만든다() throws Exception {
 		long p = posting("마감 생긴 공고", null);
 		long manual = member("ss-manual");
 		long full = member("ss-full");
@@ -294,7 +312,7 @@ class ScrapScheduleApiTest {
 		assertThat(deadlines(tester, p)).isEmpty();
 	}
 
-	@Test void 상시채용에_지난_마감일을_넣으면_만들지_않는다() throws Exception {
+	@Test @Transactional(propagation = Propagation.NOT_SUPPORTED) void 상시채용에_지난_마감일을_넣으면_만들지_않는다() throws Exception {
 		long p = posting("지난 날 넣은 공고", null);
 		scrap(p, user("ss-tester"));
 
@@ -303,7 +321,7 @@ class ScrapScheduleApiTest {
 		assertThat(deadlines(tester, p)).isEmpty();
 	}
 
-	@Test void 지난_공고의_마감을_미래로_늘리면_저장한_회원에게_일정이_생긴다() throws Exception {
+	@Test @Transactional(propagation = Propagation.NOT_SUPPORTED) void 지난_공고의_마감을_미래로_늘리면_저장한_회원에게_일정이_생긴다() throws Exception {
 		long p = posting("연장 공고", "2020-01-01");
 		scrap(p, user("ss-tester"));
 		assertThat(deadlines(tester, p)).isEmpty();
@@ -313,7 +331,7 @@ class ScrapScheduleApiTest {
 		assertThat(deadlines(tester, p)).containsExactly("2099-03-03|회사 연장 공고 마감|SCRAP");
 	}
 
-	@Test void 제목이나_회사가_바뀌면_자동_일정_제목도_바뀐다() throws Exception {
+	@Test @Transactional(propagation = Propagation.NOT_SUPPORTED) void 제목이나_회사가_바뀌면_자동_일정_제목도_바뀐다() throws Exception {
 		long p = posting("옛 제목", "2099-12-31");
 		long edited = member("ss-edited");
 		scrap(p, user("ss-tester"));
@@ -332,7 +350,7 @@ class ScrapScheduleApiTest {
 		assertThat(title).hasSize(98).startsWith("새회사 가").endsWith(" 마감");
 	}
 
-	@Test void 마감일과_제목이_그대로면_일정을_건드리지_않고_지운_일정을_되살리지_않는다() throws Exception {
+	@Test @Transactional(propagation = Propagation.NOT_SUPPORTED) void 마감일과_제목이_그대로면_일정을_건드리지_않고_지운_일정을_되살리지_않는다() throws Exception {
 		long p = posting("그대로 수정 공고", "2099-12-31");
 		scrap(p, user("ss-tester"));
 		scrap(p, user("ss-other"));
@@ -349,6 +367,21 @@ class ScrapScheduleApiTest {
 		adminEdit(p, "{\"expiresAt\":\"2099-10-10\"}");
 		assertThat(deadlines(tester, p)).containsExactly("2099-10-10|회사 그대로 수정 공고 마감|SCRAP");
 		assertThat(deadlines(other, p)).isEmpty();
+	}
+
+	@Test @Transactional(propagation = Propagation.NOT_SUPPORTED) void 일정_맞추기가_실패해도_공고_수정은_성공하고_다시_저장하면_맞춰진다() throws Exception {
+		long p = posting("실패하는 공고", null);
+		scrap(p, user("ss-tester"));
+		doThrow(new CannotAcquireLockException("test")).doCallRealMethod().when(schedules).syncScrapDeadlines(anyLong(), any());
+
+		adminEdit(p, "{\"alwaysOpen\":false,\"expiresAt\":\"2099-05-01\"}");
+
+		assertThat(db.queryForObject("SELECT expires_at FROM job_posting WHERE id=?", String.class, p)).isEqualTo("2099-05-01");
+		assertThat(deadlines(tester, p)).isEmpty();
+		// 기록에 적은 방법: 상시 채용으로 저장한 뒤 마감일을 다시 저장한다
+		adminEdit(p, "{\"alwaysOpen\":true}");
+		adminEdit(p, "{\"alwaysOpen\":false,\"expiresAt\":\"2099-05-01\"}");
+		assertThat(deadlines(tester, p)).containsExactly("2099-05-01|회사 실패하는 공고 마감|SCRAP");
 	}
 
 	/** 저장·취소·일정 변경이 커밋한 값을 봐야 하므로 운영자 수정도 READ_COMMITTED 다. */

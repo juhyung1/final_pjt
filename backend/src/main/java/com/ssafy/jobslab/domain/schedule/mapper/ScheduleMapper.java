@@ -9,6 +9,7 @@ import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.PostingDeadline;
 import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.ScheduleRow;
 import com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos.ScheduleWrite;
 
@@ -38,6 +39,12 @@ public interface ScheduleMapper {
 	/** 스크랩이 만든 마감 일정(source='SCRAP')만 지운다. 직접 만든 일정은 source 가 NULL 이라 남는다. */
 	int deleteScrapDeadline(@Param("userId") long userId, @Param("postingId") long postingId);
 
+	/** 이 공고를 저장한 회원의 users 행을 id 순서로 잠그고(FOR UPDATE) id 를 읽는다. */
+	List<Long> lockSavers(@Param("postingId") long postingId);
+
+	/** 공고의 지금 회사·제목·마감일(잠그지 않는 읽기). */
+	Optional<PostingDeadline> findPostingDeadline(@Param("postingId") long postingId);
+
 	/** 이 공고의 자동 마감 일정(source='SCRAP')을 모든 회원에게서 지운다. */
 	void deleteScrapDeadlinesByPosting(@Param("postingId") long postingId);
 
@@ -45,8 +52,8 @@ public interface ScheduleMapper {
 	void updateScrapDeadlines(@Param("postingId") long postingId, @Param("title") String title,
 			@Param("scheduleDate") LocalDate scheduleDate, @Param("now") LocalDateTime now);
 
-	/** 이 공고를 저장한 회원 중 마감 일정이 없고 한도(max) 아래인 회원에게 자동 마감 일정을 한 번에 넣는다. */
-	void insertMissingScrapDeadlines(@Param("postingId") long postingId, @Param("title") String title,
+	/** userIds(잠근 회원) 중 아직 이 공고를 저장하고 있고 마감 일정이 없고 한도(max) 아래인 회원에게 자동 마감 일정을 한 번에 넣는다. */
+	void insertMissingScrapDeadlines(@Param("postingId") long postingId, @Param("userIds") List<Long> userIds, @Param("title") String title,
 			@Param("scheduleDate") LocalDate scheduleDate, @Param("max") int max, @Param("now") LocalDateTime now);
 
 	void insertSchedule(ScheduleWrite write);
