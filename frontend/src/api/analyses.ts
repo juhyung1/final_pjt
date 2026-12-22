@@ -47,12 +47,12 @@ export const QUADRANTS: Record<Quadrant, QuadrantInfo> = {
   CHECK_PREFERENCE: {
     label: '나와 맞는지 살펴봐요',
     description: '많이 해봤지만 다시 하고 싶은 정도는 낮아요.',
-    tone: 'warning',
+    tone: 'neutral',
   },
   EXPAND_EXPERIENCE: {
     label: '더 해 보고 판단',
     description: '다시 하고 싶지만 아직 해본 경험이 적어요.',
-    tone: 'success',
+    tone: 'warning',
   },
   LOW_PRIORITY: {
     label: '지금은 아니에요',
@@ -63,7 +63,7 @@ export const QUADRANTS: Record<Quadrant, QuadrantInfo> = {
 
 // 분석 상태: ERD 초안 v1.3 analysis_snapshot.status 의 값 목록.
 export const ANALYSIS_STATUSES: Record<AnalysisStatus, StatusInfo> = {
-  CURRENT: { label: '최신', tone: 'success' },
+  CURRENT: { label: '최신', tone: 'primary' },
   STALE: { label: '다시 분석 필요', tone: 'warning' },
   INVALIDATED: { label: '다시 분석 필요', tone: 'danger' },
 }

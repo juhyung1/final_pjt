@@ -20,7 +20,7 @@ defineProps<Props>()
         cn(
           'inline-flex min-w-0 flex-wrap items-baseline gap-1 rounded-full border px-3 py-1 text-sm',
           badge.earned
-            ? 'border-success-600 bg-success-50 text-success-600'
+            ? 'border-primary-300 bg-primary-50 text-primary-700'
             : 'border-line bg-surface-soft text-ink-muted',
         )
       "

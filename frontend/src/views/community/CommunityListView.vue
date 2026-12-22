@@ -41,7 +41,9 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader title="커뮤니티" description="실험 후기·멘토 Q&A·자유 글을 찾아요.">
-      <BaseButton v-if="auth.isLoggedIn" @click="router.push(writeLink)">글쓰기</BaseButton>
+      <BaseButton variant="create" v-if="auth.isLoggedIn" @click="router.push(writeLink)"
+        >글쓰기</BaseButton
+      >
       <RouterLink v-else class="self-center text-sm font-semibold text-primary-600" :to="loginLink">
         로그인하고 글쓰기
       </RouterLink>

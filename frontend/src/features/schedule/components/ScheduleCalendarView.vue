@@ -104,7 +104,9 @@ const weekdayOf = (date: string) => dateLabel(date).replace(/.*\((.)\)/, '$1요�
             </p>
           </li>
         </ul>
-        <BaseButton size="sm" class="self-start" @click="$emit('add')">일정 추가</BaseButton>
+        <BaseButton variant="create" size="sm" class="self-start" @click="$emit('add')"
+          >일정 추가</BaseButton
+        >
       </BaseCard>
 
       <BaseCard padding="md" gap="md">

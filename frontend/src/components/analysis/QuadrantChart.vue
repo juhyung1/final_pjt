@@ -43,7 +43,7 @@ const CELLS: { key: Quadrant; name: string; hint: string; class: string }[] = [
     key: 'CHECK_PREFERENCE',
     name: '해 봤지만 글쎄',
     hint: '경험만 높음',
-    class: 'flex items-end bg-success-50',
+    class: 'flex items-end bg-neutral-100',
   },
 ]
 
