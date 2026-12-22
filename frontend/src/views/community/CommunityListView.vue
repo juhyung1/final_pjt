@@ -16,6 +16,7 @@ import CommunitySidebar from '@/features/community/components/CommunitySidebar.v
 import PostListTable from '@/features/community/components/PostListTable.vue'
 import PostSortBar from '@/features/community/components/PostSortBar.vue'
 import { usePostList } from '@/features/community/composables/usePostList'
+import { SEARCH_INS } from '@/features/community/postSearchScope'
 import { postListChips } from '@/features/community/postListChips'
 import { boardTitleOf } from '@/components/layout/navMenus'
 import { useAuthStore } from '@/stores/auth'
@@ -64,7 +65,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
         />
 
         <div class="flex flex-wrap items-stretch gap-2.5">
-          <div class="w-full flex-none sm:w-50">
+          <div class="min-w-0 flex-1 sm:w-50 sm:flex-none">
             <BaseSelect
               :model-value="filters.jobRoleId"
               aria-label="직무"
@@ -77,7 +78,18 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
               </option>
             </BaseSelect>
           </div>
-          <div class="min-w-0 flex-1">
+          <div class="w-32 flex-none">
+            <BaseSelect
+              :model-value="filters.searchIn"
+              aria-label="검색 범위"
+              @update:model-value="list.selectSearchIn(String($event))"
+            >
+              <option v-for="scope in SEARCH_INS" :key="scope.value" :value="scope.value">
+                {{ scope.label }}
+              </option>
+            </BaseSelect>
+          </div>
+          <div class="w-full min-w-0 sm:w-auto sm:flex-1">
             <BaseSearchBar
               v-model="keywordInput"
               label="게시글 검색"

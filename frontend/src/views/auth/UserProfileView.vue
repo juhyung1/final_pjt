@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import { usePublicProfile } from '@/features/account/composables/usePublicProfile'
 import FollowListPanel from '@/features/follow/components/FollowListPanel.vue'
 import ProfileActivityCard from '@/features/follow/components/ProfileActivityCard.vue'
@@ -51,6 +52,6 @@ function back() {
         />
       </div>
     </template>
-    <p v-else class="text-sm text-ink-muted">불러오는 중이에요.</p>
+    <BaseSkeletonList v-else :count="2" item-class="h-40" />
   </section>
 </template>

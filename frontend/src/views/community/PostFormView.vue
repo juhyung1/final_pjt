@@ -4,7 +4,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
@@ -25,14 +25,12 @@ const { importPicks } = retro
 
 <template>
   <div class="flex flex-col gap-6">
-    <BasePageHeader
-      :title="post.isEdit.value ? '글 수정' : '글쓰기'"
-    />
+    <BasePageHeader :title="post.isEdit.value ? '글 수정' : '글쓰기'" />
 
     <DraftNotice v-if="post.draftRestored.value" @discard="post.discardDraft" />
     <DraftSavedStatus :saved-at="post.draftSavedAt.value" />
 
-    <div v-if="post.loading.value" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="post.loading.value" :count="2" item-class="h-40" />
 
     <LoadError
       v-else-if="post.notEditable.value"

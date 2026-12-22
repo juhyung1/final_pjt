@@ -2,7 +2,7 @@
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import type { EvidenceItem } from '@/types/analysis'
 import type { ApiError } from '@/types/api'
@@ -22,7 +22,7 @@ const router = useRouter()
 </script>
 
 <template>
-  <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
+  <BaseSkeletonList v-if="loading" item-class="h-24" />
 
   <LoadError
     v-else-if="error"

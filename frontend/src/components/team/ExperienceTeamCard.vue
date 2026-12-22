@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { LEFT_MEMBER_LABEL, teamErrorMessage, teamShareHint } from '@/api/teams'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { FEEDBACK_HASH } from '@/features/notification/notificationView'
 import { useExperienceTeam } from '@/features/team/composables/useExperienceTeam'
@@ -36,14 +36,13 @@ const HINT = 'basis-full text-sm text-ink-muted'
 
 <template>
   <BaseCard :id="ANCHOR_ID" class="scroll-mt-24" title="팀 공유·피드백">
-    <div
+    <BaseSkeletonList
       v-if="
         t.loading.value && !t.loadError.value && t.items.value.length === 0 && t.team.value === null
       "
-      class="flex justify-center p-4"
-    >
-      <BaseSpinner />
-    </div>
+      :count="2"
+      item-class="h-12"
+    />
 
     <LoadError
       v-else-if="t.loadError.value"

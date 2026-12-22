@@ -3,8 +3,11 @@ import test from 'node:test'
 import {
   buildActivityPoints,
   buildPreferencePoints,
+  CHART,
+  CHART_COMPACT,
   dateLabel,
   plotPoints,
+  stepPath,
   yMaxOf,
 } from '../src/features/progress/points.ts'
 
@@ -73,4 +76,44 @@ test('점 좌표는 Figma 그래프 안에 놓인다', () => {
   const [only] = plotPoints([{ date: 'a', label: 'a', value: 5, count: 1 }], 5)
   assert.equal(Math.round(only.x), 432)
   assert.equal(only.y, 106)
+})
+
+const at = (dates, box = CHART) =>
+  plotPoints(
+    dates.map((date, i) => ({ date, label: date, value: i + 1, count: 1 })),
+    10,
+    box,
+  )
+
+test('점은 실제 날짜 간격에 비례해 놓는다', () => {
+  const [a, b, c] = at(['2026-12-01', '2026-12-04', '2026-12-13'])
+  assert.equal(a.x, CHART.firstX)
+  assert.equal(c.x, CHART.lastX)
+  assert.equal(Math.round((c.x - b.x) / (b.x - a.x)), 3)
+})
+
+test('날짜가 붙어 있어도 점 사이 간격을 지키고 상자를 벗어나지 않는다', () => {
+  const cases = [
+    ['2026-11-01', '2026-12-20', '2026-12-21', '2026-12-22'],
+    ['2026-11-01', '2026-11-02', '2026-11-03', '2026-12-22'],
+    ['2026-12-01', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-31'],
+  ]
+  for (const box of [CHART, CHART_COMPACT]) {
+    for (const dates of cases) {
+      const xs = at(dates, box).map((p) => p.x)
+      assert.equal(xs[0], box.firstX)
+      assert.equal(xs.at(-1), box.lastX)
+      for (let i = 1; i < xs.length; i++)
+        assert.ok(xs[i] - xs[i - 1] >= box.width * 0.115 - 0.01, `${dates[i]} 간격`)
+    }
+  }
+})
+
+test('누적 선은 기록한 날에만 올라가는 계단이고 오른쪽 끝까지 높이를 유지한다', () => {
+  const points = [
+    { x: 100, y: 300 },
+    { x: 400, y: 200 },
+  ]
+  assert.equal(stepPath(points, CHART), 'M100 419 H100 V300 H400 V200 H811')
+  assert.equal(stepPath([], CHART), '')
 })

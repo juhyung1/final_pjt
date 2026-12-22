@@ -2,7 +2,7 @@
 import { VISIBLE_POINTS } from '@/api/analysisTimeline'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import { useAnalysisTimeline } from '@/features/analysis/composables/useAnalysisTimeline'
 import TimelineChart from './TimelineChart.vue'
 import TimelineCompare from './TimelineCompare.vue'
@@ -38,14 +38,7 @@ const NOTICE =
 
 <template>
   <BaseCard :title="`${jobRoleName || '직무'} 변화 흐름`">
-    <div
-      v-if="loading && !loaded"
-      class="flex flex-col items-center gap-3 px-4 py-6 text-center"
-      role="status"
-    >
-      <BaseSpinner />
-      <span class="text-ink-muted">변화 흐름을 불러오는 중이에요.</span>
-    </div>
+    <BaseSkeletonList v-if="loading && !loaded" :count="1" item-class="h-40" />
 
     <div
       v-else-if="error && !loaded"

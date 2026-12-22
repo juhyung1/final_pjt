@@ -1,23 +1,46 @@
 import { expect, test } from '@playwright/test'
 import { loginAs } from './helpers'
 
-test('글 반응은 숫자만 색이 있고, 스크랩하면 되돌릴 수 있는 알림이 뜬다', async ({ page }) => {
+const RED = 'rgb(229, 38, 62)'
+const YELLOW = 'rgb(255, 193, 7)'
+const DARK_YELLOW = 'rgb(161, 98, 7)'
+
+test('글 반응은 누르면 하트는 빨강, 별은 노랑으로 칠하고 취소하면 색이 빠진다', async ({
+  page,
+}) => {
   await loginAs(page, '/community')
   // 글 제목 링크만 줄 안에서 넘침표로 잘린다(글쓰기·내 활동 링크와 구분)
   await page.locator('main a.truncate[href^="/community/"]').first().click()
   const like = page.getByRole('button', { name: /^좋아요 \d+개$/ })
   const scrap = page.getByRole('button', { name: /^스크랩 \d+개$/ })
-  await expect(like.locator('span')).toHaveCSS('color', 'rgb(229, 38, 62)')
-  await expect(scrap.locator('span')).toHaveCSS('color', 'rgb(161, 98, 7)')
-  await expect(like).toHaveCSS('color', await scrap.evaluate((el) => getComputedStyle(el).color))
+  // 누르기 전: 아이콘도 숫자도 버튼 글자색 그대로다
+  const ink = await like.evaluate((el) => getComputedStyle(el).color)
+  for (const button of [like, scrap]) {
+    await expect(button).toHaveAttribute('aria-pressed', 'false')
+    await expect(button.locator('svg')).toHaveCSS('color', ink)
+    await expect(button.locator('span')).toHaveCSS('color', ink)
+  }
+
+  await like.click()
+  await expect(like).toHaveAttribute('aria-pressed', 'true')
+  await expect(like.locator('svg')).toHaveCSS('color', RED)
+  await expect(like.locator('svg path')).toHaveAttribute('fill', 'currentColor')
+  await expect(like.locator('span')).toHaveCSS('color', RED)
+  await like.click()
+  await expect(like).toHaveAttribute('aria-pressed', 'false')
+  await expect(like.locator('svg')).toHaveCSS('color', ink)
 
   const before = Number(await scrap.innerText())
   await scrap.click()
   await expect(scrap).toHaveText(String(before + 1))
+  await expect(scrap.locator('svg')).toHaveCSS('color', YELLOW)
+  await expect(scrap.locator('svg path')).toHaveAttribute('fill', 'currentColor')
+  await expect(scrap.locator('span')).toHaveCSS('color', DARK_YELLOW)
   await expect(page.getByText('글을 스크랩했어요')).toBeVisible()
   await page.getByRole('button', { name: '실행 취소' }).click()
   await expect(scrap).toHaveText(String(before))
   await expect(scrap).toHaveAttribute('aria-pressed', 'false')
+  await expect(scrap.locator('svg')).toHaveCSS('color', ink)
 })
 
 test('홈의 다가오는 일정 줄과 직무 희망 카드는 해당 화면으로 간다', async ({ page }) => {

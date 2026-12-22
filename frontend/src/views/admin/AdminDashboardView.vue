@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import { useAdminDashboard } from '@/features/admin/composables/useAdminDashboard'
@@ -51,7 +51,7 @@ const noCalls = computed(() => !data.value?.dailyCalls.some((d) => d.calls > 0))
 
     <AdminTabs />
 
-    <BaseSpinner v-if="loading" />
+    <BaseSkeletonList v-if="loading" item-class="h-32" />
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
       <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>
     </LoadError>

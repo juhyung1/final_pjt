@@ -1,9 +1,11 @@
 import type { JobRole } from '@/types/jobRole'
+import type { PostSearchIn } from '@/types/community'
 import { NO_ROLE_LABEL, NO_ROLE_QUERY } from '@/utils/postRole'
 
 interface PostListChipFilters {
   jobRoleId: string
   keyword: string
+  searchIn?: PostSearchIn
 }
 
 /**
@@ -22,6 +24,10 @@ export function postListChips(
         : (roles.find((role) => String(role.id) === filters.jobRoleId)?.name ?? '직무')
     chips.push({ key: 'jobRoleId', text })
   }
-  if (filters.keyword) chips.push({ key: 'keyword', text: `"${filters.keyword}"` })
+  if (filters.keyword)
+    chips.push({
+      key: 'keyword',
+      text: `${filters.searchIn === 'title' ? '제목: ' : ''}"${filters.keyword}"`,
+    })
   return chips
 }

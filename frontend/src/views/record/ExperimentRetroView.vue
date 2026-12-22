@@ -4,7 +4,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import ExperimentLoadError from '@/components/experiment/ExperimentLoadError.vue'
 import ExperimentPageShell from '@/components/experiment/ExperimentPageShell.vue'
 import RetroCoaching from '@/components/experiment/RetroCoaching.vue'
@@ -48,9 +48,7 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
     :back-to="{ name: 'ExperimentDetail', params: { id } }"
     back-label="실험 상세"
   >
-    <div v-if="loading && !experiment" class="flex justify-center p-10">
-      <BaseSpinner size="lg" />
-    </div>
+    <BaseSkeletonList v-if="loading && !experiment" :count="2" item-class="h-40" />
 
     <ExperimentLoadError v-else-if="error" :error="error" @retry="retro.load" />
 
