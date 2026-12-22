@@ -84,4 +84,9 @@ python -I data/scripts/demo_community.py --base-url <서버 주소> --cleanup   
 - 작성 시각은 실행한 때다. 인기글은 최근 7일 안에 쓴 글만 보이므로 시연일(12/24) 전 7일 안에 반영한다. 예상 인기글은 미리 보기에 나온다.
 - `--cleanup`은 시연 회원이 쓴 글 중 제목이 스크립트 목록과 같은 글만 지우고(그 글의 댓글·좋아요·스크랩도 지워진다) 회원을 탈퇴시킨다. 탈퇴한 아이디는 다시 쓸 수 없어 다시 만들려면 다른 `--prefix`를 준다.
 - 가입 비밀번호 규칙(12/21 QA 3차: 8~20자, 대문자·소문자·숫자·특수문자 포함)은 미리 보기·`--apply`에만 건다. `--cleanup`은 로그인·탈퇴만 하므로 비어 있지 않고 UTF-8 72바이트 이하이면 되어서, 규칙 전에 만든 시연 회원(`test0001`~`test0005`, 비밀번호가 아이디와 같다)도 지울 수 있다.
+- 추가 글 묶음(12/22): `--set more`는 글 60개·댓글 70개·좋아요 80개·스크랩 15개(`demo_community_more.json`)를 쓴다. 기본은 처음 12개다. 목록이 10개씩 여러 쪽으로 보이게 하려는 것이다.
+  - `--set more`는 기존 계정으로만 쓴다. 반영·미리 보기에 `--existing`이 없으면 종료 2. `--apply`가 도중에 멈추면 고른 묶음에 맞는 정리 명령(`--cleanup --set <묶음> --keep-accounts`)을 알려 준다. 네트워크 없는 규칙 시험: `python -I data/scripts/test_demo_community.py`.
+  - `--existing`: 회원을 새로 가입시키지 않고 `--ids`로 준 기존 계정(예: 운영의 `test0001`~`test0005`)으로 로그인해서 쓴다. `--apply`가 먼저 회원마다 한 번씩만 로그인하고(하나라도 안 되면 아무것도 만들지 않고 종료 2), 그 묶음의 제목이 이 회원들의 글로 이미 있어도 종료 2라서 두 번 실행해도 중복되지 않는다.
+  - 지우기: `--cleanup --set more --keep-accounts`는 제목이 추가 묶음에 있는 글만 지우고 회원은 남긴다(`--set more` 정리는 `--keep-accounts`가 꼭 필요하다).
+  - 예(운영 계정, 비밀번호가 아이디와 같음): `python -I data/scripts/demo_community.py --base-url <서버 주소> --set more --existing --ids test0001,test0002,test0003,test0004,test0005 --password-same-as-id --apply`. 쓰기 요청 사이에 0.1초 쉰다(`--delay`).
 - 기록: [커뮤니티 시연 글](../docs/juhyung1/changes/2026-12-21-커뮤니티-시연-글.md). 운영 서버 반영은 아직 하지 않았다.

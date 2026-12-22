@@ -9,7 +9,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import com.ssafy.jobslab.domain.notification.event.AiJobFinishedEvent;
 import com.ssafy.jobslab.domain.notification.event.FeedbackAdoptedEvent;
 import com.ssafy.jobslab.domain.notification.event.FeedbackCreatedEvent;
+import com.ssafy.jobslab.domain.notification.event.MentorApplicationRejectedEvent;
 import com.ssafy.jobslab.domain.notification.event.MentorAssignedEvent;
+import com.ssafy.jobslab.domain.notification.event.MentorRevokedEvent;
 import com.ssafy.jobslab.domain.notification.event.PostCommentedEvent;
 import com.ssafy.jobslab.domain.notification.event.TeamJoinedEvent;
 import com.ssafy.jobslab.domain.notification.event.UserFollowedEvent;
@@ -67,8 +69,20 @@ public class NotificationEventListener {
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(PostCommentedEvent event) {
-		guard(event, () -> mapper.findPostAuthor(event.postId()).ifPresent(author ->
-				send(event, author, NotificationType.POST_COMMENT, TargetType.POST, event.postId(), event.commenterId())));
+		guard(event, () -> {
+			// 답글이면 원댓글 작성자에게 COMMENT_REPLIED. 삭제된 원댓글의 작성자에게는 보내지 않는다(조회가 비어 있다).
+			Long replyRecipient = event.rootCommentId() == null ? null
+					: mapper.findActiveCommentAuthor(event.rootCommentId()).orElse(null);
+			// 자기 댓글에 단 답글은 여기서 거른다. 아래에서 actorId 를 비우면 NotificationService 의 자기 알림 제외가 걸리지 않는다.
+			if (replyRecipient != null && replyRecipient != event.commenterId()) {
+				// 익명 글의 글쓴이가 단 답글이면 누가 썼는지 알림에 남기지 않는다(댓글 응답이 작성자를 빼는 것과 같은 규칙).
+				Long actorId = event.anonymousPostAuthor() ? null : event.commenterId();
+				send(event, replyRecipient, NotificationType.COMMENT_REPLIED, TargetType.POST, event.postId(), actorId);
+			}
+			// 글 작성자에게 POST_COMMENT. 이미 답글 알림을 받은 사람이면 같은 일로 두 번 보내지 않는다.
+			mapper.findPostAuthor(event.postId()).filter(author -> !author.equals(replyRecipient)).ifPresent(author ->
+					send(event, author, NotificationType.POST_COMMENT, TargetType.POST, event.postId(), event.commenterId()));
+		});
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -82,10 +96,28 @@ public class NotificationEventListener {
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(MentorAssignedEvent event) {
-		// 회원 한 명당 알림 하나로 dedupe_key 를 정한다. 멘토를 해제했다가 다시 지정해도 새 알림은 가지 않는다(해제 알림은 없다).
+		// 지정할 때마다 알림이 간다. 키에 발행 시각을 넣어, 해제 뒤 다시 지정해도 같은 키(회원당 하나)에 막히지 않는다.
+		// 키가 있는 이유는 같은 이벤트를 두 번 처리해도 알림이 하나만 남게 하기 위해서다.
 		guard(event, () ->
 				send(event, event.userId(), NotificationType.MENTOR_ASSIGNED, TargetType.USER, event.userId(), null,
-						"MENTOR_ASSIGNED:" + event.userId()));
+						"MENTOR_ASSIGNED:" + event.userId() + ":" + event.occurredAtMillis()));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void on(MentorRevokedEvent event) {
+		// 해제된 본인에게만 간다. 지정과 같은 이유로 키에 발행 시각을 넣는다.
+		guard(event, () ->
+				send(event, event.userId(), NotificationType.MENTOR_REVOKED, TargetType.USER, event.userId(), null,
+						"MENTOR_REVOKED:" + event.userId() + ":" + event.occurredAtMillis()));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void on(MentorApplicationRejectedEvent event) {
+		// 신청 한 건은 한 번만 반려되므로 신청 id 로 키를 정한다. 사유가 있으면 문장 끝에 붙는다.
+		guard(event, () ->
+				send(event, event.userId(), NotificationType.MENTOR_APPLICATION_REJECTED, TargetType.MENTOR_APPLICATION, event.applicationId(), null,
+						"MENTOR_APPLICATION_REJECTED:" + event.applicationId(),
+						NotificationMessages.mentorApplicationRejected(event.reason())));
 	}
 
 	// AiJobRunner 의 FAILED 변경(fail())은 트랜잭션 밖에서 일어난다(실행기 스레드에서 mapper 가 auto-commit).

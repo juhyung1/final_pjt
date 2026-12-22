@@ -5,6 +5,8 @@ import { defineConfig, devices } from '@playwright/test'
 // 5173(평소 개발 서버)과 겹치지 않게 다른 포트를 쓴다.
 const PORT = 5214
 const isCI = Boolean(process.env.CI)
+// PW_CHANNEL=chrome 이면 Playwright 가 받은 Chromium 대신 PC 에 깔린 Chrome 으로 돌린다(브라우저를 따로 받지 않을 때). 비워 두면 기본 그대로다.
+const channel = process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}
 
 export default defineConfig({
   testDir: './e2e',
@@ -21,6 +23,7 @@ export default defineConfig({
     timezoneId: 'Asia/Seoul',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
+    ...channel,
   },
   projects: [
     { name: 'mobile-360', use: { ...devices['Pixel 7'], viewport: { width: 360, height: 740 } } },

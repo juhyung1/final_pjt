@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ssafy.jobslab.domain.auth.dto.AdminUserDtos.UserItem;
 import com.ssafy.jobslab.domain.auth.mapper.AdminUserMapper;
 import com.ssafy.jobslab.domain.notification.event.MentorAssignedEvent;
+import com.ssafy.jobslab.domain.notification.event.MentorRevokedEvent;
 import com.ssafy.jobslab.global.dto.PageResponse;
 import com.ssafy.jobslab.global.error.ApiException;
 
@@ -63,6 +64,9 @@ public class AdminUserService {
 			mapper.updateRole(id, role);
 			if ("MENTOR".equals(role)) {
 				events.publishEvent(new MentorAssignedEvent(id));
+			} else if ("MENTOR".equals(user.role())) {
+				// MENTOR → USER 만 해제 알림이다(ADMIN 은 위에서 막혔고 USER → USER 는 위 조건에서 걸러진다).
+				events.publishEvent(new MentorRevokedEvent(id));
 			}
 		}
 		return mapper.findUser(id).orElseThrow();

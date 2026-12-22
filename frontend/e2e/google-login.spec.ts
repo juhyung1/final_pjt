@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test'
+
+// 구글 로그인 화면(12/21). 실제 구글 승인 화면은 거치지 않는다(mock 모드). 서버 콜백이 돌려주는 결과 쿼리와
+// mock 의 가입 대기(/auth/google/pending)로 화면 동작을 본다. 서버 흐름은 백엔드 GoogleLoginApiTest 가 본다.
+
+test('로그인 화면의 "Google로 계속하기"는 같은 창에서 서버 시작 주소로 가고, 돌아갈 화면을 넘긴다', async ({
+  page,
+}) => {
+  await page.goto('/login?redirect=%2Fcommunity')
+  const google = page.getByRole('link', { name: 'Google로 계속하기' })
+  await expect(google).toHaveAttribute(
+    'href',
+    '/api/auth/google/start?mode=login&redirect=%2Fcommunity',
+  )
+  await expect(google).not.toHaveAttribute('target', '_blank')
+  await page.goto('/signup')
+  await expect(page.getByRole('link', { name: 'Google로 계속하기' })).toBeVisible()
+})
+
+test('구글에서 돌아온 오류는 로그인 화면에 안내하고 주소에서 지운다', async ({ page }) => {
+  await page.goto('/login?oauth=error&reason=NOT_CONFIGURED')
+  await expect(page.getByRole('alert')).toHaveText(/구글 로그인은 아직 준비 중이에요/)
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test('구글 가입: 이름을 미리 채우고, 약관 없이 가입하면 막고, 동의하면 가입해 바로 로그인된다', async ({
+  page,
+}) => {
+  await page.goto('/signup/google')
+  await expect(page.getByText('mock-google@example.com')).toBeVisible()
+  await expect(page.getByLabel('이름')).toHaveValue('구글사용자')
+  await page.getByLabel('닉네임').fill('구글닉')
+  await page.getByRole('button', { name: '가입하고 시작하기' }).click()
+  await expect(page.getByText('이용약관에 동의해 주세요.')).toBeVisible()
+
+  await page.getByText('전체 동의').click()
+  await page.getByRole('button', { name: '가입하고 시작하기' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  // 로그인 표시: 알림 벨은 모바일·데스크톱 모두에 보인다(내 계정 메뉴는 모바일에서 숨는다)
+  await expect(page.getByRole('button', { name: /^알림/ })).toBeVisible()
+})
+
+test('구글 가입 회원의 탈퇴는 구글로 다시 확인해야 켜진다', async ({ page }) => {
+  // mock: 아이디가 google_ 로 시작하면 구글 가입 회원(비밀번호 없음)
+  await page.goto('/login?redirect=%2Fme')
+  await page.getByLabel('아이디').fill('google_e2e')
+  await page.locator('input[autocomplete="current-password"]').fill('mock-only')
+  await page.locator('input[autocomplete="current-password"]').press('Enter')
+  await expect(page).toHaveURL(/\/me$/)
+
+  await page.getByRole('button', { name: '탈퇴', exact: true }).click()
+  await expect(page.getByText('구글로 가입한 계정이라')).toBeVisible()
+  await expect(page.getByRole('button', { name: '구글로 다시 확인' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '탈퇴하기' })).toBeDisabled()
+  await expect(page.getByLabel('비밀번호 확인')).toHaveCount(0)
+
+  // 서버 콜백이 재인증 성공으로 돌려보낸 상태: 탈퇴 카드가 바로 열리고 탈퇴하기가 켜진다
+  await page.goto('/me?reauth=google')
+  await expect(page.getByText('구글 계정을 확인했어요')).toBeVisible()
+  await expect(page.getByRole('button', { name: '탈퇴하기' })).toBeEnabled()
+  await expect(page).toHaveURL(/\/me$/)
+})

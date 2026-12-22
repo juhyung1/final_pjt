@@ -16,7 +16,7 @@ const STEPS = [
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[1180px] px-5 md:px-10">
+  <div class="mx-auto w-full max-w-[1180px]">
     <ol
       class="m-0 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:gap-4"
       aria-label="기록에서 직무 탐색까지 이어지는 서비스 사용 흐름 예시"

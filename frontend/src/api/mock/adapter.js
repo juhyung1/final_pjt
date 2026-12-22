@@ -33,6 +33,7 @@ import { handleGithubConnectionRequest } from './githubConnection'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
 import { handleFollowRequest } from './follows'
+import { handleMentorApplicationRequest } from './mentorApplications'
 import { handleNotificationRequest, markMockJobSeen, noteMockJobFinished } from './notifications'
 
 const LATENCY_MS = 300
@@ -189,8 +190,32 @@ function handle(config) {
       loginId: body.loginId,
       nickname: isAdmin ? '테스트운영자' : '테스트사용자',
       role: isAdmin ? 'ADMIN' : 'USER',
+      onboardingSeen: false,
     })
     return respond(config, 200, sessionUser)
+  }
+
+  // 구글 로그인(12/21): mock 은 구글을 거치지 않으므로 "구글에서 막 돌아온 가입 대기"가 늘 있는 것으로 본다.
+  // 아이디가 google_ 로 시작하는 mock 회원은 구글 가입 회원(비밀번호 없음)으로 본다.
+  if (method === 'get' && url === '/auth/google/pending') {
+    return respond(config, 200, { email: 'mock-google@example.com', name: '구글사용자' })
+  }
+  if (method === 'post' && url === '/auth/google/signup') {
+    const missing = [
+      ...(body.agreeTerms === true ? [] : [{ field: 'agreeTerms', reason: '이용약관에 동의해 주세요.' }]),
+      ...(body.agreePrivacy === true
+        ? []
+        : [{ field: 'agreePrivacy', reason: '개인정보 수집·이용에 동의해 주세요.' }]),
+    ]
+    if (missing.length) {
+      const response = errorBody('TERMS_NOT_AGREED', '필수 약관에 동의해 주세요.')
+      response.fieldErrors = missing
+      return respond(config, 400, response)
+    }
+    if (nicknameTaken(body.nickname)) return nicknameDuplicate()
+    const user = { id: 3, loginId: 'google_mockuser', nickname: body.nickname, role: 'USER' }
+    writeSession({ ...user, onboardingSeen: false })
+    return respond(config, 201, { user, redirect: '/' })
   }
 
   if (method === 'post' && url === '/auth/logout') {
@@ -206,9 +231,21 @@ function handle(config) {
       config,
       200,
       url === '/users/me'
-        ? { ...sessionUser, learningStage: mockStage, jobRoleIds: mockRoles }
+        ? {
+            ...sessionUser,
+            learningStage: mockStage,
+            jobRoleIds: mockRoles,
+            loginType: String(sessionUser.loginId).startsWith('google_') ? 'GOOGLE' : 'PASSWORD',
+          }
         : sessionUser,
     )
+  }
+
+  // 온보딩 봤음 표시(PUT /users/me/onboarding). 여러 번 불러도 같다.
+  if (method === 'put' && url === '/users/me/onboarding') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    writeSession({ ...sessionUser, onboardingSeen: true })
+    return respond(config, 200, { onboardingSeen: true })
   }
 
   if (url === '/users/me/profile' || url === '/users/me/interest-roles' || url === '/users/me') {
@@ -234,6 +271,13 @@ function handle(config) {
       })
     }
     if (url === '/users/me' && method === 'delete') {
+      // 구글 가입 회원: mock 은 구글 재인증을 흉내 내지 않으므로 비밀번호 없이 오면 서버처럼 재인증을 요구한다
+      if (String(sessionUser.loginId).startsWith('google_') && !body.password)
+        return respond(
+          config,
+          400,
+          errorBody('REAUTH_REQUIRED', '탈퇴하려면 구글 계정으로 한 번 더 확인해 주세요.'),
+        )
       if (!body.password)
         return respond(config, 400, errorBody('INVALID_PASSWORD', '비밀번호를 입력해 주세요.'))
       writeSession(null)
@@ -406,6 +450,16 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (jobRoleResult) return respond(config, jobRoleResult.status, jobRoleResult.data)
+
+  // 멘토 신청(2.18): 회원 신청·내 신청, 운영자 목록·승인·반려
+  const mentorResult = handleMentorApplicationRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    user: sessionUser,
+  })
+  if (mentorResult) return respond(config, mentorResult.status, mentorResult.data)
 
   // 알림(2.15): 회원 전용
   const notificationResult = handleNotificationRequest({

@@ -20,6 +20,7 @@ const {
   unreadCount,
   hasError,
   isMarkingAll,
+  arrivalSeq,
   refresh,
   markRead,
   markAllRead,
@@ -71,11 +72,10 @@ async function toggle() {
 
 const badge = computed(() => unreadBadgeText(unreadCount.value))
 
-// 안 읽은 수가 늘 때만 종이 한 번 기운다(key 를 바꿔 요소를 새로 그림). 줄거나 처음 읽어 올 때는 움직이지 않는다.
+// 새 알림이 도착할 때마다(arrivalSeq) 종이 흔들리고 배지에 파문이 한 번 퍼진다(key 를 바꿔 요소를 새로 그림).
+// 알림을 읽어 수가 줄거나 처음 읽어 올 때는 움직이지 않는다. 움직임 줄이기를 켠 사람에게는 둘 다 보이지 않는다(CSS motion-reduce).
 const popKey = ref(0)
-watch(unreadCount, (now, before) => {
-  if (before > 0 && now > before) popKey.value += 1
-})
+watch(arrivalSeq, () => (popKey.value += 1))
 </script>
 
 <template>
@@ -90,15 +90,25 @@ watch(unreadCount, (now, before) => {
         :aria-expanded="open"
         @click="toggle"
       >
-        <BaseIcon :key="`bell-${popKey}`" name="bell" :class="popKey > 0 && 'animate-bell-nudge'" />
+        <BaseIcon
+          :key="`bell-${popKey}`"
+          name="bell"
+          :class="popKey > 0 && 'animate-bell-shake motion-reduce:animate-none'"
+        />
         <!-- 배지는 처음 나타날 때만 살짝 커지고, 숫자가 바뀔 때는 숫자만 위로 굴러 바뀐다(BaseNumberRoll) -->
         <Transition enter-active-class="animate-pop">
           <span
             v-if="badge"
-            class="absolute top-0.5 left-5.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full border-2 border-white bg-danger-600 px-1.25 font-component text-micro leading-none font-semibold text-white"
+            class="absolute isolate top-0.5 left-5.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full border-2 border-white bg-danger-600 px-1.25 font-component text-micro leading-none font-semibold text-white"
             aria-hidden="true"
           >
             <BaseNumberRoll :value="badge" />
+            <span
+              v-if="popKey > 0"
+              :key="`pulse-${popKey}`"
+              class="pointer-events-none absolute inset-0 -z-10 animate-badge-pulse rounded-full bg-danger-600 motion-reduce:hidden"
+              aria-hidden="true"
+            />
           </span>
         </Transition>
       </button>

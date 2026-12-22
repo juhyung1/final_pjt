@@ -133,6 +133,7 @@ function normalizePosting(item: RawPosting): Posting {
     expired: typeof item.expired === 'boolean' ? item.expired : null,
     // 공고 본문. 상세에만 온다.
     body: item.body ?? '',
+    aiSummary: item.aiSummary?.trim() ? item.aiSummary : null,
     requirements: (item.requirements ?? []).map(normalizeRequirement),
     // 추천순에서만 온다(0~1). 요구 역량이 없는 공고는 null 이라 보여 주지 않는다.
     matchRate: typeof item.matchRate === 'number' ? item.matchRate : null,

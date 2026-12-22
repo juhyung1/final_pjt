@@ -5,6 +5,7 @@ import {
   DEFAULT_EXPIRY_DAYS,
   EXPIRY_DAYS,
   LOST_LINK_GUIDE,
+  MASKED_PLACEHOLDER,
   MAX_OPEN_SHARES,
   RENEW_CONFIRM,
   SHARE_ERROR_MESSAGES,
@@ -18,6 +19,7 @@ import {
   hasMoreShares,
   isStaleShared,
   isWellFormedToken,
+  maskedLinkText,
   normalizeOpenCount,
   normalizeShareItem,
   normalizeShareList,
@@ -69,7 +71,7 @@ test('토큰 형식은 URL-safe 43자만 맞고 줄바꿈·패딩·표준 Base64
 test('안내 문구는 설계에서 정한 그대로다', () => {
   assert.equal(
     LOST_LINK_GUIDE,
-    "링크는 만들 때 한 번만 보여요. 잃어버리면 회수하고 '링크 다시 만들기'로 새로 만들어 주세요.",
+    "링크는 화면에 가려 두고 '복사'로 언제든 가져갈 수 있어요. 기간은 '연장'으로 늘리고, 더 쓰지 않으면 '회수'해 주세요.",
   )
   assert.equal(RENEW_CONFIRM, '이전 링크는 바로 닫혀요. 새 링크를 만들까요?')
   assert.equal(ANONYMOUS_NAME, '익명의 탐색자')
@@ -214,9 +216,36 @@ test('목록 한 줄: 무엇을 공개했는지와 가능한 동작', () => {
     '점수 + 근거 경험',
     '닉네임 공개',
   ])
-  assert.deepEqual(shareActions({ status: 'OPEN' }), { canRevoke: true, canRenew: true })
-  assert.deepEqual(shareActions({ status: 'EXPIRED' }), { canRevoke: false, canRenew: true })
-  assert.deepEqual(shareActions({ status: 'REVOKED' }), { canRevoke: false, canRenew: true })
+  assert.deepEqual(shareActions({ status: 'OPEN', copyable: true }), {
+    canRevoke: true,
+    canRenew: true,
+    canCopy: true,
+    canExtend: true,
+    needsReissue: false,
+  })
+  // 열려 있지만 복사할 수 없는 예전 링크: 복사 대신 "복사하려면 재발급"
+  assert.deepEqual(shareActions({ status: 'OPEN', copyable: false }), {
+    canRevoke: true,
+    canRenew: true,
+    canCopy: false,
+    canExtend: true,
+    needsReissue: true,
+  })
+  // 만료된 링크는 연장(같은 주소로 다시 열기)만 된다. 회수된 링크는 연장도 안 된다.
+  assert.deepEqual(shareActions({ status: 'EXPIRED', copyable: false }), {
+    canRevoke: false,
+    canRenew: true,
+    canCopy: false,
+    canExtend: true,
+    needsReissue: false,
+  })
+  assert.deepEqual(shareActions({ status: 'REVOKED', copyable: false }), {
+    canRevoke: false,
+    canRenew: true,
+    canCopy: false,
+    canExtend: false,
+    needsReissue: false,
+  })
 })
 
 test('멘토 화면: 보류와 점수, 오래됨 띠를 가른다', () => {
@@ -287,6 +316,8 @@ test('목록 응답: 서버의 openCount 를 그대로 쓰고 항목은 기본�
     viewCount: 0,
     includeExperiences: true,
     showNickname: false,
+    copyable: false,
+    maskedLink: null,
   })
   assert.equal(normalizeShareList({ content: [] }).openCount, null)
   assert.equal(normalizeShareList({ content: [], openCount: 'x' }).openCount, null)
@@ -332,4 +363,21 @@ test('오래됨 안내는 링크가 아니라 분석을 만든 시점을 기준�
   assert.match(STALE_NOTICE, /이 분석을 만든 뒤/)
   assert.match(STALE_NOTICE, /분석을 만들 때의 기록 기준/)
   assert.doesNotMatch(STALE_NOTICE, /링크를 만/)
+})
+
+test('가린 링크는 서버가 준 끝 4글자만 보이고 복사할 수 없으면 자리 표시만 보인다', () => {
+  const item = normalizeShareItem({ id: 1, copyable: true, maskedLink: '/shared/••••••••abcd' })
+  assert.equal(item.copyable, true)
+  assert.equal(maskedLinkText(item), '/shared/••••••••abcd')
+  const legacy = normalizeShareItem({ id: 2 })
+  assert.equal(legacy.copyable, false)
+  assert.equal(legacy.maskedLink, null)
+  assert.equal(maskedLinkText(legacy), MASKED_PLACEHOLDER)
+  assert.ok(!MASKED_PLACEHOLDER.match(/[A-Za-z0-9_-]{4}$/), '자리 표시에 토큰 글자가 없다')
+})
+
+test('연장·복사 오류 코드는 모두 화면 문구가 있다', () => {
+  for (const code of ['SHARE_NOT_OPEN', 'SHARE_NOT_COPYABLE', 'SHARE_REVOKED', 'EXTEND_LIMIT']) {
+    assert.ok(SHARE_ERROR_MESSAGES[code], code)
+  }
 })

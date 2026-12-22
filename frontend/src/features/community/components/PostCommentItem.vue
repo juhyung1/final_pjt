@@ -11,7 +11,8 @@ import { submitOnShortcut } from '@/utils/formShortcut'
 import type { PostComment } from '@/types/community'
 
 // S-24 댓글 한 건: 연한 파란 바탕 칸에 작성자(멘토 칩)와 본문. 본인 댓글(mine)만 오른쪽 위에 수정·삭제가 보이고,
-// 수정 중에는 입력칸으로 바뀐다.
+// 수정 중에는 입력칸으로 바뀐다. 회원에게는 답글(canReply), 남의 댓글에는 신고(canReport)가 붙는다. 신고한 댓글은 "신고됨".
+// 답글이 남아 자리만 남은 삭제된 원댓글(deleted)은 "삭제된 댓글입니다" 한 줄만 보인다.
 interface Props {
   comment: PostComment
   isEditing: boolean
@@ -19,20 +20,34 @@ interface Props {
   error: string
   /** 방금 쓴 댓글이면 바탕이 1초 동안 연한 파랑에서 돌아온다 */
   isNew?: boolean
+  canReply?: boolean
+  canReport?: boolean
+  isReported?: boolean
 }
 
-const { isNew = false } = defineProps<Props>()
+const {
+  isNew = false,
+  canReply = false,
+  canReport = false,
+  isReported = false,
+} = defineProps<Props>()
 const editBody = defineModel<string>('editBody', { default: '' })
 defineEmits<{
   (e: 'edit', comment: PostComment): void
   (e: 'save', comment: PostComment): void
   (e: 'cancel'): void
   (e: 'remove', comment: PostComment): void
+  (e: 'reply', comment: PostComment): void
+  (e: 'report', comment: PostComment): void
 }>()
 </script>
 
 <template>
+  <p v-if="comment.deleted" class="rounded-lg bg-surface-soft px-3.5 py-3 text-sm text-text-muted">
+    삭제된 댓글입니다.
+  </p>
   <div
+    v-else
     :class="
       cn(
         'flex flex-col gap-1.5 rounded-lg bg-surface-soft px-3.5 py-3',
@@ -47,10 +62,24 @@ defineEmits<{
         <BaseRelativeTime :value="comment.createdAt" />
         <span v-if="isEdited(comment)">(수정됨)</span>
       </div>
-      <div v-if="comment.mine && !isEditing" class="flex gap-2">
-        <BaseTextButton size="sm" @click="$emit('edit', comment)">수정</BaseTextButton>
-        <BaseTextButton size="sm" tone="danger" @click="$emit('remove', comment)">
-          삭제
+      <div v-if="!isEditing" class="flex gap-2">
+        <BaseTextButton v-if="canReply" size="sm" @click="$emit('reply', comment)">
+          답글
+        </BaseTextButton>
+        <template v-if="comment.mine">
+          <BaseTextButton size="sm" @click="$emit('edit', comment)">수정</BaseTextButton>
+          <BaseTextButton size="sm" tone="danger" @click="$emit('remove', comment)">
+            삭제
+          </BaseTextButton>
+        </template>
+        <span v-else-if="isReported" class="text-xs text-text-muted">신고됨</span>
+        <BaseTextButton
+          v-else-if="canReport"
+          size="sm"
+          tone="danger"
+          @click="$emit('report', comment)"
+        >
+          신고
         </BaseTextButton>
       </div>
     </div>

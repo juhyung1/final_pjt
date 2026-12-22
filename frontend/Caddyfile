@@ -4,7 +4,9 @@
 }
 
 {$SITE_DOMAIN} {
-	encode zstd gzip
+	# 실시간 알림(SSE)은 압축하지 않는다. 압축기가 이벤트를 모아 두면 알림이 늦게 도착한다.
+	@compressible not path /api/notifications/stream
+	encode @compressible zstd gzip
 
 	header {
 		Strict-Transport-Security "max-age=15552000"
@@ -23,6 +25,8 @@
 	@api path /api /api/*
 	handle @api {
 		reverse_proxy backend:8080 {
+			# SSE 이벤트를 모아 두지 않고 바로 브라우저로 보낸다(text/event-stream 은 Caddy 가 이미 그렇게 하지만 명시해 둔다).
+			flush_interval -1
 			header_up -Forwarded
 			header_up -X-Forwarded-Prefix
 			header_up -X-Forwarded-Port

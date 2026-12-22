@@ -5,10 +5,12 @@ import AccountActionsCard from '@/features/account/components/AccountActionsCard
 import AccountSection from '@/features/account/components/AccountSection.vue'
 import ActivitySummaryCard from '@/features/account/components/ActivitySummaryCard.vue'
 import InterestRolesSection from '@/features/account/components/InterestRolesSection.vue'
+import MentorApplicationCard from '@/features/account/components/MentorApplicationCard.vue'
 import LearningStageCard from '@/features/account/components/LearningStageCard.vue'
 import ProfileSection from '@/features/account/components/ProfileSection.vue'
 import WithdrawCard from '@/features/account/components/WithdrawCard.vue'
 import { useActivitySummary } from '@/features/account/composables/useActivitySummary'
+import { useGoogleReauth } from '@/features/account/composables/useGoogleReauth'
 import { useMyPage } from '@/features/account/composables/useMyPage'
 
 // S-03 마이페이지: 왼쪽 열(학습 단계·내 정보·실험 제약)과 오른쪽 열(활동 요약·관심 직무·계정·탈퇴 확인).
@@ -16,6 +18,12 @@ import { useMyPage } from '@/features/account/composables/useMyPage'
 const page = useMyPage()
 const { summary } = useActivitySummary()
 const { account, profile, showWithdrawal, password } = page
+// 구글 가입 회원의 탈퇴 재인증: 구글에서 돌아오면 탈퇴 카드를 바로 연다. 확인이 만료됐으면(REAUTH_REQUIRED) 다시 받게 한다.
+const reauth = useGoogleReauth()
+if (reauth.isReturning) showWithdrawal.value = true
+async function onWithdraw() {
+  if ((await page.withdraw()) === 'REAUTH_REQUIRED') reauth.expire(page.error.value)
+}
 </script>
 
 <template>
@@ -70,6 +78,7 @@ const { account, profile, showWithdrawal, password } = page
           :saving="page.savingSection.value === 'roles'"
           @save="page.saveRoles"
         />
+        <MentorApplicationCard />
         <AccountActionsCard
           :logging-out="page.loggingOut.value"
           @logout="page.logout"
@@ -80,7 +89,11 @@ const { account, profile, showWithdrawal, password } = page
           v-model:password="password"
           :withdrawing="page.withdrawing.value"
           :error="page.error.value"
-          @confirm="page.withdraw"
+          :login-type="page.loginType.value"
+          :is-reauthed="reauth.isReauthed.value"
+          :notice="reauth.notice.value"
+          @confirm="onWithdraw"
+          @reauth="reauth.start"
           @cancel="page.cancelWithdrawal"
         />
       </div>

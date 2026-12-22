@@ -1,5 +1,5 @@
 // 알림 API (API 명세 2.15). 경로는 서버 NotificationController 와 같다.
-// 실시간(SSE) `GET /notifications/stream` 은 아직 붙이지 않았다. 대신 안 읽은 수를 일정 간격으로 다시 읽는다(useNotifications).
+// 실시간(SSE) `GET /notifications/stream` 은 EventSource 로 직접 연다(features/notification/notificationStream.ts). 주소만 여기서 정한다.
 import http from './http'
 import type { PageResponse } from '@/types/api'
 import type {
@@ -7,6 +7,9 @@ import type {
   ReadAllResult,
   UnreadCount,
 } from '@/features/notification/types/notification'
+
+/** EventSource 는 axios 를 거치지 않으므로 http.ts 와 같은 기준 주소를 쓴다. */
+export const NOTIFICATION_STREAM_URL = `${import.meta.env.VITE_API_BASE_URL ?? '/api'}/notifications/stream`
 
 export async function fetchNotifications(
   page = 0,

@@ -21,7 +21,7 @@ export function isLockedRoute(meta: Record<string, unknown>, isLoggedIn: boolean
 /** 로그인(또는 가입) 화면 주소. 돌아올 곳(현재 경로)이 같은 사이트 경로일 때만 redirect 쿼리를 붙인다. */
 export function authLocation(
   target: 'login' | 'signup',
-  fullPath: string,
+  fullPath: unknown,
 ): { path: string; query?: { redirect: string } } {
   const path = target === 'login' ? '/login' : '/signup'
   const redirect = safeRedirect(fullPath, '')

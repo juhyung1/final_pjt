@@ -7,12 +7,15 @@ import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 import com.ssafy.jobslab.domain.community.dto.PostDtos;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.ActivityCounts;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.Author;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentLock;
+import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentPage;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentResponse;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentRow;
 import com.ssafy.jobslab.domain.community.dto.PostDtos.CommentWrite;
@@ -170,7 +173,7 @@ public class PostService {
 		if (mapper.countReport(postId, userId) > 0) {
 			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_REPORTED", "이미 신고한 글이에요.");
 		}
-		mapper.insertReport(postId, userId, request.reason(), memo);
+		mapper.insertReport(postId, userId, post.authorId(), request.reason(), memo);
 		return new ReportResult(true);
 	}
 
@@ -215,35 +218,56 @@ public class PostService {
 	/** 댓글을 먼저 지우고 글을 지운다. 연결된 실험은 지우지 않는다(연결만 사라져 실험 삭제가 가능해진다). */
 	public void delete(long userId, long id) {
 		lockOwnPost(userId, id);
+		// 답글 → 원댓글 순서(FK). 답글이 원댓글을 가리키므로 답글을 먼저 지운다.
+		mapper.deleteRepliesByPost(id);
 		mapper.deleteCommentsByPost(id);
-		// 좋아요·스크랩·신고 기록도 FK 라 글보다 먼저 지운다(신고 기록도 함께 사라진다: 확인 필요, 변경 문서 참고).
+		// 좋아요·스크랩도 FK 라 글보다 먼저 지운다. 글·댓글의 신고 기록은 지우지 않는다(12/21 결정: 글쓴이가 지워도 남긴다).
 		mapper.deleteLikesByPost(id);
 		mapper.deleteScrapsByPost(id);
-		mapper.deleteReportsByPost(id);
 		mapper.deletePost(id);
 	}
 
 	@Transactional(readOnly = true)
-	public PageResponse<CommentResponse> comments(Long viewerId, long postId, int page, int size) {
+	public CommentPage comments(Long viewerId, long postId, int page, int size) {
 		checkPage(page, size);
 		visibleRow(viewerId, postId);
 		var content = mapper.findComments(postId, page * size, size).stream().map(c -> comment(viewerId, c)).toList();
-		return new PageResponse<>(content, page, size, mapper.countComments(postId));
+		return new CommentPage(content, page, size, mapper.countComments(postId), mapper.countVisibleComments(postId));
 	}
 
 	public CommentResponse addComment(long userId, long postId, String body) {
+		return addComment(userId, postId, body, null);
+	}
+
+	/**
+	 * 댓글·답글 작성. parentId 가 있으면 답글이다(1단계): 답글에 단 답글은 그 원댓글로 바꿔 저장한다.
+	 * 삭제된 원댓글에 남아 있는 답글에는 계속 답할 수 있다(원댓글이 지워져도 대화는 이어진다).
+	 * 단 댓글이 다른 글의 것이거나 없으면 404 COMMENT_NOT_FOUND, 삭제된 원댓글이면 409 COMMENT_DELETED.
+	 */
+	public CommentResponse addComment(long userId, long postId, String body, Long parentId) {
 		// 잠금 순서 users → post (update 와 같음). comment INSERT 는 FK 확인으로 users 행을 공유 잠금하므로,
 		// post 를 먼저 잡으면 같은 작성자의 글 수정(users → post)과 교착이 생긴다.
 		userLock.lock(userId);
 		// 글 행을 잠가 둔다. 글 삭제와 겹치면 삭제가 끝날 때까지 기다렸다가 404 가 된다(FK 오류 500 이 아니라).
+		// 같은 글의 답글 작성·댓글 삭제도 이 잠금으로 한 줄로 선다(원댓글이 지워지는 중에 답글이 붙지 않게).
 		PostLock post = mapper.lockPost(postId).orElseThrow(PostService::postNotFound);
 		if (!post.visibleTo(userId)) {
 			throw postNotFound();
 		}
-		CommentWrite write = new CommentWrite(postId, userId, body);
+		Long rootId = null;
+		if (parentId != null) {
+			CommentLock parent = mapper.lockComment(parentId).filter(c -> c.postId() == postId)
+					.orElseThrow(PostService::commentNotFound);
+			if (parent.deleted()) {
+				throw new ApiException(HttpStatus.CONFLICT, "COMMENT_DELETED", "삭제된 댓글에는 답글을 달 수 없어요.");
+			}
+			rootId = parent.parentId() != null ? parent.parentId() : parentId;
+		}
+		CommentWrite write = new CommentWrite(postId, userId, body, rootId);
 		mapper.insertComment(write);
-		events.publishEvent(new PostCommentedEvent(write.getId(), postId, userId));
-		return comment(userId, mapper.findComment(write.getId()).orElseThrow());
+		CommentRow row = mapper.findComment(write.getId()).orElseThrow();
+		events.publishEvent(new PostCommentedEvent(write.getId(), postId, userId, rootId, row.anonymousPostAuthor()));
+		return comment(userId, row);
 	}
 
 	public CommentResponse updateComment(long userId, long id, String body) {
@@ -252,9 +276,52 @@ public class PostService {
 		return comment(userId, mapper.findComment(id).orElseThrow());
 	}
 
+	/**
+	 * 댓글 삭제. 답글이 달린 원댓글은 "삭제된 댓글"로 자리만 남기고(soft delete), 나머지는 행을 지운다.
+	 * 답글을 지워 삭제된 원댓글에 답글이 하나도 남지 않으면 그 원댓글 행도 지운다. 신고 기록은 지우지 않는다(12/21 결정).
+	 * READ_COMMITTED: 글 번호를 찾는 첫 조회가 잠금보다 먼저라, MySQL 기본 REPEATABLE READ 에서는 잠금을 기다리는 동안
+	 * 커밋된 답글을 답글 수 조회가 보지 못한다(원댓글 행을 지우려다 FK 오류가 난다).
+	 */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public void deleteComment(long userId, long id) {
-		lockOwnComment(userId, id);
+		CommentLock target = lockOwnComment(userId, id);
+		if (target.parentId() == null) {
+			if (mapper.countReplies(id) > 0) {
+				mapper.softDeleteComment(id);
+			} else {
+				mapper.deleteComment(id);
+			}
+			return;
+		}
 		mapper.deleteComment(id);
+		long rootId = target.parentId();
+		boolean rootDeleted = mapper.lockComment(rootId).map(CommentLock::deleted).orElse(false);
+		if (rootDeleted && mapper.countReplies(rootId) == 0) {
+			mapper.deleteComment(rootId);
+		}
+	}
+
+	/** 댓글·답글 신고: 글 신고와 같은 사유·메모 규칙, 1인 1회, 내 댓글·삭제된 댓글 불가. 기록만 하고 숨기지 않는다. 격리 수준은 deleteComment 와 같은 이유다. */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public ReportResult reportComment(long userId, long commentId, ReportRequest request) {
+		if (!PostDtos.REPORT_REASONS.contains(request.reason())) {
+			throw badRequest("INVALID_REPORT_REASON", "신고 사유는 SPAM·ABUSE·SEXUAL·PRIVACY·OTHER 중 하나로 주세요.");
+		}
+		String memo = request.memo() == null || request.memo().isBlank() ? null : request.memo().strip();
+		long postId = mapper.findCommentRef(commentId).orElseThrow(PostService::commentNotFound).postId();
+		// 남의 비공개 글의 댓글이면 없는 댓글과 같은 오류를 준다(댓글 번호로 비공개 글이 있는지 알아낼 수 없게).
+		userLock.lock(userId); // 잠금 순서 users → post
+		mapper.lockPost(postId).filter(p -> p.visibleTo(userId)).orElseThrow(PostService::commentNotFound);
+		CommentLock comment = mapper.lockComment(commentId).filter(c -> !c.deleted())
+				.orElseThrow(PostService::commentNotFound);
+		if (comment.authorId() == userId) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "CANNOT_REPORT_OWN_COMMENT", "내 댓글은 신고할 수 없어요.");
+		}
+		if (mapper.countCommentReport(commentId, userId) > 0) {
+			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_REPORTED", "이미 신고한 댓글이에요.");
+		}
+		mapper.insertCommentReport(commentId, userId, comment.authorId(), request.reason(), memo);
+		return new ReportResult(true);
 	}
 
 	/**
@@ -303,12 +370,18 @@ public class PostService {
 		}
 	}
 
-	private void lockOwnComment(long userId, long id) {
-		long authorId = mapper.lockCommentAuthor(id)
-				.orElseThrow(() -> ApiException.notFound("COMMENT_NOT_FOUND", "댓글을 찾을 수 없어요."));
-		if (authorId != userId) {
+	/**
+	 * 내 댓글 잠금. 글 행을 먼저 잠가(post → comment) 같은 글의 답글 작성과 순서를 맞춘다.
+	 * 없거나 삭제된(자리만 남은) 댓글이면 404, 남의 댓글이면 403.
+	 */
+	private CommentLock lockOwnComment(long userId, long id) {
+		long postId = mapper.findCommentRef(id).orElseThrow(PostService::commentNotFound).postId();
+		mapper.lockPost(postId);
+		CommentLock comment = mapper.lockComment(id).filter(c -> !c.deleted()).orElseThrow(PostService::commentNotFound);
+		if (comment.authorId() != userId) {
 			throw notAuthor();
 		}
+		return comment;
 	}
 
 	/** 비공개 글은 작성자에게만 보인다. 남에게는 없는 글과 같은 404. */
@@ -331,10 +404,16 @@ public class PostService {
 	}
 
 	/** 댓글에는 익명 칸이 없다. 익명 글의 글쓴이가 쓴 댓글만 글과 같이 작성자를 빼고, 대신 글쓴이 댓글임을 알리는 표시(anonymousPostAuthor)를 보낸다 (F1315). 그 밖에는 탈퇴 회원 처리만 한다. */
+	/** 삭제된 원댓글은 본문·작성자를 보내지 않는다(자리와 시각만). */
 	private static CommentResponse comment(Long viewerId, CommentRow c) {
+		if (c.deleted()) {
+			return new CommentResponse(c.id(), c.postId(), null, "", false, c.createdAt(), c.updatedAt(), false,
+					c.parentId(), true);
+		}
 		return new CommentResponse(c.id(), c.postId(),
 				Author.of(c.anonymousPostAuthor(), c.authorId(), c.authorNickname(), c.authorRole(), c.authorStatus()), c.body(),
-				viewerId != null && viewerId == c.authorId(), c.createdAt(), c.updatedAt(), c.anonymousPostAuthor());
+				viewerId != null && viewerId == c.authorId(), c.createdAt(), c.updatedAt(), c.anonymousPostAuthor(),
+				c.parentId(), false);
 	}
 
 	private static void checkBoardType(String boardType) {
@@ -356,6 +435,10 @@ public class PostService {
 
 	private static ApiException postNotFound() {
 		return ApiException.notFound("POST_NOT_FOUND", "게시글을 찾을 수 없어요.");
+	}
+
+	private static ApiException commentNotFound() {
+		return ApiException.notFound("COMMENT_NOT_FOUND", "댓글을 찾을 수 없어요.");
 	}
 
 	private static ApiException notAuthor() {

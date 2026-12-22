@@ -61,7 +61,7 @@ function onModalUpdate(value: boolean) {
   <BaseModal
     :model-value="open"
     labelled-by="checkin-title"
-    :close-on-backdrop="!saving"
+    :busy="saving"
     @update:model-value="onModalUpdate"
   >
     <template #header>

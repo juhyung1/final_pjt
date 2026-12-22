@@ -14,9 +14,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.CreatedShare;
+import com.ssafy.jobslab.domain.share.dto.ShareDtos.ExtendRequest;
+import com.ssafy.jobslab.domain.share.dto.ShareDtos.ExtendedShare;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.RenewRequest;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareListResponse;
 import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareRequest;
+import com.ssafy.jobslab.domain.share.dto.ShareDtos.ShareUrl;
 import com.ssafy.jobslab.domain.share.service.ShareService;
 import com.ssafy.jobslab.global.auth.CurrentUser;
 
@@ -26,7 +29,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 /**
  * JL15 멘토 읽기 전용 공유 (WD-01) 중 회원이 만들고 관리하는 쪽. 모두 회원 전용(SecurityConfig 의 /api/** authenticated)이고
  * 변경 요청은 CSRF 가 필요하다. 멘토가 여는 공개 조회는 SharedViewController 다.
- * 응답의 token 은 만들 때(create)·다시 만들 때(renew)만 보인다. 목록에는 토큰도 분석 id 도 없다.
+ * 응답의 token 은 만들 때(create)·다시 만들 때(renew)만 보인다. 목록에는 토큰도 분석 id 도 없고, 목록에서 복사하려면 /url 로 주소를 받는다(화면에는 보이지 않는다).
  */
 @Tag(name = "멘토 공유")
 @RestController
@@ -70,6 +73,20 @@ public class ShareController {
 			@RequestBody(required = false) RenewRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(service.renew(currentUser.requireId(auth), id, request == null ? null : request.expiresInDays()));
+	}
+
+	@Operation(summary = "공유 기간 연장", description = "같은 링크의 만료를 늘린다. 본문 days 는 1·7·30 필수(아니면 400 INVALID_EXPIRY). 새 만료 = max(지금, 현재 만료) + days, 지금부터 최대 90일. "
+			+ "만료된 링크는 같은 주소로 다시 열린다(열린 5개 한도 409 SHARE_LIMIT). 회수된 링크 409 SHARE_REVOKED, 이미 최대 409 EXTEND_LIMIT, 남의 것 404 SHARE_NOT_FOUND.")
+	@PostMapping("/api/shares/{id}/extend")
+	public ExtendedShare extend(Authentication auth, @PathVariable long id, @Valid @RequestBody ExtendRequest request) {
+		return service.extend(currentUser.requireId(auth), id, request.days());
+	}
+
+	@Operation(summary = "공유 링크 복사용 주소", description = "열려 있는 내 링크의 sharePath(/shared/토큰)를 준다. 화면에 보이지 않고 클립보드로만 쓴다. "
+			+ "남의 것·없는 것 404 SHARE_NOT_FOUND, 회수·만료 409 SHARE_NOT_OPEN, 복사할 수 없는 링크(예전 링크·키 없음) 409 SHARE_NOT_COPYABLE.")
+	@GetMapping("/api/shares/{id}/url")
+	public ResponseEntity<ShareUrl> url(Authentication auth, @PathVariable long id) {
+		return ResponseEntity.ok().header("Cache-Control", "no-store").body(service.url(currentUser.requireId(auth), id));
 	}
 
 }

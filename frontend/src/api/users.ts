@@ -8,6 +8,7 @@ import type {
   ProfilePayload,
   PublicProfile,
   SignupForm,
+  SignupPayload,
   UserAccount,
   UserProfile,
 } from '@/types/user'
@@ -23,7 +24,9 @@ export async function checkLoginId(value: string): Promise<LoginIdCheck> {
 
 /** POST /users — 가입. 409 LOGIN_ID_DUPLICATE 이면 아이디 확인을 다시 하게 한다. */
 export async function signup(form: SignupForm): Promise<void> {
-  await http.post('/users', form, { skipAuthRedirect: true })
+  const { loginId, password, name, nickname, agreeTerms, agreePrivacy } = form
+  const payload: SignupPayload = { loginId, password, name, nickname, agreeTerms, agreePrivacy }
+  await http.post('/users', payload, { skipAuthRedirect: true })
 }
 
 /** GET /users/me */
@@ -57,12 +60,18 @@ export async function saveInterestRoles(payload: InterestRolesPayload): Promise<
 }
 
 /** DELETE /users/me — 본문에 현재 비밀번호를 담는다. 204. */
-export async function withdrawAccount(password: string): Promise<void> {
-  await http.delete('/users/me', { data: { password } })
+/** DELETE /users/me. 구글 가입 회원은 password 없이(null) 보내고, 먼저 구글 재인증을 마쳐야 한다(아니면 400 REAUTH_REQUIRED). */
+export async function withdrawAccount(password: string | null): Promise<void> {
+  await http.delete('/users/me', { data: password == null ? {} : { password } })
 }
 
 /** GET /users/{id} — 공개 프로필과 공개 활동. */
 export async function getPublicProfile(id: string): Promise<PublicProfile> {
   const { data } = await http.get<PublicProfile>(`/users/${id}`)
   return data
+}
+
+/** PUT /users/me/onboarding — 첫 둘러보기를 봤다고 계정에 남긴다. 여러 번 불러도 같은 결과(멱등). */
+export async function markOnboardingSeen(): Promise<void> {
+  await http.put('/users/me/onboarding')
 }

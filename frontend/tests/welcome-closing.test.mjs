@@ -100,7 +100,7 @@ test('마무리: 들어온 직후엔 흩어져 있고, 시간이 지나면 글�
 test('페이지 순서: 첫 화면 → 1·2·3 카드 → 서비스 흐름 → 도구 → 마무리', () => {
   const src = read('../src/views/landing/WelcomeView.vue')
   const order = [
-    '<WelcomeHero />',
+    '<WelcomeHero :key="heroKey" />',
     '<WelcomePreview />',
     '<WelcomeFlow />',
     '<WelcomeTools />',

@@ -69,7 +69,9 @@ watch(
         <img :src="logo" alt="Fitroute" width="126" height="26" class="block h-6.5 w-auto" />
       </RouterLink>
 
-      <div v-if="!isMinimal" class="hidden flex-1 justify-center min-[1100px]:flex"><AppNav /></div>
+      <div v-if="!isMinimal" class="hidden flex-1 justify-center self-stretch min-[1100px]:flex">
+        <AppNav />
+      </div>
 
       <div v-if="!isMinimal" class="ml-auto flex items-center gap-2 min-[1100px]:ml-0">
         <NotificationBell v-if="auth.isLoggedIn" />

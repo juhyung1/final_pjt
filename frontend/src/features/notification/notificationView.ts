@@ -43,6 +43,13 @@ export const NOTIFICATION_KINDS: Record<NotificationType, NotificationKind> = {
     textClass: 'text-notify-comment',
     circleClass: 'bg-notify-comment/12',
   },
+  // 내 댓글에 답글(12/21). 댓글과 같은 모양, 이름만 다르다. 누르면 그 글(POST)로 간다.
+  COMMENT_REPLIED: {
+    label: '답글',
+    icon: 'comment',
+    textClass: 'text-notify-comment',
+    circleClass: 'bg-notify-comment/12',
+  },
   FOLLOWED: {
     label: '팔로우',
     icon: 'follow',
@@ -69,6 +76,18 @@ export const NOTIFICATION_KINDS: Record<NotificationType, NotificationKind> = {
   },
   MENTOR_ASSIGNED: {
     label: '멘토 지정',
+    icon: 'team',
+    textClass: 'text-notify-team',
+    circleClass: 'bg-notify-team/12',
+  },
+  MENTOR_REVOKED: {
+    label: '멘토 해제',
+    icon: 'team',
+    textClass: 'text-notify-team',
+    circleClass: 'bg-notify-team/12',
+  },
+  MENTOR_APPLICATION_REJECTED: {
+    label: '멘토 신청 결과',
     icon: 'team',
     textClass: 'text-notify-team',
     circleClass: 'bg-notify-team/12',
@@ -191,6 +210,9 @@ export function notificationTarget(
       return `/postings/${item.targetId}`
     case 'SCHEDULE':
       return '/schedules'
+    case 'MENTOR_APPLICATION':
+      // 마이페이지의 멘토 신청 카드(MentorApplicationCard 의 id 와 같다).
+      return '/me#mentor-apply'
     case 'AI_JOB':
       return aiJobTarget(item)
     default:

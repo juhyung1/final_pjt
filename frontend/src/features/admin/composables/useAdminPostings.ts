@@ -126,7 +126,8 @@ export function useAdminPostings() {
       const changed = changedFields(before, after)
       // 상시 채용을 켜면 마감일 칸을 비운다(비우면 이 감시자가 한 번 더 돌아 마감일 오류를 정리한다).
       if (after.alwaysOpen && after.expiresAt) form.expiresAt = ''
-      if (changed.includes('publishedAt') || changed.includes('alwaysOpen')) changed.push('expiresAt')
+      if (changed.includes('publishedAt') || changed.includes('alwaysOpen'))
+        changed.push('expiresAt')
       if (!changed.length) return
       const next = refreshShownErrors(errors.value, validateAdminPostingForm(after), changed)
       if (next !== errors.value) errors.value = next
@@ -142,9 +143,10 @@ export function useAdminPostings() {
   // 필터·쪽을 연달아 바꾸면 응답 순서가 뒤바뀔 수 있어 마지막 요청만 반영한다(회원 목록 useAdminUsers 와 같은 방식).
   let loadSeq = 0
 
-  async function load(): Promise<void> {
+  // keepList: 저장·삭제·AI 추출이 끝난 뒤 목록을 새로 읽을 때 쓴다. 로딩 표시로 목록을 통째로 바꾸면 화면이 짧아져 스크롤이 맨 위로 튀므로, 목록을 둔 채 값만 바꾼다.
+  async function load(keepList = false): Promise<void> {
     const seq = ++loadSeq
-    loading.value = true
+    if (!keepList) loading.value = true
     error.value = null
     try {
       const data = await listAdminPostings(page.value, ADMIN_POSTING_PAGE_SIZE, filters.value)
@@ -153,7 +155,7 @@ export function useAdminPostings() {
       total.value = data.totalElements
       if (!items.value.length && page.value > 0 && page.value > lastPage.value) {
         page.value = lastPage.value
-        return await load()
+        return await load(keepList)
       }
     } catch (e) {
       if (seq === loadSeq) error.value = toApiError(e)
@@ -227,7 +229,7 @@ export function useAdminPostings() {
       await saveAdminPosting(editingId.value, toPayload(form))
       modalOpen.value = false
       if (editingId.value == null) page.value = 0
-      await load()
+      await load(true)
     } catch (e) {
       const apiError = toApiError(e)
       formError.value = apiError.message
@@ -257,7 +259,7 @@ export function useAdminPostings() {
     try {
       await deleteAdminPosting(deleteTarget.value.id)
       deleteTarget.value = null
-      await load()
+      await load(true)
     } catch (e) {
       formError.value = toApiError(e).message
     } finally {
@@ -271,7 +273,7 @@ export function useAdminPostings() {
     ai.startExtract(item.id)
   }
   watch(ai.status, (status) => {
-    if (status === 'succeeded' || status === 'failed') load()
+    if (status === 'succeeded' || status === 'failed') load(true)
   })
 
   onMounted(() => {

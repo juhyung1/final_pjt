@@ -31,6 +31,7 @@ class ScrapApiTest {
     @Autowired ObjectMapper json;
     @Autowired CurrentUser currentUser;
     @Autowired AnalysisInputLock inputLock;
+    @Autowired com.ssafy.jobslab.domain.schedule.service.ScheduleService scheduleService;
     org.springframework.mock.web.MockHttpServletRequest realCsrf(org.springframework.mock.web.MockHttpServletRequest request) {
         try {
             var token = mvc.perform(get("/api/health")).andReturn().getResponse().getCookie("XSRF-TOKEN");
@@ -133,7 +134,7 @@ class ScrapApiTest {
             db.update("INSERT INTO scrap (user_id,posting_id,title_snapshot,company_snapshot,expires_at_snapshot,reason,saved_at) VALUES (?,?,?,'회사',?,'관심',?)", user, posting, r[0], r[1], r[2]);
         }
         var clock = Clock.fixed(Instant.parse("2026-12-02T15:30:00Z"), ZoneId.of("Asia/Seoul"));
-        var controller = new ScrapController(db, currentUser, inputLock, clock);
+        var controller = new ScrapController(db, currentUser, inputLock, scheduleService, clock);
         var auth = UsernamePasswordAuthenticationToken.authenticated("scrap-tester", null, List.of());
         var content = controller.list(auth, 0, 20).content();
         assertThat(content).extracting(ScrapController.Scrap::title, ScrapController.Scrap::expired).containsExactly(

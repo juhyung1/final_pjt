@@ -21,7 +21,7 @@ const { inView } = useInView(root)
   <section
     id="flow"
     ref="root"
-    class="relative scroll-mt-16 bg-[var(--w-bg)] px-5 py-14 text-[var(--w-fg)] md:scroll-mt-20 md:px-10 md:py-20"
+    class="relative scroll-mt-16 bg-[var(--w-bg)] py-14 text-[var(--w-fg)] md:scroll-mt-20 md:py-20"
     :class="{ 'is-in': inView }"
     aria-labelledby="flow-title"
   >
@@ -58,7 +58,9 @@ const { inView } = useInView(root)
         class="w-rv rounded-lg border border-line bg-surface p-4"
         :style="{ '--w-rv-delay': `${0.1 + i * 0.07}s` }"
       >
-        <p class="m-0 w-label text-[11px] tracking-[0.16em] text-[var(--w-mute)]">{{ chapter.no }}</p>
+        <p class="m-0 w-label text-[11px] tracking-[0.16em] text-[var(--w-mute)]">
+          {{ chapter.no }}
+        </p>
         <h3 class="m-0 mt-1 font-heading text-xl">{{ chapter.title }}</h3>
         <p class="m-0 mt-2 text-sm leading-snug text-[var(--w-mute)]">{{ chapter.line }}</p>
       </li>

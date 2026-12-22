@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { QUADRANT_HINTS, QUADRANTS } from '@/api/analyses'
 import { placeLabels } from '@/api/quadrantLabels'
 import BaseCard from '@/components/common/BaseCard.vue'
 import type { AnalysisScore, Quadrant } from '@/types/analysis'
+import { topRoleId } from '@/utils/analysisTop'
 import { cn } from '@/utils/cn'
 import AnalysisCardTitle from './AnalysisCardTitle.vue'
 import QuadrantHoldList from './QuadrantHoldList.vue'
@@ -28,14 +28,27 @@ const held = computed(() => scores.filter((s) => !s.plottable))
 // 점 색은 직무 순서대로 돌려 쓴다(Figma: 백엔드 blue-600, 프론트엔드 blue-400(primary-400), QA purple-300).
 const DOT_COLORS = ['bg-primary-600', 'bg-primary-400', 'bg-purple-300', 'bg-indigo-500'] as const
 
-// 칸 이름은 4분면 이름 뒤에 두 축의 높낮이를 붙인다(Figma 임시 문구). 아래 두 칸은 이름을 칸 아래쪽에 둬서
+// 칸마다 이름과 옅은 바탕색을 둔다(이름은 두 축의 높낮이를 사람 말로 옮긴 것: 확인 필요). 아래 두 칸은 이름을 칸 아래쪽에 둬서
 // 이름이 그림의 위·아래 끝에만 있게 한다. 점은 그 사이에만 놓이므로 점수가 얼마든 이름과 겹치지 않는다.
-const CELLS: { key: Quadrant; class: string }[] = [
-  { key: 'EXPAND_EXPERIENCE', class: 'bg-surface-soft' },
-  { key: 'NEXT_CANDIDATE', class: 'bg-primary-50' },
-  { key: 'LOW_PRIORITY', class: 'flex items-end bg-surface-faint' },
-  { key: 'CHECK_PREFERENCE', class: 'flex items-end bg-surface-soft' },
+const CELLS: { key: Quadrant; name: string; hint: string; class: string }[] = [
+  { key: 'EXPAND_EXPERIENCE', name: '해 보고 싶음', hint: '선호만 높음', class: 'bg-warning-50' },
+  { key: 'NEXT_CANDIDATE', name: '잘하고 좋아함', hint: '둘 다 높음', class: 'bg-primary-50' },
+  {
+    key: 'LOW_PRIORITY',
+    name: '아직 탐색 전',
+    hint: '둘 다 낮음',
+    class: 'flex items-end bg-surface-faint',
+  },
+  {
+    key: 'CHECK_PREFERENCE',
+    name: '해 봤지만 글쎄',
+    hint: '경험만 높음',
+    class: 'flex items-end bg-success-50',
+  },
 ]
+
+// 가장 추천할 직무 하나는 점을 크게 하고 바깥 원으로 강조한다.
+const topId = computed(() => topRoleId(scores))
 
 // 점수가 비슷한 직무끼리 이름이 겹치지 않게, 점 자리의 실제 크기를 재서 이름 자리를 정한다(quadrantLabels.ts).
 const area = ref<HTMLElement | null>(null)
@@ -69,7 +82,8 @@ const labelPlaces = computed(() =>
 )
 
 function label(score: AnalysisScore): string {
-  return `${score.jobRoleName}, 해 본 정도 ${score.experienceScore}, 다시 하고 싶은 정도 ${score.preferenceScore}`
+  const recommended = score.jobRoleId === topId.value ? ', 가장 추천하는 직무' : ''
+  return `${score.jobRoleName}, 해 본 정도 ${score.experienceScore}, 다시 하고 싶은 정도 ${score.preferenceScore}${recommended}`
 }
 </script>
 
@@ -92,7 +106,7 @@ function label(score: AnalysisScore): string {
               )
             "
           >
-            {{ QUADRANTS[cell.key].label }} · {{ QUADRANT_HINTS[cell.key] }}
+            <span class="text-ink">{{ cell.name }}</span> · {{ cell.hint }}
           </div>
         </div>
         <!-- 점 놓는 자리: 좌우 20px, 위아래는 칸 이름 높이만큼(한 줄 40px, 좁은 화면은 세 줄까지 72px) 들여서,
@@ -122,6 +136,7 @@ function label(score: AnalysisScore): string {
                 cn(
                   'size-3.5 rounded-full border-2 border-white',
                   DOT_COLORS[index % DOT_COLORS.length],
+                  score.jobRoleId === topId && 'size-5 ring-2 ring-primary-600 ring-offset-1',
                 )
               "
               aria-hidden="true"
@@ -129,11 +144,13 @@ function label(score: AnalysisScore): string {
             <span
               :class="
                 cn(
-                  'absolute -translate-y-1/2 text-xs font-semibold whitespace-nowrap text-ink',
+                  'absolute max-w-28 -translate-y-1/2 truncate text-xs font-semibold text-ink',
+                  score.jobRoleId === topId && 'max-w-36 font-bold text-primary-700',
                   labelPlaces[index].side === 'left' ? 'right-full -mr-0.75' : 'left-full -ml-0.75',
                 )
               "
               :style="{ top: `calc(50% + ${labelPlaces[index].dy}px)` }"
+              :title="score.jobRoleName"
               aria-hidden="true"
             >
               {{ score.jobRoleName }}

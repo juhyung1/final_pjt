@@ -61,6 +61,10 @@ app:
     service-key: ${PUBLIC_DATA_SERVICE_KEY:}
     # 재정경제부 공공기관 채용정보 조회서비스 End Point. 키가 아니므로 여기 둔다.
     recruitment-base-url: https://apis.data.go.kr/1051000/recruitment
+  # 멘토 공유 링크를 주인이 언제든 복사하게 토큰을 암호화해 저장하는 키(AES-256-GCM, base64 로 쓴 32바이트). 값은 .env 에서만 채운다.
+  # 비어 있거나 형식이 틀리면 복사 기능만 꺼지고 서버는 그대로 뜬다(새 링크는 예전처럼 복사 불가). 키를 바꾸면 이미 저장된 링크는 복사할 수 없게 된다.
+  share:
+    token-key: ${SHARE_TOKEN_KEY:}
   # 로컬 운영자 계정. 둘 다 있으면 서버가 뜰 때 없을 경우에만 만든다(AdminAccountBootstrap).
   admin:
     login-id: ${ADMIN_LOGIN_ID:}
@@ -73,6 +77,17 @@ app:
     redirect-uri: ${GITHUB_REDIRECT_URI:}
     oauth-base-url: https://github.com
     api-base-url: https://api.github.com
+    connect-timeout-ms: 3000
+    read-timeout-ms: 3000
+  # 구글 로그인(12/21). 키 3개는 .env 에서만 채운다. 하나라도 비면 "구글로 계속하기"가 안내(NOT_CONFIGURED)로 돌아온다.
+  # redirect-uri 는 Google Cloud 콘솔에 등록한 값과 똑같아야 한다(개발: http://localhost:5173/api/auth/google/callback).
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_REDIRECT_URI:}
+    auth-url: https://accounts.google.com/o/oauth2/v2/auth
+    token-url: https://oauth2.googleapis.com/token
+    userinfo-url: https://openidconnect.googleapis.com/v1/userinfo
     connect-timeout-ms: 3000
     read-timeout-ms: 3000
   careernet:

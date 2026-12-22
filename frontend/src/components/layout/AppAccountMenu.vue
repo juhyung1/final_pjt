@@ -18,9 +18,10 @@ async function onLogout(close: () => void) {
   try {
     await auth.logout()
   } finally {
+    // 로그아웃 요청이 실패해도 auth.logout() 은 사용자 정보를 지운다. 보호된 화면이 남지 않게 항상 로그인으로 보낸다.
     loggingOut.value = false
+    void router.replace('/login')
   }
-  void router.replace('/login')
 }
 </script>
 
