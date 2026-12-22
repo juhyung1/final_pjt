@@ -1,25 +1,33 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { useInView } from '../composables/useInView'
+import { prefersReducedMotion } from '../composables/useScrollEngine'
 import QuadrantChart from './QuadrantChart.vue'
 
-// 선언문. 구간이 화면에 들어오면 한 번, 단어가 가림막 아래에서 차례로 말려 올라온다(시간 재생, 스크롤 위치와 무관).
-// 화면 읽기에는 온전한 문장을 주고, 쪼갠 단어는 숨긴다. 동작 줄이기에서는 처음부터 다 보인다.
-const LINES = [
-  '직무 추천은 이유를 말해 주지 않습니다.',
-  '그래서 먼저 해 보기로 했습니다.',
-  '기록하고, 작게 실험하고,',
-  '달라진 판단을 눈으로 확인합니다.',
-]
-// 단어 순번은 문장을 넘어 이어진다(윗줄이 끝난 뒤 아랫줄이 시작한다).
-let order = 0
-const ROWS = LINES.map((text) => ({
-  text,
-  words: text.split(' ').map((word) => ({ word, order: order++ })),
-}))
+// 선언문. 검은 문장은 그대로 두고 강조색 단어만 아래에서 굴러 올라오며 바뀐다. 화면에 보이는 동안에만 돈다.
+// 단어는 모두 두 글자이고 '으로'가 붙는 말로 골라, 바뀌어도 폭과 조사가 그대로다.
+// 화면 읽기와 동작 줄이기에는 첫 단어로 된 고정 문장을 준다.
+const WORDS = ['경험', '기록', '실험', '분석']
+const ROLL_MS = 1800
 
+const isStill = prefersReducedMotion()
 const content = ref<HTMLElement | null>(null)
-const { inView } = useInView(content, '0px', { threshold: 0.35 })
+const { inView: isEntered } = useInView(content, '0px', { threshold: 0.35 })
+const { inView: isVisible } = useInView(content, '0px', { threshold: 0.35, once: false })
+
+const current = ref(0)
+const previous = ref(-1)
+let timer: number | undefined
+
+function roll() {
+  previous.value = current.value
+  current.value = (current.value + 1) % WORDS.length
+}
+watch(isVisible, (visible) => {
+  window.clearInterval(timer)
+  if (visible && !isStill) timer = window.setInterval(roll, ROLL_MS)
+})
+onBeforeUnmount(() => window.clearInterval(timer))
 </script>
 
 <template>
@@ -28,7 +36,7 @@ const { inView } = useInView(content, '0px', { threshold: 0.35 })
     class="relative flex min-h-screen flex-col justify-center bg-[var(--w-bg)] py-24 text-[var(--w-fg)]"
     aria-labelledby="manifesto-title"
   >
-    <div ref="content" class="container" :class="{ 'is-in': inView }">
+    <div ref="content" class="container" :class="{ 'is-in': isEntered }">
       <p class="m-0 mb-8 w-label text-[11px] tracking-[0.2em] text-[var(--w-mute)] uppercase">
         (01) Manifesto
       </p>
@@ -36,26 +44,32 @@ const { inView } = useInView(content, '0px', { threshold: 0.35 })
       <div class="grid items-center gap-10 md:grid-cols-12 md:gap-12">
         <div class="md:col-span-8">
           <p
-            v-for="(row, index) in ROWS"
-            :key="row.text"
-            class="m-0 font-heading text-[clamp(1.6rem,6.4vw,2.2rem)] leading-[1.3] md:text-[clamp(1.6rem,2.8vw,2.75rem)] md:leading-[1.3]"
-            :class="index > 1 ? 'text-[var(--w-accent)]' : ''"
+            class="m-0 font-heading text-[clamp(1.9rem,9.5vw,3rem)] leading-[1.25] md:text-[clamp(2.5rem,5.6vw,5rem)] md:leading-[1.25]"
           >
-            <span class="sr-only">{{ row.text }}</span>
-            <span aria-hidden="true">
-              <template v-for="item in row.words" :key="item.order">
-                <span class="roll-mask"
-                  ><span class="roll-word" :style="{ '--i': item.order }">{{
-                    item.word
-                  }}</span></span
-                >{{ ' ' }}
-              </template>
+            <span class="block">추천이 아니라,</span>
+            <span class="block whitespace-nowrap">
+              <span v-if="isStill" class="text-[var(--w-accent)]">{{ WORDS[0] }}</span>
+              <template v-else>
+                <span class="sr-only">{{ WORDS[0] }}</span>
+                <span class="roll-mask text-[var(--w-accent)]" aria-hidden="true">
+                  <span
+                    v-for="(word, i) in WORDS"
+                    :key="word"
+                    class="roll-word"
+                    :class="{ 'is-current': i === current, 'is-leaving': i === previous }"
+                    >{{ word }}</span
+                  >
+                </span> </template
+              >으로 고릅니다.
             </span>
+          </p>
+          <p class="m-0 mt-6 text-md leading-relaxed text-[var(--w-mute)] md:text-lg">
+            작게 해 보고, 달라진 판단을 눈으로 확인합니다.
           </p>
         </div>
         <div class="roll-chart md:col-span-4">
           <div class="mx-auto w-full max-w-[min(100%,50vh)]">
-            <QuadrantChart :ready="inView" />
+            <QuadrantChart :ready="isEntered" />
           </div>
           <p class="m-0 mt-4 w-label text-[11px] tracking-[0.12em] text-[var(--w-mute)]">
             예시 그림이며 실제 분석 결과가 아닙니다.
@@ -67,22 +81,30 @@ const { inView } = useInView(content, '0px', { threshold: 0.35 })
 </template>
 
 <style scoped>
-/* 단어 가림막. 위아래 여백(같은 크기의 음수 margin 으로 상쇄)은 받침·글자 꼬리가 잘리지 않게 한다 */
+/* 단어가 굴러가는 칸. 단어를 한 칸에 겹쳐 두어 단어가 바뀌어도 뒤에 오는 글자가 움직이지 않는다 */
 .roll-mask {
-  display: inline-block;
+  display: inline-grid;
   overflow: hidden;
-  padding-block: 0.12em;
-  margin-block: -0.12em;
   vertical-align: top;
 }
 .roll-word {
-  display: inline-block;
+  grid-area: 1 / 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* 기다리는 단어는 아래에 숨어 있다. 위로 빠진 단어는 전환 없이 아래로 돌아온다 */
   .roll-word {
-    transform: translateY(115%);
-    transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 90ms);
+    transform: translateY(100%);
+  }
+  .roll-word.is-current {
+    transform: none;
+  }
+  .roll-word.is-leaving {
+    transform: translateY(-100%);
+  }
+  .roll-word.is-current,
+  .roll-word.is-leaving {
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .roll-chart {
     opacity: 0;
@@ -91,7 +113,6 @@ const { inView } = useInView(content, '0px', { threshold: 0.35 })
       opacity 0.8s ease-out 0.3s,
       transform 0.8s ease-out 0.3s;
   }
-  .is-in .roll-word,
   .is-in .roll-chart {
     opacity: 1;
     transform: none;

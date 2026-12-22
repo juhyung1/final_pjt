@@ -8,10 +8,7 @@ import ParticleFinale from '../closing/ParticleFinale.vue'
 </script>
 
 <template>
-  <section
-    class="relative bg-[var(--w-bg)] text-[var(--w-fg)]"
-    aria-labelledby="start-title"
-  >
+  <section class="relative bg-[var(--w-bg)] text-[var(--w-fg)]" aria-labelledby="start-title">
     <h2 id="start-title" class="sr-only">핏루트. 내 경험으로 직무 방향을 찾아보세요.</h2>
     <ParticleFinale />
   </section>

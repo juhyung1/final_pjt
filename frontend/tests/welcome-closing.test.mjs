@@ -26,7 +26,6 @@ test('rangeProgress: 구간 앞은 0, 뒤는 1, 안에서는 단조 증가한다
   assert.equal(rangeProgress(0, [-0.08, 0]), 1)
 })
 
-
 // ── 마무리: 시간 기반 입자 모임 ──
 
 test('마무리: 들어온 직후엔 흩어져 있고, 시간이 지나면 글자가 되며, 단조롭게 줄어든다', () => {
@@ -69,11 +68,18 @@ test('페이지 순서: 후크 → 선언문 → 7단계 챕터 → 실린더 �
 })
 
 test('예시 화면 3장과 그 시작 버튼은 없고, 가입은 헤더와 마무리에서 할 수 있다', () => {
-  for (const gone of ['components/WelcomePreview.vue', 'closing/FlowPreview.vue', 'closing/useRevealStage.ts']) {
+  for (const gone of [
+    'components/WelcomePreview.vue',
+    'closing/FlowPreview.vue',
+    'closing/useRevealStage.ts',
+  ]) {
     assert.ok(!existsSync(new URL(`../src/features/welcome/${gone}`, import.meta.url)), gone)
   }
   assert.ok(!read(HOOK).includes('내 경험으로 시작하기'))
-  for (const file of [`${COMPONENTS}/WelcomeHeader.vue`, '../src/features/welcome/closing/ParticleFinale.vue']) {
+  for (const file of [
+    `${COMPONENTS}/WelcomeHeader.vue`,
+    '../src/features/welcome/closing/ParticleFinale.vue',
+  ]) {
     assert.match(read(file), /<BaseButton :to="\{ name: 'Signup' \}"/)
   }
 })
@@ -90,7 +96,12 @@ test('스크롤 고정·스크롤 진행도로 그리는 구간이 없다', () =
   for (const f of files) {
     const src = read(`../src/features/welcome/${f}`)
     assert.ok(!/\bsticky\b/.test(src), `${f} sticky`)
-    assert.ok(!/scrollY|pinnedProgress|passProgress|clipPath|addEventListener\('(scroll|wheel)'|@wheel/.test(src), `${f} scroll`)
+    assert.ok(
+      !/scrollY|pinnedProgress|passProgress|clipPath|addEventListener\('(scroll|wheel)'|@wheel/.test(
+        src,
+      ),
+      `${f} scroll`,
+    )
     assert.ok(!/h-\[\d{3}vh\]|\$\{[^}]*\* 100\}vh/.test(src), `${f} vh height`)
   }
 })
@@ -120,7 +131,9 @@ test('입자 분해 글자: 동작 줄이기에서는 dissolve 를 읽지 않고
 
 test('후크: 스크롤에 기대지 않고 한 화면 안에서 두 막이 겹쳐 시간으로 재생된다', () => {
   const hook = read(HOOK)
-  assert.ok(!/useRevealStage|IntersectionObserver|data-reveal|subscribeFrame|scrollY|\bsticky\b/.test(hook))
+  assert.ok(
+    !/useRevealStage|IntersectionObserver|data-reveal|subscribeFrame|scrollY|\bsticky\b/.test(hook),
+  )
   assert.match(hook, /min-h-\[calc\(100svh-4rem\)\]/)
   assert.equal(hook.match(/col-start-1 row-start-1/g).length, 2)
 })
@@ -139,7 +152,10 @@ test('후크 시각: 1막이 다 나온 뒤 1초 넘게 머물고, 빠진 다음
 
 test('첫 화면: 질문(h1) → 제안 문장 → 보조 문구가 있다', () => {
   const hook = read(HOOK)
-  assert.match(hook, /<h1[^>]*>\s*<span class="hook-line"><span[^>]*>경험을 쌓았는데,<\/span><\/span>/)
+  assert.match(
+    hook,
+    /<h1[^>]*>\s*<span class="hook-line"><span[^>]*>경험을 쌓았는데,<\/span><\/span>/,
+  )
   assert.match(hook, /방향은 아직인가요\?/)
   assert.match(hook, />내 경험<\/em>에서/)
   assert.match(hook, />가능성<\/em>을 발견해보세요\./)
@@ -149,14 +165,17 @@ test('첫 화면: 질문(h1) → 제안 문장 → 보조 문구가 있다', () 
   assert.match(hook, /공공데이터\(NCS\)와 생성형 AI/)
 })
 
-test('선언문: 화면에 들어오면 한 번 단어가 말려 올라오고, 화면 읽기에는 온전한 문장을 준다', () => {
+test('선언문: 검은 문장은 고정이고 강조색 단어만 보이는 동안 굴러가며 바뀐다', () => {
   const src = read(`${COMPONENTS}/WelcomeManifesto.vue`)
-  assert.match(src, /useInView\(content, '0px', \{ threshold: 0\.35 \}\)/)
-  assert.match(src, /<span class="sr-only">\{\{ row\.text \}\}<\/span>\s*<span aria-hidden="true">/)
-  assert.match(src, /text\.split\(' '\)/)
-  assert.match(src, /calc\(var\(--i\) \* 90ms\)/)
-  assert.match(src, /<QuadrantChart :ready="inView" \/>/)
-  for (const line of ['직무 추천은 이유를 말해 주지 않습니다.', '달라진 판단을 눈으로 확인합니다.']) {
+  assert.match(src, /WORDS = \['경험', '기록', '실험', '분석'\]/)
+  assert.match(src, /useInView\(content, '0px', \{ threshold: 0\.35, once: false \}\)/)
+  assert.match(src, /if \(visible && !isStill\) timer = window\.setInterval\(roll, ROLL_MS\)/)
+  assert.match(src, /onBeforeUnmount\(\(\) => window\.clearInterval\(timer\)\)/)
+  // 바뀌는 단어는 화면 읽기에서 숨기고, 동작 줄이기와 같은 고정 단어를 준다
+  assert.match(src, /<span class="sr-only">\{\{ WORDS\[0\] \}\}<\/span>/)
+  assert.match(src, /class="roll-mask text-\[var\(--w-accent\)\]" aria-hidden="true"/)
+  assert.match(src, /v-if="isStill"/)
+  for (const line of ['추천이 아니라,', '으로 고릅니다.', '달라진 판단을 눈으로 확인합니다.']) {
     assert.ok(src.includes(line))
   }
 })
@@ -208,12 +227,18 @@ test('동작 줄이기: 후크는 마지막 장면을, 선언문·챕터는 숨�
     assert.ok(!/opacity|transform/.test(plain), file)
     assert.match(animated, /opacity: 0;/)
   }
-  assert.match(read('../src/features/welcome/composables/useInView.ts'), /prefersReducedMotion\(\) \|\|/)
+  assert.match(
+    read('../src/features/welcome/composables/useInView.ts'),
+    /prefersReducedMotion\(\) \|\|/,
+  )
 })
 
 test('헤더: 시작하기는 BaseButton + 은은한 주기 펄스(동작 줄이기 제외)·호버 확대, 모바일 바탕은 bg-bg/90 + blur 이고 blend 없음', () => {
   const header = read('../src/features/welcome/components/WelcomeHeader.vue')
-  assert.match(header, /<BaseButton :to="\{ name: 'Signup' \}" size="sm" class="start-cta">시작하기/)
+  assert.match(
+    header,
+    /<BaseButton :to="\{ name: 'Signup' \}" size="sm" class="start-cta">시작하기/,
+  )
   assert.match(header, /bg-bg\/90/)
   assert.match(header, /backdrop-blur/)
   assert.ok(!header.includes('mix-blend-difference'))
@@ -222,4 +247,3 @@ test('헤더: 시작하기는 BaseButton + 은은한 주기 펄스(동작 줄이
   assert.match(header, /scale\(1\.04\)/)
   assert.ok(!header.includes('subscribeFrame'))
 })
-
