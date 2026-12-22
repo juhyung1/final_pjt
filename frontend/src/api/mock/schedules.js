@@ -19,6 +19,11 @@ const store = createScheduleStore({
   },
 })
 
+/** 실시간 공공기관 공고 관심 저장(liveScraps.js)이 마감 일정을 넣고 뺀다. */
+export const addLiveDeadlineSchedule = (userId, deadline) => store.addLiveDeadline(userId, deadline)
+export const removeLiveDeadlineSchedule = (userId, livePostingId) =>
+  store.removeLiveDeadline(userId, livePostingId)
+
 /**
  * 맞는 요청이 없으면 null. 맞으면 { status, data }.
  * @param {{ method: string, url: string, params?: object, body: object, user: {id: number}|null }} req
