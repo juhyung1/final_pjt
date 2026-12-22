@@ -27,7 +27,7 @@ import io.swagger.v3.oas.annotations.Operation;
 /**
  * 구글 로그인(12/21). 브라우저가 직접 오가는 두 주소(start·callback)는 화면 이동(302)으로 답하고,
  * 가입 화면이 부르는 두 주소(pending·signup)는 JSON 으로 답한다. 네 주소 모두 비회원에게 열려 있다(SecurityConfig).
- * 결정 근거: docs/미지정/changes/2026-12-21-구글-로그인.md
+ * 결정 근거: docs/ares-0410/changes/2026-12-21-WT-07-구글-로그인.md
  */
 @RestController
 public class GoogleLoginController {
