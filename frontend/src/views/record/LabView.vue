@@ -27,7 +27,7 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => rou
       <BasePageHeader :key="tab" :title="current.label" :description="current.description" />
       <div
         v-if="tab === 'experiments'"
-        class="absolute top-0 right-0 sm:top-auto sm:bottom-0"
+        class="absolute -top-2 right-0 sm:top-auto sm:bottom-6"
         data-tour="page-actions"
       >
         <BaseButton size="lg" data-tour="experiment-actions" @click="experimentList?.openForm()">
