@@ -2,10 +2,10 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { scrapSignal } from '@/features/posting/scrapSignal'
 
-// 관심 공고 저장·취소 토스트: 화면 아래 가운데에 어두운 알약(ink 바탕, 흰 글자 14)이 6초 동안 뜬다.
+// 관심 공고 저장·취소 토스트: 화면 아래 가운데에 어두운 알약(ink 바탕, 흰 글자 14)이 5초 동안 뜬다.
 // 오른쪽 파란 글자 링크가 저장한 공고 목록으로 보낸다. 하트를 누를 때마다 다시 뜬다.
 // 취소했을 때는 링크 없이 뺐다는 말만 한다. 되돌리려면 하트를 다시 누르면 된다.
-const SHOW_MS = 6000
+const SHOW_MS = 5000
 
 const visible = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
