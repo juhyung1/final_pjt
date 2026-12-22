@@ -37,7 +37,10 @@ test('첫 화면: 본문은 .container 로 좌우 여백을 맞추고 로고를 
   assert.match(view, /<WelcomeHeader @logo="restartIntro" \/>/)
   assert.match(view, /introKey\.value \+= 1/)
   assert.match(view, /await smoothScrollTo\(0\)/)
-  assert.match(read('src/features/welcome/components/WelcomeHeader.vue'), /@click\.prevent="emit\('logo'\)"/)
+  assert.match(
+    read('src/features/welcome/components/WelcomeHeader.vue'),
+    /@click\.prevent="emit\('logo'\)"/,
+  )
 })
 
 test('공고 상세: 오른쪽 사이드는 안쪽 스크롤 없이 쓰고 넓은 화면에서 좌우 여백을 늘린다', () => {
@@ -46,10 +49,11 @@ test('공고 상세: 오른쪽 사이드는 안쪽 스크롤 없이 쓰고 넓�
   assert.match(src, /xl:px-8 2xl:px-16/)
 })
 
-test('커뮤니티 좋아요·스크랩: 누르기 전은 빈 아이콘, 누른 뒤는 채운 아이콘', () => {
+test('커뮤니티 좋아요·스크랩: 누르기 전은 빈 아이콘, 누른 뒤는 색을 칠한 아이콘', () => {
   const src = read('src/features/community/components/PostEngagementButton.vue')
-  assert.match(src, /on: 'heart-fill', off: 'heart'/)
-  assert.match(src, /on: 'star', off: 'star-outline'/)
+  assert.match(src, /on: 'heart-fill',\s+off: 'heart'/)
+  assert.match(src, /on: 'star',\s+off: 'star-outline'/)
+  assert.match(src, /pressed && KINDS\[kind\]\.icon/)
   const icons = read('src/utils/icons.ts')
   for (const name of ["'star-outline'", 'heart:', "'heart-fill'"]) assert.ok(icons.includes(name))
 })
@@ -75,7 +79,10 @@ test('자소서: 연 공고를 기억해 지원 공고 칸에 남기고 칩은 �
 })
 
 test('경험 공백: 공고에서 왔으면 공고로 돌아가는 링크를 보여 준다', () => {
-  assert.match(read('src/components/posting/PostingActions.vue'), /fromPosting: String\(posting\.id\)/)
+  assert.match(
+    read('src/components/posting/PostingActions.vue'),
+    /fromPosting: String\(posting\.id\)/,
+  )
   const view = read('src/views/job/JobGapView.vue')
   assert.match(view, /route\.query\.fromPosting/)
   assert.match(view, /공고로 돌아가기/)
