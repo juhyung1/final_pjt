@@ -9,6 +9,7 @@ import {
 } from '@/api/experiences'
 import { seoulToday } from '@/api/challengeStreak'
 import { getExperiment } from '@/api/experiments'
+import { clearTextSkillResult } from '@/utils/textSkillJobStore'
 import { useDraft } from '@/composables/useDraft'
 import { useAuthStore } from '@/stores/auth'
 import type { ApiError, FieldError } from '@/types/api'
@@ -284,6 +285,7 @@ export function useExperienceForm(onInvalid: () => void) {
       } else {
         const { id } = await createExperience(payload)
         draft.markSubmitted()
+        clearTextSkillResult(sessionStorage) // 저장했으니 저장 전 추천 결과는 더 필요 없다
         // S-08 이 query.checkin=new 를 보고 1분 체크인(S-09)을 연다.
         // 실험에서 왔으면 fromExperiment 로 체크인 뒤 비교 화면으로 돌아가게, jobRoleId 로 체크인 관련 직무를 미리 고르게 알린다.
         const query: Record<string, string> = { checkin: 'new' }

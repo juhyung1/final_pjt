@@ -21,19 +21,19 @@ defineEmits<{
 </script>
 
 <template>
-  <BaseCard as="article" padding="md" gap="tight">
+  <BaseCard as="article" padding="md" gap="tight" class="wrap-anywhere">
     <div class="flex items-center gap-2">
-      <span class="text-label font-semibold text-ink-soft">{{ item.company }}</span>
+      <span class="min-w-0 text-label font-semibold text-ink-soft">{{ item.company }}</span>
       <BaseChip v-if="item.livePostingId" tone="neutral">공공기관</BaseChip>
       <DeadlineBadge class="ml-auto" :end-date="item.expiresAt" :expired="item.expired" />
     </div>
-    <h2 class="font-heading text-lg break-words text-ink">
+    <h2 class="font-heading text-lg text-ink">
       <RouterLink class="text-ink no-underline" :to="savedPostingRoute(item)">
         {{ item.title }}
       </RouterLink>
     </h2>
-    <p class="text-sm break-words text-ink-soft">저장 이유 · {{ item.reason }}</p>
-    <p v-if="item.note" class="text-sm break-words text-ink-soft">메모 · {{ item.note }}</p>
+    <p class="text-sm text-ink-soft">저장 이유 · {{ item.reason }}</p>
+    <p v-if="item.note" class="text-sm text-ink-soft">메모 · {{ item.note }}</p>
     <div class="flex items-center gap-3">
       <BaseTextButton @click="$emit('edit')">수정</BaseTextButton>
       <BaseTextButton tone="danger" @click="$emit('delete')">삭제</BaseTextButton>

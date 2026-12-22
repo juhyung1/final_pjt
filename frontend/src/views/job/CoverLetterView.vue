@@ -99,7 +99,7 @@ const label = computed(() =>
       </p>
 
       <DraftNotice v-if="work.draftRestored.value" @discard="work.discardDraft" />
-      <DraftSavedStatus class="self-end" :saved-at="work.draftSavedAt.value" />
+      <DraftSavedStatus :saved-at="work.draftSavedAt.value" />
 
       <div class="flex flex-wrap items-center gap-2" aria-label="자기소개서 문항 선택">
         <span

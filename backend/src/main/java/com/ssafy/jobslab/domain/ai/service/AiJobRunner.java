@@ -181,6 +181,16 @@ public class AiJobRunner {
 		return aiJobMapper.findResultBody(job.id()).map(b -> CoverRequests.readInput(objectMapper, b)).orElse(null);
 	}
 
+	private static ValidationResult withTextSource(ValidationResult result, String requestHash) {
+		if (!result.ok()) {
+			return result;
+		}
+		Map<String, Object> body = new LinkedHashMap<>(result.body());
+		body.put("source", SkillTagTextRequests.SOURCE_TEXT);
+		body.put("requestHash", requestHash);
+		return new ValidationResult(body, null);
+	}
+
 	private void runCoverDraft(JobRow job) {
 		CoverRequests.Input saved = coverInput(job);
 		if (saved == null) {
@@ -222,6 +232,16 @@ public class AiJobRunner {
 
 	/** 경험이 지워졌거나 남의 것이면 build 가 ApiException(EXPERIENCE_NOT_FOUND)을 던져 run 이 FAILED 로 바꾼다. */
 	private void runSkillTag(JobRow job) {
+		SkillTagTextRequests.Input text = job.experienceId() == null
+				? aiJobMapper.findResultBody(job.id()).map(b -> SkillTagTextRequests.readInput(objectMapper, b)).orElse(null)
+				: null;
+		if (text != null) { // 저장 전 글로 받는 추천: 경험 행·판 번호가 없고, 같은 글이어도 캐시 없이 새로 부른다
+			SkillTagPrompt.Input input = skillTagPrompt.buildFromText(text.type(), text.text());
+			execute(job, new Call(SkillTagPrompt.VERSION, SkillTagPrompt.SYSTEM, null, input.inputJson(), input.userPrompt(),
+					content -> withTextSource(SkillTagValidator.validate(objectMapper, content, input), SkillTagTextRequests.hash(text)), SKILL_TAG_RETRY_HINT,
+					null, null).withoutCache());
+			return;
+		}
 		SkillTagPrompt.Input input = skillTagPrompt.build(job.ownerId(), job.experienceId());
 		execute(job, new Call(SkillTagPrompt.VERSION, SkillTagPrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(), content -> SkillTagValidator.validate(objectMapper, content, input),
@@ -432,9 +452,17 @@ public class AiJobRunner {
 		}
 	}
 
+	private boolean isTextSource(String body) {
+		return SkillTagTextRequests.SOURCE_TEXT.equals(AiJobService.readBody(objectMapper, body).path("source").asString(null));
+	}
+
+	private boolean isTextSkillTag(JobRow job, String body) {
+		return "SKILL_TAG".equals(job.feature()) && job.experienceId() == null && isTextSource(body);
+	}
+
 	private void saveResult(JobRow job, String body, Integer sourceRevision) {
 		transaction.executeWithoutResult(status -> {
-			if ("SKILL_TAG".equals(job.feature())) {
+			if ("SKILL_TAG".equals(job.feature()) && !(job.experienceId() == null && isTextSource(body))) {
 				saveSkillTagSuggestions(job, sourceRevision, AiJobService.readBody(objectMapper, body).get("suggestions"));
 			}
 			if ("EXPERIMENT".equals(job.feature())) {
@@ -448,7 +476,8 @@ public class AiJobRunner {
 			if ("EXTRACT".equals(job.feature())) {
 				saveRequirements(job.postingId(), AiJobService.readBody(objectMapper, body).get("requirements"));
 			}
-			if (job.feature().startsWith("COVER_") || "JOB_COMPARE".equals(job.feature()) || "ASSISTANT".equals(job.feature())) {
+			if (job.feature().startsWith("COVER_") || isTextSkillTag(job, body) || "JOB_COMPARE".equals(job.feature())
+					|| "ASSISTANT".equals(job.feature())) {
 				aiJobMapper.updateResult(job.id(), body, true); // 만들 때 둔 입력을 결과로 덮는다
 			} else {
 				aiJobMapper.insertResult(job.id(), body, true);

@@ -29,13 +29,13 @@ const facts = computed(() => liveFacts(posting))
       <dl class="flex flex-col gap-2.5">
         <div v-for="fact in facts" :key="fact.label" class="flex gap-3 text-sm">
           <dt class="w-18 shrink-0 font-semibold text-ink-soft">{{ fact.label }}</dt>
-          <dd class="min-w-0 break-words text-text">{{ fact.value }}</dd>
+          <dd class="min-w-0 wrap-anywhere text-text">{{ fact.value }}</dd>
         </div>
       </dl>
     </BaseCard>
     <div class="flex min-w-0 flex-1 flex-col gap-4">
       <BaseCard v-for="section in sections" :key="section.title" :title="section.title">
-        <p class="text-sm break-words whitespace-pre-wrap text-text">{{ section.text }}</p>
+        <p class="text-sm wrap-anywhere whitespace-pre-wrap text-text">{{ section.text }}</p>
       </BaseCard>
       <BaseEmpty
         v-if="!sections.length"
