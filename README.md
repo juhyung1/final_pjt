@@ -155,7 +155,7 @@ flowchart LR
 | S-14 | 실험 상세 | `/experiments/:id` | 회원 | JL08, JL09 |
 | S-15 | 회고 작성 | `/experiments/:id/retro` | 회원 | F1317, JL09 |
 | S-16 | 전후 비교 | `/experiments/:id/compare` | 회원 | JL10 (변화 흐름은 JL10 확장) |
-| S-17 | 직무 목록 | `/jobs` | 공개 | JL02 |
+| S-17 | 직무 비교 (직무 고르기) | `/jobs` | 공개 | JL02 |
 | S-18 | 직무 상세 | `/jobs/:id` | 공개 (기준선은 회원) | JL02 |
 | S-19 | 공고 검색 | `/postings` | 공개 | JL03 |
 | S-20 | 공고 상세 | `/postings/:id` | 공개 (스크랩은 회원) | JL03, JL04, JL19 |

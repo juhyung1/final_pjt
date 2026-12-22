@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
@@ -14,10 +12,7 @@ import { useCompareSelection } from '@/features/jobCompare/composables/useCompar
 import { useJobList } from '@/features/posting/composables/useJobList'
 import { cn } from '@/utils/cn'
 
-// S-17 직무 목록. 검색·불러오기는 useJobList 가 맡고 이 파일은 화면을 조립한다.
-const route = useRoute()
-// 메뉴 "직무 비교"도 이 화면에서 두 직무를 고르며 시작한다(?mode=compare). 제목은 누른 메뉴 이름과 같다.
-const title = computed(() => (route.query.mode === 'compare' ? '직무 비교' : '직무 목록'))
+// S-17 직무 비교: 직무 카드를 보고 두 개를 고른다. 검색·불러오기는 useJobList 가 맡고 이 파일은 화면을 조립한다.
 const jobs = useJobList()
 const { keyword, keywordInput, items, loading, loaded, error } = jobs
 // D4 직무 비교: 카드의 체크박스로 직무 두 개를 골라 S-39 로 간다.
@@ -26,7 +21,7 @@ const compare = useCompareSelection()
 
 <template>
   <div class="flex flex-col gap-6">
-    <BasePageHeader :title="title" />
+    <BasePageHeader title="직무 비교" />
 
     <div data-tour="job-search">
       <BaseSearchBar

@@ -35,7 +35,7 @@ test.describe('터치', () => {
 
   test('처음에는 모두 접혀 있고, 누른 분류 하나만 바로 아래에 펼친다', async ({ page }) => {
     await expectOnlyOpen(page, null)
-    await expect(link(page, '직무 목록')).toBeHidden()
+    await expect(link(page, '직무 비교')).toBeHidden()
     // 접혀 있어도 지금 화면이 속한 분류는 강조색이다
     await expect(category(page, '직무 분석')).toHaveClass(/text-primary-800/)
     for (const name of CATEGORIES) {
@@ -44,14 +44,14 @@ test.describe('터치', () => {
 
     await category(page, '직무 분석').tap()
     await expectOnlyOpen(page, '직무 분석')
-    await expect(link(page, '직무 목록')).toBeVisible()
+    await expect(link(page, '직무 비교')).toBeVisible()
     const button = (await category(page, '직무 분석').boundingBox())!
     const first = (await link(page, '내 직무 분석').boundingBox())!
     expect(first.y).toBeGreaterThanOrEqual(button.y + button.height - 1)
 
     await category(page, '커뮤니티').tap()
     await expectOnlyOpen(page, '커뮤니티')
-    await expect(link(page, '직무 목록')).toBeHidden()
+    await expect(link(page, '직무 비교')).toBeHidden()
 
     await category(page, '커뮤니티').tap()
     await expectOnlyOpen(page, null)
@@ -92,7 +92,12 @@ test.describe('마우스(768px)', () => {
   const settle = (page: Page) => page.waitForTimeout(600)
 
   async function hoverCategory(page: Page, name: string) {
+    const box = await category(page, name).boundingBox()
+    if (!box) throw new Error('대상을 찾지 못했다')
     const to = await center(category(page, name))
+    // 위 분류가 접히면 다음 분류가 가만히 있던 포인터 밑으로 올라올 수 있고, 그때는 열지 않는 것이 규칙이다.
+    // 버튼 바로 위에서 들어가 "포인터가 스스로 들어온 것"이 되게 한다.
+    await page.mouse.move(to.x, box.y - 4)
     await page.mouse.move(to.x, to.y, { steps: 4 })
     await expect(category(page, name)).toHaveAttribute('aria-expanded', 'true')
     await settle(page)

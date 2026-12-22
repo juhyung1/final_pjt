@@ -120,33 +120,31 @@ test.describe('상단바', () => {
     await expect(proposal).toBeHidden()
   })
 
-  test('직무 비교를 누르면 직무 비교만 선택된 것으로 보이고, 검색해도 유지된다', async ({
+  test('직무 목록 메뉴는 없고, 직무 비교는 검색하거나 예전 주소로 들어와도 선택된 것으로 보인다', async ({
     page,
   }) => {
-    await loginAs(page, '/jobs')
+    await loginAs(page, '/analysis')
     const nav = page.getByRole('navigation', { name: '주 메뉴' })
-    const list = nav.getByRole('link', { name: '직무 목록' })
     const compare = nav.getByRole('link', { name: '직무 비교' })
     const expand = () => nav.getByRole('link', { name: '직무 분석', exact: true }).hover()
 
     await expand()
-    await expect(list).toHaveAttribute('aria-current', 'page')
-    await expect(compare).not.toHaveAttribute('aria-current', 'page')
+    await expect(compare).toBeVisible()
+    await expect(nav.getByRole('link', { name: '직무 목록' })).toHaveCount(0)
 
     await compare.click()
-    await expect(page).toHaveURL(/\/jobs\?mode=compare$/)
+    await expect(page).toHaveURL(/\/jobs$/)
     await page.getByRole('combobox', { name: '직무 검색' }).fill('API')
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/keyword=API/)
     await expand()
     await expect(compare).toHaveAttribute('aria-current', 'page')
-    await expect(list).not.toHaveAttribute('aria-current', 'page')
 
-    await list.click()
-    await expect(page).toHaveURL(/\/jobs$/)
+    // 예전 메뉴 주소(?mode=compare)로 들어와도 같은 화면이 열리고 직무 비교가 강조된다
+    await page.goto('/jobs?mode=compare')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('직무 비교')
     await expand()
-    await expect(list).toHaveAttribute('aria-current', 'page')
-    await expect(compare).not.toHaveAttribute('aria-current', 'page')
+    await expect(compare).toHaveAttribute('aria-current', 'page')
   })
 })
 

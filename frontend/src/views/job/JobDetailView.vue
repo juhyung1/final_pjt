@@ -30,7 +30,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
 
 <template>
   <div class="flex w-full flex-col gap-6">
-    <BaseBackLink :to="{ name: 'JobList' }">직무 목록</BaseBackLink>
+    <BaseBackLink :to="{ name: 'JobList' }">직무 비교</BaseBackLink>
 
     <LoadingSwap :loading="loading && !role" class="flex w-full flex-col gap-6">
       <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>

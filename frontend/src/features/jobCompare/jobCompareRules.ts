@@ -72,7 +72,7 @@ export function compareLocation(x: unknown, y: unknown) {
 const QUERY_PROBLEM_MESSAGES: Record<QueryProblem, string> = {
   MISSING: '비교할 직무 두 개를 먼저 골라 주세요.',
   SAME: '서로 다른 직무 두 개를 골라 주세요.',
-  INVALID: '직무 주소가 올바르지 않아요. 직무 목록에서 다시 골라 주세요.',
+  INVALID: '직무 주소가 올바르지 않아요. 직무를 다시 골라 주세요.',
 }
 
 export function queryProblemMessage(reason: QueryProblem): string {
@@ -120,7 +120,7 @@ export function compareButtonState(selectedCount: number, loggedIn: boolean): Co
   return selectedCount === COMPARE_SIZE ? 'READY' : 'NEED_MORE'
 }
 
-/** 직무 목록 위 한 줄 안내(처음 오는 사람도 비교 기능을 알아보게). */
+/** 직무 카드 위 한 줄 안내(처음 오는 사람도 비교 기능을 알아보게). */
 export const COMPARE_INTRO = '직무 두 개를 골라 나란히 비교해 볼 수 있어요.'
 /** 선택 방법 힌트: 어디를 눌러 고르는지. */
 export const COMPARE_HOW = "직무 카드의 체크 칸을 눌러 두 개를 고르면 '직무 비교' 버튼이 켜져요."
