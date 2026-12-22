@@ -39,7 +39,7 @@ function onKeydown(event: KeyboardEvent) {
       <span
         v-for="day in WEEKDAYS"
         :key="day"
-        class="text-center text-xs font-semibold text-text-muted"
+        class="text-center text-xs leading-4 font-semibold text-text-muted"
         role="columnheader"
       >
         {{ day }}

@@ -84,7 +84,7 @@ export interface PostItem {
   likeCount: number
   likedByMe: boolean
   scrappedByMe: boolean
-  /** 운영자가 상단에 고정한 글. 목록 맨 위에 "고정" 칩과 함께 보인다. */
+  /** 운영자가 상단에 고정한 글. 목록 맨 위에 압정 아이콘과 함께 보인다. */
   pinned: boolean
 }
 

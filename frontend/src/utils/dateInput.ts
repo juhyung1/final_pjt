@@ -83,16 +83,33 @@ export function listKeyTarget(
   return Math.min(Math.max(index + steps[key], 0), length - 1)
 }
 
+/** min·max 가 없는 칸의 기본 범위: 2000년부터 올해 + 5년까지 */
+const DEFAULT_FIRST_YEAR = 2000
+const DEFAULT_YEARS_AHEAD = 5
+
+const yearOf = (date: string): number => Number(date.slice(0, 4))
+
 /**
- * 연도 목록. min·max 가 있으면 그 해까지, 없으면 100년 전부터 20년 뒤까지다(생년·과거 기록과 앞으로의 마감일을 담는다).
- * 고른 값이 그 밖이면 고른 해까지 늘린다.
+ * 선택 창이 고를 수 있게 하는 범위. min·max 는 준 대로 따른다. 없는 쪽은 기본 범위이고,
+ * 이미 저장된 값(value)이 그 밖이면 그 해까지 넓힌다.
  */
+export function pickerRange(
+  min: string,
+  max: string,
+  value: string,
+  today: string,
+): { min: string; max: string } {
+  const picked = yearOf(value || today)
+  const first = Math.min(DEFAULT_FIRST_YEAR, picked, max ? yearOf(max) : DEFAULT_FIRST_YEAR)
+  const last = Math.max(yearOf(today) + DEFAULT_YEARS_AHEAD, picked, min ? yearOf(min) : 0)
+  return { min: min || `${first}-01-01`, max: max || `${last}-12-31` }
+}
+
+/** 연도 목록: pickerRange 의 첫 해부터 끝 해까지 */
 export function yearOptions(min: string, max: string, value: string, today: string): number[] {
-  const year = (date: string) => Number(date.slice(0, 4))
-  const picked = year(value || today)
-  const from = min ? year(min) : Math.min(year(today) - 100, picked)
-  const to = max ? year(max) : Math.max(year(today) + 20, picked)
-  return Array.from({ length: Math.max(to - from + 1, 1) }, (_, i) => from + i)
+  const range = pickerRange(min, max, value, today)
+  const from = yearOf(range.min)
+  return Array.from({ length: Math.max(yearOf(range.max) - from + 1, 1) }, (_, i) => from + i)
 }
 
 interface Box {

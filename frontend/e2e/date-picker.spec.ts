@@ -129,8 +129,8 @@ test.describe('날짜 선택 창', () => {
 
     await popup.getByRole('button', { name: /연도 고르기/ }).click()
     const options = popup.getByRole('option')
-    await expect(options.first()).toHaveText('2000년')
-    await expect(options.last()).toHaveText('2026년')
+    await expect(options.first()).toHaveText('2000')
+    await expect(options.last()).toHaveText('2026')
     await popup.getByRole('option', { name: '2000년' }).click()
     await popup.getByRole('option', { name: '1월', exact: true }).click()
     await expect(popup.getByRole('button', { name: '이전 달' })).toBeDisabled()
@@ -236,35 +236,104 @@ test.describe('날짜 선택 창', () => {
     await expect(modal).toBeVisible()
   })
 
-  test('연 뒤에 창이 길어져도(6주인 달·연도 목록) 화면 아래로 벗어나지 않는다', async ({
-    page,
-  }) => {
+  test('날짜·연도·월 화면과 5·6주인 달의 창 높이가 모두 같다', async ({ page }) => {
     await openScheduleModal(page)
     const popup = await openPicker(page)
-    const width = page.viewportSize()!.width
-    const gapBelow = async () => {
-      const box = (await popup.boundingBox())!
-      return page.viewportSize()!.height - (box.y + box.height)
+    const box = async () => (await popup.boundingBox())!
+    const first = await box()
+    const expectSame = async () => {
+      const now = await box()
+      expect(now.height).toBe(first.height)
+      expect(now.y).toBe(first.y)
+      expect(now.y + now.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+      expect(await popup.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+      expect(await popup.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
     }
-    // 5주인 달이 칸 아래에 겨우 들어가는 화면 높이를 찾는다
-    let height = 900
-    for (; height > 400; height -= 8) {
-      await page.setViewportSize({ width, height })
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)))
-      const gap = await gapBelow()
-      if (gap >= 0 && gap < 20) break
+
+    // 2026년 12월(5주)부터 2027년 8월(6주)까지
+    for (let i = 0; i < 8; i++) {
+      await popup.getByRole('button', { name: '다음 달' }).click()
+      await expectSame()
     }
-    expect(height).toBeGreaterThan(400)
+    const grid = popup.getByRole('grid')
+    await expect(grid.getByRole('row')).toHaveCount(7) // 요일 줄 + 6주
+    expect((await grid.boundingBox())!.height).toBeLessThanOrEqual(268)
 
-    for (let i = 0; i < 8; i++) await popup.getByRole('button', { name: '다음 달' }).click()
-    await expect(popup).toContainText('2027년 8월')
-    await expect.poll(gapBelow).toBeGreaterThanOrEqual(0)
-
-    await popup
-      .getByRole('button', { name: /2027년 8월/ })
-      .first()
-      .click()
+    await popup.getByRole('button', { name: /연도 고르기/ }).click()
     await expect(popup.getByRole('listbox', { name: '연도' })).toBeVisible()
-    await expect.poll(gapBelow).toBeGreaterThanOrEqual(0)
+    await expectSame()
+    await popup.getByRole('option', { name: '2027년' }).click()
+    await expect(popup.getByRole('listbox', { name: '월' })).toBeVisible()
+    await expectSame()
   })
+
+  test('범위를 주지 않은 칸의 연도는 2000 ~ 올해+5 이고 12개씩 보인다', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-22T10:00:00+09:00') })
+    await loginAs(page, '/me?tab=limits')
+    const input = page.getByRole('textbox', { name: '프로젝트 종료일' })
+    await input.fill('')
+    const popup = await openPicker(page, '프로젝트 종료일')
+    await popup.getByRole('button', { name: /연도 고르기/ }).click()
+
+    const list = popup.getByRole('listbox', { name: '연도' })
+    const options = list.getByRole('option')
+    await expect(options.first()).toHaveText('2000')
+    await expect(options.last()).toHaveText('2031')
+    await expect(list.getByRole('option', { name: '2026년' })).toBeInViewport({ ratio: 1 })
+    // 상자 안에 걸친 항목 수: 한 번에 많아야 12개(마지막 줄이 덜 찬 곳에서는 11개)
+    const shown = () =>
+      list.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        return [...el.querySelectorAll('[role=option]')].filter((option) => {
+          const r = option.getBoundingClientRect()
+          return r.bottom > box.top + 1 && r.top < box.bottom - 1
+        }).length
+      })
+    expect(await shown()).toBeLessThanOrEqual(12)
+    await list.evaluate((el) => (el.scrollTop = 0))
+    await expect.poll(shown).toBe(12)
+
+    // 저장된 값이 기본 범위 밖이면 그 해까지 넓힌다
+    await popup.press('Escape')
+    await input.fill('1998-03-01')
+    const again = await openPicker(page, '프로젝트 종료일')
+    await again.getByRole('button', { name: /연도 고르기/ }).click()
+    await expect(again.getByRole('option').first()).toHaveText('1998')
+    await expect(again.getByRole('option', { name: '1998년' })).toBeFocused()
+  })
+})
+
+test('면접 일정의 날짜는 오늘부터 1년 안에서만 만든다', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-22T10:00:00+09:00') })
+  await loginAs(page, '/postings/live/900001')
+  const manage = page.locator('#posting-panel-manage')
+  if ((page.viewportSize()?.width ?? 0) < 1024) {
+    await page.getByRole('tab', { name: '지원 현황' }).click()
+  }
+  await manage.getByRole('combobox', { name: /지원 상태/ }).selectOption('INTERVIEW')
+  await manage.getByRole('button', { name: '저장', exact: true }).click()
+
+  const modal = page.getByRole('dialog', { name: '면접 일정을 만들까요?' })
+  const input = modal.getByRole('textbox', { name: '면접 날짜' })
+  const submit = modal.getByRole('button', { name: '일정 만들기' })
+  const warning = modal.getByText('면접 날짜는 오늘부터 1년 안에서 골라 주세요.')
+  await expect(input).toHaveValue('2026-12-22')
+
+  const popup = await openPicker(page, '면접 날짜')
+  await expect(popup.getByRole('gridcell', { name: '2026년 12월 21일' })).toBeDisabled()
+  await popup.getByRole('button', { name: /연도 고르기/ }).click()
+  await expect(popup.getByRole('option')).toHaveText(['2026', '2027'])
+  await popup.press('Escape')
+
+  for (const outside of ['2026-12-21', '2027-12-23']) {
+    await input.fill(outside)
+    await expect(warning).toBeVisible()
+    await expect(submit).toBeDisabled()
+    await input.press('Enter')
+    await expect(modal).toBeVisible()
+  }
+  await input.fill('2027-12-22')
+  await expect(warning).toBeHidden()
+  await submit.click()
+  await expect(modal).toHaveCount(0)
 })

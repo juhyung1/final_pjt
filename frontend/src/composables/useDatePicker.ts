@@ -1,6 +1,6 @@
 import { computed, nextTick, ref, type Ref } from 'vue'
 import { monthTitle } from '@/utils/calendar'
-import { clampDate, localToday, shiftDateMonth, yearOptions } from '@/utils/dateInput'
+import { clampDate, localToday, pickerRange, shiftDateMonth, yearOptions } from '@/utils/dateInput'
 
 export type DatePickerView = 'days' | 'years' | 'months'
 
@@ -12,20 +12,23 @@ interface Options {
 }
 
 /** 날짜 선택 창의 상태: 지금 화면(날짜·연도·월)과 키보드 초점이 있는 날짜(cursor). cursor 는 늘 고를 수 있는 범위 안이다. */
-export function useDatePicker({ value, min, max, root }: Options) {
+export function useDatePicker({ value, root, ...given }: Options) {
   const today = localToday()
+  // 연도 목록·날짜 격자·‹ › 가 같은 범위를 쓴다(기본 범위도 마찬가지).
+  const bounds = pickerRange(given.min, given.max, value, today)
+  const { min, max } = bounds
   const view = ref<DatePickerView>('days')
   const cursor = ref(clampDate(value || today, min, max))
   const month = computed(() => cursor.value.slice(0, 7))
   const year = computed(() => Number(cursor.value.slice(0, 4)))
 
-  const isOutside = (from: string, to: string) =>
-    (Boolean(min) && to < min) || (Boolean(max) && from > max)
+  const isOutside = (from: string, to: string) => to < min || from > max
 
   const years = computed(() =>
     yearOptions(min, max, value, today).map((y) => ({
       value: y,
-      label: `${y}년`,
+      label: String(y), // 눈에는 숫자만(12개가 한눈에 들어오게), 화면 낭독기는 '2026년'
+      name: `${y}년`,
       disabled: isOutside(`${y}-01-01`, `${y}-12-31`),
     })),
   )
@@ -74,6 +77,7 @@ export function useDatePicker({ value, min, max, root }: Options) {
 
   return {
     today,
+    bounds,
     view,
     cursor,
     month,

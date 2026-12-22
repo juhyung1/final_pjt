@@ -24,13 +24,14 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ (e: 'pick', date: string): void; (e: 'close'): void }>()
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
+// 창이 쓰는 범위(bounds)는 칸이 준 min·max 에 기본 범위를 채운 것이다.
 const picker = useDatePicker({
   value: props.value,
   min: props.min,
   max: props.max,
   root: dialogRef,
 })
-const { today, view, cursor, month, year, years, months, title } = picker
+const { today, bounds, view, cursor, month, year, years, months, title } = picker
 const { position } = usePopupPosition(dialogRef, props.anchor)
 onMounted(picker.focusCursor)
 
@@ -86,36 +87,39 @@ const isPressedOutside = ref(false)
         @move="picker.moveMonth"
         @toggle="picker.show(view === 'days' ? 'years' : 'days')"
       />
-      <BaseDatePickerDays
-        v-if="view === 'days'"
-        :month="month"
-        :cursor="cursor"
-        :value="value"
-        :today="today"
-        :min="min"
-        :max="max"
-        @move="
-          (date) => {
-            picker.moveTo(date)
-            picker.focusCursor()
-          }
-        "
-        @pick="pick"
-      />
-      <BaseDatePickerList
-        v-else-if="view === 'years'"
-        label="연도"
-        :items="years"
-        :selected="year"
-        @pick="picker.pickYear"
-      />
-      <BaseDatePickerList
-        v-else
-        label="월"
-        :items="months"
-        :selected="Number(month.slice(5))"
-        @pick="picker.pickMonth"
-      />
+      <!-- 세 화면(날짜·연도·월)의 높이를 6주인 달에 맞춰 고정한다. 화면·달을 바꿔도 창이 출렁이지 않는다. -->
+      <div class="h-67">
+        <BaseDatePickerDays
+          v-if="view === 'days'"
+          :month="month"
+          :cursor="cursor"
+          :value="value"
+          :today="today"
+          :min="bounds.min"
+          :max="bounds.max"
+          @move="
+            (date) => {
+              picker.moveTo(date)
+              picker.focusCursor()
+            }
+          "
+          @pick="pick"
+        />
+        <BaseDatePickerList
+          v-else-if="view === 'years'"
+          label="연도"
+          :items="years"
+          :selected="year"
+          @pick="picker.pickYear"
+        />
+        <BaseDatePickerList
+          v-else
+          label="월"
+          :items="months"
+          :selected="Number(month.slice(5))"
+          @pick="picker.pickMonth"
+        />
+      </div>
       <div class="flex justify-between gap-2 border-t border-line pt-2">
         <BaseButton v-if="canClear && value" variant="ghost" size="sm" @click="pick('')">
           지우기
@@ -124,7 +128,7 @@ const isPressedOutside = ref(false)
           class="ml-auto"
           variant="secondary"
           size="sm"
-          :disabled="isOutOfRange(today, min, max)"
+          :disabled="isOutOfRange(today, bounds.min, bounds.max)"
           @click="pick(today)"
         >
           오늘
