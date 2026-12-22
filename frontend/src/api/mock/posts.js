@@ -179,6 +179,7 @@ function commentView(c, userId) {
     body: c.body,
     mine: userId === c.authorId,
     deleted: false,
+    replyTo: c.replyToUserId ? author(false, c.replyToUserId).nickname : null,
   }
 }
 
@@ -444,18 +445,22 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
       if (!String(body.body ?? '').trim())
         return error(400, 'VALIDATION_FAILED', '댓글을 적어 주세요.')
       let parentId = null
+      let replyToUserId = null
       if (body.parentId != null) {
         const parent = comments.find((x) => x.id === Number(body.parentId) && x.postId === postId)
         if (!parent) return error(404, 'COMMENT_NOT_FOUND', '댓글을 찾을 수 없어요.')
         if (parent.deleted)
           return error(409, 'COMMENT_DELETED', '삭제된 댓글에는 답글을 달 수 없어요.')
         parentId = rootOf(parent)
+        // 답글에 단 답글만 상대를 남긴다(서버와 같음)
+        if (parent.parentId) replyToUserId = parent.authorId
       }
       const c = {
         id: nextCommentId++,
         postId,
         authorId: userId,
         parentId,
+        replyToUserId,
         body: body.body,
         createdAt: now(),
         updatedAt: now(),

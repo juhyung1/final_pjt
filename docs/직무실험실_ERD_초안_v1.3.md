@@ -484,6 +484,7 @@ erDiagram
     bigint author_id FK
     bigint parent_id FK "NULL 허용, 답글이면 원댓글(1단계, 12/21)"
     text body
+    bigint reply_to_user_id "NULL 허용, 답글에 단 답글의 상대 회원(FK 없음, 12/22)"
     datetime deleted_at "NULL 허용, 답글이 남은 원댓글을 지운 시각(자리만 남김)"
     datetime created_at
   }

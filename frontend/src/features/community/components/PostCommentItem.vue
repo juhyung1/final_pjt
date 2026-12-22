@@ -12,6 +12,7 @@ import type { PostComment } from '@/types/community'
 
 // S-24 댓글 한 건: 연한 파란 바탕 칸에 작성자(멘토 칩)와 본문. 본인 댓글(mine)만 오른쪽 위에 수정·삭제가 보이고,
 // 수정 중에는 입력칸으로 바뀐다. 회원에게는 답글(canReply), 남의 댓글에는 신고(canReport)가 붙는다. 신고한 댓글은 "신고됨".
+// 답글에 단 답글이면 본문 앞에 "@닉네임"(replyTo)을 붙인다. 답글끼리는 한 묶음에 나란히 보여 누구에게 한 말인지 알 수 없어서다.
 // 답글이 남아 자리만 남은 삭제된 원댓글(deleted)은 "삭제된 댓글입니다" 한 줄만 보인다.
 interface Props {
   comment: PostComment
@@ -110,6 +111,10 @@ defineEmits<{
       </div>
     </form>
     <!-- 줄바꿈을 그대로 보인다. 본문은 글자로만 그리므로(v-html 아님) 스크립트가 실행되지 않는다. -->
-    <p v-else class="text-sm wrap-anywhere whitespace-pre-wrap text-ink">{{ comment.body }}</p>
+    <p v-else class="text-sm wrap-anywhere whitespace-pre-wrap text-ink">
+      <span v-if="comment.replyTo" class="mr-1 font-semibold text-primary-600"
+        >@{{ comment.replyTo }}</span
+      >{{ comment.body }}
+    </p>
   </div>
 </template>
