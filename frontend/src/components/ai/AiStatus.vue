@@ -54,7 +54,7 @@ onBeforeUnmount(() => clearTimeout(slowTimer))
 const { showToast } = useToast()
 function cancel() {
   emit('cancel')
-  showToast({ title: '기다리기를 멈췄어요', icon: 'bell' })
+  showToast({ title: '기다리기를 멈췄어요' })
 }
 
 type Tone = 'info' | 'success' | 'warning' | 'danger'

@@ -5,7 +5,7 @@ import { createScrap, getLivePosting, getPosting } from '@/api/postings'
 import { createLiveScrap, deleteLiveScrap, deleteScrap } from '@/api/scraps'
 import { useToast } from '@/features/notification/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { scrapSignal } from '../scrapSignal'
+import { scrapSignal, scrapToast } from '../scrapSignal'
 import type { ScrapTarget } from '../types/view'
 
 /** 등록 공고(/scraps)와 실시간 공공기관 공고(/live-scraps)는 저장·취소 주소가 다르다. */
@@ -39,6 +39,11 @@ export function useScrapToggle(
   watch([() => posting().id, () => posting().scrapId], () => {
     localScrapId.value = undefined
   })
+  // 토스트는 화면을 옮겨도 남는다. 다른 화면에서 누른 "실행 취소"도 이 하트에 반영한다.
+  watch(scrapSignal, (signal) => {
+    if (signal && signal.kind === posting().kind && signal.id === posting().id)
+      localScrapId.value = signal.scrapId
+  })
 
   const canUndo = () => options.canUndo?.() ?? true
 
@@ -61,6 +66,7 @@ export function useScrapToggle(
         ? undefined
         : () => void run(target, false, () => cancel(target, id, true))
     scrapSignal.value = { ...target, scrapId: id, isSaved: true, scheduleAdded, undo }
+    showToast(scrapToast(scrapSignal.value))
   }
 
   async function cancel(target: ScrapTarget, id: number, isUndo = false): Promise<void> {
@@ -74,6 +80,7 @@ export function useScrapToggle(
     const undo =
       isUndo || !canUndo() ? undefined : () => void run(target, true, () => save(target, true))
     scrapSignal.value = { ...target, scrapId: null, isSaved: false, scheduleAdded: false, undo }
+    showToast(scrapToast(scrapSignal.value))
   }
 
   async function toggle() {
@@ -97,7 +104,6 @@ export function useScrapToggle(
       showToast({
         title: saving ? '관심 공고로 저장하지 못했어요' : '관심 공고를 취소하지 못했어요',
         description: toApiError(e).message,
-        icon: 'ai-fail',
         placement: 'content',
       })
     } finally {
