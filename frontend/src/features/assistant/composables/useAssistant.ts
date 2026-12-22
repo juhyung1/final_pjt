@@ -63,6 +63,12 @@ const useAssistantStore = defineStore('assistant', () => {
     void syncAvailability()
   }
 
+  /** 지금 대화 그대로 패널만 연다. 먼저 고른 다른 답을 아직 여는 중이면 그 선택은 버린다(늦게 와서 대화를 바꾸지 않게). */
+  function openCurrent() {
+    selection.invalidate()
+    open()
+  }
+
   /** 대화를 비우고 첫 안내만 남긴다. 비운 대화의 답은 보여 준 적이 없으므로 미뤄 둔 "봤다"도 보내지 않는다(벨에 안 읽음으로 남는다). */
   function greeting() {
     shownJobs = new Set()
@@ -142,10 +148,10 @@ const useAssistantStore = defineStore('assistant', () => {
       title: notice.title,
       icon: notice.icon,
       placement: 'top-right',
-      // 팝업이 떠 있는 동안 벨에서 다른 답을 열었어도 이 답을 보여 준다(지금 대화에 있으면 패널만 연다).
+      // 팝업이 떠 있는 동안 벨에서 다른 답을 열었어도 이 작업의 답·실패를 보여 준다. 접수 전 실패(id 없음)는 대화에만 있다.
       action: {
         label: notice.actionLabel,
-        onClick: () => (status === 'succeeded' && id !== null ? void openJob(id) : open()),
+        onClick: () => (id === null || id === ai.jobId.value ? openCurrent() : void openJob(id)),
       },
     })
   })
@@ -188,7 +194,7 @@ const useAssistantStore = defineStore('assistant', () => {
       shownJobs.has(id) ||
       (isCurrentJob && announcesOwnReply(ai.status.value, ai.finishedAt.value !== null))
     ) {
-      open()
+      openCurrent()
       return
     }
     const token = selection.start()

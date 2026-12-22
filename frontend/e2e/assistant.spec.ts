@@ -117,26 +117,33 @@ test('왼쪽 위 모서리를 끌거나 방향키로 크기를 바꾸고, 다시
 
 // ---- 알림과 엇갈리는 때(화면 크기와 무관해 데스크톱에서만 본다). 개발 서버의 모듈을 그대로 불러 mock 을 조작한다. ----
 
+/** 예전에 물어본 질문(다른 대화의 작업)을 하나 만든다. */
+const askEarlier = (page: Page) =>
+  page.evaluate(async () => {
+    const { default: http } = await import('/src/api/http.ts' as string)
+    const body = { feature: 'ASSISTANT', question: '예전에 물어본 질문' }
+    return (await http.post('/ai-jobs', body)).data.id as number
+  })
+
+/** 벨에서 그 답의 알림을 누른 것과 같은 이동 */
+const openFromBell = (page: Page, jobId: number) =>
+  page.evaluate(async (id) => {
+    const { default: router } = await import('/src/router/index.ts' as string)
+    await router.push({ path: '/admin/settings', query: { assistantJobId: String(id) } })
+  }, jobId)
+
 test('보지 못한 답을 두고 다른 답을 열면 그 알림은 안 읽음으로 남는다', async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile)
   await openAssistant(page)
-  const olderId = await page.evaluate(async () => {
-    const { default: http } = await import('/src/api/http.ts' as string)
-    const body = { feature: 'ASSISTANT', question: '예전에 물어본 질문' }
-    return (await http.post('/ai-jobs', body)).data.id as number
-  })
+  const olderId = await askEarlier(page)
   await ask(page, '아직 보지 못한 질문')
   await closeButton(page).click()
   await expect(page.getByRole('button', { name: '답변 보기' })).toBeVisible({ timeout: 15_000 })
 
-  // 벨에서 예전 답의 알림을 누른 것과 같은 이동
-  await page.evaluate(async (id) => {
-    const { default: router } = await import('/src/router/index.ts' as string)
-    await router.push({ path: '/admin/settings', query: { assistantJobId: String(id) } })
-  }, olderId)
+  await openFromBell(page, olderId)
   await expect(log(page).getByText('예전에 물어본 질문', { exact: true })).toBeVisible()
   await closeButton(page).click()
   await launcher(page).click()
@@ -152,6 +159,66 @@ test('보지 못한 답을 두고 다른 답을 열면 그 알림은 안 읽음�
     return rows.filter((row) => row.message.startsWith('AI 도우미') && row.targetId !== id)
   }, olderId)
   expect(unseen.map((row) => row.readAt)).toEqual([null])
+})
+
+test('예전 답을 여는 중에 팝업에서 지금 답을 고르면 나중에 고른 답이 남는다', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile)
+  await openAssistant(page)
+  const olderId = await askEarlier(page)
+  await ask(page, '나중에 고른 질문')
+  await closeButton(page).click()
+  const view = page.getByRole('button', { name: '답변 보기' })
+  await expect(view).toBeVisible({ timeout: 15_000 })
+
+  // 예전 답을 열기 전에 하는 켜짐 확인이 늦게 온다
+  await page.evaluate(async () => {
+    const { default: http } = await import('/src/api/http.ts' as string)
+    const adapter = http.defaults.adapter
+    http.defaults.adapter = async (config: { url: string }) => {
+      if (config.url === '/assistant/config') await new Promise((done) => setTimeout(done, 1500))
+      return adapter(config)
+    }
+  })
+  await openFromBell(page, olderId)
+  await view.click()
+  await expect(log(page).getByText('나중에 고른 질문', { exact: true })).toBeVisible()
+  await page.waitForTimeout(2500)
+  await expect(log(page).getByText('나중에 고른 질문', { exact: true })).toBeVisible()
+  await expect(log(page).getByText('예전에 물어본 질문', { exact: true })).toHaveCount(0)
+})
+
+test('다른 답을 연 뒤에도 실패 팝업의 "확인하기"는 실패한 작업을 연다', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile)
+  await openAssistant(page)
+  const olderId = await askEarlier(page)
+  // 지금부터 만드는 작업은 서버가 실패로 끝낸다
+  await page.evaluate(async (older) => {
+    const { default: http } = await import('/src/api/http.ts' as string)
+    const adapter = http.defaults.adapter
+    http.defaults.adapter = async (config: { url: string }) => {
+      const response = await adapter(config)
+      const id = Number(/^\/ai-jobs\/(\d+)$/.exec(config.url)?.[1] ?? older)
+      if (id === older || response.data.status !== 'SUCCEEDED') return response
+      const error = { code: 'AI_JOB_FAILED', message: '서버가 실패로 끝낸 작업이에요.' }
+      return { ...response, data: { ...response.data, status: 'FAILED', result: undefined, error } }
+    }
+  }, olderId)
+  await ask(page, '실패할 질문')
+  await closeButton(page).click()
+  const check = page.getByRole('button', { name: '확인하기' })
+  await expect(check).toBeVisible({ timeout: 15_000 })
+
+  await openFromBell(page, olderId)
+  await expect(log(page).getByText('예전에 물어본 질문', { exact: true })).toBeVisible()
+  await check.click()
+  await expect(panel(page).getByText('AI가 이번에는 결과를 만들지 못했어요.')).toBeVisible()
+  await expect(panel(page).getByRole('button', { name: '다시 시도' })).toBeVisible()
 })
 
 test('60초가 지나기 직전에 끝나 챗봇이 결과를 못 받은 답변은 알림 토스트가 대신 알린다', async ({
