@@ -97,10 +97,11 @@ test('마무리: 들어온 직후엔 흩어져 있고, 시간이 지나면 글�
 
 // ── 구성: 순서·스크롤 의존 없음 ──
 
-test('페이지 순서: 첫 화면 → 1·2·3 카드 → 서비스 흐름 → 도구 → 마무리', () => {
+test('페이지 순서: 첫 장면(큰 글씨) → 핵심 문구 → 1·2·3 카드 → 서비스 흐름 → 도구 → 마무리', () => {
   const src = read('../src/views/landing/WelcomeView.vue')
   const order = [
-    '<WelcomeHero :key="heroKey" />',
+    '<WelcomeHook :key="`hook-${introKey}`" />',
+    '<WelcomeHero :key="`hero-${introKey}`" />',
     '<WelcomePreview />',
     '<WelcomeFlow />',
     '<WelcomeTools />',
@@ -116,6 +117,7 @@ test('페이지 순서: 첫 화면 → 1·2·3 카드 → 서비스 흐름 → �
 
 test('스크롤 고정·스크롤 값 읽기 코드가 남아 있지 않다(sticky 구간·vh 높이 구간 없음)', () => {
   const files = [
+    '../src/features/welcome/components/WelcomeHook.vue',
     '../src/features/welcome/components/WelcomeHero.vue',
     '../src/features/welcome/components/WelcomeFlow.vue',
     '../src/features/welcome/components/WelcomeTools.vue',
@@ -154,9 +156,26 @@ test('입자 분해 글자: 동작 줄이기에서는 dissolve 를 읽지 않고
   assert.match(src, /reduced \? 0 :/)
 })
 
-test('첫 화면: 질문·핵심 문구·부제(NCS·생성형 AI)·버튼이 한 화면에 있고 "가장 잘 맞는"을 단정하지 않는다', () => {
+test('첫 장면: 큰 글씨 두 문장과 서비스 한 줄 소개(NCS·생성형 AI)가 있고, 5초 안에 멈추며 동작 줄이기에서는 움직이지 않는다', () => {
+  const hook = read('../src/features/welcome/components/WelcomeHook.vue')
+  assert.match(hook, /경험을 쌓았는데,<\/span>/)
+  assert.match(hook, /방향은 아직인가요\?<\/span>/)
+  assert.match(hook, /이제, <em>내 경험<\/em>에서/)
+  assert.match(hook, /<em>가능성<\/em>을 발견해보세요\./)
+  assert.match(hook, /공공데이터\(NCS\)와 생성형 AI/)
+  const starts = [...hook.matchAll(/--in: ([\d.]+)s/g)].map((m) => Number(m[1]))
+  assert.ok(starts.length >= 6)
+  assert.ok(Math.max(...starts) + 0.9 < 5)
+  // 숨김(opacity: 0)과 움직임은 모두 no-preference 안에만 있다
+  const style = hook.slice(hook.indexOf('<style'))
+  const outside = style.slice(0, style.indexOf('@media (prefers-reduced-motion: no-preference)'))
+  assert.ok(!/opacity|animation/.test(outside))
+})
+
+test('다음 화면: 핵심 문구·부제(NCS·생성형 AI)·버튼이 한 화면에 있고 "가장 잘 맞는"을 단정하지 않는다', () => {
   const hero = read('../src/features/welcome/components/WelcomeHero.vue')
-  assert.match(hero, /경험을 쌓았는데, 방향은 아직인가요\?/)
+  // 물음은 첫 장면에서 크게 하므로 여기서 되풀이하지 않는다
+  assert.ok(!hero.includes('경험을 쌓았는데'))
   assert.match(hero, /나의 직무 방향이 됩니다/)
   assert.match(hero, /공공데이터\(NCS\)와 생성형 AI/)
   assert.ok(!hero.includes('가장 잘 맞는'))

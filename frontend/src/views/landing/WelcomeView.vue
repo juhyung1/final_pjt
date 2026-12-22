@@ -4,20 +4,21 @@ import WelcomeClosing from '@/features/welcome/components/WelcomeClosing.vue'
 import WelcomeFlow from '@/features/welcome/components/WelcomeFlow.vue'
 import WelcomeHeader from '@/features/welcome/components/WelcomeHeader.vue'
 import WelcomeHero from '@/features/welcome/components/WelcomeHero.vue'
+import WelcomeHook from '@/features/welcome/components/WelcomeHook.vue'
 import WelcomePreview from '@/features/welcome/components/WelcomePreview.vue'
 import WelcomeTools from '@/features/welcome/components/WelcomeTools.vue'
-import { prefersReducedMotion } from '@/features/welcome/composables/useScrollEngine'
 
 // 새 랜딩(비회원 첫 화면). 기존 LandingView 와 코드를 공유하지 않는다. 공통 상단바·하단 없이 자기 헤더를 쓴다(meta.layout = 'landing').
-// 순서: 첫 화면(시간 기반으로 자동 재생, 핵심 문구·부제·버튼) → 1·2·3 서비스 미리보기 카드 → 서비스 흐름(선언문 + 7단계) → 도구 → FITROUTE 입자 마무리 + CTA.
+// 순서: 첫 장면(큰 글씨 두 문장, 자동 재생) → 핵심 문구와 가지 그림·버튼 → 1·2·3 서비스 미리보기 카드 → 서비스 흐름(선언문 + 7단계) → 도구 → FITROUTE 입자 마무리 + CTA.
 // 스크롤로 고정(sticky)하거나 스크롤 값으로 모양을 정하는 구간은 없다. 부드러운 스크롤(휠 가로채기)도 쓰지 않는다.
 
 // 왼쪽 위 로고를 누르면 맨 위로 올라가 첫 애니메이션을 처음부터 다시 보여 준다.
-// 첫 화면(WelcomeHero)의 key 를 바꿔 다시 만들면 CSS 진입 모션과 캔버스 장면이 처음 상태로 돌아간다.
-const heroKey = ref(0)
+// 첫 장면(WelcomeHook)과 다음 화면(WelcomeHero)의 key 를 바꿔 다시 만들면 진입 모션과 캔버스 장면이 처음 상태로 돌아간다.
+// 천천히 올라가면 지나는 화면이 먼저 재생돼 버리므로 바로 맨 위로 옮긴다.
+const introKey = ref(0)
 function restartIntro() {
-  window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
-  heroKey.value += 1
+  window.scrollTo({ top: 0, behavior: 'instant' })
+  introKey.value += 1
 }
 </script>
 
@@ -27,7 +28,8 @@ function restartIntro() {
     <!-- 고정 헤더 높이(h-16 / md:h-20)만큼 위를 비운다 -->
     <!-- 로그인 후 화면과 같은 본문 너비·좌우 여백(.container). 바탕색은 root 가 깔아 화면 끝까지 이어진다. -->
     <main id="main" class="container pt-16 md:pt-20">
-      <WelcomeHero :key="heroKey" />
+      <WelcomeHook :key="`hook-${introKey}`" />
+      <WelcomeHero :key="`hero-${introKey}`" />
       <WelcomePreview />
       <WelcomeFlow />
       <WelcomeTools />

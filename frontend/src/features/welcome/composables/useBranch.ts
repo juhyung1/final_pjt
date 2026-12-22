@@ -17,7 +17,7 @@ import {
 import { MAIN_NODE_TIME, createScene, drawScene, type Scene } from '../hero/branchDraw'
 import { prefersReducedMotion, subscribeFrame } from './useScrollEngine'
 
-// 히어로 캔버스(Canvas 2D). 페이지가 열리고 0.5초 뒤, 떠다니던 점과 경험 태그가 자석에 이끌리듯 모여 로고의 가지 모양 선과 노드로 재조립된다.
+// 히어로 캔버스(Canvas 2D). 화면에 올라오고(started) 0.5초 뒤, 떠다니던 점과 경험 태그가 자석에 이끌리듯 모여 로고의 가지 모양 선과 노드로 재조립된다.
 // 완성되면 메인 노드에 파란 파동이 퍼지고, 마우스를 움직이면 노드가 커서 쪽으로 탄성 있게 기운다. CTA 에 올리면 선 전체를 빛이 한 번 스친다(shine).
 // 재조립이 끝나면 시간이 흘러 깃 그래프처럼 커밋 점이 가지를 따라 흐르고, 가지가 차례로 합쳐져 master 가 되며 끝 노드에서 직무가 선택된다(진행도 p, 스크롤과 무관하게 자동 재생).
 // 상태 계산은 hero/branch.ts(순수 함수), 그리기는 hero/branchDraw.ts. 여기서는 프레임 루프·포인터·크기·화면 밖 정지만 다룬다.
@@ -25,9 +25,11 @@ import { prefersReducedMotion, subscribeFrame } from './useScrollEngine'
 
 interface BranchRefs {
   canvas: Ref<HTMLCanvasElement | null>
+  /** true 가 되면 시간이 흐르기 시작한다. 그 전에는 아무것도 그리지 않는다. */
+  started: Ref<boolean>
 }
 
-export function useBranch({ canvas }: BranchRefs) {
+export function useBranch({ canvas, started }: BranchRefs) {
   const reduced = prefersReducedMotion()
   let ctx: CanvasRenderingContext2D | null = null
   let scene: Scene | null = null
@@ -170,7 +172,7 @@ export function useBranch({ canvas }: BranchRefs) {
     io = new IntersectionObserver(([entry]) => (visible = entry!.isIntersecting))
     if (canvas.value) io.observe(canvas.value)
     stop = subscribeFrame(({ dt }) => {
-      if (visible) frame(dt)
+      if (visible && started.value) frame(dt)
     })
   })
   onBeforeUnmount(() => {
