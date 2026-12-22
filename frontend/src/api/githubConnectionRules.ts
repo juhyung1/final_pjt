@@ -38,7 +38,8 @@ const RESULT_BANNERS: Record<string, GithubBanner> = {
 const REASON_MESSAGES: Record<string, string> = {
   STATE_MISMATCH: '연결 요청이 만료됐거나 올바르지 않아요. 처음부터 다시 시도해 주세요.',
   EXCHANGE_FAILED: 'GitHub와 연결하지 못했어요. 잠시 뒤에 다시 시도해 주세요.',
-  ACCOUNT_IN_USE: '이 GitHub 계정은 다른 회원이 쓰고 있어요.',
+  ACCOUNT_IN_USE:
+    '이 GitHub 계정은 다른 회원에 연결되어 있어요. 전에 가입한 계정이 있다면 그 계정에서 연결을 해제한 뒤 다시 시도해 주세요.',
   ALREADY_CONNECTED:
     '이미 GitHub 계정이 연결돼 있어요. 다른 계정으로 바꾸려면 먼저 연결을 해제해 주세요.',
 }

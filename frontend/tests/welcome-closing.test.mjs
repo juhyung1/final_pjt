@@ -97,10 +97,11 @@ test('마무리: 들어온 직후엔 흩어져 있고, 시간이 지나면 글�
 
 // ── 구성: 순서·스크롤 의존 없음 ──
 
-test('페이지 순서: 첫 화면 → 1·2·3 카드 → 서비스 흐름 → 도구 → 마무리', () => {
+test('페이지 순서: 첫 장면(큰 글씨) → 핵심 문구 → 1·2·3 카드 → 서비스 흐름 → 도구 → 마무리', () => {
   const src = read('../src/views/landing/WelcomeView.vue')
   const order = [
-    '<WelcomeHero :key="heroKey" />',
+    '<WelcomeHook :key="`hook-${introKey}`" />',
+    '<WelcomeHero :key="`hero-${introKey}`" />',
     '<WelcomePreview />',
     '<WelcomeFlow />',
     '<WelcomeTools />',
@@ -116,6 +117,7 @@ test('페이지 순서: 첫 화면 → 1·2·3 카드 → 서비스 흐름 → �
 
 test('스크롤 고정·스크롤 값 읽기 코드가 남아 있지 않다(sticky 구간·vh 높이 구간 없음)', () => {
   const files = [
+    '../src/features/welcome/components/WelcomeHook.vue',
     '../src/features/welcome/components/WelcomeHero.vue',
     '../src/features/welcome/components/WelcomeFlow.vue',
     '../src/features/welcome/components/WelcomeTools.vue',
@@ -154,9 +156,26 @@ test('입자 분해 글자: 동작 줄이기에서는 dissolve 를 읽지 않고
   assert.match(src, /reduced \? 0 :/)
 })
 
-test('첫 화면: 질문·핵심 문구·부제(NCS·생성형 AI)·버튼이 한 화면에 있고 "가장 잘 맞는"을 단정하지 않는다', () => {
+test('첫 장면: 큰 글씨 두 문장과 서비스 한 줄 소개(NCS·생성형 AI)가 있고, 5초 안에 멈추며 동작 줄이기에서는 움직이지 않는다', () => {
+  const hook = read('../src/features/welcome/components/WelcomeHook.vue')
+  assert.match(hook, /경험을 쌓았는데,<\/span>/)
+  assert.match(hook, /방향은 아직인가요\?<\/span>/)
+  assert.match(hook, /이제, <em>내 경험<\/em>에서/)
+  assert.match(hook, /<em>가능성<\/em>을 발견해보세요\./)
+  assert.match(hook, /공공데이터\(NCS\)와 생성형 AI/)
+  const starts = [...hook.matchAll(/--in: ([\d.]+)s/g)].map((m) => Number(m[1]))
+  assert.ok(starts.length >= 6)
+  assert.ok(Math.max(...starts) + 0.9 < 5)
+  // 숨김(opacity: 0)과 움직임은 모두 no-preference 안에만 있다
+  const style = hook.slice(hook.indexOf('<style'))
+  const outside = style.slice(0, style.indexOf('@media (prefers-reduced-motion: no-preference)'))
+  assert.ok(!/opacity|animation/.test(outside))
+})
+
+test('다음 화면: 핵심 문구·부제(NCS·생성형 AI)·버튼이 한 화면에 있고 "가장 잘 맞는"을 단정하지 않는다', () => {
   const hero = read('../src/features/welcome/components/WelcomeHero.vue')
-  assert.match(hero, /경험을 쌓았는데, 방향은 아직인가요\?/)
+  // 물음은 첫 장면에서 크게 하므로 여기서 되풀이하지 않는다
+  assert.ok(!hero.includes('경험을 쌓았는데'))
   assert.match(hero, /나의 직무 방향이 됩니다/)
   assert.match(hero, /공공데이터\(NCS\)와 생성형 AI/)
   assert.ok(!hero.includes('가장 잘 맞는'))
@@ -187,4 +206,12 @@ test('관찰 경계는 % 가 아니라 높이 기반 px 이고 기준선(0.86)�
   const src = read('../src/features/welcome/closing/useRevealStage.ts')
   assert.ok(!/rootMargin:\s*'[^']*%/.test(src))
   assert.match(src, /addEventListener\('resize'/)
+  // 첫 장면·핵심 문구·흐름·도구·마무리가 쓰는 useInView 도 같다. 넓고 낮은 창에서 글자가 영영 안 나타나지 않게 한다
+  assert.equal(revealRootMargin(500, 0.7), '0px 0px -150px 0px')
+  const inView = read('../src/features/welcome/composables/useInView.ts')
+  assert.match(inView, /rootMargin: revealRootMargin\(window\.innerHeight, line\)/)
+  assert.match(inView, /addEventListener\('resize'/)
+  for (const f of ['components/WelcomeHook', 'components/WelcomeHero', 'closing/ParticleFinale']) {
+    assert.ok(!/useInView\([^)]*%/.test(read(`../src/features/welcome/${f}.vue`)), f)
+  }
 })
