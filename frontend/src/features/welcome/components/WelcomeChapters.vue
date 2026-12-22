@@ -91,7 +91,7 @@ function onKeydown(event: KeyboardEvent) {
             :tabindex="i === current ? 0 : -1"
             @click="select(i)"
           >
-            <span class="flex items-center gap-3 font-heading text-[1.125rem] leading-7">
+            <span class="flex items-center gap-3 font-heading text-[1.25rem] leading-7">
               <BaseIcon
                 :name="chapter.icon"
                 class="size-5.5"
@@ -105,9 +105,9 @@ function onKeydown(event: KeyboardEvent) {
               :class="i === current ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
             >
               <span class="overflow-hidden">
-                <span class="block pt-3 text-md font-bold">{{ chapter.line }}</span>
+                <span class="block pt-3 text-[1.0625rem] font-bold">{{ chapter.line }}</span>
                 <span
-                  class="block min-h-[3.4em] pt-1 text-sm leading-relaxed text-[var(--w-mute)] [@media(max-height:600px)]:hidden"
+                  class="block min-h-[3.4em] pt-1 text-md leading-relaxed text-[var(--w-mute)] [@media(max-height:600px)]:hidden"
                 >
                   {{ chapter.note }}
                 </span>

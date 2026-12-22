@@ -93,6 +93,10 @@ test('입자 글자: 캔버스 전체에서 모여들고, 네모난 경계가 �
   const finale = read('../src/features/welcome/closing/ParticleFinale.vue')
   assert.match(finale, /pointer-events-none absolute inset-x-0 bottom-0/)
   assert.match(finale, /mask-image:linear-gradient\(transparent/)
+  // 글자를 키울 때는 점 크기가 아니라 개수를 늘린다
+  const word = read('../src/features/welcome/composables/useParticleWord.ts')
+  assert.match(word, /const DOT_PER_GAP = 1\.9 \/ 4/)
+  assert.match(word, /isNarrow \? 4200 : 18000/)
 })
 
 test('랜딩 새로고침·뒤로 가기: 저장된 위치로 건너뛰지 않고 맨 위에서 스크롤해 내려간다', () => {

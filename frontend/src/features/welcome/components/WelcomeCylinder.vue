@@ -18,10 +18,10 @@ const radius = computed(() => cylinderRadius(cardWidth.value, COUNT, 36))
 const { angle, picked, isMoving, onCardClick, handlers } = useCylinder(stage, radius, COUNT)
 const faces = computed(() => TOOLS.map((_, i) => facing(angle.value, i, COUNT)))
 
-// 큰 모니터에서도 300px 에서 멈춘다. 높이도 함께 본다(낮은 화면에서 카드가 화면을 넘지 않게).
+// 큰 모니터에서도 340px 에서 멈춘다. 높이도 함께 본다(낮은 화면에서 카드가 화면을 넘지 않게).
 function layout() {
-  const byWidth = window.innerWidth < 640 ? 210 : 300
-  cardWidth.value = Math.round(Math.max(190, Math.min(byWidth, window.innerHeight * 0.36)))
+  const byWidth = window.innerWidth < 640 ? 210 : 340
+  cardWidth.value = Math.round(Math.max(190, Math.min(byWidth, window.innerHeight * 0.4)))
 }
 onMounted(() => {
   layout()
@@ -37,10 +37,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', layout))
     aria-labelledby="tools-title"
   >
     <div class="container">
-      <h2
-        id="tools-title"
-        class="m-0 font-heading text-[clamp(1.25rem,5.8vw,2.5rem)] leading-tight"
-      >
+      <h2 id="tools-title" class="m-0 font-heading text-[clamp(1.25rem,5.8vw,3rem)] leading-tight">
         <span class="block">공고부터 일정까지,</span>
         <span class="block"
           >지원 준비도 <span class="text-[var(--w-accent)]">Fitroute</span>에서.</span

@@ -48,7 +48,11 @@ onBeforeUnmount(() => stop?.())
       aria-hidden="true"
     ></canvas>
     <div class="container">
-      <div ref="slot" class="h-[40svh] min-h-[200px] md:h-[52svh]"></div>
+      <!-- 글자는 본문(1200px)보다 넓게, 로고 안쪽에서 1600px 까지 커진다 -->
+      <div
+        ref="slot"
+        class="relative left-1/2 h-[40svh] min-h-[200px] w-full -translate-x-1/2 md:h-[52svh] min-[1200px]:w-[min(100rem,83.333vw-5rem)]"
+      ></div>
     </div>
 
     <div class="relative flex justify-center pt-4 pb-10 md:pb-14">

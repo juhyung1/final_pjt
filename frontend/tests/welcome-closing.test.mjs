@@ -196,9 +196,9 @@ test('랜딩 본문은 로고 안쪽에서 시작해 1200px 에서 멈추고, �
   assert.match(view, /padding-inline: max\(8\.3334vw \+ 2\.5rem, \(100% - 75rem\) \/ 2\);/)
   // 상단바는 넓은 화면에서도 좌우 여백 비율을 지킨다
   assert.match(view, /padding-inline: 8\.3334vw;/)
-  assert.equal(read(HOOK).match(/clamp\(1\.65rem,7vw,3\.5rem\)/g).length, 2)
+  assert.equal(read(HOOK).match(/clamp\(1\.65rem,7vw,4rem\)/g).length, 2)
   const cylinder = read(`${COMPONENTS}/WelcomeCylinder.vue`)
-  assert.match(cylinder, /clamp\(1\.25rem,5\.8vw,2\.5rem\)/)
+  assert.match(cylinder, /clamp\(1\.25rem,5\.8vw,3rem\)/)
   for (const src of [view, read(HOOK), cylinder]) assert.ok(!src.includes('--w-u'))
   // 로그인 뒤 상단바(AppHeader)와 같은 높이·로고
   const appHeader = read('../src/components/layout/AppHeader.vue')

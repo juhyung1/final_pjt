@@ -60,7 +60,7 @@ function sampleText(
   const m100 = ctx.measureText(text)
   const base = m100.width
   const glyphH = (m100.actualBoundingBoxAscent + m100.actualBoundingBoxDescent) / 100 || 1
-  const size = Math.min((off.width * 0.9) / (base / 100), (off.height * 0.8) / glyphH)
+  const size = Math.min(off.width / (base / 100), (off.height * 0.8) / glyphH)
   ctx.font = `${weight} ${size}px "Jalnan Gothic", "Noto Sans KR", sans-serif`
   ctx.textAlign = 'center'
   ctx.fillStyle = '#fff'
@@ -72,9 +72,9 @@ function sampleText(
   )
   const pixels = ctx.getImageData(0, 0, off.width, off.height).data
 
-  // 입자가 너무 많으면 간격을 넓혀 maxParticles 안에 들어오게 한다.
+  // 글자가 커져도 점 크기와 간격(4px)은 그대로 두고 점 개수를 늘린다. 입자가 너무 많으면 간격을 넓혀 maxParticles 안에 들어오게 한다.
   // 글자가 작을수록(좁은 화면의 가로 긴 단어) 입자를 촘촘하게 뽑아 획이 끊기지 않게 한다.
-  let step = Math.max(2, Math.round(Math.min(3, size / dpr / 40) * dpr))
+  let step = Math.max(2, Math.round(Math.min(4, size / dpr / 40) * dpr))
   let points: number[] = []
   for (let guard = 0; guard < 12; guard += 1) {
     points = []
@@ -166,7 +166,7 @@ export function useParticleWord(
       dpr,
       options.text,
       weight,
-      options.maxParticles ?? (isNarrow ? 4200 : 9000),
+      options.maxParticles ?? (isNarrow ? 4200 : 18000),
     )
     if (reduced) draw(0)
   }
