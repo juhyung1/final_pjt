@@ -41,7 +41,7 @@ const NOTICES = {
       title="내 일정 · 지원 현황"
       description="마감과 면접 일정, 공고별 지원 상태를 한곳에서 봐요."
     >
-      <BaseButton @click="page.openForm(null)">일정 추가</BaseButton>
+      <BaseButton variant="create" @click="page.openForm(null)">일정 추가</BaseButton>
     </BasePageHeader>
 
     <BaseViewToggle data-tour="schedule-view" :is-calendar="isCalendar" @change="selectView" />

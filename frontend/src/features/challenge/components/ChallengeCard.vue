@@ -24,7 +24,7 @@ defineProps<Props>()
     <div class="flex flex-col gap-2.5 px-5 py-4">
       <div class="flex flex-wrap items-center gap-1.5">
         <BaseChip tone="neutral" shape="pill">{{ item.jobRoleName || '전체' }}</BaseChip>
-        <BaseChip v-if="item.joined" tone="success" shape="pill">참여 중</BaseChip>
+        <BaseChip v-if="item.joined" tone="primary" shape="pill">참여 중</BaseChip>
         <BaseChip
           v-if="item.joined && goalReached(item.achieved, item.targetCount)"
           tone="notice"

@@ -12,8 +12,8 @@ export type HoldReason =
   'NO_EVIDENCE' | 'DICTIONARY_EMPTY' | 'EXPERIENCE_COUNT_LT_2' | 'PREFERENCE_DAYS_LT_2'
 
 /** 배지·점 색을 고르는 이름. 화면(컴포넌트)이 토큰 색으로 바꾼다. */
-export type QuadrantTone = 'primary' | 'warning' | 'success' | 'neutral'
-export type StatusTone = 'success' | 'warning' | 'danger'
+export type QuadrantTone = 'primary' | 'warning' | 'neutral'
+export type StatusTone = 'primary' | 'warning' | 'danger'
 
 export interface QuadrantInfo {
   label: string

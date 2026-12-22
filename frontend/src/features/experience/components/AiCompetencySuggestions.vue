@@ -58,7 +58,7 @@ const CHIP =
           <span class="font-semibold text-primary-800">{{ item.competency.name }}</span>
           <button
             type="button"
-            class="font-bold text-mint-600"
+            class="font-bold text-primary-600"
             :disabled="isStale || isDeciding"
             :aria-label="`${item.competency.name} 확정`"
             @click="$emit('decide', item, 'confirmed')"
@@ -93,7 +93,8 @@ const CHIP =
       고른 태그는 저장하면 경험에 붙어요. 저장 전에는 언제든 뺄 수 있어요.
     </p>
     <p v-else class="font-component text-xs text-text-muted">
-      확정한 역량은 이 경험에 연결돼 직무 분석에 쓰여요. 확정한 태그는 되돌릴 수 없어요. 지우려면 위 목록에서 빼고 저장해 주세요.
+      확정한 역량은 이 경험에 연결돼 직무 분석에 쓰여요. 확정한 태그는 되돌릴 수 없어요. 지우려면 위
+      목록에서 빼고 저장해 주세요.
     </p>
   </section>
 </template>

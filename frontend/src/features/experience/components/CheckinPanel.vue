@@ -29,7 +29,7 @@ defineEmits<{
       <div class="flex items-center gap-2">
         <h2 class="font-heading text-title-sm text-ink">체크아웃</h2>
         <BaseChip>{{ checkins.length }}건</BaseChip>
-        <BaseTextButton class="ml-auto" @click="$emit('add')">+ 체크아웃 추가</BaseTextButton>
+        <BaseTextButton class="ml-auto" @click="$emit('add')">체크아웃 추가</BaseTextButton>
       </div>
     </template>
     <p v-if="saved" class="text-sm text-ink-soft" role="status">
