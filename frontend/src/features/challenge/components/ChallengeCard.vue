@@ -8,7 +8,7 @@ import type { ChallengeSummary } from '@/types/challenge'
 import { cn } from '@/utils/cn'
 
 // S-26 챌린지 카드: 이미지 띠, 직무 칩(없으면 "전체")·참여 중·기간 칩, 제목, "12/01 - 12/21 · 목표 7회".
-// 카드 어디를 눌러도 상세(S-27)로 간다(제목 링크의 after 가상 요소를 카드 전체로 넓힌다). 지난 챌린지는 제목이 흐리다.
+// 카드 어디를 눌러도 상세(S-27)로 간다(제목 링크의 after 가상 요소를 카드 전체로 넓힌다). 마감된 챌린지는 제목이 흐리다.
 interface Props {
   item: ChallengeSummary
 }

@@ -99,15 +99,15 @@ test('챌린지 기간 필터는 주소에 남고 뒤로 가기에도 유지된�
   await loginAs(page, '/experiments/challenges')
   const periods = filter(page, '기간별 보기')
   const cards = page.locator('article')
-  await expect(cards).toHaveCount(4)
+  await expect(cards).toHaveCount(12)
 
   await periods.getByRole('button', { name: /^예정/ }).click()
   await expect(page).toHaveURL(/\?period=upcoming$/)
   await expect(cards).toHaveCount(1)
   await expect(cards.first()).toContainText('예정')
 
-  await periods.getByRole('button', { name: /^지난/ }).click()
-  await expect(cards).toHaveCount(2)
+  await periods.getByRole('button', { name: /^마감/ }).click()
+  await expect(cards).toHaveCount(11)
   await page.goBack()
   await expect(page).toHaveURL(/\?period=upcoming$/)
   await expect(periods.getByRole('button', { name: /^예정/ })).toHaveAttribute(
@@ -118,5 +118,47 @@ test('챌린지 기간 필터는 주소에 남고 뒤로 가기에도 유지된�
 
   await periods.getByRole('button', { name: /^전체/ }).click()
   await expect(page).toHaveURL(/\/experiments\/challenges$/)
-  await expect(cards).toHaveCount(4)
+  await expect(cards).toHaveCount(12)
+})
+
+test('챌린지는 12개씩 나눠 보이고 ‹ › 와 번호로 옮긴다', async ({ page }) => {
+  await loginAs(page, '/experiments/challenges')
+  const cards = page.locator('article')
+  const pager = page.getByRole('navigation', { name: '페이지 이동' })
+  const prev = pager.getByRole('button', { name: '이전 페이지' })
+  const next = pager.getByRole('button', { name: '다음 페이지' })
+  await expect(cards).toHaveCount(12)
+  await expect(prev).toBeDisabled()
+
+  // ‹ 는 1 왼쪽, › 는 마지막 번호 오른쪽에 있다
+  await expect(pager.getByRole('button')).toHaveText(['‹', '1', '2', '›'])
+  await next.click()
+  await expect(page).toHaveURL(/\?page=1$/)
+  await expect(cards).toHaveCount(1)
+  await expect(next).toBeDisabled()
+  await expect(filter(page, '기간별 보기')).toBeInViewport() // 목록 맨 위부터 보인다
+
+  // 새로고침·뒤로 가기에도 고른 쪽이 유지된다
+  await page.reload()
+  await expect(cards).toHaveCount(1)
+  await prev.click()
+  await expect(cards).toHaveCount(12)
+  await page.goBack()
+  await expect(cards).toHaveCount(1)
+
+  // 기간을 바꾸면 첫 쪽부터 본다. 쪽이 하나여도 버튼은 보이고 눌리지 않는다
+  await filter(page, '기간별 보기').getByRole('button', { name: /^마감/ }).click()
+  await expect(page).toHaveURL(/\?period=ended$/)
+  await expect(cards).toHaveCount(11)
+  await expect(pager.getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page')
+  await expect(prev).toBeDisabled()
+  await expect(next).toBeDisabled()
+})
+
+test('커뮤니티 게시판 아래에도 같은 페이지 버튼이 보인다', async ({ page }) => {
+  await loginAs(page, '/community')
+  const pager = page.getByRole('navigation', { name: '페이지 이동' })
+  await expect(pager.getByRole('button', { name: '이전 페이지' })).toBeVisible()
+  await expect(pager.getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page')
+  await expect(pager.getByRole('button', { name: '다음 페이지' })).toBeVisible()
 })

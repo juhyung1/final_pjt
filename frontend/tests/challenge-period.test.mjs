@@ -2,12 +2,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
+  CHALLENGE_PAGE_SIZE,
+  challengePageOf,
   emptyMessageOf,
   filterByPeriod,
   PERIOD_CHIPS,
   PERIOD_TABS,
   periodCounts,
   periodFilterOf,
+  sliceChallengePage,
 } from '../src/features/challenge/challengePeriod.ts'
 import { LAB_TABS, labTabOf } from '../src/features/challenge/labTabs.ts'
 
@@ -37,13 +40,36 @@ test('기간 필터: 칸마다 건수와 빈 안내가 있다', () => {
   assert.deepEqual(periodCounts(items), { '': 4, ongoing: 1, upcoming: 1, ended: 2 })
   assert.deepEqual(
     PERIOD_TABS.map((tab) => tab.label),
-    ['전체', '진행 중', '예정', '지난'],
+    ['전체', '진행 중', '예정', '마감'],
   )
   assert.equal(emptyMessageOf('upcoming'), '예정인 챌린지가 없어요.')
+  assert.equal(emptyMessageOf('ended'), '마감된 챌린지가 없어요.')
   assert.deepEqual(
     [PERIOD_CHIPS.ONGOING.label, PERIOD_CHIPS.UPCOMING.label, PERIOD_CHIPS.ENDED.label],
-    ['진행 중', '예정', '지난 챌린지'],
+    ['진행 중', '예정', '마감'],
   )
+})
+
+test('쪽 나누기: 12개씩 자르고 순서는 그대로다', () => {
+  assert.equal(CHALLENGE_PAGE_SIZE, 12)
+  const many = Array.from({ length: 25 }, (_, i) => i + 1)
+  assert.deepEqual(sliceChallengePage(many, 0), {
+    items: many.slice(0, 12),
+    page: 0,
+    totalPages: 3,
+  })
+  assert.deepEqual(sliceChallengePage(many, 2), { items: [25], page: 2, totalPages: 3 })
+  assert.equal(sliceChallengePage(many.slice(0, 12), 0).totalPages, 1)
+  assert.equal(sliceChallengePage(many.slice(0, 13), 0).totalPages, 2)
+})
+
+test('쪽 나누기: 없는 쪽이면 마지막 쪽, 이상한 주소 값이면 첫 쪽', () => {
+  assert.deepEqual(sliceChallengePage([1, 2], 9), { items: [1, 2], page: 0, totalPages: 1 })
+  assert.deepEqual(sliceChallengePage([], 0), { items: [], page: 0, totalPages: 1 })
+  assert.equal(challengePageOf('3'), 3)
+  for (const value of [undefined, null, '', '-1', '1.5', 'x', ['2']]) {
+    assert.equal(challengePageOf(value), 0, String(value))
+  }
 })
 
 test('실험실 탭: 라우트 이름으로 고르고, 두 라우트는 같은 화면을 쓴다', () => {
