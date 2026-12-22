@@ -86,7 +86,7 @@ export interface Posting {
   matchRate: number | null
   /** 로그인한 회원이 관심 공고로 저장한 공고인지(목록·상세). 비회원은 늘 false. */
   scrapped: boolean
-  /** 저장한 관심 공고의 id. 상세에만 오고(DELETE /scraps/{id} 로 취소), 저장 안 했거나 목록 항목이면 null. */
+  /** 저장한 관심 공고의 id(DELETE /scraps/{id} 로 취소). 저장 안 했으면 null. */
   scrapId: number | null
 }
 
@@ -121,6 +121,7 @@ export interface RawLivePosting {
   endDate?: string | null
   sourceUrl?: string | null
   scrapped?: boolean | null
+  scrapId?: number | null
 }
 
 export interface LivePosting {
@@ -134,6 +135,8 @@ export interface LivePosting {
   endDate: string | null
   sourceUrl: string
   scrapped: boolean
+  /** 저장한 관심 공고의 id(DELETE /live-scraps/{id} 로 취소). 저장 안 했으면 null. */
+  scrapId: number | null
 }
 
 /** 실시간 목록 정렬. 마감 임박(기본)과 공고 시작일이 늦은 순(최신). */
@@ -150,7 +153,6 @@ export interface RawLivePostingDetail extends RawLivePosting {
   headcount?: number | null
   fields?: string[] | null
   substitute?: boolean | null
-  scrapId?: number | null
   /** 지금 목록에 없어 저장할 때 복사한 내용을 준 것이면 true. */
   fromSavedCopy?: boolean | null
   fetchedAt?: string | null
@@ -167,7 +169,6 @@ export interface LivePostingDetail extends LivePosting {
   headcount: number | null
   fields: string[]
   substitute: boolean
-  scrapId: number | null
   fromSavedCopy: boolean
   fetchedAt: string | null
   stale: boolean
@@ -203,6 +204,7 @@ export interface Skill {
 
 /**
  * 서버 ScrapController.Scrap(등록 공고) 또는 SavedScrap(GET /saved-postings·/live-scraps).
+ * 서버는 예전에 적은 저장 이유(reason)·메모(note)도 주지만 화면에서 쓰지 않는다(12/22).
  * postingId(등록 공고)와 livePostingId(실시간 공공기관 공고) 중 하나만 값이 있다. id 는 표마다 따로라 두 종류가 겹칠 수 있다.
  */
 export interface RawScrap {
@@ -213,8 +215,6 @@ export interface RawScrap {
   company?: string | null
   expiresAt?: string | null
   expired?: boolean | null
-  reason?: string | null
-  note?: string | null
   savedAt?: string | null
   /** POST /scraps 응답에만 온다. 마감일을 내 일정(DEADLINE)에 새로 넣었으면 true. */
   scheduleAdded?: boolean | null
@@ -228,37 +228,9 @@ export interface Scrap {
   company: string
   expiresAt: string | null
   expired: boolean | null
-  reason: string
-  note: string | null
   savedAt: string | null
   /** 저장 응답에서만 의미가 있다(목록·수정은 false). 마감일 일정을 새로 넣었는지. */
   scheduleAdded: boolean
-}
-
-/** 스크랩 입력 검사 대상. 서버 Create·Edit 의 reason(필수 50자)과 note(500자). */
-export interface ScrapInput {
-  reason?: string | null
-  note?: string | null
-}
-
-/** POST /scraps 본문. 서버 ScrapController.Create. */
-export interface ScrapCreateRequest {
-  postingId: number
-  reason: string
-  note: string | null
-}
-
-/** POST /live-scraps 본문. 서버 LiveScrapController.Create. */
-export interface LiveScrapCreateRequest {
-  livePostingId: number
-  reason: string
-  note: string | null
-}
-
-/** PATCH /scraps/{id} 본문. 서버 ScrapController.Edit. */
-export interface ScrapEditRequest {
-  reason: string
-  note: string | null
 }
 
 /** 서버 PostingGapResponse.CompetencyItem. */

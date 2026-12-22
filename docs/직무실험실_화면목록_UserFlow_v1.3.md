@@ -48,7 +48,7 @@
 | S-18 | 직무 상세 | `/jobs/:id` | 하는 일·핵심 역량·예시 작업·출처, 기준선 대비 내 기록 | `GET /job-roles/{id}`, `GET .../baseline` | 공개 (기준선은 회원) |
 | S-19 | 공고 검색 | `/postings` | 탭: 등록 공고 / 실시간 공공기관. 등록: 직무·키워드·기술·필수/우대·경력·내 공백 역량 필터, 정렬 마감 임박순(기본)·추천순(로그인 시), 마감 포함 토글. 실시간: 키워드 + 추천 키워드 버튼 (실시간 목록은 추천순 안 씀) | `GET /postings`, `GET /postings/live`, `GET /skills` | 공개 |
 | S-20 | 공고 상세 | `/postings/:id` | 요구 역량(필수·우대 2열)·인용 문장·원문 링크, 스크랩, AI 공고 도우미(요약·공백 역량·예상 면접 질문·"자소서 초안 만들기" 버튼) | `GET /postings/{id}`, `POST /scraps`, `POST /ai-jobs` (POSTING_HELPER). 도우미에서 S-35로 이동 | 공개 (스크랩은 회원) |
-| S-21 | 관심 공고 · 지원 현황 탭 | `/scraps` (`?tab=applications`) | 저장 이유 수정·삭제, 마감 표시. 지원 현황 탭(JL19): 상태별 거르기·쪽 이동 | `GET·PATCH·DELETE /scraps`, `GET /applications` | 회원 |
+| S-21 | 관심 공고 · 지원 현황 탭 | `/scraps` (`?tab=applications`) | 삭제, 마감 표시. 지원 현황 탭(JL19): 상태별 거르기·쪽 이동 | `GET·PATCH·DELETE /scraps`, `GET /applications` | 회원 |
 | S-22 | 경험 공백 분석 | `/jobs/:id/gap` | 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율 | `GET /postings/gap` | 회원 |
 | S-33 | GitHub 연결 (여유 시) | `/github` | 연결 상태(연결 안 됨 / 연결됨 + 로그인 이름)·연결·해제 버튼, 승인 결과 띠(`?result=`), "토큰은 저장하지 않아요. 공개 정보만 읽어요." 안내, 해제 확인창. 키가 없으면 버튼이 꺼진다. 진입 링크는 아직 없다 | `GET /github/connection`, `POST /github/connection/start`, `DELETE /github/connection` (승인 뒤 서버가 `GET /api/github/callback`에서 `/github?result=…`로 이동시킴) | 회원 |
 | S-34 | 내 일정 (여유 시) | `/schedules` | 달 단위 날짜별 일정 목록(이전·다음·이번 달), 일정 등록·수정·삭제, 공고 연결(선택). 진입은 S-21 "내 일정 보기" 링크 | `GET·POST /schedules`, `PATCH·DELETE /schedules/{id}`, 공고 선택지 `GET /applications`·`GET /scraps` | 회원 |
