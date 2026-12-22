@@ -23,7 +23,7 @@
 
 ## 재현 방법 (키 없이)
 
-`python -X utf8 -m unittest -v`는 표준 라이브러리만 쓰므로 키와 네트워크 없이 실행된다(32건, 공고 질문 문항 시험 포함). 노트북은 `requirements.txt`의 jupyterlab·ipykernel이 필요하다.
+`python -X utf8 -m unittest -v`는 표준 라이브러리만 쓰므로 키와 네트워크 없이 실행된다(34건, 공고·이어 묻기 문항 시험 포함). 노트북은 `requirements.txt`의 jupyterlab·ipykernel이 필요하다.
 
 실제 모델 호출은 선택이며 환경변수 이름만 적는다. 값은 저장소에 넣지 않는다.
 
@@ -55,6 +55,15 @@ python -X utf8 run_live.py <ENV_FILE> results/<이름>.json guide grounded-v3 14
 - [cases_posting.json](cases_posting.json) 12문항, [sources_posting.json](sources_posting.json) 근거 59개(12-22에 이용 안내 12개가 늘어 47개에서 갱신). 근거는 서버가 만드는 글과 같은 모양(id·label·text·to)이고 기준 날짜는 2026-12-21로 고정했다.
 - 평가용(EVAL) 공고는 열지 않았다. TUNE 공고 20건에서만 만들며 [build_posting_cases.py](build_posting_cases.py)가 같은 파일을 다시 만든다(`python -X utf8 build_posting_cases.py`). 단위 테스트가 파일과 생성 결과가 같은지, 쓴 공고가 모두 TUNE인지 확인한다.
 - 실행: `python -X utf8 run_live.py <ENV_FILE> results/<이름>.json posting grounded-v3 12 posting` (마지막 `posting`이 문항 묶음 이름이고 생략하면 기본 문항 cases.json). 결과: [12-21 요약](results/2026-12-21-posting-summary.md)(자동 검사 11/12, 실패 1건은 채용 가능성 질문의 상태).
+
+## 이어 묻는 질문 문항 (followup, 2026-12-22)
+
+"그럼 백엔드는?"처럼 앞 질문에 이어 묻는 10문항이다. 앞 질문의 글은 AI 입력에 넣지 않고 서버가 고른 조건만 질문 뒤에 붙인다.
+
+- [cases_followup.json](cases_followup.json) 20행: 조건을 붙이지 않은 `followup_before` 10행과 붙인 `followup` 10행. [sources_followup.json](sources_followup.json) 근거 52개. 공고 질문 문항처럼 TUNE 공고에서만 만들고 같은 스크립트가 다시 만든다.
+- 같은 id의 근거라도 경력 조건에 따라 글이 달라지는 문항은 `source_overrides`에 그 문항의 글을 둔다.
+- 서버가 실제로 보내는 질문 글과 같은지는 백엔드의 `AssistantConditionsTest`가 이 파일을 읽어 확인한다.
+- 실행: `python -X utf8 run_live.py <ENV_FILE> results/<이름>.json followup grounded-v3 10 followup`. 결과: [12-22 이어 묻기 요약](results/2026-12-22-followup-summary.md)(before 4/10, 최종 9·10·9).
 
 ## 시작
 

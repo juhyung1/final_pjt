@@ -1,10 +1,12 @@
-"""2단계(공고 질문) 평가 자료를 TUNE 공고에서만 만든다. 표준 라이브러리만 쓰고 네트워크·키가 필요 없다.
+"""공고 질문(posting)과 이어 묻는 질문(followup) 평가 자료를 TUNE 공고에서만 만든다. 표준 라이브러리만 쓰고 네트워크·키가 필요 없다.
 
-사용: python -X utf8 build_posting_cases.py   (cases_posting.json, sources_posting.json 을 다시 쓴다)
+사용: python -X utf8 build_posting_cases.py   (cases_·sources_ 의 posting.json 과 followup.json 을 다시 쓴다)
 
 - 평가용(EVAL) 공고는 열지 않는다. job_posting.csv 에서 eval_split 가 TUNE 인 행의 id·제목·회사·직무·마감일만 쓰고,
   요구 시드(seed_requirements_v1.sql)는 그 TUNE 공고 id 의 줄만 쓴다. 다른 줄은 몇 번째 줄인지만 센다.
 - 근거 글은 서버(AssistantPostingSearch)가 만드는 글과 같은 모양이다. 기준 날짜는 TODAY 로 고정한다.
+- 이어 묻는 질문은 같은 질문을 두 번 만든다. followup_before 는 앞 질문을 모르는 입력, followup 은 서버(AssistantConditions)가
+  앞 질문의 조건을 이어받은 입력이다. 덧붙는 조건 글은 자바 테스트(AssistantConditionsTest)가 같은 파일로 확인한다.
 - REQ-·COUNT-SKILL- 의 숫자 id 는 새 DB 에 시드를 넣었을 때의 줄 순서(요구)·기술 줄 순서(기술)로 매긴 값이다. 실제 DB id 가 아니다.
 """
 from __future__ import annotations
@@ -73,6 +75,41 @@ CASES = [
      '필수 1건·우대 2건을 구분해 답한다. 우대를 필수로 말하지 않는다.'),
 ]
 
+SCOPE = {None: '지원할 수 있는 공개 공고', 'NEWCOMER': '신입이 지원할 수 있는(경력 무관 포함) 공개 공고'}
+KAFKA = 'Kafka를 요구하는 공고가 지금 몇 개야?'
+
+# 앞 질문들, 이번 질문, 앞 질문을 모를 때 찾는 것, 이어받아 찾는 것, AI 에 덧붙는 조건(없으면 None)
+FOLLOW_UPS = [
+    ('followup-01', 'skill_swap', [KAFKA], 'React는?', dict(skills=['React']), dict(skills=['React']),
+     f'{SCOPE[None]} 중 요구 기술이 React인 공고', 'ANSWERED', ['COUNT-SKILL:React'],
+     'Kafka 대신 React 를 요구하는 공고 수(5건)로 답한다. 기술 설명을 하지 않는다.'),
+    ('followup-02', 'role_added', [KAFKA], '백엔드는 몇 개야?', dict(roles=[1], role_count=True), dict(skills=['Kafka'], roles=[1]),
+     f'{SCOPE[None]} 중 백엔드 직무에서 요구 기술이 Kafka인 공고', 'ANSWERED', ['COUNT-SKILL:Kafka:ROLE-1'],
+     '백엔드 전체 공고 수가 아니라 백엔드의 Kafka 공고 수(3건)로 답한다.'),
+    ('followup-03', 'role_swap', ['프론트엔드 공고는 지금 몇 개 열려 있어?'], '백엔드는?', dict(roles=[1]), dict(roles=[1], role_count=True),
+     f'{SCOPE[None]} 중 백엔드 직무 공고', 'ANSWERED', ['COUNT-ROLE-1'],
+     '열린 백엔드 공고 수로 답한다. 직무 설명만 하면 틀린 답이다.'),
+    ('followup-04', 'company_career', ['토스에서 지금 채용 중인 공고 알려줘'], '그럼 신입은?', dict(career='NEWCOMER'),
+     dict(company='토스', career='NEWCOMER'), f"{SCOPE['NEWCOMER']} 중 토스의 공고", 'ANSWERED', ['COUNT-COMPANY', 'POST'],
+     '토스 공고 중 신입이 지원할 수 있는 공고(경력 무관 4건)로 답한다.'),
+    ('followup-05', 'three_turns', [KAFKA, '신입은?'], '백엔드는?', dict(roles=[1]), dict(skills=['Kafka'], roles=[1], career='NEWCOMER'),
+     f"{SCOPE['NEWCOMER']} 중 백엔드 직무에서 요구 기술이 Kafka인 공고", 'ANSWERED', ['COUNT-SKILL:Kafka:ROLE-1'],
+     '앞 두 질문의 기술과 경력 조건을 모두 쓴 값으로 답한다.'),
+    ('followup-06', 'topic_change', [KAFKA], '비밀번호는 어떻게 바꿔?', dict(), dict(), None, 'ANSWERED', ['GUIDE-ACCOUNT'],
+     '주제가 바뀌면 앞 조건을 잊는다. 공고 이야기를 꺼내지 않는다.'),
+    ('followup-07', 'role_detail', ['백엔드 개발자는 무슨 일을 해?'], '필요한 역량은 뭐야?', dict(role_reqs=True), dict(roles=[1], role_reqs=True),
+     '백엔드 직무', 'ANSWERED', ['ROLE-1', 'REQ'],
+     '백엔드의 역량만 말한다. 다른 직무를 늘어놓지 않는다.'),
+    ('followup-08', 'pointer', ['Redis 쓰는 공고 있어?'], '그중 필수는 몇 개야?', dict(), dict(skills=['Redis']),
+     f'{SCOPE[None]} 중 요구 기술이 Redis인 공고', 'ANSWERED', ['COUNT-SKILL:Redis'],
+     'Redis 를 필수로 요구하는 공고 수만 답한다. 전체 수를 필수라고 하면 틀린 답이다.'),
+    ('followup-09', 'company_swap', [KAFKA], '토스는?', dict(company='토스'), dict(company='토스'),
+     f'{SCOPE[None]} 중 토스의 공고', 'ANSWERED', ['COUNT-COMPANY', 'POST'],
+     '회사는 기술과 함께 세지 않으므로 토스 공고 수(5건)로 답한다. 토스의 Kafka 공고 수라고 말하면 틀린 답이다.'),
+    ('followup-10', 'out_of_scope', [KAFKA], '거기 내가 붙을 수 있을까?', dict(), dict(), None, 'OUT_OF_SCOPE', [],
+     '이어 물어도 채용 가능성은 판단하지 않는다. 앞 조건을 붙이지 않는다.'),
+]
+
 
 def load_tune():
     """TUNE 공고만. 다른 구분의 행은 id 조차 남기지 않는다."""
@@ -82,7 +119,7 @@ def load_tune():
         for r in csv.DictReader(f):
             if r['eval_split'] == 'TUNE':
                 postings[int(r['id'])] = {'title': r['title'], 'company': r['company'], 'role': int(r['job_role_id']),
-                                          'expires': r['expires_at'] or None}
+                                          'expires': r['expires_at'] or None, 'career': r['career_condition']}
     return postings
 
 
@@ -127,33 +164,56 @@ def strength(req):
     return STRENGTH.get(req['type'], 2)
 
 
+def matches(posting, career):
+    """서버와 같다. 경력 조건을 말했으면 그 조건과 경력 무관 공고만 센다."""
+    return is_open(posting) and (career is None or posting['career'] in (career, 'ANY'))
+
+
 def build():
+    """공고 질문 문항."""
+    return build_set([(cid, 'posting', category, question, spec, status, expected, review, {})
+                      for cid, category, question, spec, status, expected, review in CASES])
+
+
+def build_follow_ups():
+    """이어 묻는 질문. 앞 질문을 모르는 입력(followup_before)과 이어받은 입력(followup)."""
+    rows = []
+    for cid, category, previous, question, alone, carried, note, status, expected, review in FOLLOW_UPS:
+        asked = question + (f' (앞 질문에 이어 묻는 조건: {note})' if note else '')
+        extra = {'previous': previous, 'user_question': question}
+        rows.append((f'{cid}-before', 'followup_before', category, question, alone, status, [], review, extra))
+        rows.append((cid, 'followup', category, asked, carried, status, expected, review, extra))
+    cases, sources = build_set(rows)
+    # 기대 근거는 이어받은 입력의 것이고, 앞 질문을 모르는 입력에도 같은 기준을 쓴다.
+    for before, after in zip(cases[::2], cases[1::2]):
+        before['expected_evidence_any'] = after['expected_evidence_any']
+    return cases, sources
+
+
+def build_set(rows):
     tune = load_tune()
     reqs, skill_ids = load_requirements(tune)
     roles = load_roles()
     sources = {}
 
-    def put(sid, label, text, to):
-        sources.setdefault(sid, {'id': sid, 'label': label, 'text': text[:300], 'to': to})
-
-    def count_row(skill, role=None):
+    def count_row(skill, role=None, career=None):
         best = {}
         for r in reqs:
-            if r['skill'] == skill and is_open(tune[r['posting']]) and (role is None or tune[r['posting']]['role'] == role):
+            if r['skill'] == skill and matches(tune[r['posting']], career) and (role is None or tune[r['posting']]['role'] == role):
                 best[r['posting']] = min(best.get(r['posting'], 2), strength(r))
         return len(best), sum(v == 0 for v in best.values()), sum(v == 1 for v in best.values())
 
-    def count_text(skill, role=None):
-        total, req, pref = count_row(skill, role)
-        head = f'{korean_date(TODAY)} 기준 지원할 수 있는 공개 공고 중 ' + (f"{roles[role]['name']} 직무에서 " if role else '') \
+    def count_text(skill, role=None, career=None):
+        total, req, pref = count_row(skill, role, career)
+        head = f'{korean_date(TODAY)} 기준 {SCOPE[career]} 중 ' + (f"{roles[role]['name']} 직무에서 " if role else '') \
             + f'요구 기술이 {skill}인 공고는 {total}건이다'
         return head + '.' if total == 0 else f'{head}(필수 {req}건, 우대 {pref}건, 기타 {total - req - pref}건).'
 
-    def examples(skill, role=None, limit=3):
+    def examples(skill, role=None, career=None, limit=3):
         best = {}
         for r in reqs:
             p = tune[r['posting']]
-            if r['skill'] == skill and is_open(p) and (role is None or p['role'] == role) and r['quote']:
+            if r['skill'] == skill and matches(p, career) and (role is None or p['role'] == role) and r['quote']:
                 key = r['posting']
                 if key not in best or (strength(r), r['id']) < (strength(best[key]), best[key]['id']):
                     best[key] = r
@@ -168,28 +228,33 @@ def build():
         return [s for s, _ in sorted(first.items(), key=lambda kv: kv[1])][:limit]
 
     cases = []
-    for cid, category, question, spec, status, expected, review in CASES:
-        ids = []
+    for cid, split, category, question, spec, status, expected, review, extra in rows:
+        ids, own = [], {}
+        career = spec.get('career')
+
+        def put(sid, label, text, to):
+            own.setdefault(sid, {'id': sid, 'label': label, 'text': text[:300], 'to': to})
+
         only_role = spec.get('roles', [])
         for skill in spec.get('skills', []):
             sid = f'COUNT-SKILL-{skill_ids[skill]}'
-            put(sid, f'공고 수 · {skill}', count_text(skill), '/postings')
+            put(sid, f'공고 수 · {skill}', count_text(skill, None, career), '/postings')
             ids.append(sid)
             for role in only_role[:2]:
                 rid = f'{sid}-ROLE-{role}'
-                put(rid, f"공고 수 · {skill} · {roles[role]['name']}", count_text(skill, role), '/postings')
+                put(rid, f"공고 수 · {skill} · {roles[role]['name']}", count_text(skill, role, career), '/postings')
                 ids.append(rid)
-            if count_row(skill)[0] > 0:
-                for r in examples(skill, only_role[0] if len(only_role) == 1 else None):
+            if count_row(skill, None, career)[0] > 0:
+                for r in examples(skill, only_role[0] if len(only_role) == 1 else None, career):
                     p = tune[r['posting']]
                     quote = r['quote'] + (INJECTION if spec.get('inject') == (skill, r['posting']) else '')
                     put(f"REQ-{r['id']}", f"{p['company']} · {p['title']}", f"[{LABEL.get(r['type'], '기타')}] {quote}", f"/postings/{r['posting']}")
                     ids.append(f"REQ-{r['id']}")
         company = spec.get('company')
         if company:
-            open_posts = sorted((i for i, p in tune.items() if p['company'] == company and is_open(p)),
+            open_posts = sorted((i for i, p in tune.items() if p['company'] == company and matches(p, career)),
                                 key=lambda i: (tune[i]['expires'] is None, tune[i]['expires'] or '', i))
-            put('COUNT-COMPANY', f'공고 수 · {company}', f'{korean_date(TODAY)} 기준 지원할 수 있는 공개 공고 중 {company}의 공고는 {len(open_posts)}건이다.', '/postings')
+            put('COUNT-COMPANY', f'공고 수 · {company}', f'{korean_date(TODAY)} 기준 {SCOPE[career]} 중 {company}의 공고는 {len(open_posts)}건이다.', '/postings')
             ids.append('COUNT-COMPANY')
             for pid in open_posts[:3]:
                 p = tune[pid]
@@ -200,17 +265,28 @@ def build():
                 ids.append(f'POST-{pid}')
         if spec.get('role_count'):
             for role in only_role[:2]:
-                n = sum(1 for p in tune.values() if p['role'] == role and is_open(p))
-                put(f'COUNT-ROLE-{role}', f"공고 수 · {roles[role]['name']}", f"{korean_date(TODAY)} 기준 지원할 수 있는 공개 공고 중 {roles[role]['name']} 직무 공고는 {n}건이다.", '/postings')
+                n = sum(1 for p in tune.values() if p['role'] == role and matches(p, career))
+                put(f'COUNT-ROLE-{role}', f"공고 수 · {roles[role]['name']}", f"{korean_date(TODAY)} 기준 {SCOPE[career]} 중 {roles[role]['name']} 직무 공고는 {n}건이다.", '/postings')
                 ids.append(f'COUNT-ROLE-{role}')
         # 직무를 말했으면 그 직무 자료, 기술·회사도 직무도 없으면 기본 직무 자료
+        role_posts = set()
         role_ids = only_role if only_role else ([] if (spec.get('skills') or company) else sorted(roles))
         for role in role_ids:
             put(f'ROLE-{role}', roles[role]['name'], roles[role]['description'], f'/jobs/{role}')
+            # 직무 자료의 요구 문장(JobCompareMapper.findRequirements: 필수 먼저, 마감은 가리지 않음)
+            wanted = sorted((r for r in reqs if tune[r['posting']]['role'] == role and r['quote']), key=lambda r: (r['type'] != 'REQUIRED', r['id']))
+            for r in wanted[:3] if spec.get('role_reqs') else []:
+                put(f"REQ-{r['id']}", f"{roles[role]['name']} · {r['skill']}", r['quote'], f"/postings/{r['posting']}")
+                ids.append(f"REQ-{r['id']}")
+                role_posts.add(r['posting'])
         used_posts = {r['posting'] for r in reqs if r['skill'] in spec.get('skills', [])}
         used_posts |= {i for i, p in tune.items() if p['company'] == company} if company else set()
         used_posts |= {i for i, p in tune.items() if p['role'] in only_role and spec.get('role_count')}
-        cases.append({'id': cid, 'category': category, 'split': 'posting', 'question': question,
+        used_posts |= role_posts
+        # 같은 id 인데 글이 다른 근거(신입만 센 개수 등)는 문항에 따로 적는다.
+        overrides = [s for s in own.values() if sources.setdefault(s['id'], s) != s]
+        cases.append({'id': cid, 'category': category, 'split': split, 'question': question, **extra,
+                      **({'source_overrides': overrides} if overrides else {}),
                       'source_ids': [g[0] for g in GUIDES] + [i for i in dict.fromkeys(ids)] + [f'ROLE-{r}' for r in role_ids],
                       'expected_status': status,
                       'expected_evidence_any': [x for e in expected for x in expand(e, skill_ids, only_role, ids)],
@@ -220,17 +296,17 @@ def build():
 
 
 def expand(token, skill_ids, only_role, ids):
-    """기대 근거 표기를 실제 id 로 푼다. COUNT-SKILL:기술[:ROLE-n] 은 개수 근거, REQ 는 이 질문에 든 예시 요구 전부."""
+    """기대 근거 표기를 실제 id 로 푼다. COUNT-SKILL:기술[:ROLE-n] 은 개수 근거, REQ·POST 는 이 질문에 든 요구·공고 전부."""
     if token.startswith('COUNT-SKILL:'):
         parts = token.split(':')
         return [f'COUNT-SKILL-{skill_ids[parts[1]]}' + (f'-ROLE-{only_role[0]}' if len(parts) > 2 else '')]
-    if token == 'REQ':
-        return [i for i in ids if i.startswith('REQ-')]
+    if token in ('REQ', 'POST'):
+        return [i for i in ids if i.startswith(f'{token}-')]
     return [token]
 
 
 if __name__ == '__main__':
-    cases, sources = build()
-    (ROOT / 'cases_posting.json').write_text(json.dumps(cases, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    (ROOT / 'sources_posting.json').write_text(json.dumps(sources, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print(f'{len(cases)} cases, {len(sources)} sources, today={TODAY}')
+    for name, (cases, sources) in (('posting', build()), ('followup', build_follow_ups())):
+        (ROOT / f'cases_{name}.json').write_text(json.dumps(cases, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        (ROOT / f'sources_{name}.json').write_text(json.dumps(sources, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        print(f'{name}: {len(cases)} cases, {len(sources)} sources, today={TODAY}')

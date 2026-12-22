@@ -212,6 +212,29 @@ class PostingCaseSetTests(unittest.TestCase):
             for pid in c['tune_posting_ids']:
                 self.assertEqual(split.get(pid), 'TUNE', f"{c['id']} 가 TUNE 이 아닌 공고 {pid} 를 썼다")
 
+    def test_follow_up_files_match_the_generator(self):
+        try:
+            import build_posting_cases
+            built = build_posting_cases.build_follow_ups()
+        except FileNotFoundError:
+            self.skipTest('시드 파일이 없어 다시 만들 수 없다')
+        cases, sources = load_data('followup')
+        self.assertEqual(built, (cases, sources))
+        by_split = {s: [c for c in cases if c['split'] == s] for s in ('followup_before', 'followup')}
+        self.assertEqual({s: len(rows) for s, rows in by_split.items()}, {'followup_before': 10, 'followup': 10})
+        for before, after in zip(by_split['followup_before'], by_split['followup']):
+            self.assertEqual(before['id'], f"{after['id']}-before")
+            self.assertEqual(before['question'], after['user_question'])
+            self.assertLessEqual(set(after['expected_evidence_any']), set(after['source_ids']))
+            for earlier in after['previous']:
+                self.assertNotIn(earlier, str(build_input(after, sources)))
+
+    def test_source_override_replaces_the_shared_text(self):
+        cases, sources = load_data('followup')
+        case = next(c for c in cases if c['category'] == 'three_turns' and c['split'] == 'followup')
+        counts = [s['text'] for s in build_input(case, sources)['sources'] if s['id'].startswith('COUNT-')]
+        self.assertTrue(counts and all('신입이 지원할 수 있는' in t for t in counts))
+
     def test_files_match_the_generator(self):
         try:
             import build_posting_cases
