@@ -20,13 +20,18 @@ import com.ssafy.jobslab.global.error.ApiException;
 
 import tools.jackson.databind.ObjectMapper;
 
-/** 공개 직무 자료와 서버가 작성한 이용 안내만 사용한다. AI 입력에는 개인 기록과 지난 대화를 넣지 않는다. */
+/**
+ * 공개 직무 자료와 서버가 작성한 이용 안내만 사용한다. AI 입력에는 개인 기록과 지난 대화 글을 넣지 않는다.
+ * 이어 묻는 질문이면 서버가 앞 질문에서 고른 조건(기술·회사·직무·경력 이름)만 덧붙인다(AssistantConditions).
+ */
 @Component
 public class AssistantPrompt {
 
     /** 평가 실험실의 grounded-v3 프롬프트(experiments/assistant_eval/prompts.json)와 같은 문장이다. */
     public static final String VERSION = "assistant-v2";
     static final int MAX_QUESTION = 500;
+    /** 조건을 이어받으려고 보는 앞 질문 수. */
+    static final int MAX_PREVIOUS = 3;
     static final String RESOURCE = "ai/assistant-prompt-v2.txt";
     public static final String SYSTEM = load();
 
@@ -69,14 +74,20 @@ public class AssistantPrompt {
     }
 
     Input build(String question) {
+        return build(question, List.of());
+    }
+
+    /** previous 는 같은 대화에서 본인이 한 앞 질문(오래된 것부터). 글은 AI 입력에 넣지 않는다. */
+    Input build(String question, List<String> previous) {
         String normalized = normalize(question);
         Map<String, Source> sources = new LinkedHashMap<>();
         for (Source source : guides(properties.dailyLimit())) sources.put(source.id(), source);
         // 현재 서비스의 공개 직무 목록. 범위를 제한해 질문 길이와 무관하게 입력이 무한히 커지지 않는다.
         var publicRoles = roles.findJobRoles(null).stream().limit(8).toList();
-        var named = publicRoles.stream().filter(r -> normalized.replace(" ", "").contains(r.name().replace(" ", ""))).toList();
+        var conditions = postings.conditions(previous, normalized, publicRoles);
+        var named = conditions.roles();
         // 공고 질문(기술·회사·직무별 공고 수)은 기술 사전과 SQL 로 센 값을 근거로 먼저 넣는다. 같은 id 는 먼저 들어간 것이 남는다.
-        var posting = postings.search(normalized, named);
+        var posting = postings.search(conditions);
         for (Source source : posting.sources()) put(sources, new Source(source.id(), source.label(), cut(source.text()), source.to()));
         // 직무를 말하지 않아도 기술·회사를 찾았으면 기본 직무 묶음을 넣지 않는다(입력을 질문에 맞춰 좁힌다).
         var selected = named.isEmpty() && !posting.focused() ? publicRoles : named;
@@ -94,8 +105,13 @@ public class AssistantPrompt {
                 put(sources, new Source("REQ-" + row.id(), role.name() + " · " + row.skillName(), cut(row.quote()), "/postings/" + row.postingId()));
             }
         }
-        String input = json.writeValueAsString(Map.of("question", normalized, "sources", new ArrayList<>(sources.values())));
+        String input = json.writeValueAsString(Map.of("question", asked(normalized, conditions), "sources", new ArrayList<>(sources.values())));
         return new Input(normalized, input, sources);
+    }
+
+    /** AI 에 보내는 질문 글. 이어받은 조건이 있으면 질문 뒤에 덧붙인다. */
+    static String asked(String question, AssistantConditions conditions) {
+        return conditions.describe().map(c -> question + " (앞 질문에 이어 묻는 조건: " + c + ")").orElse(question);
     }
 
     private static void put(Map<String, Source> sources, Source source) {

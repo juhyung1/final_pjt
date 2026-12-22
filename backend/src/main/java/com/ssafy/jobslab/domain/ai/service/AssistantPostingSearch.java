@@ -68,13 +68,19 @@ public class AssistantPostingSearch {
 		this.clock = clock;
 	}
 
-	/** namedRoles 는 질문에 이름이 나온 직무(AssistantPrompt 가 찾은 것). 기술 개수를 직무로 좁히는 데 쓴다. */
-	Result search(String question, List<JobRoleRow> namedRoles) {
+	/** 질문의 조건을 읽는다. previous 는 같은 대화의 앞 질문(오래된 것부터)이고, 이어 묻는 질문일 때만 그 조건을 이어받는다. */
+	AssistantConditions conditions(List<String> previous, String question, List<JobRoleRow> publicRoles) {
+		return AssistantConditions.resolve(previous, question,
+				new AssistantConditions.Dictionary(mapper.findSkillTerms(), mapper.findPublicCompanies(), publicRoles));
+	}
+
+	/** 조건의 직무는 기술 개수를 직무로 좁히는 데 쓴다. */
+	Result search(AssistantConditions conditions) {
 		LocalDate today = LocalDate.now(clock);
-		List<String> roleNames = namedRoles.stream().map(JobRoleRow::name).toList();
-		List<SkillHit> skills = matchSkills(question, mapper.findSkillTerms(), roleNames);
-		String company = matchCompany(question, mapper.findPublicCompanies());
-		String career = matchCareer(question);
+		List<JobRoleRow> namedRoles = conditions.roles();
+		List<SkillHit> skills = conditions.skills();
+		String company = conditions.company();
+		String career = conditions.career();
 		List<Source> sources = new ArrayList<>();
 		for (SkillHit skill : skills) {
 			skillSources(sources, skill, namedRoles, today, career);
@@ -82,7 +88,7 @@ public class AssistantPostingSearch {
 		if (company != null) {
 			companySources(sources, company, today, career);
 		}
-		if (skills.isEmpty() && company == null && mentionsPosting(question)) {
+		if (skills.isEmpty() && company == null && conditions.posting()) {
 			for (JobRoleRow role : namedRoles.stream().limit(MAX_ROLES).toList()) {
 				long total = mapper.countRolePostings(role.id(), today, career);
 				sources.add(new Source("COUNT-ROLE-" + role.id(), "공고 수 · " + role.name(),
@@ -294,7 +300,7 @@ public class AssistantPostingSearch {
 	}
 
 	/** 소문자로 바꾸고 공백을 모두 뺀 질문. spaceBefore[i] 는 text[i] 바로 앞에 공백이 있었는지(끝 위치 포함). */
-	private static final class Flat {
+	static final class Flat {
 		final String text;
 		final boolean[] spaceBefore;
 
@@ -329,6 +335,16 @@ public class AssistantPostingSearch {
 			}
 			space[sb.length()] = pending;
 			return new Flat(sb.toString(), space);
+		}
+
+		/** needle 이 단어 앞에서 시작하는 자리가 있는지("그중"은 "로그 중"에 없다). */
+		boolean startsWord(String needle) {
+			for (int at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + 1)) {
+				if (at == 0 || spaceBefore[at] || !Character.isLetterOrDigit(text.charAt(at - 1))) {
+					return true;
+				}
+			}
+			return false;
 		}
 
 		/**
