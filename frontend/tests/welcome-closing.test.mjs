@@ -166,7 +166,9 @@ test('첫 화면: 질문(h1) → 제안 문장 → 보조 문구가 있다', () 
 
 test('기능 탭: 일곱 기능을 한 화면에서 고르고, 고른 기능의 목업만 보일 때 재생한다', () => {
   const src = read(`${COMPONENTS}/WelcomeChapters.vue`)
-  assert.match(src, /min-h-\[100svh\]/)
+  // 큰 모니터에서도 참고한 크기(전체 1200px)로 고정한다
+  assert.match(src, /max-w-300 grid-cols-\[580fr_540fr\]/)
+  assert.match(src, /--ds-spacing: 0\.25rem;/)
   assert.match(src, /v-for="\(chapter, i\) in CHAPTERS"/)
   assert.match(src, /<ChapterMock :kind="CHAPTERS\[current\]!\.key" :active="inView" \/>/)
   for (const role of ['tablist', 'tab', 'tabpanel']) assert.ok(src.includes(`role="${role}"`), role)
@@ -179,6 +181,14 @@ test('기능 탭: 일곱 기능을 한 화면에서 고르고, 고른 기능의 
   assert.ok(
     src.indexOf('animation: line-fill') > src.indexOf('prefers-reduced-motion: no-preference'),
   )
+})
+
+test('기능 구간(좁은 화면): 세로로 쌓고 화면 가운데에 온 기능만 또렷하게 시연한다', () => {
+  assert.match(read(`${COMPONENTS}/WelcomeChapters.vue`), /<ChapterStack v-if="!isWide" \/>/)
+  const stack = read(`${COMPONENTS}/ChapterStack.vue`)
+  assert.match(stack, /rootMargin: '-50% 0px -50% 0px'/)
+  assert.match(stack, /:active="i === current"/)
+  assert.match(stack, /'motion-safe:opacity-40': i !== current/)
 })
 
 test('랜딩 본문은 화면 크기에 맞춰 커지고, 좌우 여백 비율과 상단바 크기는 그대로다', () => {
