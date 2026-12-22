@@ -55,7 +55,7 @@ public class AnalysisSnapshotWriter {
 			checkinIds.addAll(score.checkinIds());
 		}
 
-		// 입력 판(revision): 근거 경험 revision 합 + 근거 체크인 수. 같은 입력이면 같은 값이다.
+		// 입력 판(revision): 근거 경험 revision 합 + 근거 체크아웃 수. 같은 입력이면 같은 값이다.
 		Map<Long, Integer> revisionById = new HashMap<>();
 		tags.forEach(t -> revisionById.put(t.experienceId(), t.revision()));
 		int inputRevision = experienceIds.stream().mapToInt(id -> revisionById.getOrDefault(id, 1)).sum()

@@ -144,7 +144,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 |---|---|---|---|---|
 | F1301 | POST | `/api/experiences` | doneDate(시작일), endDate(선택), ongoing(선택, 기본 false), type, task, outputLink, title(선택, 100자), competencies[{competencyId, level}] | 201 `{id}` |
 | F1302 | GET | `/api/experiences?from=&to=&type=&competencyId=` | - | 200 페이지 |
-| F1302 | GET | `/api/experiences/{id}` | - | 200 기록 + 태그 + 체크인 |
+| F1302 | GET | `/api/experiences/{id}` | - | 200 기록 + 태그 + 체크아웃 |
 | F1303 | PATCH | `/api/experiences/{id}` | 작성 항목과 같음 | 200 (revision +1, 관련 분석 STALE) |
 | F1304 | DELETE | `/api/experiences/{id}` | - | 204 (관련 AI 결과 숨김) |
 | WT-07 | GET | `/api/experiences/{id}/deletion-impact` | - | 200 `{challengeCertificationCount, challengeCount}` (이 기록을 지우면 함께 사라질 챌린지 인증 수와, 그 인증이 걸린 챌린지 수). 남의 기록·없는 기록은 404 `EXPERIENCE_NOT_FOUND` |
@@ -152,10 +152,10 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | B1 (WD-01) | PATCH | `/api/experiences/{id}/skill-tags/{suggestionId}` | `{decision: "ACCEPTED"\|"REJECTED", level?: 1\|2}` | 200 추천 한 건 `{id, competencyId, competencyName, suggestedLevel, reason, rank, decision, decidedAt}` |
 
 - 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
-- 기간 (QA2, 12/12): `doneDate`는 시작일이고 분석·체크인·챌린지·목록 필터·정렬이 이 날짜를 그대로 쓴다. `endDate`(선택)가 없으면 하루짜리이거나 `ongoing=true`인 진행 중이다. `endDate`가 `doneDate`보다 빠르면 400 `INVALID_PERIOD`, `doneDate`·`endDate`가 2000-01-01보다 이르거나 서울 기준 오늘보다 늦어도 400 `INVALID_PERIOD`(12/21), `ongoing=true`인데 `endDate`가 있으면 400 `VALIDATION_FAILED`. 응답(목록·상세·PATCH)에 `endDate`(없으면 null)·`ongoing`이 들어간다. 수정은 전체 교체라 `endDate`를 빼면 지워진다.
+- 기간 (QA2, 12/12): `doneDate`는 시작일이고 분석·체크아웃·챌린지·목록 필터·정렬이 이 날짜를 그대로 쓴다. `endDate`(선택)가 없으면 하루짜리이거나 `ongoing=true`인 진행 중이다. `endDate`가 `doneDate`보다 빠르면 400 `INVALID_PERIOD`, `doneDate`·`endDate`가 2000-01-01보다 이르거나 서울 기준 오늘보다 늦어도 400 `INVALID_PERIOD`(12/21), `ongoing=true`인데 `endDate`가 있으면 400 `VALIDATION_FAILED`. 응답(목록·상세·PATCH)에 `endDate`(없으면 null)·`ongoing`이 들어간다. 수정은 전체 교체라 `endDate`를 빼면 지워진다.
 - 종류 `type`: `CLASS`·`ASSIGNMENT`·`PROJECT`·`SELF`에 `INTERN`(인턴)·`ACTIVITY`(대외활동)·`CONTEST`(공모전)·`CERT`(자격증·교육)·`PARTTIME`(아르바이트)·`OTHER`(기타)를 더했다. 그 밖은 400. 변경 기록: [경험 기간과 종류 추가](inji0212/changes/2026-12-12-경험-기간과-종류-추가.md)
 - 타인 기록은 404.
-- `deletion-impact`는 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(`JOINED`)이고 지워지지 않은 챌린지에서, 챌린지 달성도와 같은 유효 인증 조건(`ChallengeMapper.xml`의 `validCertification`: 체크인의 날짜가 챌린지 기간 안이고 오늘(Asia/Seoul) 이후가 아님)을 만족하는 체크인 인증. 체크인의 날짜 기준이 바뀌면(QA D-6, #585) 이 수도 함께 따라간다. 실험 인증은 기록을 지워도 남아서 세지 않는다.
+- `deletion-impact`는 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(`JOINED`)이고 지워지지 않은 챌린지에서, 챌린지 달성도와 같은 유효 인증 조건(`ChallengeMapper.xml`의 `validCertification`: 체크아웃의 날짜가 챌린지 기간 안이고 오늘(Asia/Seoul) 이후가 아님)을 만족하는 체크아웃 인증. 체크아웃의 날짜 기준이 바뀌면(QA D-6, #585) 이 수도 함께 따라간다. 실험 인증은 기록을 지워도 남아서 세지 않는다.
 - 경험→역량 추천 = B1 (WD-01, 12/07). 추천을 만드는 요청은 `POST /api/ai-jobs`(`feature=SKILL_TAG`, `experienceId`, 2.6절)이고, 결과는 `ai_result`에 JSON으로도 남지만 화면은 아래 두 API로 읽고 결정한다. 설계와 판단 이유는 [역량 추천 변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md).
   - `GET /api/experiences/{id}/skill-tags`: 가장 최근 `SKILL_TAG` 작업의 추천만 준다. 추천을 받은 적이 없으면 `jobId=null`, `items=[]`, `stale=false`. `stale`은 추천을 받은 뒤 경험이 고쳐졌다(revision이 달라졌다)는 뜻이다.
     ```json
@@ -167,22 +167,24 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - `PATCH /api/experiences/{id}/skill-tags/{suggestionId}`: `ACCEPTED`면 경험에 역량 태그를 붙인다(`level`을 생략하면 추천 수준, 같은 역량 태그가 이미 있으면 수준만 바꾼다). `REJECTED`는 기록만 남기고 태그는 붙지 않는다. 경험의 `revision`은 올리지 않는다(같은 작업의 남은 추천이 낡은 것이 되지 않게). 사람이 수락하기 전에는 AI 추천이 경험 태그가 되지 않는다.
   - 오류: 400 `INVALID_DECISION`(decision이 ACCEPTED·REJECTED가 아님)·`INVALID_LEVEL`(level이 1·2가 아님), 404 `EXPERIENCE_NOT_FOUND`(남의 경험 포함)·`SKILL_TAG_SUGGESTION_NOT_FOUND`(그 경험의 추천이 아님), 409 `SUGGESTION_ALREADY_DECIDED`(PENDING이 아님)·`SUGGESTION_STALE`(추천을 받은 뒤 경험이 고쳐짐, 추천을 다시 받는다).
   - 경험을 삭제하면 그 경험의 추천과 작업의 결과·호출 기록을 지운다. `SKILL_TAG` 작업 행은 하루 한도에 계속 세도록 남기고 `experience_id`만 비운다. 그 작업을 `GET /api/ai-jobs/{id}`로 조회하면 `FAILED`와 `EXPERIENCE_NOT_FOUND`를 준다. 회원 탈퇴는 작업 행까지 모두 지운다.
-- 구현 (W1-07): 페이지 크기는 1~50, 정렬은 `doneDate,desc`(기본) 또는 `doneDate,asc`. 수정은 작성 항목 전체와 태그를 교체한다. 삭제하면 연결된 체크인도 삭제된다. 분석 상태는 원본 revision·삭제 여부를 조회할 때 비교하며 관련 브리핑 결과를 숨긴다.
+- 구현 (W1-07): 페이지 크기는 1~50, 정렬은 `doneDate,desc`(기본) 또는 `doneDate,asc`. 수정은 작성 항목 전체와 태그를 교체한다. 삭제하면 연결된 체크아웃도 삭제된다. 분석 상태는 원본 revision·삭제 여부를 조회할 때 비교하며 관련 브리핑 결과를 숨긴다.
+- 체크아웃 날짜 함께 바꿈 (12/22): PATCH로 시작일(`doneDate`)을 바꾸면, 옛 시작일과 `doneDate`가 같던 그 경험의 체크아웃 `doneDate`도 새 시작일이 된다. 날짜가 다른 체크아웃(나중에 추가한 것)은 그대로다.
 
-### 2.3 체크인 = JL01 (이인지)
+### 2.3 체크아웃 = JL01 (이인지)
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
 | POST | `/api/checkins` | experienceId, jobRoleId?, reason, retryIntent?, immersion?, difficulty?, doneDate | 201 |
 | GET | `/api/checkins?experienceId=&jobRoleId=&sort=` | - | 200 페이지 |
 | GET·PATCH·DELETE | `/api/checkins/{id}` | - | 200 / 200 / 204 |
-| GET | `/api/checkins/{id}/deletion-impact` | - | 200 `{challengeCertificationCount, challengeCount}` (WT-07, 경험 쪽과 같은 규칙). 남의 체크인·없는 체크인은 404 `CHECKIN_NOT_FOUND` |
+| GET | `/api/checkins/{id}/deletion-impact` | - | 200 `{challengeCertificationCount, challengeCount}` (WT-07, 경험 쪽과 같은 규칙). 남의 체크아웃·없는 체크아웃은 404 `CHECKIN_NOT_FOUND` |
 
-- `retryIntent`, `immersion`은 1~5. 건너뛰면 null.
+- `retryIntent`, `immersion`은 1~5. 서버는 `jobRoleId`·`retryIntent`·`immersion`을 비워도 받는다(null). 화면(S-07·S-09)은 계기·다시 하고 싶은 정도·몰입도·관련 직무를 필수로 받고, '아직 모르겠어요'면 `jobRoleId` 없이 보낸다.
+- 새 기록 화면(S-07)은 `POST /experiences` 다음 `POST /checkins`를 이어서 부른다. 체크아웃만 실패하면 화면에 머물며, 다시 저장해도 경험은 새로 생기지 않는다(내용을 고쳤으면 `PATCH`).
 - PATCH는 experienceId, doneDate, reason과 선택 필드의 현재 값을 모두 보낸다. experienceId는 바꿀 수 없다.
 - 수정·삭제 시 관련 분석을 STALE로 바꾼다.
-- 응답에 `createdDate`(체크인을 남긴 한국 날짜, `YYYY-MM-DD`)가 있다. 수정해도 바뀌지 않는다. `doneDate`는 그대로이며 1분 체크인에서는 경험 기록의 날짜가 들어간다. 홈 주간 막대와 챌린지 인증은 `createdDate`로 센다. 분석은 `doneDate`를 쓴다.
-- `sort`는 `doneDate`(기본, 체크인 날짜 최신순) 또는 `createdAt`(남긴 순서 최신순). 그 밖의 값은 400.
+- 응답에 `createdDate`(체크아웃을 남긴 한국 날짜, `YYYY-MM-DD`)가 있다. 수정해도 바뀌지 않는다. `doneDate`는 그대로이며, 새 기록 화면에서 남기면 경험 시작일, 기록 상세에서 나중에 추가하면 추가한 날(한국 시간)이 들어간다. 홈 주간 막대와 챌린지 인증은 `createdDate`로 센다. 분석은 `doneDate`를 쓴다.
+- `sort`는 `doneDate`(기본, 체크아웃 날짜 최신순) 또는 `createdAt`(남긴 순서 최신순). 그 밖의 값은 400.
 
 ### 2.4 직무·역량 사전 = JL02 (임주형)
 
@@ -202,7 +204,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | GET | `/api/analyses` | - | 200 이력 페이지 |
 | GET | `/api/analyses/latest` | - | 200 최신 스냅샷 |
 | GET | `/api/analyses/{id}` | - | 200 직무별 2축 점수·4분면·근거 수·보류 이유 |
-| GET | `/api/analyses/{id}/roles/{jobRoleId}/evidence` | - | 200 근거 목록 (경험·체크인·회고 링크) |
+| GET | `/api/analyses/{id}/roles/{jobRoleId}/evidence` | - | 200 근거 목록 (경험·체크아웃·회고 링크) |
 | GET | `/api/analyses/{id}/briefing` | - | 200 이 분석에서 가장 최근에 요청한 `BRIEFING` 작업(`GET /api/ai-jobs/{id}`와 같은 모양, 상태는 `PENDING`·`RUNNING`·`SUCCEEDED`·`FAILED` 그대로, 근거 기록이 지워진 분석은 `FAILED`·`ANALYSIS_INVALIDATED`). 요청한 적 없으면 204(본문 없음). 없거나 남의 분석이면 404 `ANALYSIS_NOT_FOUND`. AI를 부르지 않고 하루 한도도 쓰지 않는다. 분석 화면이 받은 브리핑을 다시 보여 줄 때 쓴다 |
 | GET | `/api/analyses/compare?before=&after=` | - | 200 `{before, after, roles[{jobRoleId, jobRoleName, experience·preference·quadrant·holdReason: {before, after}}], newEvidence[{sourceType, sourceId, jobRoleId, experienceId, experimentId, title, date}]}` (JL10 축소판). 새 근거는 직무별로 after에만 있는 근거, 최근 것부터. 남의·없는 분석 404 `ANALYSIS_NOT_FOUND`, 값 누락 400 |
 
@@ -235,7 +237,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - `quadrant`: `NEXT_CANDIDATE`(둘 다 50 이상) · `CHECK_PREFERENCE`(경험만 높음) · `EXPAND_EXPERIENCE`(선호만 높음) · `LOW_PRIORITY`(둘 다 낮음) · null(근거 부족)
 - `holdReason` (W1-10 구현, 하나만 준다. 우선순위 순): `NO_EVIDENCE`(이 직무 경험·선호 응답 모두 없음) · `DICTIONARY_EMPTY`(역량 사전에 핵심 역량 없음) · `EXPERIENCE_COUNT_LT_2`(역량 태그 경험 2건 미만) · `PREFERENCE_DAYS_LT_2`(선호 응답 날짜 2일 미만). 두 축이 모두 있으면 null.
 - `experienceScore`·`preferenceScore`는 소수 첫째 자리까지. 근거 부족한 축은 null(화면 "미확인"). 응답에 `createdAt`도 있다.
-- `status`는 조회할 때 근거 원본과 비교해 정한다: 근거 경험의 `revision`이 바뀌면 `STALE`, 근거 경험·체크인이 지워졌으면 `INVALIDATED`.
+- `status`는 조회할 때 근거 원본과 비교해 정한다: 근거 경험의 `revision`이 바뀌면 `STALE`, 근거 경험·체크아웃이 지워졌으면 `INVALIDATED`.
 - 오류: 기간 오류(시작 > 종료, 종료가 오늘 이후, 366일 초과) 400 `INVALID_PERIOD` · 기간 누락 400 `VALIDATION_FAILED` · 분석이 없거나 다른 사람 것 404 `ANALYSIS_NOT_FOUND`(`latest` 포함) · 분석에 없는 직무 404 `JOB_ROLE_NOT_FOUND` · 같은 `Idempotency-Key`에 다른 기간 409 `IDEMPOTENCY_KEY_REUSED`.
 - 이력 `GET /api/analyses?page=0&size=20` (size 최대 50, 최신순).
 
@@ -253,12 +255,12 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
     { "sourceType": "CHECKIN", "sourceId": 3, "experienceId": 7, "doneDate": "2026-12-02", "title": "회원 API 만들기",
       "competencies": [], "reason": "DONE", "immersion": 4, "retryIntent": 5 }
   ],
-  "nextQuestions": ["백엔드 작업을 한 날 체크인에서 다시 하고 싶은지 답하면 선호 점수를 볼 수 있어요. (다른 날 2일 이상)"]
+  "nextQuestions": ["백엔드 작업을 한 날 체크아웃에서 다시 하고 싶은지 답하면 선호 점수를 볼 수 있어요. (다른 날 2일 이상)"]
 }
 ```
 
-- `items`는 날짜순. 경험의 `competencies`는 이 직무 핵심 역량 태그만(level 1 도움 · 2 단독). 체크인의 `title`은 연결된 경험의 작업 내용.
-- 회고(`RETRO`)는 v1 공식(f1)이 체크인만 선호 근거로 써서 아직 넣지 않는다.
+- `items`는 날짜순. 경험의 `competencies`는 이 직무 핵심 역량 태그만(level 1 도움 · 2 단독). 체크아웃의 `title`은 연결된 경험의 작업 내용.
+- 회고(`RETRO`)는 v1 공식(f1)이 체크아웃만 선호 근거로 써서 아직 넣지 않는다.
 - `nextQuestions`는 `holdReason`에 맞춘 규칙 문장이다. 두 축이 다 있으면 빈 배열.
 
 ### 2.6 AI = F1316·F1317 (임주형)
@@ -293,8 +295,8 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 요청·재시도 응답은 조회와 같은 모양이다. 입력 캐시나 같은 키 재요청으로 이미 끝난 작업이면 `result`가 바로 온다.
   - 근거 기록이 지워진 분석의 브리핑·실험 제안은 조회 때 `status=FAILED`, `error.code=ANALYSIS_INVALIDATED`로 보이고 `result`는 숨긴다 (DB는 그대로, F1304).
   - 사용자별 하루(Asia/Seoul) 20회. 넘으면 429 `AI_RATE_LIMITED`. 운영자(`ADMIN`)는 한도가 없다(작업 기록은 그대로 남는다). 동시 요청도 한도를 넘지 않게 사용자 행을 잠그고 센다. 서버·AI 연결 오류로 실패한 작업(`AI_UNAVAILABLE`·`AI_NOT_CONFIGURED`·`AI_BUSY`·`AI_JOB_INTERRUPTED`·`AI_JOB_FAILED`)은 세지 않고, 성공·진행 중·`AI_INVALID_OUTPUT`(토큰을 씀)·분석이나 공고가 지워져 생긴 실패는 센다. 재시도(`retry`)는 같은 작업 행을 다시 돌리므로 성공하면 그 작업을 다시 센다. 오늘 남은 횟수는 `GET /api/ai-jobs/quota`로 읽는다: `limit`(하루 한도), `used`(오늘 센 작업 수, 한도 검사와 같은 규칙), `remaining`(`limit - used`, 0 아래로 내려가지 않음), `resetsAt`(다음 한국 시간 자정, ISO-8601 `+09:00`). `unlimited`(운영자면 `true`, 한도를 받지 않음). `unlimited`가 `false`이고 `remaining`이 0이면 다음 `POST /api/ai-jobs`가 429다. AI를 부르지 않는다. 같은 입력으로 이미 성공한 결과가 있으면 모델을 부르지 않고 그 결과를 쓴다(`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`는 제외, 새 키면 항상 AI를 다시 부른다).
-  - 브리핑 `result`: `{analysisId, status(COMPLETE·PARTIAL), summary, claims[{text, evidenceIds, evidenceType}], uncertainties, nextQuestions, promptVersion}`. 근거 ID는 `EXP-경험id`·`CHK-체크인id`·`REQ-공고요구id`, `evidenceType`은 `EXPERIENCE`·`CHECKIN`·`POSTING`·`MIXED`.
-  - 실험 제안 `result`: `{analysisId, jobRoleId, jobRoleName, availableMinutes, proposals[{task, reason, budgetMinutes, expectedOutput, criterion, retroQuestion, evidence[{id, sourceType, sourceId, title, experienceId|postingId}]}], promptVersion}`. 근거의 `sourceId`는 경험·체크인·요구 문장 id이고, 링크 대상은 따로 준다: 경험·체크인은 `experienceId`, 공고 문장(`POSTING`)은 `postingId` (12/03, 그 전에 받은 제안에는 없다). 제안은 1~2개이고 시간 합은 `availableMinutes`(프로필 주간 가용 시간, 없으면 120분) 이하다. 성공하면 제안 행도 저장돼 `GET /api/experiment-proposals?aiJobId=`로 읽는다.
+  - 브리핑 `result`: `{analysisId, status(COMPLETE·PARTIAL), summary, claims[{text, evidenceIds, evidenceType}], uncertainties, nextQuestions, promptVersion}`. 근거 ID는 `EXP-경험id`·`CHK-체크아웃id`·`REQ-공고요구id`, `evidenceType`은 `EXPERIENCE`·`CHECKIN`·`POSTING`·`MIXED`.
+  - 실험 제안 `result`: `{analysisId, jobRoleId, jobRoleName, availableMinutes, proposals[{task, reason, budgetMinutes, expectedOutput, criterion, retroQuestion, evidence[{id, sourceType, sourceId, title, experienceId|postingId}]}], promptVersion}`. 근거의 `sourceId`는 경험·체크아웃·요구 문장 id이고, 링크 대상은 따로 준다: 경험·체크아웃은 `experienceId`, 공고 문장(`POSTING`)은 `postingId` (12/03, 그 전에 받은 제안에는 없다). 제안은 1~2개이고 시간 합은 `availableMinutes`(프로필 주간 가용 시간, 없으면 120분) 이하다. 성공하면 제안 행도 저장돼 `GET /api/experiment-proposals?aiJobId=`로 읽는다.
   - `error.code`: `AI_INVALID_OUTPUT`(근거·형식 검증 2회 실패) · `AI_UNAVAILABLE`(호출 실패) · `AI_NOT_CONFIGURED`(키 없음) · `AI_BUSY`(대기열 가득) · `AI_JOB_INTERRUPTED`(서버가 다시 시작되어 멈춘 작업. 서버가 뜰 때 남은 `PENDING`·`RUNNING`을 `FAILED`로 바꾸고, `retry`로 다시 시도) · `ANALYSIS_NOT_FOUND`.
   - 요청 오류: 400 `UNSUPPORTED_FEATURE`·`SNAPSHOT_REQUIRED`(브리핑)·`JOB_ROLE_REQUIRED`·`INVALID_IDEMPOTENCY_KEY`, 404 `ANALYSIS_NOT_FOUND`·`AI_JOB_NOT_FOUND`·`JOB_ROLE_NOT_FOUND`(분석에 없는 직무), 409 `ANALYSIS_INVALIDATED`(근거가 지워진 분석)·`AI_JOB_NOT_RETRYABLE`(실패가 아닌 작업 재시도). 공고 추출(`EXTRACT`) 재시도는 409 `EXTRACT_SUPERSEDED`(그 공고에 더 최근 추출이 있음)·`EXTRACT_IN_PROGRESS`·`EVAL_POSTING_LOCKED`도 줄 수 있다 (12/03 W0-08b 대조).
 
@@ -399,7 +401,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 ```json
 {
-  "notices": [ { "code": "NEED_CHECKIN", "experienceId": 12 } ],
+  "notices": [ { "code": "NEED_CHECKIN", "experienceId": 12, "experienceTitle": "팀 프로젝트 API 설계", "experienceDate": "2026-12-01" } ],
   "recentExperiences": [ { "id": 12, "doneDate": "2026-12-01", "type": "PROJECT", "task": "팀 프로젝트 API 설계" } ],
   "ongoingExperiments": [ { "id": 5, "task": "SQL 튜닝 따라 하기", "status": "PLANNED", "jobRoleName": "백엔드 개발자", "budgetMinutes": 60 } ],
   "retroExperiments": [ { "id": 4, "task": "화면 하나 접근성 점검", "status": "IN_PROGRESS", "jobRoleName": "프론트엔드 개발자", "budgetMinutes": 30 } ],
@@ -412,7 +414,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 칸 | 규칙 |
 |---|---|
-| `notices` | 기록이 0건이면 `[{code:"FIRST_EXPERIENCE", experienceId:null}]`. 아니면 내 체크인이 하나도 없는 가장 최근 기록(`doneDate`·`id` 내림차순) 1건에 `NEED_CHECKIN` + `experienceId`. 모든 기록에 체크인이 있으면 `[]`. 문구는 화면이 코드로 정한다 |
+| `notices` | 기록이 0건이면 `[{code:"FIRST_EXPERIENCE", experienceId:null, experienceTitle:null, experienceDate:null}]`. 아니면 내 체크아웃이 하나도 없는 가장 최근 기록(`doneDate`·`id` 내림차순) 1건에 `NEED_CHECKIN` + `experienceId`·`experienceTitle`(제목, 없으면 한 일 앞 100자)·`experienceDate`(12/22). 모든 기록에 체크아웃이 있으면 `[]`. 문구는 화면이 코드로 정한다 |
 | `recentExperiences` | 최대 3건, `doneDate` 내림차순·`id` 내림차순 |
 | `ongoingExperiments` | (제안, 확인 필요) `PLANNED`만. 최대 5건, 최근 수정(`updatedAt`) 내림차순·`id` 내림차순 |
 | `retroExperiments` | (제안, 확인 필요) `IN_PROGRESS`만(회고 저장이 되는 상태). 최대 5건, 정렬은 위와 같다. 두 실험 목록은 겹치지 않는다. `COMPLETED`·`STOPPED`는 홈에 없다 |
@@ -496,8 +498,8 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
   - AI 이미지: 400 `INVALID_TITLE`·`INVALID_DESCRIPTION`·`JOB_ROLE_NOT_FOUND`, 409 `AI_IMAGE_IN_PROGRESS`(같은 운영자의 요청이 만드는 중), 502 `AI_UNAVAILABLE`·`AI_INVALID_OUTPUT`, 503 `AI_NOT_CONFIGURED`. 기록은 `ai_job`(feature `CHALLENGE_IMAGE`)에 남고 재시도 API로는 다시 만들 수 없다(409 `AI_JOB_NOT_RETRYABLE`).
   - 공통: 404 `CHALLENGE_NOT_FOUND`(삭제된 챌린지 포함), 이미지 404 `IMAGE_NOT_FOUND`.
   - 참여: 409 `CHALLENGE_ENDED`·`ALREADY_JOINED`. 참여 취소: 404 `NOT_JOINED`.
-  - 인증: 400 `INVALID_ACTIVITY_TYPE`(`CHECKIN`·`EXPERIMENT` 밖), 404 `ACTIVITY_NOT_FOUND`(내 활동이 아님), 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`·`EXPERIMENT_NOT_COMPLETED`·`ACTIVITY_OUT_OF_PERIOD`·`ACTIVITY_IN_FUTURE`(오늘 이후 날짜, 12/03)·`ALREADY_CERTIFIED`. 달성 수와 인증 내역은 날짜가 오늘(Asia/Seoul) 이후인 체크인을 세지 않는다. 인증 취소: 404 `CERTIFICATION_NOT_FOUND`, 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`.
-- 인증은 내 체크인(그 날짜) 또는 완료한 실험(회고 저장일)이 기간 안일 때, 진행 중인 챌린지에서만. 자세한 규칙: [챌린지 API 결정](juhyung1/decisions/2026-12-02-챌린지-API-A-03.md) (12/02)
+  - 인증: 400 `INVALID_ACTIVITY_TYPE`(`CHECKIN`·`EXPERIMENT` 밖), 404 `ACTIVITY_NOT_FOUND`(내 활동이 아님), 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`·`EXPERIMENT_NOT_COMPLETED`·`ACTIVITY_OUT_OF_PERIOD`·`ACTIVITY_IN_FUTURE`(오늘 이후 날짜, 12/03)·`ALREADY_CERTIFIED`. 달성 수와 인증 내역은 날짜가 오늘(Asia/Seoul) 이후인 체크아웃을 세지 않는다. 인증 취소: 404 `CERTIFICATION_NOT_FOUND`, 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`.
+- 인증은 내 체크아웃(그 날짜) 또는 완료한 실험(회고 저장일)이 기간 안일 때, 진행 중인 챌린지에서만. 자세한 규칙: [챌린지 API 결정](juhyung1/decisions/2026-12-02-챌린지-API-A-03.md) (12/02)
 
 ### 2.12 서버 상태
 
@@ -550,7 +552,7 @@ GET /api/experiences/5/feedbacks
 - 이미 팀이 있는 사람이 합류를 요청하면 코드를 찾기 전에 409 `ALREADY_IN_TEAM`이다(코드를 바꿔 넣어 다른 팀을 알아내지 못하게 한다).
 - `TeamResponse`는 `{id, name, inviteCode, memberCount, members:[{id, nickname, me}]}`다. 만들기·합류·조회가 같은 모양이다(설계서의 만들기 응답 `{id, name, inviteCode, memberCount}`의 상위집합).
 - 공유된 작업 목록과 피드백 읽기·쓰기는 **지금** 같은 팀의 팀원에게만 열린다. 팀을 나가면 바로 404다. 공유를 끄면 팀원에게는 404이고 주인은 계속 볼 수 있다.
-- 팀원에게 보이는 것은 한 일(`task`)·날짜·종류·역량 태그뿐이다. 체크인·결과물 링크·이름·아이디는 응답에 없다. 사람은 닉네임으로만 나온다.
+- 팀원에게 보이는 것은 한 일(`task`)·날짜·종류·역량 태그뿐이다. 체크아웃·결과물 링크·이름·아이디는 응답에 없다. 사람은 닉네임으로만 나온다.
 - 피드백 목록: 주인은 그 경험에 달린 피드백을 모두 보고, 팀원은 자기 팀에 달린 것만 본다. 작성 순(오래된 것부터). `shared`는 그 경험이 지금 내 팀에 공유 중인지다. `author`는 `{id, nickname, withdrawn, left}`이고 탈퇴한 사람은 `{id: null, nickname: "탈퇴한 사용자", withdrawn: true, left: false}`다. `left`(12/12 추가)는 작성자가 **그 피드백이 쓰인 팀**의 팀원이 아닌지다. 팀을 나갔으면 다른 팀에 들어갔어도 `true`이고, 탈퇴한 사람은 `withdrawn`으로만 나타내 `false`다. 피드백 작성·채택 응답의 `author`에도 같은 칸이 있다. 옛 서버 응답처럼 칸이 없으면 화면은 `false`로 읽는다. `mine`은 내가 쓴 것인지다.
 - 채택은 **표시만** 한다. 분석 점수·근거·AI 브리핑에는 반영하지 않는다(경험 상세 S-08의 "채택한 피드백"에만 보인다). 작성자가 피드백을 지우면 채택도 함께 사라진다.
 - 피드백 수정(12/21): 작성자가 글을 고치면 `updatedAt`이 채워지고 화면은 "(수정됨)"을 붙인다(고친 적 없으면 `null`). 채택된 피드백은 주인이 채택한 글이 바뀌지 않게 409 `FEEDBACK_ADOPTED`로 막는다(주인이 채택을 취소하면 다시 고칠 수 있다). 앞뒤 공백을 떼고 저장하며, 글이 그대로면 `updatedAt`을 바꾸지 않는다. 고쳐도 알림은 새로 보내지 않는다.
@@ -595,7 +597,7 @@ GET /api/shared/<token>
 - **토큰**: `SecureRandom` 32바이트를 URL-safe Base64(패딩 없음) 43자로 만든다. 서버에는 SHA-256 16진수 64자(`token_hash`, UNIQUE)만 저장하고 원문은 만들기·다시 만들기 응답에만 실린다. `SHARE_TOKEN_KEY`가 있으면 토큰을 AES-256-GCM으로 암호화한 `token_enc`도 저장해 주인이 `/url`로 언제든 복사한다(없거나 예전 링크는 복사 불가, `renew`로 새로 만든다). 화면에는 끝 4글자만 보인다. 응답 객체의 `toString`은 토큰을 가린다.
 - **공개 조회**: 43자 URL-safe가 아니면 DB를 보지 않고 404. 해시로 찾아 회수(404) → 만료(410) → 분석 상태 순서로 본다. 회수가 만료보다 앞서므로 회수한 링크는 만료 뒤에도 404다. 열 때마다 `view_count`와 `last_viewed_at`이 오른다. 세션·쿠키(`Set-Cookie`)를 만들지 않는다(주인이 로그인한 채 열어도 같다). 서버 로그에 토큰 원문을 남기지 않는다.
 - **보안 체인**: `GET /api/shared/*`는 전용 체인(`SharedLinkSecurityConfig`, 세션 없음·CSRF 끔·요청 캐시 끔)이 맡는다. 메인 체인의 CSRF 처리기는 모든 응답에 `XSRF-TOKEN` 쿠키를 붙이므로 같은 체인에 두면 "쿠키를 만들지 않는다"를 지킬 수 없다. 그 경로의 `POST`·`PUT`·`PATCH`·`DELETE`는 메인 체인으로 가서 비회원은 403, 한 단계를 넘는 경로(`/api/shared/a/b`)는 401이다.
-- **공개 필드(허용 목록)**: 위 예시의 키가 전부다. `experiences`는 `includeExperiences`를 켠 경우에만 오고, 아니면 빈 배열이 아니라 키 자체가 없다. 근거 경험은 날짜·종류·한 일·역량 이름과 수준뿐이다(경험 id·체크인·결과물 링크 없음). `sharedBy`는 `showNickname`을 켠 경우 닉네임, 아니면 "익명의 탐색자". AI 브리핑 문장, 분석 id·공유 id·회원 id, 실명, 로그인 아이디는 응답에 담을 칸이 없다. 점수·4분면은 분석 스냅샷의 값이고 공유가 다시 계산하지 않는다.
+- **공개 필드(허용 목록)**: 위 예시의 키가 전부다. `experiences`는 `includeExperiences`를 켠 경우에만 오고, 아니면 빈 배열이 아니라 키 자체가 없다. 근거 경험은 날짜·종류·한 일·역량 이름과 수준뿐이다(경험 id·체크아웃·결과물 링크 없음). `sharedBy`는 `showNickname`을 켠 경우 닉네임, 아니면 "익명의 탐색자". AI 브리핑 문장, 분석 id·공유 id·회원 id, 실명, 로그인 아이디는 응답에 담을 칸이 없다. 점수·4분면은 분석 스냅샷의 값이고 공유가 다시 계산하지 않는다.
 - **상태**: `status`는 `CURRENT` 또는 `STALE`이다. 공유한 뒤 근거 경험이 고쳐지면 `STALE`이고 화면이 "작성 뒤 기록이 바뀌었어요" 띠를 보인다. 근거 경험이 지워져 분석이 `INVALIDATED`가 되면 조회는 410 `SHARE_UNAVAILABLE`이고, 만들기·다시 만들기는 409 `ANALYSIS_INVALIDATED`다. `STALE` 분석은 공유할 수 있다. 목록의 `status`는 `OPEN`·`EXPIRED`·`REVOKED`다.
 - **열린 개수**: 회원당 열려 있는(회수·만료 아닌) 공유는 5개까지, 넘으면 409 `SHARE_LIMIT`. 다시 만들기는 옛 행을 먼저 회수한 뒤 세므로, 열린 5개 중 하나를 다시 만드는 것은 `SHARE_LIMIT`이 아니다. 새 링크를 못 만들면(409) 옛 링크의 회수도 되돌아간다.
 - **동시성**: 만들기·다시 만들기·회수는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `share_link` 행을 잠근다. 탈퇴·팔로우·팀과 같은 순서다. 같은 회원이 동시에 만들어도 열린 개수는 5개를 넘지 않는다. 공개 조회는 이 잠금에 끼지 않는다.

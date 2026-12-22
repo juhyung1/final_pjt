@@ -90,19 +90,34 @@ class HomeApiTest {
 	}
 
 	@Test
-	void 체크인_안내는_체크인_없는_가장_최근_기록_하나() throws Exception {
-		long older = experience(me, "2026-11-01", "체크인 없음");
-		long newest = experience(me, "2026-11-05", "체크인 있음");
+	void 체크아웃_안내는_체크아웃_없는_가장_최근_기록_하나() throws Exception {
+		long older = experience(me, "2026-11-01", "체크아웃 없음");
+		long newest = experience(me, "2026-11-05", "체크아웃 있음");
 		checkin(me, newest);
 		mvc.perform(get("/api/home"))
 			.andExpect(jsonPath("$.notices", hasSize(1)))
 			.andExpect(jsonPath("$.notices[0].code").value("NEED_CHECKIN"))
-			.andExpect(jsonPath("$.notices[0].experienceId").value(older));
+			.andExpect(jsonPath("$.notices[0].experienceId").value(older))
+			.andExpect(jsonPath("$.notices[0].experienceTitle").value("체크아웃 없음"))
+			.andExpect(jsonPath("$.notices[0].experienceDate").value("2026-11-01"));
+	}
+
+	@Test
+	void 체크아웃_안내의_제목은_기록_제목이고_없으면_한_일의_앞부분이다() throws Exception {
+		long titled = experience(me, "2026-11-01", "한 일 글");
+		db.update("UPDATE experience SET title = '제목 있는 기록' WHERE id = ?", titled);
+		mvc.perform(get("/api/home")).andExpect(jsonPath("$.notices[0].experienceTitle").value("제목 있는 기록"));
+	}
+
+	@Test
+	void 체크아웃_안내의_제목이_될_한_일은_100자까지만_준다() throws Exception {
+		experience(me, "2026-11-01", "가".repeat(150));
+		mvc.perform(get("/api/home")).andExpect(jsonPath("$.notices[0].experienceTitle").value("가".repeat(100)));
 	}
 
 	// 같은 테스트 트랜잭션에서 같은 조회를 두 번 하면 MyBatis 1차 캐시가 앞 결과를 돌려주므로 경우마다 테스트를 나눈다.
 	@Test
-	void 모든_기록에_체크인이_있으면_안내가_없다() throws Exception {
+	void 모든_기록에_체크아웃이_있으면_안내가_없다() throws Exception {
 		checkin(me, experience(me, "2026-11-01", "A"));
 		checkin(me, experience(me, "2026-11-05", "B"));
 		mvc.perform(get("/api/home")).andExpect(jsonPath("$.notices", hasSize(0)));
@@ -189,7 +204,7 @@ class HomeApiTest {
 	}
 
 	@Test
-	void 남이_붙인_체크인은_내_체크인으로_치지_않는다() throws Exception {
+	void 남이_붙인_체크아웃은_내_체크아웃으로_치지_않는다() throws Exception {
 		long mine = experience(me, "2026-11-02", "내 기록");
 		db.update("INSERT INTO checkin (user_id, experience_id, reason, done_date) VALUES (?, ?, 'CURIOUS', '2026-11-02')",
 				other, mine);

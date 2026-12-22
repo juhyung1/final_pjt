@@ -106,7 +106,7 @@ export function challengeErrorMessage(err: ApiError, action?: ChallengeAction): 
 
 // --- 인증할 활동 후보 ---
 // 서버는 인증 때 "내 활동이 챌린지 기간 안인지"를 다시 검사한다. 화면은 후보를 미리 기간으로 걸러 보여 줄 뿐이다.
-// 체크인: GET /checkins?sort=createdAt (체크인을 남긴 날 최신순, 쪽당 최대 50). 실험: GET /experiments?status=COMPLETED (완료 = 회고 저장).
+// 체크아웃: GET /checkins?sort=createdAt (체크아웃을 남긴 날 최신순, 쪽당 최대 50). 실험: GET /experiments?status=COMPLETED (완료 = 회고 저장).
 // 최대 4쪽(200건)까지만 읽는다. 그보다 오래된 기록은 후보에 나오지 않을 수 있다.
 const PAGE_SIZE = 50
 const MAX_PAGES = 4
@@ -115,13 +115,13 @@ const inRange = (date: string, start: string, end: string): boolean =>
   Boolean(date) && date >= start && date <= end
 // 서버는 오늘(Asia/Seoul) 이후 날짜의 활동 인증을 409 ACTIVITY_IN_FUTURE 로 막는다. 후보도 오늘까지로 미리 줄여서 그 오류를 볼 일이 없게 한다(lastCertifiableDate).
 
-/** GET /checkins/{id} — 인증 내역의 체크인에서 경험 기록(S-08)으로 가려고 experienceId 를 얻는다. */
+/** GET /checkins/{id} — 인증 내역의 체크아웃에서 경험 기록(S-08)으로 가려고 experienceId 를 얻는다. */
 export async function getCheckin(id: number): Promise<CheckinRef> {
   const { data } = await http.get<CheckinRef>(`/checkins/${id}`)
   return data
 }
 
-/** 기간 안의 내 체크인. 라벨은 체크인이 달린 경험 기록의 제목이다(제목이 없으면 할 일(task)). */
+/** 기간 안의 내 체크아웃. 라벨은 체크아웃이 달린 경험 기록의 제목이다(제목이 없으면 할 일(task)). */
 export async function listCheckinCandidates(
   startDate: string,
   endDate: string,
@@ -135,7 +135,7 @@ export async function listCheckinCandidates(
     const content = data?.content ?? []
     rows.push(...content.filter((c) => inRange(checkinWrittenDate(c), startDate, lastDate)))
     const last = content[content.length - 1]
-    // 체크인을 남긴 날 최신순이라 기간보다 오래된 날짜가 나오면 더 읽지 않는다.
+    // 체크아웃을 남긴 날 최신순이라 기간보다 오래된 날짜가 나오면 더 읽지 않는다.
     if (content.length < PAGE_SIZE || (last && checkinWrittenDate(last) < startDate)) break
   }
   // 라벨(경험 기록의 할 일)은 기록마다 따로 읽지 않고 목록 API 를 쪽 단위로 읽어 모은다(최대 4번 요청).
@@ -181,7 +181,7 @@ export async function listExperimentCandidates(
 
 // --- 인증할 활동 종류 ---
 export const ACTIVITY_TYPES: Option<ActivityType>[] = [
-  { value: 'CHECKIN', label: '체크인' },
+  { value: 'CHECKIN', label: '체크아웃' },
   { value: 'EXPERIMENT', label: '실험' },
 ]
 

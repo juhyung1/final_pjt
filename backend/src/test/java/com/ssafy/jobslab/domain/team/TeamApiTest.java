@@ -41,7 +41,7 @@ import tools.jackson.databind.ObjectMapper;
 @WithMockUser(username = "team-a")
 class TeamApiTest {
 
-    /** 공유 목록·피드백 응답에 나오면 안 되는 표시. 체크인 메모와 결과물 링크에 넣어 둔다. */
+    /** 공유 목록·피드백 응답에 나오면 안 되는 표시. 체크아웃 메모와 결과물 링크에 넣어 둔다. */
     static final String SECRET = "TEAM-SECRET-MARK";
     static final String CODE_FORMAT = "[A-HJ-NP-Z2-9]{8}";
 
@@ -301,7 +301,7 @@ class TeamApiTest {
         read("team-e", "/api/teams/me/shares").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_IN_TEAM"));
     }
 
-    @Test void 공유_목록은_같은_팀원만_보고_체크인과_결과물_링크는_숨긴다() throws Exception {
+    @Test void 공유_목록은_같은_팀원만_보고_체크아웃과_결과물_링크는_숨긴다() throws Exception {
         teamOfAbc();
         share("team-a", expA2);
         share("team-b", expB);

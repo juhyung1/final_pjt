@@ -68,7 +68,7 @@ public interface TeamMapper {
 
 	void deleteShare(@Param("teamId") long teamId, @Param("experienceId") long experienceId);
 
-	/** 팀에 공유된 경험, 최근 공유 순. 체크인·결과물 링크는 읽지 않는다. */
+	/** 팀에 공유된 경험, 최근 공유 순. 체크아웃·결과물 링크는 읽지 않는다. */
 	List<SharedRow> findShares(@Param("teamId") long teamId, @Param("offset") int offset, @Param("limit") int limit);
 
 	long countShares(long teamId);

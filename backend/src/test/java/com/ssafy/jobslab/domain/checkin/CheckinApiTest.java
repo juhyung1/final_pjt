@@ -56,7 +56,7 @@ class CheckinApiTest {
         mvc.perform(delete("/api/checkins/{id}",id).with(this::csrf)).andExpect(status().isNoContent());
         mvc.perform(get("/api/checkins/{id}",id)).andExpect(status().isNotFound());
     }
-    /** QA D-6: 1분 체크인의 doneDate 는 경험 날짜라 옛 날짜가 된다. 체크인을 남긴 한국 날짜는 createdDate 로 따로 준다. */
+    /** QA D-6: 1분 체크아웃의 doneDate 는 경험 날짜라 옛 날짜가 된다. 체크아웃을 남긴 한국 날짜는 createdDate 로 따로 준다. */
     @Test void 작성일_createdDate는_경험_날짜와_따로_한국_날짜로_나온다() throws Exception {
         long id=create();
         String today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString();
@@ -70,14 +70,14 @@ class CheckinApiTest {
         mvc.perform(patch("/api/checkins/{id}",id).with(this::csrf).contentType(MediaType.APPLICATION_JSON).content(body(experience,"")))
             .andExpect(jsonPath("$.createdDate").value("2026-12-11"));
     }
-    @Test void sort_createdAt은_남긴_순서로_정렬하고_기본은_체크인_날짜순이다() throws Exception {
+    @Test void sort_createdAt은_남긴_순서로_정렬하고_기본은_체크아웃_날짜순이다() throws Exception {
         long old=create();
         db.update("INSERT INTO experience (user_id,done_date,type,task) VALUES (?,'2026-12-01','SELF','newer')",user);
         long newerExperience=db.queryForObject("SELECT MAX(id) FROM experience",Long.class);
         long newer=json.readTree(mvc.perform(post("/api/checkins").with(this::csrf).contentType(MediaType.APPLICATION_JSON)
             .content("{\"experienceId\":"+newerExperience+",\"reason\":\"OTHER\",\"doneDate\":\"2026-12-01\"}")).andExpect(status().isCreated())
             .andReturn().getResponse().getContentAsString()).get("id").asLong();
-        // old(체크인 날짜 11/02)를 나중에 남긴 것처럼 만든다.
+        // old(체크아웃 날짜 11/02)를 나중에 남긴 것처럼 만든다.
         db.update("UPDATE checkin SET created_at='2026-12-10 10:00:00' WHERE id=?",newer);
         db.update("UPDATE checkin SET created_at='2026-12-12 10:00:00' WHERE id=?",old);
         mvc.perform(get("/api/checkins")).andExpect(jsonPath("$.content[0].id").value(newer));
@@ -85,7 +85,7 @@ class CheckinApiTest {
         mvc.perform(get("/api/checkins").param("sort","createdAt")).andExpect(jsonPath("$.content[0].id").value(old));
         mvc.perform(get("/api/checkins").param("sort","id")).andExpect(status().isBadRequest());
     }
-    @Test void 체크인_변경과_삭제는_분석에_반영된다() throws Exception {
+    @Test void 체크아웃_변경과_삭제는_분석에_반영된다() throws Exception {
         long id=create();
         var response=mvc.perform(post("/api/analyses").with(this::csrf).contentType(MediaType.APPLICATION_JSON)
             .content("{\"periodStart\":\"2026-11-01\",\"periodEnd\":\"2026-11-14\"}"))

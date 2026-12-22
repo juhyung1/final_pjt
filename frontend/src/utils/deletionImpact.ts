@@ -1,8 +1,8 @@
 import type { DeletionImpact } from '@/types/experience'
 
 /**
- * 기록·체크인을 지울 때 함께 사라지는 챌린지 인증을 알리는 문장. 사라질 인증이 없거나 값이 이상하면 빈 문자열.
- * 삭제 확인 모달의 기존 문장 뒤에 덧붙인다. subject 는 "이 ○○으로" 에 들어가는 말('기록'·'체크인').
+ * 기록·체크아웃을 지울 때 함께 사라지는 챌린지 인증을 알리는 문장. 사라질 인증이 없거나 값이 이상하면 빈 문자열.
+ * 삭제 확인 모달의 기존 문장 뒤에 덧붙인다. subject 는 "이 ○○으로" 에 들어가는 말('기록'·'체크아웃').
  */
 export function deletionImpactNotice(
   impact: DeletionImpact | null | undefined,

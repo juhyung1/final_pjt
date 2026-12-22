@@ -14,7 +14,7 @@ import { upcomingRows } from '../homeView.ts'
 import type { HomeScheduleRow } from '../homeView.ts'
 
 /**
- * S-05 홈의 카드 중 GET /home 에 없는 값: 직무 분석 이력, 이번 주 체크인, 다가오는 일정, 관심 공고 전체 개수, 최근 기록의 제목.
+ * S-05 홈의 카드 중 GET /home 에 없는 값: 직무 분석 이력, 이번 주 체크아웃, 다가오는 일정, 관심 공고 전체 개수, 최근 기록의 제목.
  * 각각 따로 불러오고, 하나가 실패해도 그 카드만 비어 보이게 한다(홈 전체를 오류로 만들지 않는다).
  */
 export function useHomeExtras() {
@@ -31,7 +31,7 @@ export function useHomeExtras() {
 
   async function loadCheckins() {
     // 이번 주와 연속 기록만 보면 되므로 최근 50건(1쪽)이면 충분하다.
-    // 1분 체크인의 날짜(doneDate)는 경험 기록의 날짜라서, 체크인을 남긴 날(createdDate)로 센다. 남긴 순서로 받아 오늘 남긴 것이 1쪽에 든다.
+    // 1분 체크아웃의 날짜(doneDate)는 경험 기록의 날짜라서, 체크아웃을 남긴 날(createdDate)로 센다. 남긴 순서로 받아 오늘 남긴 것이 1쪽에 든다.
     const checkins = await listCheckins({ maxPages: 1, sort: 'createdAt' })
     checkinDates.value = checkins.map(checkinWrittenDate)
   }

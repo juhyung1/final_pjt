@@ -11,8 +11,8 @@ test('인증이 있으면 챌린지 수와 인증 건수를 알리는 문장이 
     '이 기록으로 인증한 챌린지 1개에서 인증 2건이 함께 사라져요.',
   )
   assert.equal(
-    deletionImpactNotice({ challengeCertificationCount: 1, challengeCount: 1 }, '체크인'),
-    '이 체크인으로 인증한 챌린지 1개에서 인증 1건이 함께 사라져요.',
+    deletionImpactNotice({ challengeCertificationCount: 1, challengeCount: 1 }, '체크아웃'),
+    '이 체크아웃으로 인증한 챌린지 1개에서 인증 1건이 함께 사라져요.',
   )
 })
 
@@ -39,7 +39,7 @@ test('삭제 확인창: 조회를 기다리지 않고 기존 문장 뒤에 안�
   assert.match(view, /:message="detail\.deleteMessage\.value"/)
   assert.match(view, /:message="checkins\.deleteMessage\.value"/)
   const actions = read('src/features/experience/composables/useCheckinActions.ts')
-  assert.match(actions, /getCheckinDeletionImpact\(checkin\.id\), '체크인'/)
+  assert.match(actions, /getCheckinDeletionImpact\(checkin\.id\), '체크아웃'/)
   const composable = read('src/features/experience/composables/useDeletionImpactNotice.ts')
   assert.match(composable, /if \(mine === seq\) notice\.value = text/)
 })

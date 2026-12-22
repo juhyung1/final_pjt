@@ -10,7 +10,7 @@ import { safeRedirect } from '@/utils/redirect'
 import { loginGateTarget } from '@/utils/accessGate'
 import { finishRouteRender, startViewTransitionFor } from '@/composables/useViewTransition'
 
-// S-09(1분 체크인)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
+// S-09(1분 체크아웃)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
 // meta.public: 비회원도 볼 수 있는 화면(첫 화면·로그인·가입·약관·공유 링크·권한 없음·404). 그 밖의 화면은 비회원이면 로그인으로 보낸다(가드).
 // meta.auth: 회원 전용 표시(가드는 public 이 아니면 모두 로그인을 요구한다), meta.admin: 운영자 전용, meta.guestOnly: 로그인하면 볼 필요 없는 화면.
 // meta.layout 'landing': 자기 헤더를 쓰는 첫 화면, 'auth': 가운데 카드만 두는 로그인·가입 화면(상단 메뉴 없음).

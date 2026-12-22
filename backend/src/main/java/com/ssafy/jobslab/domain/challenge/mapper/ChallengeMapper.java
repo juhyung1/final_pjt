@@ -56,7 +56,7 @@ public interface ChallengeMapper {
 	Optional<ActivityRow> findMyCheckin(@Param("id") long id, @Param("userId") long userId);
 
 	/**
-	 * 체크인을 지우면 달성도에서 함께 빠질 유효 인증 수와 챌린지 수. experienceId(그 경험의 체크인 전부)나 checkinId(하나) 중 하나로 범위를 정한다.
+	 * 체크아웃을 지우면 달성도에서 함께 빠질 유효 인증 수와 챌린지 수. experienceId(그 경험의 체크아웃 전부)나 checkinId(하나) 중 하나로 범위를 정한다.
 	 * 달성도와 같은 조건(validCertification)으로 세므로 인증 날짜 기준이 바뀌어도 함께 따라간다 (QA D-30).
 	 */
 	CheckinDeletionImpact countCheckinDeletionImpact(@Param("userId") long userId, @Param("experienceId") Long experienceId,

@@ -40,7 +40,7 @@ public class ExperienceService {
     public record Tag(long competencyId, String name, int level) {}
     public record Checkin(long id, Long jobRoleId, String reason, Integer retryIntent, Integer immersion,
             String difficulty, LocalDate doneDate) {}
-    /** doneDate 는 시작일이다(분석·체크인·챌린지가 이 날짜를 쓴다). endDate 가 null 이면 하루짜리이거나 ongoing(진행 중)이다. */
+    /** doneDate 는 시작일이다(분석·체크아웃·챌린지가 이 날짜를 쓴다). endDate 가 null 이면 하루짜리이거나 ongoing(진행 중)이다. */
     public record Experience(long id, LocalDate doneDate, LocalDate endDate, boolean ongoing, String type, String task, String outputLink, String title,
             int revision, LocalDateTime createdAt, LocalDateTime updatedAt, List<Tag> competencies, List<Checkin> checkins) {}
 
@@ -116,6 +116,7 @@ public class ExperienceService {
                 request.doneDate(), request.endDate(), request.isOngoing(), request.type(), request.task(), request.outputLink(), request.title(), normalizeTitle(request.title()), id, userId);
         db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);
         saveTags(id, request.competencies());
+        moveCheckins(userId, id, oldDate, request.doneDate());
         markStale(userId, oldDate);
         markStale(userId, request.doneDate());
         return get(userId, id);
@@ -125,7 +126,7 @@ public class ExperienceService {
     public record DeletionImpact(int challengeCertificationCount, int challengeCount) {}
 
     /**
-     * 경험을 지우면 그 경험의 체크인이 지워져, 체크인으로 한 챌린지 인증이 달성도에서 빠진다(인증 행은 남지만 읽을 때 다시 확인한다).
+     * 경험을 지우면 그 경험의 체크아웃이 지워져, 체크아웃으로 한 챌린지 인증이 달성도에서 빠진다(인증 행은 남지만 읽을 때 다시 확인한다).
      * 그래서 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(JOINED)이고 지워지지 않은 챌린지의 유효 인증.
      * 유효 여부는 달성도와 같은 조건(ChallengeMapper.validCertification)을 그대로 쓴다. 인증 날짜 기준이 바뀌어도(QA D-6) 따로 고칠 곳이 없다.
      * 실험 인증은 경험을 지워도 그대로라 세지 않는다.
@@ -164,6 +165,14 @@ public class ExperienceService {
                 (rs, n) -> rs.getObject(1, LocalDate.class), id, userId);
         if (rows.isEmpty()) throw notFound();
         return rows.getFirst();
+    }
+    /**
+     * 경험과 함께 남긴 체크아웃은 날짜가 경험 날짜와 같다. 경험 날짜를 고치면 같이 옮겨 선호 점수의 날짜가 어긋나지 않게 한다.
+     * 나중에 따로 추가한 체크아웃은 남긴 날짜를 가지므로(옛 경험 날짜와 다르면) 그대로 둔다.
+     */
+    private void moveCheckins(long userId, long id, LocalDate oldDate, LocalDate newDate) {
+        if (oldDate.equals(newDate)) return;
+        db.update("UPDATE checkin SET done_date = ? WHERE experience_id = ? AND user_id = ? AND done_date = ?", newDate, id, userId, oldDate);
     }
     /** 경험이 바뀌면 그 날짜를 포함하는 CURRENT 분석을 STALE 로 표시한다 (CheckinService.markStale 과 같다). */
     private void markStale(long userId, LocalDate date) {

@@ -68,7 +68,7 @@ class ChallengeApiTest {
 		String body = create(new MockMultipartFile("image", "a.txt", "text/plain", PNG), TODAY.toString(),
 				TODAY.plusDays(6).toString(), "3")
 				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.title").value("일주일 체크인"))
+				.andExpect(jsonPath("$.title").value("일주일 체크아웃"))
 				.andExpect(jsonPath("$.jobRoleName").isNotEmpty())
 				.andExpect(jsonPath("$.period").value("ONGOING"))
 				.andExpect(jsonPath("$.imageUrl", startsWith("/api/challenges/images/")))
@@ -201,7 +201,7 @@ class ChallengeApiTest {
 	// --- 인증 (F1313) ---
 
 	@Test
-	void 체크인_인증_라벨은_경험_제목이_있으면_제목을_쓴다() throws Exception {
+	void 체크아웃_인증_라벨은_경험_제목이_있으면_제목을_쓴다() throws Exception {
 		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(1), 2);
 		join(id);
 		long titled = insertCheckin(user, TODAY);
@@ -221,7 +221,7 @@ class ChallengeApiTest {
 	}
 
 	@Test
-	void 체크인과_완료한_실험으로_인증하고_달성도를_받는다() throws Exception {
+	void 체크아웃과_완료한_실험으로_인증하고_달성도를_받는다() throws Exception {
 		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(1), 2);
 		join(id);
 		long checkin = insertCheckin(user, TODAY);
@@ -285,9 +285,9 @@ class ChallengeApiTest {
 				.andExpect(jsonPath("$.participation.certifications", hasSize(0)));
 	}
 
-	/** Codex PR #52: 인증 뒤 체크인 작성일을 기간 밖으로 고치면 달성에서 빠지고, 다시 기간 안으로 고치면 돌아온다. */
+	/** Codex PR #52: 인증 뒤 체크아웃 작성일을 기간 밖으로 고치면 달성에서 빠지고, 다시 기간 안으로 고치면 돌아온다. */
 	@Test
-	void 인증_뒤_날짜를_기간_밖으로_고친_체크인은_달성에서_빠진다() throws Exception {
+	void 인증_뒤_날짜를_기간_밖으로_고친_체크아웃은_달성에서_빠진다() throws Exception {
 		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(1), 1);
 		join(id);
 		long checkin = insertCheckin(user, TODAY);
@@ -304,9 +304,9 @@ class ChallengeApiTest {
 				.andExpect(jsonPath("$.participation.progress.achieved").value(1));
 	}
 
-	/** 12/03 W3-03: 체크인은 미래 날짜도 저장되므로, 미래 날짜 활동으로 목표를 미리 채우지 못하게 한다. */
+	/** 12/03 W3-03: 체크아웃은 미래 날짜도 저장되므로, 미래 날짜 활동으로 목표를 미리 채우지 못하게 한다. */
 	@Test
-	void 오늘_이후_날짜의_체크인은_인증할_수_없다() throws Exception {
+	void 오늘_이후_날짜의_체크아웃은_인증할_수_없다() throws Exception {
 		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(5), 1);
 		join(id);
 		certify(id, "CHECKIN", insertCheckin(user, TODAY.plusDays(1))).andExpect(status().isConflict())
@@ -315,7 +315,7 @@ class ChallengeApiTest {
 	}
 
 	@Test
-	void 인증_뒤_날짜를_미래로_고친_체크인은_그날까지_달성에서_빠진다() throws Exception {
+	void 인증_뒤_날짜를_미래로_고친_체크아웃은_그날까지_달성에서_빠진다() throws Exception {
 		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(5), 1);
 		join(id);
 		long checkin = insertCheckin(user, TODAY);
@@ -332,9 +332,9 @@ class ChallengeApiTest {
 				.andExpect(jsonPath("$.participation.progress.achieved").value(1));
 	}
 
-	/** QA D-6: 1분 체크인에는 날짜 칸이 없어 done_date 가 옛 경험 날짜다. 인증은 체크인을 남긴 날(created_at) 기준이다. */
+	/** QA D-6: 1분 체크아웃에는 날짜 칸이 없어 done_date 가 옛 경험 날짜다. 인증은 체크아웃을 남긴 날(created_at) 기준이다. */
 	@Test
-	void 옛_경험에_오늘_남긴_체크인도_인증된다() throws Exception {
+	void 옛_경험에_오늘_남긴_체크아웃도_인증된다() throws Exception {
 		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(1), 1);
 		join(id);
 		long checkin = insertCheckin(user, TODAY.minusDays(30), TODAY.atTime(12, 0));
@@ -346,7 +346,7 @@ class ChallengeApiTest {
 	}
 
 	@Test
-	void 경험_날짜가_기간_안이어도_챌린지_시작_전에_남긴_체크인은_인증할_수_없다() throws Exception {
+	void 경험_날짜가_기간_안이어도_챌린지_시작_전에_남긴_체크아웃은_인증할_수_없다() throws Exception {
 		long id = insertChallenge(TODAY.minusDays(1), TODAY.plusDays(1), 1);
 		join(id);
 		long checkin = insertCheckin(user, TODAY, TODAY.minusDays(10).atTime(12, 0));
@@ -355,9 +355,9 @@ class ChallengeApiTest {
 				.andExpect(jsonPath("$.code").value("ACTIVITY_OUT_OF_PERIOD"));
 	}
 
-	/** 한국 0~9시에 남긴 체크인(UTC로는 전날)이 한국 날짜 기준으로 챌린지 첫날·마지막날에 들어간다. */
+	/** 한국 0~9시에 남긴 체크아웃(UTC로는 전날)이 한국 날짜 기준으로 챌린지 첫날·마지막날에 들어간다. */
 	@Test
-	void 한국_새벽에_남긴_체크인은_그날_한국_날짜로_센다() throws Exception {
+	void 한국_새벽에_남긴_체크아웃은_그날_한국_날짜로_센다() throws Exception {
 		long id = insertChallenge(TODAY, TODAY, 2);
 		join(id);
 		long dawn = insertCheckin(user, TODAY.minusDays(20), TODAY.atTime(0, 30));
@@ -371,7 +371,7 @@ class ChallengeApiTest {
 	// --- 도우미 ---
 
 	ResultActions create(MockMultipartFile image, String start, String end, String target) throws Exception {
-		var request = multipart("/api/challenges").param("title", "일주일 체크인").param("description", "매일 한 번")
+		var request = multipart("/api/challenges").param("title", "일주일 체크아웃").param("description", "매일 한 번")
 				.param("jobRoleId", "1").param("startDate", start).param("endDate", end).param("targetCount", target);
 		if (image != null) {
 			request.file(image);
@@ -413,12 +413,12 @@ class ChallengeApiTest {
 		return jdbc.queryForObject("SELECT MAX(id) FROM challenge", Long.class);
 	}
 
-	/** 경험 날짜와 체크인 작성일이 모두 date 인 체크인(작성일은 낮 12시). */
+	/** 경험 날짜와 체크아웃 작성일이 모두 date 인 체크아웃(작성일은 낮 12시). */
 	long insertCheckin(long userId, LocalDate date) {
 		return insertCheckin(userId, date, date.atTime(12, 0));
 	}
 
-	/** 경험(체크인 날짜)은 experienceDate, 체크인을 남긴 시각(created_at)은 createdAt 인 체크인. */
+	/** 경험(체크아웃 날짜)은 experienceDate, 체크아웃을 남긴 시각(created_at)은 createdAt 인 체크아웃. */
 	long insertCheckin(long userId, LocalDate experienceDate, LocalDateTime createdAt) {
 		jdbc.update("INSERT INTO experience (user_id, done_date, type, task) VALUES (?, ?, 'PROJECT', '과제')", userId,
 				experienceDate);

@@ -1,6 +1,6 @@
 // 챌린지(F1312·F1313)의 mock 응답: 목록·상세, 참여·취소, 인증·인증 취소. adapter.js 가 불러 쓴다. 모두 가짜 값이다.
 // 응답 모양과 오류 코드는 백엔드 ChallengeDtos·ChallengeService 를 따른다.
-// 인증할 활동은 경험 mock(체크인)과 실험 mock(완료한 실험)의 실제 데이터를 읽어서 확인한다.
+// 인증할 활동은 경험 mock(체크아웃)과 실험 mock(완료한 실험)의 실제 데이터를 읽어서 확인한다.
 // 챌린지 날짜는 mock 활동 날짜(2026-11 말)에 맞춘 고정값이라 시간이 지나면 기간 상태가 달라진다. 상태(period)는 오늘 날짜로 계산한다.
 // 기간 필터를 볼 수 있게 진행 중(1)·마감(2·3·5~13)·예정(4)을 둔다. 1은 2027-01-31, 4는 2027-02-01 이 지나면 날짜를 다시 뒤로 민다.
 // 운영자 등록·삭제(POST·DELETE /challenges)는 이미지 없이 제목·기간·목표만 받아 목록에 더한다(multipart 본문은 FormData 로 읽는다).
@@ -19,7 +19,7 @@ const challenges = [
   {
     id: 1,
     title: '백엔드 기록 3번 채우기 (테스트용)',
-    description: '테스트용 가짜 챌린지예요.\n기간 안에 체크인이나 완료한 실험 3번을 인증해 보세요.',
+    description: '테스트용 가짜 챌린지예요.\n기간 안에 체크아웃이나 완료한 실험 3번을 인증해 보세요.',
     jobRoleId: 1,
     jobRoleName: '백엔드 개발자',
     imageUrl: fakeImage('테스트 이미지', '#3151c4'),
@@ -82,7 +82,7 @@ const participations = new Map([
       status: 'JOINED',
       joinedAt: '2026-11-26T09:00:00',
       // 연속 기록·배지(JL13) 확인용으로 여러 날에 걸쳐 둔다: 11/26~11/28 연속 3일, 11/30(실험), 12/02.
-      // 12/03 체크인(id 6)과 12/10 체크인(id 7)은 인증하지 않은 후보다. 12/03 은 인증하면 연속이 이어지고,
+      // 12/03 체크아웃(id 6)과 12/10 체크아웃(id 7)은 인증하지 않은 후보다. 12/03 은 인증하면 연속이 이어지고,
       // 12/10 은 오늘 이후라 후보 목록에서 빠지고 인증을 시도하면 409 ACTIVITY_IN_FUTURE 가 나온다.
       certifications: [
         { id: 1, activityType: 'CHECKIN', activityId: 1, createdAt: '2026-11-28T20:00:00' },
@@ -113,7 +113,7 @@ function periodOf(c) {
 
 const PERIOD_ORDER = { ONGOING: 0, UPCOMING: 1, ENDED: 2 }
 
-// 인증할 내 활동. 체크인은 체크인 날짜, 실험은 회고 저장일을 날짜로 쓴다.
+// 인증할 내 활동. 체크아웃은 체크아웃 날짜, 실험은 회고 저장일을 날짜로 쓴다.
 function findActivity(type, activityId) {
   if (type === 'CHECKIN') {
     const { checkins, experiences } = peekExperienceData()
@@ -362,7 +362,7 @@ export function handleChallengeRequest({ method, url, params = {}, body, loggedI
   if (activity.date < c.startDate || activity.date > c.endDate) {
     return error(409, 'ACTIVITY_OUT_OF_PERIOD', '챌린지 기간 안에 한 활동만 인증할 수 있어요.')
   }
-  // 서버는 오늘(Asia/Seoul) 이후 날짜의 활동 인증을 막는다(체크인은 미래 날짜도 저장된다).
+  // 서버는 오늘(Asia/Seoul) 이후 날짜의 활동 인증을 막는다(체크아웃은 미래 날짜도 저장된다).
   if (activity.date > today()) {
     return error(
       409,

@@ -32,7 +32,7 @@ const cursor = computed(() => CURSOR[Math.min(step.value, 6)]!)
 <template>
   <MockWindow
     url="fitroute.app/experiences/12"
-    label="1분 체크인 창에서 몰입도와 다시 하고 싶은 정도를 고르면 점이 차례로 채워지고 저장되는 모습"
+    label="1분 체크아웃 창에서 몰입도와 다시 하고 싶은 정도를 고르면 점이 차례로 채워지고 저장되는 모습"
     nav="경험 기록"
     :active="active"
     :resetting="resetting"
@@ -45,7 +45,7 @@ const cursor = computed(() => CURSOR[Math.min(step.value, 6)]!)
     <div class="ck-scrim"></div>
 
     <div class="fm-card ck-modal" :class="{ 'is-done': step >= 6 }">
-      <h4 class="fm-title" style="font-size: 14px">1분 체크인</h4>
+      <h4 class="fm-title" style="font-size: 14px">1분 체크아웃</h4>
       <p class="fm-sub" style="margin: 1px 0 7px">기록 직후 느낌을 남겨요. 60초면 충분해요.</p>
 
       <div class="ck-group">
@@ -71,7 +71,9 @@ const cursor = computed(() => CURSOR[Math.min(step.value, 6)]!)
         :key="g.t"
         class="ck-group"
       >
-        <span class="fm-label">{{ g.t }} <span class="ck-opt">(선택)</span></span>
+        <span class="fm-label"
+          >{{ g.t }}<b style="color: var(--ds-color-coral-500)"> *</b></span
+        >
         <div class="ck-opts">
           <span
             v-for="n in 5"
@@ -107,7 +109,7 @@ const cursor = computed(() => CURSOR[Math.min(step.value, 6)]!)
             <path class="ck-ok__path" d="M6 13.5l5 5 9-10.5" />
           </svg>
         </span>
-        <b class="fm-title" style="font-size: 13px">체크인을 저장했어요</b>
+        <b class="fm-title" style="font-size: 13px">체크아웃을 저장했어요</b>
       </div>
     </div>
     <MockCursor

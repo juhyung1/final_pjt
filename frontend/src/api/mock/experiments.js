@@ -290,7 +290,7 @@ export function retroCoachingResult(experimentId) {
     ],
     nextActions: [
       '이번 실험에서 어려웠던 점 하나를 골라 같은 크기의 작은 실험으로 다시 해 보세요.',
-      '비슷한 일을 다른 날에 한 번 더 하고 1분 체크인으로 다시 하고 싶은 정도를 남겨 보세요.',
+      '비슷한 일을 다른 날에 한 번 더 하고 1분 체크아웃으로 다시 하고 싶은 정도를 남겨 보세요.',
     ],
   }
 }
@@ -416,7 +416,7 @@ export function handleExperimentRequest({ method, url, params = {}, body, logged
     experiment.status = 'COMPLETED'
     experiment.retrospective = { ...retro, createdAt: new Date().toISOString().slice(0, 19) }
     experiment.afterSnapshotId = null
-    // 회고를 저장한 순간의 기록 모양. 이 뒤에 경험·체크인을 더하면 회고 후 분석이 STALE 이 된다.
+    // 회고를 저장한 순간의 기록 모양. 이 뒤에 경험·체크아웃을 더하면 회고 후 분석이 STALE 이 된다.
     experiment.afterSignature = currentRecordSignature()
     experiment.reanalysisAt = Date.now() + REANALYSIS_MS
     return { status: 200, data: view(experiment) }

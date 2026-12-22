@@ -114,7 +114,7 @@ class ExperimentApiTest {
 				.andExpect(jsonPath("$.content[0].evidence[0].experienceId").value(e1))
 				.andExpect(jsonPath("$.content[0].experimentId").doesNotExist())
 				.andExpect(jsonPath("$.content[1].task").value("쿼리 실행 계획 읽어 보기"))
-				// 체크인 근거는 sourceId 가 체크인 id 이고, 링크용 experienceId 가 같이 온다
+				// 체크아웃 근거는 sourceId 가 체크아웃 id 이고, 링크용 experienceId 가 같이 온다
 				.andExpect(jsonPath("$.content[1].evidence[0].sourceType").value("CHECKIN"))
 				.andExpect(jsonPath("$.content[1].evidence[0].sourceId").value(checkin))
 				.andExpect(jsonPath("$.content[1].evidence[0].experienceId").value(e1));
@@ -397,7 +397,7 @@ class ExperimentApiTest {
 	// ---- '후' 분석 다시 만들기 (POST /api/experiments/{id}/after-snapshot) ----
 
 	@Test
-	void 완료한_뒤_기록한_경험과_체크인은_후_분석을_다시_만들어야_비교에_들어간다() throws Exception {
+	void 완료한_뒤_기록한_경험과_체크아웃은_후_분석을_다시_만들어야_비교에_들어간다() throws Exception {
 		long id = id(create("{\"jobRoleId\":1,\"task\":\"실험\",\"budgetMinutes\":30}"));
 		long before = jsonLong(changeStatus(id, "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk()),
 				"beforeSnapshotId");
@@ -405,7 +405,7 @@ class ExperimentApiTest {
 				"afterSnapshotId");
 		int oldCount = evidenceCount(oldAfter);
 
-		// 완료한 뒤에 실험한 일을 경험으로 남기고 체크인한다 (둘 다 오늘)
+		// 완료한 뒤에 실험한 일을 경험으로 남기고 체크아웃한다 (둘 다 오늘)
 		String today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString();
 		long e2 = id(mockMvc.perform(post("/api/experiences").with(this::realCsrf)
 				.contentType(MediaType.APPLICATION_JSON)
@@ -495,7 +495,7 @@ class ExperimentApiTest {
 		int oldCount = evidenceCount(oldAfter);
 		mockMvc.perform(get("/api/analyses/" + oldAfter)).andExpect(jsonPath("$.status").value("CURRENT"));
 
-		// 체크인 없이 경험만 오늘 날짜로 남긴다 (역량 1 은 직무 1 과 이어진다)
+		// 체크아웃 없이 경험만 오늘 날짜로 남긴다 (역량 1 은 직무 1 과 이어진다)
 		String today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).toString();
 		mockMvc.perform(post("/api/experiences").with(this::realCsrf).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"doneDate\":\"" + today + "\",\"type\":\"SELF\",\"task\":\"실험한 일 기록\","
