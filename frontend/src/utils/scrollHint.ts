@@ -20,6 +20,14 @@ export function shouldShowScrollHint(
   return isScrollable && hasMoreBelow && scrollY <= SCROLL_HINT_HIDE_AFTER
 }
 
+/**
+ * 구간들의 화면 위쪽 기준 위치(tops, 위에서부터)에서 아직 도착하지 않은 첫 구간의 번호. 없으면 -1.
+ * 구간 윗부분이 화면의 40% 위로 올라오면 도착한 것으로 본다.
+ */
+export function nextStop(tops: number[], viewportHeight: number): number {
+  return tops.findIndex((top) => top > viewportHeight * 0.4)
+}
+
 /** 글을 넣는 중으로 보는 칸. 여기에 초점이 있으면 표시를 숨긴다. */
 export const TEXT_ENTRY_SELECTOR =
   'input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"]), textarea, select, [contenteditable="true"]'

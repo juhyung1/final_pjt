@@ -1,0 +1,102 @@
+/* CheckinMock 전용 스타일. 클래스 접두사로 겹치지 않게 했다. */
+.ck-back {
+  position: absolute;
+  inset: 12px 14px;
+}
+.ck-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ds-color-scrim);
+}
+.ck-modal {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 332px;
+  margin-left: -166px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  box-shadow: var(--ds-shadow-modal);
+}
+.ck-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 7px;
+}
+.ck-opts {
+  display: flex;
+  gap: 5px;
+}
+.ck-opt {
+  font-size: 9.5px;
+  font-weight: 400;
+  color: var(--ds-color-ink-muted);
+}
+.ck-box {
+  position: relative;
+  width: 34px;
+  padding: 0;
+  font-weight: 700;
+}
+.ck-box.is-fill {
+  background: var(--ds-color-primary-50);
+  border-color: var(--ds-color-primary-300);
+  color: var(--ds-color-primary-700);
+}
+.ck-box.is-sel {
+  background: var(--ds-color-primary-600);
+  border-color: var(--ds-color-primary-600);
+  color: #fff;
+}
+.ck-glow {
+  position: absolute;
+  inset: -3px;
+  border-radius: 10px;
+  box-shadow: 0 0 10px 2px rgb(67 97 238 / 55%);
+  pointer-events: none;
+}
+.ck-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 2px;
+}
+.ck-ok {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 96%);
+  opacity: 0;
+  transition: opacity 0.4s var(--fm-ease);
+}
+.ck-ok.is-on {
+  opacity: 1;
+}
+.ck-ok__badge {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--ds-color-mint-600);
+  transform: scale(0.6);
+  transition: transform 0.5s var(--fm-ease) 0.1s;
+}
+.ck-ok.is-on .ck-ok__badge {
+  transform: scale(1);
+  box-shadow: 0 0 0 8px var(--ds-color-mint-50);
+}
+.ck-ok__path {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  transition: stroke-dashoffset 0.5s var(--fm-ease) 0.35s;
+}
+.ck-ok.is-on .ck-ok__path {
+  stroke-dashoffset: 0;
+}
