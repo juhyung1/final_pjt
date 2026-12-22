@@ -6,12 +6,14 @@ import { dayTitle } from '@/utils/calendar'
 import type { Posting } from '@/types/posting'
 
 // S-19 달력 오른쪽 "12월 17일 마감 공고 5건" 카드(너비 360). 공고 행은 회사 · 제목 · D-n 이고 눌러서 상세로 간다.
+// 실시간 공공기관 달력도 같은 카드를 쓴다(routeName 으로 갈 상세를 고른다).
 interface Props {
   date: string
-  items: Posting[]
+  items: Pick<Posting, 'id' | 'title' | 'company' | 'expiresAt'>[]
+  routeName?: 'PostingDetail' | 'LivePostingDetail'
 }
 
-defineProps<Props>()
+const { routeName = 'PostingDetail' } = defineProps<Props>()
 defineEmits<{ (e: 'show-list'): void }>()
 </script>
 
@@ -27,7 +29,7 @@ defineEmits<{ (e: 'show-list'): void }>()
         <span class="flex items-baseline gap-2">
           <RouterLink
             class="min-w-0 font-heading text-md break-words text-ink no-underline hover:underline"
-            :to="{ name: 'PostingDetail', params: { id: p.id } }"
+            :to="{ name: routeName, params: { id: p.id } }"
           >
             {{ p.title }}
           </RouterLink>

@@ -4,7 +4,7 @@ import { loginAs } from './helpers'
 // 상단바 펼침·마우스 올림처럼 데스크톱(1100px 이상) 동작을 본다. 모바일 프로젝트에서는 건너뛴다.
 test.skip(({ isMobile }) => isMobile, '데스크톱 화면 동작')
 
-// 12/21 화면 개선 피드백(docs/미지정/changes/2026-12-21-화면-개선-피드백-반영.md)의 화면 동작.
+// 12/21 화면 개선 피드백(docs/ares-0410/changes/2026-12-21-WT-07-화면-개선-피드백-반영.md)의 화면 동작.
 
 test.describe('회원가입', () => {
   test('비밀번호 확인이 다르면 알리고, 약관 없이 가입하면 항목마다 오류, 전체 동의는 둘 다 체크한다', async ({
@@ -272,5 +272,5 @@ test('마이페이지 "온보딩 다시 보기"는 이미 본 홈 안내도 처�
   await page.getByRole('link', { name: '온보딩 다시 보기' }).click()
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByText(/둘러보기 1 \/ \d+/)).toBeVisible()
-  await expect(page.getByRole('dialog', { name: '기록·체크인' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '경험 기록' })).toBeVisible()
 })

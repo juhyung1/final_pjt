@@ -297,33 +297,86 @@
     transform: rotate(-8deg);
   }
 }
-/* 새 알림: 종이 좌우로 몇 번 흔들린다(bell-nudge 보다 크고 길다). */
+/* 새 알림: 종이 커지면서 좌우로 크게 흔들린다(bell-nudge 보다 크고 길다). */
 @keyframes bell-shake {
-  15% {
-    transform: rotate(14deg);
+  10% {
+    transform: scale(1.35) rotate(28deg);
   }
-  30% {
-    transform: rotate(-12deg);
+  22% {
+    transform: scale(1.35) rotate(-24deg);
   }
-  45% {
-    transform: rotate(9deg);
+  34% {
+    transform: scale(1.3) rotate(20deg);
   }
-  60% {
-    transform: rotate(-6deg);
+  46% {
+    transform: scale(1.3) rotate(-16deg);
   }
-  75% {
-    transform: rotate(3deg);
+  58% {
+    transform: scale(1.2) rotate(12deg);
+  }
+  70% {
+    transform: scale(1.15) rotate(-8deg);
+  }
+  82% {
+    transform: scale(1.05) rotate(4deg);
   }
 }
-/* 새 알림: 배지 뒤로 같은 색 원이 한 번 커지며 옅어진다. */
+/* 새 알림: 배지 뒤로 같은 색 원이 커지며 옅어진다. */
 @keyframes badge-pulse {
   from {
-    opacity: 0.55;
+    opacity: 0.6;
     transform: scale(1);
   }
   to {
     opacity: 0;
-    transform: scale(1.9);
+    transform: scale(2.6);
+  }
+}
+@keyframes badge-bounce {
+  40% {
+    transform: scale(1.6);
+  }
+  70% {
+    transform: scale(0.9);
+  }
+}
+/* 새 알림: 종 둘레로 고리가 퍼진다. */
+@keyframes bell-halo {
+  from {
+    opacity: 0.9;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+/* 새 알림 토스트: 둘레가 강조색으로 두 번 빛난다. */
+@keyframes toast-glow {
+  from {
+    box-shadow: 0 0 0 0 var(--ds-color-danger-600);
+    opacity: 0.7;
+  }
+  to {
+    box-shadow: 0 0 0 12px var(--ds-color-danger-600);
+    opacity: 0;
+  }
+}
+/* 새 알림 토스트가 화면 오른쪽 밖에서 들어와 한 번 튕기고 선다. */
+@keyframes toast-alert-in {
+  from {
+    opacity: 0;
+    transform: translateX(110%);
+  }
+  55% {
+    opacity: 1;
+    transform: translateX(-20px);
+  }
+  75% {
+    transform: translateX(8px);
+  }
+  90% {
+    transform: translateX(-3px);
   }
 }
 @keyframes scroll-hint {
@@ -393,12 +446,22 @@
 @utility animate-shake {
   animation: shake var(--transition-duration-slow) var(--ease-out-soft);
 }
+/* 퍼지는 원(고리·배지·토스트)은 두 번씩, 1초에 3번을 넘지 않는다(WCAG 2.3.1). */
 @utility animate-bell-shake {
   transform-origin: top center;
-  animation: bell-shake 700ms var(--ease-out-soft);
+  animation: bell-shake 1200ms var(--ease-out-soft);
+}
+@utility animate-bell-halo {
+  animation: bell-halo 700ms var(--ease-out-soft) 2;
+}
+@utility animate-badge-bounce {
+  animation: badge-bounce 600ms var(--ease-out-soft) 2;
 }
 @utility animate-badge-pulse {
-  animation: badge-pulse 900ms var(--ease-out-soft) forwards;
+  animation: badge-pulse 700ms var(--ease-out-soft) 2 forwards;
+}
+@utility animate-toast-glow {
+  animation: toast-glow 700ms var(--ease-out-soft) 2 forwards;
 }
 @utility animate-scroll-hint {
   animation: scroll-hint 1.2s ease-in-out infinite;
@@ -516,25 +579,19 @@
   .rise-enter-from {
     transform: translateY(8px);
   }
-  /* 새 알림 토스트: 오른쪽 위에서 옆으로 들어온다(들어올 때 250, 나갈 때는 투명도만). 움직임 줄이기에서는 투명도만 바뀐다. */
+  /* 새 알림 토스트: 오른쪽 밖에서 들어온다(toast-alert-in, 나갈 때는 투명도만). 움직임 줄이기에서는 바로 나타난다. */
   .slide-in-enter-active {
-    transition:
-      opacity var(--transition-duration-base) var(--ease-out-soft),
-      transform 250ms var(--ease-out-soft);
+    animation: toast-alert-in 700ms var(--ease-out-soft);
   }
   .slide-in-leave-active {
     transition: opacity var(--transition-duration-fast) var(--ease-out-soft);
   }
-  .slide-in-enter-from,
   .slide-in-leave-to {
     opacity: 0;
   }
-  .slide-in-enter-from {
-    transform: translateX(24px);
-  }
   @media (prefers-reduced-motion: reduce) {
-    .slide-in-enter-from {
-      transform: none;
+    .slide-in-enter-active {
+      animation: none;
     }
   }
   /* 모달 패널은 바깥 배경이 사라질 때 같이 scale 만 줄었다 커진다(중첩 전환은 하위 선택자로) */

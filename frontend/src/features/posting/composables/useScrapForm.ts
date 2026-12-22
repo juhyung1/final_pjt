@@ -1,9 +1,9 @@
 import { computed, reactive, ref, watch, type Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fieldErrorMap, toApiError } from '@/api/http'
-import { createScrap, validateScrap } from '@/api/postings'
+import { createScrap as createPostingScrap, validateScrap } from '@/api/postings'
 import { useAuthStore } from '@/stores/auth'
-import type { Posting } from '@/types/posting'
+import type { Posting, Scrap, ScrapCreateRequest } from '@/types/posting'
 
 type ScrapResult = 'saved' | 'duplicate' | null
 
@@ -12,11 +12,13 @@ type ScrapResult = 'saved' | 'duplicate' | null
  * 저장이 끝나면 화면 위에 한 줄(saved · duplicate)로 알린다. 다른 공고로 바뀌면 열린 창과 결과를 지운다.
  * 저장한 공고의 관심 공고 id(scrapId)도 들고 있어서 상세에서 바로 취소할 수 있다(useScrapCancel).
  * reload 는 이미 저장했다는 409 를 받았을 때 서버가 아는 scrapId 를 다시 받아 오는 데 쓴다.
+ * 실시간 공공기관 공고 상세도 함께 쓴다. 그때는 저장 API(createScrap 인자)만 다르고 postingId 는 실시간 공고 번호다.
  */
 export function useScrapForm(
-  posting: Ref<Posting | null>,
+  posting: Ref<Pick<Posting, 'id' | 'scrapId' | 'scrapped'> | null>,
   postingRouteId: Ref<string>,
   reload: () => Promise<void> = async () => {},
+  createScrap: (payload: ScrapCreateRequest) => Promise<Scrap> = createPostingScrap,
 ) {
   const route = useRoute()
   const router = useRouter()
@@ -36,7 +38,7 @@ export function useScrapForm(
   const scrapId = computed<number | null>(() =>
     localScrapId.value !== undefined ? localScrapId.value : (posting.value?.scrapId ?? null),
   )
-  // 이미 저장한 공고(서버 scrapped), 방금 저장했거나 이미 있다고(409) 들은 공고는 "관심 공고 ✓"로 보인다. 방금 취소했으면 아니다.
+  // 이미 저장한 공고(서버 scrapped), 방금 저장했거나 이미 있다고(409) 들은 공고는 "관심 공고 저장됨"으로 보인다. 방금 취소했으면 아니다.
   const isSaved = computed(() =>
     localScrapId.value !== undefined
       ? localScrapId.value !== null || result.value === 'duplicate'

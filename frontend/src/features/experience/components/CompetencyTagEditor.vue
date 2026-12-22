@@ -5,7 +5,11 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import type { CompetencyLevel, CompetencyOption, CompetencyTag } from '@/types/experience'
-import { useAiCompetencySuggestions } from '../composables/useAiCompetencySuggestions'
+import { AI_INPUT_NOTICE } from '@/utils/aiInputNotice'
+import {
+  useAiCompetencySuggestions,
+  type SkillDraft,
+} from '../composables/useAiCompetencySuggestions'
 import { useCompetencySearch } from '../composables/useCompetencySearch'
 import type { AiSuggestion } from '../types/ai'
 import AiCompetencySuggestions from './AiCompetencySuggestions.vue'
@@ -15,10 +19,16 @@ import CompetencyTagRow from './CompetencyTagRow.vue'
 interface Props {
   error?: string
   jobRoleId?: number | string | null
-  experienceId?: number | null // 저장된 기록의 id. 새로 쓰는 중이면 없어서 AI 추천을 받을 수 없다
+  experienceId?: number | null // 저장된 기록의 id. 새로 쓰는 중이면 없어서 draft(지금 입력한 글)로 추천을 받는다
+  draft?: SkillDraft
 }
 
-const props = withDefaults(defineProps<Props>(), { error: '', experienceId: null, jobRoleId: null })
+const props = withDefaults(defineProps<Props>(), {
+  error: '',
+  experienceId: null,
+  jobRoleId: null,
+  draft: () => ({ type: '', text: '' }),
+})
 const tags = defineModel<CompetencyTag[]>({ required: true })
 const emit = defineEmits<{ (e: 'change'): void }>()
 
@@ -38,11 +48,12 @@ const ai = useAiCompetencySuggestions(
   () => props.experienceId,
   (id) => tags.value.some((t) => t.competencyId === id),
   applyConfirmed,
+  () => props.draft,
 )
 
 // 고를 수 있는 역량 버튼 모양(묶음 목록과 한 줄 목록이 같이 쓴다).
 const TAG_BUTTON =
-  'min-h-8 cursor-pointer rounded-full border border-line bg-white px-3 text-label text-ink-soft transition-colors duration-fast ease-out-soft hover:border-primary-600 hover:bg-primary-50'
+  'min-h-8 max-w-full cursor-pointer wrap-anywhere rounded-full border border-line bg-white px-3 text-label text-ink-soft transition-colors duration-fast ease-out-soft hover:border-primary-600 hover:bg-primary-50'
 
 function addTag(competency: CompetencyOption) {
   if (tags.value.some((t) => t.competencyId === competency.id)) return
@@ -109,14 +120,14 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
         variant="secondary"
         :loading="ai.isBusy.value"
         loading-text="추천 중…"
-        :disabled="props.experienceId === null"
         @click="ai.request"
       >
         AI 역량 추천 받기
       </BaseButton>
     </div>
     <p v-if="props.experienceId === null" class="text-xs text-ink-muted">
-      역량 태그 없이 먼저 저장해도 돼요. 저장한 기록의 수정 화면에서 AI 역량 추천을 받을 수 있어요.
+      역량 태그 없이 먼저 저장해도 돼요. 저장하지 않아도 지금 쓴 종류·제목·한 일로 AI 추천을 받을 수
+      있고, 하루 AI 한도에 1회로 세요. {{ AI_INPUT_NOTICE }}.
     </p>
     <p v-else class="text-xs text-ink-muted">
       저장된 기록의 종류와 한 일을 바탕으로 추천해요. 고친 내용은 저장한 뒤에 반영돼요.
@@ -215,6 +226,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       :excluded-count="ai.excludedCount.value"
       :is-stale="ai.isStale.value"
       :is-deciding="ai.isDeciding.value"
+      :is-draft="props.experienceId === null"
       @decide="ai.decide"
     />
 

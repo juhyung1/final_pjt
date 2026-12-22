@@ -12,6 +12,7 @@ import logo from '@/assets/brand/fitroute-logo.svg'
 import NotificationBell from '@/features/notification/components/NotificationBell.vue'
 import { useDismissible } from '@/composables/useDismissible'
 import { useStuckSentinel } from '@/composables/useStuckSentinel'
+import { tourMenu } from '@/features/tour/tourMenu'
 import AppAccountMenu from './AppAccountMenu.vue'
 import AppMobileMenu from './AppMobileMenu.vue'
 import AppNav from './AppNav.vue'
@@ -24,6 +25,8 @@ const route = useRoute()
 // 공유 결과(meta.header 'minimal')를 비회원이 열면 로그인이 필요한 메뉴를 숨기고 로고만 둔다.
 const isMinimal = computed(() => route.meta.header === 'minimal' && !auth.isLoggedIn)
 const open = ref(false)
+// 둘러보기(온보딩)가 좁은 화면에서 메뉴 이름을 짚는 동안에도 전체 메뉴를 펼쳐 둔다.
+const isMenuShown = computed(() => open.value || tourMenu.held)
 const root = ref<HTMLElement | null>(null)
 const menuButton = ref<HTMLButtonElement | null>(null)
 // 스크롤하면 상단바 아래에 그림자가 서서히 나타난다: 맨 위의 감시 요소가 화면을 벗어나면 그림자 층의 투명도를 올린다.
@@ -35,6 +38,16 @@ useDismissible(
   () => (open.value = false),
   () => menuButton.value?.focus(),
 )
+
+// 둘러보기가 메뉴를 펼치거나 접을 때는 직접 열어 둔 상태를 지운다(끝난 뒤 메뉴가 남지 않게).
+watch(
+  () => tourMenu.held,
+  () => (open.value = false),
+)
+function toggleMenu() {
+  if (tourMenu.held) tourMenu.dismissed += 1
+  else open.value = !open.value
+}
 
 // 화면을 옮기면 모바일 메뉴를 닫는다.
 watch(
@@ -85,15 +98,16 @@ watch(
             ref="menuButton"
             type="button"
             class="flex size-11 items-center justify-center rounded-full text-text transition-colors duration-fast ease-out-soft hover:bg-neutral-100 min-[1100px]:hidden"
-            :aria-expanded="open"
+            :aria-expanded="isMenuShown"
             aria-controls="gnb"
             aria-label="메뉴"
             :aria-describedby="describedby"
-            @click="open = !open"
+            data-tour="gnb-toggle"
+            @click="toggleMenu"
           >
             <!-- 햄버거 ↔ 닫기는 회전 없이 투명도와 크기(.9→1)로 겹쳐 바뀐다 -->
-            <BaseIconSwap :state="open">
-              <img v-if="open" :src="closeIcon" alt="" class="size-5" />
+            <BaseIconSwap :state="isMenuShown">
+              <img v-if="isMenuShown" :src="closeIcon" alt="" class="size-5" />
               <BaseIcon v-else name="menu" />
             </BaseIconSwap>
           </button>
@@ -101,7 +115,7 @@ watch(
       </div>
 
       <Transition name="drop">
-        <AppMobileMenu v-if="open && !isMinimal" @close="open = false" />
+        <AppMobileMenu v-if="isMenuShown && !isMinimal" @close="open = false" />
       </Transition>
     </div>
   </header>

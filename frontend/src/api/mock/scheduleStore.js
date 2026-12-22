@@ -42,7 +42,7 @@ const dayNumber = (text) => {
  * @param {(postingId: number) => ({ id: number, title: string })|null} options.findPosting 공고(없으면 null)
  */
 export function createScheduleStore({ findPosting }) {
-  const rows = [] // { id, userId, type, title, scheduleDate, scheduleTime, memo, postingId }
+  const rows = [] // { id, userId, type, title, scheduleDate, scheduleTime, memo, postingId, livePostingId?, source? }
   let nextId = 1
 
   function view(row) {
@@ -56,7 +56,38 @@ export function createScheduleStore({ findPosting }) {
       memo: row.memo,
       postingId: row.postingId,
       postingTitle: posting?.title ?? null,
+      // 실시간 공공기관 공고를 저장해 만든 일정에만 있다(서버와 같다).
+      ...(row.livePostingId ? { livePostingId: row.livePostingId } : {}),
     }
+  }
+
+  /** 실시간 공공기관 공고를 저장할 때의 마감 일정(서버 LiveScrapDeadlineService 와 같은 규칙). 새로 넣었으면 true. */
+  function addLiveDeadline(userId, { livePostingId, title, date, today }) {
+    if (!date || date < today) return false
+    const mine = rows.filter((r) => r.userId === userId)
+    if (mine.some((r) => r.livePostingId === livePostingId && r.type === 'DEADLINE')) return false
+    if (mine.length >= SCHEDULE_MAX_PER_USER) return false
+    rows.push({
+      id: nextId++,
+      userId,
+      type: 'DEADLINE',
+      title,
+      scheduleDate: date,
+      scheduleTime: null,
+      memo: null,
+      postingId: null,
+      livePostingId,
+      source: 'SCRAP',
+    })
+    return true
+  }
+
+  /** 저장을 풀 때 자동으로 만든 것만 지운다. 직접 고친 일정은 남는다. */
+  function removeLiveDeadline(userId, livePostingId) {
+    const index = rows.findIndex(
+      (r) => r.userId === userId && r.livePostingId === livePostingId && r.source === 'SCRAP',
+    )
+    if (index >= 0) rows.splice(index, 1)
   }
 
   /** 서버의 @Valid(VALIDATION_FAILED)와 서비스 값 검사를 같은 순서로. 문제가 있으면 오류 응답, 없으면 { value }. */
@@ -142,7 +173,9 @@ export function createScheduleStore({ findPosting }) {
     if (!row) return scheduleNotFound()
     if (parsed.value.postingId !== null && !findPosting(parsed.value.postingId))
       return postingNotFound()
-    Object.assign(row, parsed.value)
+    Object.assign(row, parsed.value, { source: null })
+    // 등록 공고에 다시 연결하면 실시간 공공기관 공고와의 연결은 푼다(서버와 같다).
+    if (parsed.value.postingId !== null) row.livePostingId = undefined
     return reply(200, view(row))
   }
 
@@ -211,5 +244,5 @@ export function createScheduleStore({ findPosting }) {
     return null
   }
 
-  return { handle }
+  return { handle, addLiveDeadline, removeLiveDeadline }
 }

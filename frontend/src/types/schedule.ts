@@ -14,6 +14,8 @@ export interface RawSchedule {
   memo?: string | null
   postingId?: number | null
   postingTitle?: string | null
+  /** 실시간 공공기관 공고를 저장해 만든 일정에만 온다. */
+  livePostingId?: number | null
 }
 
 /** GET /schedules 응답. 서버 ScheduleListResponse(items). */
@@ -31,6 +33,8 @@ export interface Schedule {
   memo: string
   postingId: number | null
   postingTitle: string
+  /** 실시간 공공기관 공고를 저장해 만든 일정에만 있다. */
+  livePostingId?: number
 }
 
 /** 입력칸 값. postingId 는 select 값이라 문자열(없으면 빈 문자열), type 이 빈 문자열이면 아직 고르지 않은 것이다. */
@@ -75,7 +79,7 @@ export interface PostingChoice {
 
 /** 공고 연결 선택지를 만들 때 받는 지원 현황·관심 공고 항목(공통 칸만). */
 export interface PostingChoiceSource {
-  postingId: number
+  postingId: number | null
   title?: string | null
   company?: string | null
 }

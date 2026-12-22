@@ -14,17 +14,17 @@ public final class AiJobDtos {
 	/**
 	 * feature 는 BRIEFING(snapshotId)·EXPERIMENT(snapshotId?·jobRoleId)·RETRO(experimentId)·POSTING_HELPER(postingId)·
 	 * COVER_DRAFT(postingId·questions·experienceIds?)·COVER_REVIEW(postingId·questions, 문항마다 text, experienceIds?)·
-	 * SKILL_TAG(experienceId)·JOB_COMPARE(jobRoleIds: 서로 다른 직무 id 두 개)·ASSISTANT(question)를 받는다.
+	 * SKILL_TAG(experienceId, 또는 저장 전 글이면 experienceText·experienceType)·JOB_COMPARE(jobRoleIds: 서로 다른 직무 id 두 개)·ASSISTANT(question)를 받는다.
 	 * experienceIds 는 자소서에서 쓸 경험 id(선택)이고 다른 feature 는 무시한다.
 	 */
 	public record CreateRequest(@NotBlank String feature, Long snapshotId, Long jobRoleId, Long experimentId,
 			Long postingId, java.util.List<CoverQuestion> questions, Long experienceId,
-			java.util.List<Long> experienceIds, java.util.List<Long> jobRoleIds,
+			java.util.List<Long> experienceIds, java.util.List<Long> jobRoleIds, String experienceType, String experienceText,
 			@jakarta.validation.constraints.Size(max = 500) String question) {
 		public CreateRequest(String feature, Long snapshotId, Long jobRoleId, Long experimentId, Long postingId,
 				java.util.List<CoverQuestion> questions, Long experienceId, java.util.List<Long> experienceIds,
 				java.util.List<Long> jobRoleIds) {
-			this(feature, snapshotId, jobRoleId, experimentId, postingId, questions, experienceId, experienceIds, jobRoleIds, null);
+			this(feature, snapshotId, jobRoleId, experimentId, postingId, questions, experienceId, experienceIds, jobRoleIds, null, null, null);
 		}
 	}
 

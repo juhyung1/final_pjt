@@ -71,8 +71,11 @@ export function useExperimentCompare() {
         return
       }
       experiment.value = data
-      compare.value = null
-      if (data.beforeSnapshotId === null || data.afterSnapshotId === null) return
+      if (data.beforeSnapshotId === null || data.afterSnapshotId === null) {
+        compare.value = null
+        return
+      }
+      // 같은 실험을 다시 읽는 동안에는 보던 비교를 둔다. 지우면 화면이 짧아져 스크롤이 위로 튄다(다른 실험이면 아래 watch 가 지운다).
       const result = await getCompare(
         data.beforeSnapshotId,
         data.afterSnapshotId,

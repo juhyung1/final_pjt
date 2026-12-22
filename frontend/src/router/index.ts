@@ -167,6 +167,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/job/PostingDetailView.vue'),
     meta: { footer: 'notice', tint: true },
   },
+  {
+    path: '/postings/live/:id(\\d+)',
+    name: 'LivePostingDetail',
+    component: () => import('@/views/job/LivePostingDetailView.vue'),
+    meta: { footer: 'notice', tint: true },
+  },
   ...coverLetterRoutes,
   ...scheduleRoutes,
   ...githubRoutes,

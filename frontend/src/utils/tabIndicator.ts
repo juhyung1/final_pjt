@@ -49,3 +49,31 @@ export function tabRectFromBounds(
     height: floorPx(tab.height),
   }
 }
+
+/** ResizeObserver 중 쓰는 두 동작만 */
+export interface SizeObserver<T> {
+  observe(target: T): void
+  unobserve(target: T): void
+}
+
+/**
+ * 지켜보는 탭 목록을 지금 화면의 탭에 맞춘다. 새 탭만 observe 하고 사라진 탭만 unobserve 한다
+ * (이미 지켜보는 탭을 다시 observe 하면 콜백이 또 불려 재측정이 끝없이 돈다). 바뀐 것이 있으면 true.
+ */
+export function syncObserved<T>(observer: SizeObserver<T>, observed: Set<T>, next: Iterable<T>) {
+  const current = new Set(next)
+  let isChanged = false
+  for (const target of observed) {
+    if (current.has(target)) continue
+    observer.unobserve(target)
+    observed.delete(target)
+    isChanged = true
+  }
+  for (const target of current) {
+    if (observed.has(target)) continue
+    observer.observe(target)
+    observed.add(target)
+    isChanged = true
+  }
+  return isChanged
+}
