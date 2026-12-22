@@ -1,42 +1,29 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import ExperimentStatusTabs from '@/components/experiment/ExperimentStatusTabs.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { emptyMessageOf, PERIOD_TABS } from '@/features/challenge/challengePeriod'
 import ChallengeCard from '@/features/challenge/components/ChallengeCard.vue'
 import { useChallengeList } from '@/features/challenge/composables/useChallengeList'
-import type { Option } from '@/types/common'
+import { useChallengePeriod } from '@/features/challenge/composables/useChallengePeriod'
 import { cn } from '@/utils/cn'
 
-// S-26 챌린지 목록. 불러오기는 useChallengeList 가 맡고 이 파일은 화면을 조립한다.
-const router = useRouter()
+// S-26 챌린지 목록. 불러오기는 useChallengeList, 기간 필터는 useChallengePeriod 가 맡고 이 파일은 화면을 조립한다.
+// 실험실 화면(LabView)의 탭 아래 내용이다. 필터 모양과 요소 간격은 내 실험과 같다.
 const { items, loading, loaded, error, load } = useChallengeList()
-
-// 실험실 탭: 내 실험(S-13) / 챌린지(이 화면)
-const LAB_TABS: Option<string>[] = [
-  { value: 'experiments', label: '내 실험' },
-  { value: 'challenges', label: '챌린지' },
-]
-const selectTab = (value: string) => {
-  if (value === 'experiments') router.push({ name: 'ExperimentList' })
-}
+const { period, shown, counts, selectPeriod } = useChallengePeriod(items, loaded)
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <BasePageHeader
-      title="챌린지"
-      description="진행 중인 챌린지를 보고 골라요."
-    />
-
-    <BaseSegmentedControl
-      :options="LAB_TABS"
-      model-value="challenges"
-      label="실험실"
-      @select="selectTab"
+  <div class="flex flex-col gap-7">
+    <ExperimentStatusTabs
+      :options="PERIOD_TABS"
+      label="기간별 보기"
+      :model-value="period"
+      :counts="counts"
+      @update:model-value="selectPeriod"
     />
 
     <div
@@ -59,12 +46,16 @@ const selectTab = (value: string) => {
 
       <BaseEmpty
         v-else-if="items.length === 0"
-        title="진행 중인 챌린지가 없어요"
+        title="아직 챌린지가 없어요"
         message="챌린지는 운영자가 열어요. 새 챌린지가 열리면 여기에 보여요."
       />
 
+      <BaseEmpty v-else-if="shown.length === 0" :message="emptyMessageOf(period)">
+        <BaseButton variant="secondary" @click="selectPeriod('')">전체 보기</BaseButton>
+      </BaseEmpty>
+
       <ul
-        v-if="items.length"
+        v-if="shown.length"
         :class="
           cn(
             'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 transition-opacity duration-fast ease-out-soft',
@@ -73,11 +64,13 @@ const selectTab = (value: string) => {
         "
         :aria-busy="loading"
       >
-        <li v-for="item in items" :key="item.id" class="min-w-0">
+        <li v-for="item in shown" :key="item.id" class="min-w-0">
           <ChallengeCard :item="item" />
         </li>
       </ul>
-      <p v-if="items.length" class="-mt-3 text-xs text-text-muted">진행 중인 챌린지가 먼저 와요.</p>
+      <p v-if="shown.length && period === ''" class="-mt-3 text-xs text-text-muted">
+        진행 중인 챌린지가 먼저 와요.
+      </p>
     </template>
   </div>
 </template>

@@ -48,6 +48,8 @@ test('하루 한도를 다 쓰면 429 AI_RATE_LIMITED(서버 문구 모양), 한
   assert.equal(rejected.data.code, 'AI_RATE_LIMITED')
   assert.match(rejected.data.message, /20회/)
   assert.equal(check([1, 2], { usedToday: DAILY_LIMIT - 1 }), null)
+  // 운영자는 한도가 없다
+  assert.equal(check([1, 2], { usedToday: DAILY_LIMIT, unlimited: true }), null)
 })
 
 test('같은 키를 같은 쌍에 다시 쓰면 통과(처음 작업을 돌려준다), 순서가 달라도 같은 쌍이다', () => {

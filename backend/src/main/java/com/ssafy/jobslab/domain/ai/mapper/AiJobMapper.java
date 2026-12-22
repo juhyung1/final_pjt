@@ -48,9 +48,16 @@ public interface AiJobMapper {
 	/** 같은 사용자의 작업 생성을 한 줄로 세운다 (하루 한도 확인과 INSERT 사이에 다른 요청이 끼지 않게). */
 	Long lockUser(long userId);
 
+	/** 운영자(ADMIN)인지. 운영자는 하루 한도를 받지 않는다. 로그인 정보가 아니라 지금 DB 의 역할을 본다. */
+	boolean isAdmin(long userId);
+
 	/** 하루 한도에 세는 작업 수. exemptCodes 로 끝난 FAILED 작업은 뺀다(AiJobMapper.xml 의 countJobsSince 주석). */
 	long countJobsSince(@Param("ownerId") long ownerId, @Param("since") LocalDateTime since,
 			@Param("exemptCodes") List<String> exemptCodes);
+
+	/** 만든 지 withinSeconds 가 지나지 않은, 이 사용자의 RUNNING 작업 수. 같은 기능을 겹쳐 부르지 않게 한다. */
+	long countRunningJobs(@Param("ownerId") long ownerId, @Param("feature") String feature,
+			@Param("withinSeconds") int withinSeconds);
 
 	/** 상태가 from 일 때만 to 로 바꾼다. 바꾼 행 수(0 이면 다른 스레드가 먼저 바꿨다). */
 	int changeStatus(@Param("id") long id, @Param("from") String from, @Param("to") String to);
