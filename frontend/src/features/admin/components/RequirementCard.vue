@@ -32,7 +32,7 @@ defineEmits<{
   (e: 'cancel'): void
 }>()
 
-const typeTone = (type: string) => (type === 'REQUIRED' ? 'danger' : 'success')
+const typeTone = (type: string) => (type === 'REQUIRED' ? 'danger' : 'primary')
 </script>
 
 <template>

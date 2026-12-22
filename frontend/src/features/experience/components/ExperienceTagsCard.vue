@@ -23,7 +23,7 @@ defineProps<Props>()
         <BaseChip class="min-w-0">{{ tag.name }}</BaseChip>
         <span class="ml-auto flex items-center gap-2.5">
           <span class="text-label text-ink-muted">참여 수준</span>
-          <BaseChip :tone="tag.level === 2 ? 'success' : 'neutral'">{{
+          <BaseChip :tone="tag.level === 2 ? 'primary' : 'neutral'">{{
             levelChoiceLabel(tag.level)
           }}</BaseChip>
         </span>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
+import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -23,10 +24,7 @@ const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
 
 <template>
   <div class="flex flex-col gap-6">
-    <header class="flex flex-col gap-2">
-      <h1 class="font-heading text-hero tracking-tighter text-ink">내 변화 한눈에 보기</h1>
-      <p class="text-md text-ink-soft">점마다 확인한 경험과 회고를 한 시점씩 살펴보세요.</p>
-    </header>
+    <BasePageHeader title="진행 기록" />
 
     <div class="flex gap-2" role="tablist" aria-label="진행 데이터 선택">
       <button
@@ -67,7 +65,7 @@ const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
         <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
       </BaseEmpty>
 
-      <div v-else class="flex flex-col items-start gap-6.75 lg:flex-row">
+      <div v-else class="flex flex-col items-start gap-6.75 min-[1440px]:flex-row">
         <ProgressChart
           :tab="tab"
           :points="plotted"

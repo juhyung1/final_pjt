@@ -61,6 +61,13 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/auth/MyPageView.vue'),
     meta: { auth: true, footer: 'notice' },
   },
+  // 설정(12/22): 개인정보·비밀번호·계정 관리·회원 탈퇴. 나머지는 마이페이지에 있다.
+  {
+    path: '/settings',
+    name: 'Settings',
+    component: () => import('@/views/auth/SettingsView.vue'),
+    meta: { auth: true, footer: 'notice' },
+  },
   {
     path: '/users/:id',
     name: 'UserProfile',

@@ -212,7 +212,7 @@ export function notificationTarget(
       return '/schedules'
     case 'MENTOR_APPLICATION':
       // 마이페이지의 멘토 신청 카드(MentorApplicationCard 의 id 와 같다).
-      return '/me#mentor-apply'
+      return '/me?tab=mentor'
     case 'AI_JOB':
       return aiJobTarget(item)
     default:

@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   ADMIN_MENU,
+  MY_PAGE_MENU,
+  SETTINGS_MENU,
+  boardTitleOf,
+  sectionOf,
   COMMUNITY_CHILDREN,
   MENUS,
   POSTING_CHILDREN,
@@ -14,14 +18,16 @@ import {
 // 같은 날 상단바 개편(사용자 결정): "누르면 펼침" 대신 메뉴 줄에 올리면 모든 메뉴의 세부 메뉴가 한 패널에 펼쳐지고, 상단 메뉴를 누르면 이동한다.
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
-test('채용 공고 하위 메뉴는 공고 검색·관심 공고·내 일정 순서다', () => {
+test('채용 공고 하위 메뉴는 공고 검색·실시간 공고·관심 공고·지원 현황·내 일정 순서다', () => {
   const posting = MENUS.find((m) => m.label === '채용 공고')
   assert.equal(posting.children, POSTING_CHILDREN)
   assert.deepEqual(
     posting.children.map((c) => [c.title, c.to]),
     [
       ['공고 검색', '/postings'],
+      ['실시간 공고', '/postings?tab=live'],
       ['관심 공고', '/scraps'],
+      ['지원 현황', '/scraps?tab=applications'],
       ['내 일정', '/schedules'],
     ],
   )
@@ -56,9 +62,9 @@ test('데스크톱 메뉴 칸은 같은 폭 열이고 세부 항목은 자기 �
 test('커뮤니티 세부 메뉴는 게시판 네 개이고, 같은 게시판이면 강조된다', () => {
   assert.deepEqual(
     COMMUNITY_CHILDREN.map((c) => c.title),
-    ['실험 후기', '멘토 Q&A', '자유', '팀 모집'],
+    ['실험 후기', '멘토 Q&A', '자유 게시판', '팀 모집'],
   )
-  const free = COMMUNITY_CHILDREN.find((c) => c.title === '자유')
+  const free = COMMUNITY_CHILDREN.find((c) => c.title === '자유 게시판')
   assert.equal(isChildActive(free, '/community', '/community?board=FREE'), true)
   assert.equal(isChildActive(free, '/community', '/community?board=REVIEW'), false)
   // 직무·검색어·쪽 번호가 붙어도 같은 게시판이다
@@ -111,4 +117,38 @@ test('펼침 아이콘(chevron-down)이 아이콘 표에 있다', () => {
   const icons = read('../src/utils/icons.ts')
   assert.match(icons, /\| 'chevron-down'/)
   assert.match(icons, /'chevron-down': \{\s*size: 16,/)
+})
+
+test('줄 길이가 비슷하다: 세부 메뉴는 메뉴마다 3~5개다', () => {
+  for (const menu of MENUS) assert.ok([3, 4, 5].includes(menu.children.length), menu.label)
+})
+
+test('세부 메뉴의 주소를 열면 그 항목 하나만 켜지고, 상단 메뉴도 하나만 켜진다', () => {
+  for (const menu of [...MENUS, ADMIN_MENU, MY_PAGE_MENU, SETTINGS_MENU])
+    for (const child of menu.children) {
+      const path = child.to.split('?')[0]
+      assert.equal(sectionOf(path, child.to), menu, child.to)
+      const on = menu.children.filter((c) => isChildActive(c, path, child.to))
+      assert.deepEqual(on.map((c) => c.title), [child.title], child.to)
+      if (MENUS.includes(menu))
+        assert.deepEqual(MENUS.filter((m) => isMenuActive(m, path)).map((m) => m.label), [menu.label], child.to)
+    }
+})
+
+test('상세·회고 같은 안쪽 화면에는 사이드바가 없고, 직무 비교 결과에는 있다', () => {
+  for (const path of ['/', '/postings/3', '/postings/live/3', '/experiments/1/retro', '/community/3', '/jobs/1', '/users/1'])
+    assert.equal(sectionOf(path, path), null, path)
+  assert.equal(sectionOf('/jobs/compare', '/jobs/compare?ids=1,2').label, '직무 분석')
+})
+
+test('내 팀·커뮤니티 활동·GitHub 연결은 상단 메뉴가 아니라 마이페이지에 있다', () => {
+  for (const path of ['/team', '/community/activity', '/github']) {
+    assert.equal(sectionOf(path, path), MY_PAGE_MENU, path)
+    assert.equal(MENUS.some((m) => isMenuActive(m, path)), false, path)
+  }
+})
+
+test('게시판 제목은 메뉴 이름과 같다', () => {
+  assert.equal(boardTitleOf('/community?board=FREE&page=2'), '자유 게시판')
+  assert.equal(boardTitleOf('/community'), '실험 후기')
 })

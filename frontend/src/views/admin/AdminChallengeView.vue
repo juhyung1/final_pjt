@@ -20,7 +20,7 @@ const { confirmOpen, loadError, deleteTarget } = list
 
 <template>
   <div class="flex flex-col gap-6">
-    <BasePageHeader title="챌린지 등록" description="챌린지를 등록하고 지워요." />
+    <BasePageHeader title="챌린지 등록" />
 
     <AdminTabs />
 

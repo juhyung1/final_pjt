@@ -18,7 +18,13 @@ export function useTabIndicator(container: Ref<HTMLElement | null>, activeKey: (
 
   function observeTabs() {
     if (!observer || !container.value) return false
-    return syncObserved(observer, observedTabs, container.value.querySelectorAll('[data-tab-active]'))
+    const resize = observer
+    // 안쪽 여백·테두리로 칸이 커질 때도 알아야 해서 border-box 로 지켜본다(기본값은 글자 영역만 본다).
+    const tabs = {
+      observe: (el: Element) => resize.observe(el, { box: 'border-box' }),
+      unobserve: (el: Element) => resize.unobserve(el),
+    }
+    return syncObserved(tabs, observedTabs, container.value.querySelectorAll('[data-tab-active]'))
   }
 
   function measure() {

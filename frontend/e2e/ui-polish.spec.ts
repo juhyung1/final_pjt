@@ -54,10 +54,7 @@ async function expectIndicatorCovers(group: Locator) {
 }
 
 test('지원 현황 상태 탭: 탭 폭이 뒤늦게 바뀌어도 표시 막대가 눌린 칸을 덮는다', async ({ page }) => {
-  await openScreen(page, '/scraps')
-  await page.getByRole('button', { name: '지원 현황', exact: true }).or(
-    page.getByRole('tab', { name: '지원 현황', exact: true }),
-  ).click()
+  await openScreen(page, '/scraps?tab=applications')
   const group = page.getByRole('group', { name: '지원 상태로 거르기' })
   await expectIndicatorCovers(group)
   // 건수가 늦게 채워지는 상황: 컨테이너 크기와 눌린 값은 그대로이고 칸 폭만 바뀐다

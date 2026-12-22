@@ -34,7 +34,6 @@ export const isWellFormedToken = (token: unknown): boolean =>
   typeof token === 'string' && TOKEN_PATTERN.test(token)
 
 /** 공유 관리(S-31) 맨 위 한 줄 설명 */
-export const SHARE_MANAGE_INTRO = '멘토·지인에게 보낸 내 분석 링크를 관리해요.'
 /** 공유 관리(S-31) 안내. 링크는 화면에 가려 두고 복사 버튼으로만 가져간다. */
 export const LOST_LINK_GUIDE =
   "링크는 화면에 가려 두고 '복사'로 언제든 가져갈 수 있어요. 기간은 '연장'으로 늘리고, 더 쓰지 않으면 '회수'해 주세요."
