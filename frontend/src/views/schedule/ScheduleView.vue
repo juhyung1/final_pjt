@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
@@ -12,6 +12,7 @@ import ScheduleFormModal from '@/components/schedule/ScheduleFormModal.vue'
 import ApplicationListTab from '@/components/posting/ApplicationListTab.vue'
 import ScheduleCalendarView from '@/features/schedule/components/ScheduleCalendarView.vue'
 import ScheduleRow from '@/features/schedule/components/ScheduleRow.vue'
+import { useScrollHold } from '@/composables/useScrollHold'
 import { useSchedulePage } from '@/features/schedule/composables/useSchedulePage'
 import { dateLabel, defaultNewDate, scheduleErrorMessage } from '@/api/schedules'
 
@@ -22,6 +23,7 @@ const router = useRouter()
 
 const isCalendar = computed(() => route.query.view === 'calendar')
 const page = useSchedulePage(isCalendar)
+const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), isCalendar)
 const { formOpen, confirmOpen } = page
 const VIEWS = [
   { value: 'list', label: '목록으로 보기' },
@@ -38,7 +40,7 @@ const NOTICES = {
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-6">
+  <div ref="screen" class="flex w-full flex-col gap-6" :style="holdStyle">
     <BasePageHeader
       title="내 일정 · 지원 현황"
       description="마감과 면접 일정, 공고별 지원 상태를 한곳에서 봐요."
@@ -82,7 +84,11 @@ const NOTICES = {
       @remove="page.askDelete"
     />
 
-    <div v-else class="flex flex-col gap-8 lg:flex-row lg:items-start">
+    <!-- 목록은 감추기만 한다. 다시 만들면 지원 현황을 불러오는 동안 문서가 짧아져 스크롤이 위로 당겨진다. -->
+    <div
+      v-show="!isCalendar && !page.error.value"
+      class="flex flex-col gap-8 lg:flex-row lg:items-start"
+    >
       <section class="flex w-full shrink-0 flex-col gap-3 lg:w-140" aria-label="다가오는 일정">
         <h2 class="font-heading text-title-lg text-ink">다가오는 일정</h2>
         <div

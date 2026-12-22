@@ -74,6 +74,10 @@
     SELECT id FROM challenge WHERE id = #{id} AND deleted = FALSE FOR UPDATE
   </select>
 
+  <select id="findJobRoleName" resultType="string">
+    SELECT name FROM job_role WHERE id = #{id}
+  </select>
+
   <select id="existsJobRole" resultType="boolean">
     SELECT COUNT(*) > 0 FROM job_role WHERE id = #{id}
   </select>
@@ -82,6 +86,10 @@
     INSERT INTO challenge (job_role_id, title, description, image_path, start_date, end_date, target_count, created_by)
     VALUES (#{jobRoleId}, #{title}, #{description}, #{imagePath}, #{startDate}, #{endDate}, #{targetCount}, #{createdBy})
   </insert>
+
+  <update id="updateChallengeImage">
+    UPDATE challenge SET image_path = #{imagePath} WHERE id = #{id} AND deleted = FALSE
+  </update>
 
   <update id="softDeleteChallenge">
     UPDATE challenge SET deleted = TRUE WHERE id = #{id} AND deleted = FALSE

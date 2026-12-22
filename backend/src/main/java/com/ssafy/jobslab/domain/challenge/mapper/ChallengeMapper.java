@@ -29,7 +29,13 @@ public interface ChallengeMapper {
 
 	boolean existsJobRole(long id);
 
+	/** 직무 이름. 없는 직무면 비어 있다. */
+	Optional<String> findJobRoleName(long id);
+
 	void insertChallenge(ChallengeInsert challenge);
+
+	/** 이미지 저장 이름만 바꾼다. */
+	int updateChallengeImage(@Param("id") long id, @Param("imagePath") String imagePath);
 
 	int softDeleteChallenge(long id);
 
