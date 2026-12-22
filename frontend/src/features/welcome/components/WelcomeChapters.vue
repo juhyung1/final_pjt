@@ -106,7 +106,9 @@ function onKeydown(event: KeyboardEvent) {
             >
               <span class="overflow-hidden">
                 <span class="block pt-3 text-md font-bold">{{ chapter.line }}</span>
-                <span class="block min-h-[3.4em] pt-1 text-sm leading-relaxed text-[var(--w-mute)] [@media(max-height:600px)]:hidden">
+                <span
+                  class="block min-h-[3.4em] pt-1 text-sm leading-relaxed text-[var(--w-mute)] [@media(max-height:600px)]:hidden"
+                >
                   {{ chapter.note }}
                 </span>
               </span>
