@@ -1,3 +1,4 @@
+import os from 'node:os'
 import process from 'node:process'
 import { defineConfig, devices } from '@playwright/test'
 
@@ -8,11 +9,14 @@ const isCI = Boolean(process.env.CI)
 // PW_CHANNEL=chrome 이면 Playwright 가 받은 Chromium 대신 PC 에 깔린 Chrome 으로 돌린다(브라우저를 따로 받지 않을 때). 비워 두면 기본 그대로다.
 const channel = process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}
 
+// 동시에 띄우는 브라우저 수. PC 는 스레드의 절반까지, 많아도 6개다. 성능이 낮으면 --workers=2 처럼 줄인다. CI 는 3개로 고정한다.
+const workers = isCI ? 3 : Math.min(6, Math.max(1, Math.floor(os.availableParallelism() / 2)))
+
 export default defineConfig({
   testDir: './e2e',
   outputDir: './test-results',
   fullyParallel: true,
-  workers: 3,
+  workers,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   timeout: 60_000,

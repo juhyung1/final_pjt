@@ -27,11 +27,13 @@ export const tourDialog = (page: Page) =>
   page.locator('[role=dialog][aria-labelledby=coach-tour-title]')
 export const helpButton = (page: Page) => page.locator('button[aria-label="이 화면 도움말 보기"]')
 
-/** 처음 들어간 화면에서 저절로 열리는 도움말을 닫는다. 도움말이 없는 화면이면 그냥 지나간다. */
+/** 화면을 연다. 도움말이 저절로 열리는 곳은 홈뿐이라(useCoachTour) 홈에서만 기다렸다가 닫는다. */
 export async function openScreen(page: Page, path: string) {
   await page.goto(path)
   await page.waitForLoadState('networkidle')
-  const skip = tourDialog(page).getByRole('button', { name: '건너뛰기' })
-  await skip.click({ timeout: 1500 }).catch(() => {})
+  if (new URL(page.url()).pathname === '/') {
+    const skip = tourDialog(page).getByRole('button', { name: '건너뛰기' })
+    await skip.click({ timeout: 1500 }).catch(() => {})
+  }
   await expect(tourDialog(page)).toHaveCount(0)
 }
