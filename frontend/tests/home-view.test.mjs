@@ -2,26 +2,14 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { normalizeHome } from '../src/api/homeRules.ts'
-import { dayDiff, topJobScores, upcomingRows } from '../src/features/home/homeView.ts'
-import {
-  checkinStreak,
-  homeStreak,
-  nextAtLabel,
-  timeLabel,
-  weekDays,
-} from '../src/utils/homeDates.ts'
+import { deadlineTone } from '../src/utils/deadlineTone.ts'
+import { dayDiff, upcomingRows } from '../src/features/home/homeView.ts'
+import { checkinStreak, homeStreak, timeLabel, weekDays } from '../src/utils/homeDates.ts'
 
 test('홈 시각 글자', () => {
   assert.equal(timeLabel('19:30'), '오후 7:30')
   assert.equal(timeLabel('00:05'), '오전 12:05')
   assert.equal(timeLabel(''), '')
-})
-
-test('다음 진행 시각은 오늘·내일·날짜로 말한다', () => {
-  assert.equal(nextAtLabel('2026-12-14T19:30:00', '2026-12-14'), '오늘 오후 7:30')
-  assert.equal(nextAtLabel('2026-12-15T09:00:00', '2026-12-14'), '내일 오전 9:00')
-  assert.equal(nextAtLabel('2026-12-17T09:00:00', '2026-12-14'), '12월 17일 오전 9:00')
-  assert.equal(nextAtLabel(null, '2026-12-14'), '')
 })
 
 test('이번 주는 일요일부터 7일이고 체크인한 날과 오늘이 표시된다', () => {
@@ -44,27 +32,7 @@ test('연속 기록은 오늘(없으면 어제)부터 이어진 날 수다', () 
   assert.equal(checkinStreak('2026-12-14', []), 0)
 })
 
-test('직무 분석 카드는 경험 점수가 높은 3개만 퍼센트로 보여 준다', () => {
-  const score = (id, experienceScore) => ({
-    jobRoleId: id,
-    jobRoleName: `직무${id}`,
-    experienceScore,
-  })
-  const top = topJobScores([
-    score(1, 52),
-    score(2, null),
-    score(3, 78.4),
-    score(4, 64),
-    score(5, 10),
-  ])
-  assert.deepEqual(top, [
-    { id: 3, name: '직무3', percent: 78 },
-    { id: 4, name: '직무4', percent: 64 },
-    { id: 1, name: '직무1', percent: 52 },
-  ])
-})
-
-test('다가오는 일정은 같은 날을 묶고 공고 마감은 D-n 으로 말한다', () => {
+test('다가오는 일정은 같은 날을 묶고 맨 앞에 남은 날을 D-n 으로 보여 준다', () => {
   const item = (id, type, scheduleDate, scheduleTime, title, postingId = null) => ({
     id,
     type,
@@ -86,11 +54,11 @@ test('다가오는 일정은 같은 날을 묶고 공고 마감은 D-n 으로 �
     '2026-12-14',
   )
   assert.deepEqual(
-    rows.map((r) => [r.day, r.weekday, r.title, r.sub, r.urgent]),
+    rows.map((r) => [r.dday, r.tone, r.date, r.title, r.sub]),
     [
-      ['17', '목', 'API 계약 구현 실험', '오후 7:30', false],
-      ['21', '월', '모노랩 마감', '스크랩한 공고 · D-7', true],
-      ['24', '목', '일정 2개', '테스트 자동화 외 1개', false],
+      ['D-3', 'primary', '12/17 (목)', 'API 계약 구현 실험', '오후 7:30'],
+      ['D-7', 'neutral', '12/21 (월)', '모노랩 마감', '스크랩한 공고'],
+      ['D-10', 'neutral', '12/24 (목)', '일정 2개', '테스트 자동화 외 1개'],
     ],
   )
   assert.equal(dayDiff('2026-12-14', '2026-12-21'), 7)
@@ -225,4 +193,10 @@ test('홈 연속 기록 위젯: 오늘 있음·없음·하루 건너뜀·중복�
   // 빈 데이터·형식이 틀린 날짜
   assert.deepEqual(homeStreak(T, []), { current: 0, longest: 0 })
   assert.deepEqual(homeStreak(T, ['bad']), { current: 0, longest: 0 })
+})
+
+test('마감 색: 당일·하루 전은 빨강, 5일 전부터 파랑, 그 밖과 지난 날은 중립', () => {
+  assert.deepEqual([0, 1].map(deadlineTone), ['danger', 'danger'])
+  assert.deepEqual([2, 5].map(deadlineTone), ['primary', 'primary'])
+  assert.deepEqual([6, 30, -1].map(deadlineTone), ['neutral', 'neutral', 'neutral'])
 })

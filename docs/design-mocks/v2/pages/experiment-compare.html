@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>실험 비교 · fitroute 목업 v2</title><link rel="icon" href="../assets/brand/fitroute-symbol.svg"><link rel="stylesheet" href="../mock.css"></head>
+<body data-page="experiments" data-menu="lab" data-title="실험 비교" data-shell="app">
+
+<a class="sm mute" href="experiment-detail.html">← 실험 상세</a><div class="ph"><div><span class="lb">Compare</span><h1>실험 전 · 후 비교</h1><p>근거가 쌓이며 위치가 어떻게 움직였는지 봐요</p></div><div class="act"><a class="btn" href="analysis.html">분석 보기</a><a class="btn pri arrow" href="proposals.html">실험 제안으로</a></div></div>
+<div class="stw"><div data-st="default"><div class="grid"><div class="pn c7"><div class="sh"><h3>직무 위치 변화</h3></div><div class="chart" data-chart="bars" id="cb" data-sets='{"a":[[50,40,35,30,45],[68,62,40,52,50]]}' data-labels='["보안","설계","테스트","배포","협업"]' data-names='["전","후"]' data-colors='["#c3c9d3","#4361ee"]' data-unit='점'></div><div class="legend"><span><i style="background:#c3c9d3"></i>전</span><span><i style="background:#4361ee"></i>후</span></div></div>
+<div class="pn c5"><div class="sh"><h3>달라진 점</h3></div><div class="list"><div class="li"><div class="grow t">보안</div><span class="dl">▲ +18</span></div><div class="li"><div class="grow t">설계</div><span class="dl">▲ +22</span></div><div class="li"><div class="grow t">배포</div><span class="dl">▲ +22</span></div><div class="li"><div class="grow t">테스트</div><span class="dl">▲ +5</span></div></div></div></div></div><div data-st="loading" hidden><div class="skl" style="height:300px"></div></div><div data-st="empty" hidden><div class="empty"><div class="dots"></div><b style="color:var(--ink)">달라진 점이 아직 없어요</b><p class="sm" style="margin:6px 0 16px">회고를 쓰고 다시 분석하면 비교할 수 있어요.</p><a class="btn sm" href="analysis.html">분석 보기</a></div></div><div data-st="error" hidden><div class="errbox"><span><b>비교를 불러오지 못했어요</b><br><span class="sm">잠시 후 다시 시도해 주세요.</span></span><button class="btn danger sm" data-toast="다시 불러왔어요">다시 시도</button></div></div></div>
+<script src="../mock.js"></script>
+</body></html>

@@ -14,7 +14,7 @@ body {
   font-size: var(--ds-font-size-md);
   line-height: var(--ds-leading-body);
   color: var(--ds-color-text);
-  background: var(--ds-color-surface);
+  background: var(--ds-color-bg);
   word-break: keep-all;
   overflow-wrap: break-word;
 }

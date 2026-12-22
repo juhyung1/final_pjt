@@ -53,6 +53,16 @@ export const NOTICE_CODES: Record<string, HomeNoticeCode> = {
   },
 }
 
+/** 마지막 분석 뒤에 경험·체크인이 바뀌었을 때 홈 맨 위에 두는 안내. 서버 안내가 아니라 분석 상태(STALE·INVALIDATED)로 화면이 만든다. */
+export const REANALYZE_NOTICE: HomeNotice = {
+  key: 'NEED_REANALYSIS',
+  code: 'NEED_REANALYSIS',
+  text: '기록이 바뀌었어요. 다시 분석하면 추천이 더 정확해져요.',
+  actionLabel: '다시 분석하기',
+  to: { name: 'Analysis' },
+  detail: '',
+}
+
 function list<T>(value: T[] | null | undefined): T[] {
   return Array.isArray(value) ? value : []
 }

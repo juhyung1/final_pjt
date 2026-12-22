@@ -4,6 +4,7 @@
 
 - [팀 핸드북](TEAM_HANDBOOK.md): 기록 기준, AI 절차, 리뷰와 공유
 - [기능과 기록 찾아보기](OWNERSHIP.md): 기능·경로와 관련 기록
+- [디자인 목업](design-mocks/README.md): v2 화면 48장(브라우저로 열어 보기)
 - [담당자 미지정 공용 기록](미지정/README.md)
 - GitHub ID별 기록: [inji0212](inji0212/README.md) · [juhyung1](juhyung1/README.md) · [ares-0410](ares-0410/README.md)
 - 기존 이름별 기록: [유예린](유예린/README.md) · [이인지](이인지/README.md)
