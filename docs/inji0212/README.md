@@ -193,6 +193,7 @@
 - [공고 상세 사이드바 sticky 헤더 겹침 (PR #648)](troubleshooting/2026-12-15-공고-상세-sticky-헤더-겹침.md)
 - [헤더 전환 기준을 실측으로 1100px 로 재조정](troubleshooting/2026-12-15-헤더-전환-기준-재조정.md)
 - [팀 모집 게시판 master 머지 충돌 (PR #640)](troubleshooting/2026-12-21-팀-모집-게시판-master-머지-충돌.md)
+- [웹 이미지 빌드 e2e 설정 누락 (WT-07, 배포 실패)](troubleshooting/2026-12-22-웹-이미지-빌드-e2e-설정-누락.md)
 - [2026-12-21 기능 색인 누락 — Codex P1 (멘토 지정 알림)](troubleshooting/2026-12-21-기능-색인-누락-Codex-지적.md)
 - [스크랩 일정 자동 등록·AI 요약 검증 실패 (WT-07)](troubleshooting/2026-12-21-스크랩-일정-자동-등록과-AI-요약-검증-실패.md)
 - [공유 링크 복사·연장 구현 중 고친 것 (WT-07)](troubleshooting/2026-12-21-공유-링크-복사-연장-구현-중-고친-것.md)
