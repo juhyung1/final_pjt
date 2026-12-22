@@ -15,6 +15,8 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.ssafy.jobslab.domain.auth.email.VerifiedSignup;
+
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -26,25 +28,26 @@ class AuthFlowTest {
 	void registration_login_session_and_logout() throws Exception {
 		Cookie csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
 		String registration = """
-				{"loginId":"auth-flow","password":"Password123!","name":"홍길동","nickname":"길동","agreeTerms":true,"agreePrivacy":true}
+				{"loginId":"auth-flow@example.com","password":"Password123!","name":"홍길동","nickname":"길동","agreeTerms":true,"agreePrivacy":true}
 				""";
-		mvc.perform(post("/api/users").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
+		mvc.perform(post("/api/users").session(VerifiedSignup.session("auth-flow@example.com")).cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content(registration))
 				.andExpect(status().isCreated()).andExpect(jsonPath("$.role").value("USER"));
-		String hash = jdbc.queryForObject("SELECT password_hash FROM users WHERE login_id = ?", String.class, "auth-flow");
+		String hash = jdbc.queryForObject("SELECT password_hash FROM users WHERE login_id = ?", String.class, "auth-flow@example.com");
 		assertNotEquals("Password123!", hash);
-		mvc.perform(post("/api/users").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
-				.contentType(MediaType.APPLICATION_JSON).content(registration)).andExpect(status().isConflict());
+		mvc.perform(post("/api/users").session(VerifiedSignup.session("auth-flow@example.com")).cookie(csrf)
+				.header("X-XSRF-TOKEN", csrf.getValue()).contentType(MediaType.APPLICATION_JSON).content(registration))
+				.andExpect(status().isConflict());
 		mvc.perform(post("/api/auth/login").cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
-				.contentType(MediaType.APPLICATION_JSON).content("{\"loginId\":\"auth-flow\",\"password\":\"wrong\"}"))
+				.contentType(MediaType.APPLICATION_JSON).content("{\"loginId\":\"auth-flow@example.com\",\"password\":\"wrong\"}"))
 				.andExpect(status().isUnauthorized());
 		MockHttpSession before = new MockHttpSession();
 		before.setNew(false);
 		String oldId = before.getId();
 		var result = mvc.perform(post("/api/auth/login").session(before).cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())
 				.with(request -> { request.setRequestedSessionId(oldId); request.setRequestedSessionIdValid(true); return request; })
-				.contentType(MediaType.APPLICATION_JSON).content("{\"loginId\":\"auth-flow\",\"password\":\"Password123!\"}"))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.loginId").value("auth-flow")).andReturn();
+				.contentType(MediaType.APPLICATION_JSON).content("{\"loginId\":\"auth-flow@example.com\",\"password\":\"Password123!\"}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.loginId").value("auth-flow@example.com")).andReturn();
 		MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
 		assertNotEquals(oldId, session.getId());
 		mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("길동"));
@@ -60,7 +63,7 @@ class AuthFlowTest {
 				.contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"새별명\",\"learningStage\":\"BEGINNER\"}"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("새별명"));
 		mvc.perform(get("/api/auth/me").session(session)).andExpect(jsonPath("$.nickname").value("새별명"));
-		Long id = jdbc.queryForObject("SELECT id FROM users WHERE login_id = ?", Long.class, "auth-flow");
+		Long id = jdbc.queryForObject("SELECT id FROM users WHERE login_id = ?", Long.class, "auth-flow@example.com");
 		mvc.perform(put("/api/users/me/interest-roles").session(session).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content("{\"jobRoleIds\":[1,2]}"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.jobRoleIds.length()").value(2));
@@ -84,16 +87,17 @@ class AuthFlowTest {
 	@Test
 	void withdrawal_removes_private_data_preserves_posts_and_revokes_other_sessions() throws Exception {
 		Cookie token = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
-		mvc.perform(post("/api/users").cookie(token).header("X-XSRF-TOKEN", token.getValue()).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"loginId\":\"withdraw-test\",\"password\":\"Password123!\",\"name\":\"이름\",\"nickname\":\"별명\",\"agreeTerms\":true,\"agreePrivacy\":true}"))
+		mvc.perform(post("/api/users").session(VerifiedSignup.session("withdraw-test@example.com")).cookie(token)
+				.header("X-XSRF-TOKEN", token.getValue()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"loginId\":\"withdraw-test@example.com\",\"password\":\"Password123!\",\"name\":\"이름\",\"nickname\":\"별명\",\"agreeTerms\":true,\"agreePrivacy\":true}"))
 				.andExpect(status().isCreated());
-		String credentials = "{\"loginId\":\"withdraw-test\",\"password\":\"Password123!\"}";
+		String credentials = "{\"loginId\":\"withdraw-test@example.com\",\"password\":\"Password123!\"}";
 		var login1 = mvc.perform(post("/api/auth/login").cookie(token).header("X-XSRF-TOKEN", token.getValue()).contentType(MediaType.APPLICATION_JSON).content(credentials)).andReturn();
 		MockHttpSession first = (MockHttpSession) login1.getRequest().getSession(false);
 		Cookie token2 = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
 		var login2 = mvc.perform(post("/api/auth/login").cookie(token2).header("X-XSRF-TOKEN", token2.getValue()).contentType(MediaType.APPLICATION_JSON).content(credentials)).andReturn();
 		MockHttpSession second = (MockHttpSession) login2.getRequest().getSession(false);
-		long id = jdbc.queryForObject("SELECT id FROM users WHERE login_id='withdraw-test'", Long.class);
+		long id = jdbc.queryForObject("SELECT id FROM users WHERE login_id='withdraw-test@example.com'", Long.class);
 		jdbc.update("INSERT INTO user_profile(user_id,weekly_minutes) VALUES (?,120)", id);
 		jdbc.update("INSERT INTO user_interest_role(user_id,job_role_id) VALUES (?,1)", id);
 		jdbc.update("INSERT INTO experience(user_id,done_date,type,task) VALUES (?,CURRENT_DATE,'PROJECT','private')", id);

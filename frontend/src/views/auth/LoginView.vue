@@ -40,12 +40,12 @@ const signupTo = computed(() => authLocation('signup', route.query.redirect))
       </p>
       <BaseInput
         v-model="form.loginId"
-        label="아이디"
+        label="이메일 또는 아이디"
         autocomplete="username"
         autocapitalize="none"
         spellcheck="false"
         enterkeyhint="next"
-        placeholder="아이디를 입력하세요"
+        placeholder="이메일 (예전에 만든 아이디도 돼요)"
         required
         :error="fieldErrors.loginId"
         @blur="onBlur('loginId')"
@@ -60,6 +60,9 @@ const signupTo = computed(() => authLocation('signup', route.query.redirect))
         :error="fieldErrors.password || formError"
         @blur="onBlur('password')"
       />
+      <RouterLink class="-mt-3 self-end text-sm font-bold text-primary-600" to="/find-password"
+        >비밀번호 찾기</RouterLink
+      >
       <p v-if="justRegistered" class="text-sm text-ink-soft" role="status">
         가입이 완료됐어요. 로그인해 주세요.
       </p>

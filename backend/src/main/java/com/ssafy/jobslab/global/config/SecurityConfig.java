@@ -23,6 +23,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.ssafy.jobslab.domain.auth.AuthController.UserResponse;
+import com.ssafy.jobslab.domain.auth.SessionLogin;
 import org.springframework.web.filter.OncePerRequestFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -67,7 +68,9 @@ public class SecurityConfig {
 						var context = SecurityContextHolder.getContext();
 						var auth = context.getAuthentication();
 						if (auth != null && auth.getPrincipal() instanceof UserResponse user) {
-							var rows = db.query("SELECT login_id, nickname, role FROM users WHERE id=? AND status='ACTIVE'", (rs, n) -> new UserResponse(user.id(), rs.getString(1), rs.getString(2), rs.getString(3)), user.id());
+							int sessionVersion = SessionLogin.passwordVersion(request.getSession(false));
+							// 탈퇴했거나, 이 세션이 로그인한 뒤에 비밀번호가 바뀌었으면(password_version) 끊는다.
+							var rows = db.query("SELECT login_id, nickname, role FROM users WHERE id=? AND status='ACTIVE' AND password_version=?", (rs, n) -> new UserResponse(user.id(), rs.getString(1), rs.getString(2), rs.getString(3)), user.id(), sessionVersion);
 							if (rows.isEmpty()) {
 								SecurityContextHolder.clearContext();
 								var session = request.getSession(false);
@@ -92,7 +95,10 @@ public class SecurityConfig {
 						.requestMatchers(SWAGGER_PATHS).permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/auth/me").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/users").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/users/check-login-id").permitAll()
+						// 가입 이메일 인증과 비밀번호 찾기는 비회원이 쓴다(POST 는 CSRF 를 그대로 검사한다)
+						.requestMatchers(HttpMethod.POST, "/api/auth/email/code", "/api/auth/email/verify").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/auth/password/forgot", "/api/auth/password/reset/check",
+								"/api/auth/password/reset").permitAll()
 						// 구글 로그인(12/21): 브라우저가 오가는 start·callback, 가입 화면의 pending·signup 은 비회원에게 연다(POST 는 CSRF 를 그대로 검사한다)
 						.requestMatchers(HttpMethod.GET, "/api/auth/google/start", "/api/auth/google/callback", "/api/auth/google/pending").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/auth/google/signup").permitAll()

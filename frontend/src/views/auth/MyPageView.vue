@@ -7,6 +7,7 @@ import ActivitySummaryCard from '@/features/account/components/ActivitySummaryCa
 import InterestRolesSection from '@/features/account/components/InterestRolesSection.vue'
 import MentorApplicationCard from '@/features/account/components/MentorApplicationCard.vue'
 import LearningStageCard from '@/features/account/components/LearningStageCard.vue'
+import PasswordChangeCard from '@/features/account/components/PasswordChangeCard.vue'
 import ProfileSection from '@/features/account/components/ProfileSection.vue'
 import WithdrawCard from '@/features/account/components/WithdrawCard.vue'
 import { useActivitySummary } from '@/features/account/composables/useActivitySummary'
@@ -79,6 +80,9 @@ async function onWithdraw() {
           @save="page.saveRoles"
         />
         <MentorApplicationCard />
+        <PasswordChangeCard
+          v-if="page.accountLoaded.value && page.loginType.value === 'PASSWORD'"
+        />
         <AccountActionsCard
           :logging-out="page.loggingOut.value"
           @logout="page.logout"

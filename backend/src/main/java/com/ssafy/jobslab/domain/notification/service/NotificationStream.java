@@ -201,6 +201,17 @@ public class NotificationStream {
 		}
 	}
 
+	/**
+	 * 비밀번호가 바뀌었을 때 그 회원의 연결을 bye 없이 끊는다. 브라우저는 스스로 다시 붙고,
+	 * 로그인이 이어지는 기기만 다시 연결된다(끊긴 세션은 401).
+	 */
+	public void disconnect(long userId) {
+		List<SseEmitter> removed = connections.remove(userId);
+		if (removed != null) {
+			removed.forEach(SseEmitter::complete);
+		}
+	}
+
 	private void sayByeAndComplete(long userId, SseEmitter emitter, String reason) {
 		try {
 			synchronized (emitter) {

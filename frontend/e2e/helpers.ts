@@ -15,7 +15,7 @@ export async function login(page: Page) {
  */
 export async function loginAs(page: Page, redirect: string) {
   await page.goto(`/login?redirect=${encodeURIComponent(redirect)}`)
-  await page.getByLabel('아이디').fill('e2e-user')
+  await page.getByLabel('이메일 또는 아이디').fill('e2e-user')
   // 라벨이 "비밀번호 *"이고 눈 버튼 이름도 "비밀번호 보기"라 입력칸은 autocomplete 로 집는다
   const password = page.locator('input[autocomplete="current-password"]')
   await password.fill('e2e-mock-pass')

@@ -13,7 +13,7 @@ import { finaleDissolve } from './progress'
 const reduced = prefersReducedMotion()
 const section = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
-const { inView } = useInView(section, '0px 0px -5% 0px')
+const { inView } = useInView(section, 0.95)
 let dissolve = reduced ? 0 : 1
 let stop: (() => void) | null = null
 
