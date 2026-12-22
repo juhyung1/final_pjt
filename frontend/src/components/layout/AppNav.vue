@@ -86,6 +86,7 @@ onBeforeUnmount(clearCloseTimer)
           :to="menu.to"
           :class="itemClass(isMenuActive(menu, route.path))"
           :aria-current="isMenuActive(menu, route.path) ? 'page' : undefined"
+          :data-tour="`menu-${menu.to.slice(1)}`"
         >
           {{ menu.label }}
         </RouterLink>
