@@ -51,9 +51,7 @@ public class LiveScrapDeadlineService {
 		if (mapper.countDeadlines(userId, livePostingId) > 0 || schedules.countByUser(userId) >= ScheduleDtos.MAX_PER_USER) {
 			return false;
 		}
-		String base = company + " " + postingTitle;
-		String title = (base.length() > 95 ? base.substring(0, 95) : base) + " 마감";
-		mapper.insertDeadline(userId, livePostingId, title, expiresAt, LocalDateTime.now(clock));
+		mapper.insertDeadline(userId, livePostingId, ScrapDeadlineTitle.of(company, postingTitle), expiresAt, LocalDateTime.now(clock));
 		return true;
 	}
 
