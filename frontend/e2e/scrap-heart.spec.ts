@@ -59,6 +59,9 @@ test('목록의 하트를 누르면 상세로 가지 않고 바로 저장되고,
   await heart.click()
   await expect(heart).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  const notice = page.getByRole('status').filter({ hasText: '관심 공고에서 뺐어요' })
+  await expect(notice).toBeVisible()
+  await expect(notice.getByRole('link')).toHaveCount(0)
   await expect(page.getByText('관심 공고에 저장했어요')).toHaveCount(0)
   await expect(preview).toHaveText('내 관심 공고')
 

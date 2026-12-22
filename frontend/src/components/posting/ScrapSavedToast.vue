@@ -2,8 +2,9 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { scrapSignal } from '@/features/posting/scrapSignal'
 
-// 관심 공고 저장 완료 토스트: 화면 아래 가운데에 어두운 알약(ink 바탕, 흰 글자 14)이 6초 동안 뜬다.
-// 오른쪽 파란 글자 링크가 저장한 공고 목록으로 보낸다. 하트로 저장할 때마다 다시 뜨고, 취소하면 안내 없이 사라진다.
+// 관심 공고 저장·취소 토스트: 화면 아래 가운데에 어두운 알약(ink 바탕, 흰 글자 14)이 6초 동안 뜬다.
+// 오른쪽 파란 글자 링크가 저장한 공고 목록으로 보낸다. 하트를 누를 때마다 다시 뜬다.
+// 취소했을 때는 링크 없이 뺐다는 말만 한다. 되돌리려면 하트를 다시 누르면 된다.
 const SHOW_MS = 6000
 
 const visible = ref(false)
@@ -11,7 +12,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 
 watch(scrapSignal, (signal) => {
   clearTimeout(timer)
-  visible.value = signal?.isSaved === true
+  visible.value = signal !== null
   if (visible.value) timer = setTimeout(() => (visible.value = false), SHOW_MS)
 })
 onBeforeUnmount(() => clearTimeout(timer))
@@ -28,7 +29,9 @@ onBeforeUnmount(() => clearTimeout(timer))
         role="status"
       >
         <div class="flex flex-col gap-0.5">
-          <span>관심 공고에 저장했어요</span>
+          <span>{{
+            scrapSignal?.isSaved ? '관심 공고에 저장했어요' : '관심 공고에서 뺐어요'
+          }}</span>
           <span v-if="scrapSignal?.scheduleAdded" class="text-xs text-white/80">
             마감일을 내 일정에 추가했어요
             <RouterLink class="font-bold text-primary-300 no-underline" :to="{ name: 'Schedules' }">
@@ -37,6 +40,7 @@ onBeforeUnmount(() => clearTimeout(timer))
           </span>
         </div>
         <RouterLink
+          v-if="scrapSignal?.isSaved"
           class="font-bold whitespace-nowrap text-primary-300 no-underline"
           :to="{ name: 'ScrapList' }"
         >
