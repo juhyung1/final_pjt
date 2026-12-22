@@ -48,14 +48,18 @@ export async function readTrendHistory(
   }
 }
 
-/** 오늘까지 days 일 안의 분석을 날짜마다 하나(그날 마지막 것)로 모아 직무별 선으로 만든다. 직무 순서는 id 순이라 색이 바뀌지 않는다. */
+/**
+ * 오늘까지 days 일 안의 분석을 날짜마다 하나(그날 마지막 것)로 모아 직무별 선으로 만든다. 직무 순서는 id 순이라 색이 바뀌지 않는다.
+ * 근거 기록이 지워진 분석(INVALIDATED)은 점수가 더는 맞지 않아 뺀다. 분석 화면의 변화 흐름(buildTimeline)과 같은 기준이다.
+ */
 export function buildHomeTrend(
   history: AnalysisHistoryItem[],
   today: string,
   days: number,
 ): HomeTrend {
   const byDate = new Map<string, AnalysisHistoryItem>()
-  for (const item of [...history].sort((a, b) => a.id - b.id)) byDate.set(dateOf(item), item)
+  const valid = history.filter((item) => item.status !== 'INVALIDATED')
+  for (const item of valid.sort((a, b) => a.id - b.id)) byDate.set(dateOf(item), item)
   const all = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b))
   const shown = all.filter(([date]) => {
     const ago = dayDiff(date, today)

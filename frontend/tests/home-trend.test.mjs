@@ -45,6 +45,28 @@ test('홈 직무 그래프: 기간 안의 분석만, 같은 날은 마지막 것
   )
 })
 
+test('홈 직무 그래프: 근거가 지워진 분석은 선·최근 점수·증감에서 빼고, 오래된 분석은 남긴다', () => {
+  const invalidated = (...args) => ({ ...item(...args), status: 'INVALIDATED' })
+  const trend = buildHomeTrend(
+    [
+      invalidated(5, '2026-12-22', [90]),
+      item(4, '2026-12-20', [20]),
+      invalidated(3, '2026-12-20', [70]),
+      { ...item(2, '2026-12-10', [15]), status: 'STALE' },
+      invalidated(1, '2026-12-01', [80]),
+    ],
+    '2026-12-22',
+    30,
+  )
+  assert.deepEqual(trend.dates, ['2026-12-10', '2026-12-20'])
+  assert.equal(trend.series[0].latest, 20)
+  assert.equal(trend.series[0].delta, 5)
+  assert.deepEqual(buildHomeTrend([invalidated(1, '2026-12-22', [80])], '2026-12-22', 30), {
+    dates: [],
+    series: [],
+  })
+})
+
 test('홈 직무 그래프: 기간 안에 분석이 없으면 점은 없고 최근 점수는 남는다', () => {
   const trend = buildHomeTrend([item(1, '2026-10-01', [30])], '2026-12-22', 7)
   assert.deepEqual(trend.dates, [])
