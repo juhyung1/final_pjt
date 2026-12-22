@@ -8,7 +8,7 @@ export const PERIOD_TABS: { value: PeriodFilter; label: string }[] = [
   { value: '', label: '전체' },
   { value: 'ongoing', label: '진행 중' },
   { value: 'upcoming', label: '예정' },
-  { value: 'ended', label: '지난' },
+  { value: 'ended', label: '마감' },
 ]
 
 const PERIOD_OF: Record<Exclude<PeriodFilter, ''>, ChallengePeriod> = {
@@ -26,14 +26,14 @@ interface PeriodChip {
 export const PERIOD_CHIPS: Record<string, PeriodChip | undefined> = {
   ONGOING: { label: '진행 중', tone: 'primary' },
   UPCOMING: { label: '예정', tone: 'notice' },
-  ENDED: { label: '지난 챌린지', tone: 'neutral' },
+  ENDED: { label: '마감', tone: 'neutral' },
 }
 
 const EMPTY_MESSAGES: Record<PeriodFilter, string> = {
   '': '챌린지가 없어요.',
   ongoing: '진행 중인 챌린지가 없어요.',
   upcoming: '예정인 챌린지가 없어요.',
-  ended: '지난 챌린지가 없어요.',
+  ended: '마감된 챌린지가 없어요.',
 }
 
 export const emptyMessageOf = (filter: PeriodFilter): string => EMPTY_MESSAGES[filter]
@@ -50,6 +50,25 @@ export function filterByPeriod<T extends { period: string }>(
 ): T[] {
   if (filter === '') return items
   return items.filter((item) => item.period === PERIOD_OF[filter])
+}
+
+/** 12/22 사용자 결정: 챌린지는 한 쪽에 12개까지 보인다(넓은 화면 3칸 × 4줄) */
+export const CHALLENGE_PAGE_SIZE = 12
+
+/** 주소 값(?page=) → 쪽(0 부터). 숫자가 아니면 첫 쪽이다 */
+export function challengePageOf(value: unknown): number {
+  return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : 0
+}
+
+/** 한 쪽만 잘라 낸다. 없는 쪽이면 마지막 쪽을 보인다 */
+export function sliceChallengePage<T>(
+  items: T[],
+  page: number,
+): { items: T[]; page: number; totalPages: number } {
+  const totalPages = Math.max(1, Math.ceil(items.length / CHALLENGE_PAGE_SIZE))
+  const current = Math.min(page, totalPages - 1)
+  const start = current * CHALLENGE_PAGE_SIZE
+  return { items: items.slice(start, start + CHALLENGE_PAGE_SIZE), page: current, totalPages }
 }
 
 /** 필터 칸에 붙일 건수 */
