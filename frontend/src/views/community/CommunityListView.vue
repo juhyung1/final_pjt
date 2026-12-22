@@ -15,6 +15,7 @@ import LoadError from '@/components/record/LoadError.vue'
 import { communityEmptyCopy } from '@/features/community/communityEmpty'
 import CommunitySidebar from '@/features/community/components/CommunitySidebar.vue'
 import PostListTable from '@/features/community/components/PostListTable.vue'
+import PostSortBar from '@/features/community/components/PostSortBar.vue'
 import { usePostList } from '@/features/community/composables/usePostList'
 import { postListChips } from '@/features/community/postListChips'
 import { useAuthStore } from '@/stores/auth'
@@ -29,22 +30,18 @@ const list = usePostList()
 const emptyCopy = computed(() => communityEmptyCopy(list.hasFilter.value))
 const { filters, page, keywordInput, writeLink, loginLink, roles, items, loading, error } = list
 
-// 적용한 조건 칩(직무·검색어). × 는 그 조건만, "전체 해제"는 둘 다 지운다(게시판은 조건이 아니라 그대로 둔다).
+// 적용한 조건 칩(직무·검색어). × 는 그 조건만, "전체 해제"·"조건 지우기"는 둘 다 지운다(게시판·정렬은 조건이 아니라 그대로 둔다).
 const appliedChips = computed(() => postListChips(filters.value, roles.value))
-// 쪽·조건이 바뀌어 목록 내용이 달라질 때만 바뀌는 키(150ms 로 사라졌다 나타난다). 같은 목록을 다시 불러온 경우에는 그대로다.
-const listKey = computed(
-  () => `${items.value[0]?.id ?? ''}:${items.value.length}:${items.value.at(-1)?.id ?? ''}`,
-)
+// 쪽·조건·정렬이 바뀌어 목록 내용이나 순서가 달라질 때만 바뀌는 키(150ms 로 사라졌다 나타난다). 같은 목록을 다시 불러온 경우에는 그대로다.
+// 정렬은 고정 글·끝 글이 그대로인 채 가운데 순서만 바꿀 수 있어 id 를 모두 잇는다.
+const listKey = computed(() => items.value.map((post) => post.id).join(','))
 const removeApplied = (key: string) => list.setQuery({ [key]: '' })
 const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
-    <BasePageHeader
-      title="커뮤니티"
-      description="실험 후기·멘토 Q&A·자유 글을 찾아요."
-    >
+    <BasePageHeader title="커뮤니티" description="실험 후기·멘토 Q&A·자유 글을 찾아요.">
       <BaseButton v-if="auth.isLoggedIn" @click="router.push(writeLink)">글쓰기</BaseButton>
       <RouterLink v-else class="self-center text-sm font-semibold text-primary-600" :to="loginLink">
         로그인하고 글쓰기
@@ -99,30 +96,33 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
           <template v-else-if="list.loaded.value">
             <p class="sr-only" aria-live="polite">총 {{ list.totalElements.value }}건</p>
 
-            <Transition name="fade-fast" mode="out-in">
-              <BaseEmpty
-                v-if="items.length === 0"
-                key="empty"
-                :title="emptyCopy.title"
-                :message="emptyCopy.message"
-              >
-                <BaseButton
-                  v-if="list.hasFilter.value"
-                  variant="secondary"
-                  @click="router.push({ name: 'CommunityList', query: { board: filters.board } })"
+            <div class="flex flex-col gap-3">
+              <PostSortBar
+                v-if="items.length > 0"
+                :sort="list.sort.value"
+                @sort="list.selectSort"
+              />
+              <Transition name="fade-fast" mode="out-in">
+                <BaseEmpty
+                  v-if="items.length === 0"
+                  key="empty"
+                  :title="emptyCopy.title"
+                  :message="emptyCopy.message"
                 >
-                  조건 지우기
-                </BaseButton>
-                <BaseButton v-else-if="auth.isLoggedIn" @click="router.push(writeLink)"
-                  >첫 글 쓰기</BaseButton
-                >
-                <RouterLink v-else class="text-sm font-semibold text-primary-600" :to="loginLink">
-                  로그인하고 첫 글 쓰기
-                </RouterLink>
-              </BaseEmpty>
+                  <BaseButton v-if="list.hasFilter.value" variant="secondary" @click="clearApplied">
+                    조건 지우기
+                  </BaseButton>
+                  <BaseButton v-else-if="auth.isLoggedIn" @click="router.push(writeLink)"
+                    >첫 글 쓰기</BaseButton
+                  >
+                  <RouterLink v-else class="text-sm font-semibold text-primary-600" :to="loginLink">
+                    로그인하고 첫 글 쓰기
+                  </RouterLink>
+                </BaseEmpty>
 
-              <PostListTable v-else :key="listKey" :items="items" :busy="loading" />
-            </Transition>
+                <PostListTable v-else :key="listKey" :items="items" :busy="loading" />
+              </Transition>
+            </div>
 
             <BasePager
               v-if="list.totalPages.value > 1"

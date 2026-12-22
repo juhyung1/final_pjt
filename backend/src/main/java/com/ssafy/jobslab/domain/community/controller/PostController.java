@@ -52,13 +52,13 @@ public class PostController {
 		this.currentUser = currentUser;
 	}
 
-	@Operation(summary = "게시글 목록·검색 (공개)", description = "boardType(REVIEW·MENTOR_QA·FREE·TEAM_RECRUIT)·jobRoleId(또는 noJobRole=true 면 직무 없는 글만)로 거르고 keyword 로 제목·본문 부분 검색. 최신순, size 1~50(기본 20).")
+	@Operation(summary = "게시글 목록·검색 (공개)", description = "boardType(REVIEW·MENTOR_QA·FREE·TEAM_RECRUIT)·jobRoleId(또는 noJobRole=true 면 직무 없는 글만)로 거르고 keyword 로 제목·본문 부분 검색. sort 는 latest(기본, 최신순)·views(조회수순)·likes(좋아요순)·scraps(스크랩순), 그 밖은 400 INVALID_SORT. 상단 고정 글은 어떤 정렬이든 맨 위이고 값이 같으면 최신순. size 1~50(기본 20).")
 	@GetMapping("/api/posts")
 	public PageResponse<PostItem> list(Authentication auth, @RequestParam(required = false) String boardType,
 			@RequestParam(required = false) Long jobRoleId, @RequestParam(defaultValue = "false") boolean noJobRole,
-			@RequestParam(required = false) String keyword,
+			@RequestParam(required = false) String keyword, @RequestParam(required = false) String sort,
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-		return service.list(viewer(auth), boardType, jobRoleId, noJobRole, keyword, page, size);
+		return service.list(viewer(auth), boardType, jobRoleId, noJobRole, keyword, sort, page, size);
 	}
 
 	@Operation(summary = "게시글 작성", description = "jobRoleId 는 선택(없으면 직무 무관). experimentId 는 내 COMPLETED 실험만. pinned(상단 고정)는 운영자만 true(아니면 403 PIN_ADMIN_ONLY).")

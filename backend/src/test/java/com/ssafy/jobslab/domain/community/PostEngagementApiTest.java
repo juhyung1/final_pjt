@@ -6,6 +6,10 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -179,5 +183,82 @@ class PostEngagementApiTest {
         for (String t : new String[] {"post_like", "post_scrap"})
             assertThat(db.queryForObject("SELECT COUNT(*) FROM " + t, Long.class)).isZero();
         assertThat(db.queryForObject("SELECT target_author_id FROM post_report WHERE post_id=?", Long.class, id)).isEqualTo(me);
+    }
+
+    // --- 목록 정렬 (12/22) ---
+
+    /** day 는 12월의 날짜. likes·scraps 는 0~3 (회원 셋이 차례로 누른다). pinnedDay 가 있으면 그 날 고정한 글. */
+    long sortPost(int day, int views, int likes, int scraps, Integer pinnedDay) {
+        db.update("INSERT INTO post (author_id, board_type, title, body, anonymous, visibility, view_count, created_at, pinned_at)"
+                + " VALUES (?, 'FREE', '제목', '본문', FALSE, 'PUBLIC', ?, ?, ?)", other, views,
+                LocalDateTime.of(2026, 12, day, 9, 0), pinnedDay == null ? null : LocalDateTime.of(2026, 12, pinnedDay, 9, 0));
+        long id = db.queryForObject("SELECT MAX(id) FROM post", Long.class);
+        long[] users = { me, other, third };
+        for (int i = 0; i < likes; i++) db.update("INSERT INTO post_like (post_id, user_id) VALUES (?, ?)", id, users[i]);
+        for (int i = 0; i < scraps; i++) db.update("INSERT INTO post_scrap (post_id, user_id) VALUES (?, ?)", id, users[i]);
+        return id;
+    }
+
+    /** 목록이 돌려준 글 id 순서. query 는 "sort=likes&size=3" 처럼 쓴다. */
+    List<Long> listIds(String query) throws Exception {
+        String res = mvc.perform(get("/api/posts?" + query).with(anonymous())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        List<Long> ids = new ArrayList<>();
+        json.readTree(res).get("content").forEach(item -> ids.add(item.get("id").asLong()));
+        return ids;
+    }
+
+    static final List<String> SORTS = List.of("latest", "views", "likes", "scraps");
+
+    @Test void 목록은_기본이_최신순이고_조회수_좋아요_스크랩순으로_바꿀_수_있다() throws Exception {
+        long a = sortPost(1, 30, 1, 0, null);
+        long b = sortPost(2, 10, 3, 1, null);
+        long c = sortPost(3, 20, 0, 3, null);
+        long d = sortPost(4, 0, 2, 2, null);
+        assertThat(listIds("")).containsExactly(d, c, b, a);
+        assertThat(listIds("sort=latest")).containsExactly(d, c, b, a);
+        assertThat(listIds("sort=")).containsExactly(d, c, b, a);
+        assertThat(listIds("sort=views")).containsExactly(a, c, b, d);
+        assertThat(listIds("sort=likes")).containsExactly(b, d, a, c);
+        assertThat(listIds("sort=scraps")).containsExactly(c, d, b, a);
+    }
+
+    @Test void 정렬_기준이_같으면_최신순이고_쓴_시각도_같으면_id_큰_글이_먼저다() throws Exception {
+        long second = sortPost(2, 5, 1, 1, null);
+        long oldest = sortPost(1, 5, 1, 1, null);
+        long sameTimeSmallId = sortPost(3, 5, 1, 1, null);
+        long sameTimeBigId = sortPost(3, 5, 1, 1, null);
+        for (String sort : SORTS) {
+            assertThat(listIds("sort=" + sort)).as(sort).containsExactly(sameTimeBigId, sameTimeSmallId, second, oldest);
+        }
+    }
+
+    @Test void 상단_고정_글은_어떤_정렬이든_맨_위이고_나중에_고정한_글이_더_위다() throws Exception {
+        long popular = sortPost(9, 100, 3, 3, null);
+        long pinnedFirst = sortPost(1, 50, 2, 2, 10);
+        long pinnedLater = sortPost(2, 0, 0, 0, 11);
+        for (String sort : SORTS) {
+            assertThat(listIds("sort=" + sort)).as(sort).containsExactly(pinnedLater, pinnedFirst, popular);
+        }
+    }
+
+    @Test void 정렬해서_쪽을_나눠_받아도_겹치거나_빠지는_글이_없다() throws Exception {
+        sortPost(1, 3, 0, 0, 20);
+        sortPost(2, 7, 1, 0, null);
+        sortPost(3, 0, 0, 1, null);
+        for (int i = 0; i < 4; i++) sortPost(4, 0, 0, 0, null);
+        for (String sort : SORTS) {
+            List<Long> paged = new ArrayList<>();
+            for (int page = 0; page < 3; page++) paged.addAll(listIds("sort=" + sort + "&size=3&page=" + page));
+            assertThat(paged).as(sort).hasSize(7).doesNotHaveDuplicates().isEqualTo(listIds("sort=" + sort + "&size=50"));
+        }
+    }
+
+    @Test void 모르는_정렬_값은_400_INVALID_SORT() throws Exception {
+        for (String sort : List.of("popular", "VIEWS", "view_count", "latest;DROP TABLE post")) {
+            mvc.perform(get("/api/posts").param("sort", sort).with(anonymous())).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_SORT"))
+                    .andExpect(jsonPath("$.message").value("sort 는 latest·views·likes·scraps 중 하나로 주세요."));
+        }
     }
 }
