@@ -74,11 +74,17 @@ class MailOutboxTest(unittest.TestCase):
             before = signup_mail.snapshot(box)
             write("2.txt", "To: a@example.com\nSubject: x\n\n인증 번호: 222222\n")
             write("3.txt", "To: b@example.com\nSubject: x\n\n인증 번호: 333333\n")
-            write("4.txt", "To: c@example.com\nSubject: x\n\n이미 계정에 쓰이고 있어요.\n")
             self.assertEqual(signup_mail.read_code(box, "a@example.com", before), "222222")
-            self.assertIsNone(signup_mail.read_code(box, "c@example.com", before))
             with self.assertRaises(RuntimeError):
                 signup_mail.read_code(box, "d@example.com", before)
+
+    def test_address_already_in_use_gives_no_code(self):
+        def call(method, path, body, ok):
+            self.assertIn(409, ok)
+            return {"code": "LOGIN_ID_DUPLICATE"}
+
+        with tempfile.TemporaryDirectory() as box:
+            self.assertIsNone(signup_mail.request_code(call, box, "c@example.com"))
 
 
 if __name__ == "__main__":
