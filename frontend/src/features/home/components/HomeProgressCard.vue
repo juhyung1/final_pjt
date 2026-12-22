@@ -38,7 +38,7 @@ const percent = computed(() =>
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="md" class="min-w-0 flex-1 self-stretch" data-tour="home-progress">
+  <BaseCard radius="lg" gap="md" class="min-w-0 flex-1 self-stretch">
     <HomeCardHeader title="진행 중인 실험" link-label="실험실 →" :to="{ name: 'ExperimentList' }" />
     <template v-if="experiment">
       <div class="flex flex-col gap-1.5">
@@ -72,7 +72,6 @@ const percent = computed(() =>
       <p class="text-label text-ink-soft">아직 진행 중인 실험이 없어요.</p>
       <div>
         <BaseButton variant="secondary" :to="{ name: 'ExperimentProposal' }"
-          
           >실험 제안으로</BaseButton
         >
       </div>
