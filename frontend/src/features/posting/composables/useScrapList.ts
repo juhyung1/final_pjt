@@ -1,16 +1,9 @@
-import { computed, reactive, ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { useQueryState } from '@/composables/useQueryState'
 import { parsePage } from '@/utils/queryState'
-import { SCRAP_NOTE_MAX, validateScrap } from '@/api/postings'
-import {
-  deleteLiveScrap,
-  deleteScrap,
-  listScraps,
-  updateLiveScrap,
-  updateScrap,
-} from '@/api/scraps'
+import { deleteLiveScrap, deleteScrap, listScraps } from '@/api/scraps'
 import { useToast } from '@/features/notification/composables/useToast'
 import { savedPostingKey } from '@/features/posting/savedPosting'
 import type { ScrapTab } from '@/features/posting/types/view'
@@ -20,7 +13,7 @@ export const SCRAP_PAGE_SIZE = 20
 
 /**
  * S-21 관심 공고 화면의 상태. 탭(관심 공고 · 지원 현황)은 주소의 ?tab=applications 에 둬서
- * 새로고침·링크(S-20 "지원 현황 보기")로 와도 같은 탭이 열린다. 수정·삭제는 모달에서 한다.
+ * 새로고침·링크(S-20 "지원 현황 보기")로 와도 같은 탭이 열린다. 삭제는 확인 창을 거친다.
  */
 export function useScrapList() {
   const route = useRoute()
@@ -39,20 +32,18 @@ export function useScrapList() {
   const total = ref(0)
   const loading = ref(false)
   const busy = ref(false)
-  // error 는 수정·삭제 창의 오류, loadError 는 목록을 읽지 못한 이유다. 뒤에서 도는 새로고침의 실패가 창에 섞이지 않게 나눈다.
+  // error 는 삭제 창의 오류, loadError 는 목록을 읽지 못한 이유다. 뒤에서 도는 새로고침의 실패가 창에 섞이지 않게 나눈다.
   const error = ref('')
   const loadError = ref('')
-  const editOpen = ref(false)
   const deleteOpen = ref(false)
   const selected = ref<Scrap | null>(null)
-  const form = reactive({ reason: '', note: '' })
 
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / SCRAP_PAGE_SIZE)))
 
   const { showToast } = useToast()
   let loadSeq = 0 // 늦게 온 옛 응답이 나중에 읽은 목록(지운 줄 등)을 덮지 않게 마지막 요청만 반영한다
 
-  // keepList: 수정·삭제 뒤 다시 읽을 때. 로딩 표시로 목록을 바꾸면 화면이 짧아져 스크롤이 위로 튀므로 보이는 목록을 둔 채 값만 바꾼다.
+  // keepList: 삭제 뒤 다시 읽을 때. 로딩 표시로 목록을 바꾸면 화면이 짧아져 스크롤이 위로 튀므로 보이는 목록을 둔 채 값만 바꾼다.
   async function load(keepList = false) {
     const seq = ++loadSeq
     if (!keepList) loading.value = true
@@ -87,14 +78,6 @@ export function useScrapList() {
   /** 보이는 목록이 있으면 둔 채, 없으면 로딩 표시와 함께 다시 읽는다. */
   const refresh = () => load(items.value.length > 0)
 
-  function openEdit(item: Scrap) {
-    selected.value = item
-    form.reason = item.reason
-    form.note = item.note || ''
-    error.value = ''
-    editOpen.value = true
-  }
-
   function openDelete(item: Scrap) {
     selected.value = item
     error.value = ''
@@ -103,31 +86,6 @@ export function useScrapList() {
 
   // 등록 공고와 실시간 공공기관 공고의 저장 id 는 겹칠 수 있어 종류까지 같아야 같은 줄이다.
   const isSame = (a: Scrap, b: Scrap) => savedPostingKey(a) === savedPostingKey(b)
-
-  async function save() {
-    if (!selected.value) return
-    const target = selected.value
-    const payload = { reason: form.reason.trim(), note: form.note.trim() || null }
-    const problems = validateScrap(payload)
-    if (problems.length) {
-      error.value = problems.map((p) => p.reason).join(' ')
-      return
-    }
-    busy.value = true
-    error.value = ''
-    try {
-      const update = target.livePostingId ? updateLiveScrap : updateScrap
-      await update(target.id, payload)
-    } catch (e) {
-      error.value = toApiError(e).message
-      return
-    } finally {
-      busy.value = false // 새로고침을 기다리는 동안 다음 창이 "저장 중"으로 잠기지 않게 먼저 푼다
-    }
-    editOpen.value = false
-    items.value = items.value.map((item) => (isSame(item, target) ? { ...item, ...payload } : item))
-    await refresh()
-  }
 
   async function remove() {
     if (!selected.value) return
@@ -172,15 +130,10 @@ export function useScrapList() {
     busy,
     error,
     loadError,
-    editOpen,
     deleteOpen,
-    form,
-    noteMax: SCRAP_NOTE_MAX,
     selectTab,
     refresh,
-    openEdit,
     openDelete,
-    save,
     remove,
     changePage,
   }

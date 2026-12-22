@@ -32,7 +32,8 @@ import com.ssafy.jobslab.domain.schedule.service.ScheduleService;
 @RestController
 @RequestMapping("/api/scraps")
 public class ScrapController {
-    public record Create(@NotNull @Positive Long postingId, @NotBlank @Size(max=50) String reason, @Size(max=500) String note) {}
+    /** reason·note 는 안 보내도 된다(12/22 하트 저장). 안 보낸 reason 은 빈 글자로 저장한다. */
+    public record Create(@NotNull @Positive Long postingId, @Size(max=50) String reason, @Size(max=500) String note) {}
     public record Edit(@NotBlank @Size(max=50) String reason, @Size(max=500) String note) {}
     /** expired: 저장 때 복사한 마감일(expiresAt)이 서울 기준 오늘보다 이전이면 true, 마감일이 없으면 false. 홈 savedPostings 와 같은 규칙. */
     public record Scrap(long id, long postingId, String title, String company, LocalDate expiresAt, boolean expired,
@@ -78,7 +79,7 @@ public class ScrapController {
         try {
             inserted = db.update(connection -> {
                 PreparedStatement ps = connection.prepareStatement("INSERT INTO scrap (user_id, posting_id, title_snapshot, company_snapshot, expires_at_snapshot, reason, note) SELECT ?, id, title, company, expires_at, ?, ? FROM job_posting WHERE id = ?", new String[]{"id"});
-                ps.setLong(1, user); ps.setString(2, request.reason().trim()); ps.setString(3, request.note() == null ? null : request.note().trim()); ps.setLong(4, request.postingId()); return ps;
+                ps.setLong(1, user); ps.setString(2, request.reason() == null ? "" : request.reason().trim()); ps.setString(3, request.note() == null ? null : request.note().trim()); ps.setLong(4, request.postingId()); return ps;
             }, key);
         } catch (DuplicateKeyException e) { throw new ApiException(HttpStatus.CONFLICT, "SCRAP_ALREADY_EXISTS", "이미 저장한 공고예요."); }
         if (inserted == 0) throw ApiException.notFound("POSTING_NOT_FOUND", "공고를 찾을 수 없어요.");

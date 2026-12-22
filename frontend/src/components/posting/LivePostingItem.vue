@@ -4,11 +4,12 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { markViewTransition, viewTransitionName } from '@/composables/useViewTransition'
+import ScrapHeartButton from '@/features/posting/components/ScrapHeartButton.vue'
 import type { LivePosting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
 
 // S-19 실시간 공공기관 공고 한 건(등록 공고 카드와 같은 틀). 카드 어디를 눌러도 앱 안 상세(/postings/live/:id)로 간다.
-// 원문 링크는 상세의 "원문 보기"에 있다. 내가 저장한 공고에는 등록 공고처럼 "관심 공고 ✓" 칩이 붙는다.
+// 원문 링크는 상세의 "원문 보기"에 있다. 하트는 등록 공고 카드와 같다.
 interface Props {
   item: LivePosting
 }
@@ -40,8 +41,13 @@ function onOpen(e: MouseEvent) {
       <BaseChip v-if="item.recruitType">{{ item.recruitType }}</BaseChip>
       <BaseChip v-for="type in item.hireTypes" :key="type" tone="neutral">{{ type }}</BaseChip>
       <BaseChip v-for="region in item.regions" :key="region" tone="neutral">{{ region }}</BaseChip>
-      <BaseChip v-if="item.scrapped" tone="success" shape="pill">관심 공고 ✓</BaseChip>
-      <DeadlineBadge class="ml-auto" :end-date="item.endDate" />
+      <div class="ml-auto flex items-center gap-1">
+        <DeadlineBadge :end-date="item.endDate" />
+        <ScrapHeartButton
+          class="-my-2.5 -mr-2.5"
+          :posting="{ kind: 'live', id: item.id, scrapId: item.scrapId }"
+        />
+      </div>
     </div>
     <h2 class="font-heading text-lg break-words text-ink">
       <RouterLink

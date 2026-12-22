@@ -29,3 +29,11 @@ export interface PostingFilters {
 
 /** 관심 공고 화면의 탭. */
 export type ScrapTab = 'scraps' | 'applications'
+
+/** 하트로 저장·취소할 공고. id 는 kind 에 따라 등록 공고 번호 또는 실시간 공공기관 공고 번호다. */
+export interface ScrapTarget {
+  kind: 'posted' | 'live'
+  id: number
+  /** 저장한 관심 공고의 id. 저장 안 했으면 null. */
+  scrapId: number | null
+}

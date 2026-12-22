@@ -151,9 +151,11 @@ class LiveScrapApiTest {
 		assertThat(db.queryForObject("SELECT COUNT(*) FROM live_scrap", Long.class)).isZero();
 	}
 
-	@Test void 저장_이유가_없으면_400() throws Exception {
-		mvc.perform(json(post("/api/live-scraps"), "{\"livePostingId\":" + ID + ",\"reason\":\" \"}"))
+	@Test void 저장_이유_없이_저장하고_50자를_넘으면_400() throws Exception {
+		mvc.perform(json(post("/api/live-scraps"), "{\"livePostingId\":" + ID + ",\"reason\":\"" + "가".repeat(51) + "\"}"))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("reason"));
+		mvc.perform(json(post("/api/live-scraps"), "{\"livePostingId\":" + ID + "}")).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.reason").value(""));
 	}
 
 	@Test void 상세는_비회원도_보고_긴_글은_글자_그대로다() throws Exception {
@@ -208,12 +210,14 @@ class LiveScrapApiTest {
 
 	@Test void 실시간_목록은_저장한_회원에게만_표시를_달고_긴_글은_넣지_않는다() throws Exception {
 		given(live.getLivePostings(any())).willReturn(new LivePostingResponse(List.of(
-				new LivePostingItem(ID, "전산직 채용", "한국기관", List.of(), "신입", List.of(), null, null, "https://x", false),
-				new LivePostingItem(ID + 1, "다른 공고", "한국기관", List.of(), "신입", List.of(), null, null, "https://x", false)),
+				new LivePostingItem(ID, "전산직 채용", "한국기관", List.of(), "신입", List.of(), null, null, "https://x", false, null),
+				new LivePostingItem(ID + 1, "다른 공고", "한국기관", List.of(), "신입", List.of(), null, null, "https://x", false, null)),
 				FETCHED, false));
 		mvc.perform(save(ID)).andExpect(status().isCreated());
 		mvc.perform(get("/api/postings/live")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.content[*].scrapped", contains(true, false)))
+				.andExpect(jsonPath("$.content[0].scrapId").value(db.queryForObject("SELECT id FROM live_scrap WHERE live_posting_id=?", Long.class, ID)))
+				.andExpect(jsonPath("$.content[1].scrapId").doesNotExist())
 				.andExpect(jsonPath("$.content[0].qualification").doesNotExist());
 		mvc.perform(get("/api/postings/live").with(anonymous()))
 				.andExpect(jsonPath("$.content[*].scrapped", contains(false, false)));

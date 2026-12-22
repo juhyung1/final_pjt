@@ -22,7 +22,8 @@ import com.ssafy.jobslab.global.client.publicdata.PublicRecruitment;
 @RequestMapping("/api/live-scraps")
 public class LiveScrapController {
 
-	public record Create(@NotNull @Positive Long livePostingId, @NotBlank @Size(max = 50) String reason,
+	/** reason·note 는 안 보내도 된다(12/22 하트 저장). 안 보낸 reason 은 빈 글자로 저장한다. */
+	public record Create(@NotNull @Positive Long livePostingId, @Size(max = 50) String reason,
 			@Size(max = 500) String note) {
 	}
 

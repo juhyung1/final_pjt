@@ -32,12 +32,10 @@ test('실시간 공고를 앱 안 상세에서 저장하면 관심 공고에 보
   await expect(page.getByRole('heading', { name: '지원 자격' })).toBeVisible()
   await expect(page.getByRole('link', { name: '원문 보기 ↗' })).toHaveAttribute('target', '_blank')
 
-  await page.getByRole('button', { name: '관심 공고 저장' }).click()
-  const form = page.getByRole('dialog')
-  await form.getByText('나중에 지원할 후보').click()
-  await form.getByRole('button', { name: '저장', exact: true }).click()
+  const heart = page.getByRole('button', { name: '관심 공고 저장' })
+  await heart.click()
   await expect(page.getByText('마감일을 내 일정에 추가했어요')).toBeVisible()
-  await expect(page.getByRole('button', { name: '관심 공고 ✓' })).toBeDisabled()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   )
@@ -48,12 +46,16 @@ test('실시간 공고를 앱 안 상세에서 저장하면 관심 공고에 보
     .locator('main')
     .getByRole('link', { name: /공고 검색/ })
     .click()
-  await expect(card).toContainText('관심 공고 ✓')
+  await expect(card.getByRole('button', { name: '관심 공고 저장' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await page.locator('main').getByRole('link', { name: '전체 보기 →' }).click()
   await expect(page).toHaveURL(/\/scraps/)
   const saved = page.getByRole('article').filter({ hasText: TITLE })
   await expect(saved).toContainText('공공기관')
-  await expect(saved).toContainText('저장 이유 · 나중에 지원할 후보')
+  await expect(saved).not.toContainText('저장 이유')
+  await expect(saved.getByRole('button', { name: '수정' })).toHaveCount(0)
 
   // 저장하면서 내 일정에 생긴 마감 일정을 누르면 상세로 간다. 거기서 취소한다
   await page.getByRole('link', { name: '내 일정 보기' }).click()
@@ -63,9 +65,10 @@ test('실시간 공고를 앱 안 상세에서 저장하면 관심 공고에 보
     .getByRole('link', { name: new RegExp('정보시스템 개발 담당자') })
   await schedule.click()
   await expect(page).toHaveURL(/\/postings\/live\/900001$/)
-  await page.getByRole('button', { name: '관심 공고 취소' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: '관심 공고 취소' }).click()
-  await expect(page.getByRole('button', { name: '관심 공고 저장' })).toBeEnabled()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 
   // 일정과 관심 공고에서 모두 사라진다
   await page.goBack()

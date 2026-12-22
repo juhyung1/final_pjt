@@ -4,13 +4,13 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { markViewTransition, viewTransitionName } from '@/composables/useViewTransition'
+import ScrapHeartButton from '@/features/posting/components/ScrapHeartButton.vue'
 import { requirementGroups } from '@/features/posting/postingView'
 import type { Posting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
 
-// S-19 등록 공고 카드(안쪽 20, 간격 10): 머리(회사 · 직무 칩 · 관심 공고 칩 · 마감 칩) · 제목 · 요구 역량 줄("필수 Java SQL 우대 Docker").
-// 관심 공고 칩은 내가 저장한 공고에만 붙는다(12/21 QA, 서버 scrapped).
-// 카드 어디를 눌러도 S-20 으로 간다.
+// S-19 등록 공고 카드(안쪽 20, 간격 10): 머리(회사 · 직무 칩 · 마감 칩 · 관심 공고 하트) · 제목 · 요구 역량 줄("필수 Java SQL 우대 Docker").
+// 하트만 저장·취소이고, 카드의 나머지는 어디를 눌러도 S-20 으로 간다.
 interface Props {
   posting: Posting
   /** 추천순일 때 일치율을 보여 준다 */
@@ -56,11 +56,18 @@ const LABEL_TONES = {
     @focusin="prefetch(detailTo)"
   >
     <div class="flex flex-wrap items-center gap-2">
-      <span class="min-w-0 text-label font-semibold wrap-anywhere text-ink-soft">{{ posting.company }}</span>
+      <span class="min-w-0 text-label font-semibold wrap-anywhere text-ink-soft">{{
+        posting.company
+      }}</span>
       <BaseChip v-if="posting.jobRoleName" class="min-w-0">{{ posting.jobRoleName }}</BaseChip>
       <BaseChip v-if="matchText" tone="strong">{{ matchText }}</BaseChip>
-      <BaseChip v-if="posting.scrapped" tone="success" shape="pill">관심 공고 저장됨</BaseChip>
-      <DeadlineBadge class="ml-auto" :end-date="posting.expiresAt" :expired="posting.expired" />
+      <div class="ml-auto flex items-center gap-1">
+        <DeadlineBadge :end-date="posting.expiresAt" :expired="posting.expired" />
+        <ScrapHeartButton
+          class="-my-2.5 -mr-2.5"
+          :posting="{ kind: 'posted', id: posting.id, scrapId: posting.scrapId }"
+        />
+      </div>
     </div>
     <h2 class="font-heading text-lg break-words text-ink">
       <!-- 카드 어디를 눌러도 상세로 가도록 링크를 카드 전체로 넓힌다(after 가상 요소). -->

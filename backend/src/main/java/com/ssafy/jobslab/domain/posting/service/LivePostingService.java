@@ -124,7 +124,7 @@ public class LivePostingService {
 
 	private static LivePostingItem toItem(PublicRecruitment p) {
 		return new LivePostingItem(p.id(), p.title(), p.institution(), splitList(p.hireTypes()), p.recruitType(),
-				splitList(p.regions()), p.startDate(), p.endDate(), p.sourceUrl(), false);
+				splitList(p.regions()), p.startDate(), p.endDate(), p.sourceUrl(), false, null);
 	}
 
 	/** 공공데이터는 여러 값을 "정규직,무기계약직" 처럼 쉼표로 이어 준다. */

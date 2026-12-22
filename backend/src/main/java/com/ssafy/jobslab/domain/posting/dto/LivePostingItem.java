@@ -13,6 +13,7 @@ import java.util.List;
  * @param endDate 마감일. 상시채용 등으로 없으면 null 이고 목록 맨 뒤에 온다
  * @param sourceUrl 원문 링크. 화면은 새 탭으로 연다
  * @param scrapped 지금 보는 회원이 관심 공고로 저장했는지. 비로그인이면 false
+ * @param scrapId 저장했을 때의 live_scrap id. 저장하지 않았으면 null
  */
 public record LivePostingItem(
 		long id,
@@ -24,9 +25,11 @@ public record LivePostingItem(
 		LocalDate startDate,
 		LocalDate endDate,
 		String sourceUrl,
-		boolean scrapped) {
+		boolean scrapped,
+		Long scrapId) {
 
-	public LivePostingItem markScrapped() {
-		return new LivePostingItem(id, title, institution, hireTypes, recruitType, regions, startDate, endDate, sourceUrl, true);
+	public LivePostingItem markScrapped(long scrapId) {
+		return new LivePostingItem(id, title, institution, hireTypes, recruitType, regions, startDate, endDate, sourceUrl, true,
+				scrapId);
 	}
 }
