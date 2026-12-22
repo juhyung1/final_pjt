@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useDatePicker } from '@/composables/useDatePicker'
 import { usePopupPosition } from '@/composables/usePopupPosition'
 import { isOutOfRange } from '@/utils/dateInput'
+import { createWheelStep } from '@/utils/wheelStep'
 import BaseButton from './BaseButton.vue'
 import BaseDatePickerDays from './BaseDatePickerDays.vue'
 import BaseDatePickerHeader from './BaseDatePickerHeader.vue'
@@ -48,6 +49,19 @@ function onKeydown(event: KeyboardEvent) {
   event.preventDefault()
   close()
 }
+// 날짜 화면에서 휠을 올리면 이전 달, 내리면 다음 달. 제목도 함께 바뀐다. 연도·월 목록은 목록이 스크롤된다.
+// 화면이 낮아 창 자체에 스크롤이 생겼으면 창을 스크롤하게 두고, Ctrl+휠(확대)도 막지 않는다.
+const wheelStep = createWheelStep()
+function onWheel(event: WheelEvent) {
+  const dialog = dialogRef.value
+  if (view.value !== 'days' || event.ctrlKey || !dialog) return
+  if (dialog.scrollHeight > dialog.clientHeight) return
+  event.preventDefault()
+  const step = wheelStep(event)
+  if (!step || !picker.canMove(step)) return
+  picker.moveMonth(step)
+  picker.focusCursor()
+}
 // 바깥(backdrop)을 누르면 닫는다. 안에서 끌다가 바깥에서 뗀 것은 닫지 않는다.
 const isPressedOutside = ref(false)
 </script>
@@ -63,7 +77,7 @@ const isPressedOutside = ref(false)
     @pointerdown="isPressedOutside = $event.target === dialogRef"
     @click.self="isPressedOutside && close()"
   >
-    <div class="flex flex-col gap-2">
+    <div class="flex flex-col gap-2" @wheel="onWheel">
       <BaseDatePickerHeader
         :title="title"
         :is-days="view === 'days'"
