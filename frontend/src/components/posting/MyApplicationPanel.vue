@@ -7,10 +7,10 @@ import {
   APPLIED_MIN,
   applicationErrorMessage,
 } from '@/api/applications'
+import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
@@ -19,7 +19,7 @@ import { useMyApplication } from '@/features/posting/composables/useMyApplicatio
 import ApplicationNotice from './ApplicationNotice.vue'
 import InterviewScheduleModal from './InterviewScheduleModal.vue'
 
-// S-20 사이드의 "내 공고 관리" (JL19). 이 공고에 내가 남기는 지원 상태·메모를 저장하고 지운다.
+// S-20 사이드의 "지원 현황" (JL19, 12/22 전 이름은 "내 공고 관리"). 이 공고에 내가 남기는 지원 상태·메모를 저장하고 지운다.
 // 회원만 쓴다. 비회원에게는 아무것도 그리지 않고 회원 전용 API 도 부르지 않는다(공개 화면 규칙).
 // 상태를 "면접"으로 처음 저장하면 면접 일정 만들기 창이 뜬다. 지원 상태는 이 화면과 S-21 "지원 현황"에만 보여 주고 점수·AI 브리핑에는 쓰지 않는다.
 // 지원일(선택)은 지원 상태 아래 날짜 칸이다. 서버 규칙대로 지원 예정이거나 상태를 안 골랐으면 비활성이고, 지원 예정으로 바꾸면 값을 비운다.
@@ -49,7 +49,7 @@ async function save() {
   <BaseCard v-if="auth.isLoggedIn" gap="md">
     <template #header>
       <div class="flex items-baseline justify-between gap-3">
-        <h2 class="font-heading text-title-lg text-ink">내 공고 관리</h2>
+        <h2 class="font-heading text-title-lg text-ink">지원 현황</h2>
         <span class="text-xs text-text-muted">나만 볼 수 있어요</span>
       </div>
     </template>
@@ -81,10 +81,9 @@ async function save() {
         </option>
       </BaseSelect>
 
-      <BaseInput
+      <BaseDateInput
         v-model="form.appliedAt"
         label="지원일 (선택)"
-        type="date"
         :min="APPLIED_MIN"
         :max="APPLIED_MAX"
         :hint="app.appliedAtHint.value"

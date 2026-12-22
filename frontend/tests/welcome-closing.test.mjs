@@ -60,7 +60,7 @@ test('페이지 순서: 후크 → 기능 탭 → 실린더 → FITROUTE 마무�
   assert.ok(!/WelcomeHero|WelcomeFlow|WelcomeTools|WelcomePreview|WelcomeManifesto/.test(src))
   // 휠 가로채기(부드러운 스크롤)는 쓰지 않고, 고정 헤더 높이만큼 위를 비운다
   assert.ok(!src.includes('enableSmoothScroll'))
-  assert.match(src, /pt-14 md:pt-18/)
+  assert.match(src, /pt-\(--header-height\)/)
   // 로고: 맨 위까지 스크롤해 올라간 뒤 첫 구간을 다시 만든다
   assert.match(src, /if \(await smoothScrollTo\(0\)\) introKey\.value \+= 1/)
   assert.match(src, /<WelcomeHeader @logo="restartIntro" \/>/)
@@ -133,7 +133,7 @@ test('후크: 스크롤에 기대지 않고 한 화면 안에서 두 막이 겹�
   assert.ok(
     !/useRevealStage|IntersectionObserver|data-reveal|subscribeFrame|scrollY|\bsticky\b/.test(hook),
   )
-  assert.match(hook, /min-h-\[calc\(100svh-3\.5rem\)\]/)
+  assert.match(hook, /min-h-\[calc\(100svh-var\(--header-height\)\)\]/)
   assert.equal(hook.match(/col-start-1 row-start-1/g).length, 2)
 })
 
@@ -185,7 +185,8 @@ test('기능 탭: 일곱 기능을 한 화면에서 고르고, 고른 기능의 
 test('기능 구간(좁은 화면): 세로로 쌓고 화면 가운데에 온 기능만 또렷하게 시연한다', () => {
   assert.match(read(`${COMPONENTS}/WelcomeChapters.vue`), /<ChapterStack v-if="!isWide" \/>/)
   const stack = read(`${COMPONENTS}/ChapterStack.vue`)
-  assert.match(stack, /rootMargin: '-50% 0px -50% 0px'/)
+  assert.match(stack, /rootMargin: `-\$\{half\}px 0px -\$\{half\}px 0px`/)
+  assert.match(stack, /addEventListener\('resize', observe\)/)
   assert.match(stack, /:active="i === current"/)
   assert.match(stack, /'motion-safe:opacity-40': i !== current/)
 })
@@ -194,19 +195,19 @@ test('랜딩 본문은 로고 안쪽에서 시작해 1200px 에서 멈추고, �
   const view = read(VIEW)
   assert.match(view, /\.welcome-root main \.container \{/)
   assert.match(view, /padding-inline: max\(8\.3334vw \+ 2\.5rem, \(100% - 75rem\) \/ 2\);/)
-  // 상단바는 넓은 화면에서도 좌우 여백 비율을 지킨다
-  assert.match(view, /padding-inline: 8\.3334vw;/)
+  // 상단바는 공통 .container 를 그대로 쓴다(로고 자리가 로그인·가입 화면과 같다)
+  assert.doesNotMatch(view, /\.welcome-root \.container/)
   assert.equal(read(HOOK).match(/clamp\(1\.65rem,7vw,4rem\)/g).length, 2)
   const cylinder = read(`${COMPONENTS}/WelcomeCylinder.vue`)
   assert.match(cylinder, /clamp\(1\.25rem,5\.8vw,3rem\)/)
   for (const src of [view, read(HOOK), cylinder]) assert.ok(!src.includes('--w-u'))
   // 로그인 뒤 상단바(AppHeader)와 같은 높이·로고
   const appHeader = read('../src/components/layout/AppHeader.vue')
-  assert.match(appHeader, /min-h-14 [^"]*md:min-h-18/)
+  assert.match(appHeader, /min-h-\(--header-height\)/)
   const header = read(`${COMPONENTS}/WelcomeHeader.vue`)
-  assert.match(header, /container flex h-14 [^"]*md:h-18/)
+  assert.match(header, /container flex h-\(--header-height\)/)
   for (const src of [appHeader, header])
-    assert.match(src, /alt="Fitroute"[^>]*class="[^"]*h-6\.5 w-auto"/)
+    assert.match(src, /alt="Fitroute"[^>]*class="[^"]*h-5 w-auto md:h-6"/)
 })
 
 test('실린더: 한 화면이고 천천히 흐르다가 끌기·옆 카드·방향키로 넘기며 뒤쪽 카드는 숨긴다', () => {
@@ -254,4 +255,17 @@ test('헤더: 시작하기는 BaseButton + 은은한 주기 펄스(동작 줄이
   assert.match(header, /animation: start-pulse/)
   assert.match(header, /scale\(1\.04\)/)
   assert.ok(!header.includes('subscribeFrame'))
+})
+
+test('관찰 여백에 % 를 쓰지 않는다. 넓고 낮은 창에서 장면이 영영 시작하지 않는 일을 막는다', () => {
+  for (const file of [
+    'composables/useInView.ts',
+    'composables/useCylinder.ts',
+    'closing/ParticleFinale.vue',
+    'components/WelcomeChapters.vue',
+    'components/ChapterStack.vue',
+  ]) {
+    const src = read(`../src/features/welcome/${file}`)
+    assert.ok(!/rootMargin\s*[:=]\s*['`][^'`\n]*%|useInView\([^)\n]*%/.test(src), file)
+  }
 })

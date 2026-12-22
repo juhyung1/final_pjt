@@ -4,7 +4,7 @@
 import { peekExperienceData, handleExperienceRequest } from './experiences'
 import { handleExperimentRequest } from './experiments'
 import { handleApplicationRequest } from './applications'
-import { handlePostingRequest } from './postings'
+import { handleLivePostingRequest } from './liveScraps'
 
 function unauthorized() {
   return {
@@ -23,6 +23,8 @@ const rows = (result) => result?.data?.content ?? []
 // 저장 공고에 내 공고 관리(지원 상태)의 상태·메모를 붙인다. 백엔드 HomeService 와 같다: 같은 공고의 지원 상태가 있을 때만 채우고,
 // 없으면 둘 다 null 이다. 메모가 비어 있으면 applicationMemo 만 null 이다.
 function withApplication(posting, userId) {
+  // 실시간 공공기관 공고는 지원 상태가 없다.
+  if (posting.livePostingId) return { ...posting, applicationStatus: null, applicationMemo: null }
   const found = handleApplicationRequest({
     method: 'get',
     url: `/postings/${posting.postingId ?? posting.id}/application`,
@@ -59,9 +61,9 @@ export function handleHomeRequest({ method, url, loggedIn, userId }) {
   const ongoing = listExperiments('PLANNED').sort((a, b) => b.id - a.id)
 
   const saved = rows(
-    handlePostingRequest({
+    handleLivePostingRequest({
       method: 'get',
-      url: '/scraps',
+      url: '/saved-postings',
       params: { size: 3 },
       body: {},
       loggedIn: true,

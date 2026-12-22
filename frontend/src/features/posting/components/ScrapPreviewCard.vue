@@ -6,6 +6,7 @@ import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import DeadlineBadge from '@/components/posting/DeadlineBadge.vue'
 import { useScrapPreview } from '../composables/useScrapPreview'
+import { savedPostingKey, savedPostingRoute } from '../savedPosting'
 
 // 공고 검색(S-19) 필터 칸 위 "내 관심 공고" 블록(12/21 QA, 사용자 결정). Figma 에 없는 임시 화면이다.
 // 데스크톱(lg)은 최근 저장한 5개(회사·제목·마감 칩, 누르면 공고 상세)와 "전체 보기 →",
@@ -33,9 +34,9 @@ const titleId = useId()
         {{ error }} <BaseTextButton @click="load">다시 시도</BaseTextButton>
       </p>
       <ul v-else-if="items.length" class="flex flex-col gap-1">
-        <li v-for="item in items" :key="item.id">
+        <li v-for="item in items" :key="savedPostingKey(item)">
           <RouterLink
-            :to="{ name: 'PostingDetail', params: { id: String(item.postingId) } }"
+            :to="savedPostingRoute(item)"
             class="flex items-center gap-2 rounded-md px-2 py-1.5 no-underline transition-colors duration-fast ease-out-soft hover:bg-neutral-100"
           >
             <span class="flex min-w-0 flex-1 flex-col">
@@ -49,7 +50,7 @@ const titleId = useId()
         </li>
       </ul>
       <p v-else class="text-sm text-ink-soft">
-        아직 저장한 공고가 없어요. 공고 상세에서 "관심 공고 저장"을 눌러 보세요.
+        아직 저장한 공고가 없어요. 공고의 하트를 누르면 여기에 모여요.
       </p>
     </div>
   </BaseCard>

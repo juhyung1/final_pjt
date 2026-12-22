@@ -18,6 +18,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.AssistantHistoryItem;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.AssistantHistoryResponse;
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.AssistantHistoryRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverQuestion;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CreateRequest;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.Error;
@@ -56,6 +59,11 @@ public class AiJobService {
 	static final List<String> QUOTA_EXEMPT_ERROR_CODES = List.of("AI_UNAVAILABLE", "AI_NOT_CONFIGURED", "AI_BUSY",
 			AiJobRecovery.ERROR_CODE, "AI_JOB_FAILED", "ASSISTANT_NOT_READY");
 	static final int MAX_KEY_LENGTH = 200;
+	/** 챌린지 이미지 시안. 결과를 저장하지 않고 요청 스레드에서 끝내서 실행기·재시도·알림의 대상이 아니다. */
+	public static final String CHALLENGE_IMAGE = "CHALLENGE_IMAGE";
+	/** 이보다 오래 RUNNING 인 시안 작업은 끝을 기록하지 못한 것으로 보고 새 요청을 막지 않는다. */
+	private static final int INLINE_STALE_SECONDS = 120;
+	private static final int MAX_ASSISTANT_HISTORY_SIZE = 20;
 
 	private final AiJobMapper aiJobMapper;
 	private final AnalysisService analysisService;
@@ -99,7 +107,7 @@ public class AiJobService {
 
 	public JobResponse create(long userId, CreateRequest request, String idempotencyKey) {
 		if ("ASSISTANT".equals(request.feature())) {
-			return createAssistant(userId, request.question(), idempotencyKey);
+			return createAssistant(userId, request.question(), request.contextAfterId(), idempotencyKey);
 		}
 		boolean experiment = "EXPERIMENT".equals(request.feature());
 		if ("RETRO".equals(request.feature())) {
@@ -417,13 +425,14 @@ public class AiJobService {
 				properties.model()).withPostingId(postingId);
 		try {
 			JobRow replay = extractTransaction.execute(status -> {
+				// 잠그는 순서는 앱의 다른 곳과 같이 users → 공고다. 거꾸로 잡으면 운영자가 저장해 둔 공고의 일정 갱신과 교착할 수 있다.
+				if (aiJobMapper.lockUser(adminId) == null)
+					throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
 				lockPosting(postingId);
 				JobRow sameKey = aiJobMapper.findJobByKeyForUpdate(storedKey).orElse(null);
 				if (sameKey != null) return sameKey;
 				ensureEvalExtractAllowed(ExtractPrompt.findPosting(aiJobMapper, postingId));
 				ensureNoActiveExtract(postingId);
-				if (aiJobMapper.lockUser(adminId) == null)
-					throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
 				aiJobMapper.insertJob(insert);
 				return null;
 			});
@@ -451,6 +460,34 @@ public class AiJobService {
 		return userId + ":" + (idempotencyKey == null ? "server-" + UUID.randomUUID() : idempotencyKey);
 	}
 
+	/**
+	 * 요청 스레드에서 바로 끝내는 챌린지 이미지 작업의 자리를 잡는다. 운영자만 쓰는 기능이라 하루 한도에는 걸리지 않는다.
+	 * 호출한 쪽은 어떤 결과든 반드시 {@link #finishInline} 을 불러야 한다.
+	 */
+	public long startChallengeImage(long userId, long jobRoleId, String promptVersion, String model) {
+		JobInsert insert = new JobInsert(userId, null, jobRoleId, CHALLENGE_IMAGE, storedKey(userId, null),
+				promptVersion, model);
+		transaction.executeWithoutResult(status -> {
+			lockQuotaOwner(userId);
+			if (aiJobMapper.countRunningJobs(userId, CHALLENGE_IMAGE, INLINE_STALE_SECONDS) > 0) {
+				throw new ApiException(HttpStatus.CONFLICT, "AI_IMAGE_IN_PROGRESS",
+						"이미지를 만드는 중이에요. 끝난 뒤 다시 눌러 주세요.");
+			}
+			ensureUnderDailyLimit(userId);
+			aiJobMapper.insertJob(insert);
+			aiJobMapper.changeStatus(insert.getId(), "PENDING", "RUNNING"); // 커밋 전이라 PENDING 은 밖에 보이지 않는다
+		});
+		return insert.getId();
+	}
+
+	/** 호출 기록과 상태를 함께 남긴다. error 가 null 이면 성공. 완료 알림 이벤트는 내지 않는다(화면이 기다린다). */
+	public void finishInline(long jobId, Integer tokenUsage, int latencyMs, String error) {
+		transaction.executeWithoutResult(status -> {
+			aiJobMapper.insertCallLog(jobId, tokenUsage, latencyMs, error);
+			aiJobMapper.changeStatus(jobId, "RUNNING", error == null ? "SUCCEEDED" : "FAILED");
+		});
+	}
+
 	/** 사용자 행을 잠그고 오늘 작업 수를 센 뒤 INSERT 한다. 동시에 온 요청은 앞 요청의 커밋을 기다렸다가 센다. */
 	private void insertWithinDailyLimit(long userId, JobInsert insert) {
 		lockQuotaOwner(userId);
@@ -468,8 +505,10 @@ public class AiJobService {
 		}
 	}
 
-	/** 오늘 작업 수가 한도에 닿았으면 429 를 준다. lockQuotaOwner 뒤에 부른다. */
+	/** 오늘 작업 수가 한도에 닿았으면 429 를 준다. 운영자는 한도가 없다. lockQuotaOwner 뒤에 부른다. */
 	private void ensureUnderDailyLimit(long userId) {
+		if (aiJobMapper.isAdmin(userId))
+			return;
 		long today = countToday(userId);
 		if (today >= properties.dailyLimit()) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMITED",
@@ -493,12 +532,12 @@ public class AiJobService {
 		return aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay(), QUOTA_EXEMPT_ERROR_CODES);
 	}
 
-	/** 오늘 남은 AI 횟수(읽기 전용, AI 를 부르지 않는다). 세는 규칙은 한도 검사와 같다. */
+	/** 오늘 남은 AI 횟수(읽기 전용, AI 를 부르지 않는다). 세는 규칙과 운영자 예외(unlimited)는 한도 검사와 같다. */
 	public QuotaResponse quota(long userId) {
 		int limit = properties.dailyLimit();
 		long used = countToday(userId);
 		OffsetDateTime resetsAt = LocalDate.now(SEOUL).plusDays(1).atStartOfDay(SEOUL).toOffsetDateTime();
-		return new QuotaResponse(limit, used, Math.max(limit - used, 0), resetsAt);
+		return new QuotaResponse(limit, used, Math.max(limit - used, 0), resetsAt, aiJobMapper.isAdmin(userId));
 	}
 
 	/**
@@ -550,6 +589,34 @@ public class AiJobService {
 	}
 
 	/**
+	 * 내 완료한 챗봇 대화를 최신순으로 돌려준다. AI 를 부르지 않고 하루 한도·운영자 스위치와 상관없다.
+	 * 본문을 읽을 수 없는 행은 빼고 준다. hasMore 는 afterId 와 상관없이 "준 것보다 오래된 대화가 있는지"다.
+	 */
+	public AssistantHistoryResponse assistantHistory(long userId, int size, Long beforeId, Long afterId) {
+		if (size < 1 || size > MAX_ASSISTANT_HISTORY_SIZE) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "size 는 1~20 이어야 해요.");
+		}
+		List<AssistantHistoryItem> items = aiJobMapper.findAssistantHistory(userId, beforeId, afterId, size).stream()
+				.map(this::historyItem)
+				.flatMap(Optional::stream)
+				.toList();
+		// 준 것이 없으면 요청한 범위의 아래쪽(beforeId 미만, 없으면 afterId 이하)에 대화가 있는지 본다.
+		Long olderMaxId = !items.isEmpty() ? Long.valueOf(items.getLast().jobId() - 1)
+				: beforeId != null ? Long.valueOf(beforeId - 1) : afterId;
+		boolean hasMore = olderMaxId != null && aiJobMapper.existsAssistantHistoryUpTo(userId, olderMaxId);
+		return new AssistantHistoryResponse(items, hasMore, aiJobMapper.findLatestAssistantJobId(userId).orElse(null));
+	}
+
+	private Optional<AssistantHistoryItem> historyItem(AssistantHistoryRow row) {
+		try {
+			JsonNode body = readBody(objectMapper, row.body());
+			return body.isObject() ? Optional.of(new AssistantHistoryItem(row.id(), body)) : Optional.empty();
+		} catch (RuntimeException e) {
+			return Optional.empty(); // 한 행이 깨져도 목록은 보여 준다.
+		}
+	}
+
+	/**
 	 * 내 분석의 가장 최근 BRIEFING 작업을 get 과 같은 모양·숨김 규칙으로 돌려준다. 작업이 없으면 비어 있다.
 	 * 분석이 없거나 남의 것이면 404. AI 를 부르지 않고 하루 한도도 건드리지 않는다.
 	 */
@@ -564,6 +631,9 @@ public class AiJobService {
 	 */
 	public JobResponse retry(long userId, long id) {
 		JobRow job = findOwned(userId, id);
+		if (CHALLENGE_IMAGE.equals(job.feature())) { // 입력과 결과를 저장하지 않아 다시 돌릴 수 없다
+			throw new ApiException(HttpStatus.CONFLICT, "AI_JOB_NOT_RETRYABLE", "이미지는 챌린지 등록 화면에서 다시 만들어 주세요.");
+		}
 		("EXTRACT".equals(job.feature()) ? extractTransaction : transaction).executeWithoutResult(status -> {
 			if ("EXTRACT".equals(job.feature()) && job.postingId() != null) {
 				lockPosting(job.postingId());
@@ -585,7 +655,7 @@ public class AiJobService {
 		return get(userId, id);
 	}
 
-	private JobResponse createAssistant(long userId, String question, String idempotencyKey) {
+	private JobResponse createAssistant(long userId, String question, Long contextAfterId, String idempotencyKey) {
 		if (!assistantPrompt.isEnabled()) {
 			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ASSISTANT_NOT_READY", "AI 도우미는 준비 중이에요.");
 		}
@@ -594,7 +664,8 @@ public class AiJobService {
 		JobRow existing = aiJobMapper.findJobByKey(key).orElse(null);
 		if (existing != null) return replayAssistant(userId, existing, normalized);
 		JobInsert insert = new JobInsert(userId, null, null, "ASSISTANT", key, AssistantPrompt.VERSION, properties.model());
-		String payload = objectMapper.writeValueAsString(java.util.Map.of("question", normalized));
+		String payload = objectMapper.writeValueAsString(contextAfterId == null ? java.util.Map.of("question", normalized)
+				: java.util.Map.of("question", normalized, "contextAfterId", contextAfterId));
 		try {
 			transaction.executeWithoutResult(status -> {
 				insertWithinDailyLimit(userId, insert);

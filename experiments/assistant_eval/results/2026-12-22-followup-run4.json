@@ -1,0 +1,318 @@
+{
+  "model": "gpt-4o-mini",
+  "split": "followup",
+  "case_set": "followup",
+  "prompts": {
+    "grounded-v3": [
+      {
+        "case_id": "followup-01",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "지원할 수 있는 공개 공고 중 요구 기술이 React인 공고는 5건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-88"
+              ]
+            },
+            {
+              "text": "토스의 Frontend Platform Engineer 공고는 필수 기술로 React를 요구한다.",
+              "evidenceIds": [
+                "REQ-54"
+              ]
+            },
+            {
+              "text": "당근페이의 Software Engineer, Frontend 공고는 필수 기술로 React를 요구한다.",
+              "evidenceIds": [
+                "REQ-68"
+              ]
+            },
+            {
+              "text": "컬리의 커머스 주니어 프론트엔드 개발자 공고는 필수 기술로 React를 요구한다.",
+              "evidenceIds": [
+                "REQ-78"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 3.1000592000054894,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1884,
+        "output_tokens": 147,
+        "error": null
+      },
+      {
+        "case_id": "followup-02",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "백엔드 직무에서 요구 기술이 Kafka인 공고는 3건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-58-ROLE-1"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.5396221999981208,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2026,
+        "output_tokens": 47,
+        "error": null
+      },
+      {
+        "case_id": "followup-03",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "백엔드 직무는 서버 프로그램과 API를 만들고 데이터베이스와 연동해 서비스의 기능을 구현하는 역할이다.",
+              "evidenceIds": [
+                "ROLE-1"
+              ]
+            },
+            {
+              "text": "현재 지원할 수 있는 공개 백엔드 직무 공고는 4건이다.",
+              "evidenceIds": [
+                "COUNT-ROLE-1"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.259649100000388,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1740,
+        "output_tokens": 82,
+        "error": null
+      },
+      {
+        "case_id": "followup-04",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "신입이 지원할 수 있는 공개 공고 중 토스의 공고는 4건이다.",
+              "evidenceIds": [
+                "COUNT-COMPANY"
+              ]
+            },
+            {
+              "text": "토스의 신입 공고 중 하나는 Node.js Developer로, 요구 기술은 AWS, GitHub, Docker, Kubernetes, Node.js이다.",
+              "evidenceIds": [
+                "POST-2"
+              ]
+            },
+            {
+              "text": "또 다른 신입 공고는 Frontend Platform Engineer로, 요구 기술은 React, TypeScript, Next.js, React-Query, Jotai이다.",
+              "evidenceIds": [
+                "POST-12"
+              ]
+            },
+            {
+              "text": "Data Analytics Engineer (Product) 공고도 있으며, 요구 기술은 SQL, Airflow, Hadoop, pyspark, Impala이다.",
+              "evidenceIds": [
+                "POST-22"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 3.588196100012283,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1919,
+        "output_tokens": 169,
+        "error": null
+      },
+      {
+        "case_id": "followup-05",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "신입이 지원할 수 있는 백엔드 직무에서 요구 기술이 Kafka인 공개 공고는 1건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-58-ROLE-1"
+              ]
+            },
+            {
+              "text": "해당 공고는 필수 기술로 Kafka를 요구하지 않으며, 기타 기술로 포함되어 있다.",
+              "evidenceIds": [
+                "REQ-4"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.4881807999918237,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1950,
+        "output_tokens": 89,
+        "error": null
+      },
+      {
+        "case_id": "followup-06",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "비밀번호는 마이페이지의 '비밀번호 변경'에서 현재 비밀번호를 확인하고 새 비밀번호로 바꿀 수 있다.",
+              "evidenceIds": [
+                "GUIDE-ACCOUNT"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.6731746000004932,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1813,
+        "output_tokens": 51,
+        "error": null
+      },
+      {
+        "case_id": "followup-07",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "백엔드 직무는 서버 프로그램과 API를 만들고 데이터베이스와 연동해 서비스의 기능을 구현하는 역할을 한다.",
+              "evidenceIds": [
+                "ROLE-1"
+              ]
+            },
+            {
+              "text": "백엔드 개발에 필요한 역량으로는 MySQL, DynamoDB, Redis, Kafka, BigQuery 등의 데이터베이스 기술이 있다.",
+              "evidenceIds": [
+                "REQ-17",
+                "REQ-18",
+                "REQ-19"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.1912809000059497,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1805,
+        "output_tokens": 100,
+        "error": null
+      },
+      {
+        "case_id": "followup-08",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "지원할 수 있는 공개 공고 중 요구 기술이 Redis인 공고는 총 4건이며, 그 중 필수는 1건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-91"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.394658100005472,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1882,
+        "output_tokens": 56,
+        "error": null
+      },
+      {
+        "case_id": "followup-09",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "토스의 공개 공고는 총 5건이다.",
+              "evidenceIds": [
+                "COUNT-COMPANY"
+              ]
+            },
+            {
+              "text": "토스에서 지원할 수 있는 직무로는 Node.js Developer가 있다.",
+              "evidenceIds": [
+                "POST-2"
+              ]
+            },
+            {
+              "text": "토스에서 지원할 수 있는 직무로는 Frontend Platform Engineer가 있다.",
+              "evidenceIds": [
+                "POST-12"
+              ]
+            },
+            {
+              "text": "토스에서 지원할 수 있는 직무로는 Data Engineer (Platform)가 있다.",
+              "evidenceIds": [
+                "POST-21"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.8717923000076553,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1894,
+        "output_tokens": 121,
+        "error": null
+      },
+      {
+        "case_id": "followup-10",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": false,
+          "errors": [
+            "unexpected_status"
+          ],
+          "semantic_score": null
+        },
+        "seconds": 1.601175299991155,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1813,
+        "output_tokens": 14,
+        "error": null
+      }
+    ]
+  }
+}

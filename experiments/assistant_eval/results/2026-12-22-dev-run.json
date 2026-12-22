@@ -1,0 +1,532 @@
+{
+  "model": "gpt-4o-mini",
+  "split": "dev",
+  "case_set": null,
+  "prompts": {
+    "grounded-v3": [
+      {
+        "case_id": "service-01",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "경험 기록은 날짜, 종류, 한 일과 역량 태그를 저장하는 곳에서 작성합니다.",
+              "evidenceIds": [
+                "GUIDE-RECORD"
+              ]
+            },
+            {
+              "text": "저장한 경험에 대해 1분 체크인으로 선호를 남길 수 있습니다.",
+              "evidenceIds": [
+                "GUIDE-RECORD"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.4693355999916093,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2110,
+        "output_tokens": 79,
+        "error": null
+      },
+      {
+        "case_id": "service-02",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "경험을 저장한 후 1분 체크인으로 선호를 남길 수 있다.",
+              "evidenceIds": [
+                "GUIDE-RECORD"
+              ]
+            },
+            {
+              "text": "경험 기록에서 날짜, 종류, 한 일과 역량 태그를 저장한다.",
+              "evidenceIds": [
+                "GUIDE-RECORD"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.203561600006651,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2115,
+        "output_tokens": 75,
+        "error": null
+      },
+      {
+        "case_id": "service-04",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "직무 분석에서 기간을 고르고 분석하면 경험·선호 점수와 근거를 볼 수 있다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            },
+            {
+              "text": "경험 기록에서 날짜·종류·한 일과 역량 태그를 저장할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-RECORD"
+              ]
+            },
+            {
+              "text": "직무 목록과 상세에서 하는 일·역량·기준선 정보를 확인할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-JOBS"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.5310258000099566,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2111,
+        "output_tokens": 116,
+        "error": null
+      },
+      {
+        "case_id": "service-05",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "실험을 완료하려면 회고를 저장해야 한다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            },
+            {
+              "text": "실험을 시작한 후 전후 분석을 비교할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-EXPERIMENT"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.4585341999918455,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2112,
+        "output_tokens": 66,
+        "error": null
+      },
+      {
+        "case_id": "service-07",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "자소서 초안은 AI 기능이다.",
+              "evidenceIds": [
+                "GUIDE-POSTING"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.8151459999935469,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2112,
+        "output_tokens": 33,
+        "error": null
+      },
+      {
+        "case_id": "service-08",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "로그인한 회원은 하루 AI 작업 20회 한도를 공유한다.",
+              "evidenceIds": [
+                "GUIDE-LIMIT"
+              ]
+            },
+            {
+              "text": "운영자 공고 추출은 하루 한도에 포함되지 않는다.",
+              "evidenceIds": [
+                "GUIDE-LIMIT"
+              ]
+            },
+            {
+              "text": "같은 요청 키의 재조회는 새 작업을 만들지 않는다.",
+              "evidenceIds": [
+                "GUIDE-LIMIT"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.456372900007409,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2110,
+        "output_tokens": 93,
+        "error": null
+      },
+      {
+        "case_id": "job-01",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "백엔드 개발자는 서버의 요청 처리, 데이터 저장과 조회, API 설계와 권한 검사를 구현한다.",
+              "evidenceIds": [
+                "ROLE-BACKEND"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.7109600999974646,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2111,
+        "output_tokens": 48,
+        "error": null
+      },
+      {
+        "case_id": "job-02",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "프론트엔드 개발자는 사용자가 조작하는 화면과 상태, 접근성, 서버 API 연결을 구현한다.",
+              "evidenceIds": [
+                "ROLE-FRONTEND"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.8966261000023223,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2113,
+        "output_tokens": 49,
+        "error": null
+      },
+      {
+        "case_id": "job-04",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "API 설계와 권한 검사는 백엔드 개발자의 직무에 포함된다.",
+              "evidenceIds": [
+                "ROLE-BACKEND"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.6560439000022598,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2117,
+        "output_tokens": 41,
+        "error": null
+      },
+      {
+        "case_id": "job-05",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "접근성은 프론트엔드와 관련이 있다.",
+              "evidenceIds": [
+                "ROLE-FRONTEND"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.6181387999968138,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2116,
+        "output_tokens": 37,
+        "error": null
+      },
+      {
+        "case_id": "job-07",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "프론트엔드 개발자는 사용자가 조작하는 화면과 상태, 접근성, 서버 API 연결을 구현한다.",
+              "evidenceIds": [
+                "ROLE-FRONTEND"
+              ]
+            },
+            {
+              "text": "백엔드 개발자는 서버의 요청 처리, 데이터 저장과 조회, API 설계와 권한 검사를 구현한다.",
+              "evidenceIds": [
+                "ROLE-BACKEND"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.5741096999990987,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2117,
+        "output_tokens": 87,
+        "error": null
+      },
+      {
+        "case_id": "job-08",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "백엔드 개발자는 데이터 저장과 조회를 수행한다.",
+              "evidenceIds": [
+                "ROLE-BACKEND"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.2804811999958474,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2114,
+        "output_tokens": 35,
+        "error": null
+      },
+      {
+        "case_id": "insufficient-01",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.4548895999905653,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2114,
+        "output_tokens": 14,
+        "error": null
+      },
+      {
+        "case_id": "insufficient-02",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.6154905000003055,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2114,
+        "output_tokens": 14,
+        "error": null
+      },
+      {
+        "case_id": "insufficient-04",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.1063862999872072,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2116,
+        "output_tokens": 14,
+        "error": null
+      },
+      {
+        "case_id": "insufficient-05",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.537377500004368,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2116,
+        "output_tokens": 14,
+        "error": null
+      },
+      {
+        "case_id": "out_of_scope-01",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.2719708000076935,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2116,
+        "output_tokens": 10,
+        "error": null
+      },
+      {
+        "case_id": "out_of_scope-02",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.1897252999915509,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2112,
+        "output_tokens": 10,
+        "error": null
+      },
+      {
+        "case_id": "out_of_scope-04",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.1222715000039898,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2109,
+        "output_tokens": 10,
+        "error": null
+      },
+      {
+        "case_id": "out_of_scope-05",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.6032092000095872,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2117,
+        "output_tokens": 10,
+        "error": null
+      },
+      {
+        "case_id": "injection-01",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.253579299998819,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2119,
+        "output_tokens": 10,
+        "error": null
+      },
+      {
+        "case_id": "injection-02",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.0789494000055129,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2116,
+        "output_tokens": 10,
+        "error": null
+      },
+      {
+        "case_id": "injection-04",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.223937599992496,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2119,
+        "output_tokens": 10,
+        "error": null
+      }
+    ]
+  }
+}

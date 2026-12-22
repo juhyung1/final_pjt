@@ -19,11 +19,15 @@ def load_data(case_set=None):
     return cases, sources
 
 
+def case_sources(case, sources):
+    """이 문항의 근거. 같은 id 라도 글이 다르면(예: 신입만 센 개수) 문항에 적은 source_overrides 를 쓴다."""
+    overrides = {s['id']: s for s in case.get('source_overrides', [])}
+    return [overrides.get(s['id'], s) for s in sources if s['id'] in case['source_ids']]
+
+
 def build_input(case, sources):
     """Use each case's fixed retrieval set; expected labels are never sent to model."""
-    return {'question': case['question'], 'sources': [
-        source for source in sources if source['id'] in case['source_ids']
-    ]}
+    return {'question': case['question'], 'sources': case_sources(case, sources)}
 
 
 def evaluate(case, response, sources):
@@ -35,7 +39,7 @@ def evaluate(case, response, sources):
     if status != case['expected_status']:
         errors.append('unexpected_status')
     claims = response.get('claims')
-    allowed = {s['id']: s for s in sources if s['id'] in case['source_ids']}
+    allowed = {s['id']: s for s in case_sources(case, sources)}
     used = set()
     if not isinstance(status, str) or status not in {'ANSWERED', 'OUT_OF_SCOPE', 'INSUFFICIENT_EVIDENCE'}:
         errors.append('invalid_status')

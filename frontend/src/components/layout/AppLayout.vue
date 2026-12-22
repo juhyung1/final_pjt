@@ -27,9 +27,9 @@ const auth = useAuthStore()
 const hasTabBar = computed(() => auth.isLoggedIn && route.meta.stickyBar !== true)
 // 고정 헤더·하단 탭바에 키보드 포커스가 가려지지 않게 한다(WCAG 2.4.11).
 // 스크롤하는 쪽은 문서(html)라서 scroll-padding 을 html 에 줘야 한다. #hash 이동·scrollIntoView 에도 같이 적용된다.
-// - 상단: AppHeader(sticky, min-h-14 md:min-h-18)와 같은 높이. 헤더를 그리는 화면(landing 이 아닌 화면)에서만 켠다.
+// - 상단: AppHeader(sticky, --header-height)와 같은 높이. 헤더를 그리는 화면(landing 이 아닌 화면)에서만 켠다.
 // - 하단: 탭바(fixed, h-16). 본문 pb-16 과 같은 조건(모바일·로그인·탭바가 보이는 화면)으로 켠다.
-const HEADER_SCROLL_PADDING = ['scroll-pt-14', 'md:scroll-pt-18']
+const HEADER_SCROLL_PADDING = ['scroll-pt-(--header-height)']
 const TAB_BAR_SCROLL_PADDING = 'max-md:scroll-pb-16'
 watchEffect(() => {
   const html = document.documentElement
@@ -117,7 +117,6 @@ function onRouteEntered() {
     </div>
     <AppFooter />
     <AppBackToTop />
-    <AppScrollHint />
     <template v-if="auth.isLoggedIn">
       <AppMobileTabBar v-if="hasTabBar" />
       <AssistantWidget />
@@ -125,4 +124,6 @@ function onRouteEntered() {
       <CoachTour />
     </template>
   </div>
+  <!-- 내림 표시는 로그인·가입까지 하나로 쓴다. 첫 화면(landing)은 자기 화면 구성을 따로 가지므로 두지 않는다. -->
+  <AppScrollHint v-if="route.meta.layout !== 'landing'" />
 </template>

@@ -52,6 +52,7 @@ services:
       AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
       AI_EXTRACT_MODEL: ${AI_EXTRACT_MODEL:-gpt-4o}
       AI_EXTRACT_TEMPERATURE: ${AI_EXTRACT_TEMPERATURE:-0}
+      AI_IMAGE_MODEL: ${AI_IMAGE_MODEL:-gpt-image-2}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-20}
       AI_ALLOW_EVAL_EXTRACT: ${AI_ALLOW_EVAL_EXTRACT:-false}
       AI_RECOVER_ON_STARTUP: ${AI_RECOVER_ON_STARTUP:-true}
@@ -66,6 +67,13 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      # 메일(이메일 가입 인증·비밀번호 찾기). 계정과 앱 비밀번호가 비면 그 기능만 "준비 중" 이 된다.
+      # 로컬 확인용 MAIL_OUTBOX_DIR 은 일부러 넘기지 않는다(운영에서 켜지면 안 된다).
+      APP_BASE_URL: ${APP_BASE_URL:-https://${SITE_DOMAIN}}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_CLIENT_HOURLY_LIMIT: ${MAIL_CLIENT_HOURLY_LIMIT:-60}
       # 공유 링크 토큰 암호화 키(base64 32바이트). 비우면 링크 복사 기능만 꺼지고 기존처럼 동작한다.
       SHARE_TOKEN_KEY: ${SHARE_TOKEN_KEY:-}
     volumes:

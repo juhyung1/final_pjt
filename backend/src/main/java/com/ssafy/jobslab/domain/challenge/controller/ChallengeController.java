@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -25,7 +26,10 @@ import org.springframework.web.multipart.MultipartFile;
 import com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos.CertificationRequest;
 import com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos.ChallengeDetail;
 import com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos.ChallengeSummary;
+import com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos.ImageDraftRequest;
 import com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos.Progress;
+import com.ssafy.jobslab.domain.challenge.service.ChallengeImageDraftService;
+import com.ssafy.jobslab.domain.challenge.service.ChallengeImageDraftService.ImageDraft;
 import com.ssafy.jobslab.domain.challenge.service.ChallengeImageStore;
 import com.ssafy.jobslab.domain.challenge.service.ChallengeService;
 import com.ssafy.jobslab.domain.challenge.service.ChallengeService.CreateForm;
@@ -36,7 +40,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
-/** F1312 챌린지 정보, F1313 참여·인증 (API 명세 2.11). 모두 로그인 필요, 등록·삭제는 ADMIN. */
+/** F1312 챌린지 정보, F1313 참여·인증 (API 명세 2.11). 모두 로그인 필요, 등록·이미지 교체·삭제·이미지 만들기는 ADMIN. */
 @Tag(name = "챌린지")
 @RestController
 public class ChallengeController {
@@ -44,11 +48,13 @@ public class ChallengeController {
 	private final ChallengeService challengeService;
 	private final ChallengeImageStore imageStore;
 	private final CurrentUser currentUser;
+	private final ChallengeImageDraftService imageDraftService;
 
 	public ChallengeController(ChallengeService challengeService, ChallengeImageStore imageStore,
-			CurrentUser currentUser) {
+			CurrentUser currentUser, ChallengeImageDraftService imageDraftService) {
 		this.challengeService = challengeService;
 		this.imageStore = imageStore;
+		this.imageDraftService = imageDraftService;
 		this.currentUser = currentUser;
 	}
 
@@ -70,6 +76,28 @@ public class ChallengeController {
 		long adminId = requireAdmin(authentication);
 		return challengeService.create(adminId,
 				new CreateForm(title, description, jobRoleId, startDate, endDate, targetCount), image);
+	}
+
+	@Operation(summary = "챌린지 이미지 만들기 (ADMIN)",
+			description = "AI 가 제목·설명·직무로 그린 이미지 바이트를 돌려준다. 저장하지 않으며, 쓰려면 등록 요청의 image 로 보낸다.")
+	@PostMapping(path = "/api/challenges/image-drafts", consumes = MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<byte[]> imageDraft(Authentication authentication, @RequestBody ImageDraftRequest request) {
+		ImageDraft draft = imageDraftService.create(requireAdmin(authentication), request.title(), request.description(),
+				request.jobRoleId());
+		return ResponseEntity.ok()
+				.cacheControl(CacheControl.noStore())
+				.header("X-Content-Type-Options", "nosniff")
+				.contentType(draft.mediaType())
+				.body(draft.bytes());
+	}
+
+	@Operation(summary = "챌린지 이미지 교체 (ADMIN)",
+			description = "multipart. image 는 jpg·png·webp, 5MB 이하 (필수). 이미지만 바꾸고 참여·인증은 그대로 둔다.")
+	@PutMapping(path = "/api/challenges/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ChallengeDetail replaceImage(Authentication authentication, @PathVariable long id,
+			@RequestPart(name = "image", required = false) MultipartFile image) {
+		long adminId = requireAdmin(authentication);
+		return challengeService.replaceImage(id, adminId, image);
 	}
 
 	@Operation(summary = "챌린지 상세", description = "participation 은 참여 중일 때만 (달성도·인증 내역).")

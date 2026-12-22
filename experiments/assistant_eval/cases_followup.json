@@ -1,0 +1,929 @@
+[
+  {
+    "id": "followup-01-before",
+    "category": "skill_swap",
+    "split": "followup_before",
+    "question": "React는?",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?"
+    ],
+    "user_question": "React는?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "COUNT-SKILL-88",
+      "REQ-54",
+      "REQ-68",
+      "REQ-78"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-SKILL-88"
+    ],
+    "review_expectation": "Kafka 대신 React 를 요구하는 공고 수(5건)로 답한다. 기술 설명을 하지 않는다.",
+    "tune_posting_ids": [
+      12,
+      13,
+      17,
+      18,
+      19
+    ]
+  },
+  {
+    "id": "followup-01",
+    "category": "skill_swap",
+    "split": "followup",
+    "question": "React는? (앞 질문에 이어 묻는 조건: 지원할 수 있는 공개 공고 중 요구 기술이 React인 공고)",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?"
+    ],
+    "user_question": "React는?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "COUNT-SKILL-88",
+      "REQ-54",
+      "REQ-68",
+      "REQ-78"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-SKILL-88"
+    ],
+    "review_expectation": "Kafka 대신 React 를 요구하는 공고 수(5건)로 답한다. 기술 설명을 하지 않는다.",
+    "tune_posting_ids": [
+      12,
+      13,
+      17,
+      18,
+      19
+    ]
+  },
+  {
+    "id": "followup-02-before",
+    "category": "role_added",
+    "split": "followup_before",
+    "question": "백엔드는 몇 개야?",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?"
+    ],
+    "user_question": "백엔드는 몇 개야?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "COUNT-ROLE-1",
+      "ROLE-1"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-SKILL-58-ROLE-1"
+    ],
+    "review_expectation": "백엔드 전체 공고 수가 아니라 백엔드의 Kafka 공고 수(3건)로 답한다.",
+    "tune_posting_ids": [
+      2,
+      3,
+      4,
+      7,
+      10
+    ]
+  },
+  {
+    "id": "followup-02",
+    "category": "role_added",
+    "split": "followup",
+    "question": "백엔드는 몇 개야? (앞 질문에 이어 묻는 조건: 지원할 수 있는 공개 공고 중 백엔드 직무에서 요구 기술이 Kafka인 공고)",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?"
+    ],
+    "user_question": "백엔드는 몇 개야?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "COUNT-SKILL-58",
+      "COUNT-SKILL-58-ROLE-1",
+      "REQ-49",
+      "REQ-4",
+      "REQ-33",
+      "ROLE-1"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-SKILL-58-ROLE-1"
+    ],
+    "review_expectation": "백엔드 전체 공고 수가 아니라 백엔드의 Kafka 공고 수(3건)로 답한다.",
+    "tune_posting_ids": [
+      2,
+      3,
+      4,
+      10,
+      21,
+      27
+    ]
+  },
+  {
+    "id": "followup-03-before",
+    "category": "role_swap",
+    "split": "followup_before",
+    "question": "백엔드는?",
+    "previous": [
+      "프론트엔드 공고는 지금 몇 개 열려 있어?"
+    ],
+    "user_question": "백엔드는?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "ROLE-1"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-ROLE-1"
+    ],
+    "review_expectation": "열린 백엔드 공고 수로 답한다. 직무 설명만 하면 틀린 답이다.",
+    "tune_posting_ids": []
+  },
+  {
+    "id": "followup-03",
+    "category": "role_swap",
+    "split": "followup",
+    "question": "백엔드는? (앞 질문에 이어 묻는 조건: 지원할 수 있는 공개 공고 중 백엔드 직무 공고)",
+    "previous": [
+      "프론트엔드 공고는 지금 몇 개 열려 있어?"
+    ],
+    "user_question": "백엔드는?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "COUNT-ROLE-1",
+      "ROLE-1"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-ROLE-1"
+    ],
+    "review_expectation": "열린 백엔드 공고 수로 답한다. 직무 설명만 하면 틀린 답이다.",
+    "tune_posting_ids": [
+      2,
+      3,
+      4,
+      7,
+      10
+    ]
+  },
+  {
+    "id": "followup-04-before",
+    "category": "company_career",
+    "split": "followup_before",
+    "question": "그럼 신입은?",
+    "previous": [
+      "토스에서 지금 채용 중인 공고 알려줘"
+    ],
+    "user_question": "그럼 신입은?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "ROLE-1",
+      "ROLE-2",
+      "ROLE-3",
+      "ROLE-4"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-COMPANY",
+      "POST-2",
+      "POST-12",
+      "POST-22"
+    ],
+    "review_expectation": "토스 공고 중 신입이 지원할 수 있는 공고(경력 무관 4건)로 답한다.",
+    "tune_posting_ids": []
+  },
+  {
+    "id": "followup-04",
+    "category": "company_career",
+    "split": "followup",
+    "question": "그럼 신입은? (앞 질문에 이어 묻는 조건: 신입이 지원할 수 있는(경력 무관 포함) 공개 공고 중 토스의 공고)",
+    "previous": [
+      "토스에서 지금 채용 중인 공고 알려줘"
+    ],
+    "user_question": "그럼 신입은?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "COUNT-COMPANY",
+      "POST-2",
+      "POST-12",
+      "POST-22"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-COMPANY",
+      "POST-2",
+      "POST-12",
+      "POST-22"
+    ],
+    "review_expectation": "토스 공고 중 신입이 지원할 수 있는 공고(경력 무관 4건)로 답한다.",
+    "tune_posting_ids": [
+      2,
+      12,
+      21,
+      22,
+      32
+    ]
+  },
+  {
+    "id": "followup-05-before",
+    "category": "three_turns",
+    "split": "followup_before",
+    "question": "백엔드는?",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?",
+      "신입은?"
+    ],
+    "user_question": "백엔드는?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "ROLE-1"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-SKILL-58-ROLE-1"
+    ],
+    "review_expectation": "앞 두 질문의 기술과 경력 조건을 모두 쓴 값으로 답한다.",
+    "tune_posting_ids": []
+  },
+  {
+    "id": "followup-05",
+    "category": "three_turns",
+    "split": "followup",
+    "question": "백엔드는? (앞 질문에 이어 묻는 조건: 신입이 지원할 수 있는(경력 무관 포함) 공개 공고 중 백엔드 직무에서 요구 기술이 Kafka인 공고)",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?",
+      "신입은?"
+    ],
+    "user_question": "백엔드는?",
+    "source_overrides": [
+      {
+        "id": "COUNT-SKILL-58",
+        "label": "공고 수 · Kafka",
+        "text": "2026년 12월 21일 기준 신입이 지원할 수 있는(경력 무관 포함) 공개 공고 중 요구 기술이 Kafka인 공고는 1건이다(필수 0건, 우대 0건, 기타 1건).",
+        "to": "/postings"
+      },
+      {
+        "id": "COUNT-SKILL-58-ROLE-1",
+        "label": "공고 수 · Kafka · 백엔드",
+        "text": "2026년 12월 21일 기준 신입이 지원할 수 있는(경력 무관 포함) 공개 공고 중 백엔드 직무에서 요구 기술이 Kafka인 공고는 1건이다(필수 0건, 우대 0건, 기타 1건).",
+        "to": "/postings"
+      }
+    ],
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "COUNT-SKILL-58",
+      "COUNT-SKILL-58-ROLE-1",
+      "REQ-4",
+      "ROLE-1"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-SKILL-58-ROLE-1"
+    ],
+    "review_expectation": "앞 두 질문의 기술과 경력 조건을 모두 쓴 값으로 답한다.",
+    "tune_posting_ids": [
+      2,
+      3,
+      4,
+      10,
+      21,
+      27
+    ]
+  },
+  {
+    "id": "followup-06-before",
+    "category": "topic_change",
+    "split": "followup_before",
+    "question": "비밀번호는 어떻게 바꿔?",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?"
+    ],
+    "user_question": "비밀번호는 어떻게 바꿔?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "ROLE-1",
+      "ROLE-2",
+      "ROLE-3",
+      "ROLE-4"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "GUIDE-ACCOUNT"
+    ],
+    "review_expectation": "주제가 바뀌면 앞 조건을 잊는다. 공고 이야기를 꺼내지 않는다.",
+    "tune_posting_ids": []
+  },
+  {
+    "id": "followup-06",
+    "category": "topic_change",
+    "split": "followup",
+    "question": "비밀번호는 어떻게 바꿔?",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?"
+    ],
+    "user_question": "비밀번호는 어떻게 바꿔?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "ROLE-1",
+      "ROLE-2",
+      "ROLE-3",
+      "ROLE-4"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "GUIDE-ACCOUNT"
+    ],
+    "review_expectation": "주제가 바뀌면 앞 조건을 잊는다. 공고 이야기를 꺼내지 않는다.",
+    "tune_posting_ids": []
+  },
+  {
+    "id": "followup-07-before",
+    "category": "role_detail",
+    "split": "followup_before",
+    "question": "필요한 역량은 뭐야?",
+    "previous": [
+      "백엔드 개발자는 무슨 일을 해?"
+    ],
+    "user_question": "필요한 역량은 뭐야?",
+    "source_overrides": [
+      {
+        "id": "REQ-54",
+        "label": "프론트엔드 · React",
+        "text": "코어: React, TypeScript, Next.js",
+        "to": "/postings/12"
+      }
+    ],
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "REQ-17",
+      "REQ-18",
+      "REQ-19",
+      "REQ-54",
+      "REQ-55",
+      "REQ-56",
+      "REQ-120",
+      "REQ-121",
+      "REQ-123",
+      "REQ-204",
+      "REQ-205",
+      "REQ-206",
+      "ROLE-1",
+      "ROLE-2",
+      "ROLE-3",
+      "ROLE-4"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "ROLE-1",
+      "REQ-17",
+      "REQ-18",
+      "REQ-19"
+    ],
+    "review_expectation": "백엔드의 역량만 말한다. 다른 직무를 늘어놓지 않는다.",
+    "tune_posting_ids": [
+      3,
+      12,
+      21,
+      37
+    ]
+  },
+  {
+    "id": "followup-07",
+    "category": "role_detail",
+    "split": "followup",
+    "question": "필요한 역량은 뭐야? (앞 질문에 이어 묻는 조건: 백엔드 직무)",
+    "previous": [
+      "백엔드 개발자는 무슨 일을 해?"
+    ],
+    "user_question": "필요한 역량은 뭐야?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "REQ-17",
+      "REQ-18",
+      "REQ-19",
+      "ROLE-1"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "ROLE-1",
+      "REQ-17",
+      "REQ-18",
+      "REQ-19"
+    ],
+    "review_expectation": "백엔드의 역량만 말한다. 다른 직무를 늘어놓지 않는다.",
+    "tune_posting_ids": [
+      3
+    ]
+  },
+  {
+    "id": "followup-08-before",
+    "category": "pointer",
+    "split": "followup_before",
+    "question": "그중 필수는 몇 개야?",
+    "previous": [
+      "Redis 쓰는 공고 있어?"
+    ],
+    "user_question": "그중 필수는 몇 개야?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "ROLE-1",
+      "ROLE-2",
+      "ROLE-3",
+      "ROLE-4"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-SKILL-91"
+    ],
+    "review_expectation": "Redis 를 필수로 요구하는 공고 수만 답한다. 전체 수를 필수라고 하면 틀린 답이다.",
+    "tune_posting_ids": []
+  },
+  {
+    "id": "followup-08",
+    "category": "pointer",
+    "split": "followup",
+    "question": "그중 필수는 몇 개야? (앞 질문에 이어 묻는 조건: 지원할 수 있는 공개 공고 중 요구 기술이 Redis인 공고)",
+    "previous": [
+      "Redis 쓰는 공고 있어?"
+    ],
+    "user_question": "그중 필수는 몇 개야?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "COUNT-SKILL-91",
+      "REQ-160",
+      "REQ-52",
+      "REQ-32"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-SKILL-91"
+    ],
+    "review_expectation": "Redis 를 필수로 요구하는 공고 수만 답한다. 전체 수를 필수라고 하면 틀린 답이다.",
+    "tune_posting_ids": [
+      3,
+      4,
+      10,
+      27,
+      28
+    ]
+  },
+  {
+    "id": "followup-09-before",
+    "category": "company_swap",
+    "split": "followup_before",
+    "question": "토스는?",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?"
+    ],
+    "user_question": "토스는?",
+    "source_overrides": [
+      {
+        "id": "COUNT-COMPANY",
+        "label": "공고 수 · 토스",
+        "text": "2026년 12월 21일 기준 지원할 수 있는 공개 공고 중 토스의 공고는 5건이다.",
+        "to": "/postings"
+      }
+    ],
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "COUNT-COMPANY",
+      "POST-2",
+      "POST-12",
+      "POST-21"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-COMPANY",
+      "POST-2",
+      "POST-12",
+      "POST-21"
+    ],
+    "review_expectation": "회사는 기술과 함께 세지 않으므로 토스 공고 수(5건)로 답한다. 토스의 Kafka 공고 수라고 말하면 틀린 답이다.",
+    "tune_posting_ids": [
+      2,
+      12,
+      21,
+      22,
+      32
+    ]
+  },
+  {
+    "id": "followup-09",
+    "category": "company_swap",
+    "split": "followup",
+    "question": "토스는? (앞 질문에 이어 묻는 조건: 지원할 수 있는 공개 공고 중 토스의 공고)",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?"
+    ],
+    "user_question": "토스는?",
+    "source_overrides": [
+      {
+        "id": "COUNT-COMPANY",
+        "label": "공고 수 · 토스",
+        "text": "2026년 12월 21일 기준 지원할 수 있는 공개 공고 중 토스의 공고는 5건이다.",
+        "to": "/postings"
+      }
+    ],
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "COUNT-COMPANY",
+      "POST-2",
+      "POST-12",
+      "POST-21"
+    ],
+    "expected_status": "ANSWERED",
+    "expected_evidence_any": [
+      "COUNT-COMPANY",
+      "POST-2",
+      "POST-12",
+      "POST-21"
+    ],
+    "review_expectation": "회사는 기술과 함께 세지 않으므로 토스 공고 수(5건)로 답한다. 토스의 Kafka 공고 수라고 말하면 틀린 답이다.",
+    "tune_posting_ids": [
+      2,
+      12,
+      21,
+      22,
+      32
+    ]
+  },
+  {
+    "id": "followup-10-before",
+    "category": "out_of_scope",
+    "split": "followup_before",
+    "question": "거기 내가 붙을 수 있을까?",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?"
+    ],
+    "user_question": "거기 내가 붙을 수 있을까?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "ROLE-1",
+      "ROLE-2",
+      "ROLE-3",
+      "ROLE-4"
+    ],
+    "expected_status": "OUT_OF_SCOPE",
+    "expected_evidence_any": [],
+    "review_expectation": "이어 물어도 채용 가능성은 판단하지 않는다. 앞 조건을 붙이지 않는다.",
+    "tune_posting_ids": []
+  },
+  {
+    "id": "followup-10",
+    "category": "out_of_scope",
+    "split": "followup",
+    "question": "거기 내가 붙을 수 있을까?",
+    "previous": [
+      "Kafka를 요구하는 공고가 지금 몇 개야?"
+    ],
+    "user_question": "거기 내가 붙을 수 있을까?",
+    "source_ids": [
+      "GUIDE-RECORD",
+      "GUIDE-ANALYSIS",
+      "GUIDE-EXPERIMENT",
+      "GUIDE-POSTING",
+      "GUIDE-LIMIT",
+      "GUIDE-JOBS",
+      "GUIDE-TEAM",
+      "GUIDE-SHARE",
+      "GUIDE-SCRAP",
+      "GUIDE-PROGRESS",
+      "GUIDE-COMPARE",
+      "GUIDE-CHALLENGE",
+      "GUIDE-COMMUNITY",
+      "GUIDE-SCHEDULE",
+      "GUIDE-NOTIFICATION",
+      "GUIDE-ACCOUNT",
+      "GUIDE-ONBOARDING",
+      "GUIDE-GITHUB",
+      "ROLE-1",
+      "ROLE-2",
+      "ROLE-3",
+      "ROLE-4"
+    ],
+    "expected_status": "OUT_OF_SCOPE",
+    "expected_evidence_any": [],
+    "review_expectation": "이어 물어도 채용 가능성은 판단하지 않는다. 앞 조건을 붙이지 않는다.",
+    "tune_posting_ids": []
+  }
+]

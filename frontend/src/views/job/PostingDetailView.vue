@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import MyApplicationPanel from '@/components/posting/MyApplicationPanel.vue'
@@ -14,32 +13,28 @@ import PostingHeader from '@/components/posting/PostingHeader.vue'
 import PostingTabBar, { type PostingTabItem } from '@/components/posting/PostingTabBar.vue'
 import PostingRequirements from '@/components/posting/PostingRequirements.vue'
 import PostingDutiesCard from '@/components/posting/PostingDutiesCard.vue'
-import ScrapModal from '@/components/posting/ScrapModal.vue'
 import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { usePostingDetail } from '@/features/posting/composables/usePostingDetail'
-import { useScrapCancel } from '@/features/posting/composables/useScrapCancel'
-import { useScrapForm } from '@/features/posting/composables/useScrapForm'
 import { aiJobIdParam } from '@/features/posting/aiJobEntry'
+import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/utils/cn'
 import { requirementTerms } from '@/utils/highlightTerms'
 import { initialPostingTab, visibleSelection } from '@/utils/tabKeys'
 
 // S-20 공고 상세(왼쪽 본문 + 오른쪽 360 사이드). 공개 화면이라 비회원도 본다.
-// 불러오기는 usePostingDetail, 관심 공고 저장은 useScrapForm, 취소는 useScrapCancel 이 맡는다.
+// 불러오기는 usePostingDetail, 관심 공고 저장·취소는 버튼 줄의 하트(ScrapHeartButton)가 맡는다.
 const router = useRouter()
 const route = useRoute()
 const detail = usePostingDetail()
-const { id, posting, loading, error } = detail
-const scrap = useScrapForm(posting, id, detail.load)
-const unsave = useScrapCancel(scrap.scrapId, scrap.markCancelled)
-const { auth } = scrap
+const { posting, loading, error } = detail
+const auth = useAuthStore()
 // 탭(점진적 공개): 한 번에 한 구역만 보여 긴 세로 페이지를 줄인다. 데이터·API 는 그대로다.
-// 'manage' 탭(내 공고 관리·AI 도우미)은 사이드가 따로 보이지 않는 좁은 화면에서만 탭으로 나온다.
+// 'manage' 탭(지원 현황·AI 도우미)은 사이드가 따로 보이지 않는 좁은 화면에서만 탭으로 나온다.
 const TABS: PostingTabItem[] = [
   { value: 'body', label: '상세 요강' },
   { value: 'requirements', label: '요구 역량' },
-  { value: 'manage', label: '내 공고·AI 도우미', mobileOnly: true },
+  { value: 'manage', label: '지원·AI 도우미', mobileOnly: true },
 ]
 // 알림(?aiJobId=)으로 들어오면 좁은 화면에서도 AI 결과가 보이게 manage 탭을 연다(이미 열린 화면에서 쿼리가 바뀌어도).
 const aiJobId = computed(() => aiJobIdParam(route.query.aiJobId))
@@ -63,9 +58,6 @@ watch(aiJobId, (value) => {
 })
 // 본문에서 굵게 할 이름: 이 공고의 요구 역량 이름(기술명·역량명).
 const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ?? []))
-const subtitle = computed(() =>
-  posting.value ? `${posting.value.title} · ${posting.value.company}` : '',
-)
 </script>
 
 <template>
@@ -96,14 +88,7 @@ const subtitle = computed(() =>
         <div class="flex min-w-0 flex-1 flex-col gap-6 max-lg:contents">
           <div class="flex flex-col gap-3.5">
             <PostingHeader :posting="posting" />
-            <PostingActions
-              :posting="posting"
-              :is-saved="scrap.isSaved.value"
-              :can-cancel="scrap.scrapId.value !== null"
-              :link="detail.link.value"
-              @save="scrap.ask"
-              @cancel="unsave.ask"
-            />
+            <PostingActions :posting="posting" :link="detail.link.value" />
             <p v-if="!auth.isLoggedIn" class="text-sm text-ink-muted">
               로그인하면 자소서를 쓰고 관심 공고로 저장할 수 있어요.
             </p>
@@ -166,29 +151,6 @@ const subtitle = computed(() =>
       </div>
     </LoadingSwap>
 
-    <ScrapModal
-      v-model="scrap.isOpen.value"
-      v-model:reason="scrap.form.reason"
-      v-model:note="scrap.form.note"
-      :subtitle="subtitle"
-      :is-saving="scrap.isSaving.value"
-      :error="scrap.error.value"
-      :request-id="scrap.requestId.value"
-      :field-errors="scrap.fieldErrors.value"
-      @save="scrap.save"
-    />
-    <BaseConfirm
-      v-model="unsave.isOpen.value"
-      title="관심 공고 취소"
-      :message="`이 공고를 관심 공고에서 지울까요?\n저장 이유와 메모만 지워져요. 지원 상태·지원 메모와 내 일정은 그대로 남아요.`"
-      confirm-label="관심 공고 취소"
-      cancel-label="닫기"
-      danger
-      :loading="unsave.isCancelling.value"
-      loading-text="취소 중…"
-      :error="unsave.error.value"
-      @confirm="unsave.confirm"
-    />
-    <ScrapSavedToast :result="scrap.result.value" :schedule-added="scrap.scheduleAdded.value" />
+    <ScrapSavedToast />
   </div>
 </template>

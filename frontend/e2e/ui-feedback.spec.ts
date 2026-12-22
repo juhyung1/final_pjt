@@ -1,17 +1,17 @@
-import { expect, test } from '@playwright/test'
-import { loginAs } from './helpers'
-
-// 상단바 펼침·마우스 올림처럼 데스크톱(1100px 이상) 동작을 본다. 모바일 프로젝트에서는 건너뛴다.
-test.skip(({ isMobile }) => isMobile, '데스크톱 화면 동작')
+import { expect, test, type Page } from '@playwright/test'
+import { login, loginAs } from './helpers'
 
 // 12/21 화면 개선 피드백(docs/ares-0410/changes/2026-12-21-WT-07-화면-개선-피드백-반영.md)의 화면 동작.
+
+/** 팝업 바깥(왼쪽 위 구석)을 누른다. 좁은 화면에서도 팝업 여백 16px 밖이다. */
+const clickOutside = (page: Page) => page.mouse.click(4, 4)
 
 test.describe('회원가입', () => {
   test('비밀번호 확인이 다르면 알리고, 약관 없이 가입하면 항목마다 오류, 전체 동의는 둘 다 체크한다', async ({
     page,
   }) => {
     await page.goto('/signup')
-    await page.getByLabel('아이디').fill('e2e-signup')
+    await page.getByRole('textbox', { name: '이메일', exact: true }).fill('e2e-signup@example.com')
     await page.locator('input[autocomplete="new-password"]').first().fill('Password123!')
     const confirm = page.getByLabel('비밀번호 확인')
     await confirm.fill('Password124!')
@@ -53,9 +53,15 @@ test.describe('회원가입', () => {
     await password.fill('secret-123')
     const toggle = page.getByRole('button', { name: '비밀번호 보기' }).first()
     await expect(toggle).toHaveText('')
+    // 아이콘은 지금 상태를 그린다: 숨김은 슬래시 있는 가는 눈, 보임은 슬래시 없는 굵은 눈
+    const slash = page.locator('path[d="M2.5 2.5L17.5 17.5"]')
+    await expect(toggle.locator(slash)).toHaveCount(1)
+    await expect(toggle.locator('svg')).toHaveAttribute('stroke-width', '1.25')
     await toggle.click()
     await expect(password).toHaveAttribute('type', 'text')
-    await expect(page.getByRole('button', { name: '비밀번호 숨기기' }).first()).toBeVisible()
+    const shown = page.getByRole('button', { name: '비밀번호 숨기기' }).first()
+    await expect(shown.locator(slash)).toHaveCount(0)
+    await expect(shown.locator('svg')).toHaveAttribute('stroke-width', '2.25')
   })
 
   test('약관 "보기"는 본문 팝업을 열고 바깥을 누르면 닫힌다', async ({ page }) => {
@@ -63,12 +69,19 @@ test.describe('회원가입', () => {
     await page.getByRole('button', { name: '보기', exact: true }).first().click()
     const dialog = page.getByRole('dialog', { name: '이용약관' })
     await expect(dialog).toBeVisible()
-    await page.mouse.click(20, 450)
+    await clickOutside(page)
     await expect(dialog).toBeHidden()
   })
 })
 
 test.describe('상단바', () => {
+  test.beforeEach(({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 1100,
+      '마우스로 펼치는 상단 메뉴는 1100px 이상에만 있다',
+    )
+  })
+
   test('메뉴에 올리면 모든 세부 메뉴가 겹치지 않게 펼쳐지고, 세부 메뉴를 누르면 이동하며 접힌다', async ({
     page,
   }) => {
@@ -77,7 +90,7 @@ test.describe('상단바', () => {
     await expect(nav.getByRole('link', { name: '홈', exact: true })).toHaveCount(0)
     await nav.getByRole('link', { name: '실험실', exact: true }).hover()
 
-    const proposal = nav.getByRole('link', { name: '실험 제안 받기' })
+    const proposal = nav.getByRole('link', { name: '실험 제안' })
     const scraps = nav.getByRole('link', { name: '관심 공고' })
     await expect(proposal).toBeVisible()
     await expect(scraps).toBeVisible()
@@ -86,10 +99,74 @@ test.describe('상단바', () => {
     const b = (await scraps.boundingBox())!
     expect(a.x + a.width).toBeLessThanOrEqual(b.x)
 
+    // 상단 칸과 세부 항목은 모두 같은 크기이고, 세부 항목은 자기 칸과 가운데가 맞는다
+    const boxes = await nav.evaluate((el) =>
+      [...el.querySelectorAll(':scope > ul > li')].map((li) =>
+        [...li.querySelectorAll(':scope > a, :scope > ul a')].map((a) => {
+          const { x, width, height } = a.getBoundingClientRect()
+          return { center: Math.round(x + width / 2), width: Math.round(width), height }
+        }),
+      ),
+    )
+    expect(new Set(boxes.flat().map((box) => box.width)).size).toBe(1)
+    expect(new Set(boxes.map(([top]) => top.height)).size).toBe(1)
+    expect(new Set(boxes.flatMap((column) => column.slice(1)).map((box) => box.height)).size).toBe(
+      1,
+    )
+    for (const column of boxes) expect(new Set(column.map((box) => box.center)).size).toBe(1)
+
     await nav.getByRole('link', { name: '공고 검색' }).click()
     await expect(page).toHaveURL(/\/postings$/)
     await expect(proposal).toBeHidden()
   })
+
+  test('직무 비교를 누르면 직무 비교만 선택된 것으로 보이고, 검색해도 유지된다', async ({
+    page,
+  }) => {
+    await loginAs(page, '/jobs')
+    const nav = page.getByRole('navigation', { name: '주 메뉴' })
+    const list = nav.getByRole('link', { name: '직무 목록' })
+    const compare = nav.getByRole('link', { name: '직무 비교' })
+    const expand = () => nav.getByRole('link', { name: '직무 분석', exact: true }).hover()
+
+    await expand()
+    await expect(list).toHaveAttribute('aria-current', 'page')
+    await expect(compare).not.toHaveAttribute('aria-current', 'page')
+
+    await compare.click()
+    await expect(page).toHaveURL(/\/jobs\?mode=compare$/)
+    await page.getByRole('combobox', { name: '직무 검색' }).fill('API')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/keyword=API/)
+    await expand()
+    await expect(compare).toHaveAttribute('aria-current', 'page')
+    await expect(list).not.toHaveAttribute('aria-current', 'page')
+
+    await list.click()
+    await expect(page).toHaveURL(/\/jobs$/)
+    await expand()
+    await expect(list).toHaveAttribute('aria-current', 'page')
+    await expect(compare).not.toHaveAttribute('aria-current', 'page')
+  })
+})
+
+test('상단 메뉴가 보이는 가장 좁은 폭에서 운영자 여섯 칸이 로고·계정과 겹치지 않는다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 800 })
+  await login(page) // mock 운영자
+  const nav = page.getByRole('navigation', { name: '주 메뉴' })
+  const logo = (await page.getByRole('link', { name: 'Fitroute 홈' }).boundingBox())!
+  const first = (await nav.getByRole('link', { name: '경험 기록', exact: true }).boundingBox())!
+  const last = (await nav.getByRole('link', { name: '운영', exact: true }).boundingBox())!
+  const account = (await page.getByRole('button', { name: '내 계정 메뉴' }).boundingBox())!
+  expect(logo.x + logo.width).toBeLessThanOrEqual(first.x)
+  expect(last.x + last.width).toBeLessThanOrEqual(account.x)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true)
 })
 
 test('하단 이용약관 링크: 맨 위로 올라가는 순간 이미 새 화면이다(이전 화면이 먼저 올라가지 않는다)', async ({
@@ -145,7 +222,7 @@ test.describe('모달', () => {
 
     const title = dialog.getByLabel('제목')
     await title.fill('e2e 일정')
-    await page.mouse.click(20, 450)
+    await clickOutside(page)
     await expect(dialog.getByText('작성 중인 내용이 있어요')).toBeVisible()
 
     await dialog.getByRole('button', { name: '계속 작성' }).click()
@@ -165,7 +242,7 @@ test.describe('모달', () => {
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('제목').fill('e2e 일정')
     // 바깥을 눌러 물어도 초점은 "닫기"에 남는다(배경 mousedown 이 초점을 body 로 빼지 않는다)
-    await page.mouse.click(20, 450)
+    await clickOutside(page)
     await expect(dialog.getByText('작성 중인 내용이 있어요')).toBeVisible()
 
     const keep = dialog.getByRole('button', { name: '계속 작성' })
@@ -228,7 +305,7 @@ test.describe('모달', () => {
     const closers = {
       Esc: () => dialog.press('Escape'),
       '×': () => dialog.getByRole('button', { name: '닫기' }).click(),
-      '바깥 클릭': () => page.mouse.click(20, 450),
+      '바깥 클릭': () => clickOutside(page),
     }
     for (const [name, tryClose] of Object.entries(closers)) {
       await tryClose()
@@ -244,7 +321,7 @@ test.describe('모달', () => {
     await loginAs(page, '/schedules')
     await page.getByRole('button', { name: '일정 추가' }).first().click()
     await expect(page.getByRole('dialog')).toBeVisible()
-    await page.mouse.click(20, 450)
+    await clickOutside(page)
     await expect(page.getByRole('dialog')).toBeHidden()
   })
 
@@ -272,5 +349,26 @@ test('마이페이지 "온보딩 다시 보기"는 이미 본 홈 안내도 처�
   await page.getByRole('link', { name: '온보딩 다시 보기' }).click()
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByText(/둘러보기 1 \/ \d+/)).toBeVisible()
-  await expect(page.getByRole('dialog', { name: '기록·체크인' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '경험 기록' })).toBeVisible()
+})
+
+test('로고는 첫 화면·가입·로그인·로그인한 화면에서 같은 자리, 같은 크기다', async ({ page }) => {
+  const logoBox = async () => {
+    const logo = page.getByRole('img', { name: 'Fitroute', exact: true }).first()
+    await expect(logo).toBeVisible()
+    const box = (await logo.boundingBox())!
+    // 상단바의 아래 테두리 1px 때문에 생기는 0.5px 차이는 버린다
+    return { ...box, y: Math.ceil(box.y) }
+  }
+  if ((page.viewportSize()?.width ?? 0) >= 1100) {
+    await page.setViewportSize({ width: 1600, height: 900 })
+  }
+  await page.goto('/welcome')
+  const first = await logoBox()
+  for (const path of ['/signup', '/login', '/terms']) {
+    await page.goto(path)
+    expect(await logoBox(), path).toEqual(first)
+  }
+  await loginAs(page, '/me')
+  expect(await logoBox()).toEqual(first)
 })

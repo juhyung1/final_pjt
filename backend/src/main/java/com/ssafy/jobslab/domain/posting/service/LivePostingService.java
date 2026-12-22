@@ -72,8 +72,24 @@ public class LivePostingService {
 						Comparator.nullsLast(Comparator.<LocalDate>naturalOrder())))
 				.map(LivePostingService::toItem)
 				.toList();
-		LocalDateTime fetchedAt = LocalDateTime.ofInstant(current.fetchedAt(), SEOUL).truncatedTo(ChronoUnit.SECONDS);
-		return new LivePostingResponse(content, fetchedAt, current.stale());
+		return new LivePostingResponse(content, seoulTime(current.fetchedAt()), current.stale());
+	}
+
+	/**
+	 * 상세·관심 저장이 쓰는 한 건 찾기. 목록과 같은 캐시를 본다. 받은 목록에 없으면 posting 이 null 이고,
+	 * 한 번도 받지 못했으면 503 LIVE_POSTINGS_UNAVAILABLE. 외부 호출이 걸릴 수 있어 DB 트랜잭션 밖에서 부른다.
+	 */
+	public Lookup lookup(long id) {
+		Snapshot current = loadSnapshot();
+		PublicRecruitment found = current.postings().stream().filter(p -> p.id() == id).findFirst().orElse(null);
+		return new Lookup(found, seoulTime(current.fetchedAt()), current.stale());
+	}
+
+	public record Lookup(PublicRecruitment posting, LocalDateTime fetchedAt, boolean stale) {
+	}
+
+	private static LocalDateTime seoulTime(Instant instant) {
+		return LocalDateTime.ofInstant(instant, SEOUL).truncatedTo(ChronoUnit.SECONDS);
 	}
 
 	/** 동시에 여러 요청이 와도 외부 호출은 한 번만 하도록 synchronized 로 묶는다. */
@@ -108,7 +124,7 @@ public class LivePostingService {
 
 	private static LivePostingItem toItem(PublicRecruitment p) {
 		return new LivePostingItem(p.id(), p.title(), p.institution(), splitList(p.hireTypes()), p.recruitType(),
-				splitList(p.regions()), p.startDate(), p.endDate(), p.sourceUrl());
+				splitList(p.regions()), p.startDate(), p.endDate(), p.sourceUrl(), false, null);
 	}
 
 	/** 공공데이터는 여러 값을 "정규직,무기계약직" 처럼 쉼표로 이어 준다. */

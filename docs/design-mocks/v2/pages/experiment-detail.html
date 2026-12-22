@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>실험 상세 · fitroute 목업 v2</title><link rel="icon" href="../assets/brand/fitroute-symbol.svg"><link rel="stylesheet" href="../mock.css"></head>
+<body data-page="experiments" data-menu="lab" data-title="실험 상세" data-shell="app">
+
+<a class="sm mute" href="experiments.html">← 실험 목록</a>
+<div class="ph"><div><span class="lb">D-5 · 3일차</span><h1>JWT 인증<br>직접 구현</h1></div><div class="act"><a class="btn" href="experiment-compare.html">비교</a><button class="btn" data-open="#stop">중단</button><a class="btn pri" href="experiment-retro.html">회고 작성</a><button class="btn danger" data-open="#del2">삭제</button></div></div>
+<div class="stw"><div data-st="default"><div class="grid"><div class="pn c4" style="text-align:center"><div class="ringw" style="margin:0 auto" data-ring="60" data-size="150" data-sw="8" data-unit="%"></div><div class="mute sm" style="margin-top:12px">5일 중 3일 완료</div></div>
+<div class="pn c8"><div class="sh"><h3>실행 계획</h3><span class="chip ">진행 중</span></div><div class="timeline"><div class="tl"><b>토큰 구조 설계</b> <span class="chip mint">완료</span></div><div class="tl"><b>로그인 API</b> <span class="chip mint">완료</span></div><div class="tl"><b>필터 적용</b> <span class="chip mint">완료</span></div><div class="tl"><b>리프레시 토큰</b> <span class="chip gray">예정</span></div><div class="tl"><b>테스트·정리</b> <span class="chip gray">예정</span></div></div></div>
+<div class="pn c12"><div class="sh"><h3>제안 근거</h3></div><p class="sm mute">테스트 경험이 부족하다는 분석 결과에서 제안된 실험이에요.</p></div></div></div><div data-st="loading" hidden><div class="skl" style="height:300px"></div></div><div data-st="empty" hidden><div class="empty"><div class="dots"></div><b style="color:var(--ink)">아직 아무것도 없어요</b></div></div><div data-st="error" hidden><div class="errbox"><span><b>실험을 불러오지 못했어요</b><br><span class="sm">잠시 후 다시 시도해 주세요.</span></span><button class="btn danger sm" data-toast="다시 불러왔어요">다시 시도</button></div></div></div>
+<div class="scrim" id="stop"><div class="modal"><h2>실험을 중단할까요?</h2><div class="field" style="margin:14px 0"><label>중단 사유</label><select class="sel"><option>시간이 부족해요</option><option>난이도가 맞지 않아요</option></select></div><div style="display:flex;gap:10px"><button class="btn block" data-close>취소</button><button class="btn danger block" data-close data-toast="실험을 중단했어요">중단</button></div></div></div>
+<div class="scrim" id="del2"><div class="modal"><h2>이 실험을 지울까요?</h2><div style="display:flex;gap:10px;margin-top:18px"><button class="btn block" data-close>취소</button><button class="btn danger block" data-close data-toast="삭제했어요">삭제</button></div></div></div>
+<script src="../mock.js"></script>
+</body></html>

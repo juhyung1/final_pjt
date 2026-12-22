@@ -40,7 +40,7 @@ public class PostingController {
 					+ "그 역량의 기술이 걸린 공고)으로 거른다. "
 					+ "sort: deadline(기본, 마감 임박순)·latest·recommended(회원). gapOnly=true 는 회원 전용으로 내 공백 역량을 요구하는 공고만. "
 					+ "마감 공고는 includeExpired=true 일 때만. alwaysOpen=true 면 마감일이 없는 상시 채용 공고만. requirements 는 확정된 요구 역량, matchRate(0~1)는 추천순에서만 채운다. "
-					+ "scrapped 는 로그인한 회원이 관심 공고로 저장한 공고에서 true(비회원은 늘 false).")
+					+ "scrapped 는 로그인한 회원이 관심 공고로 저장한 공고에서 true(비회원은 늘 false), scrapId 는 그 관심 공고의 id(없으면 null).")
 	@GetMapping
 	public PageResponse<PostingItem> search(Authentication authentication,
 			@RequestParam(required = false) Long jobRoleId, @RequestParam(required = false) String keyword,

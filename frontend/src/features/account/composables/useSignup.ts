@@ -1,17 +1,18 @@
-import { reactive, ref, watch } from 'vue'
+import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fieldErrorMap, toApiError } from '@/api/http'
-import { checkLoginId, saveMyProfile, signup } from '@/api/users'
+import { saveMyProfile, signup } from '@/api/users'
 import { useBlurValidation } from '@/composables/useBlurValidation'
 import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import { useAuthStore } from '@/stores/auth'
 import type { SignupForm } from '@/types/user'
 import { safeRedirect } from '@/utils/redirect'
-import { validateSignup } from '../accountRules'
+import { normalizeEmail, validateSignup } from '../accountRules'
 import { emptyProfileForm, profileToPayload } from '../profileForm'
+import { useEmailVerification } from './useEmailVerification'
 
 /**
- * S-02 회원가입. 1단계는 계정(아이디 중복 확인 후 가입), 가입이 끝나면 2단계로 "내 상황 입력(선택)"을 보여 준다.
+ * S-02 회원가입. 1단계는 계정(이메일 인증 후 가입), 가입이 끝나면 2단계로 "내 상황 입력(선택)"을 보여 준다.
  * 가입 직후 자동 로그인하고, 로그인에 실패하면 로그인 화면(?registered=1)으로 보낸다.
  */
 export function useSignup() {
@@ -35,10 +36,7 @@ export function useSignup() {
   const submitting = ref(false)
   const formError = ref('')
   const fieldErrors = ref<Record<string, string>>({})
-  const checkedId = ref('')
-  const availability = ref('')
-  const isAvailable = ref(false) // 중복 확인 결과가 '사용 가능'인지(문구 색을 정한다)
-  const checking = ref(false)
+  const verification = useEmailVerification(() => form.loginId)
 
   // 칸을 벗어나면 그 칸의 오류를 보이고, 고치는 즉시 지운다(composables/useBlurValidation.ts)
   const validation = useBlurValidation({
@@ -48,39 +46,6 @@ export function useSignup() {
     errors: fieldErrors,
   })
 
-  // 아이디를 고치면 앞에서 한 중복 확인은 무효가 된다.
-  watch(
-    () => form.loginId,
-    () => {
-      availability.value = ''
-      isAvailable.value = false
-      checkedId.value = ''
-    },
-  )
-
-  async function checkId() {
-    const value = form.loginId.trim()
-    checkedId.value = ''
-    availability.value = ''
-    if (!value) {
-      availability.value = '아이디를 입력해 주세요.'
-      return
-    }
-    form.loginId = value
-    checking.value = true
-    try {
-      const { available } = await checkLoginId(value)
-      if (form.loginId.trim() !== value) return
-      checkedId.value = available ? value : ''
-      isAvailable.value = available
-      availability.value = available ? '사용할 수 있어요.' : '이미 사용 중인 아이디예요.'
-    } catch (error) {
-      availability.value = toApiError(error).message
-    } finally {
-      checking.value = false
-    }
-  }
-
   async function submit() {
     formError.value = ''
     fieldErrors.value = validateSignup(form)
@@ -88,13 +53,13 @@ export function useSignup() {
       void focusFirstInvalid()
       return
     }
-    if (!checkedId.value || checkedId.value !== form.loginId.trim()) {
-      // 아이디 칸에 붙여서 그 칸으로 초점이 가게 한다
-      fieldErrors.value = { loginId: '아이디 중복 확인을 해 주세요.' }
+    if (!verification.isVerified) {
+      // 이메일 칸에 붙여서 그 칸으로 초점이 가게 한다
+      fieldErrors.value = { loginId: '이메일 인증을 먼저 해 주세요.' }
       void focusFirstInvalid()
       return
     }
-    form.loginId = form.loginId.trim()
+    form.loginId = normalizeEmail(form.loginId)
     submitting.value = true
     formError.value = ''
     fieldErrors.value = {}
@@ -118,10 +83,7 @@ export function useSignup() {
       const result = toApiError(error)
       formError.value = result.message
       fieldErrors.value = fieldErrorMap(result.fieldErrors)
-      if (result.code === 'LOGIN_ID_DUPLICATE') {
-        checkedId.value = ''
-        availability.value = result.message
-      }
+      if (result.code === 'EMAIL_NOT_VERIFIED') verification.expire()
       // 닉네임 중복(409)은 닉네임 칸 아래에만 보인다(서버 fieldErrors). 같은 문구를 폼 아래에 한 번 더 띄우지 않는다.
       if (result.code === 'NICKNAME_DUPLICATE') formError.value = ''
       void focusFirstInvalid()
@@ -154,10 +116,7 @@ export function useSignup() {
     submitting,
     formError,
     fieldErrors,
-    availability,
-    isAvailable,
-    checking,
-    checkId,
+    verification,
     onBlur: validation.onBlur,
     submit,
     saveProfile,

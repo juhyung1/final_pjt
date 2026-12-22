@@ -28,8 +28,8 @@ async function restartIntro() {
   <div class="welcome-root bg-[var(--w-bg)] text-[var(--w-fg)]">
     <WelcomeHeader @logo="restartIntro" />
     <main id="main">
-      <!-- 고정 헤더 높이(h-14 / md:h-18)만큼 위를 비운다 -->
-      <div :key="introKey" class="container pt-14 md:pt-18">
+      <!-- 고정 헤더 높이(--header-height)만큼 위를 비운다 -->
+      <div :key="introKey" class="container pt-(--header-height)">
         <HookLines />
       </div>
       <WelcomeChapters />
@@ -38,7 +38,7 @@ async function restartIntro() {
     </main>
     <AppFooter />
     <!-- 마지막 구간에 닿을 때까지 아래에 더 있음을 알리고, 누르면 다음 구간으로 내려간다. 하단 탭이 없는 화면이라 모바일에서도 바닥에 붙인다 -->
-    <AppScrollHint class="max-md:bottom-4!" :stops="STOPS" @go="scrollToElement" />
+    <AppScrollHint :stops="STOPS" @go="scrollToElement" />
   </div>
 </template>
 
@@ -53,14 +53,8 @@ async function restartIntro() {
 </style>
 
 <style>
-/* 상단바: 1440 보다 넓은 화면에서도 좌우 여백 비율(8.33%)을 지킨다. 공통 .container 는 1200px 에서 멈춘다 */
-@media (min-width: 1440px) {
-  .welcome-root .container {
-    max-width: none;
-    padding-inline: 8.3334vw;
-  }
-}
-/* 본문: 로고보다 40px 안쪽에서 시작하고, 화면이 아무리 넓어도 1200px 을 넘지 않게 가운데에 둔다 */
+/* 상단바·푸터는 공통 .container 를 그대로 써서 로고가 다른 화면과 같은 자리에 온다.
+   본문: 로고보다 안쪽에서 시작하고, 화면이 아무리 넓어도 1200px 을 넘지 않게 가운데에 둔다 */
 @media (min-width: 1024px) {
   .welcome-root main .container {
     max-width: none;

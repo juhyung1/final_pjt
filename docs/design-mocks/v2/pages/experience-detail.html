@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>경험 상세 · fitroute 목업 v2</title><link rel="icon" href="../assets/brand/fitroute-symbol.svg"><link rel="stylesheet" href="../mock.css"></head>
+<body data-page="experience-detail" data-menu="exp" data-title="경험 상세" data-shell="app">
+
+<a class="sm mute" href="experiences.html">← 경험 목록</a>
+<div class="ph"><div><span class="lb">2026.12.18 · 백엔드 · 프로젝트</span><h1>결제 서버 동시성<br>이슈 해결</h1></div><div class="act"><a class="btn" href="experience-form.html">수정</a><button class="btn danger" data-open="#del">삭제</button></div></div>
+<div class="stw"><div data-st="default"><div class="grid"><div class="pn c8"><div class="timeline"><div class="tl"><b>상황</b><p class="mute">쿠폰 중복 사용이 간헐적으로 발생했어요.</p></div><div class="tl"><b>행동</b><p class="mute">Redis 분산락과 낙관적 락을 비교하고 적용했어요.</p></div><div class="tl"><b>결과</b><p class="mute">중복 사용 0건, 평균 응답 120ms.</p></div></div></div>
+<div class="pn c4"><div class="sh"><h3>연결된 역량</h3></div><div class="chart" data-chart="radar" id="rd1" data-sets='{"a":[82,70,55,64,40]}' data-labels='["동시성","DB","설계","테스트","협업"]'></div></div>
+<div class="pn c6"><div class="sh"><h3>근거 연결 직무</h3></div><div class="list"><div class="li"><div class="grow t">백엔드 개발자</div><span class="num">87</span></div><div class="li"><div class="grow t">서버 엔지니어</div><span class="num">76</span></div></div></div>
+<div class="pn c6"><div class="sh"><h3>GitHub 링크</h3><a class="sm acc" href="github.html">연결 관리</a></div><div class="list"><div class="li"><div class="grow sm">github.com/hong/payment-lock</div><button class="btn sm ghost" data-toast="링크를 복사했어요">복사</button></div></div></div></div></div><div data-st="loading" hidden><div class="skl" style="height:360px"></div></div><div data-st="empty" hidden><div class="empty"><div class="dots"></div><b style="color:var(--ink)">기록을 찾을 수 없어요</b><p class="sm" style="margin:6px 0 16px">삭제되었거나 주소가 바뀌었을 수 있어요.</p><a class="btn sm" href="experiences.html">목록으로</a></div></div><div data-st="error" hidden><div class="errbox"><span><b>기록을 불러오지 못했어요</b><br><span class="sm">잠시 후 다시 시도해 주세요.</span></span><button class="btn danger sm" data-toast="다시 불러왔어요">다시 시도</button></div></div></div>
+<div class="scrim" id="del"><div class="modal"><h2>이 기록을 지울까요?</h2><p class="mute" style="margin:8px 0 20px">연결된 분석 근거도 함께 사라져요.</p><div style="display:flex;gap:10px"><button class="btn block" data-close>취소</button><button class="btn danger block" data-close data-toast="기록을 삭제했어요">삭제</button></div></div></div>
+<script src="../mock.js"></script>
+</body></html>

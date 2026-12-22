@@ -13,12 +13,25 @@ test('scrollPlan: 뒤로 가기는 저장된 위치로 돌아간다', () => {
   assert.equal(scrollPlan('/postings', '/postings/1', '', true), 'restore')
 })
 
+test('scrollPlan: #token=… 은 화면 속 위치가 아니라 요소를 찾지 않는다(비밀번호 재설정 링크)', () => {
+  assert.equal(scrollPlan('/reset-password', '/', '#token=abc_-123', false), 'top')
+})
+
 test('scrollPlan: 해시가 있으면 그 요소로 간다', () => {
   assert.equal(scrollPlan('/welcome', '/', '#how', false), 'hash')
 })
 
 test('scrollPlan: 같은 화면에서 쿼리만 바뀌면 스크롤을 유지한다', () => {
   assert.equal(scrollPlan('/postings', '/postings', '', false), 'keep')
+})
+
+test('scrollPlan: 실험실의 두 탭을 오갈 때는 스크롤을 유지하고, 뒤로 가기는 복원한다', () => {
+  assert.equal(scrollPlan('/experiments/challenges', '/experiments', '', false), 'keep')
+  assert.equal(scrollPlan('/experiments', '/experiments/challenges', '', false), 'keep')
+  assert.equal(scrollPlan('/experiments', '/experiments/challenges', '', true), 'restore')
+  // 실험실 밖·상세로 오가는 이동은 그대로 맨 위다
+  assert.equal(scrollPlan('/experiments/challenges/1', '/experiments/challenges', '', false), 'top')
+  assert.equal(scrollPlan('/experiments', '/experiments/1', '', false), 'top')
 })
 
 test('scrollPlan: 새 화면은 맨 위로 간다', () => {

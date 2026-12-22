@@ -2,7 +2,7 @@
 // adapter.js 가 불러 쓴다. 등록 공고 40건의 회사·제목·직무·경력·원문 주소는 시드(data/seed/postings_v1/postings_meta.csv)와 같다.
 // 요구 역량·인용 문장·일부 마감일·실시간 공고는 화면 확인용 가짜 값이다(요구 역량은 시드에 없다).
 // 데이터는 메모리에만 있어서 새로고침하면 처음 상태로 돌아간다.
-import { daysLeft, todayText, validateScrap } from '../postings'
+import { daysLeft, todayText } from '../postings'
 import { hasAllSkills, parseSkillFilter } from './postingFilter'
 
 const ROLE_NAMES = {
@@ -509,8 +509,8 @@ function view(posting, { withBody = false, withMatch = false, today, scrappedIds
     ...(withMatch ? { matchRate: matchRateOf(posting) } : {}),
     // 백엔드처럼 지금 보는 회원이 관심 공고로 저장했는지. 비회원은 늘 false.
     scrapped: scrappedIds ? scrappedIds.has(posting.id) : false,
-    // 상세만: 저장한 관심 공고의 id(DELETE /scraps/{id} 로 취소). scrappedIds 는 공고 id → 관심 공고 id 맵이다.
-    ...(withBody ? { scrapId: scrappedIds?.get(posting.id) ?? null } : {}),
+    // 저장한 관심 공고의 id(DELETE /scraps/{id} 로 취소). scrappedIds 는 공고 id → 관심 공고 id 맵이다.
+    scrapId: scrappedIds?.get(posting.id) ?? null,
   }
 }
 
@@ -579,6 +579,15 @@ function nowText() {
 const scraps = []
 let nextScrapId = 1
 
+// 실시간 공공기관 공고 mock(liveScraps.js)이 함께 쓴다.
+export { livePostings, nowText }
+/** 내 등록 공고 관심 목록, 최근 저장이 먼저(합친 관심 목록이 쓴다). */
+export const savedScrapViews = (owner) =>
+  scraps
+    .filter((s) => s.owner === owner)
+    .reverse()
+    .map(scrapView)
+
 /**
  * 맞는 요청이 없으면 null. 맞으면 { status, data }.
  * 목록·상세·실시간·기술 검색(/skills)은 공개다. 추천순(sort=recommended)·내 공백 역량(gapOnly)·스크랩은 회원 전용이다.
@@ -610,25 +619,13 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
         },
       }
     }
-    if (scrapMatch[1] && ['patch', 'delete'].includes(method)) {
+    if (scrapMatch[1] && method === 'delete') {
       const index = scraps.findIndex((s) => s.id === Number(scrapMatch[1]) && s.owner === owner)
       if (index < 0) return error(404, 'SCRAP_NOT_FOUND', '관심 공고를 찾을 수 없어요.')
-      if (method === 'delete') {
-        scraps.splice(index, 1)
-        return { status: 204, data: null }
-      }
-      const errors = validateScrap(body)
-      if (errors.length)
-        return error(400, 'VALIDATION_ERROR', '입력한 내용을 확인해 주세요.', errors)
-      scraps[index].reason = body.reason.trim()
-      scraps[index].note = body.note?.trim() || null
-      return { status: 200, data: scrapView(scraps[index]) }
+      scraps.splice(index, 1)
+      return { status: 204, data: null }
     }
     if (method !== 'post' || scrapMatch[1]) return null
-    const errors = validateScrap({ reason: body.reason, note: body.note })
-    if (errors.length) {
-      return error(400, 'VALIDATION_ERROR', '입력한 내용을 확인해 주세요.', errors)
-    }
     const posting = postings.find((p) => p.id === Number(body.postingId))
     if (!posting) return error(404, 'POSTING_NOT_FOUND', '공고를 찾을 수 없어요.')
     if (scraps.some((s) => s.owner === owner && s.postingId === posting.id)) {
@@ -641,8 +638,8 @@ export function handlePostingRequest({ method, url, params = {}, body, loggedIn,
       title: posting.title,
       company: posting.company,
       expiresAt: posting.expiresAt,
-      reason: body.reason.trim(),
-      note: body.note?.trim() || null,
+      reason: '',
+      note: null,
       savedAt: nowText(),
     }
     scraps.push(scrap)

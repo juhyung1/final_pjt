@@ -12,6 +12,7 @@ import {
   removeSkill,
   toPostingParams,
 } from '@/features/posting/postingView'
+import { useScrapSync } from '@/features/posting/scrapSignal'
 import type { PostingFilters, SkillOption } from '@/features/posting/types/view'
 import { useAuthStore } from '@/stores/auth'
 import type { ApiError } from '@/types/api'
@@ -161,6 +162,7 @@ export function usePostingList() {
 
   // --- 목록 ---
   const items = ref<Posting[]>([])
+  useScrapSync('posted', items)
   const totalElements = ref(0)
   const loading = ref(false)
   const loaded = ref(false)

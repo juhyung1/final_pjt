@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.AssistantHistoryRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CompetencyRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ExtractPostingRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperCompetencyRow;
@@ -35,6 +36,16 @@ public interface AiJobMapper {
 	/** 내 분석(snapshotId)의 BRIEFING 작업 중 가장 최근(id 가 큰) 것의 id. 없으면 비어 있다. */
 	Optional<Long> findLatestBriefingJobId(@Param("ownerId") long ownerId, @Param("snapshotId") long snapshotId);
 
+	/** 내 완료한 챗봇 작업(검증된 결과만)을 id 가 큰 순서로 결과와 함께 읽는다. beforeId·afterId 는 null 이면 거르지 않는다. */
+	List<AssistantHistoryRow> findAssistantHistory(@Param("ownerId") long ownerId, @Param("beforeId") Long beforeId,
+			@Param("afterId") Long afterId, @Param("limit") int limit);
+
+	/** findAssistantHistory 와 같은 조건의 작업 중 id 가 maxId 이하인 것이 있는지. */
+	boolean existsAssistantHistoryUpTo(@Param("ownerId") long ownerId, @Param("maxId") long maxId);
+
+	/** 상태와 상관없이 내 챗봇 작업 중 가장 큰 id. 없으면 비어 있다. */
+	Optional<Long> findLatestAssistantJobId(long ownerId);
+
 	Optional<JobRow> findJobByKey(String idempotencyKey);
 
 	Optional<JobRow> findJobByKeyForUpdate(String idempotencyKey);
@@ -48,9 +59,16 @@ public interface AiJobMapper {
 	/** 같은 사용자의 작업 생성을 한 줄로 세운다 (하루 한도 확인과 INSERT 사이에 다른 요청이 끼지 않게). */
 	Long lockUser(long userId);
 
+	/** 운영자(ADMIN)인지. 운영자는 하루 한도를 받지 않는다. 로그인 정보가 아니라 지금 DB 의 역할을 본다. */
+	boolean isAdmin(long userId);
+
 	/** 하루 한도에 세는 작업 수. exemptCodes 로 끝난 FAILED 작업은 뺀다(AiJobMapper.xml 의 countJobsSince 주석). */
 	long countJobsSince(@Param("ownerId") long ownerId, @Param("since") LocalDateTime since,
 			@Param("exemptCodes") List<String> exemptCodes);
+
+	/** 만든 지 withinSeconds 가 지나지 않은, 이 사용자의 RUNNING 작업 수. 같은 기능을 겹쳐 부르지 않게 한다. */
+	long countRunningJobs(@Param("ownerId") long ownerId, @Param("feature") String feature,
+			@Param("withinSeconds") int withinSeconds);
 
 	/** 상태가 from 일 때만 to 로 바꾼다. 바꾼 행 수(0 이면 다른 스레드가 먼저 바꿨다). */
 	int changeStatus(@Param("id") long id, @Param("from") String from, @Param("to") String to);

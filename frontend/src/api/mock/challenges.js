@@ -2,6 +2,7 @@
 // 응답 모양과 오류 코드는 백엔드 ChallengeDtos·ChallengeService 를 따른다.
 // 인증할 활동은 경험 mock(체크인)과 실험 mock(완료한 실험)의 실제 데이터를 읽어서 확인한다.
 // 챌린지 날짜는 mock 활동 날짜(2026-11 말)에 맞춘 고정값이라 시간이 지나면 기간 상태가 달라진다. 상태(period)는 오늘 날짜로 계산한다.
+// 기간 필터를 볼 수 있게 진행 중(1)·마감(2·3·5~13)·예정(4)을 둔다. 1은 2027-01-31, 4는 2027-02-01 이 지나면 날짜를 다시 뒤로 민다.
 // 운영자 등록·삭제(POST·DELETE /challenges)는 이미지 없이 제목·기간·목표만 받아 목록에 더한다(multipart 본문은 FormData 로 읽는다).
 import { peekExperienceData } from './experiences'
 import { listMockExperiments } from './experiments'
@@ -23,7 +24,7 @@ const challenges = [
     jobRoleName: '백엔드 개발자',
     imageUrl: fakeImage('테스트 이미지', '#3151c4'),
     startDate: '2026-11-25',
-    endDate: '2026-12-20',
+    endDate: '2027-01-31',
     targetCount: 3,
   },
   {
@@ -50,15 +51,27 @@ const challenges = [
   },
   {
     id: 4,
-    title: '12월 말 QA 케이스 쓰기 (테스트용, 시작 전)',
+    title: '2월 QA 케이스 쓰기 (테스트용, 예정)',
     description: '테스트용 가짜 챌린지예요. 시작 전에는 참여만 하고 인증은 못 해요.',
     jobRoleId: 4,
     jobRoleName: 'QA 엔지니어',
     imageUrl: fakeImage('테스트 이미지', '#8a5a00'),
-    startDate: '2026-12-21',
-    endDate: '2027-01-10',
+    startDate: '2027-02-01',
+    endDate: '2027-02-28',
     targetCount: 2,
   },
+  // 쪽 나누기(12개씩)를 볼 수 있게 마감된 챌린지 9개를 더해 모두 13개로 둔다.
+  ...Array.from({ length: 9 }, (_, i) => ({
+    id: 5 + i,
+    title: `마감된 챌린지 ${i + 1} (테스트용)`,
+    description: '테스트용 가짜 챌린지예요. 목록의 쪽 나누기를 확인해요.',
+    jobRoleId: 1,
+    jobRoleName: '백엔드 개발자',
+    imageUrl: null,
+    startDate: '2026-10-01',
+    endDate: `2026-10-${20 - i}`,
+    targetCount: 3,
+  })),
 ]
 
 // 내 참여(한 명분). 취소해도 행과 인증을 남겨 두고, 다시 참여하면 되살린다(백엔드와 같다).
@@ -208,11 +221,38 @@ function sorted() {
 
 const ACTIVITY_TYPES = ['CHECKIN', 'EXPERIMENT']
 
+// AI 가 그린 배너 대신 쓰는 간단한 그림. 브라우저 canvas 로 블록 몇 개를 그려 JPEG Blob 으로 만든다.
+function mockImageDraft() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 480
+  canvas.height = 320
+  const context = canvas.getContext('2d')
+  const blocks = [
+    ['#e8f1ff', 0, 0, 480, 320],
+    ['#3f6fd9', 110, 130, 80, 90],
+    ['#7fa3ee', 200, 100, 80, 120],
+    ['#f5c542', 290, 150, 80, 70],
+  ]
+  for (const [color, x, y, width, height] of blocks) {
+    context.fillStyle = color
+    context.fillRect(x, y, width, height)
+  }
+  const base64 = canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
+  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+  return new Blob([bytes], { type: 'image/jpeg' })
+}
+
 /**
- * 맞는 요청이 없으면 null. 맞으면 { status, data }.
+ * 맞는 요청이 없으면 null. 맞으면 { status, data }. delayMs 가 있으면 adapter 가 그만큼 늦게 답한다.
  * @param {{ method: string, url: string, params?: object, body: object, loggedIn: boolean }} req
  */
 export function handleChallengeRequest({ method, url, params = {}, body, loggedIn }) {
+  if (method === 'post' && url === '/challenges/image-drafts') {
+    if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+    // 실제로는 10초 넘게 걸린다. 진행 표시가 보이도록 잠시 늦게 답한다.
+    return { status: 200, data: mockImageDraft(), delayMs: 700 }
+  }
+
   const match = url.match(/^\/challenges(?:\/(\d+)(?:\/(participation|certifications))?)?$/)
   if (!match) return null
   if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')

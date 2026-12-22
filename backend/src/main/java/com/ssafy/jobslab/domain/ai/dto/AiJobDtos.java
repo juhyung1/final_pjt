@@ -14,17 +14,19 @@ public final class AiJobDtos {
 	/**
 	 * feature 는 BRIEFING(snapshotId)·EXPERIMENT(snapshotId?·jobRoleId)·RETRO(experimentId)·POSTING_HELPER(postingId)·
 	 * COVER_DRAFT(postingId·questions·experienceIds?)·COVER_REVIEW(postingId·questions, 문항마다 text, experienceIds?)·
-	 * SKILL_TAG(experienceId, 또는 저장 전 글이면 experienceText·experienceType)·JOB_COMPARE(jobRoleIds: 서로 다른 직무 id 두 개)·ASSISTANT(question)를 받는다.
+	 * SKILL_TAG(experienceId, 또는 저장 전 글이면 experienceText·experienceType)·JOB_COMPARE(jobRoleIds: 서로 다른 직무 id 두 개)·ASSISTANT(question·contextAfterId?)를 받는다.
+	 * contextAfterId 는 지금 대화의 시작점이다. 이 번호보다 뒤의 본인 챗봇 질문에서만 조건을 이어받고, 없으면 이어받지 않는다.
 	 * experienceIds 는 자소서에서 쓸 경험 id(선택)이고 다른 feature 는 무시한다.
 	 */
 	public record CreateRequest(@NotBlank String feature, Long snapshotId, Long jobRoleId, Long experimentId,
 			Long postingId, java.util.List<CoverQuestion> questions, Long experienceId,
 			java.util.List<Long> experienceIds, java.util.List<Long> jobRoleIds, String experienceType, String experienceText,
-			@jakarta.validation.constraints.Size(max = 500) String question) {
+			@jakarta.validation.constraints.Size(max = 500) String question,
+			@jakarta.validation.constraints.PositiveOrZero Long contextAfterId) {
 		public CreateRequest(String feature, Long snapshotId, Long jobRoleId, Long experimentId, Long postingId,
 				java.util.List<CoverQuestion> questions, Long experienceId, java.util.List<Long> experienceIds,
 				java.util.List<Long> jobRoleIds) {
-			this(feature, snapshotId, jobRoleId, experimentId, postingId, questions, experienceId, experienceIds, jobRoleIds, null, null, null);
+			this(feature, snapshotId, jobRoleId, experimentId, postingId, questions, experienceId, experienceIds, jobRoleIds, null, null, null, null);
 		}
 	}
 
@@ -44,8 +46,24 @@ public final class AiJobDtos {
 	public record Error(String code, String message) {
 	}
 
-	/** 오늘 AI 한도. remaining 은 음수가 되지 않고, resetsAt 은 다음 한국 시간 자정(ISO-8601, +09:00)이다. */
-	public record QuotaResponse(int limit, long used, long remaining, java.time.OffsetDateTime resetsAt) {
+	/** 최근 대화 목록(GET /api/assistant/history). latestJobId 는 상태와 상관없이 내 마지막 챗봇 작업이고 없으면 null 이다. */
+	public record AssistantHistoryResponse(java.util.List<AssistantHistoryItem> items, boolean hasMore, Long latestJobId) {
+	}
+
+	/** result 는 AI 작업 조회의 result 와 같은 모양이다. */
+	public record AssistantHistoryItem(long jobId, JsonNode result) {
+	}
+
+	/** 완료한 챗봇 작업 한 줄(ai_job + ai_result). */
+	public record AssistantHistoryRow(long id, String body) {
+	}
+
+	/**
+	 * 오늘 AI 한도. remaining 은 음수가 되지 않고, resetsAt 은 다음 한국 시간 자정(ISO-8601, +09:00)이다.
+	 * unlimited 가 true(운영자)면 한도를 받지 않으므로 remaining 이 0이어도 요청할 수 있다.
+	 */
+	public record QuotaResponse(int limit, long used, long remaining, java.time.OffsetDateTime resetsAt,
+			boolean unlimited) {
 	}
 
 	/** ai_job 한 행. SELECT 칸 순서를 맞춘다. */

@@ -20,6 +20,27 @@
     ORDER BY id DESC LIMIT 1
   </select>
 
+  <!-- ==== 챗봇 최근 대화 ==== 본인의 성공하고 검증된 ASSISTANT 작업만 -->
+  <sql id="assistantHistoryFrom">
+    FROM ai_job j JOIN ai_result r ON r.ai_job_id = j.id
+    WHERE j.owner_id = #{ownerId} AND j.feature = 'ASSISTANT' AND j.status = 'SUCCEEDED' AND r.validated = TRUE
+  </sql>
+
+  <select id="findAssistantHistory" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$AssistantHistoryRow">
+    SELECT j.id, r.body <include refid="assistantHistoryFrom"/>
+    <if test="beforeId != null">AND j.id &lt; #{beforeId}</if>
+    <if test="afterId != null">AND j.id &gt; #{afterId}</if>
+    ORDER BY j.id DESC LIMIT #{limit}
+  </select>
+
+  <select id="existsAssistantHistoryUpTo" resultType="boolean">
+    SELECT COUNT(*) &gt; 0 <include refid="assistantHistoryFrom"/> AND j.id &lt;= #{maxId}
+  </select>
+
+  <select id="findLatestAssistantJobId" resultType="long">
+    SELECT MAX(id) FROM ai_job WHERE owner_id = #{ownerId} AND feature = 'ASSISTANT'
+  </select>
+
   <select id="findJobByKey" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$JobRow">
     SELECT <include refid="jobColumns"/> FROM ai_job WHERE idempotency_key = #{idempotencyKey}
   </select>
@@ -44,6 +65,10 @@
 
   <select id="lockUser" resultType="long">
     SELECT id FROM users WHERE id = #{userId} AND status = 'ACTIVE' FOR UPDATE
+  </select>
+
+  <select id="isAdmin" resultType="boolean">
+    SELECT COUNT(*) &gt; 0 FROM users WHERE id = #{userId} AND role = 'ADMIN'
   </select>
 
   <!--
@@ -76,6 +101,12 @@
       AND COALESCE(c.validation_error, '') NOT IN
       <foreach collection="exemptCodes" item="code" open="(" separator="," close=")">#{code}</foreach>)
   </sql>
+
+  <select id="countRunningJobs" resultType="long">
+    SELECT COUNT(*) FROM ai_job
+    WHERE owner_id = #{ownerId} AND feature = #{feature} AND status = 'RUNNING'
+      AND TIMESTAMPDIFF(SECOND, created_at, CURRENT_TIMESTAMP) &lt; #{withinSeconds}
+  </select>
 
   <update id="changeStatus">
     UPDATE ai_job SET status = #{to}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id} AND status = #{from}

@@ -15,21 +15,21 @@ const MENUS = [
 </script>
 
 <template>
-  <div class="pointer-events-none fixed inset-x-0 top-0 z-[60] h-14 md:h-18">
+  <div class="pointer-events-none fixed inset-x-0 top-0 z-[60] h-(--header-height)">
     <div class="container flex h-full items-center">
       <RouterLink
         to="/welcome"
         class="pointer-events-auto flex items-center"
         aria-label="핏루트 첫 화면 (처음부터 다시 보기)"
         @click.prevent="emit('logo')"
-        ><img :src="logo" alt="Fitroute" class="h-6.5 w-auto"
+        ><img :src="logo" alt="Fitroute" class="h-5 w-auto md:h-6"
       /></RouterLink>
     </div>
   </div>
   <header
     class="fixed inset-x-0 top-0 z-50 border-b border-line/60 bg-bg/90 text-text backdrop-blur"
   >
-    <div class="container flex h-14 items-center justify-between md:h-18">
+    <div class="container flex h-(--header-height) items-center justify-between">
       <span class="w-[126px]" aria-hidden="true"></span>
       <nav class="flex gap-8 max-md:hidden" aria-label="구역 이동">
         <a

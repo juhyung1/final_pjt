@@ -14,6 +14,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.ssafy.jobslab.domain.challenge.dto.ChallengeDtos.ActivityRow;
@@ -29,7 +31,7 @@ import com.ssafy.jobslab.domain.challenge.mapper.ChallengeMapper;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
- * F1312 챌린지 등록·삭제·조회, F1313 참여·인증 (API 명세 2.11).
+ * F1312 챌린지 등록·이미지 교체·삭제·조회, F1313 참여·인증 (API 명세 2.11).
  * <ul>
  * <li>기간 상태는 오늘(Asia/Seoul) 기준 UPCOMING·ONGOING·ENDED. 참여는 끝나기 전까지, 인증·인증 취소는 진행 중에만.</li>
  * <li>참여 취소는 행을 지우지 않고 CANCELED 로 둔다. 다시 참여하면 이전 인증이 되살아난다.</li>
@@ -91,7 +93,7 @@ public class ChallengeService {
 	public ChallengeDetail create(long adminId, CreateForm form, MultipartFile image) {
 		validate(form);
 		if (!mapper.existsJobRole(form.jobRoleId())) {
-			throw badRequest("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요.");
+			throw unknownJobRole();
 		}
 		String imagePath = imageStore.save(image);
 		try {
@@ -104,6 +106,22 @@ public class ChallengeService {
 			imageStore.deleteQuietly(imagePath);
 			throw e;
 		}
+	}
+
+	/**
+	 * 이미지만 바꾼다. 지우고 다시 만들면 참여·인증이 사라져서 따로 둔다.
+	 * 챌린지 행을 잠근 뒤 읽으므로, 겹쳐 들어온 교체도 앞 요청이 넣은 파일을 옛 파일로 보고 정리한다.
+	 */
+	@Transactional
+	public ChallengeDetail replaceImage(long id, long adminId, MultipartFile image) {
+		ChallengeRow before = lock(id);
+		String imagePath = imageStore.save(image);
+		if (imagePath == null) {
+			throw badRequest("IMAGE_REQUIRED", "올릴 이미지를 골라 주세요.");
+		}
+		cleanUpImageAfterTransaction(before.imagePath(), imagePath);
+		mapper.updateChallengeImage(id, imagePath);
+		return detail(findChallenge(id), adminId);
 	}
 
 	/** 소프트 삭제. 이미지와 참여·인증 기록은 남긴다. */
@@ -182,6 +200,24 @@ public class ChallengeService {
 
 	// --- 내부 ---
 
+	/**
+	 * 트랜잭션이 끝난 뒤에 쓰지 않는 파일을 지운다. 커밋되면 옛 파일, 되돌려지면 새 파일이다.
+	 * 커밋 전에 옛 파일을 지우면 커밋이 실패했을 때 DB 가 없는 파일을 가리킨다.
+	 * 커밋 여부를 알 수 없으면(STATUS_UNKNOWN) 둘 다 남긴다.
+	 */
+	private void cleanUpImageAfterTransaction(String oldPath, String newPath) {
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCompletion(int status) {
+				if (status == STATUS_COMMITTED) {
+					imageStore.deleteQuietly(oldPath);
+				} else if (status == STATUS_ROLLED_BACK) {
+					imageStore.deleteQuietly(newPath);
+				}
+			}
+		});
+	}
+
 	private ChallengeDetail detail(ChallengeRow c, long userId) {
 		Participation participation = joined(c.id(), userId)
 				.map(p -> new Participation(p.joinedAt(), progress(p, c.targetCount()),
@@ -251,16 +287,25 @@ public class ChallengeService {
 		return type;
 	}
 
-	private static void validate(CreateForm f) {
-		if (f.title() == null || f.title().isBlank() || f.title().strip().length() > MAX_TITLE) {
+	/** 제목·설명·직무 칸 검사. 등록과 이미지 시안이 같은 코드·문구를 쓴다. */
+	static void validateContent(String title, String description, Long jobRoleId) {
+		if (title == null || title.isBlank() || title.strip().length() > MAX_TITLE) {
 			throw badRequest("INVALID_TITLE", "제목은 1~255자로 입력해 주세요.");
 		}
-		if (f.description() != null && f.description().length() > MAX_DESCRIPTION) {
+		if (description != null && description.length() > MAX_DESCRIPTION) {
 			throw badRequest("INVALID_DESCRIPTION", "설명은 2,000자 이하로 입력해 주세요.");
 		}
-		if (f.jobRoleId() == null) {
+		if (jobRoleId == null) {
 			throw badRequest("JOB_ROLE_NOT_FOUND", "직무를 골라 주세요.");
 		}
+	}
+
+	static ApiException unknownJobRole() {
+		return badRequest("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요.");
+	}
+
+	private static void validate(CreateForm f) {
+		validateContent(f.title(), f.description(), f.jobRoleId());
 		if (f.startDate() == null || f.endDate() == null || f.endDate().isBefore(f.startDate())) {
 			throw badRequest("INVALID_PERIOD", "시작일과 종료일을 확인해 주세요 (종료일은 시작일과 같거나 뒤).");
 		}

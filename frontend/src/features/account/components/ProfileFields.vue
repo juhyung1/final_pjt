@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import type { ProfileForm } from '@/types/user'
@@ -41,12 +42,7 @@ const model = defineModel<ProfileForm>({ required: true })
     placeholder="예: 팀 프로젝트"
     maxlength="255"
   />
-  <BaseInput
-    v-model="model.projectEndDate"
-    label="프로젝트 종료일"
-    type="date"
-    placeholder="2026-12-31"
-  />
+  <BaseDateInput v-model="model.projectEndDate" label="프로젝트 종료일" />
   <div class="sm:col-span-2">
     <BaseInput
       v-model="model.currentRole"

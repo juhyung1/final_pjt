@@ -1,5 +1,6 @@
 package com.ssafy.jobslab.domain.auth;
 
+import com.ssafy.jobslab.domain.auth.email.PasswordService;
 import com.ssafy.jobslab.domain.auth.google.GoogleLoginService;
 
 import java.util.List;
@@ -9,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.http.ResponseEntity;
@@ -33,7 +35,9 @@ public class UserController {
     private final NotificationStream notificationStream;
     private final AccountService accounts;
     private final GoogleLoginService googleLogin;
-    public UserController(JdbcTemplate db, WithdrawalService withdrawals, AnalysisInputLock inputLock, CurrentUser currentUser, NotificationStream notificationStream, AccountService accounts, GoogleLoginService googleLogin) { this.db = db; this.withdrawals = withdrawals; this.inputLock = inputLock; this.currentUser = currentUser; this.notificationStream = notificationStream; this.accounts = accounts; this.googleLogin = googleLogin; }
+    private final PasswordService passwords;
+    private final SessionLogin sessionLogin;
+    public UserController(JdbcTemplate db, WithdrawalService withdrawals, AnalysisInputLock inputLock, CurrentUser currentUser, NotificationStream notificationStream, AccountService accounts, GoogleLoginService googleLogin, PasswordService passwords, SessionLogin sessionLogin) { this.db = db; this.withdrawals = withdrawals; this.inputLock = inputLock; this.currentUser = currentUser; this.notificationStream = notificationStream; this.accounts = accounts; this.googleLogin = googleLogin; this.passwords = passwords; this.sessionLogin = sessionLogin; }
     /** 탐색 목표 값 목록 (ERD user_profile.explore_goal). null·빈 문자열은 "고르지 않음"으로 보고 null로 저장한다. */
     static final Set<String> EXPLORE_GOALS = Set.of("BROAD", "COMPARE", "PREPARE");
     public record Profile(@Min(0) Integer weeklyMinutes, String exploreGoal,
@@ -43,6 +47,19 @@ public class UserController {
     public record Roles(List<Long> jobRoleIds) { }
     /** 비밀번호 회원은 password 필수, 구글 가입 회원은 비우고 먼저 구글 재인증(/api/auth/google/start?mode=reauth)을 한다. */
     public record Withdrawal(@Size(max=72) String password) { }
+    /** 새 비밀번호는 가입과 같은 규칙. 현재 비밀번호는 규칙 전에 만든 것도 받는다. */
+    public record PasswordChange(@NotBlank @Size(max=72) String currentPassword,
+            @NotBlank @Size(min=PasswordRule.MIN, max=PasswordRule.MAX, message=PasswordRule.MESSAGE)
+            @Pattern(regexp=PasswordRule.PATTERN, message=PasswordRule.MESSAGE) String newPassword) { }
+
+    /** 비밀번호 변경. 이 기기는 로그인을 유지하고 다른 로그인 세션은 끊는다. 구글 가입 회원은 403. */
+    @PutMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@AuthenticationPrincipal AuthController.UserResponse user, @Valid @RequestBody PasswordChange input, HttpServletRequest request) {
+        int version = passwords.change(user.id(), input.currentPassword(), input.newPassword());
+        sessionLogin.keep(request, version);
+        notificationStream.disconnect(user.id());
+    }
 
     @DeleteMapping("/me")
     public ResponseEntity<Void> withdraw(@AuthenticationPrincipal AuthController.UserResponse user, @Valid @RequestBody Withdrawal input, HttpServletRequest request) {

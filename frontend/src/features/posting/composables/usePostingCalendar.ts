@@ -10,8 +10,10 @@ const PAGE_SIZE = 50
 const MAX_PAGES = 4 // 서버에 기간 조건이 없어 마감 임박순으로 최대 200건까지만 받아 달에 나눈다((B) 백엔드 추가 필요)
 
 /** 마감일(YYYY-MM-DD)별로 공고를 묶는다. 상시 채용(마감일 없음)은 달력에 올리지 않는다. */
-export function groupByDeadline(items: Posting[]): Record<string, Posting[]> {
-  const groups: Record<string, Posting[]> = {}
+export function groupByDeadline<T extends { expiresAt: string | null }>(
+  items: T[],
+): Record<string, T[]> {
+  const groups: Record<string, T[]> = {}
   for (const p of items) {
     const date = p.expiresAt?.slice(0, 10)
     if (date) (groups[date] ??= []).push(p)

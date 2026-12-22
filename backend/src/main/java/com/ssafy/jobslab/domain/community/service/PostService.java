@@ -267,6 +267,7 @@ public class PostService {
 			throw postNotFound();
 		}
 		Long rootId = null;
+		Long replyToUserId = null;
 		if (parentId != null) {
 			CommentLock parent = mapper.lockComment(parentId).filter(c -> c.postId() == postId)
 					.orElseThrow(PostService::commentNotFound);
@@ -274,8 +275,10 @@ public class PostService {
 				throw new ApiException(HttpStatus.CONFLICT, "COMMENT_DELETED", "삭제된 댓글에는 답글을 달 수 없어요.");
 			}
 			rootId = parent.parentId() != null ? parent.parentId() : parentId;
+			// 답글끼리는 한 묶음에 나란히 보여 누구에게 한 말인지 알 수 없다. 상대를 남겨 화면이 "@닉네임"을 붙인다.
+			replyToUserId = parent.parentId() != null ? parent.authorId() : null;
 		}
-		CommentWrite write = new CommentWrite(postId, userId, body, rootId);
+		CommentWrite write = new CommentWrite(postId, userId, body, rootId, replyToUserId);
 		mapper.insertComment(write);
 		CommentRow row = mapper.findComment(write.getId()).orElseThrow();
 		events.publishEvent(new PostCommentedEvent(write.getId(), postId, userId, rootId, row.anonymousPostAuthor()));
@@ -420,12 +423,12 @@ public class PostService {
 	private static CommentResponse comment(Long viewerId, CommentRow c) {
 		if (c.deleted()) {
 			return new CommentResponse(c.id(), c.postId(), null, "", false, c.createdAt(), c.updatedAt(), false,
-					c.parentId(), true);
+					c.parentId(), true, null);
 		}
 		return new CommentResponse(c.id(), c.postId(),
 				Author.of(c.anonymousPostAuthor(), c.authorId(), c.authorNickname(), c.authorRole(), c.authorStatus()), c.body(),
 				viewerId != null && viewerId == c.authorId(), c.createdAt(), c.updatedAt(), c.anonymousPostAuthor(),
-				c.parentId(), false);
+				c.parentId(), false, c.replyTo());
 	}
 
 	private static void checkBoardType(String boardType) {

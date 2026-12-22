@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCollapse from '@/components/common/BaseCollapse.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
@@ -16,8 +16,10 @@ import PostingCalendar from '@/components/posting/PostingCalendar.vue'
 import PostingCard from '@/components/posting/PostingCard.vue'
 import PostingFilterPanel from '@/components/posting/PostingFilterPanel.vue'
 import PostingResultHeader from '@/components/posting/PostingResultHeader.vue'
+import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useIsDesktop } from '@/composables/useIsDesktop'
+import { useScrollHold } from '@/composables/useScrollHold'
 import ScrapPreviewCard from '@/features/posting/components/ScrapPreviewCard.vue'
 import { useInterestRoleHint } from '@/features/posting/composables/useInterestRoleHint'
 import { usePostingList } from '@/features/posting/composables/usePostingList'
@@ -31,6 +33,10 @@ import type { PostingSortValue } from '@/types/posting'
 const list = usePostingList()
 const { auth, isLive, isCalendar, filters, page, hasFilter, keywordInput, roles } = list
 const { items, totalElements, totalPages, loading, loaded, error } = list
+const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => [
+  isLive.value,
+  isCalendar.value,
+])
 
 const KIND_OPTIONS = [
   { value: 'posted', label: '등록 공고' },
@@ -62,11 +68,8 @@ const interestHint = useInterestRoleHint(
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <BasePageHeader
-      title="공고 검색"
-      description="등록 공고와 공공기관 실시간 공고를 찾아요."
-    />
+  <div ref="screen" class="flex flex-col gap-6" :style="holdStyle">
+    <BasePageHeader title="공고 검색" description="등록 공고와 공공기관 실시간 공고를 찾아요." />
     <BaseToggleGroup
       v-model="kind"
       label="공고 종류"
@@ -204,5 +207,6 @@ const interestHint = useInterestRoleHint(
         </div>
       </div>
     </template>
+    <ScrapSavedToast />
   </div>
 </template>

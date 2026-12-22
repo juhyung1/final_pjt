@@ -6,13 +6,14 @@
 import http from './http'
 import { cleanParams, REPEAT_ARRAY_PARAMS } from '../utils/cleanParams'
 import { normalizeScrap } from './scraps'
-import type { FieldError, PageResponse } from '@/types/api'
+import type { PageResponse } from '@/types/api'
 import type { Option } from '@/types/common'
 import type {
   CareerCondition,
   Gap,
   GapItem,
   LivePosting,
+  LivePostingDetail,
   LivePostingList,
   Posting,
   PostingListParams,
@@ -20,6 +21,7 @@ import type {
   RawGap,
   RawGapItem,
   RawLivePosting,
+  RawLivePostingDetail,
   RawLivePostingResponse,
   RawPosting,
   RawRequirement,
@@ -28,8 +30,6 @@ import type {
   Requirement,
   RequirementType,
   Scrap,
-  ScrapCreateRequest,
-  ScrapInput,
   Skill,
 } from '@/types/posting'
 
@@ -139,7 +139,7 @@ function normalizePosting(item: RawPosting): Posting {
     matchRate: typeof item.matchRate === 'number' ? item.matchRate : null,
     // 내가 관심 공고로 저장했는지. 서버가 true 를 줄 때만 true(비회원·옛 응답은 false).
     scrapped: item.scrapped === true,
-    // 저장한 관심 공고의 id(상세에만). 취소할 때 DELETE /scraps/{id} 에 쓴다.
+    // 저장한 관심 공고의 id. 취소할 때 DELETE /scraps/{id} 에 쓴다.
     scrapId: typeof item.scrapId === 'number' ? item.scrapId : null,
   }
 }
@@ -174,7 +174,36 @@ function normalizeLiveItem(item: RawLivePosting): LivePosting {
     startDate: item.startDate ?? null,
     endDate: item.endDate ?? null,
     sourceUrl: item.sourceUrl ?? '',
+    scrapped: item.scrapped === true,
+    scrapId: typeof item.scrapId === 'number' ? item.scrapId : null,
   }
+}
+
+function normalizeLiveDetail(item: RawLivePostingDetail): LivePostingDetail {
+  return {
+    ...normalizeLiveItem(item),
+    qualification: item.qualification ?? '',
+    preference: item.preference ?? '',
+    preferenceCondition: item.preferenceCondition ?? '',
+    process: item.process ?? '',
+    disqualification: item.disqualification ?? '',
+    education: item.education ?? '',
+    headcount: typeof item.headcount === 'number' ? item.headcount : null,
+    fields: item.fields ?? [],
+    substitute: item.substitute === true,
+    fromSavedCopy: item.fromSavedCopy === true,
+    fetchedAt: item.fetchedAt ?? null,
+    stale: item.stale === true,
+  }
+}
+
+/**
+ * GET /postings/live/{id} — 실시간 공공기관 공고 상세. 목록에서 빠진 공고는 저장한 회원에게만 저장 때의 사본(fromSavedCopy)을 준다.
+ * 없으면 404(LIVE_POSTING_NOT_FOUND), 받은 적이 없고 사본도 없으면 503(LIVE_POSTINGS_UNAVAILABLE).
+ */
+export async function getLivePosting(id: number | string): Promise<LivePostingDetail> {
+  const { data } = await http.get<RawLivePostingDetail>(`/postings/live/${id}`)
+  return normalizeLiveDetail(data)
 }
 
 /**
@@ -221,36 +250,9 @@ export async function searchSkills(keyword: string): Promise<Skill[]> {
   }))
 }
 
-// 스크랩 저장 이유 선택지(2026-12-02 결정, 화면 설계서 확인 필요 16번): 선택지 + 기타 직접 입력.
-// 서버에는 고른 문구(또는 기타에 쓴 글)를 reason 글자로 그대로 보낸다(백엔드는 50자 글자, 값 목록은 검사하지 않는다).
-// 첫 선택지는 지원 현황의 상태 "지원 예정"(PLANNED)과 헷갈려 2026-12-12 에 "나중에 지원할 후보"로 바꿨다.
-// 예전에 "지원 예정"으로 저장한 스크랩은 서버에 그 글자 그대로 있고, 수정 창에서는 "기타"에 적힌 글로 보인다(값은 그대로).
-export const SCRAP_REASON_OPTIONS: string[] = ['나중에 지원할 후보', '요구 역량 참고', '회사·직무 관심']
-
-// 스크랩 입력 길이 제한. 백엔드 요청 검사와 같다(reason 필수 50자, note 500자).
-export const SCRAP_REASON_MAX = 50
-export const SCRAP_NOTE_MAX = 500
-
-/** 스크랩 입력을 검사한다. 오류가 없으면 빈 배열. 반환 모양은 서버의 fieldErrors 와 같다: [{ field, reason }] */
-export function validateScrap(payload: ScrapInput): FieldError[] {
-  const errors: FieldError[] = []
-  const reason = (payload.reason ?? '').trim()
-  if (!reason) errors.push({ field: 'reason', reason: '저장 이유를 고르거나 기타에 적어 주세요.' })
-  else if (reason.length > SCRAP_REASON_MAX) {
-    errors.push({
-      field: 'reason',
-      reason: `저장 이유는 ${SCRAP_REASON_MAX}자까지 적을 수 있어요.`,
-    })
-  }
-  if ((payload.note ?? '').length > SCRAP_NOTE_MAX) {
-    errors.push({ field: 'note', reason: `메모는 ${SCRAP_NOTE_MAX}자까지 적을 수 있어요.` })
-  }
-  return errors
-}
-
-/** POST /scraps — 관심 공고 저장(201). 본문 { postingId, reason, note? }. 이미 저장했으면 409(SCRAP_ALREADY_EXISTS), 없는 공고는 404. 회원 전용. */
-export async function createScrap(payload: ScrapCreateRequest): Promise<Scrap> {
-  const { data } = await http.post<RawScrap>('/scraps', payload)
+/** POST /scraps — 관심 공고 저장(201). 이미 저장했으면 409(SCRAP_ALREADY_EXISTS), 없는 공고는 404. 회원 전용. */
+export async function createScrap(postingId: number): Promise<Scrap> {
+  const { data } = await http.post<RawScrap>('/scraps', { postingId })
   return normalizeScrap(data)
 }
 

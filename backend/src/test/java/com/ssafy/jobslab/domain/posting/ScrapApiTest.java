@@ -65,13 +65,15 @@ class ScrapApiTest {
         long saved = db.queryForObject("SELECT id FROM job_posting WHERE title='스크랩 표시 공고'", Long.class);
         long notSaved = db.queryForObject("SELECT id FROM job_posting WHERE title='스크랩 안 한 공고'", Long.class);
         // 저장 전 조회는 넣지 않는다: 이 테스트는 한 트랜잭션이라 MyBatis 세션 캐시가 저장 전 결과를 돌려준다(저장은 JdbcTemplate).
-        mvc.perform(post("/api/scraps").with(this::realCsrf).contentType(MediaType.APPLICATION_JSON).content("{\"postingId\":" + saved + ",\"reason\":\"관심\"}")).andExpect(status().isCreated());
+        mvc.perform(post("/api/scraps").with(this::realCsrf).contentType(MediaType.APPLICATION_JSON).content("{\"postingId\":" + saved + "}")).andExpect(status().isCreated()).andExpect(jsonPath("$.reason").value(""));
+        long scrapId = db.queryForObject("SELECT id FROM scrap WHERE posting_id=?", Long.class, saved);
 
         mvc.perform(get("/api/postings/{id}", saved)).andExpect(status().isOk()).andExpect(jsonPath("$.scrapped").value(true));
         mvc.perform(get("/api/postings/{id}", notSaved)).andExpect(jsonPath("$.scrapped").value(false));
         for (String sort : List.of("deadline", "recommended")) {
             mvc.perform(get("/api/postings").param("keyword", "스크랩").param("sort", sort)).andExpect(status().isOk())
                     .andExpect(jsonPath("$.content[?(@.id==" + saved + ")].scrapped").value(org.hamcrest.Matchers.contains(true)))
+                    .andExpect(jsonPath("$.content[?(@.id==" + saved + ")].scrapId").value(org.hamcrest.Matchers.contains((int) scrapId)))
                     .andExpect(jsonPath("$.content[?(@.id==" + notSaved + ")].scrapped").value(org.hamcrest.Matchers.contains(false)));
         }
         mvc.perform(get("/api/postings/{id}", saved).with(other)).andExpect(jsonPath("$.scrapped").value(false));

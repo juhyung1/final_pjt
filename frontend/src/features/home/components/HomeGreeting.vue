@@ -17,9 +17,10 @@ const title = computed(() =>
 </script>
 
 <template>
-  <header class="flex flex-wrap items-end justify-between gap-4">
-    <div class="flex min-w-0 flex-col gap-2">
-      <h1 class="font-heading text-greeting text-ink max-sm:text-display">{{ title }}</h1>
+  <!-- 제목 줄은 BasePageHeader 와 같은 모양이다(큰 제목 + 아래 잉크 선) -->
+  <header class="mb-2 flex flex-wrap items-end justify-between gap-4 border-b border-ink pb-6">
+    <div class="flex min-w-0 flex-col gap-2.5">
+      <h1 class="font-heading text-greeting text-ink">{{ title }}</h1>
       <p class="text-md text-ink-soft">
         기록하고, 실험하고, 맞는 공고까지. 오늘 할 일을 한곳에 모았어요.
       </p>

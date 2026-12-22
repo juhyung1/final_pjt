@@ -41,11 +41,11 @@ function openAlert() {
   else if (toast.value?.action) runAction()
 }
 
-// 새 알림(top-right)은 상단바 바로 아래 오른쪽에서 옆으로 들어온다. 나머지는 왼쪽 아래에서 올라온다.
+// 새 알림(top-right)은 상단바 바로 아래(챗봇과 겹치면 챗봇 머리말 아래) 오른쪽에서 옆으로 들어온다. 나머지는 왼쪽 아래에서 올라온다.
 const isTopRight = computed(() => toast.value?.placement === 'top-right')
 const containerClass = computed(() =>
   isTopRight.value
-    ? 'top-[calc(var(--header-height)+0.75rem)] right-4 left-4 justify-end md:left-auto md:right-8'
+    ? 'top-[max(calc(var(--header-height)+0.75rem),var(--assistant-alert-top,0px))] right-4 left-4 justify-end md:left-auto md:right-8'
     : 'right-20 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] left-4 justify-start md:right-auto md:bottom-8 md:left-8',
 )
 </script>

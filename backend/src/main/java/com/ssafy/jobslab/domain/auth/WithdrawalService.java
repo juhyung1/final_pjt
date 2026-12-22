@@ -67,6 +67,8 @@ public class WithdrawalService {
         db.update("DELETE FROM experience_competency WHERE experience_id IN (SELECT id FROM experience WHERE user_id=?)", id);
         db.update("DELETE FROM experience WHERE user_id=?", id);
         db.update("DELETE FROM scrap WHERE user_id=?", id);
+        db.update("DELETE FROM password_reset_token WHERE user_id=?", id);
+        db.update("DELETE FROM live_scrap WHERE user_id=?", id);
         // 지원 상태는 메모에 개인 내용이 있을 수 있어 지운다(JL19).
         db.update("DELETE FROM application WHERE user_id=?", id);
         // 내 일정도 제목·메모에 개인 내용이 있을 수 있어 지운다(JL20).

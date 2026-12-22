@@ -81,6 +81,7 @@ export interface ExploreGoalField {
 
 /** 가입 화면 입력값. 비밀번호 확인 칸은 화면에서만 비교하고 서버로 보내지 않는다(SignupPayload). */
 export interface SignupForm {
+  /** 가입할 이메일 주소. 로그인 아이디가 된다. */
   loginId: string
   password: string
   passwordConfirm: string
@@ -95,9 +96,16 @@ export interface SignupForm {
 /** POST /users 본문(서버 AuthController.Registration). */
 export type SignupPayload = Omit<SignupForm, 'passwordConfirm'>
 
-/** GET /users/check-login-id 응답. */
-export interface LoginIdCheck {
-  available: boolean
+/** POST /auth/email/code·/auth/password/forgot 응답. 다시 보내기까지 기다릴 초. */
+export interface MailSent {
+  cooldownSeconds: number
+}
+
+/** 비밀번호 변경 입력값. 확인 칸은 화면에서만 비교한다. */
+export interface PasswordChangeForm {
+  currentPassword: string
+  newPassword: string
+  passwordConfirm: string
 }
 
 /** PUT /users/me/interest-roles 본문(서버 Roles record). */

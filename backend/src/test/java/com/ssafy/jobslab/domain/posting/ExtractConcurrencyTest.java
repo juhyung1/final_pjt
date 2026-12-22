@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ssafy.jobslab.domain.ai.service.AiJobRunner;
 import com.ssafy.jobslab.domain.ai.service.AiJobService;
@@ -28,6 +29,7 @@ import com.ssafy.jobslab.global.error.ApiException;
 class ExtractConcurrencyTest {
 	@Autowired JdbcTemplate db;
 	@Autowired AiJobService jobs;
+	@Autowired TransactionTemplate tx;
 	@MockitoBean AiJobRunner runner;
 	long first, second, posting, other;
 
@@ -102,6 +104,31 @@ class ExtractConcurrencyTest {
 		start.await();
 		try { jobs.createExtract(user, postingId, key); return "accepted"; }
 		catch (ApiException e) { return e.getCode(); }
+	}
+
+	/** 앱의 다른 곳(저장·일정 갱신)은 users → 공고 순서로 잠근다. 추출이 공고를 쥔 채 운영자 행을 기다리면 서로 교착할 수 있다. */
+	@Test void 추출_요청은_운영자_행을_기다리는_동안_공고를_잠그고_있지_않는다() throws Exception {
+		var pool = Executors.newFixedThreadPool(2);
+		var held = new CountDownLatch(1);
+		var go = new CountDownLatch(1);
+		try {
+			var holder = pool.submit(() -> tx.executeWithoutResult(s -> {
+				db.queryForList("SELECT id FROM users WHERE id=? FOR UPDATE", Long.class, first);
+				held.countDown();
+				try { go.await(5, TimeUnit.SECONDS); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+			}));
+			assertThat(held.await(5, TimeUnit.SECONDS)).isTrue();
+			var extract = pool.submit(() -> jobs.createExtract(first, posting, "order"));
+			assertThatThrownBy(() -> extract.get(300, TimeUnit.MILLISECONDS)).isInstanceOf(java.util.concurrent.TimeoutException.class);
+			// 공고 행은 아직 비어 있어 바로 잠긴다
+			tx.executeWithoutResult(s -> db.queryForList("SELECT id FROM job_posting WHERE id=? FOR UPDATE NOWAIT", Long.class, posting));
+			go.countDown();
+			holder.get(5, TimeUnit.SECONDS);
+			extract.get(5, TimeUnit.SECONDS);
+		} finally {
+			go.countDown();
+			pool.shutdownNow();
+		}
 	}
 
 	@Test void 같은_키는_재생하고_더_오래된_실패는_재시도하지_않는다() {

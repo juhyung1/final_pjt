@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { EXPERIENCE_TYPES } from '@/api/experiences'
+import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
@@ -31,10 +32,9 @@ const today = seoulToday()
   <div class="flex flex-col gap-4.5">
     <div class="flex flex-col gap-2">
       <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-        <BaseInput
+        <BaseDateInput
           v-model="form.doneDate"
           label="시작일"
-          type="date"
           :min="EXPERIENCE_MIN_DATE"
           :max="today"
           required
@@ -42,10 +42,9 @@ const today = seoulToday()
           @input="$emit('clear', 'doneDate')"
           @blur="$emit('blur', 'doneDate')"
         />
-        <BaseInput
+        <BaseDateInput
           v-model="form.endDate"
           label="종료일 (선택)"
-          type="date"
           :min="form.doneDate || EXPERIENCE_MIN_DATE"
           :max="today"
           :disabled="form.ongoing"

@@ -5,6 +5,9 @@ export const ROUTE_READY_TIMEOUT = 600
 /** 이전 화면이 빠지길(before-enter) 기다리는 최대 시간(ms). 신호가 오는 이동(waitsForLeave)만 기다리므로 느린 환경(CI)에서도 이전 화면이 먼저 올라가지 않게 넉넉히 둔다. */
 export const ROUTE_LEAVE_TIMEOUT = 2000
 
+/** 실험실의 두 탭 주소. 화면 하나(LabView)를 같이 써서 사이를 오가는 것은 같은 화면 안의 이동이다. */
+const LAB_PATHS = ['/experiments', '/experiments/challenges']
+
 /** 문서가 top 까지 스크롤할 만큼 길어졌는지. (스켈레톤이 실제 내용으로 바뀌어 높이가 늘었는지 본다) */
 export function canScrollTo(scrollHeight: number, viewportHeight: number, top: number): boolean {
   return scrollHeight - viewportHeight >= top
@@ -13,8 +16,8 @@ export function canScrollTo(scrollHeight: number, viewportHeight: number, top: n
 /**
  * 이동 뒤 스크롤을 건드릴지 정한다.
  *  - 'restore'  뒤로·앞으로 가기로 저장된 위치가 있다
- *  - 'hash'     #해시 가 있다
- *  - 'keep'     같은 화면에서 쿼리만 바뀌었다(필터·페이지·탭): 읽던 자리를 유지한다
+ *  - 'hash'     #해시 가 있다(#token=… 처럼 '=' 이 든 값은 화면 속 위치가 아니라 넘긴 값이라 뺀다)
+ *  - 'keep'     같은 화면에서 쿼리만 바뀌었거나(필터·페이지·탭) 실험실 탭을 옮겼다: 읽던 자리를 유지한다
  *  - 'top'      그 밖의 새 화면: 맨 위로
  */
 export function scrollPlan(
@@ -24,8 +27,9 @@ export function scrollPlan(
   hasSaved: boolean,
 ): 'restore' | 'hash' | 'keep' | 'top' {
   if (hasSaved) return 'restore'
-  if (hash) return 'hash'
+  if (hash && !hash.includes('=')) return 'hash'
   if (toPath === fromPath) return 'keep'
+  if (LAB_PATHS.includes(toPath) && LAB_PATHS.includes(fromPath)) return 'keep'
   return 'top'
 }
 

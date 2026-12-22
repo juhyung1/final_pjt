@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
@@ -64,16 +65,10 @@ defineEmits<{
           <option value="">선택</option>
           <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
         </BaseSelect>
-        <BaseInput
-          v-model="form.publishedAt"
-          label="게시일"
-          type="date"
-          :error="errors.publishedAt"
-        />
-        <BaseInput
+        <BaseDateInput v-model="form.publishedAt" label="게시일" :error="errors.publishedAt" />
+        <BaseDateInput
           v-model="form.expiresAt"
           label="마감일"
-          type="date"
           :required="!form.alwaysOpen"
           :disabled="form.alwaysOpen"
           :error="errors.expiresAt"

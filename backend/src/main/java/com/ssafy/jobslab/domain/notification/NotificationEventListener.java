@@ -96,19 +96,19 @@ public class NotificationEventListener {
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(MentorAssignedEvent event) {
-		// 지정할 때마다 알림이 간다. 키에 발행 시각을 넣어, 해제 뒤 다시 지정해도 같은 키(회원당 하나)에 막히지 않는다.
+		// 지정할 때마다 알림이 간다. 키에 이벤트 고유값을 넣어, 해제 뒤 다시 지정해도 같은 키(회원당 하나)에 막히지 않는다.
 		// 키가 있는 이유는 같은 이벤트를 두 번 처리해도 알림이 하나만 남게 하기 위해서다.
 		guard(event, () ->
 				send(event, event.userId(), NotificationType.MENTOR_ASSIGNED, TargetType.USER, event.userId(), null,
-						"MENTOR_ASSIGNED:" + event.userId() + ":" + event.occurredAtMillis()));
+						"MENTOR_ASSIGNED:" + event.userId() + ":" + event.eventId()));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(MentorRevokedEvent event) {
-		// 해제된 본인에게만 간다. 지정과 같은 이유로 키에 발행 시각을 넣는다.
+		// 해제된 본인에게만 간다. 지정과 같은 이유로 키에 이벤트 고유값을 넣는다.
 		guard(event, () ->
 				send(event, event.userId(), NotificationType.MENTOR_REVOKED, TargetType.USER, event.userId(), null,
-						"MENTOR_REVOKED:" + event.userId() + ":" + event.occurredAtMillis()));
+						"MENTOR_REVOKED:" + event.userId() + ":" + event.eventId()));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -128,7 +128,8 @@ public class NotificationEventListener {
 		NotificationType type = event.succeeded() ? NotificationType.AI_JOB_SUCCEEDED : NotificationType.AI_JOB_FAILED;
 		// 어떤 기능의 결과인지 문장에 넣으려고 작업의 기능(feature)도 함께 읽는다. 이벤트에는 jobId 만 있다.
 		// 실패는 [다시 시도]할 때마다 같은 작업이 다시 실패하므로, 아직 안 읽은 같은 작업의 실패 알림이 있으면 새로 쌓지 않고 시각만 갱신한다.
-		guard(event, () -> mapper.findAiJob(event.jobId()).ifPresent(job -> {
+		// 챌린지 이미지는 화면이 그 자리에서 결과를 받고 다시 볼 결과가 없다. 여기로 오는 경우는 서버 재시작 뒤 정리뿐이라 알리지 않는다.
+		guard(event, () -> mapper.findAiJob(event.jobId()).filter(job -> !"CHALLENGE_IMAGE".equals(job.feature())).ifPresent(job -> {
 			String message = NotificationMessages.ofAiJob(type, job.feature());
 			// 키에는 "이번 시도"(완료 시각)가 들어간다. 화면이 이 시도의 결과를 먼저 받았다면(POST /api/ai-jobs/{id}/seen)
 			// 같은 키의 읽음 알림이 이미 있어서 아래 저장은 건너뛴다. 순서가 반대면 그 신호가 이 알림을 읽음으로 바꾼다.

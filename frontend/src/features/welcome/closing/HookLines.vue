@@ -9,7 +9,7 @@
 
 <template>
   <section
-    class="hook grid min-h-[calc(100svh-3.5rem)] place-items-center text-center md:min-h-[calc(100svh-4.5rem)]"
+    class="hook grid min-h-[calc(100svh-var(--header-height))] place-items-center text-center"
   >
     <div class="hook-out col-start-1 row-start-1">
       <h1

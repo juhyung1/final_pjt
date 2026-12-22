@@ -5,10 +5,11 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import { submitOnShortcut } from '@/utils/formShortcut'
 import { isEscape } from '@/utils/keyboard'
 import { ASSISTANT_NOT_READY_REASON, SUGGESTED_QUESTIONS } from '../assistantConfig'
+import { useAlertClearance } from '../composables/useAlertClearance'
 import { useAssistant } from '../composables/useAssistant'
 import { useAssistantSize } from '../composables/useAssistantSize'
 import { useChatScroll } from '../composables/useChatScroll'
-import AssistantBubble from './AssistantBubble.vue'
+import AssistantMessageList from './AssistantMessageList.vue'
 import AssistantPanelHeader from './AssistantPanelHeader.vue'
 
 // Figma "챗봇 / 패널"(state=open): 처음 크기는 380×560 이고 왼쪽 위 모서리를 끌어 바꾼다(모바일은 폭을 다 쓴다).
@@ -17,6 +18,8 @@ const {
   messages,
   isReplying,
   canAsk,
+  canStartNew,
+  newChat,
   isEnabled,
   status,
   error,
@@ -38,6 +41,12 @@ function onEscape(event: KeyboardEvent) {
   if (isEscape(event)) close()
 }
 
+// 누른 버튼이 비활성이 되면 포커스가 빠지므로 입력칸으로 옮긴다
+function startNewChat() {
+  newChat()
+  input.value?.focus()
+}
+
 async function submit(text: string) {
   if (!canAsk.value || isReplying.value || !text.trim() || text.length > 500) return
   draft.value = ''
@@ -50,6 +59,7 @@ watch(canAsk, () => {
   draft.value = ''
 })
 useChatScroll(log, () => messages.value.length)
+useAlertClearance(panel)
 </script>
 
 <template>
@@ -62,15 +72,16 @@ useChatScroll(log, () => messages.value.length)
     class="relative flex h-140 max-h-dvh flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-lg focus:outline-none md:h-(--assistant-height) md:w-(--assistant-width)"
     @keydown.esc.stop="onEscape"
   >
-    <AssistantPanelHeader :is-enabled="isEnabled" @close="close" />
+    <AssistantPanelHeader
+      :is-enabled="isEnabled"
+      :can-ask="canAsk"
+      :can-start-new="canStartNew"
+      @new-chat="startNewChat"
+      @close="close"
+    />
 
     <div ref="log" class="flex flex-1 flex-col gap-4 overflow-y-auto p-4" aria-live="polite">
-      <AssistantBubble
-        v-for="message in messages"
-        :key="message.id"
-        :message="message"
-        @navigate="close"
-      />
+      <AssistantMessageList />
       <AiStatus
         :status="status"
         :error="error"
@@ -110,7 +121,7 @@ useChatScroll(log, () => messages.value.length)
           autocomplete="off"
           enterkeyhint="send"
           :disabled="!canAsk"
-          :placeholder="canAsk ? '이용법·직무 질문 (500자 이내)' : ASSISTANT_NOT_READY_REASON"
+          :placeholder="canAsk ? '이용법·공고·직무 질문 (500자 이내)' : ASSISTANT_NOT_READY_REASON"
           :aria-describedby="canAsk ? undefined : 'assistant-not-ready'"
           class="min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 py-2 text-control text-text placeholder:text-text-muted disabled:cursor-not-allowed disabled:bg-neutral-50"
           @keydown="submitOnShortcut"

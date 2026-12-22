@@ -12,7 +12,12 @@ import {
 } from './skillTags'
 import { handleCompareRequest } from './compare'
 import { handleAdminRequest } from './admin'
-import { assistantConfig, assistantResult, checkAssistantRequest } from './assistant'
+import {
+  assistantConfig,
+  assistantHistory,
+  assistantResult,
+  checkAssistantRequest,
+} from './assistant'
 import { handleChallengeRequest } from './challenges'
 import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
@@ -30,6 +35,7 @@ import {
   handlePostingRequest,
   postingHelperResult,
 } from './postings'
+import { handleLivePostingRequest } from './liveScraps'
 import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
 import { handleApplicationRequest } from './applications'
@@ -81,6 +87,30 @@ const FINISH_MS = 4000
 let nextJobId = 1
 const jobs = new Map() // id → { id, feature, snapshotId, fail, startedAt }
 const jobsByKey = new Map() // Idempotency-Key → id
+
+// 챗봇 지난 대화를 새로고침 뒤에도 보려고 ASSISTANT 작업만 sessionStorage 에 둔다.
+const ASSISTANT_JOBS_KEY = 'jobslab.mock.assistantJobs'
+
+function restoreAssistantJobs() {
+  try {
+    for (const job of JSON.parse(sessionStorage.getItem(ASSISTANT_JOBS_KEY)) ?? []) {
+      jobs.set(job.id, job)
+      nextJobId = Math.max(nextJobId, job.id + 1)
+    }
+  } catch {
+    // 저장소를 못 쓰면 이번 방문의 작업만 남는다.
+  }
+}
+restoreAssistantJobs()
+
+function saveAssistantJobs() {
+  try {
+    const mine = [...jobs.values()].filter((job) => job.feature === 'ASSISTANT')
+    sessionStorage.setItem(ASSISTANT_JOBS_KEY, JSON.stringify(mine))
+  } catch {
+    // 저장소를 못 쓰면 메모리 값만 쓴다.
+  }
+}
 
 function jobView(job) {
   const elapsed = Date.now() - job.startedAt
@@ -150,8 +180,39 @@ function handle(config) {
   const body =
     typeof config.data === 'string' && config.data ? JSON.parse(config.data) : (config.data ?? {})
 
-  if (method === 'get' && url === '/users/check-login-id') {
-    return respond(config, 200, { available: Boolean(config.params?.value?.trim()) })
+  // 칸 아래 오류가 붙는 400 응답(서버 ApiException 의 fieldErrors)
+  const fieldFailure = (status, code, field, message) => {
+    const response = errorBody(code, message)
+    response.fieldErrors = [{ field, reason: message }]
+    return respond(config, status, response)
+  }
+  const expiredLink = () =>
+    respond(
+      config,
+      400,
+      errorBody('INVALID_RESET_TOKEN', '링크가 만료됐거나 이미 사용됐어요. 비밀번호 찾기를 다시 해 주세요.'),
+    )
+
+  // 이메일 인증·비밀번호(mock): 메일은 보내지 않고 인증 번호는 늘 123456, 토큰이 'expired' 면 만료된 링크로 본다.
+  if (method === 'post' && (url === '/auth/email/code' || url === '/auth/password/forgot')) {
+    return respond(config, 200, { cooldownSeconds: 60 })
+  }
+  if (method === 'post' && url === '/auth/email/verify') {
+    if (body.code !== '123456')
+      return fieldFailure(400, 'CODE_MISMATCH', 'code', '인증 번호가 맞지 않아요.')
+    return respond(config, 204, null)
+  }
+  if (method === 'post' && url === '/auth/password/reset/check') {
+    return body.token === 'expired' ? expiredLink() : respond(config, 204, null)
+  }
+  if (method === 'post' && url === '/auth/password/reset') {
+    return body.token === 'expired' ? expiredLink() : respond(config, 204, null)
+  }
+  if (method === 'put' && url === '/users/me/password') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    if (body.currentPassword === 'wrong')
+      return fieldFailure(400, 'CURRENT_PASSWORD_MISMATCH', 'currentPassword', '현재 비밀번호가 맞지 않아요.')
+    return respond(config, 204, null)
   }
 
   // 닉네임 중복(서버 AccountService.checkNickname): mock 은 운영자 닉네임과 탈퇴 표시 이름을 이미 쓰는 닉네임으로 본다.
@@ -315,12 +376,21 @@ function handle(config) {
   // 오늘 남은 AI 횟수. 하루 사용량은 직무 비교 한도 검사와 같은 값(jobs.size)을 쓴다.
   if (method === 'get' && url === '/ai-jobs/quota') {
     if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
-    return respond(config, 200, mockAiQuota(jobs.size))
+    const unlimited = sessionUser.role === 'ADMIN' // 운영자는 한도가 없다
+    return respond(config, 200, mockAiQuota(jobs.size, { unlimited }))
   }
 
   if (method === 'get' && url === '/assistant/config') {
     if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
     return respond(config, 200, assistantConfig())
+  }
+
+  if (method === 'get' && url === '/assistant/history') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    const mine = [...jobs.values()].filter(
+      (job) => job.feature === 'ASSISTANT' && job.userId === sessionUser.id,
+    )
+    return respond(config, 200, assistantHistory(mine.map(jobView), config.params))
   }
 
   if (method === 'post' && url === '/ai-jobs') {
@@ -384,12 +454,14 @@ function handle(config) {
         body,
         loggedIn: sessionUser !== null,
         usedToday: jobs.size,
+        unlimited: sessionUser?.role === 'ADMIN',
       })
       if (rejected) return respond(config, rejected.status, rejected.data)
       compareFailCode = registerCompareJob(jobComparePair(body))
     }
     const job = {
       id: nextJobId++,
+      userId: sessionUser?.id ?? null,
       body,
       feature: body.feature,
       postingId: body.postingId ?? null,
@@ -401,6 +473,7 @@ function handle(config) {
       startedAt: Date.now(),
     }
     jobs.set(job.id, job)
+    if (job.feature === 'ASSISTANT') saveAssistantJobs()
     // 실험 제안 작업이면 이 작업의 제안 목록을 함께 만들어 둔다(GET /experiment-proposals?aiJobId=).
     if (job.feature === 'EXPERIMENT') registerProposalJob(job.id, body.jobRoleId)
     // 역량 추천 작업이면 이 작업의 추천(GET /experiences/{id}/skill-tags)을 함께 만들어 둔다.
@@ -549,6 +622,17 @@ function handle(config) {
   })
   if (gapResult) return respond(config, gapResult.status, gapResult.data)
 
+  // 실시간 공공기관 공고의 목록·상세·관심 저장과 합친 관심 목록. 공고 mock 보다 먼저 본다(관심 표시를 붙인다).
+  const liveResult = handleLivePostingRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+    userId: sessionUser?.id,
+  })
+  if (liveResult) return respond(config, liveResult.status, liveResult.data)
+
   // 공고(JL03·JL04): 등록 공고·실시간 공고·기술 검색은 공개, 추천순·내 공백 역량·스크랩은 회원 전용
   const postingResult = handlePostingRequest({
     method,
@@ -579,7 +663,11 @@ function handle(config) {
     body,
     loggedIn: sessionUser !== null,
   })
-  if (challengeResult) return respond(config, challengeResult.status, challengeResult.data)
+  if (challengeResult) {
+    const answer = () => respond(config, challengeResult.status, challengeResult.data)
+    const { delayMs } = challengeResult
+    return delayMs ? new Promise((resolve) => setTimeout(resolve, delayMs)).then(answer) : answer()
+  }
 
   // 팀 초대·작업 피드백(JL11): 모두 회원 전용. 404·409·403 규칙은 mock/teamStore.js 가 서버처럼 돌려준다
   const teamResult = handleTeamRequest({

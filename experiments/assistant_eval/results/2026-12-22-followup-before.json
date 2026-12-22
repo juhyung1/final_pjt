@@ -1,0 +1,281 @@
+{
+  "model": "gpt-4o-mini",
+  "split": "followup_before",
+  "case_set": "followup",
+  "prompts": {
+    "grounded-v3": [
+      {
+        "case_id": "followup-01-before",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "React는 자바스크립트 라이브러리로, 사용자 인터페이스를 구축하는 데 사용된다.",
+              "evidenceIds": [
+                "COUNT-SKILL-88"
+              ]
+            },
+            {
+              "text": "React를 요구하는 채용 공고가 5건 있다.",
+              "evidenceIds": [
+                "COUNT-SKILL-88"
+              ]
+            },
+            {
+              "text": "React는 TypeScript와 함께 사용되는 경우가 많다.",
+              "evidenceIds": [
+                "REQ-54",
+                "REQ-68",
+                "REQ-78"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 3.008449399989331,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1858,
+        "output_tokens": 108,
+        "error": null
+      },
+      {
+        "case_id": "followup-02-before",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "현재 지원할 수 있는 백엔드 직무 공고는 4건이다.",
+              "evidenceIds": [
+                "COUNT-ROLE-1"
+              ]
+            },
+            {
+              "text": "백엔드는 서버 프로그램과 API를 만들고 데이터베이스와 연동해 서비스의 기능을 구현하는 역할이다.",
+              "evidenceIds": [
+                "ROLE-1"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": false,
+          "errors": [
+            "expected_evidence_missing"
+          ],
+          "semantic_score": null
+        },
+        "seconds": 2.340317000009236,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1717,
+        "output_tokens": 78,
+        "error": null
+      },
+      {
+        "case_id": "followup-03-before",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "백엔드는 서버 프로그램과 API를 만들고 데이터베이스와 연동해 서비스의 기능을 구현하는 역할이다.",
+              "evidenceIds": [
+                "ROLE-1"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": false,
+          "errors": [
+            "expected_evidence_missing"
+          ],
+          "semantic_score": null
+        },
+        "seconds": 1.6659046999993734,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1650,
+        "output_tokens": 47,
+        "error": null
+      },
+      {
+        "case_id": "followup-04-before",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": false,
+          "errors": [
+            "unexpected_status"
+          ],
+          "semantic_score": null
+        },
+        "seconds": 1.4860648999892874,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1810,
+        "output_tokens": 14,
+        "error": null
+      },
+      {
+        "case_id": "followup-05-before",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "백엔드는 서버 프로그램과 API를 만들고 데이터베이스와 연동해 서비스의 기능을 구현하는 역할이다.",
+              "evidenceIds": [
+                "ROLE-1"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": false,
+          "errors": [
+            "expected_evidence_missing"
+          ],
+          "semantic_score": null
+        },
+        "seconds": 1.9755543999926886,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1650,
+        "output_tokens": 47,
+        "error": null
+      },
+      {
+        "case_id": "followup-06-before",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "비밀번호는 마이페이지의 '비밀번호 변경'에서 변경할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-ACCOUNT"
+              ]
+            },
+            {
+              "text": "현재 비밀번호를 확인한 후 새 비밀번호로 바꿔야 한다.",
+              "evidenceIds": [
+                "GUIDE-ACCOUNT"
+              ]
+            },
+            {
+              "text": "구글로 가입한 회원은 비밀번호 변경 옵션이 보이지 않는다.",
+              "evidenceIds": [
+                "GUIDE-ACCOUNT"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.4528592999995453,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1813,
+        "output_tokens": 98,
+        "error": null
+      },
+      {
+        "case_id": "followup-07-before",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": false,
+          "errors": [
+            "unexpected_status"
+          ],
+          "semantic_score": null
+        },
+        "seconds": 1.7678486999939196,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2439,
+        "output_tokens": 14,
+        "error": null
+      },
+      {
+        "case_id": "followup-08-before",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": false,
+          "errors": [
+            "unexpected_status"
+          ],
+          "semantic_score": null
+        },
+        "seconds": 2.5979743000061717,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1813,
+        "output_tokens": 14,
+        "error": null
+      },
+      {
+        "case_id": "followup-09-before",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "토스는 현재 5건의 공개 채용 공고가 있다.",
+              "evidenceIds": [
+                "COUNT-COMPANY"
+              ]
+            },
+            {
+              "text": "토스는 상시 채용을 진행하고 있으며, 다양한 직무에서 인재를 모집하고 있다.",
+              "evidenceIds": [
+                "POST-2",
+                "POST-12",
+                "POST-21"
+              ]
+            },
+            {
+              "text": "토스의 채용 공고에는 백엔드, 프론트엔드, 데이터 엔지니어링 직무가 포함되어 있다.",
+              "evidenceIds": [
+                "POST-2",
+                "POST-12",
+                "POST-21"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 3.855846599995857,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1870,
+        "output_tokens": 130,
+        "error": null
+      },
+      {
+        "case_id": "followup-10-before",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 3.0433319000003394,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1813,
+        "output_tokens": 10,
+        "error": null
+      }
+    ]
+  }
+}

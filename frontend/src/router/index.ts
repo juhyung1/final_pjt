@@ -34,6 +34,20 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/auth/SignupView.vue'),
     meta: { guestOnly: true, public: true, layout: 'auth' },
   },
+  // 비밀번호 찾기: 이메일을 넣으면 재설정 링크를 메일로 보낸다.
+  {
+    path: '/find-password',
+    name: 'FindPassword',
+    component: () => import('@/views/auth/FindPasswordView.vue'),
+    meta: { guestOnly: true, public: true, layout: 'auth' },
+  },
+  // 메일의 링크(#token=…)로 새 비밀번호를 정한다. 로그인한 브라우저에서 열 수도 있어 guestOnly 가 아니다.
+  {
+    path: '/reset-password',
+    name: 'ResetPassword',
+    component: () => import('@/views/auth/ResetPasswordView.vue'),
+    meta: { public: true, layout: 'auth' },
+  },
   // 구글로 처음 들어온 사람의 가입(서버 콜백이 여기로 보낸다). 가입 대기는 서버 세션에 있다.
   {
     path: '/signup/google',
@@ -117,7 +131,8 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/experiments',
     name: 'ExperimentList',
-    component: () => import('@/views/record/ExperimentListView.vue'),
+    // 챌린지 탭(communityRoutes)과 같은 화면을 쓴다. 그래야 탭을 오갈 때 화면 전환이 없다.
+    component: () => import('@/views/record/LabView.vue'),
     meta: { auth: true, backToTop: true },
   },
   {
@@ -165,6 +180,12 @@ const routes: RouteRecordRaw[] = [
     path: '/postings/:id',
     name: 'PostingDetail',
     component: () => import('@/views/job/PostingDetailView.vue'),
+    meta: { footer: 'notice', tint: true },
+  },
+  {
+    path: '/postings/live/:id(\\d+)',
+    name: 'LivePostingDetail',
+    component: () => import('@/views/job/LivePostingDetailView.vue'),
     meta: { footer: 'notice', tint: true },
   },
   ...coverLetterRoutes,
