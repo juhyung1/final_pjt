@@ -78,3 +78,45 @@ test('넓고 낮은 창에서도 기능 시연이 켜진다', async ({ page }) =
   await expect.poll(() => first.evaluate(itemOpacity)).toBe(1)
   expect(await second.evaluate(itemOpacity)).toBeLessThan(0.5)
 })
+
+test('구간으로 내려가는 도중에 뒤로 가면 이전 화면을 스크롤하지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 400 })
+  await page.goto('/signup')
+  await page.getByRole('link', { name: '핏루트 첫 화면' }).click()
+  await expect(line(page, ANSWER)).toBeAttached()
+  await page.addStyleTag({ content: '#__vue-devtools-container__ { display: none !important; }' })
+  await arrow(page).click()
+  await expect.poll(() => scrollY(page)).toBeGreaterThan(0)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/signup$/)
+  await expect(line(page, ANSWER)).toHaveCount(0)
+  // 남은 이동이 있었다면 끝났을 시간(최대 2.4초)만큼 지켜본다. 저장된 자리(맨 위)로 돌아가기만 하고 내려가지 않아야 한다
+  const { path, end } = await page.evaluate(async () => {
+    const path = [window.scrollY]
+    const until = performance.now() + 2500
+    while (performance.now() < until) {
+      await new Promise(requestAnimationFrame)
+      if (window.scrollY !== path.at(-1)) path.push(window.scrollY)
+    }
+    return { path, end: window.scrollY }
+  })
+  expect(path).toEqual([...path].sort((x, y) => y - x))
+  expect(end).toBe(0)
+})
+
+test('카드를 누른 채 구간 밖에서 손을 떼어도 카드가 다시 흐른다', async ({ page }) => {
+  await page.goto('/welcome')
+  const stage = page.locator('[aria-roledescription="캐러셀"]')
+  await page.locator('#tools').evaluate((el) => {
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: 'instant' })
+  })
+  const box = (await stage.boundingBox())!
+  const x = box.x + box.width / 2
+  await page.mouse.move(x, box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(x, box.y - 30)
+  await page.mouse.up()
+  const turned = () => stage.evaluate((el) => (el.firstElementChild as HTMLElement).style.transform)
+  const before = await turned()
+  await expect.poll(turned, { timeout: 4000 }).not.toBe(before)
+})

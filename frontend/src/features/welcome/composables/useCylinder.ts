@@ -60,7 +60,21 @@ export function useCylinder(stage: Ref<HTMLElement | null>, radius: Ref<number>,
       { immediate: true },
     )
   })
-  onBeforeUnmount(() => stop?.())
+  onBeforeUnmount(() => {
+    stop?.()
+    unwatchRelease()
+  })
+
+  // 끌기 전에는 포인터를 붙잡지 않아서, 구간 밖에서 손을 떼면 구간에는 알림이 오지 않는다. 그래서 창에서 듣는다.
+  // pointercancel 은 세로로 밀어 페이지가 스크롤될 때 브라우저가 보낸다.
+  function watchRelease() {
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
+  }
+  function unwatchRelease() {
+    window.removeEventListener('pointerup', onPointerUp)
+    window.removeEventListener('pointercancel', onPointerUp)
+  }
 
   /** 끈 자리에 그대로 둔다. 저절로 흐르지 않는 동작 줄이기에서만 가까운 카드에 맞춘다. */
   function release() {
@@ -68,6 +82,7 @@ export function useCylinder(stage: Ref<HTMLElement | null>, radius: Ref<number>,
     pointerId = null
     dragX.value = 0
     isDragging.value = false
+    unwatchRelease()
   }
 
   function onPointerDown(event: PointerEvent) {
@@ -76,6 +91,7 @@ export function useCylinder(stage: Ref<HTMLElement | null>, radius: Ref<number>,
     startX = event.clientX
     hasDragged = false
     isDrifting.value = false
+    watchRelease()
   }
   function onPointerMove(event: PointerEvent) {
     if (event.pointerId !== pointerId) return
@@ -118,9 +134,6 @@ export function useCylinder(stage: Ref<HTMLElement | null>, radius: Ref<number>,
   const handlers = {
     pointerdown: onPointerDown,
     pointermove: onPointerMove,
-    pointerup: onPointerUp,
-    // 세로로 밀어 페이지가 스크롤되면 브라우저가 취소한다.
-    pointercancel: release,
     // 마우스로 누른 초점은 멈춤으로 치지 않는다.
     focus: () => (isFocused.value = stage.value?.matches(':focus-visible') ?? false),
     blur: () => (isFocused.value = false),
