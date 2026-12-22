@@ -58,7 +58,7 @@ class ScheduleServiceTest {
     final ScheduleService service = new ScheduleService(mapper, userLock, CLOCK);
 
     static ScheduleRow row(long id, LocalTime time) {
-        return new ScheduleRow(id, "ETC", "제목", LocalDate.of(2026, 12, 10), time, null, null, null);
+        return new ScheduleRow(id, "ETC", "제목", LocalDate.of(2026, 12, 10), time, null, null, null, null);
     }
 
     static WriteRequest request(String type, String title, String date, String time, String memo, Long postingId) {
