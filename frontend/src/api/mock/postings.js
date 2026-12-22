@@ -579,6 +579,15 @@ function nowText() {
 const scraps = []
 let nextScrapId = 1
 
+// 실시간 공공기관 공고 mock(liveScraps.js)이 함께 쓴다.
+export { livePostings, nowText }
+/** 내 등록 공고 관심 목록, 최근 저장이 먼저(합친 관심 목록이 쓴다). */
+export const savedScrapViews = (owner) =>
+  scraps
+    .filter((s) => s.owner === owner)
+    .reverse()
+    .map(scrapView)
+
 /**
  * 맞는 요청이 없으면 null. 맞으면 { status, data }.
  * 목록·상세·실시간·기술 검색(/skills)은 공개다. 추천순(sort=recommended)·내 공백 역량(gapOnly)·스크랩은 회원 전용이다.

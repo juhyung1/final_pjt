@@ -30,6 +30,7 @@ import {
   handlePostingRequest,
   postingHelperResult,
 } from './postings'
+import { handleLivePostingRequest } from './liveScraps'
 import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
 import { handleApplicationRequest } from './applications'
@@ -550,6 +551,17 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (gapResult) return respond(config, gapResult.status, gapResult.data)
+
+  // 실시간 공공기관 공고의 목록·상세·관심 저장과 합친 관심 목록. 공고 mock 보다 먼저 본다(관심 표시를 붙인다).
+  const liveResult = handleLivePostingRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+    userId: sessionUser?.id,
+  })
+  if (liveResult) return respond(config, liveResult.status, liveResult.data)
 
   // 공고(JL03·JL04): 등록 공고·실시간 공고·기술 검색은 공개, 추천순·내 공백 역량·스크랩은 회원 전용
   const postingResult = handlePostingRequest({

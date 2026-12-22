@@ -9,6 +9,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /**
  * JL20 내 일정 요청·응답과 DB 행 (WD-05). 설계: docs/직무실험실_ERD_초안_v1.3.md ⑧
  * <p>
@@ -48,10 +50,11 @@ public final class ScheduleDtos {
 
 	/**
 	 * 일정 한 건. scheduleTime 은 "HH:mm"(없으면 null, 시각 미정), postingTitle 은 연결한 공고의 지금 제목이다(연결하지 않았으면 null).
+	 * livePostingId 는 실시간 공공기관 공고를 저장해 만든 일정이 가리키는 번호다. 그 밖의 일정은 키를 아예 넣지 않아 응답이 전과 같다.
 	 * 응답에는 회원 id 가 없다.
 	 */
 	public record ScheduleItem(long id, String type, String title, LocalDate scheduleDate, String scheduleTime, String memo,
-			Long postingId, String postingTitle) {
+			Long postingId, String postingTitle, @JsonInclude(JsonInclude.Include.NON_NULL) Long livePostingId) {
 	}
 
 	/** 날짜 범위의 일정 목록. 날짜, 시각(미정이 먼저), id 순서. */
@@ -61,7 +64,11 @@ public final class ScheduleDtos {
 	// ---- DB 행. SELECT 칸 순서를 ScheduleMapper.xml 과 맞춘다 (결과는 record 생성자에 칸 순서대로 들어간다). ----
 
 	public record ScheduleRow(long id, String type, String title, LocalDate scheduleDate, LocalTime scheduleTime, String memo,
-			Long postingId, String postingTitle) {
+			Long postingId, String postingTitle, Long livePostingId) {
+	}
+
+	/** 자동 마감 일정을 맞출 때 읽는 공고의 지금 값. */
+	public record PostingDeadline(String company, String title, LocalDate expiresAt) {
 	}
 
 	/** 새 일정 행. 만든 뒤 id 가 채워진다. */

@@ -56,7 +56,8 @@ public class HomeService {
 		List<SavedPosting> saved = mapper.findRecentScraps(userId, SAVED_POSTING_LIMIT).stream()
 				.map(s -> new SavedPosting(s.postingId(), s.title(), s.company(), s.expiresAt(),
 						s.expiresAt() != null && s.expiresAt().isBefore(today), s.applicationStatus(),
-						s.applicationMemo() == null || s.applicationMemo().isBlank() ? null : s.applicationMemo()))
+						s.applicationMemo() == null || s.applicationMemo().isBlank() ? null : s.applicationMemo(),
+						s.livePostingId()))
 				.toList();
 		return new HomeResponse(notices(userId, recent), recent, ongoing, retro, saved);
 	}
