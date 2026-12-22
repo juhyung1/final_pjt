@@ -12,6 +12,7 @@ import java.util.List;
  * @param regions 근무지역 이름들. 예: ["서울", "충남"]
  * @param endDate 마감일. 상시채용 등으로 없으면 null 이고 목록 맨 뒤에 온다
  * @param sourceUrl 원문 링크. 화면은 새 탭으로 연다
+ * @param scrapped 지금 보는 회원이 관심 공고로 저장했는지. 비로그인이면 false
  */
 public record LivePostingItem(
 		long id,
@@ -22,5 +23,10 @@ public record LivePostingItem(
 		List<String> regions,
 		LocalDate startDate,
 		LocalDate endDate,
-		String sourceUrl) {
+		String sourceUrl,
+		boolean scrapped) {
+
+	public LivePostingItem markScrapped() {
+		return new LivePostingItem(id, title, institution, hireTypes, recruitType, regions, startDate, endDate, sourceUrl, true);
+	}
 }

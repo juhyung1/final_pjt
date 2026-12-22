@@ -69,6 +69,29 @@ class LivePostingServiceTest {
 	}
 
 	@Test
+	void 한_건_찾기는_목록과_같은_캐시를_본다() {
+		given(client.fetchOngoing()).willReturn(List.of(late, soon));
+
+		service.getLivePostings(null);
+		LivePostingService.Lookup found = service.lookup(2);
+		LivePostingService.Lookup missing = service.lookup(99);
+
+		assertThat(found.posting()).isEqualTo(soon);
+		assertThat(found.fetchedAt()).isEqualTo(LocalDateTime.of(2026, 12, 1, 12, 0, 0));
+		assertThat(found.stale()).isFalse();
+		assertThat(missing.posting()).isNull();
+		verify(client, times(1)).fetchOngoing();
+	}
+
+	@Test
+	void 한_건_찾기도_받은_적이_없으면_503이다() {
+		given(client.fetchOngoing()).willThrow(new PublicDataException("실패"));
+
+		assertThatThrownBy(() -> service.lookup(1)).isInstanceOf(ApiException.class)
+				.hasFieldOrPropertyWithValue("code", "LIVE_POSTINGS_UNAVAILABLE");
+	}
+
+	@Test
 	void 십분_안에는_다시_부르지_않는다() {
 		given(client.fetchOngoing()).willReturn(List.of(late));
 
