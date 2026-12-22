@@ -37,9 +37,6 @@ onBeforeUnmount(() => window.clearInterval(timer))
     aria-labelledby="manifesto-title"
   >
     <div ref="content" class="container" :class="{ 'is-in': isEntered }">
-      <p class="m-0 mb-8 w-label text-[11px] tracking-[0.2em] text-[var(--w-mute)] uppercase">
-        (01) Manifesto
-      </p>
       <h2 id="manifesto-title" class="sr-only">Fitroute가 일하는 방식</h2>
       <div class="grid items-center gap-10 md:grid-cols-12 md:gap-12">
         <div class="md:col-span-8">

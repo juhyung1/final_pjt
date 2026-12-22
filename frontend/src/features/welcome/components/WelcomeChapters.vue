@@ -13,7 +13,6 @@ import ChapterPanel from './ChapterPanel.vue'
       :key="chapter.key"
       :chapter="chapter"
       :even="i % 2 === 1"
-      :total="CHAPTERS.length"
     />
   </section>
 </template>

@@ -64,19 +64,18 @@ export interface Tool {
   no: string
   name: string
   line: string
-  route: string
 }
 
 export const TOOLS: Tool[] = [
-  { no: 'A', name: '채용 공고 분석', line: '공고를 붙여 넣으면 요구 역량을 뽑아 줍니다.', route: '/postings' },
-  { no: 'B', name: '직무 갭 분석', line: '직무가 요구하는 것과 내가 쌓은 것의 차이를 봅니다.', route: '/jobs/:id/gap' },
-  { no: 'C', name: '자기소개서', line: '공고에 맞춰 문항별 초안을 쓰고 첨삭을 받습니다.', route: '/postings/:id/cover-letter' },
-  { no: 'D', name: '챌린지', line: '진행 중인 직무 실험에 다른 사람과 함께 도전합니다.', route: '/experiments/challenges' },
-  { no: 'E', name: '커뮤니티', line: '해 본 실험과 고민을 글로 나눕니다.', route: '/community' },
-  { no: 'F', name: '일정 · 지원 현황', line: '마감과 면접, 공고별 지원 상태를 한곳에서 봅니다.', route: '/schedules' },
-  { no: 'G', name: '멘토 공유', line: '읽기 전용 링크로 분석 결과를 멘토에게 보냅니다.', route: '/shares' },
-  { no: 'H', name: 'GitHub 연결', line: '경험에 붙인 링크를 한곳에서 확인합니다.', route: '/github' },
-  { no: 'I', name: '직무 카드', line: '분석 결과를 카드 한 장으로 정리합니다.', route: '/cards' },
+  { no: 'A', name: '채용 공고 분석', line: '공고를 붙여 넣으면 요구 역량을 뽑아 줍니다.' },
+  { no: 'B', name: '직무 갭 분석', line: '직무가 요구하는 것과 내가 쌓은 것의 차이를 봅니다.' },
+  { no: 'C', name: '자기소개서', line: '공고에 맞춰 문항별 초안을 쓰고 첨삭을 받습니다.' },
+  { no: 'D', name: '챌린지', line: '진행 중인 직무 실험에 다른 사람과 함께 도전합니다.' },
+  { no: 'E', name: '커뮤니티', line: '해 본 실험과 고민을 글로 나눕니다.' },
+  { no: 'F', name: '일정 · 지원 현황', line: '마감과 면접, 공고별 지원 상태를 한곳에서 봅니다.' },
+  { no: 'G', name: '멘토 공유', line: '읽기 전용 링크로 분석 결과를 멘토에게 보냅니다.' },
+  { no: 'H', name: 'GitHub 연결', line: '경험에 붙인 링크를 한곳에서 확인합니다.' },
+  { no: 'I', name: '직무 카드', line: '분석 결과를 카드 한 장으로 정리합니다.' },
 ]
 
 export const ROLES = ['백엔드', '프론트엔드', '데이터 엔지니어링', 'QA'] as const

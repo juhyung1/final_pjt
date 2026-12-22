@@ -6,7 +6,7 @@ import ChapterMock from './mocks/ChapterMock.vue'
 
 // 한 챕터의 구간. 홀수·짝수는 바탕(흰색·연한 파랑)을 번갈아 쓰고, 넓은 화면에서는 글과 목업의 좌우도 바꾼다.
 // 낮은 화면(높이 600px 이하, 가로로 든 휴대폰 등)에서는 가로로 놓고 보조 설명은 숨긴다. 내용이 더 길면 구간이 늘어난다.
-defineProps<{ chapter: Chapter; even: boolean; total: number }>()
+defineProps<{ chapter: Chapter; even: boolean }>()
 
 const body = ref<HTMLElement | null>(null)
 const mock = ref<HTMLElement | null>(null)
@@ -22,33 +22,32 @@ const { inView: isPlaying } = useInView(mock, '0px', { threshold: 0.5, once: fal
   >
     <div
       ref="body"
-      class="container flex flex-1 flex-col justify-center gap-10 pt-24 pb-16 md:flex-row md:items-center md:gap-16 [@media(max-height:600px)]:flex-row [@media(max-height:600px)]:items-center [@media(max-height:600px)]:gap-6 [@media(max-height:600px)]:pt-20 [@media(max-height:600px)]:pb-8"
+      class="container grid flex-1 content-center items-center gap-10 pt-24 pb-16 md:grid-cols-12 md:gap-12 lg:gap-16 [@media(max-height:600px)]:grid-cols-12 [@media(max-height:600px)]:gap-6 [@media(max-height:600px)]:pt-20 [@media(max-height:600px)]:pb-8"
       :class="{ 'is-in': isEntered }"
     >
-      <div class="rise md:w-1/2 [@media(max-height:600px)]:w-1/2" :class="even ? 'md:order-2' : ''">
-        <p class="m-0 w-label text-[11px] tracking-[0.2em] uppercase opacity-60">
-          ({{ chapter.no }} / {{ String(total).padStart(2, '0') }})
+      <div
+        class="rise break-keep md:col-span-5 [@media(max-height:600px)]:col-span-5"
+        :class="even ? 'md:order-2' : ''"
+      >
+        <p class="m-0 font-heading text-lg text-[var(--w-accent)] md:text-xl">
+          {{ chapter.title }}
         </p>
         <h3
-          class="m-0 mt-4 font-heading text-[clamp(4rem,12vw,10rem)] leading-none [@media(max-height:600px)]:mt-2 [@media(max-height:600px)]:text-[clamp(2rem,12vh,3.5rem)]"
-        >
-          {{ chapter.title }}
-        </h3>
-        <p
-          class="m-0 mt-6 max-w-[22ch] font-heading text-xl leading-snug md:mt-10 md:text-[1.875rem] [@media(max-height:600px)]:mt-3 [@media(max-height:600px)]:text-lg"
+          class="m-0 mt-3 font-heading text-[clamp(1.75rem,7vw,2.25rem)] leading-tight text-balance md:text-[clamp(1.75rem,3.3vw,3rem)] md:leading-tight [@media(max-height:600px)]:text-2xl"
         >
           {{ chapter.line }}
-        </p>
+        </h3>
         <p
-          class="m-0 mt-5 max-w-[46ch] text-sm leading-relaxed opacity-70 md:text-md [@media(max-height:600px)]:hidden"
+          class="m-0 mt-5 max-w-[40ch] text-sm leading-relaxed text-[var(--w-mute)] md:text-md [@media(max-height:600px)]:hidden"
         >
           {{ chapter.note }}
         </p>
       </div>
-      <!-- 목업은 너비를 채우고 높이는 440:340 비율로 정해진다. 어느 폭에서도 scale 로 맞춘다 -->
+      <!-- 목업이 주인공이라 글(5칸)보다 넓게(7칸) 둔다. 높이는 440:340 비율로 정해지고 화면 높이를 넘지 않게 줄인다 -->
       <div
         ref="mock"
-        class="rise rise--late mx-auto w-full max-w-[min(92vw,640px,calc(56vh*1.294))] md:w-1/2 [@media(max-height:600px)]:w-1/2 [@media(max-height:600px)]:max-w-[calc(64vh*1.294)]"
+        class="rise rise--late mx-auto w-full max-w-[min(100%,calc(70svh*1.294))] md:col-span-7 [@media(max-height:600px)]:col-span-7 [@media(max-height:600px)]:max-w-[calc(64svh*1.294)]"
+        :class="even ? 'md:ml-0' : 'md:mr-0'"
       >
         <ChapterMock :kind="chapter.key" :active="isPlaying" />
       </div>

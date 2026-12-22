@@ -119,8 +119,9 @@ test('마무리에는 FITROUTE 입자 글자와 CTA 버튼(BaseButton)이 있고
   assert.match(finale, /useParticleWord\(canvas, \{ text: 'FITROUTE'/)
   assert.match(finale, /<BaseButton :to="\{ name: 'Signup' \}"/)
   assert.match(finale, /내 경험으로 시작하기/)
-  assert.match(finale, /한국산업인력공단 NCS/)
-  assert.match(finale, /AI는 설명만 해요/)
+  // 하단은 다른 화면과 같은 공통 푸터를 쓴다
+  assert.ok(!finale.includes('<footer'))
+  assert.match(read('../src/views/landing/WelcomeView.vue'), /<\/main>\s*<AppFooter \/>/)
   assert.ok(!finale.includes('첫 경험 하나만 적어 보세요'))
 })
 
@@ -189,26 +190,27 @@ test('챕터: 화면 높이 이상의 보통 구간이고 홀짝 바탕이 다�
   assert.match(panel, /even \? 'bg-primary-50' : 'bg-surface'/)
   assert.match(panel, /useInView\(mock, '0px', \{ threshold: 0\.5, once: false \}\)/)
   assert.match(panel, /:active="isPlaying"/)
-  assert.match(panel, /\(\{\{ chapter\.no \}\} \//)
+  // 목업(7칸)이 글(5칸)보다 넓다
+  assert.match(panel, /md:col-span-5/)
+  assert.match(panel, /md:col-span-7/)
 })
 
-test('실린더: 한 화면이고 끌기·버튼·옆 카드·방향키로 넘기며 뒤쪽 카드는 숨긴다', () => {
+test('실린더: 한 화면이고 천천히 흐르다가 끌기·옆 카드·방향키로 넘기며 뒤쪽 카드는 숨긴다', () => {
   const src = read(`${COMPONENTS}/WelcomeCylinder.vue`)
   assert.match(src, /min-h-\[100svh\]/)
   assert.match(src, /touch-pan-y/)
-  assert.match(src, /aria-label="이전 카드"/)
-  assert.match(src, /aria-label="다음 카드"/)
   assert.match(src, /@click="onCardClick\(i\)"/)
-  assert.match(src, /@keydown="onKeydown"/)
   assert.match(src, /tabindex="0"/)
   assert.match(src, /aria-live="polite"/)
   assert.match(src, /:aria-hidden="faces\[i\]! > 0\.5 \? undefined : true"/)
-  assert.match(src, /Drag · ← →/)
   // 돌아가는 동작은 동작 줄이기에서 없다
   assert.match(src, /motion-safe:transition-transform/)
   const logic = read('../src/features/welcome/composables/useCylinder.ts')
   for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) assert.ok(logic.includes(key))
-  assert.match(logic, /if \(!hasDragged\) go\(index\)/)
+  assert.match(logic, /if \(!hasDragged\) moveTo\(/)
+  // 마우스를 올리거나 키보드 초점이 있거나 끄는 동안, 그리고 동작 줄이기에서는 저절로 흐르지 않는다
+  assert.match(logic, /isHovered\.value \|\| isFocused\.value \|\| pointerId !== null/)
+  assert.match(logic, /if \(prefersReducedMotion\(\)\) return/)
 })
 
 test('동작 줄이기: 후크는 마지막 장면을, 선언문·챕터는 숨김 없이 바로 보인다', () => {

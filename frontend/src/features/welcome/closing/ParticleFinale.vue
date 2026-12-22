@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import { ROLES } from '../welcomeContent'
 import { prefersReducedMotion, subscribeFrame } from '../composables/useScrollEngine'
 import { useInView } from '../composables/useInView'
 import { useParticleWord } from '../composables/useParticleWord'
@@ -47,17 +46,5 @@ onBeforeUnmount(() => stop?.())
     <div class="flex justify-center pt-4 pb-10 md:pb-14">
       <BaseButton :to="{ name: 'Signup' }" size="lg">내 경험으로 시작하기</BaseButton>
     </div>
-
-    <!-- 출처 띠: 상세 페이지의 출처 문구와 같은 톤 -->
-    <p class="m-0 pb-5 text-center text-[12px] leading-relaxed text-[var(--w-mute)] md:text-[13px]">
-      한국산업인력공단 NCS · 커리어넷 데이터 기반 · 점수는 서버가 계산하고 AI는 설명만 해요
-    </p>
-
-    <footer
-      class="flex justify-between border-t border-[rgb(11_20_38/0.2)] px-5 py-4 w-label text-[10px] tracking-[0.18em] text-[var(--w-mute)] uppercase"
-    >
-      <span>© 2026 Fitroute</span>
-      <span class="max-md:hidden">{{ ROLES.join(' · ') }}</span>
-    </footer>
   </section>
 </template>

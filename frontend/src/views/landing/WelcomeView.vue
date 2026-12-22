@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import AppFooter from '@/components/layout/AppFooter.vue'
 import HookLines from '@/features/welcome/closing/HookLines.vue'
 import WelcomeChapters from '@/features/welcome/components/WelcomeChapters.vue'
 import WelcomeClosing from '@/features/welcome/components/WelcomeClosing.vue'
@@ -7,7 +8,7 @@ import WelcomeCylinder from '@/features/welcome/components/WelcomeCylinder.vue'
 import WelcomeHeader from '@/features/welcome/components/WelcomeHeader.vue'
 import WelcomeManifesto from '@/features/welcome/components/WelcomeManifesto.vue'
 
-// 새 랜딩(비회원 첫 화면). 기존 LandingView 와 코드를 공유하지 않는다. 공통 상단바·하단 없이 자기 헤더를 쓴다(meta.layout = 'landing').
+// 새 랜딩(비회원 첫 화면). 기존 LandingView 와 코드를 공유하지 않는다. 상단은 자기 헤더(meta.layout = 'landing'), 하단은 다른 화면과 같은 AppFooter 를 쓴다.
 // 순서: 후크 문장(한 화면, 시간 재생) → 선언문 → 7단계 챕터 → 도구 실린더 → FITROUTE 입자 마무리 + CTA.
 // 선언문·챕터·실린더는 화면 끝까지 바탕을 깔고 안쪽에서 .container 로 맞춘다. 스크롤을 붙잡는 구간은 없고, 등장 동작은 화면에 들어올 때 시간으로 재생한다.
 
@@ -35,6 +36,7 @@ function restartIntro() {
         <WelcomeClosing />
       </div>
     </main>
+    <AppFooter />
   </div>
 </template>
 
