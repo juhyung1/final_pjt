@@ -564,10 +564,34 @@ class AiJobApiTest {
 		requestBriefing("k2").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
 	}
 
+	@Test
+	void 운영자는_한도를_넘겨도_새_요청과_재시도가_된다() throws Exception {
+		jdbc.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", tester);
+		seedSucceeded(19);
+		when(aiChatClient.complete(anyString(), anyString())).thenThrow(new AiClientException("AI_UNAVAILABLE", "x"));
+		long freed = id(requestBriefing("k1")); // 서버 오류라 쓴 횟수에서 빠진다
+		seedSucceeded("more-", 5);
+
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.used").value(24))
+				.andExpect(jsonPath("$.remaining").value(0)).andExpect(jsonPath("$.unlimited").value(true));
+		requestBriefing("k2").andExpect(status().isAccepted());
+		mockMvc.perform(post("/api/ai-jobs/" + freed + "/retry").with(this::realCsrf)).andExpect(status().isAccepted());
+
+		// 역할을 잃으면 바로 일반 회원 한도를 받는다
+		jdbc.update("UPDATE users SET role = 'USER' WHERE id = ?", tester);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.unlimited").value(false));
+		requestBriefing("k3").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+	}
+
 	void seedSucceeded(int count) {
+		seedSucceeded("seed-", count);
+	}
+
+	void seedSucceeded(String keyPrefix, int count) {
 		for (int i = 0; i < count; i++) {
 			jdbc.update("INSERT INTO ai_job (owner_id, snapshot_id, feature, status, idempotency_key)"
-					+ " VALUES (?, ?, 'BRIEFING', 'SUCCEEDED', ?)", tester, snapshotId, "seed-" + i);
+					+ " VALUES (?, ?, 'BRIEFING', 'SUCCEEDED', ?)", tester, snapshotId, keyPrefix + i);
 		}
 		sqlSession.clearCache();
 	}

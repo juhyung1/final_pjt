@@ -9,4 +9,6 @@ export interface AiQuota {
   remaining: number
   /** 한도가 새로 채워지는 시각(다음 한국 시간 자정, ISO-8601) */
   resetsAt: string
+  /** true(운영자)면 한도를 받지 않는다. remaining 이 0이어도 요청할 수 있다 */
+  unlimited: boolean
 }

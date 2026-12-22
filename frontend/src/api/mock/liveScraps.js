@@ -4,6 +4,7 @@
 import { todayText, validateScrap } from '../postings'
 import { livePostings, nowText, savedScrapViews } from './postings'
 import { addLiveDeadlineSchedule, removeLiveDeadlineSchedule } from './schedules'
+import { scrapDeadlineTitle } from './scrapDeadlineTitle'
 
 const liveScraps = []
 let nextId = 1
@@ -142,7 +143,7 @@ export function handleLivePostingRequest({ method, url, params = {}, body, logge
     liveScraps.push(row)
     const scheduleAdded = addLiveDeadlineSchedule(userId, {
       livePostingId: posting.id,
-      title: `${posting.institution} ${posting.title}`.slice(0, 95) + ' 마감',
+      title: scrapDeadlineTitle(posting.institution, posting.title),
       date: posting.endDate,
       today: todayText(),
     })

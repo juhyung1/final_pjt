@@ -115,7 +115,7 @@ public class ScheduleService {
 	/**
 	 * 스크랩이 공고 마감일을 내 일정에 넣는다 (WT-07). 스크랩 저장과 같은 트랜잭션에 합류하고 회원 잠금은 스크랩 쪽이 이미 잡았다.
 	 * 마감일이 없거나(상시채용) 이미 지났거나 일정 날짜 범위 밖이거나, 같은 공고의 마감 일정이 이미 있거나(직접 만든 것 포함),
-	 * 일정이 회원당 한도면 넣지 않는다. 제목은 "회사 공고명" 을 95자로 자르고 " 마감" 을 붙인다(제목 100자 이내).
+	 * 일정이 회원당 한도면 넣지 않는다. 제목 규칙은 {@link ScrapDeadlineTitle} 에 있다.
 	 * @return 새로 넣었으면 true
 	 */
 	public boolean addScrapDeadline(long userId, long postingId, String company, String postingTitle, LocalDate expiresAt) {
@@ -125,7 +125,7 @@ public class ScheduleService {
 		if (mapper.countDeadlines(userId, postingId) > 0 || mapper.countByUser(userId) >= ScheduleDtos.MAX_PER_USER) {
 			return false;
 		}
-		mapper.insertScrapDeadline(userId, postingId, scrapTitle(company, postingTitle), expiresAt, LocalDateTime.now(clock));
+		mapper.insertScrapDeadline(userId, postingId, ScrapDeadlineTitle.of(company, postingTitle), expiresAt, LocalDateTime.now(clock));
 		return true;
 	}
 
@@ -159,7 +159,7 @@ public class ScheduleService {
 			mapper.deleteScrapDeadlinesByPosting(postingId, savers);
 			return;
 		}
-		String title = scrapTitle(posting.company(), posting.title());
+		String title = ScrapDeadlineTitle.of(posting.company(), posting.title());
 		LocalDateTime now = LocalDateTime.now(clock);
 		mapper.updateScrapDeadlines(postingId, savers, title, expiresAt, now);
 		if (!isUpcoming(oldExpiresAt) && isUpcoming(expiresAt)) {
@@ -174,11 +174,6 @@ public class ScheduleService {
 	/** 자동 일정을 새로 만드는 마감일인지: 일정 날짜 범위 안이고 오늘(서울)이거나 그 뒤다. */
 	private boolean isUpcoming(LocalDate date) {
 		return isScheduleDate(date) && !date.isBefore(LocalDate.now(clock));
-	}
-
-	private static String scrapTitle(String company, String postingTitle) {
-		String base = company + " " + postingTitle;
-		return (base.length() > 95 ? base.substring(0, 95) : base) + " 마감";
 	}
 
 	/** 스크랩을 풀 때 그 공고의 자동 마감 일정(source='SCRAP')만 지운다. 직접 만들거나 고친 일정은 남는다. */
