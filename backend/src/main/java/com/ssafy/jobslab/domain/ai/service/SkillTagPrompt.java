@@ -90,6 +90,23 @@ public class SkillTagPrompt {
 		return new Input(experienceId, experience.revision(), objectMapper.writeValueAsString(data), byId);
 	}
 
+	/**
+	 * 저장 전 글로 추천을 받을 때(experienceText). 경험 행이 없어서 종류·내용을 요청에서 그대로 쓴다. 프롬프트 본문·판은 같다.
+	 * experienceId 는 0, 판 번호도 0 이다(저장하는 추천 행이 없다).
+	 */
+	public Input buildFromText(String type, String text) {
+		List<CompetencyRow> competencies = aiJobMapper.findCompetencies();
+		Map<String, Object> exp = new LinkedHashMap<>();
+		exp.put("type", type);
+		exp.put("task", cut(text));
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("experience", exp);
+		data.put("competencies", competencies.stream().map(c -> Map.of("id", c.id(), "name", c.name())).toList());
+		Map<Long, String> byId = competencies.stream()
+				.collect(Collectors.toMap(CompetencyRow::id, CompetencyRow::name, (a, b) -> a, LinkedHashMap::new));
+		return new Input(0, 0, objectMapper.writeValueAsString(data), byId);
+	}
+
 	private static String cut(String text) {
 		String s = text == null ? "" : text.strip();
 		return s.length() <= MAX_TASK ? s : s.substring(0, MAX_TASK);
