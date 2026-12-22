@@ -502,6 +502,76 @@ class SkillTagApiTest {
 		request(again, "detach-2").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
 	}
 
+	// ---- 저장 전 글로 받는 추천 (experienceText) ----
+
+	@Test
+	void 저장_전_글로_추천을_받으면_결과만_주고_추천_행과_경험은_만들지_않는다() throws Exception {
+		answer(good());
+		long jobId = id(textRequest("{\"feature\":\"SKILL_TAG\",\"experienceType\":\"PROJECT\",\"experienceText\":\"  직접 쿼리를 짰다  \"}", "t1")
+				.andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		mockMvc.perform(get("/api/ai-jobs/" + jobId)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.result.suggestions.length()").value(2))
+				.andExpect(jsonPath("$.result.suggestions[0].competencyName").exists())
+				.andExpect(jsonPath("$.result.promptVersion").value("skill-tag-v1"));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM skill_tag_suggestion WHERE ai_job_id = ?", Long.class, jobId)).isZero();
+		assertThat(jdbc.queryForObject("SELECT prompt_version FROM ai_job WHERE id = ?", String.class, jobId)).isEqualTo("skill-tag-v1");
+		ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
+		verify(aiChatClient).complete(anyString(), prompt.capture());
+		assertThat(prompt.getValue()).contains("직접 쿼리를 짰다", "PROJECT").doesNotContain("tester", "홍길동");
+	}
+
+	@Test
+	void 저장_전_글이_비었거나_너무_길면_400이고_모델도_한도도_쓰지_않는다() throws Exception {
+		textRequest("{\"feature\":\"SKILL_TAG\",\"experienceText\":\"   \"}", "t1").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("EXPERIENCE_TEXT_REQUIRED"));
+		textRequest("{\"feature\":\"SKILL_TAG\",\"experienceText\":\"" + "가".repeat(3001) + "\"}", "t2")
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EXPERIENCE_TEXT_TOO_LONG"));
+		textRequest("{\"feature\":\"SKILL_TAG\",\"experienceType\":\"NOPE\",\"experienceText\":\"글\"}", "t3")
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+		verifyNoInteractions(aiChatClient);
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job", Long.class)).isZero();
+	}
+
+	@Test
+	@WithAnonymousUser
+	void 비회원은_저장_전_글_추천도_401() throws Exception {
+		textRequest("{\"feature\":\"SKILL_TAG\",\"experienceText\":\"글\"}", "t1").andExpect(status().isUnauthorized());
+		verifyNoInteractions(aiChatClient);
+	}
+
+	@Test
+	void 저장_전_글_추천도_하루_한도_1회로_세고_한도를_넘으면_429() throws Exception {
+		answer(good());
+		long before = jdbc.queryForObject("SELECT COUNT(*) FROM ai_job WHERE owner_id = ?", Long.class, tester);
+		textRequest("{\"feature\":\"SKILL_TAG\",\"experienceText\":\"글 하나\"}", "t1").andExpect(status().isAccepted());
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_job WHERE owner_id = ?", Long.class, tester)).isEqualTo(before + 1);
+		for (int i = 0; i < 19; i++) {
+			jdbc.update("INSERT INTO ai_job (owner_id, feature, status, idempotency_key) VALUES (?, 'BRIEFING', 'FAILED', ?)", tester, "seed-" + i);
+		}
+		sqlSession.clearCache();
+		textRequest("{\"feature\":\"SKILL_TAG\",\"experienceText\":\"글 둘\"}", "t2").andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+	}
+
+	@Test
+	void 저장_전_글_추천_같은_키는_같은_작업이고_다른_글에_쓰면_409() throws Exception {
+		answer(good());
+		String body = "{\"feature\":\"SKILL_TAG\",\"experienceText\":\"같은 글\"}";
+		long first = id(textRequest(body, "same"));
+		long second = id(textRequest(body, "same"));
+		assertThat(second).isEqualTo(first);
+		verify(aiChatClient, times(1)).complete(anyString(), anyString());
+		textRequest("{\"feature\":\"SKILL_TAG\",\"experienceText\":\"다른 글\"}", "same").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+		// 같은 키를 경험 id 요청에 쓰는 것도 막는다
+		request(exp, "same").andExpect(status().isConflict());
+	}
+
+	ResultActions textRequest(String body, String key) throws Exception {
+		return postJob(body, key);
+	}
+
 	// ---- 도우미 ----
 
 	void answer(String content) {
