@@ -51,9 +51,11 @@ const sub = computed(() =>
       </p>
       <h3 class="font-heading text-md break-words text-ink">
         <RouterLink
-          v-if="item.postingId"
+          v-if="item.postingId || item.livePostingId"
           class="text-ink no-underline"
-          :to="`/postings/${item.postingId}`"
+          :to="
+            item.postingId ? `/postings/${item.postingId}` : `/postings/live/${item.livePostingId}`
+          "
         >
           {{ item.title }}
         </RouterLink>

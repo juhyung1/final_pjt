@@ -104,7 +104,8 @@ function normalizeExperiment(item: RawHomeExperiment): HomeExperiment {
 // 저장 공고: 스크랩 모양({ id: 스크랩 id, postingId })이면 postingId 가 공고 id 이고, 공고 모양이면 id 가 공고 id 다.
 function normalizePosting(item: RawHomePosting): HomePosting {
   return {
-    id: item.postingId ?? item.id ?? 0,
+    id: item.postingId ?? item.livePostingId ?? item.id ?? 0,
+    ...(item.livePostingId ? { livePostingId: item.livePostingId } : {}),
     title: item.title ?? '',
     company: item.company ?? '',
     expiresAt: item.expiresAt ?? null,

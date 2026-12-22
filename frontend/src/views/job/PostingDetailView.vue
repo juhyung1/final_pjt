@@ -180,7 +180,7 @@ const subtitle = computed(() =>
     <BaseConfirm
       v-model="unsave.isOpen.value"
       title="관심 공고 취소"
-      :message="`이 공고를 관심 공고에서 지울까요?\n저장 이유와 메모만 지워져요. 지원 상태·지원 메모와 내 일정은 그대로 남아요.`"
+      :message="`이 공고를 관심 공고에서 지울까요?\n저장 이유·메모와 자동으로 넣은 마감 일정이 지워져요. 지원 상태·지원 메모와 직접 만들거나 고친 일정은 남아요.`"
       confirm-label="관심 공고 취소"
       cancel-label="닫기"
       danger

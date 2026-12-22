@@ -71,6 +71,11 @@ export function isOnboardingSeen(input: {
   return input.serverSeen !== false || input.cachedSeen
 }
 
+/** 메뉴를 짚는 단계인지. 좁은 화면에서는 전체 메뉴를 펼쳐야 그 대상이 생긴다. */
+export function isMenuSelector(selector: string): boolean {
+  return selector.startsWith('[data-tour="menu-')
+}
+
 /** 처음 방문한 화면에서만 자동으로 연다. 단계가 없는 화면은 열지 않는다. */
 export function shouldAutoShow(seen: boolean, availableCount: number): boolean {
   return !seen && availableCount > 0

@@ -2,13 +2,26 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useScrollHide } from '@/composables/useScrollHide'
 import { cn } from '@/utils/cn'
+import { isEscape } from '@/utils/keyboard'
 import { computeTooltipPosition, stepLabel, tooltipWidth, type Rect } from '../tourLogic'
-import { useCoachTour } from '../composables/useCoachTour'
+import { findVisible, useCoachTour } from '../composables/useCoachTour'
 
 // 코치마크 둘러보기. 모달이 아니라서 뒤 화면은 그대로 눌러 쓸 수 있고(aria-modal="false"),
 // 안내할 요소만 밝게 두르고 그 옆에 말풍선을 붙인다. 층은 헤더(100)보다 위, 모달(1000)·토스트(1100)보다 아래다.
-const { active, hasTour, current, index, total, isFirst, isLast, next, prev, skip, replay } =
-  useCoachTour()
+const {
+  active,
+  inMenu,
+  hasTour,
+  current,
+  index,
+  total,
+  isFirst,
+  isLast,
+  next,
+  prev,
+  skip,
+  replay,
+} = useCoachTour()
 
 // 모바일에서는 "?"만 있는 44px 동그라미로 줄이고, 내려 읽는 동안 숨긴다(글을 가리지 않게).
 const isScrollHidden = useScrollHide()
@@ -22,10 +35,22 @@ const width = ref(320)
 let returnFocus: HTMLElement | null = null
 let frame = 0
 
-const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// 화면 내용이 늦게 채워져 세로 스크롤바가 생기면 가운데 메뉴가 옆으로 밀린다. 그때도 대상을 따라간다.
+const resizeObserver =
+  typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => schedule())
 
 function target(): HTMLElement | null {
-  return current.value ? document.querySelector<HTMLElement>(current.value.selector) : null
+  return current.value ? findVisible(current.value.selector) : null
+}
+
+/**
+ * 좁은 화면의 전체 메뉴는 화면보다 길 수 있다. 문서는 그대로 두고 메뉴 안에서만 대상을 맨 위로 올린다
+ * (말풍선은 그 아래에 놓인다).
+ */
+function revealInMenu(el: HTMLElement) {
+  const menu = el.closest<HTMLElement>('#gnb')
+  if (!menu) return
+  menu.scrollTop += el.getBoundingClientRect().top - menu.getBoundingClientRect().top - PAD - 2
 }
 
 function measure() {
@@ -53,33 +78,45 @@ function schedule() {
   frame = requestAnimationFrame(measure)
 }
 
+/** 창 크기가 바뀌면 전체 메뉴의 보이는 높이도 바뀌어 대상이 밖으로 나갈 수 있다. 다시 올린 뒤 잰다. */
+function onResize() {
+  cancelAnimationFrame(frame)
+  frame = requestAnimationFrame(() => {
+    const el = target()
+    if (el) revealInMenu(el)
+    measure()
+  })
+}
+
+/** 펼쳐 둔 전체 메뉴로 포커스가 옮겨 가도 Esc 로 끝낸다(직접 연 메뉴와 같게). 말풍선 안의 Esc 는 onKeydown 이 먼저 처리한다. */
+function onDocumentKeydown(event: KeyboardEvent) {
+  if (inMenu.value && isEscape(event) && !event.defaultPrevented) skip()
+}
+
 async function show() {
+  await nextTick() // 좁은 화면이면 전체 메뉴가 그려진 뒤에 잰다
   const el = target()
   if (!el) return
-  el.scrollIntoView({
-    block: 'center',
-    inline: 'nearest',
-    behavior: reduceMotion() ? 'auto' : 'smooth',
-  })
-  await nextTick()
+  revealInMenu(el)
   measure()
   // measure() 가 spot 을 정해야 말풍선이 그려진다. DOM 이 갱신된 뒤에 포커스를 옮긴다.
   await nextTick()
   tip.value?.focus({ preventScroll: true })
-  // 부드러운 스크롤이 끝나는 동안 위치를 따라간다(scroll 이벤트가 schedule 을 부른다).
+  // 전체 메뉴가 펼쳐지는 전환이 끝난 뒤 위치를 다시 잰다.
   window.setTimeout(schedule, 350)
 }
 
 async function begin() {
   returnFocus ??= document.activeElement instanceof HTMLElement ? document.activeElement : null
   window.addEventListener('scroll', schedule, true)
-  window.addEventListener('resize', schedule)
-  await nextTick()
+  window.addEventListener('resize', onResize)
+  document.addEventListener('keydown', onDocumentKeydown)
+  resizeObserver?.observe(document.body)
   await show()
 }
 
 watch(
-  () => [active.value, current.value?.selector] as const,
+  () => [active.value, current.value?.selector, inMenu.value] as const,
   async ([on]) => {
     if (on) await begin()
     else stop()
@@ -94,7 +131,9 @@ onMounted(() => {
 
 async function stop() {
   window.removeEventListener('scroll', schedule, true)
-  window.removeEventListener('resize', schedule)
+  window.removeEventListener('resize', onResize)
+  document.removeEventListener('keydown', onDocumentKeydown)
+  resizeObserver?.disconnect()
   cancelAnimationFrame(frame)
   spot.value = null
   const back = helpButton.value ?? returnFocus
@@ -154,6 +193,7 @@ const spotStyle = computed(() =>
       <!-- 밝게 두르는 틀: 바깥은 어둡게, 안은 그대로. 클릭은 뒤 화면으로 통과시킨다. -->
       <div
         aria-hidden="true"
+        data-testid="tour-spot"
         :class="
           cn(
             'pointer-events-none fixed rounded-lg shadow-[0_0_0_9999px_rgba(15,23,42,0.45)] outline-2 outline-offset-0 outline-primary-300',

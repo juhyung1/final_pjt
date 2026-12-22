@@ -6,6 +6,7 @@ import { appendSharePage, emptySharePaging } from './shareRules.ts'
 import type {
   ShareCreateState,
   ShareError,
+  ShareItem,
   ShareLink,
   ShareList,
   ShareListState,
@@ -94,6 +95,7 @@ export function emptyListState(): ShareListState {
     paging: emptySharePaging(),
     moreLoading: false,
     moreError: null,
+    refreshError: null,
   }
 }
 
@@ -114,6 +116,7 @@ export async function runLoad(
   state.paging = emptySharePaging()
   state.moreLoading = false
   state.moreError = null
+  state.refreshError = null
   try {
     const data = await fetchPage(0)
     if (mySeq !== state.seq) return
@@ -123,6 +126,62 @@ export async function runLoad(
     state.loadError = toError(e)
   } finally {
     if (mySeq === state.seq) state.loading = false
+  }
+}
+
+/**
+ * 연장·회수·다시 만들기 뒤의 새로고침. 목록을 로딩 표시로 바꾸면 화면이 짧아져 스크롤이 위로 튀므로,
+ * 보이는 목록을 둔 채 "더 보기"로 받은 쪽까지 다시 받아 한 번에 바꾼다. 보이는 목록이 없으면 처음 불러오기(runLoad)와 같다.
+ * 이 새로고침이 실패했으면 목록을 그대로 두고 refreshError 에 담은 뒤 true 를 돌려준다. 뒤에 시작한 새로고침이 있으면 결과를 버린다.
+ */
+export async function runRefresh(
+  state: ShareListState,
+  fetchPage: (page: number) => Promise<ShareList>,
+  toError: ToError = asIs,
+): Promise<boolean> {
+  if (state.paging.items.length === 0) {
+    await runLoad(state, fetchPage, toError)
+    return false
+  }
+  const mySeq = ++state.seq
+  state.moreLoading = false
+  state.moreError = null
+  state.refreshError = null
+  try {
+    let next = emptySharePaging()
+    let received = 0
+    do {
+      const data = await fetchPage(next.nextPage)
+      if (mySeq !== state.seq) return false
+      next = appendSharePage(next, data)
+      received = data.content.length
+      // 받는 사이에 "더 보기"로 쪽이 늘었으면 그 쪽까지 받는다.
+    } while (received > 0 && next.nextPage < state.paging.nextPage)
+    state.paging = next
+    return false
+  } catch (e) {
+    if (mySeq !== state.seq) return false
+    state.refreshError = toError(e)
+    return true
+  }
+}
+
+/**
+ * 서버가 받아들인 변경을 그 카드에 바로 반영한다. 새로고침을 기다리는 동안이나 실패했을 때도 카드가 사실과 맞고,
+ * 회수한 링크를 또 회수하려는 일이 없다. openDelta 는 열려 있는 링크 수의 변화다.
+ */
+export function patchShareItem(
+  state: ShareListState,
+  id: number,
+  patch: Partial<ShareItem>,
+  openDelta: number,
+): void {
+  const { paging } = state
+  if (!paging.items.some((item) => item.id === id)) return
+  state.paging = {
+    ...paging,
+    items: paging.items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    openCount: paging.openCount === null ? null : paging.openCount + openDelta,
   }
 }
 
