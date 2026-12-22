@@ -13,7 +13,7 @@ npm run lint       # oxlint + eslint
 npm run build      # type-check + vite build
 ```
 
-단위 테스트는 `tests/*.test.mjs` (Node 내장 러너: `npm test`). 화면 테스트는 `e2e/*.spec.ts` (Playwright: 처음 한 번 `npx playwright install chromium`, 이후 `npm run test:e2e`). 브라우저를 따로 받지 않고 PC 에 깔린 Chrome 으로 돌리려면 `PW_CHANNEL=chrome npm run test:e2e`.
+단위 테스트는 `tests/*.test.mjs` (Node 내장 러너: `npm test`). 화면 테스트는 `e2e/*.spec.ts` (Playwright: 처음 한 번 `npx playwright install chromium`, 이후 `npm run test:e2e`). 브라우저를 따로 받지 않고 PC 에 깔린 Chrome 으로 돌리려면 `PW_CHANNEL=chrome npm run test:e2e`. PR 에서는 그 PR 이 더하거나 고친 화면 테스트만 돈다. 전체는 GitHub Actions 의 E2E (Playwright) → Run workflow 로 돌린다.
 
 ### 백엔드 없이 실행 (mock 모드)
 
