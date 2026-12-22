@@ -94,6 +94,65 @@ test('목록에서 저장한 하트가 상세에도 이어지고, 상세에서 �
   await expect(heartIn(card)).toHaveAttribute('aria-pressed', 'false')
 })
 
+test('실시간 공고의 하트는 다음 쪽에 다녀와도 그대로다', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/postings?tab=live')
+  const heart = heartIn(cards(page).first())
+  const visitNextPage = async () => {
+    const first = await cards(page).first().innerText()
+    await page
+      .getByRole('navigation', { name: '페이지 이동' })
+      .getByRole('button', { name: '2', exact: true })
+      .click()
+    await expect(page).toHaveURL(/page=1/)
+    await expect(cards(page).first()).not.toHaveText(first)
+    await page.goBack()
+    await expect(page).not.toHaveURL(/page=1/)
+  }
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await visitNextPage()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  // 돌아온 하트로 취소도 된다
+  await heart.click()
+  await expect(page.getByText('관심 공고에서 뺐어요')).toBeVisible()
+  await visitNextPage()
+  await expect(heart).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('저장하고 바로 취소해도 늦게 온 앞 응답이 내 관심 공고를 되돌리지 않는다', async ({
+  page,
+}) => {
+  await login(page)
+  await openScreen(page, '/postings')
+  // 저장 뒤 첫 목록 응답만 1.5초 늦춘다. 내용은 요청한 때의 것이다.
+  await page.evaluate(async () => {
+    const path = '/src/api/http.ts'
+    const http = (await import(path)).default
+    const next = http.defaults.adapter
+    let slowed = false
+    http.defaults.adapter = async (config: { url: string; method: string }) => {
+      const response = await next(config)
+      if (config.method === 'get' && config.url === '/saved-postings' && !slowed) {
+        slowed = true
+        response.data = structuredClone(response.data)
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        document.body.dataset.slowDone = 'yes'
+      }
+      return response
+    }
+  })
+  const heart = heartIn(cards(page).first())
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('관심 공고에 저장했어요')).toBeVisible()
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('body')).toHaveAttribute('data-slow-done', 'yes')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  await expect(page.getByRole('heading', { name: /^내 관심 공고/ })).toHaveText('내 관심 공고')
+})
+
 test('저장에 실패하면 빈 하트로 되돌리고 알린다', async ({ page }) => {
   await login(page)
   await openScreen(page, '/postings')

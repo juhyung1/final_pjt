@@ -51,7 +51,7 @@ export function useScrapToggle(posting: () => ScrapTarget) {
       id = (await api.find(target.id)).scrapId
     }
     if (posting().id === target.id) localScrapId.value = id
-    scrapSignal.value = { isSaved: true, scheduleAdded }
+    scrapSignal.value = { ...target, scrapId: id, isSaved: true, scheduleAdded }
   }
 
   async function cancel(target: ScrapTarget, id: number): Promise<void> {
@@ -62,7 +62,7 @@ export function useScrapToggle(posting: () => ScrapTarget) {
       if (toApiError(e).status !== 404) throw e
     }
     if (posting().id === target.id) localScrapId.value = null
-    scrapSignal.value = { isSaved: false, scheduleAdded: false }
+    scrapSignal.value = { ...target, scrapId: null, isSaved: false, scheduleAdded: false }
   }
 
   async function toggle() {
