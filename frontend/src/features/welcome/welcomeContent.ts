@@ -19,7 +19,7 @@ export const CHAPTERS: Chapter[] = [
   {
     no: '02',
     key: 'checkin',
-    title: '체크인',
+    title: '체크아웃',
     line: '질문은 딱 두 가지입니다.',
     note: '얼마나 몰입했는지, 다시 하고 싶은지. 1분이면 끝나는 기록이 근거의 절반이 됩니다.',
   },

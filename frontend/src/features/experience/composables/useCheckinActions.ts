@@ -6,12 +6,12 @@ import type { Checkin } from '@/types/experience'
 import { useDeletionImpactNotice } from './useDeletionImpactNotice'
 
 /**
- * S-08 의 체크인 추가·수정·삭제 동작. 모달 열림과 선택한 체크인(수정·삭제 대상)을 들고 있고,
+ * S-08 의 체크아웃 추가·수정·삭제 동작. 모달 열림과 선택한 체크아웃(수정·삭제 대상)을 들고 있고,
  * 저장·삭제가 끝나면 reload 로 기록을 다시 불러온다.
  */
 export function useCheckinActions(reload: () => Promise<void>) {
   const modalOpen = ref(false)
-  /** 체크인 모달이 저장 중인지. 모달이 알려 준다 */
+  /** 체크아웃 모달이 저장 중인지. 모달이 알려 준다 */
   const modalSaving = ref(false)
   const selected = ref<Checkin | null>(null)
   const saved = ref(false)
@@ -23,13 +23,13 @@ export function useCheckinActions(reload: () => Promise<void>) {
   const impact = useDeletionImpactNotice()
   const deleteMessage = computed(() => impact.withNotice('삭제하면 관련 분석을 다시 해야 해요.'))
 
-  /** 체크인 모달을 연다. checkin 을 주면 수정, 없으면 새로 작성. */
+  /** 체크아웃 모달을 연다. checkin 을 주면 수정, 없으면 새로 작성. */
   function openModal(checkin: Checkin | null = null) {
     selected.value = checkin
     modalOpen.value = true
   }
 
-  /** 새로 만든 체크인이면 id 를 받아 그 줄을 1초 동안 강조한다(수정은 id 없음) */
+  /** 새로 만든 체크아웃이면 id 를 받아 그 줄을 1초 동안 강조한다(수정은 id 없음) */
   function onSaved(createdId?: number) {
     saved.value = true
     highlight.mark(createdId)
@@ -40,7 +40,7 @@ export function useCheckinActions(reload: () => Promise<void>) {
     selected.value = checkin
     deleteError.value = ''
     deleteOpen.value = true
-    void impact.load(() => getCheckinDeletionImpact(checkin.id), '체크인')
+    void impact.load(() => getCheckinDeletionImpact(checkin.id), '체크아웃')
   }
 
   async function onDelete() {

@@ -38,10 +38,10 @@ export const NOTICE_CODES: Record<string, HomeNoticeCode> = {
     actionLabel: '맞춤 공고 보기',
     to: () => ({ name: 'PostingList' }),
   },
-  // 체크인은 S-08(기록 상세)의 모달에서 남긴다. 기록 id 를 주면 그 기록에서 바로 열고, 없으면 기록 목록으로 보낸다.
+  // 체크아웃은 S-08(기록 상세)의 모달에서 남긴다. 기록 id 를 주면 그 기록에서 바로 열고, 없으면 기록 목록으로 보낸다.
   NEED_CHECKIN: {
-    text: '체크인이 없는 경험이 있어요. 이 경험이 어땠는지 남겨 볼까요?',
-    actionLabel: '체크인 남기기',
+    text: '체크아웃이 없는 경험이 있어요. 이 경험이 어땠는지 남겨 볼까요?',
+    actionLabel: '체크아웃 남기기',
     to: (notice) =>
       notice.experienceId != null
         ? {
@@ -53,7 +53,7 @@ export const NOTICE_CODES: Record<string, HomeNoticeCode> = {
   },
 }
 
-/** 마지막 분석 뒤에 경험·체크인이 바뀌었을 때 홈 맨 위에 두는 안내. 서버 안내가 아니라 분석 상태(STALE·INVALIDATED)로 화면이 만든다. */
+/** 마지막 분석 뒤에 경험·체크아웃이 바뀌었을 때 홈 맨 위에 두는 안내. 서버 안내가 아니라 분석 상태(STALE·INVALIDATED)로 화면이 만든다. */
 export const REANALYZE_NOTICE: HomeNotice = {
   key: 'NEED_REANALYSIS',
   code: 'NEED_REANALYSIS',

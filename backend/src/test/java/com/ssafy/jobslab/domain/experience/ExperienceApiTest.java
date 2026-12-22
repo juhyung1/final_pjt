@@ -154,7 +154,7 @@ class ExperienceApiTest {
         long inRange = analysis("2026-11-01", "2026-11-14");
         long outOfRange = analysis("2026-11-15", "2026-11-28");
         org.assertj.core.api.Assertions.assertThat(stored(inRange)).isEqualTo("CURRENT");
-        // 추가: 체크인 없이 경험만 더해도 STALE
+        // 추가: 체크아웃 없이 경험만 더해도 STALE
         long id = create();
         org.assertj.core.api.Assertions.assertThat(stored(inRange)).isEqualTo("STALE");
         org.assertj.core.api.Assertions.assertThat(stored(outOfRange)).isEqualTo("CURRENT");

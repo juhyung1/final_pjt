@@ -17,7 +17,7 @@ import com.ssafy.jobslab.domain.home.dto.HomeDtos.SavedPosting;
 import com.ssafy.jobslab.domain.home.mapper.HomeMapper;
 
 /**
- * 홈(JL12): 경험·체크인·실험·스크랩을 한 응답으로 모은다.
+ * 홈(JL12): 경험·체크아웃·실험·스크랩을 한 응답으로 모은다.
  * <p>
  * 실험 분류(제안, 확인 필요): 두 목록이 겹치지 않게 상태 하나에 목록 하나를 둔다.
  * <ul>
@@ -62,7 +62,7 @@ public class HomeService {
 		return new HomeResponse(notices(userId, recent), recent, ongoing, retro, saved);
 	}
 
-	/** 기록이 없으면 첫 기록 안내, 있으면 체크인이 없는 가장 최근 기록 하나에 체크인 안내. */
+	/** 기록이 없으면 첫 기록 안내, 있으면 체크아웃이 없는 가장 최근 기록 하나에 체크아웃 안내. */
 	private List<Notice> notices(long userId, List<RecentExperience> recent) {
 		if (recent.isEmpty()) {
 			return List.of(new Notice(Notice.FIRST_EXPERIENCE, null));

@@ -71,7 +71,7 @@ export function handleHomeRequest({ method, url, loggedIn, userId }) {
     }),
   )
 
-  // 안내 문구: 기록이 하나도 없으면 첫 경험, 있으면 체크인이 없는 가장 최근 기록의 체크인.
+  // 안내 문구: 기록이 하나도 없으면 첫 경험, 있으면 체크아웃이 없는 가장 최근 기록의 체크아웃.
   const { experiences, checkins } = peekExperienceData()
   const notices = []
   if (experiences.length === 0) {

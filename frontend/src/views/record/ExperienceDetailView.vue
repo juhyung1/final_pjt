@@ -17,15 +17,15 @@ import { useExperienceDetail } from '@/features/experience/composables/useExperi
 import { useExperimentReturn } from '@/features/experience/composables/useExperimentReturn'
 import { experienceTitle } from '@/utils/experienceTitle'
 
-// S-08 경험 기록 상세. 기록·역량 태그·체크인을 보여 주고 수정·삭제로 이어 준다.
-// 불러오기·삭제는 useExperienceDetail, 체크인 동작은 useCheckinActions 가 맡는다.
+// S-08 경험 기록 상세. 기록·역량 태그·체크아웃을 보여 주고 수정·삭제로 이어 준다.
+// 불러오기·삭제는 useExperienceDetail, 체크아웃 동작은 useCheckinActions 가 맡는다.
 const router = useRouter()
 
-// 체크인 동작이 상세 불러오기를, 상세 불러오기가 체크인 모달 열기를 서로 부르므로 함수로 늦게 이어 준다.
+// 체크아웃 동작이 상세 불러오기를, 상세 불러오기가 체크아웃 모달 열기를 서로 부르므로 함수로 늦게 이어 준다.
 const checkins = useCheckinActions(() => detail.load())
 const detail = useExperienceDetail(() => checkins.openModal())
 const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = detail
-// 실험에서 기록하러 왔으면 체크인이 끝난 뒤(저장·건너뛰기) 회고 후 분석을 다시 만들고 비교 화면으로 돌아간다.
+// 실험에서 기록하러 왔으면 체크아웃이 끝난 뒤(저장·건너뛰기) 회고 후 분석을 다시 만들고 비교 화면으로 돌아간다.
 const { returning } = useExperimentReturn(
   checkins.modalOpen,
   detail.fromExperiment,
@@ -135,7 +135,7 @@ const { returning } = useExperimentReturn(
     />
     <BaseConfirm
       v-model="checkins.deleteOpen.value"
-      title="체크인을 삭제할까요?"
+      title="체크아웃을 삭제할까요?"
       :message="checkins.deleteMessage.value"
       confirm-label="삭제"
       danger

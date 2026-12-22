@@ -11,12 +11,12 @@ import type { Option } from '@/types/common'
 import type { Checkin, CheckinScore } from '@/types/experience'
 import { useCheckinForm } from '../composables/useCheckinForm'
 
-// S-09 1분 체크인 모달. checkin 이 있으면 수정, 없으면 새로 작성한다.
+// S-09 1분 체크아웃 모달. checkin 이 있으면 수정, 없으면 새로 작성한다.
 interface Props {
   experienceId: number | string
   doneDate: string
   checkin?: Checkin | null
-  defaultJobRoleId?: number | null // 새 체크인의 관련 직무에 미리 고를 직무(실험에서 온 기록)
+  defaultJobRoleId?: number | null // 새 체크아웃의 관련 직무에 미리 고를 직무(실험에서 온 기록)
 }
 
 const props = withDefaults(defineProps<Props>(), { checkin: null, defaultJobRoleId: null })
@@ -50,7 +50,7 @@ const {
 )
 watch(saving, (value) => (savingModel.value = value), { immediate: true })
 
-// 저장하는 동안에는 X·Esc 로도 닫히지 않는다. 닫히면 저장이 끝나기 전에 뒤 흐름이 시작돼 새 체크인이 빠질 수 있다.
+// 저장하는 동안에는 X·Esc 로도 닫히지 않는다. 닫히면 저장이 끝나기 전에 뒤 흐름이 시작돼 새 체크아웃이 빠질 수 있다.
 function onModalUpdate(value: boolean) {
   if (!value && saving.value) return
   open.value = value
@@ -65,7 +65,7 @@ function onModalUpdate(value: boolean) {
     @update:model-value="onModalUpdate"
   >
     <template #header>
-      <h2 id="checkin-title" class="font-heading text-xl text-ink">1분 체크인</h2>
+      <h2 id="checkin-title" class="font-heading text-xl text-ink">1분 체크아웃</h2>
     </template>
     <p class="text-sm text-ink-soft">기록 직후 느낌을 남겨요.</p>
     <form id="checkin-form" class="flex flex-col gap-4.5" @submit.prevent="save">

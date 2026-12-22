@@ -28,6 +28,6 @@ export function buildShortcuts(matchedCount: number): Shortcut[] {
       to: { name: 'AnalysisProgress' },
     },
     { title: '내 팀', text: '팀원과 함께 보기', icon: 'team', to: { name: 'Team' } },
-    { title: '챌린지', text: '함께 도전하고 체크인', icon: 'star', to: { name: 'ChallengeList' } },
+    { title: '챌린지', text: '함께 도전하고 체크아웃', icon: 'star', to: { name: 'ChallengeList' } },
   ]
 }

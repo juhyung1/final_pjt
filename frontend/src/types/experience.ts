@@ -1,4 +1,4 @@
-// 경험 기록·체크인·역량 태그 타입. 근거: ExperienceService.java(Request, Tag, Experience, Checkin),
+// 경험 기록·체크아웃·역량 태그 타입. 근거: ExperienceService.java(Request, Tag, Experience, Checkin),
 // CheckinService.java(Request, Checkin), CompetencyResponse.java 와 API 명세 초안 v1.3 2.2절.
 
 /** 경험 종류. ERD 초안 v1.3 experience.type 의 값 목록(ExperienceService.TYPES). */
@@ -17,10 +17,10 @@ export type ExperienceType =
 /** 역량 태그 수준: 1 도움 받아 · 2 독립. 서버 검증은 @Min(1) @Max(2). */
 export type CompetencyLevel = 1 | 2
 
-/** 체크인 경위. ERD 초안 v1.3 checkin.reason 의 값 목록(CheckinService.REASONS). */
+/** 체크아웃 경위. ERD 초안 v1.3 checkin.reason 의 값 목록(CheckinService.REASONS). */
 export type CheckinReason = 'VOLUNTEER' | 'ASSIGNED' | 'REQUIRED' | 'OTHER'
 
-/** 체크인 점수(몰입도·다시 하고 싶은 정도). 서버 검증은 @Min(1) @Max(5). */
+/** 체크아웃 점수(몰입도·다시 하고 싶은 정도). 서버 검증은 @Min(1) @Max(5). */
 export type CheckinScore = 1 | 2 | 3 | 4 | 5
 
 /** 경험에 붙은 역량 태그(화면에서 쓰는 모양). 서버 Experience.Tag 는 { competencyId, name, level } 이다. */
@@ -39,7 +39,7 @@ export interface RawCompetencyTag {
   level?: CompetencyLevel | null
 }
 
-/** 체크인. 서버 CheckinService.Checkin(experienceId 는 목록 조회에서만 온다). */
+/** 체크아웃. 서버 CheckinService.Checkin(experienceId 는 목록 조회에서만 온다). */
 export interface Checkin {
   id: number
   experienceId?: number
@@ -48,16 +48,16 @@ export interface Checkin {
   retryIntent: CheckinScore | null
   immersion: CheckinScore | null
   difficulty: string | null
-  /** 체크인 날짜. 1분 체크인에는 날짜 칸이 없어 연결된 경험 기록의 날짜가 그대로 들어간다(옛 경험이면 옛 날짜). */
+  /** 체크아웃 날짜. 1분 체크아웃에는 날짜 칸이 없어 연결된 경험 기록의 날짜가 그대로 들어간다(옛 경험이면 옛 날짜). */
   doneDate: string
-  /** 체크인을 남긴 날(작성일, 한국 날짜 'YYYY-MM-DD'). 홈 주간 막대·챌린지 인증이 쓴다. 옛 응답에는 없을 수 있다. */
+  /** 체크아웃을 남긴 날(작성일, 한국 날짜 'YYYY-MM-DD'). 홈 주간 막대·챌린지 인증이 쓴다. 옛 응답에는 없을 수 있다. */
   createdDate?: string
 }
 
 /** 경험 기록. 서버 ExperienceService.Experience 에서 태그를 화면 모양으로 바꾼 것. 날짜는 'YYYY-MM-DD'. */
 export interface Experience {
   id: number
-  /** 시작일. 분석·체크인·챌린지는 이 날짜만 쓴다. */
+  /** 시작일. 분석·체크아웃·챌린지는 이 날짜만 쓴다. */
   doneDate: string
   /** 종료일(선택). 없으면 하루짜리이거나 ongoing 이 true 인 진행 중이다. */
   endDate?: string | null
@@ -82,7 +82,7 @@ export interface DeletionImpact {
   challengeCount: number
 }
 
-/** 서버가 경험을 주는 모양(태그·체크인이 비어 올 수 있다). */
+/** 서버가 경험을 주는 모양(태그·체크아웃이 비어 올 수 있다). */
 export type RawExperience = Omit<Experience, 'competencies' | 'checkins'> & {
   competencies?: RawCompetencyTag[]
   checkins?: Checkin[]
@@ -125,7 +125,7 @@ export interface CompetencyOption {
   name: string
 }
 
-/** 체크인 작성(POST)·수정(PATCH) 요청 본문. 서버 CheckinService.Request. */
+/** 체크아웃 작성(POST)·수정(PATCH) 요청 본문. 서버 CheckinService.Request. */
 export interface CheckinPayload {
   experienceId: number
   doneDate: string
@@ -136,7 +136,7 @@ export interface CheckinPayload {
   difficulty: string | null
 }
 
-/** 직무 선택지(체크인의 관련 직무). 서버 JobRoleSummaryResponse 에서 id 와 이름만 쓴다. */
+/** 직무 선택지(체크아웃의 관련 직무). 서버 JobRoleSummaryResponse 에서 id 와 이름만 쓴다. */
 export interface JobRoleOption {
   id: number
   name: string

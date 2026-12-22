@@ -10,10 +10,10 @@ const ev = (sourceType) => ({
   title: '',
 })
 
-test('종류별 개수를 "기록 2건 · 체크인 1건"처럼 묶는다', () => {
+test('종류별 개수를 "기록 2건 · 체크아웃 1건"처럼 묶는다', () => {
   assert.equal(
     proposalEvidenceSummary([ev('EXPERIENCE'), ev('EXPERIENCE'), ev('CHECKIN')]),
-    '기록 2건 · 체크인 1건',
+    '기록 2건 · 체크아웃 1건',
   )
   assert.equal(
     proposalEvidenceSummary([ev('EXPERIENCE'), ev('EXPERIENCE'), ev('EXPERIENCE')]),

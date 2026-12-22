@@ -10,7 +10,7 @@ export const PAGE_TOURS: Record<string, TourStep[]> = {
     {
       selector: '[data-tour="menu-experiences"]',
       title: '경험 기록',
-      body: '해 본 일을 날짜·역량 태그와 함께 남기고, 기록마다 1분 체크인을 더해요. 쌓인 기록은 직무 분석의 재료가 돼요.',
+      body: '해 본 일을 날짜·역량 태그와 함께 남기고, 기록마다 1분 체크아웃을 더해요. 쌓인 기록은 직무 분석의 재료가 돼요.',
     },
     {
       selector: '[data-tour="menu-analysis"]',

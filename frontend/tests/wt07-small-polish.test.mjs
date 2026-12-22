@@ -42,7 +42,7 @@ test('직무 목록과 직무 비교는 같은 화면이어도 누른 메뉴 하
   assert.deepEqual(activeOn('/jobs/3'), [])
 })
 
-test('체크인 모달 문항 이름은 몰입도·흥미도다', () => {
+test('체크아웃 모달 문항 이름은 몰입도·흥미도다', () => {
   const src = read('../src/features/experience/components/CheckinModal.vue')
   assert.match(src, /\n\s+몰입도\n/)
   assert.match(src, /흥미도 <span/)

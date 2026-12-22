@@ -2,7 +2,7 @@
 import '../components/mocks/mock.css'
 import './preview.css'
 
-// 2단계: 직무 분석(S-10)·근거 패널(S-11)의 실제 용어. 해본 정도(핵심 역량 기준), 다시 하고 싶은 정도(체크인 기준), 근거 n건.
+// 2단계: 직무 분석(S-10)·근거 패널(S-11)의 실제 용어. 해본 정도(핵심 역량 기준), 다시 하고 싶은 정도(체크아웃 기준), 근거 n건.
 // 점수 숫자를 만들어 내지 않으려고 막대 길이로만 보여 주고, 전체가 "예시 화면"으로 표시된다.
 </script>
 
@@ -28,7 +28,7 @@ import './preview.css'
     <div class="wc-gauge" aria-hidden="true">
       <div class="wc-row" style="justify-content: space-between">
         <span class="fm-label">다시 하고 싶은 정도</span>
-        <span class="wc-hint">체크인 기준</span>
+        <span class="wc-hint">체크아웃 기준</span>
       </div>
       <div class="wc-track"><span class="wc-fill" style="width: 45%"></span></div>
     </div>

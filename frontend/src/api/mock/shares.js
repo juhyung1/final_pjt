@@ -22,7 +22,7 @@ function askAnalysis(url) {
 // 분석 mock 은 사용자를 가르지 않는다(로그인한 사람의 분석 하나뿐이다).
 const lookupAnalysis = (analysisId) => (analysisId ? askAnalysis(`/analyses/${analysisId}`) : null)
 
-// 근거 경험: 그 직무 근거 가운데 경험만, 경험별로 한 번씩. 체크인·결과물 링크는 가져오지 않는다.
+// 근거 경험: 그 직무 근거 가운데 경험만, 경험별로 한 번씩. 체크아웃·결과물 링크는 가져오지 않는다.
 function lookupExperiences(analysis, jobRoleId) {
   const evidence = askAnalysis(`/analyses/${analysis.id}/roles/${jobRoleId}/evidence`)
   const { experiences } = peekExperienceData()

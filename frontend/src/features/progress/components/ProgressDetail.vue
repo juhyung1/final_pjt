@@ -25,7 +25,7 @@ defineProps<Props>()
       {{
         tab === 'activity'
           ? `경험 기록 ${selected.count}건을 남겼어요.`
-          : `체크인 ${selected.count}건의 다시 하고 싶은 정도 평균이에요.`
+          : `체크아웃 ${selected.count}건의 다시 하고 싶은 정도 평균이에요.`
       }}
     </p>
     <hr class="w-full border-t border-line" />

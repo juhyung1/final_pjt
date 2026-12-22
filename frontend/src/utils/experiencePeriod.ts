@@ -1,4 +1,4 @@
-// 경험 기간. doneDate 는 시작일이고(분석·체크인·챌린지가 이 날짜를 쓴다), endDate 는 선택이다.
+// 경험 기간. doneDate 는 시작일이고(분석·체크아웃·챌린지가 이 날짜를 쓴다), endDate 는 선택이다.
 // endDate 가 없으면 하루짜리이거나, ongoing 이 true 이면 진행 중이다.
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/

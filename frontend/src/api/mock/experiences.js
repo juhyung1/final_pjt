@@ -112,7 +112,7 @@ const checkins = [
     doneDate: '2026-11-18',
     createdDate: '2026-11-18',
   },
-  // 챌린지 mock(challenges.js)의 연속 기록·배지(JL13) 확인용: 여러 날에 걸친 체크인. 12-10 은 "오늘 이후 날짜"(인증 후보에서 빠지고 인증하면 409) 확인용이다.
+  // 챌린지 mock(challenges.js)의 연속 기록·배지(JL13) 확인용: 여러 날에 걸친 체크아웃. 12-10 은 "오늘 이후 날짜"(인증 후보에서 빠지고 인증하면 409) 확인용이다.
   ...[
     [3, '2026-11-26'],
     [4, '2026-11-27'],
@@ -214,7 +214,7 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
           (!params.experienceId || item.experienceId === Number(params.experienceId)) &&
           (!params.jobRoleId || item.jobRoleId === Number(params.jobRoleId)),
       )
-      // 백엔드: sort=createdAt 이면 남긴 날 최신순, 아니면 체크인 날짜 최신순(같은 날이면 id 내림차순)
+      // 백엔드: sort=createdAt 이면 남긴 날 최신순, 아니면 체크아웃 날짜 최신순(같은 날이면 id 내림차순)
       const key = params.sort === 'createdAt' ? 'createdDate' : 'doneDate'
       rows.sort((a, b) => String(b[key]).localeCompare(String(a[key])) || b.id - a.id)
       const page = Number(params.page) || 0
@@ -230,7 +230,7 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
       }
     }
     if (checkinMatch[1] && !target)
-      return error(404, 'CHECKIN_NOT_FOUND', '체크인을 찾을 수 없어요.')
+      return error(404, 'CHECKIN_NOT_FOUND', '체크아웃을 찾을 수 없어요.')
     if (method === 'get') return { status: 200, data: target }
     if (method === 'delete') {
       checkins.splice(checkins.indexOf(target), 1)
@@ -267,7 +267,7 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
     if (!list.some((item) => item.id === Number(impactMatch[2]))) {
       return impactMatch[1] === 'experiences'
         ? notFound()
-        : error(404, 'CHECKIN_NOT_FOUND', '체크인을 찾을 수 없어요.')
+        : error(404, 'CHECKIN_NOT_FOUND', '체크아웃을 찾을 수 없어요.')
     }
     return { status: 200, data: { challengeCertificationCount: 0, challengeCount: 0 } }
   }

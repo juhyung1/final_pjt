@@ -34,7 +34,7 @@ export interface Team {
   members: TeamMember[]
 }
 
-/** 서버 TeamDtos.SharedItem. 체크인·결과물 링크는 일부러 없다. */
+/** 서버 TeamDtos.SharedItem. 체크아웃·결과물 링크는 일부러 없다. */
 export interface RawTeamShare {
   experienceId: number
   owner?: { id?: number | null; nickname?: string | null } | null

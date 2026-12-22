@@ -40,7 +40,7 @@ public class ExperienceService {
     public record Tag(long competencyId, String name, int level) {}
     public record Checkin(long id, Long jobRoleId, String reason, Integer retryIntent, Integer immersion,
             String difficulty, LocalDate doneDate) {}
-    /** doneDate 는 시작일이다(분석·체크인·챌린지가 이 날짜를 쓴다). endDate 가 null 이면 하루짜리이거나 ongoing(진행 중)이다. */
+    /** doneDate 는 시작일이다(분석·체크아웃·챌린지가 이 날짜를 쓴다). endDate 가 null 이면 하루짜리이거나 ongoing(진행 중)이다. */
     public record Experience(long id, LocalDate doneDate, LocalDate endDate, boolean ongoing, String type, String task, String outputLink, String title,
             int revision, LocalDateTime createdAt, LocalDateTime updatedAt, List<Tag> competencies, List<Checkin> checkins) {}
 
@@ -125,7 +125,7 @@ public class ExperienceService {
     public record DeletionImpact(int challengeCertificationCount, int challengeCount) {}
 
     /**
-     * 경험을 지우면 그 경험의 체크인이 지워져, 체크인으로 한 챌린지 인증이 달성도에서 빠진다(인증 행은 남지만 읽을 때 다시 확인한다).
+     * 경험을 지우면 그 경험의 체크아웃이 지워져, 체크아웃으로 한 챌린지 인증이 달성도에서 빠진다(인증 행은 남지만 읽을 때 다시 확인한다).
      * 그래서 지금 달성도에 실제로 세어지는 인증만 센다: 참여 중(JOINED)이고 지워지지 않은 챌린지의 유효 인증.
      * 유효 여부는 달성도와 같은 조건(ChallengeMapper.validCertification)을 그대로 쓴다. 인증 날짜 기준이 바뀌어도(QA D-6) 따로 고칠 곳이 없다.
      * 실험 인증은 경험을 지워도 그대로라 세지 않는다.

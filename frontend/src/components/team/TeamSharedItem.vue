@@ -16,7 +16,7 @@ import SharedFeedbackWriter from './SharedFeedbackWriter.vue'
 
 // S-30 공유된 작업 한 줄. 펼치면 피드백 목록과 "피드백 작성하기" 버튼이 보인다(펼치기는 버튼이라 Tab·Enter 로 연다).
 // 옆의 "피드백 N"은 개수만 알리는 글자다. 버튼이 아니라 누르거나 Tab 으로 닿지 않는다(12/21 QA 2차 3번).
-// 팀원에게는 한 일·날짜·종류·역량 태그만 보인다. 체크인·결과물 링크는 서버가 보내지 않는다.
+// 팀원에게는 한 일·날짜·종류·역량 태그만 보인다. 체크아웃·결과물 링크는 서버가 보내지 않는다.
 // 내 작업에는 피드백을 쓸 수 없다(서버 403 OWN_EXPERIENCE). 대신 안내를 보이고 채택은 S-08 에서 한다.
 // 상태와 요청은 useSharedFeedback 이 맡는다. 내 피드백 고치기(12/21 QA)는 SharedFeedbackList 가 맡는다.
 interface Props {

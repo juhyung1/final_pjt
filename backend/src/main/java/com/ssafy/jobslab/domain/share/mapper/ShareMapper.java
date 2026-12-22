@@ -60,7 +60,7 @@ public interface ShareMapper {
 	/** 열람 횟수를 하나 올리고 마지막 열람 시각을 적는다. */
 	int recordView(@Param("id") long id, @Param("now") LocalDateTime now);
 
-	/** 분석의 근거 경험 중 이 직무 핵심 역량 태그가 있는 것. 경험 날짜순. 체크인은 읽지 않는다. */
+	/** 분석의 근거 경험 중 이 직무 핵심 역량 태그가 있는 것. 경험 날짜순. 체크아웃은 읽지 않는다. */
 	List<SharedExperienceRow> findSharedExperiences(@Param("snapshotId") long snapshotId, @Param("jobRoleId") long jobRoleId);
 
 }

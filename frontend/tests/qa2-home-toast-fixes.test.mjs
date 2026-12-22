@@ -7,7 +7,7 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 test('홈 인사 줄에는 빠른 실행 버튼을 두지 않는다', () => {
   const src = read('../src/features/home/components/HomeGreeting.vue')
   assert.doesNotMatch(src, /<BaseButton/)
-  assert.doesNotMatch(src, /체크인 시작/)
+  assert.doesNotMatch(src, /체크아웃 시작/)
 })
 
 test('홈 내 직무 분석 카드의 버튼은 경험 기록하기다', () => {

@@ -64,7 +64,7 @@ const showAdoptGone = computed(
           공유된 기록 {{ page.shareTotal.value }}
         </h2>
         <p class="text-label text-ink-soft">
-          팀원에게는 한 일·날짜·종류·역량 태그만 보여요. 체크인과 결과물 링크는 보이지 않아요.
+          팀원에게는 한 일·날짜·종류·역량 태그만 보여요. 체크아웃과 결과물 링크는 보이지 않아요.
         </p>
 
         <LoadError

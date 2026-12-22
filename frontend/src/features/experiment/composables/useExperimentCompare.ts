@@ -130,7 +130,7 @@ export function useExperimentCompare() {
     ),
   )
 
-  // 회고 후 분석이 오래됐으면(경험·체크인을 더한 뒤) 새 기록을 넣어 다시 만들 수 있다. 실패한 채 돌아왔을 때도 같은 버튼으로 다시 시도한다.
+  // 회고 후 분석이 오래됐으면(경험·체크아웃을 더한 뒤) 새 기록을 넣어 다시 만들 수 있다. 실패한 채 돌아왔을 때도 같은 버튼으로 다시 시도한다.
   const canRecompare = computed(
     () => rebuildFailed.value || compare.value?.after?.status === 'STALE',
   )
@@ -142,7 +142,7 @@ export function useExperimentCompare() {
     await load()
   }
 
-  // 새 근거를 눌렀을 때 가는 곳: 경험·체크인은 경험 상세(S-08), 회고는 실험 상세(S-14).
+  // 새 근거를 눌렀을 때 가는 곳: 경험·체크아웃은 경험 상세(S-08), 회고는 실험 상세(S-14).
   function evidenceLink(item: CompareEvidence) {
     if (item.sourceType === 'RETRO' && item.experimentId) {
       return { name: 'ExperimentDetail', params: { id: item.experimentId } }

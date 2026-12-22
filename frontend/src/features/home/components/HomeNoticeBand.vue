@@ -3,7 +3,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import type { HomeNotice } from '@/types/home'
 
 // 홈 안내 띠(디자인 목업 v2): 연한 파랑 상자 안에 한 줄씩 "안내 · 문구"와 오른쪽 작은 버튼. 주황은 마감·경고에만 쓴다.
-// 다시 분석하기·첫 경험 기록·체크인 남기기·새 맞춤 공고가 모두 같은 모양이다.
+// 다시 분석하기·첫 경험 기록·체크아웃 남기기·새 맞춤 공고가 모두 같은 모양이다.
 interface Props {
   notices: HomeNotice[]
 }

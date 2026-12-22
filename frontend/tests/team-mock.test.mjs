@@ -194,7 +194,7 @@ test('공유: 내 경험만, 중복 409 ALREADY_SHARED, 팀 없음 404 NOT_IN_TE
   assert.equal(call(NO_TEAM, 'delete', '/teams/me/shares/5').status, 404) // 남의 경험
 })
 
-test('공유 목록은 팀원만 보고 체크인·결과물 링크 칸이 없으며 최근 공유 순이다', () => {
+test('공유 목록은 팀원만 보고 체크아웃·결과물 링크 칸이 없으며 최근 공유 순이다', () => {
   const { call } = teamOfMeAndMate()
   call(ME, 'post', '/teams/me/shares', { experienceId: 5 })
   call(MATE, 'post', '/teams/me/shares', { experienceId: 7 })

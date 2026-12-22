@@ -69,7 +69,7 @@ export interface Experiment {
   retrospective: Retrospective | null
 }
 
-/** 제안 근거 종류. 백엔드가 AI 작업 입력에서 채운다: 경험(EXP-)·체크인(CHK-)·공고 요구 문장(REQ-). */
+/** 제안 근거 종류. 백엔드가 AI 작업 입력에서 채운다: 경험(EXP-)·체크아웃(CHK-)·공고 요구 문장(REQ-). */
 export type ProposalEvidenceType = 'EXPERIENCE' | 'CHECKIN' | 'POSTING'
 
 /** 서버가 ProposalResponse.evidence(JsonNode)에 담는 근거 한 건(ExperimentPrompt). */
@@ -189,7 +189,7 @@ export interface RawCoaching {
   promptVersion?: string
 }
 
-/** 코칭 문장이 기대는 근거 한 건. kind: EXP(경험) · RETRO(회고) · CHK(체크인). */
+/** 코칭 문장이 기대는 근거 한 건. kind: EXP(경험) · RETRO(회고) · CHK(체크아웃). */
 export interface CoachingEvidence {
   raw: string
   kind: string

@@ -126,7 +126,7 @@ public class AssistantPrompt {
     /** 일일 한도는 AiJobService 와 같은 AiProperties.dailyLimit() 에서 가져와 안내와 실제 한도가 어긋나지 않게 한다. */
     static List<Source> guides(int dailyLimit) {
         return List.of(
-                new Source("GUIDE-RECORD", "경험 기록 안내", "경험 기록에서 날짜·종류·한 일과 역량 태그를 저장한다. 저장한 경험에 1분 체크인으로 선호를 남길 수 있다.", "/experiences"),
+                new Source("GUIDE-RECORD", "경험 기록 안내", "경험 기록에서 날짜·종류·한 일과 역량 태그를 저장한다. 저장한 경험에 1분 체크아웃으로 선호를 남길 수 있다.", "/experiences"),
                 new Source("GUIDE-ANALYSIS", "직무 분석 안내", "직무 분석에서 기간을 고르고 분석하면 경험·선호 점수와 근거를 본다. 점수는 AI가 아니라 서버가 정해진 규칙으로 계산한다. AI 브리핑은 점수를 설명할 뿐 바꾸지 않는다.", "/analysis"),
                 new Source("GUIDE-EXPERIMENT", "실험 안내", "실험실에서 직무별 AI 제안을 받거나 직접 실험을 작성한다. 실험을 시작한 뒤 회고를 저장하면 완료되며 전후 분석을 비교한다.", "/experiments"),
                 new Source("GUIDE-POSTING", "공고·자소서 안내", "채용 공고에서 상세·요구 역량을 보고 관심 공고로 저장한다. 공고 도우미와 자소서 초안·첨삭은 AI 기능이다. 평가용 공고의 AI 기능은 제한된다.", "/postings"),
@@ -135,9 +135,9 @@ public class AssistantPrompt {
                 new Source("GUIDE-TEAM", "팀 안내", "팀을 만들면 초대 코드가 생기고, 코드를 받은 사람이 합류한다. 팀원과 경험 기록을 공유하고 피드백을 주고받는다.", "/team"),
                 new Source("GUIDE-SHARE", "공유 링크 안내", "직무 분석의 '멘토에게 공유'로 읽기 전용 링크를 만든다. 기간은 1일, 7일, 30일 중에서 고른다. 만든 링크는 공유 관리 화면에서 회수하거나 다시 만든다.", "/shares"),
                 new Source("GUIDE-SCRAP", "관심 공고 안내", "공고를 관심 공고로 저장하면 모아 보고 지원 상태를 관리한다. 마감이 지나지 않은 공고를 저장하면 마감일이 내 일정에 자동으로 들어간다.", "/scraps"),
-                new Source("GUIDE-PROGRESS", "진행 기록 안내", "진행 기록의 '활동 기록'에서 경험 기록이 쌓인 건수를, '하고 싶은 일'에서 체크인에 남긴 다시 하고 싶은 정도의 평균이 어떻게 변했는지 본다.", "/analysis/progress"),
+                new Source("GUIDE-PROGRESS", "진행 기록 안내", "진행 기록의 '활동 기록'에서 경험 기록이 쌓인 건수를, '하고 싶은 일'에서 체크아웃에 남긴 다시 하고 싶은 정도의 평균이 어떻게 변했는지 본다.", "/analysis/progress"),
                 new Source("GUIDE-COMPARE", "직무 비교 안내", "두 직무가 어떻게 다른지 비교하려면 직무 목록에서 직무 두 개를 고르고 직무 비교를 누른다. 하는 일·역량·공고 기준으로 나란히 본다. 로그인이 필요한 AI 기능이다.", "/jobs"),
-                new Source("GUIDE-CHALLENGE", "챌린지 안내", "챌린지를 골라 참여하고 인증을 남기며 달성도를 본다. 인증에는 챌린지 기간 안의 체크인이나 완료한 실험을 쓴다.", "/experiments/challenges"),
+                new Source("GUIDE-CHALLENGE", "챌린지 안내", "챌린지를 골라 참여하고 인증을 남기며 달성도를 본다. 인증에는 챌린지 기간 안의 체크아웃이나 완료한 실험을 쓴다.", "/experiments/challenges"),
                 new Source("GUIDE-COMMUNITY", "커뮤니티 안내", "커뮤니티에서 글을 쓰고 댓글과 답글을 단다. 다른 회원의 부적절한 글이나 댓글은 그 글·댓글에 있는 신고 버튼으로 신고한다.", "/community"),
                 new Source("GUIDE-SCHEDULE", "내 일정 안내", "내 일정에서 마감과 면접 일정, 공고별 지원 상태를 본다. 일정 추가로 직접 더하고 고치거나 지울 수 있다.", "/schedules"),
                 new Source("GUIDE-NOTIFICATION", "알림 안내", "알림에서 AI 작업 완료, 댓글, 팀 피드백, 마감 같은 새 소식을 모아 본다.", "/notifications"),

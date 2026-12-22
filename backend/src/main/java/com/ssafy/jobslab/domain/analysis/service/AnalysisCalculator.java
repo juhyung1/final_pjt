@@ -45,7 +45,7 @@ public final class AnalysisCalculator {
 	/**
 	 * @param coreCompetencyIds 직무의 핵심 역량 id (역량 사전)
 	 * @param tags 사용자의 기간 내 경험 역량 태그 전체
-	 * @param checkins 사용자의 기간 내 선호 응답 체크인 전체 (직무 선택·retry_intent 있는 것만)
+	 * @param checkins 사용자의 기간 내 선호 응답 체크아웃 전체 (직무 선택·retry_intent 있는 것만)
 	 */
 	public static RoleScore score(long jobRoleId, Collection<Long> coreCompetencyIds, List<ExperienceTagRow> tags,
 			List<PreferenceCheckinRow> checkins) {

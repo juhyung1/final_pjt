@@ -77,7 +77,7 @@ export function useExperienceForm(onInvalid: () => void) {
   // "이 실험을 경험으로 기록하기"(?fromExperiment=<실험 id>)로 열렸을 때의 상태.
   //   prefillNotice: 'filled' 실험 내용으로 채웠다 | 'failed' 실험을 못 불러와 빈 양식이다 | 'missing' 없는·남의 실험이라 빈 양식이다
   //   fromExperimentId: 저장 뒤 비교 화면으로 돌아갈 완료된 실험 id(채우지 못했거나 완료가 아니면 null)
-  //   experimentJobId: 그 실험의 직무. 체크인 관련 직무 기본값과 역량 태그 영역에 넘긴다
+  //   experimentJobId: 그 실험의 직무. 체크아웃 관련 직무 기본값과 역량 태그 영역에 넘긴다
   const prefillNotice = ref<'' | 'filled' | 'failed' | 'missing'>('')
   const fromExperimentId = ref<number | null>(null)
   const experimentJobId = ref<number | null>(null)
@@ -286,8 +286,8 @@ export function useExperienceForm(onInvalid: () => void) {
         const { id } = await createExperience(payload)
         draft.markSubmitted()
         clearTextSkillResult(sessionStorage) // 저장했으니 저장 전 추천 결과는 더 필요 없다
-        // S-08 이 query.checkin=new 를 보고 1분 체크인(S-09)을 연다.
-        // 실험에서 왔으면 fromExperiment 로 체크인 뒤 비교 화면으로 돌아가게, jobRoleId 로 체크인 관련 직무를 미리 고르게 알린다.
+        // S-08 이 query.checkin=new 를 보고 1분 체크아웃(S-09)을 연다.
+        // 실험에서 왔으면 fromExperiment 로 체크아웃 뒤 비교 화면으로 돌아가게, jobRoleId 로 체크아웃 관련 직무를 미리 고르게 알린다.
         const query: Record<string, string> = { checkin: 'new' }
         if (fromExperimentId.value !== null) {
           query.fromExperiment = String(fromExperimentId.value)

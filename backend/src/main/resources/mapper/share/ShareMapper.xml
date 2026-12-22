@@ -79,7 +79,7 @@
     UPDATE share_link SET view_count = view_count + 1, last_viewed_at = #{now} WHERE id = #{id}
   </update>
 
-  <!-- 멘토에게 보이는 근거 경험: 날짜·종류·작업 내용·역량 태그 이름·수준만. 체크인(checkin)과 결과물 링크(output_link)는 읽지 않는다.
+  <!-- 멘토에게 보이는 근거 경험: 날짜·종류·작업 내용·역량 태그 이름·수준만. 체크아웃(checkin)과 결과물 링크(output_link)는 읽지 않는다.
        분석 화면의 근거 쿼리(AnalysisMapper.findEvidenceExperiences)와 같은 조건이고 종류(e.type)만 더했다. -->
   <select id="findSharedExperiences" flushCache="true" resultType="com.ssafy.jobslab.domain.share.dto.ShareDtos$SharedExperienceRow">
     SELECT e.id, e.done_date, e.type, e.task, c.display_name, ec.level

@@ -31,7 +31,7 @@ const { pick, clear, generate } = image
       <BaseInput
         v-model="form.title"
         label="제목"
-        placeholder="예: 7일 연속 1분 체크인"
+        placeholder="예: 7일 연속 1분 체크아웃"
         :error="errors.title"
         maxlength="255"
         required

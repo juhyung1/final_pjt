@@ -145,9 +145,9 @@ export const TEAM_LEFT_TOAST = {
 export function teamShareHint(teamName: string, memberCount: number, shared: boolean): string {
   if (!shared) return '공유를 켜면 팀원이 피드백을 남길 수 있어요.'
   if (memberCount <= 1) {
-    return '지금은 나 혼자예요. 초대 코드를 나눠 팀원을 모으면, 팀원이 이 기록의 한 일·날짜·종류·역량 태그를 보고 피드백을 남길 수 있어요. 체크인과 결과물 링크는 보이지 않아요.'
+    return '지금은 나 혼자예요. 초대 코드를 나눠 팀원을 모으면, 팀원이 이 기록의 한 일·날짜·종류·역량 태그를 보고 피드백을 남길 수 있어요. 체크아웃과 결과물 링크는 보이지 않아요.'
   }
-  return `${teamName} 팀원이 이 기록의 한 일·날짜·종류·역량 태그를 보고 피드백을 남길 수 있어요. 체크인과 결과물 링크는 보이지 않아요.`
+  return `${teamName} 팀원이 이 기록의 한 일·날짜·종류·역량 태그를 보고 피드백을 남길 수 있어요. 체크아웃과 결과물 링크는 보이지 않아요.`
 }
 
 /** 공유 목록 한 쪽의 크기. 서버 상한(50) 안이다. */

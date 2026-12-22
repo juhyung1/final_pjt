@@ -25,7 +25,7 @@ public class SharedViewController {
 		this.service = service;
 	}
 
-	@Operation(summary = "공유 링크로 분석 결과 읽기 (공개)", description = "직무·기간·두 축 점수·4분면·보류 이유·근거 수만 보인다. 공유자가 켠 경우에만 근거 경험(experiences). AI 브리핑·체크인·id 는 없다. "
+	@Operation(summary = "공유 링크로 분석 결과 읽기 (공개)", description = "직무·기간·두 축 점수·4분면·보류 이유·근거 수만 보인다. 공유자가 켠 경우에만 근거 경험(experiences). AI 브리핑·체크아웃·id 는 없다. "
 			+ "형식이 틀린 값·없는 링크·회수한 링크는 모두 404 SHARE_NOT_FOUND, 만료는 410 SHARE_EXPIRED, 근거가 지워진 분석은 410 SHARE_UNAVAILABLE.")
 	@GetMapping("/api/shared/{token}")
 	public SharedAnalysisResponse view(@PathVariable String token) {

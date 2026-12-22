@@ -35,7 +35,7 @@ import com.ssafy.jobslab.global.error.ApiException;
  * <ul>
  * <li>기간 상태는 오늘(Asia/Seoul) 기준 UPCOMING·ONGOING·ENDED. 참여는 끝나기 전까지, 인증·인증 취소는 진행 중에만.</li>
  * <li>참여 취소는 행을 지우지 않고 CANCELED 로 둔다. 다시 참여하면 이전 인증이 되살아난다.</li>
- * <li>인증은 내 활동만: 체크인은 그 날짜가, 실험은 완료(회고 저장)일이 챌린지 기간 안이어야 한다. 같은 활동은 한 번만.</li>
+ * <li>인증은 내 활동만: 체크아웃은 그 날짜가, 실험은 완료(회고 저장)일이 챌린지 기간 안이어야 한다. 같은 활동은 한 번만.</li>
  * <li>달성 수는 지금도 남아 있는 활동의 인증만 센다 (활동을 지우면 빠진다).</li>
  * <li>같은 챌린지의 참여·인증 변경은 챌린지 행을 잠가 한 줄로 처리한다.</li>
  * </ul>
@@ -176,7 +176,7 @@ public class ChallengeService {
 		if (activity.date().isBefore(challenge.startDate()) || activity.date().isAfter(challenge.endDate())) {
 			throw conflict("ACTIVITY_OUT_OF_PERIOD", "챌린지 기간 안에 한 활동만 인증할 수 있어요.");
 		}
-		// 체크인은 미래 날짜도 저장된다. 미래 활동으로 목표를 미리 채우지 못하게 한다 (12/03 W3-03).
+		// 체크아웃은 미래 날짜도 저장된다. 미래 활동으로 목표를 미리 채우지 못하게 한다 (12/03 W3-03).
 		if (activity.date().isAfter(today())) {
 			throw conflict("ACTIVITY_IN_FUTURE", "오늘 이후 날짜의 활동은 그날이 된 뒤에 인증할 수 있어요.");
 		}

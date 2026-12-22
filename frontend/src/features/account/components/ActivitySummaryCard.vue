@@ -2,7 +2,7 @@
 import BaseCard from '@/components/common/BaseCard.vue'
 import type { ActivitySummary } from '../composables/useActivitySummary'
 
-// 마이페이지 "활동 요약"(Figma S-03): 큰 숫자 + 작은 이름 타일 넷(경험 기록·체크인·완료한 실험·관심 공고).
+// 마이페이지 "활동 요약"(Figma S-03): 큰 숫자 + 작은 이름 타일 넷(경험 기록·체크아웃·완료한 실험·관심 공고).
 interface Props {
   summary: ActivitySummary
 }
@@ -10,7 +10,7 @@ interface Props {
 defineProps<Props>()
 const LABELS: [keyof ActivitySummary, string][] = [
   ['experiences', '경험 기록'],
-  ['checkins', '체크인'],
+  ['checkins', '체크아웃'],
   ['completedExperiments', '완료한 실험'],
   ['scraps', '관심 공고'],
 ]

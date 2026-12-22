@@ -8,12 +8,12 @@ interface CheckinFormSource {
   experienceId: number | string
   doneDate: string
   checkin: Checkin | null
-  /** 새 체크인일 때 관련 직무에 미리 고를 직무 id(실험에서 온 기록). 수정이면 체크인의 값이 먼저다 */
+  /** 새 체크아웃일 때 관련 직무에 미리 고를 직무 id(실험에서 온 기록). 수정이면 체크아웃의 값이 먼저다 */
   defaultJobRoleId?: number | null
 }
 
 /**
- * 1분 체크인 모달(S-09)의 입력값과 저장. 모달이 열릴 때마다 checkin(수정 대상)이나 빈 값으로 채우고
+ * 1분 체크아웃 모달(S-09)의 입력값과 저장. 모달이 열릴 때마다 checkin(수정 대상)이나 빈 값으로 채우고
  * 직무 목록을 다시 불러온다. 점수를 안 고르면 null, 어려웠던 이유는 비면 null 로 저장한다.
  */
 export function useCheckinForm(
@@ -40,7 +40,7 @@ export function useCheckinForm(
       roles.value = await listJobRoles()
     } catch {
       rolesError.value = '직무 목록을 불러오지 못했어요.'
-      // 새 체크인에 미리 고른 직무는 목록이 없으면 화면에 안 보이는 채로 저장되므로 비운다. 수정 중인 체크인의 값은 그대로 둔다.
+      // 새 체크아웃에 미리 고른 직무는 목록이 없으면 화면에 안 보이는 채로 저장되므로 비운다. 수정 중인 체크아웃의 값은 그대로 둔다.
       if (!source().checkin) jobRoleId.value = ''
     } finally {
       rolesLoading.value = false

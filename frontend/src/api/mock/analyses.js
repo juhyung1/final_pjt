@@ -1,5 +1,5 @@
 // 직무 분석(F1305, JL07)의 mock 응답. adapter.js 가 불러 쓴다. 점수와 브리핑 문장은 모두 가짜 값이다.
-// 직무 id 1~4 는 직무 mock, 근거로 이어지는 경험·체크인 id 는 경험 mock(experiences.js)과 같다.
+// 직무 id 1~4 는 직무 mock, 근거로 이어지는 경험·체크아웃 id 는 경험 mock(experiences.js)과 같다.
 // 근거는 분석 기간 안의 기록만 쓴다. 처음에는 분석이 하나도 없다. "분석하기"를 누르면 아래 점수표 A 로 분석이 만들어지고,
 // 다시 분석할 때마다 점수표 B 로 만들어진다. 새로고침하면 처음 상태로 돌아간다.
 import { peekExperienceData } from './experiences'
@@ -20,7 +20,7 @@ const ROLE_NAMES = {
   4: 'QA 엔지니어',
 }
 
-// 점수표. evidence 는 직무별 근거(경험·체크인 id)이고 개수는 evidenceCount 와 같다.
+// 점수표. evidence 는 직무별 근거(경험·체크아웃 id)이고 개수는 evidenceCount 와 같다.
 const SCORE_TABLES = [
   // A: 첫 분석. 4분면 세 곳에 점이 찍히고, 근거가 없는 직무 하나는 보류다.
   [
@@ -327,7 +327,7 @@ function evidenceView(snapshot, row) {
   if (row.holdReason === 'NO_EVIDENCE') {
     nextQuestions.push('이 직무와 가까운 작업을 해본 적이 있나요? 있다면 경험으로 기록해 보세요.')
   } else if (row.holdReason) {
-    nextQuestions.push('이 작업을 다시 해보고 싶은가요? 1분 체크인으로 남겨 주세요.')
+    nextQuestions.push('이 작업을 다시 해보고 싶은가요? 1분 체크아웃으로 남겨 주세요.')
   }
   return { jobRoleId: row.jobRoleId, evidences: items, nextQuestions }
 }
