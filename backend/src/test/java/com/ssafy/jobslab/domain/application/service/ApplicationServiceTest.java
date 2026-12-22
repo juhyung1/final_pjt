@@ -56,7 +56,7 @@ class ApplicationServiceTest {
     final ApplicationService service = new ApplicationService(mapper, userLock, CLOCK);
 
     static ApplicationRow row(long id, String status, LocalDate expiresAt) {
-        return new ApplicationRow(id, POSTING, "제목", "회사", expiresAt, status, null, null, NOW);
+        return new ApplicationRow(id, POSTING, "제목", "회사", expiresAt, status, null, null, NOW, null);
     }
 
     static PutRequest request(String status, String memo, String appliedAt) { return new PutRequest(status, memo, appliedAt); }

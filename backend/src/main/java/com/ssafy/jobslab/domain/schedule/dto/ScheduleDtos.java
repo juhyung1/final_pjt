@@ -38,6 +38,7 @@ public final class ScheduleDtos {
 	/**
 	 * 일정 만들기(POST)와 바꾸기(PATCH)가 쓰는 같은 요청이다. PATCH 도 작성과 같은 칸을 모두 보낸다(게시글·관심 공고 수정과 같다).
 	 * 안 보낸 scheduleTime·memo·postingId 는 비운다.
+	 * livePostingId(실시간 공공기관 공고 면접 일정, 12/22)는 만들 때만 받는다. postingId 와 함께 줄 수 없고, 바꾸기는 이미 있는 연결을 그대로 둔다.
 	 * type·scheduleDate·scheduleTime 은 값 검사가 모자라면 400 INVALID_SCHEDULE_* 이라 문자열로 받는다(읽을 수 없는 값이 BAD_REQUEST 로 뭉개지지 않게).
 	 * title 이 비었거나 100자를 넘고 memo 가 500자를 넘으면 400 VALIDATION_FAILED(fieldErrors 에 칸 이름).
 	 */
@@ -45,12 +46,18 @@ public final class ScheduleDtos {
 			@NotBlank(message = "제목을 입력해 주세요.") @Size(max = TITLE_MAX, message = "제목은 100자까지 적을 수 있어요.") String title,
 			String scheduleDate, String scheduleTime,
 			@Size(max = MEMO_MAX, message = "메모는 500자까지 적을 수 있어요.") String memo,
-			@Positive(message = "공고 번호를 확인해 주세요.") Long postingId) {
+			@Positive(message = "공고 번호를 확인해 주세요.") Long postingId,
+			@Positive(message = "공고 번호를 확인해 주세요.") Long livePostingId) {
+
+		/** 실시간 공공기관 공고를 연결하지 않는 요청. */
+		public WriteRequest(String type, String title, String scheduleDate, String scheduleTime, String memo, Long postingId) {
+			this(type, title, scheduleDate, scheduleTime, memo, postingId, null);
+		}
 	}
 
 	/**
 	 * 일정 한 건. scheduleTime 은 "HH:mm"(없으면 null, 시각 미정), postingTitle 은 연결한 공고의 지금 제목이다(연결하지 않았으면 null).
-	 * livePostingId 는 실시간 공공기관 공고를 저장해 만든 일정이 가리키는 번호다. 그 밖의 일정은 키를 아예 넣지 않아 응답이 전과 같다.
+	 * livePostingId 는 실시간 공공기관 공고를 저장하거나 그 공고의 면접 일정으로 만든 일정이 가리키는 번호다. 그 밖의 일정은 키를 아예 넣지 않아 응답이 전과 같다.
 	 * 응답에는 회원 id 가 없다.
 	 */
 	public record ScheduleItem(long id, String type, String title, LocalDate scheduleDate, String scheduleTime, String memo,
@@ -77,6 +84,7 @@ public final class ScheduleDtos {
 		private Long id;
 		private final long userId;
 		private final Long postingId;
+		private final Long livePostingId;
 		private final String type;
 		private final String title;
 		private final LocalDate scheduleDate;
@@ -84,10 +92,11 @@ public final class ScheduleDtos {
 		private final String memo;
 		private final LocalDateTime now;
 
-		public ScheduleWrite(long userId, Long postingId, String type, String title, LocalDate scheduleDate,
+		public ScheduleWrite(long userId, Long postingId, Long livePostingId, String type, String title, LocalDate scheduleDate,
 				LocalTime scheduleTime, String memo, LocalDateTime now) {
 			this.userId = userId;
 			this.postingId = postingId;
+			this.livePostingId = livePostingId;
 			this.type = type;
 			this.title = title;
 			this.scheduleDate = scheduleDate;
@@ -110,6 +119,10 @@ public final class ScheduleDtos {
 
 		public Long getPostingId() {
 			return postingId;
+		}
+
+		public Long getLivePostingId() {
+			return livePostingId;
 		}
 
 		public String getType() {

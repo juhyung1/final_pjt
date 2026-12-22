@@ -30,7 +30,7 @@ public final class HomeDtos {
 
 	/**
 	 * 저장 공고. 제목·회사·마감일은 관심 공고 목록(GET /api/saved-postings)처럼 저장할 때의 스냅샷이다.
-	 * 실시간 공공기관 공고는 postingId 가 null 이고 livePostingId 를 가지며 지원 상태가 없다.
+	 * 실시간 공공기관 공고는 postingId 가 null 이고 livePostingId 를 가진다(지원 상태는 live_application 에서 읽는다).
 	 * applicationStatus·applicationMemo 는 내 공고 관리(지원 상태)에 이 공고가 있을 때만 채우고, 없으면 둘 다 null 이다.
 	 * 표시만 하며 수정은 내 공고 관리(application API)에서 한다.
 	 */

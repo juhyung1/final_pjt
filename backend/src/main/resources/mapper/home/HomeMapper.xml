@@ -43,8 +43,9 @@
         LEFT JOIN application a ON a.user_id = s.user_id AND a.posting_id = s.posting_id
       WHERE s.user_id = #{userId}
       UNION ALL
-      SELECT l.id, l.saved_at, NULL, l.title, l.company, l.expires_at, NULL, NULL, l.live_posting_id
+      SELECT l.id, l.saved_at, NULL, l.title, l.company, l.expires_at, la.status, la.memo, l.live_posting_id
       FROM live_scrap l
+        LEFT JOIN live_application la ON la.user_id = l.user_id AND la.live_posting_id = l.live_posting_id
       WHERE l.user_id = #{userId}
     ) saved
     ORDER BY saved_at DESC, CASE WHEN live_posting_id IS NULL THEN 1 ELSE 0 END, id DESC

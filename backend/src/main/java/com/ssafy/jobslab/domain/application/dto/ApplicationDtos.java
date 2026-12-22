@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import jakarta.validation.constraints.Size;
 
 /**
@@ -36,8 +38,9 @@ public final class ApplicationDtos {
 	 * expired 는 expiresAt 이 서울 기준 오늘보다 이전이면 true (마감일이 없으면 false, 스크랩과 같은 규칙).
 	 * appliedAt 은 날짜(yyyy-MM-dd)만 있다.
 	 */
-	public record ApplicationItem(long id, long postingId, String title, String company, LocalDate expiresAt, boolean expired,
-			String status, String memo, LocalDate appliedAt, LocalDateTime updatedAt) {
+	public record ApplicationItem(long id, Long postingId, String title, String company, LocalDate expiresAt, boolean expired,
+			String status, String memo, LocalDate appliedAt, LocalDateTime updatedAt,
+			@JsonInclude(JsonInclude.Include.NON_NULL) Long livePostingId) {
 	}
 
 	/** 저장 결과. created 면 새로 만든 것(201), 아니면 바꾼 것(200). */
@@ -46,8 +49,12 @@ public final class ApplicationDtos {
 
 	// ---- DB 행. SELECT 칸 순서를 ApplicationMapper.xml 과 맞춘다 (결과는 record 생성자에 칸 순서대로 들어간다). ----
 
-	public record ApplicationRow(long id, long postingId, String title, String company, LocalDate expiresAt, String status,
-			String memo, LocalDateTime appliedAt, LocalDateTime updatedAt) {
+	public record ApplicationRow(long id, Long postingId, String title, String company, LocalDate expiresAt, String status,
+			String memo, LocalDateTime appliedAt, LocalDateTime updatedAt, Long livePostingId) {
+	}
+
+	/** 실시간 공공기관 공고의 지원 상태를 처음 남길 때 함께 저장하는 사본. 화면이 보낸 값이 아니라 서버가 받아 둔 내용이다. */
+	public record LiveCopy(String title, String company, LocalDate expiresAt, String snapshot) {
 	}
 
 }
