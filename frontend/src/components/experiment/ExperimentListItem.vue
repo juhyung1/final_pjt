@@ -58,8 +58,8 @@ const action = computed(() => {
     <span class="shrink-0 rounded-md bg-primary-50 p-3 text-body-md font-bold text-primary-800">
       {{ statusInfo(item.status).label }}
     </span>
-    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-      <h2 class="m-0 font-heading text-title-md wrap-anywhere text-neutral-900">
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5 wrap-anywhere">
+      <h2 class="m-0 font-heading text-title-md text-neutral-900">
         <RouterLink class="text-inherit no-underline" :to="detail">{{ item.task }}</RouterLink>
       </h2>
       <p class="m-0 text-sm text-primary-800">{{ experimentSummary(item) }}</p>

@@ -116,6 +116,9 @@ public class AiJobService {
 			return createCover(userId, request, idempotencyKey);
 		}
 		if ("SKILL_TAG".equals(request.feature())) {
+			if (request.experienceId() == null && request.experienceText() != null) {
+				return createSkillTagFromText(userId, request, idempotencyKey);
+			}
 			return createSkillTag(userId, request.experienceId(), idempotencyKey);
 		}
 		if ("JOB_COMPARE".equals(request.feature())) {
@@ -263,6 +266,44 @@ public class AiJobService {
 		}
 		submit(insert.getId());
 		return get(userId, insert.getId());
+	}
+
+	/**
+	 * B1 저장 전 글로 받는 역량 추천 (SKILL_TAG + experienceText). 경험 행이 없어서 요청의 종류·내용만 모델에 보낸다.
+	 * 한도·멱등 키·소유자는 경험 id 로 받는 추천과 같다(하루 한도 1회, 같은 키·같은 입력은 처음 작업). 추천은 skill_tag_suggestion 에 저장하지 않고
+	 * 결과(ai_result)로만 준다. 화면이 칩에서 고른 것을 폼 태그로 넣고 기록을 저장할 때 태그가 붙는다.
+	 * 빈 글 400 EXPERIENCE_TEXT_REQUIRED, 3000자 초과 400 EXPERIENCE_TEXT_TOO_LONG, 같은 키에 다른 글 409.
+	 */
+	private JobResponse createSkillTagFromText(long userId, CreateRequest request, String idempotencyKey) {
+		SkillTagTextRequests.Input input = SkillTagTextRequests.normalize(request.experienceType(), request.experienceText());
+		String payload = SkillTagTextRequests.payload(objectMapper, input);
+		String requestHash = SkillTagTextRequests.hash(input);
+		String storedKey = storedKey(userId, idempotencyKey);
+		JobRow existing = aiJobMapper.findJobByKey(storedKey).orElse(null);
+		if (existing != null) {
+			return replaySkillTagText(userId, existing, requestHash);
+		}
+		JobInsert insert = new JobInsert(userId, null, null, "SKILL_TAG", storedKey, SkillTagPrompt.VERSION, properties.model());
+		try {
+			transaction.executeWithoutResult(status -> {
+				insertWithinDailyLimit(userId, insert);
+				aiJobMapper.insertResult(insert.getId(), payload, false);
+			});
+		} catch (DuplicateKeyException e) {
+			return replaySkillTagText(userId, aiJobMapper.findJobByKey(storedKey).orElseThrow(), requestHash);
+		}
+		submit(insert.getId());
+		return get(userId, insert.getId());
+	}
+
+	private JobResponse replaySkillTagText(long userId, JobRow existing, String requestHash) {
+		boolean same = "SKILL_TAG".equals(existing.feature()) && existing.experienceId() == null
+				&& aiJobMapper.findResultBody(existing.id())
+						.map(b -> requestHash.equals(readBody(objectMapper, b).path("requestHash").asString(null))).orElse(false);
+		if (!same) {
+			throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "같은 요청 키를 다른 요청에 쓸 수 없어요.");
+		}
+		return get(userId, existing.id());
 	}
 
 	private JobResponse replaySkillTag(long userId, JobRow existing, long experienceId) {
@@ -512,6 +553,11 @@ public class AiJobService {
 				: aiJobMapper.findRetroExperiment(userId, null, job.snapshotId())).isEmpty();
 	}
 
+	private boolean isTextSkillTag(long id) {
+		return aiJobMapper.findResultBody(id).map(b -> SkillTagTextRequests.SOURCE_TEXT.equals(readBody(objectMapper, b).path("source").asString(null)))
+				.orElse(false);
+	}
+
 	public JobResponse get(long userId, long id) {
 		JobRow job = findOwned(userId, id);
 		JsonNode result = null;
@@ -521,7 +567,7 @@ public class AiJobService {
 			if (hidden == null && "RETRO".equals(job.feature()) && retroExperimentGone(userId, job)) {
 				hidden = "EXPERIMENT_NOT_FOUND"; // 실험(과 회고)을 지운 뒤에는 코칭을 보여 주지 않는다
 			}
-			if (hidden == null && "SKILL_TAG".equals(job.feature()) && job.experienceId() == null) {
+			if (hidden == null && "SKILL_TAG".equals(job.feature()) && job.experienceId() == null && !isTextSkillTag(id)) {
 				hidden = "EXPERIENCE_NOT_FOUND"; // 경험을 지우면 작업 행은 한도 계산용으로 남지만 추천 결과는 보여 주지 않는다
 			}
 			if (hidden != null) { // 근거가 지워진 뒤에는 저장된 브리핑을 보여 주지 않는다 (F1304)

@@ -36,7 +36,7 @@ export function useScrapForm(
   const scrapId = computed<number | null>(() =>
     localScrapId.value !== undefined ? localScrapId.value : (posting.value?.scrapId ?? null),
   )
-  // 이미 저장한 공고(서버 scrapped), 방금 저장했거나 이미 있다고(409) 들은 공고는 "관심 공고 ✓"로 보인다. 방금 취소했으면 아니다.
+  // 이미 저장한 공고(서버 scrapped), 방금 저장했거나 이미 있다고(409) 들은 공고는 "관심 공고 저장됨"으로 보인다. 방금 취소했으면 아니다.
   const isSaved = computed(() =>
     localScrapId.value !== undefined
       ? localScrapId.value !== null || result.value === 'duplicate'

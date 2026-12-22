@@ -32,7 +32,7 @@ const MAX_CHIPS = 3
     as="article"
     padding="lg"
     gap="md"
-    class="relative isolate h-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
+    class="relative isolate h-full wrap-anywhere has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-600"
     @mouseenter="prefetch(detailTo)"
     @focusin="prefetch(detailTo)"
   >
@@ -57,7 +57,11 @@ const MAX_CHIPS = 3
         class="flex flex-wrap items-start gap-2 sm:flex-col sm:flex-nowrap"
         aria-label="핵심 역량"
       >
-        <li v-for="c in job.coreCompetencies.slice(0, MAX_CHIPS)" :key="c.competencyId">
+        <li
+          v-for="c in job.coreCompetencies.slice(0, MAX_CHIPS)"
+          :key="c.competencyId"
+          class="max-w-full min-w-0"
+        >
           <BaseChip>{{ c.name }}</BaseChip>
         </li>
         <li v-if="job.coreCompetencies.length > MAX_CHIPS">

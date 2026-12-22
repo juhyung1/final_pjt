@@ -14,9 +14,11 @@ interface Props {
   isStale?: boolean
   /** 결정 요청을 보내는 중이면 ✓·✕ 를 잠근다. */
   isDeciding?: boolean
+  /** 저장 전(새 기록) 모드: ✓·✕ 가 화면에서만 정해지고 저장 때 붙는다. */
+  isDraft?: boolean
 }
 
-const { isStale = false, isDeciding = false } = defineProps<Props>()
+const { isStale = false, isDeciding = false, isDraft = false } = defineProps<Props>()
 defineEmits<{ (e: 'decide', item: AiSuggestion, state: 'confirmed' | 'excluded'): void }>()
 
 const CHIP =
@@ -87,7 +89,10 @@ const CHIP =
         {{ item.competency.name }}: {{ item.reason }}
       </li>
     </ul>
-    <p class="font-component text-xs text-text-muted">
+    <p v-if="isDraft" class="font-component text-xs text-text-muted">
+      고른 태그는 저장하면 경험에 붙어요. 저장 전에는 언제든 뺄 수 있어요.
+    </p>
+    <p v-else class="font-component text-xs text-text-muted">
       확정한 역량은 이 경험에 연결돼 직무 분석에 쓰여요. 확정한 태그는 되돌릴 수 없어요. 지우려면 위 목록에서 빼고 저장해 주세요.
     </p>
   </section>
