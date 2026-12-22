@@ -82,6 +82,23 @@ class NicknameDuplicateTest {
 				.content("{\"nickname\":\"" + nickname + "\"}"));
 	}
 
+	ResultActions check(String nickname) throws Exception {
+		return mvc.perform(post("/api/auth/nickname/check").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nickname\":\"" + nickname + "\"}"));
+	}
+
+	@Test
+	void 비회원도_닉네임_확인을_할_수_있고_가입과_같은_규칙이다() throws Exception {
+		for (String taken : List.of("내별명", "  내별명 ", "devkim", "탈퇴한 사용자")) {
+			check(taken).andExpect(status().isOk()).andExpect(jsonPath("$.available").value(false));
+		}
+		for (String free : List.of("떠난별명", "아무도안쓴별명")) {
+			check(free).andExpect(status().isOk()).andExpect(jsonPath("$.available").value(true));
+		}
+		check("  ").andExpect(status().isBadRequest());
+		check("가".repeat(51)).andExpect(status().isBadRequest());
+	}
+
 	@Test
 	void 가입할_때_다른_회원과_같은_닉네임은_409() throws Exception {
 		for (String taken : List.of("내별명", "  내별명 ", "devkim", "탈퇴한 사용자")) {

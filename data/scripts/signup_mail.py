@@ -19,21 +19,24 @@ def snapshot(directory):
 
 
 def read_code(directory, email, before):
-    """before 뒤에 생긴 email 앞 메일의 6자리 인증 번호. 이미 가입된 주소라 안내 메일만 왔으면 None."""
+    """before 뒤에 생긴 email 앞 메일의 6자리 인증 번호."""
     for name in sorted(snapshot(directory) - before, reverse=True):
         with open(os.path.join(directory, name), encoding="utf-8") as f:
             text = f.read()
         if not text.startswith(f"To: {email}\n"):
             continue
         found = re.search(r"^인증 번호: (\d{6})$", text, re.M)
-        return found.group(1) if found else None
+        if found:
+            return found.group(1)
     raise RuntimeError(f"{directory} 에 {email} 앞으로 온 메일이 없어요. 백엔드의 MAIL_OUTBOX_DIR 과 같은 폴더인지 확인해 주세요.")
 
 
 def request_code(call, directory, email):
-    """인증 번호를 요청해 읽는다. 이미 가입된 주소면 None."""
+    """인증 번호를 요청해 읽는다. 이미 쓰는 주소면(409, 메일 없음) None."""
     before = snapshot(directory)
-    call("POST", "/api/auth/email/code", {"email": email})
+    answer = call("POST", "/api/auth/email/code", {"email": email}, ok=(200, 409))
+    if isinstance(answer, dict) and answer.get("code") == "LOGIN_ID_DUPLICATE":
+        return None
     return read_code(directory, email, before)
 
 
