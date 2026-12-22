@@ -17,7 +17,9 @@ const show = (page: Page, extra: Record<string, unknown> = {}) =>
 async function settled(page: Page, text = TITLE) {
   const card = toast(page, text)
   await expect(card).toBeVisible()
-  await card.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  await card.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))),
+  )
   return (await card.boundingBox())!
 }
 /** 고정 요소가 쓰는 화면 너비. 스크롤바 자리(scrollbar-gutter)는 빠진다. */

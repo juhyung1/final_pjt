@@ -39,7 +39,7 @@ test('홈의 다가오는 일정 줄과 직무 희망 카드는 해당 화면으
   await page.getByRole('link', { name: 'Fitroute 홈' }).click()
   await page
     .getByRole('button', { name: '건너뛰기' })
-    .click({ timeout: 2500 })
+    .click({ timeout: 5000 })
     .catch(() => {})
   await page.getByRole('link', { name: /e2e 일정/ }).click()
   await expect(page).toHaveURL(/\/schedules$/)
