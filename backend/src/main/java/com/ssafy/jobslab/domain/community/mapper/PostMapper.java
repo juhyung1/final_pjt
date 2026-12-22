@@ -95,6 +95,8 @@ public interface PostMapper {
 
 	void insertScrap(@Param("postId") long postId, @Param("userId") long userId);
 
+	long countScraps(long postId);
+
 	int countReport(@Param("postId") long postId, @Param("reporterId") long reporterId);
 
 	/** targetAuthorId: 신고당한 글쓴이. 글이 지워져도 누구의 글이었는지 남긴다. */

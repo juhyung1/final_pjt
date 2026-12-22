@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildBackupCsv } from '../src/features/home/homeBackup.ts'
+import { buildBackupCsv } from '../src/features/account/recordBackup.ts'
 import {
   buildHomeTrend,
   readTrendHistory,

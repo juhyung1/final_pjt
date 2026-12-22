@@ -5,8 +5,8 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseViewToggle from '@/components/common/BaseViewToggle.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ScheduleFormModal from '@/components/schedule/ScheduleFormModal.vue'
 import ApplicationListTab from '@/components/posting/ApplicationListTab.vue'
@@ -25,12 +25,8 @@ const isCalendar = computed(() => route.query.view === 'calendar')
 const page = useSchedulePage(isCalendar)
 const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), isCalendar)
 const { formOpen, confirmOpen } = page
-const VIEWS = [
-  { value: 'list', label: '목록으로 보기' },
-  { value: 'calendar', label: '달력으로 보기' },
-]
-const selectView = (value: string) =>
-  router.replace({ query: value === 'calendar' ? { view: 'calendar' } : {} })
+const selectView = (calendar: boolean) =>
+  router.replace({ query: calendar ? { view: 'calendar' } : {} })
 
 const NOTICES = {
   created: '일정을 만들었어요.',
@@ -48,13 +44,7 @@ const NOTICES = {
       <BaseButton @click="page.openForm(null)">일정 추가</BaseButton>
     </BasePageHeader>
 
-    <BaseSegmentedControl
-      data-tour="schedule-view"
-      label="보기 방식"
-      :options="VIEWS"
-      :model-value="isCalendar ? 'calendar' : 'list'"
-      @select="selectView"
-    />
+    <BaseViewToggle data-tour="schedule-view" :is-calendar="isCalendar" @change="selectView" />
 
     <p
       v-if="page.notice.value"

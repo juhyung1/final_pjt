@@ -19,6 +19,7 @@ import type {
   PostFormErrors,
   PostFormField,
   PostItem,
+  PostScrapResult,
   PostListParams,
   PostPayload,
   RawActivityCounts,
@@ -101,6 +102,7 @@ function normalizePost(item: RawPost): Post {
     body: item.body ?? '',
     mine: item.mine === true,
     updatedAt: item.updatedAt ?? null,
+    scrapCount: item.scrapCount ?? 0,
   }
 }
 
@@ -230,9 +232,9 @@ export async function toggleLike(id: number | string): Promise<LikeResult> {
 }
 
 /** POST /posts/{id}/scrap — 토글. 공고 스크랩과 별개다. */
-export async function toggleScrap(id: number | string): Promise<boolean> {
-  const { data } = await http.post<{ scrapped?: boolean }>(`/posts/${id}/scrap`)
-  return data.scrapped === true
+export async function toggleScrap(id: number | string): Promise<PostScrapResult> {
+  const { data } = await http.post<Partial<PostScrapResult>>(`/posts/${id}/scrap`)
+  return { scrapped: data.scrapped === true, scrapCount: data.scrapCount ?? 0 }
 }
 
 /** POST /posts/{id}/report → 201. 중복 409 ALREADY_REPORTED, 내 글 403 CANNOT_REPORT_OWN_POST, 사유 틀림 400 */
