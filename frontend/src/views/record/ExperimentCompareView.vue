@@ -86,7 +86,7 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
         </p>
         <BaseButton
           size="sm"
-          :loading="recompareBusy"
+          :loading="recompareBusy || loading"
           loading-text="반영 중…"
           @click="page.recompare"
         >

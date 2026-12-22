@@ -117,7 +117,8 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/experiments',
     name: 'ExperimentList',
-    component: () => import('@/views/record/ExperimentListView.vue'),
+    // 챌린지 탭(communityRoutes)과 같은 화면을 쓴다. 그래야 탭을 오갈 때 화면 전환이 없다.
+    component: () => import('@/views/record/LabView.vue'),
     meta: { auth: true, backToTop: true },
   },
   {
@@ -165,6 +166,12 @@ const routes: RouteRecordRaw[] = [
     path: '/postings/:id',
     name: 'PostingDetail',
     component: () => import('@/views/job/PostingDetailView.vue'),
+    meta: { footer: 'notice', tint: true },
+  },
+  {
+    path: '/postings/live/:id(\\d+)',
+    name: 'LivePostingDetail',
+    component: () => import('@/views/job/LivePostingDetailView.vue'),
     meta: { footer: 'notice', tint: true },
   },
   ...coverLetterRoutes,

@@ -13,11 +13,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ssafy.jobslab.domain.auth.service.AdminUserService;
+import com.ssafy.jobslab.domain.notification.event.MentorAssignedEvent;
+import com.ssafy.jobslab.domain.notification.event.MentorRevokedEvent;
 
 /**
  * 멘토 지정 알림. AFTER_COMMIT 리스너라 @Transactional 을 붙이지 않는다(AdminUserService 가 자기 트랜잭션을 커밋한다).
@@ -28,6 +32,8 @@ class MentorAssignedNotificationTest {
     @Autowired AdminUserService admin;
     @Autowired JdbcTemplate db;
     @Autowired MockMvc mvc;
+    @Autowired ApplicationEventPublisher events;
+    @Autowired TransactionTemplate tx;
 
     private String login;
 
@@ -73,6 +79,33 @@ class MentorAssignedNotificationTest {
         assertThat(count(id)).isEqualTo(2);
         admin.changeRole(id, "USER");
         assertThat(count(id, "MENTOR_REVOKED")).isEqualTo(2);
+    }
+
+    // 한 트랜잭션에서 잇달아 만들면 여러 이벤트가 같은 1/1000초에 생긴다. 키가 시각이면 그때 뒤의 알림이 중복으로 버려졌다.
+    @Test void 같은_순간에_잇달아_발행해도_지정과_해제_알림이_하나도_빠지지_않는다() {
+        long id = newUser();
+        tx.executeWithoutResult(status -> {
+            for (int i = 0; i < 50; i++) {
+                events.publishEvent(new MentorAssignedEvent(id));
+                events.publishEvent(new MentorRevokedEvent(id));
+            }
+        });
+        assertThat(count(id)).isEqualTo(50);
+        assertThat(count(id, "MENTOR_REVOKED")).isEqualTo(50);
+    }
+
+    @Test void 같은_이벤트를_두_번_처리해도_알림은_하나다() {
+        long id = newUser();
+        var assigned = new MentorAssignedEvent(id);
+        var revoked = new MentorRevokedEvent(id);
+        tx.executeWithoutResult(status -> {
+            events.publishEvent(assigned);
+            events.publishEvent(assigned);
+            events.publishEvent(revoked);
+            events.publishEvent(revoked);
+        });
+        assertThat(count(id)).isEqualTo(1);
+        assertThat(count(id, "MENTOR_REVOKED")).isEqualTo(1);
     }
 
     @Test void 멘토가_아닌_회원을_USER_로_바꾸거나_같은_역할이면_해제_알림이_없다() {

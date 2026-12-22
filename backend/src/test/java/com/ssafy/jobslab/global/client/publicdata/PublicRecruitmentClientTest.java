@@ -45,6 +45,34 @@ class PublicRecruitmentClientTest {
 	}
 
 	@Test
+	void 상세에_쓰는_칸은_줄바꿈을_맞추고_긴_글은_자른다() {
+		String longText = "가".repeat(PublicRecruitmentClient.MAX_TEXT + 500);
+		server.expect(requestTo(BASE + "/list?serviceKey=k" + QUERY))
+				.andRespond(withSuccess("{\"resultCode\":200,\"result\":[{\"recrutPblntSn\":1,\"recrutPbancTtl\":\"t\","
+						+ "\"aplyQlfcCn\":\"□ 첫 줄\\r\\n□ 둘째 줄\",\"prefCn\":\"" + longText + "\",\"prefCondCn\":\"  \","
+						+ "\"scrnprcdrMthdExpln\":\"절차\",\"disqlfcRsn\":\"결격\",\"acbgCondNmLst\":\"학력무관,석사\","
+						+ "\"recrutNope\":9,\"ncsCdNmLst\":\"정보통신\",\"replmprYn\":\"Y\"},"
+						+ "{\"recrutPblntSn\":2,\"recrutNope\":\"약간명\",\"replmprYn\":\"N\"}]}", MediaType.APPLICATION_JSON));
+
+		List<PublicRecruitment> result = client("k").fetchOngoing();
+
+		PublicRecruitment.Detail detail = result.get(0).detail();
+		assertThat(detail.qualification()).isEqualTo("□ 첫 줄\n□ 둘째 줄");
+		assertThat(detail.preference()).startsWith("가".repeat(PublicRecruitmentClient.MAX_TEXT) + "\n…").contains("원문에서 확인");
+		assertThat(detail.preferenceCondition()).isNull();
+		assertThat(detail.process()).isEqualTo("절차");
+		assertThat(detail.disqualification()).isEqualTo("결격");
+		assertThat(detail.education()).isEqualTo("학력무관,석사");
+		assertThat(detail.headcount()).isEqualTo(9);
+		assertThat(detail.ncsNames()).isEqualTo("정보통신");
+		assertThat(detail.substitute()).isTrue();
+		// 인원 칸의 모양이 달라도 목록 전체가 실패하지 않는다
+		assertThat(result.get(1).detail().headcount()).isNull();
+		assertThat(result.get(1).detail().substitute()).isFalse();
+		server.verify();
+	}
+
+	@Test
 	void Decoding_키는_인코딩해서_보낸다() {
 		server.expect(requestTo(BASE + "/list?serviceKey=ab%2Bc%3D%3D" + QUERY))
 				.andRespond(withSuccess("{\"resultCode\":200,\"result\":[]}", MediaType.APPLICATION_JSON));

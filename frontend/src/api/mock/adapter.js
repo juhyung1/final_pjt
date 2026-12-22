@@ -30,6 +30,7 @@ import {
   handlePostingRequest,
   postingHelperResult,
 } from './postings'
+import { handleLivePostingRequest } from './liveScraps'
 import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
 import { handleApplicationRequest } from './applications'
@@ -315,7 +316,8 @@ function handle(config) {
   // 오늘 남은 AI 횟수. 하루 사용량은 직무 비교 한도 검사와 같은 값(jobs.size)을 쓴다.
   if (method === 'get' && url === '/ai-jobs/quota') {
     if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
-    return respond(config, 200, mockAiQuota(jobs.size))
+    const unlimited = sessionUser.role === 'ADMIN' // 운영자는 한도가 없다
+    return respond(config, 200, mockAiQuota(jobs.size, { unlimited }))
   }
 
   if (method === 'get' && url === '/assistant/config') {
@@ -384,6 +386,7 @@ function handle(config) {
         body,
         loggedIn: sessionUser !== null,
         usedToday: jobs.size,
+        unlimited: sessionUser?.role === 'ADMIN',
       })
       if (rejected) return respond(config, rejected.status, rejected.data)
       compareFailCode = registerCompareJob(jobComparePair(body))
@@ -549,6 +552,17 @@ function handle(config) {
   })
   if (gapResult) return respond(config, gapResult.status, gapResult.data)
 
+  // 실시간 공공기관 공고의 목록·상세·관심 저장과 합친 관심 목록. 공고 mock 보다 먼저 본다(관심 표시를 붙인다).
+  const liveResult = handleLivePostingRequest({
+    method,
+    url,
+    params: config.params,
+    body,
+    loggedIn: sessionUser !== null,
+    userId: sessionUser?.id,
+  })
+  if (liveResult) return respond(config, liveResult.status, liveResult.data)
+
   // 공고(JL03·JL04): 등록 공고·실시간 공고·기술 검색은 공개, 추천순·내 공백 역량·스크랩은 회원 전용
   const postingResult = handlePostingRequest({
     method,
@@ -579,7 +593,11 @@ function handle(config) {
     body,
     loggedIn: sessionUser !== null,
   })
-  if (challengeResult) return respond(config, challengeResult.status, challengeResult.data)
+  if (challengeResult) {
+    const answer = () => respond(config, challengeResult.status, challengeResult.data)
+    const { delayMs } = challengeResult
+    return delayMs ? new Promise((resolve) => setTimeout(resolve, delayMs)).then(answer) : answer()
+  }
 
   // 팀 초대·작업 피드백(JL11): 모두 회원 전용. 404·409·403 규칙은 mock/teamStore.js 가 서버처럼 돌려준다
   const teamResult = handleTeamRequest({

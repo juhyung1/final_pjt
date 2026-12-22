@@ -114,7 +114,7 @@ public class AssistantPrompt {
                 new Source("GUIDE-ANALYSIS", "직무 분석 안내", "직무 분석에서 기간을 고르고 분석하면 경험·선호 점수와 근거를 본다. 점수는 서버가 계산하며 AI 브리핑은 점수를 바꾸지 않는다.", "/analysis"),
                 new Source("GUIDE-EXPERIMENT", "실험 안내", "실험실에서 직무별 AI 제안을 받거나 직접 실험을 작성한다. 실험을 시작한 뒤 회고를 저장하면 완료되며 전후 분석을 비교한다.", "/experiments"),
                 new Source("GUIDE-POSTING", "공고·자소서 안내", "채용 공고에서 상세·요구 역량을 보고 관심 공고로 저장한다. 공고 도우미와 자소서 초안·첨삭은 AI 기능이다. 평가용 공고의 AI 기능은 제한된다.", "/postings"),
-                new Source("GUIDE-LIMIT", "AI 이용 한도", "로그인한 회원은 하루 AI 작업 " + dailyLimit + "회 한도를 공유한다. 운영자 공고 추출은 제외한다. 같은 요청 키의 재조회는 새 작업을 만들지 않는다. 실패해도 규칙 점수와 근거는 볼 수 있다.", "/analysis"),
+                new Source("GUIDE-LIMIT", "AI 이용 한도", "로그인한 회원은 하루 AI 작업 " + dailyLimit + "회 한도를 공유한다. 운영자 계정은 한도가 없다. 같은 요청 키의 재조회는 새 작업을 만들지 않는다. 실패해도 규칙 점수와 근거는 볼 수 있다.", "/analysis"),
                 new Source("GUIDE-JOBS", "직무 정보 안내", "직무 목록과 상세에서 하는 일·역량·기준선 정보를 본다. 챗봇은 공개 자료로 이용법과 직무 정보를 안내하며 개인 기록·분석을 조회하지 않는다.", "/jobs"));
     }
 }

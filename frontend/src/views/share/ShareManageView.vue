@@ -72,6 +72,14 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
         열려 있는 링크 {{ page.openCount.value }}개 (최대 {{ MAX_OPEN_SHARES }}개)
       </p>
 
+      <LoadError
+        v-if="page.refreshError.value"
+        :message="`목록을 새로 받지 못했어요. ${shareErrorMessage(page.refreshError.value)}`"
+        :request-id="page.refreshError.value.requestId"
+      >
+        <BaseButton variant="secondary" size="sm" @click="page.refresh">다시 시도</BaseButton>
+      </LoadError>
+
       <ul class="flex flex-col gap-3">
         <li v-for="item in page.items.value" :key="item.id">
           <ShareItemCard

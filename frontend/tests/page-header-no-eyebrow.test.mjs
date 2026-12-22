@@ -38,9 +38,10 @@ test('홈 날짜 글자를 만드는 함수와 prop 이 남지 않았다', () =>
 })
 
 test('내 실험 목록은 다른 탭과 같은 제목 블록이고 위에 따로 여백을 더하지 않는다', () => {
-  const src = read('src/views/record/ExperimentListView.vue')
-  assert.match(src, /<BasePageHeader[^>]*title="내 실험"/)
-  assert.doesNotMatch(src, /<div class="[^"]*\bpt-\d/)
+  const src = read('src/views/record/LabView.vue')
+  assert.match(src, /<BasePageHeader[^>]*:title="current\.label"/)
+  assert.match(read('src/features/challenge/labTabs.ts'), /label: '내 실험'/)
+  assert.doesNotMatch(src + read('src/views/record/ExperimentListView.vue'), /<div class="[^"]*\bpt-\d/)
   assert.match(src, /data-tour="experiment-actions"/)
 })
 

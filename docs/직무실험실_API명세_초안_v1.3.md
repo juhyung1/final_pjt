@@ -261,7 +261,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
 | POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`·`SKILL_TAG`·`JOB_COMPARE`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions?, experienceId?, jobRoleIds? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
-| GET | `/api/ai-jobs/quota` | - | 200 `{limit, used, remaining, resetsAt}` (회원 전용, QA D-21) |
+| GET | `/api/ai-jobs/quota` | - | 200 `{limit, used, remaining, resetsAt, unlimited}` (회원 전용, QA D-21) |
 | GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error, finishedAt}` |
 | POST | `/api/ai-jobs/{id}/retry` | - | 202 (조회와 같은 모양) |
 | POST | `/api/ai-jobs/{id}/seen` | finishedAt? (받은 결과의 완료 시각) | 204. 남의 작업·없는 작업은 404 `AI_JOB_NOT_FOUND` |
@@ -283,7 +283,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 같은 사용자·같은 `Idempotency-Key`면 처음 만든 작업을 준다. 같은 키로 다른 분석을 요청하면 409 `IDEMPOTENCY_KEY_REUSED`. 키가 없으면 서버가 만든다.
   - 요청·재시도 응답은 조회와 같은 모양이다. 입력 캐시나 같은 키 재요청으로 이미 끝난 작업이면 `result`가 바로 온다.
   - 근거 기록이 지워진 분석의 브리핑·실험 제안은 조회 때 `status=FAILED`, `error.code=ANALYSIS_INVALIDATED`로 보이고 `result`는 숨긴다 (DB는 그대로, F1304).
-  - 사용자별 하루(Asia/Seoul) 20회. 넘으면 429 `AI_RATE_LIMITED`. 동시 요청도 한도를 넘지 않게 사용자 행을 잠그고 센다. 서버·AI 연결 오류로 실패한 작업(`AI_UNAVAILABLE`·`AI_NOT_CONFIGURED`·`AI_BUSY`·`AI_JOB_INTERRUPTED`·`AI_JOB_FAILED`)은 세지 않고, 성공·진행 중·`AI_INVALID_OUTPUT`(토큰을 씀)·분석이나 공고가 지워져 생긴 실패는 센다. 재시도(`retry`)는 같은 작업 행을 다시 돌리므로 성공하면 그 작업을 다시 센다. 오늘 남은 횟수는 `GET /api/ai-jobs/quota`로 읽는다: `limit`(하루 한도), `used`(오늘 센 작업 수, 한도 검사와 같은 규칙), `remaining`(`limit - used`, 0 아래로 내려가지 않음), `resetsAt`(다음 한국 시간 자정, ISO-8601 `+09:00`). `remaining`이 0이면 다음 `POST /api/ai-jobs`가 429다. AI를 부르지 않는다. 같은 입력으로 이미 성공한 결과가 있으면 모델을 부르지 않고 그 결과를 쓴다(`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`는 제외, 새 키면 항상 AI를 다시 부른다).
+  - 사용자별 하루(Asia/Seoul) 20회. 넘으면 429 `AI_RATE_LIMITED`. 운영자(`ADMIN`)는 한도가 없다(작업 기록은 그대로 남는다). 동시 요청도 한도를 넘지 않게 사용자 행을 잠그고 센다. 서버·AI 연결 오류로 실패한 작업(`AI_UNAVAILABLE`·`AI_NOT_CONFIGURED`·`AI_BUSY`·`AI_JOB_INTERRUPTED`·`AI_JOB_FAILED`)은 세지 않고, 성공·진행 중·`AI_INVALID_OUTPUT`(토큰을 씀)·분석이나 공고가 지워져 생긴 실패는 센다. 재시도(`retry`)는 같은 작업 행을 다시 돌리므로 성공하면 그 작업을 다시 센다. 오늘 남은 횟수는 `GET /api/ai-jobs/quota`로 읽는다: `limit`(하루 한도), `used`(오늘 센 작업 수, 한도 검사와 같은 규칙), `remaining`(`limit - used`, 0 아래로 내려가지 않음), `resetsAt`(다음 한국 시간 자정, ISO-8601 `+09:00`). `unlimited`(운영자면 `true`, 한도를 받지 않음). `unlimited`가 `false`이고 `remaining`이 0이면 다음 `POST /api/ai-jobs`가 429다. AI를 부르지 않는다. 같은 입력으로 이미 성공한 결과가 있으면 모델을 부르지 않고 그 결과를 쓴다(`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`는 제외, 새 키면 항상 AI를 다시 부른다).
   - 브리핑 `result`: `{analysisId, status(COMPLETE·PARTIAL), summary, claims[{text, evidenceIds, evidenceType}], uncertainties, nextQuestions, promptVersion}`. 근거 ID는 `EXP-경험id`·`CHK-체크인id`·`REQ-공고요구id`, `evidenceType`은 `EXPERIENCE`·`CHECKIN`·`POSTING`·`MIXED`.
   - 실험 제안 `result`: `{analysisId, jobRoleId, jobRoleName, availableMinutes, proposals[{task, reason, budgetMinutes, expectedOutput, criterion, retroQuestion, evidence[{id, sourceType, sourceId, title, experienceId|postingId}]}], promptVersion}`. 근거의 `sourceId`는 경험·체크인·요구 문장 id이고, 링크 대상은 따로 준다: 경험·체크인은 `experienceId`, 공고 문장(`POSTING`)은 `postingId` (12/03, 그 전에 받은 제안에는 없다). 제안은 1~2개이고 시간 합은 `availableMinutes`(프로필 주간 가용 시간, 없으면 120분) 이하다. 성공하면 제안 행도 저장돼 `GET /api/experiment-proposals?aiJobId=`로 읽는다.
   - `error.code`: `AI_INVALID_OUTPUT`(근거·형식 검증 2회 실패) · `AI_UNAVAILABLE`(호출 실패) · `AI_NOT_CONFIGURED`(키 없음) · `AI_BUSY`(대기열 가득) · `AI_JOB_INTERRUPTED`(서버가 다시 시작되어 멈춘 작업. 서버가 뜰 때 남은 `PENDING`·`RUNNING`을 `FAILED`로 바꾸고, `retry`로 다시 시도) · `ANALYSIS_NOT_FOUND`.
@@ -331,7 +331,11 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 담당 |
 |---|---|---|---|---|---|
 | JL03 | GET | `/api/postings?jobRoleId=&keyword=&skillId=&competencyId=&requirementType=&career=&gapOnly=&includeExpired=&alwaysOpen=&sort=&page=&size=` | - | 200 페이지 | 임주형 |
-| JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시). 성공한 적이 한 번도 없는데 호출이 실패하면 503 `LIVE_POSTINGS_UNAVAILABLE` | 임주형 |
+| JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시). 항목에 `scrapped`(로그인한 회원이 저장했으면 `true`, 12/22)가 있고 긴 본문은 없다. 성공한 적이 한 번도 없는데 호출이 실패하면 503 `LIVE_POSTINGS_UNAVAILABLE` | 임주형 |
+| JL03 | GET | `/api/postings/live/{id}` | - | 200 실시간 공고 상세(공개, 아래 설명) / 404 `LIVE_POSTING_NOT_FOUND` / 503 `LIVE_POSTINGS_UNAVAILABLE` (12/22 WT-07) | 임주형 |
+| JL04 | GET | `/api/saved-postings?page=&size=` | - | 200 페이지. 등록 공고와 실시간 공고를 합친 관심 목록. 항목: `/api/scraps` 항목 + `livePostingId`(등록 공고면 null, 실시간 공고면 `postingId`가 null). 저장한 때 최신순, `page`·`size` 규칙은 `/api/scraps`와 같다. 회원 전용 (12/22 WT-07) | 임주형 |
+| JL04 | POST | `/api/live-scraps` | livePostingId, reason, note? | 201 (항목 + `scheduleAdded`) / 400 `VALIDATION_FAILED` / 404 `LIVE_POSTING_NOT_FOUND`(지금 목록에 없음) / 409 `SCRAP_ALREADY_EXISTS` / 503. 저장할 내용은 서버가 받아 둔 목록에서 복사한다 (12/22 WT-07) | 임주형 |
+| JL04 | PATCH·DELETE | `/api/live-scraps/{id}` | reason, note? | 200 / 204. DELETE 는 저장할 때 자동으로 넣은 마감 일정만 같이 지운다. 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 것) (12/22 WT-07) | 임주형 |
 | JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 / 404 `POSTING_NOT_FOUND` | 임주형 |
 | JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율. 회원 전용(비회원 401 `UNAUTHORIZED`, `SecurityConfig`가 `authenticated`로 막는다), 없는 직무 404 `JOB_ROLE_NOT_FOUND` | 임주형 |
 | JL04 | GET | `/api/scraps?page=&size=` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사·마감일은 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양. `page` 기본 0, `size` 기본 20(1~50), 범위 밖 400 `INVALID_PAGE`. 저장한 순서 최신순(`savedAt` 내림차순, 같으면 id 내림차순) | 이인지 |
@@ -340,7 +344,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | JL18 | GET | `/api/admin/postings?page=&size=&keyword=&jobRoleId=&deadlineStatus=` | - | 200 페이지. 항목: id, title, company, jobRoleId, jobRoleName, expiresAt, evalSplit, extractStatus(가장 최근 추출 작업의 `status`, 없으면 null). 마감·평가용 공고도 모두 보이고 id 내림차순(최근 등록순). `page` 기본 0, `size` 기본 20(1~100), 범위 밖 400 `INVALID_PAGE`. 선택 조건(모두 AND, 없으면 전체): `keyword`(제목·회사 부분 일치, `%`·`_`는 글자 그대로), `jobRoleId`(직무), `deadlineStatus`(`OPEN` 마감일이 오늘 이후, `CLOSED` 마감일이 지남, `ALWAYS` 마감일 없는 상시 채용, 서울 날짜 기준). 그 밖의 값은 400 `INVALID_FILTER`. `totalElements`는 조건에 맞는 건수 | 이인지 |
 | JL18 | GET | `/api/admin/postings/{id}` | - | 200 `{id, title, company, jobRoleId, jobRoleName, careerCondition, sourceUrl, body, publishedAt, expiresAt, evalSplit}` / 404 `POSTING_NOT_FOUND` | 이인지 |
 | JL18 | POST | `/api/admin/postings` | title, company, jobRoleId, body, sourceUrl, expiresAt 또는 alwaysOpen=true, careerCondition?, publishedAt?, evalSplit? | 201 상세와 같은 모양 (`Location`) / 400 `INVALID_POSTING`(필수 칸 규칙은 표 아래 설명, 칸별 `fieldErrors`) | 이인지 |
-| JL18 | PATCH | `/api/admin/postings/{id}` | POST와 같은 10개 중 바꿀 필드만 (부분 수정, 보내지 않은 칸은 기존 값으로 채운 결과 전체를 POST와 같은 규칙으로 검사) | 200 상세와 같은 모양 / 400 `INVALID_POSTING` / 404 `POSTING_NOT_FOUND` / 409 `POSTING_EXTRACT_RUNNING`·`POSTING_HAS_REQUIREMENTS` | 이인지 |
+| JL18 | PATCH | `/api/admin/postings/{id}` | POST와 같은 10개 중 바꿀 필드만 (부분 수정, 보내지 않은 칸은 기존 값으로 채운 결과 전체를 POST와 같은 규칙으로 검사) | 200 상세와 같은 모양 / 400 `INVALID_POSTING` / 404 `POSTING_NOT_FOUND` / 409 `POSTING_EXTRACT_RUNNING`·`POSTING_HAS_REQUIREMENTS`. 마감일·제목·회사가 바뀌면 관심 공고가 만든 일정(`source=SCRAP`)도 수정이 커밋된 뒤 따로 맞춘다(실패해도 수정 응답은 200이고 서버 로그에 남는다)([규칙](juhyung1/changes/2026-12-22-관심-공고-마감일-일정-반영.md), 12/22 WT-07) | 이인지 |
 | JL18 | DELETE | `/api/admin/postings/{id}` | - | 204 / 404 `POSTING_NOT_FOUND` / 409 `POSTING_IN_USE` | 이인지 |
 | JL18 | POST | `/api/admin/postings/summaries/generate?limit=` | - | 200 `{requested, generated, failed}`. 본문이 있고 `ai_summary`가 없는 공고를 id 큰 순서로 `limit`(기본 20, 1~50, 밖이면 400 `INVALID_LIMIT`)개 AI 3줄 요약(`posting-summary-v1`). 회원 AI 한도·`ai_job` 을 쓰지 않는다. 건별 실패(모델 오류·형식·숫자 검사)는 건너뛰고 `failed` 로 센다. 운영자 전용·CSRF (12/21 WT-07) | 이인지 |
 | JL05 | POST | `/api/admin/postings/{id}/extract` | - | 202 AI 작업 (`feature=EXTRACT`). 평가용(`EVAL`) 공고는 409 `EVAL_POSTING_LOCKED` (`app.ai.allow-eval-extract=true`일 때만 허용, 기본 false, 12/03). 404 `POSTING_NOT_FOUND`, 409 `POSTING_BODY_EMPTY`(본문 없음)·`EXTRACT_IN_PROGRESS`(같은 공고 추출이 진행 중) | 임주형 |
@@ -358,10 +362,12 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - `includeExpired`: 기본 `false`(마감 공고 숨김). `true`면 마감 공고도 보인다. 통계(JL06·공고 비교)에는 마감 공고도 포함한다.
 - `alwaysOpen`: 기본 `false`(거르지 않음). `true`면 마감일이 없는(`expires_at` NULL, 응답 `expiresAt: null`) 상시 채용 공고만 나온다. 다른 조건과 함께 AND이고, `includeExpired`와 같이 보내도 마감일이 있는 공고는 나오지 않는다. `includeExpired`·`gapOnly`처럼 불리언으로 받는다 (12/21).
 - 실시간 탭(`/api/postings/live`)은 NCS `R600020` 고정 + `keyword`만 받는다. 추천순은 적용하지 않는다.
+- 실시간 공고 상세(12/22 WT-07): 목록 항목의 값에 `qualification`·`preference`·`preferenceCondition`·`process`·`disqualification`·`education`(글, 없으면 빈 값), `headcount`(없으면 null), `fields`(배열), `substitute`, `scrapId`(내 관심 공고 번호, 없으면 null), `fromSavedCopy`, `fetchedAt`, `stale`을 더한다. 긴 글은 칸마다 4,000자에서 자른다. 목록에서 빠졌거나 외부에서 받은 적이 없으면, 저장한 회원에게만 저장할 때의 복사본을 `fromSavedCopy: true`로 준다.
+- `/api/scraps`는 등록 공고만 돌려주는 그대로다(12/22). `postingId`를 `job_posting` 번호로 쓰는 곳(내 일정의 공고 선택지 등)이 있어, 합친 목록은 `/api/saved-postings`로 따로 둔다.
 - 공고 목록(JL03) 페이지: `page` 기본 0, `size` 기본 20(1~50). 로그인이 필요한 조건(`recommended`·`gapOnly`)을 비회원이 보내면 401 `UNAUTHORIZED`. 값 형식 검사가 로그인 확인보다 먼저다.
 - `scrapped`(12/21): 공고 목록 항목과 상세(`GET /api/postings/{id}`)에 있다. 로그인한 회원이 관심 공고(`POST /api/scraps`)로 저장한 공고면 `true`, 아니면 `false`. 비회원·세션 무효면 늘 `false`이고 401을 내지 않는다.
 - `aiSummary`(12/21 WT-07): 상세(`GET /api/postings/{id}`)에만 있다. 운영자가 일괄 생성한 AI 3줄 요약(줄바꿈 `\n` 으로 이은 글)이고 없으면 `null`. 운영자가 본문을 고치면 낡은 요약은 지워진다.
-- `scrapId`(12/21 QA 2차): 상세(`GET /api/postings/{id}`)에만 있다. 보는 회원이 저장한 관심 공고의 id이고, 저장 안 했거나 비회원이면 `null`이다(`scrapped`가 `true`일 때만 숫자). 상세 화면이 `DELETE /api/scraps/{id}`로 바로 취소할 때 쓴다. 취소하면 `scrap` 행 하나만 지워지고 내 공고 관리(`application`)·내 일정(`user_schedule`)은 그대로다. 목록 항목에는 없다.
+- `scrapId`(12/21 QA 2차): 상세(`GET /api/postings/{id}`)에만 있다. 보는 회원이 저장한 관심 공고의 id이고, 저장 안 했거나 비회원이면 `null`이다(`scrapped`가 `true`일 때만 숫자). 상세 화면이 `DELETE /api/scraps/{id}`로 바로 취소할 때 쓴다. 취소하면 `scrap` 행과 저장할 때 자동으로 넣은 그 공고의 마감 일정(`user_schedule.source=SCRAP`)이 지워지고, 내 공고 관리(`application`)와 직접 만들거나 고친 일정은 그대로다. 목록 항목에는 없다.
 - 공고 목록(JL03) 오류: 400 `INVALID_SORT`·`INVALID_CAREER`·`INVALID_REQUIREMENT_TYPE`(`REQUIRED`·`PREFERRED`·`ANY` 밖)·`TOO_MANY_SKILLS`(`skillId` 11개 이상)·`INVALID_PAGE`.
 - 검수(JL05) 오류: 400 `INVALID_REVIEW_STATUS`·`INVALID_REQUIREMENT_TYPE`·`INVALID_PAGE`(목록 `size` 1~50)·`SKILL_NOT_FOUND`·`COMPETENCY_NOT_FOUND`·`SKILL_COMPETENCY_MISMATCH`(기술과 다른 역량을 함께 보냄). `skillId`를 보내면 역량은 그 기술의 역량을 쓰고, `competencyId`만 보내면 기술 없는 요구가 된다.
 - 운영자 공고(JL18) 입력 (12/03 W0-08b 대조, `AdminPostingService` 기준): `title`·`company` 필수 1~255자(앞뒤 공백 제거), `jobRoleId` 필수·있는 직무, `careerCondition`은 `NEWCOMER`·`EXPERIENCED`·`ANY`(POST에서 생략하면 `ANY`), `sourceUrl`은 http(s) 주소 2048자 이하, `publishedAt`·`expiresAt`은 `YYYY-MM-DD`이고 마감일이 게시일보다 빠를 수 없다, `evalSplit`은 `TUNE`·`EVAL`·`NONE`(기본 `NONE`, ERD와 같음). POST에서 생략하거나 null·빈 문자열을 보내면 `NONE`으로 저장한다(12/03, `job_posting.eval_split` NOT NULL 기본 `NONE`). 응답의 `evalSplit`도 null이 아니다. 빈 문자열은 null로 본다. `provider`는 서버가 `MANUAL`로 넣는다.
@@ -465,6 +471,8 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 | F1312 | GET | `/api/challenges` | - | 200 배열 (페이지 아님, 진행 중 → 시작 전 → 끝남 순) | 로그인 |
 | F1312 | POST | `/api/challenges` | multipart: title, description, jobRoleId, startDate, endDate, targetCount, image | 201 | ADMIN |
 | F1312 | GET·DELETE | `/api/challenges/{id}` | - | 200 / 204 (소프트 삭제) | 로그인 / ADMIN |
+| F1312 | PUT | `/api/challenges/{id}/image` | multipart: image (필수) | 200 챌린지 상세. 이미지만 바꾸고 참여·인증은 그대로, 옛 파일은 커밋 뒤에 지움 | ADMIN |
+| F1312 | POST | `/api/challenges/image-drafts` | title, description, jobRoleId | 200 AI가 만든 이미지 바이트(`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`). 서버에 저장하지 않으며, 화면이 받은 그림을 등록의 image로 보냄. 15초 안팎 걸림 | ADMIN |
 | F1313 | POST·DELETE | `/api/challenges/{id}/participation` | - | 201 / 204 | 로그인 |
 | F1313 | POST·DELETE | `/api/challenges/{id}/certifications` | activityType, activityId (DELETE는 쿼리) | 201 / 204, 달성도 반환 | 로그인 |
 | F1312 | GET | `/api/challenges/images/{name}` | - | 200 이미지 | 로그인 |
@@ -473,6 +481,8 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 - ADMIN 확인은 컨트롤러가 한다. ADMIN이 아니면 403 `FORBIDDEN`. 요청 전체가 6MB를 넘으면 413 `CONTENT_TOO_LARGE`.
 - 오류 (12/03 W0-08b 대조로 정리):
   - 등록: 400 `INVALID_TITLE`·`INVALID_DESCRIPTION`·`JOB_ROLE_NOT_FOUND`·`INVALID_PERIOD`·`INVALID_TARGET_COUNT`·`IMAGE_TOO_LARGE`·`INVALID_IMAGE`·`INVALID_IMAGE_TYPE`.
+  - 이미지 교체: 400 `IMAGE_REQUIRED`(파일 없음·빈 파일)·`IMAGE_TOO_LARGE`·`INVALID_IMAGE`·`INVALID_IMAGE_TYPE`.
+  - AI 이미지: 400 `INVALID_TITLE`·`INVALID_DESCRIPTION`·`JOB_ROLE_NOT_FOUND`, 409 `AI_IMAGE_IN_PROGRESS`(같은 운영자의 요청이 만드는 중), 502 `AI_UNAVAILABLE`·`AI_INVALID_OUTPUT`, 503 `AI_NOT_CONFIGURED`. 기록은 `ai_job`(feature `CHALLENGE_IMAGE`)에 남고 재시도 API로는 다시 만들 수 없다(409 `AI_JOB_NOT_RETRYABLE`).
   - 공통: 404 `CHALLENGE_NOT_FOUND`(삭제된 챌린지 포함), 이미지 404 `IMAGE_NOT_FOUND`.
   - 참여: 409 `CHALLENGE_ENDED`·`ALREADY_JOINED`. 참여 취소: 404 `NOT_JOINED`.
   - 인증: 400 `INVALID_ACTIVITY_TYPE`(`CHECKIN`·`EXPERIMENT` 밖), 404 `ACTIVITY_NOT_FOUND`(내 활동이 아님), 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`·`EXPERIMENT_NOT_COMPLETED`·`ACTIVITY_OUT_OF_PERIOD`·`ACTIVITY_IN_FUTURE`(오늘 이후 날짜, 12/03)·`ALREADY_CERTIFIED`. 달성 수와 인증 내역은 날짜가 오늘(Asia/Seoul) 이후인 체크인을 세지 않는다. 인증 취소: 404 `CERTIFICATION_NOT_FOUND`, 409 `NOT_JOINED`·`CHALLENGE_NOT_ONGOING`.
@@ -881,7 +891,7 @@ GET /api/schedules?from=2026-12-01&to=2026-12-31
 
 - **값 검사**: `type`은 `DEADLINE`·`INTERVIEW`·`ETC`만(대문자 그대로, 소문자·빈 값은 400 `INVALID_SCHEDULE_TYPE`). `scheduleDate`는 필수이고 `yyyy-MM-dd` 날짜만 받으며 2000-01-01~2100-12-31 밖·없는 날짜는 400 `INVALID_SCHEDULE_DATE`. `scheduleTime`은 선택(없거나 빈 값이면 시각 미정)이고 `HH:mm`(00:00~23:59)만 받으며 초(`09:30:00`)·한 자리 시(`9:30`)·`24:00`은 400 `INVALID_SCHEDULE_TIME`. 제목은 앞뒤 공백을 지운 뒤 1~100자, 메모는 500자까지이고 공백뿐이면 `null`이다. 값 목록에 DB CHECK가 없어 서버가 검사한다. 검사 순서는 제목·메모·공고 번호(본문 검사, `VALIDATION_FAILED`) → 종류 → 날짜 → 시각 → (잠금 뒤) 공고 존재 → 개수 한도다.
 - **통째로 바꾼다**: PATCH는 보낸 값으로 행 전체를 바꾼다. 안 보낸 `scheduleTime`·`memo`·`postingId`는 비운다(스크랩·게시글 PATCH와 같은 방식).
-- **응답 모양**: 키 여덟 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`은 연결한 공고의 **지금** 제목이다(공고 `FK`로 조인, 연결이 없으면 `null`).
+- **응답 모양**: 키 여덟 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`은 연결한 공고의 **지금** 제목이다(공고 `FK`로 조인, 연결이 없으면 `null`). 실시간 공공기관 공고를 저장해 생긴 일정에만 `livePostingId`가 더 붙고(그 밖의 일정에는 키가 없다), 화면은 `/postings/live/{livePostingId}`로 잇는다. PATCH해도 남는다(12/22 WT-07).
 - **목록**: `from`~`to`(둘 다 포함)의 내 일정만, 날짜 → 시각(시각 미정이 그날의 맨 앞) → `id` 순이다. 범위는 366일(윤년 한 해)까지라 한 번에 한 해를 넘게 볼 수 없다. 화면은 한 달씩 부른다.
 - **개수 한도**: 한 사람이 가질 수 있는 일정은 500개다. 500개가 차 있으면 만들기가 409 `SCHEDULE_LIMIT`이고 지우면 다시 만들 수 있다. 사람마다 따로 센다.
 - **소유**: 경로의 `id`가 남의 것이어도 없는 번호와 같은 404 `SCHEDULE_NOT_FOUND`다(존재를 숨긴다). 목록은 항상 로그인한 사람의 행만 읽는다. 일정 404가 공고 404보다 먼저다.

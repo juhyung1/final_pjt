@@ -102,12 +102,13 @@ test('입력을 고치면 그 칸 오류가 바로 지워지도록 폼마다 연
   assert.match(read('src/features/admin/composables/useAdminPostings.ts'), /refreshShownErrors\(errors\.value, validateAdminPostingForm\(after\), changed\)/)
 })
 
-test('거절한 이미지를 null 로 되돌려도 거절 문구는 관찰자가 지우지 않는다', () => {
-  const src = read('src/features/admin/composables/useChallengeCreateForm.ts')
-  assert.match(src, /changedFields\(before, after\)\.filter\(\(name\) => name !== 'image'\)/)
-  // 이미지 오류는 onImage(고를 때)와 clearImage(지울 때)가 직접 정한다
-  assert.match(src, /errors\.image = message/)
-  assert.match(src, /function clearImage\(\) \{[^}]*errors\.image = ''/)
+test('거절한 이미지의 문구는 입력칸 관찰자가 지우지 않는다', () => {
+  // 이미지 오류는 useChallengeImage 가 따로 갖는다. 입력칸 검사(collectErrors·관찰자)는 이미지를 보지 않는다.
+  const form = read('src/features/admin/composables/useChallengeCreateForm.ts')
+  assert.doesNotMatch(form, /errors\.image|found\.image/)
+  const image = read('src/features/admin/composables/useChallengeImage.ts')
+  assert.match(image, /errors\.upload = message/)
+  assert.match(image, /function clear\(\) \{[^}]*errors\[mode\.value\] = ''/)
 })
 
 test('회원 검색 칸 안내는 닉네임과 아이디를 함께 말한다', () => {

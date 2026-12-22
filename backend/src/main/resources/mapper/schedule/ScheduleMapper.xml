@@ -8,7 +8,7 @@
 
   <!-- 공고 제목은 posting_title 로 이름을 따로 붙인다. record 생성자는 칸을 이름으로 읽어서(rs.getString("title")) 이름이 같으면 일정 제목이 두 번 들어온다. -->
   <sql id="rowColumns">
-    s.id, s.type, s.title, s.schedule_date, s.schedule_time, s.memo, s.posting_id, p.title AS posting_title
+    s.id, s.type, s.title, s.schedule_date, s.schedule_time, s.memo, s.posting_id, p.title AS posting_title, s.live_posting_id
   </sql>
 
   <select id="postingExists" flushCache="true" resultType="boolean">
@@ -36,15 +36,46 @@
     DELETE FROM user_schedule WHERE user_id = #{userId} AND posting_id = #{postingId} AND type = 'DEADLINE' AND source = 'SCRAP'
   </delete>
 
+  <!-- 아래는 운영자가 공고를 고친 뒤 저장한 회원(lockSavers 로 잠근 userIds)을 문장 하나씩으로 맞춘다. 잠그지 않은 회원은 그 사이 새 값으로 저장한 것이라 건드리지 않는다. source='SCRAP' 조건 때문에 직접 만들거나 고친 일정은 바뀌지 않는다. -->
+  <select id="lockSavers" flushCache="true" resultType="long">
+    SELECT id FROM users WHERE id IN (SELECT user_id FROM scrap WHERE posting_id = #{postingId}) ORDER BY id FOR UPDATE
+  </select>
+
+  <select id="findPostingDeadline" flushCache="true" resultType="com.ssafy.jobslab.domain.schedule.dto.ScheduleDtos$PostingDeadline">
+    SELECT company, title, expires_at FROM job_posting WHERE id = #{postingId}
+  </select>
+
+  <delete id="deleteScrapDeadlinesByPosting">
+    DELETE FROM user_schedule WHERE posting_id = #{postingId} AND type = 'DEADLINE' AND source = 'SCRAP'
+      AND user_id IN <foreach collection="userIds" item="userId" open="(" separator="," close=")">#{userId}</foreach>
+  </delete>
+
+  <update id="updateScrapDeadlines">
+    UPDATE user_schedule SET title = #{title}, schedule_date = #{scheduleDate}, updated_at = #{now}
+    WHERE posting_id = #{postingId} AND type = 'DEADLINE' AND source = 'SCRAP'
+      AND user_id IN <foreach collection="userIds" item="userId" open="(" separator="," close=")">#{userId}</foreach>
+  </update>
+
+  <insert id="insertMissingScrapDeadlines">
+    INSERT INTO user_schedule (user_id, posting_id, type, title, schedule_date, source, created_at, updated_at)
+    SELECT s.user_id, s.posting_id, 'DEADLINE', #{title}, #{scheduleDate}, 'SCRAP', #{now}, #{now}
+    FROM scrap s
+    WHERE s.posting_id = #{postingId}
+      AND s.user_id IN <foreach collection="userIds" item="userId" open="(" separator="," close=")">#{userId}</foreach>
+      AND NOT EXISTS (SELECT 1 FROM user_schedule d WHERE d.user_id = s.user_id AND d.posting_id = s.posting_id AND d.type = 'DEADLINE')
+      AND (SELECT COUNT(*) FROM user_schedule c WHERE c.user_id = s.user_id) &lt; #{max}
+  </insert>
+
   <!-- 시각은 앱(서울 시각)이 넣어 DB 시간대와 섞이지 않는다. 일정 날짜·시각은 시간대가 없는 그대로의 날짜·시각이다. -->
   <insert id="insertSchedule" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
     INSERT INTO user_schedule (user_id, posting_id, type, title, schedule_date, schedule_time, memo, created_at, updated_at)
     VALUES (#{userId}, #{postingId}, #{type}, #{title}, #{scheduleDate}, #{scheduleTime}, #{memo}, #{now}, #{now})
   </insert>
 
+  <!-- 등록 공고에 다시 연결하면 실시간 공공기관 공고와의 연결은 푼다(한 일정이 두 공고를 가리키지 않게). 제목·날짜만 고칠 때는 그대로 둔다. -->
   <update id="updateSchedule">
     UPDATE user_schedule
-    SET posting_id = #{postingId}, type = #{type}, title = #{title}, schedule_date = #{scheduleDate},
+    SET posting_id = #{postingId}, <if test="postingId != null">live_posting_id = NULL,</if> type = #{type}, title = #{title}, schedule_date = #{scheduleDate},
         schedule_time = #{scheduleTime}, memo = #{memo}, source = NULL, updated_at = #{now}
     WHERE id = #{id} AND user_id = #{userId}
   </update>

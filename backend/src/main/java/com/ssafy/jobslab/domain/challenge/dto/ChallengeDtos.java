@@ -46,6 +46,10 @@ public final class ChallengeDtos {
 	public record CertificationRequest(@NotBlank String activityType, @NotNull Long activityId) {
 	}
 
+	/** AI 로 만들 이미지의 주제. 칸 검사는 등록과 같은 코드로 서비스에서 한다. */
+	public record ImageDraftRequest(String title, String description, Long jobRoleId) {
+	}
+
 	// --- 매퍼 ---
 
 	public record ChallengeRow(long id, String title, String description, long jobRoleId, String jobRoleName,

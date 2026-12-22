@@ -50,7 +50,11 @@ app:
     # 공고 추출(EXTRACT)만 쓰는 모델과 temperature. 다른 AI 기능은 위 model 과 기본 temperature 를 쓴다 (05 문서 3.4).
     extract-model: ${AI_EXTRACT_MODEL:gpt-4o}
     extract-temperature: ${AI_EXTRACT_TEMPERATURE:0}
-    # 사용자 한 명이 하루(Asia/Seoul)에 만들 수 있는 AI 작업 수. 넘으면 429 AI_RATE_LIMITED
+    # 챌린지 이미지 만들기. 키·주소는 위 것을 같이 쓴다. SSAFY GMS 에서는 gpt-image-2 만 된다(12/22 확인).
+    image:
+      model: ${AI_IMAGE_MODEL:gpt-image-2}
+      quality: low
+    # 사용자 한 명이 하루(Asia/Seoul)에 만들 수 있는 AI 작업 수(운영자는 한도 없음). 넘으면 429 AI_RATE_LIMITED
     daily-limit: ${AI_DAILY_LIMIT:20}
     # 평가용(EVAL) 공고 추출 허용. 최종 평가(12/17~19, 스크립트가 GMS 를 직접 부름) 전에는 false 로 둬서
     # 운영자 화면에서 평가용 공고 추출 결과가 보이지 않게 막는다 (409 EVAL_POSTING_LOCKED)
