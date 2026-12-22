@@ -49,10 +49,10 @@ async function fillSubject(page: Page, title: string) {
 
 async function fillRest(page: Page) {
   await form(page)
-    .getByLabel(/^시작일/)
+    .getByRole('textbox', { name: /^시작일/ })
     .fill('2027-01-05')
   await form(page)
-    .getByLabel(/^종료일/)
+    .getByRole('textbox', { name: /^종료일/ })
     .fill('2027-01-20')
   await form(page)
     .getByRole('spinbutton', { name: /^목표 횟수/ })

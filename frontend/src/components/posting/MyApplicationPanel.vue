@@ -7,10 +7,10 @@ import {
   APPLIED_MIN,
   applicationErrorMessage,
 } from '@/api/applications'
+import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseInput from '@/components/common/BaseInput.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
@@ -81,10 +81,9 @@ async function save() {
         </option>
       </BaseSelect>
 
-      <BaseInput
+      <BaseDateInput
         v-model="form.appliedAt"
         label="지원일 (선택)"
-        type="date"
         :min="APPLIED_MIN"
         :max="APPLIED_MAX"
         :hint="app.appliedAtHint.value"

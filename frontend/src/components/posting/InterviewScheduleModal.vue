@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
@@ -59,7 +60,7 @@ async function submit() {
       지원 상태를 "면접"으로 바꿨어요. 날짜를 정하면 내 일정에 자동으로 추가돼요.
     </p>
     <form id="interview-form" class="grid grid-cols-2 gap-3" @submit.prevent="submit">
-      <BaseInput v-model="date" label="면접 날짜" type="date" />
+      <BaseDateInput v-model="date" label="면접 날짜" />
       <BaseInput v-model="time" label="시간" type="time" />
     </form>
     <p v-if="error" class="text-label text-danger-600" role="alert">{{ error }}</p>
