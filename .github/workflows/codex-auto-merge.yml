@@ -4,7 +4,8 @@ on:
   issue_comment:
     types: [created, edited]
   workflow_run:
-    workflows: ["PR Validation"]
+    # 화면 자동 테스트는 PR Validation 과 다른 워크플로라 더 늦게 끝날 수 있다. 늦게 끝난 쪽이 병합을 판단해야 하므로 둘 다 듣는다.
+    workflows: ["PR Validation", "E2E (Playwright)"]
     types: [completed]
 
 permissions:
@@ -173,6 +174,21 @@ jobs:
                   return False, '필수 백엔드·프론트엔드 검증 미통과'
               return True, ''
 
+          def screen_tests(number, head):
+              """화면 자동 테스트(e2e.yml)의 최신 결과. frontend 를 안 바꾼 PR 에는 실행이 없고, 그때는 통과로 본다."""
+              runs = all_pages('/actions/workflows/e2e.yml/runs?event=pull_request&head_sha=' + head, 'workflow_runs')
+              matching = [run for run in runs
+                          if run.get('event') == 'pull_request' and run.get('head_sha') == head and
+                          any(p.get('number') == number for p in run.get('pull_requests', []))]
+              if not matching:
+                  return True, ''
+              run = max(matching, key=lambda item: (item['created_at'], item['id']))
+              if run.get('status') != 'completed':
+                  return None, '화면 자동 테스트 진행 중'
+              if run.get('conclusion') != 'success':
+                  return False, '화면 자동 테스트(Playwright) 미통과'
+              return True, ''
+
           def eligible(pr):
               return (pr.get('state') == 'open' and not pr.get('draft') and
                       pr.get('base', {}).get('ref') == 'master' and
@@ -254,6 +270,14 @@ jobs:
                       reason += ' · 병합 충돌 존재'
                   notify(pr, False, '미해결 지적 0건 · ' + reason)
                   return
+              e2e_ok, reason = screen_tests(number, head)
+              if e2e_ok is None:
+                  # E2E completion triggers a fresh evaluation.
+                  print(f'PR #{number}: waiting for screen tests; no notification')
+                  return
+              if not e2e_ok:
+                  notify(pr, False, '미해결 지적 0건 · ' + reason)
+                  return
               # GitHub calculates mergeability asynchronously.
               for _ in range(3):
                   if pr.get('mergeable') is not None:
@@ -305,8 +329,8 @@ jobs:
               numbers = [int(event['issue']['number'])]
           else:
               run = event['workflow_run']
-              expected = api('/actions/workflows/pr-validation.yml')
-              if run.get('workflow_id') != expected.get('id') or run.get('event') != 'pull_request':
+              expected = {api('/actions/workflows/' + name).get('id') for name in ('pr-validation.yml', 'e2e.yml')}
+              if run.get('workflow_id') not in expected or run.get('event') != 'pull_request':
                   raise SystemExit(0)
               numbers = [int(p['number']) for p in run.get('pull_requests', [])]
           for number in sorted(set(numbers)):
