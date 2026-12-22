@@ -25,11 +25,6 @@ export function parseDateText(raw: string, { loose = false } = {}): string | nul
   return isRealDay(year, month, day) ? `${year}-${pad(month)}-${pad(day)}` : null
 }
 
-/** 브라우저 시간대의 오늘 */
-export function localToday(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
 export function isOutOfRange(date: string, min = '', max = ''): boolean {
   return Boolean(date) && ((Boolean(min) && date < min) || (Boolean(max) && date > max))
 }

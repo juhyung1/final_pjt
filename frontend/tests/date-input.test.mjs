@@ -6,7 +6,6 @@ import {
   dayKeyTarget,
   isOutOfRange,
   listKeyTarget,
-  localToday,
   parseDateText,
   pickerRange,
   popupPosition,
@@ -128,10 +127,6 @@ test('선택 창 자리: 아래, 모자라면 위, 좌우는 화면 안', () => 
     popupPosition({ top: 200, bottom: 240, left: 8 }, size, { width: 360, height: 500 }).top,
     132,
   )
-})
-
-test('오늘은 브라우저 시간대 날짜다', () => {
-  assert.equal(localToday(new Date(2026, 0, 5, 0, 30)), '2026-01-05')
 })
 
 test('화면에 브라우저 날짜 칸(type="date")이 남아 있지 않다', () => {

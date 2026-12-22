@@ -1,6 +1,7 @@
 import { computed, nextTick, ref, type Ref } from 'vue'
+import { seoulToday } from '@/api/challengeStreak'
 import { monthTitle } from '@/utils/calendar'
-import { clampDate, localToday, pickerRange, shiftDateMonth, yearOptions } from '@/utils/dateInput'
+import { clampDate, pickerRange, shiftDateMonth, yearOptions } from '@/utils/dateInput'
 
 export type DatePickerView = 'days' | 'years' | 'months'
 
@@ -13,7 +14,8 @@ interface Options {
 
 /** 날짜 선택 창의 상태: 지금 화면(날짜·연도·월)과 키보드 초점이 있는 날짜(cursor). cursor 는 늘 고를 수 있는 범위 안이다. */
 export function useDatePicker({ value, root, ...given }: Options) {
-  const today = localToday()
+  // 화면들이 min·max 로 주는 오늘과 같은 서울 날짜. 브라우저 날짜면 해외에서 "오늘"이 범위 밖이 될 수 있다.
+  const today = seoulToday()
   // 연도 목록·날짜 격자·‹ › 가 같은 범위를 쓴다(기본 범위도 마찬가지).
   const bounds = pickerRange(given.min, given.max, value, today)
   const { min, max } = bounds

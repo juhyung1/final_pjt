@@ -303,6 +303,29 @@ test.describe('날짜 선택 창', () => {
   })
 })
 
+test.describe('서울보다 하루 늦은 시간대', () => {
+  test.use({ timezoneId: 'America/New_York' })
+
+  test('면접 날짜 창의 오늘 버튼은 서울 날짜를 고른다', async ({ page }) => {
+    // 서울 12월 22일 10시 = 뉴욕 12월 21일 20시
+    await page.clock.install({ time: new Date('2026-12-22T10:00:00+09:00') })
+    await loginAs(page, '/postings/live/900001')
+    const manage = page.locator('#posting-panel-manage')
+    if ((page.viewportSize()?.width ?? 0) < 1024) {
+      await page.getByRole('tab', { name: '지원 현황' }).click()
+    }
+    await manage.getByRole('combobox', { name: /지원 상태/ }).selectOption('INTERVIEW')
+    await manage.getByRole('button', { name: '저장', exact: true }).click()
+
+    const modal = page.getByRole('dialog', { name: '면접 일정을 만들까요?' })
+    const input = modal.getByRole('textbox', { name: '면접 날짜' })
+    await input.fill('2026-12-25')
+    const popup = await openPicker(page, '면접 날짜')
+    await popup.getByRole('button', { name: '오늘', exact: true }).click()
+    await expect(input).toHaveValue('2026-12-22')
+  })
+})
+
 test('면접 일정의 날짜는 오늘부터 1년 안에서만 만든다', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-22T10:00:00+09:00') })
   await loginAs(page, '/postings/live/900001')
