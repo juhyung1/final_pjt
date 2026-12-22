@@ -17,7 +17,7 @@ const reduced = prefersReducedMotion()
 const root = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 // 첫 장면 아래에 있으므로, 화면 아래 30% 를 지나 올라왔을 때 글자와 그림을 함께 시작한다.
-const { inView } = useInView(root, '0px 0px -30% 0px')
+const { inView } = useInView(root, 0.7)
 const { shine } = useBranch({ canvas, started: inView })
 
 /** i 번째 요소의 떠오르는 진입 모션(동작 줄이기면 없음). 0 = 첫 줄, 1 = 둘째 줄, 2 = 부제, 3 = 버튼 */

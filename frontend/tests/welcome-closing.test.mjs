@@ -206,4 +206,12 @@ test('관찰 경계는 % 가 아니라 높이 기반 px 이고 기준선(0.86)�
   const src = read('../src/features/welcome/closing/useRevealStage.ts')
   assert.ok(!/rootMargin:\s*'[^']*%/.test(src))
   assert.match(src, /addEventListener\('resize'/)
+  // 첫 장면·핵심 문구·흐름·도구·마무리가 쓰는 useInView 도 같다. 넓고 낮은 창에서 글자가 영영 안 나타나지 않게 한다
+  assert.equal(revealRootMargin(500, 0.7), '0px 0px -150px 0px')
+  const inView = read('../src/features/welcome/composables/useInView.ts')
+  assert.match(inView, /rootMargin: revealRootMargin\(window\.innerHeight, line\)/)
+  assert.match(inView, /addEventListener\('resize'/)
+  for (const f of ['components/WelcomeHook', 'components/WelcomeHero', 'closing/ParticleFinale']) {
+    assert.ok(!/useInView\([^)]*%/.test(read(`../src/features/welcome/${f}.vue`)), f)
+  }
 })

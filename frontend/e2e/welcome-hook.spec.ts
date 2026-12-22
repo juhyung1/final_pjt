@@ -67,3 +67,11 @@ test('작은 화면에서도 글자가 가로로 넘치거나 잘리지 않는�
   )
   expect(overflow).toBeLessThanOrEqual(0)
 })
+
+test('가로로 넓고 세로로 낮은 창에서도 첫 장면과 다음 화면이 나타난다', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 500 })
+  await page.goto('/welcome')
+  await expect.poll(() => opacity(page, ASK)).toBeGreaterThan(0.95)
+  await page.getByRole('button', { name: /다음 화면으로 내려가기/ }).click()
+  await expect.poll(() => heroOpacity(page)).toBeGreaterThan(0.95)
+})

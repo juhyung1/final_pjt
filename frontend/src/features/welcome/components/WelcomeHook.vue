@@ -9,7 +9,7 @@ import { scrollToElement } from '../composables/useScrollEngine'
 // 화면에 보일 때 시작한다: 로고를 눌러 다시 만들었을 때 맨 위에 닿기 전에 지나가 버리지 않게 한다.
 // 동작 줄이기에서는 두 문장이 위아래로 놓인 정지 화면이다(아래 CSS 의 no-preference 밖이 그 모양이다).
 const root = ref<HTMLElement | null>(null)
-const { inView } = useInView(root, '0px 0px -30% 0px')
+const { inView } = useInView(root, 0.7)
 </script>
 
 <template>
