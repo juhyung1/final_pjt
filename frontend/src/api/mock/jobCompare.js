@@ -8,13 +8,14 @@
 export const DAILY_LIMIT = 20
 
 /** GET /ai-jobs/quota 의 mock 응답. 서버처럼 remaining 은 0 아래로 내려가지 않고, 다시 채워지는 시각은 다음 자정이다. */
-export function mockAiQuota(used, now = new Date()) {
+export function mockAiQuota(used, { unlimited = false, now = new Date() } = {}) {
   const resetsAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   return {
     limit: DAILY_LIMIT,
     used,
     remaining: Math.max(DAILY_LIMIT - used, 0),
     resetsAt: resetsAt.toISOString(),
+    unlimited,
   }
 }
 
@@ -110,7 +111,13 @@ const samePair = (p, q) => p !== null && q !== null && p.a === q.a && p.b === q.
  * POST /ai-jobs 접수 검사. 문제가 없으면 null(새 작업을 만들거나, existing 이 있으면 처음 작업을 돌려준다).
  * existing 은 같은 Idempotency-Key 로 이미 만든 작업({ feature, pair })이다.
  */
-export function checkJobCompareRequest({ body, loggedIn, existing = null, usedToday = 0 }) {
+export function checkJobCompareRequest({
+  body,
+  loggedIn,
+  existing = null,
+  usedToday = 0,
+  unlimited = false,
+}) {
   if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
   const pair = jobComparePair(body)
   if (!pair) return error(400, 'JOB_COMPARE_INVALID', '서로 다른 직무 두 개를 골라 주세요.')
@@ -123,7 +130,7 @@ export function checkJobCompareRequest({ body, loggedIn, existing = null, usedTo
     return error(404, 'JOB_ROLE_NOT_FOUND', '직무를 찾을 수 없어요.')
   if (![pair.a, pair.b].every((id) => Object.hasOwn(EVIDENCE_BY_ROLE, id)))
     return error(409, 'JOB_COMPARE_EVIDENCE_EMPTY', '비교할 근거가 없는 직무가 있어요.')
-  if (usedToday >= DAILY_LIMIT)
+  if (!unlimited && usedToday >= DAILY_LIMIT)
     return error(
       429,
       'AI_RATE_LIMITED',

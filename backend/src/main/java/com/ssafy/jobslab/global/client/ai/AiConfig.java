@@ -12,7 +12,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.client.RestClient;
 
 @Configuration
-@EnableConfigurationProperties(AiProperties.class)
+@EnableConfigurationProperties({ AiProperties.class, AiImageProperties.class })
 public class AiConfig {
 
 	@Bean
@@ -26,6 +26,19 @@ public class AiConfig {
 				.requestFactory(requestFactory)
 				.build();
 		return new OpenAiChatClient(restClient, properties);
+	}
+
+	@Bean
+	AiImageClient aiImageClient(AiProperties properties, AiImageProperties image) {
+		// 이미지는 10~30초 걸려 글 호출보다 길게 기다린다. 재시도는 하지 않는다.
+		SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+		requestFactory.setConnectTimeout(Duration.ofSeconds(5));
+		requestFactory.setReadTimeout(Duration.ofSeconds(60));
+		RestClient restClient = RestClient.builder()
+				.baseUrl(properties.baseUrl())
+				.requestFactory(requestFactory)
+				.build();
+		return new OpenAiImageClient(restClient, properties, image);
 	}
 
 	/** AI 작업 전용 스레드. 동시에 4개까지 돌리고 100개까지 줄 세운다. 넘치면 작업을 FAILED(AI_BUSY)로 둔다. */

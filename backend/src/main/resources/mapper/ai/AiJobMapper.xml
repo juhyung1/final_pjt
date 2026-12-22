@@ -46,6 +46,10 @@
     SELECT id FROM users WHERE id = #{userId} AND status = 'ACTIVE' FOR UPDATE
   </select>
 
+  <select id="isAdmin" resultType="boolean">
+    SELECT COUNT(*) &gt; 0 FROM users WHERE id = #{userId} AND role = 'ADMIN'
+  </select>
+
   <!--
     하루 한도에 세는 작업 수. 공고 추출(운영자 도구)은 세지 않는다.
     서버·AI 연결 오류로만 FAILED 가 된 작업도 세지 않는다(quotaExemptFailure). PENDING·RUNNING·SUCCEEDED 는 항상 센다.
@@ -76,6 +80,12 @@
       AND COALESCE(c.validation_error, '') NOT IN
       <foreach collection="exemptCodes" item="code" open="(" separator="," close=")">#{code}</foreach>)
   </sql>
+
+  <select id="countRunningJobs" resultType="long">
+    SELECT COUNT(*) FROM ai_job
+    WHERE owner_id = #{ownerId} AND feature = #{feature} AND status = 'RUNNING'
+      AND TIMESTAMPDIFF(SECOND, created_at, CURRENT_TIMESTAMP) &lt; #{withinSeconds}
+  </select>
 
   <update id="changeStatus">
     UPDATE ai_job SET status = #{to}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id} AND status = #{from}

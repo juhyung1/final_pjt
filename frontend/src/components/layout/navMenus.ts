@@ -76,7 +76,7 @@ export const MENUS: NavMenu[] = [
     match: ['/experiments'],
     children: [
       { to: '/experiments', title: '내 실험' },
-      { to: '/experiments/proposals', title: '실험 제안 받기' },
+      { to: '/experiments/proposals', title: '실험 제안' },
       { to: '/experiments/challenges', title: '챌린지' },
     ],
   },

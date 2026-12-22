@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
 import BaseMonthCalendar from '@/components/common/BaseMonthCalendar.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -9,6 +10,7 @@ import type { CalendarMark } from '@/types/common'
 import PostingDayList from './PostingDayList.vue'
 
 // S-19 달력으로 보기: 왼쪽 월간 달력(820) + 오른쪽 선택한 날짜의 마감 공고 카드(360).
+// 첫 불러오기 중에도 달력 틀을 바로 그린다. 스피너만 두면 문서가 짧아져 브라우저가 스크롤을 맨 위로 당긴다.
 interface Props {
   keyword: string
 }
@@ -20,15 +22,14 @@ const cal = usePostingCalendar(
   toRef(props, 'keyword'),
   computed(() => true),
 )
+// 받기 전에는 "0건"으로 보이지 않게 오른쪽 카드 자리에 스피너를 둔다.
+const isFirstLoading = computed(() => cal.loading.value && !cal.loaded.value)
 const LEGEND: CalendarMark[] = [{ text: '공고 마감', tone: 'danger' }]
 </script>
 
 <template>
-  <div v-if="cal.loading.value && !cal.loaded.value" class="flex justify-center p-6">
-    <BaseSpinner size="lg" />
-  </div>
   <LoadError
-    v-else-if="cal.error.value"
+    v-if="cal.error.value"
     :message="cal.error.value.message"
     :request-id="cal.error.value.requestId"
   >
@@ -46,7 +47,11 @@ const LEGEND: CalendarMark[] = [{ text: '공고 마감', tone: 'danger' }]
       />
     </div>
     <div class="w-full shrink-0 lg:w-90">
+      <BaseCard v-if="isFirstLoading" padding="md" class="items-center">
+        <BaseSpinner size="lg" />
+      </BaseCard>
       <PostingDayList
+        v-else
         :date="cal.selected.value"
         :items="cal.selectedItems.value"
         @show-list="$emit('show-list')"
