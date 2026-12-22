@@ -59,15 +59,17 @@ function waitForHeight(top: number): Promise<void> {
 
 /**
  * 랜딩을 새로고침하거나 뒤로 가기로 돌아오면 저장된 위치로 건너뛰지 않고, 맨 위에서 그 자리까지 스크롤해 내려간다.
- * 내려가기 전에 사용자가 먼저 스크롤했으면 그대로 둔다. 동작 줄이기에서는 바로 옮긴다(smoothScrollTo).
+ * 내려가기 전에 사용자가 먼저 스크롤했거나 다른 화면으로 떠났으면 그대로 둔다. 동작 줄이기에서는 바로 옮긴다(smoothScrollTo).
  */
 async function glideToSaved(top: number): Promise<false> {
+  const arrival = ready // 이동이 새로 시작되면 바뀐다(armRouteReady)
   window.scrollTo({ top: 0, behavior: 'instant' })
   await Promise.race([ready, sleep(ROUTE_READY_TIMEOUT)])
   await waitForHeight(top)
-  if (window.scrollY > 0) return false
   // 랜딩에서만 쓰는 코드라 처음 받는 파일에 넣지 않는다
   const { smoothScrollTo } = await import('@/features/welcome/composables/smoothScroll')
+  if (arrival !== ready) return false
+  if (window.scrollY > 0) return false
   void smoothScrollTo(top)
   return false
 }
