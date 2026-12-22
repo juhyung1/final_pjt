@@ -49,6 +49,7 @@ export interface RawPost extends RawPostItem {
   body?: string | null
   mine?: boolean
   updatedAt?: string | null
+  scrapCount?: number
 }
 
 /** 서버 PostDtos.CommentResponse. 익명 글의 글쓴이가 쓴 댓글은 author 가 null 이고 anonymousPostAuthor 가 true 다. */
@@ -96,7 +97,14 @@ export interface LikeResult {
   likeCount: number
 }
 
+/** POST /posts/{id}/scrap 응답 */
+export interface PostScrapResult {
+  scrapped: boolean
+  scrapCount: number
+}
+
 export interface Post extends PostItem {
+  scrapCount: number
   experimentId: number | null
   body: string
   mine: boolean

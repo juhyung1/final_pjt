@@ -47,9 +47,9 @@ test('공고 상세: 오른쪽 사이드는 안쪽 스크롤 없이 쓰고 넓�
 })
 
 test('커뮤니티 좋아요·스크랩: 누르기 전은 빈 아이콘, 누른 뒤는 채운 아이콘', () => {
-  const src = read('src/features/community/components/PostEngagementBar.vue')
-  assert.match(src, /e\.liked\.value \? 'heart-fill' : 'heart'/)
-  assert.match(src, /e\.scrapped\.value \? 'star' : 'star-outline'/)
+  const src = read('src/features/community/components/PostEngagementButton.vue')
+  assert.match(src, /on: 'heart-fill', off: 'heart'/)
+  assert.match(src, /on: 'star', off: 'star-outline'/)
   const icons = read('src/utils/icons.ts')
   for (const name of ["'star-outline'", 'heart:', "'heart-fill'"]) assert.ok(icons.includes(name))
 })

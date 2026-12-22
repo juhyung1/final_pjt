@@ -195,6 +195,10 @@
     INSERT INTO post_scrap (post_id, user_id) VALUES (#{postId}, #{userId})
   </insert>
 
+  <select id="countScraps" resultType="long">
+    SELECT COUNT(*) FROM post_scrap WHERE post_id = #{postId}
+  </select>
+
   <select id="countReport" resultType="int">
     SELECT COUNT(*) FROM post_report WHERE post_id = #{postId} AND reporter_id = #{reporterId}
   </select>

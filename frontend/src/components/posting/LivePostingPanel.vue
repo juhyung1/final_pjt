@@ -4,13 +4,13 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCollapse from '@/components/common/BaseCollapse.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
-import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseViewToggle from '@/components/common/BaseViewToggle.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useIsDesktop } from '@/composables/useIsDesktop'
 import ScrapPreviewCard from '@/features/posting/components/ScrapPreviewCard.vue'
 import { formatFetchedAt, useLivePostings } from '@/features/posting/composables/useLivePostings'
-import { LIVE_SORT_OPTIONS, LIVE_VIEW_OPTIONS } from '@/features/posting/liveFilter'
+import { LIVE_SORT_OPTIONS } from '@/features/posting/liveFilter'
 import { useAuthStore } from '@/stores/auth'
 import type { LiveSort } from '@/types/posting'
 import { cn } from '@/utils/cn'
@@ -36,12 +36,10 @@ const hasFilter = computed(() => filterCount.value > 0)
 
 <template>
   <div class="flex flex-col gap-6">
-    <BaseSegmentedControl
-      label="보기 방식"
-      :options="LIVE_VIEW_OPTIONS"
-      :model-value="isCalendar ? 'calendar' : 'list'"
-      @select="live.selectView($event === 'calendar')"
-    />
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <slot name="kind" />
+      <BaseViewToggle :is-calendar="isCalendar" @change="live.selectView" />
+    </div>
     <div class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
         <BaseSearchBar

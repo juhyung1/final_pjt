@@ -18,7 +18,10 @@ const API = {
  * 관심 공고 하트(12/22 QA). 누르면 바로 저장·취소하고 확인 창을 띄우지 않는다. 비회원은 로그인 화면으로 보낸다.
  * 하트는 누르는 즉시 바뀌고, 서버가 거절하면 되돌린 뒤 알린다. 처리 중에 또 누른 것은 무시한다.
  */
-export function useScrapToggle(posting: () => ScrapTarget) {
+export function useScrapToggle(
+  posting: () => ScrapTarget,
+  options: { canUndo?: () => boolean } = {},
+) {
   const route = useRoute()
   const router = useRouter()
   const auth = useAuthStore()
@@ -37,7 +40,9 @@ export function useScrapToggle(posting: () => ScrapTarget) {
     localScrapId.value = undefined
   })
 
-  async function save(target: ScrapTarget): Promise<void> {
+  const canUndo = () => options.canUndo?.() ?? true
+
+  async function save(target: ScrapTarget, isUndo = false): Promise<void> {
     const api = API[target.kind]
     let id: number | null
     let scheduleAdded = false
@@ -51,10 +56,14 @@ export function useScrapToggle(posting: () => ScrapTarget) {
       id = (await api.find(target.id)).scrapId
     }
     if (posting().id === target.id) localScrapId.value = id
-    scrapSignal.value = { ...target, scrapId: id, isSaved: true, scheduleAdded }
+    const undo =
+      isUndo || id === null
+        ? undefined
+        : () => void run(target, false, () => cancel(target, id, true))
+    scrapSignal.value = { ...target, scrapId: id, isSaved: true, scheduleAdded, undo }
   }
 
-  async function cancel(target: ScrapTarget, id: number): Promise<void> {
+  async function cancel(target: ScrapTarget, id: number, isUndo = false): Promise<void> {
     try {
       await API[target.kind].remove(id)
     } catch (e) {
@@ -62,7 +71,9 @@ export function useScrapToggle(posting: () => ScrapTarget) {
       if (toApiError(e).status !== 404) throw e
     }
     if (posting().id === target.id) localScrapId.value = null
-    scrapSignal.value = { ...target, scrapId: null, isSaved: false, scheduleAdded: false }
+    const undo =
+      isUndo || !canUndo() ? undefined : () => void run(target, true, () => save(target, true))
+    scrapSignal.value = { ...target, scrapId: null, isSaved: false, scheduleAdded: false, undo }
   }
 
   async function toggle() {
@@ -70,16 +81,21 @@ export function useScrapToggle(posting: () => ScrapTarget) {
       router.push({ path: '/login', query: { redirect: route.fullPath } })
       return
     }
-    if (pending.value !== null) return
     const target = posting()
     const id = scrapId.value
-    pending.value = id === null
+    await run(target, id === null, () => (id === null ? save(target) : cancel(target, id)))
+  }
+
+  /** 저장(saving)·취소 한 번. 처리하는 동안 하트를 먼저 바꿔 두고, 실패하면 되돌린 뒤 알린다. */
+  async function run(target: ScrapTarget, saving: boolean, action: () => Promise<void>) {
+    if (pending.value !== null) return
+    // 알림이 떠 있는 동안 다른 공고로 넘어갔으면 지금 하트의 모양은 건드리지 않는다.
+    if (posting().id === target.id) pending.value = saving
     try {
-      if (id === null) await save(target)
-      else await cancel(target, id)
+      await action()
     } catch (e) {
       showToast({
-        title: id === null ? '관심 공고로 저장하지 못했어요' : '관심 공고를 취소하지 못했어요',
+        title: saving ? '관심 공고로 저장하지 못했어요' : '관심 공고를 취소하지 못했어요',
         description: toApiError(e).message,
         icon: 'ai-fail',
         placement: 'content',

@@ -113,11 +113,11 @@ class PostEngagementApiTest {
 
     @Test void 스크랩은_토글이고_공고_스크랩과_섞이지_않는다() throws Exception {
         long id = newPost(other, "PUBLIC");
-        mvc.perform(act(post("/api/posts/{id}/scrap", id))).andExpect(status().isOk()).andExpect(jsonPath("$.scrapped").value(true));
+        mvc.perform(act(post("/api/posts/{id}/scrap", id))).andExpect(status().isOk()).andExpect(jsonPath("$.scrapped").value(true)).andExpect(jsonPath("$.scrapCount").value(1));
         mvc.perform(get("/api/posts/{id}", id)).andExpect(jsonPath("$.scrappedByMe").value(true));
-        mvc.perform(get("/api/posts/{id}", id).with(user("eng-third"))).andExpect(jsonPath("$.scrappedByMe").value(false));
+        mvc.perform(get("/api/posts/{id}", id).with(user("eng-third"))).andExpect(jsonPath("$.scrappedByMe").value(false)).andExpect(jsonPath("$.scrapCount").value(1));
         assertThat(db.queryForObject("SELECT COUNT(*) FROM scrap", Long.class)).isZero();
-        mvc.perform(act(post("/api/posts/{id}/scrap", id))).andExpect(jsonPath("$.scrapped").value(false));
+        mvc.perform(act(post("/api/posts/{id}/scrap", id))).andExpect(jsonPath("$.scrapped").value(false)).andExpect(jsonPath("$.scrapCount").value(0));
         mvc.perform(get("/api/posts/{id}", id)).andExpect(jsonPath("$.scrappedByMe").value(false));
     }
 

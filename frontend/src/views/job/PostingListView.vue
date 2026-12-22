@@ -6,10 +6,10 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
-import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
+import BaseViewToggle from '@/components/common/BaseViewToggle.vue'
 import LivePostingPanel from '@/components/posting/LivePostingPanel.vue'
 import PostingCalendar from '@/components/posting/PostingCalendar.vue'
 import PostingCard from '@/components/posting/PostingCard.vue'
@@ -41,10 +41,6 @@ const KIND_OPTIONS = [
   { value: 'posted', label: '등록 공고' },
   { value: 'live', label: '실시간 공공기관' },
 ]
-const VIEW_OPTIONS = [
-  { value: 'list', label: '목록으로 보기' },
-  { value: 'calendar', label: '달력으로 보기' },
-]
 const kind = computed({
   get: () => (isLive.value ? 'live' : 'posted'),
   set: (value) => list.selectTab(value === 'live'),
@@ -69,22 +65,28 @@ const interestHint = useInterestRoleHint(
 <template>
   <div ref="screen" class="flex flex-col gap-6" :style="holdStyle">
     <BasePageHeader title="공고 검색" description="등록 공고와 공공기관 실시간 공고를 찾아요." />
-    <BaseToggleGroup
-      v-model="kind"
-      label="공고 종류"
-      :options="KIND_OPTIONS"
-      data-tour="posting-kind"
-    />
-
-    <LivePostingPanel v-if="isLive" />
+    <LivePostingPanel v-if="isLive">
+      <template #kind>
+        <BaseToggleGroup
+          v-model="kind"
+          label="공고 종류"
+          :options="KIND_OPTIONS"
+          data-tour="posting-kind"
+        />
+      </template>
+    </LivePostingPanel>
 
     <template v-else>
-      <BaseSegmentedControl
-        label="보기 방식"
-        :options="VIEW_OPTIONS"
-        :model-value="isCalendar ? 'calendar' : 'list'"
-        @select="list.selectView($event === 'calendar')"
-      />
+      <!-- 왼쪽은 어떤 공고인지, 오른쪽은 어떻게 볼지 -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <BaseToggleGroup
+          v-model="kind"
+          label="공고 종류"
+          :options="KIND_OPTIONS"
+          data-tour="posting-kind"
+        />
+        <BaseViewToggle :is-calendar="isCalendar" @change="list.selectView" />
+      </div>
       <div class="flex items-start gap-2" data-tour="posting-search">
         <div class="min-w-0 flex-1">
           <BaseSearchBar

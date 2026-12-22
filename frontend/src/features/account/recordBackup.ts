@@ -1,4 +1,4 @@
-// 홈 "백업 카드"의 내려받기 파일(CSV)을 만드는 순수 함수. 엑셀에서 바로 열린다.
+// 마이페이지 "기록 백업"의 내려받기 파일(CSV)을 만드는 순수 함수. 엑셀에서 바로 열린다.
 import type { Experience } from '@/types/experience'
 import type { Experiment } from '@/types/experiment'
 

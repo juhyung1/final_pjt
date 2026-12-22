@@ -10,6 +10,8 @@ export interface ScrapSignal extends ScrapTarget {
   isSaved: boolean
   /** 저장하면서 마감일을 내 일정에 새로 넣었는지 */
   scheduleAdded: boolean
+  /** 방금 한 저장·취소를 되돌린다. 되돌린 결과를 알릴 때는 없다. */
+  undo?: () => void
 }
 
 export const scrapSignal = ref<ScrapSignal | null>(null)

@@ -160,6 +160,7 @@ function detail(p, userId) {
     body: p.body,
     mine: userId === p.authorId,
     updatedAt: p.updatedAt,
+    scrapCount: (p.scraps ?? []).length,
   }
 }
 
@@ -396,7 +397,9 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
     else list.push(userId)
     return ok(
       200,
-      kind === 'like' ? { liked: at < 0, likeCount: list.length } : { scrapped: at < 0 },
+      kind === 'like'
+        ? { liked: at < 0, likeCount: list.length }
+        : { scrapped: at < 0, scrapCount: list.length },
     )
   }
 

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { toRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseIcon from '@/components/common/BaseIcon.vue'
+import BaseSnackbar from '@/components/common/BaseSnackbar.vue'
 import type { Post } from '@/types/community'
 import { usePostEngagement } from '../composables/usePostEngagement'
+import PostEngagementButton from './PostEngagementButton.vue'
 import PostReportModal from './PostReportModal.vue'
 
 // S-24 글 아래 좋아요·스크랩·신고 줄 (WT-07). 상태는 usePostEngagement, 신고 입력은 PostReportModal 이 맡는다.
@@ -19,30 +20,20 @@ const e = usePostEngagement(toRef(props, 'post'))
 <template>
   <section class="flex flex-col gap-2" aria-label="글 반응">
     <div class="flex flex-wrap items-center gap-2">
-      <BaseButton
-        :variant="e.liked.value ? 'primary' : 'secondary'"
-        size="sm"
-        :aria-pressed="e.liked.value"
-        :loading="e.likePending.value"
+      <PostEngagementButton
+        kind="like"
+        :count="e.likeCount.value"
+        :pressed="e.liked.value"
+        :pending="e.likePending.value"
         @click="e.onLike"
-      >
-        <span class="inline-flex items-center gap-1.5">
-          <BaseIcon :name="e.liked.value ? 'heart-fill' : 'heart'" class="size-4" />
-          좋아요 {{ e.likeCount.value }}
-        </span>
-      </BaseButton>
-      <BaseButton
-        :variant="e.scrapped.value ? 'primary' : 'secondary'"
-        size="sm"
-        :aria-pressed="e.scrapped.value"
-        :loading="e.scrapPending.value"
+      />
+      <PostEngagementButton
+        kind="scrap"
+        :count="e.scrapCount.value"
+        :pressed="e.scrapped.value"
+        :pending="e.scrapPending.value"
         @click="e.onScrap"
-      >
-        <span class="inline-flex items-center gap-1.5">
-          <BaseIcon :name="e.scrapped.value ? 'star' : 'star-outline'" class="size-4" />
-          {{ e.scrapped.value ? '스크랩됨' : '스크랩' }}
-        </span>
-      </BaseButton>
+      />
       <BaseButton
         v-if="!post.mine && !e.reportDone.value"
         class="ml-auto"
@@ -69,5 +60,22 @@ const e = usePostEngagement(toRef(props, 'post'))
       :error="e.reportError.value"
       @submit="e.onReport"
     />
+    <BaseSnackbar v-slot="{ notice }" :notice="e.scrapNotice.value">
+      <span>{{ notice.scrapped ? '글을 스크랩했어요' : '스크랩에서 뺐어요' }}</span>
+      <button
+        type="button"
+        class="cursor-pointer font-bold whitespace-nowrap text-white underline underline-offset-4"
+        @click="e.onScrap"
+      >
+        실행 취소
+      </button>
+      <RouterLink
+        v-if="notice.scrapped"
+        class="font-bold whitespace-nowrap text-primary-300 no-underline"
+        :to="{ name: 'CommunityActivity', query: { type: 'SCRAPPED' } }"
+      >
+        스크랩한 글 보기 →
+      </RouterLink>
+    </BaseSnackbar>
   </section>
 </template>
