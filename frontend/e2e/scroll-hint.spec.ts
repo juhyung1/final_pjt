@@ -1,14 +1,36 @@
 import { expect, test, type Page } from '@playwright/test'
 import { login, openScreen } from './helpers'
 
-// 화면 아래 가운데의 내림 표시: 어느 화면에 뜨는지, 끝에서 사라지는지, 본문·메뉴 조작을 막지 않는지.
+// 화면 아래 가운데의 내림 표시: 어느 화면에 뜨는지, 본문을 다 볼 때까지 남는지, 본문·메뉴 조작을 막지 않는지.
 const hint = (page: Page) => page.getByRole('button', { name: '아래로 내려보기' })
 const height = (page: Page, value: number) =>
   page.setViewportSize({ width: page.viewportSize()?.width ?? 1280, height: value })
 const toBottom = (page: Page) =>
   page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-const maxScroll = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+/** 마지막 본문(#main 안)의 아래끝을 문서 위 기준으로 잰다. */
+const contentEnd = (page: Page) =>
+  page.evaluate(() =>
+    Math.ceil(
+      Math.max(
+        ...[...document.querySelectorAll('#main > *')]
+          .filter((el) => !['fixed', 'absolute'].includes(getComputedStyle(el).position))
+          .map((el) => el.getBoundingClientRect().bottom + window.scrollY),
+      ),
+    ),
+  )
+/** 본문을 가리지 않고 보이는 높이. 모바일 하단 탭바가 있으면 그만큼 줄어든다. */
+const visibleHeight = (page: Page) =>
+  page.evaluate(() => {
+    const tabBar = document.querySelector('nav[aria-label="하단 탭"]')?.getBoundingClientRect()
+    return tabBar && tabBar.height > 0 ? tabBar.top : window.innerHeight
+  })
+const scrollTo = (page: Page, y: number) => page.evaluate((top) => window.scrollTo(0, top), y)
+const showToast = (page: Page, placement?: 'top-right') =>
+  page.evaluate(async (where) => {
+    const path = '/src/features/notification/composables/useToast.ts'
+    const { useToast } = await import(/* @vite-ignore */ path)
+    useToast().showToast({ title: '표시 겹침 확인', placement: where })
+  }, placement)
 
 for (const path of ['/login', '/signup']) {
   test(`${path} 에서도 내릴 곳이 남으면 표시가 뜨고 끝에 닿으면 사라진다`, async ({ page }) => {
@@ -26,16 +48,64 @@ test('첫 화면(/welcome)에는 자기 내림 표시 하나만 있다', async (
   await expect(hint(page)).toHaveCount(1)
 })
 
-test('내릴 곳이 조금뿐인 화면에서도 끝에 닿으면 표시가 사라진다', async ({ page }) => {
+test('본문 끝이 조금만 남은 화면은, 끝이 보이면 푸터가 남아 있어도 사라진다', async ({ page }) => {
   await page.goto('/terms')
   await page.waitForLoadState('networkidle')
-  // 내릴 곳이 50px 만 남게 창 높이를 맞춘다
-  const full = await page.evaluate(() => document.documentElement.scrollHeight)
-  await height(page, full - 50)
-  await expect.poll(() => maxScroll(page)).toBe(50)
+  // 본문이 50px 만 화면 아래에 남게 창 높이를 맞춘다
+  await height(page, (await contentEnd(page)) - 50)
   await expect(hint(page)).toBeVisible()
+  await scrollTo(page, 50)
+  await expect(hint(page)).toHaveCount(0)
+  // 본문은 다 봤지만 아래 여백·푸터는 더 내릴 수 있다
+  const rest = await page.evaluate(
+    () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY,
+  )
+  expect(rest).toBeGreaterThan(2)
+})
+
+test('한 화면에 본문이 다 들어오면 뜨지 않는다', async ({ page }) => {
+  await page.goto('/terms')
+  await page.waitForLoadState('networkidle')
+  await height(page, (await contentEnd(page)) + 20)
+  await page.waitForTimeout(300)
+  await expect(hint(page)).toHaveCount(0)
+})
+
+test('내려가는 동안 계속 남고, 본문 끝이 보이면 사라졌다가 올리면 다시 뜬다', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/postings')
+  await expect(hint(page)).toBeVisible()
+  const end = await contentEnd(page)
+  const visible = await visibleHeight(page)
+  expect(end - visible).toBeGreaterThan(300)
+
+  // 80px 를 훌쩍 넘게 내려와도 본문이 남아 있으면 그대로다. 탭바에 30px 가려진 때도 남는다.
+  await scrollTo(page, Math.round((end - visible) / 2))
+  await expect(hint(page)).toBeVisible()
+  await scrollTo(page, Math.round(end - visible - 30))
+  await page.waitForTimeout(300)
+  await expect(hint(page)).toBeVisible()
+
+  await scrollTo(page, Math.ceil(end - visible))
+  await expect(hint(page)).toHaveCount(0)
   await toBottom(page)
   await expect(hint(page)).toHaveCount(0)
+  await scrollTo(page, 0)
+  await expect(hint(page)).toBeVisible()
+})
+
+test('아래 가운데 토스트가 떠 있는 동안에는 숨고, 오른쪽 위 알림은 상관없다', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/postings')
+  await expect(hint(page)).toBeVisible()
+  await showToast(page)
+  await expect(page.getByRole('status').filter({ hasText: '표시 겹침 확인' })).toBeVisible()
+  await expect(hint(page)).toHaveCount(0)
+  await page.getByRole('button', { name: '알림 닫기' }).click()
+  await expect(hint(page)).toBeVisible()
+  await showToast(page, 'top-right')
+  await expect(page.getByRole('status').filter({ hasText: '표시 겹침 확인' })).toBeVisible()
+  await expect(hint(page)).toBeVisible()
 })
 
 test('아래에 버튼·링크가 깔려도 화살표가 눌려 내려가고, 흐린 띠는 클릭을 통과시킨다', async ({
@@ -66,6 +136,9 @@ test('아래에 버튼·링크가 깔려도 화살표가 눌려 내려가고, �
   await page.mouse.click(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(80)
   await expect(page).toHaveURL(/\/postings$/)
+  // 본문이 더 남아 있으면 내려온 뒤에도 그대로이고, 끝에 닿으면 사라진다
+  await expect(hint(page)).toBeVisible()
+  await toBottom(page)
   await expect(hint(page)).toHaveCount(0)
 })
 

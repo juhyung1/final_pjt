@@ -66,7 +66,6 @@ export function useScrapList() {
         showToast({
           title: '목록을 새로 받지 못했어요',
           description: '방금 바꾼 내용은 저장됐어요.',
-          icon: 'ai-fail',
           placement: 'content',
           action: { label: '다시 시도', onClick: () => void refresh() },
         })

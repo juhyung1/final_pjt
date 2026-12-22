@@ -57,7 +57,7 @@ export function useProgress() {
   const yMax = computed(() => yMaxOf(points.value))
   const plotted = computed(() => plotPoints(points.value, yMax.value))
   const selected = computed(
-    () => plotted.value.find((p) => p.date === selectedDate.value) ?? plotted.value[0] ?? null,
+    () => plotted.value.find((p) => p.date === selectedDate.value) ?? plotted.value.at(-1) ?? null,
   )
   // 선택한 날짜에 남긴 경험 기록(작업 선호 탭은 그 날 체크아웃이 달린 경험)
   const dayExperiences = computed(() => {
@@ -70,9 +70,9 @@ export function useProgress() {
     return experiences.value.filter((e) => ids.has(e.id))
   })
 
-  // 탭을 바꾸거나 새로 불러오면 가장 최근 점을 고른다(Figma 는 첫 점을 고른 모양이라 첫 점으로 시작).
+  // 탭을 바꾸거나 새로 불러오면 가장 최근 점을 고른다(12/22 QA: 지금까지 쌓인 건수가 먼저 보이게).
   watch([tab, points], () => {
-    selectedDate.value = points.value[0]?.date ?? ''
+    selectedDate.value = points.value.at(-1)?.date ?? ''
   })
 
   load()

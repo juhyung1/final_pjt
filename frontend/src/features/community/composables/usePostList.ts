@@ -4,6 +4,7 @@ import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { DEFAULT_BOARD, KEYWORD_MAX, isBoardType, listPosts } from '@/api/posts'
 import { DEFAULT_POST_SORT, postSortQuery, toPostSort } from '@/features/community/postSort'
+import { DEFAULT_SEARCH_IN, searchInQuery, toSearchIn } from '@/features/community/postSearchScope'
 import { NO_ROLE_QUERY, roleFilterParams } from '@/utils/postRole'
 import type { ApiError } from '@/types/api'
 import type { JobRole } from '@/types/jobRole'
@@ -18,7 +19,7 @@ const one = (value: unknown): string => {
 }
 
 /**
- * S-23 게시판 목록의 상태. 조건은 모두 주소 쿼리(board·jobRoleId·keyword·sort·page)에 둬서
+ * S-23 게시판 목록의 상태. 조건은 모두 주소 쿼리(board·jobRoleId·keyword·searchIn·sort·page)에 둬서
  * 새로고침·뒤로 가기·링크 공유에도 같은 목록이 나온다(공고 검색 S-19 와 같은 방식).
  * 쿼리 board 는 API 의 boardType 값을 그대로 쓴다(REVIEW·MENTOR_QA·FREE·TEAM_RECRUIT).
  */
@@ -34,6 +35,7 @@ export function usePostList() {
       board: isBoardType(board) ? board : DEFAULT_BOARD,
       jobRoleId: /^\d+$/.test(jobRoleId) || jobRoleId === NO_ROLE_QUERY ? jobRoleId : '',
       keyword: one(q.keyword).slice(0, KEYWORD_MAX),
+      searchIn: toSearchIn(one(q.searchIn)),
     }
   })
   // 정렬은 조건이 아니라서 filters 밖에 둔다("조건 지우기"·hasFilter 와 무관).
@@ -52,6 +54,9 @@ export function usePostList() {
   // 탭을 바꾸면 검색어·직무는 그대로 두고 첫 쪽부터 본다.
   const selectBoard = (board: string) => setQuery({ board })
   const selectSort = (value: PostSortValue) => setQuery({ sort: postSortQuery(value) })
+
+  // 검색 범위를 바꾸면 이미 찾은 검색어는 새 범위로 바로 다시 찾는다.
+  const selectSearchIn = (value: string) => setQuery({ searchIn: searchInQuery(value) })
 
   const keywordInput = ref(filters.value.keyword)
   watch(
@@ -100,6 +105,7 @@ export function usePostList() {
         boardType: f.board,
         ...roleFilterParams(f.jobRoleId),
         keyword: f.keyword,
+        searchIn: f.keyword && f.searchIn !== DEFAULT_SEARCH_IN ? f.searchIn : undefined,
         sort: sort.value === DEFAULT_POST_SORT ? undefined : sort.value,
         page: page.value,
         size: POST_PAGE_SIZE,
@@ -151,6 +157,7 @@ export function usePostList() {
     setQuery,
     selectBoard,
     selectSort,
+    selectSearchIn,
     search,
     goToPage,
     load,

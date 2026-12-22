@@ -162,7 +162,6 @@ export function useAdminUsers() {
         showToast({
           title: '역할을 바꾸지 못했어요',
           description: `‘${user.nickname}’ · ${apiError.message}`,
-          icon: 'ai-fail',
           placement: 'content',
         })
         // 알게 된 사실은 바로 반영해 같은 버튼을 또 누르지 않게 하고, 나머지는 표를 둔 채 다시 읽는다.

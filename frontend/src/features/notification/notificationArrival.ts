@@ -49,7 +49,6 @@ export function arrivalToast(
   return {
     title: item.message,
     to: notificationTarget(item) ?? '/notifications',
-    icon: 'bell',
     label: `새 알림 · ${notificationKind(item.type).label}`,
     placement: 'top-right',
     onOpen,

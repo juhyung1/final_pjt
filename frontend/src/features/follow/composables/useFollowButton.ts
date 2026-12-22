@@ -43,14 +43,12 @@ export function useFollowButton(profile: Ref<PublicProfile | null>, onChanged: (
       showToast({
         title: '이미 팔로우한 회원이에요',
         description: '팔로우 목록을 새로 불러왔어요',
-        icon: 'follow',
         placement: 'content',
       })
     } else if (result.outcome === 'failed') {
       showToast({
         title: '팔로우를 처리하지 못했어요',
         description: toApiError(result.error).message,
-        icon: 'ai-fail',
         placement: 'content',
       })
     }

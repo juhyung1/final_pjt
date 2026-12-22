@@ -13,7 +13,6 @@ import PostingHeader from '@/components/posting/PostingHeader.vue'
 import PostingTabBar, { type PostingTabItem } from '@/components/posting/PostingTabBar.vue'
 import PostingRequirements from '@/components/posting/PostingRequirements.vue'
 import PostingDutiesCard from '@/components/posting/PostingDutiesCard.vue'
-import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { usePostingDetail } from '@/features/posting/composables/usePostingDetail'
 import { aiJobIdParam } from '@/features/posting/aiJobEntry'
@@ -150,7 +149,5 @@ const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ??
         </aside>
       </div>
     </LoadingSwap>
-
-    <ScrapSavedToast />
   </div>
 </template>

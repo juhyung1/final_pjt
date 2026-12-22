@@ -83,19 +83,15 @@ export function announcesOwnReply(status: string, isFinishedByServer: boolean): 
 }
 
 /** 패널을 닫아 둔 동안 답변이 끝났을 때 띄울 팝업. 아직 끝나지 않았으면 null. */
-export function closedReplyNotice(
-  status: string,
-): { title: string; icon: 'ai-success' | 'ai-fail'; actionLabel: string } | null {
+export function closedReplyNotice(status: string): { title: string; actionLabel: string } | null {
   if (status === 'succeeded')
     return {
       title: 'AI 도우미의 답변이 도착했어요.',
-      icon: 'ai-success',
       actionLabel: '답변 보기',
     }
   if (status === 'failed')
     return {
       title: 'AI 도우미가 답변하지 못했어요.',
-      icon: 'ai-fail',
       actionLabel: '확인하기',
     }
   return null

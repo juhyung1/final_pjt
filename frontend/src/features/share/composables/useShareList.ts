@@ -57,7 +57,6 @@ export function useShareList() {
     showToast({
       title: '목록을 새로 받지 못했어요',
       description: '방금 바꾼 내용은 저장됐어요.',
-      icon: 'ai-fail',
       placement: 'content',
       action: { label: '다시 시도', onClick: () => void refresh() },
     })
@@ -87,7 +86,6 @@ export function useShareList() {
       showToast({
         title: '복사하지 못했어요',
         description: shareErrorMessage(err),
-        icon: 'ai-fail',
         placement: 'content',
       })
       if (err.code === 'SHARE_NOT_FOUND' || err.code === 'SHARE_NOT_OPEN') refresh()
@@ -98,12 +96,11 @@ export function useShareList() {
 
   function showCopyResult(copied: boolean) {
     if (copied) {
-      showToast({ title: '링크를 복사했어요', icon: 'ai-success', placement: 'content' })
+      showToast({ title: '링크를 복사했어요', placement: 'content' })
     } else {
       showToast({
         title: '복사하지 못했어요',
         description: '버튼이 "다시 눌러 복사"로 바뀌었어요. 한 번 더 눌러 주세요.',
-        icon: 'ai-fail',
         placement: 'content',
       })
     }
@@ -120,7 +117,6 @@ export function useShareList() {
       showToast({
         title: '연장하지 못했어요',
         description: shareErrorMessage(err),
-        icon: 'ai-fail',
         placement: 'content',
       })
       if (err.code === 'SHARE_NOT_FOUND' || err.code === 'SHARE_REVOKED') refresh()
@@ -133,7 +129,6 @@ export function useShareList() {
     showToast({
       title: `${days}일 연장했어요`,
       description: `${dateTimeText(result.expiresAt)}까지 열려 있어요.`,
-      icon: 'ai-success',
       placement: 'content',
     })
     await refresh()
@@ -221,7 +216,6 @@ export function useShareList() {
     showToast({
       title: '새 링크를 만들었어요',
       description: '화면 맨 위에서 복사할 수 있어요.',
-      icon: 'ai-success',
       placement: 'content',
       action: {
         label: '보러 가기',
