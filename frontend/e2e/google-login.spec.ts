@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { expectNoHorizontalOverflow } from './helpers'
 
 // 구글 로그인 화면(12/21). 실제 구글 승인 화면은 거치지 않는다(mock 모드). 서버 콜백이 돌려주는 결과 쿼리와
 // mock 의 가입 대기(/auth/google/pending)로 화면 동작을 본다. 서버 흐름은 백엔드 GoogleLoginApiTest 가 본다.
@@ -38,6 +39,20 @@ test('구글 가입: 이름을 미리 채우고, 약관 없이 가입하면 막�
   await expect(page).toHaveURL(/\/$/)
   // 로그인 표시: 알림 벨은 모바일·데스크톱 모두에 보인다(내 계정 메뉴는 모바일에서 숨는다)
   await expect(page.getByRole('button', { name: /^알림/ })).toBeVisible()
+})
+
+test('구글 가입: 닉네임 칸을 벗어나면 겹치는지 알린다', async ({ page }) => {
+  await page.goto('/signup/google')
+  const nickname = page.getByLabel('닉네임')
+  await nickname.fill('테스트운영자')
+  await nickname.blur()
+  await expect(page.getByText('이미 사용 중이에요', { exact: true })).toBeVisible()
+
+  await nickname.fill('구글닉')
+  await expect(page.getByText('이미 사용 중이에요', { exact: true })).toHaveCount(0)
+  await nickname.blur()
+  await expect(page.getByText('사용할 수 있어요', { exact: true })).toBeVisible()
+  await expectNoHorizontalOverflow(page)
 })
 
 test('구글 가입 회원의 탈퇴는 구글로 다시 확인해야 켜진다', async ({ page }) => {

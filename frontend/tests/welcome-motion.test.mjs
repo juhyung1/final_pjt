@@ -77,6 +77,9 @@ test('자리 옮기기 스크롤: 한 화면에 1초 넘게 걸리고, 멀수록
   assert.ok(scrollSeconds(800, 800) >= 1)
   assert.ok(scrollSeconds(-1600, 800) > scrollSeconds(800, 800))
   assert.equal(scrollSeconds(80000, 800), 2.4)
+  // 로고로 첫 화면에 돌아갈 때는 상한이 1.8초다. 가까우면 그대로다.
+  assert.equal(scrollSeconds(80000, 800, 1.8), 1.8)
+  assert.equal(scrollSeconds(800, 800, 1.8), scrollSeconds(800, 800))
   assert.equal(easeInOut(0), 0)
   assert.ok(Math.abs(easeInOut(0.5) - 0.5) < 1e-9)
   assert.equal(easeInOut(2), 1)

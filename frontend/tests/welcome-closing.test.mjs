@@ -62,7 +62,7 @@ test('페이지 순서: 후크 → 기능 탭 → 실린더 → FITROUTE 마무�
   assert.ok(!src.includes('enableSmoothScroll'))
   assert.match(src, /pt-\(--header-height\)/)
   // 로고: 맨 위까지 스크롤해 올라간 뒤 첫 구간을 다시 만든다
-  assert.match(src, /if \(await smoothScrollTo\(0\)\) introKey\.value \+= 1/)
+  assert.match(src, /if \(await smoothScrollTo\(0, LOGO_MAX_SECONDS\)\) introKey\.value \+= 1/)
   assert.match(src, /<WelcomeHeader @logo="restartIntro" \/>/)
   assert.match(src, /<div :key="introKey"/)
 })

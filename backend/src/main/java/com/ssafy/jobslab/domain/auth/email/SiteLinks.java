@@ -28,8 +28,4 @@ public class SiteLinks {
 	String resetPassword(String token) {
 		return baseUrl + "/reset-password#token=" + token;
 	}
-
-	String login() {
-		return baseUrl + "/login";
-	}
 }

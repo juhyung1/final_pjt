@@ -36,7 +36,8 @@ test('첫 화면: 본문은 .container 로 좌우 여백을 맞추고 로고를 
   assert.match(read('src/features/welcome/closing/ParticleFinale.vue'), /<div class="container">/)
   assert.match(view, /<WelcomeHeader @logo="restartIntro" \/>/)
   assert.match(view, /introKey\.value \+= 1/)
-  assert.match(view, /await smoothScrollTo\(0\)/)
+  assert.match(view, /await smoothScrollTo\(0, LOGO_MAX_SECONDS\)/)
+  assert.match(view, /const LOGO_MAX_SECONDS = 1\.8\n/)
   assert.match(
     read('src/features/welcome/components/WelcomeHeader.vue'),
     /@click\.prevent="emit\('logo'\)"/,

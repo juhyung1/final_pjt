@@ -7,6 +7,7 @@ import { useRoute } from 'vue-router'
 import { authLocation } from '@/utils/lockedPage'
 import type { SignupForm } from '@/types/user'
 import type { EmailVerification } from '../composables/useEmailVerification'
+import NicknameField from './NicknameField.vue'
 import PasswordRuleList from './PasswordRuleList.vue'
 import SignupEmailField from './SignupEmailField.vue'
 import SignupTermsAgreement from './SignupTermsAgreement.vue'
@@ -71,13 +72,8 @@ defineEmits<{
       :error="fieldErrors.name"
       @blur="$emit('blur', 'name')"
     />
-    <BaseInput
+    <NicknameField
       v-model="form.nickname"
-      label="닉네임"
-      autocomplete="nickname"
-      enterkeyhint="done"
-      placeholder="다른 사람에게 보이는 이름"
-      required
       :error="fieldErrors.nickname"
       @blur="$emit('blur', 'nickname')"
     />

@@ -5,6 +5,7 @@ import type {
   AccountPayload,
   InterestRolesPayload,
   MailSent,
+  NicknameAvailability,
   ProfilePayload,
   PublicProfile,
   SignupForm,
@@ -13,7 +14,7 @@ import type {
   UserProfile,
 } from '@/types/user'
 
-/** POST /auth/email/code — 가입 인증 번호를 메일로 보낸다. 429 MAIL_COOLDOWN·MAIL_LIMIT, 503 MAIL_NOT_CONFIGURED. */
+/** POST /auth/email/code — 가입 인증 번호를 메일로 보낸다. 409 LOGIN_ID_DUPLICATE(이미 쓰는 주소), 429 MAIL_COOLDOWN·MAIL_LIMIT, 503 MAIL_NOT_CONFIGURED. */
 export async function sendEmailCode(email: string): Promise<MailSent> {
   const { data } = await http.post<MailSent>(
     '/auth/email/code',
@@ -26,6 +27,16 @@ export async function sendEmailCode(email: string): Promise<MailSent> {
 /** POST /auth/email/verify — 204. 400 CODE_MISMATCH·CODE_EXPIRED·CODE_ATTEMPTS_EXCEEDED·CODE_INVALID. */
 export async function verifyEmailCode(email: string, code: string): Promise<void> {
   await http.post('/auth/email/verify', { email, code }, { skipAuthRedirect: true })
+}
+
+/** POST /auth/nickname/check — 가입 화면에서 닉네임을 쓸 수 있는지 확인한다. 최종 확인은 가입 요청이 한다. */
+export async function checkNickname(nickname: string): Promise<boolean> {
+  const { data } = await http.post<NicknameAvailability>(
+    '/auth/nickname/check',
+    { nickname },
+    { skipAuthRedirect: true, skipErrorToast: true },
+  )
+  return data.available
 }
 
 /** POST /users — 인증한 이메일로 가입. 400 EMAIL_NOT_VERIFIED(인증 만료), 409 LOGIN_ID_DUPLICATE. */

@@ -127,6 +127,7 @@ def setup():
         status, raw = c.request(method, path, body, csrf=True)
         if status not in ok:
             sys.exit(f"이메일 인증 실패 HTTP {status}: {raw.decode('utf-8', 'replace')[:200]}")
+        return json.loads(raw) if raw else None
 
     code = signup_mail.request_code(call, outbox, LOGIN_ID)
     if code is None:

@@ -6,13 +6,14 @@ import { useCooldown } from './useCooldown'
 
 /**
  * 가입 이메일 확인: 번호 받기 → 6자리 입력 → 확인. 주소를 고치면 앞에서 한 확인은 무효가 된다.
- * 서버도 가입할 때 확인한 주소인지 다시 본다.
+ * 서버도 가입할 때 확인한 주소인지 다시 본다. 이미 쓰는 주소면 번호를 받을 때 서버가 409 로 알려 준다.
  */
 export function useEmailVerification(email: () => string) {
   const code = ref('')
   const sentTo = ref('')
   const verifiedEmail = ref('')
   const emailError = ref('')
+  const emailTaken = ref(false)
   const codeError = ref('')
   const sending = ref(false)
   const verifying = ref(false)
@@ -27,6 +28,7 @@ export function useEmailVerification(email: () => string) {
   watch(current, () => {
     code.value = ''
     emailError.value = ''
+    emailTaken.value = false
     codeError.value = ''
     cooldown.reset()
   })
@@ -36,6 +38,7 @@ export function useEmailVerification(email: () => string) {
     codeError.value = ''
     if (emailError.value || sending.value) return
     const target = current.value
+    emailTaken.value = false
     sending.value = true
     try {
       const { cooldownSeconds } = await sendEmailCode(target)
@@ -45,7 +48,14 @@ export function useEmailVerification(email: () => string) {
       code.value = ''
       cooldown.start(cooldownSeconds)
     } catch (error) {
-      emailError.value = toApiError(error).message
+      const result = toApiError(error)
+      // 주소를 고친 뒤에 온 응답은 새 주소와 상관없다
+      if (current.value !== target) return
+      if (result.code === 'LOGIN_ID_DUPLICATE') {
+        emailTaken.value = true
+        sentTo.value = ''
+        cooldown.reset()
+      } else emailError.value = result.message
     } finally {
       sending.value = false
     }
@@ -86,6 +96,7 @@ export function useEmailVerification(email: () => string) {
     code,
     setCode,
     emailError,
+    emailTaken,
     codeError,
     sending,
     verifying,

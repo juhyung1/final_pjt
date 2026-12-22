@@ -2,7 +2,6 @@ package com.ssafy.jobslab.domain.auth.email;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -180,36 +179,82 @@ class EmailSignupApiTest extends EmailApiSupport {
 		}), null, "{\"email\":\"" + email + "\"}");
 	}
 
+	private org.springframework.test.web.servlet.ResultActions usedEmail(String email) throws Exception {
+		return sendCode(email).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("LOGIN_ID_DUPLICATE"))
+				.andExpect(jsonPath("$.message").value("이미 사용된 이메일이에요"))
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("email"));
+	}
+
+	private int codes(String email) {
+		return db.queryForObject("SELECT COUNT(*) FROM signup_code WHERE email_hash = ?", Integer.class,
+				Secrets.sha256(email));
+	}
+
 	@Test
-	void 가입된_주소도_응답과_번호_확인이_새_주소와_같고_번호_대신_안내_메일이_간다() throws Exception {
+	void 이미_쓰는_주소는_409로_바로_알리고_메일도_번호도_남기지_않는다() throws Exception {
 		String taken = newEmail();
 		member(taken, PASSWORD, true, "ACTIVE");
-		String fresh = newEmail();
-		String takenBody = sendCode(taken.toUpperCase(Locale.ROOT)).andExpect(status().isOk()).andReturn()
-				.getResponse().getContentAsString();
-		assertThat(mail.last().to()).isEqualTo(taken);
-		assertThat(mail.last().subject()).contains("이미 가입된");
-		assertThat(mail.last().text()).doesNotContain("인증 번호:");
-		sendCode(fresh).andExpect(content().json(takenBody));
-		String code = mail.lastCode();
-		verify(new MockHttpSession(), taken, code).andExpect(jsonPath("$.code").value("CODE_MISMATCH"));
-		verify(new MockHttpSession(), fresh, wrong(code)).andExpect(jsonPath("$.code").value("CODE_MISMATCH"));
+		usedEmail(taken.toUpperCase(Locale.ROOT));
+		// 다시 눌러도 '1분 뒤' 대기 안내(MAIL_COOLDOWN)가 아니라 같은 안내다
+		usedEmail(taken);
 		// 옛 방식으로 만든 이메일 모양 아이디(대문자 섞임)도 같은 주소로 본다
 		String legacy = "Old." + unique() + "@Example.com";
 		member(legacy, PASSWORD, false, "ACTIVE");
-		sendCode(legacy).andExpect(status().isOk());
-		assertThat(mail.last().subject()).contains("이미 가입된");
+		usedEmail(legacy);
+		assertThat(mail.sent).isEmpty();
+		assertThat(codes(taken)).isZero();
 		register(VerifiedSignup.session(legacy.toLowerCase(Locale.ROOT)), legacy, PASSWORD)
 				.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("LOGIN_ID_DUPLICATE"));
 	}
 
 	@Test
-	void 탈퇴한_회원의_이메일은_다시_가입할_수_없다고_메일로_알린다() throws Exception {
-		String email = newEmail();
-		member(email, "", true, "WITHDRAWN");
-		sendCode(email).andExpect(status().isOk());
-		assertThat(mail.last().text()).contains("탈퇴한").doesNotContain("인증 번호:");
-		register(VerifiedSignup.session(email), email, PASSWORD).andExpect(status().isConflict());
+	void 탈퇴한_회원과_구글로_가입한_회원의_주소도_이미_쓰는_주소다() throws Exception {
+		String withdrawn = newEmail();
+		member(withdrawn, "", true, "WITHDRAWN");
+		usedEmail(withdrawn);
+		String google = newEmail();
+		long id = member("google_" + unique(), "", false, "ACTIVE");
+		db.update("INSERT INTO oauth_account (user_id, provider, provider_user_id, provider_login) VALUES (?, 'GOOGLE', ?, ?)",
+				id, unique(), "G." + google);
+		usedEmail("g." + google);
+		// 깃허브 연결의 provider_login 은 주소가 아니라 계정 이름이라 보지 않는다
+		String other = newEmail();
+		db.update("INSERT INTO oauth_account (user_id, provider, provider_user_id, provider_login) VALUES (?, 'GITHUB', ?, ?)",
+				id, unique(), other);
+		sendCode(other).andExpect(status().isOk());
+		assertThat(mail.sent).hasSize(1);
+		register(VerifiedSignup.session(withdrawn), withdrawn, PASSWORD).andExpect(status().isConflict());
+	}
+
+	@Test
+	void 이미_쓰는_주소_요청도_접속_주소_제한에_센다() throws Exception {
+		String taken = newEmail();
+		member(taken, PASSWORD, true, "ACTIVE");
+		for (int i = 0; i < 60; i++) {
+			sendFrom("203.0.113.9", taken).andExpect(status().isConflict());
+		}
+		sendFrom("203.0.113.9", taken).andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.code").value("MAIL_LIMIT"));
+		sendFrom("203.0.113.9", newEmail()).andExpect(status().isTooManyRequests());
+		assertThat(mail.sent).isEmpty();
+	}
+
+	@Test
+	void 닉네임_확인은_접속_주소_제한이_있고_메일_한도는_깎지_않는다() throws Exception {
+		for (int i = 0; i < 60; i++) {
+			checkNicknameFrom("203.0.113.10").andExpect(status().isOk()).andExpect(jsonPath("$.available").value(true));
+		}
+		checkNicknameFrom("203.0.113.10").andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.code").value("MAIL_LIMIT"));
+		sendFrom("203.0.113.10", newEmail()).andExpect(status().isOk());
+	}
+
+	private org.springframework.test.web.servlet.ResultActions checkNicknameFrom(String address) throws Exception {
+		return send(post("/api/auth/nickname/check").with(request -> {
+			request.setRemoteAddr(address);
+			return request;
+		}), null, "{\"nickname\":\"" + unique() + "\"}");
 	}
 
 	@Test

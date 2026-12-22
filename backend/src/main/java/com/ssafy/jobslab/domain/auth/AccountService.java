@@ -31,12 +31,17 @@ public class AccountService {
 	 * 그래서 거의 동시에 같은 닉네임으로 가입하면 둘 다 통과할 수 있다.
 	 */
 	public void checkNickname(String nickname, long excludeUserId) {
-		String value = nickname.trim();
-		if (WITHDRAWN_NICKNAME.equals(value) || accounts.nicknameTaken(value, excludeUserId)) {
+		if (!nicknameAvailable(nickname, excludeUserId)) {
 			String message = "이미 사용 중인 닉네임이에요.";
 			throw new ApiException(HttpStatus.CONFLICT, "NICKNAME_DUPLICATE", message,
 					List.of(new ErrorResponse.FieldError("nickname", message)));
 		}
+	}
+
+	/** checkNickname 과 같은 규칙으로 쓸 수 있는지만 답한다(가입 화면의 닉네임 확인). */
+	public boolean nicknameAvailable(String nickname, long excludeUserId) {
+		String value = nickname.trim();
+		return !WITHDRAWN_NICKNAME.equals(value) && !accounts.nicknameTaken(value, excludeUserId);
 	}
 
 	/** 이메일 가입. 이 세션에서 인증 번호로 확인한 주소만 받는다(화면과 상관없이 서버가 본다). */

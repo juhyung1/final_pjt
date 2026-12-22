@@ -545,6 +545,7 @@ class SecurityCrossTest {
 		return Stream.of(
 				// 공개 변경 요청 (로그인 전)
 				"POST /api/auth/login", "POST /api/users", "POST /api/auth/email/code", "POST /api/auth/email/verify",
+				"POST /api/auth/nickname/check",
 				"POST /api/auth/password/forgot", "POST /api/auth/password/reset/check", "POST /api/auth/password/reset",
 				"PUT /api/users/me/password",
 				// 내 담당 전부
