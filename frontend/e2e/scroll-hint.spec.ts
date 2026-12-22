@@ -162,6 +162,8 @@ test('펼친 전체 메뉴 위에는 표시가 올라오지 않는다', async ({
   if (!spot) throw new Error('표시를 찾지 못했다')
   await page.getByRole('button', { name: '메뉴', exact: true }).click()
   await expect(page.locator('#gnb')).toBeVisible()
+  // 분류가 모두 접힌 메뉴는 짧아서, 분류 하나를 펼쳐 표시 자리까지 덮게 한다
+  await page.locator('#gnb').getByRole('button', { name: '채용 공고', exact: true }).click()
   await expect
     .poll(() =>
       page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('#gnb') !== null, [
