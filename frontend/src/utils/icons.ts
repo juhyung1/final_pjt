@@ -44,6 +44,7 @@ export type IconName =
   | 'chevron-down'
   | 'eye'
   | 'eye-off'
+  | 'pin'
 
 const p = (d: string): IconShape => ({ kind: 'path', d })
 
@@ -267,6 +268,17 @@ export const ICONS: Record<IconName, IconDef> = {
     size: 16,
     strokeWidth: 1.75,
     shapes: [p('M4 6L8 10L12 6')],
+  },
+  // 커뮤니티 고정 글의 압정. Figma 세트에 없어 lucide(ISC)의 pin 도형을 썼다. 글 제목 줄에 맞게 16px 로 줄여 그린다.
+  pin: {
+    size: 24,
+    strokeWidth: 2.25,
+    shapes: [
+      p('M12 17V22'),
+      p(
+        'M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4a1 1 0 0 1 1 1z',
+      ),
+    ],
   },
   lock: {
     size: 24,

@@ -6,8 +6,8 @@ import {
   dayKeyTarget,
   isOutOfRange,
   listKeyTarget,
-  localToday,
   parseDateText,
+  pickerRange,
   popupPosition,
   shiftDateMonth,
   yearOptions,
@@ -82,17 +82,30 @@ test('연도·월 격자 키는 3열로 옮기고 끝에서 멈춘다', () => {
   assert.equal(listKeyTarget(5, 'Enter', 3, 12), null)
 })
 
-test('연도 목록: min·max 가 있으면 그 해까지, 없으면 100년 전 ~ 20년 뒤(고른 해 포함)', () => {
+test('연도 목록: min·max 가 있으면 그 해까지, 없으면 2000년 ~ 올해+5년(저장된 값이 밖이면 그 해까지)', () => {
   const years = (min, max, value = '') => yearOptions(min, max, value, '2026-12-22')
-  assert.deepEqual(
-    [years('2025-12-22', '2026-12-22')[0], years('2025-12-22', '2026-12-22').at(-1)],
-    [2025, 2026],
-  )
-  assert.equal(years('', '')[0], 1926)
-  assert.equal(years('', '').at(-1), 2046)
-  assert.equal(years('', '', '1900-05-05')[0], 1900)
-  assert.equal(years('', '', '2080-05-05').at(-1), 2080)
-  assert.equal(years('2026-01-01', '').at(-1), 2046)
+  const ends = (list) => [list[0], list.at(-1)]
+  assert.deepEqual(ends(years('2025-12-22', '2026-12-22')), [2025, 2026])
+  assert.deepEqual(ends(years('', '')), [2000, 2031])
+  assert.deepEqual(ends(years('', '', '1900-05-05')), [1900, 2031])
+  assert.deepEqual(ends(years('', '', '2080-05-05')), [2000, 2080])
+  assert.deepEqual(ends(years('2026-01-01', '')), [2026, 2031])
+  assert.deepEqual(ends(years('', '2026-12-22')), [2000, 2026])
+  assert.deepEqual(ends(years('2040-01-01', '')), [2040, 2040])
+  assert.deepEqual(ends(years('', '1990-12-31')), [1990, 1990])
+  // 준 범위는 저장된 값이 밖이어도 넓히지 않는다
+  assert.deepEqual(ends(years('2000-01-01', '2100-12-31', '1999-01-01')), [2000, 2100])
+})
+
+test('선택 창 범위: 준 min·max 는 그대로, 없는 쪽만 기본 범위로 채운다', () => {
+  assert.deepEqual(pickerRange('', '', '', '2026-12-22'), {
+    min: '2000-01-01',
+    max: '2031-12-31',
+  })
+  assert.deepEqual(pickerRange('2026-12-22', '2027-12-22', '', '2026-12-22'), {
+    min: '2026-12-22',
+    max: '2027-12-22',
+  })
 })
 
 test('선택 창 자리: 아래, 모자라면 위, 좌우는 화면 안', () => {
@@ -114,10 +127,6 @@ test('선택 창 자리: 아래, 모자라면 위, 좌우는 화면 안', () => 
     popupPosition({ top: 200, bottom: 240, left: 8 }, size, { width: 360, height: 500 }).top,
     132,
   )
-})
-
-test('오늘은 브라우저 시간대 날짜다', () => {
-  assert.equal(localToday(new Date(2026, 0, 5, 0, 30)), '2026-01-05')
 })
 
 test('화면에 브라우저 날짜 칸(type="date")이 남아 있지 않다', () => {

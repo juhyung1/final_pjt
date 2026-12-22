@@ -84,7 +84,7 @@ const form = defineModel<PostForm>('form', { required: true })
     <div v-if="canPin" class="flex flex-col gap-1">
       <BaseCheckbox v-model="form.pinned" label="상단에 고정하기 (운영자)" />
       <p class="text-xs text-text-muted">
-        이 게시판과 전체 목록 맨 위에 "고정" 표시와 함께 보여요. 수정에서 끄면 고정이 풀려요.
+        이 게시판과 전체 목록 맨 위에 압정 표시와 함께 보여요. 수정에서 끄면 고정이 풀려요.
       </p>
     </div>
   </fieldset>
