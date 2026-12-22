@@ -89,7 +89,7 @@ class AssistantPostingSourcesTest {
 	}
 
 	private AssistantPrompt prompt() {
-		var properties = new AiProperties("k", null, "m", null, null, null, null, null, null);
+		var properties = new AiProperties("k", null, "m", null, null, null, null, null, null, null);
 		return new AssistantPrompt(roles, evidence, new AssistantPostingSearch(mapper, CLOCK), json,
 				mock(AssistantSettingService.class), properties);
 	}
