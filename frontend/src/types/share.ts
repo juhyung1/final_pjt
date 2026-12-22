@@ -225,6 +225,8 @@ export interface ShareListState {
   paging: SharePaging
   moreLoading: boolean
   moreError: ShareError | null
+  /** 목록을 둔 채 새로 받다가 실패한 이유 */
+  refreshError: ShareError | null
 }
 
 /** 공유 목록 한 줄에서 할 수 있는 일. */

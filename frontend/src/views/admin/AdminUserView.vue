@@ -14,7 +14,7 @@ import { ADMIN_USER_KEYWORD_MAX, useAdminUsers } from '@/features/admin/composab
 
 // A-04 회원 권한(운영자). 검색·목록·역할 변경은 useAdminUsers 가 맡고 이 파일은 화면을 조립한다.
 const u = useAdminUsers()
-const { keywordInput, confirmOpen, loadError } = u
+const { keywordInput, confirmOpen, loadError, refreshError } = u
 </script>
 
 <template>
@@ -39,9 +39,17 @@ const { keywordInput, confirmOpen, loadError } = u
     <p v-if="u.notice.value" class="text-success-600" role="status">{{ u.notice.value }}</p>
     <p v-if="u.failure.value" class="text-danger-ink" role="alert">{{ u.failure.value }}</p>
 
+    <LoadError
+      v-if="refreshError && !u.loading.value"
+      :message="`목록을 새로 받지 못했어요. ${refreshError.message}`"
+      :request-id="refreshError.requestId"
+    >
+      <BaseButton variant="secondary" size="sm" @click="() => u.load(true)">다시 시도</BaseButton>
+    </LoadError>
+
     <BaseSpinner v-if="u.loading.value" />
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
-      <BaseButton variant="secondary" @click="u.load">다시 시도</BaseButton>
+      <BaseButton variant="secondary" @click="() => u.load()">다시 시도</BaseButton>
     </LoadError>
     <BaseEmpty
       v-else-if="!u.items.value.length"

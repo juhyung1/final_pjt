@@ -172,8 +172,8 @@ test('저장·취소는 종류에 맞는 API 로 간다', () => {
   assert.match(view, /useScrapCancel\(scrap\.scrapId, scrap\.markCancelled, deleteLiveScrap\)/)
   assert.match(view, /자동으로 넣은 마감 일정이 지워져요/)
   const list = read('../src/features/posting/composables/useScrapList.ts')
-  assert.match(list, /selected\.value\.livePostingId \? updateLiveScrap : updateScrap/)
-  assert.match(list, /selected\.value\.livePostingId \? deleteLiveScrap : deleteScrap/)
+  assert.match(list, /target\.livePostingId \? updateLiveScrap : updateScrap/)
+  assert.match(list, /target\.livePostingId \? deleteLiveScrap : deleteScrap/)
   const api = read('../src/api/scraps.ts')
   assert.match(api, /'\/saved-postings'/)
   // 일정 화면의 공고 선택지는 등록 공고만 받는다

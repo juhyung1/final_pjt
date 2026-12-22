@@ -117,7 +117,6 @@ function onRouteEntered() {
     </div>
     <AppFooter />
     <AppBackToTop />
-    <AppScrollHint />
     <template v-if="auth.isLoggedIn">
       <AppMobileTabBar v-if="hasTabBar" />
       <AssistantWidget />
@@ -125,4 +124,6 @@ function onRouteEntered() {
       <CoachTour />
     </template>
   </div>
+  <!-- 내림 표시는 로그인·가입까지 하나로 쓴다. 첫 화면(landing)은 자기 화면 구성을 따로 가지므로 두지 않는다. -->
+  <AppScrollHint v-if="route.meta.layout !== 'landing'" />
 </template>

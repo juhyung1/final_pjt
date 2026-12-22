@@ -10,8 +10,8 @@ test('스크롤바 자리를 늘 비워 둔다(html scrollbar-gutter: stable)', 
 
 test('스크롤 유도 표시는 앱 레이아웃에 한 번만 붙고 동작 줄이기에서는 튀지 않는다', () => {
   const layout = read('src/components/layout/AppLayout.vue')
-  assert.equal((layout.match(/<AppScrollHint \/>/g) ?? []).length, 1)
-  assert.ok(layout.indexOf('<AppScrollHint />') > layout.indexOf('<AppFooter />'))
+  assert.equal((layout.match(/<AppScrollHint/g) ?? []).length, 1)
+  assert.ok(layout.indexOf('<AppScrollHint') > layout.indexOf('<AppFooter />'))
   const hint = read('src/components/layout/AppScrollHint.vue')
   assert.match(hint, /motion-safe:animate-scroll-hint/)
   assert.match(hint, /scrollBy\(\{ top: window\.innerHeight/)

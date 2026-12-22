@@ -5,8 +5,10 @@ import {
   emptyListState,
   endCreateSession,
   runCreate,
+  patchShareItem,
   runLoad,
   runLoadMore,
+  runRefresh,
   startCreateSession,
 } from '../src/api/shareFlows.ts'
 
@@ -343,4 +345,106 @@ test('새로고침하면 열린 개수는 새 응답 값으로 바뀐다 (회수
   refresh.resolve(page([1], 3, 4))
   await run
   assert.equal(state.paging.openCount, 4)
+})
+
+// ---- S-31 연장·회수 뒤 새로고침: 목록을 둔 채 바꾼다(로딩 표시로 바꾸면 화면이 짧아져 스크롤이 튄다) ----
+
+test('새로고침하는 동안 보이던 목록과 열린 개수를 그대로 두고, 받으면 한 번에 바꾼다', async () => {
+  const state = emptyListState()
+  await runLoad(state, async () => page([1, 2], 2, 2))
+  const pending = deferred()
+  const run = runRefresh(state, () => pending.promise)
+  assert.equal(state.loading, false)
+  assert.deepEqual(ids(state), [1, 2])
+  assert.equal(state.paging.openCount, 2)
+  pending.resolve(page([3, 1, 2], 3, 3))
+  assert.equal(await run, false)
+  assert.deepEqual(ids(state), [3, 1, 2])
+  assert.equal(state.paging.openCount, 3)
+})
+
+test('"더 보기"로 받은 쪽까지 다시 받아 목록이 줄지 않는다', async () => {
+  const state = emptyListState()
+  await runLoad(state, async () => page([1, 2], 4))
+  await runLoadMore(state, async () => page([3, 4], 4))
+  const asked = []
+  await runRefresh(state, async (n) => {
+    asked.push(n)
+    return page(n === 0 ? [1, 2] : [3, 4], 4)
+  })
+  assert.deepEqual(asked, [0, 1])
+  assert.deepEqual(ids(state), [1, 2, 3, 4])
+  assert.equal(state.paging.nextPage, 2)
+})
+
+test('새로고침 중에 누른 "더 보기"가 먼저 끝나도 그 쪽이 사라지지 않는다', async () => {
+  const state = emptyListState()
+  await runLoad(state, async () => page([1, 2], 4))
+  const first = deferred()
+  const asked = []
+  const run = runRefresh(state, (n) => {
+    asked.push(n)
+    return n === 0 ? first.promise : Promise.resolve(page([3, 4], 4))
+  })
+  await runLoadMore(state, async () => page([3, 4], 4))
+  first.resolve(page([1, 2], 4))
+  await run
+  assert.deepEqual(asked, [0, 1])
+  assert.deepEqual(ids(state), [1, 2, 3, 4])
+})
+
+test('새로고침이 실패하면 목록을 그대로 두고 refreshError 에 담는다. 다시 받으면 지워진다', async () => {
+  const state = emptyListState()
+  await runLoad(state, async () => page([1, 2], 2))
+  const failed = await runRefresh(state, async () => {
+    throw new Error('서버 오류')
+  })
+  assert.equal(failed, true)
+  assert.equal(state.refreshError.message, '서버 오류')
+  assert.equal(state.loadError, null)
+  assert.deepEqual(ids(state), [1, 2])
+  assert.equal(await runRefresh(state, async () => page([1], 1)), false)
+  assert.equal(state.refreshError, null)
+})
+
+test('늦게 온 옛 새로고침은 나중 새로고침의 결과를 덮지 않고, 실패도 알리지 않는다', async () => {
+  const state = emptyListState()
+  await runLoad(state, async () => page([1, 2], 2))
+  const old = deferred()
+  const oldRun = runRefresh(state, () => old.promise)
+  await runRefresh(state, async () => page([9], 1))
+  old.reject(new Error('늦은 실패'))
+  assert.equal(await oldRun, false)
+  assert.equal(state.refreshError, null)
+  assert.deepEqual(ids(state), [9])
+})
+
+test('보이는 목록이 없으면 처음 불러오기와 같이 로딩 표시를 쓴다', async () => {
+  const state = emptyListState()
+  await runLoad(state, async () => page([], 0))
+  const pending = deferred()
+  const run = runRefresh(state, () => pending.promise)
+  assert.equal(state.loading, true)
+  pending.resolve(page([1], 1))
+  await run
+  assert.equal(state.loading, false)
+  assert.deepEqual(ids(state), [1])
+})
+
+test('서버가 받아들인 변경은 새로고침 전에 그 카드와 열린 개수에 반영한다', async () => {
+  const state = emptyListState()
+  await runLoad(state, async () => ({
+    content: [
+      { id: 1, status: 'OPEN' },
+      { id: 2, status: 'OPEN' },
+    ],
+    totalElements: 2,
+    openCount: 2,
+  }))
+  patchShareItem(state, 1, { status: 'REVOKED' }, -1)
+  assert.equal(state.paging.items[0].status, 'REVOKED')
+  assert.equal(state.paging.items[1].status, 'OPEN')
+  assert.equal(state.paging.openCount, 1)
+  patchShareItem(state, 99, { status: 'REVOKED' }, -1)
+  assert.equal(state.paging.openCount, 1, '목록에 없으면 그대로 둔다')
 })
