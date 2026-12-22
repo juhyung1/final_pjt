@@ -18,41 +18,39 @@
     <meta property="og:description" content="내 경험으로 직무 방향을 찾아보세요.">
     <meta name="twitter:card" content="summary">
     <!--
-      새로고침·첫 접속 때 화면 전체를 덮는 로딩. 경험 → 실험 → 직무로 이어지는 길을 점이 따라가는 모습이고 한 바퀴가 2초다.
+      새로고침·첫 접속 때 화면 전체를 덮는 로딩. 로고 f 가 그려지는 모습(기둥 → 파란 갈래 길 → 나에게 맞는 직무의 점, 사용자 선택)이고 한 바퀴가 2초다.
       #app 밖에 두어 앱이 아래에서 먼저 그려지고 첫 데이터가 온 뒤 utils/bootLoading.ts 가 걷는다.
       덮여 있는 동안(is-booting) 앱의 등장 애니메이션은 멈춰 두었다가 걷힐 때 시작한다. 다른 파일을 기다리지 않게 스타일을 여기에 둔다.
     -->
     <style>
-      .boot-loading { --boot-cycle: 2s; position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; background: var(--ds-color-surface, #fff); color: var(--ds-color-text-muted, #6b7280); font-family: 'NanumSquare Neo', sans-serif; font-size: 0.9375rem; transition: opacity 200ms ease-out; }
+      .boot-loading { --boot-cycle: 2s; position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: var(--ds-color-surface, #fff); transition: opacity 200ms ease-out; }
       .boot-loading.is-leaving { opacity: 0; pointer-events: none; }
-      .boot-loading__route { width: 13.75rem; max-width: 70vw; height: auto; overflow: visible; }
-      .boot-loading__track { stroke: #dbe3f5; }
-      .boot-loading__line { stroke: #2a3fa8; stroke-dasharray: 1; stroke-dashoffset: 1; animation: boot-line var(--boot-cycle) ease-in-out infinite; }
-      .boot-loading__stop { fill: #fff; stroke: #2a3fa8; transform-box: fill-box; transform-origin: center; animation: boot-stop var(--boot-cycle) ease-out infinite; }
-      .boot-loading__stop--2 { animation-name: boot-stop-2; }
-      .boot-loading__stop--3 { animation-name: boot-stop-3; }
-      .boot-loading__dot { fill: #2a3fa8; offset-path: path('M20 80 C 60 80 60 30 110 30 S 160 60 200 20'); offset-rotate: 0deg; animation: boot-dot var(--boot-cycle) ease-in-out infinite; }
+      .boot-loading__mark { width: 6rem; height: 6rem; animation: boot-mark var(--boot-cycle) linear infinite; }
+      .boot-loading__stem, .boot-loading__branch { stroke-width: 6.9241; stroke-linecap: round; stroke-dasharray: 1; animation: boot-stem var(--boot-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+      .boot-loading__stem { stroke: #111827; }
+      .boot-loading__branch { stroke: #4361ee; animation-name: boot-branch; }
+      .boot-loading__dot, .boot-loading__ring { fill: #4361ee; transform-box: fill-box; transform-origin: center; animation: boot-dot var(--boot-cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+      .boot-loading__ring { opacity: 0; animation-name: boot-ring; }
+      .boot-loading__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
       .is-booting #app *, .is-booting #app *::before, .is-booting #app *::after { animation-play-state: paused !important; }
-      @keyframes boot-line { 0% { stroke-dashoffset: 1; opacity: 1; } 75%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-      @keyframes boot-dot { 0% { offset-distance: 0%; opacity: 1; } 75%, 90% { offset-distance: 100%; opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
-      @keyframes boot-stop { 0%, 90% { fill: #2a3fa8; transform: scale(1); } 5% { transform: scale(1.25); } 100% { fill: #fff; } }
-      @keyframes boot-stop-2 { 0%, 34% { fill: #fff; transform: scale(1); } 42% { fill: #2a3fa8; transform: scale(1.35); } 52%, 90% { fill: #2a3fa8; transform: scale(1); } 100% { fill: #fff; } }
-      @keyframes boot-stop-3 { 0%, 70% { fill: #fff; transform: scale(1); } 78% { fill: #2a3fa8; transform: scale(1.5); } 88%, 92% { fill: #2a3fa8; transform: scale(1); } 100% { fill: #fff; } }
-      @media (prefers-reduced-motion: reduce) { .boot-loading__line, .boot-loading__stop, .boot-loading__dot { animation: none; } .boot-loading__line { stroke-dashoffset: 0; } .boot-loading__dot { opacity: 0; } }
+      @keyframes boot-mark { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+      @keyframes boot-stem { 0% { stroke-dashoffset: 1; opacity: 0; } 3% { opacity: 1; } 28%, 100% { stroke-dashoffset: 0; opacity: 1; } }
+      @keyframes boot-branch { 0%, 26% { stroke-dashoffset: 1; opacity: 0; } 28% { opacity: 1; } 50%, 100% { stroke-dashoffset: 0; opacity: 1; } }
+      @keyframes boot-dot { 0%, 46% { transform: scale(0); } 58% { transform: scale(1.35); } 66%, 100% { transform: scale(1); } }
+      @keyframes boot-ring { 0%, 54% { transform: scale(0.6); opacity: 0; } 58% { opacity: 0.35; } 82%, 100% { transform: scale(3); opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .boot-loading * { animation: none; } }
     </style>
   </head>
   <body>
     <div id="app"></div>
     <div id="boot-loading" class="boot-loading" role="status" aria-live="polite">
-      <svg class="boot-loading__route" viewBox="0 0 220 100" fill="none" aria-hidden="true">
-        <path class="boot-loading__track" d="M20 80 C 60 80 60 30 110 30 S 160 60 200 20" stroke-width="4" stroke-linecap="round" />
-        <path class="boot-loading__line" d="M20 80 C 60 80 60 30 110 30 S 160 60 200 20" stroke-width="4" pathLength="1" />
-        <circle class="boot-loading__stop" cx="20" cy="80" r="7" stroke-width="3" />
-        <circle class="boot-loading__stop boot-loading__stop--2" cx="110" cy="30" r="7" stroke-width="3" />
-        <circle class="boot-loading__stop boot-loading__stop--3" cx="200" cy="20" r="9" stroke-width="3" />
-        <circle class="boot-loading__dot" r="5" />
+      <svg class="boot-loading__mark" viewBox="8 8 48 48" fill="none" aria-hidden="true">
+        <path class="boot-loading__stem" pathLength="1" d="M24.4383 48.5379V23.462C24.4383 19.062 28.0383 15.462 32.4383 15.462H37.6383" />
+        <path class="boot-loading__branch" pathLength="1" d="M24.4383 42.4C24.4383 35.2 28.4383 30.8 38.0383 30.8" />
+        <circle class="boot-loading__ring" cx="38.0383" cy="30.8" r="4.98535" />
+        <circle class="boot-loading__dot" cx="38.0383" cy="30.8" r="4.98535" />
       </svg>
-      <span>불러오는 중</span>
+      <span class="boot-loading__label">불러오는 중</span>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
