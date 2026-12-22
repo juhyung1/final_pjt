@@ -122,6 +122,7 @@ export function useLivePostings() {
     const rest = current.filter((v) => v !== value)
     setQuery({ [key]: on ? [...rest, value] : rest })
   }
+  const clearRegions = () => setQuery({ region: [] })
   // 등록 공고의 "필터 초기화"처럼 키워드까지 모두 지운다.
   const toggleAlwaysOpen = (on: boolean) => setQuery({ always: on })
   const resetFilters = () => setQuery({ keyword: '', hire: [], region: [], always: false })
@@ -194,6 +195,7 @@ export function useLivePostings() {
     goToPage,
     clearKeyword,
     toggleFilter,
+    clearRegions,
     toggleAlwaysOpen,
     resetFilters,
     load,

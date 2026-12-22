@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
-import { filterLivePostings, liveFilterOptions } from '../src/features/posting/liveFilter.ts'
+import {
+  filterLivePostings,
+  liveFilterOptions,
+  sortRegionOptions,
+} from '../src/features/posting/liveFilter.ts'
 
 // 12/21 QA 10번: 실시간 공공기관 탭을 등록 공고 목록 보기와 같은 짜임(붙는 검색 줄 · 오른쪽 필터 카드 · 결과 머리)으로 바꾼다.
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -54,18 +58,30 @@ test('고용 형태·지역은 주소 쿼리(hire·region)에 두고, 바꾸지 
   const src = read('../src/features/posting/composables/useLivePostings.ts')
   assert.match(src, /const hireTypes = computed\(\(\) => many\(route\.query\.hire\)\)/)
   assert.match(src, /const regions = computed\(\(\) => many\(route\.query\.region\)\)/)
-  assert.match(src, /keyword: keyword\.value,\s*hire: hireTypes\.value,\s*region: regions\.value,\s*always: alwaysOpen\.value,\s*page: 0,\s*\.\.\.patch,/)
+  assert.match(
+    src,
+    /keyword: keyword\.value,\s*hire: hireTypes\.value,\s*region: regions\.value,\s*always: alwaysOpen\.value,\s*page: 0,\s*\.\.\.patch,/,
+  )
   // 쪽은 거른 목록으로 나눈다
   assert.match(src, /Math\.ceil\(filtered\.value\.length \/ LIVE_PAGE_SIZE\)/)
-  assert.match(src, /const resetFilters = \(\) => setQuery\(\{ keyword: '', hire: \[\], region: \[\], always: false \}\)/)
+  assert.match(
+    src,
+    /const resetFilters = \(\) => setQuery\(\{ keyword: '', hire: \[\], region: \[\], always: false \}\)/,
+  )
 })
 
 test('실시간 탭은 등록 공고처럼 검색 줄과 오른쪽 필터 카드(모바일은 접기)를 쓴다', () => {
   const panel = read('../src/components/posting/LivePostingPanel.vue')
   assert.match(panel, /<BaseSearchBar[\s\S]*?필터 \(\{\{ filterCount \}\}\)/)
-  assert.match(panel, /<BaseCollapse\s+id="live-filter"\s+:open="showFilters"\s+:class="cn\('shrink-0', !showFilters && 'max-lg:-mb-6'\)"/)
+  assert.match(
+    panel,
+    /<BaseCollapse\s+id="live-filter"\s+:open="showFilters"\s+:class="cn\('shrink-0', !showFilters && 'max-lg:-mb-6'\)"/,
+  )
   assert.match(panel, /<LiveFilterPanel/)
-  assert.equal(existsSync(new URL('../src/components/posting/LiveSearchPanel.vue', import.meta.url)), false)
+  assert.equal(
+    existsSync(new URL('../src/components/posting/LiveSearchPanel.vue', import.meta.url)),
+    false,
+  )
   const filter = read('../src/components/posting/LiveFilterPanel.vue')
   assert.match(filter, /class="w-full shrink-0 self-start"/)
   assert.match(filter, /v-for="word in LIVE_KEYWORDS"/)
@@ -92,4 +108,21 @@ test('상시채용은 주소 쿼리(always=true)에 두고 필터 수·초기화
   assert.match(src, /\(alwaysOpen\.value \? 1 : 0\)/)
   const filter = read('../src/components/posting/LiveFilterPanel.vue')
   assert.match(filter, /label="상시채용"/)
+})
+
+test('지역은 건수와 상관없이 늘 같은 순서로 놓고, 모르는 이름은 뒤에 둔다', () => {
+  const options = ['제주', '기타', '부산', '경기', '서울'].map((value, count) => ({ value, count }))
+  assert.deepEqual(
+    sortRegionOptions(options).map((option) => option.value),
+    ['서울', '경기', '부산', '제주', '기타'],
+  )
+})
+
+test('지역의 "전국"은 지역 조건만 푼다', () => {
+  const filter = read('../src/components/posting/LiveFilterPanel.vue')
+  assert.match(filter, /:aria-pressed="regions\.length === 0"/)
+  assert.match(
+    read('../src/features/posting/composables/useLivePostings.ts'),
+    /const clearRegions = \(\) => setQuery\(\{ region: \[\] \}\)/,
+  )
 })

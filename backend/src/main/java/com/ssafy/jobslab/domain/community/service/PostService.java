@@ -57,6 +57,9 @@ public class PostService {
 	public static final String SORT_VIEWS = "views";
 	public static final String SORT_LIKES = "likes";
 	private static final Set<String> SORTS = Set.of(SORT_LATEST, SORT_VIEWS, SORT_LIKES);
+	/** 검색 범위: 제목+본문(기본)·제목만. */
+	public static final String SEARCH_TITLE = "title";
+	public static final List<String> SEARCH_INS = List.of("title_body", SEARCH_TITLE);
 	/** 커뮤니티 사이드바 인기글 (12/21 QA): 최근 며칠 안에 쓴 글에서, 몇 개까지. */
 	public static final int POPULAR_DAYS = 7;
 	public static final int POPULAR_LIMIT = 3;
@@ -75,7 +78,7 @@ public class PostService {
 	}
 
 	@Transactional(readOnly = true)
-	public PageResponse<PostItem> list(Long viewerId, String boardType, Long jobRoleId, boolean noJobRole, String keyword, String sort, int page, int size) {
+	public PageResponse<PostItem> list(Long viewerId, String boardType, Long jobRoleId, boolean noJobRole, String keyword, String searchIn, String sort, int page, int size) {
 		checkPage(page, size);
 		if (boardType != null && !boardType.isEmpty()) {
 			checkBoardType(boardType);
@@ -87,17 +90,21 @@ public class PostService {
 			throw badRequest("INVALID_KEYWORD", "검색어는 " + MAX_KEYWORD + "자 이하로 주세요.");
 		}
 		String like = trimmed.isEmpty() ? null : escapeLike(trimmed);
+		if (searchIn != null && !searchIn.isEmpty() && !SEARCH_INS.contains(searchIn)) {
+			throw badRequest("INVALID_SEARCH_IN", "searchIn 은 title_body·title 중 하나로 주세요.");
+		}
+		boolean titleOnly = SEARCH_TITLE.equals(searchIn);
 		if (sort == null || sort.isEmpty()) {
 			sort = SORT_LATEST;
 		} else if (!SORTS.contains(sort)) {
 			throw badRequest("INVALID_SORT", "sort 는 latest·views·likes 중 하나로 주세요.");
 		}
-		var content = mapper.findPosts(boardType, jobRoleId, noJobRole, like, sort, page * size, size, viewerId).stream()
+		var content = mapper.findPosts(boardType, jobRoleId, noJobRole, like, titleOnly, sort, page * size, size, viewerId).stream()
 				.map(r -> new PostItem(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.title(), r.anonymous(),
 						author(r), r.commentCount(), r.createdAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(),
 						r.pinned()))
 				.toList();
-		return new PageResponse<>(content, page, size, mapper.countPosts(boardType, jobRoleId, noJobRole, like));
+		return new PageResponse<>(content, page, size, mapper.countPosts(boardType, jobRoleId, noJobRole, like, titleOnly));
 	}
 
 	/**
