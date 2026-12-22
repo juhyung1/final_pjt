@@ -14,12 +14,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -107,6 +109,52 @@ class ChallengeApiTest {
 		mockMvc.perform(get("/api/challenges/{id}", id)).andExpect(status().isNotFound());
 		mockMvc.perform(get("/api/challenges")).andExpect(jsonPath("$", hasSize(0)));
 		mockMvc.perform(delete("/api/challenges/{id}", id).with(this::realCsrf)).andExpect(status().isNotFound());
+	}
+
+	// --- 이미지 교체 (F1312). 커밋·되돌림에 따른 파일 정리는 ChallengeImageReplaceTest ---
+
+	@Test
+	void 회원은_이미지를_바꿀_수_없다() throws Exception {
+		long id = insertChallenge(TODAY, TODAY, 1);
+		replaceImage(id, new MockMultipartFile("image", "a.png", "image/png", PNG)).andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("FORBIDDEN"));
+	}
+
+	@Test
+	@WithMockUser(username = "admin", roles = "ADMIN")
+	void 이미지_교체도_CSRF_토큰이_없으면_403이다() throws Exception {
+		long id = insertChallenge(TODAY, TODAY, 1);
+		var request = multipart(HttpMethod.PUT, "/api/challenges/{id}/image", id)
+				.file(new MockMultipartFile("image", "a.png", "image/png", PNG));
+		mockMvc.perform(request).andExpect(status().isForbidden());
+	}
+
+	@Test
+	@WithMockUser(username = "admin", roles = "ADMIN")
+	void 없거나_지운_챌린지의_이미지는_바꿀_수_없다() throws Exception {
+		MockMultipartFile image = new MockMultipartFile("image", "a.png", "image/png", PNG);
+		replaceImage(9999, image).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("CHALLENGE_NOT_FOUND"));
+		long id = insertChallenge(TODAY, TODAY, 1);
+		jdbc.update("UPDATE challenge SET deleted = TRUE WHERE id = ?", id);
+		replaceImage(id, image).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("CHALLENGE_NOT_FOUND"));
+	}
+
+	@Test
+	@WithMockUser(username = "admin", roles = "ADMIN")
+	void 교체할_파일이_없거나_형식_크기가_틀리면_400이다() throws Exception {
+		long id = insertChallenge(TODAY, TODAY, 1);
+		replaceImage(id, null).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("IMAGE_REQUIRED"));
+		replaceImage(id, new MockMultipartFile("image", "a.png", "image/png", new byte[0]))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("IMAGE_REQUIRED"));
+		replaceImage(id, new MockMultipartFile("image", "a.png", "image/png", "not image".getBytes()))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE_TYPE"));
+		byte[] large = Arrays.copyOf(PNG, 5 * 1024 * 1024 + 1);
+		replaceImage(id, new MockMultipartFile("image", "a.png", "image/png", large))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("IMAGE_TOO_LARGE"));
+		mockMvc.perform(get("/api/challenges/{id}", id)).andExpect(jsonPath("$.imageUrl").isEmpty());
 	}
 
 	// --- 목록 ---
@@ -325,6 +373,14 @@ class ChallengeApiTest {
 	ResultActions create(MockMultipartFile image, String start, String end, String target) throws Exception {
 		var request = multipart("/api/challenges").param("title", "일주일 체크인").param("description", "매일 한 번")
 				.param("jobRoleId", "1").param("startDate", start).param("endDate", end).param("targetCount", target);
+		if (image != null) {
+			request.file(image);
+		}
+		return mockMvc.perform(request.with(this::realCsrf));
+	}
+
+	ResultActions replaceImage(long id, MockMultipartFile image) throws Exception {
+		var request = multipart(HttpMethod.PUT, "/api/challenges/{id}/image", id);
 		if (image != null) {
 			request.file(image);
 		}

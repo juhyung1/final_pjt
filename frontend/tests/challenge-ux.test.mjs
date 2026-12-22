@@ -7,6 +7,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 test('챌린지 목록: 빈 화면이 챌린지는 운영자가 연다는 이유를 말한다', () => {
   const src = read('src/views/challenge/ChallengeListView.vue')
   assert.match(src, /챌린지는 운영자가 열어요/)
+  assert.match(src, /:message="emptyMessageOf\(period\)"[\s\S]*selectPeriod\(''\)">전체 보기/)
 })
 
 test('인증하기 카드: 참여 전·잠긴 상태에는 토글과 후보 없이 안내만 보인다', () => {

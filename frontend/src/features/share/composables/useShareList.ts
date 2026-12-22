@@ -10,14 +10,17 @@ import {
   getShareUrl,
   hasMoreShares,
   listMyShares,
+  patchShareItem,
   renewShare,
   revokeShare,
   runLoad,
   runLoadMore,
+  runRefresh,
   shareErrorMessage,
 } from '@/api/shares'
 import { useToast } from '@/features/notification/composables/useToast'
 import { copyAfterFetch, copyText } from '@/utils/copyText'
+import { scrollBehaviorValue } from '@/utils/motion'
 import type { ShareItem, ShareLink } from '@/types/share'
 
 /**
@@ -28,7 +31,7 @@ import type { ShareItem, ShareLink } from '@/types/share'
  */
 export function useShareList() {
   const state = reactive(emptyListState())
-  const { loading, loadError, paging, moreLoading, moreError } = toRefs(state)
+  const { loading, loadError, paging, moreLoading, moreError, refreshError } = toRefs(state)
   const items = computed(() => paging.value.items)
   const hasMore = computed(() => hasMoreShares(paging.value, SHARE_PAGE_SIZE))
   // 열린 개수는 받은 항목을 세지 않고 서버가 주는 전체 기준 값을 쓴다(50건을 넘으면 열린 링크가 다음 쪽에 있을 수 있다).
@@ -46,9 +49,21 @@ export function useShareList() {
     return runLoad(state, fetchPage, toApiError)
   }
   const loadMore = () => runLoadMore(state, fetchPage, toApiError)
+  const { showToast } = useToast()
+  // 연장·회수 뒤에는 목록을 둔 채 새로 받는다(로딩 표시로 바꾸면 스크롤이 위로 튄다).
+  async function refresh() {
+    retryCopy.value = null
+    if (!(await runRefresh(state, fetchPage, toApiError))) return
+    showToast({
+      title: '목록을 새로 받지 못했어요',
+      description: '방금 바꾼 내용은 저장됐어요.',
+      icon: 'ai-fail',
+      placement: 'content',
+      action: { label: '다시 시도', onClick: () => void refresh() },
+    })
+  }
 
   // ---- 복사·연장 (토스트로 알린다) ----
-  const { showToast } = useToast()
   const busyId = ref<number | null>(null)
 
   async function onCopy(item: ShareItem) {
@@ -69,8 +84,13 @@ export function useShareList() {
       showCopyResult(copied)
     } catch (e) {
       const err = toApiError(e)
-      showToast({ title: '복사하지 못했어요', description: shareErrorMessage(err), icon: 'ai-fail', placement: 'content' })
-      if (err.code === 'SHARE_NOT_FOUND' || err.code === 'SHARE_NOT_OPEN') load()
+      showToast({
+        title: '복사하지 못했어요',
+        description: shareErrorMessage(err),
+        icon: 'ai-fail',
+        placement: 'content',
+      })
+      if (err.code === 'SHARE_NOT_FOUND' || err.code === 'SHARE_NOT_OPEN') refresh()
     } finally {
       busyId.value = null
     }
@@ -92,22 +112,31 @@ export function useShareList() {
   async function onExtend(item: ShareItem, days: number) {
     if (busyId.value !== null) return
     busyId.value = item.id
+    let result
     try {
-      const result = await extendShare(item.id, days)
-      showToast({
-        title: `${days}일 연장했어요`,
-        description: `${dateTimeText(result.expiresAt)}까지 열려 있어요.`,
-        icon: 'ai-success',
-        placement: 'content',
-      })
-      await load()
+      result = await extendShare(item.id, days)
     } catch (e) {
       const err = toApiError(e)
-      showToast({ title: '연장하지 못했어요', description: shareErrorMessage(err), icon: 'ai-fail', placement: 'content' })
-      if (err.code === 'SHARE_NOT_FOUND' || err.code === 'SHARE_REVOKED') load()
+      showToast({
+        title: '연장하지 못했어요',
+        description: shareErrorMessage(err),
+        icon: 'ai-fail',
+        placement: 'content',
+      })
+      if (err.code === 'SHARE_NOT_FOUND' || err.code === 'SHARE_REVOKED') refresh()
+      return
     } finally {
-      busyId.value = null
+      busyId.value = null // 새로고침을 기다리는 동안 다른 버튼이 잠기지 않게 먼저 푼다
     }
+    const openDelta = item.status === 'OPEN' ? 0 : 1
+    patchShareItem(state, item.id, { status: 'OPEN', expiresAt: result.expiresAt }, openDelta)
+    showToast({
+      title: `${days}일 연장했어요`,
+      description: `${dateTimeText(result.expiresAt)}까지 열려 있어요.`,
+      icon: 'ai-success',
+      placement: 'content',
+    })
+    await refresh()
   }
 
   // ---- 회수 ----
@@ -128,20 +157,23 @@ export function useShareList() {
 
   async function onRevoke() {
     if (revoking.value || !revokeTarget.value) return
+    const target = revokeTarget.value
     revoking.value = true
     revokeError.value = ''
     try {
-      await revokeShare(revokeTarget.value.id)
-      revokeTarget.value = null
-      await load()
+      await revokeShare(target.id)
     } catch (e) {
       const err = toApiError(e)
       revokeError.value = shareErrorMessage(err)
       // 이미 지워졌다면 목록이 낡은 것이다
-      if (err.code === 'SHARE_NOT_FOUND') load()
+      if (err.code === 'SHARE_NOT_FOUND') refresh()
+      return
     } finally {
       revoking.value = false
     }
+    revokeTarget.value = null
+    patchShareItem(state, target.id, { status: 'REVOKED' }, target.status === 'OPEN' ? -1 : 0)
+    await refresh()
   }
 
   // ---- 다시 만들기 ----
@@ -164,23 +196,39 @@ export function useShareList() {
 
   async function onRenew() {
     if (renewing.value || !renewTarget.value) return
+    const target = renewTarget.value
     renewing.value = true
     renewError.value = ''
+    let result
     try {
-      const result = await renewShare(renewTarget.value.id, renewDays.value)
-      revealed.value = {
-        url: buildShareUrl(result.sharePath, window.location.origin),
-        expiresAt: result.expiresAt,
-      }
-      renewTarget.value = null
-      await load()
+      result = await renewShare(target.id, renewDays.value)
     } catch (e) {
       const err = toApiError(e)
       renewError.value = shareErrorMessage(err)
-      if (err.code === 'SHARE_NOT_FOUND') load()
+      if (err.code === 'SHARE_NOT_FOUND') refresh()
+      return
     } finally {
       renewing.value = false
     }
+    revealed.value = {
+      url: buildShareUrl(result.sharePath, window.location.origin),
+      expiresAt: result.expiresAt,
+    }
+    renewTarget.value = null
+    // 옛 링크는 같은 순간에 닫히고 새 링크가 그 자리의 열린 개수를 잇는다.
+    patchShareItem(state, target.id, { status: 'REVOKED' }, target.status === 'OPEN' ? 0 : 1)
+    // 새 링크 칸은 화면 맨 위에 생긴다. 스크롤은 두고, 가서 볼 수 있게 알린다.
+    showToast({
+      title: '새 링크를 만들었어요',
+      description: '화면 맨 위에서 복사할 수 있어요.',
+      icon: 'ai-success',
+      placement: 'content',
+      action: {
+        label: '보러 가기',
+        onClick: () => window.scrollTo({ top: 0, behavior: scrollBehaviorValue() }),
+      },
+    })
+    await refresh()
   }
 
   onMounted(load)
@@ -193,6 +241,8 @@ export function useShareList() {
     moreError,
     hasMore,
     openCount,
+    refreshError,
+    refresh,
     revealed,
     busyId,
     retryCopyId,

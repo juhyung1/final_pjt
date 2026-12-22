@@ -5,6 +5,7 @@ import { formatShortRange } from '@/utils/shortDate'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import ChallengeImage from '@/components/challenge/ChallengeImage.vue'
+import { PERIOD_CHIPS } from '@/features/challenge/challengePeriod'
 import type { ChallengeAction, ChallengeDetail, Progress } from '@/types/challenge'
 
 // S-27 상세 위쪽: 이미지 칸(360×200) 옆에 "챌린지 · 직무" 줄, 제목, 설명, 기간·목표·참여 중 칩,
@@ -33,7 +34,10 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
     />
     <div class="flex min-w-0 flex-1 flex-col gap-2">
       <h1 class="font-heading text-display wrap-anywhere text-ink">{{ challenge.title }}</h1>
-      <p v-if="challenge.description" class="text-body-md text-prose whitespace-pre-line text-ink-soft">
+      <p
+        v-if="challenge.description"
+        class="text-body-md text-prose whitespace-pre-line text-ink-soft"
+      >
         {{ challenge.description }}
       </p>
       <div class="flex flex-wrap items-center gap-2">
@@ -42,12 +46,13 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
         </BaseChip>
         <BaseChip tone="neutral" shape="pill">목표 {{ challenge.targetCount }}회</BaseChip>
         <BaseChip v-if="isJoined" tone="success" shape="pill">참여 중</BaseChip>
-        <BaseChip v-if="challenge.period === 'UPCOMING'" tone="notice" shape="pill"
-          >시작 전</BaseChip
+        <BaseChip
+          v-if="PERIOD_CHIPS[challenge.period]"
+          :tone="PERIOD_CHIPS[challenge.period]?.tone"
+          shape="pill"
         >
-        <BaseChip v-else-if="challenge.period === 'ENDED'" tone="neutral" shape="pill"
-          >종료</BaseChip
-        >
+          {{ PERIOD_CHIPS[challenge.period]?.label }}
+        </BaseChip>
       </div>
 
       <div v-if="isJoined && progress" class="flex flex-col gap-1.5">
@@ -98,7 +103,7 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
             >취소해도 인증 기록은 남아 있다가 다시 참여하면 되살아나요.</template
           >
           <template v-else-if="challenge.period === 'ENDED'"
-            >끝난 챌린지에는 참여할 수 없어요.</template
+            >지난 챌린지에는 참여할 수 없어요.</template
           >
           <template v-else-if="challenge.period === 'UPCOMING'"
             >시작 전에도 미리 참여할 수 있어요.</template
