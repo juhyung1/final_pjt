@@ -75,7 +75,7 @@ class AssistantConditionsTest {
 	@ParameterizedTest
 	@ValueSource(strings = { "비밀번호는 어떻게 바꿔?", "그럼 챌린지는 어떻게 참여해?", "AI 한도는 얼마야?", "한도는?", "React 공고 몇 개야?", "토스 채용 공고 알려줘",
 			"백엔드 공고는 몇 개야?", "백엔드 개발자는 무슨 일을 해?", "프론트엔드가 하는 일은?", "React가 뭐야? 배우기 어려워?", "알림은 어디서 봐?", "로그 중에 오류는?",
-			"안녕", "내 점수는?", "개인 기록은?", "거기 내가 붙을 수 있을까?", "그 회사 합격할 수 있어?" })
+			"백엔드가 뭐야?", "React는 뭐야?", "카프카가 무엇인가요?", "그럼 신입이 뭐야?", "안녕", "내 점수는?", "개인 기록은?", "거기 내가 붙을 수 있을까?", "그 회사 합격할 수 있어?" })
 	void 새_질문에는_앞_조건을_붙이지_않는다(String question) {
 		AssistantConditions alone = AssistantConditions.resolve(List.of(), question, NAMES);
 		assertThat(AssistantConditions.resolve(List.of("신입 백엔드 Kafka 공고 몇 개야?"), question, NAMES)).isEqualTo(alone);
@@ -87,6 +87,12 @@ class AssistantConditionsTest {
 		assertThat(carried("필요한 역량은 뭐야?", "백엔드 개발자는 무슨 일을 해?")).isEqualTo("백엔드 직무");
 		assertThat(carried("하는 일은 뭐야?", "신입 백엔드 Kafka 공고 몇 개야?")).isEqualTo("백엔드 직무");
 		assertThat(carried("필요한 역량은 뭐야?", "Kafka 공고 몇 개야?")).isNull();
+	}
+
+	@Test
+	void 뜻을_물은_뒤에는_그_앞의_공고_조건을_잊는다() {
+		assertThat(carried("필요한 역량은 뭐야?", "Kafka 공고 몇 개야?", "백엔드가 뭐야?")).isEqualTo("백엔드 직무");
+		assertThat(carried("그중 백엔드는 뭐야?", "Kafka 공고 몇 개야?")).isEqualTo(OPEN + "백엔드 직무에서 요구 기술이 Kafka인 공고");
 	}
 
 	@Test

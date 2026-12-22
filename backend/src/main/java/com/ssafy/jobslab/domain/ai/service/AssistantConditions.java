@@ -37,6 +37,8 @@ record AssistantConditions(List<SkillHit> skills, String company, List<JobRoleRo
 	private static final List<String> CHANCE_WORDS = List.of("붙을", "합격", "뽑힐");
 	/** 이 말과 조건이 함께 있으면 그 질문만으로 뜻이 통하므로 앞 조건을 붙이지 않는다("React 공고 몇 개야?"). */
 	private static final List<String> COMPLETE_WORDS = List.of("공고", "채용", "회사", "기업");
+	/** 조건의 뜻을 묻는 말. 조건과 함께 있으면 공고가 아니라 설명을 묻는 것이라 앞 조건을 붙이지 않는다("백엔드가 뭐야?"). */
+	private static final List<String> MEANING_WORDS = List.of("뭐", "무엇");
 	private static final List<String> CAREER_WORDS = List.of("신입", "경력자", "경력직", "경력");
 	/** 직무 설명을 이어서 묻는 말. 조건 없이 이 말만 있으면 앞 질문의 직무만 이어받는다("필요한 역량은 뭐야?"). */
 	private static final List<String> ROLE_DETAIL_WORDS = List.of("역량", "기술", "능력", "하는일", "무슨일", "어떤일", "업무");
@@ -67,7 +69,8 @@ record AssistantConditions(List<SkillHit> skills, String company, List<JobRoleRo
 		if (own.isEmpty() && !points && !linked && coveredBy(rest, with(ROLE_DETAIL_WORDS, LINKING_WORDS))) {
 			return new AssistantConditions(List.of(), null, roles, null, false, !roles.isEmpty());
 		}
-		boolean complete = own.hasSubject() && COMPLETE_WORDS.stream().anyMatch(flat.text::contains);
+		boolean complete = own.hasSubject() && COMPLETE_WORDS.stream().anyMatch(flat.text::contains)
+				|| !own.isEmpty() && MEANING_WORDS.stream().anyMatch(flat.text::contains);
 		return points || linked && !complete ? own.over(this, mentionsCareer(flat.text)) : own;
 	}
 
