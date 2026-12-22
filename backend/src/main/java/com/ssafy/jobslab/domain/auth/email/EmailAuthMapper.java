@@ -71,10 +71,6 @@ public interface EmailAuthMapper {
 	void deleteTokensBefore(LocalDateTime before);
 
 	// ── 회원 ──
-	/** 구글로 가입한 회원의 주소는 login_id 가 아니라 연결 행에 있다. 탈퇴하면 연결 행이 지워져 남지 않는다. */
-	@Select("SELECT COUNT(*) FROM oauth_account WHERE provider = 'GOOGLE' AND LOWER(provider_login) = #{email}")
-	int countGoogleEmail(String email);
-
 	@Select("SELECT id, (status = 'ACTIVE') AS active, password_hash, (email_verified_at IS NOT NULL) AS verified "
 			+ "FROM users WHERE LOWER(login_id) = #{email} ORDER BY id LIMIT 1")
 	Owner findByEmail(String email);

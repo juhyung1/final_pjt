@@ -13,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.ssafy.jobslab.domain.auth.EmailRule;
+import com.ssafy.jobslab.domain.auth.google.GoogleAccountMapper;
 import com.ssafy.jobslab.global.client.mail.AccountMailer;
 import com.ssafy.jobslab.global.client.mail.MailDeliveryException;
 import com.ssafy.jobslab.global.error.ApiException;
@@ -33,13 +34,15 @@ public class SignupVerificationService {
 	static final String SESSION_KEY = "signup.verifiedEmail";
 
 	private final EmailAuthMapper mapper;
+	private final GoogleAccountMapper googleAccounts;
 	private final MailRequestLimiter limiter;
 	private final AccountMailer mailer;
 	private final PasswordEncoder encoder;
 
-	public SignupVerificationService(EmailAuthMapper mapper, MailRequestLimiter limiter, AccountMailer mailer,
-			PasswordEncoder encoder) {
+	public SignupVerificationService(EmailAuthMapper mapper, GoogleAccountMapper googleAccounts,
+			MailRequestLimiter limiter, AccountMailer mailer, PasswordEncoder encoder) {
 		this.mapper = mapper;
+		this.googleAccounts = googleAccounts;
 		this.limiter = limiter;
 		this.mailer = mailer;
 		this.encoder = encoder;
@@ -54,7 +57,7 @@ public class SignupVerificationService {
 			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "MAIL_NOT_CONFIGURED",
 					"이메일 인증은 아직 준비 중이에요. Google 계정으로 가입해 주세요.");
 		String email = EmailRule.require(rawEmail, "email");
-		if (mapper.findByEmail(email) != null || mapper.countGoogleEmail(email) > 0) {
+		if (mapper.findByEmail(email) != null || googleAccounts.countGoogleEmail(email) > 0) {
 			limiter.acquireClient(MailRequestLimiter.Purpose.SIGNUP, email, clientAddress);
 			throw emailUsed();
 		}
