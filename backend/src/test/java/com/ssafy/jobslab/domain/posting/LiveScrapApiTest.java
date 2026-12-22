@@ -292,6 +292,22 @@ class LiveScrapApiTest {
 		assertThat(liveSchedules(tester, ID)).isEqualTo(1);
 	}
 
+	@Test void 일정을_등록_공고에_다시_연결하면_실시간_공고와의_연결은_풀린다() throws Exception {
+		db.update("INSERT INTO job_posting (provider,title,company,job_role_id,career_condition,body,source_url) VALUES ('TEST','ls-등록 공고','회사',1,'ANY','본문','https://example.com/ls')");
+		long registered = db.queryForObject("SELECT id FROM job_posting WHERE title='ls-등록 공고'", Long.class);
+		mvc.perform(save(ID)).andExpect(status().isCreated());
+		long scheduleId = db.queryForObject("SELECT id FROM user_schedule WHERE user_id=? AND live_posting_id=?", Long.class, tester, ID);
+		mvc.perform(json(patch("/api/schedules/{id}", scheduleId),
+				"{\"type\":\"DEADLINE\",\"title\":\"등록 공고 마감\",\"scheduleDate\":\"2099-12-14\",\"postingId\":" + registered + "}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.postingId").value((int) registered))
+				.andExpect(jsonPath("$.livePostingId").doesNotExist());
+		// 다른 공고의 일정이 됐으므로, 실시간 공고를 다시 저장하면 그 마감 일정을 새로 만든다
+		mvc.perform(delete("/api/live-scraps/{id}", liveScrapId(tester)).with(this::csrf)).andExpect(status().isNoContent());
+		mvc.perform(save(ID)).andExpect(status().isCreated()).andExpect(jsonPath("$.scheduleAdded").value(true));
+		assertThat(liveSchedules(tester, ID)).isEqualTo(1);
+		assertThat(db.queryForObject("SELECT COUNT(*) FROM user_schedule WHERE user_id=?", Long.class, tester)).isEqualTo(2);
+	}
+
 	@Test void 로그인하지_않으면_저장과_관심_목록은_401() throws Exception {
 		mvc.perform(save(ID).with(anonymous())).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/saved-postings").with(anonymous())).andExpect(status().isUnauthorized());

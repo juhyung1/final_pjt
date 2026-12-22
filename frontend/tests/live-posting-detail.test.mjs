@@ -223,3 +223,24 @@ test('mock 일정: 실시간 공고 저장은 마감 일정을 만들고, 직접
   assert.equal(month()[0].livePostingId, 900001)
   assert.equal(add('2026-12-25'), false)
 })
+
+test('mock 일정: 등록 공고에 다시 연결하면 실시간 공고와의 연결은 풀린다', () => {
+  const store = createScheduleStore({ findPosting: (id) => ({ id, title: '등록 공고' }) })
+  const live = {
+    livePostingId: 900001,
+    title: '기관 공고 마감',
+    date: '2026-12-25',
+    today: '2026-12-22',
+  }
+  store.addLiveDeadline(1, live)
+  const { data } = store.handle({
+    method: 'patch',
+    url: '/schedules/1',
+    userId: 1,
+    body: { type: 'DEADLINE', title: '등록 공고 마감', scheduleDate: '2026-12-24', postingId: 7 },
+  })
+  assert.equal(data.postingId, 7)
+  assert.equal('livePostingId' in data, false)
+  // 다른 공고의 일정이 됐으므로 실시간 공고의 마감 일정은 새로 만들 수 있다
+  assert.equal(store.addLiveDeadline(1, live), true)
+})

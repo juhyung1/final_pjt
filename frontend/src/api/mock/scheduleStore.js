@@ -174,6 +174,8 @@ export function createScheduleStore({ findPosting }) {
     if (parsed.value.postingId !== null && !findPosting(parsed.value.postingId))
       return postingNotFound()
     Object.assign(row, parsed.value, { source: null })
+    // 등록 공고에 다시 연결하면 실시간 공공기관 공고와의 연결은 푼다(서버와 같다).
+    if (parsed.value.postingId !== null) row.livePostingId = undefined
     return reply(200, view(row))
   }
 

@@ -42,9 +42,10 @@
     VALUES (#{userId}, #{postingId}, #{type}, #{title}, #{scheduleDate}, #{scheduleTime}, #{memo}, #{now}, #{now})
   </insert>
 
+  <!-- 등록 공고에 다시 연결하면 실시간 공공기관 공고와의 연결은 푼다(한 일정이 두 공고를 가리키지 않게). 제목·날짜만 고칠 때는 그대로 둔다. -->
   <update id="updateSchedule">
     UPDATE user_schedule
-    SET posting_id = #{postingId}, type = #{type}, title = #{title}, schedule_date = #{scheduleDate},
+    SET posting_id = #{postingId}, <if test="postingId != null">live_posting_id = NULL,</if> type = #{type}, title = #{title}, schedule_date = #{scheduleDate},
         schedule_time = #{scheduleTime}, memo = #{memo}, source = NULL, updated_at = #{now}
     WHERE id = #{id} AND user_id = #{userId}
   </update>
