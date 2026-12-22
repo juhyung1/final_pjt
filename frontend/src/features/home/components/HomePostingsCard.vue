@@ -21,7 +21,7 @@ defineProps<Props>()
 </script>
 
 <template>
-  <BaseCard radius="lg" class="min-w-0 flex-1 self-stretch" data-tour="home-postings">
+  <BaseCard radius="lg" class="min-w-0 flex-1 self-stretch">
     <HomeCardHeader
       title="관심 공고"
       :link-label="total ? `전체 ${total}개 →` : '전체 보기 →'"

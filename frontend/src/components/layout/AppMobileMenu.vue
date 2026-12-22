@@ -51,6 +51,7 @@ async function onLogout() {
           <template v-if="menu.children">
             <p
               :id="`gnb-menu-${i}`"
+              :data-tour="`menu-${menu.to.slice(1)}`"
               :class="
                 cn(
                   'flex min-h-11 items-center px-4 pt-2 font-component text-md font-semibold',
@@ -80,6 +81,7 @@ async function onLogout() {
             :to="menu.to"
             :class="itemClass(isMenuActive(menu, route.path))"
             :aria-current="isMenuActive(menu, route.path) ? 'page' : undefined"
+            :data-tour="`menu-${menu.to.slice(1)}`"
             @click="$emit('close')"
           >
             {{ menu.label }}

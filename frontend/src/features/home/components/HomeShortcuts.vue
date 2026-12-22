@@ -14,7 +14,7 @@ const shortcuts = computed(() => buildShortcuts(matchedCount))
 </script>
 
 <template>
-  <section class="flex flex-col gap-4.5" aria-labelledby="home-shortcuts" data-tour="home-shortcuts">
+  <section class="flex flex-col gap-4.5" aria-labelledby="home-shortcuts">
     <h2 id="home-shortcuts" class="font-heading text-title-card text-ink">바로가기</h2>
     <ul class="grid grid-cols-2 gap-4 md:grid-cols-4">
       <li v-for="item in shortcuts" :key="item.title">
