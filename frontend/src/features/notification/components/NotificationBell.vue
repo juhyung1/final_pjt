@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { cn } from '@/utils/cn'
 import { useAuthStore } from '@/stores/auth'
-import BaseIcon from '@/components/common/BaseIcon.vue'
-import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
 import BaseTooltip from '@/components/common/BaseTooltip.vue'
 import { useDismissible } from '@/composables/useDismissible'
 import { notificationTarget, unreadBadgeText } from '../notificationView'
 import { useNotifications } from '../composables/useNotifications'
 import type { NotificationItem } from '../types/notification'
+import NotificationBellFace from './NotificationBellFace.vue'
 import NotificationPanel from './NotificationPanel.vue'
 
 // 상단바 알림 벨(Figma "상단바 / 알림 벨" 44×44 + 배지). 누르면 알림 패널이 열린다. 로그인한 동안 60초마다 안 읽은 수를 다시 읽는다.
@@ -21,6 +21,9 @@ const {
   hasError,
   isMarkingAll,
   arrivalSeq,
+  attention,
+  acknowledgeArrivals,
+  noteArrivalSeen,
   refresh,
   markRead,
   markAllRead,
@@ -67,15 +70,31 @@ function viewAll() {
 
 async function toggle() {
   open.value = !open.value
-  if (open.value) await refresh()
+  if (!open.value) return
+  acknowledgeArrivals()
+  await refresh()
 }
 
 const badge = computed(() => unreadBadgeText(unreadCount.value))
 
-// 새 알림이 도착할 때마다(arrivalSeq) 종이 흔들리고 배지에 파문이 한 번 퍼진다(key 를 바꿔 요소를 새로 그림).
-// 알림을 읽어 수가 줄거나 처음 읽어 올 때는 움직이지 않는다. 움직임 줄이기를 켠 사람에게는 둘 다 보이지 않는다(CSS motion-reduce).
-const popKey = ref(0)
-watch(arrivalSeq, () => (popKey.value += 1))
+// 새 알림이 도착하면 종이 크게 흔들리고 원이 퍼지며, 확인할 때까지 몇 초마다 되풀이한다(규칙은 arrivalAttention.ts).
+// 알림을 읽어 수가 줄거나 처음 읽어 올 때는 움직이지 않는다. 움직임 줄이기를 켠 사람에게는 색·테두리 표시만 보인다(CSS motion-reduce).
+const mountedPulse = attention.value.pulse // 벨이 다시 그려질 때 지난 움직임을 되풀이하지 않는다
+const popKey = computed(() => attention.value.pulse)
+const isRinging = computed(() => popKey.value > Math.max(mountedPulse, attention.value.quietPulse))
+const hasUnseen = computed(() => attention.value.hasUnseen)
+
+// 알림 창을 열어 뒀거나 알림 목록 화면에 있으면 도착한 알림을 이미 보고 있는 것이다.
+watch(arrivalSeq, () => {
+  if (open.value || route.path === '/notifications') noteArrivalSeen()
+})
+watch(
+  () => route.path,
+  (path) => {
+    if (path === '/notifications') acknowledgeArrivals()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -84,33 +103,20 @@ watch(arrivalSeq, () => (popKey.value += 1))
       <button
         ref="button"
         type="button"
-        class="relative flex size-11 items-center justify-center rounded-full text-text transition-colors duration-fast ease-out-soft hover:bg-neutral-100"
+        :class="
+          cn(
+            'relative flex size-11 items-center justify-center rounded-full transition-colors duration-fast ease-out-soft',
+            hasUnseen
+              ? 'bg-danger-50 text-danger-600 ring-2 ring-danger-600 ring-inset'
+              : 'text-text hover:bg-neutral-100',
+          )
+        "
         :aria-label="unreadCount > 0 ? `알림, 안 읽은 알림 ${unreadCount}개` : '알림'"
         :aria-describedby="describedby"
         :aria-expanded="open"
         @click="toggle"
       >
-        <BaseIcon
-          :key="`bell-${popKey}`"
-          name="bell"
-          :class="popKey > 0 && 'animate-bell-shake motion-reduce:animate-none'"
-        />
-        <!-- 배지는 처음 나타날 때만 살짝 커지고, 숫자가 바뀔 때는 숫자만 위로 굴러 바뀐다(BaseNumberRoll) -->
-        <Transition enter-active-class="animate-pop">
-          <span
-            v-if="badge"
-            class="absolute isolate top-0.5 left-5.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full border-2 border-white bg-danger-600 px-1.25 font-component text-micro leading-none font-semibold text-white"
-            aria-hidden="true"
-          >
-            <BaseNumberRoll :value="badge" />
-            <span
-              v-if="popKey > 0"
-              :key="`pulse-${popKey}`"
-              class="pointer-events-none absolute inset-0 -z-10 animate-badge-pulse rounded-full bg-danger-600 motion-reduce:hidden"
-              aria-hidden="true"
-            />
-          </span>
-        </Transition>
+        <NotificationBellFace :badge="badge" :pop-key="popKey" :is-ringing="isRinging" />
       </button>
     </BaseTooltip>
     <Transition name="drop">

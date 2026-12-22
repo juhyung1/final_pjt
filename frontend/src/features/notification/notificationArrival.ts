@@ -1,5 +1,5 @@
 // 새 알림이 도착했을 때(실시간 SSE 또는 60초 다시 읽기) 무엇을 새 알림으로 볼지, 토스트를 어떻게 만들지 정한다(순수 함수).
-// 벨이 흔들리고 배지가 커졌다 돌아오고 토스트가 오른쪽 위에서 들어오는 움직임은 이 결과를 받은 화면이 맡는다.
+// 벨이 흔들리고 배지가 커졌다 돌아오고 토스트가 오른쪽 위에서 들어오는 움직임(되풀이 규칙은 arrivalAttention.ts)은 이 결과를 받은 화면이 맡는다.
 import type { ToastMessage } from './composables/useToast'
 import { notificationKind, notificationTarget } from './notificationView.ts'
 import type { NotificationItem } from './types/notification'
@@ -37,13 +37,22 @@ export function findFreshArrival(
   )
 }
 
-/** 새 알림 토스트. 오른쪽 위에 뜨고, 누르면(보기 버튼·본문) 알림이 가리키는 곳으로 간다. */
-export function arrivalToast(item: NotificationItem, onOpen?: () => void): ToastMessage {
+/**
+ * 새 알림 토스트. 오른쪽 위에 뜨고, 카드 어디를 누르든 알림이 가리키는 곳으로 간다.
+ * 갈 곳이 없는 알림은 알림 목록으로 보내 눌러서 확인할 수 있게 한다.
+ */
+export function arrivalToast(
+  item: NotificationItem,
+  onOpen?: () => void,
+  onDismiss?: () => void,
+): ToastMessage {
   return {
     title: item.message,
-    to: notificationTarget(item) ?? undefined,
-    icon: notificationKind(item.type).icon,
+    to: notificationTarget(item) ?? '/notifications',
+    icon: 'bell',
+    label: `새 알림 · ${notificationKind(item.type).label}`,
     placement: 'top-right',
     onOpen,
+    onDismiss,
   }
 }
