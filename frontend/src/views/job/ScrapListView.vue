@@ -10,6 +10,7 @@ import ApplicationListTab from '@/components/posting/ApplicationListTab.vue'
 import ScrapEditModal from '@/components/posting/ScrapEditModal.vue'
 import ScrapItem from '@/components/posting/ScrapItem.vue'
 import { SCRAP_PAGE_SIZE, useScrapList } from '@/features/posting/composables/useScrapList'
+import { savedPostingKey } from '@/features/posting/savedPosting'
 
 // S-21 관심 공고 · 지원 현황. 탭·목록·수정·삭제는 useScrapList 가 맡고 이 파일은 화면을 조립한다.
 const scraps = useScrapList()
@@ -62,7 +63,7 @@ const { error, loadError } = scraps
       </BaseEmpty>
       <template v-else>
         <ul class="flex flex-col gap-3.5">
-          <li v-for="item in items" :key="item.id">
+          <li v-for="item in items" :key="savedPostingKey(item)">
             <ScrapItem
               :item="item"
               @edit="scraps.openEdit(item)"

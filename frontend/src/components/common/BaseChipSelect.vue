@@ -15,7 +15,7 @@ const model = defineModel<T[]>({ required: true })
 
 <template>
   <div class="flex flex-wrap gap-2" role="group" :aria-label="label">
-    <label v-for="option in options" :key="option.value" class="cursor-pointer">
+    <label v-for="option in options" :key="option.value" class="max-w-full cursor-pointer wrap-anywhere">
       <input v-model="model" class="peer sr-only" type="checkbox" :value="option.value" />
       <span
         class="flex items-center rounded-md border border-line bg-surface px-3.5 py-2 max-md:min-h-11 text-label leading-normal font-semibold text-ink-soft transition-colors duration-fast ease-out-soft peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-800 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600"

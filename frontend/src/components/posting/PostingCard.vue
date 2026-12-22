@@ -55,11 +55,11 @@ const LABEL_TONES = {
     @mouseenter="prefetch(detailTo)"
     @focusin="prefetch(detailTo)"
   >
-    <div class="flex items-center gap-2">
-      <span class="text-label font-semibold text-ink-soft">{{ posting.company }}</span>
-      <BaseChip v-if="posting.jobRoleName">{{ posting.jobRoleName }}</BaseChip>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="min-w-0 text-label font-semibold wrap-anywhere text-ink-soft">{{ posting.company }}</span>
+      <BaseChip v-if="posting.jobRoleName" class="min-w-0">{{ posting.jobRoleName }}</BaseChip>
       <BaseChip v-if="matchText" tone="strong">{{ matchText }}</BaseChip>
-      <BaseChip v-if="posting.scrapped" tone="success" shape="pill">관심 공고 ✓</BaseChip>
+      <BaseChip v-if="posting.scrapped" tone="success" shape="pill">관심 공고 저장됨</BaseChip>
       <DeadlineBadge class="ml-auto" :end-date="posting.expiresAt" :expired="posting.expired" />
     </div>
     <h2 class="font-heading text-lg break-words text-ink">

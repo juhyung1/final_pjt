@@ -5,7 +5,7 @@ import { login, openScreen } from './helpers'
 // mock 은 브라우저 안에서 도는 어댑터라, 느린 응답·실패는 axios 어댑터를 감싸서 만든다.
 
 interface Injected {
-  /** 요청("get /scraps")에 거는 지연(ms)과 실패. match 는 정규식 문자열이다. */
+  /** 요청("get /saved-postings")에 거는 지연(ms)과 실패. match 는 정규식 문자열이다. */
   slow: { match: string; ms: number; once?: boolean }[]
   fail: { match: string; status: number; code: string; message: string }[]
 }
@@ -101,7 +101,7 @@ async function openScraps(page: Page, count: number) {
 test('관심 공고를 고치고 지운 뒤 느리게 다시 읽어도 화면이 위로 튀지 않는다', async ({ page }) => {
   await openScraps(page, 6)
   const rows = page.locator('main li')
-  await setRules(page, { slow: [{ match: '^get /scraps', ms: 1500 }] })
+  await setRules(page, { slow: [{ match: '^get /saved-postings', ms: 1500 }] })
 
   const before = await scrollY(page)
   expect(before).toBeGreaterThan(200)
@@ -137,7 +137,7 @@ test('다시 읽기가 실패하면 목록을 두고 알리며, 늦게 온 옛 �
   }
 
   // 첫 새로고침만 느리게: 그 사이에 하나를 더 지운다
-  await setRules(page, { slow: [{ match: '^get /scraps', ms: 2500, once: true }] })
+  await setRules(page, { slow: [{ match: '^get /saved-postings', ms: 2500, once: true }] })
   await removeLast()
   await expect(rows).toHaveCount(3)
   await removeLast()
@@ -146,7 +146,7 @@ test('다시 읽기가 실패하면 목록을 두고 알리며, 늦게 온 옛 �
   await expect(rows).toHaveCount(2)
 
   await setRules(page, {
-    fail: [{ match: '^get /scraps', status: 500, code: 'INTERNAL', message: '서버 오류' }],
+    fail: [{ match: '^get /saved-postings', status: 500, code: 'INTERNAL', message: '서버 오류' }],
   })
   await removeLast()
   await expect(rows).toHaveCount(1)
@@ -158,6 +158,47 @@ test('다시 읽기가 실패하면 목록을 두고 알리며, 늦게 온 옛 �
   await page.getByRole('alert').getByRole('button', { name: '다시 시도' }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(rows).toHaveCount(1)
+})
+
+test('저장 번호가 같은 등록 공고와 실시간 공고를 섞지 않고 누른 줄만 고치고 지운다', async ({
+  page,
+}) => {
+  await login(page)
+  await openScreen(page, '/postings')
+  await controlApi(page)
+  const live = await page.evaluate(async () => {
+    const path = '/src/api/http.ts'
+    const http = (await import(path)).default
+    return (await http.get('/postings/live')).data.content[0].id as number
+  })
+  const saved = await apiPost(page, '/live-scraps', {
+    livePostingId: live,
+    reason: '먼저 저장함',
+    note: null,
+  })
+  const registered = await apiPost(page, '/scraps', {
+    postingId: 1,
+    reason: '나중 저장함',
+    note: null,
+  })
+  expect(registered.id).toBe(saved.id)
+  await push(page, '/scraps')
+  const rows = page.locator('main li')
+  await expect(rows).toHaveCount(2)
+  const row = (reason: string) => rows.filter({ hasText: reason })
+  await setRules(page, { slow: [{ match: '^get /saved-postings', ms: 2000 }] })
+
+  // 다시 읽기 전에 먼저 반영하는 값이 다른 종류의 줄에 들어가지 않는다
+  await press(page, row('먼저 저장함').getByRole('button', { name: '수정' }))
+  await dialog(page).getByRole('textbox').first().fill('고친 이유')
+  await dialog(page).getByRole('button', { name: '저장', exact: true }).click()
+  await expect(row('고친 이유')).toHaveCount(1, { timeout: 1200 })
+  await expect(row('나중 저장함')).toHaveCount(1)
+
+  await press(page, row('고친 이유').getByRole('button', { name: '삭제' }))
+  await dialog(page).getByRole('button', { name: '삭제', exact: true }).click()
+  await expect(rows).toHaveCount(1, { timeout: 1200 })
+  await expect(row('나중 저장함')).toHaveCount(1)
 })
 
 test('공유 링크를 연장·회수한 뒤 느리게 다시 읽어도 화면이 위로 튀지 않는다', async ({ page }) => {

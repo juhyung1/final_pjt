@@ -37,7 +37,9 @@ export interface RawHomeExperiment {
 
 /** 서버 HomeDtos.SavedPosting. 스크랩 모양(id 가 스크랩 id)으로 오면 postingId 가 공고 id 다. */
 export interface RawHomePosting {
-  postingId?: number
+  postingId?: number | null
+  /** 실시간 공공기관 공고일 때만 값이 있다(그때 postingId 는 null). */
+  livePostingId?: number | null
   id?: number
   title?: string | null
   company?: string | null
@@ -109,8 +111,10 @@ export interface HomeExperiment {
 }
 
 export interface HomePosting {
-  /** 공고 id (스크랩 id 가 아니다). */
+  /** 공고 id (스크랩 id 가 아니다). 실시간 공공기관 공고면 그 일련번호다. */
   id: number
+  /** 실시간 공공기관 공고일 때만 있다. */
+  livePostingId?: number
   title: string
   company: string
   expiresAt: string | null

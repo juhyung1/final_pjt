@@ -98,7 +98,7 @@
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
 
-- 구글 로그인(12/21): 흐름·실패·결정 근거는 [구글 로그인 기록](미지정/changes/2026-12-21-구글-로그인.md).
+- 구글 로그인(12/21): 흐름·실패·결정 근거는 [구글 로그인 기록](ares-0410/changes/2026-12-21-WT-07-구글-로그인.md).
 
 회원 API 규칙과 오류 (12/03 W0-08b 대조, `AuthController`·`AccountService`·`UserController`·`WithdrawalService` 기준):
 
@@ -331,7 +331,11 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 담당 |
 |---|---|---|---|---|---|
 | JL03 | GET | `/api/postings?jobRoleId=&keyword=&skillId=&competencyId=&requirementType=&career=&gapOnly=&includeExpired=&alwaysOpen=&sort=&page=&size=` | - | 200 페이지 | 임주형 |
-| JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시). 성공한 적이 한 번도 없는데 호출이 실패하면 503 `LIVE_POSTINGS_UNAVAILABLE` | 임주형 |
+| JL03 | GET | `/api/postings/live?keyword=` | - | 200 공공기관 채용정보 실시간 목록 (NCS `R600020`, 10분 캐시). 항목에 `scrapped`(로그인한 회원이 저장했으면 `true`, 12/22)가 있고 긴 본문은 없다. 성공한 적이 한 번도 없는데 호출이 실패하면 503 `LIVE_POSTINGS_UNAVAILABLE` | 임주형 |
+| JL03 | GET | `/api/postings/live/{id}` | - | 200 실시간 공고 상세(공개, 아래 설명) / 404 `LIVE_POSTING_NOT_FOUND` / 503 `LIVE_POSTINGS_UNAVAILABLE` (12/22 WT-07) | 임주형 |
+| JL04 | GET | `/api/saved-postings?page=&size=` | - | 200 페이지. 등록 공고와 실시간 공고를 합친 관심 목록. 항목: `/api/scraps` 항목 + `livePostingId`(등록 공고면 null, 실시간 공고면 `postingId`가 null). 저장한 때 최신순, `page`·`size` 규칙은 `/api/scraps`와 같다. 회원 전용 (12/22 WT-07) | 임주형 |
+| JL04 | POST | `/api/live-scraps` | livePostingId, reason, note? | 201 (항목 + `scheduleAdded`) / 400 `VALIDATION_FAILED` / 404 `LIVE_POSTING_NOT_FOUND`(지금 목록에 없음) / 409 `SCRAP_ALREADY_EXISTS` / 503. 저장할 내용은 서버가 받아 둔 목록에서 복사한다 (12/22 WT-07) | 임주형 |
+| JL04 | PATCH·DELETE | `/api/live-scraps/{id}` | reason, note? | 200 / 204. DELETE 는 저장할 때 자동으로 넣은 마감 일정만 같이 지운다. 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 것) (12/22 WT-07) | 임주형 |
 | JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 / 404 `POSTING_NOT_FOUND` | 임주형 |
 | JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율. 회원 전용(비회원 401 `UNAUTHORIZED`, `SecurityConfig`가 `authenticated`로 막는다), 없는 직무 404 `JOB_ROLE_NOT_FOUND` | 임주형 |
 | JL04 | GET | `/api/scraps?page=&size=` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사·마감일은 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양. `page` 기본 0, `size` 기본 20(1~50), 범위 밖 400 `INVALID_PAGE`. 저장한 순서 최신순(`savedAt` 내림차순, 같으면 id 내림차순) | 이인지 |
@@ -358,6 +362,8 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - `includeExpired`: 기본 `false`(마감 공고 숨김). `true`면 마감 공고도 보인다. 통계(JL06·공고 비교)에는 마감 공고도 포함한다.
 - `alwaysOpen`: 기본 `false`(거르지 않음). `true`면 마감일이 없는(`expires_at` NULL, 응답 `expiresAt: null`) 상시 채용 공고만 나온다. 다른 조건과 함께 AND이고, `includeExpired`와 같이 보내도 마감일이 있는 공고는 나오지 않는다. `includeExpired`·`gapOnly`처럼 불리언으로 받는다 (12/21).
 - 실시간 탭(`/api/postings/live`)은 NCS `R600020` 고정 + `keyword`만 받는다. 추천순은 적용하지 않는다.
+- 실시간 공고 상세(12/22 WT-07): 목록 항목의 값에 `qualification`·`preference`·`preferenceCondition`·`process`·`disqualification`·`education`(글, 없으면 빈 값), `headcount`(없으면 null), `fields`(배열), `substitute`, `scrapId`(내 관심 공고 번호, 없으면 null), `fromSavedCopy`, `fetchedAt`, `stale`을 더한다. 긴 글은 칸마다 4,000자에서 자른다. 목록에서 빠졌거나 외부에서 받은 적이 없으면, 저장한 회원에게만 저장할 때의 복사본을 `fromSavedCopy: true`로 준다.
+- `/api/scraps`는 등록 공고만 돌려주는 그대로다(12/22). `postingId`를 `job_posting` 번호로 쓰는 곳(내 일정의 공고 선택지 등)이 있어, 합친 목록은 `/api/saved-postings`로 따로 둔다.
 - 공고 목록(JL03) 페이지: `page` 기본 0, `size` 기본 20(1~50). 로그인이 필요한 조건(`recommended`·`gapOnly`)을 비회원이 보내면 401 `UNAUTHORIZED`. 값 형식 검사가 로그인 확인보다 먼저다.
 - `scrapped`(12/21): 공고 목록 항목과 상세(`GET /api/postings/{id}`)에 있다. 로그인한 회원이 관심 공고(`POST /api/scraps`)로 저장한 공고면 `true`, 아니면 `false`. 비회원·세션 무효면 늘 `false`이고 401을 내지 않는다.
 - `aiSummary`(12/21 WT-07): 상세(`GET /api/postings/{id}`)에만 있다. 운영자가 일괄 생성한 AI 3줄 요약(줄바꿈 `\n` 으로 이은 글)이고 없으면 `null`. 운영자가 본문을 고치면 낡은 요약은 지워진다.
@@ -423,7 +429,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 - 탈퇴한 회원의 글·댓글은 남긴다. 작성자는 `"탈퇴한 사용자"`로 보내고 프로필 링크는 뺀다.
 - 답글(12/21): 1단계다. `parentId` 에 답글을 주면 서버가 그 원댓글로 바꿔 저장한다. 다른 글의 댓글·없는 댓글 404 `COMMENT_NOT_FOUND`, 삭제된 원댓글 409 `COMMENT_DELETED`. 목록은 원댓글 오래된 순이고 각 원댓글 바로 뒤에 답글이 온다. 응답에 `parentId`(원댓글이면 null)·`deleted` 가 있다.
 - 댓글 삭제(12/21): 답글이 달린 원댓글은 `deleted: true`(본문 `""`, `author` null)로 자리만 남고, 마지막 답글이 지워지면 그 자리도 지운다. 글의 `commentCount` 는 삭제된 자리를 세지 않는다. 댓글 목록의 `totalElements` 는 자리까지 센 행 수다.
-- 댓글 신고(12/21): 글 신고와 같은 사유(SPAM·ABUSE·SEXUAL·PRIVACY·OTHER)·메모 500자. 1인 1회 409 `ALREADY_REPORTED`, 내 댓글 403 `CANNOT_REPORT_OWN_COMMENT`, 삭제된 자리 404. 기록만 하고 숨기지 않는다. 근거: [댓글 답글·신고 기록](미지정/changes/2026-12-21-댓글-답글-신고.md).
+- 댓글 신고(12/21): 글 신고와 같은 사유(SPAM·ABUSE·SEXUAL·PRIVACY·OTHER)·메모 500자. 1인 1회 409 `ALREADY_REPORTED`, 내 댓글 403 `CANNOT_REPORT_OWN_COMMENT`, 삭제된 자리 404. 기록만 하고 숨기지 않는다. 근거: [댓글 답글·신고 기록](ares-0410/changes/2026-12-21-WT-07-댓글-답글-신고.md).
 - 구현 (W3-02, 12/02): 결정 근거는 [게시판·댓글 API 결정](inji0212/decisions/2026-12-02-게시판-댓글-API.md).
   - 권한: GET(목록·상세·댓글 목록)은 공개(비로그인 가능). 작성·수정·삭제는 회원 + CSRF. 수정·삭제는 작성자만이고 남의 글·댓글은 403 `NOT_AUTHOR`(글이 공개라 404로 숨기지 않는다). 없는 글 404 `POST_NOT_FOUND`, 없는 댓글 404 `COMMENT_NOT_FOUND`.
   - `boardType`: `REVIEW`(실험 후기) · `MENTOR_QA`(멘토 Q&A) · `FREE`(자유). 그 밖은 400 `INVALID_BOARD_TYPE`. 글쓰기·답변 자격은 제한하지 않는다(MENTOR_QA 제한 확인 필요).
@@ -881,7 +887,7 @@ GET /api/schedules?from=2026-12-01&to=2026-12-31
 
 - **값 검사**: `type`은 `DEADLINE`·`INTERVIEW`·`ETC`만(대문자 그대로, 소문자·빈 값은 400 `INVALID_SCHEDULE_TYPE`). `scheduleDate`는 필수이고 `yyyy-MM-dd` 날짜만 받으며 2000-01-01~2100-12-31 밖·없는 날짜는 400 `INVALID_SCHEDULE_DATE`. `scheduleTime`은 선택(없거나 빈 값이면 시각 미정)이고 `HH:mm`(00:00~23:59)만 받으며 초(`09:30:00`)·한 자리 시(`9:30`)·`24:00`은 400 `INVALID_SCHEDULE_TIME`. 제목은 앞뒤 공백을 지운 뒤 1~100자, 메모는 500자까지이고 공백뿐이면 `null`이다. 값 목록에 DB CHECK가 없어 서버가 검사한다. 검사 순서는 제목·메모·공고 번호(본문 검사, `VALIDATION_FAILED`) → 종류 → 날짜 → 시각 → (잠금 뒤) 공고 존재 → 개수 한도다.
 - **통째로 바꾼다**: PATCH는 보낸 값으로 행 전체를 바꾼다. 안 보낸 `scheduleTime`·`memo`·`postingId`는 비운다(스크랩·게시글 PATCH와 같은 방식).
-- **응답 모양**: 키 여덟 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`은 연결한 공고의 **지금** 제목이다(공고 `FK`로 조인, 연결이 없으면 `null`).
+- **응답 모양**: 키 여덟 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`은 연결한 공고의 **지금** 제목이다(공고 `FK`로 조인, 연결이 없으면 `null`). 실시간 공공기관 공고를 저장해 생긴 일정에만 `livePostingId`가 더 붙고(그 밖의 일정에는 키가 없다), 화면은 `/postings/live/{livePostingId}`로 잇는다. PATCH해도 남는다(12/22 WT-07).
 - **목록**: `from`~`to`(둘 다 포함)의 내 일정만, 날짜 → 시각(시각 미정이 그날의 맨 앞) → `id` 순이다. 범위는 366일(윤년 한 해)까지라 한 번에 한 해를 넘게 볼 수 없다. 화면은 한 달씩 부른다.
 - **개수 한도**: 한 사람이 가질 수 있는 일정은 500개다. 500개가 차 있으면 만들기가 409 `SCHEDULE_LIMIT`이고 지우면 다시 만들 수 있다. 사람마다 따로 센다.
 - **소유**: 경로의 `id`가 남의 것이어도 없는 번호와 같은 404 `SCHEDULE_NOT_FOUND`다(존재를 숨긴다). 목록은 항상 로그인한 사람의 행만 읽는다. 일정 404가 공고 404보다 먼저다.

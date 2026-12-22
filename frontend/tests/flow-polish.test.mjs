@@ -95,10 +95,19 @@ test('공고 상세 경험 공백 링크 글자가 직무 전체 기준이라고
 })
 
 // --- 9. 임시저장됨 줄 자리를 미리 잡아 폼이 밀리지 않는다 ---
-test('회고 화면은 임시저장됨 줄을 항상 있는 고정 높이 칸 안에 둔다', () => {
-  const view = read('../src/views/record/ExperimentRetroView.vue')
+test('임시저장됨 줄은 글이 없어도 한 줄 높이를 비워 두고, 네 작성 화면이 같은 컴포넌트를 쓴다', () => {
+  const status = read('../src/components/common/DraftSavedStatus.vue')
   assert.match(
-    view,
-    /<div class="flex min-h-4.5 justify-end">\s*<DraftSavedStatus :saved-at="retro\.draftSavedAt\.value" \/>\s*<\/div>/,
+    status,
+    /<div class="flex min-h-5 justify-end">\s*<p v-if="savedAt !== null"[^>]*>\s*임시저장됨/,
   )
+  for (const view of [
+    '../src/views/record/ExperimentRetroView.vue',
+    '../src/views/record/ExperienceFormView.vue',
+    '../src/views/community/PostFormView.vue',
+    '../src/views/job/CoverLetterView.vue',
+  ]) {
+    // 화면에서 v-if 로 감싸면 자리가 사라진다
+    assert.match(read(view), /<DraftSavedStatus :saved-at="[\w.]+" \/>/)
+  }
 })

@@ -13,7 +13,19 @@ function error(status, code, message) {
 const notFound = () => error(404, 'EXPERIENCE_NOT_FOUND', '경험 기록을 찾을 수 없어요.')
 
 /** POST /ai-jobs 접수 전 검사. 문제가 없으면 null. */
-export function checkSkillTagRequest(experienceId, { experiences }) {
+export function checkSkillTagRequest(experienceId, { experiences }, experienceText) {
+  if (experienceId == null && experienceText != null) {
+    const text = String(experienceText).trim()
+    if (text === '')
+      return error(
+        400,
+        'EXPERIENCE_TEXT_REQUIRED',
+        '추천받을 경험 내용(experienceText)을 입력해 주세요.',
+      )
+    return text.length > 3000
+      ? error(400, 'EXPERIENCE_TEXT_TOO_LONG', '경험 내용은 3000자까지 보낼 수 있어요.')
+      : null
+  }
   if (experienceId == null)
     return error(400, 'EXPERIENCE_REQUIRED', '역량을 추천받을 경험(experienceId)을 골라 주세요.')
   return experiences.some((e) => e.id === Number(experienceId)) ? null : notFound()
@@ -89,8 +101,7 @@ export function handleSkillTagRequest({ method, url, body = {}, loggedIn, data }
       .filter((e) => e.experienceId === experience.id)
       .flatMap((e) => e.items.map((i) => ({ entry: e, item: i })))
       .find((x) => x.item.id === Number(match[2]))
-    if (!item)
-      return error(404, 'SKILL_TAG_SUGGESTION_NOT_FOUND', '역량 추천을 찾을 수 없어요.')
+    if (!item) return error(404, 'SKILL_TAG_SUGGESTION_NOT_FOUND', '역량 추천을 찾을 수 없어요.')
     if (item.item.decision !== 'PENDING')
       return error(409, 'SUGGESTION_ALREADY_DECIDED', '이미 수락하거나 거절한 추천이에요.')
     if (item.entry.revision !== experience.revision)
@@ -111,4 +122,21 @@ export function handleSkillTagRequest({ method, url, body = {}, loggedIn, data }
     return { status: 200, data: { ...item.item } }
   }
   return null
+}
+
+/** 저장 전 글로 받는 추천(experienceText)의 가짜 결과. 서버처럼 추천 행은 만들지 않고 작업 결과로만 준다. */
+export function textSkillTagResult(text, { competencies }) {
+  const lower = String(text ?? '').toLowerCase()
+  const matched = competencies.filter((c) => lower.includes(c.displayName.toLowerCase()))
+  const picked = [...matched, ...competencies.filter((c) => !matched.includes(c))].slice(0, COUNT)
+  return {
+    source: 'TEXT',
+    promptVersion: 'skill-tag-v1',
+    suggestions: picked.map((c, index) => ({
+      competencyId: c.id,
+      competencyName: c.displayName,
+      level: index === 0 ? 2 : 1,
+      reason: `쓰신 글에서 ${c.displayName}과 이어지는 일이 보여요. (mock)`,
+    })),
+  }
 }

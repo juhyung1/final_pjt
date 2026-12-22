@@ -4,8 +4,15 @@ import { toApiError } from '@/api/http'
 import { useQueryState } from '@/composables/useQueryState'
 import { parsePage } from '@/utils/queryState'
 import { SCRAP_NOTE_MAX, validateScrap } from '@/api/postings'
-import { deleteScrap, listScraps, updateScrap } from '@/api/scraps'
+import {
+  deleteLiveScrap,
+  deleteScrap,
+  listScraps,
+  updateLiveScrap,
+  updateScrap,
+} from '@/api/scraps'
 import { useToast } from '@/features/notification/composables/useToast'
+import { savedPostingKey } from '@/features/posting/savedPosting'
 import type { ScrapTab } from '@/features/posting/types/view'
 import type { Scrap } from '@/types/posting'
 
@@ -94,6 +101,9 @@ export function useScrapList() {
     deleteOpen.value = true
   }
 
+  // 등록 공고와 실시간 공공기관 공고의 저장 id 는 겹칠 수 있어 종류까지 같아야 같은 줄이다.
+  const isSame = (a: Scrap, b: Scrap) => savedPostingKey(a) === savedPostingKey(b)
+
   async function save() {
     if (!selected.value) return
     const target = selected.value
@@ -106,7 +116,8 @@ export function useScrapList() {
     busy.value = true
     error.value = ''
     try {
-      await updateScrap(target.id, payload)
+      const update = target.livePostingId ? updateLiveScrap : updateScrap
+      await update(target.id, payload)
     } catch (e) {
       error.value = toApiError(e).message
       return
@@ -114,9 +125,7 @@ export function useScrapList() {
       busy.value = false // 새로고침을 기다리는 동안 다음 창이 "저장 중"으로 잠기지 않게 먼저 푼다
     }
     editOpen.value = false
-    items.value = items.value.map((item) =>
-      item.id === target.id ? { ...item, ...payload } : item,
-    )
+    items.value = items.value.map((item) => (isSame(item, target) ? { ...item, ...payload } : item))
     await refresh()
   }
 
@@ -126,7 +135,8 @@ export function useScrapList() {
     busy.value = true
     error.value = ''
     try {
-      await deleteScrap(target.id)
+      const drop = target.livePostingId ? deleteLiveScrap : deleteScrap
+      await drop(target.id)
     } catch (e) {
       error.value = toApiError(e).message
       return
@@ -135,7 +145,7 @@ export function useScrapList() {
     }
     deleteOpen.value = false
     // 지운 줄은 바로 뺀다. 새로고침 전에 또 눌러 "찾을 수 없어요"가 나지 않게 한다.
-    items.value = items.value.filter((item) => item.id !== target.id)
+    items.value = items.value.filter((item) => !isSame(item, target))
     total.value = Math.max(0, total.value - 1)
     await refresh()
   }

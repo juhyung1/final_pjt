@@ -10,12 +10,12 @@ defineProps<Props>()
 </script>
 
 <template>
-  <li class="flex min-w-0 flex-col gap-1 border-b border-line pb-3 last:border-b-0 last:pb-0">
+  <li class="flex min-w-0 flex-col gap-1 border-b border-line pb-3 wrap-anywhere last:border-b-0 last:pb-0">
     <div class="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
       <slot name="meta" />
     </div>
     <RouterLink
-      class="line-clamp-2 text-body-md font-medium wrap-anywhere text-ink no-underline hover:underline"
+      class="line-clamp-2 text-body-md font-medium text-ink no-underline hover:underline"
       :to="to"
     >
       <slot />
