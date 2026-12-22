@@ -3,7 +3,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import type { RetroPart, RetroPartKey } from '@/types/community'
 
 // S-25 오른쪽 "회고에서 불러오기" 카드(후기일 때). 실험을 고르면 그 회고의 칸이 체크박스로 나오고,
@@ -45,10 +45,16 @@ defineEmits<{ (e: 'experiment-change', value: string | number): void; (e: 'apply
       <option v-for="o in experimentOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
     </BaseSelect>
 
-    <div v-if="isLoading" class="flex justify-center p-2"><BaseSpinner /></div>
+    <BaseSkeletonList v-if="isLoading" item-class="h-6" />
     <fieldset v-else-if="choices.length" class="m-0 flex flex-col gap-2 border-0 p-0">
       <legend class="sr-only">옮길 칸</legend>
-      <BaseCheckbox v-for="p in choices" :key="p.key" v-model="picks" :value="p.key" :label="p.label" />
+      <BaseCheckbox
+        v-for="p in choices"
+        :key="p.key"
+        v-model="picks"
+        :value="p.key"
+        :label="p.label"
+      />
     </fieldset>
     <p v-else-if="!experimentId" class="text-xs text-text-muted">
       회고까지 마친 내 실험만 고를 수 있어요.

@@ -12,7 +12,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useMyApplication } from '@/features/posting/composables/useMyApplication'
@@ -54,7 +54,7 @@ async function save() {
       </div>
     </template>
 
-    <div v-if="loading" class="flex justify-center p-4"><BaseSpinner /></div>
+    <BaseSkeletonList v-if="loading" :count="2" item-class="h-12" />
 
     <LoadError
       v-else-if="loadError"

@@ -4,7 +4,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import { baselineTypeLabel } from '@/api/jobRoles'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import type { ApiError } from '@/types/api'
 import type { Baseline } from '@/types/jobRole'
@@ -38,7 +38,7 @@ const recordedCount = computed(() => baseline?.items.filter((i) => i.hasRecord).
       <RouterLink class="font-semibold text-primary-600" :to="loginTo">로그인하기</RouterLink>
     </div>
 
-    <div v-else-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
+    <BaseSkeletonList v-else-if="loading" :count="2" item-class="h-16" />
 
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="$emit('retry')">다시 시도</BaseButton>

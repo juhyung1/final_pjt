@@ -2,7 +2,7 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useAssistantSwitch } from '@/features/admin/composables/useAssistantSwitch'
 import { cn } from '@/utils/cn'
@@ -14,7 +14,7 @@ const { view } = s
 
 <template>
   <BaseCard title="AI 챗봇" aria-live="polite">
-    <BaseSpinner v-if="s.loading.value && !s.state.value" />
+    <BaseSkeletonList v-if="s.loading.value && !s.state.value" :count="1" item-class="h-12" />
     <LoadError
       v-else-if="s.loadError.value"
       :message="s.loadError.value.message"

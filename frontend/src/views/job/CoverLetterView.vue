@@ -8,7 +8,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import CoverDraftPanel from '@/components/posting/CoverDraftPanel.vue'
 import CoverInputPanel from '@/components/posting/CoverInputPanel.vue'
 import CoverReviewFlow from '@/components/posting/CoverReviewFlow.vue'
@@ -69,7 +69,7 @@ const label = computed(() =>
       >공고 상세</BaseBackLink
     >
 
-    <div v-if="loading && !posting" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
+    <BaseSkeletonList v-if="loading && !posting" :count="2" item-class="h-40" />
 
     <LoadError
       v-else-if="loadError"

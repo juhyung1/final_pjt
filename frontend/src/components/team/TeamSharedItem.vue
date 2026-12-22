@@ -5,7 +5,7 @@ import { teamErrorMessage } from '@/api/teams'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCollapse from '@/components/common/BaseCollapse.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import CompetencyTagList from '@/components/record/CompetencyTagList.vue'
 import ExperienceTypeBadge from '@/components/record/ExperienceTypeBadge.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -81,9 +81,11 @@ watch(() => route.hash, revealIfTargeted)
 
     <BaseCollapse :open="open" :id="f.panelId" class="-mt-3">
       <div class="mt-3 flex flex-col gap-3 rounded-lg bg-surface-soft p-4">
-        <div v-if="f.loading.value && f.items.value === null" class="flex justify-center p-4">
-          <BaseSpinner />
-        </div>
+        <BaseSkeletonList
+          v-if="f.loading.value && f.items.value === null"
+          :count="2"
+          item-class="h-12"
+        />
         <LoadError
           v-else-if="f.loadError.value"
           :message="

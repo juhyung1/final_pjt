@@ -5,7 +5,7 @@ import { formatMonthDay } from '@/utils/formatDate'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseRadio from '@/components/common/BaseRadio.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import type { ActivityCandidate, ActivityType, ChallengeAction } from '@/types/challenge'
 
@@ -49,7 +49,7 @@ const emptyText = computed(() => {
     <form v-if="canCertify" class="flex flex-col gap-3" @submit.prevent="$emit('submit')">
       <BaseToggleGroup v-model="activityType" :options="typeOptions" label="활동 종류" />
 
-      <div v-if="isLoading" class="flex justify-center p-4"><BaseSpinner /></div>
+      <BaseSkeletonList v-if="isLoading" item-class="h-12" />
       <fieldset
         v-else-if="options.length"
         class="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0"

@@ -6,7 +6,7 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import JobCompareBar from '@/features/jobCompare/components/JobCompareBar.vue'
 import JobCard from '@/components/posting/JobCard.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -79,7 +79,7 @@ const compare = useCompareSelection()
         <BaseButton variant="secondary" @click="jobs.resetSearch">검색 초기화</BaseButton>
       </BaseEmpty>
 
-      <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
+      <BaseSkeletonList v-if="loading && !items.length" item-class="h-32" />
 
       <ul
         v-if="items.length"

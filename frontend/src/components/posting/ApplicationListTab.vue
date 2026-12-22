@@ -11,7 +11,7 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import { useApplicationList } from '@/features/posting/composables/useApplicationList'
 import DeadlineBadge from './DeadlineBadge.vue'
 
@@ -40,7 +40,7 @@ const options = computed(() =>
       @select="list.selectStatus"
     />
 
-    <div v-if="loading && items.length === 0" class="flex justify-center p-6"><BaseSpinner /></div>
+    <BaseSkeletonList v-if="loading && items.length === 0" item-class="h-24" />
 
     <p
       v-else-if="error"

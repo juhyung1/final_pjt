@@ -4,7 +4,7 @@ import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import AdminPostingFilters from '@/features/admin/components/AdminPostingFilters.vue'
 import AdminPostingFormModal from '@/features/admin/components/AdminPostingFormModal.vue'
@@ -49,7 +49,7 @@ const { form, ai, error, keywordInput } = p
       @reset="p.resetFilters"
     />
 
-    <BaseSpinner v-if="p.loading.value" />
+    <BaseSkeletonList v-if="p.loading.value" :count="5" item-class="h-14" />
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="() => p.load()">다시 시도</BaseButton>
     </LoadError>

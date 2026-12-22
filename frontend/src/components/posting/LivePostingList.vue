@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import type { LivePosting } from '@/types/posting'
 import { cn } from '@/utils/cn'
 import LivePostingItem from './LivePostingItem.vue'
@@ -40,7 +40,7 @@ defineEmits<{ (e: 'reset'): void; (e: 'clear-keyword'): void }>()
     </BaseButton>
   </BaseEmpty>
 
-  <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
+  <BaseSkeletonList v-if="loading && !items.length" item-class="h-28" />
 
   <ul
     v-if="items.length"

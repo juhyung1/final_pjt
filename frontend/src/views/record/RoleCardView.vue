@@ -8,7 +8,7 @@ import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { MAX_ROLES, useRoleCard } from '@/features/analysis/composables/useRoleCard'
 import { chipToneOf } from '@/utils/analysisTone'
@@ -39,12 +39,12 @@ const { analysis, showNickname, printStampEl } = card
       </p>
     </BasePageHeader>
 
-    <div
+    <BaseSkeletonList
       v-if="card.loading.value && !card.loaded.value"
-      class="flex justify-center p-10 print:hidden"
-    >
-      <BaseSpinner size="lg" />
-    </div>
+      :count="2"
+      item-class="h-40"
+      class="print:hidden"
+    />
 
     <div v-else-if="card.error.value" class="print:hidden">
       <LoadError :message="card.error.value.message" :request-id="card.error.value.requestId">
