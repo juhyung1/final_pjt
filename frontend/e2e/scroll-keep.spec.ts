@@ -80,7 +80,7 @@ const short = (page: Page) =>
 const dialog = (page: Page) => page.locator('[role=dialog], [role=alertdialog]')
 /**
  * 화면 안으로 끌어오지 않고 누른다(Playwright 의 click 은 대상을 스크롤한다).
- * 초점을 옮기지 않고 누르므로 버튼이 초점을 받지 않는 브라우저(Safari)와 같은 조건이다.
+ * 초점도 옮기지 않아, 누른 버튼이 초점을 받지 않는 경우를 함께 본다.
  */
 const press = (page: Page, selector: ReturnType<Page['locator']>) =>
   selector.evaluate((el: HTMLElement) => el.click())
@@ -244,4 +244,41 @@ test('회원 권한 변경이 거절돼도 표를 두고 다시 읽고, 거절 �
   await page.waitForTimeout(2000)
   expect(await lowest()).toBeGreaterThanOrEqual(before - 2)
   await expect(table).toBeVisible()
+})
+
+test('실험 전후 비교를 다시 만드는 동안 보던 비교를 두어 화면이 위로 튀지 않는다', async ({
+  page,
+}) => {
+  await login(page)
+  await openScreen(page, '/analysis')
+  await controlApi(page)
+  // 후 분석이 오래된 상태(STALE)로 보이게 비교 응답만 바꾼다
+  await page.evaluate(async () => {
+    const path = '/src/api/http.ts'
+    const http = (await import(path)).default
+    const next = http.defaults.adapter
+    http.defaults.adapter = async (config: { url: string }) => {
+      const response = await next(config)
+      if (config.url === '/analyses/compare') response.data.after.status = 'STALE'
+      return response
+    }
+  })
+  await push(page, '/experiments/3/compare')
+  await short(page)
+  const button = page.getByRole('button', { name: '새 기록 반영해 다시 비교' })
+  await expect(button).toBeVisible()
+  await setRules(page, { slow: [{ match: '^get /(analyses/compare|experiments/3$)', ms: 1500 }] })
+
+  await toBottom(page)
+  const before = await scrollY(page)
+  expect(before).toBeGreaterThan(100)
+  const lowest = await watchScroll(page)
+  await press(page, button)
+  // 다시 읽는 동안에는 버튼을 또 누를 수 없다
+  await expect(page.locator('main button', { hasText: '새 기록 반영해 다시 비교' })).toBeDisabled()
+  // 실험 응답(약 2초)과 비교 응답(약 4초) 사이를 본다. 읽는 동안에는 자리가 그대로여야 한다
+  // (끝난 뒤에는 새 비교의 내용만큼 높이가 달라질 수 있다).
+  await page.waitForTimeout(2800)
+  expect(await lowest()).toBeGreaterThanOrEqual(before - 2)
+  await expect(page.locator('main button', { hasText: '새 기록 반영해 다시 비교' })).toBeDisabled()
 })
