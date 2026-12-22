@@ -28,9 +28,9 @@ test('AI 추출·저장·삭제가 끝나 목록을 다시 읽을 때는 로딩 
 
 test('첫 화면: 본문은 .container 로 좌우 여백을 맞추고 로고를 누르면 첫 화면을 다시 만든다', () => {
   const view = read('src/views/landing/WelcomeView.vue')
-  // 화면 끝까지 바탕을 까는 구간(선언문·챕터·실린더)은 안쪽에서, 나머지는 감싸는 .container 로 맞춘다
+  // 화면 끝까지 바탕을 까는 구간(기능 탭·실린더)은 안쪽에서, 나머지는 감싸는 .container 로 맞춘다
   assert.match(view, /<div :key="introKey" class="container /)
-  for (const file of ['WelcomeManifesto', 'ChapterPanel', 'WelcomeCylinder']) {
+  for (const file of ['WelcomeChapters', 'WelcomeCylinder']) {
     assert.match(read(`src/features/welcome/components/${file}.vue`), /class="\s*container[ "]/)
   }
   assert.match(view, /<WelcomeHeader @logo="restartIntro" \/>/)

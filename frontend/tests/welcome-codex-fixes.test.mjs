@@ -4,9 +4,8 @@ import test from 'node:test'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
-test('챕터 패널: 낮은 화면(높이 600px 이하)에서는 가로 배치로 줄인다', () => {
-  const src = read('../src/features/welcome/components/ChapterPanel.vue')
-  assert.match(src, /\[@media\(max-height:600px\)\]:grid-cols-12/)
+test('기능 탭: 낮은 화면(높이 600px 이하)에서는 보조 설명을 숨긴다', () => {
+  const src = read('../src/features/welcome/components/WelcomeChapters.vue')
   assert.match(src, /\[@media\(max-height:600px\)\]:hidden/)
 })
 

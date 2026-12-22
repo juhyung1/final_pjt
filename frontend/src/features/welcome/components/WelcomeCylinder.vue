@@ -19,7 +19,7 @@ const radius = computed(() => cylinderRadius(cardWidth.value, COUNT, 36))
 
 // 폭과 높이를 함께 본다(낮은 화면에서 카드가 화면을 넘지 않게).
 function layout() {
-  const byWidth = window.innerWidth < 640 ? 210 : 300
+  const byWidth = window.innerWidth < 640 ? 210 : Math.max(300, (window.innerWidth / 1440) * 300)
   cardWidth.value = Math.round(Math.max(190, Math.min(byWidth, window.innerHeight * 0.36)))
 }
 onMounted(() => {
@@ -38,17 +38,20 @@ onBeforeUnmount(() => window.removeEventListener('resize', layout))
     <div class="container">
       <h2
         id="tools-title"
-        class="m-0 max-w-[18ch] font-heading text-[clamp(1.75rem,6vw,2.25rem)] leading-tight md:max-w-[24ch] md:text-[3.25rem]"
+        class="m-0 font-heading text-[clamp(1.25rem,5.8vw,2.25rem)] leading-tight md:text-[calc(var(--w-u)*52)]"
       >
-        공고부터 일정까지, 지원 준비도 여기서.
+        <span class="block">공고부터 일정까지,</span>
+        <span class="block">지원 준비도 FITROUTE에서.</span>
       </h2>
     </div>
 
     <div
       ref="stage"
       class="relative flex-1 cursor-grab touch-pan-y select-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[var(--w-accent)] active:cursor-grabbing"
-      style="perspective: 1700px"
-      :style="{ minHeight: `${cardHeight + 32}px` }"
+      :style="{
+        minHeight: `${cardHeight + 32}px`,
+        perspective: `${Math.max(1700, cardWidth * 5.7)}px`,
+      }"
       tabindex="0"
       role="group"
       aria-roledescription="캐러셀"
@@ -65,11 +68,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', layout))
         <div
           v-for="(tool, i) in TOOLS"
           :key="tool.no"
-          class="absolute top-1/2 left-1/2 flex flex-col justify-end border border-[rgb(11_20_38/0.3)] bg-white p-5 motion-safe:transition-[opacity,filter] motion-safe:duration-500"
+          class="absolute top-1/2 left-1/2 flex flex-col justify-between border border-[rgb(11_20_38/0.3)] bg-white p-5 motion-safe:transition-[opacity,filter] motion-safe:duration-500"
           :class="faces[i]! > 0.5 ? 'pointer-events-auto' : ''"
           :style="{
             width: `${cardWidth}px`,
             height: `${cardHeight}px`,
+            fontSize: `${Math.max(16, cardWidth / 18.75)}px`,
             transform: `translate(-50%, -50%) rotateY(${i * STEP}deg) translateZ(${radius}px)`,
             opacity: 0.14 + 0.86 * faces[i]! ** 2.2,
             filter: `brightness(${0.45 + 0.55 * faces[i]!})`,
@@ -78,6 +82,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', layout))
           :data-card="i"
           @click="onCardClick(i)"
         >
+          <div
+            class="flex items-center justify-between text-[0.75em] font-bold text-[var(--w-mute)]"
+          >
+            <span>{{ tool.tag }}</span>
+            <span class="size-2 rounded-[50%] bg-[var(--w-accent)]"></span>
+          </div>
           <div>
             <p
               class="m-0 font-heading leading-none text-[var(--w-accent)]"
@@ -85,9 +95,16 @@ onBeforeUnmount(() => window.removeEventListener('resize', layout))
             >
               {{ tool.no }}
             </p>
-            <h3 class="m-0 mt-3 font-heading text-xl leading-snug">{{ tool.name }}</h3>
-            <p class="m-0 mt-2 text-xs leading-relaxed text-[var(--w-mute)]">{{ tool.line }}</p>
+            <h3 class="m-0 mt-3 font-heading text-[1.35em] leading-snug">{{ tool.name }}</h3>
+            <p class="m-0 mt-2 text-[0.78em] leading-relaxed text-[var(--w-mute)]">
+              {{ tool.line }}
+            </p>
           </div>
+          <p
+            class="m-0 border-t border-[rgb(11_20_38/0.2)] pt-3 text-[0.75em] font-bold text-[var(--w-mute)]"
+          >
+            {{ tool.foot }}
+          </p>
         </div>
       </div>
     </div>

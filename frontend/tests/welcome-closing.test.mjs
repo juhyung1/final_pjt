@@ -46,11 +46,10 @@ const VIEW = '../src/views/landing/WelcomeView.vue'
 const COMPONENTS = '../src/features/welcome/components'
 const HOOK = '../src/features/welcome/closing/HookLines.vue'
 
-test('페이지 순서: 후크 → 선언문 → 7단계 챕터 → 실린더 → FITROUTE 마무리', () => {
+test('페이지 순서: 후크 → 기능 탭 → 실린더 → FITROUTE 마무리', () => {
   const src = read(VIEW)
   const order = [
     '<HookLines />',
-    '<WelcomeManifesto />',
     '<WelcomeChapters />',
     '<WelcomeCylinder />',
     '<WelcomeClosing />',
@@ -58,10 +57,10 @@ test('페이지 순서: 후크 → 선언문 → 7단계 챕터 → 실린더 �
   const idx = order.map((s) => src.indexOf(s))
   idx.forEach((i) => assert.ok(i > 0))
   for (let i = 1; i < idx.length; i += 1) assert.ok(idx[i] > idx[i - 1])
-  assert.ok(!/WelcomeHero|WelcomeFlow|WelcomeTools|WelcomePreview/.test(src))
+  assert.ok(!/WelcomeHero|WelcomeFlow|WelcomeTools|WelcomePreview|WelcomeManifesto/.test(src))
   // 휠 가로채기(부드러운 스크롤)는 쓰지 않고, 고정 헤더 높이만큼 위를 비운다
   assert.ok(!src.includes('enableSmoothScroll'))
-  assert.match(src, /pt-16 md:pt-20/)
+  assert.match(src, /pt-14 md:pt-18/)
   // 로고: 맨 위로 바로 옮기고 첫 구간을 다시 만든다
   assert.match(src, /<WelcomeHeader @logo="restartIntro" \/>/)
   assert.match(src, /<div :key="introKey"/)
@@ -86,9 +85,7 @@ test('예시 화면 3장과 그 시작 버튼은 없고, 가입은 헤더와 마
 
 test('스크롤 고정·스크롤 진행도로 그리는 구간이 없다', () => {
   const files = [
-    'components/WelcomeManifesto.vue',
     'components/WelcomeChapters.vue',
-    'components/ChapterPanel.vue',
     'components/WelcomeCylinder.vue',
     'composables/useCylinder.ts',
     'composables/useScrollEngine.ts',
@@ -135,7 +132,7 @@ test('후크: 스크롤에 기대지 않고 한 화면 안에서 두 막이 겹�
   assert.ok(
     !/useRevealStage|IntersectionObserver|data-reveal|subscribeFrame|scrollY|\bsticky\b/.test(hook),
   )
-  assert.match(hook, /min-h-\[calc\(100svh-4rem\)\]/)
+  assert.match(hook, /min-h-\[calc\(100svh-3\.5rem\)\]/)
   assert.equal(hook.match(/col-start-1 row-start-1/g).length, 2)
 })
 
@@ -166,33 +163,35 @@ test('첫 화면: 질문(h1) → 제안 문장 → 보조 문구가 있다', () 
   assert.match(hook, /공공데이터\(NCS\)와 생성형 AI/)
 })
 
-test('선언문: 검은 문장은 고정이고 강조색 단어만 보이는 동안 굴러가며 바뀐다', () => {
-  const src = read(`${COMPONENTS}/WelcomeManifesto.vue`)
-  assert.match(src, /WORDS = \['경험', '기록', '실험', '분석'\]/)
-  assert.match(src, /useInView\(content, '0px', \{ threshold: 0\.35, once: false \}\)/)
-  assert.match(src, /if \(visible && !isStill\) timer = window\.setInterval\(roll, ROLL_MS\)/)
-  assert.match(src, /onBeforeUnmount\(\(\) => window\.clearInterval\(timer\)\)/)
-  // 바뀌는 단어는 화면 읽기에서 숨기고, 동작 줄이기와 같은 고정 단어를 준다
-  assert.match(src, /<span class="sr-only">\{\{ WORDS\[0\] \}\}<\/span>/)
-  assert.match(src, /class="roll-mask text-\[var\(--w-accent\)\]" aria-hidden="true"/)
-  assert.match(src, /v-if="isStill"/)
-  for (const line of ['추천이 아니라,', '으로 고릅니다.', '달라진 판단을 눈으로 확인합니다.']) {
-    assert.ok(src.includes(line))
-  }
+test('기능 탭: 일곱 기능을 한 화면에서 고르고, 고른 기능의 목업만 보일 때 재생한다', () => {
+  const src = read(`${COMPONENTS}/WelcomeChapters.vue`)
+  assert.match(src, /min-h-\[100svh\]/)
+  assert.match(src, /v-for="\(chapter, i\) in CHAPTERS"/)
+  assert.match(src, /<ChapterMock :kind="CHAPTERS\[current\]!\.key" :active="inView" \/>/)
+  for (const role of ['tablist', 'tab', 'tabpanel']) assert.ok(src.includes(`role="${role}"`), role)
+  assert.match(src, /:aria-selected="i === current"/)
+  assert.match(src, /:tabindex="i === current \? 0 : -1"/)
+  for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) assert.ok(src.includes(key), key)
+  // 진행 막대가 다 차면 넘어간다. 화면 밖·마우스·키보드 초점에서는 멈추고, 동작 줄이기에서는 막대가 움직이지 않는다
+  assert.match(src, /@animationend="select\(i \+ 1\)"/)
+  assert.match(src, /\.tabs:is\(\.is-paused, :hover, :has\(:focus-visible\)\) \.tab-bar/)
+  assert.ok(
+    src.indexOf('animation: tab-fill') > src.indexOf('prefers-reduced-motion: no-preference'),
+  )
 })
 
-test('챕터: 화면 높이 이상의 보통 구간이고 홀짝 바탕이 다르며, 목업은 보일 때만 재생한다', () => {
-  const chapters = read(`${COMPONENTS}/WelcomeChapters.vue`)
-  assert.match(chapters, /v-for="\(chapter, i\) in CHAPTERS"/)
-  assert.match(chapters, /:even="i % 2 === 1"/)
-  const panel = read(`${COMPONENTS}/ChapterPanel.vue`)
-  assert.match(panel, /min-h-\[100svh\]/)
-  assert.match(panel, /even \? 'bg-primary-50' : 'bg-surface'/)
-  assert.match(panel, /useInView\(mock, '0px', \{ threshold: 0\.5, once: false \}\)/)
-  assert.match(panel, /:active="isPlaying"/)
-  // 목업(7칸)이 글(5칸)보다 넓다
-  assert.match(panel, /md:col-span-5/)
-  assert.match(panel, /md:col-span-7/)
+test('랜딩 본문은 화면 크기에 맞춰 커지고, 좌우 여백 비율과 상단바 크기는 그대로다', () => {
+  const view = read(VIEW)
+  assert.match(view, /--w-u: clamp\(0\.0625rem, min\(100vw \/ 1440, 100svh \/ 760\), 0\.12rem\)/)
+  assert.match(view, /\.welcome-root main \{/)
+  assert.match(view, /padding-inline: 8\.3334vw/)
+  // 로그인 뒤 상단바(AppHeader)와 같은 높이·로고
+  const appHeader = read('../src/components/layout/AppHeader.vue')
+  assert.match(appHeader, /min-h-14 [^"]*md:min-h-18/)
+  const header = read(`${COMPONENTS}/WelcomeHeader.vue`)
+  assert.match(header, /container flex h-14 [^"]*md:h-18/)
+  for (const src of [appHeader, header])
+    assert.match(src, /alt="Fitroute"[^>]*class="[^"]*h-6\.5 w-auto"/)
 })
 
 test('실린더: 한 화면이고 천천히 흐르다가 끌기·옆 카드·방향키로 넘기며 뒤쪽 카드는 숨긴다', () => {
@@ -213,7 +212,7 @@ test('실린더: 한 화면이고 천천히 흐르다가 끌기·옆 카드·방
   assert.match(logic, /if \(prefersReducedMotion\(\)\) return/)
 })
 
-test('동작 줄이기: 후크는 마지막 장면을, 선언문·챕터는 숨김 없이 바로 보인다', () => {
+test('동작 줄이기: 후크는 마지막 장면을 바로 보인다', () => {
   const styleParts = (path) => {
     const src = read(path)
     return src.slice(src.indexOf('<style')).split('@media (prefers-reduced-motion: no-preference)')
@@ -223,12 +222,6 @@ test('동작 줄이기: 후크는 마지막 장면을, 선언문·챕터는 숨�
   assert.ok(!base.includes('animation'))
   assert.match(base, /\.hook-out \.hook-line > span,\s*\.hook-out \.hook-note\s*\{\s*opacity: 0;/)
   assert.match(motion, /animation:/)
-  // 숨기는 모양은 모션을 허용할 때만 있다
-  for (const file of ['WelcomeManifesto', 'ChapterPanel']) {
-    const [plain, animated] = styleParts(`${COMPONENTS}/${file}.vue`)
-    assert.ok(!/opacity|transform/.test(plain), file)
-    assert.match(animated, /opacity: 0;/)
-  }
   assert.match(
     read('../src/features/welcome/composables/useInView.ts'),
     /prefersReducedMotion\(\) \|\|/,
@@ -237,10 +230,7 @@ test('동작 줄이기: 후크는 마지막 장면을, 선언문·챕터는 숨�
 
 test('헤더: 시작하기는 BaseButton + 은은한 주기 펄스(동작 줄이기 제외)·호버 확대, 모바일 바탕은 bg-bg/90 + blur 이고 blend 없음', () => {
   const header = read('../src/features/welcome/components/WelcomeHeader.vue')
-  assert.match(
-    header,
-    /<BaseButton :to="\{ name: 'Signup' \}" size="sm" class="start-cta">시작하기/,
-  )
+  assert.match(header, /<BaseButton :to="\{ name: 'Signup' \}" class="start-cta">시작하기/)
   assert.match(header, /bg-bg\/90/)
   assert.match(header, /backdrop-blur/)
   assert.ok(!header.includes('mix-blend-difference'))

@@ -9,18 +9,18 @@
 
 <template>
   <section
-    class="hook grid min-h-[calc(100svh-4rem)] place-items-center text-center md:min-h-[calc(100svh-5rem)]"
+    class="hook grid min-h-[calc(100svh-3.5rem)] place-items-center text-center md:min-h-[calc(100svh-4.5rem)]"
   >
     <div class="hook-out col-start-1 row-start-1">
       <h1
-        class="m-0 font-heading text-[clamp(1.65rem,7vw,4.5rem)] leading-[1.28] font-normal tracking-[-0.01em]"
+        class="m-0 font-heading text-[clamp(1.65rem,7vw,calc(var(--w-u)*72))] leading-[1.28] font-normal tracking-[-0.01em]"
       >
         <span class="hook-line"><span style="--wc-d: 0.1s">경험을 쌓았는데,</span></span>
         <span class="hook-line"><span style="--wc-d: 0.24s">방향은 아직인가요?</span></span>
       </h1>
       <!-- 서비스 한 줄 소개: 공공데이터와 생성형 AI를 첫 화면에서 말한다 -->
       <p
-        class="hook-note m-0 mt-[4vh] text-[clamp(0.9375rem,2vw,1.25rem)] leading-[1.7] text-[var(--w-mute)]"
+        class="hook-note m-0 mt-[4vh] text-[clamp(0.9375rem,2vw,calc(var(--w-u)*20))] leading-[1.7] text-[var(--w-mute)]"
         style="--wc-d: 0.38s"
       >
         공공데이터(NCS)와 생성형 AI로, 내 경험을 직무 근거로 바꿔 드려요.
@@ -29,7 +29,7 @@
 
     <div class="col-start-1 row-start-1">
       <p
-        class="m-0 font-heading text-[clamp(1.65rem,7vw,4.5rem)] leading-[1.28] tracking-[-0.01em]"
+        class="m-0 font-heading text-[clamp(1.65rem,7vw,calc(var(--w-u)*72))] leading-[1.28] tracking-[-0.01em]"
       >
         <span class="hook-line"
           ><span style="--wc-d: 2.9s"
@@ -43,7 +43,7 @@
         >
       </p>
       <p
-        class="hook-note m-0 mt-[7vh] text-[clamp(1rem,2.4vw,1.4rem)] leading-[1.7] text-[var(--w-mute)]"
+        class="hook-note m-0 mt-[7vh] text-[clamp(1rem,2.4vw,calc(var(--w-u)*22))] leading-[1.7] text-[var(--w-mute)]"
         style="--wc-d: 3.6s"
       >
         <span class="block">작은 경험을 기록하고,</span>

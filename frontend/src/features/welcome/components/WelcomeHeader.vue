@@ -3,7 +3,7 @@ import logo from '@/assets/brand/fitroute-logo.svg'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { scrollToElement } from '../composables/useScrollEngine'
 
-// 고정 헤더. 바탕은 bg-bg/90 + blur 로 깔아 어느 폭에서도 아래 글자와 겹쳐 읽기 어렵지 않게 한다.
+// 고정 헤더. 높이·로고·버튼은 로그인 뒤 상단바(AppHeader)와 같은 크기다. 바탕은 bg-bg/90 + blur 로 깔아 어느 폭에서도 아래 글자와 겹쳐 읽기 어렵지 않게 한다.
 // (예전에는 글자색을 뒤집는 혼합 모드를 썼지만 모든 구간이 밝은 바탕이 되어 필요 없고, 모바일에서 히어로 제목과 겹쳐 읽기 어려웠다.)
 // 스크롤 진행 막대(매 프레임 scrollHeight 를 읽던 코드)는 페이지가 짧아져 없앴다.
 const emit = defineEmits<{ (e: 'logo'): void }>()
@@ -15,22 +15,22 @@ const MENUS = [
 </script>
 
 <template>
-  <div class="pointer-events-none fixed inset-x-0 top-0 z-[60] h-16 md:h-20">
+  <div class="pointer-events-none fixed inset-x-0 top-0 z-[60] h-14 md:h-18">
     <div class="container flex h-full items-center">
       <RouterLink
         to="/welcome"
         class="pointer-events-auto flex items-center"
         aria-label="핏루트 첫 화면 (처음부터 다시 보기)"
         @click.prevent="emit('logo')"
-        ><img :src="logo" alt="Fitroute" class="h-5 w-auto md:h-6"
+        ><img :src="logo" alt="Fitroute" class="h-6.5 w-auto"
       /></RouterLink>
     </div>
   </div>
   <header
     class="fixed inset-x-0 top-0 z-50 border-b border-line/60 bg-bg/90 text-text backdrop-blur"
   >
-    <div class="container flex h-16 items-center justify-between md:h-20">
-      <span class="w-[126px] max-md:w-[100px]" aria-hidden="true"></span>
+    <div class="container flex h-14 items-center justify-between md:h-18">
+      <span class="w-[126px]" aria-hidden="true"></span>
       <nav class="flex gap-8 max-md:hidden" aria-label="구역 이동">
         <a
           v-for="menu in MENUS"
@@ -43,8 +43,8 @@ const MENUS = [
         </a>
       </nav>
       <div class="flex items-center gap-3 md:gap-4">
-        <BaseButton :to="{ name: 'Login' }" variant="ghost" size="sm">로그인</BaseButton>
-        <BaseButton :to="{ name: 'Signup' }" size="sm" class="start-cta">시작하기</BaseButton>
+        <BaseButton :to="{ name: 'Login' }" variant="ghost">로그인</BaseButton>
+        <BaseButton :to="{ name: 'Signup' }" class="start-cta">시작하기</BaseButton>
       </div>
     </div>
   </header>
