@@ -13,11 +13,15 @@ export function useGoogleReauth() {
   const read = reauthNotice(route.query)
   const notice = ref<GoogleNotice | null>(read.notice)
   const isReauthed = ref(read.reauthed)
-  /** 결과를 들고 돌아왔으면 탈퇴 카드를 바로 연다. */
-  const isReturning = read.notice !== null
+  /** 결과를 들고 막 돌아온 동안만 true. 주소가 ?tab=withdraw 로 바뀌면 끝난다(계속 true 면 취소·다른 항목으로 나갈 수 없다). */
+  const isReturning = ref(read.notice !== null)
   // 서버는 /settings?reauth=… 로 돌려보낸다. 여기서 회원 탈퇴 항목으로 연다.
-  if (isReturning)
-    void router.replace({ query: { ...withoutGoogleQuery(route.query), tab: 'withdraw' } as never })
+  if (isReturning.value) {
+    const query = { ...withoutGoogleQuery(route.query), tab: 'withdraw' } as never
+    void router.replace({ query }).finally(() => {
+      isReturning.value = false
+    })
+  }
 
   function start() {
     window.location.assign(googleStartUrl('reauth', '/settings'))
