@@ -1,4 +1,4 @@
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { getHome } from '@/api/home'
 import type { ApiError } from '@/types/api'
@@ -35,7 +35,5 @@ export function useHome() {
 
   onMounted(load)
 
-  const hasNotices = computed(() => (home.value?.notices.length ?? 0) > 0)
-
-  return { home, loading, error, hasNotices, load }
+  return { home, loading, error, load }
 }

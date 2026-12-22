@@ -1,47 +1,86 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
-import BaseCountUp from '@/components/common/BaseCountUp.vue'
+import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
+import type { AnalysisHistoryItem } from '@/types/analysis'
 import { cn } from '@/utils/cn'
-import type { HomeJobScore } from '../homeView'
-import HomeCardHeader from './HomeCardHeader.vue'
+import { buildHomeTrend } from '../homeTrend'
+import HomeTrendChart from './HomeTrendChart.vue'
 
-// 홈 "내 직무 분석"(Figma 744 카드): 가까운 직무 3개의 막대와 퍼센트, 강점 작업 칩. 분석이 없으면 첫 기록 안내.
-// 강점 작업은 서버에 아직 없는 값이라(백엔드 필요) 있을 때만 보인다.
+// 홈 "내 직무 분석"(디자인 목업 v2): 분석할 때마다 저장된 "해 본 정도" 점수를 직무별 선으로 잇는다.
+// 주간은 최근 7일, 월간은 최근 30일이다. 분석이 없으면 첫 기록 안내를 보인다.
 interface Props {
-  scores: HomeJobScore[]
-  dateText: string
-  strengthTags: string[]
+  history: AnalysisHistoryItem[]
+  today: string
 }
 
-defineProps<Props>()
-// 막대 색은 1위부터 primary-600 · purple-300 · primary-400 이다(Figma).
-const BAR_COLORS = ['bg-primary-600', 'bg-purple-300', 'bg-primary-400']
+const { history, today } = defineProps<Props>()
+
+const PERIODS = [
+  { value: 7, label: '주간' },
+  { value: 30, label: '월간' },
+]
+// 흰 바탕에서 색각 이상까지 구분되는지 확인한 조합이다. 이름과 점수를 늘 함께 적어 색만으로 구분하지 않는다.
+const COLORS = ['text-primary-600', 'text-mint-600', 'text-purple-300', 'text-amber-600']
+
+const days = ref(30)
+const trend = computed(() => buildHomeTrend(history, today, days.value))
+const deltaText = (delta: number) => (delta > 0 ? `+${delta}` : String(delta))
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="loose" class="flex-1 self-stretch">
-    <HomeCardHeader
-      title="내 직무 분석"
-      :description="dateText"
-      link-label="분석 자세히 보기 →"
-      :to="{ name: 'Analysis' }"
-    />
-    <ul v-if="scores.length" class="flex flex-col gap-4.5">
-      <li v-for="(score, index) in scores" :key="score.id" class="flex items-center gap-4">
-        <span class="w-32.5 shrink-0 text-sm text-ink">{{ score.name }}</span>
-        <span class="h-2.5 min-w-0 flex-1 overflow-hidden rounded-sm bg-chip-idle">
-          <span
-            :class="cn('block h-full rounded-sm', BAR_COLORS[index])"
-            :style="{ width: `${score.percent}%` }"
-          />
-        </span>
-        <span class="w-10 text-right text-body-md font-bold text-ink"
-          ><BaseCountUp :value="score.percent" />%</span
-        >
-      </li>
-    </ul>
+  <BaseCard radius="lg" gap="loose" class="min-w-0 lg:col-span-7">
+    <template #header>
+      <div class="flex min-h-10 items-center justify-between gap-3 border-b border-line pb-3">
+        <h2 class="font-heading text-title-sm text-ink">내 직무 분석</h2>
+        <BaseToggleGroup
+          v-if="history.length"
+          v-model="days"
+          :options="PERIODS"
+          label="그래프 기간"
+          size="sm"
+        />
+      </div>
+    </template>
+    <template v-if="history.length">
+      <HomeTrendChart v-if="trend.dates.length" :trend="trend" :colors="COLORS" />
+      <p v-else class="flex h-50 items-center justify-center text-label text-ink-soft">
+        최근 {{ days }}일 동안 한 분석이 없어요.
+      </p>
+      <ul class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4" aria-label="직무별 최근 점수">
+        <li v-for="(series, i) in trend.series" :key="series.id" class="flex min-w-0 flex-col">
+          <span class="flex items-center gap-1.5 text-xs text-ink-soft">
+            <span :class="cn('h-0.5 w-3 shrink-0 bg-current', COLORS[i])" aria-hidden="true" />
+            <span class="truncate">{{ series.name }}</span>
+          </span>
+          <span class="flex items-baseline gap-1.5">
+            <b
+              :class="
+                cn(
+                  'font-component tabular-nums',
+                  series.latest === null ? 'text-sm text-ink-soft' : 'text-xl text-ink',
+                )
+              "
+              >{{ series.latest ?? '근거 부족' }}</b
+            >
+            <span
+              v-if="series.delta !== null"
+              :class="
+                cn(
+                  'font-component text-xs font-semibold tabular-nums',
+                  series.delta > 0 ? 'text-success-600' : 'text-ink-soft',
+                )
+              "
+              >{{ deltaText(series.delta) }}</span
+            >
+          </span>
+        </li>
+      </ul>
+      <RouterLink class="self-end text-label text-primary-600" :to="{ name: 'Analysis' }">
+        분석 보기
+      </RouterLink>
+    </template>
     <template v-else>
       <p class="text-label text-ink-soft">
         기록이 쌓이면 직무별로 해 본 정도와 다시 하고 싶은 정도를 보여 드려요.
@@ -50,9 +89,5 @@ const BAR_COLORS = ['bg-primary-600', 'bg-purple-300', 'bg-primary-400']
         <BaseButton variant="secondary" :to="{ name: 'ExperienceNew' }">경험 기록하기</BaseButton>
       </div>
     </template>
-    <div v-if="scores.length && strengthTags.length" class="flex flex-wrap items-center gap-2">
-      <span class="text-label text-ink-soft">강점 작업</span>
-      <BaseChip v-for="tag in strengthTags" :key="tag" shape="pill">{{ tag }}</BaseChip>
-    </div>
   </BaseCard>
 </template>

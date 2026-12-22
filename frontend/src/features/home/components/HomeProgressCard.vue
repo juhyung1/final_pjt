@@ -2,33 +2,27 @@
 import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseIcon from '@/components/common/BaseIcon.vue'
 import type { HomeExperiment } from '@/types/home'
-import { nextAtLabel } from '@/utils/homeDates'
 import HomeCardHeader from './HomeCardHeader.vue'
 
-// 홈 "진행 중인 실험"(Figma): 대표 실험 하나의 직무·작업 종류, 제목, 단계 진행 문구와 막대, PC 안내, "이어서 하기".
-// 단계 진행(stepsDone/stepsTotal)과 다음 시각(nextAt)은 서버에 아직 없어 있을 때만 보인다(백엔드 필요).
-// 실험이 없으면 빈 안내 + "실험 제안 받기".
+// 홈 "진행 중인 실험": 대표 실험 하나의 제목, "직무 · 진행 단계(없으면 예산 시간)" 한 줄, 막대, "이어서 하기".
+// 단계 진행(stepsDone/stepsTotal)은 서버에 아직 없어 막대와 함께 있을 때만 보인다(백엔드 필요).
 interface Props {
   experiment: HomeExperiment | null
-  today: string
 }
 
-const { experiment, today } = defineProps<Props>()
+const { experiment } = defineProps<Props>()
 
-const tag = computed(() =>
-  [experiment?.jobRoleName, experiment?.taskKind].filter(Boolean).join(' · '),
-)
-const progressText = computed(() => {
+const summary = computed(() => {
   if (!experiment) return ''
-  const { stepsDone, stepsTotal, nextAt, budgetMinutes } = experiment
-  const parts: string[] = []
-  if (stepsDone !== null && stepsTotal) parts.push(`${stepsDone} / ${stepsTotal}단계 완료`)
-  else if (budgetMinutes) parts.push(`예산 ${budgetMinutes}분`)
-  const next = nextAtLabel(nextAt, today)
-  if (next) parts.push(`${next} 이어서 진행`)
-  return parts.join(' · ')
+  const { jobRoleName, stepsDone, stepsTotal, budgetMinutes } = experiment
+  const hasSteps = stepsDone !== null && Boolean(stepsTotal)
+  const progress = hasSteps
+    ? `${stepsDone} / ${stepsTotal}단계 완료`
+    : budgetMinutes
+      ? `${budgetMinutes}분`
+      : ''
+  return [jobRoleName, progress].filter(Boolean).join(' · ')
 })
 const percent = computed(() =>
   experiment?.stepsDone != null && experiment.stepsTotal
@@ -38,17 +32,18 @@ const percent = computed(() =>
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="md" class="min-w-0 flex-1 self-stretch">
-    <HomeCardHeader title="진행 중인 실험" link-label="실험실 →" :to="{ name: 'ExperimentList' }" />
+  <BaseCard radius="lg" gap="md" class="min-w-0">
+    <HomeCardHeader title="진행 중인 실험" link-label="전체" :to="{ name: 'ExperimentList' }" />
     <template v-if="experiment">
-      <div class="flex flex-col gap-1.5">
-        <p v-if="tag" class="text-xs font-bold text-primary-800">{{ tag }}</p>
-        <p class="font-heading text-xl wrap-anywhere text-ink">{{ experiment.task }}</p>
-        <p v-if="progressText" class="text-label text-ink-soft">{{ progressText }}</p>
+      <div class="flex flex-col gap-1">
+        <p class="line-clamp-2 text-body-md font-semibold wrap-anywhere text-ink">
+          {{ experiment.task }}
+        </p>
+        <p v-if="summary" class="text-xs text-ink-soft">{{ summary }}</p>
       </div>
       <div
         v-if="percent !== null"
-        class="h-2 w-full overflow-hidden rounded-sm bg-chip-idle"
+        class="h-1 w-full overflow-hidden bg-line-soft"
         role="progressbar"
         :aria-valuenow="percent"
         aria-valuemin="0"
@@ -59,11 +54,11 @@ const percent = computed(() =>
           :style="{ transform: `scaleX(${percent / 100})` }"
         />
       </div>
-      <p class="flex items-center gap-1.5 text-xs text-ink-soft">
-        <BaseIcon name="monitor" /> 실험 수행은 PC에서 할 수 있어요
-      </p>
-      <div>
-        <BaseButton :to="{ name: 'ExperimentDetail', params: { id: String(experiment.id) } }">
+      <div class="mt-auto">
+        <BaseButton
+          size="sm"
+          :to="{ name: 'ExperimentDetail', params: { id: String(experiment.id) } }"
+        >
           이어서 하기
         </BaseButton>
       </div>

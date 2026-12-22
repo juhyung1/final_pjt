@@ -25,20 +25,6 @@ export function timeLabel(time: string | null | undefined): string {
   return `${period} ${hour % 12 === 0 ? 12 : hour % 12}:${match[2]}`
 }
 
-/** 다음 진행 시각 문구. 오늘이면 "오늘 오후 7:30", 내일이면 "내일 …", 그 밖은 "12월 17일 …". */
-export function nextAtLabel(nextAt: string | null | undefined, today: string): string {
-  if (!nextAt) return ''
-  const date = nextAt.slice(0, 10)
-  const time = timeLabel(nextAt.slice(11, 16))
-  const day =
-    date === today
-      ? '오늘'
-      : date === addDays(today, 1)
-        ? '내일'
-        : `${parse(date).getUTCMonth() + 1}월 ${parse(date).getUTCDate()}일`
-  return time ? `${day} ${time}` : day
-}
-
 export interface WeekDay {
   date: string
   label: string

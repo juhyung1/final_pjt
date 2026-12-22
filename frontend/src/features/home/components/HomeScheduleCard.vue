@@ -4,39 +4,43 @@ import { cn } from '@/utils/cn'
 import type { HomeScheduleRow } from '../homeView'
 import HomeCardHeader from './HomeCardHeader.vue'
 
-// 홈 "다가오는 일정"(Figma): 날짜 칸(숫자 + 요일)과 제목·보조 글자 한 줄씩 최대 3줄. 공고 마감은 coral 색이다.
+// 홈 "다가오는 일정": 맨 앞에 남은 날(D-n)을 크게, 옆에 제목과 날짜·보조 글자. 최대 3줄.
+// 당일·하루 전은 빨강, 5일 전부터 파랑, 그 밖은 잉크색이다(deadlineTone).
 interface Props {
   rows: HomeScheduleRow[]
 }
 
 defineProps<Props>()
+
+const TONE_CLASSES = {
+  danger: 'text-danger-600',
+  primary: 'text-primary-600',
+  neutral: 'text-ink',
+} as const
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="tight" class="min-w-0 flex-1 self-stretch">
-    <HomeCardHeader title="다가오는 일정" link-label="내 일정 →" :to="{ name: 'Schedules' }" />
+  <BaseCard radius="lg" gap="md" class="min-w-0">
+    <HomeCardHeader title="다가오는 일정" link-label="전체" :to="{ name: 'Schedules' }" />
     <ul v-if="rows.length" class="flex flex-col">
-      <li v-for="row in rows" :key="row.key" class="flex items-center gap-3.5 py-1.5">
+      <li
+        v-for="row in rows"
+        :key="row.key"
+        class="flex items-center gap-4 border-b border-line-soft py-3 first:pt-0 last:border-b-0 last:pb-0"
+      >
         <span
           :class="
             cn(
-              'flex size-13 shrink-0 flex-col items-center justify-center rounded-lg',
-              row.urgent ? 'bg-coral-50' : 'bg-primary-50',
+              'w-15 shrink-0 font-component text-xl font-bold tabular-nums',
+              TONE_CLASSES[row.tone],
             )
           "
         >
-          <span
-            :class="cn('font-heading text-lg', row.urgent ? 'text-coral-600' : 'text-primary-800')"
-          >
-            {{ row.day }}
-          </span>
-          <span class="text-micro text-ink-soft">{{ row.weekday }}</span>
+          {{ row.dday }}
         </span>
-        <span class="flex min-w-0 flex-col gap-0.75">
-          <span class="truncate text-body-md text-ink">{{ row.title }}</span>
-          <span :class="cn('truncate text-xs', row.urgent ? 'text-coral-600' : 'text-ink-soft')">
-            {{ row.sub }}
-          </span>
+        <span class="flex min-w-0 flex-col gap-0.5">
+          <span class="truncate text-body-md font-semibold text-ink">{{ row.title }}</span>
+          <span class="truncate text-xs text-ink-soft">{{ row.date }} · {{ row.sub }}</span>
         </span>
       </li>
     </ul>

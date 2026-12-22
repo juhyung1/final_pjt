@@ -10,7 +10,7 @@ import BaseSpinner from './BaseSpinner.vue'
 // 결정에 따라 세트 값 하나로 통일했다(docs/inji0212/changes/2026-12-06-Figma-결정-반영-임시-UI.md 1절).
 // to 를 주면 <a>(RouterLink)로 그려 링크 안에 버튼을 넣는 일(잘못된 HTML)을 피한다.
 interface Props {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'plain'
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'plain' | 'inverse'
   size?: 'sm' | 'md' | 'lg'
   type?: 'button' | 'submit' | 'reset'
   to?: RouteLocationRaw
@@ -43,14 +43,15 @@ const {
   block = false,
 } = defineProps<Props>()
 
-// 호버: primary 는 primary-700, danger 는 danger-700, secondary 는 neutral-100, ghost 는 primary-50 (Figma state=hover)
+// 색은 디자인 목업 v2: primary 는 잉크 바탕(호버 파랑), secondary 는 잉크 선(호버 잉크 바탕). inverse 는 잉크 카드 위에 놓는 흰 버튼이다.
 const VARIANT_CLASSES = {
-  primary: 'bg-primary-600 text-text-inverse hover:bg-primary-700',
-  secondary: 'border border-border-strong bg-surface text-text hover:bg-neutral-100',
+  primary: 'bg-ink text-text-inverse hover:bg-primary-600',
+  secondary: 'border border-ink bg-transparent text-ink hover:bg-ink hover:text-text-inverse',
   ghost: 'bg-transparent text-primary-600 hover:bg-primary-50',
   danger: 'bg-danger-600 text-text-inverse hover:bg-danger-700',
   // 테두리·바탕 없는 검은 글자 버튼(실험 목록의 "실험 상세"·"회고 보기")
-  plain: 'bg-transparent text-ink hover:bg-surface-soft',
+  plain: 'bg-transparent text-ink hover:bg-neutral-100',
+  inverse: 'bg-white text-ink hover:bg-primary-600 hover:text-text-inverse',
 } as const
 
 // sm 높이 32·안쪽 여백 12×4·글자 14, md 높이 40·16×8·16, lg 높이 48·24×12·18
@@ -132,11 +133,15 @@ const classes = computed(() =>
   <div
     v-bind="wrapperAttrs"
     :class="
-      hasReasonSlot ? cn('flex flex-col gap-1', block ? 'items-stretch' : 'items-start') : 'contents'
+      hasReasonSlot
+        ? cn('flex flex-col gap-1', block ? 'items-stretch' : 'items-start')
+        : 'contents'
     "
   >
     <!-- 처리 중 안내는 버튼 밖 한 곳에서만 읽는다(버튼 안에 두면 이름에 섞인다). 눈에는 보이지 않는다 -->
-    <span v-if="loading && to === undefined && href === undefined" class="sr-only" role="status">{{ loadingText ?? '처리 중' }}</span>
+    <span v-if="loading && to === undefined && href === undefined" class="sr-only" role="status">{{
+      loadingText ?? '처리 중'
+    }}</span>
     <RouterLink
       v-if="to !== undefined"
       v-bind="innerAttrs"

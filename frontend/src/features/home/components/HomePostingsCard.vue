@@ -2,55 +2,71 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
-import BaseIcon from '@/components/common/BaseIcon.vue'
 import DeadlineBadge from '@/components/posting/DeadlineBadge.vue'
 import { applicationStatusLabel } from '@/api/applicationRules'
 import { savedPostingRoute } from '@/features/posting/savedPosting'
 import type { HomePosting } from '@/types/home'
+import { daysLeft } from '@/api/postings'
+import { deadlineTone } from '@/utils/deadlineTone'
+import { useHomePostingInfo } from '../composables/useHomePostingInfo'
 import HomeCardHeader from './HomeCardHeader.vue'
 
-// 홈 "관심 공고"(Figma): 공고 행(회사, 제목, 오른쪽에 마감 칩 + 별 표시). "전체 N개 →" 는 관심 공고 목록으로 간다.
-// 내 공고 관리에 같은 공고가 있으면 지원 상태 칩과 메모 한 줄을 함께 보여 준다(홈 응답의 applicationStatus·applicationMemo).
-// 홈은 보여 주기만 한다. 상태·메모를 고치는 곳은 공고 상세의 "내 공고 관리"다. 메모는 한 줄로 줄이고 전체는 마우스를 올리면(title) 보인다.
+// 홈 "관심 공고"(디자인 목업 v2): 제목 옆에 전체 개수, 행마다 제목과 "회사 · 기술", 오른쪽에 내 기록 일치율.
+// 일치율은 공고의 요구 역량 중 내 기록에 근거가 있는 비율이고 공고 검색 추천순과 같은 값이다. 요구 역량이 없는 공고는 숫자를 비운다.
+// 마감이 5일 안이거나 지난 공고만 마감 표시를 붙인다. 지원 상태와 메모는 내가 남긴 것이 있을 때만 보이고, 고치는 곳은 공고 상세다.
 interface Props {
   items: HomePosting[]
   total: number | null
 }
 
-defineProps<Props>()
+const { items } = defineProps<Props>()
+const info = useHomePostingInfo(() => items)
+
+const subText = (item: HomePosting) =>
+  [item.company, ...(info.value[item.id]?.skills ?? [])].filter(Boolean).join(' · ')
+const percentOf = (item: HomePosting) =>
+  item.livePostingId ? null : (info.value[item.id]?.matchPercent ?? null)
+function needsDeadline(item: HomePosting): boolean {
+  const left = daysLeft(item.expiresAt)
+  return item.expired === true || (left !== null && (left < 0 || deadlineTone(left) !== 'neutral'))
+}
 </script>
 
 <template>
-  <BaseCard radius="lg" class="min-w-0 flex-1 self-stretch">
+  <BaseCard radius="lg" class="min-w-0">
     <HomeCardHeader
       title="관심 공고"
-      :link-label="total ? `전체 ${total}개 →` : '전체 보기 →'"
+      :count="total"
+      link-label="전체"
       :to="{ name: 'ScrapList' }"
     />
-    <ul v-if="items.length" class="flex flex-col gap-3">
+    <ul v-if="items.length" class="flex flex-col">
       <li
         v-for="item in items"
         :key="`${item.livePostingId ? 'live' : 'posting'}-${item.id}`"
-        class="flex items-center gap-4 rounded-lg border border-line px-3.5 py-3"
+        class="flex items-center gap-3 border-b border-line-soft py-3 first:pt-0 last:border-b-0 last:pb-0"
       >
-        <div class="flex min-w-0 flex-1 flex-col gap-1">
-          <div
-            v-if="item.company || item.applicationStatus"
-            class="flex min-w-0 items-center gap-2"
-          >
-            <BaseChip v-if="item.applicationStatus" class="shrink-0">{{
-              applicationStatusLabel(item.applicationStatus)
-            }}</BaseChip>
-            <span v-if="item.company" class="truncate text-xs text-ink-soft">{{
-              item.company
-            }}</span>
-          </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
           <RouterLink
-            class="truncate text-md text-ink no-underline"
+            class="truncate text-body-md font-semibold text-ink no-underline hover:text-primary-600"
             :to="savedPostingRoute({ postingId: item.id, livePostingId: item.livePostingId })"
           >
             {{ item.title }}
           </RouterLink>
+          <span class="truncate text-xs text-ink-soft">{{ subText(item) }}</span>
+          <div
+            v-if="item.applicationStatus || needsDeadline(item)"
+            class="mt-1 flex flex-wrap gap-1.5"
+          >
+            <BaseChip v-if="item.applicationStatus">{{
+              applicationStatusLabel(item.applicationStatus)
+            }}</BaseChip>
+            <DeadlineBadge
+              v-if="needsDeadline(item)"
+              :end-date="item.expiresAt"
+              :expired="item.expired"
+            />
+          </div>
           <p
             v-if="item.applicationMemo"
             class="m-0 truncate text-xs text-ink-soft"
@@ -59,8 +75,12 @@ defineProps<Props>()
             메모 · {{ item.applicationMemo }}
           </p>
         </div>
-        <DeadlineBadge :end-date="item.expiresAt" :expired="item.expired" />
-        <span class="text-amber-400"><BaseIcon name="star" label="관심 공고" /></span>
+        <span v-if="percentOf(item) !== null" class="flex shrink-0 flex-col items-end">
+          <b class="font-component text-lg leading-tight text-ink tabular-nums"
+            >{{ percentOf(item) }}%</b
+          >
+          <span class="text-micro text-ink-soft">기록 일치</span>
+        </span>
       </li>
     </ul>
     <template v-else>

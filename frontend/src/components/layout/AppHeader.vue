@@ -66,7 +66,7 @@ watch(
   />
   <header
     ref="root"
-    class="sticky top-0 z-header flex min-h-14 border-b border-border bg-surface md:min-h-18 print:hidden"
+    class="sticky top-0 z-header flex min-h-14 border-b border-line bg-bg md:min-h-18 print:hidden"
   >
     <span
       :class="

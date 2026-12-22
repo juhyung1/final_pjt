@@ -1,30 +1,31 @@
 import { computed, onMounted, ref } from 'vue'
-import { getLatestAnalysis } from '@/api/analyses'
+import { listAnalyses } from '@/api/analyses'
 import { seoulToday } from '@/api/challengeStreak'
 import { checkinWrittenDate, listCheckins } from '@/api/checkins'
+import { listExperiences } from '@/api/experiences'
 import { getSchedules } from '@/api/schedules'
 import { listScraps } from '@/api/scraps'
+import type { AnalysisHistoryItem } from '@/types/analysis'
 import { addDays } from '@/utils/calendar'
+import { experienceTitle } from '@/utils/experienceTitle'
 import { homeStreak, weekDays } from '@/utils/homeDates'
-import { topJobScores, upcomingRows } from '../homeView.ts'
-import type { HomeJobScore, HomeScheduleRow } from '../homeView.ts'
+import { upcomingRows } from '../homeView.ts'
+import type { HomeScheduleRow } from '../homeView.ts'
 
 /**
- * S-05 홈의 카드 중 GET /home 에 없는 값: 내 직무 분석(최신 분석), 이번 주 체크인, 다가오는 일정, 관심 공고 전체 개수.
+ * S-05 홈의 카드 중 GET /home 에 없는 값: 직무 분석 이력, 이번 주 체크인, 다가오는 일정, 관심 공고 전체 개수, 최근 기록의 제목.
  * 각각 따로 불러오고, 하나가 실패해도 그 카드만 비어 보이게 한다(홈 전체를 오류로 만들지 않는다).
  */
 export function useHomeExtras() {
   const today = seoulToday()
-  const jobScores = ref<HomeJobScore[]>([])
-  const analysisDate = ref('')
+  const analyses = ref<AnalysisHistoryItem[]>([])
+  const recentTitles = ref<Record<number, string>>({})
   const checkinDates = ref<string[]>([])
   const scheduleRows = ref<HomeScheduleRow[]>([])
   const scrapTotal = ref<number | null>(null)
 
   async function loadAnalysis() {
-    const analysis = await getLatestAnalysis()
-    jobScores.value = analysis ? topJobScores(analysis.scores) : []
-    analysisDate.value = analysis?.periodEnd ?? ''
+    analyses.value = (await listAnalyses()).content
   }
 
   async function loadCheckins() {
@@ -43,20 +44,24 @@ export function useHomeExtras() {
     scrapTotal.value = (await listScraps(0)).totalElements
   }
 
+  // 홈 응답의 최근 기록에는 제목이 없어 기록 목록에서 제목만 가져온다(실패하면 한 일 첫 줄로 보인다).
+  async function loadRecentTitles() {
+    const { content } = await listExperiences({ page: 0, size: 10 })
+    recentTitles.value = Object.fromEntries(content.map((e) => [e.id, experienceTitle(e)]))
+  }
+
   onMounted(() => {
     // 실패는 각 카드의 빈 상태로 보인다. 오류 문구를 홈에 쌓지 않는다.
-    for (const load of [loadAnalysis, loadCheckins, loadSchedules, loadScraps])
+    for (const load of [loadAnalysis, loadCheckins, loadSchedules, loadScraps, loadRecentTitles])
       load().catch(() => undefined)
   })
 
   const week = computed(() => weekDays(today, checkinDates.value))
   const streak = computed(() => homeStreak(today, checkinDates.value))
-  // "12월 11일 실험 회고까지 반영한 결과예요": 분석 기간의 끝 날짜까지 쌓인 기록으로 계산했다는 뜻이다.
-  const analysisText = computed(() =>
-    analysisDate.value
-      ? `${Number(analysisDate.value.slice(5, 7))}월 ${Number(analysisDate.value.slice(8, 10))}일 실험 회고까지 반영한 결과예요`
-      : '',
+  // 목록은 최신 분석이 먼저다. 분석 뒤에 기록이 바뀌면 서버가 상태를 STALE·INVALIDATED 로 바꾼다.
+  const needsReanalysis = computed(
+    () => analyses.value[0] !== undefined && analyses.value[0].status !== 'CURRENT',
   )
 
-  return { today, jobScores, analysisText, week, streak, scheduleRows, scrapTotal }
+  return { today, analyses, needsReanalysis, week, streak, scheduleRows, scrapTotal, recentTitles }
 }
