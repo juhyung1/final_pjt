@@ -24,10 +24,10 @@ const expiresText = computed(() => {
 </script>
 
 <template>
-  <header class="flex flex-col gap-1.5">
+  <header class="flex flex-col gap-1.5 wrap-anywhere">
     <p class="text-sm font-semibold text-text-muted">{{ posting.company }}</p>
     <h1
-      class="font-heading text-display break-words text-ink"
+      class="font-heading text-display text-ink"
       :style="{ viewTransitionName: vtName }"
       :data-vt-name="vtName"
     >

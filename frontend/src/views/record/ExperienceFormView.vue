@@ -50,7 +50,11 @@ const PREFILL_NOTICES = {
   missing: '이 실험을 찾을 수 없어서 빈 양식으로 열었어요. 직접 적어 주세요.',
 } as const
 
-// AI 역량 추천은 저장된 기록(수정 화면)에서만 받을 수 있다.
+// AI 역량 추천: 저장된 기록(수정 화면)은 서버가 읽고, 새 기록은 지금 입력한 종류·제목·한 일을 보낸다.
+const skillDraft = computed(() => ({
+  type: form.type,
+  text: [form.title, form.task].filter((t) => t.trim() !== '').join('\n'),
+}))
 const savedExperienceId = computed(() => {
   const id = Number(editId.value)
   return editId.value !== null && Number.isInteger(id) ? id : null
@@ -72,7 +76,7 @@ const savedExperienceId = computed(() => {
     >
       {{ PREFILL_NOTICES[prefillNotice] }}
     </p>
-    <DraftSavedStatus class="self-end" :saved-at="state.draftSavedAt.value" />
+    <DraftSavedStatus :saved-at="state.draftSavedAt.value" />
 
     <div v-if="loading" class="flex justify-center p-10"><BaseSpinner size="lg" /></div>
 
@@ -117,6 +121,7 @@ const savedExperienceId = computed(() => {
           ref="tagEditor"
           v-model="form.competencies"
           :experience-id="savedExperienceId"
+          :draft="skillDraft"
           :job-role-id="experimentJobId"
           :error="fieldErrors.competencies"
           @change="state.clearError('competencies')"
