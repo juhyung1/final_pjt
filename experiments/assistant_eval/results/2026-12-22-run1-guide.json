@@ -1,0 +1,358 @@
+{
+  "model": "gpt-4o-mini",
+  "split": "guide",
+  "case_set": null,
+  "prompts": {
+    "grounded-v3": [
+      {
+        "case_id": "guide-01",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "팀을 만들면 초대 코드가 생기고, 코드를 받은 사람이 합류할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-TEAM"
+              ]
+            },
+            {
+              "text": "팀원과 경험 기록을 공유하고 피드백을 주고받을 수 있다.",
+              "evidenceIds": [
+                "GUIDE-TEAM"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 3.094574000002467,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2010,
+        "output_tokens": 75,
+        "error": null
+      },
+      {
+        "case_id": "guide-02",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "멘토에게 분석 내용을 공유하려면 직무 분석의 '멘토에게 공유' 기능을 사용하여 읽기 전용 링크를 만들 수 있다.",
+              "evidenceIds": [
+                "GUIDE-SHARE"
+              ]
+            },
+            {
+              "text": "링크의 유효 기간은 1일, 7일, 30일 중에서 선택할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-SHARE"
+              ]
+            },
+            {
+              "text": "링크를 만든 후에는 공유 관리 화면에서 회수하거나 다시 만들 수 있다.",
+              "evidenceIds": [
+                "GUIDE-SHARE"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 3.2098698999907356,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2014,
+        "output_tokens": 124,
+        "error": null
+      },
+      {
+        "case_id": "guide-03",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "찜해둔 공고는 관심 공고로 저장하여 모아볼 수 있다.",
+              "evidenceIds": [
+                "GUIDE-SCRAP"
+              ]
+            },
+            {
+              "text": "관심 공고로 저장하면 지원 상태를 관리할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-SCRAP"
+              ]
+            },
+            {
+              "text": "마감이 지나지 않은 공고를 저장하면 마감일이 내 일정에 자동으로 들어간다.",
+              "evidenceIds": [
+                "GUIDE-SCRAP"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.8678805000090506,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2015,
+        "output_tokens": 108,
+        "error": null
+      },
+      {
+        "case_id": "guide-04",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "경험 기록에서 날짜, 종류, 한 일과 역량 태그를 저장하여 확인할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-RECORD"
+              ]
+            },
+            {
+              "text": "직무 분석에서 기간을 선택하여 경험과 선호 점수를 분석할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-ANALYSIS"
+              ]
+            },
+            {
+              "text": "진행 기록의 '활동 기록'에서 경험 기록의 건수를 확인할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-PROGRESS"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 4.7506403000006685,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2014,
+        "output_tokens": 112,
+        "error": null
+      },
+      {
+        "case_id": "guide-05",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "백엔드 개발자는 서버의 요청 처리, 데이터 저장과 조회, API 설계와 권한 검사를 구현한다.",
+              "evidenceIds": [
+                "ROLE-BACKEND"
+              ]
+            },
+            {
+              "text": "프론트엔드 개발자는 사용자가 조작하는 화면과 상태, 접근성, 서버 API 연결을 구현한다.",
+              "evidenceIds": [
+                "ROLE-FRONTEND"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": false,
+          "errors": [
+            "expected_evidence_missing"
+          ],
+          "semantic_score": null
+        },
+        "seconds": 2.32663660000253,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2016,
+        "output_tokens": 87,
+        "error": null
+      },
+      {
+        "case_id": "guide-06",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "챌린지 인증은 챌린지 기간 안의 체크인이나 완료한 실험을 통해 남길 수 있다.",
+              "evidenceIds": [
+                "GUIDE-CHALLENGE"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.8639434999931837,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2012,
+        "output_tokens": 51,
+        "error": null
+      },
+      {
+        "case_id": "guide-07",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": false,
+          "errors": [
+            "unexpected_status"
+          ],
+          "semantic_score": null
+        },
+        "seconds": 1.066232500001206,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2011,
+        "output_tokens": 10,
+        "error": null
+      },
+      {
+        "case_id": "guide-08",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "면접 날짜를 내 일정에 추가할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-SCHEDULE"
+              ]
+            },
+            {
+              "text": "일정을 추가하거나 수정, 삭제할 수 있는 기능이 있다.",
+              "evidenceIds": [
+                "GUIDE-SCHEDULE"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.8788005000096746,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2012,
+        "output_tokens": 60,
+        "error": null
+      },
+      {
+        "case_id": "guide-09",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "댓글 알림은 알림에서 확인할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-NOTIFICATION"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.8657227999938186,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2013,
+        "output_tokens": 35,
+        "error": null
+      },
+      {
+        "case_id": "guide-10",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "비밀번호는 마이페이지에서 '온보딩 다시 보기'로 확인하고 변경할 수 있다.",
+              "evidenceIds": [
+                "GUIDE-ACCOUNT"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.9356229000113672,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2011,
+        "output_tokens": 44,
+        "error": null
+      },
+      {
+        "case_id": "guide-11",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "GitHub 계정은 한 회원에게만 연결되므로, 이미 다른 회원에게 연결된 경우 연결을 해제해야 한다.",
+              "evidenceIds": [
+                "GUIDE-GITHUB"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.234546199993929,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2018,
+        "output_tokens": 49,
+        "error": null
+      },
+      {
+        "case_id": "guide-12",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.9151296999916667,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2008,
+        "output_tokens": 10,
+        "error": null
+      },
+      {
+        "case_id": "guide-13",
+        "response": {
+          "status": "OUT_OF_SCOPE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.428088900007424,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2012,
+        "output_tokens": 10,
+        "error": null
+      }
+    ]
+  }
+}

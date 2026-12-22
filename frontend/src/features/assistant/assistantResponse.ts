@@ -1,5 +1,9 @@
 import type { ChatReply, ChatSource } from './types/assistant'
 
+// 안내할 수 있는 화면. 쿼리·바깥 주소가 섞이지 않게 처음부터 끝까지 정확히 일치해야 한다.
+const SOURCE_PATH =
+  /^\/(?:jobs(?:\/(?:\d+|compare))?|postings(?:\/\d+)?|analysis(?:\/progress)?|experiences|experiments(?:\/challenges)?|team|shares|scraps|community|schedules|notifications|me|github)$/
+
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -35,13 +39,10 @@ export function assistantReply(value: unknown): ChatReply | null {
   for (const source of value.sources) {
     if (!record(source) || typeof source.label !== 'string' || typeof source.text !== 'string')
       return null
-    if (
-      typeof source.to !== 'string' ||
-      !/^\/(?:jobs(?:\/\d+)?|postings(?:\/\d+)?|analysis|experiences|experiments)$/.test(source.to)
-    )
-      return null
+    if (typeof source.to !== 'string' || !SOURCE_PATH.test(source.to)) return null
     sources.push({ label: source.label, text: source.text, to: source.to })
   }
   if (value.status === 'ANSWERED' && sources.length === 0) return null
-  return { text: value.text, sources }
+  if (value.status === 'ANSWERED') return { text: value.text, sources }
+  return { text: value.text, sources, ...(sources.length > 0 && { isGuide: true }) }
 }

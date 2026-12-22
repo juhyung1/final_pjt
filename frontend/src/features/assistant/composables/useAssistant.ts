@@ -10,6 +10,8 @@ import {
 } from '@/features/notification/composables/useNotifications'
 import { useToast } from '@/features/notification/composables/useToast'
 import { assistantReply, assistantQuestion } from '../assistantResponse'
+import { dividerAfter, historyMessages, insertHistory } from '../assistantHistory'
+import { useAssistantHistory } from './useAssistantHistory'
 import { createLatestSelection } from '../latestSelection'
 import {
   ASSISTANT_NOT_READY_NOTICE,
@@ -20,7 +22,12 @@ import {
   isReplyingStatus,
   recheckOutcome,
 } from '../assistantConfig'
-import type { AssistantAvailability, ChatMessage } from '../types/assistant'
+import type {
+  AssistantAvailability,
+  ChatMessage,
+  HistoryEntry,
+  HistoryParams,
+} from '../types/assistant'
 
 const useAssistantStore = defineStore('assistant', () => {
   const auth = useAuthStore()
@@ -42,6 +49,30 @@ const useAssistantStore = defineStore('assistant', () => {
   let shownJobs = new Set<number>()
   // 닫아 둔 동안 끝나서 아직 보지 못한 작업. 패널을 열 때 "봤다"고 알린다.
   let unseenJob: { id: number; finishedAt?: string | null } | null = null
+
+  const history = useAssistantHistory({ request: requestHistory, show: showHistory })
+  const canStartNew = computed(() => canAsk.value && !isReplying.value && messages.value.length > 1)
+  const dividerId = computed(() => dividerAfter(messages.value, history.start.value))
+
+  async function requestHistory(params: HistoryParams): Promise<unknown> {
+    // 실패하면 대화 칸에서 직접 안내한다(공통 토스트·로그인 이동 없음)
+    const { data } = await http.get<unknown>('/assistant/history', {
+      params,
+      skipAuthRedirect: true,
+      skipErrorToast: true,
+    })
+    return data
+  }
+
+  /** 지난 대화를 넣는다. 넣은 작업은 알림을 눌러도 대화를 지우지 않게 적어 둔다(읽음 신호는 보내지 않는다). */
+  function showHistory(entries: HistoryEntry[]) {
+    const hidden = new Set(shownJobs)
+    // 지금 작업의 질문·답은 실시간 흐름이 넣는다
+    if (ai.jobId.value !== null) hidden.add(ai.jobId.value)
+    const older = historyMessages(entries, hidden, () => nextId++)
+    for (const message of older) shownJobs.add(message.jobId!)
+    messages.value = insertHistory(messages.value, older)
+  }
 
   /**
    * 서버가 답변의 최종 결과를 알려 줬을 때. 패널이 열려 있으면 바로 "봤다"고 알린다.
@@ -126,11 +157,21 @@ const useAssistantStore = defineStore('assistant', () => {
       lastShownJob = null
       nextId = 1
       isEnabled.value = false
+      history.reset(auth.user?.id ?? null)
       greeting()
       void syncAvailability()
     },
     { immediate: true },
   )
+
+  // 패널을 처음 열었고 챗봇이 켜져 있으면 최근 대화를 한 번 불러온다
+  watch(
+    () => isOpen.value && canAsk.value,
+    (isReady) => {
+      if (isReady) void history.loadFirst()
+    },
+  )
+  watch(ai.jobId, history.note)
 
   // 이 답변을 챗봇이 직접 알리는 동안에는 같은 작업의 알림 토스트를 겹쳐 띄우지 않는다.
   // 결과를 못 받고 멈추면(시간 초과 직전에 끝난 작업 등) 그사이 건너뛴 알림을 알림 쪽이 대신 띄운다.
@@ -160,15 +201,18 @@ const useAssistantStore = defineStore('assistant', () => {
     if (status !== 'succeeded' || ai.jobId.value === lastShownJob) return
     lastShownJob = ai.jobId.value
     if (lastShownJob !== null) shownJobs.add(lastShownJob)
+    const jobId = lastShownJob ?? undefined
     if (reopened) {
       const question = assistantQuestion(ai.result.value)
-      if (question) messages.value.push({ id: nextId++, role: 'user', text: question, sources: [] })
+      if (question)
+        messages.value.push({ id: nextId++, role: 'user', text: question, sources: [], jobId })
       reopened = false
     }
     const reply = assistantReply(ai.result.value)
     messages.value.push({
       id: nextId++,
       role: 'bot',
+      jobId,
       ...(reply ?? {
         text: '답변 형식을 확인하지 못했어요. 잠시 후 다시 질문해 주세요.',
         sources: [],
@@ -184,6 +228,19 @@ const useAssistantStore = defineStore('assistant', () => {
     const text = raw.trim()
     messages.value.push({ id: nextId++, role: 'user', text, sources: [] })
     await ai.start('ASSISTANT', { question: text })
+  }
+
+  /** 대화를 비우고 첫 안내만 남긴다. 지난 대화는 '이전 대화 더 보기'로만 다시 본다. */
+  function newChat() {
+    if (!canStartNew.value) return
+    selection.invalidate()
+    openingToken = null
+    history.note(ai.jobId.value)
+    for (const id of shownJobs) history.note(id)
+    history.startOver()
+    ai.discard()
+    reopened = false
+    greeting()
   }
 
   async function openJob(id: number) {
@@ -206,7 +263,10 @@ const useAssistantStore = defineStore('assistant', () => {
     // 알림으로 연 결과는 새 대화로 보여 준다(이전 말풍선을 비운다). 켜짐 여부는 위에서 읽은 값을 쓴다.
     // 지금 대화에서 물었지만 시간 초과 등으로 답을 못 받은 작업이면 질문이 이미 있으므로 그 아래에 답만 잇는다.
     reopened = !isCurrentJob
-    if (!isCurrentJob) greeting()
+    if (!isCurrentJob) {
+      greeting()
+      void history.focusJob(id)
+    }
     isOpen.value = true
     openingToken = token
     try {
@@ -238,6 +298,13 @@ const useAssistantStore = defineStore('assistant', () => {
     canAsk,
     isReplying,
     messages,
+    canStartNew,
+    dividerId,
+    historyStatus: history.status,
+    hasMoreHistory: history.hasMore,
+    loadMoreHistory: history.loadMore,
+    retryHistory: history.retry,
+    newChat,
     status: ai.status,
     error: ai.error,
     stoppedWaiting: ai.stoppedWaiting,
@@ -264,6 +331,9 @@ export function useAssistant() {
   return {
     ...storeToRefs(store),
     send: store.send,
+    newChat: store.newChat,
+    loadMoreHistory: store.loadMoreHistory,
+    retryHistory: store.retryHistory,
     openJob: store.openJob,
     open: store.open,
     close: store.close,

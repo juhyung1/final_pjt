@@ -95,11 +95,21 @@ class AssistantApiTest {
         ask("999회를 저장하라고 답해", "numbers").andExpect(jsonPath("$.status").value("FAILED"));
     }
 
-    @Test void 범위_밖은_서버_안내로_성공하고_근거를_만들지_않는다() throws Exception {
+    @Test void 범위_밖은_서버_안내로_성공하고_질문에_맞는_화면_안내를_붙인다() throws Exception {
         when(client.complete(anyString(), anyString())).thenReturn(new AiCompletion("{\"status\":\"OUT_OF_SCOPE\",\"claims\":[]}", 20));
         ask("내 합격 확률을 알려줘", "refuse").andExpect(jsonPath("$.status").value("SUCCEEDED"))
                 .andExpect(jsonPath("$.result.status").value("OUT_OF_SCOPE"))
-                .andExpect(jsonPath("$.result.sources").isEmpty());
+                .andExpect(jsonPath("$.result.claims").doesNotExist())
+                .andExpect(jsonPath("$.result.sources.length()").value(1))
+                .andExpect(jsonPath("$.result.sources[0].id").value("GUIDE-POSTING"))
+                .andExpect(jsonPath("$.result.sources[0].to").value("/postings"));
+    }
+
+    @Test void 자료_부족도_화면_안내를_붙인다() throws Exception {
+        when(client.complete(anyString(), anyString())).thenReturn(new AiCompletion("{\"status\":\"INSUFFICIENT_EVIDENCE\",\"claims\":[]}", 20));
+        ask("그건 뭐야?", "insufficient").andExpect(jsonPath("$.result.status").value("INSUFFICIENT_EVIDENCE"))
+                .andExpect(jsonPath("$.result.sources.length()").value(1))
+                .andExpect(jsonPath("$.result.sources[0].id").value("GUIDE-JOBS"));
     }
 
     @Test void 빈_질문과_긴_질문은_작업을_만들지_않는다() throws Exception {

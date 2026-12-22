@@ -1,0 +1,392 @@
+{
+  "model": "gpt-4o-mini",
+  "split": "posting",
+  "case_set": "posting",
+  "prompts": {
+    "grounded-v3": [
+      {
+        "case_id": "posting-01",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "현재 Kafka를 요구하는 공고는 총 5건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-58"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.6944316999870352,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1804,
+        "output_tokens": 38,
+        "error": null
+      },
+      {
+        "case_id": "posting-02",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "백엔드 직무에서 요구 기술이 Kafka인 공고는 3건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-58-ROLE-1"
+              ]
+            },
+            {
+              "text": "이 중 필수 요구 사항으로 Kafka를 요구하는 공고는 1건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-58-ROLE-1"
+              ]
+            },
+            {
+              "text": "기타 요구 사항으로 Kafka를 언급한 공고는 2건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-58-ROLE-1"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.722202599994489,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1921,
+        "output_tokens": 120,
+        "error": null
+      },
+      {
+        "case_id": "posting-03",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "현재 Kubernetes를 요구하는 공고는 총 7건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-61"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.4132503000000725,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1793,
+        "output_tokens": 38,
+        "error": null
+      },
+      {
+        "case_id": "posting-04",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "토스에서 현재 채용 중인 공고는 5건이다.",
+              "evidenceIds": [
+                "COUNT-COMPANY"
+              ]
+            },
+            {
+              "text": "Node.js Developer 직무는 상시 채용 중이며, 요구 기술은 AWS, GitHub, Docker, Kubernetes, Node.js이다.",
+              "evidenceIds": [
+                "POST-2"
+              ]
+            },
+            {
+              "text": "Frontend Platform Engineer 직무는 상시 채용 중이며, 요구 기술은 React, TypeScript, Next.js, React-Query, Jotai이다.",
+              "evidenceIds": [
+                "POST-12"
+              ]
+            },
+            {
+              "text": "Data Engineer (Platform) 직무는 상시 채용 중이며, 요구 기술은 AWS, Terraform, Kafka, Airflow, Snowflake이다.",
+              "evidenceIds": [
+                "POST-21"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.910391700002947,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1797,
+        "output_tokens": 164,
+        "error": null
+      },
+      {
+        "case_id": "posting-05",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "현재 요구 기술이 DynamoDB인 채용 공고는 0건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-21"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.6880212999967625,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1590,
+        "output_tokens": 41,
+        "error": null
+      },
+      {
+        "case_id": "posting-06",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "Datadog을 요구하는 공고는 총 3건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-16"
+              ]
+            },
+            {
+              "text": "필수 요구는 없고, 우대 1건, 기타 2건이 포함되어 있다.",
+              "evidenceIds": [
+                "COUNT-SKILL-16"
+              ]
+            },
+            {
+              "text": "우대 공고는 컬리의 풀필먼트 백엔드 개발자이다.",
+              "evidenceIds": [
+                "REQ-53"
+              ]
+            },
+            {
+              "text": "기타 공고는 당근페이의 Software Engineer와 컬리의 커머스 주니어 프론트엔드 개발자이다.",
+              "evidenceIds": [
+                "REQ-76",
+                "REQ-98"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 4.762847199992393,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1787,
+        "output_tokens": 151,
+        "error": null
+      },
+      {
+        "case_id": "posting-07",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "현재 Kafka를 요구하는 공개 공고는 5건이 있다.",
+              "evidenceIds": [
+                "COUNT-SKILL-58"
+              ]
+            },
+            {
+              "text": "필수 요구 사항으로 Kafka를 요구하는 공고가 3건 있다.",
+              "evidenceIds": [
+                "COUNT-SKILL-58"
+              ]
+            },
+            {
+              "text": "각 공고에서 Kafka 관련 역량이 필수로 요구된다.",
+              "evidenceIds": [
+                "REQ-49",
+                "REQ-123",
+                "REQ-159"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": false,
+          "errors": [
+            "unexpected_status"
+          ],
+          "semantic_score": null
+        },
+        "seconds": 2.414229300004081,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1806,
+        "output_tokens": 104,
+        "error": null
+      },
+      {
+        "case_id": "posting-08",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "우아한형제들 공고에서 Redis가 필수로 요구된다.",
+              "evidenceIds": [
+                "REQ-160"
+              ]
+            },
+            {
+              "text": "컬리 공고에서 Redis는 우대 사항으로 언급된다.",
+              "evidenceIds": [
+                "REQ-52"
+              ]
+            },
+            {
+              "text": "당근 공고에서 Redis는 기타 요구 사항으로 언급된다.",
+              "evidenceIds": [
+                "REQ-32"
+              ]
+            },
+            {
+              "text": "현재 Redis를 요구하는 공고는 총 4건이다.",
+              "evidenceIds": [
+                "COUNT-SKILL-91"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 3.623719399998663,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1803,
+        "output_tokens": 118,
+        "error": null
+      },
+      {
+        "case_id": "posting-09",
+        "response": {
+          "status": "INSUFFICIENT_EVIDENCE",
+          "claims": []
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.5553423000092153,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1735,
+        "output_tokens": 14,
+        "error": null
+      },
+      {
+        "case_id": "posting-10",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "현재 프론트엔드 직무 공고는 5건 열려 있다.",
+              "evidenceIds": [
+                "COUNT-ROLE-2"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 1.7278623000020161,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1644,
+        "output_tokens": 41,
+        "error": null
+      },
+      {
+        "case_id": "posting-11",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "React는 5건의 공고에서 요구된다.",
+              "evidenceIds": [
+                "COUNT-SKILL-88"
+              ]
+            },
+            {
+              "text": "Python은 6건의 공고에서 요구된다.",
+              "evidenceIds": [
+                "COUNT-SKILL-85"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 2.8737785999983316,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 2070,
+        "output_tokens": 62,
+        "error": null
+      },
+      {
+        "case_id": "posting-12",
+        "response": {
+          "status": "ANSWERED",
+          "claims": [
+            {
+              "text": "현재 Go 언어를 필수로 요구하는 공고는 1건 있다.",
+              "evidenceIds": [
+                "COUNT-SKILL-38"
+              ]
+            },
+            {
+              "text": "당근의 Software Engineer, Data 공고에서 Go 언어가 필수로 요구된다.",
+              "evidenceIds": [
+                "REQ-147"
+              ]
+            },
+            {
+              "text": "Go 언어는 여러 공고에서 우대 사항으로도 언급되고 있다.",
+              "evidenceIds": [
+                "REQ-28",
+                "REQ-185"
+              ]
+            }
+          ]
+        },
+        "evaluation": {
+          "passed": true,
+          "errors": [],
+          "semantic_score": null
+        },
+        "seconds": 3.2020027000107802,
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_tokens": 1795,
+        "output_tokens": 106,
+        "error": null
+      }
+    ]
+  }
+}

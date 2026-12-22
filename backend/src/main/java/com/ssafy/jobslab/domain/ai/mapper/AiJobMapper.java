@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.AssistantHistoryRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CompetencyRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.ExtractPostingRow;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.HelperCompetencyRow;
@@ -34,6 +35,16 @@ public interface AiJobMapper {
 
 	/** 내 분석(snapshotId)의 BRIEFING 작업 중 가장 최근(id 가 큰) 것의 id. 없으면 비어 있다. */
 	Optional<Long> findLatestBriefingJobId(@Param("ownerId") long ownerId, @Param("snapshotId") long snapshotId);
+
+	/** 내 완료한 챗봇 작업(검증된 결과만)을 id 가 큰 순서로 결과와 함께 읽는다. beforeId·afterId 는 null 이면 거르지 않는다. */
+	List<AssistantHistoryRow> findAssistantHistory(@Param("ownerId") long ownerId, @Param("beforeId") Long beforeId,
+			@Param("afterId") Long afterId, @Param("limit") int limit);
+
+	/** findAssistantHistory 와 같은 조건의 작업 중 id 가 maxId 이하인 것이 있는지. */
+	boolean existsAssistantHistoryUpTo(@Param("ownerId") long ownerId, @Param("maxId") long maxId);
+
+	/** 상태와 상관없이 내 챗봇 작업 중 가장 큰 id. 없으면 비어 있다. */
+	Optional<Long> findLatestAssistantJobId(long ownerId);
 
 	Optional<JobRow> findJobByKey(String idempotencyKey);
 
