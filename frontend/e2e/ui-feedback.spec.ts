@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { login, loginAs } from './helpers'
 
-// 상단바 펼침·마우스 올림처럼 데스크톱(1100px 이상) 동작을 본다. 모바일 프로젝트에서는 건너뛴다.
-test.skip(({ isMobile }) => isMobile, '데스크톱 화면 동작')
-
 // 12/21 화면 개선 피드백(docs/ares-0410/changes/2026-12-21-WT-07-화면-개선-피드백-반영.md)의 화면 동작.
+
+/** 팝업 바깥(왼쪽 위 구석)을 누른다. 좁은 화면에서도 팝업 여백 16px 밖이다. */
+const clickOutside = (page: Page) => page.mouse.click(4, 4)
 
 test.describe('회원가입', () => {
   test('비밀번호 확인이 다르면 알리고, 약관 없이 가입하면 항목마다 오류, 전체 동의는 둘 다 체크한다', async ({
@@ -63,12 +63,19 @@ test.describe('회원가입', () => {
     await page.getByRole('button', { name: '보기', exact: true }).first().click()
     const dialog = page.getByRole('dialog', { name: '이용약관' })
     await expect(dialog).toBeVisible()
-    await page.mouse.click(20, 450)
+    await clickOutside(page)
     await expect(dialog).toBeHidden()
   })
 })
 
 test.describe('상단바', () => {
+  test.beforeEach(({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 1100,
+      '마우스로 펼치는 상단 메뉴는 1100px 이상에만 있다',
+    )
+  })
+
   test('메뉴에 올리면 모든 세부 메뉴가 겹치지 않게 펼쳐지고, 세부 메뉴를 누르면 이동하며 접힌다', async ({
     page,
   }) => {
@@ -209,7 +216,7 @@ test.describe('모달', () => {
 
     const title = dialog.getByLabel('제목')
     await title.fill('e2e 일정')
-    await page.mouse.click(20, 450)
+    await clickOutside(page)
     await expect(dialog.getByText('작성 중인 내용이 있어요')).toBeVisible()
 
     await dialog.getByRole('button', { name: '계속 작성' }).click()
@@ -229,7 +236,7 @@ test.describe('모달', () => {
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('제목').fill('e2e 일정')
     // 바깥을 눌러 물어도 초점은 "닫기"에 남는다(배경 mousedown 이 초점을 body 로 빼지 않는다)
-    await page.mouse.click(20, 450)
+    await clickOutside(page)
     await expect(dialog.getByText('작성 중인 내용이 있어요')).toBeVisible()
 
     const keep = dialog.getByRole('button', { name: '계속 작성' })
@@ -292,7 +299,7 @@ test.describe('모달', () => {
     const closers = {
       Esc: () => dialog.press('Escape'),
       '×': () => dialog.getByRole('button', { name: '닫기' }).click(),
-      '바깥 클릭': () => page.mouse.click(20, 450),
+      '바깥 클릭': () => clickOutside(page),
     }
     for (const [name, tryClose] of Object.entries(closers)) {
       await tryClose()
@@ -308,7 +315,7 @@ test.describe('모달', () => {
     await loginAs(page, '/schedules')
     await page.getByRole('button', { name: '일정 추가' }).first().click()
     await expect(page.getByRole('dialog')).toBeVisible()
-    await page.mouse.click(20, 450)
+    await clickOutside(page)
     await expect(page.getByRole('dialog')).toBeHidden()
   })
 
