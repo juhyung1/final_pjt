@@ -71,4 +71,7 @@ public interface ScheduleMapper {
 	/** from·to 를 모두 포함한 내 일정. 날짜, 시각(미정이 먼저), id 순서. */
 	List<ScheduleRow> findRange(@Param("userId") long userId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 
+	/** 내 관심 공고나 지원 상태에 있는 실시간 공공기관 공고인지. */
+	boolean ownsLivePosting(@Param("userId") long userId, @Param("livePostingId") long livePostingId);
+
 }

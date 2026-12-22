@@ -8,6 +8,7 @@ import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
@@ -100,7 +101,7 @@ public class LiveScrapService {
 	}
 
 	/**
-	 * 상세 한 건. 지금 목록에 있으면 그 내용, 없거나 받아 올 수 없으면 내가 저장해 둔 사본을 준다.
+	 * 상세 한 건. 지금 목록에 있으면 그 내용, 없거나 받아 올 수 없으면 내가 저장해 둔 사본(관심 저장 또는 지원 상태)을 준다.
 	 * 둘 다 없으면 404 LIVE_POSTING_NOT_FOUND (한 번도 받지 못했으면 503).
 	 *
 	 * @param userId 비로그인이면 null
@@ -193,11 +194,20 @@ public class LiveScrapService {
 				.orElseThrow(() -> ApiException.notFound("SCRAP_NOT_FOUND", "관심 공고를 찾을 수 없어요."));
 	}
 
+	/** 관심 저장 사본. 관심 저장이 없으면 지원 상태를 남길 때 저장한 사본(scrapId 없음)을 쓴다. */
 	private Copy findCopy(long userId, long livePostingId) {
-		return db.query("SELECT id, snapshot, saved_at FROM live_scrap WHERE user_id = ? AND live_posting_id = ?",
-				(rs, n) -> new Copy(rs.getLong(1), json.readValue(rs.getString(2), PublicRecruitment.class),
+		return queryCopy("SELECT id, snapshot, saved_at FROM live_scrap WHERE user_id = ? AND live_posting_id = ?", userId,
+				livePostingId).or(() -> queryCopy(
+						"SELECT NULL, snapshot, created_at FROM live_application WHERE user_id = ? AND live_posting_id = ?",
+						userId, livePostingId))
+				.orElse(null);
+	}
+
+	private Optional<Copy> queryCopy(String sql, long userId, long livePostingId) {
+		return db.query(sql,
+				(rs, n) -> new Copy(rs.getObject(1, Long.class), json.readValue(rs.getString(2), PublicRecruitment.class),
 						rs.getObject(3, LocalDateTime.class)),
-				userId, livePostingId).stream().findFirst().orElse(null);
+				userId, livePostingId).stream().findFirst();
 	}
 
 	private long count(String sql, long userId) {
@@ -230,7 +240,7 @@ public class LiveScrapService {
 				"지금은 채용 목록에 없는 공고예요. 마감됐거나 내려갔을 수 있어요.");
 	}
 
-	private record Copy(long scrapId, PublicRecruitment posting, LocalDateTime savedAt) {
+	private record Copy(Long scrapId, PublicRecruitment posting, LocalDateTime savedAt) {
 	}
 
 }
