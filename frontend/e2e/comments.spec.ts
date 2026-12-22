@@ -27,6 +27,32 @@ test('답글을 Enter 로 쓰면 원댓글 아래 답글 목록에 붙고 개수
   await expect(card.locator('h2 + *')).toHaveText(String(before + 1))
 })
 
+test('답글에 단 답글에는 "@닉네임"이 붙고, 원댓글에 단 답글에는 붙지 않는다', async ({ page }) => {
+  const card = commentCard(page)
+  await card.getByRole('button', { name: '답글' }).first().click()
+  await card.getByRole('textbox', { name: '김멘토(테스트)님에게 답글' }).fill('첫 답글')
+  await page.keyboard.press('Enter')
+  const replies = card.getByRole('list', { name: /에 달린 답글$/ }).first()
+  const first = replies.getByRole('listitem').filter({ hasText: '첫 답글' })
+  await expect(first).toBeVisible()
+  await expect(first).not.toContainText('@')
+  const nickname = await first.locator('a[href^="/users/"]').innerText()
+
+  await first.getByRole('button', { name: '답글' }).click()
+  await replies.getByRole('textbox', { name: /답글/ }).fill('답글의 답글')
+  await page.keyboard.press('Enter')
+  const nested = replies.getByRole('listitem').filter({ hasText: '답글의 답글' })
+  await expect(nested.locator('p')).toHaveText(`@${nickname}답글의 답글`)
+
+  // 고쳐도 남고, 입력칸에는 본문만 들어간다
+  await nested.getByRole('button', { name: '수정' }).click()
+  const edit = replies.getByRole('textbox', { name: '댓글 수정' })
+  await expect(edit).toHaveValue('답글의 답글')
+  await edit.fill('고친 답글')
+  await replies.getByRole('button', { name: '저장' }).click()
+  await expect(replies.getByText('고친 답글')).toHaveText(`@${nickname}고친 답글`)
+})
+
 test('남의 댓글을 신고하면 댓글용 창이 열리고, 신고 뒤에는 "신고됨"으로 바뀐다', async ({
   page,
 }) => {

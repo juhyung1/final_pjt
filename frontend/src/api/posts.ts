@@ -116,6 +116,7 @@ function normalizeComment(item: RawComment): PostComment {
     updatedAt: item.updatedAt ?? null,
     parentId: item.parentId ?? null,
     deleted: item.deleted === true,
+    replyTo: item.replyTo || null,
   }
 }
 
