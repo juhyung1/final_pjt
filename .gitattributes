@@ -1,0 +1,2 @@
+# 기록 목록 표에는 PR 마다 줄이 더해진다. 양쪽이 더한 줄을 모두 살려 합친다(내 PC 에서 합칠 때).
+docs/*/README.md merge=union

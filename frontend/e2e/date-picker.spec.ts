@@ -195,7 +195,11 @@ test.describe('날짜 선택 창', () => {
     await to.fill('2026-12')
     await to.blur()
     await expect(to).toHaveAttribute('aria-invalid', 'true')
-    await page.getByRole('button', { name: '필터 초기화' }).click()
+    // 결과가 없으면 빈 화면에도 같은 이름의 버튼이 늦게 생긴다. 필터 줄의 것을 누른다
+    await page
+      .getByRole('search', { name: '경험 기록 필터' })
+      .getByRole('button', { name: '필터 초기화' })
+      .click()
     await expect(page).not.toHaveURL(/from=/)
     await expect(from).toHaveValue('')
     await expect(to).toHaveValue('')
