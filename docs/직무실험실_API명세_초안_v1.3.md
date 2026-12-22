@@ -408,7 +408,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 |---|---|---|---|---|
 | F1311 | POST·DELETE | `/api/users/{id}/follow` | - | 201 `{userId, following, followerCount, followingCount}` / 204(이미 취소돼도 204). 자기 자신 409 `SELF_FOLLOW`, 중복 409 `ALREADY_FOLLOWING`, 없는·탈퇴 회원 404 `USER_NOT_FOUND` |
 | F1311 | GET | `/api/users/{id}/followers` · `/api/users/{id}/followings` | page, size(1-50) | 200 페이지 `{content:[{id, nickname, followedAt}], page, size, totalElements}` 최근 팔로우 순 |
-| F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=` | - | 200 페이지 |
+| F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=&sort=` | - | 200 페이지. `sort`=`latest`(기본)·`views`·`likes`·`scraps`, 그 밖은 400 `INVALID_SORT` |
 | F1314 | POST | `/api/posts` | boardType, jobRoleId?, experimentId?, title, body, anonymous | 201 |
 | F1314 | GET·PATCH·DELETE | `/api/posts/{id}` | - | 200 / 200 / 204 (작성자만 수정·삭제) |
 | F1315 | GET·POST | `/api/posts/{id}/comments` | body, parentId?(답글) | 200 `visibleElements`(삭제된 자리를 뺀 댓글 수) 추가 / 201 |
@@ -429,17 +429,18 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - `boardType`: `REVIEW`(실험 후기) · `MENTOR_QA`(멘토 Q&A) · `FREE`(자유). 그 밖은 400 `INVALID_BOARD_TYPE`. 글쓰기·답변 자격은 제한하지 않는다(MENTOR_QA 제한 확인 필요).
   - 작성자 `author`: `{id, nickname, mentor, withdrawn}`. 익명 글은 `author: null` + `anonymous: true`(서버가 뺀다). 탈퇴 회원은 `{id: null, nickname: "탈퇴한 사용자", mentor: false, withdrawn: true}`. `mentor`는 role이 `MENTOR`일 때 true(멘토 배지). 댓글에는 익명 칸이 없다. 다만 익명 글(`anonymous: true`)의 글쓴이가 쓴 댓글은 글과 같이 `author: null`로 보내고, 대신 댓글 응답의 `anonymousPostAuthor: true`로 "글쓴이 댓글"임을 알린다(서버가 뺀다, F1315, 12/07 결정, Figma S-24 확정안: 화면은 "익명"과 "글쓴이" 칩). 이 값은 익명 글의 글쓴이 댓글에서만 true이고 그 밖에는 false다. 다른 사람의 댓글은 그대로 `author`를 보내고, 글을 공개로 바꾸면 그 댓글에도 작성자가 나타난다. 본인에게는 `mine: true`라 수정·삭제 버튼이 보인다.
   - `mine`(상세·댓글): 지금 보는 회원이 작성자인지. 익명 글도 작성자 본인에게는 true라 수정·삭제 버튼을 보일 수 있다. 비로그인은 false.
-  - 목록: 최신순, `size` 기본 20·1~50. `keyword`는 앞뒤 공백을 지우고 제목·본문 부분 일치(`%`·`_`는 글자 그대로), 50자 이하. 400 `INVALID_PAGE`·`INVALID_KEYWORD`. 목록 행에는 본문이 없다.
+  - 목록: 기본 최신순(`sort`, 아래 항목), `size` 기본 20·1~50. `keyword`는 앞뒤 공백을 지우고 제목·본문 부분 일치(`%`·`_`는 글자 그대로), 50자 이하. 400 `INVALID_PAGE`·`INVALID_KEYWORD`. 목록 행에는 본문이 없다.
   - 작성·수정 입력: title 1~100자(앞뒤 공백 제거), body 1~5000자, anonymous 기본 false. `REVIEW`인데 `jobRoleId`가 없으면 400 `JOB_ROLE_REQUIRED`, 없는 직무 404 `JOB_ROLE_NOT_FOUND`. `experimentId`는 내 `COMPLETED` 실험만: 없거나 남의 실험 404 `EXPERIMENT_NOT_FOUND`, 완료 전 409 `EXPERIMENT_NOT_COMPLETED`. 빈 칸·길이 초과는 400 `VALIDATION_FAILED`.
   - 수정(PATCH)은 작성 화면과 같은 칸을 모두 보낸다. `jobRoleId`·`experimentId`를 빼면 연결을 지운다(제안).
   - 삭제: 댓글도 함께 지운다. 연결된 실험은 남고, 글이 없어지면 실험 삭제(409 `EXPERIMENT_REFERENCED`)가 풀린다.
   - 댓글: 목록은 오래된 순, `size` 기본 50·1~50. body 1~1000자.
-  - 상단 고정(12/21 QA): 작성·수정 본문의 `pinned`(선택). `true`는 운영자(ADMIN)만 보낼 수 있고 아니면 403 `PIN_ADMIN_ONLY`. 수정에서 `pinned`를 빼면 고정 상태를 그대로 두고, `false`면 푼다. 목록은 조건(게시판·직무·검색)에 맞는 고정 글을 먼저(나중에 고정한 글이 위) 보여 주고 그다음 최신순이다. 목록·상세 응답에 `pinned`(boolean)가 들어간다. DB는 `post.pinned_at`(마이그레이션 `2026-12-21-post-pinned.sql`).
+  - 상단 고정(12/21 QA): 작성·수정 본문의 `pinned`(선택). `true`는 운영자(ADMIN)만 보낼 수 있고 아니면 403 `PIN_ADMIN_ONLY`. 수정에서 `pinned`를 빼면 고정 상태를 그대로 두고, `false`면 푼다. 목록은 조건(게시판·직무·검색)에 맞는 고정 글을 먼저(나중에 고정한 글이 위) 보여 주고 그다음 `sort` 순(기본 최신순)이다. 목록·상세 응답에 `pinned`(boolean)가 들어간다. DB는 `post.pinned_at`(마이그레이션 `2026-12-21-post-pinned.sql`).
+  - 목록 정렬(12/22, [기록](juhyung1/changes/2026-12-22-커뮤니티-목록-정렬.md)): `sort`는 `latest`(최신순, 기본)·`views`(조회수순)·`likes`(좋아요순)·`scraps`(스크랩순). 빼거나 빈 문자열이면 `latest`, 그 밖은 400 `INVALID_SORT`("sort 는 latest·views·likes·scraps 중 하나로 주세요."). 상단 고정 글은 어떤 정렬이든 맨 위이고(고정 글끼리는 나중에 고정한 글이 위), 나머지는 고른 값 내림차순, 같으면 최신순(`createdAt`)·`id` 내림차순이라 쪽을 넘겨도 순서가 흔들리지 않는다. 스크랩 수는 정렬에만 쓰고 응답에는 넣지 않는다. 인기글·내 활동 순서는 그대로다.
   - 사이드바 인기글·내 활동(12/21 QA, [기록](juhyung1/changes/2026-12-21-커뮤니티-사이드바.md)): 인기글(`/api/posts/popular`)은 최근 7일(서울 시각) 안에 쓴 공개 글 중 좋아요를 1개 이상 받은 글을 좋아요 많은 순(같으면 조회수·최신순)으로 3개까지 준다. 좋아요가 없으면 빈 배열, 고정 여부는 보지 않는다. 내 활동 `type`은 `WRITTEN`(내가 쓴 글)·`LIKED`(좋아요한 글)·`COMMENTED`(댓글 단 글)·`SCRAPPED`(스크랩한 글)이고 그 밖이거나 빠지면 400 `INVALID_ACTIVITY_TYPE`. 모든 게시판, 최신 글순, 남의 비공개 글은 빠지고 내 글은 공개 여부와 상관없이 들어간다. 댓글 단 글은 글 수로 센다. 비로그인은 401.
   - `visibility`: 새 글은 `PUBLIC`. `PRIVATE` 글은 공개 프로필(`GET /api/users/{id}`)처럼 목록에서 빠지고, 상세·댓글·수정·삭제는 작성자에게만 되고 남에게는 404 `POST_NOT_FOUND`다. `PRIVATE`로 바꾸는 API는 아직 없다(확인 필요).
 
 ```json
-GET /api/posts?boardType=REVIEW&jobRoleId=1&keyword=API&page=0&size=20
+GET /api/posts?boardType=REVIEW&jobRoleId=1&keyword=API&sort=likes&page=0&size=20
 200 {"content": [{"id": 7, "boardType": "REVIEW", "jobRoleId": 1, "jobRoleName": "백엔드", "title": "API 실험 후기", "anonymous": false,
       "author": {"id": 12, "nickname": "김멘토", "mentor": true, "withdrawn": false}, "commentCount": 2, "createdAt": "2026-12-02T21:00:00"}],
      "page": 0, "size": 20, "totalElements": 1}

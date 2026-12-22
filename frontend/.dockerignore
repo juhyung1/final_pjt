@@ -10,3 +10,7 @@
 !src/**
 !public/
 !public/**
+# type-check(vue-tsc --build)가 tsconfig.e2e.json 참조를 따라 e2e/ 를 검사한다. 빠지면 TS18003 으로 빌드가 멈춘다.
+# 최종 이미지에는 dist/ 만 복사되므로 e2e 코드는 들어가지 않는다.
+!e2e/
+!e2e/**

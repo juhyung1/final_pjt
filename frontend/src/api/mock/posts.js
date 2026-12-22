@@ -4,6 +4,7 @@
 // 직무 이름은 직무 mock, 연결할 실험(내 COMPLETED 실험)은 실험 mock 의 실제 데이터를 읽는다.
 import { listMockExperiments } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
+import { POST_SORTS, byPinThenSort } from './postOrder'
 
 const BOARD_TYPES = ['REVIEW', 'MENTOR_QA', 'FREE', 'TEAM_RECRUIT']
 const REPORT_REASONS = ['SPAM', 'ABUSE', 'SEXUAL', 'PRIVACY', 'OTHER']
@@ -152,13 +153,6 @@ function applyPin(p, body) {
   if (body.pinned === true) p.pinnedAt = p.pinnedAt ?? now()
   else if (body.pinned === false) p.pinnedAt = null
 }
-// 고정 글 먼저(나중에 고정한 글이 위), 그다음 최신순
-const byPinThenLatest = (a, b) =>
-  (a.pinnedAt == null) - (b.pinnedAt == null) ||
-  (b.pinnedAt ?? '').localeCompare(a.pinnedAt ?? '') ||
-  b.createdAt.localeCompare(a.createdAt) ||
-  b.id - a.id
-
 function detail(p, userId) {
   return {
     ...item(p, userId),
@@ -344,12 +338,15 @@ export function handlePostRequest({ method, url, params = {}, body = {}, user })
       .trim()
       .toLowerCase()
     if (keyword.length > 50) return error(400, 'INVALID_KEYWORD', '검색어는 50자 이하로 주세요.')
+    const sort = params.sort || 'latest'
+    if (!POST_SORTS.includes(sort))
+      return error(400, 'INVALID_SORT', 'sort 는 latest·views·likes·scraps 중 하나로 주세요.')
     const rows = posts
       .filter((p) => !boardType || p.boardType === boardType)
       .filter((p) => !params.jobRoleId || p.jobRoleId === Number(params.jobRoleId))
       .filter((p) => String(params.noJobRole) !== 'true' || p.jobRoleId == null)
       .filter((p) => !keyword || `${p.title}\n${p.body}`.toLowerCase().includes(keyword))
-      .sort(byPinThenLatest)
+      .sort(byPinThenSort(sort))
       .map((p) => item(p, userId))
     return page(rows, params, 20)
   }

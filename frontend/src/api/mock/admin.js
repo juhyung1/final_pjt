@@ -137,6 +137,9 @@ const assistantSwitchResponse = () => ({
   active: assistantSwitch.enabled && assistantSwitch.keyConfigured,
 })
 
+/** 회원에게 챗봇이 열려 있는지(GET /assistant/config 와 ASSISTANT 접수 검사가 쓴다) */
+export const isAssistantActive = () => assistantSwitchResponse().active
+
 export function handleAdminRequest({ method, url, params = {}, body, isAdmin, loggedIn }) {
   if (!url.startsWith('/admin/')) return null
   if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')

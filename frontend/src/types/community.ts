@@ -123,6 +123,9 @@ export interface CommentThread {
   replies: PostComment[]
 }
 
+/** 게시판 목록 정렬: 최신순(기본)·조회수순·좋아요순·스크랩순 */
+export type PostSortValue = 'latest' | 'views' | 'likes' | 'scraps'
+
 /** GET /posts 의 쿼리. 비어 있는 값은 보내지 않는다. */
 export interface PostListParams {
   boardType?: string
@@ -130,6 +133,8 @@ export interface PostListParams {
   /** true 면 직무가 없는 글만 */
   noJobRole?: boolean
   keyword?: string
+  /** 빼면 최신순(latest) */
+  sort?: PostSortValue
   page?: number
   size?: number
 }

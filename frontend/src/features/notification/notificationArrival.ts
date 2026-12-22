@@ -20,13 +20,21 @@ export function isFreshArrival(
 /**
  * 목록(최신순)에서 새로 생긴 안 읽은 알림 중 가장 최근 것. 없으면 null.
  * knownIds 가 비어 있으면(처음 읽을 때) 예전 알림을 새 알림으로 착각하지 않게 null 이다.
+ * selfAnnouncedJobId 는 화면이 완료 팝업을 직접 띄우는 AI 작업(챗봇)이다. 팝업이 두 번 뜨지 않게 건너뛴다.
  */
 export function findFreshArrival(
   content: readonly NotificationItem[],
   knownIds: ReadonlySet<number>,
+  selfAnnouncedJobId: number | null = null,
 ): NotificationItem | null {
   if (knownIds.size === 0) return null
-  return content.find((item) => isFreshArrival(item, knownIds)) ?? null
+  return (
+    content.find(
+      (item) =>
+        isFreshArrival(item, knownIds) &&
+        !(isAiJobNotification(item) && item.targetId === selfAnnouncedJobId),
+    ) ?? null
+  )
 }
 
 /** 새 알림 토스트. 오른쪽 위에 뜨고, 누르면(보기 버튼·본문) 알림이 가리키는 곳으로 간다. */
