@@ -37,6 +37,29 @@ export function liveTextSections(posting: LivePostingDetail): LiveTextSection[] 
   ].filter((section) => section.text)
 }
 
+// 상세 화면의 두 탭(12/22): "지원 요건"은 지원할 수 있는지 가리는 원문(학력·지원 자격·우대 사항·결격 사유),
+// "상세 요강"은 나머지(채용 정보·전형 절차)다. 같은 내용이 두 탭에 나오지 않는다. 원문에 없는 요건·기술은 만들지 않는다.
+const PROCESS_TITLE = '전형 절차'
+
+/** "지원 요건" 탭의 글 칸. 내용이 있는 것만. */
+export function liveRequirementSections(posting: LivePostingDetail): LiveTextSection[] {
+  const education = tidyText(posting.education)
+  return [
+    ...(education ? [{ title: '학력', text: education }] : []),
+    ...liveTextSections(posting).filter((section) => section.title !== PROCESS_TITLE),
+  ]
+}
+
+/** "상세 요강" 탭의 글 칸(전형 절차). */
+export function liveProcessSections(posting: LivePostingDetail): LiveTextSection[] {
+  return liveTextSections(posting).filter((section) => section.title === PROCESS_TITLE)
+}
+
+/** "상세 요강" 탭의 채용 정보. 학력은 "지원 요건" 탭에 있다. */
+export function liveInfoFacts(posting: LivePostingDetail): LiveFact[] {
+  return liveFacts(posting).filter((fact) => fact.label !== '학력')
+}
+
 /** 접수 기간. 마감일이 없으면 상시 채용이다. */
 export function livePeriodText(startDate: string | null, endDate: string | null): string {
   if (!endDate) return startDate ? `${startDate}부터 상시 채용` : '상시 채용'

@@ -6,6 +6,7 @@
 import { todayText } from '../postings'
 import { handlePostingRequest } from './postings'
 import { createApplicationStore } from './applicationStore'
+import { detailOf, findLive as findListedLive, findLiveScrap } from './liveData'
 
 function pad(n) {
   return String(n).padStart(2, '0')
@@ -23,6 +24,22 @@ const store = createApplicationStore({
     })
     return found?.status === 200 ? found.data : null
   },
+  // 실시간 공고를 처음 남길 때 복사할 값: 지금 목록의 상세, 목록에서 빠졌으면 내 관심 저장 사본.
+  findLive: (livePostingId, userId) => {
+    const listed = findListedLive(livePostingId)
+    if (listed) {
+      return {
+        title: listed.title,
+        company: listed.institution,
+        expiresAt: listed.endDate,
+        snapshot: detailOf(listed),
+      }
+    }
+    const scrap = findLiveScrap(userId, livePostingId)
+    if (!scrap) return null
+    const { title, company, expiresAt, snapshot } = scrap
+    return { title, company, expiresAt, snapshot }
+  },
   today: () => todayText(),
   now: () => {
     const now = new Date()
@@ -37,3 +54,10 @@ const store = createApplicationStore({
 export function handleApplicationRequest({ method, url, params, body, user }) {
   return store.handle({ method, url, params, body, userId: user?.id ?? null })
 }
+
+/** 지원 상태를 남길 때 복사해 둔 실시간 공고. { snapshot, savedAt } 이고 없으면 null. */
+export const savedApplicationCopy = (userId, livePostingId) => store.liveCopy(userId, livePostingId)
+
+/** 내 지원 상태가 있는 실시간 공고인지(면접 일정을 연결할 수 있다). */
+export const hasLiveApplication = (userId, livePostingId) =>
+  store.liveCopy(userId, livePostingId) !== null

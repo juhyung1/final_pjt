@@ -29,6 +29,7 @@ test('실시간 공고를 앱 안 상세에서 저장하면 관심 공고에 보
   await card.getByText('예시공공기관 A').click({ force: true })
   await expect(page).toHaveURL(/\/postings\/live\/900001$/)
   await expect(page.getByRole('heading', { level: 1, name: TITLE })).toBeVisible()
+  await page.getByRole('tab', { name: '지원 요건' }).click()
   await expect(page.getByRole('heading', { name: '지원 자격' })).toBeVisible()
   await expect(page.getByRole('link', { name: '원문 보기 ↗' })).toHaveAttribute('target', '_blank')
 

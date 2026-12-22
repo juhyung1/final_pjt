@@ -15,6 +15,12 @@
     SELECT COUNT(*) > 0 FROM job_posting WHERE id = #{postingId}
   </select>
 
+  <!-- 실시간 공공기관 공고는 job_posting 에 없어, 내 관심 공고나 지원 상태로 남긴 번호만 일정에 연결한다. -->
+  <select id="ownsLivePosting" flushCache="true" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM live_application WHERE user_id = #{userId} AND live_posting_id = #{livePostingId})
+        OR EXISTS (SELECT 1 FROM live_scrap WHERE user_id = #{userId} AND live_posting_id = #{livePostingId})
+  </select>
+
   <select id="lockSchedule" flushCache="true" resultType="long">
     SELECT id FROM user_schedule WHERE id = #{id} AND user_id = #{userId} FOR UPDATE
   </select>
@@ -68,8 +74,8 @@
 
   <!-- 시각은 앱(서울 시각)이 넣어 DB 시간대와 섞이지 않는다. 일정 날짜·시각은 시간대가 없는 그대로의 날짜·시각이다. -->
   <insert id="insertSchedule" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-    INSERT INTO user_schedule (user_id, posting_id, type, title, schedule_date, schedule_time, memo, created_at, updated_at)
-    VALUES (#{userId}, #{postingId}, #{type}, #{title}, #{scheduleDate}, #{scheduleTime}, #{memo}, #{now}, #{now})
+    INSERT INTO user_schedule (user_id, posting_id, live_posting_id, type, title, schedule_date, schedule_time, memo, created_at, updated_at)
+    VALUES (#{userId}, #{postingId}, #{livePostingId}, #{type}, #{title}, #{scheduleDate}, #{scheduleTime}, #{memo}, #{now}, #{now})
   </insert>
 
   <!-- 등록 공고에 다시 연결하면 실시간 공공기관 공고와의 연결은 푼다(한 일정이 두 공고를 가리키지 않게). 제목·날짜만 고칠 때는 그대로 둔다. -->

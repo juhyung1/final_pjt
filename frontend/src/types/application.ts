@@ -6,7 +6,10 @@ export type ApplicationStatus = 'PLANNED' | 'APPLIED' | 'INTERVIEW' | 'OFFER' | 
 /** 서버 ApplicationDtos.ApplicationItem. appliedAt 은 yyyy-MM-dd, updatedAt 은 서울 시각 yyyy-MM-ddTHH:mm:ss. */
 export interface RawApplication {
   id: number
-  postingId: number
+  /** 등록 공고 번호. 실시간 공공기관 공고면 null 이고 livePostingId 가 온다. */
+  postingId: number | null
+  /** 실시간 공공기관 공고에만 온다(12/22). */
+  livePostingId?: number | null
   title?: string | null
   company?: string | null
   expiresAt?: string | null
@@ -19,8 +22,11 @@ export interface RawApplication {
 
 /** 화면 모양. 메모·지원일이 없으면 빈 문자열이라 입력칸에 그대로 넣는다. */
 export interface Application {
+  /** 저장 번호. 등록 공고와 실시간 공고는 표가 달라 서로 겹칠 수 있다. */
   id: number
-  postingId: number
+  postingId: number | null
+  /** 실시간 공공기관 공고에만 있다. */
+  livePostingId?: number
   title: string
   company: string
   expiresAt: string | null
@@ -31,6 +37,9 @@ export interface Application {
   appliedAt: string
   updatedAt: string | null
 }
+
+/** 지원 상태를 남기는 공고. 번호만 주면 등록 공고다. */
+export type ApplicationTarget = number | string | { livePostingId: number }
 
 /** 입력칸 값. status 가 빈 문자열이면 아직 고르지 않은 것이다. */
 export interface ApplicationForm {
@@ -90,6 +99,7 @@ export interface ApplicationListState {
 export interface ApplicationListQuery {
   status?: string
   page?: number
+  includeLive?: boolean
 }
 
 export interface ApplicationPage {

@@ -853,7 +853,10 @@ GET /api/experiences/12/github-links
 | GET | `/api/postings/{postingId}/application` | - | 200 `ApplicationItem`(아래). 남긴 적 없으면 404 `APPLICATION_NOT_FOUND`, 없는 공고는 404 `POSTING_NOT_FOUND` |
 | PUT | `/api/postings/{postingId}/application` | `status`(필수), `memo`(선택, 500자), `appliedAt`(선택, `yyyy-MM-dd`) | 처음이면 201 + `Location`, 있으면 200. 둘 다 `ApplicationItem`. 400 `INVALID_STATUS`·`INVALID_APPLIED_AT`·`VALIDATION_FAILED`(메모 501자↑, `fieldErrors`에 `memo`), 404 `POSTING_NOT_FOUND` |
 | DELETE | `/api/postings/{postingId}/application` | - | 204 (이미 없어도, 없는 공고여도 204) |
-| GET | `/api/applications` | `status`(선택), `page`(기본 0), `size`(기본 20, 1~50) | 200 페이지 `{content:[ApplicationItem], page, size, totalElements}`, 수정이 최근인 순서. 400 `INVALID_PAGE`(쪽 오류가 먼저)·`INVALID_STATUS` |
+| GET | `/api/applications` | `status`(선택), `page`(기본 0), `size`(기본 20, 1~50), `includeLive`(선택, 기본 `false`) | 200 페이지 `{content:[ApplicationItem], page, size, totalElements}`, 수정이 최근인 순서. `includeLive=true`면 실시간 공공기관 공고의 지원 상태도 함께(12/22 WT-07). 400 `INVALID_PAGE`(쪽 오류가 먼저)·`INVALID_STATUS` |
+| GET | `/api/postings/live/{id}/application` | - | 200 `ApplicationItem`(`postingId`는 `null`, `livePostingId`가 붙는다). 남긴 적 없으면 404 `APPLICATION_NOT_FOUND`. 비로그인 401 (12/22 WT-07) |
+| PUT | `/api/postings/live/{id}/application` | 등록 공고와 같은 본문 | 처음이면 201 + `Location`, 있으면 200. 400은 등록 공고와 같고, 처음 남길 때 복사할 공고가 없으면 404 `LIVE_POSTING_NOT_FOUND`(받은 목록이 없으면 503 `LIVE_POSTINGS_UNAVAILABLE`) (12/22 WT-07) |
+| DELETE | `/api/postings/live/{id}/application` | - | 204 (이미 없어도 204) (12/22 WT-07) |
 
 ```json
 PUT /api/postings/12/application   {"status": "APPLIED", "memo": "서류 제출함", "appliedAt": "2026-12-05"}
@@ -868,14 +871,16 @@ GET /api/applications?status=APPLIED&page=0&size=20
 
 (예시 값은 가짜다.)
 
+- **실시간 공공기관 공고**(12/22 WT-07, [변경 기록](ares-0410/changes/2026-12-22-WT-07-실시간-공고-지원-현황.md)): 값 검사·201/200/204·잠금·소유 규칙은 등록 공고와 같고 `live_application` 표에 저장한다. 처음 남길 때 서버가 받아 둔 목록(빠졌으면 내 관심 공고 사본)의 제목·기관·마감일·상세를 복사하며 화면이 보낸 값은 쓰지 않는다. 그 뒤 읽기·바꾸기·지우기는 외부 목록을 보지 않는다. 응답의 `title`·`company`·`expiresAt`은 이 복사본 값이다. 목록에서 빠진 공고의 상세는 관심 공고 사본이 없어도 지원 상태 사본으로 `fromSavedCopy: true`를 준다.
+- **목록 호환**: `includeLive`를 보내지 않으면 응답은 전과 같다(등록 공고만, `livePostingId` 키 없음). `includeLive=true`면 실시간 항목은 `postingId: null`과 `livePostingId`를 가지며, 두 표를 SQL에서 합쳐 상태로 거르고 수정 최신순(같으면 실시간 먼저, id 큰 순)으로 쪽을 나눈다. `totalElements`는 둘의 합이다. 기본값을 끈 까닭은 `postingId`가 늘 있다고 보는 옛 화면이 깨지지 않게 하려는 것이다.
 - **통째로 바꾼다**: PUT은 보낸 값으로 행 전체를 바꾼다. 안 보낸 `memo`·`appliedAt`은 비운다. 서버가 `appliedAt`을 대신 채우지 않는다.
 - **값 검사**: `status`는 다섯 값만(대문자 그대로, 없거나 빈 값·소문자·공백 포함은 400 `INVALID_STATUS`). `appliedAt`은 `yyyy-MM-dd` 날짜만 받고 2000-01-01~2100-12-31 밖이거나 없는 날짜이거나 `PLANNED`와 함께면 400 `INVALID_APPLIED_AT`. 메모는 앞뒤 공백을 지우고 비면 `null`. 값 목록에 DB CHECK가 없어 서버가 검사한다. 검사 순서는 메모 길이(본문 검사) → 상태 → 지원일 → 공고 존재다.
 - **응답의 공고 요약**: `title`·`company`·`expiresAt`은 스크랩과 달리 저장 때의 복사본이 아니라 지금 공고 값이다. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일이 없으면 `false`)로 스크랩·홈과 같다. `appliedAt`은 날짜만이고 없으면 `null`.
 - **소유**: 경로에 id가 없고 항상 로그인한 사람의 행만 읽고 쓴다. 남의 지원 상태는 "남긴 적 없음"과 구분되지 않는다. `job_posting`에는 숨김 칸이 없어 없는 공고(지워진 공고 포함)만 404 `POSTING_NOT_FOUND`다.
 - **동시성**: PUT·DELETE는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `application` 행을 잠근다. 같은 사람이 같은 공고에 동시에 저장해도 UNIQUE 충돌(500) 없이 한 줄만 남는다(`201` 한 번, 나머지 `200`). 탈퇴·팔로우·공유와 같은 순서다.
 - **공고 삭제와의 관계**: 공고 FK에 ON DELETE가 없어 지원 상태가 걸린 공고는 운영자가 지울 수 없다(409 `POSTING_IN_USE`). PUT이 공고를 확인한 직후 지워지면 500이 아니라 404 `POSTING_NOT_FOUND`다.
-- **쓰이는 곳**: S-20 "내 공고 관리"와 S-21 "지원 현황" 탭에 표시만 한다. 분석 점수·AI 브리핑·공유 응답에는 쓰이지 않는다. 홈 `savedPostings`는 같은 공고의 상태·메모를 표시만 한다(`HomeMapper.xml`의 LEFT JOIN 한 곳, `ApplicationIsolationTest`가 이 파일 말고는 코드가 `application`을 읽지 않음을 지킨다).
-- **삭제 연쇄**: 탈퇴하면 이 행도 지워진다(`WithdrawalService`의 `DELETE FROM application WHERE user_id=?`, PR 리뷰 지적으로 같은 PR에서 더했다).
+- **쓰이는 곳**: S-20 "내 공고 관리", 실시간 공고 상세의 "지원 현황"(12/22), S-21 "지원 현황" 탭에 표시만 한다. 분석 점수·AI 브리핑·공유 응답에는 쓰이지 않는다. 홈 `savedPostings`는 같은 공고의 상태·메모를 표시만 한다(`HomeMapper.xml`의 LEFT JOIN. 읽을 수 있는 다른 코드는 `ApplicationIsolationTest`의 허용 목록에 있다).
+- **삭제 연쇄**: 탈퇴하면 이 행도 지워진다(`WithdrawalService`의 `DELETE FROM application WHERE user_id=?`, PR 리뷰 지적으로 같은 PR에서 더했다). `live_application`도 함께 지운다(12/22).
 - **오류 코드**: 새로 생긴 것은 `INVALID_APPLIED_AT`(400)·`APPLICATION_NOT_FOUND`(404). `INVALID_STATUS`·`INVALID_PAGE`·`VALIDATION_FAILED`·`POSTING_NOT_FOUND`·`UNAUTHORIZED`는 기존 코드다. 화면 문구는 `applicationRules.js`의 `APPLICATION_ERROR_MESSAGES`, mock은 `mock/applicationStore.js`.
 
 ### 2.18 내 일정 = JL20 (유예린)
@@ -885,7 +890,7 @@ GET /api/applications?status=APPLIED&page=0&size=20
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
 | GET | `/api/schedules` | `from`·`to`(둘 다 필수, `yyyy-MM-dd`, 둘 다 포함) | 200 `{items:[ScheduleItem]}`. 400 `INVALID_DATE_RANGE`(없음·날짜가 아님·`from`이 `to`보다 늦음·366일 초과·2000-01-01~2100-12-31 밖) |
-| POST | `/api/schedules` | `type`·`title`·`scheduleDate`(필수), `scheduleTime`·`memo`·`postingId`(선택) | 201 `ScheduleItem`(`Location` 없음). 400 `INVALID_SCHEDULE_TYPE`·`INVALID_SCHEDULE_DATE`·`INVALID_SCHEDULE_TIME`·`VALIDATION_FAILED`(제목 없음·100자 초과, 메모 501자↑, 공고 번호 0 이하, `fieldErrors`에 칸 이름), 404 `POSTING_NOT_FOUND`, 409 `SCHEDULE_LIMIT` |
+| POST | `/api/schedules` | `type`·`title`·`scheduleDate`(필수), `scheduleTime`·`memo`·`postingId`·`livePostingId`(선택, 12/22) | 201 `ScheduleItem`(`Location` 없음). 400 `INVALID_SCHEDULE_TYPE`·`INVALID_SCHEDULE_DATE`·`INVALID_SCHEDULE_TIME`·`VALIDATION_FAILED`(제목 없음·100자 초과, 메모 501자↑, 공고 번호 0 이하, `fieldErrors`에 칸 이름), 404 `POSTING_NOT_FOUND`, 409 `SCHEDULE_LIMIT` |
 | PATCH | `/api/schedules/{id}` | 만들기와 같은 본문 | 200 `ScheduleItem`. 400은 만들기와 같고, 404 `SCHEDULE_NOT_FOUND`(남의 일정·없는 일정)·`POSTING_NOT_FOUND` |
 | DELETE | `/api/schedules/{id}` | - | 204. 남의 일정·없는 일정·이미 지운 일정은 404 `SCHEDULE_NOT_FOUND` |
 
@@ -904,11 +909,12 @@ GET /api/schedules?from=2026-12-01&to=2026-12-31
 
 - **값 검사**: `type`은 `DEADLINE`·`INTERVIEW`·`ETC`만(대문자 그대로, 소문자·빈 값은 400 `INVALID_SCHEDULE_TYPE`). `scheduleDate`는 필수이고 `yyyy-MM-dd` 날짜만 받으며 2000-01-01~2100-12-31 밖·없는 날짜는 400 `INVALID_SCHEDULE_DATE`. `scheduleTime`은 선택(없거나 빈 값이면 시각 미정)이고 `HH:mm`(00:00~23:59)만 받으며 초(`09:30:00`)·한 자리 시(`9:30`)·`24:00`은 400 `INVALID_SCHEDULE_TIME`. 제목은 앞뒤 공백을 지운 뒤 1~100자, 메모는 500자까지이고 공백뿐이면 `null`이다. 값 목록에 DB CHECK가 없어 서버가 검사한다. 검사 순서는 제목·메모·공고 번호(본문 검사, `VALIDATION_FAILED`) → 종류 → 날짜 → 시각 → (잠금 뒤) 공고 존재 → 개수 한도다.
 - **통째로 바꾼다**: PATCH는 보낸 값으로 행 전체를 바꾼다. 안 보낸 `scheduleTime`·`memo`·`postingId`는 비운다(스크랩·게시글 PATCH와 같은 방식).
-- **응답 모양**: 키 여덟 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`은 연결한 공고의 **지금** 제목이다(공고 `FK`로 조인, 연결이 없으면 `null`). 실시간 공공기관 공고를 저장해 생긴 일정에만 `livePostingId`가 더 붙고(그 밖의 일정에는 키가 없다), 화면은 `/postings/live/{livePostingId}`로 잇는다. PATCH해도 남는다(12/22 WT-07).
+- **응답 모양**: 키 여덟 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`은 연결한 공고의 **지금** 제목이다(공고 `FK`로 조인, 연결이 없으면 `null`). 실시간 공공기관 공고를 저장해 생긴 일정과 그 공고에서 넣은 일정에만 `livePostingId`가 더 붙고(그 밖의 일정에는 키가 없다), 화면은 `/postings/live/{livePostingId}`로 잇는다. PATCH해도 남는다(12/22 WT-07).
 - **목록**: `from`~`to`(둘 다 포함)의 내 일정만, 날짜 → 시각(시각 미정이 그날의 맨 앞) → `id` 순이다. 범위는 366일(윤년 한 해)까지라 한 번에 한 해를 넘게 볼 수 없다. 화면은 한 달씩 부른다.
 - **개수 한도**: 한 사람이 가질 수 있는 일정은 500개다. 500개가 차 있으면 만들기가 409 `SCHEDULE_LIMIT`이고 지우면 다시 만들 수 있다. 사람마다 따로 센다.
 - **소유**: 경로의 `id`가 남의 것이어도 없는 번호와 같은 404 `SCHEDULE_NOT_FOUND`다(존재를 숨긴다). 목록은 항상 로그인한 사람의 행만 읽는다. 일정 404가 공고 404보다 먼저다.
 - **공고 연결**: `postingId`는 선택이고 있으면 존재하는 공고여야 한다(없으면 404 `POSTING_NOT_FOUND`, 번호가 0 이하면 400). 공고 FK에 ON DELETE가 없어 일정이 걸린 공고는 운영자가 지울 수 없다(409 `POSTING_IN_USE`, WD-03). 만들기·바꾸기가 공고를 확인한 직후 지워지면 500이 아니라 404 `POSTING_NOT_FOUND`다.
+- **실시간 공고 연결**(12/22 WT-07): POST에만 `livePostingId`를 보낼 수 있다(지원 현황의 "면접 일정 추가"). 내 관심 공고나 내 지원 상태에 있는 번호여야 하고 아니면 404 `POSTING_NOT_FOUND`, `postingId`와 함께 보내면 400 `VALIDATION_FAILED`, 0 이하도 400이다. PATCH는 보낸 `livePostingId`를 읽지 않고 기존 연결을 둔다. 지원 상태를 지워도 일정은 남는다. 관심 공고의 자동 마감 일정 처리는 `source='SCRAP'`만 다뤄 이 일정을 지우거나 덮어쓰지 않는다.
 - **동시성**: 만들기·바꾸기·지우기는 `users` 행 `FOR UPDATE`로 잠그고 ACTIVE를 다시 확인한 뒤(탈퇴와 겹치면 401) `user_schedule`을 읽고 쓴다(바꾸기는 내 행도 잠근다). 같은 사람이 한도 바로 아래에서 동시에 만들어도 500개를 넘지 않는다. 탈퇴·팔로우·지원 상태와 같은 순서다.
 - **삭제 연쇄**: 탈퇴하면 내 일정이 모두 지워진다(`WithdrawalService`, `DELETE FROM user_schedule WHERE user_id=?`). 일정을 지워도 공고·지원 상태에는 영향이 없다.
 - **쓰이는 곳**: S-34 "내 일정"에만 표시한다. 분석 점수·AI 브리핑·공유·홈 응답에는 쓰이지 않는다(`ScheduleIsolationTest`가 코드가 `user_schedule`을 읽지 않음을 허용 목록으로 지킨다). 마감 D-1 알림(이인지)이 이 날짜를 읽게 되면 그 코드를 허용 목록에 더한다.
