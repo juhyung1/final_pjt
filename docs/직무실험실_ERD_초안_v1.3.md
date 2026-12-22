@@ -180,6 +180,8 @@ erDiagram
 
 ## ③ 경험·체크아웃
 
+표 이름은 `checkin` 그대로이고 화면에서는 '체크아웃'이라고 부른다.
+
 ```mermaid
 erDiagram
   users ||--o{ experience : "작성"

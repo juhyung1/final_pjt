@@ -104,7 +104,7 @@
 | `prompt_version` | `briefing-v2` (12/03: v1에 근거 없는 내용은 uncertainties에 쓰라는 줄 추가) |
 | 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 3000 (12/02 W2-09에서 1200→3000), 도구 없음 |
 | 코드 | [BriefingPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/BriefingPrompt.java) · [BriefingValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/BriefingValidator.java) |
-| 변경 이력 | 2026-12-02 `briefing-v1` [초기 설계](juhyung1/decisions/2026-12-02-AI-브리핑-API.md), 2026-12-03 `briefing-v2` [근거 없는 주장 처리](juhyung1/decisions/2026-12-03-브리핑-근거-없는-주장.md) |
+| 변경 이력 | 2026-12-02 `briefing-v1` [초기 설계](juhyung1/decisions/2026-12-02-AI-브리핑-API.md), 2026-12-03 `briefing-v2` [근거 없는 주장 처리](juhyung1/decisions/2026-12-03-브리핑-근거-없는-주장.md), 2026-12-22 규칙 1번의 낱말 '체크인 이유'를 '체크아웃 이유'로 바꿈(규칙은 같아 버전 유지) |
 
 시스템 프롬프트:
 
@@ -186,7 +186,7 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 | `prompt_version` | `experiment-v1` |
 | 모델 | `gpt-4o-mini` (`AI_MODEL`로 바꿀 수 있다). temperature 0.2, `response_format: json_object`, max_tokens 3000 (12/02 W2-09에서 1200→3000), 도구 없음 |
 | 코드 | [ExperimentPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/ExperimentPrompt.java) · [ExperimentValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/ExperimentValidator.java) |
-| 변경 이력 | 2026-12-02 v1 (W1-13, [결정 기록](juhyung1/decisions/2026-12-02-AI-실험-제안-API.md)) |
+| 변경 이력 | 2026-12-02 v1 (W1-13, [결정 기록](juhyung1/decisions/2026-12-02-AI-실험-제안-API.md)), 2026-12-22 규칙 1번의 낱말 '체크인 이유'를 '체크아웃 이유'로 바꿈(규칙은 같아 버전 유지) |
 
 시스템 프롬프트:
 
@@ -269,7 +269,7 @@ claims 는 최대 5개, uncertainties 는 최대 3개, nextQuestions 는 1~3개.
 | `prompt_version` | `retro-v1` |
 | 모델 | 기본 `gpt-4o-mini` (`AI_MODEL`로 변경 가능). temperature 0.2, `response_format: json_object`, max_tokens 3000, 도구 없음. [공통 호출 코드](../backend/src/main/java/com/ssafy/jobslab/global/client/ai/OpenAiChatClient.java) |
 | 코드 | [RetroPrompt.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/RetroPrompt.java) · [RetroValidator.java](../backend/src/main/java/com/ssafy/jobslab/domain/ai/service/RetroValidator.java) |
-| 변경 이력 | 2026-12-02 `retro-v1` [회고 코칭 설계](juhyung1/decisions/2026-12-02-회고-코칭-RETRO.md), 2026-12-03 실제 GMS로 회고 코칭 5건 성공 [자동 검사 보고서](../data/eval/ai_audit/report-2026-12-03.md) |
+| 변경 이력 | 2026-12-02 `retro-v1` [회고 코칭 설계](juhyung1/decisions/2026-12-02-회고-코칭-RETRO.md), 2026-12-03 실제 GMS로 회고 코칭 5건 성공 [자동 검사 보고서](../data/eval/ai_audit/report-2026-12-03.md), 2026-12-22 규칙 1번의 낱말 '체크인 이유'를 '체크아웃 이유'로 바꿈(규칙은 같아 버전 유지) |
 
 요청: `POST /api/ai-jobs {feature: RETRO, experimentId}`. 회고를 저장해 `COMPLETED`가 된 내 실험만 받는다 (없으면 404 `EXPERIMENT_NOT_FOUND`, 미완료 409 `RETROSPECTIVE_REQUIRED`, 값 없음 400 `EXPERIMENT_REQUIRED`). 작업에는 회고 때 만든 재분석(`afterSnapshotId`)과 실험 직무를 저장하고, 실행할 때 그 분석으로 실험을 찾는다. 실험을 지우면 조회 때 `FAILED`·`EXPERIMENT_NOT_FOUND`로 결과를 숨긴다.
 
@@ -965,4 +965,5 @@ python -X utf8 data/scripts/run_extract_final_eval.py --final-eval --config v5-m
 - 이용 안내 확대(12/22): 서버의 이용 안내를 6개에서 18개로 늘리고 같은 프롬프트로 다시 쟀다. 기존 42문항(dev 23·holdout 7·공고 12)은 12/21의 40개에서 41개, 새 안내 문항은 14개 중 12개가 자동 검사를 통과했다. 입력 토큰은 약 2배가 됐다. 답을 읽어 자동 검사가 놓친 틀린 답 2건을 고쳤고, 그중 하나는 holdout 문항이라 이제 holdout은 순수한 확인용이 아니다([12-22 요약](../experiments/assistant_eval/results/2026-12-22-summary.md)).
 - 지난 대화(12/22): 저장된 `ai_job` 결과를 다시 보여 줄 뿐 AI에 보내지 않는다. 거절 답의 바로가기 링크는 AI가 아니라 서버의 고정 규칙이 고른다([변경 기록](juhyung1/changes/2026-12-22-챗봇-안내-확대와-대화-이어보기.md)).
 - 이어 묻는 질문(12/22): 같은 대화의 앞 질문 최대 3개에서 서버가 기술·회사·직무·경력 조건만 골라 질문 뒤에 붙인다. 앞 질문과 답의 글은 AI에 보내지 않고 프롬프트는 그대로다. 이어 묻는 질문 10문항의 자동 검사 통과는 4개에서 9·10·9개(3회)가 됐다. 문항을 규칙과 함께 만들었고 결과를 보고 규칙을 한 번 고쳤으므로 낙관적일 수 있다([평가 요약](../experiments/assistant_eval/results/2026-12-22-followup-summary.md), [변경 기록](juhyung1/changes/2026-12-22-챗봇-이어-묻기.md)).
+- 이용 안내 `GUIDE-RECORD`(12/22): 체크아웃이 새 기록 화면에 합쳐진 흐름에 맞춰 문장을 바꿨다([변경 기록](juhyung1/changes/2026-12-22-WT-07-체크아웃을-경험-기록에-합치기.md)).
 - 시연 5개 기능(브리핑·실험 제안·회고 코칭·직무 비교·공고 도우미)의 프롬프트는 이 틀로 고치지 않았다. 발표 뒤 같은 dev/holdout 틀로 개선할 계획이다. 이유와 검토한 대안: [D-4 시연 AI 결과 고정](juhyung1/decisions/2026-12-12-D-4-시연-AI-결과-고정.md#고려한-대안-시연-전-5개-기능-프롬프트-개선-1214-오후-고르지-않음)

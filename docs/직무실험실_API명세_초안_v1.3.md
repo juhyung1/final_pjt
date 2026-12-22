@@ -168,6 +168,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 오류: 400 `INVALID_DECISION`(decision이 ACCEPTED·REJECTED가 아님)·`INVALID_LEVEL`(level이 1·2가 아님), 404 `EXPERIENCE_NOT_FOUND`(남의 경험 포함)·`SKILL_TAG_SUGGESTION_NOT_FOUND`(그 경험의 추천이 아님), 409 `SUGGESTION_ALREADY_DECIDED`(PENDING이 아님)·`SUGGESTION_STALE`(추천을 받은 뒤 경험이 고쳐짐, 추천을 다시 받는다).
   - 경험을 삭제하면 그 경험의 추천과 작업의 결과·호출 기록을 지운다. `SKILL_TAG` 작업 행은 하루 한도에 계속 세도록 남기고 `experience_id`만 비운다. 그 작업을 `GET /api/ai-jobs/{id}`로 조회하면 `FAILED`와 `EXPERIENCE_NOT_FOUND`를 준다. 회원 탈퇴는 작업 행까지 모두 지운다.
 - 구현 (W1-07): 페이지 크기는 1~50, 정렬은 `doneDate,desc`(기본) 또는 `doneDate,asc`. 수정은 작성 항목 전체와 태그를 교체한다. 삭제하면 연결된 체크아웃도 삭제된다. 분석 상태는 원본 revision·삭제 여부를 조회할 때 비교하며 관련 브리핑 결과를 숨긴다.
+- 체크아웃 날짜 함께 바꿈 (12/22): PATCH로 시작일(`doneDate`)을 바꾸면, 옛 시작일과 `doneDate`가 같던 그 경험의 체크아웃 `doneDate`도 새 시작일이 된다. 날짜가 다른 체크아웃(나중에 추가한 것)은 그대로다.
 
 ### 2.3 체크아웃 = JL01 (이인지)
 
@@ -178,10 +179,11 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | GET·PATCH·DELETE | `/api/checkins/{id}` | - | 200 / 200 / 204 |
 | GET | `/api/checkins/{id}/deletion-impact` | - | 200 `{challengeCertificationCount, challengeCount}` (WT-07, 경험 쪽과 같은 규칙). 남의 체크아웃·없는 체크아웃은 404 `CHECKIN_NOT_FOUND` |
 
-- `retryIntent`, `immersion`은 1~5. 건너뛰면 null.
+- `retryIntent`, `immersion`은 1~5. 서버는 `jobRoleId`·`retryIntent`·`immersion`을 비워도 받는다(null). 화면(S-07·S-09)은 계기·다시 하고 싶은 정도·몰입도·관련 직무를 필수로 받고, '아직 모르겠어요'면 `jobRoleId` 없이 보낸다.
+- 새 기록 화면(S-07)은 `POST /experiences` 다음 `POST /checkins`를 이어서 부른다. 체크아웃만 실패하면 화면에 머물며, 다시 저장해도 경험은 새로 생기지 않는다(내용을 고쳤으면 `PATCH`).
 - PATCH는 experienceId, doneDate, reason과 선택 필드의 현재 값을 모두 보낸다. experienceId는 바꿀 수 없다.
 - 수정·삭제 시 관련 분석을 STALE로 바꾼다.
-- 응답에 `createdDate`(체크아웃을 남긴 한국 날짜, `YYYY-MM-DD`)가 있다. 수정해도 바뀌지 않는다. `doneDate`는 그대로이며 1분 체크아웃에서는 경험 기록의 날짜가 들어간다. 홈 주간 막대와 챌린지 인증은 `createdDate`로 센다. 분석은 `doneDate`를 쓴다.
+- 응답에 `createdDate`(체크아웃을 남긴 한국 날짜, `YYYY-MM-DD`)가 있다. 수정해도 바뀌지 않는다. `doneDate`는 그대로이며, 새 기록 화면에서 남기면 경험 시작일, 기록 상세에서 나중에 추가하면 추가한 날(한국 시간)이 들어간다. 홈 주간 막대와 챌린지 인증은 `createdDate`로 센다. 분석은 `doneDate`를 쓴다.
 - `sort`는 `doneDate`(기본, 체크아웃 날짜 최신순) 또는 `createdAt`(남긴 순서 최신순). 그 밖의 값은 400.
 
 ### 2.4 직무·역량 사전 = JL02 (임주형)
@@ -399,7 +401,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 ```json
 {
-  "notices": [ { "code": "NEED_CHECKIN", "experienceId": 12 } ],
+  "notices": [ { "code": "NEED_CHECKIN", "experienceId": 12, "experienceTitle": "팀 프로젝트 API 설계", "experienceDate": "2026-12-01" } ],
   "recentExperiences": [ { "id": 12, "doneDate": "2026-12-01", "type": "PROJECT", "task": "팀 프로젝트 API 설계" } ],
   "ongoingExperiments": [ { "id": 5, "task": "SQL 튜닝 따라 하기", "status": "PLANNED", "jobRoleName": "백엔드 개발자", "budgetMinutes": 60 } ],
   "retroExperiments": [ { "id": 4, "task": "화면 하나 접근성 점검", "status": "IN_PROGRESS", "jobRoleName": "프론트엔드 개발자", "budgetMinutes": 30 } ],
@@ -412,7 +414,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 칸 | 규칙 |
 |---|---|
-| `notices` | 기록이 0건이면 `[{code:"FIRST_EXPERIENCE", experienceId:null}]`. 아니면 내 체크아웃이 하나도 없는 가장 최근 기록(`doneDate`·`id` 내림차순) 1건에 `NEED_CHECKIN` + `experienceId`. 모든 기록에 체크아웃이 있으면 `[]`. 문구는 화면이 코드로 정한다 |
+| `notices` | 기록이 0건이면 `[{code:"FIRST_EXPERIENCE", experienceId:null, experienceTitle:null, experienceDate:null}]`. 아니면 내 체크아웃이 하나도 없는 가장 최근 기록(`doneDate`·`id` 내림차순) 1건에 `NEED_CHECKIN` + `experienceId`·`experienceTitle`(제목, 없으면 한 일 앞 100자)·`experienceDate`(12/22). 모든 기록에 체크아웃이 있으면 `[]`. 문구는 화면이 코드로 정한다 |
 | `recentExperiences` | 최대 3건, `doneDate` 내림차순·`id` 내림차순 |
 | `ongoingExperiments` | (제안, 확인 필요) `PLANNED`만. 최대 5건, 최근 수정(`updatedAt`) 내림차순·`id` 내림차순 |
 | `retroExperiments` | (제안, 확인 필요) `IN_PROGRESS`만(회고 저장이 되는 상태). 최대 5건, 정렬은 위와 같다. 두 실험 목록은 겹치지 않는다. `COMPLETED`·`STOPPED`는 홈에 없다 |
