@@ -107,7 +107,7 @@ public class AiJobService {
 
 	public JobResponse create(long userId, CreateRequest request, String idempotencyKey) {
 		if ("ASSISTANT".equals(request.feature())) {
-			return createAssistant(userId, request.question(), idempotencyKey);
+			return createAssistant(userId, request.question(), request.contextAfterId(), idempotencyKey);
 		}
 		boolean experiment = "EXPERIMENT".equals(request.feature());
 		if ("RETRO".equals(request.feature())) {
@@ -655,7 +655,7 @@ public class AiJobService {
 		return get(userId, id);
 	}
 
-	private JobResponse createAssistant(long userId, String question, String idempotencyKey) {
+	private JobResponse createAssistant(long userId, String question, Long contextAfterId, String idempotencyKey) {
 		if (!assistantPrompt.isEnabled()) {
 			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ASSISTANT_NOT_READY", "AI 도우미는 준비 중이에요.");
 		}
@@ -664,7 +664,8 @@ public class AiJobService {
 		JobRow existing = aiJobMapper.findJobByKey(key).orElse(null);
 		if (existing != null) return replayAssistant(userId, existing, normalized);
 		JobInsert insert = new JobInsert(userId, null, null, "ASSISTANT", key, AssistantPrompt.VERSION, properties.model());
-		String payload = objectMapper.writeValueAsString(java.util.Map.of("question", normalized));
+		String payload = objectMapper.writeValueAsString(contextAfterId == null ? java.util.Map.of("question", normalized)
+				: java.util.Map.of("question", normalized, "contextAfterId", contextAfterId));
 		try {
 			transaction.executeWithoutResult(status -> {
 				insertWithinDailyLimit(userId, insert);

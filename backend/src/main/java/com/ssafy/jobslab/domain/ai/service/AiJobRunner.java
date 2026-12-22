@@ -141,12 +141,30 @@ public class AiJobRunner {
 			fail(job.id(), null, null, "ASSISTANT_NOT_READY");
 			return;
 		}
-		String question = aiJobMapper.findResultBody(job.id())
-				.map(b -> AiJobService.readBody(objectMapper, b).path("question").asString()).orElse(null);
-		AssistantPrompt.Input input = assistantPrompt.build(question);
+		JsonNode saved = aiJobMapper.findResultBody(job.id()).map(b -> AiJobService.readBody(objectMapper, b))
+				.orElseGet(objectMapper::createObjectNode);
+		AssistantPrompt.Input input = assistantPrompt.build(saved.path("question").asString(""),
+				previousQuestions(job, saved.path("contextAfterId")));
 		execute(job, new Call(AssistantPrompt.VERSION, AssistantPrompt.SYSTEM, null, input.inputJson(),
 				"<data>\n" + input.inputJson() + "\n</data>",
 				content -> AssistantValidator.validate(objectMapper, content, input)).withoutCache());
+	}
+
+	/** 같은 대화(contextAfterId 뒤)에서 본인이 물어 답을 받은 앞 질문을 오래된 것부터. contextAfterId 가 없으면 이어받지 않는다. */
+	private List<String> previousQuestions(JobRow job, JsonNode contextAfterId) {
+		if (!contextAfterId.isIntegralNumber()) {
+			return List.of();
+		}
+		return aiJobMapper.findAssistantHistory(job.ownerId(), job.id(), contextAfterId.asLong(), AssistantPrompt.MAX_PREVIOUS)
+				.reversed().stream().map(row -> savedQuestion(row.body())).filter(q -> !q.isBlank()).toList();
+	}
+
+	private String savedQuestion(String body) {
+		try {
+			return AiJobService.readBody(objectMapper, body).path("question").asString("");
+		} catch (RuntimeException e) {
+			return ""; // 한 행이 깨져도 이번 질문에는 답한다
+		}
 	}
 
 	private void runBriefing(JobRow job) {

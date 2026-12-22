@@ -1,0 +1,314 @@
+[
+  {
+    "id": "GUIDE-RECORD",
+    "label": "경험 기록 안내",
+    "text": "경험 기록에서 날짜·종류·한 일과 역량 태그를 저장한다. 저장한 경험에 1분 체크인으로 선호를 남길 수 있다.",
+    "to": "/experiences"
+  },
+  {
+    "id": "GUIDE-ANALYSIS",
+    "label": "직무 분석 안내",
+    "text": "직무 분석에서 기간을 고르고 분석하면 경험·선호 점수와 근거를 본다. 점수는 AI가 아니라 서버가 정해진 규칙으로 계산한다. AI 브리핑은 점수를 설명할 뿐 바꾸지 않는다.",
+    "to": "/analysis"
+  },
+  {
+    "id": "GUIDE-EXPERIMENT",
+    "label": "실험 안내",
+    "text": "실험실에서 직무별 AI 제안을 받거나 직접 실험을 작성한다. 실험을 시작한 뒤 회고를 저장하면 완료되며 전후 분석을 비교한다.",
+    "to": "/experiments"
+  },
+  {
+    "id": "GUIDE-POSTING",
+    "label": "공고·자소서 안내",
+    "text": "채용 공고에서 상세·요구 역량을 보고 관심 공고로 저장한다. 공고 도우미와 자소서 초안·첨삭은 AI 기능이다. 평가용 공고의 AI 기능은 제한된다.",
+    "to": "/postings"
+  },
+  {
+    "id": "GUIDE-LIMIT",
+    "label": "AI 이용 한도",
+    "text": "로그인한 회원은 하루 AI 작업 20회 한도를 공유한다. 운영자 계정은 한도가 없다. 같은 요청 키의 재조회는 새 작업을 만들지 않는다. 실패해도 규칙 점수와 근거는 볼 수 있다.",
+    "to": "/analysis"
+  },
+  {
+    "id": "GUIDE-JOBS",
+    "label": "직무 정보 안내",
+    "text": "직무 목록과 상세에서 하는 일·역량·기준선 정보를 본다. 챗봇은 공개 자료로 이용법과 직무 정보를 안내하며 개인 기록·분석을 조회하지 않는다.",
+    "to": "/jobs"
+  },
+  {
+    "id": "GUIDE-TEAM",
+    "label": "팀 안내",
+    "text": "팀을 만들면 초대 코드가 생기고, 코드를 받은 사람이 합류한다. 팀원과 경험 기록을 공유하고 피드백을 주고받는다.",
+    "to": "/team"
+  },
+  {
+    "id": "GUIDE-SHARE",
+    "label": "공유 링크 안내",
+    "text": "직무 분석의 '멘토에게 공유'로 읽기 전용 링크를 만든다. 기간은 1일, 7일, 30일 중에서 고른다. 만든 링크는 공유 관리 화면에서 회수하거나 다시 만든다.",
+    "to": "/shares"
+  },
+  {
+    "id": "GUIDE-SCRAP",
+    "label": "관심 공고 안내",
+    "text": "공고를 관심 공고로 저장하면 모아 보고 지원 상태를 관리한다. 마감이 지나지 않은 공고를 저장하면 마감일이 내 일정에 자동으로 들어간다.",
+    "to": "/scraps"
+  },
+  {
+    "id": "GUIDE-PROGRESS",
+    "label": "진행 기록 안내",
+    "text": "진행 기록의 '활동 기록'에서 경험 기록이 쌓인 건수를, '하고 싶은 일'에서 체크인에 남긴 다시 하고 싶은 정도의 평균이 어떻게 변했는지 본다.",
+    "to": "/analysis/progress"
+  },
+  {
+    "id": "GUIDE-COMPARE",
+    "label": "직무 비교 안내",
+    "text": "두 직무가 어떻게 다른지 비교하려면 직무 목록에서 직무 두 개를 고르고 직무 비교를 누른다. 하는 일·역량·공고 기준으로 나란히 본다. 로그인이 필요한 AI 기능이다.",
+    "to": "/jobs"
+  },
+  {
+    "id": "GUIDE-CHALLENGE",
+    "label": "챌린지 안내",
+    "text": "챌린지를 골라 참여하고 인증을 남기며 달성도를 본다. 인증에는 챌린지 기간 안의 체크인이나 완료한 실험을 쓴다.",
+    "to": "/experiments/challenges"
+  },
+  {
+    "id": "GUIDE-COMMUNITY",
+    "label": "커뮤니티 안내",
+    "text": "커뮤니티에서 글을 쓰고 댓글과 답글을 단다. 다른 회원의 부적절한 글이나 댓글은 그 글·댓글에 있는 신고 버튼으로 신고한다.",
+    "to": "/community"
+  },
+  {
+    "id": "GUIDE-SCHEDULE",
+    "label": "내 일정 안내",
+    "text": "내 일정에서 마감과 면접 일정, 공고별 지원 상태를 본다. 일정 추가로 직접 더하고 고치거나 지울 수 있다.",
+    "to": "/schedules"
+  },
+  {
+    "id": "GUIDE-NOTIFICATION",
+    "label": "알림 안내",
+    "text": "알림에서 AI 작업 완료, 댓글, 팀 피드백, 마감 같은 새 소식을 모아 본다.",
+    "to": "/notifications"
+  },
+  {
+    "id": "GUIDE-ACCOUNT",
+    "label": "비밀번호 변경 안내",
+    "text": "마이페이지의 '비밀번호 변경'에서 현재 비밀번호를 확인하고 새 비밀번호로 바꾼다. 구글로 가입한 회원에게는 비밀번호 변경이 보이지 않는다.",
+    "to": "/me"
+  },
+  {
+    "id": "GUIDE-ONBOARDING",
+    "label": "온보딩 안내",
+    "text": "처음에 나온 화면 사용법 안내는 마이페이지의 '온보딩 다시 보기'로 다시 볼 수 있다.",
+    "to": "/me"
+  },
+  {
+    "id": "GUIDE-GITHUB",
+    "label": "GitHub 연결 안내",
+    "text": "GitHub 계정 하나는 회원 한 명에게만 연결된다. 이미 다른 회원에게 연결됐다고 나오면 예전 계정에서 연결을 해제한 뒤 다시 연결한다.",
+    "to": "/github"
+  },
+  {
+    "id": "COUNT-SKILL-88",
+    "label": "공고 수 · React",
+    "text": "2026년 12월 21일 기준 지원할 수 있는 공개 공고 중 요구 기술이 React인 공고는 5건이다(필수 5건, 우대 0건, 기타 0건).",
+    "to": "/postings"
+  },
+  {
+    "id": "REQ-54",
+    "label": "토스 · Frontend Platform Engineer",
+    "text": "[필수] 코어: React, TypeScript, Next.js",
+    "to": "/postings/12"
+  },
+  {
+    "id": "REQ-68",
+    "label": "당근페이 · Software Engineer, Frontend - 당근페이",
+    "text": "[필수] React와 TypeScript로 네이티브 앱처럼 직관적이고 반응성이 뛰어난 인터페이스를 구현해요",
+    "to": "/postings/13"
+  },
+  {
+    "id": "REQ-78",
+    "label": "컬리 · 커머스 주니어 프론트엔드 개발자",
+    "text": "[필수] React, TypeScript 기반 SPA 웹 어플리케이션 개발",
+    "to": "/postings/17"
+  },
+  {
+    "id": "COUNT-ROLE-1",
+    "label": "공고 수 · 백엔드",
+    "text": "2026년 12월 21일 기준 지원할 수 있는 공개 공고 중 백엔드 직무 공고는 4건이다.",
+    "to": "/postings"
+  },
+  {
+    "id": "ROLE-1",
+    "label": "백엔드",
+    "text": "서버 프로그램과 API를 만들고 데이터베이스와 연동해 서비스의 기능을 구현한다.",
+    "to": "/jobs/1"
+  },
+  {
+    "id": "COUNT-SKILL-58",
+    "label": "공고 수 · Kafka",
+    "text": "2026년 12월 21일 기준 지원할 수 있는 공개 공고 중 요구 기술이 Kafka인 공고는 5건이다(필수 3건, 우대 0건, 기타 2건).",
+    "to": "/postings"
+  },
+  {
+    "id": "COUNT-SKILL-58-ROLE-1",
+    "label": "공고 수 · Kafka · 백엔드",
+    "text": "2026년 12월 21일 기준 지원할 수 있는 공개 공고 중 백엔드 직무에서 요구 기술이 Kafka인 공고는 3건이다(필수 1건, 우대 0건, 기타 2건).",
+    "to": "/postings"
+  },
+  {
+    "id": "REQ-49",
+    "label": "컬리 · 풀필먼트 백엔드 개발자",
+    "text": "[필수] Kafka 기반 비동기 처리 역량이 있는 분",
+    "to": "/postings/10"
+  },
+  {
+    "id": "REQ-4",
+    "label": "토스 · Node.js Developer",
+    "text": "[기타] Node.js, NestJS, MongoDB, Kafka 등 다양한 기술을 활용한 백엔드 서비스 운영 경험을 작성해 주세요.",
+    "to": "/postings/2"
+  },
+  {
+    "id": "REQ-33",
+    "label": "당근 · Software Engineer, Backend - 서비스 코어 (Identity Service)",
+    "text": "[기타] MySQL, Redis, Kafka",
+    "to": "/postings/4"
+  },
+  {
+    "id": "ROLE-2",
+    "label": "프론트엔드",
+    "text": "사용자가 보는 화면을 설계·구현하고 서버 API와 연결한다.",
+    "to": "/jobs/2"
+  },
+  {
+    "id": "ROLE-3",
+    "label": "데이터 엔지니어링",
+    "text": "데이터를 수집·저장·처리하는 파이프라인과 데이터베이스를 만들고 품질을 관리한다.",
+    "to": "/jobs/3"
+  },
+  {
+    "id": "ROLE-4",
+    "label": "QA",
+    "text": "테스트를 계획·설계·실행하고 결과를 관리해 소프트웨어 품질을 확인한다.",
+    "to": "/jobs/4"
+  },
+  {
+    "id": "COUNT-COMPANY",
+    "label": "공고 수 · 토스",
+    "text": "2026년 12월 21일 기준 신입이 지원할 수 있는(경력 무관 포함) 공개 공고 중 토스의 공고는 4건이다.",
+    "to": "/postings"
+  },
+  {
+    "id": "POST-2",
+    "label": "토스 · Node.js Developer",
+    "text": "Node.js Developer. 직무: 백엔드. 마감: 상시 채용. 요구 기술: AWS, GitHub, Docker, Kubernetes, Node.js.",
+    "to": "/postings/2"
+  },
+  {
+    "id": "POST-12",
+    "label": "토스 · Frontend Platform Engineer",
+    "text": "Frontend Platform Engineer. 직무: 프론트엔드. 마감: 상시 채용. 요구 기술: React, TypeScript, Next.js, React-Query, Jotai.",
+    "to": "/postings/12"
+  },
+  {
+    "id": "POST-22",
+    "label": "토스 · Data Analytics Engineer (Product)",
+    "text": "Data Analytics Engineer (Product). 직무: 데이터 엔지니어링. 마감: 상시 채용. 요구 기술: SQL, Airflow, Hadoop, pyspark, Impala.",
+    "to": "/postings/22"
+  },
+  {
+    "id": "REQ-17",
+    "label": "백엔드 · MySQL",
+    "text": "MySQL, DynamoDB, Redis, Kafka, BigQuery",
+    "to": "/postings/3"
+  },
+  {
+    "id": "REQ-18",
+    "label": "백엔드 · DynamoDB",
+    "text": "MySQL, DynamoDB, Redis, Kafka, BigQuery",
+    "to": "/postings/3"
+  },
+  {
+    "id": "REQ-19",
+    "label": "백엔드 · Redis",
+    "text": "MySQL, DynamoDB, Redis, Kafka, BigQuery",
+    "to": "/postings/3"
+  },
+  {
+    "id": "REQ-55",
+    "label": "프론트엔드 · TypeScript",
+    "text": "코어: React, TypeScript, Next.js",
+    "to": "/postings/12"
+  },
+  {
+    "id": "REQ-56",
+    "label": "프론트엔드 · Next.js",
+    "text": "코어: React, TypeScript, Next.js",
+    "to": "/postings/12"
+  },
+  {
+    "id": "REQ-120",
+    "label": "데이터 엔지니어링 · AWS",
+    "text": "호주·유럽을 비롯한 여러 리전의 글로벌 데이터 플랫폼을 AWS 멀티계정 환경에서 인프라부터 파이프라인까지 end-to-end로 설계하고 운영해요.",
+    "to": "/postings/21"
+  },
+  {
+    "id": "REQ-121",
+    "label": "데이터 엔지니어링 · Terraform",
+    "text": "신규 국가 런칭 시 Terraform 기반 IaC로 EKS·Kafka·네트워크 등 데이터 인프라를 구축하며 ArgoCD·Vault 기반 GitOps 스택을 새 리전에 빠르게 복제해요.",
+    "to": "/postings/21"
+  },
+  {
+    "id": "REQ-123",
+    "label": "데이터 엔지니어링 · Kafka",
+    "text": "Kafka, Kafka Connect(CDC), Flink 기반 스트리밍 파이프라인을 구축하고 리전으로 확장하며, 허브와 리전 간 Kafka 토픽 미러링 체계를 운영해요.",
+    "to": "/postings/21"
+  },
+  {
+    "id": "REQ-204",
+    "label": "QA · Python",
+    "text": "Language: Python, Java, JavaScript",
+    "to": "/postings/37"
+  },
+  {
+    "id": "REQ-205",
+    "label": "QA · Java",
+    "text": "Language: Python, Java, JavaScript",
+    "to": "/postings/37"
+  },
+  {
+    "id": "REQ-206",
+    "label": "QA · JavaScript",
+    "text": "Language: Python, Java, JavaScript",
+    "to": "/postings/37"
+  },
+  {
+    "id": "COUNT-SKILL-91",
+    "label": "공고 수 · Redis",
+    "text": "2026년 12월 21일 기준 지원할 수 있는 공개 공고 중 요구 기술이 Redis인 공고는 4건이다(필수 1건, 우대 1건, 기타 2건).",
+    "to": "/postings"
+  },
+  {
+    "id": "REQ-160",
+    "label": "우아한형제들 · 데이터엔지니어링(데이터서비스 AI)",
+    "text": "[필수] Data·Streaming: Spark, Flink, Kafka, Redis, Airflow",
+    "to": "/postings/27"
+  },
+  {
+    "id": "REQ-52",
+    "label": "컬리 · 풀필먼트 백엔드 개발자",
+    "text": "[우대] ElasticSearch / Redis 등의 다양한 데이터베이스 활용 경험이 있으신 분",
+    "to": "/postings/10"
+  },
+  {
+    "id": "REQ-32",
+    "label": "당근 · Software Engineer, Backend - 서비스 코어 (Identity Service)",
+    "text": "[기타] MySQL, Redis, Kafka",
+    "to": "/postings/4"
+  },
+  {
+    "id": "POST-21",
+    "label": "토스 · Data Engineer (Platform)",
+    "text": "Data Engineer (Platform). 직무: 데이터 엔지니어링. 마감: 상시 채용. 요구 기술: AWS, Terraform, Kafka, Airflow, Snowflake.",
+    "to": "/postings/21"
+  }
+]

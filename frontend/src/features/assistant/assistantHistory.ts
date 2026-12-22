@@ -56,6 +56,15 @@ export function dividerAfter(messages: ChatMessage[], start: number | null): num
   return older.at(-1)?.id ?? null
 }
 
+/**
+ * 이어 묻는 질문에 함께 보낼 시작점. 화면에 보이는 이번 대화의 첫 작업 바로 앞 번호이고, 서버는 그 뒤의 본인 질문만 본다.
+ * 보이는 앞 대화가 없으면 undefined(이어받지 않는다).
+ */
+export function contextStart(messages: ChatMessage[], start: number | null): number | undefined {
+  const ids = messages.flatMap(({ jobId }) => (jobId && jobId > (start ?? 0) ? [jobId] : []))
+  return ids.length ? Math.min(...ids) - 1 : undefined
+}
+
 export const startKey = (userId: number) => `fitroute:assistant-start:${userId}`
 
 // 저장소를 못 쓰는 브라우저(사생활 보호 창 등)는 localStorage 를 읽는 것부터 던질 수 있다.
