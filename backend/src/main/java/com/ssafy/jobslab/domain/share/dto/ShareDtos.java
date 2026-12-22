@@ -15,7 +15,7 @@ import jakarta.validation.constraints.Positive;
  * <p>
  * 값 검사는 DB CHECK 가 아니라 여기와 서비스가 한다(만료 일수 1·7·30, 열린 공유 5개).
  * 공개 응답(SharedAnalysisResponse)은 허용 목록 DTO 라서 설계 2.4·2.7 의 금지 항목(AI 브리핑 문장, 분석 id·공유 id·회원 id,
- * 체크인, 결과물 링크, 실명·로그인 아이디)을 담을 칸이 아예 없다. 새 칸을 더할 때는 설계 2.7 의 표를 먼저 본다.
+ * 체크아웃, 결과물 링크, 실명·로그인 아이디)을 담을 칸이 아예 없다. 새 칸을 더할 때는 설계 2.7 의 표를 먼저 본다.
  */
 public final class ShareDtos {
 
@@ -104,7 +104,7 @@ public final class ShareDtos {
 	public record SharedCompetency(String name, int level) {
 	}
 
-	/** 근거 경험 한 건. 작업 내용·날짜·종류·역량 태그만 있다(체크인·결과물 링크·경험 id 없음). */
+	/** 근거 경험 한 건. 작업 내용·날짜·종류·역량 태그만 있다(체크아웃·결과물 링크·경험 id 없음). */
 	public record SharedExperience(LocalDate doneDate, String type, String task, List<SharedCompetency> competencies) {
 	}
 

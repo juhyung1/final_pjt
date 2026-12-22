@@ -7,6 +7,9 @@ export interface RawHomeNotice {
   code?: string | null
   message?: string | null
   experienceId?: number | null
+  /** NEED_CHECKIN 전용: 체크아웃이 없는 기록의 제목(제목이 없으면 한 일 앞부분)과 날짜('YYYY-MM-DD'). 옛 서버는 주지 않는다. */
+  experienceTitle?: string | null
+  experienceDate?: string | null
   /** NEW_MATCHED_POSTINGS(새 맞춤 공고) 전용: 새로 도착한 건수와 "직무 · 회사" 목록. 서버에는 아직 없다(백엔드 필요). */
   count?: number | null
   items?: string[] | null
@@ -87,7 +90,7 @@ export interface HomeNotice {
   text: string
   actionLabel: string
   to: RouteLocationRaw | null
-  /** 띠 안의 보조 설명(새 맞춤 공고 목록). 없으면 빈 문자열. */
+  /** 띠 안의 보조 설명(새 맞춤 공고 목록, 체크아웃이 없는 기록의 날짜·제목). 없으면 빈 문자열. */
   detail: string
 }
 

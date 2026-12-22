@@ -20,7 +20,7 @@ public final class AnalysisRows {
 	public record ExperienceTagRow(long experienceId, int revision, long competencyId, int level) {
 	}
 
-	/** 직무를 고르고 다시 하고 싶은지(retry_intent)에 답한 체크인. */
+	/** 직무를 고르고 다시 하고 싶은지(retry_intent)에 답한 체크아웃. */
 	public record PreferenceCheckinRow(long id, long jobRoleId, int retryIntent, LocalDate doneDate) {
 	}
 

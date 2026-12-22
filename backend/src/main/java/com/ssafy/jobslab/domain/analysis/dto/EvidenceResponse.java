@@ -9,7 +9,7 @@ public record EvidenceResponse(long analysisId, long jobRoleId, String jobRoleNa
 
 	/**
 	 * sourceType EXPERIENCE: 경험 기록과 이 직무 핵심 역량 태그(level 1 도움 · 2 단독).
-	 * sourceType CHECKIN: 이 직무를 고른 체크인. reason·immersion·retryIntent 가 채워진다.
+	 * sourceType CHECKIN: 이 직무를 고른 체크아웃. reason·immersion·retryIntent 가 채워진다.
 	 */
 	public record Item(String sourceType, long sourceId, long experienceId, LocalDate doneDate, String title,
 			List<CompetencyLevel> competencies, String reason, Integer immersion, Integer retryIntent) {

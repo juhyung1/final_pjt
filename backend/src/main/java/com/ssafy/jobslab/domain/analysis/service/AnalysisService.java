@@ -215,7 +215,7 @@ public class AnalysisService {
 		return switch (score.holdReason()) {
 			case "NO_EVIDENCE" -> List.of(role + " 핵심 역량을 써 본 경험이 있나요? 경험을 기록하고 역량 태그를 달아 보세요.");
 			case "EXPERIENCE_COUNT_LT_2" -> List.of(role + " 핵심 역량을 쓴 경험을 1건 더 기록하면 경험 점수를 볼 수 있어요.");
-			case "PREFERENCE_DAYS_LT_2" -> List.of(role + " 작업을 한 날 체크인에서 다시 하고 싶은지 답하면 선호 점수를 볼 수 있어요. (다른 날 2일 이상)");
+			case "PREFERENCE_DAYS_LT_2" -> List.of(role + " 작업을 한 날 체크아웃에서 다시 하고 싶은지 답하면 선호 점수를 볼 수 있어요. (다른 날 2일 이상)");
 			default -> List.of();
 		};
 	}

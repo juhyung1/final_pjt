@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** WT-07 경험·체크인을 지우기 전에 함께 사라질 챌린지 인증 수를 알려 주는 조회. 행은 SQL 로 넣는다. */
+/** WT-07 경험·체크아웃을 지우기 전에 함께 사라질 챌린지 인증 수를 알려 주는 조회. 행은 SQL 로 넣는다. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -51,7 +51,7 @@ class ExperienceDeletionImpactTest {
         return db.queryForObject("SELECT MAX(id) FROM experience", Long.class);
     }
     long checkin(long owner, long experience, LocalDate date) {
-        // 작성일(created_at)도 같은 날로 둔다. 인증 날짜 기준이 체크인 날짜든 작성일(QA D-6)이든 같은 결과가 나오게 한다.
+        // 작성일(created_at)도 같은 날로 둔다. 인증 날짜 기준이 체크아웃 날짜든 작성일(QA D-6)이든 같은 결과가 나오게 한다.
         db.update("INSERT INTO checkin (user_id,experience_id,reason,done_date,created_at) VALUES (?,?,'OTHER',?,?)", owner, experience, date,
                 java.sql.Timestamp.valueOf(date.atTime(9, 0)));
         return db.queryForObject("SELECT MAX(id) FROM checkin", Long.class);
@@ -81,7 +81,7 @@ class ExperienceDeletionImpactTest {
                 .andExpect(jsonPath("$.challengeCertificationCount").value(0)).andExpect(jsonPath("$.challengeCount").value(0));
     }
 
-    @Test void 체크인_두_건이_한_챌린지에_인증됐으면_2건_1개다() throws Exception {
+    @Test void 체크아웃_두_건이_한_챌린지에_인증됐으면_2건_1개다() throws Exception {
         long exp = experience(user);
         long p = join(ongoing(), "JOINED");
         certify(p, "CHECKIN", checkin(user, exp, TODAY));
@@ -131,7 +131,7 @@ class ExperienceDeletionImpactTest {
         assertThat(before - achieved()).isEqualTo(told).isEqualTo(2);
     }
 
-    @Test void 체크인_하나도_같은_규칙으로_알려_준다() throws Exception {
+    @Test void 체크아웃_하나도_같은_규칙으로_알려_준다() throws Exception {
         long exp = experience(user);
         long p = join(ongoing(), "JOINED");
         long c1 = checkin(user, exp, TODAY), c2 = checkin(user, exp, TODAY.minusDays(1));

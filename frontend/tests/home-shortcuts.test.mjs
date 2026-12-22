@@ -16,7 +16,7 @@ test('맞춤 공고 건수는 있을 때만 문구에 붙는다', () => {
   assert.doesNotMatch(buildShortcuts(0).find((s) => s.title === '채용 공고').text, /건/)
 })
 
-test('체크인 카드와 실험실 목록에 챌린지 안내 문구가 있다', () => {
+test('체크아웃 카드와 실험실 목록에 챌린지 안내 문구가 있다', () => {
   const card = readFileSync(new URL('../src/features/home/components/HomeCheckinCard.vue', import.meta.url), 'utf8')
   assert.match(card, /챌린지 보러 가기/)
   assert.match(card, /name: 'ChallengeList'/)

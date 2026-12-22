@@ -13,8 +13,8 @@ export interface ActivitySummary {
 }
 
 /**
- * 기록·체크인·완료한 실험·관심 공고 개수. 한 번에 주는 API 가 아직 없어(백엔드 필요: GET /users/me/summary 제안)
- * 각 목록의 건수(totalElements)를 따로 읽는다. 체크인은 건수만 주는 곳이 없어 최대 200건까지 센다.
+ * 기록·체크아웃·완료한 실험·관심 공고 개수. 한 번에 주는 API 가 아직 없어(백엔드 필요: GET /users/me/summary 제안)
+ * 각 목록의 건수(totalElements)를 따로 읽는다. 체크아웃은 건수만 주는 곳이 없어 최대 200건까지 센다.
  */
 export function useActivitySummary() {
   const summary = ref<ActivitySummary>({

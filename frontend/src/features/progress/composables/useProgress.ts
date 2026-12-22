@@ -14,7 +14,7 @@ const PAGE_SIZE = 50
 const MAX_PAGES = 10
 
 /**
- * WF28 진행 기록. 경험 기록(GET /experiences)으로 "활동 기록", 체크인(GET /checkins)으로 "작업 선호"를 만든다.
+ * WF28 진행 기록. 경험 기록(GET /experiences)으로 "활동 기록", 체크아웃(GET /checkins)으로 "작업 선호"를 만든다.
  * 점을 누르면 그 날짜가 선택되고 오른쪽에 그 날의 기록이 나온다. 새 API 는 없다.
  */
 export function useProgress() {
@@ -59,7 +59,7 @@ export function useProgress() {
   const selected = computed(
     () => plotted.value.find((p) => p.date === selectedDate.value) ?? plotted.value[0] ?? null,
   )
-  // 선택한 날짜에 남긴 경험 기록(작업 선호 탭은 그 날 체크인이 달린 경험)
+  // 선택한 날짜에 남긴 경험 기록(작업 선호 탭은 그 날 체크아웃이 달린 경험)
   const dayExperiences = computed(() => {
     const date = selected.value?.date
     if (!date) return []

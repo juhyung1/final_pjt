@@ -69,7 +69,7 @@ tests/          *.test.mjs
 | `BaseButton` (`components/common/`) | `variant` primary · secondary · ghost · danger, `size` sm · md · lg, `loading`, `disabled`, `block` |
 | `BaseCard` | 제목(`title` 또는 `header` 슬롯)·본문·`footer` 슬롯이 있는 카드 |
 | `BaseInput` | `v-model`, `label`, `error`(서버 `fieldErrors` 는 `fieldErrorMap()` 으로 바꿔 넘긴다), `hint`, `required` |
-| `BaseModal` | `v-model` 로 열고 닫기, Esc·배경 클릭으로 닫힘, 포커스 가둠. S-09 체크인에서 사용 |
+| `BaseModal` | `v-model` 로 열고 닫기, Esc·배경 클릭으로 닫힘, 포커스 가둠. S-09 체크아웃에서 사용 |
 | `BaseSelect` · `BaseTextarea` | `BaseInput` 과 같은 `v-model`, `label`, `error`, `hint`, `required`. `<option>` 은 기본 슬롯 |
 | `BaseConfirm` | 되돌릴 수 없는 동작 확인창(BaseModal 기반). `v-model`, `title`, `message`, `confirmLabel`, `danger`, `loading`, `error`, `@confirm` |
 | `BaseEmpty` | 빈 상태 문구 + 기본 슬롯에 버튼 |

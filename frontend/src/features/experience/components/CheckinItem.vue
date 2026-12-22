@@ -6,10 +6,10 @@ import type { Checkin } from '@/types/experience'
 import { cn } from '@/utils/cn'
 import { formatMonthDay } from '@/utils/formatDate'
 
-// S-08 체크인 한 건: 날짜·계기, 점수 요약, 어려웠던 이유와 수정·삭제 버튼.
+// S-08 체크아웃 한 건: 날짜·계기, 점수 요약, 어려웠던 이유와 수정·삭제 버튼.
 interface Props {
   checkin: Checkin
-  isNew?: boolean // 방금 만든 체크인이면 바탕이 1초 동안 연한 파랑에서 돌아온다
+  isNew?: boolean // 방금 만든 체크아웃이면 바탕이 1초 동안 연한 파랑에서 돌아온다
 }
 
 const { checkin, isNew = false } = defineProps<Props>()

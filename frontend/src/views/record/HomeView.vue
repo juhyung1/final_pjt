@@ -21,7 +21,7 @@ import { REANALYZE_NOTICE } from '@/api/homeRules'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/utils/cn'
 
-// S-05 홈. 불러오기는 useHome(GET /home)과 useHomeExtras(분석·체크인·일정·관심 공고 수)가 맡고 이 파일은 카드를 조립한다.
+// S-05 홈. 불러오기는 useHome(GET /home)과 useHomeExtras(분석·체크아웃·일정·관심 공고 수)가 맡고 이 파일은 카드를 조립한다.
 const auth = useAuthStore()
 const { home, loading, error, load } = useHome()
 const extras = useHomeExtras()
@@ -29,17 +29,6 @@ const extras = useHomeExtras()
 // 기록이 하나도 없고 분석도 없으면 첫 방문 화면(S-05 · 첫 방문)이다.
 const firstVisit = computed(
   () => !!home.value && !home.value.recentExperiences.length && !extras.analyses.value.length,
-)
-// 체크인은 기록 상세의 창에서 남긴다. 가장 최근 기록으로 열고, 기록이 없으면 새 기록 쓰기로 보낸다.
-const latest = computed(() => home.value?.recentExperiences[0] ?? null)
-const checkinTo = computed(() =>
-  latest.value
-    ? {
-        name: 'ExperienceDetail',
-        params: { id: String(latest.value.id) },
-        query: { checkin: 'new' },
-      }
-    : { name: 'ExperienceNew' },
 )
 const featured = computed(
   () => home.value?.retroExperiments[0] ?? home.value?.ongoingExperiments[0] ?? null,
@@ -80,11 +69,10 @@ const otherRetros = computed(
         <HomeGreeting :nickname="auth.user?.nickname ?? ''" :first-visit="firstVisit" />
         <HomeNoticeBand v-if="notices.length" :notices="notices" />
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <!-- 왼쪽 체크인, 오른쪽 분석 그래프(12/21 QA). 모바일은 위에서 아래로 체크인이 먼저다. -->
+          <!-- 왼쪽 경험 기록, 오른쪽 분석 그래프(12/21 QA). 모바일은 위에서 아래로 경험 기록이 먼저다. -->
           <HomeCheckinCard
             :week="extras.week.value"
             :streak="extras.streak.value"
-            :to="checkinTo"
             :record-to="{ name: 'ExperienceNew' }"
           />
           <HomeAnalysisCard :history="extras.analyses.value" :today="extras.today" />

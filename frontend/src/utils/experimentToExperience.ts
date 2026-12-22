@@ -17,7 +17,7 @@ export interface ExperienceDraftFromExperiment {
   outputLink: string
   /** 실험을 끝낸(회고를 저장한) 날 YYYY-MM-DD. 알 수 없으면 빈 문자열이고 이때는 날짜 칸을 그대로 둔다 */
   doneDate: string
-  /** 실험의 직무. 체크인의 관련 직무 기본값과 역량 태그 영역에 넘긴다 */
+  /** 실험의 직무. 체크아웃의 관련 직무 기본값과 역량 태그 영역에 넘긴다 */
   jobRoleId: number | null
 }
 

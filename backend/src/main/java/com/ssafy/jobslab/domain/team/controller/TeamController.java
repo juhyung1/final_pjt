@@ -80,7 +80,7 @@ public class TeamController {
 		return ResponseEntity.noContent().build();
 	}
 
-	@Operation(summary = "내 팀에 공유된 경험 목록", description = "한 일·날짜·종류·역량 태그·피드백 수만. 체크인·결과물 링크는 없다. 최근 공유 순, size 1~50(기본 20).")
+	@Operation(summary = "내 팀에 공유된 경험 목록", description = "한 일·날짜·종류·역량 태그·피드백 수만. 체크아웃·결과물 링크는 없다. 최근 공유 순, size 1~50(기본 20).")
 	@GetMapping("/api/teams/me/shares")
 	public PageResponse<SharedItem> shares(Authentication auth, @RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size) {

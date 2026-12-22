@@ -40,7 +40,7 @@ public class AnalysisController {
 		this.currentUser = currentUser;
 	}
 
-	@Operation(summary = "분석 실행", description = "기간 안의 경험·체크인으로 직무별 경험·선호 점수와 4분면을 만든다. "
+	@Operation(summary = "분석 실행", description = "기간 안의 경험·체크아웃으로 직무별 경험·선호 점수와 4분면을 만든다. "
 			+ "같은 Idempotency-Key 면 처음 만든 분석을 돌려준다. 잘못된 기간은 400 INVALID_PERIOD.")
 	@PostMapping
 	public ResponseEntity<AnalysisResponse> create(Authentication authentication,
@@ -78,7 +78,7 @@ public class AnalysisController {
 		return analysisService.getAnalysis(currentUser.requireId(authentication), id);
 	}
 
-	@Operation(summary = "직무별 근거", description = "점수에 쓰인 경험(역량 태그)과 체크인. 분석에 없는 직무는 404 JOB_ROLE_NOT_FOUND.")
+	@Operation(summary = "직무별 근거", description = "점수에 쓰인 경험(역량 태그)과 체크아웃. 분석에 없는 직무는 404 JOB_ROLE_NOT_FOUND.")
 	@GetMapping("/{id}/roles/{jobRoleId}/evidence")
 	public EvidenceResponse getEvidence(Authentication authentication, @PathVariable long id,
 			@PathVariable long jobRoleId) {

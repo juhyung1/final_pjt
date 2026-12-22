@@ -7,7 +7,7 @@ import { cn } from '@/utils/cn'
 
 // v-model 로 열고 닫는다. Esc·배경 클릭으로 닫히고(×와 같다), 열릴 때 안쪽으로 포커스를 옮기며
 // Tab 이 모달 밖으로 나가지 않게 한다(useModalFocus). 닫히면 원래 요소로 포커스를 돌려 준다.
-// Figma 모달: size="md" 는 1분 체크인 모달(너비 560, 모서리 16, shadow-modal),
+// Figma 모달: size="md" 는 1분 체크아웃 모달(너비 560, 모서리 16, shadow-modal),
 // size="card" 는 "온보딩 / 안내 카드", size="dialog" 는 중단 사유 같은 입력 모달(380), size="sm" 는 "모달 / 삭제 확인"(너비 420, 안쪽 여백 24, 간격 12, shadow-confirm, 제목 Jalnan Gothic 20px).
 // 열린 뒤 안에서 입력(input 이벤트)이 있었으면 ×·배경 클릭·Esc 로 닫기 전에 "작성 중인 내용이 사라져요"를 묻는다(BaseDiscardPrompt).
 // 저장·취소 버튼처럼 부모가 v-model 을 직접 false 로 바꾸는 닫기는 묻지 않는다. 확인창처럼 물을 필요가 없으면 guardDiscard=false.
@@ -80,7 +80,7 @@ async function keepEditing() {
 
 const { onKeydown } = useModalFocus(open, dialogRef, requestClose)
 
-// sm: 삭제 확인(너비 420), md: 1분 체크인(560), card: 온보딩 안내 카드(520, 테두리 1px, 모서리 12, 가운데 정렬)
+// sm: 삭제 확인(너비 420), md: 1분 체크아웃(560), card: 온보딩 안내 카드(520, 테두리 1px, 모서리 12, 가운데 정렬)
 const SIZE_CLASSES = {
   sm: 'max-w-105 gap-3 p-6 shadow-confirm',
   md: 'max-w-140 gap-4.5 p-7 shadow-modal',

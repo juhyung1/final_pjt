@@ -35,7 +35,7 @@ test('점이 많으면 최근 limit 개만 남기되 누적 건수는 앞의 기
   )
 })
 
-test('작업 선호는 날짜별 평균이고 점수 없는 체크인은 뺀다', () => {
+test('작업 선호는 날짜별 평균이고 점수 없는 체크아웃은 뺀다', () => {
   const points = buildPreferencePoints([
     { doneDate: '2026-12-03', retryIntent: 5 },
     { doneDate: '2026-12-03', retryIntent: 4 },
