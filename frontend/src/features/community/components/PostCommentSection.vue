@@ -5,7 +5,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useAuthStore } from '@/stores/auth'
 import { COMMENTS_KEY } from '../composables/commentsContext'
@@ -66,7 +66,7 @@ watch(c.shownTotal, (total) => emit('count', total))
       </li>
     </ul>
 
-    <div v-if="c.commentsLoading.value" class="flex justify-center p-6"><BaseSpinner /></div>
+    <BaseSkeletonList v-if="c.commentsLoading.value" item-class="h-16" />
     <BaseButton
       v-else-if="c.hasMoreComments.value && !c.commentsError.value"
       variant="secondary"

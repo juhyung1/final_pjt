@@ -4,7 +4,7 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import type { Option } from '@/types/common'
 import type { MentorApplicationStatus } from '@/types/mentor'
@@ -42,7 +42,7 @@ const STATUS_TONE = { PENDING: 'notice', APPROVED: 'primary', REJECTED: 'danger'
     <p v-if="a.notice.value" class="text-success-600" role="status">{{ a.notice.value }}</p>
     <p v-if="a.failure.value" class="text-danger-ink" role="alert">{{ a.failure.value }}</p>
 
-    <BaseSpinner v-if="a.loading.value && !a.items.value.length" />
+    <BaseSkeletonList v-if="a.loading.value && !a.items.value.length" item-class="h-20" />
     <p v-else-if="a.loadFailed.value" class="text-label text-danger-ink" role="alert">
       멘토 신청을 불러오지 못했어요.
       <button type="button" class="font-bold underline" @click="a.load">다시 시도</button>

@@ -7,7 +7,6 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import BaseViewToggle from '@/components/common/BaseViewToggle.vue'
 import LivePostingPanel from '@/components/posting/LivePostingPanel.vue'
@@ -87,7 +86,11 @@ const interestHint = useInterestRoleHint(
           data-tour="posting-kind"
           class="min-[1100px]:hidden"
         />
-        <BaseViewToggle class="min-[1100px]:ml-auto" :is-calendar="isCalendar" @change="list.selectView" />
+        <BaseViewToggle
+          class="min-[1100px]:ml-auto"
+          :is-calendar="isCalendar"
+          @change="list.selectView"
+        />
       </div>
       <div class="flex items-start gap-2" data-tour="posting-search">
         <div class="min-w-0 flex-1">
@@ -179,7 +182,7 @@ const interestHint = useInterestRoleHint(
               <BaseButton variant="secondary" @click="list.resetFilters">필터 초기화</BaseButton>
             </BaseEmpty>
 
-            <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
+            <BaseSkeletonList v-if="loading && !items.length" item-class="h-28" />
 
             <Transition name="fade-fast" mode="out-in">
               <ul

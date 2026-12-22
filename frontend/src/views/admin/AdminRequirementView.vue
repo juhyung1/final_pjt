@@ -7,7 +7,7 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import AdminTabs from '@/features/admin/components/AdminTabs.vue'
@@ -57,7 +57,7 @@ const statusOptions = computed(() =>
       </BaseChip>
     </div>
 
-    <div v-if="loading" class="flex justify-center p-6"><BaseSpinner /></div>
+    <BaseSkeletonList v-if="loading" :count="5" item-class="h-14" />
 
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
       <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>

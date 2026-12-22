@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import BaseMonthCalendar from '@/components/common/BaseMonthCalendar.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { usePostingCalendar } from '@/features/posting/composables/usePostingCalendar'
 import type { CalendarMark } from '@/types/common'
@@ -47,9 +46,7 @@ const LEGEND: CalendarMark[] = [{ text: '공고 마감', tone: 'danger' }]
       />
     </div>
     <div class="w-full shrink-0 lg:w-90">
-      <BaseCard v-if="isFirstLoading" padding="md" class="items-center">
-        <BaseSpinner size="lg" />
-      </BaseCard>
+      <BaseSkeletonList v-if="isFirstLoading" item-class="h-24" />
       <PostingDayList
         v-else
         :date="cal.selected.value"

@@ -5,7 +5,7 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import AdminChallengeRow from '@/features/admin/components/AdminChallengeRow.vue'
 import AdminTabs from '@/features/admin/components/AdminTabs.vue'
@@ -46,7 +46,7 @@ const { confirmOpen, loadError, deleteTarget } = list
           </div>
         </template>
 
-        <div v-if="list.loading.value" class="flex justify-center p-6"><BaseSpinner /></div>
+        <BaseSkeletonList v-if="list.loading.value" :count="4" item-class="h-12" />
 
         <LoadError
           v-else-if="loadError"

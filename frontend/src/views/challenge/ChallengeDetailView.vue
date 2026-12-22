@@ -2,7 +2,7 @@
 import { useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ChallengeCertifyCard from '@/features/challenge/components/ChallengeCertifyCard.vue'
 import ChallengeCertList from '@/features/challenge/components/ChallengeCertList.vue'
@@ -23,9 +23,7 @@ const { activityType, selected } = certify
   <div class="flex flex-col gap-6">
     <BaseBackLink :to="{ name: 'ChallengeList' }">챌린지 목록</BaseBackLink>
 
-    <div v-if="detail.loading.value && !challenge" class="flex justify-center p-6">
-      <BaseSpinner size="lg" />
-    </div>
+    <BaseSkeletonList v-if="detail.loading.value && !challenge" :count="2" item-class="h-40" />
 
     <LoadError
       v-else-if="detail.notFound.value"
@@ -85,7 +83,10 @@ const { activityType, selected } = certify
             @retry="certify.loadCandidates"
           />
         </div>
-        <div v-if="detail.joined.value && detail.participation.value" class="w-full lg:w-105 lg:flex-none">
+        <div
+          v-if="detail.joined.value && detail.participation.value"
+          class="w-full lg:w-105 lg:flex-none"
+        >
           <ChallengeCertList
             :certifications="detail.participation.value.certifications"
             :can-certify="detail.canCertify.value"

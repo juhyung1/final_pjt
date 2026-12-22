@@ -2,7 +2,7 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import GithubStatusCard from '@/features/github/components/GithubStatusCard.vue'
 import { useGithubConnection } from '@/features/github/composables/useGithubConnection'
@@ -53,7 +53,7 @@ const BANNER_CLASSES = {
       {{ page.banner.value.message }}
     </p>
 
-    <div v-if="page.loading.value" class="flex justify-center p-6"><BaseSpinner /></div>
+    <BaseSkeletonList v-if="page.loading.value" :count="2" item-class="h-32" />
 
     <LoadError
       v-else-if="page.loadError.value"
