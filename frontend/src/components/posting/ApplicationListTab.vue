@@ -84,9 +84,7 @@ const options = computed(() =>
                 {{ item.title }}
               </RouterLink>
             </h3>
-            <p v-if="item.appliedAt" class="text-xs text-text-muted">
-              지원일 · {{ item.appliedAt }}
-            </p>
+            <p v-if="item.appliedAt" class="text-xs text-text-muted">지원일 · {{ item.appliedAt }}</p>
             <p v-if="item.memo" class="text-xs break-words text-primary-600">
               메모 · {{ item.memo }}
             </p>
