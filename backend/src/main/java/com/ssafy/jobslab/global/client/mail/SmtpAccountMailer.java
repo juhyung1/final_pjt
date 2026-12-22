@@ -43,7 +43,7 @@ class SmtpAccountMailer implements AccountMailer {
 		try {
 			MimeMessage message = sender.createMimeMessage();
 			MimeMessageHelper helper = new MimeMessageHelper(message, "UTF-8");
-			helper.setFrom(from, "FitRoute");
+			helper.setFrom(from, "Fitroute");
 			helper.setTo(to);
 			helper.setSubject(subject);
 			helper.setText(text);
