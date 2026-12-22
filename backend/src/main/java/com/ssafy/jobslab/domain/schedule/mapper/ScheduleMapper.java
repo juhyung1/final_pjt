@@ -45,11 +45,11 @@ public interface ScheduleMapper {
 	/** 공고의 지금 회사·제목·마감일(잠그지 않는 읽기). */
 	Optional<PostingDeadline> findPostingDeadline(@Param("postingId") long postingId);
 
-	/** 이 공고의 자동 마감 일정(source='SCRAP')을 모든 회원에게서 지운다. */
-	void deleteScrapDeadlinesByPosting(@Param("postingId") long postingId);
+	/** userIds(잠근 회원)가 가진 이 공고의 자동 마감 일정(source='SCRAP')을 지운다. */
+	void deleteScrapDeadlinesByPosting(@Param("postingId") long postingId, @Param("userIds") List<Long> userIds);
 
-	/** 이 공고의 자동 마감 일정(source='SCRAP') 전부의 제목·날짜를 바꾼다. */
-	void updateScrapDeadlines(@Param("postingId") long postingId, @Param("title") String title,
+	/** userIds(잠근 회원)가 가진 이 공고의 자동 마감 일정(source='SCRAP')의 제목·날짜를 바꾼다. */
+	void updateScrapDeadlines(@Param("postingId") long postingId, @Param("userIds") List<Long> userIds, @Param("title") String title,
 			@Param("scheduleDate") LocalDate scheduleDate, @Param("now") LocalDateTime now);
 
 	/** userIds(잠근 회원) 중 아직 이 공고를 저장하고 있고 마감 일정이 없고 한도(max) 아래인 회원에게 자동 마감 일정을 한 번에 넣는다. */

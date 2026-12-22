@@ -136,7 +136,7 @@ public class ScheduleService {
 	 * 공고 수정이 커밋된 뒤 새 트랜잭션에서 돈다(ScrapDeadlineSyncListener). 저장한 회원의 users 행을 먼저 잠가 저장 취소·일정 변경과
 	 * 차례를 맞추고, 그 뒤에 공고의 지금 값을 읽는다. 그래서 수정이 연달아 와도 마지막 값으로 맞는다. 옛 값으로 저장한 회원은
 	 * 공고 행의 FK 잠금 때문에 수정보다 먼저 커밋되어 잠금 목록에 들고, 그 뒤에 저장하는 회원은 새 값으로 자기 일정을 만든다.
-	 * 새 일정은 잠근 회원에게만 만든다(잠그지 않은 회원의 취소와 겹쳐 지운 저장에 일정이 남지 않게).
+	 * 지우기·옮기기·만들기 모두 잠근 회원에게만 한다. 잠그지 않은 회원은 그 뒤에 더 새로운 값으로 저장했거나 취소하는 중일 수 있다.
 	 * <ul>
 	 * <li>새 마감일이 없거나(상시채용) 일정 날짜 범위 밖이면 자동 일정을 지운다.</li>
 	 * <li>그 밖에는 날짜와 제목을 새 값으로 바꾼다. 지난 날짜여도 옮긴다(시간이 지나 마감된 일정이 남는 것과 같다).</li>
@@ -147,19 +147,22 @@ public class ScheduleService {
 	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
 	public void syncScrapDeadlines(long postingId, LocalDate oldExpiresAt) {
 		List<Long> savers = mapper.lockSavers(postingId);
+		if (savers.isEmpty()) {
+			return;
+		}
 		PostingDeadline posting = mapper.findPostingDeadline(postingId).orElse(null);
 		if (posting == null) {
 			return;
 		}
 		LocalDate expiresAt = posting.expiresAt();
 		if (!isScheduleDate(expiresAt)) {
-			mapper.deleteScrapDeadlinesByPosting(postingId);
+			mapper.deleteScrapDeadlinesByPosting(postingId, savers);
 			return;
 		}
 		String title = scrapTitle(posting.company(), posting.title());
 		LocalDateTime now = LocalDateTime.now(clock);
-		mapper.updateScrapDeadlines(postingId, title, expiresAt, now);
-		if (!savers.isEmpty() && !isUpcoming(oldExpiresAt) && isUpcoming(expiresAt)) {
+		mapper.updateScrapDeadlines(postingId, savers, title, expiresAt, now);
+		if (!isUpcoming(oldExpiresAt) && isUpcoming(expiresAt)) {
 			mapper.insertMissingScrapDeadlines(postingId, savers, title, expiresAt, ScheduleDtos.MAX_PER_USER, now);
 		}
 	}

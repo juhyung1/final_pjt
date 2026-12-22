@@ -36,7 +36,7 @@
     DELETE FROM user_schedule WHERE user_id = #{userId} AND posting_id = #{postingId} AND type = 'DEADLINE' AND source = 'SCRAP'
   </delete>
 
-  <!-- 아래는 운영자가 공고를 고친 뒤 저장한 회원 전체를 문장 하나씩으로 맞춘다. source='SCRAP' 조건 때문에 직접 만들거나 고친 일정은 바뀌지 않는다. -->
+  <!-- 아래는 운영자가 공고를 고친 뒤 저장한 회원(lockSavers 로 잠근 userIds)을 문장 하나씩으로 맞춘다. 잠그지 않은 회원은 그 사이 새 값으로 저장한 것이라 건드리지 않는다. source='SCRAP' 조건 때문에 직접 만들거나 고친 일정은 바뀌지 않는다. -->
   <select id="lockSavers" flushCache="true" resultType="long">
     SELECT id FROM users WHERE id IN (SELECT user_id FROM scrap WHERE posting_id = #{postingId}) ORDER BY id FOR UPDATE
   </select>
@@ -47,11 +47,13 @@
 
   <delete id="deleteScrapDeadlinesByPosting">
     DELETE FROM user_schedule WHERE posting_id = #{postingId} AND type = 'DEADLINE' AND source = 'SCRAP'
+      AND user_id IN <foreach collection="userIds" item="userId" open="(" separator="," close=")">#{userId}</foreach>
   </delete>
 
   <update id="updateScrapDeadlines">
     UPDATE user_schedule SET title = #{title}, schedule_date = #{scheduleDate}, updated_at = #{now}
     WHERE posting_id = #{postingId} AND type = 'DEADLINE' AND source = 'SCRAP'
+      AND user_id IN <foreach collection="userIds" item="userId" open="(" separator="," close=")">#{userId}</foreach>
   </update>
 
   <insert id="insertMissingScrapDeadlines">

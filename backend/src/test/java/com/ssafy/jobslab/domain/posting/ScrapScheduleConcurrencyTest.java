@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.lang.reflect.Proxy;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -19,10 +21,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.ssafy.jobslab.domain.analysis.service.AnalysisInputLock;
 import com.ssafy.jobslab.domain.posting.service.AdminPostingService;
+import com.ssafy.jobslab.domain.schedule.mapper.ScheduleMapper;
 import com.ssafy.jobslab.domain.schedule.service.ScheduleService;
 
 /**
@@ -38,6 +42,7 @@ class ScrapScheduleConcurrencyTest {
     @Autowired JdbcTemplate db;
     @Autowired AdminPostingService postings;
     @Autowired ScheduleService schedules;
+    @Autowired ScheduleMapper mapper;
     @Autowired AnalysisInputLock userLock;
     @Autowired TransactionTemplate tx;
 
@@ -192,5 +197,55 @@ class ScrapScheduleConcurrencyTest {
             go.countDown();
             executor.shutdownNow();
         }
+    }
+
+    /**
+     * 먼저 시작한 일정 갱신이 공고 값을 읽고 멈춘 사이, 다른 수정이 커밋되고(newer) 새 회원이 그 값으로 저장한다.
+     * 갱신이 이어져도 잠그지 않은 새 회원의 일정은 그대로여야 한다(먼저 저장한 회원은 다른 수정의 갱신이 다시 맞춘다).
+     */
+    void 옛_값을_읽은_갱신이_이어져도_새로_저장한_일정은_그대로다(String readByFirst, String newer) throws Exception {
+        long early = member();
+        long late = member();
+        long posting = posting(readByFirst);
+        save(early, posting);
+        var read = new CountDownLatch(1);
+        var go = new CountDownLatch(1);
+        var pausing = (ScheduleMapper) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] { ScheduleMapper.class }, (proxy, method, args) -> {
+            Object result = method.invoke(mapper, args);
+            if (method.getName().equals("findPostingDeadline")) {
+                read.countDown();
+                if (!go.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("timeout");
+            }
+            return result;
+        });
+        var committing = new TransactionTemplate(tx.getTransactionManager());
+        committing.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        var executor = Executors.newFixedThreadPool(1);
+        try {
+            Future<?> first = executor.submit(() -> committing.executeWithoutResult(s ->
+                    new ScheduleService(pausing, userLock).syncScrapDeadlines(posting, LocalDate.parse("2099-01-01"))));
+            assertThat(read.await(5, TimeUnit.SECONDS)).isTrue();
+            db.update("UPDATE job_posting SET expires_at=? WHERE id=?", newer, posting);
+            tx.executeWithoutResult(s -> {
+                userLock.lock(late);
+                save(late, posting);
+                assertThat(schedules.addScrapDeadline(late, posting, "회사", "t", LocalDate.parse(newer))).isTrue();
+            });
+            go.countDown();
+            first.get(5, TimeUnit.SECONDS);
+            assertThat(db.queryForList("SELECT schedule_date FROM user_schedule WHERE user_id=?", LocalDate.class, late))
+                    .containsExactly(LocalDate.parse(newer));
+        } finally {
+            go.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test void 상시채용으로_읽은_갱신이_새로_저장한_회원의_일정을_지우지_않는다() throws Exception {
+        옛_값을_읽은_갱신이_이어져도_새로_저장한_일정은_그대로다(null, "2099-05-01");
+    }
+
+    @Test void 옛_마감일로_읽은_갱신이_새로_저장한_회원의_날짜를_되돌리지_않는다() throws Exception {
+        옛_값을_읽은_갱신이_이어져도_새로_저장한_일정은_그대로다("2099-04-01", "2099-05-01");
     }
 }
