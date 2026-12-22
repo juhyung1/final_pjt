@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  contextStart,
   dividerAfter,
   historyMessages,
   insertHistory,
@@ -100,6 +101,15 @@ test('구분선은 시작점까지의 마지막 말풍선 아래에 한 번만 �
   assert.equal(dividerAfter(list, 8), 4)
   assert.equal(dividerAfter(list, 3), null)
   assert.equal(dividerAfter(list, null), null)
+})
+
+test('이어 묻는 질문의 시작점은 화면에 보이는 이번 대화의 첫 작업 바로 앞이다', () => {
+  const list = [{ id: 1 }, { id: 2, jobId: 5 }, { id: 3, jobId: 5 }, { id: 4, jobId: 8 }, { id: 5 }]
+  assert.equal(contextStart(list, null), 4)
+  assert.equal(contextStart(list, 5), 7) // '새 대화' 앞의 대화는 더 보기로 보여도 세지 않는다
+  assert.equal(contextStart(list, 8), undefined)
+  assert.equal(contextStart([{ id: 1 }], null), undefined)
+  assert.equal(contextStart([{ id: 1 }, { id: 2, jobId: 1 }], null), 0)
 })
 
 test('새 대화 시작점은 계정별로 저장하고 양의 정수만 읽는다', () => {

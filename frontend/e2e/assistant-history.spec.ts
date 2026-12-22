@@ -103,6 +103,33 @@ test('새 대화 뒤에는 새로고침해도 옛 대화가 안 보이고, 더 �
   expect(at('여기부터 새 대화')).toBeLessThan(at('새 대화 질문'))
 })
 
+test('이어 물으면 이번 대화의 시작점을 보내고, 새 대화의 첫 질문에는 보내지 않는다', async ({
+  page,
+}) => {
+  await openAssistant(page)
+  await page.evaluate(async () => {
+    const { default: http } = await import('/src/api/http.ts' as string)
+    const sent: unknown[] = []
+    Object.assign(window, { sentStarts: sent })
+    http.interceptors.request.use((config: { url: string; method: string; data?: unknown }) => {
+      if (config.url === '/ai-jobs' && config.method === 'post')
+        sent.push((config.data as { contextAfterId?: number }).contextAfterId ?? null)
+      return config
+    })
+  })
+  const starts = () =>
+    page.evaluate(() => (window as unknown as { sentStarts: unknown[] }).sentStarts)
+
+  await ask(page, '첫 질문')
+  await ask(page, '이어 묻는 질문')
+  await newChat(page).click()
+  await ask(page, '새 대화 질문')
+  const [first, second, afterNewChat] = await starts()
+  expect(first).toBeNull()
+  expect(typeof second).toBe('number')
+  expect(afterNewChat).toBeNull()
+})
+
 test('다른 계정에서는 지난 대화가 보이지 않는다', async ({ page }) => {
   await openAssistant(page)
   await ask(page, '운영자만 아는 질문')

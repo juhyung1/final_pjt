@@ -10,7 +10,7 @@ import {
 } from '@/features/notification/composables/useNotifications'
 import { useToast } from '@/features/notification/composables/useToast'
 import { assistantReply, assistantQuestion } from '../assistantResponse'
-import { dividerAfter, historyMessages, insertHistory } from '../assistantHistory'
+import { contextStart, dividerAfter, historyMessages, insertHistory } from '../assistantHistory'
 import { useAssistantHistory } from './useAssistantHistory'
 import { createLatestSelection } from '../latestSelection'
 import {
@@ -112,7 +112,7 @@ const useAssistantStore = defineStore('assistant', () => {
         text: !auth.isLoggedIn
           ? '로그인하면 서비스 이용법과 직무 정보를 질문할 수 있어요.'
           : isEnabled.value
-            ? '서비스 이용법과 공개 직무 자료로 답해 드려요. 개인 기록은 읽지 않으며, 질문마다 하루 AI 한도를 사용해요. 각 질문은 독립적으로 답해요.'
+            ? '서비스 이용법과 공개 직무 자료로 답해 드려요. 개인 기록은 읽지 않으며, 질문마다 하루 AI 한도를 사용해요. 이어서 물으면 앞 질문의 기술·회사·직무·경력 조건만 기억해요.'
             : ASSISTANT_NOT_READY_NOTICE,
       },
     ]
@@ -226,8 +226,9 @@ const useAssistantStore = defineStore('assistant', () => {
     ai.discard()
     reopened = false
     const text = raw.trim()
+    const contextAfterId = contextStart(messages.value, history.start.value)
     messages.value.push({ id: nextId++, role: 'user', text, sources: [] })
-    await ai.start('ASSISTANT', { question: text })
+    await ai.start('ASSISTANT', { question: text, contextAfterId })
   }
 
   /** 대화를 비우고 첫 안내만 남긴다. 지난 대화는 '이전 대화 더 보기'로만 다시 본다. */
