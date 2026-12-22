@@ -8,6 +8,24 @@ export function assistantConfig() {
   return { enabled: isAssistantActive(), maxQuestionLength: MAX_QUESTION_LENGTH }
 }
 
+/**
+ * GET /assistant/history. jobs 는 로그인한 회원의 ASSISTANT 작업 화면(jobView) 전부다.
+ * 완료된 질문·답만 최신이 먼저이고, hasMore 는 afterId 와 상관없이 준 항목보다 오래된 것이 있는지다.
+ */
+export function assistantHistory(jobs, params = {}) {
+  const size = Number(params.size) || 10
+  const beforeId = params.beforeId == null ? Infinity : Number(params.beforeId)
+  const afterId = params.afterId == null ? 0 : Number(params.afterId)
+  const done = jobs.filter((job) => job.status === 'SUCCEEDED').sort((a, b) => b.id - a.id)
+  const page = done.filter((job) => job.id < beforeId && job.id > afterId).slice(0, size)
+  const oldest = page.at(-1)?.id ?? Math.min(beforeId, afterId + 1)
+  return {
+    items: page.map((job) => ({ jobId: job.id, result: job.result })),
+    hasMore: done.some((job) => job.id < oldest),
+    latestJobId: jobs.length ? Math.max(...jobs.map((job) => job.id)) : null,
+  }
+}
+
 /** 접수 전에 거절할 응답. 받아도 되면 null. */
 export function checkAssistantRequest(body) {
   if (!isAssistantActive()) {
@@ -22,8 +40,16 @@ export function checkAssistantRequest(body) {
   return { status: 400, code: 'VALIDATION_FAILED', message: '질문을 500자 이내로 적어 주세요.' }
 }
 
-/** 서버(AssistantValidator)와 같은 모양의 결과. */
+/** 서버(AssistantValidator)와 같은 모양의 결과. '날씨'를 물으면 안내 링크가 붙은 거절 답이다. */
 export function assistantResult(question) {
+  if (question.includes('날씨')) {
+    return {
+      status: 'OUT_OF_SCOPE',
+      question,
+      text: '테스트용 거절 답변이에요. (mock)\n서비스 이용법·공고·직무 질문에 답할 수 있어요.',
+      sources: [{ label: '공고 목록', text: '공고를 찾아볼 수 있어요.', to: '/postings' }],
+    }
+  }
   return {
     status: 'ANSWERED',
     question,

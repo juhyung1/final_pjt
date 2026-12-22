@@ -49,7 +49,7 @@ public final class PostingDtos {
 	/** 목록 1건. matchRate(0~1)는 추천순에서만 채우고, 확정된 요구 역량이 없으면 null 이다. */
 	public record PostingItem(long id, String title, String company, long jobRoleId, String jobRoleName,
 			String careerCondition, String sourceUrl, LocalDate publishedAt, LocalDate expiresAt, boolean expired,
-			List<RequirementItem> requirements, Double matchRate, boolean scrapped) {
+			List<RequirementItem> requirements, Double matchRate, boolean scrapped, Long scrapId) {
 	}
 
 	public record PostingDetail(long id, String title, String company, long jobRoleId, String jobRoleName,
@@ -61,11 +61,12 @@ public final class PostingDtos {
 		return rows.stream().map(RequirementItem::of).toList();
 	}
 
-	/** scrapped: 보는 회원이 이 공고를 관심 공고로 저장했는지. 비회원은 늘 false. */
+	/** scrapId: 보는 회원이 저장한 관심 공고의 id(저장 안 했거나 비회원이면 null). 있으면 scrapped=true. */
 	public static PostingItem item(PostingRow p, boolean expired, List<RequirementRow> requirements,
-			Double matchRate, boolean scrapped) {
+			Double matchRate, Long scrapId) {
 		return new PostingItem(p.id(), p.title(), p.company(), p.jobRoleId(), p.jobRoleName(), p.careerCondition(),
-				p.sourceUrl(), p.publishedAt(), p.expiresAt(), expired, items(requirements), matchRate, scrapped);
+				p.sourceUrl(), p.publishedAt(), p.expiresAt(), expired, items(requirements), matchRate, scrapId != null,
+				scrapId);
 	}
 
 	/** scrapId: 보는 회원이 저장한 관심 공고의 id(저장 안 했거나 비회원이면 null). DELETE /api/scraps/{id} 로 취소할 때 쓴다. */

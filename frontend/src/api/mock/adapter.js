@@ -12,7 +12,12 @@ import {
 } from './skillTags'
 import { handleCompareRequest } from './compare'
 import { handleAdminRequest } from './admin'
-import { assistantConfig, assistantResult, checkAssistantRequest } from './assistant'
+import {
+  assistantConfig,
+  assistantHistory,
+  assistantResult,
+  checkAssistantRequest,
+} from './assistant'
 import { handleChallengeRequest } from './challenges'
 import { handleExperimentRequest, registerProposalJob, retroCoachingResult } from './experiments'
 import { handleJobRoleRequest } from './jobRoles'
@@ -82,6 +87,30 @@ const FINISH_MS = 4000
 let nextJobId = 1
 const jobs = new Map() // id → { id, feature, snapshotId, fail, startedAt }
 const jobsByKey = new Map() // Idempotency-Key → id
+
+// 챗봇 지난 대화를 새로고침 뒤에도 보려고 ASSISTANT 작업만 sessionStorage 에 둔다.
+const ASSISTANT_JOBS_KEY = 'jobslab.mock.assistantJobs'
+
+function restoreAssistantJobs() {
+  try {
+    for (const job of JSON.parse(sessionStorage.getItem(ASSISTANT_JOBS_KEY)) ?? []) {
+      jobs.set(job.id, job)
+      nextJobId = Math.max(nextJobId, job.id + 1)
+    }
+  } catch {
+    // 저장소를 못 쓰면 이번 방문의 작업만 남는다.
+  }
+}
+restoreAssistantJobs()
+
+function saveAssistantJobs() {
+  try {
+    const mine = [...jobs.values()].filter((job) => job.feature === 'ASSISTANT')
+    sessionStorage.setItem(ASSISTANT_JOBS_KEY, JSON.stringify(mine))
+  } catch {
+    // 저장소를 못 쓰면 메모리 값만 쓴다.
+  }
+}
 
 function jobView(job) {
   const elapsed = Date.now() - job.startedAt
@@ -356,6 +385,14 @@ function handle(config) {
     return respond(config, 200, assistantConfig())
   }
 
+  if (method === 'get' && url === '/assistant/history') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    const mine = [...jobs.values()].filter(
+      (job) => job.feature === 'ASSISTANT' && job.userId === sessionUser.id,
+    )
+    return respond(config, 200, assistantHistory(mine.map(jobView), config.params))
+  }
+
   if (method === 'post' && url === '/ai-jobs') {
     const key = config.headers?.get?.('Idempotency-Key') ?? config.headers?.['Idempotency-Key']
     if (key && jobsByKey.has(key)) {
@@ -424,6 +461,7 @@ function handle(config) {
     }
     const job = {
       id: nextJobId++,
+      userId: sessionUser?.id ?? null,
       body,
       feature: body.feature,
       postingId: body.postingId ?? null,
@@ -435,6 +473,7 @@ function handle(config) {
       startedAt: Date.now(),
     }
     jobs.set(job.id, job)
+    if (job.feature === 'ASSISTANT') saveAssistantJobs()
     // 실험 제안 작업이면 이 작업의 제안 목록을 함께 만들어 둔다(GET /experiment-proposals?aiJobId=).
     if (job.feature === 'EXPERIMENT') registerProposalJob(job.id, body.jobRoleId)
     // 역량 추천 작업이면 이 작업의 추천(GET /experiences/{id}/skill-tags)을 함께 만들어 둔다.
