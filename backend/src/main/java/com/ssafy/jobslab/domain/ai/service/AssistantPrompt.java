@@ -126,7 +126,7 @@ public class AssistantPrompt {
     /** 일일 한도는 AiJobService 와 같은 AiProperties.dailyLimit() 에서 가져와 안내와 실제 한도가 어긋나지 않게 한다. */
     static List<Source> guides(int dailyLimit) {
         return List.of(
-                new Source("GUIDE-RECORD", "경험 기록 안내", "경험 기록에서 날짜·종류·한 일과 역량 태그를 저장한다. 저장한 경험에 1분 체크아웃으로 선호를 남길 수 있다.", "/experiences"),
+                new Source("GUIDE-RECORD", "경험 기록 안내", "경험 기록에서 날짜·종류·한 일과 역량 태그를 저장하고, 같은 화면의 1분 체크아웃에 다시 하고 싶은 정도와 몰입도를 함께 남긴다. 체크아웃이 없는 예전 기록에는 기록 상세에서 추가할 수 있다.", "/experiences"),
                 new Source("GUIDE-ANALYSIS", "직무 분석 안내", "직무 분석에서 기간을 고르고 분석하면 경험·선호 점수와 근거를 본다. 점수는 AI가 아니라 서버가 정해진 규칙으로 계산한다. AI 브리핑은 점수를 설명할 뿐 바꾸지 않는다.", "/analysis"),
                 new Source("GUIDE-EXPERIMENT", "실험 안내", "실험실에서 직무별 AI 제안을 받거나 직접 실험을 작성한다. 실험을 시작한 뒤 회고를 저장하면 완료되며 전후 분석을 비교한다.", "/experiments"),
                 new Source("GUIDE-POSTING", "공고·자소서 안내", "채용 공고에서 상세·요구 역량을 보고 관심 공고로 저장한다. 공고 도우미와 자소서 초안·첨삭은 AI 기능이다. 평가용 공고의 AI 기능은 제한된다.", "/postings"),

@@ -65,10 +65,10 @@ public class HomeService {
 	/** 기록이 없으면 첫 기록 안내, 있으면 체크아웃이 없는 가장 최근 기록 하나에 체크아웃 안내. */
 	private List<Notice> notices(long userId, List<RecentExperience> recent) {
 		if (recent.isEmpty()) {
-			return List.of(new Notice(Notice.FIRST_EXPERIENCE, null));
+			return List.of(new Notice(Notice.FIRST_EXPERIENCE, null, null, null));
 		}
 		return mapper.findLatestExperienceWithoutCheckin(userId)
-				.map(id -> List.of(new Notice(Notice.NEED_CHECKIN, id)))
+				.map(e -> List.of(new Notice(Notice.NEED_CHECKIN, e.id(), e.title(), e.doneDate())))
 				.orElse(List.of());
 	}
 

@@ -116,6 +116,7 @@ public class ExperienceService {
                 request.doneDate(), request.endDate(), request.isOngoing(), request.type(), request.task(), request.outputLink(), request.title(), normalizeTitle(request.title()), id, userId);
         db.update("DELETE FROM experience_competency WHERE experience_id = ?", id);
         saveTags(id, request.competencies());
+        moveCheckins(userId, id, oldDate, request.doneDate());
         markStale(userId, oldDate);
         markStale(userId, request.doneDate());
         return get(userId, id);
@@ -164,6 +165,14 @@ public class ExperienceService {
                 (rs, n) -> rs.getObject(1, LocalDate.class), id, userId);
         if (rows.isEmpty()) throw notFound();
         return rows.getFirst();
+    }
+    /**
+     * 경험과 함께 남긴 체크아웃은 날짜가 경험 날짜와 같다. 경험 날짜를 고치면 같이 옮겨 선호 점수의 날짜가 어긋나지 않게 한다.
+     * 나중에 따로 추가한 체크아웃은 남긴 날짜를 가지므로(옛 경험 날짜와 다르면) 그대로 둔다.
+     */
+    private void moveCheckins(long userId, long id, LocalDate oldDate, LocalDate newDate) {
+        if (oldDate.equals(newDate)) return;
+        db.update("UPDATE checkin SET done_date = ? WHERE experience_id = ? AND user_id = ? AND done_date = ?", newDate, id, userId, oldDate);
     }
     /** 경험이 바뀌면 그 날짜를 포함하는 CURRENT 분석을 STALE 로 표시한다 (CheckinService.markStale 과 같다). */
     private void markStale(long userId, LocalDate date) {
