@@ -56,6 +56,10 @@ public class AiJobService {
 	static final List<String> QUOTA_EXEMPT_ERROR_CODES = List.of("AI_UNAVAILABLE", "AI_NOT_CONFIGURED", "AI_BUSY",
 			AiJobRecovery.ERROR_CODE, "AI_JOB_FAILED", "ASSISTANT_NOT_READY");
 	static final int MAX_KEY_LENGTH = 200;
+	/** 챌린지 이미지 시안. 결과를 저장하지 않고 요청 스레드에서 끝내서 실행기·재시도·알림의 대상이 아니다. */
+	public static final String CHALLENGE_IMAGE = "CHALLENGE_IMAGE";
+	/** 이보다 오래 RUNNING 인 시안 작업은 끝을 기록하지 못한 것으로 보고 새 요청을 막지 않는다. */
+	private static final int INLINE_STALE_SECONDS = 120;
 
 	private final AiJobMapper aiJobMapper;
 	private final AnalysisService analysisService;
@@ -410,6 +414,34 @@ public class AiJobService {
 		return userId + ":" + (idempotencyKey == null ? "server-" + UUID.randomUUID() : idempotencyKey);
 	}
 
+	/**
+	 * 요청 스레드에서 바로 끝내는 챌린지 이미지 작업의 자리를 잡는다. 운영자만 쓰는 기능이라 하루 한도에는 걸리지 않는다.
+	 * 호출한 쪽은 어떤 결과든 반드시 {@link #finishInline} 을 불러야 한다.
+	 */
+	public long startChallengeImage(long userId, long jobRoleId, String promptVersion, String model) {
+		JobInsert insert = new JobInsert(userId, null, jobRoleId, CHALLENGE_IMAGE, storedKey(userId, null),
+				promptVersion, model);
+		transaction.executeWithoutResult(status -> {
+			lockQuotaOwner(userId);
+			if (aiJobMapper.countRunningJobs(userId, CHALLENGE_IMAGE, INLINE_STALE_SECONDS) > 0) {
+				throw new ApiException(HttpStatus.CONFLICT, "AI_IMAGE_IN_PROGRESS",
+						"이미지를 만드는 중이에요. 끝난 뒤 다시 눌러 주세요.");
+			}
+			ensureUnderDailyLimit(userId);
+			aiJobMapper.insertJob(insert);
+			aiJobMapper.changeStatus(insert.getId(), "PENDING", "RUNNING"); // 커밋 전이라 PENDING 은 밖에 보이지 않는다
+		});
+		return insert.getId();
+	}
+
+	/** 호출 기록과 상태를 함께 남긴다. error 가 null 이면 성공. 완료 알림 이벤트는 내지 않는다(화면이 기다린다). */
+	public void finishInline(long jobId, Integer tokenUsage, int latencyMs, String error) {
+		transaction.executeWithoutResult(status -> {
+			aiJobMapper.insertCallLog(jobId, tokenUsage, latencyMs, error);
+			aiJobMapper.changeStatus(jobId, "RUNNING", error == null ? "SUCCEEDED" : "FAILED");
+		});
+	}
+
 	/** 사용자 행을 잠그고 오늘 작업 수를 센 뒤 INSERT 한다. 동시에 온 요청은 앞 요청의 커밋을 기다렸다가 센다. */
 	private void insertWithinDailyLimit(long userId, JobInsert insert) {
 		lockQuotaOwner(userId);
@@ -427,8 +459,10 @@ public class AiJobService {
 		}
 	}
 
-	/** 오늘 작업 수가 한도에 닿았으면 429 를 준다. lockQuotaOwner 뒤에 부른다. */
+	/** 오늘 작업 수가 한도에 닿았으면 429 를 준다. 운영자는 한도가 없다. lockQuotaOwner 뒤에 부른다. */
 	private void ensureUnderDailyLimit(long userId) {
+		if (aiJobMapper.isAdmin(userId))
+			return;
 		long today = countToday(userId);
 		if (today >= properties.dailyLimit()) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMITED",
@@ -452,12 +486,12 @@ public class AiJobService {
 		return aiJobMapper.countJobsSince(userId, LocalDate.now(SEOUL).atStartOfDay(), QUOTA_EXEMPT_ERROR_CODES);
 	}
 
-	/** 오늘 남은 AI 횟수(읽기 전용, AI 를 부르지 않는다). 세는 규칙은 한도 검사와 같다. */
+	/** 오늘 남은 AI 횟수(읽기 전용, AI 를 부르지 않는다). 세는 규칙과 운영자 예외(unlimited)는 한도 검사와 같다. */
 	public QuotaResponse quota(long userId) {
 		int limit = properties.dailyLimit();
 		long used = countToday(userId);
 		OffsetDateTime resetsAt = LocalDate.now(SEOUL).plusDays(1).atStartOfDay(SEOUL).toOffsetDateTime();
-		return new QuotaResponse(limit, used, Math.max(limit - used, 0), resetsAt);
+		return new QuotaResponse(limit, used, Math.max(limit - used, 0), resetsAt, aiJobMapper.isAdmin(userId));
 	}
 
 	/**
@@ -518,6 +552,9 @@ public class AiJobService {
 	 */
 	public JobResponse retry(long userId, long id) {
 		JobRow job = findOwned(userId, id);
+		if (CHALLENGE_IMAGE.equals(job.feature())) { // 입력과 결과를 저장하지 않아 다시 돌릴 수 없다
+			throw new ApiException(HttpStatus.CONFLICT, "AI_JOB_NOT_RETRYABLE", "이미지는 챌린지 등록 화면에서 다시 만들어 주세요.");
+		}
 		("EXTRACT".equals(job.feature()) ? extractTransaction : transaction).executeWithoutResult(status -> {
 			if ("EXTRACT".equals(job.feature()) && job.postingId() != null) {
 				lockPosting(job.postingId());

@@ -44,8 +44,12 @@ public final class AiJobDtos {
 	public record Error(String code, String message) {
 	}
 
-	/** 오늘 AI 한도. remaining 은 음수가 되지 않고, resetsAt 은 다음 한국 시간 자정(ISO-8601, +09:00)이다. */
-	public record QuotaResponse(int limit, long used, long remaining, java.time.OffsetDateTime resetsAt) {
+	/**
+	 * 오늘 AI 한도. remaining 은 음수가 되지 않고, resetsAt 은 다음 한국 시간 자정(ISO-8601, +09:00)이다.
+	 * unlimited 가 true(운영자)면 한도를 받지 않으므로 remaining 이 0이어도 요청할 수 있다.
+	 */
+	public record QuotaResponse(int limit, long used, long remaining, java.time.OffsetDateTime resetsAt,
+			boolean unlimited) {
 	}
 
 	/** ai_job 한 행. SELECT 칸 순서를 맞춘다. */

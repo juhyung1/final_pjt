@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { loginAs } from './helpers'
+import { login, loginAs } from './helpers'
 
 // 상단바 펼침·마우스 올림처럼 데스크톱(1100px 이상) 동작을 본다. 모바일 프로젝트에서는 건너뛴다.
 test.skip(({ isMobile }) => isMobile, '데스크톱 화면 동작')
@@ -77,7 +77,7 @@ test.describe('상단바', () => {
     await expect(nav.getByRole('link', { name: '홈', exact: true })).toHaveCount(0)
     await nav.getByRole('link', { name: '실험실', exact: true }).hover()
 
-    const proposal = nav.getByRole('link', { name: '실험 제안 받기' })
+    const proposal = nav.getByRole('link', { name: '실험 제안' })
     const scraps = nav.getByRole('link', { name: '관심 공고' })
     await expect(proposal).toBeVisible()
     await expect(scraps).toBeVisible()
@@ -86,10 +86,45 @@ test.describe('상단바', () => {
     const b = (await scraps.boundingBox())!
     expect(a.x + a.width).toBeLessThanOrEqual(b.x)
 
+    // 상단 칸과 세부 항목은 모두 같은 크기이고, 세부 항목은 자기 칸과 가운데가 맞는다
+    const boxes = await nav.evaluate((el) =>
+      [...el.querySelectorAll(':scope > ul > li')].map((li) =>
+        [...li.querySelectorAll(':scope > a, :scope > ul a')].map((a) => {
+          const { x, width, height } = a.getBoundingClientRect()
+          return { center: Math.round(x + width / 2), width: Math.round(width), height }
+        }),
+      ),
+    )
+    expect(new Set(boxes.flat().map((box) => box.width)).size).toBe(1)
+    expect(new Set(boxes.map(([top]) => top.height)).size).toBe(1)
+    expect(new Set(boxes.flatMap((column) => column.slice(1)).map((box) => box.height)).size).toBe(
+      1,
+    )
+    for (const column of boxes) expect(new Set(column.map((box) => box.center)).size).toBe(1)
+
     await nav.getByRole('link', { name: '공고 검색' }).click()
     await expect(page).toHaveURL(/\/postings$/)
     await expect(proposal).toBeHidden()
   })
+})
+
+test('상단 메뉴가 보이는 가장 좁은 폭에서 운영자 여섯 칸이 로고·계정과 겹치지 않는다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 800 })
+  await login(page) // mock 운영자
+  const nav = page.getByRole('navigation', { name: '주 메뉴' })
+  const logo = (await page.getByRole('link', { name: 'Fitroute 홈' }).boundingBox())!
+  const first = (await nav.getByRole('link', { name: '경험 기록', exact: true }).boundingBox())!
+  const last = (await nav.getByRole('link', { name: '운영', exact: true }).boundingBox())!
+  const account = (await page.getByRole('button', { name: '내 계정 메뉴' }).boundingBox())!
+  expect(logo.x + logo.width).toBeLessThanOrEqual(first.x)
+  expect(last.x + last.width).toBeLessThanOrEqual(account.x)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true)
 })
 
 test('하단 이용약관 링크: 맨 위로 올라가는 순간 이미 새 화면이다(이전 화면이 먼저 올라가지 않는다)', async ({
