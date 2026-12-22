@@ -45,13 +45,20 @@ test('실험 + 회고는 한 일 초안과 직무, 결과물 링크가 된다', 
     draft.task,
     '실험: 공개 데이터로 차트 두 개 그리기\n한 일: 막대와 선으로 그렸어요.\n어려웠던 점: 축 눈금 맞추기',
   )
+  assert.equal(draft.title, '공개 데이터로 차트 두 개 그리기')
   assert.equal(draft.outputLink, 'https://example.com/charts')
   assert.equal(draft.jobRoleId, 3)
 })
 
 test('회고나 직무가 없으면 실험 이름만 채운다', () => {
   const draft = experimentToExperienceDraft({ task: '  로그인 테스트  ', jobRoleId: null, retrospective: null })
-  assert.deepEqual(draft, { task: '실험: 로그인 테스트', outputLink: '', doneDate: '', jobRoleId: null })
+  assert.deepEqual(draft, {
+    title: '로그인 테스트',
+    task: '실험: 로그인 테스트',
+    outputLink: '',
+    doneDate: '',
+    jobRoleId: null,
+  })
 })
 
 test('회고의 빈 칸·http 가 아닌 링크는 건너뛴다', () => {
@@ -86,12 +93,12 @@ test('2048자를 넘는 결과물 링크는 채우지 않는다', () => {
   assert.equal(draft.outputLink, '')
 })
 
-// --- 소스 가드: 제목 칸을 건드리지 않고, 처음 한 번만 채운다 ---
-test('작성 폼은 제목을 채우지 않고 복원한 임시저장·입력을 덮어쓰지 않는다', () => {
+// --- 소스 가드: 처음 한 번만 채운다 ---
+test('작성 폼은 실험 이름을 제목에 채우고 복원한 임시저장·입력을 덮어쓰지 않는다', () => {
   const form = read('../src/features/experience/composables/useExperienceForm.ts')
   const start = form.indexOf('async function prefillFromExperiment')
   const body = form.slice(start, form.indexOf('async function init()'))
-  assert.doesNotMatch(body, /form\.title/)
+  assert.match(body, /form\.title = experienceTitleInput\(filled\)/)
   assert.match(body, /draft\.restored\.value \|\| serialize\(\) !== snapshot\.value/)
   assert.match(body, /form\.task = filled\.task/)
 })

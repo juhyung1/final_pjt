@@ -10,7 +10,6 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
-import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -67,7 +66,7 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
       <BaseButton variant="ghost" :to="{ name: 'Team' }">내 팀 보기</BaseButton>
     </BasePageHeader>
 
-    <BaseStickyBar :class="isFilterOpen && 'max-lg:static'" data-tour="experience-filter">
+    <div data-tour="experience-filter">
       <BaseButton
         class="lg:hidden"
         variant="secondary"
@@ -87,7 +86,7 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
           @reset="list.resetFilters"
         />
       </BaseCollapse>
-    </BaseStickyBar>
+    </div>
     <BaseAppliedFilters
       :chips="appliedChips"
       @remove="removeApplied($event as 'period' | 'type' | 'competencyId')"

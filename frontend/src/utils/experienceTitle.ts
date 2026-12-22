@@ -15,3 +15,8 @@ export function experienceTitle(source: TitleSource): string {
   if (title) return title
   return source.task.trim().split('\n')[0] ?? ''
 }
+
+/** 제목 칸에 넣을 글. 화면에 보이는 제목과 같고 칸의 최대 글자 수에서 자른다. */
+export function experienceTitleInput(source: TitleSource): string {
+  return experienceTitle(source).slice(0, EXPERIENCE_TITLE_MAX).trim()
+}

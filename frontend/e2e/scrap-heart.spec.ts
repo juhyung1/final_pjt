@@ -70,6 +70,25 @@ test('목록의 하트를 누르면 상세로 가지 않고 바로 저장되고,
   await expect(page).toHaveURL(/\/postings\/\d+$/)
 })
 
+test('저장·취소 알림은 × 를 누르면 바로 닫히고, 하트를 다시 누르면 다시 뜬다', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/postings')
+  const heart = heartIn(cards(page).first())
+  const close = page.getByRole('button', { name: '관심 공고 알림 닫기' })
+  for (const message of ['관심 공고에 저장했어요', '관심 공고에서 뺐어요']) {
+    await heart.click()
+    const notice = page.getByRole('status').filter({ hasText: message })
+    await expect(notice).toBeVisible()
+    // × 는 알림의 오른쪽 위에 있다
+    const box = (await notice.boundingBox())!
+    const x = (await close.boundingBox())!
+    expect(box.x + box.width - (x.x + x.width)).toBeLessThan(12)
+    expect(x.y - box.y).toBeLessThan(12)
+    await close.click()
+    await expect(notice).toHaveCount(0, { timeout: 2000 }) // 5초를 기다리지 않는다
+  }
+})
+
 test('저장·취소 알림의 실행 취소로 되돌린다', async ({ page }) => {
   await login(page)
   await openScreen(page, '/postings')

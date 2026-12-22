@@ -52,7 +52,7 @@ const cursor = computed(() => CURSOR[Math.min(step.value, 7)]!)
       </div>
 
       <div class="rec-col">
-        <span class="fm-label">제목 (선택)</span>
+        <span class="fm-label">제목</span>
         <div class="fm-input" :class="{ 'is-focus': step >= 1 && step < 3 }">
           <span
             class="fm-type"

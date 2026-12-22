@@ -12,7 +12,6 @@ export const communityRoutes: RouteRecordRaw[] = [
     path: '/community',
     name: 'CommunityList',
     component: () => import('@/views/community/CommunityListView.vue'),
-    meta: { backToTop: true },
   },
   {
     path: '/community/new',
@@ -25,7 +24,7 @@ export const communityRoutes: RouteRecordRaw[] = [
     path: '/community/activity',
     name: 'CommunityActivity',
     component: () => import('@/views/community/CommunityActivityView.vue'),
-    meta: { auth: true, backToTop: true },
+    meta: { auth: true },
   },
   {
     path: '/community/:id(\\d+)',
@@ -43,7 +42,7 @@ export const communityRoutes: RouteRecordRaw[] = [
     name: 'ChallengeList',
     // 내 실험(router/index.ts)과 같은 화면을 쓴다. 그래야 탭을 오갈 때 화면 전환이 없다.
     component: () => import('@/views/record/LabView.vue'),
-    meta: { auth: true, backToTop: true },
+    meta: { auth: true },
   },
   {
     path: '/experiments/challenges/:id',

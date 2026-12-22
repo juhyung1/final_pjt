@@ -3,7 +3,6 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
-import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import JobCompareBar from '@/features/jobCompare/components/JobCompareBar.vue'
@@ -27,7 +26,7 @@ const compare = useCompareSelection()
       :description="`직무 ${loaded ? items.length : ''}종을 나란히 비교하고 찾아요.`"
     />
 
-    <BaseStickyBar data-tour="job-search">
+    <div data-tour="job-search">
       <BaseSearchBar
         v-model="keywordInput"
         label="직무 검색"
@@ -35,7 +34,7 @@ const compare = useCompareSelection()
         placeholder="직무·역량 검색 (예: API)"
         @search="jobs.search"
       />
-    </BaseStickyBar>
+    </div>
 
     <JobCompareBar
       data-tour="job-compare"

@@ -8,7 +8,6 @@ import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
-import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import BaseViewToggle from '@/components/common/BaseViewToggle.vue'
 import LivePostingPanel from '@/components/posting/LivePostingPanel.vue'
@@ -88,30 +87,27 @@ const interestHint = useInterestRoleHint(
         />
         <BaseViewToggle :is-calendar="isCalendar" @change="list.selectView" />
       </div>
-      <!-- 검색 줄은 스크롤하면 상단바 아래에 붙는다(붙은 동안 흰 바탕·아래 선) -->
-      <BaseStickyBar data-tour="posting-search">
-        <div class="flex items-start gap-2">
-          <div class="min-w-0 flex-1">
-            <BaseSearchBar
-              v-model="keywordInput"
-              label="공고 검색어"
-              recent-scope="posting"
-              placeholder="검색어 (예: 백엔드)"
-              @search="list.search"
-            />
-          </div>
-          <BaseButton
-            v-if="!isCalendar"
-            class="lg:hidden"
-            variant="secondary"
-            aria-controls="posting-filter"
-            :aria-expanded="isFilterOpen"
-            @click="isFilterOpen = !isFilterOpen"
-          >
-            필터 ({{ filterCount }})
-          </BaseButton>
+      <div class="flex items-start gap-2" data-tour="posting-search">
+        <div class="min-w-0 flex-1">
+          <BaseSearchBar
+            v-model="keywordInput"
+            label="공고 검색어"
+            recent-scope="posting"
+            placeholder="검색어 (예: 백엔드)"
+            @search="list.search"
+          />
         </div>
-      </BaseStickyBar>
+        <BaseButton
+          v-if="!isCalendar"
+          class="lg:hidden"
+          variant="secondary"
+          aria-controls="posting-filter"
+          :aria-expanded="isFilterOpen"
+          @click="isFilterOpen = !isFilterOpen"
+        >
+          필터 ({{ filterCount }})
+        </BaseButton>
+      </div>
 
       <PostingCalendar
         v-if="isCalendar"
