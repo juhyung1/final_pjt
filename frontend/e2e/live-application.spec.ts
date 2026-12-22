@@ -67,7 +67,10 @@ test('실시간 공고 상세의 탭에서 지원 현황을 저장하면 지원 
     .getByRole('link', { name: /공고 검색/ })
     .click()
   await page.locator('main').getByRole('link', { name: '전체 보기 →' }).click()
-  await page.getByRole('button', { name: '지원 현황' }).click()
+  // 1100px 이상은 왼쪽 사이드바가, 그보다 좁으면 화면 안 탭과 링크가 이동을 맡는다
+  const sidebar = page.getByRole('navigation', { name: '채용 공고 메뉴' })
+  if (isDesktop(page)) await sidebar.getByRole('link', { name: '지원 현황' }).click()
+  else await page.getByRole('button', { name: '지원 현황' }).click()
   const card = page
     .getByRole('region', { name: '지원 현황' })
     .getByRole('listitem')
@@ -87,7 +90,8 @@ test('실시간 공고 상세의 탭에서 지원 현황을 저장하면 지원 
 
   // 면접 일정이 내 일정에 생기고, 그 일정도 실시간 상세로 간다
   await page.goBack()
-  await page.getByRole('link', { name: '내 일정 보기' }).click()
+  if (isDesktop(page)) await sidebar.getByRole('link', { name: '내 일정' }).click()
+  else await page.getByRole('link', { name: '내 일정 보기' }).click()
   await expect(page).toHaveURL(/\/schedules/)
   const interview = page
     .locator('main')
