@@ -6,9 +6,9 @@ const src = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const layout = src('../src/components/layout/AppLayout.vue')
 const header = src('../src/components/layout/AppHeader.vue')
 
-test('고정 헤더용 scroll-padding-top 은 헤더 높이(min-h-14 md:min-h-18)와 같은 값이다', () => {
-  assert.match(header, /sticky top-0[^"]*\bmin-h-14\b[^"]*\bmd:min-h-18\b/)
-  assert.match(layout, /HEADER_SCROLL_PADDING = \['scroll-pt-14', 'md:scroll-pt-18'\]/)
+test('고정 헤더용 scroll-padding-top 은 헤더 높이(--header-height)와 같은 값이다', () => {
+  assert.match(header, /sticky top-0[^"]*min-h-\(--header-height\)/)
+  assert.match(layout, /HEADER_SCROLL_PADDING = \['scroll-pt-\(--header-height\)'\]/)
 })
 
 test('상단 여백은 헤더를 그리는 화면(landing 이 아닌 화면)에서만, 로그인과 무관하게 켠다', () => {

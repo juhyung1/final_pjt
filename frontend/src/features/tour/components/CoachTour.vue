@@ -213,9 +213,16 @@ const spotStyle = computed(() =>
         :style="{ top: `${pos.top}px`, left: `${pos.left}px`, width: `${width}px`, zIndex: 901 }"
         @keydown="onKeydown"
       >
-        <p class="text-xs font-bold text-primary-600" aria-live="polite">
-          <span class="sr-only">둘러보기 </span>{{ label }}
-        </p>
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <p class="font-bold text-primary-600" aria-live="polite">
+            <span class="sr-only">둘러보기 </span>{{ label }}
+          </p>
+          <!-- 키보드가 없는 기기(손가락으로 누르는 화면)에서는 쓸 수 없는 안내라 숨긴다 -->
+          <p class="text-text-muted pointer-coarse:hidden">
+            <span class="sr-only">왼쪽·오른쪽 화살표</span><span aria-hidden="true">← →</span> 키로
+            이동
+          </p>
+        </div>
         <h2 id="coach-tour-title" class="font-heading text-md text-ink">{{ current.title }}</h2>
         <p id="coach-tour-body" class="text-sm text-ink-soft">{{ current.body }}</p>
         <div class="flex items-center justify-between gap-2">
