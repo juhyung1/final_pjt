@@ -31,8 +31,9 @@ onBeforeUnmount(() => io?.disconnect())
     <li
       v-for="(chapter, i) in CHAPTERS"
       :key="chapter.key"
+      :id="`flow-${chapter.key}`"
       ref="items"
-      class="border-b border-[rgb(11_20_38/0.16)] py-8 first:pt-0 last:border-b-0 last:pb-0 motion-safe:transition-opacity motion-safe:duration-300"
+      class="scroll-mt-14 border-b border-[rgb(11_20_38/0.16)] py-8 first:pt-0 last:border-b-0 last:pb-0 motion-safe:transition-opacity motion-safe:duration-300"
       :class="{ 'motion-safe:opacity-40': i !== current }"
     >
       <h3 class="m-0 flex items-center gap-3 font-heading text-[1.125rem]">

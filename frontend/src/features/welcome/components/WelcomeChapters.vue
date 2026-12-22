@@ -8,7 +8,7 @@ import ChapterStack from './ChapterStack.vue'
 import ChapterMock from './mocks/ChapterMock.vue'
 
 // 일곱 기능을 한 화면에서 넘겨 본다. 왼쪽 네모 패널에서 고른 기능의 목업이 시연되고, 오른쪽 목록은 고른 줄만 펼쳐진다.
-// 배치와 시간은 calendly.com 의 "Actionable recaps" 구간을 참고했다(패널 580 : 간격 80 : 목록 540, 흐린 줄 → 또렷한 줄 0.15초, 펼침 0.25초, 패널 교차 0.3초).
+// 배치와 시간은 calendly.com 의 "Actionable recaps" 구간을 참고했다(패널 580 : 목록 540, 간격은 104px 로 조금 더 넓게, 흐린 줄 → 또렷한 줄 0.15초, 펼침 0.25초, 패널 교차 0.3초).
 // 크기는 참고한 구간처럼 어느 모니터에서나 고정이다(전체 1200px). 1024px 보다 좁으면 목록 대신 세로로 쌓는다(ChapterStack).
 // 고른 줄 아래 선이 차오르고, 다 차면(animationend) 다음 기능으로 넘어간다. 키보드 초점이 있거나 화면 밖이면 멈춘다. 동작 줄이기에서는 저절로 넘어가지 않는다.
 const isWide = useMediaQuery('(min-width: 1024px)')
@@ -47,7 +47,7 @@ function onKeydown(event: KeyboardEvent) {
       <ChapterStack v-if="!isWide" />
       <div
         v-else
-        class="mx-auto grid max-w-300 grid-cols-[580fr_540fr] items-center gap-16 xl:gap-20"
+        class="mx-auto grid max-w-300 grid-cols-[580fr_540fr] items-center gap-18 xl:gap-26"
       >
         <div
           id="flow-panel"

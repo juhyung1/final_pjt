@@ -10,6 +10,7 @@ import {
   prevTurn,
   wrapIndex,
 } from '../src/features/welcome/utils/cylinder.ts'
+import { nextStop } from '../src/utils/scrollHint.ts'
 import { easeInOut, scrollSeconds } from '../src/features/welcome/utils/scroll.ts'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -109,4 +110,23 @@ test('랜딩 새로고침·뒤로 가기: 저장된 위치로 건너뛰지 않�
   assert.ok(glide.indexOf('top: 0') < glide.indexOf('smoothScrollTo(top)'))
   // 그 사이 사용자가 먼저 스크롤했으면 그대로 둔다
   assert.match(glide, /if \(window\.scrollY > 0\) return false/)
+})
+
+test('스크롤 화살표: 아직 도착하지 않은 첫 구간을 가리키고, 마지막 구간에 닿으면 사라진다', () => {
+  assert.equal(nextStop([800, 1600, 2400], 800), 0)
+  assert.equal(nextStop([0, 800, 1600], 800), 1)
+  assert.equal(nextStop([-1600, -800, 0], 800), -1)
+  const view = read('../src/views/landing/WelcomeView.vue')
+  assert.match(view, /const STOPS = \['flow', [^\n]+'tools', 'start'\]/)
+  assert.match(view, /:stops="STOPS"/)
+  assert.match(view, /@go="scrollToElement"/)
+})
+
+test('마지막 버튼은 쉬지 않고 깜빡이고, 동작 줄이기에서는 멈춰 있다', () => {
+  const src = read('../src/features/welcome/closing/ParticleFinale.vue')
+  assert.match(src, /size="lg" class="finale-cta"/)
+  assert.match(
+    src,
+    /no-preference\) \{\s*\.welcome-root \.finale-cta \{\s*animation: finale-blink 1\.4s ease-in-out infinite/,
+  )
 })

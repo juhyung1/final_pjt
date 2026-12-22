@@ -33,7 +33,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', layout))
 <template>
   <section
     id="tools"
-    class="relative flex min-h-[100svh] flex-col overflow-hidden bg-[var(--w-bg)] pt-24 pb-8 text-[var(--w-fg)] md:pt-28"
+    class="relative flex min-h-[100svh] flex-col justify-center overflow-hidden bg-[var(--w-bg)] pt-24 text-[var(--w-fg)]"
     aria-labelledby="tools-title"
   >
     <div class="container">
@@ -47,9 +47,9 @@ onBeforeUnmount(() => window.removeEventListener('resize', layout))
 
     <div
       ref="stage"
-      class="relative flex-1 cursor-grab touch-pan-y select-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[var(--w-accent)] active:cursor-grabbing"
+      class="relative cursor-grab touch-pan-y select-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[var(--w-accent)] active:cursor-grabbing"
       :style="{
-        minHeight: `${cardHeight + 32}px`,
+        height: `${cardHeight + 64}px`,
         perspective: `${Math.max(1700, cardWidth * 5.7)}px`,
       }"
       tabindex="0"

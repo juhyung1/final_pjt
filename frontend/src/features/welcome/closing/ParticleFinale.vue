@@ -56,7 +56,32 @@ onBeforeUnmount(() => stop?.())
     </div>
 
     <div class="relative flex justify-center pt-4 pb-10 md:pb-14">
-      <BaseButton :to="{ name: 'Signup' }" size="lg">내 경험으로 시작하기</BaseButton>
+      <BaseButton :to="{ name: 'Signup' }" size="lg" class="finale-cta"
+        >내 경험으로 시작하기</BaseButton
+      >
     </div>
   </section>
 </template>
+
+<style>
+/* 마지막 버튼: 고리가 퍼지며 밝아졌다 돌아오기를 쉬지 않고 되풀이한다(헤더 시작하기는 3초에 한 번). 동작 줄이기에서는 멈춰 있다 */
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-root .finale-cta {
+    animation: finale-blink 1.4s ease-in-out infinite;
+  }
+}
+@keyframes finale-blink {
+  0% {
+    box-shadow: 0 0 0 0 rgb(67 97 238 / 0.55);
+    transform: scale(1);
+  }
+  50% {
+    background-color: var(--ds-color-blue-500);
+    transform: scale(1.05);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgb(67 97 238 / 0);
+    transform: scale(1);
+  }
+}
+</style>
