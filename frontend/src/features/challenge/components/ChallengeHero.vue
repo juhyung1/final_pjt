@@ -108,7 +108,7 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
           <template v-else-if="challenge.period === 'UPCOMING'"
             >시작 전에도 미리 참여할 수 있어요.</template
           >
-          <template v-else>참여한 뒤에 체크인·실험을 인증할 수 있어요.</template>
+          <template v-else>참여한 뒤에 체크아웃·실험을 인증할 수 있어요.</template>
         </p>
       </div>
     </div>

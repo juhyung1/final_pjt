@@ -1,5 +1,5 @@
 // 경험 기록 API (F1301~F1304) + 역량 선택지. 경로와 필드는 API 명세 초안 v1.3 2.2·2.4절을 따른다.
-// 응답 필드 이름이 명세에 정해지지 않은 곳(역량 이름, 체크인 필드)은 normalize* 에서 한 번에 맞춘다.
+// 응답 필드 이름이 명세에 정해지지 않은 곳(역량 이름, 체크아웃 필드)은 normalize* 에서 한 번에 맞춘다.
 import http from './http'
 import { EXPERIENCE_TITLE_MAX } from '@/utils/experienceTitle'
 import { dateRangeError, periodError } from '@/utils/experiencePeriod'
@@ -46,7 +46,7 @@ export const COMPETENCY_LEVEL_CHOICES: Option<CompetencyLevel>[] = COMPETENCY_LE
   label: `${l.value} · ${l.label}`,
 }))
 
-// 체크인 계기: ERD 초안 v1.3 checkin.reason 의 값 목록. (S-08 에서 체크인을 읽어 보여 줄 때 쓴다)
+// 체크아웃 계기: ERD 초안 v1.3 checkin.reason 의 값 목록. (S-08 에서 체크아웃을 읽어 보여 줄 때 쓴다)
 export const CHECKIN_REASONS: Option<CheckinReason>[] = [
   { value: 'VOLUNTEER', label: '스스로 했어요' },
   { value: 'ASSIGNED', label: '맡게 됐어요' },
@@ -149,7 +149,7 @@ export async function listExperiences(
   return { ...data, content: (data.content ?? []).map(normalizeExperience) }
 }
 
-/** F1302 GET /experiences/{id} — 기록 + 태그 + 체크인 */
+/** F1302 GET /experiences/{id} — 기록 + 태그 + 체크아웃 */
 export async function getExperience(id: number | string): Promise<Experience> {
   const { data } = await http.get<RawExperience>(`/experiences/${id}`)
   return normalizeExperience(data)

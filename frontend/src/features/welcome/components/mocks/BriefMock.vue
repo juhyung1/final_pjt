@@ -15,7 +15,7 @@ const { step, resetting } = useMockTimeline(
 
 const cursor = computed(() => (step.value >= 1 ? [320, 56] : [380, 230]))
 const showResult = computed(() => step.value >= 3)
-const EVIDENCE = ['경험 · Spring 로그인 API 구현', '체크인 · 4 / 5', '회고 · 예외 응답 정리']
+const EVIDENCE = ['경험 · Spring 로그인 API 구현', '체크아웃 · 4 / 5', '회고 · 예외 응답 정리']
 </script>
 
 <template>

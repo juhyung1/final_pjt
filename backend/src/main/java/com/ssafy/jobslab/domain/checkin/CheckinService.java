@@ -29,7 +29,7 @@ public class CheckinService {
             Integer retryIntent, Integer immersion, String difficulty, LocalDate doneDate,
             LocalDate createdDate) {}
 
-    /** 목록 정렬 기준. DONE_DATE(기본)는 체크인 날짜(경험 기록의 날짜), CREATED_AT 은 체크인을 남긴 시각. 홈 주간 막대·챌린지 인증이 쓴다. */
+    /** 목록 정렬 기준. DONE_DATE(기본)는 체크아웃 날짜(경험 기록의 날짜), CREATED_AT 은 체크아웃을 남긴 시각. 홈 주간 막대·챌린지 인증이 쓴다. */
     private static final String SORT_DONE_DATE = "doneDate";
     private static final String SORT_CREATED_AT = "createdAt";
     private static final Set<String> REASONS = Set.of("VOLUNTEER", "ASSIGNED", "REQUIRED", "OTHER");
@@ -91,7 +91,7 @@ public class CheckinService {
         return get(userId,id);
     }
 
-    /** 체크인 하나를 지울 때 함께 사라질 챌린지 인증 수와 챌린지 수. 달성도와 같은 조건으로 센다(ExperienceService.deletionImpact 와 같은 쿼리). */
+    /** 체크아웃 하나를 지울 때 함께 사라질 챌린지 인증 수와 챌린지 수. 달성도와 같은 조건으로 센다(ExperienceService.deletionImpact 와 같은 쿼리). */
     public record DeletionImpact(int challengeCertificationCount, int challengeCount) {}
 
     @Transactional(readOnly = true)
@@ -122,12 +122,12 @@ public class CheckinService {
         db.update("UPDATE analysis_snapshot SET status='STALE' WHERE user_id=? AND status='CURRENT' AND ? BETWEEN period_start AND period_end",userId,date);
     }
     /**
-     * 체크인을 남긴 날(작성일). created_at 은 DB 기본값(CURRENT_TIMESTAMP)이라 DB 시간대의 벽시계 시각이다.
+     * 체크아웃을 남긴 날(작성일). created_at 은 DB 기본값(CURRENT_TIMESTAMP)이라 DB 시간대의 벽시계 시각이다.
      * 운영 MySQL 은 TZ=Asia/Seoul, 테스트 H2 는 JVM 시간대(build.gradle 에서 Asia/Seoul 고정)라 그 날짜가 곧 한국 날짜다.
      * 하루 한도(AiJobService)·챌린지(CAST(r.created_at AS DATE))가 created_at 을 읽는 방식과 같은 기준이다.
      */
     private static LocalDate createdDate(LocalDateTime createdAt) { return createdAt == null ? null : createdAt.toLocalDate(); }
     private static ApiException bad() { return new ApiException(HttpStatus.BAD_REQUEST,"VALIDATION_FAILED","입력값을 확인해 주세요."); }
-    private static ApiException notFound() { return ApiException.notFound("CHECKIN_NOT_FOUND","체크인을 찾을 수 없어요."); }
+    private static ApiException notFound() { return ApiException.notFound("CHECKIN_NOT_FOUND","체크아웃을 찾을 수 없어요."); }
     private static ApiException experienceNotFound() { return ApiException.notFound("EXPERIENCE_NOT_FOUND","경험 기록을 찾을 수 없어요."); }
 }

@@ -13,7 +13,7 @@
 |---|---|---|
 | ① 회원 | users, user_profile, user_interest_role, notification | 이인지 |
 | ② 직무·역량 사전 (공공데이터) | job_role, ncs_unit, competency, role_competency, baseline_job_ability, skill, skill_alias, job_role_external | 임주형 |
-| ③ 경험·체크인 | experience, experience_competency, checkin | 이인지 |
+| ③ 경험·체크아웃 | experience, experience_competency, checkin | 이인지 |
 | ④ 분석·AI | analysis_snapshot, analysis_score, analysis_evidence, ai_job, ai_result, ai_call_log, skill_tag_suggestion | 임주형(AI 작업), 이인지(skill_tag_suggestion) |
 | ⑤ 실험·회고 | experiment_proposal, experiment, retrospective | 임주형 |
 | ⑥ 공고 | job_posting, posting_requirement, scrap, live_scrap(12/22) | 이인지(등록·스크랩), 임주형(검색·추출·실시간 관심 공고) |
@@ -26,7 +26,7 @@
 - 상태·종류 값은 `varchar` + 값 목록(CHECK 또는 서버 검증)으로 둔다. 다이어그램의 따옴표 안이 허용 값이다. 12/03: 지금은 서버 검증만 두고, CHECK 추가는 WD-02에서 재검토한다.
 - 문자셋은 `utf8mb4`. 비밀번호는 해시만 저장한다.
 - 공공데이터 원천 테이블(ncs_unit, baseline_job_ability)은 읽기 전용으로 적재만 한다.
-- 탈퇴 시 개인 기록(경험·체크인·분석·실험·회고·스크랩·지원 상태·내 일정)과 GitHub 연결 정보는 삭제하고 계정은 비활성화한다(명세서 16.4절). 게시글·댓글은 남기고 작성자를 '탈퇴한 사용자'로 표시한다(11/30 결정). users 행은 남으므로 author_id FK는 그대로 둔다.
+- 탈퇴 시 개인 기록(경험·체크아웃·분석·실험·회고·스크랩·지원 상태·내 일정)과 GitHub 연결 정보는 삭제하고 계정은 비활성화한다(명세서 16.4절). 게시글·댓글은 남기고 작성자를 '탈퇴한 사용자'로 표시한다(11/30 결정). users 행은 남으므로 author_id FK는 그대로 둔다.
 
 ---
 
@@ -178,7 +178,9 @@ erDiagram
   }
 ```
 
-## ③ 경험·체크인
+## ③ 경험·체크아웃
+
+표 이름은 `checkin` 그대로이고 화면에서는 '체크아웃'이라고 부른다.
 
 ```mermaid
 erDiagram
@@ -186,7 +188,7 @@ erDiagram
   experience ||--o{ experience_competency : "역량 태그"
   competency ||--o{ experience_competency : "태그됨"
   users ||--o{ checkin : "작성"
-  experience ||--o{ checkin : "체크인"
+  experience ||--o{ checkin : "체크아웃"
   job_role ||--o{ checkin : "평가 직무"
   experience {
     bigint id PK
@@ -724,7 +726,7 @@ erDiagram
 
 | 접점 | 관련 테이블 | 확인할 것 |
 |---|---|---|
-| 체크인 → 점수 계산 | checkin, experience_competency | 칸 이름 (척도는 1~5로 확정, 11/30) |
+| 체크아웃 → 점수 계산 | checkin, experience_competency | 칸 이름 (척도는 1~5로 확정, 11/30) |
 | 분석·AI 결과 → 화면 | analysis_score, analysis_evidence, ai_result | 응답 JSON 형식 |
 | 회고 → 후기 공유 | retrospective, post | 회고 중 후기로 복사할 칸 |
 

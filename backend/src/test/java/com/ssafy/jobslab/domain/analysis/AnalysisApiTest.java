@@ -24,7 +24,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 2축 분석 API. H2 에 역량 사전 v1 시드가 있고, 경험·체크인은 테스트마다 넣고 되돌린다.
+ * 2축 분석 API. H2 에 역량 사전 v1 시드가 있고, 경험·체크아웃은 테스트마다 넣고 되돌린다.
  * 기간 11/01~11/14 에 넣는 기록과 기대값:
  * <ul>
  * <li>백엔드(1, 역량 7개): 경험 2건, 역량1 최고 2·역량2 2·역량4 1 → 100×5/14 = 35.7.
@@ -154,7 +154,7 @@ class AnalysisApiTest {
 	}
 
 	@Test
-	void 근거는_경험_역량_태그와_체크인을_날짜순으로_준다() throws Exception {
+	void 근거는_경험_역량_태그와_체크아웃을_날짜순으로_준다() throws Exception {
 		long id = id(createAnalysis(null));
 		mockMvc.perform(get("/api/analyses/" + id + "/roles/1/evidence"))
 				.andExpect(status().isOk())
@@ -208,7 +208,7 @@ class AnalysisApiTest {
 				.andExpect(jsonPath("$.roles[0].quadrant.before").doesNotExist())
 				.andExpect(jsonPath("$.roles[0].quadrant.after").value("EXPAND_EXPERIENCE"))
 				.andExpect(jsonPath("$.roles[0].holdReason.before").isString())
-				// 백엔드: 11-03 경험(e2)과 11-03 체크인이 새로 생겼다. 11-02 것은 전에도 있었다.
+				// 백엔드: 11-03 경험(e2)과 11-03 체크아웃이 새로 생겼다. 11-02 것은 전에도 있었다.
 				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1)]", hasSize(2)))
 				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1 && @.sourceType == 'EXPERIENCE')].sourceId")
 						.value(org.hamcrest.Matchers.contains((int) e2)))
@@ -230,7 +230,7 @@ class AnalysisApiTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == " + role + " && @.sourceId == " + e1
 						+ " && @.sourceType == 'EXPERIENCE')]", hasSize(1)))
-				// 고치지 않은 체크인은 그대로 새 근거가 아니다.
+				// 고치지 않은 체크아웃은 그대로 새 근거가 아니다.
 				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1 && @.sourceType == 'CHECKIN')]", hasSize(0)));
 	}
 
@@ -264,7 +264,7 @@ class AnalysisApiTest {
 				.andExpect(jsonPath("$.after.status").value("STALE"))
 				.andExpect(jsonPath("$.newEvidence[?(@.sourceType == 'EXPERIENCE' && @.sourceId == " + e2 + ")]",
 						hasSize(0)))
-				// 고치지 않은 11-03 체크인은 그대로 새 근거다.
+				// 고치지 않은 11-03 체크아웃은 그대로 새 근거다.
 				.andExpect(jsonPath("$.newEvidence[?(@.jobRoleId == 1 && @.sourceType == 'CHECKIN')]", hasSize(1)));
 	}
 

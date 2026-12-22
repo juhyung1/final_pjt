@@ -330,7 +330,7 @@ test.describe('모달', () => {
     const checkin = page.getByRole('listitem').filter({ hasText: '12/10' })
     await expect(checkin).toBeVisible()
     await checkin.getByRole('button', { name: '삭제' }).click()
-    const confirm = page.getByRole('dialog', { name: '체크인을 삭제할까요?' })
+    const confirm = page.getByRole('dialog', { name: '체크아웃을 삭제할까요?' })
     await expect(confirm.getByRole('button', { name: '삭제' })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(confirm).toBeHidden()

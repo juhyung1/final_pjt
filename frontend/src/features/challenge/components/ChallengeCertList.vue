@@ -9,7 +9,7 @@ import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import type { Certification } from '@/types/challenge'
 import { cn } from '@/utils/cn'
 
-// S-27 "인증 내역" 카드(건수 칩). 줄마다 날짜 · 종류 칩 · 활동 이름(실험은 상세로, 체크인은 경험 기록(S-08)으로 잇는다)과
+// S-27 "인증 내역" 카드(건수 칩). 줄마다 날짜 · 종류 칩 · 활동 이름(실험은 상세로, 체크아웃은 경험 기록(S-08)으로 잇는다)과
 // 진행 중이면 빨간 "취소" 글자 버튼으로 인증을 취소한다.
 interface Props {
   certifications: Certification[]

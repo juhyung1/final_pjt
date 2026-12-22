@@ -1,9 +1,9 @@
 import type { ProposalEvidence } from '@/types/experiment'
 
-// S-12 제안 카드의 "근거 기록 2건 · 체크인 1건"(Figma). 종류별 개수를 세어 경험은 "기록", 체크인은 "체크인", 공고 문장은 "공고 문장"으로 쓴다.
+// S-12 제안 카드의 "근거 기록 2건 · 체크아웃 1건"(Figma). 종류별 개수를 세어 경험은 "기록", 체크아웃은 "체크아웃", 공고 문장은 "공고 문장"으로 쓴다.
 const GROUP_LABELS: [string, string][] = [
   ['EXPERIENCE', '기록'],
-  ['CHECKIN', '체크인'],
+  ['CHECKIN', '체크아웃'],
   ['POSTING', '공고 문장'],
 ]
 

@@ -28,11 +28,6 @@
   display: flex;
   gap: 5px;
 }
-.ck-opt {
-  font-size: 9.5px;
-  font-weight: 400;
-  color: var(--ds-color-ink-muted);
-}
 .ck-box {
   position: relative;
   width: 34px;

@@ -65,7 +65,7 @@ public final class TeamDtos {
 	public record CompetencyTag(long competencyId, String name, int level) {
 	}
 
-	/** 팀에 공유된 경험 한 줄. 체크인·결과물 링크(output_link)는 일부러 없다. mine 은 내 경험인지. */
+	/** 팀에 공유된 경험 한 줄. 체크아웃·결과물 링크(output_link)는 일부러 없다. mine 은 내 경험인지. */
 	public record SharedItem(long experienceId, Owner owner, LocalDate doneDate, String type, String task,
 			List<CompetencyTag> competencies, long feedbackCount, boolean mine) {
 	}

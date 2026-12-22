@@ -53,9 +53,9 @@ import tools.jackson.databind.ObjectMapper;
  * JL15 멘토 읽기 전용 공유 API (WD-01). 설계 2.8 의 검증 표를 한 줄씩 확인한다.
  * 사용자: a(주인) · b(다른 회원) · 비로그인(멘토). 이름·닉네임·표시 글자는 모두 가짜 값이다.
  * <p>
- * 데이터(백엔드 직무, 11/01~11/14): 경험 2건(역량 1·4 / 1·2) → 경험 점수 35.7, 선호 68.8(체크인 3건), 4분면 EXPAND_EXPERIENCE, 근거 2건.
+ * 데이터(백엔드 직무, 11/01~11/14): 경험 2건(역량 1·4 / 1·2) → 경험 점수 35.7, 선호 68.8(체크아웃 3건), 4분면 EXPAND_EXPERIENCE, 근거 2건.
  * 프론트엔드(직무 2)는 경험 1건뿐이라 보류(EXPERIENCE_COUNT_LT_2)이고 점수가 없다.
- * 금지 표시(SECRET, 이름, 로그인 아이디, 브리핑 문구)는 경험의 결과물 링크·체크인 메모·AI 브리핑 결과·users 행에 넣어 두고
+ * 금지 표시(SECRET, 이름, 로그인 아이디, 브리핑 문구)는 경험의 결과물 링크·체크아웃 메모·AI 브리핑 결과·users 행에 넣어 두고
  * 공개 응답 본문에 한 글자도 나오면 안 된다고 확인한다.
  */
 @SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("test") @Transactional
@@ -358,7 +358,7 @@ class ShareApiTest {
             String token = token(create(include, true));
             String text = open(token).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
             assertThat(text).as("include=" + include)
-                    .doesNotContain(SECRET)              // 결과물 링크·체크인 메모
+                    .doesNotContain(SECRET)              // 결과물 링크·체크아웃 메모
                     .doesNotContain(BRIEFING_MARK)       // AI 브리핑 문장
                     .doesNotContain(REAL_NAME)           // 실명
                     .doesNotContain(OWNER_LOGIN)         // 로그인 아이디

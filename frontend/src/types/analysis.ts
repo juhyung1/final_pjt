@@ -162,7 +162,7 @@ export interface RawBriefing {
   nextQuestions?: string[]
 }
 
-/** 브리핑 문장 하나가 기대는 근거 칩. 경험(EXP)은 experienceId, 체크인(CHK)은 checkinId 를 가진다. */
+/** 브리핑 문장 하나가 기대는 근거 칩. 경험(EXP)은 experienceId, 체크아웃(CHK)은 checkinId 를 가진다. */
 export interface BriefingEvidence {
   raw: string
   experienceId: number | null

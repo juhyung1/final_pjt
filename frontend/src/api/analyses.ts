@@ -71,7 +71,7 @@ export const ANALYSIS_STATUSES: Record<AnalysisStatus, StatusInfo> = {
 // 근거 종류: ERD 초안 v1.3 analysis_evidence.source_type 의 값 목록.
 export const EVIDENCE_TYPES: Option<EvidenceSourceType>[] = [
   { value: 'EXPERIENCE', label: '경험' },
-  { value: 'CHECKIN', label: '체크인' },
+  { value: 'CHECKIN', label: '체크아웃' },
   { value: 'RETRO', label: '회고' },
 ]
 
@@ -79,8 +79,8 @@ export const EVIDENCE_TYPES: Option<EvidenceSourceType>[] = [
 // question(다음 질문 기본 문구)은 이 화면에서 임시로 정했다.
 const HOLD_REASONS: Record<HoldReason, { text: string; question: string }> = {
   PREFERENCE_DAYS_LT_2: {
-    text: '다시 하고 싶은 정도는 체크인이 2일 이상 쌓이면 보여 드려요.',
-    question: '이 직무와 가까운 작업을 하고 나서, 다시 하고 싶은지 1분 체크인으로 남겨 보셨나요?',
+    text: '다시 하고 싶은 정도는 체크아웃이 2일 이상 쌓이면 보여 드려요.',
+    question: '이 직무와 가까운 작업을 하고 나서, 다시 하고 싶은지 1분 체크아웃으로 남겨 보셨나요?',
   },
   EXPERIENCE_COUNT_LT_2: {
     text: '해 본 정도는 이 직무와 이어지는 경험이 2건 이상 쌓이면 보여 드려요.',
@@ -104,10 +104,10 @@ const UNKNOWN_HOLD: { text: string; question: string } = {
 // 서버가 모르는 값을 줘도 깨지지 않게 문자열로 받아 목록에 있는지 본다.
 /**
  * AI 브리핑 결과에 고정해 두는 출처 한 줄. 점수는 서버가 역량 사전 v1(NCS 능력단위)의 직무 핵심 역량과
- * 내 경험 태그·체크인 답으로 계산한다. 공고 문장은 AI 입력에만 들어가고 점수에는 쓰이지 않는다.
+ * 내 경험 태그·체크아웃 답으로 계산한다. 공고 문장은 AI 입력에만 들어가고 점수에는 쓰이지 않는다.
  */
 export const BRIEFING_SOURCE_NOTE =
-  '점수는 서버가 계산했어요. 기준: 한국산업인력공단 NCS 직무 표준(역량 사전 v1)의 직무별 핵심 역량과 내 경험·체크인 기록이에요. 공고 문장은 AI가 해석할 때만 참고해요.'
+  '점수는 서버가 계산했어요. 기준: 한국산업인력공단 NCS 직무 표준(역량 사전 v1)의 직무별 핵심 역량과 내 경험·체크아웃 기록이에요. 공고 문장은 AI가 해석할 때만 참고해요.'
 
 export const isQuadrant = (value: unknown): value is Quadrant =>
   typeof value === 'string' && value in QUADRANTS
@@ -234,7 +234,7 @@ export async function createAnalysis(
   return data && data.id !== undefined ? normalizeAnalysis(data) : null
 }
 
-// 근거 한 줄. 명세에는 "경험·체크인·회고 링크"만 있고 필드 이름이 없다.
+// 근거 한 줄. 명세에는 "경험·체크아웃·회고 링크"만 있고 필드 이름이 없다.
 // ERD 의 analysis_evidence(source_type, source_id)를 기준으로 하고, S-08 로 가는 링크용 experienceId 를 따로 받는다.
 function normalizeEvidence(item: RawEvidenceItem, index: number): EvidenceItem {
   const sourceType = item.sourceType ?? item.type ?? 'EXPERIENCE'
@@ -243,7 +243,7 @@ function normalizeEvidence(item: RawEvidenceItem, index: number): EvidenceItem {
     key: `${sourceType}-${sourceId ?? index}`,
     sourceType,
     sourceId,
-    // 체크인·회고는 어느 경험에 붙었는지 알아야 S-08 로 보낼 수 있다.
+    // 체크아웃·회고는 어느 경험에 붙었는지 알아야 S-08 로 보낼 수 있다.
     experienceId: item.experienceId ?? (sourceType === 'EXPERIENCE' ? (sourceId ?? null) : null),
     experimentId: item.experimentId ?? null,
     doneDate: item.doneDate ?? item.date ?? '',
@@ -296,7 +296,7 @@ const EVIDENCE_ID_PATTERN = /^([A-Z]+)-(\d+)$/
 
 /**
  * 브리핑 결과(ai-jobs 의 result)를 화면 모양으로 바꾼다. 필드 모양은 AI 활용 문서 3.1절의 가상 예시를 따른다.
- * evidences 는 문장별 근거 칩이다. 경험(EXP)은 바로 S-08 로 잇는다. 체크인(CHK)은 checkinId 만 두고,
+ * evidences 는 문장별 근거 칩이다. 경험(EXP)은 바로 S-08 로 잇는다. 체크아웃(CHK)은 checkinId 만 두고,
  * 어느 경험에 달렸는지는 화면이 GET /checkins/{id} 로 찾아 잇는다. 나머지는 이름만 보여 준다.
  */
 export function normalizeBriefing(result: RawBriefing | null | undefined): Briefing {

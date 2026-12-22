@@ -25,11 +25,11 @@
 
 | 화면 ID | 화면명 | 경로 | 주요 기능 | 쓰는 API | 권한 |
 |---|---|---|---|---|---|
-| S-05 | 홈 | `/` | 최근 기록, 진행 중 실험, 회고할 실험, 저장 공고, 안내 문구 | `GET /home` | 회원 |
+| S-05 | 홈 | `/` | 오늘의 경험 기록 카드, 최근 기록, 진행 중 실험, 회고할 실험, 저장 공고, 안내 문구 | `GET /home` | 회원 |
 | S-06 | 경험 기록 목록 | `/experiences` | 날짜·종류·역량 필터, 페이지 이동 | `GET /experiences` | 회원 |
-| S-07 | 경험 기록 작성·수정 | `/experiences/new`, `/experiences/:id/edit` | 날짜·종류·한 일·링크, 역량 태그(선택)·수준 | `POST·PATCH /experiences`, `GET /competencies` | 회원 |
-| S-08 | 경험 기록 상세 | `/experiences/:id` | 기록·태그·체크인 보기, 삭제, 체크인 추가 | `GET·DELETE /experiences/{id}`, `GET /checkins` | 회원 |
-| S-09 | 1분 체크인 (모달) | S-07 저장 후 · S-08에서 열기 | 경위·몰입도·다시 하고 싶은 정도·어려웠던 이유, 건너뛰기 | `POST·PATCH·DELETE /checkins` | 회원 |
+| S-07 | 경험 기록 작성·수정 | `/experiences/new`, `/experiences/:id/edit` | 날짜·종류·한 일·링크, 역량 태그(선택)·수준, 1분 체크아웃(새 기록만) | `POST·PATCH /experiences`, `GET /competencies`, `POST /checkins`, `GET /job-roles` | 회원 |
+| S-08 | 경험 기록 상세 | `/experiences/:id` | 기록·태그·체크아웃 보기, 삭제, 체크아웃 추가 | `GET·DELETE /experiences/{id}`, `GET /checkins` | 회원 |
+| S-09 | 1분 체크아웃 (모달) | S-08에서 열기 | 경위·몰입도·다시 하고 싶은 정도·관련 직무(필수), 어려웠던 이유(선택) | `POST·PATCH·DELETE /checkins` | 회원 |
 | S-10 | 직무 분석 (4분면) | `/analysis` | 4분면·표 보기, 점수·근거 수·보류 이유, 재분석, AI 브리핑 | `GET /analyses/latest`, `POST /analyses`, `POST·GET /ai-jobs` | 회원 |
 | S-11 | 근거 상세 (패널) | S-10에서 직무 선택 | 두 축 값·기간·근거 목록 → 기록으로 이동, 다음 질문 | `GET /analyses/{id}/roles/{jobRoleId}/evidence` | 회원 |
 | S-12 | AI 실험 제안 | `/experiments/proposals` | 제안 1~2개 검토, 수정 후 수락 | `POST·GET /ai-jobs`, `GET /experiment-proposals`, `POST .../accept` | 회원 |
@@ -63,7 +63,7 @@
 | S-24 | 게시글 상세 | `/community/:id` | 본문, 댓글 작성·수정·삭제, 멘토 표시 | `GET·DELETE /posts/{id}`, `/posts/{id}/comments`, `/comments/{id}` | 공개 (작성은 회원) | 이인지 |
 | S-25 | 게시글 작성·수정 | `/community/new`, `/community/:id/edit` | 게시판 선택, 후기면 직무 필수, 익명, 회고에서 불러오기 | `POST·PATCH /posts` | 회원 | 이인지 (후기 부분은 유예린과 공동) |
 | S-26 | 챌린지 목록 | `/experiments/challenges` (12/04 `/community/challenges`로 이동, 12/07 실험실 아래로 이동 확정) | 진행 중 챌린지 | `GET /challenges` | 회원 | 유예린 |
-| S-27 | 챌린지 상세 | `/experiments/challenges/:id` (12/04 `/community/challenges/:id`로 이동, 12/07 실험실 아래로 이동 확정) | 참여·취소, 체크인·실험으로 인증, 달성도 | `GET /challenges/{id}`, `/participation`, `/certifications` | 회원 | 유예린 |
+| S-27 | 챌린지 상세 | `/experiments/challenges/:id` (12/04 `/community/challenges/:id`로 이동, 12/07 실험실 아래로 이동 확정) | 참여·취소, 체크아웃·실험으로 인증, 달성도 | `GET /challenges/{id}`, `/participation`, `/certifications` | 회원 | 유예린 |
 
 ### 1.5 운영자 (A-01 이인지 · A-02~A-04 임주형)
 
@@ -115,9 +115,8 @@
 flowchart LR
   A[S-02 회원가입] --> B[초기 프로필<br/>가용 시간·탐색 목표]
   B --> C[S-05 홈<br/>첫 경험 작성 안내]
-  C --> D[S-07 경험 기록 작성]
-  D --> E[S-09 1분 체크인]
-  E --> F[S-10 직무 분석<br/>근거 부족 → 다음 질문]
+  C --> D[S-07 경험 기록 작성<br/>+ 1분 체크아웃]
+  D --> F[S-10 직무 분석<br/>근거 부족 → 다음 질문]
   F --> G[S-12 AI 실험 제안]
   G --> H[S-14 실험 상세<br/>계획 등록]
 ```

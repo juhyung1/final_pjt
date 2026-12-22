@@ -27,7 +27,7 @@ import com.ssafy.jobslab.global.error.ApiException;
  * <p>
  * 순서: 형식 → (DB) 해시 조회 → 회수 → 만료 → 분석 상태 → 응답 → 열람 횟수. 앞에서 걸리면 DB 를 더 보지 않는다.
  * 형식이 틀린 값·없는 값·회수한 값은 모두 같은 404 SHARE_NOT_FOUND 라 링크가 있었는지 알 수 없다.
- * 응답은 허용 목록 DTO(SharedAnalysisResponse)로만 만든다. AI 브리핑 문장·체크인·결과물 링크·각종 id 는 읽지도 않는다.
+ * 응답은 허용 목록 DTO(SharedAnalysisResponse)로만 만든다. AI 브리핑 문장·체크아웃·결과물 링크·각종 id 는 읽지도 않는다.
  * 토큰 원문은 어디에도 남기지 않는다(로그 포함). 조회 쿼리는 SELECT 뿐이고, 쓰기는 마지막의 열람 횟수 증가 한 문장이다.
  */
 @Service
