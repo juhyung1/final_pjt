@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { readonly, ref } from 'vue'
 import {
   fetchNotifications,
   fetchUnreadCount,
@@ -8,6 +8,7 @@ import {
   NOTIFICATION_STREAM_URL,
 } from '@/api/notifications'
 import { sendSeenWithRetry } from '@/utils/aiSeen'
+import { createArrivalAttention, type AttentionState } from '../arrivalAttention'
 import { arrivalToast, findFreshArrival, isAiJobNotification } from '../notificationArrival'
 import {
   appendArrival,
@@ -49,8 +50,23 @@ let countEventSeq = 0
 let streamSeq = 0
 let streamLog: StreamedArrival[] = []
 const useMock = import.meta.env.VITE_USE_MOCK === 'true'
-// 새 알림이 도착할 때마다 1 씩 늘어난다. 벨이 이 값을 보고 종을 흔들고 배지를 키웠다 돌린다.
+// 새 알림이 도착할 때마다 1 씩 늘어난다. 벨은 이때 알림 창·목록을 보고 있었으면 바로 확인한 것으로 친다.
 const arrivalSeq = ref(0)
+// 확인할 때까지 종·배지를 다시 움직이는 상태. 벨과 토스트가 이 값을 보고 그린다.
+const attentionState = ref<AttentionState>({
+  hasUnseen: false,
+  pulse: 0,
+  arrivalPulse: 0,
+  quietPulse: 0,
+})
+const attention = createArrivalAttention({
+  onChange: (state) => {
+    attentionState.value = state
+  },
+  isHidden: () => typeof document !== 'undefined' && document.hidden,
+})
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', () => attention.visibilityChanged())
 // 화면이 완료 팝업을 직접 띄우는 AI 작업(챗봇). 이 작업의 알림은 벨에만 쌓고 토스트는 겹쳐 띄우지 않는다.
 const selfAnnounced = createSelfAnnounced()
 // 계정이 바뀌면(resetNotifications) 그 전에 보낸 요청의 응답은 버린다.
@@ -61,6 +77,12 @@ function replaceFirstPage(content: NotificationItem[], total: number) {
   hasMore.value = pageHasMore(0, PAGE_SIZE, total)
   nextPage = 1
   firstPageEpoch += 1
+  forgetReadRows(content)
+}
+
+/** 읽음이 된 줄(다른 탭·기기에서 읽은 것 포함)은 더 알리지 않는다. */
+function forgetReadRows(rows: readonly NotificationItem[]) {
+  for (const row of rows) if (row.readAt) attention.read(row.id)
 }
 
 /** 처음 쪽과 안 읽은 수를 다시 읽는다. announce 가 true 면 새로 생긴 안 읽은 알림을 토스트로도 알린다. */
@@ -78,7 +100,14 @@ async function refresh(announce = false) {
     const merged = mergeStreamedArrivals(page.content, streamLog, startSeq, items.value)
     replaceFirstPage(merged, page.totalElements)
     // 안 읽은 수는 서버 값이 기준이다. 응답을 기다리는 사이 수 이벤트가 왔다면 그 값이 더 새로우니 낡은 REST 값으로 덮지 않는다.
-    unreadCount.value = decideRefreshCount(count, unreadCount.value, countEventSeq !== startCountSeq)
+    unreadCount.value = decideRefreshCount(
+      count,
+      unreadCount.value,
+      countEventSeq !== startCountSeq,
+    )
+    // 안 읽은 알림이 하나도 없으면(다른 탭·기기에서 모두 읽음) 첫 쪽 밖의 것까지 더 알리지 않는다.
+    // 응답을 기다리는 사이 새로 온 알림이 있으면 이 0 은 낡은 값이라 그대로 둔다.
+    if (unreadCount.value === 0 && streamSeq === startSeq) attention.acknowledge()
     // 처음 읽을 때(knownIds 가 비었을 때)는 예전 알림을 새 알림으로 착각하지 않게 알리지 않는다.
     if (announce) {
       selfAnnounced.hold(page.content, knownIds)
@@ -92,11 +121,19 @@ async function refresh(announce = false) {
   }
 }
 
-/** 새 알림 하나를 알린다: 벨 흔들림·배지 펄스(arrivalSeq)와 오른쪽 위 토스트. 토스트를 누르면 그 알림을 읽음 처리하고 이동한다. */
+/**
+ * 새 알림 하나를 알린다: 벨·배지 움직임(attention)과 오른쪽 위 토스트. 토스트를 누르면 그 알림을 읽음 처리하고 이동한다.
+ * 토스트를 누르거나 닫으면 벨의 되풀이 움직임도 멈춘다.
+ */
 function announceArrival(item: NotificationItem) {
+  attention.arrive(item.id)
   arrivalSeq.value += 1
   const { showToast } = useToast()
-  showToast(arrivalToast(item, () => void markRead(item)))
+  const open = () => {
+    attention.acknowledge()
+    void markRead(item)
+  }
+  showToast(arrivalToast(item, open, attention.acknowledge))
 }
 
 /**
@@ -136,6 +173,8 @@ async function loadMore() {
 }
 
 async function markRead(item: NotificationItem) {
+  // 누른 순간 멈춘다(읽음 요청이 늦거나 실패해도).
+  attention.read(item.id)
   if (item.readAt) return
   const generation = guard.current()
   const seqBefore = countEventSeq
@@ -165,6 +204,7 @@ async function markAllRead() {
     if (!guard.isCurrent(generation)) return
     // 요청 시점의 행만 먼저 읽음으로 보여 주고, 개수는 건드리지 않는다. 최종 값은 아래에서 서버 기준으로 맞춘다.
     items.value = applyMarkAllRead(items.value, requestedIds, new Date().toISOString())
+    forgetReadRows(items.value)
     succeeded = true
   } catch {
     if (guard.isCurrent(generation)) hasError.value = true
@@ -272,6 +312,10 @@ function resetNotifications() {
   firstPageEpoch = 0
   selfAnnounced.reset()
   hasError.value = false
+  attention.reset()
+  // 오른쪽 위 팝업(새 알림·도우미 답변)은 이전 계정의 것이라 함께 지운다.
+  const { toast, hideToast } = useToast()
+  if (toast.value?.placement === 'top-right') hideToast()
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -320,6 +364,9 @@ export function useNotifications() {
     hasError,
     isMarkingAll,
     arrivalSeq,
+    attention: readonly(attentionState),
+    acknowledgeArrivals: attention.acknowledge,
+    noteArrivalSeen: attention.seenOnArrival,
     hasMore,
     refresh,
     loadMore,
