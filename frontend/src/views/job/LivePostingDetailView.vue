@@ -5,7 +5,6 @@ import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
-import LiveApplicationLogin from '@/components/posting/LiveApplicationLogin.vue'
 import LiveNotice from '@/components/posting/LiveNotice.vue'
 import LivePostingBody from '@/components/posting/LivePostingBody.vue'
 import LivePostingHeader from '@/components/posting/LivePostingHeader.vue'
@@ -15,7 +14,6 @@ import PostingTabBar, { type PostingTabItem } from '@/components/posting/Posting
 import ScrapSavedToast from '@/components/posting/ScrapSavedToast.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useLivePostingDetail } from '@/features/posting/composables/useLivePostingDetail'
-import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/utils/cn'
 import { visibleSelection } from '@/utils/tabKeys'
 
@@ -24,7 +22,6 @@ import { visibleSelection } from '@/utils/tabKeys'
 const router = useRouter()
 const detail = useLivePostingDetail()
 const { posting, loading, error } = detail
-const auth = useAuthStore()
 
 const LIST = { name: 'PostingList', query: { tab: 'live' } }
 // 'manage' 탭(지원 현황)은 사이드가 따로 보이지 않는 좁은 화면에서만 탭으로 나온다.
@@ -72,9 +69,6 @@ const shownTab = computed({
         <div class="flex min-w-0 flex-1 flex-col gap-6 max-lg:contents">
           <div class="flex flex-col gap-3.5">
             <LivePostingHeader :posting="posting" />
-            <p v-if="!auth.isLoggedIn" class="text-sm text-ink-muted">
-              로그인하면 지원 현황을 남기고 관심 공고로 저장할 수 있어요.
-            </p>
             <LiveNotice v-if="posting.fromSavedCopy">
               지금은 채용 목록에 없는 공고예요. 마감됐거나 내려갔을 수 있어요. 저장해 둔 내용을 보여
               드려요.
@@ -120,13 +114,11 @@ const shownTab = computed({
           aria-label="지원 현황"
         >
           <MyApplicationPanel
-            v-if="auth.isLoggedIn"
             :key="posting.id"
             :live-posting-id="posting.id"
             :posting-title="posting.title"
             :last-copy="posting.fromSavedCopy"
           />
-          <LiveApplicationLogin v-else />
         </aside>
       </div>
     </LoadingSwap>
