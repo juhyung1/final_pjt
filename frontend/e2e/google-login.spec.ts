@@ -58,4 +58,10 @@ test('구글 가입 회원의 탈퇴는 구글로 다시 확인해야 켜진다'
   await expect(page.getByText('구글 계정을 확인했어요')).toBeVisible()
   await expect(page.getByRole('button', { name: '탈퇴하기' })).toBeEnabled()
   await expect(page).toHaveURL(/\/settings\?tab=withdraw$/)
+
+  // 취소하면 탈퇴 칸이 닫히고 개인정보로 돌아간다(돌아온 표시가 남아 탈퇴 칸이 다시 열리지 않는다)
+  await page.getByRole('main').getByRole('button', { name: '취소' }).click()
+  await expect(page).toHaveURL(/\/settings$/)
+  await expect(page.getByRole('button', { name: '탈퇴하기' })).toHaveCount(0)
+  await expect(page.getByLabel('닉네임')).toBeVisible()
 })

@@ -17,7 +17,9 @@ const page = useMyPage()
 const { account, password } = page
 // 구글 가입 회원의 탈퇴 재인증: 구글에서 돌아오면 회원 탈퇴를 바로 연다. 확인이 만료됐으면(REAUTH_REQUIRED) 다시 받게 한다.
 const reauth = useGoogleReauth()
-const tab = computed(() => (reauth.isReturning && !route.query.tab ? 'withdraw' : route.query.tab))
+const tab = computed(() =>
+  reauth.isReturning.value && !route.query.tab ? 'withdraw' : route.query.tab,
+)
 const isOther = computed(() => !['password', 'account', 'withdraw'].includes(String(tab.value)))
 
 async function onWithdraw() {
