@@ -39,12 +39,10 @@ test('앱이 붙기 전에는 상한이 지나도 걷지 않는다(빈 화면 �
   assert.equal(canReveal({ ...ready, elapsed: BOOT_MAX_MS, isMounted: false }), false)
 })
 
-test('움직임 줄이기 설정이면 최소 시간을 두지 않고, 잘못된 설정값은 기본값을 쓴다', () => {
-  assert.equal(bootMinMs(undefined, true), 0)
-  assert.equal(bootMinMs(undefined, false), BOOT_MIN_MS)
-  assert.equal(bootMinMs('', false), BOOT_MIN_MS)
-  assert.equal(bootMinMs('abc', false), BOOT_MIN_MS)
-  assert.equal(bootMinMs('0', false), 0)
+test('움직임 줄이기 설정이나 가짜 응답(화면 테스트)이면 최소 시간을 두지 않는다', () => {
+  assert.equal(bootMinMs(false, false), BOOT_MIN_MS)
+  assert.equal(bootMinMs(false, true), 0)
+  assert.equal(bootMinMs(true, false), 0)
 })
 
 test('기다리는 요청 수는 0 아래로 내려가지 않는다', () => {

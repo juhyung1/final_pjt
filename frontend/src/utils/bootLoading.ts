@@ -26,11 +26,12 @@ export function canReveal({ elapsed, isMounted, quietFor, minMs }: BootState): b
   return elapsed >= minMs && quietFor >= BOOT_QUIET_MS
 }
 
-/** 최소 표시 시간. 움직임 줄이기 설정이면 볼 애니메이션이 없으므로 기다리게 하지 않는다. */
-export function bootMinMs(override: string | undefined, isReducedMotion: boolean): number {
-  if (isReducedMotion) return 0
-  const value = Number(override)
-  return override && Number.isFinite(value) && value >= 0 ? value : BOOT_MIN_MS
+/**
+ * 최소 표시 시간. 움직임 줄이기 설정이면 볼 애니메이션이 없으므로 기다리게 하지 않는다.
+ * 가짜 응답(VITE_USE_MOCK)으로 띄운 화면 테스트도 새로고침마다 2초씩 기다리지 않는다. 데이터를 기다리는 동작은 같다.
+ */
+export function bootMinMs(isMock: boolean, isReducedMotion: boolean): number {
+  return isMock || isReducedMotion ? 0 : BOOT_MIN_MS
 }
 
 /**
@@ -68,7 +69,7 @@ export function startBootLoading(pendingCount: () => number): () => void {
   const behind = blockBehind(cover)
   behind.hold()
   const minMs = bootMinMs(
-    import.meta.env.VITE_BOOT_MIN_MS,
+    import.meta.env.VITE_USE_MOCK === 'true',
     window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
   const shownAt = performance.getEntriesByType('paint')[0]?.startTime ?? 0

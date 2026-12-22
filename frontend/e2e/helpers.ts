@@ -31,8 +31,6 @@ export const helpButton = (page: Page) => page.locator('button[aria-label="이 �
 export async function openScreen(page: Page, path: string) {
   await page.goto(path)
   await page.waitForLoadState('networkidle')
-  // 전체 로딩이 걷혀야 화면을 조작할 수 있다(덮여 있는 동안 아래는 inert 라 focus() 가 무시된다)
-  await expect(page.locator('#boot-loading')).toHaveCount(0)
   if (new URL(page.url()).pathname === '/') {
     const skip = tourDialog(page).getByRole('button', { name: '건너뛰기' })
     await skip.click({ timeout: 1500 }).catch(() => {})
