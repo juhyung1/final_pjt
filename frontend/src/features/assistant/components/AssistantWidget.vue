@@ -10,7 +10,7 @@ import { cn } from '@/utils/cn'
 import { useAssistant } from '../composables/useAssistant'
 import AssistantPanel from './AssistantPanel.vue'
 
-// 화면 오른쪽 아래의 AI 도우미 열기 버튼(12/22 QA: 흔한 반짝이 대신 "말풍선 속 길", 모바일은 아이콘만)과 챗봇 패널(처음 크기 380×560, 끌어서 조절).
+// 화면 오른쪽 아래의 AI 도우미 열기 버튼(12/22 QA: 흔한 반짝이 대신 "말풍선 속 길", 1600px 미만은 바닥글 링크를 가리지 않게 아이콘만)과 챗봇 패널(처음 크기 380×560, 끌어서 조절).
 // 패널이 열리면 열기 버튼은 숨고, 닫히면 포커스가 열기 버튼으로 돌아온다. 모바일은 하단 탭바(64) 위에 뜬다.
 const { isOpen, open, openJob } = useAssistant()
 // 모바일에서는 내려 읽는 동안 버튼을 숨긴다(카드의 버튼·글을 가리지 않게).
@@ -53,7 +53,7 @@ watch(isOpen, async (value, previous) => {
         type="button"
         :class="
           cn(
-            'pointer-events-auto flex h-14 min-w-14 items-center justify-center gap-2 rounded-fab border-2 border-primary-600 bg-surface text-primary-700 md:pr-5 md:pl-4 shadow-fab transition duration-fast ease-out-soft hover:bg-primary-50',
+            'pointer-events-auto flex h-14 min-w-14 items-center justify-center gap-2 rounded-fab border-2 border-primary-600 bg-surface text-primary-700 min-[1600px]:pr-5 min-[1600px]:pl-4 shadow-fab transition duration-fast ease-out-soft hover:bg-primary-50',
             isScrollHidden && 'max-md:invisible max-md:opacity-0',
           )
         "
@@ -62,7 +62,9 @@ watch(isOpen, async (value, previous) => {
         @click="open"
       >
         <BaseIcon name="route-chat" />
-        <span class="hidden text-sm font-bold md:inline" aria-hidden="true">AI 도우미</span>
+        <span class="hidden text-sm font-bold min-[1600px]:inline" aria-hidden="true"
+          >AI 도우미</span
+        >
       </button>
     </BaseTooltip>
   </div>
