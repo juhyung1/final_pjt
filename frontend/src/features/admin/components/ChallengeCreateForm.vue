@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
@@ -46,16 +47,9 @@ const { form, errors, formError, submitting, preview, fileInput, onImage, clearI
           <option value="" disabled>직무 선택</option>
           <option v-for="r in jobRoles" :key="r.id" :value="r.id">{{ r.name }}</option>
         </BaseSelect>
-        <BaseInput
-          v-model="form.startDate"
-          type="date"
-          label="시작일"
-          :error="errors.startDate"
-          required
-        />
-        <BaseInput
+        <BaseDateInput v-model="form.startDate" label="시작일" :error="errors.startDate" required />
+        <BaseDateInput
           v-model="form.endDate"
-          type="date"
           label="종료일"
           :error="errors.endDate"
           :min="form.startDate || undefined"

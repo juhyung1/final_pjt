@@ -30,7 +30,7 @@ test('지원 예정으로 바꿔 저장하면 이미 적은 지원일은 보내�
 
 test('내 공고 관리에 지원일 날짜 칸이 있고 서버 범위·상태 규칙을 따른다', () => {
   assert.match(panel, /v-model="form\.appliedAt"/)
-  assert.match(panel, /type="date"/)
+  assert.match(panel, /<BaseDateInput\s+v-model="form\.appliedAt"/)
   assert.match(panel, /:min="APPLIED_MIN"/)
   assert.match(panel, /:max="APPLIED_MAX"/)
   assert.match(panel, /:disabled="!app\.hasAppliedAt\.value \|\| saving \|\| deleting"/)
