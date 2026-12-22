@@ -124,7 +124,7 @@ function normalizeComment(item: RawComment): PostComment {
 
 export { NO_ROLE_LABEL, NO_ROLE_QUERY } from '@/utils/postRole'
 
-/** GET /posts?boardType=&jobRoleId=&noJobRole=&keyword=&sort=&page=&size= — 고정 글 다음 sort 순(기본 최신순) 페이지 */
+/** GET /posts?boardType=&jobRoleId=&noJobRole=&keyword=&searchIn=&sort=&page=&size= — 고정 글 다음 sort 순(기본 최신순) 페이지 */
 export async function listPosts(params: PostListParams): Promise<PageResponse<PostItem>> {
   const { data } = await http.get<PageResponse<RawPostItem>>('/posts', {
     params: cleanParams(params),

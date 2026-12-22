@@ -5,7 +5,7 @@ import type { PlotPoint, ProgressPoint, ScoredCheckin } from './types/progress'
 /** 그래프에 한 번에 보이는 점 개수(가장 최근 것부터). */
 export const MAX_POINTS = 6
 
-// Figma 그래프 카드(852×523) 안의 좌표. 눈금 0 은 y=419, 맨 위 눈금은 y=106, 점은 x=93.2 ~ 770.6 사이에 같은 간격이다.
+// Figma 그래프 카드(852×523) 안의 좌표. 눈금 0 은 y=419, 맨 위 눈금은 y=106, 점은 x=93.2 ~ 770.6 사이에 놓인다.
 export const CHART = {
   width: 852,
   height: 523,
@@ -81,17 +81,59 @@ export function yMaxOf(points: ProgressPoint[]): number {
   return Math.max(5, Math.ceil(max / 5) * 5)
 }
 
+const DAY_MS = 86_400_000
+/** 이웃한 점의 최소 간격(상자 폭 대비). 날짜가 붙어 있어도 점과 날짜 글자가 겹치지 않는다. */
+const MIN_GAP_RATIO = 0.115
+
+/**
+ * 날짜 → x 좌표. 실제 날짜 간격에 비례해 놓아 열흘 뒤 기록과 다음 날 기록이 다르게 보인다.
+ * 너무 붙는 점만 최소 간격까지 벌린다. 날짜로 읽을 수 없으면 같은 간격으로 놓는다.
+ */
+function xPositions(dates: string[], box: ChartBox): number[] {
+  const span = box.lastX - box.firstX
+  if (dates.length === 1) return [box.firstX + span / 2]
+  const days = dates.map((date) => Date.parse(`${date}T00:00:00Z`) / DAY_MS)
+  const first = days[0] ?? 0
+  const total = (days.at(-1) ?? 0) - first
+  const isDated = days.every(Number.isFinite) && total > 0
+  const xs = days.map((day, i) =>
+    isDated
+      ? box.firstX + (span * (day - first)) / total
+      : box.firstX + (span * i) / (days.length - 1),
+  )
+  const gap = Math.min(box.width * MIN_GAP_RATIO, span / (dates.length - 1))
+  for (let i = 1; i < xs.length; i++) xs[i] = Math.max(xs[i] ?? 0, (xs[i - 1] ?? 0) + gap)
+  xs[xs.length - 1] = box.lastX
+  for (let i = xs.length - 2; i >= 0; i--) xs[i] = Math.min(xs[i] ?? 0, (xs[i + 1] ?? 0) - gap)
+  xs[0] = box.firstX
+  return xs
+}
+
+/**
+ * 누적 건수의 계단 선. 기록한 날에만 올라가고 그 뒤로는 쌓인 높이를 유지한다(오른쪽 끝까지).
+ * 점끼리 비스듬히 이으면 기록이 없던 날에도 조금씩 늘어난 것처럼 보인다.
+ */
+export function stepPath(points: PlotPoint[], box: ChartBox): string {
+  const [first] = points
+  if (!first) return ''
+  const steps = points.map((p) => `H${p.x} V${p.y}`).join(' ')
+  return `M${first.x} ${box.zeroY} ${steps} H${box.right}`
+}
+
 /** 점을 그래프 좌표로 옮긴다(기본은 Figma 좌표). 점이 하나면 가운데에 둔다. */
 export function plotPoints(
   points: ProgressPoint[],
   yMax: number,
   box: ChartBox = CHART,
 ): PlotPoint[] {
-  const span = box.lastX - box.firstX
   const height = box.zeroY - box.topY
+  const xs = xPositions(
+    points.map((p) => p.date),
+    box,
+  )
   return points.map((p, i) => ({
     ...p,
-    x: points.length === 1 ? box.firstX + span / 2 : box.firstX + (span * i) / (points.length - 1),
+    x: xs[i] ?? box.firstX,
     y: box.zeroY - (p.value / yMax) * height,
   }))
 }

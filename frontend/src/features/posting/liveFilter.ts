@@ -45,6 +45,21 @@ export function liveFilterOptions(
     .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'ko'))
 }
 
+// 채용 사이트에서 흔히 쓰는 지역 순서(수도권 → 광역시 → 도). 건수순이면 검색할 때마다 자리가 바뀌어 찾기 어렵다.
+const REGION_ORDER =
+  '서울 경기 인천 부산 대구 광주 대전 울산 세종 강원 충북 충남 전북 전남 경북 경남 제주 해외'.split(
+    ' ',
+  )
+
+/** 지역 옵션을 늘 같은 순서로 놓는다. 목록에 없는 이름은 뒤에 원래 순서대로 둔다. */
+export function sortRegionOptions(options: LiveFilterOption[]): LiveFilterOption[] {
+  const rank = (value: string) => {
+    const index = REGION_ORDER.findIndex((name) => value.startsWith(name))
+    return index < 0 ? REGION_ORDER.length : index
+  }
+  return [...options].sort((a, b) => rank(a.value) - rank(b.value))
+}
+
 /** 한 칸 안에서 여러 값을 고르면 그중 하나라도 맞으면(OR), 고용 형태·지역·상시채용은 모두 맞아야(AND) 남긴다. */
 export function filterLivePostings(
   items: LivePosting[],

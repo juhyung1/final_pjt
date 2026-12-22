@@ -426,7 +426,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 |---|---|---|---|---|
 | F1311 | POST·DELETE | `/api/users/{id}/follow` | - | 201 `{userId, following, followerCount, followingCount}` / 204(이미 취소돼도 204). 자기 자신 409 `SELF_FOLLOW`, 중복 409 `ALREADY_FOLLOWING`, 없는·탈퇴 회원 404 `USER_NOT_FOUND` |
 | F1311 | GET | `/api/users/{id}/followers` · `/api/users/{id}/followings` | page, size(1-50) | 200 페이지 `{content:[{id, nickname, followedAt}], page, size, totalElements}` 최근 팔로우 순 |
-| F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=&sort=` | - | 200 페이지. `sort`=`latest`(기본)·`views`·`likes`, 그 밖은 400 `INVALID_SORT` |
+| F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=&searchIn=&sort=` | - | 200 페이지. `searchIn`=`title_body`(기본, 제목+본문)·`title`(제목만), 그 밖은 400 `INVALID_SEARCH_IN`. `sort`=`latest`(기본)·`views`·`likes`, 그 밖은 400 `INVALID_SORT` |
 | F1314 | POST | `/api/posts` | boardType, jobRoleId?, experimentId?, title, body, anonymous | 201 |
 | F1314 | GET·PATCH·DELETE | `/api/posts/{id}` | - | 200 / 200 / 204 (작성자만 수정·삭제). 조회 응답에 `scrapCount`(스크랩 수, 12/22)가 있다. `POST /api/posts/{id}/scrap`은 200 `scrapped`, `scrapCount` |
 | F1315 | GET·POST | `/api/posts/{id}/comments` | body, parentId?(답글) | 200 `visibleElements`(삭제된 자리를 뺀 댓글 수) 추가 / 201 |
