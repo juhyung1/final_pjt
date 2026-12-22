@@ -3,8 +3,9 @@ export const ASSISTANT_READY: boolean = false
 
 export const SUGGESTED_QUESTIONS = [
   '경험 기록은 어디에서 하나요?',
-  '직무 분석 점수는 어떻게 확인하나요?',
-  '직무 정보와 요구 역량은 어디에서 보나요?',
+  '팀 기능은 어떻게 쓰나요?',
+  'React를 요구하는 공고는 몇 개예요?',
+  '백엔드 개발자는 어떤 일을 하나요?',
 ] as const
 
 /** 입력칸 placeholder 와 보내기 버튼 title 에 쓰는 짧은 이유 */
