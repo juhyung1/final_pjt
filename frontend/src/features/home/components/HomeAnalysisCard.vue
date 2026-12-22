@@ -5,7 +5,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import type { AnalysisHistoryItem } from '@/types/analysis'
 import { cn } from '@/utils/cn'
-import { buildHomeTrend } from '../homeTrend'
+import { buildHomeTrend, TREND_MAX_DAYS } from '../homeTrend'
 import HomeTrendChart from './HomeTrendChart.vue'
 
 // 홈 "내 직무 분석"(디자인 목업 v2): 분석할 때마다 저장된 "해 본 정도" 점수를 직무별 선으로 잇는다.
@@ -19,12 +19,12 @@ const { history, today } = defineProps<Props>()
 
 const PERIODS = [
   { value: 7, label: '주간' },
-  { value: 30, label: '월간' },
+  { value: TREND_MAX_DAYS, label: '월간' },
 ]
 // 흰 바탕에서 색각 이상까지 구분되는지 확인한 조합이다. 이름과 점수를 늘 함께 적어 색만으로 구분하지 않는다.
 const COLORS = ['text-primary-600', 'text-mint-600', 'text-purple-300', 'text-amber-600']
 
-const days = ref(30)
+const days = ref(TREND_MAX_DAYS)
 const trend = computed(() => buildHomeTrend(history, today, days.value))
 const deltaText = (delta: number) => (delta > 0 ? `+${delta}` : String(delta))
 </script>

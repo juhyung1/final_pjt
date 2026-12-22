@@ -9,6 +9,7 @@ import type { AnalysisHistoryItem } from '@/types/analysis'
 import { addDays } from '@/utils/calendar'
 import { experienceTitle } from '@/utils/experienceTitle'
 import { homeStreak, weekDays } from '@/utils/homeDates'
+import { readTrendHistory } from '../homeTrend.ts'
 import { upcomingRows } from '../homeView.ts'
 import type { HomeScheduleRow } from '../homeView.ts'
 
@@ -25,7 +26,7 @@ export function useHomeExtras() {
   const scrapTotal = ref<number | null>(null)
 
   async function loadAnalysis() {
-    analyses.value = (await listAnalyses()).content
+    analyses.value = await readTrendHistory((page) => listAnalyses({ page }), today)
   }
 
   async function loadCheckins() {

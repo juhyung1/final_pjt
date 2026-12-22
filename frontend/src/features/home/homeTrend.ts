@@ -26,6 +26,28 @@ export interface HomeTrend {
 const dateOf = (item: AnalysisHistoryItem): string =>
   (item.createdAt ?? item.periodEnd).slice(0, 10)
 
+/** 그래프에서 고를 수 있는 가장 긴 기간(일). 분석 이력도 이만큼 읽는다. */
+export const TREND_MAX_DAYS = 30
+
+/**
+ * 최신순 분석 이력을 최근 days 일을 덮을 때까지 쪽마다 읽는다. 하루에 여러 번 분석하면 첫 쪽만으로는 기간 앞부분이 빠진다.
+ * 기간보다 오래된 분석이 나오거나 끝까지 읽으면 멈춘다. 읽다 실패하면 그대로 던진다(일부만 그리지 않는다).
+ */
+export async function readTrendHistory(
+  fetchPage: (page: number) => Promise<{ content: AnalysisHistoryItem[]; totalElements: number }>,
+  today: string,
+  days = TREND_MAX_DAYS,
+): Promise<AnalysisHistoryItem[]> {
+  const items: AnalysisHistoryItem[] = []
+  for (let page = 0; ; page += 1) {
+    const { content, totalElements } = await fetchPage(page)
+    items.push(...content)
+    const oldest = content.at(-1)
+    if (!oldest || items.length >= totalElements || dayDiff(dateOf(oldest), today) >= days)
+      return items
+  }
+}
+
 /** 오늘까지 days 일 안의 분석을 날짜마다 하나(그날 마지막 것)로 모아 직무별 선으로 만든다. 직무 순서는 id 순이라 색이 바뀌지 않는다. */
 export function buildHomeTrend(
   history: AnalysisHistoryItem[],
