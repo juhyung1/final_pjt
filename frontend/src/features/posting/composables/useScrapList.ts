@@ -4,7 +4,13 @@ import { toApiError } from '@/api/http'
 import { useQueryState } from '@/composables/useQueryState'
 import { parsePage } from '@/utils/queryState'
 import { SCRAP_NOTE_MAX, validateScrap } from '@/api/postings'
-import { deleteScrap, listScraps, updateScrap } from '@/api/scraps'
+import {
+  deleteLiveScrap,
+  deleteScrap,
+  listScraps,
+  updateLiveScrap,
+  updateScrap,
+} from '@/api/scraps'
 import type { ScrapTab } from '@/features/posting/types/view'
 import type { Scrap } from '@/types/posting'
 
@@ -82,7 +88,8 @@ export function useScrapList() {
     busy.value = true
     error.value = ''
     try {
-      await updateScrap(selected.value.id, payload)
+      const update = selected.value.livePostingId ? updateLiveScrap : updateScrap
+      await update(selected.value.id, payload)
       editOpen.value = false
       await load()
     } catch (e) {
@@ -97,7 +104,8 @@ export function useScrapList() {
     busy.value = true
     error.value = ''
     try {
-      await deleteScrap(selected.value.id)
+      const drop = selected.value.livePostingId ? deleteLiveScrap : deleteScrap
+      await drop(selected.value.id)
       deleteOpen.value = false
       await load()
     } catch (e) {

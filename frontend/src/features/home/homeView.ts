@@ -61,7 +61,7 @@ export function upcomingRows(items: Schedule[], today: string, limit = 3): HomeS
     if (!first) return []
     const many = list.length > 1
     const urgent = !many && first.type === 'DEADLINE'
-    const kind = first.postingId !== null ? '스크랩한 공고' : '공고 마감'
+    const kind = first.postingId !== null || first.livePostingId ? '스크랩한 공고' : '공고 마감'
     return {
       key: `${date}-${first.id}`,
       day: String(Number(date.slice(8, 10))),

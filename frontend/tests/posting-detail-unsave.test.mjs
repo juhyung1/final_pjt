@@ -10,6 +10,7 @@ const cancel = read('../src/features/posting/composables/useScrapCancel.ts')
 const form = read('../src/features/posting/composables/useScrapForm.ts')
 const view = read('../src/views/job/PostingDetailView.vue')
 const actions = read('../src/components/posting/PostingActions.vue')
+const list = read('../src/views/job/ScrapListView.vue')
 
 test('공고 응답의 scrapId 는 서버가 숫자를 줄 때만 숫자고 없으면 null 이다', () => {
   assert.match(
@@ -62,11 +63,16 @@ test('상세는 저장한 공고에 "관심 공고 취소"를 보이고 확인�
   assert.match(view, /:can-cancel="scrap\.scrapId\.value !== null"/)
   assert.match(view, /@cancel="unsave\.ask"/)
   assert.match(view, /<BaseConfirm\s+v-model="unsave\.isOpen\.value"\s+title="관심 공고 취소"/)
-  // 무엇이 지워지고 무엇이 남는지 안내한다(서버는 scrap 한 행만 지운다)
-  assert.match(
-    view,
-    /저장 이유와 메모만 지워져요\. 지원 상태·지원 메모와 내 일정은 그대로 남아요\./,
-  )
+  assert.match(view, /:error="unsave\.error\.value"/)
+})
+
+// 12/22: 서버는 scrap 과 함께 저장할 때 자동으로 넣은 마감 일정(source='SCRAP')도 지운다. "내 일정은 그대로 남아요"는 틀린 안내였다.
+test('상세의 취소와 목록의 삭제 확인창은 자동 마감 일정이 함께 지워지고 직접 만든 것은 남는다고 안내한다', () => {
+  const told =
+    /저장 이유·메모와 자동으로 넣은 마감 일정이 지워져요\. 지원 상태·지원 메모와 직접 만들거나 고친 일정은 남아요\./
+  assert.match(view, told)
+  assert.match(list, told)
+  assert.doesNotMatch(view, /내 일정은 그대로 남아요/)
   assert.match(view, /:error="unsave\.error\.value"/)
 })
 

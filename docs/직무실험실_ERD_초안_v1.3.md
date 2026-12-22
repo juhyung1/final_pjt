@@ -16,7 +16,7 @@
 | ③ 경험·체크인 | experience, experience_competency, checkin | 이인지 |
 | ④ 분석·AI | analysis_snapshot, analysis_score, analysis_evidence, ai_job, ai_result, ai_call_log, skill_tag_suggestion | 임주형(AI 작업), 이인지(skill_tag_suggestion) |
 | ⑤ 실험·회고 | experiment_proposal, experiment, retrospective | 임주형 |
-| ⑥ 공고 | job_posting, posting_requirement, scrap | 이인지(등록·스크랩), 임주형(검색·추출) |
+| ⑥ 공고 | job_posting, posting_requirement, scrap, live_scrap(12/22) | 이인지(등록·스크랩), 임주형(검색·추출·실시간 관심 공고) |
 | ⑦ 커뮤니티·챌린지 | follow, post, comment, challenge, participation, certification, team, team_member, team_share, peer_feedback, share_link, oauth_account, evidence_link | 이인지(커뮤니티·팀·공유·GitHub 테이블), 임주형(챌린지), 유예린(팀·공유·GitHub API·화면) |
 | ⑧ 지원·일정 (12/05) | application, user_schedule | 유예린(테이블·API·화면), 이인지(탈퇴 삭제·마감 D-1 알림) |
 
@@ -385,6 +385,20 @@ erDiagram
     text note
     datetime saved_at
   }
+  users ||--o{ live_scrap : "실시간 공고 찜"
+  live_scrap {
+    bigint id PK
+    bigint user_id FK "UK (user_id, live_posting_id)"
+    bigint live_posting_id "공공데이터 공고 번호(FK 없음)"
+    varchar title "저장할 때의 복사"
+    varchar company "저장할 때의 복사"
+    date expires_at "NULL 허용"
+    mediumtext snapshot "상세 전체(JSON)"
+    varchar reason "저장 이유"
+    text note
+    datetime saved_at
+    datetime updated_at
+  }
 ```
 
 ## ⑦ 커뮤니티·챌린지
@@ -583,6 +597,7 @@ erDiagram
     bigint id PK
     bigint user_id FK
     bigint posting_id FK "NULL 허용"
+    bigint live_posting_id "실시간 공고를 저장해 만든 일정만, NULL 허용 (12/22)"
     varchar type "DEADLINE·INTERVIEW·ETC, 서버 검사"
     varchar title "100자"
     date schedule_date "NOT NULL"

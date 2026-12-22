@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { COMMUNITY_CHILDREN, MENUS } from '../src/components/layout/navMenus.ts'
 import {
   availableSteps,
   clampIndex,
@@ -7,6 +9,7 @@ import {
   decideAutoStart,
   nextPresentIndex,
   hasSeenTour,
+  isMenuSelector,
   isOnboardingSeen,
   onboardingCacheKey,
   markTourSeen,
@@ -39,8 +42,12 @@ test('저장소가 없거나 예외를 던져도 터지지 않는다', () => {
   assert.equal(hasSeenTour(null, 'Home'), false)
   assert.doesNotThrow(() => markTourSeen(null, 'Home'))
   const broken = {
-    getItem() { throw new Error('denied') },
-    setItem() { throw new Error('denied') },
+    getItem() {
+      throw new Error('denied')
+    },
+    setItem() {
+      throw new Error('denied')
+    },
   }
   assert.equal(hasSeenTour(broken, 'Home'), false)
   assert.doesNotThrow(() => markTourSeen(broken, 'Home'))
@@ -55,8 +62,14 @@ test('자동 표시는 처음 방문이고 보여 줄 단계가 있을 때만', 
 test('화면에 없는 요소의 단계는 건너뛴다', () => {
   const steps = [{ selector: '#a' }, { selector: '#b' }, { selector: '#c' }]
   const got = availableSteps(steps, (sel) => sel !== '#b')
-  assert.deepEqual(got.map((x) => x.selector), ['#a', '#c'])
-  assert.deepEqual(availableSteps(steps, () => false), [])
+  assert.deepEqual(
+    got.map((x) => x.selector),
+    ['#a', '#c'],
+  )
+  assert.deepEqual(
+    availableSteps(steps, () => false),
+    [],
+  )
 })
 
 test('단계 번호는 범위 안에 머물고 "n / 전체"로 표시된다', () => {
@@ -103,17 +116,47 @@ test('안내 데이터: 홈에만 3~6단계가 있고, 다른 화면에는 안�
   assert.ok(PAGE_TOURS.Home.length >= 3 && PAGE_TOURS.Home.length <= 6)
   assert.deepEqual(Object.keys(PAGE_TOURS), ['Home'])
   for (const s of PAGE_TOURS.Home) assert.match(s.selector, /^\[data-tour="[\w-]+"\]$/)
-  for (const key of ['ExperienceList', 'Analysis', 'JobList', 'PostingList', 'ScrapList', 'Schedules', 'CommunityList']) {
+  for (const key of [
+    'ExperienceList',
+    'Analysis',
+    'JobList',
+    'PostingList',
+    'ScrapList',
+    'Schedules',
+    'CommunityList',
+  ]) {
     assert.deepEqual(stepsForPage(key), [], key)
   }
   assert.deepEqual(stepsForPage(null), [])
 })
 
-test('홈 안내는 큰 영역(체크인·분석·실험·일정·공고)만 소개하고 바로가기·세부 메뉴는 없다', () => {
-  const selectors = PAGE_TOURS.Home.map((x) => x.selector)
-  assert.ok(!selectors.some((x) => x.includes('shortcuts')))
-  // 홈 왼쪽 체크인, 오른쪽 분석 순서(12/21 재배치)
-  assert.ok(selectors.indexOf('[data-tour="home-checkin"]') < selectors.indexOf('[data-tour="home-analysis"]'))
+// 12/22 피드백: 홈 카드 대신 상단 대메뉴를 하나씩 짚는다. 이름·순서는 화면의 메뉴와 같아야 한다.
+test('홈 안내는 상단 대메뉴 5개를 화면의 이름·순서 그대로 짚고, 세부 메뉴는 돌지 않는다', () => {
+  assert.deepEqual(
+    PAGE_TOURS.Home.map((x) => [x.title, x.selector]),
+    MENUS.map((m) => [m.label, `[data-tour="menu-${m.to.slice(1)}"]`]),
+  )
+  assert.equal(PAGE_TOURS.Home.length, 5)
+  for (const s of PAGE_TOURS.Home) assert.ok(isMenuSelector(s.selector), s.selector)
+  assert.equal(isMenuSelector('[data-tour="gnb-toggle"]'), false)
+})
+
+test('안내 설명은 그 메뉴의 화면을 말하고, 커뮤니티는 게시판 이름을 모두 적는다', () => {
+  const community = PAGE_TOURS.Home.find((x) => x.title === '커뮤니티')
+  for (const board of COMMUNITY_CHILDREN)
+    assert.ok(community.body.includes(board.title), board.title)
+})
+
+test('상단바와 전체 메뉴 모두 메뉴 이름에 같은 data-tour 를 달고, 둘러보는 동안 전체 메뉴를 펼친다', () => {
+  const src = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const attr = /:data-tour="`menu-\$\{menu\.to\.slice\(1\)\}`"/g
+  assert.equal(src('../src/components/layout/AppNav.vue').match(attr)?.length, 1)
+  assert.equal(src('../src/components/layout/AppMobileMenu.vue').match(attr)?.length, 2)
+  const header = src('../src/components/layout/AppHeader.vue')
+  assert.match(header, /open\.value \|\| tourMenu\.held/)
+  assert.match(header, /data-tour="gnb-toggle"/)
+  // 대상이 고정 상단바에 있어 문서를 내리지 않는다
+  assert.doesNotMatch(src('../src/features/tour/components/CoachTour.vue'), /scrollIntoView/)
 })
 
 test('온보딩 본 여부: 기준은 계정이고, 서버가 안 주면 열지 않는다', () => {
@@ -154,11 +197,22 @@ test('둘러보는 도중 사라진 요소는 건너뛴다(다음/이전), 갈 �
   assert.equal(nextPresentIndex(steps, 2, -1, exists), 0)
   assert.equal(nextPresentIndex(steps, 2, 1, exists), -1)
   assert.equal(nextPresentIndex(steps, 0, -1, exists), -1)
-  assert.equal(nextPresentIndex(steps, 0, 1, () => false), -1)
+  assert.equal(
+    nextPresentIndex(steps, 0, 1, () => false),
+    -1,
+  )
 })
 
 test('자동 시작 판단: 이미 열려 있으면 멈추고, 모달이 열려 있으면 횟수 없이 기다린다', () => {
-  const base = { seen: false, tourActive: false, modalOpen: false, availableCount: 2, totalCount: 2, tries: 0, maxTries: 10 }
+  const base = {
+    seen: false,
+    tourActive: false,
+    modalOpen: false,
+    availableCount: 2,
+    totalCount: 2,
+    tries: 0,
+    maxTries: 10,
+  }
   assert.equal(decideAutoStart(base), 'open')
   assert.equal(decideAutoStart({ ...base, tourActive: true }), 'stop')
   assert.equal(decideAutoStart({ ...base, seen: true }), 'stop')

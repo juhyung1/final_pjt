@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 실시간 공공기관 공고의 마감 일정. 등록 공고(ScheduleMapper 의 *ScrapDeadline)와 같은 규칙이고 posting_id 대신 live_posting_id 를 쓴다. -->
+<mapper namespace="com.ssafy.jobslab.domain.schedule.mapper.LiveDeadlineMapper">
+
+  <select id="countDeadlines" flushCache="true" resultType="long">
+    SELECT COUNT(*) FROM user_schedule WHERE user_id = #{userId} AND live_posting_id = #{livePostingId} AND type = 'DEADLINE'
+  </select>
+
+  <insert id="insertDeadline">
+    INSERT INTO user_schedule (user_id, live_posting_id, type, title, schedule_date, source, created_at, updated_at)
+    VALUES (#{userId}, #{livePostingId}, 'DEADLINE', #{title}, #{scheduleDate}, 'SCRAP', #{now}, #{now})
+  </insert>
+
+  <delete id="deleteDeadline">
+    DELETE FROM user_schedule WHERE user_id = #{userId} AND live_posting_id = #{livePostingId} AND type = 'DEADLINE' AND source = 'SCRAP'
+  </delete>
+
+</mapper>

@@ -27,6 +27,11 @@ public class PublicRecruitmentClient {
 	/** 진행 중 정보통신 공고는 수십 건이라 한 번에 받는다. 2026-12-01 기준 47건. */
 	private static final int MAX_ROWS = 1000;
 
+	/** 긴 글 한 칸의 최대 길이. 실제 응답에서 가장 긴 칸은 1,500자 남짓이다. 서버 메모리가 1GB 라 상한을 둔다. */
+	static final int MAX_TEXT = 4000;
+
+	private static final String CUT_NOTICE = "\n… (뒷부분은 원문에서 확인해 주세요)";
+
 	private static final DateTimeFormatter YMD = DateTimeFormatter.BASIC_ISO_DATE;
 
 	private final RestClient restClient;
@@ -82,7 +87,43 @@ public class PublicRecruitmentClient {
 				item.workRgnNmLst(),
 				parseDate(item.pbancBgngYmd()),
 				parseDate(item.pbancEndYmd()),
-				item.srcUrl());
+				item.srcUrl(),
+				new PublicRecruitment.Detail(
+						longText(item.aplyQlfcCn()),
+						longText(item.prefCn()),
+						longText(item.prefCondCn()),
+						longText(item.scrnprcdrMthdExpln()),
+						longText(item.disqlfcRsn()),
+						longText(item.acbgCondNmLst()),
+						toCount(item.recrutNope()),
+						longText(item.ncsCdNmLst()),
+						"Y".equalsIgnoreCase(item.replmprYn())));
+	}
+
+	private static String longText(String text) {
+		if (text == null || text.isBlank()) {
+			return null;
+		}
+		String value = text.replace("\r\n", "\n").replace('\r', '\n').strip();
+		if (value.length() <= MAX_TEXT) {
+			return value;
+		}
+		// 잘린 자리가 두 칸짜리 글자(서로게이트 쌍)의 가운데면 한 칸 앞에서 자른다.
+		int end = Character.isHighSurrogate(value.charAt(MAX_TEXT - 1)) ? MAX_TEXT - 1 : MAX_TEXT;
+		return value.substring(0, end) + CUT_NOTICE;
+	}
+
+	/** 채용 인원. 모양이 달라져도 목록 전체가 실패하지 않게 어떤 값이든 받아 양수만 쓴다. */
+	private static Integer toCount(Object value) {
+		if (value == null) {
+			return null;
+		}
+		try {
+			int count = Integer.parseInt(value.toString().strip());
+			return count > 0 ? count : null;
+		} catch (NumberFormatException e) {
+			return null;
+		}
 	}
 
 	private static LocalDate parseDate(String ymd) {
@@ -110,7 +151,16 @@ public class PublicRecruitmentClient {
 			String workRgnNmLst,
 			String pbancBgngYmd,
 			String pbancEndYmd,
-			String srcUrl) {
+			String srcUrl,
+			String aplyQlfcCn,
+			String prefCn,
+			String prefCondCn,
+			String scrnprcdrMthdExpln,
+			String disqlfcRsn,
+			String acbgCondNmLst,
+			Object recrutNope,
+			String ncsCdNmLst,
+			String replmprYn) {
 	}
 
 }

@@ -272,5 +272,5 @@ test('마이페이지 "온보딩 다시 보기"는 이미 본 홈 안내도 처�
   await page.getByRole('link', { name: '온보딩 다시 보기' }).click()
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByText(/둘러보기 1 \/ \d+/)).toBeVisible()
-  await expect(page.getByRole('dialog', { name: '기록·체크인' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '경험 기록' })).toBeVisible()
 })

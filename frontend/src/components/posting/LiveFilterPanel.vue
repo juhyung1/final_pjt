@@ -84,8 +84,7 @@ defineEmits<{
     />
 
     <p class="text-xs text-text-muted">
-      공공기관 채용정보(NCS 정보통신 분야)를 마감 임박순으로 보여 줘요. 카드를 누르면 원문이 새
-      탭에서 열려요.
+      공공기관 채용정보(NCS 정보통신 분야)를 보여 줘요. 카드를 누르면 상세 내용이 열려요.
     </p>
   </BaseCard>
 </template>
