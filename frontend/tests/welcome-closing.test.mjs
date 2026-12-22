@@ -144,9 +144,11 @@ test('입자 분해 글자: 동작 줄이기에서는 dissolve 를 읽지 않고
   assert.match(src, /reduced \? 0 :/)
 })
 
+const HOOK = '../src/features/welcome/closing/HookLines.vue'
+
 test('첫 화면: 질문(h1) → 제안 문장 → 카드 3장 아래 시작 버튼 순서로 문구가 있다', () => {
-  const hook = read('../src/features/welcome/closing/HookLines.vue')
-  assert.match(hook, /<h1[^>]*>\s*<span class="wc-line"><span>경험을 쌓았는데,<\/span><\/span>/)
+  const hook = read(HOOK)
+  assert.match(hook, /<h1[^>]*>\s*<span class="hook-line"><span[^>]*>경험을 쌓았는데,<\/span><\/span>/)
   assert.match(hook, /방향은 아직인가요\?/)
   assert.match(hook, />내 경험<\/em>에서/)
   assert.match(hook, />가능성<\/em>을 발견해보세요\./)
@@ -154,28 +156,49 @@ test('첫 화면: 질문(h1) → 제안 문장 → 카드 3장 아래 시작 버
   assert.match(hook, /나에게 맞는 직무의 단서를 찾아보세요\./)
   // QA 12-12: 첫 화면에서 공공데이터와 생성형 AI를 말한다
   assert.match(hook, /공공데이터\(NCS\)와 생성형 AI/)
-  assert.match(hook, /useRevealStage/)
   const preview = read('../src/features/welcome/components/WelcomePreview.vue')
   assert.ok(preview.indexOf('<FlowPreview') < preview.indexOf('내 경험으로 시작하기'))
   assert.match(preview, /<BaseButton :to="\{ name: 'Signup' \}"/)
   assert.match(preview, /useRevealStage/)
 })
 
-test('동작 줄이기: 줄 마스크·카드·선언문은 숨기지 않고 바로 보인다', () => {
+test('후크: 스크롤에 기대지 않고 한 화면 안에서 두 막이 겹쳐 시간으로 재생된다', () => {
+  const hook = read(HOOK)
+  assert.ok(!/useRevealStage|IntersectionObserver|data-reveal|subscribeFrame|scrollY|\bsticky\b/.test(hook))
+  assert.match(hook, /min-h-\[calc\(100svh-4rem\)\]/)
+  assert.equal(hook.match(/col-start-1 row-start-1/g).length, 2)
+})
+
+test('후크 시각: 1막이 다 나온 뒤 1초 넘게 머물고, 빠진 다음에 2막이 차례로 나온다', () => {
+  const hook = read(HOOK)
+  const delays = [...hook.matchAll(/--wc-d: ([\d.]+)s/g)].map((m) => Number(m[1]))
+  const out = Number(hook.match(/--wc-out: ([\d.]+)s/)[1])
+  const leave = Number(hook.match(/hook-leave ([\d.]+)s/)[1])
+  const [q1, q2, note, a1, a2, sub] = delays
+  assert.equal(delays.length, 6)
+  assert.ok(q1 < q2 && q2 < note)
+  assert.ok(out - (note + 0.8) >= 1)
+  assert.ok(a1 >= out + leave - 1e-9 && a2 > a1 && sub > a2)
+})
+
+test('동작 줄이기: 후크는 마지막 장면을 바로 보이고, 카드·선언문도 숨기지 않는다', () => {
+  const hook = read(HOOK)
+  const [base, motion] = hook.slice(hook.indexOf('<style')).split('@media (prefers-reduced-motion: no-preference)')
+  // 모션 설정 밖: 1막만 숨기고 애니메이션은 없다
+  assert.ok(!base.includes('animation'))
+  assert.match(base, /\.hook-out \.hook-line > span,\s*\.hook-out \.hook-note\s*\{\s*opacity: 0;/)
+  assert.match(motion, /animation:/)
   const css = read('../src/features/welcome/closing/closing.css')
-  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.wc-line > span,\s*\.wc-fade/)
+  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.wc-fade/)
   const manifesto = read('../src/features/welcome/components/WelcomeManifesto.vue')
   assert.match(manifesto, /if \(prefersReducedMotion\(\)\)/)
 })
 
-test('관찰 경계는 % 가 아니라 높이 기반 px 이고, 요소의 기준선(data-reveal-at)마다 만든다', () => {
+test('관찰 경계는 % 가 아니라 높이 기반 px 이고 기준선(0.86)과 같다', () => {
   assert.equal(revealRootMargin(844), '0px 0px -118px 0px')
   assert.equal(revealRootMargin(800), '0px 0px -112px 0px')
-  // 후크 문장의 기준선(0.66)
-  assert.equal(revealRootMargin(800, 0.66), '0px 0px -272px 0px')
   const src = read('../src/features/welcome/closing/useRevealStage.ts')
   assert.ok(!/rootMargin:\s*'[^']*%/.test(src))
-  assert.match(src, /revealRootMargin\(window\.innerHeight, line\)/)
   assert.match(src, /addEventListener\('resize'/)
 })
 
