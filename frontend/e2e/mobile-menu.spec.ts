@@ -31,10 +31,14 @@ test('회원: 직무 비교를 누르면 메뉴에서 직무 비교만 선택된
   await loginAs(page, '/jobs')
   const open = () => page.getByRole('button', { name: '메뉴', exact: true }).click()
   const menu = page.locator('#gnb')
+  // 세부 메뉴는 분류를 펼쳐야 보인다
+  const expand = () => menu.getByRole('button', { name: '직무 분석', exact: true }).click()
   await open()
+  await expand()
   await menu.getByRole('link', { name: '직무 비교' }).click()
   await expect(page).toHaveURL(/\/jobs\?mode=compare$/)
   await open()
+  await expand()
   await expect(menu.getByRole('link', { name: '직무 비교' })).toHaveAttribute(
     'aria-current',
     'page',

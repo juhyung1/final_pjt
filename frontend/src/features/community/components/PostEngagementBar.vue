@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { toRef } from 'vue'
+import { onBeforeUnmount, toRef, watch } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseSnackbar from '@/components/common/BaseSnackbar.vue'
+import { useToast } from '@/features/notification/composables/useToast'
 import type { Post } from '@/types/community'
 import { usePostEngagement } from '../composables/usePostEngagement'
 import PostEngagementButton from './PostEngagementButton.vue'
@@ -15,6 +15,24 @@ interface Props {
 
 const props = defineProps<Props>()
 const e = usePostEngagement(toRef(props, 'post'))
+
+// 스크랩 결과는 공용 토스트로 알린다. 다른 글로 바뀌거나 화면을 떠나면 닫는다("실행 취소"가 다른 글에 닿지 않게).
+const { showToast } = useToast()
+let dismiss: (() => void) | undefined
+watch(e.scrapNotice, (notice) => {
+  if (!notice) return dismiss?.()
+  dismiss = showToast({
+    title: notice.scrapped ? '글을 스크랩했어요' : '스크랩에서 뺐어요',
+    action: { label: '실행 취소', onClick: e.onScrap, isUndo: true },
+    ...(notice.scrapped && {
+      link: {
+        label: '스크랩한 글 보기 →',
+        to: { name: 'CommunityActivity', query: { type: 'SCRAPPED' } },
+      },
+    }),
+  })
+})
+onBeforeUnmount(() => dismiss?.())
 </script>
 
 <template>
@@ -60,22 +78,5 @@ const e = usePostEngagement(toRef(props, 'post'))
       :error="e.reportError.value"
       @submit="e.onReport"
     />
-    <BaseSnackbar v-slot="{ notice }" :notice="e.scrapNotice.value">
-      <span>{{ notice.scrapped ? '글을 스크랩했어요' : '스크랩에서 뺐어요' }}</span>
-      <button
-        type="button"
-        class="cursor-pointer font-bold whitespace-nowrap text-white underline underline-offset-4"
-        @click="e.onScrap"
-      >
-        실행 취소
-      </button>
-      <RouterLink
-        v-if="notice.scrapped"
-        class="font-bold whitespace-nowrap text-primary-300 no-underline"
-        :to="{ name: 'CommunityActivity', query: { type: 'SCRAPPED' } }"
-      >
-        스크랩한 글 보기 →
-      </RouterLink>
-    </BaseSnackbar>
   </section>
 </template>

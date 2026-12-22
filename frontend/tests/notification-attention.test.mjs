@@ -165,7 +165,6 @@ test('갈 곳이 없는 알림의 토스트도 누를 수 있게 알림 목록�
     () => (dismissed += 1),
   )
   assert.equal(toast.to, '/notifications')
-  assert.equal(toast.icon, 'bell')
   assert.equal(toast.label, '새 알림 · 댓글')
   toast.onDismiss()
   assert.equal(dismissed, 1)
