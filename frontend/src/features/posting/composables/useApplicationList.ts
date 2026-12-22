@@ -11,6 +11,11 @@ import {
   runLoadApplicationList,
   selectApplicationStatus,
 } from '@/api/applications'
+import type { ApplicationListQuery } from '@/types/application'
+
+// 지원 현황 탭은 실시간 공공기관 공고의 지원 상태까지 함께 보여 준다(일정의 공고 선택지는 등록 공고만 쓴다).
+const listWithLive = (query: ApplicationListQuery) =>
+  listMyApplications({ ...query, includeLive: true })
 
 /**
  * S-21 "지원 현황" 탭의 상태. 상태별 거르기·쪽 이동·번호표(늦게 온 옛 응답 버리기)는 api/applicationFlows.ts 의 규칙을 그대로 쓴다.
@@ -46,7 +51,7 @@ export function useApplicationList() {
   async function loadCounts() {
     try {
       const pages = await Promise.all(
-        APPLICATION_STATUS_FILTERS.map((f) => listMyApplications({ status: f.value, page: 0 })),
+        APPLICATION_STATUS_FILTERS.map((f) => listWithLive({ status: f.value, page: 0 })),
       )
       counts.value = Object.fromEntries(
         APPLICATION_STATUS_FILTERS.map((f, i) => [f.value, pages[i].totalElements]),
@@ -56,7 +61,7 @@ export function useApplicationList() {
     }
   }
 
-  const load = () => runLoadApplicationList(state, listMyApplications, toApiError)
+  const load = () => runLoadApplicationList(state, listWithLive, toApiError)
   onMounted(() => {
     load()
     loadCounts()

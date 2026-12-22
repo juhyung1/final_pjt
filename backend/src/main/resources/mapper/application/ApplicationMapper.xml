@@ -7,7 +7,7 @@
 <mapper namespace="com.ssafy.jobslab.domain.application.mapper.ApplicationMapper">
 
   <sql id="rowColumns">
-    a.id, a.posting_id, p.title, p.company, p.expires_at, a.status, a.memo, a.applied_at, a.updated_at
+    a.id, a.posting_id, p.title, p.company, p.expires_at, a.status, a.memo, a.applied_at, a.updated_at, NULL AS live_posting_id
   </sql>
 
   <select id="postingExists" flushCache="true" resultType="boolean">
@@ -54,5 +54,63 @@
     WHERE a.user_id = #{userId}
     <if test="status != null">AND a.status = #{status}</if>
   </select>
+
+  <!-- 여기부터 실시간 공공기관 공고의 지원 상태(live_application, 12/22). 제목·회사·마감일은 처음 남길 때 복사해 둔 값이다. -->
+
+  <sql id="liveColumns">
+    l.id, NULL AS posting_id, l.title, l.company, l.expires_at, l.status, l.memo, l.applied_at, l.updated_at, l.live_posting_id
+  </sql>
+
+  <!-- 두 표를 합친 뒤에 정렬하고 쪽을 나눈다. 두 표의 id 는 겹칠 수 있어, 같은 시각이면 실시간 공고를 먼저, 같은 표 안에서는 id 가 큰 쪽이 먼저다. -->
+  <select id="findPageWithLive" flushCache="true" resultType="com.ssafy.jobslab.domain.application.dto.ApplicationDtos$ApplicationRow">
+    SELECT id, posting_id, title, company, expires_at, status, memo, applied_at, updated_at, live_posting_id
+    FROM (
+      SELECT <include refid="rowColumns"/>
+      FROM application a JOIN job_posting p ON p.id = a.posting_id
+      WHERE a.user_id = #{userId}
+      <if test="status != null">AND a.status = #{status}</if>
+      UNION ALL
+      SELECT <include refid="liveColumns"/>
+      FROM live_application l
+      WHERE l.user_id = #{userId}
+      <if test="status != null">AND l.status = #{status}</if>
+    ) both_kinds
+    ORDER BY updated_at DESC, CASE WHEN live_posting_id IS NULL THEN 1 ELSE 0 END, id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countLiveByUser" flushCache="true" resultType="long">
+    SELECT COUNT(*) FROM live_application l
+    WHERE l.user_id = #{userId}
+    <if test="status != null">AND l.status = #{status}</if>
+  </select>
+
+  <select id="findByLivePosting" flushCache="true" resultType="com.ssafy.jobslab.domain.application.dto.ApplicationDtos$ApplicationRow">
+    SELECT <include refid="liveColumns"/>
+    FROM live_application l
+    WHERE l.user_id = #{userId} AND l.live_posting_id = #{livePostingId}
+  </select>
+
+  <select id="lockLiveApplication" flushCache="true" resultType="long">
+    SELECT id FROM live_application WHERE user_id = #{userId} AND live_posting_id = #{livePostingId} FOR UPDATE
+  </select>
+
+  <select id="findScrapCopy" flushCache="true" resultType="com.ssafy.jobslab.domain.application.dto.ApplicationDtos$LiveCopy">
+    SELECT title, company, expires_at, snapshot FROM live_scrap WHERE user_id = #{userId} AND live_posting_id = #{livePostingId}
+  </select>
+
+  <insert id="insertLiveApplication">
+    INSERT INTO live_application (user_id, live_posting_id, title, company, expires_at, snapshot, status, memo, applied_at, created_at, updated_at)
+    VALUES (#{userId}, #{livePostingId}, #{copy.title}, #{copy.company}, #{copy.expiresAt}, #{copy.snapshot}, #{status}, #{memo}, #{appliedAt}, #{now}, #{now})
+  </insert>
+
+  <update id="updateLiveApplication">
+    UPDATE live_application SET status = #{status}, memo = #{memo}, applied_at = #{appliedAt}, updated_at = #{now}
+    WHERE id = #{id} AND user_id = #{userId}
+  </update>
+
+  <delete id="deleteLiveApplication">
+    DELETE FROM live_application WHERE user_id = #{userId} AND live_posting_id = #{livePostingId}
+  </delete>
 
 </mapper>

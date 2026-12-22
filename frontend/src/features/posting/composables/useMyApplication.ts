@@ -14,13 +14,15 @@ import {
   updatedAtText,
 } from '@/api/applications'
 import { useAuthStore } from '@/stores/auth'
+import type { ApplicationTarget } from '@/types/application'
 
 /**
  * S-20 사이드 "내 공고 관리"(JL19)의 상태. 회원만 쓴다. 비회원은 회원 전용 API 를 부르지 않는다(공개 화면 규칙).
  * 한 공고에 지원 상태는 한 건이라 "저장"이 없으면 만들고 있으면 통째로 바꾼다. 값 규칙은 api/applicationRules.ts,
- * 겹친 요청 규칙은 api/applicationFlows.ts 에 있다. 부모(PostingDetailView)가 :key 를 공고 번호로 주므로 다른 공고로 가면 새로 만들어진다.
+ * 겹친 요청 규칙은 api/applicationFlows.ts 에 있다. 부모(상세 화면)가 :key 를 공고 번호로 주므로 다른 공고로 가면 새로 만들어진다.
+ * 등록 공고는 번호, 실시간 공공기관 공고는 { livePostingId } 를 준다.
  */
-export function useMyApplication(getPostingId: () => number | string) {
+export function useMyApplication(getTarget: () => ApplicationTarget) {
   const auth = useAuthStore()
   const state = reactive(emptyApplicationState())
   const {
@@ -38,7 +40,7 @@ export function useMyApplication(getPostingId: () => number | string) {
   const confirmOpen = ref(false)
 
   function load() {
-    return runLoadApplication(state, () => getMyApplication(getPostingId()), toApiError)
+    return runLoadApplication(state, () => getMyApplication(getTarget()), toApiError)
   }
 
   // 서버 값(불러오기·저장·삭제 결과)이 바뀌면 입력칸을 그 값으로 맞춘다. 저장이 실패하면 saved 가 그대로라 입력은 지워지지 않는다.
@@ -80,14 +82,14 @@ export function useMyApplication(getPostingId: () => number | string) {
 
   function save() {
     return runSaveApplication(state, form, {
-      send: (payload) => saveMyApplication(getPostingId(), payload),
+      send: (payload) => saveMyApplication(getTarget(), payload),
       toError: toApiError,
     })
   }
 
   async function remove() {
     const done = await runDeleteApplication(state, {
-      send: () => deleteMyApplication(getPostingId()),
+      send: () => deleteMyApplication(getTarget()),
       toError: toApiError,
     })
     if (done) confirmOpen.value = false

@@ -2,7 +2,8 @@
 import BaseIcon from '@/components/common/BaseIcon.vue'
 import { cn } from '@/utils/cn'
 
-// 글 반응 버튼: 아이콘과 숫자만 둔다. 색은 숫자에만 준다(좋아요 빨강, 스크랩 노랑). 누른 상태는 채운 아이콘과 aria-pressed 로 알린다.
+// 글 반응 버튼: 아이콘과 숫자만 둔다. 누르기 전에는 색 없는 빈 아이콘, 누르면 하트는 빨강·별은 노랑으로 칠하고 숫자도 같은 계열로 바꾼다.
+// 누른 상태는 색만으로 알리지 않는다: 채운 모양과 aria-pressed 를 함께 쓴다.
 interface Props {
   kind: 'like' | 'scrap'
   count: number
@@ -12,8 +13,20 @@ interface Props {
 const { kind, pressed } = defineProps<Props>()
 
 const KINDS = {
-  like: { label: '좋아요', on: 'heart-fill', off: 'heart', count: 'text-heart' },
-  scrap: { label: '스크랩', on: 'star', off: 'star-outline', count: 'text-scrap' },
+  like: {
+    label: '좋아요',
+    on: 'heart-fill',
+    off: 'heart',
+    icon: 'text-heart',
+    count: 'text-heart',
+  },
+  scrap: {
+    label: '스크랩',
+    on: 'star',
+    off: 'star-outline',
+    icon: 'text-scrap-fill',
+    count: 'text-scrap',
+  },
 } as const
 </script>
 
@@ -26,9 +39,13 @@ const KINDS = {
     :title="KINDS[kind].label"
     :disabled="pending"
   >
-    <BaseIcon :name="pressed ? KINDS[kind].on : KINDS[kind].off" class="size-5" />
-    <span :class="cn('font-component text-sm font-bold tabular-nums', KINDS[kind].count)">{{
-      count
-    }}</span>
+    <BaseIcon
+      :name="pressed ? KINDS[kind].on : KINDS[kind].off"
+      :class="cn('size-5', pressed && KINDS[kind].icon)"
+    />
+    <span
+      :class="cn('font-component text-sm font-bold tabular-nums', pressed && KINDS[kind].count)"
+      >{{ count }}</span
+    >
   </button>
 </template>

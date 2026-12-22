@@ -4,9 +4,10 @@
 import { todayText } from '../postings'
 import { livePostings, nowText, savedScrapViews } from './postings'
 import { addLiveDeadlineSchedule, removeLiveDeadlineSchedule } from './schedules'
+import { savedApplicationCopy } from './applications'
+import { detailOf, findLive, findLiveScrap, liveScraps } from './liveData'
 import { scrapDeadlineTitle } from './scrapDeadlineTitle'
 
-const liveScraps = []
 let nextId = 1
 
 const error = (status, code, message, fieldErrors = []) => ({
@@ -21,32 +22,6 @@ const notListed = () =>
     '지금은 채용 목록에 없는 공고예요. 마감됐거나 내려갔을 수 있어요.',
   )
 const scrapNotFound = () => error(404, 'SCRAP_NOT_FOUND', '관심 공고를 찾을 수 없어요.')
-
-const find = (id) => livePostings('').find((p) => p.id === id)
-
-/** 상세에만 있는 값(가짜). */
-function detailOf(posting) {
-  return {
-    ...posting,
-    qualification: `□ 학력·전공 제한 없음 (예시)
-□ 정보처리 관련 자격 또는 같은 수준의 경험
-  - 마감일 기준으로 판단해요
-□ 임용 결격 사유가 없는 사람`,
-    preference: `○ 정보처리기사 보유자 (예시)
-○ 공공 정보시스템 운영 경험`,
-    preferenceCondition: '장애인,취업지원대상자',
-    process: `① 서류 전형
-② 필기 전형
-③ 면접 전형
-④ 최종 합격`,
-    disqualification: `○ 국가공무원법 제33조의 결격 사유에 해당하는 사람 (예시)
-○ 채용 비위로 합격이 취소된 지 5년이 지나지 않은 사람`,
-    education: '학력무관',
-    headcount: (posting.id % 4) + 1,
-    fields: ['정보통신'],
-    substitute: false,
-  }
-}
 
 const expired = (expiresAt) => !!expiresAt && expiresAt < todayText()
 
@@ -72,8 +47,7 @@ function merged(owner) {
  */
 export function handleLivePostingRequest({ method, url, params = {}, body, loggedIn, userId }) {
   const owner = loggedIn ? (userId ?? 'mock-user') : null
-  const mineOf = (livePostingId) =>
-    liveScraps.find((s) => s.owner === owner && s.livePostingId === livePostingId)
+  const mineOf = (livePostingId) => findLiveScrap(owner, livePostingId)
 
   if (method === 'get' && url === '/postings/live') {
     const content = livePostings(params.keyword).map((p) => ({
@@ -88,16 +62,18 @@ export function handleLivePostingRequest({ method, url, params = {}, body, logge
   if (method === 'get' && detail) {
     const id = Number(detail[1])
     const mine = mineOf(id)
-    const listed = find(id)
-    if (!listed && !mine) return notListed()
+    const listed = findLive(id)
+    // 목록에서 빠졌으면 관심 저장 사본을, 그것도 없으면 지원 상태를 남길 때의 사본을 보여 준다(서버와 같다).
+    const saved = listed ? null : (mine ?? (owner ? savedApplicationCopy(userId, id) : null))
+    if (!listed && !saved) return notListed()
     return {
       status: 200,
       data: {
-        ...(listed ? detailOf(listed) : mine.snapshot),
+        ...(listed ? detailOf(listed) : saved.snapshot),
         scrapped: !!mine,
         scrapId: mine?.id ?? null,
         fromSavedCopy: !listed,
-        fetchedAt: listed ? nowText() : mine.savedAt,
+        fetchedAt: listed ? nowText() : saved.savedAt,
         stale: false,
       },
     }
@@ -126,7 +102,7 @@ export function handleLivePostingRequest({ method, url, params = {}, body, logge
   if (!owner) return unauthorized()
 
   if (method === 'post' && !match[1]) {
-    const posting = find(Number(body.livePostingId))
+    const posting = findLive(Number(body.livePostingId))
     if (!posting) return notListed()
     if (mineOf(posting.id)) return error(409, 'SCRAP_ALREADY_EXISTS', '이미 저장한 공고예요.')
     const row = {

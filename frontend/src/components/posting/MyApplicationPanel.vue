@@ -24,13 +24,19 @@ import InterviewScheduleModal from './InterviewScheduleModal.vue'
 // 상태를 "면접"으로 처음 저장하면 면접 일정 만들기 창이 뜬다. 지원 상태는 이 화면과 S-21 "지원 현황"에만 보여 주고 점수·AI 브리핑에는 쓰지 않는다.
 // 지원일(선택)은 지원 상태 아래 날짜 칸이다. 서버 규칙대로 지원 예정이거나 상태를 안 골랐으면 비활성이고, 지원 예정으로 바꾸면 값을 비운다.
 interface Props {
-  postingId: number
+  /** 등록 공고 번호. 실시간 공공기관 공고면 주지 않고 livePostingId 를 준다. */
+  postingId?: number
+  livePostingId?: number
   postingTitle: string
+  /** 채용 목록에서 내려간 실시간 공고. 관심 공고 사본도 없으면 지운 뒤 다시 남길 수 없어 삭제 확인창에서 알린다. */
+  lastCopy?: boolean
 }
 
 const props = defineProps<Props>()
 
-const app = useMyApplication(() => props.postingId)
+const app = useMyApplication(() =>
+  props.livePostingId ? { livePostingId: props.livePostingId } : props.postingId!,
+)
 const { auth, loading, loadError, saved, saving, deleting, saveError, fieldErrors, notice, form } =
   app
 const { deleteError, confirmOpen } = app
@@ -141,7 +147,11 @@ async function save() {
     <BaseConfirm
       v-model="confirmOpen"
       title="지원 상태 삭제"
-      message="이 공고에 남긴 지원 상태와 메모를 삭제할까요?"
+      :message="
+        lastCopy
+          ? '지금 채용 목록에 없는 공고예요. 관심 공고로 저장해 두지 않았다면 지운 뒤 다시 남길 수 없어요. 삭제할까요?'
+          : '이 공고에 남긴 지원 상태와 메모를 삭제할까요?'
+      "
       confirm-label="삭제"
       danger
       :loading="deleting"
@@ -152,6 +162,7 @@ async function save() {
     <InterviewScheduleModal
       v-model="interviewOpen"
       :posting-id="postingId"
+      :live-posting-id="livePostingId"
       :posting-title="postingTitle"
     />
   </BaseCard>

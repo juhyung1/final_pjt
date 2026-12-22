@@ -24,9 +24,11 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.ssafy.jobslab.domain.application.dto.ApplicationDtos.LiveCopy;
 import com.ssafy.jobslab.domain.application.dto.ApplicationDtos.PutRequest;
 import com.ssafy.jobslab.domain.application.dto.ApplicationDtos.Saved;
 import com.ssafy.jobslab.domain.application.service.ApplicationService;
+import com.ssafy.jobslab.domain.application.service.LiveApplicationService;
 import com.ssafy.jobslab.domain.auth.WithdrawalService;
 import com.ssafy.jobslab.global.error.ApiException;
 
@@ -46,6 +48,7 @@ class ApplicationConcurrencyTest {
 
     @Autowired JdbcTemplate db;
     @Autowired ApplicationService applications;
+    @Autowired LiveApplicationService liveApplications;
     @Autowired WithdrawalService withdrawals;
     @Autowired PasswordEncoder encoder;
     @Autowired TransactionTemplate tx;
@@ -220,6 +223,50 @@ class ApplicationConcurrencyTest {
         applications.put(owner, posting, request("APPLIED", "탈퇴 뒤 남으면 안 되는 메모"));
         withdrawals.withdraw(owner, "password123");
         assertThat(rows(owner)).isZero();
+    }
+
+    // ================= 실시간 공공기관 공고 (live_application) =================
+
+    static final LiveCopy COPY = new LiveCopy("실시간 공고", "기관", null, "{}");
+
+    int liveRows(long user) { return count("SELECT COUNT(*) FROM live_application WHERE user_id=?", user); }
+
+    @Test void 같은_실시간_공고에_같은_사람이_동시에_저장해도_모두_성공하고_한_줄만_남는다() throws Exception {
+        long owner = user();
+        int attempts = 10;
+        var start = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(attempts);
+        try {
+            List<Future<Saved>> futures = new ArrayList<>();
+            for (int i = 0; i < attempts; i++) {
+                PutRequest request = request("APPLIED", "메모 " + i);
+                futures.add(executor.submit(() -> { start.await(); return liveApplications.put(owner, 77L, request, COPY); }));
+            }
+            start.countDown();
+            int created = 0;
+            for (Future<Saved> f : futures) {
+                if (f.get(10, TimeUnit.SECONDS).created()) created++;
+            }
+            assertThat(created).as("새로 만든 요청은 정확히 하나").isEqualTo(1);
+            assertThat(liveRows(owner)).isEqualTo(1);
+        } finally { executor.shutdownNow(); }
+    }
+
+    @Test void 실시간_공고_저장이_커밋되기_전에_탈퇴가_오면_탈퇴가_기다렸다가_행을_지운다() throws Exception {
+        long owner = user();
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> save = holdOpen(executor, ready, release, () -> liveApplications.put(owner, 78L, request("APPLIED", null), COPY));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<?> withdrawal = executor.submit(() -> withdrawals.withdraw(owner, "password123"));
+            assertBlocked(withdrawal);
+            release.countDown();
+            save.get(5, TimeUnit.SECONDS);
+            withdrawal.get(5, TimeUnit.SECONDS);
+            assertThat(liveRows(owner)).isZero();
+        } finally { release.countDown(); executor.shutdownNow(); }
     }
 
 }
