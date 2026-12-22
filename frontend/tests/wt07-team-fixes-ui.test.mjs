@@ -30,7 +30,7 @@ test('첫 화면: 본문은 .container 로 좌우 여백을 맞추고 로고를 
   const view = read('src/views/landing/WelcomeView.vue')
   assert.match(view, /<main id="main" class="container /)
   assert.match(view, /<WelcomeHeader @logo="restartIntro" \/>/)
-  assert.match(view, /heroKey\.value \+= 1/)
+  assert.match(view, /introKey\.value \+= 1/)
   assert.match(view, /window\.scrollTo\(\{ top: 0/)
   assert.match(read('src/features/welcome/components/WelcomeHeader.vue'), /@click\.prevent="emit\('logo'\)"/)
 })
