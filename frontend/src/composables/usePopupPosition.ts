@@ -16,13 +16,18 @@ export function usePopupPosition(dialog: Ref<HTMLDialogElement | null>, anchor: 
     position.value = { top: `${top}px`, left: `${left}px` }
   }
 
+  // 주 수가 다른 달이나 연도 목록으로 바뀌면 창 높이가 달라진다. 그때도 다시 둔다.
+  const resizeObserver = new ResizeObserver(place)
+
   onMounted(() => {
     dialog.value?.showModal()
     place()
+    if (dialog.value) resizeObserver.observe(dialog.value)
     window.addEventListener('resize', place)
     window.addEventListener('scroll', place, true)
   })
   onBeforeUnmount(() => {
+    resizeObserver.disconnect()
     window.removeEventListener('resize', place)
     window.removeEventListener('scroll', place, true)
   })

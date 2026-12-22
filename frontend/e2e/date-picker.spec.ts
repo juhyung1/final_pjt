@@ -231,4 +231,36 @@ test.describe('날짜 선택 창', () => {
     await expect(popup).toBeHidden()
     await expect(modal).toBeVisible()
   })
+
+  test('연 뒤에 창이 길어져도(6주인 달·연도 목록) 화면 아래로 벗어나지 않는다', async ({
+    page,
+  }) => {
+    await openScheduleModal(page)
+    const popup = await openPicker(page)
+    const width = page.viewportSize()!.width
+    const gapBelow = async () => {
+      const box = (await popup.boundingBox())!
+      return page.viewportSize()!.height - (box.y + box.height)
+    }
+    // 5주인 달이 칸 아래에 겨우 들어가는 화면 높이를 찾는다
+    let height = 900
+    for (; height > 400; height -= 8) {
+      await page.setViewportSize({ width, height })
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)))
+      const gap = await gapBelow()
+      if (gap >= 0 && gap < 20) break
+    }
+    expect(height).toBeGreaterThan(400)
+
+    for (let i = 0; i < 8; i++) await popup.getByRole('button', { name: '다음 달' }).click()
+    await expect(popup).toContainText('2027년 8월')
+    await expect.poll(gapBelow).toBeGreaterThanOrEqual(0)
+
+    await popup
+      .getByRole('button', { name: /2027년 8월/ })
+      .first()
+      .click()
+    await expect(popup.getByRole('listbox', { name: '연도' })).toBeVisible()
+    await expect.poll(gapBelow).toBeGreaterThanOrEqual(0)
+  })
 })
