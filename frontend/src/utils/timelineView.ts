@@ -37,7 +37,7 @@ export const AXES: {
     label: '다시 하고 싶은 정도',
     dash: '5 4',
     shape: 'diamond',
-    colorClass: 'text-success-600',
+    colorClass: 'text-coral-600',
   },
 ]
 

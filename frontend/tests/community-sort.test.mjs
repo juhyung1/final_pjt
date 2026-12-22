@@ -1,4 +1,4 @@
-// 12/22 사용자 요청: 커뮤니티 게시글 목록을 최신순·조회수순·좋아요순·스크랩순으로 본다(기본 최신순).
+// 12/22 사용자 요청: 커뮤니티 게시글 목록을 최신순·조회수순·좋아요순으로 본다(기본 최신순). 스크랩순은 같은 날 저녁 요청으로 뺐다.
 // 서버 순서는 백엔드 PostEngagementApiTest 가 확인한다. 여기서는 순수 함수(정렬 옵션·mock 순서)를 직접 부르고,
 // http 를 끌어오는 composable·화면·mock 요청 처리는 글자로 확인한다.
 import assert from 'node:assert/strict'
@@ -15,14 +15,13 @@ import {
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
-test('정렬은 최신순·조회수순·좋아요순·스크랩순 네 개이고 mock 이 받는 값과 같다', () => {
+test('정렬은 최신순·조회수순·좋아요순 세 개이고 mock 이 받는 값과 같다', () => {
   assert.deepEqual(
     POST_SORTS.map((s) => [s.value, s.label]),
     [
       ['latest', '최신순'],
       ['views', '조회수순'],
       ['likes', '좋아요순'],
-      ['scraps', '스크랩순'],
     ],
   )
   assert.deepEqual(
@@ -33,7 +32,8 @@ test('정렬은 최신순·조회수순·좋아요순·스크랩순 네 개이�
 })
 
 test('주소의 sort 가 없거나 모르는 값이면 최신순이고, 최신순은 주소에 적지 않는다', () => {
-  for (const value of ['', 'popular', 'VIEWS']) assert.equal(toPostSort(value), 'latest')
+  // scraps 는 없앤 스크랩순의 옛 주소다
+  for (const value of ['', 'popular', 'VIEWS', 'scraps']) assert.equal(toPostSort(value), 'latest')
   for (const { value } of POST_SORTS) {
     assert.equal(isPostSort(value), true)
     assert.equal(toPostSort(value), value)
@@ -48,14 +48,13 @@ const order = (rows, sort) => [...rows].sort(byPinThenSort(sort)).map((p) => p.i
 test('mock 은 고른 기준 내림차순으로 늘어놓는다', () => {
   const rows = [
     post(1, '2026-12-01T00:00:00', { viewCount: 30, likes: [1] }),
-    post(2, '2026-12-02T00:00:00', { viewCount: 10, likes: [1, 2, 3], scraps: [1] }),
-    post(3, '2026-12-03T00:00:00', { viewCount: 20, scraps: [1, 2, 3] }),
-    post(4, '2026-12-04T00:00:00', { likes: [1, 2], scraps: [1, 2] }),
+    post(2, '2026-12-02T00:00:00', { viewCount: 10, likes: [1, 2, 3] }),
+    post(3, '2026-12-03T00:00:00', { viewCount: 20 }),
+    post(4, '2026-12-04T00:00:00', { likes: [1, 2] }),
   ]
   assert.deepEqual(order(rows, 'latest'), [4, 3, 2, 1])
   assert.deepEqual(order(rows, 'views'), [1, 3, 2, 4])
   assert.deepEqual(order(rows, 'likes'), [2, 4, 1, 3])
-  assert.deepEqual(order(rows, 'scraps'), [3, 4, 2, 1])
 })
 
 test('mock 은 기준이 같으면 최신순, 시각도 같으면 id 큰 글이 먼저다', () => {
@@ -69,7 +68,7 @@ test('mock 은 기준이 같으면 최신순, 시각도 같으면 id 큰 글이 
 })
 
 test('mock 의 고정 글은 어떤 정렬이든 맨 위이고, 나중에 고정한 글이 더 위다', () => {
-  const many = { viewCount: 99, likes: [1, 2, 3], scraps: [1, 2, 3] }
+  const many = { viewCount: 99, likes: [1, 2, 3] }
   const rows = [
     post(1, '2026-12-05T00:00:00', many),
     post(2, '2026-12-01T00:00:00', { ...many, pinnedAt: '2026-12-10T00:00:00' }),

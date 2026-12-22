@@ -61,8 +61,8 @@ public final class PostDtos {
 	public record LikeResult(boolean liked, long likeCount) {
 	}
 
-	/** 글 스크랩 토글 결과: 토글 뒤 내가 스크랩했는지(스크랩 수는 공개하지 않는다). */
-	public record ScrapResult(boolean scrapped) {
+	/** 글 스크랩 토글 결과: 토글 뒤 내가 스크랩했는지와 글의 스크랩 수(12/22 결정으로 공개, 누가 했는지는 내보내지 않는다). */
+	public record ScrapResult(boolean scrapped, long scrapCount) {
 	}
 
 	public record ReportResult(boolean reported) {
@@ -102,7 +102,7 @@ public final class PostDtos {
 	public record PostDetail(long id, String boardType, Long jobRoleId, String jobRoleName, Long experimentId,
 			String title, String body, boolean anonymous, Author author, boolean mine, long commentCount,
 			LocalDateTime createdAt, LocalDateTime updatedAt,
-			long viewCount, long likeCount, boolean likedByMe, boolean scrappedByMe, boolean pinned) {
+			long viewCount, long likeCount, boolean likedByMe, boolean scrappedByMe, boolean pinned, long scrapCount) {
 	}
 
 	/**

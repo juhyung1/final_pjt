@@ -105,6 +105,7 @@ const savedExperienceId = computed(() => {
         <ExperienceFormFields
           v-model="form"
           :errors="fieldErrors"
+          :is-title-required="!isEdit"
           @clear="state.clearError"
           @blur="state.validateField"
         />

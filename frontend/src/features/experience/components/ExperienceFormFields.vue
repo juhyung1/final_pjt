@@ -15,9 +15,10 @@ import type { ExperienceFormState, FieldErrorMap } from '../types/form'
 // S-07 날짜·종류·제목·한 일·결과물 링크 입력칸. 입력하면 그 칸의 오류 문구를 지우도록 clear 를 보낸다.
 interface Props {
   errors: FieldErrorMap
+  isTitleRequired?: boolean // 새 기록에서만 켠다
 }
 
-defineProps<Props>()
+const { errors, isTitleRequired = false } = defineProps<Props>()
 defineEmits<{
   (e: 'clear', field: keyof FieldErrorMap): void
   (e: 'blur', field: keyof FieldErrorMap): void
@@ -82,7 +83,8 @@ const today = seoulToday()
 
     <BaseInput
       v-model="form.title"
-      label="제목 (선택)"
+      label="제목"
+      :required="isTitleRequired"
       :maxlength="EXPERIENCE_TITLE_MAX"
       placeholder="예: 팀 프로젝트 로그인 API 구현"
       :error="errors.title"

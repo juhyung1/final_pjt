@@ -6,7 +6,7 @@ import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import HomeAnalysisCard from '@/features/home/components/HomeAnalysisCard.vue'
-import HomeBackupCard from '@/features/home/components/HomeBackupCard.vue'
+import HomeRoleCardLink from '@/features/home/components/HomeRoleCardLink.vue'
 import HomeCheckinCard from '@/features/home/components/HomeCheckinCard.vue'
 import HomeExperimentCard from '@/features/home/components/HomeExperimentCard.vue'
 import HomeGreeting from '@/features/home/components/HomeGreeting.vue'
@@ -89,7 +89,7 @@ const otherRetros = computed(
         >
           <HomeRecentCard :items="home.recentExperiences" :titles="extras.recentTitles.value" />
           <HomeExperimentCard v-if="otherRetros.length" :items="otherRetros" />
-          <HomeBackupCard :today="extras.today" />
+          <HomeRoleCardLink />
         </div>
       </template>
     </LoadingSwap>

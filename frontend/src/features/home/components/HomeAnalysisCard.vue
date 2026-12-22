@@ -22,7 +22,7 @@ const PERIODS = [
   { value: TREND_MAX_DAYS, label: '월간' },
 ]
 // 흰 바탕에서 색각 이상까지 구분되는지 확인한 조합이다. 이름과 점수를 늘 함께 적어 색만으로 구분하지 않는다.
-const COLORS = ['text-primary-600', 'text-mint-600', 'text-purple-300', 'text-amber-600']
+const COLORS = ['text-primary-600', 'text-coral-600', 'text-purple-300', 'text-amber-600']
 
 const days = ref(TREND_MAX_DAYS)
 const trend = computed(() => buildHomeTrend(history, today, days.value))
@@ -69,7 +69,7 @@ const deltaText = (delta: number) => (delta > 0 ? `+${delta}` : String(delta))
               :class="
                 cn(
                   'font-component text-xs font-semibold tabular-nums',
-                  series.delta > 0 ? 'text-success-600' : 'text-ink-soft',
+                  series.delta > 0 ? 'text-primary-600' : 'text-ink-soft',
                 )
               "
               >{{ deltaText(series.delta) }}</span

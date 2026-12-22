@@ -8,7 +8,6 @@ import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
-import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -42,7 +41,9 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader title="커뮤니티" description="실험 후기·멘토 Q&A·자유 글을 찾아요.">
-      <BaseButton v-if="auth.isLoggedIn" @click="router.push(writeLink)">글쓰기</BaseButton>
+      <BaseButton variant="create" v-if="auth.isLoggedIn" @click="router.push(writeLink)"
+        >글쓰기</BaseButton
+      >
       <RouterLink v-else class="self-center text-sm font-semibold text-primary-600" :to="loginLink">
         로그인하고 글쓰기
       </RouterLink>
@@ -57,33 +58,31 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
           @update:model-value="list.selectBoard"
         />
 
-        <BaseStickyBar>
-          <div class="flex flex-wrap items-stretch gap-2.5">
-            <div class="w-full flex-none sm:w-50">
-              <BaseSelect
-                :model-value="filters.jobRoleId"
-                aria-label="직무"
-                @update:model-value="list.setQuery({ jobRoleId: String($event) })"
-              >
-                <option value="">직무 전체</option>
-                <option :value="NO_ROLE_QUERY">{{ NO_ROLE_LABEL }}</option>
-                <option v-for="role in roles" :key="role.id" :value="String(role.id)">
-                  {{ role.name }}
-                </option>
-              </BaseSelect>
-            </div>
-            <div class="min-w-0 flex-1">
-              <BaseSearchBar
-                v-model="keywordInput"
-                label="게시글 검색"
-                recent-scope="community"
-                placeholder="검색어"
-                :maxlength="KEYWORD_MAX"
-                @search="list.search"
-              />
-            </div>
+        <div class="flex flex-wrap items-stretch gap-2.5">
+          <div class="w-full flex-none sm:w-50">
+            <BaseSelect
+              :model-value="filters.jobRoleId"
+              aria-label="직무"
+              @update:model-value="list.setQuery({ jobRoleId: String($event) })"
+            >
+              <option value="">직무 전체</option>
+              <option :value="NO_ROLE_QUERY">{{ NO_ROLE_LABEL }}</option>
+              <option v-for="role in roles" :key="role.id" :value="String(role.id)">
+                {{ role.name }}
+              </option>
+            </BaseSelect>
           </div>
-        </BaseStickyBar>
+          <div class="min-w-0 flex-1">
+            <BaseSearchBar
+              v-model="keywordInput"
+              label="게시글 검색"
+              recent-scope="community"
+              placeholder="검색어"
+              :maxlength="KEYWORD_MAX"
+              @search="list.search"
+            />
+          </div>
+        </div>
         <BaseAppliedFilters :chips="appliedChips" @remove="removeApplied" @clear="clearApplied" />
 
         <LoadingSwap :loading="loading && !list.loaded.value" class="flex flex-col gap-6">

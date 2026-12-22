@@ -18,6 +18,9 @@ export function usePostEngagement(post: Ref<Post | null>) {
   const liked = ref(false)
   const likeCount = ref(0)
   const scrapped = ref(false)
+  const scrapCount = ref(0)
+  /** 스크랩 안내 알림. 누를 때마다 새 객체라 알림이 다시 뜬다. */
+  const scrapNotice = ref<{ scrapped: boolean } | null>(null)
   const likePending = ref(false)
   const scrapPending = ref(false)
   const actionError = ref('')
@@ -38,6 +41,8 @@ export function usePostEngagement(post: Ref<Post | null>) {
       liked.value = p?.likedByMe ?? false
       likeCount.value = p?.likeCount ?? 0
       scrapped.value = p?.scrappedByMe ?? false
+      scrapCount.value = p?.scrapCount ?? 0
+      scrapNotice.value = null
       likePending.value = scrapPending.value = reporting.value = false
       actionError.value = reportError.value = ''
       needLogin.value = reportOpen.value = reportDone.value = false
@@ -79,7 +84,9 @@ export function usePostEngagement(post: Ref<Post | null>) {
     try {
       const result = await toggleScrap(p.id)
       if (mySeq !== seq) return
-      scrapped.value = result
+      scrapped.value = result.scrapped
+      scrapCount.value = result.scrapCount
+      scrapNotice.value = { scrapped: result.scrapped }
     } catch (e) {
       if (mySeq === seq) actionError.value = toApiError(e).message
     } finally {
@@ -124,6 +131,8 @@ export function usePostEngagement(post: Ref<Post | null>) {
     liked,
     likeCount,
     scrapped,
+    scrapCount,
+    scrapNotice,
     likePending,
     scrapPending,
     actionError,

@@ -3,7 +3,6 @@ const SORT_COUNTS = {
   latest: () => 0,
   views: (p) => p.viewCount ?? 0,
   likes: (p) => (p.likes ?? []).length,
-  scraps: (p) => (p.scraps ?? []).length,
 }
 
 export const POST_SORTS = Object.keys(SORT_COUNTS)

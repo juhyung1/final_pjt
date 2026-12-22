@@ -20,7 +20,9 @@ interface Props {
 // 확인 창까지 뿌리가 둘이라, 부모가 준 class 는 버튼에 직접 붙인다.
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<Props>(), { lastCopy: false })
-const { isSaved, toggle } = useScrapToggle(() => props.posting)
+const { isSaved, toggle } = useScrapToggle(() => props.posting, {
+  canUndo: () => !props.lastCopy,
+})
 const isAsking = ref(false)
 
 function onClick() {

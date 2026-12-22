@@ -1,7 +1,7 @@
 /**
  * "이 실험을 경험으로 기록하기": 실험(과 회고)을 경험 기록 작성 화면(S-07)의 초안으로 바꾼다.
  * 주소에는 ?fromExperiment=<실험 id> 만 싣고, 내용은 작성 화면이 실험 API 로 읽어 와서 이 함수로 채운다.
- * 제목 칸은 건드리지 않는다. 실험 이름은 "한 일"에 들어간다.
+ * 실험 이름은 제목 칸과 "한 일" 첫 줄에 들어간다(새 기록은 제목이 필수다).
  */
 import type { Experiment } from '@/types/experiment'
 
@@ -11,6 +11,8 @@ export const EXPERIENCE_TASK_MAX = 1000
 export const EXPERIENCE_LINK_MAX = 2048
 
 export interface ExperienceDraftFromExperiment {
+  /** 제목 칸에 들어갈 실험 이름(글자 수 제한은 작성 폼이 맞춘다) */
+  title: string
   /** "한 일" 칸에 들어갈 글 */
   task: string
   /** 결과물 링크. 회고에 http(s) 링크가 있을 때만 */
@@ -69,6 +71,7 @@ export function experimentToExperienceDraft(source: DraftSource): ExperienceDraf
   const outputLink = links.map((l) => l.trim()).find(isHttpLink) ?? ''
 
   return {
+    title: task,
     task: lines.join('\n').slice(0, EXPERIENCE_TASK_MAX).trim(),
     outputLink,
     doneDate: experimentDoneDate(retro?.createdAt),

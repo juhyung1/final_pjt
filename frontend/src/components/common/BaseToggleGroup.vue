@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string | number">
 import { computed, ref } from 'vue'
+import BaseIcon from './BaseIcon.vue'
 import { useTabIndicator } from '@/composables/useTabIndicator'
 import { cn } from '@/utils/cn'
 import type { Option } from '@/types/common'
@@ -58,7 +59,10 @@ const { style: indicatorStyle, isAnimated } = useTabIndicator(root, () => model.
       :data-tab-active="model === option.value"
       @click="model = option.value"
     >
-      <span class="relative z-10">{{ option.label }}</span>
+      <span class="relative z-10 inline-flex items-center gap-1.5">
+        <BaseIcon v-if="option.icon" :name="option.icon" class="size-4" />
+        {{ option.label }}
+      </span>
     </button>
   </div>
 </template>
