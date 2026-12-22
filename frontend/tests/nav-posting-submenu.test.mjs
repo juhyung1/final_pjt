@@ -38,6 +38,21 @@ test('홈 메뉴는 없고(로고가 홈) 모든 메뉴에 세부 메뉴가 있�
     assert.equal(menu.to, menu.children[0].to, menu.label)
 })
 
+test('실험실 세부 메뉴는 내 실험·실험 제안·챌린지다', () => {
+  const lab = MENUS.find((m) => m.label === '실험실')
+  assert.deepEqual(
+    lab.children.map((c) => c.title),
+    ['내 실험', '실험 제안', '챌린지'],
+  )
+})
+
+test('데스크톱 메뉴 칸은 같은 폭 열이고 세부 항목은 자기 칸 너비에 글자를 가운데 둔다', () => {
+  const nav = read('../src/components/layout/AppNav.vue')
+  assert.match(nav, /auto-cols-fr grid-flow-col/)
+  assert.match(nav, /absolute inset-x-0 top-full/)
+  assert.equal(nav.match(/items-center justify-center rounded-md/g)?.length, 2)
+})
+
 test('커뮤니티 세부 메뉴는 게시판 네 개이고, 같은 게시판이면 강조된다', () => {
   assert.deepEqual(
     COMMUNITY_CHILDREN.map((c) => c.title),

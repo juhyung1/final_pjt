@@ -3,11 +3,12 @@ import { formatShortRange } from '@/utils/shortDate'
 import { goalReached } from '@/api/challengeStreak'
 import BaseChip from '@/components/common/BaseChip.vue'
 import ChallengeImage from '@/components/challenge/ChallengeImage.vue'
+import { PERIOD_CHIPS } from '@/features/challenge/challengePeriod'
 import type { ChallengeSummary } from '@/types/challenge'
 import { cn } from '@/utils/cn'
 
-// S-26 챌린지 카드: 이미지 띠, 직무 칩(없으면 "전체")·참여 중·종료 칩, 제목, "12/01 - 12/21 · 목표 7회".
-// 카드 어디를 눌러도 상세(S-27)로 간다(제목 링크의 after 가상 요소를 카드 전체로 넓힌다). 끝난 챌린지는 제목이 흐리다.
+// S-26 챌린지 카드: 이미지 띠, 직무 칩(없으면 "전체")·참여 중·기간 칩, 제목, "12/01 - 12/21 · 목표 7회".
+// 카드 어디를 눌러도 상세(S-27)로 간다(제목 링크의 after 가상 요소를 카드 전체로 넓힌다). 지난 챌린지는 제목이 흐리다.
 interface Props {
   item: ChallengeSummary
 }
@@ -31,8 +32,13 @@ defineProps<Props>()
         >
           목표 달성
         </BaseChip>
-        <BaseChip v-if="item.period === 'UPCOMING'" tone="notice" shape="pill">시작 전</BaseChip>
-        <BaseChip v-else-if="item.period === 'ENDED'" tone="neutral" shape="pill">종료</BaseChip>
+        <BaseChip
+          v-if="PERIOD_CHIPS[item.period]"
+          :tone="PERIOD_CHIPS[item.period]?.tone"
+          shape="pill"
+        >
+          {{ PERIOD_CHIPS[item.period]?.label }}
+        </BaseChip>
       </div>
       <h2 class="font-heading text-title-sm">
         <RouterLink

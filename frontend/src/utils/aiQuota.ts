@@ -8,9 +8,15 @@ function isCount(value: unknown): value is number {
 /** 서버 응답을 AiQuota 로 좁힌다. 모양이 맞지 않으면 null(화면은 아무것도 보이지 않는다). */
 export function toAiQuota(raw: unknown): AiQuota | null {
   if (typeof raw !== 'object' || raw === null) return null
-  const { limit, used, remaining, resetsAt } = raw as Record<string, unknown>
+  const { limit, used, remaining, resetsAt, unlimited } = raw as Record<string, unknown>
   if (!isCount(limit) || !isCount(used) || !isCount(remaining)) return null
-  return { limit, used, remaining, resetsAt: typeof resetsAt === 'string' ? resetsAt : '' }
+  return {
+    limit,
+    used,
+    remaining,
+    resetsAt: typeof resetsAt === 'string' ? resetsAt : '',
+    unlimited: unlimited === true,
+  }
 }
 
 /** setTimeout 은 약 24.8일(2^31ms)을 넘으면 바로 실행돼 버리므로, 한 번에 이만큼만 기다리고 깨어나서 다시 계산한다. */
@@ -41,13 +47,14 @@ export function quotaWaitMs(quota: AiQuota, now: number): number | null {
   return Math.min(left, MAX_QUOTA_WAIT_MS)
 }
 
-/** 한도를 다 썼는지 */
+/** 한도를 다 썼는지. 운영자(unlimited)는 다 쓰는 일이 없다. */
 export function isQuotaExhausted(quota: AiQuota): boolean {
-  return quota.remaining <= 0
+  return !quota.unlimited && quota.remaining <= 0
 }
 
 /** 화면에 보이는 한 줄. 다 썼으면 언제 다시 채워지는지 알려 준다. */
 export function quotaMessage(quota: AiQuota): string {
+  if (quota.unlimited) return '운영자는 AI 횟수 제한이 없어요.'
   if (isQuotaExhausted(quota)) return '오늘 AI 횟수를 다 썼어요. 내일 0시에 다시 채워져요.'
   return `오늘 남은 AI 횟수 ${quota.remaining}/${quota.limit}회`
 }

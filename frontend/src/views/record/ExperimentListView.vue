@@ -2,9 +2,7 @@
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
-import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
@@ -13,11 +11,10 @@ import ExperimentListItem from '@/components/experiment/ExperimentListItem.vue'
 import ExperimentStatusTabs from '@/components/experiment/ExperimentStatusTabs.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useExperimentList } from '@/features/experiment/composables/useExperimentList'
-import type { Option } from '@/types/common'
 import { cn } from '@/utils/cn'
 
 // S-13 내 실험(실험 목록). 상태 필터·쪽·불러오기·직접 작성 모달은 useExperimentList 가 맡고 이 파일은 화면을 조립한다.
-// 제목 블록은 다른 탭과 같은 BasePageHeader 다. 위 공백은 본문(AppLayout main pt-9)만 쓰고, 아래 요소 간격은 28 로 둔다.
+// 실험실 화면(LabView)의 탭 아래 내용이다. 제목 블록·실험실 탭은 LabView 가 그리고, 요소 간격은 28 로 둔다.
 const router = useRouter()
 const list = useExperimentList()
 const {
@@ -33,31 +30,12 @@ const {
   defaultJobRoleId,
 } = list
 
-// 실험실 탭: 내 실험(이 화면) / 챌린지(S-26)
-const LAB_TABS: Option<string>[] = [
-  { value: 'experiments', label: '내 실험' },
-  { value: 'challenges', label: '챌린지 · 함께 도전' },
-]
-const selectTab = (value: string) => {
-  if (value === 'challenges') router.push({ name: 'ChallengeList' })
-}
+// 제목 옆 "직접 작성하기"(LabView)가 작성 모달을 연다.
+defineExpose({ openForm: list.openForm })
 </script>
 
 <template>
-  <div class="flex flex-col gap-7 pb-2">
-    <BasePageHeader title="내 실험" description="계획부터 완료·중단까지, 내가 수락한 실험을 상태별로 확인해요.">
-      <BaseButton size="lg" data-tour="experiment-actions" @click="list.openForm">직접 작성하기</BaseButton>
-    </BasePageHeader>
-
-    <BaseSegmentedControl
-      :options="LAB_TABS"
-      model-value="experiments"
-      label="실험실"
-      @select="selectTab"
-    />
-    <p class="m-0 -mt-3 text-sm text-ink-soft">
-      챌린지 탭에서 다른 사람과 같은 실험에 도전하고 체크인을 이어갈 수 있어요.
-    </p>
+  <div class="flex flex-col gap-7">
     <ExperimentStatusTabs
       data-tour="experiment-status"
       :model-value="status"
