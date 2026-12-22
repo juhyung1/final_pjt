@@ -19,8 +19,8 @@ const TABS = [
   { value: 'scraps', label: '관심 공고' },
   { value: 'applications', label: '지원 현황' },
 ]
-const { tab, items, page, total, totalPages, loading, busy, error, editOpen, deleteOpen, form } =
-  scraps
+const { tab, items, page, total, totalPages, loading, busy, editOpen, deleteOpen, form } = scraps
+const { error, loadError } = scraps
 </script>
 
 <template>
@@ -49,15 +49,15 @@ const { tab, items, page, total, totalPages, loading, busy, error, editOpen, del
 
     <template v-if="tab === 'scraps'">
       <p
-        v-if="error && !editOpen && !deleteOpen"
+        v-if="loadError || (error && !editOpen && !deleteOpen)"
         class="flex items-center gap-3 text-sm text-danger-ink"
         role="alert"
       >
-        {{ error }}
-        <BaseButton variant="secondary" size="sm" @click="scraps.load">다시 시도</BaseButton>
+        {{ loadError || error }}
+        <BaseButton variant="secondary" size="sm" @click="scraps.refresh">다시 시도</BaseButton>
       </p>
       <BaseSkeletonList v-if="loading" :count="3" item-class="h-28" />
-      <BaseEmpty v-else-if="!items.length && !error" message="저장한 공고가 없어요.">
+      <BaseEmpty v-else-if="!items.length && !loadError" message="저장한 공고가 없어요.">
         <BaseButton to="/postings">공고 둘러보기</BaseButton>
       </BaseEmpty>
       <template v-else>

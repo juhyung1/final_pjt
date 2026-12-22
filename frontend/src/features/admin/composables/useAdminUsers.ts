@@ -2,6 +2,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { changeUserRole, listAdminUsers } from '@/api/adminUsers'
 import { toApiError } from '@/api/http'
+import { useToast } from '@/features/notification/composables/useToast'
 import { patchUserRole } from '@/features/admin/adminUserRolePatch'
 import { roleLabel, withRo } from '@/features/admin/adminUserText'
 import type { ApiError } from '@/types/api'
@@ -51,13 +52,19 @@ export function useAdminUsers() {
   const total = ref(0)
   const loading = ref(false)
   const loadError = ref<ApiError | null>(null)
+  const refreshError = ref<ApiError | null>(null) // 표를 둔 채 새로 읽다가 실패한 이유
   const lastPage = computed(() => Math.max(0, Math.ceil(total.value / ADMIN_USER_PAGE_SIZE) - 1))
   let loadSeq = 0 // 검색을 연달아 바꾸면 응답 순서가 뒤바뀔 수 있어 마지막 요청만 반영한다
+  let isReading = false
+  const { showToast } = useToast()
 
-  async function load() {
+  // keepList: 역할 변경이 거절된 뒤 다시 읽을 때. 로딩 표시로 표를 바꾸면 화면이 짧아져 스크롤이 위로 튄다.
+  async function load(keepList = false) {
     const seq = ++loadSeq
-    loading.value = true
+    isReading = true
+    if (!keepList) loading.value = true
     loadError.value = null
+    refreshError.value = null
     try {
       const data = await listAdminUsers({
         keyword: keyword.value,
@@ -73,17 +80,31 @@ export function useAdminUsers() {
       }
     } catch (error) {
       if (seq !== loadSeq) return
-      items.value = []
       const apiError = toApiError(error)
+      if (keepList) {
+        refreshError.value = apiError
+        return
+      }
+      items.value = []
       // 주소에 서버가 받지 않는 쪽 번호를 직접 넣었으면 첫 쪽으로 돌린다 (다시 시도해도 같은 400 이라서)
       if (apiError.code === 'INVALID_PAGE' && page.value > 0) return setQuery({ page: 0 })
       loadError.value = apiError
     } finally {
-      if (seq === loadSeq) loading.value = false
+      if (seq === loadSeq) {
+        loading.value = false
+        isReading = false
+      }
     }
   }
-  watch(() => [keyword.value, page.value], load)
-  onMounted(load)
+  watch(
+    () => [keyword.value, page.value],
+    () => load(),
+  )
+  onMounted(() => load())
+  // 읽는 중에 줄을 고쳤으면, 고치기 전에 보낸 응답이 덮지 않게 한 번 더 읽는다.
+  function reloadIfReading() {
+    if (isReading) void load(!loading.value)
+  }
 
   // --- 역할 변경 ---
   const target = ref<ChangeTarget | null>(null)
@@ -130,13 +151,28 @@ export function useAdminUsers() {
       if (index >= 0) items.value[index] = updated
       notice.value = `‘${updated.nickname}’ 님의 역할을 ${withRo(roleLabel(updated.role))} 바꿨어요. 그 회원의 다음 요청부터 적용돼요.`
       target.value = null
+      reloadIfReading()
     } catch (error) {
       const apiError = toApiError(error)
       // 그사이 운영자가 됐거나 탈퇴한 회원이면 다시 눌러도 같은 오류다. 확인 창을 닫고 목록을 다시 읽어 지금 상태를 보여 준다
       if (apiError.code === 'ADMIN_ROLE_LOCKED' || apiError.code === 'USER_NOT_FOUND') {
         failure.value = `‘${user.nickname}’ 님의 역할을 바꾸지 못했어요. ${apiError.message}`
         target.value = null
-        load()
+        // 화면이 그대로라 위의 안내 줄이 밖에 있을 수 있어 토스트로도 알린다.
+        showToast({
+          title: '역할을 바꾸지 못했어요',
+          description: `‘${user.nickname}’ · ${apiError.message}`,
+          icon: 'ai-fail',
+          placement: 'content',
+        })
+        // 알게 된 사실은 바로 반영해 같은 버튼을 또 누르지 않게 하고, 나머지는 표를 둔 채 다시 읽는다.
+        if (apiError.code === 'ADMIN_ROLE_LOCKED') {
+          items.value = patchUserRole(items.value, user.id, 'ADMIN')
+        } else {
+          items.value = items.value.filter((item) => item.id !== user.id)
+          total.value = Math.max(0, total.value - 1)
+        }
+        void load(items.value.length > 0)
       } else {
         changeError.value = apiError.message
       }
@@ -148,6 +184,7 @@ export function useAdminUsers() {
   // 멘토 신청 승인으로 역할이 바뀐 회원이 표에 보이면 그 줄만 고친다(쪽·검색어 유지). 없으면 할 일이 없다.
   function markMentor(userId: number) {
     items.value = patchUserRole(items.value, userId, 'MENTOR')
+    reloadIfReading()
   }
 
   return {
@@ -158,6 +195,7 @@ export function useAdminUsers() {
     total,
     loading,
     loadError,
+    refreshError,
     lastPage,
     target,
     changing,
