@@ -17,6 +17,12 @@ async function expectOneCard(page: Page) {
   await expect(post.getByText('테스트용 가짜')).toBeVisible()
   await expect(post.getByRole('button', { name: /^좋아요/ })).toBeVisible()
   await expect(post.getByRole('button', { name: /스크랩/ })).toBeVisible()
+  // 본문 위·아래 구분선은 둘 다 카드 안쪽 폭을 다 쓴다
+  const lines = await post
+    .locator(':scope > .border-t')
+    .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)))
+  expect(lines).toHaveLength(2)
+  expect(lines[0]).toBe(lines[1])
   // 뒤로 가기는 카드 위, 댓글은 카드 아래에 따로 있다
   const back = page.locator('main').getByRole('link', { name: '커뮤니티' })
   const comments = page.locator('main').getByRole('heading', { name: /^댓글/ })

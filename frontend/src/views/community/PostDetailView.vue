@@ -53,11 +53,12 @@ watch(detail.id, () => (liveCount.value = null))
           @delete="deleteOpen = true"
         />
         <!-- 줄바꿈을 그대로 보인다. 본문은 글자로만 그리므로(v-html 아님) 스크립트가 실행되지 않는다. -->
-        <p
-          class="border-t border-line pt-4 text-body-md text-prose wrap-anywhere whitespace-pre-wrap text-ink"
-        >
-          {{ post.body }}
-        </p>
+        <!-- 문단은 읽기 좋은 폭(base.css)에서 줄이 바뀌므로, 구분선은 카드 폭을 다 쓰는 바깥 상자에 긋는다. -->
+        <div class="border-t border-line pt-4">
+          <p class="text-body-md text-prose wrap-anywhere whitespace-pre-wrap text-ink">
+            {{ post.body }}
+          </p>
+        </div>
         <PostEngagementBar :post="post" class="border-t border-line pt-4" />
       </BaseCard>
 
