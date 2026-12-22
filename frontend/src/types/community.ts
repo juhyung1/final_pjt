@@ -127,8 +127,8 @@ export interface CommentThread {
   replies: PostComment[]
 }
 
-/** 게시판 목록 정렬: 최신순(기본)·조회수순·좋아요순·스크랩순 */
-export type PostSortValue = 'latest' | 'views' | 'likes' | 'scraps'
+/** 게시판 목록 정렬: 최신순(기본)·조회수순·좋아요순 */
+export type PostSortValue = 'latest' | 'views' | 'likes'
 
 /** GET /posts 의 쿼리. 비어 있는 값은 보내지 않는다. */
 export interface PostListParams {

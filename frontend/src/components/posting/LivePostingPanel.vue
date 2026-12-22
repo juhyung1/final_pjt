@@ -6,7 +6,6 @@ import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
-import BaseStickyBar from '@/components/common/BaseStickyBar.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useIsDesktop } from '@/composables/useIsDesktop'
 import ScrapPreviewCard from '@/features/posting/components/ScrapPreviewCard.vue'
@@ -43,29 +42,27 @@ const hasFilter = computed(() => filterCount.value > 0)
       :model-value="isCalendar ? 'calendar' : 'list'"
       @select="live.selectView($event === 'calendar')"
     />
-    <BaseStickyBar>
-      <div class="flex items-start gap-2">
-        <div class="min-w-0 flex-1">
-          <BaseSearchBar
-            v-model="keywordInput"
-            label="실시간 공고 키워드"
-            recent-scope="live-posting"
-            placeholder="검색어 (예: 데이터)"
-            @search="live.search"
-          />
-        </div>
-        <BaseButton
-          v-if="!isCalendar"
-          class="lg:hidden"
-          variant="secondary"
-          aria-controls="live-filter"
-          :aria-expanded="isFilterOpen"
-          @click="isFilterOpen = !isFilterOpen"
-        >
-          필터 ({{ filterCount }})
-        </BaseButton>
+    <div class="flex items-start gap-2">
+      <div class="min-w-0 flex-1">
+        <BaseSearchBar
+          v-model="keywordInput"
+          label="실시간 공고 키워드"
+          recent-scope="live-posting"
+          placeholder="검색어 (예: 데이터)"
+          @search="live.search"
+        />
       </div>
-    </BaseStickyBar>
+      <BaseButton
+        v-if="!isCalendar"
+        class="lg:hidden"
+        variant="secondary"
+        aria-controls="live-filter"
+        :aria-expanded="isFilterOpen"
+        @click="isFilterOpen = !isFilterOpen"
+      >
+        필터 ({{ filterCount }})
+      </BaseButton>
+    </div>
 
     <LiveNotice v-if="stale">
       최신이 아닐 수 있어요. 새로 받아 오지 못해서 마지막으로 받은 내용을 보여 드려요.

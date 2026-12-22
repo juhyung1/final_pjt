@@ -78,13 +78,13 @@ const routes: RouteRecordRaw[] = [
     path: '/notifications',
     name: 'NotificationList',
     component: () => import('@/views/notification/NotificationListView.vue'),
-    meta: { auth: true, footer: 'notice', backToTop: true },
+    meta: { auth: true, footer: 'notice' },
   },
   {
     path: '/experiences',
     name: 'ExperienceList',
     component: () => import('@/views/record/ExperienceListView.vue'),
-    meta: { auth: true, backToTop: true },
+    meta: { auth: true },
   },
   {
     path: '/experiences/new',
@@ -133,7 +133,7 @@ const routes: RouteRecordRaw[] = [
     name: 'ExperimentList',
     // 챌린지 탭(communityRoutes)과 같은 화면을 쓴다. 그래야 탭을 오갈 때 화면 전환이 없다.
     component: () => import('@/views/record/LabView.vue'),
-    meta: { auth: true, backToTop: true },
+    meta: { auth: true },
   },
   {
     path: '/experiments/:id',
@@ -157,7 +157,6 @@ const routes: RouteRecordRaw[] = [
     path: '/jobs',
     name: 'JobList',
     component: () => import('@/views/job/JobListView.vue'),
-    meta: { backToTop: true },
   },
   // D4 직무 비교(S-39). `/jobs/:id` 보다 먼저 둬야 compare 가 직무 id 로 읽히지 않는다. 회원 전용 기능이지만 비회원이 주소로 오면 화면이 로그인 안내를 보인다(meta.auth 없음).
   {
@@ -174,7 +173,6 @@ const routes: RouteRecordRaw[] = [
     path: '/postings',
     name: 'PostingList',
     component: () => import('@/views/job/PostingListView.vue'),
-    meta: { backToTop: true },
   },
   {
     path: '/postings/:id',
@@ -195,7 +193,7 @@ const routes: RouteRecordRaw[] = [
     path: '/scraps',
     name: 'ScrapList',
     component: () => import('@/views/job/ScrapListView.vue'),
-    meta: { auth: true, backToTop: true },
+    meta: { auth: true },
   },
   {
     path: '/jobs/:id/gap',

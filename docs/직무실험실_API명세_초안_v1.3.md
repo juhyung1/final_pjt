@@ -426,7 +426,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 |---|---|---|---|---|
 | F1311 | POST·DELETE | `/api/users/{id}/follow` | - | 201 `{userId, following, followerCount, followingCount}` / 204(이미 취소돼도 204). 자기 자신 409 `SELF_FOLLOW`, 중복 409 `ALREADY_FOLLOWING`, 없는·탈퇴 회원 404 `USER_NOT_FOUND` |
 | F1311 | GET | `/api/users/{id}/followers` · `/api/users/{id}/followings` | page, size(1-50) | 200 페이지 `{content:[{id, nickname, followedAt}], page, size, totalElements}` 최근 팔로우 순 |
-| F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=&sort=` | - | 200 페이지. `sort`=`latest`(기본)·`views`·`likes`·`scraps`, 그 밖은 400 `INVALID_SORT` |
+| F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=&sort=` | - | 200 페이지. `sort`=`latest`(기본)·`views`·`likes`, 그 밖은 400 `INVALID_SORT` |
 | F1314 | POST | `/api/posts` | boardType, jobRoleId?, experimentId?, title, body, anonymous | 201 |
 | F1314 | GET·PATCH·DELETE | `/api/posts/{id}` | - | 200 / 200 / 204 (작성자만 수정·삭제) |
 | F1315 | GET·POST | `/api/posts/{id}/comments` | body, parentId?(답글) | 200 `visibleElements`(삭제된 자리를 뺀 댓글 수) 추가 / 201 |
@@ -454,7 +454,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 삭제: 댓글도 함께 지운다. 연결된 실험은 남고, 글이 없어지면 실험 삭제(409 `EXPERIMENT_REFERENCED`)가 풀린다.
   - 댓글: 목록은 오래된 순, `size` 기본 50·1~50. body 1~1000자.
   - 상단 고정(12/21 QA): 작성·수정 본문의 `pinned`(선택). `true`는 운영자(ADMIN)만 보낼 수 있고 아니면 403 `PIN_ADMIN_ONLY`. 수정에서 `pinned`를 빼면 고정 상태를 그대로 두고, `false`면 푼다. 목록은 조건(게시판·직무·검색)에 맞는 고정 글을 먼저(나중에 고정한 글이 위) 보여 주고 그다음 `sort` 순(기본 최신순)이다. 목록·상세 응답에 `pinned`(boolean)가 들어간다. DB는 `post.pinned_at`(마이그레이션 `2026-12-21-post-pinned.sql`).
-  - 목록 정렬(12/22, [기록](juhyung1/changes/2026-12-22-커뮤니티-목록-정렬.md)): `sort`는 `latest`(최신순, 기본)·`views`(조회수순)·`likes`(좋아요순)·`scraps`(스크랩순). 빼거나 빈 문자열이면 `latest`, 그 밖은 400 `INVALID_SORT`("sort 는 latest·views·likes·scraps 중 하나로 주세요."). 상단 고정 글은 어떤 정렬이든 맨 위이고(고정 글끼리는 나중에 고정한 글이 위), 나머지는 고른 값 내림차순, 같으면 최신순(`createdAt`)·`id` 내림차순이라 쪽을 넘겨도 순서가 흔들리지 않는다. 스크랩 수는 정렬에만 쓰고 응답에는 넣지 않는다. 인기글·내 활동 순서는 그대로다.
+  - 목록 정렬(12/22, [기록](juhyung1/changes/2026-12-22-커뮤니티-목록-정렬.md), 스크랩순은 [같은 날 저녁](juhyung1/changes/2026-12-22-WT-07-저녁-화면-피드백-다섯-가지.md)에 뺐다): `sort`는 `latest`(최신순, 기본)·`views`(조회수순)·`likes`(좋아요순). 빼거나 빈 문자열이면 `latest`, 그 밖은 400 `INVALID_SORT`("sort 는 latest·views·likes 중 하나로 주세요."). 상단 고정 글은 어떤 정렬이든 맨 위이고(고정 글끼리는 나중에 고정한 글이 위), 나머지는 고른 값 내림차순, 같으면 최신순(`createdAt`)·`id` 내림차순이라 쪽을 넘겨도 순서가 흔들리지 않는다. 스크랩 수는 정렬에 쓰지 않고 응답에도 넣지 않는다. 인기글·내 활동 순서는 그대로다.
   - 사이드바 인기글·내 활동(12/21 QA, [기록](juhyung1/changes/2026-12-21-커뮤니티-사이드바.md)): 인기글(`/api/posts/popular`)은 최근 7일(서울 시각) 안에 쓴 공개 글 중 좋아요를 1개 이상 받은 글을 좋아요 많은 순(같으면 조회수·최신순)으로 3개까지 준다. 좋아요가 없으면 빈 배열, 고정 여부는 보지 않는다. 내 활동 `type`은 `WRITTEN`(내가 쓴 글)·`LIKED`(좋아요한 글)·`COMMENTED`(댓글 단 글)·`SCRAPPED`(스크랩한 글)이고 그 밖이거나 빠지면 400 `INVALID_ACTIVITY_TYPE`. 모든 게시판, 최신 글순, 남의 비공개 글은 빠지고 내 글은 공개 여부와 상관없이 들어간다. 댓글 단 글은 글 수로 센다. 비로그인은 401.
   - `visibility`: 새 글은 `PUBLIC`. `PRIVATE` 글은 공개 프로필(`GET /api/users/{id}`)처럼 목록에서 빠지고, 상세·댓글·수정·삭제는 작성자에게만 되고 남에게는 404 `POST_NOT_FOUND`다. `PRIVATE`로 바꾸는 API는 아직 없다(확인 필요).
 

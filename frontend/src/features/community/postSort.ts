@@ -9,7 +9,6 @@ export const POST_SORTS: Option<PostSortValue>[] = [
   { value: 'latest', label: '최신순' },
   { value: 'views', label: '조회수순' },
   { value: 'likes', label: '좋아요순' },
-  { value: 'scraps', label: '스크랩순' },
 ]
 
 export const isPostSort = (value: string): value is PostSortValue =>
