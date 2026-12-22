@@ -3,10 +3,12 @@ import contextlib
 import io
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import demo_community as dc  # noqa: E402
+import signup_mail  # noqa: E402
 
 
 def run(*argv):
@@ -46,9 +48,37 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("--ids", err)
 
+    def test_new_members_need_a_mail_outbox_before_any_request(self):
+        code, err = run("--apply")
+        self.assertEqual(code, 2)
+        self.assertIn("--mail-outbox", err)
+
+    def test_new_members_need_email_ids(self):
+        code, err = run("--ids", "a1234567,b1234567,c1234567,d1234567,e1234567")
+        self.assertEqual(code, 2)
+        self.assertIn("이메일", err)
+
     def test_content_sets_are_valid(self):
         dc.check_content()
         dc.check_content(dc.load_more(), others=(dc.DEMO_POSTS,))
+
+
+class MailOutboxTest(unittest.TestCase):
+    def test_reads_only_the_new_mail_for_that_address(self):
+        with tempfile.TemporaryDirectory() as box:
+            def write(name, text):
+                with open(os.path.join(box, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+
+            write("1.txt", "To: a@example.com\nSubject: x\n\n인증 번호: 111111\n")
+            before = signup_mail.snapshot(box)
+            write("2.txt", "To: a@example.com\nSubject: x\n\n인증 번호: 222222\n")
+            write("3.txt", "To: b@example.com\nSubject: x\n\n인증 번호: 333333\n")
+            write("4.txt", "To: c@example.com\nSubject: x\n\n이미 계정에 쓰이고 있어요.\n")
+            self.assertEqual(signup_mail.read_code(box, "a@example.com", before), "222222")
+            self.assertIsNone(signup_mail.read_code(box, "c@example.com", before))
+            with self.assertRaises(RuntimeError):
+                signup_mail.read_code(box, "d@example.com", before)
 
 
 if __name__ == "__main__":

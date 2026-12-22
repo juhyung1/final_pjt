@@ -1,10 +1,10 @@
-// 회원 API: 가입·아이디 확인·내 정보·프로필·관심 직무·탈퇴·공개 프로필. 경로·본문은 백엔드 UserController 를 따른다(types/user.ts).
-// 가입과 아이디 확인은 로그인 전에도 부르므로 401 이어도 로그인 화면으로 보내지 않는다(skipAuthRedirect).
+// 회원 API: 이메일 인증·가입·내 정보·프로필·관심 직무·탈퇴·공개 프로필. 경로·본문은 백엔드 UserController·EmailAuthController 를 따른다(types/user.ts).
+// 가입과 이메일 인증은 로그인 전에 부르므로 401 이어도 로그인 화면으로 보내지 않는다(skipAuthRedirect).
 import http from './http'
 import type {
   AccountPayload,
   InterestRolesPayload,
-  LoginIdCheck,
+  MailSent,
   ProfilePayload,
   PublicProfile,
   SignupForm,
@@ -13,16 +13,22 @@ import type {
   UserProfile,
 } from '@/types/user'
 
-/** GET /users/check-login-id?value= — { available }. */
-export async function checkLoginId(value: string): Promise<LoginIdCheck> {
-  const { data } = await http.get<LoginIdCheck>('/users/check-login-id', {
-    params: { value },
-    skipAuthRedirect: true,
-  })
+/** POST /auth/email/code — 가입 인증 번호를 메일로 보낸다. 429 MAIL_COOLDOWN·MAIL_LIMIT, 503 MAIL_NOT_CONFIGURED. */
+export async function sendEmailCode(email: string): Promise<MailSent> {
+  const { data } = await http.post<MailSent>(
+    '/auth/email/code',
+    { email },
+    { skipAuthRedirect: true },
+  )
   return data
 }
 
-/** POST /users — 가입. 409 LOGIN_ID_DUPLICATE 이면 아이디 확인을 다시 하게 한다. */
+/** POST /auth/email/verify — 204. 400 CODE_MISMATCH·CODE_EXPIRED·CODE_ATTEMPTS_EXCEEDED·CODE_INVALID. */
+export async function verifyEmailCode(email: string, code: string): Promise<void> {
+  await http.post('/auth/email/verify', { email, code }, { skipAuthRedirect: true })
+}
+
+/** POST /users — 인증한 이메일로 가입. 400 EMAIL_NOT_VERIFIED(인증 만료), 409 LOGIN_ID_DUPLICATE. */
 export async function signup(form: SignupForm): Promise<void> {
   const { loginId, password, name, nickname, agreeTerms, agreePrivacy } = form
   const payload: SignupPayload = { loginId, password, name, nickname, agreeTerms, agreePrivacy }

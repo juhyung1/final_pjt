@@ -25,9 +25,11 @@ public class AuthController {
 	}
 
 	// 로그인은 가입 규칙(PasswordRule)을 쓰지 않는다. 규칙 전에 가입한 회원(21자 이상 등)도 로그인할 수 있어야 한다.
-	public record Credentials(@NotBlank @Size(max = 50) String loginId,
+	// 아이디 칸은 이메일 주소까지 받는다(users.login_id VARCHAR(100)).
+	public record Credentials(@NotBlank @Size(max = EmailRule.MAX) String loginId,
 			@NotBlank @Size(max = 72) String password) { }
-	public record Registration(@NotBlank @Size(max = 50) String loginId,
+	/** loginId 는 가입할 이메일 주소다. 인증 번호로 확인한 주소만 받는다(POST /api/auth/email/verify). */
+	public record Registration(@NotBlank @Size(max = 200) String loginId,
 			@NotBlank
 			@Size(min = PasswordRule.MIN, max = PasswordRule.MAX, message = PasswordRule.MESSAGE)
 			@Pattern(regexp = PasswordRule.PATTERN, message = PasswordRule.MESSAGE) String password,
@@ -41,23 +43,18 @@ public class AuthController {
 	}
 	/** 로그인·세션 확인 응답. UserResponse 에 "온보딩을 봤는지"를 더한 것(계정에 저장, users.onboarding_seen_at). */
 	public record MeResponse(long id, String loginId, String nickname, String role, boolean onboardingSeen) { }
-	public record Availability(boolean available) { }
-
-	@GetMapping("/api/users/check-login-id")
-	public Availability checkLoginId(@RequestParam String value) {
-		return new Availability(accounts.available(value));
-	}
 
 	@PostMapping("/api/users")
-	public ResponseEntity<UserResponse> register(@Valid @RequestBody Registration input) {
-		UserResponse user = accounts.register(input);
+	public ResponseEntity<UserResponse> register(@Valid @RequestBody Registration input, HttpServletRequest request) {
+		UserResponse user = accounts.register(input, request.getSession(false));
 		return ResponseEntity.created(URI.create("/api/users/" + user.id())).body(user);
 	}
 
 	@PostMapping("/api/auth/login")
 	public MeResponse login(@Valid @RequestBody Credentials input, HttpServletRequest request, HttpServletResponse response) {
-		UserResponse user = accounts.authenticate(input);
-		sessionLogin.establish(user, request, response);
+		AccountMapper.Account account = accounts.authenticate(input);
+		UserResponse user = account.user();
+		sessionLogin.establish(user, account.passwordVersion(), request, response);
 		return accounts.withOnboarding(user);
 	}
 

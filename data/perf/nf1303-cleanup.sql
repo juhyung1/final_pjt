@@ -1,7 +1,7 @@
 -- NF1303 p95 측정용 예시 데이터 삭제 (nf1303-seed.sql 이 만든 표지 행만 지운다). 외래 키 순서대로 지운다.
 -- 계정 이름을 바꿨다면: mysql ... -e "SET @perf_login_id='nf1303_x'; SOURCE data/perf/nf1303-cleanup.sql"
 SET NAMES utf8mb4;
-SET @perf_login_id = COALESCE(@perf_login_id, 'nf1303_perf');
+SET @perf_login_id = COALESCE(@perf_login_id, 'nf1303_perf@example.com');
 SET @perf_user_id = (SELECT id FROM users WHERE login_id = @perf_login_id AND @perf_login_id LIKE 'nf1303\_%');
 
 DELETE FROM comment WHERE body LIKE '[NF1303]%';

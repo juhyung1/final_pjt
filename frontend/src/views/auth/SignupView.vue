@@ -24,7 +24,7 @@ const { form, profile, registered } = signup
     <div v-if="!registered" class="flex w-full flex-col gap-3">
       <GoogleLoginButton />
       <div class="flex items-center gap-3 text-xs text-text-muted" aria-hidden="true">
-        <span class="h-px flex-1 bg-line" />또는 아이디로 가입<span class="h-px flex-1 bg-line" />
+        <span class="h-px flex-1 bg-line" />또는 이메일로 가입<span class="h-px flex-1 bg-line" />
       </div>
     </div>
     <BaseCard :class="cn('w-full', registered && 'bg-surface-soft')">
@@ -41,13 +41,10 @@ const { form, profile, registered } = signup
         <SignupAccountForm
           v-else
           v-model="form"
-          :availability="signup.availability.value"
-          :is-available="signup.isAvailable.value"
-          :checking="signup.checking.value"
+          :verification="signup.verification"
           :submitting="signup.submitting.value"
           :form-error="signup.formError.value"
           :field-errors="signup.fieldErrors.value"
-          @check="signup.checkId"
           @blur="signup.onBlur"
           @submit="signup.submit"
         />
