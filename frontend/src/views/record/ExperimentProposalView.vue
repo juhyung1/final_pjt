@@ -82,8 +82,8 @@ const roleHint = computed(() => {
       </div>
       <p v-if="roleHint" id="proposal-role-hint" class="text-xs text-text-muted">{{ roleHint }}</p>
       <p v-if="competencyHint" class="text-sm text-ink-soft" role="status">
-        경험 공백에서 고른 역량: <strong class="text-ink">{{ competencyHint.name }}</strong>. 제안은
-        직무 기준으로 받아요. 이 역량을 채우는 실험을 골라 보세요.
+        경험 공백에서 고른 역량: <strong class="text-ink">{{ competencyHint.name }}</strong
+        >. 제안은 직무 기준으로 받아요. 이 역량을 채우는 실험을 골라 보세요.
       </p>
     </BaseCard>
 
@@ -99,7 +99,8 @@ const roleHint = computed(() => {
       @resume="ai.resume()"
     >
       AI 제안이 안 돼도
-      <RouterLink class="text-primary-600" :to="writeLink">직접 작성하기</RouterLink>로 실험을 만들 수 있어요.
+      <RouterLink class="text-primary-600" :to="writeLink">직접 작성하기</RouterLink>로 실험을 만들
+      수 있어요.
     </AiStatus>
 
     <BaseSkeletonList v-if="proposalsLoading" :count="2" item-class="h-40" />
@@ -161,7 +162,7 @@ const roleHint = computed(() => {
 
     <div class="flex items-center gap-2.5 text-sm text-ink-soft">
       직접 정하고 싶다면
-      <BaseButton variant="secondary" :to="writeLink">직접 작성하기</BaseButton>
+      <BaseButton variant="create" :to="writeLink">직접 작성하기</BaseButton>
     </div>
   </div>
 </template>

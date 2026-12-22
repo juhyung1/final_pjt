@@ -5,7 +5,7 @@
 export type ExperimentStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'STOPPED'
 
 /** 상태 배지 색을 고르는 이름. 화면(ExperimentStatusBadge)이 토큰 색으로 바꾼다. */
-export type ExperimentTone = 'neutral' | 'primary' | 'success' | 'warning'
+export type ExperimentTone = 'neutral' | 'primary' | 'dark' | 'warning'
 
 /** 상태 하나의 표시 정보. 서버가 모르는 값을 주면 value 가 ExperimentStatus 밖일 수 있어 string 이다. */
 export interface ExperimentStatusInfo {

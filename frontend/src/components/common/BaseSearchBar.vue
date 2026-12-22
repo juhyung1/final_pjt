@@ -88,7 +88,8 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="relative">
+  <!-- z-10: 펼친 최근 검색어 목록이 아래 카드보다는 위, 상단바보다는 아래에 놓인다 -->
+  <div class="relative z-10">
     <form
       class="flex items-stretch gap-2"
       role="search"

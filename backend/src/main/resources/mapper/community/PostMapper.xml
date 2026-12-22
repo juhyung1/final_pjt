@@ -47,7 +47,6 @@
     <choose>
       <when test="sort == 'views'">p.view_count DESC,</when>
       <when test="sort == 'likes'">(SELECT COUNT(*) FROM post_like l WHERE l.post_id = p.id) DESC,</when>
-      <when test="sort == 'scraps'">(SELECT COUNT(*) FROM post_scrap s WHERE s.post_id = p.id) DESC,</when>
     </choose>
     p.created_at DESC, p.id DESC
     LIMIT #{limit} OFFSET #{offset}

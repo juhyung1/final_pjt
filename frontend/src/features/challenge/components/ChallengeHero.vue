@@ -45,7 +45,7 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
           {{ formatShortRange(challenge.startDate, challenge.endDate) }}
         </BaseChip>
         <BaseChip tone="neutral" shape="pill">목표 {{ challenge.targetCount }}회</BaseChip>
-        <BaseChip v-if="isJoined" tone="success" shape="pill">참여 중</BaseChip>
+        <BaseChip v-if="isJoined" tone="primary" shape="pill">참여 중</BaseChip>
         <BaseChip
           v-if="PERIOD_CHIPS[challenge.period]"
           :tone="PERIOD_CHIPS[challenge.period]?.tone"

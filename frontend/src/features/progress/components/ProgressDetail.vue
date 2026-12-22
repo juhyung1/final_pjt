@@ -2,6 +2,7 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import type { Experience } from '@/types/experience'
+import { experienceTitle } from '@/utils/experienceTitle'
 import type { PlotPoint, ProgressTab } from '../types/progress'
 
 // Figma "선택한 기록": 날짜 라벨, 큰 값, 한 줄 설명, 구분선, 안내 문구, 다시 분석으로 돌아가기.
@@ -37,7 +38,7 @@ defineProps<Props>()
           class="line-clamp-1 text-sm font-semibold text-primary-600"
           :to="{ name: 'ExperienceDetail', params: { id: e.id } }"
         >
-          {{ e.task }}
+          {{ experienceTitle(e) }}
         </RouterLink>
       </li>
     </ul>

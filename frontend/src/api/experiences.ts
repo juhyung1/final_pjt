@@ -70,10 +70,11 @@ export const reasonLabel = (value: CheckinReason) => labelOf(CHECKIN_REASONS, va
 /**
  * 작성·수정 요청 값을 서버 규칙대로 검사한다. 오류가 없으면 빈 배열.
  * 반환 모양은 서버의 fieldErrors 와 같다: [{ field, reason }]
- * 규칙: 시작일(날짜)·종류·한 일 필수, 시작일·종료일은 2000-01-01 ~ 오늘, 종료일은 선택(시작일 이후, 진행 중이면 비움), 제목은 선택(100자까지), 결과물 링크는 있으면 http(s) 주소, 역량 태그 1개 이상(중복 없음, 수준 1 또는 2).
+ * 규칙: 시작일(날짜)·종류·한 일 필수, 시작일·종료일은 2000-01-01 ~ 오늘, 종료일은 선택(시작일 이후, 진행 중이면 비움), 제목은 100자까지이고 새 기록일 때만(isTitleRequired) 필수, 결과물 링크는 있으면 http(s) 주소, 역량 태그 1개 이상(중복 없음, 수준 1 또는 2).
  */
 export function validateExperience(
   payload: ExperiencePayload,
+  isTitleRequired = false,
   // 서버(ExperienceService)와 같은 서울 날짜. 브라우저 시간대 날짜를 쓰면 해외에서 경계 날짜가 어긋난다(PR #687 Codex P2).
   today: string = seoulToday(),
 ): FieldError[] {
@@ -92,7 +93,10 @@ export function validateExperience(
   if (!EXPERIENCE_TYPES.some((t) => t.value === payload.type)) {
     errors.push({ field: 'type', reason: '종류를 골라 주세요.' })
   }
-  if (payload.title && payload.title.trim().length > EXPERIENCE_TITLE_MAX) {
+  const title = payload.title?.trim() ?? ''
+  if (isTitleRequired && !title) {
+    errors.push({ field: 'title', reason: '제목을 적어 주세요.' })
+  } else if (title.length > EXPERIENCE_TITLE_MAX) {
     errors.push({ field: 'title', reason: `제목은 ${EXPERIENCE_TITLE_MAX}자까지 적을 수 있어요.` })
   }
   if (!payload.task || !payload.task.trim()) {

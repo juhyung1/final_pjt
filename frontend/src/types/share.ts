@@ -7,7 +7,7 @@ import type { CompetencyLevel, CompetencyTag, ExperienceType } from './experienc
 export type ShareStatus = 'OPEN' | 'EXPIRED' | 'REVOKED'
 
 /** 상태 배지 색. */
-export type ShareTone = 'success' | 'neutral'
+export type ShareTone = 'primary' | 'neutral'
 
 export interface ShareStatusInfo {
   label: string

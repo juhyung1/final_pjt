@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import BaseIcon from '@/components/common/BaseIcon.vue'
 import BaseTooltip from '@/components/common/BaseTooltip.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -8,16 +7,15 @@ import { shouldShowBackToTop } from '@/utils/backToTop'
 import { cn } from '@/utils/cn'
 import { scrollBehaviorValue } from '@/utils/motion'
 
-// 긴 목록 화면(라우트 meta.backToTop)에서 한 화면 넘게 내려왔을 때 오른쪽 아래에 뜨는 "맨 위로" 버튼.
+// 어느 화면이든 조금 내려오면(BACK_TO_TOP_MIN_PX) 오른쪽 아래에 뜨는 "맨 위로" 버튼. AppLayout 이 모든 화면에 한 번 그린다.
 // 로그인했으면 AI 도우미 열기 버튼(56) 바로 위, 모바일에서는 하단 탭바(64)도 피해서 놓는다.
-const route = useRoute()
 const auth = useAuthStore()
-const isScrolledDown = ref(false)
+const isShown = ref(false)
 let frame = 0
 
 function update() {
   frame = 0
-  isScrolledDown.value = shouldShowBackToTop(window.scrollY, window.innerHeight)
+  isShown.value = shouldShowBackToTop(window.scrollY)
 }
 function onScroll() {
   if (frame === 0) frame = requestAnimationFrame(update)
@@ -34,8 +32,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   if (frame !== 0) cancelAnimationFrame(frame)
 })
-
-const isShown = computed(() => route.meta.backToTop === true && isScrolledDown.value)
 </script>
 
 <template>
