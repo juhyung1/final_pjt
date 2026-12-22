@@ -99,6 +99,7 @@ const ALLOWED = [
   '/schedules',
   '/notifications',
   '/me',
+  '/settings',
   '/github',
 ]
 

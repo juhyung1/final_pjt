@@ -16,6 +16,8 @@ import AppHeader from './AppHeader.vue'
 import AppMobileTabBar from './AppMobileTabBar.vue'
 import AppOfflineBanner from './AppOfflineBanner.vue'
 import AppScrollHint from './AppScrollHint.vue'
+import SectionSidebar from './SectionSidebar.vue'
+import { ADMIN_MENU, MY_PAGE_MENU, SETTINGS_MENU, sectionOf } from './navMenus'
 
 // meta.layout 'landing'(WF01)은 자기 헤더·푸터를 그리므로 공통 상단바·하단을 빼고 화면만 보여 준다.
 // 로그인한 회원에게는 AI 도우미 열기 버튼(오른쪽 아래), 알림 토스트(오른쪽 위), 모바일 하단 탭바를 더 붙인다.
@@ -24,6 +26,14 @@ const auth = useAuthStore()
 
 // meta.stickyBar 인 화면(긴 폼)은 제출 버튼 줄(BaseStickyActions)이 모바일 화면 아래에 붙으므로 하단 탭바를 숨긴다.
 // 로그인 전용(12/21): 비회원은 라우터 가드가 공개 화면 밖에서 로그인으로 보내므로, 예전 잠금 화면(LockedPage)은 여기서 쓰지 않는다.
+// 왼쪽 사이드바(12/22): 세부 메뉴로 바로 가는 화면에서만 그 메뉴의 목록을 보인다. 운영 목록은 운영자에게만 보인다.
+const section = computed(() => {
+  const menu = auth.isLoggedIn ? sectionOf(route.path, route.fullPath) : null
+  return menu === ADMIN_MENU && !auth.isAdmin ? null : menu
+})
+const isAccountSection = computed(
+  () => section.value === MY_PAGE_MENU || section.value === SETTINGS_MENU,
+)
 const hasTabBar = computed(() => auth.isLoggedIn && route.meta.stickyBar !== true)
 // 고정 헤더·하단 탭바에 키보드 포커스가 가려지지 않게 한다(WCAG 2.4.11).
 // 스크롤하는 쪽은 문서(html)라서 scroll-padding 을 html 에 줘야 한다. #hash 이동·scrollIntoView 에도 같이 적용된다.
@@ -102,18 +112,36 @@ function onRouteEntered() {
           /></Transition>
         </RouterView>
       </main>
-      <main v-else id="main" tabindex="-1" class="container pt-9 pb-14 focus:outline-none">
-        <RouterView v-slot="{ Component }">
-          <Transition
-            name="page"
-            mode="out-in"
-            :css="!isViewTransitioning"
-            @before-enter="signalRouteLeft"
-            @after-enter="onRouteEntered"
-            ><component :is="Component"
-          /></Transition>
-        </RouterView>
-      </main>
+      <!-- 왼쪽 사이드바는 메뉴라서 본문(main) 밖에 둔다. 사이드바가 있든 없든 main 은 같은 자리에 남아 다시 그려지지 않는다. -->
+      <div
+        v-else
+        :class="
+          cn(
+            'container pt-9 pb-14 print:py-0',
+            section &&
+              'min-[1100px]:grid min-[1100px]:grid-cols-[11rem_minmax(0,1fr)] min-[1100px]:items-start min-[1100px]:gap-8 print:block',
+          )
+        "
+      >
+        <SectionSidebar
+          v-if="section"
+          :menu="section"
+          :is-always="isAccountSection"
+          :class="isAccountSection && 'max-[1099px]:mb-6'"
+        />
+        <main id="main" tabindex="-1" class="min-w-0 focus:outline-none">
+          <RouterView v-slot="{ Component }">
+            <Transition
+              name="page"
+              mode="out-in"
+              :css="!isViewTransitioning"
+              @before-enter="signalRouteLeft"
+              @after-enter="onRouteEntered"
+              ><component :is="Component"
+            /></Transition>
+          </RouterView>
+        </main>
+      </div>
     </div>
     <AppFooter />
     <AppBackToTop />

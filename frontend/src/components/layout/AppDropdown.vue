@@ -65,9 +65,6 @@ useDismissible(
           @click="open = false"
         >
           <span class="font-component text-sm font-semibold text-text">{{ item.title }}</span>
-          <span v-if="item.description" class="text-xs text-text-muted">{{
-            item.description
-          }}</span>
         </RouterLink>
         <slot name="footer" :close="() => (open = false)" />
       </div>

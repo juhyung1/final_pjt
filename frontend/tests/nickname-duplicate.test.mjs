@@ -12,16 +12,16 @@ test('가입: 닉네임 중복은 닉네임 칸 아래에만 보이고 폼 아�
   assert.match(signup, /if \(result\.code === 'NICKNAME_DUPLICATE'\) formError\.value = ''/)
 })
 
-test('마이페이지: 닉네임 중복은 내 정보 카드의 닉네임 칸 아래에 보이고, 닉네임을 고치면 지운다', () => {
+test('설정: 닉네임 중복은 개인정보 카드의 닉네임 칸 아래에 보이고, 닉네임을 고치면 지운다', () => {
   const page = read('../src/features/account/composables/useMyPage.ts')
   assert.match(
     page,
-    /if \(section === 'account' && err\.code === 'NICKNAME_DUPLICATE'\) nicknameError\.value = err\.message\s*else error\.value = err\.message/,
+    /if \(section === 'account' && err\.code === 'NICKNAME_DUPLICATE'\)\s*nicknameError\.value = err\.message\s*else error\.value = err\.message/,
   )
   assert.match(page, /watch\(\s*\(\) => account\.nickname,\s*\(\) => \{\s*nicknameError\.value = ''/)
   const section = read('../src/features/account/components/AccountSection.vue')
   assert.match(section, /maxlength="50"\s*:error="nicknameError"/)
-  assert.match(read('../src/views/auth/MyPageView.vue'), /:nickname-error="page\.nicknameError\.value"/)
+  assert.match(read('../src/views/auth/SettingsView.vue'), /:nickname-error="page\.nicknameError\.value"/)
 })
 
 test('mock 도 운영자 닉네임·탈퇴 표시 이름을 쓰는 닉네임으로 보고 409 를 준다', () => {

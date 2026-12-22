@@ -62,6 +62,6 @@ test('멘토 알림 이동: 지정·해제는 프로필, 반려는 마이페이�
     arrivalToast(
       item(2, { type: 'MENTOR_APPLICATION_REJECTED', targetType: 'MENTOR_APPLICATION', targetId: 3 }),
     ).to,
-    '/me#mentor-apply',
+    '/me?tab=mentor',
   )
 })

@@ -38,7 +38,7 @@ const hasFilter = computed(() => filterCount.value > 0)
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <slot name="kind" />
-      <BaseViewToggle :is-calendar="isCalendar" @change="live.selectView" />
+      <BaseViewToggle class="min-[1100px]:ml-auto" :is-calendar="isCalendar" @change="live.selectView" />
     </div>
     <div class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
@@ -78,13 +78,13 @@ const hasFilter = computed(() => filterCount.value > 0)
       />
     </template>
 
-    <div v-else class="flex flex-col gap-6 lg:flex-row">
-      <div class="flex shrink-0 flex-col gap-4 lg:w-75">
+    <div v-else class="flex flex-col gap-6 lg:flex-row-reverse">
+      <div class="flex shrink-0 flex-col gap-4 lg:w-64">
         <ScrapPreviewCard v-if="auth.isLoggedIn" />
         <BaseCollapse
           id="live-filter"
           :open="showFilters"
-          :class="cn('shrink-0 lg:w-75', !showFilters && 'max-lg:-mb-6')"
+          :class="cn('shrink-0', !showFilters && 'max-lg:-mb-6')"
         >
           <LiveFilterPanel
             :active-keyword="keyword"

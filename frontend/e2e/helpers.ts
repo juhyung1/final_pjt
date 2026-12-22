@@ -37,3 +37,10 @@ export async function openScreen(page: Page, path: string) {
   }
   await expect(tourDialog(page)).toHaveCount(0)
 }
+
+export async function expectNoHorizontalOverflow(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+}

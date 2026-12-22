@@ -60,7 +60,7 @@ test('카드 점수에는 단위(/ 100)가 붙고 근거 부족에는 붙지 않
   assert.ok(cardMm + 30 <= 279 - 5, `${cardMm}mm 카드는 Letter 높이 쪽에 5mm 여유를 못 남긴다`)
   assert.match(
     read('../src/components/layout/AppLayout.vue'),
-    /class="container pt-9 pb-14 focus:outline-none"/,
+    /'container pt-9 pb-14 print:py-0'/,
   )
   assert.match(PRINT_PAGE_CSS, /@media print \{ #main \{ padding-block: 0; \} \}/)
   assert.match(preview, /<footer class="mt-auto/)

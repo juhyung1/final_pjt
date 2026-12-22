@@ -4,6 +4,9 @@ import { loginAs } from './helpers'
 const labTabs = (page: Page) => page.getByRole('group', { name: '실험실' })
 const filter = (page: Page, name: '상태별 보기' | '기간별 보기') =>
   page.getByRole('group', { name })
+// 실험실 탭은 1100px 미만에서만 보인다(그 이상은 왼쪽 사이드바가 맡는다, 12/22)
+const skipWide = (page: Page) =>
+  test.skip((page.viewportSize()?.width ?? 0) >= 1100, '넓은 화면은 왼쪽 사이드바로 옮긴다')
 const title = (page: Page) => page.getByRole('heading', { level: 1 })
 
 /** 탭을 옮겨도 그대로여야 하는 것: 실험실 탭의 자리·크기·글자 크기, 필터의 시작 위치·칸 높이·글자 크기 */
@@ -30,21 +33,10 @@ async function measure(page: Page, filterName: '상태별 보기' | '기간별 �
 }
 
 test('실험실 탭을 오가도 제목 자리·탭은 그대로고 아래 내용만 바뀐다', async ({ page }) => {
+  skipWide(page)
   await loginAs(page, '/experiments')
   await expect(page.locator('[data-tour="experiment-actions"]')).toBeVisible()
   const before = await measure(page, '상태별 보기')
-
-  // 직접 작성 버튼이 설명 글을 덮지 않는다
-  const action = await page.locator('[data-tour="experiment-actions"]').boundingBox()
-  const description = await page.locator('[data-tour="page-header"] p').evaluate((el) => {
-    const range = document.createRange()
-    range.selectNodeContents(el)
-    const { x, y, width } = range.getBoundingClientRect()
-    return { x, y, width }
-  })
-  if (!action) throw new Error('직접 작성하기 버튼을 찾지 못했다')
-  const isBeside = description.x + description.width <= action.x
-  expect(isBeside || action.y + action.height <= description.y).toBe(true)
 
   // 화면이 새로 그려지지 않았는지 보려고 탭 묶음에 표시를 남긴다
   await labTabs(page).evaluate((el) => el.setAttribute('data-kept', 'yes'))
@@ -68,6 +60,7 @@ test('실험실 탭을 오가도 제목 자리·탭은 그대로고 아래 내�
 test('실험실 탭을 내린 상태에서 옮겨도 스크롤 자리가 그대로고, 위로 올리면 잡아 둔 빈자리가 풀린다', async ({
   page,
 }) => {
+  skipWide(page)
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 1000 })
   await loginAs(page, '/experiments/challenges')
   await expect(page.locator('article').first()).toBeVisible()

@@ -11,7 +11,7 @@ import {
   activityFromQuery,
 } from '../src/features/community/communityActivity.ts'
 import { communityRoutes } from '../src/router/communityRoutes.ts'
-import { MENUS, isMenuActive } from '../src/components/layout/navMenus.ts'
+import { MY_PAGE_MENU, MENUS, isMenuActive, sectionOf } from '../src/components/layout/navMenus.ts'
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 
@@ -50,9 +50,10 @@ test('내 활동 화면 경로는 로그인 전용이고 글 상세(숫자 id)�
   assert.equal(route.meta.auth, true)
   await router.push('/community/12')
   assert.equal(router.currentRoute.value.name, 'PostDetail')
-  // 상단 메뉴는 커뮤니티가 켜진 채로 있다
+  // 개인 화면이라 상단 메뉴가 아니라 마이페이지 목록에 있다(12/22)
   const community = MENUS.find((m) => m.to === '/community')
-  assert.ok(community && isMenuActive(community, '/community/activity'))
+  assert.equal(isMenuActive(community, '/community/activity'), false)
+  assert.equal(sectionOf('/community/activity', '/community/activity?type=LIKED'), MY_PAGE_MENU)
 })
 
 test('API 는 인기글(공개)·내 활동 수·내 활동 목록 세 주소를 부른다', () => {
@@ -73,7 +74,7 @@ test('사이드바: 인기글은 누구나, 내 활동은 로그인했을 때만
   const mine = read('../src/features/community/components/MyActivityCard.vue')
   assert.match(mine, /name: 'CommunityActivity', query: \{ type: type\.value \}/)
   const list = read('../src/views/community/CommunityListView.vue')
-  assert.match(list, /<CommunitySidebar class="lg:w-75 lg:shrink-0" \/>/)
+  assert.match(list, /<CommunitySidebar class="lg:w-64 lg:shrink-0" \/>/)
 })
 
 test('mock 도 서버와 같은 규칙: 7일 안·좋아요 있는 글만, 내 활동은 로그인 필요·모르는 종류는 400', () => {

@@ -11,7 +11,7 @@ import { ACTIVITY_EMPTY, ACTIVITY_TYPES } from '@/features/community/communityAc
 import PostListTable from '@/features/community/components/PostListTable.vue'
 import { useMyPostList } from '@/features/community/composables/useMyPostList'
 
-// 커뮤니티 내 활동 (12/21 QA, 회원). 사이드바 "내 활동"에서 들어온다.
+// 커뮤니티 내 활동 (12/21 QA, 회원). 커뮤니티의 "내 활동" 카드와 마이페이지에서 들어온다.
 // 종류(쓴 글·좋아요·댓글·스크랩)는 탭, 쪽은 아래 쪽 번호. 모든 게시판의 글이 최신 글순으로 나온다.
 // 상태는 useMyPostList 가 맡고 이 파일은 화면을 조립한다(게시판 목록과 같은 줄 모양).
 const list = useMyPostList()
@@ -20,10 +20,7 @@ const { type, page, items, loading, error } = list
 
 <template>
   <div class="flex flex-col gap-6">
-    <BasePageHeader
-      title="내 활동"
-      description="내가 쓴 글과 좋아요·댓글·스크랩한 글을 모아 봐요."
-    >
+    <BasePageHeader title="커뮤니티 활동">
       <RouterLink
         class="self-center text-sm font-semibold text-primary-600"
         :to="{ name: 'CommunityList' }"

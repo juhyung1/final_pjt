@@ -166,12 +166,12 @@ class GoogleLoginApiTest {
 
         // 다른 구글 계정으로 재인증하면 거절
         google.sub = "different-google-account";
-        assertThat(signInThroughGoogle("?mode=reauth")).isEqualTo("/me?reauth=error&reason=ACCOUNT_MISMATCH");
+        assertThat(signInThroughGoogle("?mode=reauth")).isEqualTo("/settings?reauth=error&reason=ACCOUNT_MISMATCH");
         mvc.perform(csrf(delete("/api/users/me")).session(session).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
 
         google.sub = "109876543210987654321";
-        assertThat(signInThroughGoogle("?mode=reauth")).isEqualTo("/me?reauth=google");
+        assertThat(signInThroughGoogle("?mode=reauth")).isEqualTo("/settings?reauth=google");
         mvc.perform(csrf(delete("/api/users/me")).session(session).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isNoContent());
         assertThat(db.queryForObject("SELECT COUNT(*) FROM oauth_account WHERE provider='GOOGLE' AND provider_user_id=?", Integer.class, google.sub)).isZero();
@@ -180,7 +180,7 @@ class GoogleLoginApiTest {
     @Test void 비회원은_재인증을_시작할_수_없다() throws Exception {
         String location = mvc.perform(get("/api/auth/google/start").param("mode", "reauth").session(session))
                 .andReturn().getResponse().getRedirectedUrl();
-        assertThat(location).isEqualTo("/me?reauth=error&reason=NOT_LINKED");
+        assertThat(location).isEqualTo("/settings?reauth=error&reason=NOT_LINKED");
     }
 
     @Test void 한_회원이_GitHub_연결과_구글_로그인을_함께_가질_수_있다() throws Exception {

@@ -2,7 +2,7 @@ import type { ChatReply, ChatSource } from './types/assistant'
 
 // 안내할 수 있는 화면. 쿼리·바깥 주소가 섞이지 않게 처음부터 끝까지 정확히 일치해야 한다.
 const SOURCE_PATH =
-  /^\/(?:jobs(?:\/(?:\d+|compare))?|postings(?:\/\d+)?|analysis(?:\/progress)?|experiences|experiments(?:\/challenges)?|team|shares|scraps|community|schedules|notifications|me|github)$/
+  /^\/(?:jobs(?:\/(?:\d+|compare))?|postings(?:\/\d+)?|analysis(?:\/progress)?|experiences|experiments(?:\/challenges)?|team|shares|scraps|community|schedules|notifications|me|settings|github)$/
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)

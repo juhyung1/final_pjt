@@ -24,7 +24,7 @@ const STATUS_OPTIONS: Option<MentorApplicationStatus>[] = [
   { value: 'REJECTED', label: '반려' },
 ]
 const STATUS_LABEL = { PENDING: '대기 중', APPROVED: '승인', REJECTED: '반려' } as const
-const STATUS_TONE = { PENDING: 'notice', APPROVED: 'success', REJECTED: 'danger' } as const
+const STATUS_TONE = { PENDING: 'notice', APPROVED: 'primary', REJECTED: 'danger' } as const
 </script>
 
 <template>

@@ -25,14 +25,11 @@ const { error, loadError } = scraps
 
 <template>
   <div class="flex w-full flex-col gap-6">
-    <BasePageHeader
-      :title="tab === 'scraps' ? '관심 공고' : '지원 현황'"
-      description="저장한 공고와 지원 상태를 모아 봐요."
-    >
-      <RouterLink class="text-sm font-semibold text-primary-600" to="/postings"
+    <BasePageHeader :title="tab === 'scraps' ? '관심 공고' : '지원 현황'">
+      <RouterLink class="text-sm font-semibold text-primary-600 min-[1100px]:hidden" to="/postings"
         >공고 검색하기</RouterLink
       >
-      <RouterLink class="text-sm font-semibold text-primary-600" to="/schedules"
+      <RouterLink class="text-sm font-semibold text-primary-600 min-[1100px]:hidden" to="/schedules"
         >내 일정 보기</RouterLink
       >
     </BasePageHeader>
@@ -40,6 +37,7 @@ const { error, loadError } = scraps
     <BaseToggleGroup
       data-tour="scrap-tabs"
       label="공고 모아보기"
+      class="min-[1100px]:hidden"
       :options="TABS"
       :model-value="tab"
       @update:model-value="onTab"

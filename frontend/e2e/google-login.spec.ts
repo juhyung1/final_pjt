@@ -42,21 +42,20 @@ test('구글 가입: 이름을 미리 채우고, 약관 없이 가입하면 막�
 
 test('구글 가입 회원의 탈퇴는 구글로 다시 확인해야 켜진다', async ({ page }) => {
   // mock: 아이디가 google_ 로 시작하면 구글 가입 회원(비밀번호 없음)
-  await page.goto('/login?redirect=%2Fme')
+  await page.goto('/login?redirect=%2Fsettings%3Ftab%3Dwithdraw')
   await page.getByLabel('아이디').fill('google_e2e')
   await page.locator('input[autocomplete="current-password"]').fill('mock-only')
   await page.locator('input[autocomplete="current-password"]').press('Enter')
-  await expect(page).toHaveURL(/\/me$/)
+  await expect(page).toHaveURL(/\/settings\?tab=withdraw$/)
 
-  await page.getByRole('button', { name: '탈퇴', exact: true }).click()
   await expect(page.getByText('구글로 가입한 계정이라')).toBeVisible()
   await expect(page.getByRole('button', { name: '구글로 다시 확인' })).toBeVisible()
   await expect(page.getByRole('button', { name: '탈퇴하기' })).toBeDisabled()
   await expect(page.getByLabel('비밀번호 확인')).toHaveCount(0)
 
   // 서버 콜백이 재인증 성공으로 돌려보낸 상태: 탈퇴 카드가 바로 열리고 탈퇴하기가 켜진다
-  await page.goto('/me?reauth=google')
+  await page.goto('/settings?reauth=google')
   await expect(page.getByText('구글 계정을 확인했어요')).toBeVisible()
   await expect(page.getByRole('button', { name: '탈퇴하기' })).toBeEnabled()
-  await expect(page).toHaveURL(/\/me$/)
+  await expect(page).toHaveURL(/\/settings\?tab=withdraw$/)
 })

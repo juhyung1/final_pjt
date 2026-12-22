@@ -338,8 +338,8 @@ test.describe('모달', () => {
   })
 })
 
-test('마이페이지 "온보딩 다시 보기"는 이미 본 홈 안내도 처음부터 다시 연다', async ({ page }) => {
-  await loginAs(page, '/me')
+test('설정 "온보딩 다시 보기"는 이미 본 홈 안내도 처음부터 다시 연다', async ({ page }) => {
+  await loginAs(page, '/settings?tab=account')
   // 본 여부는 계정 기준이고 캐시 키는 계정마다 따로다(Home:u<id>). 다시 보기는 본 여부와 상관없이 연다.
   await page.evaluate(() => {
     for (const key of Object.keys(localStorage))

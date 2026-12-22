@@ -21,7 +21,7 @@ const { form, ai, error, keywordInput } = p
 
 <template>
   <section class="flex flex-col gap-6">
-    <BasePageHeader title="공고 관리" description="공고를 등록·수정·삭제하고 AI 추출을 실행해요.">
+    <BasePageHeader title="공고 관리">
       <BaseButton
         variant="secondary"
         :loading="p.loading.value"

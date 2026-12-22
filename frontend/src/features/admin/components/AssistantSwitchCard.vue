@@ -60,7 +60,7 @@ const { view } = s
 
       <div class="flex items-center gap-2 text-sm text-text-muted">
         AI 키
-        <BaseChip :tone="s.state.value.keyConfigured ? 'success' : 'danger'" shape="pill">
+        <BaseChip :tone="s.state.value.keyConfigured ? 'primary' : 'danger'" shape="pill">
           {{ s.state.value.keyConfigured ? '설정됨' : '설정 안 됨' }}
         </BaseChip>
       </div>
