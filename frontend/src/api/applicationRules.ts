@@ -142,7 +142,8 @@ export function buildApplicationPayload(form: ApplicationForm): ApplicationPaylo
 export function normalizeApplication(item: RawApplication): Application {
   return {
     id: item.id,
-    postingId: item.postingId,
+    postingId: item.postingId ?? null,
+    ...(item.livePostingId ? { livePostingId: item.livePostingId } : {}),
     title: item.title ?? '',
     company: item.company ?? '',
     expiresAt: item.expiresAt ?? null,
