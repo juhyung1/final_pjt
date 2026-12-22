@@ -3,10 +3,11 @@ import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { DEFAULT_BOARD, KEYWORD_MAX, isBoardType, listPosts } from '@/api/posts'
+import { DEFAULT_POST_SORT, postSortQuery, toPostSort } from '@/features/community/postSort'
 import { NO_ROLE_QUERY, roleFilterParams } from '@/utils/postRole'
 import type { ApiError } from '@/types/api'
 import type { JobRole } from '@/types/jobRole'
-import type { PostItem } from '@/types/community'
+import type { PostItem, PostSortValue } from '@/types/community'
 
 // 12/22 사용자 결정: 게시글 목록은 한 쪽에 10개씩. 쪽 번호는 BasePager 기본값대로 5개씩 묶는다.
 export const POST_PAGE_SIZE = 10
@@ -17,7 +18,7 @@ const one = (value: unknown): string => {
 }
 
 /**
- * S-23 게시판 목록의 상태. 조건은 모두 주소 쿼리(board·jobRoleId·keyword·page)에 둬서
+ * S-23 게시판 목록의 상태. 조건은 모두 주소 쿼리(board·jobRoleId·keyword·sort·page)에 둬서
  * 새로고침·뒤로 가기·링크 공유에도 같은 목록이 나온다(공고 검색 S-19 와 같은 방식).
  * 쿼리 board 는 API 의 boardType 값을 그대로 쓴다(REVIEW·MENTOR_QA·FREE·TEAM_RECRUIT).
  */
@@ -35,6 +36,8 @@ export function usePostList() {
       keyword: one(q.keyword).slice(0, KEYWORD_MAX),
     }
   })
+  // 정렬은 조건이 아니라서 filters 밖에 둔다("조건 지우기"·hasFilter 와 무관).
+  const sort = computed(() => toPostSort(one(route.query.sort)))
   const page = computed(() => Math.max(0, Number.parseInt(one(route.query.page), 10) || 0))
 
   function setQuery(patch: Record<string, string>) {
@@ -48,6 +51,7 @@ export function usePostList() {
 
   // 탭을 바꾸면 검색어·직무는 그대로 두고 첫 쪽부터 본다.
   const selectBoard = (board: string) => setQuery({ board })
+  const selectSort = (value: PostSortValue) => setQuery({ sort: postSortQuery(value) })
 
   const keywordInput = ref(filters.value.keyword)
   watch(
@@ -96,6 +100,7 @@ export function usePostList() {
         boardType: f.board,
         ...roleFilterParams(f.jobRoleId),
         keyword: f.keyword,
+        sort: sort.value === DEFAULT_POST_SORT ? undefined : sort.value,
         page: page.value,
         size: POST_PAGE_SIZE,
       })
@@ -116,7 +121,10 @@ export function usePostList() {
   }
 
   watch(
-    () => (route.name === 'CommunityList' ? JSON.stringify([filters.value, page.value]) : null),
+    () =>
+      route.name === 'CommunityList'
+        ? JSON.stringify([filters.value, sort.value, page.value])
+        : null,
     (key) => {
       if (key !== null) load()
     },
@@ -127,6 +135,7 @@ export function usePostList() {
 
   return {
     filters,
+    sort,
     page,
     hasFilter,
     keywordInput,
@@ -141,6 +150,7 @@ export function usePostList() {
     error,
     setQuery,
     selectBoard,
+    selectSort,
     search,
     goToPage,
     load,

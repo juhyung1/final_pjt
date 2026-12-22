@@ -18,10 +18,10 @@ import com.ssafy.jobslab.domain.community.dto.PostDtos.PostWrite;
 @Mapper
 public interface PostMapper {
 
-	/** null 인 조건은 빼고 찾는다. keyword 는 LIKE 와일드카드(%, _)·이스케이프 문자(!) 앞에 ! 를 붙인 값. */
+	/** null 인 조건은 빼고 찾는다. keyword 는 LIKE 와일드카드(%, _)·이스케이프 문자(!) 앞에 ! 를 붙인 값. sort 는 PostService.SORT_*. */
 	List<PostRow> findPosts(@Param("boardType") String boardType, @Param("jobRoleId") Long jobRoleId,
-			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword, @Param("offset") int offset, @Param("limit") int limit,
-			@Param("viewerId") Long viewerId);
+			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword, @Param("sort") String sort,
+			@Param("offset") int offset, @Param("limit") int limit, @Param("viewerId") Long viewerId);
 
 	long countPosts(@Param("boardType") String boardType, @Param("jobRoleId") Long jobRoleId,
 			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword);

@@ -3,6 +3,7 @@ package com.ssafy.jobslab.domain.community.service;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -51,6 +52,12 @@ public class PostService {
 
 	public static final int MAX_PAGE_SIZE = 50;
 	public static final int MAX_KEYWORD = 50;
+	/** 게시글 목록 정렬 (12/22): 최신순(기본)·조회수순·좋아요순·스크랩순. 값 모양은 공고 목록(PostingService)과 같다. */
+	public static final String SORT_LATEST = "latest";
+	public static final String SORT_VIEWS = "views";
+	public static final String SORT_LIKES = "likes";
+	public static final String SORT_SCRAPS = "scraps";
+	private static final Set<String> SORTS = Set.of(SORT_LATEST, SORT_VIEWS, SORT_LIKES, SORT_SCRAPS);
 	/** 커뮤니티 사이드바 인기글 (12/21 QA): 최근 며칠 안에 쓴 글에서, 몇 개까지. */
 	public static final int POPULAR_DAYS = 7;
 	public static final int POPULAR_LIMIT = 3;
@@ -69,7 +76,7 @@ public class PostService {
 	}
 
 	@Transactional(readOnly = true)
-	public PageResponse<PostItem> list(Long viewerId, String boardType, Long jobRoleId, boolean noJobRole, String keyword, int page, int size) {
+	public PageResponse<PostItem> list(Long viewerId, String boardType, Long jobRoleId, boolean noJobRole, String keyword, String sort, int page, int size) {
 		checkPage(page, size);
 		if (boardType != null && !boardType.isEmpty()) {
 			checkBoardType(boardType);
@@ -81,7 +88,12 @@ public class PostService {
 			throw badRequest("INVALID_KEYWORD", "검색어는 " + MAX_KEYWORD + "자 이하로 주세요.");
 		}
 		String like = trimmed.isEmpty() ? null : escapeLike(trimmed);
-		var content = mapper.findPosts(boardType, jobRoleId, noJobRole, like, page * size, size, viewerId).stream()
+		if (sort == null || sort.isEmpty()) {
+			sort = SORT_LATEST;
+		} else if (!SORTS.contains(sort)) {
+			throw badRequest("INVALID_SORT", "sort 는 latest·views·likes·scraps 중 하나로 주세요.");
+		}
+		var content = mapper.findPosts(boardType, jobRoleId, noJobRole, like, sort, page * size, size, viewerId).stream()
 				.map(r -> new PostItem(r.id(), r.boardType(), r.jobRoleId(), r.jobRoleName(), r.title(), r.anonymous(),
 						author(r), r.commentCount(), r.createdAt(), r.viewCount(), r.likeCount(), r.likedByMe(), r.scrappedByMe(),
 						r.pinned()))
