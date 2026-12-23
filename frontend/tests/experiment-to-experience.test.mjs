@@ -154,11 +154,9 @@ test('체크아웃 칸은 직무 목록을 읽는 동안에도 미리 고른 직
   const options = read('../src/features/experience/composables/useJobRoleOptions.ts')
   assert.match(options, /rolesLoading\.value = true[\s\S]*?finally \{\s*rolesLoading\.value = false/)
   // 미리 고른 직무는 새 기록(실험에서 온 기록)에만 있고, 실패해서 목록에 안 보이면 비운다
-  const record = read('../src/features/experience/composables/useNewRecordCheckin.ts')
-  assert.match(record, /rolesError\.value === '' \|\| typeof id !== 'number'\) return false/)
-  assert.match(record, /if \(isHidden\) values\.jobRole = ''/)
-  // 사용자가 이미 고른 값은 덮어쓰지 않는다
-  assert.match(record, /jobRoleId !== null && values\.jobRole === ''\) values\.jobRole = jobRoleId/)
+  const record = read('../src/features/experience/composables/useCheckinForm.ts')
+  assert.match(record, /message === '' \|\| typeof id !== 'number' \|\| source\(\)\.checkin\) return/)
+  assert.match(record, /\.some\(\(role\) => role\.id === id\)\) values\.value\.jobRole = ''/)
   const fields = read('../src/features/experience/components/ExperienceCheckinFields.vue')
   assert.match(
     fields,
@@ -175,14 +173,12 @@ test('체크아웃 저장 중에는 X·Esc 로 닫히지 않고, 작성 화면�
   assert.match(modal, /:model-value="open"[\s\S]{0,120}@update:model-value="onModalUpdate"/)
   assert.doesNotMatch(modal, /<BaseModal v-model="open"/)
   assert.match(modal, /:busy="saving"/)
-  // 다시 만들기는 경험과 체크아웃 저장이 끝난 뒤에만 시작한다
-  const form = read('../src/features/experience/composables/useExperienceForm.ts')
+  // 다시 만들기는 체크아웃까지 저장한 뒤에만 시작한다
+  const popup = read('../src/features/experience/composables/useCheckoutPopup.ts')
   assert.match(
-    form,
-    /const isSaved = await checkout\.saveCheckin\([\s\S]*?if \(isSaved\) await checkout\.leaveAfterSave\(id, experimentId\)/,
+    popup,
+    /if \(hasCheckin && record\.experimentId !== null\)\s*await experimentReturn\.finish\(record\.experimentId\)/,
   )
-  const record = read('../src/features/experience/composables/useNewRecordCheckin.ts')
-  assert.match(record, /if \(experimentId !== null\) await experimentReturn\.finish\(experimentId\)/)
   // 상세 화면에는 더 이상 다시 만들기가 없다
   assert.doesNotMatch(read('../src/views/record/ExperienceDetailView.vue'), /useExperimentReturn|fromExperiment/)
 })

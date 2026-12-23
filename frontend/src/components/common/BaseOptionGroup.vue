@@ -31,7 +31,7 @@ function select(value: T) {
 const BOX_CLASSES = {
   soft: 'px-4 py-2.5 text-sm peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:font-semibold peer-checked:text-primary-600',
   solid:
-    'h-11 w-12 text-body-md font-semibold text-ink peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white',
+    'h-11 w-12 max-sm:w-11 text-body-md font-semibold text-ink peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white',
   chip: 'px-3.5 py-2 text-label leading-normal font-semibold peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-800',
   mini: 'px-2 py-1.5 text-label leading-normal font-semibold peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-800',
 } as const

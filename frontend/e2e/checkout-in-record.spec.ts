@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { loginAs, nextRecordStep, openScreen } from './helpers'
 
-// 새 경험 기록 작성 화면에서 체크아웃을 함께 남긴다(WT-07). mock 데이터는 메모리에만 있어서 저장 뒤에는 새로고침 없이 확인한다.
+// 새 경험을 저장하면 1분 체크아웃이 팝업으로 뜬다(WT-07). mock 데이터는 메모리에만 있어서 저장 뒤에는 새로고침 없이 확인한다.
 const TITLE = 'e2e 새 기록 제목'
 const TASK = 'e2e 체크아웃 함께 남기기'
 
@@ -15,11 +15,27 @@ async function fillExperience(page: Page) {
   await page.getByLabel('한 일').fill(TASK)
 }
 
-/** 체크아웃 단계까지 간다 */
-async function toCheckout(page: Page) {
+const popup = (page: Page) => page.getByRole('dialog', { name: '1분 체크아웃' })
+const popupSave = (page: Page) =>
+  popup(page).getByRole('button', { name: '저장', exact: true }).click()
+const later = (page: Page) => popup(page).getByRole('button', { name: '나중에 하기' }).click()
+
+/** 역량 단계에서 경험을 저장해 체크아웃 팝업을 연다 */
+async function saveExperience(page: Page) {
   await nextRecordStep(page, '역량')
-  await nextRecordStep(page, '체크아웃')
+  await saveButton(page).click()
+  await expect(popup(page)).toBeVisible()
 }
+
+/** mock 데이터를 지키려고 새로고침 없이 목록으로 가서 새 기록이 하나인지 본다 */
+async function expectSavedOnce(page: Page) {
+  await page.evaluate(() => {
+    history.pushState({}, '', '/experiences')
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(page.getByRole('listitem').filter({ hasText: TITLE })).toHaveCount(1)
+}
+
 const goBack = (page: Page) => page.getByRole('button', { name: '이전', exact: true }).click()
 
 const choose = (page: Page, group: string, option: string) =>
@@ -38,12 +54,18 @@ async function fillCheckout(page: Page) {
     .selectOption({ label: '아직 모르겠어요' })
 }
 
-test('필수 칸을 채워야 저장되고, 경험과 체크아웃을 함께 저장해 상세로 간다', async ({ page }) => {
+test('경험을 저장하면 체크아웃 팝업이 뜨고, 필수 칸을 채워 저장하면 상세로 간다', async ({
+  page,
+}) => {
   await loginAs(page, '/experiences/new')
   await fillExperience(page)
-  await toCheckout(page)
+  await saveExperience(page)
+  // 경험이 저장된 순간 임시저장은 지워진다
+  expect(
+    await page.evaluate(() => Object.values(sessionStorage).some((v) => v.includes('e2e 새 기록'))),
+  ).toBe(false)
 
-  await saveButton(page).click()
+  await popupSave(page)
   await expect(page.getByText('하게 된 계기를 골라 주세요.')).toBeVisible()
   await expect(page.getByText('다시 하고 싶은 정도를 골라 주세요.')).toBeVisible()
   await expect(page.getByText('몰입도를 골라 주세요.')).toBeVisible()
@@ -52,12 +74,35 @@ test('필수 칸을 채워야 저장되고, 경험과 체크아웃을 함께 저
   await expect(page).toHaveURL(path('/experiences/new'))
 
   await fillCheckout(page)
-  await expect(page.getByText(/다시 하고 싶은 정도 점수에는 들어가지 않아요/)).toBeVisible()
-  await saveButton(page).click()
-
+  await popupSave(page)
   await expect(page).toHaveURL(path('/experiences/6'))
   await expect(page.getByText('몰입 3 · 다시 하고 싶은 정도 4')).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expectSavedOnce(page)
+})
+
+test('"나중에 하기"를 누르면 체크아웃 없이 저장된 경험의 상세로 간다', async ({ page }) => {
+  await loginAs(page, '/experiences/new')
+  await fillExperience(page)
+  await saveExperience(page)
+  await later(page)
+  await expect(page).toHaveURL(path('/experiences/6'))
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible()
+  await expect(page.getByText(/^몰입 \d/)).toHaveCount(0)
+  await expectSavedOnce(page)
+})
+
+test('팝업에 고른 값이 있으면 닫기 전에 묻고, 계속 쓰면 값이 남는다', async ({ page }) => {
+  await loginAs(page, '/experiences/new')
+  await fillExperience(page)
+  await saveExperience(page)
+  await fillScores(page)
+  for (const close of [() => later(page), () => page.keyboard.press('Escape')]) {
+    await close()
+    await page.getByRole('button', { name: '계속 작성' }).click()
+    await expect(popup(page).getByRole('radio', { name: '맡게 됐어요' })).toBeChecked()
+  }
+  await expect(page).toHaveURL(path('/experiences/new'))
 })
 
 async function failFirstCheckout(page: Page) {
@@ -72,52 +117,20 @@ async function failFirstCheckout(page: Page) {
   })
 }
 
-test('체크아웃만 실패하면 다시 저장해도 경험은 하나만 만들어진다', async ({ page }) => {
+test('체크아웃만 실패하면 팝업에 오류가 남고, 다시 저장해도 경험은 하나다', async ({ page }) => {
   await failFirstCheckout(page)
   await loginAs(page, '/experiences/new')
   await fillExperience(page)
-  await toCheckout(page)
+  await saveExperience(page)
   await fillCheckout(page)
-  await saveButton(page).click()
-
-  await expect(page.getByText('체크아웃을 저장하지 못했어요. 다시 저장해 주세요.')).toBeVisible()
-  await expect(page.getByRole('link', { name: '저장한 기록 보기' })).toHaveAttribute(
-    'href',
-    '/experiences/6',
-  )
+  await popupSave(page)
+  await expect(popup(page).getByRole('alert')).toContainText('잠시 뒤 다시 해 주세요.')
   await expect(page).toHaveURL(path('/experiences/new'))
 
-  // 저장한 뒤 고친 내용이 있으면 상세로 가기 전에 묻는다
-  await goBack(page)
-  await goBack(page)
-  await page.getByLabel('한 일').fill(`${TASK} 고침`)
-  await toCheckout(page)
-  await page.getByRole('link', { name: '저장한 기록 보기' }).click()
-  await expect(page.getByText(/그 뒤에 고친 내용과 체크아웃은 저장되지 않아요/)).toBeVisible()
-  await page.getByRole('button', { name: '계속 쓰기' }).click()
-  await expect(page).toHaveURL(path('/experiences/new'))
-
-  // 그 사이 고친 내용은 같은 기록에 반영된다
-  await saveButton(page).click()
+  await popupSave(page)
   await expect(page).toHaveURL(path('/experiences/6'))
-  await expect(page.getByText(`${TASK} 고침`).first()).toBeVisible()
-
-  await page.evaluate(() => {
-    history.pushState({}, '', '/experiences')
-    dispatchEvent(new PopStateEvent('popstate'))
-  })
-  await expect(page.getByRole('listitem').filter({ hasText: TITLE })).toHaveCount(1)
-})
-
-test('체크아웃만 실패한 뒤 고친 것이 없으면 묻지 않고 저장한 기록으로 간다', async ({ page }) => {
-  await failFirstCheckout(page)
-  await loginAs(page, '/experiences/new')
-  await fillExperience(page)
-  await toCheckout(page)
-  await fillCheckout(page)
-  await saveButton(page).click()
-  await page.getByRole('link', { name: '저장한 기록 보기' }).click()
-  await expect(page).toHaveURL(path('/experiences/6'))
+  await expect(page.getByText('몰입 3 · 다시 하고 싶은 정도 4')).toBeVisible()
+  await expectSavedOnce(page)
 })
 
 test('실험에서 온 기록은 직무를 미리 채우고, 저장 뒤 전후 비교로 돌아간다', async ({ page }) => {
@@ -127,10 +140,10 @@ test('실험에서 온 기록은 직무를 미리 채우고, 저장 뒤 전후 �
   const task = await page.getByLabel('한 일').inputValue()
   await expect(titleInput(page)).toHaveValue(task.split('\n')[0]!.replace('실험: ', ''))
   await page.getByRole('combobox', { name: /^종류/ }).selectOption({ index: 1 })
-  await toCheckout(page)
+  await saveExperience(page)
   await expect(page.getByRole('combobox', { name: /^관련 직무/ })).toHaveValue('3')
   await fillScores(page)
-  await saveButton(page).click()
+  await popupSave(page)
   await expect(page).toHaveURL(path('/experiments/3/compare'))
 })
 
@@ -180,6 +193,8 @@ test('제목 없이 저장된 기록을 고칠 때는 보이는 이름이 제목
   await nextRecordStep(page, '역량')
   await saveButton(page).click()
   await expect(page.getByText('기록이 바뀌어서 다시 분석해야 해요.')).toBeVisible()
+  // 수정은 체크아웃 팝업을 띄우지 않는다
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(heading).toBeVisible()
   await editLink.click()
   await expect(titleInput(page)).toHaveValue('첫 줄이에요')
@@ -190,8 +205,7 @@ test('저장할 때 서버가 앞 단계 칸을 거절하면 그 단계로 돌�
 }) => {
   await loginAs(page, '/experiences/new')
   await fillExperience(page)
-  await toCheckout(page)
-  await fillCheckout(page)
+  await nextRecordStep(page, '역량')
   // 화면이 쓰는 http 의 첫 경험 저장만 제목 오류로 거절한다
   await page.evaluate(async () => {
     const source = performance
@@ -222,9 +236,8 @@ test('저장할 때 서버가 앞 단계 칸을 거절하면 그 단계로 돌�
   await expect(page.getByText('이 제목은 쓸 수 없어요.')).toBeVisible()
   await expect(titleInput(page)).toBeFocused()
   await titleInput(page).fill(TITLE)
-  await toCheckout(page)
-  await expect(page.getByRole('radio', { name: '맡게 됐어요' })).toBeChecked()
-  await saveButton(page).click()
+  await saveExperience(page)
+  await later(page)
   await expect(page).toHaveURL(path('/experiences/6'))
 })
 
@@ -242,15 +255,13 @@ test('역량은 직무 탭 하나씩 보이고, 검색 결과를 눌러 더한 �
   await expect(tabs).toHaveCount(0)
   await list.getByRole('button', { name: /SQL/ }).first().click()
 
-  // 참여 수준을 안 고르면 다음으로 가지 않는다
-  await page.getByRole('button', { name: '다음', exact: true }).click()
+  // 참여 수준을 안 고르면 저장하지 않는다
+  await saveButton(page).click()
   await expect(page.getByText(/참여 수준을 골라 주세요/)).toBeVisible()
   await page
     .getByRole('radiogroup', { name: /SQL.*참여 수준/ })
     .getByText('혼자')
     .click()
-  await nextRecordStep(page, '체크아웃')
-  await goBack(page)
   await expect(page.getByRole('radio', { name: '혼자' })).toBeChecked()
   await goBack(page)
   await expect(titleInput(page)).toHaveValue(TITLE)

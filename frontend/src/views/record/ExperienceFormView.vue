@@ -8,8 +8,8 @@ import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import CheckinModal from '@/features/experience/components/CheckinModal.vue'
 import CompetencyTagEditor from '@/features/experience/components/CompetencyTagEditor.vue'
-import ExperienceCheckoutSection from '@/features/experience/components/ExperienceCheckoutSection.vue'
 import ExperienceFormActions from '@/features/experience/components/ExperienceFormActions.vue'
 import ExperienceFormError from '@/features/experience/components/ExperienceFormError.vue'
 import ExperienceFormFields from '@/features/experience/components/ExperienceFormFields.vue'
@@ -17,7 +17,7 @@ import ExperienceLeaveConfirm from '@/features/experience/components/ExperienceL
 import ExperiencePrefillNotice from '@/features/experience/components/ExperiencePrefillNotice.vue'
 import ExperienceStepHeader from '@/features/experience/components/ExperienceStepHeader.vue'
 import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
-import { stepsFor } from '@/features/experience/experienceSteps'
+import { EXPERIENCE_STEPS } from '@/features/experience/experienceSteps'
 import { useExperienceForm } from '@/features/experience/composables/useExperienceForm'
 
 // S-07 경험 기록 작성·수정. 상태와 저장은 useExperienceForm, 입력칸은 features/experience/components 가 맡는다.
@@ -51,13 +51,10 @@ const {
   experimentJobId,
   step,
   isLastStep,
+  draftSavedAt,
 } = state
-const steps = computed(() => stepsFor(isEdit.value))
 
-const checkout = state.checkout
-// 경험이 저장된 뒤(체크아웃만 실패)에는 임시저장이 없으므로 저장 시각과 복원 안내를 보이지 않는다
-const isExperienceSaved = computed(() => checkout.savedId.value !== null)
-const draftSavedAt = computed(() => (isExperienceSaved.value ? null : state.draftSavedAt.value))
+const { open: checkoutOpen, saved: savedRecord, returning, onSaved } = state.checkout
 
 // AI 역량 추천: 저장된 기록(수정 화면)은 서버가 읽고, 새 기록은 지금 입력한 종류·제목·한 일을 보낸다.
 const skillDraft = computed(() => ({
@@ -74,10 +71,7 @@ const savedExperienceId = computed(() => {
   <div class="mx-auto flex w-full max-w-190 flex-col gap-6">
     <BasePageHeader :title="isEdit ? '경험 기록 수정' : '새 경험 기록'" />
 
-    <DraftNotice
-      v-if="state.draftRestored.value && !isExperienceSaved"
-      @discard="state.discardDraft"
-    />
+    <DraftNotice v-if="state.draftRestored.value && !savedRecord" @discard="state.discardDraft" />
     <ExperiencePrefillNotice v-if="prefillNotice" :notice="prefillNotice" />
     <DraftSavedStatus :saved-at="draftSavedAt" />
 
@@ -106,7 +100,7 @@ const savedExperienceId = computed(() => {
       novalidate
       @submit.prevent="state.onSubmit"
     >
-      <ExperienceStepHeader :steps="steps" :current="step" />
+      <ExperienceStepHeader :steps="EXPERIENCE_STEPS" :current="step" />
       <ExperienceFormError v-if="formError" :message="formError" :request-id="formRequestId" />
 
       <ExperienceFormFields
@@ -127,9 +121,6 @@ const savedExperienceId = computed(() => {
         :error="fieldErrors.competencies"
         @change="state.clearError('competencies')"
       />
-      <div v-show="step === 3">
-        <ExperienceCheckoutSection v-if="!isEdit" :checkout="checkout" />
-      </div>
 
       <p
         v-if="isEdit && isLastStep"
@@ -137,19 +128,30 @@ const savedExperienceId = computed(() => {
       >
         저장하면 이 기록으로 만든 분석이 오래된 것으로 바뀌어요.
       </p>
+      <p v-if="returning" class="text-sm text-ink-soft" role="status">
+        새 기록을 전후 비교에 반영하는 중이에요…
+      </p>
       <ExperienceFormActions
         :is-first="step === 1"
         :is-last="isLastStep"
         :submitting="submitting"
+        :saved="savedRecord !== null"
         @cancel="state.onCancel"
         @prev="state.prevStep"
       />
     </form>
 
-    <ExperienceLeaveConfirm
-      v-model="leaveOpen"
-      :is-experience-saved="isExperienceSaved"
-      @confirm="state.confirmLeave"
+    <!-- 새 경험을 저장한 뒤의 1분 체크아웃. 닫아도 경험은 저장돼 있어 상세로 간다 -->
+    <CheckinModal
+      v-if="!isEdit"
+      v-model="checkoutOpen"
+      is-after-save
+      :experience-id="savedRecord?.id ?? 0"
+      :done-date="savedRecord?.doneDate"
+      :job-role-id="savedRecord?.jobRoleId"
+      @saved="onSaved"
     />
+
+    <ExperienceLeaveConfirm v-model="leaveOpen" @confirm="state.confirmLeave" />
   </div>
 </template>

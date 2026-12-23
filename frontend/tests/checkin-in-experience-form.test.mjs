@@ -4,7 +4,6 @@ import test from 'node:test'
 import {
   checkinValuesFrom,
   emptyCheckinValues,
-  restoreCheckinValues,
   splitCheckinFieldErrors,
   toCheckinPayload,
   validateCheckin,
@@ -73,12 +72,6 @@ test('직무가 없는 옛 체크아웃은 "아직 모르겠어요"로, 빠진 �
   })
 })
 
-test('체크아웃 칸이 없는 옛 임시저장도 빈 값으로 불러온다', () => {
-  assert.deepEqual(restoreCheckinValues(undefined), emptyCheckinValues())
-  assert.equal(restoreCheckinValues({ jobRole: 'none' }).jobRole, 'none')
-  assert.equal(restoreCheckinValues({ jobRole: 'none' }).reason, null)
-})
-
 test('서버의 칸별 오류는 그 칸에, 화면에 칸이 없는 오류는 따로 모은다', () => {
   const { errors, loose } = splitCheckinFieldErrors([
     { field: 'jobRoleId', reason: '직무를 확인해 주세요.' },
@@ -90,22 +83,17 @@ test('서버의 칸별 오류는 그 칸에, 화면에 칸이 없는 오류는 �
 
 test('나중에 더하는 체크아웃은 오늘(서울) 날짜, 고칠 때는 원래 날짜로 저장한다', () => {
   const modalForm = read('../src/features/experience/composables/useCheckinForm.ts')
-  assert.match(modalForm, /checkin\?\.doneDate \?\? seoulToday\(\)/)
+  assert.match(modalForm, /checkin\?\.doneDate \?\? doneDate \?\? seoulToday\(\)/)
   const modal = read('../src/features/experience/components/CheckinModal.vue')
   assert.match(modal, /오늘 날짜로 저장돼요/)
   assert.doesNotMatch(read('../src/views/record/ExperienceDetailView.vue'), /:done-date/)
 })
 
-test('새 기록은 경험 → 체크아웃 순서로 저장하고, 다시 저장할 때 경험을 새로 만들지 않는다', () => {
+test('새 기록은 경험을 저장하고 임시저장을 지운 뒤 체크아웃 팝업을 열고, 다시 저장하지 않는다', () => {
   const form = read('../src/features/experience/composables/useExperienceForm.ts')
   const start = form.indexOf('async function saveNewRecord')
   const body = form.slice(start, form.indexOf('function goBack'))
-  const order = [
-    'saveExperience(payload)',
-    'draft.markSubmitted()',
-    'saveCheckin(',
-    'leaveAfterSave(',
-  ]
+  const order = ['createExperience(payload)', 'draft.markSubmitted()', 'checkout.show(']
   const positions = order.map((word) => body.indexOf(word))
   assert.ok(positions.every((at) => at >= 0))
   assert.deepEqual(
@@ -113,22 +101,14 @@ test('새 기록은 경험 → 체크아웃 순서로 저장하고, 다시 저�
     positions,
   )
   // 체크아웃의 날짜는 경험 시작일이다
-  assert.match(body, /saveCheckin\(values, id, payload\.doneDate\)/)
-  // 저장 뒤 자동으로 창을 여는 쿼리를 붙이지 않는다
-  assert.doesNotMatch(form, /checkin: 'new'/)
-  const record = read('../src/features/experience/composables/useNewRecordCheckin.ts')
-  assert.match(record, /if \(id === null\) id = \(await createExperience\(payload\)\)\.id/)
-  assert.match(
-    record,
-    /else if \(serialized !== savedPayload\) await updateExperience\(id, payload\)/,
-  )
-  assert.match(record, /기록은 저장했어요\. 체크아웃을 저장하지 못했어요\. 다시 저장해 주세요\./)
+  assert.match(body, /doneDate: payload\.doneDate/)
+  // 경험을 저장한 뒤에는 저장을 다시 눌러도 보내지 않는다
+  assert.match(form, /if \(submitting\.value \|\| checkout\.saved\.value !== null\) return/)
 })
 
-test('체크아웃 칸은 새 기록에만 있고 임시저장에 들어간다', () => {
+test('체크아웃 팝업은 새 기록에만 있고, "나중에 하기"도 쓰던 값이 있으면 묻는 닫기를 거친다', () => {
   const view = read('../src/views/record/ExperienceFormView.vue')
-  assert.match(view, /<ExperienceCheckoutSection v-if="!isEdit" :checkout="checkout" \/>/)
-  const form = read('../src/features/experience/composables/useExperienceForm.ts')
-  assert.match(form, /checkin: isEdit\.value \? undefined : \{ \.\.\.checkout\.values \}/)
-  assert.match(form, /checkout\.restore\(checkin\)/)
+  assert.match(view, /<CheckinModal\s+v-if="!isEdit"\s+v-model="checkoutOpen"\s+is-after-save/)
+  const modal = read('../src/features/experience/components/CheckinModal.vue')
+  assert.match(modal, /@click="modalRef\?\.requestClose\(\)"\s*>나중에 하기</)
 })
