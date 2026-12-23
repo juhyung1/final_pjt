@@ -52,18 +52,10 @@ function showLater() {
               <span class="text-xs text-ink-muted">{{
                 end === today ? '최근 6개월' : `${end}까지 6개월`
               }}</span>
-              <BaseButton
-                variant="secondary"
-                size="sm"
-                :disabled="!hasEarlier"
-                @click="showEarlier"
+              <BaseButton variant="secondary" size="sm" :disabled="!hasEarlier" @click="showEarlier"
                 >이전</BaseButton
               >
-              <BaseButton
-                variant="secondary"
-                size="sm"
-                :disabled="end === today"
-                @click="showLater"
+              <BaseButton variant="secondary" size="sm" :disabled="end === today" @click="showLater"
                 >다음</BaseButton
               >
             </div>
