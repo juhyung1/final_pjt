@@ -40,8 +40,8 @@ const postingHint = computed(() => {
   if (choicesLoading) return '공고 목록을 불러오는 중이에요.'
   if (choicesFailed)
     return '공고 목록을 불러오지 못했어요. 공고를 연결하지 않아도 저장할 수 있어요.'
-  if (choices.length === 0) return '관심 공고나 지원 현황에 담은 공고를 연결할 수 있어요.'
-  return '관심 공고와 지원 현황의 공고 중에서 골라요.'
+  if (choices.length === 0) return '관심 공고나 지원 관리에 담은 공고를 연결할 수 있어요.'
+  return '관심 공고와 지원 관리의 공고 중에서 골라요.'
 })
 </script>
 

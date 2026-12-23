@@ -85,6 +85,9 @@ const dialog = (page: Page) => page.locator('[role=dialog], [role=alertdialog]')
 const press = (page: Page, selector: ReturnType<Page['locator']>) =>
   selector.evaluate((el: HTMLElement) => el.click())
 
+const scrapRows = (page: Page) =>
+  page.getByRole('list', { name: '관심 공고 목록' }).getByRole('listitem')
+
 async function openScraps(page: Page, count: number) {
   await login(page)
   await openScreen(page, '/postings')
@@ -94,21 +97,21 @@ async function openScraps(page: Page, count: number) {
   }
   await push(page, '/scraps')
   await short(page)
-  await expect(page.locator('main li')).toHaveCount(count)
+  await expect(scrapRows(page)).toHaveCount(count)
   await toBottom(page)
 }
 
 test('관심 공고를 지운 뒤 느리게 다시 읽어도 화면이 위로 튀지 않는다', async ({ page }) => {
   await openScraps(page, 6)
-  const rows = page.locator('main li')
+  const rows = scrapRows(page)
   await setRules(page, { slow: [{ match: '^get /saved-postings', ms: 1500 }] })
 
   const beforeDelete = await scrollY(page)
   expect(beforeDelete).toBeGreaterThan(100)
   const rowHeight = (await rows.last().boundingBox())?.height ?? 0
   const lowest = await watchScroll(page)
-  await press(page, rows.last().getByRole('button', { name: '삭제' }))
-  await dialog(page).getByRole('button', { name: '삭제', exact: true }).click()
+  await press(page, rows.last().getByRole('button', { name: /해제$/ }))
+  await dialog(page).getByRole('button', { name: '해제', exact: true }).click()
   // 다시 읽기 전에도 지운 줄은 바로 빠진다(한 번 더 지우려다 오류가 나지 않게)
   await expect(rows).toHaveCount(5, { timeout: 1200 })
   await page.waitForTimeout(2000)
@@ -120,10 +123,10 @@ test('다시 읽기가 실패하면 목록을 두고 알리며, 늦게 온 옛 �
   page,
 }) => {
   await openScraps(page, 4)
-  const rows = page.locator('main li')
+  const rows = scrapRows(page)
   const removeLast = async () => {
-    await press(page, rows.last().getByRole('button', { name: '삭제' }))
-    await dialog(page).getByRole('button', { name: '삭제', exact: true }).click()
+    await press(page, rows.last().getByRole('button', { name: /해제$/ }))
+    await dialog(page).getByRole('button', { name: '해제', exact: true }).click()
     await expect(dialog(page)).toHaveCount(0)
   }
 
@@ -164,15 +167,15 @@ test('저장 번호가 같은 등록 공고와 실시간 공고를 섞지 않고
   const registered = await apiPost(page, '/scraps', { postingId: 1 })
   expect(registered.id).toBe(saved.id)
   await push(page, '/scraps')
-  const rows = page.locator('main li')
+  const rows = scrapRows(page)
   await expect(rows).toHaveCount(2)
-  const liveRow = rows.filter({ has: page.getByText('공공기관', { exact: true }) })
+  const liveRow = rows.filter({ has: page.getByText('공공기관') })
   await setRules(page, { slow: [{ match: '^get /saved-postings', ms: 2000 }] })
 
   // 다시 읽기 전에 먼저 빼는 줄이 다른 종류의 줄이 아니다
   await expect(liveRow).toHaveCount(1)
-  await press(page, liveRow.getByRole('button', { name: '삭제' }))
-  await dialog(page).getByRole('button', { name: '삭제', exact: true }).click()
+  await press(page, liveRow.getByRole('button', { name: /해제$/ }))
+  await dialog(page).getByRole('button', { name: '해제', exact: true }).click()
   await expect(rows).toHaveCount(1, { timeout: 1200 })
   await expect(liveRow).toHaveCount(0)
 })
@@ -349,21 +352,4 @@ test('공개 프로필의 팔로워·팔로잉 탭을 바꿔도 위로 튀지 �
   await openScreen(page, '/users/1')
   await slowly(page, 'follow')
   await expectHeld(page, () => press(page, page.getByRole('button', { name: /^팔로잉 \d/ })))
-})
-
-test('관심 공고에서 지원 현황 탭으로 바꿔도 위로 튀지 않는다', async ({ page }) => {
-  await login(page)
-  await openScreen(page, '/postings')
-  await controlApi(page)
-  for (let id = 1; id <= 8; id += 1) await apiPost(page, '/scraps', { postingId: id })
-  await push(page, '/scraps')
-  await setRules(page, { slow: [{ match: 'applications', ms: 1200 }] })
-  await expectHeld(page, () =>
-    page.evaluate(() => {
-      const root = document.querySelector('#app') as unknown as {
-        __vue_app__: { config: { globalProperties: { $router: { replace: (p: string) => void } } } }
-      }
-      root.__vue_app__.config.globalProperties.$router.replace('/scraps?tab=applications')
-    }),
-  )
 })

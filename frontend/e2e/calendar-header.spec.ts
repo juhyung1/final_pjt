@@ -47,7 +47,7 @@ for (const [name, path] of [
   })
 }
 
-test('내 일정 달력은 지난달도 볼 수 있다', async ({ page }) => {
+test('지원 관리 달력은 지난달도 볼 수 있다', async ({ page }) => {
   await loginAs(page, '/schedules?view=calendar')
   const before = await title(page).textContent()
   await expect(prev(page)).toBeEnabled()

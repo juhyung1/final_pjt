@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { loginAs } from './helpers'
+import { loginAs, openSchedules } from './helpers'
 
-// 실시간 공공기관 공고 상세를 등록 공고 상세와 같은 모양으로(12/22): 탭 → 지원 현황 저장 → 면접 일정 → S-21 "지원 현황" 목록.
+// 실시간 공공기관 공고 상세를 등록 공고 상세와 같은 모양으로(12/22): 탭 → 지원 현황 저장 → 면접 일정 → S-34 "지원 관리".
 // 세 폭(360·390·1280)에서 돈다. mock 데이터는 메모리에만 있어서, 저장한 뒤에는 새로고침(page.goto) 없이 화면 안의 링크로만 이동한다.
 const TITLE = '정보시스템 개발 담당자 채용 (예시)'
 const DETAIL = '/postings/live/900001'
@@ -15,7 +15,7 @@ async function expectNoOverflow(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
-test('실시간 공고 상세의 탭에서 지원 현황을 저장하면 지원 현황 목록과 내 일정에 보인다', async ({
+test('실시간 공고 상세의 탭에서 지원 현황을 저장하면 지원 관리에 상태와 면접 일정이 함께 보인다', async ({
   page,
 }) => {
   const errors: string[] = []
@@ -60,23 +60,23 @@ test('실시간 공고 상세의 탭에서 지원 현황을 저장하면 지원 
   await expect(manage.getByRole('button', { name: '관리 기록 삭제' })).toBeVisible()
   await expectNoOverflow(page)
 
-  // 지원 현황 목록으로: 관심 저장을 해 두고 공고 검색 → 관심 공고 → 지원 현황
+  // 관심 저장을 해 두고 공고 검색 → 관심 공고 → 지원 관리
   await page.getByRole('button', { name: '관심 공고 저장' }).click()
   await page
     .locator('main')
     .getByRole('link', { name: /실시간 공고/ })
     .click()
   await page.locator('main').getByRole('link', { name: '전체 보기 →' }).click()
-  // 1100px 이상은 왼쪽 사이드바가, 그보다 좁으면 화면 안 탭과 링크가 이동을 맡는다
-  const sidebar = page.getByRole('navigation', { name: '채용 공고 메뉴' })
-  if (isDesktop(page)) await sidebar.getByRole('link', { name: '지원 현황' }).click()
-  else await page.getByRole('button', { name: '지원 현황' }).click()
+  await expect(page).toHaveURL(/\/scraps$/)
+  await openSchedules(page)
   const card = page
     .getByRole('region', { name: '지원 현황' })
     .getByRole('listitem')
     .filter({ hasText: TITLE })
   await expect(card).toContainText('공공기관')
-  await expect(card).toContainText('면접')
+  await expect(card.getByRole('combobox', { name: /지원 상태/ })).toHaveValue('INTERVIEW')
+  // 방금 만든 면접 일정과 관심 저장이 넣은 마감 일정이 같은 줄에 있다
+  await expect(card.getByRole('button', { name: /일정 수정$/ })).toHaveCount(2)
   await expect(card).toContainText('메모 · e2e 메모')
   await expect(card.getByRole('link', { name: '자소서 쓰기' })).toHaveCount(0)
   await expectNoOverflow(page)
@@ -88,16 +88,6 @@ test('실시간 공고 상세의 탭에서 지원 현황을 저장하면 지원 
   await expect(manage.getByRole('combobox', { name: /지원 상태/ })).toHaveValue('INTERVIEW')
   await expect(manage.getByLabel('메모 (선택)')).toHaveValue('e2e 메모')
 
-  // 면접 일정이 내 일정에 생기고, 그 일정도 실시간 상세로 간다
-  await page.goBack()
-  if (isDesktop(page)) await sidebar.getByRole('link', { name: '내 일정' }).click()
-  else await page.getByRole('link', { name: '내 일정 보기' }).click()
-  await expect(page).toHaveURL(/\/schedules/)
-  const interview = page
-    .locator('main')
-    .getByRole('link', { name: new RegExp('정보시스템 개발 담당자.*면접') })
-  await interview.first().click()
-  await expect(page).toHaveURL(new RegExp(`${DETAIL}$`))
   expect(errors).toEqual([])
 })
 

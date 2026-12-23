@@ -15,9 +15,18 @@ interface Props {
   loading?: boolean
   /** 'YYYY-MM' */
   minMonth?: string
+  /** 옆 칸에 두는 작은 달력. 날짜 칸을 줄이고 표시는 점으로 그린다(글자는 aria-label 로 읽는다) */
+  compact?: boolean
 }
 
-const { month, marks, legend = [], loading = false, minMonth = '' } = defineProps<Props>()
+const {
+  month,
+  marks,
+  legend = [],
+  loading = false,
+  minMonth = '',
+  compact = false,
+} = defineProps<Props>()
 const emit = defineEmits<{ (e: 'move', delta: number): void }>()
 const selected = defineModel<string>('selected', { default: '' })
 
@@ -56,7 +65,12 @@ const DOT_TONES = {
 
 <template>
   <section
-    class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5"
+    :class="
+      cn(
+        'flex flex-col gap-3 rounded-lg border border-border bg-surface',
+        compact ? 'p-3.5' : 'p-5',
+      )
+    "
     :aria-busy="loading || undefined"
   >
     <!-- 제목 칸 너비를 고정해 "1월"과 "12월"에서 화살표 자리가 같다 -->
@@ -70,7 +84,13 @@ const DOT_TONES = {
       >
         <span aria-hidden="true">‹</span>
       </button>
-      <h2 class="w-36 text-center font-heading text-xl text-text">{{ monthTitle(month) }}</h2>
+      <h2
+        :class="
+          cn('text-center font-heading text-text', compact ? 'w-28 text-title-sm' : 'w-36 text-xl')
+        "
+      >
+        {{ monthTitle(month) }}
+      </h2>
       <button type="button" :class="ARROW" aria-label="다음 달" @click="$emit('move', 1)">
         <span aria-hidden="true">›</span>
       </button>
@@ -90,7 +110,7 @@ const DOT_TONES = {
       <div :key="month" class="flex flex-col gap-1" role="grid" :aria-label="monthTitle(month)">
         <div v-for="(week, w) in weeks" :key="w" class="grid grid-cols-7 gap-1" role="row">
           <template v-for="(date, d) in week" :key="d">
-            <span v-if="!date" class="h-21" role="gridcell" />
+            <span v-if="!date" :class="compact ? 'h-10' : 'h-21'" role="gridcell" />
             <button
               v-else
               type="button"
@@ -98,9 +118,12 @@ const DOT_TONES = {
               :class="
                 cn(
                   'flex h-21 min-w-0 cursor-pointer flex-col items-stretch gap-1 overflow-hidden rounded-md border p-2 text-left transition-colors duration-fast ease-out-soft',
+                  compact && 'h-10 items-center justify-center gap-0.5 border-transparent p-0',
                   selected === date
                     ? 'border-primary-600 bg-primary-50'
-                    : 'border-border bg-surface hover:bg-neutral-50',
+                    : compact
+                      ? 'bg-surface hover:bg-neutral-50'
+                      : 'border-border bg-surface hover:bg-neutral-50',
                 )
               "
               :aria-pressed="selected === date"
@@ -118,17 +141,25 @@ const DOT_TONES = {
                 {{ Number(date.slice(8)) }}
               </span>
               <span
-                v-for="mark in (marks[date] ?? []).slice(0, MAX_MARKS)"
-                :key="mark.text"
+                v-if="compact"
                 :class="
-                  cn(
-                    'truncate rounded-sm px-1.5 py-0.5 text-micro font-semibold',
-                    CHIP_TONES[mark.tone],
-                  )
+                  cn('size-1.5 rounded-full', marks[date]?.[0] && DOT_TONES[marks[date][0].tone])
                 "
-              >
-                {{ mark.text }}
-              </span>
+              />
+              <template v-else>
+                <span
+                  v-for="mark in (marks[date] ?? []).slice(0, MAX_MARKS)"
+                  :key="mark.text"
+                  :class="
+                    cn(
+                      'truncate rounded-sm px-1.5 py-0.5 text-micro font-semibold',
+                      CHIP_TONES[mark.tone],
+                    )
+                  "
+                >
+                  {{ mark.text }}
+                </span>
+              </template>
             </button>
           </template>
         </div>

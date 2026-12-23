@@ -1,71 +1,87 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
-import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
-import ApplicationListTab from '@/components/posting/ApplicationListTab.vue'
-import ScrapItem from '@/components/posting/ScrapItem.vue'
-import { useScrollHold } from '@/composables/useScrollHold'
+import ApplicationMemoModal from '@/features/application/components/ApplicationMemoModal.vue'
+import { useAllApplications } from '@/features/application/composables/useAllApplications'
+import ScrapDeadlineCalendar from '@/features/posting/components/ScrapDeadlineCalendar.vue'
+import ScrapListRow from '@/features/posting/components/ScrapListRow.vue'
+import { useScrapDeadlines } from '@/features/posting/composables/useScrapDeadlines'
 import { SCRAP_PAGE_SIZE, useScrapList } from '@/features/posting/composables/useScrapList'
 import { savedPostingKey } from '@/features/posting/savedPosting'
+import type { Scrap } from '@/types/posting'
 
-// S-21 관심 공고 · 지원 현황. 탭·목록·삭제는 useScrapList 가 맡고 이 파일은 화면을 조립한다.
+// S-21 관심 공고. 목록·해제는 useScrapList, 마감 달력은 useScrapDeadlines, 메모는 지원 상태의 메모(useAllApplications)를 함께 쓴다.
 const scraps = useScrapList()
-const onTab = (value: string) =>
-  scraps.selectTab(value === 'applications' ? 'applications' : 'scraps')
-const TABS = [
-  { value: 'scraps', label: '관심 공고' },
-  { value: 'applications', label: '지원 현황' },
-]
-const { tab, items, page, total, totalPages, loading, busy, deleteOpen } = scraps
-const { error, loadError } = scraps
-// 탭을 바꾸면 목록이 뼈대로 바뀌어 문서가 짧아진다. 그동안 스크롤 자리를 지킨다(쪽 이동은 그대로 목록 머리로).
-const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => scraps.tab.value)
+const { items, page, total, totalPages, loading, busy, deleteOpen, error, loadError } = scraps
+const deadlines = useScrapDeadlines()
+const { byDate, failed: calendarFailed } = deadlines
+const applications = useAllApplications()
+onMounted(() => {
+  void deadlines.load()
+  void applications.load()
+})
+// 해제해서 전체 수가 줄면 달력도 맞춘다
+watch(total, (now, before) => {
+  if (now < before) void deadlines.load()
+})
+
+const memoOf = (item: Scrap) =>
+  applications.loaded.value ? (applications.find(item)?.memo ?? '') : null
+const memoOpen = ref(false)
+const memoItem = ref<Scrap | null>(null)
+const memoApplication = computed(() => (memoItem.value ? applications.find(memoItem.value) : null))
+function openMemo(item: Scrap) {
+  memoItem.value = item
+  memoOpen.value = true
+}
+const saveMemo = (memo: string) =>
+  memoItem.value
+    ? applications.save({ ...memoItem.value, application: memoApplication.value }, { memo })
+    : Promise.resolve('')
 </script>
 
 <template>
-  <div ref="screen" class="flex w-full flex-col gap-6" :style="holdStyle">
-    <BasePageHeader :title="tab === 'scraps' ? '관심 공고' : '지원 현황'">
-      <RouterLink class="text-sm font-semibold text-primary-600 min-[1100px]:hidden" to="/postings"
-        >공고 검색하기</RouterLink
-      >
-      <RouterLink class="text-sm font-semibold text-primary-600 min-[1100px]:hidden" to="/schedules"
-        >내 일정 보기</RouterLink
-      >
-    </BasePageHeader>
+  <div class="flex w-full flex-col gap-6">
+    <BasePageHeader title="관심 공고" />
 
-    <BaseToggleGroup
-      data-tour="scrap-tabs"
-      label="공고 모아보기"
-      class="min-[1100px]:hidden"
-      :options="TABS"
-      :model-value="tab"
-      @update:model-value="onTab"
-    />
-
-    <ApplicationListTab v-if="tab === 'applications'" />
-
-    <template v-if="tab === 'scraps'">
-      <p
-        v-if="loadError || (error && !deleteOpen)"
-        class="flex items-center gap-3 text-sm text-danger-ink"
-        role="alert"
-      >
-        {{ loadError || error }}
-        <BaseButton variant="secondary" size="sm" @click="scraps.refresh">다시 시도</BaseButton>
-      </p>
-      <BaseSkeletonList v-if="loading" :count="3" item-class="h-28" />
-      <BaseEmpty v-else-if="!items.length && !loadError" message="저장한 공고가 없어요.">
-        <BaseButton to="/postings">공고 둘러보기</BaseButton>
-      </BaseEmpty>
-      <template v-else>
-        <ul class="flex flex-col gap-3.5">
+    <p
+      v-if="loadError || (error && !deleteOpen)"
+      class="flex items-center gap-3 text-sm text-danger-ink"
+      role="alert"
+    >
+      {{ loadError || error }}
+      <BaseButton variant="secondary" size="sm" @click="scraps.refresh">다시 시도</BaseButton>
+    </p>
+    <p
+      v-if="applications.error.value"
+      class="flex items-center gap-3 text-sm text-danger-ink"
+      role="alert"
+    >
+      메모를 불러오지 못했어요.
+      <BaseButton variant="secondary" size="sm" @click="applications.load">다시 시도</BaseButton>
+    </p>
+    <BaseSkeletonList v-if="loading" :count="3" item-class="h-28" />
+    <BaseEmpty v-else-if="!items.length && !loadError" message="저장한 공고가 없어요.">
+      <BaseButton to="/postings">공고 둘러보기</BaseButton>
+    </BaseEmpty>
+    <div v-else-if="items.length" class="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <div class="flex min-w-0 flex-1 flex-col gap-4">
+        <ul
+          aria-label="관심 공고 목록"
+          class="flex flex-col divide-y divide-line-soft rounded-lg border border-line-card bg-surface"
+        >
           <li v-for="item in items" :key="savedPostingKey(item)">
-            <ScrapItem :item="item" @delete="scraps.openDelete(item)" />
+            <ScrapListRow
+              :item="item"
+              :memo="memoOf(item)"
+              @memo="openMemo(item)"
+              @delete="scraps.openDelete(item)"
+            />
           </li>
         </ul>
         <BasePager
@@ -74,18 +90,26 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => scr
           :total-pages="totalPages"
           @change="scraps.changePage"
         />
-      </template>
+      </div>
+      <ScrapDeadlineCalendar v-if="!calendarFailed" class="shrink-0 lg:w-80" :by-date="byDate" />
+    </div>
 
-      <BaseConfirm
-        v-model="deleteOpen"
-        title="관심 공고 삭제"
-        :message="`저장한 공고를 삭제할까요?\n자동으로 넣은 마감 일정도 지워져요. 지원 상태·지원 메모와 직접 만들거나 고친 일정은 남아요.`"
-        confirm-label="삭제"
-        :loading="busy"
-        loading-text="삭제 중…"
-        :error="error"
-        @confirm="scraps.remove"
-      />
-    </template>
+    <ApplicationMemoModal
+      v-model="memoOpen"
+      :title="memoItem?.title ?? ''"
+      :memo="memoApplication?.memo ?? ''"
+      :is-new="!memoApplication"
+      :save="saveMemo"
+    />
+    <BaseConfirm
+      v-model="deleteOpen"
+      title="관심 공고 해제"
+      :message="`이 공고를 관심 공고에서 뺄까요?\n자동으로 넣은 마감 일정도 지워져요. 지원 상태·메모와 직접 만들거나 고친 일정은 남아요.`"
+      confirm-label="해제"
+      :loading="busy"
+      loading-text="해제 중…"
+      :error="error"
+      @confirm="scraps.remove"
+    />
   </div>
 </template>

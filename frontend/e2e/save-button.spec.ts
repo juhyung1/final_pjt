@@ -86,8 +86,8 @@ test('지원 현황: 저장·삭제 결과가 알림으로 뜨고 알림에서 �
 
   await status.selectOption('PLANNED')
   await save.click()
-  await page.getByRole('button', { name: '지원 현황 보기' }).last().click()
-  await expect(page).toHaveURL(/\/scraps\?tab=applications/)
+  await page.getByRole('button', { name: '지원 관리 보기' }).last().click()
+  await expect(page).toHaveURL(/\/schedules$/)
 })
 
 test('자소서 최종본 저장: 저장하면 잠기고, 글을 고치거나 그냥 저장한 뒤에는 다시 눌린다', async ({
