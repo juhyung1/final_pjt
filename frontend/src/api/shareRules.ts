@@ -77,9 +77,9 @@ export const SHARE_ERROR_MESSAGES: Record<string, string> = {
   SHARE_LIMIT: `열려 있는 공유는 ${MAX_OPEN_SHARES}개까지예요. 쓰지 않는 링크를 회수한 뒤 다시 만들어 주세요.`,
   SHARE_NOT_FOUND: '공유 링크를 찾을 수 없어요. 이미 지워졌거나 내 링크가 아니에요.',
   SHARE_NOT_OPEN: '회수하거나 만료된 링크는 복사할 수 없어요. 연장하거나 다시 만들어 주세요.',
-  SHARE_NOT_COPYABLE: "이 링크는 복사할 수 없어요. '링크 다시 만들기'로 새 링크를 만들어 주세요.",
-  SHARE_REVOKED: "회수한 링크는 연장할 수 없어요. '링크 다시 만들기'로 새 링크를 만들어 주세요.",
-  EXTEND_LIMIT: "이미 최대(90일)까지 늘렸어요. 더 늘리려면 '링크 다시 만들기'를 써 주세요.",
+  SHARE_NOT_COPYABLE: "이 링크는 복사할 수 없어요. '다시 만들기'로 새 링크를 만들어 주세요.",
+  SHARE_REVOKED: "회수한 링크는 연장할 수 없어요. '다시 만들기'로 새 링크를 만들어 주세요.",
+  EXTEND_LIMIT: "이미 최대(90일)까지 늘렸어요. 더 늘리려면 '다시 만들기'를 써 주세요.",
   SHARE_EXPIRED: '링크가 만료됐어요. 보낸 사람에게 새 링크를 요청하세요.',
   SHARE_UNAVAILABLE: '공유한 분석의 근거가 지워져서 더는 볼 수 없어요.',
 }
