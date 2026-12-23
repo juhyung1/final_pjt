@@ -2,6 +2,7 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { getAnalysisBriefing, normalizeBriefing } from '@/api/analyses'
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -102,6 +103,7 @@ function request() {
       >
         AI 브리핑 받기
       </BaseButton>
+      <AiQuotaNotice />
     </div>
     <p v-if="!current" class="text-xs text-ink-soft">
       기록이 바뀐 분석에서는 받을 수 없어요. 먼저 다시 분석해 주세요.
