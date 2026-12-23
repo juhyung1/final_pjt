@@ -51,7 +51,7 @@ class ScheduleApiTest {
 
     static final String ME = "sch-me-login";
     static final String OTHER = "sch-other-login";
-    static final Set<String> ITEM_KEYS = new TreeSet<>(Set.of("id", "type", "title", "scheduleDate", "scheduleTime", "memo", "postingId", "postingTitle"));
+    static final Set<String> ITEM_KEYS = new TreeSet<>(Set.of("id", "type", "title", "scheduleDate", "scheduleTime", "memo", "postingId", "postingTitle", "company"));
     static final List<String> TYPES = List.of("DEADLINE", "INTERVIEW", "ETC");
     static final String RANGE = "/api/schedules?from=2026-12-01&to=2026-12-31";
 
@@ -146,7 +146,7 @@ class ScheduleApiTest {
 
     // ================= 만들기(POST) =================
 
-    @Test void 만들면_201과_정해진_키_여덟_개를_준다() throws Exception {
+    @Test void 만들면_201과_정해진_키_아홉_개를_준다() throws Exception {
         JsonNode item = body(create(ME, req("INTERVIEW", "1차 면접", "2026-12-10", "14:30", "화상", p1)).andExpect(status().isCreated()));
         assertThat(keysOf(item)).isEqualTo(ITEM_KEYS);
         assertThat(item.get("id").asLong()).isPositive();
@@ -157,6 +157,7 @@ class ScheduleApiTest {
         assertThat(item.get("memo").asString()).isEqualTo("화상");
         assertThat(item.get("postingId").asLong()).isEqualTo(p1);
         assertThat(item.get("postingTitle").asString()).isEqualTo("백엔드 신입");
+        assertThat(item.get("company").asString()).isEqualTo("테스트회사");
         assertThat(rows(me)).isEqualTo(1);
         // 응답에 회원 id 가 없다
         assertThat(item.has("userId")).isFalse();
@@ -165,7 +166,7 @@ class ScheduleApiTest {
     @Test void 시각_메모_공고는_선택이고_없으면_null이다() throws Exception {
         JsonNode item = body(create(ME, basic("그냥 일정", "2026-12-10")).andExpect(status().isCreated()));
         assertThat(keysOf(item)).isEqualTo(ITEM_KEYS);
-        for (String key : List.of("scheduleTime", "memo", "postingId", "postingTitle")) assertThat(item.get(key).isNull()).as(key).isTrue();
+        for (String key : List.of("scheduleTime", "memo", "postingId", "postingTitle", "company")) assertThat(item.get(key).isNull()).as(key).isTrue();
         assertThat(db.queryForObject("SELECT schedule_time FROM user_schedule WHERE user_id=?", java.sql.Time.class, me)).isNull();
         assertThat(db.queryForObject("SELECT posting_id FROM user_schedule WHERE user_id=?", Long.class, me)).isNull();
     }
@@ -302,10 +303,11 @@ class ScheduleApiTest {
         assertThat(keysOf(list)).containsExactly("items");
     }
 
-    @Test void 연결한_공고의_제목은_저장_때의_복사본이_아니라_지금_공고_값이다() throws Exception {
+    @Test void 연결한_공고의_제목과_회사는_저장_때의_복사본이_아니라_지금_공고_값이다() throws Exception {
         create(ME, req("DEADLINE", "마감", "2026-12-20", null, null, p1)).andExpect(status().isCreated());
-        db.update("UPDATE job_posting SET title='바뀐 제목' WHERE id=?", p1);
-        read(ME, RANGE).andExpect(jsonPath("$.items[0].postingTitle").value("바뀐 제목")).andExpect(jsonPath("$.items[0].postingId").value((int) p1));
+        db.update("UPDATE job_posting SET title='바뀐 제목', company='바뀐 회사' WHERE id=?", p1);
+        read(ME, RANGE).andExpect(jsonPath("$.items[0].postingTitle").value("바뀐 제목")).andExpect(jsonPath("$.items[0].company").value("바뀐 회사"))
+                .andExpect(jsonPath("$.items[0].postingId").value((int) p1));
     }
 
     @Test void 남의_일정은_내_목록에_섞이지_않는다() throws Exception {
@@ -362,13 +364,14 @@ class ScheduleApiTest {
         assertThat(item.get("memo").asString()).isEqualTo("나중 메모");
         assertThat(item.get("postingId").asLong()).isEqualTo(p2);
         assertThat(item.get("postingTitle").asString()).isEqualTo("데이터 분석가");
+        assertThat(item.get("company").asString()).isEqualTo("테스트회사");
         assertThat(rows(me)).isEqualTo(1);
     }
 
     @Test void 안_보낸_시각_메모_공고는_비워진다() throws Exception {
         long id = body(create(ME, req("DEADLINE", "처음", "2026-12-10", "10:00", "처음 메모", p1))).get("id").asLong();
         JsonNode item = body(change(ME, id, basic("비움", "2026-12-10")).andExpect(status().isOk()));
-        for (String key : List.of("scheduleTime", "memo", "postingId", "postingTitle")) assertThat(item.get(key).isNull()).as(key).isTrue();
+        for (String key : List.of("scheduleTime", "memo", "postingId", "postingTitle", "company")) assertThat(item.get(key).isNull()).as(key).isTrue();
         assertThat(db.queryForObject("SELECT schedule_time FROM user_schedule WHERE id=?", java.sql.Time.class, id)).isNull();
         assertThat(db.queryForObject("SELECT memo FROM user_schedule WHERE id=?", String.class, id)).isNull();
         assertThat(db.queryForObject("SELECT posting_id FROM user_schedule WHERE id=?", Long.class, id)).isNull();

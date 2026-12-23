@@ -4,7 +4,7 @@ import type { FieldError } from './api'
 /** 일정 종류. 서버가 받는 세 가지(대문자 그대로). */
 export type ScheduleType = 'DEADLINE' | 'INTERVIEW' | 'ETC'
 
-/** 서버 ScheduleDtos.ScheduleItem. scheduleTime 은 HH:mm(없으면 null), postingTitle 은 연결한 공고의 지금 제목이다. */
+/** 서버 ScheduleDtos.ScheduleItem. scheduleTime 은 HH:mm(없으면 null), postingTitle·company 는 연결한 등록 공고의 지금 제목과 회사다. */
 export interface RawSchedule {
   id: number
   type?: string | null
@@ -14,6 +14,7 @@ export interface RawSchedule {
   memo?: string | null
   postingId?: number | null
   postingTitle?: string | null
+  company?: string | null
   /** 실시간 공공기관 공고를 저장해 만든 일정에만 온다. */
   livePostingId?: number | null
 }
@@ -33,6 +34,8 @@ export interface Schedule {
   memo: string
   postingId: number | null
   postingTitle: string
+  /** 연결한 등록 공고의 회사. 없으면 빈 문자열 */
+  company: string
   /** 실시간 공공기관 공고를 저장해 만든 일정에만 있다. */
   livePostingId?: number
 }

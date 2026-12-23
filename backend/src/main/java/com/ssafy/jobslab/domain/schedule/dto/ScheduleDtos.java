@@ -56,12 +56,12 @@ public final class ScheduleDtos {
 	}
 
 	/**
-	 * 일정 한 건. scheduleTime 은 "HH:mm"(없으면 null, 시각 미정), postingTitle 은 연결한 공고의 지금 제목이다(연결하지 않았으면 null).
+	 * 일정 한 건. scheduleTime 은 "HH:mm"(없으면 null, 시각 미정), postingTitle·company 는 연결한 등록 공고의 지금 제목과 회사다(연결하지 않았으면 null).
 	 * livePostingId 는 실시간 공공기관 공고를 저장하거나 그 공고의 면접 일정으로 만든 일정이 가리키는 번호다. 그 밖의 일정은 키를 아예 넣지 않아 응답이 전과 같다.
 	 * 응답에는 회원 id 가 없다.
 	 */
 	public record ScheduleItem(long id, String type, String title, LocalDate scheduleDate, String scheduleTime, String memo,
-			Long postingId, String postingTitle, @JsonInclude(JsonInclude.Include.NON_NULL) Long livePostingId) {
+			Long postingId, String postingTitle, String company, @JsonInclude(JsonInclude.Include.NON_NULL) Long livePostingId) {
 	}
 
 	/** 날짜 범위의 일정 목록. 날짜, 시각(미정이 먼저), id 순서. */
@@ -71,7 +71,7 @@ public final class ScheduleDtos {
 	// ---- DB 행. SELECT 칸 순서를 ScheduleMapper.xml 과 맞춘다 (결과는 record 생성자에 칸 순서대로 들어간다). ----
 
 	public record ScheduleRow(long id, String type, String title, LocalDate scheduleDate, LocalTime scheduleTime, String memo,
-			Long postingId, String postingTitle, Long livePostingId) {
+			Long postingId, String postingTitle, String company, Long livePostingId) {
 	}
 
 	/** 자동 마감 일정을 맞출 때 읽는 공고의 지금 값. */
