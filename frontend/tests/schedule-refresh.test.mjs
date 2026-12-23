@@ -50,6 +50,6 @@ test('목록 보기의 불러오는 중 표시는 달력의 loading 과 따로 �
   assert.match(page, /const upcomingLoading = ref\(true\)/)
   assert.match(page, /finally \{\s*if \(mySeq === upcomingSeq\) upcomingLoading\.value = false/)
   assert.match(page, /\n\s+upcomingLoading,\n/)
-  assert.match(view, /page\.upcomingLoading\.value && page\.upcoming\.value\.length === 0/)
+  assert.match(view, /:schedules-loading="page\.upcomingLoading\.value"/)
   assert.doesNotMatch(view, /page\.loading\.value && page\.upcoming/)
 })

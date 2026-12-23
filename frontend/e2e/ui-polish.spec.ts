@@ -53,8 +53,10 @@ async function expectIndicatorCovers(group: Locator) {
     .toBeLessThanOrEqual(1)
 }
 
-test('지원 현황 상태 탭: 탭 폭이 뒤늦게 바뀌어도 표시 막대가 눌린 칸을 덮는다', async ({ page }) => {
-  await openScreen(page, '/scraps?tab=applications')
+test('지원 관리 상태 탭: 탭 폭이 뒤늦게 바뀌어도 표시 막대가 눌린 칸을 덮는다', async ({
+  page,
+}) => {
+  await openScreen(page, '/schedules')
   const group = page.getByRole('group', { name: '지원 상태로 거르기' })
   await expectIndicatorCovers(group)
   // 건수가 늦게 채워지는 상황: 컨테이너 크기와 눌린 값은 그대로이고 칸 폭만 바뀐다

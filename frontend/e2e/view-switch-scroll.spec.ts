@@ -85,18 +85,27 @@ test('채용 공고: 큰 창에서 달력이 목록보다 짧아도 내린 자�
   }
 })
 
-test('내 일정: 내린 상태에서 목록 ↔ 달력을 바꿔도 스크롤이 튀지 않는다', async ({ page }) => {
+test('지원 관리: 내린 상태에서 목록 ↔ 달력을 바꿔도 스크롤이 튀지 않는다', async ({ page }) => {
   await loginAs(page, '/schedules')
   await openScreen(page, '/schedules')
   const applications = page.getByRole('region', { name: '지원 현황' })
   await applications.getByRole('button', { name: /지원 예정/ }).click()
   await page.waitForLoadState('networkidle')
   await expectKept(page, '달력')
-  // 감춘 목록이 거르기 값을 되돌려도 주소는 달력 보기 그대로다
-  await expect(page).toHaveURL(/\/schedules\?view=calendar$/)
+  // 목록에서 고른 거르기 값은 주소에 남아 돌아왔을 때 그대로다
+  await expect(page).toHaveURL(/view=calendar/)
   await expect(applications).toBeHidden()
   // 목록으로 돌아올 때 지원 현황을 비우고 다시 받지 않으므로 문서가 잠깐도 짧아지지 않는다
   const back = await expectKept(page, '목록')
   expect(back.minHeight).toBeGreaterThanOrEqual(back.height)
   await expect(applications).toBeVisible()
+})
+
+test('새로고침 직후 먼저 내리면 저장된 자리로 되돌리지 않는다', async ({ page }) => {
+  await loginAs(page, '/postings')
+  await page.reload()
+  await expect(page.locator('main article').first()).toBeVisible()
+  await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }))
+  await page.waitForTimeout(900) // 되돌리기가 기다리는 시간(ROUTE_READY_TIMEOUT 600ms)보다 길게
+  expect(await page.evaluate(() => window.scrollY)).toBe(120)
 })

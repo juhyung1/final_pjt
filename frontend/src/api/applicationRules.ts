@@ -1,4 +1,4 @@
-// JL19 지원 상태 규칙 (S-20 "내 공고 관리" 사이드, S-21 "지원 현황" 탭). 순수 함수와 상수만 둔다. Vue 도, 네트워크 코드도 없다.
+// JL19 지원 상태 규칙 (S-20 "내 공고 관리" 사이드, S-34 "지원 관리"). 순수 함수와 상수만 둔다. Vue 도, 네트워크 코드도 없다.
 // 값 목록·길이·지원일 규칙은 백엔드 ApplicationService·ApplicationDtos 와 같다. 서버가 마지막 판단을 하므로 여기 검사는 미리 알려 주려는 것이다.
 // 지원 상태는 이 화면들에만 보여 주고 분석 점수·AI 브리핑에는 쓰지 않는다. 타입은 types/application.ts 에 있다.
 // node 테스트(tests/application-*.test.mjs)가 이 파일을 직접 읽으므로 값 import 는 두지 않는다(타입 import 만).
@@ -22,7 +22,7 @@ export const APPLICATION_STATUSES: ApplicationStatusOption[] = [
   { value: 'REJECTED', label: '불합격' },
 ]
 
-/** S-21 탭의 상태 거르기 선택지. 빈 값은 전체(서버에 status 를 보내지 않는다). */
+/** 지원 관리(S-34)의 상태 거르기 선택지. 빈 값은 전체. */
 export const APPLICATION_STATUS_FILTERS: { value: string; label: string }[] = [
   { value: '', label: '전체' },
   ...APPLICATION_STATUSES,

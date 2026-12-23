@@ -40,9 +40,8 @@ export const POSTING_CHILDREN: NavLinkItem[] = [
   { to: '/postings', title: '등록 공고' },
   { to: '/postings?tab=live', title: '실시간 공고' },
   { to: '/scraps', title: '관심 공고' },
-  { to: '/scraps?tab=applications', title: '지원 현황' },
   { to: '/cover-letters', title: '자소서' },
-  { to: '/schedules', title: '내 일정' },
+  { to: '/schedules', title: '지원 관리' },
 ]
 
 // 12/21 사용자 결정(상단바 개편): 홈 메뉴는 빼고 로고로 홈에 간다. 메뉴에 마우스를 올리면 모든 메뉴의 세부 메뉴가 한 패널에 보이고,
@@ -142,7 +141,7 @@ export const SETTINGS_MENU: NavMenu = {
 export const ACCOUNT_ITEMS: NavLinkItem[] = [{ to: '/me', title: '마이페이지' }]
 export const SETTINGS_ITEM: NavLinkItem = { to: '/settings', title: '설정' }
 
-// Figma "모바일 / 하단 탭바": 홈·경험 기록·직무 분석·채용 공고·내 일정
+// Figma "모바일 / 하단 탭바": 홈·경험 기록·직무 분석·채용 공고·지원 관리
 export const TABS: TabItem[] = [
   { label: '홈', to: '/', match: [], icon: 'home' },
   { label: '경험 기록', to: '/experiences', match: MENUS[0].match, icon: 'pencil' },
@@ -153,8 +152,13 @@ export const TABS: TabItem[] = [
     exclude: MENUS[1].exclude,
     icon: 'chart',
   },
-  { label: '채용 공고', to: '/postings', match: ['/postings', '/scraps', '/cover-letters'], icon: 'briefcase' },
-  { label: '내 일정', to: '/schedules', match: ['/schedules'], icon: 'calendar' },
+  {
+    label: '채용 공고',
+    to: '/postings',
+    match: ['/postings', '/scraps', '/cover-letters'],
+    icon: 'briefcase',
+  },
+  { label: '지원 관리', to: '/schedules', match: ['/schedules'], icon: 'calendar' },
 ]
 
 export function pathMatches(path: string, prefixes: string[]): boolean {
@@ -165,7 +169,6 @@ export function pathMatches(path: string, prefixes: string[]): boolean {
 // 값이 없거나 모르는 값이면 화면과 같이 첫 항목(기본 화면)으로 본다.
 const VARIANT_KEYS: Record<string, string> = {
   '/postings': 'tab',
-  '/scraps': 'tab',
   '/community': 'board',
   '/me': 'tab',
   '/settings': 'tab',

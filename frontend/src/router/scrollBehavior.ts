@@ -107,5 +107,7 @@ export const scrollBehavior: RouterScrollBehavior = async (to, from, savedPositi
   if (to.meta.layout === 'landing') return glideToSaved(savedPosition?.top ?? 0)
   await Promise.race([ready, sleep(ROUTE_READY_TIMEOUT)])
   await waitForHeight(savedPosition?.top ?? 0)
+  // 새로고침한 화면은 맨 위에서 시작한다. 기다리는 사이 사용자가 먼저 내렸으면 되돌리지 않는다
+  if (from.matched.length === 0 && window.scrollY > 0) return false
   return savedPosition ?? false
 }
