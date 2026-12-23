@@ -179,6 +179,17 @@ class GithubLinkApiTest {
         assertThat(text).doesNotContain("userId").doesNotContain("experienceId").doesNotContain("createdAt");
     }
 
+    @Test void 내_링크_모음은_모든_경험의_링크를_경험과_함께_최근_순으로_주고_남의_링크는_없다() throws Exception {
+        linkOk(exp1, REPO);
+        linkOk(exp2, REPO);
+        linkOk(exp2, PR);
+        read(OWNER_LOGIN, "/api/github-links").andExpect(status().isOk()).andExpect(jsonPath("$.items", hasSize(3)))
+                .andExpect(jsonPath("$.items[0].url").value(PR)).andExpect(jsonPath("$.items[0].experienceId").value(exp2))
+                .andExpect(jsonPath("$.items[0].experienceTitle").isNotEmpty())
+                .andExpect(jsonPath("$.items[2].experienceId").value(exp1));
+        read(OTHER_LOGIN, "/api/github-links").andExpect(status().isOk()).andExpect(jsonPath("$.items", hasSize(0)));
+    }
+
     @Test void 주소는_정규화해서_저장한다() throws Exception {
         JsonNode created = linkOk(exp1, "  HTTPS://GitHub.com/octo/hello.git/?tab=readme#top \n");
         assertThat(created.get("url").asString()).isEqualTo(REPO);

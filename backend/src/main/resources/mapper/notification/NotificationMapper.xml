@@ -119,6 +119,17 @@
     UPDATE notification SET read_at = CURRENT_TIMESTAMP WHERE user_id = #{userId} AND read_at IS NULL
   </update>
 
+  <!-- ===== 팀 초대. 초대장은 알림 한 건이고 수락·거절하면 지운다. ===== -->
+
+  <select id="findTeamInvitation" flushCache="true" resultType="com.ssafy.jobslab.domain.notification.dto.NotificationDtos$TeamInvitation">
+    SELECT target_id, actor_id FROM notification
+    WHERE id = #{id} AND user_id = #{userId} AND type = 'TEAM_INVITED' AND target_type = 'TEAM'
+  </select>
+
+  <delete id="deleteTeamInvitation">
+    DELETE FROM notification WHERE id = #{id} AND user_id = #{userId} AND type = 'TEAM_INVITED'
+  </delete>
+
   <!-- ===== 스케줄러 (WD-01) ===== -->
 
   <!-- 탈퇴 회원은 일정이 이미 지워지지만(WithdrawalService) 탈퇴 직전에 겹쳐도 알림이 가지 않게 ACTIVE 만 읽는다. idx_user_schedule_date 를 쓴다. -->

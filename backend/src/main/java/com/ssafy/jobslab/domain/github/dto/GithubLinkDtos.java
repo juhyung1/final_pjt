@@ -30,6 +30,14 @@ public final class GithubLinkDtos {
 	public record GithubLinkListResponse(List<GithubLinkItem> items) {
 	}
 
+	/** 내 링크 한 건과 붙어 있는 경험. 같은 주소가 여러 경험에 있으면 여러 건이다(화면이 주소로 묶는다). SELECT 칸 순서를 맞춘다. */
+	public record MyGithubLink(long id, String kind, String owner, String repo, Integer number, String url, long experienceId,
+			String experienceTitle) {
+	}
+
+	public record MyGithubLinksResponse(List<MyGithubLink> items) {
+	}
+
 	// ---- DB 행. SELECT 칸 순서를 GithubLinkMapper.xml 과 맞춘다 (결과는 record 생성자에 칸 순서대로 들어간다). ----
 
 	public record GithubLinkRow(long id, String kind, String owner, String repo, Integer prNumber, String url) {

@@ -12,6 +12,7 @@ import {
 } from '@/api/teamRules'
 import { useToast } from '@/features/notification/composables/useToast'
 import { sharedItemIdFromHash } from '@/features/notification/notificationView'
+import { joinedTeam } from '@/features/team/joinedTeam'
 import type { ApiError } from '@/types/api'
 import type { Team } from '@/types/team'
 
@@ -100,10 +101,18 @@ export function useTeamPage() {
       return
     }
     seq++
+    // 팀을 불러오는 중에 합류하면 그 응답은 버려져 로딩을 끄지 못한다. 여기서 로딩과 앞선 오류를 정리한다.
+    loading.value = false
+    loadError.value = null
     team.value = joined
     paging.value = emptySharePaging()
     loadShares()
   }
+
+  // 이 화면을 보는 채로 알림 창에서 초대를 수락했을 때
+  watch(joinedTeam, (joined) => {
+    if (joined) onJoined(joined)
+  })
 
   function onLeft() {
     seq++

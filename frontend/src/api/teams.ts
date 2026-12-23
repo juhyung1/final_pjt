@@ -92,6 +92,22 @@ export async function joinTeam(inviteCode: string): Promise<Team> {
   return normalizeTeam(data)
 }
 
+/** POST /users/{id}/team-invitation → 204. 상대에게 초대 알림이 간다. 409 ALREADY_INVITED·INVITEE_IN_TEAM·TEAM_FULL */
+export async function inviteToTeam(userId: number): Promise<void> {
+  await http.post(`/users/${userId}/team-invitation`)
+}
+
+/** POST /team-invitations/{알림 id}/accept → 200 합류한 팀. 409 ALREADY_IN_TEAM·TEAM_FULL·INVITATION_EXPIRED */
+export async function acceptInvitation(id: number): Promise<Team> {
+  const { data } = await http.post<RawTeam>(`/team-invitations/${id}/accept`)
+  return normalizeTeam(data)
+}
+
+/** DELETE /team-invitations/{알림 id} → 204. 거절하면 초대 알림이 지워진다. */
+export async function declineInvitation(id: number): Promise<void> {
+  await http.delete(`/team-invitations/${id}`)
+}
+
 /** DELETE /teams/me/membership → 204 (이미 팀이 없어도 204) */
 export async function leaveTeam(): Promise<void> {
   await http.delete('/teams/me/membership')

@@ -71,7 +71,7 @@ const rows = computed(() =>
     >
       <div class="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
         <span class="inline-flex min-w-0 items-center gap-1">
-          <PostAuthor :author="item.author" :linked="false" />
+          <PostAuthor :author="item.author" />
           <span v-if="item.authorLeft" class="shrink-0 text-xs">{{ LEFT_MEMBER_LABEL }}</span>
         </span>
         <time :datetime="item.createdAt ?? undefined">{{ formatDateTime(item.createdAt) }}</time>

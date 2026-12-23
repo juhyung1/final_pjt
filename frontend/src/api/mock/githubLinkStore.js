@@ -24,8 +24,9 @@ const item = (link) => ({
 /**
  * @param {object} options
  * @param {(experienceId: number, userId: number) => boolean} options.ownsExperience 내 경험이면 true (남의 것·없는 것은 false)
+ * @param {(experienceId: number) => string} [options.titleOf] 링크 모음(GET /github-links)에 보일 경험 제목
  */
-export function createGithubLinkStore({ ownsExperience }) {
+export function createGithubLinkStore({ ownsExperience, titleOf = () => '' }) {
   const links = [] // { id, experienceId, userId, kind, owner, repo, number, url }
   let nextId = 1
 
@@ -34,6 +35,19 @@ export function createGithubLinkStore({ ownsExperience }) {
     return reply(200, {
       items: links.filter((l) => l.experienceId === experienceId).map(item),
     })
+  }
+
+  /** GET /github-links: 내 모든 경험의 링크를 최근 순으로. 지운 경험의 것은 빠진다. */
+  function listMine(userId) {
+    const items = links
+      .filter((l) => l.userId === userId && ownsExperience(l.experienceId, userId))
+      .reverse()
+      .map((l) => ({
+        ...item(l),
+        experienceId: l.experienceId,
+        experienceTitle: titleOf(l.experienceId),
+      }))
+    return reply(200, { items })
   }
 
   function add(userId, experienceId, body) {
@@ -75,10 +89,12 @@ export function createGithubLinkStore({ ownsExperience }) {
   function handle({ method, url, body = {}, userId }) {
     const onExperience = url.match(/^\/experiences\/(\d+)\/github-links$/)
     const onLink = url.match(/^\/github-links\/(\d+)$/)
-    if (!onExperience && !onLink) return null
+    const onMine = method === 'get' && url === '/github-links'
+    if (!onExperience && !onLink && !onMine) return null
     if (userId === null || userId === undefined) {
       return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
     }
+    if (onMine) return listMine(userId)
     if (onExperience) {
       const experienceId = Number(onExperience[1])
       if (method === 'get') return list(userId, experienceId)

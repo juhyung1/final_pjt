@@ -15,6 +15,7 @@ public final class NotificationMessages {
 			case TEAM_FEEDBACK -> "내 경험에 새 피드백이 도착했어요.";
 			case FEEDBACK_ADOPTED -> "내 피드백이 채택됐어요.";
 			case TEAM_JOINED -> "새 팀원이 팀에 합류했어요.";
+			case TEAM_INVITED -> "팀 초대를 받았어요.";
 			case POST_COMMENT -> "내 글에 새 댓글이 달렸어요.";
 			case COMMENT_REPLIED -> "내 댓글에 새 답글이 달렸어요.";
 			case FOLLOWED -> "새 팔로워가 생겼어요.";
@@ -69,6 +70,12 @@ public final class NotificationMessages {
 	public static String teamJoined(String teamName) {
 		String name = shorten(teamName);
 		return name == null ? of(NotificationType.TEAM_JOINED) : "새 팀원이 '" + name + "' 팀에 합류했어요.";
+	}
+
+	/** 팀 초대 알림. 팀 이름이 없으면 기본 문장이다. */
+	public static String teamInvited(String teamName) {
+		String name = shorten(teamName);
+		return name == null ? of(NotificationType.TEAM_INVITED) : "'" + name + "' 팀에 초대받았어요.";
 	}
 
 	/** 줄바꿈·연속 공백을 한 칸으로 줄이고 20자까지만 남긴다. 비었으면 null. */

@@ -101,7 +101,7 @@ const SCREENS: { name: string; path: string; first: number; slack?: number }[] =
   { name: '공고 검색', path: '/postings', first: 1 },
   { name: '실시간 공고', path: '/postings?tab=live', first: 1 },
   { name: '자소서 쓰기', path: '/postings/1/cover-letter', first: 2 },
-  { name: '사용자 프로필', path: '/users/3', first: 3 },
+  { name: '사용자 프로필', path: '/users/3', first: 2 },
 ]
 
 for (const { name, path, first, slack: own } of SCREENS) {

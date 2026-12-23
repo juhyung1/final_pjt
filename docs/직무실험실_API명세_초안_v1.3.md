@@ -100,7 +100,7 @@
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 (요청과 같은 5개 필드) / 400 `VALIDATION_FAILED`·`INVALID_EXPLORE_GOAL` | 로그인 |
 | F1308 | PUT | `/api/users/me/onboarding` | - (본문 없음) | 200 `{onboardingSeen: true}` / 401 `UNAUTHORIZED` / 403 CSRF. 첫 둘러보기(온보딩)를 봤다고 계정에 남긴다(`users.onboarding_seen_at`). 멱등: 여러 번 불러도 같고 처음 본 시각은 안 바뀐다 (12/21, [작업 기록](inji0212/changes/2026-12-21-로그인-전용-접근과-온보딩-계정-저장.md)) | 로그인 |
 | F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 (`GET /api/users/me`와 같은 모양) / 400 `INVALID_JOB_ROLES` | 로그인 |
-| F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, activities:[{id, title}]}` (공개 프로필. `me`·`following`은 S-04 버튼용 제안 필드명) / 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) | 로그인 |
+| F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, mentor, interestRoles, activities:[{id, title, boardType, createdAt}]}` (공개 프로필. 12/23에 `mentor`·`interestRoles`(직무 이름)·`boardType`·`createdAt` 추가. `me`·`following`은 S-04 버튼용 제안 필드명) / 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) | 로그인 |
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
 
@@ -522,6 +522,9 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 | POST | `/api/teams/join` | `inviteCode`(8자) | 200 `TeamResponse`. 없는 코드 404 `INVITE_CODE_NOT_FOUND`, 이미 팀 있음 409 `ALREADY_IN_TEAM`, 정원 초과 409 `TEAM_FULL` |
 | GET | `/api/teams/me` | - | 200 `TeamResponse`. 팀이 없으면 200과 빈 본문(JSON `null`이 아니라 본문이 없다. 12/12 변경, 이전에는 404 `NOT_IN_TEAM`). 클라이언트는 빈 본문·`null`·옛 404를 모두 팀 없음으로 읽는다. 이 API만 바뀌었고 아래 공유·공유 목록 등은 팀이 없으면 계속 404 `NOT_IN_TEAM`이다 |
 | DELETE | `/api/teams/me/membership` | - | 204 (팀이 없어도 204). 마지막 팀원이 나가면 팀·공유·피드백을 지운다 |
+| POST | `/api/users/{id}/team-invitation` | - | 204. 상대에게 `TEAM_INVITED` 알림이 간다(12/23). 404 `NOT_IN_TEAM`·`USER_NOT_FOUND`, 409 `SELF_INVITE`·`INVITEE_IN_TEAM`·`TEAM_FULL`·`ALREADY_INVITED` |
+| POST | `/api/team-invitations/{알림 id}/accept` | - | 200 `TeamResponse`. 404 `INVITATION_NOT_FOUND`(남의 초대 포함), 409 `ALREADY_IN_TEAM`·`TEAM_FULL`·`INVITATION_EXPIRED` |
+| DELETE | `/api/team-invitations/{알림 id}` | - | 204. 거절하면 초대 알림을 지운다. 404 `INVITATION_NOT_FOUND` |
 | POST | `/api/teams/me/shares` | `experienceId` | 201 `{experienceId, shared: true}`. 팀 없음 404 `NOT_IN_TEAM`, 남의·없는 경험 404 `EXPERIENCE_NOT_FOUND`, 이미 공유 409 `ALREADY_SHARED` |
 | DELETE | `/api/teams/me/shares/{experienceId}` | - | 204 (이미 꺼져 있어도 204). 남의·없는 경험 404 `EXPERIENCE_NOT_FOUND` |
 | GET | `/api/teams/me/shares` | page, size(1-50) | 200 페이지 `{content:[SharedItem], page, size, totalElements}`, 최근 공유 순. 팀 없음 404 `NOT_IN_TEAM` |
@@ -644,7 +647,7 @@ GET /api/shared/<token>
 | `aiFeature` | `targetType`이 `AI_JOB`일 때만: 그 작업의 AI 기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`SKILL_TAG`·`COVER_DRAFT`·`COVER_REVIEW`·`POSTING_HELPER`·`EXTRACT`·그 밖의 값). 다른 알림은 `null` |
 | `snapshotId`, `jobRoleId`, `postingId`, `experienceId`, `experimentId` | `targetType`이 `AI_JOB`일 때만, 그 작업(`ai_job` 행)에 저장된 값. 없는 칸은 `null`. 다른 알림은 모두 `null`. 화면 이동용 id이고, 기능별로 채워지는 칸은 아래 "AI 알림 이동" 표를 본다 |
 
-`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `COMMENT_REPLIED`(내 댓글에 답글, `POST`·글 id. 원댓글 작성자가 글 작성자면 이것만 받는다) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정할 때마다) · `MENTOR_REVOKED`(운영자가 멘토 역할 해제, `USER`·본인 id, "멘토 역할이 해제되었어요.", 해제된 본인에게만, 해제할 때마다) · `MENTOR_APPLICATION_REJECTED`(멘토 신청 반려, `MENTOR_APPLICATION`·신청 id, 반려 사유가 있으면 문장 끝에 "사유: …"). 멘토 알림의 중복 방지 키에는 발행 시각이 들어가 해제 뒤 다시 지정해도 알림이 간다(WT-07, 이전에는 회원당 한 번).
+`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `TEAM_INVITED`(팀 초대, 12/23) · `POST_COMMENT`(내 글에 댓글) · `COMMENT_REPLIED`(내 댓글에 답글, `POST`·글 id. 원댓글 작성자가 글 작성자면 이것만 받는다) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정할 때마다) · `MENTOR_REVOKED`(운영자가 멘토 역할 해제, `USER`·본인 id, "멘토 역할이 해제되었어요.", 해제된 본인에게만, 해제할 때마다) · `MENTOR_APPLICATION_REJECTED`(멘토 신청 반려, `MENTOR_APPLICATION`·신청 id, 반려 사유가 있으면 문장 끝에 "사유: …"). 멘토 알림의 중복 방지 키에는 발행 시각이 들어가 해제 뒤 다시 지정해도 알림이 간다(WT-07, 이전에는 회원당 한 번).
 `targetType` 값(코드의 `TargetType`과 같다): `EXPERIENCE` · `POST` · `AI_JOB` · `POSTING` · `USER` · `TEAM` · `SCHEDULE` · `MENTOR_APPLICATION`(마이페이지 멘토 신청 카드 `/me#mentor-apply`로 이동). 값 목록은 DB에 CHECK가 없고 서버 enum만 지킨다. 화면은 모르는 값이 와도 깨지지 않게 "이동 없음"으로 처리한다.
 
 ```json
@@ -696,6 +699,7 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 |---|---|---|---|
 | `TEAM_FEEDBACK` | `EXPERIENCE` (경험 id) | `/experiences/:id` (S-08) | 라우트 있음 |
 | `FEEDBACK_ADOPTED` | `EXPERIENCE` (경험 id) | `/experiences/:id` | 라우트 있음 |
+| `TEAM_INVITED` | `TEAM` (팀 id) | `/notifications` (S-38, 알림 줄에서 수락·거절) | 라우트 있음 |
 | `TEAM_JOINED` | `TEAM` (팀 id) | `/team` (S-30, 내 팀 하나라 id를 쓰지 않음) | 라우트 있음 |
 | `POST_COMMENT` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
 | `COMMENT_REPLIED` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
@@ -825,6 +829,7 @@ $1 확인 결과: 실제 톰캣(`NotificationStreamHttpTest`)에서 서버가 �
 |---|---|---|---|
 | GET | `/api/experiences/{id}/github-links` | - | 200 `{items:[{id, kind, owner, repo, number, url}]}`, 붙인 순서. `kind`는 `REPO`·`PR`, `number`는 `PR`일 때만 값이 있고 아니면 `null`. 남의 경험·없는 경험은 404 `EXPERIENCE_NOT_FOUND` |
 | POST | `/api/experiences/{id}/github-links` | `url` | 201 링크 한 건(위 `items`의 한 칸과 같은 모양). 400 `INVALID_GITHUB_URL`(규칙 밖 주소. 숫자 같은 값은 문자열로 읽혀 여기에 해당)·`VALIDATION_FAILED`(`url`이 없음·null·빈 문자열), 400 `BAD_REQUEST`(`url`이 객체 같은 읽을 수 없는 모양), 404 `EXPERIENCE_NOT_FOUND`(남의 경험 포함), 409 `ALREADY_LINKED`·`LINK_LIMIT`, 401 `UNAUTHORIZED`(탈퇴 처리가 끝난 회원) |
+| GET | `/api/github-links` | - | 200 `{items:[{id, kind, owner, repo, number, url, experienceId, experienceTitle}]}`, 내 모든 경험의 링크를 최근 순으로(12/23) |
 | DELETE | `/api/github-links/{id}` | - | 204. 남의 링크·없는 링크는 404 `GITHUB_LINK_NOT_FOUND`. 한 번 뗀 링크를 다시 떼면 404 |
 
 ```json

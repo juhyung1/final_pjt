@@ -17,8 +17,11 @@ import {
 
 // S-33 GitHub 연결 규칙(문구·쿼리 읽기·응답 정리·이동 판단)이 서버 계약과 맞는지 본다.
 
-test('안내 문구는 토큰을 저장하지 않고 공개 정보만 읽는다고 말한다', () => {
-  assert.equal(GITHUB_PRIVACY_NOTE, '토큰은 저장하지 않아요. 공개 정보만 읽어요.')
+test('안내 문구는 로그인 이름만 저장하고 토큰·비공개 저장소는 다루지 않는다고 말한다', () => {
+  assert.equal(
+    GITHUB_PRIVACY_NOTE,
+    '로그인 이름만 저장해요. 토큰·비공개 저장소는 저장하거나 읽지 않아요.',
+  )
   assert.equal(GITHUB_MOCK_BAND, '모의 연결(실제 GitHub 아님)')
 })
 
