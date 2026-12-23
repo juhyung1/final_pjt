@@ -74,7 +74,7 @@ test('AI로 만들기: 빈 제목 안내 → 만들기 → 미리보기 → 등�
   await openAdminForm(page)
   await expect(button(page, '파일 고르기')).toBeVisible()
   await expect(form(page).getByText('15초쯤 걸려요')).toBeVisible()
-  await expect(form(page).getByText('운영자는 AI 횟수 제한이 없어요.')).toBeVisible()
+  await expect(form(page).getByText('AI 횟수 제한이 없어요.')).toBeVisible()
   await button(page, 'AI로 만들기').click()
   await expect(form(page).getByText('제목을 입력해 주세요.')).toBeVisible()
   await expect(form(page).getByText('직무를 골라 주세요.')).toBeVisible()
