@@ -34,15 +34,15 @@ const TABS: { value: ProgressTab; label: string }[] = [
 
     <LoadingSwap :loading="loading" class="flex flex-col gap-6">
       <template #skeleton>
-        <BaseSkeletonArea
-          v-if="tab === 'activity'"
-          class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_16rem]"
-        >
-          <BaseSkeleton shape="block" size-class="h-72" />
-          <BaseSkeleton shape="block" size-class="h-66" />
+        <BaseSkeletonArea v-if="tab === 'activity'" class="flex flex-col gap-5">
+          <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_16rem]">
+            <BaseSkeleton shape="block" size-class="h-72" />
+            <BaseSkeleton shape="block" size-class="h-66" />
+          </div>
+          <BaseSkeleton shape="block" size-class="h-45 lg:h-37" />
         </BaseSkeletonArea>
         <BaseSkeletonArea v-else>
-          <BaseSkeleton shape="block" size-class="h-72" />
+          <BaseSkeleton shape="block" size-class="h-72 lg:h-57" />
         </BaseSkeletonArea>
       </template>
 

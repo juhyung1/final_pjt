@@ -46,7 +46,7 @@ const SIDES = [
       </BaseSelect>
     </div>
     <BaseSkeletonArea v-if="loading && !stats">
-      <BaseSkeleton size-class="h-180 w-full lg:h-90" />
+      <BaseSkeleton size-class="h-221 w-full lg:h-137" />
     </BaseSkeletonArea>
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" size="sm" @click="load">다시 시도</BaseButton>

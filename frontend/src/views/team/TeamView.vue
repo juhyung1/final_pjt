@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
@@ -19,6 +20,9 @@ import { teamErrorMessage } from '@/api/teams'
 // 상태와 요청은 useTeamPage 가 맡고 이 파일은 화면을 조립한다.
 const page = useTeamPage()
 
+const SHARED_NOTICE =
+  '팀원에게는 한 일·날짜·종류·역량 태그만 보여요. 체크아웃과 결과물 링크는 보이지 않아요.'
+
 // 피드백 채택 알림(`/team#shared-{경험 id}`)으로 왔는데 지금 팀이 없으면(팀이 지워졌거나 내가 나갔다) 이유를 한 줄로 알린다.
 const route = useRoute()
 const showAdoptGone = computed(
@@ -33,8 +37,10 @@ const showAdoptGone = computed(
 <template>
   <div class="flex w-full flex-col gap-5">
     <BasePageHeader title="내 팀">
-      <template v-if="page.team.value" #default>
-        <TeamInviteButton :invite-code="page.team.value.inviteCode" />
+      <template v-if="page.team.value || page.loading.value" #default>
+        <TeamInviteButton v-if="page.team.value" :invite-code="page.team.value.inviteCode" />
+        <!-- 불러오는 동안에도 버튼 자리를 지킨다: 팀이 있으면 그대로 켜지고, 없으면 사라진다. -->
+        <BasePlusButton v-else label="팀원 초대" disabled />
       </template>
     </BasePageHeader>
 
@@ -50,12 +56,12 @@ const showAdoptGone = computed(
       v-if="page.loading.value"
       class="flex flex-col gap-6 lg:flex-row-reverse lg:items-start"
     >
-      <BaseSkeleton shape="block" size-class="h-60 lg:w-60 lg:shrink-0" />
+      <BaseSkeleton shape="block" size-class="h-48 lg:w-60 lg:shrink-0" />
       <div class="flex min-w-0 flex-1 flex-col gap-3">
-        <BaseSkeleton size-class="h-6 w-32" />
-        <BaseSkeleton size-class="h-10 w-full md:h-5" />
-        <BaseSkeleton shape="block" size-class="h-40" />
-        <BaseSkeleton shape="block" size-class="h-40" />
+        <h2 class="text-body-md font-semibold text-ink">공유된 기록</h2>
+        <p class="text-xs text-ink-muted">{{ SHARED_NOTICE }}</p>
+        <!-- 공유된 기록 한 줄(테두리 없는 줄)의 높이 -->
+        <BaseSkeleton size-class="h-44 w-full md:h-42.5" />
       </div>
     </BaseSkeletonArea>
 
@@ -78,9 +84,7 @@ const showAdoptGone = computed(
         <h2 id="shared-title" class="text-body-md font-semibold text-ink">
           공유된 기록 {{ page.shareTotal.value }}
         </h2>
-        <p class="text-xs text-ink-muted">
-          팀원에게는 한 일·날짜·종류·역량 태그만 보여요. 체크아웃과 결과물 링크는 보이지 않아요.
-        </p>
+        <p class="text-xs text-ink-muted">{{ SHARED_NOTICE }}</p>
 
         <LoadError
           v-if="page.sharesError.value"

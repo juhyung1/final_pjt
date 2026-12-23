@@ -62,7 +62,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
 
     <BaseSkeletonArea v-if="page.loading.value" class="flex flex-col gap-6">
       <BaseSkeleton size-class="h-5.5 w-48" />
-      <BaseSkeleton shape="block" size-class="h-75" />
+      <BaseSkeleton shape="block" size-class="h-66 md:h-36.5" />
     </BaseSkeletonArea>
 
     <LoadError

@@ -49,24 +49,31 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
     :back-to="{ name: 'ExperimentDetail', params: { id } }"
     back-label="실험 상세"
   >
+    <!-- 제목과 설명은 불러오는 동안에도 보인다. -->
+    <BasePageHeader
+      v-if="(loading && !experiment) || (!error && experiment)"
+      title="회고 작성"
+      :description="
+        viewOnly
+          ? '저장한 회고에 대한 AI 코칭이에요.'
+          : '돌아보고 저장하면 실험이 완료되고, 분석이 다시 돌아가요.'
+      "
+    />
+
+    <!-- 계획 요약, 회고 폼, 코칭 질문 순서를 실제 화면과 같게 둔다. -->
     <BaseSkeletonArea v-if="loading && !experiment" class="flex flex-col gap-6">
-      <BaseSkeleton size-class="h-12 w-2/3 md:h-6" />
-      <BaseSkeleton shape="block" size-class="h-37 md:h-21.5" />
-      <BaseSkeleton shape="block" size-class="mt-9 h-180 max-w-189 md:h-172" />
+      <BaseSkeleton shape="block" size-class="h-40 md:h-22" />
+      <div class="flex flex-col items-start gap-6 lg:flex-row">
+        <div class="w-full min-w-0 lg:max-w-189 lg:flex-1">
+          <BaseSkeleton shape="block" size-class="h-158 md:h-151" />
+        </div>
+        <BaseSkeleton shape="block" size-class="h-45 w-full lg:w-80 lg:shrink-0" />
+      </div>
     </BaseSkeletonArea>
 
     <ExperimentLoadError v-else-if="error" :error="error" @retry="retro.load" />
 
     <template v-else-if="experiment">
-      <BasePageHeader
-        title="회고 작성"
-        :description="
-          viewOnly
-            ? '저장한 회고에 대한 AI 코칭이에요.'
-            : '돌아보고 저장하면 실험이 완료되고, 분석이 다시 돌아가요.'
-        "
-      />
-
       <section
         class="flex items-center gap-4 rounded-lg border border-line-card bg-surface-soft p-4.5"
         aria-label="실험 계획 요약"

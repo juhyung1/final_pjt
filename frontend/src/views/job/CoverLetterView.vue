@@ -93,7 +93,7 @@ const label = computed(() =>
       <BaseSkeleton size-class="h-34 w-full md:h-16" />
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
         <BaseSkeleton shape="block" size-class="h-151 md:h-132 lg:min-w-0 lg:flex-1" />
-        <BaseSkeleton shape="block" size-class="h-94 lg:w-85 lg:shrink-0" />
+        <BaseSkeleton shape="block" size-class="h-105 lg:w-85 lg:shrink-0" />
       </div>
     </BaseSkeletonArea>
 

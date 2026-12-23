@@ -5,7 +5,8 @@ import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import PostCommentSection from '@/features/community/components/PostCommentSection.vue'
 import PostEngagementBar from '@/features/community/components/PostEngagementBar.vue'
@@ -28,7 +29,11 @@ watch(detail.id, () => (liveCount.value = null))
       커뮤니티
     </BaseBackLink>
 
-    <div v-if="detail.loading.value" class="flex justify-center p-6"><BaseSpinner size="lg" /></div>
+    <!-- 글 카드와 댓글 카드 자리. 높이는 본문이 두 줄이고 댓글이 하나인 글에 맞췄다(본문·댓글이 길면 더 커진다). -->
+    <BaseSkeletonArea v-if="detail.loading.value" class="flex flex-col gap-6">
+      <BaseSkeleton shape="block" size-class="h-85 md:h-66" />
+      <BaseSkeleton shape="block" size-class="h-63 md:h-57" />
+    </BaseSkeletonArea>
 
     <LoadError
       v-else-if="detail.notFound.value"

@@ -35,6 +35,7 @@ const tab = computed(() => {
       v-model="account.jobRoleIds"
       :roles="page.roles.value"
       :loaded="page.accountLoaded.value && page.rolesLoaded.value"
+      :loading="!page.rolesLoaded.value && !page.error.value"
       :dirty="page.rolesDirty.value"
       :saving="page.savingSection.value === 'roles'"
       @save="page.saveRoles"
