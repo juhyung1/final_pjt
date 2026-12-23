@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AnalysisHeader from '@/components/analysis/AnalysisHeader.vue'
+import AnalysisSkeleton from '@/components/analysis/AnalysisSkeleton.vue'
 import AnalysisEmpty from '@/components/analysis/AnalysisEmpty.vue'
 import AnalysisStatusNotices from '@/components/analysis/AnalysisStatusNotices.vue'
 import BriefingCard from '@/components/analysis/BriefingCard.vue'
@@ -9,8 +10,6 @@ import PeriodPicker from '@/components/analysis/PeriodPicker.vue'
 import ScoreOverview from '@/components/analysis/ScoreOverview.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
-import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -76,28 +75,31 @@ const shareOpen = ref(false)
     <AnalysisHeader
       :analysis="analysis"
       :running="running"
+      :loading="loading && !loaded"
       @rerun="page.runAnalysis"
       @share="shareOpen = true"
     />
 
-    <!-- 분석 기간: 기록이 있을 때만 보인다. 분석하기·다시 분석이 이 기간으로 요청한다. -->
+    <!-- 분석 기간: 불러오는 동안에는 잠긴 채로, 불러온 뒤에는 기록이 있을 때만 보인다. 분석하기·다시 분석이 이 기간으로 요청한다. -->
     <BaseCard
-      v-if="loaded && !error && (analysis || hasRecords !== false)"
+      v-if="!loaded || (!error && (analysis || hasRecords !== false))"
       padding="xs"
       data-tour="analysis-period"
     >
-      <PeriodPicker v-model="selectedPeriod" :error="periodError" :disabled="running" />
+      <PeriodPicker v-model="selectedPeriod" :error="periodError" :disabled="running || !loaded" />
     </BaseCard>
 
     <LoadingSwap :loading="loading && !loaded" class="flex w-full flex-col gap-6">
       <template #skeleton>
-        <BaseSkeletonArea class="flex flex-col gap-6">
-          <BaseSkeleton size-class="h-16 w-60 self-end md:h-5" />
-          <BaseSkeleton shape="block" size-class="h-76 md:h-41 lg:h-37" />
-          <BaseSkeleton size-class="h-10 w-32" />
-          <BaseSkeleton shape="block" size-class="h-139 md:h-133" />
-          <BaseSkeleton shape="block" size-class="h-76 md:h-49" />
-        </BaseSkeletonArea>
+        <div class="flex flex-col gap-6">
+          <BaseToggleGroup
+            :model-value="view"
+            :options="VIEWS"
+            label="보기 전환"
+            @update:model-value="setView"
+          />
+          <AnalysisSkeleton />
+        </div>
       </template>
 
       <LoadError v-if="error" :message="error.message" :request-id="error.requestId">

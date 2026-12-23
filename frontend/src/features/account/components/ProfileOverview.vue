@@ -78,7 +78,7 @@ onMounted(load)
           >전체 보기</RouterLink
         >
       </div>
-      <BaseSkeletonList v-if="loading" :count="1" item-class="h-60" />
+      <BaseSkeletonList v-if="loading" :count="1" item-class="h-65" />
       <BaseEmpty v-else-if="!experiences.length" message="아직 기록이 없어요.">
         <BaseButton :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
       </BaseEmpty>
