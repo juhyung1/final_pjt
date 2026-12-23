@@ -39,7 +39,9 @@ test.describe('터치', () => {
     // 접혀 있어도 지금 화면이 속한 분류는 강조색이다
     await expect(category(page, '직무 분석')).toHaveClass(/text-primary-800/)
     for (const name of CATEGORIES) {
-      expect((await category(page, name).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      // 44px 이어도 자리가 소수라 43.99999 로 재질 때가 있다
+      const { height } = (await category(page, name).boundingBox())!
+      expect(Math.round(height * 100) / 100).toBeGreaterThanOrEqual(44)
     }
 
     await category(page, '직무 분석').tap()

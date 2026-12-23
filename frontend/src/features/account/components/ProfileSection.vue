@@ -27,9 +27,10 @@ defineEmits<{ (e: 'save'): void }>()
         <BaseChip shape="pill">AI 실험 제안에 쓰여요</BaseChip>
       </div>
     </template>
-    <div class="grid gap-4 sm:grid-cols-2">
+    <!-- 불러오기 전에 쓴 값은 늦게 온 응답이 덮어쓴다. 다 불러올 때까지 막는다. -->
+    <fieldset :disabled="!loaded" class="m-0 grid min-w-0 gap-4 border-0 p-0 sm:grid-cols-2">
       <ProfileFields v-model="profile" :legacy-goal="legacyGoal" />
-    </div>
+    </fieldset>
     <div class="flex justify-end">
       <BaseButton
         class="*:self-end"
