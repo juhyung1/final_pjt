@@ -202,4 +202,74 @@ class ExperienceApiTest {
         long id = json.readTree(res).get("id").asLong();
         mvc.perform(get("/api/experiences/{id}", id)).andExpect(status().isOk()).andExpect(jsonPath("$.competencies.length()").value(0));
     }
+    // 목록 검색·직무 조건 (디자인 v2). 시드: 역량 1 서버 프로그램 구현=백엔드(1), 4 SQL 활용=백엔드(1)·데이터(3), 8 화면 구현=프론트엔드(2)
+    private long seed(long owner, String date, String title, String task, int... competencyIds) {
+        db.update("INSERT INTO experience (user_id,done_date,type,task,title) VALUES (?,?,'PROJECT',?,?)", owner, date, task, title);
+        long id = db.queryForObject("SELECT MAX(id) FROM experience", Long.class);
+        for (int c : competencyIds) db.update("INSERT INTO experience_competency (experience_id,competency_id,level) VALUES (?,?,2)", id, c);
+        return id;
+    }
+    private java.util.List<Long> listed(String... params) throws Exception {
+        var request = get("/api/experiences");
+        for (int i = 0; i < params.length; i += 2) request.param(params[i], params[i + 1]);
+        var body = json.readTree(mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        java.util.List<Long> ids = new java.util.ArrayList<>();
+        body.get("content").forEach(row -> ids.add(row.get("id").asLong()));
+        org.assertj.core.api.Assertions.assertThat(body.get("totalElements").asLong()).isEqualTo(ids.size());
+        return ids;
+    }
+    private long otherUser() {
+        db.update("INSERT INTO users (login_id,password_hash,name,nickname) VALUES ('other-search','x','other','other-s')");
+        return db.queryForObject("SELECT id FROM users WHERE login_id='other-search'", Long.class);
+    }
+    @Test void 검색어는_제목_한_일_역량_이름에서_찾고_남의_기록은_나오지_않는다() throws Exception {
+        long byTitle = seed(user, "2026-11-01", "주문 결제", "정리했어요", 8);
+        long byTask = seed(user, "2026-11-02", null, "주문 테이블을 나눴어요");
+        long byCompetency = seed(user, "2026-11-03", "쿼리 연습", "연습했어요", 4);
+        seed(otherUser(), "2026-11-04", "주문 결제", "주문", 4);
+        org.assertj.core.api.Assertions.assertThat(listed("keyword", " 주문 ")).containsExactly(byTask, byTitle);
+        org.assertj.core.api.Assertions.assertThat(listed("keyword", "SQL 활용")).containsExactly(byCompetency);
+        org.assertj.core.api.Assertions.assertThat(listed("keyword", "없는 말")).isEmpty();
+        // 빈 검색어는 조건이 없는 것과 같다
+        org.assertj.core.api.Assertions.assertThat(listed("keyword", "  ")).isEqualTo(listed()).hasSize(3);
+    }
+    @Test void 검색어의_퍼센트_밑줄_느낌표는_글자_그대로_찾는다() throws Exception {
+        long percent = seed(user, "2026-11-01", "응답 50% 단축", "a");
+        long underscore = seed(user, "2026-11-02", "user_id 색인", "b");
+        long bang = seed(user, "2026-11-03", "드디어 성공!", "c");
+        seed(user, "2026-11-04", "아무 기호 없음", "d");
+        org.assertj.core.api.Assertions.assertThat(listed("keyword", "%")).containsExactly(percent);
+        org.assertj.core.api.Assertions.assertThat(listed("keyword", "_")).containsExactly(underscore);
+        org.assertj.core.api.Assertions.assertThat(listed("keyword", "!")).containsExactly(bang);
+    }
+    @Test void 직무로_거르면_그_직무의_역량이_붙은_기록만_한_번씩_나온다() throws Exception {
+        long backend = seed(user, "2026-11-01", "서버", "a", 1, 4);
+        long shared = seed(user, "2026-11-02", "쿼리", "b", 4);
+        long frontend = seed(user, "2026-11-03", "화면", "c", 8);
+        seed(user, "2026-11-04", "태그 없음", "d");
+        seed(otherUser(), "2026-11-05", "남의 서버", "e", 1);
+        // 역량 둘이 모두 백엔드여도 한 번만 나오고, 여러 직무에 속한 역량은 양쪽에서 나온다
+        org.assertj.core.api.Assertions.assertThat(listed("jobRoleId", "1")).containsExactly(shared, backend);
+        org.assertj.core.api.Assertions.assertThat(listed("jobRoleId", "2")).containsExactly(frontend);
+        org.assertj.core.api.Assertions.assertThat(listed("jobRoleId", "3")).containsExactly(shared, backend);
+        org.assertj.core.api.Assertions.assertThat(listed("jobRoleId", "999")).isEmpty();
+    }
+    @Test void 검색어와_직무는_기존_조건_정렬_페이지와_겹쳐_쓴다() throws Exception {
+        long first = seed(user, "2026-11-01", "주문 서버", "a", 1);
+        long second = seed(user, "2026-11-02", "주문 쿼리", "b", 4);
+        seed(user, "2026-11-03", "주문 화면", "c", 8);
+        seed(user, "2026-12-01", "주문 서버 개선", "d", 1);
+        org.assertj.core.api.Assertions.assertThat(listed("keyword", "주문", "jobRoleId", "1", "to", "2026-11-30", "type", "PROJECT", "sort", "doneDate,asc"))
+            .containsExactly(first, second);
+        org.assertj.core.api.Assertions.assertThat(listed("keyword", "주문", "jobRoleId", "1", "competencyId", "4")).containsExactly(second);
+        mvc.perform(get("/api/experiences").param("keyword", "주문").param("jobRoleId", "1").param("page", "1").param("size", "2"))
+            .andExpect(jsonPath("$.totalElements").value(3)).andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].id").value(first));
+    }
+    @Test void 잘못된_직무와_너무_긴_검색어는_400() throws Exception {
+        mvc.perform(get("/api/experiences").param("jobRoleId", "0")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        mvc.perform(get("/api/experiences").param("jobRoleId", "abc")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/experiences").param("keyword", "가".repeat(50))).andExpect(status().isOk());
+        mvc.perform(get("/api/experiences").param("keyword", "가".repeat(51))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_KEYWORD"));
+    }
 }
