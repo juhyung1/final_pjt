@@ -67,7 +67,7 @@ export function applicationRows(
         postingId: schedule.postingId,
         livePostingId: schedule.livePostingId ?? null,
         title: schedule.postingTitle || schedule.title,
-        company: '',
+        company: schedule.company,
         application: null,
         schedules: [],
       }

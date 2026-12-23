@@ -8,7 +8,7 @@
 
   <!-- 공고 제목은 posting_title 로 이름을 따로 붙인다. record 생성자는 칸을 이름으로 읽어서(rs.getString("title")) 이름이 같으면 일정 제목이 두 번 들어온다. -->
   <sql id="rowColumns">
-    s.id, s.type, s.title, s.schedule_date, s.schedule_time, s.memo, s.posting_id, p.title AS posting_title, s.live_posting_id
+    s.id, s.type, s.title, s.schedule_date, s.schedule_time, s.memo, s.posting_id, p.title AS posting_title, p.company, s.live_posting_id
   </sql>
 
   <select id="postingExists" flushCache="true" resultType="boolean">
