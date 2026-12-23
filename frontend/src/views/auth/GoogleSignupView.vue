@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import AuthCardHeader from '@/features/account/components/AuthCardHeader.vue'
 import GoogleLoginButton from '@/features/account/components/GoogleLoginButton.vue'
 import NicknameField from '@/features/account/components/NicknameField.vue'
 import SignupTermsAgreement from '@/features/account/components/SignupTermsAgreement.vue'
@@ -15,12 +15,13 @@ const { email, form, isLoading, isExpired, submitting, formError, fieldErrors, s
 </script>
 
 <template>
-  <div class="flex w-full max-w-142 flex-col gap-6">
-    <BasePageHeader
-      title="구글 계정으로 가입"
-      description="닉네임을 정하고 약관에 동의하면 바로 시작할 수 있어요."
-    />
-    <BaseCard class="w-full">
+  <BaseCard class="w-full max-w-120">
+    <div class="flex flex-col gap-5.5">
+      <AuthCardHeader
+        eyebrow="Sign up"
+        title="구글 계정으로 가입"
+        description="닉네임을 정하고 약관에 동의하면 바로 시작할 수 있어요."
+      />
       <BaseSkeletonList v-if="isLoading" item-class="h-12" />
       <div v-else-if="isExpired" class="flex flex-col gap-4">
         <p class="text-sm text-ink-soft" role="status">
@@ -43,6 +44,6 @@ const { email, form, isLoading, isExpired, submitting, formError, fieldErrors, s
           가입하고 시작하기
         </BaseButton>
       </form>
-    </BaseCard>
-  </div>
+    </div>
+  </BaseCard>
 </template>

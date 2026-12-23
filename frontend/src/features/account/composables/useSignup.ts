@@ -9,12 +9,12 @@ import type { SignupForm } from '@/types/user'
 import { safeRedirect } from '@/utils/redirect'
 import { emailProblem, normalizeEmail, validateSignup } from '../accountRules'
 import { emptyProfileForm, profileToPayload } from '../profileForm'
+import { accountErrors, stepOfErrors, type SignupStep } from '../signupSteps'
 import { useEmailVerification } from './useEmailVerification'
 
-export type SignupStep = 1 | 2 | 3
-
 /**
- * S-02 회원가입. 1단계 이메일 인증 → 2단계 계정 정보(비밀번호·닉네임·약관) → 가입이 끝나면 3단계 "내 상황 입력(선택)".
+ * S-02 회원가입. 1단계 이메일 인증 → 2단계 계정 정보(비밀번호·닉네임) → 3단계 약관 → 가입이 끝나면 4단계 "내 상황(선택)".
+ * 서버에는 약관 단계에서 한 번에 보낸다. 오류가 앞 단계 칸의 것이면 그 단계로 돌아가 보인다.
  * 가입 직후 자동 로그인하고, 로그인에 실패하면 로그인 화면(?registered=1)으로 보낸다.
  */
 export function useSignup() {
@@ -54,8 +54,23 @@ export function useSignup() {
     step.value = target
   }
 
-  /** 1단계에서 이미 확인한 주소로 다시 2단계에 간다(되돌아왔다가 주소를 안 바꾼 경우). */
+  /** 오류를 보이고, 오류 칸이 앞 단계에 있으면 그 단계로 돌아간다. */
+  function showErrors(errors: Record<string, string>) {
+    fieldErrors.value = errors
+    const target = stepOfErrors(errors, step.value)
+    if (target === step.value) void focusFirstInvalid()
+    else goTo(target)
+  }
+
+  /** 1단계: 이미 확인한 주소로 다시 2단계에 간다. 2단계: 계정 칸만 검사하고 약관으로 간다. */
   function next() {
+    if (step.value === 2) {
+      const errors = accountErrors(validateSignup(form))
+      if (Object.keys(errors).length) return showErrors(errors)
+      fieldErrors.value = {}
+      goTo(3)
+      return
+    }
     if (step.value !== 1) return
     if (!verification.isVerified) {
       fieldErrors.value = { loginId: emailProblem(form.loginId) || '이메일 인증을 먼저 해 주세요.' }
@@ -66,10 +81,11 @@ export function useSignup() {
     goTo(2)
   }
 
-  /** 2단계에서 인증한 주소를 바꾸러 1단계로 돌아간다. 입력한 비밀번호·닉네임·약관은 그대로 둔다. */
-  function changeEmail() {
+  /** 바로 앞 단계로 돌아간다. 입력한 값은 그대로 둔다(가입이 끝난 4단계에서는 돌아가지 않는다). */
+  function back() {
     formError.value = ''
-    goTo(1)
+    if (step.value === 2) goTo(1)
+    else if (step.value === 3) goTo(2)
   }
 
   // 칸을 벗어나면 그 칸의 오류를 보이고, 고치는 즉시 지운다(composables/useBlurValidation.ts)
@@ -83,22 +99,15 @@ export function useSignup() {
   async function submit() {
     formError.value = ''
     const errors = validateSignup(form)
-    // 이메일 칸은 1단계에 있다. 인증이 안 된 상태면 그리로 돌려보낸다
-    if (errors.loginId || !verification.isVerified) {
-      fieldErrors.value = { loginId: errors.loginId ?? '이메일 인증을 먼저 해 주세요.' }
-      goTo(1)
-      return
-    }
-    fieldErrors.value = errors
-    if (Object.keys(errors).length) {
-      void focusFirstInvalid()
-      return
-    }
+    if (errors.loginId || !verification.isVerified)
+      return showErrors({ loginId: errors.loginId ?? '이메일 인증을 먼저 해 주세요.' })
+    if (Object.keys(errors).length) return showErrors(errors)
+    fieldErrors.value = {}
     form.loginId = normalizeEmail(form.loginId)
     submitting.value = true
     try {
       await signup(form)
-      goTo(3)
+      goTo(4)
       try {
         await auth.login(form.loginId, form.password)
         form.password = ''
@@ -115,18 +124,14 @@ export function useSignup() {
     } catch (error) {
       const result = toApiError(error)
       formError.value = result.message
-      fieldErrors.value = fieldErrorMap(result.fieldErrors)
+      let errors = fieldErrorMap(result.fieldErrors)
       if (result.code === 'EMAIL_NOT_VERIFIED') {
         verification.expire()
-        fieldErrors.value = { loginId: result.message }
+        errors = { loginId: result.message }
       }
-      // 닉네임 중복(409)은 닉네임 칸 아래에만 보인다(서버 fieldErrors). 같은 문구를 폼 아래에 한 번 더 띄우지 않는다.
-      if (result.code === 'NICKNAME_DUPLICATE') formError.value = ''
-      // 이메일 칸 오류는 1단계에서 보인다
-      if (fieldErrors.value.loginId) {
-        formError.value = ''
-        goTo(1)
-      } else void focusFirstInvalid()
+      // 앞 단계 칸의 오류(닉네임 중복·비밀번호·이메일)는 그 칸 아래에만 보인다. 같은 문구를 약관 아래에 한 번 더 띄우지 않는다.
+      if (stepOfErrors(errors, 3) !== 3) formError.value = ''
+      showErrors(errors)
     } finally {
       submitting.value = false
     }
@@ -155,7 +160,7 @@ export function useSignup() {
     step,
     direction,
     next,
-    changeEmail,
+    back,
     submitting,
     formError,
     fieldErrors,
