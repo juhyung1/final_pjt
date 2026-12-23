@@ -297,6 +297,11 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
     // 백엔드(ExperienceService)는 size 가 1~50 이 아니면 400 INVALID_PAGE 를 준다.
     const size = parsePageSize(params.size)
     if (size === null) return error(400, 'INVALID_PAGE', 'size 는 1~50 사이여야 해요.')
+    const keyword = String(params.keyword ?? '')
+      .trim()
+      .toLowerCase()
+    if (keyword.length > 50) return error(400, 'INVALID_KEYWORD', '검색어는 50자 이하로 주세요.')
+    const roleIds = roleCompetencyIds[params.jobRoleId] ?? []
     const rows = experiences
       .filter((e) => !params.from || e.doneDate >= params.from)
       .filter((e) => !params.to || e.doneDate <= params.to)
@@ -305,6 +310,14 @@ export function handleExperienceRequest({ method, url, params = {}, body, logged
         (e) =>
           !params.competencyId ||
           e.competencies.some((t) => t.competencyId === Number(params.competencyId)),
+      )
+      .filter(
+        (e) => !params.jobRoleId || e.competencies.some((t) => roleIds.includes(t.competencyId)),
+      )
+      .filter((e) =>
+        [e.title, e.task, ...e.competencies.map((t) => nameOf(t.competencyId))].some((text) =>
+          (text ?? '').toLowerCase().includes(keyword),
+        ),
       )
       .sort((a, b) => b.doneDate.localeCompare(a.doneDate) || b.id - a.id)
     return {

@@ -145,7 +145,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|---|
 | F1301 | POST | `/api/experiences` | doneDate(시작일), endDate(선택), ongoing(선택, 기본 false), type, task, outputLink, title(선택, 100자), competencies[{competencyId, level}] | 201 `{id}` |
-| F1302 | GET | `/api/experiences?from=&to=&type=&competencyId=` | - | 200 페이지 |
+| F1302 | GET | `/api/experiences?from=&to=&type=&competencyId=&jobRoleId=&keyword=&page=&size=&sort=` | - | 200 페이지 |
 | F1302 | GET | `/api/experiences/{id}` | - | 200 기록 + 태그 + 체크아웃 |
 | F1303 | PATCH | `/api/experiences/{id}` | 작성 항목과 같음 | 200 (revision +1, 관련 분석 STALE) |
 | F1304 | DELETE | `/api/experiences/{id}` | - | 204 (관련 AI 결과 숨김) |
@@ -153,6 +153,9 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | B1 (WD-01) | GET | `/api/experiences/{id}/skill-tags` | - | 200 `{experienceRevision, jobId, stale, items[]}` (경험→역량 추천 조회) |
 | B1 (WD-01) | PATCH | `/api/experiences/{id}/skill-tags/{suggestionId}` | `{decision: "ACCEPTED"\|"REJECTED", level?: 1\|2}` | 200 추천 한 건 `{id, competencyId, competencyName, suggestedLevel, reason, rank, decision, decidedAt}` |
 
+- 목록 조건 (디자인 v2, 12/23): 조건은 모두 선택이고 함께 주면 모두 만족하는 내 기록만 준다. 조건을 더해도 응답 모양은 같다.
+  - `keyword`: 제목·한 일·붙인 역량 이름에 들어 있는 글자. 앞뒤 공백은 버리고 비어 있으면 조건 없음으로 본다. `%`·`_`는 글자 그대로 찾는다. 50자를 넘으면 400 `INVALID_KEYWORD`.
+  - `jobRoleId`: 그 직무에 이어진 역량(`role_competency`)이 하나라도 붙은 기록. 여러 직무에 이어진 역량은 각 직무에서 모두 나온다. 0 이하면 400 `VALIDATION_FAILED`, 없는 직무면 빈 목록.
 - 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
 - 기간 (QA2, 12/12): `doneDate`는 시작일이고 분석·체크아웃·챌린지·목록 필터·정렬이 이 날짜를 그대로 쓴다. `endDate`(선택)가 없으면 하루짜리이거나 `ongoing=true`인 진행 중이다. `endDate`가 `doneDate`보다 빠르면 400 `INVALID_PERIOD`, `doneDate`·`endDate`가 2000-01-01보다 이르거나 서울 기준 오늘보다 늦어도 400 `INVALID_PERIOD`(12/21), `ongoing=true`인데 `endDate`가 있으면 400 `VALIDATION_FAILED`. 응답(목록·상세·PATCH)에 `endDate`(없으면 null)·`ongoing`이 들어간다. 수정은 전체 교체라 `endDate`를 빼면 지워진다.
 - 종류 `type`: `CLASS`·`ASSIGNMENT`·`PROJECT`·`SELF`에 `INTERN`(인턴)·`ACTIVITY`(대외활동)·`CONTEST`(공모전)·`CERT`(자격증·교육)·`PARTTIME`(아르바이트)·`OTHER`(기타)를 더했다. 그 밖은 400. 변경 기록: [경험 기간과 종류 추가](inji0212/changes/2026-12-12-경험-기간과-종류-추가.md)
