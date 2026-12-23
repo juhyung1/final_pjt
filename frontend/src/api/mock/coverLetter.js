@@ -98,7 +98,15 @@ export function coverLetterResult(feature, body) {
     answers: body.questions.map((q, i) => {
       const text = String(q.text ?? '')
       const count = len(text)
-      const firstSentence = text.split(/(?<=[.!?])\s*/)[0].trim()
+      const [firstSentence, secondSentence = ''] = text
+        .split(/(?<=[.!?])\s*/)
+        .map((sentence) => sentence.trim())
+      const general = '(가짜 예시) 맡은 역할과 결과를 경험 기록과 맞춰 한 문장씩 더해 보세요.'
+      // 둘째 문장이 있으면 그 한 곳을 바꾸는 제안도 준다(서버의 suggestionEdits 와 같은 모양)
+      const edit = secondSentence && {
+        quote: secondSentence,
+        text: `(가짜 예시) ${secondSentence.replace(/[.!?]$/, '')}, 결과를 수치로 확인했습니다.`,
+      }
       return {
         no: i + 1,
         question: q.question,
@@ -115,7 +123,8 @@ export function coverLetterResult(feature, body) {
                 },
               ]
             : [],
-        suggestions: ['(가짜 예시) 맡은 역할과 결과를 경험 기록과 맞춰 한 문장씩 더해 보세요.'],
+        suggestions: edit ? [edit.text, general] : [general],
+        suggestionEdits: edit ? [edit, null] : [null],
       }
     }),
   }

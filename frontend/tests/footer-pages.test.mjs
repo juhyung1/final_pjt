@@ -96,8 +96,7 @@ test('AI 입력 안내 한 줄은 hint 로 넘겨 aria-describedby 로 이어진
   const notice = read('../src/utils/aiInputNotice.ts')
   assert.ok(notice.includes('이름·전화번호·이메일 같은 연락처는 쓰지 마세요'))
   for (const f of [
-    '../src/components/posting/CoverInputPanel.vue',
-    '../src/components/posting/CoverDraftPanel.vue',
+    '../src/components/posting/CoverPaper.vue',
     '../src/components/experiment/RetroForm.vue',
     '../src/features/experience/components/ExperienceFormFields.vue',
   ]) {
