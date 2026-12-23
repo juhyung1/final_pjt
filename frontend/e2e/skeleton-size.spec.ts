@@ -85,7 +85,12 @@ const measure = (page: Page, skeleton: boolean): Promise<Box[]> =>
   }, skeleton)
 
 /** mock 에 요청해 화면에 보일 기록을 만든다. mock 기록은 그 페이지 안에만 남아 테스트마다 새로 만든다. */
-async function call<T>(page: Page, method: 'get' | 'post' | 'put', url: string, data?: object) {
+async function call<T>(
+  page: Page,
+  method: 'get' | 'post' | 'put' | 'delete',
+  url: string,
+  data?: object,
+) {
   return page.evaluate(
     async ({ src, ...request }) => {
       const { default: http } = await import(src)
@@ -144,6 +149,30 @@ const makePosts = (count: number) => async (page: Page) => {
     })
     await call(page, 'post', `/posts/${post.id}/like`)
   }
+}
+
+/**
+ * 챌린지를 등록용 자료(data/seed/demo_challenges)와 같은 10개로 만든다. 쪽 나누기용 마감 챌린지 9개는 휴대폰(360px)에서
+ * "삭제"가 1~8px 차이로 접혀, 글자 폭이 조금 다른 컴퓨터마다 줄 수가 달라진다. 접히는지가 분명한 진행 중 챌린지로 바꾼다.
+ */
+async function makeChallenges(page: Page) {
+  for (let id = 5; id <= 13; id += 1) await call(page, 'delete', `/challenges/${id}`)
+  await page.evaluate(
+    async ({ src }) => {
+      const { default: http } = await import(src)
+      for (let n = 1; n <= 6; n += 1) {
+        const form = new FormData()
+        form.set('title', `백엔드 실습 기록 ${n}`)
+        form.set('description', '기간 안에 기록해 보세요.')
+        form.set('jobRoleId', '1')
+        form.set('startDate', '2026-12-15')
+        form.set('endDate', '2027-12-31')
+        form.set('targetCount', '3')
+        await http.post('/challenges', form)
+      }
+    },
+    { src: await httpUrl(page) },
+  )
 }
 
 /** 운영자 화면은 운영자로, 나머지는 회원으로 로그인한 뒤 다른 화면에서 기다린다(옮겨 갈 때 불러오기가 시작된다). */
@@ -276,7 +305,7 @@ const SCREENS: Screen[] = [
   { name: '실험 회고', path: '/experiments/2/retro', first: 3 },
   { name: '경험 수정', path: '/experiences/1/edit', first: 1 },
   { name: '운영 요구 역량', path: '/admin/requirements', first: 2 },
-  { name: '운영 챌린지', path: '/admin/challenges', first: 1 },
+  { name: '운영 챌린지', path: '/admin/challenges', first: 1, prepare: makeChallenges },
   { name: '커뮤니티', path: '/community', first: 1, prepare: makePosts(3) },
   // 글 목록 자리는 다섯 줄 높이다. 내 글이 다섯 개가 되게 만든다(mock 에 1개)
   { name: '커뮤니티 활동', path: '/community/activity', first: 1, prepare: makePosts(4) },
