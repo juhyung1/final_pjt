@@ -48,7 +48,7 @@ const shownTab = computed({
 
 <template>
   <div class="flex w-full flex-col gap-4.5">
-    <BaseBackLink :to="LIST">공고 검색</BaseBackLink>
+    <BaseBackLink :to="LIST">실시간 공고</BaseBackLink>
 
     <LoadingSwap :loading="loading && !posting" class="flex w-full flex-col gap-4.5">
       <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>

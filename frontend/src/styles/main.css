@@ -450,6 +450,16 @@
   transform-origin: left center;
   animation: bar-grow var(--transition-duration-sweep) var(--ease-out-soft) backwards;
 }
+/* 월별 막대가 바닥에서 위로 자라는 모양 */
+@keyframes bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@utility animate-bar-rise {
+  transform-origin: center bottom;
+  animation: bar-rise var(--transition-duration-sweep) var(--ease-out-soft) backwards;
+}
 @utility animate-fade-in {
   animation: dot-in var(--transition-duration-fast) var(--ease-out-soft) backwards;
 }

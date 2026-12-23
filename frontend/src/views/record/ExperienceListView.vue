@@ -16,7 +16,6 @@ import ExperienceFilterBar from '@/features/experience/components/ExperienceFilt
 import ExperienceSearchDraft from '@/features/experience/components/ExperienceSearchDraft.vue'
 import ExperienceListItem from '@/features/experience/components/ExperienceListItem.vue'
 import { experienceFilterChips, withoutChip } from '@/features/experience/experienceFilterChips'
-import { useIsDesktop } from '@/composables/useIsDesktop'
 import { useExperienceList } from '@/features/experience/composables/useExperienceList'
 import { cn } from '@/utils/cn'
 
@@ -49,14 +48,12 @@ function removeApplied(key: 'period' | 'type' | 'competencyId') {
   list.applyFilters()
 }
 
-// 모바일: 필터 카드는 접혀 있고 "필터 (N)" 버튼으로 연다. 데스크톱(lg)은 늘 펼쳐 둔다. 펼친 모바일 카드는 길어서 상단바 아래에 붙이지 않는다.
-const isDesktop = useIsDesktop()
+// 필터 카드는 접혀 있고 "필터 (N)" 버튼으로 연다(12/23 사용자 결정: PC 도 같다). 고르면 바로 목록이 바뀐다.
 const isFilterOpen = ref(false)
 // 쪽·조건이 바뀌어 목록 내용이 달라질 때만 바뀌는 키(150ms 로 사라졌다 나타난다). 같은 목록을 다시 불러온 경우에는 그대로다.
 const listKey = computed(
   () => `${items.value[0]?.id ?? ''}:${items.value.length}:${items.value.at(-1)?.id ?? ''}`,
 )
-const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
 // 목업의 검색칸·직무 칩은 서버 조건이 없어 모양만 있다. 뺄지 정할 때까지 개발 서버에서만 보인다(배포 빌드에는 나오지 않는다).
 const showSearchDraft = import.meta.env.DEV
 </script>
@@ -71,7 +68,6 @@ const showSearchDraft = import.meta.env.DEV
 
     <div data-tour="experience-filter">
       <BaseButton
-        class="lg:hidden"
         variant="secondary"
         aria-controls="experience-filter"
         :aria-expanded="isFilterOpen"
@@ -79,7 +75,7 @@ const showSearchDraft = import.meta.env.DEV
       >
         필터 ({{ appliedChips.length }})
       </BaseButton>
-      <BaseCollapse id="experience-filter" :open="showFilters" :class="isDesktop ? '' : 'pt-2'">
+      <BaseCollapse id="experience-filter" :open="isFilterOpen" class="pt-2">
         <ExperienceFilterBar
           v-model="filters"
           :competency-options="competencyOptions"

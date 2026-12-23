@@ -64,7 +64,7 @@ test('실시간 공고 상세의 탭에서 지원 현황을 저장하면 지원 
   await page.getByRole('button', { name: '관심 공고 저장' }).click()
   await page
     .locator('main')
-    .getByRole('link', { name: /공고 검색/ })
+    .getByRole('link', { name: /실시간 공고/ })
     .click()
   await page.locator('main').getByRole('link', { name: '전체 보기 →' }).click()
   // 1100px 이상은 왼쪽 사이드바가, 그보다 좁으면 화면 안 탭과 링크가 이동을 맡는다

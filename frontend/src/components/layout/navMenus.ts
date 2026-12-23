@@ -37,7 +37,7 @@ export const COMMUNITY_CHILDREN: NavLinkItem[] = [
 ]
 
 export const POSTING_CHILDREN: NavLinkItem[] = [
-  { to: '/postings', title: '공고 검색' },
+  { to: '/postings', title: '등록 공고' },
   { to: '/postings?tab=live', title: '실시간 공고' },
   { to: '/scraps', title: '관심 공고' },
   { to: '/scraps?tab=applications', title: '지원 현황' },
