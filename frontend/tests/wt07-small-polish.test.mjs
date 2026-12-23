@@ -81,9 +81,9 @@ test('4분면 가로축 눈금은 0·50·100 세 개다', () => {
   assert.match(src, /v-for="tick in X_TICKS"/)
 })
 
-test('직무 분석 머리글에는 다시 분석 버튼 하나만 있다(12/22)', () => {
+test('직무 분석 머리글에는 멘토에게 공유와 다시 분석 버튼만 있다(12/23)', () => {
   const src = read('../src/components/analysis/AnalysisHeader.vue')
-  assert.equal((src.match(/<BaseButton/g) ?? []).length, 1)
+  assert.equal((src.match(/<BaseButton/g) ?? []).length, 2)
   assert.doesNotMatch(src, /size="sm"/)
 })
 

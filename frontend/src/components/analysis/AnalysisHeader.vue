@@ -14,7 +14,7 @@ interface Props {
 }
 
 const { analysis } = defineProps<Props>()
-defineEmits<{ (e: 'rerun'): void }>()
+defineEmits<{ (e: 'rerun'): void; (e: 'share'): void }>()
 
 const status = computed(() => (analysis ? statusOf(analysis.status) : null))
 </script>
@@ -31,6 +31,9 @@ const status = computed(() => (analysis ? statusOf(analysis.status) : null))
       <BaseStatus v-if="status && analysis" v-bind="analysisLook(analysis.status)">{{
         status.label
       }}</BaseStatus>
+      <BaseButton v-if="analysis" variant="secondary" size="md" @click="$emit('share')">
+        멘토에게 공유
+      </BaseButton>
       <BaseButton
         v-if="analysis"
         variant="secondary"
