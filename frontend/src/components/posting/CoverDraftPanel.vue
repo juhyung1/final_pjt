@@ -45,7 +45,7 @@ const reasonId = useId()
 </script>
 
 <template>
-  <BaseCard class="min-w-0 flex-1 self-start" aria-label="초안">
+  <BaseCard class="w-full min-w-0 lg:flex-1" aria-label="초안">
     <header class="flex items-baseline justify-between gap-3">
       <h2 class="font-heading text-title-lg text-ink">초안</h2>
       <span
