@@ -2,6 +2,7 @@
 import { BOARD_TYPES, KEYWORD_MAX, NO_ROLE_LABEL, NO_ROLE_QUERY } from '@/api/posts'
 import BaseAppliedFilters from '@/components/common/BaseAppliedFilters.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
@@ -54,9 +55,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
       :title="boardTitle"
       class="lg:max-[1100px]:col-span-3 min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1100px]:pl-2.5"
     >
-      <BaseButton variant="create" v-if="auth.isLoggedIn" @click="router.push(writeLink)"
-        >글쓰기</BaseButton
-      >
+      <BasePlusButton v-if="auth.isLoggedIn" label="글쓰기" @click="router.push(writeLink)" />
       <RouterLink v-else class="self-center text-sm font-semibold text-primary-600" :to="loginLink">
         로그인하고 글쓰기
       </RouterLink>
@@ -144,10 +143,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
                 <BaseButton v-if="list.hasFilter.value" variant="secondary" @click="clearApplied">
                   조건 지우기
                 </BaseButton>
-                <BaseButton
-                  v-else-if="auth.isLoggedIn"
-                  variant="create"
-                  @click="router.push(writeLink)"
+                <BaseButton v-else-if="auth.isLoggedIn" @click="router.push(writeLink)"
                   >첫 글 쓰기</BaseButton
                 >
                 <RouterLink v-else class="text-sm font-semibold text-primary-600" :to="loginLink">

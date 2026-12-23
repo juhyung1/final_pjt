@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
@@ -32,7 +33,7 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
     >
       <BasePageHeader title="공고 관리" class="min-[1100px]:order-last min-[1100px]:shrink-0">
         <BaseButton variant="secondary" @click="summaryOpen = true">요약 만들기</BaseButton>
-        <BaseButton variant="create" @click="p.create">공고 등록</BaseButton>
+        <BasePlusButton label="공고 등록" @click="p.create" />
       </BasePageHeader>
       <AdminPostingFilters
         class="min-w-0 min-[1100px]:flex-1"
