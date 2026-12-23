@@ -257,6 +257,12 @@
  * 움직임. transform 과 opacity 만 움직이고 길이는 150~300ms 로 둔다. 움직임 줄이기 설정은 base.css 가 처리한다.
  * 키프레임은 아래 @utility 로 animate-* 클래스를 만들고, 컴포넌트는 <Transition enter-active-class="animate-pop"> 처럼 쓴다.
  */
+/* 화면 이동 때 본문이 올라오는 움직임 */
+@keyframes page-rise {
+  from {
+    transform: translateY(12px);
+  }
+}
 @keyframes sheet-up {
   from {
     transform: translateY(8px);
@@ -668,6 +674,25 @@
   }
   .page-enter-from {
     opacity: 0.5;
+  }
+  /*
+   * 화면 이동 전환(composables/useViewTransition). 이전 화면이 새 화면으로 겹쳐 바뀌고 본문만 아래 12px 에서 올라온다.
+   * 전환이 끝나기 전에 데이터가 오면 스켈레톤 없이 내용이 보이게, 도는 동안에는 스켈레톤을 자리만 두고 숨긴다.
+   */
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--transition-duration-base);
+    animation-timing-function: var(--ease-out-soft);
+  }
+  .is-page-moving #main {
+    animation: page-rise var(--transition-duration-base) var(--ease-out-soft);
+  }
+  .is-page-moving #main .skeleton-dots {
+    visibility: hidden;
   }
   .rise-move {
     transition: transform var(--transition-duration-base) var(--ease-out-soft);

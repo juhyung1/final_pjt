@@ -15,7 +15,7 @@ import { safeRedirect } from '@/utils/redirect'
 import { forgetReopen, isChunkError, isServerUp, reopenWithNewVersion } from '@/utils/staleChunk'
 import { useToast } from '@/features/notification/composables/useToast'
 import { loginGateTarget } from '@/utils/accessGate'
-import { finishRouteRender, startViewTransitionFor } from '@/composables/useViewTransition'
+import { finishRouteRender, startPageTransition } from '@/composables/useViewTransition'
 
 // S-09(1분 체크아웃)은 모달, S-11(근거 상세)은 패널이라 라우트가 없다.
 // meta.public: 비회원도 볼 수 있는 화면(첫 화면·로그인·가입·약관·공유 링크·권한 없음·404). 그 밖의 화면은 비회원이면 로그인으로 보낸다(가드).
@@ -336,10 +336,10 @@ router.beforeEach(async (to) => {
   }
 })
 
-// 목록 카드 → 상세 이동은 제목이 이어지는 화면 전환(View Transitions)으로 한다. 지원하지 않으면 아무것도 하지 않아 기존 페이드가 쓰인다.
+// 앱 안의 화면 이동은 모두 같은 전환(View Transitions)으로 한다. 목록 카드 → 상세는 제목도 이어진다. 지원하지 않으면 아무것도 하지 않아 기존 페이드가 쓰인다.
 // 가드 리다이렉트가 끝난 뒤(beforeResolve)에 시작해야 이동이 확정된 경우에만 전환이 돈다.
-router.beforeResolve((to) => startViewTransitionFor(to.name))
-router.afterEach(() => finishRouteRender())
+router.beforeResolve((to, from) => startPageTransition(to, from))
+router.afterEach((to) => finishRouteRender(to))
 
 // 배포 전에 열어 둔 탭은 옛 화면 파일을 찾다가 이동에 실패한다. 가려던 주소를 새 버전으로 다시 연다.
 // 화면을 떠나도 되는지 묻는 확인(onBeforeRouteLeave)은 파일을 받기 전에 끝나 있어 쓰던 글을 묻지 않고 버리지 않는다.
