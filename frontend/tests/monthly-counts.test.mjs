@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { monthlyCounts } from '../src/utils/monthlyCounts.ts'
+import { monthlyCounts, monthSpan } from '../src/utils/monthlyCounts.ts'
 
 test('오늘이 든 달까지 6개월을 세고 해가 바뀌어도 이어진다', () => {
   const months = monthlyCounts(
@@ -25,5 +25,16 @@ test('기간 밖 날짜는 세지 않는다', () => {
   assert.equal(
     months.reduce((sum, item) => sum + item.count, 0),
     0,
+  )
+})
+
+test('26주가 일곱 달에 걸치면 막대도 일곱 개라 첫 달의 기록이 빠지지 않는다', () => {
+  assert.equal(monthSpan('2026-06-28', '2026-12-24'), 7)
+  assert.equal(monthSpan('2026-06-07', '2026-11-30'), 6)
+  assert.equal(monthSpan('2026-12-20', '2027-01-03'), 2)
+  const months = monthlyCounts(['2026-06-28', '2026-12-24'], '2026-12-24', 7)
+  assert.deepEqual(
+    months.map((item) => item.count),
+    [1, 0, 0, 0, 0, 0, 1],
   )
 })
