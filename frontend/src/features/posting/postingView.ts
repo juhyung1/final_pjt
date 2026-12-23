@@ -34,7 +34,8 @@ export function toPostingParams(
     keyword: filters.keyword,
     skillId: skillId.length ? skillId : undefined,
     competencyId: filters.competencyId,
-    requirementType: skillId.length && filters.requirementType.length ? filters.requirementType : undefined,
+    requirementType:
+      skillId.length && filters.requirementType.length ? filters.requirementType : undefined,
     career: filters.career,
     gapOnly: filters.gapOnly ? true : undefined,
     includeExpired: filters.includeExpired ? true : undefined,
@@ -128,8 +129,14 @@ export function clearAllChipsPatch(chips: ConditionChip[]): Record<string, strin
 export interface RequirementGroup {
   type: 'REQUIRED' | 'PREFERRED' | 'UNSPECIFIED'
   label: string
-  names: string[]
-  rest: number
+  /** 칩 하나에 넣을 글자. 예: "Java 외 2개" */
+  summary: string
+}
+
+/** 목록 카드의 태그 줄이기: 하나면 그대로, 둘 이상이면 "첫 번째 외 n개". 없으면 빈 글자다. */
+export function tagSummary(names: string[]): string {
+  const [first = '', ...rest] = names
+  return rest.length ? `${first} 외 ${rest.length}개` : first
 }
 
 const GROUPS: { type: RequirementGroup['type']; label: string }[] = [
@@ -138,10 +145,10 @@ const GROUPS: { type: RequirementGroup['type']; label: string }[] = [
   { type: 'UNSPECIFIED', label: '요구' },
 ]
 
-/** 카드의 요구 역량 줄: 필수 · 우대 · 요구(구분 없음) 순으로 묶고, 묶음마다 max 개까지만 보여 준다. */
-export function requirementGroups(requirements: Requirement[], max = 3): RequirementGroup[] {
+/** 카드의 요구 역량 줄: 필수 · 우대 · 요구(구분 없음) 순으로 묶고, 묶음마다 칩 하나로 줄인다. */
+export function requirementGroups(requirements: Requirement[]): RequirementGroup[] {
   return GROUPS.map(({ type, label }) => {
     const names = requirements.filter((r) => r.requirementType === type).map((r) => r.name)
-    return { type, label, names: names.slice(0, max), rest: Math.max(0, names.length - max) }
-  }).filter((g) => g.names.length > 0)
+    return { type, label, summary: tagSummary(names) }
+  }).filter((g) => g.summary)
 }
