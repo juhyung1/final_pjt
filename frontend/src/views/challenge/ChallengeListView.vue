@@ -36,7 +36,7 @@ const { period, shown, page, totalPages, counts, selectPeriod, goToPage } = useC
       class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
     >
       <span class="sr-only">불러오는 중</span>
-      <BaseSkeleton v-for="n in 6" :key="n" shape="block" size-class="h-48" />
+      <BaseSkeleton v-for="n in 6" :key="n" shape="block" size-class="h-68 lg:h-73.5" />
     </div>
 
     <LoadError v-else-if="error && !loaded" :message="error.message" :request-id="error.requestId">

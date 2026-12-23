@@ -3,7 +3,8 @@ import { useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import GithubLinksCard from '@/components/github/GithubLinksCard.vue'
@@ -33,7 +34,23 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
     </nav>
 
     <LoadingSwap :loading="loading && !record" class="flex flex-col gap-6">
-      <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
+      <template #skeleton>
+        <BaseSkeletonArea class="flex flex-col gap-6">
+          <div class="flex flex-col gap-4">
+            <BaseSkeleton size-class="h-14 w-2/3 min-[380px]:h-7 md:h-11" />
+            <BaseSkeleton size-class="h-11 w-40 md:hidden" />
+          </div>
+          <div class="flex flex-col items-start gap-6 lg:flex-row">
+            <div class="flex w-full min-w-0 flex-1 flex-col gap-6">
+              <BaseSkeleton shape="block" size-class="h-68 min-[380px]:h-62 md:h-56 lg:h-62" />
+              <BaseSkeleton shape="block" size-class="h-46 min-[380px]:h-36.5" />
+            </div>
+            <BaseSkeleton shape="block" size-class="h-46 md:h-41 lg:h-46 lg:w-100 lg:shrink-0" />
+          </div>
+          <BaseSkeleton shape="block" size-class="h-78 md:h-72" />
+          <BaseSkeleton shape="block" size-class="h-95 md:h-85 lg:h-80" />
+        </BaseSkeletonArea>
+      </template>
 
       <LoadError
         v-if="error"

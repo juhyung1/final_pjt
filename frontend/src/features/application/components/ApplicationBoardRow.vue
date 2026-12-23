@@ -32,6 +32,8 @@ function leftText(date: string) {
   if (left === null) return ''
   return left === 0 ? 'D-day' : `D-${left}`
 }
+// 자동 마감 일정처럼 공고 이름이 든 제목은 왼쪽과 같은 글이라 다시 적지 않는다. 직접 지은 제목("포트폴리오 제출")은 그 일정이 무엇인지 알려 준다.
+const ownTitle = (item: Schedule) => (item.title.includes(row.title) ? '' : item.title)
 const isUrgent = (date: string) => (daysLeft(date) ?? 99) <= 3
 </script>
 
@@ -113,6 +115,9 @@ const isUrgent = (date: string) => (daysLeft(date) ?? 99) <= 3
               .filter(Boolean)
               .join(' ')
           }}</span>
+        </p>
+        <p v-if="ownTitle(item)" class="text-label font-semibold break-words text-ink">
+          {{ ownTitle(item) }}
         </p>
         <p v-if="item.memo" class="truncate text-xs text-ink-muted">{{ item.memo }}</p>
         <div class="flex gap-3">

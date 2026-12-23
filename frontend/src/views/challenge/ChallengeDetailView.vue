@@ -2,7 +2,7 @@
 import { useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import ChallengeDetailSkeleton from '@/features/challenge/components/ChallengeDetailSkeleton.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ChallengeCertifyCard from '@/features/challenge/components/ChallengeCertifyCard.vue'
 import ChallengeCertList from '@/features/challenge/components/ChallengeCertList.vue'
@@ -23,7 +23,7 @@ const { activityType, selected } = certify
   <div class="flex flex-col gap-6">
     <BaseBackLink :to="{ name: 'ChallengeList' }">챌린지 목록</BaseBackLink>
 
-    <BaseSkeletonList v-if="detail.loading.value && !challenge" :count="2" item-class="h-40" />
+    <ChallengeDetailSkeleton v-if="detail.loading.value && !challenge" />
 
     <LoadError
       v-else-if="detail.notFound.value"

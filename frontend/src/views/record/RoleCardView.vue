@@ -9,7 +9,8 @@ import BaseStatus from '@/components/common/BaseStatus.vue'
 import { analysisLook } from '@/utils/statusMark'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { MAX_ROLES, useRoleCard } from '@/features/analysis/composables/useRoleCard'
 
@@ -37,14 +38,16 @@ const { analysis, showNickname, printStampEl } = card
           {{ card.statusView.value.label }}
         </BaseStatus>
       </p>
+      <BaseSkeleton v-else-if="card.loading.value" size-class="h-5 w-60" />
     </BasePageHeader>
 
-    <BaseSkeletonList
+    <BaseSkeletonArea
       v-if="card.loading.value && !card.loaded.value"
-      :count="2"
-      item-class="h-40"
-      class="print:hidden"
-    />
+      class="flex flex-col items-start gap-5 lg:flex-row print:hidden"
+    >
+      <BaseSkeleton shape="block" size-class="h-177 md:h-151 lg:h-156 lg:w-105 lg:shrink-0" />
+      <BaseSkeleton shape="block" size-class="h-92 md:h-88 lg:min-w-0 lg:flex-1" />
+    </BaseSkeletonArea>
 
     <div v-else-if="card.error.value" class="print:hidden">
       <LoadError :message="card.error.value.message" :request-id="card.error.value.requestId">

@@ -31,7 +31,7 @@ function onCreated() {
       <BaseButton variant="create" @click="createOpen = true">챌린지 등록</BaseButton>
     </BasePageHeader>
 
-    <BaseSkeletonList v-if="list.loading.value" :count="4" item-class="h-14" />
+    <BaseSkeletonList v-if="list.loading.value" :count="1" item-class="h-80" />
 
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
       <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>

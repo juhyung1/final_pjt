@@ -109,7 +109,7 @@ const saveMemo = (memo: string) =>
       <BaseButton variant="secondary" size="sm" @click="load">다시 시도</BaseButton>
     </p>
 
-    <BaseSkeletonList v-if="isFirstLoad" item-class="h-24" />
+    <BaseSkeletonList v-if="isFirstLoad" :count="4" item-class="h-20" gap-class="gap-2" />
 
     <BaseEmpty
       v-else-if="!rows.length && !error"

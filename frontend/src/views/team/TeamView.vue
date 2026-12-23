@@ -5,6 +5,8 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import TeamInfoCard from '@/components/team/TeamInfoCard.vue'
 import TeamSetup from '@/components/team/TeamSetup.vue'
@@ -39,7 +41,15 @@ const showAdoptGone = computed(
       내 피드백이 채택됐어요. 이 팀은 더 이상 없어서 기록을 볼 수 없어요.
     </p>
 
-    <BaseSkeletonList v-if="page.loading.value" item-class="h-24" />
+    <BaseSkeletonArea v-if="page.loading.value" class="flex flex-col gap-6">
+      <BaseSkeleton shape="block" size-class="h-87 md:h-72" />
+      <div class="flex flex-col gap-3">
+        <BaseSkeleton size-class="h-6 w-32" />
+        <BaseSkeleton size-class="h-10 w-full md:h-5" />
+        <BaseSkeleton shape="block" size-class="h-56 md:h-50" />
+        <BaseSkeleton shape="block" size-class="h-56 md:h-50" />
+      </div>
+    </BaseSkeletonArea>
 
     <LoadError
       v-else-if="page.loadError.value"
@@ -93,7 +103,12 @@ const showAdoptGone = computed(
           />
         </ul>
 
-        <BaseSkeletonList v-if="page.sharesLoading.value" item-class="h-24" />
+        <BaseSkeletonList
+          v-if="page.sharesLoading.value"
+          :count="2"
+          item-class="h-56 md:h-50"
+          gap-class="gap-3"
+        />
         <BaseButton
           v-else-if="page.hasMore.value && !page.sharesError.value"
           variant="secondary"

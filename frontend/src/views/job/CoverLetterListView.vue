@@ -50,7 +50,7 @@ const look = (item: SavedCoverItem) => {
       <BaseButton variant="create" @click="covers.openNew">새 자소서</BaseButton>
     </BasePageHeader>
 
-    <BaseSkeletonList v-if="loading" item-class="h-24" />
+    <BaseSkeletonList v-if="loading" item-class="h-40 md:h-27.5" />
 
     <p
       v-else-if="loadError"

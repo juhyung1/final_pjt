@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseViewToggle from '@/components/common/BaseViewToggle.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -97,8 +98,9 @@ const hasFilter = computed(() => filterCount.value > 0)
         <p v-if="loaded && !error && fetchedAt" class="text-xs text-ink-muted">
           기준 {{ formatFetchedAt(fetchedAt) }}
         </p>
+        <BaseSkeleton v-else-if="loading && !loaded" size-class="h-4.5 w-40" />
 
-        <BaseSkeletonList v-if="loading && !loaded" item-class="h-28" />
+        <BaseSkeletonList v-if="loading && !loaded" :count="5" item-class="h-35.5 md:h-26.5" />
 
         <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
           <BaseButton variant="secondary" @click="live.load">다시 시도</BaseButton>

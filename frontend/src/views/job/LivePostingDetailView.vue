@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import PostingDetailSkeleton from '@/components/posting/PostingDetailSkeleton.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LiveNotice from '@/components/posting/LiveNotice.vue'
 import LivePostingBody from '@/components/posting/LivePostingBody.vue'
@@ -51,7 +51,9 @@ const shownTab = computed({
     <BaseBackLink :to="LIST">실시간 공고</BaseBackLink>
 
     <LoadingSwap :loading="loading && !posting" class="flex w-full flex-col gap-4.5">
-      <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
+      <template #skeleton>
+        <PostingDetailSkeleton live />
+      </template>
 
       <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
         <BaseButton v-if="error.status !== 404" variant="secondary" @click="detail.load">

@@ -3,7 +3,8 @@ import { computed, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import { useScrollHold } from '@/composables/useScrollHold'
 import { usePublicProfile } from '@/features/account/composables/usePublicProfile'
 import FollowListPanel from '@/features/follow/components/FollowListPanel.vue'
@@ -55,6 +56,12 @@ function back() {
         />
       </div>
     </template>
-    <BaseSkeletonList v-else :count="2" item-class="h-40" />
+    <BaseSkeletonArea v-else class="flex flex-col gap-6">
+      <BaseSkeleton shape="block" size-class="h-25.5" />
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <BaseSkeleton shape="block" size-class="h-63.5 lg:min-w-0 lg:flex-1" />
+        <BaseSkeleton shape="block" size-class="h-40.5 lg:w-95 lg:shrink-0" />
+      </div>
+    </BaseSkeletonArea>
   </section>
 </template>

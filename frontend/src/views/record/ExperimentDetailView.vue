@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import ExperimentDetailHeader from '@/components/experiment/ExperimentDetailHeader.vue'
 import ExperimentPlanCard from '@/components/experiment/ExperimentPlanCard.vue'
@@ -35,7 +36,18 @@ const {
 <template>
   <ExperimentPageShell :back-to="{ name: 'ExperimentList' }" back-label="실험 목록">
     <LoadingSwap :loading="loading && !experiment" class="flex w-full flex-col gap-6">
-      <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
+      <template #skeleton>
+        <BaseSkeletonArea class="flex flex-col gap-6">
+          <div class="flex flex-col gap-2">
+            <BaseSkeleton size-class="h-5 w-40" />
+            <BaseSkeleton size-class="h-34.75 w-full md:h-11.25 md:w-2/3" />
+          </div>
+          <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
+            <BaseSkeleton shape="block" size-class="h-59.5 lg:w-64 lg:flex-none" />
+            <BaseSkeleton shape="block" size-class="h-54 md:h-41 lg:min-w-0 lg:flex-1" />
+          </div>
+        </BaseSkeletonArea>
+      </template>
 
       <ExperimentLoadError v-if="error" :error="error" @retry="detail.load" />
 

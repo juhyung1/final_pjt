@@ -4,7 +4,8 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import AdminCallsChart from '@/features/admin/components/AdminCallsChart.vue'
 import AdminTodoCard from '@/features/admin/components/AdminTodoCard.vue'
@@ -22,7 +23,16 @@ const noCalls = computed(() => !data.value?.dailyCalls.some((d) => d.calls > 0))
   <section class="flex flex-col gap-5">
     <BasePageHeader title="대시보드" />
 
-    <BaseSkeletonList v-if="loading" item-class="h-32" />
+    <BaseSkeletonArea v-if="loading" class="flex flex-col gap-5">
+      <div class="flex flex-col gap-2">
+        <BaseSkeleton shape="block" size-class="h-58 lg:h-33" />
+        <BaseSkeleton size-class="h-4.75 w-48" />
+      </div>
+      <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <BaseSkeleton shape="block" size-class="h-84" />
+        <BaseSkeleton shape="block" size-class="h-73" />
+      </div>
+    </BaseSkeletonArea>
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
       <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>
     </LoadError>
