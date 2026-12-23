@@ -1,5 +1,7 @@
 package com.ssafy.jobslab.domain.auth.email;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -8,11 +10,37 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.servlet.http.Cookie;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
+import com.ssafy.jobslab.global.error.ApiException;
+
 /** 로그인 실패 제한: 한 접속 주소에서 같은 아이디로 10분에 10번 실패하면 429 LOGIN_LIMIT. */
 class LoginLimitApiTest extends EmailApiSupport {
+
+	@Autowired MailRequestLimiter limiter;
+
+	/** 앞의 시도가 끝나기 전에 다음 시도를 시작한다. 모두 겹친 채로 마지막 시도까지 간다. */
+	private String loginWhileRunning(int running, String loginId) {
+		return limiter.limitLogin(loginId, "10.0.0.9",
+				() -> running == 0 ? "성공" : loginWhileRunning(running - 1, loginId));
+	}
+
+	@Test
+	void 끝나지_않은_시도도_세어_한꺼번에_보내도_열_번을_넘지_못한다() {
+		String email = newEmail();
+		assertThat(loginWhileRunning(9, email)).isEqualTo("성공");
+		assertThatThrownBy(() -> loginWhileRunning(10, email)).isInstanceOf(ApiException.class)
+				.hasMessageContaining("로그인을 여러 번 실패했어요");
+	}
+
+	@Test
+	void 성공한_시도는_끝나면_세지_않는다() {
+		String email = newEmail();
+		for (int i = 0; i < 11; i++)
+			assertThat(loginWhileRunning(0, email)).isEqualTo("성공");
+	}
 
 	private ResultActions loginFrom(String address, String loginId, String password) throws Exception {
 		Cookie csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
