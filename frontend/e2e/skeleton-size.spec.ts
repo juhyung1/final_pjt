@@ -88,7 +88,7 @@ const SCREENS: { name: string; path: string; first: number; slack?: number }[] =
   { name: '경험 상세', path: '/experiences/1', first: 5 },
   { name: '실험 목록', path: '/experiments', first: 1 },
   { name: '실험 상세', path: '/experiments/1', first: 2 },
-  { name: '전후 비교', path: '/experiments/3/compare', first: 3 },
+  { name: '전후 비교', path: '/experiments/3/compare', first: 2 },
   { name: '챌린지 상세', path: '/experiments/challenges/1', first: 3 },
   // 카드마다 소개 글 줄 수가 달라 PC 에서도 273~328 로 벌어진다
   { name: '챌린지 목록', path: '/experiments/challenges', first: 1, slack: 40 },
