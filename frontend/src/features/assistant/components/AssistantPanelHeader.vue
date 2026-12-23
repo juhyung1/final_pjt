@@ -21,7 +21,7 @@ const emit = defineEmits<{ (e: 'close' | 'newChat'): void }>()
     <AssistantResizeHandle />
     <BaseIcon name="ai-success" class="text-primary-600" />
     <div class="flex min-w-0 flex-1 flex-col">
-      <h2 class="font-body text-md font-bold text-text">Fitroute AI 도우미</h2>
+      <h2 class="font-heading text-md text-text">Fitroute AI 도우미</h2>
       <p class="text-xs text-text-muted">
         {{ isEnabled ? '공개 자료로 이용법과 직무 정보를 안내해요' : 'AI 답변은 준비 중이에요' }}
       </p>

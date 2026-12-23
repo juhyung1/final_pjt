@@ -19,7 +19,7 @@ const { tone = 'primary', modelValue } = defineProps<Props>()
 defineEmits<{ (e: 'select', value: T): void }>()
 
 const TAB =
-  'inline-flex items-center rounded-full border px-3 py-2 font-component text-sm whitespace-nowrap transition-colors duration-base ease-out-soft'
+  'inline-flex items-center rounded-full border px-3 py-2 font-component text-chip whitespace-nowrap transition-colors duration-base ease-out-soft'
 
 const root = ref<HTMLElement | null>(null)
 const { style: indicatorStyle, isAnimated } = useTabIndicator(root, () => modelValue)

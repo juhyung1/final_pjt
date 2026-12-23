@@ -153,7 +153,7 @@ function onRouteEntered() {
           <main
             id="main"
             tabindex="-1"
-            :class="cn('soft-type min-w-0 focus:outline-none', isMyPage && 'p-4 sm:p-6')"
+            :class="cn('min-w-0 focus:outline-none', isMyPage && 'p-4 sm:p-6')"
           >
             <RouterView v-slot="{ Component }">
               <Transition

@@ -29,7 +29,7 @@ const meta = computed(() =>
       :aria-label="!hasTarget ? `알림 읽음 처리: ${item.message}` : undefined"
       :class="
         cn(
-          'flex w-full items-start gap-3 px-2 py-3.5 text-left transition-colors duration-fast ease-out-soft',
+          'flex w-full items-start gap-3 px-2 py-3.5 text-left font-body transition-colors duration-fast ease-out-soft',
           hasTarget && 'hover:bg-neutral-100',
           'focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus',
         )
