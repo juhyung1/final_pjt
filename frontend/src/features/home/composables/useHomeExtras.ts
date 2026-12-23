@@ -24,9 +24,15 @@ export function useHomeExtras() {
   const checkinDates = ref<string[]>([])
   const scheduleRows = ref<HomeScheduleRow[]>([])
   const scrapTotal = ref<number | null>(null)
+  // 분석 카드만 불러오는 동안의 자리 표시를 둔다(이력에 따라 카드 높이가 크게 달라진다).
+  const analysisLoading = ref(true)
 
   async function loadAnalysis() {
-    analyses.value = await readTrendHistory((page) => listAnalyses({ page }), today)
+    try {
+      analyses.value = await readTrendHistory((page) => listAnalyses({ page }), today)
+    } finally {
+      analysisLoading.value = false
+    }
   }
 
   async function loadCheckins() {
@@ -64,5 +70,15 @@ export function useHomeExtras() {
     () => analyses.value[0] !== undefined && analyses.value[0].status !== 'CURRENT',
   )
 
-  return { today, analyses, needsReanalysis, week, streak, scheduleRows, scrapTotal, recentTitles }
+  return {
+    today,
+    analyses,
+    analysisLoading,
+    needsReanalysis,
+    week,
+    streak,
+    scheduleRows,
+    scrapTotal,
+    recentTitles,
+  }
 }

@@ -77,8 +77,10 @@ function onInput() {
     <template #header>
       <div class="flex min-h-8 items-center justify-between gap-3">
         <h2 class="font-heading text-title-sm text-ink">GitHub 링크</h2>
+        <!-- 불러오는 동안에도 버튼 자리는 지키고 누르지만 못하게 둔다 -->
         <BaseButton
-          v-if="!loading && !loadError"
+          v-if="!loadError"
+          :disabled="loading"
           :variant="isFormOpen ? 'secondary' : 'primary'"
           size="sm"
           :aria-expanded="isFormOpen"

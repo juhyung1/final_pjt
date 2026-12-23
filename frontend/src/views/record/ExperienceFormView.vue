@@ -76,7 +76,7 @@ const savedExperienceId = computed(() => {
     <DraftSavedStatus :saved-at="draftSavedAt" />
 
     <BaseSkeletonArea v-if="loading">
-      <BaseSkeleton shape="block" size-class="h-180 md:h-150" />
+      <BaseSkeleton shape="block" size-class="h-227 md:h-176" />
     </BaseSkeletonArea>
 
     <LoadError

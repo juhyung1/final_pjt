@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { statusOf } from '@/api/analyses'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseStatus from '@/components/common/BaseStatus.vue'
 import { analysisLook } from '@/utils/statusMark'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
@@ -11,9 +12,10 @@ import type { Analysis } from '@/types/analysis'
 interface Props {
   analysis: Analysis | null
   running: boolean
+  loading?: boolean // 처음 불러오는 동안: 글 자리는 스켈레톤, 버튼은 잠긴 채로 둔다
 }
 
-const { analysis } = defineProps<Props>()
+const { analysis, loading = false } = defineProps<Props>()
 defineEmits<{ (e: 'rerun'): void; (e: 'share'): void }>()
 
 const status = computed(() => (analysis ? statusOf(analysis.status) : null))
@@ -21,7 +23,11 @@ const status = computed(() => (analysis ? statusOf(analysis.status) : null))
 
 <template>
   <BasePageHeader title="내 직무 분석">
-    <div class="flex flex-wrap gap-2" :class="analysis ? 'items-center' : 'items-start'">
+    <div class="flex flex-wrap gap-2" :class="analysis || loading ? 'items-center' : 'items-start'">
+      <template v-if="loading && !analysis">
+        <BaseSkeleton size-class="h-5 w-70" />
+        <BaseSkeleton size-class="h-5 w-12" />
+      </template>
       <p v-if="analysis" class="text-sm text-text-muted">
         마지막 분석 기간
         <time :datetime="analysis.periodStart">{{ analysis.periodStart }}</time>
@@ -31,13 +37,20 @@ const status = computed(() => (analysis ? statusOf(analysis.status) : null))
       <BaseStatus v-if="status && analysis" v-bind="analysisLook(analysis.status)">{{
         status.label
       }}</BaseStatus>
-      <BaseButton v-if="analysis" variant="secondary" size="md" @click="$emit('share')">
+      <BaseButton
+        v-if="analysis || loading"
+        variant="secondary"
+        size="md"
+        :disabled="!analysis"
+        @click="$emit('share')"
+      >
         멘토에게 공유
       </BaseButton>
       <BaseButton
-        v-if="analysis"
+        v-if="analysis || loading"
         variant="secondary"
         size="md"
+        :disabled="!analysis"
         :loading="running"
         loading-text="분석 중"
         @click="$emit('rerun')"
