@@ -133,7 +133,9 @@ const FACT_LABEL = 'text-xs font-semibold text-ink-muted'
       <BaseButton variant="secondary" :disabled="accepted || submitting" @click="editAndAccept">
         수정해서 수락
       </BaseButton>
+      <!-- 채운 파란 버튼은 위쪽 "AI 제안 받기"에만 쓴다(12/23 사용자 결정) -->
       <BaseButton
+        variant="secondary"
         :loading="submitting"
         loading-text="수락 중…"
         :disabled="accepted"
