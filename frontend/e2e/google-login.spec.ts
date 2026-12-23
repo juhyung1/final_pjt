@@ -14,14 +14,16 @@ test('로그인 화면의 "Google로 계속하기"는 같은 창에서 서버 �
     '/api/auth/google/start?mode=login&redirect=%2Fcommunity',
   )
   await expect(google).not.toHaveAttribute('target', '_blank')
-  await expect(google).toContainText('가장 간편해요')
+  await expect(google).toHaveText('Google로 계속하기')
+  await expect(google).toHaveCSS('color', 'rgb(255, 255, 255)')
   // 구글 버튼이 이메일·비밀번호 폼보다 위에 있다
   const buttonBox = await google.boundingBox()
   const inputBox = await page.getByLabel('이메일 또는 아이디').boundingBox()
   expect(buttonBox!.y).toBeLessThan(inputBox!.y)
   await expectNoHorizontalOverflow(page)
   await page.goto('/signup')
-  await expect(page.getByRole('link', { name: 'Google로 계속하기' })).toBeVisible()
+  await expect(google).toBeVisible()
+  await expect(google).toHaveCSS('color', 'rgb(255, 255, 255)')
 })
 
 test('구글에서 돌아온 오류는 로그인 화면에 안내하고 주소에서 지운다', async ({ page }) => {
@@ -90,4 +92,32 @@ test('구글 가입 회원의 탈퇴는 구글로 다시 확인해야 켜진다'
     .click()
   await expect(page.locator('main').getByText('google-user@example.com')).toBeVisible()
   await expect(page.locator('main').getByText('google_e2e')).toHaveCount(0)
+})
+
+test('이메일이 없는 구글 회원은 내부 아이디 대신 "구글 계정"으로 보인다', async ({ page }) => {
+  // mock 의 구글 회원은 이메일이 있다. 개발 서버가 주는 mock 모듈에서 그 값만 비운다.
+  const email = "'google-user@example.com'"
+  await page.route('**/src/api/mock/adapter.js*', async (route) => {
+    const response = await route.fetch()
+    const source = await response.text()
+    expect(source).toContain(email)
+    await route.fulfill({ response, body: source.replace(email, 'null') })
+  })
+  await page.goto('/login?redirect=%2Fsettings')
+  await page.getByLabel('아이디').fill('google_e2e')
+  await page.locator('input[autocomplete="current-password"]').fill('mock-only')
+  await page.locator('input[autocomplete="current-password"]').press('Enter')
+  await expect(page.locator('main').getByText('구글 계정', { exact: true })).toBeVisible()
+
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    await page.getByRole('button', { name: /^내 계정 메뉴/ }).click()
+    await expect(page.getByRole('button', { name: '로그아웃' })).toBeVisible()
+  }
+  await expect(page.getByText('google_e2e')).toHaveCount(0)
+
+  await page.goto('/me')
+  await expect(
+    page.getByRole('complementary', { name: '내 정보' }).getByText('구글 계정', { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByText('google_e2e')).toHaveCount(0)
 })

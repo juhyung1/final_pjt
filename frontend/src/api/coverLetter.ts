@@ -63,17 +63,6 @@ export function validateExperienceChoice(
   return '사용할 경험을 하나 이상 남겨 주세요.'
 }
 
-/** 첨삭 화면 제목의 건수. 근거 부족(claims)과 제안(suggestions) 중 넘기지 않은 카드를 합친다. */
-export function reviewCount(shownClaims: number, shownSuggestions: number): number {
-  return Math.max(0, shownClaims) + Math.max(0, shownSuggestions)
-}
-
-/** 제목 아래 내역 한 줄. 카드가 없으면 빈 문자열. 예: "근거 부족 0건 · 제안 3건" */
-export function reviewBreakdown(shownClaims: number, shownSuggestions: number): string {
-  if (reviewCount(shownClaims, shownSuggestions) === 0) return ''
-  return `근거 부족 ${shownClaims}건 · 제안 ${shownSuggestions}건`
-}
-
 /**
  * 초안 아래 "근거를 찾지 못한 문단" 안내 문구. 이 신호는 초안을 만들 때 서버가 문단마다 단 값이라
  * 첨삭 결과와 따로 온다. 첨삭을 받았는데 짚은 문장이 없으면 서로 다른 신호라는 점을 문구로 밝힌다(경고를 숨기지는 않는다).

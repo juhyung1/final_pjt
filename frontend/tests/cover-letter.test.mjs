@@ -13,8 +13,6 @@ import {
   normalizeCoverReview,
   recoverReviewText,
   questionsFromDraft,
-  reviewBreakdown,
-  reviewCount,
   requestKey,
   toRequestQuestions,
   ungroundedNote,
@@ -212,14 +210,6 @@ test('초안을 첨삭으로 옮길 때 빈 문항을 뺀 답변의 문항·글�
   assert.equal(review[0].text, '첫 문단\n\n둘째 문단')
 })
 
-test('첨삭 제목 건수는 근거 부족과 제안을 합치고, 내역 줄로 나눠 보여 준다', () => {
-  assert.equal(reviewCount(0, 3), 3)
-  assert.equal(reviewCount(2, 3), 5)
-  assert.equal(reviewCount(0, 0), 0)
-  assert.equal(reviewBreakdown(0, 3), '근거 부족 0건 · 제안 3건')
-  assert.equal(reviewBreakdown(0, 0), '')
-})
-
 test('근거 못 찾은 문단 안내: 첨삭 전·첨삭에서 짚은 문장이 있을 때·없을 때 문구가 다르고 경고는 사라지지 않는다', () => {
   assert.match(ungroundedNote(false, 0), /근거를 찾지 못한 문단이 있어요.*첨삭 받기/)
   assert.doesNotMatch(ungroundedNote(true, 2), /첨삭 받기/)
@@ -233,7 +223,8 @@ test('새 초안이 오면 앞 글에 받은 첨삭을 비워, 새 글에 "짚�
     new URL('../src/features/posting/composables/useCoverQuestions.ts', import.meta.url),
     'utf8',
   )
-  const body = src.match(/watch\(jobs\.draftJob\.result, \(result\) => \{([\s\S]*?)\n {4}\}\)/)?.[1] ?? ''
+  const body =
+    src.match(/watch\(jobs\.draftJob\.result, \(result\) => \{([\s\S]*?)\n {4}\}\)/)?.[1] ?? ''
   assert.match(body, /draftAnswerText\(/)
   assert.match(body, /clearReview\(c\)/)
 })
