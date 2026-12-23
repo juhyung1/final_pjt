@@ -2,18 +2,21 @@
 import { computed, ref } from 'vue'
 import { BUDGET_MAX, BUDGET_MIN, TASK_MAX } from '@/api/experiments'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import { useProposalAccept } from '@/features/experiment/composables/useProposalAccept'
 import type { Experiment, Proposal } from '@/types/experiment'
 import ProposalEvidenceList from './ProposalEvidenceList.vue'
 
-// S-12 제안 카드 하나(Figma "제안 / 제안 1": 안쪽 여백 24, 간격 14). 입력값과 수락 요청(Idempotency-Key 포함)은 useProposalAccept 가 맡는다.
+// S-12 제안 하나(목업 v2 proposals.html: "01 · 역량 이름" 작은 글 아래에 내용). 상자와 줄은 목록(ExperimentProposalView)이 그린다. 입력값과 수락 요청(Idempotency-Key 포함)은 useProposalAccept 가 맡는다.
 // "이대로 수락"은 제안 그대로, "수정해서 수락"은 카드 안에서 고친 할 일·시간으로 수락한다. 고친 게 없으면 할 일 칸으로 포커스만 옮긴다.
 interface Props {
   index: number
   proposal: Proposal
   availableMinutes: number | null
+  /** 첫 근거 경험의 역량 이름. 없으면 번호만 보인다 */
+  competency?: string
+  /** 공고 id → "회사 · 공고 이름"(근거 목록에 넘긴다) */
+  postingNames: ReadonlyMap<number, string>
 }
 
 const props = defineProps<Props>()
@@ -36,7 +39,7 @@ function editAndAccept() {
   else cardRef.value?.querySelector('input')?.focus()
 }
 
-// 제안한 시간이 내 주간 가용 시간 안이면 "주 N분 이내" 칩을 단다.
+// 제안한 시간이 내 주간 가용 시간 안이면 "주 N분 이내"를 함께 적는다.
 const withinBudget = computed(
   () =>
     props.availableMinutes !== null &&
@@ -51,20 +54,22 @@ const facts = computed(() =>
     { label: '성공 기준', value: props.proposal.criterion },
   ].filter((fact) => fact.value),
 )
-const FACT_LABEL = 'text-label font-semibold text-ink'
+const eyebrow = computed(() =>
+  [String(props.index).padStart(2, '0'), props.competency].filter(Boolean).join(' · '),
+)
+const meta = computed(() =>
+  [props.proposal.jobRoleName, withinBudget.value ? `주 ${props.availableMinutes}분 이내` : '']
+    .filter(Boolean)
+    .join(' · '),
+)
+const FACT_LABEL = 'text-xs font-semibold text-ink-muted'
 </script>
 
 <template>
-  <article
-    ref="cardRef"
-    class="flex min-w-0 flex-col gap-3.5 rounded-lg border border-line-card bg-surface p-6"
-  >
-    <div class="flex items-center gap-2">
-      <h2 class="m-0 font-heading text-title-sm text-ink">제안 {{ index }}</h2>
-      <BaseChip v-if="proposal.jobRoleName">{{ proposal.jobRoleName }}</BaseChip>
-      <BaseChip v-if="withinBudget" tone="neutral" class="ml-auto"
-        >주 {{ availableMinutes }}분 이내</BaseChip
-      >
+  <article ref="cardRef" class="flex min-w-0 flex-col gap-5 p-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs">
+      <h2 class="m-0 font-component font-semibold text-primary-600">{{ eyebrow }}</h2>
+      <p v-if="meta" class="text-ink-muted">{{ meta }}</p>
     </div>
 
     <div
@@ -118,9 +123,13 @@ const FACT_LABEL = 'text-label font-semibold text-ink'
       <p class="text-sm text-ink-soft">{{ fact.value }}</p>
     </div>
 
-    <ProposalEvidenceList :evidence="proposal.evidence" />
+    <ProposalEvidenceList
+      :proposal-id="proposal.id"
+      :evidence="proposal.evidence"
+      :posting-names="postingNames"
+    />
 
-    <div class="flex items-center justify-end gap-2">
+    <div class="mt-auto flex flex-wrap items-center justify-end gap-2">
       <BaseButton variant="secondary" :disabled="accepted || submitting" @click="editAndAccept">
         수정해서 수락
       </BaseButton>

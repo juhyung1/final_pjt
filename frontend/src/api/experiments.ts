@@ -15,7 +15,6 @@ import type {
   ExperimentStatusInfo,
   Proposal,
   ProposalEvidence,
-  ProposalEvidenceType,
   ProposalList,
   RawCoaching,
   RawExperiment,
@@ -98,20 +97,6 @@ function cleanParams(params: ExperimentListParams = {}): Record<string, unknown>
     Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined),
   )
 }
-
-// 제안 근거 종류. 백엔드가 AI 작업 입력에서 채운다(모델이 쓴 글이 아니다): 경험(EXP-)·체크아웃(CHK-)·공고 요구 문장(REQ-).
-export const PROPOSAL_EVIDENCE_TYPES: Record<ProposalEvidenceType, string> = {
-  EXPERIENCE: '경험',
-  CHECKIN: '체크아웃',
-  POSTING: '공고 문장',
-}
-
-const isEvidenceType = (value: string): value is ProposalEvidenceType =>
-  value in PROPOSAL_EVIDENCE_TYPES
-
-/** 근거 종류의 한글 이름. 모르는 종류면 빈 문자열. */
-export const proposalEvidenceLabel = (type: string): string =>
-  isEvidenceType(type) ? PROPOSAL_EVIDENCE_TYPES[type] : ''
 
 // 제안 근거 한 건(백엔드 ExperimentPrompt): { id: "EXP-3", sourceType, sourceId, title, experienceId | postingId }.
 // sourceId 는 종류마다 다른 번호다(경험 id · 체크아웃 id · 공고 요구 id). 링크는 경험·체크아웃이면 experienceId(S-08),
