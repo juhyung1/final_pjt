@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import {
-  DEFAULT_PERIOD_DAYS,
   MAX_PERIOD_DAYS,
   PERIOD_PRESETS,
   defaultPeriod,
@@ -64,8 +63,6 @@ function setDate(key: keyof AnalysisPeriod, value: string | number) {
   draft.value = { ...draft.value, [key]: String(value) }
   model.value = { ...draft.value }
 }
-
-const hint = `기본은 오늘까지 최근 ${DEFAULT_PERIOD_DAYS}일 · 직접 지정을 고르면 날짜 칸이 열려요`
 </script>
 
 <template>
@@ -105,6 +102,6 @@ const hint = `기본은 오늘까지 최근 ${DEFAULT_PERIOD_DAYS}일 · 직접 
       </div>
     </div>
     <p v-if="error" class="ml-auto text-xs text-danger-ink" role="alert">{{ error }}</p>
-    <p v-else class="ml-auto text-xs text-ink-muted">{{ hint }}</p>
+    <p v-else class="ml-auto text-xs text-ink-muted">고른 기간은 다시 분석할 때 적용돼요</p>
   </fieldset>
 </template>

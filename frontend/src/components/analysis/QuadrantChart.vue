@@ -28,22 +28,22 @@ const held = computed(() => scores.filter((s) => !s.plottable))
 // 점 색은 직무 순서대로 돌려 쓴다(Figma: 백엔드 blue-600, 프론트엔드 blue-400(primary-400), QA purple-300).
 const DOT_COLORS = ['bg-primary-600', 'bg-primary-400', 'bg-purple-300', 'bg-indigo-500'] as const
 
-// 칸마다 이름과 옅은 바탕색을 둔다(이름은 두 축의 높낮이를 사람 말로 옮긴 것: 확인 필요). 아래 두 칸은 이름을 칸 아래쪽에 둬서
+// 칸마다 이름을 두고, 둘 다 높은 칸만 옅은 파랑이다(이름은 두 축의 높낮이를 사람 말로 옮긴 것: 확인 필요). 아래 두 칸은 이름을 칸 아래쪽에 둬서
 // 이름이 그림의 위·아래 끝에만 있게 한다. 점은 그 사이에만 놓이므로 점수가 얼마든 이름과 겹치지 않는다.
 const CELLS: { key: Quadrant; name: string; hint: string; class: string }[] = [
-  { key: 'EXPAND_EXPERIENCE', name: '해 보고 싶음', hint: '선호만 높음', class: 'bg-warning-50' },
+  { key: 'EXPAND_EXPERIENCE', name: '해 보고 싶음', hint: '선호만 높음', class: 'bg-surface' },
   { key: 'NEXT_CANDIDATE', name: '잘하고 좋아함', hint: '둘 다 높음', class: 'bg-primary-50' },
   {
     key: 'LOW_PRIORITY',
     name: '아직 탐색 전',
     hint: '둘 다 낮음',
-    class: 'flex items-end bg-surface-faint',
+    class: 'flex items-end bg-surface',
   },
   {
     key: 'CHECK_PREFERENCE',
     name: '해 봤지만 글쎄',
     hint: '경험만 높음',
-    class: 'flex items-end bg-neutral-100',
+    class: 'flex items-end bg-surface',
   },
 ]
 
@@ -90,7 +90,7 @@ function label(score: AnalysisScore): string {
 <template>
   <BaseCard gap="md">
     <template #header>
-      <AnalysisCardTitle title="4분면" hint="점을 누르면 오른쪽에 근거가 열려요" />
+      <AnalysisCardTitle title="4분면" hint="점을 누르면 그 직무의 근거를 보여요" />
     </template>
 
     <div class="relative h-92.5 w-full max-w-178" role="group" aria-label="직무 4분면 차트">

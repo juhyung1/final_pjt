@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { holdReasonText } from '@/api/analyses'
-import BaseChip from '@/components/common/BaseChip.vue'
 import type { AnalysisScore } from '@/types/analysis'
 import { cn } from '@/utils/cn'
 
@@ -34,7 +33,7 @@ defineEmits<{ (e: 'select', jobRoleId: number): void }>()
       >
         <span class="size-3 shrink-0 rounded-full bg-dot-hold" aria-hidden="true"></span>
         <span class="text-label font-semibold text-ink-soft">{{ score.jobRoleName }}</span>
-        <BaseChip tone="neutral">근거 부족</BaseChip>
+        <span class="text-xs font-semibold text-warning-600">근거 부족</span>
         <!-- 좁은 화면에서는 설명을 다음 줄 전체 폭에 둬서 좁은 열에 눌리지 않게 한다. -->
         <span class="min-w-0 basis-full pl-5.5 text-xs text-ink-soft md:flex-1 md:basis-0 md:pl-0">
           {{ holdReasonText(score.holdReason) }}
