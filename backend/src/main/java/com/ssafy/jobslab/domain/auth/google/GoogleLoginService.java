@@ -58,8 +58,8 @@ public class GoogleLoginService {
 		}
 	}
 
-	/** 처음 들어온 구글 계정의 가입 대기. 가입 화면이 이메일·이름을 미리 채운다. */
-	public record PendingSignup(String sub, String email, String name, String redirect, long issuedAt) implements Serializable {
+	/** 처음 들어온 구글 계정의 가입 대기. 가입 화면이 이메일을 보여 준다. */
+	public record PendingSignup(String sub, String email, String redirect, long issuedAt) implements Serializable {
 		@Override
 		public String toString() {
 			return "PendingSignup[]";
@@ -152,7 +152,7 @@ public class GoogleLoginService {
 			return new Outcome(pending.redirect(), user.get());
 		}
 		synchronized (WebUtils.getSessionMutex(session)) {
-			session.setAttribute(SIGNUP_KEY, new PendingSignup(account.sub(), account.email(), account.name(), pending.redirect(),
+			session.setAttribute(SIGNUP_KEY, new PendingSignup(account.sub(), account.email(), pending.redirect(),
 					clock.getAsLong()));
 		}
 		return Outcome.to("/signup/google");

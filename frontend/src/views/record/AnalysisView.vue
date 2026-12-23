@@ -81,7 +81,7 @@ const shareOpen = ref(false)
     <LoadingSwap :loading="loading && !loaded" class="flex w-full flex-col gap-6">
       <template #skeleton>
         <BaseSkeletonArea class="flex flex-col gap-6">
-          <BaseSkeleton size-class="h-12 w-60 self-end md:h-5" />
+          <BaseSkeleton size-class="h-16 w-60 self-end md:h-5" />
           <BaseSkeleton shape="block" size-class="h-76 md:h-41 lg:h-37" />
           <BaseSkeleton size-class="h-10 w-32" />
           <BaseSkeleton shape="block" size-class="h-139 md:h-133" />

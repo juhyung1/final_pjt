@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  addSkill,
   conditionChips,
   parseSkills,
   removeSkill,
@@ -141,13 +140,9 @@ test('숫자가 아니거나 같은 id 인 기술은 버리고 최대 5개까지
   assert.equal(many.length, 5)
 })
 
-test('기술 더하기는 중복과 한도를 막고, 빼기는 그 기술만 지운다', () => {
+test('기술 빼기는 그 기술만 지운다', () => {
   const java = { id: '3', name: 'Java' }
   const sql = { id: '5', name: 'SQL' }
-  assert.deepEqual(addSkill([java], sql), [java, sql])
-  assert.deepEqual(addSkill([java], java), [java])
-  const full = parseSkills(['1', '2', '3', '4', '5'], [])
-  assert.equal(addSkill(full, sql), full)
   assert.deepEqual(removeSkill([java, sql], '3'), [sql])
 })
 

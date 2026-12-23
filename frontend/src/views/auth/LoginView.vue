@@ -15,7 +15,8 @@ import { authLocation } from '@/utils/lockedPage'
 // 제출·이동 규칙은 useLoginForm 이 맡고 이 파일은 화면을 조립한다.
 const { form, submitting, formError, fieldErrors, useMock, justRegistered, onBlur, submit } =
   useLoginForm()
-// 구글 로그인(12/21): 폼 아래 "또는" 다음에 구글 버튼, 구글에서 돌아온 결과(취소·오류)는 폼 위 안내로 보인다.
+// 구글 로그인(12/21): 제목 바로 아래에 구글 버튼, "또는" 다음에 이메일·비밀번호 폼. 구글에서 돌아온 결과(취소·오류)는 버튼 위 안내로 보인다.
+// 구글 버튼만 눈에 띄도록 로그인 버튼은 secondary 다.
 const { notice: googleNotice } = useGoogleLoginNotice()
 // 가입 화면으로 갈 때도 돌아올 곳(?redirect=)을 이어 준다. 같은 사이트 경로만 통과한다(authLocation).
 const route = useRoute()
@@ -36,6 +37,10 @@ const signupTo = computed(() => authLocation('signup', route.query.redirect))
       >
         {{ googleNotice.message }}
       </p>
+      <GoogleLoginButton />
+      <div class="flex items-center gap-3 text-xs text-text-muted" aria-hidden="true">
+        <span class="h-px flex-1 bg-line" />또는<span class="h-px flex-1 bg-line" />
+      </div>
       <BaseInput
         v-model="form.loginId"
         label="이메일 또는 아이디"
@@ -64,13 +69,14 @@ const signupTo = computed(() => authLocation('signup', route.query.redirect))
       <p v-if="justRegistered" class="text-sm text-ink-soft" role="status">
         가입이 완료됐어요. 로그인해 주세요.
       </p>
-      <BaseButton type="submit" block :loading="submitting" loading-text="로그인 중…"
+      <BaseButton
+        type="submit"
+        variant="secondary"
+        block
+        :loading="submitting"
+        loading-text="로그인 중…"
         >로그인</BaseButton
       >
-      <div class="flex items-center gap-3 text-xs text-text-muted" aria-hidden="true">
-        <span class="h-px flex-1 bg-line" />또는<span class="h-px flex-1 bg-line" />
-      </div>
-      <GoogleLoginButton />
       <p class="flex gap-1.5 text-sm text-text-muted">
         계정이 없나요?
         <RouterLink class="font-bold text-primary-600" :to="signupTo">회원가입</RouterLink>

@@ -33,7 +33,7 @@ public class GoogleSignupService {
 
 	/** 약관·닉네임은 비밀번호 가입과 같은 규칙. 같은 구글 계정이 동시에 가입하면 늦은 쪽은 409 GOOGLE_ALREADY_REGISTERED. */
 	@Transactional
-	public AuthController.UserResponse register(String sub, String email, String name, String nickname, Boolean agreeTerms,
+	public AuthController.UserResponse register(String sub, String email, String nickname, Boolean agreeTerms,
 			Boolean agreePrivacy) {
 		AccountService.requireAgreements(Boolean.TRUE.equals(agreeTerms), Boolean.TRUE.equals(agreePrivacy));
 		accounts.checkNickname(nickname, 0);
@@ -41,7 +41,7 @@ public class GoogleSignupService {
 			throw alreadyRegistered();
 		}
 		String loginId = LOGIN_ID_PREFIX + randomSuffix();
-		mapper.insertUser(loginId, name.strip(), nickname.strip());
+		mapper.insertUser(loginId, nickname.strip());
 		long userId = mapper.findUserId(loginId);
 		String login = email.length() > PROVIDER_LOGIN_MAX ? "" : email;
 		try {

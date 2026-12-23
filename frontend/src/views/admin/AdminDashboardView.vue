@@ -6,7 +6,6 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadError from '@/components/record/LoadError.vue'
-import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import { useAdminDashboard } from '@/features/admin/composables/useAdminDashboard'
 import {
   ACTIVE_USER_NOTE,
@@ -49,8 +48,6 @@ const noCalls = computed(() => !data.value?.dailyCalls.some((d) => d.calls > 0))
 <template>
   <section class="flex flex-col gap-6">
     <BasePageHeader title="대시보드" />
-
-    <AdminTabs />
 
     <BaseSkeletonArea v-if="loading" class="flex flex-col gap-6">
       <BaseSkeleton size-class="h-5.5 w-48" />

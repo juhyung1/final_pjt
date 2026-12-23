@@ -42,7 +42,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
           </div>
           <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
             <div class="flex min-w-0 flex-1 flex-col gap-6">
-              <BaseSkeleton shape="block" size-class="h-114 md:h-94" />
+              <BaseSkeleton shape="block" size-class="h-109 md:h-94" />
               <BaseSkeleton shape="block" size-class="h-51.5 md:h-46" />
             </div>
             <BaseSkeleton
@@ -51,7 +51,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
             />
           </div>
           <BaseSkeleton size-class="h-25 w-full self-end md:h-11 md:w-100" />
-          <BaseSkeleton shape="block" size-class="h-67 md:h-49.5" />
+          <BaseSkeleton shape="block" size-class="h-61 md:h-49.5" />
         </BaseSkeletonArea>
       </template>
 

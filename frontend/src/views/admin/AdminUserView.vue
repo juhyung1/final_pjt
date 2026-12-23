@@ -10,7 +10,6 @@ import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useScrollHold } from '@/composables/useScrollHold'
 import AdminMentorApplications from '@/features/admin/components/AdminMentorApplications.vue'
-import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import AdminUserTable from '@/features/admin/components/AdminUserTable.vue'
 import { ADMIN_USER_KEYWORD_MAX, useAdminUsers } from '@/features/admin/composables/useAdminUsers'
 
@@ -24,8 +23,6 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => u.l
 <template>
   <section ref="screen" class="flex flex-col gap-6" :style="holdStyle">
     <BasePageHeader title="회원 권한" />
-
-    <AdminTabs />
 
     <AdminMentorApplications @approved="u.markMentor" />
 

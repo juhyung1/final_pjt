@@ -52,6 +52,5 @@ const detailTo = computed(() => ({ name: 'ExperienceDetail', params: { id: item.
       <CompetencyTagList :tags="item.competencies" name-only />
     </div>
     <ExperienceTypeBadge class="shrink-0" :type="item.type" />
-    <span class="shrink-0 text-title-lg text-ink-faint" aria-hidden="true">›</span>
   </article>
 </template>

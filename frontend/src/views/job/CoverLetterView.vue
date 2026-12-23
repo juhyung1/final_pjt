@@ -98,7 +98,7 @@ const label = computed(() =>
       v-if="(loading && !posting) || (posting && !ready)"
       class="flex flex-col gap-6"
     >
-      <BaseSkeleton size-class="mb-10 h-27 w-2/3 md:h-11" />
+      <BaseSkeleton size-class="mb-10 h-35 w-2/3 md:h-11" />
       <BaseSkeleton size-class="h-9 w-40" />
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
         <BaseSkeleton shape="block" size-class="h-178 md:h-137 lg:h-167 lg:w-85 lg:shrink-0" />

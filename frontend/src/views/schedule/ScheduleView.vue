@@ -38,10 +38,9 @@ const NOTICES = {
 <template>
   <div ref="screen" class="flex w-full flex-col gap-6" :style="holdStyle">
     <BasePageHeader title="내 일정">
+      <BaseViewToggle data-tour="schedule-view" :is-calendar="isCalendar" @change="selectView" />
       <BaseButton variant="create" @click="page.openForm(null)">일정 추가</BaseButton>
     </BasePageHeader>
-
-    <BaseViewToggle data-tour="schedule-view" :is-calendar="isCalendar" @change="selectView" />
 
     <p
       v-if="page.notice.value"

@@ -88,7 +88,7 @@ test('목록에서 저장한 하트가 상세에도 이어지고, 상세에서 �
   await expect(heart).toHaveAttribute('aria-pressed', 'false')
   await page
     .locator('main')
-    .getByRole('link', { name: /공고 검색/ })
+    .getByRole('link', { name: /등록 공고/ })
     .click()
   await expect(heartIn(card)).toHaveAttribute('aria-pressed', 'false')
 })

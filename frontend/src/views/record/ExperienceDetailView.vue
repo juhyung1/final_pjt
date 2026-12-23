@@ -37,13 +37,13 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
       <template #skeleton>
         <BaseSkeletonArea class="flex flex-col gap-6">
           <div class="flex flex-col gap-4">
-            <BaseSkeleton size-class="h-7 w-2/3 md:h-11" />
+            <BaseSkeleton size-class="h-14 w-2/3 min-[380px]:h-7 md:h-11" />
             <BaseSkeleton size-class="h-11 w-40 md:hidden" />
           </div>
           <div class="flex flex-col items-start gap-6 lg:flex-row">
             <div class="flex w-full min-w-0 flex-1 flex-col gap-6">
-              <BaseSkeleton shape="block" size-class="h-68 md:h-56 lg:h-62" />
-              <BaseSkeleton shape="block" size-class="h-41 md:h-36.5" />
+              <BaseSkeleton shape="block" size-class="h-68 min-[380px]:h-62 md:h-56 lg:h-62" />
+              <BaseSkeleton shape="block" size-class="h-46 min-[380px]:h-36.5" />
             </div>
             <BaseSkeleton shape="block" size-class="h-46 md:h-41 lg:h-46 lg:w-100 lg:shrink-0" />
           </div>

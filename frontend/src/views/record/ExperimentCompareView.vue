@@ -63,7 +63,7 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
     <BaseSkeletonArea v-if="loading && !experiment" class="flex flex-col gap-6">
       <div class="flex flex-col gap-3">
         <BaseSkeleton size-class="h-14 w-2/3 md:h-7 lg:h-11" />
-        <BaseSkeleton size-class="h-34 w-full md:h-27 lg:h-18" />
+        <BaseSkeleton size-class="h-49 w-full md:h-27 lg:h-18" />
       </div>
       <CompareResultSkeleton />
     </BaseSkeletonArea>

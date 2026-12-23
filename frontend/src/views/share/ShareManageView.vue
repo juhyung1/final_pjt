@@ -48,8 +48,8 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
     <BaseSkeletonArea v-if="page.loading.value" class="flex flex-col gap-6">
       <BaseSkeleton size-class="h-5.5 w-48" />
       <div class="flex flex-col gap-3">
-        <BaseSkeleton shape="block" size-class="h-73 md:h-63.5" />
-        <BaseSkeleton shape="block" size-class="h-73 md:h-63.5" />
+        <BaseSkeleton shape="block" size-class="h-63.5" />
+        <BaseSkeleton shape="block" size-class="h-63.5" />
       </div>
     </BaseSkeletonArea>
 
@@ -108,7 +108,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
       <BaseSkeletonList
         v-if="page.moreLoading.value"
         :count="2"
-        item-class="h-73 md:h-63.5"
+        item-class="h-63.5"
         gap-class="gap-3"
       />
       <BaseButton

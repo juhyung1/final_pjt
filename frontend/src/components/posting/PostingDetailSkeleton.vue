@@ -21,7 +21,7 @@ const { live = false } = defineProps<Props>()
           <BaseSkeleton size-class="h-14 w-4/5 md:h-7 lg:h-11" />
         </div>
         <BaseSkeleton :size-class="live ? 'h-5 w-3/5' : 'h-10 w-3/5 md:h-5'" />
-        <BaseSkeleton :size-class="live ? 'h-11 w-3/4' : 'h-27 w-3/4 md:h-11'" />
+        <BaseSkeleton :size-class="live ? 'h-11 w-3/4' : 'h-14 w-3/4 md:h-11'" />
       </div>
       <BaseSkeleton size-class="h-11 w-60" />
       <template v-if="live">

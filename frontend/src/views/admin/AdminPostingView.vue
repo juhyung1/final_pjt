@@ -13,7 +13,6 @@ import AdminPostingFormModal from '@/features/admin/components/AdminPostingFormM
 import AdminPostingHead from '@/features/admin/components/AdminPostingHead.vue'
 import AdminPostingRow from '@/features/admin/components/AdminPostingRow.vue'
 import AdminSummaryCard from '@/features/admin/components/AdminSummaryCard.vue'
-import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import { useAdminPostings } from '@/features/admin/composables/useAdminPostings'
 
 // A-01 공고 관리(운영자). 목록·입력창·삭제·AI 추출 상태는 useAdminPostings 가 맡고 이 파일은 화면을 조립한다.
@@ -36,8 +35,6 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
       </BaseButton>
       <BaseButton variant="create" @click="p.create">공고 등록</BaseButton>
     </BasePageHeader>
-
-    <AdminTabs />
 
     <AdminSummaryCard />
 

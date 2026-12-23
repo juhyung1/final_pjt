@@ -42,12 +42,12 @@ const showAdoptGone = computed(
     </p>
 
     <BaseSkeletonArea v-if="page.loading.value" class="flex flex-col gap-6">
-      <BaseSkeleton shape="block" size-class="h-80 md:h-72" />
+      <BaseSkeleton shape="block" size-class="h-87 md:h-72" />
       <div class="flex flex-col gap-3">
         <BaseSkeleton size-class="h-6 w-32" />
         <BaseSkeleton size-class="h-10 w-full md:h-5" />
-        <BaseSkeleton shape="block" size-class="h-64 md:h-50" />
-        <BaseSkeleton shape="block" size-class="h-64 md:h-50" />
+        <BaseSkeleton shape="block" size-class="h-56 md:h-50" />
+        <BaseSkeleton shape="block" size-class="h-56 md:h-50" />
       </div>
     </BaseSkeletonArea>
 
@@ -106,7 +106,7 @@ const showAdoptGone = computed(
         <BaseSkeletonList
           v-if="page.sharesLoading.value"
           :count="2"
-          item-class="h-64 md:h-50"
+          item-class="h-56 md:h-50"
           gap-class="gap-3"
         />
         <BaseButton

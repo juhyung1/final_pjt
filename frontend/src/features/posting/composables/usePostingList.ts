@@ -4,7 +4,6 @@ import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { listPostings } from '@/api/postings'
 import {
-  addSkill,
   chipRemovalPatch,
   clearAllChipsPatch,
   conditionChips,
@@ -129,15 +128,13 @@ export function usePostingList() {
   )
 
   const search = () => setQuery({ keyword: keywordInput.value.trim() })
-  // 기술은 칩으로 여러 개 고른다. 주소에는 skillId·skillName 을 같은 순서의 반복 키로 둔다(?skillId=3&skillName=Java&skillId=5&skillName=SQL).
+  // 기술 고르는 칸은 없앴지만(12/23) 예전 주소·링크의 기술 조건은 칩으로 보이고 하나씩 뺄 수 있다. 주소에는 skillId·skillName 을 같은 순서의 반복 키로 둔다(?skillId=3&skillName=Java&skillId=5&skillName=SQL).
   const writeSkills = (skills: SkillOption[]) =>
     setQuery({
       skillId: skills.map((skill) => skill.id),
       skillName: skills.map((skill) => skill.name),
       requirementType: skills.length ? filters.value.requirementType : [],
     })
-  const selectSkill = (skill: { id: number; name: string }) =>
-    writeSkills(addSkill(filters.value.skills, { id: String(skill.id), name: skill.name }))
   const removeSkillChip = (id: string) => writeSkills(removeSkill(filters.value.skills, id))
   const clearCompetency = () => setQuery({ competencyId: '', competencyName: '' })
   // 적용한 조건 칩의 × 와 "전체 해제". 기술 칩은 같은 순서의 반복 키라 id 하나만 뺀다.
@@ -246,7 +243,6 @@ export function usePostingList() {
     selectTab,
     selectView,
     search,
-    selectSkill,
     clearCompetency,
     removeChip,
     clearChips,

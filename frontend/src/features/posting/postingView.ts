@@ -56,12 +56,6 @@ export function parseSkills(ids: unknown, names: unknown): SkillOption[] {
   return skills
 }
 
-/** 기술을 더한다. 이미 있거나 가득 찼으면 그대로. */
-export function addSkill(skills: SkillOption[], skill: SkillOption): SkillOption[] {
-  if (skills.some((item) => item.id === skill.id) || skills.length >= SKILL_LIMIT) return skills
-  return [...skills, skill]
-}
-
 export const removeSkill = (skills: SkillOption[], id: string): SkillOption[] =>
   skills.filter((skill) => skill.id !== id)
 

@@ -43,7 +43,7 @@ const stats = computed(() => [
         <BaseSkeletonArea class="flex flex-col gap-6">
           <div class="flex flex-col gap-2.5">
             <BaseSkeleton size-class="h-7 w-2/3 lg:h-11" />
-            <BaseSkeleton size-class="h-12 w-full md:h-6 md:w-1/2" />
+            <BaseSkeleton size-class="h-6 w-full md:w-1/2" />
           </div>
           <BaseSkeleton shape="block" size-class="h-52 md:h-23" />
           <BaseSkeleton shape="block" size-class="h-112 md:h-90 lg:h-67" />
