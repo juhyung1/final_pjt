@@ -60,7 +60,6 @@ test('내용을 불러오는 자리는 스켈레톤을 쓴다. 회전 표시는 
   const allowed = [
     'BaseButton.vue',
     'BaseSpinner.vue',
-    'AiStatus.vue', // AI 처리 중
     'AppAccountMenu.vue', // 로그아웃 중
     'ChallengeImageField.vue', // 이미지 만드는 중
     'CompetencyTagEditor.vue', // 입력칸 옆 한 줄 안내
