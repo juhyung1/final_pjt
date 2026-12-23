@@ -148,8 +148,8 @@ test('접수 응답이 오기 전에 중단해도 POST 를 끊지 않고 받은 
 })
 
 test('응답을 잃은 요청만 접수 여부를 모르는 것으로 본다', () => {
-  for (const status of [0, undefined, 502, 504]) assert.equal(isResponseLost(status), true)
-  for (const status of [400, 409, 429, 500, 503]) assert.equal(isResponseLost(status), false)
+  for (const status of [0, undefined, 500, 502, 504]) assert.equal(isResponseLost(status), true)
+  for (const status of [400, 409, 429, 503]) assert.equal(isResponseLost(status), false)
 })
 
 test('접수 응답을 잃고 중단하면 같은 키로 id 를 찾아 중단하고, 남은 횟수를 다시 읽는다', () => {
@@ -167,4 +167,10 @@ test('접수 응답을 잃고 중단하면 같은 키로 id 를 찾아 중단하
 test('실험 제안은 직무가 바뀌면 기억한 요청을 버려 이전 직무의 제안을 다시 보내지 않는다', () => {
   const src = read('../src/features/experiment/composables/useExperimentProposals.ts')
   assert.match(src, /watch\(jobRoleId, \(\) => ai\.discard\(\)\)/)
+})
+
+test('중단이 늦었을 때 mock 도 성공한 작업의 알림만 읽음으로 한다', () => {
+  const src = read('../src/api/mock/adapter.js')
+  const cancel = src.slice(src.indexOf("jobMatch[2] === '/cancel'"))
+  assert.match(cancel, /else if \(status === 'SUCCEEDED'\) markMockJobSeen\(job\.id\)/)
 })
