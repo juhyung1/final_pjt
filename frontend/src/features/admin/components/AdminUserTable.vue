@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import BaseButton from '@/components/common/BaseButton.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
-import { joinedAt } from '@/features/admin/adminUserText'
+import BaseTextButton from '@/components/common/BaseTextButton.vue'
+import {
+  TABLE_BOX,
+  TABLE_HEAD,
+  TABLE_ROW,
+  TABLE_TITLE,
+  USER_COLUMN,
+} from '@/features/admin/adminTable'
+import { accountLabel, joinedAt, roleLabel } from '@/features/admin/adminUserText'
 import type { AdminUser } from '@/types/admin'
+import { cn } from '@/utils/cn'
 
-// A-04 회원 표: 닉네임(공개 프로필 링크, 아이디·가입일은 작은 흐린 글씨)·현재 역할 칩(USER·MENTOR·ADMIN)과
-// 오른쪽 "MENTOR 부여"/"회수" 버튼. 운영자 행은 변경할 수 없어 "-" 만 둔다.
+// A-04 회원 표: 이름(공개 프로필 링크)·아이디(구글 회원은 "구글 계정")·권한과 그 옆 작은 "멘토 지정"/"멘토 해제"·가입일.
+// 운영자 줄은 바꿀 수 없어 글자 버튼이 없다.
 interface Props {
   users: AdminUser[]
   isChanging: boolean
@@ -13,51 +20,46 @@ interface Props {
 
 defineProps<Props>()
 defineEmits<{ (e: 'change', user: AdminUser): void }>()
-
-const ROLE_TONE = { USER: 'neutral', MENTOR: 'primary', ADMIN: 'dark' } as const
-const roleTone = (role: string) => ROLE_TONE[role as keyof typeof ROLE_TONE] ?? 'neutral'
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-lg border border-line-card bg-surface">
-    <div
-      class="flex items-center border-b border-line-card bg-surface-soft px-5 py-3.5 text-xs font-semibold text-ink-soft"
-      aria-hidden="true"
-    >
-      <span class="min-w-0 flex-1">닉네임</span>
-      <span class="w-28 sm:w-40">현재 역할</span>
-      <span class="w-28 sm:w-32"></span>
+  <div :class="TABLE_BOX">
+    <div :class="TABLE_HEAD" aria-hidden="true">
+      <span class="min-w-0 flex-1">이름</span>
+      <span :class="USER_COLUMN.account">아이디</span>
+      <span :class="USER_COLUMN.role">권한</span>
+      <span :class="USER_COLUMN.joined">가입일</span>
     </div>
-    <ul class="flex flex-col divide-y divide-line-card">
-      <li v-for="user in users" :key="user.id" class="flex items-center px-5 py-3.5">
-        <div class="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-3">
+    <ul class="flex flex-col divide-y divide-line-soft">
+      <li v-for="user in users" :key="user.id" :class="TABLE_ROW">
+        <p :class="TABLE_TITLE">
           <RouterLink
-            class="truncate text-body-md font-semibold text-primary-600 no-underline hover:underline"
+            class="text-body-md font-semibold break-words text-ink no-underline hover:text-primary-600"
             :to="{ name: 'UserProfile', params: { id: user.id } }"
           >
             {{ user.nickname }}
           </RouterLink>
-          <span class="truncate text-xs text-text-muted">
-            {{ user.loginId }} · 가입 {{ joinedAt(user.createdAt) }}
-          </span>
-        </div>
-        <span class="w-28 sm:w-40">
-          <BaseChip :tone="roleTone(user.role)" shape="pill">{{ user.role }}</BaseChip>
-        </span>
-        <span class="flex w-28 justify-end sm:w-32">
-          <span v-if="user.role === 'ADMIN'" class="text-xs text-text-muted" aria-label="변경 불가">
-            -
-          </span>
-          <BaseButton
-            v-else
+        </p>
+        <p :class="cn('break-all text-ink-soft', USER_COLUMN.account)">
+          {{ accountLabel(user.loginId) }}
+        </p>
+        <p :class="cn('flex items-center gap-3', USER_COLUMN.role)">
+          <span :class="user.role === 'USER' ? '' : 'font-semibold'">{{
+            roleLabel(user.role)
+          }}</span>
+          <BaseTextButton
+            v-if="user.role !== 'ADMIN'"
             size="sm"
-            :variant="user.role === 'MENTOR' ? 'danger' : 'secondary'"
+            tone="muted"
             :disabled="isChanging"
+            :aria-label="`${user.nickname} ${user.role === 'MENTOR' ? '멘토 해제' : '멘토 지정'}`"
             @click="$emit('change', user)"
+            >{{ user.role === 'MENTOR' ? '멘토 해제' : '멘토 지정' }}</BaseTextButton
           >
-            {{ user.role === 'MENTOR' ? '회수' : 'MENTOR 부여' }}
-          </BaseButton>
-        </span>
+        </p>
+        <p :class="cn('text-ink-soft tabular-nums', USER_COLUMN.joined)">
+          <span class="lg:hidden">가입 </span>{{ joinedAt(user.createdAt) }}
+        </p>
       </li>
     </ul>
   </div>

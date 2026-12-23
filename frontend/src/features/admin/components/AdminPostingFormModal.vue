@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
@@ -7,7 +8,8 @@ import BaseModal from '@/components/common/BaseModal.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
-import type { AdminPostingForm } from '@/types/admin'
+import { extractDisabledReason } from '../adminPostingRules'
+import type { AdminPostingForm, AdminPostingItem } from '@/types/admin'
 import type { JobRole } from '@/types/jobRole'
 
 // A-01 공고 등록·수정 입력창(너비 720). 제목·회사 / 직무·게시일·마감일·용도 / 상시 채용 / 경력 조건·원문 링크 / 본문 순서다.
@@ -15,7 +17,11 @@ import type { JobRole } from '@/types/jobRole'
 // 저장 중에는 ×·Esc·바깥 클릭으로 닫지 못하게 부모(useAdminPostings.setModalOpen)가 막는다. 입력한 뒤 닫으려 하면 BaseModal 이 한 번 묻는다.
 interface Props {
   open: boolean
-  isEdit: boolean
+  /** 고치는 공고. 새로 등록할 때는 null */
+  item: AdminPostingItem | null
+  /** 창을 연 뒤 값을 고쳤는지 */
+  isChanged: boolean
+  aiBusy: boolean
   isSaving: boolean
   roles: JobRole[]
   rolesError: string
@@ -23,19 +29,26 @@ interface Props {
   errors: Record<string, string>
 }
 
-defineProps<Props>()
+const { item, isChanged, aiBusy, isSaving } = defineProps<Props>()
 const form = defineModel<AdminPostingForm>('form', { required: true })
 defineEmits<{
   (e: 'update:open', open: boolean): void
   (e: 'save'): void
   (e: 'reload-roles'): void
+  (e: 'delete'): void
+  (e: 'extract'): void
 }>()
+
+// 이미 추출한 공고만 여기서 다시 추출한다(추출 전·실패는 목록의 버튼).
+const canExtractAgain = computed(
+  () => item?.extractStatus === 'SUCCEEDED' && !extractDisabledReason(item.evalSplit),
+)
 </script>
 
 <template>
   <BaseModal
     :model-value="open"
-    :title="isEdit ? '공고 수정' : '공고 등록'"
+    :title="item ? '공고 수정' : '공고 등록'"
     size="wide"
     :busy="isSaving"
     @update:model-value="$emit('update:open', $event)"
@@ -112,17 +125,35 @@ defineEmits<{
         placeholder="공고 본문을 붙여 넣어 주세요"
         :error="errors.body"
       />
-      <div class="flex justify-end gap-2">
-        <BaseButton variant="secondary" :disabled="isSaving" @click="$emit('update:open', false)">
-          취소
-        </BaseButton>
-        <BaseButton
-          type="submit"
-          :loading="isSaving"
-          loading-text="저장 중…"
-          :disabled="!roles.length"
-          >{{ isEdit ? '저장' : '등록' }}</BaseButton
-        >
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <template v-if="item">
+          <BaseTextButton tone="danger" :disabled="isSaving" @click="$emit('delete')">
+            삭제
+          </BaseTextButton>
+          <BaseTextButton
+            v-if="canExtractAgain"
+            tone="muted"
+            :disabled="isSaving || aiBusy || isChanged"
+            @click="$emit('extract')"
+          >
+            다시 추출
+          </BaseTextButton>
+          <span v-if="canExtractAgain && isChanged" class="text-xs text-text-muted">
+            고친 내용을 저장한 뒤 다시 추출할 수 있어요
+          </span>
+        </template>
+        <div class="ml-auto flex gap-2">
+          <BaseButton variant="secondary" :disabled="isSaving" @click="$emit('update:open', false)">
+            취소
+          </BaseButton>
+          <BaseButton
+            type="submit"
+            :loading="isSaving"
+            loading-text="저장 중…"
+            :disabled="!roles.length"
+            >{{ item ? '저장' : '등록' }}</BaseButton
+          >
+        </div>
       </div>
     </form>
   </BaseModal>

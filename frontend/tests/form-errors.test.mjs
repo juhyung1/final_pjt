@@ -107,8 +107,8 @@ test('거절한 이미지의 문구는 입력칸 관찰자가 지우지 않는�
   const form = read('src/features/admin/composables/useChallengeCreateForm.ts')
   assert.doesNotMatch(form, /errors\.image|found\.image/)
   const image = read('src/features/admin/composables/useChallengeImage.ts')
-  assert.match(image, /errors\.upload = message/)
-  assert.match(image, /function clear\(\) \{[^}]*errors\[mode\.value\] = ''/)
+  assert.match(image, /const message = imageError\(next\)\s+error\.value = message/)
+  assert.match(image, /function clear\(\) \{[^}]*error\.value = ''/)
 })
 
 test('회원 검색 칸 안내는 닉네임과 아이디를 함께 말한다', () => {

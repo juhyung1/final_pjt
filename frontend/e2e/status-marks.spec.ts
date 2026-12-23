@@ -17,9 +17,10 @@ test('내 실험의 네 상태는 모양과 글자가 서로 다르다', async (
   }
 })
 
-test('공고 관리의 추출 상태도 같은 모양을 쓴다', async ({ page }) => {
+test('공고 관리의 추출 상태는 테두리 안에 점과 글자로 보인다', async ({ page }) => {
   await login(page)
   await openScreen(page, '/admin/postings')
-  await expect(page.locator('main svg[data-mark="done"] + span').first()).toHaveText('완료')
-  await expect(page.locator('main svg[data-mark="failed"] + span').first()).toHaveText('실패')
+  const statusOf = (tone: string) => page.locator(`main span:has(> [data-tone="${tone}"])`).first()
+  await expect(statusOf('done')).toHaveText('완료')
+  await expect(statusOf('failed')).toHaveText('실패')
 })

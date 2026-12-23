@@ -64,15 +64,18 @@ public class AdminPostingController {
 	}
 
 	private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+	/** 공고(p)의 가장 최근 AI 추출 상태. 추출한 적이 없으면 null. */
+	private static final String LATEST_EXTRACT = "(SELECT a.status FROM ai_job a WHERE a.posting_id = p.id AND a.feature = 'EXTRACT' ORDER BY a.id DESC LIMIT 1)";
 
 	/**
 	 * 목록. 선택 조건은 모두 AND 로 합친다. 조건이 없으면 전체를 최신순(id 내림차순)으로 준다.
-	 * keyword: 제목·회사 부분 일치(%·_ 는 글자 그대로), jobRoleId: 직무, deadlineStatus: OPEN(마감 전, 오늘 포함)·CLOSED(마감일이 오늘 이전)·ALWAYS(마감일 없음).
+	 * keyword: 제목·회사 부분 일치(%·_ 는 글자 그대로), jobRoleId: 직무, deadlineStatus: OPEN(마감 전, 오늘 포함)·CLOSED(마감일이 오늘 이전)·ALWAYS(마감일 없음),
+	 * extractStatus: 가장 최근 AI 추출이 FAILED(실패)·SUCCEEDED(완료)·RUNNING(대기·진행), NONE(아직 추출하지 않음. 추출하지 않는 평가용은 뺀다).
 	 */
 	@GetMapping
 	public Page list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
 			@RequestParam(required = false) String keyword, @RequestParam(required = false) Long jobRoleId,
-			@RequestParam(required = false) String deadlineStatus) {
+			@RequestParam(required = false) String deadlineStatus, @RequestParam(required = false) String extractStatus) {
 		if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "페이지와 크기를 확인해 주세요.");
 		}
@@ -93,13 +96,21 @@ public class AdminPostingController {
 				default -> throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_FILTER", "마감 상태를 확인해 주세요.");
 			}
 		}
+		if (extractStatus != null && !extractStatus.isBlank()) {
+			switch (extractStatus) {
+				case "FAILED", "SUCCEEDED" -> { where.append(" AND " + LATEST_EXTRACT + " = ?"); args.add(extractStatus); }
+				case "RUNNING" -> where.append(" AND " + LATEST_EXTRACT + " IN ('PENDING','RUNNING')");
+				case "NONE" -> where.append(" AND p.eval_split <> 'EVAL' AND " + LATEST_EXTRACT + " IS NULL");
+				default -> throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_FILTER", "추출 상태를 확인해 주세요.");
+			}
+		}
 		long total = db.queryForObject("SELECT COUNT(*) FROM job_posting p" + where, Long.class, args.toArray());
 		List<Object> pageArgs = new ArrayList<>(args);
 		pageArgs.add(size); pageArgs.add(page * size);
 		List<Item> items = db.query("""
 				SELECT p.id, p.title, p.company, p.job_role_id, r.name, p.expires_at, p.eval_split,
-				  (SELECT a.status FROM ai_job a WHERE a.posting_id = p.id AND a.feature = 'EXTRACT'
-				   ORDER BY a.id DESC LIMIT 1) AS extract_status
+				  """ + LATEST_EXTRACT + """
+				 AS extract_status
 				FROM job_posting p JOIN job_role r ON r.id = p.job_role_id
 				""" + where + " ORDER BY p.id DESC LIMIT ? OFFSET ?",
 				(rs, n) -> new Item(rs.getLong("id"), rs.getString("title"), rs.getString("company"),

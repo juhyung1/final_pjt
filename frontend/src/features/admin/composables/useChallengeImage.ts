@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { onBeforeUnmount, ref, shallowRef } from 'vue'
 import { generateImageDraft, imageError } from '@/api/challenges'
 import { toApiError } from '@/api/http'
 import { refreshAiQuota } from '@/composables/useAiQuota'
@@ -6,39 +6,30 @@ import {
   createLatestOnly,
   draftFile,
   GENERATE_FAILED_MESSAGE,
-  imageSubmitError,
+  GENERATING_MESSAGE,
 } from '@/features/admin/challengeImage'
-import type { ImageDraftRequest, ImageMode } from '@/types/challenge'
-
-// 고른 파일 하나와 그 미리보기 주소(objectURL). 바꾸거나 비울 때 이전 주소를 해제한다.
-function useImageSlot() {
-  const file = shallowRef<File | null>(null)
-  const preview = ref('')
-
-  function set(next: File | null) {
-    if (preview.value) URL.revokeObjectURL(preview.value)
-    file.value = next
-    preview.value = next ? URL.createObjectURL(next) : ''
-  }
-
-  return { file, preview, set }
-}
+import type { ImageDraftRequest } from '@/types/challenge'
 
 /**
- * A-03 챌린지 이미지. 직접 올린 것과 AI 가 만든 것을 따로 기억하고, 등록에는 지금 고른 방식의 것(file)을 보낸다.
+ * A-03 챌린지 이미지 한 장. "파일 고르기"와 "AI로 만들기"가 같은 자리를 채우고, 나중에 넣은 것이 남는다.
  * takeSubject: AI 가 보고 그릴 제목·설명·직무. 아직 부를 수 없으면 입력칸에 알리고 null 을 돌려준다.
  */
 export function useChallengeImage(takeSubject: () => ImageDraftRequest | null) {
-  const mode = ref<ImageMode>('upload')
-  const slots = { upload: useImageSlot(), ai: useImageSlot() }
-  const errors = reactive<Record<ImageMode, string>>({ upload: '', ai: '' })
+  const file = shallowRef<File | null>(null)
+  const preview = ref('')
+  const isDrawn = ref(false) // 지금 이미지가 AI 가 만든 것인지("다시 만들기" 글자에 쓴다)
+  const error = ref('')
   const isGenerating = ref(false)
   const status = ref('') // 화면 읽기 프로그램에 알리는 진행 상황
   const latest = createLatestOnly()
 
-  const file = computed(() => slots[mode.value].file.value)
-  const preview = computed(() => slots[mode.value].preview.value)
-  const error = computed(() => errors[mode.value])
+  // 미리보기 주소(objectURL)는 바꾸거나 비울 때 이전 것을 해제한다.
+  function set(next: File | null, drawn = false) {
+    if (preview.value) URL.revokeObjectURL(preview.value)
+    file.value = next
+    preview.value = next ? URL.createObjectURL(next) : ''
+    isDrawn.value = next !== null && drawn
+  }
 
   // 늦게 오는 그림은 버린다. 서버는 끝까지 만들기 때문에 횟수는 쓰인다.
   function cancel() {
@@ -48,15 +39,19 @@ export function useChallengeImage(takeSubject: () => ImageDraftRequest | null) {
   }
 
   // 고르는 즉시 형식·크기를 검사한다. 서버도 파일 앞 바이트로 다시 검사한다.
+  // 쓸 수 없는 파일이면 이유만 알리고 넣어 둔 이미지는 그대로 둔다.
   function pick(next: File | null) {
+    if (!next) return
     const message = imageError(next)
-    errors.upload = message
-    slots.upload.set(message ? null : next)
+    error.value = message
+    if (message) return
+    cancel()
+    set(next)
   }
 
   function clear() {
-    slots[mode.value].set(null)
-    errors[mode.value] = ''
+    set(null)
+    error.value = ''
     status.value = ''
   }
 
@@ -65,20 +60,20 @@ export function useChallengeImage(takeSubject: () => ImageDraftRequest | null) {
     const subject = takeSubject()
     if (!subject) return
     const ticket = latest.start()
-    errors.ai = ''
+    error.value = ''
     isGenerating.value = true
     status.value = '이미지를 만드는 중이에요.'
     try {
       const drawn = draftFile(await generateImageDraft(subject))
       if (!latest.isLatest(ticket)) return
       const message = imageError(drawn)
-      errors.ai = message ? GENERATE_FAILED_MESSAGE : ''
-      if (!message) slots.ai.set(drawn)
+      error.value = message ? GENERATE_FAILED_MESSAGE : ''
+      if (!message) set(drawn, true)
       status.value = message ? '' : '이미지를 만들었어요. 미리보기를 확인해 주세요.'
     } catch (e) {
       const err = toApiError(e)
       if (!latest.isLatest(ticket)) return
-      errors.ai = err.code === 'UNKNOWN' ? GENERATE_FAILED_MESSAGE : err.message
+      error.value = err.code === 'UNKNOWN' ? GENERATE_FAILED_MESSAGE : err.message
       status.value = ''
     } finally {
       if (latest.isLatest(ticket)) isGenerating.value = false
@@ -86,36 +81,27 @@ export function useChallengeImage(takeSubject: () => ImageDraftRequest | null) {
     }
   }
 
-  /** 등록 직전 검사. 막아야 하면 이미지 칸에 이유를 보이고 false. */
+  /** 등록 직전 검사. 막아야 하면 이미지 칸에 이유를 보이고 false. 이미지는 없어도 등록할 수 있다. */
   function checkBeforeSubmit(): boolean {
-    const message =
-      imageSubmitError(mode.value, isGenerating.value, file.value !== null) ||
-      imageError(file.value)
-    errors[mode.value] = message
+    const message = isGenerating.value ? GENERATING_MESSAGE : imageError(file.value)
+    error.value = message
     return !message
   }
 
   /** 서버가 이미지를 거절했을 때 */
   function setError(message: string) {
-    errors[mode.value] = message
+    error.value = message
   }
 
-  function reset() {
+  onBeforeUnmount(() => {
     cancel()
-    for (const key of ['upload', 'ai'] as const) {
-      slots[key].set(null)
-      errors[key] = ''
-    }
-    mode.value = 'upload'
-  }
-
-  watch(mode, cancel, { flush: 'sync' })
-  onBeforeUnmount(reset)
+    clear()
+  })
 
   return {
-    mode,
     file,
     preview,
+    isDrawn,
     error,
     isGenerating,
     status,
@@ -124,6 +110,5 @@ export function useChallengeImage(takeSubject: () => ImageDraftRequest | null) {
     generate,
     checkBeforeSubmit,
     setError,
-    reset,
   }
 }

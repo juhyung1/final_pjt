@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { ref, useTemplateRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
@@ -12,12 +12,14 @@ import AdminPostingFilters from '@/features/admin/components/AdminPostingFilters
 import AdminPostingFormModal from '@/features/admin/components/AdminPostingFormModal.vue'
 import AdminPostingHead from '@/features/admin/components/AdminPostingHead.vue'
 import AdminPostingRow from '@/features/admin/components/AdminPostingRow.vue'
-import AdminSummaryCard from '@/features/admin/components/AdminSummaryCard.vue'
+import AdminSummaryModal from '@/features/admin/components/AdminSummaryModal.vue'
+import { TABLE_BOX } from '@/features/admin/adminTable'
 import { useAdminPostings } from '@/features/admin/composables/useAdminPostings'
 
 // A-01 공고 관리(운영자). 목록·입력창·삭제·AI 추출 상태는 useAdminPostings 가 맡고 이 파일은 화면을 조립한다.
 const p = useAdminPostings()
 const { form, ai, error, keywordInput } = p
+const summaryOpen = ref(false)
 // 다시 읽는 동안 목록이 뼈대로 바뀌어 문서가 짧아진다. 그동안 스크롤 자리를 지킨다.
 const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.loading.value)
 </script>
@@ -25,28 +27,21 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
 <template>
   <section ref="screen" class="flex flex-col gap-6" :style="holdStyle">
     <BasePageHeader title="공고 관리">
-      <BaseButton
-        variant="secondary"
-        :loading="p.loading.value"
-        loading-text="불러오는 중…"
-        @click="() => p.load()"
-      >
-        새로고침
-      </BaseButton>
+      <BaseButton variant="secondary" @click="summaryOpen = true">요약 만들기</BaseButton>
       <BaseButton variant="create" @click="p.create">공고 등록</BaseButton>
     </BasePageHeader>
-
-    <AdminSummaryCard />
 
     <AdminPostingFilters
       v-model:keyword="keywordInput"
       :roles="p.roles.value"
       :job-role-id="p.filters.value.jobRoleId"
       :deadline-status="p.filters.value.deadlineStatus"
+      :extract-status="p.filters.value.extractStatus"
       :is-filtered="p.isFiltered.value"
       @search="p.search"
       @change-role="p.changeRole"
       @change-status="p.changeStatus"
+      @change-extract="p.changeExtract"
       @reset="p.resetAll"
     />
 
@@ -57,14 +52,14 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
     <BaseEmpty
       v-else-if="!p.items.value.length && p.isFiltered.value"
       title="조건에 맞는 공고가 없어요"
-      message="검색어나 직무·마감 상태를 바꿔 보세요."
+      message="검색어나 직무·마감·추출 상태를 바꿔 보세요."
     >
       <BaseButton variant="secondary" @click="p.resetFilters">필터 초기화</BaseButton>
     </BaseEmpty>
     <BaseEmpty v-else-if="!p.items.value.length" message="등록된 공고가 없어요." />
     <template v-else>
       <p class="sr-only">총 {{ p.total.value }}건</p>
-      <div class="overflow-hidden rounded-lg border border-line-card bg-surface">
+      <div :class="TABLE_BOX">
         <AdminPostingHead />
         <ul class="flex flex-col divide-y divide-line-card">
           <li v-for="item in p.items.value" :key="item.id">
@@ -75,7 +70,6 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
               :ai-status="ai.status.value"
               :ai-error="ai.error.value"
               @edit="p.edit"
-              @delete="p.askDelete"
               @extract="p.startExtract"
               @retry="ai.retry"
             />
@@ -93,7 +87,9 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
     <AdminPostingFormModal
       v-model:form="form"
       :open="p.modalOpen.value"
-      :is-edit="p.editingId.value !== null"
+      :item="p.editingItem.value"
+      :is-changed="p.isFormChanged.value"
+      :ai-busy="p.aiBusy.value"
       :is-saving="p.saving.value"
       :roles="p.roles.value"
       :roles-error="p.rolesError.value"
@@ -102,7 +98,11 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
       @update:open="p.setModalOpen"
       @save="p.save"
       @reload-roles="p.loadRoles"
+      @delete="p.askDelete"
+      @extract="p.extractAgain"
     />
+
+    <AdminSummaryModal v-model="summaryOpen" />
 
     <BaseConfirm
       :model-value="Boolean(p.deleteTarget.value)"

@@ -39,4 +39,16 @@
     GROUP BY CAST(created_at AS DATE) ORDER BY call_day
   </select>
 
+  <!-- 처리할 일. 칸 순서는 AdminDashboardDtos.Todo 와 맞춘다. 추출 조건은 AdminPostingController.list 의 extractStatus,
+       요약 조건은 PostingSummaryService 가 고르는 공고와 같다. -->
+  <select id="countTodo" resultType="com.ssafy.jobslab.domain.admin.dto.AdminDashboardDtos$Todo">
+    SELECT
+      (SELECT COUNT(*) FROM posting_requirement WHERE review_status = 'PENDING') AS pending_reviews,
+      (SELECT COUNT(*) FROM job_posting p WHERE 'FAILED' =
+        (SELECT a.status FROM ai_job a WHERE a.posting_id = p.id AND a.feature = 'EXTRACT' ORDER BY a.id DESC LIMIT 1)) AS failed_extracts,
+      (SELECT COUNT(*) FROM job_posting p WHERE p.eval_split &lt;&gt; 'EVAL'
+        AND NOT EXISTS (SELECT 1 FROM ai_job a WHERE a.posting_id = p.id AND a.feature = 'EXTRACT')) AS waiting_extracts,
+      (SELECT COUNT(*) FROM job_posting WHERE body IS NOT NULL AND TRIM(body) &lt;&gt; '' AND ai_summary IS NULL) AS missing_summaries
+  </select>
+
 </mapper>

@@ -121,7 +121,6 @@ export const MY_PAGE_MENU: NavMenu = {
     { to: '/team', title: '내 팀' },
     { to: '/community/activity', title: '커뮤니티 활동' },
     { to: '/github', title: 'GitHub 연결' },
-    { to: '/me?tab=mentor', title: '멘토 신청' },
     { to: '/me?tab=backup', title: '기록 백업' },
   ],
 }
