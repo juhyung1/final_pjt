@@ -28,10 +28,11 @@ export function useTeamInvite(profile: Ref<PublicProfile | null>) {
   )
 
   const canInvite = computed(
-    () =>
-      !!profile.value && !profile.value.me && canInviteToTeam(team.value, profile.value.id),
+    () => !!profile.value && !profile.value.me && canInviteToTeam(team.value, profile.value.id),
   )
-  const isInvited = computed(() => invitedId.value !== null && invitedId.value === profile.value?.id)
+  const isInvited = computed(
+    () => invitedId.value !== null && invitedId.value === profile.value?.id,
+  )
 
   async function invite() {
     const target = profile.value
