@@ -54,6 +54,8 @@ const picked = computed(() => rows.value[active.value])
     <p v-if="picked" class="text-center text-sm text-ink" aria-live="polite">
       {{ picked.name }} · {{ LEVELS[picked.level] }}
     </p>
-    <p class="text-xs text-ink-muted">내 경험 기록 기준 · 분석 기간</p>
+    <p class="text-center text-xs text-ink-muted">
+      역량은 NCS(국가직무능력표준) 능력단위 · 값은 분석 기간의 내 경험 기록 기준
+    </p>
   </div>
 </template>

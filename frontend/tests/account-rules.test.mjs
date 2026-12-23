@@ -27,7 +27,7 @@ const FILLED = {
 
 test('validateLogin: 아이디·비밀번호가 비면 칸별 문구', () => {
   assert.deepEqual(validateLogin({ loginId: ' ', password: '' }), {
-    loginId: '이메일 또는 아이디를 입력해 주세요.',
+    loginId: '이메일을 입력해 주세요.',
     password: '비밀번호를 입력해 주세요.',
   })
   assert.deepEqual(validateLogin({ loginId: 'a', password: 'b' }), {})

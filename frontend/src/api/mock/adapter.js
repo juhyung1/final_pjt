@@ -341,7 +341,7 @@ function handle(config) {
       return respond(
         config,
         401,
-        errorBody('INVALID_CREDENTIALS', '아이디 또는 비밀번호가 맞지 않아요. 다시 입력해 주세요.'),
+        errorBody('INVALID_CREDENTIALS', '이메일 또는 비밀번호가 맞지 않아요. 다시 입력해 주세요.'),
       )
     }
     const isAdmin = body.loginId === 'admin'
