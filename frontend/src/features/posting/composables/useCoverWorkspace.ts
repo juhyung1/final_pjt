@@ -95,10 +95,9 @@ export function useCoverWorkspace(
   const saved = useSavedCover({
     postingId: () => postingId.value,
     value: () => ({ questions: questions.value, excluded: excluded.value }),
-    onSaved: ({ questions: list, excluded: ids }) => {
-      draftState.markSubmitted()
-      draftState.start({ excluded: ids, questions: list })
-    },
+    // 값의 순서는 source 와 같아야 한다(글자로 비교한다).
+    onSaved: ({ questions: list, excluded: ids }) =>
+      draftState.rebase({ excluded: ids, questions: list }),
   })
   // 저장한 글을 채우기 전에는 입력 칸을 보이지 않는다(먼저 쓴 글이 늦게 온 저장본에 덮이지 않게).
   const ready = ref(false)

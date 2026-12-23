@@ -81,6 +81,27 @@ test('저장하지 않고 나가면 임시저장이 남고, 목록의 저장한 
   expect(stored.questions[0]!.text).toBe('저장한 글')
 })
 
+test('저장을 기다리는 동안 더 쓴 글은 새로고침해도 남는다', async ({ page }) => {
+  await openScreen(page, COVER)
+  await page.evaluate(async () => {
+    const path = '/src/api/http.ts'
+    const http = (await import(path)).default
+    const real = http.defaults.adapter
+    http.defaults.adapter = async (config: { method: string }) => {
+      if (config.method === 'put') await new Promise((resolve) => setTimeout(resolve, 1500))
+      return real(config)
+    }
+  })
+  await draft(page).fill('보낸 글')
+  await save(page).click()
+  await draft(page).fill('보낸 글에 더 쓴 글')
+  await expect(page.getByText('자소서를 저장했어요')).toBeVisible()
+  await expect(page.getByText('저장하지 않은 내용이 있어요')).toBeVisible()
+  page.on('dialog', (dialog) => dialog.accept())
+  await page.reload()
+  await expect(draft(page)).toHaveValue('보낸 글에 더 쓴 글')
+})
+
 test('다른 기기에서 먼저 저장했으면 덮어쓰기 전에 묻는다', async ({ page }) => {
   await openScreen(page, COVER)
   await draft(page).fill('이 기기의 글')
