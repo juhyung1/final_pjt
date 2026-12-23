@@ -4,7 +4,8 @@ import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import NotificationRow from '@/features/notification/components/NotificationRow.vue'
 import { useNotifications } from '@/features/notification/composables/useNotifications'
 import {
@@ -67,7 +68,10 @@ async function onOpen(item: NotificationItem) {
       <p class="text-sm text-text-muted">알림을 불러오지 못했어요.</p>
       <BaseButton variant="secondary" @click="refresh">다시 시도</BaseButton>
     </div>
-    <BaseSkeletonList v-else-if="isLoading && items.length === 0" :count="4" item-class="h-16" />
+    <BaseSkeletonArea v-else-if="isLoading && items.length === 0" class="flex flex-col gap-2">
+      <BaseSkeleton size-class="h-5.5 w-16" />
+      <BaseSkeleton shape="block" size-class="h-118 md:h-101.5" />
+    </BaseSkeletonArea>
     <BaseEmpty
       v-else-if="items.length === 0"
       message="새 알림이 없어요. 팀 피드백, 댓글, 마감 소식이 오면 여기에 알려 드려요."

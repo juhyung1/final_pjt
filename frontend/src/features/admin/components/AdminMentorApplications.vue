@@ -42,7 +42,11 @@ const STATUS_MARK = { PENDING: 'waiting', APPROVED: 'done', REJECTED: 'failed' }
     <p v-if="a.notice.value" class="text-success-600" role="status">{{ a.notice.value }}</p>
     <p v-if="a.failure.value" class="text-danger-ink" role="alert">{{ a.failure.value }}</p>
 
-    <BaseSkeletonList v-if="a.loading.value && !a.items.value.length" item-class="h-20" />
+    <BaseSkeletonList
+      v-if="a.loading.value && !a.items.value.length"
+      :count="1"
+      item-class="h-38.5"
+    />
     <p v-else-if="a.loadFailed.value" class="text-label text-danger-ink" role="alert">
       멘토 신청을 불러오지 못했어요.
       <button type="button" class="font-bold underline" @click="a.load">다시 시도</button>

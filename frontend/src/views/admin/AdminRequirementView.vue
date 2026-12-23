@@ -57,7 +57,7 @@ const statusOptions = computed(() =>
       </BaseChip>
     </div>
 
-    <BaseSkeletonList v-if="loading" :count="5" item-class="h-14" />
+    <BaseSkeletonList v-if="loading" item-class="h-51 md:h-41.5" gap-class="gap-4" />
 
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
       <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>

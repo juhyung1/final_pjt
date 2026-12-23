@@ -44,7 +44,10 @@ const options = computed(() =>
       @select="list.selectStatus"
     />
 
-    <BaseSkeletonList v-if="loading && items.length === 0" item-class="h-24" />
+    <!-- 이 칸은 화면 폭이 아니라 놓인 자리(내 일정 오른쪽·지원 현황 전체)에 따라 폭이 달라서 칸 폭으로 높이를 고른다 -->
+    <div v-if="loading && items.length === 0" class="@container">
+      <BaseSkeletonList item-class="h-52 @xs:h-41 @xl:h-27.5" />
+    </div>
 
     <p
       v-else-if="error"

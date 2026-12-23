@@ -4,7 +4,7 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import JobCompareBar from '@/features/jobCompare/components/JobCompareBar.vue'
 import JobCard from '@/components/posting/JobCard.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -44,14 +44,16 @@ const compare = useCompareSelection()
       @compare="compare.go"
     />
 
-    <div
-      v-if="loading && !loaded"
-      role="status"
-      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-    >
-      <span class="sr-only">불러오는 중</span>
-      <BaseSkeleton v-for="n in 8" :key="n" shape="block" size-class="h-32" />
-    </div>
+    <BaseSkeletonArea v-if="loading && !loaded" class="flex flex-col gap-6">
+      <BaseSkeleton
+        v-if="!compare.selected.value.length"
+        shape="block"
+        size-class="h-55 sm:h-36 lg:h-31"
+      />
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <BaseSkeleton v-for="n in 6" :key="n" shape="block" size-class="h-66 sm:h-87" />
+      </div>
+    </BaseSkeletonArea>
 
     <LoadError v-else-if="error && !loaded" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="jobs.load">다시 시도</BaseButton>
@@ -75,7 +77,12 @@ const compare = useCompareSelection()
         <BaseButton variant="secondary" @click="jobs.resetSearch">검색 초기화</BaseButton>
       </BaseEmpty>
 
-      <BaseSkeletonList v-if="loading && !items.length" item-class="h-32" />
+      <BaseSkeletonArea
+        v-if="loading && !items.length"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        <BaseSkeleton v-for="n in 6" :key="n" shape="block" size-class="h-66 sm:h-87" />
+      </BaseSkeletonArea>
 
       <ul
         v-if="items.length"
