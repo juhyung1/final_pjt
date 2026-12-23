@@ -166,8 +166,21 @@ test('상세·회고 같은 안쪽 화면에는 사이드바가 없고, 직무 �
   assert.equal(sectionOf('/jobs/compare', '/jobs/compare?ids=1,2').label, '직무 분석')
 })
 
-test('내 팀·커뮤니티 활동·GitHub 연결은 상단 메뉴가 아니라 마이페이지에 있다', () => {
-  for (const path of ['/team', '/community/activity', '/github']) {
+test('내 팀은 커뮤니티 메뉴의 팀 모집 바로 아래에 있고 마이페이지에는 없다', () => {
+  const community = MENUS.find((m) => m.label === '커뮤니티')
+  assert.deepEqual(
+    community.children.slice(-2).map((c) => c.title),
+    ['팀 모집', '내 팀'],
+  )
+  assert.equal(
+    MY_PAGE_MENU.children.some((c) => c.to === '/team'),
+    false,
+  )
+  assert.equal(boardTitleOf('/team'), '실험 후기') // 내 팀은 게시판이 아니다
+})
+
+test('커뮤니티 활동·GitHub 연결은 상단 메뉴가 아니라 마이페이지에 있다', () => {
+  for (const path of ['/community/activity', '/github']) {
     assert.equal(sectionOf(path, path), MY_PAGE_MENU, path)
     assert.equal(
       MENUS.some((m) => isMenuActive(m, path)),

@@ -15,7 +15,7 @@ import type { Experience } from '@/types/experience'
 import { experienceTitle } from '@/utils/experienceTitle'
 import { formatMonthDay } from '@/utils/formatDate'
 
-// 마이페이지 "프로필" 탭: 공개 프로필로 가는 길, 최근 6개월 기록 잔디, 최근 경험 5건.
+// 마이페이지 "활동 요약" 탭: 맨 위에 오늘 남은 AI 횟수와 공개 프로필로 가는 길, 그 아래 최근 6개월 기록 잔디와 최근 경험 5건.
 interface Props {
   userId: number
 }
@@ -47,25 +47,26 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="flex flex-col gap-8">
+  <div class="flex flex-col gap-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <AiQuotaNotice />
+      <RouterLink
+        class="ml-auto text-label font-semibold text-primary-600"
+        :to="{ name: 'UserProfile', params: { id: String(userId) } }"
+        >내 공개 프로필 보기</RouterLink
+      >
+    </div>
     <section class="flex min-w-0 flex-col gap-3" aria-labelledby="me-grass">
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="me-grass" class="flex items-baseline gap-2 font-heading text-title-sm text-ink">
-          <span>{{ loading || error ? '기록' : `기록 ${grassTotal(weeks)}건` }}</span>
-          <span class="font-body text-xs font-normal text-ink-muted">최근 6개월</span>
-        </h2>
-        <RouterLink
-          class="text-label font-semibold text-primary-600"
-          :to="{ name: 'UserProfile', params: { id: String(userId) } }"
-          >내 공개 프로필 보기</RouterLink
-        >
-      </div>
-      <BaseSkeletonList v-if="loading" :count="1" item-class="h-44" />
+      <h2 id="me-grass" class="flex items-baseline gap-2 font-heading text-title-sm text-ink">
+        <span>{{ loading || error ? '기록' : `기록 ${grassTotal(weeks)}건` }}</span>
+        <span class="font-body text-xs font-normal text-ink-muted">최근 6개월</span>
+      </h2>
+      <BaseSkeletonList v-if="loading" :count="1" item-class="h-36" />
       <p v-else-if="error" class="flex items-center gap-3 text-sm text-danger-ink" role="alert">
         {{ error }}
         <BaseButton variant="secondary" size="sm" @click="load">다시 시도</BaseButton>
       </p>
-      <ActivityGrass v-else :weeks="weeks" :titles="titlesByDate(experiences)" />
+      <ActivityGrass v-else is-compact :weeks="weeks" :titles="titlesByDate(experiences)" />
     </section>
 
     <section v-if="!error" class="flex flex-col gap-1" aria-labelledby="me-recent">
@@ -101,6 +102,5 @@ onMounted(load)
         </li>
       </ul>
     </section>
-    <AiQuotaNotice />
   </div>
 </template>
