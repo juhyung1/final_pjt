@@ -6,6 +6,7 @@ import BaseDonut from '@/components/common/BaseDonut.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import type { ApiError } from '@/types/api'
+import type { RoleScore } from '../jobFit'
 
 // S-18 오른쪽 "나와 맞는 정도"(12/23): 핵심 역량 중 내 기록에 있는 수(도넛), 내 적합도, 열린 공고 수, 이 직무로 한 실험 수.
 // 비회원이면 내 기록 부분만 로그인 안내로 바뀌고 열린 공고 수는 그대로 보인다.
@@ -16,8 +17,7 @@ interface Props {
   error: ApiError | null
   total: number
   matched: number
-  /** 최근 분석의 경험 점수. 분석 전이거나 근거가 부족하면 null */
-  score: number | null
+  score: RoleScore
   experimentCount: number
   /** 마감 전 공고 수. 아직 모르면 null */
   openCount: number | null
@@ -54,13 +54,16 @@ const ROW = 'flex items-start justify-between gap-3 py-2.5'
             <span class="block text-xs text-ink-muted">내 기록과 NCS 역량 사전 기준</span>
           </dt>
           <dd class="shrink-0 text-right font-semibold text-ink">
-            <template v-if="score !== null">{{ Math.round(score) }}점</template>
-            <template v-else>
-              미확인
-              <RouterLink class="block text-xs text-primary-600" :to="{ name: 'Analysis' }"
-                >분석하러 가기</RouterLink
-              >
-            </template>
+            {{ score.score === null ? '미확인' : `${Math.round(score.score)}점` }}
+            <span v-if="score.needsRerun" class="block text-xs font-normal text-ink-muted">
+              분석 뒤에 기록이 바뀌었어요
+            </span>
+            <RouterLink
+              v-if="score.score === null || score.needsRerun"
+              class="block text-xs text-primary-600"
+              :to="{ name: 'Analysis' }"
+              >{{ score.needsRerun ? '다시 분석하러 가기' : '분석하러 가기' }}</RouterLink
+            >
           </dd>
         </div>
         <div :class="ROW">

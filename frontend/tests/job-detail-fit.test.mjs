@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { careerShares, competencyFits } from '../src/features/jobDetail/jobFit.ts'
+import { careerShares, competencyFits, roleScore } from '../src/features/jobDetail/jobFit.ts'
 
 test('핵심 역량마다 그 역량을 붙인 내 경험을 묶고, 번호가 없는 역량은 뺀다', () => {
   const experience = (id, ...ids) => ({ id, competencies: ids.map((c) => ({ competencyId: c })) })
@@ -28,4 +28,13 @@ test('경력 분포: 서버의 신입·경력 건수에는 무관 공고가 섞�
   assert.deepEqual(careerShares(0, 0, 0), { newcomer: 0, experienced: 0, any: 0 })
   // 세는 사이 공고가 바뀌어 숫자가 어긋나도 음수가 되지 않는다
   assert.deepEqual(careerShares(4, 5, 5), { newcomer: 0, experienced: 0, any: 4 })
+})
+
+test('적합도: 근거가 지워진 분석의 점수는 쓰지 않고, 기록이 바뀐 분석은 다시 분석하라고 알린다', () => {
+  const analysis = (status) => ({ status, scores: [{ jobRoleId: 1, experienceScore: 72 }] })
+  assert.deepEqual(roleScore(analysis('CURRENT'), 1), { score: 72, needsRerun: false })
+  assert.deepEqual(roleScore(analysis('STALE'), 1), { score: 72, needsRerun: true })
+  assert.deepEqual(roleScore(analysis('INVALIDATED'), 1), { score: null, needsRerun: true })
+  assert.deepEqual(roleScore(analysis('CURRENT'), 2), { score: null, needsRerun: false })
+  assert.deepEqual(roleScore(null, 1), { score: null, needsRerun: false })
 })
