@@ -2,14 +2,14 @@
 import { computed } from 'vue'
 import { NO_ROLE_LABEL } from '@/api/posts'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
-import { monthDayOf } from '@/utils/shortDate'
 import BaseIcon from '@/components/common/BaseIcon.vue'
+import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import PostAuthor from '@/components/community/PostAuthor.vue'
 import type { PostItem } from '@/types/community'
 import { cn } from '@/utils/cn'
 import { POST_COLUMN } from '../postListColumns'
 
-// S-23 목록의 글 한 줄: 제목(굵게) · 작성자 · 직무 · 댓글 수 · 조회 수 · 좋아요 수 · 날짜(12/11). 표가 좁으면 제목 아래에 한 줄로 쌓는다.
+// S-23 목록의 글 한 줄: 제목(굵게) · 작성자 · 직무 · 댓글 수 · 조회 수 · 좋아요 수 · 올린 시각(5분 전, 상세와 같은 규칙). 표가 좁으면 제목 아래에 한 줄로 쌓는다.
 // 운영자가 상단에 고정한 글(12/21)은 제목 앞에 압정 아이콘을 달고 줄 바탕을 옅게 칠한다(서버가 목록 맨 위로 보낸다).
 interface Props {
   post: PostItem
@@ -56,9 +56,7 @@ const detailTo = computed(() => ({ name: 'PostDetail', params: { id: post.id } }
       <span :class="POST_COLUMN.like" :aria-label="`좋아요 ${post.likeCount}개`">
         <span class="@2xl:hidden">좋아요 </span>{{ post.likeCount }}
       </span>
-      <time :class="POST_COLUMN.date" :datetime="post.createdAt ?? undefined">{{
-        monthDayOf(post.createdAt)
-      }}</time>
+      <BaseRelativeTime :class="POST_COLUMN.date" :value="post.createdAt" />
     </div>
   </div>
 </template>

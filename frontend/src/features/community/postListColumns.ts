@@ -7,5 +7,5 @@ export const POST_COLUMN = {
   comment: '@2xl:w-12',
   view: '@2xl:w-12 tabular-nums',
   like: '@2xl:w-14 tabular-nums',
-  date: '@2xl:w-14',
+  date: '@2xl:w-20 tabular-nums',
 } as const
