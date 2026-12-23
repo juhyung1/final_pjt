@@ -133,6 +133,16 @@ export function useDraft<T>(options: Options<T>) {
     if (activeKey !== null) write(activeKey, null)
   }
 
+  /**
+   * 저장했지만 화면에 남아 계속 쓴다: 저장한 값을 새 처음 값으로 삼는다. 기다리는 동안 더 쓴 글이 있으면 임시저장을 바로 남기고,
+   * 없으면 지운다(더 타이핑하지 않아도 새로고침에 잃지 않게).
+   */
+  function rebase(baseline: T) {
+    baselineJson.value = JSON.stringify(baseline)
+    restored.value = false
+    flush()
+  }
+
   // 막은 이동을 끝내지 않고 확인창의 답을 기다린다. "나가기"면 원래 이동을 그대로 이어 가서(push 로 바꾸지 않아서)
   // 브라우저 뒤로 가기·취소 버튼(router.back)의 기록과 스크롤 위치가 그대로 지켜진다. "취소"·창 닫기는 머문다.
   const leaveDecision = createLeaveDecision()
@@ -172,6 +182,7 @@ export function useDraft<T>(options: Options<T>) {
     isDirty,
     discard,
     markSubmitted,
+    rebase,
     leaveOpen,
     confirmLeave,
   }
