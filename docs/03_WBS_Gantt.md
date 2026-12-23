@@ -178,7 +178,7 @@ gantt
   지원·일정 테이블 application·user_schedule (ERD 초안 계획 테이블, 마이그레이션) · 유예린 :done, twd_03, 2026-12-05, 2d
   JL19 지원 상태 API·S-20 '내 공고 관리' 사이드 (/postings/{postingId}/application, /applications) · 유예린 :done, twd_04, 2026-12-07, 4d
   JL20 내 일정 API·화면 (S-34, /schedules) · 유예린 :done, twd_05, 2026-12-10, 5d
-  알림 이벤트 연결 (publishEvent 3곳: 피드백 생성·채택·팀 합류, 이인지 알림 기반 머지 후) · 유예린 :done, twd_06, 2026-12-15, 3d
+  알림 이벤트 연결 (publishEvent 3곳 - 피드백 생성·채택·팀 합류, 이인지 알림 기반 머지 후) · 유예린 :done, twd_06, 2026-12-15, 3d
   D4 직무 비교 백엔드 (JOB_COMPARE 접수·프롬프트·검증기·응답 조립) · 임주형 :done, twd_07, 2026-12-09, 1d
   D4 직무 비교 근거 컨텍스트 빌더·API 계약·Figma 화면 · 이인지 :done, twd_08, 2026-12-09, 1d
   D4 직무 비교 화면 (S-17 선택, S-39 결과) · 유예린 :done, twd_09, 2026-12-10, 1d
