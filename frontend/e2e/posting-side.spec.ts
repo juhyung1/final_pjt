@@ -65,3 +65,27 @@ test('글쓰기: 회고 가져오기 창에서 넣으면 본문이 채워지고 
   await expect(dialog).toBeHidden()
   await expect(page.getByLabel(/본문/)).not.toHaveValue('')
 })
+
+for (const path of ['/postings', '/postings?tab=live']) {
+  test(`${path} 넓은 화면의 "내 관심 공고"는 내리면 상단바 아래에서 따라온다`, async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 1024, '좁은 화면은 목록 위에 쌓는다')
+    await loginAs(page, path)
+    const card = page.getByRole('main').getByRole('region', { name: '내 관심 공고' })
+    await expect(card).toBeVisible()
+    // 목록이 짧은 창에서도 내릴 자리가 생기게 창을 낮춘다
+    await page.setViewportSize({ width: 1280, height: 500 })
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          window.scrollTo({ top: 500, behavior: 'instant' })
+          return window.scrollY
+        }),
+      )
+      .toBe(500)
+    const header = (await page.locator('header').first().boundingBox())!
+    // 왼쪽 메뉴와 같은 높이(상단바 아래 36px)에 머문다
+    await expect
+      .poll(async () => Math.round((await card.boundingBox())!.y - header.y - header.height))
+      .toBe(36)
+  })
+}

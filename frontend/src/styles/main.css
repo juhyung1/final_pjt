@@ -440,6 +440,19 @@
 @utility animate-trend-dot {
   animation: trend-dot 0.4s var(--ease-out-soft) backwards;
 }
+/* 4분면의 점: 한 번 나타난 뒤 14px 에서 추천 점 크기(20px)까지 천천히 커졌다 작아지기를 되풀이한다.
+   이미 큰 추천 점은 --dot-grow 로 덜 커지게 한다.
+   animation-delay 는 "나타나기, 되풀이" 두 값을 준다. 움직임 줄이기 설정에서는 쓰는 쪽이 motion-reduce:animate-none 으로 끈다. */
+@keyframes dot-breathe {
+  50% {
+    scale: var(--dot-grow, 1.4);
+  }
+}
+@utility animate-dot-breathe {
+  animation:
+    trend-dot 0.4s var(--ease-out-soft) backwards,
+    dot-breathe 2.4s ease-in-out infinite;
+}
 /* 비교 막대가 왼쪽에서 오른쪽으로 자라는 모양. 막대에 transform-origin 을 왼쪽으로 둔다. */
 @keyframes bar-grow {
   from {
@@ -657,6 +670,21 @@
   }
   .rise-enter-from {
     transform: translateY(8px);
+  }
+  /* 상단바의 세부 메뉴: 상단바 아래 선에서 밑으로 펼쳐지고, 접힐 때는 위로 걷힌다. 옆과 아래 24px 은 그림자 자리다. */
+  .menu-drop-enter-active {
+    transition: clip-path var(--transition-duration-slow) var(--ease-out-soft);
+  }
+  .menu-drop-leave-active {
+    transition: clip-path var(--transition-duration-fast) var(--ease-out-soft);
+  }
+  .menu-drop-enter-from,
+  .menu-drop-leave-to {
+    clip-path: inset(0 -24px 100% -24px);
+  }
+  .menu-drop-enter-to,
+  .menu-drop-leave-from {
+    clip-path: inset(0 -24px -24px -24px);
   }
   /* 새 알림 토스트: 오른쪽 밖에서 들어온다(toast-alert-in, 나갈 때는 투명도만). 움직임 줄이기에서는 바로 나타난다. */
   .slide-in-enter-active {

@@ -47,7 +47,7 @@ const { state, form, formError } = reset
         <BaseButton to="/find-password" block>링크 다시 받기</BaseButton>
       </template>
       <div>
-        <BaseButton to="/welcome" variant="plain">‹ 처음 화면으로</BaseButton>
+        <BaseButton to="/welcome" variant="plain">처음 화면으로</BaseButton>
       </div>
     </div>
   </BaseCard>

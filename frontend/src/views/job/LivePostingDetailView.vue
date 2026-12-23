@@ -108,7 +108,7 @@ const shownTab = computed({
           aria-labelledby="posting-tab-manage"
           :class="
             cn(
-              'flex w-full min-w-0 flex-col gap-6 lg:w-90 lg:shrink-0',
+              'flex w-full min-w-0 flex-col gap-6 lg:sticky lg:top-[calc(var(--header-height)+--spacing(3))] lg:max-h-[calc(100dvh-var(--header-height)-(--spacing(25)))] lg:w-90 lg:shrink-0 lg:overflow-y-auto lg:scrollbar-hidden',
               tab === 'manage' ? '' : 'max-lg:hidden',
             )
           "

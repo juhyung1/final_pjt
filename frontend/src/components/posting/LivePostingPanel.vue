@@ -81,7 +81,7 @@ const hasFilter = computed(() => filterCount.value > 0)
 
     <div v-else class="flex flex-col gap-6 lg:flex-row-reverse">
       <div v-if="auth.isLoggedIn" class="shrink-0 lg:w-64">
-        <ScrapPreviewCard />
+        <ScrapPreviewCard class="lg:sticky lg:top-[calc(var(--header-height)+--spacing(9))]" />
       </div>
 
       <div class="flex min-w-0 flex-1 flex-col gap-3.5">
