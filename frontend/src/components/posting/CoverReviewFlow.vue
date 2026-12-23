@@ -15,11 +15,11 @@ interface Props {
   limit: number
   /** 문항별 상태를 가진 흐름. 화면이 사라져도 기록이 남도록 부모(composable 호출한 곳)가 가진다 */
   flow: ReturnType<typeof useCoverReviewFlow>
-  /** 지금 글을 저장할 곳(임시저장)이 있는지. 없으면 저장했다고 말하지 않는다 */
-  canSave: boolean
+  saving: boolean
 }
 
 const props = defineProps<Props>()
+defineEmits<{ (e: 'save'): void }>()
 // 이 화면이 나타나거나 제안 배열(문항)이 바뀌면 그 문항의 상태를 준비한다.
 props.flow.ensure()
 watch(
@@ -77,8 +77,8 @@ const STEPS = ['형광펜 제안', '전·후 비교', '마무리']
       :limit="limit"
       :versions="flow.versions.value"
       :saved-text="flow.confirmedText.value"
-      :can-save="canSave"
-      @save="flow.markFinal"
+      :saving="saving"
+      @save="$emit('save')"
       @restore="flow.restore"
       @edit="flow.backToEdit"
     />

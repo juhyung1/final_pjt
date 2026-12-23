@@ -63,15 +63,16 @@ test('자소서: 문항마다 삭제 버튼이 있고 window.confirm 대신 화�
   const view = read('src/views/job/CoverLetterView.vue')
   assert.match(view, /<BaseCloseButton/)
   assert.match(view, /<BaseConfirm/)
-  const work = read('src/features/posting/composables/useCoverWorkspace.ts')
-  const remove = work.slice(work.indexOf('function removeQuestion'), work.indexOf('watch(review'))
+  const work = read('src/features/posting/composables/useCoverQuestions.ts')
+  const remove = work.slice(work.indexOf('function removeQuestion'))
+  assert.match(remove, /splice\(index, 1\)/)
   assert.doesNotMatch(remove, /window\.confirm/)
 })
 
-test('자소서: 질문이 빈 문항은 번호를 짚어 그 문항 탭으로 옮긴다', () => {
+test('자소서: 지금 보는 문항만 검사해 요청하고 안내에는 그 문항 번호를 쓴다', () => {
   const work = read('src/features/posting/composables/useCoverWorkspace.ts')
-  assert.match(work, /selected\.value = emptyAt/)
-  assert.match(work, /문항 \$\{emptyAt \+ 1\}의 질문을 입력/)
+  assert.match(work, /questions\.value\.slice\(index, index \+ 1\)/)
+  assert.match(work, /replace\(\/\^1번 문항\/, `\$\{index \+ 1\}번 문항`\)/)
 })
 
 test('자소서: 연 공고를 기억해 지원 공고 칸에 남기고 칩은 칸 밖으로 넘치지 않는다', () => {
