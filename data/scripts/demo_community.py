@@ -27,13 +27,13 @@ MAIL_OUTBOX_DIR 로 띄운 로컬에서만 된다(--mail-outbox 에 같은 폴�
   그다음 시연 회원을 탈퇴시킨다(--keep-accounts 를 주면 남긴다). 로그인이 안 되는 회원(없거나 이미 탈퇴)은 건너뛴다.
   탈퇴한 아이디는 다시 쓸 수 없어서(닉네임은 풀린다) 정리 뒤 다시 만들려면 다른 --prefix 를 준다.
   정리는 로그인·탈퇴만 하므로 비밀번호에 가입 규칙(8~20자·대소문자·숫자·특수문자, 12/21 QA 3차)을 걸지 않는다. 규칙 전에 만든
-  회원(예: 비밀번호가 아이디와 같은 test0001~test0005)도 지울 수 있게, 비어 있지 않고 UTF-8 72바이트 이하이기만 하면 된다.
+  회원도 지울 수 있게, 비어 있지 않고 UTF-8 72바이트 이하이기만 하면 된다.
   가입(미리 보기·--apply)은 새 규칙을 따른다.
 
 추가 글 묶음(12/22): 글 60개·댓글 70개·좋아요 80개·스크랩 15개가 data/scripts/demo_community_more.json 에 따로 있다(.py 를 짧게 두려고 분리).
   --set more         이 묶음을 반영·정리한다(기본 original 은 위의 12개이고 동작이 그대로다).
                      추가 묶음은 원래 12개를 쓴 회원 위에 얹는 글이라, 반영(미리 보기 포함)은 --existing 과 같이 줘야 한다(없으면 종료 2).
-  --existing         회원을 새로 가입시키지 않고 --ids 로 준 기존 계정으로 로그인해서 쓴다(예: 운영에 있는 test0001~test0005).
+  --existing         회원을 새로 가입시키지 않고 --ids 로 준 기존 계정으로 로그인해서 쓴다. 다섯 계정의 비밀번호는 같아야 한다.
                      --apply 가 먼저 회원마다 한 번씩만 로그인해 보고(그 세션을 그대로 쓴다), 하나라도 안 되면 아무것도 만들지 않고 종료 코드 2 로 멈춘다.
                      "아이디가 이미 있으면 멈춘다"는 점검은 건너뛰고, 대신 그 묶음의 제목이 이 회원들의 글로 이미 있으면 멈춘다(두 번 실행해도 중복되지 않는다).
                      미리 보기는 로그인하지 않는다(로그인·제목 점검은 --apply 때 한다). 비밀번호는 로그인 규칙만 본다(가입 규칙 전에 만든 계정도 쓸 수 있다).
@@ -276,17 +276,10 @@ class Client:
         return payload
 
 
-# --ids 로 아이디 5개를 직접 정하면(예: test0001,...,test0005) 접두사 규칙 대신 이 값을 쓴다.
+# --ids 로 아이디 5개를 직접 정하면(예: a,b,c,d,e) 접두사 규칙 대신 이 값을 쓴다.
 _ids_override = []
-# --password-same-as-id 면 회원마다 비밀번호를 그 아이디로 쓴다(공용 비밀번호를 묻지 않는다).
-# 가입(미리 보기·--apply)에서는 아이디가 가입 비밀번호 규칙을 지켜야 하고, --cleanup 은 로그인·탈퇴만 하므로 로그인 규칙만 본다.
-_password_same_as_id = []
 # 쓰기 요청 뒤에 쉬는 시간(초). --delay 로 바꾼다.
 _delay = [0.1]
-
-
-def pw_for(login_id, password):
-    return login_id if _password_same_as_id else password
 
 
 def login_ids(prefix):
@@ -297,7 +290,7 @@ def login_ids(prefix):
 
 def id_key(login_id):
     """DB 가 같은 아이디로 보는지 가리는 비교 키. 운영 MySQL 의 utf8mb4_0900_ai_ci 는 대소문자·악센트·전각을
-    구분하지 않는다(Test0001 = test0001 = tést0001). 그 규칙을 casefold + NFKD 결합 문자 제거로 흉내 낸 근사다."""
+    구분하지 않는다(Demo = demo = démo). 그 규칙을 casefold + NFKD 결합 문자 제거로 흉내 낸 근사다."""
     s = unicodedata.normalize("NFKD", login_id.casefold())
     return "".join(ch for ch in s if not unicodedata.combining(ch)).casefold()
 
@@ -455,7 +448,7 @@ def prepare_existing(base, prefix, password, posts):
     clients = []
     for lid in login_ids(prefix):
         try:
-            clients.append(login(base, lid, pw_for(lid, password)))
+            clients.append(login(base, lid, password))
         except ApiError as e:
             raise Fail(f"{lid} 로그인이 안 돼요({e.status} {e.code}). 아이디·비밀번호를 확인해 주세요. 아무것도 만들지 않았어요.")
     dup = []
@@ -477,11 +470,11 @@ def apply(base, prefix, password, posts, clients=None, verified=None):
     if clients is None:
         clients = []
         for lid, m, member in zip(ids, MEMBERS, verified):
-            member.call("POST", "/api/users", {"loginId": lid, "password": pw_for(lid, password), "name": m["name"],
+            member.call("POST", "/api/users", {"loginId": lid, "password": password, "name": m["name"],
                                              "nickname": m["nickname"],
                                              # 가입 필수 약관 동의(12/21, 서버 TERMS_NOT_AGREED)
                                              "agreeTerms": True, "agreePrivacy": True}, ok=(201,))
-            clients.append(login(base, lid, pw_for(lid, password)))
+            clients.append(login(base, lid, password))
             print(f"  가입: {lid} ({m['nickname']})")
     post_ids = []
     for p in posts:
@@ -518,7 +511,7 @@ def cleanup(base, prefix, password, keep_accounts, posts):
     titles = {p["title"] for p in posts}
     for lid in login_ids(prefix):
         try:
-            c = login(base, lid, pw_for(lid, password))
+            c = login(base, lid, password)
         except ApiError as e:
             print(f"  건너뜀: {lid} 로그인 안 됨({e.status} {e.code})")
             continue
@@ -534,7 +527,7 @@ def cleanup(base, prefix, password, keep_accounts, posts):
                     removed += 1
         print(f"  {lid}: 글 {removed}개 지움")
         if not keep_accounts:
-            c.call("DELETE", "/api/users/me", {"password": pw_for(lid, password)}, ok=(204,))
+            c.call("DELETE", "/api/users/me", {"password": password}, ok=(204,))
             print(f"  {lid}: 탈퇴")
 
 
@@ -542,7 +535,7 @@ def recovery_hint(set_name, existing):
     """--apply 가 도중에 멈췄을 때 지우는 방법. 고른 묶음(set_name)과 계정 방식(existing)에 맞춘다(PR #766 Codex).
     기존 계정이면 회원을 남기고 같은 명령으로 다시 하고, 새 회원이면(원래 묶음만) 탈퇴까지 하고 다른 아이디로 다시 한다."""
     if existing:
-        return (f"--cleanup --set {set_name} --keep-accounts 를 같은 --ids·비밀번호 옵션으로 실행해 이 묶음의 글만 지운 뒤 "
+        return (f"--cleanup --set {set_name} --keep-accounts 를 같은 --ids·비밀번호로 실행해 이 묶음의 글만 지운 뒤 "
                 "같은 명령으로 다시 실행해 주세요(회원은 남겨요).")
     return "--cleanup 으로 지운 뒤(회원도 탈퇴) 다른 --prefix 나 --ids 로 다시 실행해 주세요."
 
@@ -555,8 +548,6 @@ def main(argv=None):
     mode.add_argument("--apply", action="store_true", help="실제로 가입·작성한다(없으면 미리 보기)")
     mode.add_argument("--cleanup", action="store_true", help="시연 글을 지우고 시연 회원을 탈퇴시킨다")
     ap.add_argument("--keep-accounts", action="store_true", help="--cleanup 에서 시연 회원은 남긴다")
-    ap.add_argument("--password-same-as-id", action="store_true",
-                    help="회원마다 비밀번호를 그 아이디로 쓴다(공용 비밀번호를 묻지 않음). 가입(미리 보기·--apply)은 아이디가 가입 비밀번호 규칙을 지켜야 하고, --cleanup 은 로그인 규칙만 본다")
     ap.add_argument("--set", dest="set_name", choices=("original", "more"), default="original",
                     help="반영·정리할 글 묶음. original=처음 12개(기본), more=추가 60개(demo_community_more.json)")
     ap.add_argument("--existing", action="store_true",
@@ -602,22 +593,11 @@ def main(argv=None):
             print("[멈춤] 새 회원 가입에는 이메일 인증이 필요해요. 로컬 백엔드를 MAIL_OUTBOX_DIR 로 띄우고 같은 폴더를 --mail-outbox 로 "
                   "주거나, 화면에서 가입한 계정을 --existing --ids 로 써 주세요.", file=sys.stderr)
             return 2
-    if a.password_same_as_id:
-        if a.cleanup or a.existing:
-            bad = [v for v in login_ids(a.prefix) if not login_password_ok(v)]
-            rule = "비어 있지 않고 UTF-8 72바이트 이하(로그인 규칙)"
-        else:
-            bad = [v for v in login_ids(a.prefix) if signup_password_problem(v)]
-            rule = "가입 비밀번호 규칙(8~20자, 대문자·소문자·숫자·특수문자 포함, 공백·한글 불가)"
-        if bad:
-            print(f"[멈춤] 비밀번호를 아이디와 같게 하려면 아이디가 {rule}을 지켜야 해요: {', '.join(bad)}", file=sys.stderr)
-            return 2
-        _password_same_as_id.append(True)
 
     try:
         if a.cleanup:
             print(f"== 시연용 커뮤니티 정리: {', '.join(login_ids(a.prefix))}")
-            cleanup(a.base_url, a.prefix, None if _password_same_as_id else read_password(False), a.keep_accounts, posts)
+            cleanup(a.base_url, a.prefix, read_password(False), a.keep_accounts, posts)
             print("끝났어요.")
             return 0
         print(f"== 시연용 커뮤니티 준비({a.set_name}): {'반영' if a.apply else '미리 보기(아무것도 바꾸지 않음)'}")
@@ -630,7 +610,7 @@ def main(argv=None):
                 print("아이디가 이미 있는지는 --apply 때 확인해요(--mail-outbox 필요).")
             print("미리 보기만 했어요. 반영하려면 --apply 를 붙여 다시 실행해 주세요.")
             return 0
-        password = None if _password_same_as_id else read_password(not a.existing)
+        password = read_password(not a.existing)
         existing_clients = prepare_existing(a.base_url, a.prefix, password, posts) if a.existing else None
         verified = None if a.existing else verify_new_members(a.base_url, login_ids(a.prefix), a.mail_outbox)
     except Fail as e:
