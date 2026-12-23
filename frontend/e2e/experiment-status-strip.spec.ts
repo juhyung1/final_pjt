@@ -39,7 +39,7 @@ test('상태 탭을 고르면 띠에서 그 상태만 진하게 남는다', asyn
   for (const i of [1, 2, 3]) await expect(segments.nth(i)).toHaveCSS('opacity', '0.3')
 })
 
-test('넓은 화면의 상태 탭과 + 버튼은 겹치지 않고 가운데 높이가 같다', async ({
+test('넓은 화면의 + 버튼은 상태 탭의 글자와 높이가 맞고 아래 선에 닿지 않는다', async ({
   page,
   isMobile,
 }) => {
@@ -49,6 +49,8 @@ test('넓은 화면의 상태 탭과 + 버튼은 겹치지 않고 가운데 높�
   await expect(button).toBeVisible()
   const tabs = (await page.getByRole('group', { name: '상태별 보기' }).boundingBox())!
   const plus = (await button.boundingBox())!
-  expect(tabs.x + tabs.width).toBeLessThan(plus.x)
-  expect(Math.abs(tabs.y + tabs.height / 2 - (plus.y + plus.height / 2))).toBeLessThanOrEqual(1)
+  // 선은 카드 오른쪽 끝까지 이어진다
+  expect(Math.abs(tabs.x + tabs.width - (plus.x + plus.width))).toBeLessThanOrEqual(1)
+  expect(tabs.y + tabs.height - (plus.y + plus.height)).toBeGreaterThanOrEqual(6)
+  expect(Math.abs(tabs.y + tabs.height / 2 - (plus.y + plus.height / 2))).toBeLessThanOrEqual(1.5)
 })

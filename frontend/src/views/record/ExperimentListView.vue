@@ -39,7 +39,6 @@ defineExpose({ openForm: list.openForm })
   <div class="flex flex-col gap-5">
     <ExperimentStatusTabs
       data-tour="experiment-status"
-      class="min-[1100px]:mr-15"
       :model-value="status"
       :counts="counts"
       @update:model-value="list.selectStatus"
