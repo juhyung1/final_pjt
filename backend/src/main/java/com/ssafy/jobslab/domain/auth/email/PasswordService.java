@@ -21,7 +21,7 @@ import com.ssafy.jobslab.global.error.ApiException;
 import com.ssafy.jobslab.global.error.ErrorResponse;
 
 /**
- * 비밀번호 찾기(메일의 한 번용 링크, 30분)와 마이페이지 비밀번호 변경.
+ * 비밀번호 찾기(메일의 한 번용 링크, 10분)와 마이페이지 비밀번호 변경.
  * 바꾸면 password_version 이 올라 다른 로그인 세션이 끊기고, 남은 링크는 모두 못 쓰게 된다.
  */
 @Service
@@ -29,7 +29,7 @@ public class PasswordService {
 
 	private static final Logger log = LoggerFactory.getLogger(PasswordService.class);
 
-	public static final int LINK_MINUTES = 30;
+	public static final int LINK_MINUTES = 10;
 
 	private final EmailAuthMapper mapper;
 	private final MailRequestLimiter limiter;

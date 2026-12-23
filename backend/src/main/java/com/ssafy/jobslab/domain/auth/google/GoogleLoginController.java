@@ -32,11 +32,10 @@ import io.swagger.v3.oas.annotations.Operation;
 @RestController
 public class GoogleLoginController {
 
-	public record PendingInfo(String email, String name) {
+	public record PendingInfo(String email) {
 	}
 
-	public record GoogleSignup(@NotBlank @Size(max = 50) String name, @NotBlank @Size(max = 50) String nickname,
-			Boolean agreeTerms, Boolean agreePrivacy) {
+	public record GoogleSignup(@NotBlank @Size(max = 50) String nickname, Boolean agreeTerms, Boolean agreePrivacy) {
 	}
 
 	public record SignupResult(AuthController.UserResponse user, String redirect) {
@@ -72,19 +71,19 @@ public class GoogleLoginController {
 		return redirect(outcome.path());
 	}
 
-	@Operation(summary = "구글 가입 대기 정보", description = "처음 들어온 구글 계정의 이메일·이름(가입 화면 미리 채우기). 없거나 10분이 지났으면 404 NO_GOOGLE_SIGNUP.")
+	@Operation(summary = "구글 가입 대기 정보", description = "처음 들어온 구글 계정의 이메일(가입 화면에 보여 준다). 없거나 10분이 지났으면 404 NO_GOOGLE_SIGNUP.")
 	@GetMapping("/api/auth/google/pending")
 	public PendingInfo pending(HttpServletRequest request) {
 		var p = google.pendingSignup(request.getSession(false)).orElseThrow(GoogleLoginController::noPending);
-		return new PendingInfo(p.email(), p.name());
+		return new PendingInfo(p.email());
 	}
 
-	@Operation(summary = "구글 가입 완료", description = "이름·닉네임·필수 약관 동의. 가입 뒤 바로 로그인한다. 약관 400 TERMS_NOT_AGREED, 닉네임 409 NICKNAME_DUPLICATE.")
+	@Operation(summary = "구글 가입 완료", description = "닉네임·필수 약관 동의. 가입 뒤 바로 로그인한다. 약관 400 TERMS_NOT_AGREED, 닉네임 409 NICKNAME_DUPLICATE.")
 	@PostMapping("/api/auth/google/signup")
 	public ResponseEntity<SignupResult> signup(@Valid @RequestBody GoogleSignup input, HttpServletRequest request,
 			HttpServletResponse response) {
 		var pending = google.pendingSignup(request.getSession(false)).orElseThrow(GoogleLoginController::noPending);
-		AuthController.UserResponse user = signups.register(pending.sub(), pending.email(), input.name(), input.nickname(),
+		AuthController.UserResponse user = signups.register(pending.sub(), pending.email(), input.nickname(),
 				input.agreeTerms(), input.agreePrivacy());
 		google.clearPendingSignup(request.getSession(false));
 		sessionLogin.establish(user, request, response);

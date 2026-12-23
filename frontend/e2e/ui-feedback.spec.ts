@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { login, loginAs } from './helpers'
+import { verifySignupEmail } from './signup-helpers'
 
 // 12/21 화면 개선 피드백(docs/ares-0410/changes/2026-12-21-WT-07-화면-개선-피드백-반영.md)의 화면 동작.
 
@@ -11,11 +12,10 @@ test.describe('회원가입', () => {
     page,
   }) => {
     await page.goto('/signup')
-    await page.getByRole('textbox', { name: '이메일', exact: true }).fill('e2e-signup@example.com')
+    await verifySignupEmail(page, 'e2e-signup@example.com')
     await page.locator('input[autocomplete="new-password"]').first().fill('Password123!')
     const confirm = page.getByLabel('비밀번호 확인')
     await confirm.fill('Password124!')
-    await page.getByLabel('이름').fill('테스트')
     await page.getByLabel('닉네임').fill('화면점검')
     await page.getByRole('button', { name: '가입하기' }).click()
 
@@ -37,6 +37,7 @@ test.describe('회원가입', () => {
     page,
   }) => {
     await page.goto('/signup')
+    await verifySignupEmail(page, 'e2e-signup@example.com')
     const password = page.locator('input[autocomplete="new-password"]').first()
     await password.fill('Password123!')
     const confirm = page.getByLabel('비밀번호 확인')
@@ -49,6 +50,7 @@ test.describe('회원가입', () => {
 
   test('비밀번호 보기는 눈 아이콘 버튼이고 누르면 글자가 보인다', async ({ page }) => {
     await page.goto('/signup')
+    await verifySignupEmail(page, 'e2e-signup@example.com')
     const password = page.locator('input[autocomplete="new-password"]').first()
     await password.fill('secret-123')
     const toggle = page.getByRole('button', { name: '비밀번호 보기' }).first()
@@ -66,6 +68,7 @@ test.describe('회원가입', () => {
 
   test('약관 "보기"는 본문 팝업을 열고 바깥을 누르면 닫힌다', async ({ page }) => {
     await page.goto('/signup')
+    await verifySignupEmail(page, 'e2e-signup@example.com')
     await page.getByRole('button', { name: '보기', exact: true }).first().click()
     const dialog = page.getByRole('dialog', { name: '이용약관' })
     await expect(dialog).toBeVisible()

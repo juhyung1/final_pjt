@@ -8,7 +8,7 @@ import { useCooldown } from './useCooldown'
  * 가입 이메일 확인: 번호 받기 → 6자리 입력 → 확인. 주소를 고치면 앞에서 한 확인은 무효가 된다.
  * 서버도 가입할 때 확인한 주소인지 다시 본다. 이미 쓰는 주소면 번호를 받을 때 서버가 409 로 알려 준다.
  */
-export function useEmailVerification(email: () => string) {
+export function useEmailVerification(email: () => string, onVerified?: () => void) {
   const code = ref('')
   const sentTo = ref('')
   const verifiedEmail = ref('')
@@ -73,6 +73,8 @@ export function useEmailVerification(email: () => string) {
     try {
       await verifyEmailCode(target, value)
       verifiedEmail.value = target
+      // 확인하는 동안 주소를 고쳤으면 넘어가지 않는다
+      if (current.value === target) onVerified?.()
     } catch (error) {
       const result = toApiError(error)
       codeError.value = fieldErrorMap(result.fieldErrors).code ?? result.message

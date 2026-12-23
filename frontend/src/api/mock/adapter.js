@@ -263,6 +263,12 @@ function handle(config) {
   // mock 로그인은 임의 계정을 받으므로 회원가입도 서버 저장 없이 성공 처리한다.
   if (method === 'post' && url === '/users') {
     if (nicknameTaken(body.nickname)) return nicknameDuplicate()
+    // 인증해 두고 시간이 지난 경우를 확인하는 주소
+    if (body.loginId === 'expired@example.com') {
+      const response = errorBody('EMAIL_NOT_VERIFIED', '이메일 인증을 먼저 해 주세요.')
+      response.fieldErrors = [{ field: 'loginId', reason: '이메일 인증을 먼저 해 주세요.' }]
+      return respond(config, 400, response)
+    }
     return respond(config, 201, {
       id: 2,
       loginId: body.loginId,
@@ -301,7 +307,7 @@ function handle(config) {
   // 구글 로그인(12/21): mock 은 구글을 거치지 않으므로 "구글에서 막 돌아온 가입 대기"가 늘 있는 것으로 본다.
   // 아이디가 google_ 로 시작하는 mock 회원은 구글 가입 회원(비밀번호 없음)으로 본다.
   if (method === 'get' && url === '/auth/google/pending') {
-    return respond(config, 200, { email: 'mock-google@example.com', name: '구글사용자' })
+    return respond(config, 200, { email: 'mock-google@example.com' })
   }
   if (method === 'post' && url === '/auth/google/signup') {
     const missing = [

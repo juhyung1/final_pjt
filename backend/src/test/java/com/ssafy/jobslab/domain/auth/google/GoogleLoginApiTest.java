@@ -97,19 +97,20 @@ class GoogleLoginApiTest {
     @Test void 처음_들어온_구글_계정은_약관과_닉네임을_받아_가입하고_바로_로그인한다() throws Exception {
         assertThat(signInThroughGoogle("?redirect=/community")).isEqualTo("/signup/google");
         mvc.perform(get("/api/auth/google/pending").session(session)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("fake-user@example.com")).andExpect(jsonPath("$.name").value("가짜 구글 사용자"));
+                .andExpect(jsonPath("$.email").value("fake-user@example.com")).andExpect(jsonPath("$.name").doesNotExist());
 
         MvcResult noTerms = signup("{\"name\":\"구글\",\"nickname\":\"구글닉\"}");
         assertThat(noTerms.getResponse().getStatus()).isEqualTo(400);
         assertThat(noTerms.getResponse().getContentAsString()).contains("TERMS_NOT_AGREED");
 
-        MvcResult ok = signup("{\"name\":\"구글\",\"nickname\":\"구글닉\",\"agreeTerms\":true,\"agreePrivacy\":true}");
+        MvcResult ok = signup("{\"nickname\":\"구글닉\",\"agreeTerms\":true,\"agreePrivacy\":true}");
         assertThat(ok.getResponse().getStatus()).isEqualTo(201);
         assertThat(ok.getResponse().getContentAsString()).contains("\"redirect\":\"/community\"");
-        var row = db.queryForMap("SELECT u.login_id, u.password_hash, u.terms_agreed_at, u.privacy_agreed_at FROM users u "
+        var row = db.queryForMap("SELECT u.login_id, u.password_hash, u.name, u.terms_agreed_at, u.privacy_agreed_at FROM users u "
                 + "JOIN oauth_account o ON o.user_id = u.id WHERE o.provider = 'GOOGLE' AND o.provider_user_id = ?", google.sub);
         assertThat((String) row.get("login_id")).startsWith("google_").doesNotContain(google.sub);
         assertThat(row.get("password_hash")).isEqualTo("");
+        assertThat(row.get("name")).isEqualTo(""); // 구글이 준 이름도 저장하지 않는다
         assertThat(row.get("terms_agreed_at")).isNotNull();
         assertThat(row.get("privacy_agreed_at")).isNotNull();
         assertThat(me()).contains("구글닉");
