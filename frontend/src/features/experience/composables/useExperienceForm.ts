@@ -244,6 +244,20 @@ export function useExperienceForm(onInvalid: () => void) {
     { immediate: true },
   )
 
+  // 이미 열린 수정 화면에서 AI 추천 알림(?step=2)을 눌러도 역량 단계로 간다. 폼은 다시 불러오지 않아 쓰던 글이 남는다.
+  // 읽은 표시는 주소에서 지운다. 남겨 두면 같은 알림을 다시 눌러도 주소가 그대로라 움직이지 않는다.
+  watch(
+    () => route.query.step,
+    (value) => {
+      if (value !== '2' || route.name !== 'ExperienceEdit') return
+      step.value = 2
+      const query = { ...route.query }
+      delete query.step
+      router.replace({ query })
+    },
+    { immediate: true },
+  )
+
   function buildPayload(): ExperiencePayload {
     return {
       doneDate: form.doneDate,

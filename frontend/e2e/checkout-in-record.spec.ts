@@ -255,3 +255,29 @@ test('역량은 직무 탭 하나씩 보이고, 검색 결과를 눌러 더한 �
   await goBack(page)
   await expect(titleInput(page)).toHaveValue(TITLE)
 })
+
+test('수정 화면을 연 채 AI 추천 알림 주소로 오면 쓰던 글을 두고 역량 단계로 간다', async ({
+  page,
+}) => {
+  await loginAs(page, '/experiences/5/edit')
+  await titleInput(page).fill('고치던 제목')
+  const current = page.getByRole('list', { name: '작성 단계' }).locator('[aria-current=step]')
+  const openFromNotification = () =>
+    page.evaluate(async () => {
+      const root = document.querySelector('#app') as unknown as {
+        __vue_app__: {
+          config: { globalProperties: { $router: { push: (to: string) => Promise<unknown> } } }
+        }
+      }
+      await root.__vue_app__.config.globalProperties.$router.push('/experiences/5/edit?step=2')
+    })
+  // 한 번 본 알림을 다시 눌러도 똑같이 움직인다
+  for (let i = 0; i < 2; i++) {
+    await expect(current).toContainText('한 일')
+    await openFromNotification()
+    await expect(current).toContainText('역량')
+    await expect(page).toHaveURL(path('/experiences/5/edit'))
+    await goBack(page)
+    await expect(titleInput(page)).toHaveValue('고치던 제목')
+  }
+})
