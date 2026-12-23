@@ -263,12 +263,6 @@
     opacity: 0;
   }
 }
-@keyframes sheet-down {
-  to {
-    transform: translateY(8px);
-    opacity: 0;
-  }
-}
 @keyframes pop {
   from {
     transform: scale(0.9);
@@ -403,9 +397,6 @@
 @utility animate-sheet-up {
   animation: sheet-up var(--transition-duration-base) var(--ease-out-soft);
 }
-@utility animate-sheet-down {
-  animation: sheet-down var(--transition-duration-fast) var(--ease-out-soft) forwards;
-}
 @utility animate-pop {
   animation: pop var(--transition-duration-fast) var(--ease-out-soft);
 }
@@ -445,6 +436,15 @@
 @utility animate-bar-grow {
   transform-origin: left center;
   animation: bar-grow var(--transition-duration-sweep) var(--ease-out-soft) backwards;
+}
+/* 도넛 조각이 0에서 제 길이까지 그려지는 모양(BaseDonut). 189 는 반지름 30 인 원의 둘레다. */
+@keyframes ring-grow {
+  from {
+    stroke-dasharray: 0 189;
+  }
+}
+@utility animate-ring-grow {
+  animation: ring-grow var(--transition-duration-sweep) var(--ease-out-soft) backwards;
 }
 /* 월별 막대가 바닥에서 위로 자라는 모양 */
 @keyframes bar-rise {

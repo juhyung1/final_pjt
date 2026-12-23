@@ -3,8 +3,8 @@ import { computed } from 'vue'
 import { ratioText } from '@/api/postings'
 import BaseStatus from '@/components/common/BaseStatus.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
+import BaseValueBar from '@/components/common/BaseValueBar.vue'
 import type { GapItem } from '@/types/posting'
-import { cn } from '@/utils/cn'
 
 // S-22 역량 한 줄(12/23): 이름 · 있음/아직 없음 · 비율 막대 · "공고 N건 · %"(그 역량의 공고 목록) · 오른쪽 글자 버튼.
 // 근거가 없으면 "실험 제안 받기", 있으면 "내 기록 N건"이다. 막대 너비는 서버가 준 비율(0~100)이다.
@@ -46,9 +46,9 @@ const LINK = 'text-label font-semibold text-primary-600'
       {{ kind === 'gap' ? '아직 없음' : '근거 있음' }}
     </BaseStatus>
     <span class="h-2 w-full overflow-hidden rounded-full bg-neutral-100 md:w-40" aria-hidden="true">
-      <span
-        :class="cn('block h-full rounded-full', kind === 'gap' ? 'bg-ink-muted' : 'bg-primary-600')"
-        :style="{ width: `${percent}%` }"
+      <BaseValueBar
+        :class="kind === 'gap' ? 'bg-ink-muted' : 'bg-primary-600'"
+        :percent="percent"
       />
     </span>
     <RouterLink
