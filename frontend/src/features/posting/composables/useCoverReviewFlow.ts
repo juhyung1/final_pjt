@@ -3,149 +3,163 @@ import {
   APPLY_FAIL_MESSAGE,
   applyFirstQuote,
   pushVersion,
-  splitHighlights,
+  reviewItems,
+  splitMarks,
   type CoverVersion,
+  type ReviewItem,
+  type TextMark,
 } from '../coverReviewFlow.ts'
-import type { CoverSuggestion } from '@/types/cover'
+import type { CoverClaim, CoverSuggestion } from '@/types/cover'
 
-export type ReviewStep = 1 | 2 | 3
+/** 글 자리에 보이는 것: 직접 고치기 · 형광펜(첨삭 보기) · 처음과 비교 */
+export type CoverView = 'write' | 'review' | 'compare'
 
 /**
- * 자소서 첨삭 3단계(1 형광펜 제안 → 2 전·후 비교 → 3 마무리)의 화면 상태.
+ * 자소서 첨삭의 화면 상태. 고칠 제안과 근거 부족을 한 줄로 세워 하나씩 처리한다.
  * 글(text)은 useCoverWorkspace 의 입력 칸을 그대로 쓰되, 쓸 때는 첨삭 결과를 지우지 않는 setText 로 바꾼다(제안을 하나씩 적용하는 동안 결과가 남아야 한다).
- * 상태(처음 글·반영·무시 기록·버전)는 열쇠(key: 문항과 첨삭 결과마다 다르다)별로 이 composable 안에 둬서, 문항을 오가거나 제안 없는 문항에서 화면이 사라져도 유지된다.
+ * 상태(처음 글·적용·넘김 기록·버전)는 열쇠(key: 문항과 첨삭 결과마다 다르다)별로 이 composable 안에 둬서, 문항을 오가도 유지된다.
  * 새 첨삭을 받으면 열쇠가 바뀌어 그 문항만 새로 시작한다. 버전 기록은 화면 안에서만 가진다(저장 API 없음).
  */
 interface FlowState {
-  step: ReviewStep
+  view: CoverView
   original: string
-  applied: number[]
-  dismissed: number[]
-  activeIndex: number | null
+  applied: string[]
+  /** 무시한 제안과 넘긴 근거 부족 */
+  dismissed: string[]
+  activeId: string | null
   message: string
   versions: CoverVersion[]
 }
 
-export function useCoverReviewFlow(
-  text: Ref<string>,
-  setText: (value: string) => void,
-  suggestions: Ref<CoverSuggestion[]>,
-  key: Ref<string>,
-) {
-  const states = reactive<Record<string, FlowState>>({})
+interface Options {
+  text: Ref<string>
+  setText: (value: string) => void
+  suggestions: Ref<CoverSuggestion[]>
+  claims: Ref<CoverClaim[]>
+  key: Ref<string>
+}
 
-  /** 현재 문항의 상태가 없으면 지금 글을 처음 글로 삼아 만든다. 화면이 나타날 때 부른다. */
+export function useCoverReviewFlow({ text, setText, suggestions, claims, key }: Options) {
+  const states = reactive<Record<string, FlowState>>({})
+  const createState = (original: string, versions: CoverVersion[] = []): FlowState => ({
+    view: 'review',
+    original,
+    applied: [],
+    dismissed: [],
+    activeId: null,
+    message: '',
+    versions,
+  })
+
+  /** 현재 문항의 상태가 없으면 지금 글을 처음 글로 삼아 만든다. 첨삭 결과가 나타날 때 부른다. */
   function ensure() {
-    if (!states[key.value]) {
-      states[key.value] = {
-        step: 1,
-        original: text.value,
-        applied: [],
-        dismissed: [],
-        activeIndex: null,
-        message: '',
-        versions: pushVersion([], '처음 글', text.value, []),
-      }
-    }
+    states[key.value] ??= createState(text.value, pushVersion([], '처음 글', text.value))
     return states[key.value]!
   }
   // 읽기용: 아직 상태가 없으면(ensure 전) 빈 상태를 보여 준다. 만드는 일은 ensure 만 한다(계산 속성 안에서 쓰지 않는다).
-  const EMPTY: FlowState = {
-    step: 1,
-    original: '',
-    applied: [],
-    dismissed: [],
-    activeIndex: null,
-    message: '',
-    versions: [],
-  }
+  const EMPTY = createState('')
   const cur = () => states[key.value] ?? EMPTY
-  const step = computed(() => cur().step)
+  const view = computed(() => cur().view)
   const original = computed(() => cur().original)
-  const applied = computed(() => cur().applied)
-  const dismissed = computed(() => cur().dismissed)
-  const activeIndex = computed(() => cur().activeIndex)
   const message = computed(() => cur().message)
   const versions = computed(() => cur().versions)
-
-  const highlight = computed(() =>
-    splitHighlights(text.value, suggestions.value, applied.value, dismissed.value),
-  )
-  const active = computed(() =>
-    activeIndex.value === null ? null : (suggestions.value[activeIndex.value] ?? null),
-  )
-  /** 칠하지 못한(본문에 없거나 겹친) 제안 번호. 목록으로 따로 보여 준다 */
-  const unplaced = computed(() =>
-    highlight.value.states.flatMap((s, i) => (s === 'missing' || s === 'overlap' ? [i] : [])),
-  )
-  const pendingCount = computed(
-    () => highlight.value.states.filter((s) => s !== 'applied' && s !== 'dismissed').length,
-  )
   const isChanged = computed(() => text.value !== original.value)
 
-  function open(index: number | null) {
+  const items = computed(() => reviewItems(original.value, suggestions.value, claims.value))
+  const isPending = (item: ReviewItem) =>
+    !cur().applied.includes(item.id) && !cur().dismissed.includes(item.id)
+  const pending = computed(() => items.value.filter(isPending))
+  /** 지금 카드로 보여 줄 것. 고른 것이 없거나 이미 처리했으면 남은 것 중 첫째 */
+  const current = computed(
+    () => pending.value.find((i) => i.id === cur().activeId) ?? pending.value[0] ?? null,
+  )
+  const position = computed(() => (current.value ? pending.value.indexOf(current.value) + 1 : 0))
+  /** 지금 글에 인용이 남아 있어 형광펜으로 칠해졌는지. 제안은 이때만 적용할 수 있다 */
+  const isPlaced = computed(() =>
+    Boolean(current.value?.quote && text.value.includes(current.value.quote)),
+  )
+  const counts = computed(() => {
+    const suggestion = pending.value.filter((i) => i.kind === 'suggestion').length
+    return {
+      total: items.value.length,
+      left: pending.value.length,
+      done: items.value.length - pending.value.length,
+      suggestion,
+      claim: pending.value.length - suggestion,
+    }
+  })
+  const segments = computed(() =>
+    splitMarks(
+      text.value,
+      items.value.flatMap((item): TextMark[] => {
+        if (isPending(item)) return [{ id: item.id, tone: item.kind, quote: item.quote }]
+        return cur().applied.includes(item.id)
+          ? [{ id: item.id, tone: 'applied', quote: item.replacement }]
+          : []
+      }),
+    ),
+  )
+
+  function open(id: string) {
     const st = ensure()
-    st.activeIndex = index
+    st.activeId = id
     st.message = ''
   }
-
-  /** 열려 있는 제안을 본문에 적용한다. 본문에 인용이 없으면 이유를 message 에 둔다. */
-  function applyActive() {
+  /** 이전(-1)·다음(+1) 카드. 끝에서는 반대쪽으로 돈다. */
+  function move(step: 1 | -1) {
+    const list = pending.value
+    if (list.length) open(list[(position.value - 1 + step + list.length) % list.length]!.id)
+  }
+  /** 지금 카드를 처리하고 바로 다음 카드를 연다. */
+  function settle(list: 'applied' | 'dismissed') {
     const st = ensure()
-    const i = st.activeIndex
-    const s = active.value
-    if (i === null || !s) return
-    const result = applyFirstQuote(text.value, s.quote, s.text)
+    const item = current.value
+    if (!item) return
+    const next = pending.value[position.value] ?? pending.value[0]
+    st[list] = [...st[list], item.id]
+    st.activeId = next && next.id !== item.id ? next.id : null
+    st.message = ''
+  }
+  /** 지금 제안을 글에 적용한다. 적용할 수 없으면 이유를 message 에 둔다. */
+  function apply() {
+    const item = current.value
+    if (item?.kind !== 'suggestion') return
+    const st = ensure()
+    const result = applyFirstQuote(text.value, item.quote, item.replacement)
     if (!result.ok) {
+      st.activeId = item.id
       st.message = APPLY_FAIL_MESSAGE[result.reason]
       return
     }
     setText(result.text)
-    st.applied = [...st.applied, i]
-    st.activeIndex = null
-    st.message = ''
+    settle('applied')
   }
 
-  function dismissActive() {
+  function show(next: CoverView) {
     const st = ensure()
-    if (st.activeIndex === null) return
-    st.dismissed = [...st.dismissed, st.activeIndex]
-    st.activeIndex = null
+    // 비교를 열 때 지금 글을 버전으로 남긴다. 되돌린 뒤에도 고친 글로 돌아올 수 있다.
+    if (next === 'compare' && !st.versions.some((v) => v.text === text.value))
+      st.versions = pushVersion(
+        st.versions,
+        `고친 글 ${st.versions.length}`,
+        text.value,
+        st.applied,
+      )
+    st.view = next
+  }
+  function put(value: string, applied: string[]) {
+    const st = ensure()
+    setText(value)
+    st.applied = [...applied]
+    st.activeId = null
     st.message = ''
   }
-
-  function goCompare() {
-    const st = ensure()
-    st.step = 2
-    st.activeIndex = null
-  }
-  function backToEdit() {
-    ensure().step = 1
-  }
-  /** 이대로 확정: 지금 글을 버전으로 남기고 마무리로 간다. */
-  function confirm() {
-    const st = ensure()
-    st.versions = pushVersion(st.versions, `확정 ${st.versions.length}`, text.value, st.applied)
-    st.step = 3
-  }
-  /** 모든 제안을 취소하고 처음 글로 돌린다. */
-  function revertAll() {
-    const st = ensure()
-    setText(st.original)
-    st.applied = []
-    st.activeIndex = null
-    st.message = ''
-    st.step = 1
-  }
+  /** 적용한 제안을 모두 취소하고 처음 글로 돌린다. */
+  const revertAll = () => put(ensure().original, [])
+  /** 그 버전에 이미 들어 있던 제안은 적용된 상태로 되돌려, 같은 제안이 다시 적용되지 않게 한다. */
   function restore(id: number) {
-    const st = ensure()
-    const v = st.versions.find((x) => x.id === id)
-    if (!v) return
-    setText(v.text)
-    // 그 버전에 이미 들어 있던 제안은 반영된 상태로 되돌려, 같은 제안이 다시 적용되지 않게 한다.
-    st.applied = [...v.applied]
-    st.activeIndex = null
-    st.message = ''
+    const version = ensure().versions.find((v) => v.id === id)
+    if (version) put(version.text, version.applied)
   }
   /**
    * 최종본 저장: 서버에 보내기 직전에 부르고, 저장에 성공하면 돌려받은 함수를 부른다.
@@ -156,27 +170,32 @@ export function useCoverReviewFlow(
     const sent = text.value
     const applied = [...st.applied]
     return () => {
-      st.versions = pushVersion(st.versions, '최종본', sent, applied)
+      const last = st.versions.at(-1)
+      // 비교를 열 때 남긴 같은 글이면 이름만 "최종본"으로 바꾼다(같은 글이 두 줄이 되지 않게).
+      st.versions =
+        last && last.id > 1 && last.text === sent
+          ? [...st.versions.slice(0, -1), { ...last, label: '최종본' }]
+          : pushVersion(st.versions, '최종본', sent, applied)
     }
   }
 
   return {
-    step,
+    view,
     original,
-    highlight,
-    active,
-    activeIndex,
-    unplaced,
-    pendingCount,
-    isChanged,
     message,
     versions,
+    isChanged,
+    items,
+    current,
+    position,
+    isPlaced,
+    counts,
+    segments,
     open,
-    applyActive,
-    dismissActive,
-    goCompare,
-    backToEdit,
-    confirm,
+    move,
+    apply,
+    dismiss: () => settle('dismissed'),
+    show,
     revertAll,
     restore,
     prepareFinal,
