@@ -145,6 +145,7 @@ function rows() {
 /** AI 작업이 끝났다고 처음 알려 줄 때 알림 하나를 더한다. */
 export function noteMockJobFinished(job, view) {
   if (!['SUCCEEDED', 'FAILED'].includes(view.status) || notedJobs.has(job.id)) return
+  if (job.cancelled) return // 중단한 작업은 알리지 않는다
   notedJobs.add(job.id)
   const ok = view.status === 'SUCCEEDED'
   const names = {

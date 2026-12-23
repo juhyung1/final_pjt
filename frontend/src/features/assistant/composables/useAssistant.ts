@@ -52,6 +52,13 @@ const useAssistantStore = defineStore('assistant', () => {
 
   const history = useAssistantHistory({ request: requestHistory, show: showHistory })
   const canStartNew = computed(() => canAsk.value && !isReplying.value && messages.value.length > 1)
+  // 추천 질문은 첫 질문을 하기 전에만 보인다(지난 대화를 불러오는 동안 잠깐 떴다 사라지지 않게 한다)
+  const isBeforeFirstQuestion = computed(
+    () =>
+      canAsk.value &&
+      history.status.value !== 'loading' &&
+      messages.value.every((message) => message.role !== 'user'),
+  )
   const dividerId = computed(() => dividerAfter(messages.value, history.start.value))
 
   async function requestHistory(params: HistoryParams): Promise<unknown> {
@@ -177,7 +184,9 @@ const useAssistantStore = defineStore('assistant', () => {
   // 결과를 못 받고 멈추면(시간 초과 직전에 끝난 작업 등) 그사이 건너뛴 알림을 알림 쪽이 대신 띄운다.
   watch([ai.jobId, ai.status, ai.finishedAt], ([id, status, finishedAt]) => {
     const isOwn = announcesOwnReply(status, finishedAt !== null)
-    setSelfAnnouncedAiJob(isOwn ? id : null, isOwn && !isReplyingStatus(status))
+    // 중단했으면 건너뛴 알림도 띄우지 않는다
+    const isSettled = isOwn ? !isReplyingStatus(status) : ai.stoppedWaiting.value
+    setSelfAnnouncedAiJob(isOwn ? id : null, isSettled)
   })
 
   // 닫아 둔 동안 답변이 끝나면 팝업으로 알린다. 누르면 보던 화면 그대로 패널만 연다.
@@ -299,6 +308,7 @@ const useAssistantStore = defineStore('assistant', () => {
     isReplying,
     messages,
     canStartNew,
+    isBeforeFirstQuestion,
     dividerId,
     historyStatus: history.status,
     hasMoreHistory: history.hasMore,

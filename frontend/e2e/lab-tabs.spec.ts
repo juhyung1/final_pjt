@@ -64,8 +64,9 @@ test('실험실 탭을 내린 상태에서 옮겨도 스크롤 자리가 그대�
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 1000 })
   await loginAs(page, '/experiments/challenges')
   await expect(page.locator('article').first()).toBeVisible()
+  // 탭이 상단바에 가려질 만큼 내리면 Playwright 가 누르기 전에 스스로 위로 올려 자리가 바뀐다. 가려지지 않는 만큼만 내린다
   const target = await page.evaluate(() => {
-    window.scrollTo({ top: 60, behavior: 'instant' })
+    window.scrollTo({ top: 20, behavior: 'instant' })
     return window.scrollY
   })
   expect(target).toBeGreaterThan(0)
@@ -139,19 +140,9 @@ test('챌린지는 12개씩 나눠 보이고 ‹ › 와 번호로 옮긴다', a
   await page.goBack()
   await expect(cards).toHaveCount(1)
 
-  // 기간을 바꾸면 첫 쪽부터 본다. 쪽이 하나여도 버튼은 보이고 눌리지 않는다
+  // 기간을 바꾸면 첫 쪽부터 본다. 쪽이 하나면 쪽 이동 줄이 없다(12/23)
   await filter(page, '기간별 보기').getByRole('button', { name: /^마감/ }).click()
   await expect(page).toHaveURL(/\?period=ended$/)
   await expect(cards).toHaveCount(11)
-  await expect(pager.getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page')
-  await expect(prev).toBeDisabled()
-  await expect(next).toBeDisabled()
-})
-
-test('커뮤니티 게시판 아래에도 같은 페이지 버튼이 보인다', async ({ page }) => {
-  await loginAs(page, '/community')
-  const pager = page.getByRole('navigation', { name: '페이지 이동' })
-  await expect(pager.getByRole('button', { name: '이전 페이지' })).toBeVisible()
-  await expect(pager.getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page')
-  await expect(pager.getByRole('button', { name: '다음 페이지' })).toBeVisible()
+  await expect(pager).toHaveCount(0)
 })

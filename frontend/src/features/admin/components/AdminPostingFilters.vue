@@ -33,6 +33,7 @@ const emit = defineEmits<{
         placeholder="제목·회사 검색"
         :maxlength="POSTING_KEYWORD_MAX"
         @search="emit('search')"
+        @reset="emit('reset')"
       />
     </div>
     <div class="md:w-44">

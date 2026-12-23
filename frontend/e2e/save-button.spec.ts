@@ -89,3 +89,36 @@ test('지원 현황: 저장·삭제 결과가 알림으로 뜨고 알림에서 �
   await page.getByRole('button', { name: '지원 현황 보기' }).last().click()
   await expect(page).toHaveURL(/\/scraps\?tab=applications/)
 })
+
+test('자소서 최종본 저장: 저장하면 잠기고, 글을 고치거나 그냥 저장한 뒤에는 다시 눌린다', async ({
+  page,
+}) => {
+  await loginAs(page, '/postings/1/cover-letter')
+  await page.getByRole('textbox', { name: '문항' }).fill('지원 동기')
+  const text = page.getByRole('textbox', { name: '초안 글' })
+  await text.fill('서버를 직접 만들고 배포했어요.')
+  await page.getByRole('button', { name: '첨삭 받기' }).click()
+  await page.getByRole('button', { name: '전·후 비교하기' }).click({ timeout: 15_000 })
+  await page.getByRole('button', { name: '이대로 확정' }).click()
+
+  const final = page.getByRole('button', { name: '최종본 저장' })
+  await expect(final).toBeEnabled()
+  await final.click()
+  await expect(page.getByText('최종본을 저장했어요')).toHaveCount(1)
+  await expect(final).toBeDisabled()
+  await expect(page.getByText(REASON)).toBeVisible()
+  await expect(page.getByRole('button', { name: '저장됨' })).toHaveCount(0)
+  await final.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: test.info().outputPath('cover-final.png') })
+
+  // 문항을 더하면 저장할 내용이 달라진다. 위의 "저장"은 최종본이 아니므로 최종본 저장은 계속 눌린다
+  await page.getByRole('button', { name: '문항 추가' }).click()
+  await page
+    .getByRole('button', { name: /^문항 1/ })
+    .first()
+    .click()
+  await expect(final).toBeEnabled()
+  await page.getByRole('button', { name: '저장', exact: true }).click()
+  await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled()
+  await expect(final).toBeEnabled()
+})

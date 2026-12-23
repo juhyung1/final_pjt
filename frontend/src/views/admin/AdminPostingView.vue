@@ -50,7 +50,7 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
       @search="p.search"
       @change-role="p.changeRole"
       @change-status="p.changeStatus"
-      @reset="p.resetFilters"
+      @reset="p.resetAll"
     />
 
     <BaseSkeletonList v-if="p.loading.value" :count="5" item-class="h-14" />

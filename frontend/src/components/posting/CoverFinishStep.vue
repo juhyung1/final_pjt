@@ -11,8 +11,8 @@ interface Props {
   text: string
   limit: number
   versions: CoverVersion[]
-  /** 최종본 저장을 누른 글. 지금 글과 같으면 "저장됨" 으로 보인다 */
-  savedText: string | null
+  /** 최종본으로 저장한 뒤 바뀐 것이 없다. 이때는 최종본 저장이 눌리지 않는다 */
+  finalSaved: boolean
   /** 서버에 저장하는 중 */
   saving: boolean
 }
@@ -73,12 +73,12 @@ async function copy() {
       </ul>
     </section>
 
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-start gap-2">
       <BaseButton
+        :disabled="finalSaved"
+        :disabled-reason="finalSaved ? '바뀐 내용이 없어요' : ''"
         :loading="saving"
         loading-text="저장 중…"
-        :success="savedText === text"
-        success-text="저장됨"
         @click="$emit('save')"
       >
         최종본 저장

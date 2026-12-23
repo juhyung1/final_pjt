@@ -3,7 +3,6 @@ export const ASSISTANT_READY: boolean = false
 
 export const SUGGESTED_QUESTIONS = [
   '경험 기록은 어디에서 하나요?',
-  '팀 기능은 어떻게 쓰나요?',
   'React를 요구하는 공고는 몇 개예요?',
   '백엔드 개발자는 어떤 일을 하나요?',
 ] as const

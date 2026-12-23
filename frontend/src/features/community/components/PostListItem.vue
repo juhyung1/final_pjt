@@ -32,7 +32,7 @@ const STAT = 'inline-flex items-center gap-1 @lg:min-w-11'
     :class="
       cn(
         'flex min-w-0 items-start gap-3.5 px-5 py-3.5 text-label text-ink-soft @lg:items-center max-md:px-4',
-        post.pinned && 'bg-primary-50',
+        post.pinned && 'bg-primary-100/60',
       )
     "
     @mouseenter="prefetch(detailTo)"

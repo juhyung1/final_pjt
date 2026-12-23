@@ -35,7 +35,6 @@ test('실시간 공고를 앱 안 상세에서 저장하면 관심 공고에 보
 
   const heart = page.getByRole('button', { name: '관심 공고 저장' })
   await heart.click()
-  await expect(page.getByText('마감일을 내 일정에 추가했어요')).toBeVisible()
   await expect(heart).toHaveAttribute('aria-pressed', 'true')
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

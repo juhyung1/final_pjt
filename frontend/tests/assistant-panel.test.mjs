@@ -126,6 +126,12 @@ test('결과를 못 받고 기다리기를 멈추면 건너뛴 알림을 한 번
   assert.equal(self.jobId(), null)
 })
 
+test('사용자가 중단한 작업의 건너뛴 알림은 버린다', () => {
+  const self = claimed()
+  assert.equal(self.claim(null, true), null)
+  assert.equal(self.claim(null, false), null)
+})
+
 test('결과를 받은 작업의 알림은 나중에 다시 띄우지 않는다', () => {
   const before = claimed() // 알림이 먼저 오고 결과를 받았다
   before.claim(70, true)

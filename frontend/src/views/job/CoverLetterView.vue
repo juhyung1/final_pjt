@@ -38,7 +38,7 @@ const terms = computed(() => [
   ...work.resultTerms.value,
 ])
 // 서버 저장(12/23): 위의 "저장"은 쓰던 그대로, 마무리의 "최종본 저장"은 모든 문항을 채웠으면 최종본으로 남긴다.
-const { saving, error: saveError, conflictOpen, savedAt, isDirty } = work.saved
+const { saving, error: saveError, conflictOpen, savedAt, isDirty, isFinalSaved } = work.saved
 const { ready } = work
 let isFinalAsked = false
 async function saveNow() {
@@ -251,6 +251,7 @@ const label = computed(() =>
         :limit="work.limit.value"
         :flow="reviewFlow"
         :saving="saving"
+        :final-saved="isFinalSaved"
         @save="saveFinal"
       />
     </template>

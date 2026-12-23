@@ -24,6 +24,9 @@ const cal = usePostingCalendar(
 // 받기 전에는 "0건"으로 보이지 않게 오른쪽 카드 자리에 스피너를 둔다.
 const isFirstLoading = computed(() => cal.loading.value && !cal.loaded.value)
 const LEGEND: CalendarMark[] = [{ text: '공고 마감', tone: 'danger' }]
+
+// 검색창의 핏루트 표시: 지울 검색어가 없어도 달력을 새로 받는다.
+defineExpose({ reload: cal.load })
 </script>
 
 <template>

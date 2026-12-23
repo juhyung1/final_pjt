@@ -35,6 +35,7 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => u.l
       placeholder="닉네임·아이디 검색"
       :maxlength="ADMIN_USER_KEYWORD_MAX"
       @search="u.search"
+      @reset="u.resetAll"
     />
 
     <p v-if="u.notice.value" class="text-success-600" role="status">{{ u.notice.value }}</p>

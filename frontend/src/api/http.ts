@@ -3,6 +3,7 @@ import axios from 'axios'
 import type { ApiError, FieldError } from '@/types/api'
 import { isTransientApiError, shouldShowApiErrorToast } from '../utils/apiErrorNotice.ts'
 import { requestSettled, requestStarted } from '../utils/pendingRequests.ts'
+import { createRequestGuard } from '../features/notification/requestGuard.ts'
 
 const baseURL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 const useMock = import.meta.env.VITE_USE_MOCK === 'true'
@@ -81,18 +82,30 @@ function announceTransientError(error: unknown) {
   }, 0)
 }
 
+// 로그인·로그아웃할 때마다 auth store 가 번호를 올린다. 그 전에 보낸 요청의 401 은 이전 세션의 것이라 지금 로그인을 풀지 않는다.
+export const authGuard = createRequestGuard()
+const sentGeneration = new WeakMap<object, number>()
+http.interceptors.request.use((config) => {
+  sentGeneration.set(config, authGuard.current())
+  return config
+})
+
 // 요청 설정에 skipAuthRedirect: true 를 주면 401 이어도 로그인 화면으로 보내지 않는다.
 // (세션 확인용 GET /auth/me, 로그인 요청 등 401 이 정상 응답인 호출용)
 http.interceptors.response.use(
   (response) => response,
   async (error) => {
     announceTransientError(error)
-    if (error.response?.status === 401 && !error.config?.skipAuthRedirect) {
+    const generation = error.config && sentGeneration.get(error.config)
+    const isStale = generation !== undefined && !authGuard.isCurrent(generation)
+    if (error.response?.status === 401 && !error.config?.skipAuthRedirect && !isStale) {
       // 라우터·스토어와 순환 참조가 생기지 않도록 필요할 때 불러온다.
       const [{ default: router }, { useAuthStore }] = await Promise.all([
         import('@/router'),
         import('@/stores/auth'),
       ])
+      // 불러오는 사이에 다시 로그인했을 수도 있다
+      if (generation !== undefined && !authGuard.isCurrent(generation)) return Promise.reject(error)
       useAuthStore().user = null
       const current = router.currentRoute.value
       if (current.path !== '/login') {
