@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { toApiError } from '@/api/http'
 import { listScraps } from '@/api/scraps'
 import type { Scrap } from '@/types/posting'
 
@@ -31,7 +32,9 @@ export function useScrapDeadlines() {
         if (!data.content.length || found.length >= (data.totalElements ?? 0)) break
       }
       scraps.value = found
-    } catch {
+    } catch (e) {
+      // 읽은 오류로 표시한다. 그대로 두면 공통 "일시적인 오류" 토스트가 떠서 목록의 "다시 시도" 토스트를 덮는다.
+      toApiError(e)
       if (mySeq === seq) failed.value = true
     }
   }

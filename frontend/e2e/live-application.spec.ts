@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { loginAs, openSchedules } from './helpers'
+import { loginAs } from './helpers'
+import { openSchedules } from './scheduleHelpers'
 
 // 실시간 공공기관 공고 상세를 등록 공고 상세와 같은 모양으로(12/22): 탭 → 지원 현황 저장 → 면접 일정 → S-34 "지원 관리".
 // 세 폭(360·390·1280)에서 돈다. mock 데이터는 메모리에만 있어서, 저장한 뒤에는 새로고침(page.goto) 없이 화면 안의 링크로만 이동한다.

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { loginAs, openSchedules, tourDialog } from './helpers'
+import { loginAs, tourDialog } from './helpers'
+import { openSchedules } from './scheduleHelpers'
 
 // 실시간 공공기관 공고(12/22 팀 피드백 "등록 공고와 똑같게"): 목록 → 앱 안 상세 → 관심 저장 → 관심 공고에 보임 → 취소.
 // mock 데이터는 메모리에만 있어서, 저장한 뒤에는 새로고침(page.goto) 없이 화면 안의 링크로만 이동한다.
