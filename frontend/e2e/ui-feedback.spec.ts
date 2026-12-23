@@ -157,7 +157,9 @@ test('상단 메뉴가 보이는 가장 좁은 폭에서 운영자 여섯 칸이
   const logo = (await page.getByRole('link', { name: 'Fitroute 홈' }).boundingBox())!
   const first = (await nav.getByRole('link', { name: '경험 기록', exact: true }).boundingBox())!
   const last = (await nav.getByRole('link', { name: '운영', exact: true }).boundingBox())!
-  const account = (await page.getByRole('button', { name: '내 계정 메뉴' }).boundingBox())!
+  const accountButton = page.getByRole('button', { name: '내 계정 메뉴' })
+  await expect(accountButton).toHaveText(/^\S$/) // 검정 원 안에 이름 첫 글자만
+  const account = (await accountButton.boundingBox())!
   expect(logo.x + logo.width).toBeLessThanOrEqual(first.x)
   expect(last.x + last.width).toBeLessThanOrEqual(account.x)
   expect(

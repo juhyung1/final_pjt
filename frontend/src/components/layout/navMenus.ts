@@ -116,7 +116,6 @@ export const MY_PAGE_MENU: NavMenu = {
   match: ['/me', '/team', '/community/activity', '/github'],
   children: [
     { to: '/me', title: '활동 요약' },
-    { to: '/me?tab=stage', title: '학습 단계' },
     { to: '/me?tab=roles', title: '관심 직무' },
     { to: '/me?tab=limits', title: '실험 제약' },
     { to: '/team', title: '내 팀' },

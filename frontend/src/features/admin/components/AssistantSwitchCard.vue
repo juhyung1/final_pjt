@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useAssistantSwitch } from '@/features/admin/composables/useAssistantSwitch'
@@ -60,9 +60,9 @@ const { view } = s
 
       <div class="flex items-center gap-2 text-sm text-text-muted">
         AI 키
-        <BaseChip :tone="s.state.value.keyConfigured ? 'primary' : 'danger'" shape="pill">
+        <BaseStatus :mark="s.state.value.keyConfigured ? 'on' : 'failed'">
           {{ s.state.value.keyConfigured ? '설정됨' : '설정 안 됨' }}
-        </BaseChip>
+        </BaseStatus>
       </div>
 
       <p v-if="view.note" id="assistant-switch-note" class="text-sm text-text-muted">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import { useMentorApplication } from '../composables/useMentorApplication'
@@ -28,7 +28,7 @@ const { form, errors, latest } = m
     <template v-else>
       <div v-if="m.mode.value === 'pending' && latest" class="flex flex-col gap-2" role="status">
         <div class="flex items-center gap-2">
-          <BaseChip tone="notice" shape="pill">검토 중</BaseChip>
+          <BaseStatus mark="waiting">검토 중</BaseStatus>
           <p class="text-label text-ink-soft">결과가 나오면 알림으로 알려 드려요.</p>
         </div>
         <dl class="flex flex-col gap-1 text-label text-ink">

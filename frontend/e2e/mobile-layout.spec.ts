@@ -25,6 +25,14 @@ test('도움말 버튼은 모바일에서 내리면 숨고 올리면 보인다',
   expect(box?.height).toBeGreaterThanOrEqual(44)
 })
 
+test('도움말 버튼은 "?"만 보이고 마우스를 올리면 무엇을 여는지 알려 준다', async ({ page }) => {
+  await openScreen(page, '/')
+  await expect(helpButton(page)).toHaveText('?')
+  if (isMobile(page)) return
+  await helpButton(page).hover()
+  await expect(page.getByRole('tooltip')).toHaveText('온보딩 다시 보기')
+})
+
 test('내려간 화면에서 도움말을 닫아도 버튼이 보이고 포커스가 돌아온다', async ({ page }) => {
   await openScreen(page, '/')
   await helpButton(page).click()

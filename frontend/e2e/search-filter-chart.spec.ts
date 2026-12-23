@@ -3,7 +3,9 @@ import { loginAs } from './helpers'
 
 // 화면 정리 5: 게시판 검색 범위, 실시간 공고 지역 칸, 진행 기록 그래프.
 
-test('게시판 검색 범위를 제목으로 바꾸면 내용에만 있는 글은 빠진다', async ({ page }) => {
+test('게시판 검색 범위를 제목이나 내용으로 바꿀 수 있고, 고른 범위가 조건에 적힌다', async ({
+  page,
+}) => {
   await loginAs(page, '/community')
   const scope = page.getByLabel('검색 범위')
   await expect(scope).toHaveValue('title_body')
@@ -13,6 +15,9 @@ test('게시판 검색 범위를 제목으로 바꾸면 내용에만 있는 글�
   await scope.selectOption({ label: '제목' })
   await expect(page).toHaveURL(/searchIn=title/)
   await expect(page.getByText('제목: "실험"')).toBeVisible()
+  await scope.selectOption({ label: '내용' })
+  await expect(page).toHaveURL(/searchIn=body/)
+  await expect(page.getByText('내용: "실험"')).toBeVisible()
   await scope.selectOption({ label: '제목+내용' })
   await expect(page).not.toHaveURL(/searchIn/)
 })

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { absoluteDate, absoluteDateTime, relativeTime } from '../src/utils/relativeTime.ts'
 
@@ -34,4 +35,18 @@ test('absoluteDate·absoluteDateTime: 로컬 시간대 기준 표기', () => {
   assert.equal(absoluteDate(new Date(2026, 0, 5, 9, 7)), '2026.01.05')
   assert.equal(absoluteDateTime(new Date(2026, 0, 5, 9, 7)), '2026.01.05 09:07')
   assert.equal(absoluteDate('x'), '')
+})
+
+test('글 목록·상세·댓글은 같은 시각 표기를 쓰고, 표기는 켜 둔 동안 다시 계산한다', () => {
+  const src = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+  for (const name of ['PostListItem', 'PostDetailHeader', 'PostCommentItem']) {
+    assert.match(
+      src(`../src/features/community/components/${name}.vue`),
+      /<BaseRelativeTime [^>]*:value="(post|comment)\.createdAt"/,
+    )
+  }
+  assert.match(
+    src('../src/components/common/BaseRelativeTime.vue'),
+    /relativeTime\(value, now\.value\)/,
+  )
 })

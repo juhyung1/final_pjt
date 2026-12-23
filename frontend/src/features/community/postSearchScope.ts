@@ -8,6 +8,7 @@ export const DEFAULT_SEARCH_IN: PostSearchIn = 'title_body'
 export const SEARCH_INS: Option<PostSearchIn>[] = [
   { value: 'title_body', label: '제목+내용' },
   { value: 'title', label: '제목' },
+  { value: 'body', label: '내용' },
 ]
 
 /** 주소 쿼리의 searchIn. 없거나 모르는 값이면 제목+내용. */

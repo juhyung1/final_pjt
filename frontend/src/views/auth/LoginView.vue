@@ -31,9 +31,7 @@ const signupTo = computed(() => authLocation('signup', route.query.redirect))
       </div>
       <p
         v-if="googleNotice"
-        :class="
-          cn('text-sm', googleNotice.tone === 'error' ? 'text-danger-600' : 'text-ink-soft')
-        "
+        :class="cn('text-sm', googleNotice.tone === 'error' ? 'text-danger-600' : 'text-ink-soft')"
         :role="googleNotice.tone === 'error' ? 'alert' : 'status'"
       >
         {{ googleNotice.message }}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import AiWaitStages from './AiWaitStages.vue'
 import { useToast } from '@/features/notification/composables/useToast'
@@ -84,7 +84,7 @@ const view = computed<View | null>(() => {
     case 'succeeded':
       return { tone: 'success', chip: '완료', text: 'AI 분석이 끝났어요.' }
     case 'failed': {
-      // 실패 칩은 실제 상태에 맞춘다: 한도 초과·잠시 후 다시·준비 중은 경고색, 그 밖의 실패만 빨강.
+      // 실패 표시는 실제 상태에 맞춘다: 한도 초과·잠시 후 다시·준비 중은 경고색, 그 밖의 실패만 빨강.
       const chip = aiFailureChip(error?.code, error?.status)
       return {
         tone: chip.tone,
@@ -107,18 +107,18 @@ const view = computed<View | null>(() => {
   }
 })
 
-// 띠 배경·글자색과 칩 모양(실패는 연한 빨강 위라 흰 칩).
+// 띠 배경·글자색과 상태 그림.
 const TONE_CLASSES: Record<Tone, string> = {
   info: 'bg-primary-50 text-primary-800',
   success: 'bg-success-50 text-success-600',
   warning: 'bg-notice-bg text-warning-600',
   danger: 'bg-danger-50 text-danger-ink',
 }
-const CHIP_TONES = {
-  info: 'primary',
-  success: 'success',
-  warning: 'alert',
-  danger: 'danger-inverse',
+const MARKS = {
+  info: 'active',
+  success: 'done',
+  warning: 'attention',
+  danger: 'failed',
 } as const
 </script>
 
@@ -148,7 +148,7 @@ const CHIP_TONES = {
       "
     >
       <BaseSpinner v-if="view.busy" size="sm" label="AI 처리 중" />
-      <BaseChip v-else :tone="CHIP_TONES[view.tone]">{{ view.chip }}</BaseChip>
+      <BaseStatus v-else :mark="MARKS[view.tone]">{{ view.chip }}</BaseStatus>
       <p class="min-w-0 flex-auto text-sm font-semibold">{{ view.text }}</p>
       <BaseButton v-if="view.canRetry" variant="secondary" size="sm" @click="$emit('retry')">
         다시 시도

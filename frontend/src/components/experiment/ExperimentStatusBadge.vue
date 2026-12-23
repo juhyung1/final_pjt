@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { statusInfo } from '@/api/experiments'
-import BaseChip from '@/components/common/BaseChip.vue'
-import { chipToneOf } from '@/utils/analysisTone'
+import BaseStatus from '@/components/common/BaseStatus.vue'
+import { experimentLook } from '@/utils/statusMark'
 
-// 실험 상태 배지(계획·진행 중·완료·중단). 색만으로 구분하지 않고 글자도 함께 보여 준다.
+// 실험 상태(계획·진행 중·완료·중단). 모양과 글자로 구분한다. 실험 화면은 모두 이 부품을 쓴다.
 interface Props {
   status: string
+  size?: 'sm' | 'md'
 }
 
-const { status } = defineProps<Props>()
+const { status, size = 'sm' } = defineProps<Props>()
 
 const info = computed(() => statusInfo(status))
 </script>
 
 <template>
-  <BaseChip :tone="chipToneOf(info.tone)">{{ info.label }}</BaseChip>
+  <BaseStatus v-bind="experimentLook(status)" :size="size">{{ info.label }}</BaseStatus>
 </template>

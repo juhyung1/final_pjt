@@ -59,9 +59,11 @@ class AuthFlowTest {
 				.andExpect(status().isOk()).andExpect(jsonPath("$.weeklyMinutes").value(120));
 		mvc.perform(get("/api/users/me/profile").session(session)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.exploreGoal").value("COMPARE"));
+		// 학습 단계는 없앴다(12/23). 배포 전에 열어 둔 화면이 아직 보내도 무시하고 닉네임만 저장한다.
 		mvc.perform(patch("/api/users/me").session(session).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue())
 				.contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"새별명\",\"learningStage\":\"BEGINNER\"}"))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("새별명"));
+				.andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("새별명"))
+				.andExpect(jsonPath("$.learningStage").doesNotExist());
 		mvc.perform(get("/api/auth/me").session(session)).andExpect(jsonPath("$.nickname").value("새별명"));
 		Long id = jdbc.queryForObject("SELECT id FROM users WHERE login_id = ?", Long.class, "auth-flow@example.com");
 		mvc.perform(put("/api/users/me/interest-roles").session(session).cookie(fresh).header("X-XSRF-TOKEN", fresh.getValue())

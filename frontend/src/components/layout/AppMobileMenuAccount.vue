@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
+import AccountInitial from './AccountInitial.vue'
 import { mobileMenuItemClass } from './mobileMenuItem'
 import { ACCOUNT_ITEMS, SETTINGS_ITEM } from './navMenus'
 
@@ -27,7 +28,10 @@ async function onLogout() {
 
 <template>
   <div v-if="auth.isLoggedIn" class="flex flex-col border-t border-border pt-3">
-    <p class="px-4 pb-1 text-xs font-semibold text-text-muted">{{ auth.user?.nickname }}</p>
+    <p class="flex items-center gap-3 px-4 pb-2 text-sm font-semibold text-text">
+      <AccountInitial :name="auth.user?.nickname" />
+      <span class="min-w-0 truncate">{{ auth.user?.nickname }}</span>
+    </p>
     <RouterLink
       v-for="item in [...ACCOUNT_ITEMS, SETTINGS_ITEM]"
       :key="item.to"
