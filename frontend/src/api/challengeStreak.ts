@@ -9,11 +9,11 @@ import type {
   CalendarDay,
   CalendarInput,
   CalendarWeek,
+  MonthDay,
   StreakBadge,
   StreakCertification,
   StreakSummary,
   SummarizeInput,
-  WeekRange,
 } from '@/types/challenge'
 
 const DAY_MS = 86_400_000
@@ -21,8 +21,6 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 /** 연속 배지의 기준 일수 */
 export const STREAK_BADGE_DAYS = [3, 7]
-/** 기간이 이 일수(12주)를 넘으면 달력의 먼 주를 접는다 */
-export const CALENDAR_COLLAPSE_DAYS = 84
 
 /** 지금 Asia/Seoul 날짜 'YYYY-MM-DD' */
 export function seoulToday(now: Date = new Date()): string {
@@ -204,31 +202,23 @@ export function buildCalendar({
   return weeks
 }
 
-/**
- * 긴 기간(12주 초과)이면 보여 줄 주의 범위를 정한다. 기준 주(오늘이 있는 주, 시작 전이면 첫 주, 끝났으면 마지막 주)
- * 앞 8주 ~ 뒤 3주(모두 12주)만 기본으로 보이고 나머지는 접는다. to 는 미포함.
- */
-export function visibleWeekRange(weeks: CalendarWeek[], today: string): WeekRange {
-  const total = weeks.length
-  if (total * 7 <= CALENDAR_COLLAPSE_DAYS) return { from: 0, to: total, collapsible: false }
-  const now = dayNumber(today)
-  let anchor = 0
-  if (now !== null) {
-    const index = weeks.findIndex((row) => {
-      const cells = row.filter((cell): cell is CalendarDay => cell !== null)
-      const first = cells[0]
-      const last = cells[cells.length - 1]
-      return first !== undefined && last !== undefined && now >= first.day && now <= last.day
-    })
-    if (index >= 0) anchor = index
-    else {
-      const lastCells = (weeks[total - 1] ?? []).filter(
-        (cell): cell is CalendarDay => cell !== null,
-      )
-      if (now > (lastCells.at(-1)?.day ?? Infinity)) anchor = total - 1
-    }
+/** 기간의 첫 달과 마지막 달('YYYY-MM'). 달력이 비어 있으면 null. */
+export function calendarMonths(weeks: CalendarWeek[]): { first: string; last: string } | null {
+  const days = weeks.flat().filter((cell): cell is CalendarDay => cell !== null)
+  const first = days[0]
+  const last = days.at(-1)
+  return first && last ? { first: first.date.slice(0, 7), last: last.date.slice(0, 7) } : null
+}
+
+/** 한 달 달력: 월요일 시작 7열. 그 달이 아닌 칸은 null, 그 달이지만 챌린지 기간 밖이면 record 가 null 이다. */
+export function monthRecords(weeks: CalendarWeek[], month: string): (MonthDay | null)[][] {
+  const first = dayNumber(`${month}-01`)
+  if (first === null) return []
+  const records = new Map(weeks.flat().map((cell) => [cell?.day, cell]))
+  const cells: (MonthDay | null)[] = Array.from({ length: (((first + 3) % 7) + 7) % 7 }, () => null)
+  for (let day = first; dateOf(day).startsWith(month); day++) {
+    cells.push({ date: dateOf(day), record: records.get(day) ?? null })
   }
-  const size = CALENDAR_COLLAPSE_DAYS / 7
-  const from = Math.max(0, Math.min(anchor - 8, total - size))
-  return { from, to: Math.min(total, from + size), collapsible: true }
+  while (cells.length % 7 !== 0) cells.push(null)
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7))
 }
