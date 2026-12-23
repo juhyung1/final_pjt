@@ -50,7 +50,7 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
 
       <template v-else-if="role">
         <div class="flex flex-col gap-3">
-          <BasePageHeader :title="role.name" :description="role.summary" />
+          <BasePageHeader show-title :title="role.name" :description="role.summary" />
           <p v-if="sourceNames" class="flex flex-wrap gap-2">
             <span
               class="rounded-chip bg-chip-neutral px-2.5 py-1 text-xs font-semibold wrap-anywhere text-ink-soft"

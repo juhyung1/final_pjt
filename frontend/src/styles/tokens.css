@@ -125,26 +125,26 @@
 
   /* ─── Figma 변수: 글자 크기 (직무실험실 / Tokens, font-size/*) ─────────────── */
   --ds-font-size-xs: 0.75rem; /* 12px */
-  --ds-font-size-sm: 0.875rem; /* 14px */
-  --ds-font-size-md: 0.9375rem; /* 15px (전 16px, 2026-12-15 줄 간격과 폰트 크기 정리) */
-  --ds-font-size-lg: 1.0625rem; /* 17px (전 18px) */
-  --ds-font-size-xl: 1.375rem; /* 22px */
-  --ds-font-size-2xl: 1.75rem; /* 28px */
+  --ds-font-size-sm: 0.8125rem; /* 13px (전 14px, 2026-12-23 전체 글자 줄이기) */
+  --ds-font-size-md: 0.875rem; /* 14px (전 15px) */
+  --ds-font-size-lg: 1rem; /* 16px (전 17px) */
+  --ds-font-size-xl: 1.25rem; /* 20px (전 22px) */
+  --ds-font-size-2xl: 1.5625rem; /* 25px (전 28px) */
 
   /* 화면 값: 변수 없이 화면 프레임에 쓰인 크기 */
   --ds-font-size-control: 1rem; /* 16px 입력칸 전용. 16px 미만이면 iOS Safari 가 포커스 때 화면을 확대한다 */
   --ds-font-size-tab: 0.625rem; /* 10px 모바일 하단 탭바 글자 */
   --ds-font-size-micro: 0.6875rem; /* 11px 알림 배지 숫자 */
-  --ds-font-size-label: 0.8125rem; /* 13px 입력 라벨·카드 보조 글자 */
-  --ds-font-size-body-md: 0.9375rem; /* 15px 부제·날짜 */
-  --ds-font-size-title-sm: 1.0625rem; /* 17px 카드 제목 */
-  --ds-font-size-title-md: 1.3125rem; /* 21px 실험 목록 행 제목(S-13) */
-  --ds-font-size-title-card: 1.1875rem; /* 19px 홈·마이페이지 카드 제목(S-05·S-03) */
-  --ds-font-size-title-lg: 1.25rem; /* 20px 확인창 제목·목록 행 끝 › */
-  --ds-font-size-display: clamp(1.75rem, 4vw, 3rem); /* 28~48px 화면 제목 (목업 v2) */
+  --ds-font-size-label: 0.78125rem; /* 12.5px 입력 라벨·카드 보조 글자 (전 13px) */
+  --ds-font-size-body-md: 0.875rem; /* 14px 부제·날짜 (전 15px) */
+  --ds-font-size-title-sm: 1rem; /* 16px 카드 제목 (전 17px) */
+  --ds-font-size-title-md: 1.125rem; /* 18px 실험 목록 행 제목(S-13) (전 21px) */
+  --ds-font-size-title-card: 1.0625rem; /* 17px 홈·마이페이지 카드 제목(S-05·S-03) (전 19px) */
+  --ds-font-size-title-lg: 1.125rem; /* 18px 확인창 제목·목록 행 끝 › (전 20px) */
+  --ds-font-size-display: clamp(1.5rem, 3.2vw, 2.375rem); /* 24~38px 화면 제목 (전 28~48px) */
   --ds-font-size-greeting: var(--ds-font-size-display); /* 홈 인사 제목. 화면 제목과 같다 */
-  --ds-font-size-hero: 2.6875rem; /* 43px 진행 기록 화면 제목(WF28) */
-  --ds-font-size-hero-lg: 2.8125rem; /* 45px 진행 기록 선택값(WF28) */
+  --ds-font-size-hero: 2.125rem; /* 34px 비밀번호 찾기·오류 화면 제목 (전 43px) */
+  --ds-font-size-hero-lg: 2.25rem; /* 36px 진행 기록 선택값(WF28) (전 45px) */
   --ds-font-size-hero-xl: 3.3125rem; /* 53px 로그인 브랜드 면 제목(S-01) */
   --ds-font-size-landing: 4.25rem; /* 68px 랜딩 첫 화면 제목(WF01, 줄 높이 82) */
   --ds-font-size-landing-sm: 2.75rem; /* 44px 랜딩 구역 제목(WF01) */
@@ -240,5 +240,12 @@
 @media (min-width: 768px) {
   :root {
     --header-height: var(--ds-size-header-height-lg);
+  }
+}
+
+/* 입력칸 글자: 터치 기기는 16px(iOS 확대 방지)이고, 마우스를 쓰는 넓은 화면에서만 본문에 맞춰 14px 로 줄인다 */
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+  :root {
+    --ds-font-size-control: 0.875rem;
   }
 }
