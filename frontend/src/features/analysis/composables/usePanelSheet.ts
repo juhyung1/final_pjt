@@ -28,7 +28,8 @@ export function usePanelSheet(
   watch(
     isSheet,
     (sheet) => {
-      document.body.style.overflow = sheet ? 'hidden' : ''
+      // 저절로 놓인 칸은 스크롤 잠금을 건드리지 않는다(방금 열린 시트의 잠금을 풀어 버린다)
+      if (isActive()) document.body.style.overflow = sheet ? 'hidden' : ''
     },
     { immediate: true },
   )
@@ -43,6 +44,7 @@ export function usePanelSheet(
 
   onBeforeUnmount(() => {
     media.removeEventListener('change', onMediaChange)
+    if (!isActive()) return
     document.body.style.overflow = ''
     if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
   })

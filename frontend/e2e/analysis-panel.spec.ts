@@ -19,7 +19,12 @@ test('분석: 처음부터 근거가 보이고, 직무를 누르면 그 직무�
     .getByRole('button', { name: /프론트엔드 개발자/ })
     .click()
   await expect(page.getByRole('heading', { level: 2, name: '프론트엔드 개발자' })).toBeVisible()
+  // 좁은 화면의 시트가 열려 있는 동안 뒤 화면은 스크롤되지 않고, 닫으면 풀린다
+  const overflow = () => page.evaluate(() => document.body.style.overflow)
+  const isSheet = (page.viewportSize()?.width ?? 0) < 1024
+  await expect.poll(overflow).toBe(isSheet ? 'hidden' : '')
   await page.getByRole('button', { name: '근거 패널 닫기' }).click()
+  await expect.poll(overflow).toBe('')
   await expect(page.getByRole('complementary', { name: '백엔드 개발자' })).toBeVisible()
 
   await page.getByRole('button', { name: '멘토에게 공유' }).click()
