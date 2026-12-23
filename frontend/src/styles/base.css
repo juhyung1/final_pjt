@@ -56,16 +56,38 @@ button:not(:disabled),
 }
 
 /*
- * 본문 글자 굵기(12/23 사용자 결정): 카드 제목·숫자에 쓰던 두꺼운 제목 글꼴을 본문 글꼴의 약간 굵은 글자로 바꾸고,
- * 가장 굵은 글자(700)도 한 단계 낮춘다. 화면 제목(h1)과 상단바·대화상자는 그대로다. AppLayout 의 본문(main)에만 붙인다.
+ * 글꼴 역할(12/23 사용자 결정): 제목과 버튼은 S-Core Dream, 읽는 글은 NanumSquare Neo.
+ * base 레이어라 화면에서 font-body·font-normal 같은 클래스를 주면 그쪽이 이긴다.
  */
-.soft-type {
-  --ds-weight-bold: var(--ds-weight-semibold);
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--ds-font-heading);
 }
 
-.soft-type .font-heading:not(h1) {
-  --ds-font-heading: var(--ds-font-body);
+.font-heading {
   font-weight: var(--ds-weight-semibold);
+}
+
+button {
+  font-family: var(--ds-font-component);
+}
+
+/* 브라우저 기본값(bolder)은 700·900 이 된다. 강조도 굵기 세 단계 안에 둔다 */
+b,
+strong,
+th {
+  font-weight: var(--ds-weight-semibold);
+}
+
+/* 첫 화면(/welcome)만 브랜드 글꼴(Jalnan Gothic)을 제목에 쓴다. 제목 클래스가 없는 글자는 감싼 글꼴을 따른다 */
+.brand-type {
+  --ds-font-heading: var(--ds-font-brand);
+}
+
+.brand-type :is(h1, h2, h3, h4, button) {
+  font-family: inherit;
 }
 
 /* 화면이 바뀐 뒤 제목으로 옮기는 초점(focusPageHeading)은 눈에 보이는 테두리가 필요 없다 */

@@ -106,7 +106,7 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
             type="button"
             :class="
               cn(
-                'inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-label font-semibold',
+                'inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-chip font-semibold',
                 excluded.includes(c.id)
                   ? 'bg-neutral-100 text-text-muted'
                   : 'bg-primary-600 text-text-inverse',

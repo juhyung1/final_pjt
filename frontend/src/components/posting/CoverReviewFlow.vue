@@ -41,7 +41,7 @@ const STEPS = ['형광펜 제안', '전·후 비교', '마무리']
         :aria-current="flow.step.value === i + 1 ? 'step' : undefined"
         :class="
           cn(
-            'rounded-full px-3 py-1 text-sm',
+            'rounded-full px-3 py-1 text-chip',
             flow.step.value === i + 1
               ? 'bg-primary-600 font-semibold text-white'
               : 'bg-chip-neutral text-text-muted',

@@ -48,12 +48,12 @@ export function buildPointLabels(
   return labels
 }
 
-const TICK_CHAR_WIDTH = 5
+const TICK_CHAR_WIDTH = 6
 const TICK_GAP = 4
 
 /**
  * 뒤에서부터 보며 글이 겹치는 앞 눈금을 뺀다(마지막 눈금은 항상 남긴다).
- * 글자 폭은 9px 글자 기준 어림값(글자당 5px). anchor 'end' 는 x 에서 왼쪽으로, 'middle' 은 양쪽으로 퍼진다.
+ * 글자 폭은 11px 글자 기준 어림값(글자당 6px). anchor 'end' 는 x 에서 왼쪽으로, 'middle' 은 양쪽으로 퍼진다.
  */
 export function dropOverlappingTicks<T extends { x: number; anchor: 'end' | 'middle'; text: string }>(
   ticks: T[],

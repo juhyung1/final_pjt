@@ -43,7 +43,7 @@ defineEmits<{
             :aria-expanded="activeIndex === part.index"
             :class="
               cn(
-                'cursor-pointer border-b-2 border-amber-400 bg-amber-50 px-0.5 text-left text-inherit',
+                'cursor-pointer border-b-2 border-amber-400 bg-amber-50 px-0.5 text-left font-body text-inherit',
                 'focus-visible:outline-2 focus-visible:outline-primary-600',
                 activeIndex === part.index && 'bg-amber-400/40',
               )

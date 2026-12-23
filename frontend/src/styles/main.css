@@ -129,8 +129,9 @@
   /* Tailwind preflight 가 html 에 쓰는 기본 글꼴 */
   --default-font-family: var(--ds-font-body);
 
-  /* 글꼴: 제목(Jalnan Gothic) · 본문(NanumSquare Neo) · 컴포넌트(S-Core Dream) */
+  /* 글꼴: 제목·컴포넌트(S-Core Dream) · 본문(NanumSquare Neo) · 브랜드(Jalnan Gothic, 첫 화면·로고) */
   --font-heading: var(--ds-font-heading);
+  --font-brand: var(--ds-font-brand);
   --font-body: var(--ds-font-body);
   --font-component: var(--ds-font-component);
   --font-weight-normal: var(--ds-weight-regular);
@@ -141,6 +142,8 @@
   /* 글자 크기: Figma 변수 font-size/xs~2xl, 그 아래는 화면 값 */
   --text-xs: var(--ds-font-size-xs);
   --text-xs--line-height: 1.6;
+  --text-chip: var(--ds-font-size-chip);
+  --text-chip--line-height: 1.6;
   --text-sm: var(--ds-font-size-sm);
   --text-sm--line-height: var(--ds-leading-body);
   --text-md: var(--ds-font-size-md);
