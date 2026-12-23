@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import BaseButton from '@/components/common/BaseButton.vue'
 import BaseStatus from '@/components/common/BaseStatus.vue'
+import ShareAction from './ShareAction.vue'
+import ShareActionGroup from './ShareActionGroup.vue'
 import { shareLook } from '@/utils/statusMark'
 import {
   EXPIRY_DAYS,
@@ -80,57 +81,48 @@ function viewText(share: ShareItem): string {
         }}</BaseStatus>
         <p class="text-xs text-ink-muted">{{ statusText(item) }}</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2 md:w-72 md:justify-end">
-        <BaseButton
-          v-if="shareActions(item).canCopy"
-          size="sm"
-          variant="secondary"
-          :disabled="busyId === item.id"
-          @click="$emit('copy', item)"
-        >
-          {{ retryCopyId === item.id ? '다시 눌러 복사' : '복사' }}
-        </BaseButton>
-        <BaseButton
-          v-if="shareActions(item).canExtend"
-          size="sm"
-          variant="secondary"
-          :disabled="busyId === item.id"
-          :aria-expanded="isExtendOpen"
-          @click="isExtendOpen = !isExtendOpen"
-        >
-          연장
-        </BaseButton>
-        <BaseButton
-          v-if="shareActions(item).canRevoke"
-          size="sm"
-          variant="danger"
-          @click="$emit('revoke', item)"
-        >
-          회수
-        </BaseButton>
-        <BaseButton size="sm" variant="secondary" @click="$emit('renew', item)">
-          {{ shareActions(item).needsReissue ? '재발급' : '링크 다시 만들기' }}
-        </BaseButton>
+      <div class="flex md:w-60 md:justify-end">
+        <ShareActionGroup :label="`${item.jobRole.name} 링크 관리`">
+          <ShareAction
+            v-if="shareActions(item).canCopy"
+            :disabled="busyId === item.id"
+            @click="$emit('copy', item)"
+            >{{ retryCopyId === item.id ? '다시 눌러 복사' : '복사' }}</ShareAction
+          >
+          <ShareAction
+            v-if="shareActions(item).canExtend"
+            :disabled="busyId === item.id"
+            :aria-expanded="isExtendOpen"
+            @click="isExtendOpen = !isExtendOpen"
+            >연장</ShareAction
+          >
+          <ShareAction @click="$emit('renew', item)">{{
+            shareActions(item).needsReissue ? '재발급' : '다시 만들기'
+          }}</ShareAction>
+          <ShareAction
+            v-if="shareActions(item).canRevoke"
+            tone="danger"
+            @click="$emit('revoke', item)"
+            >회수</ShareAction
+          >
+        </ShareActionGroup>
       </div>
     </div>
     <div
       v-if="isExtendOpen && shareActions(item).canExtend"
-      class="flex flex-wrap items-center gap-2 rounded-row bg-primary-50 px-3 py-2"
-      role="group"
-      :aria-label="`${item.jobRole.name} 링크 연장 기간`"
+      class="flex flex-wrap items-center gap-x-3 gap-y-2 md:justify-end"
     >
-      <span class="text-sm text-ink">얼마나 늘릴까요?</span>
-      <BaseButton
-        v-for="days in EXPIRY_DAYS"
-        :key="days"
-        size="sm"
-        variant="secondary"
-        :disabled="busyId === item.id"
-        @click="pickExtend(days)"
-      >
-        {{ expiryLabel(days) }}
-      </BaseButton>
-      <span class="basis-full text-xs text-ink-muted">{{ EXTEND_HINT }}</span>
+      <span class="text-xs text-ink-soft">얼마나 늘릴까요?</span>
+      <ShareActionGroup :label="`${item.jobRole.name} 링크 연장 기간`">
+        <ShareAction
+          v-for="days in EXPIRY_DAYS"
+          :key="days"
+          :disabled="busyId === item.id"
+          @click="pickExtend(days)"
+          >{{ expiryLabel(days) }}</ShareAction
+        >
+      </ShareActionGroup>
+      <span class="basis-full text-xs text-ink-muted md:text-right">{{ EXTEND_HINT }}</span>
     </div>
   </li>
 </template>
