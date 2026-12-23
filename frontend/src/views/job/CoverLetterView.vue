@@ -30,8 +30,7 @@ const reviewFlow = useCoverReviewFlow(
   work.text,
   work.setTextKeepReview,
   work.suggestions,
-  work.selected,
-  work.review,
+  work.reviewKey,
 )
 // 첨삭 글에서 굵게 할 이름: 공고의 요구 역량 + AI 결과가 가리킨 역량.
 const terms = computed(() => [
@@ -65,6 +64,10 @@ function confirmRemove() {
   if (deleteIndex.value !== null) work.removeQuestion(deleteIndex.value)
   deleteIndex.value = null
 }
+const isBusy = computed(() => work.isBusy(work.selected.value))
+const isReviewing = computed(() =>
+  ['pending', 'running'].includes(work.reviewJob.value.status.value),
+)
 const label = computed(() =>
   posting.value ? `${posting.value.company} · ${posting.value.title}` : '',
 )
@@ -131,22 +134,21 @@ const label = computed(() =>
 
       <div class="flex flex-wrap items-center gap-2" aria-label="자기소개서 문항 선택">
         <span
-          v-for="(_, index) in work.questions.value"
-          :key="index"
+          v-for="(cell, index) in work.cells.value"
+          :key="cell.id"
           class="inline-flex items-center"
         >
           <BaseButton
             :variant="work.selected.value === index ? 'primary' : 'secondary'"
             size="sm"
-            :disabled="work.draftBusy.value || work.reviewBusy.value"
             :aria-pressed="work.selected.value === index"
             @click="work.selected.value = index"
-            >문항 {{ index + 1 }}</BaseButton
+            >문항 {{ index + 1 }}{{ work.isBusy(index) ? ' · AI 작업 중' : '' }}</BaseButton
           >
           <BaseCloseButton
             v-if="work.questions.value.length > 1"
             :label="`문항 ${index + 1} 삭제`"
-            :disabled="work.draftBusy.value || work.reviewBusy.value"
+            :disabled="work.isBusy(index)"
             @click="askRemove(index)"
           />
         </span>
@@ -154,7 +156,6 @@ const label = computed(() =>
           v-if="work.questions.value.length < 3"
           variant="secondary"
           size="sm"
-          :disabled="work.draftBusy.value || work.reviewBusy.value"
           @click="work.addQuestion"
           >문항 추가</BaseButton
         >
@@ -190,7 +191,7 @@ const label = computed(() =>
           :limit="work.limit.value"
           :choices="work.choices.value"
           :excluded="work.excluded.value"
-          :is-busy="work.draftBusy.value || work.reviewBusy.value"
+          :is-busy="isBusy"
           :error="work.formError.value"
           @toggle="work.toggleExperience"
           @submit="work.requestDraft()"
@@ -198,42 +199,42 @@ const label = computed(() =>
         <CoverDraftPanel
           v-model:text="work.text.value"
           :limit="work.limit.value"
-          :status="work.draftJob.status.value"
-          :status-error="work.statusError(work.draftJob)"
-          :blocking="work.blockingOf(work.draftJob)"
-          :is-busy="work.draftBusy.value || work.reviewBusy.value"
-          :review-busy="work.reviewBusy.value"
+          :status="work.draftJob.value.status.value"
+          :status-error="work.statusError(work.draftJob.value)"
+          :blocking="work.blockingOf(work.draftJob.value)"
+          :is-busy="isBusy"
+          :review-busy="isReviewing"
           :has-draft="work.draft.value !== null"
           :has-ungrounded="work.hasUngrounded.value"
-          :review-done="work.reviewJob.status.value === 'succeeded'"
+          :review-done="work.reviewJob.value.status.value === 'succeeded'"
           :claim-count="work.claims.value.length"
           :unsupported-skills="work.unsupportedSkills.value"
           :copied="work.copied.value"
           error=""
           @review="work.requestReview()"
           @regenerate="work.requestDraft(true)"
-          @retry="work.draftJob.retry()"
-          :resumable="work.draftJob.stoppedWaiting.value"
-          @cancel="work.draftJob.cancel()"
-          @resume="work.draftJob.resume()"
+          @retry="work.draftJob.value.retry()"
+          :resumable="work.draftJob.value.stoppedWaiting.value"
+          @cancel="work.draftJob.value.cancel()"
+          @resume="work.draftJob.value.resume()"
           @copy="work.copy"
         />
         <CoverReviewPanel
           :claims="work.claims.value"
           :suggestions="work.suggestions.value"
           :apply-error="work.formError.value"
-          :status="work.reviewJob.status.value"
-          :status-error="work.statusError(work.reviewJob)"
-          :blocking="work.blockingOf(work.reviewJob)"
+          :status="work.reviewJob.value.status.value"
+          :status-error="work.statusError(work.reviewJob.value)"
+          :blocking="work.blockingOf(work.reviewJob.value)"
           :terms="terms"
-          @retry="work.reviewJob.retry()"
-          :resumable="work.reviewJob.stoppedWaiting.value"
-          @cancel="work.reviewJob.cancel()"
-          @resume="work.reviewJob.resume()"
+          @retry="work.reviewJob.value.retry()"
+          :resumable="work.reviewJob.value.stoppedWaiting.value"
+          @cancel="work.reviewJob.value.cancel()"
+          @resume="work.reviewJob.value.resume()"
         />
       </div>
       <CoverReviewFlow
-        v-if="work.reviewJob.status.value === 'succeeded' && work.suggestions.value.length"
+        v-if="work.reviewJob.value.status.value === 'succeeded' && work.suggestions.value.length"
         :text="work.text.value"
         :suggestions="work.suggestions.value"
         :limit="work.limit.value"

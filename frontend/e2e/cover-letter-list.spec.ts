@@ -139,3 +139,62 @@ test('새 자소서: 관심 공고를 골라 쓰기 화면으로 간다', async 
   await page.getByRole('button', { name: '자소서 쓰기' }).click()
   await expect(page).toHaveURL((url) => url.pathname === COVER)
 })
+
+const question = (page: Page) => page.getByRole('textbox', { name: '문항' })
+const tab = (page: Page, n: number) =>
+  page.getByRole('button', { name: new RegExp(`^문항 ${n}( ·|$)`) })
+const reviewCard = (page: Page) => page.getByRole('region', { name: '첨삭', exact: true })
+
+test('문항은 따로 본다: 다른 문항이 비어 있어도 초안·첨삭을 받고, 그동안 다른 문항을 쓴다', async ({
+  page,
+}) => {
+  await openScreen(page, COVER)
+  await question(page).fill('지원 동기')
+  await page.getByRole('button', { name: '문항 추가' }).click()
+  await tab(page, 1).click()
+  await page.getByRole('button', { name: '초안 만들기' }).click()
+  await expect(tab(page, 1)).toContainText('AI 작업 중')
+
+  await tab(page, 2).click()
+  await draft(page).fill('둘째 문항에 직접 쓴 글')
+  await expect(tab(page, 1)).not.toContainText('AI 작업 중', { timeout: 10_000 })
+  await expect(draft(page)).toHaveValue('둘째 문항에 직접 쓴 글')
+  await page.getByRole('button', { name: '초안 만들기' }).click()
+  await expect(page.getByText('문항 2의 질문을 입력해 주세요.').first()).toBeVisible()
+
+  await tab(page, 1).click()
+  await expect(draft(page)).toHaveValue(/가짜 예시/)
+  await expect(page.getByText('문항 2의 질문을 입력해 주세요.')).toHaveCount(0)
+  await page.getByRole('button', { name: '첨삭 받기' }).click()
+  await expect(reviewCard(page)).toContainText('근거 부족', { timeout: 10_000 })
+
+  // 둘째 문항을 고쳐도 첫 문항의 첨삭은 남는다
+  await tab(page, 2).click()
+  await expect(reviewCard(page)).not.toContainText('근거 부족')
+  await draft(page).fill('다시 고친 둘째 글')
+  await tab(page, 1).click()
+  await expect(reviewCard(page)).toContainText('근거 부족')
+})
+
+test('예전에 여러 문항을 묶어 만든 AI 초안을 열면 문항마다 나눠 보여 준다', async ({ page }) => {
+  await openScreen(page, '/cover-letters')
+  const job = (await api(page, 'post', '/ai-jobs', {
+    feature: 'COVER_DRAFT',
+    postingId: 1,
+    questions: [
+      { question: '첫 질문', limit: 500 },
+      { question: '둘째 질문', limit: 700 },
+    ],
+  })) as { id: number }
+  await page.waitForTimeout(4200)
+  await push(page, '/postings')
+  await push(page, '/cover-letters')
+  await rows(page)
+    .getByRole('link', { name: /자소서 열기/ })
+    .click()
+  await expect(page).toHaveURL(new RegExp(`aiJobId=${job.id}`))
+  await expect(question(page)).toHaveValue('첫 질문')
+  await tab(page, 2).click()
+  await expect(question(page)).toHaveValue('둘째 질문')
+  await expect(draft(page)).toHaveValue(/가짜 예시/)
+})
