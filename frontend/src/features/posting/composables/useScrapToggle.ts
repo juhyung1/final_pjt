@@ -15,8 +15,8 @@ const API = {
 }
 
 /**
- * 관심 공고 하트(12/22 QA). 누르면 바로 저장·취소하고 확인 창을 띄우지 않는다. 비회원은 로그인 화면으로 보낸다.
- * 하트는 누르는 즉시 바뀐다. 성공하면 하트로만 보이고(12/23 사용자 결정: 토스트 없음), 서버가 거절하면 되돌린 뒤 토스트로 알린다.
+ * 관심 공고 책갈피(12/22 QA). 누르면 바로 저장·취소하고 확인 창을 띄우지 않는다. 비회원은 로그인 화면으로 보낸다.
+ * 책갈피는 누르는 즉시 바뀐다. 성공하면 책갈피로만 보이고(12/23 사용자 결정: 토스트 없음), 서버가 거절하면 되돌린 뒤 토스트로 알린다.
  * 처리 중에 또 누른 것은 무시한다.
  */
 export function useScrapToggle(posting: () => ScrapTarget) {
@@ -37,7 +37,7 @@ export function useScrapToggle(posting: () => ScrapTarget) {
   watch([() => posting().id, () => posting().scrapId], () => {
     localScrapId.value = undefined
   })
-  // 같은 공고의 하트가 다른 곳에도 있으면 그 결과를 같이 반영한다.
+  // 같은 공고의 책갈피가 다른 곳에도 있으면 그 결과를 같이 반영한다.
   watch(scrapSignal, (signal) => {
     if (signal && signal.kind === posting().kind && signal.id === posting().id)
       localScrapId.value = signal.scrapId
@@ -65,7 +65,7 @@ export function useScrapToggle(posting: () => ScrapTarget) {
     return null
   }
 
-  /** 저장·취소 한 번. 처리하는 동안 하트를 먼저 바꿔 두고, 실패하면 되돌린 뒤 알린다. */
+  /** 저장·취소 한 번. 처리하는 동안 책갈피를 먼저 바꿔 두고, 실패하면 되돌린 뒤 알린다. */
   async function toggle() {
     if (!auth.isLoggedIn) {
       router.push({ path: '/login', query: { redirect: route.fullPath } })

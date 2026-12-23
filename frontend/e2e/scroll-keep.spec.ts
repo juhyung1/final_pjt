@@ -311,7 +311,7 @@ async function expectHeld(page: Page, action: () => Promise<unknown>) {
   await page.waitForLoadState('networkidle')
   await toBottom(page)
   const before = await scrollY(page)
-  expect(before).toBeGreaterThan(20)
+  expect(before).toBeGreaterThan(10) // 화면이 짧아져도 스크롤할 자리가 남아 있는지만 본다
   const lowest = await watchScroll(page)
   await action()
   await page.waitForTimeout(2000)

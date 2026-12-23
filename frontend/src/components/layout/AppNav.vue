@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/utils/cn'
 import { isEscape } from '@/utils/keyboard'
+import { useMenuScroll } from '@/composables/useMenuScroll'
 import { ADMIN_MENU, MENUS, isChildActive, isMenuActive } from './navMenus'
 
 // 데스크톱 상단바 가운데 메뉴(Figma "상단바 / 메뉴 항목"): 높이 48·안쪽 여백 16×12·모서리 8·S-Core Dream 16 굵게.
@@ -11,8 +12,10 @@ import { ADMIN_MENU, MENUS, isChildActive, isMenuActive } from './navMenus'
 // 세부 메뉴는 각 메뉴 바로 아래 세로로 놓이고, 상단 메뉴를 누르면 그 메뉴의 첫 화면으로 간다. 벗어나면(마우스·초점)·Esc·이동하면 접힌다.
 // 패널 바탕의 높이는 가장 긴 세부 메뉴 목록에 맞춘다(펼칠 때 잰다). 메뉴 칸은 모두 같은 너비(grid 같은 폭 열)이고, 그 너비는
 // 가장 긴 이름·세부 항목에 맞춘다(겹침 방지). 세부 항목은 자기 칸 너비를 그대로 써 칸과 가운데가 맞는다. 글자는 모두 가운데 정렬.
+// 12/24 사용자 결정: 패널은 위에서 아래로 펼쳐지고(menu-drop), 폭은 로고 왼쪽부터 내 계정 오른쪽까지다(--container-gutter 만큼 들인다).
 const auth = useAuthStore()
 const route = useRoute()
+const scrollTop = useMenuScroll()
 
 const menus = computed(() => (auth.isAdmin ? [...MENUS, ADMIN_MENU] : MENUS))
 
@@ -90,6 +93,7 @@ onBeforeUnmount(clearCloseTimer)
           :class="itemClass(isMenuActive(menu, route.path))"
           :aria-current="isMenuActive(menu, route.path) ? 'page' : undefined"
           :data-tour="`menu-${menu.to.slice(1)}`"
+          @click="scrollTop(menu.to, $event)"
         >
           {{ menu.label }}
         </RouterLink>
@@ -107,30 +111,37 @@ onBeforeUnmount(clearCloseTimer)
             {{ child.title }}
           </span>
         </span>
-        <ul
-          v-if="menu.children"
-          v-show="isExpanded"
-          ref="lists"
-          :aria-label="`${menu.label} 세부 메뉴`"
-          class="absolute inset-x-0 top-full z-header flex flex-col gap-0.5 py-3"
-        >
-          <li v-for="child in menu.children" :key="child.title">
-            <RouterLink
-              :to="child.to"
-              :class="subItemClass(isChildActive(child, route.path, route.fullPath))"
-              :aria-current="isChildActive(child, route.path, route.fullPath) ? 'page' : undefined"
-            >
-              {{ child.title }}
-            </RouterLink>
-          </li>
-        </ul>
+        <Transition v-if="menu.children" name="menu-drop">
+          <ul
+            v-show="isExpanded"
+            ref="lists"
+            :aria-label="`${menu.label} 세부 메뉴`"
+            class="absolute inset-x-0 top-full z-header flex flex-col gap-0.5 py-3"
+          >
+            <li v-for="child in menu.children" :key="child.title">
+              <RouterLink
+                :to="child.to"
+                :class="subItemClass(isChildActive(child, route.path, route.fullPath))"
+                :aria-current="
+                  isChildActive(child, route.path, route.fullPath) ? 'page' : undefined
+                "
+                @click="scrollTop(child.to, $event)"
+              >
+                {{ child.title }}
+              </RouterLink>
+            </li>
+          </ul>
+        </Transition>
       </li>
     </ul>
-    <div
-      v-show="isExpanded"
-      class="absolute inset-x-0 top-full border-y border-border bg-surface shadow-md"
-      :style="{ height: `${panelHeight}px` }"
-      aria-hidden="true"
-    />
+    <Transition name="menu-drop">
+      <div
+        v-show="isExpanded"
+        class="absolute inset-x-(--container-gutter) top-full rounded-b-md border border-border bg-surface shadow-md"
+        :style="{ height: `${panelHeight}px` }"
+        data-testid="menu-panel"
+        aria-hidden="true"
+      />
+    </Transition>
   </nav>
 </template>

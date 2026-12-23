@@ -115,7 +115,6 @@
   --color-danger-ink: var(--ds-color-danger-ink);
   --color-heart: var(--ds-color-heart);
   --color-scrap: var(--ds-color-scrap);
-  --color-scrap-fill: var(--ds-color-scrap-fill);
   --color-danger-line: var(--ds-color-danger-line);
   --color-notice-line: var(--ds-color-notice-line);
   --color-scrim: var(--ds-color-scrim);
@@ -242,6 +241,11 @@
   top: var(--header-height);
 }
 
+/* 스크롤은 되지만 막대는 그리지 않는다(공고 상세 오른쪽 칸) */
+@utility scrollbar-hidden {
+  scrollbar-width: none;
+}
+
 /* Figma 변수 size/control-height(40px): 버튼 md·입력칸 높이 */
 @utility h-control {
   height: var(--ds-size-control-height);
@@ -260,6 +264,12 @@
  * 움직임. transform 과 opacity 만 움직이고 길이는 150~300ms 로 둔다. 움직임 줄이기 설정은 base.css 가 처리한다.
  * 키프레임은 아래 @utility 로 animate-* 클래스를 만들고, 컴포넌트는 <Transition enter-active-class="animate-pop"> 처럼 쓴다.
  */
+/* 화면 이동 때 본문이 올라오는 움직임 */
+@keyframes page-rise {
+  from {
+    transform: translateY(12px);
+  }
+}
 @keyframes sheet-up {
   from {
     transform: translateY(8px);
@@ -429,6 +439,19 @@
 }
 @utility animate-trend-dot {
   animation: trend-dot 0.4s var(--ease-out-soft) backwards;
+}
+/* 4분면의 점: 한 번 나타난 뒤 14px 에서 추천 점 크기(20px)까지 천천히 커졌다 작아지기를 되풀이한다.
+   이미 큰 추천 점은 --dot-grow 로 덜 커지게 한다.
+   animation-delay 는 "나타나기, 되풀이" 두 값을 준다. 움직임 줄이기 설정에서는 쓰는 쪽이 motion-reduce:animate-none 으로 끈다. */
+@keyframes dot-breathe {
+  50% {
+    scale: var(--dot-grow, 1.4);
+  }
+}
+@utility animate-dot-breathe {
+  animation:
+    trend-dot 0.4s var(--ease-out-soft) backwards,
+    dot-breathe 2.4s ease-in-out infinite;
 }
 /* 비교 막대가 왼쪽에서 오른쪽으로 자라는 모양. 막대에 transform-origin 을 왼쪽으로 둔다. */
 @keyframes bar-grow {
@@ -648,6 +671,21 @@
   .rise-enter-from {
     transform: translateY(8px);
   }
+  /* 상단바의 세부 메뉴: 상단바 아래 선에서 밑으로 펼쳐지고, 접힐 때는 위로 걷힌다. 옆과 아래 24px 은 그림자 자리다. */
+  .menu-drop-enter-active {
+    transition: clip-path var(--transition-duration-slow) var(--ease-out-soft);
+  }
+  .menu-drop-leave-active {
+    transition: clip-path var(--transition-duration-fast) var(--ease-out-soft);
+  }
+  .menu-drop-enter-from,
+  .menu-drop-leave-to {
+    clip-path: inset(0 -24px 100% -24px);
+  }
+  .menu-drop-enter-to,
+  .menu-drop-leave-from {
+    clip-path: inset(0 -24px -24px -24px);
+  }
   /* 새 알림 토스트: 오른쪽 밖에서 들어온다(toast-alert-in, 나갈 때는 투명도만). 움직임 줄이기에서는 바로 나타난다. */
   .slide-in-enter-active {
     animation: toast-alert-in 700ms var(--ease-out-soft);
@@ -681,6 +719,25 @@
   }
   .page-enter-from {
     opacity: 0.5;
+  }
+  /*
+   * 화면 이동 전환(composables/useViewTransition). 이전 화면이 새 화면으로 겹쳐 바뀌고 본문만 아래 12px 에서 올라온다.
+   * 전환이 끝나기 전에 데이터가 오면 스켈레톤 없이 내용이 보이게, 도는 동안에는 스켈레톤을 자리만 두고 숨긴다.
+   */
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--transition-duration-base);
+    animation-timing-function: var(--ease-out-soft);
+  }
+  .is-page-moving #main {
+    animation: page-rise var(--transition-duration-base) var(--ease-out-soft);
+  }
+  .is-page-moving #main .skeleton-dots {
+    visibility: hidden;
   }
   .rise-move {
     transition: transform var(--transition-duration-base) var(--ease-out-soft);

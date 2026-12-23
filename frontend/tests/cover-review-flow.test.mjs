@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   applyFirstQuote,
   countChars,
+  followUps,
   isOverLimit,
   missingInText,
   pushVersion,
@@ -254,6 +255,35 @@ test('첨삭 흐름: 이전 버전을 되돌리면 그 버전에 반영된 제�
   // 처음 글로 되돌리면 반영 기록도 비워진다
   flow.restore(flow.versions.value[0].id)
   assert.equal(flow.counts.value.left, 2)
+})
+
+test('다시 쓴 글로 바꾸면 비교를 보여 주고, 바꾸기 전 글과 처음 글로 돌아갈 수 있다', () => {
+  const { texts, flow } = setup()
+  flow.ensure()
+  const first = texts.value[0]
+  texts.value[0] = '조금 고친 글'
+  flow.replaceAll('다시 쓴 글', '답변을 넣은 글')
+  assert.equal(texts.value[0], '답변을 넣은 글')
+  assert.equal(flow.view.value, 'compare')
+  assert.deepEqual(
+    flow.versions.value.map((v) => v.text),
+    [first, '조금 고친 글', '답변을 넣은 글'],
+  )
+  flow.restore(2)
+  assert.equal(texts.value[0], '조금 고친 글')
+  flow.revertAll()
+  assert.equal(texts.value[0], first)
+})
+
+test('보완 답변: 질문이 있는 항목에 적은 답만 앞뒤 공백을 떼고 보낸다', () => {
+  const checks = [
+    { key: 'ANSWER', question: '' },
+    { key: 'RESULT', question: '어떻게 확인했나요?' },
+    { key: 'ACTION', question: '무엇을 했나요?' },
+  ]
+  assert.deepEqual(followUps(checks, { ANSWER: '답', RESULT: ' 쟀어요 ', ACTION: '  ' }), [
+    { key: 'RESULT', question: '어떻게 확인했나요?', answer: '쟀어요' },
+  ])
 })
 
 test('최종본 저장: 기다리는 동안 문항을 옮기거나 글을 고쳐도 보낸 글만 최종본이 된다', () => {

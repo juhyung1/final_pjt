@@ -20,10 +20,12 @@ import ApplicationMemoModal from './ApplicationMemoModal.vue'
 interface Props {
   upcoming: Schedule[]
   schedulesLoading: boolean
+  /** 일정을 못 불러왔는지. 줄이 없어도 "남긴 공고가 없어요"라고 하지 않는다(부모가 오류를 보인다). */
+  schedulesFailed: boolean
   isNewSchedule: (id: number) => boolean
 }
 
-const { upcoming, schedulesLoading } = defineProps<Props>()
+const { upcoming, schedulesLoading, schedulesFailed } = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'add-schedule', posting: PostingChoice): void
   (e: 'edit-schedule', item: Schedule): void
@@ -112,7 +114,7 @@ const saveMemo = (memo: string) =>
     <BaseSkeletonList v-if="isFirstLoad" :count="4" item-class="h-20" gap-class="gap-2" />
 
     <BaseEmpty
-      v-else-if="!rows.length && !error"
+      v-else-if="!rows.length && !error && (status || !schedulesFailed)"
       :message="
         status
           ? `'${applicationStatusLabel(status)}' 상태인 공고가 없어요.`

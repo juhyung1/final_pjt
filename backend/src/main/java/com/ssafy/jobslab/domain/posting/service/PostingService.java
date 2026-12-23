@@ -29,6 +29,7 @@ import com.ssafy.jobslab.domain.posting.dto.PostingDtos.RequirementRow;
 import com.ssafy.jobslab.domain.posting.dto.PostingDtos.SearchCondition;
 import com.ssafy.jobslab.domain.posting.mapper.PostingMapper;
 import com.ssafy.jobslab.global.dto.PageResponse;
+import com.ssafy.jobslab.global.dto.Paging;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
@@ -43,7 +44,6 @@ public class PostingService {
 	public static final String SORT_LATEST = "latest";
 	public static final String SORT_RECOMMENDED = "recommended";
 
-	static final int MAX_PAGE_SIZE = 50;
 	/** 한 번에 거를 수 있는 기술 수(중복은 하나로 센다). */
 	static final int MAX_SKILLS = 10;
 	/** 근거 일치율에서 필수 역량의 가중치. 우대·미표기는 1. */
@@ -87,9 +87,7 @@ public class PostingService {
 		if (distinctSkillIds(skillIds).size() > MAX_SKILLS) {
 			throw badRequest("TOO_MANY_SKILLS", "skillId 는 최대 " + MAX_SKILLS + "개까지 보낼 수 있어요.");
 		}
-		if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
-			throw badRequest("INVALID_PAGE", "page 는 0 이상, size 는 1~" + MAX_PAGE_SIZE + " 사이로 주세요.");
-		}
+		Paging.offset(page, size);
 	}
 
 	/**
@@ -109,7 +107,7 @@ public class PostingService {
 		if (SORT_RECOMMENDED.equals(sort)) {
 			return recommended(userId, condition, today, page, size, total, scrapIds);
 		}
-		List<PostingRow> rows = mapper.findPostings(condition, page * size, size);
+		List<PostingRow> rows = mapper.findPostings(condition, Paging.offset(page, size), size);
 		Map<Long, List<RequirementRow>> requirements = requirementsByPosting(ids(rows));
 		List<PostingItem> content = rows.stream()
 				.map(p -> PostingDtos.item(p, expired(p, today), requirements.getOrDefault(p.id(), List.of()), null,

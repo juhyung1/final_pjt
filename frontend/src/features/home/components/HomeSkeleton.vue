@@ -2,7 +2,7 @@
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 
-// S-06 홈을 불러오는 동안의 자리 표시. 칸 배치는 HomeView 와 같다: 인사 · 안내 띠 · 기록/분석 · 카드 3칸 · 카드 2칸.
+// S-06 홈을 불러오는 동안의 자리 표시. 칸 배치는 HomeView 와 같다: 인사 · 안내 띠 · 기록/분석 · 지원/일정 · 카드 3칸.
 </script>
 
 <template>
@@ -13,17 +13,17 @@ import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
     </div>
     <BaseSkeleton shape="block" size-class="h-60 md:h-32" />
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <BaseSkeleton shape="block" size-class="h-82 lg:col-span-5 lg:h-auto" />
+      <BaseSkeleton shape="block" size-class="h-107 lg:col-span-5 lg:h-auto" />
       <BaseSkeleton shape="block" size-class="h-119 md:h-113 lg:col-span-7" />
     </div>
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <BaseSkeleton shape="block" size-class="h-60 md:h-54 lg:h-auto" />
-      <BaseSkeleton shape="block" size-class="h-76 lg:h-auto" />
-      <BaseSkeleton shape="block" size-class="h-92" />
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <BaseSkeleton shape="block" size-class="h-96 lg:col-span-7" />
+      <BaseSkeleton shape="block" size-class="h-76 lg:col-span-5 lg:h-auto" />
     </div>
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <BaseSkeleton shape="block" size-class="h-58" />
-      <BaseSkeleton shape="block" size-class="h-47 md:h-42 lg:h-auto" />
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <BaseSkeleton shape="block" size-class="h-60" />
+      <BaseSkeleton shape="block" size-class="h-58 lg:h-auto" />
+      <BaseSkeleton shape="block" size-class="h-58 lg:h-auto" />
     </div>
   </BaseSkeletonArea>
 </template>

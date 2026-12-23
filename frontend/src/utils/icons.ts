@@ -35,7 +35,8 @@ export type IconName =
   | 'flask'
   | 'activity'
   | 'star'
-  | 'star-outline'
+  | 'bookmark'
+  | 'bookmark-fill'
   | 'heart'
   | 'heart-fill'
   | 'check'
@@ -244,13 +245,25 @@ export const ICONS: Record<IconName, IconDef> = {
       },
     ],
   },
-  'star-outline': {
+  // 스크랩(관심 공고·글): 빈 책갈피와 채운 책갈피. 직접 그렸다.
+  bookmark: {
     size: 24,
     strokeWidth: 1.5,
     shapes: [
       p(
-        'M12 3.2L14.6 8.7L20.6 9.5L16.2 13.7L17.3 19.7L12 16.8L6.7 19.7L7.8 13.7L3.4 9.5L9.4 8.7L12 3.2Z',
+        'M7 3.75H17C17.83 3.75 18.5 4.42 18.5 5.25V20.25L12 15.75L5.5 20.25V5.25C5.5 4.42 6.17 3.75 7 3.75Z',
       ),
+    ],
+  },
+  'bookmark-fill': {
+    size: 24,
+    strokeWidth: 1.5,
+    shapes: [
+      {
+        kind: 'path',
+        d: 'M7 3.75H17C17.83 3.75 18.5 4.42 18.5 5.25V20.25L12 15.75L5.5 20.25V5.25C5.5 4.42 6.17 3.75 7 3.75Z',
+        fill: true,
+      },
     ],
   },
   heart: {

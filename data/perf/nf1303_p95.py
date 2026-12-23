@@ -13,7 +13,7 @@
   NF1303_BASE_URL      기본 http://localhost:8080
   MAIL_OUTBOX_DIR      setup 에 필요. 로컬 백엔드가 메일을 쓰는 폴더(백엔드와 같은 값). 인증 번호를 여기서 읽는다
   NF1303_LOGIN_ID      기본 nf1303_perf@example.com (반드시 'nf1303_' 로 시작. 시드·삭제 SQL 이 이 접두사로 계정을 찾는다)
-  NF1303_PASSWORD      필수. 8~72자. 예시 계정 전용 값을 쓴다(실제 회원 비밀번호 금지)
+  NF1303_PASSWORD      필수. 8~20자, 영어·숫자·특수문자 포함(가입 규칙). 예시 계정 전용 값을 쓴다(실제 회원 비밀번호 금지)
   NF1303_RUNS          API 마다 측정 횟수. 기본 100
   NF1303_WARMUP        버리는 예열 횟수. 기본 10 (JIT·커넥션 풀·캐시가 데워지게 한다)
   NF1303_THRESHOLD_MS  합격 기준(ms). 기본 1000
@@ -36,6 +36,7 @@ from http.cookiejar import CookieJar
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import signup_mail  # noqa: E402
+from server_rules import signup_password_problem  # noqa: E402
 
 BASE_URL = os.environ.get("NF1303_BASE_URL", "http://localhost:8080").rstrip("/")
 LOGIN_ID = os.environ.get("NF1303_LOGIN_ID", "nf1303_perf@example.com")
@@ -117,6 +118,9 @@ def need_password():
 
 def setup():
     need_password()
+    problem = signup_password_problem(PASSWORD)
+    if problem:
+        sys.exit(f"NF1303_PASSWORD: {problem}")
     outbox = os.environ.get("MAIL_OUTBOX_DIR")
     if not outbox:
         sys.exit("MAIL_OUTBOX_DIR 환경 변수가 필요하다(백엔드와 같은 폴더). 가입 인증 번호를 읽는다.")

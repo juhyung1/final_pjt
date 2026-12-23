@@ -12,7 +12,7 @@ const preview = read('../src/features/posting/composables/useScrapPreview.ts')
 test('회원이면 목록 보기 오른쪽 칸에 내 관심 공고만 오고, 비회원은 칸 자체가 없다', () => {
   assert.match(
     view,
-    /<div v-if="auth\.isLoggedIn" class="shrink-0 lg:w-64">\s*<ScrapPreviewCard \/>\s*<\/div>/,
+    /<div v-if="auth\.isLoggedIn" class="shrink-0 lg:w-64">\s*<ScrapPreviewCard class="lg:sticky [^"]+" \/>\s*<\/div>/,
   )
 })
 

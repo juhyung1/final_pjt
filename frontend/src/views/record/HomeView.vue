@@ -21,7 +21,7 @@ import { REANALYZE_NOTICE } from '@/api/homeRules'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/utils/cn'
 
-// S-05 홈. 불러오기는 useHome(GET /home)과 useHomeExtras(분석·체크아웃·일정·관심 공고 수)가 맡고 이 파일은 카드를 조립한다.
+// S-05 홈. 불러오기는 useHome(GET /home)과 useHomeExtras(분석·체크아웃·일정·챌린지·지원 단계)가 맡고 이 파일은 카드를 조립한다.
 const auth = useAuthStore()
 const { home, loading, error, load } = useHome()
 const extras = useHomeExtras()
@@ -76,22 +76,33 @@ const otherRetros = computed(
             :week="extras.week.value"
             :streak="extras.streak.value"
             :record-to="{ name: 'ExperienceNew' }"
+            :challenge="extras.challenge.value"
           />
-          <HomeAnalysisCard :history="extras.analyses.value" :today="extras.today" />
+          <HomeAnalysisCard
+            :history="extras.analyses.value"
+            :today="extras.today"
+            :loading="extras.analysisLoading.value"
+          />
         </div>
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <HomeProgressCard :experiment="featured" />
+        <!-- 지원 준비: 지원 단계별 개수와 관심 공고, 다가오는 일정 -->
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <HomePostingsCard
+            :items="home.savedPostings"
+            :total="extras.scrapTotal.value"
+            :steps="extras.applicationSteps.value"
+          />
           <HomeScheduleCard :rows="extras.scheduleRows.value" />
-          <HomePostingsCard :items="home.savedPostings" :total="extras.scrapTotal.value" />
         </div>
+        <!-- 쌓아 온 것. 회고할 실험이 더 있으면 네 칸이라 두 줄로 나눈다. -->
         <div
           :class="
-            cn('grid grid-cols-1 gap-6', otherRetros.length ? 'lg:grid-cols-3' : 'lg:grid-cols-2')
+            cn('grid grid-cols-1 gap-6', otherRetros.length ? 'lg:grid-cols-2' : 'lg:grid-cols-3')
           "
         >
+          <HomeProgressCard :experiment="featured" />
           <HomeRecentCard :items="home.recentExperiences" :titles="extras.recentTitles.value" />
           <HomeExperimentCard v-if="otherRetros.length" :items="otherRetros" />
-          <HomeRoleCardLink />
+          <HomeRoleCardLink :roles="extras.roleScores.value" />
         </div>
       </template>
     </LoadingSwap>

@@ -2,10 +2,9 @@ import { expect, test } from '@playwright/test'
 import { loginAs } from './helpers'
 
 const RED = 'rgb(229, 38, 62)'
-const YELLOW = 'rgb(255, 193, 7)'
-const DARK_YELLOW = 'rgb(161, 98, 7)'
+const BLUE = 'rgb(67, 97, 238)'
 
-test('글 반응은 누르면 하트는 빨강, 별은 노랑으로 칠하고 취소하면 색이 빠진다', async ({
+test('글 반응은 누르면 하트는 빨강, 책갈피는 파랑으로 칠하고 취소하면 색이 빠진다', async ({
   page,
 }) => {
   await loginAs(page, '/community')
@@ -33,9 +32,9 @@ test('글 반응은 누르면 하트는 빨강, 별은 노랑으로 칠하고 �
   const before = Number(await scrap.innerText())
   await scrap.click()
   await expect(scrap).toHaveText(String(before + 1))
-  await expect(scrap.locator('svg')).toHaveCSS('color', YELLOW)
+  await expect(scrap.locator('svg')).toHaveCSS('color', BLUE)
   await expect(scrap.locator('svg path')).toHaveAttribute('fill', 'currentColor')
-  await expect(scrap.locator('span')).toHaveCSS('color', DARK_YELLOW)
+  await expect(scrap.locator('span')).toHaveCSS('color', BLUE)
   // 토스트 없이 색과 숫자로만 보이고, 다시 누르면 취소된다(12/23)
   await expect(page.getByRole('status').filter({ hasText: '스크랩' })).toHaveCount(0)
   await scrap.click()
@@ -64,7 +63,7 @@ test('글 목록도 내가 누른 좋아요는 빨강, 스크랩은 노랑으로
   const like = row.getByRole('img', { name: /^좋아요 \d+개, 내가 누름$/ })
   await expect(like).toHaveCSS('color', RED)
   await expect(like.locator('svg')).toHaveCSS('color', RED)
-  await expect(row.getByRole('img', { name: '스크랩한 글' })).toHaveCSS('color', YELLOW)
+  await expect(row.getByRole('img', { name: '스크랩한 글' })).toHaveCSS('color', BLUE)
   await expect(row.getByRole('img', { name: /^댓글/ })).not.toHaveCSS('color', RED)
 })
 

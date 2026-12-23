@@ -1,27 +1,23 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseMonthBars from '@/components/common/BaseMonthBars.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import ExperimentFormModal from '@/components/experiment/ExperimentFormModal.vue'
 import ExperimentListItem from '@/components/experiment/ExperimentListItem.vue'
+import ExperimentStatusStrip from '@/components/experiment/ExperimentStatusStrip.vue'
 import ExperimentStatusTabs from '@/components/experiment/ExperimentStatusTabs.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useExperimentList } from '@/features/experiment/composables/useExperimentList'
-import { useMonthlyCompletions } from '@/features/experiment/composables/useMonthlyCompletions'
 import { cn } from '@/utils/cn'
 
 // S-13 내 실험(실험 목록). 상태 필터·쪽·불러오기·직접 작성 모달은 useExperimentList 가 맡고 이 파일은 화면을 조립한다.
 // 실험실 화면(LabView)의 탭 아래 내용이다. 제목 블록·실험실 탭은 LabView 가 그리고, 요소 간격은 28 로 둔다.
 const router = useRouter()
 const list = useExperimentList()
-const { months, load: loadMonths } = useMonthlyCompletions()
-loadMonths()
 const {
   items,
   counts,
@@ -49,24 +45,17 @@ defineExpose({ openForm: list.openForm })
     />
 
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <!-- 완료한 실험이 하나도 없으면 빈 막대만 남으므로 그리지 않는다 -->
-      <BaseCard
-        v-if="months?.some((item) => item.count > 0)"
-        as="section"
-        padding="sm"
+      <!-- 실험이 없거나 건수를 못 불러왔으면 그리지 않는다. 건수는 목록 다음에 오므로 그때까지 자리를 지킨다 -->
+      <ExperimentStatusStrip
+        v-if="counts['']"
+        :counts="counts"
+        :selected="status"
         class="shrink-0 lg:w-72"
-        aria-label="월별 완료한 실험"
-      >
-        <div class="flex items-baseline justify-between gap-2">
-          <h2 class="font-heading text-title-sm text-ink">월별 완료</h2>
-          <span class="text-xs text-ink-muted">회고 저장일 기준</span>
-        </div>
-        <BaseMonthBars :months="months" unit="개" />
-      </BaseCard>
+      />
       <BaseSkeleton
-        v-else-if="loading && !loaded && !months"
+        v-else-if="counts[''] === undefined && !error"
         shape="block"
-        size-class="h-60 shrink-0 lg:w-72"
+        size-class="h-55 shrink-0 lg:w-72"
       />
 
       <LoadingSwap :loading="loading && !loaded" class="flex min-w-0 flex-1 flex-col gap-5">

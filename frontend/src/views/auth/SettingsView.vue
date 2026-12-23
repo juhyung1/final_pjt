@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import AccountActionsCard from '@/features/account/components/AccountActionsCard.vue'
 import AccountSection from '@/features/account/components/AccountSection.vue'
 import PasswordChangeCard from '@/features/account/components/PasswordChangeCard.vue'
@@ -51,6 +53,10 @@ async function onWithdraw() {
         <p class="text-label text-ink-soft">
           구글 계정으로 로그인하고 있어서 따로 바꿀 비밀번호가 없어요.
         </p>
+      </BaseCard>
+      <!-- 로그인 방식을 아직 모르는 동안: 제목과 상자는 보이고 안쪽만 자리를 잡는다. -->
+      <BaseCard v-else-if="!page.error.value" radius="lg" gap="md" title="비밀번호">
+        <BaseSkeletonArea><BaseSkeleton size-class="h-9" /></BaseSkeletonArea>
       </BaseCard>
     </template>
     <AccountActionsCard

@@ -106,9 +106,9 @@ test('중단·다시 시도 화면 연결: AiStatus 의 resume 이벤트가 모�
     assert.ok(src.includes(`:resumable="${name}.stoppedWaiting.value"`), path)
     assert.ok(src.includes(`@resume="${name}.resume`), path)
   }
-  // 자소서는 초안·첨삭이 같은 안내(CoverJobStatus)를 쓴다. idle 이어도 멈춘 상태면 AiStatus 를 보인다
+  // 자소서는 초안·첨삭·다시 쓰기가 같은 안내(CoverJobStatus)를 쓴다. idle 이어도 멈춘 상태면 AiStatus 를 보인다
   const cover = read('../src/components/posting/CoverJobStatus.vue')
-  assert.match(cover, /work\.draftJob\.value : work\.reviewJob\.value/)
+  assert.match(cover, /work\[`\$\{kind\}Job` as const\]\.value/)
   assert.match(cover, /job\.value\.stoppedWaiting\.value/)
   assert.match(cover, /\|\| resumable/)
   assert.match(cover, /@resume="job\.resume\(\)"/)

@@ -17,7 +17,8 @@ export function canScrollTo(scrollHeight: number, viewportHeight: number, top: n
  * 이동 뒤 스크롤을 건드릴지 정한다.
  *  - 'restore'  뒤로·앞으로 가기로 저장된 위치가 있다
  *  - 'hash'     #해시 가 있다(#token=… 처럼 '=' 이 든 값은 화면 속 위치가 아니라 넘긴 값이라 뺀다)
- *  - 'keep'     같은 화면에서 쿼리만 바뀌었거나(필터·페이지·탭) 실험실 탭을 옮겼다: 읽던 자리를 유지한다
+ *  - 'keep'     같은 화면에서 쿼리만 바뀌었거나(필터·페이지·탭) 실험실 탭을 옮겼다: 읽던 자리를 유지한다.
+ *               다만 메뉴 탭이 바뀐 이동은 scrollBehavior 가 맨 위로 올린다
  *  - 'top'      그 밖의 새 화면: 맨 위로
  */
 export function scrollPlan(
@@ -55,4 +56,20 @@ export function waitsForLeave(input: {
   toBranch: LayoutBranch
 }): boolean {
   return !input.isInitial && !input.sameComponent && input.fromBranch === input.toBranch
+}
+
+interface Place {
+  path: string
+  meta: Record<PropertyKey, unknown>
+  matched: readonly unknown[]
+}
+
+/**
+ * 화면이 넘어가는 이동인지. 이런 이동에만 화면 전환을 넣는다.
+ * 처음 열기, 쿼리·해시만 바뀌는 이동(탭·필터·쪽 넘김)과 실험실 탭, 첫 화면·로그인을 오가는 이동은 아니다.
+ */
+export function isPageMove(to: Place, from: Place): boolean {
+  if (from.matched.length === 0) return false
+  if (scrollPlan(to.path, from.path, '', false) === 'keep') return false
+  return [to, from].every(({ meta }) => ['main', 'bleed'].includes(layoutBranch(meta)))
 }

@@ -66,13 +66,11 @@ test('체크아웃 문항 이름은 몰입도·다시 하고 싶은 정도이고
   assert.doesNotMatch(src, /얼마나 몰입했나요|또 하고 싶은가요/)
   assert.match(src, /hint="1 다시 하고 싶지 않다 ~ 5 꼭 다시 하고 싶다"/)
   assert.match(src, /hint="1 전혀 몰입하지 못했다 ~ 5 매우 몰입했다"/)
-  // 작성 화면과 모달이 같은 칸을 쓴다
-  for (const name of ['CheckinModal', 'ExperienceCheckoutSection']) {
-    assert.match(
-      read(`../src/features/experience/components/${name}.vue`),
-      /<ExperienceCheckinFields/,
-    )
-  }
+  // 작성 뒤 팝업과 상세가 같은 모달을 쓴다
+  assert.match(
+    read('../src/features/experience/components/CheckinModal.vue'),
+    /<ExperienceCheckinFields/,
+  )
 })
 
 test('4분면 가로축 눈금은 0·50·100 세 개다', () => {

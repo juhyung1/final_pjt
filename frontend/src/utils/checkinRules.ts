@@ -21,11 +21,6 @@ export function checkinValuesFrom(checkin: Checkin): CheckinFormValues {
   }
 }
 
-/** 임시저장에서 되살린 값. 체크아웃 칸이 없던 옛 임시저장이면 빈 값이다. */
-export function restoreCheckinValues(saved?: Partial<CheckinFormValues>): CheckinFormValues {
-  return { ...emptyCheckinValues(), ...saved }
-}
-
 export function validateCheckin(values: CheckinFormValues): CheckinErrorMap {
   const errors: CheckinErrorMap = {}
   if (values.reason === null) errors.reason = '하게 된 계기를 골라 주세요.'

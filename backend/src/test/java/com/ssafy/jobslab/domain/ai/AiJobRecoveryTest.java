@@ -1,6 +1,7 @@
 package com.ssafy.jobslab.domain.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -177,19 +178,25 @@ class AiJobRecoveryTest {
 
 	String goodReview() {
 		return """
-				{"missingNotes": [{"requirementId": "REQ-%d", "text": "회원 API 경험으로 보여 주세요."}],
+				{"diagnosis": [{"no": 1, "questionType": "OTHER", "material": null, "checks": {"ANSWER": {"status": "GOOD", "quote": null, "comment": "글에 있습니다.", "question": null},
+				   "SITUATION": {"status": "GOOD", "quote": null, "comment": "글에 있습니다.", "question": null},
+				   "ACTION": {"status": "GOOD", "quote": null, "comment": "글에 있습니다.", "question": null},
+				   "RESULT": {"status": "GOOD", "quote": null, "comment": "글에 있습니다.", "question": null},
+				   "LEARNING": {"status": "GOOD", "quote": null, "comment": "글에 있습니다.", "question": null}}}],
+				 "missingNotes": [{"requirementId": "REQ-%d", "text": "회원 API 경험으로 보여 주세요."}],
 				 "unsupportedClaims": [{"no": 1, "quote": "장애를 99%% 줄였습니다.", "reason": "경험 기록에 성과가 없습니다.",
 				   "experienceIds": ["EXP-%d"]}],
 				 "suggestions": [{"no": 1, "quote": "저는 회원 API 를 만들었습니다.", "text": "성과를 경험 기록과 맞춰 주세요."}]}""".formatted(reqRequired, e1);
 	}
 
 	String badReview() {
-		return goodReview().replace("장애를 99% 줄였습니다.", "장애를 크게 줄였습니다.");
+		return goodReview().replace("\"diagnosis\"", "\"none\"");
 	}
 
 	void answer(String content) {
 		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(content, 200));
 		when(aiChatClient.complete(anyString(), anyString(), anyInt())).thenReturn(new AiCompletion(content, 200));
+		when(aiChatClient.complete(anyString(), anyString(), anyString(), anyDouble(), anyInt())).thenReturn(new AiCompletion(content, 200));
 	}
 
 	ResultActions review(String key) throws Exception {

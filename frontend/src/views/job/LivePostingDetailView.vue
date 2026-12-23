@@ -17,7 +17,7 @@ import { cn } from '@/utils/cn'
 import { visibleSelection } from '@/utils/tabKeys'
 
 // 실시간 공공기관 공고 상세(/postings/live/:id). 등록 공고 상세(S-20)와 같은 틀이다: 왼쪽 본문 + 오른쪽 360 사이드, 탭 줄,
-// 하트·저장 토스트·지원 현황. 공공데이터에는 뽑아서 검수한 요구 역량이 없어 "지원 요건" 탭은 공고에 적힌 원문만 보여 준다.
+// 책갈피·저장 토스트·지원 현황. 공공데이터에는 뽑아서 검수한 요구 역량이 없어 "지원 요건" 탭은 공고에 적힌 원문만 보여 준다.
 const router = useRouter()
 const detail = useLivePostingDetail()
 const { posting, loading, error } = detail
@@ -52,7 +52,7 @@ const shownTab = computed({
 
     <LoadingSwap :loading="loading && !posting" class="flex w-full flex-col gap-4.5">
       <template #skeleton>
-        <PostingDetailSkeleton live />
+        <PostingDetailSkeleton live :tabs="TABS" :tab="shownTab" />
       </template>
 
       <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
@@ -108,7 +108,7 @@ const shownTab = computed({
           aria-labelledby="posting-tab-manage"
           :class="
             cn(
-              'flex w-full min-w-0 flex-col gap-6 lg:w-90 lg:shrink-0',
+              'flex w-full min-w-0 flex-col gap-6 lg:sticky lg:top-[calc(var(--header-height)+--spacing(3))] lg:max-h-[calc(100dvh-var(--header-height)-(--spacing(25)))] lg:w-90 lg:shrink-0 lg:overflow-y-auto lg:scrollbar-hidden',
               tab === 'manage' ? '' : 'max-lg:hidden',
             )
           "

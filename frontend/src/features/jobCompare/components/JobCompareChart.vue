@@ -89,8 +89,9 @@ const roles = computed(() => [
       </section>
     </div>
     <p class="text-xs text-ink-muted">
-      fitroute 등록 공고 기준(마감 포함) · {{ a.jobRoleName }} {{ a.postingCount }}건,
-      {{ b.jobRoleName }} {{ b.postingCount }}건 중 그 역량을 요구한 비율
+      역량은 NCS(국가직무능력표준) 능력단위 · 비율은 fitroute 등록 공고 기준(마감 포함) ·
+      {{ a.jobRoleName }} {{ a.postingCount }}건, {{ b.jobRoleName }} {{ b.postingCount }}건 중 그
+      역량을 요구한 비율
     </p>
   </div>
 </template>

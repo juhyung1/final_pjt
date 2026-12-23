@@ -57,7 +57,7 @@ test('실험실 탭을 오가도 제목 자리·탭은 그대로고 아래 내�
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
-test('실험실 탭을 내린 상태에서 옮겨도 스크롤 자리가 그대로고, 위로 올리면 잡아 둔 빈자리가 풀린다', async ({
+test('내린 상태에서 필터를 바꾸면 자리가 그대로고 위로 올리면 빈자리가 풀리며, 실험실 탭을 옮기면 맨 위에서 시작한다', async ({
   page,
 }) => {
   skipWide(page)
@@ -71,12 +71,10 @@ test('실험실 탭을 내린 상태에서 옮겨도 스크롤 자리가 그대�
   })
   expect(target).toBeGreaterThan(0)
 
-  for (const name of ['내 실험', '챌린지']) {
-    await labTabs(page).getByRole('button', { name }).click()
-    await expect(title(page)).toHaveText(name)
-    await page.waitForTimeout(800) // 불러오는 동안 문서가 짧아지는 때를 지난다
-    expect(await page.evaluate(() => window.scrollY)).toBe(target)
-  }
+  await filter(page, '기간별 보기').getByRole('button', { name: /^예정/ }).click()
+  await expect(page.locator('article')).toHaveCount(1)
+  await page.waitForTimeout(800) // 불러오는 동안 문서가 짧아지는 때를 지난다
+  expect(await page.evaluate(() => window.scrollY)).toBe(target)
 
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   await expect
@@ -87,6 +85,14 @@ test('실험실 탭을 내린 상태에서 옮겨도 스크롤 자리가 그대�
       }),
     )
     .toBe(true)
+
+  // 탭은 메뉴 이동이라 맨 위에서 시작한다(scrollBehavior 의 isMenuChange)
+  for (const name of ['내 실험', '챌린지']) {
+    await page.evaluate(() => window.scrollTo({ top: 20, behavior: 'instant' }))
+    await labTabs(page).getByRole('button', { name }).click()
+    await expect(title(page)).toHaveText(name)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  }
 })
 
 test('챌린지 기간 필터는 주소에 남고 뒤로 가기에도 유지된다', async ({ page }) => {

@@ -51,40 +51,26 @@
 
 ### 3. 초기 스키마와 사전 시드
 
-저장소 루트의 `docker-compose.yml`로 MySQL 8.4를 띄우면 아래 두 파일과 공고 40건 시드가 처음 한 번 자동으로 들어간다. (`docker compose up -d`, 루트 README 5.3)
+저장소 루트의 `docker-compose.yml`로 MySQL 8.4를 띄우면 아래 다섯 파일이 처음 한 번 자동으로 들어간다. (`docker compose up -d`, 루트 README 5.3)
 
 직접 설치한 MySQL 8.4를 쓸 때는 빈 데이터베이스를 만들고, 해당 DB를 선택한 MySQL 클라이언트에서 저장소 루트를 기준으로 한 번만 실행한다.
 
 ```sql
+-- docker-compose.yml 의 01~05 와 같은 순서. 하나라도 빠지면 공고나 기술이 비어 보인다.
 SOURCE schema.sql;
 SOURCE data/seed/dictionary_v1/seed_dictionary_v1.sql;
+SOURCE data/seed/postings_v1/seed_postings_v1.sql;
+SOURCE data/seed/requirements_v1/seed_requirements_v1.sql;
+SOURCE data/seed/skill_alias_v1/seed_skill_alias_v1.sql;
 ```
 
-두 파일은 초기 설치용이며 재실행이나 기존 DB의 스키마 변경을 처리하지 않는다. 운영 데이터에 적용하기 전에는 별도 마이그레이션과 검토가 필요하다. MySQL에는 스키마가 자동 적용되지 않는다. `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`를 해당 DB에 맞게 설정한다.
+다섯 파일은 초기 설치용이며 재실행이나 기존 DB의 스키마 변경을 처리하지 않는다. 운영 데이터에 적용하기 전에는 별도 마이그레이션과 검토가 필요하다. MySQL에는 스키마가 자동 적용되지 않는다. `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`를 해당 DB에 맞게 설정한다.
 
 실제 MySQL Mapper 통합 테스트는 위 스키마와 시드만 적재된 별도 DB를 사용한다. DB 환경 변수 외에 `JOBSLAB_DB_INTEGRATION_TEST=true`를 설정한 뒤 `./gradlew test`를 실행한다. 설정하지 않으면 기존 DB 없는 테스트만 실행한다.
 
 ## 패키지 구조
 
-```text
-com.ssafy.jobslab
-├─ JobslabApplication
-├─ global
-│  ├─ client      외부 API 클라이언트 (공공데이터, AI, 커리어넷)
-│  ├─ config      SecurityConfig, OpenApiConfig
-│  ├─ controller  HealthController
-│  └─ error       ErrorResponse, GlobalExceptionHandler
-└─ domain         도메인별 패키지 (아직 비어 있다)
-                  user, experience, checkin, job, analysis, ai,
-                  experiment, posting, home, community, challenge
-
-src/main/resources
-├─ application.yml
-└─ mapper/        MyBatis 매퍼 XML (mapper/**/*.xml)
-```
-
-도메인 패키지는 `controller`, `service`, `mapper`, `dto` 하위 패키지를 둔다.
-외부 API 클라이언트는 `global/client`에 둔다. 키는 `application.yml`의 `app.*`에서 읽고, AI 키는 백엔드에서만 쓴다.
+패키지 목록은 [루트 README 6.3](../README.md#63-back-end-spring-boot)에 있다. 외부 API 클라이언트는 `global/client`에 둔다. 키는 `application.yml`의 `app.*`에서 읽고, AI 키는 백엔드에서만 쓴다.
 
 ### 계층 규칙
 
@@ -125,14 +111,7 @@ src/main/resources
 
 ### 접근 규칙
 
-| 경로 | 규칙 |
-|---|---|
-| `/api/auth/**`, `/api/health` | 누구나 |
-| GET `/api/job-roles/**`, `/api/postings/**`, `/api/posts/**` | 누구나 |
-| Swagger 경로 | 누구나 |
-| `/api/admin/**` | ADMIN만 |
-| 그 밖의 `/api/**` | 로그인 필요 |
-| `/api/**` 밖의 경로 | 막음 |
+경로별 공개·로그인·운영자 규칙은 [SecurityConfig.java](src/main/java/com/ssafy/jobslab/global/config/SecurityConfig.java)가 기준이다.
 
 ### CSRF
 
@@ -143,6 +122,6 @@ src/main/resources
 
 ### CORS
 
-- `http://localhost:5173`만 허용하고 쿠키를 함께 보낸다. (`allowCredentials`)
+- `http://localhost:5173`과 `http://127.0.0.1:5173`만 허용하고 쿠키를 함께 보낸다. (`allowCredentials`)
 - 프런트는 요청에 `credentials: 'include'`(axios는 `withCredentials: true`)를 켜야 한다.
 - 허용 헤더는 `Content-Type`, `Accept`, `X-XSRF-TOKEN`, `Idempotency-Key`다.

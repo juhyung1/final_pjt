@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseStatus from '@/components/common/BaseStatus.vue'
@@ -10,18 +11,23 @@ import type { HomePosting } from '@/types/home'
 import { daysLeft } from '@/api/postings'
 import { deadlineTone } from '@/utils/deadlineTone'
 import { useHomePostingInfo } from '../composables/useHomePostingInfo'
+import type { HomeApplicationCount } from '../homeView'
+import HomeApplicationSteps from './HomeApplicationSteps.vue'
 import HomeCardHeader from './HomeCardHeader.vue'
 
-// 홈 "관심 공고"(디자인 목업 v2): 제목 옆에 전체 개수, 행마다 제목과 "회사 · 기술", 오른쪽에 내 기록 일치율.
+// 홈 "지원 현황과 관심 공고": 위에 지원 단계별 개수(남긴 지원 상태가 있을 때만), 아래에 관심 공고. 행마다 제목과 "회사 · 기술", 오른쪽에 내 기록 일치율.
 // 일치율은 공고의 요구 역량 중 내 기록에 근거가 있는 비율이고 공고 검색 추천순과 같은 값이다. 요구 역량이 없는 공고는 숫자를 비운다.
 // 마감이 5일 안이거나 지난 공고만 마감 표시를 붙인다. 지원 상태와 메모는 내가 남긴 것이 있을 때만 보이고, 고치는 곳은 공고 상세다.
 interface Props {
   items: HomePosting[]
   total: number | null
+  steps: HomeApplicationCount[]
 }
 
-const { items } = defineProps<Props>()
-const info = useHomePostingInfo(() => items)
+const { items, steps } = defineProps<Props>()
+// 단계별 개수가 있으면 옆 "다가오는 일정"과 높이가 맞게 2건만 보인다. 나머지는 "전체"에서 본다.
+const shown = computed(() => items.slice(0, steps.length ? 2 : 3))
+const info = useHomePostingInfo(() => shown.value)
 
 const subText = (item: HomePosting) =>
   [item.company, ...(info.value[item.id]?.skills ?? [])].filter(Boolean).join(' · ')
@@ -34,16 +40,27 @@ function needsDeadline(item: HomePosting): boolean {
 </script>
 
 <template>
-  <BaseCard radius="lg" class="min-w-0">
+  <BaseCard radius="lg" class="min-w-0 lg:col-span-7">
     <HomeCardHeader
-      title="관심 공고"
-      :count="total"
-      link-label="전체"
-      :to="{ name: 'ScrapList' }"
+      title="지원 현황과 관심 공고"
+      link-label="지원 관리"
+      :to="{ name: 'Schedules' }"
     />
+    <HomeApplicationSteps v-if="steps.length" :steps="steps" />
+    <div class="flex items-baseline justify-between gap-3">
+      <h3 class="text-label font-semibold text-ink">
+        관심 공고
+        <b v-if="total" class="font-component text-primary-600 tabular-nums">{{ total }}</b>
+      </h3>
+      <RouterLink
+        class="shrink-0 text-label whitespace-nowrap text-primary-600"
+        :to="{ name: 'ScrapList' }"
+        ><span class="sr-only">관심 공고 </span>전체</RouterLink
+      >
+    </div>
     <ul v-if="items.length" class="flex flex-col">
       <li
-        v-for="item in items"
+        v-for="item in shown"
         :key="`${item.livePostingId ? 'live' : 'posting'}-${item.id}`"
         class="flex items-center gap-3 border-b border-line-soft py-3 first:pt-0 last:border-b-0 last:pb-0"
       >

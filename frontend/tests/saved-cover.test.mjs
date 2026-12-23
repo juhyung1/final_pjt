@@ -21,12 +21,13 @@ const item = (rest) => ({
   ...rest,
 })
 
-test('상태 이름: 작성 중·최종본·AI 초안·AI 첨삭', () => {
+test('상태 이름: 작성 중·최종본·AI 초안·AI 첨삭·AI 다시 쓰기', () => {
   const label = (rest) => savedCoverLook(item(rest)).label
   assert.equal(label({}), '작성 중')
   assert.equal(label({ status: 'FINISHED' }), '최종본')
   assert.equal(label({ status: 'AI_ONLY', aiFeature: 'COVER_DRAFT' }), 'AI 초안')
   assert.equal(label({ status: 'AI_ONLY', aiFeature: 'COVER_REVIEW' }), 'AI 첨삭')
+  assert.equal(label({ status: 'AI_ONLY', aiFeature: 'COVER_REWRITE' }), 'AI 다시 쓰기')
 })
 
 test('여는 주소: 저장한 글은 공고로, AI 결과는 작업 번호를 붙인다', () => {
@@ -38,6 +39,10 @@ test('여는 주소: 저장한 글은 공고로, AI 결과는 작업 번호를 �
   assert.deepEqual(
     savedCoverRoute(item({ status: 'AI_ONLY', aiJobId: 3, aiFeature: 'COVER_REVIEW' })).query,
     { aiJobId: '3', tab: 'review' },
+  )
+  assert.deepEqual(
+    savedCoverRoute(item({ status: 'AI_ONLY', aiJobId: 3, aiFeature: 'COVER_REWRITE' })).query,
+    { aiJobId: '3', tab: 'rewrite' },
   )
 })
 

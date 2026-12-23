@@ -37,6 +37,7 @@ import com.ssafy.jobslab.domain.analysis.dto.EvidenceResponse.CompetencyLevel;
 import com.ssafy.jobslab.domain.analysis.dto.EvidenceResponse.Item;
 import com.ssafy.jobslab.domain.analysis.mapper.AnalysisMapper;
 import com.ssafy.jobslab.global.dto.PageResponse;
+import com.ssafy.jobslab.global.dto.Paging;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /** API 명세 2.5 2축 분석 (F1305·JL07). */
@@ -46,7 +47,6 @@ public class AnalysisService {
 	static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 	static final int MAX_PERIOD_DAYS = 366;
 	static final int DEFAULT_PERIOD_DAYS = 14;
-	static final int MAX_PAGE_SIZE = 50;
 
 	private final AnalysisMapper analysisMapper;
 	private final AnalysisSnapshotWriter snapshotWriter;
@@ -100,11 +100,8 @@ public class AnalysisService {
 	}
 
 	public PageResponse<AnalysisResponse> getHistory(long userId, int page, int size) {
-		if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGE",
-					"page 는 0 이상, size 는 1~" + MAX_PAGE_SIZE + " 사이로 주세요.");
-		}
-		List<SnapshotRow> rows = analysisMapper.findSnapshots(userId, page * size, size);
+		int offset = Paging.offset(page, size);
+		List<SnapshotRow> rows = analysisMapper.findSnapshots(userId, offset, size);
 		long total = analysisMapper.countSnapshots(userId);
 		return new PageResponse<>(toResponses(rows), page, size, total);
 	}

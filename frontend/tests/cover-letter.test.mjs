@@ -11,6 +11,7 @@ import {
   FEATURES,
   normalizeCoverDraft,
   normalizeCoverReview,
+  normalizeCoverRewrite,
   recoverReviewText,
   questionsFromDraft,
   requestKey,
@@ -227,4 +228,54 @@ test('새 초안이 오면 앞 글에 받은 첨삭을 비워, 새 글에 "짚�
     src.match(/watch\(jobs\.draftJob\.result, \(result\) => \{([\s\S]*?)\n {4}\}\)/)?.[1] ?? ''
   assert.match(body, /draftAnswerText\(/)
   assert.match(body, /clearReview\(c\)/)
+})
+
+test('첨삭의 구조 진단: 모르는 상태는 버리고, 예전 결과(진단 없음)는 빈 목록으로 연다', () => {
+  const [a, old] = normalizeCoverReview({
+    answers: [
+      {
+        questionTypeLabel: '직무 역량',
+        checks: [
+          { key: 'ANSWER', label: '질문에 답했나', status: 'GOOD', question: '무시할 질문' },
+          {
+            key: 'RESULT',
+            label: '결과와 근거',
+            status: 'MISSING',
+            comment: '없어요',
+            question: '?',
+            hint: '전 → 후 값과 잰 방법',
+          },
+          { key: 'X', label: '모름', status: 'SCORE' },
+        ],
+        material: { experience: { id: 3, name: '서버 배포' }, reason: '과정이 더 잘 보여요.' },
+      },
+      { question: '예전 결과', suggestions: [] },
+    ],
+  }).answers
+  assert.deepEqual(
+    a.checks.map((c) => [c.key, c.status, c.question, c.hint]),
+    [
+      ['ANSWER', 'GOOD', '', ''],
+      ['RESULT', 'MISSING', '?', '전 → 후 값과 잰 방법'],
+    ],
+  )
+  assert.equal(a.material.experience.id, 3)
+  assert.deepEqual([old.checks, old.material, old.questionType], [[], null, ''])
+})
+
+test('다시 쓰기 결과: 글자 수와 넘친 만큼을 세고, 글이 없으면 null', () => {
+  const r = normalizeCoverRewrite({
+    answers: [{ text: '가나다라', limit: 3, unsupportedSkills: ['Kafka', null] }],
+  })
+  assert.deepEqual(
+    [r.charCount, r.overBy, r.unsupportedSkills, r.isTrimmed],
+    [4, 1, ['Kafka'], false],
+  )
+  assert.equal(
+    normalizeCoverRewrite({ answers: [{ text: '글', isTrimmed: true }] }).isTrimmed,
+    true,
+  )
+  assert.equal(normalizeCoverRewrite({ answers: [{ text: '' }] }), null)
+  assert.equal(normalizeCoverRewrite(null), null)
+  assert.match(requestKey(FEATURES.rewrite, 9, []), /^cover-rewrite-9-/)
 })

@@ -27,6 +27,9 @@ import com.ssafy.jobslab.global.error.ApiException;
 @Component
 public class CoverContext {
 
+	/** 첨삭·다시 쓰기에 보내는 경험 글의 최대 글자 수. 제목(200자)만으로는 무엇을 했는지 알 수 없는 긴 기록을 위한 것이다. */
+	static final int MAX_DETAIL = 1000;
+
 	private final AiJobMapper aiJobMapper;
 	private final PostingMapper postingMapper;
 	private final PostingHelperPrompt postingHelperPrompt;
@@ -45,13 +48,16 @@ public class CoverContext {
 	 * @param requirementNames 응답에 써도 되는 요구 id → 이름
 	 * @param experienceTitles 응답에 써도 되는 경험 id → 제목
 	 * @param experienceTexts 경험 id → 모델에 보낸 경험 글(제목 + 역량 이름). 문단이 쓴 기술이 인용한 경험에 있는지 볼 때 쓴다
+	 * @param detailedExperiences 첨삭·다시 쓰기에 보내는 경험 목록. 제목에서 잘린 긴 기록은 detail 에 앞부분을 더 넣는다
+	 * @param detailTexts detail 로 보낸 글. 첨삭·다시 쓰기의 숫자 검사에 더한다
 	 * @param readableTexts 숫자 검사에 쓰는, 사람이 읽는 입력 텍스트 (id·날짜는 넣지 않는다)
 	 * @param evidencedCompetencies 내 경험에 태그가 있는 역량 id
 	 */
 	public record Data(long postingId, Map<String, String> postingData, List<RequirementRow> shownRequirements,
 			List<Map<String, Object>> requirements, List<Map<String, Object>> experiences,
 			Map<String, String> requirementNames, Map<String, String> experienceTitles,
-			Map<String, String> experienceTexts, List<String> readableTexts, Set<Long> evidencedCompetencies) {
+			Map<String, String> experienceTexts, List<Map<String, Object>> detailedExperiences, List<String> detailTexts,
+			List<String> readableTexts, Set<Long> evidencedCompetencies) {
 
 		public boolean hasExperience() {
 			return !experiences.isEmpty();
@@ -125,6 +131,8 @@ public class CoverContext {
 		Map<String, String> experienceTitles = new LinkedHashMap<>();
 		Map<String, String> experienceTexts = new LinkedHashMap<>();
 		List<Map<String, Object>> expData = new ArrayList<>();
+		List<Map<String, Object>> detailed = new ArrayList<>();
+		List<String> detailTexts = new ArrayList<>();
 		for (HelperExperienceRow e : experiences) {
 			String id = "EXP-" + e.id();
 			String title = cut(e.task());
@@ -140,6 +148,16 @@ public class CoverContext {
 			m.put("title", title);
 			m.put("competencies", names);
 			expData.add(m);
+			String full = e.task() == null ? "" : e.task().strip();
+			if (full.length() <= PostingHelperPrompt.MAX_TEXT) {
+				detailed.add(m);
+				continue;
+			}
+			String detail = cut(full, MAX_DETAIL);
+			detailTexts.add(detail);
+			Map<String, Object> withDetail = new LinkedHashMap<>(m);
+			withDetail.put("detail", detail);
+			detailed.add(withDetail);
 		}
 
 		Map<String, String> postingData = new LinkedHashMap<>();
@@ -147,7 +165,7 @@ public class CoverContext {
 		postingData.put("company", posting.company());
 		postingData.put("jobRole", posting.jobRoleName());
 		return new Data(postingId, postingData, shown, reqData, expData, requirementNames, experienceTitles,
-				experienceTexts, readable, evidencedCompetencies(userId, experienceIds, experiences));
+				experienceTexts, detailed, detailTexts, readable, evidencedCompetencies(userId, experienceIds, experiences));
 	}
 
 	/**
@@ -205,11 +223,11 @@ public class CoverContext {
 	}
 
 	private static String cut(String text) {
-		if (text == null) {
-			return null;
-		}
-		String s = text.strip();
-		return s.length() <= PostingHelperPrompt.MAX_TEXT ? s : s.substring(0, PostingHelperPrompt.MAX_TEXT) + "…";
+		return text == null ? null : cut(text.strip(), PostingHelperPrompt.MAX_TEXT);
+	}
+
+	private static String cut(String text, int max) {
+		return text.length() <= max ? text : text.substring(0, max) + "…";
 	}
 
 }

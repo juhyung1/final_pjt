@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
-import { experienceTitle, experienceTitleInput } from '../src/utils/experienceTitle.ts'
+import {
+  EXPERIENCE_TASK_MAX,
+  experienceTitle,
+  experienceTitleInput,
+} from '../src/utils/experienceTitle.ts'
 
 const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
 
@@ -46,4 +50,17 @@ test('진행 기록의 두 목록은 한 일이 아니라 제목을 보인다', 
     read('features/progress/components/WishRanking.vue'),
     /\{\{ experienceTitle\(experience\) \}\}/,
   )
+})
+
+test('한 일은 서버와 같이 5,000자까지다', () => {
+  assert.equal(EXPERIENCE_TASK_MAX, 5000)
+  const service = readFileSync(
+    new URL(
+      '../../backend/src/main/java/com/ssafy/jobslab/domain/experience/ExperienceService.java',
+      import.meta.url,
+    ),
+    'utf8',
+  )
+  assert.match(service, /MAX_TASK = 5000;/)
+  assert.match(read('api/experiences.ts'), /EXPERIENCE_TASK_MAX/)
 })

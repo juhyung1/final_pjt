@@ -131,7 +131,8 @@ function onRouteEntered() {
           )
         "
       >
-        <MyPageProfileBox v-if="isMyPage" class="max-[1099px]:mb-5" />
+        <!-- 휴대폰에서는 내 정보 상자를 빼고 탭과 내용부터 보인다(이름·설정은 전체 메뉴에 있다) -->
+        <MyPageProfileBox v-if="isMyPage" class="max-[1099px]:mb-5 max-md:hidden" />
         <SectionSidebar
           v-else-if="section"
           :menu="section"

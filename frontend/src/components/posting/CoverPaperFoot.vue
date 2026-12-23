@@ -39,7 +39,8 @@ const VIEWS: { view: CoverView; label: string }[] = [
 
 <template>
   <footer class="flex flex-col gap-2 border-t border-line-soft pt-4">
-    <div class="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
+    <!-- 휴대폰에서는 늘 두 줄로 둔다. 한 줄에 들어갈 듯 말 듯한 폭이라 글자 수가 바뀔 때 버튼 줄이 오르내린다 -->
+    <div class="flex items-start justify-between gap-x-5 gap-y-3 max-sm:flex-col sm:flex-wrap">
       <div class="flex min-h-8 flex-wrap items-center gap-x-5 gap-y-1">
         <p :class="cn('text-xs text-ink-muted', isOver && 'font-semibold text-danger-600')">
           {{ count.withSpaces }} / {{ limit }}자 · 공백 제외 {{ count.withoutSpaces }}자

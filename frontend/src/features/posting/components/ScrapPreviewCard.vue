@@ -50,7 +50,7 @@ const titleId = useId()
         </li>
       </ul>
       <p v-else class="text-sm text-ink-soft">
-        아직 저장한 공고가 없어요. 공고의 하트를 누르면 여기에 모여요.
+        아직 저장한 공고가 없어요. 공고의 책갈피를 누르면 여기에 모여요.
       </p>
     </div>
   </BaseCard>

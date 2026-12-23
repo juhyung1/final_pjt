@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useLogout } from '@/features/account/composables/useLogout'
 import { useAuthStore } from '@/stores/auth'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
 import AccountInitial from './AccountInitial.vue'
@@ -10,19 +9,11 @@ import { ACCOUNT_ITEMS } from './navMenus'
 // 상단바 "내 계정"(목업 v2: 검정 원 + 이름 첫 글자)과 펼친 메뉴.
 // Figma 에 펼친 메뉴 프레임이 없어 같은 드롭다운(AppDropdown) 스타일로 임시로 만들었다: 머리말(닉네임) · 마이페이지 · 로그아웃(설정은 상단바 톱니바퀴).
 const auth = useAuthStore()
-const router = useRouter()
-const loggingOut = ref(false)
+const { loggingOut, logout } = useLogout()
 
-async function onLogout(close: () => void) {
+function onLogout(close: () => void) {
   close()
-  loggingOut.value = true
-  try {
-    await auth.logout()
-  } finally {
-    // 로그아웃 요청이 실패해도 auth.logout() 은 사용자 정보를 지운다. 보호된 화면이 남지 않게 항상 로그인으로 보낸다.
-    loggingOut.value = false
-    void router.replace('/login')
-  }
+  void logout()
 }
 </script>
 

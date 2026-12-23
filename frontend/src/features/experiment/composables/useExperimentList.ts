@@ -72,6 +72,8 @@ export function useExperimentList() {
     const seq = ++requestSeq
     loading.value = true
     error.value = null
+    // 목록과 나란히 부른다. 목록 뒤에 부르면 목록이 나온 뒤에도 실험 현황 칸만 스켈레톤으로 남는다.
+    loadCounts()
     try {
       const data = await listExperiments({
         status: status.value,
@@ -82,7 +84,6 @@ export function useExperimentList() {
       items.value = data.content
       totalElements.value = data.totalElements ?? data.content.length
       loaded.value = true
-      loadCounts()
       // 지워서 쪽수가 줄었을 때처럼 없는 쪽을 보고 있으면 마지막 쪽으로 옮긴다.
       if (data.content.length === 0 && page.value > 0 && totalElements.value > 0) {
         router.replace({

@@ -6,6 +6,7 @@ import { DEFAULT_BOARD, KEYWORD_MAX, isBoardType, listPosts } from '@/api/posts'
 import { DEFAULT_POST_SORT, postSortQuery, toPostSort } from '@/features/community/postSort'
 import { DEFAULT_SEARCH_IN, searchInQuery, toSearchIn } from '@/features/community/postSearchScope'
 import { NO_ROLE_QUERY, roleFilterParams } from '@/utils/postRole'
+import { parsePage, queryRaw as one } from '@/utils/queryState'
 import { resetAndReload } from '@/utils/resetAndReload'
 import type { ApiError } from '@/types/api'
 import type { JobRole } from '@/types/jobRole'
@@ -13,11 +14,6 @@ import type { PostItem, PostSortValue } from '@/types/community'
 
 // 12/22 사용자 결정: 게시글 목록은 한 쪽에 10개씩. 쪽 번호는 BasePager 기본값대로 5개씩 묶는다.
 export const POST_PAGE_SIZE = 10
-
-const one = (value: unknown): string => {
-  const first = Array.isArray(value) ? value[0] : value
-  return typeof first === 'string' ? first : ''
-}
 
 /**
  * S-23 게시판 목록의 상태. 조건은 모두 주소 쿼리(board·jobRoleId·keyword·searchIn·sort·page)에 둬서
@@ -41,7 +37,7 @@ export function usePostList() {
   })
   // 정렬은 조건이 아니라서 filters 밖에 둔다("조건 지우기"·hasFilter 와 무관).
   const sort = computed(() => toPostSort(one(route.query.sort)))
-  const page = computed(() => Math.max(0, Number.parseInt(one(route.query.page), 10) || 0))
+  const page = computed(() => parsePage(one(route.query.page)))
 
   function setQuery(patch: Record<string, string>) {
     const query: LocationQueryRaw = { ...route.query, ...patch }

@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import type { AnalysisHistoryItem } from '@/types/analysis'
 import { cn } from '@/utils/cn'
@@ -13,9 +15,11 @@ import HomeTrendChart from './HomeTrendChart.vue'
 interface Props {
   history: AnalysisHistoryItem[]
   today: string
+  /** 분석 이력을 불러오는 중이면 이력이 있을 때의 크기로 자리를 잡는다. */
+  loading?: boolean
 }
 
-const { history, today } = defineProps<Props>()
+const { history, today, loading = false } = defineProps<Props>()
 
 const PERIODS = [
   { value: 7, label: '주간' },
@@ -35,7 +39,7 @@ const deltaText = (delta: number) => (delta > 0 ? `+${delta}` : String(delta))
       <div class="flex min-h-10 items-center justify-between gap-3 border-b border-line pb-3">
         <h2 class="font-heading text-title-sm text-ink">내 직무 분석</h2>
         <BaseToggleGroup
-          v-if="history.length"
+          v-if="history.length || loading"
           v-model="days"
           :options="PERIODS"
           label="그래프 기간"
@@ -43,7 +47,13 @@ const deltaText = (delta: number) => (delta > 0 ? `+${delta}` : String(delta))
         />
       </div>
     </template>
-    <template v-if="history.length">
+    <!-- 그래프(축 날짜 포함) · 점수 범례 · "분석 보기" 줄 -->
+    <BaseSkeletonArea v-if="loading && !history.length" class="flex flex-col gap-4.5">
+      <BaseSkeleton size-class="h-50 w-full sm:h-58" />
+      <BaseSkeleton size-class="h-25 w-full sm:h-11" />
+      <BaseSkeleton size-class="h-5 w-12 self-end" />
+    </BaseSkeletonArea>
+    <template v-else-if="history.length">
       <HomeTrendChart v-if="trend.dates.length" :trend="trend" :colors="COLORS" />
       <p v-else class="flex h-50 items-center justify-center text-label text-ink-soft">
         최근 {{ days }}일 동안 한 분석이 없어요.

@@ -13,7 +13,8 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseOptionGroup from '@/components/common/BaseOptionGroup.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useToast } from '@/features/notification/composables/useToast'
@@ -78,7 +79,10 @@ async function remove() {
       </div>
     </template>
 
-    <BaseSkeletonList v-if="loading" :count="1" item-class="h-116.5" />
+    <!-- 상태를 고르기 전의 버튼 한 줄 높이. 이미 남긴 상태가 있으면 그 아래로 지원일·메모가 펼쳐진다 -->
+    <BaseSkeletonArea v-if="loading">
+      <BaseSkeleton size-class="h-23.5 min-[390px]:h-11 md:h-8.5" />
+    </BaseSkeletonArea>
 
     <LoadError
       v-else-if="loadError"

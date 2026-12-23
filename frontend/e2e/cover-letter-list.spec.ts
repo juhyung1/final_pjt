@@ -165,6 +165,11 @@ const question = (page: Page) => page.getByRole('textbox', { name: '문항' })
 const tab = (page: Page, n: number) =>
   page.getByRole('button', { name: new RegExp(`^문항 ${n}( ·|$)`) })
 const side = (page: Page) => page.getByRole('region', { name: '첨삭', exact: true })
+/** 근거 부족은 오른쪽 칸의 둘째 탭 "짚은 문장"에 있다 */
+const openMarks = (page: Page) =>
+  side(page)
+    .getByRole('button', { name: /^짚은 문장/ })
+    .click()
 
 test('문항은 따로 본다: 다른 문항이 비어 있어도 초안·첨삭을 받고, 그동안 다른 문항을 쓴다', async ({
   page,
@@ -187,13 +192,16 @@ test('문항은 따로 본다: 다른 문항이 비어 있어도 초안·첨삭�
   await expect(draft(page)).toHaveValue(/가짜 예시/)
   await expect(page.getByText('문항 2의 질문을 입력해 주세요.')).toHaveCount(0)
   await page.getByRole('button', { name: '첨삭 받기' }).click()
-  await expect(side(page)).toContainText('근거 부족', { timeout: 10_000 })
+  await expect(side(page)).toContainText('보완 질문', { timeout: 10_000 })
+  await openMarks(page)
+  await expect(side(page)).toContainText('근거 부족')
 
   // 둘째 문항을 고쳐도 첫 문항의 첨삭은 남는다
   await tab(page, 2).click()
   await expect(side(page)).not.toContainText('근거 부족')
   await draft(page).fill('다시 고친 둘째 글')
   await tab(page, 1).click()
+  await openMarks(page)
   await expect(side(page)).toContainText('근거 부족')
 })
 
@@ -242,4 +250,48 @@ test('좁은 화면은 글과 오른쪽 칸이 위아래로 꽉 차고, PC 에�
   const { a, b } = await sizes()
   expect(b.y).toBeCloseTo(a.y, 0)
   expect(b.x).toBeGreaterThan(a.x + a.width)
+})
+
+const rewriteBody = {
+  feature: 'COVER_REWRITE',
+  postingId: 1,
+  questions: [
+    {
+      question: '지원 동기',
+      limit: 500,
+      text: '주문 조회를 고쳤어요.',
+      answers: [{ key: 'RESULT', question: '결과는요?', answer: '3초에서 1초로 줄었어요.' }],
+    },
+  ],
+}
+
+test('저장하지 않은 다시 쓴 글도 목록에 나오고, 열면 그 글이 채워진다', async ({ page }) => {
+  await openScreen(page, '/cover-letters')
+  await api(page, 'post', '/ai-jobs', rewriteBody)
+  await page.waitForTimeout(4200)
+  await push(page, '/postings')
+  await push(page, '/cover-letters')
+  await expect(rows(page)).toContainText('AI 다시 쓰기')
+  await rows(page)
+    .getByRole('link', { name: /자소서 열기/ })
+    .click()
+  await expect(draft(page)).toHaveValue(/3초에서 1초로 줄었어요/)
+})
+
+test('실패한 다시 쓰기를 알림으로 열면 이유가 보이고 다시 시도할 수 있다', async ({ page }) => {
+  await openScreen(page, '/cover-letters')
+  const job = (await api(page, 'post', '/ai-jobs', { ...rewriteBody, fail: true })) as {
+    id: number
+  }
+  await page.waitForTimeout(4200)
+  await page.evaluate((to) => {
+    const root = document.querySelector('#app') as unknown as {
+      __vue_app__: { config: { globalProperties: { $router: { push: (p: string) => void } } } }
+    }
+    root.__vue_app__.config.globalProperties.$router.push(to)
+  }, `${COVER}?aiJobId=${job.id}&tab=rewrite`)
+  await expect(side(page)).toContainText('다시 쓰기가 안 돼도 쓴 글과 답은 그대로 남아 있어요.')
+  await side(page).getByRole('button', { name: '다시 시도' }).click()
+  await expect(draft(page)).toHaveValue(/3초에서 1초로 줄었어요/, { timeout: 15_000 })
+  await expect(side(page)).not.toContainText('다시 쓰기가 안 돼도')
 })

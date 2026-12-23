@@ -97,7 +97,7 @@ public class AccountService {
 		if (account == null || !account.active() || account.passwordHash() == null || account.passwordHash().isEmpty()
 				|| input.password().getBytes(StandardCharsets.UTF_8).length > 72
 				|| !encoder.matches(input.password(), account.passwordHash()))
-			throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "아이디 또는 비밀번호가 올바르지 않아요.");
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "이메일 또는 비밀번호가 올바르지 않아요.");
 		return account;
 	}
 

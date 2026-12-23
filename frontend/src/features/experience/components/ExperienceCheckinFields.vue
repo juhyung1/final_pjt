@@ -8,7 +8,7 @@ import type { CheckinScore, JobRoleOption } from '@/types/experience'
 import type { CheckinErrorMap, CheckinFormValues } from '../types/form'
 import CheckinChoiceField from './CheckinChoiceField.vue'
 
-// 체크아웃 입력칸. 새 기록 작성 화면과 체크아웃 모달이 같은 칸을 쓴다. 저장과 검사는 부모가 맡는다.
+// 체크아웃 입력칸. 체크아웃 모달이 쓴다. 저장과 검사는 부모가 맡는다.
 interface Props {
   errors: CheckinErrorMap
   roles: JobRoleOption[]
