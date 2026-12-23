@@ -45,14 +45,19 @@ test('오래된 글은 연도까지 한 줄로 보이고 목록이 옆으로 넘
   await expectNoHorizontalOverflow(page)
 })
 
-test('표로 펼쳐지는 폭에서도 연도까지 보이는 날짜가 칸을 넘지 않는다', async ({ page }) => {
+test('반응이 오른쪽에 놓이는 폭에서도 연도까지 보이는 날짜가 칸을 넘지 않는다', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1000, height: 900 })
   await page.clock.install({ time: new Date('2026-12-23T10:00:00+09:00') })
   await loginAs(page, '/community')
   const old = page.locator(time('2026-11-30T09:00:00')).first()
   await expect(old).toHaveText('2026.11.30')
-  // 표 머리줄이 보여야 표 모양이다(좁으면 제목 아래로 쌓인다)
-  await expect(page.locator('main').getByText('날짜', { exact: true })).toBeVisible()
+  // 댓글 수가 날짜 오른쪽에 있어야 넓은 모양이다(좁으면 작성자 아래로 내려간다)
+  const row = old.locator('xpath=ancestor::li[1]')
+  const dateBox = await old.boundingBox()
+  const commentBox = await row.getByRole('img', { name: /^댓글 \d+개$/ }).boundingBox()
+  expect(commentBox!.x).toBeGreaterThan(dateBox!.x + dateBox!.width)
   const over = await old.evaluate((el) => {
     const range = document.createRange()
     range.selectNodeContents(el)
