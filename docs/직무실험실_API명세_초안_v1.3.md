@@ -78,7 +78,7 @@
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 | 권한 |
 |---|---|---|---|---|---|
-| F1310 | POST | `/api/auth/login` | loginId(이메일 또는 예전 아이디, 100자 이하), password | 200 `{id, loginId, nickname, role, onboardingSeen}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` | 공개 |
+| F1310 | POST | `/api/auth/login` | loginId(이메일 또는 예전 아이디, 100자 이하), password | 200 `{id, loginId, nickname, role, onboardingSeen}` / 400 `VALIDATION_FAILED` / 401 `INVALID_CREDENTIALS` / 429 `LOGIN_LIMIT`(한 접속 주소에서 같은 아이디로 10분에 10번, 또는 한 접속 주소에서 한 시간에 60번 실패) (12/23, [변경 기록](ares-0410/changes/2026-12-23-WT-07-코드-리뷰와-운영-테스트-수정.md)) | 공개 |
 | F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(멱등, 비로그인도 204, CSRF 필요) |
 | F1310 | GET | `/api/auth/google/start?mode=login\|reauth&redirect=` | - | 302 구글 승인 화면(키 없으면 `/login?oauth=error&reason=NOT_CONFIGURED`) | 공개(reauth 는 구글 가입 회원) |
 | F1310 | GET | `/api/auth/google/callback` | code, state, error | 302 돌아갈 화면 / `/signup/google` / `/me?reauth=google` / `…?oauth=error&reason=…` | 공개(구글이 부름) |
@@ -145,7 +145,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|---|
-| F1301 | POST | `/api/experiences` | doneDate(시작일), endDate(선택), ongoing(선택, 기본 false), type, task, outputLink, title(선택, 100자), competencies[{competencyId, level}] | 201 `{id}` |
+| F1301 | POST | `/api/experiences` | doneDate(시작일), endDate(선택), ongoing(선택, 기본 false), type, task(5,000자 이하, 12/23), outputLink, title(선택, 100자), competencies[{competencyId, level}] | 201 `{id}` |
 | F1302 | GET | `/api/experiences?from=&to=&type=&competencyId=&jobRoleId=&keyword=&page=&size=&sort=` | - | 200 페이지 |
 | F1302 | GET | `/api/experiences/{id}` | - | 200 기록 + 태그 + 체크아웃 |
 | F1303 | PATCH | `/api/experiences/{id}` | 작성 항목과 같음 | 200 (revision +1, 관련 분석 STALE) |

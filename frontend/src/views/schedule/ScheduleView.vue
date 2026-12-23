@@ -25,7 +25,9 @@ const router = useRouter()
 const isCalendar = computed(() => route.query.view === 'calendar')
 const page = useSchedulePage(isCalendar)
 // 목록 보기의 첫 줄(지원 상태 탭)은 1100px 부터 버튼과 같은 줄에 놓는다. 달력·알림·오류가 첫 줄이면 버튼 줄을 따로 둔다.
-const isBoardFirstRow = computed(() => !isCalendar.value && !page.notice.value && !page.error.value)
+const isBoardFirstRow = computed(
+  () => !isCalendar.value && !page.notice.value && !page.upcomingError.value,
+)
 const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), isCalendar)
 const { formOpen, confirmOpen } = page
 function selectView(calendar: boolean) {
@@ -84,7 +86,7 @@ const NOTICES = {
     </p>
 
     <LoadError
-      v-if="page.error.value"
+      v-if="isCalendar && page.error.value"
       :message="scheduleErrorMessage(page.error.value)"
       :request-id="page.error.value.requestId"
     >
@@ -103,11 +105,20 @@ const NOTICES = {
       @remove="page.askDelete"
     />
 
+    <LoadError
+      v-if="!isCalendar && page.upcomingError.value"
+      :message="scheduleErrorMessage(page.upcomingError.value)"
+      :request-id="page.upcomingError.value.requestId"
+    >
+      <BaseButton variant="secondary" size="sm" @click="page.loadUpcoming">다시 시도</BaseButton>
+    </LoadError>
+
     <!-- 목록은 감추기만 한다. 다시 만들면 지원 현황을 불러오는 동안 문서가 짧아져 스크롤이 위로 당겨진다. -->
     <ApplicationBoard
-      v-show="!isCalendar && !page.error.value"
+      v-show="!isCalendar"
       :upcoming="page.upcoming.value"
       :schedules-loading="page.upcomingLoading.value"
+      :schedules-failed="page.upcomingError.value !== null"
       :is-new-schedule="page.isNewSchedule"
       @add-schedule="openNew"
       @edit-schedule="page.openForm"
@@ -132,7 +143,14 @@ const NOTICES = {
           <BaseButton class="self-start" variant="ghost" size="sm" @click="page.togglePast">
             {{ page.showPast.value ? '지난 일정 접기' : '지난 일정 보기' }}
           </BaseButton>
-          <ul v-if="page.showPast.value" class="flex flex-col gap-2" aria-label="지난 일정">
+          <LoadError
+            v-if="page.showPast.value && page.pastError.value"
+            :message="scheduleErrorMessage(page.pastError.value)"
+            :request-id="page.pastError.value.requestId"
+          >
+            <BaseButton variant="secondary" size="sm" @click="page.loadPast">다시 시도</BaseButton>
+          </LoadError>
+          <ul v-else-if="page.showPast.value" class="flex flex-col gap-2" aria-label="지난 일정">
             <li v-for="item in page.past.value" :key="item.id">
               <ScheduleRow :item="item" past @edit="page.openForm" @remove="page.askDelete" />
             </li>

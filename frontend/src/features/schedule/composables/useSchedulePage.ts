@@ -25,6 +25,7 @@ import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
 import { addDays } from '@/utils/calendar'
 import { useHighlightNew } from '@/composables/useHighlightNew'
 import { applyBlurError } from '@/utils/fieldValidation'
+import type { ApiError } from '@/types/api'
 import type { Schedule, ScheduleForm } from '@/types/schedule'
 import { NOTHING_STALE, refreshPlan, viewSwitchPlan } from '../scheduleRefresh'
 import { useScheduleChoices } from './useScheduleChoices'
@@ -67,28 +68,35 @@ export function useSchedulePage(isCalendar: Ref<boolean>) {
   // 목록 보기의 불러오는 중 표시는 달력의 loading 과 따로 둔다. 삭제·저장이 달력 요청의 번호를 무효로 만들면 그 요청의
   // loading 이 풀리지 않을 수 있어서, 목록이 달력 요청에 기대면 스피너가 계속 남는다.
   const upcomingLoading = ref(true)
+  const upcomingError = ref<ApiError | null>(null)
+  const pastError = ref<ApiError | null>(null)
   let upcomingSeq = 0
+  let pastSeq = 0
   async function loadUpcoming() {
     const mySeq = ++upcomingSeq
     upcomingLoading.value = true
+    upcomingError.value = null
     try {
       const rows = await getSchedules({ from: today, to: addDays(today, UPCOMING_DAYS) })
       if (mySeq === upcomingSeq) upcoming.value = rows.items
-    } catch {
-      // 목록 보기만 비어 보인다. 달력 보기는 자기 달을 따로 받는다.
+    } catch (e) {
+      // 받아 둔 일정은 두고 목록 보기에만 오류를 보인다. 달력 보기는 자기 달을 따로 받는다.
+      if (mySeq === upcomingSeq) upcomingError.value = toApiError(e)
     } finally {
       if (mySeq === upcomingSeq) upcomingLoading.value = false
     }
   }
   async function loadPast() {
+    const mySeq = ++pastSeq
+    pastError.value = null
     try {
       const rows = await getSchedules({
         from: addDays(today, -UPCOMING_DAYS),
         to: addDays(today, -1),
       })
-      past.value = [...rows.items].reverse()
-    } catch {
-      // 지난 일정을 못 받으면 빈 목록으로 둔다.
+      if (mySeq === pastSeq) past.value = [...rows.items].reverse()
+    } catch (e) {
+      if (mySeq === pastSeq) pastError.value = toApiError(e)
     }
   }
   function togglePast() {
@@ -164,6 +172,8 @@ export function useSchedulePage(isCalendar: Ref<boolean>) {
   }
 
   async function onSubmit(form: ScheduleForm) {
+    // 저장이 끝나 창이 닫히는 동안(사라지는 움직임) 다시 눌러도 같은 일정을 또 만들지 않는다
+    if (!formOpen.value) return
     const id = editing.value?.id ?? null
     const key = scheduleTargetKey(editing.value)
     const result = await runSaveSchedule(state, form, {
@@ -231,7 +241,11 @@ export function useSchedulePage(isCalendar: Ref<boolean>) {
     groups,
     upcoming,
     upcomingLoading,
+    upcomingError,
+    loadUpcoming,
     past,
+    pastError,
+    loadPast,
     showPast,
     togglePast,
     canPrev,

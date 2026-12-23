@@ -151,6 +151,7 @@ export function usePostForm() {
     const current = () => seq === initSeq
     // 폼 값을 바꾸기 전에 앞 글의 임시저장을 마무리하고 멈춘다(바뀐 값이 앞 글 칸을 덮어쓰지 않게)
     draft.stop()
+    saving.value = false
     errors.value = {}
     formError.value = ''
     loadError.value = null
@@ -214,7 +215,9 @@ export function usePostForm() {
     initSeq++
   })
 
+  // 저장에 성공하면 saving 을 풀지 않는다. 상세로 옮겨 가는 동안 버튼이 다시 눌려 같은 글이 둘 생기는 것을 막는다.
   async function submit() {
+    if (saving.value) return
     const mySeq = initSeq
     formError.value = ''
     errors.value = validatePost(form.value)
@@ -223,15 +226,15 @@ export function usePostForm() {
       return
     }
     saving.value = true
+    let savedId: number
     try {
       const postId = editId.value
       const saved =
         postId !== null ? await updatePost(postId, form.value) : await createPost(form.value)
-      if (mySeq !== initSeq) return
-      draft.markSubmitted()
-      router.push({ name: 'PostDetail', params: { id: saved.id } })
+      savedId = saved.id
     } catch (e) {
       if (mySeq !== initSeq) return
+      saving.value = false
       const err = toApiError(e)
       // 400 은 입력 아래에 보인다. 서버 코드로 칸을 찾고, 검증 오류는 fieldErrors 로 찾는다.
       const field = POST_ERROR_FIELDS[err.code]
@@ -242,8 +245,14 @@ export function usePostForm() {
         formError.value = '글을 찾을 수 없어요. 이미 지워졌을 수 있어요.'
       else formError.value = err.message
       void focusFirstInvalid()
-    } finally {
-      saving.value = false
+      return
+    }
+    if (mySeq !== initSeq) return
+    draft.markSubmitted()
+    try {
+      await router.push({ name: 'PostDetail', params: { id: savedId } })
+    } catch {
+      formError.value = '글은 저장했어요. 커뮤니티의 내 활동에서 확인해 주세요.'
     }
   }
 

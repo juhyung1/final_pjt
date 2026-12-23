@@ -26,7 +26,8 @@ import com.ssafy.jobslab.domain.challenge.mapper.ChallengeMapper;
 @Service
 public class ExperienceService {
     public record TagInput(@NotNull @Positive Long competencyId, @NotNull @Min(1) @Max(2) Integer level) {}
-    public record Request(@NotNull LocalDate doneDate, @NotBlank String type, @NotBlank String task,
+    public record Request(@NotNull LocalDate doneDate, @NotBlank String type,
+            @NotBlank @Size(max = MAX_TASK, message = "한 일은 5,000자까지 적을 수 있어요.") String task,
             @Size(max = 2048) String outputLink, @NotNull List<@NotNull @Valid TagInput> competencies,
             @Size(max = 100) String title, LocalDate endDate, Boolean ongoing) {
         public Request(LocalDate doneDate, String type, String task, String outputLink, List<TagInput> competencies, String title) {
@@ -50,6 +51,8 @@ public class ExperienceService {
     private static final Set<String> TYPES = Set.of("CLASS", "ASSIGNMENT", "PROJECT", "SELF",
             "INTERN", "ACTIVITY", "CONTEST", "CERT", "PARTTIME", "OTHER");
     static final int MAX_KEYWORD = 50;
+    /** 한 일 글자 수. 화면(EXPERIENCE_TASK_MAX)과 같다. */
+    static final int MAX_TASK = 5000;
     private final JdbcTemplate db;
     private final AnalysisInputLock inputLock;
     private final ChallengeMapper challengeMapper;
