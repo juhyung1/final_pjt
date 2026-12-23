@@ -20,7 +20,7 @@ const TONE_CLASSES = {
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="md" class="min-w-0">
+  <BaseCard radius="lg" gap="md" class="min-w-0 lg:col-span-5">
     <HomeCardHeader title="다가오는 일정" link-label="전체" :to="{ name: 'Schedules' }" />
     <ul v-if="rows.length" class="flex flex-col">
       <li
