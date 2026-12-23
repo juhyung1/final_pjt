@@ -4,8 +4,10 @@ import {
   applyFirstQuote,
   countChars,
   isOverLimit,
+  missingInText,
   pushVersion,
-  splitHighlights,
+  reviewItems,
+  splitMarks,
 } from '../src/features/posting/coverReviewFlow.ts'
 import { diffText } from '../src/utils/textDiff.ts'
 
@@ -58,40 +60,61 @@ test('applyFirstQuote: 3000자를 넘기면 실패한다', () => {
   assert.deepEqual(r, { ok: false, reason: 'too-long' })
 })
 
-test('splitHighlights: 인용을 순서대로 조각으로 나눈다', () => {
-  const { parts, states } = splitHighlights('앞 AAA 중간 BBB 끝', [s('BBB'), s('AAA')], [], [])
-  assert.deepEqual(
-    parts.map((p) => [p.text, p.index]),
-    [
-      ['앞 ', null],
-      ['AAA', 1],
-      [' 중간 ', null],
-      ['BBB', 0],
-      [' 끝', null],
-    ],
-  )
-  assert.deepEqual(states, ['highlighted', 'highlighted'])
-})
+const mark = (id, tone, quote) => ({ id, tone, quote })
+const shape = (segments) => segments.map((x) => [x.text, x.marks.map((m) => m.id).join()])
 
-test('splitHighlights: 없는 인용은 missing, 겹치면 overlap, 처리한 건 칠하지 않는다', () => {
-  const r = splitHighlights('abcdef', [s('bcd'), s('cde'), s('zzz'), s('ab'), s('f')], [], [3])
-  assert.deepEqual(r.states, ['highlighted', 'overlap', 'missing', 'dismissed', 'highlighted'])
-  assert.deepEqual(
-    r.parts.filter((p) => p.index !== null).map((p) => p.index),
-    [0, 4],
-  )
-  const done = splitHighlights('abc', [s('a')], [0], [])
-  assert.deepEqual(done.states, ['applied'])
-  assert.deepEqual(done.parts, [{ text: 'abc', index: null }])
-})
-
-test('splitHighlights: 같은 인용이 여러 번이면 첫 번째만 칠한다', () => {
-  const { parts } = splitHighlights('가 가', [s('가')], [], [])
-  assert.deepEqual(parts, [
-    { text: '가', index: 0 },
-    { text: ' 가', index: null },
+test('splitMarks: 인용을 처음 나오는 한 곳씩 칠하고, 이어 붙이면 원래 글이 된다', () => {
+  const text = '앞 AAA 중간 BBB 끝 AAA'
+  const segments = splitMarks(text, [mark('s1', 'suggestion', 'BBB'), mark('c0', 'claim', 'AAA')])
+  assert.deepEqual(shape(segments), [
+    ['앞 ', ''],
+    ['AAA', 'c0'],
+    [' 중간 ', ''],
+    ['BBB', 's1'],
+    [' 끝 AAA', ''],
   ])
-  assert.deepEqual(splitHighlights('', [s('가')], [], []).parts, [])
+  assert.equal(segments.map((x) => x.text).join(''), text)
+  assert.deepEqual(splitMarks('', []), [])
+  assert.deepEqual(shape(splitMarks('글', [mark('s0', 'suggestion', '없음')])), [['글', '']])
+})
+
+test('splitMarks: 겹친 곳은 두 표시를 모두 갖고 고칠 제안 색이 앞에 온다', () => {
+  const marks = [mark('c0', 'claim', 'abcdef'), mark('s0', 'suggestion', 'cd')]
+  assert.deepEqual(shape(splitMarks('abcdef', marks)), [
+    ['ab', 'c0'],
+    ['cd', 's0,c0'],
+    ['ef', 'c0'],
+  ])
+})
+
+test('reviewItems: 글에 나온 순서로 세우고 찾을 수 없는 것은 뒤로 보낸다', () => {
+  const claim = (quote) => ({ quote, reason: '근거 없음', experiences: [] })
+  const items = reviewItems('가 나 다', [s('다'), s(''), s('나')], [claim('가')])
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ['c0', 's2', 's0', 's1'],
+  )
+})
+
+test('missingInText: 필수를 먼저, 지금 글에 있는 이름과 종류 없는 요구는 빼고 5개까지', () => {
+  const m = (name, requirementType) => ({ name, requirementType })
+  const list = [
+    m('Kafka', 'PREFERRED'),
+    m('Redis', 'REQUIRED'),
+    m('Java', 'REQUIRED'),
+    m('X', 'UNSPECIFIED'),
+  ]
+  assert.deepEqual(
+    missingInText(list, 'java 로 만들었다').map((x) => x.name),
+    ['Redis', 'Kafka'],
+  )
+  assert.equal(
+    missingInText(
+      Array.from({ length: 9 }, (_, i) => m(`n${i}`, 'REQUIRED')),
+      '',
+    ).length,
+    5,
+  )
 })
 
 test('countChars: 공백 포함·제외, 줄바꿈, 이모지', () => {
@@ -146,15 +169,15 @@ function setup() {
       return suggestionsOf[selected.value]
     },
   }
-  const flow = useCoverReviewFlow(text, setText, suggestions, key)
+  const flow = useCoverReviewFlow({ text, setText, suggestions, claims: { value: [] }, key })
   return { texts, selected, reviewNo, flow }
 }
 
 test('첨삭 흐름: 문항을 오가도 문항별 처음 글·반영 기록이 유지된다', () => {
   const { texts, selected, flow } = setup()
   flow.ensure()
-  flow.open(0)
-  flow.applyActive()
+  flow.open('s0')
+  flow.apply()
   assert.equal(texts.value[0], '서버를 설계했다')
   selected.value = 1
   flow.ensure()
@@ -167,7 +190,11 @@ test('첨삭 흐름: 문항을 오가도 문항별 처음 글·반영 기록이 
   flow.ensure()
   assert.equal(flow.original.value, '서버를 만들었다')
   assert.equal(flow.isChanged.value, true)
-  assert.deepEqual(flow.highlight.value.states, ['applied'])
+  assert.equal(flow.counts.value.done, 1)
+  assert.deepEqual(
+    flow.segments.value.at(-1).marks.map((m) => m.tone),
+    ['applied'],
+  )
   flow.revertAll()
   assert.equal(texts.value[0], '서버를 만들었다')
 })
@@ -176,18 +203,18 @@ test('첨삭 흐름: 새 첨삭 결과가 오면 그 문항 기록만 새로 시
   const { texts, selected, reviewNo, flow } = setup()
   selected.value = 1
   flow.ensure()
-  flow.goCompare()
+  flow.show('compare')
   selected.value = 0
   flow.ensure()
-  flow.open(0)
-  flow.applyActive()
+  flow.open('s0')
+  flow.apply()
   reviewNo.value[0] = 2
   await nextTick()
   flow.ensure()
   assert.equal(flow.original.value, texts.value[0])
   assert.equal(flow.isChanged.value, false)
   selected.value = 1
-  assert.equal(flow.step.value, 2)
+  assert.equal(flow.view.value, 'compare')
 })
 
 test('첨삭 흐름: 이전 버전을 되돌리면 그 버전에 반영된 제안도 함께 복원된다(중복 적용 방지)', () => {
@@ -196,33 +223,37 @@ test('첨삭 흐름: 이전 버전을 되돌리면 그 버전에 반영된 제�
     { quote: '서버', text: '안정적인 서버' },
     { quote: '배포했다', text: '무중단 배포했다' },
   ]
-  const flow = useCoverReviewFlow(
-    {
-      get value() {
-        return texts.value[0]
-      },
+  const text = {
+    get value() {
+      return texts.value[0]
     },
-    (v) => {
-      texts.value[0] = v
-    },
-    { value: sugg },
-    { value: '0-1' },
-  )
+  }
+  const setText = (v) => {
+    texts.value[0] = v
+  }
+  const flow = useCoverReviewFlow({
+    text,
+    setText,
+    suggestions: { value: sugg },
+    claims: { value: [] },
+    key: { value: '0-1' },
+  })
   flow.ensure()
-  flow.open(0)
-  flow.applyActive()
-  flow.confirm() // 확정 버전: 제안 0 반영
-  flow.backToEdit()
-  flow.open(1)
-  flow.applyActive()
-  const confirmed = flow.versions.value.find((v) => v.label.startsWith('확정'))
+  flow.open('s0')
+  flow.apply()
+  flow.show('compare') // 비교를 열면 지금 글(제안 0 적용)이 버전으로 남는다
+  flow.show('review')
+  flow.open('s1')
+  flow.apply()
+  const confirmed = flow.versions.value.find((v) => v.label.startsWith('고친 글'))
   flow.restore(confirmed.id)
   assert.equal(texts.value[0], '안정적인 서버를 만들었다 그리고 배포했다')
   // 0 은 이미 반영됨(다시 칠하지 않음), 1 은 다시 칠함
-  assert.deepEqual(flow.highlight.value.states, ['applied', 'highlighted'])
+  assert.equal(flow.current.value.id, 's1')
+  assert.equal(flow.counts.value.done, 1)
   // 처음 글로 되돌리면 반영 기록도 비워진다
   flow.restore(flow.versions.value[0].id)
-  assert.deepEqual(flow.highlight.value.states, ['highlighted', 'highlighted'])
+  assert.equal(flow.counts.value.left, 2)
 })
 
 test('최종본 저장: 기다리는 동안 문항을 옮기거나 글을 고쳐도 보낸 글만 최종본이 된다', () => {
@@ -239,4 +270,46 @@ test('최종본 저장: 기다리는 동안 문항을 옮기거나 글을 고쳐
   selected.value = 0
   assert.match(flow.versions.value.at(-1).label, /^최종본/)
   assert.equal(flow.versions.value.at(-1).text, sent)
+})
+
+test('첨삭 카드: 제안과 근거 부족을 하나씩 처리하고 다음 것을 연다. 적용할 수 없으면 이유를 남긴다', () => {
+  const texts = ref('서버를 만들었다. 배포했다.')
+  const flow = useCoverReviewFlow({
+    text: texts,
+    setText: (v) => (texts.value = v),
+    suggestions: { value: [{ quote: '배포했다', text: '무중단 배포했다' }] },
+    claims: { value: [{ quote: '서버를 만들었다', reason: '근거 없음', experiences: [] }] },
+    key: { value: '1-1' },
+  })
+  flow.ensure()
+  assert.equal(flow.current.value.id, 'c0')
+  flow.move(-1) // 처음에서 이전을 누르면 끝으로 돈다
+  assert.equal(flow.current.value.id, 's0')
+  texts.value = '서버를 만들었다. 운영했다.'
+  assert.equal(flow.isPlaced.value, false)
+  flow.apply()
+  assert.match(flow.message.value, /본문이 바뀌어서/)
+  assert.equal(flow.counts.value.left, 2)
+  texts.value = '서버를 만들었다. 배포했다.'
+  flow.apply()
+  assert.equal(flow.current.value.id, 'c0')
+  flow.dismiss()
+  assert.equal(flow.current.value, null)
+  assert.deepEqual(flow.counts.value, { total: 2, left: 0, done: 2, suggestion: 0, claim: 0 })
+})
+
+test('버전 기록: 되돌린 뒤에도 고친 글로 돌아올 수 있고, 같은 글을 최종본으로 저장하면 한 줄로 남는다', () => {
+  const { texts, flow } = setup()
+  flow.ensure()
+  flow.apply()
+  flow.show('compare')
+  flow.revertAll()
+  assert.equal(texts.value[0], '서버를 만들었다')
+  flow.show('compare')
+  const labels = () => flow.versions.value.map((v) => v.label)
+  assert.deepEqual(labels(), ['처음 글', '고친 글 1'])
+  flow.restore(2)
+  assert.equal(texts.value[0], '서버를 설계했다')
+  flow.prepareFinal()()
+  assert.deepEqual(labels(), ['처음 글', '최종본'])
 })

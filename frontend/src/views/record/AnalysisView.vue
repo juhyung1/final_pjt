@@ -41,6 +41,13 @@ const selectedRole = computed(
   () => analysis.value?.scores.find((s) => s.jobRoleId === selectedId.value) ?? null,
 )
 
+// 고르기 전에는 두 점수가 가장 높은 직무의 근거를 보인다.
+const firstRole = computed(() => {
+  const scores = analysis.value?.scores ?? []
+  const id = proposalRoleId(scores, null)
+  return scores.find((s) => s.jobRoleId === id) ?? null
+})
+
 const VIEWS: Option<'chart' | 'table'>[] = [
   { value: 'chart', label: '4분면' },
   { value: 'table', label: '표' },
@@ -66,7 +73,12 @@ const shareOpen = ref(false)
 
 <template>
   <div class="flex w-full flex-col gap-6">
-    <AnalysisHeader :analysis="analysis" :running="running" @rerun="page.runAnalysis" />
+    <AnalysisHeader
+      :analysis="analysis"
+      :running="running"
+      @rerun="page.runAnalysis"
+      @share="shareOpen = true"
+    />
 
     <!-- 분석 기간: 기록이 있을 때만 보인다. 분석하기·다시 분석이 이 기간으로 요청한다. -->
     <BaseCard
@@ -75,7 +87,6 @@ const shareOpen = ref(false)
       data-tour="analysis-period"
     >
       <PeriodPicker v-model="selectedPeriod" :error="periodError" :disabled="running" />
-      <p class="mt-2 text-sm text-text-muted">고른 기간은 다시 분석할 때 적용돼요</p>
     </BaseCard>
 
     <LoadingSwap :loading="loading && !loaded" class="flex w-full flex-col gap-6">
@@ -154,6 +165,15 @@ const shareOpen = ref(false)
               @close="closePanel"
             />
           </Transition>
+          <EvidencePanel
+            v-if="!selectedRole && firstRole"
+            class="w-full lg:w-92 lg:shrink-0"
+            passive
+            :analysis-id="analysis.id"
+            :role="firstRole"
+            :period-start="analysis.periodStart"
+            :period-end="analysis.periodEnd"
+          />
         </div>
 
         <BriefingCard
@@ -161,11 +181,6 @@ const shareOpen = ref(false)
           :current="analysis.status === 'CURRENT'"
           :proposal-to="proposalTo"
         />
-
-        <!-- 멘토 읽기 전용 공유(JL15): Figma 에 없는 기능이라 화면 맨 아래에 둔다(인벤토리 "추가 제작 필요"). -->
-        <div class="flex justify-end">
-          <BaseButton variant="ghost" size="sm" @click="shareOpen = true">멘토에게 공유</BaseButton>
-        </div>
       </template>
     </LoadingSwap>
 

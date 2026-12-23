@@ -29,6 +29,8 @@
   --ds-color-blue-800: #2a3fa8;
   --ds-color-indigo-500: #5b5bd6; /* indigo/500 */
   --ds-color-purple-300: #a29bf5; /* purple/300 */
+  --ds-color-purple-50: #f1effd; /* 직무별 역량 칩(QA) 바탕. Figma 변수 없음 */
+  --ds-color-purple-700: #5a45b8; /* 직무별 역량 칩(QA) 글자. 바탕 대비 4.5:1 이상 */
 
   /* 의미 이름 primary-*: 원색 파랑을 가리키기만 한다(값 중복 없음). 이름의 숫자는 Figma 코드 이름을 따라
    * primary-100 = blue/200 처럼 원색 숫자와 다를 수 있다. 클래스는 항상 primary-* 로 쓴다. */
@@ -48,6 +50,7 @@
   --ds-color-coral-700: #c2401f;
   --ds-color-mint-600: #138a72;
   --ds-color-mint-50: #e4f5ef;
+  --ds-color-mint-700: #0d6a57; /* 직무별 역량 칩(프론트엔드) 글자. 바탕 대비 4.5:1 이상 */
   --ds-color-amber-400: #ffb020;
   --ds-color-amber-50: #fff6e0;
   --ds-color-amber-600: #8a5a00;

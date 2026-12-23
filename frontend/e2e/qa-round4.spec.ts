@@ -68,8 +68,7 @@ test('내 활동: 게시판이 섞인 목록에는 게시판 칩이 남는다', 
 test('경험 목록: 기록 작성은 첫 내용 줄에 있다', async ({ page }) => {
   await loginAs(page, '/experiences')
   const write = header(page).getByRole('link', { name: '기록 작성' })
-  // 개발 서버에서는 검색 초안 줄이 첫 줄이고, 배포 화면에서는 필터 줄이 첫 줄이다
-  const first = main(page).getByRole('searchbox', { name: '경험 검색어(디자인 초안)' })
+  const first = main(page).getByPlaceholder('제목·키워드 검색')
   if (isWide(page)) await expectBelowMenuLine(page)
   await expectButtonBesideRow(page, write, first)
   await expectNoHorizontalOverflow(page)

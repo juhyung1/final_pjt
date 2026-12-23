@@ -35,9 +35,9 @@ test('회원이 AI 를 시작하는 화면에는 남은 횟수가 있다', () =>
     'components/analysis/BriefingCard.vue',
     'components/experiment/RetroCoaching.vue',
     'components/experiment/RetroForm.vue',
-    'components/posting/CoverInputPanel.vue',
+    'components/posting/CoverWriteSide.vue',
     'features/experience/components/CompetencyTagEditor.vue',
-    'views/record/ExperimentProposalView.vue',
+    'components/experiment/ProposalRequestBar.vue',
   ]
   for (const file of files) assert.match(read(file), /<AiQuotaNotice\b/, file)
 })

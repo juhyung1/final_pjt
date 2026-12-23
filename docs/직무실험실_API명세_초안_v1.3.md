@@ -146,7 +146,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|---|
 | F1301 | POST | `/api/experiences` | doneDate(시작일), endDate(선택), ongoing(선택, 기본 false), type, task, outputLink, title(선택, 100자), competencies[{competencyId, level}] | 201 `{id}` |
-| F1302 | GET | `/api/experiences?from=&to=&type=&competencyId=` | - | 200 페이지 |
+| F1302 | GET | `/api/experiences?from=&to=&type=&competencyId=&jobRoleId=&keyword=&page=&size=&sort=` | - | 200 페이지 |
 | F1302 | GET | `/api/experiences/{id}` | - | 200 기록 + 태그 + 체크아웃 |
 | F1303 | PATCH | `/api/experiences/{id}` | 작성 항목과 같음 | 200 (revision +1, 관련 분석 STALE) |
 | F1304 | DELETE | `/api/experiences/{id}` | - | 204 (관련 AI 결과 숨김) |
@@ -154,6 +154,9 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | B1 (WD-01) | GET | `/api/experiences/{id}/skill-tags` | - | 200 `{experienceRevision, jobId, stale, items[]}` (경험→역량 추천 조회) |
 | B1 (WD-01) | PATCH | `/api/experiences/{id}/skill-tags/{suggestionId}` | `{decision: "ACCEPTED"\|"REJECTED", level?: 1\|2}` | 200 추천 한 건 `{id, competencyId, competencyName, suggestedLevel, reason, rank, decision, decidedAt}` |
 
+- 목록 조건 (디자인 v2, 12/23): 조건은 모두 선택이고 함께 주면 모두 만족하는 내 기록만 준다. 조건을 더해도 응답 모양은 같다.
+  - `keyword`: 제목·한 일·붙인 역량 이름에 들어 있는 글자. 앞뒤 공백은 버리고 비어 있으면 조건 없음으로 본다. `%`·`_`는 글자 그대로 찾는다. 50자를 넘으면 400 `INVALID_KEYWORD`.
+  - `jobRoleId`: 그 직무에 이어진 역량(`role_competency`)이 하나라도 붙은 기록. 여러 직무에 이어진 역량은 각 직무에서 모두 나온다. 0 이하면 400 `VALIDATION_FAILED`, 없는 직무면 빈 목록.
 - 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
 - 기간 (QA2, 12/12): `doneDate`는 시작일이고 분석·체크아웃·챌린지·목록 필터·정렬이 이 날짜를 그대로 쓴다. `endDate`(선택)가 없으면 하루짜리이거나 `ongoing=true`인 진행 중이다. `endDate`가 `doneDate`보다 빠르면 400 `INVALID_PERIOD`, `doneDate`·`endDate`가 2000-01-01보다 이르거나 서울 기준 오늘보다 늦어도 400 `INVALID_PERIOD`(12/21), `ongoing=true`인데 `endDate`가 있으면 400 `VALIDATION_FAILED`. 응답(목록·상세·PATCH)에 `endDate`(없으면 null)·`ongoing`이 들어간다. 수정은 전체 교체라 `endDate`를 빼면 지워진다.
 - 종류 `type`: `CLASS`·`ASSIGNMENT`·`PROJECT`·`SELF`에 `INTERN`(인턴)·`ACTIVITY`(대외활동)·`CONTEST`(공모전)·`CERT`(자격증·교육)·`PARTTIME`(아르바이트)·`OTHER`(기타)를 더했다. 그 밖은 400. 변경 기록: [경험 기간과 종류 추가](inji0212/changes/2026-12-12-경험-기간과-종류-추가.md)
@@ -922,18 +925,18 @@ GET /api/applications?status=APPLIED&page=0&size=20
 POST /api/schedules   {"type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
                        "memo": "화상 면접", "postingId": 12}
 201 {"id": 7, "type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
-     "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입"}
+     "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입", "company": "가나다소프트"}
 
 GET /api/schedules?from=2026-12-01&to=2026-12-31
 200 {"items": [{"id": 7, "type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
-      "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입"}]}
+      "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입", "company": "가나다소프트"}]}
 ```
 
 (예시 값은 가짜다.)
 
 - **값 검사**: `type`은 `DEADLINE`·`INTERVIEW`·`ETC`만(대문자 그대로, 소문자·빈 값은 400 `INVALID_SCHEDULE_TYPE`). `scheduleDate`는 필수이고 `yyyy-MM-dd` 날짜만 받으며 2000-01-01~2100-12-31 밖·없는 날짜는 400 `INVALID_SCHEDULE_DATE`. `scheduleTime`은 선택(없거나 빈 값이면 시각 미정)이고 `HH:mm`(00:00~23:59)만 받으며 초(`09:30:00`)·한 자리 시(`9:30`)·`24:00`은 400 `INVALID_SCHEDULE_TIME`. 제목은 앞뒤 공백을 지운 뒤 1~100자, 메모는 500자까지이고 공백뿐이면 `null`이다. 값 목록에 DB CHECK가 없어 서버가 검사한다. 검사 순서는 제목·메모·공고 번호(본문 검사, `VALIDATION_FAILED`) → 종류 → 날짜 → 시각 → (잠금 뒤) 공고 존재 → 개수 한도다.
 - **통째로 바꾼다**: PATCH는 보낸 값으로 행 전체를 바꾼다. 안 보낸 `scheduleTime`·`memo`·`postingId`는 비운다(스크랩·게시글 PATCH와 같은 방식).
-- **응답 모양**: 키 여덟 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`은 연결한 공고의 **지금** 제목이다(공고 `FK`로 조인, 연결이 없으면 `null`). 실시간 공공기관 공고를 저장해 생긴 일정과 그 공고에서 넣은 일정에만 `livePostingId`가 더 붙고(그 밖의 일정에는 키가 없다), 화면은 `/postings/live/{livePostingId}`로 잇는다. PATCH해도 남는다(12/22 WT-07).
+- **응답 모양**: 키 아홉 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`, `company`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`·`company`는 연결한 등록 공고의 **지금** 제목과 회사다(공고 `FK`로 조인, 연결이 없으면 `null`. `company`는 12/23 WT-07에 추가). 실시간 공공기관 공고를 저장해 생긴 일정과 그 공고에서 넣은 일정에만 `livePostingId`가 더 붙고(그 밖의 일정에는 키가 없다), 화면은 `/postings/live/{livePostingId}`로 잇는다. PATCH해도 남는다(12/22 WT-07).
 - **목록**: `from`~`to`(둘 다 포함)의 내 일정만, 날짜 → 시각(시각 미정이 그날의 맨 앞) → `id` 순이다. 범위는 366일(윤년 한 해)까지라 한 번에 한 해를 넘게 볼 수 없다. 화면은 한 달씩 부른다.
 - **개수 한도**: 한 사람이 가질 수 있는 일정은 500개다. 500개가 차 있으면 만들기가 409 `SCHEDULE_LIMIT`이고 지우면 다시 만들 수 있다. 사람마다 따로 센다.
 - **소유**: 경로의 `id`가 남의 것이어도 없는 번호와 같은 404 `SCHEDULE_NOT_FOUND`다(존재를 숨긴다). 목록은 항상 로그인한 사람의 행만 읽는다. 일정 404가 공고 404보다 먼저다.

@@ -47,6 +47,32 @@ for (const [name, path] of [
   })
 }
 
+test('관심 공고의 마감 달력은 지난달로 가지 않는다', async ({ page }) => {
+  // mock 의 관심 공고는 메모리에만 있어, 하나 저장한 뒤 새로고침 없이 옮겨 간다
+  await loginAs(page, '/postings')
+  const heart = page
+    .locator('main')
+    .getByRole('article')
+    .first()
+    .getByRole('button', { name: '관심 공고 저장' })
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await page.evaluate(async () => {
+    const path = '/src/router/index.ts'
+    await (await import(path)).default.push('/scraps')
+  })
+  const calendar = page.getByRole('region', { name: '저장한 공고 마감 달력' })
+  await expect(title(page)).toHaveText(thisMonth())
+  await expect(prev(page)).toBeDisabled()
+  await prev(page).evaluate((el: HTMLElement) => el.click())
+  await expect(title(page)).toHaveText(thisMonth())
+  // 화살표만 보이고 '이전 달'·'다음 달'은 이름으로만 읽힌다
+  await expect(calendar.getByText(/이전 달|다음 달/)).toHaveCount(0)
+  await next(page).click()
+  await expect(title(page)).not.toHaveText(thisMonth())
+  await expect(prev(page)).toBeEnabled()
+})
+
 test('지원 관리 달력은 지난달도 볼 수 있다', async ({ page }) => {
   await loginAs(page, '/schedules?view=calendar')
   const before = await title(page).textContent()

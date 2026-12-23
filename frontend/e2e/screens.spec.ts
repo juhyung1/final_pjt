@@ -46,6 +46,9 @@ const SCREENS = [
   '/admin/dashboard',
 ]
 
+// 다른 화면으로 합쳐져 넘어가는 옛 주소(직무 비교 → 직무 목록·비교, 12/23)
+const MOVED: Record<string, string> = { '/jobs/compare?ids=1,2': '/jobs' }
+
 test('서비스 소개는 로그인 없이 열린다', async ({ page }) => {
   await page.goto('/welcome')
   await expect(page.locator('h1').first()).toBeVisible()
@@ -58,7 +61,7 @@ for (const path of SCREENS) {
     await login(page)
     await openScreen(page, path)
 
-    expect(new URL(page.url()).pathname).toBe(path.split('?')[0])
+    expect(new URL(page.url()).pathname).toBe(MOVED[path] ?? path.split('?')[0])
     await expect(page.locator('main')).toBeVisible()
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

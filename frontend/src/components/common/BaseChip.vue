@@ -8,6 +8,7 @@ import { cn } from '@/utils/cn'
 //   primary primary-50/primary-800 · neutral chip-neutral/ink-soft · success success-50/success-600
 //   notice warning-50/warning-600 · danger danger-50/danger-600 · alert danger-50/warning-600("오래됨"·"안내")
 //   idle chip-idle/ink-soft("미지원") · tag neutral-100/neutral-700(사람·역량 태그) · strong primary-50/primary-700
+//   mint mint-50/mint-700 · purple purple-50/purple-700(직무별 역량 색)
 //   dark ink/white("후"·ADMIN 같은 강조) · danger-inverse white/danger-600(연한 빨강 띠 위의 "실패" 칩)
 interface Props {
   tone?:
@@ -21,6 +22,8 @@ interface Props {
     | 'tag'
     | 'strong'
     | 'dark'
+    | 'mint'
+    | 'purple'
     | 'danger-inverse'
   shape?: 'rounded' | 'pill'
   // true 면 슬롯을 감싸지 않고 그대로 둔다(칩 안에 × 버튼 같은 동작이 같이 들어갈 때: 글자만 truncate 하는 건 쓰는 쪽이 맡는다)
@@ -40,6 +43,8 @@ const TONE_CLASSES = {
   tag: 'bg-neutral-100 text-neutral-700',
   strong: 'bg-primary-50 text-primary-700',
   dark: 'bg-ink text-white',
+  mint: 'bg-mint-50 text-mint-700',
+  purple: 'bg-purple-50 text-purple-700',
   'danger-inverse': 'bg-white text-danger-600',
 } as const
 

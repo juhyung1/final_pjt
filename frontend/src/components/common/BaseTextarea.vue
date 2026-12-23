@@ -14,9 +14,21 @@ interface Props {
   hint?: string
   required?: boolean
   counter?: number // 글자 수 제한. 주면 입력칸 아래에 "312 / 1000" 을 보인다(90% 부터 주의색, 넘으면 위험색)
+  /** 테두리 없이 종이에 쓰듯 보인다. 글이 길어지면 칸도 따라 늘어난다(지원하지 않는 브라우저는 rows 높이에서 스크롤) */
+  plain?: boolean
 }
 
-const { label = '', error = '', hint = '', required = false, counter = 0 } = defineProps<Props>()
+const PLAIN_CLASS =
+  'field-sizing-content w-full min-w-0 resize-none bg-transparent font-body text-control text-text placeholder:text-text-muted disabled:text-text-muted'
+
+const {
+  label = '',
+  error = '',
+  hint = '',
+  required = false,
+  counter = 0,
+  plain = false,
+} = defineProps<Props>()
 const model = defineModel<string>({ default: '' })
 
 const id = useId()
@@ -36,7 +48,7 @@ watch(state, () => {
     <textarea
       :id="id"
       v-model="model"
-      :class="cn(controlClass(Boolean(error)), 'resize-y')"
+      :class="plain ? PLAIN_CLASS : cn(controlClass(Boolean(error)), 'resize-y')"
       :required="required"
       :aria-invalid="error ? 'true' : undefined"
       :aria-describedby="describedBy"

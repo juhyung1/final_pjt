@@ -63,7 +63,7 @@ const STAT = 'inline-flex items-center gap-1 @lg:min-w-11'
       </div>
       <div class="flex shrink-0 items-center gap-3 text-xs tabular-nums @lg:gap-2">
         <span :class="STAT" role="img" :aria-label="`조회 ${post.viewCount}회`">
-          <BaseIcon name="eye" class="size-4" />{{ post.viewCount }}
+          <BaseIcon name="views" class="size-4" />{{ post.viewCount }}
         </span>
         <span
           :class="cn(STAT, post.likedByMe && 'text-heart')"

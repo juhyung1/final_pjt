@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { evidenceTypeLabel } from '@/api/analyses'
-import BaseChip from '@/components/common/BaseChip.vue'
 import type { EvidenceItem } from '@/types/analysis'
 import { evidenceBody, evidenceHead, evidenceLink } from '@/utils/analysisEvidence'
 import { cn } from '@/utils/cn'
@@ -28,7 +27,9 @@ const link = computed(() => evidenceLink(props.item))
     "
   >
     <p class="flex items-center gap-1.5">
-      <BaseChip>{{ evidenceTypeLabel(item.sourceType) }}</BaseChip>
+      <span class="text-micro font-semibold text-primary-600">{{
+        evidenceTypeLabel(item.sourceType)
+      }}</span>
       <span class="text-micro text-ink-muted">{{ evidenceHead(item) }}</span>
     </p>
     <p class="text-label font-semibold wrap-anywhere text-ink">{{ evidenceBody(item) }}</p>
