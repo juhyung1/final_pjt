@@ -396,6 +396,7 @@ class CoverValidatorTest {
 	@Test
 	void 한글로_쓴_수는_숫자로_옮겨_써도_된다() {
 		assertThat(CoverChecks.countsOf(List.of("두 명씩 의견이 갈렸고 세 번 다시 쟀다"))).contains(new java.math.BigDecimal(2), new java.math.BigDecimal(3));
+		assertThat(CoverChecks.hasUnknownNumber("10번 다시 쟀습니다.", CoverChecks.countsOf(List.of("열 번 다시 쟀다")))).isFalse();
 		assertThat(CoverChecks.countsOf(List.of("중요한 번호를 모두 명확히 적었다"))).isEmpty();
 	}
 
