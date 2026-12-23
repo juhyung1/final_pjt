@@ -29,9 +29,10 @@ public class ExperienceController {
     public PageResponse<ExperienceService.Experience> list(Authentication auth,
             @RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to,
             @RequestParam(required = false) String type, @RequestParam(required = false) Long competencyId,
+            @RequestParam(required = false) Long jobRoleId, @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "doneDate,desc") String sort) {
-        return service.list(currentUser.requireId(auth), from, to, type, competencyId, page, size, sort);
+        return service.list(currentUser.requireId(auth), from, to, type, competencyId, jobRoleId, keyword, page, size, sort);
     }
     @GetMapping("/{id}")
     public ExperienceService.Experience get(Authentication auth, @PathVariable long id) {

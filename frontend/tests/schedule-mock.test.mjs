@@ -8,8 +8,8 @@ import { createScheduleStore } from '../src/api/mock/scheduleStore.js'
 const ME = 2
 const OTHER = 3
 const POSTINGS = {
-  1: { id: 1, title: '백엔드 신입' },
-  2: { id: 2, title: '데이터 분석가' },
+  1: { id: 1, title: '백엔드 신입', company: '테스트회사' },
+  2: { id: 2, title: '데이터 분석가', company: '테스트회사' },
 }
 
 function makeStore() {
@@ -28,6 +28,7 @@ const body = (extra = {}) => ({ type: 'ETC', title: '일정', scheduleDate: '202
 const titles = (res) => res.data.items.map((i) => i.title)
 
 const KEYS = [
+  'company',
   'id',
   'memo',
   'postingId',
@@ -38,7 +39,7 @@ const KEYS = [
   'type',
 ]
 
-test('만들면 201 과 키 여덟 개뿐인 응답이고 없는 값은 null 이다', () => {
+test('만들면 201 과 키 아홉 개뿐인 응답이고 없는 값은 null 이다', () => {
   const { create } = makeStore()
   const bare = create(ME, body())
   assert.equal(bare.status, 201)
@@ -47,6 +48,7 @@ test('만들면 201 과 키 여덟 개뿐인 응답이고 없는 값은 null 이
   assert.equal(bare.data.memo, null)
   assert.equal(bare.data.postingId, null)
   assert.equal(bare.data.postingTitle, null)
+  assert.equal(bare.data.company, null)
   const full = create(
     ME,
     body({
@@ -63,6 +65,7 @@ test('만들면 201 과 키 여덟 개뿐인 응답이고 없는 값은 null 이
   assert.equal(full.data.memo, '화상')
   assert.equal(full.data.postingId, 1)
   assert.equal(full.data.postingTitle, '백엔드 신입')
+  assert.equal(full.data.company, '테스트회사')
   assert.notEqual(full.data.id, bare.data.id)
 })
 

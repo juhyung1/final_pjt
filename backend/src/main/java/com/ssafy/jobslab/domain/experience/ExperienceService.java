@@ -49,6 +49,7 @@ public class ExperienceService {
     static final LocalDate MIN_DATE = LocalDate.of(2000, 1, 1);
     private static final Set<String> TYPES = Set.of("CLASS", "ASSIGNMENT", "PROJECT", "SELF",
             "INTERN", "ACTIVITY", "CONTEST", "CERT", "PARTTIME", "OTHER");
+    static final int MAX_KEYWORD = 50;
     private final JdbcTemplate db;
     private final AnalysisInputLock inputLock;
     private final ChallengeMapper challengeMapper;
@@ -88,12 +89,19 @@ public class ExperienceService {
         return new Experience(e.id(), e.doneDate(), e.endDate(), e.ongoing(), e.type(), e.task(), e.outputLink(), e.title(), e.revision(), e.createdAt(), e.updatedAt(), tags, checkins);
     }
 
+    /**
+     * 내 경험 목록. null(검색어는 빈 글자 포함)인 조건은 빼고, 나머지는 모두 만족하는 기록만 준다.
+     * keyword 는 제목·한 일·붙인 역량 이름에서 찾고, jobRoleId 는 그 직무에 이어진 역량(role_competency)이 하나라도 붙은 기록이다.
+     */
     @Transactional(readOnly = true)
-    public PageResponse<Experience> list(long userId, LocalDate from, LocalDate to, String type, Long competencyId, int page, int size, String sort) {
+    public PageResponse<Experience> list(long userId, LocalDate from, LocalDate to, String type, Long competencyId, Long jobRoleId, String keyword, int page, int size, String sort) {
         if (page < 0 || size < 1 || size > 50 || (long) page * size > Integer.MAX_VALUE) throw bad("INVALID_PAGE", "페이지를 확인해 주세요.");
         if (from != null && to != null && from.isAfter(to)) throw bad("INVALID_PERIOD", "시작일이 종료일보다 늦어요.");
         if (type != null && !TYPES.contains(type)) throw bad("VALIDATION_FAILED", "경험 종류를 확인해 주세요.");
         if (competencyId != null && competencyId <= 0) throw bad("VALIDATION_FAILED", "역량을 확인해 주세요.");
+        if (jobRoleId != null && jobRoleId <= 0) throw bad("VALIDATION_FAILED", "직무를 확인해 주세요.");
+        String trimmed = keyword == null ? "" : keyword.strip();
+        if (trimmed.length() > MAX_KEYWORD) throw bad("INVALID_KEYWORD", "검색어는 " + MAX_KEYWORD + "자 이하로 주세요.");
         if (!sort.equals("doneDate,desc") && !sort.equals("doneDate,asc")) throw bad("VALIDATION_FAILED", "정렬을 확인해 주세요.");
         StringBuilder where = new StringBuilder(" FROM experience e WHERE e.user_id = ?");
         List<Object> args = new ArrayList<>(); args.add(userId);
@@ -101,6 +109,14 @@ public class ExperienceService {
         if (to != null) { where.append(" AND e.done_date <= ?"); args.add(to); }
         if (type != null) { where.append(" AND e.type = ?"); args.add(type); }
         if (competencyId != null) { where.append(" AND EXISTS (SELECT 1 FROM experience_competency ec WHERE ec.experience_id = e.id AND ec.competency_id = ?)"); args.add(competencyId); }
+        // 조인하면 역량 수만큼 같은 기록이 여러 줄이 되므로 EXISTS 로 있는지만 본다
+        if (jobRoleId != null) { where.append(" AND EXISTS (SELECT 1 FROM experience_competency ec JOIN role_competency rc ON rc.competency_id = ec.competency_id WHERE ec.experience_id = e.id AND rc.job_role_id = ?)"); args.add(jobRoleId); }
+        if (!trimmed.isEmpty()) {
+            where.append(" AND (e.title LIKE CONCAT('%', ?, '%') ESCAPE '!' OR e.task LIKE CONCAT('%', ?, '%') ESCAPE '!'"
+                    + " OR EXISTS (SELECT 1 FROM experience_competency ec JOIN competency c ON c.id = ec.competency_id WHERE ec.experience_id = e.id AND c.display_name LIKE CONCAT('%', ?, '%') ESCAPE '!'))");
+            String like = escapeLike(trimmed);
+            args.add(like); args.add(like); args.add(like);
+        }
         long total = db.queryForObject("SELECT COUNT(*)" + where, Long.class, args.toArray());
         List<Object> paged = new ArrayList<>(args); paged.add(size); paged.add(page * size);
         String direction = sort.endsWith("asc") ? " ASC" : " DESC";
@@ -205,6 +221,10 @@ public class ExperienceService {
             Integer count = db.queryForObject("SELECT COUNT(*) FROM competency WHERE id = ?", Integer.class, tag.competencyId());
             if (count == null || count == 0) throw bad("VALIDATION_FAILED", "존재하지 않는 역량이에요.");
         }
+    }
+    /** LIKE 패턴 문자(%, _)와 이스케이프 문자(!)를 글자 그대로 찾게 한다. 쿼리는 ESCAPE '!' 를 쓴다(회원·공고 검색과 같은 방식). */
+    private static String escapeLike(String value) {
+        return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
     private static ApiException bad(String code, String message) { return new ApiException(HttpStatus.BAD_REQUEST, code, message); }
     private static ApiException notFound() { return ApiException.notFound("EXPERIENCE_NOT_FOUND", "경험 기록을 찾을 수 없어요."); }

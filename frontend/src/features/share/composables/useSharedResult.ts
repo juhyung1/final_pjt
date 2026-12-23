@@ -1,6 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { quadrantOf } from '@/api/analyses'
 import { toApiError } from '@/api/http'
 import { getSharedAnalysis, isStaleShared, sharedErrorView, sharedScoreKind } from '@/api/shares'
 import type { SharedAnalysis, SharedErrorView } from '@/types/share'
@@ -53,9 +52,8 @@ export function useSharedResult() {
   })
   watch(token, load)
 
-  const quadrant = computed(() => quadrantOf(result.value?.quadrant))
   const isHold = computed(() => sharedScoreKind(result.value) === 'hold')
   const isStale = computed(() => isStaleShared(result.value))
 
-  return { loading, result, failure, quadrant, isHold, isStale, load }
+  return { loading, result, failure, isHold, isStale, load }
 }
