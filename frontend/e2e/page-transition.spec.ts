@@ -96,6 +96,52 @@ test('빨리 여러 번 옮겨도 마지막 화면으로 끝나고 오류가 없
   expect(errors).toEqual([])
 })
 
+test('앞 전환이 시작되기 전에 다시 옮겨도 앞 전환이 끝나지 않은 채 남지 않는다', async ({
+  page,
+}) => {
+  await login(page)
+  // 화면 파일을 미리 받아 두 번째 이동이 앞 전환의 콜백보다 먼저 확정되게 한다
+  await openScreen(page, '/community')
+  await openScreen(page, '/experiments')
+  await push(page, '/community')
+  await push(page, '/experiments')
+  await settled(page)
+  await page.evaluate(() => {
+    const w = window as unknown as Window & { __updates: { started: number; ended: number } }
+    w.__updates = { started: 0, ended: 0 }
+    const root = document.querySelector('#app') as unknown as {
+      __vue_app__: {
+        config: { globalProperties: { $router: { push: (p: string) => Promise<unknown> } } }
+      }
+    }
+    const router = root.__vue_app__.config.globalProperties.$router
+    const start = document.startViewTransition.bind(document)
+    let first = true
+    document.startViewTransition = ((update: () => Promise<void>) => {
+      const transition = start(async () => {
+        w.__updates.started += 1
+        await update()
+        w.__updates.ended += 1
+      })
+      if (first) {
+        first = false
+        void router.push('/community')
+      }
+      return transition
+    }) as typeof document.startViewTransition
+    void router.push('/jobs')
+  })
+  await expect(page).toHaveURL(/\/community$/)
+  // 브라우저의 시간 제한(4초)이 아니라 바로 끝나야 한다
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __updates: unknown }).__updates), {
+      timeout: 2000,
+    })
+    .toEqual({ started: 2, ended: 2 })
+  await settled(page)
+  await expect(page.locator('#main h1').first()).toHaveText('실험 후기')
+})
+
 test('움직임 줄이기 설정이면 전환을 쓰지 않는다', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await login(page)

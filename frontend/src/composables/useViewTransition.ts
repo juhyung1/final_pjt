@@ -78,12 +78,14 @@ export function startPageTransition(
   return new Promise<void>((resolve) => {
     const root = document.documentElement
     const move: Move = { to, titleName, done: () => {} }
+    current?.done() // 앞 이동은 밀려났으니 새 화면을 기다리지 않고 끝낸다
     current = move
     isViewTransitioning.value = true
     root.classList.remove(MOVING_CLASS) // 앞 전환이 도는 중이면 본문 움직임을 처음부터 다시 시작한다
     const transition = document.startViewTransition(() => {
       resolve()
-      if (current === move) root.classList.add(MOVING_CLASS)
+      if (current !== move) return Promise.resolve() // 시작하기 전에 다음 이동에 밀려났다. 끝내 줄 곳이 없으니 바로 끝낸다
+      root.classList.add(MOVING_CLASS)
       return new Promise<void>((done) => {
         move.done = done
       })
