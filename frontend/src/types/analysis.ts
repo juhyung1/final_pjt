@@ -13,7 +13,6 @@ export type HoldReason =
 
 /** 배지·점 색을 고르는 이름. 화면(컴포넌트)이 토큰 색으로 바꾼다. */
 export type QuadrantTone = 'primary' | 'warning' | 'neutral'
-export type StatusTone = 'primary' | 'warning' | 'danger'
 
 export interface QuadrantInfo {
   label: string
@@ -23,7 +22,6 @@ export interface QuadrantInfo {
 
 export interface StatusInfo {
   label: string
-  tone: StatusTone
 }
 
 /** 서버 AnalysisResponse.ScoreResponse. 점수는 근거 부족이면 null(화면은 "미확인"). */

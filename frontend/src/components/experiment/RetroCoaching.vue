@@ -4,6 +4,7 @@ import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
 import BaseCopyButton from '@/components/common/BaseCopyButton.vue'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import type { Coaching, CoachingEvidence } from '@/types/experiment'
@@ -44,7 +45,7 @@ const BOX_TITLE = 'm-0 font-bold text-primary-800'
     <template #header>
       <div class="flex items-center gap-2">
         <h2 class="font-heading text-title-sm text-ink">AI 회고 코칭</h2>
-        <BaseChip v-if="coaching" tone="success" class="ml-auto">AI 분석이 끝났어요.</BaseChip>
+        <BaseStatus v-if="coaching" mark="done" class="ml-auto">AI 분석이 끝났어요.</BaseStatus>
       </div>
     </template>
     <AiStatus
@@ -62,9 +63,14 @@ const BOX_TITLE = 'm-0 font-bold text-primary-800'
       회고는 이미 저장됐어요. 코칭만 다시 시도해 볼 수 있어요.
     </AiStatus>
     <!-- 요청한 적이 없는 idle(그만 기다린 것이 아님)일 때만 새로 받는 길을 둔다. 그만 기다린 뒤에는 위 AiStatus 의 [결과 다시 보기]가 같은 요청을 이어서 보여 준다 -->
-    <div v-if="!coaching && status === 'idle' && !resumable" class="flex flex-col items-start gap-2">
+    <div
+      v-if="!coaching && status === 'idle' && !resumable"
+      class="flex flex-col items-start gap-2"
+    >
       <p class="m-0 text-label text-ink-soft">코칭 요청을 멈췄어요. 회고는 이미 저장돼 있어요.</p>
-      <BaseButton variant="secondary" size="sm" @click="$emit('restart')">코칭 다시 받기</BaseButton>
+      <BaseButton variant="secondary" size="sm" @click="$emit('restart')"
+        >코칭 다시 받기</BaseButton
+      >
     </div>
 
     <template v-if="coaching">

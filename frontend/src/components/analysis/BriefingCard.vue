@@ -6,7 +6,7 @@ import AiStatus from '@/components/ai/AiStatus.vue'
 import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
 import { useAiJob } from '@/composables/useAiJob'
 import type { RawBriefing } from '@/types/analysis'
 import AnalysisCardTitle from './AnalysisCardTitle.vue'
@@ -82,7 +82,7 @@ function request() {
   <BaseCard gap="md">
     <template #header>
       <AnalysisCardTitle title="AI 브리핑">
-        <BaseChip v-if="briefing" tone="success">AI 분석이 끝났어요.</BaseChip>
+        <BaseStatus v-if="briefing" mark="done">AI 분석이 끝났어요.</BaseStatus>
       </AnalysisCardTitle>
     </template>
 

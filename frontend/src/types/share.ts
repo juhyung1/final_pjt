@@ -6,12 +6,8 @@ import type { CompetencyLevel, CompetencyTag, ExperienceType } from './experienc
 /** 공유 한 건의 상태. 서버 ShareDtos.STATUS_*. */
 export type ShareStatus = 'OPEN' | 'EXPIRED' | 'REVOKED'
 
-/** 상태 배지 색. */
-export type ShareTone = 'primary' | 'neutral'
-
 export interface ShareStatusInfo {
   label: string
-  tone: ShareTone
 }
 
 /** 서버 ShareDtos.ShareJobRole. */

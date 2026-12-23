@@ -63,9 +63,9 @@ export const QUADRANTS: Record<Quadrant, QuadrantInfo> = {
 
 // 분석 상태: ERD 초안 v1.3 analysis_snapshot.status 의 값 목록.
 export const ANALYSIS_STATUSES: Record<AnalysisStatus, StatusInfo> = {
-  CURRENT: { label: '최신', tone: 'primary' },
-  STALE: { label: '다시 분석 필요', tone: 'warning' },
-  INVALIDATED: { label: '다시 분석 필요', tone: 'danger' },
+  CURRENT: { label: '최신' },
+  STALE: { label: '다시 분석 필요' },
+  INVALIDATED: { label: '다시 분석 필요' },
 }
 
 // 근거 종류: ERD 초안 v1.3 analysis_evidence.source_type 의 값 목록.

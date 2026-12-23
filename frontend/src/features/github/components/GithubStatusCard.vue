@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
 import { GITHUB_NOT_CONFIGURED_MESSAGE } from '@/api/githubConnection'
 import type { GithubConnection } from '@/types/github'
 
@@ -36,7 +36,7 @@ defineEmits<{ (e: 'start'): void; (e: 'disconnect'): void }>()
   <BaseCard radius="lg" title="연결 상태">
     <div v-if="connected" class="flex flex-col gap-2">
       <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <BaseChip tone="primary">연결됨</BaseChip>
+        <BaseStatus mark="on">연결됨</BaseStatus>
         <a
           v-if="profile"
           class="text-md font-medium wrap-anywhere text-primary-600"
@@ -54,7 +54,7 @@ defineEmits<{ (e: 'start'): void; (e: 'disconnect'): void }>()
     </div>
     <div v-else class="flex flex-col gap-2">
       <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <BaseChip tone="neutral">연결 안 됨</BaseChip>
+        <BaseStatus mark="todo">연결 안 됨</BaseStatus>
       </p>
       <p v-if="notConfigured" class="text-sm text-ink-muted" role="status">
         {{ GITHUB_NOT_CONFIGURED_MESSAGE }}

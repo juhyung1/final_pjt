@@ -28,19 +28,18 @@ import type {
   RetrospectiveInput,
 } from '@/types/experiment'
 
-// 실험 상태: ERD 초안 v1.3 experiment.status 의 값 목록. tone 은 배지 색을 고른다.
+// 실험 상태: ERD 초안 v1.3 experiment.status 의 값 목록. 모양은 utils/statusMark.ts 가 고른다.
 export const EXPERIMENT_STATUSES: (ExperimentStatusInfo & { value: ExperimentStatus })[] = [
-  { value: 'PLANNED', label: '계획', tone: 'neutral' },
-  { value: 'IN_PROGRESS', label: '진행 중', tone: 'primary' },
-  { value: 'COMPLETED', label: '완료', tone: 'dark' },
-  { value: 'STOPPED', label: '중단', tone: 'warning' },
+  { value: 'PLANNED', label: '계획' },
+  { value: 'IN_PROGRESS', label: '진행 중' },
+  { value: 'COMPLETED', label: '완료' },
+  { value: 'STOPPED', label: '중단' },
 ]
 
 export const statusInfo = (value: string | null | undefined): ExperimentStatusInfo =>
   EXPERIMENT_STATUSES.find((s) => s.value === value) ?? {
     value: String(value ?? ''),
     label: String(value ?? ''),
-    tone: 'neutral',
   }
 
 // 실험 시간(분) 허용 범위. 명세에 범위가 없어 이 화면에서 임시로 정했다.

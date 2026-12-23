@@ -2,6 +2,7 @@
 import { formatShortRange } from '@/utils/shortDate'
 import { goalReached } from '@/api/challengeStreak'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
 import ChallengeImage from '@/components/challenge/ChallengeImage.vue'
 import { PERIOD_CHIPS } from '@/features/challenge/challengePeriod'
 import type { ChallengeSummary } from '@/types/challenge'
@@ -24,7 +25,7 @@ defineProps<Props>()
     <div class="flex flex-col gap-2.5 px-5 py-4">
       <div class="flex flex-wrap items-center gap-1.5">
         <BaseChip tone="neutral" shape="pill">{{ item.jobRoleName || '전체' }}</BaseChip>
-        <BaseChip v-if="item.joined" tone="primary" shape="pill">참여 중</BaseChip>
+        <BaseStatus v-if="item.joined" mark="on">참여 중</BaseStatus>
         <BaseChip
           v-if="item.joined && goalReached(item.achieved, item.targetCount)"
           tone="notice"

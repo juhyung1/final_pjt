@@ -3,6 +3,8 @@ import { requirementTypeLabel } from '@/api/postings'
 import { reviewStatusLabel } from '@/api/requirements'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
+import { reviewLook } from '@/utils/statusMark'
 import type { CompetencyOption } from '@/types/experience'
 import type { ReviewEditForm, ReviewItem } from '@/types/requirement'
 import { cn } from '@/utils/cn'
@@ -52,7 +54,9 @@ const typeTone = (type: string) => (type === 'REQUIRED' ? 'danger' : 'primary')
       >
         {{ item.postingTitle }} · {{ item.company }} <span aria-hidden="true">↗</span>
       </RouterLink>
-      <BaseChip tone="neutral" shape="pill">{{ reviewStatusLabel(item.reviewStatus) }}</BaseChip>
+      <BaseStatus v-bind="reviewLook(item.reviewStatus)">{{
+        reviewStatusLabel(item.reviewStatus)
+      }}</BaseStatus>
     </div>
 
     <blockquote
