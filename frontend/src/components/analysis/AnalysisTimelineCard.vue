@@ -94,7 +94,12 @@ const NOTICE =
         분석 기간이 달라서 점수를 단순히 견주기 어려울 수 있어요.
       </p>
 
-      <TimelineTable :points="timeline.points" :job-role-name="jobRoleName" />
+      <details>
+        <summary class="w-fit cursor-pointer text-label font-semibold text-primary-600">
+          표로 보기
+        </summary>
+        <TimelineTable class="mt-3" :points="timeline.points" :job-role-name="jobRoleName" />
+      </details>
 
       <p v-if="timeline.hiddenCount > 0" class="text-sm text-ink-muted">
         더 오래된 분석 {{ timeline.hiddenCount }}건은 보이지 않아요. 최근 {{ VISIBLE_POINTS }}번만

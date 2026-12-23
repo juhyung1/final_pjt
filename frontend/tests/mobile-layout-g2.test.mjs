@@ -16,8 +16,11 @@ test('직무별 변화는 md 미만에서 카드 목록, md 이상에서 표로 
   assert.match(table, /<ul[^>]*md:hidden/)
   assert.match(table, /<div class="hidden overflow-x-auto md:block">/)
   // 카드와 표가 같은 roles 배열과 같은 변환 함수를 쓴다.
-  assert.equal((table.match(/v-for="role in roles"/g) ?? []).length, 2)
-  assert.equal((table.match(/pairText\(role\.preference\.before/g) ?? []).length, 2)
+  assert.equal(
+    (table.match(/v-for="\{ role, highlighted, unchanged, now \} in rows"/g) ?? []).length,
+    2,
+  )
+  assert.equal((table.match(/v-bind="role\.preference"/g) ?? []).length, 2)
 })
 
 test('분석 기간 날짜 칸은 좁은 화면에서 폭을 나눠 쓰고 md 부터 140px 고정이다', () => {

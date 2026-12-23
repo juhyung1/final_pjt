@@ -10,12 +10,12 @@ interface Props {
   /** 줄바꿈을 그대로 보인다(회고처럼 사용자가 줄을 나눠 쓴 글) */
   preserveLines?: boolean
   /** 접었을 때 보일 줄 수 */
-  lines?: 3 | 6
+  lines?: 2 | 3 | 6
 }
 
 const { text = '', preserveLines = false, lines = 6 } = defineProps<Props>()
 // Tailwind 가 클래스를 찾을 수 있게 이름을 통째로 적는다
-const CLAMP_CLASSES = { 3: 'line-clamp-3', 6: 'line-clamp-6' } as const
+const CLAMP_CLASSES = { 2: 'line-clamp-2', 3: 'line-clamp-3', 6: 'line-clamp-6' } as const
 
 const box = ref<HTMLElement | null>(null)
 const expanded = ref(false)

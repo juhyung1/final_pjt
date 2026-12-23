@@ -10,6 +10,7 @@ import ExperimentLoadError from '@/components/experiment/ExperimentLoadError.vue
 import ExperimentPageShell from '@/components/experiment/ExperimentPageShell.vue'
 import RetroCoaching from '@/components/experiment/RetroCoaching.vue'
 import RecordAsExperience from '@/components/experiment/RecordAsExperience.vue'
+import RetroGuideCard from '@/components/experiment/RetroGuideCard.vue'
 import RetroForm from '@/components/experiment/RetroForm.vue'
 import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
@@ -17,7 +18,7 @@ import { DRAFT_LEAVE_MESSAGE, DRAFT_LEAVE_TITLE } from '@/composables/useDraft'
 import { useExperimentRetro } from '@/features/experiment/composables/useExperimentRetro'
 
 // S-15 회고 작성. 읽기·저장·AI 코칭은 useExperimentRetro 가 맡고 이 파일은 화면을 조립한다.
-// Figma 는 왼쪽에 회고 폼(756), 오른쪽(420)에 "저장 후" 영역(완료 안내·AI 코칭·이동 버튼)을 둔다. 오른쪽은 저장해야 열린다.
+// Figma 는 왼쪽에 회고 폼(756), 오른쪽(420)에 "저장 후" 영역(완료 안내·AI 코칭·이동 버튼)을 둔다. 저장하기 전에는 오른쪽에 코칭 질문(RetroGuideCard)을 둔다.
 // 알림에서 ?aiJobId= 로 들어온 완료 실험(viewOnly)은 폼과 완료 안내 없이 저장된 코칭 결과와 이동 버튼만 보여 준다.
 const router = useRouter()
 const retro = useExperimentRetro()
@@ -89,7 +90,6 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
       <div class="flex flex-col items-start gap-6 lg:flex-row">
         <div v-if="!viewOnly" class="flex w-full min-w-0 flex-col gap-4 lg:max-w-189 lg:flex-1">
           <DraftNotice v-if="retro.draftRestored.value" @discard="retro.discardDraft" />
-          <DraftSavedStatus :saved-at="retro.draftSavedAt.value" />
           <RetroForm
             v-model="form"
             :experiment-id="id"
@@ -103,7 +103,10 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
             @edit="retro.clearError"
             @blur="retro.validateField"
           />
+          <DraftSavedStatus :saved-at="retro.draftSavedAt.value" />
         </div>
+
+        <RetroGuideCard v-if="!saved && !viewOnly" class="w-full lg:w-80 lg:shrink-0" />
 
         <!-- 저장 후: 완료 안내 + AI 코칭 + 이동 버튼 -->
         <div v-if="saved || viewOnly" class="flex w-full flex-col gap-3 lg:w-105 lg:shrink-0">
@@ -129,7 +132,7 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
 
           <div class="flex flex-col gap-2">
             <BaseButton block :to="{ name: 'ExperimentCompare', params: { id } }">
-              전후 비교 보기 →
+              전후 비교 보기
             </BaseButton>
             <RecordAsExperience :experiment-id="id" block />
             <BaseButton variant="secondary" block @click="toShare">회고 공유하기</BaseButton>

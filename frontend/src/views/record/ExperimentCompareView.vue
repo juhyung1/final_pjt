@@ -68,6 +68,7 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
         :job-role-name="experiment.jobRoleName"
         :before="periodText(compare?.before)"
         :after="periodText(compare?.after)"
+        :proposal-link="proposalLink"
       />
 
       <!-- 다시 만들기가 실패해서 돌아왔거나 후 분석이 오래됐으면 비교 결과가 없거나 불러오지 못한 상태에서도 다시 시도할 수 있어야 한다 -->
@@ -116,9 +117,15 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
       <BaseEmpty v-else-if="compare && !role" message="이 직무의 비교 정보가 없어요." />
 
       <template v-else-if="compare && role">
-        <p v-if="!canRecompare" :class="NOTICE" role="status">
-          이 비교의 "후"는 지금 저장된 후 분석{{ afterPeriodText }} 기준이에요. 실험을 끝낸 뒤 경험을
-          기록하면 "후" 분석이 새로 만들어져 비교에 반영돼요.
+        <CompareQuadrant
+          :job-role-name="role.jobRoleName"
+          :before="role.quadrant.before"
+          :after="role.quadrant.after"
+          :changed="role.quadrantChanged"
+        />
+        <p v-if="!canRecompare" class="-mt-3 text-xs text-ink-muted" role="status">
+          이 비교의 "후"는 지금 저장된 후 분석{{ afterPeriodText }} 기준이에요. 실험을 끝낸 뒤
+          경험을 기록하면 "후" 분석이 새로 만들어져 비교에 반영돼요.
           <template v-if="unreliable">
             분석 뒤에 기록이 바뀌거나 지워져서 지금 기록과 다를 수 있어요.
           </template>
@@ -128,38 +135,33 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
           <RecordAsExperience :experiment-id="id" :hint="COMPARE_RECORD_HINT" />
         </div>
 
-        <CompareQuadrant
-          :job-role-name="role.jobRoleName"
-          :before="role.quadrant.before"
-          :after="role.quadrant.after"
-          :changed="role.quadrantChanged"
-        />
         <CompareRolesTable :roles="roles" :highlight-id="role.jobRoleId" :hold-notes="holdNotes" />
+      </template>
+
+      <!-- 변화 흐름(JL10 확장): 위쪽 비교와 따로 불러온다. 이 카드가 실패해도 비교는 그대로 보인다. -->
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
+        <AnalysisTimelineCard
+          v-if="experiment.jobRoleId"
+          class="min-w-0 flex-1"
+          :job-role-id="experiment.jobRoleId"
+          :job-role-name="experiment.jobRoleName"
+          :experiment-id="experiment.id"
+          :after-snapshot-id="experiment.afterSnapshotId"
+        />
         <CompareEvidenceList
-          v-if="compare.newEvidence.length"
+          v-if="!blocked && !error && role && compare?.newEvidence.length"
+          class="lg:w-80 lg:shrink-0"
           :items="compare.newEvidence"
           :link-of="page.evidenceLink"
         />
-      </template>
-
-      <!-- 변화 흐름(JL10 확장): 위쪽 비교와 따로 불러온다. 이 카드가 실패해도 비교는 그대로 보인다. Figma 에 없는 카드라 새 근거 아래에 둔다. -->
-      <AnalysisTimelineCard
-        v-if="experiment.jobRoleId"
-        :job-role-id="experiment.jobRoleId"
-        :job-role-name="experiment.jobRoleName"
-        :experiment-id="experiment.id"
-        :after-snapshot-id="experiment.afterSnapshotId"
-      />
-
-      <div class="flex flex-wrap items-center justify-end gap-2">
-        <!-- 직무 희망 카드 만들기: Figma 버튼 줄에 없는 기능이라 줄 맨 왼쪽에 둔다(인벤토리 "추가 제작 필요"). -->
-        <BaseButton class="mr-auto" variant="ghost" size="sm" :to="roleCardLink">
-          직무 희망 카드 만들기
-        </BaseButton>
-        <BaseButton variant="ghost" :to="{ name: 'AnalysisProgress' }">진행 기록 보기</BaseButton>
-        <BaseButton variant="secondary" :to="{ name: 'Analysis' }">분석 보기</BaseButton>
-        <BaseButton :to="proposalLink">실험 제안으로 →</BaseButton>
       </div>
+
+      <nav class="flex flex-wrap gap-x-5 gap-y-2 text-label font-semibold" aria-label="이어서 보기">
+        <RouterLink class="text-primary-600" :to="roleCardLink">직무 희망 카드 만들기</RouterLink>
+        <RouterLink class="text-primary-600" :to="{ name: 'AnalysisProgress' }"
+          >진행 기록 보기</RouterLink
+        >
+      </nav>
     </template>
   </ExperimentPageShell>
 </template>
