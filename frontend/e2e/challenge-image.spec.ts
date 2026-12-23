@@ -28,7 +28,7 @@ async function openAdminForm(page: Page) {
     }
   })
   await page.goto('/login?redirect=%2Fadmin%2Fchallenges')
-  await page.getByLabel('아이디').fill('admin')
+  await page.getByLabel('이메일').fill('admin')
   const password = page.locator('input[autocomplete="current-password"]')
   await password.fill('e2e-mock-pass')
   await password.press('Enter')

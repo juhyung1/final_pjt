@@ -89,8 +89,9 @@ const interestHint = useInterestRoleHint(
 
       <!-- 관심 공고는 오른쪽(12/22: 왼쪽은 메뉴 사이드바). 좁은 화면에서는 목록 위라서 순서는 그대로 두고 방향만 뒤집는다. -->
       <div v-else class="flex flex-col gap-6 lg:flex-row-reverse">
+        <!-- 넓은 화면에서는 왼쪽 메뉴처럼 스크롤을 따라 상단바 아래에 머문다(sticky) -->
         <div v-if="auth.isLoggedIn" class="shrink-0 lg:w-64">
-          <ScrapPreviewCard />
+          <ScrapPreviewCard class="lg:sticky lg:top-[calc(var(--header-height)+--spacing(9))]" />
         </div>
 
         <div class="flex min-w-0 flex-1 flex-col gap-3.5">

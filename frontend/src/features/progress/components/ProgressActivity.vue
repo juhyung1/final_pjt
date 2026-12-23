@@ -6,7 +6,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseMonthBars from '@/components/common/BaseMonthBars.vue'
 import { useCompetencyMarks } from '@/features/experience/composables/useCompetencyMarks'
 import type { Experience } from '@/types/experience'
-import { monthlyCounts } from '@/utils/monthlyCounts'
+import { monthlyCounts, monthSpan } from '@/utils/monthlyCounts'
 import { titlesByDate } from '../dayTitles'
 import { buildGrass, GRASS_WEEKS, grassTotal, previousEnd, shiftWeeks } from '../grass'
 import ActivityGrass from './ActivityGrass.vue'
@@ -32,8 +32,16 @@ const selected = ref(latest.value > today ? '' : latest.value)
 
 const weeks = computed(() => buildGrass(dates.value, end.value))
 const total = computed(() => grassTotal(weeks.value))
-const months = computed(() => monthlyCounts(dates.value, end.value))
-const hasEarlier = computed(() => earliest.value < (weeks.value[0]?.days[0]?.date ?? ''))
+const start = computed(() => weeks.value[0]?.days[0]?.date ?? end.value)
+// 막대는 잔디와 같은 날짜만 센다. 그래야 막대의 합이 "기록 N건"과 같다(26주가 일곱 달에 걸치면 막대도 7개다).
+const months = computed(() =>
+  monthlyCounts(
+    dates.value.filter((date) => date >= start.value && date <= end.value),
+    end.value,
+    monthSpan(start.value, end.value),
+  ),
+)
+const hasEarlier = computed(() => earliest.value < start.value)
 const dayItems = computed(() => experiences.filter((item) => item.doneDate === selected.value))
 
 function showEarlier() {

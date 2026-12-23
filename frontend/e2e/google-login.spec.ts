@@ -18,7 +18,7 @@ test('로그인 화면의 "Google로 계속하기"는 같은 창에서 서버 �
   await expect(google).toHaveCSS('color', 'rgb(255, 255, 255)')
   // 구글 버튼이 이메일·비밀번호 폼보다 위에 있다
   const buttonBox = await google.boundingBox()
-  const inputBox = await page.getByLabel('이메일 또는 아이디').boundingBox()
+  const inputBox = await page.getByLabel('이메일').boundingBox()
   expect(buttonBox!.y).toBeLessThan(inputBox!.y)
   await expectNoHorizontalOverflow(page)
   await page.goto('/signup')
@@ -66,7 +66,7 @@ test('구글 가입: 닉네임 칸을 벗어나면 겹치는지 알린다', asyn
 test('구글 가입 회원의 탈퇴는 구글로 다시 확인해야 켜진다', async ({ page }) => {
   // mock: 아이디가 google_ 로 시작하면 구글 가입 회원(비밀번호 없음)
   await page.goto('/login?redirect=%2Fsettings%3Ftab%3Dwithdraw')
-  await page.getByLabel('아이디').fill('google_e2e')
+  await page.getByLabel('이메일').fill('google_e2e')
   await page.locator('input[autocomplete="current-password"]').fill('mock-only')
   await page.locator('input[autocomplete="current-password"]').press('Enter')
   // 예전 주소(?tab=withdraw)는 계정 관리에서 탈퇴 창을 연 모습으로 보인다
@@ -104,7 +104,7 @@ test('이메일이 없는 구글 회원은 내부 아이디 대신 "구글 계�
     await route.fulfill({ response, body: source.replace(email, 'null') })
   })
   await page.goto('/login?redirect=%2Fsettings')
-  await page.getByLabel('아이디').fill('google_e2e')
+  await page.getByLabel('이메일').fill('google_e2e')
   await page.locator('input[autocomplete="current-password"]').fill('mock-only')
   await page.locator('input[autocomplete="current-password"]').press('Enter')
   await expect(page.locator('main').getByText('구글 계정', { exact: true })).toBeVisible()
