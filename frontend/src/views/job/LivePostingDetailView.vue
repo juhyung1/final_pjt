@@ -52,7 +52,7 @@ const shownTab = computed({
 
     <LoadingSwap :loading="loading && !posting" class="flex w-full flex-col gap-4.5">
       <template #skeleton>
-        <PostingDetailSkeleton live />
+        <PostingDetailSkeleton live :tabs="TABS" :tab="shownTab" />
       </template>
 
       <LoadError v-if="error" :message="error.message" :request-id="error.requestId">

@@ -66,7 +66,7 @@ const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ??
 
     <LoadingSwap :loading="loading && !posting" class="flex w-full flex-col gap-4.5">
       <template #skeleton>
-        <PostingDetailSkeleton />
+        <PostingDetailSkeleton :tabs="TABS" :tab="shownTab" />
       </template>
 
       <LoadError

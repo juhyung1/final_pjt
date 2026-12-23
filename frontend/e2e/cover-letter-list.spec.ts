@@ -165,6 +165,11 @@ const question = (page: Page) => page.getByRole('textbox', { name: '문항' })
 const tab = (page: Page, n: number) =>
   page.getByRole('button', { name: new RegExp(`^문항 ${n}( ·|$)`) })
 const side = (page: Page) => page.getByRole('region', { name: '첨삭', exact: true })
+/** 근거 부족은 오른쪽 칸의 둘째 탭 "짚은 문장"에 있다 */
+const openMarks = (page: Page) =>
+  side(page)
+    .getByRole('button', { name: /^짚은 문장/ })
+    .click()
 
 test('문항은 따로 본다: 다른 문항이 비어 있어도 초안·첨삭을 받고, 그동안 다른 문항을 쓴다', async ({
   page,
@@ -187,13 +192,16 @@ test('문항은 따로 본다: 다른 문항이 비어 있어도 초안·첨삭�
   await expect(draft(page)).toHaveValue(/가짜 예시/)
   await expect(page.getByText('문항 2의 질문을 입력해 주세요.')).toHaveCount(0)
   await page.getByRole('button', { name: '첨삭 받기' }).click()
-  await expect(side(page)).toContainText('근거 부족', { timeout: 10_000 })
+  await expect(side(page)).toContainText('보완 질문', { timeout: 10_000 })
+  await openMarks(page)
+  await expect(side(page)).toContainText('근거 부족')
 
   // 둘째 문항을 고쳐도 첫 문항의 첨삭은 남는다
   await tab(page, 2).click()
   await expect(side(page)).not.toContainText('근거 부족')
   await draft(page).fill('다시 고친 둘째 글')
   await tab(page, 1).click()
+  await openMarks(page)
   await expect(side(page)).toContainText('근거 부족')
 })
 

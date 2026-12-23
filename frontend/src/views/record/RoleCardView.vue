@@ -41,11 +41,22 @@ const { intro, cardIntro, cardEl, saving, saveImage, leaveOpen, confirmLeave } =
         </BaseStatus>
       </p>
       <BaseSkeleton v-else-if="card.loading.value" size-class="h-5 w-60" />
-      <div v-if="card.canPrint.value" class="flex items-center gap-2">
-        <BaseButton size="sm" variant="secondary" @click="card.printCard">인쇄</BaseButton>
+      <!-- 처음 불러오는 동안에도 버튼 자리는 잠긴 채로 보인다. -->
+      <div
+        v-if="card.canPrint.value || (card.loading.value && !card.loaded.value)"
+        class="flex items-center gap-2"
+      >
         <BaseButton
           size="sm"
-          :disabled="card.skillsLoading.value"
+          variant="secondary"
+          :disabled="!card.canPrint.value"
+          @click="card.printCard"
+        >
+          인쇄
+        </BaseButton>
+        <BaseButton
+          size="sm"
+          :disabled="!card.canPrint.value || card.skillsLoading.value"
           :loading="saving"
           loading-text="저장 중"
           @click="saveImage"

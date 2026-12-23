@@ -11,7 +11,7 @@ import ChallengeRecordCard from '@/features/challenge/components/ChallengeRecord
 import { useChallengeDetail } from '@/features/challenge/composables/useChallengeDetail'
 import { cn } from '@/utils/cn'
 
-// S-27 챌린지 상세. 참여·취소와 달성도(위쪽), 인증하기·기록 현황 달력(두 칸), 인증 내역(전체 너비)을 한 화면에서 한다.
+// S-27 챌린지 상세. 참여·취소와 달성도(위쪽), 인증하기·인증 내역과 기록 현황 달력(두 칸)을 한 화면에서 한다.
 // 상태와 요청은 useChallengeDetail 이 맡고 이 파일은 화면을 조립한다.
 const router = useRouter()
 const detail = useChallengeDetail()

@@ -73,8 +73,9 @@ const { competencyOf, postingNames } = useProposalSources(proposals)
       있어요.
     </AiStatus>
 
-    <BaseSkeletonArea v-if="proposalsLoading" class="grid lg:grid-cols-2">
-      <BaseSkeleton v-for="n in 2" :key="n" shape="block" size-class="h-143" />
+    <!-- 제안 두 개는 상자 하나에 담긴다. 넓은 화면은 나란히, 좁은 화면은 위아래. -->
+    <BaseSkeletonArea v-if="proposalsLoading">
+      <BaseSkeleton shape="block" size-class="h-284 lg:h-147" />
     </BaseSkeletonArea>
 
     <LoadError

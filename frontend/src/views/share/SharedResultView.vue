@@ -16,12 +16,20 @@ const { loading, result, failure, isHold, isStale, load } = useSharedResult()
 
 <template>
   <div class="mx-auto flex w-full max-w-263 flex-col gap-6">
+    <!-- 머리글, 점수 두 칸(4분면·근거 개수), 근거 경험 목록 순서를 실제 화면과 같게 둔다. -->
     <BaseSkeletonArea v-if="loading" class="flex flex-col gap-6">
-      <div class="flex flex-col gap-1.5">
-        <BaseSkeleton size-class="h-7 w-72" />
-        <BaseSkeleton size-class="h-5 w-48" />
+      <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <BaseSkeleton size-class="h-7 w-72" />
+          <BaseSkeleton size-class="h-5 w-48" />
+        </div>
+        <BaseSkeleton size-class="h-5 w-14" />
       </div>
-      <BaseSkeleton shape="block" size-class="h-125" />
+      <div class="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+        <BaseSkeleton shape="block" size-class="h-116" />
+        <BaseSkeleton shape="block" size-class="h-71" />
+      </div>
+      <BaseSkeleton shape="block" size-class="h-141 lg:h-78" />
     </BaseSkeletonArea>
 
     <BaseCard v-else-if="failure" radius="lg">

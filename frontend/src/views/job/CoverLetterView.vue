@@ -8,11 +8,10 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
-import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
-import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import CoverExperiencePicker from '@/components/posting/CoverExperiencePicker.vue'
 import CoverGuideCard from '@/components/posting/CoverGuideCard.vue'
 import CoverJobStatus from '@/components/posting/CoverJobStatus.vue'
+import CoverLetterSkeleton from '@/components/posting/CoverLetterSkeleton.vue'
 import CoverMissingList from '@/components/posting/CoverMissingList.vue'
 import CoverPaper from '@/components/posting/CoverPaper.vue'
 import CoverPostingBar from '@/components/posting/CoverPostingBar.vue'
@@ -65,6 +64,9 @@ const terms = computed(() => [
 // 서버 저장(12/23): 위의 "저장"은 쓰던 그대로, 첨삭 뒤의 "최종본 저장"은 모든 문항을 채웠으면 최종본으로 남긴다.
 const { saving, error: saveError, conflictOpen, savedAt, isDirty } = work.saved
 const { ready } = work
+const isLoading = computed(
+  () => (loading.value && !posting.value) || (!!posting.value && !ready.value),
+)
 let isFinalAsked = false
 async function saveNow() {
   isFinalAsked = false
@@ -94,17 +96,19 @@ const label = computed(() =>
       <BaseBackLink :to="{ name: 'CoverLetterList' }">자소서 목록</BaseBackLink>
     </nav>
 
-    <BaseSkeletonArea
-      v-if="(loading && !posting) || (posting && !ready)"
-      class="flex flex-col gap-6"
-    >
-      <BaseSkeleton size-class="h-11 w-48" />
-      <BaseSkeleton size-class="h-34 w-full md:h-16" />
-      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <BaseSkeleton shape="block" size-class="h-151 md:h-132 lg:min-w-0 lg:flex-1" />
-        <BaseSkeleton shape="block" size-class="h-37 lg:w-85 lg:shrink-0" />
-      </div>
-    </BaseSkeletonArea>
+    <!-- 제목과 저장 버튼은 불러오는 동안에도 그대로 보인다(저장은 잠긴다) -->
+    <BasePageHeader v-if="isLoading || posting" title="자기소개서" show-title>
+      <BaseButton
+        variant="secondary"
+        :loading="saving"
+        loading-text="저장 중"
+        :disabled="isLoading || !isDirty"
+        @click="saveNow"
+        >저장</BaseButton
+      >
+    </BasePageHeader>
+
+    <CoverLetterSkeleton v-if="isLoading" />
 
     <LoadError
       v-else-if="loadError"
@@ -120,16 +124,6 @@ const label = computed(() =>
     </LoadError>
 
     <template v-else-if="posting">
-      <BasePageHeader title="자기소개서" show-title>
-        <BaseButton
-          variant="secondary"
-          :loading="saving"
-          loading-text="저장 중"
-          :disabled="!isDirty"
-          @click="saveNow"
-          >저장</BaseButton
-        >
-      </BasePageHeader>
       <p v-if="saveError" role="alert" class="text-sm text-danger-ink">{{ saveError }}</p>
       <div
         class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-ink pb-3"
