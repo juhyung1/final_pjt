@@ -94,7 +94,7 @@
 | F1310 | POST | `/api/auth/password/reset/check` | token | 204 / 400 `INVALID_RESET_TOKEN` | 공개(CSRF 필요) |
 | F1310 | POST | `/api/auth/password/reset` | token, password | 204 (그 회원의 로그인 세션을 모두 끊음) / 400 `INVALID_RESET_TOKEN`·`VALIDATION_FAILED` | 공개(CSRF 필요) |
 | F1308 | PUT | `/api/users/me/password` | currentPassword, newPassword | 204 (지금 세션은 유지, 다른 세션은 끊음) / 400 `CURRENT_PASSWORD_MISMATCH`·`VALIDATION_FAILED` / 403 `PASSWORD_NOT_SUPPORTED`(구글 가입) / 401 | 로그인 |
-| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, jobRoleIds, loginType}` (`loginType` PASSWORD·GOOGLE) | 로그인 |
+| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, jobRoleIds, loginType, email}` (`loginType` PASSWORD·GOOGLE, `email`은 본인에게만. 예전 아이디 회원은 null) | 로그인 |
 | F1308 | PATCH | `/api/users/me` | nickname? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` / 409 `NICKNAME_DUPLICATE` | 로그인 |
 | F1309 | DELETE | `/api/users/me` | password(구글 가입 회원은 비움) | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD`·`REAUTH_REQUIRED`(구글 회원이 5분 안 재인증 없음) | 로그인 |
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 (요청과 같은 5개 필드) / 400 `VALIDATION_FAILED`·`INVALID_EXPLORE_GOAL` | 로그인 |
