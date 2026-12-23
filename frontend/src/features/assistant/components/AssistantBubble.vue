@@ -7,7 +7,7 @@ import type { ChatMessage } from '../types/assistant'
 
 // Figma "챗봇 / 말풍선"(role=user·bot): 안쪽 여백 12, 글자 14. 사용자는 primary-600 바탕·흰 글자(오른쪽 아래 모서리 4),
 // 답변은 흰 대화 칸에서 말풍선으로 보이게 primary-50 바탕(왼쪽 아래 모서리 4)이다(12/23 QA. 전에는 neutral-50 이라 거의 안 보였다).
-// 근거는 상자 없이 "근거 N개 보기" 한 줄만 두고, 누르면 제목(누르면 그 화면으로 이동)과 원문을 펼친다.
+// 근거는 상자 없이 "근거 N개" 한 줄만 두고, 누르면 제목(누르면 그 화면으로 이동)과 원문을 펼친다.
 // 거절 답(범위 밖·근거 부족)의 링크는 근거가 아니라 갈 만한 화면이라 접지 않고 글자 링크로 보인다.
 // 누가 한 말인지 위치로도 보이게 답변은 왼쪽(오른쪽을 비움), 내 질문은 오른쪽(왼쪽을 비움)에 붙인다(12/22 QA).
 // 너비는 고정 260 대신 대화 칸의 5/6 까지라서 패널 크기를 바꾸면 말풍선도 따라 커진다.
@@ -51,7 +51,7 @@ async function toggleSources() {
       :aria-controls="sourcesId"
       @click="toggleSources"
     >
-      근거 {{ message.sources.length }}개 {{ isExpanded ? '접기' : '보기' }}
+      근거 {{ message.sources.length }}개{{ isExpanded ? ' 접기' : '' }}
       <BaseIcon
         name="chevron-down"
         :class="cn('size-3.5 transition-transform duration-fast', isExpanded && 'rotate-180')"

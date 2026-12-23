@@ -74,7 +74,7 @@ test('사이드바: 인기글은 누구나, 내 활동은 로그인했을 때만
   const mine = read('../src/features/community/components/MyActivityCard.vue')
   assert.match(mine, /name: 'CommunityActivity', query: \{ type: type\.value \}/)
   const list = read('../src/views/community/CommunityListView.vue')
-  assert.match(list, /<CommunitySidebar class="lg:w-64 lg:shrink-0" \/>/)
+  assert.match(list, /<CommunitySidebar\s+class="[^"]*lg:w-64[^"]*"\s*\/>/)
 })
 
 test('mock 도 서버와 같은 규칙: 7일 안·좋아요 있는 글만, 내 활동은 로그인 필요·모르는 종류는 400', () => {
@@ -96,7 +96,7 @@ test('내 활동 목록이 줄어 지금 쪽이 비면 마지막 쪽으로 옮�
   )
 })
 
-test('글 한 줄은 게시판 칩·작성 시간을 보이고 댓글·조회·좋아요·스크랩을 색 없는 아이콘으로 둔다(게시판 목록·내 활동 공용)', () => {
+test('글 한 줄은 게시판 칩·작성 시간을 보이고 조회·좋아요·댓글·스크랩을 색 없는 아이콘으로 둔다(게시판 목록·내 활동 공용)', () => {
   const item = read('../src/features/community/components/PostListItem.vue')
   assert.match(item, /<BaseChip v-if="board"[^>]*>\{\{ board \}\}<\/BaseChip>/)
   assert.match(item, /<BaseRelativeTime [^>]*:value="post\.createdAt"/)

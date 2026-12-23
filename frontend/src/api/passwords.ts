@@ -23,6 +23,14 @@ export async function resetPassword(token: string, password: string): Promise<vo
   await http.post('/auth/password/reset', { token, password }, { skipAuthRedirect: true })
 }
 
+/**
+ * POST /users/me/password/check — 204. 틀리면 PUT /users/me/password 와 같은 400, 많이 틀리면 429.
+ * 입력칸을 벗어날 때 조용히 보는 확인이라 실패해도 전역 오류 토스트를 띄우지 않는다.
+ */
+export async function checkCurrentPassword(currentPassword: string): Promise<void> {
+  await http.post('/users/me/password/check', { currentPassword }, { skipErrorToast: true })
+}
+
 /** PUT /users/me/password — 204. 400 CURRENT_PASSWORD_MISMATCH, 403 PASSWORD_NOT_SUPPORTED(구글 가입). */
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
   await http.put('/users/me/password', { currentPassword, newPassword })

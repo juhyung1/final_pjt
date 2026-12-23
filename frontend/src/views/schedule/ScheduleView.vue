@@ -12,6 +12,7 @@ import ApplicationBoard from '@/features/application/components/ApplicationBoard
 import ScheduleCalendarView from '@/features/schedule/components/ScheduleCalendarView.vue'
 import ScheduleRow from '@/features/schedule/components/ScheduleRow.vue'
 import { useScrollHold } from '@/composables/useScrollHold'
+import { cn } from '@/utils/cn'
 import { useSchedulePage } from '@/features/schedule/composables/useSchedulePage'
 import type { PostingChoice } from '@/types/schedule'
 import { dateLabel, defaultNewDate, scheduleErrorMessage } from '@/api/schedules'
@@ -23,6 +24,8 @@ const router = useRouter()
 
 const isCalendar = computed(() => route.query.view === 'calendar')
 const page = useSchedulePage(isCalendar)
+// 목록 보기의 첫 줄(지원 상태 탭)은 1100px 부터 버튼과 같은 줄에 놓는다. 달력·알림·오류가 첫 줄이면 버튼 줄을 따로 둔다.
+const isBoardFirstRow = computed(() => !isCalendar.value && !page.notice.value && !page.error.value)
 const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), isCalendar)
 const { formOpen, confirmOpen } = page
 function selectView(calendar: boolean) {
@@ -59,7 +62,15 @@ const NOTICES = {
 
 <template>
   <div ref="screen" class="flex w-full flex-col gap-6" :style="holdStyle">
-    <BasePageHeader title="지원 관리">
+    <BasePageHeader
+      title="지원 관리"
+      :class="
+        cn(
+          isBoardFirstRow &&
+            'min-[1100px]:z-10 min-[1100px]:-mb-17 min-[1100px]:h-11 min-[1100px]:self-end',
+        )
+      "
+    >
       <BaseViewToggle data-tour="schedule-view" :is-calendar="isCalendar" @change="selectView" />
       <BasePlusButton label="일정 추가" @click="openNew()" />
     </BasePageHeader>

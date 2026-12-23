@@ -220,6 +220,7 @@ flowchart LR
 | AI 공고 도우미만 쓰는 모델 (선택, 기본값 `gpt-4o`. 크레딧을 아끼려면 `gpt-4o-mini`) | `AI_HELPER_MODEL` |
 | 커리어넷 직무 설명 받기 (선택, 기본 `false`. 처음 한 번만 `true`) | `CAREERNET_SYNC_ON_STARTUP` |
 | AI 하루 한도·평가용 공고 추출 허용·시작 때 남은 작업 정리 (선택, 기본 20회·`false`·`true`) | `AI_DAILY_LIMIT`, `AI_ALLOW_EVAL_EXTRACT`, `AI_RECOVER_ON_STARTUP` |
+| AI 하루 한도만 풀어 줄 계정 (선택, 쉼표로 구분한 로그인 아이디 또는 인증된 이메일, 기본 없음, 운영자 권한은 주지 않음) | `AI_UNLIMITED_ACCOUNTS` |
 | 업로드 파일 폴더 (선택, 기본 `uploads`) | `UPLOAD_DIR` |
 | GitHub 계정 연결 OAuth (셋 중 하나라도 비면 연결 버튼이 꺼진다) | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` |
 | 구글 로그인 OAuth (셋 중 하나라도 비면 "준비 중" 안내, 리디렉션 URI 는 `…/api/auth/google/callback`) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` |

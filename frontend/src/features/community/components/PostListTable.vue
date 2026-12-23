@@ -8,9 +8,11 @@ import PostListItem from './PostListItem.vue'
 interface Props {
   items: PostItem[]
   busy?: boolean
+  /** 줄마다 게시판 칩을 보인다(여러 게시판의 글이 섞이는 목록) */
+  showBoard?: boolean
 }
 
-const { items, busy = false } = defineProps<Props>()
+const { items, busy = false, showBoard = false } = defineProps<Props>()
 </script>
 
 <template>
@@ -25,7 +27,7 @@ const { items, busy = false } = defineProps<Props>()
   >
     <ul class="flex flex-col divide-y divide-line-card">
       <li v-for="post in items" :key="post.id" class="min-w-0">
-        <PostListItem :post="post" />
+        <PostListItem :post="post" :show-board="showBoard" />
       </li>
     </ul>
   </div>
