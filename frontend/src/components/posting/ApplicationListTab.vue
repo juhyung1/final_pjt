@@ -8,6 +8,8 @@ import {
 } from '@/api/applications'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
+import { applicationLook } from '@/utils/statusMark'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
@@ -90,7 +92,9 @@ const options = computed(() =>
             </p>
           </div>
           <DeadlineBadge :end-date="item.expiresAt" :expired="item.expired" />
-          <BaseChip>{{ applicationStatusLabel(item.status) }}</BaseChip>
+          <BaseStatus v-bind="applicationLook(item.status)">{{
+            applicationStatusLabel(item.status)
+          }}</BaseStatus>
           <BaseButton
             v-if="!item.livePostingId"
             variant="ghost"

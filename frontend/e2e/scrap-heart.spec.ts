@@ -6,6 +6,8 @@ import { login, openScreen } from './helpers'
 const heartIn = (scope: ReturnType<Page['locator']> | Page) =>
   scope.getByRole('button', { name: '관심 공고 저장' })
 const cards = (page: Page) => page.locator('main').getByRole('article')
+const previewTitle = (page: Page) => page.getByRole('heading', { name: /^내 관심 공고/ })
+const savedToast = (page: Page) => page.getByRole('status').filter({ hasText: '관심 공고' })
 
 /** 이 뒤의 API 응답을 바꾼다. fail 에 맞는 요청은 500, savedCopy 면 실시간 상세를 "목록에서 내려간 공고"로 준다. */
 async function patchApi(page: Page, options: { fail?: string; savedCopy?: boolean }) {
@@ -51,65 +53,20 @@ test('목록의 하트를 누르면 상세로 가지 않고 바로 저장되고,
   expect(emptyColor).not.toBe('rgb(229, 38, 62)')
   await expect(page).toHaveURL(/\/postings$/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByText('관심 공고에 저장했어요')).toBeVisible()
-  // 옆의 "내 관심 공고" 개수도 바로 맞는다
-  const preview = page.getByRole('heading', { name: /^내 관심 공고/ })
+  // 옆의 "내 관심 공고" 개수도 바로 맞는다. 저장이 끝나도 토스트는 뜨지 않는다(12/23)
+  const preview = previewTitle(page)
   await expect(preview).toHaveText('내 관심 공고1')
+  await expect(savedToast(page)).toHaveCount(0)
 
   await heart.click()
   await expect(heart).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  const notice = page.getByRole('status').filter({ hasText: '관심 공고에서 뺐어요' })
-  await expect(notice).toBeVisible()
-  await expect(notice.getByRole('link')).toHaveCount(0)
-  await expect(page.getByText('관심 공고에 저장했어요')).toHaveCount(0)
   await expect(preview).toHaveText('내 관심 공고')
+  await expect(savedToast(page)).toHaveCount(0)
 
   // 하트가 아닌 곳은 그대로 상세로 간다
   await card.getByRole('link').click()
   await expect(page).toHaveURL(/\/postings\/\d+$/)
-})
-
-test('저장·취소 알림은 × 를 누르면 바로 닫히고, 하트를 다시 누르면 다시 뜬다', async ({ page }) => {
-  await login(page)
-  await openScreen(page, '/postings')
-  const heart = heartIn(cards(page).first())
-  const close = page.getByRole('button', { name: '관심 공고 알림 닫기' })
-  for (const message of ['관심 공고에 저장했어요', '관심 공고에서 뺐어요']) {
-    await heart.click()
-    const notice = page.getByRole('status').filter({ hasText: message })
-    await expect(notice).toBeVisible()
-    // × 는 알림의 오른쪽 위에 있다
-    const box = (await notice.boundingBox())!
-    const x = (await close.boundingBox())!
-    expect(box.x + box.width - (x.x + x.width)).toBeLessThan(12)
-    expect(x.y - box.y).toBeLessThan(12)
-    await close.click()
-    await expect(notice).toHaveCount(0, { timeout: 2000 }) // 5초를 기다리지 않는다
-  }
-})
-
-test('저장·취소 알림의 실행 취소로 되돌린다', async ({ page }) => {
-  await login(page)
-  await openScreen(page, '/postings')
-  const heart = heartIn(cards(page).first())
-  const undo = page.getByRole('button', { name: '실행 취소' })
-  await heart.click()
-  await expect(page.getByText('관심 공고에 저장했어요')).toBeVisible()
-  await undo.click()
-  await expect(page.getByText('관심 공고에서 뺐어요')).toBeVisible()
-  await expect(heart).toHaveAttribute('aria-pressed', 'false')
-  // 되돌린 결과를 알릴 때는 버튼이 없다
-  await expect(undo).toHaveCount(0)
-
-  // 하트는 응답 전에 먼저 바뀌므로, 저장이 끝난 것은 알림으로 확인한다
-  await heart.click()
-  await expect(page.getByText('관심 공고에 저장했어요')).toBeVisible()
-  await heart.click()
-  await expect(page.getByText('관심 공고에서 뺐어요')).toBeVisible()
-  await undo.click()
-  await expect(heart).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('heading', { name: /^내 관심 공고/ })).toHaveText('내 관심 공고1')
 })
 
 test('목록에서 저장한 하트가 상세에도 이어지고, 상세에서 취소하면 목록에서도 빈다', async ({
@@ -157,7 +114,8 @@ test('실시간 공고의 하트는 다음 쪽에 다녀와도 그대로다', as
   await expect(heart).toHaveAttribute('aria-pressed', 'true')
   // 돌아온 하트로 취소도 된다
   await heart.click()
-  await expect(page.getByText('관심 공고에서 뺐어요')).toBeVisible()
+  // 하트는 응답 전에 먼저 바뀌므로, 취소가 끝난 것은 옆의 개수로 확인한다
+  await expect(previewTitle(page)).toHaveText('내 관심 공고')
   await visitNextPage()
   await expect(heart).toHaveAttribute('aria-pressed', 'false')
 })
@@ -177,6 +135,7 @@ test('저장하고 바로 취소해도 늦게 온 앞 응답이 내 관심 공�
       const response = await next(config)
       if (config.method === 'get' && config.url === '/saved-postings' && !slowed) {
         slowed = true
+        document.body.dataset.slowStarted = 'yes'
         response.data = structuredClone(response.data)
         await new Promise((resolve) => setTimeout(resolve, 1500))
         document.body.dataset.slowDone = 'yes'
@@ -187,12 +146,13 @@ test('저장하고 바로 취소해도 늦게 온 앞 응답이 내 관심 공�
   const heart = heartIn(cards(page).first())
   await heart.click()
   await expect(heart).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByText('관심 공고에 저장했어요')).toBeVisible()
+  // 목록을 다시 받기 시작했으면 저장은 끝난 것이다
+  await expect(page.locator('body')).toHaveAttribute('data-slow-started', 'yes')
   await heart.click()
   await expect(heart).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('body')).toHaveAttribute('data-slow-done', 'yes')
   await page.evaluate(() => new Promise(requestAnimationFrame))
-  await expect(page.getByRole('heading', { name: /^내 관심 공고/ })).toHaveText('내 관심 공고')
+  await expect(previewTitle(page)).toHaveText('내 관심 공고')
 })
 
 test('저장에 실패하면 빈 하트로 되돌리고 알린다', async ({ page }) => {

@@ -2,7 +2,8 @@
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
+import ExperimentStatusBadge from '@/components/experiment/ExperimentStatusBadge.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import ExperimentLoadError from '@/components/experiment/ExperimentLoadError.vue'
@@ -14,8 +15,6 @@ import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import { DRAFT_LEAVE_MESSAGE, DRAFT_LEAVE_TITLE } from '@/composables/useDraft'
 import { useExperimentRetro } from '@/features/experiment/composables/useExperimentRetro'
-import { statusInfo } from '@/api/experiments'
-import { chipToneOf } from '@/utils/analysisTone'
 
 // S-15 회고 작성. 읽기·저장·AI 코칭은 useExperimentRetro 가 맡고 이 파일은 화면을 조립한다.
 // Figma 는 왼쪽에 회고 폼(756), 오른쪽(420)에 "저장 후" 영역(완료 안내·AI 코칭·이동 버튼)을 둔다. 오른쪽은 저장해야 열린다.
@@ -66,9 +65,7 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
         class="flex items-center gap-4 rounded-lg border border-line-card bg-surface-soft p-4.5"
         aria-label="실험 계획 요약"
       >
-        <BaseChip :tone="chipToneOf(statusInfo(experiment.status).tone)">
-          {{ statusInfo(experiment.status).label }}
-        </BaseChip>
+        <ExperimentStatusBadge :status="experiment.status" />
         <div class="flex min-w-0 flex-1 flex-col gap-0.75">
           <p class="m-0 text-md font-bold wrap-anywhere text-ink">
             {{ experiment.task
@@ -115,7 +112,7 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
             class="m-0 flex items-center gap-2 rounded-row bg-success-50 p-3.5 text-label font-semibold text-success-600"
             role="status"
           >
-            <BaseChip tone="success">완료</BaseChip>
+            <BaseStatus mark="done">완료</BaseStatus>
             회고를 저장했어요. 분석을 다시 하는 중이에요.
           </p>
 

@@ -18,13 +18,13 @@ import com.ssafy.jobslab.domain.community.dto.PostDtos.PostWrite;
 @Mapper
 public interface PostMapper {
 
-	/** null 인 조건은 빼고 찾는다. keyword 는 LIKE 와일드카드(%, _)·이스케이프 문자(!) 앞에 ! 를 붙인 값이고 titleOnly 면 제목에서만 찾는다. sort 는 PostService.SORT_*. */
+	/** null 인 조건은 빼고 찾는다. keyword 는 LIKE 와일드카드(%, _)·이스케이프 문자(!) 앞에 ! 를 붙인 값이고 searchIn 은 찾을 곳(PostService.SEARCH_INS, null 이면 제목+본문)이다. sort 는 PostService.SORT_*. */
 	List<PostRow> findPosts(@Param("boardType") String boardType, @Param("jobRoleId") Long jobRoleId,
-			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword, @Param("titleOnly") boolean titleOnly, @Param("sort") String sort,
+			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword, @Param("searchIn") String searchIn, @Param("sort") String sort,
 			@Param("offset") int offset, @Param("limit") int limit, @Param("viewerId") Long viewerId);
 
 	long countPosts(@Param("boardType") String boardType, @Param("jobRoleId") Long jobRoleId,
-			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword, @Param("titleOnly") boolean titleOnly);
+			@Param("noJobRole") boolean noJobRole, @Param("keyword") String keyword, @Param("searchIn") String searchIn);
 
 	/** viewerId 는 비로그인이면 null (likedByMe·scrappedByMe 가 false). */
 	Optional<PostRow> findPost(@Param("id") long id, @Param("viewerId") Long viewerId);

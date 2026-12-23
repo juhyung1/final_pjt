@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
+import { applicationLook } from '@/utils/statusMark'
 import DeadlineBadge from '@/components/posting/DeadlineBadge.vue'
 import { applicationStatusLabel } from '@/api/applicationRules'
 import { savedPostingRoute } from '@/features/posting/savedPosting'
@@ -58,9 +59,11 @@ function needsDeadline(item: HomePosting): boolean {
             v-if="item.applicationStatus || needsDeadline(item)"
             class="mt-1 flex flex-wrap gap-1.5"
           >
-            <BaseChip v-if="item.applicationStatus">{{
-              applicationStatusLabel(item.applicationStatus)
-            }}</BaseChip>
+            <BaseStatus
+              v-if="item.applicationStatus"
+              v-bind="applicationLook(item.applicationStatus)"
+              >{{ applicationStatusLabel(item.applicationStatus) }}</BaseStatus
+            >
             <DeadlineBadge
               v-if="needsDeadline(item)"
               :end-date="item.expiresAt"

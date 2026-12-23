@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
@@ -24,7 +24,7 @@ const STATUS_OPTIONS: Option<MentorApplicationStatus>[] = [
   { value: 'REJECTED', label: '반려' },
 ]
 const STATUS_LABEL = { PENDING: '대기 중', APPROVED: '승인', REJECTED: '반려' } as const
-const STATUS_TONE = { PENDING: 'notice', APPROVED: 'primary', REJECTED: 'danger' } as const
+const STATUS_MARK = { PENDING: 'waiting', APPROVED: 'done', REJECTED: 'failed' } as const
 </script>
 
 <template>
@@ -63,9 +63,7 @@ const STATUS_TONE = { PENDING: 'notice', APPROVED: 'primary', REJECTED: 'danger'
           <span class="text-xs text-text-muted"
             >{{ item.loginId }} · 신청 {{ joinedAt(item.createdAt) }}</span
           >
-          <BaseChip :tone="STATUS_TONE[item.status]" shape="pill">{{
-            STATUS_LABEL[item.status]
-          }}</BaseChip>
+          <BaseStatus :mark="STATUS_MARK[item.status]">{{ STATUS_LABEL[item.status] }}</BaseStatus>
         </div>
         <p class="text-label text-ink">
           <span class="font-semibold">{{ item.field }}</span> · {{ item.career }}

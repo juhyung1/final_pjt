@@ -164,7 +164,7 @@ public final class AiJobDtos {
 	}
 
 	/** 실험 제안에 쓰는 프로필 값. 사용자가 아직 프로필을 안 만들었으면 행이 없다. */
-	public record ProfileRow(Integer weeklyMinutes, String learningStage, String projectName,
+	public record ProfileRow(Integer weeklyMinutes, String projectName,
 			java.time.LocalDate projectEndDate) {
 	}
 

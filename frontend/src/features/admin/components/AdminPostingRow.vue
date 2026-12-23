@@ -3,14 +3,15 @@ import { computed } from 'vue'
 import { monthDayOf } from '@/utils/shortDate'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import type { AiJobError, AiJobStatus } from '@/types/ai'
 import type { AdminPostingItem } from '@/types/admin'
+import type { StatusMark } from '@/utils/statusMark'
 import { POSTING_COLUMN } from '../adminPostingColumns'
 import { extractDisabledReason } from '../adminPostingRules'
 
-// A-01 공고 한 줄: 제목(상세 링크)·회사·직무·마감(12/21)·용도·추출 상태 칩(완료면 "검수 →")과
+// A-01 공고 한 줄: 제목(상세 링크)·회사·직무·마감(12/21)·용도·추출 상태(완료면 "검수 →")과
 // "AI 추출"(실패면 "다시 시도")·수정·삭제. 이 줄이 방금 AI 추출을 실행했으면 아래에 진행 띠를 보인다.
 interface Props {
   item: AdminPostingItem
@@ -29,20 +30,19 @@ defineEmits<{
 }>()
 
 const SPLITS: Record<string, string> = { TUNE: '조정용', EVAL: '평가용', NONE: '미지정' }
-type ChipTone = 'primary' | 'neutral' | 'danger' | 'idle'
-const STATUSES: Record<string, { label: string; tone: ChipTone }> = {
-  PENDING: { label: '대기', tone: 'neutral' },
-  RUNNING: { label: '추출 중', tone: 'neutral' },
-  SUCCEEDED: { label: '완료', tone: 'primary' },
-  FAILED: { label: '실패', tone: 'danger' },
+const STATUSES: Record<string, { label: string; mark: StatusMark }> = {
+  PENDING: { label: '대기', mark: 'waiting' },
+  RUNNING: { label: '추출 중', mark: 'active' },
+  SUCCEEDED: { label: '완료', mark: 'done' },
+  FAILED: { label: '실패', mark: 'failed' },
 }
 
 const extractReason = computed(() => extractDisabledReason(item.evalSplit))
 const splitText = computed(() => SPLITS[item.evalSplit ?? 'NONE'] || item.evalSplit)
 const status = computed(() =>
   item.extractStatus
-    ? (STATUSES[item.extractStatus] ?? { label: item.extractStatus, tone: 'neutral' as ChipTone })
-    : { label: '실행 전', tone: 'idle' as ChipTone },
+    ? (STATUSES[item.extractStatus] ?? { label: item.extractStatus, mark: 'todo' as StatusMark })
+    : { label: '실행 전', mark: 'todo' as StatusMark },
 )
 </script>
 
@@ -63,7 +63,7 @@ const status = computed(() =>
       </p>
       <p :class="POSTING_COLUMN.split">{{ splitText }}</p>
       <div :class="['flex items-center gap-2', POSTING_COLUMN.status]">
-        <BaseChip :tone="status.tone" shape="pill">{{ status.label }}</BaseChip>
+        <BaseStatus :mark="status.mark">{{ status.label }}</BaseStatus>
         <RouterLink
           v-if="item.extractStatus === 'SUCCEEDED'"
           class="text-xs font-semibold text-primary-600"

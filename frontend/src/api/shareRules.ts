@@ -57,11 +57,11 @@ export const RENEW_CONFIRM = '이전 링크는 바로 닫혀요. 새 링크를 �
 export const EXPIRY_LABELS: Record<number, string> = { 1: '1일', 7: '7일', 30: '30일' }
 export const expiryLabel = (days: number): string => EXPIRY_LABELS[days] ?? `${days}일`
 
-/** 공유 한 건의 상태 (서버 status: OPEN · EXPIRED · REVOKED). tone 은 배지 색을 고른다. */
+/** 공유 한 건의 상태 (서버 status: OPEN · EXPIRED · REVOKED). 모양은 utils/statusMark.ts 가 고른다. */
 export const SHARE_STATUSES: Record<string, ShareStatusInfo> = {
-  OPEN: { label: '열려 있음', tone: 'primary' },
-  EXPIRED: { label: '만료됨', tone: 'neutral' },
-  REVOKED: { label: '회수됨', tone: 'neutral' },
+  OPEN: { label: '열려 있음' },
+  EXPIRED: { label: '만료됨' },
+  REVOKED: { label: '회수됨' },
 }
 export const shareStatusOf = (value: string): ShareStatusInfo =>
   SHARE_STATUSES[value] ?? SHARE_STATUSES.OPEN

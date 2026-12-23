@@ -127,14 +127,10 @@ class NicknameDuplicateTest {
 	}
 
 	@Test
-	void 검사_전부터_겹친_닉네임도_그대로_보내면_학습_단계를_저장할_수_있다() throws Exception {
-		// 중복 검사(12/21) 전에 가입해 다른 회원과 닉네임이 같은 경우. 화면은 학습 단계만 바꿔도 닉네임을 같이 보낸다.
+	void 검사_전부터_겹친_닉네임도_그대로_보내면_저장된다() throws Exception {
+		// 중복 검사(12/21) 전에 가입해 다른 회원과 닉네임이 같은 경우. 바꾸지 않고 저장을 눌러도 막지 않는다.
 		db.update("UPDATE users SET nickname='내별명' WHERE login_id='nick-other@example.com'");
-		mvc.perform(patch("/api/users/me").with(asMe()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"nickname\":\" 내별명 \",\"learningStage\":\"취업 준비\"}"))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("내별명"));
-		assertThat(db.queryForObject("SELECT learning_stage FROM user_profile WHERE user_id=?", String.class, me))
-				.isEqualTo("취업 준비");
+		rename(" 내별명 ").andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("내별명"));
 		// 다른 회원과 같은 닉네임으로 바꾸는 것은 여전히 막는다
 		db.update("UPDATE users SET nickname='새별명' WHERE login_id='nick-other@example.com'");
 		rename("새별명").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NICKNAME_DUPLICATE"));
