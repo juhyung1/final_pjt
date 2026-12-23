@@ -82,15 +82,15 @@
 | F1310 | POST | `/api/auth/logout` | - | 204 (세션이 없어도 204) | 누구나(멱등, 비로그인도 204, CSRF 필요) |
 | F1310 | GET | `/api/auth/google/start?mode=login\|reauth&redirect=` | - | 302 구글 승인 화면(키 없으면 `/login?oauth=error&reason=NOT_CONFIGURED`) | 공개(reauth 는 구글 가입 회원) |
 | F1310 | GET | `/api/auth/google/callback` | code, state, error | 302 돌아갈 화면 / `/signup/google` / `/me?reauth=google` / `…?oauth=error&reason=…` | 공개(구글이 부름) |
-| F1310 | GET | `/api/auth/google/pending` | - | 200 `{email, name}` / 404 `NO_GOOGLE_SIGNUP` | 공개(가입 대기 세션) |
-| F1310 | POST | `/api/auth/google/signup` | name, nickname, agreeTerms, agreePrivacy | 201 `{user, redirect}` / 400 `TERMS_NOT_AGREED` / 404 `NO_GOOGLE_SIGNUP` / 409 `NICKNAME_DUPLICATE`·`GOOGLE_ALREADY_REGISTERED` | 공개(CSRF 필요) |
+| F1310 | GET | `/api/auth/google/pending` | - | 200 `{email}` / 404 `NO_GOOGLE_SIGNUP` | 공개(가입 대기 세션) |
+| F1310 | POST | `/api/auth/google/signup` | nickname, agreeTerms, agreePrivacy | 201 `{user, redirect}` / 400 `TERMS_NOT_AGREED` / 404 `NO_GOOGLE_SIGNUP` / 409 `NICKNAME_DUPLICATE`·`GOOGLE_ALREADY_REGISTERED` | 공개(CSRF 필요) |
 | F1310 | GET | `/api/auth/me` | - | 200 `{id, loginId, nickname, role, onboardingSeen}` (`onboardingSeen`: 첫 둘러보기를 봤는지, 12/21) / 비회원은 200 + 빈 본문(401 아님, 회의 D-20) | 공개 |
 | F1310 | GET | `/api/auth/csrf` | - | 204 (CSRF 쿠키 발급) | 공개 |
 | F1306 | POST | `/api/auth/email/code` | email | 200 `{cooldownSeconds}` / 400 `INVALID_EMAIL` / 409 `LOGIN_ID_DUPLICATE`(이미 쓰는 주소: 메일·번호 없음, `fieldErrors`에 `email`, 12/22) / 429 `MAIL_COOLDOWN`·`MAIL_LIMIT` / 503 `MAIL_NOT_CONFIGURED`·`MAIL_SEND_FAILED` | 공개(CSRF 필요) |
 | F1306 | POST | `/api/auth/email/verify` | email, code | 204 (확인한 주소를 세션에 30분) / 400 `CODE_INVALID`·`CODE_EXPIRED`·`CODE_MISMATCH`·`CODE_ATTEMPTS_EXCEEDED` | 공개(CSRF 필요) |
 | F1306 | POST | `/api/auth/nickname/check` | nickname(50자 이하) | 200 `{available}` / 400 `VALIDATION_FAILED` / 429 `MAIL_LIMIT`(접속 주소마다 1시간 60번, 메일 한도와 따로 셈) | 공개(CSRF 필요) |
-| F1306 | POST | `/api/users` | loginId(이메일), password, name, nickname, agreeTerms, agreePrivacy | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`TERMS_NOT_AGREED`·`INVALID_EMAIL`·`EMAIL_NOT_VERIFIED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE`·`NICKNAME_DUPLICATE` | 공개(인증한 세션) |
-| F1310 | POST | `/api/auth/password/forgot` | email | 200 `{cooldownSeconds}` (가입 여부와 무관하게 같음) / 400 `INVALID_EMAIL` / 429 `MAIL_COOLDOWN`·`MAIL_LIMIT` / 503 `MAIL_NOT_CONFIGURED` | 공개(CSRF 필요) |
+| F1306 | POST | `/api/users` | loginId(이메일), password, nickname, agreeTerms, agreePrivacy | 201 `{id, loginId, nickname, role}` / 400 `VALIDATION_FAILED`·`TERMS_NOT_AGREED`·`INVALID_EMAIL`·`EMAIL_NOT_VERIFIED`·`INVALID_PASSWORD` / 409 `LOGIN_ID_DUPLICATE`·`NICKNAME_DUPLICATE` | 공개(인증한 세션) |
+| F1310 | POST | `/api/auth/password/forgot` | email | 200 `{cooldownSeconds}` (가입 여부와 무관하게 같음. 메일의 재설정 링크는 10분 동안 한 번, 12/23) / 400 `INVALID_EMAIL` / 429 `MAIL_COOLDOWN`·`MAIL_LIMIT` / 503 `MAIL_NOT_CONFIGURED` | 공개(CSRF 필요) |
 | F1310 | POST | `/api/auth/password/reset/check` | token | 204 / 400 `INVALID_RESET_TOKEN` | 공개(CSRF 필요) |
 | F1310 | POST | `/api/auth/password/reset` | token, password | 204 (그 회원의 로그인 세션을 모두 끊음) / 400 `INVALID_RESET_TOKEN`·`VALIDATION_FAILED` | 공개(CSRF 필요) |
 | F1308 | PUT | `/api/users/me/password` | currentPassword, newPassword | 204 (지금 세션은 유지, 다른 세션은 끊음) / 400 `CURRENT_PASSWORD_MISMATCH`·`VALIDATION_FAILED` / 403 `PASSWORD_NOT_SUPPORTED`(구글 가입) / 401 | 로그인 |

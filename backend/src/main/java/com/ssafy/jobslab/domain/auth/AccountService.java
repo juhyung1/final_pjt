@@ -61,7 +61,7 @@ public class AccountService {
 		if (accounts.findByEmail(email) != null) throw emailTaken();
 		checkNickname(input.nickname(), 0);
 		try {
-			accounts.insert(email, encoder.encode(input.password()), input.name(), input.nickname().trim());
+			accounts.insert(email, encoder.encode(input.password()), input.nickname().trim());
 		} catch (DuplicateKeyException e) {
 			throw emailTaken();
 		}

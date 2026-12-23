@@ -4,7 +4,7 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import type { ProfileForm } from '@/types/user'
 import ProfileFields from './ProfileFields.vue'
 
-// S-02 2단계 "내 상황"(선택). 실험을 내 시간에 맞게 제안하려고 묻는다. 건너뛰어도 가입은 끝나 있다.
+// S-02 3단계 "내 상황"(선택). 실험을 내 시간에 맞게 제안하려고 묻는다. 건너뛰어도 가입은 끝나 있다.
 interface Props {
   submitting: boolean
   formError: string
@@ -18,7 +18,9 @@ defineEmits<{ (e: 'save'): void; (e: 'skip'): void }>()
 <template>
   <form class="flex flex-col gap-4" @submit.prevent="$emit('save')">
     <div class="flex items-center gap-2">
-      <h2 class="font-heading text-title-sm text-ink">2단계 · 내 상황</h2>
+      <h2 data-step-heading tabindex="-1" class="font-heading text-title-sm text-ink outline-none">
+        3단계 · 내 상황
+      </h2>
       <BaseChip tone="neutral" shape="pill">선택</BaseChip>
     </div>
     <p class="text-label text-ink-soft">

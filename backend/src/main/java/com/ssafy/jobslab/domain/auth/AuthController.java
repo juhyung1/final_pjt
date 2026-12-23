@@ -37,7 +37,6 @@ public class AuthController {
 			@NotBlank
 			@Size(min = PasswordRule.MIN, max = PasswordRule.MAX, message = PasswordRule.MESSAGE)
 			@Pattern(regexp = PasswordRule.PATTERN, message = PasswordRule.MESSAGE) String password,
-			@NotBlank @Size(max = 50) String name,
 			@NotBlank @Size(max = 50) String nickname,
 			Boolean agreeTerms, Boolean agreePrivacy) { }
 	public record UserResponse(long id, String loginId, String nickname, String role) implements java.io.Serializable, java.security.Principal {

@@ -13,7 +13,7 @@ export function googleStartUrl(mode: 'login' | 'reauth', redirect?: string): str
 /** GET /auth/google/pending. 없거나 10분이 지났으면 404 NO_GOOGLE_SIGNUP. */
 export async function getGooglePending(): Promise<GooglePending> {
   const { data } = await http.get<GooglePending>('/auth/google/pending', { skipAuthRedirect: true })
-  return { email: data.email ?? '', name: data.name ?? '' }
+  return { email: data.email ?? '' }
 }
 
 /** POST /auth/google/signup → 201. 가입 뒤 서버가 바로 로그인시킨다. 약관 400 TERMS_NOT_AGREED, 닉네임 409 NICKNAME_DUPLICATE. */
