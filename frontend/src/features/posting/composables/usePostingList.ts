@@ -204,13 +204,14 @@ export function usePostingList() {
   }
 
   // 검색창의 핏루트 표시: 검색어와 필터를 지우고 목록을 새로 받는다. 달력을 보고 있었으면 달력에 머문다.
-  function resetAll() {
+  function resetAll(reloadCalendar?: () => unknown) {
     keywordInput.value = ''
     const query = isCalendar.value ? { view: 'calendar' } : {}
     return resetAndReload(
-      () => [filters.value, page.value],
+      // 달력은 검색어가 바뀔 때만 스스로 다시 받는다
+      () => (isCalendar.value ? filters.value.keyword : [filters.value, page.value]),
       () => router.push({ name: 'PostingList', query }),
-      () => (isCalendar.value ? undefined : load()),
+      () => (isCalendar.value ? reloadCalendar?.() : load()),
     )
   }
 

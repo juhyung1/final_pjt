@@ -28,6 +28,7 @@ import type { PostingSortValue } from '@/types/posting'
 const list = usePostingList()
 const { auth, isLive, isCalendar, filters, page, hasFilter, keywordInput, roles } = list
 const { items, totalElements, totalPages, loading, loaded, error } = list
+const calendar = useTemplateRef<InstanceType<typeof PostingCalendar>>('calendar')
 const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => [
   isLive.value,
   isCalendar.value,
@@ -95,7 +96,7 @@ const interestHint = useInterestRoleHint(
             placeholder="검색어 (예: 백엔드)"
             @search="list.search"
             :filter-count="isCalendar ? undefined : filterCount"
-            @reset="list.resetAll"
+            @reset="list.resetAll(() => calendar?.reload())"
           >
             <template #filter="{ close }">
               <PostingFilterPanel
@@ -116,6 +117,7 @@ const interestHint = useInterestRoleHint(
 
       <PostingCalendar
         v-if="isCalendar"
+        ref="calendar"
         :keyword="filters.keyword"
         @show-list="list.selectView(false)"
       />

@@ -90,3 +90,24 @@ test('달력 보기에는 필터 버튼이 없고, 핏루트 표시를 눌러도
   await expect(page).not.toHaveURL(/keyword=/)
   await expect(page).toHaveURL(/view=calendar/)
 })
+
+test('달력 보기에서 지울 검색어가 없어도 핏루트 표시가 달력을 새로 받는다', async ({ page }) => {
+  await loginAs(page, '/postings?view=calendar')
+  const calendar = page.locator('main [aria-busy]')
+  await expect(page.getByText(/^마감 \d+건$/).first()).toBeAttached()
+  await expect(calendar).toHaveCount(0)
+  // 불러오는 표시는 잠깐만 붙으므로 누르기 전에 지켜본다
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('main [aria-busy]')) document.body.dataset.reloaded = 'true'
+    }).observe(document.querySelector('main')!, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-busy'],
+    })
+  })
+  await page.getByRole('button', { name: '검색 초기화' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-reloaded', 'true')
+  await expect(page).toHaveURL(/view=calendar/)
+})
