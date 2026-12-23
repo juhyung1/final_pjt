@@ -29,6 +29,7 @@ defineEmits<{ (e: 'save'): void }>()
       autocomplete="nickname"
       enterkeyhint="done"
       required
+      :disabled="!loaded"
       maxlength="50"
       :error="nicknameError"
     />
