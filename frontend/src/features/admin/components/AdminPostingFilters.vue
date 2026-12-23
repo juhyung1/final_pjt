@@ -31,8 +31,9 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="grid grid-cols-2 gap-3 lg:flex lg:items-end">
-    <div class="col-span-2 min-w-0 flex-1">
+  <!-- 1100px 부터는 오른쪽에 등록 버튼이 함께 놓이므로 검색칸이 한 줄을 다 쓰고 선택 상자는 다음 줄에 선다. -->
+  <div class="grid grid-cols-2 gap-3 lg:flex lg:items-end min-[1100px]:flex-wrap">
+    <div class="col-span-2 min-w-0 flex-1 min-[1100px]:basis-full">
       <BaseSearchBar
         v-model="keyword"
         label="공고 검색"

@@ -80,6 +80,9 @@ async function keepEditing() {
 
 const { onKeydown } = useModalFocus(open, dialogRef, requestClose)
 
+// 부모가 둔 닫기 버튼("나중에 하기")도 쓰던 내용을 묻고 닫게 할 때 부른다
+defineExpose({ requestClose })
+
 // sm: 삭제 확인(너비 420), md: 1분 체크아웃(560), card: 온보딩 안내 카드(520, 테두리 1px, 모서리 12, 가운데 정렬)
 const SIZE_CLASSES = {
   sm: 'max-w-105 gap-3 p-6 shadow-confirm',

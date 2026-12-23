@@ -33,7 +33,7 @@ const s = useAdminSummary()
     <template #footer>
       <div class="ml-auto flex gap-2">
         <BaseButton variant="secondary" @click="open = false">닫기</BaseButton>
-        <BaseButton :loading="s.running.value" loading-text="만드는 중…" @click="s.run">
+        <BaseButton :loading="s.running.value" loading-text="만드는 중" @click="s.run">
           만들기
         </BaseButton>
       </div>

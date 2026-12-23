@@ -22,7 +22,7 @@ defineEmits<{ (e: 'rerun'): void }>()
     새 기록이 있어요. 경험이나 체크아웃이 바뀌어서 지금 분석에는 아직 반영되지 않았어요.
     <span v-if="period" class="block text-xs">{{ periodNote(period) }}</span>
     <template #action>
-      <BaseButton :loading="running" loading-text="분석 중…" @click="$emit('rerun')"
+      <BaseButton :loading="running" loading-text="분석 중" @click="$emit('rerun')"
         >다시 분석하기</BaseButton
       >
     </template>
@@ -36,7 +36,7 @@ defineEmits<{ (e: 'rerun'): void }>()
     근거로 쓴 기록이 지워져서 이 분석은 믿기 어려워요. 다시 분석해 주세요.
     <span v-if="period" class="block text-xs">{{ periodNote(period) }}</span>
     <template #action>
-      <BaseButton :loading="running" loading-text="분석 중…" @click="$emit('rerun')"
+      <BaseButton :loading="running" loading-text="분석 중" @click="$emit('rerun')"
         >다시 분석</BaseButton
       >
     </template>

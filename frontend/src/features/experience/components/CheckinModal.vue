@@ -11,11 +11,20 @@ import ExperienceCheckinFields from './ExperienceCheckinFields.vue'
 interface Props {
   experienceId: number | string
   checkin?: Checkin | null
+  isAfterSave?: boolean // 새 경험을 저장한 직후의 팝업: 취소 대신 "나중에 하기"
+  doneDate?: string // 새 체크아웃의 날짜(없으면 오늘)
+  jobRoleId?: number | null // 미리 골라 둘 관련 직무
 }
 
-const props = withDefaults(defineProps<Props>(), { checkin: null })
+const props = withDefaults(defineProps<Props>(), {
+  checkin: null,
+  isAfterSave: false,
+  doneDate: undefined,
+  jobRoleId: null,
+})
 const emit = defineEmits<{ (e: 'saved', createdId?: number): void }>()
 const open = defineModel<boolean>({ default: false })
+const modalRef = ref<InstanceType<typeof BaseModal> | null>(null)
 const formRef = ref<HTMLFormElement | null>(null)
 
 const {
@@ -45,6 +54,7 @@ function onModalUpdate(value: boolean) {
 
 <template>
   <BaseModal
+    ref="modalRef"
     :model-value="open"
     labelled-by="checkin-title"
     :busy="saving"
@@ -57,7 +67,9 @@ function onModalUpdate(value: boolean) {
       {{
         checkin
           ? '남긴 내용을 고쳐요. 날짜는 그대로예요.'
-          : '해 보니 어땠나요? 오늘 날짜로 저장돼요.'
+          : isAfterSave
+            ? '경험을 저장했어요. 해 보니 어땠나요?'
+            : '해 보니 어땠나요? 오늘 날짜로 저장돼요.'
       }}
     </p>
     <form
@@ -76,12 +88,23 @@ function onModalUpdate(value: boolean) {
         @clear="clearError"
         @retry="loadRoles"
       />
-      <p class="text-xs text-notice-ink">수정하거나 삭제하면 관련 분석을 다시 해야 해요.</p>
+      <p v-if="!isAfterSave" class="text-xs text-notice-ink">
+        수정하거나 삭제하면 관련 분석을 다시 해야 해요.
+      </p>
       <p v-if="error" class="text-xs text-danger-ink" role="alert">{{ error }}</p>
     </form>
     <template #footer>
-      <BaseButton variant="secondary" :disabled="saving" @click="open = false">취소</BaseButton>
-      <BaseButton type="submit" form="checkin-form" :loading="saving" loading-text="저장 중…"
+      <BaseButton
+        v-if="isAfterSave"
+        variant="secondary"
+        :disabled="saving"
+        @click="modalRef?.requestClose()"
+        >나중에 하기</BaseButton
+      >
+      <BaseButton v-else variant="secondary" :disabled="saving" @click="open = false"
+        >취소</BaseButton
+      >
+      <BaseButton type="submit" form="checkin-form" :loading="saving" loading-text="저장 중"
         >저장</BaseButton
       >
     </template>

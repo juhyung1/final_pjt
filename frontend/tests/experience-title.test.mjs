@@ -30,7 +30,7 @@ test('제목은 새 기록에서만 필수이고, 수정 화면은 빈 제목을
   const form = read('features/experience/composables/useExperienceForm.ts')
   assert.equal(
     form.match(/validateExperience\((?:buildPayload\(\)|payload), !isEdit\.value\)/g)?.length,
-    2,
+    3,
   )
   assert.match(form, /form\.title = experienceTitleInput\(record\)/)
   assert.match(form, /title: isEdit\.value \? experienceTitleInput\(form\) : form\.title\.trim\(\)/)

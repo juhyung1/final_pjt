@@ -86,7 +86,7 @@ const FORM = 'flex flex-col items-start gap-3 *:first:self-stretch'
           :error="nameError"
           autocomplete="off"
         />
-        <BaseButton type="submit" :loading="creating" loading-text="만드는 중…" :disabled="joining"
+        <BaseButton type="submit" :loading="creating" loading-text="만드는 중" :disabled="joining"
           >팀 만들기</BaseButton
         >
         <p class="text-label text-ink-soft">
@@ -113,7 +113,7 @@ const FORM = 'flex flex-col items-start gap-3 *:first:self-stretch'
           type="submit"
           variant="secondary"
           :loading="joining"
-          loading-text="합류 중…"
+          loading-text="합류 중"
           :disabled="creating"
         >
           합류하기

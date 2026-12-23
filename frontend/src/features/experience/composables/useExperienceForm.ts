@@ -1,7 +1,12 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter, type RouteLocationNormalized } from 'vue-router'
 import { toApiError } from '@/api/http'
-import { getExperience, updateExperience, validateExperience } from '@/api/experiences'
+import {
+  createExperience,
+  getExperience,
+  updateExperience,
+  validateExperience,
+} from '@/api/experiences'
 import { seoulToday } from '@/api/challengeStreak'
 import { getExperiment } from '@/api/experiments'
 import { clearTextSkillResult } from '@/utils/textSkillJobStore'
@@ -13,11 +18,9 @@ import { draftKey } from '@/utils/draft'
 import { applyBlurError } from '@/utils/fieldValidation'
 import { experienceTitleInput } from '@/utils/experienceTitle'
 import { experimentToExperienceDraft, parseFromExperiment } from '@/utils/experimentToExperience'
-import type { CheckinFormValues, ExperienceFormState, FieldErrorMap } from '../types/form'
-import { useNewRecordCheckin } from './useNewRecordCheckin'
-
-/** 임시저장 값. checkin 은 새 기록에만 있고, 이 칸이 생기기 전의 임시저장에는 없다. */
-type ExperienceDraft = ExperienceFormState & { checkin?: CheckinFormValues }
+import { firstErrorStep, initialStep, stepOfField, type ExperienceStep } from '../experienceSteps'
+import type { ExperienceFormState, FieldErrorMap } from '../types/form'
+import { useCheckoutPopup } from './useCheckoutPopup'
 
 const FIELD_NAMES = ['doneDate', 'endDate', 'type', 'title', 'task', 'outputLink'] as const
 
@@ -52,23 +55,21 @@ export function useExperienceForm(onInvalid: () => void) {
     competencies: [],
   })
 
-  // 새 기록은 체크아웃을 함께 받는다(수정 화면에는 없다)
-  const checkout = useNewRecordCheckin()
+  // 새 기록은 저장한 뒤 1분 체크아웃을 팝업으로 받는다(수정 화면에는 없다)
+  const checkout = useCheckoutPopup()
 
   // 작성 중인 내용은 sessionStorage 에 임시저장한다(useDraft). 나갈 때 확인은 아래 기존 확인창이 맡아서 guard 를 끈다.
   const auth = useAuthStore()
   let serverUpdatedAt: number | undefined
-  const draft = useDraft<ExperienceDraft>({
+  const draft = useDraft<ExperienceFormState>({
     key: () =>
       auth.user === null ? null : draftKey('experience', auth.user.id, editId.value ?? 'new'),
     source: () => ({
       ...form,
       competencies: form.competencies.map((t) => ({ ...t })),
-      checkin: isEdit.value ? undefined : { ...checkout.values },
     }),
-    apply: ({ checkin, competencies, ...rest }) => {
+    apply: ({ competencies, ...rest }) => {
       Object.assign(form, rest, { competencies: competencies.map((t) => ({ ...t })) })
-      checkout.restore(checkin)
     },
     serverUpdatedAt: () => serverUpdatedAt,
     guard: false,
@@ -76,7 +77,7 @@ export function useExperienceForm(onInvalid: () => void) {
 
   // 입력 중 나가기(취소 버튼·다른 화면으로 이동)를 막고 확인을 묻는다. Figma S-07 상태 메모 "작성 중인 내용이 사라져요".
   const snapshot = ref('')
-  const serialize = () => JSON.stringify([form, checkout.values])
+  const serialize = () => JSON.stringify(form)
   const isDirty = computed(() => serialize() !== snapshot.value)
   const leaveOpen = ref(false)
   let leaveTarget: RouteLocationNormalized | null = null
@@ -85,7 +86,7 @@ export function useExperienceForm(onInvalid: () => void) {
   // "이 실험을 경험으로 기록하기"(?fromExperiment=<실험 id>)로 열렸을 때의 상태.
   //   prefillNotice: 'filled' 실험 내용으로 채웠다 | 'failed' 실험을 못 불러와 빈 양식이다 | 'missing' 없는·남의 실험이라 빈 양식이다
   //   fromExperimentId: 저장 뒤 비교 화면으로 돌아갈 완료된 실험 id(채우지 못했거나 완료가 아니면 null)
-  //   experimentJobId: 그 실험의 직무. 체크아웃 관련 직무 기본값과 역량 태그 영역에 넘긴다
+  //   experimentJobId: 그 실험의 직무. 체크아웃 팝업의 관련 직무 기본값과 역량 태그 영역에 넘긴다
   const prefillNotice = ref<'' | 'filled' | 'failed' | 'missing'>('')
   const fromExperimentId = ref<number | null>(null)
   const experimentJobId = ref<number | null>(null)
@@ -96,6 +97,10 @@ export function useExperienceForm(onInvalid: () => void) {
   const fieldErrors = ref<FieldErrorMap>({})
   const formError = ref('')
   const formRequestId = ref<string | null>(null)
+
+  // 작성 단계(한 일 → 역량)
+  const step = ref<ExperienceStep>(1)
+  const isLastStep = computed(() => step.value === 2)
 
   function clearError(field: keyof FieldErrorMap) {
     if (fieldErrors.value[field]) fieldErrors.value = { ...fieldErrors.value, [field]: '' }
@@ -159,10 +164,7 @@ export function useExperienceForm(onInvalid: () => void) {
       if (seq !== requestSeq) return
       experimentJobId.value = experiment.jobRoleId
       if (experiment.status === 'COMPLETED') fromExperimentId.value = experiment.id
-      if (draft.restored.value || serialize() !== snapshot.value) {
-        checkout.fillExperimentJob(experiment.jobRoleId)
-        return
-      }
+      if (draft.restored.value || serialize() !== snapshot.value) return
       const filled = experimentToExperienceDraft(experiment)
       // 채운 값이 처음 값이 되게 임시저장을 다시 시작한다(채우기만 한 채 나가도 작성 중 확인이 뜨지 않게)
       draft.stop()
@@ -171,7 +173,6 @@ export function useExperienceForm(onInvalid: () => void) {
       form.outputLink = filled.outputLink
       // 날짜는 오늘이 아니라 실험을 끝낸 날로 채운다(알 수 없으면 오늘 그대로).
       if (filled.doneDate) form.doneDate = filled.doneDate
-      checkout.fillExperimentJob(filled.jobRoleId)
       snapshot.value = serialize()
       draft.start()
       prefillNotice.value = 'filled'
@@ -191,11 +192,11 @@ export function useExperienceForm(onInvalid: () => void) {
     resetForm()
     loading.value = false
     leaveAllowed = false
+    step.value = initialStep(isEdit.value, route.query)
     serverUpdatedAt = undefined
     if (editId.value === null) {
       snapshot.value = serialize()
       draft.start()
-      checkout.loadRoles()
       const fromExperiment = parseFromExperiment(route.query.fromExperiment)
       if (fromExperiment !== null) await prefillFromExperiment(fromExperiment, seq)
       return
@@ -238,6 +239,20 @@ export function useExperienceForm(onInvalid: () => void) {
     { immediate: true },
   )
 
+  // 이미 열린 수정 화면에서 AI 추천 알림(?step=2)을 눌러도 역량 단계로 간다. 폼은 다시 불러오지 않아 쓰던 글이 남는다.
+  // 읽은 표시는 주소에서 지운다. 남겨 두면 같은 알림을 다시 눌러도 주소가 그대로라 움직이지 않는다.
+  watch(
+    () => route.query.step,
+    (value) => {
+      if (value !== '2' || route.name !== 'ExperienceEdit') return
+      step.value = 2
+      const query = { ...route.query }
+      delete query.step
+      router.replace({ query })
+    },
+    { immediate: true },
+  )
+
   function buildPayload(): ExperiencePayload {
     return {
       doneDate: form.doneDate,
@@ -253,6 +268,26 @@ export function useExperienceForm(onInvalid: () => void) {
         level: t.level,
       })),
     }
+  }
+
+  /** 오류가 있는 가장 앞 단계로 돌아간 뒤 그 칸으로 초점을 옮긴다 */
+  function showInvalid() {
+    step.value = firstErrorStep(fieldErrors.value) ?? step.value
+    onInvalid()
+  }
+
+  /** 지금 단계의 칸만 검사하고 다음 단계로 간다 */
+  function nextStep() {
+    const problems = validateExperience(buildPayload(), !isEdit.value)
+    applyFieldErrors(problems.filter(({ field }) => stepOfField(field) === step.value))
+    formError.value = ''
+    formRequestId.value = null
+    if (Object.values(fieldErrors.value).some(Boolean)) showInvalid()
+    else step.value = (step.value + 1) as ExperienceStep
+  }
+
+  function prevStep() {
+    if (step.value > 1) step.value = (step.value - 1) as ExperienceStep
   }
 
   function onSaveError(err: ApiError) {
@@ -271,21 +306,22 @@ export function useExperienceForm(onInvalid: () => void) {
       formError.value = [err.message, ...loose].join(' ')
     }
     formRequestId.value = err.requestId
-    onInvalid()
+    showInvalid()
   }
 
   async function onSubmit() {
-    if (submitting.value) return
+    // 경험을 저장한 뒤(팝업이 떠 있거나 옮겨 가는 중)에는 다시 저장하지 않는다
+    if (submitting.value || checkout.saved.value !== null) return
+    if (!isLastStep.value) return nextStep()
     formError.value = ''
     formRequestId.value = null
 
     const payload = buildPayload()
     const problems = validateExperience(payload, !isEdit.value)
-    const isCheckoutValid = isEdit.value || checkout.validate()
     applyFieldErrors(problems)
-    if (problems.length || !isCheckoutValid) {
+    if (problems.length) {
       formError.value = '입력한 내용을 확인해 주세요.'
-      onInvalid()
+      showInvalid()
       return
     }
 
@@ -310,20 +346,21 @@ export function useExperienceForm(onInvalid: () => void) {
     }
   }
 
-  // 경험을 먼저 저장하고 그 id 로 체크아웃을 저장한다. 체크아웃만 실패하면 이 화면에 남는다.
+  // 경험을 저장하고 1분 체크아웃 팝업을 연다. 그 뒤의 이동은 useCheckoutPopup 이 맡는다.
   async function saveNewRecord(payload: ExperiencePayload) {
     const seq = requestSeq
-    const values = { ...checkout.values }
-    const experimentId = fromExperimentId.value
-    const id = await checkout.saveExperience(payload)
+    const { id } = await createExperience(payload)
     if (seq !== requestSeq) return
-    // 여기서 임시저장을 지운다. 새로고침해도 같은 기록이 두 번 만들어지지 않는다
+    // 여기서 임시저장을 지운다. 팝업에서 새로고침해도 같은 기록이 두 번 만들어지지 않는다
     draft.markSubmitted()
     clearTextSkillResult(sessionStorage) // 저장했으니 저장 전 추천 결과는 더 필요 없다
-    const isSaved = await checkout.saveCheckin(values, id, payload.doneDate)
-    if (seq !== requestSeq) return
-    if (isSaved) await checkout.leaveAfterSave(id, experimentId)
-    else onInvalid()
+    snapshot.value = serialize() // 저장한 내용이라 나갈 때 묻지 않는다
+    checkout.show({
+      id,
+      doneDate: payload.doneDate,
+      jobRoleId: experimentJobId.value,
+      experimentId: fromExperimentId.value,
+    })
   }
 
   function goBack() {
@@ -341,15 +378,9 @@ export function useExperienceForm(onInvalid: () => void) {
     }
   }
 
-  // 방금 저장한 기록의 상세로 가는 것은 묻지 않는다. 저장한 뒤 경험 칸을 더 고쳤으면 그 내용을 잃으므로 묻는다
-  const isSavedRecord = (to: RouteLocationNormalized) =>
-    to.name === 'ExperienceDetail' &&
-    String(to.params.id) === String(checkout.savedId.value) &&
-    checkout.isSameAsSaved(buildPayload())
-
   // 작성 중에 다른 화면으로 가려 하면 막고 확인창을 연다. 저장 중(submitting)·확인한 뒤(leaveAllowed)에는 통과시킨다.
   onBeforeRouteLeave((to) => {
-    if (leaveAllowed || submitting.value || !isDirty.value || isSavedRecord(to)) return true
+    if (leaveAllowed || submitting.value || !isDirty.value) return true
     leaveTarget = to
     leaveOpen.value = true
     return false
@@ -360,12 +391,6 @@ export function useExperienceForm(onInvalid: () => void) {
     leaveOpen.value = false
     if (leaveTarget) router.push(leaveTarget)
     else goBack()
-  }
-
-  /** 임시저장을 버려도 실험 직무 기본값은 다시 채운다 */
-  function discardDraft() {
-    draft.discard()
-    checkout.fillExperimentJob(experimentJobId.value)
   }
 
   return {
@@ -382,11 +407,14 @@ export function useExperienceForm(onInvalid: () => void) {
     experimentJobId,
     checkout,
     draftRestored: draft.restored,
-    discardDraft,
+    discardDraft: draft.discard,
     draftSavedAt: draft.lastSavedAt,
     clearError,
     validateField,
     init,
+    step,
+    isLastStep,
+    prevStep,
     onSubmit,
     onCancel,
     leaveOpen,

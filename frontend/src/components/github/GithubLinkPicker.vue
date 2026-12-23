@@ -44,8 +44,7 @@ onMounted(load)
 
 <template>
   <div class="flex flex-col gap-2">
-    <p class="text-sm font-semibold text-ink">전에 붙인 링크에서 고르기</p>
-    <p v-if="loading" class="text-sm text-ink-muted" role="status">불러오는 중…</p>
+    <p v-if="loading" class="text-sm text-ink-muted" role="status">불러오는 중</p>
     <p v-else-if="loadError" class="flex flex-wrap gap-2 text-sm text-danger-ink" role="alert">
       {{ loadError }}
       <BaseTextButton @click="load">다시 시도</BaseTextButton>

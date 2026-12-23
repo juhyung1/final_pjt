@@ -74,7 +74,7 @@ test('보내고 닫아도 답변을 받고, 끝나면 팝업에서 보던 화면
 test('답변 말풍선이 보이고 근거는 한 줄로 접혀 있다가 누르면 펼쳐진다', async ({ page }) => {
   await openAssistant(page)
   await ask(page, '백엔드 개발자는 어떤 일을 하나요?')
-  const toggle = log(page).getByRole('button', { name: /^근거 \d+개 보기$/ })
+  const toggle = log(page).getByRole('button', { name: /^근거 \d+개$/ })
   await expect(toggle).toBeVisible({ timeout: 15_000 })
   await expect(panel(page).getByText('AI 분석이 끝났어요.')).toHaveCount(0)
   const bubble = log(page).locator('[data-message].self-start').last()

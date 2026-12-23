@@ -24,7 +24,7 @@ defineEmits<{ (e: 'refresh'): void }>()
         <BaseButton
           variant="secondary"
           :loading="loading"
-          loading-text="불러오는 중…"
+          loading-text="불러오는 중"
           @click="$emit('refresh')"
         >
           새로고침

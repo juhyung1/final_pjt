@@ -115,7 +115,7 @@ const label = computed(() =>
         <BaseButton
           variant="secondary"
           :loading="saving"
-          loading-text="저장 중…"
+          loading-text="저장 중"
           :disabled="!isDirty"
           @click="saveNow"
           >저장</BaseButton
@@ -159,7 +159,7 @@ const label = computed(() =>
         confirm-label="지금 글로 바꾸기"
         danger
         :loading="saving"
-        loading-text="저장 중…"
+        loading-text="저장 중"
         :error="saveError"
         @confirm="overwrite"
       />

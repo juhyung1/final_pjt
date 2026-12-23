@@ -46,7 +46,7 @@ async function onLogout() {
       class="mt-2"
       block
       :loading="loggingOut"
-      loading-text="로그아웃 중…"
+      loading-text="로그아웃 중"
       @click="onLogout"
     >
       로그아웃

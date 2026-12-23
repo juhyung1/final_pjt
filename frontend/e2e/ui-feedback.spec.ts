@@ -305,6 +305,8 @@ test.describe('모달', () => {
     const submit = dialog.locator('button[type=submit]')
     await submit.click()
     await expect(submit).toBeDisabled()
+    // 진행 문구에는 줄임표를 붙이지 않는다(12/23)
+    await expect(submit.getByText('저장 중', { exact: true })).toHaveCount(1)
     // 하나씩 본다. 묻는 칸이 떠도 다음 동작이 다시 닫아 버리면 놓친다
     const closers = {
       Esc: () => dialog.press('Escape'),

@@ -38,7 +38,7 @@ const { email, error, submitting, isSent, waitSeconds, submit } = useFindPasswor
         block
         :disabled="waitSeconds > 0"
         :loading="submitting"
-        loading-text="보내는 중…"
+        loading-text="보내는 중"
       >
         {{ waitSeconds > 0 ? `${waitSeconds}초 후 다시 받기` : '링크 받기' }}
       </BaseButton>

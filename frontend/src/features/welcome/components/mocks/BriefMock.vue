@@ -49,7 +49,7 @@ const EVIDENCE = ['경험 · Spring 로그인 API 구현', '체크아웃 · 4 / 
           >
         </div>
         <div class="br-load" :class="{ 'is-on': step >= 2 && step < 3 }">
-          <span class="fm-chip fm-chip--primary">브리핑 만드는 중…</span>
+          <span class="fm-chip fm-chip--primary">브리핑 만드는 중</span>
           <i v-for="w in [96, 82, 64]" :key="w" class="br-sk" :style="{ width: `${w}%` }"></i>
         </div>
 

@@ -81,7 +81,7 @@ const cameFromLocked = computed(() =>
         variant="secondary"
         block
         :loading="submitting"
-        loading-text="로그인 중…"
+        loading-text="로그인 중"
         >로그인</BaseButton
       >
       <p class="flex gap-1.5 text-sm text-text-muted">

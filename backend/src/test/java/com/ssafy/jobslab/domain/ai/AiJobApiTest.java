@@ -21,6 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -41,6 +42,7 @@ import tools.jackson.databind.ObjectMapper;
 @ActiveProfiles("test")
 @Transactional
 @WithMockUser(username = "tester")
+@TestPropertySource(properties = "app.ai.unlimited-accounts= Free-Account , free@example.com ,")
 class AiJobApiTest {
 
 	@Autowired
@@ -582,6 +584,53 @@ class AiJobApiTest {
 		sqlSession.clearCache();
 		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.unlimited").value(false));
 		requestBriefing("k3").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_RATE_LIMITED"));
+	}
+
+	// ---- 하루 한도 예외 계정 (AI_UNLIMITED_ACCOUNTS) ----
+
+	@Test
+	void 예외_목록의_로그인_아이디는_한도를_받지_않고_운영자_권한은_생기지_않는다() throws Exception {
+		renameTester("free-account");
+		seedSucceeded(20);
+		answer(good());
+
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.unlimited").value(true));
+		requestBriefing("k1").andExpect(status().isAccepted());
+		mockMvc.perform(get("/api/admin/dashboard")).andExpect(status().isForbidden());
+		assertThat(jdbc.queryForObject("SELECT role FROM users WHERE id = ?", String.class, tester)).isEqualTo("USER");
+	}
+
+	@Test
+	void 이메일_아이디는_인증한_경우만_예외로_본다() throws Exception {
+		renameTester("Free@Example.com");
+		seedSucceeded(20);
+		answer(good());
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.unlimited").value(false));
+		requestBriefing("k1").andExpect(status().isTooManyRequests());
+
+		jdbc.update("UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE id = ?", tester);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.unlimited").value(true));
+		requestBriefing("k2").andExpect(status().isAccepted());
+	}
+
+	@Test
+	void 구글_가입_회원은_확인된_구글_이메일로_예외를_본다() throws Exception {
+		jdbc.update("INSERT INTO oauth_account (user_id, provider, provider_user_id, provider_login)"
+				+ " VALUES (?, 'GOOGLE', 'sub-free', 'Free@Example.com')", tester);
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.unlimited").value(true));
+
+		jdbc.update("UPDATE oauth_account SET provider_login = 'someone@example.com' WHERE user_id = ?", tester);
+		sqlSession.clearCache();
+		mockMvc.perform(get("/api/ai-jobs/quota")).andExpect(jsonPath("$.unlimited").value(false));
+	}
+
+	/** 준비가 끝난 tester 의 아이디를 바꾸고 그 아이디로 로그인한 것으로 둔다. */
+	void renameTester(String loginId) {
+		jdbc.update("UPDATE users SET login_id = ? WHERE id = ?", loginId, tester);
+		sqlSession.clearCache();
+		org.springframework.security.test.context.TestSecurityContextHolder.setAuthentication(
+				new org.springframework.security.authentication.TestingAuthenticationToken(loginId, "n/a", "ROLE_USER"));
 	}
 
 	void seedSucceeded(int count) {

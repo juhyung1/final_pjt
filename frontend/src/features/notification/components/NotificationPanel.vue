@@ -33,13 +33,13 @@ const recent = computed(() => items.slice(0, 4))
     class="flex flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-lg"
   >
     <div class="flex items-center justify-between border-b border-border px-4 py-3">
-      <h2 class="font-body text-md font-bold text-text">알림</h2>
+      <h2 class="font-heading text-md text-text">알림</h2>
       <BaseButton
         variant="ghost"
         size="sm"
         :disabled="unreadCount === 0"
         :loading="isMarkingAll"
-        loading-text="처리 중…"
+        loading-text="처리 중"
         @click="$emit('read-all')"
       >
         모두 읽음

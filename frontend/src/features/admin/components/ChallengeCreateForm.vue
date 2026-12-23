@@ -88,7 +88,7 @@ const { pick, clear, generate } = image
       <BaseButton
         type="submit"
         :loading="submitting"
-        loading-text="등록 중…"
+        loading-text="등록 중"
         :disabled="isGenerating"
       >
         등록

@@ -449,6 +449,7 @@ class SecurityCrossTest {
 	Stream<Arguments> memberOnlyRequests() {
 		return Stream.of(
 				"GET /api/users/me", "PATCH /api/users/me", "DELETE /api/users/me", "PUT /api/users/me/password",
+				"POST /api/users/me/password/check",
 				"GET /api/users/me/profile",
 				"PUT /api/users/me/profile", "PUT /api/users/me/interest-roles", "GET /api/users/{aId}",
 				"POST /api/users/{aId}/follow", "DELETE /api/users/{aId}/follow", "GET /api/users/{aId}/followers",
@@ -547,7 +548,7 @@ class SecurityCrossTest {
 				"POST /api/auth/login", "POST /api/users", "POST /api/auth/email/code", "POST /api/auth/email/verify",
 				"POST /api/auth/nickname/check",
 				"POST /api/auth/password/forgot", "POST /api/auth/password/reset/check", "POST /api/auth/password/reset",
-				"PUT /api/users/me/password",
+				"PUT /api/users/me/password", "POST /api/users/me/password/check",
 				// 내 담당 전부
 				"POST /api/auth/logout", "PATCH /api/users/me", "DELETE /api/users/me", "PUT /api/users/me/profile",
 				"PUT /api/users/me/interest-roles", "POST /api/users/{aId}/follow", "DELETE /api/users/{aId}/follow",

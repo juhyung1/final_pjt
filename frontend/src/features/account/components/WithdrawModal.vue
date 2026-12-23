@@ -69,7 +69,7 @@ defineEmits<{ (e: 'confirm'): void; (e: 'reauth'): void }>()
           type="submit"
           variant="danger"
           :loading="withdrawing"
-          loading-text="탈퇴 중…"
+          loading-text="탈퇴 중"
           :disabled="loginType === 'GOOGLE' && !isReauthed"
         >
           탈퇴하기

@@ -28,7 +28,7 @@ defineEmits<{ (e: 'logout'): void; (e: 'withdraw'): void }>()
         size="sm"
         class="shrink-0"
         :loading="loggingOut"
-        loading-text="로그아웃 중…"
+        loading-text="로그아웃 중"
         @click="$emit('logout')"
       >
         로그아웃
