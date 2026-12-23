@@ -8,7 +8,7 @@ import ProfileSection from '@/features/account/components/ProfileSection.vue'
 import RecordBackupCard from '@/features/account/components/RecordBackupCard.vue'
 import { useMyPage } from '@/features/account/composables/useMyPage'
 
-// S-03 마이페이지: 프로필·관심 직무·실험 제약·기록 백업. 왼쪽 내 정보 상자와 밑줄 탭은 틀(AppLayout)이 그리고, 여기서는 고른 탭(?tab=)의 내용만 보인다.
+// S-03 마이페이지: 활동 요약·관심 직무·실험 제약·기록 백업. 왼쪽 내 정보 상자와 밑줄 탭은 틀(AppLayout)이 그리고, 여기서는 고른 탭(?tab=)의 내용만 보인다.
 // 개인정보·비밀번호·계정·탈퇴는 설정(SettingsView)에 있다.
 const route = useRoute()
 const page = useMyPage()
@@ -25,7 +25,7 @@ const tab = computed(() => {
 
 <template>
   <div class="flex flex-col gap-5">
-    <BasePageHeader :title="tab ? TITLES[tab] : '프로필'" />
+    <BasePageHeader :title="tab ? TITLES[tab] : '활동 요약'" />
     <p v-if="page.error.value" class="text-sm text-danger-ink" role="alert">
       {{ page.error.value }}
     </p>

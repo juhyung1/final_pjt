@@ -22,15 +22,36 @@ test('내 정보 상자: 이름을 누르면 설정으로 가고, 관심 직무�
   await expect(page).toHaveURL(/\/settings$/)
 })
 
-test('프로필 탭: 잔디와 최근 경험이 보이고 공개 프로필로 간다', async ({ page }) => {
+test('활동 요약 탭: 남은 AI 횟수가 맨 위에 있고, 작은 잔디와 최근 경험이 보이고 공개 프로필로 간다', async ({
+  page,
+}) => {
   await loginAs(page, '/me')
-  await expect(page.getByRole('group', { name: '날짜별 기록 수' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('활동 요약')
+  const grass = page.getByRole('group', { name: '날짜별 기록 수' })
+  await expect(grass).toBeVisible()
+  const quota = page
+    .locator('main')
+    .getByText(/AI.*회/)
+    .first()
+  await expect(quota).toBeVisible()
+  const grassBox = (await grass.boundingBox())!
+  expect((await quota.boundingBox())!.y).toBeLessThan(grassBox.y)
+  expect(grassBox.height).toBeLessThan(150)
   await expect(
     page.getByRole('region', { name: '최근 경험' }).getByRole('listitem').first(),
   ).toBeVisible()
   await expectNoHorizontalOverflow(page)
   await page.getByRole('link', { name: '내 공개 프로필 보기' }).click()
   await expect(page).toHaveURL(/\/users\/\d+$/)
+})
+
+test('기록 백업: 직무 희망 카드로 가는 버튼과 CSV 내려받기가 있다', async ({ page }) => {
+  await loginAs(page, '/me?tab=backup')
+  const backup = page.getByRole('region', { name: '기록 백업' })
+  await expect(backup.getByRole('button', { name: '내려받기' })).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+  await backup.getByRole('link', { name: '카드 인쇄·저장하러 가기' }).click()
+  await expect(page).toHaveURL(/\/cards/)
 })
 
 test('알림: 안 읽음 탭에는 안 읽은 것만 있고, 모두 읽으면 빈다', async ({ page }) => {
