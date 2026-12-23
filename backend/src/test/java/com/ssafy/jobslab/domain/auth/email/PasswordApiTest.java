@@ -185,6 +185,10 @@ class PasswordApiTest extends EmailApiSupport {
 						.authentication(authentication)),
 				null, "{\"currentPassword\":\"anything\",\"newPassword\":\"" + NEW_PASSWORD + "\"}")
 				.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("PASSWORD_NOT_SUPPORTED"));
+		send(post("/api/users/me/password/check").with(org.springframework.security.test.web.servlet.request
+				.SecurityMockMvcRequestPostProcessors.authentication(authentication)),
+				null, "{\"currentPassword\":\"anything\"}")
+				.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("PASSWORD_NOT_SUPPORTED"));
 		assertThat(db.queryForObject("SELECT password_hash FROM users WHERE id = ?", String.class, id)).isEmpty();
 		change(new MockHttpSession(), PASSWORD, NEW_PASSWORD).andExpect(status().isUnauthorized());
 	}
@@ -222,5 +226,38 @@ class PasswordApiTest extends EmailApiSupport {
 		}
 		assertThat(attempts.stream().map(CompletableFuture::join).filter(s -> s == 204)).hasSize(1);
 		assertThat(db.queryForObject("SELECT password_version FROM users WHERE id = ?", Integer.class, id)).isEqualTo(1);
+	}
+
+	private org.springframework.test.web.servlet.ResultActions checkPassword(MockHttpSession session, String current)
+			throws Exception {
+		return send(post("/api/users/me/password/check"), session, "{\"currentPassword\":\"" + current + "\"}");
+	}
+
+	@Test
+	void 현재_비밀번호_확인은_맞으면_204_틀리면_400이고_아무것도_바꾸지_않는다() throws Exception {
+		String email = newEmail();
+		long id = member(email, PASSWORD, true, "ACTIVE");
+		MockHttpSession session = loggedIn(email, PASSWORD);
+		checkPassword(session, PASSWORD).andExpect(status().isNoContent());
+		checkPassword(session, "Wrong-pass1!").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("CURRENT_PASSWORD_MISMATCH"))
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("currentPassword"));
+		checkPassword(session, "").andExpect(status().isBadRequest());
+		assertThat(db.queryForObject("SELECT password_version FROM users WHERE id = ?", Integer.class, id)).isZero();
+		me(session).andExpect(status().isOk());
+	}
+
+	@Test
+	void 확인을_10번_틀리면_429이고_맞은_확인은_세지_않는다() throws Exception {
+		String email = newEmail();
+		member(email, PASSWORD, true, "ACTIVE");
+		MockHttpSession session = loggedIn(email, PASSWORD);
+		for (int i = 0; i < 9; i++) checkPassword(session, "Wrong-pass1!").andExpect(status().isBadRequest());
+		for (int i = 0; i < 3; i++) checkPassword(session, PASSWORD).andExpect(status().isNoContent());
+		checkPassword(session, "Wrong-pass1!").andExpect(status().isBadRequest());
+		checkPassword(session, PASSWORD).andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.code").value("PASSWORD_CHECK_LIMIT"));
+		// 바꾸기 요청에는 이 제한을 걸지 않는다
+		change(session, PASSWORD, NEW_PASSWORD).andExpect(status().isNoContent());
 	}
 }

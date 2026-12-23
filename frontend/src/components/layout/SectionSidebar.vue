@@ -31,7 +31,9 @@ useRevealCurrent(useTemplateRef<HTMLElement>('list'))
       )
     "
   >
-    <p class="border-b border-ink pb-3 font-heading text-title-card text-ink max-[1099px]:hidden">
+    <p
+      class="h-(--sidebar-title-height) border-b border-ink pb-3 font-heading text-title-card text-ink max-[1099px]:hidden"
+    >
       {{ menu.label }}
     </p>
     <ul

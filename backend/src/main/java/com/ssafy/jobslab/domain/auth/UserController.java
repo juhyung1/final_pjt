@@ -52,6 +52,7 @@ public class UserController {
     public record PasswordChange(@NotBlank @Size(max=72) String currentPassword,
             @NotBlank @Size(min=PasswordRule.MIN, max=PasswordRule.MAX, message=PasswordRule.MESSAGE)
             @Pattern(regexp=PasswordRule.PATTERN, message=PasswordRule.MESSAGE) String newPassword) { }
+    public record PasswordCheck(@NotBlank @Size(max=72) String currentPassword) { }
 
     /** 비밀번호 변경. 이 기기는 로그인을 유지하고 다른 로그인 세션은 끊는다. 구글 가입 회원은 403. */
     @PutMapping("/me/password")
@@ -60,6 +61,13 @@ public class UserController {
         int version = passwords.change(user.id(), input.currentPassword(), input.newPassword());
         sessionLogin.keep(request, version);
         notificationStream.disconnect(user.id());
+    }
+
+    /** 현재 비밀번호 확인(입력칸을 벗어날 때). 바꾸지 않는다. 10분에 10번 틀리면 429. */
+    @PostMapping("/me/password/check")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void checkPassword(@AuthenticationPrincipal AuthController.UserResponse user, @Valid @RequestBody PasswordCheck input) {
+        passwords.verifyCurrent(user.id(), input.currentPassword());
     }
 
     @DeleteMapping("/me")

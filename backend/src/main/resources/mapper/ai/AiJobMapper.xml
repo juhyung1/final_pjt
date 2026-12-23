@@ -71,6 +71,11 @@
     SELECT COUNT(*) &gt; 0 FROM users WHERE id = #{userId} AND role = 'ADMIN'
   </select>
 
+  <select id="findVerifiedLoginId" resultType="string">
+    SELECT login_id FROM users
+    WHERE id = #{userId} AND (login_id NOT LIKE '%@%' OR email_verified_at IS NOT NULL)
+  </select>
+
   <!--
     하루 한도에 세는 작업 수. 공고 추출(운영자 도구)은 세지 않는다.
     서버·AI 연결 오류로만 FAILED 가 된 작업도 세지 않는다(quotaExemptFailure). PENDING·RUNNING·SUCCEEDED 는 항상 센다.

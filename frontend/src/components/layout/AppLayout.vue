@@ -114,6 +114,8 @@ function onRouteEntered() {
           /></Transition>
         </RouterView>
       </main>
+      <!-- 메뉴 제목 줄 높이(--sidebar-title-height)는 여기 한 곳에만 둔다: SectionSidebar 의 제목 높이와 본문 위 여백이 같이 쓴다. -->
+      <!-- 본문은 제목 밑줄 아래, 첫 메뉴(밑줄에서 pt-3)와 같은 높이에서 시작한다. 마이페이지(내 정보 상자)는 밑줄이 없어 그대로다. -->
       <!-- 왼쪽 사이드바는 메뉴라서 본문(main) 밖에 둔다. 사이드바가 있든 없든 main 은 같은 자리에 남아 다시 그려지지 않는다. -->
       <div
         v-else
@@ -121,6 +123,7 @@ function onRouteEntered() {
           cn(
             'container pt-9 pb-14 print:py-0',
             section && 'min-[1100px]:grid min-[1100px]:items-start min-[1100px]:gap-8 print:block',
+            section && !isMyPage && 'min-[1100px]:[--sidebar-title-height:--spacing(9)]',
             section &&
               (isMyPage
                 ? 'min-[1100px]:grid-cols-[16rem_minmax(0,1fr)]'
@@ -135,7 +138,17 @@ function onRouteEntered() {
           :is-always="isSettings"
           :class="isSettings && 'max-[1099px]:mb-6'"
         />
-        <div :class="cn('min-w-0', isMyPage && 'rounded-lg border border-line-card bg-surface')">
+        <div
+          :class="
+            cn(
+              'min-w-0',
+              section &&
+                !isMyPage &&
+                'min-[1100px]:pt-[calc(var(--sidebar-title-height)+--spacing(3))] print:pt-0',
+              isMyPage && 'rounded-lg border border-line-card bg-surface',
+            )
+          "
+        >
           <MyPageTabs v-if="isMyPage" />
           <main
             id="main"
