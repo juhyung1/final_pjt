@@ -79,7 +79,7 @@ onMounted(load)
       </div>
       <BaseSkeletonList v-if="loading" :count="1" item-class="h-60" />
       <BaseEmpty v-else-if="!experiences.length" message="아직 기록이 없어요.">
-        <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
+        <BaseButton :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
       </BaseEmpty>
       <ul v-else class="flex flex-col divide-y divide-line-soft">
         <li

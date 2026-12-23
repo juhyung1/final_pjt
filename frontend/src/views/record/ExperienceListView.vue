@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { EXPERIENCE_TYPES } from '@/api/experiences'
 import BaseAppliedFilters from '@/components/common/BaseAppliedFilters.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
@@ -60,7 +61,7 @@ function removeApplied(key: ExperienceFilterChip['key']) {
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader title="경험 목록">
-      <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">기록 작성</BaseButton>
+      <BasePlusButton label="기록 작성" :to="{ name: 'ExperienceNew' }" />
     </BasePageHeader>
 
     <div data-tour="experience-filter">
@@ -118,9 +119,7 @@ function removeApplied(key: ExperienceFilterChip['key']) {
           v-else-if="items.length === 0 && !loading && !hasFilter"
           message="아직 기록이 없어요."
         >
-          <BaseButton variant="create" @click="router.push({ name: 'ExperienceNew' })"
-            >첫 경험 기록하기</BaseButton
-          >
+          <BaseButton @click="router.push({ name: 'ExperienceNew' })">첫 경험 기록하기</BaseButton>
         </BaseEmpty>
 
         <BaseEmpty v-else-if="items.length === 0 && !loading" message="조건에 맞는 기록이 없어요.">
