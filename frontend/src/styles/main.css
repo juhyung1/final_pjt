@@ -61,13 +61,16 @@
   --color-primary-700: var(--ds-color-primary-700);
   --color-primary-800: var(--ds-color-primary-800);
   --color-indigo-500: var(--ds-color-indigo-500);
+  --color-purple-50: var(--ds-color-purple-50);
   --color-purple-300: var(--ds-color-purple-300);
+  --color-purple-700: var(--ds-color-purple-700);
   --color-coral-50: var(--ds-color-coral-50);
   --color-coral-500: var(--ds-color-coral-500);
   --color-coral-600: var(--ds-color-coral-600);
   --color-coral-700: var(--ds-color-coral-700);
   --color-mint-50: var(--ds-color-mint-50);
   --color-mint-600: var(--ds-color-mint-600);
+  --color-mint-700: var(--ds-color-mint-700);
   --color-amber-50: var(--ds-color-amber-50);
   --color-amber-400: var(--ds-color-amber-400);
   --color-amber-600: var(--ds-color-amber-600);
@@ -97,13 +100,6 @@
   --color-border-strong: var(--ds-color-border-strong);
   --color-link: var(--ds-color-link);
   --color-focus: var(--ds-color-focus);
-  --color-notify-feedback: var(--ds-color-notify-feedback);
-  --color-notify-team: var(--ds-color-notify-team);
-  --color-notify-comment: var(--ds-color-notify-comment);
-  --color-notify-follow: var(--ds-color-notify-follow);
-  --color-notify-ai-success: var(--ds-color-notify-ai-success);
-  --color-notify-ai-fail: var(--ds-color-notify-ai-fail);
-  --color-notify-deadline: var(--ds-color-notify-deadline);
 
   /* 화면 값: 변수 없이 화면에 쓰인 색 */
   --color-ink: var(--ds-color-ink);
@@ -136,8 +132,9 @@
   /* Tailwind preflight 가 html 에 쓰는 기본 글꼴 */
   --default-font-family: var(--ds-font-body);
 
-  /* 글꼴: 제목(Jalnan Gothic) · 본문(NanumSquare Neo) · 컴포넌트(S-Core Dream) */
+  /* 글꼴: 제목·컴포넌트(S-Core Dream) · 본문(NanumSquare Neo) · 브랜드(Jalnan Gothic, 첫 화면·로고) */
   --font-heading: var(--ds-font-heading);
+  --font-brand: var(--ds-font-brand);
   --font-body: var(--ds-font-body);
   --font-component: var(--ds-font-component);
   --font-weight-normal: var(--ds-weight-regular);
@@ -148,6 +145,8 @@
   /* 글자 크기: Figma 변수 font-size/xs~2xl, 그 아래는 화면 값 */
   --text-xs: var(--ds-font-size-xs);
   --text-xs--line-height: 1.6;
+  --text-chip: var(--ds-font-size-chip);
+  --text-chip--line-height: 1.6;
   --text-sm: var(--ds-font-size-sm);
   --text-sm--line-height: var(--ds-leading-body);
   --text-md: var(--ds-font-size-md);
@@ -263,12 +262,6 @@
  */
 @keyframes sheet-up {
   from {
-    transform: translateY(8px);
-    opacity: 0;
-  }
-}
-@keyframes sheet-down {
-  to {
     transform: translateY(8px);
     opacity: 0;
   }
@@ -407,9 +400,6 @@
 @utility animate-sheet-up {
   animation: sheet-up var(--transition-duration-base) var(--ease-out-soft);
 }
-@utility animate-sheet-down {
-  animation: sheet-down var(--transition-duration-fast) var(--ease-out-soft) forwards;
-}
 @utility animate-pop {
   animation: pop var(--transition-duration-fast) var(--ease-out-soft);
 }
@@ -450,6 +440,15 @@
   transform-origin: left center;
   animation: bar-grow var(--transition-duration-sweep) var(--ease-out-soft) backwards;
 }
+/* 도넛 조각이 0에서 제 길이까지 그려지는 모양(BaseDonut). 189 는 반지름 30 인 원의 둘레다. */
+@keyframes ring-grow {
+  from {
+    stroke-dasharray: 0 189;
+  }
+}
+@utility animate-ring-grow {
+  animation: ring-grow var(--transition-duration-sweep) var(--ease-out-soft) backwards;
+}
 /* 월별 막대가 바닥에서 위로 자라는 모양 */
 @keyframes bar-rise {
   from {
@@ -459,6 +458,31 @@
 @utility animate-bar-rise {
   transform-origin: center bottom;
   animation: bar-rise var(--transition-duration-sweep) var(--ease-out-soft) backwards;
+}
+/* 기록 잔디의 칸이 작게 나타나 제 크기가 되는 모양. 칸마다 animation-delay 를 달아 왼쪽부터 차례로 나온다 */
+@keyframes cell-in {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@utility animate-cell-in {
+  animation: cell-in var(--transition-duration-slow) var(--ease-out-soft) backwards;
+}
+/* AI 대기 점(AiDots): 흩어진 자리(--dot-x·--dot-y)에서 제자리로 모였다가 되돌아간다. 끝없이 도는 움직임이라 motion-safe: 와 함께 쓴다. */
+@keyframes dot-gather {
+  from {
+    transform: translate(var(--dot-x), var(--dot-y));
+    opacity: 0.25;
+  }
+  85%,
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@utility animate-dot-gather {
+  animation: dot-gather 1.6s ease-in-out infinite alternate;
 }
 @utility animate-fade-in {
   animation: dot-in var(--transition-duration-fast) var(--ease-out-soft) backwards;

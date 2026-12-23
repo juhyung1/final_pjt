@@ -9,20 +9,23 @@ import PostAuthor from '@/components/community/PostAuthor.vue'
 import type { PostItem } from '@/types/community'
 import { cn } from '@/utils/cn'
 
-// S-23 목록의 글 한 줄(12/23 사용자 결정): 왼쪽 게시판 칩, 그 옆에 제목과 그 아래 작성자·작성 시간,
-// 오른쪽 끝에 댓글·조회·좋아요(아이콘+숫자)와 스크랩. 내가 누른 좋아요는 빨강, 스크랩은 노랑으로 속을 채운다(글 상세와 같은 색).
+// S-23 목록의 글 한 줄(12/23 사용자 결정): 제목과 그 아래 작성자·작성 시간,
+// 게시판이 섞이는 목록(내 활동)에서만 왼쪽에 게시판 칩(showBoard). 게시판 목록은 어느 게시판인지 이미 알아 칩이 없다.
+// 오른쪽 끝에 조회·좋아요·댓글(아이콘+숫자)과 스크랩. 내가 누른 좋아요는 빨강, 스크랩은 노랑으로 속을 채운다(글 상세와 같은 색).
 // 스크랩 수는 목록 API 에 없어 아이콘만 둔다. 표가 좁으면 반응 줄이 작성자 아래로 내려간다.
-// 운영자가 상단에 고정한 글(12/21)은 제목 앞에 압정 아이콘을 달고 줄 바탕을 옅게 칠한다(서버가 목록 맨 위로 보낸다).
+// 운영자가 상단에 고정한 글(12/21)은 줄 맨 왼쪽에 압정 아이콘을 달고 줄 바탕을 옅게 칠한다(서버가 목록 맨 위로 보낸다).
 interface Props {
   post: PostItem
+  /** 게시판 칩을 보인다(여러 게시판의 글이 섞이는 목록) */
+  showBoard?: boolean
 }
 
-const { post } = defineProps<Props>()
+const { post, showBoard = false } = defineProps<Props>()
 
 // 마우스를 올리거나 초점이 들어오면 글 상세 화면 코드를 미리 받아 둔다
 const { prefetch } = useRoutePrefetch()
 const detailTo = computed(() => ({ name: 'PostDetail', params: { id: post.id } }))
-const board = computed(() => boardLabel(post.boardType))
+const board = computed(() => (showBoard ? boardLabel(post.boardType) : ''))
 
 const STAT = 'inline-flex items-center gap-1 @lg:min-w-11'
 </script>
@@ -38,20 +41,18 @@ const STAT = 'inline-flex items-center gap-1 @lg:min-w-11'
     @mouseenter="prefetch(detailTo)"
     @focusin="prefetch(detailTo)"
   >
+    <span v-if="post.pinned" class="inline-flex shrink-0 text-ink @max-lg:mt-1" title="고정">
+      <BaseIcon name="pin" label="고정" class="size-4" />
+    </span>
     <BaseChip v-if="board" class="shrink-0" tone="neutral">{{ board }}</BaseChip>
     <div class="flex min-w-0 flex-1 flex-col gap-2 @lg:flex-row @lg:items-center @lg:gap-4">
       <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <div class="flex min-w-0 items-center gap-2">
-          <span v-if="post.pinned" class="inline-flex shrink-0 text-ink" title="고정">
-            <BaseIcon name="pin" label="고정" class="size-4" />
-          </span>
-          <RouterLink
-            class="min-w-0 flex-1 truncate text-body-md font-semibold text-ink no-underline hover:underline"
-            :to="detailTo"
-          >
-            {{ post.title }}
-          </RouterLink>
-        </div>
+        <RouterLink
+          class="truncate text-body-md font-semibold text-ink no-underline hover:underline"
+          :to="detailTo"
+        >
+          {{ post.title }}
+        </RouterLink>
         <div class="flex min-w-0 items-center gap-1.5 text-xs">
           <PostAuthor :author="post.author" />
           <template v-if="post.createdAt">
@@ -61,11 +62,8 @@ const STAT = 'inline-flex items-center gap-1 @lg:min-w-11'
         </div>
       </div>
       <div class="flex shrink-0 items-center gap-3 text-xs tabular-nums @lg:gap-2">
-        <span :class="STAT" role="img" :aria-label="`댓글 ${post.commentCount}개`">
-          <BaseIcon name="comment" class="size-4" />{{ post.commentCount }}
-        </span>
         <span :class="STAT" role="img" :aria-label="`조회 ${post.viewCount}회`">
-          <BaseIcon name="eye" class="size-4" />{{ post.viewCount }}
+          <BaseIcon name="views" class="size-4" />{{ post.viewCount }}
         </span>
         <span
           :class="cn(STAT, post.likedByMe && 'text-heart')"
@@ -75,6 +73,9 @@ const STAT = 'inline-flex items-center gap-1 @lg:min-w-11'
           <BaseIcon :name="post.likedByMe ? 'heart-fill' : 'heart'" class="size-4" />{{
             post.likeCount
           }}
+        </span>
+        <span :class="STAT" role="img" :aria-label="`댓글 ${post.commentCount}개`">
+          <BaseIcon name="comment" class="size-4" />{{ post.commentCount }}
         </span>
         <BaseIcon
           :name="post.scrappedByMe ? 'star' : 'star-outline'"

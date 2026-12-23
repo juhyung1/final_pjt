@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { QUADRANT_HINTS, QUADRANT_NAMES } from '@/api/analyses'
 import { placeLabels } from '@/api/quadrantLabels'
 import BaseCard from '@/components/common/BaseCard.vue'
+import { useSeenOnce } from '@/composables/useSeenOnce'
 import type { AnalysisScore, Quadrant } from '@/types/analysis'
 import { topRoleId } from '@/utils/analysisTop'
 import { cn } from '@/utils/cn'
@@ -14,9 +16,11 @@ import QuadrantHoldList from './QuadrantHoldList.vue'
 interface Props {
   scores: AnalysisScore[]
   selectedId?: number | null
+  /** 누를 수 없는 그림으로만 보인다(공유받은 화면) */
+  readonly?: boolean
 }
 
-const { scores, selectedId = null } = defineProps<Props>()
+const { scores, selectedId = null, readonly = false } = defineProps<Props>()
 defineEmits<{ (e: 'select', jobRoleId: number): void }>()
 
 // 가로축 눈금(0~100). 점 위치(experienceScore %)와 같은 기준이다.
@@ -28,23 +32,13 @@ const held = computed(() => scores.filter((s) => !s.plottable))
 // 점 색은 직무 순서대로 돌려 쓴다(Figma: 백엔드 blue-600, 프론트엔드 blue-400(primary-400), QA purple-300).
 const DOT_COLORS = ['bg-primary-600', 'bg-primary-400', 'bg-purple-300', 'bg-indigo-500'] as const
 
-// 칸마다 이름과 옅은 바탕색을 둔다(이름은 두 축의 높낮이를 사람 말로 옮긴 것: 확인 필요). 아래 두 칸은 이름을 칸 아래쪽에 둬서
+// 칸마다 이름을 두고, 둘 다 높은 칸만 옅은 파랑이다(이름은 두 축의 높낮이를 사람 말로 옮긴 것: 확인 필요). 아래 두 칸은 이름을 칸 아래쪽에 둬서
 // 이름이 그림의 위·아래 끝에만 있게 한다. 점은 그 사이에만 놓이므로 점수가 얼마든 이름과 겹치지 않는다.
-const CELLS: { key: Quadrant; name: string; hint: string; class: string }[] = [
-  { key: 'EXPAND_EXPERIENCE', name: '해 보고 싶음', hint: '선호만 높음', class: 'bg-warning-50' },
-  { key: 'NEXT_CANDIDATE', name: '잘하고 좋아함', hint: '둘 다 높음', class: 'bg-primary-50' },
-  {
-    key: 'LOW_PRIORITY',
-    name: '아직 탐색 전',
-    hint: '둘 다 낮음',
-    class: 'flex items-end bg-surface-faint',
-  },
-  {
-    key: 'CHECK_PREFERENCE',
-    name: '해 봤지만 글쎄',
-    hint: '경험만 높음',
-    class: 'flex items-end bg-neutral-100',
-  },
+const CELLS: { key: Quadrant; class: string }[] = [
+  { key: 'EXPAND_EXPERIENCE', class: 'bg-surface' },
+  { key: 'NEXT_CANDIDATE', class: 'bg-primary-50' },
+  { key: 'LOW_PRIORITY', class: 'flex items-end bg-surface' },
+  { key: 'CHECK_PREFERENCE', class: 'flex items-end bg-surface' },
 ]
 
 // 가장 추천할 직무 하나는 점을 크게 하고 바깥 원으로 강조한다.
@@ -53,6 +47,9 @@ const topId = computed(() => topRoleId(scores))
 // 점수가 비슷한 직무끼리 이름이 겹치지 않게, 점 자리의 실제 크기를 재서 이름 자리를 정한다(quadrantLabels.ts).
 const area = ref<HTMLElement | null>(null)
 const areaSize = ref({ width: 0, height: 0 })
+// 처음 보일 때 점이 제자리에서 하나씩 커지고 이름이 따라 나타난다.
+const isSeen = useSeenOnce(area)
+const dotDelay = (index: number) => `${Math.min(index, 6) * 80}ms`
 let observer: ResizeObserver | undefined
 
 function measure() {
@@ -90,7 +87,10 @@ function label(score: AnalysisScore): string {
 <template>
   <BaseCard gap="md">
     <template #header>
-      <AnalysisCardTitle title="4분면" hint="점을 누르면 오른쪽에 근거가 열려요" />
+      <AnalysisCardTitle
+        title="4분면"
+        :hint="readonly ? '' : '점을 누르면 그 직무의 근거를 보여요'"
+      />
     </template>
 
     <div class="relative h-92.5 w-full max-w-178" role="group" aria-label="직무 4분면 차트">
@@ -106,20 +106,24 @@ function label(score: AnalysisScore): string {
               )
             "
           >
-            <span class="text-ink">{{ cell.name }}</span> · {{ cell.hint }}
+            <span class="text-ink">{{ QUADRANT_NAMES[cell.key] }}</span> ·
+            {{ QUADRANT_HINTS[cell.key] }}
           </div>
         </div>
         <!-- 점 놓는 자리: 좌우 20px, 위아래는 칸 이름 높이만큼(한 줄 40px, 좁은 화면은 세 줄까지 72px) 들여서,
              값이 0·100 이어도 점과 직무 이름이 테두리나 칸 이름에 걸치지 않게 한다. 가운데(50)는 그대로다. -->
         <div ref="area" class="absolute inset-x-5 inset-y-18 sm:inset-y-10">
           <!-- 점 버튼: 누르기 쉽게 30px 영역을 잡고, 눈에 보이는 점은 그 안의 14px 이다. 고르면 바깥 원이 생긴다. -->
-          <button
+          <component
+            :is="readonly ? 'div' : 'button'"
             v-for="(score, index) in plotted"
             :key="score.jobRoleId"
-            type="button"
+            :type="readonly ? undefined : 'button'"
+            :role="readonly ? 'img' : undefined"
             :class="
               cn(
-                'absolute flex size-7.5 -translate-x-1/2 -translate-y-1/2 animate-dot-in cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0',
+                'absolute flex size-7.5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-transparent p-0',
+                !readonly && 'cursor-pointer',
                 score.jobRoleId === selectedId && 'bg-select-ring',
               )
             "
@@ -128,34 +132,40 @@ function label(score: AnalysisScore): string {
               top: `${100 - (score.preferenceScore ?? 0)}%`,
             }"
             :aria-label="label(score)"
-            :aria-pressed="score.jobRoleId === selectedId"
-            @click="$emit('select', score.jobRoleId)"
+            :aria-pressed="readonly ? undefined : score.jobRoleId === selectedId"
+            @click="!readonly && $emit('select', score.jobRoleId)"
           >
             <span
               :class="
                 cn(
-                  'size-3.5 rounded-full border-2 border-white',
+                  'size-3.5 rounded-full border-2 border-white print:animate-none',
+                  isSeen && 'animate-trend-dot',
                   DOT_COLORS[index % DOT_COLORS.length],
                   score.jobRoleId === topId && 'size-5 ring-2 ring-primary-600 ring-offset-1',
                 )
               "
+              :style="{ animationDelay: dotDelay(index) }"
               aria-hidden="true"
             ></span>
             <span
               :class="
                 cn(
-                  'absolute max-w-28 -translate-y-1/2 truncate text-xs font-semibold text-ink',
+                  'absolute max-w-28 -translate-y-1/2 truncate text-xs font-semibold text-ink print:animate-none',
+                  isSeen && 'animate-dot-in',
                   score.jobRoleId === topId && 'max-w-36 font-bold text-primary-700',
                   labelPlaces[index].side === 'left' ? 'right-full -mr-0.75' : 'left-full -ml-0.75',
                 )
               "
-              :style="{ top: `calc(50% + ${labelPlaces[index].dy}px)` }"
+              :style="{
+                top: `calc(50% + ${labelPlaces[index].dy}px)`,
+                animationDelay: dotDelay(index),
+              }"
               :title="score.jobRoleName"
               aria-hidden="true"
             >
               {{ score.jobRoleName }}
             </span>
-          </button>
+          </component>
         </div>
       </div>
       <p

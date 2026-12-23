@@ -16,6 +16,7 @@ import type { JobRole } from '@/types/jobRole'
 import type { AccountForm } from '@/types/user'
 import { nicknameKey, profileKey, roleIdsKey } from '../changeKeys'
 import { loadMyPage } from '../loadMyPage'
+import { noteRolesSaved } from './useMyPageSummary'
 import { emptyProfileForm, profileToForm, profileToPayload } from '../profileForm'
 
 /**
@@ -62,6 +63,7 @@ export function useMyPage() {
   const password = ref('')
   const withdrawing = ref(false)
   // 구글 가입 회원(GOOGLE)은 비밀번호 대신 구글 재인증으로 탈퇴한다(useGoogleReauth).
+  const email = ref('')
   const loginType = ref<'PASSWORD' | 'GOOGLE'>('PASSWORD')
 
   // 저장 동작을 감싼다: 성공하면 "저장했어요" 알림, 실패하면 서버 문구를 보여 준다.
@@ -93,6 +95,7 @@ export function useMyPage() {
         savedNickname.value = nicknameKey(data.nickname)
         savedRoles.value = roleIdsKey(data.jobRoleIds)
         loginType.value = data.loginType ?? 'PASSWORD'
+        email.value = data.email ?? ''
         accountLoaded.value = true
       },
       onProfile: (data) => {
@@ -151,6 +154,7 @@ export function useMyPage() {
       const ids = [...account.jobRoleIds]
       await saveInterestRoles({ jobRoleIds: ids })
       savedRoles.value = roleIdsKey(ids)
+      noteRolesSaved()
     })
   }
 
@@ -196,6 +200,8 @@ export function useMyPage() {
     nicknameError,
     password,
     loginType,
+    email,
+    savedNickname,
     withdrawing,
     logout,
     saveAccount,

@@ -17,6 +17,7 @@ import type { ApiError } from '@/types/api'
 import type {
   AdminPosting,
   AdminPostingDeadlineStatus,
+  AdminPostingExtractStatus,
   AdminPostingFilters,
   AdminPostingForm,
   AdminPostingItem,
@@ -79,7 +80,7 @@ function toForm(data: AdminPosting): AdminPostingForm {
 
 /**
  * A-01 공고 관리의 상태: 목록·쪽 이동, 등록·수정 입력창, 삭제 확인, AI 추출 실행.
- * 쪽은 주소가 아니라 화면 상태로 둔다(옛 동작 그대로). 검색어·직무·마감 상태 필터는 주소 쿼리와 맞춰 새로고침·뒤로 가기에도 남고,
+ * 쪽은 주소가 아니라 화면 상태로 둔다(옛 동작 그대로). 검색어·직무·마감·추출 상태 필터는 주소 쿼리와 맞춰 새로고침·뒤로 가기에도 남고,
  * 필터가 바뀌면 첫 쪽부터 다시 읽는다.
  */
 export function useAdminPostings() {
@@ -101,7 +102,10 @@ export function useAdminPostings() {
   const changeRole = (jobRoleId: number | null) => setFilters({ ...filters.value, jobRoleId })
   const changeStatus = (deadlineStatus: AdminPostingDeadlineStatus | '') =>
     setFilters({ ...filters.value, deadlineStatus })
-  const resetFilters = () => setFilters({ keyword: '', jobRoleId: null, deadlineStatus: '' })
+  const changeExtract = (extractStatus: AdminPostingExtractStatus | '') =>
+    setFilters({ ...filters.value, extractStatus })
+  const resetFilters = () =>
+    setFilters({ keyword: '', jobRoleId: null, deadlineStatus: '', extractStatus: '' })
 
   const items = ref<AdminPostingItem[]>([])
   const page = ref(0)
@@ -114,11 +118,15 @@ export function useAdminPostings() {
 
   const modalOpen = ref(false)
   const deleteTarget = ref<AdminPostingItem | null>(null)
-  const editingId = ref<number | null>(null)
+  const editingItem = ref<AdminPostingItem | null>(null)
+  const editingId = computed(() => editingItem.value?.id ?? null)
   const saving = ref(false)
   const formError = ref('')
   const errors = ref<Record<string, string>>({})
   const form = reactive<AdminPostingForm>(blankForm())
+  // 창을 연 뒤 값을 고쳤는지. 다시 추출은 저장된 공고로 하므로 고친 값이 남아 있으면 막는다.
+  const openedForm = ref('')
+  const isFormChanged = computed(() => JSON.stringify(form) !== openedForm.value)
 
   // 오류가 보이는 칸은 값이 바뀔 때 다시 검사해 고치는 즉시 지운다(서버가 돌려준 칸 오류도). 마감일 오류는 게시일에도 기대므로 함께 본다.
   watch(
@@ -200,8 +208,9 @@ export function useAdminPostings() {
   function create() {
     if (saving.value) return
     editSeq++
-    editingId.value = null
+    editingItem.value = null
     Object.assign(form, blankForm())
+    openedForm.value = JSON.stringify(form)
     formError.value = ''
     errors.value = {}
     modalOpen.value = true
@@ -214,8 +223,9 @@ export function useAdminPostings() {
     try {
       const data = await getAdminPosting(item.id)
       if (seq !== editSeq) return
-      editingId.value = item.id
+      editingItem.value = item
       Object.assign(form, toForm(data))
+      openedForm.value = JSON.stringify(form)
       errors.value = {}
       modalOpen.value = true
     } catch (e) {
@@ -251,12 +261,23 @@ export function useAdminPostings() {
     if (open || !saving.value) modalOpen.value = open
   }
 
-  function askDelete(item: AdminPostingItem) {
+  // 삭제와 다시 추출은 수정 창 안에 있다. 창을 두 개 겹치지 않게 수정 창을 닫고 묻고, 취소하면 적던 수정 창으로 돌아간다.
+  function askDelete() {
+    if (saving.value || !editingItem.value) return
     formError.value = ''
-    deleteTarget.value = item
+    deleteTarget.value = editingItem.value
+    modalOpen.value = false
   }
   function setDeleteOpen(open: boolean) {
-    if (!open && !saving.value) deleteTarget.value = null
+    if (open || saving.value) return
+    deleteTarget.value = null
+    formError.value = ''
+    modalOpen.value = true
+  }
+  function extractAgain() {
+    if (saving.value || !editingItem.value) return
+    modalOpen.value = false
+    startExtract(editingItem.value)
   }
 
   async function remove() {
@@ -303,11 +324,13 @@ export function useAdminPostings() {
     search,
     changeRole,
     changeStatus,
+    changeExtract,
     resetFilters,
     resetAll,
     modalOpen,
     deleteTarget,
-    editingId,
+    editingItem,
+    isFormChanged,
     saving,
     formError,
     errors,
@@ -326,5 +349,6 @@ export function useAdminPostings() {
     setDeleteOpen,
     remove,
     startExtract,
+    extractAgain,
   }
 }

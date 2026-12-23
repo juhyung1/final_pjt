@@ -55,7 +55,7 @@ defineEmits<{ (e: 'save'): void; (e: 'cancel'): void }>()
         type="submit"
         size="sm"
         :loading="isBusy"
-        loading-text="승인 중…"
+        loading-text="승인 중"
         :disabled="isOtherBusy"
       >
         수정해서 승인

@@ -27,11 +27,15 @@ export interface AdminPostingPage {
 /** 마감 상태 필터. OPEN 진행 중(마감일이 오늘 이후), CLOSED 마감(마감일이 지남), ALWAYS 상시 채용(마감일 없음). */
 export type AdminPostingDeadlineStatus = 'OPEN' | 'CLOSED' | 'ALWAYS'
 
-/** 공고 목록 검색·필터(주소의 keyword·jobRoleId·deadlineStatus). 비어 있으면 조건 없음. */
+/** 추출 상태 필터(가장 최근 AI 추출). NONE 은 추출 전(평가용 제외), RUNNING 은 대기 포함. */
+export type AdminPostingExtractStatus = 'NONE' | 'RUNNING' | 'FAILED' | 'SUCCEEDED'
+
+/** 공고 목록 검색·필터(주소의 keyword·jobRoleId·deadlineStatus·extractStatus). 비어 있으면 조건 없음. */
 export interface AdminPostingFilters {
   keyword: string
   jobRoleId: number | null
   deadlineStatus: AdminPostingDeadlineStatus | ''
+  extractStatus: AdminPostingExtractStatus | ''
 }
 
 /** 서버 AdminPostingService.Posting(상세). 날짜는 'YYYY-MM-DD'. */
@@ -119,6 +123,14 @@ export interface AdminDashboardDay {
   calls: number
 }
 
+/** 서버 AdminDashboardDtos.Todo. 운영자가 처리할 일의 건수. failedExtracts·waitingExtracts 는 공고 목록 extractStatus=FAILED·NONE 의 건수와 같다. */
+export interface AdminDashboardTodo {
+  pendingReviews: number
+  failedExtracts: number
+  waitingExtracts: number
+  missingSummaries: number
+}
+
 /** GET /admin/dashboard 응답(AdminDashboardDtos.Dashboard). 숫자 집계만 있다. */
 export interface AdminDashboard {
   date: string
@@ -127,6 +139,7 @@ export interface AdminDashboard {
   activeUsersToday: number
   aiToday: AdminDashboardAiToday
   dailyCalls: AdminDashboardDay[]
+  todo: AdminDashboardTodo
 }
 
 /** 서버 AssistantSettingService.Status. enabled 는 운영자 스위치, keyConfigured 는 AI 키 설정 여부, active 는 지금 회원에게 열려 있는지다. */

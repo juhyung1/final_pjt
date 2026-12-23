@@ -8,8 +8,8 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 test('가입: 닉네임 중복은 닉네임 칸 아래에만 보이고 폼 아래 문구는 비운다', () => {
   const signup = read('../src/features/account/composables/useSignup.ts')
-  assert.match(signup, /fieldErrors\.value = fieldErrorMap\(result\.fieldErrors\)/)
-  assert.match(signup, /if \(result\.code === 'NICKNAME_DUPLICATE'\) formError\.value = ''/)
+  assert.match(signup, /let errors = fieldErrorMap\(result\.fieldErrors\)/)
+  assert.match(signup, /if \(stepOfErrors\(errors, 3\) !== 3\) formError\.value = ''/)
 })
 
 test('설정: 닉네임 중복은 개인정보 카드의 닉네임 칸 아래에 보이고, 닉네임을 고치면 지운다', () => {

@@ -22,7 +22,7 @@ public class AdminDashboardController {
 		this.service = service;
 	}
 
-	@Operation(summary = "운영자 대시보드", description = "가입자·오늘 활성 사용자·오늘 AI 호출 집계·최근 7일 일별 호출 수. 숫자만 담는다(Asia/Seoul 기준).")
+	@Operation(summary = "운영자 대시보드", description = "가입자·오늘 활성 사용자·오늘 AI 호출 집계·최근 7일 일별 호출 수·처리할 일 건수. 숫자만 담는다(Asia/Seoul 기준).")
 	@GetMapping
 	public Dashboard get() {
 		return service.dashboard();

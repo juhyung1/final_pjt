@@ -58,6 +58,8 @@ app:
       quality: low
     # 사용자 한 명이 하루(Asia/Seoul)에 만들 수 있는 AI 작업 수(운영자는 한도 없음). 넘으면 429 AI_RATE_LIMITED
     daily-limit: ${AI_DAILY_LIMIT:20}
+    # 하루 한도만 풀어 줄 계정(쉼표로 구분한 로그인 아이디 또는 인증된 이메일). 운영자 권한은 주지 않는다. 값은 서버 .env 에만 둔다
+    unlimited-accounts: ${AI_UNLIMITED_ACCOUNTS:}
     # 평가용(EVAL) 공고 추출 허용. 최종 평가(12/17~19, 스크립트가 GMS 를 직접 부름) 전에는 false 로 둬서
     # 운영자 화면에서 평가용 공고 추출 결과가 보이지 않게 막는다 (409 EVAL_POSTING_LOCKED)
     allow-eval-extract: ${AI_ALLOW_EVAL_EXTRACT:false}

@@ -13,7 +13,7 @@ import ScheduleFormFields from './ScheduleFormFields.vue'
 interface Props {
   schedule?: Schedule | null
   defaultDate?: string
-  /** 새 일정에 미리 고를 공고(지원 관리의 "+ 일정 추가") */
+  /** 새 일정에 미리 고를 공고(지원 관리의 "일정 추가") */
   defaultPostingId?: number | null
   /** 저장하다 실패해 남겨 둔 입력(같은 대상일 때만 부모가 넘긴다). 있으면 열 때 저장된 값·빈 칸 대신 이것을 채운다 */
   draft?: ScheduleForm | null
@@ -88,7 +88,7 @@ watch(open, (isOpen) => {
     <template #footer>
       <div class="ml-auto flex gap-2">
         <BaseButton variant="secondary" :disabled="saving" @click="open = false">취소</BaseButton>
-        <BaseButton type="submit" form="schedule-form" :loading="saving" loading-text="저장 중…">
+        <BaseButton type="submit" form="schedule-form" :loading="saving" loading-text="저장 중">
           {{ schedule ? '저장' : '만들기' }}
         </BaseButton>
       </div>

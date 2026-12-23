@@ -27,7 +27,7 @@ test('회원: 메뉴를 끝까지 내리면 로그아웃 버튼이 화면 안에
   await expectLastButtonReachable(page, 'button', '로그아웃')
 })
 
-test('회원: 직무 목록 메뉴는 없고, 직무 비교를 누르면 선택된 것으로 보인다', async ({ page }) => {
+test('회원: 직무 목록·비교를 누르면 선택된 것으로 보인다', async ({ page }) => {
   await loginAs(page, '/analysis')
   const open = () => page.getByRole('button', { name: '메뉴', exact: true }).click()
   const menu = page.locator('#gnb')
@@ -35,16 +35,15 @@ test('회원: 직무 목록 메뉴는 없고, 직무 비교를 누르면 선택�
   const expand = () => menu.getByRole('button', { name: '직무 분석', exact: true }).click()
   await open()
   await expand()
-  await menu.getByRole('link', { name: '직무 비교' }).click()
+  await menu.getByRole('link', { name: '직무 목록·비교' }).click()
   await expect(page).toHaveURL(/\/jobs$/)
   await open()
   await expand()
-  await expect(menu.getByRole('link', { name: '직무 비교' })).toHaveAttribute(
+  await expect(menu.getByRole('link', { name: '직무 목록·비교' })).toHaveAttribute(
     'aria-current',
     'page',
   )
-  await expect(menu.getByRole('link', { name: '직무 목록' })).toHaveCount(0)
-  await expect(menu.locator('a[aria-current="page"]')).toHaveText(['직무 비교'])
+  await expect(menu.locator('a[aria-current="page"]')).toHaveText(['직무 목록·비교'])
 })
 
 // 떠 있는 버튼과 메뉴가 겹치는 자리의 한가운데에서 맨 위에 있는 것이 메뉴인지 본다. 겹치지 않으면 확인할 것이 없어 실패로 둔다.

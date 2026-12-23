@@ -104,7 +104,7 @@ const NOTICE = 'rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600'
       <BaseSelect
         v-model="expiryModel"
         label="링크 유지 기간"
-        hint="최대 30일이고 늘릴 수 없어요. 다시 필요하면 새로 만들어요."
+        hint="한 번에 최대 30일이에요. 만든 뒤에는 공유 관리에서 늘릴 수 있어요."
         :disabled="Boolean(blockReason) || creating"
       >
         <option v-for="days in EXPIRY_DAYS" :key="days" :value="days">
@@ -139,7 +139,7 @@ const NOTICE = 'rounded-row bg-warning-50 px-4 py-3 text-sm text-warning-600'
           type="submit"
           form="share-create-form"
           :loading="creating"
-          loading-text="만드는 중…"
+          loading-text="만드는 중"
           :disabled="Boolean(blockReason) || limitReached || jobRoleId === null"
         >
           링크 만들기

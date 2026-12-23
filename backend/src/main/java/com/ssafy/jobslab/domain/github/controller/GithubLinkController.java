@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.AddRequest;
 import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.GithubLinkItem;
 import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.GithubLinkListResponse;
+import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.MyGithubLinksResponse;
 import com.ssafy.jobslab.domain.github.service.GithubLinkService;
 import com.ssafy.jobslab.global.auth.CurrentUser;
 
@@ -41,6 +42,12 @@ public class GithubLinkController {
 	@GetMapping("/api/experiences/{id}/github-links")
 	public GithubLinkListResponse list(Authentication auth, @PathVariable long id) {
 		return service.list(currentUser.requireId(auth), id);
+	}
+
+	@Operation(summary = "내 GitHub 링크 모음", description = "내 모든 경험에 붙인 링크를 최근에 붙인 순으로 준다. 같은 주소가 여러 경험에 있으면 경험마다 한 건이다.")
+	@GetMapping("/api/github-links")
+	public MyGithubLinksResponse mine(Authentication auth) {
+		return service.listMine(currentUser.requireId(auth));
 	}
 
 	@Operation(summary = "GitHub 링크 붙이기", description = "https://github.com/{owner}/{repo} 또는 .../pull/{번호} 만 받고 끝의 /·.git·쿼리·조각은 지운 주소를 저장한다. "

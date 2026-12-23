@@ -13,6 +13,7 @@ import { draftKey } from '@/utils/draft'
 import { applyBlurError } from '@/utils/fieldValidation'
 import { experienceTitleInput } from '@/utils/experienceTitle'
 import { experimentToExperienceDraft, parseFromExperiment } from '@/utils/experimentToExperience'
+import { firstErrorStep, initialStep, stepOfField, type ExperienceStep } from '../experienceSteps'
 import type { CheckinFormValues, ExperienceFormState, FieldErrorMap } from '../types/form'
 import { useNewRecordCheckin } from './useNewRecordCheckin'
 
@@ -96,6 +97,10 @@ export function useExperienceForm(onInvalid: () => void) {
   const fieldErrors = ref<FieldErrorMap>({})
   const formError = ref('')
   const formRequestId = ref<string | null>(null)
+
+  // 작성 단계(한 일 → 역량 → 체크아웃). 수정은 두 단계다
+  const step = ref<ExperienceStep>(1)
+  const isLastStep = computed(() => step.value === (isEdit.value ? 2 : 3))
 
   function clearError(field: keyof FieldErrorMap) {
     if (fieldErrors.value[field]) fieldErrors.value = { ...fieldErrors.value, [field]: '' }
@@ -191,6 +196,7 @@ export function useExperienceForm(onInvalid: () => void) {
     resetForm()
     loading.value = false
     leaveAllowed = false
+    step.value = initialStep(isEdit.value, route.query)
     serverUpdatedAt = undefined
     if (editId.value === null) {
       snapshot.value = serialize()
@@ -238,6 +244,20 @@ export function useExperienceForm(onInvalid: () => void) {
     { immediate: true },
   )
 
+  // 이미 열린 수정 화면에서 AI 추천 알림(?step=2)을 눌러도 역량 단계로 간다. 폼은 다시 불러오지 않아 쓰던 글이 남는다.
+  // 읽은 표시는 주소에서 지운다. 남겨 두면 같은 알림을 다시 눌러도 주소가 그대로라 움직이지 않는다.
+  watch(
+    () => route.query.step,
+    (value) => {
+      if (value !== '2' || route.name !== 'ExperienceEdit') return
+      step.value = 2
+      const query = { ...route.query }
+      delete query.step
+      router.replace({ query })
+    },
+    { immediate: true },
+  )
+
   function buildPayload(): ExperiencePayload {
     return {
       doneDate: form.doneDate,
@@ -253,6 +273,26 @@ export function useExperienceForm(onInvalid: () => void) {
         level: t.level,
       })),
     }
+  }
+
+  /** 오류가 있는 가장 앞 단계로 돌아간 뒤 그 칸으로 초점을 옮긴다 */
+  function showInvalid() {
+    step.value = firstErrorStep(fieldErrors.value, checkout.errors.value) ?? step.value
+    onInvalid()
+  }
+
+  /** 지금 단계의 칸만 검사하고 다음 단계로 간다 */
+  function nextStep() {
+    const problems = validateExperience(buildPayload(), !isEdit.value)
+    applyFieldErrors(problems.filter(({ field }) => stepOfField(field) === step.value))
+    formError.value = ''
+    formRequestId.value = null
+    if (Object.values(fieldErrors.value).some(Boolean)) showInvalid()
+    else step.value = (step.value + 1) as ExperienceStep
+  }
+
+  function prevStep() {
+    if (step.value > 1) step.value = (step.value - 1) as ExperienceStep
   }
 
   function onSaveError(err: ApiError) {
@@ -271,11 +311,12 @@ export function useExperienceForm(onInvalid: () => void) {
       formError.value = [err.message, ...loose].join(' ')
     }
     formRequestId.value = err.requestId
-    onInvalid()
+    showInvalid()
   }
 
   async function onSubmit() {
     if (submitting.value) return
+    if (!isLastStep.value) return nextStep()
     formError.value = ''
     formRequestId.value = null
 
@@ -285,7 +326,7 @@ export function useExperienceForm(onInvalid: () => void) {
     applyFieldErrors(problems)
     if (problems.length || !isCheckoutValid) {
       formError.value = '입력한 내용을 확인해 주세요.'
-      onInvalid()
+      showInvalid()
       return
     }
 
@@ -323,7 +364,7 @@ export function useExperienceForm(onInvalid: () => void) {
     const isSaved = await checkout.saveCheckin(values, id, payload.doneDate)
     if (seq !== requestSeq) return
     if (isSaved) await checkout.leaveAfterSave(id, experimentId)
-    else onInvalid()
+    else showInvalid()
   }
 
   function goBack() {
@@ -387,6 +428,9 @@ export function useExperienceForm(onInvalid: () => void) {
     clearError,
     validateField,
     init,
+    step,
+    isLastStep,
+    prevStep,
     onSubmit,
     onCancel,
     leaveOpen,

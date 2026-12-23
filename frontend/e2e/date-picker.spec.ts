@@ -103,7 +103,7 @@ test.describe('날짜 선택 창', () => {
     await loginAs(page, '/me?tab=limits')
     const input = page.getByRole('textbox', { name: '프로젝트 종료일' })
     // 저장 버튼은 바뀐 것이 있어야 눌린다. 불러오기가 끝난 뒤 다른 칸을 고쳐 둔다
-    await expect(page.getByText('바뀐 내용이 없어요')).toBeVisible()
+    await expect(input).toBeEnabled()
     await page.getByRole('textbox', { name: '프로젝트명' }).fill('e2e 프로젝트')
     await input.fill('2026-13-40')
     const save = page.locator('form').filter({ has: input }).locator('button[type=submit]')
@@ -317,7 +317,7 @@ test.describe('서울보다 하루 늦은 시간대', () => {
     if ((page.viewportSize()?.width ?? 0) < 1024) {
       await page.getByRole('tab', { name: '지원 현황' }).click()
     }
-    await manage.getByRole('combobox', { name: /지원 상태/ }).selectOption('INTERVIEW')
+    await manage.getByText('면접', { exact: true }).click()
     await manage.getByRole('button', { name: '저장', exact: true }).click()
 
     const modal = page.getByRole('dialog', { name: '면접 일정을 만들까요?' })
@@ -336,7 +336,7 @@ test('면접 일정의 날짜는 오늘부터 1년 안에서만 만든다', asyn
   if ((page.viewportSize()?.width ?? 0) < 1024) {
     await page.getByRole('tab', { name: '지원 현황' }).click()
   }
-  await manage.getByRole('combobox', { name: /지원 상태/ }).selectOption('INTERVIEW')
+  await manage.getByText('면접', { exact: true }).click()
   await manage.getByRole('button', { name: '저장', exact: true }).click()
 
   const modal = page.getByRole('dialog', { name: '면접 일정을 만들까요?' })

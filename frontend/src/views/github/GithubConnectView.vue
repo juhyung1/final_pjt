@@ -5,18 +5,18 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import GithubStatusCard from '@/features/github/components/GithubStatusCard.vue'
+import MyGithubLinks from '@/features/github/components/MyGithubLinks.vue'
 import { useGithubConnection } from '@/features/github/composables/useGithubConnection'
 import {
   GITHUB_DISCONNECT_CONFIRM,
   GITHUB_MOCK_BAND,
   GITHUB_MOCK_BAND_DETAIL,
-  GITHUB_PRIVACY_DETAIL,
   GITHUB_PRIVACY_NOTE,
   githubConnectionErrorMessage,
 } from '@/api/githubConnection'
 import { cn } from '@/utils/cn'
 
-// S-33 GitHub 연결 (JL16b, 회원 전용). 내 GitHub 계정(로그인 이름)을 연결·해제한다. 토큰은 저장하지 않고 공개 정보만 읽는다.
+// S-33 GitHub 연결 (JL16b, 회원 전용). 내 GitHub 계정(로그인 이름)을 연결·해제한다. 아래에 경험에 붙인 링크를 모아 보인다.
 // 상태와 요청은 useGithubConnection 이 맡고 이 파일은 화면을 조립한다.
 const page = useGithubConnection()
 const { confirmOpen } = page
@@ -31,7 +31,7 @@ const BANNER_CLASSES = {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
+  <div class="flex w-full max-w-180 flex-col gap-6">
     <BasePageHeader title="GitHub 연결" />
 
     <p
@@ -42,8 +42,6 @@ const BANNER_CLASSES = {
       <strong>{{ GITHUB_MOCK_BAND }}</strong>
       <span>{{ GITHUB_MOCK_BAND_DETAIL }}</span>
     </p>
-
-    <p class="text-sm text-ink-muted">{{ GITHUB_PRIVACY_NOTE }}</p>
 
     <p
       v-if="page.banner.value"
@@ -77,15 +75,11 @@ const BANNER_CLASSES = {
         @start="page.onStart"
         @disconnect="page.askDisconnect"
       />
-
-      <p class="text-sm text-ink-muted">{{ GITHUB_PRIVACY_DETAIL }}</p>
     </template>
 
-    <p class="text-sm">
-      <RouterLink class="font-semibold text-primary-600" to="/experiences"
-        >내 경험으로 돌아가기</RouterLink
-      >
-    </p>
+    <MyGithubLinks />
+
+    <p class="text-xs text-ink-muted">{{ GITHUB_PRIVACY_NOTE }}</p>
 
     <BaseConfirm
       v-model="confirmOpen"
@@ -94,7 +88,7 @@ const BANNER_CLASSES = {
       confirm-label="해제"
       danger
       :loading="page.disconnecting.value"
-      loading-text="해제 중…"
+      loading-text="해제 중"
       :error="page.actionError.value"
       @confirm="page.onDisconnect"
     />

@@ -13,6 +13,7 @@ import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.AiJobRef;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.FeedbackRef;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.NotificationInsert;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.NotificationItem;
+import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.TeamInvitation;
 
 /**
  * 알림 저장과 받는 사람 찾기 (WD-01). 쿼리는 resources/mapper/notification/NotificationMapper.xml 에 있다.
@@ -98,4 +99,9 @@ public interface NotificationMapper {
 
 	/** created_at 이 cutoff 보다 이른 알림을 최대 limit 건 지우고 지운 건수를 돌려준다. 한 번에 오래 잠그지 않게 나눠 지운다. */
 	int deleteCreatedBefore(@Param("cutoff") LocalDateTime cutoff, @Param("limit") int limit);
+
+	/** 내가 받은 팀 초대(TEAM_INVITED 알림). 남의 것·다른 종류·없는 것은 빈 값. */
+	Optional<TeamInvitation> findTeamInvitation(@Param("userId") long userId, @Param("id") long id);
+
+	int deleteTeamInvitation(@Param("userId") long userId, @Param("id") long id);
 }

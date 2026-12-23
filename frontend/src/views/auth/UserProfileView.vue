@@ -11,15 +11,17 @@ import FollowListPanel from '@/features/follow/components/FollowListPanel.vue'
 import ProfileActivityCard from '@/features/follow/components/ProfileActivityCard.vue'
 import ProfileHeaderCard from '@/features/follow/components/ProfileHeaderCard.vue'
 import { useFollowButton } from '@/features/follow/composables/useFollowButton'
+import { useTeamInvite } from '@/features/team/composables/useTeamInvite'
 import { useFollowList } from '@/features/follow/composables/useFollowList'
 
-// S-04 공개 프로필: 위에 프로필 카드(닉네임·팔로워·팔로잉·팔로우 버튼), 아래 왼쪽 공개 활동, 오른쪽 팔로워/팔로잉 목록.
+// S-04 공개 프로필: 위에 이름·멘토·관심 직무·팔로워와 팀 초대·팔로우 버튼, 아래 왼쪽 공개 활동, 오른쪽 팔로워/팔로잉 목록.
 // 불러오기는 usePublicProfile, 팔로우 버튼은 useFollowButton, 목록은 useFollowList 가 맡는다.
 const router = useRouter()
 const { profile, error, refreshFollow } = usePublicProfile()
 const list = useFollowList(computed(() => profile.value?.id ?? null))
 // 팔로워·팔로잉 탭을 바꾸면 목록을 비우고 다시 읽어 문서가 짧아진다. 그동안 스크롤 자리를 지킨다.
 const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => list.kind.value)
+const team = useTeamInvite(profile)
 const follow = useFollowButton(profile, () => {
   void refreshFollow()
   void list.reload()
@@ -40,7 +42,11 @@ function back() {
       <ProfileHeaderCard
         :profile="profile"
         :pending="follow.pending.value"
+        :can-invite="team.canInvite.value"
+        :invited="team.isInvited.value"
+        :inviting="team.pending.value"
         @toggle="follow.toggle"
+        @invite="team.invite"
       />
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
         <ProfileActivityCard :activities="profile.activities ?? []" />
@@ -57,10 +63,18 @@ function back() {
       </div>
     </template>
     <BaseSkeletonArea v-else class="flex flex-col gap-6">
-      <BaseSkeleton shape="block" size-class="h-25.5" />
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-4 border-b border-line pb-6">
+        <BaseSkeleton size-class="size-18 rounded-full" />
+        <div class="flex h-25 min-w-0 flex-1 basis-48 flex-col justify-center gap-2">
+          <BaseSkeleton size-class="h-7 w-32" />
+          <BaseSkeleton size-class="h-5 w-40" />
+          <BaseSkeleton size-class="h-5 w-32" />
+        </div>
+        <BaseSkeleton size-class="h-11 w-28" />
+      </div>
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <BaseSkeleton shape="block" size-class="h-63.5 lg:min-w-0 lg:flex-1" />
-        <BaseSkeleton shape="block" size-class="h-40.5 lg:w-95 lg:shrink-0" />
+        <BaseSkeleton shape="block" size-class="h-76 lg:min-w-0 lg:flex-1" />
+        <BaseSkeleton shape="block" size-class="h-47.5 lg:w-95 lg:shrink-0" />
       </div>
     </BaseSkeletonArea>
   </section>

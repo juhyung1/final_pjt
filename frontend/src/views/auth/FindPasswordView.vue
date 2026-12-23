@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import AuthCardHeader from '@/features/account/components/AuthCardHeader.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import { useFindPassword } from '@/features/account/composables/useFindPassword'
 
@@ -11,12 +12,11 @@ const { email, error, submitting, isSent, waitSeconds, submit } = useFindPasswor
 <template>
   <BaseCard class="w-full max-w-120">
     <form class="flex w-full flex-col gap-5.5" novalidate @submit.prevent="submit">
-      <div class="flex flex-col gap-3">
-        <h1 class="font-heading text-hero text-ink">비밀번호 찾기</h1>
-        <p class="text-title-sm text-ink-soft">
-          가입한 이메일로 비밀번호 재설정 링크를 보내 드려요.
-        </p>
-      </div>
+      <AuthCardHeader
+        eyebrow="Password"
+        title="비밀번호 찾기"
+        description="가입한 이메일로 비밀번호 재설정 링크를 보내 드려요."
+      />
       <BaseInput
         v-model="email"
         type="email"
@@ -38,12 +38,12 @@ const { email, error, submitting, isSent, waitSeconds, submit } = useFindPasswor
         block
         :disabled="waitSeconds > 0"
         :loading="submitting"
-        loading-text="보내는 중…"
+        loading-text="보내는 중"
       >
-        {{ waitSeconds > 0 ? `다시 받기 ${waitSeconds}초` : '링크 받기' }}
+        {{ waitSeconds > 0 ? `${waitSeconds}초 후 다시 받기` : '링크 받기' }}
       </BaseButton>
-      <p class="text-sm text-text-muted">
-        Google로 가입했다면 Google로 로그인해 주세요.
+      <p class="text-xs text-text-muted">
+        구글 계정과 이메일 인증 없이 만든 아이디는 쓸 수 없어요.
       </p>
       <div>
         <BaseButton to="/login" variant="plain">‹ 로그인으로</BaseButton>

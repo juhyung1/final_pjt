@@ -29,6 +29,8 @@
   --ds-color-blue-800: #2a3fa8;
   --ds-color-indigo-500: #5b5bd6; /* indigo/500 */
   --ds-color-purple-300: #a29bf5; /* purple/300 */
+  --ds-color-purple-50: #f1effd; /* 직무별 역량 칩(QA) 바탕. Figma 변수 없음 */
+  --ds-color-purple-700: #5a45b8; /* 직무별 역량 칩(QA) 글자. 바탕 대비 4.5:1 이상 */
 
   /* 의미 이름 primary-*: 원색 파랑을 가리키기만 한다(값 중복 없음). 이름의 숫자는 Figma 코드 이름을 따라
    * primary-100 = blue/200 처럼 원색 숫자와 다를 수 있다. 클래스는 항상 primary-* 로 쓴다. */
@@ -48,6 +50,7 @@
   --ds-color-coral-700: #c2401f;
   --ds-color-mint-600: #138a72;
   --ds-color-mint-50: #e4f5ef;
+  --ds-color-mint-700: #0d6a57; /* 직무별 역량 칩(프론트엔드) 글자. 바탕 대비 4.5:1 이상 */
   --ds-color-amber-400: #ffb020;
   --ds-color-amber-50: #fff6e0;
   --ds-color-amber-600: #8a5a00;
@@ -84,19 +87,10 @@
   --ds-color-link: var(--ds-color-primary-600);
   --ds-color-focus: var(--ds-color-primary-500);
 
-  /* 알림 종류 색 (notify/*) */
-  --ds-color-notify-feedback: var(--ds-color-primary-600);
-  --ds-color-notify-team: var(--ds-color-indigo-500);
-  --ds-color-notify-comment: var(--ds-color-purple-300);
-  --ds-color-notify-follow: var(--ds-color-primary-400);
-  --ds-color-notify-ai-success: var(--ds-color-mint-600);
-  --ds-color-notify-ai-fail: var(--ds-color-coral-600);
-  --ds-color-notify-deadline: var(--ds-color-amber-600);
-
   /* ─── 화면 값: 변수 없이 화면 프레임에 그대로 쓰인 색 (등장 횟수는 2026-12-06 측정) ─────── */
   --ds-color-ink: #0b1426; /* 제목·본문·주요 버튼 (목업 v2 잉크) */
-  --ds-color-ink-soft: #5b6a84; /* 보조 글자 (목업 v2 mute) */
-  --ds-color-ink-muted: #66748d; /* 흐린 글자·입력 안내. 흰 배경 대비 4.7:1 */
+  --ds-color-ink-soft: #475570; /* 보조 글자. 흰 배경 대비 7.5:1 (전 #5b6a84, 12/23 한 단계 진하게) */
+  --ds-color-ink-muted: #56647d; /* 흐린 글자·입력 안내. 흰 배경 대비 6:1 (전 #66748d) */
   --ds-color-ink-faint: #8a97ad; /* 목록 행 끝의 › 화살표·비활성 표시. 읽어야 하는 글자에는 쓰지 않는다 */
   --ds-color-line: rgb(
     11 20 38 / 16%
@@ -124,19 +118,20 @@
   --ds-color-ink-on: #d9e7f7; /* 어두운 면(로그인 브랜드 면) 위의 설명 글자 */
 
   /* ─── Figma 변수: 글자 크기 (직무실험실 / Tokens, font-size/*) ─────────────── */
-  --ds-font-size-xs: 0.75rem; /* 12px */
-  --ds-font-size-sm: 0.8125rem; /* 13px (전 14px, 2026-12-23 전체 글자 줄이기) */
-  --ds-font-size-md: 0.875rem; /* 14px (전 15px) */
+  --ds-font-size-xs: 0.75rem; /* 12px 칩·배지와 작은 안내. 읽는 글의 가장 작은 단계 */
+  --ds-font-size-chip: 0.8125rem; /* 13px 누르는 칩(필터·역량 고르기). 본문 크기를 바꿔도 따라 바뀌지 않는다 */
+  --ds-font-size-sm: 0.875rem; /* 14px 보조 글자 */
+  --ds-font-size-md: 0.9375rem; /* 15px 본문 */
   --ds-font-size-lg: 1rem; /* 16px (전 17px) */
   --ds-font-size-xl: 1.25rem; /* 20px (전 22px) */
   --ds-font-size-2xl: 1.5625rem; /* 25px (전 28px) */
 
   /* 화면 값: 변수 없이 화면 프레임에 쓰인 크기 */
   --ds-font-size-control: 1rem; /* 16px 입력칸 전용. 16px 미만이면 iOS Safari 가 포커스 때 화면을 확대한다 */
-  --ds-font-size-tab: 0.625rem; /* 10px 모바일 하단 탭바 글자 */
+  --ds-font-size-tab: 0.6875rem; /* 11px 모바일 하단 탭바 글자. 서비스에서 가장 작은 글자는 11px */
   --ds-font-size-micro: 0.6875rem; /* 11px 알림 배지 숫자 */
-  --ds-font-size-label: 0.78125rem; /* 12.5px 입력 라벨·카드 보조 글자 (전 13px) */
-  --ds-font-size-body-md: 0.875rem; /* 14px 부제·날짜 (전 15px) */
+  --ds-font-size-label: 0.875rem; /* 14px 입력 라벨·카드 보조 글자 */
+  --ds-font-size-body-md: 0.9375rem; /* 15px 부제·날짜 */
   --ds-font-size-title-sm: 1rem; /* 16px 카드 제목 (전 17px) */
   --ds-font-size-title-md: 1.125rem; /* 18px 실험 목록 행 제목(S-13) (전 21px) */
   --ds-font-size-title-card: 1.0625rem; /* 17px 홈·마이페이지 카드 제목(S-05·S-03) (전 19px) */
@@ -162,12 +157,13 @@
   --ds-paragraph-gap: 2em;
 
   /* ─── 글꼴: Figma 변수 "서체 역할", 모드 "최종 서체" ───────────────────────────
-   * 제목  family/제목   = Jalnan Gothic (굵기 하나뿐인 글꼴. 굵기를 바꾸지 않는다)
+   * 브랜드 = Jalnan Gothic. 첫 화면(/welcome)과 글자 로고에만 쓴다(12/23 사용자 결정). 굵기 하나뿐인 글꼴이다
+   * 제목  family/제목   = S-Core Dream 600. 화면 제목·카드 제목(12/23 사용자 결정, 전 Jalnan Gothic)
    * 본문  family/본문   = NanumSquare Neo, 기타 family/기타 도 같은 글꼴
    * 컴포넌트 family/컴포넌트 = S-Core Dream (버튼·메뉴·탭·배지)
    * 숫자 전용 글꼴은 Figma 에 없다. 숫자도 역할 글꼴을 그대로 쓴다.
    * 웹폰트는 styles/fonts.css 가 불러온다. 앞 글꼴이 없을 때를 위한 대체 글꼴을 뒤에 붙였다. */
-  --ds-font-heading:
+  --ds-font-brand:
     'Jalnan Gothic', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic',
     sans-serif;
   --ds-font-body:
@@ -176,17 +172,19 @@
   --ds-font-component:
     'S-Core Dream', 'NanumSquare Neo', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI',
     'Malgun Gothic', sans-serif;
+  --ds-font-heading: var(--ds-font-component);
 
   /*
-   * 굵기. Figma 스타일 이름 → CSS 굵기 → 실제 글꼴 파일
+   * 굵기는 세 단계만 쓴다(12/23 사용자 결정): 보통 400(읽는 글) · 중간 500(버튼·메뉴) · 굵게 600(제목·강조).
+   * font-bold 는 font-semibold 와 같은 600 이다. Figma 스타일 이름 → CSS 굵기 → 실제 글꼴 파일
    *   S-Core Dream : 4 Regular 400 · 5 Medium 500 · 6 Bold 600 · 7 ExtraBold 700
    *   NanumSquare Neo : Regular 400 · "SemiBold"(변수 값 Bold) 600 · "Bold"(변수 값 ExtraBold) 700
-   * 그래서 font-semibold(600)·font-bold(700) 를 쓰면 Figma 가 정한 파일이 그려진다. (styles/fonts.css 의 굵기 매핑)
+   * 700 파일은 첫 화면의 장식 글자만 쓴다. (styles/fonts.css 의 굵기 매핑)
    */
   --ds-weight-regular: 400;
   --ds-weight-medium: 500;
   --ds-weight-semibold: 600;
-  --ds-weight-bold: 700;
+  --ds-weight-bold: 600;
 
   /* ─── Figma 변수: 간격 (space/0 … space/16) ───────────────────────────────────
    * space/N 은 N×4px 이다. Tailwind 의 p-N, gap-N 이 그대로 같은 값이라 변수를 따로 만들지 않고 기준 한 줄만 둔다. */
@@ -243,9 +241,9 @@
   }
 }
 
-/* 입력칸 글자: 터치 기기는 16px(iOS 확대 방지)이고, 마우스를 쓰는 넓은 화면에서만 본문에 맞춰 14px 로 줄인다 */
+/* 입력칸 글자: 터치 기기는 16px(iOS 확대 방지)이고, 마우스를 쓰는 넓은 화면에서만 본문에 맞춰 15px 로 줄인다 */
 @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
   :root {
-    --ds-font-size-control: 0.875rem;
+    --ds-font-size-control: 0.9375rem;
   }
 }

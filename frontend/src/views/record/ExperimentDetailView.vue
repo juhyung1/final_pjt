@@ -104,7 +104,7 @@ const {
       confirm-label="삭제"
       danger
       :loading="deleting"
-      loading-text="삭제 중…"
+      loading-text="삭제 중"
       :error="deleteError"
       @confirm="detail.remove"
     />

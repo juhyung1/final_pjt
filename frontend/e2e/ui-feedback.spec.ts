@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { login, loginAs } from './helpers'
-import { verifySignupEmail } from './signup-helpers'
+import { fillAccountStep, verifySignupEmail } from './signup-helpers'
 
 // 12/21 화면 개선 피드백(docs/ares-0410/changes/2026-12-21-WT-07-화면-개선-피드백-반영.md)의 화면 동작.
 
@@ -17,10 +17,11 @@ test.describe('회원가입', () => {
     const confirm = page.getByLabel('비밀번호 확인')
     await confirm.fill('Password124!')
     await page.getByLabel('닉네임').fill('화면점검')
-    await page.getByRole('button', { name: '가입하기' }).click()
+    await page.getByRole('button', { name: '다음', exact: true }).click()
 
     await expect(page.getByText('비밀번호가 서로 달라요.')).toBeVisible()
     await confirm.fill('Password123!')
+    await page.getByRole('button', { name: '다음', exact: true }).click()
     await page.getByRole('button', { name: '가입하기' }).click()
     await expect(page.getByText('이용약관에 동의해 주세요.')).toBeVisible()
     await expect(page.getByText('개인정보 수집·이용에 동의해 주세요.')).toBeVisible()
@@ -69,6 +70,7 @@ test.describe('회원가입', () => {
   test('약관 "보기"는 본문 팝업을 열고 바깥을 누르면 닫힌다', async ({ page }) => {
     await page.goto('/signup')
     await verifySignupEmail(page, 'e2e-signup@example.com')
+    await fillAccountStep(page, '약관보기')
     await page.getByRole('button', { name: '보기', exact: true }).first().click()
     const dialog = page.getByRole('dialog', { name: '이용약관' })
     await expect(dialog).toBeVisible()
@@ -123,17 +125,16 @@ test.describe('상단바', () => {
     await expect(proposal).toBeHidden()
   })
 
-  test('직무 목록 메뉴는 없고, 직무 비교는 검색하거나 예전 주소로 들어와도 선택된 것으로 보인다', async ({
+  test('직무 목록·비교 메뉴는 검색하거나 예전 주소로 들어와도 선택된 것으로 보인다', async ({
     page,
   }) => {
     await loginAs(page, '/analysis')
     const nav = page.getByRole('navigation', { name: '주 메뉴' })
-    const compare = nav.getByRole('link', { name: '직무 비교' })
+    const compare = nav.getByRole('link', { name: '직무 목록·비교' })
     const expand = () => nav.getByRole('link', { name: '직무 분석', exact: true }).hover()
 
     await expand()
     await expect(compare).toBeVisible()
-    await expect(nav.getByRole('link', { name: '직무 목록' })).toHaveCount(0)
 
     await compare.click()
     await expect(page).toHaveURL(/\/jobs$/)
@@ -143,9 +144,9 @@ test.describe('상단바', () => {
     await expand()
     await expect(compare).toHaveAttribute('aria-current', 'page')
 
-    // 예전 메뉴 주소(?mode=compare)로 들어와도 같은 화면이 열리고 직무 비교가 강조된다
+    // 예전 메뉴 주소(?mode=compare)로 들어와도 같은 화면이 열리고 그 메뉴가 강조된다
     await page.goto('/jobs?mode=compare')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('직무 비교')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('직무 목록·비교')
     await expand()
     await expect(compare).toHaveAttribute('aria-current', 'page')
   })
@@ -304,6 +305,8 @@ test.describe('모달', () => {
     const submit = dialog.locator('button[type=submit]')
     await submit.click()
     await expect(submit).toBeDisabled()
+    // 진행 문구에는 줄임표를 붙이지 않는다(12/23)
+    await expect(submit.getByText('저장 중', { exact: true })).toHaveCount(1)
     // 하나씩 본다. 묻는 칸이 떠도 다음 동작이 다시 닫아 버리면 놓친다
     const closers = {
       Esc: () => dialog.press('Escape'),

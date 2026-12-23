@@ -52,15 +52,23 @@ watch(() => route.hash, revealIfTargeted)
 <template>
   <li
     :id="anchorId"
-    class="flex scroll-mt-24 flex-col gap-3 rounded-modal border border-line bg-surface p-5"
+    class="flex scroll-mt-24 flex-col gap-2.5 py-5 first:pt-1 last:pb-1"
   >
     <div class="flex flex-col gap-2">
       <p class="flex flex-wrap items-center gap-2 text-label text-ink-muted">
-        <span class="font-bold text-ink">{{ share.mine ? '나' : share.owner.nickname }}</span>
+        <span v-if="share.mine || share.owner.id === null" class="text-ink">{{
+          share.mine ? '나' : share.owner.nickname
+        }}</span>
+        <RouterLink
+          v-else
+          class="text-ink no-underline hover:underline"
+          :to="{ name: 'UserProfile', params: { id: String(share.owner.id) } }"
+          >{{ share.owner.nickname }}</RouterLink
+        >
         <time :datetime="share.doneDate">{{ share.doneDate }}</time>
         <ExperienceTypeBadge v-if="share.type" :type="share.type" />
       </p>
-      <p class="text-title-sm font-bold wrap-anywhere whitespace-pre-wrap text-ink">
+      <p class="text-body-md font-medium wrap-anywhere whitespace-pre-wrap text-ink">
         {{ share.task }}
       </p>
       <CompetencyTagList :tags="share.competencies" />
@@ -69,7 +77,7 @@ watch(() => route.hash, revealIfTargeted)
     <div class="flex items-center gap-3 self-start text-label">
       <button
         type="button"
-        class="min-h-8 cursor-pointer font-bold text-primary-600"
+        class="min-h-8 cursor-pointer font-semibold text-primary-600"
         :aria-expanded="open"
         :aria-controls="f.panelId"
         @click="f.toggle"
@@ -138,7 +146,7 @@ watch(() => route.hash, revealIfTargeted)
       confirm-label="삭제"
       danger
       :loading="f.removing.value"
-      loading-text="삭제 중…"
+      loading-text="삭제 중"
       :error="f.removeError.value"
       @confirm="f.onRemove"
     />

@@ -30,6 +30,7 @@ public class PasswordService {
 	private static final Logger log = LoggerFactory.getLogger(PasswordService.class);
 
 	public static final int LINK_MINUTES = 10;
+	private static final String MISMATCH = "CURRENT_PASSWORD_MISMATCH";
 
 	private final EmailAuthMapper mapper;
 	private final MailRequestLimiter limiter;
@@ -37,9 +38,12 @@ public class PasswordService {
 	private final PasswordEncoder encoder;
 	private final SiteLinks links;
 	private final TaskExecutor executor;
+	private final PasswordCheckLimiter checkLimiter;
 
 	public PasswordService(EmailAuthMapper mapper, MailRequestLimiter limiter, AccountMailer mailer,
-			PasswordEncoder encoder, SiteLinks links, @Qualifier("accountMailExecutor") TaskExecutor executor) {
+			PasswordEncoder encoder, SiteLinks links, @Qualifier("accountMailExecutor") TaskExecutor executor,
+			PasswordCheckLimiter checkLimiter) {
+		this.checkLimiter = checkLimiter;
 		this.mapper = mapper;
 		this.limiter = limiter;
 		this.mailer = mailer;
@@ -106,7 +110,30 @@ public class PasswordService {
 	/** 마이페이지 비밀번호 변경. 새 password_version 을 돌려준다(지금 세션을 이어 가는 데 쓴다). */
 	@Transactional
 	public int change(long userId, String currentPassword, String newPassword) {
-		EmailAuthMapper.Owner owner = mapper.lockById(userId);
+		requireCurrent(mapper.lockById(userId), currentPassword);
+		mapper.updatePassword(userId, encoder.encode(newPassword));
+		mapper.invalidateTokens(userId, LocalDateTime.now());
+		return mapper.passwordVersion(userId);
+	}
+
+	/**
+	 * 현재 비밀번호가 맞는지만 본다(마이페이지 입력칸을 벗어날 때). 아무것도 바꾸지 않는다.
+	 * 틀린 횟수가 많으면 429 (PasswordCheckLimiter).
+	 */
+	public void verifyCurrent(long userId, String currentPassword) {
+		checkLimiter.acquire(userId);
+		boolean isWrong = false;
+		try {
+			requireCurrent(mapper.findById(userId), currentPassword);
+		} catch (ApiException e) {
+			isWrong = MISMATCH.equals(e.getCode());
+			throw e;
+		} finally {
+			if (!isWrong) checkLimiter.release(userId);
+		}
+	}
+
+	private void requireCurrent(EmailAuthMapper.Owner owner, String currentPassword) {
 		if (owner == null || !owner.active())
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "로그인이 필요해요.");
 		if (!owner.hasPassword())
@@ -115,12 +142,9 @@ public class PasswordService {
 		if (currentPassword.getBytes(StandardCharsets.UTF_8).length > 72
 				|| !encoder.matches(currentPassword, owner.passwordHash())) {
 			String message = "현재 비밀번호가 맞지 않아요.";
-			throw new ApiException(HttpStatus.BAD_REQUEST, "CURRENT_PASSWORD_MISMATCH", message,
+			throw new ApiException(HttpStatus.BAD_REQUEST, MISMATCH, message,
 					List.of(new ErrorResponse.FieldError("currentPassword", message)));
 		}
-		mapper.updatePassword(userId, encoder.encode(newPassword));
-		mapper.invalidateTokens(userId, LocalDateTime.now());
-		return mapper.passwordVersion(userId);
 	}
 
 	private EmailAuthMapper.ResetToken usable(String token, LocalDateTime now) {

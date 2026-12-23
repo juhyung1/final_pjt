@@ -33,6 +33,7 @@ import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.RetroExperimentRow;
 import com.ssafy.jobslab.domain.ai.mapper.AiJobMapper;
 import com.ssafy.jobslab.domain.analysis.dto.AnalysisResponse;
 import com.ssafy.jobslab.domain.analysis.service.AnalysisService;
+import com.ssafy.jobslab.domain.auth.google.GoogleAccountMapper;
 import com.ssafy.jobslab.global.client.ai.AiProperties;
 import com.ssafy.jobslab.global.error.ApiException;
 
@@ -75,6 +76,7 @@ public class AiJobService {
 	private final AssistantPrompt assistantPrompt;
 	private final TaskExecutor executor;
 	private final AiProperties properties;
+	private final GoogleAccountMapper googleAccounts;
 	private final ObjectMapper objectMapper;
 	private final TransactionTemplate transaction;
 	/**
@@ -88,7 +90,8 @@ public class AiJobService {
 			PostingHelperPrompt postingHelperPrompt, SkillTagPrompt skillTagPrompt, CoverContext coverContext, JobCompareContext jobCompareContext,
 			AssistantPrompt assistantPrompt,
 			@Qualifier("aiJobExecutor") TaskExecutor executor, AiProperties properties, ObjectMapper objectMapper,
-			PlatformTransactionManager transactionManager) {
+			PlatformTransactionManager transactionManager, GoogleAccountMapper googleAccounts) {
+		this.googleAccounts = googleAccounts;
 		this.aiJobMapper = aiJobMapper;
 		this.analysisService = analysisService;
 		this.runner = runner;
@@ -507,7 +510,7 @@ public class AiJobService {
 
 	/** 오늘 작업 수가 한도에 닿았으면 429 를 준다. 운영자는 한도가 없다. lockQuotaOwner 뒤에 부른다. */
 	private void ensureUnderDailyLimit(long userId) {
-		if (aiJobMapper.isAdmin(userId))
+		if (isUnlimited(userId))
 			return;
 		long today = countToday(userId);
 		if (today >= properties.dailyLimit()) {
@@ -537,7 +540,20 @@ public class AiJobService {
 		int limit = properties.dailyLimit();
 		long used = countToday(userId);
 		OffsetDateTime resetsAt = LocalDate.now(SEOUL).plusDays(1).atStartOfDay(SEOUL).toOffsetDateTime();
-		return new QuotaResponse(limit, used, Math.max(limit - used, 0), resetsAt, aiJobMapper.isAdmin(userId));
+		return new QuotaResponse(limit, used, Math.max(limit - used, 0), resetsAt, isUnlimited(userId));
+	}
+
+	/**
+	 * 하루 한도를 받지 않는지: 운영자이거나 설정(AI_UNLIMITED_ACCOUNTS)에 적은 계정. 둘 다 지금 DB 값을 본다.
+	 * 인증하지 않은 이메일 모양의 아이디는 목록과 같아도 인정하지 않는다. 구글 가입 회원은 확인된 구글 이메일로 본다.
+	 */
+	private boolean isUnlimited(long userId) {
+		if (aiJobMapper.isAdmin(userId))
+			return true;
+		if (properties.unlimitedAccounts().isEmpty())
+			return false;
+		return properties.isUnlimitedAccount(aiJobMapper.findVerifiedLoginId(userId))
+				|| googleAccounts.findGoogleEmail(userId).map(properties::isUnlimitedAccount).orElse(false);
 	}
 
 	/**

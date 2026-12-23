@@ -96,8 +96,7 @@ test('AI 입력 안내 한 줄은 hint 로 넘겨 aria-describedby 로 이어진
   const notice = read('../src/utils/aiInputNotice.ts')
   assert.ok(notice.includes('이름·전화번호·이메일 같은 연락처는 쓰지 마세요'))
   for (const f of [
-    '../src/components/posting/CoverInputPanel.vue',
-    '../src/components/posting/CoverDraftPanel.vue',
+    '../src/components/posting/CoverPaper.vue',
     '../src/components/experiment/RetroForm.vue',
     '../src/features/experience/components/ExperienceFormFields.vue',
   ]) {
@@ -112,8 +111,8 @@ test('AI 입력 안내 한 줄은 hint 로 넘겨 aria-describedby 로 이어진
 test('탈퇴한 회원 표시: 서버 닉네임을 화면에서 "탈퇴한 회원"으로 바꾸고, 탈퇴 안내 문구가 있다', () => {
   assert.ok(read('../src/api/posts.ts').includes('nickname: WITHDRAWN_MEMBER_LABEL'))
   assert.ok(
-    read('../src/features/account/components/WithdrawCard.vue').includes(
-      '작성한 글·댓글은 남아요. 남기고 싶지 않다면 탈퇴 전에 먼저 지워 주세요.',
+    read('../src/features/account/components/WithdrawModal.vue').includes(
+      '글·댓글은 "탈퇴한 회원"으로 남으니 원하면 먼저 지워 주세요.',
     ),
   )
 })

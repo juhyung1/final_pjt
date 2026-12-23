@@ -30,7 +30,9 @@ const style = ref<{ top: string; left: string; transform: string }>({
 let timer: ReturnType<typeof setTimeout> | undefined
 
 function anchor(): HTMLElement | null {
-  return root.value?.firstElementChild instanceof HTMLElement ? root.value.firstElementChild : null
+  // BaseButton 처럼 display: contents 상자에 싸인 버튼은 첫 요소의 크기가 0 이라 그 안의 버튼을 찾는다.
+  const el = root.value?.querySelector('button, a') ?? root.value?.firstElementChild
+  return el instanceof HTMLElement ? el : null
 }
 
 async function place() {

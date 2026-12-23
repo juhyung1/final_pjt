@@ -19,6 +19,8 @@ import type {
   PostingListParams,
   PostingSortOption,
   RawGap,
+  RawRequirementStats,
+  RequirementStats,
   RawGapItem,
   RawLivePosting,
   RawLivePostingDetail,
@@ -295,4 +297,22 @@ export function ratioText(ratio: number | null | undefined): string {
 export async function getGap(jobRoleId: number | string): Promise<Gap> {
   const { data } = await http.get<RawGap>('/postings/gap', { params: { jobRoleId } })
   return normalizeGap(data)
+}
+
+/** GET /postings/requirement-stats?jobRoleId= — 직무 공고(마감 포함)가 요구하는 역량의 비율. 공개라 비회원도 부른다. */
+export async function getRequirementStats(jobRoleId: number | string): Promise<RequirementStats> {
+  const { data } = await http.get<RawRequirementStats>('/postings/requirement-stats', {
+    params: { jobRoleId },
+  })
+  return {
+    jobRoleId: data.jobRoleId,
+    jobRoleName: data.jobRoleName ?? '',
+    postingCount: Number(data.postingCount) || 0,
+    items: (data.items ?? []).map((item) => ({
+      competencyId: item.competencyId,
+      name: item.competencyName ?? '',
+      postingCount: Number(item.postingCount) || 0,
+      ratio: Number(item.ratio) || 0,
+    })),
+  }
 }

@@ -81,7 +81,7 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
         <BaseButton
           v-if="!isJoined"
           :loading="busyKey === 'join'"
-          loading-text="참여 중…"
+          loading-text="참여 중"
           :disabled="isBusy || challenge.period === 'ENDED'"
           @click="$emit('join')"
         >
@@ -91,7 +91,7 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
           v-else
           variant="secondary"
           :loading="busyKey === 'leave'"
-          loading-text="취소 중…"
+          loading-text="취소 중"
           :disabled="isBusy"
           @click="$emit('leave')"
         >

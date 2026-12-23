@@ -53,7 +53,7 @@ test('토스트는 오른쪽 위에 뜨고 알림이 가리키는 곳으로 이�
   assert.equal(opened, 1)
 })
 
-test('멘토 알림 이동: 지정·해제는 프로필, 반려는 마이페이지 신청 카드', () => {
+test('멘토 알림 이동: 지정·해제는 프로필, 예전 신청 반려는 마이페이지', () => {
   assert.equal(
     arrivalToast(item(1, { type: 'MENTOR_REVOKED', targetType: 'USER', targetId: 8 })).to,
     '/users/8',
@@ -62,6 +62,6 @@ test('멘토 알림 이동: 지정·해제는 프로필, 반려는 마이페이�
     arrivalToast(
       item(2, { type: 'MENTOR_APPLICATION_REJECTED', targetType: 'MENTOR_APPLICATION', targetId: 3 }),
     ).to,
-    '/me?tab=mentor',
+    '/me',
   )
 })

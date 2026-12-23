@@ -27,7 +27,7 @@ async function restartIntro() {
 </script>
 
 <template>
-  <div class="welcome-root bg-[var(--w-bg)] text-[var(--w-fg)]">
+  <div class="welcome-root brand-type bg-[var(--w-bg)] text-[var(--w-fg)]">
     <WelcomeHeader @logo="restartIntro" />
     <main id="main">
       <!-- 고정 헤더 높이(--header-height)만큼 위를 비운다 -->

@@ -6,24 +6,22 @@ import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import SharedExperienceList from '@/features/share/components/SharedExperienceList.vue'
 import SharedScoreCard from '@/features/share/components/SharedScoreCard.vue'
 import { useSharedResult } from '@/features/share/composables/useSharedResult'
-import { RANKING_NOTE, SERVICE_INTRO, STALE_NOTICE, dateTimeText } from '@/api/shares'
+import { STALE_NOTICE, dateTimeText } from '@/api/shares'
 
 // S-32 공유 결과 보기 (JL15, 공개). 로그인 없이 링크(/shared/토큰)로 연다. 읽기 전용이다.
 // 화면에는 주인이 허용한 값만 온다: 직무·기간·두 점수·4분면(또는 보류 이유)·근거 개수, 주인이 켰다면 근거 경험.
 // 불러오기와 검색·referrer 차단 태그는 useSharedResult 가 맡는다.
-const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedResult()
+const { loading, result, failure, isHold, isStale, load } = useSharedResult()
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
+  <div class="mx-auto flex w-full max-w-263 flex-col gap-6">
     <BaseSkeletonArea v-if="loading" class="flex flex-col gap-6">
       <div class="flex flex-col gap-1.5">
-        <BaseSkeleton size-class="h-4.5 w-60" />
-        <BaseSkeleton size-class="h-7 w-48 lg:h-11" />
-        <BaseSkeleton size-class="h-13 w-3/4 md:h-6" />
+        <BaseSkeleton size-class="h-7 w-72" />
+        <BaseSkeleton size-class="h-5 w-48" />
       </div>
-      <BaseSkeleton shape="block" size-class="h-81 md:h-60" />
-      <BaseSkeleton shape="block" size-class="h-152 md:h-121" />
+      <BaseSkeleton shape="block" size-class="h-125" />
     </BaseSkeletonArea>
 
     <BaseCard v-else-if="failure" radius="lg">
@@ -36,18 +34,17 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
     </BaseCard>
 
     <template v-else-if="result">
-      <header class="flex flex-col gap-1.5">
-        <p class="text-xs font-semibold text-primary-600">멘토에게 공유된 직무 분석 · 읽기 전용</p>
-        <h1 class="font-heading text-display text-ink">{{ result.jobRoleName }}</h1>
-        <p class="flex flex-wrap gap-x-4 gap-y-1 text-body-md text-ink-soft">
-          <span>{{ result.sharedBy }}님이 공유했어요</span>
-          <span>
-            기간
-            <time :datetime="result.periodStart">{{ result.periodStart }}</time>
-            ~
+      <header class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <h1 class="font-heading text-title-lg wrap-anywhere text-ink">
+            {{ result.sharedBy }}님의 {{ result.jobRoleName }} 분석
+          </h1>
+          <p class="text-sm text-ink-muted">
+            <time :datetime="result.periodStart">{{ result.periodStart }}</time> ~
             <time :datetime="result.periodEnd">{{ result.periodEnd }}</time>
-          </span>
-        </p>
+          </p>
+        </div>
+        <p class="text-sm text-ink-muted">읽기 전용</p>
       </header>
 
       <p
@@ -58,23 +55,15 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
         {{ STALE_NOTICE }}
       </p>
 
-      <SharedScoreCard :result="result" :is-hold="isHold" :quadrant="quadrant" />
+      <SharedScoreCard :result="result" :is-hold="isHold" />
       <SharedExperienceList v-if="result.experiences" :experiences="result.experiences" />
 
-      <p class="text-sm text-ink-muted">{{ RANKING_NOTE }}</p>
-      <p class="text-sm text-ink-muted">
-        이 링크는 {{ dateTimeText(result.expiresAt) }}까지 볼 수 있어요.
+      <p class="text-xs text-ink-muted">
+        참고 값이며 직무 순위가 아니에요 · {{ dateTimeText(result.expiresAt) }}까지 ·
+        <RouterLink class="font-semibold text-primary-600" :to="{ name: 'Home' }"
+          >fitroute로 나도 만들어 보기</RouterLink
+        >
       </p>
-
-      <aside
-        class="flex flex-col gap-2 rounded-row bg-surface-soft px-4 py-4"
-        aria-label="서비스 소개"
-      >
-        <p class="text-sm text-ink">{{ SERVICE_INTRO }}</p>
-        <BaseButton :to="{ name: 'Home' }" variant="secondary" size="sm" class="self-start">
-          나도 해 보기
-        </BaseButton>
-      </aside>
     </template>
   </div>
 </template>

@@ -50,7 +50,7 @@ const vtName = computed(() => viewTransitionName('experiment', experiment.id))
       <BaseButton
         v-if="experiment.status === 'PLANNED'"
         :loading="starting"
-        loading-text="시작 중…"
+        loading-text="시작 중"
         @click="$emit('start')"
         >시작하기</BaseButton
       >

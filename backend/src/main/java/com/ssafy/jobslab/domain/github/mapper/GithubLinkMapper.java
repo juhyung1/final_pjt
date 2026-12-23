@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.GithubLinkRow;
 import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.GithubLinkWrite;
+import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.MyGithubLink;
 
 /**
  * 경험 기록의 GitHub 근거 링크 evidence_link (JL16a). 쿼리는 resources/mapper/github/GithubLinkMapper.xml 에 있다.
@@ -35,6 +36,9 @@ public interface GithubLinkMapper {
 
 	/** 붙인 순서. */
 	List<GithubLinkRow> findByExperience(@Param("experienceId") long experienceId);
+
+	/** 내 모든 경험의 링크. 최근에 붙인 순. */
+	List<MyGithubLink> findByUser(@Param("userId") long userId);
 
 	int deleteLink(@Param("id") long id);
 

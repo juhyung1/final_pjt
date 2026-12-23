@@ -106,19 +106,12 @@ test('중단·다시 시도 화면 연결: AiStatus 의 resume 이벤트가 모�
     assert.ok(src.includes(`:resumable="${name}.stoppedWaiting.value"`), path)
     assert.ok(src.includes(`@resume="${name}.resume`), path)
   }
-  const cover = read('../src/views/job/CoverLetterView.vue')
-  assert.match(cover, /:resumable="work\.draftJob\.value\.stoppedWaiting\.value"/)
-  assert.match(cover, /@resume="work\.draftJob\.value\.resume\(\)"/)
-  assert.match(cover, /:resumable="work\.reviewJob\.value\.stoppedWaiting\.value"/)
-  assert.match(cover, /@resume="work\.reviewJob\.value\.resume\(\)"/)
-  for (const path of [
-    '../src/components/posting/CoverDraftPanel.vue',
-    '../src/components/posting/CoverReviewPanel.vue',
-  ]) {
-    const src = read(path)
-    assert.match(src, /\|\| resumable/) // idle 이어도 멈춘 상태면 AiStatus 를 보인다
-    assert.match(src, /@resume="\$emit\('resume'\)"/)
-  }
+  // 자소서는 초안·첨삭이 같은 안내(CoverJobStatus)를 쓴다. idle 이어도 멈춘 상태면 AiStatus 를 보인다
+  const cover = read('../src/components/posting/CoverJobStatus.vue')
+  assert.match(cover, /work\.draftJob\.value : work\.reviewJob\.value/)
+  assert.match(cover, /job\.value\.stoppedWaiting\.value/)
+  assert.match(cover, /\|\| resumable/)
+  assert.match(cover, /@resume="job\.resume\(\)"/)
 })
 
 test('화면 대상이 바뀌어 이전 요청을 버릴 때는 cancel 대신 discard 를 쓴다', () => {

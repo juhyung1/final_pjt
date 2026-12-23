@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import BaseCard from '@/components/common/BaseCard.vue'
-import BasePageHeader from '@/components/common/BasePageHeader.vue'
+import AuthCardHeader from '@/features/account/components/AuthCardHeader.vue'
 import SignupAccountForm from '@/features/account/components/SignupAccountForm.vue'
 import SignupEmailStep from '@/features/account/components/SignupEmailStep.vue'
 import SignupProfileForm from '@/features/account/components/SignupProfileForm.vue'
+import SignupSteps from '@/features/account/components/SignupSteps.vue'
+import SignupTermsStep from '@/features/account/components/SignupTermsStep.vue'
 import { useSignup } from '@/features/account/composables/useSignup'
 import { focusFirstInvalid } from '@/composables/useFocusFirstInvalid'
-import { cn } from '@/utils/cn'
 
-// S-02 회원가입. 1단계 이메일 확인 → 2단계 계정 정보 → 가입 뒤 3단계 "내 상황"(선택). 규칙은 useSignup 이 맡는다.
-// 첫 화면과 같은 바탕에 가운데 정렬(meta.layout 'auth', 상단 메뉴 없음). 3단계 카드는 연한 바탕(surface-soft)이다.
+// S-02 회원가입. 1단계 이메일 확인 → 2단계 계정 정보 → 3단계 약관 → 가입 뒤 4단계 "내 상황"(선택). 규칙은 useSignup 이 맡는다.
+// 로그인과 같은 틀(12/23): 가운데 상자 하나 안에 작은 글자·제목·단계 표시줄이 있고 그 아래 칸만 바뀐다.
 const signup = useSignup()
 const { form, profile, step, direction } = signup
 
@@ -30,13 +31,10 @@ function focusStep(el: Element) {
 </script>
 
 <template>
-  <div class="flex w-full max-w-142 flex-col gap-6">
-    <BasePageHeader
-      :eyebrow="`회원 · ${step}/3 단계`"
-      title="회원가입"
-      description="계정을 만들고, 원하면 내 상황까지 알려 주세요."
-    />
-    <BaseCard :class="cn('w-full overflow-x-clip', step === 3 && 'bg-surface-soft')">
+  <BaseCard class="w-full max-w-120 overflow-x-clip">
+    <div class="flex flex-col gap-5.5">
+      <AuthCardHeader eyebrow="Sign up" title="회원가입" />
+      <SignupSteps :current="step" />
       <!-- 다음 단계는 오른쪽에서, 앞 단계로 돌아갈 때는 왼쪽에서 밀려 들어온다. 화면에 없는 단계는 DOM 에도 없다 -->
       <Transition
         :name="`signup-${direction}`"
@@ -55,12 +53,19 @@ function focusStep(el: Element) {
         <SignupAccountForm
           v-else-if="step === 2"
           v-model="form"
+          :field-errors="signup.fieldErrors.value"
+          @blur="signup.onBlur"
+          @next="signup.next"
+          @change-email="signup.back"
+        />
+        <SignupTermsStep
+          v-else-if="step === 3"
+          v-model="form"
           :submitting="signup.submitting.value"
           :form-error="signup.formError.value"
           :field-errors="signup.fieldErrors.value"
-          @blur="signup.onBlur"
           @submit="signup.submit"
-          @change-email="signup.changeEmail"
+          @back="signup.back"
         />
         <SignupProfileForm
           v-else
@@ -71,8 +76,8 @@ function focusStep(el: Element) {
           @skip="signup.skipProfile"
         />
       </Transition>
-    </BaseCard>
-  </div>
+    </div>
+  </BaseCard>
 </template>
 
 <style scoped>

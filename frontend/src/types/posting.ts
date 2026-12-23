@@ -255,6 +255,37 @@ export interface GapItem {
   experienceIds: number[]
 }
 
+/** 서버 RequirementStatsResponse: 직무 공고가 요구하는 역량의 비율(공개). */
+export interface RawRequirementStats {
+  jobRoleId: number
+  jobRoleName?: string | null
+  postingCount?: number | null
+  items?:
+    | {
+        competencyId: number
+        competencyName?: string | null
+        postingCount?: number | null
+        ratio?: number | null
+      }[]
+    | null
+}
+
+export interface RequirementStat {
+  competencyId: number
+  name: string
+  postingCount: number
+  /** 퍼센트 숫자(예: 66.7) */
+  ratio: number
+}
+
+export interface RequirementStats {
+  jobRoleId: number
+  jobRoleName: string
+  /** 요구 역량이 확정된 공고 수(마감 포함) */
+  postingCount: number
+  items: RequirementStat[]
+}
+
 /** 서버 PostingGapResponse. */
 export interface RawGap {
   jobRoleId: number

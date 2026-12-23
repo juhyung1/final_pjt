@@ -65,6 +65,47 @@ class AdminDashboardApiTest {
 	}
 
 	@Test
+	void 처리할_일은_추출_실패와_추출_전과_요약_없는_공고를_센다() throws Exception {
+		long failed = countPostings("FAILED");
+		long waiting = countPostings("NONE");
+		long noSummary = db.queryForObject(
+				"SELECT COUNT(*) FROM job_posting WHERE body IS NOT NULL AND TRIM(body) <> '' AND ai_summary IS NULL", Long.class);
+		db.update("INSERT INTO users (login_id, password_hash, name, nickname) VALUES ('todo-a','x','가','할닉')");
+		long owner = db.queryForObject("SELECT id FROM users WHERE login_id='todo-a'", Long.class);
+		long retried = posting("다시 해서 성공", "NONE");
+		extract(owner, retried, "FAILED", "todo-1");
+		extract(owner, retried, "SUCCEEDED", "todo-2");
+		extract(owner, posting("실패", "NONE"), "FAILED", "todo-3");
+		posting("추출 전", "NONE");
+		posting("평가용은 추출하지 않음", "EVAL");
+
+		JsonNode todo = fetch().get("todo");
+		assertThat(todo.get("failedExtracts").asLong() - failed).isEqualTo(1);
+		assertThat(todo.get("waitingExtracts").asLong() - waiting).isEqualTo(1);
+		assertThat(todo.get("missingSummaries").asLong() - noSummary).isEqualTo(4);
+		// 화면의 링크가 여는 공고 목록과 건수가 같다.
+		assertThat(countPostings("FAILED")).isEqualTo(todo.get("failedExtracts").asLong());
+		assertThat(countPostings("NONE")).isEqualTo(todo.get("waitingExtracts").asLong());
+	}
+
+	private long countPostings(String extractStatus) throws Exception {
+		String body = mvc.perform(get("/api/admin/postings").param("extractStatus", extractStatus).with(user("ops").roles("ADMIN")))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		return json.readTree(body).get("totalElements").asLong();
+	}
+
+	private long posting(String title, String evalSplit) {
+		db.update("INSERT INTO job_posting (provider, title, company, job_role_id, career_condition, body, eval_split) VALUES ('MANUAL',?,'할일회사',1,'ANY','본문',?)",
+				title, evalSplit);
+		return db.queryForObject("SELECT MAX(id) FROM job_posting", Long.class);
+	}
+
+	private void extract(long owner, long postingId, String status, String key) {
+		db.update("INSERT INTO ai_job (owner_id, posting_id, feature, status, idempotency_key) VALUES (?,?,'EXTRACT',?,?)",
+				owner, postingId, status, key);
+	}
+
+	@Test
 	void 고정_데이터를_넣으면_집계값이_맞다() throws Exception {
 		db.update("DELETE FROM ai_call_log");
 		// MyBatis 는 한 트랜잭션 안에서 같은 쿼리를 캐시하므로 기준값은 API 가 아니라 JDBC 로 읽는다(운영에서는 요청마다 세션이 새로 열려 해당 없음).
@@ -107,6 +148,9 @@ class AdminDashboardApiTest {
 		assertThat(days.get(6).get("calls").asLong()).isEqualTo(3);
 		assertThat(days.get(5).get("calls").asLong()).isEqualTo(1);
 		assertThat(days.get(0).get("calls").asLong()).isZero();
+		JsonNode todo = after.get("todo");
+		assertThat(todo.get("pendingReviews").asLong()).isEqualTo(db.queryForObject(
+				"SELECT COUNT(*) FROM posting_requirement WHERE review_status='PENDING'", Long.class));
 		// 개인정보·본문 칸이 응답에 없다.
 		assertThat(after.toString()).doesNotContain("dash-a", "가닉", "password");
 	}

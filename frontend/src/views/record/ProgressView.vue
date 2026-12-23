@@ -5,62 +5,44 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
+import ExperimentStatusTabs from '@/components/experiment/ExperimentStatusTabs.vue'
 import LoadError from '@/components/record/LoadError.vue'
-import ProgressChart from '@/features/progress/components/ProgressChart.vue'
-import ProgressDetail from '@/features/progress/components/ProgressDetail.vue'
+import ProgressActivity from '@/features/progress/components/ProgressActivity.vue'
+import WishRanking from '@/features/progress/components/WishRanking.vue'
 import { useProgress } from '@/features/progress/composables/useProgress'
 import type { ProgressTab } from '@/features/progress/types/progress'
-import { cn } from '@/utils/cn'
 
 // WF28 진행 기록(직무 분석 / 진행 기록). 상태·불러오기는 useProgress 가 맡고 이 파일은 화면을 조립한다.
-const { tab, loading, error, plotted, yMax, selected, dayExperiences, selectedDate, load } =
-  useProgress()
+const { tab, loading, error, experiences, wishes, load } = useProgress()
 
 const TABS: { value: ProgressTab; label: string }[] = [
   { value: 'activity', label: '활동 기록' },
-  { value: 'preference', label: '하고 싶은 일' },
+  { value: 'preference', label: '또 하고 싶었던 일' },
 ]
-const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader title="진행 기록" />
 
-    <div class="flex gap-2" role="tablist" aria-label="진행 데이터 선택">
-      <button
-        v-for="item in TABS"
-        :key="item.value"
-        type="button"
-        role="tab"
-        :aria-selected="tab === item.value"
-        :class="
-          cn(
-            TAB,
-            tab === item.value
-              ? 'bg-primary-50 text-primary-800'
-              : 'border border-line bg-white text-ink-soft',
-          )
-        "
-        @click="tab = item.value"
-      >
-        {{ item.label }}
-      </button>
-    </div>
+    <ExperimentStatusTabs
+      :model-value="tab"
+      :options="TABS"
+      label="진행 데이터 선택"
+      @update:model-value="tab = $event as ProgressTab"
+    />
 
     <LoadingSwap :loading="loading" class="flex flex-col gap-6">
       <template #skeleton>
-        <BaseSkeletonArea class="flex flex-col items-start gap-6.75 min-[1440px]:flex-row">
-          <BaseSkeleton
-            shape="block"
-            size-class="aspect-340/330 h-auto sm:aspect-852/523 min-[1440px]:min-w-0 min-[1440px]:flex-1"
-          />
-          <div class="flex w-full flex-col gap-4 min-[1440px]:w-56 min-[1440px]:shrink-0">
-            <BaseSkeleton size-class="h-6 w-20" />
-            <BaseSkeleton size-class="h-12 w-24" />
-            <BaseSkeleton size-class="h-6 w-48" />
-            <BaseSkeleton size-class="h-24 w-full" />
-          </div>
+        <BaseSkeletonArea
+          v-if="tab === 'activity'"
+          class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_16rem]"
+        >
+          <BaseSkeleton shape="block" size-class="h-72" />
+          <BaseSkeleton shape="block" size-class="h-66" />
+        </BaseSkeletonArea>
+        <BaseSkeletonArea v-else>
+          <BaseSkeleton shape="block" size-class="h-72" />
         </BaseSkeletonArea>
       </template>
 
@@ -69,26 +51,19 @@ const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
       </LoadError>
 
       <BaseEmpty
-        v-else-if="!selected"
+        v-else-if="tab === 'activity' ? !experiences.length : !wishes.length"
         :message="
           tab === 'activity'
             ? '아직 남긴 경험 기록이 없어요.'
             : '아직 점수를 남긴 체크아웃이 없어요.'
         "
       >
-        <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
+        <BaseButton :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
       </BaseEmpty>
 
-      <div v-else class="flex flex-col items-start gap-6.75 min-[1440px]:flex-row">
-        <ProgressChart
-          :tab="tab"
-          :points="plotted"
-          :y-max="yMax"
-          :selected-date="selectedDate || selected.date"
-          @select="selectedDate = $event"
-        />
-        <ProgressDetail :tab="tab" :selected="selected" :experiences="dayExperiences" />
-      </div>
+      <ProgressActivity v-else-if="tab === 'activity'" :experiences="experiences" />
+
+      <WishRanking v-else :items="wishes" />
     </LoadingSwap>
   </div>
 </template>

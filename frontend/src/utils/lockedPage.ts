@@ -18,6 +18,17 @@ export function isLockedRoute(meta: Record<string, unknown>, isLoggedIn: boolean
   return !isLoggedIn && meta.auth === true && meta.admin !== true
 }
 
+/** 돌아갈 곳(?redirect=)이 로그인해야 열리는 화면인지. 다른 사이트 주소 같은 막힌 값은 아니라고 본다. */
+export function isMemberPath(
+  redirect: unknown,
+  metaOf: (path: string) => Record<string, unknown>,
+): boolean {
+  const path = safeRedirect(redirect, '')
+  if (!path) return false
+  const meta = metaOf(path)
+  return meta.auth === true || meta.admin === true
+}
+
 /** 로그인(또는 가입) 화면 주소. 돌아올 곳(현재 경로)이 같은 사이트 경로일 때만 redirect 쿼리를 붙인다. */
 export function authLocation(
   target: 'login' | 'signup',

@@ -6,10 +6,12 @@
 import type {
   GithubError,
   GithubLink,
+  GithubLinkGroup,
   GithubLinkKind,
   GithubPrecheck,
   ParsedGithubUrl,
   RawGithubLink,
+  RawMyGithubLink,
 } from '@/types/github'
 
 /** 경험 하나에 붙일 수 있는 링크 수. 서버가 넘으면 409 LINK_LIMIT. */
@@ -17,8 +19,6 @@ export const MAX_GITHUB_LINKS = 10
 /** 주소 전체 길이 상한. 서버도 300자를 넘으면 400 INVALID_GITHUB_URL. */
 export const MAX_GITHUB_URL_LENGTH = 300
 
-export const GITHUB_LINK_NOTE =
-  '붙인 링크는 이 화면에만 보여요. 점수와 AI 브리핑에는 반영되지 않아요.'
 export const GITHUB_LINK_HINT =
   '저장소 주소(https://github.com/owner/repo)나 PR 주소(https://github.com/owner/repo/pull/12)를 붙여 넣어요. 주소를 열어 확인하지는 않아요.'
 
@@ -114,6 +114,19 @@ export function normalizeGithubLink(item: RawGithubLink): GithubLink {
     number: kind === 'PR' ? (item.number ?? null) : null,
     url: item.url ?? '',
   }
+}
+
+/** 내 링크 목록을 주소로 묶는다(대소문자 무시). 순서는 받은 순서(최근 순) 그대로다. */
+export function groupGithubLinks(items: RawMyGithubLink[]): GithubLinkGroup[] {
+  const groups = new Map<string, GithubLinkGroup>()
+  for (const item of items) {
+    const link = normalizeGithubLink(item)
+    const key = link.url.toLowerCase()
+    const group = groups.get(key) ?? { link, experiences: [] }
+    group.experiences.push({ id: item.experienceId, title: item.experienceTitle ?? '' })
+    groups.set(key, group)
+  }
+  return [...groups.values()]
 }
 
 /** 이미 붙인 링크 가운데 같은 정규화 주소가 있는지. 서버처럼 대소문자를 구분하지 않는다. */

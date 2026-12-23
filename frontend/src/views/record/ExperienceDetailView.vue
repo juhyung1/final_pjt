@@ -1,23 +1,25 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
+import { typeLabel } from '@/api/experiences'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
-import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
+import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import GithubLinksCard from '@/components/github/GithubLinksCard.vue'
 import ExperienceTeamCard from '@/components/team/ExperienceTeamCard.vue'
 import CheckinModal from '@/features/experience/components/CheckinModal.vue'
 import CheckinPanel from '@/features/experience/components/CheckinPanel.vue'
+import ExperienceDetailSkeleton from '@/features/experience/components/ExperienceDetailSkeleton.vue'
 import ExperienceSummaryCard from '@/features/experience/components/ExperienceSummaryCard.vue'
 import ExperienceTagsCard from '@/features/experience/components/ExperienceTagsCard.vue'
 import { useCheckinActions } from '@/features/experience/composables/useCheckinActions'
 import { useExperienceDetail } from '@/features/experience/composables/useExperienceDetail'
+import { formatPeriod } from '@/utils/experiencePeriod'
 import { experienceTitle } from '@/utils/experienceTitle'
 
-// S-08 경험 기록 상세. 기록·역량 태그·체크아웃을 보여 주고 수정·삭제로 이어 준다.
+// S-08 경험 기록 상세. 왼쪽은 한 일·체크아웃, 오른쪽은 역량·GitHub 링크·팀 공유.
 // 불러오기·삭제는 useExperienceDetail, 체크아웃 동작은 useCheckinActions 가 맡는다.
 const router = useRouter()
 
@@ -35,21 +37,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
 
     <LoadingSwap :loading="loading && !record" class="flex flex-col gap-6">
       <template #skeleton>
-        <BaseSkeletonArea class="flex flex-col gap-6">
-          <div class="flex flex-col gap-4">
-            <BaseSkeleton size-class="h-14 w-2/3 min-[380px]:h-7 md:h-11" />
-            <BaseSkeleton size-class="h-11 w-40 md:hidden" />
-          </div>
-          <div class="flex flex-col items-start gap-6 lg:flex-row">
-            <div class="flex w-full min-w-0 flex-1 flex-col gap-6">
-              <BaseSkeleton shape="block" size-class="h-68 min-[380px]:h-62 md:h-56 lg:h-62" />
-              <BaseSkeleton shape="block" size-class="h-46 min-[380px]:h-36.5" />
-            </div>
-            <BaseSkeleton shape="block" size-class="h-46 md:h-41 lg:h-46 lg:w-100 lg:shrink-0" />
-          </div>
-          <BaseSkeleton shape="block" size-class="h-78 md:h-72" />
-          <BaseSkeleton shape="block" size-class="h-95 md:h-85 lg:h-80" />
-        </BaseSkeletonArea>
+        <ExperienceDetailSkeleton />
       </template>
 
       <LoadError
@@ -69,6 +57,10 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
         <header class="flex flex-wrap items-end justify-between gap-4">
           <!-- 모바일은 제목이 한 줄 폭을 다 쓰고 수정·삭제는 아래 줄로 내린다(나란히 두면 제목이 몇 글자만 보인다) -->
           <div class="flex min-w-0 flex-1 flex-col gap-1.5 max-md:basis-full">
+            <p class="text-sm font-semibold text-ink-muted">
+              <time :datetime="record.doneDate">{{ formatPeriod(record) }}</time>
+              · {{ typeLabel(record.type) }}
+            </p>
             <h1
               class="line-clamp-4 font-heading text-display text-ink md:line-clamp-2"
               :title="experienceTitle(record)"
@@ -79,11 +71,12 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
           <div class="flex items-center gap-4">
             <BaseButton
               variant="secondary"
+              size="sm"
               :to="{ name: 'ExperienceEdit', params: { id: record.id } }"
             >
               수정
             </BaseButton>
-            <BaseButton variant="danger" @click="detail.askDelete"> 삭제 </BaseButton>
+            <BaseTextButton tone="muted" @click="detail.askDelete">삭제</BaseTextButton>
           </div>
         </header>
 
@@ -102,9 +95,6 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
         <div class="flex flex-col items-start gap-6 lg:flex-row">
           <div class="flex w-full min-w-0 flex-1 flex-col gap-6">
             <ExperienceSummaryCard :record="record" :safe-link="safeLink" />
-            <ExperienceTagsCard :tags="record.competencies" />
-          </div>
-          <div class="w-full lg:w-100 lg:shrink-0">
             <CheckinPanel
               :checkins="record.checkins"
               :saved="checkins.saved.value"
@@ -115,13 +105,16 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
               @delete="checkins.askDelete"
             />
           </div>
+          <!-- GitHub 링크(JL16a)·팀 공유(JL11)는 표시만 한다. 기록이 바뀌면 카드를 새로 만들어 이전 기록의 내용이 남지 않게 한다 -->
+          <div class="flex w-full flex-col gap-4 lg:w-100 lg:shrink-0">
+            <ExperienceTagsCard :tags="record.competencies" />
+            <GithubLinksCard :key="`github-${record.id}`" :experience-id="record.id" />
+            <ExperienceTeamCard :key="`team-${record.id}`" :experience-id="record.id" />
+            <p class="text-xs text-ink-muted">
+              GitHub 링크와 팀 피드백은 분석 점수에 반영되지 않아요.
+            </p>
+          </div>
         </div>
-
-        <!-- JL11 팀 공유·피드백. 기록이 바뀌면 카드를 새로 만들어 이전 기록의 피드백이 남지 않게 한다 -->
-        <ExperienceTeamCard :key="record.id" :experience-id="record.id" />
-
-        <!-- JL16a GitHub 근거 링크. 표시만 하고 점수·AI 에는 쓰지 않는다. 기록이 바뀌면 카드를 새로 만들어 이전 기록의 링크가 남지 않게 한다 -->
-        <GithubLinksCard :key="record.id" :experience-id="record.id" />
       </template>
     </LoadingSwap>
 
@@ -139,7 +132,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
       confirm-label="삭제"
       danger
       :loading="checkins.deleting.value"
-      loading-text="삭제 중…"
+      loading-text="삭제 중"
       :error="checkins.deleteError.value"
       @confirm="checkins.onDelete"
     />
@@ -151,7 +144,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
       confirm-label="삭제"
       danger
       :loading="detail.deleting.value"
-      loading-text="삭제 중…"
+      loading-text="삭제 중"
       :error="detail.deleteError.value"
       @confirm="detail.onDelete"
     />

@@ -31,6 +31,14 @@ export const QUADRANT_THRESHOLD = 50
 
 // 4분면 이름과 설명. 표시 문구는 Figma 에서 정하기로 했으므로 임시 문구다. tone 은 배지·점 색을 고른다.
 // 4분면 칸·칩 이름 뒤에 붙는 두 축의 높낮이(Figma: "더 해 보고 판단 · 선호만 높음"). 이름과 같이 임시 문구다.
+/** 4분면 칸 이름(분석 화면 그림, 공유받은 화면). 두 축의 높낮이를 사람 말로 옮긴 것이다. */
+export const QUADRANT_NAMES: Record<Quadrant, string> = {
+  EXPAND_EXPERIENCE: '해 보고 싶음',
+  NEXT_CANDIDATE: '잘하고 좋아함',
+  LOW_PRIORITY: '아직 탐색 전',
+  CHECK_PREFERENCE: '해 봤지만 글쎄',
+}
+
 export const QUADRANT_HINTS: Record<Quadrant, string> = {
   EXPAND_EXPERIENCE: '선호만 높음',
   NEXT_CANDIDATE: '둘 다 높음',

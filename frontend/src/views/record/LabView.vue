@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
-import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import { useScrollHold } from '@/composables/useScrollHold'
@@ -36,13 +36,11 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => rou
         @select="selectTab"
       />
       <div v-if="tab === 'experiments'" class="shrink-0" data-tour="page-actions">
-        <BaseButton
-          variant="create"
+        <BasePlusButton
+          label="직접 작성하기"
           data-tour="experiment-actions"
           @click="experimentList?.openForm()"
-        >
-          직접 작성하기
-        </BaseButton>
+        />
       </div>
     </div>
 

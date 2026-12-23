@@ -46,7 +46,6 @@ import { handleGithubConnectionRequest } from './githubConnection'
 import { handleShareRequest } from './shares'
 import { handleTeamRequest } from './teams'
 import { handleFollowRequest } from './follows'
-import { handleMentorApplicationRequest } from './mentorApplications'
 import { handleNotificationRequest, markMockJobSeen, noteMockJobFinished } from './notifications'
 
 const LATENCY_MS = 300
@@ -236,6 +235,12 @@ function handle(config) {
   if (method === 'post' && url === '/auth/password/reset') {
     return body.token === 'expired' ? expiredLink() : respond(config, 204, null)
   }
+  if (method === 'post' && url === '/users/me/password/check') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    if (body.currentPassword === 'wrong')
+      return fieldFailure(400, 'CURRENT_PASSWORD_MISMATCH', 'currentPassword', '현재 비밀번호가 맞지 않아요.')
+    return respond(config, 204, null)
+  }
   if (method === 'put' && url === '/users/me/password') {
     if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
     if (body.currentPassword === 'wrong')
@@ -344,6 +349,11 @@ function handle(config) {
             ...sessionUser,
             jobRoleIds: mockRoles,
             loginType: String(sessionUser.loginId).startsWith('google_') ? 'GOOGLE' : 'PASSWORD',
+            email: String(sessionUser.loginId).startsWith('google_')
+              ? 'google-user@example.com'
+              : String(sessionUser.loginId).includes('@')
+                ? sessionUser.loginId
+                : null,
           }
         : sessionUser,
     )
@@ -604,16 +614,6 @@ function handle(config) {
     loggedIn: sessionUser !== null,
   })
   if (jobRoleResult) return respond(config, jobRoleResult.status, jobRoleResult.data)
-
-  // 멘토 신청(2.18): 회원 신청·내 신청, 운영자 목록·승인·반려
-  const mentorResult = handleMentorApplicationRequest({
-    method,
-    url,
-    params: config.params,
-    body,
-    user: sessionUser,
-  })
-  if (mentorResult) return respond(config, mentorResult.status, mentorResult.data)
 
   // 알림(2.15): 회원 전용
   const notificationResult = handleNotificationRequest({

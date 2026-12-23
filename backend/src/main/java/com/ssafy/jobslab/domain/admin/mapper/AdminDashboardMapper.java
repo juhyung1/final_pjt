@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.jobslab.domain.admin.dto.AdminDashboardDtos.DailyCalls;
+import com.ssafy.jobslab.domain.admin.dto.AdminDashboardDtos.Todo;
 
 /** 운영자 대시보드 집계. 쿼리는 resources/mapper/admin/AdminDashboardMapper.xml 에 있고 개수·합계·평균만 읽는다. */
 @Mapper
@@ -34,5 +35,8 @@ public interface AdminDashboardMapper {
 
 	/** 날짜별 호출 수(호출이 있는 날만). */
 	List<DailyCalls> dailyCalls(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+	/** 운영자가 처리할 일의 건수. */
+	Todo countTodo();
 
 }

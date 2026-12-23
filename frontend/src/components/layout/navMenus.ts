@@ -25,7 +25,8 @@ export interface TabItem extends NavMenu {
 }
 
 // 챌린지는 실험실(`/experiments/challenges`) 탭이라 여기에 없다.
-export const COMMUNITY_MATCH = ['/community']
+// 내 팀(/team)은 팀 모집 아래에 있어서 커뮤니티 메뉴로 본다(12/23).
+export const COMMUNITY_MATCH = ['/community', '/team']
 
 // 이름은 화면 제목과 같게 둔다(12/22 피드백: 누른 이름과 열린 화면의 제목이 달랐다). 설명 글은 두지 않는다.
 // 커뮤니티 게시판(api/posts.ts BOARD_TYPES 와 같은 값·순서. 노드 테스트가 이 파일을 불러서 http 를 끌어오는 api 파일은 import 하지 않는다)
@@ -46,7 +47,7 @@ export const POSTING_CHILDREN: NavLinkItem[] = [
 
 // 12/21 사용자 결정(상단바 개편): 홈 메뉴는 빼고 로고로 홈에 간다. 메뉴에 마우스를 올리면 모든 메뉴의 세부 메뉴가 한 패널에 보이고,
 // 상단 메뉴를 누르면 첫 화면으로 간다.
-// 12/22 사용자 결정: 서비스 기능은 메뉴에 두고 줄 길이를 비슷하게 맞춘다(3~5개, 12/23 자소서를 더해 채용 공고만 6개). 내 팀·내 활동·GitHub 연결처럼 개인에게 속한 것은 마이페이지에 둔다. 같은 목록이 화면 왼쪽 사이드바에도 나온다.
+// 12/22 사용자 결정: 서비스 기능은 메뉴에 두고 줄 길이를 비슷하게 맞춘다(3~5개, 12/23 자소서를 더해 채용 공고만 6개). 내 활동·GitHub 연결처럼 개인에게 속한 것은 마이페이지에 둔다(내 팀은 12/23에 커뮤니티로 옮겼다). 같은 목록이 화면 왼쪽 사이드바에도 나온다.
 export const MENUS: NavMenu[] = [
   {
     label: '경험 기록',
@@ -66,7 +67,7 @@ export const MENUS: NavMenu[] = [
     children: [
       { to: '/analysis', title: '내 직무 분석' },
       // 비교는 직무 두 개를 골라야 열려서(파라미터 없는 /jobs/compare 는 빈 화면) 직무를 고르는 /jobs 로 보낸다.
-      { to: '/jobs', title: '직무 비교', activePath: '/jobs/compare' },
+      { to: '/jobs', title: '직무 목록·비교', activePath: '/jobs/compare' },
       { to: '/cards', title: '직무 희망 카드' },
       { to: '/shares', title: '공유 관리' },
     ],
@@ -92,7 +93,8 @@ export const MENUS: NavMenu[] = [
     to: '/community',
     match: COMMUNITY_MATCH,
     exclude: ['/community/activity'],
-    children: COMMUNITY_CHILDREN,
+    // 게시판 목록(COMMUNITY_CHILDREN)은 화면 제목·글쓰기와 같이 쓰므로 게시판이 아닌 내 팀은 여기서만 더한다.
+    children: [...COMMUNITY_CHILDREN, { to: '/team', title: '내 팀' }],
   },
 ]
 export const ADMIN_MENU: NavMenu = {
@@ -109,19 +111,17 @@ export const ADMIN_MENU: NavMenu = {
   ],
 }
 
-// 마이페이지와 설정(12/22): 상단 메뉴에는 없고, 화면 왼쪽 목록으로만 쓴다. ?tab= 항목은 고른 것만 한 블록에 보이고, 내 팀·커뮤니티 활동·GitHub 연결은 자기 화면으로 간다.
+// 마이페이지와 설정(12/22): 상단 메뉴에는 없다. 설정은 화면 왼쪽 목록(SectionSidebar), 마이페이지는 상자 위 밑줄 탭(MyPageTabs, 12/23)이 쓴다. ?tab= 항목은 고른 것만 보이고, 커뮤니티 활동·GitHub 연결은 자기 화면으로 간다.
 export const MY_PAGE_MENU: NavMenu = {
   label: '마이페이지',
   to: '/me',
-  match: ['/me', '/team', '/community/activity', '/github'],
+  match: ['/me', '/community/activity', '/github'],
   children: [
     { to: '/me', title: '활동 요약' },
     { to: '/me?tab=roles', title: '관심 직무' },
     { to: '/me?tab=limits', title: '실험 제약' },
-    { to: '/team', title: '내 팀' },
     { to: '/community/activity', title: '커뮤니티 활동' },
     { to: '/github', title: 'GitHub 연결' },
-    { to: '/me?tab=mentor', title: '멘토 신청' },
     { to: '/me?tab=backup', title: '기록 백업' },
   ],
 }
@@ -133,7 +133,6 @@ export const SETTINGS_MENU: NavMenu = {
     { to: '/settings', title: '개인정보' },
     { to: '/settings?tab=password', title: '비밀번호' },
     { to: '/settings?tab=account', title: '계정 관리' },
-    { to: '/settings?tab=withdraw', title: '회원 탈퇴' },
   ],
 }
 

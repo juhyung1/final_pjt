@@ -94,13 +94,14 @@
 | F1310 | POST | `/api/auth/password/reset/check` | token | 204 / 400 `INVALID_RESET_TOKEN` | 공개(CSRF 필요) |
 | F1310 | POST | `/api/auth/password/reset` | token, password | 204 (그 회원의 로그인 세션을 모두 끊음) / 400 `INVALID_RESET_TOKEN`·`VALIDATION_FAILED` | 공개(CSRF 필요) |
 | F1308 | PUT | `/api/users/me/password` | currentPassword, newPassword | 204 (지금 세션은 유지, 다른 세션은 끊음) / 400 `CURRENT_PASSWORD_MISMATCH`·`VALIDATION_FAILED` / 403 `PASSWORD_NOT_SUPPORTED`(구글 가입) / 401 | 로그인 |
-| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, jobRoleIds, loginType}` (`loginType` PASSWORD·GOOGLE) | 로그인 |
+| F1308 | POST | `/api/users/me/password/check` | currentPassword | 204 (맞음) / 400 `CURRENT_PASSWORD_MISMATCH`·`VALIDATION_FAILED` / 403 `PASSWORD_NOT_SUPPORTED`(구글 가입) / 401 / 429 `PASSWORD_CHECK_LIMIT`(10분 안에 10번 틀림) (12/23, [변경 기록](ares-0410/changes/2026-12-23-WT-07-QA-4차.md)) | 로그인 |
+| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, jobRoleIds, loginType, email}` (`loginType` PASSWORD·GOOGLE, `email`은 본인에게만. 예전 아이디 회원은 null) | 로그인 |
 | F1308 | PATCH | `/api/users/me` | nickname? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` / 409 `NICKNAME_DUPLICATE` | 로그인 |
 | F1309 | DELETE | `/api/users/me` | password(구글 가입 회원은 비움) | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD`·`REAUTH_REQUIRED`(구글 회원이 5분 안 재인증 없음) | 로그인 |
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 (요청과 같은 5개 필드) / 400 `VALIDATION_FAILED`·`INVALID_EXPLORE_GOAL` | 로그인 |
 | F1308 | PUT | `/api/users/me/onboarding` | - (본문 없음) | 200 `{onboardingSeen: true}` / 401 `UNAUTHORIZED` / 403 CSRF. 첫 둘러보기(온보딩)를 봤다고 계정에 남긴다(`users.onboarding_seen_at`). 멱등: 여러 번 불러도 같고 처음 본 시각은 안 바뀐다 (12/21, [작업 기록](inji0212/changes/2026-12-21-로그인-전용-접근과-온보딩-계정-저장.md)) | 로그인 |
 | F1308 | PUT | `/api/users/me/interest-roles` | jobRoleIds[] | 200 (`GET /api/users/me`와 같은 모양) / 400 `INVALID_JOB_ROLES` | 로그인 |
-| F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, activities:[{id, title}]}` (공개 프로필. `me`·`following`은 S-04 버튼용 제안 필드명) / 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) | 로그인 |
+| F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, mentor, interestRoles, activities:[{id, title, boardType, createdAt}]}` (공개 프로필. 12/23에 `mentor`·`interestRoles`(직무 이름)·`boardType`·`createdAt` 추가. `me`·`following`은 S-04 버튼용 제안 필드명) / 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) | 로그인 |
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
 
@@ -145,7 +146,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | 기능 ID | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|---|
 | F1301 | POST | `/api/experiences` | doneDate(시작일), endDate(선택), ongoing(선택, 기본 false), type, task, outputLink, title(선택, 100자), competencies[{competencyId, level}] | 201 `{id}` |
-| F1302 | GET | `/api/experiences?from=&to=&type=&competencyId=` | - | 200 페이지 |
+| F1302 | GET | `/api/experiences?from=&to=&type=&competencyId=&jobRoleId=&keyword=&page=&size=&sort=` | - | 200 페이지 |
 | F1302 | GET | `/api/experiences/{id}` | - | 200 기록 + 태그 + 체크아웃 |
 | F1303 | PATCH | `/api/experiences/{id}` | 작성 항목과 같음 | 200 (revision +1, 관련 분석 STALE) |
 | F1304 | DELETE | `/api/experiences/{id}` | - | 204 (관련 AI 결과 숨김) |
@@ -153,6 +154,9 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | B1 (WD-01) | GET | `/api/experiences/{id}/skill-tags` | - | 200 `{experienceRevision, jobId, stale, items[]}` (경험→역량 추천 조회) |
 | B1 (WD-01) | PATCH | `/api/experiences/{id}/skill-tags/{suggestionId}` | `{decision: "ACCEPTED"\|"REJECTED", level?: 1\|2}` | 200 추천 한 건 `{id, competencyId, competencyName, suggestedLevel, reason, rank, decision, decidedAt}` |
 
+- 목록 조건 (디자인 v2, 12/23): 조건은 모두 선택이고 함께 주면 모두 만족하는 내 기록만 준다. 조건을 더해도 응답 모양은 같다.
+  - `keyword`: 제목·한 일·붙인 역량 이름에 들어 있는 글자. 앞뒤 공백은 버리고 비어 있으면 조건 없음으로 본다. `%`·`_`는 글자 그대로 찾는다. 50자를 넘으면 400 `INVALID_KEYWORD`.
+  - `jobRoleId`: 그 직무에 이어진 역량(`role_competency`)이 하나라도 붙은 기록. 여러 직무에 이어진 역량은 각 직무에서 모두 나온다. 0 이하면 400 `VALIDATION_FAILED`, 없는 직무면 빈 목록.
 - 태그는 1개 이상 필수. `level`은 1(도움 받아)·2(독립).
 - 기간 (QA2, 12/12): `doneDate`는 시작일이고 분석·체크아웃·챌린지·목록 필터·정렬이 이 날짜를 그대로 쓴다. `endDate`(선택)가 없으면 하루짜리이거나 `ongoing=true`인 진행 중이다. `endDate`가 `doneDate`보다 빠르면 400 `INVALID_PERIOD`, `doneDate`·`endDate`가 2000-01-01보다 이르거나 서울 기준 오늘보다 늦어도 400 `INVALID_PERIOD`(12/21), `ongoing=true`인데 `endDate`가 있으면 400 `VALIDATION_FAILED`. 응답(목록·상세·PATCH)에 `endDate`(없으면 null)·`ongoing`이 들어간다. 수정은 전체 교체라 `endDate`를 빼면 지워진다.
 - 종류 `type`: `CLASS`·`ASSIGNMENT`·`PROJECT`·`SELF`에 `INTERN`(인턴)·`ACTIVITY`(대외활동)·`CONTEST`(공모전)·`CERT`(자격증·교육)·`PARTTIME`(아르바이트)·`OTHER`(기타)를 더했다. 그 밖은 400. 변경 기록: [경험 기간과 종류 추가](inji0212/changes/2026-12-12-경험-기간과-종류-추가.md)
@@ -297,7 +301,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - 같은 사용자·같은 `Idempotency-Key`면 처음 만든 작업을 준다. 같은 키로 다른 분석을 요청하면 409 `IDEMPOTENCY_KEY_REUSED`. 키가 없으면 서버가 만든다.
   - 요청·재시도 응답은 조회와 같은 모양이다. 입력 캐시나 같은 키 재요청으로 이미 끝난 작업이면 `result`가 바로 온다.
   - 근거 기록이 지워진 분석의 브리핑·실험 제안은 조회 때 `status=FAILED`, `error.code=ANALYSIS_INVALIDATED`로 보이고 `result`는 숨긴다 (DB는 그대로, F1304).
-  - 사용자별 하루(Asia/Seoul) 20회. 넘으면 429 `AI_RATE_LIMITED`. 운영자(`ADMIN`)는 한도가 없다(작업 기록은 그대로 남는다). 동시 요청도 한도를 넘지 않게 사용자 행을 잠그고 센다. 서버·AI 연결 오류로 실패한 작업(`AI_UNAVAILABLE`·`AI_NOT_CONFIGURED`·`AI_BUSY`·`AI_JOB_INTERRUPTED`·`AI_JOB_FAILED`)은 세지 않고, 성공·진행 중·`AI_INVALID_OUTPUT`(토큰을 씀)·분석이나 공고가 지워져 생긴 실패는 센다. 재시도(`retry`)는 같은 작업 행을 다시 돌리므로 성공하면 그 작업을 다시 센다. 오늘 남은 횟수는 `GET /api/ai-jobs/quota`로 읽는다: `limit`(하루 한도), `used`(오늘 센 작업 수, 한도 검사와 같은 규칙), `remaining`(`limit - used`, 0 아래로 내려가지 않음), `resetsAt`(다음 한국 시간 자정, ISO-8601 `+09:00`). `unlimited`(운영자면 `true`, 한도를 받지 않음). `unlimited`가 `false`이고 `remaining`이 0이면 다음 `POST /api/ai-jobs`가 429다. AI를 부르지 않는다. 같은 입력으로 이미 성공한 결과가 있으면 모델을 부르지 않고 그 결과를 쓴다(`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`는 제외, 새 키면 항상 AI를 다시 부른다).
+  - 사용자별 하루(Asia/Seoul) 20회. 넘으면 429 `AI_RATE_LIMITED`. 운영자(`ADMIN`)와 서버 설정 `AI_UNLIMITED_ACCOUNTS` 에 아이디·이메일이 적힌 회원(12/23, 확인되지 않은 이메일은 제외)은 한도가 없다(작업 기록은 그대로 남는다). 동시 요청도 한도를 넘지 않게 사용자 행을 잠그고 센다. 서버·AI 연결 오류로 실패한 작업(`AI_UNAVAILABLE`·`AI_NOT_CONFIGURED`·`AI_BUSY`·`AI_JOB_INTERRUPTED`·`AI_JOB_FAILED`)은 세지 않고, 성공·진행 중·`AI_INVALID_OUTPUT`(토큰을 씀)·분석이나 공고가 지워져 생긴 실패는 센다. 재시도(`retry`)는 같은 작업 행을 다시 돌리므로 성공하면 그 작업을 다시 센다. 오늘 남은 횟수는 `GET /api/ai-jobs/quota`로 읽는다: `limit`(하루 한도), `used`(오늘 센 작업 수, 한도 검사와 같은 규칙), `remaining`(`limit - used`, 0 아래로 내려가지 않음), `resetsAt`(다음 한국 시간 자정, ISO-8601 `+09:00`). `unlimited`(운영자나 `AI_UNLIMITED_ACCOUNTS` 회원이면 `true`, 한도를 받지 않음). `unlimited`가 `false`이고 `remaining`이 0이면 다음 `POST /api/ai-jobs`가 429다. AI를 부르지 않는다. 같은 입력으로 이미 성공한 결과가 있으면 모델을 부르지 않고 그 결과를 쓴다(`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`는 제외, 새 키면 항상 AI를 다시 부른다).
   - 브리핑 `result`: `{analysisId, status(COMPLETE·PARTIAL), summary, claims[{text, evidenceIds, evidenceType}], uncertainties, nextQuestions, promptVersion}`. 근거 ID는 `EXP-경험id`·`CHK-체크아웃id`·`REQ-공고요구id`, `evidenceType`은 `EXPERIENCE`·`CHECKIN`·`POSTING`·`MIXED`.
   - 실험 제안 `result`: `{analysisId, jobRoleId, jobRoleName, availableMinutes, proposals[{task, reason, budgetMinutes, expectedOutput, criterion, retroQuestion, evidence[{id, sourceType, sourceId, title, experienceId|postingId}]}], promptVersion}`. 근거의 `sourceId`는 경험·체크아웃·요구 문장 id이고, 링크 대상은 따로 준다: 경험·체크아웃은 `experienceId`, 공고 문장(`POSTING`)은 `postingId` (12/03, 그 전에 받은 제안에는 없다). 제안은 1~2개이고 시간 합은 `availableMinutes`(프로필 주간 가용 시간, 없으면 120분) 이하다. 성공하면 제안 행도 저장돼 `GET /api/experiment-proposals?aiJobId=`로 읽는다.
   - `error.code`: `AI_INVALID_OUTPUT`(근거·형식 검증 2회 실패) · `AI_UNAVAILABLE`(호출 실패) · `AI_NOT_CONFIGURED`(키 없음) · `AI_BUSY`(대기열 가득) · `AI_JOB_INTERRUPTED`(서버가 다시 시작되어 멈춘 작업. 서버가 뜰 때 남은 `PENDING`·`RUNNING`을 `FAILED`로 바꾸고, `retry`로 다시 시도) · `ANALYSIS_NOT_FOUND`.
@@ -355,7 +359,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | JL04 | GET | `/api/scraps?page=&size=` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사·마감일은 저장할 때의 스냅샷. `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양. `page` 기본 0, `size` 기본 20(1~50), 범위 밖 400 `INVALID_PAGE`. 저장한 순서 최신순(`savedAt` 내림차순, 같으면 id 내림차순) | 이인지 |
 | JL04 | POST | `/api/scraps` | postingId, reason?, note? | 201 (`Location`, 응답에 `scheduleAdded`: 저장하면서 공고 마감일을 내 일정(`DEADLINE`, `source=SCRAP`)에 새로 넣었으면 `true`. 마감일 없음·이미 지남·같은 공고 마감 일정이 이미 있음·일정 한도(500)면 `false`, 12/21 WT-07) / 400 `VALIDATION_FAILED` / 404 `POSTING_NOT_FOUND` / 409 `SCRAP_ALREADY_EXISTS`(같은 공고를 이미 저장) | 이인지 |
 | JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note? | 200 / 204. DELETE 는 이 공고의 자동 등록 마감 일정(`source=SCRAP`)만 같이 지운다(직접 만든 일정은 남음). 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 스크랩) | 이인지 |
-| JL18 | GET | `/api/admin/postings?page=&size=&keyword=&jobRoleId=&deadlineStatus=` | - | 200 페이지. 항목: id, title, company, jobRoleId, jobRoleName, expiresAt, evalSplit, extractStatus(가장 최근 추출 작업의 `status`, 없으면 null). 마감·평가용 공고도 모두 보이고 id 내림차순(최근 등록순). `page` 기본 0, `size` 기본 20(1~100), 범위 밖 400 `INVALID_PAGE`. 선택 조건(모두 AND, 없으면 전체): `keyword`(제목·회사 부분 일치, `%`·`_`는 글자 그대로), `jobRoleId`(직무), `deadlineStatus`(`OPEN` 마감일이 오늘 이후, `CLOSED` 마감일이 지남, `ALWAYS` 마감일 없는 상시 채용, 서울 날짜 기준). 그 밖의 값은 400 `INVALID_FILTER`. `totalElements`는 조건에 맞는 건수 | 이인지 |
+| JL18 | GET | `/api/admin/postings?page=&size=&keyword=&jobRoleId=&deadlineStatus=&extractStatus=` | - | 200 페이지. 항목: id, title, company, jobRoleId, jobRoleName, expiresAt, evalSplit, extractStatus(가장 최근 추출 작업의 `status`, 없으면 null). 마감·평가용 공고도 모두 보이고 id 내림차순(최근 등록순). `page` 기본 0, `size` 기본 20(1~100), 범위 밖 400 `INVALID_PAGE`. 선택 조건(모두 AND, 없으면 전체): `keyword`(제목·회사 부분 일치, `%`·`_`는 글자 그대로), `jobRoleId`(직무), `deadlineStatus`(`OPEN` 마감일이 오늘 이후, `CLOSED` 마감일이 지남, `ALWAYS` 마감일 없는 상시 채용, 서울 날짜 기준), `extractStatus`(가장 최근 추출이 `FAILED`·`SUCCEEDED`·`RUNNING`(대기 포함), `NONE` 아직 추출하지 않음(평가용 제외), 12/23 WT-07). 그 밖의 값은 400 `INVALID_FILTER`. `totalElements`는 조건에 맞는 건수 | 이인지 |
 | JL18 | GET | `/api/admin/postings/{id}` | - | 200 `{id, title, company, jobRoleId, jobRoleName, careerCondition, sourceUrl, body, publishedAt, expiresAt, evalSplit}` / 404 `POSTING_NOT_FOUND` | 이인지 |
 | JL18 | POST | `/api/admin/postings` | title, company, jobRoleId, body, sourceUrl, expiresAt 또는 alwaysOpen=true, careerCondition?, publishedAt?, evalSplit? | 201 상세와 같은 모양 (`Location`) / 400 `INVALID_POSTING`(필수 칸 규칙은 표 아래 설명, 칸별 `fieldErrors`) | 이인지 |
 | JL18 | PATCH | `/api/admin/postings/{id}` | POST와 같은 10개 중 바꿀 필드만 (부분 수정, 보내지 않은 칸은 기존 값으로 채운 결과 전체를 POST와 같은 규칙으로 검사) | 200 상세와 같은 모양 / 400 `INVALID_POSTING` / 404 `POSTING_NOT_FOUND` / 409 `POSTING_EXTRACT_RUNNING`·`POSTING_HAS_REQUIREMENTS`. 마감일·제목·회사가 바뀌면 관심 공고가 만든 일정(`source=SCRAP`)도 수정이 커밋된 뒤 따로 맞춘다(실패해도 수정 응답은 200이고 서버 로그에 남는다)([규칙](juhyung1/changes/2026-12-22-관심-공고-마감일-일정-반영.md), 12/22 WT-07) | 이인지 |
@@ -522,6 +526,9 @@ PATCH /api/comments/5        {"body": "고쳤어요"}           → 200 댓글 �
 | POST | `/api/teams/join` | `inviteCode`(8자) | 200 `TeamResponse`. 없는 코드 404 `INVITE_CODE_NOT_FOUND`, 이미 팀 있음 409 `ALREADY_IN_TEAM`, 정원 초과 409 `TEAM_FULL` |
 | GET | `/api/teams/me` | - | 200 `TeamResponse`. 팀이 없으면 200과 빈 본문(JSON `null`이 아니라 본문이 없다. 12/12 변경, 이전에는 404 `NOT_IN_TEAM`). 클라이언트는 빈 본문·`null`·옛 404를 모두 팀 없음으로 읽는다. 이 API만 바뀌었고 아래 공유·공유 목록 등은 팀이 없으면 계속 404 `NOT_IN_TEAM`이다 |
 | DELETE | `/api/teams/me/membership` | - | 204 (팀이 없어도 204). 마지막 팀원이 나가면 팀·공유·피드백을 지운다 |
+| POST | `/api/users/{id}/team-invitation` | - | 204. 상대에게 `TEAM_INVITED` 알림이 간다(12/23). 404 `NOT_IN_TEAM`·`USER_NOT_FOUND`, 409 `SELF_INVITE`·`INVITEE_IN_TEAM`·`TEAM_FULL`·`ALREADY_INVITED` |
+| POST | `/api/team-invitations/{알림 id}/accept` | - | 200 `TeamResponse`. 404 `INVITATION_NOT_FOUND`(남의 초대 포함), 409 `ALREADY_IN_TEAM`·`TEAM_FULL`·`INVITATION_EXPIRED` |
+| DELETE | `/api/team-invitations/{알림 id}` | - | 204. 거절하면 초대 알림을 지운다. 404 `INVITATION_NOT_FOUND` |
 | POST | `/api/teams/me/shares` | `experienceId` | 201 `{experienceId, shared: true}`. 팀 없음 404 `NOT_IN_TEAM`, 남의·없는 경험 404 `EXPERIENCE_NOT_FOUND`, 이미 공유 409 `ALREADY_SHARED` |
 | DELETE | `/api/teams/me/shares/{experienceId}` | - | 204 (이미 꺼져 있어도 204). 남의·없는 경험 404 `EXPERIENCE_NOT_FOUND` |
 | GET | `/api/teams/me/shares` | page, size(1-50) | 200 페이지 `{content:[SharedItem], page, size, totalElements}`, 최근 공유 순. 팀 없음 404 `NOT_IN_TEAM` |
@@ -644,7 +651,7 @@ GET /api/shared/<token>
 | `aiFeature` | `targetType`이 `AI_JOB`일 때만: 그 작업의 AI 기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`SKILL_TAG`·`COVER_DRAFT`·`COVER_REVIEW`·`POSTING_HELPER`·`EXTRACT`·그 밖의 값). 다른 알림은 `null` |
 | `snapshotId`, `jobRoleId`, `postingId`, `experienceId`, `experimentId` | `targetType`이 `AI_JOB`일 때만, 그 작업(`ai_job` 행)에 저장된 값. 없는 칸은 `null`. 다른 알림은 모두 `null`. 화면 이동용 id이고, 기능별로 채워지는 칸은 아래 "AI 알림 이동" 표를 본다 |
 
-`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `POST_COMMENT`(내 글에 댓글) · `COMMENT_REPLIED`(내 댓글에 답글, `POST`·글 id. 원댓글 작성자가 글 작성자면 이것만 받는다) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정할 때마다) · `MENTOR_REVOKED`(운영자가 멘토 역할 해제, `USER`·본인 id, "멘토 역할이 해제되었어요.", 해제된 본인에게만, 해제할 때마다) · `MENTOR_APPLICATION_REJECTED`(멘토 신청 반려, `MENTOR_APPLICATION`·신청 id, 반려 사유가 있으면 문장 끝에 "사유: …"). 멘토 알림의 중복 방지 키에는 발행 시각이 들어가 해제 뒤 다시 지정해도 알림이 간다(WT-07, 이전에는 회원당 한 번).
+`type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `TEAM_INVITED`(팀 초대, 12/23) · `POST_COMMENT`(내 글에 댓글) · `COMMENT_REPLIED`(내 댓글에 답글, `POST`·글 id. 원댓글 작성자가 글 작성자면 이것만 받는다) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정할 때마다) · `MENTOR_REVOKED`(운영자가 멘토 역할 해제, `USER`·본인 id, "멘토 역할이 해제되었어요.", 해제된 본인에게만, 해제할 때마다) · `MENTOR_APPLICATION_REJECTED`(멘토 신청 반려, `MENTOR_APPLICATION`·신청 id, 반려 사유가 있으면 문장 끝에 "사유: …"). 멘토 알림의 중복 방지 키에는 발행 시각이 들어가 해제 뒤 다시 지정해도 알림이 간다(WT-07, 이전에는 회원당 한 번).
 `targetType` 값(코드의 `TargetType`과 같다): `EXPERIENCE` · `POST` · `AI_JOB` · `POSTING` · `USER` · `TEAM` · `SCHEDULE` · `MENTOR_APPLICATION`(마이페이지 멘토 신청 카드 `/me#mentor-apply`로 이동). 값 목록은 DB에 CHECK가 없고 서버 enum만 지킨다. 화면은 모르는 값이 와도 깨지지 않게 "이동 없음"으로 처리한다.
 
 ```json
@@ -696,6 +703,7 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 |---|---|---|---|
 | `TEAM_FEEDBACK` | `EXPERIENCE` (경험 id) | `/experiences/:id` (S-08) | 라우트 있음 |
 | `FEEDBACK_ADOPTED` | `EXPERIENCE` (경험 id) | `/experiences/:id` | 라우트 있음 |
+| `TEAM_INVITED` | `TEAM` (팀 id) | `/notifications` (S-38, 알림 줄에서 수락·거절) | 라우트 있음 |
 | `TEAM_JOINED` | `TEAM` (팀 id) | `/team` (S-30, 내 팀 하나라 id를 쓰지 않음) | 라우트 있음 |
 | `POST_COMMENT` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
 | `COMMENT_REPLIED` | `POST` (글 id) | `/community/:id` | 라우트 있음 |
@@ -825,6 +833,7 @@ $1 확인 결과: 실제 톰캣(`NotificationStreamHttpTest`)에서 서버가 �
 |---|---|---|---|
 | GET | `/api/experiences/{id}/github-links` | - | 200 `{items:[{id, kind, owner, repo, number, url}]}`, 붙인 순서. `kind`는 `REPO`·`PR`, `number`는 `PR`일 때만 값이 있고 아니면 `null`. 남의 경험·없는 경험은 404 `EXPERIENCE_NOT_FOUND` |
 | POST | `/api/experiences/{id}/github-links` | `url` | 201 링크 한 건(위 `items`의 한 칸과 같은 모양). 400 `INVALID_GITHUB_URL`(규칙 밖 주소. 숫자 같은 값은 문자열로 읽혀 여기에 해당)·`VALIDATION_FAILED`(`url`이 없음·null·빈 문자열), 400 `BAD_REQUEST`(`url`이 객체 같은 읽을 수 없는 모양), 404 `EXPERIENCE_NOT_FOUND`(남의 경험 포함), 409 `ALREADY_LINKED`·`LINK_LIMIT`, 401 `UNAUTHORIZED`(탈퇴 처리가 끝난 회원) |
+| GET | `/api/github-links` | - | 200 `{items:[{id, kind, owner, repo, number, url, experienceId, experienceTitle}]}`, 내 모든 경험의 링크를 최근 순으로(12/23) |
 | DELETE | `/api/github-links/{id}` | - | 204. 남의 링크·없는 링크는 404 `GITHUB_LINK_NOT_FOUND`. 한 번 뗀 링크를 다시 떼면 404 |
 
 ```json
@@ -916,18 +925,18 @@ GET /api/applications?status=APPLIED&page=0&size=20
 POST /api/schedules   {"type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
                        "memo": "화상 면접", "postingId": 12}
 201 {"id": 7, "type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
-     "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입"}
+     "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입", "company": "가나다소프트"}
 
 GET /api/schedules?from=2026-12-01&to=2026-12-31
 200 {"items": [{"id": 7, "type": "INTERVIEW", "title": "1차 면접", "scheduleDate": "2026-12-10", "scheduleTime": "14:30",
-      "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입"}]}
+      "memo": "화상 면접", "postingId": 12, "postingTitle": "백엔드 신입", "company": "가나다소프트"}]}
 ```
 
 (예시 값은 가짜다.)
 
 - **값 검사**: `type`은 `DEADLINE`·`INTERVIEW`·`ETC`만(대문자 그대로, 소문자·빈 값은 400 `INVALID_SCHEDULE_TYPE`). `scheduleDate`는 필수이고 `yyyy-MM-dd` 날짜만 받으며 2000-01-01~2100-12-31 밖·없는 날짜는 400 `INVALID_SCHEDULE_DATE`. `scheduleTime`은 선택(없거나 빈 값이면 시각 미정)이고 `HH:mm`(00:00~23:59)만 받으며 초(`09:30:00`)·한 자리 시(`9:30`)·`24:00`은 400 `INVALID_SCHEDULE_TIME`. 제목은 앞뒤 공백을 지운 뒤 1~100자, 메모는 500자까지이고 공백뿐이면 `null`이다. 값 목록에 DB CHECK가 없어 서버가 검사한다. 검사 순서는 제목·메모·공고 번호(본문 검사, `VALIDATION_FAILED`) → 종류 → 날짜 → 시각 → (잠금 뒤) 공고 존재 → 개수 한도다.
 - **통째로 바꾼다**: PATCH는 보낸 값으로 행 전체를 바꾼다. 안 보낸 `scheduleTime`·`memo`·`postingId`는 비운다(스크랩·게시글 PATCH와 같은 방식).
-- **응답 모양**: 키 여덟 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`은 연결한 공고의 **지금** 제목이다(공고 `FK`로 조인, 연결이 없으면 `null`). 실시간 공공기관 공고를 저장해 생긴 일정과 그 공고에서 넣은 일정에만 `livePostingId`가 더 붙고(그 밖의 일정에는 키가 없다), 화면은 `/postings/live/{livePostingId}`로 잇는다. PATCH해도 남는다(12/22 WT-07).
+- **응답 모양**: 키 아홉 개(`id`, `type`, `title`, `scheduleDate`, `scheduleTime`, `memo`, `postingId`, `postingTitle`, `company`). 시각·메모·공고가 없으면 `null`이다. `postingTitle`·`company`는 연결한 등록 공고의 **지금** 제목과 회사다(공고 `FK`로 조인, 연결이 없으면 `null`. `company`는 12/23 WT-07에 추가). 실시간 공공기관 공고를 저장해 생긴 일정과 그 공고에서 넣은 일정에만 `livePostingId`가 더 붙고(그 밖의 일정에는 키가 없다), 화면은 `/postings/live/{livePostingId}`로 잇는다. PATCH해도 남는다(12/22 WT-07).
 - **목록**: `from`~`to`(둘 다 포함)의 내 일정만, 날짜 → 시각(시각 미정이 그날의 맨 앞) → `id` 순이다. 범위는 366일(윤년 한 해)까지라 한 번에 한 해를 넘게 볼 수 없다. 화면은 한 달씩 부른다.
 - **개수 한도**: 한 사람이 가질 수 있는 일정은 500개다. 500개가 차 있으면 만들기가 409 `SCHEDULE_LIMIT`이고 지우면 다시 만들 수 있다. 사람마다 따로 센다.
 - **소유**: 경로의 `id`가 남의 것이어도 없는 번호와 같은 404 `SCHEDULE_NOT_FOUND`다(존재를 숨긴다). 목록은 항상 로그인한 사람의 행만 읽는다. 일정 404가 공고 404보다 먼저다.

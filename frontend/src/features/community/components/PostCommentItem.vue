@@ -105,7 +105,7 @@ defineEmits<{
         <BaseButton variant="secondary" size="sm" :disabled="isSaving" @click="$emit('cancel')">
           취소
         </BaseButton>
-        <BaseButton type="submit" size="sm" :loading="isSaving" loading-text="저장 중…"
+        <BaseButton type="submit" size="sm" :loading="isSaving" loading-text="저장 중"
           >저장</BaseButton
         >
       </div>

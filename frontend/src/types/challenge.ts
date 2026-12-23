@@ -111,9 +111,6 @@ export interface ChallengeForm {
   image?: File | null
 }
 
-/** 챌린지 이미지를 넣는 방법: 직접 올리기 | AI로 만들기 */
-export type ImageMode = 'upload' | 'ai'
-
 /** 운영자 AI 이미지 만들기(POST /challenges/image-drafts)의 요청 값. 응답은 이미지 바이트다. */
 export interface ImageDraftRequest {
   title: string
@@ -189,10 +186,10 @@ export interface CalendarDay {
 
 export type CalendarWeek = (CalendarDay | null)[]
 
-export interface WeekRange {
-  from: number
-  to: number
-  collapsible: boolean
+/** 한 달 달력의 한 칸. record 가 null 이면 챌린지 기간 밖 날짜다. */
+export interface MonthDay {
+  date: string
+  record: CalendarDay | null
 }
 
 /** GET /checkins/{id} 응답 중 챌린지 화면이 쓰는 칸: 인증 내역의 체크아웃에서 경험 기록(S-08)으로 가려고 experienceId 를 읽는다. */

@@ -6,24 +6,36 @@ import { listCompetencies, listExperiences } from '@/api/experiences'
 import type { ApiError } from '@/types/api'
 import { filterRangeError } from '@/utils/experiencePeriod'
 import type { CompetencyOption, Experience } from '@/types/experience'
+import { KEYWORD_MAX } from '../experienceFilterChips'
 import type { ExperienceFilters } from '../types/list'
 
 const PAGE_SIZE = 10
-const FILTER_KEYS = ['from', 'to', 'type', 'competencyId'] as const
+const FILTER_KEYS = ['from', 'to', 'type', 'competencyId', 'jobRoleId', 'keyword'] as const
 
 function one(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
 
 /**
- * S-06 경험 기록 목록의 상태와 동작. 필터와 페이지는 주소의 쿼리(?from=&to=&type=&competencyId=&page=)에 둔다.
+ * S-06 경험 기록 목록의 상태와 동작. 필터와 페이지는 주소의 쿼리(?from=&to=&type=&competencyId=&jobRoleId=&keyword=&page=)에 둔다.
  * 그래서 새로고침이나 뒤로 가기를 해도 보던 목록으로 돌아온다.
  */
 export function useExperienceList() {
   const route = useRoute()
   const router = useRouter()
 
-  const filters = reactive<ExperienceFilters>({ from: '', to: '', type: '', competencyId: '' })
+  const filters = reactive<ExperienceFilters>({
+    from: '',
+    to: '',
+    type: '',
+    competencyId: '',
+    jobRoleId: '',
+    keyword: '',
+  })
+  // 검색칸에 치고 있는 글자. Enter 를 눌러야 filters.keyword(적용한 검색어)가 된다.
+  const keywordInput = ref('')
+  // 마지막으로 주소에서 읽은 검색어. filters.keyword 는 칩의 × 가 주소보다 먼저 비우므로 비교에 쓸 수 없다.
+  let appliedKeyword = ''
   const page = ref(0)
   const items = ref<Experience[]>([])
   const totalElements = ref(0)
@@ -40,6 +52,10 @@ export function useExperienceList() {
 
   function readQuery() {
     for (const key of FILTER_KEYS) filters[key] = one(route.query[key])
+    filters.keyword = filters.keyword.trim().slice(0, KEYWORD_MAX)
+    // 다른 조건만 바뀌었으면 치다 만 검색어를 지우지 않는다
+    if (filters.keyword !== appliedKeyword) keywordInput.value = filters.keyword
+    appliedKeyword = filters.keyword
     page.value = Math.max(0, Number.parseInt(one(route.query.page), 10) || 0)
   }
 
@@ -55,7 +71,13 @@ export function useExperienceList() {
     pushQuery(0)
   }
 
+  function search() {
+    filters.keyword = keywordInput.value.trim()
+    applyFilters()
+  }
+
   function resetFilters() {
+    keywordInput.value = ''
     router.push({ name: 'ExperienceList' })
   }
 
@@ -117,6 +139,7 @@ export function useExperienceList() {
 
   return {
     filters,
+    keywordInput,
     page,
     items,
     totalElements,
@@ -128,6 +151,7 @@ export function useExperienceList() {
     rangeError,
     hasFilter,
     applyFilters,
+    search,
     resetFilters,
     goToPage,
     load,

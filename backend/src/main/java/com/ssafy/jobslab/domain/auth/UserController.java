@@ -3,6 +3,7 @@ package com.ssafy.jobslab.domain.auth;
 import com.ssafy.jobslab.domain.auth.email.PasswordService;
 import com.ssafy.jobslab.domain.auth.google.GoogleLoginService;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,6 +52,7 @@ public class UserController {
     public record PasswordChange(@NotBlank @Size(max=72) String currentPassword,
             @NotBlank @Size(min=PasswordRule.MIN, max=PasswordRule.MAX, message=PasswordRule.MESSAGE)
             @Pattern(regexp=PasswordRule.PATTERN, message=PasswordRule.MESSAGE) String newPassword) { }
+    public record PasswordCheck(@NotBlank @Size(max=72) String currentPassword) { }
 
     /** 비밀번호 변경. 이 기기는 로그인을 유지하고 다른 로그인 세션은 끊는다. 구글 가입 회원은 403. */
     @PutMapping("/me/password")
@@ -59,6 +61,13 @@ public class UserController {
         int version = passwords.change(user.id(), input.currentPassword(), input.newPassword());
         sessionLogin.keep(request, version);
         notificationStream.disconnect(user.id());
+    }
+
+    /** 현재 비밀번호 확인(입력칸을 벗어날 때). 바꾸지 않는다. 10분에 10번 틀리면 429. */
+    @PostMapping("/me/password/check")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void checkPassword(@AuthenticationPrincipal AuthController.UserResponse user, @Valid @RequestBody PasswordCheck input) {
+        passwords.verifyCurrent(user.id(), input.currentPassword());
     }
 
     @DeleteMapping("/me")
@@ -81,7 +90,14 @@ public class UserController {
         Boolean hasPassword = db.queryForObject("SELECT password_hash <> '' FROM users WHERE id = ?", Boolean.class, user.id());
         result.put("loginType", Boolean.TRUE.equals(hasPassword) ? "PASSWORD" : "GOOGLE");
         result.put("jobRoleIds", db.queryForList("SELECT job_role_id FROM user_interest_role WHERE user_id = ?", Long.class, user.id()));
+        result.put("email", emailOf(user.id(), (String) result.get("loginId")));
         return result;
+    }
+
+    /** 본인에게만 보이는 이메일. 이메일 가입 회원은 로그인 아이디가 이메일이고, 구글 가입 회원의 주소는 연결 행에 있다. 예전 아이디 회원은 null. */
+    private String emailOf(long userId, String loginId) {
+        if (loginId.contains("@")) return loginId;
+        return googleLogin.emailOf(userId).orElse(null);
     }
 
     /** 온보딩(첫 둘러보기)을 봤다고 계정에 남긴다. 여러 번 불러도 같은 결과(멱등)이고, 처음 본 시각은 바뀌지 않는다. */
@@ -148,15 +164,23 @@ public class UserController {
     @GetMapping("/{id}")
     public Map<String,Object> publicProfile(Authentication auth, @PathVariable long id) {
         long me = currentUser.requireId(auth);
-        var users = db.queryForList("SELECT id, nickname FROM users WHERE id=? AND status='ACTIVE'", id);
+        var users = db.queryForList("SELECT id, nickname, role FROM users WHERE id=? AND status='ACTIVE'", id);
         if (users.isEmpty()) throw ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없어요.");
         var result = users.get(0);
+        // 멘토 표시와 관심 직무 이름(12/23 결정: 공개 프로필에 보인다). 운영자 여부는 내보내지 않으려고 role 은 뺀다.
+        result.put("mentor", "MENTOR".equals(result.remove("role")));
+        result.put("interestRoles", db.queryForList("SELECT r.name FROM user_interest_role i JOIN job_role r ON r.id=i.job_role_id WHERE i.user_id=? ORDER BY r.id", String.class, id));
         // S-04: 팔로워·팔로잉 수와 내가 팔로우 중인지 (F1311). 내 프로필이면 버튼을 숨긴다.
         result.put("me", me == id);
         result.put("following", db.queryForObject("SELECT COUNT(*) FROM follow WHERE follower_id=? AND followee_id=?", Integer.class, me, id) > 0);
         result.put("followerCount", db.queryForObject("SELECT COUNT(*) FROM follow WHERE followee_id=?", Long.class, id));
         result.put("followingCount", db.queryForObject("SELECT COUNT(*) FROM follow WHERE follower_id=?", Long.class, id));
-        result.put("activities", db.queryForList("SELECT id, title FROM post WHERE author_id=? AND anonymous=FALSE AND visibility='PUBLIC' ORDER BY created_at DESC", id));
+        // 게시판과 작성일(12/23). 시각은 드라이버마다 다른 타입으로 나오지 않게 LocalDateTime 으로 읽는다.
+        result.put("activities", db.query("SELECT id, title, board_type, created_at FROM post WHERE author_id=? AND anonymous=FALSE AND visibility='PUBLIC' ORDER BY created_at DESC",
+                (rs, i) -> new PublicActivity(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getObject(4, LocalDateTime.class)), id));
         return result;
     }
+
+    /** 공개 프로필의 공개 활동 한 줄. */
+    public record PublicActivity(long id, String title, String boardType, LocalDateTime createdAt) {}
 }

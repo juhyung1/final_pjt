@@ -22,6 +22,10 @@ public interface GoogleAccountMapper {
 	@Select("SELECT provider_user_id FROM oauth_account WHERE user_id = #{userId} AND provider = 'GOOGLE'")
 	Optional<String> findGoogleSub(long userId);
 
+	/** 연결된 구글 이메일. 본인의 내 정보 화면에만 쓴다. 구글 회원이 아니면 빈 값. */
+	@Select("SELECT provider_login FROM oauth_account WHERE user_id = #{userId} AND provider = 'GOOGLE'")
+	Optional<String> findGoogleEmail(long userId);
+
 	/** 구글로 가입한 회원의 주소는 login_id 가 아니라 연결 행에 있다. 탈퇴하면 연결 행이 지워져 남지 않는다. */
 	@Select("SELECT COUNT(*) FROM oauth_account WHERE provider = 'GOOGLE' AND LOWER(provider_login) = #{email}")
 	int countGoogleEmail(String email);

@@ -41,6 +41,13 @@ const selectedRole = computed(
   () => analysis.value?.scores.find((s) => s.jobRoleId === selectedId.value) ?? null,
 )
 
+// 고르기 전에는 두 점수가 가장 높은 직무의 근거를 보인다.
+const firstRole = computed(() => {
+  const scores = analysis.value?.scores ?? []
+  const id = proposalRoleId(scores, null)
+  return scores.find((s) => s.jobRoleId === id) ?? null
+})
+
 const VIEWS: Option<'chart' | 'table'>[] = [
   { value: 'chart', label: '4분면' },
   { value: 'table', label: '표' },
@@ -66,7 +73,12 @@ const shareOpen = ref(false)
 
 <template>
   <div class="flex w-full flex-col gap-6">
-    <AnalysisHeader :analysis="analysis" :running="running" @rerun="page.runAnalysis" />
+    <AnalysisHeader
+      :analysis="analysis"
+      :running="running"
+      @rerun="page.runAnalysis"
+      @share="shareOpen = true"
+    />
 
     <!-- 분석 기간: 기록이 있을 때만 보인다. 분석하기·다시 분석이 이 기간으로 요청한다. -->
     <BaseCard
@@ -75,7 +87,6 @@ const shareOpen = ref(false)
       data-tour="analysis-period"
     >
       <PeriodPicker v-model="selectedPeriod" :error="periodError" :disabled="running" />
-      <p class="mt-2 text-sm text-text-muted">고른 기간은 다시 분석할 때 적용돼요</p>
     </BaseCard>
 
     <LoadingSwap :loading="loading && !loaded" class="flex w-full flex-col gap-6">
@@ -136,24 +147,34 @@ const shareOpen = ref(false)
               <BaseButton
                 variant="secondary"
                 :loading="running"
-                loading-text="분석 중…"
+                loading-text="분석 중"
                 @click="page.runWideAnalysis"
               >
                 최근 {{ WIDE_PERIOD_DAYS }}일로 다시 분석
               </BaseButton>
             </div>
           </div>
-          <Transition enter-active-class="animate-sheet-up" leave-active-class="animate-sheet-down">
-            <EvidencePanel
-              v-if="selectedRole"
-              class="w-full lg:w-92 lg:shrink-0"
-              :analysis-id="analysis.id"
-              :role="selectedRole"
-              :period-start="analysis.periodStart"
-              :period-end="analysis.periodEnd"
-              @close="closePanel"
-            />
-          </Transition>
+          <!-- 열 때만 올라온다. <Transition> 을 쓰면 닫히는 칸이 잠시 남아 아래 기본 칸과 겹쳐 보인다. -->
+          <EvidencePanel
+            v-if="selectedRole"
+            key="selected"
+            class="w-full animate-sheet-up lg:w-92 lg:shrink-0"
+            :analysis-id="analysis.id"
+            :role="selectedRole"
+            :period-start="analysis.periodStart"
+            :period-end="analysis.periodEnd"
+            @close="closePanel"
+          />
+          <EvidencePanel
+            v-else-if="firstRole"
+            key="first"
+            class="w-full lg:w-92 lg:shrink-0"
+            passive
+            :analysis-id="analysis.id"
+            :role="firstRole"
+            :period-start="analysis.periodStart"
+            :period-end="analysis.periodEnd"
+          />
         </div>
 
         <BriefingCard
@@ -161,11 +182,6 @@ const shareOpen = ref(false)
           :current="analysis.status === 'CURRENT'"
           :proposal-to="proposalTo"
         />
-
-        <!-- 멘토 읽기 전용 공유(JL15): Figma 에 없는 기능이라 화면 맨 아래에 둔다(인벤토리 "추가 제작 필요"). -->
-        <div class="flex justify-end">
-          <BaseButton variant="ghost" size="sm" @click="shareOpen = true">멘토에게 공유</BaseButton>
-        </div>
       </template>
     </LoadingSwap>
 

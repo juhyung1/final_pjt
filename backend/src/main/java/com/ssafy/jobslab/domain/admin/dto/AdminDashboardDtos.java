@@ -17,9 +17,16 @@ public final class AdminDashboardDtos {
 	public record DailyCalls(LocalDate date, long calls) {
 	}
 
+	/**
+	 * 운영자가 처리할 일의 건수. pendingReviews 는 검수 대기 요구 역량, failedExtracts·waitingExtracts 는 공고 목록의
+	 * extractStatus=FAILED·NONE 과 같은 조건의 공고, missingSummaries 는 본문이 있는데 AI 요약이 없는 공고 수.
+	 */
+	public record Todo(long pendingReviews, long failedExtracts, long waitingExtracts, long missingSummaries) {
+	}
+
 	/** date 는 Asia/Seoul 기준 오늘. activeUsersToday 는 오늘 AI 작업을 요청한 서로 다른 회원 수. */
 	public record Dashboard(LocalDate date, long totalUsers, long newUsersToday, long activeUsersToday, AiToday aiToday,
-			List<DailyCalls> dailyCalls) {
+			List<DailyCalls> dailyCalls, Todo todo) {
 	}
 
 }

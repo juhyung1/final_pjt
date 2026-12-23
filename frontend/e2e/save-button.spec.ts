@@ -4,32 +4,40 @@ import { loginAs } from './helpers'
 // 저장 버튼은 마지막으로 불러오거나 저장한 값과 다를 때만 눌리고, 저장 결과는 알림(토스트)으로 보인다.
 
 const REASON = '바뀐 내용이 없어요'
-const card = (page: Page, heading: string) =>
-  page.locator('form').filter({ has: page.getByRole('heading', { name: heading }) })
+const card = (page: Page, heading: string) => page.getByRole('form', { name: heading, exact: true })
 const saveOf = (page: Page, heading: string) =>
   card(page, heading).getByRole('button', { name: '저장', exact: true })
 
-test('개인정보: 닉네임이 바뀐 때만 저장하고, 되돌리면 다시 잠긴다', async ({ page }) => {
+test('개인정보: 변경을 눌러 펼친 닉네임이 바뀐 때만 저장하고, 취소하면 되돌아간다', async ({
+  page,
+}) => {
   await loginAs(page, '/settings')
-  const input = page.getByRole('textbox', { name: /닉네임/ })
-  const save = saveOf(page, '개인정보')
-  await expect(input).not.toHaveValue('')
+  const input = page.getByRole('textbox', { name: /새 닉네임/ })
+  const save = page.getByRole('button', { name: '저장', exact: true })
+  const change = page.getByRole('button', { name: '닉네임 변경' })
+  await expect(input).toHaveCount(0)
+  await change.click()
+  await expect(input).toBeFocused()
   const original = await input.inputValue()
+  expect(original).not.toBe('')
   await expect(save).toBeDisabled()
-  await expect(card(page, '개인정보').getByText(REASON)).toBeVisible()
+  await expect(page.getByText(REASON)).toHaveCount(0)
 
   await input.fill(`${original} `)
   await expect(save).toBeDisabled()
-  await input.fill('새이름')
+  await input.fill('버릴이름')
   await expect(save).toBeEnabled()
-  await input.fill(original)
-  await expect(save).toBeDisabled()
+  await page.getByRole('button', { name: '취소' }).click()
+  await expect(input).toHaveCount(0)
+  await expect(page.getByText(original, { exact: true }).last()).toBeVisible()
 
+  await change.click()
+  await expect(input).toHaveValue(original)
   await input.fill(' 새이름 ')
   await save.click()
   await expect(page.getByText('저장했어요')).toHaveCount(1)
-  await expect(input).toHaveValue('새이름')
-  await expect(save).toBeDisabled()
+  await expect(input).toHaveCount(0)
+  await expect(page.locator('main').getByText('새이름', { exact: true })).toBeVisible()
 })
 
 test('관심 직무: 고른 순서만 다르면 바뀐 것이 아니다', async ({ page }) => {
@@ -57,7 +65,9 @@ test('실험 제약: 저장하면 알림이 뜨고 다시 잠긴다', async ({ p
   await loginAs(page, '/me?tab=limits')
   const save = saveOf(page, '실험 제약')
   const input = page.getByRole('textbox', { name: '프로젝트명' })
-  await expect(card(page, '실험 제약').getByText(REASON)).toBeVisible()
+  await expect(input).toBeEnabled()
+  await expect(save).toBeDisabled()
+  await expect(card(page, '실험 제약').getByText(REASON)).toHaveCount(0)
   await input.fill('저장 버튼 확인')
   await expect(save).toBeEnabled()
   await save.click()
@@ -72,9 +82,9 @@ test('지원 현황: 저장·삭제 결과가 알림으로 뜨고 알림에서 �
   if ((page.viewportSize()?.width ?? 0) < 1024) {
     await page.getByRole('tab', { name: '지원 현황' }).click()
   }
-  const status = manage.getByRole('combobox', { name: /지원 상태/ })
+  const planned = manage.getByText('지원 예정', { exact: true })
   const save = manage.getByRole('button', { name: '저장', exact: true })
-  await status.selectOption('PLANNED')
+  await planned.click()
   await save.click()
   await expect(page.getByText('저장했어요')).toHaveCount(1)
   await expect(save).toBeDisabled()
@@ -84,7 +94,7 @@ test('지원 현황: 저장·삭제 결과가 알림으로 뜨고 알림에서 �
   await confirm.getByRole('button', { name: '삭제', exact: true }).click()
   await expect(page.getByText('지웠어요')).toHaveCount(1)
 
-  await status.selectOption('PLANNED')
+  await planned.click()
   await save.click()
   await page.getByRole('button', { name: '지원 관리 보기' }).last().click()
   await expect(page).toHaveURL(/\/schedules$/)
@@ -98,15 +108,13 @@ test('자소서 최종본 저장: 저장하면 잠기고, 글을 고치거나 �
   const text = page.getByRole('textbox', { name: '초안 글' })
   await text.fill('서버를 직접 만들고 배포했어요.')
   await page.getByRole('button', { name: '첨삭 받기' }).click()
-  await page.getByRole('button', { name: '전·후 비교하기' }).click({ timeout: 15_000 })
-  await page.getByRole('button', { name: '이대로 확정' }).click()
 
   const final = page.getByRole('button', { name: '최종본 저장' })
-  await expect(final).toBeEnabled()
+  await expect(final).toBeEnabled({ timeout: 15_000 })
   await final.click()
   await expect(page.getByText('최종본을 저장했어요')).toHaveCount(1)
   await expect(final).toBeDisabled()
-  await expect(page.getByText(REASON)).toBeVisible()
+  await expect(page.getByText(REASON)).toHaveCount(0)
   await expect(page.getByRole('button', { name: '저장됨' })).toHaveCount(0)
   await final.scrollIntoViewIfNeeded()
   await page.screenshot({ path: test.info().outputPath('cover-final.png') })

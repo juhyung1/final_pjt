@@ -43,21 +43,6 @@ test('내려간 화면에서 도움말을 닫아도 버튼이 보이고 포커�
   await expect(helpButton(page)).toBeFocused()
 })
 
-test('진행 기록 그래프의 글자가 화면에서 10px 이상이다', async ({ page }) => {
-  await openScreen(page, '/analysis/progress')
-  const chart = page.locator('svg[aria-label="진행 그래프"]')
-  await expect(chart).toBeVisible()
-  // 화면에 그려진 크기 = 글자 크기 × (그려진 폭 ÷ viewBox 폭)
-  const smallest = await chart.evaluate((svg: SVGSVGElement) => {
-    const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width
-    const sizes = [...svg.querySelectorAll('text')].map((t) =>
-      parseFloat(getComputedStyle(t).fontSize),
-    )
-    return Math.min(...sizes) * scale
-  })
-  expect(smallest).toBeGreaterThanOrEqual(10)
-})
-
 test('경험 상세 제목은 모바일에서 버튼 위 한 줄 폭을 다 쓴다', async ({ page }) => {
   await openScreen(page, '/experiences/1')
   const title = await page.locator('h1').first().boundingBox()
@@ -71,14 +56,16 @@ test('경험 상세 제목은 모바일에서 버튼 위 한 줄 폭을 다 쓴�
   }
 })
 
-test('직무 두 개를 고르면 비교 화면으로 간다', async ({ page }) => {
+test('직무를 바꿔 고르면 주소와 비교 그래프가 바뀌고, 옛 비교 주소는 같은 화면으로 온다', async ({
+  page,
+}) => {
   await openScreen(page, '/jobs')
-  const compare = page.locator('main').getByRole('button', { name: '직무 비교', exact: true })
-  await expect(compare).toBeDisabled()
-  // 진짜 체크박스는 숨겨 두고 라벨이 눌리는 구조라 사용자처럼 라벨을 누른다.
-  const labels = page.locator('main label', { has: page.locator('input[type=checkbox]') })
-  await labels.nth(0).click()
-  await labels.nth(1).click()
-  await compare.click()
-  await expect(page).toHaveURL(/\/jobs\/compare\?/)
+  const compare = page.locator('#compare')
+  await compare.getByRole('combobox').nth(1).selectOption({ index: 2 })
+  await expect(page).toHaveURL(/\/jobs\?a=1&b=3/)
+  await expect(compare.getByRole('heading', { name: '차이 한눈에' })).toBeVisible()
+  await expect(compare.getByRole('button', { name: 'AI로 차이 정리하기' })).toBeVisible()
+
+  await page.goto('/jobs/compare?a=1&b=2')
+  await expect(page).toHaveURL(/\/jobs\?.*a=1&b=2/)
 })

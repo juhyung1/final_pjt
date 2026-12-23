@@ -1,6 +1,5 @@
-// 알림을 화면에 보여 줄 때 쓰는 순수 함수: 종류별 라벨·아이콘·색, 이동 경로, 시간 표시, 날짜 구간 묶기, 벨 배지 글자.
-// 색은 Figma 알림 색 토큰(notify-*)이다. 이동 경로는 API 명세 2.15 "type → 이동 화면(제안)" 표를 따른다.
-import type { IconName } from '@/utils/icons'
+// 알림을 화면에 보여 줄 때 쓰는 순수 함수: 종류 이름, 이동 경로, 시간 표시, 날짜 구간 묶기, 벨 배지 글자.
+// 이동 경로는 API 명세 2.15 "type → 이동 화면(제안)" 표를 따른다.
 import { displayNickname } from '../../utils/withdrawnLabel.ts'
 import type {
   NotificationGroup,
@@ -11,96 +10,28 @@ import type {
 
 export interface NotificationKind {
   label: string
-  icon: IconName
-  /** 종류 글자와 아이콘 색 */
-  textClass: string
-  /** 아이콘 동그라미 배경(같은 색 12%) */
-  circleClass: string
 }
 
 export const NOTIFICATION_KINDS: Record<NotificationType, NotificationKind> = {
-  TEAM_FEEDBACK: {
-    label: '팀 피드백',
-    icon: 'feedback',
-    textClass: 'text-notify-feedback',
-    circleClass: 'bg-notify-feedback/12',
-  },
-  FEEDBACK_ADOPTED: {
-    label: '피드백 채택',
-    icon: 'feedback',
-    textClass: 'text-notify-feedback',
-    circleClass: 'bg-notify-feedback/12',
-  },
-  TEAM_JOINED: {
-    label: '팀 합류',
-    icon: 'team',
-    textClass: 'text-notify-team',
-    circleClass: 'bg-notify-team/12',
-  },
-  POST_COMMENT: {
-    label: '댓글',
-    icon: 'comment',
-    textClass: 'text-notify-comment',
-    circleClass: 'bg-notify-comment/12',
-  },
+  TEAM_FEEDBACK: { label: '팀 피드백' },
+  FEEDBACK_ADOPTED: { label: '피드백 채택' },
+  TEAM_JOINED: { label: '팀 합류' },
+  // 초대장(12/23). 수락·거절 버튼은 TeamInviteActions 가 그 줄 아래에 붙인다.
+  TEAM_INVITED: { label: '팀 초대' },
+  POST_COMMENT: { label: '댓글' },
   // 내 댓글에 답글(12/21). 댓글과 같은 모양, 이름만 다르다. 누르면 그 글(POST)로 간다.
-  COMMENT_REPLIED: {
-    label: '답글',
-    icon: 'comment',
-    textClass: 'text-notify-comment',
-    circleClass: 'bg-notify-comment/12',
-  },
-  FOLLOWED: {
-    label: '팔로우',
-    icon: 'follow',
-    textClass: 'text-notify-follow',
-    circleClass: 'bg-notify-follow/12',
-  },
-  AI_JOB_SUCCEEDED: {
-    label: 'AI 완료',
-    icon: 'ai-success',
-    textClass: 'text-notify-ai-success',
-    circleClass: 'bg-notify-ai-success/12',
-  },
-  AI_JOB_FAILED: {
-    label: 'AI 실패',
-    icon: 'ai-fail',
-    textClass: 'text-notify-ai-fail',
-    circleClass: 'bg-notify-ai-fail/12',
-  },
-  DEADLINE_D1: {
-    label: '마감 D-1',
-    icon: 'deadline',
-    textClass: 'text-notify-deadline',
-    circleClass: 'bg-notify-deadline/12',
-  },
-  MENTOR_ASSIGNED: {
-    label: '멘토 지정',
-    icon: 'team',
-    textClass: 'text-notify-team',
-    circleClass: 'bg-notify-team/12',
-  },
-  MENTOR_REVOKED: {
-    label: '멘토 해제',
-    icon: 'team',
-    textClass: 'text-notify-team',
-    circleClass: 'bg-notify-team/12',
-  },
-  MENTOR_APPLICATION_REJECTED: {
-    label: '멘토 신청 결과',
-    icon: 'team',
-    textClass: 'text-notify-team',
-    circleClass: 'bg-notify-team/12',
-  },
+  COMMENT_REPLIED: { label: '답글' },
+  FOLLOWED: { label: '팔로우' },
+  AI_JOB_SUCCEEDED: { label: 'AI 완료' },
+  AI_JOB_FAILED: { label: 'AI 실패' },
+  DEADLINE_D1: { label: '마감 D-1' },
+  MENTOR_ASSIGNED: { label: '멘토 지정' },
+  MENTOR_REVOKED: { label: '멘토 해제' },
+  MENTOR_APPLICATION_REJECTED: { label: '멘토 신청 결과' },
 }
 
 /** 서버에 없는 종류가 와도 화면이 깨지지 않게 하는 기본 모양 */
-const FALLBACK_KIND: NotificationKind = {
-  label: '알림',
-  icon: 'bell',
-  textClass: 'text-text-muted',
-  circleClass: 'bg-neutral-100',
-}
+const FALLBACK_KIND: NotificationKind = { label: '알림' }
 
 function isKnownType(type: string): type is NotificationType {
   return type in NOTIFICATION_KINDS
@@ -152,7 +83,7 @@ function aiJobTarget(
         ? `/experiments/${item.experimentId}/retro${aiJobQuery(item.targetId)}`
         : '/experiments'
     case 'SKILL_TAG':
-      return item.experienceId != null ? `/experiences/${item.experienceId}/edit` : null
+      return item.experienceId != null ? `/experiences/${item.experienceId}/edit?step=2` : null
     case 'COVER_DRAFT':
       return item.postingId != null
         ? `/postings/${item.postingId}/cover-letter${aiJobQuery(item.targetId)}`
@@ -205,14 +136,15 @@ export function notificationTarget(
     case 'USER':
       return `/users/${item.targetId}`
     case 'TEAM':
-      return '/team'
+      // 초대는 알림 줄에서 답한다. 아직 팀원이 아니라 팀 화면에 가도 볼 것이 없다.
+      return item.type === 'TEAM_INVITED' ? '/notifications' : '/team'
     case 'POSTING':
       return `/postings/${item.targetId}`
     case 'SCHEDULE':
       return '/schedules'
     case 'MENTOR_APPLICATION':
-      // 마이페이지의 멘토 신청 카드(MentorApplicationCard 의 id 와 같다).
-      return '/me?tab=mentor'
+      // 멘토 신청 화면은 없앴다(12/23). 예전에 받은 결과 알림은 마이페이지로 보낸다.
+      return '/me'
     case 'AI_JOB':
       return aiJobTarget(item)
     default:
@@ -263,19 +195,6 @@ export function groupNotifications(
     period,
     items: items.filter((item) => notificationPeriod(item.createdAt, now) === period),
   })).filter((group) => group.items.length > 0)
-}
-
-/**
- * 목록 안에서 "여기까지 읽었어요" 구분선을 넣을 자리: 앞에 안 읽은 알림이 하나 이상 있고 처음으로 나오는 읽은 알림의 id.
- * 전부 안 읽었거나 전부 읽었거나 읽은 알림이 맨 앞부터면(안 읽은 것이 없으면) 구분선이 필요 없어 null 이다. 목록은 최신순이다.
- */
-export function readDividerId(items: Pick<NotificationItem, 'id' | 'readAt'>[]): number | null {
-  let hasUnread = false
-  for (const item of items) {
-    if (item.readAt === null) hasUnread = true
-    else if (hasUnread) return item.id
-  }
-  return null
 }
 
 /** 벨 배지 글자. 0 이면 배지를 그리지 않는다(빈 문자열). 99 를 넘으면 "99+". */

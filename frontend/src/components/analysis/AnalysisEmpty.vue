@@ -27,14 +27,10 @@ const router = useRouter()
           : '기록을 쌓고 분석해 보세요.'
       "
     >
-      <BaseButton
-        v-if="hasRecords === false"
-        variant="create"
-        @click="router.push({ name: 'ExperienceNew' })"
-      >
+      <BaseButton v-if="hasRecords === false" @click="router.push({ name: 'ExperienceNew' })">
         첫 경험 기록하기
       </BaseButton>
-      <BaseButton v-else :loading="running" loading-text="분석 중…" @click="$emit('run')"
+      <BaseButton v-else :loading="running" loading-text="분석 중" @click="$emit('run')"
         >분석하기</BaseButton
       >
     </BaseEmpty>

@@ -85,7 +85,7 @@ function submit() {
           :form="formId"
           variant="danger"
           :loading="loading"
-          loading-text="신고 중…"
+          loading-text="신고 중"
         >
           신고
         </BaseButton>

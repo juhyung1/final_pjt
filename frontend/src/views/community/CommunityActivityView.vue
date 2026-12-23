@@ -56,7 +56,7 @@ const { type, page, items, loading, error } = list
           <BaseButton variant="secondary" :to="{ name: 'CommunityList' }">커뮤니티 보기</BaseButton>
         </BaseEmpty>
 
-        <PostListTable v-else :items="items" :busy="loading" />
+        <PostListTable v-else :items="items" :busy="loading" show-board />
 
         <BasePager
           v-if="list.totalPages.value > 1"
