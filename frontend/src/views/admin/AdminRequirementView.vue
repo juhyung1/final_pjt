@@ -6,7 +6,8 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import ExperimentStatusTabs from '@/components/experiment/ExperimentStatusTabs.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -58,7 +59,11 @@ const groups = computed(() => requirementGroups(list.items.value))
       </BaseChip>
     </div>
 
-    <BaseSkeletonList v-if="loading" :count="2" item-class="h-58 md:h-41.5" gap-class="gap-4" />
+    <!-- 공고마다 상자 하나라 높이가 다르다: 항목이 둘인 상자와 하나인 상자 -->
+    <BaseSkeletonArea v-if="loading" class="flex flex-col gap-4">
+      <BaseSkeleton shape="block" size-class="h-75 md:h-53" />
+      <BaseSkeleton shape="block" size-class="h-43.5 md:h-32.5" />
+    </BaseSkeletonArea>
 
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
       <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>

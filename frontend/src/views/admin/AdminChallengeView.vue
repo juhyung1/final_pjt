@@ -32,7 +32,12 @@ function onCreated() {
       <BasePlusButton label="챌린지 등록" @click="createOpen = true" />
     </BasePageHeader>
 
-    <BaseSkeletonList v-if="list.loading.value" :count="1" item-class="h-80" />
+    <!-- 가짜 데이터 13줄 높이. lg 아래에서는 한 줄의 값이 아래로 접혀 폭마다 다르다. -->
+    <BaseSkeletonList
+      v-if="list.loading.value"
+      :count="1"
+      item-class="h-406 min-[380px]:h-325 lg:h-219"
+    />
 
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
       <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
