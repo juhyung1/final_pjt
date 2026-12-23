@@ -27,15 +27,22 @@ test('가입: 1단계는 이메일만 묻고, 인증하면 계정, 약관, 가�
   await expect(page.getByRole('link', { name: 'Google로 계속하기' })).toBeVisible()
   await expect(newPassword(page)).toHaveCount(0)
   await expect(page.getByLabel('닉네임')).toHaveCount(0)
+  // 번호 칸과 스팸함 안내는 처음부터 보이고, 번호를 보내기 전에는 칸이 잠겨 있다
+  const code = page.getByLabel('인증 번호')
+  const confirm = page.getByRole('button', { name: '확인', exact: true })
+  await expect(page.getByText('메일이 오지 않았을 경우 스팸함도 확인해 주세요.')).toBeVisible()
+  await expect(code).toBeDisabled()
+  await expect(confirm).toBeDisabled()
   await expectNoHorizontalOverflow(page)
 
   await emailBox(page).fill('e2e-mail@example.com')
   await page.getByRole('button', { name: '인증 번호 받기' }).click()
-  await expect(page.getByRole('button', { name: /다시 받기 \d+초/ })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /^\d+초 후 다시 받기$/ })).toBeDisabled()
+  await expect(page.getByText('10분 안에 6자리 번호를 입력해 주세요.')).toBeVisible()
+  await expect(page.getByText(/스팸함/)).toHaveCount(1)
   await expectNoHorizontalOverflow(page)
-  const code = page.getByLabel('인증 번호')
   await code.fill('000000')
-  await page.getByRole('button', { name: '확인', exact: true }).click()
+  await confirm.click()
   await expect(page.getByText('인증 번호가 맞지 않아요.')).toBeVisible()
   await code.fill('123456')
   await code.press('Enter')
@@ -103,7 +110,7 @@ test('가입: 다시 받기를 기다리는 동안 이메일 칸의 Enter 는 �
   await emailBox(page).fill('wait@example.com')
   await emailBox(page).press('Enter')
   await page.getByLabel('인증 번호').fill('12')
-  await expect(page.getByRole('button', { name: /^다시 받기 \d+초$/ })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /^\d+초 후 다시 받기$/ })).toBeDisabled()
   await emailBox(page).press('Enter')
   // 다시 보냈다면 응답이 온 뒤 쓰던 번호가 지워진다
   await page.waitForTimeout(1000)
@@ -141,8 +148,8 @@ test('가입: 이미 쓰는 이메일은 번호를 받을 때 바로 알리고, 
     'href',
     '/find-password',
   )
-  // 메일을 보내지 않았으니 번호 칸도 재요청 대기도 없다
-  await expect(page.getByLabel('인증 번호')).toHaveCount(0)
+  // 메일을 보내지 않았으니 번호 칸은 잠긴 채이고 재요청 대기도 없다
+  await expect(page.getByLabel('인증 번호')).toBeDisabled()
   await expect(send).toBeEnabled()
   await expectNoHorizontalOverflow(page)
 
@@ -150,7 +157,7 @@ test('가입: 이미 쓰는 이메일은 번호를 받을 때 바로 알리고, 
   await expect(notice).toHaveCount(0)
   await expect(email).not.toHaveAttribute('aria-invalid', 'true')
   await send.click()
-  await expect(page.getByLabel('인증 번호')).toBeVisible()
+  await expect(page.getByLabel('인증 번호')).toBeEnabled()
 })
 
 test('가입: 닉네임 칸을 벗어나면 겹치는지 알리고, 값을 고치면 이전 결과를 지운다', async ({
@@ -233,8 +240,10 @@ test('로그인의 "비밀번호 찾기"에서 링크를 요청하면 가입 여
   await expect(
     page.getByText('가입한 이메일이라면 링크가 도착하고, 링크는 10분 동안 한 번만 쓸 수 있어요.'),
   ).toBeVisible()
-  await expect(page.getByText('구글 계정과 이메일 인증 없이 만든 아이디는 쓸 수 없어요.')).toBeVisible()
-  await expect(page.getByRole('button', { name: /다시 받기 \d+초/ })).toBeDisabled()
+  await expect(
+    page.getByText('구글 계정과 이메일 인증 없이 만든 아이디는 쓸 수 없어요.'),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: /^\d+초 후 다시 받기$/ })).toBeDisabled()
   await expectNoHorizontalOverflow(page)
 })
 

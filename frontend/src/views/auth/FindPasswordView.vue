@@ -40,7 +40,7 @@ const { email, error, submitting, isSent, waitSeconds, submit } = useFindPasswor
         :loading="submitting"
         loading-text="보내는 중…"
       >
-        {{ waitSeconds > 0 ? `다시 받기 ${waitSeconds}초` : '링크 받기' }}
+        {{ waitSeconds > 0 ? `${waitSeconds}초 후 다시 받기` : '링크 받기' }}
       </BaseButton>
       <p class="text-xs text-text-muted">
         구글 계정과 이메일 인증 없이 만든 아이디는 쓸 수 없어요.
