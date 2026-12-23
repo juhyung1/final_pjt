@@ -53,7 +53,7 @@ const BANNER_CLASSES = {
       {{ page.banner.value.message }}
     </p>
 
-    <BaseSkeletonList v-if="page.loading.value" :count="2" item-class="h-32" />
+    <BaseSkeletonList v-if="page.loading.value" :count="1" item-class="h-56 md:h-50.5" />
 
     <LoadError
       v-else-if="page.loadError.value"

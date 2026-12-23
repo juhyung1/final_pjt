@@ -4,7 +4,8 @@ import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -75,7 +76,13 @@ const savedExperienceId = computed(() => {
     <ExperiencePrefillNotice v-if="prefillNotice" :notice="prefillNotice" />
     <DraftSavedStatus :saved-at="draftSavedAt" />
 
-    <BaseSkeletonList v-if="loading" item-class="h-32" />
+    <BaseSkeletonArea v-if="loading" class="flex flex-col items-start gap-6 lg:flex-row">
+      <BaseSkeleton
+        shape="block"
+        size-class="h-463 min-w-0 flex-none md:h-308 lg:max-w-190 lg:flex-1"
+      />
+      <BaseSkeleton shape="block" size-class="h-46.5 lg:w-92 lg:shrink-0" />
+    </BaseSkeletonArea>
 
     <LoadError
       v-else-if="loadError"

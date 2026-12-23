@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import PostingDetailSkeleton from '@/components/posting/PostingDetailSkeleton.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import MyApplicationPanel from '@/components/posting/MyApplicationPanel.vue'
 import PostingActions from '@/components/posting/PostingActions.vue'
@@ -64,7 +64,9 @@ const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ??
     <BaseBackLink :to="{ name: 'PostingList' }">등록 공고</BaseBackLink>
 
     <LoadingSwap :loading="loading && !posting" class="flex w-full flex-col gap-4.5">
-      <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
+      <template #skeleton>
+        <PostingDetailSkeleton />
+      </template>
 
       <LoadError
         v-if="error"
