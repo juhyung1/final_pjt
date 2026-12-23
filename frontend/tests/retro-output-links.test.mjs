@@ -153,7 +153,7 @@ test('회고 저장 실패의 링크 오류는 칸으로 옮겨 보이고, 되�
 })
 
 test('회고 보기는 링크를 모두 보여 주고 예전 outputLink 만 있는 회고도 연다', () => {
-  const panel = read('../src/components/experiment/ExperimentStatusPanel.vue')
+  const panel = read('../src/components/experiment/ExperimentRetroCard.vue')
   assert.match(panel, /retro\.value\?\.outputLinks \?\? \[\]/)
   assert.match(panel, /links: retroLinks\.value/)
   const api = read('../src/api/experiments.ts')
@@ -165,8 +165,7 @@ test('회고 보기는 링크를 모두 보여 주고 예전 outputLink 만 있�
 
 test('"링크 추가"는 누르는 순간 칸에서 커서를 빼지 않아(mousedown 기본 동작 막음) 오류 문구 때문에 밀려 클릭이 빗나가지 않는다', () => {
   const fields = read('../src/components/experiment/RetroLinkFields.vue')
-  const button =
-    /<BaseTextButton\b[^>]*>\s*링크 추가\s*<\/BaseTextButton>/.exec(fields)?.[0] ?? ''
+  const button = /<BaseTextButton\b[^>]*>\s*링크 추가\s*<\/BaseTextButton>/.exec(fields)?.[0] ?? ''
   assert.match(button, /@mousedown\.prevent/)
   assert.match(button, /@click="addLink"/)
   // 오류 문구는 그대로 칸 아래에 붙는다(칸마다 error 로 넘김)
