@@ -44,7 +44,7 @@ test('실시간 공고를 앱 안 상세에서 저장하면 관심 공고에 보
   // 목록으로 돌아가면 카드에 관심 표시가 있고, 왼쪽 "내 관심 공고"에서 관심 공고 화면으로 간다
   await page
     .locator('main')
-    .getByRole('link', { name: /공고 검색/ })
+    .getByRole('link', { name: /실시간 공고/ })
     .click()
   await expect(card.getByRole('button', { name: '관심 공고 저장' })).toHaveAttribute(
     'aria-pressed',
@@ -95,12 +95,12 @@ test('실시간 탭에서 정렬·적용 조건 해제·달력 보기를 쓴다'
   await expect(page).toHaveURL(/sort=latest/)
   await expect(titles.first()).toHaveText('상시 인재풀 등록: 개발 (예시)')
 
-  await page.getByRole('button', { name: '달력으로 보기' }).click()
+  await page.getByRole('button', { name: '달력' }).click()
   await expect(page).toHaveURL(/tab=live/)
   await expect(page).toHaveURL(/view=calendar/)
   await expect(page.getByRole('button', { name: '다음 달' })).toBeVisible()
 
-  await page.getByRole('button', { name: '목록으로 보기' }).click()
+  await page.getByRole('button', { name: '목록' }).click()
   await expect(page).not.toHaveURL(/view=calendar/)
   await expect(titles.first()).toBeVisible()
 })

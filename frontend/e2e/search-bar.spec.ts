@@ -74,7 +74,7 @@ for (const [path, name] of [
 
     await funnel.click()
     await expect(panel).toBeVisible()
-    await page.locator('main').click({ position: { x: 2, y: 2 } }) // 창 바깥의 빈 여백(화면 제목은 눈에 보이지 않는다)
+    await page.mouse.click(3, 300) // 창 바깥: 본문 왼쪽의 빈 여백
     await expect(panel).toHaveCount(0)
 
     // 핏루트 표시는 필터까지 지운다

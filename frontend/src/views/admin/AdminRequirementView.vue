@@ -11,7 +11,6 @@ import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useScrollHold } from '@/composables/useScrollHold'
-import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import RequirementCard from '@/features/admin/components/RequirementCard.vue'
 import { useRequirementList } from '@/features/admin/composables/useRequirementList'
 import { useRequirementReview } from '@/features/admin/composables/useRequirementReview'
@@ -37,8 +36,6 @@ const statusOptions = computed(() =>
 <template>
   <div ref="screen" class="flex flex-col gap-6" :style="holdStyle">
     <BasePageHeader title="추출 검수" />
-
-    <AdminTabs />
 
     <div class="flex flex-wrap items-center gap-4">
       <BaseSegmentedControl

@@ -6,7 +6,6 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
-import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import BaseViewToggle from '@/components/common/BaseViewToggle.vue'
 import LivePostingPanel from '@/components/posting/LivePostingPanel.vue'
 import PostingCalendar from '@/components/posting/PostingCalendar.vue'
@@ -23,7 +22,7 @@ import { cn } from '@/utils/cn'
 import type { PostingSortValue } from '@/types/posting'
 
 // S-19 공고 검색. 조건·쪽·불러오기는 usePostingList 가 맡고 이 파일은 화면을 조립한다.
-// 등록 공고 탭은 "목록으로 보기"(결과)와 "달력으로 보기"(마감 달력)를 전환한다.
+// 등록 공고 탭은 "목록"(결과)과 "달력"(마감 달력)를 전환한다.
 // 필터는 검색창의 깔때기 버튼으로 연다. 목록 보기의 오른쪽 칸은 회원의 "내 관심 공고"(ScrapPreviewCard)만 둔다.
 const list = usePostingList()
 const { auth, isLive, isCalendar, filters, page, hasFilter, keywordInput, roles } = list
@@ -34,14 +33,6 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => [
   isCalendar.value,
 ])
 
-const KIND_OPTIONS = [
-  { value: 'posted', label: '등록 공고' },
-  { value: 'live', label: '실시간 공공기관' },
-]
-const kind = computed({
-  get: () => (isLive.value ? 'live' : 'posted'),
-  set: (value) => list.selectTab(value === 'live'),
-})
 const chips = computed(() => conditionChips(filters.value, roles.value))
 // 쪽·조건이 바뀌어 목록 내용이 달라질 때만 바뀌는 키(150ms 로 사라졌다 나타난다). 같은 목록을 다시 불러온 경우에는 그대로다.
 const listKey = computed(
@@ -58,36 +49,11 @@ const interestHint = useInterestRoleHint(
 
 <template>
   <div ref="screen" class="flex flex-col gap-6" :style="holdStyle">
-    <BasePageHeader :title="isLive ? '실시간 공고' : '공고 검색'" />
-    <LivePostingPanel v-if="isLive">
-      <template #kind>
-        <BaseToggleGroup
-          v-model="kind"
-          label="공고 종류"
-          :options="KIND_OPTIONS"
-          data-tour="posting-kind"
-          class="min-[1100px]:hidden"
-        />
-      </template>
-    </LivePostingPanel>
+    <BasePageHeader :title="isLive ? '실시간 공고' : '등록 공고'" />
+    <LivePostingPanel v-if="isLive" />
 
     <template v-else>
-      <!-- 어떤 공고인지는 넓은 화면에서 왼쪽 사이드바가 맡아 여기서는 숨긴다 -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <BaseToggleGroup
-          v-model="kind"
-          label="공고 종류"
-          :options="KIND_OPTIONS"
-          data-tour="posting-kind"
-          class="min-[1100px]:hidden"
-        />
-        <BaseViewToggle
-          class="min-[1100px]:ml-auto"
-          :is-calendar="isCalendar"
-          @change="list.selectView"
-        />
-      </div>
-      <div class="flex items-start gap-2" data-tour="posting-search">
+      <div class="flex flex-wrap items-center gap-3" data-tour="posting-search">
         <div class="min-w-0 flex-1">
           <BaseSearchBar
             v-model="keywordInput"
@@ -105,14 +71,13 @@ const interestHint = useInterestRoleHint(
                 :is-logged-in="auth.isLoggedIn"
                 :login-link="list.loginLink.value"
                 @change="list.setQuery"
-                @select-skill="list.selectSkill"
-                @remove-skill="list.removeSkillChip"
                 @reset="list.resetFilters"
                 @close="close"
               />
             </template>
           </BaseSearchBar>
         </div>
+        <BaseViewToggle class="ml-auto" :is-calendar="isCalendar" @change="list.selectView" />
       </div>
 
       <PostingCalendar
@@ -176,7 +141,7 @@ const interestHint = useInterestRoleHint(
                 :key="listKey"
                 :class="
                   cn(
-                    'flex flex-col gap-3.5 transition-opacity duration-fast ease-out-soft',
+                    'flex flex-col gap-2 transition-opacity duration-fast ease-out-soft',
                     loading && 'opacity-60',
                   )
                 "

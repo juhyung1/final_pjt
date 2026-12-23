@@ -118,7 +118,7 @@ test.describe('상단바', () => {
     )
     for (const column of boxes) expect(new Set(column.map((box) => box.center)).size).toBe(1)
 
-    await nav.getByRole('link', { name: '공고 검색' }).click()
+    await nav.getByRole('link', { name: '등록 공고' }).click()
     await expect(page).toHaveURL(/\/postings$/)
     await expect(proposal).toBeHidden()
   })
@@ -176,7 +176,7 @@ test('하단 이용약관 링크: 맨 위로 올라가는 순간 이미 새 화�
   page,
 }) => {
   await loginAs(page, '/postings')
-  await expect(page.getByRole('heading', { name: '공고 검색' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '등록 공고' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: '페이지 이동' })).toBeVisible() // 목록까지 다 그려진 뒤
   // 목록이 늦게 그려지면 페이지가 아직 짧으므로, 기다리는 동안 계속 맨 아래로 내린다
   await page.waitForFunction(() => {

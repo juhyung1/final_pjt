@@ -24,7 +24,7 @@ test('채용 공고 하위 메뉴는 공고 검색·실시간 공고·관심 공
   assert.deepEqual(
     posting.children.map((c) => [c.title, c.to]),
     [
-      ['공고 검색', '/postings'],
+      ['등록 공고', '/postings'],
       ['실시간 공고', '/postings?tab=live'],
       ['관심 공고', '/scraps'],
       ['지원 현황', '/scraps?tab=applications'],

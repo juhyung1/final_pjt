@@ -61,7 +61,7 @@ const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ??
 
 <template>
   <div class="flex w-full flex-col gap-4.5">
-    <BaseBackLink :to="{ name: 'PostingList' }">공고 검색</BaseBackLink>
+    <BaseBackLink :to="{ name: 'PostingList' }">등록 공고</BaseBackLink>
 
     <LoadingSwap :loading="loading && !posting" class="flex w-full flex-col gap-4.5">
       <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
@@ -75,7 +75,7 @@ const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ??
           다시 시도
         </BaseButton>
         <BaseButton variant="secondary" @click="router.push({ name: 'PostingList' })">
-          공고 검색으로
+          등록 공고로
         </BaseButton>
       </LoadError>
 
