@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { QUADRANT_HINTS, QUADRANT_NAMES } from '@/api/analyses'
 import { placeLabels } from '@/api/quadrantLabels'
 import BaseCard from '@/components/common/BaseCard.vue'
+import { useSeenOnce } from '@/composables/useSeenOnce'
 import type { AnalysisScore, Quadrant } from '@/types/analysis'
 import { topRoleId } from '@/utils/analysisTop'
 import { cn } from '@/utils/cn'
@@ -46,6 +47,9 @@ const topId = computed(() => topRoleId(scores))
 // 점수가 비슷한 직무끼리 이름이 겹치지 않게, 점 자리의 실제 크기를 재서 이름 자리를 정한다(quadrantLabels.ts).
 const area = ref<HTMLElement | null>(null)
 const areaSize = ref({ width: 0, height: 0 })
+// 처음 보일 때 점이 제자리에서 하나씩 커지고 이름이 따라 나타난다.
+const isSeen = useSeenOnce(area)
+const dotDelay = (index: number) => `${Math.min(index, 6) * 80}ms`
 let observer: ResizeObserver | undefined
 
 function measure() {
@@ -118,7 +122,7 @@ function label(score: AnalysisScore): string {
             :role="readonly ? 'img' : undefined"
             :class="
               cn(
-                'absolute flex size-7.5 -translate-x-1/2 -translate-y-1/2 animate-dot-in items-center justify-center rounded-full border-0 bg-transparent p-0',
+                'absolute flex size-7.5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-transparent p-0',
                 !readonly && 'cursor-pointer',
                 score.jobRoleId === selectedId && 'bg-select-ring',
               )
@@ -134,22 +138,28 @@ function label(score: AnalysisScore): string {
             <span
               :class="
                 cn(
-                  'size-3.5 rounded-full border-2 border-white',
+                  'size-3.5 rounded-full border-2 border-white print:animate-none',
+                  isSeen && 'animate-trend-dot',
                   DOT_COLORS[index % DOT_COLORS.length],
                   score.jobRoleId === topId && 'size-5 ring-2 ring-primary-600 ring-offset-1',
                 )
               "
+              :style="{ animationDelay: dotDelay(index) }"
               aria-hidden="true"
             ></span>
             <span
               :class="
                 cn(
-                  'absolute max-w-28 -translate-y-1/2 truncate text-xs font-semibold text-ink',
+                  'absolute max-w-28 -translate-y-1/2 truncate text-xs font-semibold text-ink print:animate-none',
+                  isSeen && 'animate-dot-in',
                   score.jobRoleId === topId && 'max-w-36 font-bold text-primary-700',
                   labelPlaces[index].side === 'left' ? 'right-full -mr-0.75' : 'left-full -ml-0.75',
                 )
               "
-              :style="{ top: `calc(50% + ${labelPlaces[index].dy}px)` }"
+              :style="{
+                top: `calc(50% + ${labelPlaces[index].dy}px)`,
+                animationDelay: dotDelay(index),
+              }"
               :title="score.jobRoleName"
               aria-hidden="true"
             >

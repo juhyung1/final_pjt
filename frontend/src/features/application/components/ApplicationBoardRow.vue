@@ -141,7 +141,7 @@ const isUrgent = (date: string) => (daysLeft(date) ?? 99) <= 3
         size="sm"
         :aria-label="`${row.title} 일정 추가`"
         @click="$emit('add-schedule')"
-        >{{ row.livePostingId ? '+ 면접 일정 추가' : '+ 일정 추가' }}</BaseTextButton
+        >{{ row.livePostingId ? '면접 일정 추가' : '일정 추가' }}</BaseTextButton
       >
     </div>
   </div>
