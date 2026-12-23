@@ -23,6 +23,9 @@ export function useSavedCover({ postingId, value, onSaved }: Options) {
   const conflictOpen = ref(false)
   const savedAt = ref<string | null>(null)
   const savedJson = ref('')
+  // 마지막 저장이 "최종본 저장"이면 그때 보낸 값. 그냥 "저장"하면 비운다(서버에서 작성 중으로 바뀌므로 최종본 저장을 다시 누를 수 있어야 한다).
+  const finalJson = ref('')
+  let loadedFinal = false
   let version = 0
   let askedFinal = false
   let seq = 0 // 공고를 옮기면 앞 공고의 늦은 응답을 버린다
@@ -30,10 +33,14 @@ export function useSavedCover({ postingId, value, onSaved }: Options) {
 
   const currentJson = computed(() => JSON.stringify(value()))
   const isDirty = computed(() => currentJson.value !== savedJson.value && hasCoverContent(value()))
+  const isFinalSaved = computed(
+    () => finalJson.value !== '' && finalJson.value === currentJson.value,
+  )
 
   function note(cover: SavedCover | null) {
     version = cover?.version ?? 0
     savedAt.value = cover?.updatedAt ?? null
+    loadedFinal = cover?.finished ?? false
   }
 
   /** 다른 공고나 AI 결과를 열 때: 저장한 적 없는 상태로 되돌린다. */
@@ -43,6 +50,7 @@ export function useSavedCover({ postingId, value, onSaved }: Options) {
     error.value = ''
     conflictOpen.value = false
     savedJson.value = ''
+    finalJson.value = ''
     note(null)
   }
 
@@ -64,6 +72,7 @@ export function useSavedCover({ postingId, value, onSaved }: Options) {
   /** 화면에 저장한 글을 채운 뒤 부른다. 지금 글을 "저장된 글"로 본다. */
   function markClean() {
     savedJson.value = currentJson.value
+    finalJson.value = loadedFinal ? currentJson.value : ''
   }
 
   async function save(final = false, overwrite = false): Promise<boolean> {
@@ -89,6 +98,7 @@ export function useSavedCover({ postingId, value, onSaved }: Options) {
       if (mine !== seq) return false
       note(cover)
       savedJson.value = JSON.stringify(sent)
+      finalJson.value = final ? savedJson.value : ''
       conflictOpen.value = false
       onSaved(sent)
       showToast({
@@ -121,5 +131,17 @@ export function useSavedCover({ postingId, value, onSaved }: Options) {
     window.removeEventListener('beforeunload', onBeforeUnload)
   })
 
-  return { saving, error, conflictOpen, savedAt, isDirty, reset, load, markClean, save, overwrite }
+  return {
+    saving,
+    error,
+    conflictOpen,
+    savedAt,
+    isDirty,
+    isFinalSaved,
+    reset,
+    load,
+    markClean,
+    save,
+    overwrite,
+  }
 }

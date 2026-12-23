@@ -111,7 +111,10 @@ test('pushVersion: 같은 글이면 새 버전을 만들지 않고 번호는 이
   assert.deepEqual(v1, [{ id: 1, label: '처음 글', text: 'a', applied: [] }])
   assert.equal(pushVersion(v1, '확정 1', 'a').length, 1)
   const v2 = pushVersion(v1, '확정 1', 'b')
-  assert.deepEqual(v2.map((v) => v.id), [1, 2])
+  assert.deepEqual(
+    v2.map((v) => v.id),
+    [1, 2],
+  )
 })
 
 import { ref, nextTick } from 'vue'
@@ -121,11 +124,28 @@ function setup() {
   const texts = ref(['서버를 만들었다', '둘째 문항 글'])
   const selected = ref(0)
   const reviewNo = ref([1, 1]) // 문항마다 첨삭을 받은 횟수
-  const key = { get value() { return `${selected.value}-${reviewNo.value[selected.value]}` } }
-  const suggestionsOf = [[{ quote: '만들었다', text: '설계했다' }], [{ quote: '둘째', text: '두 번째' }]]
-  const text = { get value() { return texts.value[selected.value] } }
-  const setText = (v) => { texts.value[selected.value] = v }
-  const suggestions = { get value() { return suggestionsOf[selected.value] } }
+  const key = {
+    get value() {
+      return `${selected.value}-${reviewNo.value[selected.value]}`
+    },
+  }
+  const suggestionsOf = [
+    [{ quote: '만들었다', text: '설계했다' }],
+    [{ quote: '둘째', text: '두 번째' }],
+  ]
+  const text = {
+    get value() {
+      return texts.value[selected.value]
+    },
+  }
+  const setText = (v) => {
+    texts.value[selected.value] = v
+  }
+  const suggestions = {
+    get value() {
+      return suggestionsOf[selected.value]
+    },
+  }
   const flow = useCoverReviewFlow(text, setText, suggestions, key)
   return { texts, selected, reviewNo, flow }
 }
@@ -139,7 +159,10 @@ test('첨삭 흐름: 문항을 오가도 문항별 처음 글·반영 기록이 
   selected.value = 1
   flow.ensure()
   assert.equal(flow.original.value, '둘째 문항 글')
-  assert.deepEqual(flow.versions.value.map((v) => v.label), ['처음 글'])
+  assert.deepEqual(
+    flow.versions.value.map((v) => v.label),
+    ['처음 글'],
+  )
   selected.value = 0
   flow.ensure()
   assert.equal(flow.original.value, '서버를 만들었다')
@@ -174,8 +197,14 @@ test('첨삭 흐름: 이전 버전을 되돌리면 그 버전에 반영된 제�
     { quote: '배포했다', text: '무중단 배포했다' },
   ]
   const flow = useCoverReviewFlow(
-    { get value() { return texts.value[0] } },
-    (v) => { texts.value[0] = v },
+    {
+      get value() {
+        return texts.value[0]
+      },
+    },
+    (v) => {
+      texts.value[0] = v
+    },
     { value: sugg },
     { value: '0-1' },
   )
@@ -199,14 +228,15 @@ test('첨삭 흐름: 이전 버전을 되돌리면 그 버전에 반영된 제�
 test('최종본 저장: 기다리는 동안 문항을 옮기거나 글을 고쳐도 보낸 글만 최종본이 된다', () => {
   const { texts, selected, flow } = setup()
   flow.ensure()
+  texts.value[0] = '다듬은 글'
   const sent = texts.value[0]
   const markFinal = flow.prepareFinal()
   texts.value[0] = '저장하는 동안 더 고친 글'
   selected.value = 1
   flow.ensure()
   markFinal()
-  assert.equal(flow.confirmedText.value, null)
+  assert.ok(!flow.versions.value.some((v) => v.label.startsWith('최종본')))
   selected.value = 0
-  assert.equal(flow.confirmedText.value, sent)
+  assert.match(flow.versions.value.at(-1).label, /^최종본/)
   assert.equal(flow.versions.value.at(-1).text, sent)
 })

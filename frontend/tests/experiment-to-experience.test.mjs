@@ -193,7 +193,7 @@ test('다시 만들기가 실패했으면 비교 결과가 없거나 불러오�
   assert.ok(button > 0)
   // 안내와 버튼은 헤더 바로 아래, 상태별 분기(비교 불가·불러오는 중·오류·결과 없음·결과) 앞에 있다
   assert.ok(view.indexOf('<CompareHeader') < button)
-  for (const branch of ['<CompareBlocked', '<BaseSkeletonList v-else-if="loading && !compare"', '<LoadError', '<BaseEmpty v-else-if="compare && !role"', '<template v-else-if="compare && role">']) {
+  for (const branch of ['<CompareBlocked', '<BaseSkeletonArea v-else-if="loading && !compare"', '<LoadError', '<BaseEmpty v-else-if="compare && !role"', '<template v-else-if="compare && role">']) {
     assert.ok(button < view.indexOf(branch), `${branch} 앞에 있어야 한다`)
   }
   // 결과가 있는 분기 안에는 같은 버튼이 다시 없다(두 번 보이지 않는다)

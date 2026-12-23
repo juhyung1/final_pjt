@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import SharedExperienceList from '@/features/share/components/SharedExperienceList.vue'
 import SharedScoreCard from '@/features/share/components/SharedScoreCard.vue'
 import { useSharedResult } from '@/features/share/composables/useSharedResult'
@@ -15,7 +16,15 @@ const { loading, result, failure, quadrant, isHold, isStale, load } = useSharedR
 
 <template>
   <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
-    <BaseSkeletonList v-if="loading" :count="2" item-class="h-40" />
+    <BaseSkeletonArea v-if="loading" class="flex flex-col gap-6">
+      <div class="flex flex-col gap-1.5">
+        <BaseSkeleton size-class="h-4.5 w-60" />
+        <BaseSkeleton size-class="h-7 w-48 lg:h-11" />
+        <BaseSkeleton size-class="h-13 w-3/4 md:h-6" />
+      </div>
+      <BaseSkeleton shape="block" size-class="h-81 md:h-60" />
+      <BaseSkeleton shape="block" size-class="h-152 md:h-121" />
+    </BaseSkeletonArea>
 
     <BaseCard v-else-if="failure" radius="lg">
       <div class="flex flex-col items-center gap-3 px-2 py-6 text-center" :data-kind="failure.kind">

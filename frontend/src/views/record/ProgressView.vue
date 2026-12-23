@@ -2,7 +2,8 @@
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ProgressChart from '@/features/progress/components/ProgressChart.vue'
@@ -48,7 +49,20 @@ const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
     </div>
 
     <LoadingSwap :loading="loading" class="flex flex-col gap-6">
-      <template #skeleton><BaseSkeletonList :count="1" item-class="h-96" /></template>
+      <template #skeleton>
+        <BaseSkeletonArea class="flex flex-col items-start gap-6.75 min-[1440px]:flex-row">
+          <BaseSkeleton
+            shape="block"
+            size-class="aspect-340/330 h-auto sm:aspect-852/523 min-[1440px]:min-w-0 min-[1440px]:flex-1"
+          />
+          <div class="flex w-full flex-col gap-4 min-[1440px]:w-56 min-[1440px]:shrink-0">
+            <BaseSkeleton size-class="h-6 w-20" />
+            <BaseSkeleton size-class="h-12 w-24" />
+            <BaseSkeleton size-class="h-6 w-48" />
+            <BaseSkeleton size-class="h-24 w-full" />
+          </div>
+        </BaseSkeletonArea>
+      </template>
 
       <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
         <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>

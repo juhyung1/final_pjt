@@ -10,13 +10,13 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ExperienceFilterBar from '@/features/experience/components/ExperienceFilterBar.vue'
 import ExperienceSearchDraft from '@/features/experience/components/ExperienceSearchDraft.vue'
 import ExperienceListItem from '@/features/experience/components/ExperienceListItem.vue'
 import { experienceFilterChips, withoutChip } from '@/features/experience/experienceFilterChips'
-import { useIsDesktop } from '@/composables/useIsDesktop'
 import { useExperienceList } from '@/features/experience/composables/useExperienceList'
 import { cn } from '@/utils/cn'
 
@@ -49,14 +49,12 @@ function removeApplied(key: 'period' | 'type' | 'competencyId') {
   list.applyFilters()
 }
 
-// 모바일: 필터 카드는 접혀 있고 "필터 (N)" 버튼으로 연다. 데스크톱(lg)은 늘 펼쳐 둔다. 펼친 모바일 카드는 길어서 상단바 아래에 붙이지 않는다.
-const isDesktop = useIsDesktop()
+// 필터 카드는 접혀 있고 "필터 (N)" 버튼으로 연다(12/23 사용자 결정: PC 도 같다). 고르면 바로 목록이 바뀐다.
 const isFilterOpen = ref(false)
 // 쪽·조건이 바뀌어 목록 내용이 달라질 때만 바뀌는 키(150ms 로 사라졌다 나타난다). 같은 목록을 다시 불러온 경우에는 그대로다.
 const listKey = computed(
   () => `${items.value[0]?.id ?? ''}:${items.value.length}:${items.value.at(-1)?.id ?? ''}`,
 )
-const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
 // 목업의 검색칸·직무 칩은 서버 조건이 없어 모양만 있다. 뺄지 정할 때까지 개발 서버에서만 보인다(배포 빌드에는 나오지 않는다).
 const showSearchDraft = import.meta.env.DEV
 </script>
@@ -71,7 +69,6 @@ const showSearchDraft = import.meta.env.DEV
 
     <div data-tour="experience-filter">
       <BaseButton
-        class="lg:hidden"
         variant="secondary"
         aria-controls="experience-filter"
         :aria-expanded="isFilterOpen"
@@ -79,7 +76,7 @@ const showSearchDraft = import.meta.env.DEV
       >
         필터 ({{ appliedChips.length }})
       </BaseButton>
-      <BaseCollapse id="experience-filter" :open="showFilters" :class="isDesktop ? '' : 'pt-2'">
+      <BaseCollapse id="experience-filter" :open="isFilterOpen" class="pt-2">
         <ExperienceFilterBar
           v-model="filters"
           :competency-options="competencyOptions"
@@ -102,9 +99,12 @@ const showSearchDraft = import.meta.env.DEV
       >
       <span class="text-label text-ink-muted">최신 날짜 먼저</span>
     </p>
+    <BaseSkeleton v-else-if="!error" size-class="h-6 w-40" />
 
     <LoadingSwap :loading="loading && !loaded" class="flex flex-col gap-6">
-      <template #skeleton><BaseSkeletonList :count="4" item-class="h-24" /></template>
+      <template #skeleton>
+        <BaseSkeletonList :count="1" item-class="h-158 min-[380px]:h-134 sm:h-113" />
+      </template>
 
       <LoadError v-if="error && !loaded" :message="error.message" :request-id="error.requestId">
         <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
@@ -128,7 +128,11 @@ const showSearchDraft = import.meta.env.DEV
           <BaseButton variant="secondary" @click="list.resetFilters">필터 초기화</BaseButton>
         </BaseEmpty>
 
-        <BaseSkeletonList v-if="loading && !items.length" :count="4" item-class="h-24" />
+        <BaseSkeletonList
+          v-if="loading && !items.length"
+          :count="1"
+          item-class="h-158 min-[380px]:h-134 sm:h-113"
+        />
 
         <Transition name="fade-fast" mode="out-in">
           <ul

@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  addSkill,
   conditionChips,
   parseSkills,
   removeSkill,
   requirementGroups,
+  tagSummary,
 } from '../src/features/posting/postingView.ts'
 import { addDays, dayTitle, monthTitle, monthWeeks, shiftMonth } from '../src/utils/calendar.ts'
 
@@ -63,27 +63,30 @@ test('우대만을 켜면 기술 칩에 우대가 붙는다', () => {
   assert.equal(chip.text, 'SQL 우대')
 })
 
-test('요구 역량은 필수 → 우대 → 요구 순으로 묶고 max 개까지만 보여 준다', () => {
+test('요구 역량은 필수 → 우대 → 요구 순으로 묶고, 둘 이상이면 "첫 번째 외 n개"로 줄인다', () => {
   const req = (name, requirementType) => ({ id: name, name, requirementType })
-  const groups = requirementGroups(
-    [
-      req('A', 'PREFERRED'),
-      req('B', 'REQUIRED'),
-      req('C', 'REQUIRED'),
-      req('D', 'REQUIRED'),
-      req('E', 'REQUIRED'),
-      req('F', 'UNSPECIFIED'),
-    ],
-    3,
-  )
+  const groups = requirementGroups([
+    req('A', 'PREFERRED'),
+    req('B', 'REQUIRED'),
+    req('C', 'REQUIRED'),
+    req('D', 'REQUIRED'),
+    req('F', 'UNSPECIFIED'),
+  ])
   assert.deepEqual(
-    groups.map((g) => [g.label, g.names, g.rest]),
+    groups.map((g) => [g.label, g.summary]),
     [
-      ['필수', ['B', 'C', 'D'], 1],
-      ['우대', ['A'], 0],
-      ['요구', ['F'], 0],
+      ['필수', 'B 외 2개'],
+      ['우대', 'A'],
+      ['요구', 'F'],
     ],
   )
+  assert.deepEqual(requirementGroups([]), [])
+})
+
+test('태그는 둘부터 "외 n개"로 줄인다', () => {
+  assert.equal(tagSummary([]), '')
+  assert.equal(tagSummary(['정규직']), '정규직')
+  assert.equal(tagSummary(['정규직', '무기계약직']), '정규직 외 1개')
 })
 
 test('월간 달력은 월요일부터 시작하고 7칸씩 채운다', () => {
@@ -141,13 +144,9 @@ test('숫자가 아니거나 같은 id 인 기술은 버리고 최대 5개까지
   assert.equal(many.length, 5)
 })
 
-test('기술 더하기는 중복과 한도를 막고, 빼기는 그 기술만 지운다', () => {
+test('기술 빼기는 그 기술만 지운다', () => {
   const java = { id: '3', name: 'Java' }
   const sql = { id: '5', name: 'SQL' }
-  assert.deepEqual(addSkill([java], sql), [java, sql])
-  assert.deepEqual(addSkill([java], java), [java])
-  const full = parseSkills(['1', '2', '3', '4', '5'], [])
-  assert.equal(addSkill(full, sql), full)
   assert.deepEqual(removeSkill([java, sql], '3'), [sql])
 })
 
@@ -196,9 +195,8 @@ test('필수와 우대를 함께 고르면 기술 칩에 둘 다 붙는다', () 
 
 // 12/21 QA 2차 5번: 상시채용 필터는 칩("상시채용")으로 보이고, 칩 ×·전체 해제에서 주소의 alwaysOpen 이 지워진다.
 test('상시채용을 켜면 "상시채용" 칩이 생기고 칩 해제·전체 해제가 alwaysOpen 을 지운다', async () => {
-  const { chipRemovalPatch, clearAllChipsPatch } = await import(
-    '../src/features/posting/postingView.ts'
-  )
+  const { chipRemovalPatch, clearAllChipsPatch } =
+    await import('../src/features/posting/postingView.ts')
   const chips = conditionChips(filters({ alwaysOpen: true }), roles)
   assert.deepEqual(chips, [{ key: 'always', text: '상시채용' }])
   assert.deepEqual(chipRemovalPatch('always'), { alwaysOpen: '' })
@@ -215,5 +213,8 @@ test('상시채용 체크 칸·주소 읽기·mock 필터가 연결돼 있다', 
   )
   const panel = read('../src/components/posting/PostingFilterPanel.vue')
   assert.match(panel, /label="상시채용"[\s\S]*?\{ alwaysOpen: flag\(\$event\) \}/)
-  assert.match(read('../src/api/mock/postings.js'), /\.filter\(\(p\) => !alwaysOpen \|\| !p\.expiresAt\)/)
+  assert.match(
+    read('../src/api/mock/postings.js'),
+    /\.filter\(\(p\) => !alwaysOpen \|\| !p\.expiresAt\)/,
+  )
 })

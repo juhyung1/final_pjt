@@ -9,7 +9,8 @@ import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import CoverDraftPanel from '@/components/posting/CoverDraftPanel.vue'
 import CoverInputPanel from '@/components/posting/CoverInputPanel.vue'
 import CoverReviewFlow from '@/components/posting/CoverReviewFlow.vue'
@@ -38,7 +39,7 @@ const terms = computed(() => [
   ...work.resultTerms.value,
 ])
 // 서버 저장(12/23): 위의 "저장"은 쓰던 그대로, 마무리의 "최종본 저장"은 모든 문항을 채웠으면 최종본으로 남긴다.
-const { saving, error: saveError, conflictOpen, savedAt, isDirty } = work.saved
+const { saving, error: saveError, conflictOpen, savedAt, isDirty, isFinalSaved } = work.saved
 const { ready } = work
 let isFinalAsked = false
 async function saveNow() {
@@ -93,11 +94,21 @@ const label = computed(() =>
       <BaseBackLink :to="{ name: 'CoverLetterList' }">자소서 목록</BaseBackLink>
     </nav>
 
-    <BaseSkeletonList
+    <BaseSkeletonArea
       v-if="(loading && !posting) || (posting && !ready)"
-      :count="2"
-      item-class="h-40"
-    />
+      class="flex flex-col gap-6"
+    >
+      <BaseSkeleton size-class="mb-10 h-35 w-2/3 md:h-11" />
+      <BaseSkeleton size-class="h-9 w-40" />
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <BaseSkeleton shape="block" size-class="h-178 md:h-137 lg:h-167 lg:w-85 lg:shrink-0" />
+        <BaseSkeleton shape="block" size-class="h-126 md:h-119 lg:h-124 lg:min-w-0 lg:flex-1" />
+        <div class="flex w-full flex-col gap-3 lg:w-90 lg:shrink-0">
+          <BaseSkeleton size-class="h-6 w-12" />
+          <BaseSkeleton size-class="h-12 w-full" />
+        </div>
+      </div>
+    </BaseSkeletonArea>
 
     <LoadError
       v-else-if="loadError"
@@ -251,6 +262,7 @@ const label = computed(() =>
         :limit="work.limit.value"
         :flow="reviewFlow"
         :saving="saving"
+        :final-saved="isFinalSaved"
         @save="saveFinal"
       />
     </template>

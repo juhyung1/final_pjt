@@ -1,12 +1,12 @@
 import type { SignupForm } from '@/types/user'
 
 // 로그인·가입 입력 규칙(서버 AuthController 의 Credentials·Registration·EmailRule 과 같다: 필수, 가입 아이디는
-// 이메일 주소(100자), 이름·닉네임 50자, 가입 비밀번호 8~20자·영어(대소문자 무관)·숫자·특수문자 각 1개 이상·공백 뺀 ASCII 글자만(서버 PasswordRule 과 같다), 필수 약관 2개).
+// 이메일 주소(100자), 닉네임 50자, 가입 비밀번호 8~20자·영어(대소문자 무관)·숫자·특수문자 각 1개 이상·공백 뺀 ASCII 글자만(서버 PasswordRule 과 같다), 필수 약관 2개).
 // 비밀번호 확인 칸은 화면에서만 비교한다(서버로 보내지 않는다).
 // 칸을 벗어날 때(blur) 먼저 알려 주는 용도이고, 최종 판단은 서버가 한다. 반환: { 칸 이름: 문구 }
 // 비밀번호 규칙은 가입에만 건다. 로그인(validateLogin)은 규칙 전에 가입한 회원도 들어와야 해서 비어 있는지만 본다.
 export const EMAIL_MAX = 100
-export const NAME_MAX = 50
+export const NICKNAME_MAX = 50
 export const PASSWORD_MIN = 8
 export const PASSWORD_MAX = 20
 
@@ -90,12 +90,10 @@ export function validateSignup(form: SignupForm): Errors {
   const errors: Errors = newPasswordErrors(form.password, form.passwordConfirm, 'password')
   const email = emailProblem(form.loginId)
   if (email) errors.loginId = email
-  const name = form.name.trim()
-  if (!name) errors.name = '이름을 입력해 주세요.'
-  else if (name.length > NAME_MAX) errors.name = `이름은 ${NAME_MAX}자까지 쓸 수 있어요.`
   const nickname = form.nickname.trim()
   if (!nickname) errors.nickname = '닉네임을 입력해 주세요.'
-  else if (nickname.length > NAME_MAX) errors.nickname = `닉네임은 ${NAME_MAX}자까지 쓸 수 있어요.`
+  else if (nickname.length > NICKNAME_MAX)
+    errors.nickname = `닉네임은 ${NICKNAME_MAX}자까지 쓸 수 있어요.`
   // 필수 약관(서버 AccountService.requireAgreements 와 같은 문구)
   if (!form.agreeTerms) errors.agreeTerms = '이용약관에 동의해 주세요.'
   if (!form.agreePrivacy) errors.agreePrivacy = '개인정보 수집·이용에 동의해 주세요.'

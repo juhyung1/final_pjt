@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
@@ -6,21 +7,23 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { useScrollHold } from '@/composables/useScrollHold'
 import AdminPostingFilters from '@/features/admin/components/AdminPostingFilters.vue'
 import AdminPostingFormModal from '@/features/admin/components/AdminPostingFormModal.vue'
 import AdminPostingHead from '@/features/admin/components/AdminPostingHead.vue'
 import AdminPostingRow from '@/features/admin/components/AdminPostingRow.vue'
 import AdminSummaryCard from '@/features/admin/components/AdminSummaryCard.vue'
-import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import { useAdminPostings } from '@/features/admin/composables/useAdminPostings'
 
 // A-01 공고 관리(운영자). 목록·입력창·삭제·AI 추출 상태는 useAdminPostings 가 맡고 이 파일은 화면을 조립한다.
 const p = useAdminPostings()
 const { form, ai, error, keywordInput } = p
+// 다시 읽는 동안 목록이 뼈대로 바뀌어 문서가 짧아진다. 그동안 스크롤 자리를 지킨다.
+const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.loading.value)
 </script>
 
 <template>
-  <section class="flex flex-col gap-6">
+  <section ref="screen" class="flex flex-col gap-6" :style="holdStyle">
     <BasePageHeader title="공고 관리">
       <BaseButton
         variant="secondary"
@@ -32,8 +35,6 @@ const { form, ai, error, keywordInput } = p
       </BaseButton>
       <BaseButton variant="create" @click="p.create">공고 등록</BaseButton>
     </BasePageHeader>
-
-    <AdminTabs />
 
     <AdminSummaryCard />
 
@@ -49,7 +50,7 @@ const { form, ai, error, keywordInput } = p
       @reset="p.resetAll"
     />
 
-    <BaseSkeletonList v-if="p.loading.value" :count="5" item-class="h-14" />
+    <BaseSkeletonList v-if="p.loading.value" :count="1" item-class="h-236 md:h-82" />
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="() => p.load()">다시 시도</BaseButton>
     </LoadError>

@@ -24,15 +24,21 @@ test('목록 카드와 상세가 모두 하트 하나를 쓴다', () => {
 
 test('저장 이유·메모를 받거나 보여 주는 화면이 없다', () => {
   for (const name of ['ScrapModal', 'ScrapEditModal', 'ScrapReasonInput']) {
-    assert.equal(existsSync(new URL(`../src/components/posting/${name}.vue`, import.meta.url)), false)
+    assert.equal(
+      existsSync(new URL(`../src/components/posting/${name}.vue`, import.meta.url)),
+      false,
+    )
   }
-  assert.doesNotMatch(read('../src/components/posting/ScrapItem.vue'), /item\.(reason|note)|수정</)
+  assert.doesNotMatch(
+    read('../src/features/posting/components/ScrapListRow.vue'),
+    /item\.(reason|note)|수정</,
+  )
 })
 
 test('목록의 삭제 확인창은 자동 마감 일정이 함께 지워지고 직접 만든 것은 남는다고 안내한다', () => {
   assert.match(
     read('../src/views/job/ScrapListView.vue'),
-    /자동으로 넣은 마감 일정도 지워져요\. 지원 상태·지원 메모와 직접 만들거나 고친 일정은 남아요\./,
+    /자동으로 넣은 마감 일정도 지워져요\. 지원 상태·메모와 직접 만들거나 고친 일정은 남아요\./,
   )
 })
 

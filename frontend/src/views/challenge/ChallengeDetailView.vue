@@ -2,7 +2,7 @@
 import { useRouter } from 'vue-router'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import ChallengeDetailSkeleton from '@/features/challenge/components/ChallengeDetailSkeleton.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ChallengeCertifyCard from '@/features/challenge/components/ChallengeCertifyCard.vue'
 import ChallengeCertList from '@/features/challenge/components/ChallengeCertList.vue'
@@ -11,7 +11,7 @@ import ChallengeRecordCard from '@/features/challenge/components/ChallengeRecord
 import { useChallengeDetail } from '@/features/challenge/composables/useChallengeDetail'
 import { cn } from '@/utils/cn'
 
-// S-27 챌린지 상세. 참여·취소와 달성도(위쪽), 인증하기·인증 내역(두 칸), 기록 현황(JL13, Figma 에 없는 기존 기능)을 한 화면에서 한다.
+// S-27 챌린지 상세. 참여·취소와 달성도(위쪽), 인증하기·기록 현황 달력(두 칸), 인증 내역(전체 너비)을 한 화면에서 한다.
 // 상태와 요청은 useChallengeDetail 이 맡고 이 파일은 화면을 조립한다.
 const router = useRouter()
 const detail = useChallengeDetail()
@@ -23,7 +23,7 @@ const { activityType, selected } = certify
   <div class="flex flex-col gap-6">
     <BaseBackLink :to="{ name: 'ChallengeList' }">챌린지 목록</BaseBackLink>
 
-    <BaseSkeletonList v-if="detail.loading.value && !challenge" :count="2" item-class="h-40" />
+    <ChallengeDetailSkeleton v-if="detail.loading.value && !challenge" />
 
     <LoadError
       v-else-if="detail.notFound.value"
@@ -65,7 +65,7 @@ const { activityType, selected } = certify
         {{ actionError || notice }}
       </p>
 
-      <div class="flex flex-col items-start gap-6 lg:flex-row">
+      <div class="flex flex-col items-start gap-5 lg:flex-row">
         <div class="w-full min-w-0 lg:flex-1">
           <ChallengeCertifyCard
             v-model:activity-type="activityType"
@@ -83,25 +83,22 @@ const { activityType, selected } = certify
             @retry="certify.loadCandidates"
           />
         </div>
-        <div
-          v-if="detail.joined.value && detail.participation.value"
-          class="w-full lg:w-105 lg:flex-none"
-        >
-          <ChallengeCertList
-            :certifications="detail.participation.value.certifications"
-            :can-certify="detail.canCertify.value"
-            :is-busy="detail.busy.value"
-            @open-checkin="detail.openCheckin"
-            @uncertify="detail.onUncertify"
+        <div v-if="detail.joined.value && detail.record.value" class="w-full lg:w-90 lg:flex-none">
+          <ChallengeRecordCard
+            :record="detail.record.value"
+            :weeks="detail.weeks.value"
+            :today="detail.today.value"
           />
         </div>
       </div>
 
-      <ChallengeRecordCard
-        v-if="detail.joined.value && detail.record.value"
-        :record="detail.record.value"
-        :weeks="detail.weeks.value"
-        :today="detail.today.value"
+      <ChallengeCertList
+        v-if="detail.joined.value && detail.participation.value"
+        :certifications="detail.participation.value.certifications"
+        :can-certify="detail.canCertify.value"
+        :is-busy="detail.busy.value"
+        @open-checkin="detail.openCheckin"
+        @uncertify="detail.onUncertify"
       />
     </template>
   </div>

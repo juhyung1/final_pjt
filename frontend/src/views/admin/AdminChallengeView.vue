@@ -8,7 +8,6 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import AdminChallengeRow from '@/features/admin/components/AdminChallengeRow.vue'
-import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import ChallengeCreateForm from '@/features/admin/components/ChallengeCreateForm.vue'
 import { useAdminChallengeList } from '@/features/admin/composables/useAdminChallengeList'
 
@@ -21,8 +20,6 @@ const { confirmOpen, loadError, deleteTarget } = list
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader title="챌린지 등록" />
-
-    <AdminTabs />
 
     <div class="flex flex-col items-start gap-6 lg:flex-row">
       <div class="w-full min-w-0 lg:flex-1">
@@ -46,7 +43,7 @@ const { confirmOpen, loadError, deleteTarget } = list
           </div>
         </template>
 
-        <BaseSkeletonList v-if="list.loading.value" :count="4" item-class="h-12" />
+        <BaseSkeletonList v-if="list.loading.value" :count="1" item-class="h-216.5" />
 
         <LoadError
           v-else-if="loadError"

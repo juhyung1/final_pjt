@@ -64,8 +64,8 @@ function onInput() {
   <BaseCard title="GitHub 근거">
     <BaseSkeletonList
       v-if="loading && items.length === 0 && !loadError"
-      :count="2"
-      item-class="h-12"
+      :count="1"
+      item-class="h-71 md:h-60 lg:h-55"
     />
 
     <LoadError

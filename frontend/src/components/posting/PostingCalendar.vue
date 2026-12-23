@@ -42,6 +42,7 @@ defineExpose({ reload: cal.load })
       <BaseMonthCalendar
         v-model:selected="cal.selected.value"
         :month="cal.month.value"
+        :min-month="cal.minMonth"
         :marks="cal.marks.value"
         :legend="LEGEND"
         :loading="cal.loading.value"
@@ -49,7 +50,7 @@ defineExpose({ reload: cal.load })
       />
     </div>
     <div class="w-full shrink-0 lg:w-90">
-      <BaseSkeletonList v-if="isFirstLoading" item-class="h-24" />
+      <BaseSkeletonList v-if="isFirstLoading" :count="1" item-class="h-37.5" />
       <PostingDayList
         v-else
         :date="cal.selected.value"

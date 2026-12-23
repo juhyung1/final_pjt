@@ -34,7 +34,6 @@ export function useMyApplication(getTarget: () => ApplicationTarget) {
     saveError,
     fieldErrors,
     deleteError,
-    notice,
   } = toRefs(state)
   const form = reactive(formFromApplication(null))
   const confirmOpen = ref(false)
@@ -73,9 +72,8 @@ export function useMyApplication(getTarget: () => ApplicationTarget) {
     },
   )
 
-  // 입력을 고치면 지난 결과 문구와 그 칸의 오류를 지운다
+  // 입력을 고치면 지난 저장 오류와 그 칸의 오류를 지운다
   function onEdit(field?: string) {
-    state.notice = ''
     state.saveError = ''
     if (field && state.fieldErrors[field]) state.fieldErrors = { ...state.fieldErrors, [field]: '' }
   }
@@ -93,6 +91,7 @@ export function useMyApplication(getTarget: () => ApplicationTarget) {
       toError: toApiError,
     })
     if (done) confirmOpen.value = false
+    return done
   }
 
   return {
@@ -105,7 +104,6 @@ export function useMyApplication(getTarget: () => ApplicationTarget) {
     saveError,
     fieldErrors,
     deleteError,
-    notice,
     form,
     confirmOpen,
     hasAppliedAt,

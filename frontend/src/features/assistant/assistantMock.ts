@@ -16,8 +16,8 @@ const RULES: readonly IntentRule[] = [
     intent: 'schedule',
     keywords: ['일정', '마감', '캘린더', '달력'],
     reply: {
-      text: '내 일정에서 지원하려는 공고의 마감과 전형 일정을 달력으로 모아 볼 수 있어요.',
-      sources: [{ label: '내 일정', to: '/schedules' }],
+      text: '지원 관리에서 지원하려는 공고의 마감과 전형 일정을 달력으로 모아 볼 수 있어요.',
+      sources: [{ label: '지원 관리', to: '/schedules' }],
     },
   },
   {

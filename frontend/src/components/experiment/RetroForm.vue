@@ -9,7 +9,7 @@ import { submitOnShortcut } from '@/utils/formShortcut'
 import RetroLinkFields from './RetroLinkFields.vue'
 import RetryIntentInput from './RetryIntentInput.vue'
 
-// S-15 회고 폼 카드(Figma "회고 폼": 안쪽 여백 24·간격 20). 값은 v-model 로 부모(useExperimentRetro)의 form 을 그대로 고친다.
+// S-15 회고 폼 카드(12/23: 칸 높이를 줄이고 저장 버튼은 오른쪽 아래). 값은 v-model 로 부모(useExperimentRetro)의 form 을 그대로 고친다.
 // conflict 는 저장하려는데 이미 진행 중이 아니라고 한 경우(409), formError 는 그 밖의 오류 한 줄이다.
 // 저장이 끝나면(saved) 입력칸을 잠가 두고 오른쪽에 코칭이 열린다. 결과물 링크는 여러 개 적을 수 있고(RetroLinkFields) 서버에는 첫 링크만 저장된다.
 interface Props {
@@ -40,7 +40,7 @@ const form = defineModel<RetroFormValues>({ required: true })
 
 <template>
   <form
-    class="flex min-w-0 flex-col gap-5 rounded-lg border border-line-card bg-surface p-6"
+    class="flex min-w-0 flex-col gap-4 rounded-lg border border-line-card bg-surface p-5"
     novalidate
     @submit.prevent="$emit('submit')"
   >
@@ -72,8 +72,8 @@ const form = defineModel<RetroFormValues>({ required: true })
       v-model="form.actual"
       label="실제로 한 일"
       required
-      rows="3"
-      class="min-h-24"
+      rows="2"
+      class="min-h-18 text-sm"
       placeholder="실제로 한 일을 적어 주세요 (여러 줄)"
       :hint="AI_INPUT_NOTICE"
       :maxlength="RETRO_ACTUAL_MAX"
@@ -94,10 +94,9 @@ const form = defineModel<RetroFormValues>({ required: true })
     <BaseTextarea
       v-model="form.difficulty"
       label="어려웠던 점"
-      rows="3"
-      class="min-h-24"
+      rows="2"
+      class="min-h-18 text-sm"
       placeholder="예: 예외 응답 형식을 정하는 게 어려웠어요"
-      :hint="AI_INPUT_NOTICE"
       :maxlength="RETRO_DIFFICULTY_MAX"
       :error="fieldErrors.difficulty"
       :disabled="saving || saved"
@@ -115,7 +114,7 @@ const form = defineModel<RetroFormValues>({ required: true })
     <BaseStickyActions>
       <BaseButton
         type="submit"
-        block
+        class="max-md:w-full"
         :loading="saving"
         loading-text="저장 중…"
         :success="saved"

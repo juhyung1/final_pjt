@@ -26,6 +26,13 @@ const sendLabel = computed(() => {
   if (verification.waitSeconds > 0) return `다시 받기 ${verification.waitSeconds}초`
   return verification.isSent ? '다시 받기' : '인증 번호 받기'
 })
+
+// Enter: 인증 전이면 번호를 받고, 이미 인증했으면 막지 않아 폼의 "다음"이 눌린다. 기다리는 동안에는 버튼처럼 보내지 않는다.
+function onEnter(event: KeyboardEvent) {
+  if (verification.isVerified) return
+  event.preventDefault()
+  if (verification.waitSeconds === 0) verification.send()
+}
 </script>
 
 <template>
@@ -39,14 +46,14 @@ const sendLabel = computed(() => {
           autocomplete="email"
           autocapitalize="none"
           spellcheck="false"
-          enterkeyhint="send"
+          :enterkeyhint="verification.isVerified ? 'next' : 'send'"
           placeholder="예: minji@example.com"
           required
           :error="verification.emailTaken ? '' : verification.emailError || error"
           :invalid="verification.emailTaken"
           v-bind="verification.emailTaken ? { 'aria-describedby': takenId } : {}"
           @blur="$emit('blur')"
-          @keydown.enter.prevent="verification.send"
+          @keydown.enter="onEnter"
         />
       </div>
       <BaseButton

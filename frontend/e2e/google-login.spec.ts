@@ -14,6 +14,12 @@ test('로그인 화면의 "Google로 계속하기"는 같은 창에서 서버 �
     '/api/auth/google/start?mode=login&redirect=%2Fcommunity',
   )
   await expect(google).not.toHaveAttribute('target', '_blank')
+  await expect(google).toContainText('가장 간편해요')
+  // 구글 버튼이 이메일·비밀번호 폼보다 위에 있다
+  const buttonBox = await google.boundingBox()
+  const inputBox = await page.getByLabel('이메일 또는 아이디').boundingBox()
+  expect(buttonBox!.y).toBeLessThan(inputBox!.y)
+  await expectNoHorizontalOverflow(page)
   await page.goto('/signup')
   await expect(page.getByRole('link', { name: 'Google로 계속하기' })).toBeVisible()
 })
@@ -24,12 +30,12 @@ test('구글에서 돌아온 오류는 로그인 화면에 안내하고 주소�
   await expect(page).toHaveURL(/\/login$/)
 })
 
-test('구글 가입: 이름을 미리 채우고, 약관 없이 가입하면 막고, 동의하면 가입해 바로 로그인된다', async ({
+test('구글 가입: 이름은 묻지 않고, 약관 없이 가입하면 막고, 동의하면 가입해 바로 로그인된다', async ({
   page,
 }) => {
   await page.goto('/signup/google')
   await expect(page.getByText('mock-google@example.com')).toBeVisible()
-  await expect(page.getByLabel('이름')).toHaveValue('구글사용자')
+  await expect(page.getByLabel('이름')).toHaveCount(0)
   await page.getByLabel('닉네임').fill('구글닉')
   await page.getByRole('button', { name: '가입하고 시작하기' }).click()
   await expect(page.getByText('이용약관에 동의해 주세요.')).toBeVisible()

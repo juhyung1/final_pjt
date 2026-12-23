@@ -3,9 +3,9 @@ import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadError from '@/components/record/LoadError.vue'
-import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import { useAdminDashboard } from '@/features/admin/composables/useAdminDashboard'
 import {
   ACTIVE_USER_NOTE,
@@ -49,9 +49,26 @@ const noCalls = computed(() => !data.value?.dailyCalls.some((d) => d.calls > 0))
   <section class="flex flex-col gap-6">
     <BasePageHeader title="대시보드" />
 
-    <AdminTabs />
-
-    <BaseSkeletonList v-if="loading" item-class="h-32" />
+    <BaseSkeletonArea v-if="loading" class="flex flex-col gap-6">
+      <BaseSkeleton size-class="h-5.5 w-48" />
+      <div class="flex flex-col gap-3">
+        <BaseSkeleton size-class="h-6.5 w-16" />
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <BaseSkeleton v-for="n in 3" :key="n" shape="block" size-class="h-23.5" />
+        </div>
+        <BaseSkeleton size-class="h-9 w-full sm:h-4.5 sm:w-1/2" />
+      </div>
+      <div class="flex flex-col gap-3">
+        <BaseSkeleton size-class="h-6.5 w-32" />
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <BaseSkeleton v-for="n in 5" :key="n" shape="block" size-class="h-22" />
+        </div>
+      </div>
+      <div class="flex flex-col gap-3">
+        <BaseSkeleton size-class="h-6.5 w-40" />
+        <BaseSkeleton shape="block" size-class="h-45" />
+      </div>
+    </BaseSkeletonArea>
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
       <BaseButton variant="secondary" @click="load">다시 시도</BaseButton>
     </LoadError>

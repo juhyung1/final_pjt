@@ -40,7 +40,7 @@ defineEmits<{ (e: 'reset'): void; (e: 'clear-keyword'): void }>()
     </BaseButton>
   </BaseEmpty>
 
-  <BaseSkeletonList v-if="loading && !items.length" item-class="h-28" />
+  <BaseSkeletonList v-if="loading && !items.length" :count="5" item-class="h-35.5 md:h-26.5" />
 
   <ul
     v-if="items.length"

@@ -1,29 +1,28 @@
 import type { Experiment } from '@/types/experiment'
+import { formatMonthDay } from './formatDate.ts'
 
 /**
- * S-13 실험 목록 행의 보조 한 줄(Figma). 상태마다 붙는 안내가 다르다.
- *   계획   "45분 · 통과하는 테스트 5개 · 계획에서만 수정 가능"
- *   진행 중 "60분 · 동작하는 API 1개 · 회고를 저장하면 완료"
- *   완료   "회고 저장 완료 · 완료한 회고는 수정할 수 없어요"
- *   중단   "중단 이유: 시간이 부족했어요 · 다시 시작할 수 없어요"
- * 값이 없는 조각은 뺀다.
+ * S-13 실험 목록 행의 보조 한 줄. 상태마다 필요한 사실만 적고, 수정·재시작 안내는 상세 화면에서 한다.
+ *   계획·진행 중 "60분 · 결과물: 동작하는 API 1개"
+ *   완료         "12/10 회고 작성"
+ *   중단         "이유: 시간이 부족했어요"
+ * 값이 없는 조각은 뺀다(모두 없으면 빈 글자).
  */
 export function experimentSummary(
-  item: Pick<Experiment, 'status' | 'budgetMinutes' | 'expectedOutput' | 'stopReason'>,
+  item: Pick<
+    Experiment,
+    'status' | 'budgetMinutes' | 'expectedOutput' | 'stopReason' | 'retrospective'
+  >,
 ): string {
-  const minutes = item.budgetMinutes ? `${item.budgetMinutes}분` : ''
-  switch (item.status) {
-    case 'PLANNED':
-      return [minutes, item.expectedOutput, '계획 중일 때만 수정할 수 있어요'].filter(Boolean).join(' · ')
-    case 'IN_PROGRESS':
-      return [minutes, item.expectedOutput, '회고를 저장하면 완료돼요'].filter(Boolean).join(' · ')
-    case 'COMPLETED':
-      return '회고 저장 완료 · 완료한 회고는 수정할 수 없어요'
-    case 'STOPPED':
-      return [item.stopReason ? `중단 이유: ${item.stopReason}` : '', '다시 시작할 수 없어요']
-        .filter(Boolean)
-        .join(' · ')
-    default:
-      return [minutes, item.expectedOutput].filter(Boolean).join(' · ')
+  if (item.status === 'COMPLETED') {
+    const savedAt = item.retrospective?.createdAt
+    return savedAt ? `${formatMonthDay(savedAt.slice(0, 10))} 회고 작성` : '회고 작성'
   }
+  if (item.status === 'STOPPED') return item.stopReason ? `이유: ${item.stopReason}` : ''
+  return [
+    item.budgetMinutes ? `${item.budgetMinutes}분` : '',
+    item.expectedOutput ? `결과물: ${item.expectedOutput}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }

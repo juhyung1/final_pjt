@@ -2,7 +2,7 @@
 import BaseToggleGroup from './BaseToggleGroup.vue'
 import type { Option } from '@/types/common'
 
-// 목록 ↔ 달력 보기 전환. 공고 검색(등록·실시간)과 내 일정이 같은 모양을 쓴다(정렬 토글과 같은 BaseToggleGroup).
+// 목록 ↔ 달력 보기 전환. 채용 공고(등록·실시간)와 내 일정이 같은 모양을 쓴다(정렬 토글과 같은 BaseToggleGroup).
 interface Props {
   isCalendar: boolean
 }
@@ -11,8 +11,8 @@ defineEmits<{ (e: 'change', isCalendar: boolean): void }>()
 
 type View = 'list' | 'calendar'
 const VIEWS: Option<View>[] = [
-  { value: 'list', label: '목록으로 보기', icon: 'menu' },
-  { value: 'calendar', label: '달력으로 보기', icon: 'calendar' },
+  { value: 'list', label: '목록' },
+  { value: 'calendar', label: '달력' },
 ]
 </script>
 

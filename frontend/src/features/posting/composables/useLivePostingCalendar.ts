@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue'
-import { todayText } from '@/api/postings'
-import { shiftMonth } from '@/utils/calendar'
+import { seoulToday } from '@/api/challengeStreak'
+import { clampMonth, shiftMonth } from '@/utils/calendar'
 import type { CalendarMark } from '@/types/common'
 import type { LivePosting } from '@/types/posting'
 import { groupByDeadline } from './usePostingCalendar'
@@ -10,8 +10,10 @@ import { groupByDeadline } from './usePostingCalendar'
  * 달 이동·날짜 선택은 화면 안 상태다(등록 공고 달력과 같다). 상시채용은 달력에 올리지 않는다.
  */
 export function useLivePostingCalendar(items: Ref<LivePosting[]>) {
-  const month = ref(todayText().slice(0, 7))
-  const selected = ref(todayText())
+  const today = seoulToday()
+  const minMonth = today.slice(0, 7)
+  const month = ref(minMonth)
+  const selected = ref(today)
 
   const groups = computed(() =>
     groupByDeadline(
@@ -34,9 +36,11 @@ export function useLivePostingCalendar(items: Ref<LivePosting[]>) {
   const selectedItems = computed(() => groups.value[selected.value] ?? [])
 
   function move(delta: number) {
-    month.value = shiftMonth(month.value, delta)
-    selected.value = `${month.value}-01`
+    const next = clampMonth(shiftMonth(month.value, delta), minMonth)
+    if (next === month.value) return
+    month.value = next
+    selected.value = `${next}-01`
   }
 
-  return { month, selected, marks, selectedItems, move }
+  return { month, minMonth, selected, marks, selectedItems, move }
 }

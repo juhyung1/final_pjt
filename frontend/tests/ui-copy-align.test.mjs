@@ -34,7 +34,8 @@ test('화면에 보이는 문구에 옛 용어가 남지 않았다', () => {
     'src/features/experience/components/ExperienceCheckoutSection.vue',
     'src/views/record/ExperienceDetailView.vue',
     'src/views/record/ProgressView.vue',
-    'src/components/experiment/ExperimentStatusPanel.vue',
+    'src/components/experiment/ExperimentProgressCard.vue',
+    'src/components/experiment/ExperimentRetroCard.vue',
   ]
   for (const path of visible) {
     const src = read(path)

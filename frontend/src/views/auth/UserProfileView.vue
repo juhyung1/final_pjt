@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
+import { useScrollHold } from '@/composables/useScrollHold'
 import { usePublicProfile } from '@/features/account/composables/usePublicProfile'
 import FollowListPanel from '@/features/follow/components/FollowListPanel.vue'
 import ProfileActivityCard from '@/features/follow/components/ProfileActivityCard.vue'
@@ -16,6 +18,8 @@ import { useFollowList } from '@/features/follow/composables/useFollowList'
 const router = useRouter()
 const { profile, error, refreshFollow } = usePublicProfile()
 const list = useFollowList(computed(() => profile.value?.id ?? null))
+// 팔로워·팔로잉 탭을 바꾸면 목록을 비우고 다시 읽어 문서가 짧아진다. 그동안 스크롤 자리를 지킨다.
+const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => list.kind.value)
 const follow = useFollowButton(profile, () => {
   void refreshFollow()
   void list.reload()
@@ -29,7 +33,7 @@ function back() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-6">
+  <section ref="screen" class="flex flex-col gap-6" :style="holdStyle">
     <div><BaseButton variant="ghost" size="sm" @click="back">‹ 이전</BaseButton></div>
     <BaseEmpty v-if="error" title="찾을 수 없어요" :message="error" />
     <template v-else-if="profile">
@@ -52,6 +56,12 @@ function back() {
         />
       </div>
     </template>
-    <BaseSkeletonList v-else :count="2" item-class="h-40" />
+    <BaseSkeletonArea v-else class="flex flex-col gap-6">
+      <BaseSkeleton shape="block" size-class="h-25.5" />
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <BaseSkeleton shape="block" size-class="h-63.5 lg:min-w-0 lg:flex-1" />
+        <BaseSkeleton shape="block" size-class="h-40.5 lg:w-95 lg:shrink-0" />
+      </div>
+    </BaseSkeletonArea>
   </section>
 </template>

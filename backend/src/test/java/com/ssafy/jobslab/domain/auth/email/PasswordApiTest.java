@@ -16,7 +16,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockHttpSession;
 
-/** 비밀번호 찾기(한 번용 30분 링크)와 마이페이지 변경, 다른 로그인 세션 끊기. */
+/** 비밀번호 찾기(한 번용 10분 링크)와 마이페이지 변경, 다른 로그인 세션 끊기. */
 @ExtendWith(OutputCaptureExtension.class)
 class PasswordApiTest extends EmailApiSupport {
 
@@ -75,8 +75,9 @@ class PasswordApiTest extends EmailApiSupport {
 		assertThat(db.queryForObject("SELECT token_hash FROM password_reset_token WHERE user_id = ?", String.class, id))
 				.isNotEqualTo(token).isEqualTo(Secrets.sha256(token));
 		assertThat(db.queryForObject("SELECT expires_at FROM password_reset_token WHERE user_id = ?",
-				LocalDateTime.class, id)).isBetween(LocalDateTime.now().plusMinutes(29),
-						LocalDateTime.now().plusMinutes(30).plusSeconds(1));
+				LocalDateTime.class, id)).isBetween(LocalDateTime.now().plusMinutes(9),
+						LocalDateTime.now().plusMinutes(10).plusSeconds(1));
+		assertThat(mail.last().text()).contains("링크는 10분 동안 한 번만 쓸 수 있어요");
 		checkToken(token).andExpect(status().isNoContent());
 		// 규칙에 안 맞는 새 비밀번호는 링크를 쓰지 않고 거절한다
 		reset(token, "weak").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
