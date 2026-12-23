@@ -1,4 +1,5 @@
 import type { RouterScrollBehavior } from 'vue-router'
+import { isMenuChange } from '@/components/layout/navMenus'
 import {
   ROUTE_LEAVE_TIMEOUT,
   ROUTE_READY_TIMEOUT,
@@ -81,12 +82,14 @@ function headerOffset(): number {
 
 /**
  * 이동 뒤 스크롤 규칙(scrollPlan). 뒤로·앞으로 가기는 화면 전환과 비동기 내용이 자리 잡은 뒤에 저장된 위치로 돌아가고,
- * #해시 는 상단바(sticky) 높이만큼 비켜 그 요소로 가며, 같은 화면의 쿼리 변경은 스크롤을 두고, 새 화면은 맨 위로 간다.
+ * #해시 는 상단바(sticky) 높이만큼 비켜 그 요소로 가며, 같은 화면의 쿼리 변경(필터·쪽 번호·목록/달력)은 스크롤을 둔다.
+ * 새 화면과 다른 메뉴 탭(등록 ↔ 실시간 공고, 게시판, 마이페이지·설정 탭, 내 실험 ↔ 챌린지)은 맨 위로 간다.
  */
 export const scrollBehavior: RouterScrollBehavior = async (to, from, savedPosition) => {
   const plan = scrollPlan(to.path, from.path, to.hash, savedPosition !== null)
-  if (plan === 'keep') return false
-  if (plan === 'top') {
+  const isTop = plan === 'top' || (plan === 'keep' && isMenuChange(to, from))
+  if (plan === 'keep' && !isTop) return false
+  if (isTop) {
     // 화면(컴포넌트)이 바뀌면 out-in 전환이 이전 화면을 잠시 남겨 둔다. 그때 바로 맨 위로 올리면 이전 화면이 먼저
     // 위로 올라가는 게 보인다(하단 링크 → 이용약관 등). 이전 화면이 빠진 뒤(before-enter) 올린다.
     // 신호가 오지 않는 이동(처음 열기·갈래 바뀜·같은 컴포넌트)은 바로 올린다(waitsForLeave).

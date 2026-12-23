@@ -16,6 +16,7 @@ class NotificationMessagesTest {
             "SKILL_TAG", "역량 추천",
             "COVER_DRAFT", "자소서 초안",
             "COVER_REVIEW", "자소서 첨삭",
+            "COVER_REWRITE", "자소서 다시 쓰기",
             "POSTING_HELPER", "공고 도우미",
             "JOB_COMPARE", "직무 비교");
 

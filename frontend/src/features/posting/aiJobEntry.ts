@@ -3,8 +3,14 @@
 import type { AiJobResponse } from '@/types/ai'
 import { MAX_LIMIT, MIN_LIMIT } from '../../api/coverLetter.ts'
 
-/** 자소서 작업의 종류: 초안(COVER_DRAFT)은 draft, 첨삭(COVER_REVIEW)은 review. */
-export type CoverJobKind = 'draft' | 'review'
+/** 자소서 작업의 종류: 초안(COVER_DRAFT)은 draft, 첨삭(COVER_REVIEW)은 review, 다시 쓰기(COVER_REWRITE)는 rewrite. */
+export type CoverJobKind = 'draft' | 'review' | 'rewrite'
+
+const KINDS: Record<string, CoverJobKind> = {
+  COVER_DRAFT: 'draft',
+  COVER_REVIEW: 'review',
+  COVER_REWRITE: 'rewrite',
+}
 
 type JobLike = Pick<AiJobResponse<{ postingId?: number | null }>, 'feature' | 'result'>
 
@@ -22,10 +28,9 @@ function isPostingOf(job: JobLike, postingId: number): boolean {
   return owner === undefined || owner === null || owner === postingId
 }
 
-/** 이 공고의 자소서 작업이면 초안·첨삭 중 무엇인지, 아니면 null(다른 feature 이거나 다른 공고의 작업). */
+/** 이 공고의 자소서 작업이면 초안·첨삭·다시 쓰기 중 무엇인지, 아니면 null(다른 feature 이거나 다른 공고의 작업). */
 export function coverJobKind(job: JobLike, postingId: number): CoverJobKind | null {
-  const kind =
-    job.feature === 'COVER_DRAFT' ? 'draft' : job.feature === 'COVER_REVIEW' ? 'review' : null
+  const kind = KINDS[job.feature ?? ''] ?? null
   return kind !== null && isPostingOf(job, postingId) ? kind : null
 }
 
@@ -34,14 +39,16 @@ export function isHelperJobOf(job: JobLike, postingId: number): boolean {
   return job.feature === 'POSTING_HELPER' && isPostingOf(job, postingId)
 }
 
-/** 초안·첨삭 중 먼저 읽어 볼 쪽. 탭이 review 면 첨삭부터 시도해 GET 을 한 번 줄인다. */
+/** 먼저 읽어 볼 순서. 탭이 가리키는 종류부터 시도해 GET 을 줄인다. */
 export function coverTryOrder(tab: unknown): CoverJobKind[] {
-  return tab === 'review' ? ['review', 'draft'] : ['draft', 'review']
+  const all: CoverJobKind[] = ['draft', 'review', 'rewrite']
+  const first = all.find((kind) => kind === tab) ?? 'draft'
+  return [first, ...all.filter((kind) => kind !== first)]
 }
 
 /** 작업 종류에 맞는 탭 쿼리 값(draft 는 기본이라 쿼리에 두지 않는다). */
-export function coverTabQuery(kind: CoverJobKind): 'review' | undefined {
-  return kind === 'review' ? 'review' : undefined
+export function coverTabQuery(kind: CoverJobKind): 'review' | 'rewrite' | undefined {
+  return kind === 'draft' ? undefined : kind
 }
 
 /**

@@ -8,7 +8,7 @@ import { useActivitySummary, type ActivitySummary } from '../composables/useActi
 import { useMyPageSummary } from '../composables/useMyPageSummary'
 
 // 마이페이지 왼쪽 "내 정보" 상자(목업 mypage.html, 12/23): 이름 첫 글자 원·이름·이메일·관심 직무·숫자 넷.
-// 이름과 원을 누르면 설정으로 간다. 올리거나 초점이 가면 "계정 관리" 말풍선이 뜬다.
+// 휴대폰(768 미만)에는 보이지 않는다(AppLayout). 이름과 원을 누르면 설정으로 간다. 올리거나 초점이 가면 "계정 관리" 말풍선이 뜬다.
 const auth = useAuthStore()
 const nickname = computed(() => auth.user?.nickname ?? '')
 const { email, interestRoles, loaded } = useMyPageSummary()

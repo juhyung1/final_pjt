@@ -38,8 +38,9 @@ test('내 관심 공고는 공고 목록 오른쪽에 있다', async ({ page }) 
   expect(scraps.x).toBeGreaterThanOrEqual(list.x + list.width)
 })
 
-test('커뮤니티 활동·GitHub 연결은 마이페이지 탭에서 가고, 내 정보 상자와 탭이 그대로 남는다', async ({
+test('커뮤니티 활동·GitHub 연결은 마이페이지 탭에서 가고, 내 정보 상자(휴대폰 제외)와 탭이 그대로 남는다', async ({
   page,
+  isMobile,
 }) => {
   await loginAs(page, '/me')
   const nav = page.getByRole('navigation', { name: '마이페이지 메뉴' })
@@ -50,7 +51,9 @@ test('커뮤니티 활동·GitHub 연결은 마이페이지 탭에서 가고, �
     await expect(title(page)).toHaveText(name)
     await expect(link).toHaveAttribute('aria-current', 'page')
     await expect(link).toBeInViewport({ ratio: 0.9 })
-    await expect(page.getByRole('complementary', { name: '내 정보' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: '내 정보' })).toBeVisible({
+      visible: !isMobile,
+    })
     await expectNoHorizontalOverflow(page)
   }
 })

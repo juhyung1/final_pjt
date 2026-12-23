@@ -130,14 +130,15 @@ class SavedCoverLetterApiTest {
 		save(ME, p2, 0, false, q("동기", "글"), q("과정", " ")).andExpect(status().isOk());
 		aiJob(me, p2, "COVER_DRAFT", "SUCCEEDED"); // 저장한 글이 있으면 AI 줄은 없다
 		aiJob(me, p1, "COVER_DRAFT", "SUCCEEDED");
-		long latest = aiJob(me, p1, "COVER_REVIEW", "SUCCEEDED");
+		aiJob(me, p1, "COVER_REVIEW", "SUCCEEDED");
+		long latest = aiJob(me, p1, "COVER_REWRITE", "SUCCEEDED"); // 저장하지 않은 다시 쓴 글이 가장 최근이다
 		aiJob(me, p1, "COVER_DRAFT", "FAILED");
 		aiJob(me, p1, "POSTING_HELPER", "SUCCEEDED");
 		aiJob(other, p1, "COVER_DRAFT", "SUCCEEDED");
 		list(ME).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
 				.andExpect(jsonPath("$[?(@.postingId==" + p1 + ")].status").value("AI_ONLY"))
 				.andExpect(jsonPath("$[?(@.postingId==" + p1 + ")].aiJobId").value((int) latest))
-				.andExpect(jsonPath("$[?(@.postingId==" + p1 + ")].aiFeature").value("COVER_REVIEW"))
+				.andExpect(jsonPath("$[?(@.postingId==" + p1 + ")].aiFeature").value("COVER_REWRITE"))
 				.andExpect(jsonPath("$[?(@.postingId==" + p2 + ")].status").value("WRITING"))
 				.andExpect(jsonPath("$[?(@.postingId==" + p2 + ")].questionCount").value(2))
 				.andExpect(jsonPath("$[?(@.postingId==" + p2 + ")].writtenCount").value(1))

@@ -45,7 +45,7 @@ export function useScrapPreview() {
   }
 
   watch(() => auth.isLoggedIn, load, { immediate: true })
-  // 옆 카드의 하트로 저장·취소하면 바로 맞춘다
+  // 옆 카드의 책갈피로 저장·취소하면 바로 맞춘다
   watch(scrapSignal, load)
 
   return { items, total, isLoading, error, load }
