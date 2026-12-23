@@ -141,7 +141,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
     <BaseConfirm
       v-model="revokeOpen"
       title="링크를 회수할까요?"
-      message="회수하면 이 링크로는 바로 볼 수 없어요. 다시 열려면 '링크 다시 만들기'로 새 링크를 만들어요."
+      message="회수하면 이 링크로는 바로 볼 수 없어요. 다시 열려면 '다시 만들기'로 새 링크를 만들어요."
       confirm-label="회수"
       danger
       :loading="page.revoking.value"

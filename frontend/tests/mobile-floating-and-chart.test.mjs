@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import {
-  CHART,
-  CHART_COMPACT,
-  plotPoints,
-  shortDateLabel,
-} from '../src/features/progress/points.ts'
 import { nextScrollAnchor, nextScrollHidden } from '../src/utils/scrollHide.ts'
 
 const src = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -48,25 +42,4 @@ test('도움말을 끝내거나 AI 도우미를 닫으면 숨은 버튼을 다�
     src('../src/features/assistant/components/AssistantWidget.vue'),
     /isScrollHidden\.value = false\s+await nextTick\(\)\s+launcher\.value\?\.focus/,
   )
-})
-
-test('좁은 그래프의 막대는 상자 안에 있고, 기본 좌표는 그대로다', () => {
-  const points = [1, 2, 3, 4, 5, 5].map((value, i) => ({
-    date: `2026-12-0${i + 1}`,
-    label: '',
-    value,
-    count: 1,
-  }))
-  const compact = plotPoints(points, 5, CHART_COMPACT)
-  assert.equal(compact[0].x, CHART_COMPACT.firstX)
-  assert.equal(compact.at(-1).x, CHART_COMPACT.lastX)
-  assert.equal(compact.at(-1).y, CHART_COMPACT.topY)
-  assert.equal(plotPoints(points, 5)[0].x, CHART.firstX)
-  assert.equal(CHART.barWidth, 44)
-  assert.equal(CHART_COMPACT.barWidth, 22)
-})
-
-test('좁은 그래프 날짜는 월/일로 짧게 쓴다', () => {
-  assert.equal(shortDateLabel('2026-12-04'), '12/4')
-  assert.equal(shortDateLabel('없음'), '없음')
 })

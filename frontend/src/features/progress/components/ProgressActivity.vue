@@ -4,8 +4,10 @@ import { seoulToday } from '@/api/challengeStreak'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseMonthBars from '@/components/common/BaseMonthBars.vue'
+import { useCompetencyMarks } from '@/features/experience/composables/useCompetencyMarks'
 import type { Experience } from '@/types/experience'
 import { monthlyCounts } from '@/utils/monthlyCounts'
+import { titlesByDate } from '../dayTitles'
 import { buildGrass, GRASS_WEEKS, grassTotal, previousEnd, shiftWeeks } from '../grass'
 import ActivityGrass from './ActivityGrass.vue'
 import DayExperiences from './DayExperiences.vue'
@@ -16,8 +18,10 @@ interface Props {
 }
 
 const { experiences } = defineProps<Props>()
+const { marks } = useCompetencyMarks()
 const today = seoulToday()
 const dates = computed(() => experiences.map((item) => item.doneDate))
+const titles = computed(() => titlesByDate(experiences))
 const latest = computed(() => dates.value.reduce((max, date) => (date > max ? date : max), ''))
 const earliest = computed(() => dates.value.reduce((min, date) => (date < min ? date : min), today))
 
@@ -63,6 +67,7 @@ function showLater() {
         </template>
         <ActivityGrass
           :weeks="weeks"
+          :titles="titles"
           is-selectable
           :selected="selected"
           @select="selected = $event"
@@ -72,6 +77,6 @@ function showLater() {
         <BaseMonthBars :months="months" />
       </BaseCard>
     </div>
-    <DayExperiences v-if="selected" :date="selected" :items="dayItems" />
+    <DayExperiences v-if="selected" :date="selected" :items="dayItems" :marks="marks" />
   </div>
 </template>

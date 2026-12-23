@@ -22,6 +22,13 @@ test('제안을 기다리는 점 그림이 결과로 바뀌고, 근거는 합쳐
   await expect(main.locator('[data-ai-dots]')).toHaveCount(0)
   await expect(main.getByText('AI 분석이 끝났어요.')).toBeVisible()
 
+  // 채운 파란 버튼은 "AI 제안 받기"에만 쓴다: 두 수락 버튼은 같은 테두리 모양이다
+  const background = (name: string) =>
+    first
+      .getByRole('button', { name, exact: true })
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(await background('이대로 수락')).toBe(await background('수정해서 수락'))
+
   // 경험 2건은 바로 보이고(경험·체크아웃은 한 줄), 공고는 "…외 1건"을 눌러야 보인다
   const merged = first.getByRole('listitem').filter({ hasText: '주문 테이블 설계와 조인 쿼리' })
   await expect(merged).toHaveCount(1)

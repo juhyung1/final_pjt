@@ -38,7 +38,7 @@ export function buildShortcuts(matchedCount: number): Shortcut[] {
     },
     {
       title: '진행 기록',
-      text: '하고 싶은 일 변화 보기',
+      text: '또 하고 싶었던 일 보기',
       icon: 'activity',
       to: { name: 'AnalysisProgress' },
     },
