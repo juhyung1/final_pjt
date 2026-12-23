@@ -5,35 +5,55 @@
 const CHUNK_ERROR =
   /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS/i
 
-const RELOAD_KEY = 'fitroute:stale-chunk-reload'
-/** 다시 연 뒤 이 시간 안에 또 실패하면 새 버전 문제가 아니므로 되풀이하지 않는다. */
-const RETRY_GAP_MS = 10_000
+/** 다시 열기를 이미 해 봤다는 표시. 화면이 하나라도 열리면(forgetReopen) 지운다. 시간으로 재면 느린 인터넷에서 끝없이 되풀이된다. */
+const REOPENED_KEY = 'fitroute:stale-chunk-reopened'
+
+type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export function isChunkError(error: unknown): boolean {
   return error instanceof Error && CHUNK_ERROR.test(error.message)
 }
 
 interface Page {
-  now: () => number
-  storage: Pick<Storage, 'getItem' | 'setItem'>
+  /** 저장소가 막힌 브라우저는 window.sessionStorage 를 읽기만 해도 오류를 던져서 함수로 받는다. */
+  storage: () => Storage
   /** 서버가 첫 페이지를 줄 수 있는지. 인터넷이 끊겼거나 배포 중이면 지금 화면을 그대로 두는 편이 낫다. */
   isServerUp: () => Promise<boolean>
+  /** 그사이 사용자가 다른 화면으로 갔으면 false. */
+  isCurrent: () => boolean
   open: (path: string) => void
 }
 
-/** 가려던 주소를 새로 열었으면 true. 열 수 없으면 false 이고, 부른 쪽이 안내를 보인다. */
-export async function reopenWithNewVersion(path: string, page: Page): Promise<boolean> {
+/**
+ * 가려던 주소를 새로 연다.
+ * - reopened: 새로 열었다  - superseded: 사용자가 이미 다른 곳으로 갔다  - failed: 못 열었으니 안내가 필요하다
+ */
+export async function reopenWithNewVersion(
+  path: string,
+  page: Page,
+): Promise<'reopened' | 'superseded' | 'failed'> {
+  const isUp = await page.isServerUp()
+  if (!page.isCurrent()) return 'superseded'
+  if (!isUp) return 'failed'
   try {
-    const last = Number(page.storage.getItem(RELOAD_KEY) ?? 0)
-    if (page.now() - last < RETRY_GAP_MS) return false
-    if (!(await page.isServerUp())) return false
-    page.storage.setItem(RELOAD_KEY, String(page.now()))
+    const storage = page.storage()
+    if (storage.getItem(REOPENED_KEY) !== null) return 'failed'
+    storage.setItem(REOPENED_KEY, '1')
   } catch {
     // 저장소를 못 쓰면 되풀이를 막을 수 없으므로 다시 열지 않는다
-    return false
+    return 'failed'
   }
   page.open(path)
-  return true
+  return 'reopened'
+}
+
+/** 화면이 제대로 열렸을 때 부른다. 다음 배포 때 다시 한 번 새로 열 수 있게 된다. */
+export function forgetReopen(storage: () => Storage) {
+  try {
+    storage().removeItem(REOPENED_KEY)
+  } catch {
+    // 저장소를 못 쓰면 남긴 표시도 없다
+  }
 }
 
 export async function isServerUp(): Promise<boolean> {

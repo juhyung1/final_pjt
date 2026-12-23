@@ -1,4 +1,9 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import {
+  createRouter,
+  createWebHistory,
+  type RouteLocationNormalized,
+  type RouteRecordRaw,
+} from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { communityRoutes } from './communityRoutes'
 import { coverLetterRoutes } from './coverLetterRoutes'
@@ -7,7 +12,7 @@ import { githubRoutes } from './githubRoutes'
 import { FOOTER_PAGES } from '@/views/legal/footerPages'
 import { armRouteReady, scrollBehavior } from './scrollBehavior'
 import { safeRedirect } from '@/utils/redirect'
-import { isChunkError, isServerUp, reopenWithNewVersion } from '@/utils/staleChunk'
+import { forgetReopen, isChunkError, isServerUp, reopenWithNewVersion } from '@/utils/staleChunk'
 import { useToast } from '@/features/notification/composables/useToast'
 import { loginGateTarget } from '@/utils/accessGate'
 import { finishRouteRender, startViewTransitionFor } from '@/composables/useViewTransition'
@@ -296,6 +301,12 @@ const router = createRouter({
   scrollBehavior,
 })
 
+// 마지막으로 가려던 곳. 늦게 끝난 일(아래 onError)이 그 뒤의 이동을 덮지 않게 한다.
+let latestTo: RouteLocationNormalized | undefined
+router.beforeEach((to) => {
+  latestTo = to
+})
+
 // 가드는 세션 확인(GET /auth/me)을 앱 시작 후 한 번만 기다린다.
 router.beforeEach(async (to) => {
   armRouteReady()
@@ -326,15 +337,18 @@ router.afterEach(() => finishRouteRender())
 
 // 배포 전에 열어 둔 탭은 옛 화면 파일을 찾다가 이동에 실패한다. 가려던 주소를 새 버전으로 다시 연다.
 // 화면을 떠나도 되는지 묻는 확인(onBeforeRouteLeave)은 파일을 받기 전에 끝나 있어 쓰던 글을 묻지 않고 버리지 않는다.
+router.afterEach((_to, _from, failure) => {
+  if (!failure) forgetReopen(() => window.sessionStorage)
+})
 router.onError(async (error, to) => {
   if (!isChunkError(error)) return
-  const reopened = await reopenWithNewVersion(to.fullPath, {
-    now: Date.now,
-    storage: window.sessionStorage,
+  const result = await reopenWithNewVersion(to.fullPath, {
+    storage: () => window.sessionStorage,
     isServerUp,
+    isCurrent: () => latestTo === to,
     open: (path) => window.location.assign(path),
   })
-  if (reopened) return
+  if (result !== 'failed') return
   useToast().showToast({
     title: '화면을 불러오지 못했어요',
     description: '인터넷 연결을 확인하고 다시 시도해 주세요.',

@@ -54,3 +54,48 @@ test('서버가 답하지 않으면 보던 화면을 그대로 두고 안내한�
   await expect(page).toHaveURL(/\/home/)
   expect(opened.count).toBe(0)
 })
+
+test('서버를 확인하는 사이 다른 화면으로 가면 그 화면에 그대로 둔다', async ({ page }) => {
+  await loginAs(page, '/home')
+  const opened = await loseView(page, 'auth/SettingsView.vue', 100)
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => (answer = resolve))
+  let isAsked = false
+  await page.route(
+    (url) => url.pathname === '/',
+    async (route) => {
+      isAsked = true
+      await held
+      await route.fulfill({ status: 200, body: '' })
+    },
+  )
+  await goToSettings(page)
+  await expect.poll(() => isAsked).toBe(true)
+  await page.evaluate(async () => {
+    const { default: router } = await import('/src/router/index.ts' as string)
+    await router.push('/notifications')
+  })
+  const probed = page.waitForResponse((response) => new URL(response.url()).pathname === '/')
+  answer()
+  await probed
+
+  await expect(page).toHaveURL(/\/notifications/)
+  await expect(failToast(page)).toHaveCount(0)
+  expect(opened.count).toBe(0)
+})
+
+test('브라우저가 저장소를 막으면 다시 열지 않고 안내한다', async ({ page }) => {
+  await loginAs(page, '/home')
+  const opened = await loseView(page, 'auth/SettingsView.vue', 100)
+  await page.evaluate(() =>
+    Object.defineProperty(window, 'sessionStorage', {
+      get() {
+        throw new DOMException('막힘', 'SecurityError')
+      },
+    }),
+  )
+  await goToSettings(page)
+
+  await expect(failToast(page)).toBeVisible()
+  expect(opened.count).toBe(0)
+})
