@@ -81,7 +81,7 @@ test('체크아웃 저장 안내는 필요한 기록 수를 말한다', () => {
 test('제안 화면으로 가기만 하는 링크 글자가 요청 버튼 "AI 제안 받기"와 겹치지 않는다', () => {
   for (const file of [
     '../src/components/analysis/BriefingCard.vue',
-    '../src/views/record/ExperimentCompareView.vue',
+    '../src/components/experiment/CompareHeader.vue',
     '../src/views/record/ExperimentListView.vue',
     '../src/features/home/components/HomeProgressCard.vue',
   ]) {

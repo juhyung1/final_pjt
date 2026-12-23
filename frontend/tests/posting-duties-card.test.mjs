@@ -43,7 +43,7 @@ test('주요 업무 카드는 원문을 나눠 그리고 접기를 유지하며 
 test('요구 역량 원문 인용은 3줄로 접고, BaseClampText 기본은 6줄이다', () => {
   const clamp = read('../src/components/common/BaseClampText.vue')
   assert.match(clamp, /lines = 6 \} = defineProps<Props>\(\)/)
-  assert.match(clamp, /\{ 3: 'line-clamp-3', 6: 'line-clamp-6' \} as const/)
+  assert.match(clamp, /\{ 2: 'line-clamp-2', 3: 'line-clamp-3', 6: 'line-clamp-6' \} as const/)
   assert.match(
     read('../src/components/posting/RequirementCard.vue'),
     /<BaseClampText [^>]*:text="item\.quote" :lines="3">/,

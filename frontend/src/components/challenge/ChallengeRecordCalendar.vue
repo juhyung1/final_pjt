@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { visibleWeekRange } from '@/api/challengeStreak'
+import { dateOf, visibleWeekRange } from '@/api/challengeStreak'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import { useRememberedFlag } from '@/composables/useRememberedFlag'
 import type { CalendarDay, CalendarWeek } from '@/types/challenge'
 import { cn } from '@/utils/cn'
 
-// S-27 기록 현황의 기간 달력(JL13). 월요일 시작 7열. 기록한 날은 색과 함께 "기록" 글자를 보이고, 오늘은 테두리,
-// 오늘 이후는 흐리게 보인다. 칸은 누르는 요소가 아니다. 계산은 api/challengeStreak.ts 가 하고 여기서는 그리기만 한다.
+// S-27 기록 현황의 기간 달력(JL13). 월요일 시작 7열. 기록한 날은 파란 칸이고 이어진 날은 붙여서 연속이 보인다.
+// 오늘은 테두리, 오늘 이후와 기간 밖 날짜는 흐리게. 칸은 누르는 요소가 아니다. 계산은 api/challengeStreak.ts 가 한다.
 interface Props {
   weeks: CalendarWeek[]
   today: string
@@ -26,7 +26,20 @@ const shown = computed(() =>
 )
 const hiddenWeeks = computed(() => weeks.length - shown.value.length)
 
-const shortDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`
+/** 날짜 글자. 달이 바뀌는 1일에만 "12/1"처럼 달을 붙인다. */
+function dayText(date: string): string {
+  const day = Number(date.slice(8, 10))
+  return day === 1 ? `${Number(date.slice(5, 7))}/1` : String(day)
+}
+
+/** 기간 밖 칸(null)의 날짜. 같은 줄에 있는 기간 안 칸에서 며칠 떨어졌는지로 구한다. */
+function outsideText(row: CalendarWeek, col: number): string {
+  const base = row.findIndex((cell) => cell !== null)
+  const cell = row[base]
+  return cell ? dayText(dateOf(cell.day + col - base)) : ''
+}
+
+const isRecorded = (row: CalendarWeek, col: number) => (row[col]?.recorded ?? 0) > 0
 
 function describe(cell: CalendarDay): string {
   const date = `${Number(cell.date.slice(5, 7))}월 ${Number(cell.date.slice(8, 10))}일`
@@ -41,7 +54,9 @@ function describe(cell: CalendarDay): string {
 
 <template>
   <div class="flex min-w-0 flex-col items-start gap-2">
-    <table class="w-full table-fixed border-separate border-spacing-0.5 text-center">
+    <table
+      class="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-1 text-center"
+    >
       <caption class="sr-only">
         챌린지 기간의 기록한 날 달력
       </caption>
@@ -59,23 +74,33 @@ function describe(cell: CalendarDay): string {
       </thead>
       <tbody>
         <tr v-for="(row, index) in shown" :key="index">
-          <td v-for="(cell, col) in row" :key="col" class="p-0 align-top">
+          <td v-for="(cell, col) in row" :key="col" class="p-0">
             <div
               v-if="cell"
               :class="
                 cn(
-                  'flex min-h-10 flex-col items-center justify-center rounded-md border border-line bg-white py-0.5 text-xs text-ink',
-                  cell.recorded > 0 && 'border-primary-600 bg-primary-50 text-primary-800',
-                  cell.isToday && 'border-2 border-ink',
-                  cell.isFuture && 'opacity-50',
+                  'relative flex h-8 items-center justify-center text-xs text-ink tabular-nums',
+                  cell.recorded > 0 && 'bg-primary-600 font-bold text-white',
+                  cell.recorded > 0 && !isRecorded(row, col - 1) && 'rounded-l-full',
+                  cell.recorded > 0 && !isRecorded(row, col + 1) && 'rounded-r-full',
+                  cell.isFuture && 'text-ink-muted opacity-60',
                 )
               "
             >
-              <span aria-hidden="true" class="whitespace-nowrap">{{ shortDate(cell.date) }}</span>
-              <span aria-hidden="true" class="min-h-3 font-bold">
-                {{ cell.recorded > 0 ? '기록' : '' }}
-              </span>
+              <span
+                v-if="cell.isToday"
+                class="absolute inset-y-0 left-1/2 w-8 -translate-x-1/2 rounded-full border-2 border-ink"
+                aria-hidden="true"
+              ></span>
+              <span aria-hidden="true">{{ dayText(cell.date) }}</span>
               <span class="sr-only">{{ describe(cell) }}</span>
+            </div>
+            <div
+              v-else
+              class="flex h-8 items-center justify-center text-xs text-ink-faint"
+              aria-hidden="true"
+            >
+              {{ outsideText(row, col) }}
             </div>
           </td>
         </tr>
