@@ -7,17 +7,17 @@
 
 ## 한눈에 보기
 
-필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 12/04에 JL11 팀 테이블 4개, 12/05에 JL15·JL16 테이블 3개를 ⑦에 더해 39개, 알림 notification(WD-01)을 ①에 더해 40개, 12/05에 JL19·JL20 지원·일정 테이블 2개를 ⑧에 더해 42개, 12/07에 경험→역량 추천 skill_tag_suggestion(WD-01)을 ④에 더해 43개다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
+필수 기능 기준 테이블 32개를 도메인 7개로 나눴다. 12/04에 JL11 팀 테이블 4개, 12/05에 JL15·JL16 테이블 3개를 ⑦에 더해 39개, 알림 notification(WD-01)을 ①에 더해 40개, 12/05에 JL19·JL20 지원·일정 테이블 2개를 ⑧에 더해 42개, 12/07에 경험→역량 추천 skill_tag_suggestion(WD-01)을 ④에 더해 43개였다. 그 뒤 추가된 테이블까지 합쳐 12/24 기준 `schema.sql`의 테이블은 55개이고, 아래 표에 모두 있다. 담당은 그 테이블을 주로 쓰는 API 담당이다(명세서 14절).
 
 | 도메인 | 테이블 | 주 담당 |
 |---|---|---|
-| ① 회원 | users, user_profile, user_interest_role, notification | 이인지 |
+| ① 회원 | users, user_profile, user_interest_role, notification, mentor_application(12/21), mail_request(12/22), signup_code(12/22), password_reset_token(12/22) | 이인지 |
 | ② 직무·역량 사전 (공공데이터) | job_role, ncs_unit, competency, role_competency, baseline_job_ability, skill, skill_alias, job_role_external | 임주형 |
 | ③ 경험·체크아웃 | experience, experience_competency, checkin | 이인지 |
-| ④ 분석·AI | analysis_snapshot, analysis_score, analysis_evidence, ai_job, ai_result, ai_call_log, skill_tag_suggestion | 임주형(AI 작업), 이인지(skill_tag_suggestion) |
+| ④ 분석·AI | analysis_snapshot, analysis_score, analysis_evidence, ai_job, ai_result, ai_call_log, skill_tag_suggestion, app_setting(12/21) | 임주형(AI 작업), 이인지(skill_tag_suggestion) |
 | ⑤ 실험·회고 | experiment_proposal, experiment, retrospective | 임주형 |
 | ⑥ 공고 | job_posting, posting_requirement, scrap, live_scrap(12/22) | 이인지(등록·스크랩), 임주형(검색·추출·실시간 관심 공고) |
-| ⑦ 커뮤니티·챌린지 | follow, post, comment, challenge, participation, certification, team, team_member, team_share, peer_feedback, share_link, oauth_account, evidence_link | 이인지(커뮤니티·팀·공유·GitHub 테이블), 임주형(챌린지), 유예린(팀·공유·GitHub API·화면) |
+| ⑦ 커뮤니티·챌린지 | follow, post, post_like(12/15), post_scrap(12/15), post_report(12/15), comment, comment_report(12/21), challenge, participation, certification, team, team_member, team_share, peer_feedback, share_link, oauth_account, evidence_link | 이인지(커뮤니티·팀·공유·GitHub 테이블), 임주형(챌린지), 유예린(팀·공유·GitHub API·화면) |
 | ⑧ 지원·일정 (12/05) | application, live_application(12/22), user_schedule, cover_letter(12/23) | 유예린(테이블·API·화면), 이인지(탈퇴 삭제·마감 D-1 알림·cover_letter) |
 
 ## 공통 규칙
@@ -40,6 +40,8 @@ erDiagram
   users ||--o{ notification : "받은 알림"
   users |o--o{ notification : "행위자(actor)"
   users ||--o{ password_reset_token : "재설정 링크"
+  users ||--o{ mentor_application : "멘토 신청"
+  users |o--o{ mentor_application : "검토한 운영자(reviewed_by)"
   users {
     bigint id PK
     varchar login_id UK "이메일, 예전 회원은 아이디"
@@ -100,6 +102,18 @@ erDiagram
     varchar dedupe_key UK "스케줄러 중복 방지, 이벤트 알림은 NULL"
     datetime created_at
   }
+  mentor_application {
+    bigint id PK
+    bigint user_id FK "신청한 회원"
+    varchar field
+    varchar career
+    varchar intro
+    varchar status "PENDING·APPROVED·REJECTED, 서버 검사"
+    bigint reviewed_by FK "NULL 허용, 검토한 운영자"
+    datetime reviewed_at "NULL 허용"
+    varchar reject_reason "NULL 허용"
+    datetime created_at
+  }
 ```
 
 이메일 가입·비밀번호 찾기(12/22): [결정 기록](ares-0410/decisions/2026-12-22-WT-07-이메일-가입과-비밀번호-찾기.md). 운영 DB는 `backend/migrations/2026-12-22-email-signup-*.sql`. `signup_code`·`mail_request`는 계정이 생기기 전 기록이라 `users`와 연결하지 않고, 원래 값 대신 해시만 둔다. 탈퇴하면 `password_reset_token` 행을 지운다.
@@ -109,6 +123,8 @@ erDiagram
 - 각 기능이 커밋된 뒤(AFTER_COMMIT) 이벤트 리스너가 만든다. message에는 닉네임을 넣지 않고, 행위자 이름은 조회 때 users와 join한다.
 - 회원 탈퇴는 받은 알림(user_id)을 지운다. 탈퇴자가 행위자인 알림(actor_id)은 남고 '탈퇴한 사용자'로 보인다.
 - 값 목록 CHECK는 없고 서버 enum으로 검사한다.
+
+멘토 신청 mentor_application(12/21, WT-07). 대기(PENDING) 신청은 회원당 하나인데, DB 유일 제약이 아니라 서버가 users 행을 잠그고 검사한다. 탈퇴하면 `WithdrawalService`가 내 신청 행을 지운다. 설계: [실시간 알림과 멘토 신청](inji0212/changes/2026-12-21-실시간-알림과-멘토-신청.md). 운영 DB는 `backend/migrations/2026-12-21-mentor-application.sql`.
 
 ## ② 직무·역량 사전 (공공데이터)
 
@@ -311,9 +327,17 @@ erDiagram
     datetime decided_at "NULL 허용"
     datetime created_at
   }
+  app_setting {
+    varchar setting_key PK "지금은 assistant.enabled 하나"
+    varchar setting_value "true·false"
+    datetime updated_at
+    bigint updated_by "NULL 허용, 바꾼 운영자 번호(FK 없음)"
+  }
 ```
 
 경험→역량 추천 skill_tag_suggestion(12/07, WD-01). AI 작업(`SKILL_TAG`)이 만든 추천을 PENDING으로 저장하고 사람이 수락(경험에 역량 태그 추가)·거절한다. `decision`·`suggested_level` 값 목록은 DB CHECK 없이 서버가 검사한다. `ai_job.experience_id`는 `posting_id`처럼 대상을 가리키지만 FK는 두지 않고, 경험을 지울 때 서버가 추천과 작업의 결과·호출 기록을 지우고 `SKILL_TAG` 작업 행은 `experience_id`만 NULL로 남긴다(하루 한도 계산 유지). 설계: [역량 추천 변경 기록](inji0212/changes/2026-12-07-WD-01-역량-추천.md). 운영 DB는 `backend/migrations/2026-12-07-skill-tag-suggestion.sql`.
+
+운영자 설정 app_setting(12/21). 설정 하나가 한 행인 키-값 표이고, 지금은 AI 도우미(챗봇) 운영자 스위치 `assistant.enabled`만 쓴다. 행이 없으면 서버가 OFF로 본다. 스위치가 켜져도 `AI_API_KEY`가 있고 환경 차단막(`AI_ASSISTANT_ENABLED`)이 false가 아니어야 도우미가 열린다(`AssistantSettingService`). `updated_by`는 users를 가리키지만 FK가 없고, 탈퇴해도 행을 바꾸지 않는다. 변경 기록: [챗봇 1단계 서비스 적용](juhyung1/changes/2026-12-21-챗봇-1단계-서비스-적용.md). 운영 DB는 `backend/migrations/2026-12-21-app-setting.sql`.
 
 ## ⑤ 실험·회고
 
@@ -439,6 +463,12 @@ erDiagram
   users ||--o{ post : "작성"
   job_role ||--o{ post : "직무별 후기"
   experiment ||--o{ post : "회고에서 공유"
+  post ||--o{ post_like : "좋아요"
+  users ||--o{ post_like : "누름"
+  post ||--o{ post_scrap : "스크랩"
+  users ||--o{ post_scrap : "스크랩함"
+  post ||--o{ post_report : "신고(FK 없음)"
+  users ||--o{ post_report : "신고함"
   post ||--o{ comment : "댓글"
   users ||--o{ comment : "작성"
   comment ||--o{ comment : "답글"
@@ -479,6 +509,25 @@ erDiagram
     varchar visibility
     datetime created_at
     datetime pinned_at "NULL 허용, 운영자 상단 고정 시각(12/21)"
+  }
+  post_like {
+    bigint post_id PK, FK
+    bigint user_id PK, FK
+    datetime created_at
+  }
+  post_scrap {
+    bigint post_id PK, FK
+    bigint user_id PK, FK
+    datetime created_at
+  }
+  post_report {
+    bigint id PK
+    bigint post_id "FK 없음: 글이 지워져도 기록을 남긴다. UK (post_id, reporter_id)"
+    bigint reporter_id FK
+    varchar reason "사유 코드, 서버 검사"
+    varchar memo "NULL 허용"
+    datetime created_at
+    bigint target_author_id "NULL 허용, 신고당한 글쓴이 번호(FK 없음). 글이 지워져도 남는다"
   }
   comment {
     bigint id PK
@@ -589,6 +638,13 @@ erDiagram
   }
 ```
 
+글 참여 post_like·post_scrap·post_report 3개(12/15, WT-07). 설계: [커뮤니티 조회수·좋아요·스크랩·신고](inji0212/changes/2026-12-15-커뮤니티-조회수-좋아요-스크랩-신고.md). 운영 DB는 `backend/migrations/2026-12-15-community-engagement.sql`, 신고의 글 FK 제거와 `target_author_id` 추가는 `2026-12-21-report-keep-after-delete.sql`·`2026-12-21-report-target-author.sql`.
+
+- post_like·post_scrap은 (글, 회원) 한 쌍이 한 행이고, 다시 누르면 행을 지운다. 좋아요 수는 행을 세어 구한다. 공고를 담는 scrap과 post_scrap은 다른 표다.
+- post_report는 한 사람이 같은 글을 한 번만 신고하게 하고, 기록만 하며 글을 숨기지 않는다. comment_report처럼 post_id와 target_author_id에 FK가 없다.
+- 글을 지우면 `PostService.delete`가 post_like·post_scrap을 먼저 지우고, 신고 기록(post_report·comment_report)은 남긴다.
+- 회원 탈퇴(`WithdrawalService`)는 post_like·post_scrap·post_report 행을 지우지 않는다. users 행이 남아 FK는 깨지지 않는다.
+
 JL11 팀 테이블 4개(12/04, WD-01). 설계: [JL11 팀 초대·작업 피드백 설계](ares-0410/decisions/2026-12-04-JL11-팀-초대-피드백-설계.md). 운영 DB는 `backend/migrations/2026-12-04-jl11-team-tables.sql`.
 
 - team_member.user_id는 유일해서 한 사용자는 한 팀에만 들어간다. team_share의 PK(team_id, experience_id)는 같은 경험을 같은 팀에 두 번 공유하지 못하게 한다.
@@ -695,6 +751,10 @@ erDiagram
 | participation | (challenge_id, user_id) 유일 | 중복 참여 방지 |
 | certification | (participation_id, activity_type, activity_id) 유일 | 같은 활동 중복 집계 방지 |
 | post | board_type = REVIEW이면 job_role_id 필수 | 직무별 후기(자율 프로젝트 '리뷰') |
+| post_like, post_scrap | (post_id, user_id) PK | 한 글에 좋아요·스크랩은 한 사람이 한 번 (12/15) |
+| post_report | (post_id, reporter_id) 유일 | 같은 글 중복 신고 방지 (12/15) |
+| comment_report | (comment_id, reporter_id) 유일 | 같은 댓글 중복 신고 방지 (12/21) |
+| app_setting | setting_key PK | 설정 하나에 한 행 (12/21) |
 | team | invite_code 유일 | 같은 초대 코드로 다른 팀에 들어가지 않게 (12/04) |
 | team_member | (team_id, user_id) PK, user_id 유일 | 1인 1팀 (12/04) |
 | team_share | (team_id, experience_id) PK | 같은 경험을 같은 팀에 중복 공유 방지 (12/04) |
