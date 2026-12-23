@@ -7,7 +7,8 @@ import {
   TABLE_TITLE,
   USER_COLUMN,
 } from '@/features/admin/adminTable'
-import { accountLabel, joinedAt, roleLabel } from '@/features/admin/adminUserText'
+import { joinedAt, roleLabel } from '@/features/admin/adminUserText'
+import { accountLabel } from '@/utils/accountLabel'
 import type { AdminUser } from '@/types/admin'
 import { cn } from '@/utils/cn'
 

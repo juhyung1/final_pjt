@@ -91,7 +91,6 @@ const VIEWS: { view: CoverView; label: string }[] = [
           v-else
           size="sm"
           :disabled="finalSaved"
-          :disabled-reason="finalSaved ? '바뀐 내용이 없어요' : ''"
           :loading="saving"
           loading-text="저장 중…"
           @click="$emit('save-final')"

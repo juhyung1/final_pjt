@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { requirementGroups } from '../src/features/admin/requirementGroups.ts'
-import { accountLabel, roleLabel, withRo } from '../src/features/admin/adminUserText.ts'
+import { roleLabel, withRo } from '../src/features/admin/adminUserText.ts'
+import { accountLabel } from '../src/utils/accountLabel.ts'
 
 test('검수 항목은 떨어져 있어도 공고별로 묶고, 받은 순서를 지킨다', () => {
-  const item = (id, postingId) => ({ id, postingId, postingTitle: `공고${postingId}`, company: '회사' })
+  const item = (id, postingId) => ({
+    id,
+    postingId,
+    postingTitle: `공고${postingId}`,
+    company: '회사',
+  })
   const groups = requirementGroups([item(1, 7), item(2, 3), item(3, 7)])
   assert.deepEqual(
     groups.map((g) => [g.postingId, g.title, g.items.map((i) => i.id)]),
