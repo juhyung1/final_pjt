@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
+import { resetAndReload } from '@/utils/resetAndReload'
 import type { ApiError } from '@/types/api'
 import type { JobRole } from '@/types/jobRole'
 
@@ -28,7 +29,7 @@ export function useJobList() {
   function pushKeyword(next: string) {
     const query: LocationQueryRaw = { ...route.query, keyword: next }
     if (next === '') delete query.keyword
-    router.push({ name: 'JobList', query })
+    return router.push({ name: 'JobList', query })
   }
 
   function search() {
@@ -36,7 +37,7 @@ export function useJobList() {
   }
 
   function resetSearch() {
-    pushKeyword('')
+    return pushKeyword('')
   }
 
   let requestSeq = 0
@@ -69,5 +70,22 @@ export function useJobList() {
     { immediate: true },
   )
 
-  return { keyword, keywordInput, items, loading, loaded, error, search, resetSearch, load }
+  // 검색창의 핏루트 표시: 검색어를 지우고 목록을 새로 받는다
+  function resetAll() {
+    keywordInput.value = ''
+    return resetAndReload(() => keyword.value, resetSearch, load)
+  }
+
+  return {
+    keyword,
+    keywordInput,
+    items,
+    loading,
+    loaded,
+    error,
+    search,
+    resetSearch,
+    resetAll,
+    load,
+  }
 }

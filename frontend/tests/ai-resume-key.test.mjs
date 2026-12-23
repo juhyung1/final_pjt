@@ -107,10 +107,10 @@ test('중단·다시 시도 화면 연결: AiStatus 의 resume 이벤트가 모�
     assert.ok(src.includes(`@resume="${name}.resume`), path)
   }
   const cover = read('../src/views/job/CoverLetterView.vue')
-  assert.match(cover, /:resumable="work\.draftJob\.stoppedWaiting\.value"/)
-  assert.match(cover, /@resume="work\.draftJob\.resume\(\)"/)
-  assert.match(cover, /:resumable="work\.reviewJob\.stoppedWaiting\.value"/)
-  assert.match(cover, /@resume="work\.reviewJob\.resume\(\)"/)
+  assert.match(cover, /:resumable="work\.draftJob\.value\.stoppedWaiting\.value"/)
+  assert.match(cover, /@resume="work\.draftJob\.value\.resume\(\)"/)
+  assert.match(cover, /:resumable="work\.reviewJob\.value\.stoppedWaiting\.value"/)
+  assert.match(cover, /@resume="work\.reviewJob\.value\.resume\(\)"/)
   for (const path of [
     '../src/components/posting/CoverDraftPanel.vue',
     '../src/components/posting/CoverReviewPanel.vue',
@@ -125,7 +125,7 @@ test('화면 대상이 바뀌어 이전 요청을 버릴 때는 cancel 대신 di
   assert.match(read('../src/components/analysis/BriefingCard.vue'), /ai\.discard\(\)/)
   const composables = [
     '../src/features/posting/composables/usePostingHelper.ts',
-    '../src/features/posting/composables/useCoverWorkspace.ts',
+    '../src/features/posting/composables/useCoverQuestions.ts',
     '../src/features/experiment/composables/useExperimentProposals.ts',
     '../src/features/experiment/composables/useExperimentRetro.ts',
     '../src/features/experience/composables/useAiCompetencySuggestions.ts',

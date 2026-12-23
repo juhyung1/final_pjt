@@ -84,6 +84,7 @@ const LOCKED_PAGES: Record<string, LockedPageInfo> = {
   ),
   ChallengeList: page('챌린지', '함께 도전하는 챌린지를 둘러보는 화면이에요.', 'list'),
   ChallengeDetail: page('챌린지 상세', '챌린지의 규칙과 참여 현황을 보는 화면이에요.', 'detail'),
+  CoverLetterList: page('자소서', '공고마다 쓰던 자소서를 모아 보고 이어서 쓰는 화면이에요.', 'list'),
   CoverLetter: page('자기소개서', '공고에 맞춰 내 경험으로 자기소개서를 쓰는 화면이에요.', 'form'),
   GithubConnect: page(
     'GitHub 연결',

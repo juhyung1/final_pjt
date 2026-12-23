@@ -115,19 +115,19 @@ test('pushVersion: 같은 글이면 새 버전을 만들지 않고 번호는 이
 })
 
 import { ref, nextTick } from 'vue'
-import { canPersistCover, saveOutcome } from '../src/features/posting/coverReviewFlow.ts'
 import { useCoverReviewFlow } from '../src/features/posting/composables/useCoverReviewFlow.ts'
 
 function setup() {
   const texts = ref(['서버를 만들었다', '둘째 문항 글'])
   const selected = ref(0)
-  const review = ref({ id: 1 })
+  const reviewNo = ref([1, 1]) // 문항마다 첨삭을 받은 횟수
+  const key = { get value() { return `${selected.value}-${reviewNo.value[selected.value]}` } }
   const suggestionsOf = [[{ quote: '만들었다', text: '설계했다' }], [{ quote: '둘째', text: '두 번째' }]]
   const text = { get value() { return texts.value[selected.value] } }
   const setText = (v) => { texts.value[selected.value] = v }
   const suggestions = { get value() { return suggestionsOf[selected.value] } }
-  const flow = useCoverReviewFlow(text, setText, suggestions, selected, review)
-  return { texts, selected, review, flow }
+  const flow = useCoverReviewFlow(text, setText, suggestions, key)
+  return { texts, selected, reviewNo, flow }
 }
 
 test('첨삭 흐름: 문항을 오가도 문항별 처음 글·반영 기록이 유지된다', () => {
@@ -149,23 +149,26 @@ test('첨삭 흐름: 문항을 오가도 문항별 처음 글·반영 기록이 
   assert.equal(texts.value[0], '서버를 만들었다')
 })
 
-test('첨삭 흐름: 새 첨삭 결과가 오면 모든 문항 기록을 새로 시작한다', async () => {
-  const { texts, selected, review, flow } = setup()
+test('첨삭 흐름: 새 첨삭 결과가 오면 그 문항 기록만 새로 시작한다', async () => {
+  const { texts, selected, reviewNo, flow } = setup()
+  selected.value = 1
+  flow.ensure()
+  flow.goCompare()
+  selected.value = 0
   flow.ensure()
   flow.open(0)
   flow.applyActive()
-  review.value = { id: 2 }
+  reviewNo.value[0] = 2
   await nextTick()
   flow.ensure()
   assert.equal(flow.original.value, texts.value[0])
   assert.equal(flow.isChanged.value, false)
-  assert.equal(selected.value, 0)
+  selected.value = 1
+  assert.equal(flow.step.value, 2)
 })
 
 test('첨삭 흐름: 이전 버전을 되돌리면 그 버전에 반영된 제안도 함께 복원된다(중복 적용 방지)', () => {
   const texts = ref(['서버를 만들었다 그리고 배포했다'])
-  const selected = ref(0)
-  const review = ref({ id: 1 })
   const sugg = [
     { quote: '서버', text: '안정적인 서버' },
     { quote: '배포했다', text: '무중단 배포했다' },
@@ -174,8 +177,7 @@ test('첨삭 흐름: 이전 버전을 되돌리면 그 버전에 반영된 제�
     { get value() { return texts.value[0] } },
     (v) => { texts.value[0] = v },
     { value: sugg },
-    selected,
-    review,
+    { value: '0-1' },
   )
   flow.ensure()
   flow.open(0)
@@ -194,13 +196,17 @@ test('첨삭 흐름: 이전 버전을 되돌리면 그 버전에 반영된 제�
   assert.deepEqual(flow.highlight.value.states, ['highlighted', 'highlighted'])
 })
 
-test('저장 결과: 보관할 곳이 있을 때만 저장했다고 알리고, 알림으로 연 작업(aiJobId)은 저장 불가', () => {
-  assert.equal(canPersistCover(true, ''), true)
-  assert.equal(canPersistCover(true, '123'), false)
-  assert.equal(canPersistCover(false, ''), false)
-  assert.equal(saveOutcome(true).saved, true)
-  const no = saveOutcome(false)
-  assert.equal(no.saved, false)
-  assert.match(no.title, /저장할 수 없어요/)
-  assert.match(no.description, /복사/)
+test('최종본 저장: 기다리는 동안 문항을 옮기거나 글을 고쳐도 보낸 글만 최종본이 된다', () => {
+  const { texts, selected, flow } = setup()
+  flow.ensure()
+  const sent = texts.value[0]
+  const markFinal = flow.prepareFinal()
+  texts.value[0] = '저장하는 동안 더 고친 글'
+  selected.value = 1
+  flow.ensure()
+  markFinal()
+  assert.equal(flow.confirmedText.value, null)
+  selected.value = 0
+  assert.equal(flow.confirmedText.value, sent)
+  assert.equal(flow.versions.value.at(-1).text, sent)
 })

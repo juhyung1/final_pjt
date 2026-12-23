@@ -33,6 +33,7 @@ const SCREENS = [
   '/postings',
   '/postings/1',
   '/scraps',
+  '/cover-letters',
   '/team',
   '/community',
   '/community/1',

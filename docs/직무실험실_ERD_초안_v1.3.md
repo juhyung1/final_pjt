@@ -18,7 +18,7 @@
 | ⑤ 실험·회고 | experiment_proposal, experiment, retrospective | 임주형 |
 | ⑥ 공고 | job_posting, posting_requirement, scrap, live_scrap(12/22) | 이인지(등록·스크랩), 임주형(검색·추출·실시간 관심 공고) |
 | ⑦ 커뮤니티·챌린지 | follow, post, comment, challenge, participation, certification, team, team_member, team_share, peer_feedback, share_link, oauth_account, evidence_link | 이인지(커뮤니티·팀·공유·GitHub 테이블), 임주형(챌린지), 유예린(팀·공유·GitHub API·화면) |
-| ⑧ 지원·일정 (12/05) | application, live_application(12/22), user_schedule | 유예린(테이블·API·화면), 이인지(탈퇴 삭제·마감 D-1 알림) |
+| ⑧ 지원·일정 (12/05) | application, live_application(12/22), user_schedule, cover_letter(12/23) | 유예린(테이블·API·화면), 이인지(탈퇴 삭제·마감 D-1 알림·cover_letter) |
 
 ## 공통 규칙
 
@@ -614,6 +614,8 @@ erDiagram
   job_posting ||--o{ application : "지원 대상 공고"
   users ||--o{ live_application : "실시간 공고 지원 상태 (12/22)"
   users ||--o{ user_schedule : "내 일정"
+  users ||--o{ cover_letter : "저장한 자소서 (12/23)"
+  job_posting ||--o{ cover_letter : "자소서를 쓴 공고"
   job_posting |o--o{ user_schedule : "연결한 공고 (선택)"
   application {
     bigint id PK
@@ -639,6 +641,17 @@ erDiagram
     datetime created_at
     datetime updated_at
   }
+  cover_letter {
+    bigint id PK
+    bigint user_id FK "UK (user_id, posting_id)"
+    bigint posting_id FK
+    mediumtext questions "문항 1~3개 JSON 배열"
+    varchar excluded_experience_ids "쉼표로 이은 경험 id, NULL 허용"
+    boolean finished "최종본 여부"
+    bigint version "처음 저장 시각(ms)에서 저장마다 +1, 덮어쓰기 방지"
+    datetime created_at
+    datetime updated_at
+  }
   user_schedule {
     bigint id PK
     bigint user_id FK
@@ -656,6 +669,7 @@ erDiagram
 
 - application은 (user_id, posting_id)가 유일해서 한 사람이 한 공고에 지원 상태 1건만 가진다(`PUT`으로 만들고 바꾼다). status는 DB CHECK 없이 서버가 검사한다. applied_at은 사용자가 보낸 지원일(날짜)만 저장한다. 서버가 대신 채우지 않고, PLANNED에는 지원일을 둘 수 없다.
 - live_application(12/22)은 (user_id, live_posting_id)가 유일하고 상태·메모·지원일 규칙이 application과 같다. 실시간 공고는 job_posting에 없고 마감되면 공공데이터 목록에서 빠져서, 서버가 처음 남길 때의 내용을 복사해 둔다. 마이그레이션은 `backend/migrations/2026-12-22-z-live-application.sql`(표 추가만)이다.
+- cover_letter(12/23)는 한 사람이 한 공고에 1건이다. 문항은 늘 통째로 읽고 써서 표를 나누지 않고 JSON 글자로 둔다. 공고 FK는 ON DELETE가 없고 탈퇴하면 `WithdrawalService`가 지운다. 마이그레이션은 `backend/migrations/2026-12-23-cover-letter.sql`(표 추가만)이다.
 - user_schedule은 INDEX(user_id, schedule_date)로 내 일정을 날짜 범위로 빠르게 읽고, INDEX(schedule_date)로 날짜별 알림 대상을 찾는다. type은 DB CHECK 없이 서버가 검사한다. posting_id는 일정에 공고를 연결할 때만 채운다.
 - 공고 FK(application.posting_id, user_schedule.posting_id)는 scrap과 같이 ON DELETE 없이 둔다. 지원 상태나 일정이 연결된 공고는 지울 수 없고, 운영자 공고 삭제(`AdminPostingService.delete`)가 그 FK 오류를 409 `POSTING_IN_USE`로 바꿔 답한다(테스트로 확인). 일정을 남기고 posting_id만 NULL로 바꾸는 방식은 쓰지 않았다(비교는 변경 기록).
 - 탈퇴하면 `WithdrawalService`가 내 application·user_schedule 행을 지운다(12/05 구현). live_application 행도 지운다(12/22). 마감 D-1 알림(같은 알림을 두 번 보내지 않는 dedupe 포함)은 이인지 담당이고 아직 없다. 이 문서는 알림 테이블을 정의하지 않는다.

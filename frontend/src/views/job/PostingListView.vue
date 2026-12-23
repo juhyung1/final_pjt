@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCollapse from '@/components/common/BaseCollapse.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
@@ -15,7 +14,6 @@ import PostingCard from '@/components/posting/PostingCard.vue'
 import PostingFilterPanel from '@/components/posting/PostingFilterPanel.vue'
 import PostingResultHeader from '@/components/posting/PostingResultHeader.vue'
 import LoadError from '@/components/record/LoadError.vue'
-import { useIsDesktop } from '@/composables/useIsDesktop'
 import { useScrollHold } from '@/composables/useScrollHold'
 import ScrapPreviewCard from '@/features/posting/components/ScrapPreviewCard.vue'
 import { useInterestRoleHint } from '@/features/posting/composables/useInterestRoleHint'
@@ -25,11 +23,12 @@ import { cn } from '@/utils/cn'
 import type { PostingSortValue } from '@/types/posting'
 
 // S-19 공고 검색. 조건·쪽·불러오기는 usePostingList 가 맡고 이 파일은 화면을 조립한다.
-// 등록 공고 탭은 "목록으로 보기"(필터 + 결과)와 "달력으로 보기"(마감 달력)를 전환한다.
-// 목록 보기의 오른쪽 칸: 회원이면 "내 관심 공고"(ScrapPreviewCard) 아래에 필터 카드.
+// 등록 공고 탭은 "목록으로 보기"(결과)와 "달력으로 보기"(마감 달력)를 전환한다.
+// 필터는 검색창의 깔때기 버튼으로 연다. 목록 보기의 오른쪽 칸은 회원의 "내 관심 공고"(ScrapPreviewCard)만 둔다.
 const list = usePostingList()
 const { auth, isLive, isCalendar, filters, page, hasFilter, keywordInput, roles } = list
 const { items, totalElements, totalPages, loading, loaded, error } = list
+const calendar = useTemplateRef<InstanceType<typeof PostingCalendar>>('calendar')
 const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => [
   isLive.value,
   isCalendar.value,
@@ -44,14 +43,11 @@ const kind = computed({
   set: (value) => list.selectTab(value === 'live'),
 })
 const chips = computed(() => conditionChips(filters.value, roles.value))
-// 모바일: 필터 카드는 접혀 있고 검색줄 옆 "필터 (N)" 버튼으로 연다(N = 검색어를 뺀 적용 조건 수). 데스크톱(lg)은 늘 펼쳐 둔다.
-const isDesktop = useIsDesktop()
-const isFilterOpen = ref(false)
-const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
 // 쪽·조건이 바뀌어 목록 내용이 달라질 때만 바뀌는 키(150ms 로 사라졌다 나타난다). 같은 목록을 다시 불러온 경우에는 그대로다.
 const listKey = computed(
   () => `${items.value[0]?.id ?? ''}:${items.value.length}:${items.value.at(-1)?.id ?? ''}`,
 )
+// 검색창 깔때기 버튼에 적는 수: 검색어를 뺀 적용 조건 수
 const filterCount = computed(() => chips.value.filter((chip) => chip.key !== 'keyword').length)
 const onSort = (sort: PostingSortValue) => list.setQuery({ sort: sort === 'deadline' ? '' : sort })
 const interestHint = useInterestRoleHint(
@@ -99,46 +95,37 @@ const interestHint = useInterestRoleHint(
             recent-scope="posting"
             placeholder="검색어 (예: 백엔드)"
             @search="list.search"
-          />
+            :filter-count="isCalendar ? undefined : filterCount"
+            @reset="list.resetAll(() => calendar?.reload())"
+          >
+            <template #filter="{ close }">
+              <PostingFilterPanel
+                :filters="filters"
+                :roles="roles"
+                :is-logged-in="auth.isLoggedIn"
+                :login-link="list.loginLink.value"
+                @change="list.setQuery"
+                @select-skill="list.selectSkill"
+                @remove-skill="list.removeSkillChip"
+                @reset="list.resetFilters"
+                @close="close"
+              />
+            </template>
+          </BaseSearchBar>
         </div>
-        <BaseButton
-          v-if="!isCalendar"
-          class="lg:hidden"
-          variant="secondary"
-          aria-controls="posting-filter"
-          :aria-expanded="isFilterOpen"
-          @click="isFilterOpen = !isFilterOpen"
-        >
-          필터 ({{ filterCount }})
-        </BaseButton>
       </div>
 
       <PostingCalendar
         v-if="isCalendar"
+        ref="calendar"
         :keyword="filters.keyword"
         @show-list="list.selectView(false)"
       />
 
-      <!-- 필터는 오른쪽(12/22: 왼쪽은 메뉴 사이드바). 좁은 화면에서는 목록 위라서 순서는 그대로 두고 방향만 뒤집는다. -->
+      <!-- 관심 공고는 오른쪽(12/22: 왼쪽은 메뉴 사이드바). 좁은 화면에서는 목록 위라서 순서는 그대로 두고 방향만 뒤집는다. -->
       <div v-else class="flex flex-col gap-6 lg:flex-row-reverse">
-        <div class="flex shrink-0 flex-col gap-4 lg:w-64">
-          <ScrapPreviewCard v-if="auth.isLoggedIn" />
-          <BaseCollapse
-            id="posting-filter"
-            :open="showFilters"
-            :class="cn(!showFilters && 'max-lg:-mb-6')"
-          >
-            <PostingFilterPanel
-              :filters="filters"
-              :roles="roles"
-              :is-logged-in="auth.isLoggedIn"
-              :login-link="list.loginLink.value"
-              @change="list.setQuery"
-              @select-skill="list.selectSkill"
-              @remove-skill="list.removeSkillChip"
-              @reset="list.resetFilters"
-            />
-          </BaseCollapse>
+        <div v-if="auth.isLoggedIn" class="shrink-0 lg:w-64">
+          <ScrapPreviewCard />
         </div>
 
         <div class="flex min-w-0 flex-1 flex-col gap-3.5">
