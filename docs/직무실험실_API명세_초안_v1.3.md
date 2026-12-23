@@ -896,7 +896,7 @@ GET /api/applications?status=APPLIED&page=0&size=20
 | PUT | `/api/cover-letters/{postingId}` | `questions` `[{question, limit, text}]` 1~3개, `excludedExperienceIds`, `finished`, `baseVersion`(읽었던 `version`, 처음이면 0) | 200 저장한 값. 400 `COVER_LETTER_INVALID`(문항 500자·글 5000자·제한 100~2000자·개수)·`COVER_LETTER_EMPTY`, 404 `POSTING_NOT_FOUND`, 409 `COVER_LETTER_CONFLICT` |
 | DELETE | `/api/cover-letters/{postingId}` | - | 204 (이미 없어도 204) |
 
-- **먼저 저장한 글 보호**: 저장할 때마다 `version`이 1 오른다. `baseVersion`이 지금 `version`과 다르면 409로 막고, 화면이 덮어쓸지 묻는다.
+- **먼저 저장한 글 보호**: `version`은 처음 저장한 시각(밀리초)에서 시작해 저장할 때마다 1 오른다. 지우고 다시 만든 글도 옛 번호와 겹치지 않는다. `baseVersion`이 지금 `version`과 다르면 409로 막고, 화면이 덮어쓸지 묻는다.
 - **AI_ONLY**: 저장한 글이 없고 성공한 초안·첨삭 작업만 있는 공고다. `aiJobId`로 그 결과를 연다. 저장한 글이 있는 공고는 저장한 글 한 줄만 나온다.
 - **삭제**: 저장한 글만 지운다. AI 작업 기록은 남아 `AI_ONLY` 줄로 다시 보일 수 있다. 탈퇴하면 함께 지운다.
 

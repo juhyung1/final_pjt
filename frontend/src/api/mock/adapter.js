@@ -151,7 +151,7 @@ function jobView(job) {
 }
 
 // 저장한 자소서(12/23). 저장한 글이 없는 공고는 끝난 초안·첨삭 작업을 "AI 초안" 줄로 보여 준다. 새로고침하면 사라진다.
-const localTime = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 19)
+const seoulTime = (ms) => new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 19) // 서버처럼 시간대 표시 없는 서울 시각
 const savedCovers = createSavedCoverStore({
   findPosting: (postingId) => {
     const found = handlePostingRequest({ method: 'get', url: `/postings/${postingId}`, params: {}, body: {}, loggedIn: false })
@@ -162,8 +162,8 @@ const savedCovers = createSavedCoverStore({
       .filter((job) => job.userId === userId && ['COVER_DRAFT', 'COVER_REVIEW'].includes(job.feature))
       .filter((job) => jobView(job).status === 'SUCCEEDED')
       .reverse()
-      .map((job) => ({ id: job.id, feature: job.feature, postingId: job.postingId, finishedAt: localTime(job.startedAt + FINISH_MS) })),
-  now: () => localTime(Date.now()),
+      .map((job) => ({ id: job.id, feature: job.feature, postingId: job.postingId, finishedAt: seoulTime(job.startedAt + FINISH_MS) })),
+  now: () => seoulTime(Date.now()),
 })
 
 // --- 라우팅 ---

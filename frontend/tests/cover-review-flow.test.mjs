@@ -195,3 +195,18 @@ test('첨삭 흐름: 이전 버전을 되돌리면 그 버전에 반영된 제�
   flow.restore(flow.versions.value[0].id)
   assert.deepEqual(flow.highlight.value.states, ['highlighted', 'highlighted'])
 })
+
+test('최종본 저장: 기다리는 동안 문항을 옮기거나 글을 고쳐도 보낸 글만 최종본이 된다', () => {
+  const { texts, selected, flow } = setup()
+  flow.ensure()
+  const sent = texts.value[0]
+  const markFinal = flow.prepareFinal()
+  texts.value[0] = '저장하는 동안 더 고친 글'
+  selected.value = 1
+  flow.ensure()
+  markFinal()
+  assert.equal(flow.confirmedText.value, null)
+  selected.value = 0
+  assert.equal(flow.confirmedText.value, sent)
+  assert.equal(flow.versions.value.at(-1).text, sent)
+})

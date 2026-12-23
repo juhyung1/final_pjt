@@ -648,7 +648,7 @@ erDiagram
     mediumtext questions "문항 1~3개 JSON 배열"
     varchar excluded_experience_ids "쉼표로 이은 경험 id, NULL 허용"
     boolean finished "최종본 여부"
-    int version "저장마다 +1, 덮어쓰기 방지"
+    bigint version "처음 저장 시각(ms)에서 저장마다 +1, 덮어쓰기 방지"
     datetime created_at
     datetime updated_at
   }

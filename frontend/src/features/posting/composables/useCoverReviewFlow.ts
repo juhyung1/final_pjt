@@ -151,11 +151,18 @@ export function useCoverReviewFlow(
     st.activeIndex = null
     st.message = ''
   }
-  /** 최종본 저장: 지금 글을 "최종" 버전으로 남긴다(글은 입력 칸 임시저장이 따로 보관한다). */
-  function markFinal() {
+  /**
+   * 최종본 저장: 서버에 보내기 직전에 부르고, 저장에 성공하면 돌려받은 함수를 부른다.
+   * 기다리는 동안 글을 더 고치거나 문항을 옮겨도 보낸 그 문항의 그 글만 "최종본"으로 남는다.
+   */
+  function prepareFinal() {
     const st = ensure()
-    st.versions = pushVersion(st.versions, '최종본', text.value, st.applied)
-    st.confirmedText = text.value
+    const sent = text.value
+    const applied = [...st.applied]
+    return () => {
+      st.versions = pushVersion(st.versions, '최종본', sent, applied)
+      st.confirmedText = sent
+    }
   }
 
   return {
@@ -178,7 +185,7 @@ export function useCoverReviewFlow(
     confirm,
     revertAll,
     restore,
-    markFinal,
+    prepareFinal,
     ensure,
   }
 }

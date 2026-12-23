@@ -40,8 +40,19 @@ const terms = computed(() => [
 // 서버 저장(12/23): 위의 "저장"은 쓰던 그대로, 마무리의 "최종본 저장"은 모든 문항을 채웠으면 최종본으로 남긴다.
 const { saving, error: saveError, conflictOpen, savedAt, isDirty } = work.saved
 const { ready } = work
+let isFinalAsked = false
+async function saveNow() {
+  isFinalAsked = false
+  await work.saved.save()
+}
 async function saveFinal() {
-  if (await work.saved.save(true)) reviewFlow.markFinal()
+  isFinalAsked = true
+  const markFinal = reviewFlow.prepareFinal()
+  if (await work.saved.save(true)) markFinal()
+}
+async function overwrite() {
+  const markFinal = isFinalAsked ? reviewFlow.prepareFinal() : null
+  if (await work.saved.overwrite()) markFinal?.()
 }
 // 문항 삭제: 쓴 내용이 있는 문항만 화면 안 확인창(BaseConfirm)으로 한 번 더 묻고, 빈 문항은 바로 지운다.
 const deleteIndex = ref<number | null>(null)
@@ -115,7 +126,7 @@ const label = computed(() =>
           :loading="saving"
           loading-text="저장 중…"
           :disabled="!isDirty"
-          @click="work.saved.save()"
+          @click="saveNow"
           >저장</BaseButton
         >
       </BasePageHeader>
@@ -178,7 +189,7 @@ const label = computed(() =>
         :loading="saving"
         loading-text="저장 중…"
         :error="saveError"
-        @confirm="work.saved.overwrite"
+        @confirm="overwrite"
       />
 
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">

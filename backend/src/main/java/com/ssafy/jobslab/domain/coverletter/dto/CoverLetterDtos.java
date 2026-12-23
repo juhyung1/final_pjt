@@ -23,11 +23,11 @@ public final class CoverLetterDtos {
 	}
 
 	/** baseVersion 은 화면이 읽었던 version 이다. 저장된 글이 없던 화면은 0 을 보낸다. */
-	public record SaveRequest(List<Question> questions, List<Long> excludedExperienceIds, boolean finished, int baseVersion) {
+	public record SaveRequest(List<Question> questions, List<Long> excludedExperienceIds, boolean finished, long baseVersion) {
 	}
 
 	public record CoverLetter(long postingId, List<Question> questions, List<Long> excludedExperienceIds, boolean finished,
-			int version, LocalDateTime updatedAt) {
+			long version, LocalDateTime updatedAt) {
 	}
 
 	/**
@@ -40,7 +40,7 @@ public final class CoverLetterDtos {
 
 	// ---- DB 행. SELECT 칸 순서와 맞춘다. ----
 
-	public record Row(long postingId, String questions, String excludedExperienceIds, boolean finished, int version,
+	public record Row(long postingId, String questions, String excludedExperienceIds, boolean finished, long version,
 			LocalDateTime updatedAt) {
 	}
 

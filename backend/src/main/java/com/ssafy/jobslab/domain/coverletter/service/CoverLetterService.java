@@ -90,9 +90,10 @@ public class CoverLetterService {
 			}
 			mapper.update(userId, postingId, questions, excluded, request.finished(), now);
 		} else {
-			// 다른 곳에서 지운 글(baseVersion 이 1 이상)도 새로 만든다. 지금 화면의 글을 잃지 않는 쪽이다.
+			// 다른 곳에서 지운 글(baseVersion 이 0 이 아님)도 새로 만든다. 지금 화면의 글을 잃지 않는 쪽이다.
+			// 첫 version 은 1 이 아니라 지금 시각(밀리초)이다. 지우고 다시 만든 글이 옛 글과 같은 번호를 받아, 옛 화면의 저장이 통과하는 일을 막는다.
 			try {
-				mapper.insert(userId, postingId, questions, excluded, request.finished(), now);
+				mapper.insert(userId, postingId, questions, excluded, request.finished(), clock.millis(), now);
 			} catch (DataIntegrityViolationException e) {
 				// users 를 잠가 UNIQUE 충돌은 없다. 확인 직후 공고가 지워진 FK 오류만 404 로 바꾼다.
 				if (!mapper.postingExists(postingId)) {

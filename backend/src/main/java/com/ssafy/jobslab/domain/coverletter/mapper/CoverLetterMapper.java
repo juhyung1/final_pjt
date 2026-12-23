@@ -25,7 +25,8 @@ public interface CoverLetterMapper {
 	List<AiRow> findAiOnly(@Param("userId") long userId);
 
 	void insert(@Param("userId") long userId, @Param("postingId") long postingId, @Param("questions") String questions,
-			@Param("excluded") String excluded, @Param("finished") boolean finished, @Param("now") LocalDateTime now);
+			@Param("excluded") String excluded, @Param("finished") boolean finished, @Param("version") long version,
+			@Param("now") LocalDateTime now);
 
 	void update(@Param("userId") long userId, @Param("postingId") long postingId, @Param("questions") String questions,
 			@Param("excluded") String excluded, @Param("finished") boolean finished, @Param("now") LocalDateTime now);

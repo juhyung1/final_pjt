@@ -22,6 +22,7 @@ function invalidMessage(questions) {
  */
 export function createSavedCoverStore({ findPosting, aiJobs, now }) {
   const saved = new Map() // `${userId}:${postingId}` → 저장한 글
+  let lastVersion = 0 // 지우고 다시 만들어도 번호가 겹치지 않는다(서버는 시각에서 시작한다)
 
   function item(posting, rest) {
     return {
@@ -87,7 +88,7 @@ export function createSavedCoverStore({ findPosting, aiJobs, now }) {
       questions: body.questions,
       excludedExperienceIds: body.excludedExperienceIds ?? [],
       finished: body.finished === true,
-      version: (current?.version ?? 0) + 1,
+      version: ++lastVersion,
       updatedAt: now(),
     }
     saved.set(key, cover)

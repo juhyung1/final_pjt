@@ -234,4 +234,5 @@
 - [공유 링크 복사·연장 구현 중 고친 것 (WT-07)](troubleshooting/2026-12-21-공유-링크-복사-연장-구현-중-고친-것.md)
 - [페르소나 문서 공유 링크 설명 Codex P2 (PR #744)](troubleshooting/2026-12-21-페르소나-문서-공유-링크-설명-Codex-지적.md)
 - [공고 상세 자소서 버튼·GitHub 연결 안내 개선 (WT-07, 제안)](changes/2026-12-15-공고-자소서-GitHub-진입점-개선.md)
+- [자소서 저장 Codex 지적 (WT-07, PR #876)](troubleshooting/2026-12-23-자소서-저장-Codex-지적.md)
 - [자소서 첨삭 흐름 Codex 지적 (WT-07, PR #745)](troubleshooting/2026-12-21-자소서-첨삭-흐름-Codex-지적.md)

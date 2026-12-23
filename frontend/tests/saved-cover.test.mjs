@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSavedCoverStore } from '../src/api/mock/savedCoverStore.js'
+import { withSeoulOffset } from '../src/utils/seoulTime.ts'
 import {
   hasCoverContent,
   isCoverComplete,
@@ -77,4 +78,11 @@ test('mock 서버: 버전이 다르면 409, 지우면 AI 초안 줄이 다시 �
   assert.deepEqual(send('get', '/cover-letters', {}, 2).data, [])
   assert.equal(send('delete', '/cover-letters/7').status, 204)
   assert.equal(send('get', '/cover-letters').data[0].status, 'AI_ONLY')
+  assert.equal(save(0).status, 200)
+  assert.equal(save(2).status, 409) // 지우기 전 버전으로는 다시 만든 글을 덮지 못한다
+})
+
+test('서버 시각은 브라우저 시간대와 관계없이 서울 시각으로 읽는다', () => {
+  assert.equal(Date.parse(withSeoulOffset('2026-12-23T10:00:00')), Date.UTC(2026, 11, 23, 1))
+  assert.equal(withSeoulOffset('2026-12-23T01:00:00Z'), '2026-12-23T01:00:00Z')
 })

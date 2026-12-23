@@ -59,7 +59,7 @@ class SavedCoverLetterApiTest {
 		return mvc.perform(builder.with(user(login)).with(this::realCsrf));
 	}
 
-	ResultActions save(String login, long posting, int baseVersion, boolean finished, Object... questions) throws Exception {
+	ResultActions save(String login, long posting, long baseVersion, boolean finished, Object... questions) throws Exception {
 		String body = json.writeValueAsString(Map.of("questions", List.of(questions), "excludedExperienceIds", List.of(7, 9),
 				"finished", finished, "baseVersion", baseVersion));
 		return send(login, put("/api/cover-letters/{id}", posting).contentType(MediaType.APPLICATION_JSON).content(body));
@@ -67,6 +67,10 @@ class SavedCoverLetterApiTest {
 
 	ResultActions read(String login, long posting) throws Exception {
 		return mvc.perform(get("/api/cover-letters/{id}", posting).with(user(login)));
+	}
+
+	long version(ResultActions saved) throws Exception {
+		return json.readTree(saved.andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("version").asLong();
 	}
 
 	ResultActions list(String login) throws Exception {
@@ -103,7 +107,7 @@ class SavedCoverLetterApiTest {
 
 	@Test void 저장한_문항과_글을_그대로_다시_읽는다() throws Exception {
 		read(ME, p1).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COVER_LETTER_NOT_FOUND"));
-		save(ME, p1, 0, false, q("지원 동기", "첫 줄\n\"둘째\" 줄 😀"), q("성장 과정", "")).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
+		save(ME, p1, 0, false, q("지원 동기", "첫 줄\n\"둘째\" 줄 😀"), q("성장 과정", "")).andExpect(status().isOk()).andExpect(jsonPath("$.version").isNumber());
 		read(ME, p1).andExpect(status().isOk())
 				.andExpect(jsonPath("$.questions.length()").value(2))
 				.andExpect(jsonPath("$.questions[0].text").value("첫 줄\n\"둘째\" 줄 😀"))
@@ -113,9 +117,9 @@ class SavedCoverLetterApiTest {
 	}
 
 	@Test void 읽었던_버전이면_바꾸고_옛_버전이면_409로_먼저_쓴_글을_지킨다() throws Exception {
-		save(ME, p1, 0, false, q("동기", "처음")).andExpect(status().isOk());
-		save(ME, p1, 1, true, q("동기", "둘째")).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2)).andExpect(jsonPath("$.finished").value(true));
-		for (int stale : new int[] { 0, 1 }) {
+		long first = version(save(ME, p1, 0, false, q("동기", "처음")));
+		save(ME, p1, first, true, q("동기", "둘째")).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(first + 1)).andExpect(jsonPath("$.finished").value(true));
+		for (long stale : new long[] { 0, first }) {
 			save(ME, p1, stale, false, q("동기", "늦은 글")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COVER_LETTER_CONFLICT"));
 		}
 		read(ME, p1).andExpect(jsonPath("$.questions[0].text").value("둘째"));
@@ -150,10 +154,18 @@ class SavedCoverLetterApiTest {
 	}
 
 	@Test void 지우기는_두_번_눌러도_204이고_지운_뒤_저장하면_새로_만든다() throws Exception {
-		save(ME, p1, 0, false, q("동기", "글")).andExpect(status().isOk());
+		long deleted = version(save(ME, p1, 0, false, q("동기", "글")));
 		send(ME, delete("/api/cover-letters/{id}", p1)).andExpect(status().isNoContent());
 		send(ME, delete("/api/cover-letters/{id}", p1)).andExpect(status().isNoContent());
-		save(ME, p1, 1, false, q("동기", "다른 탭의 글")).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
+		save(ME, p1, deleted, false, q("동기", "다른 탭의 글")).andExpect(status().isOk());
+	}
+
+	@Test void 지우고_다시_만든_글은_지우기_전_버전으로_덮을_수_없다() throws Exception {
+		long deleted = version(save(ME, p1, 0, false, q("동기", "옛 글")));
+		send(ME, delete("/api/cover-letters/{id}", p1)).andExpect(status().isNoContent());
+		save(ME, p1, 0, false, q("동기", "새로 쓴 글")).andExpect(status().isOk());
+		save(ME, p1, deleted, false, q("동기", "옛 탭의 글")).andExpect(status().isConflict());
+		read(ME, p1).andExpect(jsonPath("$.questions[0].text").value("새로 쓴 글"));
 	}
 
 	@Test void 잘못된_값은_저장하지_않는다() throws Exception {
