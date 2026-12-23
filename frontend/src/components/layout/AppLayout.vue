@@ -129,7 +129,7 @@ function onRouteEntered() {
           :is-always="isAccountSection"
           :class="isAccountSection && 'max-[1099px]:mb-6'"
         />
-        <main id="main" tabindex="-1" class="min-w-0 focus:outline-none">
+        <main id="main" tabindex="-1" class="soft-type min-w-0 focus:outline-none">
           <RouterView v-slot="{ Component }">
             <Transition
               name="page"

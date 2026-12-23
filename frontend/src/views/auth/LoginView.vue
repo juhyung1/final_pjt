@@ -26,8 +26,8 @@ const signupTo = computed(() => authLocation('signup', route.query.redirect))
   <BaseCard class="w-full max-w-120">
     <form class="flex w-full flex-col gap-5.5" novalidate @submit.prevent="submit">
       <div class="flex flex-col gap-3">
-        <h1 class="font-heading text-hero text-ink">로그인</h1>
-        <p class="text-title-sm text-ink-soft">저장한 기록을 다시 열고 탐색을 이어가세요.</p>
+        <p class="text-xs font-bold tracking-widest text-ink-soft uppercase" lang="en">Log in</p>
+        <h1 class="font-heading text-title-lg text-ink">다시 오신 걸 환영해요</h1>
       </div>
       <p
         v-if="googleNotice"

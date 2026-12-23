@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { NO_ROLE_LABEL } from '@/api/posts'
+import { boardLabel } from '@/api/posts'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
-import { monthDayOf } from '@/utils/shortDate'
+import BaseChip from '@/components/common/BaseChip.vue'
 import BaseIcon from '@/components/common/BaseIcon.vue'
+import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import PostAuthor from '@/components/community/PostAuthor.vue'
 import type { PostItem } from '@/types/community'
 import { cn } from '@/utils/cn'
-import { POST_COLUMN } from '../postListColumns'
 
-// S-23 목록의 글 한 줄: 제목(굵게) · 작성자 · 직무 · 댓글 수 · 조회 수 · 좋아요 수 · 날짜(12/11). 표가 좁으면 제목 아래에 한 줄로 쌓는다.
+// S-23 목록의 글 한 줄(12/23 사용자 결정): 왼쪽 게시판 칩, 그 옆에 제목과 그 아래 작성자·작성 시간,
+// 오른쪽 끝에 댓글·조회·좋아요(아이콘+숫자)와 스크랩. 아이콘은 색을 쓰지 않고, 내가 누른 좋아요·스크랩은 속을 채워 구분한다.
+// 스크랩 수는 목록 API 에 없어 아이콘만 둔다. 표가 좁으면 반응 줄이 작성자 아래로 내려간다.
 // 운영자가 상단에 고정한 글(12/21)은 제목 앞에 압정 아이콘을 달고 줄 바탕을 옅게 칠한다(서버가 목록 맨 위로 보낸다).
 interface Props {
   post: PostItem
@@ -20,45 +22,66 @@ const { post } = defineProps<Props>()
 // 마우스를 올리거나 초점이 들어오면 글 상세 화면 코드를 미리 받아 둔다
 const { prefetch } = useRoutePrefetch()
 const detailTo = computed(() => ({ name: 'PostDetail', params: { id: post.id } }))
+const board = computed(() => boardLabel(post.boardType))
+
+const STAT = 'inline-flex items-center gap-1 @lg:min-w-11'
 </script>
 
 <template>
   <div
     :class="
       cn(
-        'flex min-w-0 flex-col gap-1 px-5 py-3.5 text-label text-ink @2xl:flex-row @2xl:items-center @2xl:gap-0',
+        'flex min-w-0 items-start gap-3.5 px-5 py-3.5 text-label text-ink-soft @lg:items-center max-md:px-4',
         post.pinned && 'bg-primary-50',
       )
     "
     @mouseenter="prefetch(detailTo)"
     @focusin="prefetch(detailTo)"
   >
-    <div class="flex min-w-0 flex-1 items-center gap-2">
-      <span v-if="post.pinned" class="inline-flex shrink-0 text-ink" title="고정">
-        <BaseIcon name="pin" label="고정" class="size-4" />
-      </span>
-      <RouterLink
-        class="min-w-0 flex-1 truncate text-body-md font-bold text-ink no-underline hover:underline"
-        :to="{ name: 'PostDetail', params: { id: post.id } }"
-      >
-        {{ post.title }}
-      </RouterLink>
-    </div>
-    <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 @2xl:contents">
-      <PostAuthor :author="post.author" :class="['min-w-0', POST_COLUMN.author]" />
-      <span :class="POST_COLUMN.job">{{ post.jobRoleName || NO_ROLE_LABEL }}</span>
-      <span :class="POST_COLUMN.comment" :aria-label="`댓글 ${post.commentCount}개`">
-        <span class="@2xl:hidden">댓글 </span>{{ post.commentCount }}
-      </span>
-      <span :class="POST_COLUMN.view" :aria-label="`조회 ${post.viewCount}회`">
-        <span class="@2xl:hidden">조회 </span>{{ post.viewCount }}
-      </span>
-      <span :class="POST_COLUMN.like" :aria-label="`좋아요 ${post.likeCount}개`">
-        <span class="@2xl:hidden">좋아요 </span>{{ post.likeCount }}
-      </span>
-      <time :class="POST_COLUMN.date" :datetime="post.createdAt ?? undefined">{{
-        monthDayOf(post.createdAt)
-      }}</time>
+    <BaseChip v-if="board" class="shrink-0" tone="neutral">{{ board }}</BaseChip>
+    <div class="flex min-w-0 flex-1 flex-col gap-2 @lg:flex-row @lg:items-center @lg:gap-4">
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <div class="flex min-w-0 items-center gap-2">
+          <span v-if="post.pinned" class="inline-flex shrink-0 text-ink" title="고정">
+            <BaseIcon name="pin" label="고정" class="size-4" />
+          </span>
+          <RouterLink
+            class="min-w-0 flex-1 truncate text-body-md font-semibold text-ink no-underline hover:underline"
+            :to="detailTo"
+          >
+            {{ post.title }}
+          </RouterLink>
+        </div>
+        <div class="flex min-w-0 items-center gap-1.5 text-xs">
+          <PostAuthor :author="post.author" />
+          <template v-if="post.createdAt">
+            <span aria-hidden="true">·</span>
+            <BaseRelativeTime class="shrink-0" :value="post.createdAt" />
+          </template>
+        </div>
+      </div>
+      <div class="flex shrink-0 items-center gap-3 text-xs tabular-nums @lg:gap-2">
+        <span :class="STAT" role="img" :aria-label="`댓글 ${post.commentCount}개`">
+          <BaseIcon name="comment" class="size-4" />{{ post.commentCount }}
+        </span>
+        <span :class="STAT" role="img" :aria-label="`조회 ${post.viewCount}회`">
+          <BaseIcon name="eye" class="size-4" />{{ post.viewCount }}
+        </span>
+        <span
+          :class="STAT"
+          role="img"
+          :aria-label="`좋아요 ${post.likeCount}개${post.likedByMe ? ', 내가 누름' : ''}`"
+        >
+          <BaseIcon :name="post.likedByMe ? 'heart-fill' : 'heart'" class="size-4" />{{
+            post.likeCount
+          }}
+        </span>
+        <BaseIcon
+          :name="post.scrappedByMe ? 'star' : 'star-outline'"
+          :label="post.scrappedByMe ? '스크랩한 글' : '스크랩 안 함'"
+          class="size-4"
+        />
+      </div>
     </div>
   </div>
 </template>
