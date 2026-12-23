@@ -37,7 +37,9 @@ const { type, page, items, loading, error } = list
     />
 
     <LoadingSwap :loading="loading && !list.loaded.value" class="flex flex-col gap-6">
-      <template #skeleton><BaseSkeletonList :count="5" item-class="h-14" /></template>
+      <template #skeleton>
+        <BaseSkeletonList :count="1" item-class="h-130 sm:h-95" />
+      </template>
 
       <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
         <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>

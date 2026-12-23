@@ -5,7 +5,8 @@ import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import ExperimentStatusBadge from '@/components/experiment/ExperimentStatusBadge.vue'
 import BaseStatus from '@/components/common/BaseStatus.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import ExperimentLoadError from '@/components/experiment/ExperimentLoadError.vue'
 import ExperimentPageShell from '@/components/experiment/ExperimentPageShell.vue'
 import RetroCoaching from '@/components/experiment/RetroCoaching.vue'
@@ -47,7 +48,11 @@ const toShare = () => router.push({ name: 'PostNew', query: { experimentId: id.v
     :back-to="{ name: 'ExperimentDetail', params: { id } }"
     back-label="실험 상세"
   >
-    <BaseSkeletonList v-if="loading && !experiment" :count="2" item-class="h-40" />
+    <BaseSkeletonArea v-if="loading && !experiment" class="flex flex-col gap-6">
+      <BaseSkeleton size-class="h-12 w-2/3 md:h-6" />
+      <BaseSkeleton shape="block" size-class="h-37 md:h-21.5" />
+      <BaseSkeleton shape="block" size-class="mt-9 h-180 max-w-189 md:h-172" />
+    </BaseSkeletonArea>
 
     <ExperimentLoadError v-else-if="error" :error="error" @retry="retro.load" />
 

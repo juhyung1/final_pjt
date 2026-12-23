@@ -7,7 +7,8 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -104,7 +105,12 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
         <BaseAppliedFilters :chips="appliedChips" @remove="removeApplied" @clear="clearApplied" />
 
         <LoadingSwap :loading="loading && !list.loaded.value" class="flex flex-col gap-6">
-          <template #skeleton><BaseSkeletonList :count="5" item-class="h-14" /></template>
+          <template #skeleton>
+            <BaseSkeletonArea class="flex flex-col gap-3">
+              <BaseSkeleton size-class="h-9 w-52 self-end" />
+              <BaseSkeleton shape="block" size-class="h-130 sm:h-95" />
+            </BaseSkeletonArea>
+          </template>
 
           <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
             <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>

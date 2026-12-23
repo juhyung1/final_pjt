@@ -8,7 +8,8 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import ProposalCard from '@/components/experiment/ProposalCard.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useExperimentProposals } from '@/features/experiment/composables/useExperimentProposals'
@@ -100,7 +101,9 @@ const roleHint = computed(() => {
       수 있어요.
     </AiStatus>
 
-    <BaseSkeletonList v-if="proposalsLoading" :count="2" item-class="h-40" />
+    <BaseSkeletonArea v-if="proposalsLoading" class="grid gap-5 lg:grid-cols-2">
+      <BaseSkeleton v-for="n in 2" :key="n" shape="block" size-class="h-118" />
+    </BaseSkeletonArea>
 
     <LoadError
       v-else-if="proposalsError"

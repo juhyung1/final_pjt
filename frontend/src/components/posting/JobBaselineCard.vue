@@ -38,7 +38,7 @@ const recordedCount = computed(() => baseline?.items.filter((i) => i.hasRecord).
       <RouterLink class="font-semibold text-primary-600" :to="loginTo">로그인하기</RouterLink>
     </div>
 
-    <BaseSkeletonList v-else-if="loading" :count="2" item-class="h-16" />
+    <BaseSkeletonList v-else-if="loading" :count="1" item-class="h-118 md:h-108 lg:h-118" />
 
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="$emit('retry')">다시 시도</BaseButton>

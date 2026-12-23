@@ -49,7 +49,7 @@ const emptyText = computed(() => {
     <form v-if="canCertify" class="flex flex-col gap-3" @submit.prevent="$emit('submit')">
       <BaseToggleGroup v-model="activityType" :options="typeOptions" label="활동 종류" />
 
-      <BaseSkeletonList v-if="isLoading" item-class="h-12" />
+      <BaseSkeletonList v-if="isLoading" :count="2" item-class="h-11.5" gap-class="gap-2.5" />
       <fieldset
         v-else-if="options.length"
         class="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0"

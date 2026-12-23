@@ -79,7 +79,7 @@ const NOTICES = {
         <h2 class="font-heading text-title-lg text-ink">다가오는 일정</h2>
         <BaseSkeletonList
           v-if="page.upcomingLoading.value && page.upcoming.value.length === 0"
-          item-class="h-16"
+          item-class="h-32 md:h-28"
         />
         <BaseEmpty v-else-if="page.upcoming.value.length === 0" message="다가오는 일정이 없어요.">
           <BaseButton variant="create" size="sm" @click="page.openForm(null)">일정 추가</BaseButton>
