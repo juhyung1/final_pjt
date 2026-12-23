@@ -62,6 +62,9 @@ public interface AiJobMapper {
 	/** 운영자(ADMIN)인지. 운영자는 하루 한도를 받지 않는다. 로그인 정보가 아니라 지금 DB 의 역할을 본다. */
 	boolean isAdmin(long userId);
 
+	/** 로그인 아이디. 이메일 모양(@)인데 인증하지 않았으면 null. */
+	String findVerifiedLoginId(long userId);
+
 	/** 하루 한도에 세는 작업 수. exemptCodes 로 끝난 FAILED 작업은 뺀다(AiJobMapper.xml 의 countJobsSince 주석). */
 	long countJobsSince(@Param("ownerId") long ownerId, @Param("since") LocalDateTime since,
 			@Param("exemptCodes") List<String> exemptCodes);

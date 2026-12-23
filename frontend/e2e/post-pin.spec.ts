@@ -30,10 +30,10 @@ test('고정 글은 목록과 상세에 압정 아이콘만 보이고 "고정"�
     .click()
   const title = page.getByRole('link', { name: TITLE, exact: true })
   await expect(title).toBeVisible()
-  const line = title.locator('..')
-  await expect(line.getByRole('img', { name: '고정' })).toBeVisible()
-  await expect(line).toHaveText(TITLE)
-  const height = (await line.boundingBox())!.height
-  expect(height).toBe((await title.boundingBox())!.height)
+  // 압정은 게시판 칩이 있던 줄 맨 왼쪽(12/23 QA): 제목보다 왼쪽에 있다
+  const mark = page.locator('main li').filter({ has: title }).getByRole('img', { name: '고정' })
+  await expect(mark).toBeVisible()
+  const markBox = (await mark.boundingBox())!
+  expect(markBox.x + markBox.width).toBeLessThanOrEqual((await title.boundingBox())!.x)
   await expectNoHorizontalOverflow(page)
 })

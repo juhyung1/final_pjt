@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -126,6 +127,7 @@ const BOX_TITLE = 'm-0 font-bold text-primary-800'
       </section>
     </template>
 
+    <AiQuotaNotice class="block" />
     <p class="text-xs text-ink-muted">
       AI가 실패하거나 시간이 오래 걸려도 회고는 저장돼 있어요. 이때는 "다시 시도"만 보여요.
     </p>

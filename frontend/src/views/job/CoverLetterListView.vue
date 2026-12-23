@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
@@ -40,7 +41,7 @@ const deleteMessage = computed(
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader title="자소서" description="공고마다 쓰던 자소서를 모아 보고 이어서 써요.">
-      <BaseButton variant="create" @click="covers.openNew">새 자소서</BaseButton>
+      <BasePlusButton label="새 자소서" @click="covers.openNew" />
     </BasePageHeader>
 
     <BaseSkeletonList v-if="loading" :count="1" item-class="h-51 md:h-30" />
@@ -57,7 +58,7 @@ const deleteMessage = computed(
     <BaseEmpty
       v-else-if="items.length === 0"
       title="아직 쓴 자소서가 없어요"
-      message="'새 자소서'에서 공고를 고르거나, 공고 상세에서 자소서 쓰기를 눌러 시작해요."
+      message="오른쪽 위 + 버튼으로 공고를 고르거나, 공고 상세에서 자소서 쓰기를 눌러 시작해요."
     />
 
     <BaseCard v-else padding="md" gap="tight">

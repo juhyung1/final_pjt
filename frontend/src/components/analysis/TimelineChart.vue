@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useSeenOnce } from '@/composables/useSeenOnce'
 import type { TimelinePoint } from '@/types/analysis'
 import { cn } from '@/utils/cn'
 import { sweepMode } from '@/utils/timelineCompare'
@@ -24,7 +25,7 @@ interface Props {
 
 const { points, jobRoleName = '' } = defineProps<Props>()
 
-// 그래프는 처음 나타날 때만 한 번 왼쪽에서 오른쪽으로 펼쳐지고(선·점선·점 모두), 직무가 바뀌어 다시 그릴 때는 나타나기만 한다.
+// 그래프는 화면에 처음 보일 때만 한 번 왼쪽에서 오른쪽으로 펼쳐지고(선·점선·점 모두), 직무가 바뀌어 다시 그릴 때는 나타나기만 한다.
 // 움직임 줄이기 설정이면 처음부터 끝 모양으로 둔다(sweepMode).
 const reduced =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -36,6 +37,9 @@ watch(
   },
 )
 
+const svg = ref<SVGSVGElement | null>(null)
+const isSeen = useSeenOnce(svg)
+
 const series = computed(() => buildSeries(points))
 const ticks = computed(() => buildTicks(points))
 const markers = computed(() => buildMarkerGlyphs(points))
@@ -45,6 +49,7 @@ const label = computed(() => chartLabel(points, jobRoleName))
 <template>
   <div>
     <svg
+      ref="svg"
       class="mx-auto block h-auto w-full max-w-110"
       :viewBox="`0 0 ${CHART.width} ${CHART.height}`"
       role="img"
@@ -66,7 +71,7 @@ const label = computed(() => chartLabel(points, jobRoleName))
             :x="CHART.padLeft - 5"
             :y="yOf(level) + 3"
             text-anchor="end"
-            font-size="9"
+            font-size="11"
             class="fill-ink-muted"
           >
             {{ level }}
@@ -78,7 +83,7 @@ const label = computed(() => chartLabel(points, jobRoleName))
           :x="tick.x"
           :y="CHART.axisLabelY"
           :text-anchor="tick.anchor"
-          font-size="9"
+          font-size="11"
           class="fill-ink-muted"
         >
           {{ tick.text }}
@@ -89,7 +94,11 @@ const label = computed(() => chartLabel(points, jobRoleName))
         v-for="s in series"
         :key="`${jobRoleName}-${s.axis.key}`"
         :class="
-          cn(lineMotion === 'draw' ? 'animate-sweep-x' : 'animate-dot-in', s.axis.colorClass)
+          cn(
+            'print:animate-none',
+            isSeen && (lineMotion === 'draw' ? 'animate-sweep-x' : 'animate-dot-in'),
+            s.axis.colorClass,
+          )
         "
         aria-hidden="true"
       >

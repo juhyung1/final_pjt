@@ -45,7 +45,7 @@ watch(
     @cancel="emit('cancel')"
   />
   <div v-else ref="opener" class="self-start">
-    <BaseButton :variant="draft ? 'secondary' : 'create'" size="sm" @click="emit('open')">
+    <BaseButton :variant="draft ? 'secondary' : 'primary'" size="sm" @click="emit('open')">
       {{ draft ? '피드백 이어 쓰기' : '피드백 작성하기' }}
     </BaseButton>
   </div>

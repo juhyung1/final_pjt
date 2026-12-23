@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSwitch from '@/components/common/BaseSwitch.vue'
@@ -58,6 +59,8 @@ const isDrafting = computed(() => ['pending', 'running'].includes(work.draftJob.
       @click="work.requestDraft()"
       >AI로 초안 만들기</BaseButton
     >
+    <!-- 이 화면의 AI(초안·첨삭)가 함께 쓰는 횟수라 여기 한 번만 보인다 -->
+    <AiQuotaNotice class="block" />
     <div class="flex items-center justify-between gap-3">
       <p class="text-xs text-ink-muted">직접 쓴 글도 첨삭받을 수 있어요.</p>
       <BaseTextButton

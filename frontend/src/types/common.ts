@@ -7,6 +7,8 @@ export interface Option<T extends string | number> {
   label: string
   count?: number
   disabled?: boolean
+  /** label 이 약어일 때(BE) 낭독기와 마우스 설명에 쓰는 전체 이름 */
+  fullLabel?: string
   /** 글자 앞 아이콘(목록·달력 보기 전환) */
   icon?: IconName
 }

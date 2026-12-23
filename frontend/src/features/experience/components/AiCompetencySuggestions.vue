@@ -22,7 +22,7 @@ const { isStale = false, isDeciding = false, isDraft = false } = defineProps<Pro
 defineEmits<{ (e: 'decide', item: AiSuggestion, state: 'confirmed' | 'excluded'): void }>()
 
 const CHIP =
-  'flex items-center gap-2 rounded-full border px-3 py-1 font-component text-sm leading-normal'
+  'flex items-center gap-2 rounded-full border px-3 py-1 font-component text-chip leading-normal'
 </script>
 
 <template>

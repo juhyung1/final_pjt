@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseIcon from '@/components/common/BaseIcon.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import type { JobRoleOption } from '@/types/experience'
 
@@ -64,10 +64,9 @@ const roleHint = computed(() => {
       >
         {{ requested ? '다시 제안 받기' : 'AI 제안 받기' }}
       </BaseButton>
-      <BaseButton variant="secondary" :to="writeLink">
-        <BaseIcon name="plus" :size="16" />직접 정하기
-      </BaseButton>
+      <BaseButton variant="secondary" :to="writeLink"> 직접 정하기 </BaseButton>
     </div>
+    <AiQuotaNotice class="block text-right" />
     <p v-if="roleHint" id="proposal-role-hint" class="text-xs text-text-muted">{{ roleHint }}</p>
     <p v-if="competencyName" class="text-sm text-ink-soft" role="status">
       경험 공백에서 고른 역량: <strong class="text-ink">{{ competencyName }}</strong

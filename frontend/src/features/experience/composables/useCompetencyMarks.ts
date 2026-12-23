@@ -11,7 +11,6 @@ import { competencyLegend, competencyMarks } from '../competencyMarks'
  */
 export function useCompetencyMarks() {
   const roles = ref<JobRoleOption[]>([])
-  const rolesLoading = ref(true)
   // 색·범례까지 다 읽을 때까지. 범례 자리를 잡아 둬서 늦게 와도 목록이 밀리지 않게 한다.
   const marksLoading = ref(true)
   const roleCompetencies = ref<RoleCompetencies[]>([])
@@ -19,7 +18,6 @@ export function useCompetencyMarks() {
   onMounted(async () => {
     try {
       roles.value = await listJobRoles()
-      rolesLoading.value = false
       roleCompetencies.value = await Promise.all(
         roles.value.map(async ({ id, name }) => ({
           id,
@@ -28,7 +26,7 @@ export function useCompetencyMarks() {
         })),
       )
     } catch {
-      rolesLoading.value = false
+      // 색 없이 목록만 보인다
     } finally {
       marksLoading.value = false
     }
@@ -36,7 +34,6 @@ export function useCompetencyMarks() {
 
   return {
     roles,
-    rolesLoading,
     marksLoading,
     marks: computed(() => competencyMarks(roleCompetencies.value)),
     legend: computed(() => competencyLegend(roleCompetencies.value)),

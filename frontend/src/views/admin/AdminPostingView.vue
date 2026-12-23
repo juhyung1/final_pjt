@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
@@ -26,24 +27,29 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
 
 <template>
   <section ref="screen" class="flex flex-col gap-6" :style="holdStyle">
-    <BasePageHeader title="공고 관리">
-      <BaseButton variant="secondary" @click="summaryOpen = true">요약 만들기</BaseButton>
-      <BaseButton variant="create" @click="p.create">공고 등록</BaseButton>
-    </BasePageHeader>
-
-    <AdminPostingFilters
-      v-model:keyword="keywordInput"
-      :roles="p.roles.value"
-      :job-role-id="p.filters.value.jobRoleId"
-      :deadline-status="p.filters.value.deadlineStatus"
-      :extract-status="p.filters.value.extractStatus"
-      :is-filtered="p.isFiltered.value"
-      @search="p.search"
-      @change-role="p.changeRole"
-      @change-status="p.changeStatus"
-      @change-extract="p.changeExtract"
-      @reset="p.resetAll"
-    />
+    <!-- 1100px 부터는 버튼을 검색·필터 줄의 오른쪽 끝에 놓는다(DOM 순서는 버튼이 먼저, 사본 없음). -->
+    <div
+      class="flex flex-col gap-6 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:gap-3"
+    >
+      <BasePageHeader title="공고 관리" class="min-[1100px]:order-last min-[1100px]:shrink-0">
+        <BaseButton variant="secondary" @click="summaryOpen = true">요약 만들기</BaseButton>
+        <BasePlusButton label="공고 등록" @click="p.create" />
+      </BasePageHeader>
+      <AdminPostingFilters
+        class="min-w-0 min-[1100px]:flex-1"
+        v-model:keyword="keywordInput"
+        :roles="p.roles.value"
+        :job-role-id="p.filters.value.jobRoleId"
+        :deadline-status="p.filters.value.deadlineStatus"
+        :extract-status="p.filters.value.extractStatus"
+        :is-filtered="p.isFiltered.value"
+        @search="p.search"
+        @change-role="p.changeRole"
+        @change-status="p.changeStatus"
+        @change-extract="p.changeExtract"
+        @reset="p.resetAll"
+      />
+    </div>
 
     <BaseSkeletonList v-if="p.loading.value" :count="1" item-class="h-124 md:h-75" />
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">

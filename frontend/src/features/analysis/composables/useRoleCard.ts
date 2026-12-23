@@ -9,6 +9,7 @@ import { applyPrintPage, removePrintPage } from '@/utils/printPage'
 import { stampPrintTime } from '@/utils/printStamp'
 import type { ApiError } from '@/types/api'
 import type { Experiment } from '@/types/experiment'
+import { useRoleSkills } from './useRoleSkills'
 import type { CompletedExperiment, ExperimentChoice, RoleOption } from '../types/view'
 
 /** 카드에 넣을 수 있는 직무 수. */
@@ -21,8 +22,8 @@ function positiveInt(value: unknown): number | null {
 }
 
 /**
- * S-28 역할 희망 카드 (JL17, A안). 저장 없이 최신 분석과 완료한 실험으로 카드를 그리고, 브라우저 인쇄·캡처로 공유한다.
- * 새 API가 없다: GET /analyses/latest, GET /experiments?status=COMPLETED, 닉네임은 로그인 정보를 쓴다.
+ * S-28 직무 희망 카드 (JL17, A안). 저장 없이 최신 분석과 완료한 실험으로 카드를 그리고, 이미지·인쇄로 공유한다(이미지는 useRoleCardExport).
+ * 새 API가 없다: GET /analyses/latest, GET /analyses/{id}/roles/{jobRoleId}/evidence, GET /experiments?status=COMPLETED, 닉네임은 로그인 정보를 쓴다.
  * 주소 쿼리: jobRoleId(미리 고를 직무), experimentId(미리 고를 실험). 둘 다 없어도 된다.
  */
 export function useRoleCard() {
@@ -95,14 +96,18 @@ export function useRoleCard() {
   const cardNickname = computed(() => (showNickname.value ? (auth.user?.nickname ?? '') : ''))
   const canPrint = computed(() => isCurrent.value && selectedRoles.value.length > 0)
 
-  function toggleRole(id: number, checked: boolean) {
-    if (checked) {
-      if (selectedIds.value.length < MAX_ROLES && !selectedIds.value.includes(id)) {
-        selectedIds.value = [...selectedIds.value, id]
-      }
-    } else {
-      selectedIds.value = selectedIds.value.filter((x) => x !== id)
-    }
+  // 카드의 역량 칩. 최신 분석일 때만 읽는다(카드를 그리지 않는 상태에서는 요청하지 않는다).
+  const { skills, loading: skillsLoading } = useRoleSkills(
+    () => (isCurrent.value ? (analysis.value?.id ?? null) : null),
+    () => selectedIds.value,
+  )
+
+  /** 고르기 칸(slot 0·1)의 직무를 바꾼다. null 은 그 칸을 비운다(둘째 칸의 "넣지 않음"). */
+  function pickRole(slot: number, id: number | null) {
+    const next = [...selectedIds.value]
+    if (id === null) next.splice(slot, 1)
+    else if (!next.includes(id)) next[slot] = id
+    selectedIds.value = next.slice(0, MAX_ROLES)
   }
 
   function pickExperiment(value: ExperimentChoice) {
@@ -205,8 +210,10 @@ export function useRoleCard() {
     cardExperiment,
     cardNickname,
     canPrint,
+    skills,
+    skillsLoading,
     load,
-    toggleRole,
+    pickRole,
     pickExperiment,
     printCard,
   }

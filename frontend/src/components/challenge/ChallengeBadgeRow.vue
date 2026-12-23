@@ -18,7 +18,7 @@ defineProps<Props>()
       :key="badge.key"
       :class="
         cn(
-          'inline-flex min-w-0 flex-wrap items-baseline gap-1 rounded-full border px-3 py-1 text-sm',
+          'inline-flex min-w-0 flex-wrap items-baseline gap-1 rounded-full border px-3 py-1 text-chip',
           badge.earned
             ? 'border-primary-300 bg-primary-50 text-primary-700'
             : 'border-line bg-surface-soft text-ink-muted',
