@@ -2,6 +2,7 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseViewToggle from '@/components/common/BaseViewToggle.vue'
@@ -60,7 +61,7 @@ const NOTICES = {
   <div ref="screen" class="flex w-full flex-col gap-6" :style="holdStyle">
     <BasePageHeader title="지원 관리">
       <BaseViewToggle data-tour="schedule-view" :is-calendar="isCalendar" @change="selectView" />
-      <BaseButton variant="create" @click="openNew()">일정 추가</BaseButton>
+      <BasePlusButton label="일정 추가" @click="openNew()" />
     </BasePageHeader>
 
     <p

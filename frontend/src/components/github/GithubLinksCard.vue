@@ -79,7 +79,7 @@ function onInput() {
         <h2 class="font-heading text-title-sm text-ink">GitHub 링크</h2>
         <BaseButton
           v-if="!loading && !loadError"
-          :variant="isFormOpen ? 'secondary' : 'create'"
+          :variant="isFormOpen ? 'secondary' : 'primary'"
           size="sm"
           :aria-expanded="isFormOpen"
           :aria-controls="formId"

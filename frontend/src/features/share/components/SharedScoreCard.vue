@@ -42,8 +42,8 @@ const scores = computed<AnalysisScore[]>(() => [
   <div v-else class="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
     <QuadrantChart :scores="scores" readonly />
     <BaseCard :title="quadrant ? QUADRANT_NAMES[quadrant] : '두 가지 점수'" gap="loose">
-      <AxisBar axis="experience" :value="result.experienceScore" />
-      <AxisBar axis="preference" :value="result.preferenceScore" />
+      <AxisBar axis="experience" :value="result.experienceScore" animated />
+      <AxisBar axis="preference" :value="result.preferenceScore" animated />
       <p class="text-xs text-ink-muted">근거 {{ result.evidenceCount }}건 기준</p>
     </BaseCard>
   </div>
