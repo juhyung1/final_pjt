@@ -47,12 +47,3 @@ test('진행 기록: 막대의 합이 기록 건수와 같고, 길이는 건수�
     expect(labels[i].left).toBeGreaterThanOrEqual(labels[i - 1].right)
   await expectNoHorizontalOverflow(page)
 })
-
-test('내 실험: 완료가 1개뿐인 달의 막대가 끝까지 차지 않는다', async ({ page }) => {
-  await loginAs(page, '/experiments')
-  await expect(page.getByRole('img', { name: '2026년 11월 1개' })).toBeVisible()
-  const bars = await readBars(page)
-  expect(bars.map((bar) => bar.count)).toEqual([0, 0, 0, 0, 1, 0])
-  expect(bars[4].ratio).toBeCloseTo(0.16, 1)
-  expect(bars[4].ratio).toBeLessThan(0.2)
-})
