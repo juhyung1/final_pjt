@@ -12,6 +12,7 @@ import {
 } from '@/api/teamRules'
 import { useToast } from '@/features/notification/composables/useToast'
 import { sharedItemIdFromHash } from '@/features/notification/notificationView'
+import { joinedTeam } from '@/features/team/joinedTeam'
 import type { ApiError } from '@/types/api'
 import type { Team } from '@/types/team'
 
@@ -104,6 +105,11 @@ export function useTeamPage() {
     paging.value = emptySharePaging()
     loadShares()
   }
+
+  // 이 화면을 보는 채로 알림 창에서 초대를 수락했을 때
+  watch(joinedTeam, (joined) => {
+    if (joined) onJoined(joined)
+  })
 
   function onLeft() {
     seq++
