@@ -37,9 +37,13 @@ test('제목은 새 기록에서만 필수이고, 수정 화면은 빈 제목을
   assert.match(read('views/record/ExperienceFormView.vue'), /:is-title-required="!isEdit"/)
 })
 
-test('진행 기록의 고른 날짜 목록은 한 일이 아니라 제목을 보인다', () => {
+test('진행 기록의 두 목록은 한 일이 아니라 제목을 보인다', () => {
   assert.match(
-    read('features/progress/components/ProgressDetail.vue'),
-    /\{\{ experienceTitle\(e\) \}\}/,
+    read('features/progress/components/DayExperiences.vue'),
+    /\{\{ experienceTitle\(item\) \}\}/,
+  )
+  assert.match(
+    read('features/progress/components/WishRanking.vue'),
+    /\{\{ experienceTitle\(experience\) \}\}/,
   )
 })
