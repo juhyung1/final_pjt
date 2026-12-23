@@ -50,6 +50,8 @@ import { handleNotificationRequest, markMockJobSeen, noteMockJobFinished } from 
 
 const LATENCY_MS = 300
 const SESSION_KEY = 'jobslab.mock.user'
+const LOGIN_FAIL_LIMIT = 10
+const loginFailures = new Map()
 
 // --- 가짜 세션 (새로고침해도 유지되도록 sessionStorage 에 둔다) ---
 let sessionUser = readSession()
@@ -325,13 +327,23 @@ function handle(config) {
       ]
       return respond(config, 400, response)
     }
+    // 서버처럼 같은 아이디로 10번 실패하면 막는다. 서버는 10분 뒤에 풀리고 mock 은 새로고침하면 풀린다.
+    const loginKey = String(body.loginId).trim().toLowerCase()
+    if ((loginFailures.get(loginKey) ?? 0) >= LOGIN_FAIL_LIMIT)
+      return respond(
+        config,
+        429,
+        errorBody('LOGIN_LIMIT', '로그인을 여러 번 실패했어요. 잠시 뒤에 다시 시도해 주세요.'),
+      )
     // 로그인 실패 화면(S-01 · 로그인 실패)을 확인하려고 비밀번호가 'wrong' 이면 서버처럼 401 을 준다.
-    if (body.password === 'wrong')
+    if (body.password === 'wrong') {
+      loginFailures.set(loginKey, (loginFailures.get(loginKey) ?? 0) + 1)
       return respond(
         config,
         401,
         errorBody('INVALID_CREDENTIALS', '이메일 또는 비밀번호가 맞지 않아요. 다시 입력해 주세요.'),
       )
+    }
     const isAdmin = body.loginId === 'admin'
     writeSession({
       id: isAdmin ? 1 : 2,

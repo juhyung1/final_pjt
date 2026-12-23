@@ -104,6 +104,15 @@ class ExperienceApiTest {
         send(org.springframework.http.HttpMethod.PATCH, "/api/experiences/" + id, BODY.replace("2026-11-02", tomorrow))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PERIOD"));
     }
+    @Test void 한_일은_5000자까지_받고_넘으면_작성과_수정_모두_400() throws Exception {
+        String fits = BODY.replace("\"task\":\"API\"", "\"task\":\"" + "가".repeat(5000) + "\"");
+        String tooLong = BODY.replace("\"task\":\"API\"", "\"task\":\"" + "가".repeat(5001) + "\"");
+        send(org.springframework.http.HttpMethod.POST, "/api/experiences", fits).andExpect(status().isCreated());
+        send(org.springframework.http.HttpMethod.POST, "/api/experiences", tooLong).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("task"))
+                .andExpect(jsonPath("$.fieldErrors[0].reason").value("한 일은 5,000자까지 적을 수 있어요."));
+        send(org.springframework.http.HttpMethod.PATCH, "/api/experiences/" + create(), tooLong).andExpect(status().isBadRequest());
+    }
     @Test void 새_경험_종류를_받고_모르는_종류는_400() throws Exception {
         for (String type : new String[] {"INTERN", "ACTIVITY", "CONTEST", "CERT", "PARTTIME", "OTHER"}) {
             send(org.springframework.http.HttpMethod.POST, "/api/experiences", BODY.replace("PROJECT", type)).andExpect(status().isCreated());

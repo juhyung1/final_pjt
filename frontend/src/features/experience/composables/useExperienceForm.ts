@@ -75,7 +75,7 @@ export function useExperienceForm(onInvalid: () => void) {
     guard: false,
   })
 
-  // 입력 중 나가기(취소 버튼·다른 화면으로 이동)를 막고 확인을 묻는다. Figma S-07 상태 메모 "작성 중인 내용이 사라져요".
+  // 입력 중 나가기(취소 버튼·다른 화면으로 이동)를 막고 확인을 묻는다. 쓰던 글은 임시저장돼 있어 돌아오면 이어서 쓴다.
   const snapshot = ref('')
   const serialize = () => JSON.stringify(form)
   const isDirty = computed(() => serialize() !== snapshot.value)

@@ -10,6 +10,7 @@ import java.util.Set;
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,10 @@ public class CheckinService {
     private static final String SORT_DONE_DATE = "doneDate";
     private static final String SORT_CREATED_AT = "createdAt";
     private static final Set<String> REASONS = Set.of("VOLUNTEER", "ASSIGNED", "REQUIRED", "OTHER");
+    private static final String COLUMNS = "id,experience_id,job_role_id,reason,retry_intent,immersion,difficulty,done_date,created_at";
+    private static final RowMapper<Checkin> CHECKIN_ROW = (rs, n) -> new Checkin(rs.getLong(1), rs.getLong(2), rs.getObject(3, Long.class),
+            rs.getString(4), rs.getObject(5, Integer.class), rs.getObject(6, Integer.class), rs.getString(7),
+            rs.getObject(8, LocalDate.class), createdDate(rs.getObject(9, LocalDateTime.class)));
     private final JdbcTemplate db;
     private final AnalysisInputLock inputLock;
     private final ChallengeMapper challengeMapper;
@@ -58,8 +63,7 @@ public class CheckinService {
 
     @Transactional(readOnly = true)
     public Checkin get(long userId, long id) {
-        return db.query("SELECT id,experience_id,job_role_id,reason,retry_intent,immersion,difficulty,done_date,created_at FROM checkin WHERE user_id=? AND id=?",
-                (rs,n) -> new Checkin(rs.getLong(1),rs.getLong(2),rs.getObject(3,Long.class),rs.getString(4),rs.getObject(5,Integer.class),rs.getObject(6,Integer.class),rs.getString(7),rs.getObject(8,LocalDate.class),createdDate(rs.getObject(9,LocalDateTime.class))), userId,id)
+        return db.query("SELECT " + COLUMNS + " FROM checkin WHERE user_id=? AND id=?", CHECKIN_ROW, userId, id)
                 .stream().findFirst().orElseThrow(CheckinService::notFound);
     }
 
@@ -74,8 +78,8 @@ public class CheckinService {
         if (jobRoleId != null) args.add(jobRoleId);
         long total = db.queryForObject("SELECT COUNT(*) FROM checkin WHERE " + filter, Long.class, args.toArray());
         args.add(size); args.add(page * size);
-        List<Long> ids = db.queryForList("SELECT id FROM checkin WHERE " + filter + " ORDER BY " + (SORT_CREATED_AT.equals(sort) ? "created_at" : "done_date") + " DESC,id DESC LIMIT ? OFFSET ?", Long.class,args.toArray());
-        return new PageResponse<>(ids.stream().map(id -> get(userId,id)).toList(),page,size,total);
+        List<Checkin> rows = db.query("SELECT " + COLUMNS + " FROM checkin WHERE " + filter + " ORDER BY " + (SORT_CREATED_AT.equals(sort) ? "created_at" : "done_date") + " DESC,id DESC LIMIT ? OFFSET ?", CHECKIN_ROW, args.toArray());
+        return new PageResponse<>(rows,page,size,total);
     }
 
     @Transactional

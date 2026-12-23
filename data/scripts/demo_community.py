@@ -6,7 +6,7 @@
 다른 회원의 좋아요가 필요해서 마이그레이션 대신 회원 가입부터 API로 한다(사용자 결정, 12/21).
 
 실행(저장소 루트에서):
-  export DEMO_COMMUNITY_PASSWORD='<시연 회원 비밀번호, 8~20자·대문자·소문자·숫자·특수문자 포함>'   # 없으면 터미널에서 묻는다(화면에 보이지 않음)
+  export DEMO_COMMUNITY_PASSWORD='<시연 회원 비밀번호, 8~20자·영어·숫자·특수문자 포함>'   # 없으면 터미널에서 묻는다(화면에 보이지 않음)
   python -I data/scripts/demo_community.py --base-url https://<서버 주소>            # 미리 보기(비밀번호 필요 없음)
   python -I data/scripts/demo_community.py --base-url http://localhost:8080 --apply --mail-outbox <폴더>  # 로컬: 가입까지
   python -I data/scripts/demo_community.py --base-url https://<서버 주소> --existing --ids <5개> --apply    # 이미 있는 계정으로
@@ -67,6 +67,7 @@ import urllib.request
 # python -I 는 스크립트 폴더를 import 경로에 넣지 않는다.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import signup_mail  # noqa: E402
+from server_rules import signup_password_problem  # noqa: E402
 
 MORE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo_community_more.json")
 PASSWORD_ENV = "DEMO_COMMUNITY_PASSWORD"
@@ -347,25 +348,6 @@ def expected_popular(posts=None, limit=3):
     return [(likes, title) for likes, _, title in ranked[:limit]]
 
 
-SPECIALS = set(chr(c) for c in range(0x21, 0x7F) if not chr(c).isalnum())  # 공백 뺀 ASCII 특수문자 32개
-
-
-def signup_password_problem(pw):
-    """가입(POST /api/users) 비밀번호 규칙(서버 PasswordRule 과 같다). 어긋나면 이유, 맞으면 빈 문자열.
-    8~20자, 영어 대문자·소문자·숫자·특수문자 각 1개 이상, 공백 뺀 ASCII 글자(0x21~0x7E)만."""
-    if not all(0x21 <= ord(c) <= 0x7E for c in pw):
-        return "영어·숫자·특수문자만 쓸 수 있어요(한글·공백·이모지 불가)"
-    if not 8 <= len(pw) <= 20:
-        return "8자 이상 20자 이하여야 해요"
-    if not (any("A" <= c <= "Z" for c in pw) and any("a" <= c <= "z" for c in pw)):
-        return "영어 대문자·소문자가 하나 이상씩 있어야 해요"
-    if not any("0" <= c <= "9" for c in pw):
-        return "숫자가 하나 이상 있어야 해요"
-    if not any(c in SPECIALS for c in pw):
-        return "특수문자가 하나 이상 있어야 해요"
-    return ""
-
-
 def login_password_ok(pw):
     """로그인·탈퇴용. 가입 규칙 전에 만든 계정도 쓸 수 있도록 서버 로그인 검사(비어 있지 않고 UTF-8 72바이트 이하)만 본다."""
     return bool(pw) and len(pw.encode("utf-8")) <= 72
@@ -382,7 +364,7 @@ def read_password(for_signup):
     if for_signup:
         problem = signup_password_problem(pw)
         if problem:
-            raise Fail(f"비밀번호가 가입 규칙에 맞지 않아요: {problem}.")
+            raise Fail(f"비밀번호가 가입 규칙에 맞지 않아요: {problem}")
     elif not login_password_ok(pw):
         raise Fail("비밀번호는 비어 있지 않고 UTF-8 72바이트 이하여야 해요.")
     return pw

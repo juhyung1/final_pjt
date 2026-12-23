@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
+import { useLogout } from '@/features/account/composables/useLogout'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import AccountInitial from './AccountInitial.vue'
@@ -10,20 +10,8 @@ import { ACCOUNT_ITEMS, SETTINGS_ITEM } from './navMenus'
 // 모바일 전체 메뉴의 아래 구역: 내 계정 이동·로그아웃(회원) 또는 로그인·회원가입(비회원).
 const auth = useAuthStore()
 const route = useRoute()
-const router = useRouter()
-const loggingOut = ref(false)
+const { loggingOut, logout } = useLogout()
 defineEmits<{ (e: 'close'): void }>()
-
-async function onLogout() {
-  loggingOut.value = true
-  try {
-    await auth.logout()
-  } finally {
-    // 로그아웃 요청이 실패해도 auth.logout() 은 사용자 정보를 지운다. 보호된 화면이 남지 않게 항상 로그인으로 보낸다.
-    loggingOut.value = false
-    void router.replace('/login')
-  }
-}
 </script>
 
 <template>
@@ -47,7 +35,7 @@ async function onLogout() {
       block
       :loading="loggingOut"
       loading-text="로그아웃 중"
-      @click="onLogout"
+      @click="logout"
     >
       로그아웃
     </BaseButton>
