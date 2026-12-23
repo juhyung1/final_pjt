@@ -65,8 +65,11 @@ const { activityType, selected } = certify
         {{ actionError || notice }}
       </p>
 
-      <div class="flex flex-col items-start gap-5 lg:flex-row">
-        <div class="w-full min-w-0 lg:flex-1">
+      <!-- 기록 현황(달력)이 길어서, 인증 내역을 인증하기 아래에 둬 두 열의 길이를 맞춘다 -->
+      <div
+        class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:grid-rows-[auto_1fr] lg:items-start"
+      >
+        <div class="min-w-0">
           <ChallengeCertifyCard
             v-model:activity-type="activityType"
             v-model:selected="selected"
@@ -83,23 +86,23 @@ const { activityType, selected } = certify
             @retry="certify.loadCandidates"
           />
         </div>
-        <div v-if="detail.joined.value && detail.record.value" class="w-full lg:w-90 lg:flex-none">
+        <div v-if="detail.joined.value && detail.record.value" class="min-w-0 lg:row-span-2">
           <ChallengeRecordCard
             :record="detail.record.value"
             :weeks="detail.weeks.value"
             :today="detail.today.value"
           />
         </div>
+        <ChallengeCertList
+          v-if="detail.joined.value && detail.participation.value"
+          class="min-w-0"
+          :certifications="detail.participation.value.certifications"
+          :can-certify="detail.canCertify.value"
+          :is-busy="detail.busy.value"
+          @open-checkin="detail.openCheckin"
+          @uncertify="detail.onUncertify"
+        />
       </div>
-
-      <ChallengeCertList
-        v-if="detail.joined.value && detail.participation.value"
-        :certifications="detail.participation.value.certifications"
-        :can-certify="detail.canCertify.value"
-        :is-busy="detail.busy.value"
-        @open-checkin="detail.openCheckin"
-        @uncertify="detail.onUncertify"
-      />
     </template>
   </div>
 </template>

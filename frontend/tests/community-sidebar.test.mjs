@@ -104,7 +104,7 @@ test('글 한 줄은 게시판 칩·작성 시간을 보이고 조회·좋아요
   assert.match(item, /:aria-label="`댓글 \$\{post\.commentCount\}개`"/)
   assert.match(item, /:aria-label="`조회 \$\{post\.viewCount\}회`"/)
   assert.match(item, /:aria-label="`좋아요 \$\{post\.likeCount\}개/)
-  assert.match(item, /post\.scrappedByMe \? 'star' : 'star-outline'/)
+  assert.match(item, /post\.scrappedByMe \? 'bookmark-fill' : 'bookmark'/)
   assert.doesNotMatch(item, /text-(danger|primary|warning)-/)
   // 두 화면이 같은 목록을 쓴다
   for (const v of ['CommunityListView', 'CommunityActivityView']) {

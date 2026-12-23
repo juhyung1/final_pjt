@@ -115,7 +115,6 @@
   --color-danger-ink: var(--ds-color-danger-ink);
   --color-heart: var(--ds-color-heart);
   --color-scrap: var(--ds-color-scrap);
-  --color-scrap-fill: var(--ds-color-scrap-fill);
   --color-danger-line: var(--ds-color-danger-line);
   --color-notice-line: var(--ds-color-notice-line);
   --color-scrim: var(--ds-color-scrim);
@@ -240,6 +239,11 @@
 /* 상단바 높이(tokens.css 의 --header-height, 데스크톱 80·모바일 64) 바로 아래에 붙는 막대(sticky)의 top */
 @utility top-header {
   top: var(--header-height);
+}
+
+/* 스크롤은 되지만 막대는 그리지 않는다(공고 상세 오른쪽 칸) */
+@utility scrollbar-hidden {
+  scrollbar-width: none;
 }
 
 /* Figma 변수 size/control-height(40px): 버튼 md·입력칸 높이 */

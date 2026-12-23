@@ -31,7 +31,7 @@ const { live = false } = defineProps<Props>()
       <BaseSkeleton v-else shape="block" size-class="h-51 md:h-45.5" />
     </div>
     <div class="flex w-90 shrink-0 flex-col gap-6 max-lg:hidden">
-      <BaseSkeleton v-if="!live" shape="block" size-class="h-104" />
+      <BaseSkeleton v-if="!live" shape="block" size-class="h-72.5" />
       <BaseSkeleton shape="block" size-class="h-32" />
       <BaseSkeleton v-if="!live" shape="block" size-class="h-84" />
     </div>

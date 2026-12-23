@@ -16,6 +16,14 @@ export function useCoverGuide(
   const accepted = reactive<Record<string, string>>({})
   const checks = computed(() => work.reviewAnswer.value?.checks ?? [])
   const answers = computed(() => saved[work.reviewKey.value] ?? {})
+  /** 질문이 있는(모자란) 항목. 이 순서대로 하나씩 묻는다 */
+  const lacking = computed(() => checks.value.filter((c) => c.status !== 'GOOD'))
+  const opened = reactive<Record<string, string>>({})
+  /** 지금 묻는 항목. 고르지 않았으면 첫 질문 */
+  const current = computed(
+    () =>
+      lacking.value.find((c) => c.key === opened[work.reviewKey.value]) ?? lacking.value[0] ?? null,
+  )
   const filled = computed(() => followUps(checks.value, answers.value))
 
   function setAnswer(key: string, value: string) {
@@ -31,6 +39,13 @@ export function useCoverGuide(
 
   return {
     checks,
+    lacking,
+    current,
+    /** 지금 질문의 번호(1부터). 질문이 없으면 0 */
+    position: computed(() => (current.value ? lacking.value.indexOf(current.value) + 1 : 0)),
+    open: (key: string) => {
+      opened[work.reviewKey.value] = key
+    },
     isReplaced: computed(() => accepted[work.reviewKey.value] === work.text.value),
     reviewAgain: () => work.requestReview(),
     questionType: computed(() => work.reviewAnswer.value?.questionType ?? ''),

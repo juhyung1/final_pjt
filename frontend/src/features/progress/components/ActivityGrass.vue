@@ -9,7 +9,7 @@ import { dateLabel, dayTip, type GrassDay, type GrassLevel, type GrassWeek } fro
 // 칸은 왼쪽 주부터 차례로 나타나고(움직임 줄이기면 없음), 마우스나 키보드 초점이 가면 그날 기록이 말풍선으로 뜬다.
 interface Props {
   weeks: GrassWeek[]
-  /** 칸을 12px로 작게 고정한다(마이페이지). 주지 않으면 너비에 맞춰 24px까지 커진다(진행 기록) */
+  /** 칸을 12px로 작게 고정한다(마이페이지). 휴대폰에서는 6개월이 잘리지 않게 너비에 맞춰 더 줄인다. 주지 않으면 너비에 맞춰 24px까지 커진다(진행 기록) */
   isCompact?: boolean
   /** 주면 기록이 있는 칸을 눌러 그날을 고를 수 있다 */
   isSelectable?: boolean
@@ -55,14 +55,20 @@ watch(() => weeks, showLatest, { flush: 'post' })
 </script>
 
 <template>
-  <BaseHoverTip :class="cn('flex min-w-0 flex-col gap-2', isCompact && 'w-fit max-w-full')">
+  <BaseHoverTip
+    :class="cn('flex min-w-0 flex-col gap-2', isCompact && 'w-full max-w-full md:w-fit')"
+  >
     <div ref="scroller" class="overflow-x-auto pb-1" role="group" aria-label="날짜별 기록 수">
-      <div :class="cn('flex', isCompact ? 'w-max gap-0.75' : 'w-full min-w-123 gap-1')">
+      <div
+        :class="
+          cn('flex', isCompact ? 'w-full gap-0.5 md:w-max md:gap-0.75' : 'w-full min-w-123 gap-1')
+        "
+      >
         <div
           :class="
             cn(
               'flex w-5 shrink-0 flex-col text-xs text-ink-muted',
-              isCompact ? 'mt-4.75 gap-0.75' : 'mt-5 gap-1',
+              isCompact ? 'mt-4.5 gap-0.5 md:mt-4.75 md:gap-0.75' : 'mt-5 gap-1',
             )
           "
           aria-hidden="true"
@@ -80,7 +86,9 @@ watch(() => weeks, showLatest, { flush: 'post' })
           :class="
             cn(
               'flex flex-col',
-              isCompact ? 'w-3 shrink-0 gap-0.75' : 'max-w-6 min-w-0 flex-1 gap-1',
+              isCompact
+                ? 'min-w-0 flex-1 gap-0.5 md:w-3 md:flex-none md:gap-0.75'
+                : 'max-w-6 min-w-0 flex-1 gap-1',
             )
           "
         >

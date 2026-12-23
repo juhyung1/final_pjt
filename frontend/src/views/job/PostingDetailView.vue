@@ -23,7 +23,7 @@ import { requirementTerms } from '@/utils/highlightTerms'
 import { initialPostingTab, visibleSelection } from '@/utils/tabKeys'
 
 // S-20 공고 상세(왼쪽 본문 + 오른쪽 360 사이드). 공개 화면이라 비회원도 본다.
-// 불러오기는 usePostingDetail, 관심 공고 저장·취소는 버튼 줄의 하트(ScrapHeartButton)가 맡는다.
+// 불러오기는 usePostingDetail, 관심 공고 저장·취소는 버튼 줄의 책갈피(ScrapButton)가 맡는다.
 const router = useRouter()
 const route = useRoute()
 const detail = usePostingDetail()
@@ -82,7 +82,8 @@ const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ??
         </BaseButton>
       </LoadError>
 
-      <!-- 좁은 화면에서는 왼쪽 열을 contents 로 풀어, 탭 줄(sticky)의 부모가 사이드(aside)까지 감싸게 한다 -->
+      <!-- 오른쪽 칸은 넓은 화면에서 상단바 아래에 고정되고, 넘치면 그 안에서 스크롤한다(막대는 숨긴다).
+           좁은 화면에서는 왼쪽 열을 contents 로 풀어, 탭 줄(sticky)의 부모가 사이드(aside)까지 감싸게 한다 -->
       <div
         v-else-if="posting"
         class="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8 xl:gap-12 xl:px-8 2xl:px-16"
@@ -137,7 +138,7 @@ const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ??
           aria-labelledby="posting-tab-manage"
           :class="
             cn(
-              'flex w-full min-w-0 flex-col gap-6 lg:w-90 lg:shrink-0',
+              'flex w-full min-w-0 flex-col gap-6 lg:sticky lg:top-[calc(var(--header-height)+--spacing(3))] lg:max-h-[calc(100dvh-var(--header-height)-(--spacing(25)))] lg:w-90 lg:shrink-0 lg:overflow-y-auto lg:scrollbar-hidden',
               tab === 'manage' ? '' : 'max-lg:hidden',
             )
           "

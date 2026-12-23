@@ -78,9 +78,9 @@ const STAT = 'inline-flex items-center gap-1 @lg:min-w-11'
           <BaseIcon name="comment" class="size-4" />{{ post.commentCount }}
         </span>
         <BaseIcon
-          :name="post.scrappedByMe ? 'star' : 'star-outline'"
+          :name="post.scrappedByMe ? 'bookmark-fill' : 'bookmark'"
           :label="post.scrappedByMe ? '스크랩한 글' : '스크랩 안 함'"
-          :class="cn('size-4', post.scrappedByMe && 'text-scrap-fill')"
+          :class="cn('size-4', post.scrappedByMe && 'text-scrap')"
         />
       </div>
     </div>

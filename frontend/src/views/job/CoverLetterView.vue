@@ -10,8 +10,10 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
+import CoverExperiencePicker from '@/components/posting/CoverExperiencePicker.vue'
 import CoverGuideCard from '@/components/posting/CoverGuideCard.vue'
 import CoverJobStatus from '@/components/posting/CoverJobStatus.vue'
+import CoverMissingList from '@/components/posting/CoverMissingList.vue'
 import CoverPaper from '@/components/posting/CoverPaper.vue'
 import CoverPostingBar from '@/components/posting/CoverPostingBar.vue'
 import CoverQuestionTabs from '@/components/posting/CoverQuestionTabs.vue'
@@ -25,7 +27,7 @@ import { useCoverReviewFlow } from '@/features/posting/composables/useCoverRevie
 import { useCoverWorkspace } from '@/features/posting/composables/useCoverWorkspace'
 import { requirementTerms } from '@/utils/highlightTerms'
 
-// S-35 자기소개서 초안·첨삭(C안, 12/23): 왼쪽 글 한 장(CoverPaper), 오른쪽 좁은 칸 하나(쓰는 동안 사용할 경험, 첨삭 뒤에는 첨삭 카드).
+// S-35 자기소개서 초안·첨삭(C안, 12/23): 왼쪽 글 한 장(CoverPaper), 오른쪽 좁은 칸에는 지금 할 일 하나, 훑어볼 것(쓸 경험·글의 구조·빠진 요구)은 글 아래 가로.
 // 공고는 useCoverPage, 글과 AI 요청은 useCoverWorkspace, 첨삭 처리와 버전은 useCoverReviewFlow 가 맡는다.
 const router = useRouter()
 const page = useCoverPage()
@@ -49,7 +51,8 @@ const guide = useCoverGuide(work, reviewFlow)
 const { checks: guideChecks, isReplaced, rewritten } = guide
 // 첨삭 결과가 있을 때만 형광펜·비교를 보인다. 없거나 다시 받는 동안은 쓰는 상태다.
 const view = computed(() => (work.isReviewed.value ? reviewFlow.view.value : 'write'))
-const side = useTemplateRef<{ reveal: () => void }>('side')
+const isComparing = computed(() => view.value !== 'write' && rewritten.value !== null)
+const side = useTemplateRef<{ reveal: () => void; openQuestion: (key: string) => void }>('side')
 function openMark(id: string) {
   reviewFlow.open(id)
   side.value?.reveal()
@@ -99,7 +102,7 @@ const label = computed(() =>
       <BaseSkeleton size-class="h-34 w-full md:h-16" />
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
         <BaseSkeleton shape="block" size-class="h-151 md:h-132 lg:min-w-0 lg:flex-1" />
-        <BaseSkeleton shape="block" size-class="h-94 lg:w-85 lg:shrink-0" />
+        <BaseSkeleton shape="block" size-class="h-37 lg:w-85 lg:shrink-0" />
       </div>
     </BaseSkeletonArea>
 
@@ -170,7 +173,22 @@ const label = computed(() =>
         @confirm="overwrite"
       />
 
-      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <!-- 다시 쓴 글은 화면 너비를 다 써서 내 글과 나란히 확인한다 -->
+      <CoverRewriteCard
+        v-if="isComparing && rewritten"
+        :key="work.reviewKey.value"
+        :question="work.question.value"
+        :text="work.text.value"
+        :answer="rewritten"
+        @accept="guide.accept"
+        @dismiss="guide.dismiss"
+      />
+      <!-- 오른쪽 칸에는 지금 할 일 하나만 두고, 훑어볼 것은 글 아래에 가로로 둔다(오른쪽만 길어지지 않게).
+           좁은 화면에서는 글 → 할 일 → 훑어볼 것 순서다 -->
+      <div
+        v-else
+        class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21.25rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-y-4"
+      >
         <CoverPaper
           :work="work"
           :flow="reviewFlow"
@@ -179,29 +197,31 @@ const label = computed(() =>
           @mark="openMark"
           @save-final="saveFinal"
         />
-        <section class="flex w-full flex-col gap-3 lg:w-85 lg:shrink-0" aria-label="첨삭">
+        <section class="flex min-w-0 flex-col gap-3 lg:row-span-2" aria-label="첨삭">
           <CoverJobStatus :work="work" kind="review" />
           <CoverWriteSide v-if="view === 'write'" :work="work" :is-busy="isBusy" />
           <template v-else>
             <CoverJobStatus :work="work" kind="rewrite" />
-            <CoverRewriteCard
-              v-if="rewritten"
-              :answer="rewritten"
-              @accept="guide.accept"
-              @dismiss="guide.dismiss"
-            />
-            <CoverGuideCard v-if="guideChecks.length" :guide="guide" />
             <CoverReviewSide
+              :key="work.reviewKey.value"
               ref="side"
+              :guide="guide"
               :flow="reviewFlow"
-              :text="work.text.value"
-              :missing="work.missing.value"
               :terms="terms"
-              :has-guide="guideChecks.length > 0"
-              :is-replaced="isReplaced"
             />
           </template>
         </section>
+        <div class="flex min-w-0 flex-col gap-4">
+          <CoverExperiencePicker v-if="view === 'write'" :work="work" />
+          <template v-else>
+            <CoverGuideCard
+              v-if="guideChecks.length && !isReplaced"
+              :guide="guide"
+              @open="side?.openQuestion($event)"
+            />
+            <CoverMissingList :missing="work.missing.value" :text="work.text.value" />
+          </template>
+        </div>
       </div>
     </template>
   </div>

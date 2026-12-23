@@ -17,7 +17,7 @@ import { cn } from '@/utils/cn'
 import { visibleSelection } from '@/utils/tabKeys'
 
 // 실시간 공공기관 공고 상세(/postings/live/:id). 등록 공고 상세(S-20)와 같은 틀이다: 왼쪽 본문 + 오른쪽 360 사이드, 탭 줄,
-// 하트·저장 토스트·지원 현황. 공공데이터에는 뽑아서 검수한 요구 역량이 없어 "지원 요건" 탭은 공고에 적힌 원문만 보여 준다.
+// 책갈피·저장 토스트·지원 현황. 공공데이터에는 뽑아서 검수한 요구 역량이 없어 "지원 요건" 탭은 공고에 적힌 원문만 보여 준다.
 const router = useRouter()
 const detail = useLivePostingDetail()
 const { posting, loading, error } = detail
