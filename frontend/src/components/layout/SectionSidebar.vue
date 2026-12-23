@@ -3,6 +3,7 @@ import { useTemplateRef } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useRevealCurrent } from '@/composables/useRevealCurrent'
 import { cn } from '@/utils/cn'
+import { scrollTopIfSamePage } from '@/utils/scrollTop'
 import { isChildActive, type NavMenu } from './navMenus'
 
 // 화면 왼쪽 사이드바(12/22): 지금 메뉴의 세부 목록. 상단바 세부 메뉴와 같은 목록(navMenus.ts)을 쓴다.
@@ -52,6 +53,7 @@ useRevealCurrent(useTemplateRef<HTMLElement>('list'))
             )
           "
           :aria-current="isActive(child) ? 'page' : undefined"
+          @click="scrollTopIfSamePage(child.to, route.path)"
         >
           {{ child.title }}
         </RouterLink>

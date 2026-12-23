@@ -86,3 +86,28 @@ test('휴대폰의 월간 달력은 글자 대신 점으로 표시해 잘리지 
   await expect(day.getByText(/^마감/)).toBeVisible({ visible: !isMobile })
   expect(await day.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
 })
+
+test('넓은 화면: 지금 보는 화면의 메뉴를 다시 눌러도 맨 위로 가고, 뒤로 가면 보던 자리로 돌아온다', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, '상단 메뉴와 왼쪽 목록은 넓은 화면에만 있다')
+  await loginAs(page, '/postings')
+  for (const [menu, name] of [
+    ['주 메뉴', '채용 공고'],
+    ['채용 공고 메뉴', '등록 공고'],
+  ]) {
+    await scrollDown(page)
+    await press(page, menu, name)
+    await expect.poll(() => scrollY(page)).toBe(0)
+  }
+
+  await scrollDown(page)
+  const kept = await scrollY(page)
+  await press(page, '주 메뉴', '경험 기록')
+  await expect(page).toHaveURL(/\/experiences$/)
+  await expect.poll(() => scrollY(page)).toBe(0)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/postings$/)
+  await expect.poll(() => scrollY(page)).toBe(kept)
+})

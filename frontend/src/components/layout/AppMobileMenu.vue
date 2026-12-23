@@ -6,6 +6,7 @@ import BaseIcon from '@/components/common/BaseIcon.vue'
 import { useHoverAccordion } from '@/composables/useHoverAccordion'
 import { tourMenu } from '@/features/tour/tourMenu'
 import { cn } from '@/utils/cn'
+import { scrollTopIfSamePage } from '@/utils/scrollTop'
 import AppMobileMenuAccount from './AppMobileMenuAccount.vue'
 import { MOBILE_MENU_ITEM, mobileMenuItemClass } from './mobileMenuItem'
 import { ADMIN_MENU, MENUS, isChildActive, isMenuActive } from './navMenus'
@@ -18,7 +19,12 @@ import { ADMIN_MENU, MENUS, isChildActive, isMenuActive } from './navMenus'
 const auth = useAuthStore()
 const route = useRoute()
 const hasTabBar = computed(() => auth.isLoggedIn && route.meta.stickyBar !== true)
-defineEmits<{ (e: 'close'): void }>()
+const emit = defineEmits<{ (e: 'close'): void }>()
+// 지금 화면의 메뉴를 다시 눌러도 맨 위에서 시작하게 하고 메뉴를 닫는다.
+function onMove(to: string) {
+  scrollTopIfSamePage(to, route.path)
+  emit('close')
+}
 const list = ref<HTMLElement | null>(null)
 const { openIndex, hover, leave, press, click } = useHoverAccordion(list, () => tourMenu.held)
 </script>
@@ -95,7 +101,7 @@ const { openIndex, hover, leave, press, click } = useHoverAccordion(list, () => 
                     :aria-current="
                       isChildActive(child, route.path, route.fullPath) ? 'page' : undefined
                     "
-                    @click="$emit('close')"
+                    @click="onMove(child.to)"
                   >
                     {{ child.title }}
                   </RouterLink>
@@ -109,7 +115,7 @@ const { openIndex, hover, leave, press, click } = useHoverAccordion(list, () => 
             :class="mobileMenuItemClass(isMenuActive(menu, route.path))"
             :aria-current="isMenuActive(menu, route.path) ? 'page' : undefined"
             :data-tour="`menu-${menu.to.slice(1)}`"
-            @click="$emit('close')"
+            @click="onMove(menu.to)"
           >
             {{ menu.label }}
           </RouterLink>

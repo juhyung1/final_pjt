@@ -40,18 +40,23 @@ button:not(:disabled),
   width: 100%;
   max-width: calc(var(--ds-size-container-max) + 2 * var(--ds-size-page-gutter));
   margin-inline: auto;
-  padding-inline: calc(var(--ds-spacing) * 4);
+  --container-gutter: calc(var(--ds-spacing) * 4);
+  padding-inline: var(--container-gutter);
 }
 
 @media (min-width: 768px) {
   .container {
-    padding-inline: calc(var(--ds-spacing) * 6);
+    --container-gutter: calc(var(--ds-spacing) * 6);
   }
 }
 
 @media (min-width: 1200px) {
   .container {
-    padding-inline: clamp(calc(var(--ds-spacing) * 6), 8.3334vw, var(--ds-size-page-gutter));
+    --container-gutter: clamp(
+      calc(var(--ds-spacing) * 6),
+      8.3334vw,
+      var(--ds-size-page-gutter)
+    );
   }
 }
 

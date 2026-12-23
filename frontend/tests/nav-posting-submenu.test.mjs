@@ -116,7 +116,7 @@ test('모바일 전체 메뉴는 채용 공고 이름 아래에 하위 항목을
   assert.match(mobile, /<li v-for="child in menu\.children" :key="child\.title">/)
   assert.match(
     mobile,
-    /:to="child\.to"[\s\S]*?@click="\$emit\('close'\)"[\s\S]*?\{\{ child\.title \}\}/,
+    /:to="child\.to"[\s\S]*?@click="onMove\(child\.to\)"[\s\S]*?\{\{ child\.title \}\}/,
   )
 })
 
