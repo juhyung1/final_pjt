@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseCopyButton from '@/components/common/BaseCopyButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 
@@ -15,7 +15,7 @@ const open = ref(false)
 </script>
 
 <template>
-  <BaseButton variant="create" @click="open = true">팀원 초대</BaseButton>
+  <BasePlusButton label="팀원 초대" @click="open = true" />
   <BaseModal v-model="open" title="팀원 초대" size="sm" :guard-discard="false">
     <div class="flex flex-col gap-4">
       <p class="text-sm text-ink-soft">

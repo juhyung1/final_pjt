@@ -43,13 +43,19 @@ const BOX_CLASSES = {
     role="radiogroup"
     :aria-label="label"
   >
-    <label v-for="option in options" :key="option.value" class="cursor-pointer">
+    <label
+      v-for="option in options"
+      :key="option.value"
+      class="cursor-pointer"
+      :title="option.fullLabel"
+    >
       <input
         class="peer sr-only"
         type="radio"
         :name="name"
         :value="option.value"
         :checked="model === option.value"
+        :aria-label="option.fullLabel"
         :aria-invalid="invalid || undefined"
         :aria-describedby="describedBy || undefined"
         @click="select(option.value)"

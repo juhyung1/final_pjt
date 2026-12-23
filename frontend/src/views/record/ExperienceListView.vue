@@ -1,22 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { EXPERIENCE_TYPES } from '@/api/experiences'
 import BaseAppliedFilters from '@/components/common/BaseAppliedFilters.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCollapse from '@/components/common/BaseCollapse.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
+import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ExperienceFilterBar from '@/features/experience/components/ExperienceFilterBar.vue'
-import ExperienceSearchRow from '@/features/experience/components/ExperienceSearchRow.vue'
 import ExperienceListSummary from '@/features/experience/components/ExperienceListSummary.vue'
 import ExperienceRows from '@/features/experience/components/ExperienceRows.vue'
 import {
   experienceFilterChips,
+  KEYWORD_MAX,
   panelFilterCount,
   withoutChip,
   type ExperienceFilterChip,
@@ -27,7 +28,7 @@ import { useExperienceList } from '@/features/experience/composables/useExperien
 // S-06 경험 기록 목록. 필터·페이지·불러오기는 useExperienceList 가 맡고 이 파일은 화면을 조립한다.
 const router = useRouter()
 const list = useExperienceList()
-const { roles, rolesLoading, marksLoading, marks, legend } = useCompetencyMarks()
+const { roles, marksLoading, marks, legend } = useCompetencyMarks()
 const {
   filters,
   keywordInput,
@@ -55,46 +56,37 @@ function removeApplied(key: ExperienceFilterChip['key']) {
   Object.assign(filters, withoutChip(filters, key))
   list.applyFilters()
 }
-
-// 필터 카드는 접혀 있고 "필터 (N)" 버튼으로 연다(12/23 사용자 결정: PC 도 같다). 고르면 바로 목록이 바뀐다.
-const isFilterOpen = ref(false)
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader title="경험 목록">
-      <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">기록 작성</BaseButton>
+      <BasePlusButton label="기록 작성" :to="{ name: 'ExperienceNew' }" />
     </BasePageHeader>
 
-    <ExperienceSearchRow
-      v-model:keyword="keywordInput"
-      :roles="roles"
-      :roles-loading="rolesLoading"
-      :job-role-id="filters.jobRoleId"
-      @search="list.search"
-      @reset="list.resetFilters"
-      @select-role="list.selectRole"
-    />
-
     <div data-tour="experience-filter">
-      <BaseButton
-        variant="secondary"
-        aria-controls="experience-filter"
-        :aria-expanded="isFilterOpen"
-        @click="isFilterOpen = !isFilterOpen"
+      <BaseSearchBar
+        v-model="keywordInput"
+        label="경험 검색"
+        recent-scope="experience"
+        placeholder="제목·키워드 검색"
+        :maxlength="KEYWORD_MAX"
+        :filter-count="panelFilterCount(appliedChips)"
+        @search="list.search"
+        @reset="list.resetFilters"
       >
-        필터 ({{ panelFilterCount(appliedChips) }})
-      </BaseButton>
-      <BaseCollapse id="experience-filter" :open="isFilterOpen" class="pt-2">
-        <ExperienceFilterBar
-          v-model="filters"
-          :competency-options="competencyOptions"
-          :range-error="rangeError"
-          :has-filter="hasFilter"
-          @apply="list.applyFilters"
-          @reset="list.resetFilters"
-        />
-      </BaseCollapse>
+        <template #filter="{ close }">
+          <ExperienceFilterBar
+            v-model="filters"
+            :roles="roles"
+            :competency-options="competencyOptions"
+            :range-error="rangeError"
+            @apply="list.applyFilters"
+            @reset="list.resetFilters"
+            @close="close"
+          />
+        </template>
+      </BaseSearchBar>
     </div>
     <BaseAppliedFilters
       :chips="appliedChips"
@@ -111,7 +103,7 @@ const isFilterOpen = ref(false)
 
     <LoadingSwap :loading="loading && !loaded" class="flex flex-col gap-6">
       <template #skeleton>
-        <BaseSkeletonList :count="1" item-class="h-158 min-[380px]:h-134 sm:h-113" />
+        <BaseSkeletonList :count="1" item-class="h-138 min-[380px]:h-113 sm:h-97 md:h-75" />
       </template>
 
       <LoadError v-if="error && !loaded" :message="error.message" :request-id="error.requestId">
@@ -127,9 +119,7 @@ const isFilterOpen = ref(false)
           v-else-if="items.length === 0 && !loading && !hasFilter"
           message="아직 기록이 없어요."
         >
-          <BaseButton variant="create" @click="router.push({ name: 'ExperienceNew' })"
-            >첫 경험 기록하기</BaseButton
-          >
+          <BaseButton @click="router.push({ name: 'ExperienceNew' })">첫 경험 기록하기</BaseButton>
         </BaseEmpty>
 
         <BaseEmpty v-else-if="items.length === 0 && !loading" message="조건에 맞는 기록이 없어요.">
@@ -139,7 +129,7 @@ const isFilterOpen = ref(false)
         <BaseSkeletonList
           v-if="loading && !items.length"
           :count="1"
-          item-class="h-158 min-[380px]:h-134 sm:h-113"
+          item-class="h-138 min-[380px]:h-113 sm:h-97 md:h-75"
         />
 
         <ExperienceRows :items="items" :marks="marks" :loading="loading" />

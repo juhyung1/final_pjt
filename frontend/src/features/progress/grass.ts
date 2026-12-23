@@ -60,6 +60,25 @@ export function buildGrass(dates: string[], end: string, weeks = GRASS_WEEKS): G
   return result
 }
 
+/** 'YYYY-MM-DD' → '12월 4일'. 형식이 맞지 않으면 그대로 돌려준다. */
+export function dateLabel(date: string): string {
+  const match = /^\d{4}-(\d{2})-(\d{2})$/.exec(date)
+  return match ? `${Number(match[1])}월 ${Number(match[2])}일` : date
+}
+
 /** 칸에 든 기록 수의 합 */
 export const grassTotal = (weeks: GrassWeek[]) =>
   weeks.reduce((sum, week) => sum + week.days.reduce((n, day) => n + (day?.count ?? 0), 0), 0)
+
+const TIP_TITLES = 3
+
+/** 칸의 말풍선 글: 날짜와 건수, 그 아래에 기록 제목(최대 3개, 나머지는 "외 N건"). */
+export function dayTip(label: string, count: number, titles: string[] = []): string {
+  if (!count) return `${label}\n기록 없음`
+  const rest = titles.length - TIP_TITLES
+  return [
+    `${label} · ${count}건`,
+    ...titles.slice(0, TIP_TITLES),
+    ...(rest > 0 ? [`외 ${rest}건`] : []),
+  ].join('\n')
+}
