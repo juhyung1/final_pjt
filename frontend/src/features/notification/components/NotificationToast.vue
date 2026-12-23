@@ -54,7 +54,7 @@ function openCard() {
   <!-- 오른쪽 위: 챗봇이 열려 있으면 그 머리말 아래로 내려간다. 아래 가운데: 모바일은 하단 탭바(h-16)와 안전 영역 위, AI 도우미 버튼 폭만큼 오른쪽을 비운다. -->
   <div
     :class="[
-      'pointer-events-none fixed z-toast',
+      'pointer-events-none fixed z-toast print:hidden',
       isTopRight
         ? 'inset-x-0 top-[max(calc(var(--header-height)+0.75rem),var(--assistant-alert-top,0px))]'
         : 'right-20 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] left-4 md:inset-x-4 md:bottom-10',
