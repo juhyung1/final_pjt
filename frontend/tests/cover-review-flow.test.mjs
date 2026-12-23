@@ -115,7 +115,6 @@ test('pushVersion: 같은 글이면 새 버전을 만들지 않고 번호는 이
 })
 
 import { ref, nextTick } from 'vue'
-import { canPersistCover, saveOutcome } from '../src/features/posting/coverReviewFlow.ts'
 import { useCoverReviewFlow } from '../src/features/posting/composables/useCoverReviewFlow.ts'
 
 function setup() {
@@ -192,15 +191,4 @@ test('첨삭 흐름: 이전 버전을 되돌리면 그 버전에 반영된 제�
   // 처음 글로 되돌리면 반영 기록도 비워진다
   flow.restore(flow.versions.value[0].id)
   assert.deepEqual(flow.highlight.value.states, ['highlighted', 'highlighted'])
-})
-
-test('저장 결과: 보관할 곳이 있을 때만 저장했다고 알리고, 알림으로 연 작업(aiJobId)은 저장 불가', () => {
-  assert.equal(canPersistCover(true, ''), true)
-  assert.equal(canPersistCover(true, '123'), false)
-  assert.equal(canPersistCover(false, ''), false)
-  assert.equal(saveOutcome(true).saved, true)
-  const no = saveOutcome(false)
-  assert.equal(no.saved, false)
-  assert.match(no.title, /저장할 수 없어요/)
-  assert.match(no.description, /복사/)
 })

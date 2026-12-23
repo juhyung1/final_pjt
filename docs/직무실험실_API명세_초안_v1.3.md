@@ -885,6 +885,21 @@ GET /api/applications?status=APPLIED&page=0&size=20
 - **삭제 연쇄**: 탈퇴하면 이 행도 지워진다(`WithdrawalService`의 `DELETE FROM application WHERE user_id=?`, PR 리뷰 지적으로 같은 PR에서 더했다). `live_application`도 함께 지운다(12/22).
 - **오류 코드**: 새로 생긴 것은 `INVALID_APPLIED_AT`(400)·`APPLICATION_NOT_FOUND`(404). `INVALID_STATUS`·`INVALID_PAGE`·`VALIDATION_FAILED`·`POSTING_NOT_FOUND`·`UNAUTHORIZED`는 기존 코드다. 화면 문구는 `applicationRules.js`의 `APPLICATION_ERROR_MESSAGES`, mock은 `mock/applicationStore.js`.
 
+### 2.17a 저장한 자소서 = WT-07 (이인지, 12/23)
+
+공고마다 내가 쓴 자소서를 한 건 저장하고 모아 본다. 모두 회원 전용이고 PUT·DELETE는 CSRF가 필요하다. AI 초안·첨삭 요청은 그대로 `/api/ai-jobs`(C1·C2)다. 변경 기록은 [자소서 목록과 저장](inji0212/changes/2026-12-23-자소서-목록과-저장.md)이다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/cover-letters` | - | 200 `[{postingId, title, company, expiresAt, expired, status, questionCount, writtenCount, aiJobId, aiFeature, updatedAt}]`, 최근 순(쪽 없음). `status`는 `WRITING`·`FINISHED`·`AI_ONLY` |
+| GET | `/api/cover-letters/{postingId}` | - | 200 `{postingId, questions, excludedExperienceIds, finished, version, updatedAt}`. 없으면 404 `COVER_LETTER_NOT_FOUND` |
+| PUT | `/api/cover-letters/{postingId}` | `questions` `[{question, limit, text}]` 1~3개, `excludedExperienceIds`, `finished`, `baseVersion`(읽었던 `version`, 처음이면 0) | 200 저장한 값. 400 `COVER_LETTER_INVALID`(문항 500자·글 5000자·제한 100~2000자·개수)·`COVER_LETTER_EMPTY`, 404 `POSTING_NOT_FOUND`, 409 `COVER_LETTER_CONFLICT` |
+| DELETE | `/api/cover-letters/{postingId}` | - | 204 (이미 없어도 204) |
+
+- **먼저 저장한 글 보호**: 저장할 때마다 `version`이 1 오른다. `baseVersion`이 지금 `version`과 다르면 409로 막고, 화면이 덮어쓸지 묻는다.
+- **AI_ONLY**: 저장한 글이 없고 성공한 초안·첨삭 작업만 있는 공고다. `aiJobId`로 그 결과를 연다. 저장한 글이 있는 공고는 저장한 글 한 줄만 나온다.
+- **삭제**: 저장한 글만 지운다. AI 작업 기록은 남아 `AI_ONLY` 줄로 다시 보일 수 있다. 탈퇴하면 함께 지운다.
+
 ### 2.18 내 일정 = JL20 (유예린)
 
 공고 마감·면접 같은 내 일정을 등록·수정·삭제하고 날짜 범위로 본다. 모두 회원 전용이고 POST·PATCH·DELETE는 CSRF가 필요하다. 변경 기록은 [JL20 내 일정](ares-0410/changes/2026-12-05-JL20-내-일정.md), 테이블은 [WD-03](ares-0410/changes/2026-12-05-application-user-schedule-테이블.md)다.

@@ -23,7 +23,7 @@ import { draftKey } from '@/utils/draft'
 import { requirementTerms } from '@/utils/highlightTerms'
 import { experienceTitle } from '@/utils/experienceTitle'
 import { mayReplaceQuestions } from '../coverQuestionSafety'
-import { canPersistCover } from '../coverReviewFlow.ts'
+import { useSavedCover } from './useSavedCover'
 import {
   coverDraftAction,
   coverJobKind,
@@ -35,11 +35,7 @@ import {
   type CoverJobKind,
 } from '../aiJobEntry'
 import type { HelperRef } from '@/types/posting'
-import type {
-  CoverQuestionInput,
-  RawCoverDraft,
-  RawCoverReview,
-} from '@/types/cover'
+import type { CoverQuestionInput, RawCoverDraft, RawCoverReview } from '@/types/cover'
 
 /** S-35(Figma 프레임 이름은 S-32)는 문항 하나·글자 수 1000자가 기본이다. 알림으로 연 작업 결과에 제한이 있으면 그 값을 쓴다(서버는 문항 1~3개·100~2000자를 받는다). */
 export const COVER_LIMIT = 1000
@@ -52,7 +48,7 @@ const EXPERIENCE_CHOICES = 30
 
 /**
  * S-35 자기소개서 작업 화면의 상태(문항 하나). 왼쪽 입력(문항·사용할 경험) → 가운데 초안/내 글(편집 가능) → 오른쪽 첨삭.
- * 초안(C1)·첨삭(C2) 요청은 버튼을 눌렀을 때만 보낸다(요청 한 번이 하루 AI 한도를 쓴다). 내가 고친 글은 저장하지 않는다(복사해서 쓴다).
+ * 초안(C1)·첨삭(C2) 요청은 버튼을 눌렀을 때만 보낸다(요청 한 번이 하루 AI 한도를 쓴다). 내가 고친 글은 "저장"을 누르면 서버에 남는다(useSavedCover, 12/23).
  * 알림에서 ?aiJobId= 로 들어오면 그 작업을 읽어 초안(COVER_DRAFT)은 초안 칸에, 첨삭(COVER_REVIEW)은 첨삭 칸에 보여 준다.
  * 작업이 없거나(404) 이 공고의 자소서 작업이 아니면 빈 작업 공간 그대로 둔다. 서버 결과에 있는 문항만 입력 칸에 채운다.
  * 사용할 경험은 화면 선택이다. 일부를 뺐을 때만 요청에 experienceIds 를 실어 보내고 서버가 아직 모르면 무시한다(백엔드 추가 필요).
@@ -91,14 +87,14 @@ export function useCoverWorkspace(
   const copied = ref<'' | 'done' | 'failed'>('')
 
   // 쓰던 문항·글·뺀 경험은 sessionStorage 에 임시저장한다(useDraft). 공고별로 따로 두고, 알림으로 연 작업(aiJobId)이 있으면 쓰지 않는다.
-  // 이 화면은 서버에 저장하는 폼이 아니라(AI 초안·첨삭 요청) 제출 성공 시점이 없으므로 지우는 것은 사용자의 "버리기"뿐이다.
+  // 처음 값은 서버에 저장한 글이다(없으면 빈 문항). "저장"에 성공하면 임시저장을 지우고 저장한 글이 새 처음 값이 된다.
   const auth = useAuthStore()
-  // 임시저장 키가 있을 때만 글이 실제로 보관된다(로그인 + 알림으로 연 작업이 아님). 마무리 화면의 "저장" 안내가 이 값을 따른다.
-  const canPersist = computed(() => canPersistCover(auth.user !== null, aiJobId.value))
+  let serverUpdatedAt: number | undefined
+  // question·limit·text 는 문항이 하나이던 때 임시저장한 값에만 있다.
   const draftState = useDraft<{
-    question: string
-    limit: number
-    text: string
+    question?: string
+    limit?: number
+    text?: string
     excluded: number[]
     questions?: CoverQuestionInput[]
   }>({
@@ -107,12 +103,10 @@ export function useCoverWorkspace(
         ? null
         : draftKey('cover', auth.user.id, postingId.value),
     source: () => ({
-      question: question.value,
-      limit: limit.value,
-      text: text.value,
       excluded: [...excluded.value],
       questions: questions.value.map((q) => ({ ...q })),
     }),
+    serverUpdatedAt: () => serverUpdatedAt,
     apply: (value) => {
       questions.value = value.questions?.length
         ? value.questions.slice(0, MAX_QUESTIONS)
@@ -128,6 +122,42 @@ export function useCoverWorkspace(
     },
     guard: false,
   })
+
+  const saved = useSavedCover({
+    postingId: () => postingId.value,
+    value: () => ({ questions: questions.value, excluded: excluded.value }),
+    onSaved: ({ questions: list, excluded: ids }) => {
+      draftState.markSubmitted()
+      draftState.start({ excluded: ids, questions: list })
+    },
+  })
+  // 저장한 글을 채우기 전에는 입력 칸을 보이지 않는다(먼저 쓴 글이 늦게 온 저장본에 덮이지 않게).
+  const ready = ref(false)
+  let enterSeq = 0
+  /** 화면에 들어오거나 공고·알림 작업이 바뀌면: 저장한 글을 채우고 임시저장을 시작한다. AI 결과를 연 화면은 저장한 글을 채우지 않는다. */
+  async function enter() {
+    const seq = ++enterSeq
+    serverUpdatedAt = undefined
+    if (aiJobId.value !== '') {
+      saved.reset()
+      ready.value = true
+      return
+    }
+    ready.value = false
+    const cover = await saved.load()
+    if (seq !== enterSeq) return
+    if (cover) {
+      questions.value = cover.questions.map((q) => ({ ...q }))
+      selected.value = 0
+      excluded.value = [...cover.excluded]
+      saved.markClean()
+      const updated = Date.parse(cover.updatedAt)
+      serverUpdatedAt = Number.isNaN(updated) ? undefined : updated
+    }
+    draftState.start()
+    ready.value = true
+  }
+  onBeforeUnmount(() => enterSeq++)
 
   const draftJob = useAiJob<RawCoverDraft>()
   const reviewJob = useAiJob<RawCoverReview>()
@@ -165,7 +195,7 @@ export function useCoverWorkspace(
   }
 
   onMounted(async () => {
-    draftState.start()
+    void enter()
     openNotified()
     try {
       const page = await listExperiences({ page: 0, size: EXPERIENCE_CHOICES })
@@ -184,11 +214,11 @@ export function useCoverWorkspace(
     draftInputSnapshot = null
     questions.value = [{ question: '', limit: COVER_LIMIT, text: '' }]
     selected.value = 0
-    draftState.start()
+    void enter()
   })
   // 같은 화면에서 다른 알림을 눌러 작업이 바뀌면 이전 작업의 결과와 입력(문항·내 글)을 비운 뒤 새 작업을 읽는다.
   // 결과 watcher 는 문항이 비었을 때만 채우므로 먼저 비워 두지 않으면 새 결과가 이전 문항 아래 붙는다.
-  // 알림 쿼리가 사라지면(일반 진입) 같은 공고라서 입력은 두고 작업 결과만 비운다.
+  // 알림 쿼리가 사라지면(일반 진입) 작업 결과를 비우고 저장한 글을 연다. 저장한 글이 없으면 같은 공고라서 입력은 둔다.
   watch(aiJobId, (next, previous) => {
     // useDraft 는 키를 start() 때만 정해 두므로 알림 결과로 입력이 바뀌기 전에 일반 임시저장을 마무리하고 멈춘다.
     // 알림이 사라지면 키를 다시 정해 일반 임시저장을 이어 간다.
@@ -204,7 +234,7 @@ export function useCoverWorkspace(
       formError.value = ''
       copied.value = ''
     }
-    if (action === 'start') draftState.start()
+    void enter()
     openNotified()
   })
 
@@ -398,7 +428,8 @@ export function useCoverWorkspace(
     claims,
     suggestions,
     review,
-    canPersist,
+    saved,
+    ready,
     setTextKeepReview,
     resultTerms,
     hasUngrounded,

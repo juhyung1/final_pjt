@@ -1,0 +1,4 @@
+-- 내가 쓴 자소서 (12/23, WT-07). 공고마다 한 건. questions 는 문항 1~3개의 JSON 배열 글자([{question,limit,text}]), excluded_experience_ids 는 초안에서 뺀 경험 id 를 쉼표로 이은 글자.
+-- version 은 저장할 때마다 1씩 오른다. 화면이 읽었던 version 과 다르면 저장을 막아 다른 기기에서 쓴 글을 덮지 않는다.
+-- 표 추가만이라 옛 앱으로 돌아가도 문제없다.
+CREATE TABLE IF NOT EXISTS cover_letter (id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, posting_id BIGINT NOT NULL, questions MEDIUMTEXT NOT NULL, excluded_experience_ids VARCHAR(1000) NULL, finished BOOLEAN NOT NULL DEFAULT FALSE, version INT NOT NULL DEFAULT 1, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, UNIQUE (user_id, posting_id), FOREIGN KEY (user_id) REFERENCES users(id), FOREIGN KEY (posting_id) REFERENCES job_posting(id)) DEFAULT CHARSET=utf8mb4;

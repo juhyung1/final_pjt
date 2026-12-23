@@ -8,6 +8,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
+import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import CoverDraftPanel from '@/components/posting/CoverDraftPanel.vue'
 import CoverInputPanel from '@/components/posting/CoverInputPanel.vue'
@@ -37,6 +38,12 @@ const terms = computed(() => [
   ...requirementTerms(posting.value?.requirements ?? []),
   ...work.resultTerms.value,
 ])
+// 서버 저장(12/23): 위의 "저장"은 쓰던 그대로, 마무리의 "최종본 저장"은 모든 문항을 채웠으면 최종본으로 남긴다.
+const { saving, error: saveError, conflictOpen, savedAt, isDirty } = work.saved
+const { ready } = work
+async function saveFinal() {
+  if (await work.saved.save(true)) reviewFlow.markFinal()
+}
 // 문항 삭제: 쓴 내용이 있는 문항만 화면 안 확인창(BaseConfirm)으로 한 번 더 묻고, 빈 문항은 바로 지운다.
 const deleteIndex = ref<number | null>(null)
 const confirmOpen = computed({
@@ -65,11 +72,18 @@ const label = computed(() =>
 
 <template>
   <div class="flex w-full flex-col gap-6">
-    <BaseBackLink :to="{ name: 'PostingDetail', params: { id: postingId } }"
-      >공고 상세</BaseBackLink
-    >
+    <nav class="flex flex-wrap items-center gap-x-4" aria-label="이전 화면">
+      <BaseBackLink :to="{ name: 'PostingDetail', params: { id: postingId } }"
+        >공고 상세</BaseBackLink
+      >
+      <BaseBackLink :to="{ name: 'CoverLetterList' }">자소서 목록</BaseBackLink>
+    </nav>
 
-    <BaseSkeletonList v-if="loading && !posting" :count="2" item-class="h-40" />
+    <BaseSkeletonList
+      v-if="(loading && !posting) || (posting && !ready)"
+      :count="2"
+      item-class="h-40"
+    />
 
     <LoadError
       v-else-if="loadError"
@@ -88,7 +102,21 @@ const label = computed(() =>
       <BasePageHeader
         title="자기소개서 초안"
         description="공고와 내 경험 기록으로 초안을 만들고, 문장별 근거 확인과 고칠 제안을 받아요."
-      />
+      >
+        <p v-if="isDirty" class="text-xs text-text-muted">저장하지 않은 내용이 있어요</p>
+        <p v-else-if="savedAt" class="text-xs text-text-muted">
+          저장됨 · <BaseRelativeTime :value="savedAt" />
+        </p>
+        <BaseButton
+          variant="secondary"
+          :loading="saving"
+          loading-text="저장 중…"
+          :disabled="!isDirty"
+          @click="work.saved.save()"
+          >저장</BaseButton
+        >
+      </BasePageHeader>
+      <p v-if="saveError" role="alert" class="text-sm text-danger-ink">{{ saveError }}</p>
 
       <p
         v-if="!hasRequirements"
@@ -139,6 +167,17 @@ const label = computed(() =>
         confirm-label="삭제"
         danger
         @confirm="confirmRemove"
+      />
+      <BaseConfirm
+        v-model="conflictOpen"
+        title="먼저 저장한 글이 있어요"
+        message="이 공고에 이미 저장한 자소서가 있어요. 지금 화면의 글로 바꿀까요? 바꾸면 먼저 저장한 글은 사라져요."
+        confirm-label="지금 글로 바꾸기"
+        danger
+        :loading="saving"
+        loading-text="저장 중…"
+        :error="saveError"
+        @confirm="work.saved.overwrite"
       />
 
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -199,7 +238,8 @@ const label = computed(() =>
         :suggestions="work.suggestions.value"
         :limit="work.limit.value"
         :flow="reviewFlow"
-        :can-save="work.canPersist.value"
+        :saving="saving"
+        @save="saveFinal"
       />
     </template>
   </div>

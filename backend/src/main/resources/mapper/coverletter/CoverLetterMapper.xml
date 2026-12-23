@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 결과는 record 생성자에 칸 순서대로 들어간다. SELECT 칸 순서를 CoverLetterDtos 의 Row·ListRow·AiRow 와 맞춘다.
+     저장한 뒤 같은 조회를 다시 하므로 읽기는 늘 DB 에서 읽는다(flushCache: MyBatis 가 한 트랜잭션 안의 같은 조회를 처음 결과로 돌려주는 것을 막는다). -->
+<mapper namespace="com.ssafy.jobslab.domain.coverletter.mapper.CoverLetterMapper">
+
+  <select id="postingExists" flushCache="true" resultType="boolean">
+    SELECT COUNT(*) > 0 FROM job_posting WHERE id = #{postingId}
+  </select>
+
+  <select id="find" flushCache="true" resultType="com.ssafy.jobslab.domain.coverletter.dto.CoverLetterDtos$Row">
+    SELECT posting_id, questions, excluded_experience_ids, finished, version, updated_at
+    FROM cover_letter WHERE user_id = #{userId} AND posting_id = #{postingId}
+  </select>
+
+  <select id="findAll" flushCache="true" resultType="com.ssafy.jobslab.domain.coverletter.dto.CoverLetterDtos$ListRow">
+    SELECT c.posting_id, p.title, p.company, p.expires_at, c.questions, c.finished, c.updated_at
+    FROM cover_letter c JOIN job_posting p ON p.id = c.posting_id
+    WHERE c.user_id = #{userId}
+  </select>
+
+  <select id="findAiOnly" flushCache="true" resultType="com.ssafy.jobslab.domain.coverletter.dto.CoverLetterDtos$AiRow">
+    SELECT j.posting_id, p.title, p.company, p.expires_at, j.id, j.feature, j.updated_at
+    FROM ai_job j JOIN job_posting p ON p.id = j.posting_id
+    WHERE j.id IN (
+      SELECT MAX(id) FROM ai_job
+      WHERE owner_id = #{userId} AND feature IN ('COVER_DRAFT', 'COVER_REVIEW') AND status = 'SUCCEEDED'
+      GROUP BY posting_id)
+    AND NOT EXISTS (SELECT 1 FROM cover_letter c WHERE c.user_id = #{userId} AND c.posting_id = j.posting_id)
+  </select>
+
+  <!-- 시각은 앱(서울 시각)이 넣어 DB 시간대와 섞이지 않는다. -->
+  <insert id="insert">
+    INSERT INTO cover_letter (user_id, posting_id, questions, excluded_experience_ids, finished, version, created_at, updated_at)
+    VALUES (#{userId}, #{postingId}, #{questions}, #{excluded}, #{finished}, 1, #{now}, #{now})
+  </insert>
+
+  <update id="update">
+    UPDATE cover_letter SET questions = #{questions}, excluded_experience_ids = #{excluded}, finished = #{finished},
+      version = version + 1, updated_at = #{now}
+    WHERE user_id = #{userId} AND posting_id = #{postingId}
+  </update>
+
+  <delete id="delete">
+    DELETE FROM cover_letter WHERE user_id = #{userId} AND posting_id = #{postingId}
+  </delete>
+
+</mapper>
