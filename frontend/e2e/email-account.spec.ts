@@ -233,7 +233,7 @@ test('로그인의 "비밀번호 찾기"에서 링크를 요청하면 가입 여
   await expect(
     page.getByText('가입한 이메일이라면 링크가 도착하고, 링크는 10분 동안 한 번만 쓸 수 있어요.'),
   ).toBeVisible()
-  await expect(page.getByText('Google로 가입했다면 Google로 로그인해 주세요.')).toBeVisible()
+  await expect(page.getByText('구글 계정과 이메일 인증 없이 만든 아이디는 쓸 수 없어요.')).toBeVisible()
   await expect(page.getByRole('button', { name: /다시 받기 \d+초/ })).toBeDisabled()
   await expectNoHorizontalOverflow(page)
 })

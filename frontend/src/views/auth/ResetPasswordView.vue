@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import AuthCardHeader from '@/features/account/components/AuthCardHeader.vue'
 import ResetPasswordForm from '@/features/account/components/ResetPasswordForm.vue'
 import { useResetPassword } from '@/features/account/composables/useResetPassword'
 
@@ -12,8 +13,8 @@ const { state, form, formError } = reset
 <template>
   <BaseCard class="w-full max-w-120">
     <div class="flex w-full flex-col gap-5.5">
-      <h1 class="font-heading text-hero text-ink">새 비밀번호</h1>
-      <p v-if="state === 'checking'" class="text-title-sm text-ink-soft" role="status">
+      <AuthCardHeader eyebrow="Password" title="새 비밀번호" />
+      <p v-if="state === 'checking'" class="text-sm text-ink-soft" role="status">
         링크를 확인하고 있어요.
       </p>
       <ResetPasswordForm
@@ -26,17 +27,17 @@ const { state, form, formError } = reset
         @submit="reset.submit"
       />
       <template v-else-if="state === 'done'">
-        <p class="text-title-sm text-ink-soft" role="status">
+        <p class="text-sm text-ink-soft" role="status">
           비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.
         </p>
         <BaseButton to="/login" block>로그인하기</BaseButton>
       </template>
       <template v-else-if="state === 'failed'">
-        <p class="text-title-sm text-ink-soft" role="alert">{{ formError }}</p>
+        <p class="text-sm text-ink-soft" role="alert">{{ formError }}</p>
         <BaseButton block @click="reset.retry">다시 시도</BaseButton>
       </template>
       <template v-else>
-        <p class="text-title-sm text-ink-soft" role="alert">
+        <p class="text-sm text-ink-soft" role="alert">
           {{
             state === 'invalid'
               ? '링크가 만료됐거나 이미 사용됐어요.'
