@@ -14,7 +14,7 @@ interface Props {
 }
 
 const { item } = defineProps<Props>()
-defineEmits<{ (e: 'open', item: NotificationItem): void }>()
+defineEmits<{ (e: 'open', item: NotificationItem): void; (e: 'answered'): void }>()
 // 이동할 곳이 없어도 알림을 눌러 읽음 처리할 수 있도록 button 의미와 키보드 조작을 유지한다.
 const hasTarget = computed(() => notificationTarget(item) !== null)
 const meta = computed(() =>
@@ -24,43 +24,48 @@ const meta = computed(() =>
 
 <template>
   <div>
-  <button
-    type="button"
-    :aria-label="!hasTarget ? `알림 읽음 처리: ${item.message}` : undefined"
-    :class="
-      cn(
-        'flex w-full items-start gap-3 px-2 py-3.5 text-left transition-colors duration-fast ease-out-soft',
-        hasTarget && 'hover:bg-neutral-100',
-        'focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus',
-      )
-    "
-    @click="$emit('open', item)"
-  >
-    <span
-      :class="cn('mt-1.5 size-2 shrink-0 rounded-full', !item.readAt && 'bg-primary-600')"
-      :role="item.readAt ? undefined : 'img'"
-      :aria-label="item.readAt ? undefined : '안 읽음'"
-    />
-    <span class="flex min-w-0 flex-1 flex-col gap-1">
+    <button
+      type="button"
+      :aria-label="!hasTarget ? `알림 읽음 처리: ${item.message}` : undefined"
+      :class="
+        cn(
+          'flex w-full items-start gap-3 px-2 py-3.5 text-left transition-colors duration-fast ease-out-soft',
+          hasTarget && 'hover:bg-neutral-100',
+          'focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus',
+        )
+      "
+      @click="$emit('open', item)"
+    >
       <span
-        :class="
-          cn(
-            'text-sm break-words',
-            item.type === 'AI_JOB_FAILED'
-              ? 'text-danger-ink'
-              : item.readAt
-                ? 'text-ink-soft'
-                : 'text-ink',
-            !item.readAt && 'font-semibold',
-          )
-        "
-        >{{ item.message }}</span
-      >
-      <span class="text-xs text-ink-muted"
-        ><BaseRelativeTime :value="item.createdAt" /> · {{ meta }}</span
-      >
-    </span>
-  </button>
-    <TeamInviteActions v-if="item.type === 'TEAM_INVITED'" :invitation-id="item.id" class="pb-3.5 pl-7" />
+        :class="cn('mt-1.5 size-2 shrink-0 rounded-full', !item.readAt && 'bg-primary-600')"
+        :role="item.readAt ? undefined : 'img'"
+        :aria-label="item.readAt ? undefined : '안 읽음'"
+      />
+      <span class="flex min-w-0 flex-1 flex-col gap-1">
+        <span
+          :class="
+            cn(
+              'text-sm break-words',
+              item.type === 'AI_JOB_FAILED'
+                ? 'text-danger-ink'
+                : item.readAt
+                  ? 'text-ink-soft'
+                  : 'text-ink',
+              !item.readAt && 'font-semibold',
+            )
+          "
+          >{{ item.message }}</span
+        >
+        <span class="text-xs text-ink-muted"
+          ><BaseRelativeTime :value="item.createdAt" /> · {{ meta }}</span
+        >
+      </span>
+    </button>
+    <TeamInviteActions
+      v-if="item.type === 'TEAM_INVITED'"
+      :invitation-id="item.id"
+      class="pb-3.5 pl-7"
+      @answered="$emit('answered')"
+    />
   </div>
 </template>

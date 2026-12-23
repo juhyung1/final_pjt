@@ -63,16 +63,18 @@ function back() {
       </div>
     </template>
     <BaseSkeletonArea v-else class="flex flex-col gap-6">
-      <div class="flex items-center gap-5 border-b border-line pb-6">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-4 border-b border-line pb-6">
         <BaseSkeleton size-class="size-18 rounded-full" />
-        <div class="flex flex-1 flex-col gap-2">
+        <div class="flex h-25 min-w-0 flex-1 basis-48 flex-col justify-center gap-2">
           <BaseSkeleton size-class="h-7 w-32" />
           <BaseSkeleton size-class="h-5 w-40" />
+          <BaseSkeleton size-class="h-5 w-32" />
         </div>
+        <BaseSkeleton size-class="h-11 w-28" />
       </div>
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <BaseSkeleton shape="block" size-class="h-63.5 lg:min-w-0 lg:flex-1" />
-        <BaseSkeleton shape="block" size-class="h-40.5 lg:w-95 lg:shrink-0" />
+        <BaseSkeleton shape="block" size-class="h-76 lg:min-w-0 lg:flex-1" />
+        <BaseSkeleton shape="block" size-class="h-47.5 lg:w-95 lg:shrink-0" />
       </div>
     </BaseSkeletonArea>
   </section>

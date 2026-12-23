@@ -42,6 +42,11 @@ const retry = () => (isUnread.value ? unread.load() : all.refresh())
 
 onMounted(all.refresh)
 
+// 초대에 답하면 그 알림이 지워진다. 전체 목록은 초대 버튼이 다시 읽고, 안 읽음 목록은 여기서 다시 읽는다.
+function onAnswered() {
+  if (isUnread.value) void unread.load()
+}
+
 async function onOpen(item: NotificationItem) {
   await all.markRead(item)
   const target = notificationTarget(item)
@@ -95,7 +100,7 @@ async function onOpen(item: NotificationItem) {
       <h2 class="text-label text-ink-muted">{{ group.period }}</h2>
       <ul class="divide-y divide-line-soft">
         <li v-for="item in group.items" :key="item.id">
-          <NotificationRow :item="item" @open="onOpen" />
+          <NotificationRow :item="item" @open="onOpen" @answered="onAnswered" />
         </li>
       </ul>
     </section>

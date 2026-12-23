@@ -13,6 +13,7 @@ interface Props {
 }
 
 const { invitationId } = defineProps<Props>()
+const emit = defineEmits<{ (e: 'answered'): void }>()
 const router = useRouter()
 const { refresh } = useNotifications()
 const { showToast } = useToast()
@@ -32,6 +33,7 @@ async function answer(kind: 'accept' | 'decline') {
     } else {
       await declineInvitation(invitationId)
       await refresh()
+      emit('answered')
     }
   } catch (e) {
     error.value = teamErrorMessage(toApiError(e))
@@ -44,7 +46,11 @@ async function answer(kind: 'accept' | 'decline') {
 <template>
   <div class="flex flex-col gap-2">
     <div class="flex gap-2">
-      <BaseButton size="sm" :loading="busy === 'accept'" :disabled="!!busy" @click="answer('accept')"
+      <BaseButton
+        size="sm"
+        :loading="busy === 'accept'"
+        :disabled="!!busy"
+        @click="answer('accept')"
         >수락</BaseButton
       >
       <BaseButton

@@ -4,11 +4,16 @@
 // 처음 상태: 링크가 없다. S-08 경험 상세의 "GitHub 근거" 카드에서 https://github.com/owner/repo 나 .../pull/12 를 붙여 볼 수 있다.
 // 경험 mock 의 기록은 로그인한 사람의 것이라 모두 내 경험이고, 없는 번호(경험 mock 에 없는 id)는 404 다. 새로고침하면 사라진다.
 import { peekExperienceData } from './experiences'
+import { experienceTitle } from '@/utils/experienceTitle'
 import { createGithubLinkStore } from './githubLinkStore'
 
 const store = createGithubLinkStore({
   ownsExperience: (experienceId) =>
     peekExperienceData().experiences.some((experience) => experience.id === experienceId),
+  titleOf: (experienceId) => {
+    const found = peekExperienceData().experiences.find((item) => item.id === experienceId)
+    return found ? experienceTitle(found) : ''
+  },
 })
 
 /**

@@ -30,6 +30,8 @@ const fieldError = (field, reason) =>
  * @param {Record<string, Record<number, Array<{authorId: number, body: string, createdAt: string, adopted?: boolean}>>>} [options.shareSeeds]
  *   화면을 눌러 보기 위한 시작 피드백. { 초대 코드: { 경험 id: [피드백] } } — 그 팀에 그 경험을 처음 공유하는 순간 한 번 달린다.
  *   공유하기 전에 피드백이 있으면 서버와 다르므로(공유해야 피드백이 생긴다) 시작 데이터로 미리 넣지 않는다.
+ * @param {{ sent(teamId: number, userId: number): boolean, send(team: object, userId: number, fromId: number): void,
+ *   find(id: number, userId: number): object|null, remove(id: number): void }} [options.invitations] 초대장(알림) 보관소
  */
 export function createTeamStore({
   lookupExperience,
@@ -37,6 +39,7 @@ export function createTeamStore({
   now = defaultNow,
   newCode = randomCode,
   shareSeeds = {},
+  invitations = noInvitations,
 }) {
   let nextTeamId = 1
   let nextFeedbackId = 1
@@ -189,6 +192,48 @@ export function createTeamStore({
     }
     members.push({ teamId: team.id, userId })
     return reply(200, teamView(team.id, userId))
+  }
+
+  // ---- 팀 초대(12/23): 초대장은 상대의 TEAM_INVITED 알림 한 건이다 ----
+  const isFull = (teamId) => members.filter((m) => m.teamId === teamId).length >= TEAM_CAPACITY
+  const teamFull = () =>
+    error(409, 'TEAM_FULL', `팀이 가득 찼어요. 한 팀은 ${TEAM_CAPACITY}명까지예요.`)
+
+  function invite(userId, targetId) {
+    const teamId = teamOf(userId)
+    if (teamId == null) return notInTeam()
+    if (userId === targetId) return error(409, 'SELF_INVITE', '나 자신은 초대할 수 없어요.')
+    if (!isActive(targetId)) return error(404, 'USER_NOT_FOUND', '회원을 찾을 수 없어요.')
+    if (teamOf(targetId) != null)
+      return error(409, 'INVITEE_IN_TEAM', '이미 팀에 들어 있는 회원이에요.')
+    if (isFull(teamId)) return teamFull()
+    if (invitations.sent(teamId, targetId)) return error(409, 'ALREADY_INVITED', '이미 초대했어요.')
+    invitations.send(
+      teams.find((t) => t.id === teamId),
+      targetId,
+      userId,
+    )
+    return reply(204)
+  }
+
+  const invitationNotFound = () => error(404, 'INVITATION_NOT_FOUND', '초대를 찾을 수 없어요.')
+
+  function acceptInvitation(userId, id) {
+    const invitation = invitations.find(id, userId)
+    if (!invitation) return invitationNotFound()
+    if (teamOf(userId) != null) return alreadyInTeam()
+    const team = teams.find((t) => t.id === invitation.teamId)
+    if (!team) return error(409, 'INVITATION_EXPIRED', '초대가 끝났어요.')
+    if (isFull(team.id)) return teamFull()
+    members.push({ teamId: team.id, userId })
+    invitations.remove(id)
+    return reply(200, teamView(team.id, userId))
+  }
+
+  function declineInvitation(userId, id) {
+    if (!invitations.find(id, userId)) return invitationNotFound()
+    invitations.remove(id)
+    return reply(204)
   }
 
   function myTeam(userId) {
@@ -373,6 +418,12 @@ export function createTeamStore({
         return createTeam(userId, body)
       case 'joinTeam':
         return joinTeam(userId, body)
+      case 'invite':
+        return invite(userId, route.id)
+      case 'acceptInvitation':
+        return acceptInvitation(userId, route.id)
+      case 'declineInvitation':
+        return declineInvitation(userId, route.id)
       case 'myTeam':
         return myTeam(userId)
       case 'leave':
@@ -403,7 +454,12 @@ export function createTeamStore({
   return { handle }
 }
 
+const noInvitations = { sent: () => false, send() {}, find: () => null, remove() {} }
+
 const ROUTES = [
+  ['post', /^\/users\/(\d+)\/team-invitation$/, 'invite'],
+  ['post', /^\/team-invitations\/(\d+)\/accept$/, 'acceptInvitation'],
+  ['delete', /^\/team-invitations\/(\d+)$/, 'declineInvitation'],
   ['post', /^\/teams$/, 'createTeam'],
   ['post', /^\/teams\/join$/, 'joinTeam'],
   ['get', /^\/teams\/me$/, 'myTeam'],
