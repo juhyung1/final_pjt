@@ -135,6 +135,7 @@
 | WBS 정리: W3-05 진행 (12/05) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-05-WBS-W3-05-진행.md) |
 | WBS 정리: W3-05 완료 (12/06) | [03_WBS_Gantt.md](03_WBS_Gantt.md) | [변경 기록](ares-0410/changes/2026-12-06-WBS-W3-05-완료.md) |
 | WP-04 설계 문서에 최근 머지 반영 (12/05: 탈퇴 삭제 범위·ERD ⑧·유스케이스 목록) | [01_요구사항정의서.md](01_요구사항정의서.md) · [02_UseCase.md](02_UseCase.md) · [ERD 초안](직무실험실_ERD_초안_v1.3.md) | [변경 기록](ares-0410/changes/2026-12-05-WP-04-최근-기능-설계-문서-반영.md) |
+| 최종 검증 기록 (WT-01·WT-03, 12/24, 문서만) | [AnalysisCalculator.java](../backend/src/main/java/com/ssafy/jobslab/domain/analysis/service/AnalysisCalculator.java) · [screens.spec.ts](../frontend/e2e/screens.spec.ts) | [최종 검증 기록](09_최종_검증_기록.md) |
 | WT-01 기능 테스트 기록 양식 (12/05) | [03_WBS_Gantt.md](03_WBS_Gantt.md) · [양식](ares-0410/WT-01-기능-테스트-양식.md) | [변경 기록](ares-0410/changes/2026-12-05-WT-01-테스트-양식.md) |
 | WT-01 담당 범위 표 갱신·metrics.md 출처 확인 (12/07) | [양식](ares-0410/WT-01-기능-테스트-양식.md) · [metrics.md](ares-0410/metrics.md) | [변경 기록](ares-0410/changes/2026-12-07-WT-01-담당-수치-확인.md) |
 | WT-01 담당 범위 확정 (12/07) | [양식](ares-0410/WT-01-기능-테스트-양식.md) | [변경 기록](ares-0410/changes/2026-12-07-WT-01-담당-확정.md) |
