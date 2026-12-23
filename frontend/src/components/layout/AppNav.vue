@@ -4,7 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/utils/cn'
 import { isEscape } from '@/utils/keyboard'
-import { scrollTopIfSamePage } from '@/utils/scrollTop'
+import { useMenuScroll } from '@/composables/useMenuScroll'
 import { ADMIN_MENU, MENUS, isChildActive, isMenuActive } from './navMenus'
 
 // 데스크톱 상단바 가운데 메뉴(Figma "상단바 / 메뉴 항목"): 높이 48·안쪽 여백 16×12·모서리 8·S-Core Dream 16 굵게.
@@ -15,6 +15,7 @@ import { ADMIN_MENU, MENUS, isChildActive, isMenuActive } from './navMenus'
 // 12/24 사용자 결정: 패널은 위에서 아래로 펼쳐지고(menu-drop), 폭은 로고 왼쪽부터 내 계정 오른쪽까지다(--container-gutter 만큼 들인다).
 const auth = useAuthStore()
 const route = useRoute()
+const scrollTop = useMenuScroll()
 
 const menus = computed(() => (auth.isAdmin ? [...MENUS, ADMIN_MENU] : MENUS))
 
@@ -92,7 +93,7 @@ onBeforeUnmount(clearCloseTimer)
           :class="itemClass(isMenuActive(menu, route.path))"
           :aria-current="isMenuActive(menu, route.path) ? 'page' : undefined"
           :data-tour="`menu-${menu.to.slice(1)}`"
-          @click="scrollTopIfSamePage(menu.to, route.path)"
+          @click="scrollTop(menu.to, $event)"
         >
           {{ menu.label }}
         </RouterLink>
@@ -124,7 +125,7 @@ onBeforeUnmount(clearCloseTimer)
                 :aria-current="
                   isChildActive(child, route.path, route.fullPath) ? 'page' : undefined
                 "
-                @click="scrollTopIfSamePage(child.to, route.path)"
+                @click="scrollTop(child.to, $event)"
               >
                 {{ child.title }}
               </RouterLink>

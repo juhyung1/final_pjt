@@ -2,12 +2,13 @@
 import { RouterLink, useRoute } from 'vue-router'
 import BaseIcon from '@/components/common/BaseIcon.vue'
 import { cn } from '@/utils/cn'
-import { scrollTopIfSamePage } from '@/utils/scrollTop'
+import { useMenuScroll } from '@/composables/useMenuScroll'
 import { TABS, isMenuActive } from './navMenus'
 
 // Figma "모바일 / 하단 탭바": 높이 64, 탭 5개(홈·경험 기록·직무 분석·채용 공고·내 일정), 아이콘 22 + 글자 10.
 // 현재 탭은 primary-600 굵게, 나머지는 tab-idle 색. 768px 이상에서는 보이지 않고 로그인한 회원에게만 보인다.
 const route = useRoute()
+const scrollTop = useMenuScroll()
 </script>
 
 <template>
@@ -26,7 +27,7 @@ const route = useRoute()
           isMenuActive(tab, route.path) ? 'text-primary-600' : 'text-tab-idle',
         )
       "
-      @click="scrollTopIfSamePage(tab.to, route.path)"
+      @click="scrollTop(tab.to, $event)"
     >
       <BaseIcon :name="tab.icon" />
       <span
