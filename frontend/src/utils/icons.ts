@@ -24,6 +24,7 @@ export type IconName =
   | 'calendar'
   | 'sparkle'
   | 'chat-dots'
+  | 'plus'
   | 'feedback'
   | 'team'
   | 'comment'
@@ -125,6 +126,8 @@ export const ICONS: Record<IconName, IconDef> = {
       p('M14.6667 2.75V6.41667M7.33333 2.75V6.41667M2.75 9.16667H19.25'),
     ],
   },
+  // 새로 쓰기·만들기 버튼(BaseButton 의 create)의 "+". 직접 그렸다.
+  plus: { size: 16, strokeWidth: 2, shapes: [p('M8 3V13M3 8H13')] },
   // AI 도우미 버튼: 말풍선 안에 점 세 개. 직접 그렸다.
   'chat-dots': {
     size: 28,

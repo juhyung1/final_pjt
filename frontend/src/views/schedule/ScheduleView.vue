@@ -83,9 +83,7 @@ const NOTICES = {
           item-class="h-16"
         />
         <BaseEmpty v-else-if="page.upcoming.value.length === 0" message="다가오는 일정이 없어요.">
-          <BaseButton variant="secondary" size="sm" @click="page.openForm(null)"
-            >일정 추가</BaseButton
-          >
+          <BaseButton variant="create" size="sm" @click="page.openForm(null)">일정 추가</BaseButton>
         </BaseEmpty>
         <ul v-else class="flex flex-col gap-3.5">
           <li v-for="item in page.upcoming.value" :key="item.id">
