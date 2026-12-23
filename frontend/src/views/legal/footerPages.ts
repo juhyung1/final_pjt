@@ -10,6 +10,8 @@ export interface FooterPage {
   path: string
   routeName: string
   label: string
+  /** 화면 위 밑줄 탭에 쓰는 짧은 이름 */
+  tab: string
   sections: FooterPageSection[]
 }
 
@@ -29,6 +31,7 @@ export const FOOTER_PAGES: FooterPage[] = [
     path: '/about',
     routeName: 'About',
     label: '서비스 소개',
+    tab: '소개',
     sections: [
       {
         heading: '서비스 소개',
@@ -45,6 +48,7 @@ export const FOOTER_PAGES: FooterPage[] = [
     path: '/terms',
     routeName: 'Terms',
     label: '이용약관',
+    tab: '이용약관',
     sections: [
       {
         heading: '이 서비스는 이런 서비스예요',
@@ -85,6 +89,7 @@ export const FOOTER_PAGES: FooterPage[] = [
     path: '/privacy',
     routeName: 'Privacy',
     label: '개인정보처리방침',
+    tab: '개인정보처리방침',
     sections: [
       {
         heading: '수집하는 개인정보 항목',

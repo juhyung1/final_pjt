@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { login, loginAs } from './helpers'
-import { verifySignupEmail } from './signup-helpers'
+import { fillAccountStep, verifySignupEmail } from './signup-helpers'
 
 // 12/21 화면 개선 피드백(docs/ares-0410/changes/2026-12-21-WT-07-화면-개선-피드백-반영.md)의 화면 동작.
 
@@ -17,10 +17,11 @@ test.describe('회원가입', () => {
     const confirm = page.getByLabel('비밀번호 확인')
     await confirm.fill('Password124!')
     await page.getByLabel('닉네임').fill('화면점검')
-    await page.getByRole('button', { name: '가입하기' }).click()
+    await page.getByRole('button', { name: '다음', exact: true }).click()
 
     await expect(page.getByText('비밀번호가 서로 달라요.')).toBeVisible()
     await confirm.fill('Password123!')
+    await page.getByRole('button', { name: '다음', exact: true }).click()
     await page.getByRole('button', { name: '가입하기' }).click()
     await expect(page.getByText('이용약관에 동의해 주세요.')).toBeVisible()
     await expect(page.getByText('개인정보 수집·이용에 동의해 주세요.')).toBeVisible()
@@ -69,6 +70,7 @@ test.describe('회원가입', () => {
   test('약관 "보기"는 본문 팝업을 열고 바깥을 누르면 닫힌다', async ({ page }) => {
     await page.goto('/signup')
     await verifySignupEmail(page, 'e2e-signup@example.com')
+    await fillAccountStep(page, '약관보기')
     await page.getByRole('button', { name: '보기', exact: true }).first().click()
     const dialog = page.getByRole('dialog', { name: '이용약관' })
     await expect(dialog).toBeVisible()

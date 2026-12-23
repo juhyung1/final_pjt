@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import BasePasswordInput from '@/components/common/BasePasswordInput.vue'
+import AuthCardHeader from '@/features/account/components/AuthCardHeader.vue'
 import GoogleLoginButton from '@/features/account/components/GoogleLoginButton.vue'
 import { useGoogleLoginNotice } from '@/features/account/composables/useGoogleLoginNotice'
 import { useLoginForm } from '@/features/account/composables/useLoginForm'
 import { cn } from '@/utils/cn'
-import { authLocation } from '@/utils/lockedPage'
+import { authLocation, isMemberPath } from '@/utils/lockedPage'
 
 // S-01 로그인: 첫 화면과 같은 바탕에 가운데 카드(meta.layout 'auth', 상단 메뉴 없음). 예전의 왼쪽 브랜드 면은 쓰지 않는다. 실패하면 비밀번호 칸이 빨갛게 되고 그 아래에 문구가 붙는다(S-01 · 로그인 실패).
 // 제출·이동 규칙은 useLoginForm 이 맡고 이 파일은 화면을 조립한다.
@@ -21,15 +22,21 @@ const { notice: googleNotice } = useGoogleLoginNotice()
 // 가입 화면으로 갈 때도 돌아올 곳(?redirect=)을 이어 준다. 같은 사이트 경로만 통과한다(authLocation).
 const route = useRoute()
 const signupTo = computed(() => authLocation('signup', route.query.redirect))
+// 로그인이 필요한 화면에서 넘어왔을 때만 이유를 알린다. 누구나 보는 화면에서 로그인을 누른 경우에는 보이지 않는다.
+const router = useRouter()
+const cameFromLocked = computed(() =>
+  isMemberPath(route.query.redirect, (path) => router.resolve(path).meta),
+)
 </script>
 
 <template>
   <BaseCard class="w-full max-w-120">
     <form class="flex w-full flex-col gap-5.5" novalidate @submit.prevent="submit">
-      <div class="flex flex-col gap-3">
-        <p class="text-xs font-bold tracking-widest text-ink-soft uppercase" lang="en">Log in</p>
-        <h1 class="font-heading text-title-lg text-ink">다시 오신 걸 환영해요</h1>
-      </div>
+      <AuthCardHeader
+        eyebrow="Log in"
+        title="다시 오신 걸 환영해요"
+        :description="cameFromLocked && !justRegistered ? '로그인하면 볼 수 있어요' : ''"
+      />
       <p
         v-if="googleNotice"
         :class="cn('text-sm', googleNotice.tone === 'error' ? 'text-danger-600' : 'text-ink-soft')"

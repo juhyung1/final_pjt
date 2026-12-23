@@ -16,11 +16,11 @@ function vueFiles(dir) {
   })
 }
 
-test('BasePageHeader 에 eyebrow 를 넘기는 화면은 가입 단계 표시(SignupView)뿐이다', () => {
+test('BasePageHeader 에 eyebrow 를 넘기는 화면이 없다', () => {
   const users = vueFiles(join(root, 'src'))
-    .filter((file) => /:?eyebrow=/.test(readFileSync(file, 'utf8')))
+    .filter((file) => /<BasePageHeader[^>]*eyebrow=/.test(readFileSync(file, 'utf8')))
     .map((file) => relative(root, file).replaceAll('\\', '/'))
-  assert.deepEqual(users, ['src/views/auth/SignupView.vue'])
+  assert.deepEqual(users, [])
 })
 
 test('제목 위 파란 줄을 따로 그리던 화면에서 그 줄이 없다', () => {

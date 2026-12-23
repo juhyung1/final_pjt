@@ -29,7 +29,7 @@ const loginTo = computed(() => authLocation('login', route.query.redirect))
     <div class="flex items-center gap-3 text-xs text-text-muted" aria-hidden="true">
       <span class="h-px flex-1 bg-line" />또는<span class="h-px flex-1 bg-line" />
     </div>
-    <h2 class="font-heading text-title-sm text-ink">1단계 · 이메일 확인</h2>
+    <h2 class="sr-only">1단계 · 이메일 확인</h2>
     <SignupEmailField
       v-model="email"
       :verification="verification"

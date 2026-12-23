@@ -8,12 +8,9 @@ import { authLocation } from '@/utils/lockedPage'
 import type { SignupForm } from '@/types/user'
 import NicknameField from './NicknameField.vue'
 import PasswordRuleList from './PasswordRuleList.vue'
-import SignupTermsAgreement from './SignupTermsAgreement.vue'
 
-// S-02 2단계 "계정 정보": 인증한 이메일 확인·비밀번호·비밀번호 확인·닉네임·필수 약관 동의. 이메일은 1단계(SignupEmailStep)가 받는다.
+// S-02 2단계 "계정 정보": 인증한 이메일 확인·비밀번호·비밀번호 확인·닉네임. 이메일은 1단계(SignupEmailStep), 약관은 3단계(SignupTermsStep)가 받는다.
 interface Props {
-  submitting: boolean
-  formError: string
   fieldErrors: Record<string, string>
 }
 
@@ -23,17 +20,15 @@ const route = useRoute()
 const loginTo = computed(() => authLocation('login', route.query.redirect))
 const form = defineModel<SignupForm>({ required: true })
 defineEmits<{
-  (e: 'submit'): void
+  (e: 'next'): void
   (e: 'blur', field: string): void
   (e: 'change-email'): void
 }>()
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" @submit.prevent="$emit('submit')">
-    <h2 data-step-heading tabindex="-1" class="font-heading text-title-sm text-ink outline-none">
-      2단계 · 계정 정보
-    </h2>
+  <form class="flex flex-col gap-4" novalidate @submit.prevent="$emit('next')">
+    <h2 data-step-heading tabindex="-1" class="sr-only">2단계 · 계정 정보</h2>
     <div class="flex items-start justify-between gap-3">
       <p class="min-w-0 text-sm text-ink-soft">
         인증한 이메일
@@ -78,15 +73,7 @@ defineEmits<{
       :error="fieldErrors.nickname"
       @blur="$emit('blur', 'nickname')"
     />
-    <SignupTermsAgreement
-      v-model:terms="form.agreeTerms"
-      v-model:privacy="form.agreePrivacy"
-      :errors="fieldErrors"
-    />
-    <p v-if="formError" class="text-label text-danger-600" role="alert">{{ formError }}</p>
-    <BaseButton type="submit" block :loading="submitting" loading-text="가입 중…"
-      >가입하기</BaseButton
-    >
+    <BaseButton type="submit" block>다음</BaseButton>
     <p class="text-center text-sm text-ink-soft">
       이미 계정이 있어요
       <RouterLink class="ml-1 font-semibold text-primary-600" :to="loginTo">로그인</RouterLink>
