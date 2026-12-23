@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
@@ -76,6 +77,11 @@ public class AiJobRunner {
 	private final ObjectMapper objectMapper;
 	private final TransactionTemplate transaction;
 	private final ApplicationEventPublisher events;
+	/**
+	 * 작업마다 지금 실행을 맡은 스레드. 중단하자마자 다시 시도하면 앞선 AI 호출이 끝나기 전에 같은 작업이 다시 RUNNING 이 되므로,
+	 * 상태만으로는 늦게 온 앞선 답을 가릴 수 없다. 서버가 한 대라 메모리에 둔다.
+	 */
+	private final Map<Long, Thread> workers = new ConcurrentHashMap<>();
 
 	public AiJobRunner(AiJobMapper aiJobMapper, BriefingPrompt briefingPrompt, ExperimentPrompt experimentPrompt,
 			ExtractPrompt extractPrompt, ExtractAllowList extractAllowList, RetroPrompt retroPrompt, PostingHelperPrompt postingHelperPrompt,
@@ -102,8 +108,19 @@ public class AiJobRunner {
 
 	public void run(long jobId) {
 		Optional<JobRow> found = aiJobMapper.findJob(jobId);
-		if (found.isEmpty() || aiJobMapper.changeStatus(jobId, "PENDING", "RUNNING") == 0) {
-			return; // 이미 다른 스레드가 잡았다
+		if (found.isEmpty()) {
+			return;
+		}
+		// RUNNING 으로 바꾸기 전에 적는다. 앞선 실행이 새 RUNNING 을 자기 것으로 보고 끝내는 틈이 없게 한다.
+		Thread previous = workers.put(jobId, Thread.currentThread());
+		if (aiJobMapper.changeStatus(jobId, "PENDING", "RUNNING") == 0) {
+			// 이미 다른 스레드가 잡았다
+			if (previous == null) {
+				workers.remove(jobId, Thread.currentThread());
+			} else {
+				workers.replace(jobId, Thread.currentThread(), previous);
+			}
+			return;
 		}
 		JobRow job = found.get();
 		try {
@@ -135,7 +152,14 @@ public class AiJobRunner {
 		} catch (RuntimeException e) {
 			log.warn("ai_job={} 실행 오류: {}", jobId, e.getClass().getSimpleName());
 			fail(jobId, null, null, "AI_JOB_FAILED");
+		} finally {
+			workers.remove(jobId, Thread.currentThread()); // 새 실행이 맡았으면 그대로 둔다
 		}
+	}
+
+	/** 다시 시도한 새 실행이 이 작업을 맡았는지. 그렇다면 이 스레드의 답과 실패는 버린다. */
+	private boolean isReplaced(long jobId) {
+		return workers.get(jobId) != Thread.currentThread();
 	}
 
 	private void runAssistant(JobRow job) {
@@ -407,7 +431,7 @@ public class AiJobRunner {
 		for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
 			if (attempt > 1 && isStopped(job.id())) {
 				// 첫 답을 기록하는 사이 중단했다. 다시 부르지 않고, 마지막 기록을 중단으로 남긴다(화면이 마지막 기록의 코드를 보여 준다)
-				aiJobMapper.insertCallLog(job.id(), null, null, CANCELLED);
+				fail(job.id(), null, null, CANCELLED);
 				return;
 			}
 			long start = System.nanoTime();
@@ -514,12 +538,12 @@ public class AiJobRunner {
 			} else {
 				aiJobMapper.insertResult(job.id(), body, true);
 			}
-			if (aiJobMapper.changeStatus(job.id(), "RUNNING", "SUCCEEDED") == 1) {
+			if (aiJobMapper.changeStatus(job.id(), "RUNNING", "SUCCEEDED") == 1 && !isReplaced(job.id())) {
 				// 이 트랜잭션 안에서 발행한다. 알림 리스너는 AFTER_COMMIT 이라 결과·상태가 커밋된 뒤에만 알림이 생기고,
 				// 잠금 실패로 롤백돼 다시 저장하면(retryOnLockFailure) 롤백된 시도의 이벤트는 버려져 한 번만 나간다.
 				events.publishEvent(new AiJobFinishedEvent(job.id(), true));
 			} else {
-				status.setRollbackOnly(); // 저장하는 사이 사용자가 중단했다(cancel). 결과를 남기지 않고 알리지도 않는다
+				status.setRollbackOnly(); // 저장하는 사이 사용자가 중단했거나(cancel) 새 실행이 맡았다. 결과를 남기지 않고 알리지도 않는다
 			}
 		});
 	}
@@ -584,13 +608,20 @@ public class AiJobRunner {
 		}
 	}
 
-	/** 실행하는 동안 사용자가 중단했는지(cancel 은 상태를 RUNNING 에서 FAILED 로 바꾼다). */
+	/** 실행하는 동안 사용자가 중단했는지(cancel 은 상태를 RUNNING 에서 FAILED 로 바꾼다). 중단 뒤 새 실행이 맡은 경우도 같다. */
 	private boolean isStopped(long jobId) {
-		return aiJobMapper.findJob(jobId).filter(job -> "RUNNING".equals(job.status())).isEmpty();
+		return isReplaced(jobId) || aiJobMapper.findJob(jobId).filter(job -> "RUNNING".equals(job.status())).isEmpty();
 	}
 
 	private void fail(long jobId, Integer tokens, Integer latencyMs, String error) {
-		failFrom(jobId, "RUNNING", tokens, latencyMs, error);
+		transaction.executeWithoutResult(status -> {
+			failFrom(jobId, "RUNNING", tokens, latencyMs, error);
+			// 상태를 바꿔 본 뒤에 본다. 새 실행의 RUNNING 을 바꿨거나 새 실행의 기록 뒤에 중단 기록을 남겼으면 되돌린다.
+			if (isReplaced(jobId)) {
+				status.setRollbackOnly();
+				log.info("ai_job={} 다시 시도한 새 실행이 있어 앞선 결과를 버림 tokens={}", jobId, tokens);
+			}
+		});
 	}
 
 	/**

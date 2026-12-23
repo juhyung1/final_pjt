@@ -12,6 +12,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -190,6 +193,57 @@ class AiJobNotificationTest {
 	}
 
 	@Test
+	void 중단하자마자_다시_시도하면_앞선_호출의_늦은_답과_실패를_버린다() throws Exception {
+		when(aiChatClient.complete(anyString(), anyString())).thenAnswer(call -> { // 앞선 호출이 끝나기 전에 새 실행이 성공한다
+			cancel(onlyJobId());
+			retry(onlyJobId());
+			return new AiCompletion(good(), 100);
+		}).thenReturn(new AiCompletion(good(), 200));
+
+		long jobId = id(requestBriefing("k1"));
+
+		verify(aiChatClient, times(2)).complete(anyString(), anyString());
+		assertThat(received(NotificationType.AI_JOB_SUCCEEDED)).isEqualTo(1);
+		assertThat(results(jobId)).isEqualTo(1);
+		mockMvc.perform(get("/api/ai-jobs/" + jobId).with(user(login))).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+	}
+
+	@Test
+	void 새_실행이_도는_동안_앞선_호출이_끝나도_새_실행을_끝내지_않는다() throws Exception {
+		CountDownLatch retried = new CountDownLatch(1);
+		CountDownLatch oldDone = new CountDownLatch(1);
+		AtomicReference<Throwable> oldError = new AtomicReference<>();
+		when(aiChatClient.complete(anyString(), anyString())).thenAnswer(call -> {
+			cancel(onlyJobId());
+			retried.countDown();
+			assertThat(oldDone.await(20, TimeUnit.SECONDS)).isTrue(); // 새 실행이 호출에 들어간 뒤에 실패로 돌아온다
+			throw new AiClientException("AI_UNAVAILABLE", "x");
+		}).thenAnswer(call -> {
+			oldDone.countDown();
+			firstRun.join(20_000); // 앞선 실행이 모두 끝날 때까지 새 호출을 붙잡아 둔다
+			return new AiCompletion(good(), 200);
+		});
+
+		firstRun = new Thread(() -> {
+			try {
+				requestBriefing("k1");
+			} catch (Throwable e) {
+				oldError.set(e);
+			}
+		});
+		firstRun.start();
+		assertThat(retried.await(20, TimeUnit.SECONDS)).isTrue();
+		long jobId = onlyJobId();
+		retry(jobId);
+		firstRun.join(20_000);
+
+		assertThat(oldError.get()).isNull();
+		assertThat(received(NotificationType.AI_JOB_FAILED)).isZero();
+		assertThat(received(NotificationType.AI_JOB_SUCCEEDED)).isEqualTo(1);
+		assertThat(results(jobId)).isEqualTo(1);
+	}
+
+	@Test
 	void 이미_성공한_작업을_중단하면_결과는_두고_알림만_읽음으로_한다() throws Exception {
 		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(good(), 100));
 		long jobId = id(requestBriefing("k1"));
@@ -216,6 +270,12 @@ class AiJobNotificationTest {
 	}
 
 	// ---- 도우미 ----
+
+	private Thread firstRun;
+
+	ResultActions retry(long jobId) throws Exception {
+		return mockMvc.perform(post("/api/ai-jobs/" + jobId + "/retry").with(user(login)).with(this::realCsrf));
+	}
 
 	ResultActions cancel(long jobId) throws Exception {
 		return mockMvc.perform(post("/api/ai-jobs/" + jobId + "/cancel").with(user(login)).with(this::realCsrf));
