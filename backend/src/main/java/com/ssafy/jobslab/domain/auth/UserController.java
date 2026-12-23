@@ -88,8 +88,7 @@ public class UserController {
     /** 본인에게만 보이는 이메일. 이메일 가입 회원은 로그인 아이디가 이메일이고, 구글 가입 회원의 주소는 연결 행에 있다. 예전 아이디 회원은 null. */
     private String emailOf(long userId, String loginId) {
         if (loginId.contains("@")) return loginId;
-        return db.queryForList("SELECT provider_login FROM oauth_account WHERE user_id = ? AND provider = 'GOOGLE'", String.class, userId)
-                .stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        return googleLogin.emailOf(userId).orElse(null);
     }
 
     /** 온보딩(첫 둘러보기)을 봤다고 계정에 남긴다. 여러 번 불러도 같은 결과(멱등)이고, 처음 본 시각은 바뀌지 않는다. */
