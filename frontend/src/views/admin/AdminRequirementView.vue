@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { REVIEW_STATUSES, reviewStatusLabel } from '@/api/requirements'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
@@ -10,6 +10,7 @@ import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { useScrollHold } from '@/composables/useScrollHold'
 import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import RequirementCard from '@/features/admin/components/RequirementCard.vue'
 import { useRequirementList } from '@/features/admin/composables/useRequirementList'
@@ -20,6 +21,8 @@ const list = useRequirementList()
 const review = useRequirementReview(list)
 const { status, loading, loadError } = list
 const { form } = review
+// 다시 읽는 동안 목록이 뼈대로 바뀌어 문서가 짧아진다. 그동안 스크롤 자리를 지킨다.
+const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), loading)
 
 // Figma 상태 탭("대기 12")처럼 지금 고른 탭에만 건수를 붙인다.
 const statusOptions = computed(() =>
@@ -32,7 +35,7 @@ const statusOptions = computed(() =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div ref="screen" class="flex flex-col gap-6" :style="holdStyle">
     <BasePageHeader title="추출 검수" />
 
     <AdminTabs />

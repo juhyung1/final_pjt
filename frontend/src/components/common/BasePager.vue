@@ -9,6 +9,7 @@ import { pagerBlock } from '@/utils/pagerBlocks'
 // blockSize 를 주면 쪽 번호를 그 개수씩 묶어 보이고(1~5, 6~10), ‹ › 는 이전·다음 묶음의 첫 쪽으로 옮긴다. 0 을 주면 위 동작(앞뒤 2개)이다.
 // 12/21 사용자 결정: 채용 공고뿐 아니라 모든 목록에서 5개씩 묶는다(기본값 5).
 // 12/22 사용자 결정: ‹ › 는 늘 보인다. 묶음이 하나뿐이면(쪽이 blockSize 이하) 한 쪽씩 옮기고, 갈 곳이 없으면 눌리지 않는다.
+// 12/23 사용자 결정: 한 쪽뿐이면 줄 전체를 그리지 않는다. 10쪽이 넘으면 양 끝에 « 첫 페이지 · » 마지막 페이지를 붙인다(모바일은 칸 9개가 360 폭에 들어가게 칸과 간격을 줄인다).
 interface Props {
   page: number
   totalPages: number
@@ -46,15 +47,34 @@ const pages = computed(() => {
   return Array.from({ length: last - first + 1 }, (_, i) => first + i)
 })
 
+const EDGE_MIN_PAGES = 10
+const hasEdges = computed(() => totalPages > EDGE_MIN_PAGES)
+
 const CELL =
   'inline-flex min-h-8 min-w-8 items-center max-md:min-h-11 max-md:min-w-10 justify-center rounded-md border border-line bg-surface px-3 py-1.5 text-label text-ink-soft disabled:opacity-40'
+const cell = computed(() => cn(CELL, hasEdges.value && 'max-md:min-w-8 max-md:px-0.5'))
 </script>
 
 <template>
-  <nav ref="root" class="flex items-center justify-center gap-1.5" aria-label="페이지 이동">
+  <nav
+    v-if="totalPages > 1"
+    ref="root"
+    :class="cn('flex items-center justify-center gap-1.5', hasEdges && 'max-md:gap-0.5')"
+    aria-label="페이지 이동"
+  >
+    <button
+      v-if="hasEdges"
+      type="button"
+      :class="cell"
+      :disabled="page <= 0"
+      aria-label="첫 페이지"
+      @click="change(0)"
+    >
+      «
+    </button>
     <button
       type="button"
-      :class="CELL"
+      :class="cell"
       :disabled="prevTarget === null"
       :aria-label="`이전 ${step}`"
       @click="prevTarget !== null && change(prevTarget)"
@@ -65,7 +85,7 @@ const CELL =
       v-for="n in pages"
       :key="n"
       type="button"
-      :class="cn(CELL, n === page && 'border-primary-600 bg-primary-600 font-bold text-white')"
+      :class="cn(cell, n === page && 'border-primary-600 bg-primary-600 font-bold text-white')"
       :aria-current="n === page ? 'page' : undefined"
       @click="change(n)"
     >
@@ -73,12 +93,22 @@ const CELL =
     </button>
     <button
       type="button"
-      :class="CELL"
+      :class="cell"
       :disabled="nextTarget === null"
       :aria-label="`다음 ${step}`"
       @click="nextTarget !== null && change(nextTarget)"
     >
       ›
+    </button>
+    <button
+      v-if="hasEdges"
+      type="button"
+      :class="cell"
+      :disabled="page >= totalPages - 1"
+      aria-label="마지막 페이지"
+      @click="change(totalPages - 1)"
+    >
+      »
     </button>
   </nav>
 </template>

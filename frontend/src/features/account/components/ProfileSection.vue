@@ -5,11 +5,12 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import type { ProfileForm } from '@/types/user'
 import ProfileFields from './ProfileFields.vue'
 
-// 마이페이지 "실험 제약"(Figma S-03): 제목 옆 "AI 실험 제안에 쓰여요" 칩, 2열 입력칸, 오른쪽 아래 저장. 불러오기 전에는 저장할 수 없다.
+// 마이페이지 "실험 제약"(Figma S-03): 제목 옆 "AI 실험 제안에 쓰여요" 칩, 2열 입력칸, 오른쪽 아래 저장. 불러오기 전이나 바뀐 것이 없으면 저장할 수 없다.
 interface Props {
   loaded: boolean
   legacyGoal: string
-  saved: boolean
+  /** 마지막으로 불러오거나 저장한 값과 다른가. 다를 때만 저장할 수 있다 */
+  dirty: boolean
   saving: boolean
 }
 
@@ -29,15 +30,14 @@ defineEmits<{ (e: 'save'): void }>()
     <div class="grid gap-4 sm:grid-cols-2">
       <ProfileFields v-model="profile" :legacy-goal="legacyGoal" />
     </div>
-    <div class="flex items-center justify-end gap-3">
-      <p v-if="saved" class="text-label font-bold text-success-600" role="status">저장했어요</p>
+    <div class="flex justify-end">
       <BaseButton
+        class="*:self-end"
         type="submit"
-        :disabled="!loaded"
+        :disabled="!loaded || !dirty"
+        :disabled-reason="loaded && !dirty ? '바뀐 내용이 없어요' : ''"
         :loading="saving"
         loading-text="저장 중…"
-        :success="saved"
-        success-text="저장됨"
       >
         저장
       </BaseButton>

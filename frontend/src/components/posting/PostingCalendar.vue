@@ -42,6 +42,7 @@ defineExpose({ reload: cal.load })
       <BaseMonthCalendar
         v-model:selected="cal.selected.value"
         :month="cal.month.value"
+        :min-month="cal.minMonth"
         :marks="cal.marks.value"
         :legend="LEGEND"
         :loading="cal.loading.value"

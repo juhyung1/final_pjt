@@ -299,3 +299,71 @@ test('실험 전후 비교를 다시 만드는 동안 보던 비교를 두어 �
   expect(await lowest()).toBeGreaterThanOrEqual(before - 2)
   await expect(page.locator('main button', { hasText: '새 기록 반영해 다시 비교' })).toBeDisabled()
 })
+
+// 아래는 탭·검색·새로고침으로 목록이 뼈대로 바뀌어 화면이 튀던 곳이다.
+
+/** 맨 아래에서 action 을 하고, 다시 읽기가 끝날 때까지 스크롤이 그 자리에 있는지 본다. */
+async function expectHeld(page: Page, action: () => Promise<unknown>) {
+  await short(page)
+  await page.waitForLoadState('networkidle')
+  await toBottom(page)
+  const before = await scrollY(page)
+  expect(before).toBeGreaterThan(20)
+  const lowest = await watchScroll(page)
+  await action()
+  await page.waitForTimeout(2000)
+  expect(await lowest()).toBeGreaterThanOrEqual(before - 2)
+}
+const slowly = async (page: Page, match: string) => {
+  await controlApi(page)
+  await setRules(page, { slow: [{ match, ms: 1200 }] })
+}
+
+test('운영자 목록은 다시 읽는 동안 위로 튀지 않는다: 추출 검수 상태 탭', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/admin/requirements')
+  await slowly(page, '^get /admin/requirements')
+  await expectHeld(page, () => press(page, page.getByRole('button', { name: /^승인/ }).first()))
+})
+
+test('운영자 목록은 다시 읽는 동안 위로 튀지 않는다: 공고 관리 새로고침', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/admin/postings')
+  await slowly(page, '^get /(admin/)?postings')
+  await expectHeld(page, () =>
+    press(page, page.getByRole('button', { name: '새로고침', exact: true })),
+  )
+})
+
+test('운영자 목록은 다시 읽는 동안 위로 튀지 않는다: 회원 검색', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/admin/users')
+  await slowly(page, '^get /admin/users')
+  const search = page.locator('main form').filter({ has: page.getByRole('searchbox') })
+  await page.getByRole('searchbox').fill('없는 회원')
+  await expectHeld(page, () => search.evaluate((form: HTMLFormElement) => form.requestSubmit()))
+})
+
+test('공개 프로필의 팔로워·팔로잉 탭을 바꿔도 위로 튀지 않는다', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/users/1')
+  await slowly(page, 'follow')
+  await expectHeld(page, () => press(page, page.getByRole('button', { name: /^팔로잉 \d/ })))
+})
+
+test('관심 공고에서 지원 현황 탭으로 바꿔도 위로 튀지 않는다', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/postings')
+  await controlApi(page)
+  for (let id = 1; id <= 8; id += 1) await apiPost(page, '/scraps', { postingId: id })
+  await push(page, '/scraps')
+  await setRules(page, { slow: [{ match: 'applications', ms: 1200 }] })
+  await expectHeld(page, () =>
+    page.evaluate(() => {
+      const root = document.querySelector('#app') as unknown as {
+        __vue_app__: { config: { globalProperties: { $router: { replace: (p: string) => void } } } }
+      }
+      root.__vue_app__.config.globalProperties.$router.replace('/scraps?tab=applications')
+    }),
+  )
+})

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
@@ -7,6 +8,7 @@ import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { useScrollHold } from '@/composables/useScrollHold'
 import AdminMentorApplications from '@/features/admin/components/AdminMentorApplications.vue'
 import AdminTabs from '@/features/admin/components/AdminTabs.vue'
 import AdminUserTable from '@/features/admin/components/AdminUserTable.vue'
@@ -15,10 +17,12 @@ import { ADMIN_USER_KEYWORD_MAX, useAdminUsers } from '@/features/admin/composab
 // A-04 회원 권한(운영자). 검색·목록·역할 변경은 useAdminUsers 가 맡고 이 파일은 화면을 조립한다.
 const u = useAdminUsers()
 const { keywordInput, confirmOpen, loadError, refreshError } = u
+// 다시 읽는 동안 목록이 뼈대로 바뀌어 문서가 짧아진다. 그동안 스크롤 자리를 지킨다.
+const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => u.loading.value)
 </script>
 
 <template>
-  <section class="flex flex-col gap-6">
+  <section ref="screen" class="flex flex-col gap-6" :style="holdStyle">
     <BasePageHeader title="회원 권한" />
 
     <AdminTabs />

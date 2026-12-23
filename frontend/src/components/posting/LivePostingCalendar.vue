@@ -25,6 +25,7 @@ const LEGEND: CalendarMark[] = [{ text: '공고 마감', tone: 'danger' }]
       <BaseMonthCalendar
         v-model:selected="cal.selected.value"
         :month="cal.month.value"
+        :min-month="cal.minMonth"
         :marks="cal.marks.value"
         :legend="LEGEND"
         :loading="loading"

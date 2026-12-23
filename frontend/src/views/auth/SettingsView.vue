@@ -41,7 +41,7 @@ function onCancelWithdrawal() {
       v-if="isOther"
       v-model="account"
       :loaded="page.accountLoaded.value"
-      :saved="page.savedSection.value === 'account'"
+      :dirty="page.accountDirty.value"
       :saving="page.savingSection.value === 'account'"
       :nickname-error="page.nicknameError.value"
       @save="page.saveAccount"
