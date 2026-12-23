@@ -36,16 +36,17 @@ async function expectButtonBesideRow(page: Page, button: Locator, row: Locator) 
   }).toPass()
 }
 
-test('커뮤니티: 글쓰기는 검색 줄에 있고 게시판 목록 줄에는 게시판 칩이 없다', async ({ page }) => {
+test('커뮤니티: 본문은 메뉴 밑줄 아래에서 시작하고 게시판 목록 줄에는 게시판 칩이 없다', async ({
+  page,
+}) => {
   await loginAs(page, '/community')
-  const write = header(page).getByRole('button', { name: '글쓰기' })
-  const search = main(page).getByRole('combobox', { name: '검색 범위' })
+  await expect(main(page).getByRole('button', { name: '글쓰기' })).toBeVisible()
   if (isWide(page)) {
     await expectBelowMenuLine(page)
-    await expectButtonBesideRow(page, write, search)
-    // 검색 줄과 겹치지 않는다
-    const searchInput = await box(main(page).getByPlaceholder('검색어'))
-    expect(searchInput.x + searchInput.width).toBeLessThan((await box(write)).x)
+    // 제목은 화면에서 숨으니 첫 줄은 검색칸이다. 숨은 제목이 빈 줄을 남기지 않는다
+    const first = await box(page.locator('div.container > nav li a').first())
+    const search = await box(main(page).getByPlaceholder('검색어'))
+    expect(search.y - first.y).toBeLessThanOrEqual(12)
   }
   const row = main(page).locator('li').filter({ hasText: 'API 하나 만들어 본 실험 후기' }).first()
   await expect(row).toBeVisible()

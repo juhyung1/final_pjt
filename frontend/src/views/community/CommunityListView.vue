@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BOARD_TYPES, KEYWORD_MAX, NO_ROLE_LABEL, NO_ROLE_QUERY } from '@/api/posts'
+import { BOARD_TYPES, KEYWORD_MAX } from '@/api/posts'
 import BaseAppliedFilters from '@/components/common/BaseAppliedFilters.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BasePlusButton from '@/components/common/BasePlusButton.vue'
@@ -7,7 +7,6 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
-import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
@@ -15,10 +14,10 @@ import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { communityEmptyCopy } from '@/features/community/communityEmpty'
 import CommunitySidebar from '@/features/community/components/CommunitySidebar.vue'
+import PostFilterPanel from '@/features/community/components/PostFilterPanel.vue'
 import PostListTable from '@/features/community/components/PostListTable.vue'
 import PostSortBar from '@/features/community/components/PostSortBar.vue'
 import { usePostList } from '@/features/community/composables/usePostList'
-import { SEARCH_INS } from '@/features/community/postSearchScope'
 import { postListChips } from '@/features/community/postListChips'
 import { boardTitleOf } from '@/components/layout/navMenus'
 import { useAuthStore } from '@/stores/auth'
@@ -46,126 +45,98 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
 </script>
 
 <template>
-  <!-- 1100px 부터 글쓰기 버튼은 검색·필터 줄의 오른쪽 끝에 놓는다. 그 아래 폭은 제목 줄 · 본문 · 사이드 순서 그대로다. -->
-  <!-- lg(rem)와 min-[1100px](px)는 CSS 순서가 폭 순서와 달라, 서로 덮는 값은 lg:max-[1100px] 로 범위를 나눈다. -->
-  <div
-    class="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-start lg:gap-x-0 lg:max-[1100px]:grid-rows-[auto_auto_1fr] min-[1100px]:grid-rows-[auto_1fr]"
-  >
-    <BasePageHeader
-      :title="boardTitle"
-      class="lg:max-[1100px]:col-span-3 min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1100px]:pl-2.5"
-    >
-      <BasePlusButton v-if="auth.isLoggedIn" label="글쓰기" @click="router.push(writeLink)" />
-      <RouterLink v-else class="self-center text-sm font-semibold text-primary-600" :to="loginLink">
-        로그인하고 글쓰기
-      </RouterLink>
-    </BasePageHeader>
+  <div class="flex flex-col gap-6">
+    <BasePageHeader :title="boardTitle" />
 
-    <div
-      class="flex min-w-0 flex-col gap-6 lg:max-[1100px]:col-span-2 lg:max-[1100px]:row-start-2 min-[1100px]:col-start-1 min-[1100px]:row-start-1"
-    >
-      <BaseToggleGroup
-        :options="BOARD_TYPES"
-        :model-value="filters.board"
-        label="게시판"
-        class="min-[1100px]:hidden"
-        @update:model-value="list.selectBoard"
-      />
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <div class="flex min-w-0 flex-1 flex-col gap-6">
+        <BaseToggleGroup
+          :options="BOARD_TYPES"
+          :model-value="filters.board"
+          label="게시판"
+          class="min-[1100px]:hidden"
+          @update:model-value="list.selectBoard"
+        />
 
-      <div class="flex flex-wrap items-stretch gap-2.5">
-        <div class="min-w-0 flex-1 sm:flex-none sm:max-[1100px]:w-50 min-[1100px]:w-40">
-          <BaseSelect
-            :model-value="filters.jobRoleId"
-            aria-label="직무"
-            @update:model-value="list.setQuery({ jobRoleId: String($event) })"
-          >
-            <option value="">직무 전체</option>
-            <option :value="NO_ROLE_QUERY">{{ NO_ROLE_LABEL }}</option>
-            <option v-for="role in roles" :key="role.id" :value="String(role.id)">
-              {{ role.name }}
-            </option>
-          </BaseSelect>
-        </div>
-        <div class="w-32 flex-none">
-          <BaseSelect
-            :model-value="filters.searchIn"
-            aria-label="검색 범위"
-            @update:model-value="list.selectSearchIn(String($event))"
-          >
-            <option v-for="scope in SEARCH_INS" :key="scope.value" :value="scope.value">
-              {{ scope.label }}
-            </option>
-          </BaseSelect>
-        </div>
-        <div class="w-full min-w-0 sm:w-auto sm:flex-1">
-          <BaseSearchBar
-            v-model="keywordInput"
-            label="게시글 검색"
-            recent-scope="community"
-            placeholder="검색어"
-            :maxlength="KEYWORD_MAX"
-            @search="list.search"
-            @reset="list.resetAll"
-          />
+        <BaseSearchBar
+          v-model="keywordInput"
+          label="게시글 검색"
+          recent-scope="community"
+          placeholder="검색어"
+          :maxlength="KEYWORD_MAX"
+          :filter-count="list.filterCount.value"
+          @search="list.search"
+          @reset="list.resetAll"
+        >
+          <template #filter="{ close }">
+            <PostFilterPanel
+              :roles="roles"
+              :job-role-id="filters.jobRoleId"
+              :search-in="filters.searchIn"
+              @select-role="list.setQuery({ jobRoleId: $event })"
+              @select-search-in="list.selectSearchIn"
+              @reset="list.resetPanel"
+              @close="close"
+            />
+          </template>
+        </BaseSearchBar>
+        <BaseAppliedFilters :chips="appliedChips" @remove="removeApplied" @clear="clearApplied" />
+
+        <div class="flex flex-col gap-3">
+          <!-- 글이 없거나 불러오는 중에도 글쓰기 버튼은 보인다 -->
+          <PostSortBar :sort="list.sort.value" @sort="list.selectSort">
+            <BasePlusButton v-if="auth.isLoggedIn" label="글쓰기" @click="router.push(writeLink)" />
+            <RouterLink v-else class="text-sm font-semibold text-primary-600" :to="loginLink">
+              로그인하고 글쓰기
+            </RouterLink>
+          </PostSortBar>
+
+          <LoadingSwap :loading="loading && !list.loaded.value" class="flex flex-col gap-6">
+            <template #skeleton>
+              <BaseSkeletonArea>
+                <BaseSkeleton shape="block" size-class="h-130 sm:h-95" />
+              </BaseSkeletonArea>
+            </template>
+
+            <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
+              <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
+            </LoadError>
+
+            <template v-else-if="list.loaded.value">
+              <p class="sr-only" aria-live="polite">총 {{ list.totalElements.value }}건</p>
+
+              <Transition name="fade-fast" mode="out-in">
+                <BaseEmpty
+                  v-if="items.length === 0"
+                  key="empty"
+                  :title="emptyCopy.title"
+                  :message="emptyCopy.message"
+                >
+                  <BaseButton v-if="list.hasFilter.value" variant="secondary" @click="clearApplied">
+                    조건 지우기
+                  </BaseButton>
+                  <BaseButton v-else-if="auth.isLoggedIn" @click="router.push(writeLink)"
+                    >첫 글 쓰기</BaseButton
+                  >
+                  <RouterLink v-else class="text-sm font-semibold text-primary-600" :to="loginLink">
+                    로그인하고 첫 글 쓰기
+                  </RouterLink>
+                </BaseEmpty>
+
+                <PostListTable v-else :key="listKey" :items="items" :busy="loading" />
+              </Transition>
+
+              <BasePager
+                v-if="items.length > 0"
+                :page="page"
+                :total-pages="list.totalPages.value"
+                @change="list.goToPage"
+              />
+            </template>
+          </LoadingSwap>
         </div>
       </div>
+      <CommunitySidebar class="lg:w-64 lg:shrink-0" />
     </div>
-
-    <div
-      class="flex min-w-0 flex-col gap-6 lg:col-span-2 lg:col-start-1 lg:max-[1100px]:row-start-3 min-[1100px]:row-start-2"
-    >
-      <BaseAppliedFilters :chips="appliedChips" @remove="removeApplied" @clear="clearApplied" />
-
-      <LoadingSwap :loading="loading && !list.loaded.value" class="flex flex-col gap-6">
-        <template #skeleton>
-          <BaseSkeletonArea class="flex flex-col gap-3">
-            <BaseSkeleton size-class="h-9 w-52 self-end" />
-            <BaseSkeleton shape="block" size-class="h-130 sm:h-95" />
-          </BaseSkeletonArea>
-        </template>
-
-        <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
-          <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
-        </LoadError>
-
-        <template v-else-if="list.loaded.value">
-          <p class="sr-only" aria-live="polite">총 {{ list.totalElements.value }}건</p>
-
-          <div class="flex flex-col gap-3">
-            <PostSortBar v-if="items.length > 0" :sort="list.sort.value" @sort="list.selectSort" />
-            <Transition name="fade-fast" mode="out-in">
-              <BaseEmpty
-                v-if="items.length === 0"
-                key="empty"
-                :title="emptyCopy.title"
-                :message="emptyCopy.message"
-              >
-                <BaseButton v-if="list.hasFilter.value" variant="secondary" @click="clearApplied">
-                  조건 지우기
-                </BaseButton>
-                <BaseButton v-else-if="auth.isLoggedIn" @click="router.push(writeLink)"
-                  >첫 글 쓰기</BaseButton
-                >
-                <RouterLink v-else class="text-sm font-semibold text-primary-600" :to="loginLink">
-                  로그인하고 첫 글 쓰기
-                </RouterLink>
-              </BaseEmpty>
-
-              <PostListTable v-else :key="listKey" :items="items" :busy="loading" />
-            </Transition>
-          </div>
-
-          <BasePager
-            v-if="items.length > 0"
-            :page="page"
-            :total-pages="list.totalPages.value"
-            @change="list.goToPage"
-          />
-        </template>
-      </LoadingSwap>
-    </div>
-    <CommunitySidebar
-      class="lg:col-start-3 lg:row-span-2 lg:ml-6 lg:w-64 lg:max-[1100px]:row-start-2 min-[1100px]:row-start-1"
-    />
   </div>
 </template>
