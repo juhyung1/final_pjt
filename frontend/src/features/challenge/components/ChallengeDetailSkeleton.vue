@@ -14,13 +14,13 @@ import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
         <BaseSkeleton size-class="h-12 w-full" />
         <BaseSkeleton size-class="h-5 w-2/3" />
         <BaseSkeleton size-class="h-9 w-full" />
-        <BaseSkeleton size-class="h-20 w-2/5 lg:h-12" />
+        <BaseSkeleton size-class="h-28.5 w-2/5 md:h-20 lg:h-12" />
       </div>
     </div>
     <div class="flex flex-col items-start gap-5 lg:flex-row">
-      <BaseSkeleton shape="block" size-class="h-78.5 lg:flex-1" />
+      <BaseSkeleton shape="block" size-class="h-85 min-[375px]:h-79.5 lg:flex-1" />
       <BaseSkeleton shape="block" size-class="h-139 md:h-124 lg:h-139 lg:w-90 lg:flex-none" />
     </div>
-    <BaseSkeleton shape="block" size-class="h-74" />
+    <BaseSkeleton shape="block" size-class="h-76.5" />
   </BaseSkeletonArea>
 </template>

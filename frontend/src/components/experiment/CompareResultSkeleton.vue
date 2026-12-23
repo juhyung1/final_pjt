@@ -17,10 +17,10 @@ const { tableOnly = false } = defineProps<Props>()
       <BaseSkeleton size-class="h-14.5 w-full md:h-4.75 md:w-2/3" />
     </div>
     <!-- 휴대폰 폭(375px 앞뒤)에서 표의 글이 접히는 줄 수가 달라 높이를 나눈다 -->
-    <BaseSkeleton shape="block" size-class="h-152 min-[375px]:h-134 md:h-95" />
+    <BaseSkeleton shape="block" size-class="h-164.5 min-[375px]:h-147 md:h-96" />
     <div v-if="!tableOnly" class="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <BaseSkeleton shape="block" size-class="h-166 lg:min-w-0 lg:flex-1" />
-      <BaseSkeleton shape="block" size-class="h-39.5 lg:w-80 lg:flex-none" />
+      <BaseSkeleton shape="block" size-class="h-167.5 lg:min-w-0 lg:flex-1" />
+      <BaseSkeleton shape="block" size-class="h-40.5 lg:w-80 lg:flex-none" />
     </div>
   </div>
 </template>
