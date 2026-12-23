@@ -253,10 +253,10 @@ test('회원 권한 변경이 거절돼도 표를 두고 다시 읽고, 거절 �
   const before = await scrollY(page)
   expect(before).toBeGreaterThan(100)
   const lowest = await watchScroll(page)
-  const grant = page.getByRole('button', { name: 'MENTOR 부여' })
+  const grant = page.getByRole('button', { name: /멘토 지정$/ })
   const count = await grant.count()
   await press(page, grant.last())
-  await dialog(page).getByRole('button', { name: '부여하기' }).click()
+  await dialog(page).getByRole('button', { name: '지정하기' }).click()
   await expect(dialog(page)).toHaveCount(0)
   // 다시 읽기 전에도 거절된 회원의 버튼은 사라진다
   await expect(grant).toHaveCount(count - 1, { timeout: 1200 })
@@ -329,13 +329,11 @@ test('운영자 목록은 다시 읽는 동안 위로 튀지 않는다: 추출 �
   await expectHeld(page, () => press(page, page.getByRole('button', { name: /^승인/ }).first()))
 })
 
-test('운영자 목록은 다시 읽는 동안 위로 튀지 않는다: 공고 관리 새로고침', async ({ page }) => {
+test('운영자 목록은 다시 읽는 동안 위로 튀지 않는다: 공고 관리 조건', async ({ page }) => {
   await login(page)
   await openScreen(page, '/admin/postings')
   await slowly(page, '^get /(admin/)?postings')
-  await expectHeld(page, () =>
-    press(page, page.getByRole('button', { name: '새로고침', exact: true })),
-  )
+  await expectHeld(page, () => page.getByLabel('직무', { exact: true }).selectOption({ index: 1 }))
 })
 
 test('운영자 목록은 다시 읽는 동안 위로 튀지 않는다: 회원 검색', async ({ page }) => {

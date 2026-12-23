@@ -30,9 +30,13 @@ export function useAdminChallengeList() {
     }
   }
 
-  // 등록 직후처럼 직무 목록은 그대로 두고 챌린지 목록만 다시 읽는다. 실패하면 던진다.
-  async function reloadItems() {
-    items.value = await listChallenges()
+  // 등록 직후: 직무 목록과 보던 표는 그대로 두고 챌린지 목록만 다시 읽는다.
+  async function refresh() {
+    try {
+      items.value = await listChallenges()
+    } catch (e) {
+      loadError.value = toApiError(e)
+    }
   }
 
   const deleteTarget = ref<RawChallengeSummary | null>(null)
@@ -80,7 +84,7 @@ export function useAdminChallengeList() {
     loadError,
     jobRoles,
     load,
-    reloadItems,
+    refresh,
     deleteTarget,
     deleting,
     deleteError,

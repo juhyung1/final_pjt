@@ -3,26 +3,8 @@ import assert from 'node:assert/strict'
 import { fileURLToPath, URL } from 'node:url'
 import { createServer } from 'vite'
 
-import {
-  createLatestOnly,
-  draftFile,
-  GENERATING_MESSAGE,
-  imageSubmitError,
-  NOT_GENERATED_MESSAGE,
-} from '../src/features/admin/challengeImage.ts'
+import { createLatestOnly, draftFile } from '../src/features/admin/challengeImage.ts'
 import { readBlobErrorBody } from '../src/utils/blobErrorBody.ts'
-
-test('직접 올리기는 이미지가 없어도 등록을 막지 않는다', () => {
-  assert.equal(imageSubmitError('upload', false, false), '')
-  assert.equal(imageSubmitError('upload', false, true), '')
-})
-
-test('AI로 만들기는 만들기 전과 만드는 중에 등록을 막는다', () => {
-  assert.equal(imageSubmitError('ai', false, false), NOT_GENERATED_MESSAGE)
-  assert.equal(imageSubmitError('ai', true, false), GENERATING_MESSAGE)
-  assert.equal(imageSubmitError('ai', true, true), GENERATING_MESSAGE)
-  assert.equal(imageSubmitError('ai', false, true), '')
-})
 
 test('받은 그림은 업로드 검사를 통과하는 challenge-ai.jpg 파일이 된다', () => {
   const file = draftFile(new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' }))

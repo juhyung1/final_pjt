@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { loginAs } from './helpers'
+import { login, loginAs, openScreen } from './helpers'
 
 // 불러오는 동안의 스켈레톤은 실제 상자와 자리·크기가 같아야 한다(내용이 나타날 때 화면이 튀지 않게).
 // 카드의 여백·줄 수를 바꾸면 여기서 어긋난 값이 나온다. 그 화면의 스켈레톤 높이(size-class·item-class)를 같이 고친다.
@@ -89,6 +89,9 @@ const SCREENS: { name: string; path: string; first: number; slack?: number }[] =
   { name: '실험 목록', path: '/experiments', first: 1 },
   { name: '실험 상세', path: '/experiments/1', first: 2 },
   { name: '전후 비교', path: '/experiments/3/compare', first: 2 },
+  { name: '운영 대시보드', path: '/admin/dashboard', first: 3 },
+  { name: '운영 공고', path: '/admin/postings', first: 1 },
+  { name: '운영 회원', path: '/admin/users', first: 1 },
   { name: '챌린지 상세', path: '/experiments/challenges/1', first: 3 },
   // 카드마다 소개 글 줄 수가 달라 PC 에서도 273~328 로 벌어진다
   { name: '챌린지 목록', path: '/experiments/challenges', first: 1, slack: 40 },
@@ -104,7 +107,10 @@ const SCREENS: { name: string; path: string; first: number; slack?: number }[] =
 for (const { name, path, first, slack: own } of SCREENS) {
   test(`${name}: 스켈레톤이 실제 상자와 같은 자리·크기로 보인다`, async ({ page, isMobile }) => {
     const slack = isMobile ? SLACK.mobile : (own ?? SLACK.desktop)
-    await loginAs(page, '/settings')
+    if (path.startsWith('/admin')) {
+      await login(page)
+      await openScreen(page, '/settings')
+    } else await loginAs(page, '/settings')
     await holdResponses(page)
     await moveTo(page, path)
     const dots = page.locator('main .skeleton-dots').filter({ visible: true })

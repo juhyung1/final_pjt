@@ -1,20 +1,19 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseStatus from '@/components/common/BaseStatus.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useAssistantSwitch } from '@/features/admin/composables/useAssistantSwitch'
 import { cn } from '@/utils/cn'
 
-// A-05 "AI 챗봇" 카드: 켜짐/꺼짐 스위치와 AI 키 설정 여부. 키가 없으면 스위치를 막고 이유를 적는다.
+// A-05 챗봇 스위치: "회원에게 챗봇 열기" 한 줄과 아래 작은 상태 글 하나. AI 키가 없으면 스위치를 막고 그 이유를 상태 글로 적는다.
 const s = useAssistantSwitch()
 const { view } = s
 </script>
 
 <template>
-  <BaseCard title="AI 챗봇" aria-live="polite">
-    <BaseSkeletonList v-if="s.loading.value && !s.state.value" :count="1" item-class="h-29.5" />
+  <BaseCard aria-label="AI 챗봇" aria-live="polite">
+    <BaseSkeletonList v-if="s.loading.value && !s.state.value" :count="1" item-class="h-12" />
     <LoadError
       v-else-if="s.loadError.value"
       :message="s.loadError.value.message"
@@ -28,7 +27,7 @@ const { view } = s
           <span id="assistant-switch-label" class="text-body-md font-semibold text-ink">
             회원에게 챗봇 열기
           </span>
-          <span class="text-sm text-text-muted">{{ view.statusLabel }}</span>
+          <span id="assistant-switch-note" class="text-sm text-text-muted">{{ view.note }}</span>
         </div>
         <button
           type="button"
@@ -58,16 +57,6 @@ const { view } = s
         </button>
       </div>
 
-      <div class="flex items-center gap-2 text-sm text-text-muted">
-        AI 키
-        <BaseStatus :mark="s.state.value.keyConfigured ? 'on' : 'failed'">
-          {{ s.state.value.keyConfigured ? '설정됨' : '설정 안 됨' }}
-        </BaseStatus>
-      </div>
-
-      <p v-if="view.note" id="assistant-switch-note" class="text-sm text-text-muted">
-        {{ view.note }}
-      </p>
       <p v-if="s.saveError.value" class="text-danger-ink" role="alert">{{ s.saveError.value }}</p>
     </template>
   </BaseCard>

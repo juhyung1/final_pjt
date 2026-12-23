@@ -54,7 +54,7 @@ public class AdminDashboardService {
 				avg == null ? null : Math.round(avg));
 
 		return new Dashboard(today, mapper.countActiveUsers(), mapper.countUsersCreated(from, to),
-				mapper.countJobOwners(from, to), ai, lastDays(today));
+				mapper.countJobOwners(from, to), ai, lastDays(today), mapper.countTodo());
 	}
 
 	/** 호출 수 0 이면 오류율은 0(0 나눗셈 방지). 소수 넷째 자리까지 반올림한 0~1 비율이다. */

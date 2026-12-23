@@ -111,9 +111,6 @@ export interface ChallengeForm {
   image?: File | null
 }
 
-/** 챌린지 이미지를 넣는 방법: 직접 올리기 | AI로 만들기 */
-export type ImageMode = 'upload' | 'ai'
-
 /** 운영자 AI 이미지 만들기(POST /challenges/image-drafts)의 요청 값. 응답은 이미지 바이트다. */
 export interface ImageDraftRequest {
   title: string

@@ -128,13 +128,12 @@ export function useAdminUsers() {
       if (!open) target.value = null
     },
   })
-  // Figma A-04 확인창 문구: "민지에게 MENTOR 권한을 줄까요?" + 한 줄 설명.
   const confirmTitle = computed(() => {
     if (!target.value) return ''
     const { user, nextRole } = target.value
     return nextRole === 'MENTOR'
-      ? `${user.nickname}에게 MENTOR 권한을 줄까요?`
-      : `${user.nickname}의 MENTOR 권한을 거둘까요?`
+      ? `${user.nickname} 님을 멘토로 지정할까요?`
+      : `${user.nickname} 님을 멘토에서 해제할까요?`
   })
   const confirmMessage = computed(() =>
     target.value?.nextRole === 'MENTOR'
@@ -190,12 +189,6 @@ export function useAdminUsers() {
     }
   }
 
-  // 멘토 신청 승인으로 역할이 바뀐 회원이 표에 보이면 그 줄만 고친다(쪽·검색어 유지). 없으면 할 일이 없다.
-  function markMentor(userId: number) {
-    items.value = patchUserRole(items.value, userId, 'MENTOR')
-    reloadIfReading()
-  }
-
   return {
     page,
     keyword,
@@ -220,6 +213,5 @@ export function useAdminUsers() {
     load,
     askChange,
     confirmChange,
-    markMentor,
   }
 }

@@ -31,10 +31,10 @@ const emptyForm = (): ChallengeForm => ({
 
 /**
  * A-03 챌린지 등록 폼의 상태 (F1312, 화면설계서 3.5).
- * 이미지(직접 올리기·AI로 만들기)는 useChallengeImage 가 갖고, 오류 문구도 거기서 정한다.
- * reloadItems: 등록이 끝나면 목록을 다시 읽는다. 실패하면 던지고, 그 오류는 등록 오류와 같이 폼 아래에 보인다.
+ * 이미지(파일 고르기·AI로 만들기)는 useChallengeImage 가 갖고, 오류 문구도 거기서 정한다.
+ * onCreated: 등록이 끝나면 부른다(부모가 창을 닫고 목록을 다시 읽는다).
  */
-export function useChallengeCreateForm(reloadItems: () => Promise<void>) {
+export function useChallengeCreateForm(onCreated: () => void) {
   const form = reactive<ChallengeForm>(emptyForm())
   const errors = reactive<Record<string, string>>({})
   const formError = ref('')
@@ -95,9 +95,7 @@ export function useChallengeCreateForm(reloadItems: () => Promise<void>) {
     submitting.value = true
     try {
       await createChallenge({ ...form, title: form.title.trim(), image: image.file.value })
-      Object.assign(form, emptyForm())
-      image.reset()
-      await reloadItems()
+      onCreated()
     } catch (e) {
       const err = toApiError(e)
       const field = FIELD_OF_CODE[err.code]

@@ -226,6 +226,10 @@ class AdminPostingApiTest {
 		mvc.perform(get("/api/admin/postings").param("deadlineStatus", "SOON")).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("INVALID_FILTER"));
 	}
+	@Test void 모르는_추출_상태는_400이다() throws Exception {
+		mvc.perform(get("/api/admin/postings").param("extractStatus", "SOON")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_FILTER"));
+	}
 	@Test void 필터와_쪽_나누기가_함께_동작하고_전체_건수는_필터_기준이다() throws Exception {
 		for (int i = 0; i < 5; i++) insert("검색 공고 " + i, "회사", 1, null);
 		insert("다른 공고", "회사", 1, null);

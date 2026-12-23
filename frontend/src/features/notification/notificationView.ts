@@ -211,8 +211,8 @@ export function notificationTarget(
     case 'SCHEDULE':
       return '/schedules'
     case 'MENTOR_APPLICATION':
-      // 마이페이지의 멘토 신청 카드(MentorApplicationCard 의 id 와 같다).
-      return '/me?tab=mentor'
+      // 멘토 신청 화면은 없앴다(12/23). 예전에 받은 결과 알림은 마이페이지로 보낸다.
+      return '/me'
     case 'AI_JOB':
       return aiJobTarget(item)
     default:

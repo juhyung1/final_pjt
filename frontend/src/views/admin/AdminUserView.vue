@@ -9,7 +9,6 @@ import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useScrollHold } from '@/composables/useScrollHold'
-import AdminMentorApplications from '@/features/admin/components/AdminMentorApplications.vue'
 import AdminUserTable from '@/features/admin/components/AdminUserTable.vue'
 import { ADMIN_USER_KEYWORD_MAX, useAdminUsers } from '@/features/admin/composables/useAdminUsers'
 
@@ -23,8 +22,6 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => u.l
 <template>
   <section ref="screen" class="flex flex-col gap-6" :style="holdStyle">
     <BasePageHeader title="회원 권한" />
-
-    <AdminMentorApplications @approved="u.markMentor" />
 
     <BaseSearchBar
       v-model="keywordInput"
@@ -46,7 +43,7 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => u.l
       <BaseButton variant="secondary" size="sm" @click="() => u.load(true)">다시 시도</BaseButton>
     </LoadError>
 
-    <BaseSkeletonList v-if="u.loading.value" :count="1" item-class="h-84 md:h-72" />
+    <BaseSkeletonList v-if="u.loading.value" :count="1" item-class="h-106 md:h-82" />
     <LoadError v-else-if="loadError" :message="loadError.message" :request-id="loadError.requestId">
       <BaseButton variant="secondary" @click="() => u.load()">다시 시도</BaseButton>
     </LoadError>
@@ -73,7 +70,7 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => u.l
       v-model="confirmOpen"
       :title="u.confirmTitle.value"
       :message="u.confirmMessage.value"
-      :confirm-label="u.target.value?.nextRole === 'MENTOR' ? '부여하기' : '회수하기'"
+      :confirm-label="u.target.value?.nextRole === 'MENTOR' ? '지정하기' : '해제하기'"
       :danger="u.target.value?.nextRole === 'USER'"
       :loading="u.changing.value"
       loading-text="변경 중…"

@@ -6,7 +6,6 @@ const SCREENS = [
   '/me',
   '/me?tab=roles',
   '/me?tab=limits',
-  '/me?tab=mentor',
   '/me?tab=backup',
   '/settings',
   '/settings?tab=password',

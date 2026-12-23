@@ -2,22 +2,21 @@
 import { ref } from 'vue'
 import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseSegmentedControl from '@/components/common/BaseSegmentedControl.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
-import { IMAGE_MODE_OPTIONS } from '@/features/admin/challengeImage'
-import { cn } from '@/utils/cn'
-import type { ImageMode } from '@/types/challenge'
+import BaseTextButton from '@/components/common/BaseTextButton.vue'
 
-// 챌린지 등록 폼의 '이미지' 칸. 상태는 useChallengeImage 가 갖고 여기서는 보여 주고 알리기만 한다.
+// 챌린지 등록 폼의 '이미지' 칸: 작은 미리보기 옆에 "파일 고르기"와 "AI로 만들기"를 나란히 둔다(12/23 사용자 결정).
+// 상태는 useChallengeImage 가 갖고 여기서는 보여 주고 알리기만 한다.
 interface Props {
   preview: string
+  /** 지금 이미지가 AI 가 만든 것인지 */
+  isDrawn: boolean
   error: string
   status: string
   isGenerating: boolean
   disabled?: boolean
 }
-const { preview, error, status, isGenerating, disabled = false } = defineProps<Props>()
-const mode = defineModel<ImageMode>('mode', { required: true })
+const { preview, isDrawn, error, status, isGenerating, disabled = false } = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'pick', file: File | null): void
   (e: 'clear'): void
@@ -37,20 +36,9 @@ function onChange(event: Event) {
 <template>
   <div class="flex flex-col gap-2" role="group" aria-labelledby="challenge-image-label">
     <span id="challenge-image-label" class="text-sm font-semibold text-text">이미지</span>
-    <BaseSegmentedControl
-      :options="IMAGE_MODE_OPTIONS"
-      :model-value="mode"
-      label="이미지 넣는 방법"
-      @select="mode = $event"
-    />
-    <div :class="cn('flex items-start gap-4', mode === 'ai' ? 'flex-col' : 'flex-wrap')">
+    <div class="flex flex-wrap items-start gap-4">
       <div
-        :class="
-          cn(
-            'flex flex-none items-center justify-center overflow-hidden rounded-md bg-primary-50 text-xs font-semibold text-primary-600',
-            mode === 'ai' ? 'aspect-3/2 w-full max-w-sm' : 'h-25 w-40',
-          )
-        "
+        class="flex h-25 w-37.5 flex-none items-center justify-center overflow-hidden rounded-md bg-primary-50 text-xs font-semibold text-primary-600"
       >
         <BaseSpinner v-if="isGenerating" label="이미지를 만드는 중" />
         <img
@@ -62,33 +50,28 @@ function onChange(event: Event) {
         <span v-else>미리보기</span>
       </div>
 
-      <!-- 버튼 두 개가 들어갈 폭(min-w-48)이 안 남으면 미리보기 아래로 내려간다(360 화면) -->
-      <div v-if="mode === 'upload'" class="flex min-w-48 flex-1 flex-col items-start gap-2">
+      <!-- 버튼 두 개가 들어갈 폭이 안 남으면 미리보기 아래로 내려간다(360 화면) -->
+      <div class="flex min-w-60 flex-1 flex-col items-start gap-2">
         <input
           ref="fileInput"
           class="sr-only"
           type="file"
           accept="image/jpeg,image/png,image/webp"
+          tabindex="-1"
           aria-label="챌린지 이미지 파일"
           :aria-invalid="error ? 'true' : undefined"
           aria-describedby="challenge-image-hint"
           @change="onChange"
         />
-        <div class="flex gap-2">
-          <BaseButton variant="secondary" size="sm" @click="fileInput?.click()">
+        <div class="flex flex-wrap items-center gap-2">
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            :disabled="disabled"
+            @click="fileInput?.click()"
+          >
             파일 고르기
           </BaseButton>
-          <BaseButton v-if="preview" variant="ghost" size="sm" @click="emit('clear')">
-            이미지 빼기
-          </BaseButton>
-        </div>
-        <p id="challenge-image-hint" class="text-xs text-text-muted">
-          jpg·png·webp, 5MB 이하 · 고르는 즉시 형식·크기를 검사해요
-        </p>
-      </div>
-
-      <div v-else class="flex flex-col items-start gap-2">
-        <div class="flex gap-2">
           <BaseButton
             variant="secondary"
             size="sm"
@@ -97,19 +80,19 @@ function onChange(event: Event) {
             :disabled="disabled"
             @click="emit('generate')"
           >
-            {{ preview ? '다시 만들기' : '이미지 만들기' }}
+            {{ isDrawn ? '다시 만들기' : 'AI로 만들기' }}
           </BaseButton>
-          <BaseButton
+          <BaseTextButton
             v-if="preview && !isGenerating"
-            variant="ghost"
             size="sm"
+            tone="muted"
+            class="px-1"
             @click="emit('clear')"
+            >이미지 빼기</BaseTextButton
           >
-            이미지 빼기
-          </BaseButton>
         </div>
-        <p class="text-xs text-text-muted">
-          제목·설명·직무를 보고 그려요. 15초쯤 걸려요.
+        <p id="challenge-image-hint" class="text-xs text-text-muted">
+          파일은 jpg·png·webp, 5MB 이하예요. AI는 제목·설명·직무를 보고 그리고 15초쯤 걸려요.
           <AiQuotaNotice />
         </p>
       </div>

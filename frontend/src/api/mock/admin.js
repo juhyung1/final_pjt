@@ -73,16 +73,27 @@ function postingFromBody(base, body) {
   return { merged, open: open || (alwaysOpen === undefined && base.expiresAt == null && !('expiresAt' in rest)) }
 }
 
-// 서버 AdminPostingController.list 와 같은 선택 조건: keyword(제목·회사 부분 일치), jobRoleId, deadlineStatus(OPEN·CLOSED·ALWAYS). 없으면 전체.
+const EXTRACT_MATCH = {
+  NONE: (p) => !p.extractStatus && p.evalSplit !== 'EVAL',
+  RUNNING: (p) => ['PENDING', 'RUNNING'].includes(p.extractStatus),
+  FAILED: (p) => p.extractStatus === 'FAILED',
+  SUCCEEDED: (p) => p.extractStatus === 'SUCCEEDED',
+}
+
+// 서버 AdminPostingController.list 와 같은 선택 조건: keyword(제목·회사 부분 일치), jobRoleId, deadlineStatus(OPEN·CLOSED·ALWAYS), extractStatus(NONE·RUNNING·FAILED·SUCCEEDED). 없으면 전체.
 function filterPostings(params) {
   const keyword = String(params.keyword ?? '').trim().toLowerCase()
   const status = params.deadlineStatus ?? ''
   if (status && !['OPEN', 'CLOSED', 'ALWAYS'].includes(status))
     return { error: error(400, 'INVALID_FILTER', '마감 상태를 확인해 주세요.') }
+  const extract = params.extractStatus ?? ''
+  if (extract && !EXTRACT_MATCH[extract])
+    return { error: error(400, 'INVALID_FILTER', '추출 상태를 확인해 주세요.') }
   const today = new Date().toISOString().slice(0, 10)
   const items = postings.filter(
     (p) =>
       (!keyword || p.title.toLowerCase().includes(keyword) || p.company.toLowerCase().includes(keyword)) &&
+      (!extract || EXTRACT_MATCH[extract](p)) &&
       (!params.jobRoleId || p.jobRoleId === Number(params.jobRoleId)) &&
       (!status ||
         (status === 'ALWAYS' && !p.expiresAt) ||
@@ -117,6 +128,7 @@ const users = [
   [2, 'jihun', '지훈', 'MENTOR'],
   [3, 'seoyeon', '서연', 'USER'],
   [4, 'admin', '운영팀', 'ADMIN'],
+  [5, 'google_a1b2c3d4e5f6g7h8', '하늘', 'USER'],
 ].map(([id, loginId, nickname, role]) => ({ id, loginId, nickname, role, createdAt: '2026-12-01T09:00:00' }))
 
 const page = (items, params = {}) => {
@@ -217,6 +229,12 @@ export function handleAdminRequest({ method, url, params = {}, body, isAdmin, lo
         activeUsersToday: 9,
         aiToday: { calls: 27, totalTokens: 48210, errors: 2, errorRate: 0.0741, avgLatencyMs: 1830 },
         dailyCalls: calls.map((n, i) => ({ date: `2026-12-${String(9 + i).padStart(2, '0')}`, calls: n })),
+        todo: {
+          pendingReviews: requirements.filter((r) => r.reviewStatus === 'PENDING').length,
+          failedExtracts: postings.filter(EXTRACT_MATCH.FAILED).length,
+          waitingExtracts: postings.filter(EXTRACT_MATCH.NONE).length,
+          missingSummaries: 12,
+        },
       },
     }
   }

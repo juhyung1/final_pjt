@@ -8,7 +8,7 @@ import type {
   AdminSummaryResult,
 } from '@/types/admin'
 
-// 검색·필터는 비어 있지 않은 것만 쿼리로 보낸다: keyword(제목·회사 부분 일치), jobRoleId, deadlineStatus(OPEN·CLOSED·ALWAYS).
+// 검색·필터는 비어 있지 않은 것만 쿼리로 보낸다: keyword(제목·회사 부분 일치), jobRoleId, deadlineStatus(OPEN·CLOSED·ALWAYS), extractStatus(NONE·RUNNING·FAILED·SUCCEEDED).
 export async function listAdminPostings(
   page: number,
   size: number,
@@ -18,6 +18,7 @@ export async function listAdminPostings(
   if (filters?.keyword) params.keyword = filters.keyword
   if (filters?.jobRoleId) params.jobRoleId = filters.jobRoleId
   if (filters?.deadlineStatus) params.deadlineStatus = filters.deadlineStatus
+  if (filters?.extractStatus) params.extractStatus = filters.extractStatus
   const { data } = await http.get<AdminPostingPage>('/admin/postings', { params })
   return data
 }
