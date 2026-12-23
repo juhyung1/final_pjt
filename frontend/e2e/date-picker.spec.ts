@@ -103,7 +103,7 @@ test.describe('날짜 선택 창', () => {
     await loginAs(page, '/me?tab=limits')
     const input = page.getByRole('textbox', { name: '프로젝트 종료일' })
     // 저장 버튼은 바뀐 것이 있어야 눌린다. 불러오기가 끝난 뒤 다른 칸을 고쳐 둔다
-    await expect(page.getByText('바뀐 내용이 없어요')).toBeVisible()
+    await expect(input).toBeEnabled()
     await page.getByRole('textbox', { name: '프로젝트명' }).fill('e2e 프로젝트')
     await input.fill('2026-13-40')
     const save = page.locator('form').filter({ has: input }).locator('button[type=submit]')

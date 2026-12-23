@@ -26,10 +26,8 @@ defineEmits<{ (e: 'save'): void }>()
     </fieldset>
     <div class="flex justify-end">
       <BaseButton
-        class="*:self-end"
         type="submit"
         :disabled="!loaded || !dirty"
-        :disabled-reason="loaded && !dirty ? '바뀐 내용이 없어요' : ''"
         :loading="saving"
         loading-text="저장 중…"
       >

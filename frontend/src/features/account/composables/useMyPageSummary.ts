@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { getMyAccount } from '@/api/users'
+import { accountLabel } from '@/utils/accountLabel'
 
 // 관심 직무를 저장하면 올라간다. 마이페이지 왼쪽 상자가 보고 직무 이름을 다시 읽는다.
 const rolesVersion = ref(0)
@@ -22,7 +23,7 @@ export function useMyPageSummary() {
   async function load() {
     try {
       const [account, roles] = await Promise.all([getMyAccount(), listJobRoles()])
-      email.value = account.email ?? account.loginId
+      email.value = account.email || accountLabel(account.loginId)
       roleIds.value = account.jobRoleIds
       roleNames.value = new Map(roles.map((role) => [role.id, role.name]))
       loaded.value = true

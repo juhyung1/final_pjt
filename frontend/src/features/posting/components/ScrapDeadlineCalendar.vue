@@ -9,6 +9,7 @@ import type { Scrap } from '@/types/posting'
 import { dayTitle } from '@/utils/calendar'
 
 // S-21 저장한 공고의 마감일만 보이는 작은 달력(목업 v2). 날짜를 누르면 그날 마감하는 공고가 아래에 나온다.
+// 공고 달력과 같이 이번 달보다 앞으로는 가지 않는다(12/23).
 interface Props {
   byDate: Record<string, Scrap[]>
 }
@@ -16,7 +17,8 @@ interface Props {
 const { byDate } = defineProps<Props>()
 
 const today = todayText()
-const month = ref(monthOf(today))
+const thisMonth = monthOf(today)
+const month = ref(thisMonth)
 const selected = ref(today)
 watch(month, (value) => {
   selected.value = today.startsWith(value) ? today : ''
@@ -38,6 +40,7 @@ const dayItems = computed(() => byDate[selected.value] ?? [])
       v-model:selected="selected"
       compact
       :month="month"
+      :min-month="thisMonth"
       :marks="marks"
       @move="month = shiftMonth(month, $event) ?? month"
     />

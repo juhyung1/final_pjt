@@ -5,8 +5,8 @@ import { googleStartUrl } from '@/api/googleAuth'
 import { safeRedirect } from '@/utils/redirect'
 
 // "Google로 계속하기"(로그인·회원가입 화면). 같은 창에서 서버의 구글 로그인 시작 주소로 간다(구글 승인 화면을 거쳐 돌아온다).
-// BaseButton 의 href 는 새 탭으로 열려서 쓰지 않고 링크를 직접 그린다. 이 방법을 권하려고 옅은 파랑 바탕·파랑 테두리·
-// "가장 간편해요" 표시를 붙였다(같은 화면의 다른 버튼은 secondary 로 둔다).
+// BaseButton 의 href 는 새 탭으로 열려서 쓰지 않고 링크를 직접 그린다. 이 방법을 권하려고 파란 바탕·흰 글자로 눈에 띄게 하고
+// (12/23) 같은 화면의 다른 버튼은 secondary 로 둔다.
 // G 표시는 구글 로그인 버튼 안내(Google Identity 브랜드 가이드)의 4색 로고를 그대로 그렸다.
 const route = useRoute()
 const href = computed(() => googleStartUrl('login', safeRedirect(route.query.redirect)))
@@ -15,7 +15,7 @@ const href = computed(() => googleStartUrl('login', safeRedirect(route.query.red
 <template>
   <a
     :href="href"
-    class="flex min-h-12 w-full flex-wrap items-center justify-center gap-2 rounded-md border border-primary-500 bg-primary-50 px-3 py-2 font-component text-md leading-none font-bold text-ink no-underline transition duration-fast ease-out-soft hover:border-primary-600 hover:shadow-sm active:scale-98"
+    class="flex min-h-12 w-full flex-wrap items-center justify-center gap-2 rounded-md bg-primary-600 px-3 py-2 font-component text-md leading-none font-bold text-text-inverse no-underline transition duration-fast ease-out-soft hover:bg-primary-700 hover:shadow-sm active:scale-98"
   >
     <!-- 로고 색은 그대로 두고 흰 바탕 위에 올린다 -->
     <span class="inline-flex size-7 shrink-0 items-center justify-center rounded-sm bg-white">
@@ -39,8 +39,5 @@ const href = computed(() => googleStartUrl('login', safeRedirect(route.query.red
       </svg>
     </span>
     Google로 계속하기
-    <span class="rounded-full bg-primary-600 px-2 py-1 text-xs font-bold text-text-inverse">
-      가장 간편해요
-    </span>
   </a>
 </template>
