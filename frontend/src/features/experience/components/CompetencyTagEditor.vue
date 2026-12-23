@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
@@ -125,6 +126,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
           : '저장된 기록으로 추천해요. 고친 내용은 저장한 뒤에 반영돼요.'
       }}</span>
     </div>
+    <AiQuotaNotice class="block text-right" />
     <AiStatus
       v-if="
         ['pending', 'running', 'failed', 'timeout'].includes(ai.job.status.value) ||

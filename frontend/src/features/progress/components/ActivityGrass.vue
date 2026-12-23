@@ -9,6 +9,8 @@ import { dateLabel, dayTip, type GrassDay, type GrassLevel, type GrassWeek } fro
 // 칸은 왼쪽 주부터 차례로 나타나고(움직임 줄이기면 없음), 마우스나 키보드 초점이 가면 그날 기록이 말풍선으로 뜬다.
 interface Props {
   weeks: GrassWeek[]
+  /** 칸을 12px로 작게 고정한다(마이페이지). 주지 않으면 너비에 맞춰 24px까지 커진다(진행 기록) */
+  isCompact?: boolean
   /** 주면 기록이 있는 칸을 눌러 그날을 고를 수 있다 */
   isSelectable?: boolean
   selected?: string
@@ -16,7 +18,13 @@ interface Props {
   titles?: ReadonlyMap<string, string[]>
 }
 
-const { weeks, isSelectable = false, selected = '', titles = undefined } = defineProps<Props>()
+const {
+  weeks,
+  isCompact = false,
+  isSelectable = false,
+  selected = '',
+  titles = undefined,
+} = defineProps<Props>()
 defineEmits<{ (e: 'select', date: string): void }>()
 
 const LEVEL_CLASSES: Record<GrassLevel, string> = {
@@ -47,11 +55,16 @@ watch(() => weeks, showLatest, { flush: 'post' })
 </script>
 
 <template>
-  <BaseHoverTip class="flex min-w-0 flex-col gap-2">
+  <BaseHoverTip :class="cn('flex min-w-0 flex-col gap-2', isCompact && 'w-fit max-w-full')">
     <div ref="scroller" class="overflow-x-auto pb-1" role="group" aria-label="날짜별 기록 수">
-      <div class="flex w-full min-w-123 gap-1">
+      <div :class="cn('flex', isCompact ? 'w-max gap-0.75' : 'w-full min-w-123 gap-1')">
         <div
-          class="mt-5 flex w-5 shrink-0 flex-col gap-1 text-xs text-ink-muted"
+          :class="
+            cn(
+              'flex w-5 shrink-0 flex-col text-xs text-ink-muted',
+              isCompact ? 'mt-4.75 gap-0.75' : 'mt-5 gap-1',
+            )
+          "
           aria-hidden="true"
         >
           <span
@@ -64,7 +77,12 @@ watch(() => weeks, showLatest, { flush: 'post' })
         <div
           v-for="(week, w) in weeks"
           :key="week.days[0]?.date"
-          class="flex max-w-6 min-w-0 flex-1 flex-col gap-1"
+          :class="
+            cn(
+              'flex flex-col',
+              isCompact ? 'w-3 shrink-0 gap-0.75' : 'max-w-6 min-w-0 flex-1 gap-1',
+            )
+          "
         >
           <span class="h-4 text-xs whitespace-nowrap text-ink-muted" aria-hidden="true">{{
             week.label

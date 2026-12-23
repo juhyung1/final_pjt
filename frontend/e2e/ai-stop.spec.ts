@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { login, nextRecordStep, openScreen } from './helpers'
+import { login, openScreen } from './helpers'
+import { nextRecordStep } from './recordSteps'
 
 // 채팅창이 아닌 AI 화면도 같은 중단(■) 버튼을 쓴다. 중단하면 결과도 완료 알림도 오지 않는다.
 test('AI 역량 추천을 중단하면 결과도 알림도 오지 않고, 다시 시도하면 받는다', async ({ page }) => {

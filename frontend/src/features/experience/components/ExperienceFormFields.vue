@@ -90,7 +90,7 @@ function pickLink(url: string) {
       </div>
       <BaseCheckbox
         v-model="form.ongoing"
-        label="진행 중이에요 (종료일 없음)"
+        label="진행 중"
         @update:model-value="
           () => {
             form.endDate = ''

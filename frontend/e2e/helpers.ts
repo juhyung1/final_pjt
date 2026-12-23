@@ -44,10 +44,3 @@ export async function expectNoHorizontalOverflow(page: Page) {
   )
   expect(overflow).toBeLessThanOrEqual(0)
 }
-
-/** 경험 작성 화면의 다음 단계로 간다(한 일 → 역량 → 체크아웃). */
-export async function nextRecordStep(page: Page, label: '역량' | '체크아웃') {
-  await page.getByRole('button', { name: '다음', exact: true }).click()
-  const steps = page.getByRole('list', { name: '작성 단계' })
-  await expect(steps.locator('[aria-current=step]')).toContainText(label)
-}
