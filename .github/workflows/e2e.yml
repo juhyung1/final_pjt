@@ -18,9 +18,15 @@ concurrency:
 
 jobs:
   e2e:
-    name: Playwright
+    # helpers.ts·package.json 을 고친 PR 은 1,000개 넘게 돌아 20분을 넘긴다. 4묶음으로 나눠 동시에 돌린다(제한 시간은 묶음마다 20분).
+    # 디자인 v2 PR 이 모두 병합되면 되돌릴지 팀에서 정한다(WT-07).
+    name: Playwright (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: frontend
@@ -43,10 +49,11 @@ jobs:
             echo 'args=--only-changed=HEAD~1 --pass-with-no-tests' >> "$GITHUB_OUTPUT"
           fi
       - run: npx --no-install playwright install --with-deps chromium
-      - run: npm run test:e2e -- ${{ steps.pick.outputs.args }}
+      - run: npm run test:e2e -- ${{ steps.pick.outputs.args }} --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          # 묶음마다 이름이 달라야 한다. 같으면 두 번째 업로드가 실패한다.
+          name: playwright-report-${{ matrix.shard }}
           path: frontend/playwright-report
           retention-days: 7
