@@ -2,7 +2,8 @@
 import { ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
+import { shareLook } from '@/utils/statusMark'
 import {
   EXPIRY_DAYS,
   EXTEND_HINT,
@@ -59,9 +60,9 @@ function viewText(share: ShareItem): string {
   <BaseCard as="div" radius="lg">
     <div class="flex flex-wrap items-center gap-2">
       <h2 class="font-heading text-md font-bold text-ink">{{ item.jobRole.name }}</h2>
-      <BaseChip :tone="shareStatusOf(item.status).tone">
-        {{ shareStatusOf(item.status).label }}
-      </BaseChip>
+      <BaseStatus v-bind="shareLook(item.status)">{{
+        shareStatusOf(item.status).label
+      }}</BaseStatus>
     </div>
     <p class="text-sm wrap-anywhere text-ink">{{ statusText(item) }}</p>
     <p

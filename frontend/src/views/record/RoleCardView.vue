@@ -5,13 +5,13 @@ import RoleCardRolePicker from '@/components/analysis/RoleCardRolePicker.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseCheckbox from '@/components/common/BaseCheckbox.vue'
-import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
+import { analysisLook } from '@/utils/statusMark'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { MAX_ROLES, useRoleCard } from '@/features/analysis/composables/useRoleCard'
-import { chipToneOf } from '@/utils/analysisTone'
 
 // S-28 직무 희망 카드 (JL17, A안). 저장 없이 최신 분석과 완료한 실험으로 카드를 그리고, 브라우저 인쇄·캡처로 공유한다.
 // 상태와 요청은 useRoleCard 가 맡고 이 파일은 화면을 조립한다. 인쇄할 때는 print:hidden 인 것(컨트롤)이 숨고 카드만 남는다.
@@ -33,9 +33,9 @@ const { analysis, showNickname, printStampEl } = card
           ~
           <time :datetime="analysis.periodEnd">{{ analysis.periodEnd }}</time>
         </span>
-        <BaseChip v-if="card.statusView.value" :tone="chipToneOf(card.statusView.value.tone)">
+        <BaseStatus v-if="card.statusView.value" v-bind="analysisLook(analysis.status)">
           {{ card.statusView.value.label }}
-        </BaseChip>
+        </BaseStatus>
       </p>
     </BasePageHeader>
 

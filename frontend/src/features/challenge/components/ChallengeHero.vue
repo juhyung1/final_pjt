@@ -4,6 +4,7 @@ import { progressLabel, progressValueText } from '@/api/challengeStreak'
 import { formatShortRange } from '@/utils/shortDate'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BaseStatus from '@/components/common/BaseStatus.vue'
 import ChallengeImage from '@/components/challenge/ChallengeImage.vue'
 import { PERIOD_CHIPS } from '@/features/challenge/challengePeriod'
 import type { ChallengeAction, ChallengeDetail, Progress } from '@/types/challenge'
@@ -45,7 +46,7 @@ const barScale = computed(() => Math.max(0, Math.min(100, progress?.rate ?? 0)) 
           {{ formatShortRange(challenge.startDate, challenge.endDate) }}
         </BaseChip>
         <BaseChip tone="neutral" shape="pill">목표 {{ challenge.targetCount }}회</BaseChip>
-        <BaseChip v-if="isJoined" tone="primary" shape="pill">참여 중</BaseChip>
+        <BaseStatus v-if="isJoined" mark="on">참여 중</BaseStatus>
         <BaseChip
           v-if="PERIOD_CHIPS[challenge.period]"
           :tone="PERIOD_CHIPS[challenge.period]?.tone"
