@@ -48,7 +48,19 @@ const roles = computed(() => [
             { label: b.jobRoleName, values: rows.map((row) => row.b / 100) },
           ]"
         />
-        <p v-if="picked" class="text-center text-sm wrap-anywhere text-ink" aria-live="polite">
+        <!-- 역량이 두 개 이하면 레이더를 못 그려 축을 고를 수 없으므로 수치를 모두 적는다 -->
+        <ul
+          v-if="rows.length < 3"
+          class="flex w-full flex-col gap-3 text-sm wrap-anywhere text-ink"
+        >
+          <li v-for="row in rows" :key="row.competencyId">
+            <strong class="font-semibold">{{ row.name }}</strong
+            ><br />
+            {{ a.jobRoleName }} {{ ratioText(row.a) }}(공고 {{ row.aCount }}건) ·
+            {{ b.jobRoleName }} {{ ratioText(row.b) }}(공고 {{ row.bCount }}건)
+          </li>
+        </ul>
+        <p v-else-if="picked" class="text-center text-sm wrap-anywhere text-ink" aria-live="polite">
           <strong class="font-semibold">{{ picked.name }}</strong
           ><br />
           {{ a.jobRoleName }} {{ ratioText(picked.a) }}(공고 {{ picked.aCount }}건) ·
