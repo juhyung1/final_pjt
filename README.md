@@ -3,7 +3,7 @@
 경험을 기록하고, 작게 실험해 보며, 나에게 맞는 직무의 근거를 쌓는 서비스다.
 
 > 기준: 2026-12-23 · 담당: 유예린 (취합)
-> 아직 비어 있는 곳: 팀원별 느낀점(10절). 발표 자료는 저장소에 두지 않고 제출 zip 에 넣는다.
+> 발표 자료는 저장소에 두지 않고 제출 zip 에 넣는다.
 > 프로젝트 처음 이름은 "직무실험실"이다. 설계 문서 파일 이름에 그대로 남아 있다.
 
 ---
@@ -392,7 +392,7 @@ com.ssafy.jobslab/
 | 구현 | Front-End 소스 코드 | [frontend/](frontend/) | 12/23 기준 |
 | 구현 | DB 스키마와 초기 데이터 | [schema.sql](schema.sql): 테이블 55개 정의만 있고 INSERT 는 없다. 초기 데이터는 [data/seed/](data/seed/)의 시드 SQL 4개(역량 사전·공고·요구 역량·기술 별칭)에 있다 | 있음 |
 | 구현 | 활용 데이터셋 (csv, sql, 출처·가공 설명. 공고 40건 CSV 포함) | 설명: [data/README.md](data/README.md) · 외부 데이터 정리: [docs/05_외부API_AI활용.md](docs/05_외부API_AI활용.md#11-외부-데이터와-api)<br>① 역량 사전: 공공데이터포털 NCS 능력단위·구인표준직무기술서 CSV(원본은 `data/raw/`, 용량 때문에 Git 제외)에서 [build_dictionary_v1.py](data/scripts/build_dictionary_v1.py)로 직무 4·능력단위 25·기준선 27항목을 골라 [seed_dictionary_v1.sql](data/seed/dictionary_v1/seed_dictionary_v1.sql) 생성 ([선정 기준](docs/08_역량사전_v1.md))<br>② 공고 40건(직무별 10건, 직접 수집): [job_posting.csv](data/seed/postings_v1/job_posting.csv) · [seed_postings_v1.sql](data/seed/postings_v1/seed_postings_v1.sql) · [설계](docs/juhyung1/decisions/2026-12-01-공고-40건-시드.md)<br>③ 공고의 요구 역량·기술(공고 40건 중 요구 역량이 있는 39건·349행, 12/05 기준. 평가용 공고 1건은 사람 정답에 요구가 없어 0건): [seed_requirements_v1.sql](data/seed/requirements_v1/seed_requirements_v1.sql) · 기술 별칭 106개: [seed_skill_alias_v1.sql](data/seed/skill_alias_v1/seed_skill_alias_v1.sql)<br>적재: `schema.sql`(테이블)에 이어 위 SQL 4개를 [docker-compose.yml](docker-compose.yml)이 새 DB 초기화 때 순서대로 넣는다. 공공기관 채용정보(ALIO)·커리어넷 API는 호출 시점에 가져오며 시드가 아니다 | 있음 |
-| 정리 | 최종 보고서 (이 문서) | [README.md](README.md). 처음 틀은 [docs/04_README_초안.md](docs/04_README_초안.md) | 느낀점만 비어 있음 |
+| 정리 | 최종 보고서 (이 문서) | [README.md](README.md). 처음 틀은 [docs/04_README_초안.md](docs/04_README_초안.md) | 있음 |
 | 정리 | 발표 자료 (PPT/PDF) | 제출 zip 에 포함 (저장소에는 두지 않는다) | 제작 중 |
 | 정리 | 외부 API·생성형 AI 활용 문서 | [docs/05_외부API_AI활용.md](docs/05_외부API_AI활용.md) | 12/23 갱신 |
 | 정리 | 개발 기록 (결정·변경·문제 해결·수치) | [docs/README.md](docs/README.md) · [팀 핸드북](docs/TEAM_HANDBOOK.md) · [기능과 기록 찾아보기](docs/OWNERSHIP.md) | 있음 |
@@ -428,7 +428,13 @@ com.ssafy.jobslab/
 
 ### 유예린
 
-<!-- 느낀점: 팀원 작성 -->
+11월 말에 도메인과 팀 구성이 갑자기 바뀌어 걱정이 많았습니다. 다른 팀에 비해 시간이 부족하다고 느껴 도메인을 급하게 정한 탓에, 초반에는 개발을 하면서도 우리가 만드는 것이 정확히 어떤 서비스인지 잘 그려지지 않았고, 그만큼 AI에 많이 의존했습니다. 하지만 셋이 각자 잘하는 일과 해 보고 싶은 역할을 맡아 진행하면서 서로 부족한 부분을 채워 주다 보니, 서비스의 목적이 점점 분명해졌습니다. 목적이 분명해지자 AI를 쓰는 방식도 달라졌습니다. 나온 결과를 그대로 받기보다, 무엇을 만들지 먼저 정하고 결과가 우리 서비스에 맞는지 직접 확인하게 되었습니다. 개발 속도도 예상보다 빨라서, 나중에는 이 변화가 오히려 잘된 일이라고 느꼈습니다.
+
+처음에는 제가 팀에 짐이 될까 걱정했습니다. 그래도 SSAFY 내에서 자율 프로젝트를 했던 경험을 살려 초기에 협업 및 개인 작업 환경을 직접 잘 구축해 둔 덕분에, 이후 작업을 효율적으로 할 수 있었습니다.
+
+자율 프로젝트 때 다른 팀원이 맡았던 구글 로그인과 달력 등을 이번에는 직접 구현해 본 것도 좋은 경험이었습니다. 구글 로그인은 생각보다 과정이 복잡했지만, 그만큼 새로 배운 것이 많았습니다. 달력은 간단한 작업일 줄 알았는데, 디자인부터 사용자 편의성까지 신경 써야 할 부분이 생각보다 많아 특히 기억에 남습니다.
+
+마지막 주에는 팀원 모두가 사용자 입장에서 QA를 했는데, 하나를 고치면 또 고칠 곳이 보이는 일이 끝없이 반복되었습니다. 꼼꼼한 성격이 단점이라고 느낀 적이 많았는데, QA를 하면서 장점이 될 수도 있겠다고 생각했습니다. 이러한 과정을 겪으며 개발 자체만큼이나 그 전후 단계인 기획과 QA에 시간을 아끼지 말아야 한다는 것을 배웠습니다.
 
 ### 이인지
 
