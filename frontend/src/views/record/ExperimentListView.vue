@@ -5,6 +5,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseMonthBars from '@/components/common/BaseMonthBars.vue'
 import BasePager from '@/components/common/BasePager.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import ExperimentFormModal from '@/components/experiment/ExperimentFormModal.vue'
@@ -62,9 +63,16 @@ defineExpose({ openForm: list.openForm })
         </div>
         <BaseMonthBars :months="months" unit="개" />
       </BaseCard>
+      <BaseSkeleton
+        v-else-if="loading && !loaded && !months"
+        shape="block"
+        size-class="h-60 shrink-0 lg:w-72"
+      />
 
       <LoadingSwap :loading="loading && !loaded" class="flex min-w-0 flex-1 flex-col gap-5">
-        <template #skeleton><BaseSkeletonList item-class="h-28" /></template>
+        <template #skeleton>
+          <BaseSkeletonList :count="4" item-class="h-23 md:h-20" gap-class="gap-2" />
+        </template>
 
         <LoadError v-if="error && !loaded" :message="error.message" :request-id="error.requestId">
           <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
@@ -88,7 +96,12 @@ defineExpose({ openForm: list.openForm })
             <BaseButton variant="secondary" @click="list.selectStatus('')">전체 보기</BaseButton>
           </BaseEmpty>
 
-          <BaseSkeletonList v-if="loading && !items.length" item-class="h-28" />
+          <BaseSkeletonList
+            v-if="loading && !items.length"
+            :count="4"
+            item-class="h-23 md:h-20"
+            gap-class="gap-2"
+          />
 
           <ul
             v-if="items.length"

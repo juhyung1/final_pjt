@@ -6,7 +6,8 @@ import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import JobBaselineCard from '@/components/posting/JobBaselineCard.vue'
 import JobOverviewCards from '@/components/posting/JobOverviewCards.vue'
@@ -33,7 +34,26 @@ const { auth, role, loading, error, baseline, baselineLoading, baselineError, lo
     <BaseBackLink :to="{ name: 'JobList' }">직무 비교</BaseBackLink>
 
     <LoadingSwap :loading="loading && !role" class="flex w-full flex-col gap-6">
-      <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
+      <template #skeleton>
+        <BaseSkeletonArea class="flex flex-col gap-6">
+          <div class="flex flex-col gap-3">
+            <BaseSkeleton size-class="h-7 w-48 lg:h-11" />
+            <BaseSkeleton size-class="h-20 w-3/4 md:h-7" />
+          </div>
+          <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+            <div class="flex min-w-0 flex-1 flex-col gap-6">
+              <BaseSkeleton shape="block" size-class="h-109 md:h-94" />
+              <BaseSkeleton shape="block" size-class="h-51.5 md:h-46" />
+            </div>
+            <BaseSkeleton
+              shape="block"
+              size-class="h-140 md:h-130.5 lg:h-140 lg:w-100 lg:shrink-0"
+            />
+          </div>
+          <BaseSkeleton size-class="h-25 w-full self-end md:h-11 md:w-100" />
+          <BaseSkeleton shape="block" size-class="h-61 md:h-49.5" />
+        </BaseSkeletonArea>
+      </template>
 
       <LoadError
         v-if="error"

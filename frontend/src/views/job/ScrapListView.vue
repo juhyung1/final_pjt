@@ -65,7 +65,10 @@ const saveMemo = (memo: string) =>
       메모를 불러오지 못했어요.
       <BaseButton variant="secondary" size="sm" @click="applications.load">다시 시도</BaseButton>
     </p>
-    <BaseSkeletonList v-if="loading" :count="3" item-class="h-28" />
+    <div v-if="loading" class="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <BaseSkeletonList :count="1" item-class="h-80" class="min-w-0 flex-1" />
+      <BaseSkeletonList :count="1" item-class="h-80" class="shrink-0 max-lg:hidden lg:w-80" />
+    </div>
     <BaseEmpty v-else-if="!items.length && !loadError" message="저장한 공고가 없어요.">
       <BaseButton to="/postings">공고 둘러보기</BaseButton>
     </BaseEmpty>

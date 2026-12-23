@@ -38,7 +38,7 @@ const NOTICE =
 
 <template>
   <BaseCard :title="`${jobRoleName || '직무'} 변화 흐름`">
-    <BaseSkeletonList v-if="loading && !loaded" :count="1" item-class="h-40" />
+    <BaseSkeletonList v-if="loading && !loaded" :count="1" item-class="h-441 md:h-260 lg:h-233" />
 
     <div
       v-else-if="error && !loaded"

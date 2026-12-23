@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import HomeSkeleton from '@/features/home/components/HomeSkeleton.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import HomeAnalysisCard from '@/features/home/components/HomeAnalysisCard.vue'
@@ -46,7 +46,9 @@ const otherRetros = computed(
 <template>
   <div class="flex flex-col gap-6">
     <LoadingSwap :loading="loading && !home" class="flex flex-col gap-6">
-      <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
+      <template #skeleton>
+        <HomeSkeleton />
+      </template>
 
       <!-- 홈 API 가 없는 서버(배포 시점 차이 등)는 404 를 준다. 오류 대신 주요 화면 바로가기를 보여 준다. -->
       <BaseCard v-if="error && error.status === 404" title="바로가기">
