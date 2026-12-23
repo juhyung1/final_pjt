@@ -47,7 +47,7 @@ onMounted(() => {
       >
         취소
       </BaseButton>
-      <BaseButton type="submit" :loading="saving" loading-text="등록 중…">등록</BaseButton>
+      <BaseButton type="submit" :loading="saving" loading-text="등록 중">등록</BaseButton>
     </div>
     <p v-if="error" class="text-label text-danger-600" role="alert">{{ error }}</p>
   </form>

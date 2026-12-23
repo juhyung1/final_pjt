@@ -135,7 +135,7 @@ const FACT_LABEL = 'text-xs font-semibold text-ink-muted'
       </BaseButton>
       <BaseButton
         :loading="submitting"
-        loading-text="수락 중…"
+        loading-text="수락 중"
         :disabled="accepted"
         @click="accept(true)"
       >

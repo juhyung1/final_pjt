@@ -58,7 +58,7 @@ async function submit() {
           type="submit"
           form="application-memo-form"
           :loading="saving"
-          loading-text="저장 중…"
+          loading-text="저장 중"
           :disabled="isTooLong"
           >저장</BaseButton
         >

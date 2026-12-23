@@ -66,7 +66,7 @@ function cancel() {
         />
         <p v-if="formError" class="text-label text-danger-600" role="alert">{{ formError }}</p>
         <div class="flex gap-2">
-          <BaseButton type="submit" size="sm" :loading="submitting" loading-text="바꾸는 중…">
+          <BaseButton type="submit" size="sm" :loading="submitting" loading-text="바꾸는 중">
             비밀번호 바꾸기
           </BaseButton>
           <!-- 입력칸을 벗어나며 뜨는 오류로 버튼이 밀려 눌리지 않는 일을 막으려고 mousedown 에서 초점을 옮기지 않는다 -->

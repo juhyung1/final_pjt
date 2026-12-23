@@ -37,7 +37,7 @@ watch(
     v-model="draft"
     label="피드백 남기기"
     submit-label="등록"
-    loading-text="등록 중…"
+    loading-text="등록 중"
     :error="error"
     :saving="saving"
     cancelable

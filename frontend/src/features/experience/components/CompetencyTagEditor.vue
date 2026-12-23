@@ -119,7 +119,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
       <BaseButton
         variant="secondary"
         :loading="ai.isBusy.value"
-        loading-text="추천 중…"
+        loading-text="추천 중"
         @click="ai.request"
       >
         AI 역량 추천 받기
@@ -156,7 +156,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
         variant="ghost"
         size="sm"
         :loading="searching"
-        loading-text="불러오는 중…"
+        loading-text="불러오는 중"
         @click="fetchSuggestions"
       >
         다시 시도

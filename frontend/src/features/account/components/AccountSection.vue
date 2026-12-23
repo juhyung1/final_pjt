@@ -71,7 +71,7 @@ function cancel() {
               size="sm"
               :disabled="!dirty"
               :loading="saving"
-              loading-text="저장 중…"
+              loading-text="저장 중"
               >저장</BaseButton
             >
             <BaseButton variant="secondary" size="sm" :disabled="saving" @click="cancel"

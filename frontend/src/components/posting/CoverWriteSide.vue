@@ -54,7 +54,7 @@ const isDrafting = computed(() => ['pending', 'running'].includes(work.draftJob.
       block
       :disabled="isBusy"
       :loading="isDrafting"
-      loading-text="초안 만드는 중…"
+      loading-text="초안 만드는 중"
       @click="work.requestDraft()"
       >AI로 초안 만들기</BaseButton
     >

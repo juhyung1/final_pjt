@@ -88,7 +88,7 @@ const emptyText = computed(() => {
         <BaseButton
           type="submit"
           :loading="busyKey === 'certify'"
-          loading-text="인증 중…"
+          loading-text="인증 중"
           :disabled="isBusy || !canCertify || !selected"
         >
           인증하기

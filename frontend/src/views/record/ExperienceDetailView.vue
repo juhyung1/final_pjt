@@ -132,7 +132,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
       confirm-label="삭제"
       danger
       :loading="checkins.deleting.value"
-      loading-text="삭제 중…"
+      loading-text="삭제 중"
       :error="checkins.deleteError.value"
       @confirm="checkins.onDelete"
     />
@@ -144,7 +144,7 @@ const { record, loading, error, showUpdatedNotice, fromAnalysis, safeLink } = de
       confirm-label="삭제"
       danger
       :loading="detail.deleting.value"
-      loading-text="삭제 중…"
+      loading-text="삭제 중"
       :error="detail.deleteError.value"
       @confirm="detail.onDelete"
     />

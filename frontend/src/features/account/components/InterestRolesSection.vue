@@ -31,7 +31,7 @@ const options = computed(() => roles.map((role) => ({ value: role.id, label: rol
         type="submit"
         :disabled="!loaded || !dirty"
         :loading="saving"
-        loading-text="저장 중…"
+        loading-text="저장 중"
       >
         저장
       </BaseButton>

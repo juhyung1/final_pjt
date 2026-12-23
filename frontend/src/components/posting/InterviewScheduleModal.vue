@@ -91,7 +91,7 @@ async function submit() {
           type="submit"
           form="interview-form"
           :loading="saving"
-          loading-text="만드는 중…"
+          loading-text="만드는 중"
           :disabled="!canSubmit"
           :disabled-reason="date === '' ? '면접 날짜를 골라 주세요' : ''"
         >

@@ -138,7 +138,7 @@ const savedExperienceId = computed(() => {
           <BaseButton variant="secondary" :disabled="submitting" @click="state.onCancel">
             취소
           </BaseButton>
-          <BaseButton type="submit" :loading="submitting" loading-text="저장 중…"
+          <BaseButton type="submit" :loading="submitting" loading-text="저장 중"
             >저장하기</BaseButton
           >
         </BaseStickyActions>

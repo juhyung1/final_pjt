@@ -34,7 +34,7 @@ const router = useRouter()
       >
         첫 경험 기록하기
       </BaseButton>
-      <BaseButton v-else :loading="running" loading-text="분석 중…" @click="$emit('run')"
+      <BaseButton v-else :loading="running" loading-text="분석 중" @click="$emit('run')"
         >분석하기</BaseButton
       >
     </BaseEmpty>

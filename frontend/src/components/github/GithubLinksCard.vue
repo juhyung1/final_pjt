@@ -140,7 +140,7 @@ function onInput() {
               type="submit"
               size="sm"
               :loading="adding"
-              loading-text="붙이는 중…"
+              loading-text="붙이는 중"
               :disabled="isFull || removingId !== null"
             >
               붙이기

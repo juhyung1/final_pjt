@@ -38,7 +38,7 @@ defineEmits<{ (e: 'submit'): void; (e: 'blur', field: string): void }>()
       @blur="$emit('blur', 'passwordConfirm')"
     />
     <p v-if="formError" class="text-label text-danger-600" role="alert">{{ formError }}</p>
-    <BaseButton type="submit" block :loading="submitting" loading-text="바꾸는 중…">
+    <BaseButton type="submit" block :loading="submitting" loading-text="바꾸는 중">
       비밀번호 바꾸기
     </BaseButton>
   </form>

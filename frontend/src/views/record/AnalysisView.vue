@@ -147,7 +147,7 @@ const shareOpen = ref(false)
               <BaseButton
                 variant="secondary"
                 :loading="running"
-                loading-text="분석 중…"
+                loading-text="분석 중"
                 @click="page.runWideAnalysis"
               >
                 최근 {{ WIDE_PERIOD_DAYS }}일로 다시 분석

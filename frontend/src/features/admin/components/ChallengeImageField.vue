@@ -76,7 +76,7 @@ function onChange(event: Event) {
             variant="secondary"
             size="sm"
             :loading="isGenerating"
-            loading-text="만드는 중…"
+            loading-text="만드는 중"
             :disabled="disabled"
             @click="emit('generate')"
           >

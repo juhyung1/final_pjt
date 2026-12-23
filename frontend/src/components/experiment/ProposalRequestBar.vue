@@ -58,7 +58,7 @@ const roleHint = computed(() => {
       <BaseButton
         :variant="requested ? 'secondary' : 'primary'"
         :loading="busy"
-        loading-text="제안 받는 중…"
+        loading-text="제안 받는 중"
         :disabled="disabled"
         @click="$emit('request')"
       >

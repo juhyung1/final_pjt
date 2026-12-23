@@ -17,7 +17,7 @@ interface Props {
   to?: RouteLocationRaw
   href?: string // 밖으로 나가는 주소: <a> 를 새 탭으로 연다(noopener)
   loading?: boolean
-  loadingText?: string // 처리 중에 라벨 대신 보여 줄 문구("전송 중…"). 없으면 스피너 + 원래 라벨
+  loadingText?: string // 처리 중에 라벨 대신 보여 줄 문구("전송 중"). 없으면 스피너 + 원래 라벨
   success?: boolean // 저장이 끝나면 true 로 준다. successText 가 있으면 1.2초 동안 그 문구로 바뀐다
   successText?: string // 저장 끝 확인 문구("저장됨")
   disabled?: boolean

@@ -61,7 +61,7 @@ function onEnter(event: KeyboardEvent) {
         class="mt-6.25 shrink-0"
         variant="secondary"
         :loading="verification.sending"
-        loading-text="보내는 중…"
+        loading-text="보내는 중"
         :disabled="verification.waitSeconds > 0 || verification.isVerified"
         @click="verification.send"
       >
@@ -104,7 +104,7 @@ function onEnter(event: KeyboardEvent) {
           class="mt-6.25 shrink-0"
           variant="secondary"
           :loading="verification.verifying"
-          loading-text="확인 중…"
+          loading-text="확인 중"
           :disabled="!verification.isSent"
           @click="verification.verify"
         >

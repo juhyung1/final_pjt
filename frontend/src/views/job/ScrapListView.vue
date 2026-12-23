@@ -110,7 +110,7 @@ const saveMemo = (memo: string) =>
       :message="`이 공고를 관심 공고에서 뺄까요?\n자동으로 넣은 마감 일정도 지워져요. 지원 상태·메모와 직접 만들거나 고친 일정은 남아요.`"
       confirm-label="해제"
       :loading="busy"
-      loading-text="해제 중…"
+      loading-text="해제 중"
       :error="error"
       @confirm="scraps.remove"
     />
