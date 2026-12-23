@@ -63,6 +63,36 @@ test('공유 관리: 새 링크를 만들면 목록에 한 줄로 더해진다',
   await expect(rows).toHaveCount(2)
 })
 
+test('공유 관리: 줄 버튼은 한 줄로 이어지고, 연장 기간도 같은 크기로 넘치지 않는다', async ({
+  page,
+}) => {
+  await loginAs(page, '/analysis')
+  await makeShare(page, false)
+  await go(page, '/shares')
+  const row = page.getByRole('main').getByRole('listitem')
+  await expect(row).toHaveCount(1)
+  const boxes = async (group: string) =>
+    row
+      .getByRole('group', { name: new RegExp(group) })
+      .getByRole('button')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const { top, left, right, height } = el.getBoundingClientRect()
+          return { top, left, right, height }
+        }),
+      )
+  const actions = await boxes('링크 관리$')
+  expect(actions).toHaveLength(4)
+  for (const [i, box] of actions.entries()) {
+    expect(box.top).toBeCloseTo(actions[0]!.top, 0)
+    if (i) expect(box.left - actions[i - 1]!.right).toBeLessThanOrEqual(1.5)
+  }
+  await row.getByRole('button', { name: '연장', exact: true }).click()
+  const days = await boxes('연장 기간$')
+  expect(days[0]!.height).toBeCloseTo(actions[0]!.height, 0)
+  await noOverflow(page)
+})
+
 test('공유받은 화면: 4분면 점은 누를 수 없고, 두 축과 근거 경험을 보인다', async ({ page }) => {
   await loginAs(page, '/analysis')
   await go(page, await makeShare(page, true))
