@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { loginAs, openScreen } from './helpers'
+import { loginAs, nextRecordStep, openScreen } from './helpers'
 
 // 새 경험 기록 작성 화면에서 체크아웃을 함께 남긴다(WT-07). mock 데이터는 메모리에만 있어서 저장 뒤에는 새로고침 없이 확인한다.
 const TITLE = 'e2e 새 기록 제목'
@@ -14,6 +14,13 @@ async function fillExperience(page: Page) {
   await titleInput(page).fill(TITLE)
   await page.getByLabel('한 일').fill(TASK)
 }
+
+/** 체크아웃 단계까지 간다 */
+async function toCheckout(page: Page) {
+  await nextRecordStep(page, '역량')
+  await nextRecordStep(page, '체크아웃')
+}
+const goBack = (page: Page) => page.getByRole('button', { name: '이전', exact: true }).click()
 
 const choose = (page: Page, group: string, option: string) =>
   page.getByRole('radiogroup', { name: group }).getByText(option, { exact: true }).click()
@@ -34,6 +41,7 @@ async function fillCheckout(page: Page) {
 test('필수 칸을 채워야 저장되고, 경험과 체크아웃을 함께 저장해 상세로 간다', async ({ page }) => {
   await loginAs(page, '/experiences/new')
   await fillExperience(page)
+  await toCheckout(page)
 
   await saveButton(page).click()
   await expect(page.getByText('하게 된 계기를 골라 주세요.')).toBeVisible()
@@ -68,6 +76,7 @@ test('체크아웃만 실패하면 다시 저장해도 경험은 하나만 만�
   await failFirstCheckout(page)
   await loginAs(page, '/experiences/new')
   await fillExperience(page)
+  await toCheckout(page)
   await fillCheckout(page)
   await saveButton(page).click()
 
@@ -79,7 +88,10 @@ test('체크아웃만 실패하면 다시 저장해도 경험은 하나만 만�
   await expect(page).toHaveURL(path('/experiences/new'))
 
   // 저장한 뒤 고친 내용이 있으면 상세로 가기 전에 묻는다
+  await goBack(page)
+  await goBack(page)
   await page.getByLabel('한 일').fill(`${TASK} 고침`)
+  await toCheckout(page)
   await page.getByRole('link', { name: '저장한 기록 보기' }).click()
   await expect(page.getByText(/그 뒤에 고친 내용과 체크아웃은 저장되지 않아요/)).toBeVisible()
   await page.getByRole('button', { name: '계속 쓰기' }).click()
@@ -101,6 +113,7 @@ test('체크아웃만 실패한 뒤 고친 것이 없으면 묻지 않고 저장
   await failFirstCheckout(page)
   await loginAs(page, '/experiences/new')
   await fillExperience(page)
+  await toCheckout(page)
   await fillCheckout(page)
   await saveButton(page).click()
   await page.getByRole('link', { name: '저장한 기록 보기' }).click()
@@ -113,8 +126,9 @@ test('실험에서 온 기록은 직무를 미리 채우고, 저장 뒤 전후 �
   // 실험 이름이 제목에도 들어가 있어 그대로 저장할 수 있다
   const task = await page.getByLabel('한 일').inputValue()
   await expect(titleInput(page)).toHaveValue(task.split('\n')[0]!.replace('실험: ', ''))
-  await expect(page.getByRole('combobox', { name: /^관련 직무/ })).toHaveValue('3')
   await page.getByRole('combobox', { name: /^종류/ }).selectOption({ index: 1 })
+  await toCheckout(page)
+  await expect(page.getByRole('combobox', { name: /^관련 직무/ })).toHaveValue('3')
   await fillScores(page)
   await saveButton(page).click()
   await expect(page).toHaveURL(path('/experiments/3/compare'))
@@ -129,12 +143,11 @@ test('홈 카드는 경험 기록 작성 화면으로 가고, 안내에 어느 �
   await expect(page).toHaveURL(path('/experiences/new'))
 })
 
-test('새 기록은 제목을 적어야 저장된다', async ({ page }) => {
+test('새 기록은 제목을 적어야 다음 단계로 간다', async ({ page }) => {
   await loginAs(page, '/experiences/new')
   await fillExperience(page)
-  await fillCheckout(page)
   await titleInput(page).fill('')
-  await saveButton(page).click()
+  await page.getByRole('button', { name: '다음', exact: true }).click()
   await expect(page.getByText('제목을 적어 주세요.')).toBeVisible()
   await expect(titleInput(page)).toBeFocused()
   await expect(page).toHaveURL(path('/experiences/new'))
@@ -164,9 +177,81 @@ test('제목 없이 저장된 기록을 고칠 때는 보이는 이름이 제목
   // 제목을 지우고 저장해도 빈 제목으로 남지 않는다
   await editLink.click()
   await titleInput(page).fill('')
+  await nextRecordStep(page, '역량')
   await saveButton(page).click()
   await expect(page.getByText('기록이 바뀌어서 다시 분석해야 해요.')).toBeVisible()
   await expect(heading).toBeVisible()
   await editLink.click()
   await expect(titleInput(page)).toHaveValue('첫 줄이에요')
+})
+
+test('저장할 때 서버가 앞 단계 칸을 거절하면 그 단계로 돌아가 오류 칸에 초점을 둔다', async ({
+  page,
+}) => {
+  await loginAs(page, '/experiences/new')
+  await fillExperience(page)
+  await toCheckout(page)
+  await fillCheckout(page)
+  // 화면이 쓰는 http 의 첫 경험 저장만 제목 오류로 거절한다
+  await page.evaluate(async () => {
+    const source = performance
+      .getEntriesByType('resource')
+      .map((entry) => entry.name)
+      .filter((name) => name.includes('/src/api/http.ts'))
+      .pop()
+    const { default: http } = await import(source as string)
+    const send = http.defaults.adapter
+    http.defaults.adapter = async (config: { method?: string; url?: string }) => {
+      if (config.method !== 'post' || config.url !== '/experiences') return send(config)
+      http.defaults.adapter = send
+      const data = {
+        code: 'VALIDATION_FAILED',
+        message: '입력한 내용을 확인해 주세요.',
+        fieldErrors: [{ field: 'title', reason: '이 제목은 쓸 수 없어요.' }],
+      }
+      const error = new Error('400') as Error & Record<string, unknown>
+      Object.assign(error, {
+        isAxiosError: true,
+        config,
+        response: { status: 400, data, config, headers: {} },
+      })
+      throw error
+    }
+  })
+  await saveButton(page).click()
+  await expect(page.getByText('이 제목은 쓸 수 없어요.')).toBeVisible()
+  await expect(titleInput(page)).toBeFocused()
+  await titleInput(page).fill(TITLE)
+  await toCheckout(page)
+  await expect(page.getByRole('radio', { name: '맡게 됐어요' })).toBeChecked()
+  await saveButton(page).click()
+  await expect(page).toHaveURL(path('/experiences/6'))
+})
+
+test('역량은 직무 탭 하나씩 보이고, 검색 결과를 눌러 더한 뒤 "혼자"를 고른다', async ({ page }) => {
+  await loginAs(page, '/experiences/new')
+  await fillExperience(page)
+  await nextRecordStep(page, '역량')
+  const tabs = page.getByRole('group', { name: '직무별 역량' })
+  await expect(tabs.locator('[aria-pressed=true]')).toHaveCount(1)
+  await tabs.getByRole('button').nth(1).click()
+  await expect(tabs.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true')
+
+  const list = page.getByRole('list', { name: '고를 수 있는 역량' })
+  await page.getByRole('searchbox', { name: '역량 검색' }).fill('SQL')
+  await expect(tabs).toHaveCount(0)
+  await list.getByRole('button', { name: /SQL/ }).first().click()
+
+  // 참여 수준을 안 고르면 다음으로 가지 않는다
+  await page.getByRole('button', { name: '다음', exact: true }).click()
+  await expect(page.getByText(/참여 수준을 골라 주세요/)).toBeVisible()
+  await page
+    .getByRole('radiogroup', { name: /SQL.*참여 수준/ })
+    .getByText('혼자')
+    .click()
+  await nextRecordStep(page, '체크아웃')
+  await goBack(page)
+  await expect(page.getByRole('radio', { name: '혼자' })).toBeChecked()
+  await goBack(page)
+  await expect(titleInput(page)).toHaveValue(TITLE)
 })
