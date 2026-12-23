@@ -30,6 +30,17 @@ const SEED = [
     HOUR,
     false,
   ],
+  // 팀 초대장. targetId 는 mock 팀 번호(1 = TESTTEAM)이고, 알림 줄에서 수락·거절할 수 있다.
+  [
+    13,
+    'TEAM_INVITED',
+    'TEAM',
+    1,
+    '다른사용자(테스트)',
+    "'(테스트) 백엔드 스터디' 팀에 초대받았어요.",
+    2 * HOUR,
+    true,
+  ],
   [
     4,
     'DEADLINE_D1',
@@ -89,17 +100,6 @@ const SEED = [
     '민지',
     '민지님이 「테스트 작성 실험」에 팀 피드백을 남겼어요',
     13 * DAY,
-    true,
-  ],
-  // 팀 초대장. targetId 는 mock 팀 번호(1 = TESTTEAM)이고, 알림 줄에서 수락·거절할 수 있다.
-  [
-    13,
-    'TEAM_INVITED',
-    'TEAM',
-    1,
-    '다른사용자(테스트)',
-    "'(테스트) 백엔드 스터디' 팀에 초대받았어요.",
-    14 * DAY,
     true,
   ],
   [11, 'FOLLOWED', 'USER', 4, '유진', '유진님이 나를 팔로우했어요', 15 * DAY, true],

@@ -17,7 +17,6 @@ test('알림에서 팀 초대를 수락하면 팀 화면으로 가고, 팀원 �
   page,
 }) => {
   await loginAs(page, '/notifications')
-  await page.getByRole('button', { name: '더 보기' }).click()
   await inviteRow(page).getByRole('button', { name: '수락' }).click()
   await expect(page).toHaveURL(/\/team$/)
   const info = page.getByRole('complementary', { name: '팀 정보' })
@@ -34,9 +33,32 @@ test('알림에서 팀 초대를 수락하면 팀 화면으로 가고, 팀원 �
   await expect(page.getByRole('dialog', { name: '팀원 초대' }).getByText('TESTTEAM')).toBeVisible()
 })
 
+test('팀 화면을 보는 채로 알림 창에서 수락해도 바로 팀 정보로 바뀐다', async ({ page }) => {
+  await loginAs(page, '/team')
+  await expect(page.getByRole('button', { name: '팀 만들기' })).toBeVisible()
+  await page.getByRole('button', { name: /^알림/ }).first().click()
+  await page.getByRole('button', { name: '수락' }).click()
+  await expect(page.getByRole('complementary', { name: '팀 정보' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '팀 만들기' })).toHaveCount(0)
+})
+
+test('팀을 불러오는 중에 수락해도 로딩 화면에 머물지 않는다', async ({ page }) => {
+  // 팀 조회가 끝나지 않는 상태를 만든다(mock 은 네트워크로 나가지 않아 개발 서버가 주는 모듈을 바꾼다)
+  await page.route('**/src/api/teams.ts*', async (route) => {
+    const response = await route.fetch()
+    const source = await response.text()
+    const call = /http\.get\(["']\/teams\/me["']\)/
+    expect(source).toMatch(call)
+    await route.fulfill({ response, body: source.replace(call, 'new Promise(() => {})') })
+  })
+  await loginAs(page, '/team')
+  await page.getByRole('button', { name: /^알림/ }).first().click()
+  await page.getByRole('button', { name: '수락' }).click()
+  await expect(page.getByRole('complementary', { name: '팀 정보' })).toBeVisible()
+})
+
 test('팀 초대를 거절하면 그 알림이 사라진다', async ({ page }) => {
   await loginAs(page, '/notifications')
-  await page.getByRole('button', { name: '더 보기' }).click()
   await inviteRow(page).getByRole('button', { name: '거절' }).click()
   await expect(inviteRow(page)).toHaveCount(0)
   await expect(page).toHaveURL(/\/notifications$/)
