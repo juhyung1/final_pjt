@@ -7,6 +7,7 @@ interface Props {
   isFirst: boolean
   isLast: boolean
   submitting: boolean
+  saved?: boolean // 저장이 끝나 팝업이 떠 있다. 버튼을 잠그되 "저장 중"은 보이지 않는다
 }
 
 defineProps<Props>()
@@ -21,14 +22,25 @@ function ignoreDoubleClick(event: MouseEvent) {
 <template>
   <!-- mousedown.prevent: 누르는 순간 입력칸을 벗어나면 오류 글이 끼어들어 버튼이 밀리고 클릭이 사라진다 -->
   <BaseStickyActions @mousedown.prevent>
-    <BaseButton class="mr-auto" variant="plain" :disabled="submitting" @click="$emit('cancel')">
+    <BaseButton
+      class="mr-auto"
+      variant="plain"
+      :disabled="submitting || saved"
+      @click="$emit('cancel')"
+    >
       취소
     </BaseButton>
-    <BaseButton v-if="!isFirst" variant="secondary" :disabled="submitting" @click="$emit('prev')">
+    <BaseButton
+      v-if="!isFirst"
+      variant="secondary"
+      :disabled="submitting || saved"
+      @click="$emit('prev')"
+    >
       이전
     </BaseButton>
     <BaseButton
       type="submit"
+      :disabled="saved"
       :loading="submitting"
       loading-text="저장 중"
       @click="ignoreDoubleClick"

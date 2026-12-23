@@ -79,7 +79,7 @@ const { style: indicatorStyle, isAnimated } = useTabIndicator(row, () => active.
           class="min-h-8 max-w-full cursor-pointer rounded-full border border-line bg-white px-3 text-chip wrap-anywhere text-ink-soft transition-colors duration-fast ease-out-soft hover:border-primary-600 hover:bg-primary-50 max-md:min-h-11"
           @click="$emit('add', c)"
         >
-          + {{ c.name }}
+          {{ c.name }}
         </button>
       </li>
     </ul>

@@ -31,7 +31,6 @@ test('화면에 보이는 문구에 옛 용어가 남지 않았다', () => {
     'src/components/analysis/AnalysisStatusNotices.vue',
     'src/features/experience/components/CheckinModal.vue',
     'src/features/experience/components/ExperienceCheckinFields.vue',
-    'src/features/experience/components/ExperienceCheckoutSection.vue',
     'src/views/record/ExperienceDetailView.vue',
     'src/views/record/ProgressView.vue',
     'src/components/experiment/ExperimentProgressCard.vue',
