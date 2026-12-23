@@ -125,7 +125,7 @@ test('로그아웃에 실패하면 로그인된 채로 알리고 다시 시도�
 
 test('로그인에 10번 실패하면 잠시 뒤에 하라고 알린다', async ({ page }) => {
   await page.goto('/login')
-  await page.getByLabel('이메일 또는 아이디').fill('limit-user')
+  await page.getByLabel('이메일').fill('limit-user')
   const password = page.locator('input[autocomplete="current-password"]')
   await page.evaluate(async () => {
     const { default: http } = await import('/src/api/http.ts' as string)
