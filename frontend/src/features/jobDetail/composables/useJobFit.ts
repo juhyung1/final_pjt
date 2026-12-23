@@ -4,10 +4,11 @@ import { listExperiments } from '@/api/experiments'
 import { toApiError } from '@/api/http'
 import { loadExperiences } from '@/features/progress/loadExperiences'
 import { useAuthStore } from '@/stores/auth'
+import type { Analysis } from '@/types/analysis'
 import type { ApiError } from '@/types/api'
 import type { Experience } from '@/types/experience'
 import type { JobRole } from '@/types/jobRole'
-import { competencyFits } from '../jobFit'
+import { competencyFits, roleScore } from '../jobFit'
 
 // 백엔드가 쪽당 50건까지 준다. 실험은 최대 10쪽(500건)까지 센다.
 const PAGE_SIZE = 50
@@ -29,7 +30,7 @@ export function useJobFit(getRole: () => JobRole) {
   const auth = useAuthStore()
   const experiences = ref<Experience[] | null>(null)
   const experimentRoles = ref<(number | null)[]>([])
-  const scores = ref<Map<number, number | null>>(new Map())
+  const analysis = ref<Analysis | null>(null)
   const loading = ref(false)
   const error = ref<ApiError | null>(null)
   let seq = 0
@@ -45,7 +46,7 @@ export function useJobFit(getRole: () => JobRole) {
     }
     loading.value = true
     try {
-      const [mine, roles, analysis] = await Promise.all([
+      const [mine, roles, latest] = await Promise.all([
         loadExperiences(),
         loadExperimentRoles(),
         getLatestAnalysis(),
@@ -53,7 +54,7 @@ export function useJobFit(getRole: () => JobRole) {
       if (mySeq !== seq) return
       experiences.value = mine
       experimentRoles.value = roles
-      scores.value = new Map(analysis?.scores.map((s) => [s.jobRoleId, s.experienceScore]))
+      analysis.value = latest
     } catch (e) {
       if (mySeq === seq) error.value = toApiError(e)
     } finally {
@@ -64,7 +65,7 @@ export function useJobFit(getRole: () => JobRole) {
 
   const fits = computed(() => competencyFits(getRole().coreCompetencies, experiences.value ?? []))
   const matched = computed(() => fits.value.filter((fit) => fit.experiences.length).length)
-  const score = computed(() => scores.value.get(getRole().id) ?? null)
+  const score = computed(() => roleScore(analysis.value, getRole().id))
   const experimentCount = computed(
     () => experimentRoles.value.filter((id) => id === getRole().id).length,
   )
