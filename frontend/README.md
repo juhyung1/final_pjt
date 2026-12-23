@@ -57,10 +57,8 @@ tests/          *.test.mjs
 <!-- O --> <p class="text-body-md text-ink-soft">
 ```
 
-- 글꼴: 제목 Gothic A1, 본문·버튼 IBM Plex Sans KR, 숫자 Manrope(`font-heading`·`font-body`·`font-number`). `index.html` 의 Google Fonts 링크에 쓰는 굵기를 함께 넣는다.
 - 레이어: `z-header`·`z-modal`·`z-toast`. 숫자 z-index 를 새로 만들지 않는다.
-- 반응형 기준: 모바일 최소 360px, 768px 이하에서 GNB 햄버거, 데스크톱 컨테이너 최대 1280px(`.container`).
-- 자세한 규칙은 [frontend/CLAUDE.md](CLAUDE.md) 를 따른다.
+- 글꼴·반응형 기준을 포함한 자세한 규칙은 [frontend/CLAUDE.md](CLAUDE.md) 를 따른다.
 
 ## 공통 컴포넌트
 
