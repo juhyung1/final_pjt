@@ -1,4 +1,4 @@
-// JL19 지원 상태 API (S-20 "내 공고 관리" 사이드, S-21 "지원 현황" 탭). 모두 회원 전용이다.
+// JL19 지원 상태 API (S-20 "내 공고 관리" 사이드, S-34 "지원 관리"). 모두 회원 전용이다.
 // 경로·응답은 API 명세 v1.3 2.17절과 백엔드 ApplicationController 를 따른다. 규칙(값 목록·검사·문구)은 applicationRules.ts,
 // 겹친 요청 규칙은 applicationFlows.ts 에 있다. 지원 상태는 이 화면들에만 보여 주고 분석 점수·AI 에는 쓰지 않는다.
 import http from './http'

@@ -64,7 +64,6 @@ test('범위를 벗어난 쪽은 끝으로 맞추고, 이상한 묶음 크기는
 test('blockSize 는 채용 공고 목록 두 곳에서만 켠다', () => {
   const root = new URL('../src/', import.meta.url)
   const users = [
-    'components/posting/ApplicationListTab.vue',
     'components/posting/LivePostingPanel.vue',
     'views/admin/AdminPostingView.vue',
     'views/admin/AdminRequirementView.vue',

@@ -204,12 +204,11 @@ test('실시간 상세: 등록 공고와 같은 탭 구조이고 AI 도우미 �
   assert.match(read('../src/components/posting/LiveTextCards.vue'), /<BaseClampText\b/)
   for (const name of ['LiveTextCards', 'LivePostingRequirements', 'LivePostingBody'])
     assert.doesNotMatch(read(`../src/components/posting/${name}.vue`), /v-html/)
-  // 지원 현황 목록은 실시간 공고까지 받아 그 상세로 보낸다
+  // 지원 관리 목록은 실시간 공고까지 받아 그 상세로 보낸다
   assert.match(
-    read('../src/features/posting/composables/useApplicationList.ts'),
+    read('../src/features/application/composables/useAllApplications.ts'),
     /includeLive: true/,
   )
-  const tab = read('../src/components/posting/ApplicationListTab.vue')
-  assert.match(tab, /savedPostingRoute\(item\)/)
-  assert.match(tab, /savedPostingKey\(item\)/)
+  const row = read('../src/features/application/components/ApplicationBoardRow.vue')
+  assert.match(row, /savedPostingRoute\(row\)/)
 })

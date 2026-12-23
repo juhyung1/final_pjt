@@ -84,17 +84,6 @@ export interface ApplicationState {
   /** 마지막 동작 결과. 입력을 고치면 화면이 지운다. */
 }
 
-/** S-21 지원 현황 목록의 상태. status 가 빈 문자열이면 전체, page 는 0부터. */
-export interface ApplicationListState {
-  seq: number
-  loading: boolean
-  error: ApplicationError | null
-  items: Application[]
-  total: number
-  page: number
-  status: string
-}
-
 export interface ApplicationListQuery {
   status?: string
   page?: number

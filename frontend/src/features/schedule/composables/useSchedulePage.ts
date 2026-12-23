@@ -30,7 +30,7 @@ import { NOTHING_STALE, refreshPlan, viewSwitchPlan } from '../scheduleRefresh'
 import { useScheduleChoices } from './useScheduleChoices'
 
 /**
- * S-34 내 일정 화면의 상태. 값 규칙은 api/scheduleRules.ts, 겹친 요청(달을 빨리 넘길 때·저장 직후)은 api/scheduleFlows.ts 에 있고
+ * S-34 지원 관리 화면의 일정 상태. 값 규칙은 api/scheduleRules.ts, 겹친 요청(달을 빨리 넘길 때·저장 직후)은 api/scheduleFlows.ts 에 있고
  * 여기서는 그 함수들을 화면 상태(reactive)에 연결한다. 일정은 이 화면에만 보여 주고 분석 점수·AI 브리핑에는 쓰지 않는다.
  */
 export function useSchedulePage(isCalendar: Ref<boolean>) {
@@ -237,6 +237,7 @@ export function useSchedulePage(isCalendar: Ref<boolean>) {
     canPrev,
     canNext,
     load,
+    refresh,
     goMonth,
     goThisMonth,
     formOpen,

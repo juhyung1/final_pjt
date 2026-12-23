@@ -207,6 +207,11 @@ const routes: RouteRecordRaw[] = [
     path: '/scraps',
     name: 'ScrapList',
     component: () => import('@/views/job/ScrapListView.vue'),
+    // 지원 현황은 지원 관리로 합쳤다(12/23). 예전 주소와 알림 링크도 그리로 보낸다
+    beforeEnter: (to) =>
+      to.query.tab === 'applications'
+        ? { name: 'Schedules', query: to.query.status ? { status: to.query.status } : {} }
+        : true,
     meta: { auth: true },
   },
   {

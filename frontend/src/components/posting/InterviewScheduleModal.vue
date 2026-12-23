@@ -72,9 +72,7 @@ async function submit() {
 
 <template>
   <BaseModal v-model="open" title="면접 일정을 만들까요?" size="form" :busy="saving">
-    <p class="text-sm text-text-muted">
-      지원 상태를 "면접"으로 바꿨어요. 날짜를 정하면 내 일정에 자동으로 추가돼요.
-    </p>
+    <p class="text-sm text-text-muted">면접 날짜를 정하면 지원 관리의 일정에 추가돼요.</p>
     <form id="interview-form" class="grid grid-cols-2 gap-3" @submit.prevent="submit">
       <BaseDateInput
         v-model="date"

@@ -13,6 +13,8 @@ import ScheduleFormFields from './ScheduleFormFields.vue'
 interface Props {
   schedule?: Schedule | null
   defaultDate?: string
+  /** 새 일정에 미리 고를 공고(지원 관리의 "+ 일정 추가") */
+  defaultPostingId?: number | null
   /** 저장하다 실패해 남겨 둔 입력(같은 대상일 때만 부모가 넘긴다). 있으면 열 때 저장된 값·빈 칸 대신 이것을 채운다 */
   draft?: ScheduleForm | null
   /** 공고 연결 선택지(수정 중인 일정의 연결 공고가 빠졌으면 부모가 더해서 넘긴다) */
@@ -27,6 +29,7 @@ interface Props {
 const {
   schedule = null,
   defaultDate = '',
+  defaultPostingId = null,
   draft = null,
   choices = [],
   choicesLoading = false,
@@ -49,16 +52,13 @@ const form = reactive<ScheduleForm>(emptyScheduleForm())
 watch(open, (isOpen) => {
   if (isOpen) {
     Object.assign(form, formForOpen({ schedule, defaultDate, draft }))
+    if (!schedule && !draft && defaultPostingId) form.postingId = String(defaultPostingId)
   }
 })
 </script>
 
 <template>
-  <BaseModal
-    v-model="open"
-    :title="schedule ? '일정 수정' : '일정 추가'"
-    :busy="saving"
-  >
+  <BaseModal v-model="open" :title="schedule ? '일정 수정' : '일정 추가'" :busy="saving">
     <form
       id="schedule-form"
       class="flex flex-col gap-4"
