@@ -3,7 +3,13 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { normalizeHome } from '../src/api/homeRules.ts'
 import { deadlineTone } from '../src/utils/deadlineTone.ts'
-import { dayDiff, upcomingRows } from '../src/features/home/homeView.ts'
+import {
+  applicationCounts,
+  currentChallenge,
+  dayDiff,
+  rolePreview,
+  upcomingRows,
+} from '../src/features/home/homeView.ts'
 import { checkinStreak, homeStreak, timeLabel, weekDays } from '../src/utils/homeDates.ts'
 
 test('홈 시각 글자', () => {
@@ -242,4 +248,59 @@ test('마감 색: 당일·하루 전은 빨강, 5일 전부터 파랑, 그 밖�
   assert.deepEqual([0, 1].map(deadlineTone), ['danger', 'danger'])
   assert.deepEqual([2, 5].map(deadlineTone), ['primary', 'primary'])
   assert.deepEqual([6, 30, -1].map(deadlineTone), ['neutral', 'neutral', 'neutral'])
+})
+
+test('홈 지원 단계별 개수: 지원 흐름 순서로 세고, 남긴 상태가 없으면 비운다', () => {
+  assert.deepEqual(applicationCounts([]), [])
+  const counts = applicationCounts([
+    { status: 'INTERVIEW' },
+    { status: 'APPLIED' },
+    { status: 'APPLIED' },
+  ])
+  assert.deepEqual(
+    counts.map((c) => [c.label, c.count]),
+    [
+      ['지원 예정', 0],
+      ['지원함', 2],
+      ['면접', 1],
+      ['합격', 0],
+      ['불합격', 0],
+    ],
+  )
+})
+
+test('홈 챌린지: 오늘 진행 중인 참여 챌린지만, 못 채운 것과 먼저 끝나는 것부터 고른다', () => {
+  const base = { joined: true, targetCount: 3, startDate: '2026-12-01', endDate: '2026-12-31' }
+  const pick = (items) => currentChallenge(items, '2026-12-24')
+  assert.equal(pick([]), null)
+  assert.equal(pick([{ ...base, id: 1, joined: false }]), null)
+  assert.equal(pick([{ ...base, id: 1, endDate: '2026-12-23' }]), null)
+  assert.equal(pick([{ ...base, id: 1, startDate: '2026-12-25' }]), null)
+  assert.equal(pick([{ ...base, id: 1, targetCount: 0 }]), null)
+  // 시작일과 마지막 날은 진행 중이다
+  assert.equal(pick([{ ...base, id: 1, startDate: '2026-12-24', endDate: '2026-12-24' }]).id, 1)
+  const chosen = pick([
+    { ...base, id: 1, achieved: 5, endDate: '2026-12-25' },
+    { ...base, id: 2, achieved: 1, endDate: '2026-12-31' },
+    { ...base, id: 3, achieved: 2, endDate: '2026-12-28', title: '기록 3번' },
+  ])
+  assert.deepEqual(chosen, { id: 3, title: '기록 3번', achieved: 2, target: 3, percent: 67 })
+  assert.equal(pick([{ ...base, id: 1, achieved: 5 }]).percent, 100)
+})
+
+test('홈 직무 희망 카드 미리보기: 관심 직무 중 점수가 있는 것만, 순위 없이 직무 순서로 둘까지', () => {
+  const series = [38, 75, null, 62].map((latest, i) => ({
+    id: i + 1,
+    name: `직무 ${i + 1}`,
+    latest,
+  }))
+  assert.deepEqual(rolePreview(series, []), [])
+  assert.deepEqual(rolePreview(series, [3]), [])
+  assert.deepEqual(
+    rolePreview(series, [4, 2, 1]).map((r) => [r.id, r.score]),
+    [
+      [1, 38],
+      [2, 75],
+    ],
+  )
 })
