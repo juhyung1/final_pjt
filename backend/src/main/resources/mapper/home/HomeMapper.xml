@@ -32,14 +32,15 @@
     LIMIT #{limit}
   </select>
 
-  <!-- 관심 공고 목록 API(GET /api/saved-postings)와 같은 기준: 등록 공고(scrap)와 실시간 공공기관 공고(live_scrap)를 합친 스냅샷 칸, 저장 시각 내림차순.
+  <!-- 관심 공고 목록 API(GET /api/saved-postings)와 같은 기준: 등록 공고(scrap)와 실시간 공공기관 공고(live_scrap)를 합친 스냅샷 칸, 저장 시각 내림차순. 등록 공고의 마감일만 공고의 지금 값이다.
        지원 상태·메모는 내 공고 관리(application)에 같은 공고가 있을 때만 붙는다(LEFT JOIN, UNIQUE(user_id, posting_id)라 행이 늘지 않는다). -->
   <select id="findRecentScraps" resultType="com.ssafy.jobslab.domain.home.dto.HomeDtos$SavedPostingRow">
     SELECT posting_id, title, company, expires_at, application_status, application_memo, live_posting_id
     FROM (
       SELECT s.id, s.saved_at, s.posting_id, s.title_snapshot AS title, s.company_snapshot AS company,
-             s.expires_at_snapshot AS expires_at, a.status AS application_status, a.memo AS application_memo, NULL AS live_posting_id
+             p.expires_at AS expires_at, a.status AS application_status, a.memo AS application_memo, NULL AS live_posting_id
       FROM scrap s
+        JOIN job_posting p ON p.id = s.posting_id
         LEFT JOIN application a ON a.user_id = s.user_id AND a.posting_id = s.posting_id
       WHERE s.user_id = #{userId}
       UNION ALL

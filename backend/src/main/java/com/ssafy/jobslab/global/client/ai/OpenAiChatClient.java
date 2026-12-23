@@ -46,6 +46,11 @@ public class OpenAiChatClient implements AiChatClient {
 		return post(systemPrompt, userPrompt, DEFAULT_MAX_TOKENS, model, temperature);
 	}
 
+	@Override
+	public AiCompletion complete(String systemPrompt, String userPrompt, String model, double temperature, int maxTokens) {
+		return post(systemPrompt, userPrompt, maxTokens, model, temperature);
+	}
+
 	private AiCompletion post(String systemPrompt, String userPrompt, int maxTokens, String model, double temperature) {
 		if (!properties.hasApiKey()) {
 			throw new AiClientException("AI_NOT_CONFIGURED", "AI_API_KEY 가 비어 있다");

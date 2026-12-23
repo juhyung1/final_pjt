@@ -42,11 +42,13 @@ public class LiveScrapService {
 	private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 	private static final String SELECT = "SELECT id, live_posting_id, title, company, expires_at, reason, note, saved_at FROM live_scrap WHERE user_id = ?";
 
+	// 등록 공고의 마감일은 공고의 지금 값을 읽는다(저장할 때의 복사본은 공고가 고쳐지면 어긋난다).
 	// 저장한 때가 최신인 것부터. 같은 초에 저장했으면 실시간 공고를 먼저, 같은 표 안에서는 id 가 큰 것부터다.
 	private static final String MERGED = """
 			SELECT id, posting_id, live_posting_id, title, company, expires_at, reason, note, saved_at FROM (
-				SELECT id, posting_id, NULL AS live_posting_id, title_snapshot AS title, company_snapshot AS company,
-					expires_at_snapshot AS expires_at, reason, note, saved_at FROM scrap WHERE user_id = ?
+				SELECT s.id, s.posting_id, NULL AS live_posting_id, s.title_snapshot AS title, s.company_snapshot AS company,
+					p.expires_at AS expires_at, s.reason, s.note, s.saved_at
+				FROM scrap s JOIN job_posting p ON p.id = s.posting_id WHERE s.user_id = ?
 				UNION ALL
 				SELECT id, NULL, live_posting_id, title, company, expires_at, reason, note, saved_at FROM live_scrap WHERE user_id = ?
 			) saved

@@ -3,11 +3,11 @@ import { computed } from 'vue'
 import { safeUrl } from '@/api/postings'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { viewTransitionName } from '@/composables/useViewTransition'
-import ScrapHeartButton from '@/features/posting/components/ScrapHeartButton.vue'
+import ScrapButton from '@/features/posting/components/ScrapButton.vue'
 import type { LivePostingDetail } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
 
-// 실시간 공공기관 공고 상세의 머리(등록 공고 상세의 머리·버튼 줄과 같은 틀): 기관 · 제목 · 구분·마감 · 관심 공고 하트 · 원문 보기.
+// 실시간 공공기관 공고 상세의 머리(등록 공고 상세의 머리·버튼 줄과 같은 틀): 기관 · 제목 · 구분·마감 · 관심 공고 책갈피 · 원문 보기.
 // 원문은 http(s) 주소일 때만 새 탭으로 연다. 목록에서 빠진 공고(fromSavedCopy)는 취소하면 다시 저장할 수 없어 취소 전에 묻는다.
 interface Props {
   posting: LivePostingDetail
@@ -41,7 +41,7 @@ const summary = computed(() =>
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <ScrapHeartButton
+      <ScrapButton
         :posting="{ kind: 'live', id: posting.id, scrapId: posting.scrapId }"
         :last-copy="posting.fromSavedCopy"
       />

@@ -2,7 +2,7 @@
 import BaseIcon from '@/components/common/BaseIcon.vue'
 import { cn } from '@/utils/cn'
 
-// 글 반응 버튼: 아이콘과 숫자만 둔다. 누르기 전에는 색 없는 빈 아이콘, 누르면 하트는 빨강·별은 노랑으로 칠하고 숫자도 같은 계열로 바꾼다.
+// 글 반응 버튼: 아이콘과 숫자만 둔다. 누르기 전에는 색 없는 빈 아이콘, 누르면 하트는 빨강·책갈피는 파랑으로 칠하고 숫자도 같은 계열로 바꾼다.
 // 누른 상태는 색만으로 알리지 않는다: 채운 모양과 aria-pressed 를 함께 쓴다.
 interface Props {
   kind: 'like' | 'scrap'
@@ -22,9 +22,9 @@ const KINDS = {
   },
   scrap: {
     label: '스크랩',
-    on: 'star',
-    off: 'star-outline',
-    icon: 'text-scrap-fill',
+    on: 'bookmark-fill',
+    off: 'bookmark',
+    icon: 'text-scrap',
     count: 'text-scrap',
   },
 } as const

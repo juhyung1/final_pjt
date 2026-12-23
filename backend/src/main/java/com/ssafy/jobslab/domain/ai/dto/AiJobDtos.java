@@ -30,8 +30,19 @@ public final class AiJobDtos {
 		}
 	}
 
-	/** S-35 자소서 문항 한 개. text 는 첨삭(COVER_REVIEW)에서 사용자가 쓴 글이다. 초안(COVER_DRAFT)은 쓰지 않는다. */
-	public record CoverQuestion(String question, Integer limit, String text) {
+	/**
+	 * S-35 자소서 문항 한 개. text 는 첨삭(COVER_REVIEW)·다시 쓰기(COVER_REWRITE)에서 사용자가 쓴 글이다. 초안(COVER_DRAFT)은 쓰지 않는다.
+	 * answers 는 다시 쓰기에서만 쓰는 보완 답변이다. 비었을 때 JSON 에 쓰지 않아 예전 작업의 요청 해시가 그대로다.
+	 */
+	public record CoverQuestion(String question, Integer limit, String text,
+			@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) java.util.List<CoverAnswer> answers) {
+		public CoverQuestion(String question, Integer limit, String text) {
+			this(question, limit, text, null);
+		}
+	}
+
+	/** 첨삭의 보완 질문 하나와 사용자의 답. key 는 진단 항목 이름(ANSWER, RESULT 등)이다. */
+	public record CoverAnswer(String key, String question, String answer) {
 	}
 
 	/**

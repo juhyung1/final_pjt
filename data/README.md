@@ -76,21 +76,21 @@ python -I data/scripts/demo_challenges.py --base-url <서버 주소> --login-id 
 글은 글쓴이 회원이 꼭 있어야 하고 인기글(최근 7일 좋아요순)에는 다른 회원의 좋아요가 필요해서, 시연 회원을 API로 가입시키고 그 회원들로 쓴다(사용자 결정). DB에 직접 쓰지 않는다.
 
 ```
-export DEMO_COMMUNITY_PASSWORD='<시연 회원 비밀번호, 8~20자·대문자·소문자·숫자·특수문자 포함>'   # 없으면 터미널에서 묻는다(--cleanup 은 가입 규칙을 걸지 않는다)
+export DEMO_COMMUNITY_PASSWORD='<시연 회원 비밀번호, 8~20자·영어·숫자·특수문자 포함>'   # 없으면 터미널에서 묻는다(--cleanup 은 가입 규칙을 걸지 않는다)
 python -I data/scripts/demo_community.py --base-url <서버 주소>             # 미리 보기(비밀번호 필요 없음)
 python -I data/scripts/demo_community.py --base-url <서버 주소> --apply --mail-outbox <폴더>   # 반영(새 회원 가입은 MAIL_OUTBOX_DIR 로 띄운 로컬에서만)
 python -I data/scripts/demo_community.py --base-url <서버 주소> --cleanup   # 시연 글 지우기 + 시연 회원 탈퇴
-# 아이디를 직접 정할 때: --ids a,b,c,d,e (5개, 새로 가입할 때는 이메일). 회원마다 비밀번호를 아이디로 둘 때: --password-same-as-id (기존 계정의 --existing·--cleanup 에 쓴다)
+# 아이디를 직접 정할 때: --ids a,b,c,d,e (5개, 새로 가입할 때는 이메일). 비밀번호는 환경 변수 DEMO_COMMUNITY_PASSWORD 나 터미널 입력으로만 준다
 ```
 
 - 이메일 가입(12/22): 새 회원 아이디는 이메일이고 가입에 메일 인증 번호가 필요하다. 새로 가입시키는 반영은 로컬 백엔드를 `MAIL_OUTBOX_DIR` 로 띄우고 `--mail-outbox` 에 같은 폴더를 줄 때만 된다. 운영 서버에서는 화면에서 가입한 계정을 `--existing --ids` 로 쓴다. 12/22 전에 `demo_cm1` 같은 아이디로 만든 회원을 지우거나 쓰려면 `--ids` 로 직접 준다.
 - 시연 회원 5명(`demo_cm1@example.com`~`demo_cm5@example.com`, `--prefix`로 바꿈)이 네 게시판에 글 12개, 댓글 15개, 좋아요 20개, 스크랩 6개를 남긴다. 아이디가 하나라도 이미 있으면 멈춘다(두 번 실행해도 중복되지 않는다).
 - 작성 시각은 실행한 때다. 인기글은 최근 7일 안에 쓴 글만 보이므로 시연일(12/24) 전 7일 안에 반영한다. 예상 인기글은 미리 보기에 나온다.
 - `--cleanup`은 시연 회원이 쓴 글 중 제목이 스크립트 목록과 같은 글만 지우고(그 글의 댓글·좋아요·스크랩도 지워진다) 회원을 탈퇴시킨다. 탈퇴한 아이디는 다시 쓸 수 없어 다시 만들려면 다른 `--prefix`를 준다.
-- 가입 비밀번호 규칙(12/21 QA 3차: 8~20자, 대문자·소문자·숫자·특수문자 포함)은 미리 보기·`--apply`에만 건다. `--cleanup`은 로그인·탈퇴만 하므로 비어 있지 않고 UTF-8 72바이트 이하이면 되어서, 규칙 전에 만든 시연 회원(`test0001`~`test0005`, 비밀번호가 아이디와 같다)도 지울 수 있다.
+- 가입 비밀번호 규칙(8~20자, 영어·숫자·특수문자 포함. 서버 PasswordRule.java 에서 읽는다)은 미리 보기·`--apply`에만 건다. `--cleanup`은 로그인·탈퇴만 하므로 비어 있지 않고 UTF-8 72바이트 이하이면 되어서, 규칙 전에 만든 시연 회원도 지울 수 있다.
 - 추가 글 묶음(12/22): `--set more`는 글 60개·댓글 70개·좋아요 80개·스크랩 15개(`demo_community_more.json`)를 쓴다. 기본은 처음 12개다. 목록이 10개씩 여러 쪽으로 보이게 하려는 것이다.
   - `--set more`는 기존 계정으로만 쓴다. 반영·미리 보기에 `--existing`이 없으면 종료 2. `--apply`가 도중에 멈추면 고른 묶음에 맞는 정리 명령(`--cleanup --set <묶음> --keep-accounts`)을 알려 준다. 네트워크 없는 규칙 시험: `python -I data/scripts/test_demo_community.py`.
-  - `--existing`: 회원을 새로 가입시키지 않고 `--ids`로 준 기존 계정(예: 운영의 `test0001`~`test0005`)으로 로그인해서 쓴다. `--apply`가 먼저 회원마다 한 번씩만 로그인하고(하나라도 안 되면 아무것도 만들지 않고 종료 2), 그 묶음의 제목이 이 회원들의 글로 이미 있어도 종료 2라서 두 번 실행해도 중복되지 않는다.
+  - `--existing`: 회원을 새로 가입시키지 않고 `--ids`로 준 기존 계정 5개로 로그인해서 쓴다. `--apply`가 먼저 회원마다 한 번씩만 로그인하고(하나라도 안 되면 아무것도 만들지 않고 종료 2), 그 묶음의 제목이 이 회원들의 글로 이미 있어도 종료 2라서 두 번 실행해도 중복되지 않는다.
   - 지우기: `--cleanup --set more --keep-accounts`는 제목이 추가 묶음에 있는 글만 지우고 회원은 남긴다(`--set more` 정리는 `--keep-accounts`가 꼭 필요하다).
-  - 예(운영 계정, 비밀번호가 아이디와 같음): `python -I data/scripts/demo_community.py --base-url <서버 주소> --set more --existing --ids test0001,test0002,test0003,test0004,test0005 --password-same-as-id --apply`. 쓰기 요청 사이에 0.1초 쉰다(`--delay`).
+  - 예(기존 계정. 다섯 계정이 같은 비밀번호를 쓰고, 값은 `DEMO_COMMUNITY_PASSWORD`로만 넘긴다): `python -I data/scripts/demo_community.py --base-url <서버 주소> --set more --existing --ids <아이디 5개> --apply`. 쓰기 요청 사이에 0.1초 쉰다(`--delay`).
 - 기록: [커뮤니티 시연 글](../docs/juhyung1/changes/2026-12-21-커뮤니티-시연-글.md). 운영 서버 반영은 아직 하지 않았다.

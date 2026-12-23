@@ -8,6 +8,7 @@ import BaseMonthHeader from './BaseMonthHeader.vue'
 // Figma "달력 / 월간": 흰 카드(안쪽 20, 간격 12, 모서리 12). 위에 "‹ 2026년 12월 ›"(제목 양옆의 테두리·바탕 없는 화살표), 요일 줄(월요일 시작),
 // 날짜 칸(높이 84, 간격 4, 모서리 8)과 아래 범례. 날짜 칸은 눌러서 고르고, 고른 칸은 primary 테두리와 연한 파랑 바탕이다.
 // marks 는 날짜별 표시(칸 안 한 줄 칩)다. 두 개까지만 그리고 더 있으면 "+n" 으로 줄인다.
+// 휴대폰(768 미만)은 칸이 좁아 글자가 잘리므로 칸 높이를 56 으로 줄이고 칩 대신 범례와 같은 색 점을 그린다.
 // minMonth 를 주면 그 달보다 앞으로는 가지 않는다(‹ 가 눌리지 않는다). 머리글은 BaseMonthHeader 가 그린다.
 interface Props {
   month: string // 'YYYY-MM'
@@ -33,6 +34,7 @@ const selected = defineModel<string>('selected', { default: '' })
 
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
 const MAX_MARKS = 2
+const MAX_DOTS = 3
 const weeks = computed(() => monthWeeks(month))
 
 // 달이 바뀌면 날짜 칸이 진행 방향으로 8px 밀리며 바뀐다(다음 달은 오른쪽에서, 이전 달은 왼쪽에서). 'YYYY-MM' 은 문자열 비교가 곧 시간순이다.
@@ -62,7 +64,7 @@ const DOT_TONES = {
     :class="
       cn(
         'flex flex-col gap-3 rounded-lg border border-border bg-surface',
-        compact ? 'p-3.5' : 'p-5',
+        compact ? 'p-3.5' : 'p-3.5 md:p-5',
       )
     "
     :aria-busy="loading || undefined"
@@ -74,7 +76,7 @@ const DOT_TONES = {
       @move="$emit('move', $event)"
     />
 
-    <div class="grid grid-cols-7" aria-hidden="true">
+    <div class="grid grid-cols-7 gap-1" aria-hidden="true">
       <span
         v-for="day in WEEKDAYS"
         :key="day"
@@ -88,15 +90,17 @@ const DOT_TONES = {
       <div :key="month" class="flex flex-col gap-1" role="grid" :aria-label="monthTitle(month)">
         <div v-for="(week, w) in weeks" :key="w" class="grid grid-cols-7 gap-1" role="row">
           <template v-for="(date, d) in week" :key="d">
-            <span v-if="!date" :class="compact ? 'h-10' : 'h-21'" role="gridcell" />
+            <span v-if="!date" :class="compact ? 'h-10' : 'h-14 md:h-21'" role="gridcell" />
             <button
               v-else
               type="button"
               role="gridcell"
               :class="
                 cn(
-                  'flex h-21 min-w-0 cursor-pointer flex-col items-stretch gap-1 overflow-hidden rounded-md border p-2 text-left transition-colors duration-fast ease-out-soft',
-                  compact && 'h-10 items-center justify-center gap-0.5 border-transparent p-0',
+                  'flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-md border transition-colors duration-fast ease-out-soft',
+                  compact
+                    ? 'h-10 items-center justify-center gap-0.5 border-transparent'
+                    : 'h-14 items-center justify-center gap-1 md:h-21 md:items-stretch md:justify-start md:p-2 md:text-left',
                   selected === date
                     ? 'border-primary-600 bg-primary-50'
                     : compact
@@ -125,12 +129,19 @@ const DOT_TONES = {
                 "
               />
               <template v-else>
+                <span class="flex h-1.5 gap-0.5 md:hidden">
+                  <span
+                    v-for="mark in (marks[date] ?? []).slice(0, MAX_DOTS)"
+                    :key="mark.text"
+                    :class="cn('size-1.5 rounded-full', DOT_TONES[mark.tone])"
+                  />
+                </span>
                 <span
                   v-for="mark in (marks[date] ?? []).slice(0, MAX_MARKS)"
                   :key="mark.text"
                   :class="
                     cn(
-                      'truncate rounded-sm px-1.5 py-0.5 text-micro font-semibold',
+                      'truncate rounded-sm px-1.5 py-0.5 text-micro font-semibold max-md:hidden',
                       CHIP_TONES[mark.tone],
                     )
                   "

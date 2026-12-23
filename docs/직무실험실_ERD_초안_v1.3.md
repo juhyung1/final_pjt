@@ -410,7 +410,7 @@ erDiagram
     bigint posting_id FK
     varchar title_snapshot "저장할 때의 스냅샷"
     varchar company_snapshot "저장할 때의 스냅샷"
-    date expires_at_snapshot "저장할 때의 스냅샷, NULL 허용"
+    date expires_at_snapshot "저장할 때의 스냅샷, NULL 허용. 12/23부터 화면은 읽지 않음"
     varchar reason "저장 이유"
     text note
     datetime saved_at
@@ -729,7 +729,7 @@ erDiagram
 | ai_job.job_role_id·posting_id FK 추가 | 실험 제안의 대상 직무, 공고 추출의 대상 공고 (12/03 W0-08b, 코드에 맞춤) |
 | job_posting.body 추가 | 공고 원문. 요구 역량 추출 입력이고 인용 위치(quote_start·quote_end)의 기준 (12/03 W0-08b, 코드에 맞춤) |
 | job_posting.eval_split = NOT NULL, 기본 NONE | NULL과 NONE이 섞이지 않게 하나로 (12/03 W0-08b, 유예린 결정. 운영 DB는 `backend/migrations/2026-12-03-eval-split-not-null.sql`) |
-| scrap.title_snapshot·company_snapshot·expires_at_snapshot 추가 | 공고가 바뀌거나 지워져도 저장할 때의 제목·회사·마감일을 보여 줌 (12/03 W0-08b, 코드에 맞춤) |
+| scrap.title_snapshot·company_snapshot·expires_at_snapshot 추가 | 공고가 바뀌거나 지워져도 저장할 때의 제목·회사를 보여 줌 (12/03 W0-08b, 코드에 맞춤). 마감일은 12/23부터 `job_posting`의 지금 값을 읽고, `expires_at_snapshot` 칸은 다음 배포에서 지울 후보 |
 | job_role.name, ncs_unit.ncs_code, job_role_external (provider, external_code) 유일 | 코드에 있던 UNIQUE를 ERD에 표시 (12/03 W0-08b) |
 | retrospective.retry_intent = 1~5, NULL 허용 | checkin과 같은 표기로 (12/03 W0-08b, 코드에 맞춤) |
 | 값 목록 CHECK | 서버 검증 유지, WD-02에서 재검토 (12/03 W0-08b, 유예린 결정) |

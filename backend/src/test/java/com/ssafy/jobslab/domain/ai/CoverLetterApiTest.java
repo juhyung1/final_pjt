@@ -1,8 +1,10 @@
 package com.ssafy.jobslab.domain.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -165,7 +167,8 @@ class CoverLetterApiTest {
 		mockMvc.perform(get("/api/ai-jobs/" + jobId))
 				.andExpect(jsonPath("$.feature").value("COVER_REVIEW"))
 				.andExpect(jsonPath("$.result.kind").value("REVIEW"))
-				.andExpect(jsonPath("$.result.promptVersion").value("cover-review-v3"))
+				.andExpect(jsonPath("$.result.promptVersion").value("cover-review-v4"))
+				.andExpect(jsonPath("$.result.answers[0].checks[0].hint").isNotEmpty())
 				.andExpect(jsonPath("$.result.missing.length()").value(2))
 				.andExpect(jsonPath("$.result.missing[0].requirementId").value(reqRequired))
 				.andExpect(jsonPath("$.result.missing[0].sentence").value("회원 API 경험으로 보여 주세요."))
@@ -174,18 +177,55 @@ class CoverLetterApiTest {
 				.andExpect(jsonPath("$.result.answers[0].text").value("저는 회원 API 를 만들었습니다. 장애를 99% 줄였습니다."))
 				.andExpect(jsonPath("$.result.answers[0].claims[0].quote").value("장애를 99% 줄였습니다."))
 				.andExpect(jsonPath("$.result.answers[0].claims[0].experiences[0].id").value(e1))
-				.andExpect(jsonPath("$.result.answers[0].suggestions[0]").value("성과를 경험 기록과 맞춰 주세요."));
+				.andExpect(jsonPath("$.result.answers[0].suggestions[0]").value("회원 API 를 설계하고 만들었습니다."));
 		ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
-		verify(aiChatClient).complete(anyString(), userPrompt.capture());
+		verify(aiChatClient).complete(anyString(), userPrompt.capture(), anyString(), anyDouble(), anyInt());
 		assertThat(userPrompt.getValue()).contains("저는 회원 API 를 만들었습니다.");
 	}
 
 	@Test
-	void 인용이_글에_없으면_한_번_다시_부르고_또_틀리면_FAILED이고_입력이_남아_다시_시도할_수_있다() throws Exception {
-		answer(goodReview().replace("장애를 99% 줄였습니다.", "장애를 크게 줄였습니다."));
+	void 첨삭은_구조_진단과_보완_질문을_주고_긴_경험은_뒷부분까지_모델에_보낸다() throws Exception {
+		insertExperience(tester, "2026-11-20", "가".repeat(300) + " 캐시를 붙여 42초를 줄였다");
+		answer(goodReview().replace("상황이 없습니다.", "42초를 줄인 상황이 없습니다."));
+		long jobId = id(review(posting, "k1", R1).andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(jsonPath("$.result.answers[0].questionType").value("OTHER"))
+				.andExpect(jsonPath("$.result.answers[0].checks.length()").value(5))
+				.andExpect(jsonPath("$.result.answers[0].checks[1].status").value("MISSING"))
+				.andExpect(jsonPath("$.result.answers[0].checks[1].label").value("상황과 역할"))
+				.andExpect(jsonPath("$.result.answers[0].checks[1].question").value("어떤 문제가 있었나요?"));
+		ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
+		verify(aiChatClient).complete(anyString(), userPrompt.capture(), anyString(), anyDouble(), anyInt());
+		assertThat(userPrompt.getValue()).contains("캐시를 붙여 42초를 줄였다");
+	}
+
+	@Test
+	void 다시_쓰기는_보완_답변을_모델에_보내고_답변의_수치까지_쓴_글을_준다() throws Exception {
+		String question = R1.substring(0, R1.lastIndexOf('}'))
+				+ ",\"answers\":[{\"key\":\"RESULT\",\"question\":\"무엇으로 확인했나요?\",\"answer\":\"응답 시간을 7초 줄였습니다\"}]}";
+		answer("{\"answers\":[{\"no\":1,\"text\":\"회원 API 를 만들어 응답 시간을 7초 줄였습니다.\"}]}");
+		long jobId = id(postJob(body("COVER_REWRITE", "[" + question + "]"), "w1").andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.status").value("SUCCEEDED")));
+		mockMvc.perform(get("/api/ai-jobs/" + jobId))
+				.andExpect(jsonPath("$.feature").value("COVER_REWRITE"))
+				.andExpect(jsonPath("$.result.kind").value("REWRITE"))
+				.andExpect(jsonPath("$.result.postingId").value(posting))
+				.andExpect(jsonPath("$.result.answers[0].text").value("회원 API 를 만들어 응답 시간을 7초 줄였습니다."));
+		ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
+		verify(aiChatClient).complete(anyString(), userPrompt.capture(), anyString(), anyDouble(), anyInt());
+		assertThat(userPrompt.getValue()).contains("응답 시간을 7초 줄였습니다", "결과와 근거").doesNotContain("남의 비공개 경험", "홍길동");
+		// 같은 키로 답변만 바꾸면 다른 요청이다
+		postJob(body("COVER_REWRITE", "[" + question.replace("7초", "8초") + "]"), "w1").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+		post400(body("COVER_REWRITE", "[" + R1 + "]"), "COVER_ANSWERS_INVALID");
+	}
+
+	@Test
+	void 진단이_없으면_한_번_다시_부르고_또_틀리면_FAILED이고_입력이_남아_다시_시도할_수_있다() throws Exception {
+		answer(goodReview().replace("\"diagnosis\"", "\"none\""));
 		long jobId = id(review(posting, "k1", R1).andExpect(jsonPath("$.status").value("FAILED"))
 				.andExpect(jsonPath("$.error.code").value("AI_INVALID_OUTPUT")));
-		verify(aiChatClient, times(2)).complete(anyString(), anyString());
+		verify(aiChatClient, times(2)).complete(anyString(), anyString(), anyString(), anyDouble(), anyInt());
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_result WHERE ai_job_id = ? AND validated = FALSE",
 				Long.class, jobId)).isEqualTo(1L);
 
@@ -327,8 +367,11 @@ class CoverLetterApiTest {
 		answer(goodReview());
 		review(posting, "r1", R1).andExpect(jsonPath("$.status").value("SUCCEEDED"));
 		review(posting, "r2", R1).andExpect(jsonPath("$.status").value("SUCCEEDED"));
-		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt());
-		verify(aiChatClient, times(2)).complete(anyString(), anyString());
+		verify(aiChatClient, times(1)).complete(anyString(), anyString(), anyInt()); // 초안
+		// 첨삭은 자소서 전용 모델(app.ai.cover-model)로 부르고, 작업에도 실제로 부른 모델을 남긴다
+		verify(aiChatClient, times(2)).complete(anyString(), anyString(), eq("gpt-4.1"), eq(0.2), anyInt());
+		assertThat(jdbc.queryForList("SELECT model FROM ai_job ORDER BY id", String.class))
+				.containsExactly("gpt-4o-mini", "gpt-4.1", "gpt-4.1");
 	}
 
 	@Test
@@ -384,7 +427,7 @@ class CoverLetterApiTest {
 		postJob(bodyWithExperiences("COVER_REVIEW", "[" + R1 + "]", "[" + otherExperience + "]"), "r1")
 				.andExpect(jsonPath("$.status").value("SUCCEEDED"));
 		ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
-		verify(aiChatClient).complete(anyString(), userPrompt.capture());
+		verify(aiChatClient).complete(anyString(), userPrompt.capture(), anyString(), anyDouble(), anyInt());
 		assertThat(userPrompt.getValue()).doesNotContain("EXP-" + e1, "EXP-" + otherExperience);
 	}
 
@@ -483,15 +526,22 @@ class CoverLetterApiTest {
 
 	String goodReview() {
 		return """
-				{"missingNotes": [{"requirementId": "REQ-%d", "text": "회원 API 경험으로 보여 주세요."}],
+				{"diagnosis": [{"no": 1, "questionType": "OTHER", "material": null, "checks": {
+				   "ANSWER": {"status": "GOOD", "quote": "저는 회원 API 를 만들었습니다.", "comment": "바로 답했습니다.", "question": null},
+				   "SITUATION": {"status": "MISSING", "quote": null, "comment": "상황이 없습니다.", "question": "어떤 문제가 있었나요?"},
+				   "ACTION": {"status": "GOOD", "quote": null, "comment": "한 일이 있습니다.", "question": null},
+				   "RESULT": {"status": "GOOD", "quote": null, "comment": "결과가 있습니다.", "question": null},
+				   "LEARNING": {"status": "GOOD", "quote": null, "comment": "배운 점이 있습니다.", "question": null}}}],
+				 "missingNotes": [{"requirementId": "REQ-%d", "text": "회원 API 경험으로 보여 주세요."}],
 				 "unsupportedClaims": [{"no": 1, "quote": "장애를 99%% 줄였습니다.", "reason": "경험 기록에 성과가 없습니다.",
 				   "experienceIds": ["EXP-%d"]}],
-				 "suggestions": [{"no": 1, "quote": "저는 회원 API 를 만들었습니다.", "text": "성과를 경험 기록과 맞춰 주세요."}]}""".formatted(reqRequired, e1);
+				 "suggestions": [{"no": 1, "quote": "저는 회원 API 를 만들었습니다.", "text": "회원 API 를 설계하고 만들었습니다."}]}""".formatted(reqRequired, e1);
 	}
 
 	void answer(String content) {
 		when(aiChatClient.complete(anyString(), anyString())).thenReturn(new AiCompletion(content, 200));
 		when(aiChatClient.complete(anyString(), anyString(), anyInt())).thenReturn(new AiCompletion(content, 200));
+		when(aiChatClient.complete(anyString(), anyString(), anyString(), anyDouble(), anyInt())).thenReturn(new AiCompletion(content, 200));
 	}
 
 	ResultActions draft(long postingId, String key, String question) throws Exception {

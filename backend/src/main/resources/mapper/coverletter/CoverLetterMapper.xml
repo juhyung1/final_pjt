@@ -24,7 +24,7 @@
     FROM ai_job j JOIN job_posting p ON p.id = j.posting_id
     WHERE j.id IN (
       SELECT MAX(id) FROM ai_job
-      WHERE owner_id = #{userId} AND feature IN ('COVER_DRAFT', 'COVER_REVIEW') AND status = 'SUCCEEDED'
+      WHERE owner_id = #{userId} AND feature IN ('COVER_DRAFT', 'COVER_REVIEW', 'COVER_REWRITE') AND status = 'SUCCEEDED'
       GROUP BY posting_id)
     AND NOT EXISTS (SELECT 1 FROM cover_letter c WHERE c.user_id = #{userId} AND c.posting_id = j.posting_id)
   </select>

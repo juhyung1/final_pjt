@@ -6,7 +6,7 @@
 API로 만들 수 없는 두 가지(운영자 역할, 끝난 챌린지의 기간)만 SQL로 한다(아래 SQL_REASONS).
 
 실행(저장소 루트에서, 백엔드가 떠 있는 상태):
-  export WT_TEST_PASSWORD='<테스트 회원 비밀번호, 8~20자·영어 대문자·소문자·숫자·특수문자 포함(가입 규칙)>'
+  export WT_TEST_PASSWORD='<테스트 회원 비밀번호, 8~20자·영어·숫자·특수문자 포함(가입 규칙)>'
   python -I data/scripts/wt01_setup_testdata.py --dry-run                  # 할 일만 출력(서버·DB에 아무것도 안 함)
   python -I data/scripts/wt01_setup_testdata.py --db <백엔드가 쓰는 DB 이름>  # 실제 실행
 
@@ -44,6 +44,7 @@ from pathlib import Path
 # python -I 는 스크립트 폴더를 import 경로에 넣지 않는다.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import signup_mail  # noqa: E402
+from server_rules import signup_password_problem  # noqa: E402
 
 KST = timezone(timedelta(hours=9))
 REPO = Path(__file__).resolve().parents[2]
@@ -62,22 +63,6 @@ SQL_REASONS = [
 
 class Fail(Exception):
     pass
-
-
-def signup_password_problem(pw):
-    """가입(POST /api/users) 비밀번호 규칙(서버 PasswordRule 과 같다). 어긋나면 이유, 맞으면 빈 문자열.
-    8~20자, 영어 대문자·소문자·숫자·특수문자 각 1개 이상, 공백 뺀 ASCII 글자(0x21~0x7E)만."""
-    if not all(0x21 <= ord(c) <= 0x7E for c in pw):
-        return "영어·숫자·특수문자만 쓸 수 있어요(한글·공백·이모지 불가)"
-    if not 8 <= len(pw) <= 20:
-        return "8자 이상 20자 이하여야 해요"
-    if not (any("A" <= c <= "Z" for c in pw) and any("a" <= c <= "z" for c in pw)):
-        return "영어 대문자·소문자가 하나 이상씩 있어야 해요"
-    if not any("0" <= c <= "9" for c in pw):
-        return "숫자가 하나 이상 있어야 해요"
-    if not any(not c.isalnum() for c in pw):
-        return "특수문자가 하나 이상 있어야 해요"
-    return ""
 
 
 class ApiError(Exception):
@@ -514,7 +499,7 @@ def main():
             print("--mail-outbox(또는 환경 변수 MAIL_OUTBOX_DIR)가 필요해요. 가입 인증 번호를 읽을 폴더예요.", file=sys.stderr)
             return 2
         if not pw:
-            print("환경 변수 WT_TEST_PASSWORD 가 없어요. 테스트 회원 비밀번호(8~20자, 영어 대문자·소문자·숫자·특수문자 포함)를 넣고 다시 실행하세요.\n"
+            print("환경 변수 WT_TEST_PASSWORD 가 없어요. 테스트 회원 비밀번호(8~20자, 영어·숫자·특수문자 포함)를 넣고 다시 실행하세요.\n"
                   "  예: export WT_TEST_PASSWORD='...'   (값은 이 스크립트가 출력하지 않아요)", file=sys.stderr)
             return 2
         # 이 비밀번호는 새로 가입시키는 계정에만 쓴다(같은 접두사 계정이 있으면 사전 점검에서 멈춘다). 그래서 가입 규칙(12/21 QA 3차)을 그대로 건다.

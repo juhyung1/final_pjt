@@ -119,7 +119,8 @@ public class AiJobService {
 		if ("POSTING_HELPER".equals(request.feature())) {
 			return createPostingHelper(userId, request.postingId(), idempotencyKey);
 		}
-		if ("COVER_DRAFT".equals(request.feature()) || "COVER_REVIEW".equals(request.feature())) {
+		if ("COVER_DRAFT".equals(request.feature()) || "COVER_REVIEW".equals(request.feature())
+				|| "COVER_REWRITE".equals(request.feature())) {
 			return createCover(userId, request, idempotencyKey);
 		}
 		if ("SKILL_TAG".equals(request.feature())) {
@@ -133,7 +134,7 @@ public class AiJobService {
 		}
 		if (!experiment && !"BRIEFING".equals(request.feature())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "UNSUPPORTED_FEATURE",
-					"BRIEFING·EXPERIMENT·RETRO·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·SKILL_TAG·JOB_COMPARE 만 요청할 수 있어요.");
+					"BRIEFING·EXPERIMENT·RETRO·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·COVER_REWRITE·SKILL_TAG·JOB_COMPARE 만 요청할 수 있어요.");
 		}
 		if (!experiment && request.snapshotId() == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "SNAPSHOT_REQUIRED", "기준이 될 분석(snapshotId)을 골라 주세요.");
@@ -321,7 +322,7 @@ public class AiJobService {
 	}
 
 	/**
-	 * S-35 공고 맞춤 자소서 초안(COVER_DRAFT, C1)과 첨삭(COVER_REVIEW, C2). 회원 본인 경험만 쓰고 하루 한도에 센다.
+	 * S-35 공고 맞춤 자소서 초안(COVER_DRAFT, C1), 첨삭(COVER_REVIEW, C2), 보완 답변을 반영한 다시 쓰기(COVER_REWRITE, C3). 회원 본인 경험만 쓰고 하루 한도에 센다.
 	 * 문항 수·길이·글자 수 제한을 서버가 검사한다(400). 화면에서 고른 경험 id(experienceIds, 선택)가 오면 그중 내 경험만 쓰고
 	 * (목록이 잘못되면 400 COVER_EXPERIENCES_INVALID), 안 오면 최근 경험 15건을 쓴다. 평가용(EVAL) 공고는 409 EVAL_POSTING_LOCKED, 승인된 요구가 없으면
 	 * 409 POSTING_REQUIREMENTS_EMPTY, 초안은 경험이 없으면 409 COVER_EXPERIENCE_EMPTY.
@@ -330,12 +331,14 @@ public class AiJobService {
 	 */
 	private JobResponse createCover(long userId, CreateRequest request, String idempotencyKey) {
 		String feature = request.feature();
-		boolean review = "COVER_REVIEW".equals(feature);
+		boolean draft = "COVER_DRAFT".equals(feature);
+		boolean rewrite = "COVER_REWRITE".equals(feature);
 		Long postingId = request.postingId();
 		if (postingId == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "POSTING_REQUIRED", "자소서를 쓸 공고(postingId)를 골라 주세요.");
 		}
-		List<CoverQuestion> questions = CoverRequests.normalize(review, request.questions());
+		List<CoverQuestion> questions = rewrite ? CoverRequests.normalizeRewrite(request.questions())
+				: CoverRequests.normalize(!draft, request.questions());
 		List<Long> experienceIds = CoverRequests.normalizeExperienceIds(request.experienceIds());
 		String requestHash = CoverRequests.hash(objectMapper, questions, experienceIds);
 		String storedKey = storedKey(userId, idempotencyKey);
@@ -344,11 +347,12 @@ public class AiJobService {
 			return replayCover(userId, existing, feature, postingId, requestHash);
 		}
 		coverContext.requireUsablePosting(postingId);
-		if (!review) {
+		if (draft) {
 			coverContext.requireExperience(userId, experienceIds);
 		}
 		JobInsert insert = new JobInsert(userId, null, null, feature, storedKey,
-				review ? CoverReviewPrompt.VERSION : CoverDraftPrompt.VERSION, properties.model()).withPostingId(postingId);
+				draft ? CoverDraftPrompt.VERSION : rewrite ? CoverRewritePrompt.VERSION : CoverReviewPrompt.VERSION,
+				draft ? properties.model() : properties.coverModel()).withPostingId(postingId);
 		String payload = CoverRequests.payload(objectMapper, questions, experienceIds);
 		try {
 			transaction.executeWithoutResult(status -> {

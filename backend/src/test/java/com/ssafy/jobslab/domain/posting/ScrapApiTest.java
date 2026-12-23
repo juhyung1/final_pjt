@@ -56,6 +56,20 @@ class ScrapApiTest {
         mvc.perform(get("/api/scraps")).andExpect(jsonPath("$.totalElements").value(0));
     }
 
+    /** 리뷰 3: 공고 마감일이 바뀌면 관심 목록·홈·스크랩 상세가 모두 지금 마감일을 보인다(저장할 때의 복사본이 아니다). */
+    @Test void 저장한_뒤_공고_마감일이_바뀌면_모든_화면이_새_마감일을_보인다() throws Exception {
+        db.update("INSERT INTO users (login_id,password_hash,name,nickname) VALUES ('scrap-tester','x','test','test')");
+        db.update("INSERT INTO job_posting (provider,title,company,job_role_id,career_condition,expires_at) VALUES ('TEST','마감 연장 공고','회사',1,'ANY','2020-01-01')");
+        long posting = db.queryForObject("SELECT id FROM job_posting WHERE title='마감 연장 공고'", Long.class);
+        mvc.perform(post("/api/scraps").with(this::realCsrf).contentType(MediaType.APPLICATION_JSON).content("{\"postingId\":" + posting + "}")).andExpect(status().isCreated());
+        db.update("UPDATE job_posting SET expires_at='2099-01-10' WHERE id=?", posting);
+        for (String path : List.of("/api/scraps", "/api/saved-postings")) {
+            mvc.perform(get(path)).andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1))
+                    .andExpect(jsonPath("$.content[0].expiresAt").value("2099-01-10")).andExpect(jsonPath("$.content[0].expired").value(false));
+        }
+        mvc.perform(get("/api/home")).andExpect(status().isOk()).andExpect(jsonPath("$.savedPostings[0].expiresAt").value("2099-01-10"));
+    }
+
     /** 12/21 QA: 관심 공고로 저장한 공고는 공고 목록(기본·추천순)과 상세에 scrapped=true. 다른 회원·비회원에게는 false. */
     @Test void 관심_공고로_저장한_공고는_목록과_상세에_표시된다() throws Exception {
         var other = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("scrap-other");

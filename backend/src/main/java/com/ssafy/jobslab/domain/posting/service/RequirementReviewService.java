@@ -12,6 +12,7 @@ import com.ssafy.jobslab.domain.posting.dto.RequirementReviewDtos.ReviewRequest;
 import com.ssafy.jobslab.domain.posting.dto.RequirementReviewDtos.StoredRow;
 import com.ssafy.jobslab.domain.posting.mapper.RequirementReviewMapper;
 import com.ssafy.jobslab.global.dto.PageResponse;
+import com.ssafy.jobslab.global.dto.Paging;
 import com.ssafy.jobslab.global.error.ApiException;
 
 /**
@@ -22,7 +23,6 @@ import com.ssafy.jobslab.global.error.ApiException;
 @Transactional
 public class RequirementReviewService {
 
-	static final int MAX_PAGE_SIZE = 50;
 	static final Set<String> FILTER_STATUSES = Set.of("PENDING", "APPROVED", "EDITED", "EXCLUDED");
 	static final Set<String> REVIEW_STATUSES = Set.of("APPROVED", "EDITED", "EXCLUDED");
 	static final Set<String> TYPES = Set.of("REQUIRED", "PREFERRED", "UNSPECIFIED");
@@ -38,10 +38,8 @@ public class RequirementReviewService {
 		if (!FILTER_STATUSES.contains(reviewStatus)) {
 			throw badRequest("INVALID_REVIEW_STATUS", "reviewStatus 는 PENDING·APPROVED·EDITED·EXCLUDED 중 하나로 주세요.");
 		}
-		if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
-			throw badRequest("INVALID_PAGE", "page 는 0 이상, size 는 1~" + MAX_PAGE_SIZE + " 사이로 주세요.");
-		}
-		return new PageResponse<>(mapper.findItems(reviewStatus, postingId, page * size, size), page, size,
+		int offset = Paging.offset(page, size);
+		return new PageResponse<>(mapper.findItems(reviewStatus, postingId, offset, size), page, size,
 				mapper.countItems(reviewStatus, postingId));
 	}
 

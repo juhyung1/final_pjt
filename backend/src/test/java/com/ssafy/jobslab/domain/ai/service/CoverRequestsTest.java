@@ -8,6 +8,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverAnswer;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverQuestion;
 import com.ssafy.jobslab.global.error.ApiException;
 
@@ -73,6 +74,32 @@ class CoverRequestsTest {
 
 		String legacy = "{\"input\":{\"requestHash\":\"x\",\"questions\":[{\"question\":\"q\",\"limit\":100}]}}";
 		assertThat(CoverRequests.readInput(om, legacy).experienceIds()).isNull();
+	}
+
+	static CoverQuestion withAnswers(CoverAnswer... answers) {
+		return new CoverQuestion("지원 동기", 500, "저는 만들었습니다.", Arrays.asList(answers));
+	}
+
+	@Test
+	void 다시_쓰기는_보완_답변을_검사하고_저장했다가_그대로_읽는다() {
+		List<CoverQuestion> out = CoverRequests.normalizeRewrite(
+				List.of(withAnswers(new CoverAnswer("RESULT", " 무엇으로 확인했나요? ", " 응답 시간을 쟀습니다. "))));
+		assertThat(out.get(0).answers()).containsExactly(new CoverAnswer("RESULT", "무엇으로 확인했나요?", "응답 시간을 쟀습니다."));
+		assertThat(CoverRequests.readInput(om, CoverRequests.payload(om, out, null)).questions()).isEqualTo(out);
+
+		CoverAnswer ok = new CoverAnswer("RESULT", "질문", "답");
+		for (CoverQuestion bad : List.of(new CoverQuestion("지원 동기", 500, "글"), withAnswers(), withAnswers((CoverAnswer) null),
+				withAnswers(new CoverAnswer("SCORE", "질문", "답")), withAnswers(new CoverAnswer("RESULT", "질문", " ")),
+				withAnswers(new CoverAnswer("RESULT", "질문", "가".repeat(501))), withAnswers(ok, ok))) {
+			assertThatThrownBy(() -> CoverRequests.normalizeRewrite(List.of(bad))).isInstanceOf(ApiException.class)
+					.extracting(e -> ((ApiException) e).getCode()).isEqualTo("COVER_ANSWERS_INVALID");
+		}
+	}
+
+	@Test
+	void 답변이_없는_문항은_JSON에_answers를_쓰지_않아_예전_요청_해시와_같다() {
+		assertThat(om.writeValueAsString(new CoverQuestion("문항", 500, "글")))
+				.isEqualTo("{\"question\":\"문항\",\"limit\":500,\"text\":\"글\"}");
 	}
 
 }

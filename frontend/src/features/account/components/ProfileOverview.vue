@@ -61,7 +61,7 @@ onMounted(load)
         <span>{{ loading || error ? '기록' : `기록 ${grassTotal(weeks)}건` }}</span>
         <span class="font-body text-xs font-normal text-ink-muted">최근 6개월</span>
       </h2>
-      <BaseSkeletonList v-if="loading" :count="1" item-class="h-36" />
+      <BaseSkeletonList v-if="loading" :count="1" item-class="h-32 md:h-36" />
       <p v-else-if="error" class="flex items-center gap-3 text-sm text-danger-ink" role="alert">
         {{ error }}
         <BaseButton variant="secondary" size="sm" @click="load">다시 시도</BaseButton>
@@ -78,7 +78,7 @@ onMounted(load)
           >전체 보기</RouterLink
         >
       </div>
-      <BaseSkeletonList v-if="loading" :count="1" item-class="h-60" />
+      <BaseSkeletonList v-if="loading" :count="1" item-class="h-65" />
       <BaseEmpty v-else-if="!experiences.length" message="아직 기록이 없어요.">
         <BaseButton :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
       </BaseEmpty>

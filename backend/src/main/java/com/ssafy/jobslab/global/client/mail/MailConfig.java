@@ -58,8 +58,10 @@ public class MailConfig {
 		}
 		ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
 		executor.setThreadNamePrefix("account-mail-");
-		executor.setCorePoolSize(1);
+		// 대기열이 가득 차야 max 까지 늘어나므로 동시에 보내는 수는 core 로 정한다.
+		executor.setCorePoolSize(2);
 		executor.setMaxPoolSize(2);
+		executor.setAllowCoreThreadTimeOut(true);
 		executor.setQueueCapacity(100);
 		executor.initialize();
 		return executor;
