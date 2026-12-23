@@ -37,9 +37,9 @@ const BLOCKING_CODES = [
 const EXPERIENCE_CHOICES = 30
 
 /**
- * S-35 자기소개서 작업 화면의 상태. 문항마다의 글·AI 작업은 useCoverQuestions 가 맡는다. 왼쪽 입력(문항·사용할 경험) → 가운데 초안/내 글(편집 가능) → 오른쪽 첨삭.
+ * S-35 자기소개서 작업 화면의 상태. 문항마다의 글·AI 작업은 useCoverQuestions 가 맡는다. 왼쪽은 글 한 장(문항·내 글), 오른쪽은 쓰는 동안 사용할 경험, 첨삭을 받으면 첨삭 카드.
  * 초안(C1)·첨삭(C2) 요청은 버튼을 눌렀을 때만 보낸다(요청 한 번이 하루 AI 한도를 쓴다). 내가 고친 글은 "저장"을 누르면 서버에 남는다(useSavedCover, 12/23).
- * 알림에서 ?aiJobId= 로 들어오면 그 작업을 읽어 초안(COVER_DRAFT)은 초안 칸에, 첨삭(COVER_REVIEW)은 첨삭 칸에 보여 준다.
+ * 알림에서 ?aiJobId= 로 들어오면 그 작업을 읽어 초안(COVER_DRAFT)은 글에, 첨삭(COVER_REVIEW)은 형광펜과 카드로 보여 준다.
  * 작업이 없거나(404) 이 공고의 자소서 작업이 아니면 빈 작업 공간 그대로 둔다. 서버 결과에 있는 문항만 입력 칸에 채운다.
  * 사용할 경험은 화면 선택이다. 일부를 뺐을 때만 요청에 experienceIds 를 실어 보내고 서버가 아직 모르면 무시한다(백엔드 추가 필요).
  */
@@ -163,7 +163,7 @@ export function useCoverWorkspace(
       const page = await listExperiences({ page: 0, size: EXPERIENCE_CHOICES })
       choices.value = page.content.map((e) => ({ id: e.id, name: experienceTitle(e) }))
     } catch {
-      // 경험 목록을 못 받아도 초안은 만들 수 있다(서버가 내 경험 전체를 쓴다). 칩만 비어 있다.
+      // 경험 목록을 못 받아도 초안은 만들 수 있다(서버가 내 경험 전체를 쓴다). 목록만 비어 있다.
     }
   })
 
@@ -208,8 +208,10 @@ export function useCoverWorkspace(
   )
   const claims = computed(() => work.reviewAnswer.value?.claims ?? [])
   const suggestions = computed(() => work.reviewAnswer.value?.suggestions ?? [])
+  const missing = computed(() => work.review.value?.missing ?? [])
+  const isReviewed = computed(() => work.reviewJob.value.status.value === 'succeeded')
 
-  // 첨삭 3단계 흐름이 글을 고칠 때 쓴다. text 와 달리 첨삭 결과를 지우지 않아 제안을 이어서 적용할 수 있다.
+  // 첨삭 카드에서 글을 고칠 때 쓴다(useCoverReviewFlow). text 와 달리 첨삭 결과를 지우지 않아 제안을 이어서 적용할 수 있다.
   function setTextKeepReview(value: string) {
     const input = questions.value[selected.value]
     if (input) input.text = value
@@ -301,6 +303,8 @@ export function useCoverWorkspace(
     draft,
     claims,
     suggestions,
+    missing,
+    isReviewed,
     saved,
     ready,
     setTextKeepReview,

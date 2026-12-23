@@ -1,45 +1,60 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DraftNotice from '@/components/common/DraftNotice.vue'
 import DraftSavedStatus from '@/components/common/DraftSavedStatus.vue'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
-import CoverDraftPanel from '@/components/posting/CoverDraftPanel.vue'
-import CoverInputPanel from '@/components/posting/CoverInputPanel.vue'
-import CoverReviewFlow from '@/components/posting/CoverReviewFlow.vue'
-import CoverReviewPanel from '@/components/posting/CoverReviewPanel.vue'
+import CoverJobStatus from '@/components/posting/CoverJobStatus.vue'
+import CoverPaper from '@/components/posting/CoverPaper.vue'
+import CoverPostingBar from '@/components/posting/CoverPostingBar.vue'
+import CoverQuestionTabs from '@/components/posting/CoverQuestionTabs.vue'
+import CoverReviewSide from '@/components/posting/CoverReviewSide.vue'
+import CoverWriteSide from '@/components/posting/CoverWriteSide.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useCoverPage } from '@/features/posting/composables/useCoverPage'
 import { useCoverReviewFlow } from '@/features/posting/composables/useCoverReviewFlow'
 import { useCoverWorkspace } from '@/features/posting/composables/useCoverWorkspace'
 import { requirementTerms } from '@/utils/highlightTerms'
 
-// S-35 자기소개서 초안·첨삭(Figma 프레임 이름은 S-32): 왼쪽 입력 · 가운데 초안 · 오른쪽 첨삭 세 칸. 공고는 useCoverPage, AI 요청과 결과는 useCoverWorkspace 가 맡는다.
+// S-35 자기소개서 초안·첨삭(C안, 12/23): 왼쪽 글 한 장(CoverPaper), 오른쪽 좁은 칸 하나(쓰는 동안 사용할 경험, 첨삭 뒤에는 첨삭 카드).
+// 공고는 useCoverPage, 글과 AI 요청은 useCoverWorkspace, 첨삭 처리와 버전은 useCoverReviewFlow 가 맡는다.
 const router = useRouter()
 const page = useCoverPage()
 const { postingId, posting, loading, loadError, hasRequirements, aiJobId } = page
 const work = useCoverWorkspace(postingId, aiJobId, page.alignTab)
-// 첨삭 단계 상태는 문항별로 이 화면이 가진다(문항을 오가거나 제안 없는 문항에서 컴포넌트가 사라져도 기록 유지).
-const reviewFlow = useCoverReviewFlow(
-  work.text,
-  work.setTextKeepReview,
-  work.suggestions,
-  work.reviewKey,
+// 첨삭 상태는 문항별로 이 화면이 가진다(문항을 오가도 기록 유지).
+const reviewFlow = useCoverReviewFlow({
+  text: work.text,
+  setText: work.setTextKeepReview,
+  suggestions: work.suggestions,
+  claims: work.claims,
+  key: work.reviewKey,
+})
+watch(
+  () => (work.isReviewed.value ? work.reviewKey.value : null),
+  (key) => key !== null && reviewFlow.ensure(),
+  { immediate: true },
 )
+// 첨삭 결과가 있을 때만 형광펜·비교를 보인다. 없거나 다시 받는 동안은 쓰는 상태다.
+const view = computed(() => (work.isReviewed.value ? reviewFlow.view.value : 'write'))
+const side = useTemplateRef<{ reveal: () => void }>('side')
+function openMark(id: string) {
+  reviewFlow.open(id)
+  side.value?.reveal()
+}
 // 첨삭 글에서 굵게 할 이름: 공고의 요구 역량 + AI 결과가 가리킨 역량.
 const terms = computed(() => [
   ...requirementTerms(posting.value?.requirements ?? []),
   ...work.resultTerms.value,
 ])
-// 서버 저장(12/23): 위의 "저장"은 쓰던 그대로, 마무리의 "최종본 저장"은 모든 문항을 채웠으면 최종본으로 남긴다.
-const { saving, error: saveError, conflictOpen, savedAt, isDirty, isFinalSaved } = work.saved
+// 서버 저장(12/23): 위의 "저장"은 쓰던 그대로, 첨삭 뒤의 "최종본 저장"은 모든 문항을 채웠으면 최종본으로 남긴다.
+const { saving, error: saveError, conflictOpen, savedAt, isDirty } = work.saved
 const { ready } = work
 let isFinalAsked = false
 async function saveNow() {
@@ -55,31 +70,7 @@ async function overwrite() {
   const markFinal = isFinalAsked ? reviewFlow.prepareFinal() : null
   if (await work.saved.overwrite()) markFinal?.()
 }
-// 문항 삭제: 쓴 내용이 있는 문항만 화면 안 확인창(BaseConfirm)으로 한 번 더 묻고, 빈 문항은 바로 지운다.
-const deleteIndex = ref<number | null>(null)
-const confirmOpen = computed({
-  get: () => deleteIndex.value !== null,
-  set: (open: boolean) => {
-    if (!open) deleteIndex.value = null
-  },
-})
-// 공고나 알림 작업이 바뀌면(뒤로 가기 등으로 화면이 재사용될 때) 열려 있던 삭제 확인은 닫는다. 안 닫으면 다른 공고의 문항이 지워진다.
-watch([postingId, aiJobId], () => {
-  deleteIndex.value = null
-})
-function askRemove(index: number) {
-  const q = work.questions.value[index]
-  if (q && (q.question.trim() || q.text.trim())) deleteIndex.value = index
-  else work.removeQuestion(index)
-}
-function confirmRemove() {
-  if (deleteIndex.value !== null) work.removeQuestion(deleteIndex.value)
-  deleteIndex.value = null
-}
 const isBusy = computed(() => work.isBusy(work.selected.value))
-const isReviewing = computed(() =>
-  ['pending', 'running'].includes(work.reviewJob.value.status.value),
-)
 const label = computed(() =>
   posting.value ? `${posting.value.company} · ${posting.value.title}` : '',
 )
@@ -98,15 +89,11 @@ const label = computed(() =>
       v-if="(loading && !posting) || (posting && !ready)"
       class="flex flex-col gap-6"
     >
-      <BaseSkeleton size-class="mb-10 h-35 w-2/3 md:h-11" />
-      <BaseSkeleton size-class="h-9 w-40" />
+      <BaseSkeleton size-class="h-11 w-48" />
+      <BaseSkeleton size-class="h-34 w-full md:h-16" />
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <BaseSkeleton shape="block" size-class="h-178 md:h-137 lg:h-167 lg:w-85 lg:shrink-0" />
-        <BaseSkeleton shape="block" size-class="h-126 md:h-119 lg:h-124 lg:min-w-0 lg:flex-1" />
-        <div class="flex w-full flex-col gap-3 lg:w-90 lg:shrink-0">
-          <BaseSkeleton size-class="h-6 w-12" />
-          <BaseSkeleton size-class="h-12 w-full" />
-        </div>
+        <BaseSkeleton shape="block" size-class="h-151 md:h-132 lg:min-w-0 lg:flex-1" />
+        <BaseSkeleton shape="block" size-class="h-94 lg:w-85 lg:shrink-0" />
       </div>
     </BaseSkeletonArea>
 
@@ -124,14 +111,7 @@ const label = computed(() =>
     </LoadError>
 
     <template v-else-if="posting">
-      <BasePageHeader
-        title="자기소개서 초안"
-        description="공고와 내 경험 기록으로 초안을 만들고, 문장별 근거 확인과 고칠 제안을 받아요."
-      >
-        <p v-if="isDirty" class="text-xs text-text-muted">저장하지 않은 내용이 있어요</p>
-        <p v-else-if="savedAt" class="text-xs text-text-muted">
-          저장됨 · <BaseRelativeTime :value="savedAt" />
-        </p>
+      <BasePageHeader title="자기소개서" show-title>
         <BaseButton
           variant="secondary"
           :loading="saving"
@@ -142,6 +122,17 @@ const label = computed(() =>
         >
       </BasePageHeader>
       <p v-if="saveError" role="alert" class="text-sm text-danger-ink">{{ saveError }}</p>
+      <div
+        class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-ink pb-3"
+      >
+        <CoverPostingBar
+          :posting-id="postingId"
+          :label="label"
+          :loaded-posting-id="posting.id"
+          :source-url="posting.sourceUrl"
+        />
+        <CoverQuestionTabs :key="`${postingId}-${aiJobId}`" :work="work" />
+      </div>
 
       <p
         v-if="!hasRequirements"
@@ -152,45 +143,15 @@ const label = computed(() =>
       </p>
 
       <DraftNotice v-if="work.draftRestored.value" @discard="work.discardDraft" />
-      <DraftSavedStatus :saved-at="work.draftSavedAt.value" />
-
-      <div class="flex flex-wrap items-center gap-2" aria-label="자기소개서 문항 선택">
-        <span
-          v-for="(cell, index) in work.cells.value"
-          :key="cell.id"
-          class="inline-flex items-center"
-        >
-          <BaseButton
-            :variant="work.selected.value === index ? 'primary' : 'secondary'"
-            size="sm"
-            :aria-pressed="work.selected.value === index"
-            @click="work.selected.value = index"
-            >문항 {{ index + 1 }}{{ work.isBusy(index) ? ' · AI 작업 중' : '' }}</BaseButton
-          >
-          <BaseCloseButton
-            v-if="work.questions.value.length > 1"
-            :label="`문항 ${index + 1} 삭제`"
-            :disabled="work.isBusy(index)"
-            @click="askRemove(index)"
-          />
-        </span>
-        <BaseButton
-          v-if="work.questions.value.length < 3"
-          variant="secondary"
-          size="sm"
-          @click="work.addQuestion"
-          >문항 추가</BaseButton
-        >
+      <!-- 저장 상태는 늘 높이가 있는 이 줄에 둔다: 제목 줄에 두면 좁은 화면에서 줄이 바뀌어 쓰는 동안 글이 밀린다 -->
+      <div class="-my-3 flex min-h-5 items-center justify-between gap-3">
+        <p class="text-xs text-text-muted">
+          <template v-if="isDirty">저장하지 않은 내용이 있어요</template>
+          <template v-else-if="savedAt">저장됨 · <BaseRelativeTime :value="savedAt" /></template>
+        </p>
+        <DraftSavedStatus :saved-at="work.draftSavedAt.value" />
       </div>
 
-      <BaseConfirm
-        v-model="confirmOpen"
-        title="문항 삭제"
-        :message="`문항 ${(deleteIndex ?? 0) + 1}과 작성한 글을 삭제할까요?`"
-        confirm-label="삭제"
-        danger
-        @confirm="confirmRemove"
-      />
       <BaseConfirm
         v-model="conflictOpen"
         title="먼저 저장한 글이 있어요"
@@ -204,67 +165,27 @@ const label = computed(() =>
       />
 
       <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <CoverInputPanel
-          v-model:question="work.question.value"
-          :posting-id="postingId"
-          :posting-label="label"
-          :loaded-posting-id="posting.id"
-          :source-url="posting.sourceUrl"
-          :limit="work.limit.value"
-          :choices="work.choices.value"
-          :excluded="work.excluded.value"
+        <CoverPaper
+          :work="work"
+          :flow="reviewFlow"
+          :view="view"
           :is-busy="isBusy"
-          :error="work.formError.value"
-          @toggle="work.toggleExperience"
-          @submit="work.requestDraft()"
+          @mark="openMark"
+          @save-final="saveFinal"
         />
-        <CoverDraftPanel
-          v-model:text="work.text.value"
-          :limit="work.limit.value"
-          :status="work.draftJob.value.status.value"
-          :status-error="work.statusError(work.draftJob.value)"
-          :blocking="work.blockingOf(work.draftJob.value)"
-          :is-busy="isBusy"
-          :review-busy="isReviewing"
-          :has-draft="work.draft.value !== null"
-          :has-ungrounded="work.hasUngrounded.value"
-          :review-done="work.reviewJob.value.status.value === 'succeeded'"
-          :claim-count="work.claims.value.length"
-          :unsupported-skills="work.unsupportedSkills.value"
-          :copied="work.copied.value"
-          error=""
-          @review="work.requestReview()"
-          @regenerate="work.requestDraft(true)"
-          @retry="work.draftJob.value.retry()"
-          :resumable="work.draftJob.value.stoppedWaiting.value"
-          @cancel="work.draftJob.value.cancel()"
-          @resume="work.draftJob.value.resume()"
-          @copy="work.copy"
-        />
-        <CoverReviewPanel
-          :claims="work.claims.value"
-          :suggestions="work.suggestions.value"
-          :apply-error="work.formError.value"
-          :status="work.reviewJob.value.status.value"
-          :status-error="work.statusError(work.reviewJob.value)"
-          :blocking="work.blockingOf(work.reviewJob.value)"
-          :terms="terms"
-          @retry="work.reviewJob.value.retry()"
-          :resumable="work.reviewJob.value.stoppedWaiting.value"
-          @cancel="work.reviewJob.value.cancel()"
-          @resume="work.reviewJob.value.resume()"
-        />
+        <section class="flex w-full flex-col gap-3 lg:w-85 lg:shrink-0" aria-label="첨삭">
+          <CoverJobStatus :work="work" kind="review" />
+          <CoverWriteSide v-if="view === 'write'" :work="work" :is-busy="isBusy" />
+          <CoverReviewSide
+            v-else
+            ref="side"
+            :flow="reviewFlow"
+            :text="work.text.value"
+            :missing="work.missing.value"
+            :terms="terms"
+          />
+        </section>
       </div>
-      <CoverReviewFlow
-        v-if="work.reviewJob.value.status.value === 'succeeded' && work.suggestions.value.length"
-        :text="work.text.value"
-        :suggestions="work.suggestions.value"
-        :limit="work.limit.value"
-        :flow="reviewFlow"
-        :saving="saving"
-        :final-saved="isFinalSaved"
-        @save="saveFinal"
-      />
     </template>
   </div>
 </template>
