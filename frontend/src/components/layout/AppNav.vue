@@ -18,9 +18,10 @@ const menus = computed(() => (auth.isAdmin ? [...MENUS, ADMIN_MENU] : MENUS))
 
 const ITEM =
   'flex min-h-12 items-center justify-center rounded-md px-4 py-3 font-component text-md font-semibold whitespace-nowrap no-underline transition-colors duration-fast ease-out-soft'
-// 현재 위치·마우스를 올린 메뉴는 상단바 아래 선에 맞닿는 파란 밑줄로 알린다(디자인 목업 v2).
+// 현재 위치·마우스를 올린 메뉴는 상단바 아래 선에 겹치는 파란 밑줄로 알린다(디자인 목업 v2). 링크가 아니라 상단바 높이만큼 큰 li 를
+// 기준으로 그려(relative 를 두지 않는다) 메뉴 높이가 바뀌어도 선에 붙는다. z-1 은 펼친 패널의 위 선보다 앞에 둔다.
 const UNDERLINE =
-  'relative after:absolute after:inset-x-4 after:-bottom-3 after:h-0.5 after:origin-left after:scale-x-0 after:bg-primary-600 after:transition-transform after:duration-slow after:ease-out-soft hover:after:scale-x-100'
+  'after:absolute after:inset-x-4 after:-bottom-px after:z-1 after:h-0.5 after:origin-left after:scale-x-0 after:bg-primary-600 after:transition-transform after:duration-slow after:ease-out-soft hover:after:scale-x-100'
 const itemClass = (active: boolean) =>
   cn(ITEM, UNDERLINE, active ? 'text-primary-600 after:scale-x-100' : 'text-text')
 const SUB_ITEM =
