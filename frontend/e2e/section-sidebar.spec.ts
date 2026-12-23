@@ -10,7 +10,7 @@ const SECTIONS: [string, string, string[]][] = [
   ['/analysis', '직무 분석', ['내 직무 분석', '직무 목록·비교', '직무 희망 카드', '공유 관리']],
   ['/experiments', '실험실', ['내 실험', '실험 제안', '챌린지']],
   ['/postings', '채용 공고', ['등록 공고', '실시간 공고', '관심 공고', '자소서', '지원 관리']],
-  ['/community', '커뮤니티', ['실험 후기', '멘토 Q&A', '자유 게시판', '팀 모집']],
+  ['/community', '커뮤니티', ['실험 후기', '멘토 Q&A', '자유 게시판', '팀 모집', '내 팀']],
 ]
 
 for (const [path, menu, names] of SECTIONS) {
@@ -38,12 +38,13 @@ test('내 관심 공고는 공고 목록 오른쪽에 있다', async ({ page }) 
   expect(scraps.x).toBeGreaterThanOrEqual(list.x + list.width)
 })
 
-test('내 팀·커뮤니티 활동·GitHub 연결은 마이페이지 탭에서 가고, 내 정보 상자와 탭이 그대로 남는다', async ({
+test('커뮤니티 활동·GitHub 연결은 마이페이지 탭에서 가고, 내 정보 상자와 탭이 그대로 남는다', async ({
   page,
 }) => {
   await loginAs(page, '/me')
   const nav = page.getByRole('navigation', { name: '마이페이지 메뉴' })
-  for (const name of ['내 팀', '커뮤니티 활동', 'GitHub 연결']) {
+  await expect(nav.getByRole('link', { name: '내 팀', exact: true })).toHaveCount(0)
+  for (const name of ['커뮤니티 활동', 'GitHub 연결']) {
     const link = nav.getByRole('link', { name, exact: true })
     await link.click()
     await expect(title(page)).toHaveText(name)

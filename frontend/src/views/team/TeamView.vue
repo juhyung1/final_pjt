@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
+import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
@@ -31,10 +32,11 @@ const showAdoptGone = computed(
 
 <template>
   <div class="flex w-full flex-col gap-5">
-    <div class="flex items-center justify-between gap-4">
-      <h1 tabindex="-1" class="font-heading text-title-sm text-ink">내 팀</h1>
-      <TeamInviteButton v-if="page.team.value" :invite-code="page.team.value.inviteCode" />
-    </div>
+    <BasePageHeader title="내 팀">
+      <template v-if="page.team.value" #default>
+        <TeamInviteButton :invite-code="page.team.value.inviteCode" />
+      </template>
+    </BasePageHeader>
 
     <p
       v-if="showAdoptGone"

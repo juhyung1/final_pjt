@@ -33,7 +33,7 @@ const section = computed(() => {
   const menu = auth.isLoggedIn ? sectionOf(route.path, route.fullPath) : null
   return menu === ADMIN_MENU && !auth.isAdmin ? null : menu
 })
-// 마이페이지(12/23)는 왼쪽에 메뉴 대신 내 정보 상자를, 본문 위에 밑줄 탭을 둔다. 내 팀·커뮤니티 활동·GitHub 연결도 같은 틀 안에 보인다.
+// 마이페이지(12/23)는 왼쪽에 메뉴 대신 내 정보 상자를, 본문 위에 밑줄 탭을 둔다. 커뮤니티 활동·GitHub 연결도 같은 틀 안에 보인다.
 const isMyPage = computed(() => section.value === MY_PAGE_MENU)
 const isSettings = computed(() => section.value === SETTINGS_MENU)
 const hasTabBar = computed(() => auth.isLoggedIn && route.meta.stickyBar !== true)
