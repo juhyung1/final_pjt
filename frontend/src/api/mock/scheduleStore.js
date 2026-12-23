@@ -59,6 +59,7 @@ export function createScheduleStore({ findPosting, ownsLivePosting = () => false
       memo: row.memo,
       postingId: row.postingId,
       postingTitle: posting?.title ?? null,
+      company: posting?.company ?? null,
       // 실시간 공공기관 공고를 저장해 만든 일정에만 있다(서버와 같다).
       ...(row.livePostingId ? { livePostingId: row.livePostingId } : {}),
     }
