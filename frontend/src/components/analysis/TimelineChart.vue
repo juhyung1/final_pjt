@@ -71,7 +71,7 @@ const label = computed(() => chartLabel(points, jobRoleName))
             :x="CHART.padLeft - 5"
             :y="yOf(level) + 3"
             text-anchor="end"
-            font-size="9"
+            font-size="11"
             class="fill-ink-muted"
           >
             {{ level }}
@@ -83,7 +83,7 @@ const label = computed(() => chartLabel(points, jobRoleName))
           :x="tick.x"
           :y="CHART.axisLabelY"
           :text-anchor="tick.anchor"
-          font-size="9"
+          font-size="11"
           class="fill-ink-muted"
         >
           {{ tick.text }}

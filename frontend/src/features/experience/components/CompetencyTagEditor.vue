@@ -54,7 +54,7 @@ const ai = useAiCompetencySuggestions(
 
 // 고를 수 있는 역량 버튼 모양(묶음 목록과 한 줄 목록이 같이 쓴다).
 const TAG_BUTTON =
-  'min-h-8 max-w-full cursor-pointer wrap-anywhere rounded-full border border-line bg-white px-3 text-label text-ink-soft transition-colors duration-fast ease-out-soft hover:border-primary-600 hover:bg-primary-50'
+  'min-h-8 max-w-full cursor-pointer wrap-anywhere rounded-full border border-line bg-white px-3 text-chip text-ink-soft transition-colors duration-fast ease-out-soft hover:border-primary-600 hover:bg-primary-50'
 
 function addTag(competency: CompetencyOption) {
   if (tags.value.some((t) => t.competencyId === competency.id)) return

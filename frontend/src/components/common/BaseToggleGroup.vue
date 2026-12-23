@@ -49,8 +49,8 @@ const { style: indicatorStyle, isAnimated } = useTabIndicator(root, () => model.
       :disabled="option.disabled"
       :class="
         cn(
-          'cursor-pointer border-0 bg-surface transition-colors duration-base ease-out-soft font-body text-sm leading-normal font-semibold text-ink-soft disabled:cursor-default disabled:opacity-50',
-          size === 'sm' ? 'px-3 py-1.75' : 'px-5 py-2.25',
+          'cursor-pointer border-0 bg-surface transition-colors duration-base ease-out-soft font-component text-chip leading-normal font-semibold text-ink-soft disabled:cursor-default disabled:opacity-50',
+          size === 'sm' ? 'px-3 py-1.75' : 'px-5 py-2.25 max-md:px-3',
           model === option.value &&
             'text-white disabled:bg-primary-50 disabled:font-bold disabled:text-primary-700 disabled:opacity-100',
         )
