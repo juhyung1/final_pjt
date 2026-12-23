@@ -8,7 +8,8 @@ import CompetencyTagList from '@/components/record/CompetencyTagList.vue'
 import ExperienceTypeBadge from '@/components/record/ExperienceTypeBadge.vue'
 import type { Experience } from '@/types/experience'
 
-// S-06 목록의 기록 한 줄. 카드 어디를 눌러도 상세로 가도록 링크를 카드 전체로 넓힌다(after 가상 요소).
+// S-06 목록의 기록 한 줄(목업 v2): 왼쪽 날짜, 가운데 제목·역량 이름, 오른쪽 종류 칩. 줄 사이 선은 목록이 긋는다.
+// 줄 어디를 눌러도 상세로 가도록 링크를 줄 전체로 넓힌다(after 가상 요소).
 interface Props {
   item: Experience
 }
@@ -27,7 +28,7 @@ const detailTo = computed(() => ({ name: 'ExperienceDetail', params: { id: item.
 
 <template>
   <article
-    class="relative flex items-center gap-4 rounded-lg border border-line-card bg-white p-4.5"
+    class="relative flex items-center gap-4 px-4.5 py-4 transition-colors duration-base ease-out-soft focus-within:bg-neutral-50 hover:bg-neutral-50 max-md:gap-3 max-md:px-3.5"
     @mouseenter="prefetch(detailTo)"
     @focusin="prefetch(detailTo)"
   >
@@ -40,19 +41,17 @@ const detailTo = computed(() => ({ name: 'ExperienceDetail', params: { id: item.
       <span v-if="endLabel" class="block text-xs font-medium text-ink-muted">{{ endLabel }}</span>
     </time>
     <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-      <div class="flex min-w-0 items-center gap-2">
-        <ExperienceTypeBadge :type="item.type" />
-        <h2 class="min-w-0 text-md font-semibold text-ink">
-          <RouterLink
-            class="line-clamp-1 text-ink no-underline after:absolute after:inset-0"
-            :to="{ name: 'ExperienceDetail', params: { id: item.id } }"
-          >
-            {{ experienceTitle(item) }}
-          </RouterLink>
-        </h2>
-      </div>
-      <CompetencyTagList :tags="item.competencies" />
+      <h2 class="min-w-0 text-md font-semibold text-ink">
+        <RouterLink
+          class="line-clamp-1 text-ink no-underline after:absolute after:inset-0 max-md:line-clamp-2"
+          :to="detailTo"
+        >
+          {{ experienceTitle(item) }}
+        </RouterLink>
+      </h2>
+      <CompetencyTagList :tags="item.competencies" name-only />
     </div>
+    <ExperienceTypeBadge class="shrink-0" :type="item.type" />
     <span class="shrink-0 text-title-lg text-ink-faint" aria-hidden="true">›</span>
   </article>
 </template>
