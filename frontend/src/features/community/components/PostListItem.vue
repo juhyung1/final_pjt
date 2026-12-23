@@ -27,7 +27,7 @@ const detailTo = computed(() => ({ name: 'PostDetail', params: { id: post.id } }
     :class="
       cn(
         'flex min-w-0 flex-col gap-1 px-5 py-3.5 text-label text-ink @2xl:flex-row @2xl:items-center @2xl:gap-0',
-        post.pinned && 'bg-primary-50',
+        post.pinned && 'bg-primary-100/60',
       )
     "
     @mouseenter="prefetch(detailTo)"

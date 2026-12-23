@@ -27,7 +27,7 @@ test('고정 글은 목록 한 줄과 상세 머리에 "고정"으로 읽히는 
   const pin = /<span v-if="post\.pinned"[^>]*title="고정">\s*<BaseIcon name="pin" label="고정"/
   const item = read('../src/features/community/components/PostListItem.vue')
   assert.match(item, pin)
-  assert.match(item, /post\.pinned && 'bg-primary-50'/)
+  assert.match(item, /post\.pinned && 'bg-primary-100\/60'/)
   const header = read('../src/features/community/components/PostDetailHeader.vue')
   assert.match(header, pin)
   assert.match(read('../src/utils/icons.ts'), /\bpin: \{/)

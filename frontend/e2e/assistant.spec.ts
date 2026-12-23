@@ -36,7 +36,7 @@ test('답변은 왼쪽, 내 질문은 오른쪽에 붙고 다시 열면 최신 �
 
   const area = (await log(page).boundingBox())!
   const mine = (await log(page).locator('.self-end').first().boundingBox())!
-  const reply = (await log(page).locator('.self-start').last().boundingBox())!
+  const reply = (await log(page).locator('[data-message].self-start').last().boundingBox())!
   const leftGap = (b: { x: number }) => b.x - area.x
   const rightGap = (b: { x: number; width: number }) => area.x + area.width - b.x - b.width
   expect(leftGap(reply)).toBeLessThan(20)
@@ -69,6 +69,60 @@ test('보내고 닫아도 답변을 받고, 끝나면 팝업에서 보던 화면
   await expect(log(page).getByText('닫아 두고 기다리는 질문', { exact: true })).toBeVisible()
   await expect(log(page).getByText(REPLY)).toBeVisible()
   await expect.poll(() => distanceToEnd(page)).toBeLessThan(8)
+})
+
+test('답변 말풍선이 보이고 근거는 한 줄로 접혀 있다가 누르면 펼쳐진다', async ({ page }) => {
+  await openAssistant(page)
+  await ask(page, '백엔드 개발자는 어떤 일을 하나요?')
+  const toggle = log(page).getByRole('button', { name: /^근거 \d+개 보기$/ })
+  await expect(toggle).toBeVisible({ timeout: 15_000 })
+  await expect(panel(page).getByText('AI 분석이 끝났어요.')).toHaveCount(0)
+  const bubble = log(page).locator('[data-message].self-start').last()
+  await expect(bubble).toHaveCSS('background-color', 'rgb(238, 241, 250)')
+  await expect(bubble.getByRole('listitem')).toHaveCount(0)
+  await toggle.click()
+  await expect(bubble.getByRole('listitem').last()).toBeInViewport({ ratio: 0.9 })
+  await expect(bubble.getByRole('button', { name: /^근거 \d+개 접기$/ })).toBeVisible()
+})
+
+test('추천 질문은 첫 질문 전에만 한 줄에 하나씩 세 개 보인다', async ({ page }) => {
+  await openAssistant(page)
+  const questions = log(page).getByRole('listitem').getByRole('button')
+  await expect(questions).toHaveCount(3)
+  const tops = await questions.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))
+  expect(new Set(tops).size).toBe(3)
+  await questions.first().click()
+  await expect(log(page).getByText(REPLY)).toBeVisible({ timeout: 15_000 })
+  await expect(log(page).getByText('React를 요구하는 공고는 몇 개예요?')).toHaveCount(0)
+})
+
+test('중단하면 답변도 알림도 오지 않고, 다시 시도하면 답을 받는다', async ({ page }) => {
+  await openAssistant(page)
+  await ask(page, '중단할 질문')
+  const stop = panel(page).getByRole('button', { name: '중단' })
+  await expect(panel(page).getByRole('button', { name: '보내기' })).toHaveCount(0)
+  await stop.click()
+  await expect(panel(page).getByText('중단했어요.')).toBeVisible()
+  await expect(page.getByLabel('질문 입력')).toBeFocused()
+  await expect(panel(page).getByRole('button', { name: '보내기' })).toBeVisible()
+
+  await page.waitForTimeout(7000) // 중단하지 않았다면 답이 왔을 시간
+  await expect(log(page).getByText(REPLY)).toHaveCount(0)
+  const jobs = await page.evaluate(async () => {
+    const { fetchNotifications } = await import('/src/api/notifications.ts' as string)
+    const { default: http } = await import('/src/api/http.ts' as string)
+    const rows = (await fetchNotifications(0, 20)).content as { message: string }[]
+    const { data } = await http.get('/assistant/history')
+    return {
+      notices: rows.filter((row) => row.message.startsWith('AI 도우미')).length,
+      history: JSON.stringify(data).includes('중단할 질문'),
+    }
+  })
+  expect(jobs).toEqual({ notices: 0, history: false })
+
+  await panel(page).getByRole('button', { name: '다시 시도' }).click()
+  await expect(log(page).getByText(REPLY)).toBeVisible({ timeout: 15_000 })
+  await expect(log(page).getByText('중단할 질문', { exact: true })).toHaveCount(1)
 })
 
 test('왼쪽 위 모서리를 끌거나 방향키로 크기를 바꾸고, 다시 열어도 그 크기다', async ({

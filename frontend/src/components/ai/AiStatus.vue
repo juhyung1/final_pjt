@@ -3,8 +3,8 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseStatus from '@/components/common/BaseStatus.vue'
 import BaseSpinner from '@/components/common/BaseSpinner.vue'
+import AiStopButton from './AiStopButton.vue'
 import AiWaitStages from './AiWaitStages.vue'
-import { useToast } from '@/features/notification/composables/useToast'
 import type { AiFeature, AiJobError, AiJobStatus } from '@/types/ai'
 import { aiErrorMessage, aiFailureChip, canRetryAiError } from '@/utils/aiErrorMessage'
 import { cn } from '@/utils/cn'
@@ -19,9 +19,9 @@ interface Props {
   feature?: AiFeature
   /** 주면 요청 중 3초 뒤부터 이 문구를 띠 아래에 보여 준다(AiWaitStages. 진행 단계가 아니라 추정 시간 안내) */
   stages?: readonly string[]
-  /** true 면 요청 중에 [그만 기다리기] 버튼을 보인다. 누르면 cancel 을 알리고 "기다리기를 멈췄어요" 토스트를 띄운다(서버에 작업 취소 API 가 없어서 기다림만 멈춘다. 폴링을 끊고 처음 상태로 돌리는 일은 부모가 한다) */
+  /** true 면 요청 중에 중단(■) 버튼을 보인다. 누르면 cancel 을 알린다(서버 작업까지 멈추는 일은 useAiJob.cancel 이 한다) */
   cancelable?: boolean
-  /** true 이고 status 가 idle 이면 "기다리기를 멈췄어요" 줄과 [결과 다시 보기] 버튼을 보인다. 부모가 useAiJob 의 stoppedWaiting 을 넘기고 resume 이벤트에서 ai.resume() 을 부른다(같은 Idempotency-Key 로 다시 보내 서버가 기존 작업을 돌려주므로 한도를 다시 쓰지 않는다) */
+  /** true 이고 status 가 idle 이면 "중단했어요" 줄과 [다시 시도] 버튼을 보인다. 부모가 useAiJob 의 stoppedWaiting 을 넘기고 resume 이벤트에서 ai.resume() 을 부른다(중단한 작업을 다시 실행해서 새 작업을 만들지 않는다) */
   resumable?: boolean
 }
 
@@ -34,9 +34,9 @@ const {
   resumable = false,
 } = defineProps<Props>()
 
-const emit = defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void; (e: 'resume'): void }>()
+defineEmits<{ (e: 'retry'): void; (e: 'cancel'): void; (e: 'resume'): void }>()
 
-// 요청 중(pending·running)이 30초 넘게 이어지면 기다려 달라는 안내를 보인다. 요청이 끝나거나 기다리기를 멈추면 지운다.
+// 요청 중(pending·running)이 30초 넘게 이어지면 기다려 달라는 안내를 보인다. 요청이 끝나거나 중단하면 지운다.
 const SLOW_NOTICE_MS = 30_000
 const isSlow = ref(false)
 let slowTimer: ReturnType<typeof setTimeout> | undefined
@@ -50,12 +50,6 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => clearTimeout(slowTimer))
-
-const { showToast } = useToast()
-function cancel() {
-  emit('cancel')
-  showToast({ title: '기다리기를 멈췄어요' })
-}
 
 type Tone = 'info' | 'success' | 'warning' | 'danger'
 
@@ -133,10 +127,8 @@ const MARKS = {
         )
       "
     >
-      <p class="min-w-0 flex-auto text-sm font-semibold">
-        기다리기를 멈췄어요. 작업은 서버에서 계속돼요.
-      </p>
-      <BaseButton variant="secondary" size="sm" @click="$emit('resume')">결과 다시 보기</BaseButton>
+      <p class="min-w-0 flex-auto text-sm font-semibold">중단했어요.</p>
+      <BaseButton variant="secondary" size="sm" @click="$emit('resume')">다시 시도</BaseButton>
     </div>
     <div
       v-else
@@ -153,16 +145,11 @@ const MARKS = {
       <BaseButton v-if="view.canRetry" variant="secondary" size="sm" @click="$emit('retry')">
         다시 시도
       </BaseButton>
-      <BaseButton v-if="view.busy && cancelable" variant="ghost" size="sm" @click="cancel">
-        그만 기다리기
-      </BaseButton>
+      <AiStopButton v-if="view.busy && cancelable" @click="$emit('cancel')" />
     </div>
     <AiWaitStages v-if="view?.busy && stages?.length" :stages="stages" />
     <p v-if="view?.busy && isSlow" class="text-xs text-ink-soft">
       오래 걸리고 있어요. 잠시만 더 기다려 주세요.
-    </p>
-    <p v-if="view?.busy && cancelable" class="text-xs text-ink-muted">
-      결과는 완료되면 알림으로 알려 드려요.
     </p>
     <!-- 하단 안내는 [다시 시도] 버튼과 함께 보이고 함께 숨는다(canRetry). 429 문구는 위 띠에 그대로 남는다 -->
     <p v-if="view?.retry && view?.canRetry" class="text-xs text-ink-muted">

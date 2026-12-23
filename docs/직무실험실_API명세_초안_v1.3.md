@@ -273,6 +273,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | GET | `/api/ai-jobs/quota` | - | 200 `{limit, used, remaining, resetsAt, unlimited}` (회원 전용, QA D-21) |
 | GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error, finishedAt}` |
 | POST | `/api/ai-jobs/{id}/retry` | - | 202 (조회와 같은 모양) |
+| POST | `/api/ai-jobs/{id}/cancel` | - | 200 (조회와 같은 모양). 진행 중이면 `FAILED`·`AI_JOB_CANCELLED`, 이미 끝났으면 그 결과 그대로. 남의 작업은 404 |
 | POST | `/api/ai-jobs/{id}/seen` | finishedAt? (받은 결과의 완료 시각) | 204. 남의 작업·없는 작업은 404 `AI_JOB_NOT_FOUND` |
 | GET | `/api/assistant/config` | - | 200 `{enabled, maxQuestionLength}` (회원 전용. `enabled`는 운영자 스위치) |
 | GET | `/api/assistant/history` | size?(기본 10, 1~20), beforeId?, afterId? | 200 `{items[{jobId, result}], hasMore, latestJobId}` (회원 전용, 12/22) |

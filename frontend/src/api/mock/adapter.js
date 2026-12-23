@@ -112,6 +112,10 @@ function saveAssistantJobs() {
 }
 
 function jobView(job) {
+  if (job.cancelled) {
+    const error = { code: 'AI_JOB_CANCELLED', message: '중단한 요청이에요.' }
+    return { id: job.id, feature: job.feature, status: 'FAILED', error }
+  }
   const elapsed = Date.now() - job.startedAt
   if (elapsed < PENDING_MS) return { id: job.id, feature: job.feature, status: 'PENDING' }
   if (elapsed < FINISH_MS) return { id: job.id, feature: job.feature, status: 'RUNNING' }
@@ -509,7 +513,7 @@ function handle(config) {
     return respond(config, 200, view)
   }
 
-  const jobMatch = url.match(/^\/ai-jobs\/(\d+)(\/retry|\/seen)?$/)
+  const jobMatch = url.match(/^\/ai-jobs\/(\d+)(\/retry|\/seen|\/cancel)?$/)
   if (jobMatch) {
     const job = jobs.get(Number(jobMatch[1]))
     if (!job) return respond(config, 404, errorBody('AI_JOB_NOT_FOUND', '작업을 찾을 수 없어요.'))
@@ -522,7 +526,21 @@ function handle(config) {
       markMockJobSeen(job.id)
       return respond(config, 204, null)
     }
+    if (method === 'post' && jobMatch[2] === '/cancel') {
+      // 이미 끝난 작업은 그대로 두고 그 알림만 읽음으로 한다. 중단한 작업은 알림을 만들지 않는다.
+      if (['PENDING', 'RUNNING'].includes(jobView(job).status)) job.cancelled = true
+      else markMockJobSeen(job.id)
+      return respond(config, 200, jobView(job))
+    }
     if (method === 'post' && jobMatch[2]) {
+      // 끝나지 않았거나 성공한 작업은 다시 시도할 수 없다(서버와 같다)
+      if (jobView(job).status !== 'FAILED')
+        return respond(
+          config,
+          409,
+          errorBody('AI_JOB_NOT_RETRYABLE', '실패한 작업만 다시 시도할 수 있어요.'),
+        )
+      job.cancelled = false
       // 다시 시도하면 이번에는 성공하게 둔다.
       job.fail = false
       job.startedAt = Date.now()

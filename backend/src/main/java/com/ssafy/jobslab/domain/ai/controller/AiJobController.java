@@ -70,6 +70,18 @@ public class AiJobController {
 		notifications.markAiJobSeen(currentUser.requireId(authentication), id, request == null ? null : request.finishedAt());
 	}
 
+	@Operation(summary = "AI 작업 중단", description = "진행 중(PENDING·RUNNING)이면 FAILED(error.code=AI_JOB_CANCELLED)로 끝내고 결과·알림을 만들지 않는다. 이미 끝난 작업은 상태를 바꾸지 않고, "
+			+ "중단 직전에 성공했으면 그 완료 알림만 읽음으로 한다. 응답은 조회와 같은 모양이다. 하루 한도는 돌려주지 않지만 retry 로 다시 시도해도 더 세지 않는다. 남의 작업은 404.")
+	@PostMapping("/{id}/cancel")
+	public JobResponse cancel(Authentication authentication, @PathVariable long id) {
+		long userId = currentUser.requireId(authentication);
+		JobResponse job = aiJobService.cancel(userId, id);
+		if ("SUCCEEDED".equals(job.status())) {
+			notifications.markAiJobSeen(userId, id, null);
+		}
+		return job;
+	}
+
 	@Operation(summary = "AI 작업 재시도", description = "FAILED 작업만. 아니면 409 AI_JOB_NOT_RETRYABLE.")
 	@PostMapping("/{id}/retry")
 	@ResponseStatus(HttpStatus.ACCEPTED)

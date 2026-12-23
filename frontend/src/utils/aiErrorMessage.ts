@@ -12,6 +12,7 @@ const GENERIC: Record<string, string> = {
   AI_BUSY: '지금 AI를 쓰는 사람이 많아요. 잠시 후 다시 시도해 주세요.',
   AI_TIMEOUT: 'AI 답이 늦어지고 있어요. 다시 시도해 주세요. 계속되면 잠시 후에 해 보세요.',
   AI_JOB_FAILED: 'AI가 이번에는 결과를 만들지 못했어요. 한 번 더 시도해 주세요.',
+  AI_JOB_CANCELLED: '중단한 요청이에요. 다시 시도하면 결과를 받을 수 있어요.',
   AI_JOB_NOT_RETRYABLE: '이 작업은 다시 시도할 수 없어요. 처음부터 다시 요청해 주세요.',
   NETWORK_ERROR: '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.',
 }
@@ -82,6 +83,8 @@ export function aiFailureChip(code: string | undefined, status?: number): AiFail
     case 'AI_BUSY':
     case 'NETWORK_ERROR':
       return { label: '잠시 후 다시', tone: 'warning' }
+    case 'AI_JOB_CANCELLED':
+      return { label: '중단', tone: 'warning' }
     case 'AI_NOT_CONFIGURED':
       return { label: '준비 중', tone: 'warning' }
     default:

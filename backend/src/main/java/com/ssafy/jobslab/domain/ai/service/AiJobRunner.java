@@ -54,6 +54,8 @@ public class AiJobRunner {
 	static final int MAX_ATTEMPTS = 2;
 	/** 결과 저장 트랜잭션을 교착 상태 등 잠금 실패로 지면 처음부터 다시 실행하는 최대 횟수 (W1-16 MySQL 점검). */
 	static final int MAX_SAVE_ATTEMPTS = 3;
+	/** 사용자가 중단한 작업(AiJobService.cancel)의 error.code. */
+	static final String CANCELLED = "AI_JOB_CANCELLED";
 
 	private static final Logger log = LoggerFactory.getLogger(AiJobRunner.class);
 
@@ -422,6 +424,10 @@ public class AiJobRunner {
 			ValidationResult result = call.validator().apply(completion.content());
 			log.info("ai_job={} feature={} attempt={} latencyMs={} tokens={} ok={}", job.id(), job.feature(), attempt,
 					latency, completion.totalTokens(), result.ok());
+			if (isStopped(job.id())) {
+				fail(job.id(), completion.totalTokens(), latency, CANCELLED);
+				return;
+			}
 			if (result.ok()) {
 				aiJobMapper.insertCallLog(job.id(), completion.totalTokens(), latency, null);
 				succeed(job, objectMapper.writeValueAsString(result.body()), call.sourceRevision());
@@ -507,6 +513,8 @@ public class AiJobRunner {
 				// 이 트랜잭션 안에서 발행한다. 알림 리스너는 AFTER_COMMIT 이라 결과·상태가 커밋된 뒤에만 알림이 생기고,
 				// 잠금 실패로 롤백돼 다시 저장하면(retryOnLockFailure) 롤백된 시도의 이벤트는 버려져 한 번만 나간다.
 				events.publishEvent(new AiJobFinishedEvent(job.id(), true));
+			} else {
+				status.setRollbackOnly(); // 저장하는 사이 사용자가 중단했다(cancel). 결과를 남기지 않고 알리지도 않는다
 			}
 		});
 	}
@@ -571,6 +579,11 @@ public class AiJobRunner {
 		}
 	}
 
+	/** 실행하는 동안 사용자가 중단했는지(cancel 은 상태를 RUNNING 에서 FAILED 로 바꾼다). */
+	private boolean isStopped(long jobId) {
+		return aiJobMapper.findJob(jobId).filter(job -> "RUNNING".equals(job.status())).isEmpty();
+	}
+
 	private void fail(long jobId, Integer tokens, Integer latencyMs, String error) {
 		failFrom(jobId, "RUNNING", tokens, latencyMs, error);
 	}
@@ -580,8 +593,14 @@ public class AiJobRunner {
 	 * 실패 때 다른 테이블을 바꾸는 기능은 없다(EXTRACT 도 요구 사항은 성공 저장 트랜잭션에서만 바뀐다).
 	 */
 	void failFrom(long jobId, String from, Integer tokens, Integer latencyMs, String error) {
-		if (aiJobMapper.findJob(jobId).isEmpty()) {
+		Optional<JobRow> found = aiJobMapper.findJob(jobId);
+		if (found.isEmpty()) {
 			return; // 작업 행이 없으면 기록할 곳이 없다. SKILL_TAG 는 경험을 지워도 작업 행을 남기므로(experience_id 만 비운다) 보통 여기 오지 않는다
+		}
+		if (!from.equals(found.get().status())) {
+			// 실행하는 동안 사용자가 중단했다(cancel). 쓴 토큰만 남기고, 화면에는 이 오류 대신 중단으로 보이게 한다
+			aiJobMapper.insertCallLog(jobId, tokens, latencyMs, CANCELLED);
+			return;
 		}
 		aiJobMapper.insertCallLog(jobId, tokens, latencyMs, error);
 		if (aiJobMapper.changeStatus(jobId, from, "FAILED") == 1) {
@@ -610,6 +629,7 @@ public class AiJobRunner {
 			Map.entry("AI_NOT_CONFIGURED", "AI 설정이 아직 준비되지 않았어요."),
 			Map.entry("AI_BUSY", "AI 요청이 많아요. 잠시 후 다시 시도해 주세요."),
 			Map.entry("AI_JOB_INTERRUPTED", "서버가 다시 시작되어 AI 작업이 멈췄어요. 다시 시도해 주세요."),
+			Map.entry(CANCELLED, "중단한 요청이에요. 다시 시도하면 결과를 받을 수 있어요."),
 			Map.entry("ANALYSIS_NOT_FOUND", "분석 결과를 찾을 수 없어요."),
 			Map.entry("POSTING_NOT_FOUND", "공고를 찾을 수 없어요."),
 			Map.entry("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요."),
