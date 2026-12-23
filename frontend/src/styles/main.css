@@ -61,13 +61,16 @@
   --color-primary-700: var(--ds-color-primary-700);
   --color-primary-800: var(--ds-color-primary-800);
   --color-indigo-500: var(--ds-color-indigo-500);
+  --color-purple-50: var(--ds-color-purple-50);
   --color-purple-300: var(--ds-color-purple-300);
+  --color-purple-700: var(--ds-color-purple-700);
   --color-coral-50: var(--ds-color-coral-50);
   --color-coral-500: var(--ds-color-coral-500);
   --color-coral-600: var(--ds-color-coral-600);
   --color-coral-700: var(--ds-color-coral-700);
   --color-mint-50: var(--ds-color-mint-50);
   --color-mint-600: var(--ds-color-mint-600);
+  --color-mint-700: var(--ds-color-mint-700);
   --color-amber-50: var(--ds-color-amber-50);
   --color-amber-400: var(--ds-color-amber-400);
   --color-amber-600: var(--ds-color-amber-600);

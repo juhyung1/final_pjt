@@ -4,4 +4,6 @@ export interface ExperienceFilters {
   to: string
   type: string
   competencyId: string
+  jobRoleId: string
+  keyword: string
 }
