@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import type { RouteLocationNormalized } from 'vue-router'
-import { isPageMove } from '@/utils/pageMove'
+import { isPageMove } from '@/utils/scrollRestore'
 
 /**
  * 화면 이동 전환(View Transitions API). 앱 안에서 화면이 바뀌면 이전 화면이 새 화면으로 겹쳐 바뀌고 본문만 살짝 올라온다(main.css 의 is-page-moving).
