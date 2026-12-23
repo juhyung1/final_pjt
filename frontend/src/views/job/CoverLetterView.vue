@@ -10,13 +10,16 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
+import CoverGuideCard from '@/components/posting/CoverGuideCard.vue'
 import CoverJobStatus from '@/components/posting/CoverJobStatus.vue'
 import CoverPaper from '@/components/posting/CoverPaper.vue'
 import CoverPostingBar from '@/components/posting/CoverPostingBar.vue'
 import CoverQuestionTabs from '@/components/posting/CoverQuestionTabs.vue'
 import CoverReviewSide from '@/components/posting/CoverReviewSide.vue'
+import CoverRewriteCard from '@/components/posting/CoverRewriteCard.vue'
 import CoverWriteSide from '@/components/posting/CoverWriteSide.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import { useCoverGuide } from '@/features/posting/composables/useCoverGuide'
 import { useCoverPage } from '@/features/posting/composables/useCoverPage'
 import { useCoverReviewFlow } from '@/features/posting/composables/useCoverReviewFlow'
 import { useCoverWorkspace } from '@/features/posting/composables/useCoverWorkspace'
@@ -41,6 +44,9 @@ watch(
   (key) => key !== null && reviewFlow.ensure(),
   { immediate: true },
 )
+// 글의 구조 진단과 보완 답변, 다시 쓴 글(12/23).
+const guide = useCoverGuide(work, reviewFlow)
+const { checks: guideChecks, isReplaced, rewritten } = guide
 // 첨삭 결과가 있을 때만 형광펜·비교를 보인다. 없거나 다시 받는 동안은 쓰는 상태다.
 const view = computed(() => (work.isReviewed.value ? reviewFlow.view.value : 'write'))
 const side = useTemplateRef<{ reveal: () => void }>('side')
@@ -176,14 +182,25 @@ const label = computed(() =>
         <section class="flex w-full flex-col gap-3 lg:w-85 lg:shrink-0" aria-label="첨삭">
           <CoverJobStatus :work="work" kind="review" />
           <CoverWriteSide v-if="view === 'write'" :work="work" :is-busy="isBusy" />
-          <CoverReviewSide
-            v-else
-            ref="side"
-            :flow="reviewFlow"
-            :text="work.text.value"
-            :missing="work.missing.value"
-            :terms="terms"
-          />
+          <template v-else>
+            <CoverJobStatus :work="work" kind="rewrite" />
+            <CoverRewriteCard
+              v-if="rewritten"
+              :answer="rewritten"
+              @accept="guide.accept"
+              @dismiss="guide.dismiss"
+            />
+            <CoverGuideCard v-if="guideChecks.length" :guide="guide" />
+            <CoverReviewSide
+              ref="side"
+              :flow="reviewFlow"
+              :text="work.text.value"
+              :missing="work.missing.value"
+              :terms="terms"
+              :has-guide="guideChecks.length > 0"
+              :is-replaced="isReplaced"
+            />
+          </template>
         </section>
       </div>
     </template>

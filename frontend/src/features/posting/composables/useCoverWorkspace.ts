@@ -27,7 +27,7 @@ import {
   type CoverJobKind,
 } from '../aiJobEntry'
 import type { HelperRef } from '@/types/posting'
-import type { CoverQuestionInput } from '@/types/cover'
+import type { CoverFollowUp, CoverQuestionInput } from '@/types/cover'
 
 const BLOCKING_CODES = [
   'EVAL_POSTING_LOCKED',
@@ -39,7 +39,7 @@ const EXPERIENCE_CHOICES = 30
 /**
  * S-35 자기소개서 작업 화면의 상태. 문항마다의 글·AI 작업은 useCoverQuestions 가 맡는다. 왼쪽은 글 한 장(문항·내 글), 오른쪽은 쓰는 동안 사용할 경험, 첨삭을 받으면 첨삭 카드.
  * 초안(C1)·첨삭(C2) 요청은 버튼을 눌렀을 때만 보낸다(요청 한 번이 하루 AI 한도를 쓴다). 내가 고친 글은 "저장"을 누르면 서버에 남는다(useSavedCover, 12/23).
- * 알림에서 ?aiJobId= 로 들어오면 그 작업을 읽어 초안(COVER_DRAFT)은 글에, 첨삭(COVER_REVIEW)은 형광펜과 카드로 보여 준다.
+ * 알림에서 ?aiJobId= 로 들어오면 그 작업을 읽어 초안(COVER_DRAFT)은 글에, 첨삭(COVER_REVIEW)은 형광펜과 카드로, 다시 쓰기(COVER_REWRITE)는 다시 쓴 글을 글 자리에 보여 준다.
  * 작업이 없거나(404) 이 공고의 자소서 작업이 아니면 빈 작업 공간 그대로 둔다. 서버 결과에 있는 문항만 입력 칸에 채운다.
  * 사용할 경험은 화면 선택이다. 일부를 뺐을 때만 요청에 experienceIds 를 실어 보내고 서버가 아직 모르면 무시한다(백엔드 추가 필요).
  */
@@ -135,8 +135,8 @@ export function useCoverWorkspace(
     const target = Number(postingId.value)
     try {
       for (const kind of coverTryOrder(route.query.tab)) {
-        const job = kind === 'review' ? work.opened.reviewJob : work.opened.draftJob
-        const feature = kind === 'review' ? FEATURES.review : FEATURES.draft
+        const job = work.opened[`${kind}Job`]
+        const feature = FEATURES[kind]
         const seen: { kind: CoverJobKind | null } = { kind: null }
         const opened = await job.open(Number(id), feature, { postingId: target }, (data) => {
           seen.kind = coverJobKind(data, target)
@@ -257,6 +257,25 @@ export function useCoverWorkspace(
       )
   }
 
+  /** 보완 질문에 답한 내용을 넣어 지금 문항의 글을 다시 써 달라고 한다. 글은 바꾸지 않고 결과만 받는다. */
+  function requestRewrite(answers: CoverFollowUp[]) {
+    formError.value = validateQuestions([questions.value[selected.value]!], true)
+    if (formError.value || answers.length === 0) return
+    const body = toRequestQuestions([questions.value[selected.value]!], true).map((q) => ({
+      ...q,
+      answers,
+    }))
+    const kept = choices.value.map((c) => c.id).filter((id) => !excluded.value.includes(id))
+    const picked = excluded.value.length ? { experienceIds: kept } : {}
+    // 같은 답으로 다시 눌러도 새 글을 받을 수 있게 매번 새 키로 요청한다.
+    const salt = coverKeySalt(excluded.value, true, Date.now())
+    work.rewriteJob.value.start(
+      FEATURES.rewrite,
+      { postingId: Number(postingId.value), questions: body, ...picked },
+      { idempotencyKey: requestKey(FEATURES.rewrite, postingId.value, body, salt) },
+    )
+  }
+
   type CoverJob = ReturnType<typeof useAiJob>
   function blockingOf(job: Pick<CoverJob, 'status' | 'error'>): string {
     const err = job.error.value
@@ -298,7 +317,11 @@ export function useCoverWorkspace(
     draftSavedAt: draftState.lastSavedAt,
     draftJob: work.draftJob,
     reviewJob: work.reviewJob,
+    rewriteJob: work.rewriteJob,
+    rewriteAnswer: work.rewriteAnswer,
+    requestRewrite,
     reviewKey: work.reviewKey,
+    reviewAnswer: work.reviewAnswer,
     isBusy: work.isBusy,
     draft,
     claims,

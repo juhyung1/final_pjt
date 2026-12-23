@@ -4,10 +4,16 @@ import {
   MAX_QUESTIONS,
   normalizeCoverDraft,
   normalizeCoverReview,
+  normalizeCoverRewrite,
   recoverReviewText,
 } from '@/api/coverLetter'
 import { useAiJob } from '@/composables/useAiJob'
-import type { CoverQuestionInput, RawCoverDraft, RawCoverReview } from '@/types/cover'
+import type {
+  CoverQuestionInput,
+  RawCoverDraft,
+  RawCoverReview,
+  RawCoverRewrite,
+} from '@/types/cover'
 import { coverResultQuestions } from '../aiJobEntry'
 import { mayReplaceQuestions } from '../coverQuestionSafety'
 
@@ -31,6 +37,7 @@ const blank = (): CoverQuestionInput => ({ question: '', limit: COVER_LIMIT, tex
 const createJobs = () => ({
   draftJob: useAiJob<RawCoverDraft>(),
   reviewJob: useAiJob<RawCoverReview>(),
+  rewriteJob: useAiJob<RawCoverRewrite>(),
 })
 
 /**
@@ -61,6 +68,7 @@ export function useCoverQuestions() {
   function discardOwn(slot: number) {
     own[slot]!.draftJob.discard()
     own[slot]!.reviewJob.discard()
+    own[slot]!.rewriteJob.discard()
     snapshots[slot] = null
   }
   /** 문항을 통째로 바꾼다(저장한 글·임시저장·알림 결과). linked 면 알림으로 연 작업을 문항 순서대로 잇는다. */
@@ -74,6 +82,7 @@ export function useCoverQuestions() {
   function discardJobs() {
     opened.draftJob.discard()
     opened.reviewJob.discard()
+    opened.rewriteJob.discard()
     own.forEach((_, slot) => discardOwn(slot))
     cells.value = cells.value.map((c) => createCell(c.slot))
   }
@@ -85,12 +94,21 @@ export function useCoverQuestions() {
     ['pending', 'running'].includes(job.status.value)
   const isBusy = (index: number) => {
     const c = cells.value[index]
-    return c !== undefined && (isRunning(draftJobOf(c)) || isRunning(reviewJobOf(c)))
+    return (
+      c !== undefined && [draftJobOf(c), reviewJobOf(c), own[c.slot]!.rewriteJob].some(isRunning)
+    )
   }
 
   // --- 지금 문항 ---
   const draftJob = computed(() => draftJobOf(cell.value))
   const reviewJob = computed(() => reviewJobOf(cell.value))
+  /** 보완 답변을 반영한 다시 쓰기. 첨삭 결과에 딸린 작업이라 첨삭을 비우거나 새로 받으면 함께 버린다 */
+  const rewriteJob = computed(() => own[cell.value.slot]!.rewriteJob)
+  const rewriteAnswer = computed(() =>
+    rewriteJob.value.status.value === 'succeeded'
+      ? normalizeCoverRewrite(rewriteJob.value.result.value)
+      : null,
+  )
   const draftAnswer = computed(() => {
     const job = draftJob.value
     if (job.status.value !== 'succeeded') return null
@@ -107,6 +125,7 @@ export function useCoverQuestions() {
 
   /** 앞 글에 받은 첨삭(건수·지적 카드)은 바뀐 글에 대한 확인이 아니라서 그 문항의 첨삭만 비운다. */
   function clearReview(c: Cell) {
+    own[c.slot]!.rewriteJob.discard()
     if (c.reviewFrom !== null) c.reviewFrom = null
     else own[c.slot]!.reviewJob.discard()
   }
@@ -135,6 +154,7 @@ export function useCoverQuestions() {
     const c = cell.value
     if (kind === 'review') {
       c.reviewFrom = null
+      own[c.slot]!.rewriteJob.discard()
       return own[c.slot]!.reviewJob
     }
     c.draftFrom = null
@@ -197,6 +217,17 @@ export function useCoverQuestions() {
     )
   })
 
+  // 다시 쓰기 알림은 다시 쓴 글을 입력 칸에 채운다(초안 알림과 같다).
+  watch(opened.rewriteJob.result, (result) => {
+    if (!result) return
+    fillOpened(
+      coverResultQuestions(result, COVER_LIMIT).map((q, i) => ({
+        ...q,
+        text: normalizeCoverRewrite(result, i)?.text ?? '',
+      })),
+    )
+  })
+
   function addQuestion() {
     if (questions.value.length >= MAX_QUESTIONS) return
     const slot = own.findIndex((_, i) => !cells.value.some((c) => c.slot === i))
@@ -227,6 +258,8 @@ export function useCoverQuestions() {
     opened,
     draftJob,
     reviewJob,
+    rewriteJob,
+    rewriteAnswer,
     draftAnswer,
     review,
     reviewAnswer,

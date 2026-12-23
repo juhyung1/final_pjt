@@ -1,4 +1,10 @@
-import type { CoverClaim, CoverMissing, CoverSuggestion } from '@/types/cover'
+import type {
+  CoverCheck,
+  CoverClaim,
+  CoverFollowUp,
+  CoverMissing,
+  CoverSuggestion,
+} from '@/types/cover'
 import type { HelperRef } from '@/types/posting'
 
 // 자소서 첨삭(형광펜, 처음과 비교, 버전 기록)의 순수 계산. 화면 상태는 useCoverReviewFlow 가 맡는다.
@@ -101,6 +107,17 @@ export function missingInText(missing: readonly CoverMissing[], text: string): C
       (x, y) => Number(y.requirementType === 'REQUIRED') - Number(x.requirementType === 'REQUIRED'),
     )
     .slice(0, 5)
+}
+
+/** 보완 질문 중 답을 적은 것만 요청 모양으로 모은다. 질문이 없는(이미 글에 있는) 항목의 답은 보내지 않는다. */
+export function followUps(
+  checks: readonly CoverCheck[],
+  answers: Readonly<Record<string, string>>,
+): CoverFollowUp[] {
+  return checks.flatMap(({ key, question }) => {
+    const answer = answers[key]?.trim()
+    return question && answer ? [{ key, question, answer }] : []
+  })
 }
 
 export type ApplyResult =

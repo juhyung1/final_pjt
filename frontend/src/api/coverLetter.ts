@@ -1,16 +1,22 @@
-// S-35 자소서 초안(C1, COVER_DRAFT)·첨삭(C2, COVER_REVIEW)의 순수 규칙. http 를 불러오지 않아 노드 테스트로 확인한다.
+// S-35 자소서 초안(C1, COVER_DRAFT)·첨삭(C2, COVER_REVIEW)·다시 쓰기(C3, COVER_REWRITE)의 순수 규칙. http 를 불러오지 않아 노드 테스트로 확인한다.
 // 길이 한도는 서버(CoverRequests)와 같다. 서버도 다시 검사하므로 여기서는 입력 중에 안내하는 용도다. 타입은 types/cover.ts 에 있다.
 import { aiErrorMessage } from '../utils/aiErrorMessage.ts'
 import type { HelperRef, RawHelperRef } from '@/types/posting'
 import type {
+  CoverCheck,
+  CoverCheckStatus,
   CoverDraft,
   CoverError,
   CoverFeatures,
+  CoverMaterial,
   CoverQuestionInput,
   CoverRequestQuestion,
   CoverReview,
+  CoverRewriteAnswer,
   RawCoverDraft,
   RawCoverReview,
+  RawCoverReviewAnswer,
+  RawCoverRewrite,
 } from '@/types/cover'
 
 export const MAX_QUESTIONS = 3
@@ -19,8 +25,13 @@ export const MIN_LIMIT = 100
 export const MAX_LIMIT = 2000
 export const DEFAULT_LIMIT = 500
 export const MAX_TEXT_CHARS = 3000
+export const MAX_ANSWER_CHARS = 500
 
-export const FEATURES: CoverFeatures = { draft: 'COVER_DRAFT', review: 'COVER_REVIEW' }
+export const FEATURES: CoverFeatures = {
+  draft: 'COVER_DRAFT',
+  review: 'COVER_REVIEW',
+  rewrite: 'COVER_REWRITE',
+}
 
 /** 글자 수: 공백을 포함해 센다 (서버와 같은 유니코드 코드 포인트 기준). */
 export function charCount(text: unknown): number {
@@ -126,7 +137,8 @@ export function requestKey(
   fresh = '',
 ): string {
   const base = `${feature}|${postingId}|${JSON.stringify(questions)}`
-  return `cover-${feature === FEATURES.review ? 'review' : 'draft'}-${postingId}-${hash53(base)}${fresh ? `-${fresh}` : ''}`
+  const kind = feature.replace('COVER_', '').toLowerCase()
+  return `cover-${kind}-${postingId}-${hash53(base)}${fresh ? `-${fresh}` : ''}`
 }
 
 const refs = (list: RawHelperRef[] | null | undefined): HelperRef[] => {
@@ -208,6 +220,50 @@ export function usedRequirements(draft: CoverDraft): HelperRef[] {
   return [...seen.values()]
 }
 
+const STATUSES: readonly string[] = ['GOOD', 'WEAK', 'MISSING'] satisfies CoverCheckStatus[]
+
+function normalizeChecks(list: RawCoverReviewAnswer['checks']): CoverCheck[] {
+  return (Array.isArray(list) ? list : []).flatMap((c) =>
+    c?.key && c.label && STATUSES.includes(c.status ?? '')
+      ? [
+          {
+            key: c.key,
+            label: c.label,
+            status: c.status as CoverCheckStatus,
+            quote: c.quote ?? '',
+            comment: c.comment ?? '',
+            question: c.status === 'GOOD' ? '' : (c.question ?? ''),
+            hint: c.hint ?? '',
+          },
+        ]
+      : [],
+  )
+}
+
+function normalizeMaterial(raw: RawCoverReviewAnswer['material']): CoverMaterial | null {
+  const [experience] = refs(raw?.experience ? [raw.experience] : [])
+  return experience && raw?.reason ? { experience, reason: raw.reason } : null
+}
+
+/** 다시 쓰기 결과에서 요청한 문항(하나)의 글. 글이 없으면 null. */
+export function normalizeCoverRewrite(
+  result: RawCoverRewrite | null | undefined,
+  index = 0,
+): CoverRewriteAnswer | null {
+  const answer = result?.answers?.[index]
+  if (!answer?.text) return null
+  const limit = Number(answer.limit) || 0
+  const count = charCount(answer.text)
+  return {
+    text: answer.text,
+    limit,
+    charCount: count,
+    overBy: limit > 0 ? Math.max(0, count - limit) : 0,
+    unsupportedSkills: (answer.unsupportedSkills ?? []).filter((s): s is string => Boolean(s)),
+    isTrimmed: answer.isTrimmed === true,
+  }
+}
+
 /** 첨삭 결과를 화면 모양으로 바꾼다. 빠진 요구는 서버가 정한 목록이고 sentence 만 AI 문장이다. */
 export function normalizeCoverReview(result: RawCoverReview | null | undefined): CoverReview {
   const missing = result?.missing
@@ -233,6 +289,9 @@ export function normalizeCoverReview(result: RawCoverReview | null | undefined):
         limit,
         charCount: count,
         overBy: Math.max(0, count - limit),
+        questionType: a.questionTypeLabel ?? '',
+        checks: normalizeChecks(a.checks),
+        material: normalizeMaterial(a.material),
         claims: (Array.isArray(claims) ? claims : []).flatMap((c) =>
           typeof c?.quote === 'string' && c.quote
             ? [{ quote: c.quote, reason: String(c.reason ?? ''), experiences: refs(c.experiences) }]

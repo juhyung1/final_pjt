@@ -89,6 +89,10 @@ test('AI 작업 알림은 aiFeature 별 결과 화면으로 간다', () => {
     '/postings/9/cover-letter?tab=review&aiJobId=31',
   )
   assert.equal(
+    notificationTarget(aiJob('COVER_REWRITE', { postingId: 9 })),
+    '/postings/9/cover-letter?tab=rewrite&aiJobId=31',
+  )
+  assert.equal(
     notificationTarget(aiJob('POSTING_HELPER', { postingId: 9 })),
     '/postings/9?aiJobId=31',
   )

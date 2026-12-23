@@ -75,6 +75,39 @@ test('직접 고치기: 고치기 전에는 첨삭으로 돌아올 수 있고, �
   await expect(button(page, '첨삭 받기')).toBeEnabled()
 })
 
+test('글의 구조: 보완 질문에 답하면 다시 쓴 글을 확인한 뒤 바꾸고, 처음 글로 되돌린다', async ({
+  page,
+}) => {
+  await review(page)
+  const guide = page.getByRole('region', { name: '글의 구조' })
+  await expect(guide).toContainText('6개 중 2개를 보완하면 좋아요')
+  await expect(button(page, '답변을 넣어 다시 쓰기')).toBeDisabled()
+  // 답변 칸이 무엇을 적으면 좋은지 알려 준다
+  await expect(guide.getByPlaceholder('전 → 후 값과 잰 방법', { exact: false })).toBeVisible()
+  await guide
+    .getByLabel('전과 후가 어떻게 달라졌고 무엇으로 확인했나요?')
+    .fill('응답 시간을 재서 확인했어요.')
+  await button(page, '답변을 넣어 다시 쓰기').click()
+
+  const rewritten = page.getByRole('region', { name: '다시 쓴 글', exact: true })
+  await expect(rewritten).toContainText('응답 시간을 재서 확인했어요.', { timeout: 15_000 })
+  // 확인하기 전에는 내 글이 그대로다
+  await expect(marked(page)).not.toContainText('응답 시간을 재서 확인했어요.')
+  await button(page, '이 글로 바꾸기').click()
+  await expect(rewritten).toBeHidden()
+  const after = page.getByRole('region', { name: '고친 글', exact: true })
+  await expect(after).toContainText('응답 시간을 재서 확인했어요.')
+  // 진단과 짚은 문장은 바꾸기 전 글의 것이라 사라지고, 다시 첨삭을 받을 수 있다
+  await expect(guide).toContainText('답변을 넣은 글로 바꿨어요')
+  await expect(side(page)).not.toContainText('3건 중')
+  await expect(button(page, '다시 첨삭 받기')).toBeEnabled()
+  await button(page, '처음 글로 되돌리기').click()
+  await expect(after).not.toContainText('응답 시간을 재서 확인했어요.')
+  await expect(guide.getByLabel('전과 후가 어떻게 달라졌고 무엇으로 확인했나요?')).toHaveValue(
+    '응답 시간을 재서 확인했어요.',
+  )
+})
+
 test('쓰는 상태: 경험을 끄고, 공고 바꾸기 칸을 연다', async ({ page }) => {
   const first = side(page).getByRole('switch').first()
   await expect(first).toBeChecked()

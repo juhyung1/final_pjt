@@ -46,7 +46,7 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>
  * 근거 검증에 실패하면 한 번만 다시 부르고, 또 실패하면 FAILED(AI_INVALID_OUTPUT)다.
  * 호출마다 ai_call_log 에 토큰·지연·실패 코드만 남기고 프롬프트·응답 원문은 남기지 않는다.
- * 기능(BRIEFING·EXPERIMENT·RETRO·EXTRACT·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·SKILL_TAG·JOB_COMPARE)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
+ * 기능(BRIEFING·EXPERIMENT·RETRO·EXTRACT·POSTING_HELPER·COVER_DRAFT·COVER_REVIEW·COVER_REWRITE·SKILL_TAG·JOB_COMPARE)마다 프롬프트와 검사기만 다르고 호출·재시도·캐시·저장은 같다.
  * 실패 코드는 마지막 호출 기록의 validation_error 에 "코드:세부" 로 적고, 조회 API 가 앞부분을 error.code 로 쓴다.
  */
 @Component
@@ -69,6 +69,7 @@ public class AiJobRunner {
 	private final PostingHelperPrompt postingHelperPrompt;
 	private final CoverDraftPrompt coverDraftPrompt;
 	private final CoverReviewPrompt coverReviewPrompt;
+	private final CoverRewritePrompt coverRewritePrompt;
 	private final SkillTagPrompt skillTagPrompt;
 	private final JobComparePrompt jobComparePrompt;
 	private final AssistantPrompt assistantPrompt;
@@ -85,7 +86,7 @@ public class AiJobRunner {
 
 	public AiJobRunner(AiJobMapper aiJobMapper, BriefingPrompt briefingPrompt, ExperimentPrompt experimentPrompt,
 			ExtractPrompt extractPrompt, ExtractAllowList extractAllowList, RetroPrompt retroPrompt, PostingHelperPrompt postingHelperPrompt,
-			CoverDraftPrompt coverDraftPrompt, CoverReviewPrompt coverReviewPrompt, SkillTagPrompt skillTagPrompt, JobComparePrompt jobComparePrompt, AssistantPrompt assistantPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
+			CoverDraftPrompt coverDraftPrompt, CoverReviewPrompt coverReviewPrompt, CoverRewritePrompt coverRewritePrompt, SkillTagPrompt skillTagPrompt, JobComparePrompt jobComparePrompt, AssistantPrompt assistantPrompt, AiChatClient aiChatClient, AiProperties properties, ObjectMapper objectMapper,
 			PlatformTransactionManager transactionManager, ApplicationEventPublisher events) {
 		this.aiJobMapper = aiJobMapper;
 		this.briefingPrompt = briefingPrompt;
@@ -96,6 +97,7 @@ public class AiJobRunner {
 		this.postingHelperPrompt = postingHelperPrompt;
 		this.coverDraftPrompt = coverDraftPrompt;
 		this.coverReviewPrompt = coverReviewPrompt;
+		this.coverRewritePrompt = coverRewritePrompt;
 		this.skillTagPrompt = skillTagPrompt;
 		this.jobComparePrompt = jobComparePrompt;
 		this.assistantPrompt = assistantPrompt;
@@ -138,6 +140,8 @@ public class AiJobRunner {
 				runCoverDraft(job);
 			} else if ("COVER_REVIEW".equals(job.feature())) {
 				runCoverReview(job);
+			} else if ("COVER_REWRITE".equals(job.feature())) {
+				runCoverRewrite(job);
 			} else if ("SKILL_TAG".equals(job.feature())) {
 				runSkillTag(job);
 			} else if ("JOB_COMPARE".equals(job.feature())) {
@@ -260,7 +264,21 @@ public class AiJobRunner {
 		execute(job, new Call(CoverReviewPrompt.VERSION, CoverReviewPrompt.SYSTEM, null, input.inputJson(),
 				input.userPrompt(),
 				content -> withExperienceIds(CoverReviewValidator.validate(objectMapper, content, input), saved.experienceIds()),
-				COVER_REVIEW_RETRY_HINT, null, null, null, null, null).withoutCache());
+				COVER_REVIEW_RETRY_HINT, COVER_REVIEW_MAX_TOKENS, null, properties.coverModel(), COVER_TEMPERATURE, null).withoutCache());
+	}
+
+	private void runCoverRewrite(JobRow job) {
+		CoverRequests.Input saved = coverInput(job);
+		if (saved == null) {
+			fail(job.id(), null, null, "AI_JOB_FAILED");
+			return;
+		}
+		CoverRewritePrompt.Input input = coverRewritePrompt.build(job.ownerId(), job.postingId(), saved.questions(),
+				saved.experienceIds());
+		execute(job, new Call(CoverRewritePrompt.VERSION, CoverRewritePrompt.SYSTEM, null, input.inputJson(),
+				input.userPrompt(),
+				content -> withExperienceIds(CoverRewriteValidator.validate(objectMapper, content, input), saved.experienceIds()),
+				COVER_REWRITE_RETRY_HINT, COVER_DRAFT_MAX_TOKENS, null, properties.coverModel(), COVER_TEMPERATURE, null).withoutCache());
 	}
 
 	/**
@@ -345,9 +363,16 @@ public class AiJobRunner {
 	static final String COVER_DRAFT_RETRY_HINT = "experienceIds 는 experiences 의 id, requirementIds 는 requirements 의 id 만 쓰고, "
 			+ "answers 는 questions 와 같은 개수로 문항마다 하나씩만 쓰고(요구마다 답을 나누지 말고 문단으로 나누고), 글자 수는 limit 을 넘지 말고, 문항마다 경험 근거가 있는 문단을 하나 이상 두고, "
 			+ "입력에 없는 숫자를 쓰지 말고, 출력 모양과 규칙을 지켜 다시 써라.";
-	static final String COVER_REVIEW_RETRY_HINT = "quote 는 answers 의 text 에서 글자 그대로 복사하고, requirementId 는 missing 의 id, "
-			+ "experienceIds 는 experiences 의 id 만 쓰고, 입력에 없는 숫자를 쓰지 말고, suggestions 를 하나 이상 쓰고, no 는 제안 순번이 아니라 문항 번호로 쓰고, "
+	/** 첨삭·다시 쓰기의 temperature. 모델만 따로 정하고 다른 기능의 기본값과 같은 값을 쓴다 (12/23 시험도 이 값). */
+	static final double COVER_TEMPERATURE = 0.2;
+	/** 문항 3개의 구조 진단까지 담으면 기본값(3000)이 모자랄 수 있다. */
+	static final int COVER_REVIEW_MAX_TOKENS = 8000;
+	static final String COVER_REVIEW_RETRY_HINT = "diagnosis 는 문항마다 하나씩 쓰고, checks 에는 일곱 항목을 모두 쓰고, "
+			+ "WEAK·MISSING 에는 question 을 꼭 쓰고, quote 는 answers 의 text 에서 글자 그대로 복사하고, requirementId 는 missing 의 id, "
+			+ "experienceIds 는 experiences 의 id 만 쓰고, 입력에 없는 숫자를 쓰지 말고, suggestions 의 text 는 조언이 아니라 글에 넣을 문장으로 쓰고, no 는 제안 순번이 아니라 문항 번호로 쓰고, "
 			+ "출력 모양과 규칙을 지켜 다시 써라.";
+	static final String COVER_REWRITE_RETRY_HINT = "answers 는 문항마다 하나씩 쓰고, text 에 다시 쓴 글 전체를 넣고, 글자 수는 limit 을 넘지 말고, "
+			+ "글·보완 답변·경험에 없는 숫자를 쓰지 말고, 출력 모양과 규칙을 지켜 다시 써라.";
 	static final String SKILL_TAG_RETRY_HINT = "competencyId 는 competencies 의 id 만 쓰고, level 은 1 또는 2 만 쓰고, "
 			+ "suggestions 를 하나 이상 쓰고, 출력 모양과 규칙을 지켜 다시 써라.";
 	static final String JOB_COMPARE_RETRY_HINT = "items 는 WORK·COMPETENCY·POSTING 3개를 순서대로 쓰고, 각 직무 문장에는 그 직무 근거 id 만 1~3개 붙이고, "
@@ -437,7 +462,9 @@ public class AiJobRunner {
 			long start = System.nanoTime();
 			AiCompletion completion;
 			try {
-				if (call.temperature() != null) {
+				if (call.temperature() != null && call.maxTokens() != null) {
+					completion = aiChatClient.complete(call.system(), userPrompt, model, call.temperature(), call.maxTokens());
+				} else if (call.temperature() != null) {
 					completion = aiChatClient.complete(call.system(), userPrompt, model, call.temperature());
 				} else {
 					completion = call.maxTokens() == null ? aiChatClient.complete(call.system(), userPrompt)

@@ -50,6 +50,10 @@ class CoverValidatorTest {
 				.containsEntry("requestHash", "hash");
 		assertThat(r.body().toString()).contains("name=회원 API 3개월 만들기", "name=Spring Boot", "grounded=true",
 				"overBy=0");
+		// 문항을 첫머리에 되풀이하면 뗀다
+		assertThat(rewrite("지원 동기\n\n저는 서버를 만들었습니다.").body().get("answers").toString()).contains("text=저는 서버를 만들었습니다.");
+		assertThat(rewrite("지원 동기는 서버입니다.").body().get("answers").toString()).contains("text=지원 동기는 서버입니다.");
+		assertThat(rewrite("지원 동기").error()).isEqualTo("MISSING_ANSWER");
 	}
 
 	@Test
@@ -162,20 +166,32 @@ class CoverValidatorTest {
 			List.of(new CoverReviewPrompt.Missing(5, "Spring Boot", "서버 구현", "REQUIRED", true)),
 			CoverChecks.numbersOf(List.of("회원 API 3개월 만들기", "300", TEXT)));
 
+	/** 문항 하나의 구조 진단. 유형의 항목을 모두 GOOD 으로 채운다. */
+	static String diagnosis(int no, String type) {
+		CoverGuide.QuestionType t = CoverGuide.QuestionType.valueOf(type);
+		return "{\"no\":" + no + ",\"questionType\":\"" + type + "\",\"material\":null,\"checks\":{" + t.checks().stream()
+				.map(c -> "\"" + c.name() + "\":{\"status\":\"GOOD\",\"quote\":null,\"comment\":\"글에 있습니다.\",\"question\":null}")
+				.collect(java.util.stream.Collectors.joining(",")) + "}}";
+	}
+
 	static String review(String notes, String claims, String suggestions) {
-		return "{\"missingNotes\":[" + notes + "],\"unsupportedClaims\":[" + claims + "],\"suggestions\":["
+		return reviewWith(diagnosis(1, "JOB_SKILL"), notes, claims, suggestions);
+	}
+
+	static String reviewWith(String diagnosis, String notes, String claims, String suggestions) {
+		return "{\"diagnosis\":[" + diagnosis + "],\"missingNotes\":[" + notes + "],\"unsupportedClaims\":[" + claims + "],\"suggestions\":["
 				+ suggestions + "]}";
 	}
 
 	static final String NOTE = "{\"requirementId\":\"REQ-5\",\"text\":\"회원 API 경험으로 보여 주세요.\"}";
 	static final String CLAIM = "{\"no\":1,\"quote\":\"그리고 트래픽을 10배 줄였습니다.\",\"reason\":\"경험 기록에 성과가 없습니다.\",\"experienceIds\":[\"EXP-12\"]}";
-	static final String SUGGESTION = "{\"no\":1,\"quote\":\"저는 회원 서비스를 혼자서 만들었습니다.\",\"text\":\"성과를 경험 기록과 맞춰 주세요.\"}";
+	static final String SUGGESTION = "{\"no\":1,\"quote\":\"저는 회원 서비스를 혼자서 만들었습니다.\",\"text\":\"회원 서비스를 설계하고 만들었습니다.\"}";
 
 	@Test
 	void 맞는_첨삭은_서버가_정한_빠진_요구에_문장을_붙여_통과한다() {
 		ValidationResult r = CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, SUGGESTION), REVIEW);
 		assertThat(r.ok()).isTrue();
-		assertThat(r.body()).containsEntry("kind", "REVIEW").containsEntry("promptVersion", "cover-review-v3");
+		assertThat(r.body()).containsEntry("kind", "REVIEW").containsEntry("promptVersion", "cover-review-v4");
 		assertThat(r.body().toString()).contains("sentence=회원 API 경험으로 보여 주세요.", "name=Spring Boot",
 				"name=회원 API 3개월 만들기", "quote=그리고 트래픽을 10배 줄였습니다.");
 	}
@@ -186,85 +202,212 @@ class CoverValidatorTest {
 				List.of(new CoverQuestion("지원 동기", 300, "안녕")), EXPERIENCES, REQUIREMENTS,
 				List.of(new CoverReviewPrompt.Missing(5, "Spring Boot", "서버 구현", "REQUIRED", true)), Set.of());
 		String suggestion = "{\"no\":1,\"quote\":\"안녕\",\"text\":\"안녕하세요.\"}";
-		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, "", suggestion), shortInput).ok()).isTrue();
-		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, "", suggestion.replace("\"quote\":\"안녕\"", "\"quote\":\"안\"")), shortInput).error())
-				.isEqualTo("QUOTE_NOT_IN_TEXT");
+		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, "", suggestion), shortInput).body().toString()).contains("suggestions=[안녕하세요.]");
+		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, "", suggestion.replace("\"quote\":\"안녕\"", "\"quote\":\"안\"")), shortInput).body().toString()).contains("suggestions=[]");
 	}
 
 	@Test
-	void 제안의_원문은_실제_글과_정확히_일치해야_한다() {
+	void 원문이_글과_정확히_일치하지_않는_제안은_버린다() {
 		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM,
-				SUGGESTION.replace("혼자서", "함께")), REVIEW).error()).isEqualTo("QUOTE_NOT_IN_TEXT");
+				SUGGESTION.replace("혼자서", "함께")), REVIEW).body().toString()).contains("suggestions=[]");
 		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, SUGGESTION), REVIEW).body().toString())
 				.contains("suggestionEdits", "quote=저는 회원 서비스를 혼자서 만들었습니다.");
 	}
 
 	@Test
-	void 인용이_사용자_글에_없으면_실패하고_줄바꿈_공백_차이는_허용한다() {
-		assertThat(CoverReviewValidator.validate(MAPPER,
-				review(NOTE, CLAIM.replace("트래픽을 10배 줄였습니다", "트래픽을 크게 줄였습니다"), SUGGESTION), REVIEW).error())
-				.isEqualTo("QUOTE_NOT_IN_TEXT");
+	void 인용이_사용자_글에_없는_주장만_버리고_줄바꿈_공백_차이는_허용한다() {
+		String invented = CLAIM.replace("트래픽을 10배 줄였습니다", "트래픽을 크게 줄였습니다");
+		ValidationResult r = CoverReviewValidator.validate(MAPPER, review(NOTE, invented + "," + CLAIM, SUGGESTION), REVIEW);
+		assertThat(r.error()).isNull();
+		assertThat(r.body().toString()).contains("quote=그리고 트래픽을 10배 줄였습니다.").doesNotContain("크게 줄였습니다");
 		// 글의 줄바꿈과 앞 공백이 있어도 한 칸으로 줄여서 비교한다
 		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE,
-				CLAIM.replace("그리고 트래픽", "만들었습니다. 그리고 트래픽"), SUGGESTION), REVIEW).error()).isNull();
+				CLAIM.replace("그리고 트래픽", "만들었습니다. 그리고 트래픽"), SUGGESTION), REVIEW).body().toString())
+				.contains("quote=만들었습니다. 그리고 트래픽을 10배 줄였습니다.");
 		// 너무 짧은 인용은 인정하지 않는다
 		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE,
-				CLAIM.replace("그리고 트래픽을 10배 줄였습니다.", "저는"), SUGGESTION), REVIEW).error())
-				.isEqualTo("QUOTE_NOT_IN_TEXT");
+				CLAIM.replace("그리고 트래픽을 10배 줄였습니다.", "저는"), SUGGESTION), REVIEW).body().toString()).contains("claims=[]");
 	}
 
 	@Test
-	void 서버가_정하지_않은_요구_id와_입력에_없는_경험_id는_실패() {
+	void 서버가_정하지_않은_요구의_문장과_입력에_없는_경험은_버린다() {
+		ValidationResult r = CoverReviewValidator.validate(MAPPER, review(NOTE.replace("REQ-5", "REQ-6"), CLAIM, SUGGESTION), REVIEW);
+		assertThat(r.error()).isNull();
+		assertThat(r.body().get("missing").toString()).contains("name=Spring Boot").doesNotContain("회원 API 경험으로");
 		assertThat(CoverReviewValidator.validate(MAPPER,
-				review(NOTE.replace("REQ-5", "REQ-6"), CLAIM, SUGGESTION), REVIEW).error())
-				.isEqualTo("UNKNOWN_MISSING_REQUIREMENT");
+				review(NOTE.replace("REQ-5", "REQ-" + "9".repeat(30)), CLAIM, SUGGESTION), REVIEW).error()).isNull();
 		assertThat(CoverReviewValidator.validate(MAPPER,
-				review(NOTE, CLAIM.replace("EXP-12", "EXP-99"), SUGGESTION), REVIEW).error())
-				.isEqualTo("UNKNOWN_EVIDENCE_ID");
+				review(NOTE, CLAIM.replace("EXP-12", "EXP-99"), SUGGESTION), REVIEW).body().get("answers").toString())
+				.contains("quote=그리고 트래픽을 10배 줄였습니다.", "experiences=[]");
 	}
 
 	@Test
-	void 설명과_제안의_지어낸_숫자는_실패하지만_사용자가_쓴_숫자는_다시_말할_수_있다() {
+	void 지어낸_숫자가_있는_제안은_버리고_사용자가_쓴_숫자는_다시_말할_수_있다() {
 		assertThat(CoverReviewValidator.validate(MAPPER,
-				review(NOTE, CLAIM, SUGGESTION.replace("성과를", "99% 성과를")), REVIEW).error())
-				.isEqualTo("NUMBER_NOT_IN_INPUT");
+				review(NOTE, CLAIM, SUGGESTION.replace("회원 서비스를 설계", "99% 회원 서비스를 설계")), REVIEW).body().toString())
+				.contains("suggestions=[]").doesNotContain("99%");
 		assertThat(CoverReviewValidator.validate(MAPPER,
 				review(NOTE, CLAIM.replace("경험 기록에 성과가 없습니다.", "10배 성과가 경험 기록에 없습니다."), SUGGESTION), REVIEW).error())
 				.isNull();
 	}
 
 	@Test
-	void 제안이_하나도_없으면_실패() {
-		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, ""), REVIEW).error())
-				.isEqualTo("INVALID_SUGGESTIONS");
-		assertThat(CoverReviewValidator.validate(MAPPER, "{\"suggestions\":[]}", REVIEW).error())
-				.isEqualTo("INVALID_SUGGESTIONS");
+	void 제안이_비어_있거나_조언뿐이면_제안_없이_성공하고_진단이_없으면_실패한다() {
+		assertThat(CoverReviewValidator.validate(MAPPER, "{\"missingNotes\":[]}", REVIEW).error())
+				.isEqualTo("INVALID_DIAGNOSIS");
+		// 12/23 실제 호출: 글에 넣을 문장 대신 조언을 써서, 적용하면 조언이 글에 들어갔다
+		String advice = SUGGESTION.replace("회원 서비스를 설계하고 만들었습니다.", "맡은 역할을 구체적으로 설명해 주세요.");
+		for (String suggestions : List.of("", advice)) {
+			ValidationResult r = CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, suggestions), REVIEW);
+			assertThat(r.error()).isNull();
+			assertThat(r.body().get("answers").toString()).contains("suggestions=[]", "suggestionEdits=[]");
+		}
 	}
 
 	@Test
-	void 문항마다_제안이_하나_이상_없으면_실패() {
+	void 진단은_문항마다_하나씩_있어야_한다() {
 		CoverReviewPrompt.Input two = new CoverReviewPrompt.Input(7, "{}", "hash",
 				List.of(new CoverQuestion("지원 동기", 300, TEXT), new CoverQuestion("협업 경험", 300, TEXT)), EXPERIENCES,
 				REQUIREMENTS, List.of(new CoverReviewPrompt.Missing(5, "Spring Boot", "서버 구현", "REQUIRED", true)),
 				CoverChecks.numbersOf(List.of("회원 API 3개월 만들기", "300", TEXT)));
-		// 1번에만 제안이 있으면 2번의 "고칠 제안"이 비므로 받지 않는다
 		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, SUGGESTION), two).error())
-				.isEqualTo("INVALID_SUGGESTIONS");
+				.isEqualTo("INVALID_DIAGNOSIS");
 		assertThat(CoverReviewValidator.validate(MAPPER,
-				review(NOTE, CLAIM, SUGGESTION + "," + SUGGESTION.replace("\"no\":1", "\"no\":2")), two).error()).isNull();
+				reviewWith(diagnosis(1, "MOTIVATION") + "," + diagnosis(2, "COLLABORATION"), NOTE, CLAIM, SUGGESTION), two).error())
+				.isNull();
 	}
 
 	@Test
-	void 제안에_순번을_no로_쓰면_실패하고_프롬프트는_no가_문항_번호라고_못박는다() {
-		// 12/08 실제 호출: 문항 1개에 제안 3개를 no 1·2·3 으로 써서 INVALID_SUGGESTIONS 로 실패했다(글이 길어 제안이 여러 개일 때)
+	@SuppressWarnings("unchecked")
+	void 문항이_하나면_제안에_순번을_no로_써도_그_문항의_제안으로_두_개까지_받는다() {
+		// 12/08 실제 호출: 문항 1개에 제안 3개를 no 1·2·3 으로 써서 실패했다. 문항이 하나면 어느 문항인지 헷갈릴 일이 없다
 		String numbered = SUGGESTION + "," + SUGGESTION.replace("\"no\":1", "\"no\":2") + ","
 				+ SUGGESTION.replace("\"no\":1", "\"no\":3");
-		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, numbered), REVIEW).error())
-				.isEqualTo("INVALID_SUGGESTIONS");
-		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, SUGGESTION + "," + SUGGESTION), REVIEW).ok())
-				.isTrue();
-		assertThat(REVIEW.userPrompt()).contains("문항은 1개이므로 unsupportedClaims 와 suggestions 의 no 는 1~1 중 하나다");
+		ValidationResult r = CoverReviewValidator.validate(MAPPER, review(NOTE, CLAIM, numbered), REVIEW);
+		assertThat(r.error()).isNull();
+		assertThat((List<Object>) ((List<java.util.Map<String, Object>>) r.body().get("answers")).get(0).get("suggestions")).hasSize(2);
+		assertThat(REVIEW.userPrompt()).contains("문항은 1개이므로 diagnosis 도 정확히 1개이고, unsupportedClaims 와 suggestions 의 no 는 1~1 중 하나다");
 		assertThat(CoverReviewPrompt.SYSTEM).contains("no 는 제안의 순번이 아니라");
+	}
+
+	/** 두 번째 항목(SITUATION)만 바꾼 진단. */
+	static String situation(String check) {
+		String good = "\"SITUATION\":{\"status\":\"GOOD\",\"quote\":null,\"comment\":\"글에 있습니다.\",\"question\":null}";
+		String base = diagnosis(1, "JOB_SKILL");
+		assertThat(base).contains(good);
+		return base.replace(good, check);
+	}
+
+	static String diagnosisError(String diagnosis) {
+		return CoverReviewValidator.validate(MAPPER, reviewWith(diagnosis, NOTE, CLAIM, SUGGESTION), REVIEW).error();
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void 구조_진단은_유형의_항목만_순서대로_주고_글에_없는_인용은_뺀다() {
+		String weak = "\"SITUATION\":{\"status\":\"WEAK\",\"quote\":\"그리고 트래픽을 10배 줄였습니다.\",\"comment\":\"맡은 일이 보이지 않습니다.\",\"question\":\"어떤 문제가 있었나요?\"}";
+		String extra = weak + ",\"COMPANY\":{\"status\":\"MISSING\",\"comment\":\"x\",\"question\":\"y\"}";
+		ValidationResult r = CoverReviewValidator.validate(MAPPER, reviewWith(situation(extra), NOTE, CLAIM, SUGGESTION), REVIEW);
+		assertThat(r.error()).isNull();
+		var answer = ((List<java.util.Map<String, Object>>) r.body().get("answers")).get(0);
+		assertThat(answer).containsEntry("questionType", "JOB_SKILL").containsEntry("questionTypeLabel", "직무 역량")
+				.containsEntry("material", null);
+		var checks = (List<java.util.Map<String, Object>>) answer.get("checks");
+		assertThat(checks).extracting(c -> c.get("key"))
+				.containsExactly("ANSWER", "SITUATION", "ACTION", "PROBLEM", "RESULT", "LEARNING");
+		assertThat(checks.get(1)).containsEntry("label", "상황과 역할").containsEntry("status", "WEAK")
+				.containsEntry("quote", "그리고 트래픽을 10배 줄였습니다.").containsEntry("question", "어떤 문제가 있었나요?");
+
+		ValidationResult invented = CoverReviewValidator.validate(MAPPER,
+				reviewWith(situation(weak.replace("그리고 트래픽을 10배 줄였습니다.", "글에 없는 문장입니다.")), NOTE, CLAIM, SUGGESTION), REVIEW);
+		assertThat(invented.body().toString()).doesNotContain("글에 없는 문장입니다.");
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void 되묻는_질문이_없거나_쓸_수_없으면_정해_둔_질문을_주고_빠진_항목은_뺀다() {
+		for (String question : List.of("null", "\"77% 줄였나요?\"")) {
+			ValidationResult r = CoverReviewValidator.validate(MAPPER, reviewWith(
+					situation("\"SITUATION\":{\"status\":\"WEAK\",\"comment\":\"약합니다.\",\"question\":" + question + "}"),
+					NOTE, CLAIM, SUGGESTION), REVIEW);
+			assertThat(r.error()).isNull();
+			var checks = (List<java.util.Map<String, Object>>) ((List<java.util.Map<String, Object>>) r.body().get("answers")).get(0).get("checks");
+			assertThat(checks.get(1)).containsEntry("question", CoverGuide.Check.SITUATION.question)
+					.containsEntry("hint", CoverGuide.Check.SITUATION.hint);
+		}
+		// 지원 동기의 항목으로 답하면 직무 역량의 PROBLEM 만 빠진다
+		ValidationResult partial = CoverReviewValidator.validate(MAPPER,
+				reviewWith(diagnosis(1, "MOTIVATION").replace("MOTIVATION", "JOB_SKILL"), NOTE, CLAIM, SUGGESTION), REVIEW);
+		assertThat(partial.error()).isNull();
+		assertThat(partial.body().toString()).doesNotContain("key=PROBLEM").contains("key=RESULT");
+		// 모르는 유형은 기타로 본다
+		assertThat(CoverReviewValidator.validate(MAPPER, reviewWith(diagnosis(1, "JOB_SKILL").replace("JOB_SKILL", "ETC"),
+				NOTE, CLAIM, SUGGESTION), REVIEW).body().toString()).contains("questionType=OTHER");
+	}
+
+	@Test
+	void 진단이_없거나_읽을_수_있는_항목이_거의_없으면_실패() {
+		assertThat(diagnosisError("")).isEqualTo("INVALID_DIAGNOSIS");
+		assertThat(diagnosisError("{\"no\":1,\"questionType\":\"JOB_SKILL\",\"checks\":{\"ANSWER\":{\"status\":\"GOOD\"},\"RESULT\":{\"status\":\"좋음\"}}}"))
+				.isEqualTo("INVALID_DIAGNOSIS");
+	}
+
+	@Test
+	void 더_맞는_경험은_입력에_있는_것만_이름을_채워_주고_이유가_없으면_버린다() {
+		String base = diagnosis(1, "JOB_SKILL");
+		String material = "\"material\":{\"experienceId\":\"EXP-12\",\"reason\":\"문제를 푼 과정이 더 잘 보입니다.\"}";
+		ValidationResult r = CoverReviewValidator.validate(MAPPER,
+				reviewWith(base.replace("\"material\":null", material), NOTE, CLAIM, SUGGESTION), REVIEW);
+		assertThat(r.body().toString()).contains("문제를 푼 과정이 더 잘 보입니다.", EXPERIENCES.get("EXP-12"));
+		assertThat(CoverReviewValidator.validate(MAPPER, reviewWith(base.replace("\"material\":null", material.replace("EXP-12", "EXP-99")),
+				NOTE, CLAIM, SUGGESTION), REVIEW).body().toString()).contains("material=null");
+		assertThat(diagnosisError(base.replace("\"material\":null", "\"material\":{\"experienceId\":\"EXP-12\"}"))).isNull();
+	}
+
+	static final CoverRewritePrompt.Input REWRITE = new CoverRewritePrompt.Input(7, "{}", "hash",
+			List.of(new CoverQuestion("지원 동기", 100, TEXT)), CoverChecks.numbersOf(List.of(TEXT, "응답 시간을 3초에서 1초로 줄였습니다.")),
+			List.of(List.of(TEXT, "Redis 로 응답 시간을 3초에서 1초로 줄였습니다.")),
+			java.util.Map.of("Redis", List.of("Redis"), "Kafka", List.of("Kafka")));
+
+	static ValidationResult rewrite(String text) {
+		return CoverRewriteValidator.validate(MAPPER,
+				MAPPER.writeValueAsString(java.util.Map.of("answers", List.of(java.util.Map.of("no", 1, "text", text)))), REWRITE);
+	}
+
+	@Test
+	void 다시_쓴_글은_답변의_숫자까지_쓸_수_있고_근거_없는_기술은_표시한다() {
+		ValidationResult r = rewrite("Redis 로 응답 시간을 3초에서 1초로 줄였습니다.\n\nKafka 도 익혔습니다.");
+		assertThat(r.error()).isNull();
+		assertThat(r.body()).containsEntry("kind", "REWRITE").containsEntry("promptVersion", "cover-rewrite-v1");
+		assertThat(r.body().get("answers").toString()).contains("unsupportedSkills=[Kafka]", "overBy=0");
+	}
+
+	@Test
+	void 지어낸_숫자가_든_문장만_빼고_문단은_그대로_두며_뺐다고_알린다() {
+		ValidationResult r = rewrite("저는 회원 서비스를 만들었습니다. 응답 시간을 90% 줄였습니다.\n\n응답 시간을 3초에서 1초로 줄였습니다.");
+		assertThat(r.error()).isNull();
+		assertThat(r.body().get("answers").toString())
+				.contains("text=저는 회원 서비스를 만들었습니다.\n\n응답 시간을 3초에서 1초로 줄였습니다.", "isTrimmed=true").doesNotContain("90%");
+		assertThat(rewrite("응답 시간을 3초에서 1초로 줄였습니다.").body().get("answers").toString()).contains("isTrimmed=false");
+		// 남는 글이 반도 안 되면 쓸 수 없는 답이다
+		assertThat(rewrite("응답 시간을 90% 줄였습니다.").error()).isEqualTo("NUMBER_NOT_IN_INPUT");
+	}
+
+	@Test
+	void 한글로_쓴_수는_숫자로_옮겨_써도_된다() {
+		assertThat(CoverChecks.countsOf(List.of("두 명씩 의견이 갈렸고 세 번 다시 쟀다"))).contains(new java.math.BigDecimal(2), new java.math.BigDecimal(3));
+		assertThat(CoverChecks.countsOf(List.of("중요한 번호를 모두 명확히 적었다"))).isEmpty();
+	}
+
+	@Test
+	void 다시_쓴_글이_없거나_그대로거나_너무_길면_실패() {
+		assertThat(rewrite(TEXT.replace("\n  ", " ")).error()).isEqualTo("REWRITE_UNCHANGED");
+		assertThat(rewrite("가".repeat(120)).body().get("answers").toString()).contains("overBy=20");
+		assertThat(rewrite("가".repeat(121)).error()).isEqualTo("LENGTH_EXCEEDED");
+		assertThat(CoverRewriteValidator.validate(MAPPER, "{\"answers\":[]}", REWRITE).error()).isEqualTo("MISSING_ANSWER");
+		assertThat(CoverRewriteValidator.validate(MAPPER, "글", REWRITE).error()).isEqualTo("INVALID_JSON");
+		// 문항이 하나면 번호가 틀려도 그 문항의 글이다
+		assertThat(CoverRewriteValidator.validate(MAPPER, "{\"answers\":[{\"no\":2,\"text\":\"서버를 만들었습니다.\"}]}", REWRITE).error()).isNull();
 	}
 
 	@Test

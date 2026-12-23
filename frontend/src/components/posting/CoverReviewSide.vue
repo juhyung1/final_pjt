@@ -15,9 +15,13 @@ interface Props {
   missing: CoverMissing[]
   /** 이유 글에서 굵게 할 중요 역량 이름 */
   terms: string[]
+  /** 글의 구조 진단이 따로 보이는지. 이때는 짚은 문장이 없어도 "잘 맞아요"라고 말하지 않는다 */
+  hasGuide: boolean
+  /** 다시 쓴 글로 바꿨는지. 짚은 문장은 바꾸기 전 글의 것이라 숨긴다 */
+  isReplaced: boolean
 }
 
-const { flow, text, missing, terms } = defineProps<Props>()
+const { flow, text, missing, terms, hasGuide, isReplaced } = defineProps<Props>()
 const { counts, current, position } = flow
 const lacking = computed(() => missingInText(missing, text))
 const bars = computed(() => [
@@ -38,7 +42,7 @@ defineExpose({ reveal: () => box.value?.scrollIntoView({ block: 'nearest' }) })
 </script>
 
 <template>
-  <BaseCard padding="md" gap="tight">
+  <BaseCard v-if="!isReplaced && (counts.total || !hasGuide)" padding="md" gap="tight">
     <h2 class="text-title-sm font-semibold text-ink" role="status">
       {{ counts.total ? `첨삭 ${counts.total}건 중 ${counts.left}건 남음` : '짚을 문장이 없어요' }}
     </h2>
@@ -62,7 +66,13 @@ defineExpose({ reveal: () => box.value?.scrollIntoView({ block: 'nearest' }) })
     <p v-else class="text-sm text-ink-muted">글이 경험 기록과 잘 맞아요.</p>
   </BaseCard>
 
-  <div v-if="counts.total" ref="box" tabindex="-1" class="outline-none" aria-live="polite">
+  <div
+    v-if="counts.total && !isReplaced"
+    ref="box"
+    tabindex="-1"
+    class="outline-none"
+    aria-live="polite"
+  >
     <BaseCard padding="md">
       <template v-if="current">
         <CoverReviewCard

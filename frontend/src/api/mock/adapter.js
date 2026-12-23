@@ -132,7 +132,9 @@ function jobView(job) {
     feature: job.feature,
     status: 'SUCCEEDED',
     // 직무 비교 화면의 "생성 시각" 줄과 챗봇의 읽음 신호를 볼 수 있게 완료 시각을 준다(서버는 모든 기능에서 준다)
-    ...(['JOB_COMPARE', 'ASSISTANT'].includes(job.feature) ? { finishedAt: new Date(job.startedAt + FINISH_MS).toISOString() } : {}),
+    ...(['JOB_COMPARE', 'ASSISTANT'].includes(job.feature)
+      ? { finishedAt: new Date(job.startedAt + FINISH_MS).toISOString() }
+      : {}),
     // 브리핑은 분석별, 회고 코칭은 실험별 가짜 결과, 나머지는 공통 문구
     result:
       job.feature === 'BRIEFING'
@@ -141,7 +143,7 @@ function jobView(job) {
           ? retroCoachingResult(job.experimentId)
           : job.feature === 'POSTING_HELPER'
             ? postingHelperResult(job.postingId)
-            : job.feature === 'COVER_DRAFT' || job.feature === 'COVER_REVIEW'
+            : job.feature.startsWith('COVER_')
               ? coverLetterResult(job.feature, job.body)
               : job.feature === 'SKILL_TAG' && job.body.experienceId == null
                 ? textSkillTagResult(job.body.experienceText, peekExperienceData())
@@ -149,7 +151,7 @@ function jobView(job) {
                   ? jobCompareResult(job.pair)
                   : job.feature === 'ASSISTANT'
                     ? assistantResult(job.body.question)
-                  : { summary: '테스트용 AI 결과입니다. (mock)' },
+                    : { summary: '테스트용 AI 결과입니다. (mock)' },
   }
 }
 
@@ -157,15 +159,28 @@ function jobView(job) {
 const seoulTime = (ms) => new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 19) // 서버처럼 시간대 표시 없는 서울 시각
 const savedCovers = createSavedCoverStore({
   findPosting: (postingId) => {
-    const found = handlePostingRequest({ method: 'get', url: `/postings/${postingId}`, params: {}, body: {}, loggedIn: false })
+    const found = handlePostingRequest({
+      method: 'get',
+      url: `/postings/${postingId}`,
+      params: {},
+      body: {},
+      loggedIn: false,
+    })
     return found?.status === 200 ? found.data : null
   },
   aiJobs: (userId) =>
     [...jobs.values()]
-      .filter((job) => job.userId === userId && ['COVER_DRAFT', 'COVER_REVIEW'].includes(job.feature))
+      .filter(
+        (job) => job.userId === userId && ['COVER_DRAFT', 'COVER_REVIEW'].includes(job.feature),
+      )
       .filter((job) => jobView(job).status === 'SUCCEEDED')
       .reverse()
-      .map((job) => ({ id: job.id, feature: job.feature, postingId: job.postingId, finishedAt: seoulTime(job.startedAt + FINISH_MS) })),
+      .map((job) => ({
+        id: job.id,
+        feature: job.feature,
+        postingId: job.postingId,
+        finishedAt: seoulTime(job.startedAt + FINISH_MS),
+      })),
   now: () => seoulTime(Date.now()),
 })
 
@@ -209,7 +224,10 @@ function handle(config) {
     respond(
       config,
       400,
-      errorBody('INVALID_RESET_TOKEN', '링크가 만료됐거나 이미 사용됐어요. 비밀번호 찾기를 다시 해 주세요.'),
+      errorBody(
+        'INVALID_RESET_TOKEN',
+        '링크가 만료됐거나 이미 사용됐어요. 비밀번호 찾기를 다시 해 주세요.',
+      ),
     )
 
   // 이메일 인증·비밀번호(mock): 메일은 보내지 않고 인증 번호는 늘 123456, 토큰이 'expired' 면 만료된 링크로 본다.
@@ -217,7 +235,11 @@ function handle(config) {
   if (
     method === 'post' &&
     url === '/auth/email/code' &&
-    ['taken@example.com', 'mock-google@example.com'].includes(String(body.email ?? '').trim().toLowerCase())
+    ['taken@example.com', 'mock-google@example.com'].includes(
+      String(body.email ?? '')
+        .trim()
+        .toLowerCase(),
+    )
   ) {
     return fieldFailure(409, 'LOGIN_ID_DUPLICATE', 'email', '이미 사용된 이메일이에요')
   }
@@ -238,13 +260,23 @@ function handle(config) {
   if (method === 'post' && url === '/users/me/password/check') {
     if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
     if (body.currentPassword === 'wrong')
-      return fieldFailure(400, 'CURRENT_PASSWORD_MISMATCH', 'currentPassword', '현재 비밀번호가 맞지 않아요.')
+      return fieldFailure(
+        400,
+        'CURRENT_PASSWORD_MISMATCH',
+        'currentPassword',
+        '현재 비밀번호가 맞지 않아요.',
+      )
     return respond(config, 204, null)
   }
   if (method === 'put' && url === '/users/me/password') {
     if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
     if (body.currentPassword === 'wrong')
-      return fieldFailure(400, 'CURRENT_PASSWORD_MISMATCH', 'currentPassword', '현재 비밀번호가 맞지 않아요.')
+      return fieldFailure(
+        400,
+        'CURRENT_PASSWORD_MISMATCH',
+        'currentPassword',
+        '현재 비밀번호가 맞지 않아요.',
+      )
     return respond(config, 204, null)
   }
 
@@ -316,7 +348,9 @@ function handle(config) {
   }
   if (method === 'post' && url === '/auth/google/signup') {
     const missing = [
-      ...(body.agreeTerms === true ? [] : [{ field: 'agreeTerms', reason: '이용약관에 동의해 주세요.' }]),
+      ...(body.agreeTerms === true
+        ? []
+        : [{ field: 'agreeTerms', reason: '이용약관에 동의해 주세요.' }]),
       ...(body.agreePrivacy === true
         ? []
         : [{ field: 'agreePrivacy', reason: '개인정보 수집·이용에 동의해 주세요.' }]),
@@ -469,7 +503,7 @@ function handle(config) {
       const rejected = checkHelperPosting(body.postingId)
       if (rejected) return respond(config, rejected.status, rejected.data)
     }
-    if (body.feature === 'COVER_DRAFT' || body.feature === 'COVER_REVIEW') {
+    if (body.feature?.startsWith('COVER_')) {
       if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
       const rejected = checkCoverRequest(body)
       if (rejected) return respond(config, rejected.status, rejected.data)
@@ -764,7 +798,12 @@ function handle(config) {
   })
   if (applicationResult) return respond(config, applicationResult.status, applicationResult.data)
 
-  const savedCoverResult = savedCovers.handle({ method, url, body, userId: sessionUser?.id ?? null })
+  const savedCoverResult = savedCovers.handle({
+    method,
+    url,
+    body,
+    userId: sessionUser?.id ?? null,
+  })
   if (savedCoverResult) return respond(config, savedCoverResult.status, savedCoverResult.data)
 
   // 내 일정(JL20): 날짜 범위 목록(GET /schedules?from=&to=)·만들기·바꾸기·지우기. 모두 회원 전용.

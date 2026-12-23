@@ -32,6 +32,20 @@ final class CoverChecks {
 		return numbers;
 	}
 
+	private static final List<String> KOREAN_COUNTS = List.of("한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열");
+	private static final java.util.regex.Pattern KOREAN_COUNT = java.util.regex.Pattern
+			.compile("(?<![가-힣])(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열) ?(?:명|번|개|가지|곳|시간|달|주|차례|배)");
+
+	/** numbersOf 에 "두 명", "세 번"처럼 한글로 쓴 수(1~10)를 더한다. AI 가 "2명"으로 옮겨 써도 지어낸 숫자로 보지 않는다. */
+	static Set<BigDecimal> countsOf(Collection<String> texts) {
+		Set<BigDecimal> numbers = numbersOf(texts);
+		for (String text : texts) {
+			KOREAN_COUNT.matcher(text).results()
+					.forEach(m -> numbers.add(BigDecimal.valueOf(KOREAN_COUNTS.indexOf(m.group(1)) + 1)));
+		}
+		return numbers;
+	}
+
 	/** 출력 문장에 입력에 없는 수 값이 있으면 true. */
 	static boolean hasUnknownNumber(String text, Set<BigDecimal> allowed) {
 		return NumericClaims.hasUnsupportedNumber(text, allowed);
