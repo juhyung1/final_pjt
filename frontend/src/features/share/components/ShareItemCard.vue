@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import BaseStatus from '@/components/common/BaseStatus.vue'
 import { shareLook } from '@/utils/statusMark'
 import {
@@ -57,58 +56,62 @@ function viewText(share: ShareItem): string {
 </script>
 
 <template>
-  <BaseCard as="div" radius="lg">
-    <div class="flex flex-wrap items-center gap-2">
-      <h2 class="font-heading text-md font-bold text-ink">{{ item.jobRole.name }}</h2>
-      <BaseStatus v-bind="shareLook(item.status)">{{
-        shareStatusOf(item.status).label
-      }}</BaseStatus>
-    </div>
-    <p class="text-sm wrap-anywhere text-ink">{{ statusText(item) }}</p>
-    <p
-      v-if="item.status !== 'REVOKED'"
-      class="text-sm wrap-anywhere text-ink-muted"
-      aria-label="가려진 공유 링크"
-    >
-      {{ maskedLinkText(item) }}
-      <span v-if="shareActions(item).needsReissue" class="font-semibold text-primary-600">
-        ({{ REISSUE_HINT }})
-      </span>
-    </p>
-    <p class="text-sm wrap-anywhere text-ink-muted">
-      {{ shareFlagLabels(item).join(' · ') }} · 만든 때 {{ dateTimeText(item.createdAt) }}
-    </p>
-    <p class="text-sm wrap-anywhere text-ink-muted">{{ viewText(item) }}</p>
-    <div class="flex flex-wrap gap-2">
-      <BaseButton
-        v-if="shareActions(item).canCopy"
-        size="sm"
-        :disabled="busyId === item.id"
-        @click="$emit('copy', item)"
-      >
-        {{ retryCopyId === item.id ? '다시 눌러 복사' : '복사' }}
-      </BaseButton>
-      <BaseButton
-        v-if="shareActions(item).canExtend"
-        size="sm"
-        variant="secondary"
-        :disabled="busyId === item.id"
-        :aria-expanded="isExtendOpen"
-        @click="isExtendOpen = !isExtendOpen"
-      >
-        연장
-      </BaseButton>
-      <BaseButton
-        v-if="shareActions(item).canRevoke"
-        size="sm"
-        variant="danger"
-        @click="$emit('revoke', item)"
-      >
-        회수
-      </BaseButton>
-      <BaseButton size="sm" variant="secondary" @click="$emit('renew', item)">
-        {{ shareActions(item).needsReissue ? '재발급' : '링크 다시 만들기' }}
-      </BaseButton>
+  <li class="flex flex-col gap-3 py-4">
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div class="flex min-w-0 flex-1 basis-60 flex-col gap-1">
+        <h2 class="text-body-md font-semibold wrap-anywhere text-ink">{{ item.jobRole.name }}</h2>
+        <p
+          v-if="item.status !== 'REVOKED'"
+          class="text-xs wrap-anywhere text-ink-muted"
+          aria-label="가려진 공유 링크"
+        >
+          {{ maskedLinkText(item) }}
+          <span v-if="shareActions(item).needsReissue" class="font-semibold text-primary-600">
+            ({{ REISSUE_HINT }})
+          </span>
+        </p>
+        <p class="text-xs wrap-anywhere text-ink-muted">
+          {{ shareFlagLabels(item).join(' · ') }} · {{ viewText(item) }}
+        </p>
+      </div>
+      <div class="flex flex-col gap-1 md:w-44">
+        <BaseStatus v-bind="shareLook(item.status)">{{
+          shareStatusOf(item.status).label
+        }}</BaseStatus>
+        <p class="text-xs text-ink-muted">{{ statusText(item) }}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 md:w-72 md:justify-end">
+        <BaseButton
+          v-if="shareActions(item).canCopy"
+          size="sm"
+          variant="secondary"
+          :disabled="busyId === item.id"
+          @click="$emit('copy', item)"
+        >
+          {{ retryCopyId === item.id ? '다시 눌러 복사' : '복사' }}
+        </BaseButton>
+        <BaseButton
+          v-if="shareActions(item).canExtend"
+          size="sm"
+          variant="secondary"
+          :disabled="busyId === item.id"
+          :aria-expanded="isExtendOpen"
+          @click="isExtendOpen = !isExtendOpen"
+        >
+          연장
+        </BaseButton>
+        <BaseButton
+          v-if="shareActions(item).canRevoke"
+          size="sm"
+          variant="danger"
+          @click="$emit('revoke', item)"
+        >
+          회수
+        </BaseButton>
+        <BaseButton size="sm" variant="secondary" @click="$emit('renew', item)">
+          {{ shareActions(item).needsReissue ? '재발급' : '링크 다시 만들기' }}
+        </BaseButton>
+      </div>
     </div>
     <div
       v-if="isExtendOpen && shareActions(item).canExtend"
@@ -129,5 +132,5 @@ function viewText(share: ShareItem): string {
       </BaseButton>
       <span class="basis-full text-xs text-ink-muted">{{ EXTEND_HINT }}</span>
     </div>
-  </BaseCard>
+  </li>
 </template>

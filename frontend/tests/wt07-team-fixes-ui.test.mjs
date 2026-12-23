@@ -100,7 +100,8 @@ test('팀 안내 문구를 자연스럽게 고쳤다', () => {
 test('4분면: 칸마다 이름·옅은 색이 있고 추천 직무를 크게 강조한다', () => {
   const src = read('src/components/analysis/QuadrantChart.vue')
   for (const name of ['잘하고 좋아함', '해 보고 싶음', '해 봤지만 글쎄', '아직 탐색 전'])
-    assert.ok(src.includes(name))
+    assert.ok(read('src/api/analyses.ts').includes(name))
+  assert.match(src, /QUADRANT_NAMES\[cell\.key\]/)
   assert.match(src, /topRoleId\(scores\)/)
   assert.match(src, /ring-primary-600/)
   assert.match(src, /truncate/)
