@@ -6,6 +6,7 @@ import { DEFAULT_BOARD, KEYWORD_MAX, isBoardType, listPosts } from '@/api/posts'
 import { DEFAULT_POST_SORT, postSortQuery, toPostSort } from '@/features/community/postSort'
 import { DEFAULT_SEARCH_IN, searchInQuery, toSearchIn } from '@/features/community/postSearchScope'
 import { NO_ROLE_QUERY, roleFilterParams } from '@/utils/postRole'
+import { resetAndReload } from '@/utils/resetAndReload'
 import type { ApiError } from '@/types/api'
 import type { JobRole } from '@/types/jobRole'
 import type { PostItem, PostSortValue } from '@/types/community'
@@ -48,7 +49,7 @@ export function usePostList() {
     for (const key of Object.keys(query)) {
       if (query[key] === '' || query[key] === null) delete query[key]
     }
-    router.push({ name: 'CommunityList', query })
+    return router.push({ name: 'CommunityList', query })
   }
 
   // 탭을 바꾸면 검색어·직무는 그대로 두고 첫 쪽부터 본다.
@@ -137,6 +138,16 @@ export function usePostList() {
     { immediate: true },
   )
 
+  // 검색창의 핏루트 표시: 검색어·직무·검색 범위를 지우고 목록을 새로 받는다(게시판과 정렬은 그대로)
+  function resetAll() {
+    keywordInput.value = ''
+    return resetAndReload(
+      () => [filters.value, page.value],
+      () => setQuery({ jobRoleId: '', keyword: '', searchIn: '' }),
+      load,
+    )
+  }
+
   const hasFilter = computed(() => Boolean(filters.value.jobRoleId || filters.value.keyword))
 
   return {
@@ -159,6 +170,7 @@ export function usePostList() {
     selectSort,
     selectSearchIn,
     search,
+    resetAll,
     goToPage,
     load,
   }

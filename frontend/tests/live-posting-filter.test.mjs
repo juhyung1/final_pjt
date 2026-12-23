@@ -70,13 +70,13 @@ test('고용 형태·지역은 주소 쿼리(hire·region)에 두고, 바꾸지 
   )
 })
 
-test('실시간 탭은 등록 공고처럼 검색 줄과 오른쪽 필터 카드(모바일은 접기)를 쓴다', () => {
+test('실시간 탭은 등록 공고처럼 검색창의 필터 버튼으로 필터 창을 연다', () => {
   const panel = read('../src/components/posting/LivePostingPanel.vue')
-  assert.match(panel, /<BaseSearchBar[\s\S]*?필터 \(\{\{ filterCount \}\}\)/)
   assert.match(
     panel,
-    /<BaseCollapse\s+id="live-filter"\s+:open="showFilters"\s+:class="cn\('shrink-0', !showFilters && 'max-lg:-mb-6'\)"/,
+    /<BaseSearchBar[\s\S]*?:filter-count="isCalendar \? undefined : filterCount"[\s\S]*?<template #filter="\{ close \}">\s*<LiveFilterPanel[\s\S]*?<\/BaseSearchBar>/,
   )
+  assert.doesNotMatch(panel, /BaseCollapse/)
   assert.match(panel, /<LiveFilterPanel/)
   assert.equal(
     existsSync(new URL('../src/components/posting/LiveSearchPanel.vue', import.meta.url)),

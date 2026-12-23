@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCollapse from '@/components/common/BaseCollapse.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseViewToggle from '@/components/common/BaseViewToggle.vue'
 import LoadError from '@/components/record/LoadError.vue'
-import { useIsDesktop } from '@/composables/useIsDesktop'
 import ScrapPreviewCard from '@/features/posting/components/ScrapPreviewCard.vue'
 import { formatFetchedAt, useLivePostings } from '@/features/posting/composables/useLivePostings'
 import { LIVE_SORT_OPTIONS } from '@/features/posting/liveFilter'
 import { useAuthStore } from '@/stores/auth'
 import type { LiveSort } from '@/types/posting'
-import { cn } from '@/utils/cn'
 import LiveFilterPanel from './LiveFilterPanel.vue'
 import LiveNotice from './LiveNotice.vue'
 import LivePostingCalendar from './LivePostingCalendar.vue'
@@ -21,16 +18,13 @@ import LivePostingList from './LivePostingList.vue'
 import PostingResultHeader from './PostingResultHeader.vue'
 
 // S-19 실시간 공공기관 탭. 검색·필터·정렬·쪽·불러오기는 useLivePostings 가 맡고 이 파일은 화면을 조립한다. 등록 공고 탭과 같은
-// 짜임(보기 전환·검색 줄·내 관심 공고와 필터·결과·마감 달력)이고, 공공데이터에 값이 없는 추천순·직무·기술 필터는 두지 않는다.
+// 짜임(보기 전환·검색창과 필터 창·내 관심 공고·결과·마감 달력)이고, 공공데이터에 값이 없는 추천순·직무·기술 필터는 두지 않는다.
 const auth = useAuthStore()
 const live = useLivePostings()
 const { keyword, keywordInput, items, filtered, visible, fetchedAt, stale } = live
 const { loading, loaded, error, currentPage, totalPages, filterCount, chips, sort, isCalendar } =
   live
 
-const isDesktop = useIsDesktop()
-const isFilterOpen = ref(false)
-const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
 const hasFilter = computed(() => filterCount.value > 0)
 </script>
 
@@ -52,18 +46,27 @@ const hasFilter = computed(() => filterCount.value > 0)
           recent-scope="live-posting"
           placeholder="검색어 (예: 데이터)"
           @search="live.search"
-        />
+          :filter-count="isCalendar ? undefined : filterCount"
+          @reset="live.resetAll"
+        >
+          <template #filter="{ close }">
+            <LiveFilterPanel
+              :active-keyword="keyword"
+              :hire-types="live.hireTypes.value"
+              :regions="live.regions.value"
+              :always-open="live.alwaysOpen.value"
+              :hire-options="live.hireOptions.value"
+              :region-options="live.regionOptions.value"
+              @pick="live.pickKeyword"
+              @toggle="live.toggleFilter"
+              @toggle-always="live.toggleAlwaysOpen"
+              @clear-regions="live.clearRegions"
+              @reset="live.resetFilters"
+              @close="close"
+            />
+          </template>
+        </BaseSearchBar>
       </div>
-      <BaseButton
-        v-if="!isCalendar"
-        class="lg:hidden"
-        variant="secondary"
-        aria-controls="live-filter"
-        :aria-expanded="isFilterOpen"
-        @click="isFilterOpen = !isFilterOpen"
-      >
-        필터 ({{ filterCount }})
-      </BaseButton>
     </div>
 
     <LiveNotice v-if="stale">
@@ -83,27 +86,8 @@ const hasFilter = computed(() => filterCount.value > 0)
     </template>
 
     <div v-else class="flex flex-col gap-6 lg:flex-row-reverse">
-      <div class="flex shrink-0 flex-col gap-4 lg:w-64">
-        <ScrapPreviewCard v-if="auth.isLoggedIn" />
-        <BaseCollapse
-          id="live-filter"
-          :open="showFilters"
-          :class="cn('shrink-0', !showFilters && 'max-lg:-mb-6')"
-        >
-          <LiveFilterPanel
-            :active-keyword="keyword"
-            :hire-types="live.hireTypes.value"
-            :regions="live.regions.value"
-            :always-open="live.alwaysOpen.value"
-            :hire-options="live.hireOptions.value"
-            :region-options="live.regionOptions.value"
-            @pick="live.pickKeyword"
-            @toggle="live.toggleFilter"
-            @toggle-always="live.toggleAlwaysOpen"
-            @clear-regions="live.clearRegions"
-            @reset="live.resetFilters"
-          />
-        </BaseCollapse>
+      <div v-if="auth.isLoggedIn" class="shrink-0 lg:w-64">
+        <ScrapPreviewCard />
       </div>
 
       <div class="flex min-w-0 flex-1 flex-col gap-3.5">

@@ -7,11 +7,7 @@ const title = (page: Page) => page.getByRole('heading', { level: 1 })
 
 const SECTIONS: [string, string, string[]][] = [
   ['/experiences', '경험 기록', ['경험 목록', '새 경험 기록', '진행 기록']],
-  [
-    '/analysis',
-    '직무 분석',
-    ['내 직무 분석', '직무 비교', '직무 희망 카드', '공유 관리'],
-  ],
+  ['/analysis', '직무 분석', ['내 직무 분석', '직무 비교', '직무 희망 카드', '공유 관리']],
   ['/experiments', '실험실', ['내 실험', '실험 제안', '챌린지']],
   ['/postings', '채용 공고', ['공고 검색', '실시간 공고', '관심 공고', '지원 현황', '내 일정']],
   ['/community', '커뮤니티', ['실험 후기', '멘토 Q&A', '자유 게시판', '팀 모집']],
@@ -34,12 +30,12 @@ for (const [path, menu, names] of SECTIONS) {
   })
 }
 
-test('공고 필터와 커뮤니티 인기글은 목록 오른쪽에 있다', async ({ page }) => {
+test('내 관심 공고는 공고 목록 오른쪽에 있다', async ({ page }) => {
   test.skip(!isWide(page), '좁은 화면은 위아래로 쌓인다')
   await loginAs(page, '/postings')
   const list = (await page.locator('main article').first().boundingBox())!
-  const filter = (await page.locator('#posting-filter').boundingBox())!
-  expect(filter.x).toBeGreaterThanOrEqual(list.x + list.width)
+  const scraps = (await page.getByRole('heading', { name: '내 관심 공고' }).first().boundingBox())!
+  expect(scraps.x).toBeGreaterThanOrEqual(list.x + list.width)
 })
 
 test('내 팀·커뮤니티 활동·GitHub 연결은 마이페이지 목록에서 가고, 목록이 그대로 남는다', async ({
