@@ -41,8 +41,8 @@ export async function checkNickname(nickname: string): Promise<boolean> {
 
 /** POST /users — 인증한 이메일로 가입. 400 EMAIL_NOT_VERIFIED(인증 만료), 409 LOGIN_ID_DUPLICATE. */
 export async function signup(form: SignupForm): Promise<void> {
-  const { loginId, password, name, nickname, agreeTerms, agreePrivacy } = form
-  const payload: SignupPayload = { loginId, password, name, nickname, agreeTerms, agreePrivacy }
+  const { loginId, password, nickname, agreeTerms, agreePrivacy } = form
+  const payload: SignupPayload = { loginId, password, nickname, agreeTerms, agreePrivacy }
   await http.post('/users', payload, { skipAuthRedirect: true })
 }
 

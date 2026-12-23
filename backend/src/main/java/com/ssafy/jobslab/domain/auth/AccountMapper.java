@@ -21,10 +21,10 @@ public interface AccountMapper {
 			+ "AND LOWER(TRIM(nickname)) = LOWER(TRIM(#{nickname}))")
 	boolean nicknameTaken(String nickname, long excludeId);
 
-	/** 이메일 가입. 필수 약관 동의와 이메일 인증은 AccountService 가 확인한 뒤라 두 시각을 지금으로 남긴다. */
+	/** 이메일 가입. 필수 약관 동의와 이메일 인증은 AccountService 가 확인한 뒤라 두 시각을 지금으로 남긴다. 이름은 받지 않아 빈 값이다. */
 	@Insert("INSERT INTO users (login_id, password_hash, name, nickname, role, status, terms_agreed_at, privacy_agreed_at, email_verified_at) "
-			+ "VALUES (#{email}, #{passwordHash}, #{name}, #{nickname}, 'USER', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)")
-	void insert(String email, String passwordHash, String name, String nickname);
+			+ "VALUES (#{email}, #{passwordHash}, '', #{nickname}, 'USER', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)")
+	void insert(String email, String passwordHash, String nickname);
 
 	/** 온보딩(첫 둘러보기)을 봤는지. 본 시각이 있으면 true. */
 	@Select("SELECT onboarding_seen_at IS NOT NULL FROM users WHERE id = #{id}")

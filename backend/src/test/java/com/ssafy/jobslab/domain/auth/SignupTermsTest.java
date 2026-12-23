@@ -49,6 +49,25 @@ class SignupTermsTest {
 	}
 
 	@Test
+	void signup_without_name_is_accepted_and_stored_empty() throws Exception {
+		String loginId = "no-name@example.com";
+		Cookie token = mvc.perform(get("/api/health")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+		String body = "{\"loginId\":\"" + loginId + "\",\"password\":\"Password123!\",\"nickname\":\"no-name\","
+				+ "\"agreeTerms\":true,\"agreePrivacy\":true}";
+		mvc.perform(post("/api/users").session(VerifiedSignup.session(loginId)).cookie(token)
+				.header("X-XSRF-TOKEN", token.getValue()).contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isCreated());
+		assertThat(db.queryForObject("SELECT name FROM users WHERE login_id = ?", String.class, loginId)).isEmpty();
+	}
+
+	@Test
+	void name_sent_by_an_old_client_is_ignored() throws Exception {
+		signup("old-client", ",\"agreeTerms\":true,\"agreePrivacy\":true").andExpect(status().isCreated());
+		assertThat(db.queryForObject("SELECT name FROM users WHERE login_id = 'old-client@example.com'", String.class))
+				.isEmpty();
+	}
+
+	@Test
 	void missing_agreement_is_rejected_per_field() throws Exception {
 		signup("terms-none", "").andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("TERMS_NOT_AGREED"))

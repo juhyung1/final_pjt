@@ -46,7 +46,7 @@ erDiagram
     datetime email_verified_at "이메일 인증 가입 시각, 없으면 NULL"
     int password_version "바꿀 때마다 +1, 다른 세션 끊기"
     varchar password_hash
-    varchar name "계정 관리용, 비공개"
+    varchar name "계정 관리용, 비공개. 12/23부터 새 회원은 빈 값"
     varchar nickname "공개용"
     varchar role "USER·MENTOR·ADMIN"
     varchar status "ACTIVE·WITHDRAWN"
@@ -56,7 +56,7 @@ erDiagram
     bigint id PK
     bigint user_id FK
     char token_hash UK "SHA-256"
-    datetime expires_at "30분"
+    datetime expires_at "10분"
     datetime used_at
     datetime created_at
   }

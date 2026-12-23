@@ -14,7 +14,7 @@ const { email, error, submitting, isSent, waitSeconds, submit } = useFindPasswor
       <div class="flex flex-col gap-3">
         <h1 class="font-heading text-hero text-ink">비밀번호 찾기</h1>
         <p class="text-title-sm text-ink-soft">
-          가입한 이메일로 새 비밀번호를 정하는 링크를 보내 드려요.
+          가입한 이메일로 비밀번호 재설정 링크를 보내 드려요.
         </p>
       </div>
       <BaseInput
@@ -30,8 +30,8 @@ const { email, error, submitting, isSent, waitSeconds, submit } = useFindPasswor
         :error="error"
       />
       <p v-if="isSent" class="text-sm text-ink-soft" role="status">
-        가입한 이메일이라면 메일을 보냈어요. 링크는 30분 동안 한 번만 쓸 수 있어요. 메일이 안
-        보이면 스팸함을 확인해 주세요.
+        가입한 이메일이라면 링크가 도착하고, 링크는 10분 동안 한 번만 쓸 수 있어요. 안 보이면
+        스팸함을 확인해 주세요.
       </p>
       <BaseButton
         type="submit"
@@ -43,7 +43,7 @@ const { email, error, submitting, isSent, waitSeconds, submit } = useFindPasswor
         {{ waitSeconds > 0 ? `다시 받기 ${waitSeconds}초` : '링크 받기' }}
       </BaseButton>
       <p class="text-sm text-text-muted">
-        이메일 인증 없이 아이디로 가입한 계정과 Google 계정은 비밀번호 찾기를 쓸 수 없어요.
+        Google로 가입했다면 Google로 로그인해 주세요.
       </p>
       <div>
         <BaseButton to="/login" variant="plain">‹ 로그인으로</BaseButton>
