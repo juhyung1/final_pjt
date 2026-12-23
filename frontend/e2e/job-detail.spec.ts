@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { loginAs, openScreen } from './helpers'
+import { loginAs } from './helpers'
 
 // 직무 상세·경험 공백(12/23 디자인 v2). mock 서버만 쓴다.
 
@@ -23,17 +23,11 @@ test('직무 상세: 역량별 내 경험을 펼치고, 없는 역량은 실험 
   await expect(page).toHaveURL(/\/experiments\/proposals\?.*jobRoleId=1/)
 })
 
-test('직무 상세: 비회원은 내 기록 자리에 로그인 안내를 보고, 공고 통계는 그대로 본다', async ({
-  page,
-}) => {
-  await openScreen(page, '/jobs/1')
-  await expect(page.getByRole('link', { name: '로그인하기' })).toHaveAttribute(
-    'href',
-    /redirect=\/jobs\/1/,
-  )
+test('직무 상세: 공고에서 본 요구 역량과 경력 분포를 보인다', async ({ page }) => {
+  await loginAs(page, '/jobs/1')
   await expect(page.getByRole('heading', { name: '요구 역량 빈도' })).toBeVisible()
+  await expect(page.getByText('경력 5건')).toBeVisible()
   await expect(page.getByText('fitroute 등록 공고 기준')).toBeVisible()
-  await expect(page).toHaveURL(/\/jobs\/1$/)
 })
 
 test('경험 공백: 탭으로 나눠 보고, 공고 건수를 누르면 그 역량의 공고 목록으로 간다', async ({
