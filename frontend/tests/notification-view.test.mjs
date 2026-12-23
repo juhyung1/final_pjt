@@ -3,7 +3,6 @@ import test from 'node:test'
 import {
   formatNotificationTime,
   groupNotifications,
-  readDividerId,
   sharedItemIdFromHash,
   notificationActorLabel,
   notificationKind,
@@ -187,17 +186,6 @@ test('묶기는 어제 구간도 따로 만든다', () => {
   )
 })
 
-test('읽음 구분선: 안 읽은 알림 뒤에 처음 나오는 읽은 알림 앞에만 둔다', () => {
-  const unread = (id) => ({ id, readAt: null })
-  const read = (id) => ({ id, readAt: '2026-12-06T00:00:00' })
-  assert.equal(readDividerId([unread(1), unread(2), read(3), read(4)]), 3)
-  assert.equal(readDividerId([unread(1), read(2), unread(3), read(4)]), 2)
-  assert.equal(readDividerId([unread(1), unread(2)]), null)
-  assert.equal(readDividerId([read(1), read(2)]), null)
-  assert.equal(readDividerId([read(1), unread(2)]), null)
-  assert.equal(readDividerId([]), null)
-})
-
 test('채택 알림은 경험 상세(주인만 열림)가 아니라 팀 화면의 그 기록 줄로 간다', () => {
   // 받는 사람은 피드백 작성자라 /experiences/{id} 는 404 이다. 옛 알림(대상 EXPERIENCE)도 type 으로 같은 곳으로 간다.
   assert.equal(
@@ -252,5 +240,8 @@ test('알림 해시로 공유 줄에 들어오면, 이미 불러온 피드백이
 })
 
 test('멘토 지정 알림은 내 프로필(USER)로 이동한다', () => {
-  assert.equal(notificationTarget({ type: 'MENTOR_ASSIGNED', targetType: 'USER', targetId: 9 }), '/users/9')
+  assert.equal(
+    notificationTarget({ type: 'MENTOR_ASSIGNED', targetType: 'USER', targetId: 9 }),
+    '/users/9',
+  )
 })

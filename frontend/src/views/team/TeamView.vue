@@ -30,7 +30,7 @@ const showAdoptGone = computed(
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-180 flex-col gap-6">
+  <div class="flex w-full max-w-180 flex-col gap-6">
     <BasePageHeader title="내 팀" />
 
     <p

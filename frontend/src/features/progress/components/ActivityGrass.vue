@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import { onMounted, useTemplateRef, watch } from 'vue'
+import { cn } from '@/utils/cn'
+import type { GrassLevel, GrassWeek } from '../grass'
+import { dateLabel } from '../points'
+
+// 기록 잔디(12/23): 하루가 칸 하나이고 그날 남긴 경험 기록이 많을수록 진하다. 진행 기록과 마이페이지가 같이 쓴다.
+// 좁은 화면은 줄을 가로로 밀어 보고, 처음에는 최근 쪽(오른쪽 끝)이 보인다.
+interface Props {
+  weeks: GrassWeek[]
+  /** 주면 기록이 있는 칸을 눌러 그날을 고를 수 있다 */
+  isSelectable?: boolean
+  selected?: string
+}
+
+const { weeks, isSelectable = false, selected = '' } = defineProps<Props>()
+defineEmits<{ (e: 'select', date: string): void }>()
+
+const LEVEL_CLASSES: Record<GrassLevel, string> = {
+  0: 'bg-neutral-200',
+  1: 'bg-primary-100',
+  2: 'bg-primary-400',
+  3: 'bg-primary-600',
+  4: 'bg-primary-800',
+}
+const LEVELS: GrassLevel[] = [0, 1, 2, 3, 4]
+const CELL = 'block aspect-square w-full rounded-[3px]'
+const WEEKDAYS = ['', '월', '', '수', '', '금', '']
+
+const scroller = useTemplateRef<HTMLElement>('scroller')
+function showLatest() {
+  if (scroller.value) scroller.value.scrollLeft = scroller.value.scrollWidth
+}
+onMounted(showLatest)
+watch(() => weeks, showLatest, { flush: 'post' })
+</script>
+
+<template>
+  <div class="flex min-w-0 flex-col gap-2">
+    <div ref="scroller" class="overflow-x-auto pb-1" role="group" aria-label="날짜별 기록 수">
+      <div class="flex w-full min-w-123 gap-1">
+        <div
+          class="mt-5 flex w-5 shrink-0 flex-col gap-1 text-xs text-ink-muted"
+          aria-hidden="true"
+        >
+          <span
+            v-for="(day, i) in WEEKDAYS"
+            :key="i"
+            class="flex min-h-0 flex-1 items-center leading-none"
+            >{{ day }}</span
+          >
+        </div>
+        <div
+          v-for="week in weeks"
+          :key="week.days[0]?.date"
+          class="flex max-w-6 min-w-0 flex-1 flex-col gap-1"
+        >
+          <span class="h-4 text-xs whitespace-nowrap text-ink-muted" aria-hidden="true">{{
+            week.label
+          }}</span>
+          <template v-for="(day, i) in week.days" :key="day?.date ?? i">
+            <span v-if="!day" :class="CELL" />
+            <button
+              v-else-if="isSelectable && day.count"
+              type="button"
+              :class="
+                cn(
+                  CELL,
+                  'cursor-pointer',
+                  LEVEL_CLASSES[day.level],
+                  day.date === selected && 'ring-2 ring-ink ring-offset-1',
+                )
+              "
+              :title="`${dateLabel(day.date)} ${day.count}건`"
+              :aria-label="`${dateLabel(day.date)} ${day.count}건`"
+              :aria-pressed="day.date === selected"
+              @click="$emit('select', day.date)"
+            />
+            <span
+              v-else
+              :class="cn(CELL, LEVEL_CLASSES[day.level])"
+              :title="`${dateLabel(day.date)} ${day.count}건`"
+              :aria-hidden="day.count ? undefined : 'true'"
+              :role="day.count ? 'img' : undefined"
+              :aria-label="day.count ? `${dateLabel(day.date)} ${day.count}건` : undefined"
+            />
+          </template>
+        </div>
+      </div>
+    </div>
+    <p class="flex items-center gap-1 self-end text-xs text-ink-muted" aria-hidden="true">
+      적음
+      <span
+        v-for="level in LEVELS"
+        :key="level"
+        :class="cn('size-3.5 rounded-[3px]', LEVEL_CLASSES[level])"
+      />
+      많음
+    </p>
+  </div>
+</template>

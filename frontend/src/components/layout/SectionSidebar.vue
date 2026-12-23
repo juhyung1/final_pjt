@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { useTemplateRef } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { useRevealCurrent } from '@/composables/useRevealCurrent'
 import { cn } from '@/utils/cn'
 import { isChildActive, type NavMenu } from './navMenus'
 
 // 화면 왼쪽 사이드바(12/22): 지금 메뉴의 세부 목록. 상단바 세부 메뉴와 같은 목록(navMenus.ts)을 쓴다.
 // 상단 메뉴가 보이는 1100px 부터 나온다. 그 아래에서는 같은 목록이 전체 메뉴(햄버거)에 있다.
-// isAlways(마이페이지·설정): 상단 메뉴에 없는 목록이라 좁은 화면에서도 가로로 밀어 보는 한 줄로 보인다.
+// isAlways(설정): 상단 메뉴에 없는 목록이라 좁은 화면에서도 가로로 밀어 보는 한 줄로 보인다.
 interface Props {
   menu: NavMenu
   isAlways?: boolean
@@ -17,17 +18,7 @@ const route = useRoute()
 const isActive = (child: NonNullable<NavMenu['children']>[number]) =>
   isChildActive(child, route.path, route.fullPath)
 
-// 좁은 화면의 가로 줄에서 지금 항목이 화면 밖에 있으면 줄만 옆으로 밀어 보이게 한다(문서는 움직이지 않는다).
-const list = ref<HTMLElement | null>(null)
-function revealActive() {
-  const row = list.value
-  const active = row?.querySelector<HTMLElement>('[aria-current="page"]')
-  if (!row || !active || row.scrollWidth <= row.clientWidth) return
-  const gap = active.getBoundingClientRect().left - row.getBoundingClientRect().left
-  row.scrollLeft += gap - (row.clientWidth - active.offsetWidth) / 2
-}
-onMounted(revealActive)
-watch(() => route.fullPath, revealActive, { flush: 'post' })
+useRevealCurrent(useTemplateRef<HTMLElement>('list'))
 </script>
 
 <template>

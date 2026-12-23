@@ -3,7 +3,6 @@ import test from 'node:test'
 import {
   barHitArea,
   barPath,
-  buildActivityPoints,
   buildPreferencePoints,
   CHART,
   CHART_COMPACT,
@@ -16,31 +15,6 @@ test('날짜 라벨은 월·일을 숫자로 읽기 좋게 바꾼다', () => {
   assert.equal(dateLabel('2026-12-04'), '12월 4일')
   assert.equal(dateLabel('2026-01-11'), '1월 11일')
   assert.equal(dateLabel('오늘'), '오늘')
-})
-
-test('활동 기록의 막대 값은 그날 남긴 건수이고 앞 날짜를 더하지 않는다', () => {
-  const points = buildActivityPoints(['2026-12-11', '2026-12-04', '2026-12-11', '2026-12-17'])
-  assert.deepEqual(
-    points.map((p) => [p.date, p.value, p.count]),
-    [
-      ['2026-12-04', 1, 1],
-      ['2026-12-11', 2, 2],
-      ['2026-12-17', 1, 1],
-    ],
-  )
-})
-
-test('날짜가 많으면 최근 limit 개만 남기고 각 날짜의 건수만 남는다', () => {
-  const dates = Array.from({ length: 8 }, (_, i) => `2026-12-0${i + 1}`)
-  const points = buildActivityPoints([...dates, '2026-12-07'], 3)
-  assert.deepEqual(
-    points.map((p) => [p.date, p.value]),
-    [
-      ['2026-12-06', 1],
-      ['2026-12-07', 2],
-      ['2026-12-08', 1],
-    ],
-  )
 })
 
 test('작업 선호는 날짜별 평균이고 점수 없는 체크아웃은 뺀다', () => {

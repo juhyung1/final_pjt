@@ -16,6 +16,8 @@ import AppHeader from './AppHeader.vue'
 import AppMobileTabBar from './AppMobileTabBar.vue'
 import AppOfflineBanner from './AppOfflineBanner.vue'
 import AppScrollHint from './AppScrollHint.vue'
+import MyPageProfileBox from '@/features/account/components/MyPageProfileBox.vue'
+import MyPageTabs from './MyPageTabs.vue'
 import SectionSidebar from './SectionSidebar.vue'
 import { ADMIN_MENU, MY_PAGE_MENU, SETTINGS_MENU, sectionOf } from './navMenus'
 
@@ -31,9 +33,9 @@ const section = computed(() => {
   const menu = auth.isLoggedIn ? sectionOf(route.path, route.fullPath) : null
   return menu === ADMIN_MENU && !auth.isAdmin ? null : menu
 })
-const isAccountSection = computed(
-  () => section.value === MY_PAGE_MENU || section.value === SETTINGS_MENU,
-)
+// 마이페이지(12/23)는 왼쪽에 메뉴 대신 내 정보 상자를, 본문 위에 밑줄 탭을 둔다. 내 팀·커뮤니티 활동·GitHub 연결도 같은 틀 안에 보인다.
+const isMyPage = computed(() => section.value === MY_PAGE_MENU)
+const isSettings = computed(() => section.value === SETTINGS_MENU)
 const hasTabBar = computed(() => auth.isLoggedIn && route.meta.stickyBar !== true)
 // 고정 헤더·하단 탭바에 키보드 포커스가 가려지지 않게 한다(WCAG 2.4.11).
 // 스크롤하는 쪽은 문서(html)라서 scroll-padding 을 html 에 줘야 한다. #hash 이동·scrollIntoView 에도 같이 적용된다.
@@ -118,29 +120,40 @@ function onRouteEntered() {
         :class="
           cn(
             'container pt-9 pb-14 print:py-0',
+            section && 'min-[1100px]:grid min-[1100px]:items-start min-[1100px]:gap-8 print:block',
             section &&
-              'min-[1100px]:grid min-[1100px]:grid-cols-[11rem_minmax(0,1fr)] min-[1100px]:items-start min-[1100px]:gap-8 print:block',
+              (isMyPage
+                ? 'min-[1100px]:grid-cols-[16rem_minmax(0,1fr)]'
+                : 'min-[1100px]:grid-cols-[11rem_minmax(0,1fr)]'),
           )
         "
       >
+        <MyPageProfileBox v-if="isMyPage" class="max-[1099px]:mb-5" />
         <SectionSidebar
-          v-if="section"
+          v-else-if="section"
           :menu="section"
-          :is-always="isAccountSection"
-          :class="isAccountSection && 'max-[1099px]:mb-6'"
+          :is-always="isSettings"
+          :class="isSettings && 'max-[1099px]:mb-6'"
         />
-        <main id="main" tabindex="-1" class="soft-type min-w-0 focus:outline-none">
-          <RouterView v-slot="{ Component }">
-            <Transition
-              name="page"
-              mode="out-in"
-              :css="!isViewTransitioning"
-              @before-enter="signalRouteLeft"
-              @after-enter="onRouteEntered"
-              ><component :is="Component"
-            /></Transition>
-          </RouterView>
-        </main>
+        <div :class="cn('min-w-0', isMyPage && 'rounded-lg border border-line-card bg-surface')">
+          <MyPageTabs v-if="isMyPage" />
+          <main
+            id="main"
+            tabindex="-1"
+            :class="cn('soft-type min-w-0 focus:outline-none', isMyPage && 'p-4 sm:p-6')"
+          >
+            <RouterView v-slot="{ Component }">
+              <Transition
+                name="page"
+                mode="out-in"
+                :css="!isViewTransitioning"
+                @before-enter="signalRouteLeft"
+                @after-enter="onRouteEntered"
+                ><component :is="Component"
+              /></Transition>
+            </RouterView>
+          </main>
+        </div>
       </div>
     </div>
     <AppFooter />

@@ -4,32 +4,40 @@ import { loginAs } from './helpers'
 // 저장 버튼은 마지막으로 불러오거나 저장한 값과 다를 때만 눌리고, 저장 결과는 알림(토스트)으로 보인다.
 
 const REASON = '바뀐 내용이 없어요'
-const card = (page: Page, heading: string) =>
-  page.locator('form').filter({ has: page.getByRole('heading', { name: heading }) })
+const card = (page: Page, heading: string) => page.getByRole('form', { name: heading, exact: true })
 const saveOf = (page: Page, heading: string) =>
   card(page, heading).getByRole('button', { name: '저장', exact: true })
 
-test('개인정보: 닉네임이 바뀐 때만 저장하고, 되돌리면 다시 잠긴다', async ({ page }) => {
+test('개인정보: 변경을 눌러 펼친 닉네임이 바뀐 때만 저장하고, 취소하면 되돌아간다', async ({
+  page,
+}) => {
   await loginAs(page, '/settings')
-  const input = page.getByRole('textbox', { name: /닉네임/ })
-  const save = saveOf(page, '개인정보')
-  await expect(input).not.toHaveValue('')
+  const input = page.getByRole('textbox', { name: /새 닉네임/ })
+  const save = page.getByRole('button', { name: '저장', exact: true })
+  const change = page.getByRole('button', { name: '닉네임 변경' })
+  await expect(input).toHaveCount(0)
+  await change.click()
+  await expect(input).toBeFocused()
   const original = await input.inputValue()
+  expect(original).not.toBe('')
   await expect(save).toBeDisabled()
-  await expect(card(page, '개인정보').getByText(REASON)).toBeVisible()
+  await expect(page.getByText(REASON)).toBeVisible()
 
   await input.fill(`${original} `)
   await expect(save).toBeDisabled()
-  await input.fill('새이름')
+  await input.fill('버릴이름')
   await expect(save).toBeEnabled()
-  await input.fill(original)
-  await expect(save).toBeDisabled()
+  await page.getByRole('button', { name: '취소' }).click()
+  await expect(input).toHaveCount(0)
+  await expect(page.getByText(original, { exact: true }).last()).toBeVisible()
 
+  await change.click()
+  await expect(input).toHaveValue(original)
   await input.fill(' 새이름 ')
   await save.click()
   await expect(page.getByText('저장했어요')).toHaveCount(1)
-  await expect(input).toHaveValue('새이름')
-  await expect(save).toBeDisabled()
+  await expect(input).toHaveCount(0)
+  await expect(page.locator('main').getByText('새이름', { exact: true })).toBeVisible()
 })
 
 test('관심 직무: 고른 순서만 다르면 바뀐 것이 아니다', async ({ page }) => {

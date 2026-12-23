@@ -6,6 +6,7 @@ import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
+import ProgressActivity from '@/features/progress/components/ProgressActivity.vue'
 import ProgressChart from '@/features/progress/components/ProgressChart.vue'
 import ProgressDetail from '@/features/progress/components/ProgressDetail.vue'
 import { useProgress } from '@/features/progress/composables/useProgress'
@@ -13,8 +14,18 @@ import type { ProgressTab } from '@/features/progress/types/progress'
 import { cn } from '@/utils/cn'
 
 // WF28 진행 기록(직무 분석 / 진행 기록). 상태·불러오기는 useProgress 가 맡고 이 파일은 화면을 조립한다.
-const { tab, loading, error, plotted, yMax, selected, dayExperiences, selectedDate, load } =
-  useProgress()
+const {
+  tab,
+  loading,
+  error,
+  experiences,
+  plotted,
+  yMax,
+  selected,
+  dayExperiences,
+  selectedDate,
+  load,
+} = useProgress()
 
 const TABS: { value: ProgressTab; label: string }[] = [
   { value: 'activity', label: '활동 기록' },
@@ -69,7 +80,7 @@ const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
       </LoadError>
 
       <BaseEmpty
-        v-else-if="!selected"
+        v-else-if="tab === 'activity' ? !experiences.length : !selected"
         :message="
           tab === 'activity'
             ? '아직 남긴 경험 기록이 없어요.'
@@ -79,15 +90,16 @@ const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
         <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
       </BaseEmpty>
 
-      <div v-else class="flex flex-col items-start gap-6.75 min-[1440px]:flex-row">
+      <ProgressActivity v-else-if="tab === 'activity'" :experiences="experiences" />
+
+      <div v-else-if="selected" class="flex flex-col items-start gap-6.75 min-[1440px]:flex-row">
         <ProgressChart
-          :tab="tab"
           :points="plotted"
           :y-max="yMax"
           :selected-date="selectedDate || selected.date"
           @select="selectedDate = $event"
         />
-        <ProgressDetail :tab="tab" :selected="selected" :experiences="dayExperiences" />
+        <ProgressDetail :selected="selected" :experiences="dayExperiences" />
       </div>
     </LoadingSwap>
   </div>

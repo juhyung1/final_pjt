@@ -62,7 +62,7 @@ const recent = computed(() => items.slice(0, 4))
       <p class="text-sm font-semibold text-text">새 알림이 없어요</p>
       <p class="text-xs text-text-muted">팀 피드백, 댓글, 마감 소식이 오면 여기에 알려 드려요</p>
     </div>
-    <ul v-else>
+    <ul v-else class="divide-y divide-line-soft px-2">
       <li v-for="item in recent" :key="item.id">
         <NotificationRow :item="item" @open="$emit('open', $event)" />
       </li>

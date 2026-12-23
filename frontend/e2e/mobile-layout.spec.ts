@@ -44,7 +44,7 @@ test('내려간 화면에서 도움말을 닫아도 버튼이 보이고 포커�
 })
 
 test('진행 기록 그래프의 글자가 화면에서 10px 이상이다', async ({ page }) => {
-  await openScreen(page, '/analysis/progress')
+  await openScreen(page, '/analysis/progress?tab=preference')
   const chart = page.locator('svg[aria-label="진행 그래프"]')
   await expect(chart).toBeVisible()
   // 화면에 그려진 크기 = 글자 크기 × (그려진 폭 ÷ viewBox 폭)

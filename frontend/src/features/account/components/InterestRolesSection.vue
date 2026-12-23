@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChipSelect from '@/components/common/BaseChipSelect.vue'
 import type { JobRole } from '@/types/jobRole'
 
@@ -22,7 +21,7 @@ const options = computed(() => roles.map((role) => ({ value: role.id, label: rol
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="md" title="관심 직무" as="form" @submit.prevent="$emit('save')">
+  <form class="flex flex-col gap-4" aria-label="관심 직무" @submit.prevent="$emit('save')">
     <p class="text-label text-ink-soft">여러 개 고를 수 있어요. 홈과 공고 추천에 쓰여요.</p>
     <fieldset :disabled="!loaded" class="m-0 min-w-0 border-0 p-0">
       <BaseChipSelect v-model="selected" :options="options" label="관심 직무" />
@@ -39,5 +38,5 @@ const options = computed(() => roles.map((role) => ({ value: role.id, label: rol
         저장
       </BaseButton>
     </div>
-  </BaseCard>
+  </form>
 </template>

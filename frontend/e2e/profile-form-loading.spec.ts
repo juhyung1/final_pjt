@@ -5,7 +5,7 @@ import { loginAs } from './helpers'
 const cases = [
   { path: '/me?tab=limits', role: 'textbox', name: '프로젝트 종료일' },
   { path: '/me?tab=roles', role: 'checkbox', name: '백엔드 개발자' },
-  { path: '/settings', role: 'textbox', name: '닉네임' },
+  { path: '/settings', role: 'button', name: '닉네임 변경' },
 ] as const
 
 for (const { path, role, name } of cases) {

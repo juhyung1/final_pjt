@@ -220,6 +220,8 @@ test('만료됐거나 링크 없이 들어오면 다시 받게 안내한다', as
 
 test('설정: 현재 비밀번호가 맞아야 바뀐다', async ({ page }) => {
   await loginAs(page, '/settings?tab=password')
+  await expect(currentPassword(page)).toHaveCount(0)
+  await page.getByRole('button', { name: '비밀번호 변경' }).click()
   await currentPassword(page).fill('wrong')
   await newPassword(page).first().fill('Changed456!')
   await newPassword(page).nth(1).fill('Changed456!')
@@ -230,7 +232,7 @@ test('설정: 현재 비밀번호가 맞아야 바뀐다', async ({ page }) => {
   await currentPassword(page).fill('e2e-mock-pass')
   await page.getByRole('button', { name: '비밀번호 바꾸기' }).click()
   await expect(page.getByText('비밀번호를 바꿨어요.')).toBeVisible()
-  await expect(currentPassword(page)).toHaveValue('')
+  await expect(currentPassword(page)).toHaveCount(0)
 })
 
 test('설정: 구글 가입 회원에게는 비밀번호 변경이 없다', async ({ page }) => {
@@ -240,5 +242,5 @@ test('설정: 구글 가입 회원에게는 비밀번호 변경이 없다', asyn
   await currentPassword(page).press('Enter')
   await expect(page).toHaveURL(/\/settings\?tab=password$/)
   await expect(page.getByText('따로 바꿀 비밀번호가 없어요')).toBeVisible()
-  await expect(page.getByRole('button', { name: '비밀번호 바꾸기' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '비밀번호 변경' })).toHaveCount(0)
 })

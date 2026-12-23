@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import { seoulToday } from '@/api/challengeStreak'
 import { useRecordBackup } from '../composables/useRecordBackup'
 
@@ -9,7 +8,7 @@ const { saving, done, error, download } = useRecordBackup(seoulToday())
 </script>
 
 <template>
-  <BaseCard radius="lg" gap="md" title="기록 백업" class="min-w-0">
+  <section class="flex min-w-0 flex-col gap-4" aria-label="기록 백업">
     <p class="text-label text-ink-soft">경험 기록과 실험을 CSV 파일로 내려받아 보관해요.</p>
     <div>
       <BaseButton
@@ -25,5 +24,5 @@ const { saving, done, error, download } = useRecordBackup(seoulToday())
       </BaseButton>
     </div>
     <p v-if="error" class="text-xs text-danger-ink" role="alert">{{ error }}</p>
-  </BaseCard>
+  </section>
 </template>

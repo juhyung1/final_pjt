@@ -50,5 +50,21 @@ export function usePasswordChange() {
     }
   }
 
-  return { form, submitting, isChanged, formError, fieldErrors, onBlur: validation.onBlur, submit }
+  /** 취소: 입력과 오류를 지운다 */
+  function reset() {
+    Object.assign(form, empty())
+    formError.value = ''
+    fieldErrors.value = {}
+  }
+
+  return {
+    form,
+    submitting,
+    isChanged,
+    formError,
+    fieldErrors,
+    onBlur: validation.onBlur,
+    submit,
+    reset,
+  }
 }

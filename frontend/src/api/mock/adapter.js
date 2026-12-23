@@ -343,6 +343,11 @@ function handle(config) {
             ...sessionUser,
             jobRoleIds: mockRoles,
             loginType: String(sessionUser.loginId).startsWith('google_') ? 'GOOGLE' : 'PASSWORD',
+            email: String(sessionUser.loginId).startsWith('google_')
+              ? 'google-user@example.com'
+              : String(sessionUser.loginId).includes('@')
+                ? sessionUser.loginId
+                : null,
           }
         : sessionUser,
     )
