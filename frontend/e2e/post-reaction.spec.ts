@@ -44,6 +44,30 @@ test('글 반응은 누르면 하트는 빨강, 별은 노랑으로 칠하고 �
   await expect(scrap.locator('svg')).toHaveCSS('color', ink)
 })
 
+test('글 목록도 내가 누른 좋아요는 빨강, 스크랩은 노랑으로 보인다', async ({ page }) => {
+  await loginAs(page, '/community')
+  const link = page.locator('main a.truncate[href^="/community/"]').first()
+  const href = await link.getAttribute('href')
+  await link.click()
+  // 이미 눌러 둔 글이면 그대로 둔다
+  for (const name of [/^좋아요 \d+개$/, /^스크랩 \d+개$/]) {
+    const button = page.getByRole('button', { name })
+    if ((await button.getAttribute('aria-pressed')) === 'false') await button.click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+  }
+  await page.goBack()
+  const row = page
+    .locator('main div')
+    .filter({ has: page.locator(`a.truncate[href="${href}"]`) })
+    .filter({ has: page.getByRole('img', { name: '스크랩한 글' }) })
+    .last()
+  const like = row.getByRole('img', { name: /^좋아요 \d+개, 내가 누름$/ })
+  await expect(like).toHaveCSS('color', RED)
+  await expect(like.locator('svg')).toHaveCSS('color', RED)
+  await expect(row.getByRole('img', { name: '스크랩한 글' })).toHaveCSS('color', YELLOW)
+  await expect(row.getByRole('img', { name: /^댓글/ })).not.toHaveCSS('color', RED)
+})
+
 test('홈의 다가오는 일정 줄과 직무 희망 카드는 해당 화면으로 간다', async ({ page }) => {
   await loginAs(page, '/schedules')
   // mock 회원은 일정이 없어, 이 뒤의 일정 조회에 내일 일정 하나를 넣는다

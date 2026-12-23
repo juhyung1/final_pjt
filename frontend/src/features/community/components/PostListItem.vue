@@ -10,7 +10,7 @@ import type { PostItem } from '@/types/community'
 import { cn } from '@/utils/cn'
 
 // S-23 목록의 글 한 줄(12/23 사용자 결정): 왼쪽 게시판 칩, 그 옆에 제목과 그 아래 작성자·작성 시간,
-// 오른쪽 끝에 댓글·조회·좋아요(아이콘+숫자)와 스크랩. 아이콘은 색을 쓰지 않고, 내가 누른 좋아요·스크랩은 속을 채워 구분한다.
+// 오른쪽 끝에 댓글·조회·좋아요(아이콘+숫자)와 스크랩. 내가 누른 좋아요는 빨강, 스크랩은 노랑으로 속을 채운다(글 상세와 같은 색).
 // 스크랩 수는 목록 API 에 없어 아이콘만 둔다. 표가 좁으면 반응 줄이 작성자 아래로 내려간다.
 // 운영자가 상단에 고정한 글(12/21)은 제목 앞에 압정 아이콘을 달고 줄 바탕을 옅게 칠한다(서버가 목록 맨 위로 보낸다).
 interface Props {
@@ -68,7 +68,7 @@ const STAT = 'inline-flex items-center gap-1 @lg:min-w-11'
           <BaseIcon name="eye" class="size-4" />{{ post.viewCount }}
         </span>
         <span
-          :class="STAT"
+          :class="cn(STAT, post.likedByMe && 'text-heart')"
           role="img"
           :aria-label="`좋아요 ${post.likeCount}개${post.likedByMe ? ', 내가 누름' : ''}`"
         >
@@ -79,7 +79,7 @@ const STAT = 'inline-flex items-center gap-1 @lg:min-w-11'
         <BaseIcon
           :name="post.scrappedByMe ? 'star' : 'star-outline'"
           :label="post.scrappedByMe ? '스크랩한 글' : '스크랩 안 함'"
-          class="size-4"
+          :class="cn('size-4', post.scrappedByMe && 'text-scrap-fill')"
         />
       </div>
     </div>
