@@ -1,0 +1,24 @@
+import { expect, test } from '@playwright/test'
+import { loginAs } from './helpers'
+
+// 내 직무 분석(12/23 디자인 v2): 고르기 전에도 근거가 보이고, 직무를 누르면 그 직무로 바뀐다. mock 서버만 쓴다.
+test('분석: 처음부터 근거가 보이고, 직무를 누르면 그 직무로 바뀐다', async ({ page }) => {
+  await loginAs(page, '/analysis')
+  await page.getByRole('button', { name: '분석하기' }).click()
+  await expect(page.getByRole('group', { name: '직무 4분면 차트' })).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(page.getByRole('complementary', { name: '백엔드 개발자' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '근거 패널 닫기' })).toHaveCount(0)
+
+  await page
+    .getByRole('list', { name: '근거가 부족한 직무' })
+    .getByRole('button', { name: /프론트엔드 개발자/ })
+    .click()
+  await expect(page.getByRole('heading', { level: 2, name: '프론트엔드 개발자' })).toBeVisible()
+  await page.getByRole('button', { name: '근거 패널 닫기' }).click()
+  await expect(page.getByRole('complementary', { name: '백엔드 개발자' })).toBeVisible()
+
+  await page.getByRole('button', { name: '멘토에게 공유' }).click()
+  await expect(page.getByRole('dialog', { name: '멘토에게 공유' })).toBeVisible()
+})

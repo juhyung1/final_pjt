@@ -15,11 +15,13 @@ export function usePanelSheet(
   panelRef: Ref<HTMLElement | null>,
   titleRef: Ref<HTMLElement | null>,
   close: () => void,
+  /** false 면 저절로 놓인 칸이라 시트로 바꾸지 않고 초점도 옮기지 않는다 */
+  isActive: () => boolean = () => true,
 ) {
   const media = window.matchMedia(SHEET_QUERY)
-  const isSheet = ref(media.matches)
+  const isSheet = ref(isActive() && media.matches)
   const onMediaChange = (e: MediaQueryListEvent) => {
-    isSheet.value = e.matches
+    isSheet.value = isActive() && e.matches
   }
   media.addEventListener('change', onMediaChange)
 
@@ -33,6 +35,7 @@ export function usePanelSheet(
 
   let opener: Element | null = null
   onMounted(async () => {
+    if (!isActive()) return
     opener = document.activeElement
     await nextTick()
     titleRef.value?.focus()
