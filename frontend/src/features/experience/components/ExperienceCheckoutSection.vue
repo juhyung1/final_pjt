@@ -34,13 +34,7 @@ watch(failure, async (message) => {
 </script>
 
 <template>
-  <section
-    class="flex flex-col gap-4.5 border-t border-line pt-5"
-    aria-labelledby="record-checkin-title"
-  >
-    <h2 id="record-checkin-title" class="font-heading text-title-sm text-ink">
-      1분 체크아웃 · 해 보니 어땠나요?
-    </h2>
+  <div class="flex flex-col gap-4.5">
     <ExperienceCheckinFields
       :model-value="values"
       :errors="errors"
@@ -73,5 +67,5 @@ watch(failure, async (message) => {
     >
       새 기록을 전후 비교에 반영하는 중이에요.
     </p>
-  </section>
+  </div>
 </template>

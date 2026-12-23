@@ -109,12 +109,14 @@ function onInput() {
 
     <BaseCollapse :id="formId" class="-mt-3" :open="isFormOpen">
       <div class="flex flex-col gap-4 pt-3">
-        <GithubLinkPicker
-          v-if="isFormOpen && !isFull"
-          :exclude="items"
-          :disabled="adding || removingId !== null"
-          @pick="attach"
-        />
+        <div v-if="isFormOpen && !isFull" class="flex flex-col gap-2">
+          <p class="text-sm font-semibold text-ink">전에 붙인 링크에서 고르기</p>
+          <GithubLinkPicker
+            :exclude="items"
+            :disabled="adding || removingId !== null"
+            @pick="attach"
+          />
+        </div>
         <form class="flex flex-col gap-3" novalidate @submit.prevent="attach(url)">
           <BaseInput
             v-model="url"
