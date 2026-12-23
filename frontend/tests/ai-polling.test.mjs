@@ -169,17 +169,16 @@ test('useAiJob.cancel 은 폴링을 무효화하고 idle 로 돌아가며, 폴�
   const src = readFileSync(new URL('../src/composables/useAiJob.ts', import.meta.url), 'utf8')
   assert.match(src, /startPolling</)
   assert.match(src, /isCurrent: \(\) => token === runToken/)
-  assert.match(
-    src,
-    /function cancel\(\) \{[^}]*reset\(\)\s+jobId\.value = null\s+status\.value = 'idle'\s+stoppedWaiting\.value = stopped\s+stoppedJobId = [^}]*\}/,
-  )
+  assert.match(src, /function clear\(\) \{\s+reset\(\)\s+jobId\.value = null\s+status\.value = 'idle'/)
+  assert.match(src, /function cancel\(\) \{[^}]*clear\(\)\s+stoppedWaiting\.value = stopped/)
   assert.match(src, /function reset\(\) \{\s+clearTimer\(\)\s+runToken\+\+\s+controller\.abort\(\)/)
 })
 
-test('AiStatus 는 취소 API 가 없다는 점에 맞춰 "그만 기다리기"로 안내한다', () => {
-  const src = readFileSync(new URL('../src/components/ai/AiStatus.vue', import.meta.url), 'utf8')
-  assert.match(src, /그만 기다리기/)
-  assert.match(src, /기다리기를 멈췄어요/)
-  assert.match(src, /결과는 완료되면 알림으로 알려 드려요\./)
-  assert.doesNotMatch(src, /요청을 취소했어요/)
+test('모든 AI 화면은 "그만 기다리기" 글 대신 중단(■) 버튼을 쓰고, 중단하면 서버 작업도 멈춘다', () => {
+  const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
+  const status = read('components/ai/AiStatus.vue')
+  assert.match(status, /<AiStopButton v-if="view\.busy && cancelable"/)
+  assert.doesNotMatch(status, /그만 기다리기|알림으로 알려/)
+  assert.match(read('components/ai/AiStopButton.vue'), /aria-label="중단"/)
+  assert.match(read('composables/useAiJob.ts'), /http\.post\(`\/ai-jobs\/\$\{id\}\/cancel`/)
 })

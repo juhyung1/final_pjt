@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { FEATURES, requestKey } from '../src/api/coverLetter.ts'
 import {
+  canResume,
   coverKeySalt,
   helperRequestKey,
+  isResponseLost,
   newRequestKey,
   pickRequestKey,
-  planResume,
   stoppedWaitingAfter,
 } from '../src/utils/aiRequestKey.ts'
 
@@ -17,31 +18,24 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 const remembered = { feature: 'BRIEFING', payload: { snapshotId: 7 }, idempotencyKey: 'key-first' }
 
-test('그만 기다린 뒤 결과 다시 보기는 같은 Idempotency-Key 를 쓰고 새 키를 만들지 않는다', () => {
-  // 접수 응답(작업 id)을 못 받고 멈췄으면 같은 요청을 같은 키로 POST 한다
-  const plan = planResume(remembered, 'idle', true, null)
-  assert.equal(plan.kind, 'post')
-  assert.equal(plan.request, remembered)
-  assert.equal(plan.request.idempotencyKey, 'key-first')
+test('중단한 뒤 다시 시도는 새 키를 만들지 않고, 작업 id 를 알면 그 작업을 다시 실행한다', () => {
+  assert.equal(canResume(remembered, 'idle', true), true)
   const src = read('../src/composables/useAiJob.ts')
   const resume = src.slice(src.indexOf('async function resume'), src.indexOf('function discard'))
-  assert.match(resume, /planResume\(lastRequest/)
-  assert.match(resume, /plan\.kind === 'post'/)
-  assert.match(resume, /await submit\(\)/) // submit 은 lastRequest 의 키를 그대로 보낸다
+  assert.match(resume, /const id = await stopping/) // 중단 요청이 끝난 뒤에 다시 시도한다
+  assert.match(resume, /if \(id === null\) \{\s+await submit\(\)/) // submit 은 lastRequest 의 키를 그대로 보낸다
+  assert.match(resume, /await runAgain\(id, token\)/)
   assert.doesNotMatch(resume, /newRequestKey|randomUUID|pickRequestKey/)
+  assert.match(src, /async function runAgain[\s\S]*?\/ai-jobs\/\$\{id\}\/retry/)
 })
 
-test('기억한 요청이 없으면(새로고침 뒤) 결과 다시 보기는 아무것도 하지 않고 false 다', () => {
-  assert.equal(planResume(null, 'idle', true, null), null)
-  assert.equal(planResume(null, 'idle', true, 5), null)
-  // 그만 기다리지 않았거나(처음부터 idle) 진행 중·완료 상태에서도 다시 보내지 않는다
-  assert.equal(planResume(remembered, 'idle', false, 5), null)
+test('기억한 요청이 없으면(새로고침 뒤) 다시 시도는 아무것도 하지 않고 false 다', () => {
+  assert.equal(canResume(null, 'idle', true), false)
+  // 중단하지 않았거나(처음부터 idle) 진행 중·완료 상태에서도 다시 보내지 않는다
+  assert.equal(canResume(remembered, 'idle', false), false)
   for (const status of ['pending', 'running', 'succeeded', 'failed', 'timeout']) {
-    assert.equal(planResume(remembered, status, true, 5), null)
+    assert.equal(canResume(remembered, status, true), false)
   }
-  const src = read('../src/composables/useAiJob.ts')
-  assert.match(src, /planResume\(lastRequest, status\.value, stoppedWaiting\.value, stoppedJobId\)/)
-  assert.match(src, /if \(plan === null\) return false/)
 })
 
 test('다시 만들기와 새 요청은 새 키를 만든다', () => {
@@ -73,7 +67,7 @@ test('start 와 retry 의 키 선택: start 는 pickRequestKey, open·startExtra
   assert.doesNotMatch(src, /crypto\.randomUUID/)
 })
 
-test('stoppedWaiting 은 요청이 가는 중에 그만 기다렸을 때만 true 이고 start·resume 이 지운다', () => {
+test('stoppedWaiting 은 요청이 가는 중에 중단했을 때만 true 이고 start·resume 이 지운다', () => {
   for (const status of ['pending', 'running']) {
     assert.equal(stoppedWaitingAfter('cancel', status), true)
   }
@@ -94,14 +88,11 @@ test('stoppedWaiting 은 요청이 가는 중에 그만 기다렸을 때만 true
   assert.match(src, /return \{[^}]*stoppedWaiting[^}]*resume[^}]*discard/s)
 })
 
-test('결과 다시 보기 화면 연결: AiStatus 의 resume 이벤트가 모든 cancelable 화면에서 resume 을 부른다', () => {
+test('중단·다시 시도 화면 연결: AiStatus 의 resume 이벤트가 모든 cancelable 화면에서 resume 을 부른다', () => {
   const status = read('../src/components/ai/AiStatus.vue')
   assert.match(status, /resumable\?: boolean/)
   assert.match(status, /\(e: 'resume'\): void/)
-  assert.match(status, /기다리기를 멈췄어요\. 작업은 서버에서 계속돼요\./)
-  assert.match(status, /결과 다시 보기/)
-  assert.match(status, /그만 기다리기/)
-  assert.match(status, /결과는 완료되면 알림으로 알려 드려요\./)
+  assert.match(status, /중단했어요\./)
   assert.doesNotMatch(status.slice(status.indexOf('<template>')), /한도/) // 한도가 줄지 않는 흐름이라 화면 문구에 넣지 않는다
 
   const direct = [
@@ -116,10 +107,10 @@ test('결과 다시 보기 화면 연결: AiStatus 의 resume 이벤트가 모�
     assert.ok(src.includes(`@resume="${name}.resume`), path)
   }
   const cover = read('../src/views/job/CoverLetterView.vue')
-  assert.match(cover, /:resumable="work\.draftJob\.stoppedWaiting\.value"/)
-  assert.match(cover, /@resume="work\.draftJob\.resume\(\)"/)
-  assert.match(cover, /:resumable="work\.reviewJob\.stoppedWaiting\.value"/)
-  assert.match(cover, /@resume="work\.reviewJob\.resume\(\)"/)
+  assert.match(cover, /:resumable="work\.draftJob\.value\.stoppedWaiting\.value"/)
+  assert.match(cover, /@resume="work\.draftJob\.value\.resume\(\)"/)
+  assert.match(cover, /:resumable="work\.reviewJob\.value\.stoppedWaiting\.value"/)
+  assert.match(cover, /@resume="work\.reviewJob\.value\.resume\(\)"/)
   for (const path of [
     '../src/components/posting/CoverDraftPanel.vue',
     '../src/components/posting/CoverReviewPanel.vue',
@@ -134,7 +125,7 @@ test('화면 대상이 바뀌어 이전 요청을 버릴 때는 cancel 대신 di
   assert.match(read('../src/components/analysis/BriefingCard.vue'), /ai\.discard\(\)/)
   const composables = [
     '../src/features/posting/composables/usePostingHelper.ts',
-    '../src/features/posting/composables/useCoverWorkspace.ts',
+    '../src/features/posting/composables/useCoverQuestions.ts',
     '../src/features/experiment/composables/useExperimentProposals.ts',
     '../src/features/experiment/composables/useExperimentRetro.ts',
     '../src/features/experience/composables/useAiCompetencySuggestions.ts',
@@ -146,28 +137,54 @@ test('화면 대상이 바뀌어 이전 요청을 버릴 때는 cancel 대신 di
   }
 })
 
-test('알림으로 연 작업을 그만 기다린 뒤 결과 다시 보기는 POST 가 아니라 작업 id 로 GET 하는 경로다', () => {
-  // open() 이 만든 요청은 본문이 불완전하고 키도 서버가 모르는 랜덤 키라 POST 하면 안 된다
-  const opened = { feature: 'POSTING_HELPER', payload: { postingId: 3 }, idempotencyKey: 'random-from-open' }
-  assert.deepEqual(planResume(opened, 'idle', true, 41), { kind: 'get', jobId: 41 })
+test('접수 응답이 오기 전에 중단해도 POST 를 끊지 않고 받은 id 로 서버에 중단을 보낸다', () => {
   const src = read('../src/composables/useAiJob.ts')
-  // cancel 은 jobId 를 비우기 전에 기억하고, 멈춘 상태일 때만 남긴다
-  assert.match(src, /const acceptedId = jobId\.value/)
-  assert.match(src, /stoppedJobId = stopped \? acceptedId : null/)
-  // resume 의 GET 경로는 http.get 으로 읽고 끝나지 않았으면 poll 로 잇는다
-  const resume = src.slice(src.indexOf('async function resume'), src.indexOf('function discard'))
-  assert.match(resume, /http\.get<AiJobResponse<TResult>>\(`\/ai-jobs\/\$\{plan\.jobId\}`/)
-  assert.match(resume, /if \(!isFinished\(\)\) poll\(token\)/)
-  // start·startExtract·open·retry·resume·discard 는 기억한 id 를 지운다
-  assert.equal((src.match(/stoppedJobId = null/g) ?? []).length >= 6, true)
+  const cancel = src.slice(src.indexOf('function cancel'), src.indexOf('async function resume'))
+  assert.match(cancel, /if \(stopped && sent\) controller = new AbortController\(\)/)
+  assert.match(cancel, /const outcome = await sent/)
+  assert.match(cancel, /typeof outcome === 'number' \? outcome : acceptedId/)
+  // 화면 대상이 바뀌어 버릴 때(discard)는 서버 작업을 멈추지 않는다
+  assert.doesNotMatch(src.slice(src.indexOf('function discard')), /stopOnServer|cancel\(\)/)
 })
 
-test('작업 id 를 모르고 멈췄으면(접수 응답 전) 결과 다시 보기는 같은 키로 POST 한다', () => {
-  const plan = planResume(remembered, 'idle', true, null)
-  assert.deepEqual(plan, { kind: 'post', request: remembered })
+test('응답을 잃은 요청만 접수 여부를 모르는 것으로 본다', () => {
+  for (const status of [0, undefined, 500, 502, 504]) assert.equal(isResponseLost(status), true)
+  for (const status of [400, 409, 429, 503]) assert.equal(isResponseLost(status), false)
+})
+
+test('접수 응답을 잃고 중단하면 같은 키로 id 를 찾아 중단하고, 남은 횟수를 다시 읽는다', () => {
+  const src = read('../src/composables/useAiJob.ts')
+  const stop = src.slice(
+    src.indexOf('async function stopOnServer'),
+    src.indexOf('async function resume'),
+  )
+  assert.match(stop, /outcome === 'lost' && request\)\s+id = \(await sendRequest\(request/)
+  assert.match(stop, /\/cancel`[\s\S]*refreshAiQuota\(\)/)
+  const again = src.slice(src.indexOf('async function runAgain'), src.indexOf('function poll'))
+  assert.match(again, /!isResponseLost\(apiError\.status\)/) // 다시 실행의 응답을 잃으면 실패로 끝내지 않고 상태를 읽는다
 })
 
 test('실험 제안은 직무가 바뀌면 기억한 요청을 버려 이전 직무의 제안을 다시 보내지 않는다', () => {
   const src = read('../src/features/experiment/composables/useExperimentProposals.ts')
   assert.match(src, /watch\(jobRoleId, \(\) => ai\.discard\(\)\)/)
+})
+
+test('중단이 늦었을 때 mock 도 성공한 작업의 알림만 읽음으로 한다', () => {
+  const src = read('../src/api/mock/adapter.js')
+  const cancel = src.slice(src.indexOf("jobMatch[2] === '/cancel'"))
+  assert.match(cancel, /else if \(status === 'SUCCEEDED'\) markMockJobSeen\(job\.id\)/)
+})
+
+test('다시 시도의 응답을 잃으면 상태를 읽고, 새 작업을 열면 앞선 POST 를 중단에 쓰지 않는다', () => {
+  const src = read('../src/composables/useAiJob.ts')
+  const retry = src.slice(src.indexOf('async function retry'), src.indexOf('async function open'))
+  assert.match(retry, /isResponseLost\(apiError\.status\)\)\s+return poll\(token\)/)
+  const reset = src.slice(src.indexOf('function reset'), src.indexOf('async function start('))
+  assert.match(reset, /posting = null/)
+  // 중단은 reset 이 비우기 전에 가는 중인 POST 를 먼저 잡아 둔다
+  const cancel = src.slice(
+    src.indexOf('function cancel'),
+    src.indexOf('async function stopOnServer'),
+  )
+  assert.ok(cancel.indexOf('const sent = posting') < cancel.indexOf('clear()'))
 })

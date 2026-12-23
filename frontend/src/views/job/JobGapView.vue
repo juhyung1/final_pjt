@@ -55,6 +55,7 @@ const stats = computed(() => [
 
       <template v-else-if="gap">
         <BasePageHeader
+          show-title
           :title="`${gap.jobRoleName} 경험 공백`"
           description="공고가 요구하는 역량 중 내 기록에 근거가 없는 것을 찾아요."
         />

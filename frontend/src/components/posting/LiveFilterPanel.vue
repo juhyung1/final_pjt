@@ -7,7 +7,7 @@ import { sortRegionOptions, type LiveFilterOption } from '@/features/posting/liv
 import { cn } from '@/utils/cn'
 import FilterCheckbox from './FilterCheckbox.vue'
 
-// S-19 실시간 공공기관 탭의 필터 카드(12/21 QA: 등록 공고 필터 카드와 같은 틀, 너비 300·간격 18).
+// S-19 실시간 공공기관 탭의 필터 카드(12/21 QA: 등록 공고 필터 카드와 같은 틀, 검색창의 깔때기 버튼으로 연다).
 // 추천 키워드 · 고용 형태 · 지역 · 상시채용. 고용 형태·지역 값은 받은 공고에서 모은 것이고(공고 수 표시), 조건은 주소 쿼리가 진짜 값이다.
 interface Props {
   activeKeyword: string
@@ -25,6 +25,7 @@ defineEmits<{
   (e: 'toggle-always', on: boolean): void
   (e: 'clear-regions'): void
   (e: 'reset'): void
+  (e: 'close'): void
 }>()
 
 const REGION =
@@ -44,6 +45,14 @@ const REGION_OFF = 'border-line bg-surface text-ink-soft hover:border-primary-30
     <div class="flex items-center gap-3">
       <h2 class="mr-auto font-heading text-title-sm text-ink">필터</h2>
       <BaseTextButton @click="$emit('reset')">필터 초기화</BaseTextButton>
+      <button
+        type="button"
+        class="-mr-2 flex size-8 cursor-pointer items-center justify-center rounded-md text-xl text-text-muted hover:bg-neutral-100"
+        aria-label="필터 닫기"
+        @click="$emit('close')"
+      >
+        ×
+      </button>
     </div>
 
     <fieldset class="flex min-w-0 flex-col gap-2 border-0 p-0">
@@ -76,7 +85,7 @@ const REGION_OFF = 'border-line bg-surface text-ink-soft hover:border-primary-30
     <!-- 지역: 채용 사이트처럼 칸으로 놓고 여러 곳을 고른다. "전국"은 지역 조건을 모두 푼다. -->
     <fieldset v-if="regionOptions.length" class="flex min-w-0 flex-col border-0 p-0">
       <legend class="mb-2 text-sm font-semibold text-text">지역</legend>
-      <div class="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-3">
+      <div class="grid grid-cols-4 gap-1.5 sm:grid-cols-4">
         <button
           type="button"
           :class="cn(REGION, regions.length === 0 ? REGION_ON : REGION_OFF)"

@@ -9,13 +9,11 @@ const view = read('../src/views/job/PostingListView.vue')
 const card = read('../src/features/posting/components/ScrapPreviewCard.vue')
 const preview = read('../src/features/posting/composables/useScrapPreview.ts')
 
-test('회원이면 목록 보기 오른쪽 칸에서 필터 카드 위에 내 관심 공고가 온다', () => {
+test('회원이면 목록 보기 오른쪽 칸에 내 관심 공고만 오고, 비회원은 칸 자체가 없다', () => {
   assert.match(
     view,
-    /<div class="flex shrink-0 flex-col gap-4 lg:w-64">\s*<ScrapPreviewCard v-if="auth\.isLoggedIn" \/>\s*<BaseCollapse\s+id="posting-filter"/,
+    /<div v-if="auth\.isLoggedIn" class="shrink-0 lg:w-64">\s*<ScrapPreviewCard \/>\s*<\/div>/,
   )
-  // 접힌 필터 카드가 남기는 빈 간격을 없애는 규칙은 그대로다
-  assert.match(view, /:class="cn\(!showFilters && 'max-lg:-mb-6'\)"/)
 })
 
 test('최근 저장한 5개와 전체 수를 회원일 때만 불러온다', () => {

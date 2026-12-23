@@ -151,14 +151,14 @@ test('다른 계정에서는 지난 대화가 보이지 않는다', async ({ pag
   await expect(more(page)).toHaveCount(0)
 })
 
-test('거절 답의 링크는 바로가기로 보이고 근거 원문이 없다', async ({ page }) => {
+test('거절 답의 링크는 접지 않고 글자로 보이며 근거 줄이 없다', async ({ page }) => {
   await openAssistant(page)
   await page.getByLabel('질문 입력').fill('오늘 날씨 어때?')
   await page.getByLabel('질문 입력').press('Enter')
-  await expect(log(page).getByRole('link', { name: '바로가기 · 공고 목록' })).toBeVisible({
+  await expect(log(page).getByRole('link', { name: '공고 목록', exact: true })).toBeVisible({
     timeout: 15_000,
   })
-  await expect(log(page).getByText('근거 원문')).toHaveCount(0)
+  await expect(log(page).getByRole('button', { name: /근거 \d+개/ })).toHaveCount(0)
 })
 
 test('좁은 화면에서도 머리말의 제목과 버튼이 겹치지 않는다', async ({ page }) => {

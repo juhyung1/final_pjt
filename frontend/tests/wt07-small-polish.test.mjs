@@ -98,7 +98,15 @@ test('데스크톱 메뉴는 1100px부터 보이고 그 아래는 햄버거다',
   assert.doesNotMatch(mobile, /\blg:hidden|\bxl:hidden/)
 })
 
-test('상단바 닉네임은 최대 너비와 말줄임으로 가로 넘침을 막는다', () => {
+test('상단바 계정은 첫 글자 원만 두고, 전체 닉네임은 메뉴 머리말과 버튼 이름에 남긴다', () => {
   const menu = read('../src/components/layout/AppAccountMenu.vue')
-  assert.match(menu, /max-w-20 truncate[^"]*">\{\{\s*auth\.user\?\.nickname/)
+  assert.match(menu, /<AccountInitial :name="auth\.user\?\.nickname" \/>/)
+  assert.match(menu, /:label="`내 계정 메뉴, \$\{auth\.user\?\.nickname/)
+  assert.match(menu, /#header>[\s\S]*truncate[^"]*">\{\{\s*auth\.user\?\.nickname/)
+})
+
+// 12/23 사용자 결정: 다크 모드에서도 배경·박스는 지금 색 그대로. only 가 빠지면 크롬 계열 자동 다크 모드가 다시 색을 뒤집는다.
+test('브라우저 자동 다크 모드가 색을 뒤집지 않게 밝은 색으로 고정한다(로딩 화면 포함)', () => {
+  assert.match(read('../src/styles/base.css'), /html \{[^}]*color-scheme: only light;/)
+  assert.match(read('../index.html'), /<meta name="color-scheme" content="only light">/)
 })

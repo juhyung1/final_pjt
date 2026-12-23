@@ -22,42 +22,33 @@ export function coverKeySalt(excluded: readonly number[], fresh: boolean, now: n
   return `${excluded.join('.')}${fresh ? `-${now}` : ''}`
 }
 
-/** 기다리기 상태가 바뀌는 사건. */
+/** 중단 상태가 바뀌는 사건. */
 export type StopWaitingEvent = 'start' | 'open' | 'retry' | 'resume' | 'reset' | 'cancel'
 
 const BUSY_STATUSES: readonly string[] = ['pending', 'running']
 
 /**
- * "기다리기를 멈춘 상태"(stoppedWaiting)가 사건 뒤에 어떻게 되는지.
+ * "중단한 상태"(stoppedWaiting)가 사건 뒤에 어떻게 되는지.
  * cancel 은 요청이 가는 중(pending·running)이었을 때만 true 로 만든다. 이미 끝났거나 아직 요청한 적 없으면 false 다.
  */
 export function stoppedWaitingAfter(event: StopWaitingEvent, statusBefore: string): boolean {
   return event === 'cancel' && BUSY_STATUSES.includes(statusBefore)
 }
 
-interface KeyedRequest {
-  idempotencyKey: string
-}
-
-/** 결과 다시 보기가 할 일: 이미 접수된 작업을 GET 으로 이어 읽거나(get), 같은 키로 POST 하거나(post). */
-export type ResumePlan<T extends KeyedRequest> =
-  | { kind: 'get'; jobId: number }
-  | { kind: 'post'; request: T }
-
-/**
- * "결과 다시 보기"가 할 일을 정한다. 기다리기를 멈춘 상태이고(idle) 기억해 둔 요청이 있을 때만 일을 한다(아니면 null).
- * - 멈추기 전에 서버가 작업 id 를 알려 줬으면(stoppedJobId) POST 하지 않고 그 작업을 GET 으로 이어 읽는다.
- *   알림에서 연 작업(open)은 요청 본문이 불완전하고 키도 서버가 모르는 랜덤 키라 POST 하면 새 작업을 만들거나 검증에 실패한다.
- * - id 를 못 받았으면(접수 응답 전에 멈춤) 같은 Idempotency-Key 로 POST 한다. 서버가 이미 접수했다면 그 작업을 돌려준다.
- */
-export function planResume<T extends KeyedRequest>(
-  request: T | null,
+/** 중단한 요청을 다시 시도할 수 있는지. 중단한 상태이고(idle) 기억해 둔 요청이 있을 때만이다. */
+export function canResume(
+  request: { idempotencyKey: string } | null,
   status: string,
   stoppedWaiting: boolean,
-  stoppedJobId: number | null,
-): ResumePlan<T> | null {
-  if (request === null || !stoppedWaiting || status !== 'idle') return null
-  return stoppedJobId !== null
-    ? { kind: 'get', jobId: stoppedJobId }
-    : { kind: 'post', request }
+): boolean {
+  return request !== null && stoppedWaiting && status === 'idle'
+}
+
+/**
+ * 요청이 처리됐는지 알 수 없는 실패인지. 응답이 아예 없거나(0), 앞단 서버가 대신 답한 502·504,
+ * 작업을 저장한 뒤 응답을 만들다 실패했을 수 있는 500 이다.
+ * 4xx 나 503 처럼 서버가 직접 거절한 응답은 처리되지 않은 것이 분명하다.
+ */
+export function isResponseLost(status: number | undefined): boolean {
+  return !status || status === 500 || status === 502 || status === 504
 }

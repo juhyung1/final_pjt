@@ -655,6 +655,21 @@ public class AiJobService {
 		return get(userId, id);
 	}
 
+	/**
+	 * 사용자가 중단한 작업을 FAILED(AI_JOB_CANCELLED)로 끝낸다. 완료 이벤트를 발행하지 않아 알림이 생기지 않고, 실행 중이던 답은 저장하지 않는다
+	 * (AiJobRunner 가 상태를 보고 버린다). 이미 끝난 작업은 그대로 둔다. 하루 한도에는 그대로 세고, 다시 시도해도 더 세지 않는다.
+	 */
+	public JobResponse cancel(long userId, long id) {
+		if (CHALLENGE_IMAGE.equals(findOwned(userId, id).feature())) {
+			return get(userId, id); // 요청 안에서 바로 끝나는 작업이라 멈출 것이 없다
+		}
+		transaction.executeWithoutResult(status -> {
+			if (aiJobMapper.changeStatus(id, "PENDING", "FAILED") + aiJobMapper.changeStatus(id, "RUNNING", "FAILED") > 0)
+				aiJobMapper.insertCallLog(id, null, null, AiJobRunner.CANCELLED);
+		});
+		return get(userId, id);
+	}
+
 	private JobResponse createAssistant(long userId, String question, Long contextAfterId, String idempotencyKey) {
 		if (!assistantPrompt.isEnabled()) {
 			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "ASSISTANT_NOT_READY", "AI 도우미는 준비 중이에요.");

@@ -40,12 +40,14 @@ export type IconName =
   | 'heart-fill'
   | 'check'
   | 'monitor'
+  | 'filter'
   | 'arrow-up'
   | 'lock'
   | 'chevron-down'
   | 'eye'
   | 'eye-off'
   | 'pin'
+  | 'stop'
 
 const p = (d: string): IconShape => ({ kind: 'path', d })
 
@@ -229,6 +231,18 @@ export const ICONS: Record<IconName, IconDef> = {
     ],
   },
   // 커뮤니티 좋아요·스크랩 버튼: 누르기 전은 빈(선) 모양, 누른 뒤는 채운 모양(추가 제작: Figma 아이콘 세트에 없음)
+  // AI 요청 중단(■)
+  stop: {
+    size: 24,
+    strokeWidth: 0,
+    shapes: [
+      {
+        kind: 'path',
+        d: 'M8 6H16A2 2 0 0 1 18 8V16A2 2 0 0 1 16 18H8A2 2 0 0 1 6 16V8A2 2 0 0 1 8 6Z',
+        fill: true,
+      },
+    ],
+  },
   'star-outline': {
     size: 24,
     strokeWidth: 1.5,
@@ -267,6 +281,12 @@ export const ICONS: Record<IconName, IconDef> = {
     size: 20,
     strokeWidth: 1.6,
     shapes: [p('M2.5 3.5H17.5V13.5H2.5V3.5Z'), p('M7 17H13'), p('M10 13.5V17')],
+  },
+  // 검색창의 필터 버튼: 깔때기(Figma 아이콘 세트에 없어 같은 선 굵기로 직접 그림: 추가 제작)
+  filter: {
+    size: 20,
+    strokeWidth: 1.6,
+    shapes: [p('M3 4H17L11.8 10.4V16.5L8.2 14.6V10.4L3 4Z')],
   },
   // 맨 위로 버튼(Figma 아이콘 세트에 없어 같은 선 굵기의 화살표로 직접 그림: 추가 제작)
   'arrow-up': {

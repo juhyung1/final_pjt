@@ -273,6 +273,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | GET | `/api/ai-jobs/quota` | - | 200 `{limit, used, remaining, resetsAt, unlimited}` (회원 전용, QA D-21) |
 | GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error, finishedAt}` |
 | POST | `/api/ai-jobs/{id}/retry` | - | 202 (조회와 같은 모양) |
+| POST | `/api/ai-jobs/{id}/cancel` | - | 200 (조회와 같은 모양). 진행 중이면 `FAILED`·`AI_JOB_CANCELLED`, 이미 끝났으면 그 결과 그대로. 남의 작업은 404 |
 | POST | `/api/ai-jobs/{id}/seen` | finishedAt? (받은 결과의 완료 시각) | 204. 남의 작업·없는 작업은 404 `AI_JOB_NOT_FOUND` |
 | GET | `/api/assistant/config` | - | 200 `{enabled, maxQuestionLength}` (회원 전용. `enabled`는 운영자 스위치) |
 | GET | `/api/assistant/history` | size?(기본 10, 1~20), beforeId?, afterId? | 200 `{items[{jobId, result}], hasMore, latestJobId}` (회원 전용, 12/22) |
@@ -884,6 +885,21 @@ GET /api/applications?status=APPLIED&page=0&size=20
 - **쓰이는 곳**: S-20 "내 공고 관리", 실시간 공고 상세의 "지원 현황"(12/22), S-21 "지원 현황" 탭에 표시만 한다. 분석 점수·AI 브리핑·공유 응답에는 쓰이지 않는다. 홈 `savedPostings`는 같은 공고의 상태·메모를 표시만 한다(`HomeMapper.xml`의 LEFT JOIN. 읽을 수 있는 다른 코드는 `ApplicationIsolationTest`의 허용 목록에 있다).
 - **삭제 연쇄**: 탈퇴하면 이 행도 지워진다(`WithdrawalService`의 `DELETE FROM application WHERE user_id=?`, PR 리뷰 지적으로 같은 PR에서 더했다). `live_application`도 함께 지운다(12/22).
 - **오류 코드**: 새로 생긴 것은 `INVALID_APPLIED_AT`(400)·`APPLICATION_NOT_FOUND`(404). `INVALID_STATUS`·`INVALID_PAGE`·`VALIDATION_FAILED`·`POSTING_NOT_FOUND`·`UNAUTHORIZED`는 기존 코드다. 화면 문구는 `applicationRules.js`의 `APPLICATION_ERROR_MESSAGES`, mock은 `mock/applicationStore.js`.
+
+### 2.17a 저장한 자소서 = WT-07 (이인지, 12/23)
+
+공고마다 내가 쓴 자소서를 한 건 저장하고 모아 본다. 모두 회원 전용이고 PUT·DELETE는 CSRF가 필요하다. AI 초안·첨삭 요청은 그대로 `/api/ai-jobs`(C1·C2)다. 변경 기록은 [자소서 목록과 저장](inji0212/changes/2026-12-23-자소서-목록과-저장.md)이다.
+
+| 메서드 | 경로 | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/api/cover-letters` | - | 200 `[{postingId, title, company, expiresAt, expired, status, questionCount, writtenCount, aiJobId, aiFeature, updatedAt}]`, 최근 순(쪽 없음). `status`는 `WRITING`·`FINISHED`·`AI_ONLY` |
+| GET | `/api/cover-letters/{postingId}` | - | 200 `{postingId, questions, excludedExperienceIds, finished, version, updatedAt}`. 없으면 404 `COVER_LETTER_NOT_FOUND` |
+| PUT | `/api/cover-letters/{postingId}` | `questions` `[{question, limit, text}]` 1~3개, `excludedExperienceIds`, `finished`, `baseVersion`(읽었던 `version`, 처음이면 0) | 200 저장한 값. 400 `COVER_LETTER_INVALID`(문항 500자·글 5000자·제한 100~2000자·개수)·`COVER_LETTER_EMPTY`, 404 `POSTING_NOT_FOUND`, 409 `COVER_LETTER_CONFLICT` |
+| DELETE | `/api/cover-letters/{postingId}` | - | 204 (이미 없어도 204) |
+
+- **먼저 저장한 글 보호**: `version`은 처음 저장한 시각(밀리초)에서 시작해 저장할 때마다 1 오른다. 지우고 다시 만든 글도 옛 번호와 겹치지 않는다. `baseVersion`이 지금 `version`과 다르면 409로 막고, 화면이 덮어쓸지 묻는다.
+- **AI_ONLY**: 저장한 글이 없고 성공한 초안·첨삭 작업만 있는 공고다. `aiJobId`로 그 결과를 연다. 저장한 글이 있는 공고는 저장한 글 한 줄만 나온다.
+- **삭제**: 저장한 글만 지운다. AI 작업 기록은 남아 `AI_ONLY` 줄로 다시 보일 수 있다. 탈퇴하면 함께 지운다.
 
 ### 2.18 내 일정 = JL20 (유예린)
 

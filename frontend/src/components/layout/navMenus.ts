@@ -41,12 +41,13 @@ export const POSTING_CHILDREN: NavLinkItem[] = [
   { to: '/postings?tab=live', title: '실시간 공고' },
   { to: '/scraps', title: '관심 공고' },
   { to: '/scraps?tab=applications', title: '지원 현황' },
+  { to: '/cover-letters', title: '자소서' },
   { to: '/schedules', title: '내 일정' },
 ]
 
 // 12/21 사용자 결정(상단바 개편): 홈 메뉴는 빼고 로고로 홈에 간다. 메뉴에 마우스를 올리면 모든 메뉴의 세부 메뉴가 한 패널에 보이고,
 // 상단 메뉴를 누르면 첫 화면으로 간다.
-// 12/22 사용자 결정: 서비스 기능은 메뉴에 두고 줄 길이를 비슷하게 맞춘다(3~5개). 내 팀·내 활동·GitHub 연결처럼 개인에게 속한 것은 마이페이지에 둔다. 같은 목록이 화면 왼쪽 사이드바에도 나온다.
+// 12/22 사용자 결정: 서비스 기능은 메뉴에 두고 줄 길이를 비슷하게 맞춘다(3~5개, 12/23 자소서를 더해 채용 공고만 6개). 내 팀·내 활동·GitHub 연결처럼 개인에게 속한 것은 마이페이지에 둔다. 같은 목록이 화면 왼쪽 사이드바에도 나온다.
 export const MENUS: NavMenu[] = [
   {
     label: '경험 기록',
@@ -84,7 +85,7 @@ export const MENUS: NavMenu[] = [
   {
     label: '채용 공고',
     to: '/postings',
-    match: ['/postings', '/scraps', '/schedules'],
+    match: ['/postings', '/scraps', '/cover-letters', '/schedules'],
     children: POSTING_CHILDREN,
   },
   {
@@ -152,7 +153,7 @@ export const TABS: TabItem[] = [
     exclude: MENUS[1].exclude,
     icon: 'chart',
   },
-  { label: '채용 공고', to: '/postings', match: ['/postings', '/scraps'], icon: 'briefcase' },
+  { label: '채용 공고', to: '/postings', match: ['/postings', '/scraps', '/cover-letters'], icon: 'briefcase' },
   { label: '내 일정', to: '/schedules', match: ['/schedules'], icon: 'calendar' },
 ]
 

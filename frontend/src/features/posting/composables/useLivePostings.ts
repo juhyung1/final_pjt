@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { toApiError } from '@/api/http'
 import { listLivePostings } from '@/api/postings'
+import { resetAndReload } from '@/utils/resetAndReload'
 import type { ApiError } from '@/types/api'
 import type { LivePosting, LiveSort } from '@/types/posting'
 import {
@@ -74,7 +75,7 @@ export function useLivePostings() {
   const chips = computed(() => liveConditionChips(conditions.value))
   const hireOptions = computed(() => liveFilterOptions(items.value, 'hireTypes', hireTypes.value))
   const regionOptions = computed(() => liveFilterOptions(items.value, 'regions', regions.value))
-  // 모바일 "필터 (N)" 버튼의 N: 고른 고용 형태·지역 수(검색어는 빼는 등록 공고와 같은 규칙)
+  // 검색창 깔때기 버튼에 적는 수: 고른 고용 형태·지역 수(검색어는 빼는 등록 공고와 같은 규칙)
   const filterCount = computed(
     () => hireTypes.value.length + regions.value.length + (alwaysOpen.value ? 1 : 0),
   )
@@ -108,7 +109,7 @@ export function useLivePostings() {
     if (next.sort === 'latest') query.sort = next.sort
     if (next.page > 0) query.page = String(next.page)
     if (isCalendar.value) query.view = 'calendar'
-    router.push({ name: 'PostingList', query })
+    return router.push({ name: 'PostingList', query })
   }
 
   const search = () => setQuery({ keyword: keywordInput.value.trim() })
@@ -162,6 +163,12 @@ export function useLivePostings() {
     }
   }
 
+  // 검색창의 핏루트 표시: 검색어와 필터를 지우고 목록을 새로 받는다
+  function resetAll() {
+    keywordInput.value = ''
+    return resetAndReload(() => keyword.value, resetFilters, load)
+  }
+
   // 키워드가 바뀔 때만 다시 부른다(쪽 이동은 이미 받은 목록을 나눠 보여 준다).
   watch(keyword, load, { immediate: true })
 
@@ -198,6 +205,7 @@ export function useLivePostings() {
     clearRegions,
     toggleAlwaysOpen,
     resetFilters,
+    resetAll,
     load,
   }
 }

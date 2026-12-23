@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
+import AiStopButton from '@/components/ai/AiStopButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { submitOnShortcut } from '@/utils/formShortcut'
 import { isEscape } from '@/utils/keyboard'
@@ -19,6 +20,7 @@ const {
   isReplying,
   canAsk,
   canStartNew,
+  isBeforeFirstQuestion,
   newChat,
   isEnabled,
   status,
@@ -44,6 +46,12 @@ function onEscape(event: KeyboardEvent) {
 // 누른 버튼이 비활성이 되면 포커스가 빠지므로 입력칸으로 옮긴다
 function startNewChat() {
   newChat()
+  input.value?.focus()
+}
+
+// 중단 버튼은 누르면 사라지므로 포커스를 입력칸으로 옮긴다
+function stop() {
+  cancel()
   input.value?.focus()
 }
 
@@ -82,22 +90,21 @@ useAlertClearance(panel)
 
     <div ref="log" class="flex flex-1 flex-col gap-4 overflow-y-auto p-4" aria-live="polite">
       <AssistantMessageList />
+      <!-- 답이 말풍선으로 붙으므로 완료 띠는 보이지 않는다. 중단 버튼은 입력줄에 있다 -->
       <AiStatus
+        v-if="status !== 'succeeded'"
         :status="status"
         :error="error"
         feature="ASSISTANT"
-        cancelable
         :resumable="stoppedWaiting"
         @retry="retry"
-        @cancel="cancel"
         @resume="resume"
       />
-      <ul v-if="canAsk" class="flex flex-wrap gap-2">
+      <ul v-if="isBeforeFirstQuestion" class="flex flex-col items-start">
         <li v-for="question in SUGGESTED_QUESTIONS" :key="question">
           <button
             type="button"
-            class="rounded-full border border-primary-100 px-3 py-1 text-xs font-semibold text-primary-800 transition-colors duration-fast ease-out-soft hover:bg-primary-50"
-            :disabled="!canAsk || isReplying"
+            class="min-h-10 cursor-pointer py-1 text-left text-sm font-semibold text-primary-700 hover:underline"
             @click="submit(question)"
           >
             {{ question }}
@@ -126,13 +133,13 @@ useAlertClearance(panel)
           class="min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 py-2 text-control text-text placeholder:text-text-muted disabled:cursor-not-allowed disabled:bg-neutral-50"
           @keydown="submitOnShortcut"
         />
+        <AiStopButton v-if="isReplying" @click="stop" />
         <BaseButton
+          v-else
           type="submit"
           :disabled="!canAsk || !draft.trim() || draft.length > 500"
           :title="canAsk ? undefined : ASSISTANT_NOT_READY_REASON"
           :aria-describedby="canAsk ? undefined : 'assistant-not-ready'"
-          :loading="isReplying"
-          loading-text="전송 중…"
         >
           보내기
         </BaseButton>

@@ -6,6 +6,8 @@
 /* 스크롤바가 있는 화면과 없는 화면의 왼쪽 시작 위치가 같도록 스크롤바 자리를 늘 비워 둔다 */
 html {
   scrollbar-gutter: stable;
+  /* 브라우저 자동 다크 모드가 배경·박스 색을 뒤집지 않게 밝은 색으로 고정한다 */
+  color-scheme: only light;
 }
 
 body {
@@ -51,6 +53,19 @@ button:not(:disabled),
   .container {
     padding-inline: clamp(calc(var(--ds-spacing) * 6), 8.3334vw, var(--ds-size-page-gutter));
   }
+}
+
+/*
+ * 본문 글자 굵기(12/23 사용자 결정): 카드 제목·숫자에 쓰던 두꺼운 제목 글꼴을 본문 글꼴의 약간 굵은 글자로 바꾸고,
+ * 가장 굵은 글자(700)도 한 단계 낮춘다. 화면 제목(h1)과 상단바·대화상자는 그대로다. AppLayout 의 본문(main)에만 붙인다.
+ */
+.soft-type {
+  --ds-weight-bold: var(--ds-weight-semibold);
+}
+
+.soft-type .font-heading:not(h1) {
+  --ds-font-heading: var(--ds-font-body);
+  font-weight: var(--ds-weight-semibold);
 }
 
 /* 화면이 바뀐 뒤 제목으로 옮기는 초점(focusPageHeading)은 눈에 보이는 테두리가 필요 없다 */

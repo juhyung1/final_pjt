@@ -40,6 +40,7 @@ import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
 import { handleApplicationRequest } from './applications'
 import { handleScheduleRequest } from './schedules'
+import { createSavedCoverStore } from './savedCoverStore'
 import { handleGithubLinkRequest } from './githubLinks'
 import { handleGithubConnectionRequest } from './githubConnection'
 import { handleShareRequest } from './shares'
@@ -112,6 +113,10 @@ function saveAssistantJobs() {
 }
 
 function jobView(job) {
+  if (job.cancelled) {
+    const error = { code: 'AI_JOB_CANCELLED', message: '중단한 요청이에요.' }
+    return { id: job.id, feature: job.feature, status: 'FAILED', error }
+  }
   const elapsed = Date.now() - job.startedAt
   if (elapsed < PENDING_MS) return { id: job.id, feature: job.feature, status: 'PENDING' }
   if (elapsed < FINISH_MS) return { id: job.id, feature: job.feature, status: 'RUNNING' }
@@ -148,6 +153,22 @@ function jobView(job) {
                   : { summary: '테스트용 AI 결과입니다. (mock)' },
   }
 }
+
+// 저장한 자소서(12/23). 저장한 글이 없는 공고는 끝난 초안·첨삭 작업을 "AI 초안" 줄로 보여 준다. 새로고침하면 사라진다.
+const seoulTime = (ms) => new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 19) // 서버처럼 시간대 표시 없는 서울 시각
+const savedCovers = createSavedCoverStore({
+  findPosting: (postingId) => {
+    const found = handlePostingRequest({ method: 'get', url: `/postings/${postingId}`, params: {}, body: {}, loggedIn: false })
+    return found?.status === 200 ? found.data : null
+  },
+  aiJobs: (userId) =>
+    [...jobs.values()]
+      .filter((job) => job.userId === userId && ['COVER_DRAFT', 'COVER_REVIEW'].includes(job.feature))
+      .filter((job) => jobView(job).status === 'SUCCEEDED')
+      .reverse()
+      .map((job) => ({ id: job.id, feature: job.feature, postingId: job.postingId, finishedAt: seoulTime(job.startedAt + FINISH_MS) })),
+  now: () => seoulTime(Date.now()),
+})
 
 // --- 라우팅 ---
 function respond(config, status, data) {
@@ -509,7 +530,7 @@ function handle(config) {
     return respond(config, 200, view)
   }
 
-  const jobMatch = url.match(/^\/ai-jobs\/(\d+)(\/retry|\/seen)?$/)
+  const jobMatch = url.match(/^\/ai-jobs\/(\d+)(\/retry|\/seen|\/cancel)?$/)
   if (jobMatch) {
     const job = jobs.get(Number(jobMatch[1]))
     if (!job) return respond(config, 404, errorBody('AI_JOB_NOT_FOUND', '작업을 찾을 수 없어요.'))
@@ -522,10 +543,28 @@ function handle(config) {
       markMockJobSeen(job.id)
       return respond(config, 204, null)
     }
+    if (method === 'post' && jobMatch[2] === '/cancel') {
+      // 이미 끝난 작업은 그대로 두고, 성공했으면 그 알림만 읽음으로 한다(실패 알림은 남긴다). 중단한 작업은 알림을 만들지 않는다.
+      const { status } = jobView(job)
+      if (['PENDING', 'RUNNING'].includes(status)) {
+        job.cancelled = true
+        saveAssistantJobs() // 새로고침해도 중단한 상태로 남게
+      } else if (status === 'SUCCEEDED') markMockJobSeen(job.id)
+      return respond(config, 200, jobView(job))
+    }
     if (method === 'post' && jobMatch[2]) {
+      // 끝나지 않았거나 성공한 작업은 다시 시도할 수 없다(서버와 같다)
+      if (jobView(job).status !== 'FAILED')
+        return respond(
+          config,
+          409,
+          errorBody('AI_JOB_NOT_RETRYABLE', '실패한 작업만 다시 시도할 수 있어요.'),
+        )
+      job.cancelled = false
       // 다시 시도하면 이번에는 성공하게 둔다.
       job.fail = false
       job.startedAt = Date.now()
+      saveAssistantJobs()
       return respond(config, 202, jobView(job))
     }
   }
@@ -717,6 +756,9 @@ function handle(config) {
     user: sessionUser,
   })
   if (applicationResult) return respond(config, applicationResult.status, applicationResult.data)
+
+  const savedCoverResult = savedCovers.handle({ method, url, body, userId: sessionUser?.id ?? null })
+  if (savedCoverResult) return respond(config, savedCoverResult.status, savedCoverResult.data)
 
   // 내 일정(JL20): 날짜 범위 목록(GET /schedules?from=&to=)·만들기·바꾸기·지우기. 모두 회원 전용.
   // 401·404·400·409 규칙은 mock/scheduleStore.js 가 서버처럼 돌려준다
