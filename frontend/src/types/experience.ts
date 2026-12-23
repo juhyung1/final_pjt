@@ -114,9 +114,20 @@ export interface ExperienceListParams {
   to?: string
   type?: string
   competencyId?: string | number
+  jobRoleId?: string | number
+  keyword?: string
   page?: number
   size?: number
   sort?: string
+}
+
+/** 직무별 역량 칩의 색(BaseChip tone). neutral 은 여러 직무에 속한 "공통"이다. */
+export type RoleTone = 'primary' | 'mint' | 'notice' | 'purple' | 'neutral'
+
+/** 역량 칩 하나의 색과 그 색이 뜻하는 직무 이름. */
+export interface CompetencyMark {
+  tone: RoleTone
+  label: string
 }
 
 /** 경험 태그·필터용 역량 선택지. 서버 CompetencyResponse 에서 id 와 이름만 쓴다. */
