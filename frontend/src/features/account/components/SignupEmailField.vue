@@ -6,7 +6,8 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import type { EmailVerification } from '../composables/useEmailVerification'
 
-// S-02 이메일(로그인 아이디)과 인증 번호. 번호를 받으면 번호 칸이 열리고, 확인되면 "인증됐어요"를 보인다.
+// S-02 이메일(로그인 아이디)과 인증 번호. 번호 칸과 스팸함 안내는 처음부터 보이고, 번호를 보낸 뒤에 칸이 열린다(12/23).
+// 확인되면 번호 칸을 숨기고 "인증됐어요"를 보인다.
 // 이미 쓰는 주소면 칸 아래에 알리고 로그인·비밀번호 찾기 링크를 준다. 주소를 고치면 사라진다.
 interface Props {
   verification: EmailVerification
@@ -23,7 +24,7 @@ const loginTo = computed(() => authLocation('login', route.query.redirect))
 const takenId = useId()
 
 const sendLabel = computed(() => {
-  if (verification.waitSeconds > 0) return `다시 받기 ${verification.waitSeconds}초`
+  if (verification.waitSeconds > 0) return `${verification.waitSeconds}초 후 다시 받기`
   return verification.isSent ? '다시 받기' : '인증 번호 받기'
 })
 
@@ -78,10 +79,10 @@ function onEnter(event: KeyboardEvent) {
     <p v-if="verification.isVerified" class="text-xs text-success-600" role="status">
       이메일이 인증됐어요.
     </p>
-    <template v-else-if="verification.isSent">
-      <p class="text-xs text-ink-soft" role="status">
-        메일을 보냈어요. 10분 안에 6자리 번호를 입력해 주세요. 메일이 안 보이면 스팸함을 확인해
-        주세요.
+    <template v-else>
+      <p class="text-xs text-ink-soft">메일이 오지 않았을 경우 스팸함도 확인해 주세요.</p>
+      <p v-if="verification.isSent" class="text-xs text-ink-soft" role="status">
+        메일을 보냈어요. 10분 안에 6자리 번호를 입력해 주세요.
       </p>
       <div class="flex items-start gap-2">
         <div class="min-w-0 flex-1">
@@ -93,6 +94,7 @@ function onEnter(event: KeyboardEvent) {
             maxlength="6"
             enterkeyhint="done"
             placeholder="6자리 숫자"
+            :disabled="!verification.isSent"
             :error="verification.codeError"
             @update:model-value="verification.setCode(String($event))"
             @keydown.enter.prevent="verification.verify"
@@ -103,6 +105,7 @@ function onEnter(event: KeyboardEvent) {
           variant="secondary"
           :loading="verification.verifying"
           loading-text="확인 중…"
+          :disabled="!verification.isSent"
           @click="verification.verify"
         >
           확인

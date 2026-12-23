@@ -5,6 +5,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
 import { focusFirstField } from '@/utils/focusFirstField'
 import type { AccountForm } from '@/types/user'
+import { accountLabel } from '@/utils/accountLabel'
 import SettingRow from './SettingRow.vue'
 
 // 설정 "개인정보": 이메일(예전 회원은 아이디, 고칠 수 없음)과 닉네임. 닉네임은 "변경"을 누르면 입력칸이 펼쳐진다.
@@ -43,7 +44,10 @@ function cancel() {
 <template>
   <BaseCard radius="lg" title="개인정보">
     <div class="flex flex-col divide-y divide-line-soft">
-      <SettingRow :label="email ? '이메일' : '아이디'" :value="email || account.loginId" />
+      <SettingRow
+        :label="email ? '이메일' : '아이디'"
+        :value="email || accountLabel(account.loginId)"
+      />
       <SettingRow
         v-model:open="isOpen"
         label="닉네임"
@@ -66,7 +70,6 @@ function cancel() {
               type="submit"
               size="sm"
               :disabled="!dirty"
-              :disabled-reason="dirty ? '' : '바뀐 내용이 없어요'"
               :loading="saving"
               loading-text="저장 중…"
               >저장</BaseButton
