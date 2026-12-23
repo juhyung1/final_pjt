@@ -44,19 +44,19 @@ test('첫 화면: 본문은 .container 로 좌우 여백을 맞추고 로고를 
   )
 })
 
-test('공고 상세: 오른쪽 사이드는 안쪽 스크롤 없이 쓰고 넓은 화면에서 좌우 여백을 늘린다', () => {
+test('공고 상세: 오른쪽 사이드는 화면에 고정돼 안에서 스크롤하고(막대는 숨김) 넓은 화면에서 좌우 여백을 늘린다', () => {
   const src = read('src/views/job/PostingDetailView.vue')
-  assert.doesNotMatch(src, /overflow-y-auto|lg:max-h-|lg:sticky/)
+  assert.match(src, /lg:sticky [^']*lg:overflow-y-auto lg:scrollbar-hidden/)
   assert.match(src, /xl:px-8 2xl:px-16/)
 })
 
 test('커뮤니티 좋아요·스크랩: 누르기 전은 빈 아이콘, 누른 뒤는 색을 칠한 아이콘', () => {
   const src = read('src/features/community/components/PostEngagementButton.vue')
   assert.match(src, /on: 'heart-fill',\s+off: 'heart'/)
-  assert.match(src, /on: 'star',\s+off: 'star-outline'/)
+  assert.match(src, /on: 'bookmark-fill',\s+off: 'bookmark'/)
   assert.match(src, /pressed && KINDS\[kind\]\.icon/)
   const icons = read('src/utils/icons.ts')
-  for (const name of ["'star-outline'", 'heart:', "'heart-fill'"]) assert.ok(icons.includes(name))
+  for (const name of ['bookmark:', "'bookmark-fill'", 'heart:', "'heart-fill'"]) assert.ok(icons.includes(name))
 })
 
 test('자소서: 문항마다 삭제 버튼이 있고 window.confirm 대신 화면 안 확인창을 쓴다', () => {

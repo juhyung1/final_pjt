@@ -10,11 +10,15 @@ const STATUS: Record<SavedCoverStatus, StatusLook & { label: string }> = {
   AI_ONLY: { mark: 'todo', label: 'AI 초안' },
 }
 
+const AI_LABELS: Record<string, string> = {
+  COVER_REVIEW: 'AI 첨삭',
+  COVER_REWRITE: 'AI 다시 쓰기',
+}
+
 export function savedCoverLook(item: SavedCoverItem): StatusLook & { label: string } {
   const look = STATUS[item.status]
-  return item.status === 'AI_ONLY' && item.aiFeature === 'COVER_REVIEW'
-    ? { ...look, label: 'AI 첨삭' }
-    : look
+  const label = item.status === 'AI_ONLY' ? AI_LABELS[item.aiFeature ?? ''] : undefined
+  return label ? { ...look, label } : look
 }
 
 /** 목록에서 여는 주소. 저장한 글이 없으면 AI 결과(aiJobId)를 연다. */
@@ -23,6 +27,7 @@ export function savedCoverRoute(item: SavedCoverItem): RouteLocationRaw {
   if (item.status === 'AI_ONLY' && item.aiJobId !== null) {
     query.aiJobId = String(item.aiJobId)
     if (item.aiFeature === 'COVER_REVIEW') query.tab = 'review'
+    if (item.aiFeature === 'COVER_REWRITE') query.tab = 'rewrite'
   }
   return { name: 'CoverLetter', params: { id: String(item.postingId) }, query }
 }

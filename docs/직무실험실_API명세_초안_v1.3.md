@@ -273,7 +273,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 
 | 메서드 | 경로 | 요청 | 응답 |
 |---|---|---|---|
-| POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`·`SKILL_TAG`·`JOB_COMPARE`·`ASSISTANT`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions?, experienceId?, jobRoleIds?, question?, contextAfterId? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
+| POST | `/api/ai-jobs` | feature(`BRIEFING`·`EXPERIMENT`·`RETRO`·`POSTING_HELPER`·`COVER_DRAFT`·`COVER_REVIEW`·`COVER_REWRITE`·`SKILL_TAG`·`JOB_COMPARE`·`ASSISTANT`), snapshotId?, jobRoleId?, experimentId?, postingId?, questions?, experienceId?, jobRoleIds?, question?, contextAfterId? | 202 `{id, feature, status, result, error}` (`Idempotency-Key`) |
 | GET | `/api/ai-jobs/quota` | - | 200 `{limit, used, remaining, resetsAt, unlimited}` (회원 전용, QA D-21) |
 | GET | `/api/ai-jobs/{id}` | - | 200 `{id, feature, status, result, error, finishedAt}` |
 | POST | `/api/ai-jobs/{id}/retry` | - | 202 (조회와 같은 모양) |
@@ -292,6 +292,8 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
   - `SKILL_TAG` (B1 경험→역량 추천, WD-01 12/07): `experienceId` 필수. 내 경험 한 건의 종류(`type`)와 내용(`task`)만 AI에 보내고(산출물 링크·날짜·이름·아이디·닉네임은 보내지 않는다) 역량 사전 전체를 후보로 줘서 최대 3개를 고르게 한다. 서버는 후보에 없는 역량 id·중복·1과 2가 아닌 level을 버리고, 하나도 남지 않으면 한 번 다시 부른 뒤 `FAILED`(`AI_INVALID_OUTPUT`)로 바꾼다. 성공하면 `result`와 함께 `skill_tag_suggestion`에 PENDING으로 저장한다(조회·수락·거절은 2.2절). `result`: `{suggestions[{competencyId, competencyName, level, reason}], promptVersion: "skill-tag-v1"}`. 같은 경험 내용이면 입력 해시 캐시로 모델을 부르지 않고 이전 결과를 쓰며 새 작업에도 추천을 저장한다. 같은 `Idempotency-Key`를 같은 경험에 다시 쓰면 처음 작업을, 다른 경험에 쓰면 409 `IDEMPOTENCY_KEY_REUSED`다. 하루 한도 20회에 센다. 요청 오류: 400 `EXPERIENCE_REQUIRED`, 404 `EXPERIENCE_NOT_FOUND`(남의 경험 포함). 작업 실패 `error.code`: `AI_INVALID_OUTPUT`, 요청 뒤 경험이 지워졌으면 `EXPERIENCE_NOT_FOUND`(보통은 작업 행도 같이 지워져 `AI_JOB_NOT_FOUND`).
   - `JOB_COMPARE` (D4 직무 비교, 12/09): `jobRoleIds` 필수(서로 다른 직무 id 두 개, 서버가 작은 id를 a로 정렬). 두 직무의 NCS 능력단위·기준선·승인된 공고 요구 문장(평가용 제외)을 근거로 항목 3개를 비교한다. `result`: `{jobRoles[{key, id, name}], summary?, items[{aspect, label, a{text, evidenceIds}, b{text, evidenceIds}}], uncertainties[], baseline{label, a[], b[]}, evidence{id: {type, title, text}}}`. 요청 오류: 400 `JOB_COMPARE_INVALID`, 404 `JOB_ROLE_NOT_FOUND`, 409 `JOB_COMPARE_EVIDENCE_EMPTY`(한쪽 직무의 근거나 공고 요구 근거가 없음). 같은 키로 다른 쌍을 보내면 409 `IDEMPOTENCY_KEY_REUSED`. 같은 입력 캐시를 쓰지 않는다. 프롬프트와 검사는 05 문서 3.9.
   - `COVER_DRAFT`·`COVER_REVIEW` (S-35 자소서 초안·첨삭, 12/04): `postingId`와 `questions[{question, limit, text?}]` 필수. 문항은 1~3개, `question` 1~200자, `limit`(글자 수 제한) 100~2000, 첨삭(`COVER_REVIEW`)은 문항마다 `text`(사용자가 쓴 글) 1~3000자도 필수다(초안은 `text`를 무시한다). 공고 도우미와 같은 범위의 승인된 요구 역량·내 경험 15건만 AI에 보내고 공고 본문은 보내지 않는다. 같은 공고·같은 문항 입력은 입력 해시로 만든 `Idempotency-Key`로만 이전 결과를 다시 받고(입력 해시 캐시는 쓰지 않는다. 새 키의 "다시 만들기"는 같은 입력이어도 AI를 다시 부르고 한도에 센다), 같은 키로 다른 입력을 보내면 409 `IDEMPOTENCY_KEY_REUSED`다. 새 테이블 없이 입력은 실행 전까지 `ai_result`에 임시로 두고 성공하면 결과로 덮는다. 사용자가 고친 글은 저장하지 않는다.
+    - 첨삭 결과의 구조 진단(12/23, `cover-review-v4`): `answers[]`에 `questionType`(`JOB_SKILL`·`MOTIVATION`·`COLLABORATION`·`PROBLEM_SOLVING`·`OTHER`), `questionTypeLabel`, `checks[{key, label, status, quote, comment, question, hint}]`, `material{experience{id, name}, reason}|null`이 더해졌다. `status`는 `GOOD`·`WEAK`·`MISSING`이고 `question`은 `GOOD`이면 `null`이다. `quote`·`comment`도 `null`일 수 있다. 예전 결과에는 이 필드가 없다. `suggestions`는 빈 배열일 수 있다.
+  - `COVER_REWRITE` (S-35 자소서 다시 쓰기, 12/23): 첨삭과 같은 입력에 문항마다 `answers[{key, question, answer}]`(보완 질문의 답, 답 하나는 500자까지)가 1개 이상 필수다. 잘못되면 400 `COVER_ANSWERS_INVALID`. 결과는 `{kind: "REWRITE", postingId, answers[{no, question, limit, text, charCount, overBy, unsupportedSkills, isTrimmed}]}`. `isTrimmed`는 입력에 없는 숫자가 든 문장을 서버가 뺐다는 뜻이다. 사용자의 글을 서버가 바꾸지는 않는다.
   - 자소서 요청의 `experienceIds`(선택, 경험 id 배열): 주면 내 경험 중 그 id만 최근 순 최대 15건을 쓰고(남의 경험·지운 경험 id는 조용히 빠진다), 안 주면 최근 15건을 쓴다. null 원소·0 이하 id·51개 이상이면 400 `COVER_EXPERIENCES_INVALID`, 걸러서 0건이면 초안은 409 `COVER_EXPERIENCE_EMPTY`(첨삭은 진행). 같은 키로 다른 경험 선택을 보내면 409 `IDEMPOTENCY_KEY_REUSED`다.
     - 초안 `result`: `{kind: "DRAFT", postingId, requestHash, answers[{no, question, limit, charCount, overBy, paragraphs[{text, grounded, unsupportedSkills?, experiences[{id, name}], requirements[{id, name}]}]}], experienceIds, promptVersion: "cover-draft-v3"}`. `experienceIds`는 이 요청의 "사용할 경험" 선택(안 보냈으면 `null`)으로, 알림으로 결과를 다시 열 때 뺀 경험을 복원하는 데 쓴다. `grounded=false`는 경험 근거가 없는 문단이다. 경험을 인용했어도 문단이 공고 요구 기술(이름·별칭)을 쓰는데 인용한 경험의 제목·역량 이름에 그 기술이 없으면 `grounded=false`와 `unsupportedSkills`(기술 이름 배열, 이 경우에만 있음)를 붙인다. 표시만 바꾸고 작업 실패·재시도는 아니다. `overBy`는 한도를 넘은 글자 수(서버는 한도의 105%까지 통과시킨다).
     - 첨삭 `result`: `{kind: "REVIEW", postingId, requestHash, missing[{requirementId, name, competencyName, requirementType, hasExperience, sentence}], answers[{no, question, limit, text, charCount, overBy, claims[{quote, reason, experiences[{id, name}]}], suggestions[string]}], experienceIds, promptVersion: "cover-review-v2"}`. `text`는 첨삭한 글이고 `experienceIds`는 초안과 같다(둘 다 알림으로 다시 열 때 복원용). `missing`은 서버가 정한 "글에 나오지 않는 공고 요구"(최대 5개)이고 `sentence`만 AI 문장이다. `quote`는 사용자 글에 있는 문장이다.
@@ -645,10 +647,10 @@ GET /api/shared/<token>
 | `targetType`, `targetId` | 알림이 가리키는 대상. 이동할 경로는 서버가 주지 않고 프론트가 이 둘로 만든다 |
 | `actorId` | 알림을 일으킨 회원 id. AI 작업·마감처럼 사람이 없으면 `null` |
 | `actorNickname` | 행위자의 지금 닉네임(`users`와 조인). 탈퇴한 회원이면 `"탈퇴한 사용자"`, `actorId`가 `null`이면 `null`. 알림 문구(`message`)에는 닉네임을 넣지 않는다 |
-| `message` | 알림을 만들 때 저장한 고정 문구(`NotificationMessages`). AI 작업 알림은 기능 이름이 들어간다: 성공 `○○ 결과가 준비됐어요.`, 실패 `○○ 작업이 실패했어요. 다시 시도해 주세요.` (○○: `BRIEFING` 직무 분석 브리핑 · `EXPERIMENT` 실험 제안 · `RETRO` 회고 코칭 · `SKILL_TAG` 역량 추천 · `COVER_DRAFT` 자소서 초안 · `COVER_REVIEW` 자소서 첨삭 · `POSTING_HELPER` 공고 도우미). 그 밖의 기능(`EXTRACT` 등)은 `AI 작업이 완료됐어요.` / `AI 작업이 실패했어요. 다시 시도해 주세요.` |
+| `message` | 알림을 만들 때 저장한 고정 문구(`NotificationMessages`). AI 작업 알림은 기능 이름이 들어간다: 성공 `○○ 결과가 준비됐어요.`, 실패 `○○ 작업이 실패했어요. 다시 시도해 주세요.` (○○: `BRIEFING` 직무 분석 브리핑 · `EXPERIMENT` 실험 제안 · `RETRO` 회고 코칭 · `SKILL_TAG` 역량 추천 · `COVER_DRAFT` 자소서 초안 · `COVER_REVIEW` 자소서 첨삭 · `COVER_REWRITE` 자소서 다시 쓰기 · `POSTING_HELPER` 공고 도우미). 그 밖의 기능(`EXTRACT` 등)은 `AI 작업이 완료됐어요.` / `AI 작업이 실패했어요. 다시 시도해 주세요.` |
 | `readAt` | 읽은 시각. `null`이면 안 읽음 |
 | `createdAt` | 만든 시각 (`Asia/Seoul`, ISO-8601) |
-| `aiFeature` | `targetType`이 `AI_JOB`일 때만: 그 작업의 AI 기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`SKILL_TAG`·`COVER_DRAFT`·`COVER_REVIEW`·`POSTING_HELPER`·`EXTRACT`·그 밖의 값). 다른 알림은 `null` |
+| `aiFeature` | `targetType`이 `AI_JOB`일 때만: 그 작업의 AI 기능(`BRIEFING`·`EXPERIMENT`·`RETRO`·`SKILL_TAG`·`COVER_DRAFT`·`COVER_REVIEW`·`COVER_REWRITE`·`POSTING_HELPER`·`EXTRACT`·그 밖의 값). 다른 알림은 `null` |
 | `snapshotId`, `jobRoleId`, `postingId`, `experienceId`, `experimentId` | `targetType`이 `AI_JOB`일 때만, 그 작업(`ai_job` 행)에 저장된 값. 없는 칸은 `null`. 다른 알림은 모두 `null`. 화면 이동용 id이고, 기능별로 채워지는 칸은 아래 "AI 알림 이동" 표를 본다 |
 
 `type` 값(코드의 `NotificationType`과 같다): `TEAM_FEEDBACK`(내 경험에 피드백 도착) · `FEEDBACK_ADOPTED`(내 피드백 채택) · `TEAM_JOINED`(새 팀원 합류) · `TEAM_INVITED`(팀 초대, 12/23) · `POST_COMMENT`(내 글에 댓글) · `COMMENT_REPLIED`(내 댓글에 답글, `POST`·글 id. 원댓글 작성자가 글 작성자면 이것만 받는다) · `FOLLOWED`(새 팔로워) · `AI_JOB_SUCCEEDED` · `AI_JOB_FAILED` · `DEADLINE_D1`(마감 하루 전) · `MENTOR_ASSIGNED`(운영자가 멘토로 지정, `USER`·본인 id, 지정할 때마다) · `MENTOR_REVOKED`(운영자가 멘토 역할 해제, `USER`·본인 id, "멘토 역할이 해제되었어요.", 해제된 본인에게만, 해제할 때마다) · `MENTOR_APPLICATION_REJECTED`(멘토 신청 반려, `MENTOR_APPLICATION`·신청 id, 반려 사유가 있으면 문장 끝에 "사유: …"). 멘토 알림의 중복 방지 키에는 발행 시각이 들어가 해제 뒤 다시 지정해도 알림이 간다(WT-07, 이전에는 회원당 한 번).
@@ -722,7 +724,7 @@ PATCH /api/notifications/999/read          (남의 알림이거나 없는 알림
 | `EXPERIMENT` | `/experiments/proposals` | (없음) | S-12 |
 | `RETRO` | `/experiments/:experimentId/retro` | `experimentId`. `null`이면 `/experiments`(실험 목록) | S-15 |
 | `SKILL_TAG` | `/experiences/:experienceId/edit` | `experienceId` | S-07. 추천 칩은 수정 화면에만 있고, 화면을 열면 `GET /api/experiences/{id}/skill-tags`로 정하지 않은 추천을 바로 보여 준다(12/07 임주형과 합의) |
-| `COVER_DRAFT`·`COVER_REVIEW` | `/postings/:postingId/cover-letter` | `postingId` | S-35 |
+| `COVER_DRAFT`·`COVER_REVIEW`·`COVER_REWRITE` | `/postings/:postingId/cover-letter` | `postingId` | S-35 |
 | `POSTING_HELPER` | `/postings/:postingId` | `postingId` | S-20 |
 
 - S-18(직무 상세)은 AI 알림의 이동 대상이 아니다. `jobRoleId`·`snapshotId`는 이동에는 쓰지 않고 알림 문구·분류용으로 함께 준다.
@@ -907,7 +909,7 @@ GET /api/applications?status=APPLIED&page=0&size=20
 | DELETE | `/api/cover-letters/{postingId}` | - | 204 (이미 없어도 204) |
 
 - **먼저 저장한 글 보호**: `version`은 처음 저장한 시각(밀리초)에서 시작해 저장할 때마다 1 오른다. 지우고 다시 만든 글도 옛 번호와 겹치지 않는다. `baseVersion`이 지금 `version`과 다르면 409로 막고, 화면이 덮어쓸지 묻는다.
-- **AI_ONLY**: 저장한 글이 없고 성공한 초안·첨삭 작업만 있는 공고다. `aiJobId`로 그 결과를 연다. 저장한 글이 있는 공고는 저장한 글 한 줄만 나온다.
+- **AI_ONLY**: 저장한 글이 없고 성공한 초안·첨삭·다시 쓰기 작업만 있는 공고다. `aiJobId`로 그 결과를 연다. 저장한 글이 있는 공고는 저장한 글 한 줄만 나온다.
 - **삭제**: 저장한 글만 지운다. AI 작업 기록은 남아 `AI_ONLY` 줄로 다시 보일 수 있다. 탈퇴하면 함께 지운다.
 
 ### 2.18 내 일정 = JL20 (유예린)

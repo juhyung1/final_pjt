@@ -54,35 +54,43 @@ interface Box {
   height: number
 }
 
-/** 테두리 있는 상자 중 가장 바깥 것만 위에서부터 잰다. skeleton 이면 스켈레톤 상자만 본다. */
-const measure = (page: Page, skeleton: boolean): Promise<Box[]> =>
-  page.evaluate((onlySkeleton) => {
-    const main = document.querySelector('main') as HTMLElement
-    const isBox = (el: Element) => {
-      const style = getComputedStyle(el)
-      const rect = el.getBoundingClientRect()
-      const isFramed =
-        parseFloat(style.borderTopWidth) > 0 && parseFloat(style.borderTopLeftRadius) > 0
-      return (
-        (isFramed || el.classList.contains('bg-ink')) &&
-        rect.height > 30 &&
-        rect.width > 150 &&
-        !['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'A'].includes(el.tagName)
-      )
-    }
-    return [...main.querySelectorAll('*')]
-      .filter(isBox)
-      .filter((el) => {
-        for (let up = el.parentElement; up && up !== main; up = up.parentElement)
-          if (isBox(up)) return false
-        return true
-      })
-      .filter((el) => !onlySkeleton || el.classList.contains('skeleton-dots'))
-      .map((el) => {
-        const { x, y, width, height } = el.getBoundingClientRect()
-        return { x, y: y + window.scrollY, width, height }
-      })
-  }, skeleton)
+/** 테두리 있는 상자 중 가장 바깥 것만 위에서부터 잰다. skeleton 이면 스켈레톤 상자만, framed 까지 주면 틀·이름은 보이고 안에 점 무늬가 든 상자도 본다. */
+const measure = (page: Page, skeleton: boolean, framed = false): Promise<Box[]> =>
+  page.evaluate(
+    ({ onlySkeleton, withFrames }) => {
+      const main = document.querySelector('main') as HTMLElement
+      const isBox = (el: Element) => {
+        const style = getComputedStyle(el)
+        const rect = el.getBoundingClientRect()
+        const isFramed =
+          parseFloat(style.borderTopWidth) > 0 && parseFloat(style.borderTopLeftRadius) > 0
+        return (
+          (isFramed || el.classList.contains('bg-ink')) &&
+          rect.height > 30 &&
+          rect.width > 150 &&
+          !['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'A'].includes(el.tagName)
+        )
+      }
+      return [...main.querySelectorAll('*')]
+        .filter(isBox)
+        .filter((el) => {
+          for (let up = el.parentElement; up && up !== main; up = up.parentElement)
+            if (isBox(up)) return false
+          return true
+        })
+        .filter(
+          (el) =>
+            !onlySkeleton ||
+            el.classList.contains('skeleton-dots') ||
+            (withFrames && el.querySelector('.skeleton-dots')),
+        )
+        .map((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect()
+          return { x, y: y + window.scrollY, width, height }
+        })
+    },
+    { onlySkeleton: skeleton, withFrames: framed },
+  )
 
 /** mock 에 요청해 화면에 보일 기록을 만든다. mock 기록은 그 페이지 안에만 남아 테스트마다 새로 만든다. */
 async function call<T>(
@@ -218,6 +226,8 @@ interface Screen {
   prepare?: (page: Page) => Promise<string | void>
   /** 이 주소로 시작하는 GET 만 붙잡는다 */
   hold?: string
+  /** 카드 틀과 이름은 바로 보이고 안쪽만 점 무늬인 화면 */
+  framed?: boolean
 }
 
 // first: 맞춰 볼 상자 수. 개수가 데이터마다 다른 목록은 첫 상자만, 홈은 늘 있는 위쪽 상자만 본다.
@@ -235,7 +245,7 @@ const SCREENS: Screen[] = [
   { name: '운영 대시보드', path: '/admin/dashboard', first: 3 },
   { name: '운영 공고', path: '/admin/postings', first: 1 },
   { name: '운영 회원', path: '/admin/users', first: 1 },
-  { name: '챌린지 상세', path: '/experiments/challenges/1', first: 3 },
+  { name: '챌린지 상세', path: '/experiments/challenges/1', first: 3, framed: true },
   // 카드마다 소개 글 줄 수가 달라 PC 에서도 273~328 로 벌어진다
   { name: '챌린지 목록', path: '/experiments/challenges', first: 1, slack: 40 },
   // 휴대폰에서는 역량 칩 줄 수가 폭마다 달라 네 번째 카드까지 차이가 쌓인다: 앞 세 장만 본다
@@ -244,7 +254,9 @@ const SCREENS: Screen[] = [
   { name: '경험 공백', path: '/jobs/1/gap', first: 2 },
   { name: '공고 검색', path: '/postings', first: 1 },
   { name: '실시간 공고', path: '/postings?tab=live', first: 1 },
-  { name: '자소서 쓰기', path: '/postings/1/cover-letter', first: 2 },
+  { name: '자소서 쓰기', path: '/postings/1/cover-letter', first: 3, framed: true },
+  { name: '공고 상세', path: '/postings/1', first: 1, framed: true },
+  { name: '실시간 공고 상세', path: '/postings/live/900001', first: 1, framed: true },
   { name: '사용자 프로필', path: '/users/3', first: 2 },
   { name: '직무 희망 카드', path: '/cards', first: 2, prepare: makeAnalysis },
   { name: '직무 분석', path: '/analysis', first: 3, prepare: makeAnalysis },
@@ -312,7 +324,7 @@ const SCREENS: Screen[] = [
   { name: '글 상세', path: '/community/1', first: 2 },
 ]
 
-for (const { name, path, first, slack: own, prepare, hold } of SCREENS) {
+for (const { name, path, first, slack: own, prepare, hold, framed } of SCREENS) {
   test(`${name}: 스켈레톤이 실제 상자와 같은 자리·크기로 보인다`, async ({ page, isMobile }) => {
     const slack = isMobile ? SLACK.mobile : (own ?? SLACK.desktop)
     await signIn(page, path)
@@ -321,8 +333,10 @@ for (const { name, path, first, slack: own, prepare, hold } of SCREENS) {
     await moveTo(page, to)
     const dots = page.locator('main .skeleton-dots').filter({ visible: true })
     await expect(dots.first()).toBeVisible()
-    await expect.poll(async () => (await measure(page, true)).length).toBeGreaterThanOrEqual(first)
-    const skeletons = (await measure(page, true)).slice(0, first)
+    await expect
+      .poll(async () => (await measure(page, true, framed)).length)
+      .toBeGreaterThanOrEqual(first)
+    const skeletons = (await measure(page, true, framed)).slice(0, first)
 
     await release(page)
     await expect(dots).toHaveCount(0)
@@ -356,6 +370,8 @@ interface Inner {
   path: string
   box: (page: Page) => Locator
   hold?: string
+  /** 좁은 화면에는 없는 상자 */
+  desktopOnly?: boolean
   /** 좁은 화면에서 먼저 눌러야 하는 탭 */
   mobileTab?: string
   prepare?: (page: Page) => Promise<unknown>
@@ -374,6 +390,13 @@ const INNER: Inner[] = [
     mobileTab: '지원·AI 도우미',
   },
   {
+    name: '공고 상세 지원 현황',
+    path: '/postings/1',
+    box: card('지원 현황'),
+    hold: '/postings/1/application',
+    mobileTab: '지원·AI 도우미',
+  },
+  {
     name: '직무 비교 그래프',
     path: '/jobs',
     box: inMain('#compare'),
@@ -386,6 +409,7 @@ const INNER: Inner[] = [
     name: '마이페이지 내 정보',
     path: '/me',
     box: (page) => page.locator('aside[aria-label="내 정보"]'),
+    desktopOnly: true,
     ready: (box) => box.getByRole('link', { name: '관심 직무 고르기' }),
   },
   {
@@ -425,8 +449,9 @@ const INNER: Inner[] = [
 
 const heightOf = (box: Locator) => box.evaluate((el) => el.getBoundingClientRect().height)
 
-for (const { name, path, box, hold, mobileTab, prepare, ready } of INNER) {
+for (const { name, path, box, hold, mobileTab, prepare, ready, desktopOnly } of INNER) {
   test(`${name}: 불러오는 동안에도 상자 높이가 같다`, async ({ page, isMobile }) => {
+    test.skip(isMobile && Boolean(desktopOnly), '휴대폰에서는 보이지 않는 상자')
     const slack = isMobile ? SLACK.mobile : SLACK.desktop
     await signIn(page, path)
     await prepare?.(page)

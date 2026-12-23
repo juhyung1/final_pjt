@@ -17,7 +17,8 @@ export function canScrollTo(scrollHeight: number, viewportHeight: number, top: n
  * 이동 뒤 스크롤을 건드릴지 정한다.
  *  - 'restore'  뒤로·앞으로 가기로 저장된 위치가 있다
  *  - 'hash'     #해시 가 있다(#token=… 처럼 '=' 이 든 값은 화면 속 위치가 아니라 넘긴 값이라 뺀다)
- *  - 'keep'     같은 화면에서 쿼리만 바뀌었거나(필터·페이지·탭) 실험실 탭을 옮겼다: 읽던 자리를 유지한다
+ *  - 'keep'     같은 화면에서 쿼리만 바뀌었거나(필터·페이지·탭) 실험실 탭을 옮겼다: 읽던 자리를 유지한다.
+ *               다만 메뉴 탭이 바뀐 이동은 scrollBehavior 가 맨 위로 올린다
  *  - 'top'      그 밖의 새 화면: 맨 위로
  */
 export function scrollPlan(

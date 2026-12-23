@@ -5,13 +5,13 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import BaseValueBar from '@/components/common/BaseValueBar.vue'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { markViewTransition, viewTransitionName } from '@/composables/useViewTransition'
-import ScrapHeartButton from '@/features/posting/components/ScrapHeartButton.vue'
+import ScrapButton from '@/features/posting/components/ScrapButton.vue'
 import { requirementGroups } from '@/features/posting/postingView'
 import type { Posting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
 
-// S-19 등록 공고 카드(안쪽 18, 간격 10): 머리(회사 · 직무 칩 · 마감 칩 · 관심 공고 하트) · 제목 · 요구 역량 줄("필수 [Java 외 2개] 우대 [Docker]").
-// 하트만 저장·취소이고, 카드의 나머지는 어디를 눌러도 S-20 으로 간다.
+// S-19 등록 공고 카드(안쪽 18, 간격 10): 머리(회사 · 직무 칩 · 마감 칩 · 관심 공고 책갈피) · 제목 · 요구 역량 줄("필수 [Java 외 2개] 우대 [Docker]").
+// 책갈피만 저장·취소이고, 카드의 나머지는 어디를 눌러도 S-20 으로 간다.
 interface Props {
   posting: Posting
   /** 추천순일 때 일치율을 보여 준다 */
@@ -64,7 +64,7 @@ const LABEL_TONES = {
       </div>
       <div class="flex shrink-0 items-center gap-1">
         <DeadlineBadge :end-date="posting.expiresAt" :expired="posting.expired" />
-        <ScrapHeartButton
+        <ScrapButton
           class="-my-2.5 -mr-2.5"
           :posting="{ kind: 'posted', id: posting.id, scrapId: posting.scrapId }"
         />

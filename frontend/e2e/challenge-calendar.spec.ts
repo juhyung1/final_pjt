@@ -37,3 +37,13 @@ test('끝난 챌린지는 마지막 달을 보인다', async ({ page }) => {
   await loginAs(page, '/experiments/challenges/1')
   await expect(page.getByRole('heading', { level: 3, name: '2027년 1월' })).toBeVisible()
 })
+
+test('넓은 화면은 인증 내역을 인증하기 아래에 둬 달력 옆이 비지 않는다', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1024, '좁은 화면은 한 줄로 쌓는다')
+  await loginAs(page, '/experiments/challenges/1')
+  const list = (await page.getByRole('heading', { name: /^인증 내역/ }).boundingBox())!
+  const record = (await page.getByRole('heading', { name: '기록 현황' }).boundingBox())!
+  const calendar = (await page.locator('main table').boundingBox())!
+  expect(list.x).toBeLessThan(record.x)
+  expect(list.y).toBeLessThan(calendar.y + calendar.height)
+})

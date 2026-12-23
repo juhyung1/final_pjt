@@ -24,6 +24,7 @@ test('aiJobId 쿼리는 숫자 문자열만 쓴다', () => {
 test('자소서 작업은 feature 로 초안·첨삭을 가른다', () => {
   assert.equal(coverJobKind({ feature: 'COVER_DRAFT', result: { postingId: 9 } }, 9), 'draft')
   assert.equal(coverJobKind({ feature: 'COVER_REVIEW', result: { postingId: 9 } }, 9), 'review')
+  assert.equal(coverJobKind({ feature: 'COVER_REWRITE', result: { postingId: 9 } }, 9), 'rewrite')
 })
 
 test('자소서 작업이 아닌 feature 는 받지 않는다', () => {
@@ -45,14 +46,16 @@ test('공고 도우미 작업은 feature 와 공고가 맞을 때만 받는다',
   assert.equal(isHelperJobOf({ feature: 'COVER_DRAFT', result: { postingId: 9 } }, 9), false)
 })
 
-test('탭이 review 면 첨삭부터 읽어 보고, 아니면 초안부터 읽어 본다', () => {
-  assert.deepEqual(coverTryOrder('review'), ['review', 'draft'])
-  assert.deepEqual(coverTryOrder(undefined), ['draft', 'review'])
-  assert.deepEqual(coverTryOrder('draft'), ['draft', 'review'])
+test('탭이 가리키는 종류부터 읽어 보고, 없으면 초안부터 읽어 본다', () => {
+  assert.deepEqual(coverTryOrder('review'), ['review', 'draft', 'rewrite'])
+  assert.deepEqual(coverTryOrder('rewrite'), ['rewrite', 'draft', 'review'])
+  assert.deepEqual(coverTryOrder(undefined), ['draft', 'review', 'rewrite'])
+  assert.deepEqual(coverTryOrder('draft'), ['draft', 'review', 'rewrite'])
 })
 
 test('작업 종류가 탭을 정한다(초안은 기본 탭이라 쿼리 없음)', () => {
   assert.equal(coverTabQuery('review'), 'review')
+  assert.equal(coverTabQuery('rewrite'), 'rewrite')
   assert.equal(coverTabQuery('draft'), undefined)
 })
 

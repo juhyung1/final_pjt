@@ -43,17 +43,16 @@ const loginTarget = computed(() => ({
         <BaseSkeleton shape="circle" size-class="size-18 shrink-0" />
         <BaseSkeleton size-class="h-5 flex-1" />
       </div>
-      <ul class="divide-y divide-line-soft">
+      <ul class="flex flex-wrap gap-x-4 gap-y-2">
         <li
           v-for="row in pendingRows"
           :key="row.competencyId"
-          class="flex items-center justify-between gap-3 py-2"
+          class="inline-flex min-w-0 items-center gap-1.5 font-component text-xs font-semibold text-ink"
         >
-          <span class="min-w-0 text-sm wrap-anywhere text-ink">{{ row.name }}</span>
-          <BaseSkeleton size-class="h-4 w-18 shrink-0" />
+          <BaseSkeleton shape="circle" size-class="size-4 shrink-0" />
+          <span class="min-w-0 truncate">{{ row.name }}</span>
         </li>
       </ul>
-      <p class="text-xs text-ink-muted">내 경험 기록 기준</p>
     </BaseSkeletonArea>
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" size="sm" @click="load">다시 시도</BaseButton>
@@ -69,19 +68,15 @@ const loginTarget = computed(() => ({
           <strong class="font-semibold text-primary-600">{{ matched }}개</strong>가 내 기록에 있어요
         </p>
       </div>
-      <ul class="divide-y divide-line-soft" aria-label="요구 역량별 내 기록">
-        <li
-          v-for="row in rows"
-          :key="row.competencyId"
-          class="flex items-center justify-between gap-3 py-2"
-        >
-          <span class="min-w-0 text-sm wrap-anywhere text-ink">{{ row.name }}</span>
-          <BaseStatus class="shrink-0" :mark="row.matched ? 'done' : 'todo'">{{
-            row.matched ? '있음' : '아직 없음'
-          }}</BaseStatus>
+      <!-- 역량이 많아도 칸이 길어지지 않게 가로로 늘어놓는다 -->
+      <ul class="flex flex-wrap gap-x-4 gap-y-2" aria-label="요구 역량별 내 기록">
+        <li v-for="row in rows" :key="row.competencyId" class="min-w-0">
+          <BaseStatus :mark="row.matched ? 'done' : 'todo'">
+            <span class="wrap-anywhere">{{ row.name }}</span>
+            <span class="sr-only">{{ row.matched ? '있음' : '아직 없음' }}</span>
+          </BaseStatus>
         </li>
       </ul>
-      <p class="text-xs text-ink-muted">내 경험 기록 기준</p>
     </template>
     <RouterLink
       v-if="posting.jobRoleId"
