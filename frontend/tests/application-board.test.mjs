@@ -23,6 +23,7 @@ const schedule = (id, postingId, date, extra = {}) => ({
   postingId,
   livePostingId: null,
   postingTitle: postingId ? `공고 ${postingId}` : null,
+  company: postingId ? `회사 ${postingId}` : '',
   title: `일정 ${id}`,
   scheduleDate: date,
   scheduleTime: null,
@@ -68,6 +69,7 @@ test('다음 일정이 가까운 공고가 먼저, 일정 없는 공고는 받�
   // 지원 상태 없이 일정만 있는 공고도 줄로 나온다
   assert.equal(rows[0].application, null)
   assert.equal(rows[0].title, '공고 4')
+  assert.equal(rows[0].company, '회사 4')
 })
 
 test('같은 날이면 시간이 이른 일정이 먼저이고, 시간 없는 일정은 그날 맨 앞이다', () => {
