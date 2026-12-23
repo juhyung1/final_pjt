@@ -22,7 +22,8 @@ const busy = defineModel<boolean>('busy', { default: false })
 const { form, errors, formError, submitting, image, submit } = useChallengeCreateForm(() =>
   emit('created'),
 )
-watch(submitting, (value) => (busy.value = value))
+// sync: 등록에 성공하면 이 폼이 곧바로 사라진다. 다음 차례로 미루면 '저장 끝'이 부모에 닿지 않아 다시 연 창이 닫히지 않는다.
+watch(submitting, (value) => (busy.value = value), { flush: 'sync' })
 const { error: imageErrorText, preview, isDrawn, status, isGenerating } = image
 const { pick, clear, generate } = image
 </script>

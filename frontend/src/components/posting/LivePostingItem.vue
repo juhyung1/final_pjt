@@ -5,11 +5,13 @@ import BaseChip from '@/components/common/BaseChip.vue'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { markViewTransition, viewTransitionName } from '@/composables/useViewTransition'
 import ScrapHeartButton from '@/features/posting/components/ScrapHeartButton.vue'
+import { tagSummary } from '@/features/posting/postingView'
 import type { LivePosting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
 
 // S-19 실시간 공공기관 공고 한 건(등록 공고 카드와 같은 틀). 카드 어디를 눌러도 앱 안 상세(/postings/live/:id)로 간다.
 // 원문 링크는 상세의 "원문 보기"에 있다. 하트는 등록 공고 카드와 같다.
+// 고용 형태가 둘 이상이면 "정규직 외 1개"로 줄인다. 지역은 등록 공고에 없는 값이라 카드에서 빼고 필터·상세에서만 보여 준다(12/23).
 interface Props {
   item: LivePosting
 }
@@ -36,12 +38,17 @@ function onOpen(e: MouseEvent) {
     @mouseenter="prefetch(detailTo)"
     @focusin="prefetch(detailTo)"
   >
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="text-label font-semibold text-ink-soft">{{ item.institution }}</span>
-      <BaseChip v-if="item.recruitType">{{ item.recruitType }}</BaseChip>
-      <BaseChip v-for="type in item.hireTypes" :key="type" tone="neutral">{{ type }}</BaseChip>
-      <BaseChip v-for="region in item.regions" :key="region" tone="neutral">{{ region }}</BaseChip>
-      <div class="ml-auto flex items-center gap-1">
+    <div class="flex items-start gap-2">
+      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <span class="min-w-0 text-label font-semibold wrap-anywhere text-ink-soft">{{
+          item.institution
+        }}</span>
+        <BaseChip v-if="item.recruitType">{{ item.recruitType }}</BaseChip>
+        <BaseChip v-if="item.hireTypes.length" tone="neutral">
+          {{ tagSummary(item.hireTypes) }}
+        </BaseChip>
+      </div>
+      <div class="flex shrink-0 items-center gap-1">
         <DeadlineBadge :end-date="item.endDate" />
         <ScrapHeartButton
           class="-my-2.5 -mr-2.5"
