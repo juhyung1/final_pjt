@@ -10,6 +10,7 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseNumberRoll from '@/components/common/BaseNumberRoll.vue'
 import BasePager from '@/components/common/BasePager.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ExperienceFilterBar from '@/features/experience/components/ExperienceFilterBar.vue'
@@ -102,9 +103,12 @@ const showSearchDraft = import.meta.env.DEV
       >
       <span class="text-label text-ink-muted">최신 날짜 먼저</span>
     </p>
+    <BaseSkeleton v-else-if="!error" size-class="h-6 w-40" />
 
     <LoadingSwap :loading="loading && !loaded" class="flex flex-col gap-6">
-      <template #skeleton><BaseSkeletonList :count="4" item-class="h-24" /></template>
+      <template #skeleton>
+        <BaseSkeletonList :count="1" item-class="h-158 sm:h-113" />
+      </template>
 
       <LoadError v-if="error && !loaded" :message="error.message" :request-id="error.requestId">
         <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
@@ -128,7 +132,7 @@ const showSearchDraft = import.meta.env.DEV
           <BaseButton variant="secondary" @click="list.resetFilters">필터 초기화</BaseButton>
         </BaseEmpty>
 
-        <BaseSkeletonList v-if="loading && !items.length" :count="4" item-class="h-24" />
+        <BaseSkeletonList v-if="loading && !items.length" :count="1" item-class="h-158 sm:h-113" />
 
         <Transition name="fade-fast" mode="out-in">
           <ul

@@ -46,7 +46,7 @@ const { confirmOpen, loadError, deleteTarget } = list
           </div>
         </template>
 
-        <BaseSkeletonList v-if="list.loading.value" :count="4" item-class="h-12" />
+        <BaseSkeletonList v-if="list.loading.value" :count="1" item-class="h-216.5" />
 
         <LoadError
           v-else-if="loadError"

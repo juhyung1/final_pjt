@@ -40,8 +40,8 @@ const HINT = 'basis-full text-sm text-ink-muted'
       v-if="
         t.loading.value && !t.loadError.value && t.items.value.length === 0 && t.team.value === null
       "
-      :count="2"
-      item-class="h-12"
+      :count="1"
+      item-class="h-53 md:h-48"
     />
 
     <LoadError

@@ -29,7 +29,7 @@ const titleId = useId()
       </RouterLink>
     </div>
     <div class="max-lg:hidden">
-      <BaseSkeletonList v-if="isLoading && !items.length" item-class="h-12" />
+      <BaseSkeletonList v-if="isLoading && !items.length" item-class="h-13.5" gap-class="gap-1" />
       <p v-else-if="error" class="text-sm text-danger-ink" role="alert">
         {{ error }} <BaseTextButton @click="load">다시 시도</BaseTextButton>
       </p>

@@ -147,7 +147,7 @@ const interestHint = useInterestRoleHint(
             >
           </p>
 
-          <BaseSkeletonList v-if="loading && !loaded" item-class="h-28" />
+          <BaseSkeletonList v-if="loading && !loaded" :count="5" item-class="h-43.5 md:h-36" />
 
           <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
             <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
@@ -168,7 +168,11 @@ const interestHint = useInterestRoleHint(
               <BaseButton variant="secondary" @click="list.resetFilters">필터 초기화</BaseButton>
             </BaseEmpty>
 
-            <BaseSkeletonList v-if="loading && !items.length" item-class="h-28" />
+            <BaseSkeletonList
+              v-if="loading && !items.length"
+              :count="5"
+              item-class="h-43.5 md:h-36"
+            />
 
             <Transition name="fade-fast" mode="out-in">
               <ul

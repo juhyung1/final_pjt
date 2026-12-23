@@ -6,6 +6,8 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ShareLinkReveal from '@/components/share/ShareLinkReveal.vue'
 import ShareItemCard from '@/features/share/components/ShareItemCard.vue'
@@ -43,7 +45,13 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
       <BaseButton size="sm" variant="secondary" @click="revealed = null">링크 닫기</BaseButton>
     </div>
 
-    <BaseSkeletonList v-if="page.loading.value" item-class="h-24" />
+    <BaseSkeletonArea v-if="page.loading.value" class="flex flex-col gap-6">
+      <BaseSkeleton size-class="h-5.5 w-48" />
+      <div class="flex flex-col gap-3">
+        <BaseSkeleton shape="block" size-class="h-73 md:h-63.5" />
+        <BaseSkeleton shape="block" size-class="h-73 md:h-63.5" />
+      </div>
+    </BaseSkeletonArea>
 
     <LoadError
       v-else-if="page.loadError.value"
@@ -97,7 +105,12 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
       >
         <BaseButton variant="secondary" size="sm" @click="page.loadMore">다시 시도</BaseButton>
       </LoadError>
-      <BaseSkeletonList v-if="page.moreLoading.value" item-class="h-24" />
+      <BaseSkeletonList
+        v-if="page.moreLoading.value"
+        :count="2"
+        item-class="h-73 md:h-63.5"
+        gap-class="gap-3"
+      />
       <BaseButton
         v-else-if="page.hasMore.value && !page.moreError.value"
         variant="secondary"

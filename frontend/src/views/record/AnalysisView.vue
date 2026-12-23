@@ -9,7 +9,8 @@ import PeriodPicker from '@/components/analysis/PeriodPicker.vue'
 import ScoreOverview from '@/components/analysis/ScoreOverview.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -78,7 +79,15 @@ const shareOpen = ref(false)
     </BaseCard>
 
     <LoadingSwap :loading="loading && !loaded" class="flex w-full flex-col gap-6">
-      <template #skeleton><BaseSkeletonList :count="2" item-class="h-48" /></template>
+      <template #skeleton>
+        <BaseSkeletonArea class="flex flex-col gap-6">
+          <BaseSkeleton size-class="h-12 w-60 self-end md:h-5" />
+          <BaseSkeleton shape="block" size-class="h-76 md:h-41 lg:h-37" />
+          <BaseSkeleton size-class="h-10 w-32" />
+          <BaseSkeleton shape="block" size-class="h-139 md:h-133" />
+          <BaseSkeleton shape="block" size-class="h-76 md:h-49" />
+        </BaseSkeletonArea>
+      </template>
 
       <LoadError v-if="error" :message="error.message" :request-id="error.requestId">
         <BaseButton variant="secondary" @click="page.load">다시 시도</BaseButton>

@@ -5,7 +5,8 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseBackLink from '@/components/common/BaseBackLink.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import GapRow from '@/components/posting/GapRow.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -38,7 +39,17 @@ const stats = computed(() => [
     </div>
 
     <LoadingSwap :loading="loading && !gap" class="flex w-full flex-col gap-6">
-      <template #skeleton><BaseSkeletonList :count="2" item-class="h-40" /></template>
+      <template #skeleton>
+        <BaseSkeletonArea class="flex flex-col gap-6">
+          <div class="flex flex-col gap-2.5">
+            <BaseSkeleton size-class="h-7 w-2/3 lg:h-11" />
+            <BaseSkeleton size-class="h-12 w-full md:h-6 md:w-1/2" />
+          </div>
+          <BaseSkeleton shape="block" size-class="h-52 md:h-23" />
+          <BaseSkeleton shape="block" size-class="h-112 md:h-90 lg:h-67" />
+          <BaseSkeleton shape="block" size-class="h-142 md:h-82" />
+        </BaseSkeletonArea>
+      </template>
 
       <LoadError
         v-if="error"

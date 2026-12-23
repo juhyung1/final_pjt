@@ -58,7 +58,7 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => scr
         {{ loadError || error }}
         <BaseButton variant="secondary" size="sm" @click="scraps.refresh">다시 시도</BaseButton>
       </p>
-      <BaseSkeletonList v-if="loading" :count="3" item-class="h-28" />
+      <BaseSkeletonList v-if="loading" :count="3" item-class="h-34" />
       <BaseEmpty v-else-if="!items.length && !loadError" message="저장한 공고가 없어요.">
         <BaseButton to="/postings">공고 둘러보기</BaseButton>
       </BaseEmpty>

@@ -73,7 +73,7 @@ async function remove() {
       </div>
     </template>
 
-    <BaseSkeletonList v-if="loading" :count="2" item-class="h-12" />
+    <BaseSkeletonList v-if="loading" :count="1" item-class="h-116.5" />
 
     <LoadError
       v-else-if="loadError"

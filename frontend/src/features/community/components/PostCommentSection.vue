@@ -66,7 +66,7 @@ watch(c.shownTotal, (total) => emit('count', total))
       </li>
     </ul>
 
-    <BaseSkeletonList v-if="c.commentsLoading.value" item-class="h-16" />
+    <BaseSkeletonList v-if="c.commentsLoading.value" :count="1" item-class="h-18" />
     <BaseButton
       v-else-if="c.hasMoreComments.value && !c.commentsError.value"
       variant="secondary"

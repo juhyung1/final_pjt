@@ -30,7 +30,7 @@ const { importPicks } = retro
     <DraftNotice v-if="post.draftRestored.value" @discard="post.discardDraft" />
     <DraftSavedStatus :saved-at="post.draftSavedAt.value" />
 
-    <BaseSkeletonList v-if="post.loading.value" :count="2" item-class="h-40" />
+    <BaseSkeletonList v-if="post.loading.value" :count="1" item-class="h-229 md:h-169" />
 
     <LoadError
       v-else-if="post.notEditable.value"

@@ -9,7 +9,8 @@ import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import CoverDraftPanel from '@/components/posting/CoverDraftPanel.vue'
 import CoverInputPanel from '@/components/posting/CoverInputPanel.vue'
 import CoverReviewFlow from '@/components/posting/CoverReviewFlow.vue'
@@ -93,11 +94,24 @@ const label = computed(() =>
       <BaseBackLink :to="{ name: 'CoverLetterList' }">자소서 목록</BaseBackLink>
     </nav>
 
-    <BaseSkeletonList
+    <BaseSkeletonArea
       v-if="(loading && !posting) || (posting && !ready)"
-      :count="2"
-      item-class="h-40"
-    />
+      class="flex flex-col gap-6"
+    >
+      <BaseSkeleton size-class="mb-10 h-27 w-2/3 md:h-11" />
+      <BaseSkeleton size-class="h-9 w-40" />
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <BaseSkeleton shape="block" size-class="h-178 md:h-137 lg:h-167 lg:w-85 lg:shrink-0" />
+        <BaseSkeleton
+          shape="block"
+          size-class="h-126 w-86 max-w-full md:h-119 lg:h-124 lg:w-auto lg:min-w-0 lg:flex-1"
+        />
+        <div class="flex w-full flex-col gap-3 lg:w-90 lg:shrink-0">
+          <BaseSkeleton size-class="h-6 w-12" />
+          <BaseSkeleton size-class="h-12 w-full" />
+        </div>
+      </div>
+    </BaseSkeletonArea>
 
     <LoadError
       v-else-if="loadError"

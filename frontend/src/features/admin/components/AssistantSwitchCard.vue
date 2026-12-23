@@ -14,7 +14,7 @@ const { view } = s
 
 <template>
   <BaseCard title="AI 챗봇" aria-live="polite">
-    <BaseSkeletonList v-if="s.loading.value && !s.state.value" :count="1" item-class="h-12" />
+    <BaseSkeletonList v-if="s.loading.value && !s.state.value" :count="1" item-class="h-29.5" />
     <LoadError
       v-else-if="s.loadError.value"
       :message="s.loadError.value.message"

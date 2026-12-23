@@ -50,7 +50,7 @@ defineExpose({ reload: cal.load })
       />
     </div>
     <div class="w-full shrink-0 lg:w-90">
-      <BaseSkeletonList v-if="isFirstLoading" item-class="h-24" />
+      <BaseSkeletonList v-if="isFirstLoading" :count="1" item-class="h-37.5" />
       <PostingDayList
         v-else
         :date="cal.selected.value"

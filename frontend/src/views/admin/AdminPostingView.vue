@@ -53,7 +53,7 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
       @reset="p.resetAll"
     />
 
-    <BaseSkeletonList v-if="p.loading.value" :count="5" item-class="h-14" />
+    <BaseSkeletonList v-if="p.loading.value" :count="1" item-class="h-236 md:h-82" />
     <LoadError v-else-if="error" :message="error.message" :request-id="error.requestId">
       <BaseButton variant="secondary" @click="() => p.load()">다시 시도</BaseButton>
     </LoadError>

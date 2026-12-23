@@ -20,7 +20,12 @@ const { items, loading, error, load } = usePopularPosts()
       </div>
     </template>
 
-    <BaseSkeletonList v-if="loading && items === null" :count="3" item-class="h-10" />
+    <BaseSkeletonList
+      v-if="loading && items === null"
+      :count="3"
+      item-class="h-10"
+      gap-class="gap-3"
+    />
     <div v-else-if="error" class="flex flex-col items-start gap-2 text-sm text-ink-muted">
       <p>인기글을 불러오지 못했어요.</p>
       <BaseButton variant="secondary" size="sm" @click="load">다시 시도</BaseButton>

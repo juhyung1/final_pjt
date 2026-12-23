@@ -2,7 +2,9 @@
 import AnalysisTimelineCard from '@/components/analysis/AnalysisTimelineCard.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
+import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
+import CompareResultSkeleton from '@/components/experiment/CompareResultSkeleton.vue'
 import CompareBlocked from '@/components/experiment/CompareBlocked.vue'
 import CompareEvidenceList from '@/components/experiment/CompareEvidenceList.vue'
 import CompareHeader from '@/components/experiment/CompareHeader.vue'
@@ -58,7 +60,13 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
     :back-to="{ name: 'ExperimentDetail', params: { id } }"
     back-label="실험 상세"
   >
-    <BaseSkeletonList v-if="loading && !experiment" :count="2" item-class="h-40" />
+    <BaseSkeletonArea v-if="loading && !experiment" class="flex flex-col gap-6">
+      <div class="flex flex-col gap-3">
+        <BaseSkeleton size-class="h-14 w-2/3 md:h-7 lg:h-11" />
+        <BaseSkeleton size-class="h-34 w-full md:h-27 lg:h-18" />
+      </div>
+      <CompareResultSkeleton />
+    </BaseSkeletonArea>
 
     <ExperimentLoadError v-else-if="error && !experiment" :error="error" @retry="page.load" />
 
@@ -103,7 +111,9 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
       />
 
       <!-- 비교 결과 불러오기 -->
-      <BaseSkeletonList v-else-if="loading && !compare" :count="2" item-class="h-40" />
+      <BaseSkeletonArea v-else-if="loading && !compare">
+        <CompareResultSkeleton />
+      </BaseSkeletonArea>
 
       <LoadError
         v-else-if="error"

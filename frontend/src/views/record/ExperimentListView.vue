@@ -43,7 +43,9 @@ defineExpose({ openForm: list.openForm })
     />
 
     <LoadingSwap :loading="loading && !loaded" class="flex flex-col gap-7">
-      <template #skeleton><BaseSkeletonList item-class="h-28" /></template>
+      <template #skeleton>
+        <BaseSkeletonList :count="4" item-class="h-67 md:h-31 lg:h-25.5" gap-class="gap-7" />
+      </template>
 
       <LoadError v-if="error && !loaded" :message="error.message" :request-id="error.requestId">
         <BaseButton variant="secondary" @click="list.load">다시 시도</BaseButton>
@@ -67,7 +69,12 @@ defineExpose({ openForm: list.openForm })
           <BaseButton variant="secondary" @click="list.selectStatus('')">전체 보기</BaseButton>
         </BaseEmpty>
 
-        <BaseSkeletonList v-if="loading && !items.length" item-class="h-28" />
+        <BaseSkeletonList
+          v-if="loading && !items.length"
+          :count="4"
+          item-class="h-67 md:h-31 lg:h-25.5"
+          gap-class="gap-7"
+        />
 
         <ul
           v-if="items.length"
