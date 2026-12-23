@@ -52,8 +52,11 @@ function openChip(picked: CompareChip) {
       <CompareGuestSample :login-target="loginTarget" />
     </template>
 
-    <!-- 그래프만으로 충분할 수 있어 누를 때만 AI 한도를 쓴다(12/23) -->
-    <div v-else-if="ai.status.value === 'idle'" class="flex flex-col items-start gap-2">
+    <!-- 그래프만으로 충분할 수 있어 누를 때만 AI 한도를 쓴다(12/23). 중단한 작업이 있으면 아래 AiStatus 가 이어 보기를 보인다 -->
+    <div
+      v-else-if="ai.status.value === 'idle' && !ai.stoppedWaiting.value"
+      class="flex flex-col items-start gap-2"
+    >
       <BaseButton @click="request()">AI로 차이 정리하기</BaseButton>
       <AiQuotaNotice />
     </div>
