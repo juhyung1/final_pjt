@@ -2,15 +2,16 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   buildCalendar,
+  calendarMonths,
   dateOf,
   dayNumber,
   goalReached,
   lastCertifiableDate,
+  monthRecords,
   progressLabel,
   progressValueText,
   seoulToday,
   summarizeStreak,
-  visibleWeekRange,
 } from '../src/api/challengeStreak.ts'
 
 const certs = (...dates) => dates.map((activityDate, i) => ({ id: i + 1, activityDate }))
@@ -194,29 +195,33 @@ test('달력: 월요일 시작 7열, 기간 밖 칸은 null, 오늘·미래 표�
   assert.deepEqual(buildCalendar({ startDate: '2026-12-05', endDate: '2026-12-01' }), [])
 })
 
-test('달력: 12주(84일) 이하는 접지 않고, 넘으면 기준 주 앞 8주~뒤 3주를 보인다', () => {
-  const short = buildCalendar({
-    startDate: '2026-11-02',
-    endDate: '2027-01-24',
+test('한 달 달력: 월요일 시작, 그 달만 담고 기간 밖 날짜는 기록 칸이 없다', () => {
+  const weeks = buildCalendar({
+    startDate: '2026-11-25',
+    endDate: '2027-01-31',
     today: '2026-12-03',
+    recordedCounts: new Map([[dayNumber('2026-12-01'), 2]]),
   })
-  assert.equal(short.length, 12)
-  assert.deepEqual(visibleWeekRange(short, '2026-12-03'), { from: 0, to: 12, collapsible: false })
+  assert.deepEqual(calendarMonths(weeks), { first: '2026-11', last: '2027-01' })
 
-  const long = buildCalendar({
-    startDate: '2026-09-07',
-    endDate: '2027-03-28',
-    today: '2026-12-03',
-  })
-  assert.equal(long.length, 29)
-  const range = visibleWeekRange(long, '2026-12-03')
-  assert.equal(range.collapsible, true)
-  assert.equal(range.to - range.from, 12)
-  const anchor = long.findIndex((row) => row.some((c) => c?.date === '2026-12-03'))
-  assert.equal(range.from, anchor - 8)
-  // 시작 전이면 처음부터, 끝났으면 끝에서 12주
-  assert.equal(visibleWeekRange(long, '2026-01-01').from, 0)
-  assert.equal(visibleWeekRange(long, '2027-06-01').to, 29)
+  const december = monthRecords(weeks, '2026-12') // 12/1 은 화요일
+  assert.equal(december.length, 5)
+  assert.ok(december.every((row) => row.length === 7))
+  assert.equal(december[0][0], null)
+  assert.equal(december[0][1].date, '2026-12-01')
+  assert.equal(december[0][1].record.recorded, 2)
+  assert.equal(december.flat().filter(Boolean).length, 31)
+
+  const november = monthRecords(weeks, '2026-11').flat().filter(Boolean)
+  assert.equal(november.length, 30)
+  assert.equal(november.find((c) => c.date === '2026-11-24').record, null)
+  assert.equal(november.find((c) => c.date === '2026-11-25').record.recorded, 0)
+})
+
+test('한 달 달력: 빈 기간과 잘못된 달', () => {
+  assert.equal(calendarMonths([]), null)
+  assert.deepEqual(monthRecords([], '2026-13'), [])
+  assert.equal(monthRecords([], '2028-02').flat().filter(Boolean).length, 29)
 })
 
 test('인증 후보의 마지막 날짜: 종료일과 오늘 중 이른 날(오늘 이후 활동은 뺀다)', () => {
