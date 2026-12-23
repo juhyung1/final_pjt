@@ -6,15 +6,17 @@ import { formatMonthDay } from '@/utils/formatDate'
 import { formatPeriod } from '@/utils/experiencePeriod'
 import CompetencyTagList from '@/components/record/CompetencyTagList.vue'
 import ExperienceTypeBadge from '@/components/record/ExperienceTypeBadge.vue'
-import type { Experience } from '@/types/experience'
+import type { CompetencyMark, Experience } from '@/types/experience'
 
 // S-06 목록의 기록 한 줄(목업 v2): 왼쪽 날짜, 가운데 제목·역량 이름, 오른쪽 종류 칩. 줄 사이 선은 목록이 긋는다.
 // 줄 어디를 눌러도 상세로 가도록 링크를 줄 전체로 넓힌다(after 가상 요소).
 interface Props {
   item: Experience
+  /** 역량 id → 직무별 색. 아직 모르면 비어 있다 */
+  marks?: ReadonlyMap<number, CompetencyMark>
 }
 
-const { item } = defineProps<Props>()
+const { item, marks = undefined } = defineProps<Props>()
 
 // 마우스를 올리거나 초점이 들어오면 상세 화면 코드를 미리 받아 둔다
 const { prefetch } = useRoutePrefetch()
@@ -49,7 +51,7 @@ const detailTo = computed(() => ({ name: 'ExperienceDetail', params: { id: item.
           {{ experienceTitle(item) }}
         </RouterLink>
       </h2>
-      <CompetencyTagList :tags="item.competencies" name-only />
+      <CompetencyTagList :tags="item.competencies" name-only :marks="marks" />
     </div>
     <ExperienceTypeBadge class="shrink-0" :type="item.type" />
   </article>
