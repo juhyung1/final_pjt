@@ -18,7 +18,7 @@ const { live = false } = defineProps<Props>()
       <div class="flex flex-col gap-3.5">
         <div class="flex flex-col gap-2.5">
           <BaseSkeleton size-class="h-4.5 w-24" />
-          <BaseSkeleton size-class="h-14 w-4/5 md:h-7 lg:h-11" />
+          <BaseSkeleton size-class="h-7 w-4/5" />
         </div>
         <BaseSkeleton :size-class="live ? 'h-5 w-3/5' : 'h-10 w-3/5 md:h-5'" />
         <BaseSkeleton :size-class="live ? 'h-11 w-3/4' : 'h-14 w-3/4 md:h-11'" />
@@ -31,7 +31,8 @@ const { live = false } = defineProps<Props>()
       <BaseSkeleton v-else shape="block" size-class="h-51 md:h-45.5" />
     </div>
     <div class="flex w-90 shrink-0 flex-col gap-6 max-lg:hidden">
-      <BaseSkeleton shape="block" size-class="h-139" />
+      <BaseSkeleton v-if="!live" shape="block" size-class="h-104" />
+      <BaseSkeleton shape="block" size-class="h-32" />
       <BaseSkeleton v-if="!live" shape="block" size-class="h-84" />
     </div>
   </BaseSkeletonArea>

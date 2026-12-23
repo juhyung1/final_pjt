@@ -10,6 +10,7 @@ import MyApplicationPanel from '@/components/posting/MyApplicationPanel.vue'
 import PostingActions from '@/components/posting/PostingActions.vue'
 import PostingAiHelper from '@/components/posting/PostingAiHelper.vue'
 import PostingHeader from '@/components/posting/PostingHeader.vue'
+import PostingMatchCard from '@/components/posting/PostingMatchCard.vue'
 import PostingTabBar, { type PostingTabItem } from '@/components/posting/PostingTabBar.vue'
 import PostingRequirements from '@/components/posting/PostingRequirements.vue'
 import PostingDutiesCard from '@/components/posting/PostingDutiesCard.vue'
@@ -142,6 +143,7 @@ const bodyTerms = computed(() => requirementTerms(posting.value?.requirements ??
           "
           aria-label="공고 도우미"
         >
+          <PostingMatchCard :posting="posting" />
           <MyApplicationPanel
             :key="posting.id"
             :posting-id="posting.id"

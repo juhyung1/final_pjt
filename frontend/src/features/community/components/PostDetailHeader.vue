@@ -18,7 +18,7 @@ defineEmits<{ (e: 'edit'): void; (e: 'delete'): void }>()
 
 <template>
   <header class="flex flex-col gap-2">
-    <h1 class="font-heading text-display wrap-anywhere text-ink">{{ post.title }}</h1>
+    <h1 class="font-heading text-title-lg wrap-anywhere text-ink">{{ post.title }}</h1>
     <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label text-text-muted">
       <span v-if="post.pinned" class="inline-flex text-ink" title="고정">
         <BaseIcon name="pin" label="고정" class="size-4" />

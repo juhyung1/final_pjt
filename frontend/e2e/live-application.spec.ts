@@ -52,7 +52,7 @@ test('실시간 공고 상세의 탭에서 지원 현황을 저장하면 지원 
   await expect(manage).toBeVisible()
   await expect(manage).not.toContainText('AI')
 
-  await manage.getByRole('combobox', { name: /지원 상태/ }).selectOption('INTERVIEW')
+  await manage.getByText('면접', { exact: true }).click()
   await manage.getByLabel('메모 (선택)').fill('e2e 메모')
   await manage.getByRole('button', { name: '저장', exact: true }).click()
   const modal = page.getByRole('dialog', { name: '면접 일정을 만들까요?' })
@@ -86,7 +86,7 @@ test('실시간 공고 상세의 탭에서 지원 현황을 저장하면 지원 
   await card.getByRole('link', { name: TITLE }).click()
   await expect(page).toHaveURL(new RegExp(`${DETAIL}$`))
   if (!isDesktop(page)) await manageTab.click()
-  await expect(manage.getByRole('combobox', { name: /지원 상태/ })).toHaveValue('INTERVIEW')
+  await expect(manage.getByRole('radio', { name: '면접' })).toBeChecked()
   await expect(manage.getByLabel('메모 (선택)')).toHaveValue('e2e 메모')
 
   expect(errors).toEqual([])

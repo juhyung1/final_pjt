@@ -29,7 +29,7 @@ const summary = computed(() =>
     <div class="flex flex-col gap-1.5">
       <p class="text-sm font-semibold text-text-muted">{{ posting.institution }}</p>
       <h1
-        class="font-heading text-display text-ink"
+        class="font-heading text-title-lg text-ink"
         :style="{ viewTransitionName: vtName }"
         :data-vt-name="vtName"
       >

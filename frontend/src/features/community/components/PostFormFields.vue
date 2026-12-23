@@ -62,6 +62,8 @@ const form = defineModel<PostForm>('form', { required: true })
       @blur="emit('blur', 'title')"
     />
 
+    <slot name="before-body" />
+
     <BaseTextarea
       v-model="form.body"
       label="본문"

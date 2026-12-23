@@ -11,7 +11,7 @@ interface Props {
   name: string
   label: string // 스크린 리더용 그룹 이름
   clearable?: boolean
-  variant?: 'soft' | 'solid' | 'chip' // soft: 연한 파란 배경, solid: 진한 파란 배경(점수), chip: 작은 알약 선택(분석 기간, 13px)
+  variant?: 'soft' | 'solid' | 'chip' | 'mini' // mini: 좁은 칸에 다섯 개를 한 줄로(지원 상태), soft: 연한 파란 배경, solid: 진한 파란 배경(점수), chip: 작은 알약 선택(분석 기간, 13px)
   invalid?: boolean // 오류가 있는 묶음. 입력에 aria-invalid 를 붙여 첫 오류 칸 포커스가 찾게 한다
   describedBy?: string // 오류·도움말 문구의 id
 }
@@ -33,12 +33,13 @@ const BOX_CLASSES = {
   solid:
     'h-11 w-12 text-body-md font-semibold text-ink peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-checked:text-white',
   chip: 'px-3.5 py-2 text-label leading-normal font-semibold peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-800',
+  mini: 'px-2 py-1.5 text-label leading-normal font-semibold peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-800',
 } as const
 </script>
 
 <template>
   <div
-    :class="cn('flex flex-wrap', variant === 'chip' ? 'gap-1.5' : 'gap-2')"
+    :class="cn('flex flex-wrap', variant === 'chip' || variant === 'mini' ? 'gap-1.5' : 'gap-2')"
     role="radiogroup"
     :aria-label="label"
   >
