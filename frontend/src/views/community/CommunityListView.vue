@@ -128,7 +128,10 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
                   <BaseButton v-if="list.hasFilter.value" variant="secondary" @click="clearApplied">
                     조건 지우기
                   </BaseButton>
-                  <BaseButton v-else-if="auth.isLoggedIn" @click="router.push(writeLink)"
+                  <BaseButton
+                    v-else-if="auth.isLoggedIn"
+                    variant="create"
+                    @click="router.push(writeLink)"
                     >첫 글 쓰기</BaseButton
                   >
                   <RouterLink v-else class="text-sm font-semibold text-primary-600" :to="loginLink">

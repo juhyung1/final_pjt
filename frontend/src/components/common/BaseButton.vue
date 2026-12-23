@@ -3,6 +3,7 @@ import { computed, onScopeDispose, ref, useAttrs, useId, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { cn } from '@/utils/cn'
 import { useDelayedFlag } from '@/composables/useDelayedFlag'
+import BaseIcon from './BaseIcon.vue'
 import BaseSpinner from './BaseSpinner.vue'
 
 // Figma "버튼 / BaseButton" 컴포넌트 세트: variant(primary·secondary·ghost·danger) × size(sm·md·lg) × state(default·hover·disabled·loading).
@@ -44,7 +45,8 @@ const {
 } = defineProps<Props>()
 
 // 버튼은 하는 일로 나눈다(12/22 사용자 결정: 모두 검정이던 것을 나눔). 한 화면에서 진한 버튼은 하나만 눈에 띄게 둔다.
-//   create: 새로 쓰기·만들기(글쓰기·기록 작성·일정 추가). 둥근 버튼이고 아이콘과 "+" 글자는 쓰지 않는다
+//   create: 새로 쓰기·만들기(글쓰기·기록 작성·일정 추가). 둥근 버튼이고 앞에 "+" 아이콘이 저절로 붙는다
+//     (12/23 사용자 결정). 글에 "+"를 직접 적지 않는다
 //   primary: 저장·검색처럼 그 화면을 마무리하는 동작 · secondary: 옆에서 돕는 동작(옅은 테두리)
 //   ghost·plain: 글자만 있는 가벼운 동작 · danger: 삭제·탈퇴 · inverse: 잉크 카드 위에 놓는 흰 버튼
 const VARIANT_CLASSES = {
@@ -110,6 +112,7 @@ watch(
 )
 onScopeDispose(clearSuccessTimer)
 const hasLayers = computed(() => hasLoadingLayer.value || successText !== undefined)
+const hasPlus = computed(() => variant === 'create')
 const spinnerSize = computed(() => (size === 'sm' ? 'xs' : 'sm'))
 // 흰 스피너는 진한 바탕(primary·danger)에서만 보인다. 밝은 바탕 버튼은 기본 톤을 쓴다.
 const isSolid = computed(() => ['create', 'primary', 'danger'].includes(variant))
@@ -153,6 +156,7 @@ const classes = computed(() =>
       :class="classes"
       :aria-disabled="isDisabled || undefined"
     >
+      <BaseIcon v-if="hasPlus" name="plus" class="size-[1em]" />
       <slot />
     </RouterLink>
     <a
@@ -163,6 +167,7 @@ const classes = computed(() =>
       target="_blank"
       rel="noopener noreferrer"
     >
+      <BaseIcon v-if="hasPlus" name="plus" class="size-[1em]" />
       <slot />
       <span class="sr-only"> (새 탭에서 열려요)</span>
     </a>
@@ -181,6 +186,7 @@ const classes = computed(() =>
           :class="cn(LAYER_CLASSES, (isIndicatorShown || isSuccessShown) && 'opacity-0')"
           :aria-hidden="isSuccessShown || undefined"
         >
+          <BaseIcon v-if="hasPlus" name="plus" class="size-[1em]" />
           <slot />
         </span>
         <span :class="cn(LAYER_CLASSES, !isIndicatorShown && 'opacity-0')" aria-hidden="true">
@@ -197,7 +203,10 @@ const classes = computed(() =>
           {{ successText }}
         </span>
       </span>
-      <slot v-else />
+      <template v-else>
+        <BaseIcon v-if="hasPlus" name="plus" class="size-[1em]" />
+        <slot />
+      </template>
     </button>
     <span v-if="isReasonShown" :id="reasonId" class="text-xs text-text-muted">{{
       disabledReason

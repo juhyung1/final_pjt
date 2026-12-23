@@ -10,7 +10,10 @@ test('BaseButton: 처리 중 층은 이름 계산에서 빠지고 라벨 층은 
   // 라벨 층에는 aria-hidden 이 없다
   assert.doesNotMatch(src, /:aria-hidden="isIndicatorShown \|\| isSuccessShown/)
   // 성공 층이 이름이 되는 동안에는 라벨 층을 이름에서 빼서 "저장 저장됨"처럼 두 층이 겹쳐 읽히지 않게 한다
-  assert.match(src, /:aria-hidden="isSuccessShown \|\| undefined"\s*>\s*<slot \/>/)
+  assert.match(
+    src,
+    /:aria-hidden="isSuccessShown \|\| undefined"\s*>\s*<BaseIcon v-if="hasPlus"[^>]*\/>\s*<slot \/>/,
+  )
   // 성공 층은 보일 때만 노출한다
   assert.match(src, /:aria-hidden="!isSuccessShown \|\| undefined"/)
   // 처리 중 층은 늘 aria-hidden
