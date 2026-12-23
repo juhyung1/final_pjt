@@ -1,11 +1,14 @@
 package com.ssafy.jobslab.domain.ai.service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverQuestion;
 
@@ -65,16 +68,15 @@ public final class CoverReviewValidator {
 		List<List<Map<String, Object>>> claims = emptyLists(size);
 		for (JsonNode c : list(root.get("unsupportedClaims"))) {
 			int no = questionNo(c, size);
-			String quote = CoverChecks.text(c.get("quote"));
+			String quote = no < 1 ? null : quoteOf(CoverChecks.text(c.get("quote")), input.questions().get(no - 1).text());
 			String reason = usable(c.get("reason"), input);
-			if (no < 1 || quote == null || reason == null) {
+			if (quote == null || reason == null) {
 				continue;
 			}
-			String squashed = CoverChecks.squash(quote);
 			List<Map<String, Object>> list = claims.get(no - 1);
-			if (list.size() < MAX_CLAIMS_PER_ANSWER && isQuoteOf(squashed, input.questions().get(no - 1).text())) {
+			if (list.size() < MAX_CLAIMS_PER_ANSWER) {
 				Map<String, Object> item = new LinkedHashMap<>();
-				item.put("quote", squashed);
+				item.put("quote", quote);
 				item.put("reason", reason);
 				item.put("experiences", knownExperiences(c.get("experienceIds"), input));
 				list.add(item);
@@ -171,13 +173,12 @@ public final class CoverReviewValidator {
 				continue;
 			}
 			String question = usable(n.get("question"), input);
-			String quote = CoverChecks.text(n.get("quote"));
-			String squashed = quote == null || status == CoverGuide.Status.MISSING ? "" : CoverChecks.squash(quote);
+			String quote = status == CoverGuide.Status.MISSING ? null : quoteOf(CoverChecks.text(n.get("quote")), answer);
 			Map<String, Object> item = new LinkedHashMap<>();
 			item.put("key", key.name());
 			item.put("label", key.label);
 			item.put("status", status.name());
-			item.put("quote", isQuoteOf(squashed, answer) ? squashed : null);
+			item.put("quote", quote);
 			item.put("comment", usable(n.get("comment"), input));
 			item.put("question", status == CoverGuide.Status.GOOD ? null : question == null ? key.question : question);
 			item.put("hint", key.hint);
@@ -224,8 +225,18 @@ public final class CoverReviewValidator {
 		return text == null || CoverChecks.hasUnknownNumber(text, input.allowedNumbers()) ? null : text;
 	}
 
-	private static boolean isQuoteOf(String squashed, String answer) {
-		return CoverChecks.charCount(squashed) >= MIN_QUOTE_CHARS && CoverChecks.squash(answer).contains(squashed);
+	/**
+	 * 인용이 가리키는 사용자 글의 원문. 비교할 때만 줄바꿈·공백 차이를 넘기고, 화면이 글자 그대로 찾아 칠하므로 글에 있는 대로 돌려준다.
+	 * 너무 짧거나 글에 없으면 null.
+	 */
+	private static String quoteOf(String quote, String answer) {
+		String squashed = quote == null ? "" : CoverChecks.squash(quote);
+		if (CoverChecks.charCount(squashed) < MIN_QUOTE_CHARS) {
+			return null;
+		}
+		String words = Arrays.stream(squashed.split(" ")).map(Pattern::quote).collect(Collectors.joining("\\s+"));
+		Matcher found = Pattern.compile(words).matcher(answer);
+		return found.find() ? found.group() : null;
 	}
 
 	/** 입력에 있는 경험만 남긴다. */

@@ -220,10 +220,10 @@ class CoverValidatorTest {
 		ValidationResult r = CoverReviewValidator.validate(MAPPER, review(NOTE, invented + "," + CLAIM, SUGGESTION), REVIEW);
 		assertThat(r.error()).isNull();
 		assertThat(r.body().toString()).contains("quote=그리고 트래픽을 10배 줄였습니다.").doesNotContain("크게 줄였습니다");
-		// 글의 줄바꿈과 앞 공백이 있어도 한 칸으로 줄여서 비교한다
+		// 비교할 때는 줄바꿈과 앞 공백을 한 칸으로 줄이고, 결과에는 화면이 찾아 칠할 수 있게 글에 있는 그대로 준다
 		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE,
 				CLAIM.replace("그리고 트래픽", "만들었습니다. 그리고 트래픽"), SUGGESTION), REVIEW).body().toString())
-				.contains("quote=만들었습니다. 그리고 트래픽을 10배 줄였습니다.");
+				.contains("quote=만들었습니다.\n  그리고 트래픽을 10배 줄였습니다.");
 		// 너무 짧은 인용은 인정하지 않는다
 		assertThat(CoverReviewValidator.validate(MAPPER, review(NOTE,
 				CLAIM.replace("그리고 트래픽을 10배 줄였습니다.", "저는"), SUGGESTION), REVIEW).body().toString()).contains("claims=[]");
