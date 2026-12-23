@@ -31,8 +31,11 @@
       <if test="noJobRole and jobRoleId == null">AND p.job_role_id IS NULL</if>
       <if test="keyword != null">
         <!-- 이스케이프 문자는 MySQL·H2 모두 같은 뜻인 '!' (AdminUserMapper 와 같음). -->
-        AND (p.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
-          <if test="!titleOnly">OR p.body LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'</if>)
+        <choose>
+          <when test="searchIn == 'title'">AND p.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'</when>
+          <when test="searchIn == 'body'">AND p.body LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'</when>
+          <otherwise>AND (p.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!' OR p.body LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')</otherwise>
+        </choose>
       </if>
     </where>
   </sql>

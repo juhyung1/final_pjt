@@ -1,18 +1,9 @@
 import { readonly, ref } from 'vue'
 
 // 잠깐 떴다 사라지는 안내. 모든 안내가 이 하나를 쓰고(모양은 NotificationToast, 5초), 한 번에 하나만 보인다.
-export interface ToastLink {
-  label: string
-  to: { name: string; query?: Record<string, string> }
-}
-
 export interface ToastMessage {
   title: string
   description?: string
-  /** 설명 줄 끝의 파란 링크("일정 보기") */
-  descriptionLink?: ToastLink
-  /** 글 옆의 파란 링크("관심 공고 보기 →") */
-  link?: ToastLink
   /** 있으면 "보기" 버튼이 이 경로로 이동한다 */
   to?: string
   /** 'top-right' 면 상단바 아래 본문 오른쪽 끝에서 들어온다(새 알림·도우미 답변). 나머지는 화면 아래 가운데. */
@@ -23,10 +14,8 @@ export interface ToastMessage {
   onDismiss?: () => void
   /** "보기"·본문을 눌러 이동하기 직전에 부른다(새 알림을 읽음 처리) */
   onOpen?: () => void
-  /** 있으면 토스트에 버튼이 붙어 누르면 onClick 을 부르고 토스트를 닫는다("다시 시도"). isUndo 는 흰 밑줄 글자다("실행 취소") */
-  action?: { label: string; onClick: () => void; isUndo?: boolean }
-  /** 닫기 버튼의 읽는 이름. 없으면 "알림 닫기" */
-  closeLabel?: string
+  /** 있으면 토스트에 버튼이 붙어 누르면 onClick 을 부르고 토스트를 닫는다("다시 시도") */
+  action?: { label: string; onClick: () => void }
 }
 
 export const TOAST_SHOW_MS = 5000

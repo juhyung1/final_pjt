@@ -307,13 +307,17 @@ class PostApiTest {
         mvc.perform(get("/api/posts").param("keyword", " 화면 ")).andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("다른 직무 후기"));
         mvc.perform(get("/api/posts").param("keyword", "후기")).andExpect(jsonPath("$.totalElements").value(2));
-        // 검색 범위: 기본은 제목+본문, title 이면 제목만. 모르는 값은 400.
+        // 검색 범위: 기본은 제목+본문, title 이면 제목만, body 면 본문만. 모르는 값은 400.
         mvc.perform(get("/api/posts").param("keyword", "만들었다")).andExpect(jsonPath("$.totalElements").value(2));
         mvc.perform(get("/api/posts").param("keyword", "만들었다").param("searchIn", "title_body")).andExpect(jsonPath("$.totalElements").value(2));
         mvc.perform(get("/api/posts").param("keyword", "만들었다").param("searchIn", "title")).andExpect(jsonPath("$.totalElements").value(0))
                 .andExpect(jsonPath("$.content.length()").value(0));
         mvc.perform(get("/api/posts").param("keyword", "후기").param("searchIn", "title")).andExpect(jsonPath("$.totalElements").value(2));
-        mvc.perform(get("/api/posts").param("keyword", "후기").param("searchIn", "body")).andExpect(status().isBadRequest())
+        mvc.perform(get("/api/posts").param("keyword", "만들었다").param("searchIn", "body")).andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content.length()").value(2));
+        mvc.perform(get("/api/posts").param("keyword", "후기").param("searchIn", "body")).andExpect(jsonPath("$.totalElements").value(0))
+                .andExpect(jsonPath("$.content.length()").value(0));
+        mvc.perform(get("/api/posts").param("keyword", "후기").param("searchIn", "comment")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_SEARCH_IN"));
         // %·_ 는 글자 그대로 찾는다.
         mvc.perform(get("/api/posts").param("keyword", "0%")).andExpect(jsonPath("$.totalElements").value(1));

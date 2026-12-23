@@ -22,7 +22,7 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * F1317 실험 제안 프롬프트 v1 (05_외부API_AI활용 3.2).
  * <p>
- * 모델에 주는 값: 탐색할 직무 하나의 점수·보류 이유·근거, 검수된 공고 문장, 가용 시간, 학습 단계·프로젝트 제약,
+ * 모델에 주는 값: 탐색할 직무 하나의 점수·보류 이유·근거, 검수된 공고 문장, 가용 시간, 프로젝트 제약,
  * 그 직무의 이전 실험. 이름·아이디는 보내지 않는다. 근거 id 규칙은 브리핑과 같다(EXP·CHK·REQ).
  */
 @Component
@@ -45,7 +45,7 @@ public class ExperimentPrompt {
 			2. 실험은 1~2개. 각 실험의 budgetMinutes 는 5 이상의 정수이고, 모든 실험의 합이 availableMinutes 를 넘지 않는다.
 			3. 실험마다 결과물(expectedOutput)과 완료 조건(criterion)을 눈으로 확인할 수 있게 쓴다.
 			4. 이전 실험과 같은 일을 반복하지 않는다. holdReason 이 있으면 부족한 근거를 채우는 실험을 우선한다.
-			5. 학습 단계와 프로젝트 마감 같은 제약 안에서 혼자 할 수 있는 일만 제안한다.
+			5. 프로젝트 마감 같은 제약 안에서 혼자 할 수 있는 일만 제안한다.
 			6. reason 에는 왜 이 실험인지 쓰고, evidenceIds 에 근거 id(EXP-·CHK-·REQ-로 시작)를 넣는다.
 			   evidence 가 비어 있지 않으면 1개 이상 넣는다. 입력에 없는 id 는 쓰지 않는다.
 			7. 점수를 다시 계산하거나 직무 적합 여부를 단정하지 않는다. 사람 이름, 연락처는 쓰지 않는다.
@@ -129,7 +129,6 @@ public class ExperimentPrompt {
 		data.put("availableMinutes", available);
 		putIfPresent(data, "exploreGoal", analysis.exploreGoal());
 		if (profile != null) {
-			putIfPresent(data, "learningStage", profile.learningStage());
 			putIfPresent(data, "projectName", cut(profile.projectName()));
 			putIfPresent(data, "projectEndDate", profile.projectEndDate() == null ? null
 					: profile.projectEndDate().toString());

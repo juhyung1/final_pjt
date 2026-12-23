@@ -204,6 +204,7 @@
 - [헤더 전환 기준을 실측으로 1100px 로 재조정](troubleshooting/2026-12-15-헤더-전환-기준-재조정.md)
 - [저장 전 추천 새로고침 복원 Codex P2 (PR #655)](troubleshooting/2026-12-15-저장-전-추천-새로고침-Codex-지적.md)
 - [팀 모집 게시판 master 머지 충돌 (PR #640)](troubleshooting/2026-12-21-팀-모집-게시판-master-머지-충돌.md)
+- [기능 찾아보기 표 머지 충돌 (WT-07)](troubleshooting/2026-12-23-소유-표-머지-충돌.md)
 - [로딩 덮개 아래 조작과 헛도는 테스트 (WT-07)](troubleshooting/2026-12-23-로딩-덮개-아래-조작과-헛도는-테스트.md)
 - [사이드바 추가 중 고친 것 (WT-07)](troubleshooting/2026-12-22-사이드바-추가-중-고친-것.md)
 - [로컬 검사 범위와 CI 차이 (WT-07, PR #836)](troubleshooting/2026-12-22-로컬-검사-범위와-CI-차이.md)

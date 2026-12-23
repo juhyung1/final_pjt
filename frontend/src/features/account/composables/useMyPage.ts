@@ -27,7 +27,6 @@ export function useMyPage() {
   const account = reactive<AccountForm>({
     loginId: '',
     nickname: '',
-    learningStage: '',
     jobRoleIds: [],
   })
   const profile = reactive(emptyProfileForm())
@@ -83,7 +82,6 @@ export function useMyPage() {
       onAccount: (data) => {
         account.loginId = data.loginId
         account.nickname = data.nickname
-        account.learningStage = data.learningStage
         account.jobRoleIds = data.jobRoleIds
         loginType.value = data.loginType ?? 'PASSWORD'
         accountLoaded.value = true
@@ -119,18 +117,9 @@ export function useMyPage() {
   function saveAccount() {
     if (!accountLoaded.value) return
     return run('account', async () => {
-      const data = await updateMyAccount({
-        nickname: account.nickname,
-        learningStage: account.learningStage,
-      })
+      const data = await updateMyAccount({ nickname: account.nickname })
       if (auth.user) auth.user.nickname = data.nickname
     })
-  }
-
-  /** 학습 단계 카드에서 칸을 눌렀을 때: 단계만 바꿔 내 정보와 같이 저장한다. */
-  function changeStage(stage: string) {
-    account.learningStage = stage
-    return saveAccount()
   }
 
   function saveProfile() {
@@ -186,7 +175,6 @@ export function useMyPage() {
     withdrawing,
     logout,
     saveAccount,
-    changeStage,
     saveProfile,
     saveRoles,
     withdraw,

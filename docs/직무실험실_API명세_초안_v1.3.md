@@ -94,8 +94,8 @@
 | F1310 | POST | `/api/auth/password/reset/check` | token | 204 / 400 `INVALID_RESET_TOKEN` | 공개(CSRF 필요) |
 | F1310 | POST | `/api/auth/password/reset` | token, password | 204 (그 회원의 로그인 세션을 모두 끊음) / 400 `INVALID_RESET_TOKEN`·`VALIDATION_FAILED` | 공개(CSRF 필요) |
 | F1308 | PUT | `/api/users/me/password` | currentPassword, newPassword | 204 (지금 세션은 유지, 다른 세션은 끊음) / 400 `CURRENT_PASSWORD_MISMATCH`·`VALIDATION_FAILED` / 403 `PASSWORD_NOT_SUPPORTED`(구글 가입) / 401 | 로그인 |
-| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, learningStage, jobRoleIds, loginType}` (`loginType` PASSWORD·GOOGLE) | 로그인 |
-| F1308 | PATCH | `/api/users/me` | nickname?, learningStage? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` / 409 `NICKNAME_DUPLICATE` | 로그인 |
+| F1307 | GET | `/api/users/me` | - | 200 `{id, loginId, nickname, role, jobRoleIds, loginType}` (`loginType` PASSWORD·GOOGLE) | 로그인 |
+| F1308 | PATCH | `/api/users/me` | nickname? | 200 (`GET /api/users/me`와 같은 모양) / 400 `VALIDATION_FAILED`·`INVALID_NICKNAME` / 409 `NICKNAME_DUPLICATE` | 로그인 |
 | F1309 | DELETE | `/api/users/me` | password(구글 가입 회원은 비움) | 204 (비활성화 + 세션 만료) / 400 `VALIDATION_FAILED`·`INVALID_PASSWORD`·`REAUTH_REQUIRED`(구글 회원이 5분 안 재인증 없음) | 로그인 |
 | F1306·F1308 | GET·PUT | `/api/users/me/profile` | weeklyMinutes, exploreGoal, projectName, projectEndDate, currentRole | 200 (요청과 같은 5개 필드) / 400 `VALIDATION_FAILED`·`INVALID_EXPLORE_GOAL` | 로그인 |
 | F1308 | PUT | `/api/users/me/onboarding` | - (본문 없음) | 200 `{onboardingSeen: true}` / 401 `UNAUTHORIZED` / 403 CSRF. 첫 둘러보기(온보딩)를 봤다고 계정에 남긴다(`users.onboarding_seen_at`). 멱등: 여러 번 불러도 같고 처음 본 시각은 안 바뀐다 (12/21, [작업 기록](inji0212/changes/2026-12-21-로그인-전용-접근과-온보딩-계정-저장.md)) | 로그인 |
@@ -110,7 +110,7 @@
 
 회원 API 규칙과 오류 (12/03 W0-08b 대조, `AuthController`·`AccountService`·`UserController`·`WithdrawalService` 기준):
 
-- `VALIDATION_FAILED`(400, `fieldErrors`에 필드 이름)는 요청 본문의 길이·필수 검사다. 가입: 네 값 모두 필수, `loginId`는 이메일 주소(100자 이하, 앞뒤 공백을 떼고 소문자로 저장), `password`는 8~20자이고 영어(대소문자 무관, 12/22 완화)·숫자·특수문자를 하나 이상씩 넣어야 하며 공백 뺀 ASCII 글자(영문·숫자·특수문자 `! " # $ % & ' ( ) * + , - . / : ; < = > ? @ [ \ ] ^ _ ` { | } ~` 32개)만 쓴다(12/21 QA 3차, 한글·공백·이모지는 거절, 어기면 `fieldErrors`에 `password`로 규칙 전체 문구를 준다), 나머지 50자 이하. 이 비밀번호 규칙은 새 비밀번호를 정할 때(가입·변경·재설정)만 건다: 규칙 전에 가입한 회원(21자 이상, 대문자·특수문자 없음 등)도 아래 로그인·탈퇴 규칙 그대로 로그인·탈퇴한다(비밀번호는 해시로만 저장돼 규칙을 소급할 수 없다). 로그인: 둘 다 필수, `loginId` 100자·`password` 72자 이하. 이메일은 대소문자를 구분하지 않는다. 탈퇴: `password` 필수·72자 이하. 수정: `nickname` 1~50자, `learningStage` 50자 이하. 프로필: `weeklyMinutes` 0 이상, `projectName` 255자·`currentRole` 100자 이하.
+- `VALIDATION_FAILED`(400, `fieldErrors`에 필드 이름)는 요청 본문의 길이·필수 검사다. 가입: 네 값 모두 필수, `loginId`는 이메일 주소(100자 이하, 앞뒤 공백을 떼고 소문자로 저장), `password`는 8~20자이고 영어(대소문자 무관, 12/22 완화)·숫자·특수문자를 하나 이상씩 넣어야 하며 공백 뺀 ASCII 글자(영문·숫자·특수문자 `! " # $ % & ' ( ) * + , - . / : ; < = > ? @ [ \ ] ^ _ ` { | } ~` 32개)만 쓴다(12/21 QA 3차, 한글·공백·이모지는 거절, 어기면 `fieldErrors`에 `password`로 규칙 전체 문구를 준다), 나머지 50자 이하. 이 비밀번호 규칙은 새 비밀번호를 정할 때(가입·변경·재설정)만 건다: 규칙 전에 가입한 회원(21자 이상, 대문자·특수문자 없음 등)도 아래 로그인·탈퇴 규칙 그대로 로그인·탈퇴한다(비밀번호는 해시로만 저장돼 규칙을 소급할 수 없다). 로그인: 둘 다 필수, `loginId` 100자·`password` 72자 이하. 이메일은 대소문자를 구분하지 않는다. 탈퇴: `password` 필수·72자 이하. 수정: `nickname` 1~50자(학습 단계 `learningStage`는 12/23에 없앴다. 보내도 무시한다). 프로필: `weeklyMinutes` 0 이상, `projectName` 255자·`currentRole` 100자 이하.
 - 가입: 400 `INVALID_PASSWORD`는 비밀번호가 UTF-8 기준 72바이트를 넘을 때다(BCrypt 한도 안전장치). 12/21 QA 3차부터 가입 비밀번호는 공백 뺀 ASCII 20자 이하라 20바이트를 넘지 못하므로, 이 코드는 `VALIDATION_FAILED` 검사를 거친 가입 요청에서는 나오지 않는다(길이·글자 규칙 위반은 400 `VALIDATION_FAILED`다). 409 `LOGIN_ID_DUPLICATE`는 같은 아이디가 이미 있을 때다(탈퇴 회원 아이디 포함). 409 `NICKNAME_DUPLICATE`(12/21)는 탈퇴하지 않은 다른 회원이 같은 닉네임을 쓸 때다(앞뒤 공백·대소문자 무시, "탈퇴한 사용자"는 늘 막음, `fieldErrors`에 `nickname`). 변경(F1308)은 공백을 뗀 값이 지금 닉네임과 같으면 검사하지 않는다(검사 전부터 겹친 회원도 다른 칸을 저장할 수 있다). 아이디와 닉네임이 모두 겹치면 아이디 중복을 먼저 알린다. 닉네임 변경(`PATCH /api/users/me`)도 같은 규칙이고 자기 닉네임은 그대로 보내도 된다. 닉네임은 앞뒤 공백을 떼고 저장한다. 성공하면 `Location: /api/users/{id}`.
 - 로그인: 401 `INVALID_CREDENTIALS`는 없는 아이디·탈퇴 회원·비밀번호 불일치·72바이트 초과를 구분하지 않고 같은 코드로 준다(아이디가 있는지 알려 주지 않기 위해).
 - 로그아웃: Spring Security `LogoutFilter`가 권한 검사 전에 처리해 세션이 없어도 204다(지울 세션이 없을 뿐 결과가 같다). `JSESSIONID` 쿠키를 지운다. POST라 CSRF 헤더는 필요하다(없으면 403).
@@ -428,7 +428,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 |---|---|---|---|---|
 | F1311 | POST·DELETE | `/api/users/{id}/follow` | - | 201 `{userId, following, followerCount, followingCount}` / 204(이미 취소돼도 204). 자기 자신 409 `SELF_FOLLOW`, 중복 409 `ALREADY_FOLLOWING`, 없는·탈퇴 회원 404 `USER_NOT_FOUND` |
 | F1311 | GET | `/api/users/{id}/followers` · `/api/users/{id}/followings` | page, size(1-50) | 200 페이지 `{content:[{id, nickname, followedAt}], page, size, totalElements}` 최근 팔로우 순 |
-| F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=&searchIn=&sort=` | - | 200 페이지. `searchIn`=`title_body`(기본, 제목+본문)·`title`(제목만), 그 밖은 400 `INVALID_SEARCH_IN`. `sort`=`latest`(기본)·`views`·`likes`, 그 밖은 400 `INVALID_SORT` |
+| F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=&searchIn=&sort=` | - | 200 페이지. `searchIn`=`title_body`(기본, 제목+본문)·`title`(제목만)·`body`(본문만, 12/23), 그 밖은 400 `INVALID_SEARCH_IN`. `sort`=`latest`(기본)·`views`·`likes`, 그 밖은 400 `INVALID_SORT` |
 | F1314 | POST | `/api/posts` | boardType, jobRoleId?, experimentId?, title, body, anonymous | 201 |
 | F1314 | GET·PATCH·DELETE | `/api/posts/{id}` | - | 200 / 200 / 204 (작성자만 수정·삭제). 조회 응답에 `scrapCount`(스크랩 수, 12/22)가 있다. `POST /api/posts/{id}/scrap`은 200 `scrapped`, `scrapCount` |
 | F1315 | GET·POST | `/api/posts/{id}/comments` | body, parentId?(답글) | 200 `visibleElements`(삭제된 자리를 뺀 댓글 수) 추가 / 201 |
