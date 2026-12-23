@@ -74,12 +74,31 @@ test('가입: 2단계에서 이메일을 바꾸러 돌아가면 다른 입력은
   await expect(stepHeading(page, '2단계 · 계정 정보')).toBeFocused()
   await expect(newPassword(page).first()).toHaveValue('Password123!')
 
+  // 이메일 칸에서 Enter 를 눌러도 번호를 다시 보내지 않고 "다음"과 같이 넘어간다
+  await page.getByRole('button', { name: '이메일 바꾸기' }).click()
+  await emailBox(page).press('Enter')
+  await expect(stepHeading(page, '2단계 · 계정 정보')).toBeFocused()
+
   await page.getByRole('button', { name: '이메일 바꾸기' }).click()
   await emailBox(page).fill('second@example.com')
   await expect(page.getByText('이메일이 인증됐어요.')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '다음', exact: true })).toHaveCount(0)
   await verifySignupEmail(page, 'second@example.com')
   await expect(page.getByLabel('닉네임')).toHaveValue('메일가입')
+})
+
+test('가입: 다시 받기를 기다리는 동안 이메일 칸의 Enter 는 번호를 다시 보내지 않는다', async ({
+  page,
+}) => {
+  await page.goto('/signup')
+  await emailBox(page).fill('wait@example.com')
+  await emailBox(page).press('Enter')
+  await page.getByLabel('인증 번호').fill('12')
+  await expect(page.getByRole('button', { name: /^다시 받기 \d+초$/ })).toBeDisabled()
+  await emailBox(page).press('Enter')
+  // 다시 보냈다면 응답이 온 뒤 쓰던 번호가 지워진다
+  await page.waitForTimeout(1000)
+  await expect(page.getByLabel('인증 번호')).toHaveValue('12')
 })
 
 test('가입: 제출할 때 이메일 인증이 만료됐으면 1단계로 돌아가 알린다', async ({ page }) => {
