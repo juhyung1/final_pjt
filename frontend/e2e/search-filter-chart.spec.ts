@@ -7,11 +7,13 @@ test('게시판 검색 범위를 제목이나 내용으로 바꿀 수 있고, �
   page,
 }) => {
   await loginAs(page, '/community')
-  const scope = page.getByLabel('검색 범위')
-  await expect(scope).toHaveValue('title_body')
   await page.getByRole('combobox', { name: '게시글 검색' }).fill('실험')
   await page.getByRole('combobox', { name: '게시글 검색' }).press('Enter')
   await expect(page).toHaveURL(/keyword=/)
+  // 검색 범위는 필터 창 안에 있다(검색칸에 들어가면 창이 닫히므로 찾은 뒤에 연다)
+  await page.getByRole('button', { name: '필터 (0)' }).click()
+  const scope = page.getByLabel('검색 범위')
+  await expect(scope).toHaveValue('title_body')
   await scope.selectOption({ label: '제목' })
   await expect(page).toHaveURL(/searchIn=title/)
   await expect(page.getByText('제목: "실험"')).toBeVisible()
