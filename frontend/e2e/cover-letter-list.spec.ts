@@ -219,3 +219,28 @@ test('예전에 여러 문항을 묶어 만든 AI 초안을 열면 문항마다 
   await expect(question(page)).toHaveValue('둘째 질문')
   await expect(draft(page)).toHaveValue(/가짜 예시/)
 })
+
+test('초안 상자는 좁은 화면에서 입력 상자처럼 가로로 꽉 차고, PC 에서는 옆에 나란히 놓인다', async ({
+  page,
+  isMobile,
+}) => {
+  await openScreen(page, COVER)
+  const input = page.locator('main form').filter({ has: page.getByLabel('문항') })
+  const box = page.getByRole('region', { name: '초안' })
+  const sizes = async () => {
+    const [a, b] = [await input.boundingBox(), await box.boundingBox()]
+    if (!a || !b) throw new Error('상자를 찾지 못했어요')
+    return { a, b }
+  }
+  for (const width of isMobile ? [page.viewportSize()?.width ?? 390] : [768, 1000]) {
+    await page.setViewportSize({ width, height: 900 })
+    const { a, b } = await sizes()
+    expect(b.width).toBeCloseTo(a.width, 0)
+    expect(b.y).toBeGreaterThan(a.y + a.height)
+  }
+  if (isMobile) return
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const { a, b } = await sizes()
+  expect(b.y).toBeCloseTo(a.y, 0)
+  expect(b.x).toBeGreaterThan(a.x + a.width)
+})
