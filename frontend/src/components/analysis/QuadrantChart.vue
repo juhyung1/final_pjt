@@ -144,7 +144,8 @@ function label(score: AnalysisScore): string {
                   'size-3.5 rounded-full border-2 border-white motion-reduce:animate-none print:animate-none',
                   isSeen && 'animate-dot-breathe',
                   DOT_COLORS[index % DOT_COLORS.length],
-                  score.jobRoleId === topId && 'size-5 ring-2 ring-primary-600 ring-offset-1',
+                  score.jobRoleId === topId &&
+                    'size-5 ring-2 ring-primary-600 ring-offset-1 [--dot-grow:1.25]',
                 )
               "
               :style="{ animationDelay: breatheDelay(index) }"
@@ -158,6 +159,9 @@ function label(score: AnalysisScore): string {
                   isSeen && 'animate-dot-in',
                   score.jobRoleId === topId && 'max-w-36 font-bold text-primary-700',
                   labelPlaces[index].side === 'left' ? 'right-full -mr-0.75' : 'left-full -ml-0.75',
+                  // 추천 점은 커졌을 때 이름을 가리지 않게 이름을 조금 더 띄운다
+                  score.jobRoleId === topId &&
+                    (labelPlaces[index].side === 'left' ? 'mr-0.75' : 'ml-0.75'),
                 )
               "
               :style="{

@@ -71,7 +71,7 @@ function choose(skill: Skill) {
       <li v-for="skill in skills" :key="skill.id">
         <button
           type="button"
-          class="inline-flex cursor-pointer items-center rounded-chip bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-800"
+          class="inline-flex cursor-pointer items-center rounded-chip bg-primary-50 px-2.5 py-1 text-xs font-normal text-primary-800"
           :aria-label="`기술 ${skill.name || skill.id} 필터 해제`"
           @click="emit('remove', skill.id)"
         >

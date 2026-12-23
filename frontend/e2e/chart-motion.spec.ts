@@ -150,7 +150,7 @@ test('4분면의 점은 모두 커졌다 작아졌다 하고, 누르는 자리�
   })
   expect(sizes.length).toBeGreaterThan(0)
   for (const { dot, button } of sizes) {
-    expect(Math.max(...dot) / Math.min(...dot)).toBeGreaterThan(1.3)
+    expect(Math.max(...dot) / Math.min(...dot)).toBeGreaterThan(1.2)
     expect(Math.max(...button) - Math.min(...button)).toBeLessThan(0.5)
   }
 })

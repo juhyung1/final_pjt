@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { cn } from '@/utils/cn'
 
-// 칩: 안쪽 여백 10×4, 글자 12px 보통 굵기(S-Core Dream 500). 디자인 목업 v2 는 모서리 4px 하나라 shape 두 값의 모양이 같다
+// 칩: 안쪽 여백 10×4, 글자 12px 보통 굵기(S-Core Dream 400). 디자인 목업 v2 는 모서리 4px 하나라 shape 두 값의 모양이 같다
 // (쓰는 화면을 모두 옮긴 뒤 shape 를 정리한다).
 // tone 은 배경/글자 색 조합이다(화면에 쓰인 조합을 전부 담았다).
 //   primary primary-50/primary-800 · neutral chip-neutral/ink-soft · success success-50/success-600
@@ -50,7 +50,7 @@ const TONE_CLASSES = {
 
 const classes = computed(() =>
   cn(
-    'inline-flex max-w-full items-center px-2.5 py-1 text-xs font-medium whitespace-nowrap',
+    'inline-flex max-w-full items-center px-2.5 py-1 text-xs font-normal whitespace-nowrap',
     'rounded-chip font-component',
     tone === 'tag' && 'py-0.75',
     TONE_CLASSES[tone],
