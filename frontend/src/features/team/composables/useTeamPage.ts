@@ -101,6 +101,9 @@ export function useTeamPage() {
       return
     }
     seq++
+    // 팀을 불러오는 중에 합류하면 그 응답은 버려져 로딩을 끄지 못한다. 여기서 로딩과 앞선 오류를 정리한다.
+    loading.value = false
+    loadError.value = null
     team.value = joined
     paging.value = emptySharePaging()
     loadShares()
