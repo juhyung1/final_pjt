@@ -269,11 +269,13 @@ export function useCoverWorkspace(
     const picked = excluded.value.length ? { experienceIds: kept } : {}
     // 같은 답으로 다시 눌러도 새 글을 받을 수 있게 매번 새 키로 요청한다.
     const salt = coverKeySalt(excluded.value, true, Date.now())
-    work.rewriteJob.value.start(
-      FEATURES.rewrite,
-      { postingId: Number(postingId.value), questions: body, ...picked },
-      { idempotencyKey: requestKey(FEATURES.rewrite, postingId.value, body, salt) },
-    )
+    work
+      .ownJob('rewrite')
+      .start(
+        FEATURES.rewrite,
+        { postingId: Number(postingId.value), questions: body, ...picked },
+        { idempotencyKey: requestKey(FEATURES.rewrite, postingId.value, body, salt) },
+      )
   }
 
   type CoverJob = ReturnType<typeof useAiJob>

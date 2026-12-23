@@ -193,9 +193,10 @@ const label = computed(() =>
         />
         <section class="flex min-w-0 flex-col gap-3 lg:row-span-2" aria-label="첨삭">
           <CoverJobStatus :work="work" kind="review" />
+          <!-- 실패한 다시 쓰기를 알림으로 열면 첨삭 없이도 이유와 다시 시도가 보여야 한다 -->
+          <CoverJobStatus :work="work" kind="rewrite" />
           <CoverWriteSide v-if="view === 'write'" :work="work" :is-busy="isBusy" />
           <template v-else>
-            <CoverJobStatus :work="work" kind="rewrite" />
             <CoverReviewSide
               :key="work.reviewKey.value"
               ref="side"

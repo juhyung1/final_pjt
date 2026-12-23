@@ -14,7 +14,7 @@ import type {
   RawCoverReview,
   RawCoverRewrite,
 } from '@/types/cover'
-import { coverResultQuestions } from '../aiJobEntry'
+import { coverResultQuestions, type CoverJobKind } from '../aiJobEntry'
 import { mayReplaceQuestions } from '../coverQuestionSafety'
 
 /** 문항의 기본 글자 수 제한. 알림으로 연 작업 결과에 제한이 있으면 그 값을 쓴다(서버는 100~2000자를 받는다). */
@@ -28,6 +28,7 @@ interface Cell {
   /** 알림으로 연 결과에서 이 문항의 차례. null 이면 이 문항에서 직접 요청한 작업을 본다 */
   draftFrom: number | null
   reviewFrom: number | null
+  rewriteFrom: number | null
   /** 첨삭 결과를 받은 횟수. 첨삭 단계 기록을 결과마다 새로 시작하는 데 쓴다 */
   reviewNo: number
   error: string
@@ -57,6 +58,7 @@ export function useCoverQuestions() {
     slot,
     draftFrom: from,
     reviewFrom: from,
+    rewriteFrom: from,
     reviewNo: 0,
     error: '',
   })
@@ -90,22 +92,23 @@ export function useCoverQuestions() {
   const draftJobOf = (c: Cell) => (c.draftFrom === null ? own[c.slot]!.draftJob : opened.draftJob)
   const reviewJobOf = (c: Cell) =>
     c.reviewFrom === null ? own[c.slot]!.reviewJob : opened.reviewJob
+  const rewriteJobOf = (c: Cell) =>
+    c.rewriteFrom === null ? own[c.slot]!.rewriteJob : opened.rewriteJob
   const isRunning = (job: { status: { value: string } }) =>
     ['pending', 'running'].includes(job.status.value)
   const isBusy = (index: number) => {
     const c = cells.value[index]
-    return (
-      c !== undefined && [draftJobOf(c), reviewJobOf(c), own[c.slot]!.rewriteJob].some(isRunning)
-    )
+    return c !== undefined && [draftJobOf(c), reviewJobOf(c), rewriteJobOf(c)].some(isRunning)
   }
 
   // --- 지금 문항 ---
   const draftJob = computed(() => draftJobOf(cell.value))
   const reviewJob = computed(() => reviewJobOf(cell.value))
   /** 보완 답변을 반영한 다시 쓰기. 첨삭 결과에 딸린 작업이라 첨삭을 비우거나 새로 받으면 함께 버린다 */
-  const rewriteJob = computed(() => own[cell.value.slot]!.rewriteJob)
+  const rewriteJob = computed(() => rewriteJobOf(cell.value))
+  /** 알림으로 연 다시 쓰기는 글 칸을 바로 채우므로 여기서는 이 화면에서 요청한 것만 준다 */
   const rewriteAnswer = computed(() =>
-    rewriteJob.value.status.value === 'succeeded'
+    cell.value.rewriteFrom === null && rewriteJob.value.status.value === 'succeeded'
       ? normalizeCoverRewrite(rewriteJob.value.result.value)
       : null,
   )
@@ -125,6 +128,7 @@ export function useCoverQuestions() {
 
   /** 앞 글에 받은 첨삭(건수·지적 카드)은 바뀐 글에 대한 확인이 아니라서 그 문항의 첨삭만 비운다. */
   function clearReview(c: Cell) {
+    c.rewriteFrom = null
     own[c.slot]!.rewriteJob.discard()
     if (c.reviewFrom !== null) c.reviewFrom = null
     else own[c.slot]!.reviewJob.discard()
@@ -150,8 +154,10 @@ export function useCoverQuestions() {
   })
 
   /** 지금 문항이 직접 요청할 작업. 알림으로 연 결과에서 벗어나 자기 작업을 쓴다. */
-  function ownJob(kind: 'draft' | 'review') {
+  function ownJob(kind: CoverJobKind) {
     const c = cell.value
+    c.rewriteFrom = null
+    if (kind === 'rewrite') return own[c.slot]!.rewriteJob
     if (kind === 'review') {
       c.reviewFrom = null
       own[c.slot]!.rewriteJob.discard()
@@ -193,7 +199,7 @@ export function useCoverQuestions() {
       setQuestions(list, true)
       return
     }
-    for (const c of cells.value) c.draftFrom = c.reviewFrom = null
+    for (const c of cells.value) c.draftFrom = c.reviewFrom = c.rewriteFrom = null
     formError.value = '쓰고 있는 글이 있어 알림의 AI 결과를 반영하지 않았어요.'
   }
   watch(opened.draftJob.result, (result) => {

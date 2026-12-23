@@ -171,7 +171,9 @@ const savedCovers = createSavedCoverStore({
   aiJobs: (userId) =>
     [...jobs.values()]
       .filter(
-        (job) => job.userId === userId && ['COVER_DRAFT', 'COVER_REVIEW'].includes(job.feature),
+        (job) =>
+          job.userId === userId &&
+          ['COVER_DRAFT', 'COVER_REVIEW', 'COVER_REWRITE'].includes(job.feature),
       )
       .filter((job) => jobView(job).status === 'SUCCEEDED')
       .reverse()

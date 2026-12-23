@@ -251,3 +251,47 @@ test('좁은 화면은 글과 오른쪽 칸이 위아래로 꽉 차고, PC 에�
   expect(b.y).toBeCloseTo(a.y, 0)
   expect(b.x).toBeGreaterThan(a.x + a.width)
 })
+
+const rewriteBody = {
+  feature: 'COVER_REWRITE',
+  postingId: 1,
+  questions: [
+    {
+      question: '지원 동기',
+      limit: 500,
+      text: '주문 조회를 고쳤어요.',
+      answers: [{ key: 'RESULT', question: '결과는요?', answer: '3초에서 1초로 줄었어요.' }],
+    },
+  ],
+}
+
+test('저장하지 않은 다시 쓴 글도 목록에 나오고, 열면 그 글이 채워진다', async ({ page }) => {
+  await openScreen(page, '/cover-letters')
+  await api(page, 'post', '/ai-jobs', rewriteBody)
+  await page.waitForTimeout(4200)
+  await push(page, '/postings')
+  await push(page, '/cover-letters')
+  await expect(rows(page)).toContainText('AI 다시 쓰기')
+  await rows(page)
+    .getByRole('link', { name: /자소서 열기/ })
+    .click()
+  await expect(draft(page)).toHaveValue(/3초에서 1초로 줄었어요/)
+})
+
+test('실패한 다시 쓰기를 알림으로 열면 이유가 보이고 다시 시도할 수 있다', async ({ page }) => {
+  await openScreen(page, '/cover-letters')
+  const job = (await api(page, 'post', '/ai-jobs', { ...rewriteBody, fail: true })) as {
+    id: number
+  }
+  await page.waitForTimeout(4200)
+  await page.evaluate((to) => {
+    const root = document.querySelector('#app') as unknown as {
+      __vue_app__: { config: { globalProperties: { $router: { push: (p: string) => void } } } }
+    }
+    root.__vue_app__.config.globalProperties.$router.push(to)
+  }, `${COVER}?aiJobId=${job.id}&tab=rewrite`)
+  await expect(side(page)).toContainText('다시 쓰기가 안 돼도 쓴 글과 답은 그대로 남아 있어요.')
+  await side(page).getByRole('button', { name: '다시 시도' }).click()
+  await expect(draft(page)).toHaveValue(/3초에서 1초로 줄었어요/, { timeout: 15_000 })
+  await expect(side(page)).not.toContainText('다시 쓰기가 안 돼도')
+})
