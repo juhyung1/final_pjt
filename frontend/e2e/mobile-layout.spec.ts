@@ -71,14 +71,16 @@ test('경험 상세 제목은 모바일에서 버튼 위 한 줄 폭을 다 쓴�
   }
 })
 
-test('직무 두 개를 고르면 비교 화면으로 간다', async ({ page }) => {
+test('직무를 바꿔 고르면 주소와 비교 그래프가 바뀌고, 옛 비교 주소는 같은 화면으로 온다', async ({
+  page,
+}) => {
   await openScreen(page, '/jobs')
-  const compare = page.locator('main').getByRole('button', { name: '직무 비교', exact: true })
-  await expect(compare).toBeDisabled()
-  // 진짜 체크박스는 숨겨 두고 라벨이 눌리는 구조라 사용자처럼 라벨을 누른다.
-  const labels = page.locator('main label', { has: page.locator('input[type=checkbox]') })
-  await labels.nth(0).click()
-  await labels.nth(1).click()
-  await compare.click()
-  await expect(page).toHaveURL(/\/jobs\/compare\?/)
+  const compare = page.locator('#compare')
+  await compare.getByRole('combobox').nth(1).selectOption({ index: 2 })
+  await expect(page).toHaveURL(/\/jobs\?a=1&b=3/)
+  await expect(compare.getByRole('heading', { name: '차이 한눈에' })).toBeVisible()
+  await expect(compare.getByRole('button', { name: 'AI로 차이 정리하기' })).toBeVisible()
+
+  await page.goto('/jobs/compare?a=1&b=2')
+  await expect(page).toHaveURL(/\/jobs\?.*a=1&b=2/)
 })

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import BaseModal from '@/components/common/BaseModal.vue'
 import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
@@ -15,12 +17,19 @@ import { DRAFT_LEAVE_MESSAGE, DRAFT_LEAVE_TITLE } from '@/composables/useDraft'
 import { usePostForm } from '@/features/community/composables/usePostForm'
 import { useRetroImport } from '@/features/community/composables/useRetroImport'
 
-// S-25 게시글 작성·수정 (회원). 입력·저장은 usePostForm, 오른쪽 "회고에서 불러오기"(JL14)는 useRetroImport 가 맡는다.
+// S-25 게시글 작성·수정 (회원). 입력·저장은 usePostForm, 본문 위 "회고 가져오기" 창(JL14)은 useRetroImport 가 맡는다.
 const router = useRouter()
 const post = usePostForm()
 const { form, errors, loadError, formError, saving } = post
 const retro = useRetroImport(form, errors)
 const { importPicks } = retro
+const importOpen = ref(false)
+
+// 본문에 넣었으면 창을 닫고, 글자 수를 넘으면 창 안에 이유를 남긴다
+function applyRetro() {
+  retro.applyImport()
+  if (!retro.importError.value) importOpen.value = false
+}
 </script>
 
 <template>
@@ -45,8 +54,8 @@ const { importPicks } = retro
       <BaseButton variant="secondary" @click="post.init">다시 시도</BaseButton>
     </LoadError>
 
-    <div v-else class="flex flex-col items-start gap-6 lg:flex-row">
-      <BaseCard as="form" class="w-full min-w-0 lg:flex-1" novalidate @submit.prevent="post.submit">
+    <div v-else class="flex flex-col">
+      <BaseCard as="form" class="w-full min-w-0" novalidate @submit.prevent="post.submit">
         <PostFormFields
           v-model:form="form"
           :is-review="post.isReview.value"
@@ -55,7 +64,18 @@ const { importPicks } = retro
           :can-pin="post.canPin.value"
           :errors="errors"
           @blur="post.onBlur"
-        />
+        >
+          <template v-if="post.isReview.value" #before-body>
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-soft px-4 py-3"
+            >
+              <p class="text-sm text-ink-soft">내 실험 회고를 불러올 수 있어요</p>
+              <BaseButton variant="secondary" size="sm" @click="importOpen = true"
+                >회고 가져오기</BaseButton
+              >
+            </div>
+          </template>
+        </PostFormFields>
 
         <p v-if="formError" class="w-full text-sm text-danger-ink" role="alert">
           {{ formError }}
@@ -68,11 +88,11 @@ const { importPicks } = retro
           }}</BaseButton>
         </BaseStickyActions>
       </BaseCard>
+    </div>
 
+    <BaseModal v-model="importOpen" title="회고 가져오기" size="sm" :guard-discard="false">
       <RetroImportPanel
-        v-if="post.isReview.value"
         v-model:picks="importPicks"
-        class="w-full lg:w-100 lg:flex-none"
         :experiment-id="form.experimentId"
         :experiment-options="post.experimentOptions.value"
         :is-loading="retro.importLoading.value"
@@ -80,9 +100,9 @@ const { importPicks } = retro
         :choices="retro.importChoices.value"
         :can-apply="Boolean(retro.importPreview.value)"
         @experiment-change="post.onExperimentChange"
-        @apply="retro.applyImport"
+        @apply="applyRetro"
       />
-    </div>
+    </BaseModal>
 
     <BaseConfirm
       v-model="post.leaveOpen.value"

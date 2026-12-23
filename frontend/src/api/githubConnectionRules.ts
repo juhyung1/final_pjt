@@ -10,10 +10,9 @@ import type {
   RawGithubConnection,
 } from '@/types/github'
 
-/** 화면 위쪽 안내: 무엇을 읽고 무엇을 저장하는가. */
-export const GITHUB_PRIVACY_NOTE = '토큰은 저장하지 않아요. 공개 정보만 읽어요.'
-export const GITHUB_PRIVACY_DETAIL =
-  '연결할 때 GitHub 계정의 로그인 이름만 확인해 저장해요. 비공개 저장소나 쓰기 권한은 요청하지 않아요. 붙여 둔 GitHub 링크는 연결과 상관없이 쓸 수 있어요.'
+/** 화면 맨 아래 안내 한 줄: 무엇을 저장하고 무엇을 읽지 않는가. */
+export const GITHUB_PRIVACY_NOTE =
+  '로그인 이름만 저장해요. 토큰·비공개 저장소는 저장하거나 읽지 않아요.'
 export const GITHUB_NOT_CONFIGURED_MESSAGE =
   'GitHub 연결은 아직 준비 중이에요. 링크는 직접 붙일 수 있어요.'
 export const GITHUB_MOCK_BAND = '모의 연결(실제 GitHub 아님)'

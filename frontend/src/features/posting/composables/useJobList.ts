@@ -16,6 +16,8 @@ export function useJobList() {
 
   const keywordInput = ref('')
   const items = ref<JobRole[]>([])
+  // 비교에서 고를 직무. 검색으로 카드가 줄어도 네 직무를 모두 고를 수 있게 따로 둔다
+  const allRoles = ref<JobRole[]>([])
   const loading = ref(false)
   const loaded = ref(false)
   const error = ref<ApiError | null>(null)
@@ -49,6 +51,8 @@ export function useJobList() {
       const rows = await listJobRoles({ keyword: keyword.value.trim() })
       if (seq !== requestSeq) return
       items.value = rows
+      if (!keyword.value.trim()) allRoles.value = rows
+      else if (!allRoles.value.length) allRoles.value = await listJobRoles({})
       loaded.value = true
     } catch (e) {
       if (seq !== requestSeq) return
@@ -80,6 +84,7 @@ export function useJobList() {
     keyword,
     keywordInput,
     items,
+    allRoles,
     loading,
     loaded,
     error,

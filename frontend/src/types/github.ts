@@ -85,6 +85,18 @@ export interface GithubLink {
   url: string
 }
 
+/** 서버 GithubLinkDtos.MyGithubLink: 내 링크와 붙어 있는 경험. */
+export interface RawMyGithubLink extends RawGithubLink {
+  experienceId: number
+  experienceTitle?: string | null
+}
+
+/** 링크 모음 한 줄. 같은 주소가 붙은 경험을 모두 갖는다. */
+export interface GithubLinkGroup {
+  link: GithubLink
+  experiences: { id: number; title: string }[]
+}
+
 /** 주소를 규칙대로 해석한 결과(GithubLinkUrl.Parsed 와 같다). */
 export interface ParsedGithubUrl {
   kind: GithubLinkKind

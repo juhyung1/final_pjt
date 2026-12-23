@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import { cn } from '@/utils/cn'
 import type { CompareChip, CompareItem, CompareRole } from '@/types/jobCompare'
 import CompareEvidenceChips from './CompareEvidenceChips.vue'
 
@@ -11,6 +13,7 @@ interface Props {
 }
 
 defineProps<Props>()
+const isOpen = ref(false) // 처음에는 두 줄만. 전체 문장과 원문 근거는 눌러서 본다(12/23)
 defineEmits<{ (e: 'open', chip: CompareChip): void }>()
 </script>
 
@@ -24,10 +27,28 @@ defineEmits<{ (e: 'open', chip: CompareChip): void }>()
         :aria-label="`${roles[key].name} ${item.label}`"
       >
         <h3 class="text-xs font-semibold text-primary-600">{{ roles[key].name }}</h3>
-        <p v-if="item[key].text" class="text-body-md break-words text-ink">{{ item[key].text }}</p>
+        <p
+          v-if="item[key].text"
+          :class="cn('text-body-md break-words text-ink', !isOpen && 'line-clamp-2')"
+        >
+          {{ item[key].text }}
+        </p>
         <p v-else class="text-sm text-ink-muted">정리된 문장이 없어요.</p>
-        <CompareEvidenceChips :chips="item[key].chips" @open="$emit('open', $event)" />
+        <CompareEvidenceChips
+          v-if="isOpen"
+          :chips="item[key].chips"
+          @open="$emit('open', $event)"
+        />
       </section>
     </div>
+    <button
+      type="button"
+      class="self-start rounded-sm text-sm font-semibold text-primary-600 hover:underline"
+      :aria-expanded="isOpen"
+      :aria-label="`${item.label} ${isOpen ? '접기' : '전체와 근거 보기'}`"
+      @click="isOpen = !isOpen"
+    >
+      {{ isOpen ? '접기' : '전체와 근거 보기' }}
+    </button>
   </BaseCard>
 </template>

@@ -5,22 +5,27 @@ import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BasePageHeader from '@/components/common/BasePageHeader.vue'
-import CompareBaseline from '@/features/jobCompare/components/CompareBaseline.vue'
-import CompareEvidenceModal from '@/features/jobCompare/components/CompareEvidenceModal.vue'
-import CompareGuestSample from '@/features/jobCompare/components/CompareGuestSample.vue'
-import CompareItem from '@/features/jobCompare/components/CompareItem.vue'
-import CompareProblem from '@/features/jobCompare/components/CompareProblem.vue'
-import { useJobCompare } from '@/features/jobCompare/composables/useJobCompare'
 import type { CompareChip } from '@/types/jobCompare'
 import { AI_STAGES } from '@/utils/aiWaitStages'
 import { formatMonthDayTime } from '@/utils/formatDate'
+import { useJobCompare } from '../composables/useJobCompare'
+import type { JobPair } from '../jobCompareRules'
+import CompareBaseline from './CompareBaseline.vue'
+import CompareEvidenceModal from './CompareEvidenceModal.vue'
+import CompareGuestSample from './CompareGuestSample.vue'
+import CompareItem from './CompareItem.vue'
+import CompareProblem from './CompareProblem.vue'
 
-// S-39 직무 비교. 직무 두 개를 하는 일·필요한 역량·공고가 요구하는 것으로 견주고, 문장마다 근거 칩(눌러 원문 보기)을 단다.
+// 그래프 아래의 AI 정리. "AI로 차이 정리하기"를 눌러야 요청한다. 관점마다 두 줄만 보이고 전체 문장과 근거는 눌러서 본다.
 // 숫자와 "신입 기준선"은 서버가 정한 값이고, AI는 직무마다 문장만 쓴다. 요청·상태는 useJobCompare 가 맡는다.
-const { auth, ai, pair, queryMessage, compare, unreadable, isBusy, problem, loginTarget, request } =
-  useJobCompare()
+interface Props {
+  pair: JobPair
+}
+
+const { pair } = defineProps<Props>()
+const { auth, ai, compare, unreadable, isBusy, problem, loginTarget, request } = useJobCompare(
+  () => pair,
+)
 
 // 근거 칩을 누르면 원문 창을 연다. 닫아도 칩은 남겨 둔다(닫히는 동안 제목이 비지 않게).
 const chip = ref<CompareChip | null>(null)
@@ -32,38 +37,29 @@ function openChip(picked: CompareChip) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <BasePageHeader
-      title="직무 비교"
-      :description="
-        compare
-          ? `${compare.roles.a.name} · ${compare.roles.b.name}`
-          : '직무 두 개를 하는 일·역량·공고 기준으로 나란히 비교해요.'
-      "
-    >
-      <BaseButton variant="ghost" :to="{ name: 'JobList' }">← 직무 다시 고르기</BaseButton>
-    </BasePageHeader>
-
-    <!-- 주소가 올바르지 않을 때: a·b 가 없거나, 같거나, 숫자가 아니다 -->
-    <BaseEmpty v-if="!pair" title="비교할 직무를 확인해 주세요" :message="queryMessage">
-      <BaseButton :to="{ name: 'JobList' }">직무 고르기</BaseButton>
-    </BaseEmpty>
-
+  <section class="flex flex-col gap-5" aria-label="AI 정리">
     <!-- 비회원: 서버가 회원 전용이라 요청하지 않고 로그인을 안내한다. 아래에 읽기 전용 샘플을 함께 보여 준다 -->
-    <template v-else-if="!auth.isLoggedIn">
-      <BaseCard gap="md">
-        <h2 class="font-heading text-title-md text-ink">로그인하면 쓸 수 있어요</h2>
-        <p class="text-body-md text-ink-soft">
-          직무 비교는 AI가 근거를 읽고 쓰는 기능이라 회원만 쓸 수 있어요. 직무 정보와 공고는 로그인
-          없이 계속 볼 수 있어요.
+    <template v-if="!auth.isLoggedIn">
+      <div class="flex flex-col gap-3">
+        <h3 class="text-body-md font-semibold text-ink">AI 정리는 로그인하면 쓸 수 있어요</h3>
+        <p class="text-sm text-ink-soft">
+          두 직무의 차이를 AI가 근거를 읽고 정리해 드려요. 그래프는 로그인 없이 계속 볼 수 있어요.
         </p>
         <div class="flex flex-wrap gap-2">
           <BaseButton :to="loginTarget">로그인하기</BaseButton>
-          <BaseButton variant="ghost" :to="{ name: 'JobList' }">직무 둘러보기</BaseButton>
         </div>
-      </BaseCard>
+      </div>
       <CompareGuestSample :login-target="loginTarget" />
     </template>
+
+    <!-- 그래프만으로 충분할 수 있어 누를 때만 AI 한도를 쓴다(12/23). 중단한 작업이 있으면 아래 AiStatus 가 이어 보기를 보인다 -->
+    <div
+      v-else-if="ai.status.value === 'idle' && !ai.stoppedWaiting.value"
+      class="flex flex-col items-start gap-2"
+    >
+      <BaseButton @click="request()">AI로 차이 정리하기</BaseButton>
+      <AiQuotaNotice />
+    </div>
 
     <!-- 서버가 접수를 거절했다(400·404·409): 같은 요청을 다시 보내도 소용없다 -->
     <CompareProblem
@@ -141,5 +137,5 @@ function openChip(picked: CompareChip) {
     </template>
 
     <CompareEvidenceModal v-model="chipOpen" :chip="chip" />
-  </div>
+  </section>
 </template>

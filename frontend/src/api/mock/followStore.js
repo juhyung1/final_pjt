@@ -12,7 +12,7 @@ const notFound = () => error(404, 'USER_NOT_FOUND', '회원을 찾을 수 없어
 
 /**
  * @param {object} options
- * @param {Record<number, {nickname: string, activities?: object[]}>} options.users 활성 회원
+ * @param {Record<number, {nickname: string, mentor?: boolean, interestRoles?: string[], activities?: object[]}>} options.users 활성 회원
  * @param {Array<[number, number]>} [options.seeds] [팔로우하는 사람, 팔로우받는 사람]
  */
 export function createFollowStore({ users, seeds = [] }) {
@@ -36,8 +36,16 @@ export function createFollowStore({ users, seeds = [] }) {
     /** GET /users/{id} */
     profile(me, id) {
       if (!active(id)) return notFound()
-      const { nickname, activities = [] } = users[id]
-      return reply(200, { id, nickname, me: me === id, ...status(me, id), activities })
+      const { nickname, activities = [], mentor = false, interestRoles = [] } = users[id]
+      return reply(200, {
+        id,
+        nickname,
+        me: me === id,
+        ...status(me, id),
+        mentor,
+        interestRoles,
+        activities,
+      })
     },
     /** POST /users/{id}/follow */
     follow(me, id) {

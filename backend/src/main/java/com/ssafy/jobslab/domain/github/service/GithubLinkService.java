@@ -15,6 +15,7 @@ import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.GithubLinkItem;
 import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.GithubLinkListResponse;
 import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.GithubLinkRow;
 import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.GithubLinkWrite;
+import com.ssafy.jobslab.domain.github.dto.GithubLinkDtos.MyGithubLinksResponse;
 import com.ssafy.jobslab.domain.github.mapper.GithubLinkMapper;
 import com.ssafy.jobslab.domain.github.service.GithubLinkUrl.Parsed;
 import com.ssafy.jobslab.global.error.ApiException;
@@ -52,6 +53,12 @@ public class GithubLinkService {
 			throw experienceNotFound();
 		}
 		return new GithubLinkListResponse(mapper.findByExperience(experienceId).stream().map(GithubLinkService::item).toList());
+	}
+
+	/** 내 모든 경험에 붙인 링크, 최근에 붙인 순 (WT-07 링크 모음). */
+	@Transactional(readOnly = true)
+	public MyGithubLinksResponse listMine(long userId) {
+		return new MyGithubLinksResponse(mapper.findByUser(userId));
 	}
 
 	/**

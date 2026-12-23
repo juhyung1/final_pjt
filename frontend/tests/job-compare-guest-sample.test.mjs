@@ -54,8 +54,8 @@ test('샘플: 개인 이름·이메일·작업 ID 같은 값이 없다', () => {
 })
 
 test('비회원 화면: 잠금 카드 아래에 샘플을 두고, 로그인 사용자 분기에는 샘플이 없다', () => {
-  const view = read('../src/views/job/JobCompareView.vue')
-  const guest = view.indexOf('v-else-if="!auth.isLoggedIn"')
+  const view = read('../src/features/jobCompare/components/JobCompareAi.vue')
+  const guest = view.indexOf('v-if="!auth.isLoggedIn"')
   assert.ok(guest > 0)
   assert.ok(view.indexOf('로그인하면 쓸 수 있어요') > guest)
   const sample = view.indexOf('<CompareGuestSample')

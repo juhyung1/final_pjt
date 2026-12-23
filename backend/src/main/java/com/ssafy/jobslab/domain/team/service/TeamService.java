@@ -100,12 +100,53 @@ public class TeamService {
 		}
 		TeamRow team = mapper.lockTeamByCode(inviteCode.toUpperCase(Locale.ROOT))
 				.orElseThrow(() -> ApiException.notFound("INVITE_CODE_NOT_FOUND", "초대 코드를 찾을 수 없어요."));
-		if (mapper.countMembers(team.id()) >= TeamDtos.MAX_MEMBERS) {
+		return enter(team.id(), userId);
+	}
+
+	/**
+	 * 초대를 수락해 합류한다(TeamInvitationService.accept 의 트랜잭션 안에서만 부른다). 잠금 순서와 규칙은 join 과 같다.
+	 * 초대한 사람이 그 팀에 없으면(나갔거나 탈퇴) 초대가 끝난 것으로 본다. team 행을 잠근 뒤에 확인한다.
+	 */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	TeamResponse joinInvited(long userId, long teamId, Long inviterId) {
+		userLock.lock(userId);
+		if (mapper.findTeamIdByUser(userId).isPresent()) {
+			throw alreadyInTeam();
+		}
+		boolean valid = mapper.lockTeam(teamId).isPresent() && inviterId != null
+				&& mapper.findTeamIdByUser(inviterId).filter(id -> id == teamId).isPresent();
+		if (!valid) {
+			throw new ApiException(HttpStatus.CONFLICT, "INVITATION_EXPIRED", "초대가 끝났어요. 초대한 사람이 팀을 나갔거나 팀이 없어졌어요.");
+		}
+		return enter(teamId, userId);
+	}
+
+	/** team 행을 잠근 상태에서 정원을 확인하고 팀원으로 넣는다. */
+	private TeamResponse enter(long teamId, long userId) {
+		requireSeat(teamId);
+		addMember(teamId, userId);
+		events.publishEvent(new TeamJoinedEvent(teamId, userId));
+		return response(teamId, userId);
+	}
+
+	private void requireSeat(long teamId) {
+		if (mapper.countMembers(teamId) >= TeamDtos.MAX_MEMBERS) {
 			throw new ApiException(HttpStatus.CONFLICT, "TEAM_FULL", "팀이 가득 찼어요. 한 팀은 " + TeamDtos.MAX_MEMBERS + "명까지예요.");
 		}
-		addMember(team.id(), userId);
-		events.publishEvent(new TeamJoinedEvent(team.id(), userId));
-		return response(team.id(), userId);
+	}
+
+	/**
+	 * 초대할 수 있는지 보고 내 팀을 돌려준다. 팀 없음 404 NOT_IN_TEAM, 상대가 이미 팀에 있음 409 INVITEE_IN_TEAM, 정원 409 TEAM_FULL.
+	 * 잠그지 않는다: 보낸 뒤 상황이 바뀌어도 수락할 때 다시 확인한다.
+	 */
+	@Transactional(readOnly = true)
+	TeamRow requireInvitable(long userId, long inviteeId) {
+		TeamRow team = mapper.findTeamIdByUser(userId).flatMap(mapper::findTeam).orElseThrow(TeamService::notInTeam);
+		if (mapper.findTeamIdByUser(inviteeId).isPresent()) {
+			throw new ApiException(HttpStatus.CONFLICT, "INVITEE_IN_TEAM", "이미 팀에 들어 있는 회원이에요.");
+		}
+		requireSeat(team.id());
+		return team;
 	}
 
 	/** team_member UNIQUE 위반은 동시에 두 번 합류한 경우다. 이미 팀이 있는 것과 같은 409 로 돌려준다. */

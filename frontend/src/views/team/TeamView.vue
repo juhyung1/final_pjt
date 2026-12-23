@@ -3,12 +3,12 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
-import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import TeamInfoCard from '@/components/team/TeamInfoCard.vue'
+import TeamInviteButton from '@/components/team/TeamInviteButton.vue'
 import TeamSetup from '@/components/team/TeamSetup.vue'
 import TeamSharedItem from '@/components/team/TeamSharedItem.vue'
 import { useTeamPage } from '@/features/team/composables/useTeamPage'
@@ -30,8 +30,11 @@ const showAdoptGone = computed(
 </script>
 
 <template>
-  <div class="flex w-full max-w-180 flex-col gap-6">
-    <BasePageHeader title="내 팀" />
+  <div class="flex w-full flex-col gap-5">
+    <div class="flex items-center justify-between gap-4">
+      <h1 tabindex="-1" class="font-heading text-title-sm text-ink">내 팀</h1>
+      <TeamInviteButton v-if="page.team.value" :invite-code="page.team.value.inviteCode" />
+    </div>
 
     <p
       v-if="showAdoptGone"
@@ -41,13 +44,16 @@ const showAdoptGone = computed(
       내 피드백이 채택됐어요. 이 팀은 더 이상 없어서 기록을 볼 수 없어요.
     </p>
 
-    <BaseSkeletonArea v-if="page.loading.value" class="flex flex-col gap-6">
-      <BaseSkeleton shape="block" size-class="h-87 md:h-72" />
-      <div class="flex flex-col gap-3">
+    <BaseSkeletonArea
+      v-if="page.loading.value"
+      class="flex flex-col gap-6 lg:flex-row-reverse lg:items-start"
+    >
+      <BaseSkeleton shape="block" size-class="h-60 lg:w-60 lg:shrink-0" />
+      <div class="flex min-w-0 flex-1 flex-col gap-3">
         <BaseSkeleton size-class="h-6 w-32" />
         <BaseSkeleton size-class="h-10 w-full md:h-5" />
-        <BaseSkeleton shape="block" size-class="h-56 md:h-50" />
-        <BaseSkeleton shape="block" size-class="h-56 md:h-50" />
+        <BaseSkeleton shape="block" size-class="h-40" />
+        <BaseSkeleton shape="block" size-class="h-40" />
       </div>
     </BaseSkeletonArea>
 
@@ -63,14 +69,14 @@ const showAdoptGone = computed(
       <TeamSetup @joined="page.onJoined" />
     </template>
 
-    <template v-else>
-      <TeamInfoCard :team="page.team.value" @left="page.onLeft" />
+    <div v-else class="flex flex-col gap-6 lg:flex-row-reverse lg:items-start">
+      <TeamInfoCard class="lg:w-60 lg:shrink-0" :team="page.team.value" @left="page.onLeft" />
 
-      <section class="flex flex-col gap-3" aria-labelledby="shared-title">
-        <h2 id="shared-title" class="font-heading text-title-card text-ink">
+      <section class="flex min-w-0 flex-1 flex-col gap-3" aria-labelledby="shared-title">
+        <h2 id="shared-title" class="text-body-md font-semibold text-ink">
           공유된 기록 {{ page.shareTotal.value }}
         </h2>
-        <p class="text-label text-ink-soft">
+        <p class="text-xs text-ink-muted">
           팀원에게는 한 일·날짜·종류·역량 태그만 보여요. 체크아웃과 결과물 링크는 보이지 않아요.
         </p>
 
@@ -94,7 +100,7 @@ const showAdoptGone = computed(
           </RouterLink>
         </BaseEmpty>
 
-        <ul v-if="page.shares.value.length" class="flex flex-col gap-3">
+        <ul v-if="page.shares.value.length" class="divide-y divide-line-soft">
           <TeamSharedItem
             v-for="share in page.shares.value"
             :key="share.experienceId"
@@ -106,7 +112,7 @@ const showAdoptGone = computed(
         <BaseSkeletonList
           v-if="page.sharesLoading.value"
           :count="2"
-          item-class="h-56 md:h-50"
+          item-class="h-40"
           gap-class="gap-3"
         />
         <BaseButton
@@ -118,6 +124,6 @@ const showAdoptGone = computed(
           더 보기
         </BaseButton>
       </section>
-    </template>
+    </div>
   </div>
 </template>

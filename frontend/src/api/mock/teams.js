@@ -5,11 +5,17 @@
 // FULLTEAM 은 정원(10명)이 찬 팀이라 합류하면 409 TEAM_FULL 이다.
 // TESTTEAM 에 합류해 내 기록(5번)을 공유하면 팀원 둘과 탈퇴한 사용자 한 명, 팀을 나간 팀원 한 명의 피드백이 달려 채택을 해 볼 수 있다.
 import { peekExperienceData } from './experiences'
+import { findMockInvitation, removeMockInvitation } from './notifications'
 import { createTeamStore } from './teamStore'
 
 const users = {
   1: { nickname: '테스트운영자', active: true },
   2: { nickname: '테스트사용자', active: true },
+  // 팔로우 mock(follows.js)의 회원들: 공개 프로필에서 팀 초대를 해 볼 수 있다
+  3: { nickname: '민지', active: true },
+  4: { nickname: '지훈', active: true },
+  5: { nickname: '서연', active: true },
+  6: { nickname: '도윤', active: true },
   8: { nickname: '탈퇴한 사용자', active: false },
   9: { nickname: '다른사용자(테스트)', active: true },
   11: { nickname: '또다른사용자(테스트)', active: true },
@@ -90,7 +96,16 @@ const shareSeeds = {
   },
 }
 
-const store = createTeamStore({ lookupExperience, users, shareSeeds })
+// 초대장은 알림 한 건이다. 알림 mock 은 로그인한 회원 것만 있으므로, 다른 회원에게 보낸 초대는 보냈다는 표시만 남긴다.
+const sentInvitations = new Set()
+const invitations = {
+  sent: (teamId, userId) => sentInvitations.has(`${teamId}:${userId}`),
+  send: (team, userId) => sentInvitations.add(`${team.id}:${userId}`),
+  find: (id) => findMockInvitation(id),
+  remove: removeMockInvitation,
+}
+
+const store = createTeamStore({ lookupExperience, users, shareSeeds, invitations })
 
 /**
  * 맞는 요청이 없으면 null. 맞으면 { status, data }.

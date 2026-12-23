@@ -1,6 +1,7 @@
 package com.ssafy.jobslab.domain.notification.service;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.NotificationItem;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.ReadAllResult;
+import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.TeamInvitation;
 import com.ssafy.jobslab.domain.notification.dto.NotificationDtos.UnreadCount;
 import com.ssafy.jobslab.domain.notification.mapper.NotificationMapper;
 import com.ssafy.jobslab.global.dto.PageResponse;
@@ -70,6 +72,22 @@ public class NotificationQueryService {
 		int updated = mapper.markAllRead(userId);
 		pushUnreadCountAfterCommit(userId);
 		return new ReadAllResult(updated);
+	}
+
+	/** 내가 받은 팀 초대. 남의 알림이거나 초대가 아니면 빈 값이다. */
+	@Transactional(readOnly = true)
+	public Optional<TeamInvitation> findTeamInvitation(long userId, long id) {
+		return mapper.findTeamInvitation(userId, id);
+	}
+
+	/** 수락·거절한 팀 초대 알림을 지운다. 지웠으면 true. 안 읽은 초대였을 수 있어 열린 벨에 새 수를 보낸다. */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public boolean removeTeamInvitation(long userId, long id) {
+		boolean removed = mapper.deleteTeamInvitation(userId, id) > 0;
+		if (removed) {
+			pushUnreadCountAfterCommit(userId);
+		}
+		return removed;
 	}
 
 	/** SSE 연결을 연다. 연결 직후 안 읽은 수가 한 번 간다(벨 숫자 맞추기, 재연결 B안). */

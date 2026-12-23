@@ -317,7 +317,7 @@ test.describe('서울보다 하루 늦은 시간대', () => {
     if ((page.viewportSize()?.width ?? 0) < 1024) {
       await page.getByRole('tab', { name: '지원 현황' }).click()
     }
-    await manage.getByRole('combobox', { name: /지원 상태/ }).selectOption('INTERVIEW')
+    await manage.getByText('면접', { exact: true }).click()
     await manage.getByRole('button', { name: '저장', exact: true }).click()
 
     const modal = page.getByRole('dialog', { name: '면접 일정을 만들까요?' })
@@ -336,7 +336,7 @@ test('면접 일정의 날짜는 오늘부터 1년 안에서만 만든다', asyn
   if ((page.viewportSize()?.width ?? 0) < 1024) {
     await page.getByRole('tab', { name: '지원 현황' }).click()
   }
-  await manage.getByRole('combobox', { name: /지원 상태/ }).selectOption('INTERVIEW')
+  await manage.getByText('면접', { exact: true }).click()
   await manage.getByRole('button', { name: '저장', exact: true }).click()
 
   const modal = page.getByRole('dialog', { name: '면접 일정을 만들까요?' })

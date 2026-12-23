@@ -39,6 +39,15 @@
     ORDER BY id
   </select>
 
+  <!-- 경험 이름은 제목, 없으면 한 일 앞부분(알림 문장과 같은 규칙). 경험도 본인 것만 조인한다. -->
+  <select id="findByUser" flushCache="true" resultType="com.ssafy.jobslab.domain.github.dto.GithubLinkDtos$MyGithubLink">
+    SELECT l.id, l.kind, l.owner, l.repo, l.pr_number, l.url, e.id AS experience_id,
+      COALESCE(NULLIF(TRIM(e.title), ''), LEFT(e.task, 100)) AS experience_title
+    FROM evidence_link l JOIN experience e ON e.id = l.experience_id AND e.user_id = l.user_id
+    WHERE l.user_id = #{userId}
+    ORDER BY l.id DESC
+  </select>
+
   <delete id="deleteLink">
     DELETE FROM evidence_link WHERE id = #{id}
   </delete>

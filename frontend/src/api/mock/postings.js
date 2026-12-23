@@ -819,8 +819,9 @@ function buildGap(jobRoleId) {
  * @param {{ method: string, url: string, params?: object, loggedIn: boolean }} req
  */
 export function handleGapRequest({ method, url, params = {}, loggedIn }) {
-  if (method !== 'get' || url !== '/postings/gap') return null
-  if (!loggedIn) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
+  const isStats = url === '/postings/requirement-stats' // 공개: 회원 확인 없이 비율만 준다
+  if (method !== 'get' || (url !== '/postings/gap' && !isStats)) return null
+  if (!loggedIn && !isStats) return error(401, 'UNAUTHORIZED', '로그인이 필요해요.')
   if (!/^\d+$/.test(String(params.jobRoleId ?? ''))) {
     return error(400, 'VALIDATION_ERROR', '직무 번호를 확인해 주세요.')
   }
@@ -828,7 +829,18 @@ export function handleGapRequest({ method, url, params = {}, loggedIn }) {
   if (!ROLE_NAMES[jobRoleId]) {
     return error(404, 'JOB_ROLE_NOT_FOUND', '직무를 찾을 수 없어요.')
   }
-  return { status: 200, data: buildGap(jobRoleId) }
+  const gap = buildGap(jobRoleId)
+  if (!isStats) return { status: 200, data: gap }
+  const items = [...gap.gaps, ...gap.evidenced]
+    .sort((a, b) => b.postingCount - a.postingCount || a.competencyId - b.competencyId)
+    .map(({ competencyId, competencyName, postingCount, ratio }) => ({
+      competencyId,
+      competencyName,
+      postingCount,
+      ratio,
+    }))
+  const { jobRoleName, postingCount } = gap
+  return { status: 200, data: { jobRoleId, jobRoleName, postingCount, items } }
 }
 
 // --- AI 공고 도우미(POST /ai-jobs, feature=POSTING_HELPER, S-20) ---

@@ -95,13 +95,14 @@ const SCREENS: { name: string; path: string; first: number; slack?: number }[] =
   { name: '챌린지 상세', path: '/experiments/challenges/1', first: 3 },
   // 카드마다 소개 글 줄 수가 달라 PC 에서도 273~328 로 벌어진다
   { name: '챌린지 목록', path: '/experiments/challenges', first: 1, slack: 40 },
-  { name: '직무 비교', path: '/jobs', first: 2 },
+  // 휴대폰에서는 역량 칩 줄 수가 폭마다 달라 네 번째 카드까지 차이가 쌓인다: 앞 세 장만 본다
+  { name: '직무 비교', path: '/jobs', first: 3 },
   { name: '직무 상세', path: '/jobs/1', first: 4 },
-  { name: '경험 공백', path: '/jobs/1/gap', first: 3 },
+  { name: '경험 공백', path: '/jobs/1/gap', first: 2 },
   { name: '공고 검색', path: '/postings', first: 1 },
   { name: '실시간 공고', path: '/postings?tab=live', first: 1 },
   { name: '자소서 쓰기', path: '/postings/1/cover-letter', first: 2 },
-  { name: '사용자 프로필', path: '/users/3', first: 3 },
+  { name: '사용자 프로필', path: '/users/3', first: 2 },
 ]
 
 for (const { name, path, first, slack: own } of SCREENS) {

@@ -17,6 +17,7 @@ import com.ssafy.jobslab.domain.posting.dto.GapRows.EvidenceRow;
 import com.ssafy.jobslab.domain.posting.dto.GapRows.RequirementRow;
 import com.ssafy.jobslab.domain.posting.dto.PostingGapResponse;
 import com.ssafy.jobslab.domain.posting.dto.PostingGapResponse.CompetencyItem;
+import com.ssafy.jobslab.domain.posting.dto.RequirementStatsResponse;
 import com.ssafy.jobslab.domain.posting.mapper.PostingGapMapper;
 import com.ssafy.jobslab.global.error.ApiException;
 
@@ -42,16 +43,10 @@ public class PostingGapService {
 	}
 
 	public PostingGapResponse analyze(long userId, long jobRoleId) {
-		String jobRoleName = mapper.findJobRoleName(jobRoleId)
-				.orElseThrow(() -> ApiException.notFound("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요."));
-
+		String jobRoleName = jobRoleName(jobRoleId);
 		Map<Long, Tally> tallies = new LinkedHashMap<>();
 		Set<Long> postings = new HashSet<>();
-		for (RequirementRow row : mapper.findRequirements(jobRoleId)) {
-			postings.add(row.postingId());
-			tallies.computeIfAbsent(row.competencyId(), id -> new Tally(row.competencyName()))
-					.add(row.postingId(), REQUIRED.equals(row.requirementType()));
-		}
+		tally(jobRoleId, tallies, postings);
 
 		Map<Long, List<Long>> evidence = new LinkedHashMap<>();
 		for (EvidenceRow row : mapper.findEvidence(userId)) {
@@ -72,6 +67,33 @@ public class PostingGapService {
 
 		return new PostingGapResponse(jobRoleId, jobRoleName, postings.size(), mapper.countExperiences(userId) > 0,
 				gaps, evidenced);
+	}
+
+	/** 직무 공고가 요구하는 역량의 비율. 회원 정보는 쓰지 않아 비회원도 볼 수 있다. 세는 규칙은 공백 분석과 같다. */
+	public RequirementStatsResponse stats(long jobRoleId) {
+		String jobRoleName = jobRoleName(jobRoleId);
+		Map<Long, Tally> tallies = new LinkedHashMap<>();
+		Set<Long> postings = new HashSet<>();
+		tally(jobRoleId, tallies, postings);
+		List<RequirementStatsResponse.Item> items = new ArrayList<>();
+		tallies.forEach((competencyId, tally) -> items.add(new RequirementStatsResponse.Item(competencyId, tally.name,
+				tally.postings.size(), percent(tally.postings.size(), postings.size()))));
+		items.sort(Comparator.comparingInt(RequirementStatsResponse.Item::postingCount).reversed()
+				.thenComparingLong(RequirementStatsResponse.Item::competencyId));
+		return new RequirementStatsResponse(jobRoleId, jobRoleName, postings.size(), items);
+	}
+
+	private String jobRoleName(long jobRoleId) {
+		return mapper.findJobRoleName(jobRoleId)
+				.orElseThrow(() -> ApiException.notFound("JOB_ROLE_NOT_FOUND", "직무를 찾을 수 없어요."));
+	}
+
+	private void tally(long jobRoleId, Map<Long, Tally> tallies, Set<Long> postings) {
+		for (RequirementRow row : mapper.findRequirements(jobRoleId)) {
+			postings.add(row.postingId());
+			tallies.computeIfAbsent(row.competencyId(), id -> new Tally(row.competencyName()))
+					.add(row.postingId(), REQUIRED.equals(row.requirementType()));
+		}
 	}
 
 	static double percent(int part, int whole) {

@@ -30,6 +30,17 @@ const SEED = [
     HOUR,
     false,
   ],
+  // 팀 초대장. targetId 는 mock 팀 번호(1 = TESTTEAM)이고, 알림 줄에서 수락·거절할 수 있다.
+  [
+    13,
+    'TEAM_INVITED',
+    'TEAM',
+    1,
+    '다른사용자(테스트)',
+    "'(테스트) 백엔드 스터디' 팀에 초대받았어요.",
+    2 * HOUR,
+    true,
+  ],
   [
     4,
     'DEADLINE_D1',
@@ -179,8 +190,19 @@ export function noteMockJobFinished(job, view) {
 export function markMockJobSeen(jobId) {
   const at = new Date().toISOString()
   for (const row of rows()) {
-    if (row.targetType === 'AI_JOB' && row.targetId === jobId && row.readAt === null) row.readAt = at
+    if (row.targetType === 'AI_JOB' && row.targetId === jobId && row.readAt === null)
+      row.readAt = at
   }
+}
+
+/** 팀 초대장(TEAM_INVITED 알림). 없으면 null. */
+export function findMockInvitation(id) {
+  const row = rows().find((n) => n.id === id && n.type === 'TEAM_INVITED')
+  return row ? { teamId: row.targetId } : null
+}
+
+export function removeMockInvitation(id) {
+  store = rows().filter((n) => n.id !== id)
 }
 
 function notFound() {

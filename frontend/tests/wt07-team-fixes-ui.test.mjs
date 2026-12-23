@@ -82,7 +82,7 @@ test('자소서: 연 공고를 기억해 지원 공고 칸에 남기고 칩은 �
 
 test('경험 공백: 공고에서 왔으면 공고로 돌아가는 링크를 보여 준다', () => {
   assert.match(
-    read('src/components/posting/PostingActions.vue'),
+    read('src/components/posting/PostingMatchCard.vue'),
     /fromPosting: String\(posting\.id\)/,
   )
   const view = read('src/views/job/JobGapView.vue')

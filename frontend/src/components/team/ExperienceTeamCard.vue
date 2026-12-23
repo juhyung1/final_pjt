@@ -8,6 +8,7 @@ import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { FEEDBACK_HASH } from '@/features/notification/notificationView'
 import { useExperienceTeam } from '@/features/team/composables/useExperienceTeam'
+import PostAuthor from '@/components/community/PostAuthor.vue'
 import FeedbackList from './FeedbackList.vue'
 
 // S-08 경험 기록 상세의 "팀 공유·피드백" 카드 (JL11). 이 기록의 주인만 보는 화면이다.
@@ -123,7 +124,7 @@ const HINT = 'basis-full text-sm text-ink-muted'
           >
             “{{ item.body }}”
             <span class="text-sm text-ink-muted">
-              - {{ item.author.nickname }}
+              - <PostAuthor :author="item.author" />
               <template v-if="item.authorLeft">{{ LEFT_MEMBER_LABEL }}</template>
             </span>
           </li>
