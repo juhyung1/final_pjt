@@ -147,6 +147,7 @@ test('응답 맞추기: 시각·메모·공고가 없으면 빈 값, 시각은 H
       memo: '메모',
       postingId: 9,
       postingTitle: '백엔드 신입',
+      company: '테스트회사',
     }),
     {
       id: 3,
@@ -157,6 +158,7 @@ test('응답 맞추기: 시각·메모·공고가 없으면 빈 값, 시각은 H
       memo: '메모',
       postingId: 9,
       postingTitle: '백엔드 신입',
+      company: '테스트회사',
     },
   )
   const bare = normalizeSchedule({
@@ -173,6 +175,7 @@ test('응답 맞추기: 시각·메모·공고가 없으면 빈 값, 시각은 H
   assert.equal(bare.memo, '')
   assert.equal(bare.postingId, null)
   assert.equal(bare.postingTitle, '')
+  assert.equal(bare.company, '')
 })
 
 test('입력칸 만들기: 새 일정은 빈 칸에 기본 날짜, 고치기는 저장된 값(공고는 select 값이라 문자열)', () => {
