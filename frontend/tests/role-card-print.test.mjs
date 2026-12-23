@@ -48,9 +48,21 @@ test('카드 화면은 열려 있는 동안만 @page 를 붙이고 인쇄 안쪽
   assert.match(read('../src/views/record/RoleCardView.vue'), /print:p-\[15mm\]/)
 })
 
-test('카드 점수에는 단위(/ 100)가 붙고 근거 부족에는 붙지 않는다', () => {
+test('카드 점수에는 단위(%)가 붙고, 값이 없으면 "미확인"이다', () => {
+  assert.match(
+    read('../src/components/analysis/AxisBar.vue'),
+    /value === null \? '미확인' : `\$\{percent\}%`/,
+  )
+  assert.match(read('../src/components/analysis/RoleCardRole.vue'), /: '미확인'/)
+})
+
+test('카드는 화면에서 남색, 인쇄할 때 흰 바탕이다', () => {
   const preview = read('../src/components/analysis/RoleCardPreview.vue')
-  assert.match(preview, /v-if="axis\.value !== null"[^>]*>\s*\/ 100/)
+  assert.match(preview, /bg-ink [^"]*text-white[^"]*print:bg-surface print:text-ink/)
+})
+
+test('인쇄한 카드는 A4·Letter 한 쪽에 들어가는 높이다', () => {
+  const preview = read('../src/components/analysis/RoleCardPreview.vue')
   // 쪽 높이 예산: RoleCardView 안쪽 여백(15mm×2) + 카드 최소 높이가 A4 보다 Letter 높이(279mm)에서도 한 쪽에 들어가야 한다.
   // 바깥 <main> 의 위·아래 여백(pt-9 pb-14)은 인쇄할 때 0 이라 예산에 없다(아래 PRINT_PAGE_CSS). 쪽이 더 낮으면 100vh 에 맞춰 줄어든다.
   const minHeight = preview.match(/print:min-h-\[min\((\d+)mm,calc\(100vh_-_(\d+)mm\)\)\]/)
@@ -58,10 +70,7 @@ test('카드 점수에는 단위(/ 100)가 붙고 근거 부족에는 붙지 않
   const [cardMm, reservedMm] = [Number(minHeight[1]), Number(minHeight[2])]
   assert.ok(reservedMm >= 30, '뺄 값은 RoleCardView 안쪽 여백 위·아래 30mm 이상이어야 한다')
   assert.ok(cardMm + 30 <= 279 - 5, `${cardMm}mm 카드는 Letter 높이 쪽에 5mm 여유를 못 남긴다`)
-  assert.match(
-    read('../src/components/layout/AppLayout.vue'),
-    /'container pt-9 pb-14 print:py-0'/,
-  )
+  assert.match(read('../src/components/layout/AppLayout.vue'), /'container pt-9 pb-14 print:py-0'/)
   assert.match(PRINT_PAGE_CSS, /@media print \{ #main \{ padding-block: 0; \} \}/)
   assert.match(preview, /<footer class="mt-auto/)
 })
