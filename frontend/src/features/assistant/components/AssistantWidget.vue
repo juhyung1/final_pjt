@@ -61,7 +61,7 @@ watch(isOpen, async (value, previous) => {
         :aria-describedby="describedby"
         @click="open"
       >
-        <BaseIcon name="route-chat" />
+        <BaseIcon name="chat-dots" />
         <span class="hidden text-sm font-bold min-[1600px]:inline" aria-hidden="true"
           >AI 도우미</span
         >
