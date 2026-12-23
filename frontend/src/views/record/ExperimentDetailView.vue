@@ -39,12 +39,12 @@ const {
       <template #skeleton>
         <BaseSkeletonArea class="flex flex-col gap-6">
           <div class="flex flex-col gap-2">
-            <BaseSkeleton size-class="h-4.5 w-40" />
-            <BaseSkeleton size-class="h-14 w-2/3 md:h-7 lg:h-11" />
+            <BaseSkeleton size-class="h-5 w-40" />
+            <BaseSkeleton size-class="h-34.75 w-full md:h-11.25 md:w-2/3" />
           </div>
-          <div class="flex w-full max-w-199 flex-col gap-6">
-            <BaseSkeleton shape="block" size-class="h-84 md:h-61" />
-            <BaseSkeleton shape="block" size-class="h-23.5" />
+          <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
+            <BaseSkeleton shape="block" size-class="h-59.5 lg:w-64 lg:flex-none" />
+            <BaseSkeleton shape="block" size-class="h-54 md:h-41 lg:min-w-0 lg:flex-1" />
           </div>
         </BaseSkeletonArea>
       </template>

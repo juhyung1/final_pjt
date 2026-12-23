@@ -62,8 +62,8 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
   >
     <BaseSkeletonArea v-if="loading && !experiment" class="flex flex-col gap-6">
       <div class="flex flex-col gap-3">
-        <BaseSkeleton size-class="h-14 w-2/3 md:h-7 lg:h-11" />
-        <BaseSkeleton size-class="h-49 w-full md:h-27 lg:h-18" />
+        <BaseSkeleton size-class="h-13.5 w-full md:h-7 md:w-2/3" />
+        <BaseSkeleton size-class="h-14 w-1/2 md:h-3 md:w-60" />
       </div>
       <CompareResultSkeleton />
     </BaseSkeletonArea>
@@ -113,7 +113,7 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
 
       <!-- 비교 결과 불러오기 -->
       <BaseSkeletonArea v-else-if="loading && !compare">
-        <CompareResultSkeleton />
+        <CompareResultSkeleton table-only />
       </BaseSkeletonArea>
 
       <LoadError

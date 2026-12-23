@@ -8,19 +8,19 @@ import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 <template>
   <BaseSkeletonArea class="flex flex-col gap-6">
     <div class="flex flex-col gap-6 md:flex-row">
-      <BaseSkeleton shape="block" size-class="h-50 md:w-90 md:flex-none" />
+      <BaseSkeleton size-class="h-50 rounded-lg md:w-90 md:flex-none" />
       <div class="flex min-w-0 flex-1 flex-col gap-2">
-        <BaseSkeleton size-class="h-14 w-4/5 lg:h-11" />
-        <BaseSkeleton size-class="h-19 w-full md:h-26 lg:h-12" />
-        <BaseSkeleton size-class="h-7 w-2/3" />
-        <BaseSkeleton size-class="h-10 w-full" />
-        <BaseSkeleton size-class="h-11 w-2/5" />
+        <BaseSkeleton size-class="h-7 w-4/5" />
+        <BaseSkeleton size-class="h-12 w-full" />
+        <BaseSkeleton size-class="h-5 w-2/3" />
+        <BaseSkeleton size-class="h-9 w-full" />
+        <BaseSkeleton size-class="h-20 w-2/5 lg:h-12" />
       </div>
     </div>
-    <div class="flex flex-col items-start gap-6 lg:flex-row">
+    <div class="flex flex-col items-start gap-5 lg:flex-row">
       <BaseSkeleton shape="block" size-class="h-78.5 lg:flex-1" />
-      <BaseSkeleton shape="block" size-class="h-192 md:h-99 lg:h-142 lg:w-105 lg:flex-none" />
+      <BaseSkeleton shape="block" size-class="h-172 md:h-157 lg:h-172 lg:w-90 lg:flex-none" />
     </div>
-    <BaseSkeleton shape="block" size-class="h-184 md:h-168" />
+    <BaseSkeleton shape="block" size-class="h-74" />
   </BaseSkeletonArea>
 </template>
