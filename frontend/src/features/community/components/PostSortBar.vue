@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
-import { POST_SORTS } from '@/features/community/postSort'
+import BaseSelect from '@/components/common/BaseSelect.vue'
+import { POST_SORTS, toPostSort } from '@/features/community/postSort'
 import type { PostSortValue } from '@/types/community'
 
-// S-23 목록 표 바로 위 오른쪽의 "정렬" 토글(공고 결과 머리 줄 PostingResultHeader 와 같은 모양).
-// 좁은 화면에서는 "정렬" 글자와 토글이 두 줄로 나뉜다(토글 자체는 줄바꿈하지 않는다).
+// S-23 목록 바로 위 줄: 왼쪽은 정렬 고르기, 오른쪽(슬롯)은 글쓰기 버튼(12/23 사용자 결정).
 interface Props {
   sort: PostSortValue
 }
@@ -14,14 +13,18 @@ defineEmits<{ (e: 'sort', value: PostSortValue): void }>()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-    <span class="text-label font-semibold text-ink-soft">정렬</span>
-    <BaseToggleGroup
-      label="정렬"
-      size="sm"
-      :options="POST_SORTS"
-      :model-value="sort"
-      @update:model-value="$emit('sort', $event)"
-    />
+  <div class="flex items-center justify-between gap-3">
+    <div class="w-32">
+      <BaseSelect
+        :model-value="sort"
+        aria-label="정렬"
+        @update:model-value="$emit('sort', toPostSort(String($event)))"
+      >
+        <option v-for="option in POST_SORTS" :key="option.value" :value="option.value">
+          {{ option.label }}
+        </option>
+      </BaseSelect>
+    </div>
+    <slot />
   </div>
 </template>

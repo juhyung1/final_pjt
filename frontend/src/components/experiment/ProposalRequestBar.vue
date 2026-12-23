@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSelect from '@/components/common/BaseSelect.vue'
@@ -65,6 +66,7 @@ const roleHint = computed(() => {
       </BaseButton>
       <BaseButton variant="secondary" :to="writeLink"> 직접 정하기 </BaseButton>
     </div>
+    <AiQuotaNotice class="block text-right" />
     <p v-if="roleHint" id="proposal-role-hint" class="text-xs text-text-muted">{{ roleHint }}</p>
     <p v-if="competencyName" class="text-sm text-ink-soft" role="status">
       경험 공백에서 고른 역량: <strong class="text-ink">{{ competencyName }}</strong

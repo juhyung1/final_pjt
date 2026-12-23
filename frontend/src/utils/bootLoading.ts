@@ -95,3 +95,19 @@ export function startBootLoading(pendingCount: () => number): () => void {
     }, POLL_MS)
   }
 }
+
+/** 덮개가 걷히면 run 을 한 번 부른다. 덮개가 없으면 바로 부른다. 돌려준 함수로 기다리기를 그만둔다. */
+export function whenBootRevealed(run: () => void): () => void {
+  const root = document.documentElement
+  if (!root.classList.contains(BOOTING_CLASS)) {
+    run()
+    return () => {}
+  }
+  const observer = new MutationObserver(() => {
+    if (root.classList.contains(BOOTING_CLASS)) return
+    observer.disconnect()
+    run()
+  })
+  observer.observe(root, { attributes: true, attributeFilter: ['class'] })
+  return () => observer.disconnect()
+}

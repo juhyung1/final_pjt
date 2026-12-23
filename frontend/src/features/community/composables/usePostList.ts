@@ -148,6 +148,13 @@ export function usePostList() {
     )
   }
 
+  // 필터 창의 "필터 초기화": 창 안의 값(직무·검색 범위)만 처음으로 되돌리고 검색어는 둔다
+  const resetPanel = () => setQuery({ jobRoleId: '', searchIn: '' })
+  // 깔때기 버튼에 붙는 수: 필터 창에서 처음 값과 다르게 고른 칸 수
+  const filterCount = computed(
+    () =>
+      Number(filters.value.jobRoleId !== '') + Number(filters.value.searchIn !== DEFAULT_SEARCH_IN),
+  )
   const hasFilter = computed(() => Boolean(filters.value.jobRoleId || filters.value.keyword))
 
   return {
@@ -155,6 +162,8 @@ export function usePostList() {
     sort,
     page,
     hasFilter,
+    filterCount,
+    resetPanel,
     keywordInput,
     writeLink,
     loginLink,

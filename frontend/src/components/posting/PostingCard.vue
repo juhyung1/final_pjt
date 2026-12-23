@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
+import BaseValueBar from '@/components/common/BaseValueBar.vue'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { markViewTransition, viewTransitionName } from '@/composables/useViewTransition'
 import ScrapHeartButton from '@/features/posting/components/ScrapHeartButton.vue'
@@ -101,10 +102,7 @@ const LABEL_TONES = {
         class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-neutral-100"
         aria-hidden="true"
       >
-        <span
-          class="block h-full rounded-full bg-primary-600"
-          :style="{ width: `${matchPercent}%` }"
-        />
+        <BaseValueBar class="bg-primary-600" :percent="matchPercent" />
       </span>
       <strong class="shrink-0 font-component font-bold text-primary-700 tabular-nums"
         >{{ matchPercent }}%</strong

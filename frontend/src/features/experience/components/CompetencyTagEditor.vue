@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
@@ -125,6 +126,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
         AI 역량 추천 받기
       </BaseButton>
     </div>
+    <AiQuotaNotice class="block text-right" />
     <p v-if="props.experienceId === null" class="text-xs text-ink-muted">
       역량 태그 없이 먼저 저장해도 돼요. 저장하지 않아도 지금 쓴 종류·제목·한 일로 AI 추천을 받을 수
       있고, 하루 AI 한도에 1회로 세요. {{ AI_INPUT_NOTICE }}.

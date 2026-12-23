@@ -3,11 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { ratioText } from '@/api/postings'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseRadar from '@/components/common/BaseRadar.vue'
+import BaseValueBar from '@/components/common/BaseValueBar.vue'
 import type { RequirementStats } from '@/types/posting'
 import { differenceRows, radarRows } from '../requirementCompare'
 
 // 직무 비교 그래프(목업 job-compare.html, 12/23): 왼쪽 겹친 레이더와 고른 축의 수치, 오른쪽 "차이 한눈에" 막대.
 // 값은 우리 사이트 공고 중 그 역량을 요구하는 비율이다. 점수가 아니라서 기준을 아래에 적는다.
+// 직무를 바꾸면 레이더와 막대가 이전 값에서 새 값으로 이어진다. 막대는 역량이 달라져도 같은 줄끼리 이어지게 줄 번호를 key 로 쓴다.
 interface Props {
   a: RequirementStats
   b: RequirementStats
@@ -70,15 +72,12 @@ const roles = computed(() => [
       <section class="flex min-w-0 flex-col gap-3" aria-labelledby="compare-difference">
         <h3 id="compare-difference" class="text-body-md font-semibold text-ink">차이 한눈에</h3>
         <ul v-if="differences.length" class="flex flex-col gap-4">
-          <li v-for="row in differences" :key="row.competencyId" class="flex flex-col gap-1.5">
+          <li v-for="(row, i) in differences" :key="i" class="flex flex-col gap-1.5">
             <p class="text-sm wrap-anywhere text-ink">{{ row.name }}</p>
             <div v-for="role in roles" :key="role.key" class="flex items-center gap-2">
               <span class="sr-only">{{ role.name }}</span>
               <span class="h-2 min-w-0 flex-1 rounded-full bg-neutral-100" aria-hidden="true">
-                <span
-                  :class="['block h-full rounded-full', role.bar]"
-                  :style="{ width: `${row[role.key]}%` }"
-                />
+                <BaseValueBar :class="role.bar" :percent="row[role.key]" />
               </span>
               <span class="w-12 shrink-0 text-right text-xs text-ink-soft">{{
                 ratioText(row[role.key])

@@ -98,12 +98,9 @@ test('목록 상태: 정렬은 주소 쿼리에 두고 바뀌면 첫 쪽부터 �
   )
 })
 
-test('화면: 글이 있을 때만 정렬 줄을 보이고, "조건 지우기"·"전체 해제"는 정렬을 지우지 않는다', () => {
+test('화면: 정렬 줄은 불러오는 중이나 0건에도 보이고, "조건 지우기"·"전체 해제"는 정렬을 지우지 않는다', () => {
   const view = read('src/views/community/CommunityListView.vue')
-  assert.match(
-    view,
-    /<PostSortBar\s+v-if="items\.length > 0"\s+:sort="list\.sort\.value"\s+@sort="list\.selectSort"/,
-  )
+  assert.match(view, /<PostSortBar :sort="list\.sort\.value" @sort="list\.selectSort">/)
   assert.match(
     view,
     /const clearApplied = \(\) => list\.setQuery\(\{ jobRoleId: '', keyword: '' \}\)/,
@@ -111,5 +108,5 @@ test('화면: 글이 있을 때만 정렬 줄을 보이고, "조건 지우기"·
   assert.match(view, /v-if="list\.hasFilter\.value" variant="secondary" @click="clearApplied"/)
   assert.match(view, /items\.value\.map\(\(post\) => post\.id\)\.join\(','\)/)
   const bar = read('src/features/community/components/PostSortBar.vue')
-  assert.match(bar, /<BaseToggleGroup\s+label="정렬"\s+size="sm"\s+:options="POST_SORTS"/)
+  assert.match(bar, /<BaseSelect\s+:model-value="sort"\s+aria-label="정렬"/)
 })
