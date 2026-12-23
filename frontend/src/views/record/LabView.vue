@@ -21,11 +21,21 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => rou
 </script>
 
 <template>
-  <div ref="screen" class="flex flex-col gap-7 pb-2" :style="holdStyle">
-    <!-- 직접 작성 버튼은 제목 블록 위에 겹쳐 놓는다: 버튼이 있든 없든 제목 자리 높이가 같다. -->
-    <div class="relative">
-      <BasePageHeader :key="tab" :title="current.label" />
-      <div v-if="tab === 'experiments'" class="absolute right-0 bottom-4" data-tour="page-actions">
+  <div ref="screen" class="relative flex flex-col gap-7 pb-2" :style="holdStyle">
+    <BasePageHeader :key="tab" :title="current.label" />
+    <!-- 넓은 화면에서는 직접 작성 버튼을 상태 탭 줄 오른쪽에 겹쳐 놓고, 좁은 화면에서는 실험실 탭과 한 줄에 둔다.
+         버튼이 있든 없든 아래 내용의 자리가 같다. -->
+    <div
+      class="flex min-h-11 items-center justify-between gap-3 min-[1100px]:absolute min-[1100px]:top-0 min-[1100px]:right-0 min-[1100px]:z-10 min-[1100px]:min-h-0"
+    >
+      <BaseSegmentedControl
+        class="min-w-0 self-center min-[1100px]:hidden"
+        :options="LAB_TABS"
+        :model-value="tab"
+        label="실험실"
+        @select="selectTab"
+      />
+      <div v-if="tab === 'experiments'" class="shrink-0" data-tour="page-actions">
         <BaseButton
           variant="create"
           data-tour="experiment-actions"
@@ -35,14 +45,6 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => rou
         </BaseButton>
       </div>
     </div>
-
-    <BaseSegmentedControl
-      class="min-[1100px]:hidden"
-      :options="LAB_TABS"
-      :model-value="tab"
-      label="실험실"
-      @select="selectTab"
-    />
 
     <ExperimentListView v-if="tab === 'experiments'" ref="experimentList" />
     <ChallengeListView v-else />

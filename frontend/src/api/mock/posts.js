@@ -106,7 +106,9 @@ const error = (status, code, message) => ({
   data: { code, message, fieldErrors: [], requestId: 'mock' },
 })
 const ok = (status, data) => ({ status, data })
-const now = () => new Date().toISOString().slice(0, 19)
+// 서버는 한국 시각을 시간대 표시 없이 준다(운영 MySQL·앱 TZ=Asia/Seoul). UTC 로 만들면 목록의 "방금 전"이 9시간 전이 된다.
+const seoulTime = (ms) => new Date(ms + 9 * 3600000).toISOString().slice(0, 19)
+const now = () => seoulTime(Date.now())
 
 function jobRoleName(id) {
   if (id == null) return null
@@ -254,7 +256,7 @@ const ACTIVITY_TYPES = ['WRITTEN', 'LIKED', 'COMMENTED', 'SCRAPPED']
 const likeCount = (p) => (p.likes ?? []).length
 /** 최근 7일 안에 쓴 글 중 좋아요가 있는 글을 좋아요·조회수·최신순으로 3개 */
 function popularRows(userId) {
-  const since = new Date(Date.now() - POPULAR_DAYS * 86400000).toISOString().slice(0, 19)
+  const since = seoulTime(Date.now() - POPULAR_DAYS * 86400000)
   return posts
     .filter((p) => p.createdAt >= since && likeCount(p) > 0)
     .sort(

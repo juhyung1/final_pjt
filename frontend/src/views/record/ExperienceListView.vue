@@ -13,6 +13,7 @@ import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import ExperienceFilterBar from '@/features/experience/components/ExperienceFilterBar.vue'
+import ExperienceSearchDraft from '@/features/experience/components/ExperienceSearchDraft.vue'
 import ExperienceListItem from '@/features/experience/components/ExperienceListItem.vue'
 import { experienceFilterChips, withoutChip } from '@/features/experience/experienceFilterChips'
 import { useIsDesktop } from '@/composables/useIsDesktop'
@@ -56,6 +57,8 @@ const listKey = computed(
   () => `${items.value[0]?.id ?? ''}:${items.value.length}:${items.value.at(-1)?.id ?? ''}`,
 )
 const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
+// 목업의 검색칸·직무 칩은 서버 조건이 없어 모양만 있다. 뺄지 정할 때까지 개발 서버에서만 보인다(배포 빌드에는 나오지 않는다).
+const showSearchDraft = import.meta.env.DEV
 </script>
 
 <template>
@@ -63,6 +66,8 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
     <BasePageHeader title="경험 목록">
       <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">기록 작성</BaseButton>
     </BasePageHeader>
+
+    <ExperienceSearchDraft v-if="showSearchDraft" />
 
     <div data-tour="experience-filter">
       <BaseButton
@@ -132,7 +137,7 @@ const showFilters = computed(() => isDesktop.value || isFilterOpen.value)
             data-tour="experience-list"
             :class="
               cn(
-                'flex flex-col gap-3 transition-opacity duration-fast ease-out-soft',
+                'flex flex-col divide-y divide-line-soft overflow-hidden rounded-lg border border-line-card bg-surface transition-opacity duration-fast ease-out-soft',
                 loading && 'opacity-60',
               )
             "
