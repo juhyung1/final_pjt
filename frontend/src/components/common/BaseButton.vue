@@ -3,7 +3,6 @@ import { computed, onScopeDispose, ref, useAttrs, useId, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { cn } from '@/utils/cn'
 import { useDelayedFlag } from '@/composables/useDelayedFlag'
-import BaseIcon from './BaseIcon.vue'
 import BaseSpinner from './BaseSpinner.vue'
 
 // Figma "버튼 / BaseButton" 컴포넌트 세트: variant(primary·secondary·ghost·danger) × size(sm·md·lg) × state(default·hover·disabled·loading).
@@ -11,7 +10,7 @@ import BaseSpinner from './BaseSpinner.vue'
 // 결정에 따라 세트 값 하나로 통일했다(docs/inji0212/changes/2026-12-06-Figma-결정-반영-임시-UI.md 1절).
 // to 를 주면 <a>(RouterLink)로 그려 링크 안에 버튼을 넣는 일(잘못된 HTML)을 피한다.
 interface Props {
-  variant?: 'create' | 'primary' | 'secondary' | 'ghost' | 'danger' | 'plain' | 'inverse'
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'plain' | 'inverse'
   size?: 'sm' | 'md' | 'lg'
   type?: 'button' | 'submit' | 'reset'
   to?: RouteLocationRaw
@@ -24,6 +23,8 @@ interface Props {
   /** 비활성인 이유("제목을 입력해 주세요"). 주면 버튼 아래에 작은 글로 보이고 aria-describedby 로 이어진다(처리 중에는 숨김) */
   disabledReason?: string
   block?: boolean
+  /** 아이콘 하나만 담는 동그란 버튼. 이름은 aria-label 로 준다. 처리 중에는 스피너만 보이고 loadingText 는 낭독기만 읽는다 */
+  iconOnly?: boolean
 }
 
 // disabledReason 을 주면 버튼과 안내 글을 한 상자(div)로 묶는다. 이때 class 는 상자에, 나머지 속성(onClick·aria-* 등)은 버튼에 간다.
@@ -42,15 +43,14 @@ const {
   disabled = false,
   disabledReason = undefined,
   block = false,
+  iconOnly = false,
 } = defineProps<Props>()
 
 // 버튼은 하는 일로 나눈다(12/22 사용자 결정: 모두 검정이던 것을 나눔). 한 화면에서 진한 버튼은 하나만 눈에 띄게 둔다.
-//   create: 새로 쓰기·만들기(글쓰기·기록 작성·일정 추가). 둥근 버튼이고 앞에 "+" 아이콘이 저절로 붙는다
-//     (12/23 사용자 결정). 글에 "+"를 직접 적지 않는다
+//   새로 쓰기·만들기(글쓰기·기록 작성·일정 추가)는 "+"만 보이는 BasePlusButton 을 쓴다(12/23 사용자 결정)
 //   primary: 저장·검색처럼 그 화면을 마무리하는 동작 · secondary: 옆에서 돕는 동작(옅은 테두리)
 //   ghost·plain: 글자만 있는 가벼운 동작 · danger: 삭제·탈퇴 · inverse: 잉크 카드 위에 놓는 흰 버튼
 const VARIANT_CLASSES = {
-  create: 'rounded-full bg-primary-600 text-text-inverse shadow-sm hover:bg-primary-700',
   primary: 'bg-primary-600 text-text-inverse hover:bg-primary-700',
   secondary:
     'border border-line bg-surface text-ink hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700',
@@ -66,6 +66,11 @@ const SIZE_CLASSES = {
   sm: 'min-h-8 px-3 py-1 text-sm',
   md: 'min-h-control px-4 py-2 text-md',
   lg: 'min-h-12 px-6 py-3 text-lg',
+} as const
+const ICON_ONLY_CLASSES = {
+  sm: 'size-8 shrink-0 rounded-full',
+  md: 'size-11 shrink-0 rounded-full',
+  lg: 'size-12 shrink-0 rounded-full',
 } as const
 
 // 누르는 즉시 막아 중복 전송을 피하되, 스피너·문구는 0.3초 넘게 걸릴 때만 보여 준다(짧은 요청에 깜빡이지 않게).
@@ -112,10 +117,9 @@ watch(
 )
 onScopeDispose(clearSuccessTimer)
 const hasLayers = computed(() => hasLoadingLayer.value || successText !== undefined)
-const hasPlus = computed(() => variant === 'create')
 const spinnerSize = computed(() => (size === 'sm' ? 'xs' : 'sm'))
 // 흰 스피너는 진한 바탕(primary·danger)에서만 보인다. 밝은 바탕 버튼은 기본 톤을 쓴다.
-const isSolid = computed(() => ['create', 'primary', 'danger'].includes(variant))
+const isSolid = computed(() => ['primary', 'danger'].includes(variant))
 const spinnerTone = computed(() => (isSolid.value ? 'inverse' : 'default'))
 const LAYER_CLASSES =
   'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-opacity duration-fast ease-out-soft'
@@ -126,7 +130,7 @@ const classes = computed(() =>
     isSuccessShown.value && isSolid.value
       ? 'bg-success-600 text-text-inverse hover:bg-success-600'
       : VARIANT_CLASSES[variant],
-    SIZE_CLASSES[size],
+    iconOnly ? ICON_ONLY_CLASSES[size] : SIZE_CLASSES[size],
     // 글자 크기 뒤에 둔다: 앞에 두면 tailwind-merge 가 text-* 를 줄 높이도 정하는 클래스로 보고 leading-none 을 지운다
     'leading-none',
     isDisabled.value && 'pointer-events-none opacity-50',
@@ -156,7 +160,6 @@ const classes = computed(() =>
       :class="classes"
       :aria-disabled="isDisabled || undefined"
     >
-      <BaseIcon v-if="hasPlus" name="plus" class="size-[1em]" />
       <slot />
     </RouterLink>
     <a
@@ -167,7 +170,6 @@ const classes = computed(() =>
       target="_blank"
       rel="noopener noreferrer"
     >
-      <BaseIcon v-if="hasPlus" name="plus" class="size-[1em]" />
       <slot />
       <span class="sr-only"> (새 탭에서 열려요)</span>
     </a>
@@ -186,13 +188,14 @@ const classes = computed(() =>
           :class="cn(LAYER_CLASSES, (isIndicatorShown || isSuccessShown) && 'opacity-0')"
           :aria-hidden="isSuccessShown || undefined"
         >
-          <BaseIcon v-if="hasPlus" name="plus" class="size-[1em]" />
           <slot />
         </span>
         <span :class="cn(LAYER_CLASSES, !isIndicatorShown && 'opacity-0')" aria-hidden="true">
           <BaseSpinner :size="spinnerSize" :tone="spinnerTone" label="" />
-          <span v-if="loadingText !== undefined">{{ loadingText }}</span>
-          <slot v-else />
+          <template v-if="!iconOnly">
+            <span v-if="loadingText !== undefined">{{ loadingText }}</span>
+            <slot v-else />
+          </template>
         </span>
         <span
           v-if="successText !== undefined"
@@ -203,10 +206,7 @@ const classes = computed(() =>
           {{ successText }}
         </span>
       </span>
-      <template v-else>
-        <BaseIcon v-if="hasPlus" name="plus" class="size-[1em]" />
-        <slot />
-      </template>
+      <slot v-else />
     </button>
     <span v-if="isReasonShown" :id="reasonId" class="text-xs text-text-muted">{{
       disabledReason

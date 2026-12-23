@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { dateLabel, scheduleTypeLabel, timeLabel } from '@/api/schedules'
-import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import BaseMonthCalendar from '@/components/common/BaseMonthCalendar.vue'
@@ -104,9 +104,7 @@ const weekdayOf = (date: string) => dateLabel(date).replace(/.*\((.)\)/, '$1요�
             </p>
           </li>
         </ul>
-        <BaseButton variant="create" size="sm" class="self-start" @click="$emit('add')"
-          >일정 추가</BaseButton
-        >
+        <BasePlusButton label="일정 추가" size="sm" class="self-start" @click="$emit('add')" />
       </BaseCard>
 
       <BaseCard padding="md" gap="md">

@@ -46,9 +46,7 @@ const shortDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.s
       </li>
     </ul>
     <BaseEmpty v-else message="아직 기록이 없어요.">
-      <BaseButton variant="create" @click="router.push({ name: 'ExperienceNew' })"
-        >첫 경험 기록하기</BaseButton
-      >
+      <BaseButton @click="router.push({ name: 'ExperienceNew' })">첫 경험 기록하기</BaseButton>
     </BaseEmpty>
   </BaseCard>
 </template>
