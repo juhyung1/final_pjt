@@ -107,6 +107,12 @@ test('이미지 없이도 등록한다', async ({ page }) => {
   await fillRest(page)
   await button(page, '등록').click()
   await expect(list(page).getByText('그림 없는 챌린지')).toBeVisible()
+
+  // 등록한 뒤 다시 연 창도 × 와 Esc 로 닫힌다('저장 중' 표시가 남으면 닫히지 않는다).
+  await page.getByRole('button', { name: '챌린지 등록', exact: true }).click()
+  await expect(form(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(form(page)).toBeHidden()
   expect(await sentImages(page)).toEqual([])
 })
 
