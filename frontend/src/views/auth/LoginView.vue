@@ -50,12 +50,12 @@ const cameFromLocked = computed(() =>
       </div>
       <BaseInput
         v-model="form.loginId"
-        label="이메일 또는 아이디"
+        label="이메일"
         autocomplete="username"
         autocapitalize="none"
         spellcheck="false"
         enterkeyhint="next"
-        placeholder="이메일 (예전에 만든 아이디도 돼요)"
+        placeholder="이메일 입력"
         required
         :error="fieldErrors.loginId"
         @blur="onBlur('loginId')"
@@ -89,7 +89,7 @@ const cameFromLocked = computed(() =>
         <RouterLink class="font-bold text-primary-600" :to="signupTo">회원가입</RouterLink>
       </p>
       <div>
-        <BaseButton to="/welcome" variant="plain">‹ 처음 화면으로</BaseButton>
+        <BaseButton to="/welcome" variant="plain">처음 화면으로</BaseButton>
       </div>
       <p v-if="useMock" class="text-sm text-ink-muted">
         mock 모드: 아무 아이디나 되고, <code>admin</code>이면 운영자로 로그인돼요.

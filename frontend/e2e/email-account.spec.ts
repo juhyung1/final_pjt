@@ -294,7 +294,7 @@ test('설정: 현재 비밀번호가 맞아야 바뀐다', async ({ page }) => {
 
 test('설정: 구글 가입 회원에게는 비밀번호 변경이 없다', async ({ page }) => {
   await page.goto('/login?redirect=%2Fsettings%3Ftab%3Dpassword')
-  await page.getByLabel('이메일 또는 아이디').fill('google_e2e')
+  await page.getByLabel('이메일').fill('google_e2e')
   await currentPassword(page).fill('mock-only')
   await currentPassword(page).press('Enter')
   await expect(page).toHaveURL(/\/settings\?tab=password$/)

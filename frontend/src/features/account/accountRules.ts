@@ -81,7 +81,7 @@ export function validatePasswordChange(form: {
 
 export function validateLogin(form: { loginId: string; password: string }): Errors {
   const errors: Errors = {}
-  if (!form.loginId.trim()) errors.loginId = '이메일 또는 아이디를 입력해 주세요.'
+  if (!form.loginId.trim()) errors.loginId = '이메일을 입력해 주세요.'
   if (!form.password) errors.password = '비밀번호를 입력해 주세요.'
   return errors
 }

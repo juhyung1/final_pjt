@@ -47,7 +47,7 @@ const loginTarget = computed(() => ({
         <li
           v-for="row in pendingRows"
           :key="row.competencyId"
-          class="inline-flex min-w-0 items-center gap-1.5 font-component text-xs font-semibold text-ink"
+          class="inline-flex min-w-0 items-center gap-1.5 font-component text-xs font-medium text-ink"
         >
           <BaseSkeleton shape="circle" size-class="size-4 shrink-0" />
           <span class="min-w-0 truncate">{{ row.name }}</span>
@@ -72,7 +72,7 @@ const loginTarget = computed(() => ({
       <ul class="flex flex-wrap gap-x-4 gap-y-2" aria-label="요구 역량별 내 기록">
         <li v-for="row in rows" :key="row.competencyId" class="min-w-0">
           <BaseStatus :mark="row.matched ? 'done' : 'todo'">
-            <span class="wrap-anywhere">{{ row.name }}</span>
+            <span class="font-medium wrap-anywhere">{{ row.name }}</span>
             <span class="sr-only">{{ row.matched ? '있음' : '아직 없음' }}</span>
           </BaseStatus>
         </li>

@@ -440,6 +440,18 @@
 @utility animate-trend-dot {
   animation: trend-dot 0.4s var(--ease-out-soft) backwards;
 }
+/* 4분면의 점: 한 번 나타난 뒤 14px 에서 추천 점 크기(20px)까지 천천히 커졌다 작아지기를 되풀이한다.
+   animation-delay 는 "나타나기, 되풀이" 두 값을 준다. 움직임 줄이기 설정에서는 쓰는 쪽이 motion-reduce:animate-none 으로 끈다. */
+@keyframes dot-breathe {
+  50% {
+    scale: 1.4;
+  }
+}
+@utility animate-dot-breathe {
+  animation:
+    trend-dot 0.4s var(--ease-out-soft) backwards,
+    dot-breathe 2.4s ease-in-out infinite;
+}
 /* 비교 막대가 왼쪽에서 오른쪽으로 자라는 모양. 막대에 transform-origin 을 왼쪽으로 둔다. */
 @keyframes bar-grow {
   from {

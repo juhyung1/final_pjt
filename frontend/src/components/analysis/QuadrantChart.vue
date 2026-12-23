@@ -47,9 +47,12 @@ const topId = computed(() => topRoleId(scores))
 // 점수가 비슷한 직무끼리 이름이 겹치지 않게, 점 자리의 실제 크기를 재서 이름 자리를 정한다(quadrantLabels.ts).
 const area = ref<HTMLElement | null>(null)
 const areaSize = ref({ width: 0, height: 0 })
-// 처음 보일 때 점이 제자리에서 하나씩 커지고 이름이 따라 나타난다.
+// 처음 보일 때 점이 제자리에서 하나씩 나타나고, 그 뒤로는 커졌다 작아졌다 한다. 이름은 나타난 뒤 움직이지 않는다.
 const isSeen = useSeenOnce(area)
-const dotDelay = (index: number) => `${Math.min(index, 6) * 80}ms`
+const delayMs = (index: number) => Math.min(index, 6) * 80
+const dotDelay = (index: number) => `${delayMs(index)}ms`
+// 나타나는 움직임(0.4초)이 끝난 뒤 커졌다 작아지기를 시작한다.
+const breatheDelay = (index: number) => `${delayMs(index)}ms, ${delayMs(index) + 400}ms`
 let observer: ResizeObserver | undefined
 
 function measure() {
@@ -138,14 +141,15 @@ function label(score: AnalysisScore): string {
             <span
               :class="
                 cn(
-                  'size-3.5 rounded-full border-2 border-white print:animate-none',
-                  isSeen && 'animate-trend-dot',
+                  'size-3.5 rounded-full border-2 border-white motion-reduce:animate-none print:animate-none',
+                  isSeen && 'animate-dot-breathe',
                   DOT_COLORS[index % DOT_COLORS.length],
                   score.jobRoleId === topId && 'size-5 ring-2 ring-primary-600 ring-offset-1',
                 )
               "
-              :style="{ animationDelay: dotDelay(index) }"
+              :style="{ animationDelay: breatheDelay(index) }"
               aria-hidden="true"
+              data-testid="quadrant-dot"
             ></span>
             <span
               :class="

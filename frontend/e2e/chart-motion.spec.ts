@@ -114,3 +114,49 @@ test('직무 분석: 근거 칸을 닫으면 두 칸이 겹쳐 보이지 않고 
   await expect(page.getByRole('button', { name: '근거 패널 닫기' })).toHaveCount(0)
   await expect(opener).toBeFocused()
 })
+
+/** 분석을 실행해 4분면이 보일 때까지 기다린다. mock 경험이 분석 기간에 들어 점이 찍히도록 날짜를 11/30 으로 둔다 */
+async function openQuadrant(page: Page) {
+  await page.clock.setSystemTime('2026-11-30T03:00:00Z')
+  await loginAs(page, '/analysis')
+  const chart = page.getByRole('group', { name: '직무 4분면 차트' })
+  await expect(async () => {
+    if (!(await chart.isVisible()))
+      await page.getByRole('button', { name: '분석하기' }).click({ timeout: 1000 })
+    await expect(chart).toBeVisible({ timeout: 3000 })
+  }).toPass({ timeout: 40_000 })
+  await chart.scrollIntoViewIfNeeded()
+  return chart
+}
+
+test('4분면의 점은 모두 커졌다 작아졌다 하고, 누르는 자리는 움직이지 않는다', async ({ page }) => {
+  const chart = await openQuadrant(page)
+  const dots = chart.getByTestId('quadrant-dot')
+  await expect(dots.first()).toBeVisible()
+  await page.waitForTimeout(1200) // 처음 나타나는 움직임이 끝날 때까지
+
+  // 한 번 되풀이하는 2.4초 동안 프레임마다 점 폭과 버튼 폭을 잰다
+  const sizes = await dots.evaluateAll(async (els) => {
+    const list = els.map(() => ({ dot: [] as number[], button: [] as number[] }))
+    const end = performance.now() + 2600
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame)
+      els.forEach((el, i) => {
+        list[i].dot.push(el.getBoundingClientRect().width)
+        list[i].button.push(el.parentElement!.getBoundingClientRect().width)
+      })
+    }
+    return list
+  })
+  expect(sizes.length).toBeGreaterThan(0)
+  for (const { dot, button } of sizes) {
+    expect(Math.max(...dot) / Math.min(...dot)).toBeGreaterThan(1.3)
+    expect(Math.max(...button) - Math.min(...button)).toBeLessThan(0.5)
+  }
+})
+
+test('움직임 줄이기 설정이면 4분면의 점이 가만히 있다', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const chart = await openQuadrant(page)
+  await expect(chart.getByTestId('quadrant-dot').first()).toHaveCSS('animation-name', 'none')
+})
