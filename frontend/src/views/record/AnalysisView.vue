@@ -154,19 +154,20 @@ const shareOpen = ref(false)
               </BaseButton>
             </div>
           </div>
-          <Transition enter-active-class="animate-sheet-up" leave-active-class="animate-sheet-down">
-            <EvidencePanel
-              v-if="selectedRole"
-              class="w-full lg:w-92 lg:shrink-0"
-              :analysis-id="analysis.id"
-              :role="selectedRole"
-              :period-start="analysis.periodStart"
-              :period-end="analysis.periodEnd"
-              @close="closePanel"
-            />
-          </Transition>
+          <!-- 열 때만 올라온다. <Transition> 을 쓰면 닫히는 칸이 잠시 남아 아래 기본 칸과 겹쳐 보인다. -->
           <EvidencePanel
-            v-if="!selectedRole && firstRole"
+            v-if="selectedRole"
+            key="selected"
+            class="w-full animate-sheet-up lg:w-92 lg:shrink-0"
+            :analysis-id="analysis.id"
+            :role="selectedRole"
+            :period-start="analysis.periodStart"
+            :period-end="analysis.periodEnd"
+            @close="closePanel"
+          />
+          <EvidencePanel
+            v-else-if="firstRole"
+            key="first"
             class="w-full lg:w-92 lg:shrink-0"
             passive
             :analysis-id="analysis.id"
