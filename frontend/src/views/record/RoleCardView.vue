@@ -47,7 +47,7 @@ const { intro, cardIntro, cardEl, saving, saveImage, leaveOpen, confirmLeave } =
           size="sm"
           :disabled="card.skillsLoading.value"
           :loading="saving"
-          loading-text="저장 중…"
+          loading-text="저장 중"
           @click="saveImage"
         >
           이미지 저장

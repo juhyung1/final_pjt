@@ -98,7 +98,7 @@ const { competencyOf, postingNames } = useProposalSources(proposals)
         variant="secondary"
         :disabled="!jobRoleId"
         :loading="busy"
-        loading-text="제안 받는 중…"
+        loading-text="제안 받는 중"
         @click="page.requestProposals"
       >
         새로 받기
@@ -112,7 +112,7 @@ const { competencyOf, postingNames } = useProposalSources(proposals)
       <BaseButton
         :disabled="!jobRoleId"
         :loading="busy"
-        loading-text="제안 받는 중…"
+        loading-text="제안 받는 중"
         @click="page.requestProposals"
       >
         다시 제안 받기

@@ -97,7 +97,7 @@ watch(c.shownTotal, (total) => emit('count', total))
       confirm-label="삭제"
       danger
       :loading="c.removing.value"
-      loading-text="삭제 중…"
+      loading-text="삭제 중"
       :error="c.removeError.value"
       @confirm="c.onRemoveComment"
     />

@@ -16,7 +16,7 @@ const title = computed(() => {
   if (source.experienceId !== null) return source.title || `경험 기록 ${source.experienceId}`
   if (source.postingId === null) return source.title
   const name = postingNames.get(source.postingId)
-  return name === undefined ? '공고 이름을 불러오는 중…' : name || `공고 ${source.postingId}`
+  return name === undefined ? '공고 이름을 불러오는 중' : name || `공고 ${source.postingId}`
 })
 
 const to = computed<RouteLocationRaw | null>(() => {

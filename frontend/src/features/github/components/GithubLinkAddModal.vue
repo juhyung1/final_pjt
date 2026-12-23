@@ -97,7 +97,7 @@ async function submit() {
         required
       >
         <option value="" disabled>
-          {{ loadingList ? '불러오는 중…' : hasExperiences ? '경험 선택' : '경험 기록이 없어요' }}
+          {{ loadingList ? '불러오는 중' : hasExperiences ? '경험 선택' : '경험 기록이 없어요' }}
         </option>
         <option v-for="item in experiences" :key="item.id" :value="item.id">
           {{ experienceTitle(item) }}
@@ -105,7 +105,7 @@ async function submit() {
       </BaseSelect>
       <p v-if="formError" class="text-sm text-danger-ink" role="alert">{{ formError }}</p>
       <div class="flex justify-end">
-        <BaseButton type="submit" :loading="saving" loading-text="추가 중…">추가</BaseButton>
+        <BaseButton type="submit" :loading="saving" loading-text="추가 중">추가</BaseButton>
       </div>
     </form>
   </BaseModal>

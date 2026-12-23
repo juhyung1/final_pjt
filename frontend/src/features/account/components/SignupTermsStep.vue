@@ -28,7 +28,7 @@ defineEmits<{ (e: 'submit'): void; (e: 'back'): void }>()
       <BaseButton variant="secondary" :disabled="submitting" @click="$emit('back')"
         >이전</BaseButton
       >
-      <BaseButton type="submit" class="flex-1" :loading="submitting" loading-text="가입 중…"
+      <BaseButton type="submit" class="flex-1" :loading="submitting" loading-text="가입 중"
         >가입하기</BaseButton
       >
     </div>

@@ -73,7 +73,7 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => u.l
       :confirm-label="u.target.value?.nextRole === 'MENTOR' ? '지정하기' : '해제하기'"
       :danger="u.target.value?.nextRole === 'USER'"
       :loading="u.changing.value"
-      loading-text="변경 중…"
+      loading-text="변경 중"
       :error="u.changeError.value"
       @confirm="u.confirmChange"
     />

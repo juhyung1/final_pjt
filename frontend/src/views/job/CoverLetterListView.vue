@@ -79,7 +79,7 @@ const deleteMessage = computed(
       confirm-label="삭제"
       danger
       :loading="covers.deleting.value"
-      loading-text="삭제 중…"
+      loading-text="삭제 중"
       :error="covers.deleteError.value"
       @confirm="covers.remove"
     />

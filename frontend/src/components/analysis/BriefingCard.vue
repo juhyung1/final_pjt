@@ -98,7 +98,7 @@ function request() {
         size="sm"
         :disabled="!current || busy"
         :loading="busy"
-        loading-text="만드는 중…"
+        loading-text="만드는 중"
         @click="request"
       >
         AI 브리핑 받기

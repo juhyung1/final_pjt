@@ -30,7 +30,7 @@ function ignoreDoubleClick(event: MouseEvent) {
     <BaseButton
       type="submit"
       :loading="submitting"
-      loading-text="저장 중…"
+      loading-text="저장 중"
       @click="ignoreDoubleClick"
     >
       {{ isLast ? '저장하기' : '다음' }}

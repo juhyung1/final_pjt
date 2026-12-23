@@ -65,7 +65,7 @@ watch(failure, async (message) => {
       class="m-0 rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft"
       role="status"
     >
-      새 기록을 전후 비교에 반영하는 중이에요…
+      새 기록을 전후 비교에 반영하는 중이에요.
     </p>
   </div>
 </template>

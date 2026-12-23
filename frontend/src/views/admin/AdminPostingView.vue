@@ -117,7 +117,7 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
       confirm-label="삭제"
       danger
       :loading="p.saving.value"
-      loading-text="삭제 중…"
+      loading-text="삭제 중"
       :error="p.formError.value"
       @update:model-value="p.setDeleteOpen"
       @confirm="p.remove"

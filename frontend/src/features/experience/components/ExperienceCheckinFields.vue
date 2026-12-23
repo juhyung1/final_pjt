@@ -78,7 +78,7 @@ const SCORES: Option<CheckinScore>[] = ([1, 2, 3, 4, 5] as const).map((n) => ({
           v-if="rolesLoading && !roles.length && typeof values.jobRole === 'number'"
           :value="values.jobRole"
         >
-          불러오는 중…
+          불러오는 중
         </option>
         <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
         <option value="none">아직 모르겠어요</option>

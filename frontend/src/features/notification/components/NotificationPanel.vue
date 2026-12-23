@@ -39,7 +39,7 @@ const recent = computed(() => items.slice(0, 4))
         size="sm"
         :disabled="unreadCount === 0"
         :loading="isMarkingAll"
-        loading-text="처리 중…"
+        loading-text="처리 중"
         @click="$emit('read-all')"
       >
         모두 읽음

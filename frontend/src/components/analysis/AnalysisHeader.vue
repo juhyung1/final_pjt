@@ -39,7 +39,7 @@ const status = computed(() => (analysis ? statusOf(analysis.status) : null))
         variant="secondary"
         size="md"
         :loading="running"
-        loading-text="분석 중…"
+        loading-text="분석 중"
         @click="$emit('rerun')"
       >
         다시 분석

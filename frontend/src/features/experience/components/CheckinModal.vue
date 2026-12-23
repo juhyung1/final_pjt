@@ -81,7 +81,7 @@ function onModalUpdate(value: boolean) {
     </form>
     <template #footer>
       <BaseButton variant="secondary" :disabled="saving" @click="open = false">취소</BaseButton>
-      <BaseButton type="submit" form="checkin-form" :loading="saving" loading-text="저장 중…"
+      <BaseButton type="submit" form="checkin-form" :loading="saving" loading-text="저장 중"
         >저장</BaseButton
       >
     </template>

@@ -46,7 +46,7 @@ const { auth, ai, isBusy, helper, finishedAt, loginTarget, request, openCoverLet
           <BaseButton
             :disabled="isBusy"
             :loading="isBusy"
-            loading-text="도우미 준비 중…"
+            loading-text="도우미 준비 중"
             @click="request()"
           >
             AI 도우미 받기
