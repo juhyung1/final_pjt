@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { login, loginAs, verifySignupEmail } from './helpers'
+import { login, loginAs } from './helpers'
+import { verifySignupEmail } from './signup-helpers'
 
 // 12/21 화면 개선 피드백(docs/ares-0410/changes/2026-12-21-WT-07-화면-개선-피드백-반영.md)의 화면 동작.
 

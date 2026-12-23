@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectNoHorizontalOverflow, loginAs, verifySignupEmail } from './helpers'
+import { expectNoHorizontalOverflow, loginAs } from './helpers'
+import { verifySignupEmail } from './signup-helpers'
 
 // 이메일 가입·비밀번호 찾기·재설정·변경 화면(12/22). mock 모드: 메일은 보내지 않고 인증 번호는 123456,
 // 토큰이 'expired' 면 만료된 링크다(src/api/mock/adapter.js). 서버 규칙은 백엔드 EmailSignupApiTest·PasswordApiTest 가 본다.
@@ -154,9 +155,7 @@ test('로그인의 "비밀번호 찾기"에서 링크를 요청하면 가입 여
   await expect(page).toHaveURL(/\/find-password$/)
   // 화면 전환 중에는 로그인 칸이 잠깐 남아 있어 제목이 뜬 뒤에 입력한다
   await expect(page.getByRole('heading', { name: '비밀번호 찾기' })).toBeVisible()
-  await expect(
-    page.getByText('가입한 이메일로 비밀번호 재설정 링크를 보내 드려요.'),
-  ).toBeVisible()
+  await expect(page.getByText('가입한 이메일로 비밀번호 재설정 링크를 보내 드려요.')).toBeVisible()
 
   await page.getByRole('textbox', { name: '이메일', exact: true }).fill('not-an-email')
   await page.getByRole('button', { name: '링크 받기' }).click()
