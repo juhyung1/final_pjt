@@ -54,7 +54,7 @@ export function isQuotaExhausted(quota: AiQuota): boolean {
 
 /** 화면에 보이는 한 줄. 다 썼으면 언제 다시 채워지는지 알려 준다. */
 export function quotaMessage(quota: AiQuota): string {
-  if (quota.unlimited) return '운영자는 AI 횟수 제한이 없어요.'
+  if (quota.unlimited) return 'AI 횟수 제한이 없어요.'
   if (isQuotaExhausted(quota)) return '오늘 AI 횟수를 다 썼어요. 내일 0시에 다시 채워져요.'
   return `오늘 남은 AI 횟수 ${quota.remaining}/${quota.limit}회`
 }

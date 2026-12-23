@@ -6,7 +6,7 @@ import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
 import PostAuthor from '@/components/community/PostAuthor.vue'
 import type { Post } from '@/types/community'
 
-// S-24 글 머리: 제목, 작성자·날짜·댓글 수(고정 글이면 맨 앞에 압정 아이콘), 그리고 작성자(mine)에게만 보이는 수정·삭제 버튼.
+// S-24 글 머리: 제목, 작성자·날짜·조회·댓글 수(고정 글이면 맨 앞에 압정 아이콘), 그리고 작성자(mine)에게만 보이는 수정·삭제 버튼.
 interface Props {
   post: Post
   commentCount: number
@@ -28,9 +28,9 @@ defineEmits<{ (e: 'edit'): void; (e: 'delete'): void }>()
       <BaseRelativeTime :value="post.createdAt" />
       <span v-if="isEdited(post)">(수정됨)</span>
       <span aria-hidden="true">·</span>
-      <span>댓글 {{ commentCount }}</span>
-      <span aria-hidden="true">·</span>
       <span>조회 {{ post.viewCount }}</span>
+      <span aria-hidden="true">·</span>
+      <span>댓글 {{ commentCount }}</span>
     </div>
     <div v-if="post.mine" class="flex gap-2 pt-1">
       <BaseButton variant="secondary" size="sm" @click="$emit('edit')">수정</BaseButton>

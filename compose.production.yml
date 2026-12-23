@@ -55,6 +55,7 @@ services:
       AI_HELPER_MODEL: ${AI_HELPER_MODEL:-gpt-4o}
       AI_IMAGE_MODEL: ${AI_IMAGE_MODEL:-gpt-image-2}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-20}
+      AI_UNLIMITED_ACCOUNTS: ${AI_UNLIMITED_ACCOUNTS:-}
       AI_ALLOW_EVAL_EXTRACT: ${AI_ALLOW_EVAL_EXTRACT:-false}
       AI_RECOVER_ON_STARTUP: ${AI_RECOVER_ON_STARTUP:-true}
       # 챗봇 환경 차단막. false 면 운영자 스위치와 상관없이 챗봇을 닫는다(AssistantSettingService).

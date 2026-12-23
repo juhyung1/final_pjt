@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import { AI_STAGES } from '@/utils/aiWaitStages'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -68,15 +69,18 @@ const roleHint = computed(() => {
           <p class="text-xs font-semibold text-ink-muted">기준</p>
           <p class="text-body-md font-semibold text-ink">{{ basis }}</p>
         </div>
-        <BaseButton
-          :variant="proposalsLoaded || ai.status.value !== 'idle' ? 'secondary' : 'primary'"
-          :loading="busy"
-          loading-text="제안 받는 중…"
-          :disabled="proposalsLoading || !jobRoleId"
-          @click="page.requestProposals"
-        >
-          {{ proposalsLoaded || ai.status.value !== 'idle' ? '다시 제안 받기' : 'AI 제안 받기' }}
-        </BaseButton>
+        <div class="flex flex-col items-start gap-1">
+          <AiQuotaNotice />
+          <BaseButton
+            :variant="proposalsLoaded || ai.status.value !== 'idle' ? 'secondary' : 'primary'"
+            :loading="busy"
+            loading-text="제안 받는 중…"
+            :disabled="proposalsLoading || !jobRoleId"
+            @click="page.requestProposals"
+          >
+            {{ proposalsLoaded || ai.status.value !== 'idle' ? '다시 제안 받기' : 'AI 제안 받기' }}
+          </BaseButton>
+        </div>
       </div>
       <p v-if="roleHint" id="proposal-role-hint" class="text-xs text-text-muted">{{ roleHint }}</p>
       <p v-if="competencyHint" class="text-sm text-ink-soft" role="status">

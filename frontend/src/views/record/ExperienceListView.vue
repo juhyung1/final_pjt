@@ -61,31 +61,37 @@ const showSearchDraft = import.meta.env.DEV
 
 <template>
   <div class="flex flex-col gap-6">
-    <BasePageHeader title="경험 목록">
-      <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">기록 작성</BaseButton>
-    </BasePageHeader>
+    <!-- 1100px 부터는 버튼을 첫 내용 줄의 오른쪽 끝에 놓는다(DOM 순서는 버튼이 먼저, 사본 없음). -->
+    <div
+      class="flex flex-col gap-6 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:gap-2.5"
+    >
+      <BasePageHeader title="경험 목록" class="min-[1100px]:order-last min-[1100px]:shrink-0">
+        <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">기록 작성</BaseButton>
+      </BasePageHeader>
+      <div class="flex min-w-0 flex-col gap-6 min-[1100px]:flex-1">
+        <ExperienceSearchDraft v-if="showSearchDraft" />
 
-    <ExperienceSearchDraft v-if="showSearchDraft" />
-
-    <div data-tour="experience-filter">
-      <BaseButton
-        variant="secondary"
-        aria-controls="experience-filter"
-        :aria-expanded="isFilterOpen"
-        @click="isFilterOpen = !isFilterOpen"
-      >
-        필터 ({{ appliedChips.length }})
-      </BaseButton>
-      <BaseCollapse id="experience-filter" :open="isFilterOpen" class="pt-2">
-        <ExperienceFilterBar
-          v-model="filters"
-          :competency-options="competencyOptions"
-          :range-error="rangeError"
-          :has-filter="hasFilter"
-          @apply="list.applyFilters"
-          @reset="list.resetFilters"
-        />
-      </BaseCollapse>
+        <div data-tour="experience-filter">
+          <BaseButton
+            variant="secondary"
+            aria-controls="experience-filter"
+            :aria-expanded="isFilterOpen"
+            @click="isFilterOpen = !isFilterOpen"
+          >
+            필터 ({{ appliedChips.length }})
+          </BaseButton>
+          <BaseCollapse id="experience-filter" :open="isFilterOpen" class="pt-2">
+            <ExperienceFilterBar
+              v-model="filters"
+              :competency-options="competencyOptions"
+              :range-error="rangeError"
+              :has-filter="hasFilter"
+              @apply="list.applyFilters"
+              @reset="list.resetFilters"
+            />
+          </BaseCollapse>
+        </div>
+      </div>
     </div>
     <BaseAppliedFilters
       :chips="appliedChips"

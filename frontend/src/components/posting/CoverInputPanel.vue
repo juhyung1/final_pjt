@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { MAX_QUESTION_CHARS } from '@/api/coverLetter'
@@ -131,6 +132,8 @@ const go = (id: string | number) => router.push({ name: 'CoverLetter', params: {
       <BaseButton type="submit" size="md" :loading="isBusy" loading-text="초안 만드는 중…"
         >초안 만들기</BaseButton
       >
+      <!-- 이 화면의 AI(초안·첨삭)가 함께 쓰는 횟수라 여기 한 번만 보인다 -->
+      <AiQuotaNotice class="self-center" />
     </BaseStickyActions>
   </BaseCard>
 </template>
