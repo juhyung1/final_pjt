@@ -39,7 +39,8 @@ ALLOWLIST = ROOT / "backend/src/main/resources/ai/extract-allowlist-v1.txt"  # �
 ALIAS_MANUAL = ROOT / "data/seed/skill_alias_v1/skill_alias_manual.csv"  # 운영 skill_alias 시드의 원본 (AUTO 줄만 별칭으로 쓴다)
 
 BASE_URL = "https://gms.ssafy.io/gmsapi/api.openai.com/v1"  # 기본값. .env 의 AI_BASE_URL 이 있으면 그 값 (base_url())
-MODEL = "gpt-4o-mini"
+APP_YML = ROOT / "backend/src/main/resources/application.yml"
+MODEL = "gpt-4o-mini"  # v5(예전 서버)를 다시 낼 때만 쓰는 모델. v6 는 server_extract_model()
 # 프롬프트 버전별 기본값. v5 = 후처리 없음·temperature 0.2 (예전 서버), v6 = 후처리·temperature 0 (서버 기본, AI_EXTRACT_TEMPERATURE)
 PROMPT_VERSIONS = {"v5": {"label": "extract-v5", "temperature": 0.2, "post_process": False},
                    "v6": {"label": "extract-v6", "temperature": 0.0, "post_process": True}}
@@ -56,6 +57,12 @@ def read_env_value(name):
             if line.startswith(name + "="):
                 return line.split("=", 1)[1].strip().strip('"') or None
     return None
+
+
+def server_extract_model():
+    """서버와 같은 순서: .env 의 AI_EXTRACT_MODEL, 없으면 application.yml 의 기본값."""
+    default = re.search(r"\$\{AI_EXTRACT_MODEL:([^}]+)\}", APP_YML.read_text(encoding="utf-8")).group(1)
+    return read_env_value("AI_EXTRACT_MODEL") or default
 
 
 def read_env_key():
@@ -363,7 +370,7 @@ def main():
     parser.add_argument("--report", metavar="VERSION", help="호출하지 않고 그 버전 결과의 자동 지표만 낸다")
     parser.add_argument("--prompt-version", choices=sorted(PROMPT_VERSIONS), default="v6",
                         help="v6(기본): 허용 목록 후처리 + temperature 0. v5: 후처리 없이 temperature 0.2 (예전 동작을 다시 낼 때)")
-    parser.add_argument("--model", default=MODEL, help=f"추출에 쓸 모델 (기본 {MODEL}, 서버 AI_EXTRACT_MODEL)")
+    parser.add_argument("--model", help=f"추출에 쓸 모델 (기본: v6 는 서버의 AI_EXTRACT_MODEL, v5 는 {MODEL})")
     parser.add_argument("--temperature", type=float, help="기본: v6 는 0, v5 는 0.2 (서버 AI_EXTRACT_TEMPERATURE)")
     parser.add_argument("--self-test", action="store_true", help="후처리·허용 목록 자체 점검 (AI 호출 없음)")
     parser.add_argument("--out-dir", type=Path, metavar="DIR",
@@ -382,12 +389,14 @@ def main():
         parser.error(f"{args.out_dir} 에 결과 파일이 이미 있다. 덮어쓰지 않는다 (다른 폴더를 주거나 --skip-existing)")
 
     key = read_env_key()
+    model = args.model or (server_extract_model() if args.prompt_version == "v6" else MODEL)
+    print(f"모델 {model} (gpt-4o 는 mini 보다 크레딧을 훨씬 많이 쓴다)")
     version, system = read_prompt(args.prompt_version)
     setting = PROMPT_VERSIONS[args.prompt_version]
     temperature = setting["temperature"] if args.temperature is None else args.temperature
     allow_names = read_allowlist() if setting["post_process"] else []
     alias_keys = load_alias_keys() if setting["post_process"] else {}
-    settings = run_settings(version, args.model, temperature, setting["post_process"], allow_names, base_url_host())
+    settings = run_settings(version, model, temperature, setting["post_process"], allow_names, base_url_host())
     competencies = read_competencies()
     competency_ids = {c["id"] for c in competencies}
     csv.field_size_limit(10 ** 8)
@@ -417,7 +426,7 @@ def main():
             data["body"] = data.pop("body")
         user = ("아래 <data> 는 채용 공고 데이터다. 규칙에 맞춰 JSON 으로 요구 역량을 뽑아라.\n<data>\n"
                 + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n</data>")
-        content, usage, latency = call(key, system, user, args.model, temperature)
+        content, usage, latency = call(key, system, user, model, temperature)
         kept, dropped, moved, failure = validate(content, body, competency_ids)
         if setting["post_process"] and not failure:  # 서버도 검증에 실패한 응답에는 후처리를 하지 않는다
             kept = post_process(body, kept, allow_names, alias_keys)

@@ -6,14 +6,19 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +58,11 @@ public class ExperienceService {
     static final int MAX_KEYWORD = 50;
     /** 한 일 글자 수. 화면(EXPERIENCE_TASK_MAX)과 같다. */
     static final int MAX_TASK = 5000;
+    private static final String COLUMNS = "e.id, e.done_date, e.type, e.task, e.output_link, e.revision, e.created_at, e.updated_at, e.title, e.end_date, e.ongoing";
+    private static final RowMapper<Experience> EXPERIENCE_ROW = (rs, n) -> new Experience(rs.getLong("id"),
+            rs.getObject("done_date", LocalDate.class), rs.getObject("end_date", LocalDate.class), rs.getBoolean("ongoing"),
+            rs.getString("type"), rs.getString("task"), rs.getString("output_link"), rs.getString("title"), rs.getInt("revision"),
+            rs.getObject("created_at", LocalDateTime.class), rs.getObject("updated_at", LocalDateTime.class), List.of(), List.of());
     private final JdbcTemplate db;
     private final AnalysisInputLock inputLock;
     private final ChallengeMapper challengeMapper;
@@ -81,15 +91,30 @@ public class ExperienceService {
 
     @Transactional(readOnly = true)
     public Experience get(long userId, long id) {
-        List<Experience> rows = db.query("SELECT id, done_date, type, task, output_link, revision, created_at, updated_at, title, end_date, ongoing FROM experience WHERE id = ? AND user_id = ?",
-                (rs, n) -> new Experience(rs.getLong(1), rs.getObject(2, LocalDate.class), rs.getObject(10, LocalDate.class), rs.getBoolean(11), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(9), rs.getInt(6), rs.getObject(7, LocalDateTime.class), rs.getObject(8, LocalDateTime.class), List.of(), List.of()), id, userId);
+        List<Experience> rows = db.query("SELECT " + COLUMNS + " FROM experience e WHERE e.id = ? AND e.user_id = ?", EXPERIENCE_ROW, id, userId);
         if (rows.isEmpty()) throw notFound();
-        Experience e = rows.getFirst();
-        List<Tag> tags = db.query("SELECT c.id, c.display_name, ec.level FROM experience_competency ec JOIN competency c ON c.id = ec.competency_id WHERE ec.experience_id = ? ORDER BY c.id",
-                (rs, n) -> new Tag(rs.getLong(1), rs.getString(2), rs.getInt(3)), id);
-        List<Checkin> checkins = db.query("SELECT id, job_role_id, reason, retry_intent, immersion, difficulty, done_date FROM checkin WHERE experience_id = ? AND user_id = ? ORDER BY done_date, id",
-                (rs, n) -> new Checkin(rs.getLong(1), rs.getObject(2, Long.class), rs.getString(3), rs.getObject(4, Integer.class), rs.getObject(5, Integer.class), rs.getString(6), rs.getObject(7, LocalDate.class)), id, userId);
-        return new Experience(e.id(), e.doneDate(), e.endDate(), e.ongoing(), e.type(), e.task(), e.outputLink(), e.title(), e.revision(), e.createdAt(), e.updatedAt(), tags, checkins);
+        return withDetails(userId, rows).getFirst();
+    }
+
+    /** 태그와 체크아웃을 경험 id 묶음으로 한 번씩만 읽어 붙인다(건마다 읽으면 한 쪽 50건에 SQL 이 150번 더 나간다). */
+    private List<Experience> withDetails(long userId, List<Experience> rows) {
+        if (rows.isEmpty()) return List.of();
+        List<Object> ids = new ArrayList<>(rows.stream().map(Experience::id).toList());
+        String in = String.join(",", Collections.nCopies(ids.size(), "?"));
+        Map<Long, List<Tag>> tags = new HashMap<>();
+        db.query("SELECT ec.experience_id, c.id, c.display_name, ec.level FROM experience_competency ec JOIN competency c ON c.id = ec.competency_id WHERE ec.experience_id IN (" + in + ") ORDER BY ec.experience_id, c.id",
+                (RowCallbackHandler) rs -> tags.computeIfAbsent(rs.getLong(1), k -> new ArrayList<>())
+                        .add(new Tag(rs.getLong(2), rs.getString(3), rs.getInt(4))), ids.toArray());
+        List<Object> args = new ArrayList<>(ids);
+        args.add(userId);
+        Map<Long, List<Checkin>> checkins = new HashMap<>();
+        db.query("SELECT experience_id, id, job_role_id, reason, retry_intent, immersion, difficulty, done_date FROM checkin WHERE experience_id IN (" + in + ") AND user_id = ? ORDER BY experience_id, done_date, id",
+                (RowCallbackHandler) rs -> checkins.computeIfAbsent(rs.getLong(1), k -> new ArrayList<>())
+                        .add(new Checkin(rs.getLong(2), rs.getObject(3, Long.class), rs.getString(4), rs.getObject(5, Integer.class),
+                                rs.getObject(6, Integer.class), rs.getString(7), rs.getObject(8, LocalDate.class))), args.toArray());
+        return rows.stream().map(e -> new Experience(e.id(), e.doneDate(), e.endDate(), e.ongoing(), e.type(), e.task(), e.outputLink(),
+                e.title(), e.revision(), e.createdAt(), e.updatedAt(), tags.getOrDefault(e.id(), List.of()),
+                checkins.getOrDefault(e.id(), List.of()))).toList();
     }
 
     /**
@@ -123,8 +148,8 @@ public class ExperienceService {
         long total = db.queryForObject("SELECT COUNT(*)" + where, Long.class, args.toArray());
         List<Object> paged = new ArrayList<>(args); paged.add(size); paged.add(page * size);
         String direction = sort.endsWith("asc") ? " ASC" : " DESC";
-        List<Long> ids = db.queryForList("SELECT e.id" + where + " ORDER BY e.done_date" + direction + ", e.id" + direction + " LIMIT ? OFFSET ?", Long.class, paged.toArray());
-        return new PageResponse<>(ids.stream().map(id -> get(userId, id)).toList(), page, size, total);
+        List<Experience> rows = db.query("SELECT " + COLUMNS + where + " ORDER BY e.done_date" + direction + ", e.id" + direction + " LIMIT ? OFFSET ?", EXPERIENCE_ROW, paged.toArray());
+        return new PageResponse<>(withDetails(userId, rows), page, size, total);
     }
 
     @Transactional

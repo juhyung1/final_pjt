@@ -120,3 +120,44 @@ test('로그인에 10번 실패하면 잠시 뒤에 하라고 알린다', async 
   await password.press('Enter')
   await expect(page.getByText('로그인을 여러 번 실패했어요.')).toBeVisible()
 })
+
+test('관심 공고 2쪽에서 뒤로 가면 1쪽이 나온다', async ({ page }) => {
+  await loginAs(page, '/postings')
+  // mock 의 관심 공고는 몇 건뿐이라, 첫 항목을 25건으로 늘려 두 쪽을 만든다
+  await page.evaluate(async () => {
+    const { default: http } = await import('/src/api/http.ts' as string)
+    const send = http.defaults.adapter
+    http.defaults.adapter = async (config: { url?: string; params?: { page?: number } }) => {
+      const response = await send(config)
+      if (config.url !== '/saved-postings') return response
+      const current = Number(config.params?.page ?? 0)
+      const rows = Array.from({ length: 25 }, (_, i) => ({
+        id: i + 1,
+        postingId: i + 1,
+        livePostingId: null,
+        title: `관심 공고 ${i + 1}번`,
+        company: '회사',
+        expiresAt: null,
+        expired: false,
+        reason: '',
+        note: null,
+        savedAt: '2026-12-20T10:00:00',
+      }))
+      const content = rows.slice(current * 20, (current + 1) * 20)
+      return { ...response, data: { ...response.data, content, totalElements: rows.length } }
+    }
+    // 새로고침하면 위 응답이 사라지므로 화면 안에서 옮긴다
+    history.pushState({}, '', '/scraps')
+    dispatchEvent(new PopStateEvent('popstate', { state: null }))
+  })
+  await expect(page.getByRole('link', { name: '회사 · 관심 공고 1번', exact: true })).toBeVisible()
+  await page
+    .getByRole('navigation', { name: '페이지 이동' })
+    .getByText('2', { exact: true })
+    .click()
+  await expect(page).toHaveURL(/\/scraps\?page=1$/)
+  await expect(page.getByRole('link', { name: '회사 · 관심 공고 21번', exact: true })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/scraps$/)
+  await expect(page.getByRole('link', { name: '회사 · 관심 공고 1번', exact: true })).toBeVisible()
+})
