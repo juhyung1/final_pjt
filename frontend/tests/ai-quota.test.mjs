@@ -35,7 +35,7 @@ test('quotaMessage: 0이면 다 썼다고 알리고 내일 0시에 채워진다�
 test('운영자(unlimited)는 남은 횟수가 0이어도 다 쓴 것이 아니고 제한이 없다고 알린다', () => {
   const admin = { ...quota(0), unlimited: true }
   assert.equal(isQuotaExhausted(admin), false)
-  assert.equal(quotaMessage(admin), '운영자는 AI 횟수 제한이 없어요.')
+  assert.equal(quotaMessage(admin), 'AI 횟수 제한이 없어요.')
   assert.deepEqual(toAiQuota(admin), admin)
 })
 

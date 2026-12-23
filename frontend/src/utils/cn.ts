@@ -9,6 +9,7 @@ const twMerge = extendTailwindMerge({
     theme: {
       text: [
         'xs',
+        'chip',
         'sm',
         'md',
         'control',
@@ -106,7 +107,7 @@ const twMerge = extendTailwindMerge({
         'table-hl',
         'tab-idle',
       ],
-      font: ['heading', 'body', 'component'],
+      font: ['heading', 'body', 'component', 'brand'],
       radius: ['sm', 'md', 'lg', 'full', 'row', 'chip', 'dialog', 'modal', 'fab'],
       shadow: ['sm', 'md', 'lg', 'modal', 'confirm', 'dialog', 'toast', 'fab'],
     },

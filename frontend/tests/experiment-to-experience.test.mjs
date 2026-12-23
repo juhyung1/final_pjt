@@ -51,7 +51,11 @@ test('실험 + 회고는 한 일 초안과 직무, 결과물 링크가 된다', 
 })
 
 test('회고나 직무가 없으면 실험 이름만 채운다', () => {
-  const draft = experimentToExperienceDraft({ task: '  로그인 테스트  ', jobRoleId: null, retrospective: null })
+  const draft = experimentToExperienceDraft({
+    task: '  로그인 테스트  ',
+    jobRoleId: null,
+    retrospective: null,
+  })
   assert.deepEqual(draft, {
     title: '로그인 테스트',
     task: '실험: 로그인 테스트',
@@ -152,10 +156,16 @@ test('다시 만든 분석도 분석 이력 mock 에 나온다', () => {
 
 test('체크아웃 칸은 직무 목록을 읽는 동안에도 미리 고른 직무를 비우지 않고, 읽기에 실패하면 보이지 않는 값을 비운다', () => {
   const options = read('../src/features/experience/composables/useJobRoleOptions.ts')
-  assert.match(options, /rolesLoading\.value = true[\s\S]*?finally \{\s*rolesLoading\.value = false/)
+  assert.match(
+    options,
+    /rolesLoading\.value = true[\s\S]*?finally \{\s*rolesLoading\.value = false/,
+  )
   // 미리 고른 직무는 새 기록(실험에서 온 기록)에만 있고, 실패해서 목록에 안 보이면 비운다
   const record = read('../src/features/experience/composables/useCheckinForm.ts')
-  assert.match(record, /message === '' \|\| typeof id !== 'number' \|\| source\(\)\.checkin\) return/)
+  assert.match(
+    record,
+    /message === '' \|\| typeof id !== 'number' \|\| source\(\)\.checkin\) return/,
+  )
   assert.match(record, /\.some\(\(role\) => role\.id === id\)\) values\.value\.jobRole = ''/)
   const fields = read('../src/features/experience/components/ExperienceCheckinFields.vue')
   assert.match(
@@ -169,7 +179,10 @@ test('체크아웃 칸은 직무 목록을 읽는 동안에도 미리 고른 직
 test('체크아웃 저장 중에는 X·Esc 로 닫히지 않고, 작성 화면은 체크아웃을 저장한 뒤에 다시 만든다', () => {
   const modal = read('../src/features/experience/components/CheckinModal.vue')
   // 닫으려는 값(false)은 저장 중이면 버리고, 모달은 v-model 대신 이 함수를 거친다
-  assert.match(modal, /function onModalUpdate\(value: boolean\) \{\s*if \(!value && saving\.value\) return\s*open\.value = value/)
+  assert.match(
+    modal,
+    /function onModalUpdate\(value: boolean\) \{\s*if \(!value && saving\.value\) return\s*open\.value = value/,
+  )
   assert.match(modal, /:model-value="open"[\s\S]{0,120}@update:model-value="onModalUpdate"/)
   assert.doesNotMatch(modal, /<BaseModal v-model="open"/)
   assert.match(modal, /:busy="saving"/)
@@ -180,7 +193,10 @@ test('체크아웃 저장 중에는 X·Esc 로 닫히지 않고, 작성 화면�
     /if \(hasCheckin && record\.experimentId !== null\)\s*await experimentReturn\.finish\(record\.experimentId\)/,
   )
   // 상세 화면에는 더 이상 다시 만들기가 없다
-  assert.doesNotMatch(read('../src/views/record/ExperienceDetailView.vue'), /useExperimentReturn|fromExperiment/)
+  assert.doesNotMatch(
+    read('../src/views/record/ExperienceDetailView.vue'),
+    /useExperimentReturn|fromExperiment/,
+  )
 })
 
 test('다시 만들기가 실패했으면 비교 결과가 없거나 불러오지 못했어도 "새 기록 반영해 다시 비교"가 보인다', () => {
@@ -189,16 +205,28 @@ test('다시 만들기가 실패했으면 비교 결과가 없거나 불러오�
   assert.ok(button > 0)
   // 안내와 버튼은 헤더 바로 아래, 상태별 분기(비교 불가·불러오는 중·오류·결과 없음·결과) 앞에 있다
   assert.ok(view.indexOf('<CompareHeader') < button)
-  for (const branch of ['<CompareBlocked', '<BaseSkeletonArea v-else-if="loading && !compare"', '<LoadError', '<BaseEmpty v-else-if="compare && !role"', '<template v-else-if="compare && role">']) {
+  for (const branch of [
+    '<CompareBlocked',
+    '<BaseSkeletonArea v-else-if="loading && !compare"',
+    '<LoadError',
+    '<BaseEmpty v-else-if="compare && !role"',
+    '<template v-else-if="compare && role">',
+  ]) {
     assert.ok(button < view.indexOf(branch), `${branch} 앞에 있어야 한다`)
   }
   // 결과가 있는 분기 안에는 같은 버튼이 다시 없다(두 번 보이지 않는다)
   assert.equal(view.split('새 기록 반영해 다시 비교').length - 1, 1)
   // 실패해서 돌아왔다는 사실만으로 보인다. 비교 결과(compare)에 기대지 않는다
   const src = read('../src/features/experiment/composables/useExperimentCompare.ts')
-  assert.match(src, /canRecompare = computed\(\s*\(\) => rebuildFailed\.value \|\| compare\.value\?\.after\?\.status === 'STALE'/)
+  assert.match(
+    src,
+    /canRecompare = computed\(\s*\(\) => rebuildFailed\.value \|\| compare\.value\?\.after\?\.status === 'STALE'/,
+  )
   // 누르면 다시 만든 뒤 비교를 새로 읽는다(결과가 없었거나 읽기에 실패했어도 다시 읽는다)
-  assert.match(src, /async function recompare\(\) \{\s*const ok = await afterRebuild\.rebuild\(id\.value\)\s*if \(ok\) rebuildFailed\.value = false\s*await load\(\)/)
+  assert.match(
+    src,
+    /async function recompare\(\) \{\s*const ok = await afterRebuild\.rebuild\(id\.value\)\s*if \(ok\) rebuildFailed\.value = false\s*await load\(\)/,
+  )
 })
 
 test('다시 만들기 실패 + 비교 결과 없음, 다시 만들기 실패 + 비교 읽기 오류 모두 같은 버튼을 쓴다', () => {

@@ -40,7 +40,7 @@ const { email, form, isLoading, isExpired, submitting, formError, fieldErrors, s
           :errors="fieldErrors"
         />
         <p v-if="formError" class="text-label text-danger-600" role="alert">{{ formError }}</p>
-        <BaseButton type="submit" block :loading="submitting" loading-text="가입 중…">
+        <BaseButton type="submit" block :loading="submitting" loading-text="가입 중">
           가입하고 시작하기
         </BaseButton>
       </form>

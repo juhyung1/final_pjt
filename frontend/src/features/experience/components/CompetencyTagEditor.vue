@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseInput from '@/components/common/BaseInput.vue'
@@ -114,7 +115,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
         variant="secondary"
         size="sm"
         :loading="ai.isBusy.value"
-        loading-text="추천 중…"
+        loading-text="추천 중"
         @click="ai.request"
       >
         AI 역량 추천 받기
@@ -125,6 +126,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
           : '저장된 기록으로 추천해요. 고친 내용은 저장한 뒤에 반영돼요.'
       }}</span>
     </div>
+    <AiQuotaNotice class="block text-right" />
     <AiStatus
       v-if="
         ['pending', 'running', 'failed', 'timeout'].includes(ai.job.status.value) ||
@@ -149,7 +151,7 @@ defineExpose({ focusSearch: () => searchWrap.value?.querySelector('input')?.focu
         variant="ghost"
         size="sm"
         :loading="searching"
-        loading-text="불러오는 중…"
+        loading-text="불러오는 중"
         @click="fetchSuggestions"
       >
         다시 시도

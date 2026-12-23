@@ -81,7 +81,7 @@ const VIEWS: { view: CoverView; label: string }[] = [
           v-if="view === 'write'"
           size="sm"
           :loading="isReviewing"
-          loading-text="첨삭 중…"
+          loading-text="첨삭 중"
           :disabled="isBusy || !text.trim()"
           :aria-describedby="text.trim() ? undefined : reasonId"
           @click="$emit('review')"
@@ -92,7 +92,7 @@ const VIEWS: { view: CoverView; label: string }[] = [
           size="sm"
           :disabled="finalSaved"
           :loading="saving"
-          loading-text="저장 중…"
+          loading-text="저장 중"
           @click="$emit('save-final')"
           >최종본 저장</BaseButton
         >

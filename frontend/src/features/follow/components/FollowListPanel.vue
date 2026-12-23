@@ -52,7 +52,7 @@ const tabs = computed(() => [
         variant="secondary"
         size="sm"
         :loading="loading"
-        loading-text="불러오는 중…"
+        loading-text="불러오는 중"
         @click="$emit('more')"
         >더 보기</BaseButton
       >

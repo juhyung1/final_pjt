@@ -9,8 +9,17 @@ import PasswordRuleList from './PasswordRuleList.vue'
 import SettingRow from './SettingRow.vue'
 
 // 설정 "비밀번호". 비밀번호로 로그인하는 회원에게만 보인다(구글 가입 회원은 비밀번호가 없다). "변경"을 누르면 입력칸이 펼쳐진다.
-const { form, submitting, isChanged, formError, fieldErrors, onBlur, submit, reset } =
-  usePasswordChange()
+const {
+  form,
+  submitting,
+  isChanged,
+  formError,
+  fieldErrors,
+  onBlur,
+  onCurrentBlur,
+  submit,
+  reset,
+} = usePasswordChange()
 
 const isOpen = ref(false)
 const formEl = useTemplateRef<HTMLFormElement>('formEl')
@@ -42,7 +51,7 @@ function cancel() {
           enterkeyhint="next"
           required
           :error="fieldErrors.currentPassword"
-          @blur="onBlur('currentPassword')"
+          @blur="onCurrentBlur"
         />
         <BasePasswordInput
           v-model="form.newPassword"
@@ -66,7 +75,7 @@ function cancel() {
         />
         <p v-if="formError" class="text-label text-danger-600" role="alert">{{ formError }}</p>
         <div class="flex gap-2">
-          <BaseButton type="submit" size="sm" :loading="submitting" loading-text="바꾸는 중…">
+          <BaseButton type="submit" size="sm" :loading="submitting" loading-text="바꾸는 중">
             비밀번호 바꾸기
           </BaseButton>
           <!-- 입력칸을 벗어나며 뜨는 오류로 버튼이 밀려 눌리지 않는 일을 막으려고 mousedown 에서 초점을 옮기지 않는다 -->

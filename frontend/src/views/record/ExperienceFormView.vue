@@ -129,7 +129,7 @@ const savedExperienceId = computed(() => {
         저장하면 이 기록으로 만든 분석이 오래된 것으로 바뀌어요.
       </p>
       <p v-if="returning" class="text-sm text-ink-soft" role="status">
-        새 기록을 전후 비교에 반영하는 중이에요…
+        새 기록을 전후 비교에 반영하는 중이에요.
       </p>
       <ExperienceFormActions
         :is-first="step === 1"

@@ -60,33 +60,38 @@ function removeApplied(key: ExperienceFilterChip['key']) {
 
 <template>
   <div class="flex flex-col gap-6">
-    <BasePageHeader title="경험 목록">
-      <BasePlusButton label="기록 작성" :to="{ name: 'ExperienceNew' }" />
-    </BasePageHeader>
+    <!-- 1100px 부터는 버튼을 검색 줄의 오른쪽 끝에 놓는다(DOM 순서는 버튼이 먼저, 사본 없음). -->
+    <div
+      class="flex flex-col gap-6 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:gap-3"
+    >
+      <BasePageHeader title="경험 목록" class="min-[1100px]:order-last min-[1100px]:shrink-0">
+        <BasePlusButton label="기록 작성" :to="{ name: 'ExperienceNew' }" />
+      </BasePageHeader>
 
-    <div data-tour="experience-filter">
-      <BaseSearchBar
-        v-model="keywordInput"
-        label="경험 검색"
-        recent-scope="experience"
-        placeholder="제목·키워드 검색"
-        :maxlength="KEYWORD_MAX"
-        :filter-count="panelFilterCount(appliedChips)"
-        @search="list.search"
-        @reset="list.resetFilters"
-      >
-        <template #filter="{ close }">
-          <ExperienceFilterBar
-            v-model="filters"
-            :roles="roles"
-            :competency-options="competencyOptions"
-            :range-error="rangeError"
-            @apply="list.applyFilters"
-            @reset="list.resetFilters"
-            @close="close"
-          />
-        </template>
-      </BaseSearchBar>
+      <div data-tour="experience-filter" class="min-w-0 min-[1100px]:flex-1">
+        <BaseSearchBar
+          v-model="keywordInput"
+          label="경험 검색"
+          recent-scope="experience"
+          placeholder="제목·키워드 검색"
+          :maxlength="KEYWORD_MAX"
+          :filter-count="panelFilterCount(appliedChips)"
+          @search="list.search"
+          @reset="list.resetFilters"
+        >
+          <template #filter="{ close }">
+            <ExperienceFilterBar
+              v-model="filters"
+              :roles="roles"
+              :competency-options="competencyOptions"
+              :range-error="rangeError"
+              @apply="list.applyFilters"
+              @reset="list.resetFilters"
+              @close="close"
+            />
+          </template>
+        </BaseSearchBar>
+      </div>
     </div>
     <BaseAppliedFilters
       :chips="appliedChips"

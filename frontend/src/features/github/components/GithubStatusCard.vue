@@ -78,7 +78,7 @@ defineEmits<{ (e: 'start'): void; (e: 'disconnect'): void }>()
       <BaseButton
         v-else
         :loading="starting"
-        loading-text="연결 중…"
+        loading-text="연결 중"
         :disabled="!canStart"
         @click="$emit('start')"
       >

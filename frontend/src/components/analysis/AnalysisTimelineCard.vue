@@ -47,7 +47,7 @@ const NOTICE =
     >
       <p class="text-danger-ink">{{ error.message || '변화 흐름을 불러오지 못했어요.' }}</p>
       <p v-if="error.requestId" class="text-sm text-ink-muted">문의 번호 {{ error.requestId }}</p>
-      <BaseButton variant="secondary" :loading="loading" loading-text="불러오는 중…" @click="load"
+      <BaseButton variant="secondary" :loading="loading" loading-text="불러오는 중" @click="load"
         >다시 불러오기</BaseButton
       >
     </div>
@@ -67,7 +67,7 @@ const NOTICE =
           size="sm"
           variant="secondary"
           :loading="loading"
-          loading-text="불러오는 중…"
+          loading-text="불러오는 중"
           @click="load"
         >
           다시 불러오기

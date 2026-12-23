@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import AiStatus from '@/components/ai/AiStatus.vue'
 import AiStopButton from '@/components/ai/AiStopButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -144,6 +145,7 @@ useAlertClearance(panel)
           보내기
         </BaseButton>
       </form>
+      <AiQuotaNotice class="block" />
     </div>
   </section>
 </template>

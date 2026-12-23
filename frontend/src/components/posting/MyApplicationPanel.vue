@@ -159,7 +159,7 @@ async function remove() {
             class="ml-auto"
             type="submit"
             :loading="saving"
-            loading-text="저장 중…"
+            loading-text="저장 중"
             :disabled="deleting || app.isUnchanged.value"
           >
             저장
@@ -183,7 +183,7 @@ async function remove() {
       confirm-label="삭제"
       danger
       :loading="deleting"
-      loading-text="삭제 중…"
+      loading-text="삭제 중"
       :error="deleteError"
       @confirm="remove"
     />

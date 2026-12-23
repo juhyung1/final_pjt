@@ -149,7 +149,7 @@ const canExtractAgain = computed(
           <BaseButton
             type="submit"
             :loading="isSaving"
-            loading-text="저장 중…"
+            loading-text="저장 중"
             :disabled="!roles.length"
             >{{ item ? '저장' : '등록' }}</BaseButton
           >

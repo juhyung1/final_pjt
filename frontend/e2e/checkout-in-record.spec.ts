@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { loginAs, nextRecordStep, openScreen } from './helpers'
+import { loginAs, openScreen } from './helpers'
+import { nextRecordStep } from './recordSteps'
 
 // 새 경험을 저장하면 1분 체크아웃이 팝업으로 뜬다(WT-07). mock 데이터는 메모리에만 있어서 저장 뒤에는 새로고침 없이 확인한다.
 const TITLE = 'e2e 새 기록 제목'

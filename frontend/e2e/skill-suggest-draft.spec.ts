@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { login, nextRecordStep, openScreen } from './helpers'
+import { login, openScreen } from './helpers'
+import { nextRecordStep } from './recordSteps'
 
 // 저장하지 않은 새 기록에서 지금 쓴 글로 AI 역량 추천을 받는다(WT-07). mock 이라 AI 를 부르지 않는다.
 const confirmButtons = (page: Page) => page.getByRole('button', { name: / 확정$/ })

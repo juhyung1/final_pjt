@@ -71,7 +71,7 @@ async function onOpen(item: NotificationItem) {
         size="sm"
         :disabled="unreadCount === 0"
         :loading="isMarkingAll"
-        loading-text="처리 중…"
+        loading-text="처리 중"
         @click="all.markAllRead"
       >
         모두 읽음
@@ -109,7 +109,7 @@ async function onOpen(item: NotificationItem) {
       <BaseButton
         variant="secondary"
         :loading="isLoading"
-        loading-text="불러오는 중…"
+        loading-text="불러오는 중"
         @click="list.loadMore()"
         >더 보기</BaseButton
       >

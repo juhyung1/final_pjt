@@ -7,7 +7,7 @@ interface Props {
   isFirst: boolean
   isLast: boolean
   submitting: boolean
-  saved?: boolean // 저장이 끝나 팝업이 떠 있다. 버튼을 잠그되 "저장 중…"은 보이지 않는다
+  saved?: boolean // 저장이 끝나 팝업이 떠 있다. 버튼을 잠그되 "저장 중"은 보이지 않는다
 }
 
 defineProps<Props>()
@@ -42,7 +42,7 @@ function ignoreDoubleClick(event: MouseEvent) {
       type="submit"
       :disabled="saved"
       :loading="submitting"
-      loading-text="저장 중…"
+      loading-text="저장 중"
       @click="ignoreDoubleClick"
     >
       {{ isLast ? '저장하기' : '다음' }}

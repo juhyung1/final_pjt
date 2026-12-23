@@ -146,7 +146,7 @@ watch(() => route.hash, revealIfTargeted)
       confirm-label="삭제"
       danger
       :loading="f.removing.value"
-      loading-text="삭제 중…"
+      loading-text="삭제 중"
       :error="f.removeError.value"
       @confirm="f.onRemove"
     />

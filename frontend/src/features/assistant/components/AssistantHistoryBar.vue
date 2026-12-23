@@ -41,8 +41,8 @@ function press(event: MouseEvent, action: 'more' | 'retry') {
       :aria-disabled="status === 'loading' || undefined"
       @click="press($event, 'more')"
     >
-      {{ status === 'loading' ? '이전 대화를 불러오는 중…' : '이전 대화 더 보기' }}
+      {{ status === 'loading' ? '이전 대화를 불러오는 중' : '이전 대화 더 보기' }}
     </BaseTextButton>
-    <p v-else>이전 대화를 불러오는 중…</p>
+    <p v-else>이전 대화를 불러오는 중</p>
   </div>
 </template>

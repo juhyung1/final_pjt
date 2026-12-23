@@ -37,7 +37,7 @@ const { editDraft } = edit
         v-model="editDraft"
         label="피드백 고치기"
         submit-label="저장"
-        loading-text="저장 중…"
+        loading-text="저장 중"
         :error="edit.editError.value"
         :saving="edit.editSaving.value"
         cancelable

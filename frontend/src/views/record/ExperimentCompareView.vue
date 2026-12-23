@@ -96,7 +96,7 @@ const NOTICE = 'rounded-row bg-chip-neutral px-4 py-3 text-sm text-ink-soft'
         <BaseButton
           size="sm"
           :loading="recompareBusy || loading"
-          loading-text="반영 중…"
+          loading-text="반영 중"
           @click="page.recompare"
         >
           새 기록 반영해 다시 비교

@@ -235,6 +235,12 @@ function handle(config) {
   if (method === 'post' && url === '/auth/password/reset') {
     return body.token === 'expired' ? expiredLink() : respond(config, 204, null)
   }
+  if (method === 'post' && url === '/users/me/password/check') {
+    if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
+    if (body.currentPassword === 'wrong')
+      return fieldFailure(400, 'CURRENT_PASSWORD_MISMATCH', 'currentPassword', '현재 비밀번호가 맞지 않아요.')
+    return respond(config, 204, null)
+  }
   if (method === 'put' && url === '/users/me/password') {
     if (!sessionUser) return respond(config, 401, errorBody('UNAUTHORIZED', '로그인이 필요해요.'))
     if (body.currentPassword === 'wrong')

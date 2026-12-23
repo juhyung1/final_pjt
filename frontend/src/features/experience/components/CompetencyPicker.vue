@@ -76,7 +76,7 @@ const { style: indicatorStyle, isAnimated } = useTabIndicator(row, () => active.
       <li v-for="c in visible" :key="c.id" class="max-w-full">
         <button
           type="button"
-          class="min-h-8 max-w-full cursor-pointer rounded-full border border-line bg-white px-3 text-label wrap-anywhere text-ink-soft transition-colors duration-fast ease-out-soft hover:border-primary-600 hover:bg-primary-50 max-md:min-h-11"
+          class="min-h-8 max-w-full cursor-pointer rounded-full border border-line bg-white px-3 text-chip wrap-anywhere text-ink-soft transition-colors duration-fast ease-out-soft hover:border-primary-600 hover:bg-primary-50 max-md:min-h-11"
           @click="$emit('add', c)"
         >
           {{ c.name }}

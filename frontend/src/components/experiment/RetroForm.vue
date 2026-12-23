@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiQuotaNotice from '@/components/ai/AiQuotaNotice.vue'
 import { RETRO_ACTUAL_MAX, RETRO_DIFFICULTY_MAX } from '@/api/experiments'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseStickyActions from '@/components/common/BaseStickyActions.vue'
@@ -112,11 +113,13 @@ const form = defineModel<RetroFormValues>({ required: true })
     />
 
     <BaseStickyActions>
+      <!-- 저장하면 AI 코칭을 요청한다. 저장 뒤에는 코칭 카드가 같은 안내를 보인다 -->
+      <AiQuotaNotice v-if="!saved" class="self-center" />
       <BaseButton
         type="submit"
         class="max-md:w-full"
         :loading="saving"
-        loading-text="저장 중…"
+        loading-text="저장 중"
         :success="saved"
         success-text="저장됨"
         :disabled="!!conflict || saved"

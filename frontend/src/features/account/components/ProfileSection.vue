@@ -29,7 +29,7 @@ defineEmits<{ (e: 'save'): void }>()
         type="submit"
         :disabled="!loaded || !dirty"
         :loading="saving"
-        loading-text="저장 중…"
+        loading-text="저장 중"
       >
         저장
       </BaseButton>
