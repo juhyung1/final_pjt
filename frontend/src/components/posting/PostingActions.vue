@@ -3,8 +3,8 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ScrapHeartButton from '@/features/posting/components/ScrapHeartButton.vue'
 import type { Posting } from '@/types/posting'
 
-// S-20 버튼 줄(간격 16): 자소서 쓰기(맨 앞, 채운 버튼) · 관심 공고 하트 · 직무 전체 경험 공백 보기(이 공고만이 아니라 같은 직무 공고 전체 기준) · 원문 보기 ↗.
-// 나머지는 파란 글자 버튼이다. 원문은 http(s) 주소일 때만 보인다.
+// S-20 버튼 줄(간격 16): 자소서 쓰기(맨 앞, 채운 버튼) · 관심 공고 하트 · 원문 보기 ↗.
+// 나머지는 파란 글자 버튼이다. 경험 공백으로 가는 링크는 오른쪽 "내 기록 일치"에 있다. 원문은 http(s) 주소일 때만 보인다.
 interface Props {
   posting: Posting
   link: string
@@ -20,17 +20,6 @@ defineProps<Props>()
       자소서 쓰기
     </BaseButton>
     <ScrapHeartButton :posting="{ kind: 'posted', id: posting.id, scrapId: posting.scrapId }" />
-    <BaseButton
-      v-if="posting.jobRoleId"
-      variant="ghost"
-      :to="{
-        name: 'JobGap',
-        params: { id: posting.jobRoleId },
-        query: { fromPosting: String(posting.id) },
-      }"
-    >
-      직무 전체 경험 공백 보기
-    </BaseButton>
     <BaseButton v-if="link" variant="ghost" :href="link">원문 보기 ↗</BaseButton>
   </div>
 </template>

@@ -5,7 +5,7 @@ import { viewTransitionName } from '@/composables/useViewTransition'
 import type { Posting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
 
-// S-20 공고 머리(간격 6): 회사(14) · 제목(Jalnan 34) · "직무 · 경력 · 12월 21일 마감" + D-n 칩.
+// S-20 공고 머리(간격 6): 회사(14) · 제목(두 줄 안에 들어가게 title-lg) · "직무 · 경력 · 12월 21일 마감" + D-n 칩.
 interface Props {
   posting: Posting
 }
@@ -27,7 +27,7 @@ const expiresText = computed(() => {
   <header class="flex flex-col gap-1.5 wrap-anywhere">
     <p class="text-sm font-semibold text-text-muted">{{ posting.company }}</p>
     <h1
-      class="font-heading text-display text-ink"
+      class="font-heading text-title-lg text-ink"
       :style="{ viewTransitionName: vtName }"
       :data-vt-name="vtName"
     >

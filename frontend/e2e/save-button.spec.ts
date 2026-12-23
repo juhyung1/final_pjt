@@ -80,9 +80,9 @@ test('지원 현황: 저장·삭제 결과가 알림으로 뜨고 알림에서 �
   if ((page.viewportSize()?.width ?? 0) < 1024) {
     await page.getByRole('tab', { name: '지원 현황' }).click()
   }
-  const status = manage.getByRole('combobox', { name: /지원 상태/ })
+  const planned = manage.getByText('지원 예정', { exact: true })
   const save = manage.getByRole('button', { name: '저장', exact: true })
-  await status.selectOption('PLANNED')
+  await planned.click()
   await save.click()
   await expect(page.getByText('저장했어요')).toHaveCount(1)
   await expect(save).toBeDisabled()
@@ -92,7 +92,7 @@ test('지원 현황: 저장·삭제 결과가 알림으로 뜨고 알림에서 �
   await confirm.getByRole('button', { name: '삭제', exact: true }).click()
   await expect(page.getByText('지웠어요')).toHaveCount(1)
 
-  await status.selectOption('PLANNED')
+  await planned.click()
   await save.click()
   await page.getByRole('button', { name: '지원 관리 보기' }).last().click()
   await expect(page).toHaveURL(/\/schedules$/)

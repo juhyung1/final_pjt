@@ -93,7 +93,7 @@ test('제안 화면으로 가기만 하는 링크 글자가 요청 버튼 "AI �
 
 // --- 7. 공고 상세의 경험 공백 링크는 직무 기준임을 말한다 ---
 test('공고 상세 경험 공백 링크 글자가 직무 전체 기준이라고 말한다', () => {
-  assert.match(read('../src/components/posting/PostingActions.vue'), /직무 전체 경험 공백 보기/)
+  assert.match(read('../src/components/posting/PostingMatchCard.vue'), /직무 전체 경험 공백 보기/)
 })
 
 // --- 9. 임시저장됨 줄 자리를 미리 잡아 폼이 밀리지 않는다 ---

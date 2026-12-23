@@ -12,7 +12,7 @@ import BaseDateInput from '@/components/common/BaseDateInput.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseSelect from '@/components/common/BaseSelect.vue'
+import BaseOptionGroup from '@/components/common/BaseOptionGroup.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseTextarea from '@/components/common/BaseTextarea.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -24,7 +24,7 @@ import InterviewScheduleModal from './InterviewScheduleModal.vue'
 // 회원만 쓴다. 비회원에게는 아무것도 그리지 않고 회원 전용 API 도 부르지 않는다(공개 화면 규칙).
 // 저장·삭제 결과는 알림(토스트)으로 보인다. 저장 알림에는 "지원 관리 보기" 버튼이 있다. 실패는 칸 안에 남는다.
 // 상태를 "면접"으로 처음 저장하면 면접 일정 만들기 창이 뜬다. 지원 상태는 이 화면과 S-34 "지원 관리"에만 보여 주고 점수·AI 브리핑에는 쓰지 않는다.
-// 지원일(선택)은 지원 상태 아래 날짜 칸이다. 서버 규칙대로 지원 예정이거나 상태를 안 골랐으면 비활성이고, 지원 예정으로 바꾸면 값을 비운다.
+// 지원 상태는 버튼 한 줄이고, 고른 뒤에만 지원일·메모·저장이 펼쳐진다(12/23). 지원일(선택)은 날짜 칸이다. 서버 규칙대로 지원 예정이거나 상태를 안 골랐으면 비활성이고, 지원 예정으로 바꾸면 값을 비운다.
 interface Props {
   /** 등록 공고 번호. 실시간 공공기관 공고면 주지 않고 livePostingId 를 준다. */
   postingId?: number
@@ -44,6 +44,11 @@ const { deleteError, confirmOpen } = app
 const interviewOpen = ref(false)
 const router = useRouter()
 const { showToast } = useToast()
+
+function pickStatus(value: string | null) {
+  form.status = (value ?? '') as typeof form.status
+  app.onEdit('status')
+}
 
 async function save() {
   const before = saved.value?.status
@@ -68,7 +73,7 @@ async function remove() {
   <BaseCard v-if="auth.isLoggedIn" gap="md">
     <template #header>
       <div class="flex items-baseline justify-between gap-3">
-        <h2 class="font-heading text-title-lg text-ink">지원 현황</h2>
+        <h2 class="font-heading text-title-sm text-ink">지원 현황</h2>
         <span class="text-xs text-text-muted">나만 볼 수 있어요</span>
       </div>
     </template>
@@ -84,75 +89,88 @@ async function remove() {
     </LoadError>
 
     <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="save">
-      <BaseSelect
-        v-model="form.status"
-        label="지원 상태"
-        :hint="APPLICATION_STATUSES.map((s) => s.label).join(' · ')"
-        :error="fieldErrors.status"
+      <fieldset
+        class="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0"
         :disabled="saving || deleting"
-        @change="app.onEdit('status')"
       >
-        <option value="" disabled>상태를 골라 주세요</option>
-        <option v-for="s in APPLICATION_STATUSES" :key="s.value" :value="s.value">
-          {{ s.label }}
-        </option>
-      </BaseSelect>
+        <BaseOptionGroup
+          :model-value="form.status || null"
+          :options="APPLICATION_STATUSES"
+          name="application-status"
+          label="지원 상태"
+          variant="mini"
+          :invalid="Boolean(fieldErrors.status)"
+          :described-by="fieldErrors.status ? 'application-status-error' : ''"
+          @update:model-value="pickStatus"
+        />
+        <p
+          v-if="fieldErrors.status"
+          id="application-status-error"
+          class="text-xs text-danger-ink"
+          role="alert"
+        >
+          {{ fieldErrors.status }}
+        </p>
+      </fieldset>
 
-      <BaseDateInput
-        v-model="form.appliedAt"
-        label="지원일 (선택)"
-        :min="APPLIED_MIN"
-        :max="APPLIED_MAX"
-        :hint="app.appliedAtHint.value"
-        :error="fieldErrors.appliedAt"
-        :disabled="!app.hasAppliedAt.value || saving || deleting"
-        @input="app.onEdit('appliedAt')"
-      />
+      <!-- 상태를 고른 뒤에만 나머지 칸이 펼쳐진다 -->
+      <template v-if="form.status">
+        <BaseDateInput
+          v-model="form.appliedAt"
+          label="지원일 (선택)"
+          :min="APPLIED_MIN"
+          :max="APPLIED_MAX"
+          :hint="app.appliedAtHint.value"
+          :error="fieldErrors.appliedAt"
+          :disabled="!app.hasAppliedAt.value || saving || deleting"
+          @input="app.onEdit('appliedAt')"
+        />
 
-      <BaseTextarea
-        v-model="form.memo"
-        label="메모 (선택)"
-        rows="4"
-        placeholder="메모를 적어 주세요"
-        :maxlength="APPLICATION_MEMO_MAX"
-        :counter="APPLICATION_MEMO_MAX"
-        :error="fieldErrors.memo"
-        :disabled="saving || deleting"
-        @input="app.onEdit('memo')"
-      />
-
-      <p
-        v-if="saveError"
-        class="rounded-row border border-danger-line bg-white px-4 py-3 text-sm text-danger-ink"
-        role="alert"
-      >
-        {{ saveError }}
-      </p>
-
-      <div class="flex items-center justify-between gap-3">
-        <BaseButton
-          v-if="saved"
-          variant="ghost"
+        <BaseTextarea
+          v-model="form.memo"
+          label="메모 (선택)"
+          rows="3"
+          placeholder="메모를 적어 주세요"
+          :maxlength="APPLICATION_MEMO_MAX"
+          :counter="APPLICATION_MEMO_MAX"
+          :error="fieldErrors.memo"
           :disabled="saving || deleting"
-          @click="confirmOpen = true"
+          @input="app.onEdit('memo')"
+        />
+
+        <p
+          v-if="saveError"
+          class="rounded-row border border-danger-line bg-white px-4 py-3 text-sm text-danger-ink"
+          role="alert"
         >
-          관리 기록 삭제
-        </BaseButton>
-        <BaseButton
-          class="ml-auto"
-          type="submit"
-          :loading="saving"
-          loading-text="저장 중…"
-          :disabled="deleting || app.isUnchanged.value"
-          :disabled-reason="app.isUnchanged.value ? '바뀐 내용이 없어요' : ''"
-        >
-          저장
-        </BaseButton>
-      </div>
-      <p class="text-xs text-text-muted">
-        <template v-if="app.updatedText.value">{{ app.updatedText.value }} 저장 · </template>지원
-        상태는 지원 관리에도 보여요
-      </p>
+          {{ saveError }}
+        </p>
+
+        <div class="flex items-center justify-between gap-3">
+          <BaseButton
+            v-if="saved"
+            variant="ghost"
+            :disabled="saving || deleting"
+            @click="confirmOpen = true"
+          >
+            관리 기록 삭제
+          </BaseButton>
+          <BaseButton
+            class="ml-auto"
+            type="submit"
+            :loading="saving"
+            loading-text="저장 중…"
+            :disabled="deleting || app.isUnchanged.value"
+            :disabled-reason="app.isUnchanged.value ? '바뀐 내용이 없어요' : ''"
+          >
+            저장
+          </BaseButton>
+        </div>
+        <p class="text-xs text-text-muted">
+          <template v-if="app.updatedText.value">{{ app.updatedText.value }} 저장 · </template>지원
+          상태는 지원 관리에도 보여요
+        </p>
+      </template>
     </form>
 
     <BaseConfirm
