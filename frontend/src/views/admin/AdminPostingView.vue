@@ -28,7 +28,7 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => p.l
   <section ref="screen" class="flex flex-col gap-6" :style="holdStyle">
     <!-- 1100px 부터는 버튼을 검색·필터 줄의 오른쪽 끝에 놓는다(DOM 순서는 버튼이 먼저, 사본 없음). -->
     <div
-      class="flex flex-col gap-6 min-[1100px]:flex-row min-[1100px]:items-end min-[1100px]:gap-3"
+      class="flex flex-col gap-6 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:gap-3"
     >
       <BasePageHeader title="공고 관리" class="min-[1100px]:order-last min-[1100px]:shrink-0">
         <BaseButton variant="secondary" @click="summaryOpen = true">요약 만들기</BaseButton>

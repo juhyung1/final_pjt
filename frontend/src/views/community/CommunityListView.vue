@@ -46,12 +46,13 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
 
 <template>
   <!-- 1100px 부터 글쓰기 버튼은 검색·필터 줄의 오른쪽 끝에 놓는다. 그 아래 폭은 제목 줄 · 본문 · 사이드 순서 그대로다. -->
+  <!-- lg(rem)와 min-[1100px](px)는 CSS 순서가 폭 순서와 달라, 서로 덮는 값은 lg:max-[1100px] 로 범위를 나눈다. -->
   <div
-    class="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-0 min-[1100px]:grid-rows-[auto_1fr]"
+    class="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-start lg:gap-x-0 lg:max-[1100px]:grid-rows-[auto_auto_1fr] min-[1100px]:grid-rows-[auto_1fr]"
   >
     <BasePageHeader
       :title="boardTitle"
-      class="lg:col-span-3 min-[1100px]:col-span-1 min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1100px]:pl-2.5"
+      class="lg:max-[1100px]:col-span-3 min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1100px]:pl-2.5"
     >
       <BaseButton variant="create" v-if="auth.isLoggedIn" @click="router.push(writeLink)"
         >글쓰기</BaseButton
@@ -62,7 +63,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
     </BasePageHeader>
 
     <div
-      class="flex min-w-0 flex-col gap-6 lg:col-span-2 lg:row-start-2 min-[1100px]:col-span-1 min-[1100px]:row-start-1"
+      class="flex min-w-0 flex-col gap-6 lg:max-[1100px]:col-span-2 lg:max-[1100px]:row-start-2 min-[1100px]:col-start-1 min-[1100px]:row-start-1"
     >
       <BaseToggleGroup
         :options="BOARD_TYPES"
@@ -73,7 +74,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
       />
 
       <div class="flex flex-wrap items-stretch gap-2.5">
-        <div class="min-w-0 flex-1 sm:w-50 sm:flex-none">
+        <div class="min-w-0 flex-1 sm:flex-none sm:max-[1100px]:w-50 min-[1100px]:w-40">
           <BaseSelect
             :model-value="filters.jobRoleId"
             aria-label="직무"
@@ -111,7 +112,9 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
       </div>
     </div>
 
-    <div class="flex min-w-0 flex-col gap-6 lg:col-span-2 lg:row-start-3 min-[1100px]:row-start-2">
+    <div
+      class="flex min-w-0 flex-col gap-6 lg:col-span-2 lg:col-start-1 lg:max-[1100px]:row-start-3 min-[1100px]:row-start-2"
+    >
       <BaseAppliedFilters :chips="appliedChips" @remove="removeApplied" @clear="clearApplied" />
 
       <LoadingSwap :loading="loading && !list.loaded.value" class="flex flex-col gap-6">
@@ -166,7 +169,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
       </LoadingSwap>
     </div>
     <CommunitySidebar
-      class="lg:col-start-3 lg:row-span-2 lg:row-start-2 lg:ml-6 lg:w-64 min-[1100px]:row-start-1"
+      class="lg:col-start-3 lg:row-span-2 lg:ml-6 lg:w-64 lg:max-[1100px]:row-start-2 min-[1100px]:row-start-1"
     />
   </div>
 </template>

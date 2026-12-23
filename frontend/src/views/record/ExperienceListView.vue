@@ -61,36 +61,38 @@ const showSearchDraft = import.meta.env.DEV
 
 <template>
   <div class="flex flex-col gap-6">
-    <!-- 1100px 부터는 버튼을 첫 내용 줄의 오른쪽 끝에 놓는다(DOM 순서는 버튼이 먼저, 사본 없음). -->
-    <div
-      class="flex flex-col gap-6 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:gap-2.5"
-    >
-      <BasePageHeader title="경험 목록" class="min-[1100px]:order-last min-[1100px]:shrink-0">
+    <!-- 1100px 부터는 버튼을 첫 내용 줄의 오른쪽 끝에 겹쳐 놓는다(DOM 순서는 버튼이 먼저, 사본 없음). -->
+    <!-- 첫 줄은 왼쪽의 필터 버튼이라 겹치지 않고, 펼친 필터는 그 아래에서 폭을 다 쓴다. -->
+    <div class="relative flex flex-col gap-6">
+      <BasePageHeader
+        title="경험 목록"
+        class="min-[1100px]:absolute min-[1100px]:top-0 min-[1100px]:right-0 min-[1100px]:z-10"
+      >
         <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">기록 작성</BaseButton>
       </BasePageHeader>
-      <div class="flex min-w-0 flex-col gap-6 min-[1100px]:flex-1">
-        <ExperienceSearchDraft v-if="showSearchDraft" />
 
-        <div data-tour="experience-filter">
-          <BaseButton
-            variant="secondary"
-            aria-controls="experience-filter"
-            :aria-expanded="isFilterOpen"
-            @click="isFilterOpen = !isFilterOpen"
-          >
-            필터 ({{ appliedChips.length }})
-          </BaseButton>
-          <BaseCollapse id="experience-filter" :open="isFilterOpen" class="pt-2">
-            <ExperienceFilterBar
-              v-model="filters"
-              :competency-options="competencyOptions"
-              :range-error="rangeError"
-              :has-filter="hasFilter"
-              @apply="list.applyFilters"
-              @reset="list.resetFilters"
-            />
-          </BaseCollapse>
-        </div>
+      <!-- 개발 서버에만 있는 초안 줄은 오른쪽 버튼 자리를 비운다 -->
+      <ExperienceSearchDraft v-if="showSearchDraft" class="min-[1100px]:pr-36" />
+
+      <div data-tour="experience-filter">
+        <BaseButton
+          variant="secondary"
+          aria-controls="experience-filter"
+          :aria-expanded="isFilterOpen"
+          @click="isFilterOpen = !isFilterOpen"
+        >
+          필터 ({{ appliedChips.length }})
+        </BaseButton>
+        <BaseCollapse id="experience-filter" :open="isFilterOpen" class="pt-2">
+          <ExperienceFilterBar
+            v-model="filters"
+            :competency-options="competencyOptions"
+            :range-error="rangeError"
+            :has-filter="hasFilter"
+            @apply="list.applyFilters"
+            @reset="list.resetFilters"
+          />
+        </BaseCollapse>
       </div>
     </div>
     <BaseAppliedFilters
