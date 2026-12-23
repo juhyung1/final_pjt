@@ -462,6 +462,16 @@
   transform-origin: center bottom;
   animation: bar-rise var(--transition-duration-sweep) var(--ease-out-soft) backwards;
 }
+/* 기록 잔디의 칸이 작게 나타나 제 크기가 되는 모양. 칸마다 animation-delay 를 달아 왼쪽부터 차례로 나온다 */
+@keyframes cell-in {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@utility animate-cell-in {
+  animation: cell-in var(--transition-duration-slow) var(--ease-out-soft) backwards;
+}
 /* AI 대기 점(AiDots): 흩어진 자리(--dot-x·--dot-y)에서 제자리로 모였다가 되돌아간다. 끝없이 도는 움직임이라 motion-safe: 와 함께 쓴다. */
 @keyframes dot-gather {
   from {

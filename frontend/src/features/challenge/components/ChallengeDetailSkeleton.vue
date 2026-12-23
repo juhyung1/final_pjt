@@ -19,7 +19,7 @@ import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
     </div>
     <div class="flex flex-col items-start gap-5 lg:flex-row">
       <BaseSkeleton shape="block" size-class="h-78.5 lg:flex-1" />
-      <BaseSkeleton shape="block" size-class="h-172 md:h-157 lg:h-172 lg:w-90 lg:flex-none" />
+      <BaseSkeleton shape="block" size-class="h-139 md:h-124 lg:h-139 lg:w-90 lg:flex-none" />
     </div>
     <BaseSkeleton shape="block" size-class="h-74" />
   </BaseSkeletonArea>

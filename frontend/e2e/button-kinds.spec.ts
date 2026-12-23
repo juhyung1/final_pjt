@@ -32,3 +32,25 @@ test('글쓰기·기록 작성·일정 추가·공고 등록·직접 작성 버�
   }
   expect(new Set(shapes).size).toBe(1)
 })
+
+// 12/23 사용자 결정: "+" 뒤에 글을 넣지 않는다. 뜻은 말풍선과 낭독기 이름으로 알려 준다.
+test('"+" 버튼은 글자 없이 동그랗고, 키보드로 고르면 이름이 말풍선으로 뜬다', async ({ page }) => {
+  await login(page)
+  await openScreen(page, '/shares')
+  const button = page.locator('main').getByRole('button', { name: '새 링크', exact: true })
+  await expect(button).toBeVisible()
+  expect((await button.innerText()).trim()).toBe('')
+  const box = (await button.boundingBox())!
+  expect(Math.abs(box.width - box.height)).toBeLessThan(1)
+
+  await page.locator('main h1').focus()
+  await page.keyboard.press('Tab')
+  await expect(button).toBeFocused()
+  const tip = page.getByRole('tooltip')
+  await expect(tip).toHaveText('새 링크')
+  // 말풍선이 버튼 가까이에 뜬다(감싼 상자 때문에 화면 왼쪽 위로 가지 않는다)
+  const tipBox = (await tip.boundingBox())!
+  expect(tipBox.x + tipBox.width).toBeGreaterThan(box.x)
+  expect(tipBox.y + tipBox.height).toBeGreaterThan(box.y - 60)
+  expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+})

@@ -8,6 +8,7 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import ExperienceTypeBadge from '@/components/record/ExperienceTypeBadge.vue'
 import ActivityGrass from '@/features/progress/components/ActivityGrass.vue'
+import { titlesByDate } from '@/features/progress/dayTitles'
 import { buildGrass, grassTotal } from '@/features/progress/grass'
 import { loadExperiences } from '@/features/progress/loadExperiences'
 import type { Experience } from '@/types/experience'
@@ -64,7 +65,7 @@ onMounted(load)
         {{ error }}
         <BaseButton variant="secondary" size="sm" @click="load">다시 시도</BaseButton>
       </p>
-      <ActivityGrass v-else :weeks="weeks" />
+      <ActivityGrass v-else :weeks="weeks" :titles="titlesByDate(experiences)" />
     </section>
 
     <section v-if="!error" class="flex flex-col gap-1" aria-labelledby="me-recent">
@@ -78,7 +79,7 @@ onMounted(load)
       </div>
       <BaseSkeletonList v-if="loading" :count="1" item-class="h-60" />
       <BaseEmpty v-else-if="!experiences.length" message="아직 기록이 없어요.">
-        <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
+        <BaseButton :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
       </BaseEmpty>
       <ul v-else class="flex flex-col divide-y divide-line-soft">
         <li
