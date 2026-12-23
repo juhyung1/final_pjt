@@ -48,13 +48,13 @@ export function useCoverPage() {
 
   // --- 탭 ---
   const isReview = computed(() => route.query.tab === 'review')
-  function selectTab(name: 'draft' | 'review') {
-    router.replace({ query: { ...route.query, tab: name === 'review' ? 'review' : undefined } })
+  function selectTab(name: CoverJobKind) {
+    router.replace({ query: { ...route.query, tab: coverTabQuery(name) } })
   }
   const aiJobId = computed(() => aiJobIdParam(route.query.aiJobId))
   // 불러온 작업의 종류와 탭이 어긋나면 작업 종류를 따른다.
   function alignTab(kind: CoverJobKind) {
-    if (coverTabQuery(kind) !== (isReview.value ? 'review' : undefined)) selectTab(kind)
+    if (coverTabQuery(kind) !== route.query.tab) selectTab(kind)
   }
 
   return {

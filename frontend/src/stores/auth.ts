@@ -30,11 +30,12 @@ export const useAuthStore = defineStore('auth', () => {
     return user.value
   }
 
-  // 앱 시작 후 한 번만 세션을 확인한다. 라우터 가드가 호출한다.
+  // 앱 시작 후 한 번만 세션을 확인한다(실패하면 다음에 다시). 라우터 가드가 호출한다.
   function ensureLoaded() {
     loadPromise ??= fetchMe().catch(() => {
-      // 서버에 연결하지 못해도 화면은 열리게 한다(비로그인으로 취급).
-      user.value = null
+      // 서버에 연결하지 못해도 화면은 열리게 한다(지금 아는 값 그대로). 비회원으로 굳지 않게 다음 이동 때 다시 확인한다.
+      // 그 사이 로그인했을 수 있어 user 는 지우지 않는다.
+      loadPromise = null
       loaded.value = true
     })
     return loadPromise
@@ -62,13 +63,16 @@ export const useAuthStore = defineStore('auth', () => {
     return data
   }
 
+  // 서버가 세션을 끝낸 뒤에만 화면의 로그인 상태를 지운다. 실패했는데 지우면 세션이 살아 있는 채 로그아웃된 것처럼 보인다.
+  // 401 은 이미 끝난 세션이라 성공으로 본다.
   async function logout() {
     try {
       await http.post('/auth/logout', null, { skipAuthRedirect: true })
-    } finally {
-      authGuard.invalidate()
-      user.value = null
+    } catch (error) {
+      if (toApiError(error).status !== 401) throw error
     }
+    authGuard.invalidate()
+    user.value = null
   }
 
   // 첫 둘러보기를 봤다고 계정에 남긴다. 화면은 바로 "봄"으로 바꾸고(다시 안 뜨게), 저장이 실패해도 둘러보기를 막지 않는다.

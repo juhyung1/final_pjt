@@ -16,6 +16,7 @@ import type { JobRole } from '@/types/jobRole'
 import type { AccountForm } from '@/types/user'
 import { nicknameKey, profileKey, roleIdsKey } from '../changeKeys'
 import { loadMyPage } from '../loadMyPage'
+import { useLogout } from './useLogout'
 import { noteRolesSaved } from './useMyPageSummary'
 import { emptyProfileForm, profileToForm, profileToPayload } from '../profileForm'
 
@@ -58,7 +59,7 @@ export function useMyPage() {
   )
   // 저장 요청이 진행 중인 영역. 그 카드의 저장 버튼에 스피너가 돈다.
   const savingSection = ref<'account' | 'profile' | 'roles' | ''>('')
-  const loggingOut = ref(false)
+  const { loggingOut, logout } = useLogout()
 
   const password = ref('')
   const withdrawing = ref(false)
@@ -115,17 +116,6 @@ export function useMyPage() {
       },
     })
   })
-
-  async function logout() {
-    loggingOut.value = true
-    try {
-      await auth.logout()
-    } finally {
-      // 로그아웃 요청이 실패해도 사용자 정보는 지워지므로, 보호된 화면이 남지 않게 항상 로그인으로 보낸다.
-      loggingOut.value = false
-      await router.replace('/login')
-    }
-  }
 
   function saveAccount() {
     if (!accountLoaded.value) return

@@ -11,7 +11,7 @@ import GithubLinkPicker from '@/components/github/GithubLinkPicker.vue'
 import { AI_INPUT_NOTICE } from '@/utils/aiInputNotice'
 import { submitOnShortcut } from '@/utils/formShortcut'
 import { EXPERIENCE_MIN_DATE } from '@/utils/experiencePeriod'
-import { EXPERIENCE_TITLE_MAX } from '@/utils/experienceTitle'
+import { EXPERIENCE_TASK_MAX, EXPERIENCE_TITLE_MAX } from '@/utils/experienceTitle'
 import { seoulToday } from '@/api/challengeStreak'
 import type { ExperienceFormState, FieldErrorMap } from '../types/form'
 
@@ -106,6 +106,7 @@ function pickLink(url: string) {
       class="min-h-24"
       required
       placeholder="이날 한 일을 적어 주세요."
+      :counter="EXPERIENCE_TASK_MAX"
       :hint="AI_INPUT_NOTICE"
       :error="errors.task"
       @input="$emit('clear', 'task')"

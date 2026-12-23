@@ -84,6 +84,10 @@ function aiJobTarget(
         : '/experiments'
     case 'SKILL_TAG':
       return item.experienceId != null ? `/experiences/${item.experienceId}/edit?step=2` : null
+    case 'COVER_REWRITE':
+      return item.postingId != null
+        ? `/postings/${item.postingId}/cover-letter${aiJobQuery(item.targetId, 'tab=rewrite')}`
+        : null
     case 'COVER_DRAFT':
       return item.postingId != null
         ? `/postings/${item.postingId}/cover-letter${aiJobQuery(item.targetId)}`

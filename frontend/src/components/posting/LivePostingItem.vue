@@ -4,13 +4,13 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseChip from '@/components/common/BaseChip.vue'
 import { useRoutePrefetch } from '@/composables/useRoutePrefetch'
 import { markViewTransition, viewTransitionName } from '@/composables/useViewTransition'
-import ScrapHeartButton from '@/features/posting/components/ScrapHeartButton.vue'
+import ScrapButton from '@/features/posting/components/ScrapButton.vue'
 import { tagSummary } from '@/features/posting/postingView'
 import type { LivePosting } from '@/types/posting'
 import DeadlineBadge from './DeadlineBadge.vue'
 
 // S-19 실시간 공공기관 공고 한 건(등록 공고 카드와 같은 틀). 카드 어디를 눌러도 앱 안 상세(/postings/live/:id)로 간다.
-// 원문 링크는 상세의 "원문 보기"에 있다. 하트는 등록 공고 카드와 같다.
+// 원문 링크는 상세의 "원문 보기"에 있다. 책갈피는 등록 공고 카드와 같다.
 // 고용 형태가 둘 이상이면 "정규직 외 1개"로 줄인다. 지역은 등록 공고에 없는 값이라 카드에서 빼고 필터·상세에서만 보여 준다(12/23).
 interface Props {
   item: LivePosting
@@ -50,7 +50,7 @@ function onOpen(e: MouseEvent) {
       </div>
       <div class="flex shrink-0 items-center gap-1">
         <DeadlineBadge :end-date="item.endDate" />
-        <ScrapHeartButton
+        <ScrapButton
           class="-my-2.5 -mr-2.5"
           :posting="{ kind: 'live', id: item.id, scrapId: item.scrapId }"
         />

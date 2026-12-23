@@ -9,6 +9,7 @@ export type AiFeature =
   | 'POSTING_HELPER'
   | 'COVER_DRAFT'
   | 'COVER_REVIEW'
+  | 'COVER_REWRITE'
   | 'SKILL_TAG'
   | 'JOB_COMPARE'
   | 'EXTRACT'

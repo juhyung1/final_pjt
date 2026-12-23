@@ -25,6 +25,11 @@ public interface AiChatClient {
 		return complete(systemPrompt, userPrompt);
 	}
 
+	/** 모델·temperature 와 출력 상한을 함께 정할 때 쓴다 (자소서 첨삭·다시 쓰기). 기본 구현은 상한을 무시한다. */
+	default AiCompletion complete(String systemPrompt, String userPrompt, String model, double temperature, int maxTokens) {
+		return complete(systemPrompt, userPrompt, model, temperature);
+	}
+
 	/** 모델 응답 본문과 사용 토큰 수(모르면 null). */
 	record AiCompletion(String content, Integer totalTokens) {
 	}

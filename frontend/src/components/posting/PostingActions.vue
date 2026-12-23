@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
-import ScrapHeartButton from '@/features/posting/components/ScrapHeartButton.vue'
+import ScrapButton from '@/features/posting/components/ScrapButton.vue'
 import type { Posting } from '@/types/posting'
 
-// S-20 버튼 줄(간격 16): 자소서 쓰기(맨 앞, 채운 버튼) · 관심 공고 하트 · 원문 보기 ↗.
+// S-20 버튼 줄(간격 16): 자소서 쓰기(맨 앞, 채운 버튼) · 관심 공고 책갈피 · 원문 보기 ↗.
 // 나머지는 파란 글자 버튼이다. 경험 공백으로 가는 링크는 오른쪽 "내 기록 일치"에 있다. 원문은 http(s) 주소일 때만 보인다.
 interface Props {
   posting: Posting
@@ -19,7 +19,7 @@ defineProps<Props>()
     <BaseButton variant="primary" :to="{ name: 'CoverLetter', params: { id: posting.id } }">
       자소서 쓰기
     </BaseButton>
-    <ScrapHeartButton :posting="{ kind: 'posted', id: posting.id, scrapId: posting.scrapId }" />
+    <ScrapButton :posting="{ kind: 'posted', id: posting.id, scrapId: posting.scrapId }" />
     <BaseButton v-if="link" variant="ghost" :href="link">원문 보기 ↗</BaseButton>
   </div>
 </template>

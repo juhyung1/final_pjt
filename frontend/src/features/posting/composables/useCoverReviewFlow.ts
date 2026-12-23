@@ -154,6 +154,13 @@ export function useCoverReviewFlow({ text, setText, suggestions, claims, key }: 
     st.activeId = null
     st.message = ''
   }
+  /** 다시 쓴 글로 통째로 바꾼다. 바꾸기 전 글도 버전으로 남겨 되돌릴 수 있고, 바로 처음 글과 비교해 보여 준다. */
+  function replaceAll(label: string, value: string) {
+    show('compare')
+    put(value, [])
+    const st = ensure()
+    st.versions = pushVersion(st.versions, label, value)
+  }
   /** 적용한 제안을 모두 취소하고 처음 글로 돌린다. */
   const revertAll = () => put(ensure().original, [])
   /** 그 버전에 이미 들어 있던 제안은 적용된 상태로 되돌려, 같은 제안이 다시 적용되지 않게 한다. */
@@ -196,6 +203,7 @@ export function useCoverReviewFlow({ text, setText, suggestions, claims, key }: 
     apply,
     dismiss: () => settle('dismissed'),
     show,
+    replaceAll,
     revertAll,
     restore,
     prepareFinal,

@@ -116,8 +116,12 @@ test('이메일이 없는 구글 회원은 내부 아이디 대신 "구글 계�
   await expect(page.getByText('google_e2e')).toHaveCount(0)
 
   await page.goto('/me')
-  await expect(
-    page.getByRole('complementary', { name: '내 정보' }).getByText('구글 계정', { exact: true }),
-  ).toBeVisible()
+  // 휴대폰에는 내 정보 상자가 없다
+  await expect(page.getByRole('heading', { level: 1, name: '활동 요약' })).toBeVisible()
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    await expect(
+      page.getByRole('complementary', { name: '내 정보' }).getByText('구글 계정', { exact: true }),
+    ).toBeVisible()
+  }
   await expect(page.getByText('google_e2e')).toHaveCount(0)
 })

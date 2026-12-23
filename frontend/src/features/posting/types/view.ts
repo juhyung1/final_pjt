@@ -27,7 +27,7 @@ export interface PostingFilters {
   sort: PostingSortValue
 }
 
-/** 하트로 저장·취소할 공고. id 는 kind 에 따라 등록 공고 번호 또는 실시간 공공기관 공고 번호다. */
+/** 책갈피로 저장·취소할 공고. id 는 kind 에 따라 등록 공고 번호 또는 실시간 공공기관 공고 번호다. */
 export interface ScrapTarget {
   kind: 'posted' | 'live'
   id: number

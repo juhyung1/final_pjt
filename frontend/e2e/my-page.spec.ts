@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { expectNoHorizontalOverflow, loginAs } from './helpers'
 
-// 마이페이지 틀(12/23): 왼쪽 내 정보 상자 + 오른쪽 밑줄 탭. 알림 탭도 여기서 본다.
+// 마이페이지 틀(12/23): 왼쪽 내 정보 상자 + 오른쪽 밑줄 탭. 휴대폰에는 내 정보 상자가 없다. 알림 탭도 여기서 본다.
 test('내 정보 상자: 이름을 누르면 설정으로 가고, 관심 직무를 저장하면 바로 바뀐다', async ({
   page,
+  isMobile,
 }) => {
+  test.skip(isMobile, '휴대폰에는 내 정보 상자가 없다')
   await loginAs(page, '/me?tab=roles')
   const box = page.getByRole('complementary', { name: '내 정보' })
   await expect(box.getByRole('link', { name: '관심 직무 고르기' })).toBeVisible()

@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 
+import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverAnswer;
 import com.ssafy.jobslab.domain.ai.dto.AiJobDtos.CoverQuestion;
 import com.ssafy.jobslab.global.error.ApiException;
 
@@ -27,6 +28,9 @@ public final class CoverRequests {
 	public static final int MAX_LIMIT = 2000;
 	public static final int MAX_TEXT_CHARS = 3000;
 	public static final int MAX_EXPERIENCE_IDS = 50;
+	public static final int MAX_ANSWER_CHARS = 500;
+	/** 보완 질문은 첨삭이 만든 문장이라 첨삭 결과의 문장 상한(…를 붙인 길이)까지 받는다. */
+	public static final int MAX_FOLLOW_UP_CHARS = CoverReviewValidator.MAX_TEXT + 1;
 
 	private CoverRequests() {
 	}
@@ -56,6 +60,39 @@ public final class CoverRequests {
 			out.add(new CoverQuestion(question, limit, text));
 		}
 		return out;
+	}
+
+	/** 다시 쓰기(COVER_REWRITE): 첨삭과 같은 검사에 더해, 문항마다 보완 답변이 하나 이상 있어야 한다. */
+	public static List<CoverQuestion> normalizeRewrite(List<CoverQuestion> questions) {
+		List<CoverQuestion> checked = normalize(true, questions);
+		List<CoverQuestion> out = new ArrayList<>();
+		for (int i = 0; i < checked.size(); i++) {
+			CoverQuestion q = checked.get(i);
+			out.add(new CoverQuestion(q.question(), q.limit(), q.text(), normalizeAnswers(questions.get(i).answers())));
+		}
+		return out;
+	}
+
+	private static List<CoverAnswer> normalizeAnswers(List<CoverAnswer> answers) {
+		if (answers == null || answers.isEmpty()) {
+			throw bad("COVER_ANSWERS_INVALID", "보완 질문에 하나 이상 답해 주세요.");
+		}
+		Map<CoverGuide.Check, CoverAnswer> out = new LinkedHashMap<>();
+		for (CoverAnswer a : answers) {
+			CoverGuide.Check key = a == null ? null : CoverGuide.find(CoverGuide.Check.class, a.key());
+			String question = a == null || a.question() == null ? "" : a.question().strip();
+			String answer = a == null || a.answer() == null ? "" : a.answer().strip();
+			if (key == null || question.isEmpty() || CoverChecks.charCount(question) > MAX_FOLLOW_UP_CHARS) {
+				throw bad("COVER_ANSWERS_INVALID", "보완 질문이 올바르지 않아요. 첨삭을 다시 받아 주세요.");
+			}
+			if (answer.isEmpty() || CoverChecks.charCount(answer) > MAX_ANSWER_CHARS) {
+				throw bad("COVER_ANSWERS_INVALID", "보완 답변은 1~" + MAX_ANSWER_CHARS + "자로 입력해 주세요.");
+			}
+			if (out.putIfAbsent(key, new CoverAnswer(key.name(), question, answer)) != null) {
+				throw bad("COVER_ANSWERS_INVALID", "같은 보완 질문에 답이 두 개 있어요.");
+			}
+		}
+		return List.copyOf(out.values());
 	}
 
 	/**
@@ -115,7 +152,7 @@ public final class CoverRequests {
 		List<CoverQuestion> questions = new ArrayList<>();
 		for (JsonNode q : input.get("questions")) {
 			questions.add(new CoverQuestion(q.get("question").asString(), q.get("limit").asInt(),
-					q.hasNonNull("text") ? q.get("text").asString() : null));
+					q.hasNonNull("text") ? q.get("text").asString() : null, readAnswers(q.get("answers"))));
 		}
 		List<Long> experienceIds = null;
 		if (input.hasNonNull("experienceIds")) {
@@ -125,6 +162,17 @@ public final class CoverRequests {
 			}
 		}
 		return new Input(questions, experienceIds);
+	}
+
+	private static List<CoverAnswer> readAnswers(JsonNode nodes) {
+		if (nodes == null || !nodes.isArray()) {
+			return null;
+		}
+		List<CoverAnswer> out = new ArrayList<>();
+		for (JsonNode a : nodes) {
+			out.add(new CoverAnswer(a.get("key").asString(), a.get("question").asString(), a.get("answer").asString()));
+		}
+		return out;
 	}
 
 	/** 저장된 입력이나 결과에 적힌 요청 해시. 없으면 null. */

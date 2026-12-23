@@ -1,5 +1,7 @@
 /** 제목을 쓸 수 있는 최대 글자 수(입력칸 maxlength 와 검사에 같이 쓴다). */
 export const EXPERIENCE_TITLE_MAX = 100
+/** 한 일 글자 수. 서버(ExperienceService.MAX_TASK)와 같다. */
+export const EXPERIENCE_TASK_MAX = 5000
 
 interface TitleSource {
   title?: string | null

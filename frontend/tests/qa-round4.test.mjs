@@ -15,7 +15,7 @@ test('메뉴 제목 높이는 AppLayout 한 곳에서 정하고 사이드바 제
 
 test('글 한 줄은 조회 · 좋아요 · 댓글 · 스크랩 순서이고 게시판 칩은 섞인 목록에서만 보인다', () => {
   const item = read('features/community/components/PostListItem.vue')
-  const at = ['조회 ${', '좋아요 ${', '댓글 ${', "'star' : 'star-outline'"].map((mark) =>
+  const at = ['조회 ${', '좋아요 ${', '댓글 ${', "'bookmark-fill' : 'bookmark'"].map((mark) =>
     item.lastIndexOf(mark),
   )
   assert.ok(at.every((index) => index > 0))

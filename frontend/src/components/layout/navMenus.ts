@@ -20,6 +20,11 @@ export interface NavLinkItem {
   activePath?: string
 }
 
+interface MenuPlace {
+  path: string
+  fullPath: string
+}
+
 export interface TabItem extends NavMenu {
   icon: IconName
 }
@@ -193,6 +198,13 @@ export function isChildActive(child: NavLinkItem, path: string, fullPath: string
   const value = queryOf(fullPath, key)
   const active = siblings.find((item) => queryOf(item.to, key) === value) ?? siblings[0]
   return active.to === child.to
+}
+
+/** 두 주소가 서로 다른 세부 메뉴인지(등록 공고 → 실시간 공고처럼 쿼리만 바뀌는 이동도 본다). 이런 이동은 맨 위에서 시작한다. */
+export function isMenuChange(to: MenuPlace, from: MenuPlace): boolean {
+  const menuOf = ({ path, fullPath }: MenuPlace) =>
+    ALL_CHILDREN.find((child) => isChildActive(child, path, fullPath))?.to
+  return menuOf(to) !== menuOf(from)
 }
 
 /** 왼쪽 사이드바에 보일 메뉴. 세부 메뉴로 바로 가는 화면에서만 나오고, 글·공고 상세나 회고 같은 안쪽 화면에서는 없다. */

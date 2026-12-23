@@ -19,8 +19,8 @@ public interface EmailAuthMapper {
 	@Select("SELECT COUNT(*) FROM mail_request WHERE purpose = #{purpose} AND email_hash = #{emailHash} AND created_at > #{after}")
 	int countByEmail(String purpose, String emailHash, LocalDateTime after);
 
-	/** 메일 요청만 센다. 닉네임 확인(NICKNAME)은 메일 한도를 깎지 않게 따로 센다. */
-	@Select("SELECT COUNT(*) FROM mail_request WHERE client_hash = #{clientHash} AND created_at > #{after} AND purpose <> 'NICKNAME'")
+	/** 메일 요청만 센다. 닉네임 확인(NICKNAME)과 로그인 실패(LOGIN_FAIL)는 메일 한도를 깎지 않게 따로 센다. */
+	@Select("SELECT COUNT(*) FROM mail_request WHERE client_hash = #{clientHash} AND created_at > #{after} AND purpose NOT IN ('NICKNAME', 'LOGIN_FAIL')")
 	int countByClient(String clientHash, LocalDateTime after);
 
 	@Select("SELECT COUNT(*) FROM mail_request WHERE client_hash = #{clientHash} AND created_at > #{after} AND purpose = #{purpose}")
