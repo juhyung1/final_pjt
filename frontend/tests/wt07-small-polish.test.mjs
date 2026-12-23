@@ -98,7 +98,9 @@ test('데스크톱 메뉴는 1100px부터 보이고 그 아래는 햄버거다',
   assert.doesNotMatch(mobile, /\blg:hidden|\bxl:hidden/)
 })
 
-test('상단바 닉네임은 최대 너비와 말줄임으로 가로 넘침을 막는다', () => {
+test('상단바 계정은 첫 글자 원만 두고, 전체 닉네임은 메뉴 머리말과 버튼 이름에 남긴다', () => {
   const menu = read('../src/components/layout/AppAccountMenu.vue')
-  assert.match(menu, /max-w-20 truncate[^"]*">\{\{\s*auth\.user\?\.nickname/)
+  assert.match(menu, /<AccountInitial :name="auth\.user\?\.nickname" \/>/)
+  assert.match(menu, /:label="`내 계정 메뉴, \$\{auth\.user\?\.nickname/)
+  assert.match(menu, /#header>[\s\S]*truncate[^"]*">\{\{\s*auth\.user\?\.nickname/)
 })
