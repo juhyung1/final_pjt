@@ -391,7 +391,8 @@ com.ssafy.jobslab/
 | 구현 | Back-End 소스 코드 | [backend/](backend/) | 12/23 기준 |
 | 구현 | Front-End 소스 코드 | [frontend/](frontend/) | 12/23 기준 |
 | 구현 | DB 스키마와 초기 데이터 | [schema.sql](schema.sql): 테이블 55개 정의만 있고 INSERT 는 없다. 초기 데이터는 [data/seed/](data/seed/)의 시드 SQL 4개(역량 사전·공고·요구 역량·기술 별칭)에 있다 | 있음 |
-| 구현 | 활용 데이터셋 (csv, sql, 출처·가공 설명. 공고 40건 CSV 포함) | 설명: [data/README.md](data/README.md) · 외부 데이터 정리: [docs/05_외부API_AI활용.md](docs/05_외부API_AI활용.md#11-외부-데이터와-api)<br>① 역량 사전: 공공데이터포털 NCS 능력단위·구인표준직무기술서 CSV(원본은 `data/raw/`, 용량 때문에 Git 제외)에서 [build_dictionary_v1.py](data/scripts/build_dictionary_v1.py)로 직무 4·능력단위 25·기준선 27항목을 골라 [seed_dictionary_v1.sql](data/seed/dictionary_v1/seed_dictionary_v1.sql) 생성 ([선정 기준](docs/08_역량사전_v1.md))<br>② 공고 40건(직무별 10건, 직접 수집): [job_posting.csv](data/seed/postings_v1/job_posting.csv) · [seed_postings_v1.sql](data/seed/postings_v1/seed_postings_v1.sql) · [설계](docs/juhyung1/decisions/2026-12-01-공고-40건-시드.md)<br>③ 공고의 요구 역량·기술(공고 40건 중 요구 역량이 있는 39건·349행, 12/05 기준. 평가용 공고 1건은 사람 정답에 요구가 없어 0건): [seed_requirements_v1.sql](data/seed/requirements_v1/seed_requirements_v1.sql) · 기술 별칭 106개: [seed_skill_alias_v1.sql](data/seed/skill_alias_v1/seed_skill_alias_v1.sql)<br>적재: `schema.sql`(테이블)에 이어 위 SQL 4개를 [docker-compose.yml](docker-compose.yml)이 새 DB 초기화 때 순서대로 넣는다. 공공기관 채용정보(ALIO)·커리어넷 API는 호출 시점에 가져오며 시드가 아니다 | 있음 |
+| 구현 | 활용 데이터셋 (csv, sql, 출처·가공 설명. 공고 40건 CSV 포함) | 설명: [data/README.md](data/README.md) · 외부 데이터 정리: [docs/05_외부API_AI활용.md](docs/05_외부API_AI활용.md#11-외부-데이터와-api)<br>① 역량 사전: 공공데이터포털 NCS 능력단위·구인표준직무기술서 CSV(원본은 `data/raw/`, 용량 때문에 Git 제외)에서 [build_dictionary_v1.py](data/scripts/build_dictionary_v1.py)로 직무 4·능력단위 25·기준선 27항목을 골라 [seed_dictionary_v1.sql](data/seed/dictionary_v1/seed_dictionary_v1.sql) 생성 ([선정 기준](docs/08_역량사전_v1.md))<br>② 공고 40건(직무별 10건, 직접 수집): [job_posting.csv](data/seed/postings_v1/job_posting.csv) · [seed_postings_v1.sql](data/seed/postings_v1/seed_postings_v1.sql) · [설계](docs/juhyung1/decisions/2026-12-01-공고-40건-시드.md)<br>③ 공고의 요구 역량·기술(공고 40건 중 요구 역량이 있는 39건·349행, 12/05 기준. 평가용 공고 1건은 사람 정답에 요구가 없어 0건): [seed_requirements_v1.sql](data/seed/requirements_v1/seed_requirements_v1.sql) · 기술 별칭 117개: [seed_skill_alias_v1.sql](data/seed/skill_alias_v1/seed_skill_alias_v1.sql)<br>적재: `schema.sql`(테이블)에 이어 위 SQL 4개를 [docker-compose.yml](docker-compose.yml)이 새 DB 초기화 때 순서대로 넣는다. 공공기관 채용정보(ALIO)·커리어넷 API는 호출 시점에 가져오며 시드가 아니다 | 있음 |
+| 정리 | 최종 검증 기록 (요구사항별 테스트 결과) | [docs/09_최종_검증_기록.md](docs/09_최종_검증_기록.md) | 12/24 작성 |
 | 정리 | 최종 보고서 (이 문서) | [README.md](README.md). 처음 틀은 [docs/04_README_초안.md](docs/04_README_초안.md) | 있음 |
 | 정리 | 발표 자료 (PPT/PDF) | 제출 zip 에 포함 (저장소에는 두지 않는다) | 제작 중 |
 | 정리 | 외부 API·생성형 AI 활용 문서 | [docs/05_외부API_AI활용.md](docs/05_외부API_AI활용.md) | 12/23 갱신 |
@@ -405,14 +406,16 @@ com.ssafy.jobslab/
 
 | 요구사항 | 결과 | 조건 | 기록 |
 |---|---|---|---|
+| F1301\~F1317 기능 회귀 테스트 | 백엔드 전체 테스트 성공, 프론트 단위 테스트 1,616개 통과, 화면 자동 테스트 1,319개 통과. 실패 0 | 12/24 master `e7bc612`. 화면 테스트는 mock API, 360·390·1280px. 재시도 뒤 통과 1개, 화면 너비 조건으로 건너뜀 72개 | [최종 검증 기록 2절](docs/09_최종_검증_기록.md#2-기능별-회귀-테스트-f1301f1317) |
+| NF1304 정확성: 분석 점수 | 고정 입력 13건의 기대 점수와 실제 점수가 모두 같음 | 12/24 `e7bc612`의 점수 계산 코드 | [최종 검증 기록 4.4](docs/09_최종_검증_기록.md#44-nf1304-정확성) |
 | NF1303 응답성 (p95 1초 이내 목표) | 5개 목록·검색 API 모두 p95 34.1\~85.5ms로 통과 | 12/07 공식 측정. 로컬 docker MySQL 8.4, 표마다 1,000건, 순차 100회 호출, 예열 10회 제외, 공개 API는 쿠키 없음 | [측정 기록](docs/inji0212/changes/2026-12-05-WT-03-NF1303-p95-측정-준비.md#공식-측정-1207) |
 | NF1304 정확성: 브리핑 사람 검토 | 브리핑 10건·주장 18개 중 지원됨 14, 부분 지원 4, 지원 안 됨 0 (12/05, 검토자 2명) | 테스트 회원 10명의 가짜 기록, `briefing-v2` | [05 문서 5.2](docs/05_외부API_AI활용.md#52-브리핑-사람-검토-10건) |
 | NF1304 정확성: 공고 추출 F1 | `gpt-4o` 설정 micro F1 0.894 (목표 0.80 달성), `gpt-4o-mini` 설정 0.766·0.785 (미달) | 12/08 공식 평가. 평가용 공고 20건, 설정마다 3회. 운영 모델을 평가 결과를 본 뒤 골라 낙관적일 수 있다 | [05 문서 5.3](docs/05_외부API_AI활용.md#53-공고-추출-평가용-20건) |
 | D4 직무 비교 사람 검토 | 쌍 6개·문장 42개 중 지원됨 18, 부분 지원 24, 지원 안 됨 0 (12/11) | 새 GMS 키로 다시 돌린 결과 | [05 문서 5.6](docs/05_외부API_AI활용.md#56-d4-직무-비교-사람-검토-쌍-6개) |
-| NF1301 사용자 편의성 (체크아웃 60초 이내 목표) | 측정하지 않음 | 계획만 있다 | [측정 계획](docs/ares-0410/changes/2026-12-14-WT-03-NF1301-NF1302-측정-계획.md) |
-| NF1302 가용성 (360px·1280px) | 공식 실서버 측정은 하지 않음. 사전 측정: 12/08 가로 스크롤 0/48(화면 24개 × 2개 너비), 12/09 헤더·아래 탭바에 가려진 포커스 0/19 | mock 모드 사전 측정, 360×800·1280×800. 그 뒤 화면 디자인이 바뀌어 지금 화면의 값은 아니다 | [12/08 재측정](docs/ares-0410/changes/2026-12-08-WT-03-NF1302-재측정.md) · [12/09 재측정](docs/ares-0410/changes/2026-12-09-WT-03-NF1302-헤더-포커스-재측정.md) |
+| NF1301 사용자 편의성 | 빈 화면·로딩·입력 오류·권한 이동 등 9가지 상황 통과. 사람이 쓰는 시간(체크아웃 60초 목표)은 재지 않음 | 12/24 화면 자동 테스트, mock API | [최종 검증 기록 4.1](docs/09_최종_검증_기록.md#41-nf1301-사용자-편의성) · [측정 계획](docs/ares-0410/changes/2026-12-14-WT-03-NF1301-NF1302-측정-계획.md) |
+| NF1302 가용성 | 화면 주소 42개를 360·768·1280px에서 열어 가로 넘침 0, 스크립트 오류 0. 로그인한 운영 화면의 측정은 하지 않음 | 12/24 `e7bc612`, mock API | [최종 검증 기록 4.2](docs/09_최종_검증_기록.md#42-nf1302-가용성) · 이전 측정 [12/08](docs/ares-0410/changes/2026-12-08-WT-03-NF1302-재측정.md)·[12/09](docs/ares-0410/changes/2026-12-09-WT-03-NF1302-헤더-포커스-재측정.md) |
 
-- 고정 입력의 점수가 기대값과 같은지는 이 README에 쓰지 않았다. 검사 결과 위치를 아직 확인하지 못했다.
+- 요구사항 ID별 시나리오·기대 결과·실제 결과는 [최종 검증 기록](docs/09_최종_검증_기록.md)에 있다.
 - 사용자 조사나 설문 수치는 이번 범위에 넣지 않았다.
 
 ### 9.2 12/23 운영 테스트
