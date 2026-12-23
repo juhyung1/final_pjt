@@ -27,6 +27,8 @@ const route = useRoute()
 const isMinimal = computed(() => route.meta.header === 'minimal' && !auth.isLoggedIn)
 const open = ref(false)
 // 둘러보기(온보딩)가 좁은 화면에서 메뉴 이름을 짚는 동안에도 전체 메뉴를 펼쳐 둔다.
+// 화면 아래에 떠 있는 버튼(AI 도우미·도움말·맨 위로)도 상단바와 같은 층이고 뒤에 그려져 펼친 메뉴를 덮는다.
+// 그래서 메뉴를 펼친 동안에만 상단바를 한 층 올린다.
 const isMenuShown = computed(() => open.value || tourMenu.held)
 const root = ref<HTMLElement | null>(null)
 const menuButton = ref<HTMLButtonElement | null>(null)
@@ -67,7 +69,8 @@ watch(
   />
   <header
     ref="root"
-    class="sticky top-0 z-header flex min-h-(--header-height) border-b border-line bg-bg print:hidden"
+    class="sticky top-0 flex min-h-(--header-height) border-b border-line bg-bg print:hidden"
+    :class="isMenuShown ? 'z-[calc(var(--z-header)+1)]' : 'z-header'"
   >
     <span
       :class="
