@@ -43,7 +43,12 @@ const { isShaking, onShakeEnd } = useErrorShake(() => error)
         :id="id"
         v-model="model"
         :class="
-          cn(controlClass(Boolean(error) || invalid), suffix && 'pr-9', slots.trailing && 'pr-16')
+          cn(
+            controlClass(Boolean(error) || invalid),
+            suffix && 'pr-9',
+            slots.leading && 'pl-10',
+            slots.trailing && 'pr-16',
+          )
         "
         :type="type"
         :required="required"
@@ -58,6 +63,8 @@ const { isShaking, onShakeEnd } = useErrorShake(() => error)
       >
         {{ suffix }}
       </span>
+      <!-- 입력칸 왼쪽 안에 붙는 버튼 자리(검색창의 핏루트 표시) -->
+      <slot name="leading" />
       <!-- 입력칸 오른쪽 안에 붙는 버튼 자리(비밀번호 보기 등) -->
       <slot name="trailing" />
     </div>

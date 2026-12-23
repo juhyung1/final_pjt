@@ -10,7 +10,7 @@ test('게시판 검색 범위를 제목이나 내용으로 바꿀 수 있고, �
   const scope = page.getByLabel('검색 범위')
   await expect(scope).toHaveValue('title_body')
   await page.getByRole('combobox', { name: '게시글 검색' }).fill('실험')
-  await page.getByRole('button', { name: '검색', exact: true }).click()
+  await page.getByRole('combobox', { name: '게시글 검색' }).press('Enter')
   await expect(page).toHaveURL(/keyword=/)
   await scope.selectOption({ label: '제목' })
   await expect(page).toHaveURL(/searchIn=title/)
@@ -22,10 +22,9 @@ test('게시판 검색 범위를 제목이나 내용으로 바꿀 수 있고, �
   await expect(page).not.toHaveURL(/searchIn/)
 })
 
-test('실시간 공고 지역은 여러 곳을 고르고 "전국"으로 한 번에 푼다', async ({ page }, info) => {
+test('실시간 공고 지역은 여러 곳을 고르고 "전국"으로 한 번에 푼다', async ({ page }) => {
   await loginAs(page, '/postings?tab=live')
-  if (info.project.name !== 'desktop')
-    await page.getByRole('button', { name: /^필터/ }).first().click()
+  await page.getByRole('button', { name: /^필터/ }).first().click()
   const filter = page.getByRole('form', { name: '실시간 공고 필터' })
   const all = filter.getByRole('button', { name: '전국' })
   await expect(all).toHaveAttribute('aria-pressed', 'true')

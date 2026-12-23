@@ -64,8 +64,9 @@ test('실험실 탭을 내린 상태에서 옮겨도 스크롤 자리가 그대�
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 1000 })
   await loginAs(page, '/experiments/challenges')
   await expect(page.locator('article').first()).toBeVisible()
+  // 탭이 상단바에 가려질 만큼 내리면 Playwright 가 누르기 전에 스스로 위로 올려 자리가 바뀐다. 가려지지 않는 만큼만 내린다
   const target = await page.evaluate(() => {
-    window.scrollTo({ top: 60, behavior: 'instant' })
+    window.scrollTo({ top: 20, behavior: 'instant' })
     return window.scrollY
   })
   expect(target).toBeGreaterThan(0)

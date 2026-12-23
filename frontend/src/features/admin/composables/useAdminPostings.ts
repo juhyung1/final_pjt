@@ -10,6 +10,7 @@ import { fieldErrorMap, toApiError } from '@/api/http'
 import { listJobRoles } from '@/api/jobRoles'
 import { useAiJob } from '@/composables/useAiJob'
 import { changedFields, refreshShownErrors } from '@/utils/fieldValidation'
+import { resetAndReload } from '@/utils/resetAndReload'
 import { filtersToQuery, hasFilters, parseFilters } from '../adminPostingFilters'
 import { validateAdminPostingForm } from '../adminPostingRules'
 import type { ApiError } from '@/types/api'
@@ -94,7 +95,7 @@ export function useAdminPostings() {
     },
   )
   function setFilters(next: AdminPostingFilters) {
-    router.push({ name: 'AdminPosting', query: filtersToQuery(next) })
+    return router.push({ name: 'AdminPosting', query: filtersToQuery(next) })
   }
   const search = () => setFilters({ ...filters.value, keyword: keywordInput.value.trim() })
   const changeRole = (jobRoleId: number | null) => setFilters({ ...filters.value, jobRoleId })
@@ -187,6 +188,12 @@ export function useAdminPostings() {
       load()
     },
   )
+  // 검색창의 핏루트 표시와 "초기화": 검색어와 조건을 지우고 첫 쪽부터 새로 받는다
+  function resetAll() {
+    keywordInput.value = ''
+    page.value = 0
+    return resetAndReload(() => filters.value, resetFilters, load)
+  }
 
   // 수정 버튼을 연달아 누르면 상세 응답 순서가 뒤바뀔 수 있다. 마지막으로 누른 요청의 응답만 폼에 넣는다.
   let editSeq = 0
@@ -297,6 +304,7 @@ export function useAdminPostings() {
     changeRole,
     changeStatus,
     resetFilters,
+    resetAll,
     modalOpen,
     deleteTarget,
     editingId,

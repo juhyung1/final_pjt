@@ -97,6 +97,7 @@ const clearApplied = () => list.setQuery({ jobRoleId: '', keyword: '' })
               placeholder="검색어"
               :maxlength="KEYWORD_MAX"
               @search="list.search"
+              @reset="list.resetAll"
             />
           </div>
         </div>
