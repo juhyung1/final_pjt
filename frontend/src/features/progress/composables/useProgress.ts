@@ -1,17 +1,20 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { listCheckins } from '@/api/checkins'
 import type { ApiError } from '@/types/api'
-import type { Experience } from '@/types/experience'
-import { loadExperiences } from '../loadExperiences'
-import { buildPreferencePoints, plotPoints, yMaxOf } from '../points'
+import type { Checkin, Experience } from '@/types/experience'
 import { useQueryState } from '@/composables/useQueryState'
 import { parseOneOf } from '@/utils/queryState'
+import { loadExperiences } from '../loadExperiences'
 import type { ProgressTab } from '../types/progress'
+import { rankWishes } from '../wishRanking'
+
+// 경험과 같은 500건(쪽당 50)까지 읽는다. 적게 읽으면 오래된 경험의 점수가 순위에서 빠진다.
+const CHECKIN_PAGES = 10
 
 /**
- * WF28 진행 기록. 경험 기록(GET /experiences)은 "활동 기록" 잔디(ProgressActivity)가, 체크아웃(GET /checkins)은 "하고 싶은 일" 막대가 쓴다.
- * 막대를 누르면 그 날짜가 선택되고 오른쪽에 그 날의 기록이 나온다. 새 API 는 없다.
+ * WF28 진행 기록. 경험 기록(GET /experiences)은 "활동 기록" 잔디가, 체크아웃(GET /checkins)의 다시 하고 싶은 정도는
+ * "또 하고 싶었던 일" 순위가 쓴다.
  */
 export function useProgress() {
   // 탭은 주소의 ?tab= 에 둔다(새로고침·뒤로 가기 때 같은 탭). 기본 탭(활동 기록)이면 주소에서 지운다.
@@ -21,17 +24,17 @@ export function useProgress() {
     serialize: String,
   })
   const experiences = ref<Experience[]>([])
-  const checkins = ref<Awaited<ReturnType<typeof listCheckins>>>([])
+  const checkins = ref<Checkin[]>([])
   const loading = ref(false)
   const error = ref<ApiError | null>(null)
-  const selectedDate = ref('')
+  const wishes = computed(() => rankWishes(experiences.value, checkins.value))
 
   async function load() {
     loading.value = true
     error.value = null
     try {
       experiences.value = await loadExperiences()
-      checkins.value = await listCheckins()
+      checkins.value = await listCheckins({ maxPages: CHECKIN_PAGES })
     } catch (e) {
       error.value = toApiError(e)
     } finally {
@@ -39,39 +42,7 @@ export function useProgress() {
     }
   }
 
-  const points = computed(() => buildPreferencePoints(checkins.value))
-  const yMax = computed(() => yMaxOf(points.value))
-  const plotted = computed(() => plotPoints(points.value, yMax.value))
-  const selected = computed(
-    () => plotted.value.find((p) => p.date === selectedDate.value) ?? plotted.value.at(-1) ?? null,
-  )
-  // 선택한 날짜에 체크아웃이 달린 경험
-  const dayExperiences = computed(() => {
-    const date = selected.value?.date
-    if (!date) return []
-    const ids = new Set(
-      checkins.value.filter((c) => c.doneDate === date).map((c) => c.experienceId),
-    )
-    return experiences.value.filter((e) => ids.has(e.id))
-  })
-
-  // 새로 불러오면 가장 최근 날짜를 고른다(12/22 QA: 최근 기록이 먼저 보이게).
-  watch(points, () => {
-    selectedDate.value = points.value.at(-1)?.date ?? ''
-  })
-
   load()
 
-  return {
-    tab,
-    loading,
-    error,
-    experiences,
-    plotted,
-    yMax,
-    selected,
-    dayExperiences,
-    selectedDate,
-    load,
-  }
+  return { tab, loading, error, experiences, wishes, load }
 }

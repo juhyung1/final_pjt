@@ -53,7 +53,7 @@ export const checkinWrittenDate = (checkin: Checkin): string =>
   checkin.createdDate ?? checkin.doneDate
 
 /**
- * GET /checkins — 내 체크아웃 전체(쪽당 최대 50건, maxPages 쪽까지). 진행 기록(WF28)의 "작업 선호"가 읽는다.
+ * GET /checkins — 내 체크아웃 전체(쪽당 최대 50건, maxPages 쪽까지). 진행 기록(WF28)의 "또 하고 싶었던 일"이 읽는다.
  * sort 기본은 체크아웃 날짜(doneDate) 최신순이고, 'createdAt' 은 체크아웃을 남긴 순서(최신순)다.
  */
 export async function listCheckins({

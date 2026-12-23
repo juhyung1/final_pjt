@@ -49,11 +49,29 @@ export function experienceFilterChips(
   return chips
 }
 
-/** "필터 (N)" 버튼의 수. 검색어와 직무는 필터 카드 밖에 늘 보여서 세지 않는다. */
+/** 검색창 깔때기 버튼에 적는 수: 검색어를 뺀 적용 조건 수(공고 검색과 같다). */
 export const panelFilterCount = (chips: ExperienceFilterChip[]) =>
-  chips.filter((c) => c.key !== 'keyword' && c.key !== 'jobRoleId').length
+  chips.filter((c) => c.key !== 'keyword').length
 
 /** 칩을 지운 뒤의 필터. 새 객체를 돌려주고 원본은 바꾸지 않는다. */
 export function withoutChip(filters: ExperienceFilters, key: ExperienceFilterChip['key']) {
   return key === 'period' ? { ...filters, from: '', to: '' } : { ...filters, [key]: '' }
 }
+
+// 필터 창의 직무 칩은 약어로 짧게 보인다(12/23 사용자 결정: BE, FE, DE, QA, ALL).
+const ROLE_CODES: [RegExp, string][] = [
+  [/^백엔드/, 'BE'],
+  [/^프론트/, 'FE'],
+  [/^데이터/, 'DE'],
+  [/^QA/i, 'QA'],
+]
+
+/** 직무 칩 선택지. 약어를 모르는 직무는 이름 그대로 보이고, 전체(ALL)는 맨 끝이다. */
+export const roleOptions = (roles: { id: number; name: string }[]) => [
+  ...roles.map(({ id, name }) => ({
+    value: String(id),
+    label: ROLE_CODES.find(([pattern]) => pattern.test(name))?.[1] ?? name,
+    fullLabel: name,
+  })),
+  { value: '', label: 'ALL', fullLabel: '전체' },
+]
