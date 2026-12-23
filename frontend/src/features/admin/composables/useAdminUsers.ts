@@ -5,6 +5,7 @@ import { toApiError } from '@/api/http'
 import { useToast } from '@/features/notification/composables/useToast'
 import { patchUserRole } from '@/features/admin/adminUserRolePatch'
 import { roleLabel, withRo } from '@/features/admin/adminUserText'
+import { resetAndReload } from '@/utils/resetAndReload'
 import type { ApiError } from '@/types/api'
 import type { AdminUser, AssignableRole } from '@/types/admin'
 
@@ -35,7 +36,7 @@ export function useAdminUsers() {
     for (const key of Object.keys(query)) {
       if (query[key] === '' || query[key] === null || query[key] === 0) delete query[key]
     }
-    router.push({ name: 'AdminUser', query })
+    return router.push({ name: 'AdminUser', query })
   }
 
   // --- 검색 ---
@@ -101,6 +102,15 @@ export function useAdminUsers() {
     () => load(),
   )
   onMounted(() => load())
+  // 검색창의 핏루트 표시: 검색어를 지우고 목록을 새로 받는다
+  function resetAll() {
+    keywordInput.value = ''
+    return resetAndReload(
+      () => [keyword.value, page.value],
+      () => setQuery({ keyword: '' }),
+      load,
+    )
+  }
   // 읽는 중에 줄을 고쳤으면, 고치기 전에 보낸 응답이 덮지 않게 한 번 더 읽는다.
   function reloadIfReading() {
     if (isReading) void load(!loading.value)
@@ -206,6 +216,7 @@ export function useAdminUsers() {
     confirmMessage,
     setQuery,
     search,
+    resetAll,
     load,
     askChange,
     confirmChange,

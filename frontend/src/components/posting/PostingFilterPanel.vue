@@ -10,7 +10,7 @@ import FilterCheckbox from './FilterCheckbox.vue'
 import SkillPicker from './SkillPicker.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 
-// S-19 왼쪽 필터 카드(너비 300, 안쪽 24, 간격 18): 직무 · 기술 · 필수/우대 · 경력 · 내 공백 역량만 · 상시채용 · 마감 공고 포함.
+// S-19 등록 공고 필터 카드(검색창의 깔때기 버튼으로 연다): 직무 · 기술 · 필수/우대 · 경력 · 내 공백 역량만 · 상시채용 · 마감 공고 포함.
 // 조건은 주소 쿼리가 진짜 값이라 이 컴포넌트는 값을 들고 있지 않고, 바꾸고 싶은 값(patch)만 알린다.
 interface Props {
   filters: PostingFilters
@@ -25,6 +25,7 @@ const emit = defineEmits<{
   (e: 'select-skill', skill: Skill): void
   (e: 'remove-skill', id: string): void
   (e: 'reset'): void
+  (e: 'close'): void
 }>()
 
 // 필수·우대는 따로 켜고 끈다. 둘 다 켜면 필수·우대를 모두 포함한다(주소에 requirementType 이 반복된다).
@@ -47,6 +48,14 @@ const flag = (checked: boolean): string => (checked ? 'true' : '')
     <div class="flex items-center gap-3">
       <h2 class="mr-auto font-heading text-title-sm text-ink">필터</h2>
       <BaseTextButton @click="$emit('reset')">필터 초기화</BaseTextButton>
+      <button
+        type="button"
+        class="-mr-2 flex size-8 cursor-pointer items-center justify-center rounded-md text-xl text-text-muted hover:bg-neutral-100"
+        aria-label="필터 닫기"
+        @click="$emit('close')"
+      >
+        ×
+      </button>
     </div>
 
     <BaseSelect

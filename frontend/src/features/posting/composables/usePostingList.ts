@@ -15,6 +15,7 @@ import {
 import { useScrapSync } from '@/features/posting/scrapSignal'
 import type { PostingFilters, SkillOption } from '@/features/posting/types/view'
 import { useAuthStore } from '@/stores/auth'
+import { resetAndReload } from '@/utils/resetAndReload'
 import type { ApiError } from '@/types/api'
 import type { JobRole } from '@/types/jobRole'
 import type { Posting, PostingSortValue } from '@/types/posting'
@@ -202,6 +203,18 @@ export function usePostingList() {
     }
   }
 
+  // 검색창의 핏루트 표시: 검색어와 필터를 지우고 목록을 새로 받는다. 달력을 보고 있었으면 달력에 머문다.
+  function resetAll(reloadCalendar?: () => unknown) {
+    keywordInput.value = ''
+    const query = isCalendar.value ? { view: 'calendar' } : {}
+    return resetAndReload(
+      // 달력은 검색어가 바뀔 때만 스스로 다시 받는다
+      () => (isCalendar.value ? filters.value.keyword : [filters.value, page.value]),
+      () => router.push({ name: 'PostingList', query }),
+      () => (isCalendar.value ? reloadCalendar?.() : load()),
+    )
+  }
+
   // 등록 탭의 조건·쪽·로그인 여부가 바뀔 때만 다시 부른다.
   watch(
     () => (isLive.value || isCalendar.value ? null : JSON.stringify([filters.value, page.value])),
@@ -229,6 +242,7 @@ export function usePostingList() {
     error,
     setQuery,
     resetFilters,
+    resetAll,
     selectTab,
     selectView,
     search,

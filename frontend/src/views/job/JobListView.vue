@@ -30,6 +30,7 @@ const compare = useCompareSelection()
         recent-scope="job"
         placeholder="직무·역량 검색 (예: API)"
         @search="jobs.search"
+        @reset="jobs.resetAll"
       />
     </div>
 
