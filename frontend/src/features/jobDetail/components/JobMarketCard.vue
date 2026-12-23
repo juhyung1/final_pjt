@@ -5,6 +5,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseDonut from '@/components/common/BaseDonut.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
+import BaseValueBar from '@/components/common/BaseValueBar.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import type { ApiError } from '@/types/api'
 import type { RequirementStats } from '@/types/posting'
@@ -56,10 +57,7 @@ const careerRows = computed(() => [
           <li v-for="bar in bars" :key="bar.competencyId" class="flex items-center gap-3">
             <span class="w-32 shrink-0 text-sm wrap-anywhere text-ink sm:w-44">{{ bar.name }}</span>
             <span class="h-2 min-w-0 flex-1 rounded-full bg-neutral-100" aria-hidden="true">
-              <span
-                class="block h-full rounded-full bg-primary-600"
-                :style="{ width: `${bar.ratio}%` }"
-              />
+              <BaseValueBar class="bg-primary-600" :percent="bar.ratio" />
             </span>
             <span class="w-12 shrink-0 text-right text-xs text-ink-soft">{{
               ratioText(bar.ratio)
