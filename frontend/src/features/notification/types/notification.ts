@@ -3,6 +3,7 @@ export type NotificationType =
   | 'TEAM_FEEDBACK'
   | 'FEEDBACK_ADOPTED'
   | 'TEAM_JOINED'
+  | 'TEAM_INVITED'
   | 'POST_COMMENT'
   | 'COMMENT_REPLIED'
   | 'FOLLOWED'

@@ -2,11 +2,13 @@
 import { computed } from 'vue'
 import { cn } from '@/utils/cn'
 import BaseRelativeTime from '@/components/common/BaseRelativeTime.vue'
+import TeamInviteActions from '@/features/team/components/TeamInviteActions.vue'
 import { notificationActorLabel, notificationKind, notificationTarget } from '../notificationView'
 import type { NotificationItem } from '../types/notification'
 
 // 알림 한 줄(목업 notifications.html, 12/23): 안 읽음은 왼쪽 파란 점, 읽은 줄은 흐린 글자. 아래 작은 글은 "5분 전 · 팀 피드백".
 // 종류는 색으로 나누지 않고 AI 실패만 빨간 글자다. 벨을 눌러 여는 창과 알림 화면이 같이 쓴다.
+// 팀 초대만 아래에 수락·거절 버튼이 붙는다(누르는 줄 안에 버튼을 겹치지 않게 줄 밖에 둔다).
 interface Props {
   item: NotificationItem
 }
@@ -21,6 +23,7 @@ const meta = computed(() =>
 </script>
 
 <template>
+  <div>
   <button
     type="button"
     :aria-label="!hasTarget ? `알림 읽음 처리: ${item.message}` : undefined"
@@ -58,4 +61,6 @@ const meta = computed(() =>
       >
     </span>
   </button>
+    <TeamInviteActions v-if="item.type === 'TEAM_INVITED'" :invitation-id="item.id" class="pb-3.5 pl-7" />
+  </div>
 </template>

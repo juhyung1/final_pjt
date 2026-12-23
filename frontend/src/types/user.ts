@@ -124,12 +124,10 @@ export interface AccountPayload {
 export interface ProfileActivity {
   id: number
   title: string
-  /** 게시판 종류(REVIEW·MENTOR_QA·FREE). 서버에 아직 없다(백엔드 필요), 있으면 칩으로 보인다. */
-  category?: string
-  /** 'YYYY-MM-DD' 작성일. 서버에 아직 없다(백엔드 필요). */
+  /** 게시판 종류(REVIEW·MENTOR_QA·FREE). */
+  boardType?: string
+  /** 작성 시각(ISO). */
   createdAt?: string
-  /** 댓글 수. 서버에 아직 없다(백엔드 필요). */
-  commentCount?: number
 }
 
 /**
@@ -139,6 +137,9 @@ export interface ProfileActivity {
 export interface PublicProfile {
   id: number
   nickname: string
+  /** 멘토 표시와 관심 직무 이름(12/23). 옛 서버는 보내지 않는다. */
+  mentor?: boolean
+  interestRoles?: string[]
   activities?: ProfileActivity[]
   me?: boolean
   following?: boolean

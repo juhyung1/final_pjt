@@ -16,6 +16,8 @@ export const NOTIFICATION_KINDS: Record<NotificationType, NotificationKind> = {
   TEAM_FEEDBACK: { label: '팀 피드백' },
   FEEDBACK_ADOPTED: { label: '피드백 채택' },
   TEAM_JOINED: { label: '팀 합류' },
+  // 초대장(12/23). 수락·거절 버튼은 TeamInviteActions 가 그 줄 아래에 붙인다.
+  TEAM_INVITED: { label: '팀 초대' },
   POST_COMMENT: { label: '댓글' },
   // 내 댓글에 답글(12/21). 댓글과 같은 모양, 이름만 다르다. 누르면 그 글(POST)로 간다.
   COMMENT_REPLIED: { label: '답글' },
@@ -134,7 +136,8 @@ export function notificationTarget(
     case 'USER':
       return `/users/${item.targetId}`
     case 'TEAM':
-      return '/team'
+      // 초대는 알림 줄에서 답한다. 아직 팀원이 아니라 팀 화면에 가도 볼 것이 없다.
+      return item.type === 'TEAM_INVITED' ? '/notifications' : '/team'
     case 'POSTING':
       return `/postings/${item.targetId}`
     case 'SCHEDULE':

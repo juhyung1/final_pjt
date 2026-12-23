@@ -1,8 +1,14 @@
 // JL16a 경험 기록의 GitHub 근거 링크 API (S-08 "GitHub 근거" 카드). OAuth 연결은 없고 사용자가 주소를 붙여 넣는다.
 // 경로·응답은 API 명세 v1.3 2.16절과 백엔드 GithubLinkController 를 따른다. 규칙(주소 검사·문구·한도)은 githubLinkRules.ts 에 있다.
 import http from './http'
-import { normalizeGithubLink } from './githubLinkRules'
-import type { GithubLink, RawGithubLink, RawGithubLinkList } from '@/types/github'
+import { groupGithubLinks, normalizeGithubLink } from './githubLinkRules'
+import type {
+  GithubLink,
+  GithubLinkGroup,
+  RawGithubLink,
+  RawGithubLinkList,
+  RawMyGithubLink,
+} from '@/types/github'
 
 export * from './githubLinkRules'
 export * from './githubLinkFlows'
@@ -11,6 +17,12 @@ export * from './githubLinkFlows'
 export async function listGithubLinks(experienceId: number | string): Promise<GithubLink[]> {
   const { data } = await http.get<RawGithubLinkList>(`/experiences/${experienceId}/github-links`)
   return (data.items ?? []).map(normalizeGithubLink)
+}
+
+/** GET /github-links — 내 모든 경험의 링크를 최근 순으로. 같은 주소는 한 줄로 묶는다. */
+export async function listMyGithubLinks(): Promise<GithubLinkGroup[]> {
+  const { data } = await http.get<{ items?: RawMyGithubLink[] | null }>('/github-links')
+  return groupGithubLinks(data.items ?? [])
 }
 
 /** POST /experiences/{id}/github-links — 규칙 밖 400 INVALID_GITHUB_URL, 중복 409 ALREADY_LINKED, 10개 409 LINK_LIMIT. */

@@ -4,6 +4,7 @@
 import type {
   Feedback,
   FeedbackActions,
+  Team,
   TeamError,
   TeamShare,
   TeamSharePageInput,
@@ -87,6 +88,10 @@ export const TEAM_ERROR_MESSAGES: Record<string, string> = {
   NOT_AUTHOR: '피드백은 쓴 사람만 고치거나 지울 수 있어요.',
   FEEDBACK_ADOPTED: '채택된 피드백은 고칠 수 없어요. 기록 주인이 채택을 취소하면 고칠 수 있어요.',
   NOT_OWNER: '기록 주인만 채택할 수 있어요.',
+  ALREADY_INVITED: '이미 초대했어요. 답을 기다리고 있어요.',
+  INVITEE_IN_TEAM: '이미 팀에 들어 있는 회원이에요.',
+  INVITATION_NOT_FOUND: '초대를 찾을 수 없어요. 이미 답했을 수 있어요.',
+  INVITATION_EXPIRED: '초대가 끝났어요. 초대한 사람이 팀을 나갔거나 팀이 없어졌어요.',
 }
 
 /** toApiError 결과를 화면 문구로. 표에 없는 코드는 서버 message 를 그대로 쓴다. */
@@ -122,6 +127,15 @@ export function feedbackActions(
 }
 
 /** 팀원 수 문구. 예: "3명 / 최대 10명" */
+/** 공개 프로필에 "팀 초대"를 보일지: 내가 팀에 있고, 상대가 우리 팀이 아니고, 자리가 있을 때. */
+export function canInviteToTeam(team: Team | null, userId: number): boolean {
+  return (
+    team !== null &&
+    team.memberCount < TEAM_CAPACITY &&
+    !team.members.some((member) => member.id === userId)
+  )
+}
+
 export function memberCountLabel(count: number): string {
   return `${count}명 / 최대 ${TEAM_CAPACITY}명`
 }

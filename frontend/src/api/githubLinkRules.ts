@@ -6,10 +6,12 @@
 import type {
   GithubError,
   GithubLink,
+  GithubLinkGroup,
   GithubLinkKind,
   GithubPrecheck,
   ParsedGithubUrl,
   RawGithubLink,
+  RawMyGithubLink,
 } from '@/types/github'
 
 /** 경험 하나에 붙일 수 있는 링크 수. 서버가 넘으면 409 LINK_LIMIT. */
@@ -114,6 +116,19 @@ export function normalizeGithubLink(item: RawGithubLink): GithubLink {
     number: kind === 'PR' ? (item.number ?? null) : null,
     url: item.url ?? '',
   }
+}
+
+/** 내 링크 목록을 주소로 묶는다(대소문자 무시). 순서는 받은 순서(최근 순) 그대로다. */
+export function groupGithubLinks(items: RawMyGithubLink[]): GithubLinkGroup[] {
+  const groups = new Map<string, GithubLinkGroup>()
+  for (const item of items) {
+    const link = normalizeGithubLink(item)
+    const key = link.url.toLowerCase()
+    const group = groups.get(key) ?? { link, experiences: [] }
+    group.experiences.push({ id: item.experienceId, title: item.experienceTitle ?? '' })
+    groups.set(key, group)
+  }
+  return [...groups.values()]
 }
 
 /** 이미 붙인 링크 가운데 같은 정규화 주소가 있는지. 서버처럼 대소문자를 구분하지 않는다. */
