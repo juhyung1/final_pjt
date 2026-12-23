@@ -99,9 +99,11 @@ export function useSchedulePage(isCalendar: Ref<boolean>) {
       if (mySeq === pastSeq) pastError.value = toApiError(e)
     }
   }
-  /** 목록 보기의 다시 시도. 지난 일정도 실패했으면 함께 다시 받는다. */
+  /** 목록 보기에 보일 오류. 일정과 지난 일정이 모두 실패해도 하나만 보인다. */
+  const listError = computed(() => upcomingError.value ?? (showPast.value ? pastError.value : null))
+  /** 목록 보기의 다시 시도. 실패한 것을 모두 다시 받는다. */
   function retryList() {
-    loadUpcoming()
+    if (upcomingError.value) loadUpcoming()
     if (pastError.value) loadPast()
   }
   function togglePast() {
@@ -247,10 +249,10 @@ export function useSchedulePage(isCalendar: Ref<boolean>) {
     upcoming,
     upcomingLoading,
     upcomingError,
+    listError,
     retryList,
     past,
     pastError,
-    loadPast,
     showPast,
     togglePast,
     canPrev,
