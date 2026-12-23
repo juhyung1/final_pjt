@@ -53,7 +53,7 @@
 | Front-End | Vue 3, TypeScript, Vue Router 5, Pinia 4, Axios, Tailwind CSS 4, Vite 8 (`frontend/package.json`) |
 | Database | MySQL 8.4 |
 | 외부 데이터 | NCS 능력단위, 구인표준직무기술서, 공공기관 채용정보 API, 커리어넷 직업백과 |
-| 생성형 AI | SSAFY GMS, 공고 추출과 AI 공고 도우미는 `gpt-4o`, 챌린지 그림은 `gpt-image-2`, 그 밖의 AI 기능은 `gpt-4o-mini`(기본값), `AI_API_KEY` 하나. 한도 30,000 크레딧(토큰당 단가, 호출 1회 평균 `gpt-4o` 약 139·mini 약 6). 팀 키는 12/09에 만료됐고 12/11에 새 키로 바뀌었다 ([외부 API·AI 활용 §2.2](docs/05_외부API_AI활용.md)) |
+| 생성형 AI | SSAFY GMS, 공고 추출과 AI 공고 도우미는 `gpt-4o`, 자소서 첨삭·다시 쓰기는 `gpt-4.1`, 챌린지 그림은 `gpt-image-2`, 그 밖의 AI 기능은 `gpt-4o-mini`(기본값), `AI_API_KEY` 하나. 한도 30,000 크레딧(토큰당 단가, 호출 1회 평균 `gpt-4o` 약 139·mini 약 6). 팀 키는 12/09에 만료됐고 12/11에 새 키로 바뀌었다 ([외부 API·AI 활용 §2.2](docs/05_외부API_AI활용.md)) |
 | 개발 도구 | STS, Visual Studio Code, MySQL Workbench, Git, GitHub (개발), GitLab (최종 제출), Figma (와이어프레임·디자인 기준) |
 | CI·배포 | GitHub Actions (`pr-validation.yml`: 백엔드 `gradlew clean build`, 프론트 oxlint·eslint·build, `e2e.yml`: `master` PR 의 Playwright 화면 테스트), `release/deploy` 브랜치가 갱신되면 이미지를 GHCR에 올리고 Oracle VM이 받아 간다 ([deploy/oci/README.md](deploy/oci/README.md)) |
 
@@ -204,6 +204,7 @@ flowchart LR
 | AI 작업 중단 | 기다리는 AI 작업을 그만둔다 | [기록](docs/ares-0410/changes/2026-12-23-WT-07-AI-도우미-말풍선과-중단-버튼.md) |
 | 실시간 공고 | 상세 화면, 관심 저장, 지원 상태 | [기록](docs/juhyung1/changes/2026-12-22-실시간-공고-상세와-관심-저장.md) |
 | 자소서 저장·목록 | 쓰던 자소서를 저장하고 목록에서 다시 연다 | [기록](docs/inji0212/changes/2026-12-23-자소서-목록과-저장.md) |
+| 자소서 구조 진단·다시 쓰기 | 모자란 항목을 짚어 되묻고, 답한 사실을 넣어 글을 다시 쓴다 | [기록](docs/inji0212/changes/2026-12-23-자소서-구조-진단과-다시-쓰기.md) |
 | 지원 관리 | 지원 상태와 내 일정을 한 화면에 합쳤다 | [기록](docs/inji0212/changes/2026-12-23-지원-관리로-합치기.md) |
 | 구글 로그인, 이메일 인증 가입·비밀번호 찾기 | 12/23부터 가입은 4단계이고 이름을 받지 않는다 | [기록](docs/ares-0410/changes/2026-12-21-WT-07-구글-로그인.md) |
 | 커뮤니티 | 조회수·좋아요·스크랩·신고, 댓글 답글, 내 활동 | [기록](docs/inji0212/changes/2026-12-15-커뮤니티-조회수-좋아요-스크랩-신고.md) |
@@ -244,6 +245,7 @@ flowchart LR
 | 챗봇 차단막·챌린지 이미지 모델 (선택, 기본 `true`·`gpt-image-2`) | `AI_ASSISTANT_ENABLED`, `AI_IMAGE_MODEL` |
 | 공유 링크 다시 복사 (선택. base64로 쓴 32바이트, 비우면 이 기능만 꺼진다) | `SHARE_TOKEN_KEY` |
 | AI 공고 도우미만 쓰는 모델 (선택, 기본값 `gpt-4o`. 크레딧을 아끼려면 `gpt-4o-mini`) | `AI_HELPER_MODEL` |
+| 자소서 첨삭·다시 쓰기만 쓰는 모델 (선택, 기본값 `gpt-4.1`. 크레딧을 아끼려면 `gpt-4o-mini`) | `AI_COVER_MODEL` |
 | 커리어넷 직무 설명 받기 (선택, 기본 `false`. 처음 한 번만 `true`) | `CAREERNET_SYNC_ON_STARTUP` |
 | AI 하루 한도·평가용 공고 추출 허용·시작 때 남은 작업 정리 (선택, 기본 20회·`false`·`true`) | `AI_DAILY_LIMIT`, `AI_ALLOW_EVAL_EXTRACT`, `AI_RECOVER_ON_STARTUP` |
 | AI 하루 한도만 풀어 줄 계정 (선택, 쉼표로 구분한 로그인 아이디 또는 인증된 이메일, 기본 없음, 운영자 권한은 주지 않음) | `AI_UNLIMITED_ACCOUNTS` |
@@ -419,7 +421,7 @@ com.ssafy.jobslab/
 
 - 범위: 운영 사이트는 비회원 화면만(PC·휴대폰 각 40개 주소, 모두 정상). 로그인 뒤 기능은 같은 버전을 새 빈 DB 로 개발 PC 에 띄워 확인했다.
 - 결과: 잘못된 값 335건 중 서버 오류는 한 종류(3번), 남의 기록 접근은 404·403, 동시 10명에서 서버 오류 없음(응답 중앙값 62ms, 개발 PC), 360px 에서 데이터가 있는 화면 28곳에 가로 넘침·깨진 이미지 없음.
-- 발견 4건(테스트 시점): 일정 "만들기" 더블클릭 시 2건 생성(중간), 커뮤니티 글 "등록"을 빠르게 두 번 누르면 2건 생성(중간), 경험 "한 일"에 아주 긴 글(한글 2.5만 자)을 넣으면 500(낮음), "사라져요"라고 안내하지만 임시저장이 남음(낮음). 이 README 기준 커밋에서 고친 것을 확인하지 못했다.
+- 발견 4건(테스트 시점): 일정 "만들기" 더블클릭 시 2건 생성(중간), 커뮤니티 글 "등록"을 빠르게 두 번 누르면 2건 생성(중간), 경험 "한 일"에 아주 긴 글(한글 2.5만 자)을 넣으면 500(낮음), "사라져요"라고 안내하지만 임시저장이 남음(낮음). 네 건 모두 테스트 뒤에 코드를 고쳤다([기록](docs/ares-0410/changes/2026-12-23-WT-07-코드-리뷰와-운영-테스트-수정.md)). 고친 버전으로 운영에서 다시 확인하지는 않았다.
 - 확인하지 않은 것: AI 의 실제 답(비용), 실시간 공고 내용·구글 로그인·GitHub 연결(개발 PC 에 키 없음), 운영에서의 메일 도착과 로그인 뒤 기능, 남의 일정 수정·삭제 차단.
 
 ## 10. 팀원별 느낀점
