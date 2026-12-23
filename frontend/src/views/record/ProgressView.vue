@@ -87,7 +87,7 @@ const TAB = 'rounded-md px-4.5 py-3 text-body-md font-semibold'
             : '아직 점수를 남긴 체크아웃이 없어요.'
         "
       >
-        <BaseButton variant="create" :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
+        <BaseButton :to="{ name: 'ExperienceNew' }">첫 경험 기록하기</BaseButton>
       </BaseEmpty>
 
       <ProgressActivity v-else-if="tab === 'activity'" :experiences="experiences" />

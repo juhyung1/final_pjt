@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
@@ -28,7 +29,7 @@ function onCreated() {
 <template>
   <div class="flex flex-col gap-6">
     <BasePageHeader title="챌린지 등록">
-      <BaseButton variant="create" @click="createOpen = true">챌린지 등록</BaseButton>
+      <BasePlusButton label="챌린지 등록" @click="createOpen = true" />
     </BasePageHeader>
 
     <BaseSkeletonList v-if="list.loading.value" :count="1" item-class="h-80" />

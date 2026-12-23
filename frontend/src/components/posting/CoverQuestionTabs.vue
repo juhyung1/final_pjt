@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { MAX_QUESTIONS } from '@/api/coverLetter'
 import BaseCloseButton from '@/components/common/BaseCloseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
-import BaseTextButton from '@/components/common/BaseTextButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import type { useCoverWorkspace } from '@/features/posting/composables/useCoverWorkspace'
 import { cn } from '@/utils/cn'
 
@@ -57,13 +57,13 @@ function confirmRemove() {
         @click="askRemove(index)"
       />
     </span>
-    <BaseTextButton
+    <BasePlusButton
       v-if="questions.length < MAX_QUESTIONS"
-      tone="muted"
-      aria-label="문항 추가"
+      label="문항 추가"
+      size="sm"
+      quiet
       @click="work.addQuestion"
-      >+ 문항</BaseTextButton
-    >
+    />
     <BaseConfirm
       v-model="confirmOpen"
       title="문항 삭제"

@@ -9,6 +9,7 @@ import {
 } from '@/api/githubLinks'
 import { toApiError } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import LoadError from '@/components/record/LoadError.vue'
@@ -41,7 +42,7 @@ onMounted(load)
     <template #header>
       <div class="flex items-center justify-between gap-3 border-b border-line pb-3">
         <h2 class="font-heading text-title-sm text-ink">내 GitHub 링크</h2>
-        <BaseButton variant="create" size="sm" @click="addOpen = true">링크 추가</BaseButton>
+        <BasePlusButton label="링크 추가" size="sm" @click="addOpen = true" />
       </div>
     </template>
 
@@ -56,7 +57,7 @@ onMounted(load)
     </LoadError>
 
     <p v-else-if="!groups.length" class="text-sm text-ink-muted">
-      아직 붙인 링크가 없어요. "링크 추가"로 저장소나 PR 주소를 경험에 붙여 보세요.
+      아직 붙인 링크가 없어요. 오른쪽 위 + 버튼으로 저장소나 PR 주소를 경험에 붙여 보세요.
     </p>
 
     <ul v-else class="divide-y divide-line-soft" aria-label="내 GitHub 링크">

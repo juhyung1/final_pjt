@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseButton from '@/components/common/BaseButton.vue'
+import BasePlusButton from '@/components/common/BasePlusButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
@@ -34,14 +35,12 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
 <template>
   <div class="flex w-full flex-col gap-6">
     <BasePageHeader title="공유 관리">
-      <BaseButton
-        variant="create"
+      <BasePlusButton
+        label="새 링크"
         :loading="starter.loading.value"
         loading-text="여는 중…"
         @click="starter.start"
-      >
-        새 링크
-      </BaseButton>
+      />
     </BasePageHeader>
 
     <p v-if="starter.needsAnalysis.value" class="text-sm text-ink" role="status">
@@ -76,7 +75,7 @@ const { revokeOpen, renewOpen, renewDays, revealed } = page
 
     <BaseCard v-else-if="page.items.value.length === 0" radius="lg">
       <BaseEmpty
-        message="아직 만든 공유 링크가 없어요. '새 링크'로 분석 결과를 멘토에게 읽기 전용으로 보내요."
+        message="아직 만든 공유 링크가 없어요. 오른쪽 위 + 버튼으로 분석 결과를 멘토에게 읽기 전용으로 보내요."
       />
     </BaseCard>
 
