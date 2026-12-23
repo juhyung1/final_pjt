@@ -8,6 +8,8 @@ public enum NotificationType {
 	TEAM_FEEDBACK,
 	FEEDBACK_ADOPTED,
 	TEAM_JOINED,
+	/** 팀원이 나를 팀에 초대했다. 이 알림 한 건이 초대장이다: 수락·거절하면 지운다(TeamInvitationService). */
+	TEAM_INVITED,
 	POST_COMMENT,
 	COMMENT_REPLIED,
 	FOLLOWED,

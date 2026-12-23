@@ -39,6 +39,10 @@ public final class NotificationDtos {
 			Long postingId, Long experienceId, Long experimentId) {
 	}
 
+	/** 받은 팀 초대. 초대한 사람이 탈퇴했으면 inviterId 가 null 일 수 있다. SELECT 칸 순서를 맞춘다. */
+	public record TeamInvitation(long teamId, Long inviterId) {
+	}
+
 	/** 마감 D-1 알림 대상 일정 한 건. postingId 는 일정에 연결된 공고이고 연결이 없으면 null 이다. */
 	public record DeadlineSchedule(long scheduleId, long userId, Long postingId) {
 	}

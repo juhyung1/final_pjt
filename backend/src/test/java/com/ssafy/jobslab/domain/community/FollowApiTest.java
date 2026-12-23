@@ -41,6 +41,19 @@ class FollowApiTest {
         gone = db.queryForObject("SELECT id FROM users WHERE login_id='follow-gone'", Long.class);
     }
 
+    @Test void 공개_프로필은_멘토_표시와_관심_직무와_공개_글의_게시판을_주고_권한은_주지_않는다() throws Exception {
+        db.update("UPDATE users SET role='MENTOR' WHERE id=?", other);
+        db.update("INSERT INTO user_interest_role (user_id, job_role_id) VALUES (?, 1)", other);
+        db.update("INSERT INTO post (author_id, board_type, title, body, anonymous, visibility) VALUES (?,'FREE','공개 글','본문',FALSE,'PUBLIC'),(?,'FREE','익명 글','본문',TRUE,'PUBLIC')", other, other);
+        String role = db.queryForObject("SELECT name FROM job_role WHERE id=1", String.class);
+        mvc.perform(get("/api/users/{id}", other)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mentor").value(true)).andExpect(jsonPath("$.role").doesNotExist())
+                .andExpect(jsonPath("$.interestRoles[0]").value(role))
+                .andExpect(jsonPath("$.activities.length()").value(1)).andExpect(jsonPath("$.activities[0].boardType").value("FREE"))
+                .andExpect(jsonPath("$.activities[0].createdAt").isNotEmpty());
+        mvc.perform(get("/api/users/{id}", me)).andExpect(jsonPath("$.mentor").value(false)).andExpect(jsonPath("$.interestRoles.length()").value(0));
+    }
+
     @Test void 팔로우_중복_취소와_프로필_수() throws Exception {
         mvc.perform(post("/api/users/{id}/follow", other).with(this::realCsrf)).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.following").value(true)).andExpect(jsonPath("$.followerCount").value(1));
