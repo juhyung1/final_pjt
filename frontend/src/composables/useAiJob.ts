@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios'
 import { onScopeDispose, ref } from 'vue'
 import http, { toApiError } from '@/api/http'
 import { useToast } from '@/features/notification/composables/useToast'
@@ -15,7 +16,13 @@ import type {
   AiJobStatus,
 } from '@/types/ai'
 import { startPolling } from '@/utils/aiPolling'
-import { canResume, newRequestKey, pickRequestKey, stoppedWaitingAfter } from '@/utils/aiRequestKey'
+import {
+  canResume,
+  isResponseLost,
+  newRequestKey,
+  pickRequestKey,
+  stoppedWaitingAfter,
+} from '@/utils/aiRequestKey'
 
 // 마지막 요청. 재시도할 때 같은 내용·같은 Idempotency-Key 로 다시 보내려고 기억한다.
 interface LastRequest {
@@ -25,6 +32,9 @@ interface LastRequest {
   /** EXTRACT(공고 요구 추출)일 때만 */
   postingId?: number
 }
+
+// 접수·재시도 POST 의 끝: 작업 id, 서버가 거절했으면 null, 응답을 못 받아 접수됐는지 모르면 'lost'
+type PostOutcome = number | 'lost' | null
 
 interface UseAiJobOptions {
   /**
@@ -60,8 +70,8 @@ export function useAiJob<TResult = unknown>(options: UseAiJobOptions = {}) {
   const finishedAt = ref<string | null>(null)
 
   let lastRequest: LastRequest | null = null
-  // 가는 중인 접수·재시도 POST. 끝나면 서버 작업 id(실패하면 null)를 준다.
-  let posting: Promise<number | null> | null = null
+  // 가는 중인 접수·재시도 POST
+  let posting: Promise<PostOutcome> | null = null
   // 서버에 보낸 중단 요청. 끝나면 중단한 작업 id(접수된 적 없으면 null)를 준다. resume 은 이것이 끝난 뒤 다시 시도한다.
   let stopping: Promise<number | null> | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -120,19 +130,21 @@ export function useAiJob<TResult = unknown>(options: UseAiJobOptions = {}) {
     return submit()
   }
 
+  function sendRequest(request: LastRequest, config: AxiosRequestConfig) {
+    const extract = request.feature === 'EXTRACT'
+    return http.post<AiJobResponse<TResult>>(
+      extract ? `/admin/postings/${request.postingId}/extract` : '/ai-jobs',
+      extract ? null : { feature: request.feature, ...request.payload },
+      { headers: { 'Idempotency-Key': request.idempotencyKey }, ...config },
+    )
+  }
+
   async function submit() {
     if (!lastRequest) return
     const request = lastRequest
     const token = ++runToken
     try {
-      const extract = request.feature === 'EXTRACT'
-      const { data } = await trackPost(
-        http.post<AiJobResponse<TResult>>(
-          extract ? `/admin/postings/${request.postingId}/extract` : '/ai-jobs',
-          extract ? null : { feature: request.feature, ...request.payload },
-          { headers: { 'Idempotency-Key': request.idempotencyKey }, signal: controller.signal },
-        ),
-      )
+      const { data } = await trackPost(sendRequest(request, { signal: controller.signal }))
       if (token !== runToken) return
       jobId.value = data.id
       // 같은 키로 보냈는데 전에 중단한 작업이면 그 작업을 다시 실행한다(새 작업·한도 소모 없음)
@@ -151,8 +163,8 @@ export function useAiJob<TResult = unknown>(options: UseAiJobOptions = {}) {
 
   function trackPost<R extends { data: { id: number } }>(request: Promise<R>): Promise<R> {
     const accepted = request.then(
-      (response) => response.data.id,
-      () => null,
+      (response): PostOutcome => response.data.id,
+      (e): PostOutcome => (isResponseLost(toApiError(e).status) ? 'lost' : null),
     )
     posting = accepted
     void accepted.then(() => {
@@ -173,7 +185,9 @@ export function useAiJob<TResult = unknown>(options: UseAiJobOptions = {}) {
       if (token !== runToken) return
       const apiError = toApiError(e)
       // 중단하기 전에 이미 끝났거나 중단 요청이 닿지 않아 아직 도는 작업이다. 상태를 읽어 그대로 잇는다.
-      if (apiError.code !== 'AI_JOB_NOT_RETRYABLE') return fail(apiError)
+      // 응답만 잃었으면 서버는 이미 다시 실행 중일 수 있어서 마찬가지로 상태를 읽는다.
+      if (apiError.code !== 'AI_JOB_NOT_RETRYABLE' && !isResponseLost(apiError.status))
+        return fail(apiError)
     }
     if (token === runToken) poll(token)
   }
@@ -274,7 +288,10 @@ export function useAiJob<TResult = unknown>(options: UseAiJobOptions = {}) {
       poll(token)
     } catch (e) {
       if (token !== runToken) return
-      fail(toApiError(e))
+      const apiError = toApiError(e)
+      // 앞선 재시도의 응답만 잃어 서버에서는 이미 다시 돌고 있거나 끝난 작업이다
+      if (apiError.code === 'AI_JOB_NOT_RETRYABLE') return poll(token)
+      fail(apiError)
     }
   }
 
@@ -314,17 +331,27 @@ export function useAiJob<TResult = unknown>(options: UseAiJobOptions = {}) {
     clear()
     stoppedWaiting.value = stopped
     // 둘 다 없으면 앞선 중단이 끝나길 기다리던 resume 을 다시 멈춘 것이라 그 중단을 그대로 둔다
-    if (stopped && (sent || acceptedId !== null)) stopping = stopOnServer(acceptedId, sent)
+    if (stopped && (sent || acceptedId !== null))
+      stopping = stopOnServer(acceptedId, sent, lastRequest)
   }
 
-  async function stopOnServer(acceptedId: number | null, sent: Promise<number | null> | null) {
-    const id = (await sent) ?? acceptedId
-    if (id === null) return null
+  async function stopOnServer(
+    acceptedId: number | null,
+    sent: Promise<PostOutcome> | null,
+    request: LastRequest | null,
+  ) {
+    const outcome = await sent
+    let id = typeof outcome === 'number' ? outcome : acceptedId
     try {
+      // 접수 응답만 잃었으면 같은 키로 다시 물어 id 를 찾는다(서버가 접수했으면 그 작업을 그대로 돌려준다)
+      if (id === null && outcome === 'lost' && request)
+        id = (await sendRequest(request, { skipErrorToast: true })).data.id
+      if (id === null) return null
       await http.post(`/ai-jobs/${id}/cancel`, undefined, { skipErrorToast: true })
     } catch {
       showToast({ title: '중단하지 못했어요. 결과가 알림으로 올 수 있어요.' })
     }
+    void refreshAiQuota() // 접수된 요청은 중단해도 오늘 횟수에 센다
     return id
   }
 

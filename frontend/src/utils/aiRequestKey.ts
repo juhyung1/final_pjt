@@ -43,3 +43,11 @@ export function canResume(
 ): boolean {
   return request !== null && stoppedWaiting && status === 'idle'
 }
+
+/**
+ * 요청이 서버에 닿았는지 알 수 없는 실패인지. 응답이 아예 없거나(0) 앞단 서버가 대신 답한 502·504 다.
+ * 4xx 나 503 처럼 서버가 직접 거절한 응답은 처리되지 않은 것이 분명하다.
+ */
+export function isResponseLost(status: number | undefined): boolean {
+  return !status || status === 502 || status === 504
+}

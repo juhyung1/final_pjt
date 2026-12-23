@@ -6,6 +6,7 @@ import {
   canResume,
   coverKeySalt,
   helperRequestKey,
+  isResponseLost,
   newRequestKey,
   pickRequestKey,
   stoppedWaitingAfter,
@@ -140,9 +141,27 @@ test('접수 응답이 오기 전에 중단해도 POST 를 끊지 않고 받은 
   const src = read('../src/composables/useAiJob.ts')
   const cancel = src.slice(src.indexOf('function cancel'), src.indexOf('async function resume'))
   assert.match(cancel, /if \(stopped && sent\) controller = new AbortController\(\)/)
-  assert.match(cancel, /const id = \(await sent\) \?\? acceptedId/)
+  assert.match(cancel, /const outcome = await sent/)
+  assert.match(cancel, /typeof outcome === 'number' \? outcome : acceptedId/)
   // 화면 대상이 바뀌어 버릴 때(discard)는 서버 작업을 멈추지 않는다
   assert.doesNotMatch(src.slice(src.indexOf('function discard')), /stopOnServer|cancel\(\)/)
+})
+
+test('응답을 잃은 요청만 접수 여부를 모르는 것으로 본다', () => {
+  for (const status of [0, undefined, 502, 504]) assert.equal(isResponseLost(status), true)
+  for (const status of [400, 409, 429, 500, 503]) assert.equal(isResponseLost(status), false)
+})
+
+test('접수 응답을 잃고 중단하면 같은 키로 id 를 찾아 중단하고, 남은 횟수를 다시 읽는다', () => {
+  const src = read('../src/composables/useAiJob.ts')
+  const stop = src.slice(
+    src.indexOf('async function stopOnServer'),
+    src.indexOf('async function resume'),
+  )
+  assert.match(stop, /outcome === 'lost' && request\)\s+id = \(await sendRequest\(request/)
+  assert.match(stop, /\/cancel`[\s\S]*refreshAiQuota\(\)/)
+  const again = src.slice(src.indexOf('async function runAgain'), src.indexOf('function poll'))
+  assert.match(again, /!isResponseLost\(apiError\.status\)/) // 다시 실행의 응답을 잃으면 실패로 끝내지 않고 상태를 읽는다
 })
 
 test('실험 제안은 직무가 바뀌면 기억한 요청을 버려 이전 직무의 제안을 다시 보내지 않는다', () => {

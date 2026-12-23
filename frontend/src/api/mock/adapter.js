@@ -528,8 +528,10 @@ function handle(config) {
     }
     if (method === 'post' && jobMatch[2] === '/cancel') {
       // 이미 끝난 작업은 그대로 두고 그 알림만 읽음으로 한다. 중단한 작업은 알림을 만들지 않는다.
-      if (['PENDING', 'RUNNING'].includes(jobView(job).status)) job.cancelled = true
-      else markMockJobSeen(job.id)
+      if (['PENDING', 'RUNNING'].includes(jobView(job).status)) {
+        job.cancelled = true
+        saveAssistantJobs() // 새로고침해도 중단한 상태로 남게
+      } else markMockJobSeen(job.id)
       return respond(config, 200, jobView(job))
     }
     if (method === 'post' && jobMatch[2]) {
@@ -544,6 +546,7 @@ function handle(config) {
       // 다시 시도하면 이번에는 성공하게 둔다.
       job.fail = false
       job.startedAt = Date.now()
+      saveAssistantJobs()
       return respond(config, 202, jobView(job))
     }
   }

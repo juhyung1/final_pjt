@@ -405,6 +405,11 @@ public class AiJobRunner {
 		String userPrompt = call.userPrompt();
 		String lastError = null;
 		for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+			if (attempt > 1 && isStopped(job.id())) {
+				// 첫 답을 기록하는 사이 중단했다. 다시 부르지 않고, 마지막 기록을 중단으로 남긴다(화면이 마지막 기록의 코드를 보여 준다)
+				aiJobMapper.insertCallLog(job.id(), null, null, CANCELLED);
+				return;
+			}
 			long start = System.nanoTime();
 			AiCompletion completion;
 			try {
@@ -593,20 +598,19 @@ public class AiJobRunner {
 	 * 실패 때 다른 테이블을 바꾸는 기능은 없다(EXTRACT 도 요구 사항은 성공 저장 트랜잭션에서만 바뀐다).
 	 */
 	void failFrom(long jobId, String from, Integer tokens, Integer latencyMs, String error) {
-		Optional<JobRow> found = aiJobMapper.findJob(jobId);
-		if (found.isEmpty()) {
+		if (aiJobMapper.findJob(jobId).isEmpty()) {
 			return; // 작업 행이 없으면 기록할 곳이 없다. SKILL_TAG 는 경험을 지워도 작업 행을 남기므로(experience_id 만 비운다) 보통 여기 오지 않는다
 		}
-		if (!from.equals(found.get().status())) {
-			// 실행하는 동안 사용자가 중단했다(cancel). 쓴 토큰만 남기고, 화면에는 이 오류 대신 중단으로 보이게 한다
-			aiJobMapper.insertCallLog(jobId, tokens, latencyMs, CANCELLED);
-			return;
-		}
-		aiJobMapper.insertCallLog(jobId, tokens, latencyMs, error);
-		if (aiJobMapper.changeStatus(jobId, from, "FAILED") == 1) {
-			// 여기는 트랜잭션 밖이라 위 변경은 이미 커밋돼 있다. 리스너의 fallbackExecution 으로 바로 알림이 만들어진다.
-			events.publishEvent(new AiJobFinishedEvent(jobId, false));
-		}
+		// 상태를 먼저 바꿔 본 결과로 기록할 코드를 정한다. 중단(cancel)과 겹쳐도 한쪽만 상태를 바꾸므로 기록과 상태가 어긋나지 않는다.
+		transaction.executeWithoutResult(status -> {
+			if (aiJobMapper.changeStatus(jobId, from, "FAILED") == 1) {
+				aiJobMapper.insertCallLog(jobId, tokens, latencyMs, error);
+				events.publishEvent(new AiJobFinishedEvent(jobId, false)); // 알림 리스너는 커밋된 뒤에 돈다
+			} else {
+				// 실행하는 동안 사용자가 중단했다. 쓴 토큰만 남기고, 화면에는 이 오류 대신 중단으로 보이게 한다
+				aiJobMapper.insertCallLog(jobId, tokens, latencyMs, CANCELLED);
+			}
+		});
 	}
 
 	private static int elapsedMs(long startNanos) {
