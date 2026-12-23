@@ -19,8 +19,6 @@ export const MAX_GITHUB_LINKS = 10
 /** 주소 전체 길이 상한. 서버도 300자를 넘으면 400 INVALID_GITHUB_URL. */
 export const MAX_GITHUB_URL_LENGTH = 300
 
-export const GITHUB_LINK_NOTE =
-  '붙인 링크는 이 화면에만 보여요. 점수와 AI 브리핑에는 반영되지 않아요.'
 export const GITHUB_LINK_HINT =
   '저장소 주소(https://github.com/owner/repo)나 PR 주소(https://github.com/owner/repo/pull/12)를 붙여 넣어요. 주소를 열어 확인하지는 않아요.'
 

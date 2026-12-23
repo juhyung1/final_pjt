@@ -1,36 +1,39 @@
 <script setup lang="ts">
 import { cn } from '@/utils/cn'
 
-// 켜고 끄는 스위치 한 줄: 왼쪽 글(슬롯), 오른쪽 스위치. 줄 전체를 눌러도 바뀐다.
-const isOn = defineModel<boolean>({ required: true })
+// 켜고 끄는 스위치. 이름은 쓰는 쪽이 aria-label 이나 aria-labelledby 로 준다. 누르면 toggle 만 알리고 값은 부모가 바꾼다.
+interface Props {
+  checked: boolean
+  disabled?: boolean
+}
+
+const { checked, disabled = false } = defineProps<Props>()
+defineEmits<{ (e: 'toggle'): void }>()
 </script>
 
 <template>
   <button
     type="button"
     role="switch"
-    :aria-checked="isOn"
-    class="flex w-full cursor-pointer items-center justify-between gap-3 text-left text-sm"
-    @click="isOn = !isOn"
+    :aria-checked="checked"
+    :disabled="disabled"
+    :class="
+      cn(
+        'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-transparent transition-colors duration-fast ease-out-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50 max-md:before:absolute max-md:before:-inset-y-2.5 max-md:before:inset-x-0',
+        checked ? 'bg-primary-600' : 'bg-border-strong',
+        disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+      )
+    "
+    @click="$emit('toggle')"
   >
-    <span :class="cn('min-w-0 break-words', isOn ? 'text-ink' : 'text-ink-muted')"><slot /></span>
     <span
-      aria-hidden="true"
       :class="
         cn(
-          'inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-fast ease-out-soft',
-          isOn ? 'bg-primary-600' : 'bg-border-strong',
+          'inline-block size-5 rounded-full bg-white shadow-sm transition-transform duration-fast ease-out-soft',
+          checked ? 'translate-x-6' : 'translate-x-1',
         )
       "
-    >
-      <span
-        :class="
-          cn(
-            'size-4 rounded-full bg-white shadow-sm transition-transform duration-fast ease-out-soft',
-            isOn ? 'translate-x-4.5' : 'translate-x-0.5',
-          )
-        "
-      />
-    </span>
+      aria-hidden="true"
+    />
   </button>
 </template>

@@ -5,6 +5,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseSwitch from '@/components/common/BaseSwitch.vue'
 import BaseTextButton from '@/components/common/BaseTextButton.vue'
 import type { useCoverWorkspace } from '@/features/posting/composables/useCoverWorkspace'
+import { cn } from '@/utils/cn'
 
 // 쓰는 동안의 오른쪽 칸: 초안에 쓸 경험을 켜고 끄고, AI로 초안을 만든다. 직접 쓴 글도 첨삭받을 수 있다.
 interface Props {
@@ -28,13 +29,23 @@ const isDrafting = computed(() => ['pending', 'running'].includes(work.draftJob.
         >
       </h2>
       <ul class="max-h-80 divide-y divide-line-soft overflow-y-auto">
-        <li v-for="c in choices" :key="c.id">
-          <BaseSwitch
-            class="py-2.5"
-            :model-value="!excluded.includes(c.id)"
-            @update:model-value="work.toggleExperience(c.id)"
-            >{{ c.name }}</BaseSwitch
+        <li
+          v-for="c in choices"
+          :key="c.id"
+          class="flex items-center justify-between gap-3 py-2 pr-1 text-sm"
+        >
+          <span
+            :id="`cover-experience-${c.id}`"
+            :class="
+              cn('min-w-0 break-words', excluded.includes(c.id) ? 'text-ink-muted' : 'text-ink')
+            "
+            >{{ c.name }}</span
           >
+          <BaseSwitch
+            :checked="!excluded.includes(c.id)"
+            :aria-labelledby="`cover-experience-${c.id}`"
+            @toggle="work.toggleExperience(c.id)"
+          />
         </li>
       </ul>
     </template>
