@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   OTHER_GROUP_TITLE,
-  defaultTabKey,
+  activeTabKey,
   groupCompetencies,
 } from '../src/utils/competencyGroups.ts'
 
@@ -33,9 +33,18 @@ test('어느 직무에도 없는 역량이 없으면 "그 밖" 탭이 없고, �
 
 test('처음 탭은 원하는 직무 순서대로 찾고 없으면 첫 탭이다', () => {
   const groups = groupCompetencies(options, roles)
-  assert.equal(defaultTabKey(groups, [99, 20, 30]), 'role-20')
-  assert.equal(defaultTabKey(groups, []), 'role-10')
-  assert.equal(defaultTabKey([], [20]), '')
+  assert.equal(activeTabKey(groups, [99, 20, 30]), 'role-20')
+  assert.equal(activeTabKey(groups, []), 'role-10')
+  assert.equal(activeTabKey([], [20]), '')
+})
+
+test('고른 탭을 보이고, "그 밖"의 마지막 역량을 더해 탭이 사라지면 처음 탭으로 돌아간다', () => {
+  assert.equal(activeTabKey(groupCompetencies(options, roles), [20], 'other'), 'other')
+  const left = groupCompetencies(
+    options.filter((o) => o.id !== 6),
+    roles,
+  )
+  assert.equal(activeTabKey(left, [20], 'other'), 'role-20')
 })
 
 test('직무 정보가 없으면 탭을 만들지 않는다', () => {

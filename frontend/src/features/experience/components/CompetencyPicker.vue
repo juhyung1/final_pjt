@@ -4,7 +4,7 @@ import { getMyInterestRoleIds } from '@/api/postings'
 import { useTabIndicator } from '@/composables/useTabIndicator'
 import type { CompetencyOption } from '@/types/experience'
 import { cn } from '@/utils/cn'
-import { defaultTabKey, type CompetencyGroup } from '@/utils/competencyGroups'
+import { activeTabKey, type CompetencyGroup } from '@/utils/competencyGroups'
 
 // 역량 고르기: 평소에는 직무 탭 하나의 역량만, 검색하면 모든 직무의 결과를 보인다. 누르면 바로 추가된다.
 // 처음 탭은 실험의 직무 → 내 관심 직무 → 첫 탭 순서다. 직무 정보를 못 읽었으면 탭 없이 전체를 한 줄로 보인다.
@@ -25,8 +25,8 @@ onMounted(async () => {
 })
 
 const chosen = ref<string | null>(null)
-const active = computed(
-  () => chosen.value ?? defaultTabKey(groups, [Number(jobRoleId), ...interestIds.value]),
+const active = computed(() =>
+  activeTabKey(groups, [Number(jobRoleId), ...interestIds.value], chosen.value),
 )
 const hasTabs = computed(() => !isSearchResult && groups.length > 0)
 const visible = computed(() =>

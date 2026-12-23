@@ -35,8 +35,15 @@ export function groupCompetencies(
   return rest.length ? [...groups, { key: 'other', title: OTHER_GROUP_TITLE, items: rest }] : groups
 }
 
-/** 처음 보일 탭: 원하는 직무 순서대로 찾고, 없으면 첫 탭. */
-export function defaultTabKey(groups: CompetencyGroup[], preferredRoleIds: number[]): string {
-  const keys = preferredRoleIds.map((id) => `role-${id}`)
+/**
+ * 보일 탭: 직접 고른 탭이 있으면 그 탭, 아니면 원하는 직무 순서대로 찾고, 없으면 첫 탭.
+ * 고른 탭이 사라졌으면("그 밖"의 마지막 역량을 더했을 때) 고르지 않은 것으로 본다.
+ */
+export function activeTabKey(
+  groups: CompetencyGroup[],
+  preferredRoleIds: number[],
+  chosen: string | null = null,
+): string {
+  const keys = [chosen, ...preferredRoleIds.map((id) => `role-${id}`)]
   return keys.find((key) => groups.some((g) => g.key === key)) ?? groups[0]?.key ?? ''
 }
