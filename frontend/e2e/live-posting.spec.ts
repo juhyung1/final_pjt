@@ -99,7 +99,7 @@ test('실시간 탭에서 정렬·적용 조건 해제·달력 보기를 쓴다'
   await page.getByRole('button', { name: '달력으로 보기' }).click()
   await expect(page).toHaveURL(/tab=live/)
   await expect(page).toHaveURL(/view=calendar/)
-  await expect(page.getByRole('button', { name: '다음 달 ›' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '다음 달' })).toBeVisible()
 
   await page.getByRole('button', { name: '목록으로 보기' }).click()
   await expect(page).not.toHaveURL(/view=calendar/)

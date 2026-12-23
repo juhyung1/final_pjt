@@ -3,21 +3,30 @@ import { computed, ref, watch } from 'vue'
 import { monthTitle, monthWeeks } from '@/utils/calendar'
 import { cn } from '@/utils/cn'
 import type { CalendarMark } from '@/types/common'
-import BaseButton from './BaseButton.vue'
 
-// Figma "달력 / 월간": 흰 카드(안쪽 20, 간격 12, 모서리 12). 위에 "2026년 12월" + ‹ 이전 달 / 다음 달 › 버튼, 요일 줄(월요일 시작),
+// Figma "달력 / 월간": 흰 카드(안쪽 20, 간격 12, 모서리 12). 위에 "‹ 2026년 12월 ›"(제목 양옆의 테두리·바탕 없는 화살표), 요일 줄(월요일 시작),
 // 날짜 칸(높이 84, 간격 4, 모서리 8)과 아래 범례. 날짜 칸은 눌러서 고르고, 고른 칸은 primary 테두리와 연한 파랑 바탕이다.
 // marks 는 날짜별 표시(칸 안 한 줄 칩)다. 두 개까지만 그리고 더 있으면 "+n" 으로 줄인다.
+// minMonth 를 주면 그 달보다 앞으로는 가지 않는다(‹ 가 눌리지 않는다). disabled 대신 aria-disabled 로 둬 초점이 빠지지 않게 한다.
 interface Props {
   month: string // 'YYYY-MM'
   marks: Record<string, CalendarMark[]>
   legend?: CalendarMark[]
   loading?: boolean
+  /** 'YYYY-MM' */
+  minMonth?: string
 }
 
-const { month, marks, legend = [], loading = false } = defineProps<Props>()
-defineEmits<{ (e: 'move', delta: number): void }>()
+const { month, marks, legend = [], loading = false, minMonth = '' } = defineProps<Props>()
+const emit = defineEmits<{ (e: 'move', delta: number): void }>()
 const selected = defineModel<string>('selected', { default: '' })
+
+const hasPrevious = computed(() => month > minMonth)
+function movePrevious() {
+  if (hasPrevious.value) emit('move', -1)
+}
+const ARROW =
+  'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-2xl leading-none text-text-muted transition-colors duration-fast ease-out-soft hover:text-primary-600 aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:text-text-muted'
 
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일']
 const MAX_MARKS = 2
@@ -50,10 +59,21 @@ const DOT_TONES = {
     class="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5"
     :aria-busy="loading || undefined"
   >
-    <header class="flex items-center gap-3">
-      <h2 class="mr-auto font-heading text-xl text-text">{{ monthTitle(month) }}</h2>
-      <BaseButton variant="secondary" size="sm" @click="$emit('move', -1)">‹ 이전 달</BaseButton>
-      <BaseButton variant="secondary" size="sm" @click="$emit('move', 1)">다음 달 ›</BaseButton>
+    <!-- 제목 칸 너비를 고정해 "1월"과 "12월"에서 화살표 자리가 같다 -->
+    <header class="flex items-center justify-center gap-1">
+      <button
+        type="button"
+        :class="ARROW"
+        aria-label="이전 달"
+        :aria-disabled="!hasPrevious || undefined"
+        @click="movePrevious"
+      >
+        <span aria-hidden="true">‹</span>
+      </button>
+      <h2 class="w-36 text-center font-heading text-xl text-text">{{ monthTitle(month) }}</h2>
+      <button type="button" :class="ARROW" aria-label="다음 달" @click="$emit('move', 1)">
+        <span aria-hidden="true">›</span>
+      </button>
     </header>
 
     <div class="grid grid-cols-7" aria-hidden="true">

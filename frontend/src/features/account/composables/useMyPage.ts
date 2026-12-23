@@ -10,9 +10,11 @@ import {
   updateMyAccount,
   withdrawAccount,
 } from '@/api/users'
+import { useToast } from '@/features/notification/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import type { JobRole } from '@/types/jobRole'
 import type { AccountForm } from '@/types/user'
+import { nicknameKey, profileKey, roleIdsKey } from '../changeKeys'
 import { loadMyPage } from '../loadMyPage'
 import { emptyProfileForm, profileToForm, profileToPayload } from '../profileForm'
 
@@ -23,6 +25,7 @@ import { emptyProfileForm, profileToForm, profileToPayload } from '../profileFor
 export function useMyPage() {
   const router = useRouter()
   const auth = useAuthStore()
+  const { showToast } = useToast()
 
   const account = reactive<AccountForm>({
     loginId: '',
@@ -36,8 +39,13 @@ export function useMyPage() {
   const profileLoaded = ref(false)
   const rolesLoaded = ref(false)
   const legacyGoal = ref('')
-  // 마지막으로 저장에 성공한 영역. 그 카드에만 "저장했어요"가 보인다.
-  const savedSection = ref<'account' | 'profile' | 'roles' | ''>('')
+  // 마지막으로 불러오거나 저장한 값(changeKeys). 지금 값이 이것과 다를 때만 그 카드의 저장 버튼이 눌린다.
+  const savedNickname = ref('')
+  const savedProfile = ref(profileKey(profile))
+  const savedRoles = ref('')
+  const accountDirty = computed(() => nicknameKey(account.nickname) !== savedNickname.value)
+  const profileDirty = computed(() => profileKey(profile) !== savedProfile.value)
+  const rolesDirty = computed(() => roleIdsKey(account.jobRoleIds) !== savedRoles.value)
   const error = ref('')
   // 닉네임 중복(409 NICKNAME_DUPLICATE)은 페이지 위 문구가 아니라 닉네임 칸 아래에 보인다. 닉네임을 고치면 지운다.
   const nicknameError = ref('')
@@ -56,14 +64,13 @@ export function useMyPage() {
   // 구글 가입 회원(GOOGLE)은 비밀번호 대신 구글 재인증으로 탈퇴한다(useGoogleReauth).
   const loginType = ref<'PASSWORD' | 'GOOGLE'>('PASSWORD')
 
-  // 저장 동작을 감싼다: 이전 안내를 지우고, 성공하면 그 영역 카드에 "저장했어요", 실패하면 서버 문구를 보여 준다.
+  // 저장 동작을 감싼다: 성공하면 "저장했어요" 알림, 실패하면 서버 문구를 보여 준다.
   async function run(section: 'account' | 'profile' | 'roles', action: () => Promise<unknown>) {
-    savedSection.value = ''
     error.value = ''
     savingSection.value = section
     try {
       await action()
-      savedSection.value = section
+      showToast({ title: '저장했어요', placement: 'content' })
     } catch (e) {
       const err = toApiError(e)
       if (section === 'account' && err.code === 'NICKNAME_DUPLICATE')
@@ -83,6 +90,8 @@ export function useMyPage() {
         account.loginId = data.loginId
         account.nickname = data.nickname
         account.jobRoleIds = data.jobRoleIds
+        savedNickname.value = nicknameKey(data.nickname)
+        savedRoles.value = roleIdsKey(data.jobRoleIds)
         loginType.value = data.loginType ?? 'PASSWORD'
         accountLoaded.value = true
       },
@@ -90,6 +99,7 @@ export function useMyPage() {
         // 선택지 밖의 옛 값은 그대로 다시 보내면 400 이라 비우고 안내한다
         const loaded = profileToForm(data)
         Object.assign(profile, loaded.form)
+        savedProfile.value = profileKey(loaded.form)
         legacyGoal.value = loaded.legacyGoal
         profileLoaded.value = true
       },
@@ -117,19 +127,31 @@ export function useMyPage() {
   function saveAccount() {
     if (!accountLoaded.value) return
     return run('account', async () => {
-      const data = await updateMyAccount({ nickname: account.nickname })
+      const sent = account.nickname
+      const data = await updateMyAccount({ nickname: sent })
+      // 서버가 다듬은 값을 칸에도 넣는다. 보내는 동안 더 고쳤으면 그 글자를 둔다.
+      if (account.nickname === sent) account.nickname = data.nickname
+      savedNickname.value = nicknameKey(data.nickname)
       if (auth.user) auth.user.nickname = data.nickname
     })
   }
 
   function saveProfile() {
     if (!profileLoaded.value) return
-    return run('profile', () => saveMyProfile(profileToPayload(profile)))
+    return run('profile', async () => {
+      const sent = profileKey(profile)
+      await saveMyProfile(profileToPayload(profile))
+      savedProfile.value = sent
+    })
   }
 
   function saveRoles() {
     if (!accountLoaded.value || !rolesLoaded.value) return
-    return run('roles', () => saveInterestRoles({ jobRoleIds: account.jobRoleIds }))
+    return run('roles', async () => {
+      const ids = [...account.jobRoleIds]
+      await saveInterestRoles({ jobRoleIds: ids })
+      savedRoles.value = roleIdsKey(ids)
+    })
   }
 
   /** 탈퇴. 실패 코드는 돌려준다(REAUTH_REQUIRED 면 화면이 구글 확인을 다시 받게 한다). */
@@ -165,7 +187,9 @@ export function useMyPage() {
     profileLoaded,
     rolesLoaded,
     legacyGoal,
-    savedSection,
+    accountDirty,
+    profileDirty,
+    rolesDirty,
     savingSection,
     loggingOut,
     error,

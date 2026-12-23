@@ -1,7 +1,8 @@
 import { computed, ref, watch, type Ref } from 'vue'
+import { seoulToday } from '@/api/challengeStreak'
 import { toApiError } from '@/api/http'
-import { listPostings, todayText } from '@/api/postings'
-import { shiftMonth } from '@/utils/calendar'
+import { listPostings } from '@/api/postings'
+import { clampMonth, shiftMonth } from '@/utils/calendar'
 import type { ApiError } from '@/types/api'
 import type { CalendarMark } from '@/types/common'
 import type { Posting } from '@/types/posting'
@@ -26,8 +27,10 @@ export function groupByDeadline<T extends { expiresAt: string | null }>(
  * 달 이동·날짜 선택은 화면 안 상태다(주소에는 view=calendar 와 검색어만 둔다).
  */
 export function usePostingCalendar(keyword: Ref<string>, active: Ref<boolean>) {
-  const month = ref(todayText().slice(0, 7))
-  const selected = ref(todayText())
+  const today = seoulToday()
+  const minMonth = today.slice(0, 7) // 지난달로는 가지 않는다(Asia/Seoul 기준 이번 달부터)
+  const month = ref(minMonth)
+  const selected = ref(today)
   const items = ref<Posting[]>([])
   const loading = ref(false)
   const loaded = ref(false)
@@ -45,8 +48,10 @@ export function usePostingCalendar(keyword: Ref<string>, active: Ref<boolean>) {
   const selectedItems = computed(() => groups.value[selected.value] ?? [])
 
   function move(delta: number) {
-    month.value = shiftMonth(month.value, delta)
-    selected.value = `${month.value}-01`
+    const next = clampMonth(shiftMonth(month.value, delta), minMonth)
+    if (next === month.value) return
+    month.value = next
+    selected.value = `${next}-01`
   }
 
   let requestSeq = 0
@@ -85,5 +90,5 @@ export function usePostingCalendar(keyword: Ref<string>, active: Ref<boolean>) {
     { immediate: true },
   )
 
-  return { month, selected, loading, loaded, error, marks, selectedItems, move, load }
+  return { month, minMonth, selected, loading, loaded, error, marks, selectedItems, move, load }
 }
