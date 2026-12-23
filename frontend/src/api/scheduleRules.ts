@@ -171,6 +171,7 @@ export function normalizeSchedule(item: RawSchedule): Schedule {
     memo: item.memo ?? '',
     postingId: item.postingId ?? null,
     postingTitle: item.postingTitle ?? '',
+    company: item.company ?? '',
     ...(item.livePostingId ? { livePostingId: item.livePostingId } : {}),
   }
 }
