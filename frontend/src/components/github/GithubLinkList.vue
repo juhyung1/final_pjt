@@ -15,7 +15,7 @@ defineEmits<{ (e: 'remove', item: GithubLink): void }>()
 </script>
 
 <template>
-  <ul v-if="items.length" class="flex flex-col gap-2" aria-label="붙인 GitHub 링크">
+  <ul class="flex flex-col gap-2" aria-label="붙인 GitHub 링크">
     <li
       v-for="item in items"
       :key="item.id"
@@ -47,5 +47,4 @@ defineEmits<{ (e: 'remove', item: GithubLink): void }>()
       </BaseButton>
     </li>
   </ul>
-  <p v-else class="text-sm text-ink-muted">아직 붙인 링크가 없어요.</p>
 </template>
