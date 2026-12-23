@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { login, openScreen } from './helpers'
+import { login, loginAs, openScreen } from './helpers'
 
 // 챗봇 패널(12/22 QA): 모서리로 크기 조절, 말풍선 좌우 구분, 다시 열면 최신 대화, 닫아 둔 동안의 답변 팝업.
 // mock 챗봇은 서버처럼 운영자 스위치가 꺼진 채로 시작하므로 운영 설정에서 켠 뒤 그 화면에서 확인한다.
@@ -317,4 +317,19 @@ test('새 알림이 떠도 챗봇의 닫기 버튼을 덮지 않는다', async (
   await closeButton(page).click({ timeout: 3_000 })
   await expect(panel(page)).toHaveCount(0)
   await expect(alert).toBeVisible()
+})
+
+test('넓은 화면에서도 열기 버튼은 글자 없이 아이콘만 보이고 이름은 말풍선으로 알린다', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, '넓은 화면에서만 본다')
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await loginAs(page, '/experiences')
+  await expect(launcher(page)).toBeVisible()
+  await expect(launcher(page)).toHaveText('')
+  const box = (await launcher(page).boundingBox())!
+  expect([Math.round(box.width), Math.round(box.height)]).toEqual([56, 56])
+  await launcher(page).hover()
+  await expect(page.getByRole('tooltip', { name: 'AI 도우미 열기' })).toBeVisible()
 })
