@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import BaseTooltip from '@/components/common/BaseTooltip.vue'
 import { useScrollHide } from '@/composables/useScrollHide'
 import { cn } from '@/utils/cn'
 import { isEscape } from '@/utils/keyboard'
@@ -23,7 +24,7 @@ const {
   replay,
 } = useCoachTour()
 
-// 모바일에서는 "?"만 있는 44px 동그라미로 줄이고, 내려 읽는 동안 숨긴다(글을 가리지 않게).
+// 도움말 버튼은 "?"만 있는 44px 동그라미다. 모바일에서는 내려 읽는 동안 숨긴다(글을 가리지 않게).
 const isScrollHidden = useScrollHide()
 
 const PAD = 6
@@ -172,21 +173,23 @@ const spotStyle = computed(() =>
 </script>
 
 <template>
-  <button
-    v-if="hasTour && !active"
-    ref="helpButton"
-    type="button"
-    :class="
-      cn(
-        'fixed bottom-20 left-4 z-header flex size-11 items-center justify-center gap-1 rounded-full border border-border bg-surface text-sm font-semibold text-primary-600 shadow-md transition duration-fast ease-out-soft hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 md:bottom-6 md:left-8 md:h-10 md:w-auto md:px-4 print:hidden',
-        isScrollHidden && 'max-md:invisible max-md:opacity-0',
-      )
-    "
-    aria-label="이 화면 도움말 보기"
-    @click="replay"
-  >
-    <span aria-hidden="true">?</span><span class="max-md:hidden">도움말</span>
-  </button>
+  <BaseTooltip v-if="hasTour && !active" v-slot="{ describedby }" text="온보딩 다시 보기">
+    <button
+      ref="helpButton"
+      type="button"
+      :class="
+        cn(
+          'fixed bottom-20 left-4 z-header flex size-11 items-center justify-center rounded-full border border-border bg-surface text-base font-semibold text-primary-600 shadow-md transition duration-fast ease-out-soft hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 md:bottom-6 md:left-8 print:hidden',
+          isScrollHidden && 'max-md:invisible max-md:opacity-0',
+        )
+      "
+      aria-label="이 화면 도움말 보기"
+      :aria-describedby="describedby"
+      @click="replay"
+    >
+      <span aria-hidden="true">?</span>
+    </button>
+  </BaseTooltip>
 
   <Teleport to="body">
     <template v-if="active && current && spot">

@@ -23,7 +23,7 @@ export type IconName =
   | 'briefcase'
   | 'calendar'
   | 'sparkle'
-  | 'route-chat'
+  | 'chat-dots'
   | 'feedback'
   | 'team'
   | 'comment'
@@ -125,17 +125,25 @@ export const ICONS: Record<IconName, IconDef> = {
       p('M14.6667 2.75V6.41667M7.33333 2.75V6.41667M2.75 9.16667H19.25'),
     ],
   },
-  // AI 도우미 버튼: 말풍선 안에 출발점에서 도착점으로 이어지는 길(전체 로딩 애니메이션과 같은 모양). 직접 그렸다.
-  'route-chat': {
+  // AI 도우미 버튼: 말풍선 안에 점 세 개. 직접 그렸다.
+  'chat-dots': {
     size: 28,
     strokeWidth: 2,
     shapes: [
       p(
         'M7 4H21C23.2 4 25 5.8 25 8V17C25 19.2 23.2 21 21 21H13.5L8 25V21H7C4.8 21 3 19.2 3 17V8C3 5.8 4.8 4 7 4Z',
       ),
-      p('M9 16C12 16 11.5 10.5 14.5 10.5S17 13 19 9.5'),
-      { kind: 'path', d: 'M7.2 16A1.8 1.8 0 1 0 10.8 16A1.8 1.8 0 1 0 7.2 16Z', fill: true },
-      { kind: 'path', d: 'M17.2 9A1.8 1.8 0 1 0 20.8 9A1.8 1.8 0 1 0 17.2 9Z', fill: true },
+      { kind: 'path', d: 'M7.5 12.5A1.5 1.5 0 1 0 10.5 12.5A1.5 1.5 0 1 0 7.5 12.5Z', fill: true },
+      {
+        kind: 'path',
+        d: 'M12.5 12.5A1.5 1.5 0 1 0 15.5 12.5A1.5 1.5 0 1 0 12.5 12.5Z',
+        fill: true,
+      },
+      {
+        kind: 'path',
+        d: 'M17.5 12.5A1.5 1.5 0 1 0 20.5 12.5A1.5 1.5 0 1 0 17.5 12.5Z',
+        fill: true,
+      },
     ],
   },
   sparkle: {
