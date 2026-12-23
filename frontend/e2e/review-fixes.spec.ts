@@ -75,7 +75,10 @@ test('일정을 못 불러오면 목록에 오류와 다시 시도를 보인다'
   await expect(main.getByRole('button', { name: '다시 시도' })).toHaveCount(1)
   await main.getByRole('button', { name: '지난 일정 보기' }).click()
   await expect(main.getByRole('button', { name: '지난 일정 접기' })).toBeVisible()
-  // 둘 다 못 받아도 오류는 하나만 보이고, 지난 일정이 없다고 하지 않는다
+  // 둘 다 못 받아도 오류는 지난 일정 버튼 아래에 하나만 보이고, 지난 일정이 없다고 하지 않는다
+  const toggleBox = await main.getByRole('button', { name: '지난 일정 접기' }).boundingBox()
+  const retryBox = await main.getByRole('button', { name: '다시 시도' }).boundingBox()
+  expect(retryBox!.y).toBeGreaterThan(toggleBox!.y)
   await expect(main.getByText('최근 90일에는 지난 일정이 없어요.')).toHaveCount(0)
   await expect(main.getByRole('button', { name: '다시 시도' })).toHaveCount(1)
 
