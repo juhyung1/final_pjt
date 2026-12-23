@@ -104,6 +104,9 @@
 | F1307·F1311 | GET | `/api/users/{id}` | - | 200 `{id, nickname, me, following, followerCount, followingCount, mentor, interestRoles, activities:[{id, title, boardType, createdAt}]}` (공개 프로필. 12/23에 `mentor`·`interestRoles`(직무 이름)·`boardType`·`createdAt` 추가. `me`·`following`은 S-04 버튼용 제안 필드명) / 404 `USER_NOT_FOUND`(없는 회원·탈퇴 회원) | 로그인 |
 | 운영 | GET | `/api/admin/users?keyword=&page=&size=` | - | 200 페이지 | ADMIN |
 | 운영 | PATCH | `/api/admin/users/{id}/role` | role | 200 회원 한 줄 | ADMIN |
+| 운영 | GET | `/api/admin/dashboard` | - | 200 `{date, totalUsers, newUsersToday, activeUsersToday, aiToday, dailyCalls, todo}` 숫자만, 한국 날짜 기준 | ADMIN |
+| 운영 | GET | `/api/admin/settings/assistant` | - | 200 `{enabled, keyConfigured, active}` 챗봇 스위치 | ADMIN |
+| 운영 | PUT | `/api/admin/settings/assistant` | enabled | 200 위와 같은 모양. `enabled`가 없으면 400 `INVALID_ENABLED` | ADMIN |
 
 - 구글 로그인(12/21): 흐름·실패·결정 근거는 [구글 로그인 기록](ares-0410/changes/2026-12-21-WT-07-구글-로그인.md).
 - 이메일 가입·비밀번호 찾기(12/22): 새 가입의 로그인 ID 는 이메일이다. 흐름·제한 값·결정 근거는 [결정 기록](ares-0410/decisions/2026-12-22-WT-07-이메일-가입과-비밀번호-찾기.md). 아이디 중복 확인 `GET /api/users/check-login-id` 는 없앴다.
@@ -358,6 +361,7 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | JL04 | PATCH·DELETE | `/api/live-scraps/{id}` | reason, note? | 200 / 204. DELETE 는 저장할 때 자동으로 넣은 마감 일정만 같이 지운다. 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 것) (12/22 WT-07) | 임주형 |
 | JL03 | GET | `/api/postings/{id}` | - | 200 상세 + 승인된 요구 역량·인용 문장 / 404 `POSTING_NOT_FOUND` | 임주형 |
 | JL06 | GET | `/api/postings/gap?jobRoleId=` | - | 200 근거 있는 역량 / 기록 없는 요구 역량, 공고 수·비율. 회원 전용(비회원 401 `UNAUTHORIZED`, `SecurityConfig`가 `authenticated`로 막는다), 없는 직무 404 `JOB_ROLE_NOT_FOUND` | 임주형 |
+| JL06 | GET | `/api/postings/requirement-stats?jobRoleId=` | - | 200 `{jobRoleId, jobRoleName, postingCount, items:[{competencyId, competencyName, postingCount, ratio}]}` 직무별 요구 역량 비율(%), 공개. 없는 직무 404 `JOB_ROLE_NOT_FOUND` | 임주형 |
 | JL04 | GET | `/api/scraps?page=&size=` | - | 200 페이지. 항목: id, postingId, title, company, expiresAt, expired, reason, note, savedAt. 제목·회사는 저장할 때의 스냅샷이고 마감일은 공고의 지금 값이다(12/23 WT-07). `expired`는 `expiresAt`이 서울 기준 오늘보다 이전이면 `true`(마감일 없으면 `false`, 홈 `savedPostings`와 같은 규칙). POST·PATCH 응답도 같은 항목 모양. `page` 기본 0, `size` 기본 20(1~50), 범위 밖 400 `INVALID_PAGE`. 저장한 순서 최신순(`savedAt` 내림차순, 같으면 id 내림차순) | 이인지 |
 | JL04 | POST | `/api/scraps` | postingId, reason?, note? | 201 (`Location`, 응답에 `scheduleAdded`: 저장하면서 공고 마감일을 내 일정(`DEADLINE`, `source=SCRAP`)에 새로 넣었으면 `true`. 마감일 없음·이미 지남·같은 공고 마감 일정이 이미 있음·일정 한도(500)면 `false`, 12/21 WT-07) / 400 `VALIDATION_FAILED` / 404 `POSTING_NOT_FOUND` / 409 `SCRAP_ALREADY_EXISTS`(같은 공고를 이미 저장) | 이인지 |
 | JL04 | PATCH·DELETE | `/api/scraps/{id}` | reason, note? | 200 / 204. DELETE 는 이 공고의 자동 등록 마감 일정(`source=SCRAP`)만 같이 지운다(직접 만든 일정은 남음). 400 `VALIDATION_FAILED`(PATCH), 404 `SCRAP_NOT_FOUND`(없거나 남의 스크랩) | 이인지 |
@@ -438,6 +442,8 @@ PATCH /api/admin/users/12/role   {"role": "MENTOR"}
 | F1314 | GET | `/api/posts?boardType=&jobRoleId=&keyword=&searchIn=&sort=` | - | 200 페이지. `searchIn`=`title_body`(기본, 제목+본문)·`title`(제목만)·`body`(본문만, 12/23), 그 밖은 400 `INVALID_SEARCH_IN`. `sort`=`latest`(기본)·`views`·`likes`, 그 밖은 400 `INVALID_SORT` |
 | F1314 | POST | `/api/posts` | boardType, jobRoleId?, experimentId?, title, body, anonymous | 201 |
 | F1314 | GET·PATCH·DELETE | `/api/posts/{id}` | - | 200 / 200 / 204 (작성자만 수정·삭제). 조회 응답에 `scrapCount`(스크랩 수, 12/22)가 있다. `POST /api/posts/{id}/scrap`은 200 `scrapped`, `scrapCount` |
+| F1314 | POST | `/api/posts/{id}/like` | - | 200 `{liked, likeCount}` 누르면 추가, 다시 누르면 취소, 회원 |
+| F1314 | POST | `/api/posts/{id}/report` | reason(`SPAM`·`ABUSE`·`SEXUAL`·`PRIVACY`·`OTHER`), memo? | 201 `{reported}` 회원. 사유 값이 다르면 400 `INVALID_REPORT_REASON`, 내 글 403 `CANNOT_REPORT_OWN_POST`, 중복 409 `ALREADY_REPORTED` |
 | F1315 | GET·POST | `/api/posts/{id}/comments` | body, parentId?(답글) | 200 `visibleElements`(삭제된 자리를 뺀 댓글 수) 추가 / 201 |
 | F1315 | PATCH·DELETE | `/api/comments/{id}` | body | 200 / 204 |
 | F1315 | POST | `/api/comments/{id}/report` | reason, memo? | 201 `{reported}` 댓글·답글 신고, 회원 |
