@@ -33,7 +33,6 @@ const asIs: ToError = (error) => (isErrorLike(error) ? error : {})
 /**
  * seq 는 번호표다. 불러올 때마다, 그리고 저장·삭제가 성공할 때마다 올라가고, 불러오기 응답은 보낼 때의 번호와 같을 때만 반영한다.
  * 그래서 늦게 온 옛 응답이 방금 저장한(지운) 결과를 되돌리지 못한다. saved 는 서버가 가진 지금 값(없으면 null)이다.
- * notice 는 마지막 동작 결과('saved' | 'deleted' | '')이고 입력을 고치면 화면이 지운다.
  */
 export function emptyApplicationState(): ApplicationState {
   return {
@@ -46,7 +45,6 @@ export function emptyApplicationState(): ApplicationState {
     saveError: '',
     fieldErrors: {},
     deleteError: '',
-    notice: '',
   }
 }
 
@@ -99,7 +97,6 @@ export async function runSaveApplication(
   { send, toError = asIs }: SaveHandlers,
 ): Promise<boolean> {
   if (state.loading || busy(state)) return false
-  state.notice = ''
   state.deleteError = ''
   const problems = validateApplication(form)
   if (problems.length) {
@@ -114,7 +111,6 @@ export async function runSaveApplication(
     const item = await send(buildApplicationPayload(form))
     state.seq += 1
     state.saved = item
-    state.notice = 'saved'
     return true
   } catch (e) {
     const error = toError(e)
@@ -140,7 +136,6 @@ export async function runDeleteApplication(
   { send, toError = asIs }: DeleteHandlers,
 ): Promise<boolean> {
   if (state.loading || busy(state)) return false
-  state.notice = ''
   state.saveError = ''
   state.fieldErrors = {}
   state.deleting = true
@@ -149,7 +144,6 @@ export async function runDeleteApplication(
     await send()
     state.seq += 1
     state.saved = null
-    state.notice = 'deleted'
     return true
   } catch (e) {
     state.deleteError = applicationErrorMessage(toError(e))

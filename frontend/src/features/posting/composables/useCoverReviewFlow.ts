@@ -24,7 +24,6 @@ interface FlowState {
   activeIndex: number | null
   message: string
   versions: CoverVersion[]
-  confirmedText: string | null
 }
 
 export function useCoverReviewFlow(
@@ -46,7 +45,6 @@ export function useCoverReviewFlow(
         activeIndex: null,
         message: '',
         versions: pushVersion([], '처음 글', text.value, []),
-        confirmedText: null,
       }
     }
     return states[key.value]!
@@ -60,7 +58,6 @@ export function useCoverReviewFlow(
     activeIndex: null,
     message: '',
     versions: [],
-    confirmedText: null,
   }
   const cur = () => states[key.value] ?? EMPTY
   const step = computed(() => cur().step)
@@ -70,7 +67,6 @@ export function useCoverReviewFlow(
   const activeIndex = computed(() => cur().activeIndex)
   const message = computed(() => cur().message)
   const versions = computed(() => cur().versions)
-  const confirmedText = computed(() => cur().confirmedText)
 
   const highlight = computed(() =>
     splitHighlights(text.value, suggestions.value, applied.value, dismissed.value),
@@ -161,7 +157,6 @@ export function useCoverReviewFlow(
     const applied = [...st.applied]
     return () => {
       st.versions = pushVersion(st.versions, '최종본', sent, applied)
-      st.confirmedText = sent
     }
   }
 
@@ -176,7 +171,6 @@ export function useCoverReviewFlow(
     isChanged,
     message,
     versions,
-    confirmedText,
     open,
     applyActive,
     dismissActive,

@@ -39,3 +39,8 @@ export function addDays(date: string, n: number): string {
   const [y, m, d] = date.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
+
+/** 'YYYY-MM' 이 minMonth 보다 앞이면 minMonth. 공고 달력은 지난달로 가지 않는다. */
+export function clampMonth(month: string, minMonth: string): string {
+  return month < minMonth ? minMonth : month
+}

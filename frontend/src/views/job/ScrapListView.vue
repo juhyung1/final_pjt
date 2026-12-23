@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseConfirm from '@/components/common/BaseConfirm.vue'
 import BaseEmpty from '@/components/common/BaseEmpty.vue'
@@ -8,6 +9,7 @@ import BaseSkeletonList from '@/components/common/BaseSkeletonList.vue'
 import BaseToggleGroup from '@/components/common/BaseToggleGroup.vue'
 import ApplicationListTab from '@/components/posting/ApplicationListTab.vue'
 import ScrapItem from '@/components/posting/ScrapItem.vue'
+import { useScrollHold } from '@/composables/useScrollHold'
 import { SCRAP_PAGE_SIZE, useScrapList } from '@/features/posting/composables/useScrapList'
 import { savedPostingKey } from '@/features/posting/savedPosting'
 
@@ -21,10 +23,12 @@ const TABS = [
 ]
 const { tab, items, page, total, totalPages, loading, busy, deleteOpen } = scraps
 const { error, loadError } = scraps
+// 탭을 바꾸면 목록이 뼈대로 바뀌어 문서가 짧아진다. 그동안 스크롤 자리를 지킨다(쪽 이동은 그대로 목록 머리로).
+const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => scraps.tab.value)
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-6">
+  <div ref="screen" class="flex w-full flex-col gap-6" :style="holdStyle">
     <BasePageHeader :title="tab === 'scraps' ? '관심 공고' : '지원 현황'">
       <RouterLink class="text-sm font-semibold text-primary-600 min-[1100px]:hidden" to="/postings"
         >공고 검색하기</RouterLink

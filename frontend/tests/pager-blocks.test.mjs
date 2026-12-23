@@ -31,12 +31,20 @@ test('쪽이 5 이하면 한 묶음이라 ‹ › 가 한 쪽씩 옮긴다', () 
   assert.deepEqual(pagerBlock(0, 5, 5), { pages: [0, 1, 2, 3, 4], prev: null, next: 1 })
 })
 
-test('‹ › 는 숨기지 않고, 갈 곳이 없을 때만 누르지 못하게 한다', () => {
+test('쪽 이동 줄: 한 쪽뿐이면 없고, « » 는 10쪽이 넘을 때만, ‹ › 는 갈 곳이 없을 때 눌리지 않는다', () => {
   const pager = readFileSync(
     new URL('../src/components/common/BasePager.vue', import.meta.url),
     'utf8',
   )
-  assert.doesNotMatch(pager, /v-if=/)
+  assert.match(pager, /<nav\s+v-if="totalPages > 1"/)
+  assert.match(pager, /EDGE_MIN_PAGES = 10\n/)
+  assert.match(pager, /totalPages > EDGE_MIN_PAGES/)
+  // v-if 는 줄 전체와 « » 세 곳뿐이다. ‹ › 는 숨기지 않는다.
+  assert.deepEqual(pager.match(/v-if="[^"]+"/g), [
+    'v-if="totalPages > 1"',
+    'v-if="hasEdges"',
+    'v-if="hasEdges"',
+  ])
   assert.match(pager, /:disabled="prevTarget === null"/)
   assert.match(pager, /:disabled="nextTarget === null"/)
 })

@@ -142,7 +142,6 @@ test('저장: 정리한 본문(메모 공백 제거·지원 예정은 지원일 
   assert.equal(ok, true)
   assert.deepEqual(body, { status: 'APPLIED', memo: '메모', appliedAt: '2026-12-01' })
   assert.equal(state.saved.id, 9)
-  assert.equal(state.notice, 'saved')
   assert.equal(state.saveError, '')
   assert.deepEqual(state.fieldErrors, {})
   assert.equal(state.saving, false)
@@ -162,7 +161,6 @@ test('저장: 서버가 거절하면 서버 fieldErrors 와 문구를 두고 sav
   assert.equal(state.saved.status, 'PLANNED')
   assert.equal(state.fieldErrors.memo, '메모는 500자까지')
   assert.equal(state.saveError, '메모는 500자까지 적을 수 있어요.')
-  assert.equal(state.notice, '')
 })
 
 test('저장: INVALID_APPLIED_AT 는 서버 문구를 그대로 보인다', async () => {
@@ -236,13 +234,12 @@ test('삭제 중에 도착한 옛 불러오기 응답이 방금 지운 결과를
 
 // ---------- 삭제 ----------
 
-test('삭제: 성공하면 saved 가 null 이고 notice 가 deleted 다', async () => {
+test('삭제: 성공하면 saved 가 null 이다', async () => {
   const state = ready()
   state.saved = app(1)
   const ok = await runDeleteApplication(state, { send: async () => {} })
   assert.equal(ok, true)
   assert.equal(state.saved, null)
-  assert.equal(state.notice, 'deleted')
   assert.equal(state.deleting, false)
 })
 

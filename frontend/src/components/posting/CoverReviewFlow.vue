@@ -16,6 +16,8 @@ interface Props {
   /** 문항별 상태를 가진 흐름. 화면이 사라져도 기록이 남도록 부모(composable 호출한 곳)가 가진다 */
   flow: ReturnType<typeof useCoverReviewFlow>
   saving: boolean
+  /** 최종본으로 저장한 뒤 바뀐 것이 없는가 */
+  finalSaved: boolean
 }
 
 const props = defineProps<Props>()
@@ -76,7 +78,7 @@ const STEPS = ['형광펜 제안', '전·후 비교', '마무리']
       :text="text"
       :limit="limit"
       :versions="flow.versions.value"
-      :saved-text="flow.confirmedText.value"
+      :final-saved="finalSaved"
       :saving="saving"
       @save="$emit('save')"
       @restore="flow.restore"

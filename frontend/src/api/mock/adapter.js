@@ -370,7 +370,8 @@ function handle(config) {
     if (url === '/users/me' && method === 'patch') {
       if (body.nickname != null && nicknameTaken(body.nickname, sessionUser.nickname))
         return nicknameDuplicate()
-      writeSession({ ...sessionUser, nickname: body.nickname })
+      // 서버처럼 앞뒤 공백을 지우고 저장한다
+      writeSession({ ...sessionUser, nickname: body.nickname?.trim() ?? body.nickname })
       return respond(config, 200, { ...sessionUser, jobRoleIds: mockRoles })
     }
     if (url === '/users/me' && method === 'delete') {

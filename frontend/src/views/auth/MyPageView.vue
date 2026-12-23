@@ -48,7 +48,7 @@ const tab = computed(() => {
       v-model="account.jobRoleIds"
       :roles="page.roles.value"
       :loaded="page.accountLoaded.value && page.rolesLoaded.value"
-      :saved="page.savedSection.value === 'roles'"
+      :dirty="page.rolesDirty.value"
       :saving="page.savingSection.value === 'roles'"
       @save="page.saveRoles"
     />
@@ -57,7 +57,7 @@ const tab = computed(() => {
       v-model="profile"
       :loaded="page.profileLoaded.value"
       :legacy-goal="page.legacyGoal.value"
-      :saved="page.savedSection.value === 'profile'"
+      :dirty="page.profileDirty.value"
       :saving="page.savingSection.value === 'profile'"
       @save="page.saveProfile"
     />

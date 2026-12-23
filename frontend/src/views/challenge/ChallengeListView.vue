@@ -75,7 +75,7 @@ const { period, shown, page, totalPages, counts, selectPeriod, goToPage } = useC
       <p v-if="shown.length && period === ''" class="-mt-3 text-xs text-text-muted">
         진행 중인 챌린지가 먼저 와요.
       </p>
-      <BasePager v-if="shown.length" :page="page" :total-pages="totalPages" @change="goToPage" />
+      <BasePager :page="page" :total-pages="totalPages" @change="goToPage" />
     </template>
   </div>
 </template>
