@@ -158,7 +158,7 @@
   </insert>
 
   <select id="findLastError" resultType="string">
-    SELECT validation_error FROM ai_call_log WHERE ai_job_id = #{jobId} ORDER BY id DESC LIMIT 1
+    SELECT validation_error FROM ai_call_log WHERE ai_job_id = #{jobId} AND validation_error IS NOT NULL ORDER BY id DESC LIMIT 1
   </select>
 
   <select id="findProfile" resultType="com.ssafy.jobslab.domain.ai.dto.AiJobDtos$ProfileRow">

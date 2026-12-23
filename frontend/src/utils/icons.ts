@@ -47,6 +47,7 @@ export type IconName =
   | 'eye'
   | 'eye-off'
   | 'pin'
+  | 'stop'
 
 const p = (d: string): IconShape => ({ kind: 'path', d })
 
@@ -230,6 +231,18 @@ export const ICONS: Record<IconName, IconDef> = {
     ],
   },
   // 커뮤니티 좋아요·스크랩 버튼: 누르기 전은 빈(선) 모양, 누른 뒤는 채운 모양(추가 제작: Figma 아이콘 세트에 없음)
+  // AI 요청 중단(■)
+  stop: {
+    size: 24,
+    strokeWidth: 0,
+    shapes: [
+      {
+        kind: 'path',
+        d: 'M8 6H16A2 2 0 0 1 18 8V16A2 2 0 0 1 16 18H8A2 2 0 0 1 6 16V8A2 2 0 0 1 8 6Z',
+        fill: true,
+      },
+    ],
+  },
   'star-outline': {
     size: 24,
     strokeWidth: 1.5,
