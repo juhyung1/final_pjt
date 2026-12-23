@@ -164,7 +164,7 @@ test('새 자소서: 관심 공고를 골라 쓰기 화면으로 간다', async 
 const question = (page: Page) => page.getByRole('textbox', { name: '문항' })
 const tab = (page: Page, n: number) =>
   page.getByRole('button', { name: new RegExp(`^문항 ${n}( ·|$)`) })
-const reviewCard = (page: Page) => page.getByRole('region', { name: '첨삭', exact: true })
+const side = (page: Page) => page.getByRole('region', { name: '첨삭', exact: true })
 
 test('문항은 따로 본다: 다른 문항이 비어 있어도 초안·첨삭을 받고, 그동안 다른 문항을 쓴다', async ({
   page,
@@ -187,14 +187,14 @@ test('문항은 따로 본다: 다른 문항이 비어 있어도 초안·첨삭�
   await expect(draft(page)).toHaveValue(/가짜 예시/)
   await expect(page.getByText('문항 2의 질문을 입력해 주세요.')).toHaveCount(0)
   await page.getByRole('button', { name: '첨삭 받기' }).click()
-  await expect(reviewCard(page)).toContainText('근거 부족', { timeout: 10_000 })
+  await expect(side(page)).toContainText('근거 부족', { timeout: 10_000 })
 
   // 둘째 문항을 고쳐도 첫 문항의 첨삭은 남는다
   await tab(page, 2).click()
-  await expect(reviewCard(page)).not.toContainText('근거 부족')
+  await expect(side(page)).not.toContainText('근거 부족')
   await draft(page).fill('다시 고친 둘째 글')
   await tab(page, 1).click()
-  await expect(reviewCard(page)).toContainText('근거 부족')
+  await expect(side(page)).toContainText('근거 부족')
 })
 
 test('예전에 여러 문항을 묶어 만든 AI 초안을 열면 문항마다 나눠 보여 준다', async ({ page }) => {
@@ -220,15 +220,14 @@ test('예전에 여러 문항을 묶어 만든 AI 초안을 열면 문항마다 
   await expect(draft(page)).toHaveValue(/가짜 예시/)
 })
 
-test('초안 상자는 좁은 화면에서 입력 상자처럼 가로로 꽉 차고, PC 에서는 옆에 나란히 놓인다', async ({
+test('좁은 화면은 글과 오른쪽 칸이 위아래로 꽉 차고, PC 에서는 나란히 놓인다', async ({
   page,
   isMobile,
 }) => {
   await openScreen(page, COVER)
-  const input = page.locator('main form').filter({ has: page.getByLabel('문항') })
-  const box = page.getByRole('region', { name: '초안' })
   const sizes = async () => {
-    const [a, b] = [await input.boundingBox(), await box.boundingBox()]
+    const a = await page.getByRole('region', { name: '초안', exact: true }).boundingBox()
+    const b = await side(page).boundingBox()
     if (!a || !b) throw new Error('상자를 찾지 못했어요')
     return { a, b }
   }

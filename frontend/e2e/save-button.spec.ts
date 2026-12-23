@@ -106,11 +106,9 @@ test('자소서 최종본 저장: 저장하면 잠기고, 글을 고치거나 �
   const text = page.getByRole('textbox', { name: '초안 글' })
   await text.fill('서버를 직접 만들고 배포했어요.')
   await page.getByRole('button', { name: '첨삭 받기' }).click()
-  await page.getByRole('button', { name: '전·후 비교하기' }).click({ timeout: 15_000 })
-  await page.getByRole('button', { name: '이대로 확정' }).click()
 
   const final = page.getByRole('button', { name: '최종본 저장' })
-  await expect(final).toBeEnabled()
+  await expect(final).toBeEnabled({ timeout: 15_000 })
   await final.click()
   await expect(page.getByText('최종본을 저장했어요')).toHaveCount(1)
   await expect(final).toBeDisabled()
