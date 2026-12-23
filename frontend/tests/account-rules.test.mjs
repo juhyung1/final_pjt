@@ -20,7 +20,6 @@ const FILLED = {
   loginId: 'a@example.com',
   password: 'Abcdef1!',
   passwordConfirm: 'Abcdef1!',
-  name: 'n',
   nickname: 'n',
   agreeTerms: true,
   agreePrivacy: true,
@@ -40,14 +39,9 @@ test('validateLogin: 가입 규칙을 걸지 않는다(규칙 전에 가입한 �
   }
 })
 
-test('validateSignup: 이름·닉네임 필수', () => {
-  const errors = validateSignup({
-    ...FILLED,
-    loginId: 'minji@example.com',
-    name: '',
-    nickname: ' ',
-  })
-  assert.equal(errors.name, '이름을 입력해 주세요.')
+test('validateSignup: 닉네임은 필수, 이름은 받지 않는다', () => {
+  const errors = validateSignup({ ...FILLED, loginId: 'minji@example.com', nickname: ' ' })
+  assert.equal(errors.name, undefined)
   assert.equal(errors.nickname, '닉네임을 입력해 주세요.')
   assert.equal(errors.loginId, undefined)
   assert.equal(errors.password, undefined)

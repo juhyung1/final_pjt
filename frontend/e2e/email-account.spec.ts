@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoHorizontalOverflow, loginAs } from './helpers'
+import { verifySignupEmail } from './signup-helpers'
 
 // 이메일 가입·비밀번호 찾기·재설정·변경 화면(12/22). mock 모드: 메일은 보내지 않고 인증 번호는 123456,
 // 토큰이 'expired' 면 만료된 링크다(src/api/mock/adapter.js). 서버 규칙은 백엔드 EmailSignupApiTest·PasswordApiTest 가 본다.
@@ -10,18 +11,24 @@ const currentPassword = (page: Page) => page.locator('input[autocomplete="curren
 async function fillRestOfSignup(page: Page) {
   await newPassword(page).first().fill('Password123!')
   await newPassword(page).nth(1).fill('Password123!')
-  await page.getByLabel('이름').fill('테스트')
   await page.getByLabel('닉네임').fill('메일가입')
   await page.getByText('전체 동의').click()
 }
 
-test('가입: 번호를 받아 확인해야 가입되고, 다시 받기는 잠시 막힌다', async ({ page }) => {
-  await page.goto('/signup')
-  await page.getByRole('textbox', { name: '이메일', exact: true }).fill('e2e-mail@example.com')
-  await fillRestOfSignup(page)
-  await page.getByRole('button', { name: '가입하기' }).click()
-  await expect(page.getByText('이메일 인증을 먼저 해 주세요.')).toBeVisible()
+const stepHeading = (page: Page, name: string) => page.getByRole('heading', { name })
+const emailBox = (page: Page) => page.getByRole('textbox', { name: '이메일', exact: true })
 
+test('가입: 1단계는 이메일만 묻고, 인증하면 2단계로, 가입하면 3단계로 넘어간다', async ({
+  page,
+}) => {
+  await page.goto('/signup?redirect=%2Fcommunity')
+  await expect(page.getByText('회원 · 1/3 단계')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Google로 계속하기' })).toBeVisible()
+  await expect(newPassword(page)).toHaveCount(0)
+  await expect(page.getByLabel('닉네임')).toHaveCount(0)
+  await expectNoHorizontalOverflow(page)
+
+  await emailBox(page).fill('e2e-mail@example.com')
   await page.getByRole('button', { name: '인증 번호 받기' }).click()
   await expect(page.getByRole('button', { name: /다시 받기 \d+초/ })).toBeDisabled()
   await expectNoHorizontalOverflow(page)
@@ -31,23 +38,79 @@ test('가입: 번호를 받아 확인해야 가입되고, 다시 받기는 잠�
   await expect(page.getByText('인증 번호가 맞지 않아요.')).toBeVisible()
   await code.fill('123456')
   await code.press('Enter')
-  await expect(page.getByText('이메일이 인증됐어요.')).toBeVisible()
 
+  await expect(stepHeading(page, '2단계 · 계정 정보')).toBeFocused()
+  await expect(page.getByText('회원 · 2/3 단계')).toBeVisible()
+  await expect(page.getByText('e2e-mail@example.com')).toBeVisible()
+  // 지나간 단계는 화면에서 사라져 눌리거나 읽히지 않는다
+  await expect(emailBox(page)).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Google로 계속하기' })).toHaveCount(0)
+  await expect(page.getByLabel('이름')).toHaveCount(0)
+  await expectNoHorizontalOverflow(page)
+
+  await fillRestOfSignup(page)
   await page.getByRole('button', { name: '가입하기' }).click()
-  await expect(page.getByText('회원 · 2/2 단계')).toBeVisible()
+
+  await expect(stepHeading(page, '3단계 · 내 상황')).toBeFocused()
+  await expect(page.getByText('회원 · 3/3 단계')).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+  await page.getByRole('button', { name: '건너뛰기' }).click()
+  await expect(page).toHaveURL(/\/community$/)
 })
 
-test('가입: 인증한 뒤 주소를 고치면 다시 인증해야 한다', async ({ page }) => {
+test('가입: 2단계에서 이메일을 바꾸러 돌아가면 다른 입력은 남고, 주소를 고치면 다시 인증한다', async ({
+  page,
+}) => {
   await page.goto('/signup')
-  const email = page.getByRole('textbox', { name: '이메일', exact: true })
-  await email.fill('first@example.com')
-  await page.getByRole('button', { name: '인증 번호 받기' }).click()
-  await page.getByLabel('인증 번호').fill('123456')
-  await page.getByRole('button', { name: '확인', exact: true }).click()
-  await expect(page.getByText('이메일이 인증됐어요.')).toBeVisible()
+  await verifySignupEmail(page, 'first@example.com')
+  await fillRestOfSignup(page)
 
-  await email.fill('second@example.com')
+  await page.getByRole('button', { name: '이메일 바꾸기' }).click()
+  await expect(emailBox(page)).toBeFocused()
+  await expect(emailBox(page)).toHaveValue('first@example.com')
+  await expect(newPassword(page)).toHaveCount(0)
+  // 주소를 안 바꾸면 인증을 다시 하지 않고 돌아간다
+  await page.getByRole('button', { name: '다음', exact: true }).click()
+  await expect(stepHeading(page, '2단계 · 계정 정보')).toBeFocused()
+  await expect(newPassword(page).first()).toHaveValue('Password123!')
+
+  // 이메일 칸에서 Enter 를 눌러도 번호를 다시 보내지 않고 "다음"과 같이 넘어간다
+  await page.getByRole('button', { name: '이메일 바꾸기' }).click()
+  await emailBox(page).press('Enter')
+  await expect(stepHeading(page, '2단계 · 계정 정보')).toBeFocused()
+
+  await page.getByRole('button', { name: '이메일 바꾸기' }).click()
+  await emailBox(page).fill('second@example.com')
   await expect(page.getByText('이메일이 인증됐어요.')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '다음', exact: true })).toHaveCount(0)
+  await verifySignupEmail(page, 'second@example.com')
+  await expect(page.getByLabel('닉네임')).toHaveValue('메일가입')
+})
+
+test('가입: 다시 받기를 기다리는 동안 이메일 칸의 Enter 는 번호를 다시 보내지 않는다', async ({
+  page,
+}) => {
+  await page.goto('/signup')
+  await emailBox(page).fill('wait@example.com')
+  await emailBox(page).press('Enter')
+  await page.getByLabel('인증 번호').fill('12')
+  await expect(page.getByRole('button', { name: /^다시 받기 \d+초$/ })).toBeDisabled()
+  await emailBox(page).press('Enter')
+  // 다시 보냈다면 응답이 온 뒤 쓰던 번호가 지워진다
+  await page.waitForTimeout(1000)
+  await expect(page.getByLabel('인증 번호')).toHaveValue('12')
+})
+
+test('가입: 제출할 때 이메일 인증이 만료됐으면 1단계로 돌아가 알린다', async ({ page }) => {
+  await page.goto('/signup')
+  // mock: expired@example.com 은 가입할 때 인증 만료(EMAIL_NOT_VERIFIED)로 답한다
+  await verifySignupEmail(page, 'expired@example.com')
+  await fillRestOfSignup(page)
+  await page.getByRole('button', { name: '가입하기' }).click()
+
+  await expect(page.getByText('회원 · 1/3 단계')).toBeVisible()
+  await expect(page.getByText('이메일 인증을 먼저 해 주세요.')).toHaveCount(1)
+  await expect(emailBox(page)).toBeFocused()
   await expect(page.getByRole('button', { name: '인증 번호 받기' })).toBeEnabled()
 })
 
@@ -85,6 +148,7 @@ test('가입: 닉네임 칸을 벗어나면 겹치는지 알리고, 값을 고�
   page,
 }) => {
   await page.goto('/signup')
+  await verifySignupEmail(page, 'nickname@example.com')
   const nickname = page.getByLabel('닉네임')
   const taken = page.getByText('이미 사용 중이에요', { exact: true })
   const free = page.getByText('사용할 수 있어요', { exact: true })
@@ -110,6 +174,7 @@ test('로그인의 "비밀번호 찾기"에서 링크를 요청하면 가입 여
   await expect(page).toHaveURL(/\/find-password$/)
   // 화면 전환 중에는 로그인 칸이 잠깐 남아 있어 제목이 뜬 뒤에 입력한다
   await expect(page.getByRole('heading', { name: '비밀번호 찾기' })).toBeVisible()
+  await expect(page.getByText('가입한 이메일로 비밀번호 재설정 링크를 보내 드려요.')).toBeVisible()
 
   await page.getByRole('textbox', { name: '이메일', exact: true }).fill('not-an-email')
   await page.getByRole('button', { name: '링크 받기' }).click()
@@ -117,7 +182,10 @@ test('로그인의 "비밀번호 찾기"에서 링크를 요청하면 가입 여
 
   await page.getByRole('textbox', { name: '이메일', exact: true }).fill('anyone@example.com')
   await page.getByRole('button', { name: '링크 받기' }).click()
-  await expect(page.getByText(/가입한 이메일이라면 메일을 보냈어요/)).toBeVisible()
+  await expect(
+    page.getByText('가입한 이메일이라면 링크가 도착하고, 링크는 10분 동안 한 번만 쓸 수 있어요.'),
+  ).toBeVisible()
+  await expect(page.getByText('Google로 가입했다면 Google로 로그인해 주세요.')).toBeVisible()
   await expect(page.getByRole('button', { name: /다시 받기 \d+초/ })).toBeDisabled()
   await expectNoHorizontalOverflow(page)
 })

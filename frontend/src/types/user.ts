@@ -11,15 +11,13 @@ export interface UserAccount {
   loginType?: 'PASSWORD' | 'GOOGLE'
 }
 
-/** GET /auth/google/pending: 처음 들어온 구글 계정의 이메일·이름(가입 화면 미리 채우기). */
+/** GET /auth/google/pending: 처음 들어온 구글 계정의 이메일(가입 화면에 보여 준다). */
 export interface GooglePending {
   email: string
-  name: string
 }
 
 /** POST /auth/google/signup 본문. */
 export interface GoogleSignupForm {
-  name: string
   nickname: string
   agreeTerms: boolean
   agreePrivacy: boolean
@@ -83,7 +81,6 @@ export interface SignupForm {
   loginId: string
   password: string
   passwordConfirm: string
-  name: string
   nickname: string
   /** [필수] 이용약관 동의 */
   agreeTerms: boolean
