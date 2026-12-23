@@ -46,6 +46,12 @@ export const COMPETENCY_LEVEL_CHOICES: Option<CompetencyLevel>[] = COMPETENCY_LE
   label: `${l.value} · ${l.label}`,
 }))
 
+// 작성 화면에서 고른 역량마다 두는 작은 버튼 두 개
+export const COMPETENCY_LEVEL_SHORT: Option<CompetencyLevel>[] = [
+  { value: 1, label: '도움받아' },
+  { value: 2, label: '혼자' },
+]
+
 // 체크아웃 계기: ERD 초안 v1.3 checkin.reason 의 값 목록. (S-08 에서 체크아웃을 읽어 보여 줄 때 쓴다)
 export const CHECKIN_REASONS: Option<CheckinReason>[] = [
   { value: 'VOLUNTEER', label: '스스로 했어요' },

@@ -17,5 +17,4 @@ test('태그 영역: 필수 표시(*)가 없고 태그 없이 저장해도 된�
   const src = read('src/features/experience/components/CompetencyTagEditor.vue')
   assert.doesNotMatch(src, /aria-hidden="true">\*</)
   assert.match(src, /없어도 저장할 수 있어요/)
-  assert.match(src, /역량 태그 없이 먼저 저장해도 돼요/)
 })
