@@ -95,7 +95,8 @@ const SCREENS: { name: string; path: string; first: number; slack?: number }[] =
   { name: '경험 공백', path: '/jobs/1/gap', first: 3 },
   { name: '공고 검색', path: '/postings', first: 1 },
   { name: '실시간 공고', path: '/postings?tab=live', first: 1 },
-  { name: '자소서 쓰기', path: '/postings/1/cover-letter', first: 2 },
+  // 둘째 상자(초안)는 좁은 화면에서 폭이 글자 너비를 따라가 글꼴이 다른 PC·CI 에서 344~358 로 달라진다
+  { name: '자소서 쓰기', path: '/postings/1/cover-letter', first: 1 },
   { name: '사용자 프로필', path: '/users/3', first: 3 },
 ]
 
