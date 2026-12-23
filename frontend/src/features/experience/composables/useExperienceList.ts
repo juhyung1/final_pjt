@@ -76,11 +76,6 @@ export function useExperienceList() {
     applyFilters()
   }
 
-  function selectRole(jobRoleId: string) {
-    filters.jobRoleId = jobRoleId
-    applyFilters()
-  }
-
   function resetFilters() {
     keywordInput.value = ''
     router.push({ name: 'ExperienceList' })
@@ -157,7 +152,6 @@ export function useExperienceList() {
     hasFilter,
     applyFilters,
     search,
-    selectRole,
     resetFilters,
     goToPage,
     load,
