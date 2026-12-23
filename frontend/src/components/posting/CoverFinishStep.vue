@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import { countChars, isOverLimit, saveOutcome, type CoverVersion } from '@/features/posting/coverReviewFlow'
+import { countChars, isOverLimit, type CoverVersion } from '@/features/posting/coverReviewFlow'
 import { useToast } from '@/features/notification/composables/useToast'
 import { cn } from '@/utils/cn'
 import { copyText } from '@/utils/copyText'
@@ -13,21 +13,16 @@ interface Props {
   versions: CoverVersion[]
   /** 최종본 저장을 누른 글. 지금 글과 같으면 "저장됨" 으로 보인다 */
   savedText: string | null
-  /** 글을 보관할 곳(임시저장)이 있는지. false 면 저장했다고 말하지 않고 복사를 권한다 */
-  canSave: boolean
+  /** 서버에 저장하는 중 */
+  saving: boolean
 }
 
 const props = defineProps<Props>()
-const emit = defineEmits<{ (e: 'save'): void; (e: 'restore', id: number): void; (e: 'edit'): void }>()
+defineEmits<{ (e: 'save'): void; (e: 'restore', id: number): void; (e: 'edit'): void }>()
 const count = computed(() => countChars(props.text))
 const over = computed(() => isOverLimit(props.text, props.limit))
 const { showToast } = useToast()
 
-function save() {
-  const out = saveOutcome(props.canSave)
-  if (out.saved) emit('save')
-  showToast({ title: out.title, description: out.description })
-}
 async function copy() {
   const ok = await copyText(props.text)
   showToast(
@@ -78,19 +73,17 @@ async function copy() {
       </ul>
     </section>
 
-    <p v-if="!canSave" role="status" class="text-sm text-danger-600">
-      이 화면에서는 글을 저장할 수 없어요. 복사해서 따로 보관해 주세요.
-    </p>
     <div class="flex flex-wrap items-center gap-2">
-      <BaseButton :success="canSave && savedText === text" success-text="저장됨" @click="save">
+      <BaseButton
+        :loading="saving"
+        loading-text="저장 중…"
+        :success="savedText === text"
+        success-text="저장됨"
+        @click="$emit('save')"
+      >
         최종본 저장
       </BaseButton>
-      <BaseButton
-        :variant="canSave ? 'secondary' : 'primary'"
-        aria-label="최종 글 복사"
-        @click="copy"
-        >복사</BaseButton
-      >
+      <BaseButton variant="secondary" aria-label="최종 글 복사" @click="copy">복사</BaseButton>
       <BaseButton variant="ghost" @click="$emit('edit')">다시 고치기</BaseButton>
     </div>
   </div>

@@ -18,7 +18,7 @@ import {
 // 같은 날 상단바 개편(사용자 결정): "누르면 펼침" 대신 메뉴 줄에 올리면 모든 메뉴의 세부 메뉴가 한 패널에 펼쳐지고, 상단 메뉴를 누르면 이동한다.
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
-test('채용 공고 하위 메뉴는 공고 검색·실시간 공고·관심 공고·지원 현황·내 일정 순서다', () => {
+test('채용 공고 하위 메뉴는 공고 검색·실시간 공고·관심 공고·지원 현황·자소서·내 일정 순서다', () => {
   const posting = MENUS.find((m) => m.label === '채용 공고')
   assert.equal(posting.children, POSTING_CHILDREN)
   assert.deepEqual(
@@ -28,6 +28,7 @@ test('채용 공고 하위 메뉴는 공고 검색·실시간 공고·관심 공
       ['실시간 공고', '/postings?tab=live'],
       ['관심 공고', '/scraps'],
       ['지원 현황', '/scraps?tab=applications'],
+      ['자소서', '/cover-letters'],
       ['내 일정', '/schedules'],
     ],
   )
@@ -119,8 +120,11 @@ test('펼침 아이콘(chevron-down)이 아이콘 표에 있다', () => {
   assert.match(icons, /'chevron-down': \{\s*size: 16,/)
 })
 
-test('줄 길이가 비슷하다: 세부 메뉴는 메뉴마다 3~5개다', () => {
-  for (const menu of MENUS) assert.ok([3, 4, 5].includes(menu.children.length), menu.label)
+test('줄 길이가 비슷하다: 세부 메뉴는 메뉴마다 3~5개다(12/23 자소서를 더한 채용 공고만 6개)', () => {
+  for (const menu of MENUS) {
+    const max = menu.label === '채용 공고' ? 6 : 5
+    assert.ok(menu.children.length >= 3 && menu.children.length <= max, menu.label)
+  }
 })
 
 test('세부 메뉴의 주소를 열면 그 항목 하나만 켜지고, 상단 메뉴도 하나만 켜진다', () => {

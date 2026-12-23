@@ -40,6 +40,7 @@ import { handleHomeRequest } from './home'
 import { handlePostRequest } from './posts'
 import { handleApplicationRequest } from './applications'
 import { handleScheduleRequest } from './schedules'
+import { createSavedCoverStore } from './savedCoverStore'
 import { handleGithubLinkRequest } from './githubLinks'
 import { handleGithubConnectionRequest } from './githubConnection'
 import { handleShareRequest } from './shares'
@@ -148,6 +149,22 @@ function jobView(job) {
                   : { summary: '테스트용 AI 결과입니다. (mock)' },
   }
 }
+
+// 저장한 자소서(12/23). 저장한 글이 없는 공고는 끝난 초안·첨삭 작업을 "AI 초안" 줄로 보여 준다. 새로고침하면 사라진다.
+const seoulTime = (ms) => new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 19) // 서버처럼 시간대 표시 없는 서울 시각
+const savedCovers = createSavedCoverStore({
+  findPosting: (postingId) => {
+    const found = handlePostingRequest({ method: 'get', url: `/postings/${postingId}`, params: {}, body: {}, loggedIn: false })
+    return found?.status === 200 ? found.data : null
+  },
+  aiJobs: (userId) =>
+    [...jobs.values()]
+      .filter((job) => job.userId === userId && ['COVER_DRAFT', 'COVER_REVIEW'].includes(job.feature))
+      .filter((job) => jobView(job).status === 'SUCCEEDED')
+      .reverse()
+      .map((job) => ({ id: job.id, feature: job.feature, postingId: job.postingId, finishedAt: seoulTime(job.startedAt + FINISH_MS) })),
+  now: () => seoulTime(Date.now()),
+})
 
 // --- 라우팅 ---
 function respond(config, status, data) {
@@ -717,6 +734,9 @@ function handle(config) {
     user: sessionUser,
   })
   if (applicationResult) return respond(config, applicationResult.status, applicationResult.data)
+
+  const savedCoverResult = savedCovers.handle({ method, url, body, userId: sessionUser?.id ?? null })
+  if (savedCoverResult) return respond(config, savedCoverResult.status, savedCoverResult.data)
 
   // 내 일정(JL20): 날짜 범위 목록(GET /schedules?from=&to=)·만들기·바꾸기·지우기. 모두 회원 전용.
   // 401·404·400·409 규칙은 mock/scheduleStore.js 가 서버처럼 돌려준다
