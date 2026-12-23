@@ -90,6 +90,7 @@ export function useAiJob<TResult = unknown>(options: UseAiJobOptions = {}) {
     runToken++
     controller.abort()
     controller = new AbortController()
+    posting = null // 앞선 요청의 POST 가 아직 남아 있어도 새로 연 작업의 중단이 그 id 를 쓰지 않게 한다
     result.value = null
     error.value = null
     finishedAt.value = null
@@ -289,8 +290,9 @@ export function useAiJob<TResult = unknown>(options: UseAiJobOptions = {}) {
     } catch (e) {
       if (token !== runToken) return
       const apiError = toApiError(e)
-      // 앞선 재시도의 응답만 잃어 서버에서는 이미 다시 돌고 있거나 끝난 작업이다
-      if (apiError.code === 'AI_JOB_NOT_RETRYABLE') return poll(token)
+      // 앞선 재시도나 이번 재시도의 응답만 잃어 서버에서는 이미 다시 돌고 있거나 끝난 작업일 수 있다. 상태를 읽어 잇는다
+      if (apiError.code === 'AI_JOB_NOT_RETRYABLE' || isResponseLost(apiError.status))
+        return poll(token)
       fail(apiError)
     }
   }

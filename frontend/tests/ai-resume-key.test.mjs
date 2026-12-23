@@ -174,3 +174,17 @@ test('중단이 늦었을 때 mock 도 성공한 작업의 알림만 읽음으�
   const cancel = src.slice(src.indexOf("jobMatch[2] === '/cancel'"))
   assert.match(cancel, /else if \(status === 'SUCCEEDED'\) markMockJobSeen\(job\.id\)/)
 })
+
+test('다시 시도의 응답을 잃으면 상태를 읽고, 새 작업을 열면 앞선 POST 를 중단에 쓰지 않는다', () => {
+  const src = read('../src/composables/useAiJob.ts')
+  const retry = src.slice(src.indexOf('async function retry'), src.indexOf('async function open'))
+  assert.match(retry, /isResponseLost\(apiError\.status\)\)\s+return poll\(token\)/)
+  const reset = src.slice(src.indexOf('function reset'), src.indexOf('async function start('))
+  assert.match(reset, /posting = null/)
+  // 중단은 reset 이 비우기 전에 가는 중인 POST 를 먼저 잡아 둔다
+  const cancel = src.slice(
+    src.indexOf('function cancel'),
+    src.indexOf('async function stopOnServer'),
+  )
+  assert.ok(cancel.indexOf('const sent = posting') < cancel.indexOf('clear()'))
+})
