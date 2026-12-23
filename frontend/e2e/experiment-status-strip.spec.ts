@@ -38,3 +38,17 @@ test('상태 탭을 고르면 띠에서 그 상태만 진하게 남는다', asyn
   await expect(segments.nth(0)).toHaveCSS('opacity', '1')
   for (const i of [1, 2, 3]) await expect(segments.nth(i)).toHaveCSS('opacity', '0.3')
 })
+
+test('넓은 화면의 상태 탭과 + 버튼은 겹치지 않고 가운데 높이가 같다', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, '좁은 화면의 + 버튼은 실험실 탭과 한 줄에 있다')
+  await loginAs(page, '/experiments')
+  const button = page.locator('[data-tour="experiment-actions"]')
+  await expect(button).toBeVisible()
+  const tabs = (await page.getByRole('group', { name: '상태별 보기' }).boundingBox())!
+  const plus = (await button.boundingBox())!
+  expect(tabs.x + tabs.width).toBeLessThan(plus.x)
+  expect(Math.abs(tabs.y + tabs.height / 2 - (plus.y + plus.height / 2))).toBeLessThanOrEqual(1)
+})

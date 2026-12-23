@@ -23,10 +23,10 @@ const holdStyle = useScrollHold(useTemplateRef<HTMLElement>('screen'), () => rou
 <template>
   <div ref="screen" class="relative flex flex-col gap-7 pb-2" :style="holdStyle">
     <BasePageHeader :key="tab" :title="current.label" />
-    <!-- 넓은 화면에서는 직접 작성 버튼을 상태 탭 줄 오른쪽에 겹쳐 놓고, 좁은 화면에서는 실험실 탭과 한 줄에 둔다.
+    <!-- 넓은 화면에서는 직접 작성 버튼을 상태 탭 줄(높이 48) 오른쪽 끝에 가운데를 맞춰 놓고(탭의 선은 버튼 앞에서 끝난다), 좁은 화면에서는 실험실 탭과 한 줄에 둔다.
          버튼이 있든 없든 아래 내용의 자리가 같다. -->
     <div
-      class="flex min-h-11 items-center justify-between gap-3 min-[1100px]:absolute min-[1100px]:top-0 min-[1100px]:right-0 min-[1100px]:z-10 min-[1100px]:min-h-0"
+      class="flex min-h-11 items-center justify-between gap-3 min-[1100px]:absolute min-[1100px]:top-0 min-[1100px]:right-0 min-[1100px]:z-10 min-[1100px]:h-12 min-[1100px]:min-h-0"
     >
       <BaseSegmentedControl
         class="min-w-0 self-center min-[1100px]:hidden"
