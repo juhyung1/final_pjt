@@ -38,7 +38,7 @@ test('직무 비교 화면을 새로고침하면 스켈레톤은 덮개 아래�
   await reloadJobs(page)
   await expect(page.locator('#boot-loading')).toHaveCount(0)
   await expect(page).toHaveURL(/\/jobs$/)
-  await expect(page.getByRole('heading', { level: 1, name: '직무 비교' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '직무 목록·비교' })).toBeVisible()
   await expect(page.locator('main li').first()).toBeVisible()
   const log = await readLog(page)
   expect(log.skeletonsWhileCovered).toBeGreaterThan(0) // 데이터를 실제로 기다렸다

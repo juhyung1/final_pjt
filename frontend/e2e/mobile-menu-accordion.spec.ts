@@ -35,7 +35,7 @@ test.describe('터치', () => {
 
   test('처음에는 모두 접혀 있고, 누른 분류 하나만 바로 아래에 펼친다', async ({ page }) => {
     await expectOnlyOpen(page, null)
-    await expect(link(page, '직무 비교')).toBeHidden()
+    await expect(link(page, '직무 목록·비교')).toBeHidden()
     // 접혀 있어도 지금 화면이 속한 분류는 강조색이다
     await expect(category(page, '직무 분석')).toHaveClass(/text-primary-800/)
     for (const name of CATEGORIES) {
@@ -46,14 +46,14 @@ test.describe('터치', () => {
 
     await category(page, '직무 분석').tap()
     await expectOnlyOpen(page, '직무 분석')
-    await expect(link(page, '직무 비교')).toBeVisible()
+    await expect(link(page, '직무 목록·비교')).toBeVisible()
     const button = (await category(page, '직무 분석').boundingBox())!
     const first = (await link(page, '내 직무 분석').boundingBox())!
     expect(first.y).toBeGreaterThanOrEqual(button.y + button.height - 1)
 
     await category(page, '커뮤니티').tap()
     await expectOnlyOpen(page, '커뮤니티')
-    await expect(link(page, '직무 비교')).toBeHidden()
+    await expect(link(page, '직무 목록·비교')).toBeHidden()
 
     await category(page, '커뮤니티').tap()
     await expectOnlyOpen(page, null)

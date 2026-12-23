@@ -176,7 +176,8 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/jobs/compare',
     name: 'JobCompare',
-    component: () => import('@/views/job/JobCompareView.vue'),
+    // 목록과 비교가 한 화면이 됐다(12/23). 알림·예전 주소는 AI 정리를 바로 보여 준다(ai=1).
+    redirect: (to) => ({ name: 'JobList', query: { ...to.query, ai: '1' }, hash: '#compare' }),
   },
   {
     path: '/jobs/:id',

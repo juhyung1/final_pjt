@@ -5,23 +5,20 @@ import BasePageHeader from '@/components/common/BasePageHeader.vue'
 import BaseSearchBar from '@/components/common/BaseSearchBar.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
-import JobCompareBar from '@/features/jobCompare/components/JobCompareBar.vue'
+import JobCompareSection from '@/features/jobCompare/components/JobCompareSection.vue'
 import JobCard from '@/components/posting/JobCard.vue'
 import LoadError from '@/components/record/LoadError.vue'
-import { useCompareSelection } from '@/features/jobCompare/composables/useCompareSelection'
 import { useJobList } from '@/features/posting/composables/useJobList'
 import { cn } from '@/utils/cn'
 
-// S-17 직무 비교: 직무 카드를 보고 두 개를 고른다. 검색·불러오기는 useJobList 가 맡고 이 파일은 화면을 조립한다.
+// S-17 직무 목록·비교(12/23 한 화면): 위에 직무 카드, 아래에 두 직무 비교. 검색·불러오기는 useJobList 가 맡고 이 파일은 화면을 조립한다.
 const jobs = useJobList()
-const { keyword, keywordInput, items, loading, loaded, error } = jobs
-// D4 직무 비교: 카드의 체크박스로 직무 두 개를 골라 S-39 로 간다.
-const compare = useCompareSelection()
+const { keyword, keywordInput, items, allRoles, loading, loaded, error } = jobs
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
-    <BasePageHeader title="직무 비교" />
+    <BasePageHeader title="직무 목록·비교" />
 
     <div data-tour="job-search">
       <BaseSearchBar
@@ -34,24 +31,9 @@ const compare = useCompareSelection()
       />
     </div>
 
-    <JobCompareBar
-      data-tour="job-compare"
-      v-if="loaded || compare.selected.value.length"
-      :selected="compare.selected.value"
-      :state="compare.state.value"
-      :login-to="compare.loginTarget.value"
-      @remove="compare.remove"
-      @compare="compare.go"
-    />
-
     <BaseSkeletonArea v-if="loading && !loaded" class="flex flex-col gap-6">
-      <BaseSkeleton
-        v-if="!compare.selected.value.length"
-        shape="block"
-        size-class="h-55 sm:h-36 lg:h-31"
-      />
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <BaseSkeleton v-for="n in 6" :key="n" shape="block" size-class="h-66 sm:h-87" />
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <BaseSkeleton v-for="n in 4" :key="n" shape="block" size-class="h-64 lg:h-87" />
       </div>
     </BaseSkeletonArea>
 
@@ -79,32 +61,27 @@ const compare = useCompareSelection()
 
       <BaseSkeletonArea
         v-if="loading && !items.length"
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <BaseSkeleton v-for="n in 6" :key="n" shape="block" size-class="h-66 sm:h-87" />
+        <BaseSkeleton v-for="n in 4" :key="n" shape="block" size-class="h-64 lg:h-87" />
       </BaseSkeletonArea>
 
       <ul
         v-if="items.length"
         :class="
           cn(
-            'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 transition-opacity duration-fast ease-out-soft',
+            'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 transition-opacity duration-fast ease-out-soft',
             loading && 'opacity-60',
           )
         "
         :aria-busy="loading"
       >
         <li v-for="job in items" :key="job.id" class="flex">
-          <JobCard
-            :job="job"
-            class="flex-1"
-            selectable
-            :selected="compare.isSelected(job.id)"
-            :locked="compare.isLocked(job.id)"
-            @toggle="compare.toggle(job)"
-          />
+          <JobCard :job="job" class="flex-1" />
         </li>
       </ul>
     </template>
+
+    <JobCompareSection v-if="allRoles.length" :roles="allRoles" />
   </div>
 </template>

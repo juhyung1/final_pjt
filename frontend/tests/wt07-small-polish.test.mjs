@@ -8,13 +8,13 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 // 12/21 상단바 개편(사용자 결정)으로 직무 비교는 상단 메뉴에서 직무 분석의 세부 메뉴로 옮겼다.
 // 그 전 QA 결정(직무 비교 메뉴 → /jobs, /jobs 에서는 직무 비교만 강조)은 대체됐다. 비교는 여전히 직무를 고르는 목록(/jobs)으로 보낸다.
 // 12/23 사용자 피드백: 직무 목록과 직무 비교가 같은 화면이라 직무 목록 메뉴를 없애고 직무 비교 하나로 합쳤다.
-test('직무 비교는 직무 분석의 세부 메뉴이고 직무를 고르는 /jobs 로 간다(파라미터 없는 /jobs/compare 는 빈 상태)', () => {
+test('직무 목록·비교는 직무 분석의 세부 메뉴이고 /jobs 로 간다', () => {
   assert.equal(
     MENUS.find((x) => x.label === '직무 비교'),
     undefined,
   )
   const analysis = MENUS.find((x) => x.label === '직무 분석')
-  const compare = analysis.children.find((c) => c.title === '직무 비교')
+  const compare = analysis.children.find((c) => c.title === '직무 목록·비교')
   assert.equal(compare.to, '/jobs')
   assert.equal(compare.activePath, '/jobs/compare')
 })
@@ -34,13 +34,13 @@ test('직무 비교·비교 결과·직무 상세·격차 화면은 모두 직�
   }
 })
 
-test('직무 목록 메뉴는 없고, 직무 고르기 화면은 예전 주소로 들어와도 직무 비교가 강조된다', () => {
+test('직무 목록과 비교는 메뉴 하나이고, 예전 주소로 들어와도 그 메뉴가 강조된다', () => {
   const titles = MENUS.flatMap((m) => m.children).map((c) => c.title)
   assert.ok(!titles.includes('직무 목록'))
   const analysis = MENUS.find((x) => x.label === '직무 분석')
   assert.deepEqual(
     analysis.children.map((c) => c.title),
-    ['내 직무 분석', '직무 비교', '직무 희망 카드', '공유 관리'],
+    ['내 직무 분석', '직무 목록·비교', '직무 희망 카드', '공유 관리'],
   )
   const activeOn = (url) =>
     analysis.children.filter((c) => isChildActive(c, url.split('?')[0], url)).map((c) => c.title)
@@ -54,7 +54,7 @@ test('직무 목록 메뉴는 없고, 직무 고르기 화면은 예전 주소�
     '/jobs/compare',
     '/jobs/compare?a=1&b=2',
   ]) {
-    assert.deepEqual(activeOn(url), ['직무 비교'], url)
+    assert.deepEqual(activeOn(url), ['직무 목록·비교'], url)
   }
   assert.deepEqual(activeOn('/jobs/3'), [])
 })

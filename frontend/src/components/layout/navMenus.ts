@@ -66,7 +66,7 @@ export const MENUS: NavMenu[] = [
     children: [
       { to: '/analysis', title: '내 직무 분석' },
       // 비교는 직무 두 개를 골라야 열려서(파라미터 없는 /jobs/compare 는 빈 화면) 직무를 고르는 /jobs 로 보낸다.
-      { to: '/jobs', title: '직무 비교', activePath: '/jobs/compare' },
+      { to: '/jobs', title: '직무 목록·비교', activePath: '/jobs/compare' },
       { to: '/cards', title: '직무 희망 카드' },
       { to: '/shares', title: '공유 관리' },
     ],

@@ -8,7 +8,7 @@ import BaseEmpty from '@/components/common/BaseEmpty.vue'
 import BaseSkeleton from '@/components/common/BaseSkeleton.vue'
 import BaseSkeletonArea from '@/components/common/BaseSkeletonArea.vue'
 import LoadingSwap from '@/components/common/LoadingSwap.vue'
-import GapRow from '@/components/posting/GapRow.vue'
+import GapList from '@/components/posting/GapList.vue'
 import LoadError from '@/components/record/LoadError.vue'
 import { useJobGap } from '@/features/posting/composables/useJobGap'
 
@@ -46,8 +46,7 @@ const stats = computed(() => [
             <BaseSkeleton size-class="h-6 w-full md:w-1/2" />
           </div>
           <BaseSkeleton shape="block" size-class="h-52 md:h-23" />
-          <BaseSkeleton shape="block" size-class="h-112 md:h-90 lg:h-67" />
-          <BaseSkeleton shape="block" size-class="h-142 md:h-82" />
+          <BaseSkeleton shape="block" size-class="h-200 md:h-120" />
         </BaseSkeletonArea>
       </template>
 
@@ -60,7 +59,7 @@ const stats = computed(() => [
           다시 시도
         </BaseButton>
         <BaseButton variant="secondary" @click="router.push({ name: 'JobList' })">
-          직무 비교로
+          직무 목록으로
         </BaseButton>
       </LoadError>
 
@@ -114,42 +113,7 @@ const stats = computed(() => [
             </RouterLink>
           </p>
 
-          <section class="rounded-lg border border-line-card bg-surface p-6">
-            <h2 class="flex items-baseline gap-2 font-heading text-title-lg text-ink">
-              기록이 없는 요구 역량
-              <span class="font-body text-xs text-text-muted">공고 수가 많은 순</span>
-            </h2>
-            <ul v-if="gap.gaps.length" class="mt-3 flex flex-col">
-              <GapRow
-                v-for="item in gap.gaps"
-                :key="item.competencyId"
-                :item="item"
-                kind="gap"
-                :job-role-id="id"
-                @fill="jobGap.fill"
-              />
-            </ul>
-            <p v-else class="mt-3 text-sm text-text-muted">
-              기록이 없는 요구 역량이 없어요. 모두 근거가 있어요.
-            </p>
-          </section>
-
-          <section class="rounded-lg border border-line-card bg-surface p-6">
-            <h2 class="flex items-baseline gap-2 font-heading text-title-lg text-ink">
-              근거가 있는 역량
-              <span class="font-body text-xs text-text-muted">내 기록과 연결된 역량</span>
-            </h2>
-            <ul v-if="gap.evidenced.length" class="mt-3 flex flex-col">
-              <GapRow
-                v-for="item in gap.evidenced"
-                :key="item.competencyId"
-                :item="item"
-                kind="evidenced"
-                :job-role-id="id"
-              />
-            </ul>
-            <p v-else class="mt-3 text-sm text-text-muted">아직 근거가 확인된 역량이 없어요.</p>
-          </section>
+          <GapList :gap="gap" :job-role-id="id" @fill="jobGap.fill" />
         </template>
       </template>
     </LoadingSwap>

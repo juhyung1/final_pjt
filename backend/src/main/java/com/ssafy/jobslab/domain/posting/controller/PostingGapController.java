@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import com.ssafy.jobslab.domain.posting.dto.PostingGapResponse;
+import com.ssafy.jobslab.domain.posting.dto.RequirementStatsResponse;
 import com.ssafy.jobslab.domain.posting.service.PostingGapService;
 import com.ssafy.jobslab.global.auth.CurrentUser;
 
@@ -36,6 +37,14 @@ public class PostingGapController {
 	@GetMapping("/gap")
 	public PostingGapResponse getGap(Authentication authentication, @RequestParam long jobRoleId) {
 		return postingGapService.analyze(currentUser.requireId(authentication), jobRoleId);
+	}
+
+	@Operation(summary = "직무별 요구 역량 비율",
+			description = "공개. 직무 공고(마감 포함)의 확정된 요구 역량을 세어 역량마다 공고 수와 비율(%)을 준다. "
+					+ "없는 직무는 404 JOB_ROLE_NOT_FOUND.")
+	@GetMapping("/requirement-stats")
+	public RequirementStatsResponse getRequirementStats(@RequestParam long jobRoleId) {
+		return postingGapService.stats(jobRoleId);
 	}
 
 }
