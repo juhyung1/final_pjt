@@ -26,6 +26,15 @@ const format = (time: number) => new Date(time).toISOString().slice(0, 10)
 /** 'YYYY-MM-DD' 에서 weeks 주만큼 옮긴 날짜. 이전·다음 기간을 볼 때 쓴다. */
 export const shiftWeeks = (date: string, weeks: number) => format(parse(date) + weeks * 7 * DAY_MS)
 
+/**
+ * 바로 앞 기간의 마지막 날 = 지금 보이는 첫 칸(일요일)의 전날. 끝나는 날을 그대로 26주 옮기면
+ * 수요일에 끝나는 기간의 앞 기간도 수요일에 끝나, 그 주 목~토요일이 어느 쪽에도 안 보인다.
+ */
+export const previousEnd = (weeks: GrassWeek[], end: string) => {
+  const first = weeks[0]?.days[0]?.date
+  return first ? format(parse(first) - DAY_MS) : end
+}
+
 /** 날짜 목록(기록 하나당 한 줄)을 end 가 든 주까지 weeks 주의 칸으로 만든다. */
 export function buildGrass(dates: string[], end: string, weeks = GRASS_WEEKS): GrassWeek[] {
   const counts = new Map<string, number>()

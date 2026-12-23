@@ -6,7 +6,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseMonthBars from '@/components/common/BaseMonthBars.vue'
 import type { Experience } from '@/types/experience'
 import { monthlyCounts } from '@/utils/monthlyCounts'
-import { buildGrass, GRASS_WEEKS, grassTotal, shiftWeeks } from '../grass'
+import { buildGrass, GRASS_WEEKS, grassTotal, previousEnd, shiftWeeks } from '../grass'
 import ActivityGrass from './ActivityGrass.vue'
 import DayExperiences from './DayExperiences.vue'
 
@@ -32,8 +32,11 @@ const months = computed(() => monthlyCounts(dates.value, end.value))
 const hasEarlier = computed(() => earliest.value < (weeks.value[0]?.days[0]?.date ?? ''))
 const dayItems = computed(() => experiences.filter((item) => item.doneDate === selected.value))
 
-function move(weeksCount: number) {
-  const next = shiftWeeks(end.value, weeksCount)
+function showEarlier() {
+  end.value = previousEnd(weeks.value, end.value)
+}
+function showLater() {
+  const next = shiftWeeks(end.value, GRASS_WEEKS)
   end.value = next > today ? today : next
 }
 </script>
@@ -53,14 +56,14 @@ function move(weeksCount: number) {
                 variant="secondary"
                 size="sm"
                 :disabled="!hasEarlier"
-                @click="move(-GRASS_WEEKS)"
+                @click="showEarlier"
                 >이전</BaseButton
               >
               <BaseButton
                 variant="secondary"
                 size="sm"
                 :disabled="end === today"
-                @click="move(GRASS_WEEKS)"
+                @click="showLater"
                 >다음</BaseButton
               >
             </div>
