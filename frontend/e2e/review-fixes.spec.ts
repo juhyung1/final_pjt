@@ -74,14 +74,27 @@ test('일정을 못 불러오면 목록에 오류와 다시 시도를 보인다'
   const main = page.locator('main')
   await expect(main.getByRole('button', { name: '다시 시도' })).toHaveCount(1)
   await main.getByRole('button', { name: '지난 일정 보기' }).click()
-  await expect(main.getByRole('button', { name: '다시 시도' })).toHaveCount(2)
+  await expect(main.getByRole('button', { name: '지난 일정 접기' })).toBeVisible()
+  // 둘 다 못 받아도 오류는 하나만 보이고, 지난 일정이 없다고 하지 않는다
   await expect(main.getByText('최근 90일에는 지난 일정이 없어요.')).toHaveCount(0)
+  await expect(main.getByRole('button', { name: '다시 시도' })).toHaveCount(1)
 
   await allow(page)
-  await main.getByRole('button', { name: '다시 시도' }).last().click()
-  await expect(main.getByRole('button', { name: '다시 시도' })).toHaveCount(1)
   await main.getByRole('button', { name: '다시 시도' }).click()
   await expect(main.getByRole('button', { name: '다시 시도' })).toHaveCount(0)
+  await expect(main.getByRole('list', { name: '지난 일정' })).toBeVisible()
+})
+
+test('지난 일정만 못 불러오면 그 자리에 오류와 다시 시도를 보인다', async ({ page }) => {
+  await loginAs(page, '/schedules')
+  const main = page.locator('main')
+  await expect(main.getByRole('button', { name: '지난 일정 보기' })).toBeVisible()
+  await failRequests(page, 'get', '/schedules')
+  await main.getByRole('button', { name: '지난 일정 보기' }).click()
+  await expect(main.getByRole('button', { name: '다시 시도' })).toHaveCount(1)
+  await allow(page)
+  await main.getByRole('button', { name: '다시 시도' }).click()
+  await expect(main.getByRole('list', { name: '지난 일정' })).toBeVisible()
 })
 
 test('경험의 한 일은 5,000자까지고, 나갈 때 임시저장됐다고 알린다', async ({ page }) => {

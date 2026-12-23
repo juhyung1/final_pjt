@@ -110,7 +110,7 @@ const NOTICES = {
       :message="scheduleErrorMessage(page.upcomingError.value)"
       :request-id="page.upcomingError.value.requestId"
     >
-      <BaseButton variant="secondary" size="sm" @click="page.loadUpcoming">다시 시도</BaseButton>
+      <BaseButton variant="secondary" size="sm" @click="page.retryList">다시 시도</BaseButton>
     </LoadError>
 
     <!-- 목록은 감추기만 한다. 다시 만들면 지원 현황을 불러오는 동안 문서가 짧아져 스크롤이 위로 당겨진다. -->
@@ -143,13 +143,18 @@ const NOTICES = {
           <BaseButton class="self-start" variant="ghost" size="sm" @click="page.togglePast">
             {{ page.showPast.value ? '지난 일정 접기' : '지난 일정 보기' }}
           </BaseButton>
-          <LoadError
-            v-if="page.showPast.value && page.pastError.value"
-            :message="scheduleErrorMessage(page.pastError.value)"
-            :request-id="page.pastError.value.requestId"
-          >
-            <BaseButton variant="secondary" size="sm" @click="page.loadPast">다시 시도</BaseButton>
-          </LoadError>
+          <template v-if="page.showPast.value && page.pastError.value">
+            <!-- 위에 같은 오류가 있으면 되풀이하지 않는다. 위의 다시 시도가 지난 일정도 함께 받는다. -->
+            <LoadError
+              v-if="!page.upcomingError.value"
+              :message="scheduleErrorMessage(page.pastError.value)"
+              :request-id="page.pastError.value.requestId"
+            >
+              <BaseButton variant="secondary" size="sm" @click="page.loadPast">
+                다시 시도
+              </BaseButton>
+            </LoadError>
+          </template>
           <ul v-else-if="page.showPast.value" class="flex flex-col gap-2" aria-label="지난 일정">
             <li v-for="item in page.past.value" :key="item.id">
               <ScheduleRow :item="item" past @edit="page.openForm" @remove="page.askDelete" />
