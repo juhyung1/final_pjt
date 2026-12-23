@@ -31,6 +31,7 @@ import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.StatusRequest;
 import com.ssafy.jobslab.domain.experiment.dto.ExperimentDtos.UpdateRequest;
 import com.ssafy.jobslab.domain.experiment.mapper.ExperimentMapper;
 import com.ssafy.jobslab.global.dto.PageResponse;
+import com.ssafy.jobslab.global.dto.Paging;
 import com.ssafy.jobslab.global.error.ApiException;
 
 import tools.jackson.databind.JsonNode;
@@ -43,7 +44,6 @@ import tools.jackson.databind.JsonNode;
 public class ExperimentService {
 
 	static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
-	static final int MAX_PAGE_SIZE = 50;
 	static final Set<String> STATUSES = Set.of("PLANNED", "IN_PROGRESS", "COMPLETED", "STOPPED");
 
 	private final ExperimentMapper experimentMapper;
@@ -118,16 +118,13 @@ public class ExperimentService {
 	}
 
 	public PageResponse<ExperimentResponse> list(long userId, String status, int page, int size) {
-		if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGE",
-					"page 는 0 이상, size 는 1~" + MAX_PAGE_SIZE + " 사이로 주세요.");
-		}
+		int offset = Paging.offset(page, size);
 		String filter = status == null || status.isBlank() ? null : status;
 		if (filter != null && !STATUSES.contains(filter)) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_STATUS",
 					"status 는 PLANNED·IN_PROGRESS·COMPLETED·STOPPED 중 하나예요.");
 		}
-		List<ExperimentResponse> content = experimentMapper.findExperiments(userId, filter, page * size, size)
+		List<ExperimentResponse> content = experimentMapper.findExperiments(userId, filter, offset, size)
 				.stream().map(ExperimentService::toResponse).toList();
 		return new PageResponse<>(content, page, size, experimentMapper.countExperiments(userId, filter));
 	}

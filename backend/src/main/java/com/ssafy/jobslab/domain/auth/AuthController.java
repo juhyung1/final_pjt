@@ -55,7 +55,8 @@ public class AuthController {
 
 	@PostMapping("/api/auth/login")
 	public MeResponse login(@Valid @RequestBody Credentials input, HttpServletRequest request, HttpServletResponse response) {
-		AccountMapper.Account account = accounts.authenticate(input);
+		AccountMapper.Account account = limiter.limitLogin(input.loginId(), request.getRemoteAddr(),
+				() -> accounts.authenticate(input));
 		UserResponse user = account.user();
 		sessionLogin.establish(user, account.passwordVersion(), request, response);
 		return accounts.withOnboarding(user);

@@ -49,8 +49,10 @@ public class AiConfig {
 		}
 		ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
 		executor.setThreadNamePrefix("ai-job-");
-		executor.setCorePoolSize(2);
+		// 대기열이 있는 풀은 대기열이 가득 차야 max 까지 늘어난다. 동시 실행 수는 core 로 정한다.
+		executor.setCorePoolSize(4);
 		executor.setMaxPoolSize(4);
+		executor.setAllowCoreThreadTimeOut(true); // 요청이 없으면 스레드를 정리한다
 		executor.setQueueCapacity(100);
 		executor.initialize();
 		return executor;

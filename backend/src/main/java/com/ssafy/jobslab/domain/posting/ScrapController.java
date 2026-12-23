@@ -50,7 +50,9 @@ public class ScrapController {
     /** 테스트에서 오늘 날짜를 고정하려고 Clock 을 받는다. */
     ScrapController(JdbcTemplate db, CurrentUser currentUser, AnalysisInputLock inputLock, ScheduleService scheduleService, Clock clock) { this.db = db; this.currentUser = currentUser; this.inputLock = inputLock; this.scheduleService = scheduleService; this.clock = clock; }
 
-    private static final String SELECT = "SELECT id, posting_id, title_snapshot, company_snapshot, expires_at_snapshot, reason, note, saved_at FROM scrap WHERE user_id = ?";
+    // 마감일은 저장할 때의 복사본(expires_at_snapshot)이 아니라 공고의 지금 값이다. 공고가 고쳐져도 상세·지원 현황·내 일정과 같다.
+    private static final String SELECT = "SELECT s.id, s.posting_id, s.title_snapshot, s.company_snapshot, p.expires_at, s.reason, s.note, s.saved_at "
+            + "FROM scrap s JOIN job_posting p ON p.id = s.posting_id WHERE s.user_id = ?";
     private List<Scrap> query(String sql, Object... args) {
         LocalDate today = LocalDate.now(clock);
         return db.query(sql, (rs, n) -> {
@@ -60,14 +62,14 @@ public class ScrapController {
         }, args);
     }
     private Scrap get(long user, long id) {
-        return query(SELECT + " AND id = ?", user, id).stream().findFirst().orElseThrow(() -> ApiException.notFound("SCRAP_NOT_FOUND", "관심 공고를 찾을 수 없어요."));
+        return query(SELECT + " AND s.id = ?", user, id).stream().findFirst().orElseThrow(() -> ApiException.notFound("SCRAP_NOT_FOUND", "관심 공고를 찾을 수 없어요."));
     }
     @GetMapping
     public PageResponse<Scrap> list(Authentication auth, @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="20") int size) {
         long user = currentUser.requireId(auth);
         if (page < 0 || size < 1 || size > 50 || (long) page * size > Integer.MAX_VALUE) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGE", "페이지를 확인해 주세요.");
         long total = db.queryForObject("SELECT COUNT(*) FROM scrap WHERE user_id = ?", Long.class, user);
-        return new PageResponse<>(query(SELECT + " ORDER BY saved_at DESC, id DESC LIMIT ? OFFSET ?", user, size, page * size), page, size, total);
+        return new PageResponse<>(query(SELECT + " ORDER BY s.saved_at DESC, s.id DESC LIMIT ? OFFSET ?", user, size, page * size), page, size, total);
     }
     @PostMapping
     @Transactional(isolation = Isolation.READ_COMMITTED)

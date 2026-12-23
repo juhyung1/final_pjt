@@ -344,6 +344,9 @@ class PostingApiTest {
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUIREMENT_TYPE"));
 		mockMvc.perform(get("/api/postings").param("size", "51"))
 				.andExpect(jsonPath("$.code").value("INVALID_PAGE"));
+		// 곱이 int 를 넘으면 음수 OFFSET(500) 대신 400
+		mockMvc.perform(get("/api/postings").param("page", "2147483647").param("size", "2"))
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PAGE"));
 	}
 
 	@Test
