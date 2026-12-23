@@ -14,7 +14,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.ssafy.jobslab.domain.auth.email.MailRequestLimiter;
-import com.ssafy.jobslab.global.error.ApiException;
 
 
 @RestController
@@ -56,14 +55,8 @@ public class AuthController {
 
 	@PostMapping("/api/auth/login")
 	public MeResponse login(@Valid @RequestBody Credentials input, HttpServletRequest request, HttpServletResponse response) {
-		limiter.checkLogin(input.loginId(), request.getRemoteAddr());
-		AccountMapper.Account account;
-		try {
-			account = accounts.authenticate(input);
-		} catch (ApiException e) {
-			limiter.recordLoginFailure(input.loginId(), request.getRemoteAddr());
-			throw e;
-		}
+		AccountMapper.Account account = limiter.limitLogin(input.loginId(), request.getRemoteAddr(),
+				() -> accounts.authenticate(input));
 		UserResponse user = account.user();
 		sessionLogin.establish(user, account.passwordVersion(), request, response);
 		return accounts.withOnboarding(user);

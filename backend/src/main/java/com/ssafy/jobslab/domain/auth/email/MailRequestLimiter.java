@@ -1,6 +1,9 @@
 package com.ssafy.jobslab.domain.auth.email;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -31,6 +34,8 @@ public class MailRequestLimiter {
 	private final EmailAuthMapper mapper;
 	private final int clientHourlyLimit;
 	private final String clientSalt = Secrets.token();
+	/** 아직 끝나지 않은 로그인 시도 수. 키는 아이디·접속 주소 해시. synchronized 메서드 안에서만 쓴다. */
+	private final Map<String, Integer> runningLogins = new HashMap<>();
 
 	public MailRequestLimiter(EmailAuthMapper mapper, MailProperties properties) {
 		this.mapper = mapper;
@@ -69,20 +74,38 @@ public class MailRequestLimiter {
 	/**
 	 * 로그인 실패가 쌓였으면 비밀번호를 확인하기 전에 429. 한 접속 주소에서 같은 아이디로 10분에 10번,
 	 * 또는 한 접속 주소에서 1시간에 정해진 수까지. 아이디만으로 세지 않아 남이 다른 곳에서 틀려도 본인은 로그인할 수 있다.
+	 * 아직 끝나지 않은 시도도 함께 세어, 한꺼번에 보내도 제한을 넘지 못한다.
+	 * 없는 아이디의 실패도 똑같이 세어 가입 여부가 드러나지 않는다.
 	 */
-	public void checkLogin(String loginId, String clientAddress) {
-		LocalDateTime now = LocalDateTime.now();
-		if (mapper.countByEmail(Purpose.LOGIN_FAIL.name(), loginKey(loginId, clientAddress),
-				now.minusMinutes(LOGIN_FAIL_MINUTES)) >= LOGIN_FAIL_LIMIT
-				|| mapper.countByClientPurpose(Purpose.LOGIN_FAIL.name(), Secrets.sha256(clientSalt + clientAddress),
-						now.minusHours(1)) >= clientHourlyLimit)
-			throw limited("LOGIN_LIMIT", "로그인을 여러 번 실패했어요. 잠시 뒤에 다시 시도해 주세요.");
+	public <T> T limitLogin(String loginId, String clientAddress, Supplier<T> authenticate) {
+		String clientHash = Secrets.sha256(clientSalt + clientAddress);
+		String key = loginKey(loginId, clientAddress);
+		beginLogin(key, clientHash);
+		try {
+			return authenticate.get();
+		} catch (ApiException e) {
+			mapper.insertRequest(Purpose.LOGIN_FAIL.name(), key, clientHash, LocalDateTime.now());
+			throw e;
+		} finally {
+			// 실패를 기록한 뒤에 빼야 그 사이에 다른 시도가 끼어들지 못한다
+			endLogin(key, clientHash);
+		}
 	}
 
-	/** 로그인 실패를 센다. 없는 아이디도 똑같이 세어 가입 여부가 드러나지 않는다. */
-	public void recordLoginFailure(String loginId, String clientAddress) {
-		mapper.insertRequest(Purpose.LOGIN_FAIL.name(), loginKey(loginId, clientAddress),
-				Secrets.sha256(clientSalt + clientAddress), LocalDateTime.now());
+	private synchronized void beginLogin(String key, String clientHash) {
+		LocalDateTime now = LocalDateTime.now();
+		int failed = mapper.countByEmail(Purpose.LOGIN_FAIL.name(), key, now.minusMinutes(LOGIN_FAIL_MINUTES));
+		int clientFailed = mapper.countByClientPurpose(Purpose.LOGIN_FAIL.name(), clientHash, now.minusHours(1));
+		if (failed + runningLogins.getOrDefault(key, 0) >= LOGIN_FAIL_LIMIT
+				|| clientFailed + runningLogins.getOrDefault(clientHash, 0) >= clientHourlyLimit)
+			throw limited("LOGIN_LIMIT", "로그인을 여러 번 실패했어요. 잠시 뒤에 다시 시도해 주세요.");
+		runningLogins.merge(key, 1, Integer::sum);
+		runningLogins.merge(clientHash, 1, Integer::sum);
+	}
+
+	private synchronized void endLogin(String key, String clientHash) {
+		runningLogins.computeIfPresent(key, (k, count) -> count > 1 ? count - 1 : null);
+		runningLogins.computeIfPresent(clientHash, (k, count) -> count > 1 ? count - 1 : null);
 	}
 
 	private String loginKey(String loginId, String clientAddress) {
